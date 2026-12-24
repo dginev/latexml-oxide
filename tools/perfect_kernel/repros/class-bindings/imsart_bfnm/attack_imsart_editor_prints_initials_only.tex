@@ -1,0 +1,25 @@
+% mechanism: as imsart_reference_prints_initials_only, for the editors: imsart.sty gobbles the first name in `\bbl@beditor` as in
+%   `\bbl@bauthor` (1106.4983's copy :2418-2425); a fix of `\bauthor` alone leaves "V.V.". The `\providecommand` line stands in for the
+%   class in TeX only (the stand-in imsart.sty has no `\beditor`).
+% shape of: 1604.00695 (12 editors), 2204.00651, 1609.01025, 2101.09605 (33 of 116 imsart papers have first names in \bauthor)
+% witness: 1604.00695, 2204.00651
+% oracle:  pdflatex 0 `!`: "[1] Privman, V., ed. (1997)."
+% engines: rust MAIN1473 0 errors, "Privman, V.V., ed."
+% expect:  0 errors; the initials alone
+% status:  RED (MAIN1473) -> GREEN (FATNAMES)
+% row:     errors 0
+% row:     has `Privman, V., ed. (1997).`
+% row:     lacks `V.V.`
+\documentclass{imsart}
+\makeatletter
+\providecommand{\beditor}[1]{{\let\bsnm\@firstofone\let\bfnm\@gobble\let\binits\@firstofone#1}}
+\makeatother
+\begin{document}
+A \cite{a}.
+\begin{thebibliography}{1}
+\bibitem{a}
+\begin{barticle}
+\beditor{\bsnm{Privman}, \bfnm{V.}\binits{V.}}, ed. (\byear{1997}).
+\end{barticle}
+\end{thebibliography}
+\end{document}

@@ -1,0 +1,30 @@
+% witness: 1607.04619, 1712.00854, 2210.09837, 2402.12105, 2406.03356, 1812.11184
+% shape of: 1607.04619 (\includegraphics redefined: a \checkGraphicsWidth and Height, a share of the line where the image is wider)
+% oracle:  pdflatex 0 errors: A=276x138. B=100x50. C=73x440. D=57x28.
+% engines: rust MAIN1502 = A, B and C 0x0, options="width=0.0pt,height=0.0pt,keepaspectratio=true"
+% expect:  both bounds are read at the natural size, the smaller one decides
+% status:  RED (MAIN1542) -> GREEN (GINNATWIDTH)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `A=276x138. B=100x50. C=73x440. D=57x28.`
+% row:     has `graphic="small_100x50.png" options="width=100.375pt,height=50.1875pt,keepaspectratio=true"`
+\documentclass{article}
+\usepackage{graphicx}
+\makeatletter
+\def\scaleX{.8}\def\scaleY{.8}
+\def\checkWidth{\ifdim\Gin@nat@width>\linewidth
+  \scaleX\linewidth\else\Gin@nat@width\fi}
+\def\checkHeight{\ifdim\Gin@nat@height>.9\textheight
+  \scaleY\textheight\else\Gin@nat@height\fi}
+\let\plaininclude\includegraphics
+\renewcommand{\includegraphics}{\@ifnextchar[{\plaininclude}{\plaininclude[width=\checkWidth,height=\checkHeight,keepaspectratio]}}
+\makeatother
+\newcommand\size[2]{\setbox0\hbox{#2}#1=\number\numexpr\wd0/65536\relax x\number\numexpr(\ht0+\dp0)/65536\relax.}
+\begin{document}
+\size{A}{\includegraphics{wide_600x300.png}}
+\size{B}{\includegraphics{small_100x50.png}}
+\size{C}{\includegraphics{tall_200x1200.png}}
+\size{D}{\includegraphics[width=2cm]{wide_600x300.png}}
+
+\includegraphics{small_100x50.png}
+\end{document}

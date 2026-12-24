@@ -1,7 +1,7 @@
 //! Guard rows: single-conversion guards written as data, `% row:` lines in their repro's header
 //! (`tools/perfect_kernel/repros/README.md`, "Guard rows"; DG ruling D-35c). One test per concern directory converts
-//! every row's repro as [`convert_files_with`] does, its concern's `.rhai` bindings and the `.cls`, `.sty` and `.eps` files it
-//! names (and its `% folder:` side folders) beside it, under the repro's `% preload:`, checks every row, and fails once,
+//! every row's repro as [`convert_bytes_files_then`] does, its concern's `.rhai` bindings and the `.cls`, `.sty`, `.eps` and
+//! `.png` files it names (and its `% folder:` side folders) beside it, under the repro's `% preload:`, checks every row, and fails once,
 //! naming each failing row with all its failed expectations.
 use std::{
   fmt::Write as _,
@@ -9,7 +9,7 @@ use std::{
   path::{Path, PathBuf},
 };
 
-use latexml::util::test::{Requirements, convert_files_with, warning_count};
+use latexml::util::test::{Requirements, convert_bytes_files_then, warning_count};
 
 /// The repro corpus, read at run time: CI's test shards run from a checkout of the tree.
 const REPROS: &str = concat!(
@@ -250,14 +250,14 @@ fn class_lines(log: &str, class: &str) -> usize {
 /// Converts the row's repro, `files` beside it, and returns its failed expectations; the XML is read without its
 /// comments (no fragment can match the repro's own header echoed into one) and with every whitespace run collapsed to
 /// one space, as the fragments are written.
-fn failures(text: &str, row: &Row, files: &[(&str, &str)]) -> Vec<String> {
+fn failures(text: &str, row: &Row, files: &[(&str, &[u8])]) -> Vec<String> {
   let preload = match row.preload.as_deref() {
     Some("none") => None,
     Some(p) => Some(p),
     None => Some(RAW_PRELOAD),
   };
-  let (log, xml) = match catch_unwind(AssertUnwindSafe(|| {
-    convert_files_with(text, files, preload)
+  let (log, xml, ()) = match catch_unwind(AssertUnwindSafe(|| {
+    convert_bytes_files_then(text.as_bytes(), files, preload, |_, _| ())
   })) {
     Ok(run) => run,
     Err(_) => return vec!["the conversion panicked".to_string()],
@@ -413,6 +413,10 @@ fn side_files<'a>(text: &str, sources: &'a [(String, String)]) -> Vec<(&'a str, 
 fn check_concern(concern: &str) {
   let rhai = texts(concern, &["rhai"]);
   let sources = texts(concern, &["cls", "sty", "eps"]);
+  let images: Vec<(String, String)> = repros(concern, "png")
+    .iter()
+    .filter_map(|p| Some((p.file_name()?.to_string_lossy().into(), String::new())))
+    .collect();
   let mut rows = 0;
   let mut report = String::new();
   for path in repros(concern, "tex") {
@@ -435,9 +439,24 @@ fn check_concern(concern: &str) {
           .iter()
           .flat_map(|folder| folder_texts(concern, folder))
           .collect();
-        let mut files = side_files(&text, &sources);
-        files.extend(beside.iter().map(|(n, t)| (n.as_str(), t.as_str())));
-        files.extend(rhai.iter().map(|(n, t)| (n.as_str(), t.as_str())));
+        let pictures: Vec<(&str, Vec<u8>)> = side_files(&text, &images)
+          .into_iter()
+          .map(|(n, _)| {
+            let bytes = std::fs::read(Path::new(REPROS).join(concern).join(n));
+            (n, bytes.unwrap_or_else(|e| panic!("read {n}: {e}")))
+          })
+          .collect();
+        let mut files: Vec<(&str, &[u8])> = side_files(&text, &sources)
+          .into_iter()
+          .map(|(n, t)| (n, t.as_bytes()))
+          .collect();
+        files.extend(pictures.iter().map(|(n, b)| (*n, b.as_slice())));
+        files.extend(
+          beside
+            .iter()
+            .chain(&rhai)
+            .map(|(n, t)| (n.as_str(), t.as_bytes())),
+        );
         failures(&text, &row, &files)
       },
     };
@@ -469,9 +488,12 @@ concerns! {
   boxes_groups => "boxes-groups",
   captions_floats => "captions-floats",
   class_bindings => "class-bindings",
+  class_bindings_imsart => "class-bindings/imsart_bfnm",
+  class_bindings_neurips => "class-bindings/neurips_ack",
   cross_references => "cross-references",
   expansion_primitives => "expansion-primitives",
   fonts_nfss => "fonts-nfss",
+  graphics_post => "graphics-post",
   graphics_tikz => "graphics-tikz",
   index_bib => "index-bib",
   kernel_alignment => "kernel-alignment",

@@ -1,0 +1,25 @@
+% A `\thmhead` that defines a macro and tests it; and one that opens a group and defines its separator before
+% `\thmname{…}\thmnumber{…}\thmnote{…}`, whose tag is the name and the number alone.
+% oracle:  pdflatex 0 errors: "Theorem 1 [Big].", "Theorem 2.", "Lemma 1: Big." with a sans serif head
+% engines: rust MAIN1535 0 errors, amsthm's own head; FATNEST1m1 1 error
+% expect:  the document's heads, a tag in the lemma's
+% status:  GREEN
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<title class="ltx_runin" font="bold">Theorem 1 [Big].</title>`
+% row:     has `<title class="ltx_runin" font="bold">Theorem 2.</title>`
+% row:     has `<tag><text font="sansserif">Lemma 1</text></tag><text font="sansserif">: Big</text>.</title>`
+\documentclass{article}
+\usepackage{amsthm}
+\makeatletter
+\renewcommand\thmhead[3]{\def\note{#3}\thmname{#1}\thmnumber{ #2}\ifx\note\@empty\else\ [\note]\fi}
+\def\lemhead#1#2#3{\begingroup\def\separator{: }\sffamily\thmname{#1}\thmnumber{ #2}\thmnote{\separator#3}\endgroup}
+\def\th@own{\let\thmhead\lemhead}
+\makeatother
+\newtheorem{thm}{Theorem}
+\theoremstyle{own}\newtheorem{lem}{Lemma}
+\begin{document}
+\begin{thm}[Big] a \end{thm}
+\begin{thm} b \end{thm}
+\begin{lem}[Big] c \end{lem}
+\end{document}

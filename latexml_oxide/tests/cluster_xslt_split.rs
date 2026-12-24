@@ -1600,11 +1600,12 @@ mod split_nav_relations {
   fn split_navigation_ignores_an_ancestor_site_directory() {
     // The figure is kept at its own name beside the pages in every layout (kept path, OXIDIZED_DESIGN_DIVERGENCES
     // #1081); a site named through a link once renamed it `x1.svg` (KNOWN_PERL_ERRORS #1334).
+    // It has a `viewBox`: one without gets a copy, beside the source another file (OD #1570).
     const DOC: &str = "\\documentclass[12pt,oneside]{book}\n\\usepackage{graphicx}\n\\begin{document}\n\
                        \\title{Book}\\maketitle\n\\tableofcontents\n\\chapter{One}\n\\section{A}\n\
                        \\subsection{A1}\nText A.\n\\includegraphics{pic.svg}\n\\section{B}\nText B.\n\\end{document}\n";
-    const PIC: &str = "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"8\" height=\"8\"><rect width=\"8\" \
-                       height=\"8\"/></svg>\n";
+    const PIC: &str = "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"8\" height=\"8\" \
+                       viewBox=\"0 0 8 8\"><rect width=\"8\" height=\"8\"/></svg>\n";
     #[derive(Clone, Copy, Debug)]
     enum Site {
       None,
@@ -3847,7 +3848,7 @@ mod anchor_in_a_link {
       // anchors outside links are unchanged
       r##"Intro <a name="s" id="s" class="ltx_anchor">Sec target</a> tail</h2>"##,
       r##"Body <a name="b" id="b" class="ltx_anchor">body target</a>;"##,
-      r##"Cap <a name="tga" id="tga" class="ltx_anchor">Tgt</a> end</figcaption>"##,
+      r##"Cap <a name="tg" id="tg" class="ltx_anchor">Tgt</a> end</figcaption>"##,
       r##"<a name="t1" id="t1" class="ltx_anchor">plain</a>"##,
     ]);
   }

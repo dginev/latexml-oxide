@@ -1,0 +1,11 @@
+% shape of: 2604.24645
+% mechanism: `\captionof` leaves `\@captype` as `table` (caption.sty:391), so the sub-figure's letters are of the table
+% oracle:  pdflatex (TL 2025) 0 `!`: "See 1a, 1"
+% engines: rust FLOATCAPS: "See 0a, 1"
+% expect:  0 errors, the numbers of the oracle
+% status:  RED
+\documentclass{article}
+\usepackage{caption,subcaption}
+\begin{document}
+\begin{figure}\captionof{table}{T}\label{t}\begin{subfigure}{3cm}A\caption{x}\label{a}\end{subfigure}\end{figure} See \ref{a}, \ref{t}.
+\end{document}

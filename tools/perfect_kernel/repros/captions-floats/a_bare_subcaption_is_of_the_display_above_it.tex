@@ -1,0 +1,19 @@
+% mechanism: a bare `\subcaption` is of what stands on the side of it that shows something; a display formula and a verbatim
+%   show something, as an image does. Without them the table after the last sub-caption shifted every panel by one.
+% witness: synthetic (review of FLOATCAPS, `t8/g1.tex`, `t8/g5.tex`)
+% oracle:  pdflatex 0 `!`: x=y, (a) One, A, (b) Two, Legend, (c) Main; "code one", (a) Three, B, (b) Four, Legend, (c) Main
+% engines: rust FLOATCAPSr4: the formula and the code stand outside, and (a) is of the second panel
+% expect:  the first sub-float of each figure holds the display and its caption
+% status:  fixed
+% row:     errors 0
+% row:     has `</Math> </equation> <toccaption><tag close=" ">a</tag>One</toccaption>`
+% row:     has `</verbatim> <toccaption><tag close=" ">a</tag>Three</toccaption>`
+\documentclass{article}
+\usepackage{caption,subcaption}
+\begin{document}
+\begin{figure}\[x=y\]\subcaption{One}\label{a}\begin{tabular}{l}A\end{tabular}\subcaption{Two}\label{b}\begin{tabular}{l}Legend\end{tabular}\caption{Main}\label{m}\end{figure}
+\begin{figure}\begin{verbatim}
+code one
+\end{verbatim}
+\subcaption{Three}\label{c}\begin{tabular}{l}B\end{tabular}\subcaption{Four}\label{d}\begin{tabular}{l}Legend\end{tabular}\caption{Main}\label{n}\end{figure}
+\end{document}

@@ -1,0 +1,22 @@
+% mechanism: the silent half of ieeetran_document_defines_part_in_math: IEEEtran.cls has no `\part`, no counter `part` (it
+%   declares section, subsection, subsubsection, paragraph: IEEEtran.cls:2534-2537) and no `\subparagraph`.
+% witness: synthetic (neighbour of 1512.03077)
+% oracle:  pdflatex 0 `!`: "Known no, no. We (mine a) and (own b), 4."
+% engines: rust MAIN1455 0 errors: "Known yes, yes. We", then "Part 5 a" and "b" as headings; perl the same
+% expect:  0 errors; the sentence, no heading
+% status:  RED (MAIN1455) -> GREEN (FATNAMES)
+% requires: IEEEtran.cls
+% row:     errors 0
+% row:     has `<p>Known no, no. We (mine a) and (own b), 4.</p>`
+% row:     lacks `<part `
+% row:     lacks `<subparagraph `
+\documentclass{IEEEtran}
+\makeatletter
+\@ifundefined{part}{\def\x{no}}{\def\x{yes}}\@ifundefined{c@part}{\def\y{no}}{\def\y{yes}}
+\makeatother
+\newcommand{\part}[1]{(mine #1)}
+\newcommand{\subparagraph}[1]{(own #1)}
+\newcounter{part}\setcounter{part}{4}
+\begin{document}
+Known \x, \y. We \part{a} and \subparagraph{b}, \thepart.
+\end{document}

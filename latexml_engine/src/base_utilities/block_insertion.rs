@@ -204,7 +204,7 @@ pub(super) fn insert_block_as(
   if in_paragraph
     && !is_inline
     && !nodes.is_empty()
-    && text_opens_paragraph(context_tag)
+    && let Some(opened) = paragraph_text_opens(context_tag)
     && !in_panel_float(&context)
     && [
       "ltx:inline-block",
@@ -219,7 +219,10 @@ pub(super) fn insert_block_as(
         .all(|tag| document::sym_can_contain_somehow(inline, *tag).is_some())
     })
   {
-    let mut paragraph = document.open_element("ltx:p", None, None)?;
+    // (a line of an `{algorithmic}` opens by itself and closes with the paragraph, algorithm_sty/text_lines.rs)
+    let opens_itself =
+      (opened != pin_static("ltx:p")).then(|| string_map!("_autoopened" => "true"));
+    let mut paragraph = document.open_element(&to_string(opened), opens_itself, None)?;
     container.unlink();
     paragraph.add_child(&mut container)?;
     context = paragraph;

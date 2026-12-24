@@ -1,0 +1,31 @@
+% Fills with two ends, a harpoon at the right end, one at the left end, and one defined with spaces and line ends in it. A rule that takes
+% "the first end that is no \relbar" prints a left arrow for the first.
+% shape of: 1909.08382, 2102.05632, 2604.14670, 2012.06073, 1405.1593
+% oracle:  pdflatex 0 errors: a two-headed arrow over AB, a right harpoon over CD, a left harpoon over EF, a double two-headed one under GH
+% engines: rust MAIN1473 0 errors, silently wrong: a right arrow on all four
+% expect:  each fill's own ends
+% status:  GREEN
+% row:     errors 0
+% row:     warnings 0
+% row:     count 1 `role="OVERACCENT" stretchy="true">↔</XMTok>`
+% row:     count 1 `role="OVERACCENT" stretchy="true">⇀</XMTok>`
+% row:     count 1 `role="OVERACCENT" stretchy="true">↼</XMTok>`
+% row:     count 1 `role="UNDERACCENT" stretchy="true">⇔</XMTok>`
+% row:     lacks `→`
+\documentclass{article}
+\usepackage{amsmath}
+\makeatletter
+\def\lrfill@{\arrowfill@\leftarrow\relbar\rightarrow}
+\def\rightharpoonfill@{\arrowfill@\relbar\relbar\rightharpoonup}
+\newcommand*\MY@leftharpoonupfill@{
+  \arrowfill@\leftharpoonup\relbar\relbar
+}
+\def\LRfill@{\arrowfill@\Leftarrow\Relbar\Rightarrow}
+\newcommand\overlr{\mathpalette{\overarrow@\lrfill@}}
+\newcommand\rbjt{\mathpalette{\overarrow@\rightharpoonfill@}}
+\newcommand*\overleftharpoon{\mathpalette{\overarrow@\MY@leftharpoonupfill@}}
+\newcommand\underLR{\mathpalette{\underarrow@\LRfill@}}
+\makeatother
+\begin{document}
+$\overlr{AB}$, $\rbjt{CD}$, $\overleftharpoon{EF}$, $\underLR{GH}$.
+\end{document}

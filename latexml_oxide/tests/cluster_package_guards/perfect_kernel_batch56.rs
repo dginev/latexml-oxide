@@ -2678,7 +2678,8 @@ Title \citefield{smith}{title}, editors \citename{smith}{editor}.
 ";
   let (stderr, xml) = convert(tex, true);
   assert_eq!(error_count(&stderr), 0, "{stderr}");
-  assert!(xml.contains("range 367-368, first 367."), "{xml}");
+  // pdflatex: "367–8, first 367" (the package's own `\mkcomprange`, LISTCITE).
+  assert!(xml.contains("range 367\u{2013}8, first 367."), "{xml}");
   assert!(
     xml.contains("p.\u{a0}110") || xml.contains("p.~110"),
     "{xml}"
@@ -2686,6 +2687,31 @@ Title \citefield{smith}{title}, editors \citename{smith}{editor}.
   assert!(xml.contains("sqq.</cite>"), "{xml}");
   assert!(xml.contains("show=\"Title\""), "{xml}");
   assert!(xml.contains("class=\"ltx_citemacro_citename\""), "{xml}");
+}
+
+/// biblatex.sty:3945 `\ppspace` is `\addnbspace`, which replaces the space before it (:2162): one no-break space after an empty page
+/// string (2311.11920), as pdflatex sets "[1, 3]". Not `% row:` lines: those read a no-break space as a space.
+#[test]
+fn biblatex_empty_page_string_adds_no_space() {
+  let (stderr, xml) = convert(
+    include_str!(
+      "../../../tools/perfect_kernel/repros/index-bib/biblatex_page_note_empty_page_string_adds_no_space.tex"
+    ),
+    true,
+  );
+  assert_eq!(error_count(&stderr), 0, "{stderr}");
+  let notes: Vec<&str> = xml
+    .split("yyseparator=\",\"/>")
+    .skip(1)
+    .filter_map(|rest| rest.split_once("</cite>").map(|(note, _)| note))
+    .collect();
+  let expected = [
+    ",\u{a0}3]",
+    ",\u{a0}3\u{2013}5]",
+    ",\u{a0}27\u{a0}sq.]",
+    "]",
+  ];
+  assert_eq!(notes, expected, "{xml}");
 }
 
 /// `\usepackage[style = abnt]{biblatex}` with spaces around `=`
@@ -10172,7 +10198,7 @@ fn environment_arguments_revert_in_their_slots() {
     &xml,
     "para",
     &["xml:id=\"p1\""],
-    r##"<para xml:id="p1"><inline-block depth="0.0pt" height="6.9pt" width="85.4pt" xscale="1" xtranslate="0.0pt" yscale="1" ytranslate="0.0pt" xml:id="p1.1"><p xml:id="p1.1.1"><text backgroundcolor="#FF0000" xml:id="p1.1.1.1"><inline-block class="ltx_minipage" vattach="middle" width="85.4pt" xml:id="p1.1.1.1.1"><p xml:id="p1.1.1.1.1.1">second mini</p></inline-block></text></p></inline-block></para>"##,
+    r##"<para xml:id="p1"><p xml:id="p1.1"><text backgroundcolor="#FF0000" xml:id="p1.1.1"><inline-block class="ltx_minipage" vattach="middle" width="85.4pt" xml:id="p1.1.1.1"><p xml:id="p1.1.1.1.1">second mini</p></inline-block></text></p></para>"##,
   );
   let tex = r"\documentclass{article}
 \usepackage{amsmath}

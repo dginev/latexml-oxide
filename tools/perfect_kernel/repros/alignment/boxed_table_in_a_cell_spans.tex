@@ -1,0 +1,14 @@
+% witness: 2003.02320 (Fig. 20)
+% shape:   a boxed tabular in a cell of a raised tabular
+% oracle:  pdflatex 0 errors; every cell spans as TeX sets it: one table inside the other
+% page:    two real `<table>`s
+% guard:   perfect_kernel_batchspantable (reads the HTML; the XML was right before)
+% status:  GREEN
+\documentclass{article}
+\usepackage{multirow}
+\begin{document}
+\begin{figure}\centering
+\raisebox{2pt}{\begin{tabular}{c}A \\ \mbox{\begin{tabular}{l|cc}\hline & \multicolumn{2}{c}{Head} \\ \multirow{2}{*}{Roads} & 1 & 2 \\ \cline{2-3} & 3 & 4 \\ \hline\end{tabular}}\end{tabular}}
+\caption{A}
+\end{figure}
+\end{document}

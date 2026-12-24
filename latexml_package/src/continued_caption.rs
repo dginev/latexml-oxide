@@ -14,21 +14,15 @@ pub fn define_continued_caption() -> Result<()> {
   );
   DefMacro!(
     "\\lx@contcaption@{}{}",
-    r"\lx@contcaption@number{#1}\@@add@caption@counters\lx@contcaption@unlisted{#1}\lx@setfloatcapt{\begingroup\normalsize\lx@@caption{\lx@tag[][ ]{\lx@fnum@@{#1}}#2\lx@empty}\endgroup}"
+    r"\lx@contcaption@number{#1}\lx@caption@number\lx@contcaption@unlisted{#1}\lx@setfloatcapt{\begingroup\normalsize\lx@@caption{\lx@tag[][ ]{\lx@fnum@@{#1}}#2\lx@empty}\endgroup}"
   );
-  // The number, tags and id the float gets are the counter's as it stands: stepped back, then on, the counters within it
-  // left alone. A sub-float before the caption stepped the counter itself, as in TeX.
+  // The number, tags and id the float gets are the counter's as it stands (`\lx@caption@number`). A sub-float before the
+  // caption stepped the counter itself, as in TeX.
   DefPrimitive!("\\lx@contcaption@number{}", sub[(captype)] {
     let captype = captype.to_string();
-    // The list entry a `\caption` before it in the float made, which `\@@add@caption@counters` writes over.
+    // The list entry a `\caption` before it in the float made, which `\lx@caption@number` writes over.
     if let Some(entry) = remove_value(&s!("{captype}_inlist")) {
       assign_value(EARLIER_LIST_ENTRY, entry, Some(Scope::Global));
-    }
-    let prekey = s!("PREINCREMENTED_{captype}");
-    if !has_value(&prekey) {
-      add_to_counter(&captype, Number::new(-1))?;
-      let props = ref_step_counter(&captype, true)?;
-      assign_value(&prekey, props, Some(Scope::Global));
     }
   });
   DefPrimitive!("\\lx@contcaption@unlisted{}", sub[(captype)] {

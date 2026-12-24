@@ -1,0 +1,22 @@
+% `notebraces=` belongs to its style: a theorem of another style declared after it prints "(n)" (amsthm.sty:136 `\@thm` sets
+% `\thm@notefont` anew for each theorem; thm-amsthm.sty:126 adds the braces to `\th@<style>` only).
+% oracle:  pdflatex 0 errors: "Def 1 [n]."; "Thm 1 (n)."; "Rem 1 (n)."; "New 1 (n)."
+% engines: rust MAIN1531 "(n)" for all four
+% status:  GREEN
+% row:     errors 0
+% row:     warnings 0
+% row:     count 1 `[n]`
+% row:     count 3 `(n)`
+\documentclass{article}
+\usepackage{amsthm,thmtools}
+\declaretheoremstyle[notebraces={[}{]}]{sq}
+\declaretheorem[style=sq,name=Def]{df}
+\declaretheorem[style=plain,name=Thm]{thm}
+\declaretheorem[style=remark,name=Rem]{rem}
+\newtheorem{new}{New}
+\begin{document}
+\begin{df}[n] A. \end{df}
+\begin{thm}[n] B. \end{thm}
+\begin{rem}[n] C. \end{rem}
+\begin{new}[n] D. \end{new}
+\end{document}

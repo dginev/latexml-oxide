@@ -8718,7 +8718,7 @@ Trigger: `\usepackage{subcaption}` … `\begin{figure}\subfloat[One]{A}\subfloat
 
 caption.sty steps it once per float: `\@setcaptionsubtype` (:325-331) only logs when `\@captype` is a sub-type already, so the sub-type hook and its `\caption@stepcounter\@captype` (:639-642) do not run. A `{subtable}` in a `{subfigure}` steps the table counter, which the next table's caption takes.
 
-Trigger: `\usepackage{subcaption}` … `\begin{figure}\begin{subfigure}{0.4\textwidth}\begin{subfigure}{\linewidth}Inner\caption{Inner}\end{subfigure}\caption{Middle}\end{subfigure}\caption{Outer}\end{figure}` — Perl: "Figure 2: Outer" (ids `S0.F2…`); pdflatex: "Figure 1: Outer". Witnesses 2502.06601 (Figure 3 as `S4.F4`, every later figure one too high), 2308.06714, 2403.16442, 2008.08136. Fixed in Rust (FIGNUM): `begin_float` steps no counter when `\@captype` is a sub-type already, and `preincrement_float_counter` records the sub-type as the last float at its step (latex_constructs/mod.rs). Repros `captions-floats/{nested_subfigure_steps_the_figure_once, subtable_in_a_subfigure_steps_no_table}`.
+Trigger: `\usepackage{subcaption}` … `\begin{figure}\begin{subfigure}{0.4\textwidth}\begin{subfigure}{\linewidth}Inner\caption{Inner}\end{subfigure}\caption{Middle}\end{subfigure}\caption{Outer}\end{figure}` — Perl: "Figure 2: Outer" (ids `S0.F2…`); pdflatex: "Figure 1: Outer". Witnesses 2502.06601 (Figure 3 as `S4.F4`, every later figure one too high), 2308.06714, 2403.16442, 2008.08136. Fixed in Rust (FIGNUM): `begin_float` steps no counter when `\@captype` is a sub-type already, and `enter_caption_subtype` steps by caption's flags (latex_constructs/float_captions.rs, OXIDIZED_DESIGN_DIVERGENCES #1572). Repros `captions-floats/{nested_subfigure_steps_the_figure_once, subtable_in_a_subfigure_steps_no_table}`.
 
 **Guard**: `caption_subtype_hook::nested_subfigure_steps_figure_once`, `perfect_kernel_batch56::subfloat_in_a_subfigure_is_a_subfigure`.
 
@@ -9041,7 +9041,7 @@ Rust fix (57y): after leaving vertical mode (`\hmode@bgroup`, omsenc.def:62), th
 
 caption.sty.ltxml:91 defines `\ContinuedFloat` as `Tokens()`: a figure continued over several floats takes a new number for each part and restarts its sub-float letters — refnums 1, 1a, 1b, 2, 2a, 2b, 3 where pdflatex prints "(a) (b) Figure 1", "(c) (d) Figure 1", "Figure 2" (caption.sty:496-536). Trigger: two `figure`s with `\subfloat`s under caption + subcaption, the second starting `\ContinuedFloat`.
 
-Rust fix (57ad): `\continuedfloat[*]` counts the parts in `continuedfloat` (restarted at every real step of the current float's own counter through the `\lx@float@stepped` hook, caption's `\caption@reset@continuedfloat`, :501-503, :577-579; a sub-float's counter restarts nothing), leaves one global pending continuation of its type (`lx@float@continued`, caption's `caption@flags`, :173-192) under which the float's next step keeps the number without resetting the sub-counters (`latex_constructs::step_float_counter`; caption's `\caption@setcontinued`, :192, then `\caption@@refcounter`, :557-568), and suffixes the ids once (`\@alph\c@continuedfloat`); a continuation after another float type is caption's error. Wherever caption runs `\caption@settype` (:300-303) — the begin of a float built by `\@xfloat` (`\caption@xfloat`, :271-275), `\captionof`, `\captionsetup{type=…}` and a longtable's caption (:1167) — the type becomes the current float's and a pending continuation is cleared (`latex_constructs::begin_float_continuation`); floats caption never types — subfig's, subfigure.sty's and subfloat.sty's sub-floats, listings, an uncaptioned longtable — leave it pending, and their own counters step plainly (`before_untyped_float`). subfig's `\ContinuedFloat` calls `\caption@ContinuedFloat` (subfig.sty:581-590). A minipage `\subcaption` pre-steps the main counter as caption's `\caption@subtypehook` does (:642) since 78o (OXIDIZED_DESIGN_DIVERGENCES #853), so a continued part's sub-captions go on lettering (`captions-floats/continuedfloat_minipage_subcaption_continues_the_letters`, GREEN). Witness 2605.17685.
+Rust fix (57ad): `\continuedfloat[*]` counts the parts in `continuedfloat` (restarted at every real step of the current float's own counter through the `\lx@float@stepped` hook, caption's `\caption@reset@continuedfloat`, :501-503, :577-579; a sub-float's counter restarts nothing), sets caption's flags to "continued" (`lx@caption@flags`, caption's `caption@flags`, :173-192, one global value) under which the float's next step keeps the number without resetting the sub-counters (`latex_constructs::step_float_counter`; caption's `\caption@setcontinued`, :192, then `\caption@@refcounter`, :557-568), and suffixes the ids once (`\@alph\c@continuedfloat`); a continuation after another float type is caption's error. Wherever caption runs `\caption@settype` (:300-303) — the begin of a float built by `\@xfloat` (`\caption@xfloat`, :271-275), `\captionof`, `\captionsetup{type=…}` and a longtable's caption (:1167) — the type becomes the current float's and a pending continuation is cleared (`latex_constructs::begin_float_continuation`); floats caption never types — subfig's, subfigure.sty's and subfloat.sty's sub-floats, listings, an uncaptioned longtable — leave it pending, and their own counters step plainly (`before_untyped_float`). subfig's `\ContinuedFloat` calls `\caption@ContinuedFloat` (subfig.sty:581-590). A minipage `\subcaption` pre-steps the main counter as caption's `\caption@subtypehook` does (:642) since 78o (OXIDIZED_DESIGN_DIVERGENCES #853), so a continued part's sub-captions go on lettering (`captions-floats/continuedfloat_minipage_subcaption_continues_the_letters`, GREEN). Witness 2605.17685.
 
 **Guard**: `perfect_kernel_batch56::{continuedfloat_keeps_the_number_and_the_letters, continuedfloat_suppresses_one_step_per_real_float, continuedfloat_counts_only_the_main_floats_steps, continuedfloat_scope_opens_where_caption_sets_the_type, continuedfloat_captionof_wrapper_does_not_leak}` (repro `captions-floats/continuedfloat_keeps_the_number_and_the_letters`).
 
@@ -9289,11 +9289,10 @@ x\caption{Grouped}\end{figure}` — pdflatex Figure 1, `\ref{a}` 1a; Perl: `Erro
 
 Rust (57bu, 57bu.2): defined (subcaption_sty.rs `\lx@subcaption@group`) without an element. The group makes the sub-type
 `\@captype` (the kernel numbers by `\@captype`), steps its counter plainly (`lx@float@untyped`), pre-increments the float's
-counter once per float as caption's sub-type hook does (caption.sty:639-641; `preincrement_float_counter`) and records the
-sub-type as the last float closed, so a later group or a sub-float inside or after it does not step it again; at its
-end it drops the panel values a caption stores for a sub-float element. Outside a float it is subcaption's "outside
-float" error. Residual: the panel's `\label` sits on the figure (no panel element holds it), so `\ref{a}` reads the
-figure's number. The same holds for two `\phantomsubcaption\label`s in one `subfigure` (2605.28276
+counter by caption's flags as its sub-type hook does (caption.sty:639-641; `enter_caption_subtype`), which
+keep a later group or a sub-float inside or after it from stepping it again. Outside a float it is subcaption's
+"outside float" error. Each `\phantomcaption` there makes a sub-float that holds only its number, which its label names
+(`\ref{a}` is 1a; OXIDIZED_DESIGN_DIVERGENCES #1572). Residual: two `\phantomsubcaption\label`s in one `subfigure` (2605.28276
 `fig:corridor-a`/`-b`): both labels sit on the one panel, tagged with the last number, so `\cref{fig:corridor-a}` reads
 1b where pdflatex prints 1a. **Guards**: `perfect_kernel_gemini::{subcaptiongroup_numbers_the_panels,
 subcaptiongroup_steps_the_figure_counter_once}` (witness 2605.01925).
@@ -9484,13 +9483,13 @@ Trigger: `\begin{table}\caption{Outer}\label{t:o}\begin{minipage}{.45\linewidth}
 untagged; pdflatex: "Table 1: Outer", "Table 2: Inner", `\ref`s 1 and 2.
 
 Rust (57cp): each float sets the enclosing float's pending caption state aside when it begins (for the enclosing
-`\@captype` and its own type, in its own group) and restores it when it ends (`set_aside_pending_caption`,
-`restore_pending_caption`, latex_constructs/mod.rs). Witnesses: a tabularray tall table in a captioned table (the 57cp
+`\@captype` and its own type, in its own group) and restores it when it ends (`begin_float_captions`,
+`end_float_captions`, latex_constructs/float_captions.rs). Witnesses: a tabularray tall table in a captioned table (the 57cp
 review's nest2.tex, sub.tex). Guard `perfect_kernel_batch57::nested_float_keeps_the_outer_caption`; repro
-`captions-floats/nested_float_keeps_the_outer_caption`. Open: the set-aside covers the tags, id and list line, not the
-number a sub-float row reserved for its parent (`PREINCREMENTED_<type>`, `LAST_FLOATTYPE`): a captioned `table` in a
+`captions-floats/nested_float_keeps_the_outer_caption`. Not with the number a sub-float row reserved for its parent, until
+caption's flags said who steps (OXIDIZED_DESIGN_DIVERGENCES #1572): a captioned `table` in a
 minipage between two `subtable`s takes that number — "K=1 O=2 N=3" where pdflatex prints "A=1a K=2 B=2a O=3 N=4"
-(Perl alike; restoring the pre-increment alone steps the counter again where caption.sty's flags do not). RED repro
+(Perl alike). Repro
 `captions-floats/float_in_a_subfloat_row_keeps_the_parent_number`.
 
 ## 396. Two `\caption`s in one float share one number
@@ -18910,7 +18909,7 @@ setting", 4 errors in 1408.2843). Perl LaTeXML finds no file at either stage. At
 $$self{graphics_types}` greps the array *reference*, never matches, and always keeps `.eps`, so `recomb.pdf` is never tried
 and the image is missing from the HTML. Minimal trigger: `\includegraphics{a.eps}` with only `a.pdf` beside the source.
 Witnesses 1408.2843 Fig 1-2, 1503.04804 Fig 3. Rust: post already drops the extension (`latexml_post/src/graphics.rs`
-`find_graphic_file`), so the HTML keeps every image; since 78v the digestion-time lookup (`util/image.rs`
+`search_graphic_file`), so the HTML keeps every image; since 78v the digestion-time lookup (`util/image.rs`
 `image_candidates`) retries the base name too, so the box has its size (OXIDIZED_DESIGN_DIVERGENCES #882; guard
 `perfect_kernel_batch78v::includegraphics_eps_shipped_only_as_pdf_is_sized`).
 

@@ -1,0 +1,25 @@
+% witness: 2605.13555
+% oracle:  pdflatex (TL 2025) 0 `!`; "Table 1: Main caption", two unnumbered sub-captions; "See 1, 2."
+% engines: rust MAIN1467 = 0 errors, "See 1b, 2", sub-captions "(a)", "(b)"; Perl = 0 errors, "1(b), 2"
+% expect:  0 errors; the table keeps its number; `\subcaption*` prints and steps nothing
+% status:  RED (MAIN1541) -> GREEN (FLOATCAPS)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `labels="LABEL:t" panelcols="1" xml:id="S0.T1"`
+% row:     has `<tag role="refnum">1</tag>`
+% row:     has `Metric table 1`
+% row:     lacks `(a)`
+% row:     lacks `(b)`
+\documentclass{article}
+\usepackage{subcaption}
+\begin{document}
+\begin{table}
+\caption{\label{t}Main caption}
+\subcaption*{Metric table 1}
+\begin{tabular}{l}A\end{tabular}
+\subcaption*{Metric table 2}
+\begin{tabular}{l}B\end{tabular}
+\end{table}
+\begin{table}\caption{Next}\label{u}\begin{tabular}{l}C\end{tabular}\end{table}
+See \ref{t}, \ref{u}.
+\end{document}

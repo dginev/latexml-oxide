@@ -339,11 +339,12 @@ LoadDefinitions!({
     let class_cls_found = !class_sty_found && (class_cls_binding_exact
       || class_cls_via_fallback || class_cls_raw);
 
-    // (OXIDIZED_DESIGN #179: the "has chapters" answer is stored where the class's load ends, before the style options)
-    crate::latex_constructs::store_chapter_after_latex_ix_class_load(true);
+    // (OXIDIZED_DESIGN #179: as at a `\documentclass`, `\chapter` exists only where the class has chapters, settled where
+    // the class's load ends, before the style options: math30.sty:133's `\@ifundefined{chapter}`, dg-ga9609001)
+    crate::latex_constructs::retract_chapter_before_class_load();
     let after = Tokens!(
       T_CS!("\\@documentclasshook"),
-      T_CS!("\\lx@latex@ix@store@chapters"),
+      T_CS!("\\lx@latex@ix@settle@chapters"),
       T_CS!("\\compat@loadpackages")
     );
 
@@ -482,9 +483,9 @@ with \string\documentclass\space rather than \string\documentstyle}}%
 \RequirePackage{latexsym}"
   );
 
-  // OXIDIZED_DESIGN #179: the 2.09 class's end stores its "has chapters" answer (`store_chapter_after_latex_ix_class_load`).
-  DefPrimitive!("\\lx@latex@ix@store@chapters", {
-    crate::latex_constructs::store_chapter_after_latex_ix_class_load(false);
+  // OXIDIZED_DESIGN #179: the "has chapters" step at the 2.09 class's end.
+  DefPrimitive!("\\lx@latex@ix@settle@chapters", {
+    crate::latex_constructs::settle_chapter_after_class_load()?;
   });
 
   // Initial alias `\documentstyle = \lx@documentstyle@impl`. The latex_dump

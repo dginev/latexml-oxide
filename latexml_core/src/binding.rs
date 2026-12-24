@@ -1,3 +1,4 @@
+pub mod additions;
 pub mod author_files;
 pub mod content;
 pub mod preamble_commands;

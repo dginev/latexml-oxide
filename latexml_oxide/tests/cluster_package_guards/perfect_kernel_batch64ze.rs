@@ -68,7 +68,7 @@ fn svmult_graybox_svhline_and_problems() {
     &xml,
     "theorem",
     &[],
-    r#"<theorem class="ltx_theorem_prob" inlist="thm theorem:prob" labels="LABEL:p1" xml:id="Thmprob1"><tags><tag>1</tag><tag role="refnum">1</tag><tag role="typerefnum">1</tag></tags><title class="ltx_runin"><tag><text font="bold" xml:id="Thmprob1.1">1</text></tag></title><para xml:id="Thmprob1.p1"><p xml:id="Thmprob1.p1.1">Problem TEXT.</p></para></theorem>"#,
+    r#"<theorem class="ltx_theorem_prob" inlist="thm theorem:prob" labels="LABEL:p1" xml:id="Thmprob1"><tags><tag>1</tag><tag role="refnum">1</tag><tag role="typerefnum">1</tag></tags><title class="ltx_runin" font="bold"><tag>1</tag>.</title><para xml:id="Thmprob1.p1"><p xml:id="Thmprob1.p1.1">Problem TEXT.</p></para></theorem>"#,
   );
   assert_element(
     &xml,

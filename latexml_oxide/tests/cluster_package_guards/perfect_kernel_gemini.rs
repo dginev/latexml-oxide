@@ -2526,8 +2526,8 @@ fn captionof_in_a_float_keeps_the_float_type() {
 /// Round-13 A/B (57bu), R4: subcaption's `{subcaptiongroup}` (subcaption.sty:60-69) makes `\@captype`
 /// the sub-type, so its `\phantomcaption`s number the panels, not the figure — undefined, each
 /// stepped the figure counter (2605.01925: Figure 3 for 1, every later figure shifted).
-/// The panels' labels sit on the figure, which has no panel element to carry `1a` (KPE #386
-/// residual): `\ref{a}` reads 1 where pdflatex prints 1a.
+/// Each makes a sub-float holding only its number, which its label names (OXIDIZED_DESIGN_DIVERGENCES #1572; pdflatex:
+/// `\ref{a}` is 1a).
 #[test]
 fn subcaptiongroup_numbers_the_panels() {
   let tex = "\\documentclass{article}\n\\usepackage{subcaption}\n\\begin{document}\n\\begin{figure}\n\\begin{subcaptiongroup}\n\\phantomcaption\\label{a}\n\\phantomcaption\\label{b}\n\\end{subcaptiongroup}\nx\n\\caption{Grouped}\\label{f}\n\\end{figure}\n\\end{document}\n";
@@ -2538,7 +2538,7 @@ fn subcaptiongroup_numbers_the_panels() {
     &xml,
     "figure",
     &[r#"xml:id="S0.F1""#],
-    r#"<figure inlist="lof" labels="LABEL:a LABEL:b LABEL:f" xml:id="S0.F1"><tags><tag>Figure 1</tag><tag role="refnum">1</tag><tag role="typerefnum">Figure 1</tag></tags><p>x</p><toccaption><tag close=" ">1</tag>Grouped</toccaption><caption><tag close=": ">Figure 1</tag>Grouped</caption></figure>"#,
+    r#"<figure inlist="lof" labels="LABEL:f" xml:id="S0.F1"><tags><tag>Figure 1</tag><tag role="refnum">1</tag><tag role="typerefnum">Figure 1</tag></tags><figure cssstyle="margin:0" labels="LABEL:a" xml:id="S0.F1.sf1"><tags><tag><text fontsize="90%">(a)</text></tag><tag role="refnum">1a</tag></tags></figure><figure cssstyle="margin:0" labels="LABEL:b" xml:id="S0.F1.sf2"><tags><tag><text fontsize="90%">(b)</text></tag><tag role="refnum">1b</tag></tags></figure><p>x</p><toccaption><tag close=" ">1</tag>Grouped</toccaption><caption><tag close=": ">Figure 1</tag>Grouped</caption></figure>"#,
   );
 }
 
@@ -2623,12 +2623,12 @@ fn subcaptiongroup_steps_the_figure_counter_once() {
     &xml,
     "figure",
     &[r#"xml:id="S0.F2""#],
-    r#"<figure inlist="lof" labels="LABEL:c LABEL:g" xml:id="S0.F2"><tags><tag>Figure 2</tag><tag role="refnum">2</tag><tag role="typerefnum">Figure 2</tag></tags><figure inlist="lof" labels="LABEL:d" xml:id="S0.F2.sf2"><tags><tag><text fontsize="90%">(b)</text></tag><tag role="refnum">2b</tag></tags><p>y</p><toccaption><tag close=" ">b</tag>Sub</toccaption><caption><tag close=" "><text fontsize="90%">(b)</text></tag><text fontsize="90%">Sub</text></caption></figure><toccaption><tag close=" ">2</tag>Mixed</toccaption><caption><tag close=": ">Figure 2</tag>Mixed</caption></figure>"#,
+    r#"<figure inlist="lof" labels="LABEL:g" xml:id="S0.F2"><tags><tag>Figure 2</tag><tag role="refnum">2</tag><tag role="typerefnum">Figure 2</tag></tags><figure cssstyle="margin:0" labels="LABEL:c" xml:id="S0.F2.sf1"><tags><tag><text fontsize="90%">(a)</text></tag><tag role="refnum">2a</tag></tags></figure><figure inlist="lof" labels="LABEL:d" xml:id="S0.F2.sf2"><tags><tag><text fontsize="90%">(b)</text></tag><tag role="refnum">2b</tag></tags><p>y</p><toccaption><tag close=" ">b</tag>Sub</toccaption><caption><tag close=" "><text fontsize="90%">(b)</text></tag><text fontsize="90%">Sub</text></caption></figure><toccaption><tag close=" ">2</tag>Mixed</toccaption><caption><tag close=": ">Figure 2</tag>Mixed</caption></figure>"#,
   );
   for (id, figure) in [
     (
       "S0.F1",
-      r#"<figure inlist="lof" labels="LABEL:a LABEL:b LABEL:f" xml:id="S0.F1"><tags><tag>Figure 1</tag><tag role="refnum">1</tag><tag role="typerefnum">Figure 1</tag></tags><p>x</p><toccaption><tag close=" ">1</tag>Grouped</toccaption><caption><tag close=": ">Figure 1</tag>Grouped</caption></figure>"#,
+      r#"<figure inlist="lof" labels="LABEL:f" xml:id="S0.F1"><tags><tag>Figure 1</tag><tag role="refnum">1</tag><tag role="typerefnum">Figure 1</tag></tags><figure cssstyle="margin:0" labels="LABEL:a" xml:id="S0.F1.sf1"><tags><tag><text fontsize="90%">(a)</text></tag><tag role="refnum">1a</tag></tags></figure><figure cssstyle="margin:0" labels="LABEL:b" xml:id="S0.F1.sf2"><tags><tag><text fontsize="90%">(b)</text></tag><tag role="refnum">1b</tag></tags></figure><p>x</p><toccaption><tag close=" ">1</tag>Grouped</toccaption><caption><tag close=": ">Figure 1</tag>Grouped</caption></figure>"#,
     ),
     (
       "S0.F3",

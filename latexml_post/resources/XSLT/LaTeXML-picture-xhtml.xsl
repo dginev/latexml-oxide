@@ -414,9 +414,10 @@
         <!-- If foreignObject in a DIFFERENT namespace, copy as foreign markup -->
         <xsl:when test="local-name()='foreignObject'">
           <!-- Wrap contents (twice) to support more CSS layout options -->
-          <xsl:element name="span" namespace="{$html_ns}">
+          <xsl:variable name="tag" select="f:if(*[descendant-or-self::ltx:tabular][f:holds-table(.)],'div','span')"/>
+          <xsl:element name="{$tag}" namespace="{$html_ns}">
             <xsl:attribute name="class">ltx_foreignobject_container</xsl:attribute>
-            <xsl:element name="span" namespace="{$html_ns}">
+            <xsl:element name="{$tag}" namespace="{$html_ns}">
               <xsl:attribute name="class">ltx_foreignobject_content</xsl:attribute>
 
               <xsl:apply-templates mode='copy-foreign'/>

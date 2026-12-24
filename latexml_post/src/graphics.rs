@@ -44,6 +44,15 @@ fn record_converter_diag(msg: String) { LAST_CONVERTER_DIAG.with(|c| *c.borrow_m
 /// Take (read + clear) this thread's latest converter diagnostic.
 fn take_converter_diag() -> Option<String> { LAST_CONVERTER_DIAG.with(|c| c.borrow_mut().take()) }
 
+/// Why a converter gave no image.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum NoImage {
+  /// It could not be started: not installed.
+  NotStarted,
+  /// It ran and failed, or ran out of time.
+  Failed,
+}
+
 /// Whether a converter child, between fork and exec, has lost the process that spawned it: its parent is no
 /// longer `spawner`. Comparing against PID 1 instead is wrong where the spawner is PID 1 (a container's entrypoint)
 /// and where a subreaper adopts orphans.
@@ -141,6 +150,9 @@ static SVG_CONVERT_TIMEOUT_SECS: LazyLock<Option<u64>> = LazyLock::new(|| {
 /// An SVG's lengths are CSS px, 96 to the inch.
 const SVG_PPI: (f64, f64) = (96.0, 96.0);
 
+/// A size in whole pixels as the sizes a graphic's options are applied to.
+fn exact((width, height): (u32, u32)) -> (f64, f64) { (width.into(), height.into()) }
+
 /// Wall-clock timeout for the `convert` (ImageMagick / gs) subprocess.
 /// Defaults to 60 s; override via `LATEXML_CONVERT_TIMEOUT_SECS`. Same
 /// pattern as `SVG_CONVERT_TIMEOUT_SECS` — see WISDOM #56.
@@ -186,16 +198,19 @@ impl Default for TypeProperties {
 struct ConvertJob {
   job_id:       usize,
   source:       String,
+  /// What is shown where no converter reads `source`.
+  stand_ins:    Vec<StandIn>,
   /// The source's content digest, read at planning: the cache keys come from it.
   digest:       Option<crate::graphics_cache::SourceDigest>,
   page:         Option<u32>,
   rel_dest:     String,
   abs_dest_str: String,
-  /// `Some((rel_svg, abs_svg_str))` when the worker should
-  /// first attempt the vector-SVG path and only fall back
-  /// to the raster `convert` path on failure. `None` means
-  /// the classic raster-only path.
+  /// `(rel_svg, abs_svg_str)` when the image may be an SVG: a
+  /// `vector` render, or a stand-in that is one.
   svg_paths:    Option<(String, String)>,
+  /// Whether the worker should first attempt the vector-SVG path and only
+  /// fall back to the raster `convert` path on failure.
+  vector:       bool,
   /// A web-native raster that only needs its pixels cropped or turned:
   /// copied to `abs_dest_str` rather than converted.
   copy_source:  bool,
@@ -215,6 +230,22 @@ struct ConvertJob {
   dpi:          u32,
 }
 
+/// Another file of a graphic's name, with what the options and its own density make of it ([`ConvertJob`]).
+#[derive(Clone)]
+struct StandIn {
+  source: String,
+  ops:    Vec<GraphicxOp>,
+  ppi:    (f64, f64),
+}
+
+impl StandIn {
+  /// Whether the file is drawn, not copied, to make `job`'s image ([`Graphics::show_stand_in`]).
+  fn needs_a_converter(&self, job: &ConvertJob) -> bool {
+    let ext = ext_from_path(&self.source);
+    (ext != "svg" || job.svg_paths.is_none()) && ext != ext_from_path(&job.abs_dest_str)
+  }
+}
+
 /// What a conversion produced.
 #[derive(Clone)]
 struct ConvertOutcome {
@@ -223,7 +254,7 @@ struct ConvertOutcome {
   imagesrc: Option<String>,
   /// Raw (pre-transform) dimensions read from whichever file we ended up
   /// with; after a crop, the cropped size (still before any turn).
-  raw_dims: Option<(u32, u32)>,
+  raw_dims: Option<(f64, f64)>,
   /// The pixels per inch of `raw_dims`: the job's `ppi` for a raster, 96 for an SVG's CSS px.
   ppi:      (f64, f64),
 }
@@ -283,6 +314,8 @@ enum NodeDesc {
 /// A node whose image is converted, or a raster whose pixels change (cropped, turned).
 struct ConvertDesc {
   source:           String,
+  /// The candidates after it.
+  others:           Vec<String>,
   options:          String,
   digest:           Option<crate::graphics_cache::SourceDigest>,
   page:             Option<u32>,
@@ -291,6 +324,8 @@ struct ConvertDesc {
   /// Whether the source is drawn (PDF or PostScript by its content, else a `unit: "point"` type), so its pixels are the
   /// render density's.
   drawn:            bool,
+  /// Whether the vector-SVG path is tried first ([`ConvertJob::vector`]).
+  vector:           bool,
   /// The scaling ops a vector render's root is sized by ([`ConvertJob::sizing`]).
   sizing:           Vec<GraphicxOp>,
   request:          Request,
@@ -502,83 +537,70 @@ impl Graphics {
     self
   }
 
-  /// Find the graphics source file for a node; a confined conversion looks only inside its roots ([`readable`]).
+  /// The graphics source files for a node: the one to show, then those that stand in where it can't be converted. A
+  /// confined conversion looks only inside its roots ([`readable`]).
   ///
-  /// Port of `Graphics::findGraphicFile`. A file `ours` names (an earlier run's output in the destination) ranks below
-  /// every other: converted in place, our `<stem>.svg` outranked the author's PDF (OD #1157 (7)).
-  fn find_graphic_file(
+  /// Port of `Graphics::findGraphicFile`, which picks by desirability; here the engine's `candidates` are shown in its
+  /// own order (`image::graphic_files`: the file it measured, and TeX takes; OD #1188). A file `ours` names (an earlier
+  /// run's output in the destination) comes after every other (OD #1157 (7)).
+  fn find_graphic_files(
     &self,
-    _doc: &PostDocument,
     node: &Node,
+    dirs: &PageDirs,
+    ours: &dyn Fn(&str) -> bool,
+  ) -> Vec<String> {
+    let Some(source) = node.get_attribute("graphic") else {
+      return Vec::new();
+    };
+    let search_paths = &dirs.search_paths;
+
+    // The candidates are relative to the source directory; a document moved since is searched for.
+    if let Some(candidates) = node.get_attribute("candidates") {
+      let found = candidates
+        .split(',')
+        .map(str::trim)
+        .filter(|path| !path.is_empty())
+        .filter_map(|path| {
+          std::iter::once(&dirs.source_dir)
+            .filter(|_| Path::new(path).is_relative())
+            .filter(|dir| !dir.is_empty())
+            .map(|dir| format!("{dir}/{path}"))
+            .chain(std::iter::once(path.to_string()))
+            .chain(search_paths.iter().map(|dir| format!("{dir}/{path}")))
+            .find(|path| readable(path))
+        })
+        .map(PathBuf::from);
+      let options = node.get_attribute("options").unwrap_or_default();
+      let files = latexml_core::util::image::graphic_files(found, &options, false);
+      if files
+        .first()
+        .is_some_and(|file| latexml_core::util::image::is_graphic(file))
+      {
+        let mut files: Vec<String> = files
+          .iter()
+          .map(|file| file.to_string_lossy().into_owned())
+          .collect();
+        files.sort_by_key(|file| ours(file));
+        return files;
+      }
+    }
+    self
+      .search_graphic_file(&source, search_paths, ours)
+      .into_iter()
+      .collect()
+  }
+
+  /// The best file for the graphic `source` in the search paths, by desirability (Perl `findGraphicFile`): for a node
+  /// whose `candidates` name no graphic.
+  fn search_graphic_file(
+    &self,
+    source: &str,
     search_paths: &[String],
     ours: &dyn Fn(&str) -> bool,
   ) -> Option<String> {
-    let source = node.get_attribute("graphic")?;
-
-    // Check candidates attribute first (comma-separated list of found files)
-    // Perl: findGraphicFile checks each candidate path, resolving relative to search paths.
-    if let Some(candidates) = node.get_attribute("candidates") {
-      // Pick the best candidate by desirability
-      let mut best: Option<(String, (bool, i32))> = None;
-      for path in candidates.split(',') {
-        let path = path.trim();
-        if path.is_empty() {
-          continue;
-        }
-        // Try the path directly, then in each search directory
-        let resolved = if readable(path) {
-          Some(path.to_string())
-        } else {
-          search_paths.iter().find_map(|sp| {
-            let candidate = format!("{}/{}", sp, path);
-            if readable(&candidate) {
-              Some(candidate)
-            } else {
-              None
-            }
-          })
-        };
-        if let Some(resolved_path) = resolved {
-          let ext = Path::new(&resolved_path)
-            .extension()
-            .and_then(|e| e.to_str())
-            .unwrap_or("")
-            .to_lowercase();
-          // Skip candidates whose extension is NOT a known graphics type.
-          // Perl's `findGraphicFile` re-searches with `types =>
-          // getGraphicsSourceTypes` (Post/Graphics.pm L150-151), which excludes
-          // non-graphics types — notably `.pdf_tex`, the inkscape "PDF+LaTeX"
-          // wrapper that is `\input`'d (it itself does `\includegraphics{grid}`),
-          // NOT a raster/vector image. `image_candidates` is deliberately
-          // unfiltered (matching Perl's `types => ['*']`), so a sibling
-          // `grid.pdf_tex` lands in the `candidates` attribute next to the real
-          // `grid.pdf`/`grid.eps`; without this filter it sorts first and gets
-          // picked, then fails to convert (`pdf_tex` has no destination_type).
-          // Empty ext is kept (the file may carry no extension but known content).
-          // Witness 1907.12308 (`\input{grid.pdf_tex}` → `\includegraphics{grid}`).
-          if !ext.is_empty() && !self.graphics_types.iter().any(|t| t == &ext) {
-            continue;
-          }
-          let props = self.type_properties.get(&ext);
-          let d = props.map(|p| p.desirability as i32).unwrap_or(0);
-          let is_same_type = props
-            .and_then(|p| p.destination_type.as_ref())
-            .map(|dt| dt == &ext)
-            .unwrap_or(false);
-          let desirability = (!ours(&resolved_path), if is_same_type { 10 } else { d });
-          if best.as_ref().is_none_or(|(_, bd)| desirability > *bd) {
-            best = Some((resolved_path, desirability));
-          }
-        }
-      }
-      if let Some((path, _)) = best {
-        return Some(path);
-      }
-    }
-
     // Search for the file in search paths
-    let path = Path::new(&source);
-    let name = path.file_stem().and_then(|s| s.to_str()).unwrap_or(&source);
+    let path = Path::new(source);
+    let name = path.file_stem().and_then(|s| s.to_str()).unwrap_or(source);
     let dir = path.parent().and_then(|p| p.to_str()).unwrap_or("");
 
     let file_base = if dir.is_empty() {
@@ -600,7 +622,7 @@ impl Graphics {
     for search_path in search_paths {
       // Try without extension first (source might already have one)
       let candidate = if search_path.is_empty() {
-        source.clone()
+        source.to_string()
       } else {
         format!("{}/{}", search_path, source)
       };
@@ -651,11 +673,11 @@ impl Graphics {
     // ambiguous directory (two case-variants) refuses to guess.
     for sp in std::iter::once(String::new()).chain(search_paths.iter().cloned()) {
       let cand = if sp.is_empty() {
-        source.clone()
+        source.to_string()
       } else {
         format!("{}/{}", sp, source)
       };
-      if let Some(found) = Self::casefold_resolve(&cand, &source) {
+      if let Some(found) = Self::casefold_resolve(&cand, source) {
         Info!(
           "graphics",
           "casefold",
@@ -863,15 +885,16 @@ impl Graphics {
   /// 4:1 ribbons.
   fn apply_graphicx_transforms(raw_w: u32, raw_h: u32, options: &str, dpi: u32) -> (u32, u32) {
     let ops = latexml_core::util::image::parse_graphicx_options(options);
-    Self::apply_graphicx_op_list(raw_w, raw_h, (72.0, 72.0), &ops, dpi)
+    let (w, h) = (f64::from(raw_w), f64::from(raw_h));
+    Self::apply_graphicx_op_list(w, h, (72.0, 72.0), &ops, dpi)
   }
 
   /// [`Self::apply_graphicx_transforms`] over an already-parsed op list, for pixels at `ppi` per inch: shown at `dpi`,
   /// the box pdfTeX sets (the pixels at their own density, OD #1188) is `dpi` px per inch, and so is an option's bp
   /// (`dpi / 72`; Perl's `DPI/72.27`, Util/Image.pm:223, takes the bp for a pt, KNOWN_PERL_ERRORS #1142).
   fn apply_graphicx_op_list(
-    raw_w: u32,
-    raw_h: u32,
+    raw_w: f64,
+    raw_h: f64,
     ppi: (f64, f64),
     ops: &[GraphicxOp],
     dpi: u32,
@@ -879,16 +902,18 @@ impl Graphics {
     let dpi = dpi as f64;
     // A negative factor is sized by its magnitude; the reflection is not drawn (row GRAPHICXNEGREFLECT). Perl's
     // `ceil($w * $a1)` (Util/Image.pm:230) keeps the sign: a 1 px image.
+    // (`scale=1` is no step to round up at: Perl's `ceil` leaves its whole pixels, a PDF's 213.33 px stay 213)
     let ops: Vec<GraphicxOp> = ops
       .iter()
+      .filter(|op| !matches!(op, GraphicxOp::Scale { x, y } if (*x, *y) == (1.0, 1.0)))
       .map(|op| match *op {
         GraphicxOp::Scale { x, y } => GraphicxOp::Scale { x: x.abs(), y: y.abs() },
         ref other => other.clone(),
       })
       .collect();
     let (w, h) = latexml_core::util::image::apply_graphicx_ops(
-      raw_w as f64 * dpi / ppi.0,
-      raw_h as f64 * dpi / ppi.1,
+      raw_w * dpi / ppi.0,
+      raw_h * dpi / ppi.1,
       &ops,
       dpi / 72.0,
       true,
@@ -937,7 +962,7 @@ impl Graphics {
   /// usable `viewBox`, `width` or `height`, and the caller renders a raster to
   /// crop instead. Witness 2605.06510 (`trim=0cm 0.25cm 0cm 0.1cm,clip` on PDF legends).
   fn crop_svg(text: &str, op: &GraphicxOp) -> Result<Option<String>, String> {
-    use latexml_core::util::image::{svg_attr_value, svg_root_tag};
+    use latexml_core::util::image::{svg_attr_value, svg_number as number, svg_root_tag};
     let tag = svg_root_tag(text).ok_or("no <svg> root")?;
     let view: Vec<f64> = svg_attr_value(tag, "viewBox")
       .ok_or("no viewBox")?
@@ -960,10 +985,6 @@ impl Graphics {
     if [x0, y0, x1 - vw, y1 - vh].iter().all(|v| v.abs() < 1e-6) {
       return Ok(None);
     }
-    let number = |v: f64| {
-      let v = format!("{v:.4}");
-      v.trim_end_matches('0').trim_end_matches('.').to_string()
-    };
     // `width`/`height` scaled in their own unit (`432` or `432pt`).
     let scaled = |name: &str, ratio: f64| -> Option<String> {
       let raw = svg_attr_value(tag, name)?.trim();
@@ -990,47 +1011,59 @@ impl Graphics {
     .map(Some)
   }
 
+  /// An author's SVG with its drawing, `w` x `h` px, cut to a window or turned by `op`: its root put inside another, of the
+  /// new box, so what units the author draws in does not matter. With the size of that box; `None` where nothing is cut.
+  fn frame_svg(text: &str, (w, h): (u32, u32), op: &GraphicxOp) -> Option<(String, (u32, u32))> {
+    use latexml_core::util::image::{apply_graphicx_ops, crop_window, svg_number, svg_root_tag};
+    // (a root's `x` and `y` place it only once it is nested)
+    let place =
+      [("x", 0), ("y", 0), ("width", w), ("height", h)].map(|(name, px)| (name, px.to_string()));
+    let text = Self::with_svg_root_attrs(text, &place).ok()?;
+    let root = svg_root_tag(&text)?.as_ptr() as usize - text.as_ptr() as usize;
+    let (w, h) = (f64::from(w), f64::from(h));
+    let (width, height, place) = if let GraphicxOp::Rotate(angle) = op {
+      let (width, height) = apply_graphicx_ops(w, h, std::slice::from_ref(op), 1.0, false);
+      let [x, y, angle, dx, dy] =
+        [width / 2.0, height / 2.0, -angle, -w / 2.0, -h / 2.0].map(svg_number);
+      let place = format!("translate({x} {y}) rotate({angle}) translate({dx} {dy})");
+      (width, height, place)
+    } else {
+      let px = SVG_PPI.0 / 72.0;
+      let [l, b, r, t] = crop_window(op, w / px, h / px)?.map(|corner| corner * px);
+      let [dx, dy] = [-l, t - h].map(svg_number);
+      (r - l, t - b, format!("translate({dx} {dy})"))
+    };
+    let [wide, high] = [width, height].map(svg_number);
+    let framed = format!(
+      r#"{}<svg xmlns="http://www.w3.org/2000/svg" width="{wide}" height="{high}" viewBox="0 0 {wide} {high}"><g transform="{place}">{}</g></svg>"#,
+      &text[..root],
+      &text[root..]
+    );
+    Some((framed, (width.round() as u32, height.round() as u32)))
+  }
+
   /// Size a vector render's root to its display size in pixels, as Perl scales its raster to it (`Util/Image.pm`
   /// L382-389): `width`/`height` set, the `viewBox` kept (made from the old size when the root has none). A drawing
   /// graphicx scales x and y apart (`stretch`) fills the box (`preserveAspectRatio="none"`); any other keeps its ratio.
   fn size_svg(text: &str, width: u32, height: u32, stretch: bool) -> Result<String, String> {
-    use latexml_core::util::image::{svg_attr_len_px, svg_attr_value, svg_root_tag};
+    use latexml_core::util::image::{svg_attr_value, svg_implied_view_box, svg_root_tag};
     let tag = svg_root_tag(text).ok_or("no <svg> root")?;
     let mut attrs = vec![("width", width.to_string()), ("height", height.to_string())];
     if stretch {
       attrs.push(("preserveAspectRatio", "none".to_string()));
     }
     if svg_attr_value(tag, "viewBox").is_none() {
-      let w = svg_attr_len_px(tag, "width").ok_or("no viewBox and no usable width")?;
-      let h = svg_attr_len_px(tag, "height").ok_or("no viewBox and no usable height")?;
-      attrs.push(("viewBox", format!("0 0 {w} {h}")));
+      let view_box = svg_implied_view_box(tag).ok_or("no viewBox and no usable size")?;
+      attrs.push(("viewBox", view_box));
     }
     Self::with_svg_root_attrs(text, &attrs)
   }
 
   /// `text` with its root `<svg>` start tag given `attrs`: each value replaced, or appended when absent.
   fn with_svg_root_attrs(text: &str, attrs: &[(&str, String)]) -> Result<String, String> {
-    use latexml_core::util::image::{svg_attr_value, svg_root_tag};
-    let tag = svg_root_tag(text).ok_or("no <svg> root")?;
-    let at = tag.as_ptr() as usize - text.as_ptr() as usize;
-    let mut new_tag = tag.to_string();
-    for (name, value) in attrs {
-      match svg_attr_value(&new_tag, name) {
-        Some(old) => {
-          let start = old.as_ptr() as usize - new_tag.as_ptr() as usize;
-          new_tag.replace_range(start..start + old.len(), value);
-        },
-        None => {
-          let end = new_tag.trim_end().trim_end_matches('/').trim_end().len();
-          new_tag.insert_str(end, &format!(r#" {name}="{value}""#));
-        },
-      }
-    }
-    Ok(format!(
-      "{}{new_tag}{}",
-      &text[..at],
-      &text[at + tag.len()..]
-    ))
+    latexml_core::util::image::with_svg_root_attrs(text.as_bytes(), attrs)
+      .and_then(|bytes| String::from_utf8(bytes).ok())
+      .ok_or_else(|| "no <svg> root".to_string())
   }
 
   /// Crop and turn the raster at `dest` in one `convert` run, as Perl's
@@ -1249,18 +1282,15 @@ impl Graphics {
     dpi: u32,
   ) -> Vec<NodeDesc> {
     let PageDirs {
-      search_paths,
-      source_dir,
-      dest_dir,
-      site_dir,
-      ..
+      source_dir, dest_dir, site_dir, ..
     } = dirs;
     let mut descs = Vec::with_capacity(nodes.len());
     let cache = names.cache.clone().unwrap_or_else(|| doc.cache().clone());
     let ours = |path: &str| Self::our_output(&cache, dirs, path);
     for node in nodes {
       let options = node.get_attribute("options").unwrap_or_default();
-      let Some(source) = self.find_graphic_file(doc, node, search_paths, &ours) else {
+      let mut files = self.find_graphic_files(node, dirs, &ours).into_iter();
+      let Some(source) = files.next() else {
         let graphic = node
           .get_attribute("graphic")
           .unwrap_or_else(|| "none".to_string());
@@ -1310,13 +1340,9 @@ impl Graphics {
       // (warned in `Plan::Copy` below).
       let raster = props.as_ref().and_then(|p| p.raster).unwrap_or(true);
       // Perl's `raster` is "may be transformed as pixels" (`Post/Graphics.pm` L266), true for a PDF; its pixels are
-      // drawn at the render density when it is a PDF or PostScript by its content, whatever its name (a `.pstex`,
-      // cond-mat0603250's `loop.pstex`), else when its type's size is in points (`unit`, L40).
-      let drawn = match latexml_core::util::image::graphic_content(Path::new(&source)) {
-        Some(GraphicContent::Pdf | GraphicContent::PostScript) => true,
-        Some(GraphicContent::Raster) => false,
-        None => props.as_ref().is_some_and(|p| p.unit == "point"),
-      };
+      // drawn at the render density when it is a PDF or PostScript, else when its type's size is in points (`unit`,
+      // L40).
+      let drawn = Self::is_drawn(&source, props.as_ref().is_some_and(|p| p.unit == "point"));
       let ops = if needs_conversion || raster {
         Self::physical_ops(&options, &source)
       } else {
@@ -1349,13 +1375,13 @@ impl Graphics {
         // A vector render is cropped through its `viewBox` (`crop_svg`); only a turn needs the raster. The
         // vector-SVG path is tried for small PDFs only (`should_try_svg_path`), into `<name>.svg` beside the raster.
         let turned = ops.iter().any(|op| matches!(op, GraphicxOp::Rotate(_)));
-        let svg_alt = !turned && Self::should_try_svg_path(&source, self.svg_threshold_kb);
+        let vector = !turned && Self::should_try_svg_path(&source, self.svg_threshold_kb);
         // A vector render is shown at its own size where a stylesheet sizes the object `auto` (ar5iv.css): sized, its
         // root is the display size, as Perl's raster is (`Util/Image.pm` L382-389), so each size is a file of its own
         // (Perl's key holds the transform, `Post/Graphics.pm` L244-245). Witnesses 1605.07806, 2403.09205, 1104.5392,
         // 1509.02249, 1601.05000. A non-positive factor (`scale=-1` turns the figure at full size, `width=-100pt`
         // reflects it at 100pt) keeps the render's own size, as the object's 1x1 would hide it.
-        let mut sizing: Vec<GraphicxOp> = if svg_alt {
+        let mut sizing: Vec<GraphicxOp> = if vector {
           latexml_core::util::image::parse_graphicx_options(&options)
             .into_iter()
             .filter(|op| matches!(op, GraphicxOp::Scale { .. } | GraphicxOp::ScaleTo { .. }))
@@ -1388,9 +1414,16 @@ impl Graphics {
           .unwrap_or("image")
           .to_string();
         let page_key = page.map_or(String::new(), |p| p.to_string());
+        // Two files of the same bytes are one image, unless another file may stand in for either.
+        let others: Vec<String> = files.collect();
+        let stand_ins = if others.is_empty() {
+          String::new()
+        } else {
+          format!("|{}", others.join("|"))
+        };
         let request = Request {
           key,
-          bytes: format!("{dest_type}|{identity}|{page_key}|{made}{sized}"),
+          bytes: format!("{dest_type}|{identity}|{page_key}|{made}{sized}{stand_ins}"),
           owner: format!("{dest_type}|{page_key}|{made}{sized}|{owned_source}"),
           source: owned_source,
           identity,
@@ -1403,7 +1436,7 @@ impl Graphics {
             Proposal::Stem(stem)
           },
           ext: dest_type,
-          svg_alt,
+          svg_alt: vector || others.iter().any(|file| ext_from_path(file) == "svg"),
           copy: false,
           output: if transform || !sizing.is_empty() {
             Output::Made
@@ -1413,12 +1446,14 @@ impl Graphics {
         };
         descs.push(NodeDesc::Convert(Box::new(ConvertDesc {
           source,
+          others,
           options,
           digest,
           page,
           needs_conversion,
           ops,
           drawn,
+          vector,
           sizing,
           request,
         })));
@@ -1427,13 +1462,21 @@ impl Graphics {
           .extension()
           .map(|ext| ext.to_string_lossy().into_owned())
           .unwrap_or_default();
+        // An SVG without a `viewBox` is copied with one (`copy_file`), so in place its copy is another file.
+        let changed = Self::implied_view_box(&source);
+        let target = Self::copy_target(dest_dir, &rel);
+        let in_place = crate::writer::same_file(Path::new(&source), Path::new(&target));
         let request = Request {
           key,
-          bytes: format!("copy|{identity}"),
+          bytes: changed.as_ref().map_or_else(
+            || format!("copy|{identity}"),
+            |view_box| format!("copy|viewBox {view_box}|{identity}"),
+          ),
           owner: format!("copy|{owned_source}"),
           source: owned_source,
           identity,
           proposal: Self::kept_path(&rel, dest_dir, site_dir)
+            .filter(|_| changed.is_none() || !in_place)
             .map_or(Proposal::Generated, Proposal::Kept),
           ext,
           svg_alt: false,
@@ -1549,12 +1592,14 @@ impl Graphics {
         NodeDesc::Convert(desc) => {
           let ConvertDesc {
             source,
+            others,
             options,
             digest,
             page,
             needs_conversion,
             ops,
             drawn,
+            vector,
             sizing,
             ..
           } = *desc;
@@ -1583,7 +1628,7 @@ impl Graphics {
                   .map(|rel_svg| (rel_svg.clone(), abs(rel_svg)));
                 // A drawn source is cropped at the density it is rendered at (2011.13011 fig3.pdf, 26 dpi, was cropped
                 // at 72); a raster in its own pixels (a TIFF converted to PNG keeps them: `-density` does not resample).
-                let density = Self::raster_density_for_source(&source);
+                let density = Self::raster_density_for_source(&source, page);
                 let ppi = if drawn {
                   (density as f64, density as f64)
                 } else {
@@ -1594,8 +1639,17 @@ impl Graphics {
                 } else {
                   None
                 };
+                let stand_ins = others
+                  .into_iter()
+                  .map(|source| StandIn {
+                    ops: Self::physical_ops(&options, &source),
+                    ppi: Self::source_ppi(&source, Self::raster_density_for_source(&source, page)),
+                    source,
+                  })
+                  .collect();
                 let job = ConvertJob {
                   job_id,
+                  stand_ins,
                   window,
                   copy_source: !needs_conversion && page.is_none(),
                   source,
@@ -1604,6 +1658,7 @@ impl Graphics {
                   abs_dest_str: abs(&name.dest),
                   rel_dest: name.dest.clone(),
                   svg_paths,
+                  vector,
                   ops,
                   density,
                   ppi,
@@ -1703,13 +1758,13 @@ impl Graphics {
     names.unwrap_or_default()
   }
 
-  /// Whether the file at `path` is one an earlier run wrote into the destination directory: its cache names an owner for
-  /// it, and it is no copy kept at its own path (an author's file, converted in place), whose `_source_` is itself.
+  /// Whether the file at `path` is one an earlier run wrote into the destination directory, by its cache
+  /// (`document::is_own_output`).
   fn our_output(cache: &DocCache, dirs: &PageDirs, path: &str) -> bool {
     use latexml_core::util::pathname::{absolute, relative};
     let rel = relative(&absolute(path), &absolute(&dirs.dest_dir));
     let entry = |key: &str| cache.lookup(dirs.cache_dir.as_deref(), &format!("_{key}_{rel}"));
-    entry("owner").is_some() && entry("source").as_deref() != Some(rel.as_str())
+    crate::document::is_own_output(&rel, entry("owner").as_deref(), entry("source").as_deref())
   }
 
   /// Whether `source` lies in `dir` itself (converting in place), so a file named after it there is its sibling.
@@ -1745,12 +1800,15 @@ impl Graphics {
     };
     let source = absolute(&Path::new(&dirs.dest_dir).join(&r.source).to_string_lossy());
     match r.output {
-      Output::Source => hex(&held) == r.identity,
+      Output::Source => match Self::with_view_box(&source) {
+        Some(given) => std::fs::read(path).is_ok_and(|bytes| bytes == given),
+        None => hex(&held) == r.identity,
+      },
       Output::Render(page) => {
         let key = crate::graphics_cache::RenderKey {
           page,
           density: if raster {
-            Self::raster_density_for_source(&source)
+            Self::raster_density_for_source(&source, page)
           } else {
             0
           },
@@ -1873,9 +1931,29 @@ impl Graphics {
     // Copy the file atomically (skip if same path) so parallel render workers
     // referencing the same image never race on a truncated destination.
     if !crate::writer::same_file(Path::new(source), &abs_dest) {
-      crate::writer::copy_atomic(Path::new(source), &abs_dest).ok()?;
+      match Self::with_view_box(source) {
+        Some(given) => crate::writer::write_atomic(&abs_dest, &given).ok()?,
+        None => crate::writer::copy_atomic(Path::new(source), &abs_dest).ok()?,
+      }
     }
     Some(())
+  }
+
+  /// The `viewBox` an author's SVG lacks: without it a browser cuts the drawing to the size it is shown at (1603.04467,
+  /// 1310.7729, 1009.2492, 2505.14566).
+  fn implied_view_box(source: &str) -> Option<String> {
+    use latexml_core::util::image::{read_svg_root_tag, svg_implied_view_box};
+    ext_from_path(source)
+      .eq("svg")
+      .then(|| read_svg_root_tag(Path::new(source)))?
+      .and_then(|tag| svg_implied_view_box(&tag))
+  }
+
+  /// The bytes of an author's SVG with the `viewBox` it lacks; `None` where it lacks none.
+  fn with_view_box(source: &str) -> Option<Vec<u8>> {
+    let view_box = Self::implied_view_box(source)?;
+    let bytes = std::fs::read(source).ok()?;
+    latexml_core::util::image::with_svg_root_attrs(&bytes, &[("viewBox", view_box)])
   }
 
   /// Extract `page=N` from graphicx options string.
@@ -1948,35 +2026,32 @@ impl Graphics {
     }
     let cairo = crate::writer::Staged::beside(Path::new(dest));
     let cairo_path = cairo.path().to_string_lossy();
-    if Self::convert_image_svg_pdftocairo(source, &cairo_path, page)
-      && Self::unitless_root_size(cairo.path())
-    {
+    if Self::convert_image_svg_pdftocairo(source, &cairo_path, page) {
       let _ = cairo.install(Path::new(dest));
     }
     true
   }
 
-  /// pdftocairo sizes its root `width`/`height` in `pt`, mutool in bare bp, which a browser reads as px: the redraw
-  /// of a CMYK figure takes mutool's sizes, so its `<object>` is an RGB figure's (SVGSIZE). `false` where the rewrite
-  /// fails; a root not sized `Npt` on both axes is left as it is.
-  fn unitless_root_size(path: &Path) -> bool {
-    use latexml_core::util::image::{svg_attr_value, svg_root_tag};
-    let Ok(text) = std::fs::read_to_string(path) else {
+  /// mutool states its root's `width`/`height` in bare bp, which a browser reads as px, 3/4 of TeX's size: give them
+  /// their unit, as pdftocairo does. `false` where the file has no root to write to.
+  fn root_size_in_points(path: &Path) -> bool {
+    use latexml_core::util::image::{svg_attr_value, svg_root_tag, with_svg_root_attrs};
+    let Ok(bytes) = std::fs::read(path) else {
       return false;
     };
+    let text = String::from_utf8_lossy(&bytes);
     let Some(tag) = svg_root_tag(&text) else {
-      return true;
+      return false;
     };
-    let bare = |name: &str| {
-      let num = svg_attr_value(tag, name)?.trim().strip_suffix("pt")?;
-      let v: f64 = num.parse().ok()?;
-      (v.is_finite() && v > 0.0).then(|| num.to_string())
-    };
-    let (Some(width), Some(height)) = (bare("width"), bare("height")) else {
-      return true;
-    };
-    Self::with_svg_root_attrs(&text, &[("width", width), ("height", height)])
-      .is_ok_and(|text| std::fs::write(path, text).is_ok())
+    let attrs: Vec<(&str, String)> = ["width", "height"]
+      .into_iter()
+      .filter_map(|name| {
+        let bare = svg_attr_value(tag, name)?.trim();
+        bare.parse::<f64>().ok()?;
+        Some((name, format!("{bare}pt")))
+      })
+      .collect();
+    with_svg_root_attrs(&bytes, &attrs).is_some_and(|sized| std::fs::write(path, sized).is_ok())
   }
 
   /// Maximum acceptable SVG output size from a vector conversion. Above
@@ -2045,8 +2120,9 @@ impl Graphics {
       .arg(source)
       .arg(p1.to_string());
     let timeout = std::time::Duration::from_secs(Self::svg_convert_timeout_secs());
-    let ok = Self::run_with_timeout(cmd, timeout).is_some_and(|status| status.success())
-      && std::fs::metadata(&tmp_actual).is_ok_and(|md| md.len() <= Self::MAX_SVG_OUTPUT_BYTES);
+    let ok = Self::run_with_timeout(cmd, timeout).is_ok_and(|status| status.success())
+      && std::fs::metadata(&tmp_actual).is_ok_and(|md| md.len() <= Self::MAX_SVG_OUTPUT_BYTES)
+      && Self::root_size_in_points(&tmp_actual);
     let installed = ok && std::fs::rename(&tmp_actual, dest).is_ok();
     let _ = std::fs::remove_dir_all(&tmp_dir);
     installed
@@ -2073,7 +2149,7 @@ impl Graphics {
     cmd.arg(source).arg(dest);
     let timeout = std::time::Duration::from_secs(Self::svg_convert_timeout_secs());
     match Self::run_with_timeout(cmd, timeout) {
-      Some(status) => {
+      Ok(status) => {
         if !(status.success() && Path::new(dest).exists()) {
           let _ = std::fs::remove_file(dest);
           return false;
@@ -2084,7 +2160,7 @@ impl Graphics {
         }
         true
       },
-      None => {
+      Err(_) => {
         let _ = std::fs::remove_file(dest);
         false
       },
@@ -2098,9 +2174,8 @@ impl Graphics {
   /// enough to cut off the Fade.pdf-class 40 s+ runaway cases.
   fn svg_convert_timeout_secs() -> u64 { SVG_CONVERT_TIMEOUT_SECS.unwrap_or(15) }
 
-  /// Run `cmd` and enforce a wall-clock timeout. Returns `Some(status)` on
-  /// clean exit, `None` if the child was killed on timeout or spawn
-  /// failed. Polls every 50 ms — cheap compared to the subprocess cost.
+  /// Run `cmd` and enforce a wall-clock timeout. Returns its status on
+  /// clean exit, else whether it was killed or never started. Polls every 50 ms — cheap compared to the subprocess cost.
   ///
   /// On Unix, each child runs in its OWN session (setsid via pre_exec)
   /// so a timeout kill targets the entire process group with `killpg`.
@@ -2111,7 +2186,7 @@ impl Graphics {
   fn run_with_timeout(
     mut cmd: std::process::Command,
     timeout: std::time::Duration,
-  ) -> Option<std::process::ExitStatus> {
+  ) -> Result<std::process::ExitStatus, NoImage> {
     // Capture the program name for the failure diagnostic before `cmd` is moved.
     let prog = cmd.get_program().to_string_lossy().into_owned();
     // stdout is uninteresting (null); stderr is PIPED so a converter's error text
@@ -2182,7 +2257,7 @@ impl Graphics {
           }
         }
         record_converter_diag(msg);
-        return None;
+        return Err(NoImage::NotStarted);
       },
     };
     // Drain stderr concurrently into a bounded (8 KiB) buffer so the child never
@@ -2316,7 +2391,7 @@ impl Graphics {
       };
       record_converter_diag(format!("`{prog}`: {how}, no stderr"));
     }
-    status
+    status.ok_or(NoImage::Failed)
   }
 
   /// The SVG viewport in pixels — the root `width`/`height`, else the `viewBox`
@@ -2337,13 +2412,21 @@ impl Graphics {
     latexml_core::util::image::read_svg_viewport_px(Path::new(path))
   }
 
-  /// A raster's pixels per inch as pdfTeX sizes it: the resolution it states and pdfTeX keeps for its pixel count, else
-  /// 72 (`\pdfimageresolution`; the core's sizer gives pdfTeX's Warning).
+  /// A raster's pixels per inch, as the engine sizes its box (`image::graphic_dpi`, which gives the Warning there).
   fn raster_ppi(source: &str) -> (f64, f64) {
     use latexml_core::util::image;
-    image::read_image_dimensions(Path::new(source))
-      .and_then(|(w, h)| image::raster_resolution_dpi(source, (f64::from(w), f64::from(h))))
-      .unwrap_or((72.0, 72.0))
+    let (w, h) = image::read_image_dimensions(Path::new(source)).unwrap_or_default();
+    image::graphic_dpi(source, (f64::from(w), f64::from(h)), false)
+  }
+
+  /// Whether `source` is drawn (PDF, PostScript), by its content whatever its name (cond-mat0603250's `loop.pstex`),
+  /// else as `its_type` says.
+  fn is_drawn(source: &str, its_type: bool) -> bool {
+    match latexml_core::util::image::graphic_content(Path::new(source)) {
+      Some(GraphicContent::Pdf | GraphicContent::PostScript) => true,
+      Some(GraphicContent::Raster) => false,
+      None => its_type,
+    }
   }
 
   /// Decide whether the vector-SVG path should be attempted for this PDF
@@ -2405,10 +2488,13 @@ impl Graphics {
     })
   }
 
-  fn raster_density_for_source(source: &str) -> u32 { Self::raster_density_for(source, None) }
+  /// The density page `page` (graphicx's, from 1; the first where it names none) of `source` is rendered at.
+  fn raster_density_for_source(source: &str, page: Option<u32>) -> u32 {
+    Self::raster_density_for(source, page, None)
+  }
 
   /// The density `source` is rendered at, or the `(width, height)` part of it, in bp.
-  fn raster_density_for(source: &str, part: Option<(f64, f64)>) -> u32 {
+  fn raster_density_for(source: &str, page: Option<u32>, part: Option<(f64, f64)>) -> u32 {
     // `LATEXML_RASTER_DENSITY` overrides the default DPI globally for
     // benchmarking and quality/perf tradeoff exploration. Clamped to
     // [50, 600]. Unset → `DEFAULT_RASTER_DENSITY` (120; Perl's `$DPI` is 100, `Util/Image.pm` L37).
@@ -2434,7 +2520,9 @@ impl Graphics {
     });
     let page_box = match content {
       Some(GraphicContent::PostScript) => read_postscript_bounding_box(source),
-      Some(GraphicContent::Pdf) => latexml_core::util::image::read_pdf_page_box(Path::new(source)),
+      Some(GraphicContent::Pdf) => {
+        latexml_core::util::image::read_pdf_page_box(Path::new(source), page.unwrap_or(1))
+      },
       _ => None,
     };
     let Some((w_pt, h_pt)) = part.or(page_box) else {
@@ -2481,102 +2569,70 @@ impl Graphics {
   ///   mutool draw:    0.48 s
   ///   pdftocairo:     0.86 s
   ///
-  /// Returns true only when the destination file was actually written.
+  /// Ok only when the destination file was actually written.
   /// Optional dep: graceful fallthrough when `mutool` is not on PATH.
-  fn convert_pdf_via_mutool(source: &str, dest: &str, density: u32, page: Option<u32>) -> bool {
-    let dest_path = Path::new(dest);
-    let parent = dest_path.parent().unwrap_or_else(|| Path::new("."));
-    let stem = crate::writer::bounded_name(
-      dest_path
-        .file_name()
-        .and_then(|s| s.to_str())
-        .unwrap_or("image"),
-    );
-    let unique = Self::unique_staging_tag();
-    let tmp = parent.join(format!(".{}.{}.mutool.png", stem, unique));
-    let _on_exit = latexml_core::watchdog::remove_on_exit(&tmp);
-    let timeout = std::time::Duration::from_secs(20);
-
-    let mut cmd = std::process::Command::new("mutool");
-    cmd
-      .arg("draw")
-      .arg("-o")
-      .arg(&tmp)
-      .arg("-r")
-      .arg(density.to_string())
-      .arg("-F")
-      .arg("png");
-    let p1 = page.map(|p| p.max(1)).unwrap_or(1);
-    cmd.arg(source).arg(p1.to_string());
-
-    let mutool_ok = Self::run_with_timeout(cmd, timeout)
-      .map(|status| status.success())
-      .unwrap_or(false)
-      && tmp.exists();
-    if !mutool_ok {
-      let _ = std::fs::remove_file(&tmp);
-      return false;
-    }
-
-    let installed = std::fs::rename(&tmp, dest).is_ok();
-    let _ = std::fs::remove_file(&tmp);
-    installed
+  fn convert_pdf_via_mutool(
+    source: &str,
+    dest: &str,
+    density: u32,
+    page: Option<u32>,
+  ) -> Result<(), NoImage> {
+    Self::convert_via(dest, 20, |image| {
+      let mut cmd = std::process::Command::new("mutool");
+      cmd
+        .arg("draw")
+        .arg("-o")
+        .arg(image)
+        .arg("-r")
+        .arg(density.to_string())
+        .args(["-F", "png"])
+        .arg(source)
+        .arg(page.unwrap_or(1).max(1).to_string());
+      cmd
+    })
   }
 
   /// Rasterize a PDF directly via `pdftocairo --png`. Much faster than
-  /// `convert`/Ghostscript for vector-heavy PDFs. Returns true only when
+  /// `convert`/Ghostscript for vector-heavy PDFs. Ok only when
   /// the destination file was actually written.
-  fn convert_pdf_via_pdftocairo(source: &str, dest: &str, density: u32, page: Option<u32>) -> bool {
-    let dest_path = Path::new(dest);
-    let parent = dest_path.parent().unwrap_or_else(|| Path::new("."));
-    let stem = crate::writer::bounded_name(
-      dest_path
-        .file_name()
-        .and_then(|s| s.to_str())
-        .unwrap_or("image"),
-    );
-    let unique = Self::unique_staging_tag();
-    let tmp_prefix = parent.join(format!(".{}.{}.pdftocairo", stem, unique));
-    let tmp_png = PathBuf::from(format!("{}.png", tmp_prefix.to_string_lossy()));
-    let _on_exit = latexml_core::watchdog::remove_on_exit(&tmp_png);
-    let timeout = std::time::Duration::from_secs(20);
+  fn convert_pdf_via_pdftocairo(
+    source: &str,
+    dest: &str,
+    density: u32,
+    page: Option<u32>,
+  ) -> Result<(), NoImage> {
+    // graphicx's page is 1-based, as pdftocairo's; without one the first (Perl's and `convert`'s `[0]`).
+    let page = page.unwrap_or(1).max(1).to_string();
+    Self::convert_via(dest, 20, |image| {
+      let mut cmd = std::process::Command::new("pdftocairo");
+      cmd
+        .args(["-singlefile", "-png", "-r"])
+        .arg(density.to_string())
+        .args(["-f", &page, "-l", &page])
+        .arg(source)
+        // (it adds the `.png` itself)
+        .arg(image.with_extension(""));
+      cmd
+    })
+  }
 
-    let cleanup = |tmp_png: &Path| {
-      let _ = std::fs::remove_file(tmp_png);
-    };
-
-    let mut pdftocairo = std::process::Command::new("pdftocairo");
-    pdftocairo
-      .arg("-singlefile")
-      .arg("-png")
-      .arg("-r")
-      .arg(density.to_string());
-    // graphicx page is 1-based; pdftocairo also uses 1-based.
-    if let Some(p) = page {
-      let p1 = p.max(1);
-      pdftocairo
-        .arg("-f")
-        .arg(p1.to_string())
-        .arg("-l")
-        .arg(p1.to_string());
+  /// Run the converter that `command` makes for a private file beside `dest`, for `seconds` at most, and install what it
+  /// writes there as `dest`.
+  fn convert_via(
+    dest: &str,
+    seconds: u64,
+    command: impl FnOnce(&Path) -> std::process::Command,
+  ) -> Result<(), NoImage> {
+    let staged = crate::writer::Staged::beside(Path::new(dest));
+    let status = Self::run_with_timeout(
+      command(staged.path()),
+      std::time::Duration::from_secs(seconds),
+    )?;
+    if status.success() && staged.install(Path::new(dest)).is_ok() {
+      Ok(())
     } else {
-      // Default to first page (matches Perl/`convert` `[0]` behavior).
-      pdftocairo.arg("-f").arg("1").arg("-l").arg("1");
+      Err(NoImage::Failed)
     }
-    pdftocairo.arg(source).arg(&tmp_prefix);
-
-    let cairo_ok = Self::run_with_timeout(pdftocairo, timeout)
-      .map(|status| status.success())
-      .unwrap_or(false)
-      && tmp_png.exists();
-    if !cairo_ok {
-      cleanup(&tmp_png);
-      return false;
-    }
-
-    let installed = std::fs::rename(&tmp_png, dest).is_ok();
-    cleanup(&tmp_png);
-    installed
   }
 
   /// On Windows, a short-named link (or copy) of `source` in the temporary directory, never the user's project, when
@@ -2584,7 +2640,7 @@ impl Graphics {
   /// and a figure name of ~220 characters in a temp directory reaches it. Removed when dropped, or by an exit's sweep.
   #[cfg(windows)]
   fn reachable_source(source: &str) -> Option<crate::writer::Staged> {
-    const MAX_PATH: usize = 260;
+    use crate::writer::WINDOWS_MAX_PATH as MAX_PATH;
     if std::path::absolute(source).map_or(true, |p| p.as_os_str().len() < MAX_PATH) {
       return None;
     }
@@ -2608,6 +2664,80 @@ impl Graphics {
         .into(),
       _ => source.into(),
     }
+  }
+
+  /// The pixels per inch a source's image has: the `density` a drawn one is rendered at, else its own.
+  fn source_ppi(source: &str, density: u32) -> (f64, f64) {
+    if Self::is_drawn(source, false) {
+      (f64::from(density), f64::from(density))
+    } else {
+      Self::raster_ppi(source)
+    }
+  }
+
+  /// Make `job`'s image from another file of the graphic's name: an SVG copied where the job may write one, a raster of
+  /// the destination's type copied, anything else drawn, then cropped and turned.
+  fn show_stand_in(job: &ConvertJob, other: &StandIn) -> Option<ConvertOutcome> {
+    let source = other.source.as_str();
+    let ext = ext_from_path(source);
+    if ext == "svg"
+      && let Some((rel, abs)) = &job.svg_paths
+    {
+      let staged = crate::writer::Staged::beside(Path::new(abs));
+      let mut bytes = Self::with_view_box(source).or_else(|| std::fs::read(source).ok())?;
+      let mut raw_dims = Self::read_svg_dimensions(source);
+      // (one in another encoding, or with no size of its own, is shown whole)
+      if let (Ok(text), Some(mut size)) = (std::str::from_utf8(&bytes), raw_dims)
+        && !other.ops.is_empty()
+      {
+        let mut text = text.to_string();
+        for op in &other.ops {
+          if let Some((framed, cut)) = Self::frame_svg(&text, size, op) {
+            text = framed;
+            // (the size before a turn, which the display size applies)
+            if latexml_core::util::image::is_crop(op) {
+              size = cut;
+            }
+          }
+        }
+        bytes = text.into_bytes();
+        raw_dims = Some(size);
+      }
+      std::fs::write(staged.path(), bytes).ok()?;
+      staged.install(Path::new(abs)).ok()?;
+      return Some(ConvertOutcome {
+        job_id:   job.job_id,
+        imagesrc: Some(rel.clone()),
+        raw_dims: raw_dims.map(exact),
+        ppi:      SVG_PPI,
+      });
+    }
+    let dest = Path::new(&job.abs_dest_str);
+    if crate::writer::same_file(Path::new(source), dest) {
+      return None;
+    }
+    let staged = crate::writer::Staged::beside(dest);
+    let stage = staged.path().to_string_lossy();
+    let page = job.page.filter(|_| Self::is_drawn(source, false));
+    let made = if ext == ext_from_path(&job.abs_dest_str) {
+      std::fs::copy(source, &*stage).is_ok()
+    } else {
+      let density = Self::raster_density_for_source(source, page);
+      Self::convert_image(source, &stage, density, page, None)
+    };
+    let mut raw_dims = Self::read_image_dimensions(&stage).filter(|_| made)?;
+    if let Some(size) =
+      Self::transform_raster_inplace(&stage, &other.ops, other.ppi.0 / 72.0).ok()?
+    {
+      raw_dims = size;
+    }
+    staged.install(dest).ok()?;
+    Some(ConvertOutcome {
+      job_id:   job.job_id,
+      imagesrc: Some(job.rel_dest.clone()),
+      raw_dims: Some(exact(raw_dims)),
+      ppi:      other.ppi,
+    })
   }
 
   /// Convert a graphics file using ImageMagick's `convert` command.
@@ -2689,12 +2819,20 @@ impl Graphics {
     //   1. mutool (MuPDF CLI) — ~1.7× faster than pdftocairo on the canvas slow-tail
     //      (matplotlib/pgfplots scatter PDFs).
     //   2. pdftocairo (poppler) — universally available with TeX Live; 25× faster than convert/gs.
-    //   3. convert/gs — last-resort, hard-timeout-bounded.
+    //   3. gs — where neither could be started; a PDF they refuse goes on to `convert`.
+    //   4. convert/gs — last-resort, hard-timeout-bounded.
     if Self::should_try_pdf_cairo_path(source) && dest.to_lowercase().ends_with(".png") {
-      if Self::convert_pdf_via_mutool(source, dest, density, page) {
-        return true;
+      let mut installed = false;
+      for convert in [
+        Self::convert_pdf_via_mutool,
+        Self::convert_pdf_via_pdftocairo,
+      ] {
+        match convert(source, dest, density, page) {
+          Ok(()) => return true,
+          Err(why) => installed |= why == NoImage::Failed,
+        }
       }
-      if Self::convert_pdf_via_pdftocairo(source, dest, density, page) {
+      if !installed && Self::convert_pdf_via_gs(source, dest, density, page) {
         return true;
       }
     }
@@ -2720,8 +2858,9 @@ impl Graphics {
       .arg(&source_arg)
       .arg(dest);
     let timeout = std::time::Duration::from_secs(Self::convert_timeout_secs());
+    let start = std::time::Instant::now();
     match Self::run_with_timeout(cmd, timeout) {
-      Some(status) => {
+      Ok(status) => {
         // A clean exit is NOT sufficient: ImageMagick `convert` (and the `gs`
         // it drives) exits 0 on some corrupt/unrenderable inputs while writing
         // no file. Require an actual non-empty output so a genuine "no image"
@@ -2737,14 +2876,17 @@ impl Graphics {
           false
         }
       },
-      None => {
-        Warn!(
-          "shell",
-          "convert",
-          "Graphics: convert/gs for {} exceeded {} s — killed",
-          source,
-          timeout.as_secs()
-        );
+      Err(_) => {
+        // (one that is not installed did not run at all: the caller's Error names it)
+        if start.elapsed() >= timeout {
+          Warn!(
+            "shell",
+            "convert",
+            "Graphics: convert/gs for {} exceeded {} s — killed",
+            source,
+            timeout.as_secs()
+          );
+        }
         let _ = std::fs::remove_file(dest);
         false
       },
@@ -3240,11 +3382,13 @@ impl Processor for Graphics {
                     let ConvertJob {
                       job_id,
                       source,
+                      stand_ins,
                       digest,
                       page,
                       rel_dest,
                       abs_dest_str,
                       svg_paths,
+                      vector,
                       copy_source,
                       ops,
                       window,
@@ -3257,6 +3401,7 @@ impl Processor for Graphics {
                     // failed_to_convert Error (if it fires) reports THIS asset's
                     // converter error, not a previous job's.
                     take_converter_diag();
+                    let started = std::time::Instant::now();
                     // Each output is made in a private staged file beside its destination and
                     // installed by one rename (`writer::Staged`): parallel page-render workers
                     // convert a figure their pages share into the same destination, and a worker
@@ -3266,8 +3411,9 @@ impl Processor for Graphics {
                     // fires and round-trips the dimensions through a .dims sidecar; misses fall
                     // through to the real conversion + measure and write back on success. Disable
                     // via LATEXML_GRAPHICS_CACHE_OFF=1.
+                    let mut vector_failed = false;
                     let svg_outcome = 'svg: {
-                      let Some((rel_svg, abs_svg)) = svg_paths else {
+                      let Some((rel_svg, abs_svg)) = svg_paths.as_ref().filter(|_| *vector) else {
                         break 'svg None;
                       };
                       let staged = crate::writer::Staged::beside(Path::new(abs_svg));
@@ -3288,19 +3434,10 @@ impl Processor for Graphics {
                           subproc_ref.fetch_add(1, Ordering::Relaxed);
                           Self::convert_image_svg(source, &stage, *page)
                         },
-                        || {
-                          Self::read_svg_dimensions(&stage).map(|(w, h)| {
-                            crate::graphics_cache::CachedDims { width: w, height: h }
-                          })
-                        },
+                        || None,
                       );
-                      let crate::graphics_cache::ConvertResult::Ok { dims } = svg_res else {
-                        Warn!(
-                          "shell",
-                          "svg",
-                          "Graphics: vector-SVG path failed for {}, falling back to raster",
-                          source
-                        );
+                      let crate::graphics_cache::ConvertResult::Ok { .. } = svg_res else {
+                        vector_failed = true;
                         break 'svg None;
                       };
                       // Judged on this job's own render, past the cache, so a cached render is
@@ -3357,12 +3494,13 @@ impl Processor for Graphics {
                         .iter()
                         .find(|op| matches!(op, GraphicxOp::Trim { .. } | GraphicxOp::Clip { .. }));
                       let mut rewritten = false;
+                      // (its root's own size, not whole px: `scale=5` made half a px two and a half)
                       let raw_dims = match crop.map(|op| Self::crop_svg(&text, op)) {
-                        None | Some(Ok(None)) => dims.map(|d| (d.width, d.height)),
+                        None | Some(Ok(None)) => latexml_core::util::image::svg_size_px(&text),
                         Some(Ok(Some(cropped))) => {
                           text = cropped;
                           rewritten = true;
-                          latexml_core::util::image::svg_viewport_px(&text)
+                          latexml_core::util::image::svg_size_px(&text)
                         },
                         Some(Err(why)) => {
                           Warn!(
@@ -3447,7 +3585,8 @@ impl Processor for Graphics {
                       let stage = staged.path().to_string_lossy().into_owned();
                       let windowed = window.and_then(|part| {
                         let [x0, y0, x1, y1] = part;
-                        let density = Self::raster_density_for(source, Some((x1 - x0, y1 - y0)));
+                        let size = (x1 - x0, y1 - y0);
+                        let density = Self::raster_density_for(source, None, Some(size));
                         let raster_key = crate::graphics_cache::RenderKey {
                           page: None,
                           density,
@@ -3558,13 +3697,25 @@ impl Processor for Graphics {
                         None
                       }
                     };
+                    // Said once what is shown is known: a stand-in has its own Warning.
+                    let warn_no_vector = || {
+                      if vector_failed {
+                        Warn!(
+                          "shell",
+                          "svg",
+                          "Graphics: vector-SVG path failed for {}, falling back to raster",
+                          source
+                        );
+                      }
+                    };
                     let outcome = if let Some(o) = svg_outcome {
                       o
                     } else if let Some((raw_dims, ppi)) = raster_dims {
+                      warn_no_vector();
                       ConvertOutcome {
                         job_id: *job_id,
                         imagesrc: Some(rel_dest.clone()),
-                        raw_dims,
+                        raw_dims: raw_dims.map(exact),
                         ppi,
                       }
                     } else {
@@ -3591,6 +3742,27 @@ impl Processor for Graphics {
                       // ImageMagick policy block) is self-diagnosing in the log.
                       let why = take_converter_diag()
                         .unwrap_or_else(|| "no converter diagnostic captured".to_string());
+                      // Another file of the graphic's name shows it (Perl's pick may have been that one).
+                      // After a converter that ran out of its time, only one that needs none.
+                      let in_time = started.elapsed().as_secs() < Self::convert_timeout_secs();
+                      let mut fitting = (stand_ins.iter())
+                        .filter(|other| in_time || !other.needs_a_converter(jobs[i]));
+                      if let Some((shown, outcome)) = fitting.find_map(|other| {
+                        subproc_ref.fetch_add(1, Ordering::Relaxed);
+                        Some((&other.source, Self::show_stand_in(jobs[i], other)?))
+                      }) {
+                        Warn!(
+                          "imageprocessing",
+                          "failed_to_convert",
+                          "Graphics: failed to convert source asset {} ({}); {} is shown in its place",
+                          source,
+                          why,
+                          shown
+                        );
+                        local.push(outcome);
+                        continue;
+                      }
+                      warn_no_vector();
                       Error!(
                         "imageprocessing",
                         "failed_to_convert",
@@ -3783,7 +3955,8 @@ impl Processor for Graphics {
           }
           let (w, h) = match raw_dims {
             Some((rw, rh)) => {
-              let (tw, th) = Self::apply_graphicx_op_list(rw, rh, ppi, &ops, effective_dpi);
+              let (tw, th) =
+                Self::apply_graphicx_op_list(rw.into(), rh.into(), ppi, &ops, effective_dpi);
               (Some(tw), Some(th))
             },
             None => (None, None),
@@ -4034,7 +4207,7 @@ mod tests {
     }
   }
 
-  /// `run_with_timeout` kills the child and returns `None` when the
+  /// `run_with_timeout` kills the child and says so when the
   /// process exceeds the deadline. The slow child stands in for any
   /// runaway subprocess (convert, gs, mutool, …).
   #[test]
@@ -4043,10 +4216,7 @@ mod tests {
     let cmd = spawn_slow_child();
     let result = Graphics::run_with_timeout(cmd, std::time::Duration::from_millis(200));
     let elapsed = start.elapsed();
-    assert!(
-      result.is_none(),
-      "run_with_timeout should return None on kill"
-    );
+    assert_eq!(result, Err(NoImage::Failed), "killed");
     // We expect around 200 ms (+ ≤ 50 ms poll interval + SIGKILL reap
     // overhead). Give it 2 s of slack for CI noise.
     assert!(
@@ -4065,12 +4235,12 @@ mod tests {
     assert!(status.success(), "a fast child should exit successfully");
   }
 
-  /// Missing binary → `None`, not a panic.
+  /// Missing binary → `NotStarted`, not a panic.
   #[test]
   fn run_with_timeout_handles_spawn_failure() {
     let cmd = std::process::Command::new("/this/binary/does/not/exist/12345");
     let result = Graphics::run_with_timeout(cmd, std::time::Duration::from_secs(1));
-    assert!(result.is_none());
+    assert_eq!(result, Err(NoImage::NotStarted));
   }
 
   /// Explicit-threshold heuristic: PDF under threshold triggers SVG
@@ -4165,11 +4335,11 @@ mod tests {
     .unwrap();
 
     assert_eq!(
-      Graphics::raster_density_for_source(normal.to_str().unwrap()),
+      Graphics::raster_density_for_source(normal.to_str().unwrap(), None),
       Graphics::DEFAULT_RASTER_DENSITY
     );
     assert_eq!(
-      Graphics::raster_density_for_source(huge.to_str().unwrap()),
+      Graphics::raster_density_for_source(huge.to_str().unwrap(), None),
       13
     );
     assert_eq!(
@@ -4193,13 +4363,26 @@ endobj
     .unwrap();
 
     assert_eq!(
-      latexml_core::util::image::read_pdf_page_box(Path::new(tmp.to_str().unwrap())),
+      latexml_core::util::image::read_pdf_page_box(Path::new(tmp.to_str().unwrap()), 1),
       Some((4218.0, 2437.0))
     );
     assert_eq!(
-      Graphics::raster_density_for_source(tmp.to_str().unwrap()),
+      Graphics::raster_density_for_source(tmp.to_str().unwrap(), None),
       34
     );
+  }
+
+  /// A page is drawn at the density its own box allows: page 1 is 160x120 bp, page 5 4000x100 bp.
+  #[test]
+  fn a_page_s_density_is_capped_by_its_own_box() {
+    let pdf = concat!(
+      env!("CARGO_MANIFEST_DIR"),
+      "/../tools/perfect_kernel/repros/graphics-post/page_sizes.pdf"
+    );
+    let density = |page| Graphics::raster_density_for_source(pdf, page);
+    assert_eq!([density(None), density(Some(1)), density(Some(5))], [
+      120, 120, 36
+    ]);
   }
 
   /// The viewport dimensions come from the root `width`/`height`, the way a
@@ -4920,37 +5103,22 @@ endobj
     ) else {
       return;
     };
-    // The unsized render keeps the converter's root: mutool's `216` bp read as px, pdftocairo's `216pt` (SVGSIZE).
-    let natural = &got[3].0;
-    let (nw, nh, ow, oh) = if natural.contains(" 216ptx108pt ") {
-      ("216pt", "108pt", 288, 144)
-    } else {
-      ("216", "108", 216, 108)
-    };
     // A non-positive factor's file is the natural render; `scale=-1`'s object is its size (pdflatex's ink 216.8 x
     // 108.4 pt, its box -216.8pt wide), `width=-100pt`'s 1x1 (pre-existing).
-    let natural = format!("x2.svg {nw}x{nh} viewBox=0 0 216 108 par=");
+    let natural = "x2.svg 216ptx108pt viewBox=0 0 216 108 par=";
     let want: Vec<(String, bool)> = [
       "trim_quadrants.svg 452x226 | trim_quadrants.svg 452x226 viewBox=0 0 216 108 par="
         .to_string(),
       "trim_quadrants.svg 452x226 | trim_quadrants.svg 452x226 viewBox=0 0 216 108 par="
         .to_string(),
       "x1.svg 459x230 | x1.svg 459x230 viewBox=0 0 216 108 par=".to_string(),
-      format!("x2.svg {ow}x{oh} | {natural}"),
+      format!("x2.svg 288x144 | {natural}"),
       "x3.svg 133x67 | x3.svg 133x67 viewBox=108 54 108 54 par=".to_string(),
       "x4.svg 133x133 | x4.svg 133x133 viewBox=0 0 216 108 par=none".to_string(),
-      format!(
-        "x5.svg {0}x{1} | x5.svg {0}x{1} viewBox=0 0 216 108 par=",
-        ow / 2,
-        oh / 2
-      ),
-      format!(
-        "x6.svg {0}x{1} | x6.svg {0}x{1} viewBox=0 0 216 108 par=none",
-        ow / 2,
-        oh
-      ),
+      "x5.svg 144x72 | x5.svg 144x72 viewBox=0 0 216 108 par=".to_string(),
+      "x6.svg 144x144 | x6.svg 144x144 viewBox=0 0 216 108 par=none".to_string(),
       "grid64.png 133x133".to_string(),
-      format!("x2.svg {ow}x{oh} | {natural}"),
+      format!("x2.svg 288x144 | {natural}"),
       format!("x2.svg 1x1 | {natural}"),
     ]
     .into_iter()
@@ -5000,30 +5168,14 @@ endobj
     let Some(first) = run() else {
       return;
     };
-    let (nw, nh, ow, oh) = if first[1].0.contains(" 216ptx108pt ") {
-      ("216pt", "108pt", 288, 144)
-    } else {
-      ("216", "108", 216, 108)
-    };
-    let (cw, ch) = if nw == "216pt" {
-      ("108pt", "54pt")
-    } else {
-      ("108", "54")
-    };
     let want: Vec<(String, bool)> = [
-      "x1.svg 266x133 | x1.svg 266x133 viewBox=0 0 216 108 par=".to_string(),
-      format!(
-        "trim_quadrants.svg {ow}x{oh} | trim_quadrants.svg {nw}x{nh} viewBox=0 0 216 108 par="
-      ),
-      "x2.svg 107x54 | x2.svg 107x54 viewBox=0 0 216 108 par=".to_string(),
-      format!(
-        "x3.svg {}x{} | x3.svg {cw}x{ch} viewBox=108 54 108 54 par=",
-        ow / 2,
-        oh / 2
-      ),
+      "x1.svg 266x133 | x1.svg 266x133 viewBox=0 0 216 108 par=",
+      "trim_quadrants.svg 288x144 | trim_quadrants.svg 216ptx108pt viewBox=0 0 216 108 par=",
+      "x2.svg 107x54 | x2.svg 107x54 viewBox=0 0 216 108 par=",
+      "x3.svg 144x72 | x3.svg 108ptx54pt viewBox=108 54 108 54 par=",
     ]
     .into_iter()
-    .map(|row| (row, true))
+    .map(|row| (row.to_string(), true))
     .collect();
     assert_eq!(first, want);
     assert_eq!(run().unwrap(), want, "the second run");
@@ -5046,8 +5198,7 @@ endobj
     }
     let natural = &run().unwrap()[1].0;
     assert!(
-      natural.contains(&format!(" {ow}x{oh} | "))
-        && natural.ends_with(&format!(" {nw}x{nh} viewBox=0 0 216 108 par=")),
+      natural.contains(" 288x144 | ") && natural.ends_with(" 216ptx108pt viewBox=0 0 216 108 par="),
       "without the cache: {natural}"
     );
   }
@@ -5498,8 +5649,8 @@ endobj
 
   /// A resolution pdfTeX ignores as too small for the pixel count (pdftex.web:34495-34505: one inch, 226 px, or more
   /// per stated dot on either axis) is read at 72 dpi, as pdflatex sizes the box: a 300x150 PNG stating 1 dpi is
-  /// 400x200 px, as is one stating 0 x 300 dpi, where a 2 dpi one keeps its 2 dpi (300/226 < 2). Red (31b1d854284):
-  /// ["28800x14400", "400x200", "14400x7200"].
+  /// 400x200 px, as is one stating 0 x 300 dpi. One stating 2 dpi, which pdfTeX believes (300/226 < 2), is a slip all the
+  /// same (OD #1570).
   #[test]
   fn a_too_small_resolution_is_read_at_72_dpi() {
     use crate::{
@@ -5560,7 +5711,7 @@ endobj
         )
       })
       .collect();
-    assert_eq!(sizes, ["400x200", "400x200", "14400x7200"]);
+    assert_eq!(sizes, ["400x200", "400x200", "400x200"]);
   }
 
   /// A source is drawn or a raster by its content, not its name (D4UNITS review B1): a PDF or an EPS saved as `.pstex`
@@ -5805,14 +5956,14 @@ endobj
     )
     .unwrap();
     assert_eq!(
-      Graphics::raster_density_for_source(small.to_str().unwrap()),
+      Graphics::raster_density_for_source(small.to_str().unwrap(), None),
       120
     );
 
     let pdf = tmp.join("s.pdf");
     std::fs::write(&pdf, "%PDF-1.4\n<< /MediaBox [0 0 200 100] >>\n").unwrap();
     assert_eq!(
-      Graphics::raster_density_for_source(pdf.to_str().unwrap()),
+      Graphics::raster_density_for_source(pdf.to_str().unwrap(), None),
       120
     );
 
@@ -5820,7 +5971,7 @@ endobj
     let png = tmp.join("s.png");
     std::fs::write(&png, ONE_PIXEL_PNG).unwrap();
     assert_eq!(
-      Graphics::raster_density_for_source(png.to_str().unwrap()),
+      Graphics::raster_density_for_source(png.to_str().unwrap(), None),
       120
     );
 
@@ -5833,7 +5984,7 @@ endobj
     )
     .unwrap();
     assert_eq!(
-      Graphics::raster_density_for_source(big.to_str().unwrap()),
+      Graphics::raster_density_for_source(big.to_str().unwrap(), None),
       73
     );
   }
@@ -5975,7 +6126,7 @@ endobj
     take_converter_diag();
     let cmd = std::process::Command::new("definitely_not_a_real_binary_xyz_123");
     let status = Graphics::run_with_timeout(cmd, std::time::Duration::from_secs(5));
-    assert!(status.is_none(), "spawn failure returns None");
+    assert_eq!(status, Err(NoImage::NotStarted));
     let diag = take_converter_diag().expect("a spawn diagnostic must be recorded");
     assert!(
       diag.contains("could not start") && diag.contains("definitely_not_a_real_binary_xyz_123"),
@@ -6500,11 +6651,11 @@ endobj
     }
   }
 
-  /// A CMYK figure redrawn by pdftocairo keeps mutool's root size (bare bp, read as px), so its `<object>` is an RGB
-  /// figure's: pdftocairo's `120pt` root made a `scale=0.5` figure 80x54 where mutool's gives 60x40 (SVGSIZE; OD #1034).
+  /// A CMYK figure redrawn by pdftocairo has the size of an RGB figure mutool draws, which is TeX's: 120x80 bp is 160x107
+  /// px, `scale=0.5` 80x54 (OD #1034).
   #[cfg(unix)]
   #[test]
-  fn a_redrawn_cmyk_render_keeps_mutools_size() {
+  fn a_redrawn_cmyk_render_has_texs_size() {
     if !(svg_tool_or_skip("mutool", "a_redrawn_cmyk_render")
       && svg_tool_or_skip("pdftocairo", "a_redrawn_cmyk_render"))
     {
@@ -6525,10 +6676,10 @@ endobj
     let dest = tmp.join("out").join("out.html");
     let got = sized_render_rows("a_redrawn_cmyk_render", tmp.path(), &dest, &rows).unwrap();
     let want = [
-      "cmyk_jpeg_adobe.svg 120x80 | cmyk_jpeg_adobe.svg 120x80 viewBox=0 0 120 80 par=",
-      "x1.svg 60x40 | x1.svg 60x40 viewBox=0 0 120 80 par=",
-      "x2.svg 240x160 | x2.svg 240x160 viewBox=0 0 120 80 par=",
-      "rgb_jpeg_pdftex.svg 60x40 | rgb_jpeg_pdftex.svg 60x40 viewBox=0 0 120 80 par=",
+      "cmyk_jpeg_adobe.svg 160x107 | cmyk_jpeg_adobe.svg 120ptx80pt viewBox=0 0 120 80 par=",
+      "x1.svg 80x54 | x1.svg 80x54 viewBox=0 0 120 80 par=",
+      "x2.svg 320x214 | x2.svg 320x214 viewBox=0 0 120 80 par=",
+      "rgb_jpeg_pdftex.svg 80x54 | rgb_jpeg_pdftex.svg 80x54 viewBox=0 0 120 80 par=",
     ]
     .map(|row| (row.to_string(), true));
     assert_eq!(got, want);
@@ -6709,8 +6860,8 @@ endobj
       [attr("imagesrc"), attr("imagewidth"), attr("imageheight")]
     };
     let some = |v: [&str; 3]| v.map(|s| Some(s.to_string()));
-    assert_eq!(element("g1"), some(["x1.svg", "300", "100"]), "{out}");
-    assert_eq!(element("g2"), some(["x2.svg", "100", "300"]), "{out}");
+    assert_eq!(element("g1"), some(["x1.svg", "400", "133"]), "{out}");
+    assert_eq!(element("g2"), some(["x2.svg", "133", "400"]), "{out}");
     let out_dir = dest.parent().unwrap();
     assert_eq!(
       listing(out_dir),

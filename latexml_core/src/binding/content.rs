@@ -2926,7 +2926,7 @@ fn canonical_path(pathname: &str) -> String {
 }
 
 /// Has the file at `pathname` been read raw as definitions in this conversion ([`load_tex_definitions`])?
-fn read_raw_already(pathname: &str) -> bool {
+pub(crate) fn read_raw_already(pathname: &str) -> bool {
   let path = canonical_path(pathname);
   RAW_READ_PATHS.with(|paths| paths.borrow().contains(&path))
 }
@@ -4957,6 +4957,7 @@ fn require_package_file(name: &str, ext: &str, mut options: RequireOptions) -> R
   if ext == "sty" && !lookup_bool(&s!("{name}.sty.ltxml_loaded")) {
     maybe_require_dependencies(name, "sty");
   }
+  super::additions::note_package_asked(&s!("{name}.{ext}"));
   result
 }
 
@@ -6020,11 +6021,14 @@ fn load_class_file(name: &str, options: Vec<String>, after: Tokens) -> Result<()
   // KPE #304). Only the outermost load is the document class.
   let nested_class = CLASS_LOAD_DEPTH.with(|d| d.get()) > 0;
   CLASS_LOAD_DEPTH.with(|d| d.set(d.get() + 1));
-  struct ClassLoadDepthGuard;
-  impl Drop for ClassLoadDepthGuard {
-    fn drop(&mut self) { CLASS_LOAD_DEPTH.with(|d| d.set(d.get() - 1)); }
+  struct ClassLoadDepthGuard<'a>(&'a str);
+  impl Drop for ClassLoadDepthGuard<'_> {
+    fn drop(&mut self) {
+      CLASS_LOAD_DEPTH.with(|d| d.set(d.get() - 1));
+      super::additions::note_base_class(self.0);
+    }
   }
-  let _guard = ClassLoadDepthGuard;
+  let _guard = ClassLoadDepthGuard(name);
 
   // Perl Package.pm LoadClass: $options{notex}=1 unless LookupValue('INCLUDE_CLASSES').
   // Defaults to NOT loading raw .cls. Only .cls.ltxml bindings are considered;

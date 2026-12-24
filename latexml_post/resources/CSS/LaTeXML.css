@@ -55,6 +55,7 @@ a.ltx_LaTeXML_logo { text-decoration: none; }
 .ltx_runin:after { content:" "; }
 .ltx_runin + .ltx_para,
 .ltx_runin + .ltx_para p:first-child,
+.ltx_runin + .ltx_para > div.ltx_p:first-child,
 .ltx_runin + p:first-child {
     display:inline; }
 
@@ -211,6 +212,13 @@ a.ltx_LaTeXML_logo { text-decoration: none; }
    post-processing from the requested width/height); freeing the height lets that
    ratio govern, so the capped width scales the height with it. */
 .ltx_flex_figure .ltx_graphics { height: auto; }
+
+/* latexml-oxide local delta: a panel's picture is never wider than the panel, where it covered its neighbour (1911.05953
+   Fig. 8); its wrapper would grow to it. Not in a table cell, where it shrinks a picture that fits, nor in a \resizebox,
+   whose transform would shrink a capped one again (2109.07204 Fig. 6). */
+.ltx_flex_cell .ltx_inline-block:has(> svg.ltx_picture:only-child):not(:where(.ltx_td, .ltx_th, foreignObject, .ltx_transformed_inner) *),
+.ltx_flex_cell svg.ltx_picture:not(:where(.ltx_td, .ltx_th, foreignObject, .ltx_transformed_inner) *) { max-width:100%; }
+.ltx_flex_cell svg.ltx_picture:not(:where(.ltx_td, .ltx_th, foreignObject, .ltx_transformed_inner) *) { height:auto; }
 
 /* flex row breaks */
 .ltx_flex_figure .ltx_flex_break {
@@ -483,6 +491,10 @@ dl.ltx_description.ltx_description_multiline > dd.ltx_item { grid-column:2; marg
    line so they stack like the pdflatex golden. OXIDIZED_DESIGN #152. */
 .ltx_inline-block.ltx_leaderfill { display:block; }
 .ltx_listingline { white-space:nowrap; min-height:1em; }
+/* A paragraph of text in an algorithm, no code line, wraps as in TeX. */
+.ltx_listingline.ltx_listingline_paragraph { white-space:normal; }
+/* In a box set in a line (a tcolorbox, 2411.06018) the line is a span: still a row of its own. */
+span.ltx_listingline { display:block; }
 .ltx_lst_space { white-space: pre; }
 /* listings' breaklines=true breaks a line longer than \linewidth (lstmisc.sty:1308-1326): at its spaces, else
    inside a word. */
@@ -595,6 +607,19 @@ span.ltx_rowspan { position:absolute; top:0; bottom:0; }
    min-height: 1em;
 }
 
+/* latexml-oxide local delta (OXIDIZED_DESIGN_DIVERGENCES #1568): a paragraph, text or box that holds a table is a div, not
+   the p or span HTML allows no table in; it stands as the p or span did. */
+:where(div.ltx_p) { margin-block:1em; }
+:where(div:is(.ltx_inline-block:not(.ltx_transformed_outer), .ltx_inline-logical-block, .ltx_inline-sectional-block) :is(p, div).ltx_p) { margin-block:0; }
+:where(div.ltx_text) { display:inline; }
+:where(div:is(.ltx_text, .ltx_p).ltx_framed) { display:inline-block; text-indent:0; }
+:where(div.ltx_p figure) { margin:0; }
+/* Its table is as TeX sets it: the cells of a row share a baseline (a `\multirow` beside its rows is centred), a head has
+   the weight and place of its text (2511.23135, whose caption says what bold means), and a row of thin pictures is no
+   higher than they are (1508.00510 Table 1). */
+:where(div:is(.ltx_p, .ltx_text, .ltx_inline-logical-block, .ltx_inline-sectional-block, .ltx_inline-block:not(.ltx_transformed_outer)) .ltx_td:not([rowspan]:not([rowspan="1"]))) { vertical-align:baseline; }
+:where(div:is(.ltx_p, .ltx_text, .ltx_inline-logical-block, .ltx_inline-sectional-block, .ltx_inline-block:not(.ltx_transformed_outer)) th) { font-weight:inherit; text-align:inherit; }
+:where(div:is(.ltx_p, .ltx_text, .ltx_inline-logical-block, .ltx_inline-sectional-block, .ltx_inline-block:not(.ltx_transformed_outer))) .ltx_tabular .ltx_tr :is(td, th):first-child::after { content:none; }
 
 /* regular lines */
 .ltx_border_t  { border-top:1px solid black; }
@@ -633,6 +658,9 @@ span.ltx_framed       { display:inline-block; text-indent:0; } /* avoid padding/
 
 .ltx_underline { text-decoration: underline; }
 .ltx_overline  { text-decoration: overline; }
+/* latexml-oxide local delta (ar5iv-css #110's twin): no text decoration reaches a formula (`\underline{$0.541$}`, 2304.09409
+   S4.T1) or a symbol in one: there the line is a border. */
+.ltx_underline:is(:has(> math), math *) { text-decoration:none; border-bottom:1px solid currentColor; }
 
 /*======================================================================
  Misc */
@@ -714,6 +742,14 @@ span.ltx_framed       { display:inline-block; text-indent:0; } /* avoid padding/
 foreignObject {
     translate: 0 0.1em;
     --ltx-fo-width: 100%; }
+/* latexml-oxide local delta (not in vanilla LaTeXML.css; 2310.18274 Fig. 2): a drawing's text TeX set in an \hbox does not
+   wrap, a \scalebox's and an \fbox's neither; what TeX set to a width does (minipage, \parbox, p{} cell), as does a note.
+   :where keeps a program's own white-space the stronger. A \parbox takes no centring from the text around it. */
+svg .ltx_foreignobject_content,
+svg .ltx_foreignobject_content :where(.ltx_transformed_inner,.ltx_inline-block:not(.ltx_minipage,.ltx_parbox)) > .ltx_p:where(:not(.ltx_minipage,.ltx_parbox)) { white-space:nowrap; }
+svg .ltx_foreignobject_content :where(.ltx_minipage,.ltx_parbox,.ltx_note_content),
+svg .ltx_foreignobject_content :where(.ltx_minipage,.ltx_parbox,.ltx_td,.ltx_note_content) .ltx_p { white-space:normal; }
+:where(svg .ltx_foreignobject_content .ltx_parbox) { text-align:justify; }
 /* Use flex to vertically center foreignObject,
    to accommodate potentially tall line-box */
 .ltx_foreignobject_container {
@@ -722,6 +758,11 @@ foreignObject {
     height:100%;
     width:var(--ltx-fo-width);
 }
+/* latexml-oxide local delta (not in vanilla LaTeXML.css; 2011.09855 Fig. 11): an image that is a whole node is as high as
+   its place, so it takes neither the shift nor the height of a line. A text beside it (:only-child sees none) stays on that
+   one line, on the image's baseline. */
+foreignObject:has(> .ltx_foreignobject_container > .ltx_foreignobject_content > .ltx_graphics:only-child:not(.ltx_missing)) { translate:none; }
+.ltx_foreignobject_content:has(> .ltx_graphics:only-child:not(.ltx_missing)) { line-height:0; white-space:nowrap; }
 /* Also horizontally for single math, since Chrome adds a lot of left/right spacing. */
 .ltx_foreignobject_container:has( > .ltx_foreignobject_content > math:only-child) {
     justify-content:center;
@@ -896,6 +937,9 @@ cite                 { font-style: normal; }
 /*.ltx_inline-block.ltx_centering,*/
 /* Hmm.... is this right in general? */
 .ltx_centering  { display:block; margin:auto; text-align:center; }
+/* latexml-oxide local delta (ar5iv-css #109's twin): a centred drawing alone in the text stands in a box of its own size,
+   where margins on the drawing move nothing: the box is centred (2004.05631), unless another stands on its line. */
+:is(.ltx_para,.ltx_minipage) > .ltx_inline-block:has(> .ltx_picture.ltx_centering:only-child):not(.ltx_inline-block + *,:has(+ .ltx_inline-block)) { display:block; width:fit-content; margin-inline:auto; }
 /* latexml-oxide local delta (issue #1134, OXIDIZED_DESIGN_DIVERGENCES #1200): a lone box set flush left or right
    sits at that margin on a line of its own; a box inside a line of text keeps its place in the line. */
 :is(.ltx_graphics,.ltx_tabular).ltx_align_left:not(.ltx_p > *)  { display:block; margin-right:auto; }

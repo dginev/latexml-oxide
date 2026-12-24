@@ -127,26 +127,13 @@ recovery cases are recorded here with their witnesses. Each OPEN_ROWS row named 
 
 ## Deep deferred families (parked — large or shared; dedicated sessions)
 
-- **Native `.bst` interpretation — DEFERRED (pending plan, ~a few months out; do NOT
-  start work that requires reading `.bst`).** arXiv's bibliography convention is codified
-  in `ar5iv.sty`: LaTeXML prefers a ready-made `.bbl` and, only if none is present,
-  interprets the `.bib` itself into XML internally (its own `MakeBibliography` conventions).
-  In production this is a non-issue — arXiv's AutoTeX runs `bibtex`, so a `.bbl` is present
-  and the conversion reproduces the PDF. The gap only appears when a conversion sees
-  `.bib` + `.bst` but **no** `.bbl` (e.g. a standalone/manual run that skips `bibtex`):
-  the `.bib`-direct fallback cannot reproduce the document's `.bst` output, because we do
-  not read `.bst` yet. **Witness: arXiv:2605.16562** (LNCS, `splncs04.bst`). With a
-  `bibtex`-generated `main.bbl` present, the bibliography matches the PDF exactly — PDF sort
-  order, inline `\url`/`\doi` links, no "External Links:" label, corporate author rendered
-  "W3C Math Working Group". Without the `.bbl`, the `.bib`-direct path still diverges from
-  the PDF in ways that genuinely require the `.bst` (DEFERRED): LaTeXML's own alphabetical
-  sort (different order from splncs04), "External Links:" prefixes instead of inline links,
-  and DOI shown as bare text (`10.48550/...`) rather than a `https://doi.org/...` link.
-  These are inherent to synthesising a bibliography from `.bib` without the `.bst`, not
-  formatting bugs. **Resolution:** until native `.bst` interpretation lands, rely on
-  `bibtex`/AutoTeX producing the `.bbl` (production already does); no latexml-oxide change.
-  To reproduce: `latex main && bibtex main`, add `main.bbl` to the source, re-convert →
-  matches PDF; remove it → diverges as above.
+- **Native `.bst` interpretation — started (DG 2026-12-24; deferred until then).** A small interpreter runs the paper's
+  own style when a source has a `.bib` and no `.bbl`: since November 2026 most new arXiv papers do. Stage 1 (v0.8.1 if
+  its comparison is clean by 2027-01-03, else v0.8.2) takes only each list's order and labels from the style. Stage 2
+  (v0.8.2) prints the style's own text, with no-ink macros that carry the `.bib` fields into the markup (LaTeXML pull
+  request 1955). Until stage 2, `arXiv:2605.16562` (LNCS, `splncs04.bst`) without its `.bbl` still differs from the PDF
+  in the entries' text: "External Links:" prefixes for inline links, a DOI as bare text. With a `.bbl` (`latex main &&
+  bibtex main`) it matches.
   NOTE: two *native-pipeline* bib bugs surfaced by the same witness were genuine and have
   been FIXED (they did NOT need `.bst`): (1) the duplicate Note/External-Links bibblock
   (`8ffca54713`); (2) brace-protected corporate authors mis-split into initials

@@ -15,23 +15,137 @@ const DECLARING_STYLE: &str = "lx@theoremstyle@declaring";
 /// The font in force where `\@thm` was called, which the theorem's body begins in.
 const BODY_FONT: &str = "lx@thm@raw@font";
 
-fn set_tokens(register: &str, tokens: Tokens) -> Result<()> {
+/// The registers a document's own `\@thm` sets before the style.
+const STYLED: [&str; 6] = [
+  "\\thm@headfont",
+  "\\thm@notefont",
+  "\\thm@bodyfont",
+  "\\thm@headpunct",
+  "\\thm@headstyling",
+  "\\thm@headformatter",
+];
+
+pub fn set_tokens(register: &str, tokens: Tokens) -> Result<()> {
   assign_register(register, RegisterValue::Tokens(tokens), None, vec![])
 }
 
-fn tokens_of(register: &str) -> Tokens {
+pub fn tokens_of(register: &str) -> Tokens {
   match lookup_register_quiet(register) {
     Some(RegisterValue::Tokens(tokens)) => tokens,
     _ => Tokens!(),
   }
 }
 
-/// `\theoremstyle`'s run of `\th@<style>`: its registers, and no font change in the preamble.
+/// `\theoremstyle`'s run of `\th@<style>` where the next `\newtheorem` reads the registers (ntheorem): its registers,
+/// and no font change in the preamble.
 pub fn declare_theorem_style(style: Token) -> Result<()> {
   assign_value(DECLARING_STYLE, true, None);
   let digested = digest(Tokens::new(vec![style]));
   assign_value(DECLARING_STYLE, false, None);
   digested.map(|_| ())
+}
+
+/// The code of `style` for the theorems declared under it, kept by [`keep_style`].
+fn kept_style(style: &str) -> Token { T_CS!(s!("\\lx@amsthm@th@{style}")) }
+
+/// The text of `command` if a document or a file wrote it, and not the start of a theorem.
+fn written_text(command: &Token) -> Result<Option<Tokens>> {
+  let text = lookup_definition(command)?.and_then(|code| code.get_expansion().cloned());
+  Ok(match text {
+    Some(ExpansionBody::Tokens(text)) if text.unlist_ref().first() != Some(&T_CS!("\\lx@thm")) => {
+      Some(text)
+    },
+    _ => None,
+  })
+}
+
+/// Keeps `\th@<style>` as it stands, or as the class's copy read beside its binding defines it for its own code: in TeX
+/// that is the document's too (lipics: 1507.05544, 1804.10044, 1709.10285, 1812.11119, 1902.08149).
+pub fn keep_style(style: &str, scope: Option<Scope>) {
+  let _for_the_document = definition::origin::CopyProvidesGuard::new(0);
+  let command = T_CS!(s!("\\th@{style}"));
+  match copy_kept_meaning(&command) {
+    Some(own) => assign_meaning(&kept_style(style), own, scope),
+    None => let_i(&kept_style(style), &command, scope),
+  }
+}
+
+/// Sets what a theorem of the style in force begins with, as amsthm.sty:130-141 `\@thm`: its defaults, then `\th@<style>`,
+/// both in the group of its declaration (`in_theorem_style`), so nothing a style sets reaches the next theorem. A
+/// `\thmhead` the style sets is the head of its theorems alone (0904.3938).
+fn begin_theorem_style() -> Result<()> {
+  let name = tokens_of("\\thm@style").to_string();
+  let style = kept_style(&name);
+  // (as it stands now, for this declaration: changed in a group or put back, it is the next one's no more)
+  if !has_meaning(&T_CS!(s!("\\lx@env@bare@begin@th@{name}"))) {
+    keep_style(&name, None);
+  }
+  let (thmhead, outer) = (T_CS!("\\thmhead"), T_CS!("\\lx@amsthm@outer@thmhead"));
+  let_i(&outer, &thmhead, None);
+  digest(thm_defaults()?)?;
+  declare_theorem_style(style)?;
+  if let Some(text) = written_text(&style)? {
+    // (a style the document wrote: its font commands are the body's)
+    let mut body = tokens_of("\\thm@bodyfont").unlist();
+    body.extend(text.unlist());
+    set_tokens("\\thm@bodyfont", Tokens::new(body))?;
+  }
+  if !x_equals(&thmhead, &outer) {
+    let head = T_CS!(s!("\\lx@thmhead@{name}"));
+    let_i(&head, &thmhead, Some(Scope::Global));
+    set_tokens(
+      "\\thm@headformatter",
+      Tokens!(T_CS!("\\lx@amsthm@styles@head"), head),
+    )?;
+  }
+  if !x_equals(&T_CS!("\\thmheadnl"), &T_CS!("\\relax")) {
+    set_tokens("\\thm@headstyling", Tokens!())?;
+  }
+  digest(Tokens!(T_CS!("\\lx@amsthm@old@fonts")))?;
+  Ok(())
+}
+
+/// amsthm.sty:133-138, what the `\@thm` in force sets before the style: ours (a `\patchcmd{\@thm}{\thm@headpunct{.}}{…}`
+/// counts; an AMS class's sets its head font too, amsart.cls:1517), or one the document writes whole.
+fn thm_defaults() -> Result<Tokens> {
+  let ours = T_CS!("\\lx@amsthm@thm");
+  let mut defaults = vec![
+    ours,
+    T_BEGIN!(),
+    T_CS!("\\lx@amsthm@thm@defaults"),
+    T_END!(),
+  ];
+  let thm = lookup_definition(&T_CS!("\\@thm"))?;
+  let Some(ExpansionBody::Tokens(body)) = thm.and_then(|thm| thm.get_expansion().cloned()) else {
+    return Ok(Tokens::new(defaults));
+  };
+  let body = body.unlist();
+  if body.first() == Some(&T_CS!("\\lx@amsthm@thm@dispatch")) {
+    defaults[0] = T_CS!("\\@thm");
+    if lookup_bool("amsthm.sty:class_marked") {
+      defaults.extend(mouth::tokenize_internal("\\thm@headfont{\\lx@ams@class@headfont}").unlist());
+    }
+    return Ok(Tokens::new(defaults));
+  }
+  // (its assignments to the registers, up to the style `#1`)
+  let before = body.iter().take_while(|t| t.get_catcode() != Catcode::ARG);
+  let mut depth = 0;
+  let mut copying = false;
+  for token in before {
+    if depth == 0 {
+      let register = STYLED.iter().any(|register| *token == T_CS!(*register));
+      copying = register || (copying && token.get_catcode() == Catcode::BEGIN);
+    }
+    match token.get_catcode() {
+      Catcode::BEGIN => depth += 1,
+      Catcode::END => depth -= 1,
+      _ => {},
+    }
+    if copying {
+      defaults.push(*token);
+    }
+  }
+  Ok(Tokens::new(defaults))
 }
 
 /// The expansion of amsthm's `\th@<style>`: nothing but in the style code of a direct `\@thm`, where the body font is
@@ -159,29 +273,126 @@ pub fn define_raw_theorem_support() -> Result<()> {
       }
     }
   }, reversion => "", sizer => 0);
+  // the tag of a written head; in a box the head puts around it (`\fbox`, `\underline`), where no tag may stand, its text
+  DefConstructor!("\\lx@amsthm@tag{}", sub[document, args, props] {
+    let font = match props.get("font") {
+      Some(Stored::Font(font)) => Some(&**font),
+      _ => None,
+    };
+    let tag = if document.is_openable("ltx:tag") { Some(document.open_element("ltx:tag", None, font)?) } else { None };
+    if let Some(text) = &args[0] {
+      document.absorb(text, None)?;
+    }
+    if let Some(tag) = tag {
+      document.close_element_if_open("ltx:tag")?;
+      if tag.get_first_child().is_none() {
+        document.remove_node(tag);
+      }
+    }
+  }, mode => "restricted_horizontal");
+  DefPrimitive!("\\lx@amsthm@tagged{}", sub[(head)] { unread(tagged_head(head)?); });
   Ok(())
+}
+
+/// The written `head` with its `\thmname{…}\thmnumber{…}`, or the two swapped, right before `\thmnote` as the theorem's
+/// tag. Both stay the text a head may test (`\ifnum\thmnumber{#2}>9`).
+fn tagged_head(head: Tokens) -> Result<Tokens> {
+  let definition = match head.unlist_ref().as_slice() {
+    [command] => lookup_definition(command)?,
+    _ => None,
+  };
+  let Some(definition) = definition else {
+    return Ok(head);
+  };
+  let Some(ExpansionBody::Tokens(text)) = definition.get_expansion() else {
+    return Ok(head);
+  };
+  let text = text.unlist_ref();
+  let after_group = |open: usize| -> Option<usize> {
+    let mut depth = 0;
+    let close = (open..text.len()).find(|&at| {
+      match text[at].get_catcode() {
+        Catcode::BEGIN => depth += 1,
+        Catcode::END => depth -= 1,
+        _ => {},
+      }
+      depth <= 0
+    })?;
+    (close > open).then_some(close + 1)
+  };
+  let (name, number, note) = (T_CS!("\\thmname"), T_CS!("\\thmnumber"), T_CS!("\\thmnote"));
+  let tag_end = |at: usize| -> Option<usize> {
+    let second = if text[at] == name {
+      number
+    } else if text[at] == number {
+      name
+    } else {
+      return None;
+    };
+    let middle = after_group(at + 1).filter(|&middle| text.get(middle) == Some(&second))?;
+    after_group(middle + 1).filter(|&end| text.get(end) == Some(&note))
+  };
+  // (the first alone: a title has one tag, and a head may also write its text to a file)
+  let Some((start, end)) = (0..text.len()).find_map(|at| Some((at, tag_end(at)?))) else {
+    return Ok(head);
+  };
+  let mut tagged = text[..start].to_vec();
+  tagged.extend([T_CS!("\\lx@amsthm@tag"), T_BEGIN!()]);
+  tagged.extend_from_slice(&text[start..end]);
+  tagged.push(T_END!());
+  tagged.extend_from_slice(&text[end..]);
+  let command = T_CS!("\\lx@amsthm@tagged@head");
+  let options = ExpandableOptions {
+    nopack_parameters: true,
+    ..ExpandableOptions::default()
+  };
+  let written = ExpansionBody::Tokens(Tokens::new(tagged));
+  install_definition(
+    Expandable::new(
+      command,
+      definition.get_parameters().cloned(),
+      Some(written),
+      Some(options),
+    )?,
+    None,
+  );
+  Ok(Tokens!(command))
 }
 
 /// amsthm.sty:130-150 `\@thm`, over the kernel's, which a counter's name as first argument still calls.
 pub fn define_amsthm_thm() -> Result<()> {
   define_raw_theorem_support()?;
+  // (the second argument of `dispatch`: amsthm.sty:136-137, which documents patch; `styles@head`: a head the style or the
+  // document writes, amsthm.sty:167-172)
   RawTeX!(
-    r"\@ifundefined{lx@amsthm@thm}{\let\lx@amsthm@kernel@thm\@thm}{\ifx\@thm\lx@amsthm@thm\else\let\lx@amsthm@kernel@thm\@thm\fi}%
-\def\lx@amsthm@thm#1{\lx@amsthm@thm@dispatch{#1}}\let\@thm\lx@amsthm@thm
-\def\thm@swap{N}\def\lx@amsthm@styles@head#1#2#3#4{\let\thmname\@iden\let\thmnumber\@iden\let\thmnote\@iden
-\@ifempty{#2}{\let\thmname\@gobble}{}\@ifempty{#3}{\let\thmnumber\@gobble}{}\@ifempty{#4}{\let\thmnote\@gobble}{}#1{#2}{#3}{#4}}%
-\def\lx@amsthm@thm@setup{\ifhmode\unskip\unskip\par\fi\normalfont\let\thmheadnl\relax\let\thm@swap\@gobble
-\let\lx@amsthm@thmhead\thmhead\let\lx@amsthm@swappedhead\swappedhead
-\thm@headfont{\bfseries}\thm@notefont{\fontseries\mddefault\upshape}\thm@headpunct{.}\thm@headformatter{}\thm@headstyling{\lx@makerunin}\thm@space@setup}"
+    r"\@ifundefined{lx@amsthm@thm}{\let\lx@amsthm@kernel@thm\@thm}{}%
+\def\lx@amsthm@thm#1{\lx@amsthm@thm@dispatch{#1}{\thm@notefont{\fontseries\mddefault\upshape}\thm@headpunct{.}}}\let\@thm\lx@amsthm@thm
+\def\lx@ams@class@headfont{\bfseries}\def\thm@swap{N}\def\lx@amsthm@head@parts#1#2#3{\let\thmname\@iden\let\thmnumber\@iden\let\thmnote\@iden
+\@ifempty{#1}{\let\thmname\@gobble}{}\@ifempty{#2}{\let\thmnumber\@gobble}{}\@ifempty{#3}{\let\thmnote\@gobble}{}}%
+\def\lx@amsthm@styles@head#1#2#3#4{\lx@amsthm@head@parts{#2}{#3}{#4}\lx@amsthm@tagged{#1}{#2}{#3}{#4}}%
+\def\lx@amsthm@thm@defaults{\let\thmheadnl\relax\thm@headformatter{}\thm@headstyling{\lx@makerunin}\thm@space@setup}%
+\def\lx@amsthm@thm@setup{\ifhmode\unskip\unskip\par\fi\normalfont\let\thm@swap\@gobble
+\let\lx@amsthm@thmhead\thmhead\let\lx@amsthm@swappedhead\swappedhead\lx@amsthm@thm@defaults}"
   );
-  DefMacro!("\\lx@amsthm@thm@dispatch{}", sub[(style)] {
+  DefMacro!("\\lx@amsthm@thm@dispatch{}{}", sub[(style, defaults)] {
     if names_a_counter(&style) {
       return Ok(Invocation!(T_CS!("\\lx@amsthm@kernel@thm"), vec![style]));
     }
-    let mut call = vec![T_CS!("\\lx@amsthm@thm@setup"), T_CS!("\\lx@amsthm@thm@runs@style")];
+    if style.unlist_ref().as_slice() == [T_CS!("\\lx@amsthm@thm@defaults")] {
+      let mut set = style.unlist();
+      set.extend(defaults.unlist());
+      return Ok(Tokens::new(set));
+    }
+    let mut call = vec![T_CS!("\\lx@amsthm@thm@setup")];
+    call.extend(defaults.unlist());
+    call.push(T_CS!("\\lx@amsthm@thm@runs@style"));
     call.extend(style.unlist());
     call.push(T_CS!("\\lx@amsthm@thm@begin"));
     Ok(Tokens::new(call))
+  });
+  // (run by latex_constructs `in_theorem_style`)
+  DefPrimitive!("\\lx@amsthm@begin@style", {
+    begin_theorem_style()?;
   });
   DefPrimitive!("\\lx@amsthm@thm@runs@style", {
     assign_value(RUNNING_STYLE, true, None);
@@ -202,12 +413,7 @@ pub fn define_amsthm_thm() -> Result<()> {
     set_tokens("\\thm@numbering", Tokens!(T_CS!("\\arabic")))?;
     let starred = counter.is_empty();
     let reference = Expand!(counter.clone()).to_string();
-    let begin = begin_raw_theorem("", &reference, starred, counter, title.clone(), Tokens!())?;
-    let formatter = tokens_of("\\thm@headformatter");
-    if starred && !formatter.is_empty() {
-      unnumbered_head(formatter, title)?;
-    }
-    unread(begin);
+    unread(begin_raw_theorem("", &reference, starred, counter, title, Tokens!())?);
   });
   // A class or package file's copy of the text (amsart.cls:1511) defines the same command (`:locked@files`, state.rs
   // `copies_locked_interface`: by its `\let\thm@swap\@gobble`); a `\@thm` of its own goes through.
@@ -217,36 +423,12 @@ pub fn define_amsthm_thm() -> Result<()> {
   Ok(())
 }
 
-/// The head an amsthm head format makes without a number: its second argument is empty (amsthm.sty:144
-/// `\@begintheorem{#3}{}`), where `define_new_theorem` passes `\the<counter>`.
-fn unnumbered_head(formatter: Tokens, title: Tokens) -> Result<()> {
-  let mut body = vec![T_CS!("\\the"), T_CS!("\\thm@headfont")];
-  body.extend(formatter.unlist());
-  body.push(T_BEGIN!());
-  body.extend(title.unlist());
-  body.extend([
-    T_END!(),
-    T_BEGIN!(),
-    T_END!(),
-    T_BEGIN!(),
-    T_PARAM!(),
-    T_OTHER!("1"),
-    T_END!(),
-  ]);
-  body.extend([T_CS!("\\the"), T_CS!("\\thm@headpunct")]);
-  let head = T_CS!(s!("\\format@title@{RAW_SET}"));
-  let params = parse_parameters("{}", &head, true)?;
-  let body = Some(ExpansionBody::Tokens(Tokens::new(body)));
-  DefMacro!(head, params, body, scope => Some(Scope::Global));
-  Ok(())
-}
-
 /// ntheorem.sty:870-905 `\@thm{<type>}{<counter>}{<title>}` and its `\@endtheorem` (:145-161): the first argument is a
 /// name, never printed, whose symbol is the end mark.
 pub fn define_ntheorem_thm() -> Result<()> {
   define_raw_theorem_support()?;
   RawTeX!(
-    r"\def\lx@ntheorem@thm#1#2#3{\lx@ntheorem@thm@begin{#1}{#2}{#3}}\let\@thm\lx@ntheorem@thm
+    r"\let\lx@amsthm@begin@style\relax\def\lx@ntheorem@thm#1#2#3{\lx@ntheorem@thm@begin{#1}{#2}{#3}}\let\@thm\lx@ntheorem@thm
 \def\theorem@headerfont{\normalfont\bfseries}\def\theorem@separator{}\def\InTheoType{None}%
 \def\lx@ntheorem@thm@qed{\def\qed{\thm@symbol\expandafter{\the\qedsymbol}}}%
 \def\lx@ntheorem@thm@nomark{\let\thm@doendmark\relax}"
@@ -324,13 +506,17 @@ pub fn define_ntheorem_amsthm_option() -> Result<()> {
 \def\lx@ntheorem@code@remark{\def\theorem@headerfont{\itshape}\thm@headpunct{.}\thm@numbering{\arabic}\normalfont}%
 \providecommand\openbox{\ltx@qed}\providecommand\proofname{Proof}\gdef\proofSymbol{\openbox}"
   );
-  // (the binding's definitions of these two are amsthm's)
-  for style in ["definition", "remark"] {
+  for (style, headfont) in [("definition", "\\bfseries"), ("remark", "\\itshape")] {
     DefMacro!(
       T_CS!(s!("\\th@{style}")),
       None,
       Some(ExpansionBody::Closure(Rc::new(move |_args| {
-        use_theorem_style(style);
+        set_tokens("\\thm@headfont", Tokens!(T_CS!(headfont)))?;
+        set_tokens("\\thm@bodyfont", Tokens!(T_CS!("\\normalfont")))?;
+        set_tokens("\\thm@headpunct", Tokens!(T_OTHER!(".")))?;
+        set_tokens("\\thm@headstyling", Tokens!(T_CS!("\\lx@makerunin")))?;
+        set_tokens("\\thm@numbering", Tokens!(T_CS!("\\arabic")))?;
+        assign_value("thm@swap", false, None);
         ntheorem_style_code(style)
       })))
     );

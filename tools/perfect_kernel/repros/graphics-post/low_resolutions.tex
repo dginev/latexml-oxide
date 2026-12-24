@@ -1,0 +1,12 @@
+% witness: cond-mat/0201163 (1x1 dpi), 2409.11430 (31x3 dpi)
+% shape of: cond-mat/0201163 (natural size), 2409.11430 (an icon of 256x26 px at 31x3 dpi, right today)
+% oracle:  pdflatex 0 errors, no warning: 7226.98pt, 903.37pt (it believes 1 and 8 dpi); 361.35pt, 596.81pt x 626.34pt. DG 2026-12-11: below 10 dpi on BOTH axes -> 72
+% engines: rust before POSTIMG = pdfTeX's sizes, no warning
+% expect:  0 errors; 100.375pt twice, a Warning for each of the two files; 10 dpi and 31x3 dpi unchanged
+% status:  GREEN (guard perfect_kernel_batchpostimg::an_implausibly_small_resolution_is_ignored)
+\documentclass{article}
+\usepackage{graphicx}
+\newcommand\T[1]{\setbox0\hbox{\includegraphics{#1}}W=\the\wd0\par\hbox to0pt{\includegraphics{#1}\hss}\par}
+\begin{document}
+\T{dpi_1.png}\T{dpi_8.png}\T{dpi_10.png}\T{dpi_31x3.png}
+\end{document}

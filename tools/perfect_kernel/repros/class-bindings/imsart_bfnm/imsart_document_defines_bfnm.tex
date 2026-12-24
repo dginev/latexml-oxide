@@ -1,0 +1,23 @@
+% mechanism: imsart.sty sets `\bfnm` and `\bsnm` inside a reference only (`\bbl@bauthor`, :4189-4200); our binding defines them
+%   globally (imsart_cls.rs), so `\newcommand{\bsnm}` is refused and the author's `\bfnm` is run inside the reference.
+%   imsart.cls and imsart.sty beside this file are stand-ins for the class, which TeX Live lacks.
+% witness: 2305.09745
+% oracle:  pdflatex 0 `!`: "A \bar f_1 and S.", "[1] Adler, J. (2010)."
+% engines: rust MAIN1455 1 E (Script _ can only appear in math mode), "and ." (the S lost), the f in the reference; perl 0 E, as TeX
+% expect:  0 errors; the author's two names in the text, the reference as printed
+% status:  RED (MAIN1455) -> GREEN (FATNAMES)
+% row:     errors 0
+% row:     has `</Math> and S.</p>`
+% row:     has `<bibblock> Adler, J. (2010). </bibblock>`
+\documentclass{imsart}
+\def\bfnm{\bar{f}_{1}}
+\newcommand{\bsnm}{S}
+\begin{document}
+A $\bfnm$ and \bsnm.
+\begin{thebibliography}{1}
+\bibitem{a}
+\begin{barticle}
+\bauthor{\bsnm{Adler}, \bfnm{Jeremy}\binits{J.}} (\byear{2010}).
+\end{barticle}
+\end{thebibliography}
+\end{document}

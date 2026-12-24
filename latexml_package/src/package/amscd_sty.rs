@@ -8,7 +8,7 @@ LoadDefinitions!({
     "\\lx@ams@CD{name=CD,datameaning=commutative-diagram}"
   );
   DefMacro!(
-    "\\lx@ams@CD RequiredKeyVals:lx@GEN",
+    "\\lx@ams@CD RequiredKeyValsWhole:lx@GEN",
     "\\lx@gen@matrix@bindings{#1}\\lx@ams@CD@bindings\\lx@ams@matrix@{#1}\\lx@begin@alignment"
   );
   DefMacro!("\\endCD", "\\lx@end@alignment\\lx@end@gen@matrix");

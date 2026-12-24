@@ -1,0 +1,18 @@
+% The order of the paper itself: tikz first, so `pgfutil-common.tex` is loaded already and our `\input` reads nothing the second time. A
+% catcode set where the binding loads the file never runs here; TeX reads the file again and `@` is a letter after it (:27).
+% shape of: 2102.05545 (`\usepackage{tikz} \input{pgfutil-common} \usetikzlibrary{quantikz} …`)
+% oracle:  pdflatex 0 errors: "(xx), at 11."
+% engines: rust MAIN1473: 1 error (Error:misdefined:# The token "#" (catcode PARAM) should never reach Stomach!)
+% expect:  0 errors, 0 warnings; `@` a letter after the second reading, also past `\usetikzlibrary`
+% status:  GREEN
+% row:     errors 0
+% row:     warnings 0
+% row:     has `(xx), at 11.`
+\documentclass{article}
+\usepackage{tikz}
+\input{pgfutil-common}
+\usetikzlibrary{calc}
+\newcommand{\foo@bar}[1]{(#1)}
+\begin{document}
+\foo@bar{xx}, at \the\catcode`\@.
+\end{document}

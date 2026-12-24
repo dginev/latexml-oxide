@@ -1,0 +1,34 @@
+% mechanism: `\SetEndCharOfAlgoLine` (algorithm2e.sty:1695) holds until its group ends, a block's body being one (:1826-1860), as a size
+%   and `\DontPrintSemicolon` set there do; `\lIf` prints it; `\PrintSemicolon` prints the character of that moment; a side comment keeps it.
+% witness: 1802.06636, 2011.13897, 1912.01603, 1606.02825 (an empty character), 1510.02728 (a size set in a block)
+% oracle:  pdflatex 0 `!`: "A .", "B !", "C .", "D ?", "if x then E?", "E", "F .", "G", "H /", "J / // cmt", F in the normal size
+% engines: rust MAIN1535 ";" everywhere, F small; perl the same
+% expect:  the same
+% status:  RED (MAIN1535) -> GREEN (LISTCITE)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<listingline>A .</listingline>`
+% row:     has `<listingline>B !</listingline>`
+% row:     has `<listingline>C .</listingline>`
+% row:     has `D ?</listingline>`
+% row:     has `E?</listingline>`
+% row:     has `<text fontsize="80%">K </text></listingline>`
+% row:     has `<listingline>F .</listingline>`
+% row:     has `<listingline>G </listingline>`
+% row:     has `<listingline>H /</listingline>`
+% row:     has `<listingline>J / `
+% row:     lacks `;</listingline>`
+\documentclass{article}
+\usepackage[ruled,vlined]{algorithm2e}
+\SetEndCharOfAlgoLine{.}
+\begin{document}
+\begin{algorithm}[H]
+A \;
+{\SetEndCharOfAlgoLine{!} B \;}
+C \;
+\While{w}{\SetEndCharOfAlgoLine{?} D \; \lIf{x}{E} \footnotesize\DontPrintSemicolon K \;}
+F \;
+\DontPrintSemicolon G \; \SetEndCharOfAlgoLine{/} \PrintSemicolon H \;
+J \tcp*{cmt}
+\end{algorithm}
+\end{document}

@@ -1,0 +1,21 @@
+% `\NewCommandCopy` of an environment made by `\NewDocumentEnvironment`: latex.ltx:2942 `\__cmd_copy_environment:nnNN`
+% (:3078-3088) writes the NEW name into the copy (`\__cmd_start_env:nnnnn {..}{oldfoo}`), and :3089-3103 copies the end.
+% Ours was a plain `\let`, so the copy still ran `environment foo code`: after
+% `\RenewDocumentEnvironment{foo}`, that is the new code, which begins the copy again, for ever.
+% witness: 2509.19607 (simplebnf's `bnfgrammar`); owner FATNAMES item 3 (COMMANDCOPY)
+% oracle:  pdflatex 0 errors: "Begin(y)[Body text.]End."
+% status:  RED on MAIN1453 (no Error, no end) -> GREEN (FATNAMES)
+% row:     errors 0
+% row:     has `Begin(y)[Body text.]End.`
+\documentclass{article}
+\NewDocumentEnvironment{foo}{O{x} +b}{Begin(#1)[#2]}{End.}
+\NewCommandCopy{\oldfoo}{\foo}
+\NewCommandCopy{\endoldfoo}{\endfoo}
+\RenewDocumentEnvironment{foo}{O{y}}{\begin{oldfoo}[#1]}{\end{oldfoo}}
+\begin{document}
+\begin{foo}
+Body text.
+\end{foo}
+
+After.
+\end{document}

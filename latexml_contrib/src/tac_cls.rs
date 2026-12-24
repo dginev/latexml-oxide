@@ -97,19 +97,28 @@ LoadDefinitions!({
   // replaces the first (0708.1921); each theorem is recorded once for the level switches. Guards
   // `perfect_kernel_batch77v::tac_newtheorem_redeclares`, `perfect_kernel_batchtacthmnum::*`.
   Let!("\\lx@tac@newtheorem", "\\newtheorem");
+  // tac.cls:148-157: the head is `\state`'s heading, "1.2. Definition." in small capitals, then the note, upright, in
+  // brackets unless it is a `\cite`; the body slanted (`\em`), upright for `\staterm`. Whatever `\theoremstyle` a
+  // paper asks for changes nothing (:175). Witnesses 2202.12012, 0708.1921, 2407.21129.
+  RawTeX!(
+    r"\let\lx@tac@theoremstyle\theoremstyle\def\theoremstyle#1{}
+\newtheoremstyle{lx@tac@state}{}{}{\itshape}{}{\scshape}{}{ }{\thmnumber{#2.\ }\thmname{#1}.\thmnote{ \@credit[{#3}]}}
+\newtheoremstyle{lx@tac@staterm}{}{}{\normalfont}{}{\scshape}{}{ }{\thmnumber{#2.\ }\thmname{#1}.\thmnote{ \@credit[{#3}]}}"
+  );
   DefMacro!(
     "\\lx@tac@newthm{}{}[]{}[]",
-    "\\expandafter\\let\\csname #2\\endcsname\\relax\\lx@tac@newtheorem{#2}[#1]{#4}\\lx@tac@register#1{#2}{#4}"
+    "\\expandafter\\let\\csname #2\\endcsname\\relax\\lx@tac@theoremstyle{lx@tac@#1}\\lx@tac@newtheorem{#2}[\\csname \
+     lx@tac@level@#1\\endcsname]{#4}\\lx@tac@register{#1}{#2}{#4}"
   );
   RawTeX!(
-    r"\def\newtheorem{\@ifstar\lx@tac@newthm@star{\lx@tac@newthm\lx@tac@level@state}}
-\def\newtheoremrm{\@ifstar\lx@tac@newthm@star{\lx@tac@newthm\lx@tac@level@staterm}}
-\def\lx@tac@newthm@star#1{\expandafter\let\csname #1\endcsname\relax\lx@tac@newtheorem*{#1}}
+    r"\def\newtheorem{\@ifstar\lx@tac@newthm@star{\lx@tac@newthm{state}}}
+\def\newtheoremrm{\@ifstar\lx@tac@newthm@star{\lx@tac@newthm{staterm}}}
+\def\lx@tac@newthm@star#1{\expandafter\let\csname #1\endcsname\relax\lx@tac@theoremstyle{lx@tac@state}\lx@tac@newtheorem*{#1}}
 \def\lx@tac@theorems{}
 \def\lx@tac@register#1#2#3{\@ifundefined{lx@tac@thm@#2}{\g@addto@macro\lx@tac@theorems{\lx@tac@redeclare{#2}}}{}%
 \expandafter\gdef\csname lx@tac@thm@#2\endcsname{{#1}{#3}}}
 \def\lx@tac@redeclare#1{\expandafter\expandafter\expandafter\lx@tac@redeclare@\csname lx@tac@thm@#1\endcsname{#1}}
-\def\lx@tac@redeclare@#1#2#3{\lx@tac@newthm#1{#3}[]{#2}[]}
+\def\lx@tac@redeclare@#1#2#3{\lx@tac@newthm{#1}{#3}[]{#2}[]}
 \def\lx@tac@levels#1#2{\def\lx@tac@level@state{#1}\def\lx@tac@level@staterm{#2}\lx@tac@theorems}"
   );
   // tac.cls:192-204 (every copy: 0708.1921's :460-472, 0709.0837's :434-446, 2401.05974's): the class set, none sharing

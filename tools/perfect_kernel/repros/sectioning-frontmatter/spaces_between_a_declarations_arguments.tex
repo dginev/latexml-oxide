@@ -1,0 +1,19 @@
+% `\fontsize{9} {11}` skips the space before its second argument (TeXbook p. 204): `opening_declarations` stops at the space, so the first address is lost
+% without a message, or its `{` and `}` part. A count of arguments must skip spaces, as `non_printing_end` does.
+% shape of: 1810.05697 1608.04963 (`\color{black} \normalsize …`)
+% oracle: 1 Dept. One, 2 Dept. Two
+% status: GREEN (FATSMALL)
+% row: count 2 `role="affiliation"`
+% row: has `Dept. One`
+% row: has `Dept. Two`
+% row: lacks `<Math`
+% row: errors 0
+\documentclass{article}
+\usepackage{authblk}
+\begin{document}
+\title{T}
+\author{A. Able$^{1}$, B. Bob$^{2}$}
+\affil{\fontsize {9} {11} {$^{1}$Dept. One}\\ $^{2}$Dept. Two}
+\maketitle
+Body
+\end{document}

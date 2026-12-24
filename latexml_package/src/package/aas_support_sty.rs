@@ -850,7 +850,13 @@ LoadDefinitions!({
   });
 
   // 2.15 Tables
-  RequirePackage!("deluxetable");
+  // aastex62.cls:323-341 requests no deluxetable.sty, so a file of that name beside the paper is not read for the class
+  // (1909.07118's is a saved web page); the paper's own later request reads it.
+  if papers_own_copy("deluxetable.sty").is_some() {
+    deluxetable_sty::load_definitions()?;
+  } else {
+    RequirePackage!("deluxetable");
+  }
   // aastex701.cls TL :11298-11299 (aastex62.cls, aastex631.cls alike) `\def\deluxetable{\global\deluxetrue
   // \catcode`\&=\active \catcode`\$=\active…`: the table makes `$` active as it begins, before its template and its
   // `\tablehead` are read, so a `$m_{G}$` in the head of a `C` column is the cell's math, which the column's

@@ -29,6 +29,10 @@ LoadDefinitions!({
     true,
     Some(Scope::Global),
   );
+  // autonum.sty:127-133: `\[…\]` is a display again at `\begin{document}`, whatever the author made of it before
+  // (`\renewcommand{\[}{\left\[}`, 2211.02954); what is set after it in the hook wins (2304.11251, 2502.06996). Its
+  // `{equation}` would print the number autonum drops, so it is amsmath's (amsmath.sty:2950-2951).
+  RawTeX!(r"\AtBeginDocument{\def\[{\begin{equation*}}\def\]{\end{equation*}}}");
   // autonum.sty:127-133, 176-183: each display environment it renews is kept as `<env>+`, the environment as amsmath
   // left it (`\newenvironment{#1+}[#2]{\csuse{autonum@#1Old}}{\csuse{autonum@end#1Old}}`): 1405.2249's `{align+}`.
   // A constructor (`\begin{equation}`) is aliased as one, a macro pair (`\align`/`\endalign`) as a pair.

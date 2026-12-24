@@ -1,0 +1,19 @@
+% mechanism: control of the names above: `\part` (from article, which elsarticle.cls loads) and `\ead` are the class's own, so a
+%   `\providecommand` of them changes nothing.
+% witness: synthetic
+% oracle:  pdflatex 0 `!`: "Part I One", "Email address: a@b.c (A)"
+% engines: rust MAIN1455 0 errors, as TeX; perl the same
+% expect:  green today, stays green: the part heading and the author's address
+% status:  GREEN (MAIN1455), a control
+% row:     errors 0
+% row:     has `<title><tag close=" ">Part I</tag>One</title>`
+% row:     has `role="email"><text font="typewriter">a@b.c</text></contact>`
+% row:     lacks `mine`
+\documentclass{elsarticle}
+\providecommand{\part}[1]{(mine #1)}
+\providecommand{\ead}[1]{(mine #1)}
+\begin{document}
+\begin{frontmatter}\title{T}\author{A}\ead{a@b.c}\end{frontmatter}
+\part{One}
+Text.
+\end{document}

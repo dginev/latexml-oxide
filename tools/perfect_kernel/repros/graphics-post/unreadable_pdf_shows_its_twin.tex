@@ -1,0 +1,18 @@
+% witness: synthetic (a figure's file that no converter reads, another of its name beside it)
+% oracle:  pdflatex stops at a PDF it cannot read; LaTeXML shows the next file of the name and says so
+% engines: rust before POSTIMG = post picked by type: the twin, in silence
+% expect:  0 errors, one Warning per file (a page but no contents, twice, the same bytes; empty; an HTML page); each figure its own twin
+% status:  GREEN (guard perfect_kernel_batchpostimg::an_unreadable_file_gives_way_to_its_twin)
+\documentclass{article}
+\usepackage{graphicx}
+\begin{document}
+\includegraphics[width=3cm]{unreadable_a}
+
+\includegraphics[width=3cm]{unreadable_b}
+
+\includegraphics[width=3cm]{unreadable_empty}
+
+\includegraphics[width=3cm]{unreadable_html}
+
+\includegraphics[width=2cm]{unreadable_html}
+\end{document}

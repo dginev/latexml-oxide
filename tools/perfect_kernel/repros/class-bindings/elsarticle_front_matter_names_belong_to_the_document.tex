@@ -1,0 +1,22 @@
+% mechanism: the silent half of elsarticle_document_defines_volume_in_math: elsarticle.cls has none of `\note`, `\issue`,
+%   `\ack`, `\received`, `\subtitle`, yet `\newcommand`, `\providecommand` and `\NewDocumentCommand` of them are refused.
+% witness: synthetic (neighbour of 1307.5638)
+% oracle:  pdflatex 0 `!`: "We (N: a), (I: b), (A: c), obtained, (S: d)."
+% engines: rust MAIN1455 0 errors: "We <ltx:note>a</ltx:note>, ," (the tag printed as text), the rest in the front matter and in an
+%          acknowledgements block; perl the same
+% expect:  0 errors; the sentence, nothing in the front matter
+% status:  RED (MAIN1455) -> GREEN (FATNAMES)
+% requires: elsarticle.cls
+% row:     errors 0
+% row:     has `<p>We (N: a), (I: b), (A: c), obtained, (S: d).</p>`
+% row:     lacks `ltx:note`
+% row:     lacks `<acknowledgements`
+\documentclass{elsarticle}
+\newcommand{\note}[1]{(N: #1)}
+\newcommand{\issue}[1]{(I: #1)}
+\providecommand{\ack}[1]{(A: #1)}
+\newcommand{\received}{obtained}
+\NewDocumentCommand{\subtitle}{m}{(S: #1)}
+\begin{document}
+We \note{a}, \issue{b}, \ack{c}, \received, \subtitle{d}.
+\end{document}

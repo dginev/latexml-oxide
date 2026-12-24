@@ -1,0 +1,24 @@
+% witness: 2502.12762, 2209.13997, 2002.05279, 2501.04820
+% shape of: 2502.12762 (\subfloat with width=\linewidth/2 twice), 2209.13997 (\textwidth/2 in a one-column figure of two columns), 2501.04820
+% oracle:  pdflatex 0 errors: 172.5pt and 144.05pt on one line; a \dimexpr or calc expression is one width
+% engines: rust MAIN1502 = options 345.0pt with panelwidth 1 or 0.5 (box and share disagree), one image per row
+% expect:  the share is the whole expression's: 0.5 and 0.418 (its \dimexpr twin, the last figure, says so today)
+% status:  RED (MAIN1542) -> GREEN (GINNATWIDTH)
+% row:     errors 0
+% row:     warnings 0
+% row:     count 3 `options="width=172.5pt,keepaspectratio=true" panelwidth="0.5"`
+% row:     count 3 `options="width=144.04726pt,keepaspectratio=true" panelwidth="0.418"`
+% row:     lacks `options="width=345.0pt`
+% row:     count 2 `panelcols="2" panelcolumn="34.5" panelfill="0.918" panelline="1"`
+\documentclass{article}
+\usepackage{graphicx,calc,subfig}
+\begin{document}
+\begin{figure}\centering
+\includegraphics[width=\linewidth/2]{wide_600x300.png}\includegraphics[width=0.5\linewidth-1cm]{wide_600x300.png}\caption{One}\end{figure}
+\begin{figure}\centering
+\subfloat[a]{\includegraphics[width= \linewidth/2]{wide_600x300.png}}\caption{Two}\end{figure}
+\begin{figure}\centering\setkeys{Gin}{width=0.5\linewidth-1cm}
+\includegraphics{wide_600x300.png}\caption{Three}\end{figure}
+\begin{figure}\centering
+\includegraphics[width=0.5\linewidth]{wide_600x300.png}\includegraphics[width=\dimexpr0.5\linewidth-1cm\relax]{wide_600x300.png}\caption{Four}\end{figure}
+\end{document}

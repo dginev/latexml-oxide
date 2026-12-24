@@ -639,7 +639,7 @@ fn holds_only_cache_files(dir: &Path) -> bool {
 }
 
 /// The directory holding the cache's directories, from the environment `var` reads: a user's cache
-/// directory only where `usable` (`HOME=/` under `docker run --user`, whose `/.cache` cannot be made),
+/// directory (`%LOCALAPPDATA%` on Windows) only where `usable` (`HOME=/` under `docker run --user`, whose `/.cache` cannot be made),
 /// `$LATEXML_FORMAT_CACHE` as given.
 fn cache_base(
   var: impl Fn(&str) -> Option<std::ffi::OsString>,
@@ -651,6 +651,9 @@ fn cache_base(
     .unwrap_or_else(|| {
       [
         absolute_var("XDG_CACHE_HOME").map(|dir| dir.join("latexml-oxide/formats")),
+        absolute_var("LOCALAPPDATA")
+          .filter(|_| cfg!(windows))
+          .map(|dir| dir.join("latexml-oxide/formats")),
         absolute_var("HOME").map(|dir| dir.join(".cache/latexml-oxide/formats")),
       ]
       .into_iter()
@@ -1043,13 +1046,18 @@ fn remove_cache(
     .duration_since(std::time::UNIX_EPOCH)
     .map_or(0, |since| since.as_secs());
   let trash = base.join(format!("{TRASH}{removed}-{}-{name}", std::process::id()));
-  // (On Windows a directory a process has a file open in is not renamed; it stays.) Its contents are
-  // checked again in the trash: a file put in `dir` since the sweep looked stays, and the trash with it.
-  if std::fs::rename(dir, &trash).is_ok() {
-    drop((lock, in_use));
-    if holds_only_cache_files_or_nothing(&trash) {
-      let _ = std::fs::remove_dir_all(&trash);
-    }
+  // Windows does not rename a directory any process has a file open in: ours are closed first, and
+  // one taken since stops the rename. Elsewhere the locks are held across it.
+  let locks = (lock, in_use);
+  #[cfg(windows)]
+  drop(locks);
+  let renamed = std::fs::rename(dir, &trash).is_ok();
+  #[cfg(not(windows))]
+  drop(locks);
+  // The contents are checked again in the trash: a file put in `dir` since the sweep looked stays,
+  // and the trash with it.
+  if renamed && holds_only_cache_files_or_nothing(&trash) {
+    let _ = std::fs::remove_dir_all(&trash);
   }
 }
 
@@ -1534,6 +1542,8 @@ mod tests {
       "0.8.1-m482b030.1870c1d8a2b1c000-7d8eda0f-3d2c3c06".to_string(),
       "0.8.0-482b030-1870c1d8a2b1c000-7d8eda0f-3d2c3c06-a418eeb3".to_string(),
       "0.8.0--7d8eda0f".to_string(),
+      // A tree with every file of `dump_paths::format_sources`.
+      format!("0.8.1-da9a63d0ed92e3af{}", "-7d8eda0f".repeat(6)),
     ] {
       assert!(is_cache_key(&name), "{name}");
     }
@@ -1600,10 +1610,6 @@ mod tests {
   /// nor a directory the cache did not make; and the trash a killed pruner left an hour after its
   /// removal.
   #[test]
-  #[cfg_attr(
-    not(unix),
-    ignore = "Windows never prunes the format cache: it will not rename a directory a file is open in (row R FMTCACHE-WINPRUNE)"
-  )]
   fn caches_unused_for_a_month_are_pruned() {
     let base = tempfile::tempdir().expect("create tempdir");
     let base = base.path();
@@ -1670,10 +1676,6 @@ mod tests {
   /// `$LATEXML_FORMAT_CACHE` named, was removed with what it held); a user's `.trash-` directory is
   /// not the cache's trash.
   #[test]
-  #[cfg_attr(
-    not(unix),
-    ignore = "Windows never prunes the format cache: it will not rename a directory a file is open in (row R FMTCACHE-WINPRUNE)"
-  )]
   fn only_the_caches_own_directories_are_pruned() {
     let base = tempfile::tempdir().expect("create tempdir");
     let base = base.path();
@@ -1715,10 +1717,6 @@ mod tests {
   /// A cache directory a process holds the lock of — building into it, or stamping it — or holds
   /// in use is not pruned, however old its stamp.
   #[test]
-  #[cfg_attr(
-    not(unix),
-    ignore = "Windows never prunes the format cache: it will not rename a directory a file is open in (row R FMTCACHE-WINPRUNE)"
-  )]
   fn a_locked_cache_is_not_pruned() {
     let base = tempfile::tempdir().expect("create tempdir");
     let base = base.path();
@@ -1740,10 +1738,6 @@ mod tests {
   /// A cache directory a running process holds `.inuse` of is not pruned, however old its stamp
   /// (review S3: a `--server` reads its dumps again for each conversion).
   #[test]
-  #[cfg_attr(
-    not(unix),
-    ignore = "Windows never prunes the format cache: it will not rename a directory a file is open in (row R FMTCACHE-WINPRUNE)"
-  )]
   fn a_cache_in_use_is_not_pruned() {
     let base = tempfile::tempdir().expect("create tempdir");
     let base = base.path();
@@ -1756,6 +1750,14 @@ mod tests {
     sweep(base, &current, std::time::SystemTime::now());
     assert!(in_use.is_dir(), "the cache in use was pruned");
     drop(held);
+    #[cfg(unix)]
+    a_moved_file_is_not_the_directorys(base);
+    sweep(base, &current, std::time::SystemTime::now());
+    assert!(!in_use.exists(), "the cache, no longer in use, was kept");
+  }
+
+  #[cfg(unix)]
+  fn a_moved_file_is_not_the_directorys(base: &Path) {
     // A lock taken on a file since moved to the trash is not the directory's (Gemini, FMTCACHEKEY:
     // a pruner may rename the directory between a reader's open and its lock).
     let moved = cache(base, &key("0.7.6", 2), None);
@@ -1769,8 +1771,6 @@ mod tests {
       "a moved file is the directory's"
     );
     std::fs::remove_dir_all(&moved).expect("remove it");
-    sweep(base, &current, std::time::SystemTime::now());
-    assert!(!in_use.exists(), "the cache, no longer in use, was kept");
   }
 
   /// A cache directory whose `.inuse` the pruner cannot open counts as held, never as idle.
@@ -1799,10 +1799,6 @@ mod tests {
   /// A cache directory with no stamp (a version before it) counts as used when its dump was last
   /// read, though the directory is old (review S3).
   #[test]
-  #[cfg_attr(
-    not(unix),
-    ignore = "Windows never prunes the format cache: it will not rename a directory a file is open in (row R FMTCACHE-WINPRUNE)"
-  )]
   fn an_unstamped_cache_read_lately_is_not_pruned() {
     let base = tempfile::tempdir().expect("create tempdir");
     let base = base.path();
@@ -1967,10 +1963,6 @@ mod tests {
   /// A file put in a cache directory after the sweep found it holding only the cache's files stays,
   /// and the trash with it: the trash is checked again before it is removed (re-review nit).
   #[test]
-  #[cfg_attr(
-    not(unix),
-    ignore = "Windows never prunes the format cache: it will not rename a directory a file is open in (row R FMTCACHE-WINPRUNE)"
-  )]
   fn a_file_put_in_a_cache_being_pruned_stays() {
     let base = tempfile::tempdir().expect("create tempdir");
     let base = base.path();

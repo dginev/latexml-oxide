@@ -1,0 +1,40 @@
+% The shapes a fill comes in: a robust one, a composed `\mapstochar\relbar` or hook tail, a style argument, a name that
+% is no arrow, no ends at all, a fill without `\arrowfill@`, two harpoons under; nested and in a script.
+% witness: neighbours of 1602.02290 (OVERARROWSHIM); ends from amsmath.sty:971-1006
+% oracle:  pdflatex 0 errors: ↠, ↦, a two-ended harpoon under, ∼, a line, a hooked →, → (leaders of its own), ⇀
+% engines: rust MAIN1531 0 errors, silently wrong: → over each of them; perl undefined \overarrow@
+% expect:  each fill's own mark; a fill that is no `\arrowfill@` keeps the plain right arrow
+% status:  GREEN
+% row:     errors 0
+% row:     warnings 0
+% row:     count 1 `role="OVERACCENT" stretchy="true">↠</XMTok>`
+% row:     count 1 `role="OVERACCENT" stretchy="true">↦</XMTok>`
+% row:     count 1 `role="UNDERACCENT" stretchy="true">⥎</XMTok>`
+% row:     count 1 `role="OVERACCENT" stretchy="true">∼</XMTok>`
+% row:     count 1 `role="OVERACCENT" stretchy="true">¯</XMTok>`
+% row:     count 3 `role="OVERACCENT" stretchy="true">⇀</XMTok>`
+% row:     count 2 `role="OVERACCENT" stretchy="true">→</XMTok>`
+\documentclass{article}
+\usepackage{amsmath,amssymb}
+\makeatletter
+\DeclareRobustCommand\robfill@{\arrowfill@\relbar\relbar\twoheadrightarrow}
+\newcommand\mapfill@{\arrowfill@{\mapstochar\relbar}\relbar\rightarrow}
+\newcommand\harpfill@{\arrowfill@\leftharpoonup\relbar\rightharpoonup}
+\newcommand\simfill@{\arrowfill@\relbar\relbar\sim}
+\newcommand\linefill@{\arrowfill@\relbar\relbar\relbar}
+\newcommand\hookfill@{\arrowfill@{\lhook\joinrel\relbar}\relbar\rightarrow}
+\newcommand\styfill@[1]{\arrowfill@\relbar\relbar\rightharpoonup{#1}}
+\newcommand\rawfill@[1]{$\m@th#1\relbar\cleaders\hbox{$#1\relbar$}\hfill\mathord\rightarrow$}
+\newcommand\robover{\mathpalette{\overarrow@\robfill@}}
+\newcommand\mapover{\mathpalette{\overarrow@\mapfill@}}
+\newcommand\harpunder{\mathpalette{\underarrow@\harpfill@}}
+\newcommand\simover{\mathpalette{\overarrow@\simfill@}}
+\newcommand\lineover{\mathpalette{\overarrow@\linefill@}}
+\newcommand\hookover{\mathpalette{\overarrow@\hookfill@}}
+\newcommand\styover{\mathpalette{\overarrow@\styfill@}}
+\newcommand\rawover{\mathpalette{\overarrow@\rawfill@}}
+\makeatother
+\begin{document}
+$\robover{a}$, $\mapover{b}$, $\harpunder{c}$, $\simover{d}$, $\lineover{e}$, $\hookover{f}$, $\rawover{g}$,
+$x_{\styover{h}}$, $\styover{\styover{ij}}$.
+\end{document}

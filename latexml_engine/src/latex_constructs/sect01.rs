@@ -48,7 +48,7 @@ pub(crate) fn make_missing_float_counters() -> Result<()> {
 /// `\@twoclasseserror`, in the body :18621 `\@onlypreamble\documentclass` stops it ("Can be used only in preamble",
 /// raised by `\begin{document}`'s walk, mod.rs `disable_preamble_commands`) — and keeps the first class's chapters
 /// (memoir with a second `\documentclass{memoir}` in the body: both chapters).
-pub(crate) fn retract_chapter_before_class_load() {
+pub fn retract_chapter_before_class_load() {
   if lookup_bool("\\chapter:settles") {
     return;
   }
@@ -63,7 +63,6 @@ pub(crate) fn retract_chapter_before_class_load() {
   // (a refusal of the class's own `\chapter` by the lock is read after the load)
   assign_value("\\chapter:redefined", false, Some(Scope::Global));
   assign_value(CLASS_HAS_CHAPTERS, false, Some(Scope::Global));
-  // (the LaTeX 2.09 `\documentstyle` keeps the kernel's `\chapter` in every class: only a `\documentclass` settles)
   assign_value("\\chapter:settles", true, Some(Scope::Global));
 }
 
@@ -133,29 +132,6 @@ pub fn settle_chapter_after_class_load() -> Result<()> {
   // (the kernel's binding is in place or the name is free: nothing kept aside for a refusal to put back)
   assign_value("\\chapter:locked@cleared", Stored::None, Some(Scope::Global));
   Ok(())
-}
-
-/// OXIDIZED_DESIGN #179, the LaTeX 2.09 `\documentstyle` document (tex_job.rs): its class keeps the kernel's `\chapter`
-/// (only a `\documentclass` retracts it, `\chapter:settles`), so nothing is put back or cleared, but the "has chapters"
-/// answer is stored where the class's load ends — at its end-of-class hook, after latex209.def's `\@documentclasshook`
-/// and before `\compat@loadpackages` loads the style options — and `\chapter:stored` makes
-/// `state::class_defines_chapter` read it from then on. A refusal the document's own `\def\chapter` meets later
-/// (`\chapter:redefined`) is no class's chapters: `\documentstyle{article}` + `\newcounter{chapter}` +
-/// `\def\chapter#1{…}` letters its appendix "A", as pdflatex, and `\documentstyle[appendix]{report}` still numbers its
-/// appendix chapters "Appendix A". `begin`: the refusals recorded before the class load are no class's either.
-/// Guard: `perfect_kernel_batch72b::appendices_follow_the_class_chapters`.
-pub fn store_chapter_after_latex_ix_class_load(begin: bool) {
-  if begin {
-    assign_value("\\chapter:redefined", false, Some(Scope::Global));
-    assign_value("\\chapter:stored", false, Some(Scope::Global));
-    return;
-  }
-  assign_value(
-    CLASS_HAS_CHAPTERS,
-    class_has_chapters_now(),
-    Some(Scope::Global),
-  );
-  assign_value("\\chapter:stored", true, Some(Scope::Global));
 }
 
 /// OXIDIZED_DESIGN #734: at `\begin{document}`, after the begin-document hooks have run (so a package's
@@ -389,7 +365,7 @@ pub(crate) fn load() -> Result<()> {
   // latex.ltx does not define it, so it is absent from the kernel dump that
   // the autoload's membership test consults — checked when that hook landed.
   Let!("\\@empty", "\\lx@empty");
-  Let!("\\@ifundefined", "\\lx@ifundefined");
+  Let!("\\@ifundefined", "\\lx@tex@ifundefined");
   //**********************************************************************
   // Basic \documentclass & \documentstyle
 

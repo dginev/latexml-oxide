@@ -68,9 +68,15 @@ fn picture_mtexts(html: &str) -> Vec<String> {
     .collect()
 }
 
-/// Every `ltx_foreignobject_content` span of `html`, whole.
+/// Every `ltx_foreignobject_content` of `html`, whole: the spans, then the divs (of the labels that hold a table,
+/// OXIDIZED_DESIGN_DIVERGENCES #1568).
 fn label_contents(html: &str) -> Vec<String> {
-  xml_elements(html, "span", &["class=\"ltx_foreignobject_content\""])
+  let wrapper = ["class=\"ltx_foreignobject_content\""];
+  [
+    xml_elements(html, "span", &wrapper),
+    xml_elements(html, "div", &wrapper),
+  ]
+  .concat()
 }
 
 /// An inline `\tikz` between other tokens of a formula: its mtext is the wrapped svg alone, with no NBSP beside it
@@ -182,7 +188,7 @@ fn boxed_node_label_in_formula_sits_in_its_shape() {
     "<span class=\"ltx_foreignobject_content\"><span class=\"ltx_inline-block ltx_parbox ltx_align_middle\" style=\"--ltx-box-width:2.85em;\"><span class=\"ltx_p\">p q</span></span></span>",
     "<span class=\"ltx_foreignobject_content\"><div class=\"ltx_inline-block ltx_transformed_outer\" style=\"--ltx-box-width:0.630em;--ltx-box-height:0.560em;--ltx-box-depth:0.000em;\"><span class=\"ltx_transformed_inner\" style=\"transform:rotate(-90deg) ;\"><p class=\"ltx_p\">p</p></span></div></span>",
     "<span class=\"ltx_foreignobject_content\"><div class=\"ltx_inline-block ltx_transformed_outer\"><span class=\"ltx_transformed_inner\" style=\"transform:scale(1,1) ;\"><p class=\"ltx_p\">r</p></span></div></span>",
-    "<span class=\"ltx_foreignobject_content\"><table class=\"ltx_tabular ltx_align_middle\"><tbody class=\"ltx_tbody\"><tr class=\"ltx_tr\"><td class=\"ltx_td ltx_align_center\"><span class=\"ltx_text\">p</span></td></tr><tr class=\"ltx_tr\"><td class=\"ltx_td ltx_align_center\"><span class=\"ltx_text\">q</span></td></tr></tbody></table></span>"
+    "<div class=\"ltx_foreignobject_content\"><table class=\"ltx_tabular ltx_align_middle\"><tbody class=\"ltx_tbody\"><tr class=\"ltx_tr\"><td class=\"ltx_td ltx_align_center\"><span class=\"ltx_text\">p</span></td></tr><tr class=\"ltx_tr\"><td class=\"ltx_td ltx_align_center\"><span class=\"ltx_text\">q</span></td></tr></tbody></table></div>"
   ]);
 }
 

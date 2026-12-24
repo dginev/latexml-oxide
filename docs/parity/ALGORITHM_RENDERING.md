@@ -17,10 +17,9 @@ and filed upstream at `brucemiller/LaTeXML`.
 
 ## Completed (landed; see the cited entries for mechanism — not restated here)
 
-- **`\lIf`/`\lElse` no longer merge** — the break lives inside `\@endalgocfline`
-  (Perl's binding, not the raw sty); `\lx@strippar` restored in
-  `\algocf@Vline`/`Vsline`/`Noline`; blank-line drop ignores `<rule>` too. Faithful
-  fix (GENUINE-RUST-ONLY: the port had regressed it). `algorithm2e_sty.rs`.
+- **`\lIf`/`\lElse` no longer merge** — only `\par` ends a line, as in the package, whose own line-end macros run raw
+  (algorithm2e.sty:1694-1702; Perl puts the break in `\@endalgocfline`, KNOWN_PERL_ERRORS #1627); `\lx@strippar` in
+  `\algocf@Vline`/`Vsline`/`Noline`; blank-line drop ignores `<rule>` too. `algorithm2e_sty.rs`.
 - **Line numbering** — faithful engine `\everypar` on paragraph-start (tex.web
   `new_graf`), guarded body-only; per-line `leave_horizontal_internal` seam;
   indentation moved to an endline DOM-prepend. `\Comment*[r]` statements are
@@ -46,9 +45,8 @@ filing is a manual step (cannot be done from the conversion tooling).
 ## Landed in Part 2 (PR feat-algorithm-rendering-part2)
 
 - **`\Comment*[r]`/`[l]` side comment is now inline flush-right.** `\@endalgocfline`
-  stays non-breaking in the side-comment path — keyed on `\ifx\\\algocf@endstartsidecomment`
-  (the raw sty `\let\\` at L2073 uniquely marks that path), still breaking for
-  `\lIf`/`\lElse`. `\algocf@scrfill`=`\hfill` flushes it right. Guard
+  prints the end character only, so the comment stays on the statement's line.
+  `\algocf@scrfill`=`\hfill` flushes it right. Guard
   `50_structure::algorithm2e_linenumbers` (re-blessed).
 - **Ruled caption-at-top.** For the ruled family, `after_construct` moves
   `<caption>`/`<toccaption>` before the body (`float_sty::reposition_caption_top`);

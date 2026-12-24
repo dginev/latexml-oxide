@@ -481,7 +481,8 @@ fn test_svg_source_sized_and_aspect_classed() {
       Some(if id == "g1" {
         "fig_viewbox.svg"
       } else {
-        "fig_attrs.svg"
+        // In place, the copy that gets the `viewBox` is not the author's file.
+        "x1.svg"
       }),
       "{id}: imagesrc"
     );

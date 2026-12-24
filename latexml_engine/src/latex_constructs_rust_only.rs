@@ -26,7 +26,7 @@
 //! briefly always-on here and was removed 2026-07-27. The comment is kept because it carries the
 //! witnesses and the reasoning — do not re-add the family.
 use latexml_core::{
-  definition::origin::DefinitionOrigin,
+  definition::origin::{DefinitionOrigin, current_origin},
   document::{can_auto_close, can_contain},
   state::{file_loaded, unicode_engine_profile},
 };
@@ -100,6 +100,8 @@ fn expl3_layer() -> bool {
 // ltcmd keep them quietly. Guard:
 // `perfect_kernel_batch56::tagpdf_base_redeclares_the_stubbed_api_cleanly`.
 LoadDefinitions!({
+  // The engine's theorem definer under a name no class redefines, for amsthm_sty.rs (amsthm.sty:77-92).
+  Let!("\\lx@kernel@newtheorem", "\\newtheorem");
   // Pushed by `begin_itemize` onto a list environment's `afterGroup` with the depth it saved:
   // restores `\@listdepth` at the list's end (the `\endlist` half of latex.ltx:15913). A restore,
   // not a decrement: a binding list closed by the kernel `\endlist` (nih/denselists'
@@ -817,7 +819,7 @@ LoadDefinitions!({
 
   //======================================================================
   // 5. Modern LaTeX kernel (2023+) — `\NewCommandCopy`/`\DeclareCommandCopy`/
-  //    `\ShowCommand` from `ltcmd.dtx` (semantic-let equivalents).
+  //    `\ShowCommand` from `ltcmd.dtx`.
   //
   // Not in Perl LaTeXML (too new), but needed for modern packages
   // (tcolorbox, etc.).
@@ -831,19 +833,28 @@ LoadDefinitions!({
   // (no-op), leaving `\origsum` undefined and yielding 100+ cascade errors.
   // Use `{}{}` (brace-mandatory) and unwrap to the contained Token.
   //======================================================================
-  DefPrimitive!("\\NewCommandCopy{}{}", sub[(new_arg, old_arg)] {
-    let new_tok = new_arg.unlist().into_iter().next().ok_or("\\NewCommandCopy: empty new arg")?;
-    let old_tok = old_arg.unlist().into_iter().next().ok_or("\\NewCommandCopy: empty old arg")?;
-    let_i(&new_tok, &old_tok, None);
-  });
-  DefPrimitive!("\\DeclareCommandCopy{}{}", sub[(new_arg, old_arg)] {
-    // Each command is its argument's first non-space token, as TeX reads `#1` (`defined_cs`).
-    let new_cs = defined_cs(&new_arg)?;
-    let (Some((new_tok, _)), Some((old_tok, _))) = (new_cs, defined_cs(&old_arg)?) else {
-      return Ok(Vec::new());
-    };
-    let_i(&new_tok, &old_tok, None);
-  });
+  // The kernel's own copy, from the dump, takes the inner `\foo code` of a `\NewDocumentCommand` and the name of a
+  // `\NewDocumentEnvironment` along (latex.ltx:1541-1565, :2933-3103; 2610.06276, 2509.19607), where a `\let` leaves the
+  // copy to a later redefinition. Without the dump, that `\let`.
+  if IsDefined!(&T_CS!("\\declare@commandcopy")) && IsDefined!(&T_CS!("\\NewCommandCopy")) {
+    // (a taken name is TeX's Error, where `\@notdefinable`'s message is an Info here, as `\newcommand`'s: misc.rs)
+    RawTeX!(
+      r"\def\lx@copy@taken#1{\@firstoftwo{\@latex@error{#1\reserved@a\space already defined}\@eha}}
+\def\NewCommandCopy#1{\lx@copy@free{#1}\declare@commandcopy{\@firstofone}{\lx@copy@taken{Command \@backslashchar}}{#1}}
+\ifdefined\declare@environmentcopy
+\def\NewEnvironmentCopy#1{\lx@copy@free{#1}\declare@environmentcopy{\@firstofone}{\lx@copy@taken{Environment }}{#1}}\fi"
+    );
+  } else {
+    DefPrimitive!("\\DeclareCommandCopy{}{}", sub[(new_arg, old_arg)] {
+      // Each command is its argument's first non-space token, as TeX reads `#1` (`defined_cs`).
+      let new_cs = defined_cs(&new_arg)?;
+      let (Some((new_tok, _)), Some((old_tok, _))) = (new_cs, defined_cs(&old_arg)?) else {
+        return Ok(Vec::new());
+      };
+      let_i(&new_tok, &old_tok, None);
+    });
+    Let!("\\NewCommandCopy", "\\DeclareCommandCopy");
+  }
   def_macro_noop("\\ShowCommand Token")?;
 
   //======================================================================
@@ -1302,18 +1313,34 @@ LoadDefinitions!({
     // K1 provenance (`latexml_core::definition::origin`): ours = dump, pool,
     // binding or format; a raw file's or the document's own definition is not.
     let pool = lookup_definition(&cs)?.is_some_and(|prev| prev.get_origin().is_latexml_owned());
-    Ok(if pool { if_tks } else { else_tks })
+    // (the document's own declaration of a name TeX has is TeX's Error: `\NewDocumentCommand{\cases}`)
+    let clashes = current_origin() == DefinitionOrigin::Document && tex_defines(&cs);
+    Ok(if pool && !clashes { if_tks } else { else_tks })
   });
   // A fallback's guess (`DefinitionOrigin::Fallback`: OmniBus, a class binding's command of an older release), a kernel
-  // stub (`DefinitionOrigin::Stub`: `\shorttitle`, `\equalcontrib`, sect05.rs) and a borrowed package's definition
-  // (`DefinitionOrigin::Borrowed`) yield to the document's own `\NewDocumentCommand`/`\NewDocumentEnvironment`, as
-  // they yield to its `\newcommand` and `\newenvironment` (`state::is_fallback_meaning`): 2509.10728's own
+  // stub (`DefinitionOrigin::Stub`: `\shorttitle`, `\equalcontrib`, sect05.rs), a borrowed package's definition
+  // (`DefinitionOrigin::Borrowed`) and a name only LaTeXML defines (`binding::additions`; 2610.08347's `\eqalign`) are
+  // free to the New and Provide declarators, as to `\newcommand` and `\newenvironment`: 2509.10728's own
   // `\NewDocumentEnvironment{nomenclature}` over elsarticle v1.21's `{nomenclature}` (elsarticle_cls.rs) kept the guess
   // and lost the paper's entry layout; a `\NewDocumentCommand{\shorttitle}` kept the stub silently.
-  DefMacro!("\\lx@if@fallbackdefined{}{}{}", sub[(name, if_tks, else_tks)] {
-    let cs = T_CS!(s!("\\{}", Expand!(name).to_string()));
-    Ok(if is_fallback_meaning(&cs) { if_tks } else { else_tks })
-  });
+  fn free_name(name: &Tokens, kept: fn(&Token) -> bool, free: fn(&Token) -> bool) {
+    let name = name.to_string();
+    let name = name.trim().trim_start_matches('\\').to_string();
+    for cs in [
+      s!("\\{name}"),
+      s!("\\end{name}"),
+      s!("\\begin{{{name}}}"),
+      s!("\\end{{{name}}}"),
+    ] {
+      let cs = T_CS!(cs);
+      if !kept(&cs) && (is_fallback_meaning(&cs) || free(&cs)) {
+        assign_value(&s!("{cs}:locked"), false, None);
+        assign_meaning(&cs, Stored::None, None);
+      }
+    }
+  }
+  DefPrimitive!("\\lx@cmd@free{}", sub[(name)] { free_name(&name, is_kept, addition_yields); });
+  DefPrimitive!("\\lx@copy@free{}", sub[(name)] { free_name(&name, |_| false, free_to_copy); });
   // The size half of `\selectfont`'s font choice (latex.ltx:12576-12578,
   // `\curr@fontshape/\f@size`), run from `\set@fontsize`'s `\size@update`
   // (sect13.rs; OXIDIZED_DESIGN_DIVERGENCES #288): the current font takes
@@ -1402,6 +1429,26 @@ LoadDefinitions!({
           }
       }
   }
+\cs_if_exist:NT \__cmd_check_definable:nNT
+  {
+    \cs_gset_eq:NN \lx@cmd@check@definable \__cmd_check_definable:nNT
+    \cs_gset_protected:Npn \__cmd_check_definable:nNT #1#2
+      {
+        \str_case:nnT { #2 }
+          {
+            { \NewDocumentCommand } { } { \NewExpandableDocumentCommand } { }
+            { \ProvideDocumentCommand } { } { \ProvideExpandableDocumentCommand } { }
+          }
+          { \lx@cmd@free {#1} }
+        \lx@cmd@check@definable {#1} #2
+      }
+  }
+\cs_if_exist:NT \__cmd_provide_env:nnnn
+  {
+    \cs_gset_eq:NN \lx@cmd@provide@env \__cmd_provide_env:nnnn
+    \cs_gset_protected:Npn \__cmd_provide_env:nnnn #1
+      { \lx@cmd@free {#1} \lx@cmd@provide@env {#1} }
+  }
 \cs_if_exist:NT \__cmd_declare_cmd:Nnn
   {
     \cs_gset_protected:Npn \NewDocumentCommand #1#2#3
@@ -1410,15 +1457,11 @@ LoadDefinitions!({
           {
             \cs_if_exist:NTF #1
               {
-                \lx@if@fallbackdefined { \cs_to_str:N #1 }
-                  { \__cmd_declare_cmd:Nnn #1 {#2} {#3} }
+                \lx@if@pooldefined { \cs_to_str:N #1 } { }
                   {
-                    \lx@if@pooldefined { \cs_to_str:N #1 } { }
-                      {
-                        \msg_error:nnxx { cmd } { already-defined }
-                          { \use:nnn \token_to_str:N #1 { } }
-                          { \token_to_str:N \NewDocumentCommand }
-                      }
+                    \msg_error:nnxx { cmd } { already-defined }
+                      { \use:nnn \token_to_str:N #1 { } }
+                      { \token_to_str:N \NewDocumentCommand }
                   }
               }
               { \__cmd_declare_cmd:Nnn #1 {#2} {#3} }
@@ -1429,15 +1472,12 @@ LoadDefinitions!({
   {
     \cs_gset_protected:Npn \lx@cmd@new@env #1
       {
+        \lx@cmd@free {#1}
         \cs_if_exist:cTF {#1}
           {
-            \lx@if@fallbackdefined {#1}
-              { \__cmd_declare_env:nnnn {#1} }
-              {
-                \lx@if@pooldefined {#1} { }
-                  { \msg_error:nnx { cmd } { env-already-defined } {#1} }
-                \use_none:nnn
-              }
+            \lx@if@pooldefined {#1} { }
+              { \msg_error:nnx { cmd } { env-already-defined } {#1} }
+            \use_none:nnn
           }
           {
             \cs_if_exist:cTF { end #1 }

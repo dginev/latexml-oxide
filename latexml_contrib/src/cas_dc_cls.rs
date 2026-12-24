@@ -22,6 +22,9 @@ LoadDefinitions!({
   // (2506.19439), stands for it.
   RequirePackage!("verbatim");
   RequirePackage!("wrapfig");
+  // cas-sc.cls:92, cas-dc.cls:92 `\RequirePackage{cas-common}`: a document that asks for it again gets nothing new
+  // (2505.02980).
+  mark_loaded("cas-common.sty");
   // cas-dc.cls:64 `\RequirePackage{xspace,xstring,footmisc}` (the samples'
   // `\def\tsc#1{\textsc{#1}\xspace}`); xstring has no binding and would
   // warn under the default (non-raw) load, so only the bound two.

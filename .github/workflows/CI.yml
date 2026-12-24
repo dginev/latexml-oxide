@@ -488,7 +488,8 @@ jobs:
       - name: install dependencies
         timeout-minutes: 20
         run: |
-          tools/ci_apt_install.sh \
+          # A release's formats hold the languages of the suite's apt set, so this tree must install them too.
+          tools/ci_apt_install.sh ${{ inputs.dumps_artifact && '@tools/ci_apt_suite.txt' || '' }} \
             libxml2-dev libxml2-utils libxslt1-dev libkpathsea-dev libkpathsea6 \
             texlive texlive-latex-extra texlive-science mold
           # `mold` is REQUIRED even though the ASAN test step drops it: the
@@ -508,7 +509,7 @@ jobs:
           key: asan
           save-if: ${{ github.ref == 'refs/heads/main' }}
       # Keyed as in the `test` job, but under this job's own apt set: a latex format holds the hyphenation patterns of
-      # the language packages installed, which the `# source` stamps do not name.
+      # the language packages installed (`language.dat`, among the files the dump stamps).
       - name: fetch the release's format dumps
         if: ${{ inputs.dumps_artifact }}
         uses: actions/download-artifact@v6
@@ -678,7 +679,7 @@ jobs:
       # latexml_{core,engine,codegen}/src, the init driver
       # (latexml_oxide/src/ini_tex.rs: it sets initex's brace catcodes before
       # the format is read) + the format sources the dump stamps (latex.ltx,
-      # expl3-code.tex, plain.tex: tools/ci_tex_fingerprint.sh), so most PRs
+      # expl3-code.tex, plain.tex, language.dat, …: tools/ci_tex_fingerprint.sh), so most PRs
       # (post, math-parser, PACKAGE bindings, tests, docs) skip the ~8-min
       # dump-generation step. Conservative within that set (over-regenerate,
       # never stale; the test suite catches a bad dump). `runner.os` keeps
@@ -905,7 +906,8 @@ jobs:
       - name: install dependencies
         timeout-minutes: 20
         run: |
-          tools/ci_apt_install.sh \
+          # As in `asan`: a release's formats hold the languages of the suite's apt set.
+          tools/ci_apt_install.sh ${{ inputs.dumps_artifact && '@tools/ci_apt_suite.txt' || '' }} \
             libxml2-dev libxml2-utils libxslt1-dev libkpathsea-dev libkpathsea6 mold texlive
       - uses: dtolnay/rust-toolchain@master
         with:

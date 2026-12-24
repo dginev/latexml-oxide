@@ -1,0 +1,21 @@
+% LSTLINEBGRD: lstlinebgrd.sty paints each line's background from `\lst@PlaceNumber` (lstlinebgrd.sty:26-37, :57-68), here line 2.
+% witness: 2203.13474 Fig. 3 (ar5iv issue 130): the green `num = "100"` and the red `num = 100` are what the figure is about
+% oracle:  pdflatex 0 errors; a green bar over \linewidth behind line 2, none visible behind 1 and 3 (white, \color{-.}, on white)
+% engines: rust MAIN1467: 0 errors, 1 warning (unknown KeyVals key 'linebackgroundcolor'), no colour; Perl 0.8.8: 0 errors, 1 warning
+%          (missing_file:lstlinebgrd), no colour
+% expect:  the line element carries the colour (schema: `listingline` needs Backgroundable.attributes, LaTeXML-block.rnc)
+% status:  FIXED (RED on MAIN1549)
+% row:     errors 0
+% row:     warnings 0
+% row:     count 1 `backgroundcolor="#00FF00"`
+% row:     count 3 `<listingline`
+\documentclass{article}
+\usepackage{listings,xcolor}
+\usepackage{lstlinebgrd}
+\begin{document}
+\begin{lstlisting}[linebackgroundcolor={\ifnum\value{lstnumber}=2\color{green}\fi}]
+a = 1
+num = 2
+c = 3
+\end{lstlisting}
+\end{document}

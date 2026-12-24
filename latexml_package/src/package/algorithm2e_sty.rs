@@ -426,6 +426,7 @@ LoadDefinitions!({
           Let!("\\parbox", "\\lx@algo@parbox");
           Let!("\\\\", "\\lx@algo@cr");
           Let!("\\strut", "\\lx@algo@strut");
+          DigestIf!(T_CS!("\\lx@algo@linestarters"))?;
           Let!("\\lx@algo@afterlist", "\\lx@algo@listend");
           // \BlankLine stays the raw algorithm2e.sty `\vskip 1ex` (NOT overridden).
           // Perl's algorithm2e.sty.ltxml does NOT redefine \BlankLine either, and
@@ -665,7 +666,7 @@ LoadDefinitions!({
       document.maybe_close_node(&node)?;
     }
   });
-  def_macro_noop("\\lx@algo@strut SkipMatch:\\par")?;
+  def_macro_noop("\\lx@algo@strut")?;
   def_macro_noop("\\@marker{}")?;
 
   // Par dedup — Perl L109-116. Prevents a double/empty `\par` from running
@@ -782,11 +783,8 @@ LoadDefinitions!({
   // `\lx@strippar` appends `\lx@algo@parx\lx@algo@parx\lx@algo@parx` so the block
   // ALWAYS ends with exactly one line break (the trailing pars dedup via the
   // `didpar` guard), regardless of whether the author's last statement was
-  // `\;`-terminated. Without it a block whose body's final break was consumed
-  // (e.g. an l-variant's `\strut\par`, eaten by `\lx@algo@strut`) leaves the
-  // indentation `\lx@algo@advline` push un-popped at the right moment — the
-  // vertical rule then dangles past the block. The previous port dropped the
-  // `\lx@strippar` wrap. Any phantom empty listingline the trailing pars create
+  // `\;`-terminated: without it the vertical rule goes on past a block whose
+  // last line is open. Any phantom empty listingline the trailing pars create
   // is removed by the blank-line drop in `\lx@algo@@endline` + the renumber pass.
   // Locked: they are the block structure of the listing, and a document's
   // redefinition only restyles the drawn rule. arXiv 2605.20533 renews
@@ -796,60 +794,33 @@ LoadDefinitions!({
   // listing line that box code closed the capture block twice (8×
   // `_CaptureBlock_ … isn't open`, a capture bug Perl shares when the renewal
   // runs).
-  DefMacro!("\\algocf@Vline{}", "\\lx@algo@endline\\lx@algo@startline\\lx@algo@advline \\lx@algo@block{#1}", locked => true);
-  DefMacro!("\\algocf@Vsline{}", "\\lx@algo@endline\\lx@algo@startline\\lx@algo@advline \\lx@algo@block{#1}", locked => true);
+  // The body is a group, as algorithm2e.sty:1826-1860 sets it (`\hbox{\vtop{…}}`): an end character, `\DontPrintSemicolon`,
+  // `\Indm` or a font set in it ends with it. Repro `listings-algorithms/algorithm2e_end_character_scopes.tex`.
+  DefMacro!("\\algocf@Vline{}", "\\lx@algo@endline\\lx@algo@startline\\lx@algo@block{\\lx@algo@advline}{#1}", locked => true);
+  DefMacro!("\\algocf@Vsline{}", "\\lx@algo@endline\\lx@algo@startline\\lx@algo@block{\\lx@algo@advline}{#1}", locked => true);
   // algorithm2e.sty:1851-1860: a `noline` block sets its body in a box of its own (`\algocf@push` inside the box,
   // `\algocf@pop{\skiprule}` after it), so the line after the block is at the block's level again: the level pushed
   // is popped as `\algocf@Vline`'s is. Perl's algorithm2e.sty.ltxml:120 never pops it, so every later line went one
   // level deeper per block (KNOWN_PERL_ERRORS #1062, OXIDIZED_DESIGN_DIVERGENCES #852). Witness 1410.4452 (`noline`,
   // its listing indented as its PDF); guard `perfect_kernel_batch78o::algorithm2e_noline_block_pops_its_indentation`.
-  DefMacro!("\\algocf@Noline{}", "\\lx@algo@endline\\lx@algo@startline\\lx@algo@advlevel \\lx@algo@block{#1}", locked => true);
+  DefMacro!("\\algocf@Noline{}", "\\lx@algo@endline\\lx@algo@startline\\lx@algo@block{\\lx@algo@advlevel}{#1}", locked => true);
+  DefMacro!("\\lx@algo@block{}{}", "\\begingroup#1\\lx@strippar{#2}\\endgroup", locked => true);
 
-  // Semicolon handling
-  DefMacro!("\\algocf@endline", sub[_args] {
-    if lookup_bool("algorithm_dont_print_semicolon") {
-      Ok(Tokens!())
-    } else {
-      Ok(Tokens::new(vec![T_OTHER!(";")]))
-    }
-  }, locked => true);
-  // The line BREAK lives INSIDE `\@endalgocfline`, matching Perl's binding
-  // (algorithm2e.sty.ltxml: `\@endalgocfline` => `\algocf@endline\lx@algo@par`,
-  // `\@endalgoln` => `\@endalgocfline`). NOTE this DELIBERATELY inverts the raw
-  // installed sty (L1699-1702: `\@endalgocfline`=`\algocf@endline` no break;
-  // `\@endalgoln`=`\@endalgocfline\hfill\strut\par`). Perl moves the break into
-  // `\@endalgocfline` on purpose: the single-line block variants `\lIf`/`\lElse`/
-  // `\lElseIf`/`\lFor…` end with `…\@endalgocfline…\strut\par` (raw L2215/2222/
-  // 2229) and call `\@endalgocfline` DIRECTLY — never `\@endalgoln`. Because our
-  // `\strut` is `\lx@algo@strut` (`SkipMatch:\par`, eats the trailing `\par`), the
-  // l-variants' own `\strut\par` break is consumed, so the break MUST come from
-  // `\@endalgocfline` or they run together. (A prior port put the break in
-  // `\@endalgoln` instead — faithful to the raw sty but NOT to LaTeXML's binding —
-  // which silently merged every `\lIf`/`\lElse` with its neighbours onto one
-  // unreadable line: witness the disjoint-decomposition and generic-`\Fn` examples
-  // in the algorithm2e manual, and probe `\If{}{\lIf{}{X}\lElse{Y}}`.) `\;` still
-  // ends+breaks via `\@endalgoln`→`\@endalgocfline`. EXCEPTION: a `\Comment*[r]`/`[l]`
-  // side comment must NOT ride this break — the statement's `;` and the flush-right
-  // comment share one line (the break comes AFTER, from `\algocf@scpar`'s `\par`). The
-  // raw sty's side-comment star branch (algorithm2e.sty L2073-2074) does
-  // `\let\\\algocf@endstartsidecomment` immediately before its `\@endalgocfline\ `, so
-  // `\\` == `\algocf@endstartsidecomment` uniquely identifies "inside a side comment"
-  // (the normal comment path uses `\algocf@endstartcomment`; `\lIf`/`\lElse` don't
-  // touch `\\`). We key on that: non-breaking in a side comment, breaking otherwise.
-  // `\algocf@scrfill`=`\hfill` (raw L2038) then flushes the comment right (our engine
-  // renders a pre-inline `\hfill` as float:right — the same lever as the `\tabto` fix).
-  // Witnesses arXiv 2512.24601, 2511.21969; guard 50_structure::algorithm2e_linenumbers.
-  DefMacro!("\\@endalgoln", "\\@endalgocfline");
-  DefMacro!("\\@endalgocfline",
-    "\\ifx\\\\\\algocf@endstartsidecomment\\algocf@endline\\else\\algocf@endline\\lx@algo@par\\fi");
-  DefMacro!("\\PrintSemicolon", sub[_args] {
-    assign_value("algorithm_dont_print_semicolon", false, Some(Scope::Global));
-    Ok(Tokens!())
-  }, locked => true);
-  DefMacro!("\\DontPrintSemicolon", sub[_args] {
-    assign_value("algorithm_dont_print_semicolon", true, Some(Scope::Global));
-    Ok(Tokens!())
-  }, locked => true);
+  // A line's end is the package's own macros, read raw above (algorithm2e.sty:1694-1702; KNOWN_PERL_ERRORS #1627): only the
+  // `\par` that ends the line is ours. Witnesses 1811.04919, 1506.04986 (own `\@endalgocfline`), 2512.24601, 2511.21969
+  // (side comments, :2073). `\hfill\strut` begins a line without text (2503.10232's `\nonl\;`) and would leave a space at the
+  // end of the others: only the first is kept. Releases before 3 lack the first two macros (0706.4009).
+  RawTeX!(r"\providecommand{\algocf@endline}{\string;}\providecommand{\@endalgocfline}{\algocf@endline}%
+\def\@endalgoln{\@endalgocfline\lx@algo@enter@hmode\lx@algo@par}");
+
+  // `\textbf{…}` and its kin start the paragraph, then open their group (latex.ltx:9914 `\hmode@bgroup`), so a line that begins
+  // with one, as with every keyword, runs `\everypar` at its own level, where the copied one-shot `\nonl` puts `\nl` back
+  // (1811.04919, 2503.10232, 2006.07041); `\hspace` starts it too (2503.13751). In a listing only: the kernel's bindings
+  // (latex_constructs sect13.rs, as Perl's) open the group first.
+  RawTeX!(r"\def\lx@algo@linestarters{\@ifundefined{lx@algo@textbf}{\@tfor\lx@algo@font:=%
+{textrm}{textsf}{texttt}{textnormal}{textbf}{textmd}{textit}{textsl}{textsc}{textup}{hspace}\do{\expandafter\lx@algo@linestarter\expandafter{\lx@algo@font}}}{}}
+\def\lx@algo@linestarter#1{\expandafter\let\csname lx@algo@#1\expandafter\endcsname\csname#1\endcsname
+\protected\@namedef{#1}{\lx@algo@enter@hmode\@nameuse{lx@algo@#1}}}");
 
   // Indentation management
   DefMacro!("\\lx@algo@advlevel", "\\lx@algo@push@indentation{\\lx@algo@indent}");
@@ -862,8 +833,8 @@ LoadDefinitions!({
   // 0.4pt, :1621-1623) and by `-\algoskipindent`: the lines a paragraph ends after them are set one level in or out,
   // without a rule, until the group they were made in ends — a block's (its body is set in `\hbox{\vtop{…}}`,
   // :1826-1860), or the algorithm's. Here a signed offset in levels (`\lx@algo@indentoffset`, assigned locally as
-  // `\leftskip` is), apart from the blocks' stack (`\lx@algo@indentation`): a block saves it when it opens and
-  // restores it when it closes (`\lx@algo@block`), and a line takes `blocks + offset` levels at its end
+  // `\leftskip` is), apart from the blocks' stack (`\lx@algo@indentation`): a block's group (`\lx@algo@block`) ends
+  // both, and a line takes `blocks + offset` levels at its end
   // (`\lx@prepend@indentation`), at least none. The blocks' rules stay where the blocks put them (`\moveright` ignores
   // `\leftskip`, :1780), so a positive offset is plain levels after them and a negative one drops the innermost. Perl's
   // binding leaves the raw `\leftskip` arithmetic, which a listing line never reads: the lines stayed at the block's
@@ -879,34 +850,10 @@ LoadDefinitions!({
   DefPrimitive!("\\Indm", {
     shift_algo_indent_offset(-1)?;
   });
-  // A block's body: the offset it opens with, restored when it closes (the block's group).
-  DefMacro!("\\lx@algo@block{}", sub[args] {
-    let mut out = vec![T_CS!("\\lx@strippar"), T_BEGIN!()];
-    out.extend(args[0].clone().unlist());
-    out.extend([T_END!(), T_CS!("\\lx@algo@pop@indentation"), T_CS!("\\lx@algo@restore@indentoffset"), T_BEGIN!()]);
-    out.extend(Explode!(algo_indent_offset().to_string()));
-    out.push(T_END!());
-    Ok(Tokens::new(out))
-  }, locked => true);
-  DefPrimitive!("\\lx@algo@restore@indentoffset{}", sub[(offset)] {
-    let offset = offset.to_string().trim().parse::<i64>().unwrap_or(0);
-    assign_register("\\lx@algo@indentoffset", RegisterValue::Number(Number::new(offset)), None, vec![])?;
-  }, locked => true);
 
   // Register for tracking indentation — Perl L156-163
   DefRegister!("\\lx@algo@indentation" => Tokens!());
   DefMacro!("\\lx@algo@push@indentation{}", "\\expandafter\\lx@algo@indentation\\expandafter{\\the\\lx@algo@indentation#1}");
-  // Pop last token from indentation register — Perl L159-163
-  DefMacro!("\\lx@algo@pop@indentation", sub[_args] {
-    let reg = LookupRegister!("\\lx@algo@indentation");
-    if let RegisterValue::Tokens(toks) = reg {
-      let mut toks_vec = toks.unlist();
-      toks_vec.pop();
-      assign_register("\\lx@algo@indentation",
-        RegisterValue::Tokens(Tokens::new(toks_vec)), None, vec![])?;
-    }
-    Ok(Tokens!())
-  }, locked => true);
 
   // Line start/end — Perl L170-178, L180-190
   // Perl uses \lx@prepend@indentation at endline to prepend indentation via DOM manipulation.
@@ -985,6 +932,10 @@ LoadDefinitions!({
   // a fresh vmode→hmode entry that the engine's `\everypar` hook numbers.
   DefPrimitive!("\\lx@algo@leave@hmode", {
     ::latexml_core::stomach::leave_horizontal_internal();
+  });
+  // Its counterpart, for a font command that begins a line (`\lx@algo@linestarter`); `\lx@enterhorizontal` fires no `\everypar`.
+  DefPrimitive!("\\lx@algo@enter@hmode", {
+    ::latexml_core::stomach::enter_horizontal();
   });
   // Indentation is now prepended at ENDLINE (see `\lx@prepend@indentation@`), so
   // startline emits NO horizontal content — a line's first hmode entry is its real

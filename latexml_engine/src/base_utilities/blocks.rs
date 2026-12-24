@@ -1,6 +1,7 @@
 //! Block insertion helpers: vertical attachment, demotion, panel floats, captions and their hoisting.
 
 use super::*;
+use crate::latex_constructs::{BOX_CAPTION_ID, caption_float_element};
 
 /// Perl `isVAttached` (TeX_Box.pool.ltxml:433-440): the node, or its only child all the way
 /// down, has `vattach`. Every child node counts, text included: a `<p>` holding a v-attached
@@ -125,21 +126,25 @@ pub(super) fn sectioning_floatable(context: &Node, unit: SymStr) -> bool {
 /// hooks of sect09.rs: `arrange_panels`, `collapse_float`).
 pub(crate) const PANEL_FLOATS: [&str; 3] = ["ltx:figure", "ltx:table", "ltx:float"];
 
-/// Would text arriving at `tag` open an `ltx:p`? Follows the model's auto-open route for
-/// `#PCDATA` (a section opens `ltx:para`, a para `ltx:p`); a route that ends in another text
+/// The paragraph text arriving at `tag` would open: an `ltx:p`, or a line of an `{algorithmic}`. Follows the model's
+/// auto-open route for `#PCDATA` (a section opens `ltx:para`, a para `ltx:p`); a route that ends in another text
 /// holder (`svg:foreignObject` in a drawing, `ltx:bibblock` in a bibitem) opens none.
-pub(super) fn text_opens_paragraph(tag: SymStr) -> bool {
-  let (text, p) = (pin_static("#PCDATA"), pin_static("ltx:p"));
+pub(super) fn paragraph_text_opens(tag: SymStr) -> Option<SymStr> {
+  let (text, p, line) = (
+    pin_static("#PCDATA"),
+    pin_static("ltx:p"),
+    pin_static("ltx:listingline"),
+  );
   let mut step = tag;
   // The route is a handful of steps in LaTeXML.model; the bound guards a model cycle.
   for _ in 0..8 {
     match document::sym_can_contain_somehow(step, text) {
-      Some(Some(open)) if open == p => return true,
+      Some(Some(open)) if open == p || open == line => return Some(open),
       Some(Some(open)) => step = open,
-      _ => return false,
+      _ => return None,
     }
   }
-  false
+  None
 }
 
 /// Figure material: what a figure shows beside its caption — graphics, pictures, tabulars — and the
@@ -330,14 +335,19 @@ pub fn insert_block_in_paragraph(
     _ => None,
   };
   let open = ancestor_labels(document);
-  let mut nodes = insert_block_as(
+  // (its sub-caption makes no sub-float of its own: `makes_its_subfloat`)
+  let outer_id = lookup_value(BOX_CAPTION_ID).unwrap_or(Stored::None);
+  assign_value(BOX_CAPTION_ID, id.clone(), Some(Scope::Global));
+  let nodes = insert_block_as(
     document,
     contents,
     block_attr,
     in_paragraph,
     true,
     Some(&captype),
-  )?;
+  );
+  assign_value(BOX_CAPTION_ID, outer_id, Some(Scope::Global));
+  let mut nodes = nodes?;
   adopt_box_caption(document, &mut nodes, props, &id, provisional, open)?;
   Ok(nodes)
 }
@@ -391,8 +401,8 @@ fn ancestor_labels(document: &Document) -> Vec<(Node, String)> {
 
 /// A box that holds its own caption in a float (`end_caption_box`) is that caption's float: the panel it became —
 /// itself, or the figure panel it holds, never a node that was open around it — takes the caption's id (from the
-/// float that held it for now, `provisional_float`), tags and list, becomes the element of the float it is in when
-/// that float is of the caption's type (a captioned minipage in a `table` is a `table`, which `insert_block` never
+/// float that held it for now, `provisional_float`), tags and list, becomes the element of the caption's type (a
+/// captioned minipage in a `table` is a `table`, which `insert_block` never
 /// picks; a `\newfloat` one keeps its `ltx_float_<type>` class), and takes the `\label`s its content left on the nodes
 /// open around it. With no panel, a float numbered for now keeps the number, and takes its tags and list too.
 fn adopt_box_caption(
@@ -417,6 +427,11 @@ fn adopt_box_caption(
     }
     false
   };
+  let has_number = |n: &Node| {
+    n.get_child_elements()
+      .iter()
+      .any(|c| with(document::get_node_qname(c), |q| q == "ltx:tags"))
+  };
   // A panel built here: a float element holding the caption, outside math (whose ids are the math's own).
   let built_panel = |n: &Node| {
     with(document::get_node_qname(n), |q| PANEL_FLOATS.contains(&q))
@@ -427,12 +442,22 @@ fn adopt_box_caption(
         .iter()
         .any(|c| document::get_node_qname(c) == caption_qname)
   };
-  let panel = nodes.iter().find(|n| built_panel(n)).cloned().or_else(|| {
-    nodes
-      .first()
-      .and_then(|n| n.get_parent())
-      .filter(|p| built_panel(p))
-  });
+  // First the panel around the box's nodes: a node with a caption is then a panel in it (a sub-float; 1905.00863), as is
+  // one that has its number. (The outermost: a bare sub-caption's float may have taken the first node.)
+  let panel = nodes
+    .first()
+    .and_then(|n| {
+      std::iter::successors(n.get_parent(), Node::get_parent)
+        .take_while(|p| !is_open(p) && p.get_type() == Some(NodeType::ElementNode))
+        .filter(|p| built_panel(p))
+        .last()
+    })
+    .or_else(|| {
+      nodes
+        .iter()
+        .find(|n| built_panel(n) && !has_number(n))
+        .cloned()
+    });
   let Some(mut panel) = panel else {
     if let Some((float, _)) = provisional_float {
       number_caption_float(document, float, props)?;
@@ -470,42 +495,36 @@ fn adopt_box_caption(
     remove_xml_id(&mut panel);
   }
   document.set_attribute(&mut panel, "xml:id", id)?;
-  // The element of the float it is in, when that float is of the caption's type.
   let captype = props
     .get("caption_type")
     .map(|t| t.to_string())
     .unwrap_or_default();
-  // A sub-caption's panel (`sub<type>`, subcaption's `\subcaption` in a minipage) is the float's element too, as
-  // `{subtable}` is an `ltx:table` (2502.10377's minipage sub-tables).
-  if let Some(float) = open
-    .iter()
-    .map(|(o, _)| o)
-    .find(|o| with(document::get_node_qname(o), |q| PANEL_FLOATS.contains(&q)))
-    && (is_float_of_type(float, &captype)
-      || captype
-        .strip_prefix("sub")
-        .is_some_and(|parent| is_float_of_type(float, parent)))
+  // A caption of a type of its own (`\captionsetup{type=table}` in a figure's minipage: 1910.02034) makes the element of
+  // that type; a sub-caption's panel (`sub<type>`, subcaption's `\subcaption` in a minipage) is the float's element too,
+  // as `{subtable}` is an `ltx:table` (2502.10377's minipage sub-tables).
+  let qname = pin_static(caption_float_element(&captype));
+  if document::get_node_qname(&panel) != qname
+    && panel
+      .get_parent()
+      .is_some_and(|p| with(qname, |q| document::can_contain(&p, q)))
   {
-    let float_qname = document::get_node_qname(float);
-    if document::get_node_qname(&panel) != float_qname
-      && panel
-        .get_parent()
-        .is_some_and(|p| with(float_qname, |q| document::can_contain(&p, q)))
-    {
-      let old = panel.clone();
-      panel = document.rename_node_qsym(panel, float_qname, true)?;
-      for node in nodes.iter_mut() {
-        if *node == old {
-          *node = panel.clone();
-        }
+    let old = panel.clone();
+    panel = document.rename_node_qsym(panel, qname, true)?;
+    for node in nodes.iter_mut() {
+      if *node == old {
+        *node = panel.clone();
       }
     }
-    if with(float_qname, |q| q == "ltx:float") {
-      document.add_class(&mut panel, &s!("ltx_float_{captype}"))?;
-    }
+  }
+  if qname == pin_static("ltx:float") {
+    document.add_class(&mut panel, &s!("ltx_float_{captype}"))?;
   }
   let panel = number_caption_float(document, panel, props)?;
-  // The labels its content left on the nodes open around it.
+  adopt_labels(document, panel, open)
+}
+
+/// `panel` takes the `\label`s its content left on the nodes `open` around it since [`ancestor_labels`].
+fn adopt_labels(document: &mut Document, mut panel: Node, open: Vec<(Node, String)>) -> Result<()> {
   let mut moved: Vec<String> = Vec::new();
   for (mut ancestor, before) in open {
     let Some(after) = ancestor.get_attribute("labels") else {
@@ -527,7 +546,6 @@ fn adopt_box_caption(
     }
   }
   if !moved.is_empty() {
-    let mut panel = panel;
     let mut labels: Vec<String> = panel
       .get_attribute("labels")
       .map(|l| l.split_whitespace().map(str::to_string).collect())

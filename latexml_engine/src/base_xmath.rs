@@ -134,13 +134,13 @@ LoadDefinitions!({
   //   return; }
 
   // Build an ltx:XMApp, application of function/operator to arguments
-  DefConstructor!("\\lx@apply OptionalKeyVals:XMath {}{}",
+  DefConstructor!("\\lx@apply OptionalKeyValsWhole:XMath {}{}",
     "<ltx:XMApp role='#role' name='#name' meaning='#meaning' omcd='#omcd' width='#width' height='#height' xoffset='#xoffset' yoffset='#yoffset' lpadding='#lpadding' rpadding='#rpadding'>#2#3</ltx:XMApp>",
     reversion => "#2#3",
     after_digest => sub[whatsit] { xmath_copy_keyvals(whatsit) });
 
   // Build an ltx:XMTok, a mathematical symbol, with given attributes
-  DefConstructor!("\\lx@symbol OptionalKeyVals:XMath {}",
+  DefConstructor!("\\lx@symbol OptionalKeyValsWhole:XMath {}",
     "<ltx:XMTok role='#role' name='#name' meaning='#meaning' omcd='#omcd' width='#width' height='#height' xoffset='#xoffset' yoffset='#yoffset' lpadding='#lpadding' rpadding='#rpadding'>#2</ltx:XMTok>",
     reversion => "#2",
     after_digest => sub[whatsit] {
@@ -152,7 +152,7 @@ LoadDefinitions!({
       xmath_copy_keyvals(whatsit) });
 
   // Wrap the contents in an ltx:XMWrap, to stand as a single subtree & providing attributes
-  DefConstructor!("\\lx@wrap OptionalKeyVals:XMath {}",
+  DefConstructor!("\\lx@wrap OptionalKeyValsWhole:XMath {}",
     "<ltx:XMWrap role='#role' name='#name' meaning='#meaning' omcd='#omcd' width='#width' height='#height' xoffset='#xoffset' yoffset='#yoffset' lpadding='#lpadding' rpadding='#rpadding'>#2</ltx:XMWrap>",
     reversion => "#2",
     after_digest => sub[whatsit] { xmath_copy_keyvals(whatsit) });
@@ -184,7 +184,7 @@ LoadDefinitions!({
   //   return Tokens(T_CS('\lx@wrap'), I_keyvals($kv), T_BEGIN, @stuff, T_END); }
 
   // Superscript with optional keyvals (operator_meaning, etc.)
-  DefConstructor!("\\lx@superscript OptionalKeyVals:XMath {} InScriptStyle",
+  DefConstructor!("\\lx@superscript OptionalKeyValsWhole:XMath {} InScriptStyle",
   "<ltx:XMApp role='#role' name='#name' meaning='#meaning' omcd='#omcd' width='#width' height='#height' xoffset='#xoffset' yoffset='#yoffset' lpadding='#lpadding' rpadding='#rpadding'><ltx:XMTok role='SUPERSCRIPTOP' meaning='#operator_meaning' omcd='#operator_omcd' scriptpos='#scriptpos'/><ltx:XMArg>#2</ltx:XMArg><ltx:XMArg rule='Superscript'>#3</ltx:XMArg></ltx:XMApp>",
   after_digest => sub[whatsit] {
     xmath_copy_keyvals(whatsit)?;
@@ -212,7 +212,7 @@ LoadDefinitions!({
     }});
 
   // Subscript with optional keyvals (operator_meaning, etc.)
-  DefConstructor!("\\lx@subscript OptionalKeyVals:XMath {} InScriptStyle",
+  DefConstructor!("\\lx@subscript OptionalKeyValsWhole:XMath {} InScriptStyle",
   "<ltx:XMApp role='#role' name='#name' meaning='#meaning' omcd='#omcd' width='#width' height='#height' xoffset='#xoffset' yoffset='#yoffset' lpadding='#lpadding' rpadding='#rpadding'><ltx:XMTok role='SUBSCRIPTOP' meaning='#operator_meaning' omcd='#operator_omcd' scriptpos='#scriptpos'/><ltx:XMArg>#2</ltx:XMArg><ltx:XMArg rule='Subscript'>#3</ltx:XMArg></ltx:XMApp>",
   after_digest => sub[whatsit] {
     xmath_copy_keyvals(whatsit)?;
@@ -366,7 +366,7 @@ LoadDefinitions!({
   DefKeyVal!("XMath", "nowrap", "");
   DefKeyVal!("XMath", "replace", "");
 
-  DefConstructor!("\\lx@dual OptionalKeyVals:XMath {}{}",
+  DefConstructor!("\\lx@dual OptionalKeyValsWhole:XMath {}{}",
   "<ltx:XMDual role='#role' name='#name' meaning='#meaning' omcd='#omcd' width='#width' height='#height' xoffset='#xoffset' yoffset='#yoffset' lpadding='#lpadding' rpadding='#rpadding'>#2<ltx:XMWrap>#3</ltx:XMWrap></ltx:XMDual>",
   before_digest => {
     push_value("PENDING_DUAL_XMARGS", Stored::HashStored(SymHashMap::default()))
@@ -629,7 +629,7 @@ LoadDefinitions!({
   );
   // Perl: DefConstructor('\lx@math@tweaked RequiredKeyVals {}',
   //   "<ltx:XMWrap $XMath_attributes>#2</ltx:XMWrap>", ...);
-  DefConstructor!("\\lx@math@tweaked RequiredKeyVals {}",
+  DefConstructor!("\\lx@math@tweaked RequiredKeyValsWhole {}",
     "<ltx:XMWrap role='#role' name='#name' meaning='#meaning' omcd='#omcd' width='#width' height='#height' xoffset='#xoffset' yoffset='#yoffset' lpadding='#lpadding' rpadding='#rpadding'>#2</ltx:XMWrap>",
     reversion => "#2",
     after_digest => sub[whatsit] { xmath_copy_keyvals(whatsit) }
@@ -638,7 +638,7 @@ LoadDefinitions!({
   // Perl: DefConstructor('\lx@text@tweaked RequiredKeyVals {}',
   //   "<ltx:text _noautoclose='1' %&GetKeyVals(#1)>#2</ltx:text>", ...);
   // Properties from keyvals are copied by after_digest, then referenced as #prop in template.
-  DefConstructor!("\\lx@text@tweaked RequiredKeyVals {}",
+  DefConstructor!("\\lx@text@tweaked RequiredKeyValsWhole {}",
     "<ltx:text width='#width' height='#height' xoffset='#xoffset' yoffset='#yoffset'>#2</ltx:text>",
     after_digest => sub[whatsit] { xmath_copy_keyvals(whatsit) }
   );
@@ -1023,7 +1023,7 @@ LoadDefinitions!({
   });
 
   // Perl: Base_XMath.pool.ltxml line 575
-  DefPrimitive!("\\lx@gen@matrix@bindings RequiredKeyVals:lx@GEN", sub[(kv)] {
+  DefPrimitive!("\\lx@gen@matrix@bindings RequiredKeyValsWhole:lx@GEN", sub[(kv)] {
     use latexml_core::alignment::cell::Cell;
     use latexml_core::alignment::template::TemplateConfig;
     use crate::tex_tables::{RowsSetBy, alignment_bindings, array_strut, set_row_glue};
@@ -1124,7 +1124,7 @@ LoadDefinitions!({
 
   // The rows of plain's `\matrix` and `\cases` under `\normalbaselines` (latex.ltx:15617-15660), which
   // `\lx@gen@matrix@bindings`, shared with amsmath's `\array`s, does not set.
-  DefPrimitive!("\\lx@gen@plain@matrix@rows RequiredKeyVals:lx@GEN", sub[(kv)] {
+  DefPrimitive!("\\lx@gen@plain@matrix@rows RequiredKeyValsWhole:lx@GEN", sub[(kv)] {
     use crate::tex_tables::{RowsSetBy, set_row_glue, strut_dimensions};
     use latexml_core::alignment::RowsFrame;
     let name = kv.get_value("name").map(|name| name.to_string()).unwrap_or_default();
@@ -1147,7 +1147,7 @@ LoadDefinitions!({
   // Perl: Base_XMath.pool.ltxml line 610 — \lx@gen@plain@matrix@
   // The delimiters on a matrix are presumably just for notation or readability (not an operator);
   // the array data itself is the matrix.
-  DefConstructor!("\\lx@gen@plain@matrix@ RequiredKeyVals:lx@GEN {}",
+  DefConstructor!("\\lx@gen@plain@matrix@ RequiredKeyValsWhole:lx@GEN {}",
     "?#needXMDual(\
        <ltx:XMDual>\
          ?#delimitermeaning(<ltx:XMApp><ltx:XMTok meaning='#delimitermeaning'/>)()\
@@ -1240,7 +1240,7 @@ LoadDefinitions!({
 
   // Perl: Base_XMath.pool.ltxml line 644 — \lx@ams@matrix@
   // Similar to \lx@gen@plain@matrix@, but takes DigestedBody for ams environments
-  DefConstructor!("\\lx@ams@matrix@ RequiredKeyVals:lx@GEN DigestedBody",
+  DefConstructor!("\\lx@ams@matrix@ RequiredKeyValsWhole:lx@GEN DigestedBody",
     "?#needXMDual(\
        <ltx:XMDual>\
          ?#delimitermeaning(<ltx:XMApp><ltx:XMTok meaning='#delimitermeaning'/>)()\
@@ -1367,7 +1367,7 @@ LoadDefinitions!({
     before_digest => sub { end_mode("restricted_horizontal")?; });
 
   // Perl: Base_XMath.pool.ltxml line 701
-  DefPrimitive!("\\lx@gen@cases@bindings RequiredKeyVals:lx@GEN", sub[(kv)] {
+  DefPrimitive!("\\lx@gen@cases@bindings RequiredKeyValsWhole:lx@GEN", sub[(kv)] {
     use latexml_core::alignment::cell::Cell;
     use latexml_core::alignment::template::TemplateConfig;
     use crate::tex_tables::{RowsSetBy, alignment_bindings, array_strut, set_row_glue};
@@ -1440,7 +1440,7 @@ LoadDefinitions!({
   // Perl: Base_XMath.pool.ltxml line 730
   // The logical structure for cases extracts the columns of the alignment
   // to give alternating value,condition (empty conditions become "otherwise")
-  DefConstructor!("\\lx@gen@plain@cases@ RequiredKeyVals:lx@GEN {}",
+  DefConstructor!("\\lx@gen@plain@cases@ RequiredKeyValsWhole:lx@GEN {}",
     "<ltx:XMWrap>#left#2#right</ltx:XMWrap>",
     alias => "\\cases",
     reversion => "\\cases{#2}",
@@ -1539,7 +1539,7 @@ LoadDefinitions!({
 
   // Perl: amsmath.sty.ltxml line 694 (defined in Perl Package but logically belongs here)
   // AMS variant of cases — takes DigestedBody
-  DefConstructor!("\\lx@ams@cases@ RequiredKeyVals:lx@GEN DigestedBody",
+  DefConstructor!("\\lx@ams@cases@ RequiredKeyValsWhole:lx@GEN DigestedBody",
     "<ltx:XMWrap>#left#2#right</ltx:XMWrap>",
     alias => "\\begin{cases}",
     reversion => "\\begin{cases}#2\\end{cases}",

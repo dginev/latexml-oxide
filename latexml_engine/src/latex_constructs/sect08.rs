@@ -1484,18 +1484,8 @@ pub(crate) fn load() -> Result<()> {
   def_primitive_noop("\\addtoversion{}{}")?;
   def_primitive_noop("\\TextSymbolUnavailable{}")?;
 
-  // LaTeX3 ltcmd: \NewCommandCopy and \DeclareCommandCopy
-  // These are semantic \let equivalents from the 2023+ LaTeX kernel.
-  // Not in Perl LaTeXML (too new), but needed for modern packages (tcolorbox, etc.).
-  //
-  // ltcmd defines them as `\NewDocumentCommand \NewCommandCopy { m m }` —
-  // both args are mandatory, accepting either `\foo` (bare token) or
-  // `{\foo}` (brace-wrapped token). Real arxmliv usage is the brace
-  // \NewCommandCopy / \DeclareCommandCopy / \ShowCommand defined in
-  // `latex_constructs_rust_only.rs` (modern LaTeX 2023+ kernel CSes;
-  // not in Perl). Moved there for single-source-of-truth and to keep
-  // bug fix (brace-wrapped token unwrap; arXiv:2510.20194 witness) from
-  // being overridden by an older copy.
+  // LaTeX3 ltcmd's `\NewCommandCopy`, `\DeclareCommandCopy` and `\ShowCommand` are in `latex_constructs_rust_only.rs`: the
+  // kernel's own copy, from the dump, a `\let` only without it (2510.20194, 2610.06276).
 
   // (families 0-3; latex.ltx:12902 starts the count, which a dump has past them)
   TeX!(
@@ -1751,14 +1741,15 @@ pub(crate) fn load() -> Result<()> {
     let starred = flag.as_ref().is_some_and(|f| !f.is_empty());
     let parent = reset.as_ref().filter(|t| !t.is_empty());
     thmt_newtheorem_predefinition(starred, &thmset, otherthmset.as_ref(), typ.as_ref(), parent)?;
-    define_new_theorem(
+    in_theorem_style(|| define_new_theorem(
       flag.filter(|f| !f.is_empty()),
       thmset,
       otherthmset,
       typ,
       reset.filter(|t| !t.is_empty()),
       None, // \newtheorem body font comes from \theoremstyle, not a per-theorem arg
-    )?;
+    ))?;
+    thmt_newtheorem_postdefinition()?;
     // Reset these!
     assign_register("\\thm@prework",
       RegisterValue::Tokens(Tokens!()), None, vec![])?;
@@ -1936,15 +1927,11 @@ pub(crate) fn load() -> Result<()> {
     record_refstep_props(&ctr, &props);
   });
   // caption.sty:557-568 `\caption@@refcounter`: a continued float's step skips its counter's own
-  // `\stepcounter` (`ref_step_counter_planned`). The skip uses the continuation up: caption's next
-  // step finds its caption flag set and clears the flags (`\caption@ifcounter`, :590-599), so a
-  // second caption in the float steps. floatrow's measuring `\advance` never comes here. Witness
+  // `\stepcounter` (`ref_step_counter_planned`). floatrow's measuring `\advance` never comes here. Witness
   // 2605.17685; guard `perfect_kernel_batch58::continued_float_continues_one_step`.
   DefPrimitive!("\\lx@caption@stepcounter@unless{}{}", sub[(skip, ctr)] {
     let ctr_tokens = ctr.clone();
-    if Expand!(skip).to_string() == Expand!(ctr).to_string() {
-      assign_value("lx@float@continued", String::new(), Some(Scope::Global));
-    } else {
+    if Expand!(skip).to_string() != Expand!(ctr).to_string() {
       let mut tokens = vec![T_CS!("\\lx@caption@stepcounter@ORI"), T_BEGIN!()];
       tokens.extend(ctr_tokens.unlist());
       tokens.push(T_END!());

@@ -1,0 +1,18 @@
+% mechanism: `\ppspace` is `\addnbspace` (biblatex.sty:3945, :2162), which replaces the space before it: after an empty page string the note keeps one space
+% witness: 2311.11920; 34 of 725 census papers set `page = {}, pages = {}`
+% oracle:  pdflatex + bibtex 0 `!`: "[1, 3]", "[1, 3-5]" (en dash), "[1, 27 sq.]"
+% engines: rust LISTCITEr0 a space and a no-break space before 3
+% expect:  one no-break space
+% status:  RED (LISTCITEr0) -> GREEN (LISTCITE)
+\documentclass{article}
+\begin{filecontents*}[overwrite]{\jobname.bib}
+@book{toth, author={Fejes T\'oth, L\'aszl\'o}, title={Regular Figures}, year=1964, publisher={Pergamon}}
+@book{knuth, author={Knuth, Donald}, title={The Book}, year=1984, publisher={AW}}
+\end{filecontents*}
+\usepackage[backend=bibtex]{biblatex}
+\DefineBibliographyStrings{english}{page={},pages={}}
+\addbibresource{\jobname.bib}
+\begin{document}
+A \cite[3]{toth}, B \cite[3--5]{toth}, C \cite[27 \psq]{toth}, \cite{knuth}.
+\printbibliography
+\end{document}

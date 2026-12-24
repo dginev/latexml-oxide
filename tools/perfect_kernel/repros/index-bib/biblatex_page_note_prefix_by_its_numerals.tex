@@ -1,0 +1,41 @@
+% mechanism: `\ifnumeral` (biblatex.sty:3253-3307) takes digits, "." and the letters i v x l c d m; the range characters "~ , ; - + /" make a plural,
+%   and a range's "-" prints as an en dash (:3580-3645). Any other character (a word, "f.", an accent, a section sign, a group, a typed en
+%   dash, a macro, math) leaves the note as it is; `\nopp` takes the prefix away.
+% witness: 2207.07200, 2605.21024, 2312.11295, 2306.06784 (section numbers); 2206.01383 (`[{}4.1, 4.7]`), 2603.01809, 2403.11545 (bare)
+% oracle:  pdflatex + bibtex 0 `!`: the rows below
+% engines: rust MAIN1535 the bare notes; perl 2 Errors, no binding
+% expect:  the same words
+% status:  RED (MAIN1535) -> GREEN (LISTCITE)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `, p. 3.1.3]`
+% row:     has `, pp. 2.4.2.1.]`
+% row:     has `, pp. 12–15]`
+% row:     has `, pp. 12–16, 18–20]`
+% row:     has `, pp. 2.8, 2.13]`
+% row:     has `, p. xii]`
+% row:     has `, p. C]`
+% row:     has `, Thm. 2.7]`
+% row:     has `, p. 308]`
+% row:     has `, §2.6]`
+% row:     has `, 183f.]`
+% row:     has `, 4.1, 4.7]`
+% row:     has `, 12–17]`
+% row:     has `, A.4]`
+% row:     has `, 7]`
+% row:     has `, 12]`
+% row:     count 4 `, p. `
+% row:     count 4 `, pp. `
+\documentclass{article}
+\begin{filecontents*}[overwrite]{\jobname.bib}
+@book{toth, author={Fejes T\'oth, L\'aszl\'o}, title={Regular Figures}, year=1964, publisher={Pergamon}}
+\end{filecontents*}
+\usepackage[backend=bibtex]{biblatex}
+\addbibresource{\jobname.bib}
+\newcommand\twelve{12}
+\begin{document}
+A \cite[3.1.3]{toth}, B \cite[~2.4.2.1.]{toth}, C \cite[12-15]{toth}, D \cite[12--16, 18-20]{toth}, E \cite[2.8, 2.13]{toth},
+F \cite[xii]{toth}, G \cite[C]{toth}, H \cite[Thm. 2.7]{toth}, I \cite[p.~308]{toth}, J \cite[\S2.6]{toth}, K \cite[183f.]{toth},
+L \cite[{}4.1, 4.7]{toth}, M \cite[12–17]{toth}, N \cite[A.4]{toth}, O \cite[\nopp 7]{toth}, P \cite[\twelve]{toth}.
+\printbibliography
+\end{document}

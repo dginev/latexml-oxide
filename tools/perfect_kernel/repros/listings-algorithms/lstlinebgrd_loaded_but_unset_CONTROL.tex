@@ -1,0 +1,17 @@
+% LSTLINEBGRD control: with the package loaded and no key set nothing is painted (`\ifx\lst@linebgrdcolor\empty`, lstlinebgrd.sty:58).
+% witness: none needed
+% oracle:  pdflatex 0 errors: the yellow of the listing alone
+% status:  GREEN (MAIN1549)
+% row:     errors 0
+% row:     warnings 0
+% row:     count 1 `backgroundcolor=`
+% row:     count 2 `<listingline`
+\documentclass{article}
+\usepackage{listings,xcolor}
+\usepackage{lstlinebgrd}
+\begin{document}
+\begin{lstlisting}[numbers=left,backgroundcolor=\color{yellow}]
+a = 1
+b = 2
+\end{lstlisting}
+\end{document}

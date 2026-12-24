@@ -249,7 +249,7 @@ pub(crate) fn load() -> Result<()> {
   // divergence paired with `21e730e71e` Info→Warn promotion: register
   // it so the internal usage doesn't trip the unknown-key Warn path.
   DefKeyVal!("tabular", "vattach", "");
-  DefPrimitive!("\\@tabular@bindings AlignmentTemplate OptionalKeyVals:tabular",
+  DefPrimitive!("\\@tabular@bindings AlignmentTemplate OptionalKeyValsWhole:tabular",
     sub[(template, attributes_opt)] {
     let attrs_stored = attributes_opt.map(KeyVals::as_flat_hash).unwrap_or_default();
     let mut attrs = HashMap::default();

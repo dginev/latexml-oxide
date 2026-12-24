@@ -49,6 +49,8 @@ LoadDefinitions!({
       keysets,
       set_all: false,
       set_internals: true,
+      by_setkeys: true,
+      whole_values: false,
       skip: Vec::new(),
       skip_missing,
       hook_missing: None,

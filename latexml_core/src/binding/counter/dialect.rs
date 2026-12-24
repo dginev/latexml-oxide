@@ -893,9 +893,7 @@ pub fn ref_step_counter_planned(
   let refstep = T_CS!("\\refstepcounter");
   if x_equals(&refstep, &T_CS!("\\lx@kernel@refstepcounter")) {
     if continued {
-      // The suppressed `\stepcounter`: the value stays, no counter within is reset, and the
-      // continuation is used up (caption's next step clears its flags, caption.sty:590-599).
-      assign_value("lx@float@continued", String::new(), Some(Scope::Global));
+      // The suppressed `\stepcounter`: the value stays, no counter within is reset.
       add_to_counter(&ctr, Number::new(-1))?;
       return ref_step_counter(ctype, true);
     }

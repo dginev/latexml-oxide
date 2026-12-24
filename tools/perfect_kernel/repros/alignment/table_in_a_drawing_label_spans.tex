@@ -1,0 +1,14 @@
+% witness: 2406.09289
+% shape:   a TikZ node (`text width`) with a tabular between its words, beside a node with words alone
+% oracle:  pdflatex 0 errors; every cell spans as TeX sets it, on the line of the words around it
+% page:    a real `<table>` in a `<div>` label; the label of words stays a `<span>`; no block in a `<span>`
+% guard:   perfect_kernel_batchspantable (reads the HTML; the XML was right before)
+% status:  GREEN
+\documentclass{article}
+\usepackage{multirow,tikz}
+\begin{document}
+Before \begin{tikzpicture}
+\node[draw,text width=5cm] at (0,0) {Words \begin{tabular}{l|cc} & \multicolumn{2}{c}{Head} \\ \multirow{2}{*}{Roads} & 1 & 2 \\ & 3 & 4\end{tabular} end};
+\node[draw,text width=2cm] at (5,0) {Words alone};
+\end{tikzpicture} after.
+\end{document}

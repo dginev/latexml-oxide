@@ -1,0 +1,12 @@
+% witness: 1903.05518 (the boundary: LaTeX's own \cases{..} is written with \{, latex.ltx's \left\{)
+% oracle:  pdflatex 0 errors: x = ⟨ before the rows 7 a, 8 b
+% engines: rust MAIN1453 as TeX; perl the same
+% expect:  green today, stays green: without amsmath a redefined \{ does reach \cases
+% row:     errors 0
+% row:     count 1 `stretchy="true">⟨</XMTok>`
+% status:  CONTROL
+\documentclass{article}
+\renewcommand\{{\langle}
+\begin{document}
+\[ x = \cases{ 7 & a\cr 8 & b} \]
+\end{document}

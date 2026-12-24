@@ -1,0 +1,28 @@
+% mechanism: a local definition took the name's standing as LaTeXML's own addition (state.rs `fallback_meanings`), and the group's
+%   end put back only the meaning, so the next group's `\newcommand` of the same name was refused.
+% witness: 1502.00944 (`\newcommand{\AND}` inside `cases`); review of FATNAMES, p/j1, p/g1
+% oracle:  pdflatex 0 `!`: "a(N x)", "b(N y)"; "V(a)", "V(b)"; "E(c)", "E(d)"; "D(e) D(f)"; "G(g)" three times
+% engines: rust FATNAMESr5 0 errors, the second `\note` a footnote, the second `\volume` lost; perl 7 E
+% expect:  0 errors; each group prints its own definition
+% status:  RED (FATNAMESr5) -> GREEN (FATNAMES r1)
+% requires: elsarticle.cls
+% row:     errors 0
+% row:     has `a(N x)`
+% row:     has `b(N y)`
+% row:     has `V(a)`
+% row:     has `V(b)`
+% row:     has `E(c)`
+% row:     has `E(d)`
+% row:     has `D(e) D(f)`
+% row:     has `G(g)G(g)G(g)`
+\documentclass{elsarticle}
+\begin{document}
+\begin{table}\newcommand{\note}[1]{(N #1)}\caption{One}\begin{tabular}{l}a\note{x}\end{tabular}\end{table}
+\begin{table}\newcommand{\note}[1]{(N #1)}\caption{Two}\begin{tabular}{l}b\note{y}\end{tabular}\end{table}
+\begin{center}\newcommand{\volume}[1]{V(#1)}\volume{a}\end{center}
+\begin{center}\providecommand{\volume}[1]{V(#1)}\volume{b}\end{center}
+\begin{center}\NewDocumentCommand{\received}{m}{E(#1)}\received{c}\end{center}
+\begin{center}\NewDocumentCommand{\received}{m}{E(#1)}\received{d}\end{center}
+{\def\tabs#1{D(#1)}\tabs{e}{\let\tabs\relax\newcommand{\volume}{x}} \tabs{f}}
+{\newcommand{\volume}{L}{\gdef\volume#1{G(#1)}\volume{g}}\volume{g}}\volume{g}
+\end{document}

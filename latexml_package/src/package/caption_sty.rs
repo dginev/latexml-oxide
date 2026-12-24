@@ -691,8 +691,7 @@ LoadDefinitions!({
   // `continuedfloat`, whose `\@alph` value suffixes the ids (caption's `\theH<type>` append,
   // :530-532) while `\thecontinuedfloat` (empty by default) suffixes the number. caption
   // suppresses the float counter's next step (`\caption@setcontinued`, :192, then
-  // `\caption@@refcounter`, :557-568): the kernel's `step_float_counter` keeps the number for a
-  // pending continuation of its type (`lx@float@continued`), and runs `\lx@float@stepped` on every
+  // `\caption@@refcounter`, :557-568): the kernel's `step_float_counter` keeps the number, and runs `\lx@float@stepped` on every
   // real step of the current float's own counter (caption's `\caption@reset@continuedfloat`,
   // :501-503, :577-579).
   // Perl's binding is a no-op (caption.sty.ltxml:91; KNOWN_PERL_ERRORS #362).
@@ -729,10 +728,19 @@ LoadDefinitions!({
   DefPrimitive!("\\caption@ContinuedFloat{}", sub[(captype)] {
     continue_float(&captype.to_string(), false)?;
   });
-  // caption.sty L: `\providecommand*\nextfloat{...}` — used to mark
-  // sub-caption float continuation. Gobble safely (visual-only).
-  // Witness 2202.03356.
-  def_macro_noop("\\nextfloat")?;
+  // caption.sty:537-550 `\nextfloat[*]`: the captions after it count as a new float's (2202.03356), a continued
+  // float's as the next one that continues it.
+  DefPrimitive!("\\nextfloat OptionalMatch:*", sub[_args] {
+    if !has_meaning(&T_CS!("\\@captype")) {
+      Error!("unexpected", "\\nextfloat", "\\nextfloat outside float");
+      return Ok(Vec::<Digested>::new());
+    }
+    engine::latex_constructs::clear_caption_flags();
+    if lookup_bool(CONTINUED) {
+      continue_float(&do_expand(T_CS!("\\@captype"))?.to_string(), true)?;
+    }
+    Ok(Vec::<Digested>::new())
+  });
   def_macro_noop("\\ProcessOptionsWithKV{}")?;
 
   def_macro_noop("\\captionfont")?;
@@ -765,7 +773,7 @@ LoadDefinitions!({
   // package's `\let\@caption` to a `#1[#2]#3` macro finds its `[` (cond-mat0307356).
   // `\lx@caption@where`: where `position=auto` puts it (issue #787).
   DefMacro!("\\caption@caption",
-    r"\lx@caption@where{}\lx@donecaptiontrue\@ifundefined{@captype}{\maybe@@generic@caption}{\@ifstar{\@scaption}{\expandafter\@dblarg\expandafter{\expandafter\@caption\expandafter{\@captype}}}}"
+    r"\lx@caption@where{}\lx@caption@fixposition\lx@donecaptiontrue\@ifundefined{@captype}{\maybe@@generic@caption}{\@ifstar{\@scaption}{\lx@caption@step\expandafter\@dblarg\expandafter{\expandafter\@caption\expandafter{\@captype}}}}"
   );
   Let!("\\caption", "\\caption@caption");
   // caption.sty:213-235: the starred caption is made through `\caption@setfloatcapt` too, and by the full
@@ -939,6 +947,7 @@ LoadDefinitions!({
     out.push(T_END!());
     // (not floated: printed where it stands, OXIDIZED_DESIGN_DIVERGENCES #1149)
     out.push(T_CS!("\\lx@float@inplace"));
+    out.push(T_CS!("\\lx@caption@step"));
     out.push(T_CS!("\\@caption@"));
     for arg in [&ty, &opt, &text] {
       out.push(T_BEGIN!());
@@ -1090,7 +1099,8 @@ LoadDefinitions!({
       Tokens!(
         T_CS!("\\lx@donecaptiontrue"),
         T_CS!("\\@@add@caption@counters"),
-        T_CS!("\\lx@caption@phantom@nolist")
+        T_CS!("\\lx@caption@phantom@nolist"),
+        T_CS!("\\lx@phantom@subcaption")
       )
     } else {
       Tokens!(T_CS!("\\refstepcounter"), T_BEGIN!(), T_CS!("\\@captype"), T_END!())
@@ -1102,24 +1112,21 @@ LoadDefinitions!({
     let captype = do_expand(T_CS!("\\@captype"))?.to_string();
     remove_value(&s!("{captype}_inlist"));
   });
-  // subcaption.sty:252 `\phantomsubcaption` = `\setcaptionsubtype*\phantomcaption`: the sub-type's
-  // counter (`sub<captype>`) steps, after `\caption@subtypehook` — `\phantomcaption` itself inside a
-  // sub-float, whose `\@captype` is already the sub-type (the hook ran on entering it). `sub` in letters, as subcaption
-  // writes it: cleveref's `\ifx` (cleveref.sty:658-685) finds `subfigure` in `\cl@figure`.
-  DefMacro!("\\phantomsubcaption", sub[_args] {
+  // caption.sty:323-331 `\setcaptionsubtype[*]`: the group's captions are sub-captions (`enter_caption_subtype`), after
+  // `\caption@subtypehook` ran; nothing where they are already (`\caption@ifsubtype`).
+  DefPrimitive!("\\setcaptionsubtype OptionalMatch:*", sub[_args] {
     if !has_meaning(&T_CS!("\\@captype")) {
-      return Ok(Tokens!());
+      Error!("unexpected", "\\setcaptionsubtype", "\\setcaptionsubtype outside float");
+    } else if !engine::latex_constructs::in_caption_subtype() {
+      engine::latex_constructs::enter_caption_subtype(do_expand(T_CS!("\\@captype"))?.to_string().trim())?;
+      return run_caption_subtype_hook();
     }
-    let captype = do_expand(T_CS!("\\@captype"))?.to_string();
-    Ok(if captype.trim().starts_with("sub") {
-      Tokens!(T_CS!("\\phantomcaption"))
-    } else {
-      let mut tokens = caption_subtype_hook().unlist();
-      tokens.extend(
-        Tokens!(T_CS!("\\refstepcounter"), T_BEGIN!(), ExplodeText!("sub"), T_CS!("\\@captype"), T_END!()).unlist(),
-      );
-      Tokens::new(tokens)
-    })
+    Ok(Vec::<Digested>::new())
+  });
+  // subcaption.sty:252 `\phantomsubcaption` = `\setcaptionsubtype*\phantomcaption`.
+  DefMacro!("\\phantomsubcaption", r"\@ifundefined{@captype}{}{\lx@subcaption@begins{*}\setcaptionsubtype*\phantomcaption}");
+  DefPrimitive!("\\lx@subcaption@begins{}", sub[(star)] {
+    engine::latex_constructs::note_subcaption(star.is_empty());
   });
   // caption.sty:633-638 `\subcaptionsetup*[<type>]{<options>}` = `\captionsetup*[sub<type>]{<options>}`: the
   // options of the sub-captions (of every type when `[<type>]` is absent: `[sub]`, which subcaption's
@@ -1268,6 +1275,15 @@ LoadDefinitions!({
     };
     assign_value("lx@caption@auto", Stored::String(pin(auto)), Some(Scope::Global));
   });
+  // caption3.sty:1021-1026 `\caption@iftop`, `\caption@fixposition`: which side of its float the caption is on, fixed in
+  // the group where it is first asked: `position=`, else as `\caption@autoposition` finds the first caption (on top
+  // where nothing is set above it), and `bottom` before one. caption3 alone (subfig's `caption=false`) never looks.
+  DefMacro!("\\lx@caption@iftop", sub[_args] {
+    fix_caption_position(false)?;
+    Ok(Tokens!(T_CS!(if lookup_string(CAPTION_SIDE) == "top" { "\\@firstoftwo" } else { "\\@secondoftwo" })))
+  });
+  DefPrimitive!("\\lx@caption@fixposition", { fix_caption_position(!has_meaning(&T_CS!("\\lx@caption@kernel@only")))?; });
+
   // caption3.sty:1468-1472 `\caption@fnum`: the label format's name argument is `\@nameuse{<type>name}`, empty when
   // the type has none; for a float.sty type without one, its `\floatname` (caption.sty:878-881
   // `\caption@float@setname`: `\<type>name` is `\fname@<type>` when it is undefined or `\relax`, `\expandafter\ifx
@@ -1498,6 +1514,42 @@ fn caption_setting(ty: &str, key: &str) -> Option<String> {
     return reset;
   }
   Some(lookup_string(&s!("CAPTION_{key}"))).filter(|v| !v.is_empty())
+}
+
+/// The side of its float the caption is on, once asked (`\lx@caption@iftop`), local to the group.
+const CAPTION_SIDE: &str = "lx@caption@side";
+
+/// `\caption@@fixposition` (caption3.sty:1027-1032); `looks`: a caption begins here, which `auto` reads.
+fn fix_caption_position(looks: bool) -> Result<()> {
+  if !lookup_string(CAPTION_SIDE).is_empty() {
+    return Ok(());
+  }
+  let captype = if has_meaning(&T_CS!("\\@captype")) {
+    do_expand(T_CS!("\\@captype"))?.to_string()
+  } else {
+    String::new()
+  };
+  // (caption.sty:859: a float.sty float's caption is where its style puts it)
+  let top = match float_style(captype.trim()).as_str() {
+    "ruled" | "plaintop" => Some("top".to_string()),
+    "" => caption_setting(captype.trim(), "position"),
+    _ => Some("bottom".to_string()),
+  };
+  let top = match top.as_deref() {
+    Some("top" | "t" | "above") => true,
+    Some("bottom" | "b" | "below") => false,
+    _ => {
+      looks
+        && !mode_ends_with("horizontal")
+        && !with_own_box_list(|list| list.iter().any(typesets_content))
+    },
+  };
+  assign_value(
+    CAPTION_SIDE,
+    if top { "top" } else { "bottom" },
+    Some(Scope::Local),
+  );
+  Ok(())
 }
 
 /// The `position=auto` side `\lx@caption@where` marked at the caption's `\caption`/`\captionof` (longtable's at its
@@ -2026,6 +2078,9 @@ fn caption_star_format_tokens(ty: Tokens, text: Tokens) -> Result<Tokens> {
   Ok(Tokens::new(tokens))
 }
 
+/// The float has been continued: its number has its suffixes (`\caption@@@continuedfloat`, which gobbles itself).
+const CONTINUED: &str = "lx@caption@continued";
+
 /// caption.sty:504-511, :519-533: a float continues only the type stepped last
 /// (`\continuedfloat@captype`, set on every real step), else caption's error; then
 /// `continuedfloat` steps, the float's next step keeps its number when `suppress_step`
@@ -2045,14 +2100,10 @@ fn continue_float(captype: &str, suppress_step: bool) -> Result<()> {
   }
   step_counter("continuedfloat", false)?;
   if suppress_step {
-    assign_value(
-      "lx@float@continued",
-      captype.to_string(),
-      Some(Scope::Global),
-    );
+    engine::latex_constructs::set_caption_continued();
   }
-  if !lookup_bool("lx@caption@continued") {
-    assign_value("lx@caption@continued", true, Some(Scope::Local));
+  if !lookup_bool(CONTINUED) {
+    assign_value(CONTINUED, true, Some(Scope::Local));
     let mut tokens = vec![T_CS!("\\lx@caption@addto@continued"), T_BEGIN!()];
     tokens.extend(Explode!(captype));
     tokens.push(T_END!());

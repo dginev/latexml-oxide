@@ -118,10 +118,9 @@ fn cleveref_crefalias_names_the_type() {
 #[test]
 fn adjustbox_clipping_driver_is_pdftex() {
   let xml = clean!("package-bindings/adjustbox_clipping_driver_is_pdftex.tex");
-  assert!(xml.contains("no pgf; driver pdftex.def.</p>"), "{xml}");
   assert!(
     xml.contains(
-      r#"<p xml:id="p1.2"><text xml:id="p1.2.1"><text width="0.0pt" yoffset="-1.0pt" xml:id="p1.2.1.1">Box</text> </text> <text xml:id="p1.2.2"><inline-block "#
+      r#"<p xml:id="p1.1"><text width="54.0pt" xml:id="p1.1.1">Clipped text</text> <text xml:id="p1.1.2"><text width="0.0pt" yoffset="-1.0pt" xml:id="p1.1.2.1">Box</text> </text> <text xml:id="p1.1.3">Wide</text> no pgf; driver pdftex.def.</p>"#
     ),
     "{xml}"
   );

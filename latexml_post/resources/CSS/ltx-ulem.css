@@ -6,3 +6,8 @@
 .ltx_ulem_uwave     { border-bottom:3px groove black; } /*!?!!?!*/
 .ltx_ulem_sout      { text-decoration:line-through; }
 .ltx_ulem_xout      { text-decoration:line-through; } /*Should be multiple slashes! How??*/
+/* latexml-oxide local delta (ar5iv-css #110's twin): no text decoration reaches a formula or a symbol in one: there the
+   strike is painted over it. */
+:is(.ltx_ulem_sout, .ltx_ulem_xout) > math,
+math :is(.ltx_ulem_sout, .ltx_ulem_xout) {
+  background:linear-gradient(currentColor, currentColor) 0 55% / 100% 1px no-repeat; }

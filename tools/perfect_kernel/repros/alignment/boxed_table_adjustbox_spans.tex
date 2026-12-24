@@ -1,0 +1,16 @@
+% witness: 2404.03010 (Tables 2-4), 2210.00108, 2309.04063
+% shape:   a tabular in an adjustbox
+% oracle:  pdflatex 0 errors; every cell spans as TeX sets it: Head over two columns, Roads beside two rows
+% page:    a real `<table>`, colspan and rowspan on those cells; before: spans, whose cells cannot span
+% guard:   perfect_kernel_batchspantable (reads the HTML; the XML was right before)
+% status:  GREEN
+\documentclass{article}
+\usepackage{multirow,adjustbox}
+\begin{document}
+\begin{table}\centering
+\begin{adjustbox}{width=0.6\textwidth}
+\begin{tabular}{l|cc}\hline & \multicolumn{2}{c}{Head} \\ \multirow{2}{*}{Roads} & 1 & 2 \\ \cline{2-3} & 3 & 4 \\ \hline\end{tabular}
+\end{adjustbox}
+\caption{A}
+\end{table}
+\end{document}

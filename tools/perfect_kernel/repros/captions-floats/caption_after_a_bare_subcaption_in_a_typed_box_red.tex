@@ -1,0 +1,10 @@
+% mechanism: the number is kept for `figure`, while the caption, whose type is `subfigure` by then, looks under that
+% oracle:  pdflatex (TL 2025) 0 `!`: "See 1a, 1b, 1c"
+% engines: rust FLOATCAPS: the last caption has no "(c)" and its label reads "id1"
+% expect:  0 errors, the numbers of the oracle
+% status:  RED
+\documentclass{article}
+\usepackage{caption,subcaption}
+\begin{document}
+\begin{minipage}{9cm}\captionsetup{type=figure}A\subcaption{q}\label{q}B\subcaption{r}\label{r}\caption{T}\label{t}\end{minipage} See \ref{q}, \ref{r}, \ref{t}.
+\end{document}

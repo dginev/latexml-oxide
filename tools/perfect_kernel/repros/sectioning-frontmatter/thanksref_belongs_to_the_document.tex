@@ -1,0 +1,14 @@
+% mechanism: LaTeX and article.cls define no `\thanksref`; our kernel does, so the author's `\newcommand` is refused under every
+%   class (article, IEEEtran, elsarticle, llncs, revtex4-2, amsart, mnras tried).
+% witness: synthetic
+% oracle:  pdflatex 0 `!`: "We (T: a)."
+% engines: rust MAIN1455 0 errors, a superscript "a"; perl 0 errors, as TeX
+% expect:  0 errors; the document's command
+% status:  RED (MAIN1455) -> GREEN (FATNAMES)
+% row:     errors 0
+% row:     has `<p>We (T: a).</p>`
+\documentclass{article}
+\newcommand{\thanksref}[1]{(T: #1)}
+\begin{document}
+We \thanksref{a}.
+\end{document}

@@ -1,0 +1,21 @@
+% ntheorem's `amsthm` option gives the styles `definition` and `remark` (ntheorem.sty:688-695): an upright body, and an italic head
+% for the remark. A theorem named after a style keeps its own.
+% shape of: 1706.02966, 2405.08904
+% oracle:  pdflatex 0 errors: "Definition 1." bold, "Remark 1." italic, both bodies upright
+% engines: rust MAIN1535 the same; FATNEST1m1 both bodies italic, the remark's head bold
+% expect:  each style's own fonts
+% status:  GREEN
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<tag><text font="bold">Definition 1</text></tag><text font="bold">.</text></title>`
+% row:     has `<tag><text font="italic">Remark 1</text></tag><text font="italic">.</text></title>`
+% row:     has `<p>a `
+% row:     has `<p>b `
+\documentclass{article}
+\usepackage[amsthm]{ntheorem}
+\theoremstyle{definition}\newtheorem{defn}{Definition}
+\theoremstyle{remark}\newtheorem{rem}{Remark}
+\begin{document}
+\begin{defn} a \end{defn}
+\begin{rem} b \end{rem}
+\end{document}

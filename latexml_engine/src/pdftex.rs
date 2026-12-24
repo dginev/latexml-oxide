@@ -471,10 +471,11 @@ LoadDefinitions!({
     if read_keyword(&["attr"])?.is_some() {
       read_balanced_text(ExpansionLevel::Off, true)?;
     }
+    let mut page = 1;
     if read_keyword(&["named"])?.is_some() {
       read_balanced_text(ExpansionLevel::Off, true)?;
     } else if read_keyword(&["page"])?.is_some() {
-      read_number()?;
+      page = u32::try_from(read_number()?.value_of()).unwrap_or(1);
     }
     if read_keyword(&["colorspace"])?.is_some() {
       read_number()?;
@@ -496,7 +497,7 @@ LoadDefinitions!({
         .find_map(|ext| find_file(&format!("{name}{ext}"), None))
     });
     let (pages, bbox) = found
-      .map_or((0, None), |found| ximage_pages_and_box(&std::path::PathBuf::from(found)));
+      .map_or((0, None), |found| ximage_pages_and_box(std::path::Path::new(&found), page));
     let next = match lookup_register("\\pdflastximage", Vec::new())? {
       Some(RegisterValue::Number(n)) => n.0 + 1,
       _ => 1,
@@ -1381,10 +1382,10 @@ pub fn pdf_creation_date() -> Result<Tokens> {
   Ok(Tokens::new(Explode!(&stamp)))
 }
 
-/// A `\pdfximage` file's page count and page box corners `[llx, lly, urx, ury]` in bp: a PDF's
+/// A `\pdfximage` file's page count and the box corners `[llx, lly, urx, ury]` of its page `page` in bp: a PDF's
 /// `/Count` and CropBox (else MediaBox); a bitmap is one page whose box is its pixel size at the
 /// resolution pdfTeX sizes it at (`raster_sizing_dpi`: `\pdfimageresolution` when it states none it keeps).
-fn ximage_pages_and_box(path: &std::path::Path) -> (u32, Option<[f64; 4]>) {
+fn ximage_pages_and_box(path: &std::path::Path, page: u32) -> (u32, Option<[f64; 4]>) {
   let is_pdf = path
     .extension()
     .is_some_and(|e| e.eq_ignore_ascii_case("pdf"))
@@ -1400,7 +1401,7 @@ fn ximage_pages_and_box(path: &std::path::Path) -> (u32, Option<[f64; 4]>) {
   if is_pdf {
     return (
       util::image::read_pdf_page_count(path).unwrap_or(0),
-      util::image::read_pdf_page_box_corners(path),
+      util::image::read_pdf_page_box_corners(path, page),
     );
   }
   let bbox = util::image::read_image_dimensions(path).map(|(w, h)| {

@@ -14,9 +14,9 @@
 % engines: perl: not run (its sizer needs ImageMagick, absent on this host); rust 31b1d854284: "png1 21681.0pt."
 %   "jpg1 21681.0pt." "again 21681.0pt." "x0 301.125pt." "png2 10840.5pt." "unit0 301.125pt." "edge 16333.02pt."
 %   "tall 21681.0pt." "res300 21681.0pt." "ximage.", 0 warnings ("tall" prints the height)
-% expect:  0 errors, 10 warnings; "png1 301.125pt." "jpg1 301.125pt." "again 301.125pt." "interpF 301.125pt." "interp
+% expect:  0 errors, 11 warnings (pdfTeX's, and d.png's: 2 dpi is a slip too, OXIDIZED_DESIGN_DIVERGENCES #1570); "png1 301.125pt." "jpg1 301.125pt." "again 301.125pt." "interpF 301.125pt." "interp
 %   301.125pt." "decode 301.125pt." "x0 301.125pt." "png2
-%   10840.5pt." "unit0 301.125pt." "edge 226.8475pt." "tall 301.125pt." "res300 72.27pt." "ximage."
+%   301.125pt." "unit0 301.125pt." "edge 226.8475pt." "tall 301.125pt." "res300 72.27pt." "ximage."
 % files:   a.png, r.png and x.png (raster_1dpi_300x150.png: pHYs 39/m), j.jpg (raster_jfif_1dpi_300x150.jpg:
 %   JFIF unit 1, 1x1), z.png (raster_phys_x0_300dpi_300x150.png: pHYs 0 x 11811/m), d.png (raster_2dpi_300x150.png:
 %   79/m, 300/226 < 2 kept), u.jpg (raster_jfif_unit0_density1_300x150.jpg: aspect only), e.png

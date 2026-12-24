@@ -1,0 +1,24 @@
+% witness: no paper known (1,465 census papers use \thmname or \thmnumber, none tests them); synthetic
+% oracle:  pdflatex 0 errors: "Foo 1. Aaa.", "late Foo 2 (Nt). Bbb.", "Baz no.1. Ccc.", "Baz (none). Ddd."
+% expect:  \thmname and \thmnumber are the plain text amsthm makes them (amsthm.sty:167-172), so a head can test them;
+%          the name and number right before \thmnote are the theorem's tag still
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<title class="ltx_runin"><tag><text font="bold">Foo 1</text></tag>`
+% row:     has `late<text font="upright"> </text></text><tag><text font="bold">Foo 2</text></tag><text font="bold"> (Nt).`
+% row:     has `Baz no.1.`
+% row:     has `Baz (none).`
+% status:  GREEN
+\documentclass{article}
+\usepackage{amsthm}
+\renewcommand\thmhead[3]{\ifnum\thmnumber{#2}0>10 \textit{late} \fi\thmname{#1}\thmnumber{ #2}\thmnote{ (#3)}}
+\newtheorem{foo}{Foo}
+\begin{document}
+\begin{foo}Aaa.\end{foo}
+\begin{foo}[Nt]Bbb.\end{foo}
+\renewcommand\thmhead[3]{\thmname{#1}\if\relax\thmnumber{#2}\relax\ (none)\else\ no.\thmnumber{#2}\fi\thmnote{ (#3)}}
+\newtheorem{baz}{Baz}
+\newtheorem*{baz*}{Baz}
+\begin{baz}Ccc.\end{baz}
+\begin{baz*}Ddd.\end{baz*}
+\end{document}

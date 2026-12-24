@@ -4781,7 +4781,7 @@ graphics `util/image.rs:32 image_candidates_with`, `:356 in_graphics_type_order`
   `image_candidates` (Util/Image.pm:43-56) searches `recomb.eps.*` and `recomb.eps` only, so `image_graphicx_sizer` has no
   size and its post loses the image (KNOWN_PERL_ERRORS #1137). A name with a graphics extension
   (`has_graphics_extension`) that names no file on the search paths nor in texmf retries its base name and keeps the
-  graphics-type files that answer, as post's `find_graphic_file` (latexml_post graphics.rs) already did; a file that
+  graphics-type files that answer, as post's `search_graphic_file` (latexml_post graphics.rs) already did; a file that
   exists stays the only candidate (`fig.eps` beside `fig.pdf`). Hits in TeX's order (`in_graphics_type_order`): by type
   (pdftex.def:597-600 `\Gin@extensions`, its uppercase `.PDF,…,.JB2` after the lowercase, then `.eps` that
   epstopdf-base.sty:498-505 appends, `.ps`, post's types, other-case variants last), then by search directory
@@ -4866,17 +4866,13 @@ under its `chapter` option (kluwer.cls:135-136, :2464-2508, :2704-2708: sections
 `\appendix`, :2780-2787, letters the chapters). A binding that needs the kernel's chapter during its own load reads
 `\lx@kernel@chapter` (amsart_cls.rs `\specialsection`, Perl `Let('\specialsection','\chapter')`). A document that calls
 `\chapter` in a class without chapters reads LaTeXML's chapter, the name still undefined (#734). The LaTeX 2.09
-`\documentstyle` path keeps the kernel's `\chapter` in every class (only a `\documentclass` retracts and settles,
-`\chapter:settles`); there the answer is stored where the class's load ends — the end-of-class hook, after
-latex209.def's `\@documentclasshook` and before `\compat@loadpackages` loads the style options (tex_job.rs
-`\lx@latex@ix@store@chapters`, sect01.rs `store_chapter_after_latex_ix_class_load`, `\chapter:stored`, which
-`class_defines_chapter` reads as it reads a settled answer; the refusals recorded before the class load are cleared) —
-so `\documentstyle[appendix]{report}` letters its appendix chapters, pdflatex "Chapter 1 Intro 1.1 S Appendix A Extra
-A.1 T" (probe rev72b/r2/d209; 72b r2 read the unset stored answer: "Chapter 2 Extra", "A T"), and the lock's refusal of
-a document's own `\def\chapter` (with its `\newcounter{chapter}`) under `\documentstyle{article}` is no class's
-chapters, its appendix "A X" as pdflatex (probe rev72b/r3/d209u, repro
-sectioning-frontmatter/documentstyle_document_chapter_is_no_class_chapter; 72b r3, testing on every read, "Appendix
-1.A"). Residual: a standalone raw class's own `\def`/`\newcommand` of
+`\documentstyle` path does the same: it clears `\chapter` before the class loads and settles where the class's load
+ends — the end-of-class hook, after latex209.def's `\@documentclasshook` and before `\compat@loadpackages` loads the
+style options (tex_job.rs `\lx@latex@ix@settle@chapters`) — so under `\documentstyle{article}` a style's
+`\@ifundefined{chapter}` is true (math30.sty:133: "Theorem 1-1", dg-ga9609001) and the document's own `\def\chapter`
+goes through, its appendix "A X" (repro sectioning-frontmatter/documentstyle_document_chapter_is_no_class_chapter),
+while `\documentstyle[appendix]{report}` letters its appendix chapters, pdflatex "Chapter 1 Intro 1.1 S Appendix A
+Extra A.1 T" (probe rev72b/r2/d209). Residual: a standalone raw class's own `\def`/`\newcommand` of
 `\chapter`, made before any `\LoadClass`, is replaced by LaTeXML's chapter, as the lock replaces every raw sectioning
 definition (Perl State.pm:502-517): `\providecommand\chapter{\par\noindent PROVIDEDCHAP }` is `<chapter>` "Chapter 1
 Hello" where pdflatex sets "PROVIDEDCHAP Hello" (probe rev72b/p/r1). Two cases keep the class's own body: a class that
@@ -8267,11 +8263,11 @@ this point") and consumes it, the rest staying in the input; it reads a parenthe
 so parentheses nest (Perl reads to the first `)`, calc.sty.ltxml:183-184: hexgame.sty:77
 `1.5\halfhexwidth*((\value{modulocounter})-1)` lost `-1)`, 4 "Illegal unit" warnings); and a braced
 group is spliced in, as `\calc@pre@scan`'s undelimited argument (calc.sty:88-89; mhchem.sty:1020
-`{2em}` in `\makebox[#7]`). calc's `!` sentinel, which pdflatex typesets after the error, is not. A
+`{2em}` in `\makebox[#7]`), and after a term as `\calc@post@scan`'s (:144; `0.45\textwidth{}`, 1901.01328). calc's `!` sentinel, which pdflatex typesets after the error, is not. A
 package may take calc's error over — picture.sty:79-120 `\let`s `\calc@error` to a handler that accepts
 a `\unitlength` after a length (`\setlength\dimen@{#1\unitlength}`) and gobbles the rest to calc's `!`
 and passes any other token to calc's own (:88-107). That handler runs on calc.sty internals the
-binding lacks, so its decision is taken in `calc_post_scan`: while `\calc@error` is not calc's own
+binding lacks, so its decision is taken in `read_whole_expression`: while `\calc@error` is not calc's own
 (`\lx@calc@error`), a `\unitlength` ends the expression silently and anything else is reported
 (circledsteps under picture.sty, 2605.09094/2605.10684: 6 and 15 false errors in the first cut; its
 circles now sized by their lengths, where the `{Float}` read gave r=0).
@@ -8912,7 +8908,7 @@ graphicx's `trim=` and `viewport=` lengths are bp. pdfTeX sizes a raster by its 
 
 **Rust** (batch 56kx):
 - `latexml_core::util::image::graphicx_crop_rect` ports the crop arithmetic (Util/Image.pm:404-418), with pixels per bp the raster's dpi over 72 or, for a source drawn at a density (a `unit: "point"` type: PDF, PS, EPS, AI), the render density over 72 — Perl's `$imagedpi`, the density ImageMagick read it at. The job reads that density once (`raster_density_for_source`, capped at 2048 pixels) for the render, its cache key and the crop (2011.13011's 5669 bp fig3.pdf renders at 26 dpi).
-- `raster_resolution_dpi` reads the dpi as pdfTeX takes it: a PNG's per-metre value rounded, a per-centimetre JFIF value truncated (pdflatex sizes an 11811 px/m PNG at 300 dpi and a 118 px/cm JPEG at 299), 72 when none is stated or pdfTeX ignores the stated one (#1188).
+- `graphic_dpi` reads the dpi as pdfTeX takes it: a PNG's per-metre value rounded, a per-centimetre JFIF value truncated (pdflatex sizes an 11811 px/m PNG at 300 dpi and a 118 px/cm JPEG at 299), 72 when none is stated or pdfTeX ignores the stated one (#1188).
 - A `viewport` or `trim` reaching past the image keeps its size, with a margin there (#1561; 2605.06510's colorbars, `trim=0cm -4cm 0cm 0cm`); Perl clamps it (L404-418).
 - The displayed size applies every op but the crop to what the file holds: a crop that keeps the whole image sizes nothing (Perl shows the processed image at its own size).
 - A natural-size vector figure's `em` box (graphicx_sty.rs) is its natural size under the same crop and turn, so a cropped figure is not stretched back into the page's box.
@@ -9898,7 +9894,7 @@ outer float, which `RescueCaptionCounters` (latex_constructs.pool.ltxml:3203) nu
 `\ref` reads the last number, and the first figure's id (`S0.F1`) is missing (KNOWN_PERL_ERRORS #488).
 
 **Rust** (batch 62q): a box begun in a float sets the float's pending caption state aside (`begin_caption_box`,
-latex_constructs/mod.rs, as `set_aside_pending_caption` does for nested floats; a float unwinds boxes whose end an
+latex_constructs/float_captions.rs, as `begin_float_captions` does for nested floats; a float unwinds boxes whose end an
 error recovery skipped, `unwind_caption_boxes`) and at its end takes what a caption in it stepped (`end_caption_box`:
 `caption_tags/_id/_inlist/_type`), giving the float its state back. `insert_block_in_paragraph` (base_utilities/blocks.rs)
 lets the enclosing float of the caption's type hold the caption's id while the box is built, when no caption of its
@@ -9993,12 +9989,12 @@ tree's packages it is the wrong one — `expl3.sty` refuses it ("Mismatched LaTe
 the 2609 release ended 12,144 papers as Error that way (a `/usr/local/texlive/2025` dump, `/usr/share/texlive`
 packages; SYNC 62u).
 
-**Rust** (batch 62u): `--init` records the format files a dump was built from (`# source` header lines: `latex.ltx` +
-`expl3-code.tex`, or `plain.tex`, by size and CRC-32), looked up by tree subpath (`base/latex.ltx`) so a document's
+**Rust** (batch 62u): `--init` records the format files a dump was built from (`# source` header lines: `latex.ltx`,
+`expl3-code.tex`, `language.dat`, babel's `hyphen.cfg` and the first-aid file, or `plain.tex`, by size and CRC-32), looked up by tree subpath (`base/latex.ltx`) so a document's
 own copy in `.` never stands for the tree's. Every loader passes over a dump this process's tree does not have the same
 files for (`dump_paths::dump_matches_tree`); when none matches, `latexml::format_dumps` builds the format once, in
 process and from a directory with no TeX files as fmtutil does, into a per-user cache (`$LATEXML_FORMAT_CACHE`, else
-`~/.cache/latexml-oxide/formats/<version>-<executable digest>-<tree>/`, under a file lock, owner-checked), keeps it only if
+`~/.cache/latexml-oxide/formats/<version>-<executable digest>-<tree>/`, on Windows under `%LOCALAPPDATA%`; under a file lock, owner-checked), keeps it only if
 the build logged no error (as `tools/make_formats.sh` requires) and `latex.ltx` reached its `\dump` (initex writes no
 format without it, tex.web §1335; Perl's `DumpFile` writes one), and loads it; a dump on disk the configuration names
 is used before the cache's. If the build fails, the binary's embedded dump, or where it embeds none the base branch,
@@ -10009,7 +10005,7 @@ status from 0 to 1, so a degraded host is visible in every status, the canvas ru
 given for either format's failure, whichever the document loads). A release binary's embedded dumps serve only a
 machine whose TeX tree cannot supply the format (DG 2026-11-27): no tree, one without the format's source, or one it
 does not build from; every other tree builds plain and latex on the first conversion (~11 s release), a matching stamp
-notwithstanding, as the stamps cover 2 of the ~240 files a latex build reads. Witnesses 2607.28725, 2609.40175.
+notwithstanding, as the stamps cover 5 of the ~240 files a latex build reads. Witnesses 2607.28725, 2609.40175.
 
 **The cache's key and pruning** (issue 1023). `<executable>` is the first 16 hex digits of the executable's SHA-256 (on
 Linux read through `/proc/self/exe`, so a binary replaced under its running process still names itself). The key was
@@ -10020,10 +10016,10 @@ the cache, by the file's identity (Unix: device, inode, size, mtime, ctime; else
 time), so each file is read once (~40 ms for the 75 MB release binary) and then costs a stat and a 64-byte read. An
 executable this user cannot read (installed 0711) is keyed by `m<size>.<mtime>` in hex, the old key under a name no
 digest prefix takes; it brings back issue 1023's collision for such installs, two equal-size builds under an
-mtime-normalising packager sharing a key (row FMTCACHEKEY-RESIDUAL). No build-id fast path: Windows MSVC release builds carry none (`debug = false`, `strip`), and one
+mtime-normalising packager sharing a key. No build-id fast path: Windows MSVC release builds carry none (`debug = false`, `strip`), and one
 mechanism serves every OS. Off Unix the memo's identity is path, size, mtime and creation time: NTFS file-system
 tunnelling (a file replaced under the same name within 15 s keeps its creation time) together with an mtime-normalising
-packager could hand a new build an old build's digest (also row FMTCACHEKEY-RESIDUAL). Each use stamps the directory's
+packager could hand a new build an old build's digest. Each use stamps the directory's
 `.last_used` (at most once a day, under a shared lock on its `.lock`; a `--server` at every conversion), and a process
 holds a shared lock on its `.inuse` for its whole life (it reads its dumps again for each conversion), taken before
 it finds its dumps and checked to be still the directory's file (a pruner may rename the directory between the open
@@ -13608,19 +13604,21 @@ Document.pm:1447-1456 recordID does, `biba`, and freed as :1460 unRecordID); a l
 Where the empty one stays (topical groups), the first group keeps that `biba` with entries `bib.bibN`, and the next
 group's `biba` is renamed `bibaa`. Guards `perfect_kernel_batch68w::heading_inside_thebibliography_*`.
 
-### 654. sn-jnl without its `pdflatex` option keeps hyperref's `\href`
+### 654. sn-jnl without its `pdflatex` option takes `\href` in either order
 
 sn-jnl.cls:1462-1467 (`\breakurldefns`, run when the `pdflatex` option is absent) loads breakurl and makes
 `\let\href\burlalt`: `\href{a}{b}` then shows `a` and links `b` (breakurl.sty:50-51 `\hyper@linkurl{\Hurl{#1}}{#2}`),
-the reverse of hyperref's `\href{url}{text}`. The authors write hyperref's order (10 of 12 sampled sn-jnl papers
+the reverse of hyperref's `\href{url}{text}`. Most authors write hyperref's order (10 of 12 sampled sn-jnl papers
 without the option: 2405.04967 lost 63 links to `href="mp-66"`-style targets, 2207.12959, 2603.09685), for which the
-class's PDF shows the URL linked to the text. sn_jnl_cls.rs loads breakurl and does not make the `\let` (main-session
-ruling 2026-10-16 by the user's priority order: author content, then semantic links, then PDF fidelity). The template's
-own swapped order (`\href{here.}{https://…/Datasets_-_RMSC/…}`, 2401.05832) is then hyperref's reading of it: the URL is
-the link text, its `_` a script error (2 Errors), as pdflatex errs with the `pdflatex` option. Repros
-class-bindings/sn_jnl_href_keeps_hyperref_order (guard
+class's PDF shows the URL linked to the text; others the class's (`\href{here.}{https://…/Datasets_-_RMSC/…}`, 2401.05832;
+2112.15439, 2502.15856, 2203.09162, 2308.15559, 2309.09353). So `sn_jnl_cls/href_order.rs` keeps hyperref's order (ruling 2026-10-16:
+author content, then semantic links, then PDF fidelity) unless the first argument is plainly no link and the second is one
+(`scheme://…`, `mailto:…`; DG 2026-12-23): then the first is shown, as in the class's PDF
+(an accent and a formula in it as the author means them, where the PDF prints their code). An empty first argument, a command, `#…`, `run:`, `file:`,
+`tel:`, `urn:` or `www.` may be a link and keeps hyperref's order. One Info per document. Neither breakurl's `\burlalt` nor
+hyperref's own `\href` guesses. Repros class-bindings/sn_jnl_href_keeps_hyperref_order (guard
 `perfect_kernel_batch68w::sn_jnl_href_keeps_hyperref_order_without_pdflatex`), class-bindings/sn_jnl_href_swapped_order
-(RED).
+(`guard_rows::class_bindings`).
 
 ### 655. apacite's `\cite` is parenthetical, with or without notes, in its classic citation mode
 
@@ -16777,15 +16775,15 @@ the minipage "1a", and a `\label` after it names that panel; caption's `\caption
 steps the float's counter ahead of the float's own caption. Perl's `\subcaption` (subcaption.sty.ltxml:43-56, with a
 TODO for exactly this) changes `\@captype` only: the sub-caption's number is made but no element carries it, and its
 label falls to the figure (KNOWN_PERL_ERRORS #1085). Ours (78o): `begin_caption_box`/`end_caption_box`
-(latex_constructs/mod.rs) take a box's caption of the float's sub-type as well as of its type (`caption_box_types`), so the
+(latex_constructs/float_captions.rs) take a box's caption of the float's sub-type as well as of its type (`box_caption_type`), so the
 minipage becomes the sub-caption's panel — its id, tags and list entry, the labels its content left, as a `{subfigure}`
 has them (#447), and the float's element (`ltx:table` in a `table`, as a `{subtable}` is; blocks.rs
-`adopt_box_caption`, 2502.10377); `\lx@subcaption@type` (subcaption_sty.rs) steps the float's counter ahead
-once per float as `{subfigure}`'s `before_float` does (`preincrement_float_counter`, not again under `\ContinuedFloat`).
+`adopt_box_caption`, 2502.10377); `\setcaptionsubtype` (caption_sty.rs) steps the float's counter ahead
+by caption's flags as `{subfigure}`'s `before_float` does (`enter_caption_subtype`, #1572; not again under `\ContinuedFloat`).
 A box holding two sub-captions (2008.05644: two `\includegraphics` + `\subcaption` pairs in one minipage) is not one
-sub-figure: it stays as before (`\@@add@caption@counters` counts the captions per type, `CAPTION_COUNT_PREFIX`).
+sub-figure: each caption makes its own sub-float (`makes_its_subfloat`, #1572).
 Witness 2011.13897 (PDF "2a"/"2b", before "2"/"2"; fidelity3 N4). Outside a float (`\captionsetup{type=figure}` in a
-`center`) nothing changes (the RED `captions-floats/subcaption_before_caption_numbers_its_figure` stays). Repros
+`center`) it steps the same way (`captions-floats/subcaption_before_caption_numbers_its_figure`, #1572). Repros
 captions-floats/subcaption_in_a_minipage_labels_its_panel (and, now green, subcaption_labels_in_scaled_panels_stay_on_their_panels,
 continuedfloat_minipage_subcaption_continues_the_letters); guards `perfect_kernel_batch78o::{subcaption_in_a_minipage_labels_its_panel,
 subcaption_in_a_minipage_of_a_table_is_a_subtable, subcaption_minipage_panels_in_boxes_and_continued_floats}`.
@@ -16799,10 +16797,8 @@ group, keeping what it typesets — a `{subfigure}`/`{subtable}` (after its mini
 `\subcaption` or `\phantomsubcaption` in a box (subcaption.sty:251-252), not again inside a sub-type (caption.sty:325-330,
 `\caption@ifsubtype`, here `\@captype` already `sub…`); `run_caption_subtype_hook` (caption_sty.rs). Not mirrored:
 `\subcaptionbox` runs it once where pdflatex runs it twice (caption.sty:465-489 `\caption@iiiibox`'s `#1*` trial in a
-group, then in the `\parbox`); and a second `\phantomsubcaption`, or a `\subcaption` after one, in the same group runs it
-again where pdflatex does not — `\setcaptionsubtype*` sets `\@subcaptype` for the group (caption.sty:305-327), which our
-gate (`\@captype`, never set by `\phantomsubcaption`) does not model (row R PHANTOM2; harmless for idempotent additions such
-as the first aid's `\let`). Guards `caption_subtype_hook::{first_aid_adds_to_the_subtype_hook,
+group, then in the `\parbox`). A second `\phantomsubcaption`, or a `\subcaption` after one, in the same group does not run
+it again: the first sets the sub-type for the group (`\setcaptionsubtype*`, caption.sty:305-327; #1572). Guards `caption_subtype_hook::{first_aid_adds_to_the_subtype_hook,
 subtype_hook_runs_inside_the_sub_float, subtype_hook_runs_once_per_sub_type, subtype_hook_material_is_kept}`.
 
 ### 854. acmart makes its theorems at the end of the preamble, each only when undefined
@@ -17391,8 +17387,8 @@ psfig_natural_panels_are_as_wide_as_their_bounding_box}`, `perfect_kernel_batch6
 (its 10bp EPS 10.0pt, was 7.2pt), `util::image::sizing_characterization_tests::sizer_matrix_across_formats_and_options`
 (the EPS rows now the PDF rows), `util::image::…::read_image_dimensions_returns_pixels_for_raster_and_bp_for_eps`.
 
-The natural `cssstyle` and the box read one candidate (79a, review rev78z finding 1): `first_natural_size` (util/image.rs)
-is the first candidate any reader sizes, by its content (`natural_size`: `read_image_size`, then `natural_size_pt`), and
+The natural `cssstyle` and the box read one candidate (79a, review rev78z finding 1), which post shows (OD #1569):
+`shown_natural_size` (util/image.rs) sizes it by its content (`natural_size`: `read_image_size`, then `natural_size_pt`), and
 both `image_graphicx_sizer` and `natural_display_size_pt_of_candidates` take it; when it is a raster there is no `em`
 size, as for any raster. 78z's `cssstyle` skipped a raster to the first vector by extension, so an extensionless
 `\includegraphics{q}` beside `q.png` (200 x 100 px) and `q.eps` (40 x 20 bp) — candidates `q.png,q.eps` — had the png's
@@ -20535,14 +20531,14 @@ of plain CMYK under an Adobe APP14 marker; browsers read a CMYK JPEG as Adobe-in
 (Chrome, and dropping the marker does not help). pdftocairo writes the same image as an RGB PNG. So
 `Graphics::convert_image_svg` keeps mutool's SVG only when no base64 `data:image/jpeg` in it has a 4-component frame
 header (`svg_has_cmyk_jpeg`, the first SOFn reached by walking the JPEG's marker segments); otherwise pdftocairo's render
-replaces it, vectors kept, its root `width`/`height` in `pt` made bare numbers as mutool writes them, so the figure's
-`<object>` is an RGB figure's size (pdftocairo's `pt`, read 4/3 larger, gave a `scale=0.5` 120x80 bp figure 80x54
-where mutool's gives 60x40; SVGSIZE). Where pdftocairo fails, and for an SVG from the graphics cache, the same test at the decision
+replaces it, vectors kept. Its root is sized in `pt`; mutool's, in bare bp, is given that unit
+(`Graphics::root_size_in_points`), so either tool's render is TeX's size at 96 px/in: 80x54 px for a `scale=0.5`
+120x80 bp figure (SVGSIZE; mutool's bare numbers were read as px, 60x40). Where pdftocairo fails, and for an SVG from the graphics cache, the same test at the decision
 sends the figure to the PNG path with an `Info`, as an enlarged raster. `SVG_KEY_VERSION` changed so the mutool SVGs
 cached before miss. An RGB or gray JPEG keeps mutool's SVG byte for byte; a `.jpg` included directly is copied as Perl
 copies it (`Post/Graphics.pm` L68-71). **Guards**: `graphics::tests::cmyk_jpeg_pdf_svg_carries_no_cmyk_jpeg`
 (`cmyk_jpeg_adobe.pdf`, `cmyk_jpeg_pdftex.tex`, the control `rgb_jpeg_pdftex.tex`; a failing pdftocairo on PATH),
-`graphics::tests::jpeg_components_walks_the_marker_segments`, `graphics::tests::a_redrawn_cmyk_render_keeps_mutools_size`.
+`graphics::tests::jpeg_components_walks_the_marker_segments`, `graphics::tests::a_redrawn_cmyk_render_has_texs_size`.
 
 **A sized render carries its display size** (SVGSCALE). Rule: a vector render that graphicx scales (`width`, `height`,
 `totalheight`, `scale`; Perl's parser also reads `xscale`/`yscale`, `Util/Image.pm` L166-167, which `\includegraphics`
@@ -20569,7 +20565,7 @@ of 403 in 1605.07806, where `{picture}` labels then fell off the figure; 2403.09
   falls back to PNG (a raster drawn enlarged) takes the sized request's name, so each size is a PNG of its own with the
   same bytes.
 - Known residual: an author's `.svg` beside the PDF, copied, and a raster render keep their own size (`graphics-post/`
-  REDs `copied_svg_source_keeps_its_own_size_red.tex`, `raster_render_keeps_its_density_size_red.tex`).
+  `pdf_beside_an_svg_source.tex`, green since OD #1569; RED `raster_render_keeps_its_density_size_red.tex`).
 **Guard**: `graphics::tests::{a_sized_vector_render_carries_its_display_size,
 a_figure_converted_in_place_again_reads_the_authors_source}` (repros `graphics-post/`).
 
@@ -23408,6 +23404,7 @@ comment, each body ending with its `(OD #N)`.
 | bxjsarticle.cls, bxjsbook.cls, bxjsreport.cls, bxjsslide.cls | `bxjsarticle_cls.rs`, `bxjsbook_cls.rs`, `bxjsreport_cls.rs`, `bxjsslide_cls.rs` | The bxjs classes are read raw with their octet macro `\!` taking one character, so the Western date in their pdfTeX `\bxjs@today` is pdflatex's (Perl: no binding) | #1497 |
 | ifacconf.cls | `ifacconf_cls.rs` | ifacconf.cls is read raw with elsart's author block: an `\address[label]` is the contact of the authors who list its label, one nobody lists stays where the raw class prints it; a copy with another author block keeps its own (Perl: no binding, one creator "[") | KNOWN_PERL_ERRORS #1528 |
 | lstautogobble.sty | `lstautogobble_sty.rs` | lstaddons' `autogobble` and `ungobble` keys, read by listings' own gobbling: the raw file measures the first line inside listings' reader | — |
+| lstlinebgrd.sty | `lstlinebgrd_sty.rs` | lstaddons' `linebackgroundcolor` is the `backgroundcolor` of each line whose number listings places, its code run with that line's `\value{lstnumber}` (Perl: no binding; the colours lost) | — |
 | geophysics.cls | `geophysics_cls.rs` | the names, `\address` and `\email` are the frontmatter once `{abstract}` or `\maketitle` prints the title page; an address entry is that of the names whose mark it opens with, a `\footnotemark[n]` as `\thefootnote` prints it (Perl: no binding; the addresses lost) | — |
 | els-mrw.cls | `els_mrw_cls.rs` | `\chapter` is the article's title, `\address[n]` the affiliation the names' numbers show, the copyright and article-tag lines are kept (Perl: no binding) | — |
 | memsait.sty (or a paper's own memsait.cls), BSAXPwork.sty, BSAXwork.sty, AGILEpsr.sty, agile7th.sty, BZpap.sty | `memsait_sty.rs` | `{opening}` is the title page; an `\institute` is of the authors given since the one before it (Perl: no binding; the title page lost) | — |
@@ -25338,7 +25335,7 @@ names outside `TEXMFOUTPUT`.
   directory — is no hit; the memo keeps kpathsea's own answers), `find_file_aux`'s absolute branch, `image_candidates`
   (no directory outside the roots is listed; an absolute name outside them is read under each search directory as
   TeX glues it, `figs/` + `/x.pdf`, and refused only when that finds nothing; `.//x` is `./x`), post
-  `find_graphic_file`/`casefold_resolve`, the streaming-restart size scan and minted's frozen cache. Each judges the
+  `find_graphic_files`/`casefold_resolve`, the streaming-restart size scan and minted's frozen cache. Each judges the
   name it opens after every transformation: `pathname::find`'s case-insensitive pass and post's `casefold_resolve`
   judge the file they match (a refused one is the lookup's refusal), and a candidate joined to the source directory
   is judged again where it is opened (`image_graphicx_sizer`, psfrag, pdfpages). `State::new`
@@ -25762,12 +25759,12 @@ of Tables still lists the table once (its first `toccaption`).
 ### 1188. A raster graphic's box is its pixels at its own density, else 72 dpi, sized in pt as pdfTeX sizes it (D4UNITS)
 
 **Rule**: `image_graphicx_sizer` (latexml_core `util/image.rs`) sizes a raster candidate (PNG, JPEG, any file
-`read_image_size` reads as pixels) as pdfTeX does: its pixels at the density the file states (`raster_resolution_dpi`:
+`read_image_size` reads as pixels) as pdfTeX does: its pixels at the density the file states (`graphic_dpi`:
 a PNG's `pHYs`; a JPEG's from the segment right after SOI only, a JFIF `APP0` or an Exif `APP1`, as writejpg.c's
 `read_jpg_info` reads it), a density above 65535 ignored with pdfTeX's warning, and one too small for the pixel count
 (226 px, one inch, or more per stated dot on either axis, a zero axis among them) ignored with its own warning, as
-pdfTeX ignores it (`raster_resolution_dpi`'s test; `raster_sizing_dpi`, shared by the sizer and `\pdfximage`, falls
-back with the Warning, while post's hints call `raster_resolution_dpi` and fall back to 72 dpi without one; the sizer
+pdfTeX ignores it (`pdftex_raster_resolution`; the sizer and post's hints share `graphic_dpi`, which also ignores one below
+10 dpi on both axes, OD #1570; `\pdfximage` keeps pdfTeX's test, `raster_sizing_dpi`; the sizer
 warns at a file's first inclusion only, as pdftex.def's `\Gread@@pdftex` reads a file once per name, `decodearray` and
 `interpolate`, where each `\pdfximage` warns), else at
 `\pdfimageresolution`, the register at the `\includegraphics` (`pdf_image_resolution`: 0 means 72), and graphicx's
@@ -25797,11 +25794,10 @@ A name the search directories do not hold is asked of kpathsea with each of the 
 TeX's input path as `\IfFileExists` searches it, the first found the candidate (graphics.sty:206-209): mwe's
 `example-image` is its `.pdf`, 321.2pt as pdflatex sets it (321.19922pt), where Perl's `.png`-then-`.pdf` query
 (Util/Image.pm:52) took the `.png`, 401.5pt at 72 dpi. Both paths order by one list (`graphics_extensions_in_order`).
-Post may render another candidate (it picks by desirability, latexml_post `graphics.rs` `find_graphic_file`) and hints
-that file's own size (row POSTPICK).
+Post shows the candidate the box measures (OD #1569).
 **Not changed**: a natural-size raster keeps no `em` `cssstyle` (the em path stays gated to vector figures,
 graphicx_sty.rs; FIGURE_MODEL.md batch FRACTION); the `px` unit and picture coordinates (`pxValue`) keep `DPI` 100.
-Post's hints (#1189) read a raster stating no density at 72 dpi, not at the register (row PDFIMGRES-POST); pdfTeX reads
+Post's hints (#1189) read a raster stating no density at the register's value at the document's end; pdfTeX reads
 an image file once and reuses it, where the sizer reads it at each inclusion with the register then in force (row
 IMGREUSE).
 **Guards** `perfect_kernel_batchd4units::batchd4units_raster_box_is_its_pixels_at_their_density`,
@@ -25839,15 +25835,14 @@ KNOWN_PERL_ERRORS #1142).
 **Moves**: every hint of an explicitly sized graphic x 0.96 x 72.27/72 (`width=100pt`: 138 → 133 px); a densityless
 natural-size raster x 4/3 (200 → 267 px); a natural-size raster of stated density x 96/its dpi (a 300 dpi one 3x
 smaller); a PDF or EPS under another name (cond-mat0603250's `loop.pstex`, 446x202 bp) its render's pixels x 96/120,
-594x270 px (its box: 595x269) where the render's 743x337 px were the hint. Pre-existing, unchanged: a vector render's SVG keeps its
-converter's root, mutool's in bp read as CSS px, when the graphic is unsized or `scale=`d: `scale=0.5` of a 200x100 bp
-PDF is 100x50 px and no option 200x100 px, where its box at 96 px/in is 133x67 and 267x133 (`width=100pt` gives the
-right 133x67; row SVGSIZE).
+594x270 px (its box: 595x269) where the render's 743x337 px were the hint; an unsized or `scale=`d PDF drawn as an SVG
+x 4/3 (SVGSIZE: `scale=0.5` of a 200x100 bp PDF 100x50 → 134x67 px, no option 200x100 → 267x133), its options applied to
+its exact size, not to whole pixels.
 **Not changed**: `pxValue` (the `px` unit, pgf/xy/pstricks/`picture` coordinates in the engine) keeps `DPI` 100.
 **Guards** `latexml_post graphics::tests::{apply_graphicx_transforms_matrix, one_inch_is_96_px_whatever_the_source,
 a_drawn_source_is_read_at_its_render_density_whatever_its_name,
 a_sized_vector_render_carries_its_display_size, trim_and_viewport_crop_the_raster_into_its_own_file}`,
-`latexml_post::integration::test_svg_source_sized_and_aspect_classed`.
+`latexml_post::integration::test_svg_source_sized_and_aspect_classed`, `perfect_kernel_batchsvgsize`.
 **Upstream**: Rust-only.
 
 ### 1190. A sized float states its line, and its sized things their widths, only where wholly relative (FIGURE_MODEL.md batches 2a LINE-REL, 3a FRACTION-REL)
@@ -28234,14 +28229,7 @@ Error, never a false one. In a real paragraph (`Text \moveright 5pt\hbox{ab} mor
 `\parbox`'s text) pdflatex errs and ours does not; this is missed by design. Elsewhere TeX is in vertical mode and ours
 is in a paragraph:
 - after a heading (`\section`, `\section*`, `\paragraph`; row HEADINGMODE);
-- in an `\insert` body (tex.web §1099; row INSERTMODE);
-- in an algorithm listing, where our algorithm2e binding lets `\par` and `\strut` be `\lx@algo@par` and
-  `\lx@algo@strut` (algorithm2e_sty.rs:414, 417). `\lx@algo@strut` swallows the `\par` after it (:657), so the old
-  algorithm2e's raw block code `\strut\par\nointerlineskip\al@push{\skiprule}` (0908.3066's shipped algorithm2e.sty
-  v3.9 :953-955; `\al@push` is `\moveright`, :946) leaves the listing line horizontal where TeX's `\par` ends it
-  (`a\strut\par\ifvmode V\else H\fi` in a listing: pdflatex "V", ours "H"). TL 2025's blocks are the binding's own
-  (`\algocf@Vline`, `\algocf@Noline`: algorithm2e_sty.rs:788-795) and never reach `\algocf@push` (:1780); their XML is
-  main cbb4cba440f's in `lined`, `noline` and `vlined`.
+- in an `\insert` body (tex.web §1099; row INSERTMODE).
 
 Taking the Error branch there printed the dimen as text, or read `\skiprule` as an assignment (Missing number). Where
 TeX is in horizontal mode and ours is vertical (a footnote's text, the line after display math: rows FOOTNOTEMODE,

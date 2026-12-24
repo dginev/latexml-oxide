@@ -1,0 +1,14 @@
+% witness: 2305.14038, 2601.21984
+% shape:   a scaled tabular between words
+% oracle:  pdflatex 0 errors; every cell spans as TeX sets it: words and table on one line
+% page:    a real `<table>`; before: spans, as the words make a paragraph around the box
+% guard:   perfect_kernel_batchspantable (reads the HTML; the XML was right before)
+% status:  GREEN
+\documentclass{article}
+\usepackage{multirow,graphicx}
+\begin{document}
+\begin{table}\centering
+Left \resizebox{4cm}{!}{\begin{tabular}{l|cc}\hline & \multicolumn{2}{c}{Head} \\ \multirow{2}{*}{Roads} & 1 & 2 \\ \cline{2-3} & 3 & 4 \\ \hline\end{tabular}} right.
+\caption{A}
+\end{table}
+\end{document}

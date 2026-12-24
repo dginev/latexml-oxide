@@ -10,6 +10,11 @@
 //! mapped to `ltx:bib-*`.
 use crate::prelude::*;
 
+/// An author or editor of a structured IMS reference (`\bbl@bauthor`, `\bbl@beditor`: imsart.sty:4185-4206, arxbj.cls:2633):
+/// surname, particle, suffix and initials, the first name gobbled; the five names mean this inside it only.
+pub const IMS_NAME: &str = r"\def\lx@ims@name#1{{\let\binits\@firstofone\let\bsnm\@firstofone
+\let\bfnm\@gobble\let\bparticle\@firstofone\let\bsuffix\@firstofone#1}}";
+
 #[rustfmt::skip]
 LoadDefinitions!({
   RequirePackage!("bm");        // \boldsymbol
@@ -40,8 +45,8 @@ LoadDefinitions!({
   // `\get@MR`), the other keys nothing (:2652-2656; 1205.6055's arximspdf.cls:2777-2784 adds pmid, pmcid, mid):
   // 1003.1189's 46 `mr=` ids printed nothing and its authors "Abramovich, FelixF.".
   RequirePackage!("keyval");
-  RawTeX!(r"\def\bauthor#1{{\let\bfnm\@gobble#1}}
-\def\beditor#1{{\let\bfnm\@gobble#1}}
+  RawTeX!(IMS_NAME);
+  RawTeX!(r"\let\bauthor\lx@ims@name\let\beditor\lx@ims@name
 \def\lx@ims@getMR#1R#2 #3\end{\MR{#2}}
 \define@key{bid}{mr}{\lx@ims@getMR MR#1 \end\ignorespaces}
 \define@key{bid}{doi}{}\define@key{bid}{pubmed}{}\define@key{bid}{pii}{}\define@key{bid}{issn}{}

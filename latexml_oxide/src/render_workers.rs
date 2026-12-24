@@ -1153,6 +1153,7 @@ mod tests {
       post_values: latexml_core::PostStateValues {
         nominal_font_size: Some(24.88),
         max_errors:        Some(1000),
+        image_resolution:  Some(300.0),
       },
       ..RenderManifest::default()
     };
@@ -1166,6 +1167,11 @@ mod tests {
     assert_eq!(
       latexml_core::state::lookup_float("NOMINAL_FONT_SIZE").map(|f| f.0),
       Some(24.88)
+    );
+    assert_eq!(
+      latexml_core::util::image::pdf_image_resolution(),
+      300.0,
+      "\\pdfimageresolution"
     );
   }
 

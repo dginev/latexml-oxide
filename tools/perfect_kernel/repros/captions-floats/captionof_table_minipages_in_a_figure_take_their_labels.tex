@@ -1,0 +1,21 @@
+% A minipage in a figure whose caption is a `\captionof{table}`: the caption makes the table, the box is that table, and
+% a `\label` after the tabular names it (`\@currentlabel` of the minipage's group), not the figure.
+% shape of: 2403.06741
+% oracle:  pdflatex (TL 2025) 0 `!`: "See 1, 2, 1."
+% engines: rust MAIN1541 = 0 errors, all three labels on the figure
+% status:  RED (MAIN1541) -> GREEN (FLOATCAPS)
+% row:     errors 0
+% row:     warnings 0
+% row:     lacks `LABEL:a LABEL:b`
+% row:     count 2 `<tag role="refnum">1</tag>`
+% row:     count 1 `<tag role="refnum">2</tag>`
+\documentclass{article}
+\usepackage{caption}
+\begin{document}
+\begin{figure}
+\begin{minipage}{.4\textwidth}\captionof{table}{A.}\begin{tabular}{c}x\end{tabular}\label{a}\end{minipage}
+\begin{minipage}{.4\textwidth}\captionof{table}{B.}\begin{tabular}{c}y\end{tabular}\label{b}\end{minipage}
+\begin{minipage}{.4\textwidth}z\caption{C.}\label{c}\end{minipage}
+\end{figure}
+See \ref{a}, \ref{b}, \ref{c}.
+\end{document}

@@ -44,12 +44,18 @@ LoadDefinitions!({
   if !borrowing {
     AssignValue!(THEOREM_RELAX_NAMES_NO_COUNTER => true, Some(Scope::Global));
   }
-  // amsthm.sty:77 `\renewcommand{\newtheorem}`: the binding's theorem definer is whatever `\newtheorem` is in
-  // force when amsthm FIRST loads (the kernel's, unless a binding loaded before it had replaced it), saved as
-  // `\lx@amsthm@newtheorem`. When amsthm loads again — after a binding that borrows it and leaves it unloaded
-  // (`require_package_borrowed`: theorem_sty.rs, ntheorem_sty.rs) — it takes that saved `\newtheorem` back from
-  // the borrower's. Witnesses (ifacconf.cls's theorem.sty, then the paper's amsthm): 2211.14033, 2512.06733.
-  RawTeX!(r"\@ifundefined{lx@amsthm@newtheorem}{\global\let\lx@amsthm@newtheorem\newtheorem}{\global\let\newtheorem\lx@amsthm@newtheorem}");
+  // amsthm.sty:77 `\renewcommand{\newtheorem}`: the definer, `\lx@amsthm@newtheorem`, is the engine's own, also after a
+  // borrower's (`require_package_borrowed`: theorem_sty.rs, ntheorem_sty.rs) had replaced it (ifacconf.cls's
+  // theorem.sty, then the paper's amsthm: 2211.14033, 2512.06733). A borrow takes the one in force when it first loads.
+  if borrowing {
+    RawTeX!(r"\@ifundefined{lx@amsthm@newtheorem}{\global\let\lx@amsthm@newtheorem\newtheorem}{\global\let\newtheorem\lx@amsthm@newtheorem}");
+  } else {
+    // amsthm.sty:77-92 replaces a class's own `\newtheorem` (apris.cls, 2511.11682; ipsj.cls, 2510.17429) and gives
+    // `\@xnthm` its `*`/`\relax` form, which wrappers call (aomart.cls:676-679; 2611.23214).
+    RawTeX!(r"\global\let\newtheorem\lx@kernel@newtheorem\global\let\lx@amsthm@newtheorem\newtheorem
+\gdef\@xnthm#1{\ifx*#1\expandafter\@firstoftwo\else\expandafter\@secondoftwo\fi
+  {\lx@kernel@newtheorem*}{\lx@kernel@newtheorem}}");
+  }
   // amsthm.sty:153: the theorem number's upright wrapper, which a raw class's theorem head calls (econsocart.cls;
   // 2609.06865). Perl's binding lacks it too (KNOWN_PERL_ERRORS #509).
   RawTeX!(r"\providecommand\@upn{\textup}");
@@ -73,7 +79,7 @@ LoadDefinitions!({
 
   // amsthm also saves headfont and headformatter!
   set_savable_theorem_parameters(vec![
-    "\\thm@headfont", "\\thm@bodyfont", "\\thm@headpunct",
+    "\\thm@headfont", "\\thm@notefont", "\\thm@bodyfont", "\\thm@headpunct",
     "\\thm@styling", "\\thm@headstyling", "\\thm@headformatter", "thm@swap",
   ]);
 
@@ -96,19 +102,26 @@ LoadDefinitions!({
     let style_tok = Expand!(style_tok);
     let style = style_tok.to_string();
     let style_tex = style_tok.untex_string();
-    let style_cs = T_CS!(s!("\\th@{style}"));
-    if is_defined(&s!("\\th@{style}")) {
-      assign_register("\\thm@style",
-        RegisterValue::Tokens(mouth::tokenize(style_tex)),
-        None, vec![])?;
-      raw_theorem::declare_theorem_style(style_cs)?;
-    } else {
+    let known = is_defined(&s!("\\th@{style}"));
+    if !known {
       Warn!("undefined", "theoremstyle",
         s!("Unknown theorem style '{style}', reverting to 'plain'."));
-      assign_register("\\thm@style",
-        RegisterValue::Tokens(mouth::tokenize("plain")),
-        None, vec![])?;
-      raw_theorem::declare_theorem_style(T_CS!("\\th@plain"))?;
+    }
+    let (style, style_tex) = if known { (style, style_tex) } else { ("plain".into(), "plain".into()) };
+    raw_theorem::set_tokens("\\thm@style", mouth::tokenize(style_tex))?;
+    // (a wrapped `\newtheorem` may have declared a theorem `th@definition` since: 2304.13771)
+    if !has_meaning(&T_CS!(s!("\\lx@env@bare@begin@th@{style}"))) {
+      raw_theorem::keep_style(&style, Some(Scope::Global));
+    }
+    Let!("\\lx@amsthm@old@fonts", "\\@empty");
+    // (a borrow's `\newtheorem` reads the registers; amsthm's runs the style itself, `in_theorem_style`)
+    if !is_defined("\\lx@amsthm@begin@style") {
+      let fonts = ["\\thm@headfont", "\\thm@bodyfont"].map(|font| (font, raw_theorem::tokens_of(font)));
+      raw_theorem::declare_theorem_style(T_CS!(s!("\\th@{style}")))?;
+      // (ntheorem.sty:572: the fonts are `\theoremheaderfont`'s and `\theorembodyfont`'s still; 2609.23812)
+      for (font, tokens) in fonts.into_iter().filter(|_| !known) {
+        raw_theorem::set_tokens(font, tokens)?;
+      }
     }
   });
 
@@ -132,25 +145,7 @@ LoadDefinitions!({
   )] {
     let name_str = name.to_string();
 
-    let mut headformatter_stored = Stored::Tokens(Tokens!());
-    if !headspec.is_empty() {
-      // If spec given, create formatter macro
-      let formatter_cs = T_CS!(s!("\\format@title@theoremstyle@{name_str}"));
-      let preamble = mouth::tokenize_internal(
-        "\\@ifempty{#1}{\\let\\thmname\\@gobble}{\\let\\thmname\\@iden}\
-         \\@ifempty{#2}{\\let\\thmnumber\\@gobble}{\\let\\thmnumber\\@iden}\
-         \\@ifempty{#3}{\\let\\thmnote\\@gobble}{\\let\\thmnote\\@iden}"
-      );
-      let mut full_body = preamble.unlist();
-      full_body.extend(headspec.unlist());
-      let params = parse_parameters("{}{}{}", &formatter_cs, true)?;
-      DefMacro!(
-        formatter_cs,
-        params,
-        Some(ExpansionBody::Tokens(Tokens::new(full_body)))
-      );
-      headformatter_stored = Stored::Tokens(Tokens::new(vec![formatter_cs]));
-    }
+    let headformatter = theorem_head_format(&name_str, headspec)?;
 
     // Determine headstyling from spaceafter
     let spaceafter_str = spaceafter.to_string();
@@ -160,22 +155,13 @@ LoadDefinitions!({
       Tokens!(T_CS!("\\lx@makerunin"))
     };
 
-    save_theorem_style(&name_str, vec![
-      ("\\thm@bodyfont".into(), Stored::Tokens(bodyfont)),
-      ("\\thm@headfont".into(), Stored::Tokens(head_font_with_indent(headfont))),
-      ("\\thm@headpunct".into(), Stored::Tokens(headpunct)),
-      ("\\thm@headformatter".into(), headformatter_stored),
-      ("\\thm@headstyling".into(), Stored::Tokens(headstyling)),
-    ]);
-    let name_for_closure = name_str.clone();
-    DefMacro!(
-      T_CS!(s!("\\th@{name_str}")),
-      None,
-      Some(ExpansionBody::Closure(Rc::new(move |_args| {
-        use_theorem_style(&name_for_closure);
-        Ok(raw_theorem::amsthm_style_code())
-      })))
-    );
+    define_style_command(&name_str, vec![
+      ("\\thm@bodyfont", bodyfont),
+      ("\\thm@headfont", head_font_with_indent(headfont)),
+      ("\\thm@headpunct", headpunct),
+      ("\\thm@headformatter", headformatter),
+      ("\\thm@headstyling", headstyling),
+    ])?;
   });
 
   // (`head_font_with_indent`)
@@ -190,13 +176,26 @@ LoadDefinitions!({
   DefMacro!("\\thmnumber{}", "#1");
   DefMacro!("\\thmnote{}", "#1");
 
-  def_macro_noop("\\thmhead{}{}{}")?;
-  def_macro_noop("\\swappedhead{}{}{}")?;
-  def_macro_noop("\\thmheadnl")?;
+  // amsthm.sty:153-163, which documents and classes redefine (smfart.cls:1153; 0910.4680, 1210.7469, 1904.04628,
+  // `\patchcmd` in 2408.08472). The engine prints these two natively and calls any other (theorem_head.rs).
+  RawTeX!(
+    r"\def\thmhead@plain#1#2#3{\thmname{#1}\thmnumber{\@ifnotempty{#1}{ }\@upn{#2}}\thmnote{ {\the\thm@notefont(#3)}}}
+\let\thmhead\thmhead@plain
+\def\swappedhead#1#2#3{\thmnumber{#2}\thmname{\@ifnotempty{#2}{~}#1}\thmnote{ {\the\thm@notefont(#3)}}}
+\let\swappedhead@plain\swappedhead\let\lx@amsthm@swappedhead@plain\swappedhead"
+  );
+  Let!("\\thmheadnl", "\\relax");
 
   // amsthm.sty:130-150 `\@thm` itself (1801.04607); a borrow leaves the kernel's, as theorem.sty and the classes have.
   if !borrowing {
     raw_theorem::define_amsthm_thm()?;
+    // amsthm.sty:216-234: these set a body font, and `remark` a head font, over what `\@thm` and the document set
+    define_style_command("plain", vec![("\\thm@bodyfont", Tokens!(T_CS!("\\itshape")))])?;
+    define_style_command("definition", vec![("\\thm@bodyfont", Tokens!(T_CS!("\\normalfont")))])?;
+    define_style_command("remark", vec![
+      ("\\thm@bodyfont", Tokens!(T_CS!("\\normalfont"))),
+      ("\\thm@headfont", head_font_with_indent(Tokens!(T_CS!("\\itshape")))),
+    ])?;
   }
 
   //======================================================================
@@ -426,16 +425,10 @@ LoadDefinitions!({
   // `\theorem@bodyfont`/`\theorem@headerfont` and leave amsthm's theorems alone (pdflatex: the head CMBX10, the body
   // CMTI10, whatever `\theorembodyfont{\upshape}\theoremheaderfont{\scshape}` say).
   if !is_defined("\\theorembodyfont") {
-    DefPrimitive!("\\theorembodyfont{}", sub[(font)] {
-      assign_register("\\thm@bodyfont",
-        RegisterValue::Tokens(font), None, vec![])?;
-    });
+    RawTeX!(r"\def\theorembodyfont#1{\thm@bodyfont{#1}\g@addto@macro\lx@amsthm@old@fonts{\thm@bodyfont{#1}}}");
   }
   if !is_defined("\\theoremheaderfont") {
-    DefPrimitive!("\\theoremheaderfont{}", sub[(font)] {
-      assign_register("\\thm@headfont",
-        RegisterValue::Tokens(font), None, vec![])?;
-    });
+    RawTeX!(r"\def\theoremheaderfont#1{\thm@headfont{#1}\g@addto@macro\lx@amsthm@old@fonts{\thm@headfont{#1}}}");
   }
   if !is_defined("\\theorempreskipamount") {
     DefRegister!("\\theorempreskipamount"  => Glue::new(0));
@@ -456,6 +449,48 @@ pub fn head_font_with_indent(head_font: Tokens) -> Tokens {
   let mut tokens = head_font.unlist();
   tokens.push(T_CS!("\\lx@thm@indent"));
   Tokens::new(tokens)
+}
+
+/// `\th@<style>`, the code of a style: it sets `parameters`, which are its own (a theorem of the style's name,
+/// `\newtheorem{definition}` under `plain`, keeps its parameters under that name).
+pub fn define_style_command(style: &str, parameters: Vec<(&'static str, Tokens)>) -> Result<()> {
+  DefMacro!(
+    T_CS!(s!("\\th@{style}")),
+    None,
+    Some(ExpansionBody::Closure(Rc::new(move |_args| {
+      for (register, tokens) in &parameters {
+        raw_theorem::set_tokens(register, tokens.clone())?;
+      }
+      Ok(raw_theorem::amsthm_style_code())
+    }))),
+    scope => Some(Scope::Global)
+  );
+  raw_theorem::keep_style(style, Some(Scope::Global));
+  Ok(())
+}
+
+/// amsthm.sty:264-270: the macro that prints a style's head from `spec`, argument 9 of `\newtheoremstyle`. An empty one
+/// makes amsthm's own `\thmhead` current again and is no format: every style must store it, or the next theorem takes
+/// the format of the style before (thmtools_sty.rs).
+pub fn theorem_head_format(style: &str, spec: Tokens) -> Result<Tokens> {
+  if spec.is_empty() {
+    if is_defined("\\thmhead@plain") {
+      Let!("\\thmhead", "\\thmhead@plain");
+    }
+    return Ok(Tokens!());
+  }
+  let formatter_cs = T_CS!(s!("\\format@title@theoremstyle@{style}"));
+  let mut body = mouth::tokenize_internal(
+    "\\@ifempty{#1}{\\let\\thmname\\@gobble}{\\let\\thmname\\@iden}\
+     \\@ifempty{#2}{\\let\\thmnumber\\@gobble}{\\let\\thmnumber\\@iden}\
+     \\@ifempty{#3}{\\let\\thmnote\\@gobble}{\\let\\thmnote\\@iden}",
+  )
+  .unlist();
+  body.extend(spec.unlist());
+  let params = parse_parameters("{}{}{}", &formatter_cs, true)?;
+  let body = Some(ExpansionBody::Tokens(Tokens::new(body)));
+  DefMacro!(formatter_cs, params, body);
+  Ok(Tokens!(formatter_cs))
 }
 
 /// The thm-patch `[proof]` hooks `\thmt@proof@<point>` named by `points`, digested in order, when thmtools wrapped

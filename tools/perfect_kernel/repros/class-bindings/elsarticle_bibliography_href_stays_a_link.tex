@@ -1,0 +1,19 @@
+% witness: 1810.03586, 2509.15427 (elsarticle's BibTeX styles write these lines; about 370 of 906 census papers load no hyperref)
+% oracle:  pdflatex (0 `!`): "A. Author, doi:10.2514/6.2009-1564, http://a.org."
+% engines: MAIN1539 has both links; the first rounds of this fix let the style's `\href` drop the address
+% expect:  0 errors, two links
+% status:  GREEN
+% row: errors 0
+% row: has `href="http://dx.doi.org/10.2514/6.2009-1564"`
+% row: has `href="http://a.org"`
+\documentclass{elsarticle}
+\begin{document}
+Text \cite{a}.
+\begin{thebibliography}{1}
+\providecommand{\url}[1]{\texttt{#1}}
+\providecommand{\href}[2]{#2}
+\providecommand{\path}[1]{#1}
+\providecommand{\doi}[1]{\href{http://dx.doi.org/#1}{\path{#1}}}
+\bibitem{a} A. Author, doi:\doi{10.2514/6.2009-1564}, \url{http://a.org}.
+\end{thebibliography}
+\end{document}

@@ -1,0 +1,17 @@
+% A `\thmhead` of the document that tests its note with `\ifthenelse`, which assigns: the head runs once, where it is set.
+% oracle:  pdflatex 0 errors: "Theorem 1 [Big].", "Theorem 2."
+% engines: rust MAIN1535 0 errors, amsthm's own head; FATNEST1m1 33 errors, the second theorem lost
+% expect:  the document's head, no tag (nothing tells its number from its note)
+% status:  GREEN
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<title class="ltx_runin" font="bold">Theorem 1 [Big].</title>`
+% row:     has `<title class="ltx_runin" font="bold">Theorem 2.</title>`
+\documentclass{article}
+\usepackage{amsthm,ifthen}
+\renewcommand\thmhead[3]{\thmname{#1}\thmnumber{ #2}\ifthenelse{\equal{#3}{}}{}{\ [#3]}}
+\newtheorem{thm}{Theorem}
+\begin{document}
+\begin{thm}[Big] a \end{thm}
+\begin{thm} b \end{thm}
+\end{document}

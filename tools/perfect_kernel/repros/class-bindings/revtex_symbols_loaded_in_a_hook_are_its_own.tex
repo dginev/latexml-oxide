@@ -1,0 +1,22 @@
+% mechanism: revtex4-2.cls:7604 loads revsymb4-2 inside `\appdef\rtx@require@packages{…}`; a package in any brace group was taken
+%   for one the class may not load, so its names were free.
+% witness: none (review of FATNAMES, p/rev1)
+% oracle:  pdflatex 0 `!`: revsymb's symbols, none of the MINE, ALT, LB, (T:x) the document provides
+% engines: rust FATNAMESr5 "MINE", "(T:x)", "ALT", "LB"; MAIN1539 the class's; perl not run
+% expect:  0 errors; the class's symbols
+% status:  RED (FATNAMESr5) -> GREEN (FATNAMES r1)
+% requires: revtex4-2.cls revsymb4-2.sty
+% row:     errors 0
+% row:     lacks `MINE`
+% row:     lacks `(T:`
+% row:     lacks `ALT`
+% row:     lacks `LB`
+% row:     has `tex="a\lesssim b"`
+\documentclass[aps,prd]{revtex4-2}
+\providecommand{\openone}{\mbox{MINE}}
+\providecommand{\tensor}[1]{\mbox{(T:$#1$)}}
+\providecommand{\alt}{\mbox{ALT}}
+\providecommand{\lambdabar}{\mbox{LB}}
+\begin{document}
+A $\openone$ $\tensor{x}$ $a\alt b$ $\lambdabar$.
+\end{document}

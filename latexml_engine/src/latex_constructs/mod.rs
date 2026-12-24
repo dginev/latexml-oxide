@@ -220,12 +220,11 @@ fn is_plain_definition_source(locator: Locator) -> bool {
 /// Mirror of Perl `isDefinableLaTeX` (latex_constructs.pool.ltxml:2519-2524), except that an active character is
 /// admitted as LaTeX's `\@ifdefinable` admits it (OD #1230).
 /// Returns `(definable, plain_origin)`:
-///   * `definable` — Perl's bool result. The CS is either undefined, or its prior definition came
-///     from the plain pool (allowed to be overridden by LaTeX-pool `\newcommand`).
-///   * `plain_origin` — Rust-only flag. True when the prior definition came from plain. Callers use
-///     it to bypass any `<cs>:locked` guard installed on plain-pool CSes (Rust-specific lock
-///     mechanism not present in Perl). False when the CS was undefined (no prior locator → no lock
-///     to bypass).
+///   * `definable` — Perl's bool result. The CS is either undefined, or its prior definition is an
+///     addition to TeX's names that yields (`binding::additions::addition_yields`).
+///   * `plain_origin` — Rust-only flag. True when an addition yields. Callers use it to bypass any
+///     `<cs>:locked` guard installed on it (Rust-specific lock mechanism not present in Perl).
+///     False when the CS was undefined (no lock to bypass).
 pub fn is_definable_latex(cs: &Token) -> Result<(bool, bool)> {
   definable_latex(cs, is_definable(cs))
 }
@@ -268,16 +267,14 @@ fn definable_latex(cs: &Token, definable: bool) -> Result<(bool, bool)> {
   // as well, since the real class or style defines the name (copernicus.cls:1673), and so does what a binding borrows
   // from a package the real one does not load (`DefinitionOrigin::Borrowed`, `require_package_borrowed`: in LaTeX the
   // name does not exist) — cc.cls's ccproof.sty:56 `\newenvironment{proof}` after theorem.sty (1507.02955).
-  // So does a stub back in force at a group's end, whose standing the group's local definition cleared (no group end
-  // restores it): `\makebox[2cm]{x}` binds `\width` locally (`\lx@tempboxa@sizes`). By meaning, as TeX: a `\let` copy
-  // of the stub is the stub (latex.ltx leaves `\width` undefined, and so its copy).
-  let restored_stub = || -> Result<bool> {
+  // So does, by meaning, as TeX, a `\let` copy of the stub (latex.ltx leaves `\width` undefined, and so its copy).
+  let stub_copy = || -> Result<bool> {
     Ok(
       lookup_definition(cs)?
         .is_some_and(|prev| prev.get_origin() == definition::origin::DefinitionOrigin::Stub),
     )
   };
-  if is_fallback_meaning(cs) || restored_stub()? {
+  if is_fallback_meaning(cs) || stub_copy()? {
     use definition::origin::DefinitionOrigin;
     let origin = definition::origin::current_origin();
     if origin == DefinitionOrigin::Document
@@ -303,8 +300,11 @@ fn definable_latex(cs: &Token, definable: bool) -> Result<(bool, bool)> {
   if standard_class_binding_name(cs) || routed_copy_text_name_yields(cs) {
     return Ok((true, false));
   }
-  let plain = defined_by_plain(cs)?;
-  Ok((plain, plain))
+  // A name only LaTeXML defines yields, its lock too (`binding::additions`): plain TeX's that LaTeX lacks (Perl's rule
+  // asks where the definition came from, so it admits LaTeX's own `\d` and `\matrix`), and what the kernel pool or the
+  // class's binding adds to the class (1702.03656's `\part` under IEEEtran, 1001.1857's `\volume` under elsarticle).
+  let yields = addition_yields(cs);
+  Ok((yields, yields))
 }
 
 /// Whether `cs`'s definition came from plain. Perl reads the definition's source (`=~ /^plain/`); Rust pools carry no
@@ -4640,6 +4640,26 @@ pub fn thmt_newtheorem_predefinition(
   Ok(())
 }
 
+/// thm-patch.sty:96 `\thmt@newtheorem@postdefinition`, after each theorem [`thmt_newtheorem_predefinition`] announced.
+pub fn thmt_newtheorem_postdefinition() -> Result<()> {
+  if is_defined("\\thmt@newtheorem@postdefinition") {
+    digest(Tokens!(T_CS!("\\thmt@newtheorem@postdefinition")))?;
+  }
+  Ok(())
+}
+
+/// Declares a theorem (`declare`, global) in a group where amsthm's style in force has set its registers, if amsthm's
+/// `\@thm` begins it (amsthm_sty/raw_theorem.rs `define_amsthm_thm`).
+pub fn in_theorem_style(declare: impl FnOnce() -> Result<()>) -> Result<()> {
+  if !is_defined("\\lx@amsthm@begin@style") {
+    return declare();
+  }
+  begingroup();
+  digest(Tokens!(T_CS!("\\lx@amsthm@begin@style")))?;
+  declare()?;
+  endgroup()
+}
+
 pub fn define_new_theorem(
   flag: Option<Tokens>,
   thmset: Tokens,
@@ -4859,55 +4879,21 @@ pub fn define_new_theorem(
   };
 
   let format_cs_token = T_CS!(&format_title_cs);
-  if !headformatter_tokens.is_empty() {
-    // amsthm-style head formatter
-    let mut fmt_toks = vec![T_CS!("\\the"), T_CS!("\\thm@headfont")];
-    fmt_toks.extend(headformatter_tokens.unlist());
-    fmt_toks.push(T_BEGIN!());
-    if has_type {
-      fmt_toks.extend(typ.unwrap().unlist());
-    }
-    fmt_toks.push(T_END!());
-    fmt_toks.push(T_CS!(s!("\\the{counter}")));
-    fmt_toks.push(T_BEGIN!());
-    fmt_toks.push(T_PARAM!());
-    fmt_toks.push(T_OTHER!("1"));
-    fmt_toks.push(T_END!());
-    fmt_toks.push(T_CS!("\\the"));
-    fmt_toks.push(T_CS!("\\thm@headpunct"));
-
-    let params = parse_parameters("{}", &format_cs_token, true)?;
-    DefMacro!(
-      format_cs_token,
-      params,
-      Some(ExpansionBody::Tokens(Tokens::new(fmt_toks))),
-      scope => Some(Scope::Global)
-    );
-  } else {
-    // Standard format
-    let note_part = if has_type {
-      "\\ifx.#1.\\else\\space\\the\\thm@notefont(#1)\\fi"
-    } else {
-      "#1"
-    };
-    let fmt_str = s!(
-      // The `{}` after `\endcsname` is OXIDIZED_DESIGN #85 — see `\lx@fnum@@`
-      // in `base_utilities.rs`. A theorem set's `\fnum@<set>` reaches the same
-      // trap: an author redefinition that takes an argument (to eat LaTeX's
-      // separator token) otherwise scans past the hook and swallows the tag
-      // group's closing brace.
-      "{{\\the\\thm@headfont\\lx@tag{{\\csname fnum@{thmset_str}\\endcsname{{}}}}{{{note_part}}}\\the\\thm@headpunct}}"
-    );
-    let params = parse_parameters("{}", &format_cs_token, true)?;
-    DefMacro!(
-      format_cs_token,
-      params,
-      Some(ExpansionBody::Tokens(mouth::tokenize_internal(
-        TeXString::assembled(fmt_str)
-      ))),
-      scope => Some(Scope::Global)
-    );
-  }
+  let head = theorem_head::theorem_head_body(
+    &thmset_str,
+    &counter,
+    typ.as_ref().filter(|_| has_type),
+    is_starred,
+    swap,
+    headformatter_tokens,
+  );
+  let params = parse_parameters("{}", &format_cs_token, true)?;
+  DefMacro!(
+    format_cs_token,
+    params,
+    Some(ExpansionBody::Tokens(head)),
+    scope => Some(Scope::Global)
+  );
 
   // Define the environment.
   //
@@ -5530,71 +5516,6 @@ fn balanced_group(tokens: &[Token]) -> bool {
   true
 }
 
-/// A float's counter steps — at `\caption` (`\@@add@caption@counters`) or at a sub-float's
-/// pre-increment. A continued float keeps its number instead: caption's `\continuedfloat` sets its
-/// "continued" flag (`\caption@setcontinued`, caption.sty:192), under which the float's next step
-/// is `\caption@@refcounter` (:557-568, chosen by `\caption@ifrefstepcounter`, :580) — here the
-/// counter steps back and refsteps without resetting its sub-counters, once. The pending
-/// continuation is one global value, the continued type (`lx@float@continued`), as caption's flags
-/// are one global counter (:173-192). A real step of the current float's own counter
-/// (`lx@float@main`, see `begin_float_continuation`), or of any float counter when no float type is
-/// current, first runs caption's hook (as `prepare_float_step` does); the counter of a float caption never types
-/// (`before_untyped_float`: a sub-float, a listing) steps plainly.
-/// Witness 2605.17685; repro captions-floats/continuedfloat_keeps_the_number_and_the_letters.
-pub fn step_float_counter(counter: &str) -> Result<SymHashMap<Stored>> {
-  // Through `\refstepcounter`'s current meaning (`ref_step_counter_planned`): a measuring pass's
-  // local rebinding (floatrow) leaves the counter, the continuation and caption's hook as they were;
-  // a wrapper (hyperref, cleveref) reaches the kernel step, which carries them out (witnesses
-  // kaytannollista-latexia, 2605.17685).
-  if lookup_string("lx@float@untyped") == counter {
-    return ref_step_counter_by_meaning(counter);
-  }
-  let continued = lookup_string("lx@float@continued") == counter;
-  let main = lookup_string("lx@float@main");
-  let hook = T_CS!("\\lx@float@stepped");
-  let before = if !continued && (main.is_empty() || main == counter) && has_meaning(&hook) {
-    // In letters, as `\@captype`: caption.sty:505 compares its `\continuedfloat@captype` with `\ifx`.
-    let mut tokens = vec![hook, T_BEGIN!()];
-    tokens.extend(ExplodeText!(counter));
-    tokens.push(T_END!());
-    tokens
-  } else {
-    Vec::new()
-  };
-  ref_step_counter_planned(counter, before, continued)
-}
-
-/// caption's `\caption@prepare@stepcounter` (caption.sty:577-579): before a float's real step, the
-/// `\lx@float@stepped{<counter>}` hook runs when a package defines it (caption's
-/// `\caption@reset@continuedfloat`, :501-503: the type a `\ContinuedFloat` may continue, and its
-/// count restarted). A sub-caption's step never prepares (caption's `\caption@subtypehook` points
-/// its `\caption@refstepcounter` at plain `\refstepcounter`, caption.sty:662, :668).
-pub fn prepare_float_step(counter: &str) -> Result<()> {
-  let hook = T_CS!("\\lx@float@stepped");
-  if has_meaning(&hook) {
-    let mut tokens = vec![hook, T_BEGIN!()];
-    tokens.extend(ExplodeText!(counter));
-    tokens.push(T_END!());
-    digest(Tokens::new(tokens))?;
-  }
-  Ok(())
-}
-
-/// caption's `\caption@settype` (caption.sty:300-303): the float of this type begins, which
-/// records it as the current float's type (`lx@float@main`, local — the counter whose real steps
-/// `step_float_counter` prepares; an enclosing untyped float's mark, `lx@float@untyped`, is reset)
-/// and clears any pending continuation (`\caption@clrflags`, :302, global). caption runs it at every float's begin built by `\@xfloat` (`\caption@xfloat`,
-/// :271-275; `before_float_ex`), at `\captionof` (`\caption@of` → `\setcaptiontype*`, :389-391,
-/// :288-297), at `\captionsetup{type=…}` (:283) and at a longtable's caption (`\caption@LT@settype`,
-/// :1167); not for a float it never types (`before_untyped_float`). Guards
-/// `perfect_kernel_batch56::{continuedfloat_counts_only_the_main_floats_steps,
-/// continuedfloat_scope_opens_where_caption_sets_the_type}`.
-pub fn begin_float_continuation(float_type: &str) {
-  assign_value("lx@float@main", float_type.to_string(), Some(Scope::Local));
-  assign_value("lx@float@untyped", String::new(), Some(Scope::Local));
-  assign_value("lx@float@continued", String::new(), Some(Scope::Global));
-}
-
 /// `before_float` for a float caption never types: subfig's, subfigure.sty's and subfloat.sty's
 /// sub-floats and containers (their own packages step them), and listings' floats — no `\hsize` (`before_xfloat`), no
 /// `\caption@settype`, so a pending continuation survives it, and its own counter's steps neither
@@ -5742,17 +5663,10 @@ fn begin_float(
   typed: bool,
   xfloat: bool,
 ) -> Result<()> {
-  set_aside_pending_caption(float_type);
+  begin_float_captions(float_type);
   // A sub-float opened in a sub-float leaves the sub-type as it is and steps no counter (caption.sty:325-331
   // `\@setcaptionsubtype`, the hook's `\caption@stepcounter` at :642 not run); read before `\@captype` is set.
   let in_subtype = preincrement.is_some() && in_caption_subtype();
-  // The boxes open in this float (`begin_caption_box`) end before it does; `after_float` unwinds any whose end an
-  // error recovery skipped.
-  assign_value(
-    BOX_DEPTH_AT_FLOAT,
-    Stored::Number(Number(caption_box_depth() as i64)),
-    Some(Scope::Local),
-  );
   def_macro(
     T_CS!("\\@captype"),
     None,
@@ -5778,6 +5692,7 @@ fn begin_float(
   // Perl #2775: rebind \\ to \lx@newline in floats to prevent
   // alignment-token early-return when floats are inside tabulars.
   Let!("\\\\", "\\lx@newline");
+  assign_value(IS_XFLOAT, xfloat, Some(Scope::Local));
   // Between a float's panels (the panel grid rule), while each has the kernel's meaning — an author's or a package's
   // own stands (review rev78x finding 11): a forced `\linebreak` ends their row as `\\` does (`\lx@panel@linebreak`,
   // sect09.rs); a `\vspace` does not (its `\lx@vspace@mark`, sect12.rs), a `\vskip` does; the glue an `\hspace` states
@@ -5815,43 +5730,21 @@ fn begin_float(
   } else {
     note_panel_hbox();
   }
-  // Perl: if (my $main = $options{preincrement}) {
-  //   if (($type ne (LookupValue('LAST_FLOATTYPE') || ''))
-  //     && !IfCondition('\iflx@donecaption')) {
-  //     AssignValue('PREINCREMENTED_' . $main => { RefStepCounter($main) }, 'global'); } }
   // A typed float's begin is caption's `\caption@settype` (`begin_float_continuation`) — except the
   // float `\@captionof@` wraps a caption in (`lx@float@captionof`, one-shot: `\captionof` has set
   // the type, a typed `\caption` sets none) and a pre-incrementing sub-float environment, whose own
   // counter steps plainly (caption's sub-captions, caption.sty:662, :668).
   if lookup_bool("lx@float@captionof") {
     assign_value("lx@float@captionof", false, Some(Scope::Global));
-  } else if preincrement.is_some() {
-    assign_value(
-      "lx@float@untyped",
-      float_type.to_string(),
-      Some(Scope::Local),
-    );
-  } else if typed {
+  } else if typed && preincrement.is_none() {
     begin_float_continuation(float_type);
   }
   if let Some(main_counter) = preincrement
     && !in_subtype
   {
-    preincrement_float_counter(float_type, main_counter);
+    enter_caption_subtype(main_counter)?;
   }
   Ok(())
-}
-/// `\@captype`'s expansion, where it is defined.
-fn current_captype() -> Option<String> {
-  has_meaning(&T_CS!("\\@captype"))
-    .then(|| do_expand(T_CS!("\\@captype")).ok())
-    .flatten()
-    .map(|captype| captype.to_string())
-}
-/// `\@captype` is a sub-type already (`sub…`): the model's `\caption@ifsubtype` (caption.sty:346), the bindings setting
-/// `\@captype`, not caption's `\@subcaptype`.
-pub fn in_caption_subtype() -> bool {
-  current_captype().is_some_and(|captype| captype.trim().starts_with("sub"))
 }
 /// The state value (and the whatsit property `after_float` copies it to) of the real line a float's panels are set in
 /// rows against, and the frame of the float that installed it.
@@ -8045,278 +7938,23 @@ fn note_stated_widths_in(
   Ok(delta)
 }
 
-/// A caption's pending state, which `\@@add@caption@counters` (sect09) stores globally for its float's
-/// `after_float` to take: `<captype>_tags`, `_id` and `_inlist` (Perl RescueCaptionCounters,
-/// latex_constructs.pool.ltxml:3203-3214).
-const PENDING_CAPTION_PARTS: [&str; 3] = ["tags", "id", "inlist"];
-/// The float's own group keeps the enclosing float's pending caption state here while it is open.
-const OUTER_PENDING_CAPTION: &str = "lx@float@outer@caption";
+/// The state value of a float `\@xfloat` opened (`before_xfloat`), which `\end@float` closes.
+const IS_XFLOAT: &str = "lx@float@is@xfloat";
 
-/// A float that begins inside a captioned float — a `[H]` table in a minipage in a table, a
-/// tabularray table in a table, a `\captionof` inside a float — sets the enclosing float's pending
-/// caption state aside, for the enclosing float's type (`\@captype`) and its own, so its own caption
-/// neither overwrites it nor hands it to the wrong float; `after_float` puts it back. Perl keeps the
-/// one global slot per type (latex_constructs.pool.ltxml:3193-3201, afterFloat :3384-3392): the inner
-/// float takes the outer caption's number and the outer float is left untagged, its `\label` unbound
-/// (KNOWN_PERL_ERRORS #395). Always assigned, in the float's group, so a float nested deeper never
-/// restores an enclosing float's state. Witness 2605.26653 (a caption-less `[H]` table in a
-/// minipage of a captioned table: its `\label` named no table). Guard
-/// `perfect_kernel_batch57::nested_float_keeps_the_outer_caption`.
-fn set_aside_pending_caption(float_type: &str) {
-  let enclosing = current_captype();
-  let mut outer = stored_map!();
-  for captype in enclosing.iter().map(String::as_str).chain([float_type]) {
-    for part in PENDING_CAPTION_PARTS {
-      let key = pin(s!("{captype}_{part}"));
-      if let Some(pending) = remove_value_sym(key) {
-        outer.0.insert(key, pending);
-      }
-    }
-  }
-  assign_value(
-    OUTER_PENDING_CAPTION,
-    Stored::HashStored(outer),
-    Some(Scope::Local),
-  );
-}
-
-/// `after_float` of the float `set_aside_pending_caption` began: the enclosing float's pending
-/// caption state is back, for that float's own `after_float`.
-fn restore_pending_caption() {
-  if let Some(Stored::HashStored(outer)) = remove_value(OUTER_PENDING_CAPTION) {
-    for (key, pending) in outer {
-      assign_value_sym(key, pending, Some(Scope::Global));
-    }
-  }
-}
-
-/// The pending caption states the boxes open in a float set aside (`begin_caption_box`), innermost last.
-const BOX_OUTER_PENDING_CAPTIONS: &str = "lx@box@outer@captions";
-/// How many boxes were open when the float began (`begin_float`).
-const BOX_DEPTH_AT_FLOAT: &str = "lx@float@box@depth";
-
-fn caption_box_depth() -> usize {
-  match lookup_value(BOX_OUTER_PENDING_CAPTIONS) {
-    Some(Stored::VecDequeStored(stack)) => stack.len(),
-    _ => 0,
-  }
-}
-
-/// `after_float`: a box begun in the float whose end an error recovery skipped (a minipage closed by `\end{figure}`)
-/// gives back the state it set aside, where no later caption has set its own.
-fn unwind_caption_boxes() {
-  let depth = match lookup_value(BOX_DEPTH_AT_FLOAT) {
-    Some(Stored::Number(Number(depth))) => depth.max(0) as usize,
-    _ => return,
-  };
-  while caption_box_depth() > depth {
-    let _ = pop_value(BOX_CAPTION_COUNTS);
-    if let Ok(Some(Stored::HashStored(outer))) = pop_value(BOX_OUTER_PENDING_CAPTIONS) {
-      for (key, pending) in outer {
-        if with(key, lookup_value).is_none() {
-          assign_value_sym(key, pending, Some(Scope::Global));
-        }
-      }
-    } else {
-      break;
-    }
-  }
-}
-
-/// The float type a box (`{minipage}`, `\parbox`) begun in a float captions for: `\@captype`, inside a float.
-fn caption_box_type() -> Option<String> {
-  lookup_bool("lx@in@float")
-    .then(current_captype)
-    .flatten()
-    .map(|captype| captype.trim().to_string())
-    .filter(|captype| !captype.is_empty())
-}
-
-/// A box (`{minipage}`, `\parbox`) begun in a float sets the float's pending caption state aside, so that a caption
-/// in the box is the box's own: the box is a group (latex.ltx `\@iiiminipage`, `\@iiiparbox`), and the
-/// `\@currentlabel` that `\caption`'s `\refstepcounter` sets in it — what a `\label` after it names — ends with it.
-/// Two captioned minipages side by side in a figure are two numbered figures, each `\ref` its own number; the float
-/// took the last caption's counters and every `\label` in it (Perl's `insertBlock` captures the box into an id-less
-/// block that `floatToLabel` climbs past, TeX_Box.pool.ltxml:449-519, Document.pm:1098-1127), so each `\ref` read
-/// the last number. `end_caption_box` hands the box what its captions left, and gives the float its state back.
-pub fn begin_caption_box() -> Result<()> {
-  let mut outer = stored_map!();
-  let mut counts = stored_map!();
-  if let Some(captype) = caption_box_type() {
-    for captype in caption_box_types(&captype) {
-      for part in PENDING_CAPTION_PARTS {
-        let key = pin(s!("{captype}_{part}"));
-        if let Some(pending) = remove_value_sym(key) {
-          outer.0.insert(key, pending);
-        }
-      }
-      let count = s!("{CAPTION_COUNT_PREFIX}{captype}");
-      counts
-        .0
-        .insert(pin(&count), Stored::Number(Number(lookup_int(&count))));
-    }
-  }
-  push_value(BOX_CAPTION_COUNTS, Stored::HashStored(counts))?;
-  push_value(BOX_OUTER_PENDING_CAPTIONS, Stored::HashStored(outer))
-}
-
-/// The prefix of the state key counting the captions made of a type (`\@@add@caption@counters`, sect09.rs).
-pub(crate) const CAPTION_COUNT_PREFIX: &str = "lx@caption@count@";
-/// The caption counts as each open box (`begin_caption_box`) began, innermost last.
-const BOX_CAPTION_COUNTS: &str = "lx@box@caption@counts";
-
-/// The caption types a box begun in a float of `captype` may hold its own caption of: the float's, and its sub-type,
-/// which subcaption's `\subcaption` captions in (`\caption` under `\@captype` `sub<type>`, subcaption.sty:251): the
-/// minipage holding it is the sub-float, as a `{subfigure}` is (subcaption.sty:97-108 makes `{subfigure}` that
-/// minipage). Inside a sub-float the type is the sub-type already.
-fn caption_box_types(captype: &str) -> Vec<String> {
-  if captype.starts_with("sub") {
-    vec![captype.to_string()]
-  } else {
-    vec![captype.to_string(), s!("sub{captype}")]
-  }
-}
-
-/// The end of a box `begin_caption_box` began: the counters a caption in it stepped become the box's properties
-/// `caption_tags`, `caption_id`, `caption_inlist` and `caption_type` (`insert_block_in_paragraph` makes the box that
-/// caption's float panel), and the float's pending caption state is back.
-pub fn end_caption_box(whatsit: &mut Whatsit) -> Result<()> {
-  // A box in math (a minipage in an `array` cell) leaves its caption to the float, as before: the ids made in math
-  // are the math's own, and the float's must exist when they are made.
-  let in_math = lookup_bool("IN_MATH");
-  let counts = match pop_value(BOX_CAPTION_COUNTS)? {
-    Some(Stored::HashStored(counts)) => counts,
-    _ => stored_map!(),
-  };
-  // A box with two sub-captions (2008.05644: two `\includegraphics` + `\subcaption` pairs in one minipage) is not one
-  // sub-figure: its captions stay its float's, as before.
-  let made_one = |captype: &str| {
-    let count = s!("{CAPTION_COUNT_PREFIX}{captype}");
-    let before = match counts.0.get(&pin(&count)) {
-      Some(Stored::Number(Number(n))) => *n,
-      _ => 0,
-    };
-    lookup_int(&count) - before == 1
-  };
-  if let Some(captype) = caption_box_type().and_then(|captype| {
-    let types = caption_box_types(&captype);
-    let main = types.first().cloned();
-    types.into_iter().find(|captype| {
-      lookup_value(&s!("{captype}_id")).is_some()
-        && (Some(captype) == main.as_ref() || made_one(captype))
-    })
-  }) && !in_math
-  {
-    for part in PENDING_CAPTION_PARTS {
-      if let Some(pending) = remove_value(&s!("{captype}_{part}")) {
-        whatsit.set_property(&s!("caption_{part}"), pending);
-      }
-    }
-    whatsit.set_property("caption_type", Stored::String(pin(&captype)));
-  }
-  if let Some(Stored::HashStored(outer)) = pop_value(BOX_OUTER_PENDING_CAPTIONS)? {
-    for (key, pending) in outer {
-      if !(in_math && with(key, lookup_value).is_some()) {
-        assign_value_sym(key, pending, Some(Scope::Global));
-      }
-    }
-  }
-  Ok(())
-}
-
-/// A sub-float's first opener in its float steps the float's own counter ahead of its caption
-/// (Perl beforeFloat `preincrement`): once per float — not when the last float to close or step was of this
-/// sub-type (`LAST_FLOATTYPE`, set by `after_float` and here) or the float's caption is done.
-pub fn preincrement_float_counter(float_type: &str, main_counter: &str) {
-  let last_type = lookup_value("LAST_FLOATTYPE")
-    .map(|s| s.to_string())
-    .unwrap_or_default();
-  let done_caption = if_condition(&T_CS!("\\iflx@donecaption"))
-    .unwrap_or(None)
-    .unwrap_or(false);
-  if float_type != last_type
-    && !done_caption
-    && let Ok(props) = step_float_counter(main_counter)
-  {
-    let prekey = s!("PREINCREMENTED_{main_counter}");
-    assign_value(&prekey, props, Some(Scope::Global));
-    // A sub-float still open blocks a second step, as caption steps once per float (caption.sty:639-642); Perl sets
-    // `LAST_FLOATTYPE` only at the close (KNOWN_PERL_ERRORS #324; 2502.06601, 2308.06714, 2403.16442, 2008.08136).
-    assign_value(
-      "LAST_FLOATTYPE",
-      Stored::String(pin(float_type)),
-      Some(Scope::Global),
-    );
-  }
-}
 /// Perl: afterFloat (latex_constructs.pool.ltxml L3440-3448)
 /// Rescues caption counters into the whatsit properties.
-/// A sectioning unit in a float's body (an `ltx:inline-sectional-block`, OXIDIZED_DESIGN_DIVERGENCES #189) steps the
-/// section counters the float's id is made within (`idwithin => "section"`), and the float's caption, which comes
-/// after it, would make the id in the unit's context: a `\section` in the first figure of section 1 gave the figure
-/// `S2.F1`. The float's id is fixed first, in its own context, once per float, and its caption takes it
-/// (`\@@add@caption@counters`); the caption still numbers the float, so a figure numbered within sections
-/// reads its section as pdflatex prints it. Repro sectioning-frontmatter/sections_inside_floats_keep_number_id_and_ref.
-pub fn pin_float_id_before_its_sectioning() -> Result<()> {
-  if !lookup_bool("lx@in@float") {
-    return Ok(());
-  }
-  let captype = do_expand(T_CS!("\\@captype"))?.to_string();
-  let key = s!("lx@float@pinned@id@{captype}");
-  // Nothing to fix when the float already has its id: its caption ran (`\iflx@donecaption`), or a sub-float stepped
-  // its counter first (`PREINCREMENTED_<captype>`, which the caption takes, made in the float's own context).
-  if captype.is_empty()
-    || has_value(&key)
-    || has_value(&s!("PREINCREMENTED_{captype}"))
-    || if_condition(&T_CS!("\\iflx@donecaption"))
-      .unwrap_or(None)
-      .unwrap_or(false)
-  {
-    return Ok(());
-  }
-  // The id the caption's step would make now: `\the<counter>@ID` with `\@<counter>@ID` at the counter's next value
-  // (`step_counter`), in a group, so neither the counter nor the definition moves.
-  let counter = lookup_mapping("counter_for_type", &captype)
-    .map(|c| c.to_string())
-    .unwrap_or_else(|| captype.clone());
-  // A float type with no counter has no numbered id to fix.
-  if lookup_register(&s!("\\c@{counter}"), Vec::new())
-    .ok()
-    .flatten()
-    .is_none()
-  {
-    return Ok(());
-  }
-  let next = counter_value(&counter)?.value_of() + 1;
-  bgroup();
-  def_macro(
-    T_CS!(s!("\\@{counter}@ID")),
-    None,
-    Tokens::new(Explode!(next)),
-    None,
-  )?;
-  let id = digest_literal(T_CS!(s!("\\the{counter}@ID")));
-  egroup()?;
-  assign_value(
-    &key,
-    Stored::String(pin(clean_id(&id?.to_string()))),
-    Some(Scope::Global),
-  );
-  Ok(())
-}
-
 pub fn after_float(whatsit: &mut Whatsit) {
   if let Some(Stored::Int(count)) = lookup_value(FLOAT_PARAGRAPHS) {
     set_paragraph_count(count as u64);
   }
-  unwind_caption_boxes();
-  let captype = digest(T_CS!("\\@captype"))
-    .map(|d| d.to_string())
-    .unwrap_or_default();
+  let _ = unwind_caption_boxes();
+  let captype = ending_float_type();
   remove_value(&s!("lx@float@pinned@id@{captype}"));
-  // Perl: AssignValue('PREINCREMENTED_' . $type => undef, 'global');
-  let prekey = s!("PREINCREMENTED_{captype}");
-  remove_value(&prekey);
+  // What a package adds to the float's end (`\end@float`, latex.ltx:17500; subfig.sty:601-612).
+  let end_hook = T_CS!("\\lx@end@float");
+  if lookup_bool(IS_XFLOAT) && has_meaning(&end_hook) {
+    let _ = digest(end_hook);
+  }
   // Perl L3389: $whatsit->setProperty(floatwidth => LookupRegister('\hsize'));
   // Capture \hsize as it stands at the END of the float's digestion (its
   // column/textwidth). `arrange_panels` reads this back from the box in the
@@ -8443,13 +8081,7 @@ pub fn after_float(whatsit: &mut Whatsit) {
   if is_sub_float && lookup_value(&s!("{captype}_tags")).is_some() {
     whatsit.set_property("panel_number", Stored::Bool(true));
   }
-  rescue_caption_counters(&captype, whatsit);
-  restore_pending_caption();
-  assign_value(
-    "LAST_FLOATTYPE",
-    Stored::String(pin(&captype)),
-    Some(Scope::Global),
-  );
+  let _ = end_float_captions(&captype, whatsit);
 }
 /// A sub-float panel's stated width is its body's, never its caption's: subfigure.sty's `\@subfloat` measures the body
 /// (subfigure.sty:232-233 `\setbox\@tempboxa\hbox{#4}\@tempdima=\wd\@tempboxa`) and sets the sub-caption in a
@@ -9448,8 +9080,10 @@ fn arrange_panels(
       continue;
     }
     // A sub-float holding nothing but its number — `\subfloat{\label{…}}`, a label's anchor (2208.08007's
-    // `\labelphantom`) — makes no box: it is no panel and takes no place in a row (a `\label` is a `\write`).
+    // `\labelphantom`) — makes no box: it is no panel, takes no place in a row (a `\label` is a `\write`) and leaves no
+    // space (2008.12750).
     if holds_only_its_number(&child) {
+      document.set_attribute(&mut child, "cssstyle", "margin:0")?;
       continue;
     }
     // (the first panel after a column marker begins a row)
@@ -9478,14 +9112,20 @@ fn arrange_panels(
     }
 
     // Perl L3277-3284: a standalone block on its own row — break first.
-    if is_standalone_panel_name(child_name) && box_panel_width(&child).is_none() && !row.is_empty()
-    {
+    let own_paragraph = child.has_attribute(OWN_PARAGRAPH);
+    let standalone = (is_standalone_panel_name(child_name) && box_panel_width(&child).is_none())
+      || (own_paragraph && columns.last() != Some(&true));
+    if standalone && !row.is_empty() {
       insert_break_before(document, &mut child)?;
       current_width = 0.0;
       row.clear();
     }
 
-    let mut child_width = panel_width(document, &child);
+    let mut child_width = if own_paragraph {
+      hsize
+    } else {
+      panel_width(document, &child)
+    };
     // #6903: a subcaptionbox / subfig \subfloat panel is sized to the full float
     // \hsize (it has no explicit `{width}`), so it would take its own row. When
     // it wraps a single narrower graphic, size it to that graphic so sibling
@@ -9622,7 +9262,7 @@ fn arrange_panels(
       if child_width > 0.0 {
         all_panels.push(child.clone());
       }
-      if is_standalone_panel_name(child_name) && box_panel_width(&child).is_none() {
+      if standalone {
         marker_breaks.extend(break_after_standalone(document, &child)?);
         // The standalone panel is a row of its own, so the next row starts
         // empty. Perl resets `$current_width` here and then adds the panel's
@@ -11083,7 +10723,7 @@ fn collapse_float(document: &mut Document, float: &mut Node) -> Result<()> {
   if inners.len() != 1 {
     return Ok(());
   }
-  let mut inner = inners.into_iter().next().unwrap();
+  let inner = inners.into_iter().next().unwrap();
   // Check captions: collapse only if they don't BOTH have captions (Perl collapseFloat,
   // latex_constructs.pool.ltxml:3444). A float numbered by a phantom caption — its own `ltx:tags`, no
   // `ltx:caption` — is captioned in caption.sty's terms (`\caption@refstepcounter`, caption.sty:392-395):
@@ -11114,6 +10754,19 @@ fn collapse_float(document: &mut Document, float: &mut Node) -> Result<()> {
   if outer_has_caption && inner_has_caption {
     return Ok(());
   }
+  merge_float(document, float, inner)
+}
+
+/// `float` takes the place of its panel `inner`: its attributes, labels, number and content.
+fn merge_float(document: &mut Document, float: &mut Node, mut inner: Node) -> Result<()> {
+  let caption_qname = pin!("ltx:caption");
+  let tags_qname = pin!("ltx:tags");
+  let has_child = |node: &Node, want: SymStr| {
+    node
+      .get_child_elements()
+      .iter()
+      .any(|c| document::get_node_qname(c) == want)
+  };
   // The collapsed float keeps the id of the element that carries its number. An inner float numbered
   // by its caption or by its tags alone — a caption-less longtable's own step, a tabularray tall table
   // whose theme hides the caption — in a float with neither gives the float its id (`S1.T1`, not the
@@ -12888,6 +12541,8 @@ fn makebox_alignment(key: &str) -> &'static str {
 mod bibcite_store;
 mod boxed_entries;
 pub(crate) mod copy_appendix;
+mod float_captions;
+pub use float_captions::*;
 mod heading_number;
 mod note_step;
 mod picture_lets;
@@ -12895,8 +12550,8 @@ pub use bibcite_store::bibcite_defines;
 mod sect01;
 pub(crate) use sect01::make_missing_float_counters;
 pub use sect01::{
-  CLASS_DECLARED, note_document_class, settle_chapter_after_class_load,
-  store_chapter_after_latex_ix_class_load,
+  CLASS_DECLARED, note_document_class, retract_chapter_before_class_load,
+  settle_chapter_after_class_load,
 };
 mod sect02;
 mod sect03;
@@ -12926,6 +12581,7 @@ mod sect10;
 mod sect11;
 mod sect12;
 mod sect13;
+mod theorem_head;
 use reference_math_slots::{
   BindingToken, ReferenceSymbol, reference_math_accent, reference_math_slot,
 };

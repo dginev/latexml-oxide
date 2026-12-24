@@ -459,7 +459,7 @@ pub(in crate::base_utilities) fn load() -> Result<()> {
 
   // \lx@clear@frontmatter{tag}[kv]
   // Remove all pending frontmatter element matching $tag, and role (if given) in keyvals
-  DefPrimitive!("\\lx@clear@frontmatter {} OptionalKeyVals:Frontmatter", sub[(tag, kv)] {
+  DefPrimitive!("\\lx@clear@frontmatter {} OptionalKeyValsWhole:Frontmatter", sub[(tag, kv)] {
     let role = kv.as_ref()
       .and_then(|kv| kv.get_value("role"))
       .map(|v| v.to_string())
@@ -502,7 +502,7 @@ pub(in crate::base_utilities) fn load() -> Result<()> {
   // keys can have
   //   replace (to replace the current entry, if any)
   //   ifnew   (only add if no previous entry)
-  DefPrimitive!("\\lx@add@frontmatter OptionalKeyVals {} OptionalKeyVals {}",
+  DefPrimitive!("\\lx@add@frontmatter OptionalKeyValsWhole {} OptionalKeyValsWhole {}",
     sub[(keys_opt,tag_tks,attrs_opt,tokens)] {
     // Beyond-Perl hardening (OXIDIZED_DESIGN #51; general frontmatter principle,
     // user-directed 2026-07-07): a frontmatter entry with an empty tag or empty
@@ -543,12 +543,12 @@ pub(in crate::base_utilities) fn load() -> Result<()> {
   // creator. (Perl abuses `\lx@add@frontmatter{ltx:creator}[role=cv]{}` for
   // this; we name the intent instead of smuggling it through empty content.)
   // \lx@add@frontmatter@container[keys]{tag}[attributes]
-  DefPrimitive!("\\lx@add@frontmatter@container OptionalKeyVals {} OptionalKeyVals",
+  DefPrimitive!("\\lx@add@frontmatter@container OptionalKeyValsWhole {} OptionalKeyValsWhole",
     sub[(keys_opt,tag_tks,attrs_opt)] {
     queue_add_frontmatter_now(keys_opt.as_ref(), &tag_tks, attrs_opt.as_ref(), None)?;
   });
 
-  DefPrimitive!("\\lx@add@frontmatter@now OptionalKeyVals {} OptionalKeyVals:Frontmatter {}",
+  DefPrimitive!("\\lx@add@frontmatter@now OptionalKeyValsWhole {} OptionalKeyValsWhole:Frontmatter {}",
     sub[(_obsoletekeys, tag_tks, kv, content)] {
     let tag = tag_tks.to_string();
     // (a rehearsal's run notes the entry it would make, as the command a queued one is digested by: a setter inside a
@@ -684,7 +684,7 @@ pub(in crate::base_utilities) fn load() -> Result<()> {
   // It is useful for frontmatter environments, like {abstract}
   // (expanding until \end{abstract} generally gets tangled by contents which expect
   // digestion and side effects).
-  DefPrimitive!("\\lx@add@frontmatter@until {} OptionalKeyVals:Frontmatter DefToken",
+  DefPrimitive!("\\lx@add@frontmatter@until {} OptionalKeyValsWhole:Frontmatter DefToken",
     sub[(tag_tks, kv, end)] {
     let tag = tag_tks.to_string();
     // `\begin{abstract}`'s `env/abstract/begin` runs in its group ahead of `\abstract` (latex.ltx:15354-15362): before
@@ -896,7 +896,7 @@ pub(in crate::base_utilities) fn load() -> Result<()> {
   // \lx@annotate@frontmatter{parenttag}{tag}[options]{content}
   // adds a tag element, containing content, to an appropriate parenttag,
   // according to the attachment criterion in options keyvals.
-  DefPrimitive!("\\lx@annotate@frontmatter {} {} OptionalKeyVals:Frontmatter {}",
+  DefPrimitive!("\\lx@annotate@frontmatter {} {} OptionalKeyValsWhole:Frontmatter {}",
     sub[(parenttag, tag, kv, content)] {
     // Rust-only (OXIDIZED_DESIGN_DIVERGENCES #954): the Cut, placement step 0 for every binding — an affiliation,
     // alternate affiliation or address holding two or more entries led by marks the queued names request is queued
@@ -982,7 +982,7 @@ pub(in crate::base_utilities) fn load() -> Result<()> {
   });
   // (an entry as `\\lx@annotate@frontmatter` queues it, its lines of addresses read, on `@now`; the keys the emitter gives
   // the e-mails the Kind step makes of them, `kind_entry_addresses`' `email_keys`)
-  DefMacro!("\\lx@frontmatter@itemkinded {}{}{} OptionalKeyVals:Frontmatter {}", sub[(parent, tag, email_keys, kv, content)] {
+  DefMacro!("\\lx@frontmatter@itemkinded {}{}{} OptionalKeyValsWhole:Frontmatter {}", sub[(parent, tag, email_keys, kv, content)] {
     let keys = email_keys.to_string();
     let content = kind_entry_addresses(&tag, kv.as_ref(), &content, &keys)?.unwrap_or(content);
     let mut call = vec![T_CS!("\\lx@annotate@frontmatter@now"), T_BEGIN!()];
@@ -1016,7 +1016,7 @@ pub(in crate::base_utilities) fn load() -> Result<()> {
     Ok(Tokens::new(call))
   });
 
-  DefPrimitive!("\\lx@annotate@frontmatter@now {}{} OptionalKeyVals:Frontmatter {}",
+  DefPrimitive!("\\lx@annotate@frontmatter@now {}{} OptionalKeyValsWhole:Frontmatter {}",
     sub[(parenttag_tks, tag_tks, kv, content)] {
     let parenttag = parenttag_tks.to_string();
     let tag = tag_tks.to_string();

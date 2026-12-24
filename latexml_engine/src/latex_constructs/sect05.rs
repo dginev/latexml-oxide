@@ -135,6 +135,18 @@ fn pkgcls_use_this_release(file: &str) -> Result<()> {
   Ok(())
 }
 
+/// Keeps a caller's `code` in `cs` as written, `##` as `##` (latex.ltx:18535-18541 `\toks@{#2}\edef\ds@x{\the\toks@}`:
+/// asl.cls's option bibay3, 2111.15429; aa.cls, 1411.2743).
+pub(super) fn store_code(cs: Token, code: Tokens, scope: Option<Scope>) -> Result<()> {
+  definition::expandable::require_balanced(cs, &code)?;
+  let options = ExpandableOptions {
+    nopack_parameters: true,
+    scope,
+    ..ExpandableOptions::default()
+  };
+  def_macro(cs, None, code, Some(options))
+}
+
 #[rustfmt::skip]
 pub(crate) fn load() -> Result<()> {
   // ======================================================================
@@ -404,7 +416,7 @@ pub(crate) fn load() -> Result<()> {
   DefPrimitive!("\\DeclareOption OptionalMatch:*", sub[(star)] {
     if star.is_some() {
       let code = read_required_arg(ExpansionLevel::Off, "{}")?;
-      DeclareOption!(None, code);
+      store_code(T_CS!("\\default@ds"), code, None)?;
       return Ok(Vec::new());
     }
     let option = read_required_arg(ExpansionLevel::Off, "{}")?;
@@ -414,9 +426,9 @@ pub(crate) fn load() -> Result<()> {
       // latex.ltx:18535-18538 `\@declareoption`: `\DeclareOption{}` defines `\ds@`, not the default handler that an
       // empty name is to a binding's `DeclareOption` (and to Perl's `\DeclareOption`, latex_constructs.pool.ltxml:874).
       push_value("@declaredoptions", "")?;
-      def_macro(T_CS!("\\ds@"), None, code, None)?;
+      store_code(T_CS!("\\ds@"), code, None)?;
     } else {
-      DeclareOption!(option_str, code);
+      store_code(declare_option_cs(&option_str)?, code, None)?;
     }
     Ok(Vec::new())
   });

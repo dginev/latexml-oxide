@@ -291,6 +291,7 @@ for example being table rows or cells arising from an eqnarray.</a:documentation
     <a:documentation>Attributes for \elementref{listingline}</a:documentation>
     <ref name="Common.attributes"/>
     <ref name="Labelled.attributes"/>
+    <ref name="Backgroundable.attributes"/>
   </define>
   <define name="listingline_model">
     <a:documentation>Content model for \elementref{listingline}; Inline.model plus equations</a:documentation>

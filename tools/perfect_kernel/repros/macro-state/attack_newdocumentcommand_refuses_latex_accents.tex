@@ -1,0 +1,16 @@
+% mechanism: boundary of newdocumentcommand_takes_a_plain_tex_name: a plain origin is not enough. LaTeX has `\d`, `\P`, `\S`, `\c`,
+%   `\b`, `\H`, `\u`, `\v`, `\matrix`, `\pmatrix`, `\centerline`, `\dotfill`, `\hrulefill`, … too; our definitions of them carry the
+%   plain origin, so a rule "origin Plain is definable" replaces the accent where TeX keeps it and reports an Error.
+% witness: synthetic (`\newcommand` already does this: 1612.02057, 2209.11059 define `\d`, `\P` so)
+% oracle:  pdflatex 2 `!` (Command '\d' already defined, '\P' too): "ọ ¶"
+% engines: rust MAIN1473 0 errors, the text right
+% expect:  2 errors, as TeX; the kernel's accent and sign
+% status:  RED (MAIN1473) -> GREEN (FATNAMES)
+% row:     errors 2
+% row:     has `<p>ọ ¶</p>`
+\documentclass{article}
+\NewDocumentCommand{\d}{m}{[#1]}
+\NewDocumentCommand{\P}{}{Prob}
+\begin{document}
+\d{o} \P
+\end{document}

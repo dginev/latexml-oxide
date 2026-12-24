@@ -1,0 +1,18 @@
+% Control: `NON_PRINTING_ARGUMENTS` also lists commands whose LAST argument prints (`\textcolor`, `\raisebox`) or that space (`\hspace*`): they are no
+% declarations; only `FONT_DECLARATIONS_WITH_ARGUMENTS` says which command opens a group, the table only how many arguments it takes.
+% shape of: 0706.3729 (`\usefont{…}{…}{…}{…}{No affiliation, …}`) 2608.25427 (`\textcolor`) 1608.04963 (`\hspace*{6mm}`)
+% row: count 4 `role="affiliation"`
+% row: has `<text color="#FF0000">Dept. One</text>`
+% row: has `Dept. Two</contact>`
+% row: has `Dept. Three</contact>`
+% row: has `font="smallcaps">Dept. Four</text></contact>`
+% row: errors 0
+\documentclass{article}
+\usepackage{authblk,color}
+\begin{document}
+\title{T}
+\author{A. Able$^{1}$, B. Bob$^{2}$, C. Cey$^{3}$, D. Dow$^{4}$}
+\affil{\textcolor{red}{$^{1}$Dept. One}\\ \hspace*{2mm}{$^{2}$Dept. Two}\\ $^{3}$\mbox{Dept. Three}\\ $^{4}$\usefont{T1}{cmr}{m}{sc}{Dept. Four}}
+\maketitle
+Body
+\end{document}

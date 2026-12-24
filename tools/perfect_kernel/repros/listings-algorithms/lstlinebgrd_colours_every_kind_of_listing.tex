@@ -1,0 +1,57 @@
+% lstlinebgrd's colour in a style, cleared by `{}`, by a printed number from 10, in an input file, on an escape, a literate and an empty line,
+% on a wrapped line, on a listing's own background; none on `\lstinline` or on a listing that sets none.
+% witness: 2203.13474 (the key in `\lstset` and as an option)
+% oracle:  pdflatex 0 errors; a1, a2 / c2 / f2, f3 / d1, "", d3 / e1 / h1, h2 (white on grey) have a bar; b1, b2, c1, e2, "g h", j1 none
+% engines: rust MAIN1549: 0 errors, 1 warning (unknown KeyVals key 'linebackgroundcolor'), no colour; Perl not run
+% expect:  11 coloured lines (a wrapped line is coloured whole; TeX paints its first piece)
+% status:  FIXED (RED on MAIN1549)
+% row:     errors 0
+% row:     warnings 0
+% row:     count 11 `<listingline backgroundcolor=`
+% row:     count 1 `<listingline backgroundcolor="#FFFF00"`
+% row:     count 1 `<listingline backgroundcolor="#FFFFB3"`
+% row:     count 1 `<listingline backgroundcolor="#FFEEDD"`
+% row:     count 2 `<listingline backgroundcolor="#FFCCCC"`
+% row:     count 3 `<listingline backgroundcolor="#E6FFE6"`
+% row:     count 1 `<listingline backgroundcolor="#E6E6E6"`
+% row:     count 2 `<listingline backgroundcolor="#FFFFFF"`
+\documentclass{article}
+\usepackage{lstlinebgrd}
+\lstdefinestyle{hl}{basicstyle=\ttfamily\color{blue},linebackgroundcolor={\ifnum\value{lstnumber}=2\color{yellow!30}\fi}}
+\begin{filecontents*}[overwrite]{\jobname-code.txt}
+f1
+f2
+f3
+\end{filecontents*}
+\begin{document}
+\begin{lstlisting}[style=hl]
+a1
+a2
+\end{lstlisting}
+\begin{lstlisting}[style=hl,linebackgroundcolor={}]
+b1
+b2
+\end{lstlisting}
+\begin{lstlisting}[firstnumber=10,numbers=left,linebackgroundcolor={\ifnum\value{lstnumber}>10\color[HTML]{FFEEDD}\fi}]
+c1
+c2
+\end{lstlisting}
+\lstinputlisting[linebackgroundcolor={\color{red!20}},firstline=2]{\jobname-code.txt}
+\begin{lstlisting}[escapechar=|,literate={->}{{$\to$}}1,linebackgroundcolor={\color{green!10}}]
+d1 -> |\textbf{x}|
+
+d3
+\end{lstlisting}
+\begin{lstlisting}[breaklines,linebackgroundcolor={\ifodd\value{lstnumber}\color{gray!20}\else\color{white}\fi}]
+e1 long long long long long long long long long long long long long long long long long long long long long long long long
+e2
+\end{lstlisting}
+\lstinline[linebackgroundcolor=\color{red}]{g h}
+\begin{lstlisting}[backgroundcolor=\color{gray!10},linebackgroundsep=2pt,linebackgroundwidth=3cm,linebackgroundcolor={\color{white}}]
+h1
+h2
+\end{lstlisting}
+\begin{lstlisting}
+j1
+\end{lstlisting}
+\end{document}

@@ -1,0 +1,24 @@
+% witness: 2501.12113, 2601.08749, 2604.16949, 2001.05929, 1602.02673, 2303.15806, 2105.02599
+% oracle:  pdflatex 0 errors: AB under a right arrow, CD under a left arrow, EF over a right arrow
+% engines: rust MAIN1453 Fatal:Stomach:Recursion (tokens on stack: \mathchoice), empty paragraph; perl undefined
+%          \overarrow@, 3 errors
+% expect:  0 errors, 0 warnings; one arrow on each body, in amsmath's own markup (amsmath.sty:983-1006 stacks the given
+%          fill and never calls \overrightarrow)
+% row:     errors 0
+% row:     count 1 `role="OVERACCENT" stretchy="true">→</XMTok>`
+% row:     count 1 `role="OVERACCENT" stretchy="true">←</XMTok>`
+% row:     count 1 `role="UNDERACCENT" stretchy="true">→</XMTok>`
+% row:     has `(E * F)`
+% status:  GREEN
+\documentclass{article}
+\usepackage{amsmath}
+\makeatletter
+\newcommand{\myfill@}{\arrowfill@\relbar\relbar\rightarrow}
+\newcommand{\mylfill@}{\arrowfill@\leftarrow\relbar\relbar}
+\renewcommand{\overrightarrow}{\mathpalette{\overarrow@\myfill@}}
+\renewcommand{\overleftarrow}{\mathpalette{\overarrow@\mylfill@}}
+\renewcommand{\underrightarrow}{\mathpalette{\underarrow@\myfill@}}
+\makeatother
+\begin{document}
+$\overrightarrow{AB}$ and $\overleftarrow{CD}$ and $\underrightarrow{EF}$.
+\end{document}

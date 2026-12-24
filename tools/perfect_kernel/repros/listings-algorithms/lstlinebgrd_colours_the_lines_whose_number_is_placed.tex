@@ -1,0 +1,39 @@
+% lstlinebgrd paints from `\lst@PlaceNumber` (lstlinebgrd.sty:30-38), which listings calls only on every `stepnumber`th line and not on a blank one
+% under `numberblanklines=false` (lstmisc.sty:1257-1272), with `numbers=none` too.
+% witness: none known (synthetic)
+% oracle:  pdflatex 0 errors; yellow: lines 1 and 6; 1 and 3; 1 and 3 (no numbers); none (`stepnumber=0`)
+% engines: rust ALGOPENr0: every line yellow; MAIN1549: 1 warning, no colour
+% expect:  6 yellow lines of 15
+% status:  FIXED (RED on ALGOPENr0)
+% row:     errors 0
+% row:     warnings 0
+% row:     count 15 `<listingline`
+% row:     count 6 `<listingline backgroundcolor="#FFFF00"`
+\documentclass{article}
+\usepackage{listings,lstlinebgrd}
+\lstset{linebackgroundcolor={\color{yellow}}}
+\begin{document}
+\begin{lstlisting}[numbers=left,stepnumber=5]
+a
+b
+c
+d
+e
+f
+\end{lstlisting}
+\begin{lstlisting}[numbers=left,numberblanklines=false]
+a
+
+c
+\end{lstlisting}
+\begin{lstlisting}[stepnumber=2]
+a
+b
+c
+\end{lstlisting}
+\begin{lstlisting}[stepnumber=0]
+a
+b
+c
+\end{lstlisting}
+\end{document}

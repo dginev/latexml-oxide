@@ -357,6 +357,23 @@ struct WatchedCall {
   stored:   bool,
 }
 
+/// Perl Core/Definition/Expandable.pm:35: FATAL if the expansion is unbalanced (mismatched {/}). An Error-and-store-as-is
+/// let jarticle.cls:94-97's `\ds@tate` (an ISO-2022-JP byte pair whose `%` eats `\message`'s closing brace) proceed into
+/// japanese-otf's kanji scanners, an aperiodic 250 s `\advance` loop the cycle guard cannot see (platexcheat
+/// sample/platexsheet; Perl aborts in 1.3 s). Fatal stays Fatal. Guard:
+/// `perfect_kernel_batch56::unbalanced_expansion_is_fatal`. [`Expandable::new`] calls it for the bodies it packs; whoever
+/// stores a document's code unpacked calls it first (a binding's literal body may be unbalanced, as Perl's string is).
+pub fn require_balanced(cs: Token, expansion: &Tokens) -> Result<()> {
+  if !expansion.is_balanced() {
+    Fatal!(
+      Stomach,
+      Misdefined,
+      s!("Expansion of '{}' has unbalanced {{}}", cs)
+    );
+  }
+  Ok(())
+}
+
 impl Expandable {
   /// Can a watch that is on see this call at all ([`crate::definition::origin::call_watch`])? [`Self::watched_call`] says
   /// what it observes, on a cold path.
@@ -805,22 +822,8 @@ impl Expandable {
     if !traits.nopack_parameters
       && let Some(ExpansionBody::Tokens(expansion_tokens)) = expansion_opt
     {
-      // Perl Core/Definition/Expandable.pm:35: FATAL if the expansion is
-      // unbalanced (mismatched {/}). An Error-and-store-as-is let
-      // jarticle.cls:94-97's `\ds@tate` (an ISO-2022-JP byte pair whose `%`
-      // eats `\message`'s closing brace) proceed into japanese-otf's kanji
-      // scanners, an aperiodic 250 s `\advance` loop the cycle guard cannot
-      // see (platexcheat sample/platexsheet; Perl aborts in 1.3 s). Fatal
-      // stays Fatal. Guard: `perfect_kernel_batch56::unbalanced_expansion_is_fatal`.
-      if !expansion_tokens.is_balanced() {
-        Fatal!(
-          Stomach,
-          Misdefined,
-          s!("Expansion of '{}' has unbalanced {{}}", cs)
-        );
-      } else {
-        expansion_opt = Some(ExpansionBody::Tokens(expansion_tokens.pack_parameters()?));
-      }
+      require_balanced(cs, &expansion_tokens)?;
+      expansion_opt = Some(ExpansionBody::Tokens(expansion_tokens.pack_parameters()?));
     }
     let has_cc_arg = match expansion_opt {
       Some(ExpansionBody::Tokens(ref tks)) => tks

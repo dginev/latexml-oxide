@@ -1,0 +1,29 @@
+% witness: shape of: 2411.17966
+% oracle:  pdflatex (TL 2025) 0 `!`; "See 1a, 1b, 2, 2a, 2b."
+% engines: rust MAIN1541 = "1b, 1b, 1, 1c, 1d"; the first round = a and b on a table with no number
+% status:  RED (MAIN1541) -> GREEN (FLOATCAPS)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `labels="LABEL:a" xml:id="S0.T1.st1"`
+% row:     has `labels="LABEL:b" xml:id="S0.T1.st2"`
+% row:     has `labels="LABEL:c" `
+% row:     has `labels="LABEL:d" `
+% row:     count 1 `<tag role="refnum">1a</tag>`
+% row:     count 1 `<tag role="refnum">1b</tag>`
+% row:     count 1 `<tag role="refnum">2a</tag>`
+% row:     count 1 `<tag role="refnum">2b</tag>`
+\documentclass{article}
+\usepackage{subcaption}
+\begin{document}
+\begin{table}
+\subcaption{One}\begin{tabular}{l}A\end{tabular}\label{a}
+
+\subcaption{Two}\begin{tabular}{l}B\end{tabular}\label{b}
+\end{table}
+\begin{table}
+\caption{Main.}\label{m}
+\begin{minipage}{.4\linewidth}\subcaption{Three}\begin{tabular}{l}C\end{tabular}\label{c}\end{minipage}
+\begin{minipage}{.4\linewidth}\subcaption{Four}\begin{tabular}{l}D\end{tabular}\label{d}\end{minipage}
+\end{table}
+See \ref{a}, \ref{b}, \ref{m}, \ref{c}, \ref{d}.
+\end{document}

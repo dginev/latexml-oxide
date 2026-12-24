@@ -1,0 +1,21 @@
+% The same wrapper with `\REQUIRE` for the first line.
+% witness: 1604.02499 (also 2305.17505, 2401.13933, 2405.06963)
+% oracle:  pdflatex 0 errors; "Require: a number", "1: x = 1"
+% engines: rust MAIN1549: 0 errors, 0 warnings; Perl 0.8.8, raw styles: 0 errors
+% expect:  0 errors; two lines
+% status:  GREEN (MAIN1549; no-regression control)
+% row:     errors 0
+% row:     warnings 0
+% row:     count 2 `<listingline`
+% row:     has `<tag><text font="bold">Require:</text></tag>`
+% row:     has `text="x = 1"`
+\documentclass{article}
+\usepackage{algorithmic}
+\begin{document}
+\begin{center}
+\begin{algorithmic}[1]
+\REQUIRE a number
+\STATE $x=1$
+\end{algorithmic}
+\end{center}
+\end{document}

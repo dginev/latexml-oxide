@@ -1,0 +1,16 @@
+% mechanism: as newdocumentcommand_takes_a_plain_tex_name, for the forms the item does not name: `\ProvideDocumentCommand` keeps our
+%   `\eqalign`, `\NewExpandableDocumentCommand` refuses `\proclaim`; `\ProvideDocumentCommand{\P}` must go on keeping LaTeX's sign.
+% witness: synthetic (neighbour of 2610.08347)
+% oracle:  pdflatex 0 `!`: "A [a] and (b), ¶."
+% engines: rust MAIN1473 2 E (`\proclaim` already defined, …), "[a]" lost
+% expect:  0 errors; the document's two definitions, the kernel's `\P`
+% status:  RED (MAIN1473) -> GREEN (FATNAMES)
+% row:     errors 0
+% row:     has `<p>A [a] and (b), ¶.</p>`
+\documentclass{article}
+\ProvideDocumentCommand{\eqalign}{m}{[#1]}
+\NewExpandableDocumentCommand{\proclaim}{m}{(#1)}
+\ProvideDocumentCommand{\P}{}{Prob}
+\begin{document}
+A \eqalign{a} and \proclaim{b}, \P.
+\end{document}

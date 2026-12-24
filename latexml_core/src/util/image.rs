@@ -20,7 +20,12 @@ use crate::{
   whatsit::Whatsit,
 };
 
+mod svg;
 mod window;
+pub use svg::{
+  read_svg_root_tag, svg_attr_value, svg_implied_view_box, svg_number, svg_root_tag,
+  with_svg_root_attrs, xml_start_tag,
+};
 pub use window::{crop_window, graphicx_ops_for, graphicx_ops_of_candidates, is_crop};
 
 /// Perl: `image_candidates($path)` (Util::Image L43-57).
@@ -111,9 +116,10 @@ fn image_candidates_with(path: &str, fallbacks: bool) -> String {
   let outside_absolute = confined
     && crate::util::pathname::is_absolute(path)
     && !crate::util::pathname::read_allowed(path);
-  let relative_name = match path.strip_prefix('/') {
-    Some(rest) if !(crate::util::pathname::read_allowed(path) && Path::new(path).exists()) => rest,
-    _ => path,
+  let relative_name = if crate::util::pathname::read_allowed(path) && Path::new(path).exists() {
+    path
+  } else {
+    path.trim_start_matches('/')
   };
 
   // Confined, a directory outside the roots is never listed; a name all of whose directories are is refused when it
@@ -268,14 +274,17 @@ fn image_candidates_with(path: &str, fallbacks: bool) -> String {
 
   // Beyond Perl (OXIDIZED_DESIGN_DIVERGENCES #882): a name with a graphics extension that names no file anywhere
   // (`\includegraphics{recomb.eps}` where the author ran epstopdf and shipped only `recomb.pdf`) is retried under its
-  // base name, its files of a graphics type the candidates, as post's `find_graphic_file` (latexml_post graphics.rs)
+  // base name, its files of a graphics type the candidates, as post's `search_graphic_file` (latexml_post graphics.rs)
   // already finds the image: so the digestion-time sizer reads the real file and a sub-figure panel has its width
   // (1408.2843 Fig 1-2, 1503.04804 Fig 3; KNOWN_PERL_ERRORS #1137, where Perl's Image.pm:43-56 and post both lose it). A
-  // requested file that exists, on the search paths or in the texmf tree, is found above and stays the only one.
+  // requested file that exists, on the search paths or in the texmf tree, is found above and stays the only one, unless
+  // no reader knows it (`x.tikz` without tikzscale): then the files of its base name may stand in for it.
+  let unknown = has_extension
+    && !candidates.is_empty()
+    && !(candidates.iter()).any(|found| is_graphic(&resolve_candidate(found, &source_dir)));
   if fallbacks
     && !refused
-    && candidates.is_empty()
-    && has_graphics_extension(&name)
+    && (unknown || candidates.is_empty() && has_graphics_extension(&name))
     && path.ends_with(&name)
     && let Some(stem) = Path::new(&name)
       .file_stem()
@@ -283,7 +292,7 @@ fn image_candidates_with(path: &str, fallbacks: bool) -> String {
     && !stem.is_empty()
   {
     let base = format!("{}{stem}", &path[..path.len() - name.len()]);
-    candidates = image_candidates_with(&base, false)
+    let mut twins: Vec<String> = image_candidates_with(&base, false)
       .split(',')
       .filter(|found| {
         let found_name = found.rsplit('/').next().unwrap_or(found);
@@ -294,7 +303,20 @@ fn image_candidates_with(path: &str, fallbacks: bool) -> String {
       })
       .map(str::to_string)
       .collect();
-    in_graphics_type_order(&mut candidates);
+    in_graphics_type_order(&mut twins);
+    candidates.extend(twins);
+  }
+
+  // What an earlier run wrote into its destination is no file of the author's (converting in place).
+  if candidates.len() > 1 {
+    let author: Vec<String> = candidates
+      .iter()
+      .filter(|c| !is_own_output(&resolve_candidate(c, &source_dir)))
+      .cloned()
+      .collect();
+    if !author.is_empty() {
+      candidates = author;
+    }
   }
 
   // Deduplicate while preserving order
@@ -309,6 +331,32 @@ fn image_candidates_with(path: &str, fallbacks: bool) -> String {
   // back to the raw path here, emitting `candidates="missing.png"` where Perl
   // emits no candidates at all. Return empty to match.
   candidates.join(",")
+}
+
+/// State key: the files that an earlier run wrote into the destination directory, as the system names them. The front
+/// end that knows the destination fills it.
+const OWN_OUTPUTS: &str = "OWN_OUTPUTS";
+
+/// Tell the image search which files an earlier run wrote ([`image_candidates`] leaves them out).
+pub fn set_own_outputs(files: impl IntoIterator<Item = PathBuf>) {
+  state::remove_value(OWN_OUTPUTS);
+  for file in files {
+    if let Ok(file) = file.canonicalize() {
+      let _ = state::push_value(OWN_OUTPUTS, stored_path(&file));
+    }
+  }
+}
+
+fn stored_path(path: &Path) -> Stored { Stored::from(path.to_string_lossy().into_owned()) }
+
+fn is_own_output(path: &Path) -> bool {
+  state::with_vecdeque(OWN_OUTPUTS, |own| {
+    own.is_some_and(|own| {
+      path
+        .canonicalize()
+        .is_ok_and(|path| own.contains(&stored_path(&path)))
+    })
+  })
 }
 
 /// The files one image search found, by how each matches the image's name ([`image_candidate_lists`]).
@@ -768,7 +816,8 @@ pub fn apply_graphicx_ops(
   units_per_bp: f64,
   quantize: bool,
 ) -> (f64, f64) {
-  let round = |v: f64| if quantize { v.ceil() } else { v };
+  // (a hair over a whole pixel is that pixel, as in `graphicx_crop_rect`)
+  let round = |v: f64| if quantize { (v - 1e-6).ceil() } else { v };
   for op in ops {
     match *op {
       GraphicxOp::Page(_) | GraphicxOp::Reflect => {},
@@ -914,22 +963,22 @@ pub fn graphicx_crop_rect(
   ))
 }
 
-/// A raster's own resolution in dots per inch, `(x, y)`, as pdfTeX reads it
-/// to size an image: a PNG's `pHYs` chunk (unit 1 is per metre), rounded to
-/// whole dpi, or a JPEG's density from the segment right after SOI
-/// (`jpeg_resolution_dpi`) — pdflatex measures an 11811 px/m PNG at 300 dpi
-/// and a 118 px/cm JPEG at 299. `None` when the file states none, only an aspect ratio (unit 0), or one pdfTeX ignores
-/// for a raster of `pixels` (width, height; `pdftex_raster_resolution`): pdfTeX then takes `\pdfimageresolution`
-/// ([`raster_sizing_dpi`]). Reads the head only: both come before the pixels.
-pub fn raster_resolution_dpi(path: &str, pixels: (f64, f64)) -> Option<(f64, f64)> {
-  pdftex_raster_resolution(path, pixels).ok()
+/// The resolution pdfTeX sizes a raster of `pixels` (width, height) at, in dots per inch, as `\pdfximage` does
+/// (pdftex.web:34488-34515): its own, a PNG's `pHYs` chunk (unit 1 is per metre) rounded to whole dpi or a JPEG's
+/// density from the segment right after SOI (`jpeg_resolution_dpi`) — pdflatex measures an 11811 px/m PNG at 300 dpi and
+/// a 118 px/cm JPEG at 299 —, unless it states none, only an aspect ratio (unit 0), or one pdfTeX ignores
+/// (`pdftex_raster_resolution`); else `\pdfimageresolution` ([`pdf_image_resolution`]), with pdfTeX's Warning, when
+/// `warn`, if it ignores one the file states. Reads the head only: both come before the pixels.
+pub fn raster_sizing_dpi(path: &str, pixels: (f64, f64), warn: bool) -> (f64, f64) {
+  resolution_or_default(path, pdftex_raster_resolution(path, pixels), warn)
 }
 
-/// The resolution pdfTeX sizes a raster of `pixels` at, as `\pdfximage` does (pdftex.web:34488-34515): its own
-/// ([`raster_resolution_dpi`]), else `\pdfimageresolution` ([`pdf_image_resolution`]), with pdfTeX's Warning, when
-/// `warn`, if it ignores one the file states.
-pub fn raster_sizing_dpi(path: &str, pixels: (f64, f64), warn: bool) -> (f64, f64) {
-  pdftex_raster_resolution(path, pixels).unwrap_or_else(|ignored| {
+fn resolution_or_default(
+  path: &str,
+  stated: Result<(f64, f64), Option<&'static str>>,
+  warn: bool,
+) -> (f64, f64) {
+  stated.unwrap_or_else(|ignored| {
     if let Some(why) = ignored.filter(|_| warn) {
       Warn!(
         "unexpected",
@@ -940,6 +989,20 @@ pub fn raster_sizing_dpi(path: &str, pixels: (f64, f64), warn: bool) -> (f64, f6
     let res = pdf_image_resolution();
     (res, res)
   })
+}
+
+/// The resolution a graphic's raster is shown at, in the engine's box and in post: [`raster_sizing_dpi`], but one that
+/// states less than 10 dpi on both axes is a slip and is ignored with pdfTeX's Warning (cond-mat/0201163's 201 px JPEGs
+/// at 1 dpi, 19,296 px wide; DG 2026-12-11). 2409.11430's icon states 31x3 dpi and means it.
+pub fn graphic_dpi(path: &str, pixels: (f64, f64), warn: bool) -> (f64, f64) {
+  let stated = pdftex_raster_resolution(path, pixels).and_then(|(x, y)| {
+    if x < 10.0 && y < 10.0 {
+      Err(Some("implausibly small"))
+    } else {
+      Ok((x, y))
+    }
+  });
+  resolution_or_default(path, stated, warn)
 }
 
 /// The resolution the raster at `path` states, if pdfTeX keeps it for its `(x, y)` pixels (pdftex.web:34488-34505, in
@@ -965,13 +1028,25 @@ fn pdftex_raster_resolution(
 }
 
 /// `\pdfimageresolution` as pdftex.web:34511-34515 applies it to a raster stating no usable resolution: the register
-/// clamped to 0..65535, and 72 dpi when that is 0 (`ext_xn_over_d(one_hundred_inch, x, 7200)`).
+/// clamped to 0..65535, and 72 dpi when that is 0 (`ext_xn_over_d(one_hundred_inch, x, 7200)`). In post, once the
+/// engine's registers are gone, what [`set_image_resolution`] kept of it.
 pub fn pdf_image_resolution() -> f64 {
   let res = match state::lookup_register_quiet("\\pdfimageresolution") {
-    Some(crate::RegisterValue::Number(n)) => n.0.clamp(0, 65535),
-    _ => 72,
+    Some(crate::RegisterValue::Number(n)) => n.0.clamp(0, 65535) as f64,
+    _ => state::lookup_float(IMAGE_RESOLUTION).map_or(72.0, |res| res.0),
   };
-  if res > 0 { res as f64 } else { 72.0 }
+  if res > 0.0 { res } else { 72.0 }
+}
+
+const IMAGE_RESOLUTION: &str = "PDF_IMAGE_RESOLUTION";
+
+/// Keep the document's [`pdf_image_resolution`] for post ([`crate::PostStateValues`]).
+pub fn set_image_resolution(res: f64) {
+  state::assign_value(
+    IMAGE_RESOLUTION,
+    crate::common::float::Float(res),
+    Some(state::Scope::Global),
+  );
 }
 
 /// What a graphic file holds, by its first bytes: drawn (PDF, PostScript), so a converter renders it at a density, or
@@ -985,12 +1060,18 @@ pub enum GraphicContent {
 
 /// [`GraphicContent`] of the file at `path`, whatever its name (a PDF or EPS saved as `.pstex`, cond-mat0603250's
 /// `loop.pstex`); `None` when the head is none of them (a compressed `.eps.gz` among them).
-pub fn graphic_content(path: &Path) -> Option<GraphicContent> {
+pub fn graphic_content(path: &Path) -> Option<GraphicContent> { content_of_head(&file_head(path)?) }
+
+/// The first bytes of the file at `path`, enough for [`content_of_head`].
+fn file_head(path: &Path) -> Option<Vec<u8>> {
   use std::io::Read;
-  let mut head = [0u8; 12];
-  let mut file = open_file_resilient(path)?;
-  let n = file.read(&mut head).ok()?;
-  let head = &head[..n];
+  let mut head = vec![0u8; 12];
+  let n = open_file_resilient(path)?.read(&mut head).ok()?;
+  head.truncate(n);
+  Some(head)
+}
+
+fn content_of_head(head: &[u8]) -> Option<GraphicContent> {
   if head.starts_with(b"%PDF") {
     Some(GraphicContent::Pdf)
   } else if is_postscript_head(head) {
@@ -1014,7 +1095,7 @@ fn is_postscript_head(head: &[u8]) -> bool {
   head.starts_with(b"%!") || head.starts_with(b"%%") || head.starts_with(b"\xc5\xd0\xd3\xc6")
 }
 
-/// The resolution [`raster_resolution_dpi`] checks, as the file states it.
+/// The resolution [`pdftex_raster_resolution`] checks, as the file states it.
 fn stated_raster_resolution(path: &str) -> Option<(f64, f64)> {
   use std::io::Read;
   let mut bytes = Vec::new();
@@ -1161,25 +1242,94 @@ fn natural_size(path: &Path, page: u32) -> Option<Natural> {
   }
 }
 
-/// The natural size of the first of `candidates` (comma-joined, resolved against `source_dir`) whose size can be read,
-/// whatever its type: the candidates come in TeX's order (`in_graphics_type_order`, pdftex.def's `\Gin@extensions`),
-/// so beside `fig.pdf` an extensionless `fig`'s size is the `.pdf`'s, as pdflatex reads it, not a `fig.ps`'s further
-/// down the list, and beside `q.eps` a `q.png` before it is the graphic; Perl's sizer stops at the first candidate it
-/// can read too (Util/Image.pm:259-272, `return … if $w`). The box (`image_graphicx_sizer`) and the natural `cssstyle`
-/// (`natural_display_size_pt_of_candidates`) both read this one, so the `cssstyle` is the size pdflatex prints the
-/// graphic at (review rev78z finding 1). Post may render another candidate — it picks by desirability
-/// (latexml_post/src/graphics.rs:321-371) —, at that size: 2107.02597's 640x480 png at its eps's 36.135em x 25.294em,
-/// about 7 % out of proportion (a SYNC row).
-fn first_natural_size(candidates: &str, source_dir: &str, page: u32) -> Option<(Natural, PathBuf)> {
-  candidates.split(',').find_map(|candidate| {
-    let candidate = candidate.trim();
-    // (judged as opened: the candidate is a lexical form of the file the search judged)
-    let path = resolve_candidate(candidate, source_dir);
-    (!candidate.is_empty() && crate::util::pathname::read_allowed(&path.to_string_lossy()))
-      .then(|| natural_size(&path, page))
-      .flatten()
-      .map(|natural| (natural, path))
+/// The files among `files` (in TeX's order, `in_graphics_type_order`) that can be the graphic: first the one TeX takes,
+/// which the box measures and post draws, then its stand-ins. A file no reader sizes (an empty PDF) gives way to a sized
+/// one, with a Warning, once a file, when `warn`; one that is no graphic (`grid.pdf_tex`, 1907.12308) is only taken alone.
+pub fn graphic_files(
+  files: impl IntoIterator<Item = PathBuf>,
+  options: &str,
+  warn: bool,
+) -> Vec<PathBuf> {
+  let files: Vec<PathBuf> = files
+    .into_iter()
+    .filter(|file| crate::util::pathname::read_allowed(&file.to_string_lossy()) && file.is_file())
+    .collect();
+  let named = files.first().cloned();
+  let (graphics, others): (Vec<PathBuf>, Vec<PathBuf>) =
+    files.into_iter().partition(|file| is_graphic(file));
+  let mut files = if graphics.is_empty() {
+    others
+  } else {
+    graphics
+  };
+  if files.len() > 1 {
+    let page = graphicx_page(options);
+    let sized = files
+      .iter()
+      .position(|file| natural_size(file, page).is_some());
+    files[..=sized.unwrap_or(0)].rotate_right(1);
+  }
+  if warn
+    && let (Some(named), Some(shown)) = (named, files.first())
+    && named != *shown
+  {
+    let given = s!("graphic_gave_way:{}", named.display());
+    if !state::lookup_bool(&given) {
+      state::assign_value(&given, true, Some(state::Scope::Global));
+      Warn!(
+        "unexpected",
+        "image",
+        s!(
+          "no size can be read from {}; {} is shown in its place",
+          named.display(),
+          shown.display()
+        )
+      );
+    }
+  }
+  files
+}
+
+/// Whether `file` is a graphic, by its name or, under any other name (MetaPost's `fig.1`, a `.foo` declared by
+/// `\DeclareGraphicsRule`), by its first bytes. TeX's own comments open with `%%` or `%!TEX` too (a `.pgf`, a `.tex`, a
+/// `.bb`): under a foreign name only `%!PS`, a bare `%!` or a DOS EPS header is PostScript.
+pub fn is_graphic(file: &Path) -> bool {
+  is_graphics_type(file)
+    || file_head(file).is_some_and(|head| match content_of_head(&head) {
+      Some(GraphicContent::PostScript) => [&b"%!PS"[..], b"%!\n", b"%!\r", b"\xc5\xd0\xd3\xc6"]
+        .iter()
+        .any(|start| head.starts_with(start)),
+      content => content.is_some(),
+    })
+}
+
+/// Whether the name of `file` says a graphics type: an extension a driver or post reads, or none at all.
+pub fn is_graphics_type(file: &Path) -> bool {
+  const POST_TYPES: [&str; 4] = ["epsi", "epsf", "postscript", "ai"];
+  file.extension().is_none_or(|ext| {
+    has_graphics_extension(&file.to_string_lossy())
+      || POST_TYPES.iter().any(|t| ext.eq_ignore_ascii_case(t))
   })
+}
+
+/// The first of [`graphic_files`] among `candidates` (comma-joined, resolved against `source_dir`).
+fn shown_graphic(candidates: &str, source_dir: &str, options: &str, warn: bool) -> Option<PathBuf> {
+  let files = candidates
+    .split(',')
+    .map(str::trim)
+    .filter(|candidate| !candidate.is_empty())
+    .map(|candidate| resolve_candidate(candidate, source_dir));
+  graphic_files(files, options, warn).into_iter().next()
+}
+
+/// [`natural_size`] of the graphic `candidates` show ([`shown_graphic`], with its Warning), and its file.
+fn shown_natural_size(
+  candidates: &str,
+  source_dir: &str,
+  options: &str,
+) -> Option<(Natural, PathBuf)> {
+  let path = shown_graphic(candidates, source_dir, options, true)?;
+  natural_size(&path, graphicx_page(options)).map(|natural| (natural, path))
 }
 
 /// The page graphicx's `page=N` names, 1 without it: the page pdfTeX sizes (graphicx.sty `\Gin@page`).
@@ -1206,20 +1356,14 @@ pub fn postscript_boxes_of_candidates(candidates: &str) -> Option<PostScriptBoxe
   })
 }
 
-/// Whether the first of `candidates` that can be read is a PostScript file that states no box, or an empty one
-/// ([`read_postscript_size_bp`]): only its caller's corners say what to draw.
+/// Whether `candidates` show a PostScript file that states no box, or an empty one ([`read_postscript_size_bp`]): only
+/// its caller's corners say what to draw.
 pub fn is_postscript_without_size(candidates: &str) -> bool {
   let source_dir = state::lookup_string("SOURCEDIRECTORY");
-  candidates
-    .split(',')
-    .map(str::trim)
-    .filter(|candidate| !candidate.is_empty())
-    .map(|candidate| resolve_candidate(candidate, &source_dir))
-    .filter(|path| crate::util::pathname::read_allowed(&path.to_string_lossy()))
-    .find_map(|path| Some((graphic_content(&path)?, path)))
-    .is_some_and(|(content, path)| {
-      matches!(content, GraphicContent::PostScript) && read_postscript_size_bp(&path).is_none()
-    })
+  shown_graphic(candidates, &source_dir, "", false).is_some_and(|path| {
+    graphic_content(&path) == Some(GraphicContent::PostScript)
+      && read_postscript_size_bp(&path).is_none()
+  })
 }
 
 /// The property `image_graphicx_sizer` marks a graphic's box with: its size is the image's under its keys, as
@@ -1252,11 +1396,10 @@ fn size_graphic(whatsit: &mut Whatsit, stated: Option<(f64, f64)>) {
     .map(|c| c.to_string())
     .unwrap_or_default();
 
-  // The first candidate whose size can be read decides, whatever its type (`first_natural_size`).
   let source_dir = state::lookup_string("SOURCEDIRECTORY");
   let natural = match stated {
     Some((width, height)) => Some((Natural::Points(width, height), PathBuf::new())),
-    None => first_natural_size(&candidates, &source_dir, graphicx_page(&options)),
+    None => shown_natural_size(&candidates, &source_dir, &options),
   };
 
   let (nw_pt, nh_pt) = match natural {
@@ -1303,7 +1446,7 @@ fn size_graphic(whatsit: &mut Whatsit, stated: Option<(f64, f64)>) {
       );
       let first = !state::lookup_bool(&read);
       state::assign_value(&read, true, Some(state::Scope::Global));
-      let (x, y) = raster_sizing_dpi(&path, (w, h), first);
+      let (x, y) = graphic_dpi(&path, (w, h), first);
       (w * 72.27 / x, h * 72.27 / y)
     },
     Some((Natural::Points(w, h), _)) => (w, h),
@@ -1715,10 +1858,9 @@ pub fn natural_display_size_pt(path: &Path) -> Option<(f64, f64)> {
   }
 }
 
-/// [`natural_display_size_pt`] of the candidate the box is sized from: the first
-/// of a comma-joined `candidates` string (the `<ltx:graphics candidates=…>`
-/// attribute, resolved against `source_dir`) that any reader sizes
-/// (`first_natural_size`), `None` when that one is a raster — so a `q.png`
+/// [`natural_display_size_pt`] of the candidate the box is sized from
+/// (`shown_natural_size` of the `<ltx:graphics candidates=…>` attribute,
+/// resolved against `source_dir`), `None` when that one is a raster — so a `q.png`
 /// before a `q.eps` gives no `em` size, as any raster does, rather than the
 /// eps's size for the png pdflatex prints (review rev78z finding 1).
 pub fn natural_display_size_pt_of_candidates(
@@ -1734,7 +1876,7 @@ pub fn natural_display_size_pt_under(
   source_dir: &str,
   options: &str,
 ) -> Option<(f64, f64)> {
-  match first_natural_size(candidates, source_dir, graphicx_page(options))?.0 {
+  match shown_natural_size(candidates, source_dir, options)?.0 {
     Natural::Points(w, h) => Some((w, h)),
     Natural::Pixels(..) => None,
   }
@@ -1756,17 +1898,17 @@ fn graphicx_box_pt(nw: f64, nh: f64, ops: &[GraphicxOp]) -> (Dimension, Dimensio
   (pt_to_dim(bw), pt_to_dim(bh))
 }
 
-/// Read a PDF's page box (width, height) in bp as pdfTeX sizes the image: the first page's CropBox within its MediaBox,
+/// Read the box (width, height) of a PDF's page `page` (from 1) in bp as pdfTeX sizes the image: its CropBox within its MediaBox,
 /// its sides exchanged where `/Rotate` lays the page on its side (pdftex.web:34476 `scale_image`; 2602.04609 Fig. 2).
 /// Pure Rust, no external tool. Shared with `LaTeXML::Post::Graphics`.
-pub fn read_pdf_page_box(path: &Path) -> Option<(f64, f64)> {
-  read_pdf_page(path, 1).map(PageBox::size)
+pub fn read_pdf_page_box(path: &Path, page: u32) -> Option<(f64, f64)> {
+  read_pdf_page(path, page).map(PageBox::size)
 }
 
 /// That page box as its corners `[llx, lly, urx, ury]` in bp — what pdfTeX's `\pdfximagebbox` reports for an image, of
 /// the page before it is rotated (pdftex.web:11416).
-pub fn read_pdf_page_box_corners(path: &Path) -> Option<[f64; 4]> {
-  read_pdf_page(path, 1).map(|page| page.corners)
+pub fn read_pdf_page_box_corners(path: &Path, page: u32) -> Option<[f64; 4]> {
+  read_pdf_page(path, page).map(|page| page.corners)
 }
 
 fn read_pdf_page(path: &Path, page: u32) -> Option<PageBox> {
@@ -2008,8 +2150,7 @@ fn byte_find(haystack: &[u8], needle: &[u8]) -> Option<usize> {
 /// Width/height lead and the viewBox only backstops them — see
 /// [`read_svg_viewport_px`] for the full rationale (issue #696).
 fn read_svg_size_pt(path: &Path) -> Option<(f64, f64)> {
-  let head = read_head_lossy(path)?;
-  let tag = svg_root_tag(&head)?;
+  let tag = &read_svg_root_tag(path)?;
   if let Some((w, h)) = svg_root_lengths_px(tag) {
     return Some((px_to_pt(w), px_to_pt(h)));
   }
@@ -2031,86 +2172,15 @@ fn read_svg_size_pt(path: &Path) -> Option<(f64, f64)> {
 /// (`Util/Image.pm:86-97`); `pdftocairo`/`mutool` are our own beyond-Perl
 /// PDF→SVG pipeline, absent from Perl.
 pub fn read_svg_viewport_px(path: &Path) -> Option<(u32, u32)> {
-  svg_viewport_px(&read_head_lossy(path)?)
-}
-
-/// [`read_svg_viewport_px`] of an SVG's text (its head suffices) already in memory.
-pub fn svg_viewport_px(head: &str) -> Option<(u32, u32)> {
-  let tag = svg_root_tag(head)?;
-  let (w, h) = svg_root_lengths_px(tag).or_else(|| svg_viewbox_extent(tag))?;
+  let (w, h) = svg_tag_size_px(&read_svg_root_tag(path)?)?;
   Some((w.round().max(1.0) as u32, h.round().max(1.0) as u32))
 }
 
-/// The leading bytes of a file, decoded lossily. Bounded: an SVG can be
-/// hundreds of MB, and every geometry attribute we want lives in the root tag.
-/// Lossy rather than strict UTF-8 so a latin-1 preamble still yields a
-/// readable root tag (and so a multi-byte sequence split by the read boundary
-/// degrades to U+FFFD instead of failing the whole read).
-fn read_head_lossy(path: &Path) -> Option<String> {
-  use std::io::Read;
-  let mut file = std::fs::File::open(path).ok()?;
-  let mut buf = [0u8; 8192];
-  let n = file.read(&mut buf).ok()?;
-  Some(String::from_utf8_lossy(&buf[..n]).into_owned())
-}
+/// [`read_svg_viewport_px`] of an SVG's text (its head suffices) already in memory, not rounded.
+pub fn svg_size_px(head: &str) -> Option<(f64, f64)> { svg_tag_size_px(svg_root_tag(head)?) }
 
-/// The root `<svg …>` start tag within `head`, quote-aware so a `>` inside an
-/// attribute value doesn't end the tag early. Skipping to `<svg` also steps over
-/// the `<?xml …?>` prolog, comments and any DOCTYPE — otherwise the prolog's
-/// `?>` would be mistaken for the end of the start tag.
-pub fn svg_root_tag(head: &str) -> Option<&str> { xml_start_tag(&head[head.find("<svg")?..]) }
-
-/// The start tag that `text` begins with, up to (not including) its `>`, quote-aware.
-pub fn xml_start_tag(text: &str) -> Option<&str> {
-  let mut quote: Option<char> = None;
-  for (i, c) in text.char_indices() {
-    match quote {
-      Some(q) if c == q => quote = None,
-      Some(_) => {},
-      None if c == '"' || c == '\'' => quote = Some(c),
-      None if c == '>' => return Some(&text[..i]),
-      None => {},
-    }
-  }
-  None
-}
-
-/// Value of the `name="…"` / `name='…'` attribute in an XML start tag.
-///
-/// The attribute **name is matched whole**: a bare substring search reads
-/// `stroke-width="2"` — legal on a root `<svg>` — as `width`, which is how a
-/// 634×805 drawing once measured 2×805.
-pub fn svg_attr_value<'a>(tag: &'a str, name: &str) -> Option<&'a str> {
-  let mut from = 0;
-  while let Some(hit) = tag[from..].find(name) {
-    let at = from + hit;
-    from = at + name.len();
-    // Left boundary: the name must start an attribute, not end another one
-    // (`stroke-width`) — so what precedes it is whitespace, or the `<svg`.
-    let preceded_ok = tag[..at]
-      .chars()
-      .next_back()
-      .is_some_and(|c| c.is_whitespace());
-    if !preceded_ok {
-      continue;
-    }
-    // Right boundary: `=` (optionally spaced) then a quoted value.
-    let after = tag[from..].trim_start();
-    let Some(after) = after.strip_prefix('=') else {
-      continue;
-    };
-    let after = after.trim_start();
-    let Some(q) = after.chars().next() else {
-      continue;
-    };
-    if q != '"' && q != '\'' {
-      continue;
-    }
-    let body = &after[q.len_utf8()..];
-    let end = body.find(q)?;
-    return Some(&body[..end]);
-  }
-  None
+fn svg_tag_size_px(tag: &str) -> Option<(f64, f64)> {
+  svg_root_lengths_px(tag).or_else(|| svg_viewbox_extent(tag))
 }
 
 /// `(width, height)` extent of the root `viewBox`, in user units (≈ CSS px).
@@ -2913,25 +2983,25 @@ mod sizing_characterization_tests {
   #[test]
   fn read_pdf_page_box_prefers_cropbox_and_reaches_into_object_streams() {
     let media = fixture("m.pdf", b"%PDF-1.4\n<< /MediaBox [0 0 200 100] >>\n");
-    assert_eq!(read_pdf_page_box(&media), Some((200.0, 100.0)));
+    assert_eq!(read_pdf_page_box(&media, 1), Some((200.0, 100.0)));
 
     let both = fixture(
       "b.pdf",
       b"%PDF-1.4\n<< /MediaBox [0 0 612 792] /CropBox [0 0 200 100] >>\n",
     );
     assert_eq!(
-      read_pdf_page_box(&both),
+      read_pdf_page_box(&both, 1),
       Some((200.0, 100.0)),
       "CropBox wins"
     );
 
     // Non-zero origin: the box is the extent, not the corner.
     let offset = fixture("o.pdf", b"%PDF-1.4\n<< /MediaBox [10 20 210 120] >>\n");
-    assert_eq!(read_pdf_page_box(&offset), Some((200.0, 100.0)));
+    assert_eq!(read_pdf_page_box(&offset, 1), Some((200.0, 100.0)));
     // Opposite corners in either order name the same rectangle: `\pdfximagebbox` reports lower left, upper right.
     let flipped = fixture("f.pdf", b"%PDF-1.4\n<< /MediaBox [210 120 10 20] >>\n");
     assert_eq!(
-      read_pdf_page_box_corners(&flipped),
+      read_pdf_page_box_corners(&flipped, 1),
       Some([10.0, 20.0, 210.0, 120.0])
     );
 
@@ -2940,14 +3010,14 @@ mod sizing_characterization_tests {
       "h.pdf",
       &objstm_pdf(b"5 0 << /Type /Page /MediaBox [0 0 200 100] >>"),
     );
-    assert_eq!(read_pdf_page_box(&objstm), Some((200.0, 100.0)));
+    assert_eq!(read_pdf_page_box(&objstm, 1), Some((200.0, 100.0)));
 
     // A CropBox inside the stream still wins over a MediaBox beside it.
     let cropped = fixture(
       "hc.pdf",
       &objstm_pdf(b"5 0 << /MediaBox [0 0 612 792] /CropBox [0 0 200 100] >>"),
     );
-    assert_eq!(read_pdf_page_box(&cropped), Some((200.0, 100.0)));
+    assert_eq!(read_pdf_page_box(&cropped, 1), Some((200.0, 100.0)));
 
     // The stream dictionary's keys in another order (`/Filter` before `/Type`, as Illustrator writes them).
     let filter_first = {
@@ -2965,7 +3035,7 @@ mod sizing_characterization_tests {
       fixture("hf.pdf", &pdf)
     };
     assert_eq!(
-      read_pdf_page_box_corners(&filter_first),
+      read_pdf_page_box_corners(&filter_first, 1),
       Some([0.0, 0.0, 108.056, 52.537])
     );
 
@@ -2974,7 +3044,7 @@ mod sizing_characterization_tests {
       "ho.pdf",
       b"%PDF-1.5\n<< /Type /ObjStm /N 12 /Filter /FlateDecode >>\nstream\nnot-zlib\nendstream\n",
     );
-    assert_eq!(read_pdf_page_box(&opaque), None);
+    assert_eq!(read_pdf_page_box(&opaque, 1), None);
   }
 
   /// The size and page-count probes search the PDF's bytes, which need not be
@@ -2995,7 +3065,7 @@ mod sizing_characterization_tests {
       "b8.pdf",
       b"%PDF-1.4\n%\xE2\xE3\xCF\xD3\n<< /Title (\xE9) /MediaBox [0\x0c0 200\t100] >>\n",
     );
-    assert_eq!(read_pdf_page_box(&boxed), Some((200.0, 100.0)));
+    assert_eq!(read_pdf_page_box(&boxed, 1), Some((200.0, 100.0)));
 
     // The same through an object stream, and a token that is not UTF-8 in the box.
     let streamed = fixture(
@@ -3004,15 +3074,15 @@ mod sizing_characterization_tests {
     );
     assert_eq!(read_pdf_page_count(&streamed), Some(4));
     let odd = fixture("o8.pdf", b"%PDF-1.4\n<< /MediaBox [0 0 \xFF 200 100] >>\n");
-    assert_eq!(read_pdf_page_box(&odd), Some((200.0, 100.0)));
+    assert_eq!(read_pdf_page_box(&odd, 1), Some((200.0, 100.0)));
     // NUL is PDF white space; a UTF-8 NBSP between digits is not.
     let nul = fixture("n8.pdf", b"%PDF-1.4\n<< /MediaBox [0\x000 200 100] >>\n");
-    assert_eq!(read_pdf_page_box(&nul), Some((200.0, 100.0)));
+    assert_eq!(read_pdf_page_box(&nul, 1), Some((200.0, 100.0)));
     let nbsp = fixture(
       "nb8.pdf",
       b"%PDF-1.4\n<< /MediaBox [0 0 200\xC2\xA0100 50] >>\n",
     );
-    assert_eq!(read_pdf_page_box(&nbsp), None);
+    assert_eq!(read_pdf_page_box(&nbsp, 1), None);
 
     // No `/Pages` dictionary: the `/Type /Page` objects are counted, not `/Pages`.
     let loose = fixture(
@@ -3406,14 +3476,14 @@ mod sizing_characterization_tests {
     let png_path = dir.join("r.png");
     std::fs::write(&png_path, &png).unwrap();
     assert_eq!(
-      raster_resolution_dpi(png_path.to_str().unwrap(), (10.0, 10.0)),
+      pdftex_raster_resolution(png_path.to_str().unwrap(), (10.0, 10.0)).ok(),
       Some((300.0, 300.0))
     );
     // Above 65535 dpi pdfTeX ignores the resolution (pdftex.web:34488-34491): 3,000,000 px/m is 76200 dpi.
     png[41..45].copy_from_slice(&3_000_000u32.to_be_bytes());
     std::fs::write(&png_path, &png).unwrap();
     assert_eq!(
-      raster_resolution_dpi(png_path.to_str().unwrap(), (10.0, 10.0)),
+      pdftex_raster_resolution(png_path.to_str().unwrap(), (10.0, 10.0)).ok(),
       None
     );
     let jfif = |unit: u8| {
@@ -3426,12 +3496,12 @@ mod sizing_characterization_tests {
     let jpg_path = dir.join("r.jpg");
     std::fs::write(&jpg_path, jfif(2)).unwrap();
     assert_eq!(
-      raster_resolution_dpi(jpg_path.to_str().unwrap(), (10.0, 10.0)),
+      pdftex_raster_resolution(jpg_path.to_str().unwrap(), (10.0, 10.0)).ok(),
       Some((299.0, 299.0))
     );
     std::fs::write(&jpg_path, jfif(0)).unwrap();
     assert_eq!(
-      raster_resolution_dpi(jpg_path.to_str().unwrap(), (10.0, 10.0)),
+      pdftex_raster_resolution(jpg_path.to_str().unwrap(), (10.0, 10.0)).ok(),
       None
     );
     std::fs::remove_dir_all(&dir).ok();
@@ -3449,7 +3519,7 @@ mod sizing_characterization_tests {
     let path = dir.join("r.jpg");
     let dpi = |bytes: &[u8]| {
       std::fs::write(&path, bytes).unwrap();
-      raster_resolution_dpi(path.to_str().unwrap(), (300.0, 150.0))
+      pdftex_raster_resolution(path.to_str().unwrap(), (300.0, 150.0)).ok()
     };
     let jfif = |unit: u8, x: u16, y: u16| {
       let mut v = vec![0xFF, 0xE0, 0x00, 0x10];

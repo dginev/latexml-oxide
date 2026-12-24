@@ -1,0 +1,17 @@
+% mechanism: `\keywords` and `\url` do not yield to a document's definition (`binding::additions::KEPT`), but llncs.cls defines
+%   neither, so a copy command is no second definition of them.
+% witness: none (review of FATNAMES, p/kept)
+% oracle:  pdflatex 0 `!`: "A F(a), F(b)."
+% engines: rust FATNAMESr5 2 E, "A , b."; MAIN1539 0 E, "A F(a), F(b)."; perl not run
+% expect:  0 errors; both copies made
+% status:  RED (FATNAMESr5) -> GREEN (FATNAMES r1)
+% requires: llncs.cls
+% row:     errors 0
+% row:     has `<p>A F(a), F(b).</p>`
+\documentclass{llncs}
+\newcommand{\foo}[1]{F(#1)}
+\NewCommandCopy{\keywords}{\foo}
+\NewCommandCopy{\url}{\foo}
+\begin{document}
+A \keywords{a}, \url{b}.
+\end{document}

@@ -1,0 +1,11 @@
+% witness: 2510.17244, 2410.00116
+% shape:   a small tabular between the words of a paragraph
+% oracle:  pdflatex 0 errors; every cell spans as TeX sets it: words, table and note mark on one line
+% page:    the paragraph is a `<div>` with a real `<table>`; the note in it stays inline
+% guard:   perfect_kernel_batchspantable (reads the HTML; the XML was right before)
+% status:  GREEN
+\documentclass{article}
+\usepackage{multirow}
+\begin{document}
+Words before \begin{tabular}{l|cc}\hline & \multicolumn{2}{c}{Head} \\ \multirow{2}{*}{Roads} & 1 & 2 \\ \cline{2-3} & 3 & 4 \\ \hline\end{tabular} and words after\footnote{A note.} it.
+\end{document}

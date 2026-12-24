@@ -1,0 +1,24 @@
+% witness: 1508.00225, 1904.12765, 1704.08817
+% shape of: 1508.00225 (\maxwidth), 1704.08817 (a `bb=' beside the size); compile with latex (rows.py --tex latex)
+% oracle:  latex 0 errors: A=345x172. B=201x100. C=201x100. D=345x172.
+% engines: rust MAIN1502 = 0x0 four times, options="width=0.0pt", "Missing number" warnings
+% expect:  the natural size is the EPS's BoundingBox, or the one `bb=' or `viewport=' states
+% status:  RED (MAIN1542) -> GREEN (GINNATWIDTH)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `B=201x100. C=201x100.`
+% row:     has `graphic="box_600x300.eps" options="width=345.0pt,keepaspectratio=true"`
+\documentclass{article}
+\usepackage{graphicx}
+\makeatletter
+\def\maxwidth{\ifdim\Gin@nat@width>\linewidth\linewidth\else\Gin@nat@width\fi}
+\makeatother
+\newcommand\size[2]{\setbox0\hbox{#2}#1=\number\numexpr\wd0/65536\relax x\number\numexpr(\ht0+\dp0)/65536\relax.}
+\begin{document}
+\size{A}{\includegraphics[width=\maxwidth]{box_600x300.eps}}
+\size{B}{\includegraphics[bb=0 0 200 100,width=\maxwidth]{box_600x300.eps}}
+\size{C}{\includegraphics[width=\maxwidth,viewport=0 0 200 100,clip]{box_600x300.eps}}
+\size{D}{\includegraphics[width=\maxwidth]{box_600x300}}
+
+\includegraphics[width=\maxwidth]{box_600x300.eps}
+\end{document}

@@ -1,0 +1,34 @@
+% witness: 2102.04360 (`matrix of nodes`, `every node` styles); the other routes to a node's `align=center`
+% oracle:  pdflatex 0 errors, 1 page: every text in the middle of its text width
+% engines: rust=0 perl=0, both a bare `<p>` for each centred text (2026-12-22, before TIKZNODETEXT)
+% expect:  0 errors; a `node font`, two paragraphs, a formula, a matrix cell, the second part of a split node and a pgfplots
+%          label are centred; the option given last wins (`hh` left) and so does the text's own \raggedright (`rr`,
+%          its \par before the group's end: without it TeX sets the paragraph after the group, centred)
+% row:     errors 0
+% row:     has `<p align="center">gg</p>`
+% row:     has `<p align="center">jj</p> <p align="center">kk</p>`
+% row:     has `<p align="center"><Math mode="inline" tex="x+1"`
+% row:     has `<p align="center">mm</p>`
+% row:     has `<p align="center">ss</p>`
+% row:     has `<p align="center">tt</p>`
+% row:     has `<p align="center">yy</p>`
+% row:     has `<p class="ltx_align_left">hh</p>`
+% row:     has `<p class="ltx_align_left">rr</p>`
+% status:  GREEN (guard_rows)
+\documentclass{article}
+\usepackage{pgfplots}
+\usetikzlibrary{shapes.multipart,matrix}
+\pgfplotsset{compat=1.17}
+\begin{document}
+\begin{tikzpicture}[lbl/.style={text width=2cm,align=center}]
+\node[lbl,node font=\small] at (0,0) {gg};
+\node[lbl] at (0,-1) {jj\par kk};
+\node[lbl] at (0,-2) {$x+1$};
+\matrix[matrix of nodes,nodes={lbl}] at (0,-3) {mm\\};
+\node[rectangle split,rectangle split parts=2,lbl] at (0,-5) {ss\nodepart{second}tt};
+\node[lbl,align=left] at (0,-6) {hh};
+\node[lbl] at (0,-7) {\raggedright rr\par};
+\end{tikzpicture}
+\begin{tikzpicture}\begin{axis}[ylabel=yy,ylabel style={text width=2cm,align=center}]
+\addplot coordinates{(0,0)(1,1)};\end{axis}\end{tikzpicture}
+\end{document}

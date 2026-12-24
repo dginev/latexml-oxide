@@ -1928,7 +1928,8 @@ const TOKEN_READS: &[(&str, usize)] = &[
   // the selector's spelling read only as `\string` does, to name the accent; AUTHTABACC r1, 476 -> 477: the body
   // compared whole with each of the two, a table each — review revAUTHTABACC S1)
   // (FA5STAR r1, 477 -> 473: `icon_macro_options`'s catcode arms, one line where they were five; the same reads)
-  ("classify", 473),
+  // (FATSMALL, 473 -> 469: `opening_declarations` takes a declaration's arguments from `non_printing_end`)
+  ("classify", 469),
   // (E0h: the rest of `author_block/` Z18m moved unchanged to `classify/old_reader/`, split off from `classify`'s row;
   // P5a, 131 -> 113: `names_continue`, `names_list_continues`, `notes_only_line`, `hoist_wrapped_separators` deleted with
   // their last caller, IEEEtran's `name_memberships`; P6f2, 109 -> 107: `line_parts`' parenthesis span, the split's rule
@@ -3423,6 +3424,9 @@ const KERNEL_TOKEN_SPELLINGS: &[(&str, usize)] = &[
   ("latexml_core/src/alignment/cell.rs", 1),
   // (FATENG2, 0 -> 1: `group_cell` reads by its catcode the `}` that closes the paragraph box a column left open)
   ("latexml_core/src/alignment/template.rs", 1),
+  // FATNAMES: names and the commands that read files are looked up in the text of the class's files, which has only
+  // spellings; five of the seven are the unit tests' tables of such text
+  ("latexml_core/src/binding/additions.rs", 7),
   // (int/regfix6, 45 -> 46: `defined_names` skips an expansion primitive after a `\def` in a file's source text — a regex
   // over a raw file's text, where the spelling is the datum, no token decision; REGFIXQ3 review S1)
   // (FRACFOLD, 46 -> 50: `text_font_measured` compares `\f@family`'s text with the NFSS family names, a name as TeX
@@ -3501,7 +3505,9 @@ const KERNEL_TOKEN_SPELLINGS: &[(&str, usize)] = &[
   // (NUMBERMATHSYM, 168 -> 169: `register_value_from` reads a math symbol's number by meaning, `math_code_meaning`)
   ("latexml_core/src/gullet.rs", 169),
   ("latexml_core/src/keyval.rs", 1),
-  ("latexml_core/src/keyvals.rs", 22),
+  // (FATSMALL, 22 -> 23: the second `=` that ends a value is a macro's delimiter, keyval.sty:35 `#1=#2=#3`, which TeX
+  // matches by character and catcode, not by meaning: tex.web §392)
+  ("latexml_core/src/keyvals.rs", 23),
   // (MEMA, 47 -> 46: `handle_escape` spells the name in a reused buffer instead of `s!("\\{}", ch)`, which counted)
   // (CRASH397B +1: `catcode_of` reads `BIB_DATA_LITERALS` by catcode, as the mouth's other catcode reads do)
   // (ENCURL +2: a C1 byte of a byte-decoded line under [utf8] reads as other, a catcode decision on the character, OD #481)
@@ -3545,9 +3551,9 @@ const KERNEL_TOKEN_SPELLINGS: &[(&str, usize)] = &[
   // finds the call's fifth group by catcode and reads the binding's meaning; the marker it writes is its own token)
   // (COVERCREATOR, 192 -> 191: `setter_as_copied` names one replay macro less)
   // (LABELCLASS, 191 -> 192: a copy's refused `\\newcommand\\appendix` is kept if its body holds no parameter token)
-  // (FATENG r2, 191 -> 192: `drop_heading_wrapper` looks up the heading's meaning and that of its `\\lx@kernel@` name;
+  // (FATENG r2, 192 -> 193: `drop_heading_wrapper` looks up the heading's meaning and that of its `\\lx@kernel@` name;
   // `forget_refused_heading`, which looked up one, is gone)
-  ("latexml_core/src/state.rs", 192),
+  ("latexml_core/src/state.rs", 193),
   // (HANDBACKBLOCK, 84 -> 85: a salvaged box is a paragraph end by the definition that built it, `\lx@normal@par`, as
   // `is_list_tail_transparent` reads it; no token is read)
   // (HANDBACKBLOCK round 1, 85 -> 86: the text a `$` opened in math is known the same way, by its definition,
@@ -3633,6 +3639,8 @@ const KERNEL_TOKEN_SPELLINGS: &[(&str, usize)] = &[
   ("latexml_engine/src/latex_constructs/copy_appendix.rs", 2),
   // (NUMBERS r1: the reader of a refused heading definition takes arguments as tex.web §392-393 does, by catcode; what it
   // decides on is meaning, `defined_as` and `x_equals`; a counter's name is text to LaTeX, `\\csname c@<name>`)
+  // (FLOATCAPS, from mod.rs: `\@captype`'s text is a type's name, whose `sub` prefix caption.sty itself writes, :323-328)
+  ("latexml_engine/src/latex_constructs/float_captions.rs", 5),
   ("latexml_engine/src/latex_constructs/heading_number.rs", 10),
   // (OMNT, 224 -> 225: `TITLE_BLOCK_COMMANDS`, the title block's commands whose meanings
   // `settle_title_block_after_class_load` compares by identity, a table of names, not a read of their spelling)
@@ -3643,7 +3651,8 @@ const KERNEL_TOKEN_SPELLINGS: &[(&str, usize)] = &[
   // telling a braced argument, and compares the type, a name as Perl's `ToString($_[2])` reads it, with `footnote`)
   // (FRACFOLD, 227 -> 228: the glue test of a box opens a whatsit whose definition is `\hbox`, a meaning)
   // (FRACFOLD r2, 228 -> 229: `sets_text` asks whether a digested box's text is empty, no token)
-  ("latexml_engine/src/latex_constructs/mod.rs", 229),
+  // (FLOATCAPS, 229 -> 226: the captions' numbers moved to float_captions.rs)
+  ("latexml_engine/src/latex_constructs/mod.rs", 226),
   // (FATENG: `\@ctrerr`'s meaning put aside and back, `\footnoterule`'s compared, `footnote` found in `\cl@page`)
   ("latexml_engine/src/latex_constructs/note_step.rs", 3),
   ("latexml_engine/src/latex_constructs/picture_lets.rs", 1),
@@ -3712,7 +3721,7 @@ const KERNEL_TOKEN_SPELLINGS: &[(&str, usize)] = &[
   // (EBVERBCAP, 17 -> 20: `write_leaves_last_command` finds the copy's last non-space token and asks whether it is a
   // command (catcodes), and whether a parameterless body opens with the token `\protect`, which TeX's `\protected@write`
   // rebinds by name, latex.ltx `\DeclareRobustCommand`)
-  ("latexml_engine/src/latex_constructs_rust_only.rs", 20),
+  ("latexml_engine/src/latex_constructs_rust_only.rs", 21),
   ("latexml_engine/src/latex_kernel.rs", 3),
   ("latexml_engine/src/math_common.rs", 10),
   // (OLDTLKERNEL, 3 -> 13: `\ifpdfprimitive` asks for a primitive by its name, against its `\tex_…:D`, LOOPENG -1; the LuaTeX and XeTeX names)

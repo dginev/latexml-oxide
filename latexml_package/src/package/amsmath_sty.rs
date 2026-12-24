@@ -29,6 +29,8 @@
 use latexml_engine::text_box_args::{follow_nfss_text_size, text_box_properties};
 
 use crate::prelude::*;
+
+mod arrow_fill;
 //**********************************************************************
 // See amsldoc
 //
@@ -746,7 +748,7 @@ LoadDefinitions!({
   DefMacro!("\\endbmatrix", "\\lx@end@ams@matrix");
   DefMacro!(
     "\\Bmatrix",
-    "\\lx@ams@matrix{name=Bmatrix,datameaning=matrix,left=\\lx@left\\{,right=\\lx@right\\}}"
+    "\\lx@ams@matrix{name=Bmatrix,datameaning=matrix,left=\\lx@left\\lbrace,right=\\lx@right\\rbrace}"
   );
   DefMacro!("\\endBmatrix", "\\lx@end@ams@matrix");
   DefMacro!(
@@ -756,7 +758,7 @@ LoadDefinitions!({
   DefMacro!("\\endvmatrix", "\\lx@end@ams@matrix");
   DefMacro!(
     "\\Vmatrix",
-    "\\lx@ams@matrix{name=Vmatrix,delimitermeaning=norm,datameaning=matrix,left=\\lx@left\\|,right=\\lx@right\\|}"
+    "\\lx@ams@matrix{name=Vmatrix,delimitermeaning=norm,datameaning=matrix,left=\\lx@left\\lVert,right=\\lx@right\\rVert}"
   );
   DefMacro!("\\endVmatrix", "\\lx@end@ams@matrix");
   // Perl has a typo: "atameaning" instead of "datameaning". Match Perl to avoid XMDual wrapping. The class (ours,
@@ -782,8 +784,8 @@ LoadDefinitions!({
   DefMacro!(
     "\\cases",
     r"\lx@ams@matrix@check\cases
-{\lx@ams@cases{name=cases,meaning=cases,left=\lx@left\{}}
-{\matrix@error\cases\lx@gen@plain@cases{meaning=cases,left=\lx@left\{,conditionmode=text,style=\textstyle}}"
+{\lx@ams@cases{name=cases,meaning=cases,left=\lx@left\lbrace}}
+{\matrix@error\cases\lx@gen@plain@cases{meaning=cases,left=\lx@left\lbrace,conditionmode=text,style=\textstyle}}"
   );
   DefMacro!("\\endcases", "\\lx@end@ams@cases");
 
@@ -1115,23 +1117,17 @@ LoadDefinitions!({
 \@saveprimitive\abovewithdelims\@@abovewithdelims
 \@saveprimitive\overline\@@overline"
   );
-  // amsmath.sty:949-950 `\std@minus`/`\std@equal` (the non-Umathcode branch)
-  // and :983/:998 `\overarrow@`/`\underarrow@`, read by packages that build
-  // extensible arrows on amsmath's internals (halloweenmath.sty:851-852,
-  // :1233). The arrow builders render through the accent constructors,
-  // choosing the arrow from the fill macro (`\leftarrowfill@` etc., defined
-  // above); a foreign fill falls back to a right arrow. Perl's amsmath.sty.ltxml omits
-  // all of these (SHARED). Guard: `perfect_kernel_batch56::sweep46_single_name_gaps`.
+  // amsmath.sty:949-950 `\std@minus`/`\std@equal` (the non-Umathcode branch), read by packages that build
+  // extensible arrows on amsmath's internals (halloweenmath.sty:1233). Perl's amsmath.sty.ltxml omits them (SHARED).
+  // Guard: `perfect_kernel_batch56::sweep46_single_name_gaps`.
   // `\std@minus`/`\std@equal` as the symbols themselves: our user-facing
   // `\mathcode` register read is not synced with the init glyph store (a
   // `\mathchardef` of `\mathcode`\-` read 0 and rendered Γ), so the faithful
   // `\mathchardef` form waits for that seam.
   DefMath!("\\std@minus", "\u{2212}", role => "ADDOP", meaning => "minus");
   DefMath!("\\std@equal", "=", role => "RELOP", meaning => "equals");
-  RawTeX!(
-    r"\def\overarrow@#1#2#3{\ifx#1\leftarrowfill@\overleftarrow{#3}\else\ifx#1\leftrightarrowfill@\overleftrightarrow{#3}\else\overrightarrow{#3}\fi\fi}
-\def\underarrow@#1#2#3{\ifx#1\leftarrowfill@\underleftarrow{#3}\else\ifx#1\leftrightarrowfill@\underleftrightarrow{#3}\else\underrightarrow{#3}\fi\fi}"
-  );
+  // amsmath.sty:983/:998 `\overarrow@`/`\underarrow@`
+  arrow_fill::define_arrow_accents()?;
   // Section 4.11.3 The \genfrac command
   // Perl: amsmath.sty.ltxml lines 1016-1094
   // \genfrac{open}{close}{thickness}{style}{numerator}{denominator}
@@ -1646,7 +1642,7 @@ LoadDefinitions!({
 
   // Perl: \@ams@multirow@bindings — sets up single-column alignment template for multline
   // Perl takes RequiredKeyVals:multirow + OptionalKeyVals (for before_row/after_row).
-  DefPrimitive!("\\@ams@multirow@bindings RequiredKeyVals:multirow OptionalKeyVals", sub[(kv, opt_kv)] {
+  DefPrimitive!("\\@ams@multirow@bindings RequiredKeyValsWhole:multirow OptionalKeyValsWhole", sub[(kv, opt_kv)] {
     use latexml_core::alignment::cell::Cell;
     use latexml_core::alignment::template::TemplateConfig;
     let mut attrs: HashMap<String, String> = HashMap::default();

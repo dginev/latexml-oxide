@@ -1,0 +1,38 @@
+% A head the document writes is the theorem's tag where it reads "Name Number" (or swapped) before the note, whatever its fonts;
+% with the note between them, or with more than that in it (`\addcontentsline`), it stays title text, printed once.
+% shape of: 1608.01651, 1904.04628 (amsthm's own head written again by the class)
+% oracle:  pdflatex 0 errors: "Aa 1 [n]."; "Bb 1 --- n."; "Cc (n) 1."; "Dd 1 (n)."; "1 Ee [n]."
+% engines: rust FATNEST1r0 the same words, no tag at all; MAIN1531 every theorem in amsthm's head, "Bb 1 (n)."
+% expect:  a tag in Aa, Bb and Ee
+% status:  GREEN
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<title class="ltx_runin"><tag><text font="italic">Aa </text>1</tag><text font="italic"> </text>[n]<text font="italic">.</text></title>`
+% row:     has `<tag><text font="smallcaps">Bb</text> 1</tag> — n.</title>`
+% row:     has `<title class="ltx_runin" font="bold">Cc (n) 1.</title>`
+% row:     has `<title class="ltx_runin" font="bold">Dd 1 (n).</title>`
+% row:     has `</text></tag><text font="bold"> [n].</text></title>`
+\documentclass{article}
+\usepackage{amsthm}
+\makeatletter
+\def\thmhead#1#2#3{\thmname{#1}\thmnumber{\@ifnotempty{#1}{ }\@upn{#2}}\thmnote{ {\the\thm@notefont[#3]}}}
+\def\swappedhead#1#2#3{\thmnumber{#2}\thmname{ \textsc{#1}}\thmnote{ [#3]}}
+\def\hb#1#2#3{\thmname{\textsc{#1}}\thmnumber{ \textbf{#2}}\thmnote{ --- #3}}
+\def\hc#1#2#3{\thmname{#1}\thmnote{ (#3)}\thmnumber{ #2}}
+\def\hd#1#2#3{\thmname{#1}\thmnumber{ #2}\addcontentsline{toc}{subsection}{#1 #2}\thmnote{ (#3)}}
+\def\th@hb{\let\thmhead\hb}
+\def\th@hc{\let\thmhead\hc}
+\def\th@hd{\let\thmhead\hd}
+\makeatother
+\theoremstyle{remark}\newtheorem{taa}{Aa}
+\theoremstyle{hb}\newtheorem{tbb}{Bb}
+\theoremstyle{hc}\newtheorem{tcc}{Cc}
+\theoremstyle{hd}\newtheorem{tdd}{Dd}
+\theoremstyle{plain}\swapnumbers\newtheorem{tee}{Ee}
+\begin{document}
+\begin{taa}[n] A. \end{taa}
+\begin{tbb}[n] B. \end{tbb}
+\begin{tcc}[n] C. \end{tcc}
+\begin{tdd}[n] D. \end{tdd}
+\begin{tee}[n] E. \end{tee}
+\end{document}

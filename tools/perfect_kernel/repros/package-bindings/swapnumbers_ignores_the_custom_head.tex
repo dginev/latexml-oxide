@@ -1,0 +1,27 @@
+% witness: 1702.08816 (the silent form; every order of \swapnumbers, \theoremstyle and \newtheorem)
+% oracle:  pdflatex 0 errors: heads "CUSTOM Aaa [1]", "1 Bbb", "2 Bbb (Note)", "CUSTOM Ddd [1]", "1 Eee"
+% engines: rust MAIN1453 0 errors, silently wrong: CUSTOM in all five heads; perl the same
+% expect:  0 errors, 0 warnings; the custom head only where the numbers are not swapped (each \swapnumbers toggles)
+% row:     errors 0
+% row:     has `CUSTOM Aaa [1]</title>`
+% row:     has `CUSTOM Ddd [1]</title>`
+% row:     has `<text font="bold">1 Bbb</text></tag></title>`
+% row:     has `<text font="bold">1 Eee</text></tag></title>`
+% row:     lacks `CUSTOM Bbb`
+% row:     lacks `CUSTOM Eee`
+% row:     count 1 `(Note)`
+% status:  GREEN
+\documentclass{article}
+\usepackage{amsthm}
+\newtheoremstyle{notes}{12pt}{12pt}{}{}{\bfseries}{}{ }{CUSTOM \thmname{#1} [\thmnumber{#2}]\thmnote{ #3}}
+\theoremstyle{notes} \newtheorem{aaa}{Aaa}
+\swapnumbers         \newtheorem{bbb}{Bbb}
+\swapnumbers         \newtheorem{ddd}{Ddd}
+\swapnumbers \theoremstyle{notes} \newtheorem{eee}{Eee}
+\begin{document}
+\begin{aaa} One. \end{aaa}
+\begin{bbb} Two. \end{bbb}
+\begin{bbb}[Note] Three. \end{bbb}
+\begin{ddd} Four. \end{ddd}
+\begin{eee} Five. \end{eee}
+\end{document}

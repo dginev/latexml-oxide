@@ -1,0 +1,31 @@
+% mechanism: the `\par` after a statement ends the line, `\@endalgocfline` prints only the character (algorithm2e.sty:1699-1702, :2176): a
+%   paper's own `\@endalgocfline` (the copied `\nosemic`, `\dosemic`) loses no line, and a comment on a one-line loop (`(f)`) stays on its line.
+% witness: 1811.04919 (13 numbered lines were 8), 1506.04986 (173 lines were 144), 2105.13151 (the comments)
+% oracle:  pdflatex 0 `!`: "1 Alpha ;", "2 Beta", "3 Gamma ;", "4 if x then E ;", "5 for y do F; // c", "6 Zeta ;"
+% engines: rust MAIN1535 2 lines; perl the same
+% expect:  six lines, "Beta" without its ";"
+% status:  RED (MAIN1535) -> GREEN (LISTCITE)
+% row:     errors 0
+% row:     warnings 0
+% row:     count 6 `<listingline`
+% row:     has `</tags>Alpha ;</listingline>`
+% row:     has `</tags>Beta </listingline>`
+% row:     has `</tags>Gamma ;</listingline>`
+% row:     has `F; <text font="typewriter">// </text><text font="typewriter">c</text></listingline>`
+% row:     has `</tags>Zeta ;</listingline>`
+\documentclass{article}
+\usepackage[ruled,linesnumbered]{algorithm2e}
+\makeatletter
+\newcommand{\nosemic}{\renewcommand{\@endalgocfline}{\relax}}
+\newcommand{\dosemic}{\renewcommand{\@endalgocfline}{\algocf@endline}}
+\makeatother
+\begin{document}
+\begin{algorithm}[H]
+Alpha \;
+\nosemic Beta \;
+\dosemic Gamma \;
+\lIf{x}{E }
+\lFor(\tcp*[f]{c}){y}{F}
+Zeta \;
+\end{algorithm}
+\end{document}

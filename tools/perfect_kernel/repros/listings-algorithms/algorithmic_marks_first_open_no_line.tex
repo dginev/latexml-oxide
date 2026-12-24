@@ -1,0 +1,38 @@
+% What prints nothing before the first `\STATE` (an anchor, an index mark) sets no row: it goes to the line that follows, after its number, and a link
+% to it still finds it. With no line after it, the line keeps it.
+% witness: 2402.10627
+% oracle:  pdflatex 0 errors; "1: one", "2: two"; "Text", "1: three"
+% engines: rust ALGOPENr0: 0 errors, a blank row for each mark; MAIN1549: 5 errors
+% expect:  no blank row
+% status:  FIXED (RED on ALGOPENr0)
+% row:     errors 0
+% row:     warnings 0
+% row:     count 5 `<listingline`
+% row:     has `</tags><anchor xml:id="a"/> one </listingline>`
+% row:     has `<listingline class="ltx_listingline_paragraph"><anchor xml:id="b"/>Text </listingline>`
+% row:     has `<listingline class="ltx_listingline_paragraph"><anchor xml:id="c"/></listingline>`
+\documentclass{article}
+\usepackage{algorithmic,hyperref}
+\begin{document}
+\begin{center}
+\begin{algorithmic}[1]
+\hypertarget{a}{}
+\STATE one
+\STATE two
+\end{algorithmic}
+\end{center}
+\begin{center}
+\begin{algorithmic}[1]
+\hypertarget{b}{}
+
+Text
+\STATE three
+\end{algorithmic}
+\end{center}
+\begin{center}
+\begin{algorithmic}[1]
+\hypertarget{c}{}
+\end{algorithmic}
+\end{center}
+\hyperlink{a}{a}\hyperlink{b}{b}\hyperlink{c}{c}
+\end{document}

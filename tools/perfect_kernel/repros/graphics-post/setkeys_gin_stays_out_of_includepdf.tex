@@ -1,0 +1,19 @@
+% requires: example-image-a.pdf
+% oracle:  pdflatex 0 errors: `\setkeys{Gin}' sizes the image (85.4pt) and no page (pdfpages.sty:203, `width=!,height=!')
+% engines: rust GINNATWIDTHr0 = the page 3cm wide too
+% expect:  a page keeps its own size, or the one its keys state
+% status:  RED (GINNATWIDTHr0) -> GREEN (GINNATWIDTH)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `options="width=85.35826pt,keepaspectratio=true"`
+% row:     has `options="page=1"`
+% row:     has `options="width=142.26378pt,page=1`
+% row:     count 2 `options="width=`
+\documentclass{article}
+\usepackage{graphicx,pdfpages}
+\setkeys{Gin}{width=3cm}
+\begin{document}
+\includegraphics{example-image-a.pdf}
+\includepdf{example-image-a.pdf}
+\includepdf[noautoscale,width=5cm]{example-image-a.pdf}
+\end{document}

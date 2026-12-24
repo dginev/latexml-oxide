@@ -146,7 +146,9 @@ pub struct Staged {
 impl Staged {
   /// A fresh private path beside `dest` that no file holds, for a converter to write (nothing
   /// is created).
-  pub fn beside(dest: &Path) -> Self { Self::at(free_path(dest)) }
+  ///
+  /// On Windows, a path that the converters cannot open there is a short one in the temporary directory instead.
+  pub fn beside(dest: &Path) -> Self { Self::at(stage_for(dest, cfg!(windows))) }
 
   /// [`Self::beside`], created empty by `create_new`: the name is this caller's alone.
   fn create(dest: &Path) -> io::Result<(Self, fs::File)> { Self::create_at(|| free_path(dest)) }
@@ -220,6 +222,8 @@ impl Staged {
     match fs::rename(&self.path, dest) {
       Ok(()) => Ok(()),
       Err(_) if same_bytes(&self.path, dest) => Ok(()),
+      // (staged in a temporary directory on another volume)
+      Err(e) if e.kind() == io::ErrorKind::CrossesDevices => copy_atomic(&self.path, dest),
       Err(e) => Err(e),
     }
   }
@@ -273,6 +277,24 @@ fn free_path(dest: &Path) -> PathBuf {
     if fs::symlink_metadata(&path).is_err() {
       return path;
     }
+  }
+}
+
+/// The length at which Windows' MAX_PATH refuses a path to the converters (ImageMagick, mutool, Ghostscript).
+pub const WINDOWS_MAX_PATH: usize = 260;
+
+/// The most a converter's own temporary name adds to a stage's (`.<stage>.<pid>-<seq>.mutool_svg/page1.svg`).
+const CONVERTER_SUFFIX: usize = 64;
+
+/// Where [`Staged::beside`] stages `dest`: beside it, or, with `max_path`, under a [`Staged::alias`] name where its full
+/// path would leave a converter no room under [`WINDOWS_MAX_PATH`].
+fn stage_for(dest: &Path, max_path: bool) -> PathBuf {
+  let beside = free_path(dest);
+  let length = std::path::absolute(&beside).map_or(0, |path| path.as_os_str().len());
+  if max_path && length + CONVERTER_SUFFIX >= WINDOWS_MAX_PATH {
+    free_alias_path(dest.extension().and_then(|ext| ext.to_str()))
+  } else {
+    beside
   }
 }
 
@@ -725,6 +747,34 @@ mod tests {
     drop(alias);
     assert!(!path.exists(), "the alias outlived its drop");
     assert_eq!(fs::read_dir(dir.path()).unwrap().count(), 1);
+  }
+
+  /// Under a length limit (Windows) a destination too deep for a converter is staged under a short name in the temporary
+  /// directory, its extension kept, and installed from there; one with room for a converter's suffix stays beside.
+  #[test]
+  fn a_deep_destination_is_staged_where_a_converter_can_write() {
+    let dir = tempfile::tempdir().unwrap();
+    let base = std::path::absolute(dir.path()).unwrap().as_os_str().len();
+    let staged_name = |dest: &Path| free_path(dest).as_os_str().len() - base;
+    let own = staged_name(&dir.path().join("fig.png"));
+    // A folder that makes the staged path exactly `length` long.
+    let deep = |length: usize| {
+      let folder = dir.path().join("d".repeat(length - base - own - 1));
+      fs::create_dir_all(&folder).unwrap();
+      folder.join("fig.png")
+    };
+    let limit = WINDOWS_MAX_PATH - CONVERTER_SUFFIX;
+    let fits = deep(limit - 4);
+    assert_eq!(stage_for(&fits, true).parent(), fits.parent());
+    let dest = deep(limit + 4);
+    assert_eq!(stage_for(&dest, false).parent(), dest.parent());
+    let stage = stage_for(&dest, true);
+    assert_eq!(stage.parent(), Some(std::env::temp_dir().as_path()));
+    assert_eq!(stage.extension(), dest.extension());
+    fs::write(&stage, b"png").unwrap();
+    Staged::at(stage.clone()).install(&dest).unwrap();
+    assert_eq!(fs::read(&dest).unwrap(), b"png");
+    assert!(!stage.exists());
   }
 
   /// A 240-character figure name stays under NAME_MAX (255 bytes) through its stage and a stage of

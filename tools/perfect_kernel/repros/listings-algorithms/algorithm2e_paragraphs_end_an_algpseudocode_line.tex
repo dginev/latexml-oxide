@@ -1,0 +1,36 @@
+% The sibling of algorithm2e_paragraphs_end_an_algorithmics_line with algpseudocode, whose list is algorithmicx's, and a nested list, which keeps the
+% `\par` of the list around it.
+% witness: 2502.20927
+% oracle:  pdflatex 0 errors; rows "1: one", "// two", "2: three", "1: in", "below", "after"
+% engines: rust ALGOPENr0: 0 errors, "one // two", "in below"; MAIN1549: right
+% expect:  a row each
+% status:  FIXED (RED on ALGOPENr0)
+% row:     errors 0
+% row:     warnings 0
+% row:     count 7 `<listingline`
+% row:     has `</tags>one </listingline>`
+% row:     has `<text font="typewriter">two<text cssstyle="float:right"/></text></listingline>`
+% row:     has `</tags>in </listingline>`
+% row:     has `>below </listingline>`
+% row:     has `>after </listingline>`
+\documentclass{article}
+\usepackage{algpseudocode}
+\usepackage[ruled]{algorithm2e}
+\begin{document}
+\begin{algorithm}[t]
+\caption{C}
+\begin{algorithmic}[1]
+\State one
+
+\tcp{two}
+\State three
+\begin{algorithmic}[1]
+\State in
+
+below
+\end{algorithmic}
+
+after
+\end{algorithmic}
+\end{algorithm}
+\end{document}

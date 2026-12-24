@@ -1,0 +1,18 @@
+% `\input{pgfutil-common}` is read at each `\input`, while a package, a library and `\input{tikz}` put `@` back.
+% shape of: 2102.05545 (twice, after tikz)
+% oracle:  pdflatex 0 errors: "at 12, 12, 11, 12."
+% engines: rust MAIN1531 "at 12, 12, 12, 12."; Perl's pgfutil-common.tex.ltxml the same
+% expect:  only the file's own `\input` leaves `@` a letter
+% status:  GREEN
+% row:     errors 0
+% row:     has `at 12, 12, 11, 12.`
+\documentclass{article}
+\usepackage{tikz}
+\edef\one{\the\catcode`\@}
+\usetikzlibrary{calc}\input{tikz}
+\edef\two{\the\catcode`\@}
+{\input{pgfutil-common}\input{pgfutil-common.tex}\xdef\three{\the\catcode`\@}}
+\usetikzlibrary{arrows,trees}
+\begin{document}
+at \one, \two, \three, \the\catcode`\@.
+\end{document}

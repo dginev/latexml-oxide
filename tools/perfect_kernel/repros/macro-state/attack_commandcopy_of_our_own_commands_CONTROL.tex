@@ -1,0 +1,31 @@
+% mechanism: copies of commands that are native here (`\textbf` before `\documentclass`, `\section`, `\footnote`, `\sum`, `\vec`,
+%   `\maketitle`), each then redefined around its copy; right with today's `\let` and with latex.ltx's definition.
+% shape of: 2606.01987 (`\NewCommandCopy{\LaTeXtextbf}{\textbf}` first), 2607.18569 (`\footnote`), 2609.13009, 2510.20194 (`\sum`)
+% witness: 2606.01987, 2607.18569, 2510.20194
+% oracle:  pdflatex 0 `!`: "1 X One", "(b) n", the sum, the vector, "E e", the note "Y f"
+% engines: rust MAIN1473 0 errors, as TeX but for the word of the renewed `\footnote`, a locked command
+% expect:  green today, stays green
+% status:  GREEN (MAIN1473), a control
+% row:     errors 0
+% row:     has `(<text font="bold">b</text>)`
+% row:     count 1 `<section `
+% row:     has `role="footnote"`
+% row:     has `<title>T</title>`
+\NewCommandCopy{\LaTeXtextbf}{\textbf}
+\documentclass{article}
+\NewCommandCopy{\origsum}{\sum}
+\NewCommandCopy {\origsec} {\section}
+\NewCommandCopy\origfn\footnote
+\NewCommandCopy{\origem}{\emph}
+\NewCommandCopy{\origvec}{\vec}
+\NewCommandCopy{\origmt}{\maketitle}
+\renewcommand{\textbf}[1]{(\LaTeXtextbf{#1})}
+\renewcommand{\footnote}[1]{\origfn{Y #1}}
+\renewcommand{\sum}{\origsum\nolimits}
+\renewcommand{\emph}[1]{\origem{E #1}}
+\renewcommand{\vec}[1]{\origvec{#1{}}}
+\title{T}\author{A}
+\begin{document}
+\origmt
+\origsec{X One} \textbf{b} n\footnote{f} $\sum_1^2 \vec{v}$ \emph{e}
+\end{document}

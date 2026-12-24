@@ -1,0 +1,17 @@
+% witness: 1809.04729 (Table 1), 2503.15111
+% shape:   a boxed minipage with a table and its \captionof beside text
+% oracle:  pdflatex 0 errors; every cell spans as TeX sets it: RMSE and MAE each over two columns
+% page:    a real `<table>` in a `<figure>` in the box, no `<table>` in a `<p>`
+% guard:   perfect_kernel_batchspantable (reads the HTML; the XML was right before)
+% status:  GREEN
+\documentclass{article}
+\usepackage{caption,booktabs,graphicx}
+\begin{document}
+\begin{figure}
+A\quad\mbox{\begin{minipage}{6cm}\centering
+\begin{tabular}{lcccc}\toprule & \multicolumn{2}{c}{RMSE} & \multicolumn{2}{c}{MAE} \\ \cmidrule(lr){2-3} \cmidrule(lr){4-5} Age & A & B & C & D \\ \midrule 20 & 1 & 2 & 3 & 4 \\ \bottomrule\end{tabular}
+\captionof{table}{B}
+\end{minipage}}
+\caption{A}
+\end{figure}
+\end{document}

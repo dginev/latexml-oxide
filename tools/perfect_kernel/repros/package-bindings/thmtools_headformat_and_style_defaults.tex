@@ -1,0 +1,30 @@
+% A declared style's `headformat=` is its head (thm-amsthm.sty:60-94), what its keys leave out is the package's default
+% (:97-110, an upright body), `\theoremstyle` takes it by name, and a theorem without `style=` keeps the style
+% `\theoremstyle` chose (thm-kv.sty:320-326).
+% shape of: 2511.06582, 2503.17572, 1804.06840 (`headformat=`), 2405.20211 (`notebraces=`), 2501.19226 (`\theoremstyle` of a declared style)
+% oracle:  pdflatex 0 errors: "Hfm: 1 (K). A." upright; "1 Swp [N]. B."; "Byn: 1. C."; "Rmk 1. D." with an italic head
+% engines: rust MAIN1531 1 warning (Unknown theorem style): "Hfm 1 (K). A." italic, "Swp 1.", "Byn 1.", "Rmk 1." bold;
+%          Perl the same heads (thmtools.sty.ltxml:51-78)
+% expect:  the four heads
+% status:  GREEN
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<title class="ltx_runin" font="sansserif">Hfm: 1 (K).</title>`
+% row:     has `<p>A.</p>`
+% row:     has `font="bold">1 Swp <text font="medium">[N]</text>.</title>`
+% row:     has `<title class="ltx_runin" font="sansserif">Byn: 1.</title>`
+% row:     has `<tag><text font="italic">Rmk 1</text></tag>`
+\documentclass{article}
+\usepackage{amsthm,thmtools}
+\declaretheoremstyle[headfont=\sffamily,headformat={\NAME: \NUMBER\NOTE}]{colon}
+\declaretheoremstyle[headformat=swapnumber,notebraces={[}{]}]{swapped}
+\declaretheorem[style=colon,name=Hfm]{hfm}
+\declaretheorem[style=swapped,name=Swp]{swp}
+\theoremstyle{colon}\newtheorem{byn}{Byn}
+\theoremstyle{remark}\declaretheorem[name=Rmk]{rmk}
+\begin{document}
+\begin{hfm}[K] A. \end{hfm}
+\begin{swp}[N] B. \end{swp}
+\begin{byn} C. \end{byn}
+\begin{rmk} D. \end{rmk}
+\end{document}

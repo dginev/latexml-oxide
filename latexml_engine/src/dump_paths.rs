@@ -219,9 +219,11 @@ pub fn parse_year_from_dump_filename(name: &str, kind: &str) -> Option<u32> {
   parse_year_str(year_str)
 }
 
-/// The files a format dump is built from: `plain.tex`, or `latex.ltx` and the L3 kernel it loads
-/// (`expl3-code.tex`, whose date `expl3.sty` checks against the format's, expl3.sty:64-78) — each
-/// with the tree subpath it is looked up by. kpathsea searches `.` first, and the subpath keeps a
+/// The files a format dump is built from: `plain.tex`, or `latex.ltx`, the L3 kernel it loads
+/// (`expl3-code.tex`, whose date `expl3.sty` checks against the format's, expl3.sty:64-78), the
+/// languages installed (`LANGUAGES`, read by babel's `hyphen.cfg`: each is an `\l@<name>` of the
+/// format) and the kernel's fixes for packages (first aid) — each with the tree subpath it is
+/// looked up by; a tree may lack all but the first. kpathsea searches `.` first, and the subpath keeps a
 /// document's own copy (`./expl3-code.tex`) from standing for the tree's: kpathsea matches a
 /// directory part as a suffix of the tree's directories.
 pub fn format_sources(kind: &str) -> &'static [(&'static str, &'static str)] {
@@ -229,10 +231,43 @@ pub fn format_sources(kind: &str) -> &'static [(&'static str, &'static str)] {
     &[
       ("latex.ltx", "base/latex.ltx"),
       ("expl3-code.tex", "l3kernel/expl3-code.tex"),
+      (LANGUAGES, "generic/config/language.dat"),
+      ("hyphen.cfg", "generic/babel/hyphen.cfg"),
+      (
+        "latex2e-first-aid-for-external-files.ltx",
+        "firstaid/latex2e-first-aid-for-external-files.ltx",
+      ),
     ]
   } else {
     &[("plain.tex", "plain/base/plain.tex")]
   }
+}
+
+/// The list of installed hyphenation patterns, written by tlmgr or Debian's `update-language`.
+const LANGUAGES: &str = "language.dat";
+
+/// What a `language.dat` installs, whoever wrote it: its lines without comments (tlmgr dates them anew at every run), the
+/// first language (`\language0`) first and the others, each with its `=synonym` lines, sorted: Debian's `update-language`
+/// prints them in the order of a Perl hash. The order only numbers the `\l@<name>`, which a format keeps to itself.
+fn languages_installed(data: &[u8]) -> Vec<u8> {
+  let mut languages: Vec<Vec<u8>> = Vec::new();
+  for line in data.split(|byte| *byte == b'\n') {
+    let line = line.trim_ascii();
+    if line.is_empty() || line.starts_with(b"%") {
+      continue;
+    }
+    match languages.last_mut() {
+      Some(language) if line.starts_with(b"=") => language.extend(line),
+      _ => languages.push(line.to_vec()),
+    }
+    if let Some(language) = languages.last_mut() {
+      language.push(b'\n');
+    }
+  }
+  if let Some((_, others)) = languages.split_first_mut() {
+    others.sort_unstable();
+  }
+  languages.concat()
 }
 
 /// One format source as a dump records it (`# source` header lines) and a TeX tree resolves it: its
@@ -252,13 +287,19 @@ const SOURCE_HEADER: &str = "# source\t";
 impl SourceStamp {
   /// The stamp of the file at `path`, `None` when it cannot be read.
   pub fn of_file(name: &str, path: &str) -> Option<SourceStamp> {
-    let data = std::fs::read(path).ok()?;
-    Some(SourceStamp {
+    Some(Self::of_data(name, std::fs::read(path).ok()?, path))
+  }
+
+  fn of_data(name: &str, mut data: Vec<u8>, path: &str) -> SourceStamp {
+    if name == LANGUAGES {
+      data = languages_installed(&data);
+    }
+    SourceStamp {
       name:     name.to_string(),
       bytes:    data.len() as u64,
       checksum: crc32(&data),
       path:     path.to_string(),
-    })
+    }
   }
 
   /// The dump header line recording this stamp.
@@ -679,6 +720,34 @@ mod year_parse_tests {
     assert_eq!(parse_year_str(""), None);
     assert_eq!(parse_year_str("1999"), None); // outside the sane range
     assert_eq!(parse_year_str("20269"), None); // 5-digit run is not a year
+  }
+}
+
+#[cfg(test)]
+mod source_stamp_tests {
+  use super::{LANGUAGES, SourceStamp};
+
+  /// Two trees with the same languages agree though tlmgr dated the lists differently or Debian's `update-language`
+  /// ordered them differently; one with a language more, another first language or a synonym of another language has
+  /// another format (its `\l@<name>`), and so another stamp.
+  #[test]
+  fn a_language_list_is_stamped_by_the_languages_it_installs() {
+    let stamp = |name: &str, text: &str| SourceStamp::of_data(name, text.into(), "list");
+    let monday =
+      "% Generated on Mon\nenglish hyphen.tex\n\n%\n=usenglish\nfrench loadhyph-fr.tex\n";
+    let friday = "% Generated on Fri\nenglish hyphen.tex\n=usenglish\nfrench loadhyph-fr.tex\n";
+    let english = "% Generated on Mon\nenglish hyphen.tex\n\n%\n=usenglish\n";
+    assert_eq!(stamp(LANGUAGES, monday), stamp(LANGUAGES, friday));
+    assert_ne!(stamp(LANGUAGES, monday), stamp(LANGUAGES, english));
+    let one = "english hyphen.tex\n=usenglish\nfrench f.tex\n=patois\nitalian i.tex\n";
+    let other = "english hyphen.tex\n=usenglish\nitalian i.tex\nfrench f.tex\n=patois\n";
+    let synonym = "english hyphen.tex\n=usenglish\nfrench f.tex\nitalian i.tex\n=patois\n";
+    let first = "italian i.tex\nenglish hyphen.tex\n=usenglish\nfrench f.tex\n=patois\n";
+    assert_eq!(stamp(LANGUAGES, one), stamp(LANGUAGES, other));
+    assert_ne!(stamp(LANGUAGES, one), stamp(LANGUAGES, synonym));
+    assert_ne!(stamp(LANGUAGES, one), stamp(LANGUAGES, first));
+    // Any other file is stamped whole.
+    assert_ne!(stamp("hyphen.cfg", monday), stamp("hyphen.cfg", friday));
   }
 }
 

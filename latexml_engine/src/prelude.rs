@@ -12,9 +12,10 @@ pub use std::{
 // ------------------------------------------------------------------------------------------------.
 
 // Re-export the public API available in latexml_core
-pub use latexml_core::binding::content::*;
-pub use latexml_core::binding::virtual_files::{
-  output_file_name, vfs_append_line, vfs_exists, vfs_read, vfs_store,
+pub use latexml_core::binding::additions::*;
+pub use latexml_core::binding::{
+  content::*,
+  virtual_files::{output_file_name, vfs_append_line, vfs_exists, vfs_read, vfs_store},
 };
 pub use latexml_core::{
   BoxOps,

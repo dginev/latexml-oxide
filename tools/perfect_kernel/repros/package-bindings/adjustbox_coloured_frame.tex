@@ -1,0 +1,15 @@
+% witness: 1508.00510 (grey `cfbox' frames, black before)
+% oracle:  pdflatex 0 errors: a red frame, a blue one, a black one, black text in each (adjustbox.sty:1169, `\adjbox@@frame{\color{red}}')
+% engines: rust MAIN1542 = three black frames
+% expect:  the frame has the colour its key names, the text and what follows do not
+% status:  RED (MAIN1542) -> GREEN (GINNATWIDTH)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<p>A <text cssstyle="padding:3.0pt;border-width:2.0pt" framecolor="#FF0000" framed="rectangle">a</text> B <text cssstyle="padding:0.0pt;border-width:1.0pt" framecolor="#0000FF" framed="rectangle">b</text> C <text cssstyle="padding:0.0pt" framecolor="#000000" framed="rectangle">c</text></p>`
+\documentclass{article}
+\usepackage{xcolor,adjustbox}
+\begin{document}
+A \adjustbox{cfbox=red 2pt}{a}
+B \adjustbox{cframe=blue 1pt}{b}
+C \adjustbox{frame}{c}
+\end{document}

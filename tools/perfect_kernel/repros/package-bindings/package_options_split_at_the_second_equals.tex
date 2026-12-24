@@ -1,0 +1,32 @@
+% Package options read by xkeyval's `\ProcessOptionsX` (xkeyval.sty `\XKV@pox` ends in `\XKV@setkeys`) and by kvoptions (kvoptions.sty:213-215,
+% `\setkeys`) are split at the second `=` too; the value ends there also after braces, and may be empty.
+% witness: 1412.1127 (a comma forgotten between two keys)
+% oracle:  pdflatex 0 `!`: 1[a](c height) 2[a] 4K(x) 5K() 6B() 8K(x)B(dd)
+% status:  GREEN (FATSMALL)
+% row: has `1[a](c height) 2[a] 4K(x) 5K() 6B() 8K(x)B(dd)`
+% row: errors 0
+\begin{filecontents*}{fatsmallopx.sty}
+\ProvidesPackage{fatsmallopx}
+\RequirePackage{xkeyval}
+\DeclareOptionX{width}{\def\attackw{[#1]}}
+\DeclareOptionX{plain}[dflt]{\def\attackp{(#1)}}
+\ProcessOptionsX
+\end{filecontents*}
+\begin{filecontents*}{fatsmallkvo.sty}
+\ProvidesPackage{fatsmallkvo}
+\RequirePackage{kvoptions}
+\SetupKeyvalOptions{family=AKV,prefix=AKV@}
+\DeclareStringOption[none]{name}
+\ProcessKeyvalOptions*
+\newcommand\attackk{[\AKV@name]}
+\end{filecontents*}
+\documentclass{article}
+\usepackage[width=a=b,plain={c height}=4]{fatsmallopx}
+\usepackage[name=a=b]{fatsmallkvo}
+\makeatletter
+\define@key{K}{a}{K(#1)}
+\define@key{K}{b}[dd]{B(#1)}
+\makeatother
+\begin{document}
+1\attackw\attackp{} 2\attackk{} 4\setkeys{K}{a={x}=y} 5\setkeys{K}{a==y} 6\setkeys{K}{b==} 8\setkeys{K}{a=x={y,z},b}
+\end{document}

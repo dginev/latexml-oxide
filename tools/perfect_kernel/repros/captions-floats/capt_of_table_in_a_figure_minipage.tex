@@ -1,0 +1,22 @@
+% witness: shape of: 2110.12052, 1911.12984
+% oracle:  pdflatex (TL 2025) 0 `!`; "See 1, 2."
+% engines: rust MAIN1468 = 0 errors, "See 1, 1": b is on the outer figure, which climbs to the section; Perl: both on the section
+% expect:  0 errors; capt-of (no caption package): the panel becomes table 2 only when it closes. NOT covered by the six items
+% status:  RED (MAIN1541) -> GREEN (FLOATCAPS)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `inlist="lot" labels="LABEL:b"`
+% row:     has `inlist="lof" labels="LABEL:a" panelwidth=`
+% row:     has `labels="LABEL:z" xml:id="S1.T1"`
+\documentclass{article}
+\usepackage{capt-of}
+\begin{document}
+\section{One}
+\begin{table}x\caption{Z}\label{z}\end{table}
+\begin{figure}
+\begin{minipage}{.45\textwidth}x\captionof{figure}{A}\label{a}\end{minipage}
+\hfill
+\begin{minipage}{.45\textwidth}\captionof{table}{B}\label{b}\begin{tabular}{c}y\end{tabular}\end{minipage}
+\end{figure}
+See \ref{a}, \ref{b}.
+\end{document}

@@ -960,9 +960,8 @@ fn aastex5_dropped_commands() {
   );
 }
 
-/// 64d: `\subsubsubsection`/`\supportfrom` are AASTeX 5.x only, kept for every version — the family's union (user
-/// 2026-10-10): a 6+ paper's own `\newcommand` of them is skipped (Info), its heading text kept, the author's "Support:" and
-/// colon not reproduced (accepted). Repro sectioning-frontmatter/aastex6_author_subsubsubsection.
+/// 64d: `\subsubsubsection`/`\supportfrom` are AASTeX 5.x only, kept for every version, and yield to a 6+ paper's own
+/// (OXIDIZED_DESIGN_DIVERGENCES #1571; user 2026-12-23, over 2026-10-10's union), as pdflatex prints them. Repro sectioning-frontmatter/aastex6_author_subsubsubsection.
 #[test]
 fn aastex6_author_subsubsubsection() {
   let tex = include_str!(
@@ -973,13 +972,13 @@ fn aastex6_author_subsubsubsection() {
     &xml,
     "section",
     &["xml:id=\"S1\""],
-    "<section inlist=\"toc\" xml:id=\"S1\"><tags><tag>1</tag><tag role=\"autoref\">section\u{a0}1<text xml:id=\"S1.1\"/></tag><tag role=\"refnum\">1</tag><tag role=\"typerefnum\">\u{a7}1</tag></tags><title><tag close=\" \">1</tag>Intro</title><paragraph inlist=\"toc\" xml:id=\"S1.SS0.SSS0.Px1\"><title>Deep</title><para xml:id=\"S1.SS0.SSS0.Px1.p1\"><p xml:id=\"S1.SS0.SSS0.Px1.p1.1\">Text here. NSF.</p></para></paragraph></section>",
+    "<section inlist=\"toc\" xml:id=\"S1\"><tags><tag>1</tag><tag role=\"autoref\">section\u{a0}1<text xml:id=\"S1.1\"/></tag><tag role=\"refnum\">1</tag><tag role=\"typerefnum\">\u{a7}1</tag></tags><title><tag close=\" \">1</tag>Intro</title><para xml:id=\"S1.p1\"><p xml:id=\"S1.p1.1\"><text font=\"bold\" xml:id=\"S1.p1.1.1\">Deep:</text>\u{a0} Text here. Support: NSF.</p></para></section>",
   );
 }
 
 /// 64f review r1-r2: emulateapj loads the aastex binding but is a revtex4 class of its own (emulateapj.cls:165-167) — the
-/// author's `\fig` is theirs and the sections are arabic (:676; astro-ph/0503342); the 5.x `\subsubsubsection`/`\supportfrom`
-/// stay (the family's union, user 2026-10-10), so the author's own are skipped (accepted).
+/// author's `\fig` is theirs and the sections are arabic (:676; astro-ph/0503342); the author's own
+/// `\subsubsubsection` and `\supportfrom` are theirs too, as pdflatex prints them (#1571).
 /// Repro captions-floats/emulateapj_author_fig_sections.
 #[test]
 fn emulateapj_author_fig_sections() {
@@ -991,7 +990,7 @@ fn emulateapj_author_fig_sections() {
     &xml,
     "section",
     &["xml:id=\"S1\""],
-    "<section inlist=\"toc\" labels=\"LABEL:s:i\" xml:id=\"S1\"><tags><tag>1</tag><tag role=\"autoref\">section\u{a0}1<text xml:id=\"S1.1\"/></tag><tag role=\"refnum\">1</tag><tag role=\"typerefnum\">\u{a7}1</tag></tags><title><tag close=\". \">1</tag>Intro</title><toctitle><tag close=\" \">1</tag>Intro</toctitle><figure inlist=\"lof\" labels=\"LABEL:f1\" panelcolumn=\"24.527\" panelline=\"1\" xml:id=\"S1.F1\"><tags><tag>Figure 1</tag><tag role=\"autoref\">Figure\u{a0}1<text xml:id=\"S1.F1.1\"/></tag><tag role=\"refnum\">1</tag><tag role=\"typerefnum\">Figure 1</tag></tags><graphics candidates=\"figs/a.eps\" graphic=\"figs/a.eps\" options=\"width=245.26653pt,keepaspectratio=true\" panelwidth=\"1\" xml:id=\"S1.F1.g1\"/><toccaption><tag close=\" \">1</tag>One.</toccaption><caption><tag close=\".\u{2014} \">Figure 1</tag>One.</caption></figure><para xml:id=\"S1.p1\"><p xml:id=\"S1.p1.1\">See Fig.\u{a0}<ref labelref=\"LABEL:f1\"/> and Section\u{a0}<ref labelref=\"LABEL:s:i\"/>.</p></para><subsection inlist=\"toc\" labels=\"LABEL:s:m\" xml:id=\"S1.SS1\"><tags><tag>1.1</tag><tag role=\"autoref\">subsection\u{a0}1.1<text xml:id=\"S1.SS1.1\"/></tag><tag role=\"refnum\">1.1</tag><tag role=\"typerefnum\">\u{a7}1.1</tag></tags><title><tag close=\". \">1.1</tag>More</title><toctitle><tag close=\" \">1.1</tag>More</toctitle><para xml:id=\"S1.SS1.p1\"><p xml:id=\"S1.SS1.p1.1\">In <ref labelref=\"LABEL:s:m\"/>.</p></para><paragraph inlist=\"toc\" xml:id=\"S1.SS1.SSS0.Px1\"><title>Deep</title><para xml:id=\"S1.SS1.SSS0.Px1.p1\"><p xml:id=\"S1.SS1.SSS0.Px1.p1.1\">Text here. NSF.</p></para></paragraph></subsection></section>",
+    "<section inlist=\"toc\" labels=\"LABEL:s:i\" xml:id=\"S1\"><tags><tag>1</tag><tag role=\"autoref\">section\u{a0}1<text xml:id=\"S1.1\"/></tag><tag role=\"refnum\">1</tag><tag role=\"typerefnum\">\u{a7}1</tag></tags><title><tag close=\". \">1</tag>Intro</title><toctitle><tag close=\" \">1</tag>Intro</toctitle><figure inlist=\"lof\" labels=\"LABEL:f1\" panelcolumn=\"24.527\" panelline=\"1\" xml:id=\"S1.F1\"><tags><tag>Figure 1</tag><tag role=\"autoref\">Figure\u{a0}1<text xml:id=\"S1.F1.1\"/></tag><tag role=\"refnum\">1</tag><tag role=\"typerefnum\">Figure 1</tag></tags><graphics candidates=\"figs/a.eps\" graphic=\"figs/a.eps\" options=\"width=245.26653pt,keepaspectratio=true\" panelwidth=\"1\" xml:id=\"S1.F1.g1\"/><toccaption><tag close=\" \">1</tag>One.</toccaption><caption><tag close=\".\u{2014} \">Figure 1</tag>One.</caption></figure><para xml:id=\"S1.p1\"><p xml:id=\"S1.p1.1\">See Fig.\u{a0}<ref labelref=\"LABEL:f1\"/> and Section\u{a0}<ref labelref=\"LABEL:s:i\"/>.</p></para><subsection inlist=\"toc\" labels=\"LABEL:s:m\" xml:id=\"S1.SS1\"><tags><tag>1.1</tag><tag role=\"autoref\">subsection\u{a0}1.1<text xml:id=\"S1.SS1.1\"/></tag><tag role=\"refnum\">1.1</tag><tag role=\"typerefnum\">\u{a7}1.1</tag></tags><title><tag close=\". \">1.1</tag>More</title><toctitle><tag close=\" \">1.1</tag>More</toctitle><para xml:id=\"S1.SS1.p1\"><p xml:id=\"S1.SS1.p1.1\">In <ref labelref=\"LABEL:s:m\"/>.<text font=\"bold\" xml:id=\"S1.SS1.p1.1.1\">Deep:</text>\u{a0} Text here. Support: NSF.</p></para></subsection></section>",
   );
 }
 

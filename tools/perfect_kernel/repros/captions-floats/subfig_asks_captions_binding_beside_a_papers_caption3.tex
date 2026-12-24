@@ -1,0 +1,29 @@
+% subfig.sty:333-345 asks `\sf@ifpositiontop` where the float's caption is; caption3.sty:1384 redefines it at begin
+% document as its own `\caption@iftop`. A paper's own caption3.sty read beside our caption binding does so with
+% commands the binding lacks: every sub-float printed their names and took the number before (0a for 1a).
+% witness: 2303.00383
+% oracle: pdflatex, TeX Live 2025: "See 1, 1a, 1b."
+% engines: pdflatex
+% expect: no Error; the sub-figures are 1a and 1b
+% status: GREEN (MAIN1541, without the question) -> RED (an earlier round) -> GREEN (FLOATCAPS)
+% row: errors 0
+% row: warnings 0
+% row: count 1 `>1a<`
+% row: count 1 `>1b<`
+% row: lacks `0a`
+% row: lacks `iftop`
+\documentclass{article}
+\usepackage{caption}
+\usepackage{subfig}
+\makeatletter
+\AtBeginDocument{\@ifundefined{caption@iftop}{\def\caption@iftop{\caption@@fixposition\caption@fallback@position\caption@@iftop}}{}%
+  \def\sf@ifpositiontop{\caption@iftop}}
+\makeatother
+\begin{document}
+\begin{figure}
+  \subfloat[]{AAA\label{f:a}}
+  \subfloat[]{BBB\label{f:b}}
+  \caption{One}\label{f}
+\end{figure}
+See \ref{f}, \ref{f:a}, \ref{f:b}.
+\end{document}

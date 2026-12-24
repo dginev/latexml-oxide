@@ -1,0 +1,29 @@
+% mechanism: algorithm2e.sty:1700-1701 `\DontPrintSemicolon` and `\PrintSemicolon` are `\renewcommand`s, local to the algorithm they stand
+%   in, as `\SetEndCharOfAlgoLine` (:1695) is; the binding's flag was global.
+% witness: 2601.17008 (10 lines of the next two algorithms lost their ";"), 2607.23869 (12)
+% oracle:  pdflatex 0 `!`: "First", "Second ;", "Third .", "Fourth ;"
+% engines: rust MAIN1535 no line ends in ";"; perl the same
+% expect:  each algorithm its own end character
+% status:  RED (MAIN1535) -> GREEN (LISTCITE)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<listingline>First </listingline>`
+% row:     has `<listingline>Second ;</listingline>`
+% row:     has `<listingline>Third .</listingline>`
+% row:     has `<listingline>Fourth ;</listingline>`
+\documentclass{article}
+\usepackage[ruled]{algorithm2e}
+\begin{document}
+\begin{algorithm}[H]\DontPrintSemicolon
+First \;
+\end{algorithm}
+\begin{algorithm}[H]
+Second \;
+\end{algorithm}
+\begin{algorithm}[H]\SetEndCharOfAlgoLine{.}
+Third \;
+\end{algorithm}
+\begin{algorithm}[H]
+Fourth \;
+\end{algorithm}
+\end{document}

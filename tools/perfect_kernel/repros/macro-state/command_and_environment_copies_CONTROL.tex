@@ -1,0 +1,25 @@
+% mechanism: control of newcommandcopy_keeps_the_copied_body: copies that are right today: `\RenewCommandCopy`, copies of
+%   `\newcommand` with an optional argument and of a robust command, the environment forms.
+% witness: synthetic
+% oracle:  pdflatex 0 `!`: "A [a] (b), B [x:a] (y:b), C [a] (b), D [a: b] (c: d), E [x: b] (y: d)."
+% engines: rust MAIN1455 0 errors, as TeX; perl "A (a) (b)", "D (a: b (c: d)"
+% expect:  green today, stays green
+% status:  GREEN (MAIN1455), a control
+% row:     errors 0
+% row:     has `<p>A [a] (b), B [x:a] (y:b), C [a] (b), D [a: b] (c: d), E [x: b] (y: d).</p>`
+\documentclass{article}
+\NewDocumentCommand{\one}{m}{[#1]}\newcommand{\oldone}{x}
+\RenewCommandCopy{\oldone}{\one}\RenewDocumentCommand{\one}{m}{(#1)}
+\newcommand{\two}[2][x]{[#1:#2]}
+\NewCommandCopy{\oldtwo}{\two}\renewcommand{\two}[2][y]{(#1:#2)}
+\DeclareRobustCommand{\three}[1]{[#1]}
+\DeclareCommandCopy{\oldthree}{\three}\DeclareRobustCommand{\three}[1]{(#1)}
+\NewDocumentEnvironment{four}{m}{[#1: }{]}
+\NewEnvironmentCopy{oldfour}{four}\RenewDocumentEnvironment{four}{m}{(#1: }{)}
+\newenvironment{five}[1][x]{[#1: }{]}
+\DeclareEnvironmentCopy{oldfive}{five}\renewenvironment{five}[1][y]{(#1: }{)}
+\begin{document}
+A \oldone{a} \one{b}, B \oldtwo{a} \two{b}, C \oldthree{a} \three{b},
+D \begin{oldfour}{a}b\end{oldfour} \begin{four}{c}d\end{four},
+E \begin{oldfive}b\end{oldfive} \begin{five}d\end{five}.
+\end{document}

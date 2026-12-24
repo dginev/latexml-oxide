@@ -1,6 +1,8 @@
 use latexml_engine::bibtex::{BibEntry, register_entry, resolve_entry_type};
 use latexml_package::{package::natbib_sty::DATE_PLACE_KEPT, prelude::*};
 
+mod page_notes;
+
 // === biblatex .bbl reader ===
 // biber writes each entry of a `.bbl` as `\entry{key}{type}{options}` …
 // `\endentry`, its data in `\field`/`\list`/`\name`/`\verb`/`\keyw` records
@@ -1253,7 +1255,7 @@ fn blx_nonempty(opt: &Option<Tokens>) -> bool { matches!(opt, Some(t) if !t.is_e
 /// ar5iv-bindings#4): `\parencite[see][]{key}` has a PRESENT-but-EMPTY
 /// second optional — that must NOT swap ("see" stays the prenote); only an
 /// ABSENT second optional makes the first one a postnote. Empties are
-/// dropped after the swap decision.
+/// dropped after the swap decision. The postnote is printed by its field format ([`page_notes::formatted`]).
 fn blx_swap_pre_post(
   pre: Option<Tokens>,
   post: Option<Tokens>,
@@ -1265,7 +1267,7 @@ fn blx_swap_pre_post(
   };
   (
     pre.filter(|t| !t.is_empty()),
-    post.filter(|t| !t.is_empty()),
+    page_notes::formatted("postnote", post),
   )
 }
 
@@ -1612,8 +1614,8 @@ fn blx_read_multicite_notes() -> Result<(Option<Tokens>, Option<Tokens>)> {
     .into_iter()
     .map(|note| Some(note).filter(|t| !t.to_string().trim().is_empty()));
   Ok(match (notes.next(), notes.next()) {
-    (Some(pre), Some(post)) => (pre, post),
-    (Some(post), None) => (None, post),
+    (Some(pre), Some(post)) => (pre, page_notes::formatted("multipostnote", post)),
+    (Some(post), None) => (None, page_notes::formatted("multipostnote", post)),
     _ => (None, None),
   })
 }
@@ -1651,7 +1653,7 @@ fn blx_read_multicite_groups() -> Result<Vec<BlxCiteGroup>> {
       };
       groups.push((
         pre.filter(|t| !t.is_empty()),
-        post.filter(|t| !t.is_empty()),
+        page_notes::formatted("postnote", post),
         keys,
       ));
     } else {
@@ -2523,30 +2525,14 @@ LoadDefinitions!({
         vec![Tokens::new(Explode!(class)), Tokens::new(body)]))
     }, locked => true);
   }
-  // biblatex.sty:3649 `\mkcomprange*[postpro]{string}` and :3505
-  // `\mknormrange` compress or normalise a page-range string item by item;
-  // the string itself is the rendering, with the postprocessor applied to it
-  // when given. :3863 `\mkfirstpage*[postpro]{string}` keeps the first page
-  // of the (first) range.
-  RawTeX!(
-    r"\def\lx@blx@rangeaux{\@ifnextchar[{\lx@blx@range@i}{\lx@blx@range@i[]}}
-\def\lx@blx@range@i[#1]#2{\ifx\\#1\\#2\else#1{#2}\fi}
-\def\mkcomprange{\@ifstar\lx@blx@rangeaux\lx@blx@rangeaux}
-\def\mknormrange{\@ifstar\lx@blx@rangeaux\lx@blx@rangeaux}
-\def\lx@blx@firstaux{\@ifnextchar[{\lx@blx@first@i}{\lx@blx@first@i[]}}
-\def\lx@blx@first@i[#1]#2{\lx@blx@range@i[#1]{\lx@blx@firstpage#2-\@nil}}
-\def\lx@blx@firstpage#1-#2\@nil{#1}
-\def\mkfirstpage{\@ifstar\lx@blx@firstaux\lx@blx@firstaux}"
-  );
   // biblatex.sty:4371-4377 (`\blx@blxinit`): the page-string family used
   // inside cite postnotes — `\pno`/`\ppno` are the localised page strings,
-  // `\psq`/`\psqq` "sequens"/"sequentes", `\nopp` suppresses the prefix,
-  // `\pnfmt` formats a postnote. Real biblatex hardens them to `\ERROR`
+  // `\psq`/`\psqq` "sequens"/"sequentes", `\nopp` suppresses the prefix;
+  // `\pnfmt` formats a postnote (`page_notes`). Real biblatex hardens them to `\ERROR`
   // outside a citation context (:4382-4389); the manuals use them at top
   // level only inside `\cite[...]`, which this binding renders verbatim.
   RawTeX!(
-    r"\protected\def\pnfmt#1{#1}
-\protected\def\pno{\bibstring{page}}
+    r"\protected\def\pno{\bibstring{page}}
 \protected\def\ppno{\bibstring{pages}}
 \let\nopp\relax
 \protected\def\psq{\sqspace\bibstring{sequens}}
@@ -2689,14 +2675,12 @@ LoadDefinitions!({
   for (alias, entrytype) in STANDARD_BBX_ALIASES {
     declare_bibliography_alias(alias, entrytype)?;
   }
-  def_macro_noop("\\DeclareNumChars OptionalMatch:* {}")?;
   // Declaration-only biber/data-model and setup hooks reached by raw-loaded
   // style chains (oxref.bbx, biblatex-sbl.def, chicago): they shape biber's
-  // data model or the number checks, which our config-driven bibliography
+  // data model, which our config-driven bibliography
   // never executes, so each swallows its body (biblatex.sty:14519
   // `\DeclareDataInheritance[opt]{src}{tgt}{rules}` — `\inherit`/`\noinherit`
-  // live only inside its body; :3348 `\DeclareRangeChars*{}`; :3420
-  // `\NumCheckSetup{}`; :14571 `\DeclareBiblistFilter{}{}` with
+  // live only inside its body; :14571 `\DeclareBiblistFilter{}{}` with
   // `\filter`/`\filteror` inside; :9379
   // `\defbibfilter{}{}` whose `\type`/`\keyword`/`\and`… are local to the
   // body). `\ifbibmacroundef` (:2412) is `\ifcsundef{abx@macro@#1}` and our
@@ -2704,13 +2688,9 @@ LoadDefinitions!({
   // Witnesses: biblatex-oxref oxnum/oxalph/oxyear/oxnotes-doc, biblatex-cse-doc,
   // biblatex-musuos. Guard: `perfect_kernel_batch54::biblatex_loads_bbx_before_cbx`.
   def_macro_noop("\\DeclareDataInheritance[]{}{}{}")?;
-  // biblatex.sty:14093 `\DeclareDatafieldSet{name}{\member[…]…}` (a set for biber's maps) and :3398
-  // `\DeclarePageCommands*{\cs…}` (the page-number checks), both used by biblatex-sbl.def:551/:1384 (TL 2026).
+  // biblatex.sty:14093 `\DeclareDatafieldSet{name}{\member[…]…}` (a set for biber's maps), used by
+  // biblatex-sbl.def:551 (TL 2026).
   def_macro_noop("\\DeclareDatafieldSet{}{}")?;
-  def_macro_noop("\\DeclarePageCommands OptionalMatch:* {}")?;
-  def_macro_noop("\\DeclareRangeChars OptionalMatch:* {}")?;
-  def_macro_noop("\\NumCheckSetup{}")?;
-  def_macro_noop("\\NumsCheckSetup{}")?;
   // The biblatex.sty internal/public surface that raw STYLE files reach at
   // cite/bibliography time (the binding stands in for biblatex.sty; Perl
   // raw-loads it and never gets this far — it fails at biblatex.sty:7113
@@ -3260,7 +3240,6 @@ LoadDefinitions!({
   // Note: \bibinithyphendelim re-defined here as just "-" per Perl L352
   // (overrides the L94 definition; Perl runs them in order).
   DefMacro!("\\bibinithyphendelim", "-");
-  DefMacro!("\\bibrangedash", "\u{2013}");
   // (a space; a `" "` string body would tokenize as an empty line, `\par`: KNOWN_PERL_ERRORS #984)
   DefMacro!(T_CS!("\\bibnamedelimi"), None, Tokens!(T_SPACE!()));
 
@@ -4045,7 +4024,6 @@ LoadDefinitions!({
   def_macro_noop("\\DefineHyphenationExceptions{}{}")?;
   def_macro_noop("\\DefineBibliographyExtras{}{}")?;
   def_macro_noop("\\UndefineBibliographyExtras{}{}")?;
-  def_macro_noop("\\DefineBibliographyStrings{}{}")?;
 
   // Perl L436-438. A name format is also recorded for the given-name form
   // ([`blx_record_name_format`]); `[<entrytype>]` formats are not modelled.
@@ -4055,7 +4033,6 @@ LoadDefinitions!({
     }
   });
   def_macro_noop("\\DeclareListFormat OptionalMatch:* []{}{}")?;
-  def_discarded_hook("\\DeclareFieldFormat OptionalMatch:* []{}{}")?;
   // biblatex.sty:4407-4425: the `\DeclareIndex{Name,List,Field}Format` forms
   // share `\blx@defformat` (and thus the exact signature) with their
   // non-Index siblings above. cnltx.bbx:131-163 declares six index field
@@ -4089,7 +4066,6 @@ LoadDefinitions!({
   def_macro_noop("\\DeclareIndexNameAlias{}{}")?;
   def_macro_noop("\\DeclareListAlias{}{}")?;
   def_macro_noop("\\DeclareIndexListAlias{}{}")?;
-  def_macro_noop("\\DeclareFieldAlias{}{}")?;
   def_macro_noop("\\DeclareIndexFieldAlias{}{}")?;
   def_macro_noop("\\DeclareNameWrapperAlias{}{}")?;
   def_macro_noop("\\DeclareListWrapperAlias{}{}")?;
@@ -4166,7 +4142,10 @@ LoadDefinitions!({
 
   // Perl L483-491: bibmacro/heading/environment helpers
   def_discarded_hook("\\providebibmacro OptionalMatch:* {}[][]{}")?;
-  def_discarded_hook("\\renewbibmacro OptionalMatch:* {}[][]{}")?;
+  DefMacro!(
+    "\\renewbibmacro OptionalMatch:* {}[][]{}",
+    r"\biblatex@discarded@hook{#1#2#3#4#5}\lx@blx@note@macro{#2}{#5}"
+  );
   def_discarded_hook("\\newbibmacro OptionalMatch:* {}[][]{}")?;
   def_macro_noop("\\restorebibmacro OptionalMatch:* {}")?;
   def_macro_noop("\\savebibmacro OptionalMatch:* {}")?;
@@ -4293,7 +4272,6 @@ LoadDefinitions!({
       ("firstinits", 0, false),
       ("firstonpage", 0, false),
       ("footnote", 0, false),
-      ("integer", 1, false),
       ("keyword", 1, false),
       ("loccit", 0, false),
       ("moreitems", 0, false),
@@ -4303,10 +4281,7 @@ LoadDefinitions!({
       ("namesequal", 2, false),
       ("nameundef", 1, true),
       ("natbibmode", 0, false),
-      ("numeral", 1, false),
-      ("numerals", 1, false),
       ("opcit", 0, false),
-      ("pages", 1, false),
       ("samepage", 2, false),
       ("singletitle", 0, false),
       ("useauthor", 0, true),
@@ -4346,9 +4321,7 @@ LoadDefinitions!({
     "\\@add@frontmatter{ltx:classification}[scheme=keywords]{#1}"
   );
 
-  // Perl L632-635
-  DefMacro!("\\ppspace", "\\addnbspace");
-  DefMacro!("\\sqspace", "\\addnbspace");
+  // Perl L632-635 (`\ppspace` and `\sqspace`: `page_notes`)
   DefMacro!("\\labelalphaothers", "+");
   DefMacro!("\\sortalphaothers", "\\labelalphaothers");
 
@@ -4641,11 +4614,7 @@ LoadDefinitions!({
   \global\let\blx@printbibchecks@suppresswarn\@empty}"
   );
 
-  // biblatex L3408+ bibliography range separators. Define defensively.
-  // NB: do NOT redefine \bibrangedash here — Perl L353 sets it to an en-dash
-  // (U+2013), as do we above; a hyphen override would diverge from both Perl
-  // and real biblatex. The date/time range separators are en-dashes too.
-  def_macro_noop("\\bibrangessep")?;
+  // The date and time range separators are en dashes, as `\bibrangedash` is (`page_notes`).
   DefMacro!("\\bibdaterangesep", "\u{2013}");
   DefMacro!("\\bibtimerangesep", "\u{2013}");
 
@@ -4737,31 +4706,8 @@ LoadDefinitions!({
   DefMacro!("\\addsemicolon", ";");
   DefMacro!("\\addcolon", ":");
   DefMacro!("\\newunitpunct", ". ");
-  // `\bibstring{key}` — the localisation bank is not modelled (strings render
-  // through the rebuilt \thebibliography), but the keys a document reaches
-  // directly through the page-string family and the common cite-context
-  // strings get their english.lbx short forms (english.lbx:365-455,
-  // `abbreviate=true` default); an unknown key stays the key.
-  DefMacro!("\\bibstring{}", sub[(key)] {
-    let key = key.to_string();
-    let key = key.trim();
-    let text = match key {
-      "page" => "p.", "pages" => "pp.", "sequens" => "sq.", "sequentes" => "sqq.",
-      "and" => "and", "andothers" => "et al.", "andmore" => "et al.",
-      "editor" => "ed.", "editors" => "eds.", "byeditor" => "ed. by",
-      "translator" => "trans.", "translators" => "trans.", "bytranslator" => "trans. by",
-      "volume" => "vol.", "volumes" => "vols.", "number" => "no.", "edition" => "ed.",
-      "chapter" => "chap.", "section" => "\u{a7}", "paragraph" => "par.",
-      "column" => "col.", "columns" => "cols.", "line" => "l.", "lines" => "ll.",
-      "verse" => "v.", "verses" => "vv.", "in" => "in", "idem" => "idem",
-      "ibidem" => "ibid.", "opcit" => "op. cit.", "loccit" => "loc. cit.",
-      "seenote" => "see n.", "quotedin" => "qtd. in", "citedas" => "henceforth cited as",
-      "nodate" => "n.d.", "urlseen" => "visited on", "version" => "version",
-      "phdthesis" => "PhD thesis", "mathesis" => "MA thesis",
-      other => other,
-    };
-    Ok(Tokens::new(Explode!(text)))
-  });
+  // The page notes' formats and the localisation strings, before a style declares its own.
+  page_notes::load()?;
   // [<datatype>]{<key>}[<default>]{<code>} — biblatex.sty L7226-7228.
   // biblatex.sty:4430/4435 `\DeclareNameWrapperFormat`/`\DeclareListWrapperFormat`
   // (`[<entrytype>]{<format>}{<code>}`): render-side wrappers around name and
@@ -5169,7 +5115,7 @@ LoadDefinitions!({
   if let Some(opts) = lookup_vecdeque("opt@biblatex.sty") {
     for opt in opts.iter() {
       blx_record_giveninits(&opt.to_string());
-      blx_record_defernumbers(&opt.to_string());
+      blx_record_switch(&opt.to_string());
     }
   }
 });
@@ -5187,7 +5133,7 @@ fn blx_options_untyped(types: Option<&str>) -> bool { types.is_none_or(|t| t.tri
 fn blx_execute_options(options: &str) {
   for opt in options.split(',') {
     blx_record_giveninits(opt);
-    blx_record_defernumbers(opt);
+    blx_record_switch(opt);
     if let Some((key, value)) = blx_opt_kv(opt)
       && key == "refsection"
     {
@@ -5197,16 +5143,15 @@ fn blx_execute_options(options: &str) {
 }
 
 /// `defernumbers[=true|false]` (biblatex.sty:16159, a bare key is true; the last setting wins): label numbers
-/// in print order ([`bbl_print`]).
-fn blx_record_defernumbers(opt: &str) {
+/// in print order ([`bbl_print`]); `abbreviate=false` (:15369): the long bibliography strings (`page_notes`).
+fn blx_record_switch(opt: &str) {
   let opt = opt.trim();
   let (key, value) = blx_opt_kv(opt).unwrap_or_else(|| (opt.to_string(), "true".to_string()));
-  if key == "defernumbers" {
-    assign_value(
-      "biblatex_defernumbers",
-      value != "false",
-      Some(Scope::Global),
-    );
+  let on = value != "false";
+  match key.as_str() {
+    "defernumbers" => assign_value("biblatex_defernumbers", on, Some(Scope::Global)),
+    "abbreviate" => assign_value("biblatex_unabbreviated", !on, Some(Scope::Global)),
+    _ => {},
   }
 }
 

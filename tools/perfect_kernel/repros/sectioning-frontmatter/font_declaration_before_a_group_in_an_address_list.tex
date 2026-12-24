@@ -1,0 +1,15 @@
+% `\fontsize{…}{…}` reads two groups and `\color{…}` one (latex.ltx; color.sty:151-157): the group after them is text. An
+% address list `\address{\fontsize{10pt}{0}{$^1$… \\ $^2$…}}` is cut inside it. Witness 1810.05697 (rsproca, a Fatal).
+% status: GREEN (FATSMALL)
+% row: has `>Dept. One</contact>`
+% row: has `Dept. Two</contact>`
+% row: lacks `<Math`
+% row: errors 0
+\documentclass{amsart}
+\begin{document}
+\title{T}
+\author{A. Able$^{1}$, B. Bob$^{2}$}
+\address{\fontsize{10pt}{12pt}{$^{1}$Dept. One\\ $^{2}$Dept. Two}}
+\maketitle
+Body
+\end{document}

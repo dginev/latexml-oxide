@@ -1,0 +1,18 @@
+% witness: 1602.02290 (its neighbours: amsmath's own fills under a new name, and the commands as amsmath defines them)
+% oracle:  pdflatex 0 errors: a two-headed arrow over AB, a left arrow under CD, a right arrow over EF
+% engines: rust MAIN1453 as TeX; perl undefined \overarrow@, 4 errors
+% expect:  green today, stays green
+% row:     errors 0
+% row:     has `<XMTok name="overleftrightarrow" role="OVERACCENT" stretchy="true">↔</XMTok>`
+% row:     has `<XMTok name="underleftarrow" role="UNDERACCENT" stretchy="true">←</XMTok>`
+% row:     has `text="overrightarrow@(E * F)"`
+% status:  CONTROL
+\documentclass{article}
+\usepackage{amsmath}
+\makeatletter
+\newcommand{\overboth}{\mathpalette{\overarrow@\leftrightarrowfill@}}
+\newcommand{\underleft}{\mathpalette{\underarrow@\leftarrowfill@}}
+\makeatother
+\begin{document}
+$\overboth{AB}$, $\underleft{CD}$, $\overrightarrow{EF}$.
+\end{document}

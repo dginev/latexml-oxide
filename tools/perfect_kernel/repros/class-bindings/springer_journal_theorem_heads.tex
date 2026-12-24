@@ -1,0 +1,29 @@
+% witness: 2101.03721 (its svjour3.cls:807, :899-931)
+% shape:   svjour3's own theorems, `\reversethmheadings`, a paper's `\spnewtheorem`
+% oracle:  pdflatex with 2101.03721's svjour3.cls: no stop ends a head; "Theorem 1" and "Definition 1" bold, the definition's body upright;
+%          "Example 1", "Claim", "Proof (of A)" italic over upright bodies; "2 Theorem (N)" after `\reversethmheadings` (:850-859)
+% row: errors 0
+% row: warnings 0
+% row: has `font="bold"><tag>Theorem 1</tag></title>`
+% row: has `font="bold"><tag>Definition 1</tag></title>`
+% row: has `font="italic"><tag>Example 1</tag></title>`
+% row: has `font="bold"><tag>Exercise 1</tag></title>`
+% row: has `font="italic"><tag>Claim</tag></title>`
+% row: has `font="italic"><tag>Proof</tag> (of A)</title>`
+% row: has `font="bold"><tag>2 Theorem</tag> (N)</title>`
+% row: has `font="smallcaps"><tag>Observation 1</tag></title>`
+% row: count 2 `<text font="italic">`
+% status:  FIXED
+\documentclass{svjour3}
+\spnewtheorem{obs}{Observation}{\scshape}{\rmfamily}
+\begin{document}
+\begin{theorem} Tbody.\end{theorem}
+\begin{definition} Dbody.\end{definition}
+\begin{example} Ebody.\end{example}
+\begin{exercise} Xbody.\end{exercise}
+\begin{claim} Cbody.\end{claim}
+\begin{proof}[of A] Pbody.\end{proof}
+\begin{obs} Obody.\end{obs}
+\reversethmheadings
+\begin{theorem}[N] Sbody.\end{theorem}
+\end{document}

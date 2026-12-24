@@ -1,0 +1,33 @@
+% A class wraps `\newtheorem` to declare a theorem `th@definition`; amsthm.sty:77 drops the wrapper in TeX, ours keeps it, and the
+% style of that name is still amsthm's, also when `\theoremstyle{definition}` is given again.
+% shape of: 2304.13771
+% oracle:  pdflatex 0 errors: "Definition 1.", "Example 1.", "Lemma 1.", "Case 1.", upright but the lemma
+% engines: rust MAIN1535 "Definition 2." for the first (its second `\theoremstyle` began one); FATNEST1m1 2 errors, "Definition 2.", a "Definition 3." inside the example
+% expect:  one heading per theorem, numbered from 1
+% status:  GREEN
+% row:     errors 0
+% row:     warnings 0
+% row:     count 4 `<theorem `
+% row:     has `<tag><text font="bold">Definition 1</text></tag><text font="bold">.</text></title>`
+% row:     has `<tag><text font="bold">Example 1</text></tag><text font="bold">.</text></title>`
+% row:     has `<tag><text font="bold">Case 1</text></tag><text font="bold">.</text></title>`
+% row:     has `<p>d</p>`
+\documentclass{article}
+\makeatletter
+\let\oldnewtheorem\newtheorem
+\def\newtheorem#1#2{\oldnewtheorem{th@#1}{#2}\@namedef{#1}{\@nameuse{th@#1}}\@namedef{end#1}{\@nameuse{endth@#1}}}
+\makeatother
+\usepackage{amsthm}
+\theoremstyle{definition}
+\newtheorem{definition}{Definition}
+\newtheorem{example}{Example}
+\theoremstyle{plain}
+\newtheorem{lemma}{Lemma}
+\theoremstyle{definition}
+\newtheorem{case}{Case}
+\begin{document}
+\begin{definition} a \end{definition}
+\begin{example} b \end{example}
+\begin{lemma} c \end{lemma}
+\begin{case} d \end{case}
+\end{document}

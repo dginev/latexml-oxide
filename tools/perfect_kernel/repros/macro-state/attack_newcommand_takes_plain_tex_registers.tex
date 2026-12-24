@@ -1,0 +1,19 @@
+% mechanism: `definable_latex` admits plain-TeX leftovers by the origin of a macro; plain's `\newtoks\headline`, `\newtoks\footline`
+%   (plain.tex:1145-1146) and `\newbox\tabs` (:599) are registers, which carry no origin (`defined_by_plain`,
+%   latex_constructs/mod.rs), so `\newcommand` of them is refused, silently. LaTeX has none of them.
+% shape of: 2404.04326 (`\headline`, 29 uses), 1307.6961, 2002.02531, 1802.05913, 2512.11361 (`\tabs`)
+% witness: 2404.04326 (31 Errors), 1307.6961 (33), 2002.02531 (silent, a "ﬁ" in six formulas)
+% oracle:  pdflatex 0 `!`: "A |x| b, Headline popularity c, (d)."
+% engines: rust MAIN1473 1 E (Missing { inserted), "A ﬁx b, , ."; perl right on `\headline` and `\footline`, wrong on `\tabs`
+% expect:  0 errors; the author's three commands
+% status:  RED (MAIN1473) -> GREEN (FATNAMES)
+% row:     errors 0
+% row:     has `</Math> b, Headline popularity c, (d).</p>`
+% row:     lacks `ﬁ`
+\documentclass{article}
+\newcommand{\tabs}[1]{|{#1}|}
+\newcommand{\headline}{Headline popularity }
+\newcommand{\footline}[1]{(#1)}
+\begin{document}
+A $\tabs{x}$ b, \headline c, \footline{d}.
+\end{document}

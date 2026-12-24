@@ -1,0 +1,14 @@
+% amsproc.cls:1454 and amsbook.cls:1467 set a theorem's head in small capitals, where amsart.cls:1518 has it bold.
+% shape of: 1304.5547
+% oracle:  pdflatex 0 errors: "Theorem 1." in small capitals, amsbook alike
+% engines: rust MAIN1535 and FATNEST1m1 bold
+% expect:  small capitals
+% status:  GREEN
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<tag><text font="smallcaps">Theorem 1</text></tag><text font="smallcaps">.</text></title>`
+\documentclass{amsproc}
+\newtheorem{thm}{Theorem}
+\begin{document}
+\begin{thm} a \end{thm}
+\end{document}

@@ -1064,6 +1064,8 @@ mod perfect_kernel_batchpicsvg;
 /// PLACEFIX: run 397's placement rulings — a BibTeX month macro warns, a theorem in an abstract dissolves, a nomenclature
 /// keeps its box, a bibliography floats out of a float or heading (OD #1096-#1099).
 mod perfect_kernel_batchplacefix;
+/// POSTIMG: one picker of a graphic's file for the box, the window and the page (OD #1569, #1570).
+mod perfect_kernel_batchpostimg;
 /// PRESBXc: the fail-safes of the title's marks; the lock's refusal record follows a `\let` of `\maketitle` alone.
 mod perfect_kernel_batchpresbxc;
 mod perfect_kernel_batchpsf1;
@@ -1264,6 +1266,7 @@ mod perfect_kernel_batchsmallregr;
 mod perfect_kernel_batchsnjnlragged;
 /// SPANNED: a math array's covered cells are omitted, `\bordermatrix`'s fences too; post skips none (OD #1171).
 mod perfect_kernel_batchspanned;
+mod perfect_kernel_batchspantable;
 mod perfect_kernel_batchspconf;
 /// ST1: RED catalog repros already matching their `expect` on int159a, green rows of two concern tables.
 mod perfect_kernel_batchst1;
@@ -1278,6 +1281,8 @@ mod perfect_kernel_batchstrmwarn;
 mod perfect_kernel_batchsubfilegroup;
 /// SVGPXEM: a top-level pgf or xy-pic `svg:svg` is sized in root em, its baseline shift too (OD #1300).
 mod perfect_kernel_batchsvgpxem;
+/// SVGSIZE: a PDF drawn as an SVG has TeX's size, 96 px to the inch, and each page its own box.
+mod perfect_kernel_batchsvgsize;
 /// SVJOURCLO: a paper's svjour.cls copy finds its journal option file (svepj.clo, svcmp.clo, svglobal.clo) where TeX finds
 /// none: a binding answers, and a file that exists is read as before.
 mod perfect_kernel_batchsvjourclo;

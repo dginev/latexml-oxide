@@ -1,0 +1,20 @@
+% The author's own `\[…\]` set by `\AtBeginDocument` AFTER autonum loads runs after autonum's (autonum.sty:127-133) and wins; the restored
+% display must be put back by autonum's own begin-document code, at its place in the hook, not later. Its displays hold `&` and `\\`.
+% shape of: 2304.11251, 2502.06996 (shortex.sty:  \AtBeginDocument{\def\[#1\]{\begin{align}#1\end{align}}})
+% oracle:  pdflatex 0 errors: two rows a = b, c = d; "p" stays inline
+% engines: rust MAIN1473 as TeX
+% expect:  green today, stays green: one alignment of two rows
+% status:  CONTROL
+% row:     errors 0
+% row:     warnings 0
+% row:     count 1 `<equationgroup `
+% row:     has `text="a = b"`
+% row:     has `text="c = d"`
+% row:     lacks `&amp;`
+\documentclass{article}
+\usepackage{autonum}
+\AtBeginDocument{\def\[#1\]{\begin{align}#1\end{align}}\def\(#1\){$#1$}}
+\begin{document}
+\[ a &= b \\ c &= d \]
+Then \(p\).
+\end{document}

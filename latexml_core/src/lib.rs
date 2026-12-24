@@ -223,11 +223,13 @@ pub fn release_core_state_for_post() {
 ///   nominal font size differs from 10pt (a0poster's 25pt, 11pt/12pt classes;
 ///   `latexml_post/src/mathml/presentation.rs`);
 /// - `MAX_ERRORS`: the error cap, `error::note_error_cap()` / `Error!` (tikz
-///   raises it from 100 to 1000).
+///   raises it from 100 to 1000);
+/// - `\pdfimageresolution`: what a raster that states no resolution is shown at (2012.02570, 0907.3132).
 #[derive(Clone, Copy, Debug, Default, PartialEq, serde::Serialize, serde::Deserialize)]
 pub struct PostStateValues {
   pub nominal_font_size: Option<f64>,
   pub max_errors:        Option<i64>,
+  pub image_resolution:  Option<f64>,
 }
 
 impl PostStateValues {
@@ -236,6 +238,7 @@ impl PostStateValues {
     PostStateValues {
       nominal_font_size: state::lookup_float("NOMINAL_FONT_SIZE").map(|f| f.0),
       max_errors:        state::try_lookup_int("MAX_ERRORS"),
+      image_resolution:  Some(util::image::pdf_image_resolution()).filter(|res| *res != 72.0),
     }
   }
 
@@ -250,6 +253,9 @@ impl PostStateValues {
     }
     if let Some(max) = self.max_errors {
       state::assign_value("MAX_ERRORS", max, Some(state::Scope::Global));
+    }
+    if let Some(res) = self.image_resolution {
+      util::image::set_image_resolution(res);
     }
   }
 }
@@ -277,6 +283,7 @@ pub fn reset_conversion_state() {
   document::reset_field_provenance();
   binding::content::reset_raw_read_paths();
   definition::origin::reset_copy_provides();
+  binding::additions::reset_code_read();
   // A planned `\lx@refstepcounter` step a panic unwound past (`take_pending_step` never ran) would type the next
   // paper's first step on that counter.
   binding::counter::dialect::reset_refstep_state();

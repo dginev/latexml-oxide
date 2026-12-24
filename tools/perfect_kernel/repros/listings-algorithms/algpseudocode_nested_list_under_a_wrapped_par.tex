@@ -1,0 +1,46 @@
+% An `{algorithmic}` in another, where the document has wrapped the `\par` it found (`\let\savedpar\par\def\par{\savedpar\noindent}`): in a line, a
+% minipage, a `\parbox`, a footnote, and three deep. Each list runs the `\par` it found, which may call an outer list's, never its own.
+% witness: none known (synthetic)
+% oracle:  pdflatex 0 errors; "zero" and "z" about the inner lines "b", "plain", "c", in each algorithm
+% engines: rust MAIN1549: 0 errors, as expected; ALGOPENr1: Fatal:Timeout:PushbackLimit, no output
+% expect:  every line of every list, the inner paragraph's text in the line it follows
+% status:  FIXED (RED on ALGOPENr1)
+% row:     errors 0
+% row:     warnings 0
+% row:     count 19 `<listingline`
+% row:     has `<listing> <listingline xml:id="algx1.l1"><tags> <tag><text fontsize="80%">1:</text></tag> <tag role="refnum">1</tag> </tags>zero <inline-block> <listing> <listingline xml:id="algx2.l1"><tags> <tag><text fontsize="80%">1:</text></tag> <tag role="refnum">1</tag> </tags>b plain </listingline> <listingline xml:id="algx2.l2"><tags> <tag><text fontsize="80%">2:</text></tag> <tag role="refnum">2</tag> </tags>c </listingline> </listing> </inline-block></listingline> <listingline xml:id="algx2.l3"><tags> <tag><text fontsize="80%">3:</text></tag> <tag role="refnum">3</tag> </tags> z </listingline> </listing>`
+% row:     has `<listing> <listingline xml:id="algx3.l1"><tags> <tag><text fontsize="80%">1:</text></tag> <tag role="refnum">1</tag> </tags>one <inline-block class="ltx_minipage" vattach="middle" width="142.3pt"> <listing> <listingline xml:id="algx4.l1"><tags> <tag><text fontsize="80%">1:</text></tag> <tag role="refnum">1</tag> </tags>b plain </listingline> <listingline xml:id="algx4.l2"><tags> <tag><text fontsize="80%">2:</text></tag> <tag role="refnum">2</tag> </tags>c </listingline> </listing> </inline-block> </listingline> <listingline xml:id="algx4.l3"><tags> <tag><text fontsize="80%">3:</text></tag> <tag role="refnum">3</tag> </tags> two <inline-block class="ltx_parbox" vattach="middle" width="142.3pt"> <listing> <listingline xml:id="algx5.l1"><tags> <tag><text fontsize="80%">1:</text></tag> <tag role="refnum">1</tag> </tags>b plain </listingline> <listingline xml:id="algx5.l2"><tags> <tag><text fontsize="80%">2:</text></tag> <tag role="refnum">2</tag> </tags>c </listingline> </listing> </inline-block> </listingline> <listingline xml:id="algx5.l3"><tags> <tag><text fontsize="80%">3:</text></tag> <tag role="refnum">3</tag> </tags> three<note mark="1" role="footnote" xml:id="footnote1"><tags> <tag>1</tag> <tag role="refnum">1</tag> <tag role="typerefnum">footnote 1</tag> </tags><listing> <listingline xml:id="algx6.l1"><tags> <tag><text fontsize="80%">1:</text></tag> <tag role="refnum">1</tag> </tags>b plain </listingline> <listingline xml:id="algx6.l2"><tags> <tag><text fontsize="80%">2:</text></tag> <tag role="refnum">2</tag> </tags>c </listingline> </listing></note> </listingline> </listing>`
+% row:     has `<listing> <listingline xml:id="algx7.l1"><tags> <tag><text fontsize="80%">1:</text></tag> <tag role="refnum">1</tag> </tags>four <inline-block> <listing> <listingline xml:id="algx8.l1"><tags> <tag><text fontsize="80%">1:</text></tag> <tag role="refnum">1</tag> </tags>five <inline-block> <listing> <listingline xml:id="algx9.l1"><tags> <tag><text fontsize="80%">1:</text></tag> <tag role="refnum">1</tag> </tags>b plain </listingline> <listingline xml:id="algx9.l2"><tags> <tag><text fontsize="80%">2:</text></tag> <tag role="refnum">2</tag> </tags>c </listingline> </listing> </inline-block></listingline> <listingline xml:id="algx9.l3"><tags> <tag><text fontsize="80%">3:</text></tag> <tag role="refnum">3</tag> </tags> six </listingline> </listing> </inline-block></listingline> <listingline xml:id="algx9.l4"><tags> <tag><text fontsize="80%">4:</text></tag> <tag role="refnum">4</tag> </tags> z </listingline> </listing>`
+\documentclass{article}
+\usepackage{algorithm,algpseudocode}
+\newcommand\inner{\begin{algorithmic}[1]
+\State b
+
+plain
+
+\State c
+\end{algorithmic}}
+\newenvironment{tight}{\let\savedpar\par\def\par{\savedpar\vspace{2pt}}}{}
+\newenvironment{tighter}{\let\oldpar\par\def\par{\oldpar\vspace{2pt}}}{}
+\begin{document}
+\begin{algorithmic}[1]
+\State zero
+\begin{tight}\inner\end{tight}
+\State z
+\end{algorithmic}
+\begin{algorithmic}[1]
+\State one
+\begin{minipage}{5cm}\begin{tight}\inner\end{tight}\end{minipage}
+\State two \parbox{5cm}{\let\savedpar\par\def\par{\savedpar\noindent}\inner}
+\State three\footnote{\begin{tight}\inner\end{tight}}
+\end{algorithmic}
+\begin{algorithmic}[1]
+\State four
+\begin{tight}\begin{algorithmic}[1]
+\State five
+\begin{tighter}\inner\end{tighter}
+\State six
+\end{algorithmic}\end{tight}
+\State z
+\end{algorithmic}
+\end{document}

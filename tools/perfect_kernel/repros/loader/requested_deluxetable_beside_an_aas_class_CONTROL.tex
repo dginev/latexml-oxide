@@ -1,0 +1,14 @@
+% Control: `\usepackage{deluxetable}` in the paper itself reads the paper's own changed copy, also after an AAS class has run our definitions.
+% shape of: 1807.08757 2402.12016 (their own copies, requested) 2108.02263 (aastex63 beside a copy nobody requests)
+% oracle: Mark (own copy).
+% row: has `Mark (own copy).`
+% row: errors 0
+\begin{filecontents*}{deluxetable.sty}
+\ProvidesPackage{deluxetable}[2020/01/01 a paper's own changed copy]
+\newcommand\attackmark{(own copy)}
+\end{filecontents*}
+\documentclass{emulateapj}
+\usepackage{deluxetable}
+\begin{document}
+Mark \attackmark.
+\end{document}

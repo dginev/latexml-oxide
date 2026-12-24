@@ -1,0 +1,24 @@
+% Option and begin-document code keeps every `#` level (latex.ltx:18535-18541 `\toks@{#2}\edef\ds@x{\the\toks@}`): `\DeclareOption{x}`,
+% `\DeclareOption*`, `\DeclareOption{}` (`\ds@`), `\AtBeginDocument` at the top level and inside a macro.
+% witness: 2111.15429 (asl.cls, option bibay3), 1411.2743 (aa.cls), 1305.2348 (webofc.cls), 2003.11645 (dgruyter.sty)
+% oracle:  pdflatex 0 `!`: A (s/t) B (x/y/z) C (x.y) D 7. F [pq] G [Wsr] H [endq]
+% engines: rust MAIN1552 4 Errors ("Missing argument Match:x")
+% status:  GREEN (FATSMALL)
+% row: has `A (s/t) B (x/y/z) C (x.y) D 7. F [pq] G [Wsr] H [endq]`
+% row: errors 0
+\documentclass{article}
+\makeatletter
+\DeclareOption{two}{\def\first#1{\def\inner##1{\def\deep####1{(#1/##1/####1)}\deep{z}}\inner{y}}}
+\DeclareOption{biblio}{\def\biblio{\def\biblabel##1{##1.}}}
+\DeclareOption{}{\def\empt#1{\def\inner##1{(#1.##1)}\inner{y}}}
+\DeclareOption*{\def\other#1{\def\inner##1{(#1/##1)}\inner{t}}}
+\ExecuteOptions{two,biblio}
+\csname ds@\endcsname \default@ds
+\AtBeginDocument{\newcommand\nc[1]{\def\ncc##1{[#1##1]}\ncc{q}}}
+\def\wrap#1{\AtBeginDocument{\def\wr##1{\def\wrr####1{[#1##1####1]}\wrr{r}}}}
+\wrap{W}
+\AtEndDocument{\def\ed#1{\def\edd##1{[#1##1]}\edd{q}}H \ed{end}}
+\makeatother
+\begin{document}
+A \other{s} B \first{x} C \empt{x} D \biblio\biblabel{7} F \nc{p} G \wr{s}
+\end{document}

@@ -1,0 +1,23 @@
+% mechanism: thm-kv.sty:210-228 a `parent` key clears the sibling and a `sibling` key clears the parent, so the last one given
+%   decides; thmtools_sty.rs:267-287 reads both and shares the counter whatever the order.
+% witness: 2602.03725
+% oracle:  pdflatex 0 errors ("Lemma 1.1", "Claim 1.2", "Fact 1.1")
+% status:  GREEN
+% row:     errors 0
+% row:     has `<tag>Theorem 1.1</tag>`
+% row:     has `<tag>Lemma 1.1</tag>`
+% row:     has `<tag>Claim 1.2</tag>`
+% row:     has `<tag>Fact 1.1</tag>`
+\documentclass{article}
+\usepackage{amsthm,thmtools}
+\declaretheorem[name=Theorem,numberwithin=section]{theorem}
+\declaretheorem[name=Lemma,sibling=theorem,numberwithin=section]{lemma}
+\declaretheorem[name=Claim,parent=section,numberlike=theorem]{claim}
+\declaretheorem[name=Fact,sibling=Theorem,within=section]{fact}
+\begin{document}
+\section{A}
+\begin{theorem}One.\end{theorem}
+\begin{lemma}Two.\end{lemma}
+\begin{claim}Three.\end{claim}
+\begin{fact}Four.\end{fact}
+\end{document}

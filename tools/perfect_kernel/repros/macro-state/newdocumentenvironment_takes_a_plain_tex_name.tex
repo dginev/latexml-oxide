@@ -1,0 +1,13 @@
+% mechanism: as newdocumentcommand_takes_a_plain_tex_name, for `\NewDocumentEnvironment{eqalign}`.
+% witness: 2610.08347
+% oracle:  pdflatex 0 `!`: "A [b:a] c."
+% engines: rust MAIN1455 0 errors, an alignment in a formula; perl 1 E
+% expect:  0 errors; the document's environment
+% status:  RED (MAIN1455) -> GREEN (FATNAMES)
+% row:     errors 0
+% row:     has `<p>A [b:a] c.</p>`
+\documentclass{article}
+\NewDocumentEnvironment{eqalign}{m}{[#1:}{]}
+\begin{document}
+A \begin{eqalign}{b}a\end{eqalign} c.
+\end{document}

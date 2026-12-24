@@ -1,0 +1,14 @@
+% witness: synthetic
+% shape:   a paper's edited svjour3.cls on disk: a caption in UTF-8, a second `{remark}` in `\iffalse`
+% oracle:  pdflatex, TL 2025: "Remark 1" italic, "Démonstration 1" italic; 1 warning ("You have requested document class")
+% folder: svjour3_edited
+% row: errors 0
+% row: warnings 1
+% row: has `font="italic"><tag>Remark 1</tag></title>`
+% row: has `font="italic"><tag>Démonstration 1</tag></title>`
+% status:  FIXED
+\documentclass{svjour3_edited/svjour3}
+\begin{document}
+\begin{remark} Rbody.\end{remark}
+\begin{hyp} Hbody.\end{hyp}
+\end{document}

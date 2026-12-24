@@ -1,0 +1,28 @@
+% subfig.sty:333-345: a sub-float reads the counter one ahead unless caption's `\caption@iftop` says the caption is above:
+% nothing before it, a position set, or float.sty's `plaintop` (caption3.sty:1021-1045, caption.sty:859).
+% oracle:  pdflatex (TL 2025) 0 `!`: "See 1, 1a; 2, 3a; 4, 5a, 5; 6, 7a; 8, 8a; 1, 0a."
+% engines: rust MAIN1541 = 0 errors, "1a, 2a, 4a, 6a, 8a, 1a" for the sub-figures
+% status:  RED (MAIN1541) -> GREEN (FLOATCAPS)
+% row:     errors 0
+% row:     warnings 0
+% row:     count 1 `<tag role="refnum">1a</tag>`
+% row:     count 1 `<tag role="refnum">0a</tag>`
+% row:     count 1 `<tag role="refnum">3a</tag>`
+% row:     count 1 `<tag role="refnum">5a</tag>`
+% row:     count 1 `<tag role="refnum">7a</tag>`
+% row:     count 1 `<tag role="refnum">8a</tag>`
+\documentclass{article}
+\usepackage{float,subfig}
+\floatstyle{plaintop}\restylefloat{table}
+\begin{document}
+\begin{figure}\centering \caption{Top.}\label{m1}\subfloat[A]{x\label{a1}}\end{figure}
+\begin{figure}text \caption{Under text.}\label{m2}\subfloat[A]{x\label{a2}}\end{figure}
+\setcounter{figure}{3}
+\begin{figure}\begin{minipage}{.4\textwidth}x\caption{Left.}\label{m3}\end{minipage}
+\begin{minipage}{.4\textwidth}\subfloat[A]{x\label{a3}}\caption{Right.}\label{r3}\end{minipage}\end{figure}
+\begin{figure}\captionsetup{position=bottom}\caption{Set.}\label{m4}\subfloat[A]{x\label{a4}}\end{figure}
+\setcounter{figure}{7}
+\begin{figure}text \captionsetup{position=top}\caption{Set.}\label{m5}\subfloat[A]{x\label{a5}}\end{figure}
+\begin{table}\subfloat[A]{x\label{a6}}\caption{Plaintop.}\label{m6}\end{table}
+See \ref{m1}, \ref{a1}; \ref{m2}, \ref{a2}; \ref{m3}, \ref{a3}, \ref{r3}; \ref{m4}, \ref{a4}; \ref{m5}, \ref{a5}; \ref{m6}, \ref{a6}.
+\end{document}

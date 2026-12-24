@@ -1,0 +1,21 @@
+% The brief names `\{` and `\}` only. `{Vmatrix}` and its mathtools forms are built on `\|` here, on `\lVert`/`\rVert` in the packages, and
+% papers redefine `\|` far more often than `\{`. The cells still see the author's `\{`.
+% shape of: 0901.3876, 2205.00680, 2608.27419, 2003.00354, 2311.01979, 2512.06325 (`\|`); 2607.19050, 2010.03736, 2011.00180 (`\{`)
+% oracle:  pdflatex 0 errors: double bars around 5 and 6; a brace, a cell with an angle bracket before b
+% engines: rust MAIN1473 0 errors, silently wrong: the harpoon as the bars, an angle bracket as cases' brace
+% expect:  0 errors, 0 warnings; four double bars, one brace, one angle bracket (the cell's)
+% status:  GREEN
+% row:     errors 0
+% row:     warnings 0
+% row:     count 4 `stretchy="true">‖</XMTok>`
+% row:     lacks `↾`
+% row:     count 1 `stretchy="true">{</XMTok>`
+% row:     count 1 `⟨`
+\documentclass{article}
+\usepackage{amsmath,amssymb,mathtools}
+\renewcommand{\|}{\upharpoonright}
+\renewcommand{\{}{\langle}
+\begin{document}
+\[ \begin{Vmatrix} 5 & a \end{Vmatrix} \begin{Vmatrix*}[r] 6 & a \end{Vmatrix*} \]
+\[ \begin{cases} 1 & \{ b \\ 2 & c \end{cases} \]
+\end{document}

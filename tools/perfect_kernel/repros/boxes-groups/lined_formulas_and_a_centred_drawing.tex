@@ -1,0 +1,20 @@
+% witness: 2011.02499, 2304.09409 (S4.T1), 2004.05631
+% shape:   `\underline{$x+y$}`, `\sout{$x+y$}`, `$a+\sout{b}$`, a tikzpicture alone in a `center`
+% oracle:  pdflatex 0 errors; every formula has its line, the drawing stands in the middle
+% page:    measured in a browser (`tests/browser/measure_lines_and_drawing.js`)
+% guard:   cluster_cli::browser_render_box_tables (LATEXML_BROWSER_TESTS=1)
+% status:  GREEN
+\documentclass{article}
+\usepackage[normalem]{ulem}
+\usepackage{tikz}
+\begin{document}
+Text \underline{$x+y$} and \uline{$x+y$} and \sout{$x+y$} and $a+\sout{b}+c$.
+
+Before.
+\begin{center}
+\begin{tikzpicture}[scale=.8, every node/.style={scale=.8}]
+\draw (0,0) rectangle (3,1); \node at (1.5,.5) {Hi};
+\end{tikzpicture}
+\end{center}
+After.
+\end{document}

@@ -1,0 +1,29 @@
+% emulateapj.cls and aastex62.cls (its requests: :323-341) define `{deluxetable}` themselves: a deluxetable.sty beside the paper is never read.
+% witness: 1909.07118 (a saved web page of that name: 101 Errors and a Fatal)
+% oracle:  pdflatex 0 `!`: Body text
+% engines: rust MAIN1552 1 Error, the page's text in the paper
+% status:  GREEN (FATSMALL)
+% row: has `Body text`
+% row: has `<tabular`
+% row: lacks `event`
+% row: errors 0
+\begin{filecontents*}{deluxetable.sty}
+<!DOCTYPE html>
+<title>deluxetable.sty at master</title><p>event_type
+\def\deluxetable#1{\begin{table}\begin{tabular}{#1}}
+\def\enddeluxetable{\end{tabular}\end{table}}
+\def\tablehead#1{#1\\}\def\tablecaption#1{\caption{#1}}
+\def\startdata{}\def\enddata{}\def\tablenotetext#1#2{}\def\tablecomments#1{}
+</p></html>
+\end{filecontents*}
+\documentclass{emulateapj}
+\begin{document}
+Body text
+\begin{deluxetable}{cc}
+\tablecaption{T}
+\tablehead{\colhead{A} & \colhead{B}}
+\startdata
+1 & 2
+\enddata
+\end{deluxetable}
+\end{document}

@@ -1,0 +1,23 @@
+% witness: 1910.02034
+% oracle:  pdflatex (TL 2025) 0 `!`; "Figure 1: Pic.  Table 1: Tab.  Table 2: Next.  See 1, 1, 2."
+% engines: rust MAIN1467 = 0 errors, "See 1, , 2": the panel has no number, label t is on the outer figure; Perl = 0 errors, "2, 2, 1"
+% expect:  0 errors; label t on an element numbered Table 1 
+% status:  RED (MAIN1541) -> GREEN (FLOATCAPS)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `labels="LABEL:t" panelwidth="0.5" vattach="middle" width="172.5pt" xml:id="S0.T1"`
+% row:     has `<tag>Table 1</tag> <tag role="refnum">1</tag>`
+% row:     has `<tag>Table 2</tag> <tag role="refnum">2</tag>`
+\documentclass{article}
+\usepackage{caption}
+\begin{document}
+\begin{figure}
+\begin{minipage}{.5\textwidth}x\caption{Pic.}\label{p}\end{minipage}
+\begin{minipage}{.5\textwidth}
+\captionsetup{type=table}
+\caption{Tab.}\label{t}
+\begin{tabular}{l}A\end{tabular}\end{minipage}
+\end{figure}
+\begin{table}\caption{Next.}\label{n}\begin{tabular}{l}A\end{tabular}\end{table}
+See \ref{p}, \ref{t}, \ref{n}.
+\end{document}

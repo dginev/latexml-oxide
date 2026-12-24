@@ -199,7 +199,8 @@ LoadDefinitions!({
     // a name kept in a macro, 2605.05847, 2406.13026)
     let name = Expand!(file).to_string().trim().to_string();
     let mut spec = None;
-    let mut graphic_keys = Vec::new();
+    // pdfpages.sty:203 `\AM@disable@width@height`: no size of `\setkeys{Gin}` reaches a page
+    let mut graphic_keys = vec!["width=!".to_string(), "height=!".to_string()];
     if let ArgWrap::KV(ref kv) = kv_arg {
       for (key, value) in kv.get_pairs() {
         match key.as_str() {

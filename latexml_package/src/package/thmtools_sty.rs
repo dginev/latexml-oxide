@@ -74,9 +74,13 @@ LoadDefinitions!({
   // thm-patch.sty:66-67, at its load: the `\newtheorem` in force then (the kernel's, amsthm's, ntheorem's), which this
   // binding keeps native (witness 2110.06326, whose prelude.sty calls it; Perl's binding lacks it too, KPE #1392).
   RawTeX!(r"\let\thmt@original@newtheorem\newtheorem \let\thmt@theoremdefiner\thmt@original@newtheorem");
-  // thm-kv.sty:331, :315: `\declaretheorem`'s definer, and the `\theoremstyle` in force.
+  // thm-kv.sty:331: `\declaretheorem`'s definer; :311-326: after each theorem the style is `\thmt@outerstyle` again,
+  // `plain` until a `\theoremstyle` given after this point (one given before it, acmart's, serves one theorem).
   RawTeX!(r"\let\thmt@newtheorem\newtheorem
-\ifcsname theoremstyle\endcsname\let\thmt@originalthmstyle\theoremstyle\fi");
+\@ifundefined{theoremstyle}{\def\thmt@setstyle#1{\@ifundefined{theoremstyle}{}{\theoremstyle{#1}}}}{%
+\let\thmt@originalthmstyle\theoremstyle\def\thmt@outerstyle{plain}\def\thmt@setstyle#1{\thmt@originalthmstyle{#1}}%
+\renewcommand\theoremstyle[1]{\def\thmt@outerstyle{#1}\thmt@originalthmstyle{#1}}%
+\def\thmt@newtheorem@postdefinition{\thmt@originalthmstyle{\thmt@outerstyle}}}");
   // thmtools.sty:47-49 loads thm-kv, thm-autoref and thm-listof too, which this binding stands in for
   // (`\declaretheorem`, `\declaretheoremstyle`; a theorem's autoref name; `\listoftheorems`): a later
   // `\usepackage{thm-autoref}` is a no-op, where the raw file extends thm-patch's `\thmt@newtheorem@predefinition`,
@@ -147,7 +151,12 @@ continuing\fi\ from p.\,\pageref{#1}}");
     "\\thm@bodyfont", "\\thm@headfont", "\\thm@notefont",
     "\\thm@bodyfont", "\\thm@headpunct",
     "\\thm@styling", "\\thm@headstyling",
+    // (argument 9 of a `\newtheoremstyle`, which Perl's list lacks, thmtools.sty.ltxml:48: 2603.29809, 2412.17159)
+    "\\thm@headformatter",
   ]);
+  // thm-amsthm.sty:89-94, the head formats with a name; a number in the margin stands before the name.
+  RawTeX!(r"\def\thmt@headstyle@swapnumber{\NUMBER\ \NAME\NOTE}\let\thmt@headstyle@margin\thmt@headstyle@swapnumber
+\def\thmt@embrace#1#2(#3){#1#3#2}");
 
   // \declaretheorem [keyvals] {name, ...} [keyvals]: thm-kv.sty:333-348 reads a trailing optional argument too and
   // declares each name of the comma list (`\@for`, spaces stripped) with the options `#1,#3`. Perl
@@ -183,43 +192,15 @@ continuing\fi\ from p.\,\pageref{#1}}");
     Ok(Tokens::new(out))
   });
   // Perl: DefPrimitive('\declaretheorem OptionalKeyVals {}', sub { ... }), one name.
-  DefPrimitive!("\\lx@thmt@declaretheorem OptionalKeyVals {}", sub[(kv, thmset)] {
+  DefPrimitive!("\\lx@thmt@declaretheorem OptionalKeyValsWhole {}", sub[(kv, thmset)] {
     let name = thmset.to_string();
 
-    // Activate any requested style
-    let style_str = kv.as_ref()
-      .and_then(|k| k.get_value("style"))
-      .map(|v| v.to_string())
-      .unwrap_or_default();
-    if !style_str.is_empty() {
-      use_theorem_style(&style_str);
-    } else {
-      use_theorem_style("plain");
-    }
-
-    // Apply thmtools_style: save headfont/headpunct/notefont/bodyfont/headformat
-    {
-      let mut saved: Vec<(String, Stored)> = Vec::new();
-      if let Some(headfont) = kv.as_ref().and_then(|k| k.get_value("headfont")) {
-        saved.push(("\\thm@headfont".into(), Stored::Tokens(amsthm_sty::head_font_with_indent(headfont.revert().unwrap_or_default()))));
-      }
-      if let Some(headpunct) = kv.as_ref().and_then(|k| k.get_value("headpunct")) {
-        saved.push(("\\thm@headpunct".into(), Stored::Tokens(headpunct.revert().unwrap_or_default())));
-      }
-      if let Some(notefont) = kv.as_ref().and_then(|k| k.get_value("notefont")) {
-        saved.push(("\\thm@notefont".into(), Stored::Tokens(notefont.revert().unwrap_or_default())));
-      }
-      if let Some(bodyfont) = kv.as_ref().and_then(|k| k.get_value("bodyfont")) {
-        saved.push(("\\thm@bodyfont".into(), Stored::Tokens(bodyfont.revert().unwrap_or_default())));
-      }
-      if let Some(headformat) = kv.as_ref().and_then(|k| k.get_value("headformat")) {
-        let swap = headformat.eq_text("swapnumber");
-        saved.push(("thm@swap".into(), Stored::Bool(swap)));
-      }
-      if !saved.is_empty() {
-        save_theorem_style(&name, saved);
-        use_theorem_style(&name);
-      }
+    // Activate any requested style (thm-kv.sty:317-319); without the key the style in force stays, where Perl takes
+    // `plain`.
+    let style = kv.as_ref().and_then(|k| k.get_value("style")).map(|v| v.revert().unwrap_or_default());
+    let outer_style = lookup_register_quiet("\\thm@style");
+    if let Some(style) = style.filter(|style| !style.is_empty()) {
+      digest(Invocation!(T_CS!("\\thmt@setstyle"), vec![style]))?;
     }
 
     // Read title/name/heading for theorem type; without one the name is the environment's, case-modified
@@ -265,30 +246,38 @@ continuing\fi\ from p.\,\pageref{#1}}");
     // shares no counter. Guard `perfect_kernel_batchcounterchain::thmtools_unnumbered_theorem_takes_no_sibling`.
     // Each is expanded first, by :395 `\protected@edef\thmt@tmp` (AVT.sty:583's `numberwithin=\ifAVT@notes…\relax…`,
     // 2208.14960). Guard `perfect_kernel_batchregtaild::amsthm_relax_counter_argument_names_no_counter`.
-    let other: Option<Tokens> = kv.as_ref()
-      .filter(|_| !unnumbered)
-      .and_then(|k| {
-        k.get_value("sibling")
-          .or_else(|| k.get_value("numberlike"))
-          .or_else(|| k.get_value("sharenumber"))
-      })
-      .map(|v| do_expand(v.revert().unwrap_or_default()))
-      .transpose()?;
+    // The last such key decides: a `parent` clears the sibling and a `sibling` the parent (:210-228), where Perl keeps
+    // both (thmtools.sty.ltxml:86-89) and 2602.03725's unknown sibling, dropped by its `numberwithin=`, loops.
+    let (mut sibling, mut parent) = (None, None);
+    if let Some(k) = kv.as_ref().filter(|_| !unnumbered) {
+      for (key, value) in k.get_pairs() {
+        match key.as_str() {
+          "sibling" | "numberlike" | "sharenumber" => (sibling, parent) = (Some(value), None),
+          "parent" | "numberwithin" | "within" => (sibling, parent) = (None, Some(value)),
+          _ => {},
+        }
+      }
+    }
+    let counter_name = |value: Option<&ArgWrap>| -> Result<Option<Tokens>> {
+      let name = value.map(|v| do_expand(v.revert().unwrap_or_default())).transpose()?;
+      Ok(name.filter(|name| !name.is_empty()))
+    };
+    let other = counter_name(sibling)?;
+    let within = counter_name(parent)?;
 
-    let within: Option<Tokens> = kv.as_ref()
-      .filter(|_| !unnumbered)
-      .and_then(|k| {
-        k.get_value("parent")
-          .or_else(|| k.get_value("numberwithin"))
-          .or_else(|| k.get_value("within"))
-      })
-      .map(|v| do_expand(v.revert().unwrap_or_default()))
-      .transpose()?;
-
-    // thmtools' `bodyfont=` keyval is applied via \thm@bodyfont before this
-    // call, so no per-theorem override is threaded here.
     thmt_newtheorem_predefinition(unnumbered, &thmset, other.as_ref(), type_tokens.as_ref(), within.as_ref())?;
-    define_new_theorem(flag, thmset, other, type_tokens, within, None)?;
+    // (Perl thmtools.sty.ltxml:51-68: a style's keys given to `\declaretheorem` count for this theorem)
+    let parameters = style_parameters(&name, kv.as_ref())?;
+    in_theorem_style(|| {
+      for (register, tokens) in parameters {
+        amsthm_sty::raw_theorem::set_tokens(register, tokens)?;
+      }
+      define_new_theorem(flag, thmset, other, type_tokens, within, None)
+    })?;
+    if let Some(outer) = outer_style {
+      assign_register("\\thm@style", outer, None, vec![])?;
+    }
+    thmt_newtheorem_postdefinition()?;
     // Handle refname / Refname: after the theorem is declared, as thm-kv.sty:386-391 reads these keys again then
     // (`\thmt@trytwice`'s second branch), over the `\<name>autorefname` thm-autoref's setup gave it (its heading).
     if let Some(refname) = kv.as_ref().and_then(|k| k.get_value("refname")) {
@@ -320,28 +309,21 @@ continuing\fi\ from p.\,\pageref{#1}}");
 
   // \declaretheoremstyle [keyvals] {name}
   // Perl: DefPrimitive('\declaretheoremstyle OptionalKeyVals {}', sub { ... })
-  DefPrimitive!("\\declaretheoremstyle OptionalKeyVals {}", sub[(kv, name)] {
+  DefPrimitive!("\\declaretheoremstyle OptionalKeyValsWhole {}", sub[(kv, name)] {
     let name_str = name.to_string();
-    let mut saved: Vec<(String, Stored)> = Vec::new();
-
-    if let Some(headfont) = kv.as_ref().and_then(|k| k.get_value("headfont")) {
-      saved.push(("\\thm@headfont".into(), Stored::Tokens(amsthm_sty::head_font_with_indent(headfont.revert().unwrap_or_default()))));
-    }
-    if let Some(headpunct) = kv.as_ref().and_then(|k| k.get_value("headpunct")) {
-      saved.push(("\\thm@headpunct".into(), Stored::Tokens(headpunct.revert().unwrap_or_default())));
-    }
-    if let Some(notefont) = kv.as_ref().and_then(|k| k.get_value("notefont")) {
-      saved.push(("\\thm@notefont".into(), Stored::Tokens(notefont.revert().unwrap_or_default())));
-    }
-    if let Some(bodyfont) = kv.as_ref().and_then(|k| k.get_value("bodyfont")) {
-      saved.push(("\\thm@bodyfont".into(), Stored::Tokens(bodyfont.revert().unwrap_or_default())));
-    }
-    if let Some(headformat) = kv.as_ref().and_then(|k| k.get_value("headformat")) {
-      let swap = headformat.eq_text("swapnumber");
-      saved.push(("thm@swap".into(), Stored::Bool(swap)));
-    }
-
-    save_theorem_style(&name_str, saved);
+    let given = style_parameters(&name_str, kv.as_ref())?;
+    // What the keys leave out is thm-amsthm.sty:97-110's, never the style's before it.
+    let mut parameters = vec![
+      ("\\thm@headfont", Tokens!(T_CS!("\\bfseries"))),
+      ("\\thm@bodyfont", Tokens!(T_CS!("\\normalfont"))),
+      ("\\thm@headpunct", Tokens!(T_OTHER!("."))),
+      ("\\thm@notefont", default_notefont()),
+      ("\\thm@headstyling", Tokens!(T_CS!("\\lx@makerunin"))),
+      ("\\thm@headformatter", amsthm_sty::theorem_head_format(&name_str, Tokens!())?),
+    ];
+    parameters.extend(given);
+    // (`\theoremstyle` takes it as any other, `\newtheoremstyle` having defined `\th@<style>`: 2501.19226)
+    amsthm_sty::define_style_command(&name_str, parameters)?;
   });
 
   // NOTE: `restatable`/`restatable*` are intentionally NOT defined here.
@@ -410,6 +392,69 @@ continuing\fi\ from p.\,\pageref{#1}}");
       Ok(stored_map!("name" => title, "lists" => listed_theorems()?))
     });
 });
+
+/// thm-amsthm.sty:107, amsthm.sty:174
+fn default_notefont() -> Tokens { mouth::tokenize_internal("\\fontseries\\mddefault\\upshape") }
+
+/// The theorem parameters the keys of a style set (Perl thmtools.sty.ltxml:51-68 `thmtools_style`). `headformat=` and
+/// `headstyle=` are the head itself, written with `\NAME`, `\NUMBER` and `\NOTE` or named (thm-amsthm.sty:60-94;
+/// 1804.06840, 2501.19226, 2503.17572, 2511.06582); Perl reads `swapnumber` alone and drops it.
+fn style_parameters(style: &str, kv: Option<&KeyVals>) -> Result<Vec<(&'static str, Tokens)>> {
+  let value = |key: &str| {
+    kv.and_then(|k| k.get_value(key))
+      .map(|v| v.revert().unwrap_or_default())
+  };
+  // (:47, :95: the font's last command takes the note's `(…)` and sets it between the two groups given; 2405.20211)
+  let notefont = match value("notebraces") {
+    Some(braces) if !braces.is_empty() => {
+      let mut font = value("notefont").unwrap_or_else(default_notefont).unlist();
+      font.push(T_CS!("\\thmt@embrace"));
+      font.extend(braces.unlist());
+      Some(Tokens::new(font))
+    },
+    _ => value("notefont"),
+  };
+  let mut saved: Vec<(&'static str, Tokens)> = Vec::new();
+  for (key, register) in [
+    ("headfont", "\\thm@headfont"),
+    ("headpunct", "\\thm@headpunct"),
+    ("bodyfont", "\\thm@bodyfont"),
+  ] {
+    if let Some(mut tokens) = value(key) {
+      if key == "headfont" {
+        tokens = amsthm_sty::head_font_with_indent(tokens);
+      }
+      saved.push((register, tokens));
+    }
+  }
+  if let Some(font) = notefont {
+    saved.push(("\\thm@notefont", font));
+  }
+  // (:49-54: a line break after the head, as argument 8 of `\newtheoremstyle`)
+  let breaks = value("postheadspace").is_some_and(|space| space.to_string().trim() == "\\newline");
+  if breaks || kv.is_some_and(|k| k.has_key("break")) {
+    saved.push(("\\thm@headstyling", Tokens!()));
+  }
+  if let Some(format) = value("headformat").or_else(|| value("headstyle"))
+    && !format.is_empty()
+  {
+    let named = T_CS!(s!("\\thmt@headstyle@{format}"));
+    let format = if has_meaning(&named) {
+      Tokens!(named)
+    } else {
+      format
+    };
+    let mut head = mouth::tokenize_internal(
+      "\\def\\NAME{\\the\\thm@headfont #1}\\def\\NUMBER{{\\@upn{#2}}}\
+       \\def\\NOTE{\\if=#3=\\else{ \\the\\thm@notefont(#3)}\\fi}",
+    )
+    .unlist();
+    head.extend(format.unlist());
+    let head = amsthm_sty::theorem_head_format(style, Tokens::new(head))?;
+    saved.push(("\\thm@headformatter", head));
+  }
+  Ok(saved)
+}
 
 /// The `lists` of `\listoftheorems`: the recorded environments (`\thmt@allenvs`) whose `\thmt@contentsline@<env>` is
 /// not thm-listof's `\thmt@contentslineIgnore`, or `thm` when that is all of them. One under `\onlynamedtheorems`

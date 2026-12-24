@@ -1,0 +1,50 @@
+% Text first where the papers put it: `{breakablealgorithm}` = `{center}` with a `\caption` set in a group of its own (which gives the centre's
+% `\everypar` back), a display in the text; mdframed's frame (its `\mdf@trivlist`); a fancyvrb listing in a float; a float in the `{algorithmic}`.
+% witness: 2405.06963, 2305.17505, 2401.13933 (first), 2508.07067 (second), 1604.02499 (third), 1510.06263 (fourth)
+% oracle:  pdflatex 0 errors; "Input: a", "Get", y = 2, "and b." above "x = 1"; "Framed", "z"; "code"; "Choose", "w"
+% engines: rust MAIN1549: 6 errors, 1 warning (Error:malformed: … isn't allowed in <ltx:listing>); Perl not run
+% expect:  0 errors (1 warning: mdframed is a stub); each paragraph a line, the display in its paragraph's line, the numbers `\STATE`'s
+% status:  FIXED (RED on MAIN1549)
+% row:     errors 0
+% row:     warnings 1
+% row:     has `<text font="bold">Input:</text> a </listingline>`
+% row:     count 1 `Get <equation`
+% row:     has `and b. </listingline>`
+% row:     has `Framed </listingline>`
+% row:     has `<p>Choose</p>`
+% row:     count 3 `<tag role="refnum">1</tag> </tags> `
+\documentclass{article}
+\usepackage{algorithm,algorithmic,mdframed,fancyvrb}
+\newenvironment{breakablealgorithm}{\begin{center}\refstepcounter{figure}\hrule
+  \renewcommand{\caption}[1]{{\raggedright\textbf{Algorithm} ##1\par}\hrule}}{\end{center}}
+\begin{document}
+\begin{breakablealgorithm}\caption{C}
+\begin{algorithmic}[1]
+\noindent\textbf{Input:} a
+
+Get \[y=2\] and b.
+\STATE $x=1$
+\end{algorithmic}
+\end{breakablealgorithm}
+\begin{mdframed}
+\begin{algorithmic}[1]
+Framed
+\STATE z
+\end{algorithmic}
+\end{mdframed}
+\begin{algorithm}[h]
+\caption{D}
+\begin{algorithmic}[1]
+\begin{Verbatim}
+code
+\end{Verbatim}
+\end{algorithmic}
+\end{algorithm}
+\begin{algorithmic}[1]
+\begin{algorithm}[h]
+\caption{E}
+Choose
+\STATE w
+\end{algorithm}
+\end{algorithmic}
+\end{document}

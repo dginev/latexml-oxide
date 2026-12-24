@@ -1935,7 +1935,7 @@ LoadDefinitions!({
   // Tag comes in as digested tokens (e.g. "ltx:bib-title"); attrs is
   // an OptionalKeyVals digested arg (or absent); content is the
   // already-digested body to absorb under the new element.
-  DefConstructor!("\\bib@@field {} OptionalKeyVals Digested",
+  DefConstructor!("\\bib@@field {} OptionalKeyValsWhole Digested",
   sub [document, args] {
     let tag = args[0].as_ref().map(|a| a.to_string()).unwrap_or_default();
     let attrs = if let Some(kv_d) = &args[1] {

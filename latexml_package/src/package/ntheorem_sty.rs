@@ -356,6 +356,9 @@ LoadDefinitions!({
   amsthm_sty::raw_theorem::define_ntheorem_thm()?;
   if lookup_bool("ntheorem_amsthm_option") {
     amsthm_sty::raw_theorem::define_ntheorem_amsthm_option()?;
+  } else {
+    // (the borrowed amsthm's; ntheorem.sty:572 `\theoremstyle` takes `plain` for a style it does not have)
+    RawTeX!(r"\@ifpackageloaded{amsthm}{}{\let\th@definition\relax\let\th@remark\relax}");
   }
 
   // Start off as plain style.

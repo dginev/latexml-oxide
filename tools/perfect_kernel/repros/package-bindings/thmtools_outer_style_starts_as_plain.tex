@@ -1,0 +1,22 @@
+% thm-kv.sty:311-326: after the first `\declaretheorem` the style is `\thmt@outerstyle`, `plain` until a `\theoremstyle` given after
+% thmtools is loaded; one given before it (acmart's, a preamble's) is forgotten.
+% oracle:  pdflatex 0 errors: "Second 1." and "Third 1." bold (plain), the body italic
+% engines: rust MAIN1531 as TeX
+% status:  GREEN
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<text font="bold">Second 1</text>`
+% row:     has `<text font="bold">Third 1</text>`
+\documentclass{article}
+\usepackage{amsthm}
+\newtheoremstyle{early}{}{}{\normalfont}{}{\scshape}{.}{ }{}
+\theoremstyle{early}
+\usepackage{thmtools}
+\declaretheorem[name=First,style=remark]{first}
+\declaretheorem[name=Second]{second}
+\newtheorem{third}{Third}
+\begin{document}
+\begin{first} A. \end{first}
+\begin{second} B. \end{second}
+\begin{third} C. \end{third}
+\end{document}
