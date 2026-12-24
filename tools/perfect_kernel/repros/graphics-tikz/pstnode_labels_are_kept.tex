@@ -1,0 +1,26 @@
+% mechanism: pst_node_sty.rs numbers the label macros' arguments as if `OptionalMatch:*` took none: `\naput`, `\nbput`, `\ncput` give the
+%   options, `\nput` the angle, `\ncline{->}` leaves its second node's name
+% witness: 1212.5853
+% oracle:  latex+dvips 0 errors; P, Q, LAB above, LOW below and MID (boxed) on the arrow; R, S, TOP over R, FAR right of S
+% engines: rust MAIN1453 = 0 errors, "P Qzqbnrot=:U", "R S90TOP45FAR", LAB, LOW, MID lost; with pst-all all are kept;
+%   perl = 4 errors (`\naput`, `\nbput`, `\ncput`, `\nput` undefined)
+% expect:  0 errors; each label once, no option, angle or node name printed
+% requires: pst-node.sty
+% status:  RED (MAIN1523) -> GREEN (PSTNODE)
+% row:     errors 0
+% row:     count 1 `LAB`
+% row:     count 1 `LOW`
+% row:     count 1 `MID`
+% row:     count 1 `TOP`
+% row:     count 1 `FAR`
+% row:     lacks `nrot`
+% row:     lacks `90TOP`
+% row:     lacks `45FAR`
+% row:     lacks `zqb`
+\documentclass{article}
+\usepackage{pst-node}
+\begin{document}
+\rnode{zqa}{P}\qquad\rnode{zqb}{Q}\ncline{->}{zqa}{zqb}\naput{LAB}\nbput[nrot=:U]{LOW}\ncput*{MID}
+
+\rnode{zqc}{R}\qquad\rnode{zqd}{S}\ncline{zqc}{zqd}\nput{90}{zqc}{TOP}\nput[labelsep=2pt]{45}{zqd}{FAR}
+\end{document}

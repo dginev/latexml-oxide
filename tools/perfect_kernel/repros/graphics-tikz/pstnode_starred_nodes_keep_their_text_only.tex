@@ -1,0 +1,20 @@
+% mechanism: pst_node_sty.rs declares `\ovalnode`, `\circlenode`, `\dianode`, `\trinode` without a star, so `*` is taken for the name and the
+%   name printed
+% witness: 1212.5853, cs0702114
+% oracle:  latex+dvips 0 errors; R, S, T, U, V, W, X, Y in a row
+% engines: rust MAIN1453 = 0 errors, "zqaRzqbSzqcT[linewidth=1pt]zqdUVWXY"; with pst-all right; perl = 4 errors (`\dianode`, `\trinode` undefined)
+% expect:  0 errors; the eight letters, no name and no option
+% requires: pst-node.sty
+% status:  RED (MAIN1523) -> GREEN (PSTNODE)
+% row:     errors 0
+% row:     lacks `zq`
+% row:     lacks `linewidth`
+% row:     has `R`
+% row:     has `U`
+% row:     has `VWX`
+\documentclass{article}
+\usepackage{pst-node}
+\begin{document}
+\ovalnode*{zqa}{R}\circlenode*{zqb}{S}\dianode*{zqc}{T}\trinode*[linewidth=1pt]{zqd}{U}%
+\Rnode{zqe}{V}\Rnode[vref=1pt]{zqf}{W}\rnode[b]{zqg}{X}\ovalnode[linewidth=1pt]{zqh}{Y}
+\end{document}

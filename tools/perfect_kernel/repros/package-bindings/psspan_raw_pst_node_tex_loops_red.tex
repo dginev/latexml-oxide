@@ -1,5 +1,5 @@
 % witness: 2503.06763 (pst-circ; pst-circ.tex:25 tests the misspelt `\PSTnodeLoaded`, so it always raw-inputs
-%          pst-node.tex, and the pst-node binding never loads)
+%          pst-node.tex: the binding of that file, not of pst-node.sty)
 % oracle:  pdflatex 0 `!`: "a" over two columns, then "After."
 % engines: rust PSSPANLOOP = 101 errors "Extra alignment tab" + Fatal:TooManyErrors; Perl 1 error (`\psspan` undefined)
 % mechanism: pst-node.tex:1161 lets `\mscount` to `\@multicnt` only when undefined, as in LaTeX; with plain's

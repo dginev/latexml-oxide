@@ -1,0 +1,18 @@
+% mechanism: `\psaxes` from the raw pst-plot.tex: the axes, their labels and the titles `[$xlab$,0][$ylab$,90]`. The raw file spaces the labels by
+%   glue in boxes of no size; pst_plot_tex.rs `\pst@@hlabels`, `\pst@@vlabels` put each at the place that glue gives it
+% oracle:  latex 0 `!`; axes with ticks -1 to 3, "xlab" at the right end, "ylab" at the top  (each axis is drawn twice, pst-plot.tex:2324-2325, once for x and once for y)
+% expect:  0 errors; both axes, the labels and both titles, no bracket; the y label 3 is 3cm above the x axis (118.11px)
+% status:  RED (MAIN1523, PSTNODEr0: `\psaxes` gobbled) -> GREEN (PSTNODEr1)
+% requires: pst-plot.sty
+% row:     errors 0
+% row:     lacks `,90]`
+% row:     has `xlab`
+% row:     has `ylab`
+% row:     has `translate(35.91,-21.37)`
+% row:     has `translate(-19.37,113.65)`
+% row:     count 4 `<line `
+\documentclass{article}
+\usepackage{pst-plot}
+\begin{document}
+\begin{pspicture}(-1,-1)(4,4)\psaxes{->}(0,0)(-1,-1)(4,4)[$xlab$,0][$ylab$,90]\end{pspicture}
+\end{document}

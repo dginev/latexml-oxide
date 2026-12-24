@@ -1,0 +1,20 @@
+% mechanism: a node of any kind as an `\xymatrix` entry: xy-pic reads the entry's `{…}` as an object and then looks at the next unexpanded
+%   token, so no conditional may stand after the node's body (pst_node_tex.rs `\lx@pst@node@i`)
+% witness: 1609.02695 (Table 2, `\rnode{A3}{}&…`: 0 Errors with MAIN1523, 46 with PSTNODEr0, and the example's box no longer closes)
+% oracle:  latex 0 `!`; the matrix a, (empty), b / c, d, e / f, g, h / i, j_2, k; then a_2 + b^2 + c'
+% expect:  0 errors; the matrix, then "After."
+% status:  green (MAIN1523) -> RED (PSTNODEr0) -> GREEN (PSTNODEr1)
+% requires: pst-node.sty xy.sty
+% row:     errors 0
+% row:     has `text="a"`
+% row:     has `text="j _ 2"`
+% row:     has `text="a _ 2 + b ^ 2 + c ^ prime"`
+% row:     has `After.`
+\documentclass{article}
+\usepackage{pstricks,xy,pst-node}\xyoption{all}
+\begin{document}
+\[ \xymatrix{ a & \rnode{A}{} & b \\ c & d & \Rnode{B}{e} \\ \circlenode{C}{f} & \ovalnode{D}{g} & \dianode{E}{h}
+  \\ \trinode{F}{i} & \rnode{G}{j}_2 & \cnodeput(0,0){H}{k} } \]
+$\rnode{A}{a}_2 + \Rnode{B}{b}^2 + \circlenode{C}{c}'$
+After.
+\end{document}

@@ -16,7 +16,7 @@ use crate::{
   common::{dimension::Dimension, numeric_ops::NumericOps, store::Stored},
   definition::{Definition, ExpansionBody},
   state,
-  util::pdf_page::{PageBox, first_page_box},
+  util::pdf_page::{PageBox, page_box},
   whatsit::Whatsit,
 };
 
@@ -1143,7 +1143,7 @@ enum Natural {
 }
 
 /// The natural size of the graphic file at `path`, read by its content, not its name (`None` when no reader sizes it).
-fn natural_size(path: &Path) -> Option<Natural> {
+fn natural_size(path: &Path, page: u32) -> Option<Natural> {
   match read_image_size(path) {
     Some(ImageSize::Pixels(w, h)) if w > 0 && h > 0 => Some(Natural::Pixels(w as f64, h as f64)),
     // Beyond Perl (OXIDIZED_DESIGN_DIVERGENCES #886): an EPS/PS BoundingBox is bp, as TeX reads it (graphics.sty
@@ -1157,7 +1157,7 @@ fn natural_size(path: &Path) -> Option<Natural> {
     // read PDF; even then it forces `pdf:use-cropbox` to match pdfTeX. So the faithful, self-contained move is
     // pdfTeX's, not Perl's.) `natural_size_pt` shares the same CropBox→MediaBox reader as
     // `LaTeXML::Post::Graphics`.
-    _ => natural_size_pt(path).map(|(w, h)| Natural::Points(w, h)),
+    _ => natural_size_pt(path, page).map(|(w, h)| Natural::Points(w, h)),
   }
 }
 
@@ -1170,16 +1170,27 @@ fn natural_size(path: &Path) -> Option<Natural> {
 /// graphic at (review rev78z finding 1). Post may render another candidate — it picks by desirability
 /// (latexml_post/src/graphics.rs:321-371) —, at that size: 2107.02597's 640x480 png at its eps's 36.135em x 25.294em,
 /// about 7 % out of proportion (a SYNC row).
-fn first_natural_size(candidates: &str, source_dir: &str) -> Option<(Natural, PathBuf)> {
+fn first_natural_size(candidates: &str, source_dir: &str, page: u32) -> Option<(Natural, PathBuf)> {
   candidates.split(',').find_map(|candidate| {
     let candidate = candidate.trim();
     // (judged as opened: the candidate is a lexical form of the file the search judged)
     let path = resolve_candidate(candidate, source_dir);
     (!candidate.is_empty() && crate::util::pathname::read_allowed(&path.to_string_lossy()))
-      .then(|| natural_size(&path))
+      .then(|| natural_size(&path, page))
       .flatten()
       .map(|natural| (natural, path))
   })
+}
+
+/// The page graphicx's `page=N` names, 1 without it: the page pdfTeX sizes (graphicx.sty `\Gin@page`).
+fn graphicx_page(options: &str) -> u32 {
+  parse_graphicx_options(options)
+    .iter()
+    .find_map(|op| match op {
+      GraphicxOp::Page(page) => Some(*page),
+      _ => None,
+    })
+    .unwrap_or(1)
 }
 
 /// The bounding boxes of the first of `candidates` (comma-joined, as [`image_candidates`] gives them) that is a
@@ -1245,7 +1256,7 @@ fn size_graphic(whatsit: &mut Whatsit, stated: Option<(f64, f64)>) {
   let source_dir = state::lookup_string("SOURCEDIRECTORY");
   let natural = match stated {
     Some((width, height)) => Some((Natural::Points(width, height), PathBuf::new())),
-    None => first_natural_size(&candidates, &source_dir),
+    None => first_natural_size(&candidates, &source_dir, graphicx_page(&options)),
   };
 
   let (nw_pt, nh_pt) = match natural {
@@ -1424,11 +1435,11 @@ pub fn read_image_size(path: &Path) -> Option<ImageSize> {
 // `\hwemoji@insert` (hwemoji.sty:11), three reads each, and timed out at
 // 420 s once #230 let the asset resolve (2 s before). Guard:
 // `cluster_package_guards::graphics_asset_memo::repeated_inclusions_of_one_asset_read_it_once`.
-type SizeMemo<T> = std::cell::RefCell<rustc_hash::FxHashMap<PathBuf, Option<T>>>;
+type SizeMemo<T, K = PathBuf> = std::cell::RefCell<rustc_hash::FxHashMap<K, Option<T>>>;
 std::thread_local! {
   static IMAGE_DIMENSIONS_MEMO: SizeMemo<ImageSize> =
     std::cell::RefCell::new(rustc_hash::FxHashMap::default());
-  static PDF_PAGE_BOX_MEMO: SizeMemo<PageBox> =
+  static PDF_PAGE_BOX_MEMO: SizeMemo<PageBox, (PathBuf, u32)> =
     std::cell::RefCell::new(rustc_hash::FxHashMap::default());
 }
 
@@ -1673,8 +1684,8 @@ fn resolve_candidate(candidate: &str, source_dir: &str) -> PathBuf {
 /// SVG's width/height / viewBox. `None` for formats the raster readers already
 /// handle, or when the geometry can't be recovered (e.g. a PDF whose page box is
 /// hidden inside a compressed object stream).
-fn natural_size_pt(path: &Path) -> Option<(f64, f64)> {
-  if let Some((w_bp, h_bp)) = read_pdf_page_box(path) {
+fn natural_size_pt(path: &Path, page: u32) -> Option<(f64, f64)> {
+  if let Some((w_bp, h_bp)) = read_pdf_page(path, page).map(PageBox::size) {
     return Some((bp_to_pt(w_bp), bp_to_pt(h_bp)));
   }
   read_svg_size_pt(path)
@@ -1698,7 +1709,7 @@ fn bp_to_pt(bp: f64) -> f64 { bp * 72.27 / 72.0 }
 /// font-relative (`em`) sizing of natural-size figure inclusions (#562). Pure
 /// Rust, no external tool.
 pub fn natural_display_size_pt(path: &Path) -> Option<(f64, f64)> {
-  match natural_size(path)? {
+  match natural_size(path, 1)? {
     Natural::Points(w, h) => Some((w, h)),
     Natural::Pixels(..) => None,
   }
@@ -1714,7 +1725,16 @@ pub fn natural_display_size_pt_of_candidates(
   candidates: &str,
   source_dir: &str,
 ) -> Option<(f64, f64)> {
-  match first_natural_size(candidates, source_dir)?.0 {
+  natural_display_size_pt_under(candidates, source_dir, "")
+}
+
+/// [`natural_display_size_pt_of_candidates`] of the page that graphicx's `options` name.
+pub fn natural_display_size_pt_under(
+  candidates: &str,
+  source_dir: &str,
+  options: &str,
+) -> Option<(f64, f64)> {
+  match first_natural_size(candidates, source_dir, graphicx_page(options))?.0 {
     Natural::Points(w, h) => Some((w, h)),
     Natural::Pixels(..) => None,
   }
@@ -1740,34 +1760,24 @@ fn graphicx_box_pt(nw: f64, nh: f64, ops: &[GraphicxOp]) -> (Dimension, Dimensio
 /// its sides exchanged where `/Rotate` lays the page on its side (pdftex.web:34476 `scale_image`; 2602.04609 Fig. 2).
 /// Pure Rust, no external tool. Shared with `LaTeXML::Post::Graphics`.
 pub fn read_pdf_page_box(path: &Path) -> Option<(f64, f64)> {
-  read_pdf_page(path).map(
-    |PageBox {
-       corners: [x0, y0, x1, y1],
-       sideways,
-     }| {
-      if sideways {
-        (y1 - y0, x1 - x0)
-      } else {
-        (x1 - x0, y1 - y0)
-      }
-    },
-  )
+  read_pdf_page(path, 1).map(PageBox::size)
 }
 
 /// That page box as its corners `[llx, lly, urx, ury]` in bp — what pdfTeX's `\pdfximagebbox` reports for an image, of
 /// the page before it is rotated (pdftex.web:11416).
 pub fn read_pdf_page_box_corners(path: &Path) -> Option<[f64; 4]> {
-  read_pdf_page(path).map(|page| page.corners)
+  read_pdf_page(path, 1).map(|page| page.corners)
 }
 
-fn read_pdf_page(path: &Path) -> Option<PageBox> {
+fn read_pdf_page(path: &Path, page: u32) -> Option<PageBox> {
   PDF_PAGE_BOX_MEMO.with(|m| {
-    if let Some(hit) = m.borrow().get(path) {
+    let key = (path.to_path_buf(), page);
+    if let Some(hit) = m.borrow().get(&key) {
       return *hit;
     }
     let value = read_file_resilient(path)
-      .and_then(|bytes| first_page_box(&bytes).or_else(|| first_box_in_file(&bytes)));
-    m.borrow_mut().insert(path.to_path_buf(), value);
+      .and_then(|bytes| page_box(&bytes, page).or_else(|| first_box_in_file(&bytes)));
+    m.borrow_mut().insert(key, value);
     value
   })
 }
@@ -1905,7 +1915,7 @@ pub(super) fn inflate(bytes: &[u8], limit: u64) -> Vec<u8> {
 /// Deliberately not a PDF parser: it finds object-stream dictionaries, takes the
 /// `stream`…`endstream` payload that follows each, and inflates it. That is
 /// enough for the page count, and for a page box where the page tree cannot be
-/// followed ([`first_page_box`]).
+/// followed ([`page_box`]).
 ///
 /// Only `/FlateDecode` streams are attempted (the only filter pdflatex, Ghost-
 /// script, Cairo or matplotlib use for object streams), and only the first
@@ -3018,19 +3028,19 @@ mod sizing_characterization_tests {
   #[test]
   fn natural_size_pt_uses_72_for_pdf_and_96_for_svg() {
     let pdf = fixture("n.pdf", b"%PDF-1.4\n<< /MediaBox [0 0 200 100] >>\n");
-    let (w, h) = natural_size_pt(&pdf).expect("pdf box");
+    let (w, h) = natural_size_pt(&pdf, 1).expect("pdf box");
     assert!((w - 200.0 * 72.27 / 72.0).abs() < 1e-9, "w = {w}"); // 200.75
     assert!((h - 100.0 * 72.27 / 72.0).abs() < 1e-9, "h = {h}");
 
     let svg = fixture("n.svg", br#"<svg viewBox="0 0 200 100"><rect/></svg>"#);
-    let (w, h) = natural_size_pt(&svg).expect("svg viewport");
+    let (w, h) = natural_size_pt(&svg, 1).expect("svg viewport");
     assert!((w - 200.0 * 72.27 / 96.0).abs() < 1e-9, "w = {w}"); // 150.5625
     assert!((h - 100.0 * 72.27 / 96.0).abs() < 1e-9, "h = {h}");
 
     // A raster file has no page box and no SVG root: `None`, so the caller
     // keeps whatever the pixel reader gave it.
     let png = fixture("n.png", &png_header(200, 100));
-    assert_eq!(natural_size_pt(&png), None);
+    assert_eq!(natural_size_pt(&png, 1), None);
   }
 
   /// The compiled op *sequence* depends on where `angle` sits relative to the
@@ -3157,6 +3167,38 @@ mod sizing_characterization_tests {
       other => panic!("{k} was {other:?}"),
     };
     (get("cached_width"), get("cached_height"))
+  }
+
+  /// `page=N` sizes that page (1510.06998: 97 diagrams of one pictures file, each its own size), through a nested page
+  /// tree; the file's only page, or one it lacks, is as before. The sizes are pdflatex's
+  /// `\the\wd` and `\the\ht`; a page past the last is its Error.
+  #[test]
+  fn page_option_sizes_that_page() {
+    let pdf = fixture(
+      "pages.pdf",
+      b"%PDF-1.4\n1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n\
+        2 0 obj\n<< /Type /Pages /Kids [3 0 R 4 0 R 7 0 R] /Count 4 >>\nendobj\n\
+        3 0 obj\n<< /Type /Page /MediaBox [0 0 100 50] >>\nendobj\n\
+        4 0 obj\n<< /Type /Pages /MediaBox [0 0 40 30] /Kids [5 0 R 6 0 R] /Count 2 >>\nendobj\n\
+        5 0 obj\n<< /Type /Page >>\nendobj\n6 0 obj\n<< /Type /Page /MediaBox [0 0 80 20] >>\nendobj\n\
+        7 0 obj\n<< /Type /Page /MediaBox [0 0 60 60] >>\nendobj\ntrailer\n<< /Root 1 0 R >>\n",
+    );
+    for (options, w, h) in [
+      ("", 100.0, 50.0),
+      ("page=1", 100.0, 50.0),
+      ("draft=false,page=2", 40.0, 30.0),
+      ("page=3", 80.0, 20.0),
+      ("page=4", 60.0, 60.0),
+      ("page=2,scale=2", 80.0, 60.0),
+      ("page=2,page=4", 60.0, 60.0),
+      ("page=5", 100.0, 50.0),
+    ] {
+      let (width, height) = sizer_pt(&pdf, options);
+      assert!(
+        (width - bp_to_pt(w)).abs() < 0.01 && (height - bp_to_pt(h)).abs() < 0.01,
+        "{options}: {width} x {height}"
+      );
+    }
   }
 
   /// **The whole engine-side seam, as one matrix.** Same 200x100 figure in

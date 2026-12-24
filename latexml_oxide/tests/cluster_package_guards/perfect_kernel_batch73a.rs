@@ -135,7 +135,8 @@ fn elsarticle_has_no_thm_environment() {
   );
 }
 
-/// pst-node.tex:1163-1192 `{psmatrix}` is an alignment of boxed nodes (0705.2689, 1712.01407).
+/// pst-node.tex:1163-1192 `{psmatrix}` is an alignment of boxed nodes (0705.2689, 1712.01407), read raw: the cells centred
+/// (`mcol=c`, :1242), `\\` after an `&` a node of its own. Before PSTNODE, pst-all's markup only.
 #[test]
 fn psmatrix_is_an_alignment() {
   if !check_requirements(loads::PSTRICKS) {
@@ -148,7 +149,7 @@ fn psmatrix_is_an_alignment() {
     &xml,
     "tabular",
     &[],
-    r#"<tabular class="ltx_markedasmath" vattach="bottom" xml:id="S0.Ex1.1"><tr xml:id="S0.Ex1.1.1"><td class="ltx_nopad_l ltx_nopad_r" xml:id="S0.Ex1.1.1.1"/><td align="left" class="ltx_nopad_l ltx_nopad_r" xml:id="S0.Ex1.1.1.2"><text xml:id="S0.Ex1.1.1.2.1"><Math mode="inline" tex="\displaystyle b" text="b" xml:id="S0.Ex1.m1.m1"><XMath xml:id="S0.Ex1.m1.m1.1"><XMTok font="italic" role="UNKNOWN">b</XMTok></XMath></Math></text></td><td class="ltx_nopad_l ltx_nopad_r" xml:id="S0.Ex1.1.1.3"/></tr><tr xml:id="S0.Ex1.1.2"><td align="left" class="ltx_nopad_l ltx_nopad_r" xml:id="S0.Ex1.1.2.1"><text xml:id="S0.Ex1.1.2.1.1"><Math mode="inline" tex="\displaystyle x" text="x" xml:id="S0.Ex1.m1.m2"><XMath xml:id="S0.Ex1.m1.m2.1"><XMTok font="italic" role="UNKNOWN">x</XMTok></XMath></Math></text></td><td class="ltx_nopad_l ltx_nopad_r" xml:id="S0.Ex1.1.2.2"/><td align="left" class="ltx_nopad_l ltx_nopad_r" xml:id="S0.Ex1.1.2.3"><text xml:id="S0.Ex1.1.2.3.1"><Math mode="inline" tex="\displaystyle z" text="z" xml:id="S0.Ex1.m1.m3"><XMath xml:id="S0.Ex1.m1.m3.1"><XMTok font="italic" role="UNKNOWN">z</XMTok></XMath></Math></text></td></tr></tabular>"#,
+    r#"<tabular class="ltx_markedasmath" vattach="bottom" xml:id="S0.Ex1.1"><tr xml:id="S0.Ex1.1.1"><td class="ltx_nopad_r" xml:id="S0.Ex1.1.1.1"/><td align="center" class="ltx_nopad_r" xml:id="S0.Ex1.1.1.2">   <text xml:id="S0.Ex1.1.1.2.1" yoffset="-3.0pt"><Math mode="inline" tex="\displaystyle b" text="b" xml:id="S0.Ex1.m1.m1"><XMath xml:id="S0.Ex1.m1.m1.1"><XMTok font="italic" role="UNKNOWN">b</XMTok></XMath></Math></text></td><td class="ltx_nopad_r" xml:id="S0.Ex1.1.1.3"/><td align="center" class="ltx_nopad_r" xml:id="S0.Ex1.1.1.4"><text xml:id="S0.Ex1.1.1.4.1" yoffset="-3.0pt"/></td></tr><tr xml:id="S0.Ex1.1.2"><td align="center" class="ltx_nopad_r" xml:id="S0.Ex1.1.2.1">   <text xml:id="S0.Ex1.1.2.1.1" yoffset="-3.0pt"><Math mode="inline" tex="\displaystyle x" text="x" xml:id="S0.Ex1.m1.m3"><XMath xml:id="S0.Ex1.m1.m3.1"><XMTok font="italic" role="UNKNOWN">x</XMTok></XMath></Math></text></td><td class="ltx_nopad_r" xml:id="S0.Ex1.1.2.2"/><td align="center" class="ltx_nopad_r" xml:id="S0.Ex1.1.2.3">   <text xml:id="S0.Ex1.1.2.3.1" yoffset="-3.0pt"><Math mode="inline" tex="\displaystyle z{}{}" text="z" xml:id="S0.Ex1.m1.m4"><XMath xml:id="S0.Ex1.m1.m4.1"><XMTok font="italic" role="UNKNOWN">z</XMTok></XMath></Math></text></td></tr></tabular>"#,
   );
 }
 

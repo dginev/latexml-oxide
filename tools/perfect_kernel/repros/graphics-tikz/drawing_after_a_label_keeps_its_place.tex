@@ -1,0 +1,19 @@
+% mechanism: a node label written as bare text in a `{pspicture}` stays open, so all that is drawn after it goes
+%   into a 0x0 picture inside that text and moves right by the label's width and up; in TeX a label has no width (`\pst@makesmall`)
+% witness: 1608.07260 Fig. 2 (the dashed outlines against the nodes)
+% oracle:  latex 0 `!`; the line runs from the frame's left side to its right side, P at (2,2)
+% expect:  0 errors; frame, line and P are children of the one picture
+% status:  RED (PSTNODEr0, PSTNODEr1; MAIN1523 lost the label) -> GREEN (PSTNODEr2)
+% requires: pst-node.sty
+% row:     errors 0
+% row:     count 1 `<picture `
+% row:     has `label`
+% row:     has `<g transform="translate(78.74,78.74)">`
+\documentclass{article}
+\usepackage{pstricks,pst-node}
+\begin{document}
+\begin{pspicture}(4,3)\psframe(0,0)(4,3)\pnode(0,0){A}\pnode(4,3){B}
+\ncline{A}{B}\naput{label}
+\psline(0,1)(4,1)\rput(2,2){P}
+\end{pspicture}
+\end{document}

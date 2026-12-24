@@ -1,0 +1,23 @@
+% mechanism: a label in a picture is a group at the current point, moved past the labels that picture has already (`\lx@pst@setlabel`): text, a
+%   formula, a formula with text (0910.0281 Fig. 7), a label in a nested `{pspicture}`, in LaTeX's `{picture}`, in the last cell of a `{psmatrix}`; what is drawn after it stays in place
+% witness: 1608.07260 Fig. 2 (`{psmatrix}` in a `{pspicture}`, the dashed outlines after nine labels)
+% oracle:  latex 0 `!`; the labels lie on their arrows (row PSTLABELPLACE), each drawing where its coordinates say
+% expect:  0 errors; no two labels of one picture at one point; each line right after the last label, in that picture's own coordinates
+% status:  RED (PSTNODEr1: the lines moved by the labels, the formulas over each other) -> GREEN (PSTNODEr2)
+% requires: pst-node.sty
+% row:     errors 0
+% row:     has ` [T]</text> </g> <line points="0,0 118.11,0"`
+% row:     count 4 `transform="translate(0.00,0)"`
+\documentclass{article}
+\usepackage{pstricks,pst-node}
+\begin{document}
+\begin{pspicture}(4,3)\pnode(0,0){A}\pnode(4,3){B}
+\ncline{A}{B}\naput{$a$}\ncput{two}\rput(1,1){\begin{pspicture}(2,2)\ncline{A}{B}\nbput{in}\psline(0,0)(2,0)\end{pspicture}}
+{\psset{linecolor=red}\ncline{A}{B}\nput{45}{A}{end}}\psline(0,1)(4,1)
+\end{pspicture}
+\setlength{\unitlength}{1cm}
+\begin{picture}(4,3)\put(1,1){\ncline{A}{B}\tvput{$=$ [T]}\line(1,0){3}}\end{picture}
+\begin{pspicture}(4,3)
+\begin{psmatrix}{P} & {Q}\psset{shortput=nab}\ncline{1,1}{1,2}^{f}\ncline{1,2}{1,1}_{gg}\psline(0,0)(0,2)\end{psmatrix}
+\end{pspicture}
+\end{document}

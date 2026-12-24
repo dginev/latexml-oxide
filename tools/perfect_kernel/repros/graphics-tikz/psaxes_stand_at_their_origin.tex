@@ -1,0 +1,14 @@
+% mechanism: pst-plot.tex:2082 sets the axes and their labels by `\psput@cartesian`, a `\vbox to 0pt` with the box on its `\vskip` (pst-code-put.tex:11):
+%   a page set it as an `inline-block`, about 3px above what is drawn at the same origin; it now is our `\rput`'s group
+% oracle:  latex 0 `!`; the sloped line starts in the corner of the axes, both at (1,1)
+% expect:  0 errors; the axes' group at (1,1), no `inline-block`
+% status:  RED (PSTNODEr1; MAIN1523 drew no axes) -> GREEN (PSTNODEr2)
+% requires: pst-plot.sty
+% row:     errors 0
+% row:     lacks `<inline-block`
+% row:     has `<g transform="translate(39.37,39.37)"> <picture height="0" width="0"`
+\documentclass{article}
+\usepackage{pst-plot}
+\begin{document}
+\begin{pspicture}(0,0)(4,3)\psaxes(1,1)(0,0)(4,3)\psline(1,1)(3,2)\end{pspicture}
+\end{document}

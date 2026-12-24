@@ -1,0 +1,22 @@
+% mechanism: as pstpdf_psmatrix_is_drawn, through `[off]{auto-pst-pdf}`, the paper's own line; the `\psmatrix … \endpsmatrix` form too
+% witness: 2503.06763
+% oracle:  latex+dvips 0 errors; A, one, two, three, four, B, six, seven, eight, C on one page
+% engines: rust MAIN1453 = 0 errors, no Warning, "A B", six and nothing after: the open `\psmatrix` eats the rest; perl = 5 errors (no `{psmatrix}`)
+% expect:  0 errors; every word, a 2x2 table and a 1x2 table
+% requires: pst-node.sty auto-pst-pdf.sty
+% status:  RED (MAIN1523) -> GREEN (PSTNODE)
+% row:     errors 0
+% row:     has `>three<`
+% row:     has `>four<`
+% row:     has `six`
+% row:     has `>seven<`
+% row:     has `>eight<`
+% row:     has `END`
+% row:     count 2 `<tabular`
+\documentclass{article}
+\usepackage{pst-node}
+\usepackage[off]{auto-pst-pdf}
+\begin{document}
+A \begin{psmatrix} one & two \\ three & four \end{psmatrix} B
+\begin{pspicture}(2,1)\rput(1,.5){six}\end{pspicture} \psmatrix[colsep=1cm] seven & \rnode{a}{eight} \endpsmatrix END
+\end{document}

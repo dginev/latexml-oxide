@@ -1,0 +1,21 @@
+% mechanism: the twin of pstnode_labels_are_kept through pst-all, which reads pst-node.tex raw
+% witness: 1212.5853
+% oracle:  latex+dvips 0 errors; P, Q, LAB, LOW, MID; R, S, TOP, FAR
+% engines: rust MAIN1453 = 0 errors; perl = 4 errors (`\naput`, `\nbput`, `\ncput`, `\nput` undefined)
+% expect:  0 errors; each label once
+% requires: pst-all.sty
+% status:  GREEN before and after (PSTNODE), a control: RED with the raw file alone
+% row:     errors 0
+% row:     count 1 `LAB`
+% row:     count 1 `LOW`
+% row:     count 1 `MID`
+% row:     count 1 `TOP`
+% row:     count 1 `FAR`
+% row:     lacks `zq`
+\documentclass{article}
+\usepackage{pst-all}
+\begin{document}
+\rnode{zqa}{P}\qquad\rnode{zqb}{Q}\ncline{->}{zqa}{zqb}\naput{LAB}\nbput[nrot=:U]{LOW}\ncput*{MID}
+
+\rnode{zqc}{R}\qquad\rnode{zqd}{S}\ncline{zqc}{zqd}\nput{90}{zqc}{TOP}\nput[labelsep=2pt]{45}{zqd}{FAR}
+\end{document}

@@ -1,0 +1,19 @@
+% mechanism: as pstnode_shortput_nab_labels, the key in the matrix's own option (its group ends with the matrix), labels in math
+% witness: 1608.07260, 1708.02675, 2008.08410
+% oracle:  latex+dvips 0 errors; P and Q in circles, e over and f under their line, "x" and a subscript 1 after it
+% engines: rust MAIN1453 = 2 errors ("Script ^ …", "Script _ can only appear in math mode"); perl = 4 errors (no `{psmatrix}`; both scripts)
+% expect:  0 errors; both labels, no script character printed
+% requires: pst-node.sty
+% status:  RED (MAIN1523) -> GREEN (PSTNODE)
+% row:     errors 0
+% row:     has `<XMTok font="italic" role="UNKNOWN">e</XMTok>`
+% row:     has `<XMTok font="italic" role="UNKNOWN">f</XMTok>`
+% row:     lacks `^<Math`
+% row:     lacks `_<Math`
+\documentclass{article}
+\usepackage{pst-node}
+\begin{document}
+\begin{psmatrix}[shortput=nab,mnode=circle] {P} & {Q}
+\ncline{1,1}{1,2}^{$e$}_{$f$}
+\end{psmatrix} $x_1$
+\end{document}

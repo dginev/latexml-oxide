@@ -1,0 +1,19 @@
+% witness: 0704.1969 (88 Errors, 17 % of its words; 0 with the row end below), 0705.2689 (54)
+% oracle:  pst-node.tex:1196 \psm@cr hides its look-ahead from the alignment with {\ifnum0=`}\fi; latex and pdflatex 0 errors, two rows
+% engines: rust 13 Errors, the alignment runs to the end; perl has no psmatrix (undefined environment)
+% status:  RED (MAIN1523) -> GREEN (PSTNODE)
+% requires: pst-node.sty
+% row:     errors 0
+% row:     count 2 `<tr>`
+% row:     has `>After.</p>`
+% row:     lacks `[0pt]`
+\documentclass{article}
+\usepackage{pstricks,pst-node}
+\begin{document}
+Before.
+$$\begin{psmatrix}
+X & Y \\[0pt]
+Z & W
+\end{psmatrix}$$
+After.
+\end{document}

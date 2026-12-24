@@ -1,0 +1,19 @@
+% mechanism: `\pnode@(x,y){name}` is pst-node.tex:166's own; our pst-node binding lacks it (1103.1893: a Fatal).
+% Batch PSTNODE item 1 (raw pst-node.tex) cures it. latex: 0 `!`; LAB, and no node name in the text.
+% status:  RED (MAIN1523) -> GREEN (PSTNODE)
+% requires: pst-node.sty
+% row: errors 0
+% row: count 1 `LAB`
+% row: lacks `A_1`
+% row: lacks `ERROR`
+% row: has `After.`
+\documentclass{article}
+\usepackage{pst-node}
+\makeatletter\def\vv#1(#2,#3){\pnode@(#2,#3){A_#1}}\makeatother
+\begin{document}
+Before.
+\begin{pspicture}(0,0)(3,3)
+\vv1(1,2)\vv2(2,1)\ncline{A_1}{A_2}\rput(1,1){LAB}
+\end{pspicture}
+After.
+\end{document}

@@ -417,6 +417,7 @@ pub mod pslatex_sty;
 pub mod pspicture_sty;
 pub mod pst_grad_sty;
 pub mod pst_node_sty;
+pub mod pst_node_tex;
 pub mod pstricks_sty;
 pub mod pstricks_support_sty;
 pub mod pstricks_tex;

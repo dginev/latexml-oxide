@@ -1,0 +1,18 @@
+% mechanism: a drawing inside a label (`\ncput{\psdot[…]}`, a legend's marker) has no place we know: drawn at the origin of the box around it,
+%   it reads as a data point of the plot. In a label an object draws nothing, as outside a picture (`\lx@pst@unplaced`)
+% witness: 1501.02483 Fig. 4 (a black dot at SNR 1, 10^-4), 2212.04324 Figs. 3, 4 (a magenta dot); neither PDF has one there
+% oracle:  latex 0 `!`; the dot is on the legend's line, left of "one", never at (0,0)
+% expect:  0 errors; until labels have a place (PSTLABELPLACE), no `ltx:dots` at a place TeX does not give; an own `\psdot(1,1)` and `\rput(2,2){\psdot}` stay
+% status:  green (MAIN1523, no stray dot) -> RED (PSTNODEr0: 3 `<dots `) -> GREEN (PSTNODEr1)
+% requires: pst-node.sty
+% row:     errors 0
+% row:     count 2 `<dots `
+% row:     has `one`
+\documentclass{article}
+\usepackage{pstricks,pst-node}
+\begin{document}
+\begin{pspicture}(4,3)
+\psline(0,0)(4,3)\psdot(1,1)\rput(2,2){\psdot}
+\rput(3,1){\begin{tabular}{l}\Rnode{a1}{\hspace*{0ex}} \hspace*{0.7cm} \Rnode{a2}{one}\end{tabular}\ncline{a1}{a2}\ncput{\psdot[dotsize=4pt]}}
+\end{pspicture}
+\end{document}

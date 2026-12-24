@@ -1,0 +1,18 @@
+% mechanism: the binding places `\cnodeput` at its coordinate; pst-all's raw route sets it in the line with no place, so a raw load of
+%   pst-node.tex over the binding must keep this
+% witness: cs0702114
+% oracle:  latex+dvips 0 errors; Z at (1,1), K at (3,1), in circles
+% engines: rust MAIN1453 = 0 errors, both placed; the same file with pst-all: two boxes of width 0 without a place; perl = 0 errors
+% expect:  0 errors; the two places
+% requires: pst-node.sty
+% status:  GREEN before and after (PSTNODE), a control: RED with the raw file alone
+% row:     errors 0
+% row:     has `<g transform="translate(39.37,39.37)"> <text>Z</text>`
+% row:     has `<g transform="translate(118.11,39.37)"> <text>K</text>`
+\documentclass{article}
+\usepackage{pst-node}
+\begin{document}
+\begin{pspicture}(4,2)
+\cnodeput(1,1){zqa}{Z}\cnodeput*[linewidth=1pt]{45}(3,1){zqb}{K}
+\end{pspicture}
+\end{document}

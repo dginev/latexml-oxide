@@ -1,0 +1,21 @@
+% mechanism: pst-pdf in pdfTeX mode loads pstricks itself (pst-pdf.sty `\RequirePackage{pstricks}` in modes 0 and 1) and defines the graphics keys
+%   `frame`, `innerframe`, `ignore`, `showname`, `namefont`; its `inactive` mode does neither, so passing `inactive` alone loses the pictures of
+%   a paper that loads only pst-pdf or auto-pst-pdf, and an Error comes for each key.
+% witness: 2503.06763; shape of: 1801.07187 (`\setkeys{Gin}{showname=true}`, `notightpage`), 1402.7026, 1302.5285, 1509.01758 (no pstricks named)
+% oracle:  pdflatex 0 `!` (the pictures are in `<jobname>-pics.pdf`); latex+dvips with pstricks: ONE, TWO, THREE
+% engines: rust MAIN1502 0 E, TWO and THREE lost; with `inactive` alone 4 E ({pspicture} undefined) and 2 W (keys)
+% expect:  0 errors, 0 warnings; the three words
+% status:  RED (MAIN1523) -> GREEN (PSTNODE)
+% requires: pst-pdf.sty
+% row:     errors 0
+% row:     has `ONE`
+% row:     has `TWO`
+% row:     has `THREE`
+\documentclass{article}
+\usepackage[notightpage]{pst-pdf}
+\setkeys{Gin}{showname=false,frame=false}
+\begin{document}
+A \begin{pspicture}(3,1)\psframe(0,0)(3,1)\rput(1,.5){ONE}\end{pspicture}
+\begin{postscript}[innerframe=false] \psframebox{TWO} \end{postscript}
+\begin{postscript}\begin{pspicture}(1,1)\rput(0,0){THREE}\end{pspicture}\end{postscript} B.
+\end{document}

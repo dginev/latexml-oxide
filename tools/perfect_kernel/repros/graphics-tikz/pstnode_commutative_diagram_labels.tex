@@ -1,0 +1,25 @@
+% mechanism: as pstnode_labels_are_kept, the common use: nodes in a display's `array`, a macro of the document over `\ncline` and `\naput`,
+%   labels in math; pst-node's keys (`nodesep`) are registered for `pstricks`, not for `\psset`, hence a Warning
+% witness: 1212.5853, math9506225
+% oracle:  latex+dvips 0 errors; A, B, C, D with g under the upper arrow, h over the lower one; P, Q and LAB in the picture
+% engines: rust MAIN1453 = 0 errors, 1 Warning (unknown key nodesep), node names b and d as factors of the formula, g, h lost,
+%   "qnpos=0.3" for LAB; with pst-all right; perl = 6 errors (`\naput`, `\nbput` undefined, the arrows)
+% expect:  0 errors, 0 warnings; both labels of the diagram and LAB, no node name
+% requires: pst-node.sty
+% status:  RED (MAIN1523) -> GREEN (PSTNODE)
+% row:     errors 0
+% row:     has `<XMTok font="italic" role="UNKNOWN">g</XMTok>`
+% row:     has `<XMTok font="italic" role="UNKNOWN">h</XMTok>`
+% row:     lacks `<XMTok font="italic" role="UNKNOWN">z</XMTok>`
+% row:     count 1 `LAB`
+% row:     lacks `npos`
+\documentclass{article}
+\usepackage{pst-node}
+\newcommand{\arr}[3]{\ncline[linestyle=dashed]{->}{#1}{#2}\naput{#3}}
+\begin{document}
+\[ \psset{nodesep=3pt} \begin{array}{cc} \Rnode{x}{A} & \Rnode{z}{B} \\ \Rnode{y}{C} & \Rnode{zz}{D} \end{array}
+\ncline{->}{x}{z}\nbput{g} \arr{y}{zz}{h} \]
+\begin{pspicture}(4,2)
+\rput(0,1){\rnode{p}{P}}\rput(3,1){\rnode{q}{Q}}\ncline{->}{p}{q}\naput[npos=0.3]{LAB}
+\end{pspicture}
+\end{document}

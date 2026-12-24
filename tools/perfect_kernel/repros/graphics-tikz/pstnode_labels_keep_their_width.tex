@@ -1,0 +1,26 @@
+% mechanism: raw pst-node.tex sets every label in a box of width 0 for PostScript to move (pst-node.tex:838-905): without PostScript all labels of a
+%   diagram are printed over each other at one point. The three `…put@ii` macros without `\pst@makesmall`/`\uput@vii` keep them legible in a row.
+% witness: 1608.07260, 1708.02675, 2008.08410 (`mnode=circle`, connections set in the last cell, `shortput=nab`)
+% oracle:  latex+dvips 0 errors; P, Q, R in circles, ONE under PQ, TWO beside QR, TRE over RP, each apart from the others
+% engines: rust MAIN1502 2 E (`_`, `^`), TRE lost; with the raw pst-node.tex 0 E and the four labels in boxes of width 0, one over the other
+% expect:  0 errors, 0 warnings; every label once, none in a box of width 0
+% status:  RED (MAIN1523) -> GREEN (PSTNODE)
+% requires: pst-node.sty
+% row:     errors 0
+% row:     count 1 `ONE`
+% row:     count 1 `TWO`
+% row:     count 1 `TRE`
+% row:     count 1 `FOR`
+% row:     lacks `width="0.0pt"`
+\documentclass{article}
+\usepackage{pst-node}
+\begin{document}
+\begin{psmatrix}[mnode=circle,colsep=0.7,rowsep=0.5]
+{P} & {Q} \\
+ & {R}
+\psset{arrows=-,shortput=nab,labelsep={0.1}}
+\ncline{1,1}{1,2}_{ONE}
+\ncline{1,2}{2,2}^{TWO}
+\ncline{2,2}{1,1}\ncput*{TRE}\nput{0}{2,2}{FOR}
+\end{psmatrix}
+\end{document}
