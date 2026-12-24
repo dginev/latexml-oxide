@@ -11,12 +11,12 @@ use latexml::util::test::normalize_markup;
 use super::perfect_kernel_batch46::{error_count, warning_count};
 
 /// A converted repro: its (errors, warnings), its log, its page's texts `H=…pt`/`W=…pt`, and its images in order.
-struct Page {
-  counts: (usize, usize),
-  log:    String,
-  sizes:  Vec<String>,
-  images: Vec<String>,
-  dir:    tempfile::TempDir,
+pub(super) struct Page {
+  pub(super) counts: (usize, usize),
+  pub(super) log:    String,
+  pub(super) sizes:  Vec<String>,
+  pub(super) images: Vec<String>,
+  dir:               tempfile::TempDir,
 }
 
 impl Page {
@@ -94,7 +94,7 @@ fn convert(dir: tempfile::TempDir, dest: &str, args: &[&str]) -> Page {
   }
 }
 
-fn page_of(name: &str) -> Page { convert(work(name), "out/index.html", &[]) }
+pub(super) fn page_of(name: &str) -> Page { convert(work(name), "out/index.html", &[]) }
 
 fn has_ghostscript() -> bool {
   let found = Command::new("gs").arg("--version").output().is_ok();

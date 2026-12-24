@@ -46,3 +46,6 @@
   with eepic). Guards `perfect_kernel_batchpicpost`. Not covered: row PSTERMINATORS.
 - `picture_alone_in_a_display.tex` (GREEN, PICPOST): PERL-ORIGIN, the display's cell selected `ltx:svg`
   (KNOWN_PERL_ERRORS #1526). Guard `perfect_kernel_batchpicpost::picture_alone_in_a_display_is_drawn`.
+- `scaled_pdf_is_drawn_at_texs_size.tex`, `another_page_of_a_pdf_has_its_own_box.tex` (GREEN, SVGSIZE): RUST-ONLY, mutool's
+  root in bare bp was read as px (OXIDIZED_DESIGN_DIVERGENCES #1034, #1189); `page_sizes.pdf` has five pages, 160x120,
+  80x200, 160x120 `/Rotate 90`, 35x19.1 and 4000x100 bp. Guards `perfect_kernel_batchsvgsize`.

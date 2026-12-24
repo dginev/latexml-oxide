@@ -235,12 +235,12 @@ latexml_post/src/graphics.rs:1:Some(given) => std::fs::read(path).is_ok_and(|byt
 latexml_post/src/graphics.rs:1:let mut bytes = Self::with_view_box(source).or_else(|| std::fs::read(source).ok())?;  # row 23: the graphic find_graphic_files judged (readable)
 latexml_post/src/graphics.rs:1:let bytes = std::fs::read(source).ok()?;  # row 23: the graphic find_graphic_files judged (readable)
 latexml_post/src/graphics.rs:1:std::fs::copy(source, &*stage).is_ok()  # row 23: the graphic find_graphic_files judged (readable)
-latexml_post/src/graphics.rs:1:&& std::fs::metadata(&tmp_actual).is_ok_and(|md| md.len() <= Self::MAX_SVG_OUTPUT_BYTES);  # own behalf: a converter's output in its own staging file
+latexml_post/src/graphics.rs:1:&& std::fs::metadata(&tmp_actual).is_ok_and(|md| md.len() <= Self::MAX_SVG_OUTPUT_BYTES)  # own behalf: a converter's output in its own staging file
 latexml_post/src/graphics.rs:1:for entry in std::fs::read_dir(parent).ok()? {  # row 26: casefold_resolve lists the parent of a judged name; the match is judged before it is returned
 latexml_post/src/graphics.rs:1:if !(status.success() && Path::new(dest).exists()) {  # own behalf: a converter's output in the destination or its own staging file
 latexml_post/src/graphics.rs:1:if !ran || !tmp.exists() || staged.install(Path::new(dest)).is_err() {  # own behalf: a converter's output in its own staging file
 latexml_post/src/graphics.rs:1:if !std::fs::read(dest).is_ok_and(|bytes| svg_has_cmyk_jpeg(&String::from_utf8_lossy(&bytes))) {  # own behalf: mutool's SVG in the job's own staging file
-latexml_post/src/graphics.rs:1:let Ok(text) = std::fs::read_to_string(path) else {  # own behalf: pdftocairo's redraw in the job's own staging file (unitless_root_size)
+latexml_post/src/graphics.rs:1:let Ok(bytes) = std::fs::read(path) else {  # own behalf: mutool's SVG in the job's own staging directory (root_size_in_points)
 latexml_post/src/graphics.rs:1:if name.eq_ignore_ascii_case(want) && entry.path().is_file() {  # row 26: casefold_resolve, the match judged before it is returned
 latexml_post/src/graphics.rs:1:if p.exists() {  # row 26: casefold_resolve, the name judged (read_allowed) first
 latexml_post/src/graphics.rs:1:latexml_core::util::pathname::read_allowed(path) && Path::new(path).exists()  # rows 24-25: readable = read_allowed && exists, the same string
