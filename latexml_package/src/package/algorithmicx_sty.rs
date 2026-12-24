@@ -1,3 +1,4 @@
+use super::algorithm_sty::text_lines::declare_text_lines;
 use crate::prelude::*;
 
 LoadDefinitions!({
@@ -61,7 +62,7 @@ LoadDefinitions!({
       ref_step_id("algorithm")?;
     }
     let_i(&T_CS!("\\list"), &T_CS!("\\lx@algorithmicx@beginlist"), None);
-    let_i(&T_CS!("\\endlist"), &T_CS!("\\lx@algorithmicx@endlist"), None);
+    let_i(&T_CS!("\\endlist"), &T_CS!("\\lx@algorithmicx@endlist@"), None);
     let_i(&T_CS!("\\item"), &T_CS!("\\lx@algorithmicx@item"), None);
     let_i(&T_CS!("\\hfill"), &T_CS!("\\lx@algorithmicx@hfill"), None);
   });
@@ -69,10 +70,15 @@ LoadDefinitions!({
   // IGNORE \list 1st arg (we'll handle counter stepping in \item)
   DefMacro!(
     "\\lx@algorithmicx@beginlist{}{}",
-    "\\lx@algorithmicx@beginlist@{#2}"
+    "\\lx@algorithm@begin@lines\\lx@algorithmicx@beginlist@{#2}"
   );
   DefConstructor!("\\lx@algorithmicx@beginlist@{}", "<ltx:listing>");
+  declare_text_lines()?;
 
+  DefMacro!(
+    "\\lx@algorithmicx@endlist@",
+    "\\lx@algorithm@first@item\\lx@algorithmicx@endlist"
+  );
   DefConstructor!("\\lx@algorithmicx@endlist", "</ltx:listing>",
     before_construct => sub[document] {
       close_algorithmicx_line(document)?;
@@ -90,7 +96,7 @@ LoadDefinitions!({
   // with no number at all (63j). The label goes braced to its own constructor, so a `]` in it stays and the numbered
   // `\lx@algorithmicx@@item` reads no argument from the line's text (`\Statex [Phase one] begins`).
   DefMacro!("\\lx@algorithmicx@item[]", sub[(label)] {
-    let mut out = mouth::tokenize_internal("\\@ifnextchar\\nointerlineskip{\\lx@algorithmicx@@item@hidden}").unlist();
+    let mut out = mouth::tokenize_internal("\\lx@algorithm@first@item\\@ifnextchar\\nointerlineskip{\\lx@algorithmicx@@item@hidden}").unlist();
     out.push(T_BEGIN!());
     match label {
       Some(label) => {
@@ -280,7 +286,7 @@ pub fn resume_line_before_empty_hidden_end(document: &mut Document) -> Result<()
 }
 
 /// The open `ltx:listingline`: the current node or its nearest ancestor line, inside the nearest listing.
-fn open_line(document: &Document) -> Option<Node> {
+pub(crate) fn open_line(document: &Document) -> Option<Node> {
   let mut n = Some(document.get_node().clone());
   while let Some(node) = n {
     let qname = document::get_node_qname(&node);
@@ -400,15 +406,65 @@ fn add_labels(document: &mut Document, line: &mut Node, labels: &str) -> Result<
   document.set_attribute(line, "labels", &all.join(" "))
 }
 
-/// Remove a line that sets no line: its marks (`Sets::Marks`, with the `ltx:text` wrappers holding them) move to the
-/// end of `previous` (nothing moves when there is no line above), where Perl's binding, which opens no line for a
-/// hidden end, leaves them (a `\hyperlink` to a moved anchor still resolves); its source comments (`--comments`) stay,
-/// before where it was.
+/// Remove a line that sets no line: its marks move to the end of `previous` (nothing moves when there is no line
+/// above), where Perl's binding, which opens no line for a hidden end, leaves them (a `\hyperlink` to a moved anchor
+/// still resolves).
 fn fold_into_previous_line(
   document: &mut Document,
-  mut line: Node,
+  line: Node,
   previous: Option<Node>,
 ) -> Result<()> {
+  let marks = take_marks(document, line)?;
+  if let Some(mut previous) = previous {
+    for mut mark in marks {
+      previous.add_child(&mut mark)?;
+    }
+  }
+  Ok(())
+}
+
+/// Remove the text lines (`algorithm_sty::text_lines`) of a closed listing that print nothing (`\hypertarget{a}{}` before
+/// the first `\STATE`, 2402.10627): in TeX no paragraph begins there, or its marks stand in the next one. The marks
+/// and labels go to the next line, after its tags, or else to the end of the line before.
+pub(crate) fn fold_unprinted_text_lines(document: &mut Document, listing: &Node) -> Result<()> {
+  let is_line = |node: &Node| document::get_node_qname(node) == pin!("ltx:listingline");
+  for line in listing.get_child_elements() {
+    if !is_line(&line) || !line.has_attribute("_autoopened") {
+      continue;
+    }
+    let sets = sets(&line);
+    if sets == Sets::Ink {
+      continue;
+    }
+    let next = line.get_next_element_sibling().filter(is_line);
+    let Some(mut home) = next.clone().or_else(|| previous_line(&line)) else {
+      if sets == Sets::Nothing && !line.has_attribute("labels") {
+        document.remove_node(line);
+      }
+      continue;
+    };
+    if let Some(labels) = line.get_attribute("labels") {
+      add_labels(document, &mut home, &labels)?;
+    }
+    let mut before = next.and_then(|next| {
+      next
+        .get_child_nodes()
+        .into_iter()
+        .find(|node| document::get_node_qname(node) != pin!("ltx:tags"))
+    });
+    for mut mark in take_marks(document, line)? {
+      match &mut before {
+        Some(before) => before.add_prev_sibling(&mut mark)?,
+        None => home.add_child(&mut mark)?,
+      };
+    }
+  }
+  Ok(())
+}
+
+/// Remove a line that prints nothing and return its marks (`Sets::Marks`, with the `ltx:text` wrappers holding them);
+/// its source comments (`--comments`) stay, before where it was.
+fn take_marks(document: &mut Document, mut line: Node) -> Result<Vec<Node>> {
   let mut stack = line.get_child_nodes();
   stack.reverse();
   while let Some(mut node) = stack.pop() {
@@ -421,14 +477,11 @@ fn fold_into_previous_line(
       },
     }
   }
-  if let Some(mut previous) = previous {
-    for mut child in line.get_child_elements() {
-      if weigh(&child) == Sets::Marks {
-        child.unlink();
-        previous.add_child(&mut child)?;
-      }
-    }
+  let mut marks = line.get_child_elements();
+  marks.retain(|child| weigh(child) == Sets::Marks);
+  for mark in &mut marks {
+    mark.unlink();
   }
   document.remove_node(line);
-  Ok(())
+  Ok(marks)
 }

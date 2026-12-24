@@ -1,5 +1,7 @@
 use crate::prelude::*;
 
+pub(crate) mod text_lines;
+
 /// The pseudocode bindings' line counter `line`, its ids within `algorithm` (Perl algorithmic.sty.ltxml:66). The packages
 /// never touch that counter, so what the class or a later algorithm.sty makes of it stands (2107.07572, 2106.11863,
 /// 1803.00667, 2410.12421; 1606.01289, 1811.05622, 1907.09236): ours comes at `\begin{document}` where there is none.

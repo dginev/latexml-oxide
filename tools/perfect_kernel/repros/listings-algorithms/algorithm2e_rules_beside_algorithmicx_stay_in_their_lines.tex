@@ -1,0 +1,23 @@
+% As algorithm2e_rules_beside_algpseudocode_stay_in_their_lines.tex, beside algorithmicx, loaded first and with no layout.
+% witness: none known (synthetic)
+% oracle:  pdflatex 0 errors; "1 first step;", rule, "2 second step;", "Lines 1, 2"
+% engines: rust MAIN1549: as expected; ALGOPENr1: 0 errors, 3 lines, "second step;" without a number, `\ref{b}` is 1
+% expect:  two lines, the rule and "second step" in the line numbered 2
+% status:  FIXED (RED on ALGOPENr1)
+% row:     errors 0
+% row:     warnings 0
+% row:     count 2 `<listingline`
+% row:     has `<listingline labels="LABEL:a" xml:id="alg1.1"><tags> <tag><text font="bold">1</text></tag> <tag role="refnum">1</tag> </tags>first step;</listingline>`
+% row:     has `<listingline labels="LABEL:b" xml:id="alg1.2"><tags> <tag><text font="bold">2</text></tag> <tag role="refnum">2</tag> </tags><rule height="1px" width="100%"/>second step;</listingline>`
+\documentclass{article}
+\usepackage{algorithmicx}
+\usepackage[linesnumbered,ruled]{algorithm2e}
+\begin{document}
+\begin{algorithm}[H]
+\caption{Cap}
+first step\;\label{a}
+\hrule
+second step\;\label{b}
+\end{algorithm}
+Lines \ref{a}, \ref{b}.
+\end{document}

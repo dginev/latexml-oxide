@@ -1,0 +1,40 @@
+% A `\label` after an `\hrule` in a numbered line of an `{algorithmic}` names that line: the rule, and the text after it, stay in the line (in the PDF
+% they have rows of their own, which the line does not show: LISTINGRULEROWS).
+% witness: none known (synthetic)
+% oracle:  pdflatex 0 errors; "Lines 1, 2, 3, Algorithm 1"; "1: a", rule, "Phase two", "2: c 1"
+% engines: rust MAIN1549: as expected; ALGOPENr1: 0 errors, the three labels on the float ("Lines 1, 1, 1"), the last on no element
+% expect:  each label on the line numbered as the PDF's reference
+% status:  FIXED (RED on ALGOPENr1)
+% row:     errors 0
+% row:     warnings 0
+% row:     count 6 `<listingline`
+% row:     has `<listingline labels="LABEL:q" xml:id="alg1.l1"><tags> <tag><text fontsize="80%">1:</text></tag> <tag role="refnum">1</tag> </tags>a <rule height="1px" width="100%"/></listingline>`
+% row:     has `<listingline labels="LABEL:q2" xml:id="alg1.l2"><tags> <tag><text fontsize="80%">2:</text></tag> <tag role="refnum">2</tag> </tags>c <rule height="1px" width="100%"/></listingline>`
+% row:     has `<listingline labels="LABEL:q3" xml:id="alg1.l3"><tags> <tag><text fontsize="80%">3:</text></tag> <tag role="refnum">3</tag> </tags>d <rule height="1px" width="100%"/><text cssstyle="float:right">`
+% row:     has `<listingline xml:id="alg1.l4"><tags> <tag><text fontsize="80%">4:</text></tag> <tag role="refnum">4</tag> </tags>e </listingline>`
+% row:     has `<listingline labels="LABEL:r" xml:id="algx1.l1"><tags> <tag><text fontsize="80%">1:</text></tag> <tag role="refnum">1</tag> </tags>a <rule height="1.0pt" width="100%"/>Phase two </listingline>`
+% row:     has `<listingline xml:id="algx1.l2"><tags> <tag><text fontsize="80%">2:</text></tag> <tag role="refnum">2</tag> </tags>c <ref labelref="LABEL:r"/> </listingline>`
+\documentclass{article}
+\usepackage{algorithm,algpseudocode}
+\begin{document}
+\section{S}
+\begin{algorithm}
+\caption{Cap}\label{alg}
+\begin{algorithmic}[1]
+\State a
+\hrule
+\vspace{2pt}\label{q}
+\State c
+\hrule \label{q2}
+\State d \hrule \Comment{note}\label{q3}
+\State e
+\end{algorithmic}
+\end{algorithm}
+Lines \ref{q}, \ref{q2}, \ref{q3}, Algorithm \ref{alg}.
+\begin{center}
+\begin{algorithmic}[1]
+\State a \hrule height 1pt \vspace{2pt} Phase two\label{r}
+\State c \ref{r}
+\end{algorithmic}
+\end{center}
+\end{document}

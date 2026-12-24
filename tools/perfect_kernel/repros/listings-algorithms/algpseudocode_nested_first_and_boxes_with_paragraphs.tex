@@ -1,0 +1,32 @@
+% An `{algorithmic}` first in another stands in a line of it; the paragraphs of a `\parbox` in a text line end no line of the listing.
+% witness: none needed (siblings of 2405.06963)
+% oracle:  pdflatex 0 errors; "Inner" above "b", then "c"; "Intro [one/two] tail" above "d"
+% engines: rust MAIN1549: 4 errors (Error:malformed:ltx:listing <ltx:listing> isn't allowed in <ltx:listing>, …); Perl not run
+% expect:  0 errors
+% status:  FIXED (RED on MAIN1549)
+% row:     errors 0
+% row:     warnings 0
+% row:     count 3 `</listing>`
+% row:     has `<p>two</p> </inline-block> tail </listingline>`
+% row:     has `<listingline class="ltx_listingline_paragraph"><inline-block> <listing> <listingline class="ltx_listingline_paragraph">Inner </listingline>`
+\documentclass{article}
+\usepackage{algpseudocode}
+\begin{document}
+\begin{center}
+\begin{algorithmic}[1]
+Intro \parbox{4cm}{one
+
+two} tail
+\State d
+\end{algorithmic}
+\end{center}
+\begin{center}
+\begin{algorithmic}[1]
+\begin{algorithmic}[1]
+Inner
+\State b
+\end{algorithmic}
+\State c
+\end{algorithmic}
+\end{center}
+\end{document}

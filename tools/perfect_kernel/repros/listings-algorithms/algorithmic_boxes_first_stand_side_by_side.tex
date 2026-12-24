@@ -1,0 +1,32 @@
+% A `{minipage}` or `\parbox` begins the paragraph it stands in (`\leavevmode`, latex.ltx:16249, 16305): before the first `\STATE` it opens the line, and
+% the box or the text beside it stays in that line. A `{center}` there is no such box.
+% witness: 2409.16392 (Alg. 2, p. 5: two columns)
+% oracle:  pdflatex 0 errors; "1: a" and "2: b" beside each other, "pbox beside", "mid", "3: c"
+% engines: rust ALGOPENr0: 0 errors, the first box an `ltx:block` over the second; MAIN1549: 1 error, both boxes in one row of the listing
+% expect:  the two boxes in one line, the box and its text in one line
+% status:  FIXED (RED on ALGOPENr0)
+% row:     errors 0
+% row:     warnings 0
+% row:     count 5 `<listingline`
+% row:     count 1 `<block`
+% row:     has `<listingline class="ltx_listingline_paragraph"><inline-block class="ltx_minipage" vattach="top" width="138.0pt">`
+% row:     has `</listing> </inline-block><text cssstyle="float:right"><inline-block class="ltx_minipage" vattach="top" width="138.0pt">`
+% row:     has `<p>pbox</p> </inline-block> beside </listingline>`
+\documentclass{article}
+\usepackage{algorithmic}
+\begin{document}
+\begin{center}
+\begin{algorithmic}[1]
+\begin{minipage}[t]{.4\textwidth}
+\STATE a
+\end{minipage}\hfill
+\begin{minipage}[t]{.4\textwidth}
+\STATE b
+\end{minipage}
+
+\parbox{3cm}{pbox} beside
+\begin{center}mid\end{center}
+\STATE c
+\end{algorithmic}
+\end{center}
+\end{document}

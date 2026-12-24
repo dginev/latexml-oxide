@@ -1,0 +1,20 @@
+% LSTLINEBGRD: the colour's code runs at each line with `\value{lstnumber}` that line's number (lstmisc.sty:1223-1226, before
+% `\lst@PlaceNumber`), so it follows `firstnumber`; an unset line is painted white over the listing's own background (`\color{-.}`).
+% witness: 2203.13474 Fig. 3 (its test is `\ifnum\value{lstnumber}=…`)
+% oracle:  pdflatex 0 errors: numbers 5 6 7, green behind 5 and 7, white behind 6, no yellow behind the text
+% engines: rust MAIN1467: 0 errors, 1 warning, all three yellow
+% status:  FIXED (RED on MAIN1549)
+% row:     errors 0
+% row:     warnings 0
+% row:     count 2 `backgroundcolor="#00FF00"`
+% row:     count 1 `backgroundcolor="#FFFFFF"`
+\documentclass{article}
+\usepackage{listings,xcolor}
+\usepackage{lstlinebgrd}
+\begin{document}
+\begin{lstlisting}[numbers=left,firstnumber=5,backgroundcolor=\color{yellow},linebackgroundcolor={\ifodd\value{lstnumber}\color{green}\fi}]
+a = 1
+b = 2
+c = 3
+\end{lstlisting}
+\end{document}
