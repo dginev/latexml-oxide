@@ -111,6 +111,10 @@ pub struct OverFormatGuard(bool);
 
 impl OverFormatGuard {
   pub fn new() -> Self { OverFormatGuard(OVER_FORMAT.with(|c| c.replace(true))) }
+
+  /// While it lives, a name the constructs define stands for the format's own: one that depends on what the TeX
+  /// installation holds (the languages of `language.dat`).
+  pub fn for_the_formats_own() -> Self { OverFormatGuard(OVER_FORMAT.with(|c| c.replace(false))) }
 }
 
 impl Default for OverFormatGuard {

@@ -3,7 +3,7 @@
 //! Split verbatim from the single `LoadDefinitions!` body (2026-09-03); the
 //! definitions run in the original order from `super::load_definitions`.
 
-use latexml_core::common::numeric_ops::UNITY_F64;
+use latexml_core::{common::numeric_ops::UNITY_F64, definition::origin::OverFormatGuard};
 
 use super::*;
 use crate::{
@@ -2172,7 +2172,8 @@ pub(crate) fn load() -> Result<()> {
   // `\l@nohyphenation` 2, and the dump keeps that table — so the re-allocation made `\l@english` 90: a package
   // comparing `\language` with `\l@english` without babel took the wrong branch, and languages.sty's check
   // ("Inconsistent language numbering", 0802.3014) failed where pdflatex's 0 passes. Only a name the format left
-  // undefined is declared (KPE #1168).
+  // undefined is declared (KPE #1168), as the format's: babel's `\@ifundefined{l@german}` asks for it.
+  let formats_own = OverFormatGuard::for_the_formats_own();
   for name in [
     "english",
     "usenglishmax",
@@ -2229,6 +2230,7 @@ pub(crate) fn load() -> Result<()> {
       digest(Tokens!(T_CS!("\\newlanguage"), cs))?;
     }
   }
+  drop(formats_own);
 
   // Perl latex_constructs: \protected@write — the prelude only; nothing is written. A label record written to the
   // `.aux` file is written as latex.ltx writes it (`\let\protect\@unexpandable@protect`, `\write#1{#3}`), so that it
