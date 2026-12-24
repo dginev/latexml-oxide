@@ -54,14 +54,17 @@ latexml_core/src/sxml/fragment_reader.rs:1:let reader = TextReader::from_file(&p
 latexml_core/src/sxml/segment_store.rs:1:fs::read_to_string(&path).map_err(|e| store_error(format!("read {}: {e}", path.display())))  # own behalf: the streaming spill store
 latexml_core/src/sxml/segment_store.rs:1:let parent = if dest.is_dir() {  # own behalf: the streaming spill store
 latexml_core/src/util/image.rs:1:.then(|| std::fs::read_dir(parent).into_iter().flatten().flatten())  # row 11: the parent judged (read_allowed) before it is listed
-latexml_core/src/util/image.rs:1:Some(rest) if !(crate::util::pathname::read_allowed(path) && Path::new(path).exists()) => rest,  # row 10-11: read_allowed on the name (image_candidates)
+latexml_core/src/util/image.rs:1:let relative_name = if crate::util::pathname::read_allowed(path) && Path::new(path).exists() {  # row 10-11: read_allowed on the name (image_candidates)
+latexml_core/src/util/image.rs:1:.filter(|file| crate::util::pathname::read_allowed(&file.to_string_lossy()) && file.is_file())  # row 15: read_allowed on the joined name (graphic_files)
+latexml_core/src/util/image.rs:1:.canonicalize()  # own behalf: whether a judged candidate is a file our cache names; no bytes read
+latexml_core/src/util/image.rs:1:if let Ok(file) = file.canonicalize() {  # own behalf: an earlier run's output, by the name our cache holds; no bytes read
 latexml_core/src/util/image.rs:1:if !full.is_file() {  # row 12: each listed entry judged (read_allowed) before this test
-latexml_core/src/util/image.rs:1:let file_len = file.metadata().ok()?.len();  # row 15: a judged image candidate (image_candidates; first_natural_size re-judges the joined name)
-latexml_core/src/util/image.rs:1:let mut file = std::fs::File::open(path).ok()?;  # row 15: a judged image candidate (image_candidates; first_natural_size re-judges the joined name)
+latexml_core/src/util/image.rs:1:let file_len = file.metadata().ok()?.len();  # row 15: a judged image candidate (image_candidates; graphic_files re-judges the joined name)
 latexml_core/src/util/image.rs:1:link_refused.set(link_refused.get() || full.is_file());  # row 12: an entry read_allowed refused, tested only for whether it names a file (a link out to one refused, a dangling one missing, as refused_exists)
-latexml_core/src/util/image.rs:1:std::fs::File::open(path)  # row 15: a judged image candidate (image_candidates; first_natural_size re-judges the joined name)
-latexml_core/src/util/image.rs:1:with_transient_retry(|| std::fs::File::open(path))  # row 15: a judged image candidate (image_candidates; first_natural_size re-judges the joined name)
-latexml_core/src/util/image.rs:1:with_transient_retry(|| std::fs::read(path))  # row 15: a judged image candidate (image_candidates; first_natural_size re-judges the joined name)
+latexml_core/src/util/image.rs:1:std::fs::File::open(path)  # row 15: a judged image candidate (image_candidates; graphic_files re-judges the joined name)
+latexml_core/src/util/image.rs:1:with_transient_retry(|| std::fs::File::open(path))  # row 15: a judged image candidate (image_candidates; graphic_files re-judges the joined name)
+latexml_core/src/util/image.rs:1:with_transient_retry(|| std::fs::read(path))  # row 15: a judged image candidate (image_candidates; graphic_files re-judges the joined name)
+latexml_core/src/util/image/svg.rs:1:let mut file = std::fs::File::open(path).ok()?;  # row 15: a judged image candidate (image_candidates; graphic_files re-judges the joined name); in post, the file find_graphic_files judged
 latexml_core/src/util/logger.rs:1:if self.enabled(record.metadata()) {  # not a file read: log::Record::metadata
 latexml_core/src/util/pathname.rs:1:.filter(|p| p.is_dir())  # row 5: the lookup machinery (case-insensitive listing of a judged candidate's parent; the match is judged)
 latexml_core/src/util/pathname.rs:1:Ok(ft) if ft.is_dir() => true,  # row 5: the lookup machinery (case-insensitive listing of a judged candidate's parent; the match is judged)
@@ -103,7 +106,7 @@ latexml_engine/src/base_utilities/frontmatter/title_page_check.rs:1:std::fs::can
 latexml_engine/src/bibtex.rs:1:let bytes = std::fs::read(path).ok()?;  # row 9: find_file's judged answer (.bst)
 latexml_engine/src/dump_paths.rs:1:let Ok(entries) = std::fs::read_dir(dir) else {  # own behalf: the engine dumps (LATEXML_DUMP_DIR, the dump cache)
 latexml_engine/src/dump_paths.rs:1:let Ok(file) = std::fs::File::open(path) else {  # own behalf: the engine dumps (LATEXML_DUMP_DIR, the dump cache)
-latexml_engine/src/dump_paths.rs:1:let data = std::fs::read(path).ok()?;  # own behalf: the engine dumps (LATEXML_DUMP_DIR, the dump cache)
+latexml_engine/src/dump_paths.rs:1:Some(Self::of_data(name, std::fs::read(path).ok()?, path))  # own behalf: the engine dumps (LATEXML_DUMP_DIR, the dump cache)
 latexml_engine/src/embedded_dumps.rs:1:if let Ok(disk_text) = std::fs::read_to_string(&cache_path)  # own behalf: the engine dump cache
 latexml_engine/src/latex.rs:1:&& Path::new(p).is_file()  # own behalf: the LaTeX dump
 latexml_engine/src/latex.rs:1:dev.is_dir() && crate::dump_paths::resolve_versioned_in_dir(dev, "latex", prefer).is_some()  # own behalf: the LaTeX dump
@@ -225,7 +228,13 @@ latexml_package/src/package/psfrag_sty.rs:1:let content = eps.unwrap_or_else(|fi
 latexml_package/src/package/psfrag_sty.rs:1:std::fs::File::open(path).and_then(|mut f| std::io::Read::read(&mut f, &mut header));  # row 16: read_allowed on the joined name before it opens
 latexml_package/src/shipped_class.rs:1:std::fs::read(path)  # row 9: find_file's judged answer
 latexml_post/src/build_rerun.rs:1:.chain(existing.iter().copied().filter(|p| p.exists()))  # own behalf: the outputs of the previous build in the destination
+latexml_post/src/document.rs:1:if !std::fs::symlink_metadata(&file).is_ok_and(|meta| meta.is_file()) {  # own behalf: our cache in the destination directory
+latexml_post/src/document.rs:1:let conn = Connection::open_with_flags(&file, OpenFlags::SQLITE_OPEN_READ_ONLY)?;  # own behalf: our cache in the destination directory
 latexml_post/src/document.rs:1:.parse_file_with_options(path, own_xml_options())  # PostDocument::new_from_file: post's input (the core XML the engine wrote, its split pages) or a .bib.xml make_bibliography takes from find_file's judged answer (row 9)
+latexml_post/src/graphics.rs:1:Some(given) => std::fs::read(path).is_ok_and(|bytes| bytes == given),  # own behalf: a file of the destination directory, compared with what the run would write
+latexml_post/src/graphics.rs:1:let mut bytes = Self::with_view_box(source).or_else(|| std::fs::read(source).ok())?;  # row 23: the graphic find_graphic_files judged (readable)
+latexml_post/src/graphics.rs:1:let bytes = std::fs::read(source).ok()?;  # row 23: the graphic find_graphic_files judged (readable)
+latexml_post/src/graphics.rs:1:std::fs::copy(source, &*stage).is_ok()  # row 23: the graphic find_graphic_files judged (readable)
 latexml_post/src/graphics.rs:1:&& std::fs::metadata(&tmp_actual).is_ok_and(|md| md.len() <= Self::MAX_SVG_OUTPUT_BYTES);  # own behalf: a converter's output in its own staging file
 latexml_post/src/graphics.rs:1:for entry in std::fs::read_dir(parent).ok()? {  # row 26: casefold_resolve lists the parent of a judged name; the match is judged before it is returned
 latexml_post/src/graphics.rs:1:if !(status.success() && Path::new(dest).exists()) {  # own behalf: a converter's output in the destination or its own staging file
@@ -236,18 +245,15 @@ latexml_post/src/graphics.rs:1:if name.eq_ignore_ascii_case(want) && entry.path(
 latexml_post/src/graphics.rs:1:if p.exists() {  # row 26: casefold_resolve, the name judged (read_allowed) first
 latexml_post/src/graphics.rs:1:latexml_core::util::pathname::read_allowed(path) && Path::new(path).exists()  # rows 24-25: readable = read_allowed && exists, the same string
 latexml_post/src/graphics.rs:1:let bytes = match std::fs::read(&stage) {  # own behalf: a converter's output in the destination or its own staging file
-latexml_post/src/graphics.rs:1:let len = match std::fs::metadata(source) {  # rows 24-26: the source find_graphic_file judged
+latexml_post/src/graphics.rs:1:let len = match std::fs::metadata(source) {  # rows 24-26: the source find_graphic_files judged
 latexml_post/src/graphics.rs:1:let present = |part: &str| std::fs::symlink_metadata(file(part)).is_ok();  # own behalf: holds_output/vouch, a destination file the cache names (digest equality only)
 latexml_post/src/graphics.rs:1:let size = imagesize::blob_size(&base64_prefix(data, limit)).ok()?;  # not a file read: the size of in-memory image bytes
-latexml_post/src/graphics.rs:1:match imagesize::size(path) {  # rows 24-26: the source find_graphic_file judged (read_source_dimensions), or own behalf: a converter's output in the destination or its own staging file
-latexml_post/src/graphics.rs:1:match std::fs::copy(source, &stage)  # rows 24-26: the source find_graphic_file judged
+latexml_post/src/graphics.rs:1:match imagesize::size(path) {  # rows 24-26: the source find_graphic_files judged (read_source_dimensions), or own behalf: a converter's output in the destination or its own staging file
+latexml_post/src/graphics.rs:1:match std::fs::copy(source, &stage)  # rows 24-26: the source find_graphic_files judged
 latexml_post/src/graphics.rs:1:match std::fs::metadata(&abs).map(|meta| meta.is_file()) {  # own behalf: holds_output/vouch, a destination file the cache names (digest equality only)
-latexml_post/src/graphics.rs:1:return match std::fs::metadata(source) {  # rows 24-26: the source find_graphic_file judged
+latexml_post/src/graphics.rs:1:return match std::fs::metadata(source) {  # rows 24-26: the source find_graphic_files judged
 latexml_post/src/graphics.rs:1:std::fs::metadata(dest)  # own behalf: a converter's output in the destination or its own staging file
 latexml_post/src/graphics.rs:1:std::fs::metadata(path)  # own behalf: a converter's output in the destination or its own staging file
-latexml_post/src/graphics.rs:1:&& tmp.exists();  # own behalf: a converter's output in its own staging file
-latexml_post/src/graphics.rs:1:&& tmp_png.exists();  # own behalf: a converter's output in its own staging file
-latexml_post/src/graphics/postscript.rs:1:&& tmp.exists();  # own behalf: a converter's output in its own staging file
 latexml_post/src/graphics_cache.rs:1:.metadata()  # own behalf: the graphics cache (XDG_CACHE_HOME) and the source file it hashes, judged at rows 24-26
 latexml_post/src/graphics_cache.rs:1:cached.exists().then_some(cached)  # own behalf: the graphics cache (XDG_CACHE_HOME) and the source file it hashes, judged at rows 24-26
 latexml_post/src/graphics_cache.rs:1:cached.is_file().then_some(0)  # own behalf: the graphics cache (XDG_CACHE_HOME) and the source file it hashes, judged at rows 24-26
@@ -303,7 +309,7 @@ latexml_post/src/writer.rs:1:fs::copy(src, alias.path())?;  # own behalf: the ou
 latexml_post/src/writer.rs:1:fs::copy(src, staged.path())?;  # own behalf: the outputs it writes into the destination
 latexml_post/src/writer.rs:1:match (fs::metadata(a), fs::metadata(b)) {  # own behalf: the outputs it writes into the destination
 latexml_post/src/writer.rs:1:match fs::OpenOptions::new()  # own behalf: the outputs it writes into the destination
-latexml_post/src/writer.rs:1:match fs::hard_link(src, &path) {  # rows 24-26: an alias of the source find_graphic_file judged, for a converter (Staged::alias)
+latexml_post/src/writer.rs:1:match fs::hard_link(src, &path) {  # rows 24-26: an alias of the source find_graphic_files judged, for a converter (Staged::alias)
 latexml_post/src/writer.rs:1:matches!((fs::read(a), fs::read(b)), (Ok(x), Ok(y)) if x == y)  # own behalf: the outputs it writes into the destination
 latexml_post/src/writer.rs:2:if fs::symlink_metadata(&path).is_err() {  # own behalf: the outputs it writes into the destination
 latexml_post/src/xslt.rs:1:&& fs::metadata(&dest).is_ok_and(|m| m.is_file() && m.len() == 0)  # own behalf: the outputs it writes into the destination

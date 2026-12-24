@@ -1,0 +1,44 @@
+% witness: 1508.00225, 1904.12765, 1508.00510
+% shape of: 1508.00225 (knitr's \maxwidth, its body begins with a space), 1508.00510 (a factor before \Gin@nat@width, the limit an argument)
+% oracle:  pdflatex 0 errors: A=345x173. B=100x50. C=104x52. D=201x301. E=201x301. F=100x100. G=114x57. H=50x25. I=173x345. J=50x25. K=50x25.
+% engines: rust MAIN1502 = 0x0 or 1x0 everywhere, "Missing number" warnings, options="width=0.0pt"; the page shows 1x1 px images
+% expect:  the natural size is the cut one (D E F: trim and viewport on either side of width); \Gin@nat@width is a register (H J), no text;
+%          the rest of \maxwidth (\else...\fi) is read, so no conditional stays open (warnings 0)
+% status:  RED (MAIN1542) -> GREEN (GINNATWIDTH)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `A=345x173. B=100x50. C=104x52. D=201x301. E=201x301. F=100x100. G=114x57. H=50x25. I=173x345. J=50x25. K=50x25.`
+% row:     has `graphic="wide_600x300.png" options="width=345.0pt,keepaspectratio=true"`
+% row:     has `graphic="small_100x50.png" options="width=100.375pt,keepaspectratio=true"`
+\documentclass{article}
+\usepackage{graphicx}
+\makeatletter
+\def\maxwidth{ %
+  \ifdim\Gin@nat@width>\linewidth
+    \linewidth
+  \else
+    \Gin@nat@width
+  \fi
+}
+\def\brick{0.5}
+\def\upto#1{\ifdim\brick\Gin@nat@width>#1 #1\else\brick\Gin@nat@width\fi}
+\newcommand\half[1]{\includegraphics[width=0.5\Gin@nat@width]{#1}}
+\makeatother
+\newcommand\size[2]{\setbox0\hbox{#2}#1=\number\numexpr\wd0/65536\relax x\number\numexpr(\ht0+\dp0)/65536\relax.}
+\begin{document}
+\size{A}{\includegraphics[width=\maxwidth]{wide_600x300.png}}
+\size{B}{\includegraphics[width=\maxwidth]{small_100x50.png}}
+\size{C}{\linewidth=0.3\linewidth\includegraphics[width=\maxwidth]{wide_600x300.png}}
+\size{D}{\includegraphics[width=\maxwidth,trim=0 0 400 0,clip]{wide_600x300.png}}
+\size{E}{\includegraphics[trim=0 0 400 0,clip,width=\maxwidth]{wide_600x300.png}}
+\size{F}{\includegraphics[viewport=0 0 100 100,clip,width=\maxwidth]{wide_600x300.png}}
+\size{G}{\includegraphics[width=\upto{4cm}]{wide_600x300.png}}
+\size{H}{\includegraphics[width=\upto{4cm}]{small_100x50.png}}
+\size{I}{\includegraphics[width=\maxwidth,angle=90]{wide_600x300.png}}
+\size{J}{\half{small_100x50.png}}
+\size{K}{\half{{small_100x50}.png}}
+
+\includegraphics[width=\maxwidth]{wide_600x300.png}
+
+\includegraphics[width=\maxwidth]{small_100x50.png}
+\end{document}

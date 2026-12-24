@@ -516,6 +516,9 @@ impl Prepared {
       confinement:             None,
       post_follows:            self.post.is_some(),
       site:                    self.post.as_ref().is_some_and(|post| post.site.is_some()),
+      destination_directory:   (self.destination.as_deref())
+        .filter(|_| !self.post.as_ref().is_some_and(|post| post.nocache))
+        .map(pathname::directory),
     }
   }
 }

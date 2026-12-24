@@ -2470,6 +2470,38 @@ impl DocCache {
   }
 }
 
+/// Whether the cache's entries for the file `rel` make it an earlier run's output: it has an owner, and is no copy kept
+/// at its own path (an author's file, converted in place), whose source is itself.
+pub(crate) fn is_own_output(rel: &str, owner: Option<&str>, source: Option<&str>) -> bool {
+  owner.is_some() && source != Some(rel)
+}
+
+/// The files that the cache in `dir` says earlier runs wrote there. The cache is only read: none is made, and one that
+/// can't be read is post's to report.
+pub fn own_outputs(dir: &str) -> Vec<std::path::PathBuf> {
+  use rusqlite::{Connection, OpenFlags};
+  let dir = Path::new(if dir.is_empty() { "." } else { dir });
+  let file = dir.join(CACHE_FILE);
+  if !std::fs::symlink_metadata(&file).is_ok_and(|meta| meta.is_file()) {
+    return Vec::new();
+  }
+  let read = || -> rusqlite::Result<Vec<String>> {
+    let conn = Connection::open_with_flags(&file, OpenFlags::SQLITE_OPEN_READ_ONLY)?;
+    let mut rows = conn.prepare(
+      "SELECT substr(o.key, 8), o.value, s.value FROM kv o LEFT JOIN kv s ON s.key = '_source_' || substr(o.key, 8) \
+       WHERE o.key >= '_owner_' AND o.key < '_owner`'",
+    )?;
+    let rows = rows.query_map([], |row| {
+      let (rel, owner, source): (String, String, Option<String>) =
+        (row.get(0)?, row.get(1)?, row.get(2)?);
+      Ok(is_own_output(&rel, Some(&owner), source.as_deref()).then_some(rel))
+    })?;
+    rows.filter_map(Result::transpose).collect()
+  };
+  let own = read().unwrap_or_default();
+  own.into_iter().map(|rel| dir.join(rel)).collect()
+}
+
 /// The value under `key`.
 pub fn kv_get(conn: &rusqlite::Connection, key: &str) -> rusqlite::Result<Option<String>> {
   use rusqlite::OptionalExtension;

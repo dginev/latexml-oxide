@@ -501,6 +501,7 @@ pub fn keyvals_aux(until: Option<Token>, spec: KVSpec) -> Result<KeyVals> {
     keysets,
     set_all: plus,
     set_internals: true,
+    by_setkeys: false,
     skip,
     skip_missing: if star {
       keyvals::SkipMissing::All

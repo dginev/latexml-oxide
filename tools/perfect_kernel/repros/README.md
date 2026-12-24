@@ -73,7 +73,7 @@ outputs) stays a Rust guard.
 % row:     count 1 `role="doi"`                       <- the XML holds it exactly N times
 ```
 
-A row converts the repro in-process (`latexml::util::test::convert_files_with`: XML, comments off; the concern's `.rhai` bindings, and the `.cls`, `.sty` and `.eps` files beside the repro that its code names, written beside it) under its `% preload:`
+A row converts the repro in-process (`latexml::util::test::convert_bytes_files_then`: XML, comments off; the concern's `.rhai` bindings, and the `.cls`, `.sty`, `.eps` and `.png` files beside the repro that its code names, written beside it) under its `% preload:`
 (`none` for none; no line, the raw preload above). A fragment is the literal text between the line's first and last
 backtick, matched against the XML (the XML only, never HTML) with its `<!--…-->` comments removed and every whitespace
 run collapsed to one space, so it is written collapsed and escaped. A fragment that could never match fails its row:

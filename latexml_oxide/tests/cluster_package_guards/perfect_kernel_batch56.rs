@@ -7743,6 +7743,9 @@ fn bibliography_in_a_drawing_floats_to_the_document() {
 /// pair), pst-eucl/egpeirce (`\rput(N){…}` derailing the picture).
 #[test]
 fn pstricks_coordinates_take_units_nodes_and_optional_pairs() {
+  if !check_requirements(&["pstricks.sty", "pst-node.sty"]) {
+    return;
+  }
   let tex = "\\documentclass{article}\n\\usepackage{pstricks,pst-node,pgffor}\n\\begin{document}\nA\\begin{pspicture}(4,3)\\foreach \\x in {1,2}{\\rput(\\x,1){P\\x}}\\end{pspicture}B\n\\begin{pspicture}(3cm,2cm)\\pnode(1,1){N}\\cnode{3pt}{n2}\\cnode(2,2){3pt}{n3}\\rput(N){at N}\\rput([nodesep=2pt]N){near N}\\uput[ur](N){$A_1$}\\rput(1cm,2mm){dims}\\end{pspicture}C\n\\end{document}\n";
   let (stderr, xml) = convert(tex, true);
   assert_eq!(error_count(&stderr), 0, "{stderr}");
@@ -10198,7 +10201,7 @@ fn environment_arguments_revert_in_their_slots() {
     &xml,
     "para",
     &["xml:id=\"p1\""],
-    r##"<para xml:id="p1"><inline-block depth="0.0pt" height="6.9pt" width="85.4pt" xscale="1" xtranslate="0.0pt" yscale="1" ytranslate="0.0pt" xml:id="p1.1"><p xml:id="p1.1.1"><text backgroundcolor="#FF0000" xml:id="p1.1.1.1"><inline-block class="ltx_minipage" vattach="middle" width="85.4pt" xml:id="p1.1.1.1.1"><p xml:id="p1.1.1.1.1.1">second mini</p></inline-block></text></p></inline-block></para>"##,
+    r##"<para xml:id="p1"><p xml:id="p1.1"><text backgroundcolor="#FF0000" xml:id="p1.1.1"><inline-block class="ltx_minipage" vattach="middle" width="85.4pt" xml:id="p1.1.1.1"><p xml:id="p1.1.1.1.1">second mini</p></inline-block></text></p></para>"##,
   );
   let tex = r"\documentclass{article}
 \usepackage{amsmath}

@@ -192,6 +192,9 @@ pub struct Config {
   /// Whether the document is one of several that share a database (`--dbfile`): what only another of them prints, an
   /// index entry or a cited `\bibitem`'s number, is then typeset all the same (State `SITE_DOCUMENT`).
   pub site:                    bool,
+  /// The directory the document is written into, whose cache tells an earlier run's images from the author's
+  /// (`util::image::set_own_outputs`).
+  pub destination_directory:   Option<String>,
 }
 /// The front ends' default `\if` runaway ceiling, which ar5iv.sty's `iflimit` also passes (`latexml_contrib/src/
 /// ar5iv_sty.rs`, the arXiv fleet's profile). The counter accumulates over the whole document, so a long pgf-heavy
@@ -230,6 +233,7 @@ impl Default for Config {
       confinement:             None,
       post_follows:            true,
       site:                    false,
+      destination_directory:   None,
     }
   }
 }

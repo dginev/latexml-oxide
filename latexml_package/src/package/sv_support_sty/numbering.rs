@@ -1,4 +1,4 @@
-//! How the Springer classes number: their contributions and their theorems.
+//! How the Springer classes number their contributions.
 use crate::prelude::*;
 
 /// llncs.cls:923-932, :955 and svproc.cls:930-939, :1006: every `\maketitle` starts a contribution: the chapter steps,
@@ -27,37 +27,4 @@ pub(crate) fn stays_live(cs: &str, step: &str) {
   if x_equals(&cs, &T_RELAX!()) {
     let_i(&cs, &T_CS!(step), Some(Scope::Global));
   }
-}
-
-/// Declares theorems as a Springer class does: its `\spnewtheorem` (svmult.cls:1520-1600, llncs.cls:1061-1125) reads
-/// nothing of ntheorem's, so they are numbered and print no end mark whatever `\theoremstyle` and `\theoremsymbol`
-/// say, before or after (svmult.cls v5.5 :2461-2467 leaves `nonumberplain` and `\square` set for its `{proof}`).
-pub fn in_the_class_style(declare: impl FnOnce() -> Result<()>) -> Result<()> {
-  use crate::engine::latex_constructs::{get_savable_keys, set_savable_theorem_parameters};
-  let own = [
-    ("\\thm@symbol", Tokens!()),
-    ("\\thm@numbering", Tokens!(T_CS!("\\arabic"))),
-  ];
-  let keys = get_savable_keys();
-  let mut with_own: Vec<&str> = keys.iter().map(String::as_str).collect();
-  with_own.extend(
-    own
-      .iter()
-      .map(|(cs, _)| *cs)
-      .filter(|cs| !keys.iter().any(|key| key == cs)),
-  );
-  set_savable_theorem_parameters(with_own);
-  let mut outer = Vec::new();
-  for (cs, tokens) in own {
-    if is_defined(cs) {
-      outer.push((cs, LookupRegisterOrDefault!(cs)));
-      assign_register(cs, RegisterValue::Tokens(tokens), None, vec![])?;
-    }
-  }
-  declare()?;
-  for (cs, value) in outer {
-    assign_register(cs, value, None, vec![])?;
-  }
-  set_savable_theorem_parameters(keys.iter().map(String::as_str).collect());
-  Ok(())
 }

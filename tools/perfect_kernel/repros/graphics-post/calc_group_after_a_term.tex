@@ -1,0 +1,24 @@
+% witness: 1901.01328
+% shape of: 1901.01328 ([width=0.45\textwidth{}], calc from adjustbox)
+% oracle:  pdflatex 0 errors: A=155x78. B=127x63. C=114x57. D=114x57. E=142x71. F=228x114. G=256x128. Q=155.24895pt.
+% engines: rust GINNATWIDTHr0 = "`{' invalid at this point" at every group (8 errors), the rest of the expression lost
+% expect:  calc.sty:144 `\calc@post@scan#1' takes an undelimited argument: a group after a term is its content
+% status:  RED (GINNATWIDTHr0) -> GREEN (GINNATWIDTH)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `A=155x78. B=127x63. C=114x57. D=114x57. E=142x71. F=228x114. G=256x128.`
+% row:     has `Q=155.24895pt.`
+\documentclass{article}
+\usepackage{graphicx,calc}
+\newlength\Q
+\newcommand\size[2]{\setbox0\hbox{#2}#1=\number\numexpr\wd0/65536\relax x\number\numexpr(\ht0+\dp0)/65536\relax.}
+\begin{document}
+\size{A}{\includegraphics[width=0.45\textwidth{}]{wide_600x300.png}}
+\size{B}{\includegraphics[width=0.45\textwidth{} - 1cm]{wide_600x300.png}}
+\size{C}{\includegraphics[width=4cm{}]{wide_600x300.png}}
+\size{D}{\includegraphics[width=4cm{},height=2cm]{wide_600x300.png}}
+\size{E}{\includegraphics[width=4cm{+1cm}]{wide_600x300.png}}
+\size{F}{\includegraphics[width=(4cm{})*2]{wide_600x300.png}}
+\size{G}{\includegraphics[width=4cm*2{}+1cm]{wide_600x300.png}}
+\setlength\Q{0.45\textwidth{}}Q=\the\Q.
+\end{document}

@@ -1,0 +1,16 @@
+% oracle:  pdflatex 0 errors: A=151x75. B=30x60. C=151x75.
+% engines: rust GINNATWIDTHr0 = A=301x151. B=151x301. C=301x151. (the last `scale' alone)
+% expect:  each `scale' scales what the last one made (graphicx.sty:88 `\Gscale@box'), a turn between them or not
+% status:  RED (GINNATWIDTHr0) -> GREEN (GINNATWIDTH)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `A=151x75. B=30x60. C=151x75.`
+\documentclass{article}
+\usepackage{graphicx}
+\newcommand\size[2]{\setbox0\hbox{#2}#1=\number\numexpr\wd0/65536\relax x\number\numexpr(\ht0+\dp0)/65536\relax.}
+\newcommand\half{.5}
+\begin{document}
+\size{A}{\includegraphics[scale=.5,scale=.5]{wide_600x300.png}}
+\size{B}{\includegraphics[scale=.2,angle=90,scale=.5]{wide_600x300.png}}
+\size{C}{\includegraphics[scale=\half,scale=.5]{wide_600x300.png}}
+\end{document}

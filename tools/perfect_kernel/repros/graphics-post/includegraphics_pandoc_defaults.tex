@@ -1,0 +1,37 @@
+% witness: 2104.08634, 2603.11240, 1904.12765, 2307.09713, 2309.03201, 1007.5406
+% shape of: 2104.08634 (pandoc's defaults, then [width=...], [height=...] and none), 2307.09713 ([width=,height=]), 2309.03201 (tufte's totalheight)
+% oracle:  pdflatex 0 errors: A=345x173. B=100x50. C=92x550. D=100x50. E=138x69. F=142x71. G=114x57. H=173x345. I=345x173. J=138x69. K=345x173. L=100x100.
+%          (M is 10x5 there: after a `scale' TeX reads \maxwidth where \Gin@nat@width is still \leftmarginv, graphics.sty:113;
+%          ours, on purpose, the scaled image's own width)
+% engines: rust MAIN1502 = A, C, H, I, K at the natural size, D=310x155 (enlarged), F=142x142 (distorted)
+% expect:  a default bounds an explicit key too: D ([width=0.9\textwidth] on a 100pt image) stays at the natural size
+% status:  RED (MAIN1542) -> GREEN (GINNATWIDTH)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `A=345x173. B=100x50. C=92x550. D=100x50. E=138x69. F=142x71. G=114x57. H=173x345. M=50x25.`
+% row:     has `I=345x173. J=138x69. K=345x173. L=100x100.`
+\documentclass{article}
+\usepackage{graphicx}
+\makeatletter
+\def\maxwidth{\ifdim\Gin@nat@width>\linewidth\linewidth\else\Gin@nat@width\fi}
+\def\maxheight{\ifdim\Gin@nat@height>\textheight\textheight\else\Gin@nat@height\fi}
+\makeatother
+\setkeys{Gin}{width=\maxwidth,height=\maxheight,keepaspectratio}
+\newcommand\size[2]{\setbox0\hbox{#2}#1=\number\numexpr\wd0/65536\relax x\number\numexpr(\ht0+\dp0)/65536\relax.}
+\begin{document}
+\size{A}{\includegraphics{wide_600x300.png}}
+\size{B}{\includegraphics{small_100x50.png}}
+\size{C}{\includegraphics{tall_200x1200.png}}
+\size{D}{\includegraphics[width=0.9\textwidth]{small_100x50.png}}
+\size{E}{\includegraphics[width=0.4\textwidth]{wide_600x300.png}}
+\size{F}{\includegraphics[width=5cm,height=5cm]{wide_600x300.png}}
+\size{G}{\includegraphics[height=2cm]{wide_600x300.png}}
+\size{H}{\includegraphics[angle=90]{wide_600x300.png}}
+\size{M}{\includegraphics[scale=0.5]{small_100x50.png}}
+
+\setkeys{Gin}{width=\linewidth,totalheight=\textheight,keepaspectratio}
+\size{I}{\includegraphics{wide_600x300.png}}
+\size{J}{\includegraphics[width=0.4\linewidth]{wide_600x300.png}}
+\size{K}{\includegraphics[scale=0.305]{wide_600x300.png}}
+\size{L}{\includegraphics[width=!,totalheight=!,viewport=0 0 100 100,clip]{wide_600x300.png}}
+\end{document}

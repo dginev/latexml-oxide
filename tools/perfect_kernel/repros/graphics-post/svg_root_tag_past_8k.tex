@@ -1,0 +1,13 @@
+% witness: 2506.19539, 2603.08645 (its root tag ends at byte 6,222,941), 2504.20545, 2512.16687
+% shape of: 2506.19539 (\includesvg[width=\columnwidth]{…}, a draw.io file: the whole diagram stands in the root's `content="…"`)
+% oracle:  svg.sty with Inkscape: 3cm wide, 2cm high (300x200 px); without shell escape pdflatex has no export and stops (run with --tex none)
+% engines: rust before POSTIMG = `Couldn't get usable image size`, a box 0pt high: the reader stopped at 8,192 bytes
+% expect:  0 errors, 0 warnings; H=56.9055pt, the object 114x76
+% status:  GREEN (guard perfect_kernel_batchpostimg::an_svg_root_tag_of_any_length_is_read)
+\documentclass{article}
+\usepackage{svg}
+\begin{document}
+\setbox0\hbox{\includesvg[width=3cm]{long_root.svg}}H=\the\ht0
+
+\includesvg[width=3cm]{long_root.svg}
+\end{document}

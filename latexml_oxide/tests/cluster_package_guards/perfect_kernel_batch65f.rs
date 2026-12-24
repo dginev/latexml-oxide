@@ -123,7 +123,8 @@ fn included_figures_choose_the_output_mode() {
   let xml = convert_clean_files(tex, &[("figs/a.png", ""), ("logo.eps", SQUARE_EPS)]);
   mode(&xml, "PDF");
   // A figure the tree holds in both forms decides nothing: the tree's files do (a PDF among them).
-  let xml = convert_clean_files(tex, &[("figs/a.eps", SQUARE_EPS), ("figs/a.pdf", "")]);
+  let pdf = "%PDF-1.4\n1 0 obj\n<< /Type /Page /MediaBox [0 0 100 100] >>\nendobj\n%%EOF\n";
+  let xml = convert_clean_files(tex, &[("figs/a.eps", SQUARE_EPS), ("figs/a.pdf", pdf)]);
   mode(&xml, "PDF");
   let tex =
     include_str!("../../../tools/perfect_kernel/repros/backend-persona/pstricks_load_is_dvi.tex");

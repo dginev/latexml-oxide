@@ -19,15 +19,36 @@ LoadDefinitions!({
   // the box it should size or turn states nothing (`\Gscale@@box`). The lengths of `max width=` & co. are read before
   // the `\scalebox` they compute.
   RawTeX!(r"\let\lx@save@adjustbox@\adjustbox@
-\def\adjustbox@{\def\KV@Gin@width##1{\lx@resize@unread}\let\KV@Gin@height\KV@Gin@width
+\def\adjustbox@{\def\KV@Gin@width##1{\lx@resize@unread\let\Gin@ewidth\@empty\let\Gin@eheight\@empty}\let\KV@Gin@height\KV@Gin@width
   \let\KV@Gin@totalheight\KV@Gin@width\let\KV@Gin@angle\KV@Gin@width\lx@save@adjustbox@}
 \let\lx@save@@minmaxsizebox\@minmaxsizebox
 \def\@minmaxsizebox{\lx@hold@length@reads\lx@save@@minmaxsizebox}");
 
+  // adjustbox.sty:719-731 `center`, `left`, `right`, `inner` and `outer` set `\hb@xt@<width>{#2\BOXCONTENT#3}`, an `\hss`
+  // on the free sides: `\makebox`'s box, whose markup states where its content stands (2111.01192). The sides are run to
+  // count the `\hss`, for `outer` asks for the page first.
+  RawTeX!(r"\def\@adjbox@halign#1#2#3{\begingroup\adjsetlength\@tempdima{#1}%
+  \let\lx@adjbox@hss\hss\@tempcnta\z@\def\hss{\advance\@tempcnta\@ne}#2\multiply\@tempcnta\tw@#3\let\hss\lx@adjbox@hss
+  \@makebox[\@tempdima][\ifcase\@tempcnta l\or l\or r\else c\fi]{\BOXCONTENT}\lx@adjbox@center@images\endgroup}");
+  // The images of the centred box just built are centred as `\centering` marks them: the stylesheets set an image as a
+  // block, which the box's `align` does not move (2111.01192).
+  DefConstructor!("\\lx@adjbox@center@images", "", sizer => "0", alias => "",
+  after_construct => sub[document, _whatsit] {
+    if let Some(node) = document.get_node().get_last_child()
+      && node.get_attribute("align").as_deref() == Some("center")
+    {
+      for mut child in node.get_child_elements() {
+        if document::get_node_qname(&child) == pin!("ltx:graphics") {
+          document.add_class(&mut child, "ltx_centering")?;
+        }
+      }
+    }
+  });
+
   // Redefined so the frame contains \BOXCONTENT, rather than (attempted) \hskip overlap
   // \adjbox@@frame{setframecolor}{fboxrule}{fboxsep}{???}
   DefMacro!("\\adjbox@@frame{}{}{}{}",
-    "\\ifx\\@nnil#2\\@nnil\\else\\adjsetlength\\fboxrule{#2}\\fi\\ifx\\@nnil#3\\@nnil\\else\\adjsetlength\\fboxsep{#3}\\fi\\@framebox{\\BOXCONTENT}");
+    "#1\\ifx\\@nnil#2\\@nnil\\else\\adjsetlength\\fboxrule{#2}\\fi\\ifx\\@nnil#3\\@nnil\\else\\adjsetlength\\fboxsep{#3}\\fi\\@framebox{\\BOXCONTENT}");
 
   // Since adjustbox is adapting the already digested content in \BOXCONTENT,
   // and we encode color & bgcolor in the font, which is already incorporated into the box

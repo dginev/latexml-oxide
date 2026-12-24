@@ -4781,7 +4781,7 @@ graphics `util/image.rs:32 image_candidates_with`, `:356 in_graphics_type_order`
   `image_candidates` (Util/Image.pm:43-56) searches `recomb.eps.*` and `recomb.eps` only, so `image_graphicx_sizer` has no
   size and its post loses the image (KNOWN_PERL_ERRORS #1137). A name with a graphics extension
   (`has_graphics_extension`) that names no file on the search paths nor in texmf retries its base name and keeps the
-  graphics-type files that answer, as post's `find_graphic_file` (latexml_post graphics.rs) already did; a file that
+  graphics-type files that answer, as post's `search_graphic_file` (latexml_post graphics.rs) already did; a file that
   exists stays the only candidate (`fig.eps` beside `fig.pdf`). Hits in TeX's order (`in_graphics_type_order`): by type
   (pdftex.def:597-600 `\Gin@extensions`, its uppercase `.PDF,…,.JB2` after the lowercase, then `.eps` that
   epstopdf-base.sty:498-505 appends, `.ps`, post's types, other-case variants last), then by search directory
@@ -8267,11 +8267,11 @@ this point") and consumes it, the rest staying in the input; it reads a parenthe
 so parentheses nest (Perl reads to the first `)`, calc.sty.ltxml:183-184: hexgame.sty:77
 `1.5\halfhexwidth*((\value{modulocounter})-1)` lost `-1)`, 4 "Illegal unit" warnings); and a braced
 group is spliced in, as `\calc@pre@scan`'s undelimited argument (calc.sty:88-89; mhchem.sty:1020
-`{2em}` in `\makebox[#7]`). calc's `!` sentinel, which pdflatex typesets after the error, is not. A
+`{2em}` in `\makebox[#7]`), and after a term as `\calc@post@scan`'s (:144; `0.45\textwidth{}`, 1901.01328). calc's `!` sentinel, which pdflatex typesets after the error, is not. A
 package may take calc's error over — picture.sty:79-120 `\let`s `\calc@error` to a handler that accepts
 a `\unitlength` after a length (`\setlength\dimen@{#1\unitlength}`) and gobbles the rest to calc's `!`
 and passes any other token to calc's own (:88-107). That handler runs on calc.sty internals the
-binding lacks, so its decision is taken in `calc_post_scan`: while `\calc@error` is not calc's own
+binding lacks, so its decision is taken in `read_whole_expression`: while `\calc@error` is not calc's own
 (`\lx@calc@error`), a `\unitlength` ends the expression silently and anything else is reported
 (circledsteps under picture.sty, 2605.09094/2605.10684: 6 and 15 false errors in the first cut; its
 circles now sized by their lengths, where the `{Float}` read gave r=0).
@@ -8912,7 +8912,7 @@ graphicx's `trim=` and `viewport=` lengths are bp. pdfTeX sizes a raster by its 
 
 **Rust** (batch 56kx):
 - `latexml_core::util::image::graphicx_crop_rect` ports the crop arithmetic (Util/Image.pm:404-418), with pixels per bp the raster's dpi over 72 or, for a source drawn at a density (a `unit: "point"` type: PDF, PS, EPS, AI), the render density over 72 — Perl's `$imagedpi`, the density ImageMagick read it at. The job reads that density once (`raster_density_for_source`, capped at 2048 pixels) for the render, its cache key and the crop (2011.13011's 5669 bp fig3.pdf renders at 26 dpi).
-- `raster_resolution_dpi` reads the dpi as pdfTeX takes it: a PNG's per-metre value rounded, a per-centimetre JFIF value truncated (pdflatex sizes an 11811 px/m PNG at 300 dpi and a 118 px/cm JPEG at 299), 72 when none is stated or pdfTeX ignores the stated one (#1188).
+- `graphic_dpi` reads the dpi as pdfTeX takes it: a PNG's per-metre value rounded, a per-centimetre JFIF value truncated (pdflatex sizes an 11811 px/m PNG at 300 dpi and a 118 px/cm JPEG at 299), 72 when none is stated or pdfTeX ignores the stated one (#1188).
 - A `viewport` or `trim` reaching past the image keeps its size, with a margin there (#1561; 2605.06510's colorbars, `trim=0cm -4cm 0cm 0cm`); Perl clamps it (L404-418).
 - The displayed size applies every op but the crop to what the file holds: a crop that keeps the whole image sizes nothing (Perl shows the processed image at its own size).
 - A natural-size vector figure's `em` box (graphicx_sty.rs) is its natural size under the same crop and turn, so a cropped figure is not stretched back into the page's box.
@@ -9993,12 +9993,12 @@ tree's packages it is the wrong one — `expl3.sty` refuses it ("Mismatched LaTe
 the 2609 release ended 12,144 papers as Error that way (a `/usr/local/texlive/2025` dump, `/usr/share/texlive`
 packages; SYNC 62u).
 
-**Rust** (batch 62u): `--init` records the format files a dump was built from (`# source` header lines: `latex.ltx` +
-`expl3-code.tex`, or `plain.tex`, by size and CRC-32), looked up by tree subpath (`base/latex.ltx`) so a document's
+**Rust** (batch 62u): `--init` records the format files a dump was built from (`# source` header lines: `latex.ltx`,
+`expl3-code.tex`, `language.dat`, babel's `hyphen.cfg` and the first-aid file, or `plain.tex`, by size and CRC-32), looked up by tree subpath (`base/latex.ltx`) so a document's
 own copy in `.` never stands for the tree's. Every loader passes over a dump this process's tree does not have the same
 files for (`dump_paths::dump_matches_tree`); when none matches, `latexml::format_dumps` builds the format once, in
 process and from a directory with no TeX files as fmtutil does, into a per-user cache (`$LATEXML_FORMAT_CACHE`, else
-`~/.cache/latexml-oxide/formats/<version>-<executable digest>-<tree>/`, under a file lock, owner-checked), keeps it only if
+`~/.cache/latexml-oxide/formats/<version>-<executable digest>-<tree>/`, on Windows under `%LOCALAPPDATA%`; under a file lock, owner-checked), keeps it only if
 the build logged no error (as `tools/make_formats.sh` requires) and `latex.ltx` reached its `\dump` (initex writes no
 format without it, tex.web §1335; Perl's `DumpFile` writes one), and loads it; a dump on disk the configuration names
 is used before the cache's. If the build fails, the binary's embedded dump, or where it embeds none the base branch,
@@ -10009,7 +10009,7 @@ status from 0 to 1, so a degraded host is visible in every status, the canvas ru
 given for either format's failure, whichever the document loads). A release binary's embedded dumps serve only a
 machine whose TeX tree cannot supply the format (DG 2026-11-27): no tree, one without the format's source, or one it
 does not build from; every other tree builds plain and latex on the first conversion (~11 s release), a matching stamp
-notwithstanding, as the stamps cover 2 of the ~240 files a latex build reads. Witnesses 2607.28725, 2609.40175.
+notwithstanding, as the stamps cover 5 of the ~240 files a latex build reads. Witnesses 2607.28725, 2609.40175.
 
 **The cache's key and pruning** (issue 1023). `<executable>` is the first 16 hex digits of the executable's SHA-256 (on
 Linux read through `/proc/self/exe`, so a binary replaced under its running process still names itself). The key was
@@ -10020,10 +10020,10 @@ the cache, by the file's identity (Unix: device, inode, size, mtime, ctime; else
 time), so each file is read once (~40 ms for the 75 MB release binary) and then costs a stat and a 64-byte read. An
 executable this user cannot read (installed 0711) is keyed by `m<size>.<mtime>` in hex, the old key under a name no
 digest prefix takes; it brings back issue 1023's collision for such installs, two equal-size builds under an
-mtime-normalising packager sharing a key (row FMTCACHEKEY-RESIDUAL). No build-id fast path: Windows MSVC release builds carry none (`debug = false`, `strip`), and one
+mtime-normalising packager sharing a key. No build-id fast path: Windows MSVC release builds carry none (`debug = false`, `strip`), and one
 mechanism serves every OS. Off Unix the memo's identity is path, size, mtime and creation time: NTFS file-system
 tunnelling (a file replaced under the same name within 15 s keeps its creation time) together with an mtime-normalising
-packager could hand a new build an old build's digest (also row FMTCACHEKEY-RESIDUAL). Each use stamps the directory's
+packager could hand a new build an old build's digest. Each use stamps the directory's
 `.last_used` (at most once a day, under a shared lock on its `.lock`; a `--server` at every conversion), and a process
 holds a shared lock on its `.inuse` for its whole life (it reads its dumps again for each conversion), taken before
 it finds its dumps and checked to be still the directory's file (a pruner may rename the directory between the open
@@ -17392,8 +17392,8 @@ psfig_natural_panels_are_as_wide_as_their_bounding_box}`, `perfect_kernel_batch6
 (its 10bp EPS 10.0pt, was 7.2pt), `util::image::sizing_characterization_tests::sizer_matrix_across_formats_and_options`
 (the EPS rows now the PDF rows), `util::image::…::read_image_dimensions_returns_pixels_for_raster_and_bp_for_eps`.
 
-The natural `cssstyle` and the box read one candidate (79a, review rev78z finding 1): `first_natural_size` (util/image.rs)
-is the first candidate any reader sizes, by its content (`natural_size`: `read_image_size`, then `natural_size_pt`), and
+The natural `cssstyle` and the box read one candidate (79a, review rev78z finding 1), which post shows (OD #1569):
+`shown_natural_size` (util/image.rs) sizes it by its content (`natural_size`: `read_image_size`, then `natural_size_pt`), and
 both `image_graphicx_sizer` and `natural_display_size_pt_of_candidates` take it; when it is a raster there is no `em`
 size, as for any raster. 78z's `cssstyle` skipped a raster to the first vector by extension, so an extensionless
 `\includegraphics{q}` beside `q.png` (200 x 100 px) and `q.eps` (40 x 20 bp) — candidates `q.png,q.eps` — had the png's
@@ -20570,7 +20570,7 @@ of 403 in 1605.07806, where `{picture}` labels then fell off the figure; 2403.09
   falls back to PNG (a raster drawn enlarged) takes the sized request's name, so each size is a PNG of its own with the
   same bytes.
 - Known residual: an author's `.svg` beside the PDF, copied, and a raster render keep their own size (`graphics-post/`
-  REDs `copied_svg_source_keeps_its_own_size_red.tex`, `raster_render_keeps_its_density_size_red.tex`).
+  `pdf_beside_an_svg_source.tex`, green since OD #1569; RED `raster_render_keeps_its_density_size_red.tex`).
 **Guard**: `graphics::tests::{a_sized_vector_render_carries_its_display_size,
 a_figure_converted_in_place_again_reads_the_authors_source}` (repros `graphics-post/`).
 
@@ -23357,7 +23357,7 @@ comment, each body ending with its `(OD #N)`.
 | forest.sty | `forest_sty.rs` | the raw package, its option `external` switched off (no second TeX run): a tree is a TikZ picture (Perl: no binding) | — |
 | chemnum.sty | `chemnum_sty.rs` | the first use of a compound carries its id (Perl: no binding) | #302 |
 | splitidx.sty, showidx.sty | `splitidx_sty.rs`, `showidx_sty.rs` | `\sindex[<shortcut>]{…}` is a mark in that index and `\printindex[<shortcut>]` prints it; showidx's margin words stay index marks, seen only in a printed index (Perl with the raw packages: lost, or words in the text) | — |
-| changepage.sty | `changepage_sty.rs` | changepage's `{adjustwidth}` keeps its body in the flow (Perl with the raw package: a one-item `<itemize>`) | #341 |
+| changepage.sty | `changepage_sty.rs` | changepage's `{adjustwidth}` keeps its body in the flow, under memoir 3.9.2 too, which requires the package (Perl with the raw package: a one-item `<itemize>`) | #341 |
 | apacite.sty | `apacite_sty.rs` | apacite's reference-list layer runs verbatim, less three layout-only details | #342 |
 | tabularray.sty | `tabularray_sty.rs` | tabularray tables are reduced to the kernel's `tabular`/`array` | #384 |
 | tcolorbox.sty | `tcolorbox_sty.rs` | A tcolorbox listing box is a listings environment that reads its own begin line (Perl: raw tcblistings through a temp file) | #410 |
@@ -25338,7 +25338,7 @@ names outside `TEXMFOUTPUT`.
   directory — is no hit; the memo keeps kpathsea's own answers), `find_file_aux`'s absolute branch, `image_candidates`
   (no directory outside the roots is listed; an absolute name outside them is read under each search directory as
   TeX glues it, `figs/` + `/x.pdf`, and refused only when that finds nothing; `.//x` is `./x`), post
-  `find_graphic_file`/`casefold_resolve`, the streaming-restart size scan and minted's frozen cache. Each judges the
+  `find_graphic_files`/`casefold_resolve`, the streaming-restart size scan and minted's frozen cache. Each judges the
   name it opens after every transformation: `pathname::find`'s case-insensitive pass and post's `casefold_resolve`
   judge the file they match (a refused one is the lookup's refusal), and a candidate joined to the source directory
   is judged again where it is opened (`image_graphicx_sizer`, psfrag, pdfpages). `State::new`
@@ -25762,12 +25762,12 @@ of Tables still lists the table once (its first `toccaption`).
 ### 1188. A raster graphic's box is its pixels at its own density, else 72 dpi, sized in pt as pdfTeX sizes it (D4UNITS)
 
 **Rule**: `image_graphicx_sizer` (latexml_core `util/image.rs`) sizes a raster candidate (PNG, JPEG, any file
-`read_image_size` reads as pixels) as pdfTeX does: its pixels at the density the file states (`raster_resolution_dpi`:
+`read_image_size` reads as pixels) as pdfTeX does: its pixels at the density the file states (`graphic_dpi`:
 a PNG's `pHYs`; a JPEG's from the segment right after SOI only, a JFIF `APP0` or an Exif `APP1`, as writejpg.c's
 `read_jpg_info` reads it), a density above 65535 ignored with pdfTeX's warning, and one too small for the pixel count
 (226 px, one inch, or more per stated dot on either axis, a zero axis among them) ignored with its own warning, as
-pdfTeX ignores it (`raster_resolution_dpi`'s test; `raster_sizing_dpi`, shared by the sizer and `\pdfximage`, falls
-back with the Warning, while post's hints call `raster_resolution_dpi` and fall back to 72 dpi without one; the sizer
+pdfTeX ignores it (`pdftex_raster_resolution`; the sizer and post's hints share `graphic_dpi`, which also ignores one below
+10 dpi on both axes, OD #1570; `\pdfximage` keeps pdfTeX's test, `raster_sizing_dpi`; the sizer
 warns at a file's first inclusion only, as pdftex.def's `\Gread@@pdftex` reads a file once per name, `decodearray` and
 `interpolate`, where each `\pdfximage` warns), else at
 `\pdfimageresolution`, the register at the `\includegraphics` (`pdf_image_resolution`: 0 means 72), and graphicx's
@@ -25797,11 +25797,10 @@ A name the search directories do not hold is asked of kpathsea with each of the 
 TeX's input path as `\IfFileExists` searches it, the first found the candidate (graphics.sty:206-209): mwe's
 `example-image` is its `.pdf`, 321.2pt as pdflatex sets it (321.19922pt), where Perl's `.png`-then-`.pdf` query
 (Util/Image.pm:52) took the `.png`, 401.5pt at 72 dpi. Both paths order by one list (`graphics_extensions_in_order`).
-Post may render another candidate (it picks by desirability, latexml_post `graphics.rs` `find_graphic_file`) and hints
-that file's own size (row POSTPICK).
+Post shows the candidate the box measures (OD #1569).
 **Not changed**: a natural-size raster keeps no `em` `cssstyle` (the em path stays gated to vector figures,
 graphicx_sty.rs; FIGURE_MODEL.md batch FRACTION); the `px` unit and picture coordinates (`pxValue`) keep `DPI` 100.
-Post's hints (#1189) read a raster stating no density at 72 dpi, not at the register (row PDFIMGRES-POST); pdfTeX reads
+Post's hints (#1189) read a raster stating no density at the register's value at the document's end; pdfTeX reads
 an image file once and reuses it, where the sizer reads it at each inclusion with the register then in force (row
 IMGREUSE).
 **Guards** `perfect_kernel_batchd4units::batchd4units_raster_box_is_its_pixels_at_their_density`,

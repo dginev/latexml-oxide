@@ -9,6 +9,8 @@ use crate::{
   prelude::*,
 };
 
+mod sizes;
+
 LoadDefinitions!({
   // graphicx.sty provides alternative argument syntax for graphics inclusion.
   // (See LaTeXML::Post::Graphics for suggested postprocessing)
@@ -43,17 +45,11 @@ LoadDefinitions!({
   // Guard: cluster_package_guards::graphicx_internals.
   RawTeX!(r"\def\Gin@boolkey#1#2{\csname Gin@#2\ifx\relax#1\relax true\else#1\fi\endcsname}");
 
-  // Perl L24-27: internal length / dimension macros.
-  def_macro_noop("\\Gin@ewidth")?;
-  def_macro_noop("\\Gin@eheight")?;
-  def_macro_noop("\\Gin@eresize")?;
-  def_macro_noop("\\Gin@esetsize")?;
-
-  // Perl L29-38 types `width`, `height` and `totalheight` `GraphixDimension`, which also reads a `!`; `Dimension` here:
-  // the keyval reader takes no length read with the box set (`after_box`).
-  DefKeyVal!("Gin", "width", "Dimension");
-  DefKeyVal!("Gin", "height", "Dimension");
-  DefKeyVal!("Gin", "totalheight", "Dimension");
+  // Perl L29-38 types `width`, `height` and `totalheight` `GraphixDimension`, read where the key is; graphicx hands the
+  // value to `\setlength` at the include (`\Gin@req@sizes`). A `!` never gets here (`sizes::applied_keys`).
+  DefKeyVal!("Gin", "width", "SetlengthDimension");
+  DefKeyVal!("Gin", "height", "SetlengthDimension");
+  DefKeyVal!("Gin", "totalheight", "SetlengthDimension");
   DefKeyVal!("Gin", "keepaspectratio", "", "true");
   DefKeyVal!("Gin", "clip", "", "true");
   DefKeyVal!("Gin", "scale", "");
@@ -77,6 +73,18 @@ LoadDefinitions!({
   // first non-dimension token (`\clip`), discarding it, exactly like Perl.
   DefKeyVal!("Gin", "trim", "GraphixDimensions");
   DefKeyVal!("Gin", "viewport", "GraphixDimensions");
+  // graphicx.sty:51-71, :138, :185-186, :194-195: what `\setkeys{Gin}{width=0.8\textwidth}` leaves for the includes after it
+  // (`sizes::applied_keys`), Perl's no-ops (graphicx.sty.ltxml:24-28). `\Gin@i` starts afresh, so a `scale` leaves nothing
+  // and an `angle` clears both sizes; the box `\Gin@esetsize` wraps round the image is the converter's.
+  RawTeX!(
+    r"\def\Gin@eresize{\height}
+\def\Gin@esetsize{\let\Gin@ewidth\Gin@exclamation\let\Gin@eheight\Gin@ewidth}\Gin@esetsize
+\def\KV@Gin@width#1{\def\Gin@ewidth{#1}}
+\def\KV@Gin@height#1{\def\Gin@eheight{#1}}
+\def\KV@Gin@totalheight#1{\def\Gin@eresize{\totalheight}\def\Gin@eheight{#1}}
+\def\KV@Gin@keepaspectratio#1{\lowercase{\Gin@boolkey{#1}}{iso}}
+\def\KV@Gin@angle#1{\Gin@esetsize}"
+  );
   // NOTE: graphicx defines @angle to actually carry out the rotation (on \box\z@) w/\Gin@erotate
   // rather than to simply record the angle for later use. (also origin redefines)
   // This is used by adjustbox.
@@ -171,7 +179,7 @@ LoadDefinitions!({
       tail.extend(star.unlist());
     }
     tail.push(T_OTHER!("["));
-    tail.extend(keys.map(|k| k.unlist()).unwrap_or_default());
+    tail.extend(sizes::applied_keys(&keys.unwrap_or_default(), &name)?.unlist());
     tail.push(T_OTHER!("]"));
     tail.push(T_BEGIN!());
     tail.extend(file.clone().unlist());
@@ -445,14 +453,15 @@ LoadDefinitions!({
 });
 
 /// A file name's characters as written, whatever their catcodes (a subscript `_` is `_`, not its display rendering);
-/// a control sequence left by the expansion keeps its printed name.
+/// a control sequence left by the expansion keeps its printed name, and a group's braces are no part of it (1508.00510's
+/// `ModulesDescriptions/{#1}`).
 fn raw_name(tokens: &Tokens) -> String {
   let mut name = String::new();
   for t in tokens.unlist_ref() {
-    if t.get_catcode() == Catcode::CS {
-      name.push_str(&t.to_string());
-    } else {
-      with(t.get_sym(), |c| name.push_str(c));
+    match t.get_catcode() {
+      Catcode::CS => name.push_str(&t.to_string()),
+      Catcode::BEGIN | Catcode::END => {},
+      _ => with(t.get_sym(), |c| name.push_str(c)),
     }
   }
   name

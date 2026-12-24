@@ -3,6 +3,7 @@ use std::ops::Range;
 use crate::prelude::*;
 
 pub mod numbering;
+pub mod theorems;
 
 /// The Springer classes' bold vectors, the two forms their `\vec` takes (KNOWN_PERL_ERRORS #1143): `\lx@sv@vec@mathbf`
 /// is `\mbox{\boldmath$\mathbf{#1}$}` (svjour3.cls:631-636, svjour.cls:546-551 under `\if@mathematic`; svmult.cls:1015-1030
@@ -428,7 +429,6 @@ LoadDefinitions!({
   def_macro_noop("\\institutename")?;
 
   //======================================================================
-  def_macro_noop("\\nocaption{}")?;
   // svmult.cls:1827-1831 `\def\sidecaption{\@ifnextchar[\sidec@ption{\sidec@ption[b]}}`: only the optional
   // vertical position is an argument; the float's body up to `\caption` is set beside the caption, which is
   // layout. Perl's `\sidecaption {}` (sv_support.sty.ltxml:135) swallowed the body's first token — an
@@ -449,74 +449,11 @@ LoadDefinitions!({
   DefMacro!("\\floatlegendstyle", "\\bfseries");
   def_macro_noop("\\leftlegendglue")?;
 
-  // Perl L122-123: theorem head swap toggles
-  DefPrimitive!("\\normalthmheadings", {
-    assign_value("thm@swap", 0i64, Scope::Global);
-  });
-  DefPrimitive!("\\reversethmheadings", {
-    assign_value("thm@swap", 1i64, Scope::Global);
-  });
-
-  // \spnewtheorem*{env}[numberedlike]{caption}[within]{capfont}{bodyfont}
-  // Perl sv.cls.ltxml L92-185: Like \newtheorem + capfont/bodyfont. The
-  // per-theorem `bodyfont` is honored (Perl `afterDigestBegin => Digest($bodyfont)`):
-  // e.g. `proof`/`case` pass `\rmfamily` = upright body, overriding the amsthm
-  // default `\itshape`. `capfont` (the title font) is still ignored.
-  // DP-flag: Perl DefMacro (sub body), Rust DefPrimitive — WISDOM #44.
-  // Safe: `\spnewtheorem` is a preamble-level declaration, never observed
-  // through `\edef`/`\ifx`/`\expandafter` (verified 2026-04-23 across
-  // LaTeXML/lib + ar5iv-bindings).
-  DefPrimitive!("\\spnewtheorem OptionalMatch:* {}[]{}[] {}{}", sub[(flag, thmset, otherthmset, typ, reset, _capfont, bodyfont)] {
-    numbering::in_the_class_style(|| engine::latex_constructs::define_new_theorem(
-      flag.filter(|f| !f.is_empty()),
-      thmset,
-      otherthmset.filter(|t| !t.is_empty()),
-      if typ.is_empty() { None } else { Some(typ) },
-      reset.filter(|t| !t.is_empty()),
-      Some(bodyfont).filter(|t| !t.is_empty()),
-    ))?;
-  });
-  Let!("\\spdefaulttheorem", "\\spnewtheorem");
+  // (the class has defined these and its theorem set: `theorems::{define_class_theorems, define_theorem_set}`)
+  Let!("\\spnewtheorem", "\\lx@spnewtheorem");
+  Let!("\\spdefaulttheorem", "\\spn@wtheorem");
 
   DefRegister!("\\spthmsep", Dimension!("5pt"));
-
-  // Pre-define theorem environments — Perl L189-223
-  DefMacro!("\\theoremname", "Theorem");
-  DefMacro!("\\claimname", "Claim");
-  DefMacro!("\\proofname", "Proof");
-  DefMacro!("\\conjecturename", "Conjecture");
-  DefMacro!("\\corollaryname", "Corollary");
-  DefMacro!("\\definitionname", "Definition");
-  DefMacro!("\\examplename", "Example");
-  DefMacro!("\\exercisename", "Exercise");
-  DefMacro!("\\lemmaname", "Lemma");
-  DefMacro!("\\notename", "Note");
-  DefMacro!("\\problemname", "Problem");
-  DefMacro!("\\propertyname", "Property");
-  DefMacro!("\\propositionname", "Proposition");
-  DefMacro!("\\questionname", "Question");
-  DefMacro!("\\solutionname", "Solution");
-  DefMacro!("\\remarkname", "Remark");
-  RawTeX!("\\@ifundefined{theorem}{\\newtheorem{theorem}{Theorem}[section]}{}");
-  RawTeX!("\\@ifundefined{claim}{\\newtheorem*{claim}{Claim}}{}");
-  RawTeX!("\\@ifundefined{conjecture}{\\newtheorem{conjecture}{Conjecture}}{}");
-  RawTeX!("\\@ifundefined{corollary}{\\newtheorem{corollary}{Corollary}}{}");
-  RawTeX!("\\@ifundefined{definition}{\\newtheorem{definition}{Definition}}{}");
-  RawTeX!("\\@ifundefined{example}{\\newtheorem{example}{Example}}{}");
-  RawTeX!("\\@ifundefined{exercise}{\\newtheorem{exercise}{Exercise}}{}");
-  RawTeX!("\\@ifundefined{lemma}{\\newtheorem{lemma}{Lemma}}{}");
-  RawTeX!("\\@ifundefined{note}{\\newtheorem{note}{Note}}{}");
-  RawTeX!("\\@ifundefined{problem}{\\newtheorem{problem}{Problem}}{}");
-  RawTeX!("\\@ifundefined{property}{\\newtheorem{property}{Property}}{}");
-  RawTeX!("\\@ifundefined{proposition}{\\newtheorem{proposition}{Proposition}}{}");
-  RawTeX!("\\@ifundefined{question}{\\newtheorem{question}{Question}}{}");
-  RawTeX!("\\@ifundefined{solution}{\\newtheorem{solution}{Solution}}{}");
-  RawTeX!("\\@ifundefined{remark}{\\newtheorem{remark}{Remark}}{}");
-  // Perl sv_support L196: `\spnewtheorem{case}{Case}{\itshape}{\rmfamily}`
-  // ships {case} as a preloaded theorem. Mirror so svjour3 authors who
-  // use \begin{case} without declaring it (or comment out the declaration)
-  // don't trip Error:undefined. Witness 2112.14105.
-  RawTeX!("\\@ifundefined{case}{\\newtheorem{case}{Case}}{}");
 
   // Theorem environments — Perl L225-228
   DefEnvironment!("{theopargself*}", "#body");
@@ -562,7 +499,6 @@ LoadDefinitions!({
   DefRegister!("\\headerboxheight", Dimension!("180pt"));
   DefRegister!("\\headlineindent", Dimension!("33pt")); // ~1.166cm
 
-  def_macro_noop("\\runinend")?;
   def_macro_noop("\\floatcounterend")?;
   def_macro_noop("\\sectcounterend")?;
 
@@ -607,19 +543,6 @@ LoadDefinitions!({
   },
   before_digest => { Let!("\\makelabel", "\\descriptionlabel"); },
   locked => true);
-
-  // Perl sv_support.sty.ltxml L194-195: proof environment
-  DefMacro!("\\proofname", "Proof");
-  // \spnewtheorem*{proof}{Proof}{\itshape}{\rmfamily}
-  // starred (*) = unnumbered = flag=Some
-  engine::latex_constructs::define_new_theorem(
-    Some(Tokens!(T_OTHER!("*"))),  // starred
-    Tokenize!("proof"),            // environment name
-    None,                          // no shared counter
-    Some(Tokenize!("Proof")),      // display title
-    None,                          // no 'within' counter
-    Some(Tokenize!("\\rmfamily")), // bodyfont: upright (Perl proof bodyfont)
-  )?;
 
   // The EPJ style (svepjc3.clo:317-410) links an author to its institutes and notes by key: `\thanksref{addr1,e1}`
   // prints the numbers of the institutes `\label{addr1}` names (each `\institute` piece numbered, its `\label` bound to

@@ -1,4 +1,6 @@
-use latexml_core::util::image::image_candidates;
+use std::path::Path;
+
+use latexml_core::util::image::{image_candidates, is_graphics_type};
 
 use crate::{
   package::standalone_sty::{top_level_items, unbraced},
@@ -100,7 +102,16 @@ LoadDefinitions!({
   // `\svgsetup` are expanded before `\includegraphics` reads them: its keys are read unexpanded (keyvals.rs, as TeX's
   // keyval does), and `\lx@svg@options` as a key was no option at all (2401.10458).
   DefMacro!("\\includesvg[]{}",
-    "\\expandafter\\lx@svg@includegraphics\\expandafter{\\lx@svg@options}{#1}{#2}");
+    "\\expandafter\\lx@svg@includegraphics\\expandafter{\\lx@svg@options}{#1}{\\lx@svg@source{#2}}");
+  // svg.sty `\svg@get@path` reads `<name>.svg`, whatever stands beside it (1910.03644's `v.pdf`), the braces of `{{x}}`
+  // gone; where there is none, the image search takes the name's other files (Inkscape's export). A name that states a
+  // graphics type stays as written: TeX finds no `x.pdf.svg`, and the author's `x.pdf` is the picture.
+  DefMacro!("\\lx@svg@source{}", sub[(file)] {
+    let name = Expand!(file).strip_braces().to_string();
+    let name = name.trim();
+    let typed = Path::new(name).extension().is_some() && is_graphics_type(Path::new(name));
+    Ok(Tokens::new(if typed { ExplodeText!(name) } else { ExplodeText!(s!("{name}.svg")) }))
+  });
   DefMacro!("\\lx@svg@includegraphics{}{}{}", "\\includegraphics[#1,#2]{#3}");
   // svg.sty:876-935 `\includeinkscape[opts]{file}`: an Inkscape export, `x.pdf_tex` or `x.pdf` (`.eps`, `.ps`,
   // `.png`; `.pdf` when none is named). Under `inkscapelatex` (the default, svg.sty:542) svg.sty:1018-1060

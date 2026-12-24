@@ -1,0 +1,12 @@
+% witness: synthetic (`\includegraphics{\figs/grid.png}` with an empty `\figs`: `//grid.png` once a second slash is glued on)
+% oracle:  pdflatex 0 errors: `twin_square.png` of the document's own folder, 40.15pt, through `\graphicspath{{./}}`
+% engines: rust before POSTIMG = one slash dropped, the file of `//` not found
+% expect:  0 errors, 0 warnings; W=40.15pt
+% status:  GREEN (guard perfect_kernel_batchpostimg::leading_slashes_are_dropped)
+\documentclass{article}
+\usepackage{graphicx}
+\graphicspath{{./}}
+\newcommand\figs{/}
+\begin{document}
+\setbox0\hbox{\includegraphics{\figs/twin_square.png}}W=\the\wd0
+\end{document}

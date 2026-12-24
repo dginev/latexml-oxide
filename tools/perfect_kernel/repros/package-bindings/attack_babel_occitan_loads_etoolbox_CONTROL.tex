@@ -2,12 +2,11 @@
 %   there after babel, in the preamble too; without babel_support's own load this must still hold.
 % witness: 0710.5177 (italian)
 % oracle:  pdflatex 0 `!`: "A yes, x, same."
-% engines: rust MAIN1502 as TeX (1 Warning, babel-oc.ini's own)
+% engines: rust MAIN1502 as TeX (babel-oc.ini's own notice is not counted: RELEASE_NOTICES)
 % expect:  green today, stays green
 % status:  GREEN (MAIN1502), a control
 % requires: occitan.ldf
 % row:     errors 0
-% row:     warnings 1
 % row:     has `<p>A yes, x, same.</p>`
 \documentclass{article}
 \usepackage[english,occitan]{babel}

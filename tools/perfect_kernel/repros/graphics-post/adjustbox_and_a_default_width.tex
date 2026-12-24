@@ -1,0 +1,26 @@
+% witness: 2104.13464, 2312.03691, 2510.16102, 1909.06689
+% shape of: 2104.13464 (52 of \includegraphics[valign=m] under a default \hsize, in table cells), 2510.16102 ({adjustbox}{angle=90} on a table)
+% oracle:  pdflatex 0 errors: A=69 B=69 wide (0.2\textwidth); C=85 (its own width); the tables unscaled by `valign' and `center'
+% engines: rust MAIN1502 = A and B 602 wide; {adjustbox}{valign=t} wraps the table in an identity box, xscale="1" yscale="1"
+% expect:  adjustbox tests \Gin@ewidth against \Gin@exclamation (adjustbox.sty:263): once graphicx sets it to `!', as TeX does, a box
+%          without a size is no longer scaled by 1: the wrapper goes (every {adjustbox}{valign=..} document changes with item (ii))
+% status:  RED (MAIN1542) -> GREEN (GINNATWIDTH)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `A=69. B=69. C=85.`
+% row:     lacks `xscale="1"`
+% row:     count 2 `<tabular`
+\documentclass{article}
+\usepackage{graphicx}
+\usepackage[export]{adjustbox}
+\newcommand\size[2]{\setbox0\hbox{#2}#1=\number\numexpr\wd0/65536\relax.}
+\begin{document}
+\begin{adjustbox}{valign=t}\begin{tabular}{ll}a&b\end{tabular}\end{adjustbox}
+
+\begin{adjustbox}{center}\begin{tabular}{ll}c&d\end{tabular}\end{adjustbox}
+
+{\setkeys{Gin}{width=0.2\textwidth}%
+\size{A}{\includegraphics[valign=m]{wide_600x300.png}}
+\size{B}{\includegraphics{wide_600x300.png}}
+\size{C}{\includegraphics[width=3cm,valign=m]{wide_600x300.png}}}
+\end{document}

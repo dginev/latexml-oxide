@@ -27,7 +27,7 @@ fn heads_tags_and_sentence(html: &str) -> (Vec<String>, Vec<String>, String) {
       .map(|c| c[1].to_string())
       .collect()
   };
-  let heads = all(r#"ltx_tag_theorem"><span[^>]*>([^<]*)</span>"#);
+  let heads = all(r#"ltx_tag_theorem">(?:<span[^>]*>)?([^<]*)</span>"#);
   let tags = all(r#"ltx_tag_equation[^"]*">([^<]*)<"#);
   let sentence = regex::Regex::new(r"(?s)See .*?</p>")
     .unwrap()

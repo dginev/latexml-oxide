@@ -3362,6 +3362,9 @@ mod browser_harness {
 #[path = "browser/box_tables.rs"]
 mod browser_render_box_tables;
 
+#[path = "browser/pictures.rs"]
+mod browser_render_pictures;
+
 mod browser_render_display_math {
   //! #527, the *rendered* guarantee: a real headless browser must lay out both a
   //! pure-`\text{}` display and a mixed math+text display on ONE line without

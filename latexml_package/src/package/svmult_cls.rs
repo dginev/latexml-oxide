@@ -119,12 +119,18 @@ LoadDefinitions!({
 \def\lx@svmult@bppendix{\lx@svmult@end@appendices\let\lx@begin@appendix\lx@svmult@book@@appendix\lx@svmult@chapter@appendix}");
     }
   }
-  theorems::define_theorem_set()?;
+  // (v5.12, 2024: "As per request email dated 27 Feb 2018", no full stop ends a head; 2509.11693)
+  let stop = crate::shipped_class::shipped_class_text(&served_class)?
+    .and_then(|text| crate::shipped_class::class_code_argument(&text, "\\def\\@thmcounterend"));
+  raw_tex(&s!(r"\def\@thmcounterend{{{}}}", stop.as_deref().unwrap_or(".")))?;
+  // `{prob}`, a problem numbered without a caption (svmult.cls:1731, svmono.cls:1521), whose solution is `{sol}` below
+  let set = sv_support_sty::theorems::shared_theorem_set("\\rmfamily", "\\bfseries")
+    + r"\spn@wtheorem{prob}{\nocaption}{\bfseries}{\rmfamily}";
+  theorems::define_theorem_set(&served_class, &set)?;
   if v1 {
     RawTeX!(r"\@addtoreset{theorem}{chapter}");
   }
   RequirePackage!("sv_support");
-  theorems::define_default_theorem()?;
   // `\vec` (KNOWN_PERL_ERRORS #1143: Perl's binding ignores the options and keeps the kernel's arrow accent): svmult.cls
   // :1015-1030 of 2605.10553's copy (and 8 of the census's 65 copies) redefines it in its begin-document code to the
   // upright bold `\mbox{\boldmath$\mathbf{#1}$}` — "v + ω" in CMBX10 and CMMIB10 — or, with `vecphys`, the bold italic
@@ -306,10 +312,10 @@ LoadDefinitions!({
   // svmult.cls:1296-1298: a rule twice `\arrayrulewidth` thick, the tables' top and bottom rule — a `\hline`.
   // 1511.08212, 1607.05986.
   Let!("\\svhline", "\\hline");
-  // svmult.cls:1731-1733 (svmono.cls:1521-1523): `{prob}`, a problem numbered without a caption (`\nocaption`), and
-  // `{sol}{<label>}`, its solution, headed by the problem's number in bold (1509.02295, 1001.3294).
+  // svmult.cls:1732-1733 (svmono.cls:1522-1523): `{sol}{<label>}`, the solution of a `{prob}`, headed by the problem's
+  // number in bold (1509.02295, 1001.3294).
   // With no caption a reference to a problem is its number alone, not the theorem's "<name> <number>".
-  RawTeX!(r"\spn@wtheorem{prob}{}{\bfseries}{\rmfamily}\def\typerefnum@prob{\theprob}
+  RawTeX!(r"\def\typerefnum@prob{\theprob}
 \newcommand{\probref}[1]{\textbf{\ref{#1}} }
 \newenvironment{sol}{\par\noindent\probref}{\par}");
   // svmult.cls:182-208, 822-850 (svmono.cls:183-210, 690-719): the gray and tinted boxes — shaded (framed.sty) under

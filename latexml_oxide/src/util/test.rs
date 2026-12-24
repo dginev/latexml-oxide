@@ -1753,20 +1753,27 @@ fn assert_fixtures_not_shadowed(fixtures: &[String], log: &str) {
   }
 }
 
+/// Notices some releases of a package print about themselves and others do not: aliascnt v1.7 on a 2026-06+ kernel;
+/// sourceserifpro v2.0 (2025/04/05); chngpage v1.2c (2026/12/13); babel 25 and 26 about their `german`/`austrian`
+/// names, their Occitan locale and the name `amharic`. Never babel's `From babel-und.ini:`: that one names a language
+/// the document (or a fault of ours) got wrong.
+const RELEASE_NOTICES: &[&str] = &[
+  "Warning: The package is obsolete.",
+  "Warning: This package has been replaced by `",
+  "Warning: The chngpage package is obsolete.",
+  "' with the 'ldf' mechanism is",
+  "Package babel Warning: From babel-oc.ini:",
+  "Package babel Warning: Redirecting to non-standard 'ldf' name.",
+];
+
 /// Count of lines carrying a `Warning:<category>:` diagnostic anywhere in the line (WISDOM 85: a diagnostic can
-/// follow other output on the same line), whatever its category spells. A package's own notice that it is obsolete
-/// (aliascnt v1.7 on a 2026-06+ kernel, as pdflatex prints it) or replaced (sourceserifpro v2.0, 2025/04/05, a
-/// compatibility stub that loads `sourceserif`: "This package has been replaced by `sourceserif'") follows the installed
-/// TeX Live, not the document, so it is not counted: a guard's count then holds on every TeX Live (portable tests,
-/// DG 2026-11-13; the sourceserifpro notice failed `frontmatter_ragslab_marks_link_affiliations` on Windows CI's
-/// latest TeX Live, 2026-11-18).
+/// follow other output on the same line), whatever its category spells. A package's notice about itself
+/// ([`RELEASE_NOTICES`]) follows the installed TeX Live, not the document, so it is not counted: a guard's count then
+/// holds on every TeX Live (portable tests, DG 2026-11-13).
 pub fn warning_count(log: &str) -> usize {
   log
     .lines()
-    .filter(|line| {
-      !line.contains("Warning: The package is obsolete.")
-        && !line.contains("Warning: This package has been replaced by `")
-    })
+    .filter(|line| !RELEASE_NOTICES.iter().any(|notice| line.contains(notice)))
     .filter(|line| {
       line.match_indices("Warning:").any(|(i, _)| {
         let tail = &line.as_bytes()[i + 8..];

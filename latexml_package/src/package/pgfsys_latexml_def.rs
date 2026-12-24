@@ -467,9 +467,10 @@ LoadDefinitions!({
   // (OXIDIZED_DESIGN_DIVERGENCES #702). Witness 2501.11366. Guard: `perfect_kernel_batch70a::gnuplot_lua_tikz_driver_mode`.
   RawTeX!(r"\expandafter\def\csname gnuplot@select@driver@pgfsys-latexml.def\endcsname{html}");
 
-  // Perl L29-31: image suffix list
+  // Perl L29-31: image suffix list, in pdfTeX's order (pgfsys-pdftex.def:51), where Perl takes `x.png` before `x.pdf`; what
+  // pdfTeX does not read comes last (OXIDIZED_DESIGN_DIVERGENCES #1569).
   DefMacro!("\\pgfsys@imagesuffixlist",
-    ".svg:.png:.gif:.jpg:.jpeg:.eps:.ps:.postscript:.ai:.pdf:");
+    ".pdf:.jpg:.jpeg:.png:.eps:.ps:.svg:.gif:.postscript:.ai:");
 
   //===================================================================
   // 0. Environment specific stuff
