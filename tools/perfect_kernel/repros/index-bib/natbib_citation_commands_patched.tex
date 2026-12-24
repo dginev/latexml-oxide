@@ -1,0 +1,23 @@
+% witness: etoolbox and letltxmacro patches of natbib's commands (natbib.sty:677-749: macros without parameters)
+% oracle:  pdflatex 0 errors: "A (a)Knuth (1984). B (b)Knuth. C (c)1984. D (d)Lamport, 1994. E (Knuth, 1984)!. F (f)Lamport (1994)."
+% before:  "FFFF" and none of the additions: the commands were closures with no body to patch, three of them locked
+% status:  GREEN
+% row:     errors 0
+% row:     warnings 0
+% row:     lacks `F!`
+% row:     has `A (a)<cite class="ltx_citemacro_cite">`
+% row:     has `B (b)<cite class="ltx_citemacro_citeauthor">`
+% row:     has `C (c)<cite class="ltx_citemacro_citeyear">`
+% row:     has `D (d)<cite class="ltx_citemacro_citep">`
+% row:     has `E <cite class="ltx_citemacro_citep">(`
+% row:     has `)</cite>!. F (f)<cite class="ltx_citemacro_citet">`
+% row:     count 6 `<bibref `
+\documentclass{article}
+\usepackage{natbib}\usepackage{etoolbox,letltxmacro}
+\pretocmd{\cite}{(a)}{}{F!}\pretocmd{\citeauthor}{(b)}{}{F!}\pretocmd{\citeyear}{(c)}{}{F!}
+\pretocmd{\citealp}{(d)}{}{F!}\pretocmd{\citet}{(f)}{}{F!}
+\LetLtxMacro\origcitep\citep \DeclareRobustCommand\citep[1]{\origcitep{#1}!}
+\begin{document}
+A \cite{k}. B \citeauthor{k}. C \citeyear{k}. D \citealp{l}. E \citep{k}. F \citet{l}.
+\begin{thebibliography}{9}\bibitem[Knuth(1984)]{k} Knuth book.\bibitem[Lamport(1994)]{l} Lamport book.\end{thebibliography}
+\end{document}

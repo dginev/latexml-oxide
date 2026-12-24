@@ -33,7 +33,6 @@ LoadDefinitions!({
   // Perl: ijcai.sty.ltxml (PR #2767)
   // borrow a few of the cite-related definitions from natbib, which no IJCAI style loads (Perl ijcai.sty.ltxml:21
   // loads it): a document's own `\newcommand{\citename}` stands (1908.06976, ar5iv #249).
-  let natbib_before = package_loaded("natbib");
   require_package_borrowed("natbib")?;
   // The style's own cite commands (1908.06976's ijcai.sty:4-9, ijcai21.sty:287-292) and latex.ltx:17773's `\bibstyle`.
   claim_borrowed_meanings(&["\\citeauthor", "\\citeyear", "\\bibstyle"]);
@@ -51,11 +50,6 @@ LoadDefinitions!({
   });
   DefMacro!("\\cite[] Semiverbatim", sub[args] { ijcai_bracketed("\\lx@natbib@cite@parenthetical", args) });
   DefMacro!("\\shortcite[] Semiverbatim", sub[args] { ijcai_bracketed("\\lx@natbib@citeyearpar", args) });
-  if !natbib_before {
-    for cs in ["\\citet", "\\citep"] {
-      assign_value(&s!("{cs}:locked"), false, Some(Scope::Global));
-    }
-  }
 
   // \author{} : used once, separates multiple authors by \and (\And for last), followed by \\ !!!
   // Bizarrely, \affiliations and \emails should be WITHIN \author!

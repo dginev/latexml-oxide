@@ -1,0 +1,16 @@
+% witness: acl2020.sty:450-452 (2012.15761) \newcommand\shortcite{\citeyearpar}, here in a style loaded before natbib
+% oracle:  pdflatex 0 errors: "A Knuth (1984). B (1994)." (natbib.sty:694 redefines \cite; it lets \shortcite to \cite only in
+%          {thebibliography}, :1077, so the style's stands)
+% before:  B "Lamport (1994)"
+% status:  GREEN
+% row:     errors 0
+% row:     warnings 0
+% row:     has `A <cite class="ltx_citemacro_cite">`
+% row:     has `B <cite class="ltx_citemacro_citeyearpar">(<bibref bibrefs="l" separator=";" show="Year" yyseparator=","/>)</cite>`
+\documentclass{article}
+\usepackage{natbib_after_a_style_with_its_own_forms}
+\usepackage{natbib}
+\begin{document}
+A \cite{k}. B \shortcite{l}.
+\begin{thebibliography}{9}\bibitem[Knuth(1984)]{k} Knuth book.\bibitem[Lamport(1994)]{l} Lamport book.\end{thebibliography}
+\end{document}

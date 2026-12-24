@@ -1,0 +1,15 @@
+% The svjour3 binding loads natbib, which svjour3.cls loads only under its option: a \cite written for the kernel's \@citex[note]{keys}
+% opens no group and sets none of natbib's flags, and stays one citation in its brackets.
+% oracle:  svjour3.cls is not in TeX Live; under article without natbib pdflatex has 0 errors: "A [1]. B [2, p. 3]. C D."
+% before:  the \def refused, A textual
+% status:  GREEN
+% row:     errors 0
+% row:     warnings 0
+% row:     count 2 `<cite class="ltx_citemacro_cite">(<bibref `
+% row:     has `, p. 3)</cite>. <text font="bold"`
+\documentclass{svjour3}
+\makeatletter\def\cite{\@ifnextchar[{\@tempswatrue\@citex}{\@tempswafalse\@citex[]}}\makeatother
+\begin{document}
+A \cite{k}. B \cite[p.~3]{l}. {\bfseries C} D.
+\begin{thebibliography}{9}\bibitem{k} Knuth.\bibitem{l} Lamport.\end{thebibliography}
+\end{document}

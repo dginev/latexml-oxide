@@ -34,8 +34,7 @@ pub(crate) fn acl_internal_citation(cs: &str, args: Vec<ArgWrap>) -> Result<Toke
 /// (aclap.sty:158-159, colacl.sty:265-266, fullname.sty `\cite`/`\shortcite`). A document's own `\citet`/`\citep`
 /// stand, as in LaTeX, where these styles define neither.
 pub(crate) fn define_citation_forms() -> Result<()> {
-  let natbib_before = package_loaded("natbib");
-  if !natbib_before && !lookup_bool("natbib.sty:borrowed") {
+  if !package_loaded("natbib") && !lookup_bool("natbib.sty:borrowed") {
     require_package_borrowed("natbib")?;
   }
   // The acl.bst/fullname.bst label `\protect\citename{Names}Year` names its authors whole (aclap.sty:158).
@@ -61,11 +60,6 @@ pub(crate) fn define_citation_forms() -> Result<()> {
   DefMacro!("\\shortcite[] Semiverbatim", sub[args] {
     acl_internal_citation("\\lx@natbib@citeyearpar", args)
   });
-  if !natbib_before {
-    for cs in ["\\citet", "\\citep"] {
-      assign_value(&s!("{cs}:locked"), false, Some(Scope::Global));
-    }
-  }
   Ok(())
 }
 

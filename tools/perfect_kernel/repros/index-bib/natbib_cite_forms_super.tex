@@ -1,0 +1,60 @@
+% witness: acl.sty:194-197 (2404.19328, 2409.15112), icml2021.sty:143 (2105.04030), aastex61.cls:5701 (1801.01653); natbib.sty:677-749
+% Twenty ways papers give natbib's citation commands a form of their own, in superscript mode: each form prints as the document
+% defines it, and every citation is one ltx:cite with its bibref (kernel lock #88 and Perl's natbib.sty.ltxml:151, :191, :225).
+% oracle:  pdflatex 0 errors; the page's text equals the PDF's, form by form (but 3 G: `see` before the authors, a known residual)
+% before:  3 without its author, 10 raised, 12 and 14 a raised number, 16 `[?, ]]k`; 83 citations of 86
+% status:  GREEN
+% row:     errors 0
+% row:     warnings 0
+% row:     count 86 `<cite `
+% row:     count 86 `<bibref `
+% row:     has `10: A [<cite class="ltx_citemacro_citep"><bibref bibrefs="k" class="ltx_cite_sort ltx_cite_compress" separator=";" show="Super" yyseparator=","/></cite>`
+% row:     has `12: A <cite class="ltx_citemacro_citeauthor"><bibref bibrefs="k" class="ltx_cite_sort ltx_cite_compress" separator=";" show="Authors" yyseparator=","/></cite> (<cite class="ltx_citemacro_citeyear"><bibref bibrefs="k" class="ltx_cite_sort ltx_cite_compress" separator=";" show="Year" yyseparator=","/></cite>)`
+% row:     has `14: H <cite class="ltx_citemacro_citeyearpar"><bibref bibrefs="k" class="ltx_cite_sort ltx_cite_compress" separator=";" show="Year" yyseparator=","/></cite>`
+% row:     has `16: H <cite class="ltx_citemacro_citep"><bibref bibrefs="k" class="ltx_cite_sort ltx_cite_compress" separator=";" show="Super" yyseparator=","/></cite>`
+\documentclass{article}
+\usepackage[super,sort&compress]{natbib}\usepackage{xcolor,etoolbox}\usepackage[normalem]{ulem}
+\begin{document}\makeatletter
+
+{\par 1: A \cite{k}. B \cite{k,l}. C \citet{l}. D \citep{k}. E \citealt{k}. F \cite[p.~3]{k}. G \cite[see][p.~3]{l}.}
+
+{\let\cite\citep \par 2: A \cite{k}. B \cite{k,l}. C \citet{l}. D \citep{k}. E \citealt{k}. F \cite[p.~3]{k}. G \cite[see][p.~3]{l}.}
+
+{\let\cite=\citet \par 3: A \cite{k}. B \cite{k,l}. C \citet{l}. D \citep{k}. E \citealt{k}. F \cite[p.~3]{k}. G \cite[see][p.~3]{l}.}
+
+{\let\citep\cite \par 4: A \cite{k}. B \cite{k,l}. C \citet{l}. D \citep{k}. E \citealt{k}. F \cite[p.~3]{k}. G \cite[see][p.~3]{l}.}
+
+{\renewcommand{\cite}{\citep}\par 5: A \cite{k}. B \cite{k,l}. C \citet{l}. D \citep{k}. E \citealt{k}. F \cite[p.~3]{k}. G \cite[see][p.~3]{l}.}
+
+{\renewcommand{\cite}[1]{\citep{#1}}\par 6: A \cite{k}. B \cite{k,l}. C \citet{l}. D \citep{k}. E \citealt{k}.}
+
+{\def\cite#1{\citealp{#1}}\par 7: A \cite{k}. B \cite{k,l}. C \citet{l}. D \citep{k}. E \citealt{k}.}
+
+{\let\oldcite\cite \renewcommand{\cite}[1]{\oldcite{#1}}\par 8: A \cite{k}. B \cite{k,l}. C \citet{l}. D \citep{k}. E \citealt{k}.}
+
+{\let\oldcite\cite \renewcommand{\cite}[1]{\textcolor{blue}{\oldcite{#1}}}\par 9: A \cite{k}. B \cite{k,l}. C \citet{l}. D \citep{k}. E \citealt{k}.}
+
+{\DeclareRobustCommand\cite[1]{[\citealp{#1}]}\par 10: A \cite{k}. B \cite{k,l}. C \citet{l}. D \citep{k}. E \citealt{k}.}
+
+{\let\ocite\citep \renewcommand{\citep}[2][]{\ocite[#1]{#2}}\par 11: A \cite{k}. B \cite{k,l}. C \citet{l}. D \citep{k}. E \citealt{k}. H \citep[p.~9]{l}.}
+
+{\renewcommand{\cite}[1]{\citeauthor{#1} (\citeyear{#1})}\par 12: A \cite{k}. B \cite{k}. C \citet{l}. D \citep{k}. E \citealt{k}.}
+
+{\newcommand\shortcite{}\let\shortcite\citeyearpar \par 13: H \shortcite{k}.}
+
+{\newcommand{\shortcite}[1]{\citeyearpar{#1}}\par 14: H \shortcite{k}.}
+
+{\let\citeN\cite \let\citeasnoun\cite \par 15: H \citeN{k}. I \citeasnoun{l}.}
+
+{\newcommand\mycite[1]{\begingroup\NAT@swatrue\let\NAT@ctype\z@\NAT@partrue\NAT@fullfalse\@citex[][]{#1}}\par 16: H \mycite{k}.}
+
+{\let\specialcite\cite \newcommand\del[1]{{\renewcommand\cite[1]{\mbox{\specialcite{##1}}}\sout{#1}}}\par 17: H \del{old \cite{k} text}.}
+
+{\renewrobustcmd{\cite}{\citep}\par 18: A \cite{k}. F \cite[p.~3]{k}. G \cite[see][p.~3]{l}.}
+
+{\RenewDocumentCommand\cite{O{} m}{\citep[#1]{#2}}\par 19: A \cite{k}. F \cite[p.~3]{k}.}
+
+{\par 20: H {\let\cite\citealp \cite{k}} I \cite{l}.}
+
+\begin{thebibliography}{9}\bibitem[Knuth(1984)]{k} Knuth book.\bibitem[Lamport et~al.(1994)Lamport, Smith, and Doe]{l} Lamport book.\end{thebibliography}
+\end{document}

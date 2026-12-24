@@ -20,9 +20,10 @@ LoadDefinitions!({
 
   Let!("\\std@cite", "\\cite");
   DefMacro!(
-    "\\cite",
+    "\\bu@cite",
     "\\@ifstar{\\lx@bibunits@setglobal\\std@cite}{\\lx@bibunits@resetglobal\\std@cite}"
   );
+  Let!("\\cite", "\\bu@cite");
 
   // Perl: sets CITE_UNIT to "bibliography buN" if not global — but only inside a unit: outside one
   // `\cite` is the kernel's (bibunits.sty: only `\bibunit` lets it to `\bu@cite`), so it keeps the
@@ -183,6 +184,8 @@ fn start_bibunit() -> Result<()> {
   }
   assign_value("CITE_UNIT", pin(&cite_unit), Some(Scope::Global));
   assign_value("BIBUNIT_OPEN", Stored::from(true), Some(Scope::Global));
+  // bibunits.sty:252: the unit's `\cite` is bibunits' own, whatever the document made of it since.
+  let_i(&T_CS!("\\cite"), &T_CS!("\\bu@cite"), Some(Scope::Global));
   // bibunits.sty `\@startbibunit`: the unit's `\putbib` and every later one read `\relax`.
   let_i(
     &T_CS!("\\@startbibunitorrelax"),
@@ -199,6 +202,7 @@ fn end_bibunit() {
     let outside = lookup_value("BIBUNIT_OUTSIDE_CITE_UNIT").unwrap_or(Stored::None);
     assign_value("CITE_UNIT", outside, Some(Scope::Global));
     assign_value("BIBUNIT_OPEN", Stored::None, Some(Scope::Global));
+    let_i(&T_CS!("\\cite"), &T_CS!("\\std@cite"), Some(Scope::Global));
   }
 }
 

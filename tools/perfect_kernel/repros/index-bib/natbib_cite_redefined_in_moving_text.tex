@@ -1,0 +1,26 @@
+% A document's \cite over \citep keeps its form where TeX moves, expands or repeats the text, beside the packages that touch
+% citations: every one is one ltx:cite of the class citep, none of the class cite (index-bib/natbib_cite_forms_authoryear: the forms).
+% witness: 2608.20315 (\AtBeginDocument{\let\cite\citep}), 2004.02016 (a style's \renewcommand\cite{\citep})
+% oracle:  pdflatex 0 errors: "(Knuth, 1984)" in the caption, the heading, the note, the formula, the \edef, the cell and the capitals
+% before:  "Knuth (1984)" in each
+% status:  GREEN
+% row:     errors 0
+% row:     warnings 0
+% row:     lacks `class="ltx_citemacro_cite"`
+% row:     count 1 `Sec <cite class="ltx_citemacro_citep">(`
+% row:     count 1 `<note`
+% row:     has `Note <cite class="ltx_citemacro_citep">(`
+% row:     has `Edef <cite class="ltx_citemacro_citep">(`
+% row:     has `CAPS <cite class="ltx_citemacro_citep">(`
+% row:     has `by <cite class="ltx_citemacro_citep">(`
+\documentclass{article}
+\usepackage{natbib}\usepackage{amsmath,chapterbib,textcase,hyperref,cleveref}
+\renewcommand\cite{\citep}
+\begin{document}\makeatletter
+\section{Sec \cite{k}}\label{s}
+\begin{figure}X\caption{Cap \cite{k}.}\end{figure}
+\Cref{s}.\footnote{Note \cite{k}.} \protected@edef\x{Edef \cite{k}}\x. \MakeTextUppercase{Caps \cite{k}}.
+\begin{tabular}{lc}a & \cite{l}\end{tabular}
+\[y=1\quad\text{by \cite{l}}\]
+\begin{thebibliography}{9}\bibitem[Knuth(1984)]{k} Knuth book.\bibitem[Lamport(1994)]{l} Lamport book.\end{thebibliography}
+\end{document}
