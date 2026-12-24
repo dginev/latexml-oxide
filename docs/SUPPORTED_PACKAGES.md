@@ -278,7 +278,7 @@ raw mode.
 | `ws-procs9x6` | `.cls` | contributed | *alias of* `ws-rv9x6.cls` |
 | `ws-rv9x6` | `.cls` | contributed |  |
 
-## Packages (719)
+## Packages (723)
 
 | Name | Kind | Support | Note |
 |---|---|---|---|
@@ -359,6 +359,7 @@ raw mode.
 | `assoccnt` | `.sty` | contributed |  |
 | `attachfile` | `.sty` | ported |  |
 | `atveryend` | `.sty` | ported |  |
+| `atveryend-ltx` | `.sty` | beyond Perl | *alias of* `atveryend.sty` |
 | `authblk` | `.sty` | ported |  |
 | `autobreak` | `.sty` | contributed |  |
 | `autofe` | `.sty` | contributed | No-op stub for autofe.sty (ucs's "Automatic switching of font encodings"). |
@@ -564,6 +565,7 @@ raw mode.
 | `fontspec` | `.sty` | ported |  |
 | `footmisc` | `.sty` | ported |  |
 | `footnote` | `.sty` | ported |  |
+| `footnpag` | `.sty` | contributed |  |
 | `forest` | `.sty` | contributed, raw + overrides |  |
 | `fourier` | `.sty` | ported |  |
 | `fp` | `.sty` | contributed, raw + overrides |  |
@@ -783,6 +785,7 @@ raw mode.
 | `pdfsync` | `.sty` | ported |  |
 | `pdftexcmds` | `.sty` | ported |  |
 | `pdfx` | `.sty` | beyond Perl | Stub as no-op. |
+| `perpage` | `.sty` | contributed, raw + overrides |  |
 | `pgf` | `.sty` | ported, raw + overrides |  |
 | `pgfkeys` | `.sty` | ported |  |
 | `pgfmath` | `.sty` | ported |  |
@@ -1001,6 +1004,7 @@ raw mode.
 | `xypic` | `.sty` | ported |  |
 | `yfonts` | `.sty` | ported |  |
 | `zref-clever` | `.sty` | contributed, raw + overrides |  |
+| `zref-perpage` | `.sty` | contributed, raw + overrides |  |
 
 ## Other binding files (engine pools, encodings, language and font-map files, TeX code files) (125)
 

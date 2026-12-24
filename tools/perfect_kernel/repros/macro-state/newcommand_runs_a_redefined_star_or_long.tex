@@ -1,0 +1,21 @@
+% mechanism: `\newcommand` is `\@star@or@long\new@command` (latex.ltx), so a class's or package's own `\@star@or@long`
+%   (holindex.sty: an optional prefix `[\protected\long]`) serves every definer. Our native `\newcommand` never runs it.
+% witness: 1705.07313, 1808.08652
+% oracle:  pdflatex 0 `!`: "Hello World. Ciao you. Note:xEnd."
+% engines: rust MAIN1453 2 errors (`\greet` undefined), "]\greet[1]Hello #1."; perl 2 errors
+% expect:  0 errors; `[…]` read as the prefix, the starred and plain forms as ever
+% status:  GREEN (FATENG)
+% row:     errors 0
+% row:     has `<p>Hello World. Ciao you. Note:xEnd.</p>`
+\documentclass{article}
+\makeatletter
+\def\@star@or@long#1{\@ifstar{\let\l@ngrel@x=\relax #1}{\@testopt{\@@star@or@long{#1}}{\long}}}
+\def\@@star@or@long#1[#2]{\def\l@ngrel@x{#2}#1}
+\makeatother
+\newcommand[\protected\long]{\greet}[1]{Hello #1.}
+\newcommand{\bye}[2][friend]{Bye #1 #2.}
+\renewcommand*{\bye}[1]{Ciao #1.}
+\newenvironment{note}{Note:}{End.}
+\begin{document}
+\greet{World} \bye{you} \begin{note}x\end{note}
+\end{document}

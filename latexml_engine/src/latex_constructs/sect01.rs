@@ -718,6 +718,12 @@ pub(crate) fn load() -> Result<()> {
   // the look-ahead for `\omit` at a cell's head stops at it, as TeX's does. Guard
   // `perfect_kernel_batchm3::begin_is_protected_in_an_edef`.
   DefMacro!("\\begin{}", sub[(env)] {
+    // LaTeX's `\end` stated again by the document (geomenv.sty:44; 1405.1881, 0806.0904) is LaTeX's `\end`: it closes the
+    // environments this `\begin` opens, as the kernel's own does.
+    let end = T_CS!("\\end");
+    if x_equals(&end, &T_CS!("\\lx@latex@end")) || x_equals(&end, &T_CS!("\\lx@latexix@end")) {
+      Let!("\\end", "\\lx@end");
+    }
     let name = Expand!(env.clone()).to_string();
     let begin_name = format!("\\begin{{{name}}}");
     // An environment whose `\name` is an unfired autoload trigger (tex.rs, OmniBus's `\align`) loads its package
@@ -885,6 +891,12 @@ pub(crate) fn load() -> Result<()> {
     kept.push(T_END!());
     Ok(Tokens::new(kept))
   });
+  // LaTeX's own `\end`, of latex.ltx before 2019 and of LaTeX 2.09, which a document may state again (`\begin` above).
+  RawTeX!(
+    r"\def\lx@latex@end#1{\csname end#1\endcsname\@checkend{#1}\expandafter\endgroup\if@endpe\@doendpe\fi\if@ignore\@ignorefalse\ignorespaces\fi}
+\def\lx@latexix@end#1{\csname end#1\endcsname\@checkend{#1}\expandafter\endgroup\if@endpe\@doendpe\fi\if@ignore\global\@ignorefalse\ignorespaces\fi}"
+  );
+  Let!("\\lx@end", "\\end");
   DefMacro!("\\lx@end@body {}", sub[(env)]{ end_environment_tokens(env) });
   Let!("\\end ", "\\lx@end@body");
 

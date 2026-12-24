@@ -338,8 +338,21 @@ pub(crate) fn load() -> Result<()> {
 
   // latex.ltx:15964 `\item` is one command, which sets an item of the list it stands in: `\lx@current@item`, the current
   // list's (`begin_itemize`), so a copy saved anywhere makes the items of any list (math9707202, 2312.03945, 0707.3313).
-  // Outside every list, Perl's `\par` ("Or maybe best just to do \par ?").
-  DefMacro!("\\lx@current@item[]", "\\par");
+  // The list is no new one once an item's text begins: latex.ltx:16005 `\global\@newlistfalse` (`\@item`'s `\everypar`).
+  DefPrimitive!("\\lx@newlist@begun", {
+    let_i(&T_CS!("\\if@newlist"), &T_CS!("\\iffalse"), Some(Scope::Global));
+  });
+  // Outside every list, Perl's `\par` ("Or maybe best just to do \par ?"), then the label as `\@item` sets it (:16025-16037):
+  // a document's own `{trivlist}` (1405.1881).
+  DefMacro!("\\lx@current@item[]", sub[(label)] {
+    let mut out = vec![T_CS!("\\par"), T_CS!("\\lx@newlist@begun")];
+    if let Some(label) = label {
+      out.push(T_BEGIN!());
+      out.extend(Invocation!(T_CS!("\\makelabel"), vec![label]).unlist());
+      out.extend([T_END!(), T_CS!("\\hskip"), T_CS!("\\labelsep")]);
+    }
+    Ok(Tokens::new(out))
+  });
   DefMacro!("\\lx@item", "\\lx@current@item");
   Let!("\\item", "\\lx@item");
   DefMacro!("\\subitem[]", "\\par");
@@ -382,10 +395,11 @@ pub(crate) fn load() -> Result<()> {
       Ok(Tokens!(
         T_CS!("\\par"),
         T_CS!("\\vskip"), T_CS!("\\itemsep"),
-        T_CS!("\\vskip"), T_CS!("\\parsep")
+        T_CS!("\\vskip"), T_CS!("\\parsep"),
+        T_CS!("\\lx@newlist@begun")
       ))
     } else {
-      Ok(Tokens::default())
+      Ok(Tokens!(T_CS!("\\lx@newlist@begun")))
     }
   });
 

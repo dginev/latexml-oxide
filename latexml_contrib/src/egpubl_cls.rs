@@ -38,6 +38,12 @@ LoadDefinitions!({
 \begin{figure}\lx@add@cssclass{ltx_teaserfigure}\lx@float@inplace\lx@egpubl@teaser\end{figure}\global\let\lx@egpubl@teaser\@empty\fi"
   );
   AddToMacro!("\\lx@maketitle@body", "\\lx@egpubl@maketeaser");
+  // egpubl.cls:1804, :1811-1814: every footnote marked in the class's own symbols, whose table does not run out
+  RawTeX!(
+    r"\renewcommand\thefootnote{\mbox{{$\fnsymbol{footnote}$}}}
+\def\@fnsymbol#1{\ifcase#1\or\dagger\or\ddagger\or\S\or\P\or\|\or**\or\dagger\dagger\or\ddagger\ddagger\or\S\S\or\P\P\or
+\|\|\else***\fi}"
+  );
   // ORCID id → kernel `\lx@add@orcid` → `ltx:contact[role=orcid]` → clickable
   // orcid.org link + logo icon (vs a bare dagger note). html_feedback#6571.
   DefMacro!("\\orcid{}", "\\lx@add@orcid{#1}");

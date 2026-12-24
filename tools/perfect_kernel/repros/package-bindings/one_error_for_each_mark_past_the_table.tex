@@ -1,0 +1,19 @@
+% mechanism: a mark past the table is made in the text, in its note's tags and in its id, and TeX's "Counter too large" came each time: 23 notes
+%   reached the 100 Errors that end a run. One Error a note, with the marks of the table over again (`**`, `*†`), as without `\@ctrerr`.
+% witness: 1706.01884, 0705.0429 (the tenth note of an article under `\fnsymbol`)
+% oracle:  pdflatex 46 `!` (two a note), the notes past the ninth without a mark, "THE LAST PARAGRAPH"
+% engines: rust MAIN1542 0 errors; the first round of this batch 115 errors, Fatal, the last paragraph lost
+% expect:  23 errors for 23 notes; every note marked, the document whole
+% status:  GREEN (FATENG)
+% row:     errors 23
+% row:     has `<note mark="‡‡" role="footnote" xml:id="footnote9">`
+% row:     has `<note mark="*†" role="footnote" xml:id="footnote11">`
+% row:     has `THE LAST PARAGRAPH`
+\documentclass{article}
+\renewcommand\thefootnote{\fnsymbol{footnote}}
+\begin{document}
+\newcount\n
+\loop\ifnum\n<32 \advance\n1 T.\footnote{Note \the\n.} \repeat
+
+THE LAST PARAGRAPH
+\end{document}

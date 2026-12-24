@@ -79,8 +79,40 @@ pub(crate) fn load() -> Result<()> {
   // `\par` (tex.web §392): `tex_declared` for the starred forms with arguments — here and in `\DeclareRobustCommand`,
   // `\newenvironment`, `\renewenvironment` below. The unstarred ones stay unchecked (their `\long`, latex.ltx:1281, is
   // not recorded, as in Perl). Witness 1001.1670; guards `scanner_status::a_starred_*`.
-  DefPrimitive!("\\newcommand OptionalMatch:* SkipSpaces LaTeXDefToken [Number][]{}",
-  sub[(star,cs_token,nargs,opt,body)] {
+  // Each declarator is `\@star@or@long` over its unstarred half, as in latex.ltx:1237, :1286, :1310, :1316, :1342, :1385,
+  // so a class's own `\@star@or@long` (holindex.sty's `[\protected\long]` prefix: 1705.07313, 1808.08652) serves them all.
+  sect13::load_peeks()?;
+  Let!("\\l@ngrel@x", "\\relax");
+  // (the star read here and not by `\@ifstar`: a document makes thousands of definitions, 1511.01113)
+  DefMacro!("\\@star@or@long{}", sub[(half)] {
+    let mut next = read_non_space()?;
+    let prefix = if next == Some(T_OTHER!("*")) {
+      next = None;
+      T_RELAX!()
+    } else {
+      T_CS!("\\long")
+    };
+    let half = half.unlist();
+    let mut result = Vec::with_capacity(half.len() + 4);
+    result.extend([T_CS!("\\let"), T_CS!("\\l@ngrel@x"), prefix]);
+    result.extend(half);
+    if let Some(next) = next {
+      // (read and counted, put back by the expansion)
+      retract_scanned_brace(&next);
+      result.push(next);
+    }
+    Ok(Tokens::new(result))
+  }, peeks_by_futurelet => true);
+  DefMacro!("\\newcommand", r"\@star@or@long\new@command");
+  DefMacro!("\\renewcommand", r"\@star@or@long\renew@command");
+  DefMacro!("\\providecommand", r"\@star@or@long\provide@command");
+  DefMacro!("\\DeclareRobustCommand", r"\@star@or@long\declare@robustcommand");
+  DefMacro!("\\newenvironment", r"\@star@or@long\new@environment");
+  DefMacro!("\\renewenvironment", r"\@star@or@long\renew@environment");
+
+  DefPrimitive!("\\new@command LaTeXDefToken [Number][]{}",
+  sub[(cs_token,nargs,opt,body)] {
+    let (star, protected) = declared_prefix()?;
     let nargs = nargs.value_of();
     let (definable, plain_origin) = is_definable_latex(&cs_token)?;
     // (a stand-in's copy declares a text default LaTeXML predefined, which the real class defines itself:
@@ -125,26 +157,27 @@ pub(crate) fn load() -> Result<()> {
       }
       return Ok(vec![]);
     }
-    let macro_args = optional_command_args(&cs_token, nargs, opt, &body, star.is_some())?;
+    let macro_args = optional_command_args(&cs_token, nargs, opt, &body, star)?;
     // When the CS came from the plain pool, bypass any `<cs>:locked`
     // guard so latex.ltx can layer over plain. RAII guard ensures the
     // lock state is restored even if `DefMacro!` errors. No-op when
     // the CS was previously undefined.
     let _unlock = plain_origin.then(
       || local_state_unlocked_guard(true));
-    DefMacro!(cs_token, macro_args, body, tex_declared => { star.is_some() && nargs > 0 });
+    DefMacro!(cs_token, macro_args, body, protected => { protected }, tex_declared => { star && nargs > 0 });
   });
 
-  DefPrimitive!("\\renewcommand OptionalMatch:* DefToken [Number][]{}",
-  sub[(star, cs, nargs_num, opt, body)] {
+  DefPrimitive!("\\renew@command DefToken [Number][]{}",
+  sub[(cs, nargs_num, opt, body)] {
+    let (star, protected) = declared_prefix()?;
     // (latex.ltx:1287-1292 errs when the name it reads is undefined. For a control sequence Perl tests nothing, nor
     // do we; an active character's name is its control symbol: `\renewcommand<8E>` errs, `\renewcommand~` does not.)
     if let Some(name) = active_character_latex_name(&cs) && !is_defined_token(&name) {
       Error!("latex", "undefined", s!("Command {} undefined", cs.to_string()));
     }
     let nargs = nargs_num.value_of();
-    let macro_args = optional_command_args(&cs, nargs, opt, &body, star.is_some())?;
-    DefMacro!(cs, macro_args, body, tex_declared => { star.is_some() && nargs > 0 });
+    let macro_args = optional_command_args(&cs, nargs, opt, &body, star)?;
+    DefMacro!(cs, macro_args, body, protected => { protected }, tex_declared => { star && nargs > 0 });
   });
 
   // low-level implementation of both \newcommand and \renewcommand depends on \@argdef
@@ -177,8 +210,9 @@ pub(crate) fn load() -> Result<()> {
     DefMacro!(cs, macro_args, body);
   });
 
-  DefPrimitive!("\\providecommand OptionalMatch:* DefToken [Number][]{}",
-  sub[(star, cs, nargs, opt, body)] {
+  DefPrimitive!("\\provide@command DefToken [Number][]{}",
+  sub[(cs, nargs, opt, body)] {
+    let (star, protected) = declared_prefix()?;
     // Use `is_definable_latex` (honors the `:autoload` flag) rather than the bare
     // `IsDefinable!`, for the same reason as `\newcommand`/`\newenvironment`: an
     // autoload TRIGGER (e.g. `\align`→amsmath from `def_autoload`) appears defined
@@ -201,26 +235,27 @@ pub(crate) fn load() -> Result<()> {
     // (one that would loop under 2.09 compatibility is dropped silently, as LaTeX keeps a defined command silently)
     if !locked_guess && definable && compatibility_redefinition_loops(&cs, &body).is_none() {
       let nargs = nargs.value_of();
-      let cs_args = optional_command_args(&cs, nargs, opt, &body, star.is_some())?;
-      DefMacro!(cs, cs_args, body, tex_declared => { star.is_some() && nargs > 0 });
+      let cs_args = optional_command_args(&cs, nargs, opt, &body, star)?;
+      DefMacro!(cs, cs_args, body, protected => { protected }, tex_declared => { star && nargs > 0 });
     }
   });
 
   // Crazy; define \cs in terms of \cs[space] !!!
-  DefPrimitive!("\\DeclareRobustCommand OptionalMatch:* SkipSpaces DefToken [Number][]{}",
-  sub[(star,cs,nargs,opt,body)] {
+  DefPrimitive!("\\declare@robustcommand DefToken [Number][]{}",
+  sub[(cs,nargs,opt,body)] {
+    let (star, _) = declared_prefix()?;
     let nargs = nargs.value_of();
     // (the inner `\cs␣` is `\@protected@testopt\cs␣\\cs␣{<default>}`, :1412-1428)
     let cs_args = if cs.get_catcode() == Catcode::CS {
-      optional_command_args(&T_CS!(cs.with_str(|cstr| s!("{cstr} "))), nargs, opt, &body, star.is_some())?
+      optional_command_args(&T_CS!(cs.with_str(|cstr| s!("{cstr} "))), nargs, opt, &body, star)?
     } else {
       convert_latex_args(nargs, opt)?
     };
     // (a stand-in's copy's `\DeclareRobustCommand\maketitle`, as its `\renewcommand`: its title page's body, not the
     // robust wrapper's `\protect\maketitle␣`, `copy_title_page_prints`)
     note_copy_provides_title_page(&cs, &body);
-    // latex.ltx `\DeclareRobustCommand` → `\@star@or@long`: starred, the inner `\cs␣` is not `\long`.
-    DefMacro!(cs, cs_args, body, robust => true, tex_declared => { star.is_some() && nargs > 0 });
+    // (starred, the inner `\cs␣` is not `\long`)
+    DefMacro!(cs, cs_args, body, robust => true, tex_declared => { star && nargs > 0 });
   });
 
   DefPrimitive!("\\MakeRobust DefToken", sub[(cs)] {
@@ -1509,8 +1544,9 @@ pub(crate) fn load() -> Result<()> {
   def_text_symbol("\\th", '\u{00FE}')?;
   def_text_symbol("\\TH", '\u{00DE}')?;
 
-  DefPrimitive!("\\newenvironment OptionalMatch:* {}[Number][]{}{}",
-  sub[(star, name, nargs, opt, begin, end)] {
+  DefPrimitive!("\\new@environment {}[Number][]{}{}",
+  sub[(name, nargs, opt, begin, end)] {
+    let (star, protected) = declared_prefix()?;
     let name = { Expand!(name).to_string() };
     let name_cs = T_CS!(format!("\\{name}"));
     // Use `is_definable_latex_without_compatibility` (not a bare `IsDefined!`) so an autoload TRIGGER
@@ -1552,11 +1588,11 @@ pub(crate) fn load() -> Result<()> {
     } else {
       // TODO: can we convince DefMacro! this is not a second mutable borrow of state::
       let nargs = nargs.value_of();
-      let converted_args = optional_command_args(&name_cs, nargs, opt, &begin, star.is_some())?;
+      let converted_args = optional_command_args(&name_cs, nargs, opt, &begin, star)?;
       let end_name_cs = T_CS!(s!("\\end{}",name));
-      // latex.ltx `\newenvironment` → `\@star@or@long`: starred, the begin macro is not `\long`.
-      DefMacro!(name_cs, converted_args, begin, tex_declared => { star.is_some() && nargs > 0 });
-      DefMacro!(end_name_cs, None, end);
+      // (latex.ltx:1324-1331 `\@newenv`: starred, the begin macro is not `\long`; the end macro takes the prefix too)
+      DefMacro!(name_cs, converted_args, begin, protected => { protected }, tex_declared => { star && nargs > 0 });
+      DefMacro!(end_name_cs, None, end, protected => { protected });
       yield_guessed_environment(&name);
     }
     Ok(Vec::new())
@@ -1567,8 +1603,9 @@ pub(crate) fn load() -> Result<()> {
   // that holds only against copies (amsthm's proof, `files_lock_holds`) holds against an environment taking an
   // optional argument with a default (`takes_optional_first`), whose default the refusal records for the binding
   // (`record_redefined_default`; smfart.cls:1194 `[1][\proofname]`, thuthesis.cls:4052 `[1][\thu@proof@name]`).
-  DefPrimitive!("\\renewenvironment OptionalMatch:* {}[Number][]{}{}",
-  sub[(star, name, nargs, opt, begin, end)] {
+  DefPrimitive!("\\renew@environment {}[Number][]{}{}",
+  sub[(name, nargs, opt, begin, end)] {
+    let (star, protected) = declared_prefix()?;
     let name = Expand!(name).to_string();
     let held = (lock_holds_against(&s!("\\{name}"), || opt.as_ref().is_some_and(|d| !d.is_empty())) ||
        lookup_bool(&s!("\\begin{{{}}}:locked",name)))
@@ -1583,10 +1620,10 @@ pub(crate) fn load() -> Result<()> {
         keep_binding_aside_before_class(&end_name_cs, None, None);
       }
       let nargs = nargs.value_of();
-      let converted_args = optional_command_args(&name_cs, nargs, opt, &begin, star.is_some())?;
+      let converted_args = optional_command_args(&name_cs, nargs, opt, &begin, star)?;
 
-      DefMacro!(name_cs, converted_args, begin, tex_declared => { star.is_some() && nargs > 0 });
-      DefMacro!(end_name_cs, None, end);
+      DefMacro!(name_cs, converted_args, begin, protected => { protected }, tex_declared => { star && nargs > 0 });
+      DefMacro!(end_name_cs, None, end, protected => { protected });
       yield_guessed_environment(&name);
     } else if copy_provides_refuses_locked(&T_CS!(s!("\\{name}"))) {
       // (a stand-in's copy takes nothing over: `state::copy_provides_refuses_locked`)
@@ -2151,12 +2188,27 @@ pub(crate) fn load() -> Result<()> {
   });
 
   RawTeX!(r"\def\@fnsymbol#1{\ifcase#1\or \TextOrMath\textasteriskcentered *\or \TextOrMath \textdagger \dagger\or \TextOrMath \textdaggerdbl \ddagger \or \TextOrMath \textsection  \mathsection\or \TextOrMath \textparagraph \mathparagraph\or \TextOrMath \textbardbl \|\or \TextOrMath {\textasteriskcentered\textasteriskcentered}{**}\or \TextOrMath {\textdagger\textdagger}{\dagger\dagger}\or \TextOrMath {\textdaggerdbl\textdaggerdbl}{\ddagger\ddagger}\else \@ctrerr \fi}");
-  DefMacro!("\\fnsymbol{}", sub[(token)] {
-    let ctr = Expand!(token).to_string();
-    ExplodeText!(radix::radix_format_str(CounterValue!(&ctr).value_of(), FNSYMBOLS))
-  });
+  // latex.ltx's, which reads the class's `\@fnsymbol` (lms.cls:1747, 0712.0944; qjmam.cls:511, 1712.07561) and ends with
+  // its table; Perl's formats a table of its own (latex_constructs.pool.ltxml:3081).
+  RawTeX!(r"\def\fnsymbol#1{\expandafter\@fnsymbol\csname c@#1\endcsname}");
+  note_step::load()?;
 
   Ok(())
+}
+
+/// The prefix `\@star@or@long` left in `\l@ngrel@x` for the definition a declarator makes (latex.ltx:1229-1233,
+/// `\@yargd@f` :1274-1282): is it the starred form's (none), and does it hold `\protected`?
+fn declared_prefix() -> Result<(bool, bool)> {
+  let prefix = T_CS!("\\l@ngrel@x");
+  if x_equals(&prefix, &T_CS!("\\long")) {
+    return Ok((false, false));
+  }
+  if x_equals(&prefix, &T_CS!("\\relax")) {
+    return Ok((true, false));
+  }
+  let prefix = do_expand(prefix)?.unlist();
+  let holds = |name: &str| prefix.iter().any(|t| x_equals(t, &T_CS!(name)));
+  Ok((!holds("\\long"), holds("\\protected")))
 }
 
 /// The document's `name` environment replaces the one OmniBus guessed, whose `\begin{name}` constructor `\begin` would

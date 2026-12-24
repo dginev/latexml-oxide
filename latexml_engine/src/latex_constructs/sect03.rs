@@ -298,7 +298,7 @@ pub(crate) fn load() -> Result<()> {
     let number = given_footnote_number(&note_type, arg3)?;
     let arg3_ready = if let Some(v) = arg3 { Cow::Owned(numbered_footnote_mark(v, &number)?) } else {
       Cow::Owned(
-        digest(T_CS!(s!("\\the{note_type}")))?
+        note_step::one_mark(|| digest(T_CS!(s!("\\the{note_type}"))))?
       )
     };
     let mut props = make_note_tags(&note_type, arg1, Some(arg3_ready))?;
@@ -362,7 +362,7 @@ pub(crate) fn load() -> Result<()> {
     let number = given_footnote_number(&note_type, arg3)?;
     let arg3_ready = if let Some(v) = arg3 { Cow::Owned(numbered_footnote_mark(v, &number)?) } else {
       Cow::Owned(
-        digest(T_CS!(s!("\\the{note_type}")))?
+        note_step::one_mark(|| digest(T_CS!(s!("\\the{note_type}"))))?
       )
     };
     let mut props = make_note_tags(&note_type, arg1, Some(arg3_ready))?;
@@ -477,6 +477,7 @@ pub(crate) fn load() -> Result<()> {
   // Style parameters
   // \footnotesep register lives in `latex_constructs_rust_only.rs` section 8.
   def_primitive_noop("\\footnoterule")?;
+  Let!("\\lx@footnoterule", "\\footnoterule");
 
   Ok(())
 }

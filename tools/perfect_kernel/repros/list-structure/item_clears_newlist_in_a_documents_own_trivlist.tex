@@ -1,0 +1,28 @@
+% mechanism: the first paragraph of an `\item` runs `\global\@newlistfalse` (latex.ltx:16005, `\@item`'s `\everypar`). Our `\item`
+%   (sect06.rs) never clears it, so a document's own 2.09 `\endtrivlist` raises "perhaps a missing \item".
+% witness: 1405.1881
+% oracle:  pdflatex 0 `!`: "Def. Body text." / "After."
+% engines: rust MAIN1453 1 error "Something's wrong--perhaps a missing \item", "Def." lost; perl the same
+% expect:  0 errors; the head "Def." is kept (today lost too), its markup as `{trivlist}` gives it not pinned
+% status:  GREEN (FATENG)
+% row:     errors 0
+% row:     has `Def.`
+% row:     has `Body text.`
+% row:     has `<p>After.</p>`
+\documentclass{article}
+\makeatletter
+\def\endtrivlist{\if@newlist\@noitemerr\fi
+  \if@inlabel\leavevmode\global\@inlabelfalse\fi
+  \ifhmode\unskip\par\fi}
+\def\my@trivlist{\global\@newlisttrue \@outerparskip\parskip}
+\def\mytrivlist{\parsep\parskip\@nmbrlistfalse
+  \my@trivlist \labelwidth\z@ \leftmargin\z@
+  \itemindent\z@ \def\makelabel##1{##1}}
+\newenvironment{defi}{\mytrivlist\item[\hskip\labelsep\bf Def.]\ignorespaces}{\endtrivlist}
+\makeatother
+\begin{document}
+\begin{defi}
+Body text.
+\end{defi}
+After.
+\end{document}

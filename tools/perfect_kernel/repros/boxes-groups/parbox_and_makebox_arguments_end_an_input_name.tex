@@ -1,0 +1,24 @@
+% mechanism: as raisebox_argument_ends_an_input_name, for LaTeX's other boxes that put a token after their argument:
+%   `\parbox` (`\@@par`, latex.ltx:16254) and `\makebox[…]` (:16099, `\color@endgroup`); `\resizebox` works today.
+% witness: synthetic (neighbour of 1110.5495)
+% oracle:  pdflatex 0 `!`: "Inserted. one," / "Inserted. two." / "Inserted. three."
+% engines: rust MAIN1453 7 errors, both texts lost; perl (the file on disk) 6 errors, the `\parbox` lost, the `\makebox`
+%   right
+% expect:  0 errors; the file's text in each box and the text after it outside, as with `\input{fig.pstex_t}`
+% status:  GREEN (FATENG)
+% row:     errors 0
+% row:     has `<inline-block class="ltx_parbox" vattach="middle" width="85.4pt"> <p>Inserted.</p> </inline-block> one,`
+% row:     has `<text align="center" width="113.8pt">Inserted. </text> two.`
+% row:     has `three.`
+\begin{filecontents*}[overwrite]{fig.pstex_t}
+Inserted.
+\end{filecontents*}
+\documentclass{article}
+\usepackage{graphicx}
+\begin{document}
+\parbox{3cm}{\input fig.pstex_t} one,
+
+\makebox[4cm]{\input fig.pstex_t} two.
+
+\resizebox{2cm}{!}{\input fig.pstex_t} three.
+\end{document}

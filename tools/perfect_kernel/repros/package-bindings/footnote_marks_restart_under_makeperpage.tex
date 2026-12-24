@@ -1,0 +1,18 @@
+% mechanism: perpage.sty's `\MakePerPage` reads the pages from its `.aux`; we have neither.
+% witness: 1803.08102, 2301.03853 (arabic)
+% oracle:  pdflatex 0 `!`, 11 pages, one note marked "∗" on each
+% engines: rust MAIN1542 0 errors, 11 warnings (`\c@pabs@page` is no register), the tenth mark "**"
+% expect:  0 errors, 0 warnings; the tenth mark is the first again
+% status:  GREEN (FATENG)
+% requires: perpage.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<note mark="*" role="footnote" xml:id="footnote10">`
+\documentclass{article}
+\usepackage{perpage}
+\MakePerPage{footnote}
+\renewcommand\thefootnote{\fnsymbol{footnote}}
+\begin{document}
+\newcount\n
+\loop\ifnum\n<11 \advance\n1 T.\footnote{Note \the\n.}\newpage \repeat
+\end{document}

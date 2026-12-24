@@ -1,0 +1,25 @@
+% mechanism: the page our notes restart at ends only for them: what else `\@addtoreset{…}{page}` resets, and the page number, stay.
+% witness: synthetic (neighbour of 1903.07829)
+% oracle:  pdflatex 4 `!` (eleven notes on one page run out): "(1)", "(2)", "iv."
+% engines: the first round of this batch: the second equation "(1)", the page "v"
+% expect:  0 errors; the tenth note "*" again, the equation (2), the page iv
+% status:  GREEN (FATENG)
+% row:     errors 0
+% row:     has `<note mark="*" role="footnote" xml:id="footnote10">`
+% row:     has `<tag>(2)</tag>`
+% row:     has `iv.</p>`
+\documentclass{article}
+\makeatletter
+\@addtoreset{footnote}{page}
+\@addtoreset{equation}{page}
+\makeatother
+\renewcommand\thefootnote{\fnsymbol{footnote}}
+\pagenumbering{roman}
+\setcounter{page}{4}
+\begin{document}
+\begin{equation}a\end{equation}
+\newcount\n
+\loop\ifnum\n<11 \advance\n1 T.\footnote{Note \the\n.} \repeat
+\begin{equation}b\end{equation}
+\thepage.
+\end{document}

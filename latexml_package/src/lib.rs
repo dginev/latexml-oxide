@@ -99,6 +99,11 @@ pub const BINDINGS: &[(&str, &str, BindingLoader)] = &[
   ("ae", "sty", package::ae_sty::load_definitions),
   ("aecompl", "sty", package::aecompl_sty::load_definitions),
   ("atveryend", "sty", package::atveryend_sty::load_definitions),
+  (
+    "atveryend-ltx",
+    "sty",
+    package::atveryend_sty::load_definitions,
+  ),
   ("auxhook", "sty", package::auxhook_sty::load_definitions),
   ("axodraw", "sty", package::axodraw_sty::load_definitions),
   ("axodraw2", "sty", package::axodraw2_sty::load_definitions),

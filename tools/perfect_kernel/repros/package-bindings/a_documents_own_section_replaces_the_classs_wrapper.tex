@@ -1,0 +1,20 @@
+% mechanism: a document's own `\renewcommand\section{\@startsection…}` replaces mn2e.cls:609's `\section`, whose `\fixfootnotes` numbers the notes from the
+%   first section on. The lock keeps the binding's heading, but not the class's wrapper round it.
+% witness: synthetic
+% oracle:  pdflatex 0 `!` (the class from arXiv): ⋆ † ‡
+% engines: rust the round before this ⋆ 1 2; perl 1 2 3
+% expect:  0 errors; the notes keep their symbols
+% status:  GREEN (FATENG)
+% row:     errors 0
+% row:     has `<note mark="⋆" role="footnote"`
+% row:     has `<note mark="†" role="footnote"`
+% row:     has `<note mark="‡" role="footnote"`
+\documentclass{mn2e}
+\makeatletter
+\renewcommand\section{\@startsection{section}{1}{\z@}{-3ex}{1ex}{\bf}}
+\makeatother
+\begin{document}
+P.\footnote{Pre.}
+\section{One}
+A.\footnote{One.} B.\footnote{Two.}
+\end{document}

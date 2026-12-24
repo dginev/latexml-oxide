@@ -190,11 +190,19 @@ fn titlesec_holds(sec: &str) -> bool {
 
 #[rustfmt::skip]
 LoadDefinitions!({
+  let titlesec_opts = do_expand(Tokenize!(r"\csname opt@titlesec.sty\endcsname"))
+    .map(|t| t.to_string())
+    .unwrap_or_default();
+  let has_option = |name: &str| titlesec_opts.split(',').any(|o| o.trim() == name);
   // titlesec's load makes the standard sectioning commands its own (titlesec.sty:1640-1677), whatever defined them
-  // before; a later `\@startsection` definition takes them back (`titlesec_holds`).
+  // before, a class's wrapper too (mn2e.cls:609, 1903.10110; mnras.cls, 2606.20355, 2111.00583), but under `loadonly`
+  // (:1195, :1521); a later `\@startsection` definition takes them back (`titlesec_holds`).
+  let loadonly = has_option("loadonly");
   for sec in TITLESEC_CLASSED {
     assign_value(&s!("titlesec_released@{sec}"), false, Some(Scope::Global));
-    forget_refused_heading(&T_CS!(s!("\\{sec}")));
+    if !loadonly && let Some(kernels) = lookup_meaning(&T_CS!(s!("\\lx@kernel@{sec}"))) {
+      assign_meaning(&T_CS!(s!("\\{sec}")), kernels, Some(Scope::Global));
+    }
     if let Some(dropped) = lookup_meaning(&T_CS!(s!("\\lx@dropped@{sec}"))) {
       assign_meaning(&T_CS!(s!("\\lx@titlesec@claimed@{sec}")), dropped, Some(Scope::Global));
     }
@@ -670,15 +678,12 @@ LoadDefinitions!({
   // `\input{titleps.sty}` at the end of its load. Mirror that with the
   // titleps binding. Witness: ufrgscca-abnt.sty L133
   // `\RequirePackage[pagestyles,clearempty]{titlesec}` (perfect-kernel).
-  let titlesec_opts = do_expand(Tokenize!(r"\csname opt@titlesec.sty\endcsname"))
-    .map(|t| t.to_string())
-    .unwrap_or_default();
   if titlesec_opts.contains("pagestyles") || titlesec_opts.contains("pagegrids") {
     RequirePackage!("titleps");
   }
   // titlesec.sty:1208 `\DeclareOption{explicit}{\ttl@explicittrue}`: the title is `#1` inside a
   // format's before-code (read by `\lx@titleformat`).
-  if titlesec_opts.split(',').any(|o| o.trim() == "explicit") {
+  if has_option("explicit") {
     assign_value("titlesec_explicit", true, Some(Scope::Global));
   }
   // The shapes (titlesec.sty:740-1029) set a title from eight items; here a `\ttlf@<sec>` record names one only as data,

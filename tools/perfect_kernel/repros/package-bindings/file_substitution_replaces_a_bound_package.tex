@@ -1,0 +1,20 @@
+% mechanism: as usepackage_honours_a_file_substitution, where the requested name has a binding (`units`): the
+%   substitution comes first, so the author's file is read and the binding is not.
+% witness: synthetic (neighbour of 2610.38972)
+% oracle:  pdflatex 0 `!`: "Mine"
+% engines: rust MAIN1453 1 error (`\mine` undefined); perl 1 error
+% expect:  0 errors; the author's macro prints
+% status:  GREEN (FATENG)
+% row:     errors 0
+% row:     has `<p>Mine</p>`
+\begin{filecontents*}[overwrite]{units-own.sty}
+\newcommand\mine{Mine}
+\end{filecontents*}
+\documentclass{article}
+\makeatletter
+\declare@file@substitution{units.sty}{units-own.sty}
+\makeatother
+\usepackage{units}
+\begin{document}
+\mine
+\end{document}

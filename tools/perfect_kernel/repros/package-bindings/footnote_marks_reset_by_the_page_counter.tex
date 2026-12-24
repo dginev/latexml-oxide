@@ -1,0 +1,21 @@
+% mechanism: as footnote_marks_reset_in_footnoterule, the reset written `\@addtoreset{footnote}{page}`, with a class's own
+%   table of three marks.
+% witness: synthetic (neighbour of 1903.07829)
+% oracle:  pdflatex 0 `!`, 5 pages, one note marked "*" on each
+% engines: rust MAIN1453 10 errors "Counter too large" (5 a note); perl 10 errors
+% expect:  0 errors; five notes, the fourth marked "*" again
+% status:  GREEN (FATENG)
+% row:     errors 0
+% row:     count 2 `<note mark="*" role="footnote"`
+% row:     has `Four.</note>`
+% row:     has `Five.</note>`
+\documentclass{article}
+\makeatletter
+\def\@fnsymbol#1{\ifcase#1\or *\or **\or ***\else\@ctrerr\fi}
+\@addtoreset{footnote}{page}
+\renewcommand\thefootnote{\@fnsymbol\c@footnote}
+\makeatother
+\begin{document}
+A\footnote{One.}\newpage B\footnote{Two.}\newpage C\footnote{Three.}\newpage
+D\footnote{Four.}\newpage E\footnote{Five.}
+\end{document}

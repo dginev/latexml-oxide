@@ -1,0 +1,24 @@
+% mechanism: the format itself declares substitutions: `atbegshi.sty` -> `atbegshi-ltx.sty` (latex.ltx:20314), `atveryend.sty` -> `atveryend-ltx.sty`
+%   (:19863), `l3opacity.sty` -> `null.tex` (expl3); all three stand in our dump. Honoured in the loader they reach every document that loads hyperref, everypage,
+%   eso-pic or background: our atveryend binding is passed over, and a binding for the target must win over its raw file (`revtex4-1.cls` -> `revtex4-2.cls`).
+% witness: 2405.03767, 2406.18920 (REVTeX), every paper with `\usepackage{atbegshi}` or `{atveryend}`
+% oracle:  pdflatex 0 `!`: the title page of REVTeX 4.2, "yes yes fine"
+% engines: rust MAIN1471 0 errors, "yes yes fine"
+% expect:  green today, stays green: no Error, no Warning, the author and the address as fields
+% status:  GREEN (MAIN1471), a control
+% row:     errors 0
+% row:     warnings 0
+% row:     has `yes yes fine`
+% row:     has `<personname>Ann</personname>`
+% row:     has `role="affiliation"`
+\makeatletter
+\declare@file@substitution{revtex4-1.cls}{revtex4-2.cls}
+\makeatother
+\documentclass[aps]{revtex4-1}
+\usepackage{atbegshi,atveryend}
+\begin{document}
+\title{T}\author{Ann}\affiliation{Uni}\maketitle
+\makeatletter
+\AtBeginShipoutFirst{\relax}\AfterLastShipout{\relax}\AtVeryEndDocument{\relax}%
+\@ifpackageloaded{atbegshi}{yes}{no} \@ifpackageloaded{atveryend}{yes}{no} fine
+\end{document}

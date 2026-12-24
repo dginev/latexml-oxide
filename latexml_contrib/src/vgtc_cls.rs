@@ -28,6 +28,8 @@ LoadDefinitions!({
   })? {
     return Ok(());
   }
+  // vgtc.cls:806, :894
+  latexml_package::engine::latex_constructs::declare_body_notes_in_arabic()?;
   Tag!("ltx:document", after_close => sub[document, root] {
     let teasers = deposit_in_place_floats(root);
     let mut figures = Vec::new();

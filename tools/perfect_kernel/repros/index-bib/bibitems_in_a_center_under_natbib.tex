@@ -1,0 +1,29 @@
+% mechanism: as bibitems_in_other_boxes, in a `{center}`, a `\raisebox` and a table's cell, with natbib's `\bibitem`.
+% witness: synthetic (neighbour of astro-ph0006390, 2208.06233)
+% oracle:  pdflatex 0 `!`: "Zero." "One bold." "Two. Framed words." "Three." "A second cell."
+% engines: rust MAIN1542 4 errors, the entries inside the text of others
+% expect:  0 errors; the four entries side by side, a box inside an entry still a box
+% status:  GREEN (FATENG)
+% row:     errors 0
+% row:     warnings 0
+% row:     count 4 `<bibitem `
+% row:     has `Zero. </bibblock> </bibitem> <bibitem key="a"`
+% row:     has `framed="rectangle">Framed words.</text>`
+% row:     has `Three. <p vattach="top" width="113.8pt">A second cell.</p>`
+\documentclass{article}
+\usepackage{natbib}
+\begin{document}
+See \citet{a}.
+\begin{thebibliography}{9}
+\bibitem[Zero(2000)]{z} Zero.
+\begin{center}
+\bibitem[Able(2001)]{a} One \textbf{bold}.
+\end{center}
+
+\raisebox{0pt}{\parbox{5cm}{\bibitem[Baker(2002)]{b} Two. \fbox{Framed words.}}}
+
+\begin{tabular}{p{4cm}p{4cm}}
+\bibitem[Carr(2003)]{c} Three. & A second cell.
+\end{tabular}
+\end{thebibliography}
+\end{document}

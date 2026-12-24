@@ -199,6 +199,7 @@ pub mod figbib_sty;
 pub mod figcaps_sty;
 pub mod fontawesome5_sty;
 pub mod fontawesome_sty;
+pub mod footnpag_sty;
 pub mod forest_sty;
 pub mod fp_sty;
 pub mod fullname_sty;
@@ -321,6 +322,7 @@ pub mod pasj02_cls;
 pub mod pax_sty;
 pub mod pb_diagram_sty;
 pub mod pdfcomment_sty;
+pub mod perpage_sty;
 pub mod phy_ab_braket_sty;
 pub mod phyzzx_plus;
 pub mod phyzzx_tex;
@@ -437,6 +439,7 @@ pub mod xltabular_sty;
 pub mod xr_sty;
 pub mod xwatermark_sty;
 pub mod zref_clever_sty;
+pub mod zref_perpage_sty;
 
 /// Type of a binding loader fn — matches the return type of every
 /// `*::load_definitions` in this crate.
@@ -803,6 +806,8 @@ pub const BINDINGS: &[(&str, &str, BindingLoader)] = &[
   ("nicematrix", "sty", nicematrix_sty::load_definitions),
   ("pb-diagram", "sty", pb_diagram_sty::load_definitions),
   ("pdfcomment", "sty", pdfcomment_sty::load_definitions),
+  ("footnpag", "sty", footnpag_sty::load_definitions),
+  ("perpage", "sty", perpage_sty::load_definitions),
   ("aamas", "cls", aamas_cls::load_definitions),
   ("apa", "cls", apa_cls::load_definitions),
   ("apa6", "cls", apa6_cls::load_definitions),
@@ -1038,6 +1043,7 @@ pub const BINDINGS: &[(&str, &str, BindingLoader)] = &[
   ("ws-procs9x6", "cls", ws_procs_cls::load_definitions),
   ("ws-procs961x669", "cls", ws_procs_cls::load_definitions),
   ("zref-clever", "sty", zref_clever_sty::load_definitions),
+  ("zref-perpage", "sty", zref_perpage_sty::load_definitions),
 ];
 
 /// Runtime lookup: route `filename` (e.g. `"MnSymbol.sty"`) through its

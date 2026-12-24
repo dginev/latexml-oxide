@@ -1,0 +1,25 @@
+% mechanism: after the restart a mark is used in more places than `\footnote`: `\footnotemark` and its `\footnotetext` must show the same mark, a
+%   `\label` in a note must print the note's own mark, and every note keeps an id of its own (an id made from the restarted counter would be "footnote1" twice).
+%   Resetting inside `\@ctrerr` is not enough: the mark is expanded several times per note (5 Errors a note today), and only the first would see the overflow.
+% witness: 0712.0944 (lms.cls:1747), 1712.07561 (qjmam.cls:511), 1110.4005 (HERON.cls:674), gr-qc9804005 (IOPLPPT.STY:235), 1301.4413 (etds.sty:185, in `\footnoterule`)
+% oracle:  pdflatex 0 `!`, 3 pages: "A* B**", "C* D" with the note "* Three.", "E* see *."
+% engines: rust MAIN1471 11 errors, "Counter too large" at the third and fourth marks
+% expect:  0 errors; the third note restarts at "*", the fourth is "**" for us (we have no pages), and the reference says the same as its note
+% status:  GREEN (FATENG)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<note mark="*" role="footnote" xml:id="footnote3"`
+% row:     has `<note labels="LABEL:four" mark="**" role="footnote" xml:id="footnote4">`
+% row:     count 1 `xml:id="footnote1"`
+% row:     has `Four.</note>`
+\documentclass{article}
+\makeatletter
+\def\@fnsymbol#1{\ifcase#1\or *\or **\else\@ctrerr\fi}
+\@addtoreset{footnote}{page}
+\renewcommand\thefootnote{\@fnsymbol\c@footnote}
+\makeatother
+\begin{document}
+A\footnote{One.} B\footnote{Two.}\newpage
+C\footnotemark{} D\footnotetext{Three.}\newpage
+E\footnote{Four.\label{four}} see \ref{four}.
+\end{document}

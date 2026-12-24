@@ -3,6 +3,8 @@ use latexml_package::prelude::*;
 
 LoadDefinitions!({
   LoadClass!("IEEEtran");
+  // IEEEtaes.cls:3430
+  latexml_package::engine::latex_constructs::declare_body_notes_in_arabic()?;
   // IEEEtaes.cls:1599-1604, 1633-1634 (2403.15966): each level's number alone.
   RawTeX!(crate::ieeeoj_cls::OPEN_JOURNAL_NUMBERS);
   RawTeX!(r"\def\thesubsubsectiondis{\arabic{subsubsection}.}");

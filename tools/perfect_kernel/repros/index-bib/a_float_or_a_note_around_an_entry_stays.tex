@@ -1,0 +1,19 @@
+% mechanism: `{thebibliography}` opens the boxes around its entries; a figure and a footnote are no boxes but things of their own, with a number, a caption, a mark.
+% witness: synthetic
+% oracle:  pdflatex 0 `!`: "[1] One" over "Figure 1: CAP", "[2] Two, see Figure 1.", a footnote "Note [3] Three"
+% engines: rust MAIN1542 3 errors (`<bibitem>` not allowed in the figure and the note), everything there; the first round of this batch 0 errors, "OneCAP", no
+%   figure, no note, "see Figure ??"
+% expect:  the figure with its caption and the note, as on MAIN1542, with their Errors
+% status:  GREEN (FATENG)
+% row:     errors 3
+% row:     warnings 1
+% row:     has `<caption><tag close=": ">Figure 1</tag>CAP</caption>`
+% row:     has `role="footnote"`
+% row:     count 3 `<bibitem key=`
+\documentclass{article}
+\begin{document}
+\begin{thebibliography}{9}
+\begin{figure}[h]\parbox{8cm}{\bibitem{a} One}\caption{CAP}\label{ff}\end{figure}
+\bibitem{b} Two, see Figure \ref{ff}.\footnote{Note \parbox{3cm}{\bibitem{c} Three}}
+\end{thebibliography}
+\end{document}

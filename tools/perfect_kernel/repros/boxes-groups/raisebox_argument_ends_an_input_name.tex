@@ -1,0 +1,17 @@
+% mechanism: tex.web §526 ends an unbraced file name at the first token that is no character. LaTeX's `\raisebox` puts
+%   `\color@endgroup` after its argument (latex.ltx:16087), so `{\input f}` works; our native box reads the name up to and with the `}`.
+% witness: 1110.5495
+% oracle:  pdflatex 0 `!`: "Inserted. after."
+% engines: rust MAIN1453 3 errors (missing_file:fig.pstex_t}), "Inserted." lost; perl right (0 errors, the file on disk)
+% expect:  0 errors; the file's text in the raised box, "after." outside it, as with `\input{fig.pstex_t}`
+% status:  GREEN (FATENG)
+% row:     errors 0
+% row:     has `<text yoffset="-2.8pt">Inserted. </text> after.`
+\begin{filecontents*}[overwrite]{fig.pstex_t}
+Inserted.
+\end{filecontents*}
+\documentclass{article}
+\usepackage{graphicx}
+\begin{document}
+\raisebox{-1mm}{\input fig.pstex_t} after.
+\end{document}

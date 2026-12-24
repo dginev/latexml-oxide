@@ -18154,14 +18154,11 @@ footmisc.sty:65 `\DeclareOption{symbol}{\renewcommand\thefootnote{\fnsymbol{foot
 (footmisc.sty.ltxml:19-22): marks 1, 2, 3. Minimal trigger: `\usepackage[symbol]{footmisc}`
 `A\footnote{x\label{a}} B\footnote{y} \footref{a}` — pdflatex "A∗ B† ∗", Perl "A1 B2 1". Fixed in Rust (78k,
 footmisc_sty.rs): both options as footmisc.sty:65-70, `\@fnsymbol` the `lamport*` set (`\ifFN@robust` the arabic number
-past it). `\setfnsymbol` and `\DefineFNsymbols` stay no-ops (a document's own symbol set is not read). Residuals:
-`[symbol]`'s `\fnsymbol{footnote}` is our kernel `\fnsymbol` (sect08.rs `\fnsymbol`, the radix form of the nine
-latex.ltx symbols, latex_constructs/mod.rs `FNSYMBOLS`), not footmisc's `\@fnsymbol`: marks 1-9 agree, from 10 they
-differ (10 "∗∗" for "§§", 11 "∗†" for "¶¶", 12 "∗‡" for "∗∗∗"), and past 16 we print a mark where footmisc's
-`lamport*` raises the counter error; `perpage` is not emulated, so the counter runs on where pdflatex restarts it on
-each page. Witness 0807.1434 (`[perpage,marginal]{footmisc}`, `\DefineFNsymbols{numbers}{123456789{10}…{20}}`
+past it). `\setfnsymbol` and `\DefineFNsymbols` stay no-ops (a document's own symbol set is not read). `[symbol]`'s
+`\fnsymbol{footnote}` reads that set too (KPE 1630), and `perpage` starts it again where it runs out (OD 1573).
+Witness 0807.1434 (`[perpage,marginal]{footmisc}`, `\DefineFNsymbols{numbers}{123456789{10}…{20}}`
 `\setfnsymbol{numbers}`, `\renewcommand{\thefootnote}{\fnsymbol{footnote}}`): the PDF numbers each page's notes 1, 2, …;
-ours run on through the radix symbols, "∗†" (11), "††" (20). Witness 1907.00006. Repros package-bindings/{footmisc_symbol_marks_footnotes_with_symbols,
+ours print footmisc's symbols, "§§" (10), and start again after 16. Witness 1907.00006. Repros package-bindings/{footmisc_symbol_marks_footnotes_with_symbols,
 footmisc_symbol_star_prints_the_number_past_the_symbols}; guards
 `perfect_kernel_batch78k::{footmisc_symbol_marks_footnotes_with_symbols, footmisc_symbol_star_prints_the_number_past_the_symbols}`.
 

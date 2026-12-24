@@ -1,0 +1,17 @@
+% mechanism: `\end{frontmatter}` prints the front matter and sets `\gdef\thefootnote{\arabic{footnote}}` (elsarticle.cls:819, :836), whatever the
+%   preamble made of it.
+% witness: 2207.07992
+% oracle:  pdflatex 0 `!`: notes 1 to 11
+% engines: rust MAIN1542 0 errors, marks "*", "†"…; the first round of this batch 10 errors, "Counter too large"
+% expect:  0 errors; notes 1 to 11
+% status:  GREEN (FATENG)
+% row:     errors 0
+% row:     has `<note mark="1" role="footnote"`
+% row:     has `<note mark="11" role="footnote"`
+\documentclass{elsarticle}
+\renewcommand\thefootnote{\fnsymbol{footnote}}
+\begin{document}
+\begin{frontmatter}\title{T}\author{B}\end{frontmatter}
+\newcount\n
+\loop\ifnum\n<11 \advance\n1 T.\footnote{Note \the\n.} \repeat
+\end{document}

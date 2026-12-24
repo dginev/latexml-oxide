@@ -75,6 +75,10 @@ pub(crate) fn load() -> Result<()> {
     locked => true);
   DefMacro!("\\paragraph", "\\@startsection{paragraph}{4}{}{}{}{}", locked => true);
   DefMacro!("\\subparagraph", "\\@startsection{subparagraph}{5}{}{}{}{}", locked => true);
+  // (as `\lx@kernel@chapter`: what TeX's heading is once a definition replaces a class's wrapper round it, as titlesec's does)
+  for sec in ["section", "subsection", "subsubsection", "paragraph", "subparagraph"] {
+    Let!(T_CS!(s!("\\lx@kernel@{sec}")), T_CS!(s!("\\{sec}")));
+  }
 
   Tag!("ltx:part", auto_close=>true);
   Tag!("ltx:chapter", auto_close=>true);

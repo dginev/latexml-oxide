@@ -16734,9 +16734,8 @@ r1, int52a and Perl moved the text into the table's mark). This keeps the common
 `\author{A\footnotemark[1]}` `\maketitle` `\renewcommand{\thefootnote}{\fnsymbol{footnote}}` `\footnotetext[1]{…}`
 prints "∗" for both (2412.20504, 2006.14582; siamltex 0903.0014); `\footnotetext[2]` after `\maketitle` without the
 renewal prints "2" where the title shows "†", which pdflatex leaves apart and we pair (2505.14146); a versioned
-class's title marks are its binding's (siamltex1213, 1406.0089, 1503.07490); and `\fnsymbol`'s "∥" against `\@fnsymbol`'s "‖"
-for 6 (2002.11721; Perl's `\fnsymbol` table, latex_constructs.pool.ltxml:3070, against latex.ltx's `\@fnsymbol` the
-kernel runs). Witness 2507.05750 (footmisc `symbol`). 0707.3986 (RR.sty:141 `\RRnote` = `\footnotetext[0]`, under
+class's title marks are its binding's (siamltex1213, 1406.0089, 1503.07490); `\fnsymbol` and `\@fnsymbol`
+print one "‖" for 6 (2002.11721; KPE 1630). Witness 2507.05750 (footmisc `symbol`). 0707.3986 (RR.sty:141 `\RRnote` = `\footnotetext[0]`, under
 RR.sty:445 `\def\thefootnote{\fnsymbol{footnote}}`) prints its note unmarked, as the class asks; its TL 2025 PDF's "0"
 is pdflatex's error recovery — RR.sty's `\xdef` of the accented theme name (`\RRtheme{\THCog}`, :160-168) raises
 "Missing } inserted" and "Too many }'s" in `\makeRR`, which close its group early, so `\thefootnote` is article's
@@ -21764,7 +21763,8 @@ nothing (the engine's fail-safe, OD #1053, writes no glyph).
 **Perl.** mnras.cls.ltxml keeps arabic footnote marks; revtex4.cls.ltxml follows no society file; there is no lni binding;
 llncs.cls.ltxml writes a name's `\thanks` as an unmarked contact.
 **Rust.**
-- mnras (mnras_cls.rs): the class's own `\@fnsymbol` (⋆ † ‡ § ¶ ‖ ⋆⋆ …, mnras.cls:1502-1508) for `\thefootnote`,
+- mnras and mn2e (mn2e_support_sty.rs `declare_notes_by_symbol`; mn2e.cls:609, :1254-1259): the class's own `\@fnsymbol`
+  (⋆ † ‡ § ¶ ‖ ⋆⋆ …, mnras.cls:1502-1508) for `\thefootnote`,
   up to the first `\section`, whose `\fixfootnotes` numbers them in arabic from 1 (:736-737, :1517-1523). Its
   `\maketitle` (:1055-1071) sets no `\thefootnote`, so the title hook is the one in force as the `\maketitle` begins
   (`latex_constructs::declare_title_marks_in_force`, a `\let` in `\lx@maketitle@begin`), and only then: with no
@@ -26511,8 +26511,8 @@ parser leaves it as built and does not count it as failed (`parser.rs` `is_cell_
 **Rule**: it reports "Argument of \x has an extra }", puts the `}` back and reads an inserted `\par` as non-`\long`
 (§392, §395-396; gullet.rs `insert_par_at_extra_brace`): a `\par` delimiter takes it and the call runs, else the call is
 dropped; a `\par`-led delimiter stops at the second `}` (TeX loops); §395's `incr(align_state)` is not mirrored.
-`\lx@empty` stands for the token TeX sets after the argument (latex.ltx:16085-16087, :16253, :17259, :17310;
-plain.tex:576-578; caption3.sty:1706-1707): `\parbox`, `\makebox`/`\framebox`, `\raisebox`, `\leftline`, `\centerline`,
+`\lx@empty` (captions, headings) or `\lx@box@text@end` (boxes, lines: unexpandable, KPE 1633) stands for the token TeX sets
+after the argument (latex.ltx:16085-16087, :16253, :17259, :17310; plain.tex:576-578; caption3.sty:1706-1707): `\parbox`, `\makebox`/`\framebox`, `\raisebox`, `\leftline`, `\centerline`,
 captions, headings; `\unskip` follows it in headings and caption.sty's captions, whose `\@@par`/`\@finalstrut` (:16396)
 drop a last glue (§816). A caption's list copy (`\lx@toc@copy@text`) is only written (latex.ltx:17403, a
 `\protected@write`): a last macro the write expands reads its `}` there (TeX's error, kept), a robust-by-body one with

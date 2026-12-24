@@ -1791,6 +1791,7 @@ const HEADINGS_NUMBERED_AS_REDEFINED: [&str; 2] = ["\\paragraph", "\\subparagrap
 /// `\@startsection` carries it in its last argument (read in latexml_engine `heading_number.rs`), in the redefinition's
 /// scope: a copy saved before it, `\let\oldparagraph\paragraph`, stays the class's (2305.00635, 2509.23656; OD #1564).
 pub fn keep_refused_heading(token: &Token, definition: &Stored, scope: Option<Scope>) {
+  drop_heading_wrapper(token, definition, scope);
   if !token.with_cs_name(|cs| HEADINGS_NUMBERED_AS_REDEFINED.contains(&cs)) {
     return;
   }
@@ -1820,14 +1821,26 @@ pub fn keep_refused_heading(token: &Token, definition: &Stored, scope: Option<Sc
   set_heading_last_argument(token, &binding, last, scope);
 }
 
-/// titlesec's load gives the standard headings its own definitions, whatever defined them before (titlesec.sty:
-/// 1640-1677): the refused one no longer counts.
-pub fn forget_refused_heading(token: &Token) {
-  if let Some(Stored::Expandable(binding)) = lookup_meaning(token)
-    && matches!(binding.get_expansion(), Some(ExpansionBody::Tokens(body))
-      if body.unlist_ref().iter().any(|t| t.with_str(|cs| cs == REFUSED_HEADING)))
+/// A refused definition that is a plain `\@startsection` call replaces the wrapper a class's binding set round the heading
+/// (mn2e.cls:609 `\fixfootnotes`), so the kernel's heading (`\lx@kernel@<cs>`, sect04.rs) comes back.
+fn drop_heading_wrapper(token: &Token, refused: &Stored, scope: Option<Scope>) {
+  // (none for a native body, `\lx@kernel@chapter@counted`, which wraps nothing)
+  let is_plain = |meaning: Option<&Stored>| match meaning {
+    Some(Stored::Expandable(m)) => match m.get_expansion() {
+      Some(ExpansionBody::Tokens(body)) => {
+        Some(body.unlist_ref().first() == Some(&crate::T_CS!("\\@startsection")))
+      },
+      _ => None,
+    },
+    _ => None,
+  };
+  if is_plain(Some(refused)) == Some(true)
+    && is_plain(lookup_meaning(token).as_ref()) == Some(false)
+    && let Some(kernels) = lookup_meaning(&crate::T_CS!(
+      token.with_cs_name(|cs| s!("\\lx@kernel@{}", cs.trim_start_matches('\\')))
+    ))
   {
-    set_heading_last_argument(token, &binding, Vec::new(), Some(Scope::Global));
+    assign_meaning(token, kernels, scope);
   }
 }
 
@@ -8583,6 +8596,7 @@ pub fn let_i(token1: &Token, token2: &Token, scope: Option<Scope>) {
     lookup_meaning(token2)
       .unwrap_or(Stored::None);
   // };
+  let to_relax = || x_equals(token2, &crate::T_CS!("\\relax"));
   if copy_provides_keeps_saved_meaning(token1, token2, &meaning) {
     let _ = after_assignment(); // (`let_i` returns no Result; a Fatal is logged where `Fatal!` raises it)
     return;
@@ -8621,7 +8635,7 @@ pub fn let_i(token1: &Token, token2: &Token, scope: Option<Scope>) {
       return;
     }
     let protected = copies_lock(&cs);
-    let clearing = matches!(meaning, Stored::None) || x_equals(token2, &crate::T_CS!("\\relax"));
+    let clearing = matches!(meaning, Stored::None) || to_relax();
     if clearing {
       if !is_cleared_meaning(token1)
         && protected
@@ -8637,9 +8651,11 @@ pub fn let_i(token1: &Token, token2: &Token, scope: Option<Scope>) {
     }
   } else if !state_is_unlocked()
     && matches!(token1.get_catcode(), Catcode::CS | Catcode::ACTIVE)
-    && (matches!(meaning, Stored::None) || x_equals(token2, &crate::T_CS!("\\relax")))
+    && token1
+      .with_cs_name(|cs| arena::get_suffixed(cs, ":locked"))
+      .is_some_and(lookup_bool_sym)
+    && (matches!(meaning, Stored::None) || to_relax())
     && !is_cleared_meaning(token1)
-    && token1.with_cs_name(|cs| arena::get(s!("{cs}:locked")).is_some_and(lookup_bool_sym))
     && let Some(binding) = lookup_meaning(token1)
   {
     // A plain `:locked` binding a file's `\let` clears is kept aside too, the `\let` itself going through as in Perl,
@@ -8732,7 +8748,7 @@ pub fn let_i(token1: &Token, token2: &Token, scope: Option<Scope>) {
   }
   let meaning = restored_setter(token1, meaning, scope).unwrap_or_else(setter_as_copied);
   carry_document_refusal_records(token1, token2, scope);
-  let clearing = matches!(meaning, Stored::None) || x_equals(token2, &crate::T_CS!("\\relax"));
+  let clearing = || matches!(meaning, Stored::None) || to_relax();
   let_takes_binding_from_aside(token1, clearing, scope.as_ref());
   assign_meaning(token1, meaning, scope);
   let _ = after_assignment();
@@ -8743,7 +8759,7 @@ pub fn let_i(token1: &Token, token2: &Token, scope: Option<Scope>) {
 /// (`\def\LaTeX{A}\let\LaTeX\mylogo` prints "MYLOGO", as pdflatex does), and a clearing `\let` keeps it where a clearing
 /// `\let` keeps a binding (`"{cs}:locked@cleared"`), for the next definition to find. A `\let` local to a group leaves
 /// it: the group's end undoes the `\let`.
-fn let_takes_binding_from_aside(token: &Token, clearing: bool, scope: Option<&Scope>) {
+fn let_takes_binding_from_aside(token: &Token, clearing: impl Fn() -> bool, scope: Option<&Scope>) {
   if !matches!(token.get_catcode(), Catcode::CS | Catcode::ACTIVE)
     || !lock_waits_for_class()
     || local_to_a_group(scope)
@@ -8755,7 +8771,7 @@ fn let_takes_binding_from_aside(token: &Token, clearing: bool, scope: Option<&Sc
     return;
   };
   assign_value(&aside_key, Stored::None, Some(Scope::Global));
-  if clearing {
+  if clearing() {
     let cleared_key = token.with_cs_name(|cs| s!("{cs}:locked@cleared"));
     assign_value(&cleared_key, binding, Some(Scope::Global));
   }

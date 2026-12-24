@@ -1,0 +1,26 @@
+% mechanism: 25 of 179 papers redefine `\@star@or@long`, nearly all through Kluwer's class, which restates the kernel's own code of 1995 (and `\newcommand`,
+%   `\@ifdefinable`). That old body is `\ifx`-equal to OUR `\@star@or@long` (latex_constructs/sect13.rs:1818) and not to a 2025 latex.ltx's (:1229 adds `\let\pr@tectedrel@x\relax`):
+%   compare with ours, or accept both bodies, and these papers stay on today's path. Either path must give: starred, optional argument, "already defined".
+% witness: astro-ph0209256, astro-ph0301448, astro-ph0401283, astro-ph0405541, cond-mat0002171 (kapproc.cls, edbk.cls). With the definers sent through
+%   `\@star@or@long` by an override, 7 of 8 papers are identical; cond-mat0002171 reads "Fig." for "Figure" in its references.
+% oracle:  pdflatex 1 `!` ("Command \pa already defined"): "A1 Boz Q2"
+% engines: rust MAIN1471 0 errors, 1 warning
+% expect:  green today, stays green
+% status:  GREEN (MAIN1471), a control
+% row:     errors 0
+% row:     has `A1 Boz Q2`
+\documentclass{article}
+\makeatletter
+\gdef\@star@or@long#1{%
+  \@ifstar
+   {\let\l@ngrel@x\relax#1}%
+   {\let\l@ngrel@x\long#1}}
+\makeatother
+\newcommand{\pa}[1]{A#1}
+\newcommand*{\pb}[2][o]{B#1#2}
+\newcommand{\pa}[1]{again}
+\newcommand{\pc}{}
+\renewcommand*{\pc}[1]{Q#1}
+\begin{document}
+\pa1 \pb{z} \pc2
+\end{document}

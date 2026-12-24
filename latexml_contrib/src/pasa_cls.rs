@@ -34,4 +34,6 @@ const PASA: RawRead = RawRead {
 
 LoadDefinitions!({
   read_raw(&PASA)?;
+  // pasa.cls:370 (1511.02959)
+  latexml_package::engine::latex_constructs::declare_body_notes_in_arabic()?;
 });

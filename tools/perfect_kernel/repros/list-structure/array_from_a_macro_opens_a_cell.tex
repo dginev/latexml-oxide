@@ -1,0 +1,24 @@
+% mechanism: real papers reach `\array` first in a cell through a macro or an environment of their own, with `[t]`/`[b]`, in `align`, `eqnarray`, and with text
+%   tables inside, which must not inherit `\@classz`=`\@arrayclassz` (their cells stay text). An override `\def\array{\let\@classz\@arrayclassz<today's body>}`
+%   gives 0 Errors here, so the plan's fix is enough.
+% witness: 2210.17282 (`$\array{l}…\endarray$` in cells), 1309.4747 (`\ensuremath{\array[b]{c}…}`), 1508.04850 (`\newenvironment` around `\array`), 1802.01226 (lcalculus.sty),
+%   2601.17154 (`$\array{@{}#1@{}}`), 1507.00190
+% oracle:  pdflatex 0 `!`
+% engines: rust MAIN1471 "Missing $ inserted" at each cell
+% expect:  0 errors, the inner table's cell is text
+% status:  GREEN (FATENG)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<XMText>hello you</XMText>`
+% row:     lacks `role="ID">h</XMTok>`
+\documentclass{article}
+\usepackage{amsmath}
+\newcommand\mat[1]{\array{cc}#1\endarray}
+\newenvironment{rows}{\array{l}}{\endarray}
+\begin{document}
+$\begin{array}{cc}
+\mat{a&b\\c&d} & \begin{rows}x\\y\end{rows}\\
+\array{c}\text{\begin{tabular}{l}hello you\end{tabular}}\endarray & \array[t]{c}z\endarray
+\end{array}$
+\begin{align*}\mat{a&b}&=\mat{c&d}\end{align*}
+\end{document}

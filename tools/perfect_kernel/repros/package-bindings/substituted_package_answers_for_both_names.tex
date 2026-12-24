@@ -1,0 +1,25 @@
+% mechanism: a substituted load is ONE load under two names: the options go to the substitute, `\@ifpackageloaded` is true for the requested and for the
+%   replacing name, and a second `\usepackage` of the requested name reads nothing. A lookup that only swaps the file name leaves `\ver@units.sty` unset
+%   (later "is it loaded?" tests fail) or loads the file at each request.
+% witness: 2610.38972 (from the brief), 2405.03767 and 2406.18920 (`\declare@file@substitution{revtex4-1.cls}{revtex4-2.cls}` before aastex631: `\LoadClass` too); fewer than five papers in the census
+% oracle:  pdflatex 0 `!`: "Mine Q yes yes 1 load"
+% engines: rust MAIN1471 4 errors, `\mine` undefined, "yes no"
+% expect:  as TeX
+% status:  GREEN (FATENG)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<p>Mine Q yes yes 1 load</p>`
+\begin{filecontents*}[overwrite]{attsubst.sty}
+\ProvidesPackage{attsubst}
+\DeclareOption{q}{\def\Q{Q}}\ProcessOptions
+\ifx\cnt\undefined\newcount\cnt\fi \global\advance\cnt1
+\newcommand\mine{Mine}
+\end{filecontents*}
+\documentclass{article}
+\makeatletter
+\declare@file@substitution{units.sty}{attsubst.sty}
+\usepackage[q]{units}
+\usepackage{units}
+\begin{document}
+\mine{} \Q{} \@ifpackageloaded{units}{yes}{no} \@ifpackageloaded{attsubst}{yes}{no} \the\cnt{} load
+\end{document}

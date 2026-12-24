@@ -489,9 +489,11 @@ pub(crate) fn load() -> Result<()> {
       );
     }
   });
+  // It opens with an assignment, as latex.ltx:16550's `\let\@acol\@arrayacol` does: the look for `\omit` at a cell's head
+  // (tex.web §785) stops there, before `\ifmmode` is asked, which the cell's template is yet to make true (1911.00268).
   DefMacro!(
     "\\array[]{}",
-    r"\lx@array@text@open{#1}\let\@classz\@arrayclassz\@array@bindings[#1]{#2}\@@array[#1]{#2}\lx@begin@alignment"
+    r"\let\@classz\@arrayclassz\lx@array@text@open{#1}\@array@bindings[#1]{#2}\@@array[#1]{#2}\lx@begin@alignment"
   );
   DefMacro!(
     "\\endarray",

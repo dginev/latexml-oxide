@@ -40,6 +40,8 @@ LoadDefinitions!({
   Digest!("\\PassOptionsToClass{a4paper,twoside=false}{scrartcl}")?;
   ProcessOptions!();
   LoadClass!("scrartcl");
+  // ceurart.cls:2000
+  latexml_package::engine::latex_constructs::declare_body_notes_in_arabic()?;
   provide_over_base_class()?;
   RequirePackage!("amsmath");
   RequirePackage!("amssymb");

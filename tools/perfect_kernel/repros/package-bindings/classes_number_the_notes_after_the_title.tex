@@ -1,0 +1,18 @@
+% mechanism: `\maketitle` ends with `\gdef\thefootnote{\arabic{footnote}}` in interact.cls:261, IEEEtaes.cls:3430, ceurart.cls:2000,
+%   cas-common.sty:1782, pasa.cls:370 and vgtc.cls:894: a symbol in the preamble serves the title only.
+% witness: 1511.02959 (pasa); survey of 114 bound classes with eleven notes
+% oracle:  pdflatex 0 `!` (interact.cls from arXiv): notes 1 to 11
+% engines: rust MAIN1542 0 errors, marks "*", "†"…; the first round of this batch 2 errors a run-out note
+% expect:  0 errors; notes 1 to 11
+% status:  GREEN (FATENG)
+% row:     errors 0
+% row:     has `<note mark="1" role="footnote"`
+% row:     has `<note mark="11" role="footnote"`
+\documentclass{interact}
+\renewcommand\thefootnote{\fnsymbol{footnote}}
+\begin{document}
+\title{T}\author{\name{B. Author}}
+\maketitle
+\newcount\n
+\loop\ifnum\n<11 \advance\n1 T.\footnote{Note \the\n.} \repeat
+\end{document}

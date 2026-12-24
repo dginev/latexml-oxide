@@ -1,0 +1,21 @@
+% mechanism: control of titlesec_replaces_a_classs_section_wrapper: under `loadonly` titlesec stops before it takes the headings (titlesec.sty:1195, :1521),
+%   so mn2e.cls:609's `\section` still numbers the notes from the first section on.
+% witness: synthetic
+% oracle:  pdflatex 0 `!` (the class from arXiv): ⋆ 1 2 3
+% engines: rust the round before this the same; perl 1 2 3 4
+% expect:  0 errors; numbers from the first section on
+% status:  GREEN (FATENG), a control
+% row:     errors 0
+% row:     has `<note mark="⋆" role="footnote"`
+% row:     has `<note mark="1" role="footnote"`
+% row:     has `<note mark="2" role="footnote"`
+% row:     has `<note mark="3" role="footnote"`
+\documentclass{mn2e}
+\usepackage[loadonly]{titlesec}
+\begin{document}
+P.\footnote{Pre.}
+\section{One}
+A.\footnote{One.} B.\footnote{Two.}
+\subsection{Two}
+C.\footnote{Three.}
+\end{document}

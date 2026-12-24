@@ -6,6 +6,7 @@
 use std::cell::RefCell;
 
 use latexml_core::{
+  binding::file_substitution::pass_options_to_request,
   definition::{
     expandable::SpecialCall,
     origin::{DefinitionOrigin, with_origin},
@@ -439,19 +440,19 @@ pub(crate) fn load() -> Result<()> {
   // `\ProcessKeyOptions` reads them back with their braces intact.
   //
   // The raw record `\@raw@opt@<file>` keeps the argument tokens themselves
-  // (`pass_options_with_raw`, latex.ltx:18521-18525).
+  // (`pass_options_with_raw`, latex.ltx:18521-18525); a substituted name's options are its substitute's.
   DefPrimitive!("\\PassOptionsToPackage{}{}", sub[(options, name)] {
     let name_str = Expand!(name).to_string().replace(' ', "");
     let raw = raw_option_argument(options.clone())?;
     let opts = split_trim_options(&protected_xdef_options(options)?.untex());
-    pass_options_with_raw(&name_str, &package_extension()?, opts, raw)?;
+    pass_options_to_request(&name_str, &package_extension()?, opts, raw)?;
   });
 
   DefPrimitive!("\\PassOptionsToClass{}{}", sub[(options, name)] {
     let name_str = Expand!(name).to_string().replace(' ', "");
     let raw = raw_option_argument(options.clone())?;
     let opts = split_trim_options(&protected_xdef_options(options)?.untex());
-    pass_options_with_raw(&name_str, "cls", opts, raw)?;
+    pass_options_to_request(&name_str, "cls", opts, raw)?;
   });
 
   // Perl `latex_constructs.pool.ltxml`:

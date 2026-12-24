@@ -770,6 +770,16 @@ pub fn declare_title_marks_in_force() -> Result<()> {
   Ok(())
 }
 
+/// A class whose `\maketitle` ends with `\gdef\thefootnote{\arabic{footnote}}` (elsarticle.cls:836; pasa.cls:370,
+/// interact.cls:261), so a preamble's `\fnsymbol` is the title's alone (2207.07992, 1511.02959).
+pub fn declare_body_notes_in_arabic() -> Result<()> {
+  AddToMacro!(
+    "\\lx@maketitle@body",
+    "\\gdef\\thefootnote{\\arabic{footnote}}"
+  );
+  Ok(())
+}
+
 /// Does an `\@makefnmark` body print the mark (`\@thefnmark`, article.cls:206's `\rlap`; latex.ltx's `\hbox`), itself
 /// or through the macros it calls (scrextend's `\deffootnotemark{\textsuperscript{\thefootnotemark}}`,
 /// scrextend.sty:1746-1749)? The mark's macro is defined per note (`\@footnotemark`), so it is told by name.
@@ -1722,7 +1732,7 @@ pub(crate) fn numbered_footnote_mark(
   let mut tokens = TokenizeInternal!(r"\begingroup\c@footnote").unlist();
   tokens.extend(digits.clone().unlist());
   tokens.extend(TokenizeInternal!(r"\relax\thefootnote\endgroup").unlist());
-  digest(Tokens::new(tokens))
+  note_step::one_mark(|| digest(Tokens::new(tokens)))
 }
 
 /// The number a footnote's `[<n>]` gives (`given_footnote_number`).
@@ -2053,13 +2063,19 @@ pub fn make_note_tags(
     Ok(props)
   } else {
     // LaTeX steps a note with `\stepcounter\@mpfn` (latex.ltx:17649, :17675), not `\refstepcounter`.
-    let mut props = ref_step_counter(counter, false)?;
-    let mark = Stored::Digested(match mark_opt {
-      None => digest_text(Tokens!(T_CS!(s!("\\the{counter}"))))?,
-      Some(mark) => mark.clone(),
-    });
-    props.insert("mark", mark);
-    Ok(props)
+    note_step::one_mark(|| {
+      let mut props = if counter == "footnote" {
+        note_step::step_page_note()?
+      } else {
+        ref_step_counter(counter, false)?
+      };
+      let mark = match mark_opt {
+        None => digest_text(Tokens!(T_CS!(s!("\\the{counter}"))))?,
+        Some(mark) => mark.clone(),
+      };
+      props.insert("mark", Stored::Digested(mark));
+      Ok(props)
+    })
   }
 }
 
@@ -2070,9 +2086,9 @@ pub fn make_note_tags(
 /// mark, one of them in the title block — or neither printing a mark (`title_block_partner`) —, pair by the footnote
 /// counter value they stand for (`_fnvalue`, `footnote_pairing`): article's title block marks
 /// `\footnotemark[2]` "†" where a `\footnotetext[2]` after `\maketitle` prints "2" (2505.14146; pdflatex prints the
-/// two apart, the author pairs them), a class whose title marks are not known (siamltex: 1406.0089, 1503.07490), and
-/// `\fnsymbol`'s "∥" against `\@fnsymbol`'s "‖" for 6 (2002.11721). Either way a mark and a text on the two sides of
-/// a class's counter reset after `\maketitle` pair only as `same_count` admits. KNOWN_PERL_ERRORS #1060,
+/// two apart, the author pairs them), a class whose title marks are not known (siamltex: 1406.0089, 1503.07490);
+/// 2002.11721's sixth is "‖" on both sides since `\fnsymbol` reads `\@fnsymbol`. Either way a mark and a text on the
+/// two sides of a class's counter reset after `\maketitle` pair only as `same_count` admits. KNOWN_PERL_ERRORS #1060,
 /// OXIDIZED_DESIGN_DIVERGENCES #851.
 ///
 /// A mark in a footnote's text looks for no text (latex.ltx:17632-17637), so a copied text's marks end: 2302.13206 1805.05002
@@ -3076,17 +3092,6 @@ fn lx_read_and_change_case(
 }
 
 const PM_ORDINAL_SUFFICES: &[&str] = &["th", "st", "nd", "rd", "th", "th", "th", "th", "th", "th"];
-const FNSYMBOLS: &[&str] = &[
-  "*",
-  "\u{2020}",
-  "\u{2021}",
-  "\u{00A7}",
-  "\u{00B6}",
-  "\u{2225}",
-  "**",
-  "\u{2020}\u{2020}",
-  "\u{2021}\u{2021}",
-];
 
 //**********************************************************************
 // C.6 Displayed Paragraphs
@@ -12881,8 +12886,10 @@ fn makebox_alignment(key: &str) -> &'static str {
 // definition-ORDER snapshot, so the order is load-bearing (verified by a
 // bitwise dump diff at the split, 2026-09-03).
 mod bibcite_store;
+mod boxed_entries;
 pub(crate) mod copy_appendix;
 mod heading_number;
+mod note_step;
 mod picture_lets;
 pub use bibcite_store::bibcite_defines;
 mod sect01;

@@ -1,0 +1,20 @@
+% mechanism: most classes write `\thefootnote` with `\fnsymbol{footnote}`, and our `\fnsymbol` never looks at the class's `\@fnsymbol` (nor does Perl's,
+%   latex_constructs.pool.ltxml:3081; latex.ltx `\def\fnsymbol#1{\expandafter\@fnsymbol\csname c@#1\endcsname}`). So the plan's restart does not reach them: they
+%   run on through our table, whose marks 7 and 10 are both "**", and show marks the paper does not have.
+% witness: 0712.0944 (lms.cls:1747), 1712.07561 (qjmam.cls:511), 0710.1789 (svjour), 0710.5590 (jpconf)
+% oracle:  pdflatex 0 `!`: "A+ B++", next page "C+"
+% engines: rust MAIN1471 0 errors, marks "*", "†", "‡"; perl the same
+% expect:  the class's marks, the third note at "+" again
+% status:  GREEN (FATENG)
+% row:     errors 0
+% row:     count 2 `<note mark="+" role="footnote"`
+% row:     count 1 `<note mark="++" role="footnote"`
+\documentclass{article}
+\makeatletter
+\def\@fnsymbol#1{\ifcase#1\or +\or ++\else\@ctrerr\fi}
+\@addtoreset{footnote}{page}
+\renewcommand\thefootnote{\fnsymbol{footnote}}
+\makeatother
+\begin{document}
+A\footnote{One.} B\footnote{Two.}\newpage C\footnote{Three.}
+\end{document}

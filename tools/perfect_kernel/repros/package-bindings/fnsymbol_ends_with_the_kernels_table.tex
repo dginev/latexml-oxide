@@ -1,0 +1,13 @@
+% mechanism: `\fnsymbol` is latex.ltx's `\@fnsymbol` of the counter: nine marks, then "Counter too large".
+% witness: synthetic (neighbour of 0712.0944)
+% oracle:  pdflatex 1 `!` (Counter too large): "[‖] [∗∗] [] †"
+% engines: rust MAIN1542 0 errors, mark 6 "∥"; perl the same
+% expect:  TeX's marks, and its error for the tenth
+% status:  GREEN (FATENG)
+% row:     errors 1
+% row:     has `[‖] [**] []`
+\documentclass{article}
+\newcounter{c}
+\begin{document}
+\setcounter{c}{6}[\fnsymbol{c}] \setcounter{c}{7}[\fnsymbol{c}] \setcounter{c}{10}[\fnsymbol{c}] $\setcounter{c}{2}\fnsymbol{c}$
+\end{document}

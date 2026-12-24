@@ -1,0 +1,15 @@
+% mechanism: footmisc's `perpage` is `\MakePerPage{footnote}` (footmisc.sty:328-330): its sixteen symbols do not run out.
+% witness: 1907.00006 (`[perpage,symbol*]`), 0807.1434
+% oracle:  pdflatex 0 `!`, 18 pages, one note marked "∗" on each
+% engines: rust MAIN1542 0 errors, the marks of the kernel's table over again; perl arabic numbers
+% expect:  0 errors; footmisc's own marks (the tenth is "§§"), the seventeenth "*" again
+% status:  GREEN (FATENG)
+% row:     errors 0
+% row:     has `<note mark="§§" role="footnote" xml:id="footnote10">`
+% row:     has `<note mark="*" role="footnote" xml:id="footnote17">`
+\documentclass{article}
+\usepackage[perpage,symbol]{footmisc}
+\begin{document}
+\newcount\n
+\loop\ifnum\n<18 \advance\n1 T.\footnote{Note \the\n.}\newpage \repeat
+\end{document}

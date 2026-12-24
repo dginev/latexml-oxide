@@ -42,6 +42,7 @@ LoadDefinitions!({
   SetCounter!("secnumdepth", Number::new(4));
   declare_mn_page()?;
   RequirePackage!("mn2e_support");
+  mn2e_support_sty::declare_notes_by_symbol()?;
   // mn2e.cls:1184, :1207 (0711.3034's copy): its bibliography heading, "REFERENCES" with or without `usenatbib`, as
   // mnras.cls (mnras_cls.rs).
   RawTeX!(r"\renewcommand\refname{REFERENCES}");
