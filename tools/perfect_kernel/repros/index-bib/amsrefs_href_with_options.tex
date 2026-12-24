@@ -1,0 +1,14 @@
+% oracle:  pdflatex 0 `!`
+% engines: rust main links the whole value
+% expect:  the address of `\href[options]{URL}{text}` is the URL
+% row:     errors 0
+% row:     count 1 `id="10.1007/BFb0075584"`
+% row:     lacks `id="["`
+\documentclass{amsart}
+\usepackage{hyperref}
+\usepackage{amsrefs}
+\begin{document}
+\begin{bibdiv}\begin{biblist}
+\bib{A}{article}{author={Doe, A.}, title={T}, doi={\href[pdfnewwindow=true]{https://doi.org/10.1007/BFb0075584}{link}}, date={2012}}
+\end{biblist}\end{bibdiv}
+\end{document}

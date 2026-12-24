@@ -1,0 +1,27 @@
+% `\verb` reads its argument itself, as `\url` does: the characters in it are written as they stand (`er\_edge` printed
+% before), and a `\` in it escapes no brace (`\url{…\}`, `\path{…\}`: right before, and must stay).
+% witness: 2603.12241, 2603.26926, 2604.23751 (\verb), 2512.05406 (addresses with `\`)
+% oracle:  pdflatex + bibtex 0 `!`: "er_edge.pdf", "a_b&c#d", "http://a.org/b\", "See C:\dir\ here"
+% engines: rust MAIN1519 0 Errors, "er\_edge.pdf", "a\_b\&c\#d"
+% expect:  the `% html:` lines (the .bib is read in post, so the XML holds none of it): each entry's whole text;
+%          guard 06_cluster_bibliography::broken_bib_fields_stay_in_their_entries
+% status:  GREEN (BIBFIELD)
+% html:     errors 0
+% html:     warnings 0
+% html:     item 1 `A. Able (2001) First title. Note: At www.unige.ch/~k/er_edge.pdf and a_b&c#d here`
+% html:     item 2 `B. Bent (2001) Third title. Note: http://a.org/b\`
+% html:     item 3 `C. Cole (2001) Third title. Note: See C:\dir\ here`
+% html:     item 4 `Z. Zorn (2002) Second title. AJ 3, pp. 1.`
+\begin{filecontents*}[overwrite]{bibfieldverbatimarguments.bib}
+@misc{one, author="Able, A.", title="First title", year=2001, howpublished={At \verb+www.unige.ch/~k/er_edge.pdf+ and \verb*|a_b&c#d| here}}
+@misc{onf, author="Bent, B.", title="Third title", year=2001, howpublished={\url{http://a.org/b\}}}
+@misc{ong, author="Cole, C.", title="Third title", year=2001, howpublished={See \path{C:\dir\} here}}
+@article{zlast, author="Zorn, Z.", title="Second title", journal="AJ", year=2002, volume=3, pages="1"}
+\end{filecontents*}
+\documentclass{article}
+\usepackage{url}
+\begin{document}
+\nocite{*}
+\bibliographystyle{plain}
+\bibliography{bibfieldverbatimarguments}
+\end{document}

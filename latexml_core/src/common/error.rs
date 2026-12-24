@@ -335,6 +335,15 @@ pub fn emit_record(status: LogStatus, target: &str, message: &str) {
     IGNORED_RECORDS.set(tally);
     return;
   }
+  // (an undefined name in a `.bib` field: `stomach::digesting_bib_field`)
+  let status = match status {
+    LogStatus::Error
+      if target.starts_with("undefined:") && crate::stomach::digesting_bib_field() =>
+    {
+      LogStatus::Warning
+    },
+    status => status,
+  };
   // After any Fatal, Error records are dropped, neither logged nor counted (Perl `Fatal` sets
   // `$LaTeXML::IGNORE_ERRORS = 1` after `hardYankProcessing`, Common/Error.pm L315; `Error` returns at L362).
   // Perl dies at the Fatal; our recovery keeps converting, so what still reaches this gate is teardown noise:

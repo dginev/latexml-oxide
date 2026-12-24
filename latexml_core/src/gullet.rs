@@ -687,28 +687,32 @@ pub fn abandon_argument_at_par(par: Token, inserted: bool) {
 /// §395): a right brace met while a macro's arguments are read, delimited or not.
 #[inline]
 pub fn is_extra_brace_in_argument(token: &Token) -> bool {
-  token.get_catcode() == Catcode::END
-    && scanner_status() == ScannerStatus::Matching
-    && !brace_taken_in_bib_field()
+  token.get_catcode() == Catcode::END && scanner_status() == ScannerStatus::Matching
 }
 
 /// Bound while a `.bib` is digested (latexml_engine bibtex.rs `{bibtex@bibliography}`), to each `{bib@entry}`'s key.
 pub const BIB_FIELD_DATA: &str = "lx@bib@field@data";
 
-/// In a `.bib` field ([`BIB_FIELD_DATA`]) a `}` met by an argument scan is taken as the argument, as Perl's readArg
-/// does (Gullet.pm:732), with a Warning: a field is data arXiv's build never reads (OXIDIZED_DESIGN_DIVERGENCES #1335).
+/// Whether `brace`, a `}` met by a macro's argument scan, ends the argument in a `.bib` field ([`BIB_FIELD_DATA`]): put
+/// back as tex.web §395 does, with a Warning and no `\par`. Taken as the argument (Perl's readArg, Gullet.pm:732) it was
+/// the field's own (2604.15902 `\killpunct}`; OXIDIZED_DESIGN_DIVERGENCES #1335). A call cut a second time at one place
+/// makes no progress and is abandoned as in TeX ([`insert_par_at_extra_brace`]).
 #[cold]
-fn brace_taken_in_bib_field() -> bool {
+fn brace_ends_bib_argument(brace: Token) -> bool {
   let Some(key) = lookup_value(BIB_FIELD_DATA) else {
     return false;
   };
-  let cs = gullet!().warning_index;
-  let cs = cs.map(|cs| cs.to_string()).unwrap_or_default();
+  let call = gullet!().warning_index;
+  if !crate::stomach::note_cut_bib_argument(call, get_locator()) {
+    return false;
+  }
+  let cs = call.map(|cs| cs.to_string()).unwrap_or_default();
+  unread_one(brace);
   Warn!(
     "malformed",
     "}",
     s!(
-      "Argument of {cs} has an extra }} in a field of bibliography entry '{key}'; the }} is taken as the argument"
+      "Argument of {cs} has an extra }} in a field of bibliography entry '{key}'; the argument ends before it"
     )
   );
   true
@@ -3962,6 +3966,9 @@ pub fn read_until(delim: &Tokens) -> Result<Option<Tokens>> {
         return Ok(Some(Tokens!()));
       }
       if is_extra_brace_in_argument(&token) {
+        if brace_ends_bib_argument(token) {
+          return Ok(Some(Tokens::new(tokens)));
+        }
         inserted = Some(insert_par_at_extra_brace(token)?);
         continue;
       }
@@ -4025,6 +4032,10 @@ pub fn read_until(delim: &Tokens) -> Result<Option<Tokens>> {
           return Ok(Some(Tokens!()));
         }
         if is_extra_brace_in_argument(&token) {
+          if brace_ends_bib_argument(token) {
+            tokens.extend(ring);
+            return Ok(Some(Tokens::new(tokens)));
+          }
           let par = insert_par_at_extra_brace(token)?;
           // A delimiter starting with `\par` takes the inserted one and meets the `}` again: TeX loops to its error cap;
           // the second `}` ends the call.
@@ -4149,6 +4160,9 @@ pub fn read_until_brace() -> Result<Option<Tokens>> {
       },
       // The `\par` inserted at a `}` is no `{`: it ends the call (§395).
       Some(token) if is_extra_brace_in_argument(&token) => {
+        if brace_ends_bib_argument(token) {
+          break;
+        }
         abandon_argument_at_par(insert_par_at_extra_brace(token)?, true);
         return Ok(None);
       },
@@ -4814,6 +4828,9 @@ pub fn read_arg_or_none(expansion_level: ExpansionLevel) -> Result<Option<Tokens
     // A `}` is no undelimited macro argument (tex.web §395; Perl's readArg takes it, Gullet.pm:732), and the `\par`
     // inserted for it ends the call. Witness 1012.2852.
     Some(token) if is_extra_brace_in_argument(&token) => {
+      if brace_ends_bib_argument(token) {
+        return Ok(Some(Tokens!()));
+      }
       abandon_argument_at_par(insert_par_at_extra_brace(token)?, true);
       Ok(Some(Tokens!()))
     },
@@ -4894,6 +4911,9 @@ fn read_delimited_balanced_in(
       abandon_argument_at_par(tok, was_inserted);
       return Ok((Tokens::new(toks), false));
     } else if as_argument && is_extra_brace_in_argument(&tok) {
+      if brace_ends_bib_argument(tok) {
+        return Ok((Tokens::new(toks), true));
+      }
       inserted = Some(insert_par_at_extra_brace(tok)?);
       continue;
     } else if tok == *open {

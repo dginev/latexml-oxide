@@ -1,0 +1,18 @@
+% oracle:  pdflatex 0 `!`
+% engines: perl and rust main link to `https://dx.doi.org/https%3A//doi.org/10.1145/3579522`, which no resolver knows
+% expect:  a DOI is linked once, whatever resolver or label the author wrote before it; another address is its own link
+% row:     errors 0
+% row:     warnings 0
+% row:     count 3 `href="https://dx.doi.org/10.1145/3579522"`
+% row:     count 1 `href="http://hdl.handle.net/2065/29115"`
+% row:     lacks `%3A`
+\documentclass{amsart}
+\usepackage{amsrefs}
+\begin{document}
+\begin{bibdiv}\begin{biblist}
+\bib{A}{article}{author={Doe, A.}, title={T}, doi={https://doi.org/10.1145/3579522}, date={2012}}
+\bib{B}{article}{author={Doe, B.}, title={U}, doi={doi:10.1145/3579522}, date={2012}}
+\bib{C}{article}{author={Doe, C.}, title={V}, doi={http://doi.acm.org/10.1145/3579522}, date={2012}}
+\bib{D}{article}{author={Doe, D.}, title={W}, doi={http://hdl.handle.net/2065/29115}, date={2012}}
+\end{biblist}\end{bibdiv}
+\end{document}

@@ -1,0 +1,22 @@
+% An undefined name in a `.bib` field is a Warning, its text kept: arXiv's build runs no bibtex, and the style may print
+% neither field (OXIDIZED_DESIGN_DIVERGENCES #1335).
+% witness: 2511.05248 (\ndash, \lt), 2608.20753 (\ua), 2608.13432 (\apjl), 2601.09789 (\textbackslashv)
+% oracle:  pdflatex + bibtex 0 `!` (plain.bst prints neither field of an @article)
+% engines: rust MAIN1519 4 Errors
+% expect:  the `% html:` lines (the .bib is read in post, so the XML holds none of it): each entry's whole text;
+%          guard 06_cluster_bibliography::broken_bib_fields_stay_in_their_entries
+% status:  GREEN (BIBFIELD)
+% html:     errors 0
+% html:     warnings 4
+% html:     item 1 `A. Able (2001) First title. ApJ. Note: \ndash6 {foo} in`
+% html:     item 2 `Z. Zorn (2002) Second title. AJ 3, pp. 1.`
+\begin{filecontents*}[overwrite]{bibfieldundefinedname.bib}
+@article{one, author="Able, A.", title="First title", journal="ApJ", year=2001, annote="\ndash 6 \begin{foo} in \end{foo} \ifnosuch a\fi", publisher="Wiley \nosuchthing Press"}
+@article{zlast, author="Zorn, Z.", title="Second title", journal="AJ", year=2002, volume=3, pages="1"}
+\end{filecontents*}
+\documentclass{article}
+\begin{document}
+\nocite{*}
+\bibliographystyle{plain}
+\bibliography{bibfieldundefinedname}
+\end{document}

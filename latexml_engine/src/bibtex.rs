@@ -33,6 +33,10 @@ use rustc_hash::FxHashSet;
 
 use crate::prelude::*;
 
+mod field_bounds;
+mod identifier;
+use identifier::{identifier_data, identifier_in_markup, url_in_markup};
+
 // Note: do NOT add `use std::collections::HashMap` here. The
 // `DefConstructor!(... literal-template)` proc-macro expansion
 // references an unqualified `HashMap` and expects the
@@ -353,19 +357,32 @@ const BIB_DATA_CARET: &str = "\\textasciicircum{}";
 ///
 /// An UNMATCHED `$` is data too, and gets the same treatment — see
 /// [`demote_unmatched_dollars`].
-fn escape_bib_data_specials(value: &str) -> String {
+fn escape_bib_data_specials(value: &str) -> String { scan_bib_data(value, false).text }
+
+/// [`escape_bib_data_specials`]'s text with what was found on the way. `read_once`: the value goes to TeX as text, so
+/// its `\verb` reads its own argument; a title or name is tokenized first.
+fn scan_bib_data(value: &str, read_once: bool) -> BibDataScan {
   // Pass 1 measures the `$` toggles; pass 2 emits, demoting the ones that
   // cannot be math delimiters. Running the same scanner twice, rather than
   // writing a second one, is what keeps the (subtle) skip rules in one place.
   // A `.bib`'s field only (`BIB_FIELD_DATA`): a biber `.bbl` is document text pdflatex reads, and keeps TeX's reading.
   let lenient = lookup_value(BIB_FIELD_DATA).is_some();
-  let toggles = scan_bib_data_specials(value, &[], lenient).1;
-  let demote = demote_unmatched_dollars(&toggles);
-  let (out, _, undisplayed) = scan_bib_data_specials(value, &demote, lenient);
+  let scan = |value: &str| {
+    let demote =
+      demote_unmatched_dollars(&scan_bib_data_specials(value, &[], lenient, read_once).toggles);
+    scan_bib_data_specials(value, &demote, lenient, read_once)
+  };
+  let scan = match scan(value) {
+    broken if broken.unbalanced => BibDataScan {
+      unbalanced: true,
+      ..scan(&field_bounds::mend_escaped_braces(value))
+    },
+    whole => whole,
+  };
   // Once per entry and value: `\bib@@title` escapes the raw title again after `\ProcessBibTeXEntry` did.
   let key = current_bib_key().unwrap_or_default();
   let seen = s!("lx@bib@undisplayed {key} {value}");
-  if undisplayed && lookup_value(&seen).is_none() {
+  if scan.undisplayed && lookup_value(&seen).is_none() {
     assign_value(&seen, true, Scope::Global);
     Warn!(
       "expected",
@@ -375,7 +392,7 @@ fn escape_bib_data_specials(value: &str) -> String {
       )
     );
   }
-  out
+  scan
 }
 
 /// Does the `$$` just read (`chars` after it) open a display TeX closes, its next `$` doubled? A Google Scholar title's
@@ -449,15 +466,20 @@ fn demote_unmatched_dollars(toggles: &[bool]) -> Vec<usize> {
 
 /// The shared scanner behind [`escape_bib_data_specials`].
 ///
-/// Returns the escaped text plus, per `$`-toggle in order, whether it is
-/// immediately followed by an ASCII digit. Toggles whose ordinal is in `demote`
-/// are emitted as the literal `\$` and do NOT flip math mode.
+/// Toggles whose ordinal is in `demote` are emitted as the literal `\$` and do
+/// NOT flip math mode. A `lenient` (`.bib`) value comes out balanced for TeX
+/// ([`field_bounds::mend_escaped_braces`] first): a `}` too many goes (tex.web
+/// §1068), a missing one is added at the end, and a last single `\` goes, for it
+/// would escape the `}` we write after the value (2604.18778).
 fn scan_bib_data_specials(
   value: &str,
   demote: &[usize],
   lenient: bool,
-) -> (String, Vec<bool>, bool) {
+  read_once: bool,
+) -> BibDataScan {
   let mut undisplayed = false;
+  let mut depth = 0usize;
+  let mut unbalanced = false;
   let mut out = String::with_capacity(value.len() + 8);
   let mut toggles: Vec<bool> = Vec::new();
   let mut chars = value.chars().peekable();
@@ -485,6 +507,8 @@ fn scan_bib_data_specials(
             out.push_str(&word);
             if VERBATIM_ARG_COMMANDS.contains(&word.as_str()) {
               copy_balanced_group(&mut chars, &mut out);
+            } else if read_once && word == "verb" {
+              copy_verb_argument(&mut chars, &mut out);
             }
           },
           // A control SYMBOL. Copy the pair. This one arm is the whole of the
@@ -499,6 +523,10 @@ fn scan_bib_data_specials(
               ')' | ']' => in_math = false,
               _ => {},
             }
+          },
+          None if lenient => {
+            unbalanced = true;
+            out.pop();
           },
           None => {},
         }
@@ -572,6 +600,15 @@ fn scan_bib_data_specials(
           in_math = !in_math;
         }
       },
+      '}' if lenient && depth == 0 => unbalanced = true,
+      '{' | '}' => {
+        depth = if c == '{' {
+          depth + 1
+        } else {
+          depth.saturating_sub(1)
+        };
+        out.push(c);
+      },
       // Before the generic arm, and deliberately: `\^` is the circumflex
       // accent, so the generic `\` + character escape would render `^o` as "ô".
       // See [`BIB_DATA_CARET`].
@@ -583,7 +620,44 @@ fn scan_bib_data_specials(
       _ => out.push(c),
     }
   }
-  (out, toggles, undisplayed)
+  if lenient && depth > 0 {
+    unbalanced = true;
+    out.extend(std::iter::repeat_n('}', depth));
+  }
+  BibDataScan {
+    text: out,
+    toggles,
+    undisplayed,
+    unbalanced,
+  }
+}
+
+/// What [`scan_bib_data_specials`] made of a value.
+struct BibDataScan {
+  text:        String,
+  /// Per `$` toggle in order, whether an ASCII digit follows it at once.
+  toggles:     Vec<bool>,
+  /// A `$$` was read as an empty formula ([`display_closes`]).
+  undisplayed: bool,
+  /// The value's braces did not balance for TeX, or it ended in a single `\`; `text` is mended.
+  unbalanced:  bool,
+}
+
+/// Copy `\verb`'s argument through untouched: a `*` or none, then all from one character to its next (latex.ltx
+/// `\@sverb`). `\verb+er_edge+` printed `er\_edge` (2603.12241, 2603.26926, 2604.23751).
+fn copy_verb_argument(chars: &mut std::iter::Peekable<std::str::Chars>, out: &mut String) {
+  if let Some(star) = chars.next_if_eq(&'*') {
+    out.push(star);
+  }
+  // (an unclosed `\verb` takes no argument: the rest of the value is read as data)
+  let Some(&delimiter) = chars.peek() else {
+    return;
+  };
+  if chars.clone().skip(1).any(|c| c == delimiter) {
+    out.extend(chars.next());
+    out.extend(chars.by_ref().take_while(|&c| c != delimiter));
+    out.push(delimiter);
+  }
 }
 
 /// Control words that read their own next argument as DATA, so the escaper must
@@ -643,18 +717,31 @@ fn copy_balanced_group(chars: &mut std::iter::Peekable<std::str::Chars>, out: &m
 /// L684/L750-783 `crossref`/`doi`/`isbn`/`issn`/`lccn`/`pii` **Semiverbatim**),
 /// and this reads that declaration back off the definition instead of keeping a
 /// second copy of the list that could drift from it.
-fn bib_field_source(key: &str, field: &str, value: &str, handler: &Rc<dyn Definition>) -> String {
+fn bib_field_source(
+  key: &str,
+  field: &str,
+  value: &str,
+  handler: &Rc<dyn Definition>,
+) -> Result<String> {
   let first = handler
     .get_parameters()
     .and_then(|params| params.get_parameters().first());
-  match first {
+  Ok(match first {
     Some(p) if reads_field_raw(p) && with(p.name, |name| name != "Verbatim") => {
-      identifier_data(&raw_field_data(key, field, value))
+      identifier_in_markup(identifier_data(&raw_field_data(key, field, value)))?
     },
-    Some(p) if reads_field_raw(p) && uses_field(handler) => raw_field_data(key, field, value),
+    Some(p) if reads_field_raw(p) && uses_field(handler) => {
+      url_in_markup(raw_field_data(key, field, value))?
+    },
     Some(p) if reads_field_raw(p) => value.to_string(),
-    _ => escape_bib_data_specials(value),
-  }
+    _ => {
+      let scan = scan_bib_data(value, true);
+      if scan.unbalanced {
+        field_bounds::warn_unbalanced(key, field, value);
+      }
+      scan.text
+    },
+  })
 }
 
 /// Does `handler` digest the field it reads — a constructor, or a macro whose expansion holds its parameter — rather
@@ -701,33 +788,6 @@ pub fn warn_dropped_control(what: &str, first: char) {
       u32::from(first)
     )
   );
-}
-
-/// An identifier field's value (`doi`, `isbn`, `issn`, `lccn`, `pii`, `crossref`: the `Semiverbatim` handlers) as
-/// the identifier itself: TeX's escapes and grouping braces are not part of it. BibTeX counts every brace, escaped or
-/// not, so MathSciNet's DOI `10.1007/978-3-642-29849-3\{_}10` (its `url` reads `…3_10`) is balanced for BibTeX — but
-/// the `Semiverbatim` reader takes `\{` for a control symbol, and the `}` after `_` ended the argument, a stray `}`
-/// in the entry (2601.01900, 2511.01040, 2601.01772; 74 papers, all 2511+). An escape's backslash (`\_`, `\{`, `\&`)
-/// and every brace are dropped, so `\{_}`, `{\_}` and `\_` all read `_`. A value holding a control word is markup
-/// around the identifier (`\href{https://doi.org/…}{…}`, `\url{…}`; `href_semiverbatim_loop`) and is passed as it is.
-/// `url` (`Verbatim`) keeps its characters. Guard: `06_cluster_bibliography::bib_doi_with_escaped_brace`.
-fn identifier_data(value: &str) -> String {
-  let mut rest = value.chars().peekable();
-  while let Some(c) = rest.next() {
-    if c == '\\' && rest.peek().is_some_and(|next| next.is_ascii_alphabetic()) {
-      return value.to_string();
-    }
-  }
-  let mut out = String::with_capacity(value.len());
-  let mut chars = value.chars().peekable();
-  while let Some(c) = chars.next() {
-    match c {
-      '\\' if chars.peek().is_some_and(|next| !next.is_ascii_alphabetic()) => {},
-      '{' | '}' => {},
-      _ => out.push(c),
-    }
-  }
-  out
 }
 
 /// Whether `p` consumes its argument's characters as data rather than as TeX.
@@ -2701,10 +2761,14 @@ LoadDefinitions!({
   properties => sub[args] {
     let raw = args[0].as_ref().map(|a| a.to_string()).unwrap_or_default();
     let id = process_identifier(&raw);
-    // Percent-encode `[^0-9a-zA-Z./\-+]` chars for the URL.
-    let mut href = String::from("https://dx.doi.org/");
+    // Percent-encode `[^0-9a-zA-Z./\-+]` chars for the URL. An address that holds no DOI (`http://hdl.handle.net/…`)
+    // is its own link.
+    let is_address = id.contains("://");
+    let mut href = String::from(if is_address { "" } else { "https://dx.doi.org/" });
     for c in id.chars() {
-      if c.is_ascii_alphanumeric() || matches!(c, '.' | '/' | '-' | '+') {
+      let keeps = matches!(c, '.' | '/' | '-' | '+')
+        || (is_address && matches!(c, ':' | '?' | '#' | '&' | '=' | '%' | '~' | '_'));
+      if c.is_ascii_alphanumeric() || keeps {
         href.push(c);
       } else {
         let mut buf = [0u8; 4];
@@ -2951,9 +3015,7 @@ LoadDefinitions!({
     // Handler names carry `@`, which is catcode-OTHER under the standard
     // table a Mouth reads with, so — exactly as Perl does — they are
     // invoked through `\csname ...\endcsname` rather than written bare.
-    let mut lines: Vec<String> = Vec::new();
-    // `\begin{bib@entry}{<type>}{<key>}`
-    lines.push(format!("\\begin{{bib@entry}}{{{}}}{{{}}}", resolved_type, key));
+    let mut fields: Vec<(&str, String)> = Vec::new();
 
     // Dispatch each field via the most specific handler. Perl L147-157.
     for (field, value) in entry.raw_fields.iter() {
@@ -2974,27 +3036,32 @@ LoadDefinitions!({
       let value = &undouble_escaped_ampersand(value);
       match handler {
         Some((h, def)) => {
-          let v = bib_field_source(&key, field, value, &def);
-          lines.push(format!("\\csname {}\\endcsname{{{}}}", &h[1..], v));
+          let v = bib_field_source(&key, field, value, &def)?;
+          fields.push((field, format!("\\csname {}\\endcsname{{{}}}", &h[1..], v)));
         },
         None => {
           // Fallback per Perl L157: `\bib@field@default@default{field}{value}`.
           // Both of its slots are `Verbatim`, so the value is passed raw — the
           // same rule `bib_field_source` applies, reached without a lookup.
-          lines.push(format!(
+          fields.push((field, format!(
             "\\csname bib@field@default@default\\endcsname{{{}}}{{{}}}",
             field, value
-          ));
+          )));
         },
       }
     }
 
     // Dispatch complete macros (Perl L158-164).
     for cs_name in entry_hooks(&resolved_type, &origtype, "complete")? {
-      lines.push(format!("\\csname {}\\endcsname", &cs_name[1..]));
+      fields.push(("derived", format!("\\csname {}\\endcsname", &cs_name[1..])));
     }
 
-    // `\end{bib@entry}`
+    if lookup_value(BIB_FIELD_DATA).is_some() {
+      return Ok(field_bounds::entry_in_bounds(&resolved_type, &key, fields));
+    }
+    // `\begin{bib@entry}{<type>}{<key>}` … `\end{bib@entry}`
+    let mut lines: Vec<String> = vec![format!("\\begin{{bib@entry}}{{{resolved_type}}}{{{key}}}")];
+    lines.extend(fields.into_iter().map(|(_, line)| line));
     lines.push("\\end{bib@entry}".to_string());
 
     // Release the entry borrow before handing control to the gullet.
@@ -3049,6 +3116,13 @@ LoadDefinitions!({
     Ok(Tokens!())
   });
 
+  // One field of a `.bib` entry, digested in bounds of its own (`bibtex/field_bounds.rs`). The `\relax` takes the line's
+  // end, a space inside what the field left open.
+  DefPrimitive!("\\lx@bib@field{}{}", sub[args] {
+    let (field, line) = (args[0].to_string(), s!("{}\\relax", args[1]));
+    digest_bib_field(Mouth::new(&line, None)?.with_bib_data_literals(), &field)
+  });
+
   // `{bib@entry}` environment — Perl L185-190. Wraps an entry's
   // dispatched contents in `<ltx:bibentry>`, sets the auto-id via
   // `RefStepCounter('@bibitem')`, and snapshots the key on the
@@ -3099,11 +3173,12 @@ LoadDefinitions!({
   // `<ltx:bib-title>` / `<ltx:bib-note>`.
   // Witnesses: 2605.03313 (7 errors), 2605.03693 (7), 2605.11080 (1).
   //
-  // A `.bib` is data arXiv's build never reads (pdflatex, no bibtex; DG 2026-12-19), so digesting its fields adds no TeX
-  // error (OXIDIZED_DESIGN_DIVERGENCES #1335). While `BIB_FIELD_DATA` is bound, an argument scan meeting a `}` takes it
-  // with a Warning (gullet.rs; `G{\"}unther`, 2605.18416); a field's `$$x^2$$` stays a display (#1284), and a `$$` TeX
-  // never closes is an empty formula (`display_closes`; `$$$\backslash$Lambda $$`, 2605.03831). A biber `.bbl`'s entries
-  // (biblatex_sty.rs) are document text pdflatex reads, and keep TeX's errors.
+  // A `.bib` is data arXiv's build never reads (pdflatex, no bibtex; DG 2026-12-19), so digesting its fields adds no
+  // TeX error (OXIDIZED_DESIGN_DIVERGENCES #1335). While `BIB_FIELD_DATA` is bound, an argument scan meeting a `}` ends
+  // before it with a Warning (gullet.rs; `G{\"}unther`, 2605.18416); each field is digested in bounds of its own; a
+  // field's `$$x^2$$` stays a display (#1284), and a `$$` TeX never closes is an empty formula (`display_closes`;
+  // `$$$\backslash$Lambda $$`, 2605.03831). A biber `.bbl`'s entries (biblatex_sty.rs) are document text pdflatex
+  // reads, and keep TeX's errors.
   DefEnvironment!("{bibtex@bibliography}",
   "<ltx:bibliography xml:id='#id' \
      bibstyle='#bibstyle' citestyle='#citestyle' sort='#sort'>\
@@ -3889,6 +3964,36 @@ mod tests {
       identifier_data(r"\href{https://doi.org/10.1/x}{10.1/x}"),
       r"\href{https://doi.org/10.1/x}{10.1/x}"
     );
+  }
+
+  #[test]
+  fn an_identifier_loses_the_resolver_before_it() -> Result<()> {
+    for value in [
+      "10.1145/3579522",
+      "https://doi.org/10.1145/3579522",
+      "http://dx.doi.org/10.1145/3579522",
+      "https://www.doi.org/10.1145/3579522",
+      "doi.org/10.1145/3579522",
+      "doi:10.1145/3579522",
+      "DOI: 10.1145/3579522",
+      "http://doi.acm.org/10.1145/3579522",
+      "https://doi-org.proxy.example.edu/10.1145/3579522",
+    ] {
+      assert_eq!(
+        identifier_in_markup(value.to_string())?,
+        "10.1145/3579522",
+        "{value}"
+      );
+    }
+    // no resolver before it: a DOI whose suffix looks like one, a handle, an ISBN
+    for value in [
+      "10.1000/10.1234/a",
+      "http://hdl.handle.net/2065/29115",
+      "978-3-16-148410-0",
+    ] {
+      assert_eq!(identifier_in_markup(value.to_string())?, value);
+    }
+    Ok(())
   }
 
   #[test]

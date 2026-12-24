@@ -1,0 +1,39 @@
+% BibTeX counts every brace, TeX none behind a `\`: `{\\\}` opens a group no `}` closes, `S\{o}ren` closes one too many,
+% and a value or entry type that ends in `\` escapes the `}` we write after it. The value is balanced before it is read.
+% witness: 2601.12181, 2608.15503, 2609.23159 (`{\\\}`), 2606.23909 (author), 2605.02316, 2603.05631 (`\{`), 2604.18778,
+%          2512.04098, 2512.19763 (final `\`), 2607.15223 (`@MISC\{key,`), 2511.17924 (crossref), 2511.13605 (`#`)
+% oracle:  pdflatex + bibtex 4 `!`, the words of every entry printed: "S{oren Able, J{”org Kuss", "Fast waveforms
+%          using }surrogate models"
+% engines: rust MAIN1519 37 Errors, entries lose journal, year and names; perl 4 Errors on the final `\` alone
+% expect:  the `% html:` lines (the .bib is read in post, so the XML holds none of it): each entry's whole text;
+%          guard 06_cluster_bibliography::broken_bib_fields_stay_in_their_entries
+% status:  GREEN (BIBFIELD)
+% html:     errors 0
+% html:     warnings 10
+% html:     item 1 `A. Able and C. Cole (2001) Local projections. ApJ.`
+% html:     item 2 `A. Able (2001) First title.`
+% html:     item 3 `A. Able (2001) Magnetic fields in fireballs}. ApJ.`
+% html:     item 4 `A. Able (2001) Third title. See 8,`
+% html:     item 5 `S{oren Able, J{”org Kuss, and D. Doe (2001) Arm with {AA diffuse {a bands. ApJ.`
+% html:     item 6 `B. Bent (2001) Fast waveforms using } surrogate models. Astro } J.Suppl.`
+% html:     item 7 `B. Bent (2001) Fourth title. See 8,`
+% html:     item 8 `(2001) Proceedings of x. } ACM }. Cited by: 4, 7.`
+% html:     item 9 `Z. Zorn (2002) Second title. AJ 3, pp. 1.`
+\begin{filecontents*}[overwrite]{bibfieldbracescountforbibtex.bib}
+@string{broken = "Astro {\\\} J."}
+@article{one, author="Able, A.", title={{Magnetic fields in fireballs\}}, journal="ApJ", year=2001}
+@article{onf, author="Bent, B.", title={Fast Waveforms Using{\\\} Surrogate Models}, journal=broken # "Suppl.", year=2001}
+@article{ong, author={Able, S\{o}ren and Kuss, J\{"}org and Doe, D.}, title={Arm with {\{AA}} Diffuse $\{a}$ Bands}, journal="ApJ", year=2001}
+@article{onh, author={Able, A. and Cole, C.\}, title={Local Projections\}, journal="ApJ", year={2001\}}
+@misc\{oni, author="Able, A.", title="First title", year=2001}
+@inproceedings{onj, author="Able, A.", title="Third title", crossref="qconf"}
+@inproceedings{onk, author="Bent, B.", title="Fourth title", crossref="qconf"}
+@proceedings{qconf, title="Proceedings of X", booktitle="Proceedings of X", publisher={{\\\} ACM {\\\}}, year=2001}
+@article{zlast, author="Zorn, Z.", title="Second title", journal="AJ", year=2002, volume=3, pages="1"}
+\end{filecontents*}
+\documentclass{article}
+\begin{document}
+\nocite{*}
+\bibliographystyle{plain}
+\bibliography{bibfieldbracescountforbibtex}
+\end{document}

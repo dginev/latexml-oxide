@@ -1,0 +1,34 @@
+% A macro at the end of a `.bib` field finds the field's `}` where its argument should be. Taken as the argument, the
+% group never closed and the field took in every later one. The `}` is put back and the argument is empty; a macro that
+% comes back to the same `}` (`\tailcall`, mhchem's loop over `\ce${…}`) is abandoned as in TeX.
+% witness: 2604.15902, 2611.32403, 2609.40067 (\killpunct), 2608.29993 (\eatdot), 2512.01752 (note={\noop}), 2611.17827
+%          (year={\noyear}), 2608.20753 (`Kov{\a}cs`), 2608.21316 (`$\ce${LaCuO2.5}$`)
+% oracle:  pdflatex + bibtex 0 `!` for one and two (the macro eats the style's full stop); 4 for three, 2 for four
+% engines: rust MAIN1519 16 Errors, entry one holds its raw .bib source; perl keeps the entries, \killpunct unknown to it
+% expect:  the `% html:` lines (the .bib is read in post, so the XML holds none of it): each entry's whole text;
+%          guard 06_cluster_bibliography::broken_bib_fields_stay_in_their_entries
+% status:  GREEN (BIBFIELD)
+% html:     errors 0
+% html:     warnings 12
+% html:     item 1 `A. Able (2001) Are networks miscalibrated? ApJ. Note: In press`
+% html:     item 2 `B. Bent () Open models. ApJ. Note:`
+% html:     item 3 `D. Dell (2001) Round us. ApJ.`
+% html:     item 4 `C. Kovcs (2001) Tail [b]. ApJ [].`
+% html:     item 5 `Z. Zorn (2002) Second title. AJ 3, pp. 1.`
+\begin{filecontents*}[overwrite]{bibfieldcutsanargument.bib}
+@preamble{ "\newcommand{\noop}[1]{}" }
+@article{one, author="Able, A.", title={Are networks miscalibrated? \killpunct}, journal="ApJ", year=2001, note={In press\killpunct}}
+@article{onf, author="Bent, B.", title={Open models\noop}, journal="ApJ", year={\noop}, note={\noop}}
+@article{ong, author="Kov{\a}cs, C.", title={Tail \upto b}, journal={ApJ \upto}, year=2001}
+@article{onh, author="Dell, D.", title={Round {\tailcall and on} us}, journal="ApJ", year=2001}
+@article{zlast, author="Zorn, Z.", title="Second title", journal="AJ", year=2002, volume=3, pages="1"}
+\end{filecontents*}
+\documentclass{article}
+\newcommand{\killpunct}[1]{}
+\def\upto#1.{[#1]}
+\newcommand{\tailcall}[1]{\tailcall}
+\begin{document}
+\nocite{*}
+\bibliographystyle{plain}
+\bibliography{bibfieldcutsanargument}
+\end{document}

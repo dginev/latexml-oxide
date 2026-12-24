@@ -26,7 +26,7 @@ fn pasj_bibitem_label_is_data() {
   assert_eq!(warning_count(&log), 1, "{log}");
   assert!(
     log.contains(
-      "Argument of \\lxaccentu has an extra } in a field of bibliography entry 'Endres16'; the } is taken as the argument"
+      "Argument of \\lxaccentu has an extra } in a field of bibliography entry 'Endres16'; the argument ends before it"
     ),
     "{log}"
   );
@@ -72,7 +72,7 @@ fn pasj_bibitem_label_cited_before_keeps_the_cite_errors() {
   assert_eq!(
     accent_diagnostics(&log),
     [
-      "Warning:malformed:} Argument of \\lxaccentu has an extra } in a field of bibliography entry 'a'; the } is taken as the argument",
+      "Warning:malformed:} Argument of \\lxaccentu has an extra } in a field of bibliography entry 'a'; the argument ends before it",
       "Error:unexpected:} Argument of \\lxaccentu has an extra }",
       "Error:unexpected:\\par Paragraph ended before \\lxaccentu was complete",
     ],
@@ -130,7 +130,7 @@ fn pasj_bibitem_labels_open_and_close_groups() {
   assert_eq!(
     accent_diagnostics(&log),
     [
-      "Warning:malformed:} Argument of \\lxaccentu has an extra } in a field of bibliography entry 'c'; the } is taken as the argument",
+      "Warning:malformed:} Argument of \\lxaccentu has an extra } in a field of bibliography entry 'c'; the argument ends before it",
       "Error:unexpected:} Argument of \\lxaccentu has an extra }",
       "Error:unexpected:\\par Paragraph ended before \\lxaccentu was complete",
     ],

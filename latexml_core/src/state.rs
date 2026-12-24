@@ -7956,7 +7956,11 @@ pub fn pop_frame() -> Result<()> {
 /// nesting created by {,},\bgroup,\egroup,\begingroup,\endgroup
 /// by counting all frames which are not Daemon frames (and thus don't possess _FRAME_LOCK_).
 /// This may give incorrect results for some special environments (e.g. minipage)
-pub fn get_frame_depth() -> usize { state!().undo.iter().filter(|frame| !frame.locked).count() }
+pub fn get_frame_depth() -> usize {
+  // (the locked frames are the bottom ones: a loop that pops thousands of frames asks at each)
+  let undo = &state!().undo;
+  undo.len() - undo.iter().rev().take_while(|frame| frame.locked).count()
+}
 
 /// `true` when the CURRENT (front) stack frame is the locked bottom frame —
 /// i.e. there is no openable group/mode frame to pop. Popping it would FATAL.

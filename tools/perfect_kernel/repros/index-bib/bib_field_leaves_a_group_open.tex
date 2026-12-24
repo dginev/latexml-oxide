@@ -1,0 +1,34 @@
+% Braces that balance and groups that do not: `$` across braces, `\raisebox` taking a `$`, `\begingroup`, an environment, a
+% conditional. What is open at the field's end is closed there (tex.web §1064), and the next field starts clean.
+% witness: 2607.28909, 2602.20447, 2608.24227 (`$`), 2611.38344 (\raisebox); the open group, environment, conditional
+%          and \verb: synthetic
+% oracle:  pdflatex + bibtex: 9 `!` where the style prints the field (title), 0 for the publishers, words kept
+% engines: rust MAIN1519 41 Errors, entries hold later fields or their raw .bib source; perl 22 Errors on the first
+% expect:  the `% html:` lines (the .bib is read in post, so the XML holds none of it): each entry's whole text;
+%          guard 06_cluster_bibliography::broken_bib_fields_stay_in_their_entries
+% status:  GREEN (BIBFIELD)
+% html:     errors 0
+% html:     item 1 `A. Able (2001) First title. ApJ 1.`
+% html:     item 2 `A. Able (2001) Synthesis of LaWN3nitride with Sro2_4$. ApJ.`
+% html:     item 3 `B. Bent (2001) The eg⁠’ hole pockets. ApJ.`
+% html:     item 4 `B. Bent (2001) Third title. ApJ 1.`
+% html:     item 5 `C. Cole (2001) Cluster at ∼1.9 with deep. ApJ.`
+% html:     item 6 `C. Cole (2001) Fourth title. ApJ 1.`
+% html:     item 7 `D. Doe (2001) Fifth title. ApJ 1.`
+% html:     item 8 `Z. Zorn (2002) Second title. AJ 3, pp. 1.`
+\begin{filecontents*}[overwrite]{bibfieldleavesagroupopen.bib}
+@article{one, author="Able, A.", title={Synthesis of {LaWN$_3} $nitride with {Sr$_2} O$_4$}, journal="ApJ", year=2001}
+@article{onf, author="Bent, B.", title={The ${e}_{g}^{$'${}}$ Hole Pockets}, journal="ApJ", year=2001}
+@article{ong, author="Cole, C.", title={Cluster at \raisebox{-0.5ex}$\sim 1.9$ with deep}, journal="ApJ", year=2001}
+@article{onh, author="Able, A.", title="First title", journal="ApJ", year=2001, publisher="x \iffalse y", volume=1}
+@article{oni, author="Bent, B.", title="Third title", journal="ApJ", year=2001, publisher="x \begingroup y", volume=1}
+@article{onj, author="Cole, C.", title="Fourth title", journal="ApJ", year=2001, publisher="x \begin{center} y", volume=1}
+@article{onk, author="Doe, D.", title="Fifth title", journal="ApJ", year=2001, publisher="x \verb+y", volume=1}
+@article{zlast, author="Zorn, Z.", title="Second title", journal="AJ", year=2002, volume=3, pages="1"}
+\end{filecontents*}
+\documentclass{article}
+\begin{document}
+\nocite{*}
+\bibliographystyle{plain}
+\bibliography{bibfieldleavesagroupopen}
+\end{document}
