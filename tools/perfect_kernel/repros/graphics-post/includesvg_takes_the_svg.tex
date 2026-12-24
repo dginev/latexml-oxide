@@ -1,0 +1,21 @@
+% witness: 1910.03644 (\includesvg{results/utoronto/v} beside v.pdf), 2607.14902, 2505.14566
+% shape of: 1910.03644 (a name without extension beside a twin), 2607.14902 (\includesvg[scale=1.2]{figures/cylinder}, svg alone)
+% oracle:  svg.sty:876 ff. reads `name.svg` whatever stands beside it: 400x100 px, so 3cm x 0.75cm (run with --tex none: no shell escape)
+% engines: rust before POSTIMG = beside an eps the svg in the eps's box, beside a png the png
+% expect:  0 errors, 0 warnings; H=21.33957pt twice, both SVGs shown, a braced name's too; `twin_png.png` as written (TeX: missing)
+% status:  GREEN (guard perfect_kernel_batchpostimg::includesvg_takes_the_svg)
+\documentclass{article}
+\usepackage{svg}
+\begin{document}
+\setbox0\hbox{\includesvg[width=3cm]{twin_eps}}H=\the\ht0
+
+\setbox0\hbox{\includesvg[width=3cm]{twin_png}}H=\the\ht0
+
+\includesvg[width=3cm]{twin_eps}
+
+\includesvg[width=3cm]{twin_png}
+
+\includesvg[width=3cm]{{twin_eps}}
+
+\includesvg[width=3cm]{twin_png.png}
+\end{document}

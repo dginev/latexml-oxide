@@ -1,0 +1,12 @@
+% witness: synthetic (\pgfimage of a name without extension, a pdf and a png of it)
+% oracle:  pdflatex (0 `!`) takes the pdf (pgfsys-pdftex.def:51 `.pdf:.jpg:.jpeg:.png:`), 60.22499pt
+% engines: rust before POSTIMG, and Perl's list = the png, 80.3pt
+% expect:  0 errors, 0 warnings; the pdf, twice as wide as high
+% status:  GREEN (guard perfect_kernel_batchpostimg::pgfimage_takes_pgfs_order)
+\documentclass{article}
+\usepackage{pgf}
+\begin{document}
+\setbox0\hbox{\pgfimage{pgf_order}}W=\the\wd0
+
+\pgfimage[width=3cm]{pgf_order}
+\end{document}

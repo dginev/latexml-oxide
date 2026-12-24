@@ -1,11 +1,11 @@
 //! The window a graphic's options cut out of its file, by the rule of the driver that reads the file: graphicx's
 //! `bb`, `bbllx`…, `viewport`, `trim` and `clip`.
 
-use std::path::{Path, PathBuf};
+use std::path::Path;
 
 use super::{
   GraphicContent, GraphicxOp, graphic_content, parse_graphicx_options, read_postscript_boxes,
-  resolve_candidate, to_bp,
+  shown_graphic, to_bp,
 };
 
 /// [`parse_graphicx_options`] for the file at `path`; with `clip`, a `bb` is the window, by the rule of the driver that
@@ -51,43 +51,16 @@ pub fn graphicx_ops_for(options: &str, path: &Path) -> Vec<GraphicxOp> {
   ops
 }
 
-/// [`graphicx_ops_for`] the file that `candidates` (comma-joined, resolved against `source_dir`) show.
+/// [`graphicx_ops_for`] the file that `candidates` show (`shown_graphic`).
 pub fn graphicx_ops_of_candidates(
   options: &str,
   candidates: &str,
   source_dir: &str,
 ) -> Vec<GraphicxOp> {
-  shown_graphic(candidates, source_dir).map_or_else(
+  shown_graphic(candidates, source_dir, options, false).map_or_else(
     || parse_graphicx_options(options),
     |path| graphicx_ops_for(options, &path),
   )
-}
-
-/// The file among `candidates` (comma-joined, resolved against `source_dir`) that is shown, when its options depend on
-/// what it is: the first, in TeX's order. `None` with a web image among them, which the page shows in its place.
-fn shown_graphic(candidates: &str, source_dir: &str) -> Option<PathBuf> {
-  let paths: Vec<PathBuf> = candidates
-    .split(',')
-    .map(str::trim)
-    .filter(|candidate| !candidate.is_empty())
-    .map(|candidate| resolve_candidate(candidate, source_dir))
-    .collect();
-  let web = |path: &PathBuf| {
-    path
-      .extension()
-      .and_then(|ext| ext.to_str())
-      .is_some_and(|ext| {
-        ["svg", "png", "gif", "jpg", "jpeg"]
-          .iter()
-          .any(|web| ext.eq_ignore_ascii_case(web))
-      })
-  };
-  if paths.iter().any(web) {
-    return None;
-  }
-  paths.into_iter().find(|path| {
-    crate::util::pathname::read_allowed(&path.to_string_lossy()) && graphic_content(path).is_some()
-  })
 }
 
 /// The window a `trim` or `viewport` op opens on a page `width` × `height` (bp), as its lower left and upper right

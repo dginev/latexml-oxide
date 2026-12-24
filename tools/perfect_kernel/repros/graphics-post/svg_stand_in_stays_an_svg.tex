@@ -1,0 +1,16 @@
+% witness: synthetic (an eps and a PDF that no converter reads, an svg beside each)
+% oracle:  pdflatex and dvips stop at both files; LaTeXML shows the svg and says so
+% engines: rust before POSTIMG = the svg as it is; the turned one unturned, "Cannot (yet) apply complex transforms"
+% expect:  0 errors, 4 warnings; an svg each time, the last two turned a quarter counter-clockwise, the last one its left half
+% status:  GREEN (guard perfect_kernel_batchpostimg::an_svg_stand_in_stays_an_svg)
+\documentclass{article}
+\usepackage{graphicx}
+\begin{document}
+\includegraphics[width=3cm]{refused}
+
+\includegraphics[width=3cm]{refused_pdf}
+
+\includegraphics[angle=90,height=3cm]{refused_pdf}
+
+\includegraphics[trim=0 0 60 0,clip,angle=90,width=3cm]{refused_pdf}
+\end{document}

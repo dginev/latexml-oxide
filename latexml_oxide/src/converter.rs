@@ -793,6 +793,9 @@ impl Converter {
     if self.opts.site {
       state::assign_value("SITE_DOCUMENT", true, Some(state::Scope::Global));
     }
+    if let Some(dir) = self.opts.destination_directory.as_deref() {
+      latexml_core::util::image::set_own_outputs(latexml_post::document::own_outputs(dir));
+    }
     // Warm libkpathsea's per-format lazy-init tables before the first file
     // lookup, matching the CLI binaries (`latexml_oxide.rs` / `cortex_worker.rs`
     // spawn this at startup). The library entry — tests via the trip harness,

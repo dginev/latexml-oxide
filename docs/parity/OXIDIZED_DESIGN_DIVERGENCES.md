@@ -4781,7 +4781,7 @@ graphics `util/image.rs:32 image_candidates_with`, `:356 in_graphics_type_order`
   `image_candidates` (Util/Image.pm:43-56) searches `recomb.eps.*` and `recomb.eps` only, so `image_graphicx_sizer` has no
   size and its post loses the image (KNOWN_PERL_ERRORS #1137). A name with a graphics extension
   (`has_graphics_extension`) that names no file on the search paths nor in texmf retries its base name and keeps the
-  graphics-type files that answer, as post's `find_graphic_file` (latexml_post graphics.rs) already did; a file that
+  graphics-type files that answer, as post's `search_graphic_file` (latexml_post graphics.rs) already did; a file that
   exists stays the only candidate (`fig.eps` beside `fig.pdf`). Hits in TeX's order (`in_graphics_type_order`): by type
   (pdftex.def:597-600 `\Gin@extensions`, its uppercase `.PDF,…,.JB2` after the lowercase, then `.eps` that
   epstopdf-base.sty:498-505 appends, `.ps`, post's types, other-case variants last), then by search directory
@@ -8912,7 +8912,7 @@ graphicx's `trim=` and `viewport=` lengths are bp. pdfTeX sizes a raster by its 
 
 **Rust** (batch 56kx):
 - `latexml_core::util::image::graphicx_crop_rect` ports the crop arithmetic (Util/Image.pm:404-418), with pixels per bp the raster's dpi over 72 or, for a source drawn at a density (a `unit: "point"` type: PDF, PS, EPS, AI), the render density over 72 — Perl's `$imagedpi`, the density ImageMagick read it at. The job reads that density once (`raster_density_for_source`, capped at 2048 pixels) for the render, its cache key and the crop (2011.13011's 5669 bp fig3.pdf renders at 26 dpi).
-- `raster_resolution_dpi` reads the dpi as pdfTeX takes it: a PNG's per-metre value rounded, a per-centimetre JFIF value truncated (pdflatex sizes an 11811 px/m PNG at 300 dpi and a 118 px/cm JPEG at 299), 72 when none is stated or pdfTeX ignores the stated one (#1188).
+- `graphic_dpi` reads the dpi as pdfTeX takes it: a PNG's per-metre value rounded, a per-centimetre JFIF value truncated (pdflatex sizes an 11811 px/m PNG at 300 dpi and a 118 px/cm JPEG at 299), 72 when none is stated or pdfTeX ignores the stated one (#1188).
 - A `viewport` or `trim` reaching past the image keeps its size, with a margin there (#1561; 2605.06510's colorbars, `trim=0cm -4cm 0cm 0cm`); Perl clamps it (L404-418).
 - The displayed size applies every op but the crop to what the file holds: a crop that keeps the whole image sizes nothing (Perl shows the processed image at its own size).
 - A natural-size vector figure's `em` box (graphicx_sty.rs) is its natural size under the same crop and turn, so a cropped figure is not stretched back into the page's box.
@@ -17392,8 +17392,8 @@ psfig_natural_panels_are_as_wide_as_their_bounding_box}`, `perfect_kernel_batch6
 (its 10bp EPS 10.0pt, was 7.2pt), `util::image::sizing_characterization_tests::sizer_matrix_across_formats_and_options`
 (the EPS rows now the PDF rows), `util::image::…::read_image_dimensions_returns_pixels_for_raster_and_bp_for_eps`.
 
-The natural `cssstyle` and the box read one candidate (79a, review rev78z finding 1): `first_natural_size` (util/image.rs)
-is the first candidate any reader sizes, by its content (`natural_size`: `read_image_size`, then `natural_size_pt`), and
+The natural `cssstyle` and the box read one candidate (79a, review rev78z finding 1), which post shows (OD #1569):
+`shown_natural_size` (util/image.rs) sizes it by its content (`natural_size`: `read_image_size`, then `natural_size_pt`), and
 both `image_graphicx_sizer` and `natural_display_size_pt_of_candidates` take it; when it is a raster there is no `em`
 size, as for any raster. 78z's `cssstyle` skipped a raster to the first vector by extension, so an extensionless
 `\includegraphics{q}` beside `q.png` (200 x 100 px) and `q.eps` (40 x 20 bp) — candidates `q.png,q.eps` — had the png's
@@ -20570,7 +20570,7 @@ of 403 in 1605.07806, where `{picture}` labels then fell off the figure; 2403.09
   falls back to PNG (a raster drawn enlarged) takes the sized request's name, so each size is a PNG of its own with the
   same bytes.
 - Known residual: an author's `.svg` beside the PDF, copied, and a raster render keep their own size (`graphics-post/`
-  REDs `copied_svg_source_keeps_its_own_size_red.tex`, `raster_render_keeps_its_density_size_red.tex`).
+  `pdf_beside_an_svg_source.tex`, green since OD #1569; RED `raster_render_keeps_its_density_size_red.tex`).
 **Guard**: `graphics::tests::{a_sized_vector_render_carries_its_display_size,
 a_figure_converted_in_place_again_reads_the_authors_source}` (repros `graphics-post/`).
 
@@ -25338,7 +25338,7 @@ names outside `TEXMFOUTPUT`.
   directory — is no hit; the memo keeps kpathsea's own answers), `find_file_aux`'s absolute branch, `image_candidates`
   (no directory outside the roots is listed; an absolute name outside them is read under each search directory as
   TeX glues it, `figs/` + `/x.pdf`, and refused only when that finds nothing; `.//x` is `./x`), post
-  `find_graphic_file`/`casefold_resolve`, the streaming-restart size scan and minted's frozen cache. Each judges the
+  `find_graphic_files`/`casefold_resolve`, the streaming-restart size scan and minted's frozen cache. Each judges the
   name it opens after every transformation: `pathname::find`'s case-insensitive pass and post's `casefold_resolve`
   judge the file they match (a refused one is the lookup's refusal), and a candidate joined to the source directory
   is judged again where it is opened (`image_graphicx_sizer`, psfrag, pdfpages). `State::new`
@@ -25762,12 +25762,12 @@ of Tables still lists the table once (its first `toccaption`).
 ### 1188. A raster graphic's box is its pixels at its own density, else 72 dpi, sized in pt as pdfTeX sizes it (D4UNITS)
 
 **Rule**: `image_graphicx_sizer` (latexml_core `util/image.rs`) sizes a raster candidate (PNG, JPEG, any file
-`read_image_size` reads as pixels) as pdfTeX does: its pixels at the density the file states (`raster_resolution_dpi`:
+`read_image_size` reads as pixels) as pdfTeX does: its pixels at the density the file states (`graphic_dpi`:
 a PNG's `pHYs`; a JPEG's from the segment right after SOI only, a JFIF `APP0` or an Exif `APP1`, as writejpg.c's
 `read_jpg_info` reads it), a density above 65535 ignored with pdfTeX's warning, and one too small for the pixel count
 (226 px, one inch, or more per stated dot on either axis, a zero axis among them) ignored with its own warning, as
-pdfTeX ignores it (`raster_resolution_dpi`'s test; `raster_sizing_dpi`, shared by the sizer and `\pdfximage`, falls
-back with the Warning, while post's hints call `raster_resolution_dpi` and fall back to 72 dpi without one; the sizer
+pdfTeX ignores it (`pdftex_raster_resolution`; the sizer and post's hints share `graphic_dpi`, which also ignores one below
+10 dpi on both axes, OD #1570; `\pdfximage` keeps pdfTeX's test, `raster_sizing_dpi`; the sizer
 warns at a file's first inclusion only, as pdftex.def's `\Gread@@pdftex` reads a file once per name, `decodearray` and
 `interpolate`, where each `\pdfximage` warns), else at
 `\pdfimageresolution`, the register at the `\includegraphics` (`pdf_image_resolution`: 0 means 72), and graphicx's
@@ -25797,11 +25797,10 @@ A name the search directories do not hold is asked of kpathsea with each of the 
 TeX's input path as `\IfFileExists` searches it, the first found the candidate (graphics.sty:206-209): mwe's
 `example-image` is its `.pdf`, 321.2pt as pdflatex sets it (321.19922pt), where Perl's `.png`-then-`.pdf` query
 (Util/Image.pm:52) took the `.png`, 401.5pt at 72 dpi. Both paths order by one list (`graphics_extensions_in_order`).
-Post may render another candidate (it picks by desirability, latexml_post `graphics.rs` `find_graphic_file`) and hints
-that file's own size (row POSTPICK).
+Post shows the candidate the box measures (OD #1569).
 **Not changed**: a natural-size raster keeps no `em` `cssstyle` (the em path stays gated to vector figures,
 graphicx_sty.rs; FIGURE_MODEL.md batch FRACTION); the `px` unit and picture coordinates (`pxValue`) keep `DPI` 100.
-Post's hints (#1189) read a raster stating no density at 72 dpi, not at the register (row PDFIMGRES-POST); pdfTeX reads
+Post's hints (#1189) read a raster stating no density at the register's value at the document's end; pdfTeX reads
 an image file once and reuses it, where the sizer reads it at each inclusion with the register then in force (row
 IMGREUSE).
 **Guards** `perfect_kernel_batchd4units::batchd4units_raster_box_is_its_pixels_at_their_density`,

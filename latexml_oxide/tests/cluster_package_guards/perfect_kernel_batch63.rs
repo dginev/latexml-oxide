@@ -2663,7 +2663,7 @@ fn svg_setup_options() {
     include_str!("../../../tools/perfect_kernel/repros/graphics-tikz/svg_setup_options.tex");
   assert_eq!(
     hf3_element(tex, "graphics", "fig"),
-    "<graphics graphic=\"fig\" options=\"inkscapelatex=false,inkscapelatex=false,width=85.35826pt,keepaspectratio=true\" xml:id=\"p1.g1\"/>"
+    "<graphics graphic=\"fig.svg\" options=\"inkscapelatex=false,inkscapelatex=false,width=85.35826pt,keepaspectratio=true\" xml:id=\"p1.g1\"/>"
   );
   let (log, xml) = latexml::util::test::convert_files_with(
     include_str!(
@@ -2686,8 +2686,8 @@ fn svg_setup_options() {
   assert_element(
     &xml,
     "graphics",
-    &["graphic=\"fig\""],
-    "<graphics candidates=\"figs/fig.svg\" cssstyle=\"width:1.506em; height:0.753em\" graphic=\"fig\" xml:id=\"p1.g1\"/>",
+    &["graphic=\"fig.svg\""],
+    "<graphics candidates=\"figs/fig.svg\" cssstyle=\"width:1.506em; height:0.753em\" graphic=\"fig.svg\" xml:id=\"p1.g1\"/>",
   );
 }
 

@@ -8,7 +8,7 @@
 %          the Inkscape export it cannot run: fig_svg-tex.pdf, .pdf_tex); `svgpath={{a/}{b/}}` stores one path
 %          {a/}{b/} and finds no file in a/ or b/ ("File `x.svg' is missing")
 % engines: rust=GREEN perl=RED (2026-11-25; Perl ignores the option)
-% expect:  <graphics candidates="figs/fig.svg" ... graphic="fig"/>, 0 errors, 0 warnings (base INT081P: the path
+% expect:  <graphics candidates="figs/fig.svg" ... graphic="fig.svg"/>, 0 errors, 0 warnings (base INT081P: the path
 %          joined as "{figs/}", no candidates); svgpath=figs/ the same; svgpath={{a/}{b/}} no candidates, as pdflatex
 %          (the HTML post counts it: Warning:expected:source)
 % guard:   cluster_package_guards perfect_kernel_batch63::svg_setup_options

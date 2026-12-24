@@ -68,7 +68,7 @@ fn layout(root: &Path, main: &str) {
 
 fn svg(text: &str) -> String {
   format!(
-    "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"100\" height=\"50\"><text x=\"5\" y=\"30\">{text}</text></svg>\n"
+    "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"100\" height=\"50\" viewBox=\"0 0 100 50\"><text x=\"5\" y=\"30\">{text}</text></svg>\n"
   )
 }
 
