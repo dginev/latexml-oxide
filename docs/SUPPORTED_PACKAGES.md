@@ -278,7 +278,7 @@ raw mode.
 | `ws-procs9x6` | `.cls` | contributed | *alias of* `ws-rv9x6.cls` |
 | `ws-rv9x6` | `.cls` | contributed |  |
 
-## Packages (716)
+## Packages (718)
 
 | Name | Kind | Support | Note |
 |---|---|---|---|
@@ -351,6 +351,7 @@ raw mode.
 | `apxproof` | `.sty` | contributed, raw + overrides |  |
 | `ar5iv` | `.sty` | contributed |  |
 | `arabtex` | `.sty` | contributed, raw + overrides |  |
+| `arcs` | `.sty` | beyond Perl |  |
 | `array` | `.sty` | ported |  |
 | `arxiv` | `.sty` | contributed, raw + overrides |  |
 | `arydshln` | `.sty` | contributed |  |
@@ -851,6 +852,7 @@ raw mode.
 | `scrpage2` | `.sty` | contributed |  |
 | `sectsty` | `.sty` | ported |  |
 | `semantic` | `.sty` | contributed, raw + overrides | Stub for semantic.sty (proof tree / inference rules + ligatures). |
+| `seqsplit` | `.sty` | beyond Perl, raw + overrides |  |
 | `setspace` | `.sty` | ported |  |
 | `setstack` | `.sty` | contributed |  |
 | `shapepar` | `.sty` | beyond Perl |  |

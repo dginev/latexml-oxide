@@ -1,0 +1,26 @@
+% mechanism: the label shapes of real lists beside `[\protect\citeauthoryear{A}{Y}]`: three arguments, a space before the bracket, natbib's own
+%   form, a plain `\bibitem`. The bibitem OmniBus saved must be natbib's, or the third argument is lost.
+% shape of: 1911.01548 1008.5042 2504.00103 (three arguments), 1210.1979 (the option our binding does not know)
+% oracle:  pdflatex 0 `!`: "Kong et al. (2012)", "Fabian et al. 2009", three entries
+% engines: rust MAIN1502 Fatal:Timeout:Convert, no list; the same entries under `\documentstyle{aastex}` as expected
+% expect:  0 errors; author, year and full author list of each
+% status:  RED (MAIN1502; CITEYEAR) -> GREEN (TIMEBIND)
+% row:     errors 0
+% row:     has `<tag role="year">2012</tag> <tag role="authors">Kong et al.</tag> <tag role="fullauthors">Kong, Li, Wu</tag>`
+% row:     has `<tag role="year">2009</tag> <tag role="authors">Fabian et al.</tag>`
+% row:     has `<tag role="year">2013</tag> <tag role="authors">Sp</tag>`
+% row:     count 3 `<bibitem `
+\begin{filecontents*}[overwrite]{aastex.cls}
+\ProvidesClass{aastex}
+\DeclareOption{preprint}{}\ProcessOptions
+\LoadClass{article}\RequirePackage{natbib}
+\end{filecontents*}
+\documentstyle[preprint]{aastex}
+\begin{document}
+Text \citet{Q}, \citep{S}.
+\begin{thebibliography}{}
+\bibitem[\protect\citeauthoryear{Kong, Li, Wu}{Kong et~al.}{2012}]{Q} Kong, L.
+\bibitem[Fabian et al.(2009)]{S} Fabian, A.
+\bibitem [\protect\citeauthoryear{Sp}{2013}]{T} Spaced.
+\end{thebibliography}
+\end{document}

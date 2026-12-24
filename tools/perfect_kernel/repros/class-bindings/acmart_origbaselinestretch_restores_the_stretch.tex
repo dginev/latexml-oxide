@@ -1,0 +1,16 @@
+% mechanism: acmart.cls:3627 `\let\ACM@origbaselinestretch\baselinestretch` is missing from our binding, so an author's
+%   `\let\baselinestretch\ACM@origbaselinestretch` undefines it and the next size command loops.
+% witness: 2405.00820 (ACMSTRETCH)
+% oracle:  pdflatex 0 `!`: "Text small." under the title
+% engines: rust MAIN1453 1 error "\baselinestretch is not defined", then no end (Fatal:timeout:wallclock, no XML); perl 0 errors, the text as expected (its undefined `\baselinestretch` stays silent)
+% expect:  0 errors; the document without the line
+% status:  RED (MAIN1453) -> GREEN (TIMEBIND)
+% row:     errors 0
+% row:     has `<p>Text <text fontsize="90%">small</text>.</p>`
+\documentclass{acmart}
+\makeatletter\let\baselinestretch\ACM@origbaselinestretch\makeatother
+\begin{document}
+\title{T}\author{A}\affiliation{\institution{I}\city{C}\country{D}}
+\maketitle
+Text {\small small}.
+\end{document}

@@ -1,0 +1,18 @@
+% mechanism: keyval.sty:44-57: a key given without "=" runs its default, or, with none, only reports. Ours runs its code with an
+%   empty value. No loop, no message.
+% witness: synthetic (neighbour of 2309.08677, CSQUOTESKEY)
+% oracle:  pdflatex 0 `!`: "A TWO[dflt] B" (under a KOMA class: scrbase.sty makes the report silent)
+% engines: rust MAIN1453 0 errors, "A ONE[] TWO[dflt] B"; perl 1 error (`\FamilyProcessOptions` in scrbase.sty)
+% expect:  0 errors; key one is not run
+% status:  RED (MAIN1453) -> GREEN (TIMEBIND)
+% row:     errors 0
+% row:     has `A TWO[dflt] B`
+% row:     lacks `ONE[`
+\documentclass{scrartcl}
+\makeatletter
+\define@key{zz}{one}{ONE[#1] }
+\define@key{zz}{two}[dflt]{TWO[#1] }
+\makeatother
+\begin{document}
+A \setkeys{zz}{one,two}B
+\end{document}

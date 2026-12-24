@@ -1,0 +1,14 @@
+% mechanism: a character's atom type is its mathcode's class digit (tex.web §1151-1155): `/` ("013D), `|` ("026A) and `.` ("013A) are ordinary
+%   symbols without space around them; sized by the role of their glyph (an operator, a bar) `a/b` was 19.02pt wide.
+% witness: 2505.01269, 1502.02887 (labels of a picture sized by their formula, MATHCHARWIDTH)
+% oracle:  pdflatex 0 `!`: "14.57756pt, 12.35533pt, 12.35533pt, 14.57756pt"
+% engines: rust MAIN1521 "19.0219pt, 16.79967pt, 14.02196pt, 14.02188pt"
+% expect:  0 errors; TeX's widths
+% status:  RED (MAIN1521) -> GREEN (TIMEBIND)
+% row:     errors 0
+% row:     has `14.57756pt, 12.35533pt, 12.35533pt, 14.57756pt`
+\documentclass{article}
+\newcommand\w[1]{\setbox0\hbox{$#1$}\the\wd0}
+\begin{document}
+\w{a/b}, \w{a|b}, \w{a.b}, \w{a\mathchar"013D b}
+\end{document}

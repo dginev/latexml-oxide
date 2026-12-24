@@ -1,0 +1,20 @@
+% mechanism: the same class without an option, natbib loaded once and no OmniBus.
+% witness: 1210.1979 (CITEYEAR; no unknown option)
+% oracle:  pdflatex 0 `!`: "References", "Bertin, E."
+% engines: rust MAIN1453 as TeX
+% expect:  0 errors; the entry with author and year
+% status:  CONTROL, GREEN (MAIN1453): must stay green
+% row:     errors 0
+% row:     has `<tag role="year">2011</tag> <tag role="authors">Bertin</tag> <tag role="refnum">Bertin (2011)</tag>`
+\begin{filecontents*}[overwrite]{aastex.cls}
+\ProvidesClass{aastex}
+\DeclareOption{preprint}{}\ProcessOptions
+\LoadClass{article}\RequirePackage{natbib}
+\end{filecontents*}
+\documentstyle{aastex}
+\begin{document}
+Text \cite{P}.
+\begin{thebibliography}{}
+\bibitem[\protect\citeauthoryear{Bertin}{2011}]{P} Bertin, E.
+\end{thebibliography}
+\end{document}

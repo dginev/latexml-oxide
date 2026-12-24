@@ -1,0 +1,16 @@
+% mechanism: as mathchar_is_as_wide_as_its_glyph, the witnesses' `\widebar`: a loop adds a share of the macron's width until the bar
+%   is as wide as its base. With a width of 0pt it does not end.
+% witness: 2610.37724 2611.14090 (MATHCHARWIDTH)
+% oracle:  pdflatex 0 `!`: "Bar of 4 steps, 17.4949pt."
+% engines: rust MAIN1453 Fatal:Timeout:Convert "Conversion timed out!", no text; perl as TeX
+% expect:  0 errors; four steps
+% status:  RED (MAIN1453) -> GREEN (TIMEBIND)
+% row:     errors 0
+% row:     has `Bar of 4 steps, 17.4949pt.`
+\documentclass{article}
+\newcount\steps \newdimen\len
+\begin{document}
+\setbox0\hbox{$ABCD$}\setbox1\hbox{$\mathchar"0016$}\len=\wd1 \steps=1
+\loop\ifdim\len<.5\wd0 \advance\len.833\wd1 \advance\steps1 \repeat
+Bar of \the\steps{} steps, \the\len.
+\end{document}

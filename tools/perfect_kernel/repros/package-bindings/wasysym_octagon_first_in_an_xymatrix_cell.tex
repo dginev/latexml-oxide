@@ -1,0 +1,16 @@
+% mechanism: `\lx@nounicode` is a bare `\ifmmode…\else…\fi` (tex_box.rs:1066); at the start of an `\xymatrix` cell the look-ahead for the
+%   cell's end expands it, and the branch is cut from its `\fi`.
+% witness: 1209.6381 (NOUNICODE; `\octagon` of wasysym)
+% oracle:  pdflatex 0 `!`: an octagon, an arrow, "S2"
+% engines: rust MAIN1453 7 errors, the first "Didn't expect a \fi", the octagon lost; perl 16 errors
+% expect:  0 errors; the octagon in its entry, as `{\octagon}` gives it
+% status:  RED (MAIN1453) -> GREEN (TIMEBIND)
+% row:     errors 0
+% row:     has `<XMTok class="ltx_nounicode" role="UNKNOWN">\octagon</XMTok>`
+% row:     has `text="S ^ 2"`
+\documentclass{article}
+\usepackage{wasysym}
+\usepackage[all]{xy}
+\begin{document}
+\[\xymatrix{\octagon \ar[r]& S^2}\]
+\end{document}

@@ -1,0 +1,16 @@
+% mechanism: our `\Set` cuts its argument at the first `|` outside braces, also inside a nested environment. In braket.sty the bar is an
+%   active character of the math around it: the options of a tikz path and a text box never see it.
+% witness: 2205.07492 (BRAKETBAR)
+% oracle:  pdflatex 0 `!`: "{ (arrow) | i = 0 }"
+% engines: rust MAIN1453 Fatal:Timeout:Convert "Conversion timed out!", no text; perl 25 errors
+% expect:  0 errors; one bar, before "i=0", as with a path that has no option
+% status:  RED (MAIN1453) -> GREEN (TIMEBIND)
+% row:     errors 0
+% row:     count 1 `<XMTok role="MIDDLE" role_side="middle" rpadding="2.8pt" stretchy="true">|</XMTok>`
+% row:     count 1 `</picture>`
+% row:     has `<XMTok meaning="equals" role="RELOP">=</XMTok> <XMTok font="italic" role="UNKNOWN">i</XMTok>`
+\documentclass{article}
+\usepackage{braket,tikz}
+\begin{document}
+\[ \Set{\begin{tikzpicture}\draw[|->] (0,0)--(1,0);\end{tikzpicture} | i=0} \]
+\end{document}

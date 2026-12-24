@@ -1,0 +1,19 @@
+% mechanism: as setkeys_key_without_value_or_default_is_not_run, under article: keyval.sty:56 reports "No value specified for one", an
+%   error in TeX.
+% witness: synthetic (neighbour of 2309.08677, CSQUOTESKEY)
+% oracle:  pdflatex 1 `!` "Package keyval Error: No value specified for one", then "A TWO[dflt] B"
+% engines: rust MAIN1453 0 errors, "A ONE[] TWO[dflt] B"; perl the same
+% expect:  1 error, as TeX; key one is not run (the count is the maintainer's to choose, the text is not)
+% status:  RED (MAIN1453) -> GREEN (TIMEBIND)
+% row:     errors 1
+% row:     has `A TWO[dflt] B`
+% row:     lacks `ONE[`
+\documentclass{article}
+\usepackage{keyval}
+\makeatletter
+\define@key{zz}{one}{ONE[#1] }
+\define@key{zz}{two}[dflt]{TWO[#1] }
+\makeatother
+\begin{document}
+A \setkeys{zz}{one,two}B
+\end{document}

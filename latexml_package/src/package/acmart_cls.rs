@@ -1127,6 +1127,11 @@ yysep={,},notesep={, }}}
     );
   }
   AddToMacro!("\\lx@maketitle@begin", "\\@beginmaketitlehook");
+  // acmart.cls:3617-3618, :3627-3647: the commands as the class leaves them, which a document sets back
+  // (`\let\baselinestretch\ACM@origbaselinestretch`, 2405.00820; `\let\@vspace\@vspace@orig`, 2609.06206).
+  RawTeX!(r"\let\@vspace@orig\@vspace\let\@vspacer@orig\@vspacer\let\ACM@origbaselinestretch\baselinestretch
+\let\ACM@origsection\section\let\ACM@origsubsection\subsection\let\ACM@origsubsubsection\subsubsection
+\let\ACM@origparagraph\paragraph");
 });
 
 /// acmart.cls:131-138's `natbib` boolkey (`\ExecuteOptionsX{natbib=true}`), as xkeyval's `\ProcessOptionsX` sees the

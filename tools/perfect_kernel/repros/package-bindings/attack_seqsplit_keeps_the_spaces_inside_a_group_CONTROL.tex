@@ -1,0 +1,16 @@
+% mechanism: `\seqsplit` drops a space only where it looks for its next argument, at the top level; a braced group or a command's
+%   argument is one argument, spaces and all. A binding that drops every space joins whole sentences.
+% shape of: 2007.13775 (`\seqsplit{\footnotesize{NOTE: The detection of P-Cyg, …}}`), 2609.30783 (`\texttt{…}` inside)
+% oracle:  pdflatex 0 `!`: "A NOTE: The two lines B, twowords and more C, ACGTTG D."
+% engines: rust MAIN1502 as TeX
+% expect:  0 errors; the spaces inside the groups kept, those at the top level gone
+% status:  CONTROL, GREEN (MAIN1502): must stay green (SEQSPLIT)
+% row:     errors 0
+% row:     has `NOTE: The two lines`
+% row:     has `words and more`
+% row:     has `ACGTTG D.`
+\documentclass{article}
+\usepackage{seqsplit}
+\begin{document}
+A \seqsplit{\footnotesize{NOTE: The two lines}} B, \seqsplit{two {words and more}} C, \seqsplit{ACG TTG} D.
+\end{document}

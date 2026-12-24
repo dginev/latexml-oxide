@@ -1,0 +1,15 @@
+% mechanism: as prevgraf_counts_the_lines_of_a_paragraph, in a loop: short paragraphs until three lines are filled.
+% witness: hep-ph9702367 (WRAPFLOAT: wrapfloat.sty's `\par` subtracts `\prevgraf` from the lines still to wrap)
+% oracle:  pdflatex 0 `!`: "Line." three times, "3 lines."
+% engines: rust MAIN1453 Fatal:Stomach:Recursion "Infinite digestion loop: a window of 6 box(es)", no text; perl no end (stopped at 25 s)
+% expect:  0 errors; three paragraphs
+% status:  RED (MAIN1453) -> GREEN (TIMEBIND)
+% row:     errors 0
+% row:     count 3 `<p>Line.</p>`
+% row:     has `<p>3 lines.</p>`
+\documentclass{article}
+\newcount\n
+\begin{document}
+\loop\ifnum\n<3 Line.\par\advance\n\prevgraf \repeat
+\the\n{} lines.
+\end{document}

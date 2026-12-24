@@ -351,10 +351,28 @@ static MATH_BEARINGS: [[i8; 8]; 8] = [
 // List's `\baselineskip` property (recorded by S4 in repack_horizontal),
 // which is the faithful #2798 source — not a static font-size→baseline map.)
 
+/// The atom type of a math character whose class digit is not its role's: tex.web §1151-1155 spaces `\mathchar"7218`
+/// (∼) and `/` (`"013D`) as ordinary symbols, though they read as a relation and an operator.
+pub(crate) const MATH_CLASS_PROPERTY: &str = "mathclass";
+
+/// The atom type of a class digit, where the role would give another ([`MATH_CLASS_PROPERTY`]).
+pub(crate) fn class_against_role(class: u16, role: Option<&str>) -> Option<i64> {
+  let atom = usize::from(class % 7);
+  let of_role = role
+    .and_then(|role| MATH_ATOM_TYPE.get(role))
+    .copied()
+    .unwrap_or(0);
+  (atom != of_role).then_some(atom as i64)
+}
+
 /// The `MATH_BEARINGS` row of a box's math role (`ID`, an Ord, without one). A function word (`\log`, `\sin`,
 /// `\operatorname{tr}`) is a `\mathop` (plain.tex:1054-1083, amsopn.sty:46 `\qopname`), an Op; one character with a
-/// function role (`\Re`, `\Im`: plain.tex:791 `\mathchardef`) keeps the Ord of no role.
+/// function role (`\Re`, `\Im`: plain.tex:791 `\mathchardef`) keeps the Ord of no role. A character whose number has
+/// another class than its glyph's role is of that class (`MATH_CLASS_PROPERTY`).
 fn math_atom_type(bx: &Digested) -> usize {
+  if let Some(Stored::Int(class)) = bx.get_property(MATH_CLASS_PROPERTY).as_deref() {
+    return *class as usize;
+  }
   match bx.get_property("role").as_deref() {
     Some(Stored::String(sym)) => arena::with(*sym, |role| match MATH_ATOM_TYPE.get(role) {
       Some(t) => *t,
@@ -2229,6 +2247,29 @@ impl Font {
       baseline,
       &words,
     ))
+  }
+
+  /// The lines of a finished paragraph (`\prevgraf`), estimated: each stretch between forced breaks takes its natural
+  /// width over the paragraph's, a last line of under an eighth being squeezed into the others (their glue shrinks).
+  pub fn paragraph_line_count(paragraph: &Digested) -> Result<i64> {
+    let width = match paragraph.get_property("width").as_deref() {
+      Some(Stored::Dimension(d)) => d.value_of().max(UNITY),
+      _ => i64::MAX,
+    };
+    let font = paragraph
+      .get_font()?
+      .unwrap_or_else(|| Rc::new(Font::text_default()));
+    let boxes: Vec<Digested> = paragraph
+      .unlist()
+      .into_iter()
+      .filter(|b| !b.has_property("isEmpty"))
+      .collect();
+    let stretches = font.linebreak_paragraph(&boxes, i64::MAX, 0)?;
+    let lines = stretches
+      .iter()
+      .filter(|item| matches!(item.kind, VListKind::Line(_)))
+      .map(|item| (item.width - width / 8).max(0) / width + 1);
+    Ok(lines.sum::<i64>().max(1))
   }
 
   /// Perl #2798: flatten_paragraph — open up contained horizontal Lists, and any

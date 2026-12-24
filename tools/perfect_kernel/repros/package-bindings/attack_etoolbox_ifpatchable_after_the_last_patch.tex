@@ -1,0 +1,18 @@
+% mechanism: a patch made twice, then `\ifpatchable` asks whether the text is gone: the stub's "yes" runs the paper's failure code though
+%   both patches are done. (`\patchcmd` has a test of its own, etoolbox_sty.rs:1660, and does not pass `\etb@ifpattern`.)
+% shape of: 2609.35897 (`\ifpatchable{\LTcompat@output}{\vss}{\LTcompat@fail}{\let\LT@output\LTcompat@output}`)
+% oracle:  pdflatex 0 `!`: "one two done."
+% engines: rust MAIN1502 1 error, "patch failed"; with etoolbox.sty:1238-1246 (emulated) as TeX
+% expect:  0 errors; "done"
+% status:  RED (MAIN1502; ETBPATTERN) -> GREEN (TIMEBIND)
+% row:     errors 0
+% row:     has `one two done.`
+\documentclass{article}
+\usepackage{etoolbox}
+\makeatletter
+\newcommand\out{\copy\z@\vss\copy\tw@\vss}
+\begin{document}
+\patchcmd{\out}{\vss}{\vfil}{one}{\errmessage{patch failed}}
+\patchcmd{\out}{\vss}{\vfil}{two}{\errmessage{patch failed}}
+\ifpatchable{\out}{\vss}{\errmessage{patch failed}}{done}.
+\end{document}

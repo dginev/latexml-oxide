@@ -1,0 +1,15 @@
+% mechanism: as braket_Set_bar_inside_a_nested_environment, with no environment around the bar: `\tikz\draw[|->]…;`. Skipping
+%   `\begin…\end` alone does not repair it.
+% witness: synthetic (neighbour of 2205.07492, BRAKETBAR)
+% oracle:  pdflatex 0 `!`: "{ (arrow) | i = 0 }"
+% engines: rust MAIN1453 no end (Fatal:timeout:wallclock, no XML); perl 4 errors
+% expect:  0 errors; one bar, before "i=0"
+% status:  RED (MAIN1453) -> GREEN (TIMEBIND)
+% row:     errors 0
+% row:     count 1 `<XMTok role="MIDDLE" role_side="middle" rpadding="2.8pt" stretchy="true">|</XMTok>`
+% row:     count 1 `</picture>`
+\documentclass{article}
+\usepackage{braket,tikz}
+\begin{document}
+\[ \Set{\tikz\draw[|->] (0,0)--(1,0); | i=0} \]
+\end{document}

@@ -1,0 +1,20 @@
+% mechanism: as acmart_origbaselinestretch_restores_the_stretch, the four names beside it (acmart.cls:3632, :3637, :3642, :3647):
+%   without them the restored heading commands are undefined.
+% witness: synthetic (neighbour of 2405.00820, ACMSTRETCH)
+% oracle:  pdflatex 0 `!`: "1 S", "1.1 U", "1.1.1 V", "P. Text."
+% engines: rust MAIN1453 4 errors, `\section` … `\paragraph` undefined, no heading; perl Fatal:too_many_errors, `\section` undefined
+% expect:  0 errors; the headings of the document without the line
+% status:  RED (MAIN1453) -> GREEN (TIMEBIND)
+% row:     errors 0
+% row:     has `<title><tag close=". ">1</tag>S</title>`
+% row:     count 1 `<subsection `
+% row:     count 1 `<subsubsection `
+% row:     count 1 `<paragraph `
+\documentclass{acmart}
+\makeatletter\let\section\ACM@origsection\let\subsection\ACM@origsubsection
+\let\subsubsection\ACM@origsubsubsection\let\paragraph\ACM@origparagraph\makeatother
+\begin{document}
+\title{T}\author{A}\affiliation{\institution{I}\city{C}\country{D}}
+\maketitle
+\section{S}\subsection{U}\subsubsection{V}\paragraph{P} Text.
+\end{document}

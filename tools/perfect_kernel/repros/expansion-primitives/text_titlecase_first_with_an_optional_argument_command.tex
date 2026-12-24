@@ -1,0 +1,17 @@
+% mechanism: TEXTOPT (batch TIMEBIND item 5) through `\text_titlecase_first:n`: `\__text_expand_testopt:N` (expl3-code.tex, "text_expand")
+%   looks for `\@protected@testopt`, which our `\newcommand` with an optional argument never shows (expandable.rs `testopt_call`).
+% witness: 2608.04607 (no end; its `\iid`, `\eg` in `\argument{…}`; 0 errors in 67 s with the commands in LaTeX's own form)
+% oracle:  pdflatex 0 `!`: "The fact i.i.d. holds"
+% engines: rust MAIN1455 no end
+% expect:  0 errors, the command kept and run
+% status:  RED (MAIN1455) -> GREEN (TIMEBIND)
+% row:     errors 0
+% row:     has `The fact i.i.d. holds`
+\documentclass{article}
+\newcommand{\iid}[1][]{i.i.d.}
+\ExplSyntaxOn
+\cs_new:Npn\showit{\text_titlecase_first:n{the~fact~\iid{}~holds}}
+\ExplSyntaxOff
+\begin{document}
+\showit
+\end{document}

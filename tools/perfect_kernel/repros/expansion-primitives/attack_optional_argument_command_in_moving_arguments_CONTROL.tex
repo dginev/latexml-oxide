@@ -1,0 +1,25 @@
+% mechanism: a `\newcommand` with an optional argument in the places that expand their text: title, note, section, contents, caption, theorem
+%   note, item, cell starts, scripts, `\protected@edef`. Shown as `\@protected@testopt`, it must still be read and run there.
+% shape of: 2608.04607 (`\iid`, `\eg` with an optional argument), 2206.10054 2312.06540 (such redefinitions)
+% oracle:  pdflatex 0 `!`: the texts with (i) or their own argument
+% engines: rust MAIN1502 as TeX; the same with the commands written in LaTeX's own form (emulates TEXTOPT)
+% expect:  0 errors
+% status:  CONTROL, GREEN (MAIN1502): must stay green (TEXTOPT)
+% row:     errors 0
+% row:     has `Title (i) and (t)`
+% row:     has `Sec (s) and (r;u)`
+% row:     has `Cap (c) and (i;w)`
+% row:     has `[P (p) (i)]`
+\documentclass{article}
+\usepackage{amsthm}
+\newtheorem{thm}{Theorem}
+\newcommand\vv[1][i]{(#1)}\newcommand\nn[2][i]{(#1;#2)}
+\begin{document}
+\title{Title \vv{} and \vv[t]}\author{A}\maketitle
+\tableofcontents
+\section{Sec \vv[s] and \nn[r]{u}}
+\begin{figure}X\caption[sh \vv]{Cap \vv[c] and \nn{w}}\end{figure}
+\begin{thm}[{Note \vv[n]}]Body \vv[b]\end{thm}
+\begin{tabular}{ll}\vv[k]&\vv\\ \vv&a\vv[m]\end{tabular} $x_{\vv[k]}+\vv^2$
+\makeatletter\protected@edef\x{P \vv[p] \vv{}}[\x]
+\end{document}

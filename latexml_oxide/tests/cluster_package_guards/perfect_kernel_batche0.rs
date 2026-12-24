@@ -3720,7 +3720,8 @@ const KERNEL_TOKEN_SPELLINGS: &[(&str, usize)] = &[
   // (EOFPUTBACK fix 1, 15 -> 12: `\let`'s and `\expandafter`'s end-of-input `\relax`, `gullet::token_or_relax`)
   // (NUMBERMATHSYM, 12 -> 13: `\the` of a math symbol reads its number by meaning, `math_code_meaning`)
   ("latexml_engine/src/tex_macro.rs", 13),
-  ("latexml_engine/src/tex_math.rs", 80),
+  // (TIMEBIND, 80 -> 79: `\mathchar` is the primitive Perl has, its constructor's row gone)
+  ("latexml_engine/src/tex_math.rs", 79),
   ("latexml_engine/src/tex_paragraph.rs", 2),
   ("latexml_engine/src/tex_registers.rs", 5),
   // (GA4, 38 -> 34: the longtable keys and the `\noalign\\` spelling left the kernel alignment)

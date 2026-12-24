@@ -5,6 +5,8 @@ use latexml_core::document::helpers::prune_empty_para;
 
 use crate::prelude::*;
 
+mod prevgraf;
+
 /// Helper used by `\leftline`/`\rightline`/`\centerline` and friends.
 /// Perl `TeX_Paragraph.pool.ltxml:75` `sub alignLine`.
 pub fn align_line(
@@ -246,7 +248,9 @@ LoadDefinitions!({
       }
       // Perl: combine any digested horizontal material into a horizontal List
       let bound = lookup_string_sym_from_sym(pin!("BOUND_MODE"));
-      if lookup_mode() == pin!("horizontal") && with(bound, |bound| bound.ends_with("vertical")) {
+      let in_paragraph = lookup_mode() == pin!("horizontal") && with(bound, |bound| bound.ends_with("vertical"));
+      let holds_something = in_paragraph && peek_own_box().is_some();
+      if in_paragraph {
         // Perl: $stomach->repackHorizontal; an explicit `\par` ends the paragraph (tex.web §1096 `end_graf`).
         if LookupBool!("INTERNAL_PAR") {
           repack_horizontal();
@@ -255,6 +259,7 @@ LoadDefinitions!({
         }
         assign_value_inplace_sym(pin!("MODE"), bound); // Resume vertical/internal_vertical
       }
+      prevgraf::note_paragraph_end(in_paragraph, holds_something);
       assign_value("parshape", Stored::None, None);
       assign_value("interlinepenalties", Stored::None, None);
     },
@@ -462,7 +467,14 @@ LoadDefinitions!({
   // \pretolerance           pi is the acceptable \badness of lines in a paragraph before
   // hyphenation is attempted.
   DefRegister!("\\spacefactor", Number!(0));
-  DefRegister!("\\prevgraf", Number!(0));
+  DefRegister!("\\prevgraf", Number!(0),
+    getter => sub[_args] {
+      Some(RegisterValue::Number(Number::new(prevgraf::prevgraf().unwrap_or_default())))
+    },
+    setter => sub[value, _scope, _args] {
+      prevgraf::set_prevgraf(Stored::Number(Number::new(value.value_of())));
+    }
+  );
   DefRegister!("\\emergencystretch", Dimension!("0"));
   DefRegister!("\\hangindent", Dimension!("0"));
   DefRegister!("\\hsize", Dimension!("6.5in"));

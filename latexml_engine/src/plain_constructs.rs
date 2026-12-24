@@ -191,13 +191,16 @@ LoadDefinitions!({
   // COMBINING COMMA BELOW
   DefAccent!("\\lfhook", '\u{0326}', ",", below => true);
 
+  // (protected, as LaTeX's `\DeclareTextCommand` ones are robust: a cell that begins with one is looked at unexpanded)
   DefMacro!(
     "\\d{}",
-    r"\ifmmode\@math@daccent{#1}\else\@text@daccent{#1}\fi"
+    r"\ifmmode\@math@daccent{#1}\else\@text@daccent{#1}\fi",
+    protected => true
   );
   DefMacro!(
     "\\b{}",
-    r"\ifmmode\@math@baccent{#1}\else\@text@baccent{#1}\fi"
+    r"\ifmmode\@math@baccent{#1}\else\@text@baccent{#1}\fi",
+    protected => true
   );
 
   // Perl plain_constructs.pool.ltxml L55-68 declares `mode => 'restricted_horizontal'`

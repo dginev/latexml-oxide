@@ -1,0 +1,17 @@
+% mechanism: `\ifpatchable` of a command that is native or shorter here than in LaTeX: its `\meaning` lacks the text TeX finds, so etoolbox's
+%   own test (etoolbox.sty:1238-1246) answers "no" where TeX says "yes". (`\patchcmd` has its own test and already refuses these.)
+% shape of: synthetic (18 census papers call `\ifpatchable`; 2609.35897 asks about a longtable internal, none about these)
+% oracle:  pdflatex 0 `!`: "y1 y2 y3 y4 y5."
+% engines: rust MAIN1502 as TeX (the stub always says yes)
+% expect:  0 errors; five yes
+% status:  CONTROL, GREEN (MAIN1502): must stay green (ETBPATTERN)
+% row:     errors 0
+% row:     has `y1 y2 y3 y4 y5.`
+\documentclass[twoside]{article}
+\usepackage{amsmath}
+\usepackage{etoolbox}
+\makeatletter
+\newcommand\T[3]{\ifpatchable#2{#3}{y#1}{n#1}}
+\begin{document}
+\T1\section{\Large} \T2\@maketitle{\@title} \T3\@footnotetext{\reset@font} \T4\cleardoublepage{\hbox} \T5\align{\start@align}.
+\end{document}

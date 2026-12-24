@@ -1,0 +1,17 @@
+% mechanism: a paragraph made of a tabular alone (or between glue) leaves \prevgraf 0 (prevgraf.rs note_paragraph_end: only a
+%   minipage or \parbox counts as a line), so a loop that sets such paragraphs until enough lines are filled does not end.
+% oracle:  pdflatex 0 `!`: "(a:1)", "(b:1)", "(c:1)"
+% engines: rust MAIN1521 and TIMEBINDr0 a:0 b:0 c:0
+% expect:  0 errors; one line each
+% status:  RED (af93b249379) -> GREEN (TIMEBIND)
+% row:     errors 0
+% row:     has `(a:1)`
+% row:     has `(b:1)`
+% row:     has `(c:1)`
+\documentclass{article}
+\newcount\n
+\begin{document}
+\begin{tabular}{c}a\end{tabular}\par\n=\prevgraf (a:\the\n)\par
+A\begin{tabular}{c}a\end{tabular}\par\n=\prevgraf (b:\the\n)\par
+\verb|x|\par\n=\prevgraf (c:\the\n)\par
+\end{document}

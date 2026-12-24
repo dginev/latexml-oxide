@@ -1,0 +1,17 @@
+% mechanism: as text_purify_drops_a_command_with_an_optional_argument, for a command with a mandatory argument after the optional one.
+% witness: synthetic (neighbour of 2405.08971, TEXTOPT)
+% oracle:  pdflatex 0 `!`: "[awb]"
+% engines: rust MAIN1453 Fatal:Timeout:Convert "Conversion timed out!", no text; perl 0 errors, "[a(i,w)b]"
+% expect:  0 errors; the command dropped, its argument kept
+% status:  RED (MAIN1453) -> GREEN (TIMEBIND)
+% row:     errors 0
+% row:     has `<p>[awb]</p>`
+\documentclass{article}
+\newcommand{\pair}[2][i]{(#1,#2)}
+\ExplSyntaxOn
+\tl_set:Ne \l_tmpa_tl {\text_purify:n{a\pair{w}b}}
+\cs_new:Npn\showa{[\l_tmpa_tl]}
+\ExplSyntaxOff
+\begin{document}
+\showa
+\end{document}

@@ -1,0 +1,17 @@
+% mechanism: bars that are fenced, scaled, in braces or a column rule, and the one that cuts.
+% witness: 2205.07492 (BRAKETBAR; every inner bar is hidden)
+% oracle:  pdflatex 0 `!`: "{ |x| | i=0 }", "{ (a b, a rule between) | i=0 }", "{ x in A | i=0 }"
+% engines: rust MAIN1453 as TeX
+% expect:  0 errors; three sets, each with one cut
+% status:  CONTROL, GREEN (MAIN1453): must stay green
+% row:     errors 0
+% row:     count 3 `<XMTok role="MIDDLE" role_side="middle" rpadding="2.8pt" stretchy="true">|</XMTok>`
+% row:     has `text="set@(absolute-value@(x), i = 0)"`
+% row:     has `text="set@(x element-of A, i = 0)"`
+\documentclass{article}
+\usepackage{braket}
+\begin{document}
+\[ \Set{\left|x\right| | i=0} \]
+\[ \Set{\begin{array}{c|c}a&b\end{array} | i=0} \]
+\[ \Set{x\in A|i=0} \]
+\end{document}

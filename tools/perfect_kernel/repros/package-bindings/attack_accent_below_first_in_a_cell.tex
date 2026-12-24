@@ -1,0 +1,14 @@
+% mechanism: as `\lx@nounicode`, two more macros are a bare `\ifmmode…\else…\fi`: `\d` and `\b` (plain_constructs.rs:196, :200). First
+%   in a cell they are expanded before the cell's `$`. marvosym's `\HandWash` goes through `\lx@nounicode` itself.
+% shape of: 1209.6381 (`\octagon` first in an `\xymatrix` cell); `\d`, `\b`, `\HandWash` are its neighbours
+% oracle:  pdflatex 0 `!`: x with a dot below, x with a bar below, an arrow to y from each
+% engines: rust MAIN1502 "Didn't expect a \fi", no end (Fatal); the twin `{\d{x}}`, and `\protected` macros (emulated), 0 errors
+% expect:  0 errors
+% status:  RED (MAIN1502; NOUNICODE) -> GREEN (TIMEBIND)
+% row:     errors 0
+% row:     count 2 `<XMText>x</XMText>`
+\documentclass{article}
+\usepackage[all]{xy}
+\begin{document}
+$\xymatrix{\d{x}\ar[r]&y}$ $\xymatrix{\b{x}\ar[r]&y}$
+\end{document}

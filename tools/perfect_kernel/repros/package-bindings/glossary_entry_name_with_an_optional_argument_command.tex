@@ -1,0 +1,20 @@
+% mechanism: glossaries makes an entry's sort key with `\text_purify:n`: text_purify_drops_a_command_with_an_optional_argument, as the
+%   witness meets it.
+% witness: 2405.08971 (TEXTOPT)
+% oracle:  pdflatex 0 `!`: "Text a(i)." with (i) a superscript
+% engines: rust MAIN1453 Fatal:Timeout:Convert "Conversion timed out!", no text; perl no end (stopped at 25 s)
+% expect:  0 errors; the entry and its use, as with the superscript written out; the 3 warnings are the package's own (no glossary printed)
+% status:  RED (MAIN1453) -> GREEN (TIMEBIND)
+% row:     errors 0
+% row:     warnings 3
+% row:     has `<glossaryphrase key="a" role="description">First thing</glossaryphrase>`
+% row:     has `Text <glossaryref inlist="main" key="a"><Math mode="inline" `
+% row:     has `text="a ^ i"`
+\documentclass{article}
+\usepackage{glossaries}
+\newcommand*{\iidx}[1][i]{^{(#1)}}
+\makenoidxglossaries
+\newglossaryentry{a}{name={\ensuremath{a\iidx}},description={First thing}}
+\begin{document}
+Text \gls{a}.
+\end{document}

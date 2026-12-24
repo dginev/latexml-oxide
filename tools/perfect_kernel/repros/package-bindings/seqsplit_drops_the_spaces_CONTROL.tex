@@ -1,0 +1,14 @@
+% mechanism: `\seqsplit` reads its argument as undelimited arguments (seqsplit.sty `\SQSPL@scani#1`), which drops the spaces between
+%   letters and the braces of a group: `\seqsplit{X}` is not `X` for an argument with spaces.
+% witness: 2609.30783 (SEQSPLIT; no formula)
+% oracle:  pdflatex 0 `!`: "A ACGTTG, ACGT, ab12 B"
+% engines: rust MAIN1453 as TeX
+% expect:  0 errors; the letters without the spaces
+% status:  CONTROL, GREEN (MAIN1453): must stay green
+% row:     errors 0
+% row:     has `<p>A ACGTTG, ACGT, <text font="typewriter">ab12</text> B</p>`
+\documentclass{article}
+\usepackage{seqsplit}
+\begin{document}
+A \seqsplit{ACG TTG}, \seqsplit{AC{GT}}, \texttt{\seqsplit{ab12}} B
+\end{document}

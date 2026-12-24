@@ -1,0 +1,18 @@
+% mechanism: the document of the two files beside it, with nothing restored.
+% witness: 2405.00820 (ACMSTRETCH; no `\let`)
+% oracle:  pdflatex 0 `!`: "1 S", "1.1 U", "1.1.1 V", "P. Text small."
+% engines: rust MAIN1453 as TeX
+% expect:  0 errors; the headings
+% status:  CONTROL, GREEN (MAIN1453): must stay green
+% row:     errors 0
+% row:     has `<title><tag close=". ">1</tag>S</title>`
+% row:     count 1 `<subsection `
+% row:     count 1 `<subsubsection `
+% row:     count 1 `<paragraph `
+% row:     has `Text <text fontsize="90%">small</text>.`
+\documentclass{acmart}
+\begin{document}
+\title{T}\author{A}\affiliation{\institution{I}\city{C}\country{D}}
+\maketitle
+\section{S}\subsection{U}\subsubsection{V}\paragraph{P} Text {\small small}.
+\end{document}

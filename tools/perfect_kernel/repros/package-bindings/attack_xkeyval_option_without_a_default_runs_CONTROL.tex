@@ -1,0 +1,31 @@
+% mechanism: `\DeclareOptionX{name}{code}` gives the option an empty default (xkeyval.sty, `\define@key[KV]{file}{name}[]`), so
+%   `[name]` runs the code. Ours records no default (`\KV@opts.sty@fast@default` is undefined): a rule "no value, no default: do not run"
+%   would switch such options off, with an error each.
+% shape of: 1801.08491 (quantumarticle.cls: `10pt`, `twocolumn`, …), 1503.02821 1003.3330 2103.16454 1607.03445; 858 census papers
+% oracle:  pdflatex 0 `!`: "fast on, mode x, family on, empty [], flag on, void on."
+% engines: rust MAIN1502 as TeX
+% expect:  0 errors; every option runs
+% status:  CONTROL, GREEN (MAIN1502): must stay green (CSQUOTESKEY)
+% row:     errors 0
+% row:     has `fast on, mode x, family on, empty [], flag on, void on.`
+\begin{filecontents*}[overwrite]{optsx.sty}
+\ProvidesPackage{optsx}
+\RequirePackage{xkeyval,kvoptions}
+\def\fast{off}\def\mode{none}\def\family{off}\def\void{off}
+\DeclareOptionX{fast}{\def\fast{on}}
+\DeclareOptionX{mode}[x]{\def\mode{#1}}
+\ProcessOptionsX
+\define@key{fam}{family}[]{\def\family{on}}
+\define@key{fam}{empty}[]{\def\empt{[#1]}}
+\setkeys{fam}{family,empty}
+\SetupKeyvalOptions{family=OX,prefix=OX@}
+\DeclareBoolOption{flag}
+\DeclareVoidOption{void}{\def\void{on}}
+\kvsetkeys{OX}{flag,void}
+\end{filecontents*}
+\documentclass{article}
+\usepackage[fast,mode]{optsx}
+\makeatletter
+\begin{document}
+fast \fast, mode \mode, family \family, empty \empt, flag \ifOX@flag on\else off\fi, void \void.
+\end{document}

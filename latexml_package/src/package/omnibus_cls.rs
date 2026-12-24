@@ -216,8 +216,10 @@ LoadDefinitions!({
   // It extends the class's `\bibitem` (delegates to the one saved above), so a provide-only load installs it too:
   // a class without natbib and `[\protect\citeauthoryear…]` labels got natbib loaded inside the first bibitem's tag
   // otherwise (cond-mat9808262, crckapb: "<ltx:tags> isn't allowed in <ltx:tag>").
+  // With natbib loaded already (`\documentstyle[preprint]{aastex}`: our aastex binding loads it, an option it does not
+  // know this class beside it) the saved one is natbib's: `\bibitem` again was this macro, without end (1210.1979).
   DefMacro!("\\bibitem",
-    "\\@ifnext@n{[\\protect\\citeauthoryear}{\\lx@late@usepackage{natbib}\\bibitem}{\\lx@OmniBus@saved@bibitem}",
+    "\\@ifnext@n{[\\protect\\citeauthoryear}{\\@ifpackageloaded{natbib}{\\lx@OmniBus@saved@bibitem}{\\lx@late@usepackage{natbib}\\bibitem}}{\\lx@OmniBus@saved@bibitem}",
     extends => true);
 
   // Perl L58-60: frontmatter section environments. Perl's DefEnvironments box the body in restricted horizontal

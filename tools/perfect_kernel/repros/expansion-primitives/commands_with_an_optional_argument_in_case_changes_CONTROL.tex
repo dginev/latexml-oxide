@@ -1,0 +1,15 @@
+% mechanism: the same commands in `\MakeUppercase` and under one step of `\expandafter`: they are read and run.
+% witness: 2405.08971 (TEXTOPT; no purification)
+% oracle:  pdflatex 0 `!`: "A(i)B A(K) B (i,v)"
+% engines: rust MAIN1453 as TeX
+% expect:  0 errors; the arguments in place
+% status:  CONTROL, GREEN (MAIN1453): must stay green
+% row:     errors 0
+% row:     has `A(i)B A(K) B (i,v)`
+\documentclass{article}
+\newcommand*{\iidx}[1][i]{(#1)}
+\newcommand{\pair}[2][i]{(#1,#2)}
+\begin{document}
+\MakeUppercase{a\iidx b} \MakeUppercase{a\iidx[k] b}
+\expandafter\def\expandafter\y\expandafter{\pair{v}}\y
+\end{document}

@@ -1,0 +1,16 @@
+% mechanism: `\seqinsert` is seqsplit's documented hook, what stands between two characters; papers redefine it with `\renewcommand`.
+%   A binding with `\seqsplit` alone makes that line an error and drops what the hook prints.
+% shape of: 2107.08407 (`\renewcommand{\seqinsert}{\ifmmode\allowbreak\else\penalty6000\hspace{0pt plus 0.02em}\fi}`)
+% oracle:  pdflatex 0 `!`: "A abc B, a-b-c C."
+% engines: rust MAIN1502 as TeX
+% expect:  0 errors; the new `\seqinsert` between the characters
+% status:  CONTROL, GREEN (MAIN1502): must stay green (SEQSPLIT)
+% row:     errors 0
+% row:     has `A abc B, a-b-c C.`
+\documentclass{article}
+\usepackage{seqsplit}
+\begin{document}
+\renewcommand{\seqinsert}{\ifmmode\allowbreak\else\penalty6000\hspace{0pt plus 0.02em}\fi}%
+A \seqsplit{abc} B,
+\renewcommand{\seqinsert}{-}\seqsplit{abc} C.
+\end{document}

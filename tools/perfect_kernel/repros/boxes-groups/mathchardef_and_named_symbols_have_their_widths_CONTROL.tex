@@ -1,0 +1,15 @@
+% mechanism: the same glyphs through `\mathchardef`, `\mathcode` and their names; `\hbox{\char"16}`.
+% witness: 2610.37724 (MATHCHARWIDTH; no `\mathchar`)
+% oracle:  pdflatex 0 `!`: A2.77779pt B10.55559pt C6.02548pt D5.71527pt E7.7778pt F5.00002pt
+% engines: rust MAIN1453 as TeX; perl as TeX
+% expect:  0 errors; TeX's widths
+% status:  CONTROL, GREEN (MAIN1453): must stay green
+% row:     errors 0
+% row:     has `A2.77779pt B10.55559pt C6.02548pt D5.71527pt E7.7778pt F5.00002pt`
+\documentclass{article}
+\mathchardef\mydot="0201
+\mathchardef\mysum="1350
+\begin{document}
+\def\W#1#2{\setbox0\hbox{#2}#1\the\wd0 }
+\W A{$\mydot$} \W B{$\mysum$} \W C{$\mu$} \W D{$x$} \W E{$\sim$} \W F{\char"16}
+\end{document}

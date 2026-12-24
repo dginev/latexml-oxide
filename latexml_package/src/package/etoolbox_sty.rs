@@ -42,6 +42,11 @@ fn etb_patch_text(tokens: &Tokens, params_doubled: bool) -> String {
   out
 }
 
+/// The record that a `\patchcmd` looked for `search` in `cs`, for `\ifpatchable` (`\etb@ifpattern`).
+fn patch_tried_key(cs: &Token, search: &Tokens) -> String {
+  s!("lx@etb@tried:{cs}:{}", etb_patch_text(search, false))
+}
+
 /// A macro's body rescanned as etoolbox rescans it, in `\def\etb@resrvda<params>{<body>}` (etoolbox.sty:1219-1234
 /// `\etb@ifscanable`, :1358-1382 the rebuild): read after the `{`, a leading or trailing space stays a space token.
 /// `None` when the text does not read back inside its braces (a `%` of the body comments out the `}`).
@@ -1463,15 +1468,31 @@ LoadDefinitions!({
 "
   );
 
-  // STOPGAP! Because a lot of LaTeXML definitions are realized via Perl subroutines,
-  // the "\meaning#1" tests in the native definition of this macro would return CODE(...) strings
-  // that makes the test always fail.
-  //
-  // An observation from studying etoolbox.sty is that this macro is both internal (not meant for
-  // authors), and is only used as a error-handling guard for \patchcmd and similar, i.e. it
-  // returns the "true" case in all intended correct uses. Hence (without Perl's `\begingroup`, which the real
-  // macro closes itself, etoolbox.sty:1238-1246; KNOWN_PERL_ERRORS #1359):
-  DefMacro!("\\etb@ifpattern DefToken {}", "\\@firstoftwo", protected => true);
+  // etoolbox.sty:1238-1246, for the macros of files and documents (2609.35897). LaTeXML's own macros keep Perl's yes,
+  // since their `\meaning` is not LaTeX's (`\section`'s style arguments), until a `\patchcmd` of that text was tried: a
+  // loop that patches until the text is gone ends (1906.08731's `\switcht@albion`).
+  RawTeX!(
+    r"
+\protected\long\def\lx@etb@ifpattern#1#2{%
+  \begingroup
+  \edef\etb@resrvda{%
+    \def\noexpand\etb@resrvda####1\detokenize{#2}####2&{%
+      \endgroup\noexpand\noexpand\noexpand\ifblank{####2}}%
+    \edef\noexpand\etb@resrvda{\noexpand\etb@resrvda
+      \expandafter\strip@prefix\meaning#1\detokenize{#2}&}%
+    \noexpand\etb@resrvda}%
+  \etb@resrvda\@secondoftwo\@firstoftwo}
+"
+  );
+  DefMacro!("\\etb@ifpattern DefToken {}", sub[(cs, search)] {
+    let ours = lookup_definition(&cs)?.is_none_or(|defn| defn.get_origin().is_latexml_owned())
+      && !lookup_bool(&patch_tried_key(&cs, &search));
+    Ok(if ours {
+      Tokens!(T_CS!("\\@firstoftwo"))
+    } else {
+      Tokens!(T_CS!("\\lx@etb@ifpattern"), cs, T_BEGIN!(), search, T_END!())
+    })
+  }, protected => true);
 
   // RawTeX! (not TeX!), as the blocks above: `\etb@robustify`'s `&` delimiter must be etoolbox's catcode 3, or
   // `\robustify` of a macro with parameters in a cell ends the column there (2606.11484, eczhandbook.cls:285).
@@ -1613,6 +1634,10 @@ LoadDefinitions!({
   // we can only do this for token expansions, and should return failure for all else (success
   // for an output-routine internal, see below).
   DefMacro!("\\patchcmd [] DefToken {}{}{}{}", sub[(prefix,cs,search,replace,success,failure)] {
+  // Like the patch, the record ends with its group; a replacement that holds the text leaves it there to be found.
+  if !etb_patch_text(&replace, false).contains(&etb_patch_text(&search, false)) {
+    assign_value(&patch_tried_key(&cs, &search), true, None);
+  }
   // LaTeXML has no output routine: a patch to one of its internals has no effect on the
   // document, and one written against an older latex.ltx (acl2019.sty:455
   // `\patchcmd\@combinedblfloats{\box\@outputbox}{\unvbox\@outputbox}{}{\errmessage{patch failed}}`,

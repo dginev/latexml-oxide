@@ -95,6 +95,30 @@ pub fn math_char_dims(fam: u32, c: u32, size: MathSize, k: f64) -> Option<(i64, 
   char_box(&font, at, c)
 }
 
+/// [`math_char_dims`] of a character given by its number, in math style `style` of a font `size_pt` large; `op` for class
+/// 1, set by tex.web §749 `make_op`: the next larger variant in display style, centred on the axis.
+pub fn math_number_dims(
+  fam: u32,
+  c: u32,
+  op: bool,
+  style: &str,
+  size_pt: f64,
+) -> Option<(i64, i64, i64)> {
+  let size = math_size_of_style(style);
+  let k = design_scale(size_pt, style);
+  let (font, at) = family_font(fam, size, k)?;
+  let c = match font.char_tag_rem(c) {
+    Some((2, larger)) if op && style == "display" => u32::from(larger),
+    _ => c,
+  };
+  let (w, h, d) = char_box(&font, at, c)?;
+  if !op {
+    return Some((w, h, d));
+  }
+  let shift = half(h - d) - mathsy(22, size, k);
+  Some((w, h - shift, d + shift))
+}
+
 /// tex.web §716 `mu_mult`: a mu length `x` (sp of mu) in the math unit `m` (sp per mu), whose fraction
 /// `xn_over_d` truncates toward zero.
 pub fn mu_mult(x: i64, m: i64) -> i64 { m.div_euclid(65536) * x + x * m.rem_euclid(65536) / 65536 }

@@ -1,0 +1,18 @@
+% mechanism: `\parshape` and `\hangindent` with no line count: nothing depends on `\prevgraf`.
+% witness: hep-ph9702367 (WRAPFLOAT; no counting)
+% oracle:  pdflatex 0 `!`: "Shaped text.", "Hanging text.", "zero is 0.0pt."
+% engines: rust MAIN1453 as TeX
+% expect:  0 errors; the texts
+% status:  CONTROL, GREEN (MAIN1453): must stay green
+% row:     errors 0
+% row:     has `Shaped text.`
+% row:     has `Hanging text.`
+% row:     has `zero is 0.0pt.`
+\documentclass{article}
+\begin{document}
+\parshape 2 1cm 9cm 0pt \hsize Shaped text.
+
+\hangindent1cm\hangafter1 Hanging text.
+
+\makeatletter zero is \the\z@.
+\end{document}

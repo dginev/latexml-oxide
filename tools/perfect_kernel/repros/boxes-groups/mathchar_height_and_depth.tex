@@ -1,0 +1,13 @@
+% mechanism: as mathchar_is_as_wide_as_its_glyph, for the height and depth, which accents and `\vphantom` constructions read.
+% witness: synthetic (neighbour of 2610.37724, MATHCHARWIDTH)
+% oracle:  pdflatex 0 `!`: A5.67776pt+0.0pt B6.94444pt+1.94444pt C4.44444pt+0.0pt
+% engines: rust MAIN1453 0 errors, 0.0pt+0.0pt for each; perl as TeX
+% expect:  0 errors; TeX's heights and depths
+% status:  RED (MAIN1453) -> GREEN (TIMEBIND)
+% row:     errors 0
+% row:     has `A5.67776pt+0.0pt B6.94444pt+1.94444pt C4.44444pt+0.0pt`
+\documentclass{article}
+\begin{document}
+\def\H#1#2{\setbox0\hbox{$#2$}#1\the\ht0+\the\dp0 }
+\H A{\mathchar"0016} \H B{\mathchar"7278} \H C{\mathchar"2201}
+\end{document}

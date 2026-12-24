@@ -665,9 +665,11 @@ impl KeyVals {
           // Note: Perl unconditionally emits \qname@default for bare keys. In Rust, we guard
           // with has_meaning to avoid undefined-CS errors when @default was never registered
           // (e.g., xkeyval DeclareOptionX keys without default values).
-          if *use_default && state::has_meaning(&T_CS!(s!("\\{qname}@default"))) {
+          if *use_default && has_default_command(&qname) {
             // Call the @default macro (bare key with registered default)
             tokens.push(T_CS!(s!("\\{qname}@default")));
+          } else if *use_default && defined_by_a_file(&T_CS!(s!("\\{qname}"))) {
+            tokens.extend(no_value_report(key).unlist());
           } else {
             // Call the macro with the value (or empty if bare key without default)
             tokens.push(T_CS!(s!("\\{qname}")));
@@ -877,6 +879,18 @@ impl KeyVals {
       self.rebuild(None);
     }
     Ok(())
+  }
+
+  /// Whether the declared `key` was given without a value and has no default.
+  pub fn lacks_a_value(&self, key: &str) -> bool {
+    self.tuples.iter().any(|tuple| {
+      let qname = keyval_qname(&self.prefix, &tuple.primary_keyset, key);
+      tuple.key == key
+        && tuple.use_default
+        && has_keyval(&self.prefix, &tuple.primary_keyset, key)
+        && keyval_get(&qname, "default").is_none()
+        && !has_default_command(&qname)
+    })
   }
 
   pub fn set_value(&mut self, key: &str, value: ArgWrap, use_default: bool) -> Result<()> {
@@ -1332,6 +1346,25 @@ impl From<KeyVals> for Result<Option<Digested>> {
     let tmp: Digested = value.into();
     tmp.into()
   }
+}
+
+/// keyval.sty:49-57 `\KV@default` reports a key given without a value that has no default, and does not run it
+/// (csquotes' `english` ran with an empty value and called itself: 2309.08677, 2408.02136, 2511.00251). The report is the
+/// document's own `\KV@err`, which KOMA's scrbase.sty keeps silent.
+pub fn no_value_report(key: &str) -> Tokens {
+  let mut report = vec![T_CS!("\\KV@err"), T_BEGIN!()];
+  report.extend(Explode!(s!("No value specified for {key}")));
+  report.push(T_END!());
+  Tokens::new(report)
+}
+
+/// Whether the key has a default, `\<qname>@default` (keyval.sty:51).
+fn has_default_command(qname: &str) -> bool { state::has_meaning(&T_CS!(s!("\\{qname}@default"))) }
+
+/// Whether a raw file or the document defined the key command `cs`: a binding's key may have a default in TeX that the
+/// binding does not record (`hidelinks`, `showframe`).
+fn defined_by_a_file(cs: &Token) -> bool {
+  matches!(state::lookup_definition(cs), Ok(Some(defn)) if !defn.get_origin().is_latexml_owned())
 }
 
 /// Whether keyval's unknown-key report has been switched off: keyval.sty raises it through `\KV@errx`

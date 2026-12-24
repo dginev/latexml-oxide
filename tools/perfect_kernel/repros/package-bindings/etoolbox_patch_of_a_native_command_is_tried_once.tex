@@ -1,0 +1,15 @@
+% mechanism: as etoolbox_patch_repeated_until_nothing_is_left, for a command of LaTeXML's own: `\ifpatchable` says yes to a text its macro
+%   does not hold (its `\meaning` is not LaTeX's), until a `\patchcmd` of that text has been tried.
+% witness: 1906.08731 (ETBPATTERN: ` \def` in llncs's `\switcht@albion`)
+% oracle:  pdflatex 0 `!`: "done, y."
+% engines: rust MAIN1521 Fatal:Timeout:Convert "Conversion timed out!", no text
+% expect:  0 errors; the loop ends; a text not yet tried is still patchable
+% status:  RED (MAIN1521) -> GREEN (TIMEBIND)
+% row:     errors 0
+% row:     has `<p>done, y.</p>`
+\documentclass{article}
+\usepackage{etoolbox}
+\def\recursivepatch{\ifpatchable\section{NOTHERE}{\patchcmd\section{NOTHERE}{}{}{}\recursivepatch}{done}}
+\begin{document}
+\recursivepatch, \ifpatchable\section{\Large}{y}{n}.
+\end{document}

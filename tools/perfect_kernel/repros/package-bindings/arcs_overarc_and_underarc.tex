@@ -1,0 +1,18 @@
+% mechanism: arcs.sty, read raw, looks for an arc glyph as wide as its text by `\relsize{+1}` until `\@currsize` is `\Huge` (arcs.sty
+%   `\over@under@arc`); our `\relsize` scales the font and never sets `\@currsize`.
+% witness: 1108.3676 1405.0481 1405.7665 1610.02881 1809.00116 1612.08619 2512.14434 (ARCS)
+% oracle:  pdflatex 0 `!`: "A CD B AB EF C", an arc over CD and AB, one under EF
+% engines: rust MAIN1453 Fatal:Timeout:Convert "Conversion timed out!", no text; perl no end (stopped at 25 s)
+% expect:  0 errors; the texts in place and once (the arc's markup is the binding's choice: no twin today, not pinned)
+% status:  RED (MAIN1453) -> GREEN (TIMEBIND)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<p>A `
+% row:     count 1 `<XMText>CD</XMText>`
+% row:     count 1 `<XMText>EF</XMText>`
+% row:     lacks `class="undefined"`
+\documentclass[12pt]{article}
+\usepackage{arcs}
+\begin{document}
+A \overarc{CD} B $\overarc{AB}$ \underarc{EF} C
+\end{document}

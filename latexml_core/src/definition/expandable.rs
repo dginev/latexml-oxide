@@ -50,7 +50,7 @@ pub(crate) fn protect_is_relax_or_undefined() -> bool {
 }
 use crate::{
   document::Document,
-  parameter::Parameters,
+  parameter::{Parameter, Parameters, TestoptCall},
   token::*,
   tokens::{BodyPiece, NO_TOKENS, Tokens},
   whatsit::Whatsit,
@@ -230,6 +230,11 @@ impl Object for Expandable {
 impl Definition for Expandable {
   fn is_protected(&self) -> bool { self.is_protected }
   fn peeks_by_futurelet(&self) -> bool { self.peeks_by_futurelet }
+  fn one_step_in_a_scan(&self) -> Option<Tokens> {
+    self
+      .testopt_parameter()
+      .map(|(param, call)| self.testopt_body(param, call))
+  }
   fn get_parameters(&self) -> Option<&Parameters> { self.paramlist.as_ref() }
   fn get_num_args(&self) -> usize {
     match self.paramlist {
@@ -371,30 +376,32 @@ impl Expandable {
   ///
   /// [`TestoptCall`]: crate::parameter::TestoptCall
   fn testopt_call(&self) -> Result<Option<Tokens>> {
+    Ok(
+      self
+        .testopt_parameter()
+        .filter(|(_, call)| !x_equals(&call.head, &call.kernel))
+        .map(|(param, call)| self.testopt_body(param, call)),
+    )
+  }
+
+  /// The first parameter of a macro latex.ltx defines by `\@protected@testopt`, and that call.
+  fn testopt_parameter(&self) -> Option<(&Parameter, &TestoptCall)> {
     if !self.peeks_by_futurelet {
-      return Ok(None);
+      return None;
     }
-    let Some(param) = self
-      .paramlist
-      .as_ref()
-      .and_then(|params| params.get_parameters().first())
-    else {
-      return Ok(None);
-    };
-    let Some(call) = param.testopt_call.as_deref() else {
-      return Ok(None);
-    };
-    if x_equals(&call.head, &call.kernel) {
-      return Ok(None);
-    }
-    Ok(Some(Tokens!(
+    let param = self.paramlist.as_ref()?.get_parameters().first()?;
+    Some((param, param.testopt_call.as_deref()?))
+  }
+
+  fn testopt_body(&self, param: &Parameter, call: &TestoptCall) -> Tokens {
+    Tokens!(
       call.head,
       self.cs,
       call.internal,
       T_BEGIN!(),
       param.extra.first().unwrap_or(&NO_TOKENS).clone(),
       T_END!()
-    )))
+    )
   }
 
   /// [`SpecialCall::YieldsCalls`]?

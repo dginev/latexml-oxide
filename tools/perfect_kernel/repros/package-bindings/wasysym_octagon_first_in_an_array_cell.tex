@@ -1,0 +1,15 @@
+% mechanism: as wasysym_octagon_first_in_an_xymatrix_cell, silent: expanded by the cell's look-ahead, before the cell's `$`, the test
+%   for math says no and the symbol is set as text.
+% witness: synthetic (neighbour of 1209.6381, NOUNICODE)
+% oracle:  pdflatex 0 `!`: the octagon twice, the same
+% engines: rust MAIN1453 0 errors, `<XMText class="ltx_nounicode"><text font="italic">` for the first, a math token for the second; perl as TeX, two math tokens
+% expect:  0 errors; two math tokens
+% status:  RED (MAIN1453) -> GREEN (TIMEBIND)
+% row:     errors 0
+% row:     count 2 `<XMTok class="ltx_nounicode" role="UNKNOWN">\octagon</XMTok>`
+% row:     lacks `<XMText`
+\documentclass{article}
+\usepackage{wasysym}
+\begin{document}
+$\begin{array}{l}\octagon\end{array}$ $\begin{array}{l}{\octagon}\end{array}$
+\end{document}

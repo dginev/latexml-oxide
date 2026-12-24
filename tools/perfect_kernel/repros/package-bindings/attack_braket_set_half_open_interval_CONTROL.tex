@@ -1,0 +1,14 @@
+% mechanism: `\Set` cuts at its first bar. A fix for `\tikz\draw[|->]` that counts brackets loses the bar after a half-open interval, whose
+%   brackets do not match; `\in[` also shows that a bracket after a command is no option.
+% shape of: 2409.11649 (`\Set{ \alpha \in (0,1] | …}`), 2011.11016 (`\Set{p\in\Pi| …}`), 2607.07153 (`[n]\times[n]| i<j`)
+% oracle:  pdflatex 0 `!`: four sets, the bar of each as tall as its braces
+% engines: rust MAIN1502 four sets cut at the bar
+% expect:  0 errors; the four cuts stay
+% status:  CONTROL, GREEN (MAIN1502): must stay green (BRAKETBAR)
+% row:     errors 0
+% row:     count 4 `role="MIDDLE"`
+\documentclass{article}
+\usepackage{braket}
+\begin{document}
+$\Set{ \alpha \in (0,1] | \alpha>b }$ $\Set{x\in[a,b) | x>c}$ $\Set{x\in]a,b[ | x>c}$ $\Set{(i,j)\in [n]\times[n]| i<j}$
+\end{document}

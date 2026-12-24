@@ -1,0 +1,16 @@
+% mechanism: a row of an `\ooalign` that holds only a `\mathchar` has no size, and the alignment drops it: the circle of the A&A and
+%   MNRAS classes' `\diameter` is lost, only the slash is shown. No message.
+% shape of: 1312.3835 (an.cls:1597); `\mathchar"20D` stands in 1,027 of the 2,755 census papers with `\mathchar`, mostly in such a class
+% oracle:  pdflatex 0 `!`: a circle with a slash over it, 10.00002pt wide
+% engines: rust MAIN1502 0 errors, "/" alone, 5.00002pt; the twin with `\bigcirc` keeps both
+% expect:  0 errors; both glyphs. (They stand in two rows, as `\bigcirc`'s do today, 11.38889pt deep where TeX has 1.94444pt: not pinned)
+% status:  RED (MAIN1502; MATHCHARWIDTH) -> GREEN (TIMEBIND)
+% row:     errors 0
+% row:     count 1 `role="MULOP">/</XMTok>`
+% row:     count 1 `>○</XMTok>`
+% row:     has `D10.00002pt`
+\documentclass{article}
+\newcommand\diameter{{\ooalign{\hfil\hbox{$\textstyle/$}\hfil\crcr{\hbox{$\textstyle\mathchar"20D$}}}}}
+\begin{document}
+Tube $\diameter=3$ mm. \setbox0\hbox{$\diameter$}D\the\wd0
+\end{document}

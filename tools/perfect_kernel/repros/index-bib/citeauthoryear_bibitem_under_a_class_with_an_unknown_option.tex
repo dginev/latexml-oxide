@@ -1,0 +1,24 @@
+% mechanism: an option our aastex binding does not know loads OmniBus beside it, whose `\bibitem` (omnibus_cls.rs:219-221) answers
+%   `[\protect\citeauthoryear` with "load natbib, then `\bibitem`". natbib is loaded already, so `\bibitem` is still OmniBus's: no end.
+% witness: 1210.1979 (CITEYEAR; `\documentstyle[preprint,…]{aastex}`)
+% oracle:  pdflatex 0 `!`, with the lines of aastex.cls below: "References", "Bertin, E.", "Bridle, S."
+% engines: rust MAIN1453 Fatal:Timeout:Convert "Conversion timed out!", no text; perl no end (stopped at 25 s)
+% expect:  0 errors; both entries with author and year, as without `[preprint]`
+% status:  RED (MAIN1453) -> GREEN (TIMEBIND)
+% row:     errors 0
+% row:     has `<tag role="year">2011</tag> <tag role="authors">Bertin</tag> <tag role="refnum">Bertin (2011)</tag>`
+% row:     has `<tag role="year">2010</tag> <tag role="authors">Bridle</tag> <tag role="refnum">Bridle (2010)</tag>`
+% row:     count 1 `Bridle, S.`
+\begin{filecontents*}[overwrite]{aastex.cls}
+\ProvidesClass{aastex}
+\DeclareOption{preprint}{}\ProcessOptions
+\LoadClass{article}\RequirePackage{natbib}
+\end{filecontents*}
+\documentstyle[preprint]{aastex}
+\begin{document}
+Text \cite{P}.
+\begin{thebibliography}{}
+\bibitem[\protect\citeauthoryear{Bertin}{2011}]{P} Bertin, E.
+\bibitem[\protect\citeauthoryear{Bridle}{2010}]{g} Bridle, S.
+\end{thebibliography}
+\end{document}

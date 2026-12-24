@@ -392,7 +392,7 @@ fn radical_survives_a_let_sqrt() {
         </XMApp>
         <XMApp>
           <XMTok meaning="square-root"/>
-          <XMTok font="italic">x</XMTok>
+          <XMTok font="italic" role="UNKNOWN">x</XMTok>
         </XMApp>
         <XMApp>
           <XMTok meaning="square-root"/>

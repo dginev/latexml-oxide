@@ -13604,6 +13604,10 @@ lost; pdflatex prints one set. Fixed in Rust (65d): a bar right after `\left`/`\
 that command's delimiter (`braket_sty.rs` `reads_a_delimiter`). Witness 2107.02628 (`\Set{… \begin{array}{l}\left|…`,
 an "Extra \middle." once 65d checked the group). Guard `perfect_kernel_batch65d::braket_set_keeps_fence_bars`.
 
+Nor does the active `|` reach a text box or a tikz path in the set: `\Set{\begin{tikzpicture}\draw[|->]
+(0,0)--(1,0);\end{tikzpicture} | i=0}` was cut at the arrow (Perl 25 errors; 2205.07492). Rust skips an environment and a
+`\tikz` path (`nested_construct_len`). Rows `package-bindings/{braket_Set_bar_*, attack_braket_set_*}`.
+
 ## 608. aa's plain-TeX `\matrix{…\cr}` is read as amsmath's environment-only `\matrix`
 
 Perl aa.cls.ltxml:47-55 overrides `\pmatrix` and `\cases` with plain TeX's forms, as the old aa.cls loaded no amsmath,
@@ -23668,6 +23672,12 @@ C & D \\
 pdflatex: 0 errors, "YES" twice. Perl (same host, 2026-11-30): 6 errors from the cell on ("Attempt to close boxing
 group") and the Warning "Attempt to end document with open groups". Fixed: the stub is `\@firstoftwo` alone
 (`etoolbox_sty.rs`); guard row `package-bindings/etoolbox_ifpatchable_closes_its_group.tex`.
+
+The stub also says yes to a text the macro does not hold: `\ifpatchable\foo{Z}` for `\def\foo{A B C}`, and a document that
+patches until nothing is left does not end (1906.08731). Rust runs the real test for a macro of a file or the document,
+and keeps Perl's yes for its own macros, whose `\meaning` is not LaTeX's: a "no" would refuse what TeX patches
+(`\ifpatchable\section{\Large}`); once a `\patchcmd` of that text was tried, the real test answers there too.
+Rows `package-bindings/{etoolbox_*, attack_etoolbox_*}`.
 
 ## 1360. Perl's CrossRef treats a missing reference whose text is "0" as empty
 
