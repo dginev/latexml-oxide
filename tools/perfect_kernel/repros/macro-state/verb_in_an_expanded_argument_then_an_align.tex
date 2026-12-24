@@ -1,0 +1,17 @@
+% mechanism: as verb_in_an_expanded_argument_closes_its_group: the group left open meets an environment's end.
+% witness: 2509.12381
+% oracle:  pdflatex 0 `!`: "1. One", the display a, "B y.", "Figure 1: c"
+% engines: rust MAIN1455 1 E (Attempt to close non-boxing group) and 1 Warning; perl 0 E
+% expect:  0 errors, 0 warnings; the period not in typewriter
+% status:  GREEN (LOOPENG); RED on MAIN1528 -> GREEN
+% row:     errors 0
+% row:     has `<p>B <verbatim font="typewriter">y</verbatim>.</p>`
+% row:     lacks `<text font="typewriter">`
+\documentclass{elsarticle}\usepackage{amsmath}
+\begin{document}
+\begin{keyword} A \verb+x+ \end{keyword}
+\section{One}
+\begin{align*} a \end{align*}
+B \verb+y+.
+\begin{figure}\caption{c}\end{figure}
+\end{document}

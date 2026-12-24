@@ -770,15 +770,18 @@ fn keyword_part(setter: Tokens) -> Result<Tokens> {
 
 /// The text up to the next `\@keyword@cut`, unexpanded, as the class sets it in a box (elsarticle.cls:741-747): a size or
 /// a robust command in it runs when it is typeset (2604.22328, 2109.01744, 1211.3187, 2511.15592). What is expanded on
-/// the way is what may hold the cut: `\end`, a conditional, and a macro that runs a cut (1802.04963), as `\end{keyword}` does.
+/// the way is what may hold the cut: `\end`, a conditional, and a macro that runs a cut (1802.04963), as `\end{keyword}` does;
+/// and `\verb`, or a short form of it, which must read its text from the input itself (2509.12381).
 fn read_keyword_part() -> Result<Vec<Token>> {
   let cut = T_CS!("\\@keyword@cut");
   let end = T_CS!("\\end");
-  let may_hold_the_cut = |token: &Token| {
+  let verb = T_CS!("\\verb");
+  let runs_here = |token: &Token| {
     token.get_catcode().is_active_or_cs()
       && (*token == end
+        || token.defined_as(&verb)
         || matches!(lookup_meaning(token), Some(Stored::Conditional(_)))
-        || native::runs(token, |_| true, |t| *t == cut))
+        || native::runs(token, |_| true, |t| *t == cut || t.defined_as(&verb)))
   };
   let mut part = Vec::new();
   while let Some(token) = read_token()? {
@@ -789,7 +792,7 @@ fn read_keyword_part() -> Result<Vec<Token>> {
       part.push(token);
       part.extend(read_balanced(ExpansionLevel::Off, false, false)?.unlist());
       part.push(T_END!());
-    } else if !(may_hold_the_cut(&token) && expand_once_partial(token)?) {
+    } else if !(runs_here(&token) && expand_once_partial(token)?) {
       part.push(token);
     }
   }
