@@ -55,6 +55,7 @@ a.ltx_LaTeXML_logo { text-decoration: none; }
 .ltx_runin:after { content:" "; }
 .ltx_runin + .ltx_para,
 .ltx_runin + .ltx_para p:first-child,
+.ltx_runin + .ltx_para > div.ltx_p:first-child,
 .ltx_runin + p:first-child {
     display:inline; }
 
@@ -595,6 +596,19 @@ span.ltx_rowspan { position:absolute; top:0; bottom:0; }
    min-height: 1em;
 }
 
+/* latexml-oxide local delta (OXIDIZED_DESIGN_DIVERGENCES #1568): a paragraph, text or box that holds a table is a div, not
+   the p or span HTML allows no table in; it stands as the p or span did. */
+:where(div.ltx_p) { margin-block:1em; }
+:where(div:is(.ltx_inline-block:not(.ltx_transformed_outer), .ltx_inline-logical-block, .ltx_inline-sectional-block) :is(p, div).ltx_p) { margin-block:0; }
+:where(div.ltx_text) { display:inline; }
+:where(div:is(.ltx_text, .ltx_p).ltx_framed) { display:inline-block; text-indent:0; }
+:where(div.ltx_p figure) { margin:0; }
+/* Its table is as TeX sets it: the cells of a row share a baseline (a `\multirow` beside its rows is centred), a head has
+   the weight and place of its text (2511.23135, whose caption says what bold means), and a row of thin pictures is no
+   higher than they are (1508.00510 Table 1). */
+:where(div:is(.ltx_p, .ltx_text, .ltx_inline-logical-block, .ltx_inline-sectional-block, .ltx_inline-block:not(.ltx_transformed_outer)) .ltx_td:not([rowspan]:not([rowspan="1"]))) { vertical-align:baseline; }
+:where(div:is(.ltx_p, .ltx_text, .ltx_inline-logical-block, .ltx_inline-sectional-block, .ltx_inline-block:not(.ltx_transformed_outer)) th) { font-weight:inherit; text-align:inherit; }
+:where(div:is(.ltx_p, .ltx_text, .ltx_inline-logical-block, .ltx_inline-sectional-block, .ltx_inline-block:not(.ltx_transformed_outer))) .ltx_tabular .ltx_tr :is(td, th):first-child::after { content:none; }
 
 /* regular lines */
 .ltx_border_t  { border-top:1px solid black; }
@@ -633,6 +647,9 @@ span.ltx_framed       { display:inline-block; text-indent:0; } /* avoid padding/
 
 .ltx_underline { text-decoration: underline; }
 .ltx_overline  { text-decoration: overline; }
+/* latexml-oxide local delta (ar5iv-css #110's twin): no text decoration reaches a formula (`\underline{$0.541$}`, 2304.09409
+   S4.T1) or a symbol in one: there the line is a border. */
+.ltx_underline:is(:has(> math), math *) { text-decoration:none; border-bottom:1px solid currentColor; }
 
 /*======================================================================
  Misc */
@@ -896,6 +913,9 @@ cite                 { font-style: normal; }
 /*.ltx_inline-block.ltx_centering,*/
 /* Hmm.... is this right in general? */
 .ltx_centering  { display:block; margin:auto; text-align:center; }
+/* latexml-oxide local delta (ar5iv-css #109's twin): a centred drawing alone in the text stands in a box of its own size,
+   where margins on the drawing move nothing: the box is centred (2004.05631). */
+.ltx_para > .ltx_inline-block:has(> .ltx_picture.ltx_centering:only-child) { display:block; width:fit-content; margin-inline:auto; }
 /* latexml-oxide local delta (issue #1134, OXIDIZED_DESIGN_DIVERGENCES #1200): a lone box set flush left or right
    sits at that margin on a line of its own; a box inside a line of text keeps its place in the line. */
 :is(.ltx_graphics,.ltx_tabular).ltx_align_left:not(.ltx_p > *)  { display:block; margin-right:auto; }

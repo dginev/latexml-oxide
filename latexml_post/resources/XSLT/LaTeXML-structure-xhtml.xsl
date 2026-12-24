@@ -111,6 +111,53 @@
     </xsl:element>
   </xsl:template>
 
+  <!-- The elements of inline content, where they hold a table. In block context they are a div, and a child on the way to
+       the table keeps that context, so that the table is a real one, whose cells span; else they are what their own
+       templates write (OXIDIZED_DESIGN_DIVERGENCES #1568). The sheets of those (inline, block, misc, para) are imported before
+       this one, so it takes precedence: their other forms, the \phantom and the scaled box, are left out here. -->
+  <xsl:template match="ltx:p[descendant::ltx:tabular]
+                       | ltx:text[descendant::ltx:tabular][not(contains(@class,'ltx_phantom'))]
+                       | ltx:inline-block[descendant::ltx:tabular][not(@angle | @xtranslate | @ytranslate | @xscale | @yscale)]
+                       | ltx:inline-logical-block[descendant::ltx:tabular]
+                       | ltx:inline-sectional-block[descendant::ltx:tabular]">
+    <xsl:param name="context"/>
+    <xsl:variable name="holds" select="$context != 'inline' and f:holds-table(.)"/>
+    <xsl:if test="self::ltx:p or self::ltx:inline-block"><xsl:text>&#x0A;</xsl:text></xsl:if>
+    <xsl:variable name="tag">
+      <xsl:choose>
+        <xsl:when test="$holds">div</xsl:when>
+        <xsl:when test="self::ltx:p and $context != 'inline'">p</xsl:when>
+        <xsl:otherwise>span</xsl:otherwise>
+      </xsl:choose>
+    </xsl:variable>
+    <xsl:element name="{$tag}" namespace="{$html_ns}">
+      <xsl:call-template name="add_id"/>
+      <xsl:call-template name="add_attributes">
+        <xsl:with-param name="extra_classes" select="f:if(self::ltx:text[@width],'ltx_inline-block','')"/>
+      </xsl:call-template>
+      <xsl:apply-templates select="." mode="begin">
+        <xsl:with-param name="context" select="'inline'"/>
+      </xsl:apply-templates>
+      <xsl:for-each select="node()">
+        <xsl:choose>
+          <xsl:when test="$holds and (self::ltx:tabular or descendant::ltx:tabular and f:holds-table(.))">
+            <xsl:apply-templates select=".">
+              <xsl:with-param name="context" select="$context"/>
+            </xsl:apply-templates>
+          </xsl:when>
+          <xsl:otherwise>
+            <xsl:apply-templates select=".">
+              <xsl:with-param name="context" select="'inline'"/>
+            </xsl:apply-templates>
+          </xsl:otherwise>
+        </xsl:choose>
+      </xsl:for-each>
+      <xsl:apply-templates select="." mode="end">
+        <xsl:with-param name="context" select="'inline'"/>
+      </xsl:apply-templates>
+    </xsl:element>
+  </xsl:template>
+
   <!-- same, but move author to end -->
   <xsl:template match="ltx:sidebar">
     <xsl:param name="context"/>

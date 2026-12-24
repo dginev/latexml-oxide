@@ -1,0 +1,18 @@
+% witness: synthetic
+% shape:   a tabular in the text of a display, in an algorithmic and after a \section*, each in a framed minipage
+% oracle:  pdflatex 0 errors; every cell spans as TeX sets it
+% page:    a real `<table>` in each
+% guard:   perfect_kernel_batchspantable (reads the HTML; the XML was right before)
+% status:  GREEN
+\documentclass{article}
+\usepackage{amsmath,algorithmic}
+\def\T{\begin{tabular}{|c|c|}\hline\multicolumn{2}{|c|}{Head}\\\hline a&b\\\hline\end{tabular}}
+\begin{document}
+\fbox{\begin{minipage}{8cm}\begin{equation*}\text{\T}\end{equation*}\end{minipage}}
+
+\fbox{\begin{minipage}{8cm}\begin{gather*}\text{\T}\\a=b\end{gather*}\end{minipage}}
+
+\fbox{\begin{minipage}{8cm}\begin{algorithmic}\STATE Table \T\ end\end{algorithmic}\end{minipage}}
+
+\fbox{\begin{minipage}{8cm}\section*{Section}\T\end{minipage}}
+\end{document}

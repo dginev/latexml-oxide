@@ -3357,6 +3357,9 @@ mod browser_harness {
   }
 }
 
+#[path = "browser/box_tables.rs"]
+mod browser_render_box_tables;
+
 mod browser_render_display_math {
   //! #527, the *rendered* guarantee: a real headless browser must lay out both a
   //! pure-`\text{}` display and a mixed math+text display on ONE line without
@@ -4147,13 +4150,13 @@ mod browser_render_zero_size_picture {
         "{engine} overlay row: the 200pt panel is to start 100pt left of the middle: {stdout}"
       );
       // Beside a panel, the row's auto margins center the picture on the 40pt panel's middle, TeX's baseline: its
-      // origin there and the drawing's line 20pt (27.67px at the svg's 100dpi) above it. A `margin-top` replaces the
+      // origin there and the drawing's line 20pt (26.57px at 96dpi) above it. A `margin-top` replaces the
       // top auto margin and lifts it to the row's top (26.65px here; 1011.3705 Ch2.S1.fig1, 1712.02271
       // figure3, 1805.09284 S1.SS4.SSS8.fig1).
       let (beside, panel) = (&svgs[10], &panels[5]);
       assert!(
         (num(beside, "origin") - num(panel, "vmid")).abs() <= 1.0
-          && (num(panel, "vmid") - num(beside, "y") - 27.67).abs() <= 1.0,
+          && (num(panel, "vmid") - num(beside, "y") - 26.57).abs() <= 1.0,
         "{engine} beside a panel: the picture's origin is to sit at the panel's middle: {stdout}"
       );
       // No-regression: on a row break's (zero-height) line, after the break or before one at the run's start, the

@@ -1260,6 +1260,7 @@ mod perfect_kernel_batchsmallregr;
 mod perfect_kernel_batchsnjnlragged;
 /// SPANNED: a math array's covered cells are omitted, `\bordermatrix`'s fences too; post skips none (OD #1171).
 mod perfect_kernel_batchspanned;
+mod perfect_kernel_batchspantable;
 mod perfect_kernel_batchspconf;
 /// ST1: RED catalog repros already matching their `expect` on int159a, green rows of two concern tables.
 mod perfect_kernel_batchst1;
