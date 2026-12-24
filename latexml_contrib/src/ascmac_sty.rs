@@ -47,6 +47,10 @@ LoadDefinitions!({
           document.open_element("ltx:note", Some(attrs), None)?;
           document.absorb(title, None)?;
           if let (Some(mut note), Some(mut h)) = (document.close_element("ltx:note")?, host) {
+            // (with the line it opened, where the box begins with an `{algorithmic}`: 2402.10627)
+            while let Some(parent) = note.get_parent().filter(|parent| *parent != h) {
+              note = parent;
+            }
             note.unlink();
             match h.get_first_child() {
               Some(mut first) => {

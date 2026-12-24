@@ -1,0 +1,26 @@
+% TeX's "perhaps a missing \item" needs `\if@newlist` with no item waiting. A raw `{list}` right after its `\item[]`, and an environment between a
+% `{center}` or a list and the `{algorithmic}` (`{spacing}`, `{multicols}`), leave the item waiting: no error.
+% witness: none known (siblings of 1604.02499; a paper's own `\newenvironment{myalg}{\begin{list}…}` has the shape)
+% oracle:  pdflatex 1 error, the last list's, after "words"
+% engines: rust ALGOPENr0: 6 errors; MAIN1549: 12 errors (`<ltx:text>` isn't allowed in `<ltx:listing>`)
+% expect:  TeX's 1 error; the text on a line each time
+% status:  FIXED (RED on ALGOPENr0)
+% row:     errors 1
+% row:     warnings 0
+% row:     count 6 `<listingline class="ltx_listingline_paragraph"><text font="bold">Input:</text> a </listingline>`
+% row:     count 12 `<listingline`
+\documentclass{article}
+\usepackage{algorithmic,setspace,multicol}
+\newenvironment{myalg}{\begin{list}{}{}\item[]}{\end{list}}
+\newcommand\alg{\begin{algorithmic}[1]
+\textbf{Input:} a
+\STATE b
+\end{algorithmic}}
+\begin{document}
+\begin{abstract}\alg\end{abstract}
+\begin{myalg}\alg\end{myalg}
+\begin{list}{$\bullet$}{\setlength{\leftmargin}{1cm}}\item\relax\alg\end{list}
+\begin{center}\begin{spacing}{1.1}\alg\end{spacing}\end{center}
+\begin{center}\begin{multicols}{2}\alg\end{multicols}\end{center}
+\begin{list}{}{}\item[] words \alg\end{list}
+\end{document}

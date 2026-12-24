@@ -1,0 +1,23 @@
+% The `\par` an `{algorithmic}` sets for its lines is \protected: an \edef or a \write keeps it as `\par`, and no name of ours reaches a file or the page.
+% witness: synthetic (review of the text lines, 2026-12-24)
+% oracle:  pdflatex 0 errors; "p{\@@par }q." (latex.ltx:15892 sets `\par` to `{\@@par}` in a list), then two paragraphs, "p" and "q."
+% engines: rust MAIN1549: as expected; ALGOPENr2: `p\lx@algorithm@outer@par@1 \lx@algorithm@end@par q.`
+% expect:  `\par` in the stored text; two paragraphs
+% status:  FIXED (RED on ALGOPENr2)
+% row:     lacks `lx@algorithm`
+% row:     has `>p\par q.</p>`
+% row:     has `>p</p>`
+% row:     has `>q.</p>`
+% row:     errors 0
+\documentclass{article}
+\usepackage[T1]{fontenc}
+\usepackage{algorithm,algpseudocode}
+\begin{document}
+\begin{algorithmic}[1]
+\State a
+\xdef\kept{p\par q.}
+\end{algorithmic}
+\detokenize\expandafter{\kept}
+
+\kept
+\end{document}

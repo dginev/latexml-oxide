@@ -1,0 +1,25 @@
+% The usual `{breakablealgorithm}` over algpseudocode, two paragraphs (`\noindent`, a blank line between) before the first `\State`.
+% witness: 2405.06963 (also 2305.17505, 2401.13933)
+% oracle:  pdflatex 0 errors; "Input: a number x", "Output: a string", "x = 1", three lines
+% engines: rust MAIN1549: 5 errors, 0 warnings (Error:malformed:ltx:text <ltx:text> isn't allowed in <ltx:listing>); Perl 0.8.8, raw styles: 5 errors
+% expect:  0 errors; each paragraph a line
+% status:  FIXED (RED on MAIN1549)
+% row:     errors 0
+% row:     warnings 0
+% row:     count 3 `<listingline`
+% row:     has `<text font="bold">Input</text>`
+% row:     has `<text font="bold">Output</text>`
+% row:     has `text="x = 1"`
+\documentclass{article}
+\usepackage{algpseudocode}
+\newenvironment{breakablealgorithm}{\begin{center}\refstepcounter{figure}}{\end{center}}
+\begin{document}
+\begin{breakablealgorithm}
+\begin{algorithmic}[1]
+\noindent \textbf{Input}: a number $x$
+
+\noindent \textbf{Output}: a string
+\State $x=1$
+\end{algorithmic}
+\end{breakablealgorithm}
+\end{document}

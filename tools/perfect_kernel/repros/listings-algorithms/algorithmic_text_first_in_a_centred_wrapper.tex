@@ -1,0 +1,23 @@
+% Text before the first `\STATE` when `{algorithmic}` stands in a `{center}`, as the papers' wrapper: `@inlabel` still true there,
+% the inner list starts `\@noparitemtrue` and its first `\item` skips the `\addvspace` that errs. Ours: no line open for the text.
+% witness: 1604.02499 (also 2305.17505, 2401.13933, 2405.06963)
+% oracle:  pdflatex 0 errors; "Input: a number,", "second." above "x = 1"
+% engines: rust MAIN1549: 2 errors, 0 warnings (Error:malformed:ltx:text <ltx:text> isn't allowed in <ltx:listing>); Perl 0.8.8, raw styles: 2 errors
+% expect:  0 errors; the text on a line of the listing
+% status:  FIXED (RED on MAIN1549)
+% row:     errors 0
+% row:     warnings 0
+% row:     count 2 `<listingline`
+% row:     lacks `</text> a number, second. <listingline`
+% row:     has `<text font="bold">Input:</text> a number`
+% row:     has `text="x = 1"`
+\documentclass{article}
+\usepackage{algorithm,algorithmic}
+\begin{document}
+\begin{algorithm}\begin{center}
+\begin{algorithmic}[1]
+\textbf{Input:} a number, second.
+\STATE $x=1$
+\end{algorithmic}
+\end{center}\end{algorithm}
+\end{document}

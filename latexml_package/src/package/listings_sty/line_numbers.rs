@@ -2,7 +2,7 @@
 //! the numbers they print, `\c@lstnumber` (`firstnumber`, stepped by each printed line). Perl keeps one count for both
 //! (listings.sty.ltxml:1255-1330; KNOWN_PERL_ERRORS #1542). Repros `listings-algorithms/listings_{line,first}*` (2307.14799).
 use super::{
-  invoke, lst_get_boolean, lst_get_literal, lst_get_number,
+  invoke, lst_get_boolean, lst_get_literal, lst_get_number, lst_get_tokens,
   named_ranges::{FirstNumber, Item, NamedRanges, RangeStart, items},
 };
 use crate::prelude::*;
@@ -232,20 +232,31 @@ pub fn lst_shows_lines(lines: i64) -> bool {
   })
 }
 
-/// The tags opening the line numbered `number` (`\@lst@startline`'s argument): none without `numbers`, else
-/// `lst_do_number`'s; `is_empty`: the line is blank.
+/// What listings' `\lst@PlaceNumber` sets on the line numbered `number` (`\@lst@startline`'s argument): its tags, none
+/// without `numbers`, and lstlinebgrd's colour; `is_empty`: the line is blank.
 pub fn lst_line_number_tokens(number: i64, is_empty: bool) -> Vec<Token> {
-  let stepnumber = lst_get_number("stepnumber");
-  if stepnumber == 0 || lst_get_literal("numbers") == "none" {
-    Vec::new()
-  } else {
-    lst_do_number(number, is_empty).unlist()
+  if lst_get_number("stepnumber") == 0 {
+    return Vec::new();
   }
+  let placed = lst_places_number(number, is_empty);
+  let mut tokens = if lst_get_literal("numbers") == "none" {
+    Vec::new()
+  } else if placed {
+    invoke(T_CS!("\\lx@make@tags"), vec![Tokens!(T_OTHER!(
+      "lstnumber"
+    ))])
+  } else {
+    invoke(T_CS!("\\@lst@linenumber"), vec![Tokens!()])
+  };
+  if placed && !lst_get_tokens("linebackgroundcolor").is_empty() {
+    tokens.push(T_CS!("\\lst@linebgrd"));
+  }
+  tokens
 }
 
-/// Perl: lstDoNumber — generate line number tokens: every `stepnumber`th line's ([`PRINTED_NUMBER`]). A negative
-/// `stepnumber`, which counts down, is not modelled.
-fn lst_do_number(number: i64, is_empty: bool) -> Tokens {
+/// Whether the line's number is placed (Perl lstDoNumber; lstmisc.sty:1257-1272): every `stepnumber`th line's
+/// ([`PRINTED_NUMBER`]). A negative `stepnumber`, which counts down, is not modelled.
+fn lst_places_number(number: i64, is_empty: bool) -> bool {
   let stepnumber = lst_get_number("stepnumber");
   let needs_number = lookup_value("LISTINGS_NEEDS_NUMBER")
     .map(|v| v.eq_text("true") || v.eq_text("1"))
@@ -253,12 +264,9 @@ fn lst_do_number(number: i64, is_empty: bool) -> Tokens {
 
   let number_blank = lst_get_boolean("numberblanklines");
   let numbered = (number - state_int(PRINTED_NUMBER).unwrap_or(1)) % stepnumber.max(1) == 0;
-  if (needs_number || numbered) && (number_blank || !is_empty) {
+  let placed = (needs_number || numbered) && (number_blank || !is_empty);
+  if placed {
     assign_value("LISTINGS_NEEDS_NUMBER", Stored::Bool(false), None);
-    Tokens::new(invoke(T_CS!("\\lx@make@tags"), vec![Tokens!(T_OTHER!(
-      "lstnumber"
-    ))]))
-  } else {
-    Tokens::new(invoke(T_CS!("\\@lst@linenumber"), vec![Tokens!()]))
   }
+  placed
 }

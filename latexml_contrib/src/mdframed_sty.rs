@@ -217,6 +217,8 @@ LoadDefinitions!({
     // open + immediate close, leaving body content in text mode and
     // cascading "Script _/^ can only appear in math mode" on subscripts.
     // Witness 2402.07712 (eqnarray + multiple `$$..$$` in mdframed).
-    mode => "internal_vertical"
+    mode => "internal_vertical",
+    // mdframed.sty:527-545 `\mdf@trivlist`: the frame is a `\trivlist` (2508.07067).
+    before_digest => { trivlist_registers()?; }
   );
 });

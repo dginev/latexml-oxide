@@ -1,0 +1,43 @@
+% In an algorithm2e float `\par` ends the line, in an `{algorithmic}` there too: a comment, plain text or a block after a blank line has its own row.
+% The `{algorithmic}`'s own `\par`, which ends the paragraphs before its first line, runs that one first.
+% witness: 2502.20927 (Alg. 2, its `//` headings), 2502.00520, 1811.05185
+% oracle:  pdflatex 0 errors; rows "1: one", "// two", "2: three", "four", "3: five", "/* six */", "4: seven", "for x do", "y", "end", "5: eight"
+% engines: rust ALGOPENr0: 0 errors, "one // two", "three four", "five /* six */", "seven for x do"; MAIN1549: right
+% expect:  a row each
+% status:  FIXED (RED on ALGOPENr0)
+% row:     errors 0
+% row:     warnings 0
+% row:     count 12 `<listingline`
+% row:     has `</tags> one </listingline>`
+% row:     has `<text font="typewriter">two<text cssstyle="float:right"/></text></listingline>`
+% row:     has `</tags> three </listingline>`
+% row:     has `>four </listingline>`
+% row:     has `</tags> five </listingline>`
+% row:     has `<text font="typewriter">six<text cssstyle="float:right"> */</text></text></listingline>`
+% row:     has `</tags> seven </listingline>`
+% row:     has `<text font="bold">end</text></listingline>`
+% row:     has `</tags> eight </listingline>`
+\documentclass{article}
+\usepackage{algorithmic}
+\usepackage[ruled]{algorithm2e}
+\begin{document}
+\begin{algorithm}[t]
+\caption{C}
+\begin{algorithmic}[1]
+\STATE one
+
+\tcp{two}
+\STATE three
+
+four
+
+\STATE five
+
+\tcc{six}
+\STATE seven
+
+\For{x}{y}
+\STATE eight
+\end{algorithmic}
+\end{algorithm}
+\end{document}

@@ -126,21 +126,25 @@ pub(super) fn sectioning_floatable(context: &Node, unit: SymStr) -> bool {
 /// hooks of sect09.rs: `arrange_panels`, `collapse_float`).
 pub(crate) const PANEL_FLOATS: [&str; 3] = ["ltx:figure", "ltx:table", "ltx:float"];
 
-/// Would text arriving at `tag` open an `ltx:p`? Follows the model's auto-open route for
-/// `#PCDATA` (a section opens `ltx:para`, a para `ltx:p`); a route that ends in another text
+/// The paragraph text arriving at `tag` would open: an `ltx:p`, or a line of an `{algorithmic}`. Follows the model's
+/// auto-open route for `#PCDATA` (a section opens `ltx:para`, a para `ltx:p`); a route that ends in another text
 /// holder (`svg:foreignObject` in a drawing, `ltx:bibblock` in a bibitem) opens none.
-pub(super) fn text_opens_paragraph(tag: SymStr) -> bool {
-  let (text, p) = (pin_static("#PCDATA"), pin_static("ltx:p"));
+pub(super) fn paragraph_text_opens(tag: SymStr) -> Option<SymStr> {
+  let (text, p, line) = (
+    pin_static("#PCDATA"),
+    pin_static("ltx:p"),
+    pin_static("ltx:listingline"),
+  );
   let mut step = tag;
   // The route is a handful of steps in LaTeXML.model; the bound guards a model cycle.
   for _ in 0..8 {
     match document::sym_can_contain_somehow(step, text) {
-      Some(Some(open)) if open == p => return true,
+      Some(Some(open)) if open == p || open == line => return Some(open),
       Some(Some(open)) => step = open,
-      _ => return false,
+      _ => return None,
     }
   }
-  false
+  None
 }
 
 /// Figure material: what a figure shows beside its caption — graphics, pictures, tabulars — and the

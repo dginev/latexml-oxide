@@ -1,4 +1,5 @@
 /// Perl: algorithmic.sty.ltxml — algorithmic pseudocode environment
+use super::algorithm_sty::text_lines::declare_text_lines;
 use crate::prelude::*;
 
 #[rustfmt::skip]
@@ -30,8 +31,8 @@ LoadDefinitions!({
     if !in_algorithm {
       ref_step_id("algorithm")?;
     }
-    Let!("\\list", "\\lx@algorithmic@beginlist");
-    Let!("\\endlist", "\\lx@algorithmic@endlist");
+    Let!("\\list", "\\lx@algorithmic@beginlist@");
+    Let!("\\endlist", "\\lx@algorithmic@endlist@");
     Let!("\\item", "\\lx@algorithmic@item");
     Let!("\\hfill", "\\lx@algorithmic@hfill");
     Let!("\\@centercr", "\\lx@algorithmic@centercr");
@@ -59,6 +60,7 @@ LoadDefinitions!({
   });
 
   // (a list: the line of an aligning environment ends before and after it, OXIDIZED_DESIGN_DIVERGENCES #1200)
+  DefMacro!("\\lx@algorithmic@beginlist@", "\\lx@algorithm@begin@lines\\lx@algorithmic@beginlist");
   DefConstructor!("\\lx@algorithmic@beginlist{}{}", "<ltx:listing>",
     before_construct => sub[document] {
       document.maybe_close_element("ltx:p")?;
@@ -69,6 +71,8 @@ LoadDefinitions!({
       begin_mode("internal_vertical")?;
     });
 
+  declare_text_lines()?;
+  DefMacro!("\\lx@algorithmic@endlist@", "\\lx@algorithm@first@item\\lx@algorithmic@endlist");
   DefConstructor!("\\lx@algorithmic@endlist", "</ltx:listing>",
     before_digest => {
       end_mode("internal_vertical")?;
@@ -97,6 +101,7 @@ LoadDefinitions!({
       },
       None => vec![T_CS!("\\lx@algorithmic@item@@")],
     };
+    out.insert(0, T_CS!("\\lx@algorithm@first@item"));
     out.extend(mouth::tokenize_internal("\\hskip\\ALC@tlm\\relax").unlist());
     Ok(Tokens::new(out))
   });

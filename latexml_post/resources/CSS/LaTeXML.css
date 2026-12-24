@@ -491,6 +491,10 @@ dl.ltx_description.ltx_description_multiline > dd.ltx_item { grid-column:2; marg
    line so they stack like the pdflatex golden. OXIDIZED_DESIGN #152. */
 .ltx_inline-block.ltx_leaderfill { display:block; }
 .ltx_listingline { white-space:nowrap; min-height:1em; }
+/* A paragraph of text in an algorithm, no code line, wraps as in TeX. */
+.ltx_listingline.ltx_listingline_paragraph { white-space:normal; }
+/* In a box set in a line (a tcolorbox, 2411.06018) the line is a span: still a row of its own. */
+span.ltx_listingline { display:block; }
 .ltx_lst_space { white-space: pre; }
 /* listings' breaklines=true breaks a line longer than \linewidth (lstmisc.sty:1308-1326): at its spaces, else
    inside a word. */

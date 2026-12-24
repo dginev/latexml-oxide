@@ -1,0 +1,32 @@
+% `\lst@basicstyle\color{-.}` (lstlinebgrd.sty:60-62) is the complement of the CODE's colour: white only for black code. With blue code TeX paints the unset
+% lines yellow though the listing has no background of its own: "state it only when the listing has a `backgroundcolor`" loses that.
+% State it unless it is white on a listing without a background. A style sets the key, a listing's own `linebackgroundcolor={}` clears it.
+% oracle:  pdflatex 0 errors, PDF: 1 1 0 behind "a" and "c", 0 1 0 behind "b"; 1 0.7 0.7 behind "p", 0.7 0.7 1 behind "q"; nothing behind "z"
+% expect:  five coloured lines of six
+% status:  FIXED (RED on MAIN1549: 1 Warning, no colour)
+% row:     errors 0
+% row:     warnings 0
+% row:     count 6 `<listingline`
+% row:     count 5 `backgroundcolor="`
+% row:     count 2 `backgroundcolor="#FFFF00"`
+% row:     count 1 `backgroundcolor="#00FF00"`
+% row:     count 1 `backgroundcolor="#FFB3B3"`
+% row:     count 1 `backgroundcolor="#B3B3FF"`
+\documentclass{article}
+\usepackage{listings,xcolor}
+\usepackage{lstlinebgrd}
+\lstdefinestyle{hl}{linebackgroundcolor={\ifodd\value{lstnumber}\color{red!30}\else\color{blue!30}\fi}}
+\begin{document}
+\begin{lstlisting}[basicstyle=\color{blue},linebackgroundcolor={\ifnum\value{lstnumber}=2\color{green}\fi}]
+a
+b
+c
+\end{lstlisting}
+\begin{lstlisting}[style=hl,breaklines]
+p
+q
+\end{lstlisting}
+\begin{lstlisting}[style=hl,linebackgroundcolor={}]
+z
+\end{lstlisting}
+\end{document}

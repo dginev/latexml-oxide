@@ -1,0 +1,30 @@
+% As algorithm2e_rules_beside_algpseudocode_stay_in_their_lines.tex, beside algorithmic: a rule after a blank line, and one after a block's end.
+% witness: none known (synthetic)
+% oracle:  pdflatex 0 errors; "1 first;", rule, "2 second;", "3 if c then", "4 third;", "5 end", rule, "6 fourth;", "Line 6"
+% engines: rust MAIN1549: as expected; ALGOPENr1: 0 errors, two lines more, "second;" and "fourth;" without a number
+% expect:  each step in the line of its number, the rule before it in that line
+% status:  FIXED (RED on ALGOPENr1)
+% row:     errors 0
+% row:     warnings 0
+% row:     count 6 `<listingline`
+% row:     has `<listingline><tags> <tag><text font="bold">1</text></tag> </tags>first;</listingline>`
+% row:     has `<listingline><tags> <tag><text font="bold">2</text></tag> </tags><rule height="1px" width="100%"/>second;</listingline>`
+% row:     has `<listingline><tags> <tag><text font="bold">3</text></tag> </tags><text font="bold">if</text> <emph font="italic">c</emph> <text font="bold">then</text></listingline>`
+% row:     has `<listingline><tags> <tag><text font="bold">4</text></tag> </tags> <rule height="100%" width="1px"/> third;</listingline>`
+% row:     has `<listingline><tags> <tag><text font="bold">5</text></tag> </tags><text font="bold">end</text></listingline>`
+% row:     has `<listingline labels="LABEL:x" xml:id="tab1.1"><tags> <tag><text font="bold">6</text></tag> <tag role="refnum">6</tag> </tags><rule height="1px" width="100%"/>fourth;</listingline>`
+\documentclass{article}
+\usepackage[linesnumbered]{algorithm2e}
+\usepackage{algorithmic}
+\begin{document}
+\begin{algorithm}[H]
+first\;
+
+\hrule
+second\;
+\If{c}{third\;}
+\hrule
+fourth\;\label{x}
+\end{algorithm}
+Line \ref{x}.
+\end{document}

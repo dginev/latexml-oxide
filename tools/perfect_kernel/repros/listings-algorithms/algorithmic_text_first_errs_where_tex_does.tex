@@ -1,0 +1,49 @@
+% One error for each list whose first `\STATE` meets a paragraph no `\item` began: in a float, after the centre's own text, in a `\parbox`. None where
+% only `\label`, `\vspace`, `\small` or a blank line comes first, or after an `\item`.
+% witness: none needed (siblings of 1604.02499)
+% oracle:  pdflatex 3 errors "Something's wrong--perhaps a missing \item"; numbers 1, 2 on "p1", "p2"; `\ref` prints 2
+% engines: rust MAIN1549: 4 errors (Error:malformed:#PCDATA #PCDATA isn't allowed in <ltx:listing>); Perl not run
+% expect:  TeX's 3 errors; the text on lines of its own, no line for the marks
+% status:  FIXED (RED on MAIN1549)
+% row:     errors 3
+% row:     warnings 0
+% row:     has `<listingline class="ltx_listingline_paragraph">Afloat </listingline>`
+% row:     has `<listingline class="ltx_listingline_paragraph">After lead </listingline>`
+% row:     has `<listingline class="ltx_listingline_paragraph">Boxed </listingline>`
+% row:     has `<listingline class="ltx_listingline_paragraph">In item </listingline>`
+% row:     count 10 `<listingline`
+% row:     count 1 `labels="LABEL:p2"`
+\documentclass{article}
+\usepackage{algorithm,algorithmic}
+\begin{document}
+\begin{algorithm}[h]\caption{C}
+\begin{algorithmic}[1]
+Afloat
+\STATE a
+\end{algorithmic}
+\end{algorithm}
+\begin{center}
+Lead
+\begin{algorithmic}[1]
+After lead
+\STATE b
+\end{algorithmic}
+\end{center}
+\parbox{5cm}{\begin{algorithmic}[1]
+Boxed
+\STATE c
+\end{algorithmic}}
+\begin{itemize}
+\item \begin{algorithmic}[1]
+In item
+\STATE d
+\end{algorithmic}
+\end{itemize}
+\begin{algorithmic}[1]\label{q}\vspace{2pt}%
+
+\small
+\STATE p1
+\STATE p2\label{p2}
+\end{algorithmic}
+\ref{p2}
+\end{document}

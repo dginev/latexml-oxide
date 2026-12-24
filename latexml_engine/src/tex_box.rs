@@ -914,6 +914,18 @@ pub fn framed_properties(options: FramedOptions) -> SymHashMap<Stored> {
   props
 }
 
+/// An `\hrule` ends the paragraph before it, and the text after it begins one (tex.web §1094): a text line of an
+/// `{algorithmic}`, which opened by itself, is one (latexml_package `algorithm_sty/text_lines.rs`). A line `\State` or
+/// algorithm2e opened keeps the rule: its number and labels are the whole line's.
+fn end_text_line(document: &mut Document) -> Result<()> {
+  if document.get_element().is_some_and(|line| {
+    document::get_node_qname(&line) == pin!("ltx:listingline") && line.has_attribute("_autoopened")
+  }) {
+    document.maybe_close_element("ltx:listingline")?;
+  }
+  Ok(())
+}
+
 /// The colour a rule is painted in: the text's, unless black (Perl TeX_Box.pool.ltxml, `\vrule` and `\hrule`).
 pub(crate) fn rule_color() -> Option<String> {
   lookup_font()
@@ -2136,11 +2148,13 @@ LoadDefinitions!({
     // it (OXIDIZED_DESIGN_DIVERGENCES #1200; 1006.0517's preprint.cls `\@maketitle` rule).
     if !whatsit.get_property_bool("leader_rule") {
       note_aligned_line_end(document, "env")?;
+      end_text_line(document)?;
     }
   },
   after_construct => sub[document, whatsit] {
     if !whatsit.get_property_bool("leader_rule") {
       note_aligned_line_end(document, "env")?;
+      end_text_line(document)?;
     }
   },
   after_digest => sub [whatsit] {

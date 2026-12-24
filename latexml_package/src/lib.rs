@@ -1079,6 +1079,11 @@ pub const BINDINGS: &[(&str, &str, BindingLoader)] = &[
     "sty",
     package::lstautogobble_sty::load_definitions,
   ),
+  (
+    "lstlinebgrd",
+    "sty",
+    package::lstlinebgrd_sty::load_definitions,
+  ),
   ("enumerate", "sty", package::enumerate_sty::load_definitions),
   ("makeidx", "sty", package::makeidx_sty::load_definitions),
   ("bm", "sty", package::bm_sty::load_definitions),

@@ -1,0 +1,33 @@
+% An `\hrule` before the first `\STATE` ends the paragraph before it and the text after it begins one (tex.web §1094): each has a row of its own. On
+% one row with a rule as wide as the line, the text stands past the edge of the page. A numbered line keeps its rule and the text after it, as before
+% (rows of their own in the PDF: LISTINGRULEROWS).
+% witness: none known (synthetic; `\vspace`, `\hrule`, `\vspace` and text is a plain idiom)
+% oracle:  pdflatex 0 errors; "Phase zero", rule, "Phase one", "1: a", rule, "Phase two", "2: b", rule, "3: c"
+% engines: rust ALGOPENr0: 0 errors, `<rule …/>Phase one` on one row; MAIN1549: 3 errors, the numbered lines as here
+% expect:  before the first `\STATE` the rule and the texts each on a row; the numbered lines hold their rules
+% status:  FIXED (RED on ALGOPENr0)
+% row:     errors 0
+% row:     warnings 0
+% row:     count 6 `<listingline`
+% row:     has `<listingline class="ltx_listingline_paragraph">Phase zero </listingline>`
+% row:     has `<listingline class="ltx_listingline_paragraph"><rule height="1px" width="100%"/></listingline>`
+% row:     has `<listingline class="ltx_listingline_paragraph">Phase one </listingline>`
+% row:     has `<listingline xml:id="algx1.l1"><tags> <tag><text fontsize="80%">1:</text></tag> <tag role="refnum">1</tag> </tags> a <rule height="1px" width="100%"/>Phase two </listingline>`
+% row:     has `<listingline xml:id="algx1.l2"><tags> <tag><text fontsize="80%">2:</text></tag> <tag role="refnum">2</tag> </tags> b <rule height="1px" width="100%"/></listingline>`
+% row:     has `<listingline xml:id="algx1.l3"><tags> <tag><text fontsize="80%">3:</text></tag> <tag role="refnum">3</tag> </tags> <rule height="1px" width="100%"/></listingline>`
+\documentclass{article}
+\usepackage{algorithmic}
+\begin{document}
+\begin{center}
+\begin{algorithmic}[1]
+Phase zero
+\vspace{2pt}\hrule\vspace{2pt}
+Phase one
+\STATE a
+\hrule
+Phase two
+\STATE b \hrule
+\STATE \hrule
+\end{algorithmic}
+\end{center}
+\end{document}

@@ -1,0 +1,19 @@
+% Without the wrapper TeX errs once (`\addvspace` in horizontal mode): "Something's wrong--perhaps a missing \item". One Error then, and the same
+% line; today two Errors of another kind (`malformed`).
+% witness: 1604.02499 (also 2305.17505, 2401.13933, 2405.06963)
+% oracle:  pdflatex 1 error; "Input: a number", "1: x = 1"
+% engines: rust MAIN1549: 2 errors, 0 warnings (Error:malformed:ltx:text <ltx:text> isn't allowed in <ltx:listing>); Perl 0.8.8, raw styles: 2 errors
+% expect:  1 error (TeX's); the text on a line of the listing
+% status:  FIXED (RED on MAIN1549)
+% row:     errors 1
+% row:     warnings 0
+% row:     count 2 `<listingline`
+% row:     has `<text font="bold">Input:</text> a number`
+\documentclass{article}
+\usepackage{algorithmic}
+\begin{document}
+\begin{algorithmic}[1]
+\textbf{Input:} a number
+\STATE $x=1$
+\end{algorithmic}
+\end{document}

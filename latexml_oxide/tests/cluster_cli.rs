@@ -3361,6 +3361,8 @@ mod browser_harness {
 
 #[path = "browser/box_tables.rs"]
 mod browser_render_box_tables;
+#[path = "browser/boxed_listings.rs"]
+mod browser_render_boxed_listings;
 
 #[path = "browser/pictures.rs"]
 mod browser_render_pictures;
