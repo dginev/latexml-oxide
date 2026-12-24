@@ -647,6 +647,7 @@ LoadDefinitions!({
   "?#isMath(<ltx:XMTok name='ldots' font='#font' role='ID'>\u{2026}</ltx:XMTok>)(\u{2026})",
   sizer      => "\u{2026}",
   reversion  => "\\ldots",
+  enter_horizontal => true,
   properties => {
     if lookup_bool_sym(pin!("IN_MATH")) {
       Ok(stored_map!("font" => lookup_font().unwrap().merge(

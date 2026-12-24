@@ -466,6 +466,7 @@ LoadDefinitions!({
   //======================================================================
   // Perl: plain_constructs.pool.ltxml L217-218 — underscore
   DefPrimitive!("\\_", {
+    enter_horizontal();
     Tbox::new(pin!("_"), None, None, Tokens!(T_CS!("\\_")), SymHashMap::default())
   });
 

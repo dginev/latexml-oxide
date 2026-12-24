@@ -72,6 +72,9 @@ pub fn babel_language_to_iso(lang: &str) -> Option<&'static str> {
   }
 }
 
+/// True (locally) while the document has switched the shorthand `ch` off (`\shorthandoff`).
+pub(crate) fn shorthand_off_key(ch: char) -> String { s!("babel_shorthand_off:{ch}") }
+
 /// Flip the French active punctuation (`:`, `;`, `!`, `?`) to catcode ACTIVE
 /// and attach their thin-space dispatch meanings. Shared by the runtime
 /// `\selectlanguage` hook (body switches) and the `\begin{document}` deferral
@@ -85,6 +88,10 @@ pub(crate) fn activate_french_active_punct() {
     ('!', "\\lx@french@punct@exclam"),
     ('?', "\\lx@french@punct@question"),
   ] {
+    // (babel sets a shorthand's catcode at \begin{document} alone, so no language switch undoes `\shorthandoff`)
+    if lookup_bool(&shorthand_off_key(ch)) {
+      continue;
+    }
     if let Some(defn) = lookup_meaning(&T_CS!(cs_name)) {
       assign_catcode(ch, Catcode::ACTIVE, Some(Scope::Global));
       assign_meaning(&T_ACTIVE!(ch), defn, Some(Scope::Global));

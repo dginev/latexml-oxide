@@ -1,0 +1,15 @@
+% At the start of a paragraph `;:!?` stand in vertical mode, where french3.ldf:277-318 (`\ifhmode`) puts no space.
+% witness: synthetic (a line that opens with `:`)
+% oracle:  pdflatex 0 errors: ": debut", "; ligne", "a ?"; Perl the same
+% engines: rust MAIN1563: a thin space opens the second paragraph
+% status:  GREEN (rust MAIN1563: red)
+% requires: french.ldf
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<p>: debut a :b</p>`
+% row:     has `<p>; ligne.</p>`
+\documentclass{article}\usepackage[french]{babel}\begin{document}
+: debut a:b
+
+; ligne.
+\end{document}

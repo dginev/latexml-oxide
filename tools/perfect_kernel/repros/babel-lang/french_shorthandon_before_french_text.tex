@@ -1,0 +1,18 @@
+% mechanism: `\shorthandoff{:}` and `\shorthandon{:}` in the English part leave the French colon as it was; `\shorthandon` kept
+%          the character off when no French text had come yet
+% oracle:  pdflatex 0 `!`: "Un : deux"
+% engines: rust MAIN1563: right; FRENCHOFFr0: "Un: deux"
+% expect:  the colon with its space, and no Error for the `;`, a shorthand of babel-french
+% status:  RED (FRENCHOFFr0; MAIN1563 by a false Error "I can't switch ';' on or off") -> GREEN (FRENCHOFF)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `Un : deux`
+% row:     has `trois ; quatre`
+% requires: french.ldf
+\documentclass{article}
+\usepackage[french,english]{babel}
+\begin{document}
+\shorthandoff{:} x \shorthandon{:} \shorthandoff{;} y \shorthandon{;}
+
+\selectlanguage{french} Un: deux, trois; quatre
+\end{document}
