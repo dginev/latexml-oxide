@@ -1,0 +1,22 @@
+% witness: 1310.1838, 1904.12947
+% oracle:  pdflatex 0 `!`. A missing file prints its name, draft mode an empty box; the list waits for the next image pinlabel
+%          reads. An image without a list is no picture.
+% engines: before PINLABEL: the last image's label under it. Perl: no binding
+% status:  GREEN (PINLABEL)
+% requires: pinlabel.sty example-image-a.pdf example-image-b.pdf
+% row: errors 0
+% row: warnings 1
+% row: has `not found (or no BBox)`
+% row: count 2 `<graphics `
+% row: count 1 `<picture `
+\documentclass{article}\usepackage{graphicx,pinlabel}
+\begin{document}
+\includegraphics[width=100pt]{example-image-b}
+
+\labellist\pinlabel $P$ at 40 200 \endlabellist
+\includegraphics[width=100pt]{nosuchfile}
+
+\psdraft\includegraphics[width=100pt]{example-image-a}
+
+\psfull\includegraphics[width=100pt]{example-image-b}
+\end{document}

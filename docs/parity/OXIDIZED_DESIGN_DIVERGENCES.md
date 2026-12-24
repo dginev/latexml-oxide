@@ -23359,7 +23359,7 @@ comment, each body ending with its `(OD #N)`.
 | tcolorbox.sty | `tcolorbox_sty.rs` | A tcolorbox listing box is a listings environment that reads its own begin line (Perl: raw tcblistings through a temp file) | #410 |
 | g-brief.cls | `g_brief_cls.rs`, `g_brief2_cls.rs` | A g-brief letter's sender and addressee are frontmatter creators (Perl: lost with the first-page style) | #412 |
 | tocloft.sty | `tocloft_sty.rs` | tocloft keeps the kernel's lists (Perl: no binding, the lists lost under `rawstyles`) | #446 |
-| pinlabel.sty | `pinlabel_sty.rs` | pinlabel.sty is read raw, and pdfTeX's `\pdfximage` keywords and `\pdfximagebbox` are implemented (Perl: neither) | #458 |
+| pinlabel.sty | `pinlabel_sty.rs` | pinlabel.sty is read raw, its image and labels then put into one picture, each label where pinlabel puts it; pdfTeX's `\pdfximage` keywords and `\pdfximagebbox` are implemented (Perl: neither) | #458 |
 | imsart.cls | `imsart_cls.rs` | imsart's frontmatter as the class prints it (Perl: lost or garbled) | #466 |
 | paspconf.sty, caption2.sty | `paspconf_sty.rs`, `caption2_sty.rs` | paspconf is bound to aaspp, caption2 by its own name, and a keyless `\reference` starts an unkeyed entry (Perl: OmniBus, the caption fallback, the first letter as key) | #483 |
 | axodraw.sty | `axodraw_sty.rs` | axodraw v1 is a native binding that draws its PostScript procedures into the picture model (Perl: no binding; a shipped copy draws nothing) | #492 |

@@ -1,0 +1,24 @@
+% witness: 1103.6263 (`\subfloat`, `\makebox`), math0606542 (an array in a formula), 1010.6236 (`\vspace` in the list)
+% oracle:  pdflatex 0 `!`. In a formula `\unhbox` is an error: only in horizontal mode.
+% engines: before PINLABEL: five 0pt-wide images, their labels under them. Perl: no binding
+% status:  GREEN (PINLABEL)
+% requires: pinlabel.sty example-image-a.pdf example-image-b.pdf subfig.sty
+% row: errors 0
+% row: count 5 `<picture `
+% row: count 5 `transform="translate(0,0)"`
+% row: lacks `width="0.0pt"`
+\documentclass{article}\usepackage{amsmath,graphicx,pinlabel,subfig}
+\begin{document}
+\begin{figure}\centering
+\labellist\pinlabel $A$ at 40 200
+\vspace{12pt}
+\endlabellist
+\subfloat[One]{\includegraphics[width=100pt]{example-image-a}}\quad
+\labellist\pinlabel $B$ at 40 200 \endlabellist
+\subfloat[Two]{\makebox[120pt]{\includegraphics[width=100pt]{example-image-b}}}
+\caption{Two.}
+\end{figure}
+\[ \begin{array}{cc} \labellist\tiny\pinlabel {g} [l] at 0 120 \endlabellist
+\includegraphics[width=50pt]{example-image-a} & \raisebox{-20pt}{\labellist\pinlabel {h} at 160 120 \endlabellist\includegraphics[width=50pt]{example-image-b}} \end{array} = 1 \]
+\begin{tabular}{cc}\labellist\pinlabel c at 160 120 \endlabellist\includegraphics[width=60pt]{example-image-a} & text\end{tabular}
+\end{document}
