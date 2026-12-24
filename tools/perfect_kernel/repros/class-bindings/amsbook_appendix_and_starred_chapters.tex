@@ -1,0 +1,24 @@
+% witness: 2012.12676 (sub-subsections), 1703.00124 (tables), 2001.06395, 0807.4242 (`\part`)
+% oracle:  pdflatex (TL 2025) 0 `!`; "See 1, A, 1, 1.1.1, 2, 1."
+% engines: rust MAIN1518 = 0 errors, 0.1, A, A.1, A.1.1 (unnumbered itself), A.1, A.1
+% status:  RED (8a48d060452) -> GREEN (LABELCLASS)
+% row:     errors 0
+% row:     has `<tag role="refnum">A</tag>`
+% row:     has `<tag role="refnum">2</tag>`
+% row:     lacks `<tag role="refnum">A.1</tag>`
+% row:     lacks `<tag role="refnum">0.1</tag>`
+% row:     has `<tag role="refnum">1.1.1</tag>`
+\documentclass{amsbook}
+\begin{document}
+\chapter*{Introduction}
+\section{Aims}\label{i}
+\chapter{One}
+\begin{equation}x\end{equation}
+\appendix
+\chapter{App}\label{c}
+\section{S}\label{s}
+\subsection{T}\subsubsection{U}\label{u}
+\begin{equation}x\label{e}\end{equation}
+\begin{figure}X\caption{f}\label{f}\end{figure}
+See \ref{i}, \ref{c}, \ref{s}, \ref{u}, \ref{e}, \ref{f}.
+\end{document}

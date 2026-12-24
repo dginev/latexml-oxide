@@ -7,6 +7,20 @@
 //! theorem sets are mapped onto the frontmatter API and the kernel's floats.
 use latexml_package::prelude::*;
 
+use crate::shipped_class::{class_code_argument, shipped_class_text};
+
+/// What the copy `text` prints before an e-companion number: its `\ECHowSections`' `\renewcommand\thesection{EC.\@arabic…}`.
+fn companion_letters(text: &str) -> Option<String> {
+  let sections = class_code_argument(text, "\\def\\ECHowSections")?;
+  let number = sections.split("\\thesection").nth(1)?;
+  let letters = number.trim_start().strip_prefix('{')?;
+  let letters = letters[..letters.find("\\@arabic")?].trim();
+  (letters
+    .chars()
+    .all(|c| c.is_alphanumeric() || ".-".contains(c)))
+  .then(|| letters.to_string())
+}
+
 LoadDefinitions!({
   LoadClass!("OmniBus");
   RequirePackage!("amsmath");
@@ -297,16 +311,19 @@ LoadDefinitions!({
   // or by section; the class's theorem.sty styles TH and EX, :1809-1856, are amsthm's plain and definition: an italic
   // and an upright body), the equation numbering, and the e-companion switch that renumbers sections,
   // equations, theorems, figures and tables `EC.n` — `{assumption}` and `\ECSwitch` were undefined (2609.08001).
-  RawTeX!(
-    r"\def\TheoremsNumberedThrough{\theoremstyle{plain}\thm@headpunct{.}\newtheorem{theorem}{Theorem}\newtheorem{lemma}{Lemma}\newtheorem{proposition}{Proposition}\newtheorem{corollary}{Corollary}\newtheorem{claim}{Claim}\newtheorem{conjecture}{Conjecture}\newtheorem{hypothesis}{Hypothesis}\newtheorem{assumption}{Assumption}\theoremstyle{definition}\thm@headpunct{.}\newtheorem{remark}{Remark}\newtheorem{example}{Example}\newtheorem{problem}{Problem}\newtheorem{definition}{Definition}\newtheorem{question}{Question}\newtheorem{answer}{Answer}\newtheorem{exercise}{Exercise}\def\ECHowTheorems{\setcounter{theorem}{0}\expandafter\let\csname oldthetheorem\expandafter\endcsname\csname thetheorem\endcsname\expandafter\def\csname thetheorem\endcsname{EC.\csname oldthetheorem\endcsname}\setcounter{lemma}{0}\expandafter\let\csname oldthelemma\expandafter\endcsname\csname thelemma\endcsname\expandafter\def\csname thelemma\endcsname{EC.\csname oldthelemma\endcsname}\setcounter{proposition}{0}\expandafter\let\csname oldtheproposition\expandafter\endcsname\csname theproposition\endcsname\expandafter\def\csname theproposition\endcsname{EC.\csname oldtheproposition\endcsname}\setcounter{corollary}{0}\expandafter\let\csname oldthecorollary\expandafter\endcsname\csname thecorollary\endcsname\expandafter\def\csname thecorollary\endcsname{EC.\csname oldthecorollary\endcsname}\setcounter{claim}{0}\expandafter\let\csname oldtheclaim\expandafter\endcsname\csname theclaim\endcsname\expandafter\def\csname theclaim\endcsname{EC.\csname oldtheclaim\endcsname}\setcounter{conjecture}{0}\expandafter\let\csname oldtheconjecture\expandafter\endcsname\csname theconjecture\endcsname\expandafter\def\csname theconjecture\endcsname{EC.\csname oldtheconjecture\endcsname}\setcounter{hypothesis}{0}\expandafter\let\csname oldthehypothesis\expandafter\endcsname\csname thehypothesis\endcsname\expandafter\def\csname thehypothesis\endcsname{EC.\csname oldthehypothesis\endcsname}\setcounter{assumption}{0}\expandafter\let\csname oldtheassumption\expandafter\endcsname\csname theassumption\endcsname\expandafter\def\csname theassumption\endcsname{EC.\csname oldtheassumption\endcsname}\setcounter{remark}{0}\expandafter\let\csname oldtheremark\expandafter\endcsname\csname theremark\endcsname\expandafter\def\csname theremark\endcsname{EC.\csname oldtheremark\endcsname}\setcounter{example}{0}\expandafter\let\csname oldtheexample\expandafter\endcsname\csname theexample\endcsname\expandafter\def\csname theexample\endcsname{EC.\csname oldtheexample\endcsname}\setcounter{problem}{0}\expandafter\let\csname oldtheproblem\expandafter\endcsname\csname theproblem\endcsname\expandafter\def\csname theproblem\endcsname{EC.\csname oldtheproblem\endcsname}\setcounter{definition}{0}\expandafter\let\csname oldthedefinition\expandafter\endcsname\csname thedefinition\endcsname\expandafter\def\csname thedefinition\endcsname{EC.\csname oldthedefinition\endcsname}\setcounter{question}{0}\expandafter\let\csname oldthequestion\expandafter\endcsname\csname thequestion\endcsname\expandafter\def\csname thequestion\endcsname{EC.\csname oldthequestion\endcsname}\setcounter{answer}{0}\expandafter\let\csname oldtheanswer\expandafter\endcsname\csname theanswer\endcsname\expandafter\def\csname theanswer\endcsname{EC.\csname oldtheanswer\endcsname}\setcounter{exercise}{0}\expandafter\let\csname oldtheexercise\expandafter\endcsname\csname theexercise\endcsname\expandafter\def\csname theexercise\endcsname{EC.\csname oldtheexercise\endcsname}}}
+  // (the letters are the copy's: 2204.11374's informs3.cls writes "A.1" for the class's "EC.1")
+  let letters = shipped_class_text("informs")?
+    .as_deref()
+    .and_then(companion_letters);
+  let companion = r"\def\TheoremsNumberedThrough{\theoremstyle{plain}\thm@headpunct{.}\newtheorem{theorem}{Theorem}\newtheorem{lemma}{Lemma}\newtheorem{proposition}{Proposition}\newtheorem{corollary}{Corollary}\newtheorem{claim}{Claim}\newtheorem{conjecture}{Conjecture}\newtheorem{hypothesis}{Hypothesis}\newtheorem{assumption}{Assumption}\theoremstyle{definition}\thm@headpunct{.}\newtheorem{remark}{Remark}\newtheorem{example}{Example}\newtheorem{problem}{Problem}\newtheorem{definition}{Definition}\newtheorem{question}{Question}\newtheorem{answer}{Answer}\newtheorem{exercise}{Exercise}\def\ECHowTheorems{\setcounter{theorem}{0}\expandafter\let\csname oldthetheorem\expandafter\endcsname\csname thetheorem\endcsname\expandafter\def\csname thetheorem\endcsname{EC.\csname oldthetheorem\endcsname}\setcounter{lemma}{0}\expandafter\let\csname oldthelemma\expandafter\endcsname\csname thelemma\endcsname\expandafter\def\csname thelemma\endcsname{EC.\csname oldthelemma\endcsname}\setcounter{proposition}{0}\expandafter\let\csname oldtheproposition\expandafter\endcsname\csname theproposition\endcsname\expandafter\def\csname theproposition\endcsname{EC.\csname oldtheproposition\endcsname}\setcounter{corollary}{0}\expandafter\let\csname oldthecorollary\expandafter\endcsname\csname thecorollary\endcsname\expandafter\def\csname thecorollary\endcsname{EC.\csname oldthecorollary\endcsname}\setcounter{claim}{0}\expandafter\let\csname oldtheclaim\expandafter\endcsname\csname theclaim\endcsname\expandafter\def\csname theclaim\endcsname{EC.\csname oldtheclaim\endcsname}\setcounter{conjecture}{0}\expandafter\let\csname oldtheconjecture\expandafter\endcsname\csname theconjecture\endcsname\expandafter\def\csname theconjecture\endcsname{EC.\csname oldtheconjecture\endcsname}\setcounter{hypothesis}{0}\expandafter\let\csname oldthehypothesis\expandafter\endcsname\csname thehypothesis\endcsname\expandafter\def\csname thehypothesis\endcsname{EC.\csname oldthehypothesis\endcsname}\setcounter{assumption}{0}\expandafter\let\csname oldtheassumption\expandafter\endcsname\csname theassumption\endcsname\expandafter\def\csname theassumption\endcsname{EC.\csname oldtheassumption\endcsname}\setcounter{remark}{0}\expandafter\let\csname oldtheremark\expandafter\endcsname\csname theremark\endcsname\expandafter\def\csname theremark\endcsname{EC.\csname oldtheremark\endcsname}\setcounter{example}{0}\expandafter\let\csname oldtheexample\expandafter\endcsname\csname theexample\endcsname\expandafter\def\csname theexample\endcsname{EC.\csname oldtheexample\endcsname}\setcounter{problem}{0}\expandafter\let\csname oldtheproblem\expandafter\endcsname\csname theproblem\endcsname\expandafter\def\csname theproblem\endcsname{EC.\csname oldtheproblem\endcsname}\setcounter{definition}{0}\expandafter\let\csname oldthedefinition\expandafter\endcsname\csname thedefinition\endcsname\expandafter\def\csname thedefinition\endcsname{EC.\csname oldthedefinition\endcsname}\setcounter{question}{0}\expandafter\let\csname oldthequestion\expandafter\endcsname\csname thequestion\endcsname\expandafter\def\csname thequestion\endcsname{EC.\csname oldthequestion\endcsname}\setcounter{answer}{0}\expandafter\let\csname oldtheanswer\expandafter\endcsname\csname theanswer\endcsname\expandafter\def\csname theanswer\endcsname{EC.\csname oldtheanswer\endcsname}\setcounter{exercise}{0}\expandafter\let\csname oldtheexercise\expandafter\endcsname\csname theexercise\endcsname\expandafter\def\csname theexercise\endcsname{EC.\csname oldtheexercise\endcsname}}}
 \def\TheoremsNumberedBySection{\theoremstyle{plain}\thm@headpunct{.}\newtheorem{theorem}{Theorem}[section]\newtheorem{lemma}{Lemma}[section]\newtheorem{proposition}{Proposition}[section]\newtheorem{corollary}{Corollary}[section]\newtheorem{claim}{Claim}[section]\newtheorem{conjecture}{Conjecture}[section]\newtheorem{hypothesis}{Hypothesis}[section]\newtheorem{assumption}{Assumption}[section]\theoremstyle{definition}\thm@headpunct{.}\newtheorem{remark}{Remark}[section]\newtheorem{example}{Example}[section]\newtheorem{problem}{Problem}[section]\newtheorem{definition}{Definition}[section]\newtheorem{question}{Question}[section]\newtheorem{answer}{Answer}[section]\newtheorem{exercise}{Exercise}[section]\def\ECHowTheorems{\setcounter{theorem}{0}\expandafter\let\csname oldthetheorem\expandafter\endcsname\csname thetheorem\endcsname\expandafter\def\csname thetheorem\endcsname{\csname oldthetheorem\endcsname}\setcounter{lemma}{0}\expandafter\let\csname oldthelemma\expandafter\endcsname\csname thelemma\endcsname\expandafter\def\csname thelemma\endcsname{\csname oldthelemma\endcsname}\setcounter{proposition}{0}\expandafter\let\csname oldtheproposition\expandafter\endcsname\csname theproposition\endcsname\expandafter\def\csname theproposition\endcsname{\csname oldtheproposition\endcsname}\setcounter{corollary}{0}\expandafter\let\csname oldthecorollary\expandafter\endcsname\csname thecorollary\endcsname\expandafter\def\csname thecorollary\endcsname{\csname oldthecorollary\endcsname}\setcounter{claim}{0}\expandafter\let\csname oldtheclaim\expandafter\endcsname\csname theclaim\endcsname\expandafter\def\csname theclaim\endcsname{\csname oldtheclaim\endcsname}\setcounter{conjecture}{0}\expandafter\let\csname oldtheconjecture\expandafter\endcsname\csname theconjecture\endcsname\expandafter\def\csname theconjecture\endcsname{\csname oldtheconjecture\endcsname}\setcounter{hypothesis}{0}\expandafter\let\csname oldthehypothesis\expandafter\endcsname\csname thehypothesis\endcsname\expandafter\def\csname thehypothesis\endcsname{\csname oldthehypothesis\endcsname}\setcounter{assumption}{0}\expandafter\let\csname oldtheassumption\expandafter\endcsname\csname theassumption\endcsname\expandafter\def\csname theassumption\endcsname{\csname oldtheassumption\endcsname}\setcounter{remark}{0}\expandafter\let\csname oldtheremark\expandafter\endcsname\csname theremark\endcsname\expandafter\def\csname theremark\endcsname{\csname oldtheremark\endcsname}\setcounter{example}{0}\expandafter\let\csname oldtheexample\expandafter\endcsname\csname theexample\endcsname\expandafter\def\csname theexample\endcsname{\csname oldtheexample\endcsname}\setcounter{problem}{0}\expandafter\let\csname oldtheproblem\expandafter\endcsname\csname theproblem\endcsname\expandafter\def\csname theproblem\endcsname{\csname oldtheproblem\endcsname}\setcounter{definition}{0}\expandafter\let\csname oldthedefinition\expandafter\endcsname\csname thedefinition\endcsname\expandafter\def\csname thedefinition\endcsname{\csname oldthedefinition\endcsname}\setcounter{question}{0}\expandafter\let\csname oldthequestion\expandafter\endcsname\csname thequestion\endcsname\expandafter\def\csname thequestion\endcsname{\csname oldthequestion\endcsname}\setcounter{answer}{0}\expandafter\let\csname oldtheanswer\expandafter\endcsname\csname theanswer\endcsname\expandafter\def\csname theanswer\endcsname{\csname oldtheanswer\endcsname}\setcounter{exercise}{0}\expandafter\let\csname oldtheexercise\expandafter\endcsname\csname theexercise\endcsname\expandafter\def\csname theexercise\endcsname{\csname oldtheexercise\endcsname}}}
 \def\EquationsNumberedThrough{\def\theequation{\arabic{equation}}\def\ECHowEquations{\setcounter{equation}{0}\let\oldtheequation\theequation\def\theequation{EC.\oldtheequation}}}
 \def\EquationsNumberedBySection{\@addtoreset{equation}{section}\def\theequation{\thesection.\arabic{equation}}\def\ECHowEquations{\setcounter{equation}{0}\let\oldtheequation\theequation\def\theequation{EC.\oldtheequation}}}
 \EquationsNumberedThrough
 \def\ECHowSections{\setcounter{section}{0}\renewcommand\thesection{EC.\@arabic\c@section}\renewcommand\thesubsection{\thesection.\@arabic\c@subsection}\renewcommand\thesubsubsection{\thesubsection.\@arabic\c@subsubsection}\renewcommand\theparagraph{\thesubsubsection.\@arabic\c@paragraph}\renewcommand\thesubparagraph{\theparagraph.\@arabic\c@subparagraph}}
 \def\ECSwitch{\ECHowTheorems\ECHowEquations\ECHowSections\setcounter{figure}{0}\renewcommand\thefigure{EC.\@arabic\c@figure}\setcounter{table}{0}\renewcommand\thetable{EC.\@arabic\c@table}}
-\def\ECHead#1{\par\noindent{\raggedright\bfseries #1\par}}"
-  );
+\def\ECHead#1{\par\noindent{\raggedright\bfseries #1\par}}";
+  RawTeX!(&companion.replace("EC.", letters.as_deref().unwrap_or("EC.")));
   // informs4.cls:2680-2696 (informs3.cls:2529-2545): the e-companion's repeated statements, unnumbered here by the
   // paper's own `\renewcommand\therepeattheorem` (`{repeattheorem}` 5 papers, `{repeatproposition}` 5, `{repeatlemma}` 3:
   // 1704.09011, 1707.00361, 1108.3299).
@@ -332,9 +349,24 @@ LoadDefinitions!({
   DefMacro!(T_CS!("\\begin{hitemize}"), None, "\\begin{itemize}");
   DefMacro!(T_CS!("\\end{hitemize}"), None, "\\end{itemize}");
 
-  // {APPENDICES} env — render contents as appendix section.
-  DefMacro!(T_CS!("\\begin{APPENDICES}"), None, "\\appendix");
-  DefMacro!(T_CS!("\\end{APPENDICES}"), None, "");
+  // informs3.cls:2642-2705 `{APPENDIX}{title}` and `{APPENDICES}`: lettered sections in a group, whose end gives the
+  // sections their numbers back; `{APPENDIX}` heads them by a line without a letter, "Appendix" or "Appendix. title"
+  // (2604.03559, 2602.15722, 2209.00197).
+  DefPrimitive!("\\lx@informs@begin@appendices", {
+    begin_appendices("section");
+  });
+  DefConstructor!("\\lx@informs@end@appendices", sub[document, _args, _props] {
+    document.maybe_close_element("ltx:appendix")?;
+  },
+    before_digest => {
+      end_appendices();
+    }
+  );
+  RawTeX!(
+    r"\newenvironment{APPENDICES}{\par\lx@informs@begin@appendices}{\par\lx@informs@end@appendices}
+\newenvironment{APPENDIX}[1]{\par\lx@informs@begin@appendices\def\testAPP{#1}%
+\ifx\testAPP\@empty\section*{Appendix}\else\section*{Appendix. #1}\fi}{\par\lx@informs@end@appendices}"
+  );
 
   // informs3.cls L932: `\def\Halmos{\mbox{\quad$\square$}}` — proof-end
   // QED box. Render the square in math mode.
@@ -353,18 +385,6 @@ LoadDefinitions!({
   );
   // \ACKname{name} sets the acknowledgements heading name.
   def_macro_noop("\\ACKname{}")?;
-  // informs3.cls L2642: `\newenvironment{APPENDIX}[1]{…appendix with
-  // title #1…}`. The singular env wraps a single titled appendix.
-  // Begin enters appendix mode + emits the title as a section; the arg
-  // is read by the helper. Mirrors the {APPENDICES} handling.
-  DefMacro!(
-    T_CS!("\\begin{APPENDIX}"),
-    None,
-    "\\appendix\\lx@informs@appendixhead"
-  );
-  DefMacro!("\\lx@informs@appendixhead{}", "\\section{#1}");
-  DefMacro!(T_CS!("\\end{APPENDIX}"), None, "");
-
   // informs4.cls:2142-2148, 2229-2259, 2449-2470: `\FIGURE{body}{caption}{note}` and `\TABLE{caption}{body}{note}`
   // inside the float environments, the caption before the body and the note after it; the body is a group (:2251
   // `{#1}`, :2470 `{\TEGT #2}`), so its font changes stay in it; a figure's note is headed "Note.", a table's prints as

@@ -1,0 +1,32 @@
+% witness: 1807.01378 (8 labels)
+% oracle:  pdflatex (TL 2025) 0 `!`; "See A, A.1, A.1, A.1."
+% engines: rust MAIN1518 = 0 errors, 1, 2, 1, 1.A, and "[Rules]" as text
+% status:  RED (8a48d060452) -> GREEN (LABELCLASS)
+% row:     errors 0
+% row:     lacks `[Rules`
+% row:     has `<title><tag close=" ">Appendix A</tag>Rules</title>`
+% row:     count 3 `<tag role="refnum">A.1</tag>`
+\begin{filecontents*}[overwrite]{ws-rv9x6.cls}
+\NeedsTeXFormat{LaTeX2e}
+\ProvidesClass{ws-rv9x6}[2015/04/20 v2r]
+\LoadClass{book}
+\newif\if@addchapnum
+\renewcommand\thesection{\arabic{section}}\renewcommand\theequation{\arabic{equation}}\renewcommand\thefigure{\arabic{figure}}
+\newcounter{appendix}[chapter]\renewcommand\theappendix{\Alph{appendix}}
+\def\appendix{\@ifnextchar[{\@bappendix}{\@nappendix}}
+\def\@bappendix[#1]{\par\refstepcounter{appendix}\section*{Appendix~\theappendix.~~#1}\@nappendix@}
+\def\@nappendix{\par\refstepcounter{appendix}\@nappendix@}
+\def\@nappendix@{\setcounter{section}{0}\setcounter{equation}{0}\setcounter{figure}{0}%
+\renewcommand\thesection{\theappendix.\arabic{section}}\renewcommand\theequation{\theappendix.\arabic{equation}}%
+\renewcommand\thefigure{\theappendix.\arabic{figure}}}
+\def\endappendix{}
+\end{filecontents*}
+\documentclass{ws-rv9x6}
+\begin{document}
+\chapter{A Chapter}\section{One}\begin{equation}x\end{equation}
+\begin{appendix}[Rules]\label{b}
+\begin{equation}x\label{e}\end{equation}\begin{figure}X\caption{f}\label{f}\end{figure}
+\section{S}\label{s}
+\end{appendix}
+See \ref{b}, \ref{e}, \ref{f}, \ref{s}.
+\end{document}

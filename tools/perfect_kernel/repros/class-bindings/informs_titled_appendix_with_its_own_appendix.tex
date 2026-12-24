@@ -1,0 +1,28 @@
+% witness: 2602.15722 (`{APPENDIX}{Appendix}`), 2209.00197 (a title, `\section*`, then `\appendix` inside), 2503.01070 (no section right inside)
+% oracle:  pdflatex (TL 2025) 0 `!`; "See A."
+% engines: rust MAIN1518 = 0 errors, B, and the heading "Appendix A Supplement"
+% status:  RED (8a48d060452) -> GREEN (LABELCLASS)
+% row:     errors 0
+% row:     has `Appendix. Supplement`
+% row:     count 1 `<tag role="refnum">A</tag>`
+% row:     lacks `<tag role="refnum">B</tag>`
+\begin{filecontents*}[overwrite]{informs.cls}
+\NeedsTeXFormat{LaTeX2e}
+\ProvidesClass{informs}[2012/08/09 v0.95]
+\LoadClass{article}
+\newenvironment{APPENDIX}[1]{\par\def\testAPP{#1}\noindent\textbf{Appendix\ifx\testAPP\@empty\else. #1\fi}\par
+\setcounter{section}{0}\setcounter{subsection}{0}\renewcommand\thesection{\@Alph\c@section}}{\par}
+\newenvironment{APPENDICES}{\par
+\setcounter{section}{0}\setcounter{subsection}{0}\renewcommand\thesection{\@Alph\c@section}}{\par}
+\end{filecontents*}
+\documentclass[mnsc]{informs}
+\begin{document}
+\section{One}
+\begin{APPENDIX}{Supplement}
+Words before the first section.
+\section*{Starred}
+\appendix
+\section{Proofs}\label{b}
+\end{APPENDIX}
+See \ref{b}.
+\end{document}

@@ -1,0 +1,16 @@
+% witness: synthetic (mdpi.cls 2026/06/01:1390-1450; no copy in the archive)
+% oracle:  pdflatex (TL 2025) with that class: "See A, A1, A1." (its `!` are the title page's missing entries)
+% engines: rust 8a48d060452 = 0 errors, A, 2, 2
+% status:  RED (8a48d060452) -> GREEN (LABELCLASS)
+% row:     errors 0
+% row:     count 2 `<tag role="refnum">A1</tag>`
+% row:     count 1 `<tag role="refnum">A</tag>`
+\documentclass{mdpi}
+\begin{document}
+\section{One}\begin{equation}x\end{equation}\begin{figure}X\caption{f}\end{figure}
+\appendixtitles{yes}
+\appendixstart
+\appendix
+\section{T}\label{s}\begin{equation}x\label{a}\end{equation}\begin{figure}X\caption{f}\label{f}\end{figure}
+See \ref{s}, \ref{a}, \ref{f}.
+\end{document}

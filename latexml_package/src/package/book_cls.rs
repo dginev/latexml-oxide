@@ -220,7 +220,7 @@ LoadDefinitions!({
   // book_appendix_after_backmatter_restarts_sections, book_second_appendix_restarts_sections}`.
   DefMacro!(
     "\\appendix",
-    "\\@appendix\\global\\c@section\\z@\\gdef\\@chapapp{\\appendixname}"
+    "\\lx@class@appendix{chapter}{\\global\\c@section\\z@\\gdef\\@chapapp{\\appendixname}}"
   );
   DefPrimitive!("\\@appendix", {
     start_appendices("chapter");

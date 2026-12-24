@@ -77,6 +77,14 @@ LoadDefinitions!({
   // (`\LoadClass{amsbook}`, its `\tableofcontents` tests `\ifvoid\abstractbox`; 2412.15928, 2511.16188, 1512.07128)
   // and the derived book classes call them. KNOWN_PERL_ERRORS #721.
   ams_support_sty::amsart_class_internals()?;
+  // amsbook.cls:870-885, :1249, :1266: sections and floats restart in each chapter without printing its number, the
+  // equations count through the book, parts are arabic, sub-subsections are numbered; book's binding, as Perl's, numbers
+  // as book.cls (2001.06395, 2001.09075, math0501406, 0807.4242; memo-l 2412.15928, 2208.06467).
+  RawTeX!(
+    r"\renewcommand\thepart{\arabic{part}}\renewcommand\thesection{\arabic{section}}\setcounter{secnumdepth}{3}%
+\@removefromreset{equation}{chapter}\renewcommand\theequation{\arabic{equation}}%
+\renewcommand\thefigure{\arabic{figure}}\renewcommand\thetable{\arabic{table}}"
+  );
 
   // Frontmatter/mainmatter/backmatter — Perl L46-56 (no-ops); amsbook.cls:944-948 switches the
   // page numbering, which `\thepage` shows (roman, then arabic). amsbook.cls:946-948 `\backmatter` keeps

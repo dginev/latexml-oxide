@@ -1715,9 +1715,9 @@ do not block the E/F rerun.
 
 ### appendix.sty
 
-- appendix.sty: `\appendix` inside `{appendices}` does not restart the letters (pdflatex "A" again for the next section, ours "B": the kernel's `\@appendix` is `\relax` there; 2112.09636);
-- pinned as ours by `perfect_kernel_batch79d::cleveref_appendix_inside_appendices_names_appendix` (review rev79d2 finding 8)
-- State: OPEN (pre-existing)
+- appendix.sty: `\appendix` inside `{appendices}` restarts the letters ("A" again for the next section, as in pdflatex; 2112.09636);
+- guard `perfect_kernel_batch79d::cleveref_appendix_inside_appendices_names_appendix` (review rev79d2 finding 8)
+- State: FIXED (LABELCLASS, OD #1566)
 
 ### cleveref's `\appendix` type under TeX Live's LaTeX first aid
 

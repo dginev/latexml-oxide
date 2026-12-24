@@ -164,6 +164,8 @@ pub(crate) fn load() -> Result<()> {
       let empty_type = stype.is_empty();
       let type_tokens = if empty_type {
         Tokens::new(Explode!("subparagraph"))
+      } else if copy_appendix::copy_starts_appendices(&stype) {
+        Tokens::new(Explode!("appendix"))
       } else {
         type_tokens.clone()
       };

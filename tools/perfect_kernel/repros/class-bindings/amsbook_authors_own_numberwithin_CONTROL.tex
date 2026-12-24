@@ -1,0 +1,20 @@
+% witness: 2101.04154, 2109.11961, 1612.03553 (memo-l)
+% oracle:  pdflatex (TL 2025) 0 `!`; "See 2.1, 2.1, 2.1, 2.1.1."
+% engines: rust MAIN1518 = 0 errors, the same
+% status:  CONTROL (green on 8a48d060452)
+% row:     errors 0
+% row:     count 3 `<tag role="refnum">2.1</tag>`
+% row:     has `<tag role="refnum">2.1.1</tag>`
+\documentclass{amsbook}
+\numberwithin{section}{chapter}
+\numberwithin{equation}{chapter}
+\counterwithin{figure}{chapter}
+\newtheorem{thm}{Theorem}[section]
+\begin{document}
+\chapter{One}\section{A}\begin{equation}x\end{equation}
+\chapter{Two}\section{B}\label{s}
+\begin{equation}x\label{e}\end{equation}
+\begin{figure}X\caption{f}\label{f}\end{figure}
+\begin{thm}x\label{h}\end{thm}
+See \ref{s}, \ref{e}, \ref{f}, \ref{h}.
+\end{document}

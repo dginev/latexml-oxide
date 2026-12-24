@@ -246,6 +246,14 @@ LoadDefinitions!({
     let t = pop_value("QED@stack");
     let _ = push_value("QED@stack", Stored::Tokens(Tokens!()));
     if let Ok(Some(Stored::Tokens(tokens))) = t {
+      // (amsthm.sty:354-363 `\align@qed`: in a row of `{align}` or in a `{split}`, and in no other numbered display, the
+      // symbol takes the place of the number, but not from a `\text`; 2208.06467)
+      let environment = Expand!(Tokens!(T_CS!("\\@currenvir"))).to_string();
+      if !tokens.is_empty() && matches!(environment.as_str(), "align" | "split") {
+        let mut row = tokens.unlist();
+        row.extend([T_CS!("\\ifmmode"), T_CS!("\\nonumber"), T_CS!("\\fi")]);
+        return Ok(Tokens::new(row));
+      }
       Ok(tokens)
     } else {
       Ok(Tokens!())

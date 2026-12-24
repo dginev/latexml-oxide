@@ -1,0 +1,24 @@
+% witness: hep-th0203215 (16 labels), 2412.17182 (6), gr-qc0407004 (6), 1603.00224 (4), 1504.04084 (2)
+% oracle:  pdflatex (TL 2025) 0 `!`; "See Appendix A, A.1, Appendix B, B.1."
+% engines: rust 8a48d060452 = 0 errors, A, 2, B, 3 (`\newcommand` of a name the binding has)
+% status:  RED (8a48d060452) -> GREEN (LABELCLASS)
+% row:     errors 0
+% row:     has `<tag role="refnum">A.1</tag>`
+% row:     has `<tag role="refnum">B.1</tag>`
+% row:     count 1 `<tag role="refnum">Appendix A</tag>`
+\begin{filecontents*}[overwrite]{ws-ijmpa.cls}
+\NeedsTeXFormat{LaTeX2e}
+\ProvidesClass{ws-ijmpa}[2008/08/06 v1.4]
+\LoadClass{article}
+\let\appendix\undefined
+\newcommand\appendix{\par\setcounter{section}{0}\setcounter{equation}{0}\@addtoreset{equation}{section}%
+\renewcommand\thesection{\appendixname\ \Alph{section}}\renewcommand\theequation{\Alph{section}.\arabic{equation}}}
+\end{filecontents*}
+\documentclass{ws-ijmpa}
+\begin{document}
+\section{One}\begin{equation}x\end{equation}
+\appendix
+\section{T}\label{s}\begin{equation}x\label{a}\end{equation}
+\section{U}\label{t}\begin{equation}x\label{b}\end{equation}
+See \ref{s}, \ref{a}, \ref{t}, \ref{b}.
+\end{document}

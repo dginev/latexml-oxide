@@ -931,6 +931,8 @@ LoadDefinitions!({
   // Perl gets these from raw `latex.ltx` load (dump captures them).
   // Rust adds explicit overrides so the NODUMP path keeps working.
   //======================================================================
+  crate::latex_constructs::copy_appendix::load()?;
+
   // `\@@appendix` — body of `\appendix` after `\@startsection` chain.
   // Perl uses it as a Let target (latex_constructs.pool.ltxml:694) but
   // doesn't define it; the value comes from raw latex.ltx.

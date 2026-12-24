@@ -1,0 +1,16 @@
+% witness: 2211.13289 (5 labels), 1201.1947 (1); row APPENDIXTWICE
+% oracle:  pdflatex (TL 2025) 0 `!`; "See A, A."
+% engines: rust 8a48d060452 = 0 errors, A, B
+% status:  RED (8a48d060452) -> GREEN (LABELCLASS)
+% row:     errors 0
+% row:     count 2 `<tag role="refnum">A</tag>`
+% row:     lacks `<tag role="refnum">B</tag>`
+\documentclass{article}
+\begin{document}
+\section{One}
+\appendix
+\section{Proofs}\label{a}
+\appendix
+\section{Tables}\label{b}
+See \ref{a}, \ref{b}.
+\end{document}

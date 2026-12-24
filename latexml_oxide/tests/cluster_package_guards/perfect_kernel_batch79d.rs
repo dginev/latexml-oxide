@@ -338,9 +338,7 @@ fn cleveref_appendix_before_appendices_names_appendix() {
 /// stepped after it is an `appendix` (pdflatex with the first aid removed: "See section A and appendix A."). Red (79d
 /// r1): "section" for both — the inner `\appendix` (the kernel's `\@appendix` already `\relax`) never cleared the
 /// environment's flag. Witness 2112.09636. Repro cross-references/cleveref_appendix_inside_appendices_names_appendix.
-/// The "Appendix B" asserted below is a known residual, not pdflatex's: latex.ltx's `\appendix` resets the section
-/// counter, so pdflatex letters the second "A" again (SYNC_STATUS row "appendix.sty: `\appendix` inside
-/// `{appendices}` does not restart the letters", OPEN; review rev79d2 finding 8).
+/// The second is "A" again, as in pdflatex: latex.ltx's `\appendix` resets the section counter (OD #1566).
 #[test]
 fn cleveref_appendix_inside_appendices_names_appendix() {
   let xml = convert_clean(repro!(
@@ -354,9 +352,9 @@ fn cleveref_appendix_inside_appendices_names_appendix() {
   assert_element(
     &xml,
     "appendix",
-    &[r#"xml:id="A2""#],
+    &[r#"xml:id="A1a""#],
     &format!(
-      r#"<appendix inlist="toc" labels="LABEL:a:two" xml:id="A2"><tags><tag>Appendix B</tag>{}<tag role="refnum">B</tag><tag role="typerefnum">Appendix B</tag></tags><title><tag close=" ">Appendix B</tag>Two</title><toctitle><tag close=" ">B</tag>Two</toctitle></appendix>"#,
+      r#"<appendix inlist="toc" labels="LABEL:a:two" xml:id="A1a"><tags><tag>Appendix A</tag>{}<tag role="refnum">A</tag><tag role="typerefnum">Appendix A</tag></tags><title><tag close=" ">Appendix A</tag>Two</title><toctitle><tag close=" ">A</tag>Two</toctitle></appendix>"#,
       appendix_forms()
     ),
   );

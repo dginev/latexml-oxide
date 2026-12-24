@@ -1,0 +1,28 @@
+% witness: synthetic (a paper's own `\appendix` around the class's, and a second `\appendix`)
+% oracle:  pdflatex (TL 2025) 0 `!`; "See A1, X1, A1."
+% engines: rust 8a48d060452 = 0 errors, 2, X2, 3
+% status:  RED (8a48d060452) -> GREEN (LABELCLASS)
+% row:     errors 0
+% row:     count 2 `<tag role="refnum">A1</tag>`
+% row:     count 1 `<tag role="refnum">X1</tag>`
+% row:     lacks `<tag role="refnum">C</tag>`
+\begin{filecontents*}[overwrite]{ptephy.cls}
+\NeedsTeXFormat{LaTeX2e}
+\ProvidesClass{ptephy}[2012/04/01]
+\LoadClass{article}
+\renewcommand\appendix{\par\setcounter{section}{0}\setcounter{equation}{0}\setcounter{figure}{0}%
+\renewcommand\thesection{\Alph{section}}\renewcommand\theequation{\thesection\arabic{equation}}%
+\renewcommand\thefigure{\thesection\arabic{figure}}\@addtoreset{equation}{section}}
+\end{filecontents*}
+\documentclass{ptephy}
+\let\oldappendix\appendix
+\renewcommand\appendix{\oldappendix\renewcommand\thefigure{X\arabic{figure}}}
+\begin{document}
+\section{One}\begin{equation}x\end{equation}\begin{figure}X\caption{f}\end{figure}
+\appendix
+\section{T}\begin{equation}x\label{a}\end{equation}\begin{figure}X\caption{f}\label{f}\end{figure}
+\section{U}
+\appendix
+\section{V}\begin{equation}x\label{b}\end{equation}
+See \ref{a}, \ref{f}, \ref{b}.
+\end{document}

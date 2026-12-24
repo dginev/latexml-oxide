@@ -1,0 +1,28 @@
+% witness: 2604.03559 (3 labels), 2602.15722 (4)
+% oracle:  pdflatex (TL 2025) 0 `!`; "See A, A.1, B."
+% engines: rust MAIN1517 = 0 errors, B, B.1, C: the heading of the environment is a numbered section A
+% row:     errors 0
+% status:  RED (8a48d060452) -> GREEN (LABELCLASS)
+% row:     has `<tag role="refnum">A.1</tag>`
+% row:     count 1 `<tag role="refnum">B</tag>`
+% row:     lacks `<tag role="refnum">C</tag>`
+\begin{filecontents*}[overwrite]{informs.cls}
+\NeedsTeXFormat{LaTeX2e}
+\ProvidesClass{informs}[2007/01/01 informs]
+\LoadClass{article}
+\makeatletter
+\newenvironment{APPENDIX}[1]{\par\noindent\textbf{Appendix. #1}\par
+\setcounter{section}{0}\setcounter{subsection}{0}\renewcommand\thesection{\@Alph\c@section}}{\par}
+\newenvironment{APPENDICES}{\par
+\setcounter{section}{0}\setcounter{subsection}{0}\renewcommand\thesection{\@Alph\c@section}}{\par}
+\end{filecontents*}
+\documentclass[mnsc]{informs}
+\begin{document}
+\section{A}\label{a}
+\begin{APPENDIX}{}
+\section{Proofs}\label{b}
+\subsection{Sub}\label{c}
+\section{More}\label{d}
+\end{APPENDIX}
+See \ref{b}, \ref{c}, \ref{d}.
+\end{document}

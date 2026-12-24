@@ -1,0 +1,27 @@
+% witness: 1510.08179 (2015 copy), 1607.03034 (2015), 1610.00129 (2016)
+% oracle:  pdflatex (TL 2025) 0 `!`; "See A, 2, 2."
+% engines: rust MAIN1518 = 0 errors, the same
+% status:  CONTROL (green on 8a48d060452)
+% row:     errors 0
+% row:     lacks `<tag role="refnum">A1</tag>`
+% row:     count 2 `<tag role="refnum">2</tag>`
+\begin{filecontents*}[overwrite]{mdpi.cls}
+\NeedsTeXFormat{LaTeX2e}
+\ProvidesClass{mdpi}[2015/05/29 MDPI paper class]
+\LoadClass{article}
+\newcommand{\appendixtitles}[1]{}\newcommand{\Title}[1]{\title{#1}}\newcommand{\Author}[1]{\author{#1}}
+\renewcommand{\appendix}{\setcounter{section}{0}\setcounter{subsection}{0}%
+\gdef\thesection{\@Alph\c@section}}
+\end{filecontents*}
+\documentclass[entropy,article]{mdpi}
+\Title{T}\Author{A}
+\begin{document}
+\section{One}
+\begin{equation}x\label{e1}\end{equation}
+\begin{figure}X\caption{f}\label{f1}\end{figure}
+\appendix
+\section{App}\label{a}
+\begin{equation}x\label{e2}\end{equation}
+\begin{figure}X\caption{f}\label{f2}\end{figure}
+See \ref{a}, \ref{e2}, \ref{f2}.
+\end{document}
