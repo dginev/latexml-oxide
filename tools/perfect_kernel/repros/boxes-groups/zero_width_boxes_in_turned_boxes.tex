@@ -1,0 +1,32 @@
+% witness: 1802.09199 (a rotated table), 1705.01641 (words and a formula), 1508.00510 (30,914px wide in Firefox)
+% oracle: pdflatex sets each box on one line, centred on its place or, [r], to its left
+% engines: pdflatex
+% expect: no box makes the page wider and none loses its words (tests/browser/zero_width_boxes.rs)
+% row: errors 0
+% row: count 4 `<text align="center" width="0.0pt">`
+% row: has `<text align="right" width="0.0pt">to the left</text>`
+\documentclass{article}
+\usepackage{graphicx}
+\begin{document}
+Some words come first, so that the box has room on its left: M\makebox[0pt]{first line\\second line}M.
+
+\begin{center}
+\rotatebox{90}{\makebox[0pt]{\begin{tabular}{c}Space\\of words\end{tabular}}} table
+\end{center}
+
+\begin{center}
+\rotatebox{90}{\makebox[0pt]{\textbf{bold} \textit{slanted} m\textsubscript{e}}} three
+\end{center}
+
+\begin{center}
+\rotatebox{90}{\makebox[0pt]{rank $r=1$}} formula
+\end{center}
+
+\begin{center}
+\rotatebox{90}{\makebox[0pt][r]{to the left}} right
+\end{center}
+
+\begin{center}
+$x_{\makebox[0pt]{centred words}}$ script
+\end{center}
+\end{document}

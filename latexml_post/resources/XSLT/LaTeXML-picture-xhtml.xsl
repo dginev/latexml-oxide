@@ -445,6 +445,13 @@
     </xsl:attribute>
   </xsl:template>
 
+  <!-- (latexml-oxide) SVG draws nothing in a frame without width or height, so Firefox left out every label set in a
+       box 0pt wide (1907.01464 Fig. 1; math/0701695 Fig. 1's grid): such a frame is a pixel wide, what it holds
+       sticks out of it as before. -->
+  <xsl:template match="svg:foreignObject/@width[. &lt;= 0] | svg:foreignObject/@height[. &lt;= 0]" mode='copy-attribute'>
+    <xsl:attribute name="{local-name()}">1</xsl:attribute>
+  </xsl:template>
+
   <xsl:template match="@xlink:href | @xlink:role | @xlink:arcrole" mode='copy-attribute'>
     <xsl:attribute name="{local-name()}" namespace="{f:if($USE_NAMESPACES,namespace-uri(),'')}">
       <xsl:value-of select="f:url(.)"/>

@@ -3366,6 +3366,8 @@ mod browser_render_boxed_listings;
 
 #[path = "browser/pictures.rs"]
 mod browser_render_pictures;
+#[path = "browser/zero_width_boxes.rs"]
+mod browser_render_zero_width_boxes;
 
 mod browser_render_display_math {
   //! #527, the *rendered* guarantee: a real headless browser must lay out both a

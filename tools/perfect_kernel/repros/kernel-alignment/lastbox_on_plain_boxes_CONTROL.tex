@@ -1,0 +1,19 @@
+% witness: 2110.03356 (LASTBOXROW; hboxes stacked and side by side, no alignment)
+% oracle:  pdflatex 0 `!`: "last b. rest a. cell d." and "Row 6.94444pt+0.0pt."
+% engines: rust MAIN1453 as TeX; perl 0 errors, but takes the whole vbox and hbox (KNOWN_PERL_ERRORS #840)
+% expect:  0 errors; the last box alone, the rest without it
+% status:  CONTROL, GREEN (MAIN1453): must stay green
+% row:     errors 0
+% row:     has `last bravo. Row 6.94444pt+0.0pt.`
+% row:     has `cell delta.`
+% row:     lacks `alpha`
+% row:     lacks `charly`
+\documentclass{article}
+\begin{document}
+\setbox0\vbox{\hbox{alpha}\hbox{bravo}}
+\setbox3\vbox{\unvcopy0\global\setbox2\lastbox}
+last \copy2. Row \the\ht2+\the\dp2.
+\setbox0\hbox{\hbox{charly}\quad\hbox{delta}}
+\setbox4\hbox{\unhcopy0\unskip\global\setbox5\lastbox}
+cell \box5.
+\end{document}

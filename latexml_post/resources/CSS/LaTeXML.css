@@ -994,6 +994,33 @@ cite                 { font-style: normal; }
 :where([style*="--ltx-box-width:"]:not([style^="width:"], [style*=";width:"], [style*="; width:"])) {
   width: var(--ltx-box-width, auto) !important;
 }
+/* A box 0pt wide never breaks its line (its style says nowrap): what \makebox[0pt] centres stands to both sides of its
+   place, what [r] sets stands to its left, as TeX's \hss gives (2107.06317 Fig. 3; ar5iv.css has the same rule). Not on
+   a narrow page, whose left edge would cut it (cs/0104021). */
+@media (min-width:52rem) {
+  .ltx_text.ltx_inline-block[style*="--ltx-box-width:0.0pt"]:is(.ltx_align_center, .ltx_align_right)::before {
+    content:""; margin-inline-start:-200rem; }
+  .ltx_text.ltx_inline-block[style*="--ltx-box-width:0.0pt"].ltx_align_center::after {
+    content:""; margin-inline-end:-200rem; }
+}
+/* Firefox counts those margins into the page in a formula, a drawing or a rotated box (30,914px wide in 1508.00510): none
+   there. A flex line reaches out to both sides instead, where it sets the box as a line does: words, or words and one
+   element on the line (as flex items a second one loses the space before it, a subscript or a box its place). Only Firefox
+   has the value that keeps the spaces between the items. ar5iv.css has the same rule. */
+@supports (white-space-collapse:preserve-spaces) {
+  .ltx_text.ltx_inline-block[style*="--ltx-box-width:0.0pt"]:is(.ltx_align_center, .ltx_align_right):is(math *, svg *, .ltx_transformed_inner *) {
+    &::before, &::after { content:none; }
+    &:not(:has(> :nth-child(2), > :is(.ltx_inline-block, svg, img, object, table, div, sub, sup))) {
+      display:inline-flex; justify-content:center; align-items:baseline; white-space-collapse:preserve-spaces !important;
+      > * { flex:none; }
+    }
+    &.ltx_align_right { justify-content:flex-end; }
+  }
+}
+/* A \\ in it ends no line: an \hbox passes over penalties (tex.web §651). */
+.ltx_text.ltx_inline-block[style*="--ltx-box-width:0.0pt"] > :is(br, .ltx_text:not(.ltx_inline-block) > br) { display:none; }
+/* A note's lines are its own, whatever box or cell its mark stands in. */
+.ltx_note_content { white-space:normal; }
 /* Its height above the baseline and depth below (\raisebox[h][d], a rotated or scaled box) are --ltx-box-height and
    --ltx-box-depth, applied the same way: the height as h+d, the depth as the box's drop below the line, unless the
    box's own style sets that property (a \raise's vertical-align: or bottom:, an author's height:). One rule per

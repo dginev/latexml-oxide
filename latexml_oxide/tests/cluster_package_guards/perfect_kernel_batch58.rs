@@ -807,8 +807,8 @@ fn floatrow_subcaption_stays_in_its_panel() {
 /// 58i: a `pspicture` has its declared size (DIVERGENCES #397), so floatrow's empty-object test
 /// (floatrow.sty:366-369) keeps it. Repro captions-floats/floatrow_keeps_an_object_it_measures_empty.
 /// 68q: the caption spliced into floatrow's `\vtop` (floatrow.sty:393) is `vattach="top"` (tex.web §1110).
-/// FRACFOLD: the 10cm `pspicture` states its share (pdflatex 284.53/345pt); the inner figure's 0.981 is what an
-/// `\includegraphics` there gives on MAIN1451 too, where pdflatex sets 345pt (row FLOATROWSHARE).
+/// FRACFOLD: the 10cm `pspicture` states its share (pdflatex 284.53/345pt). LASTBOX: the inner figure states none, being
+/// as wide as the line, 345pt in pdflatex (a fill beside it has no width).
 #[test]
 fn floatrow_keeps_an_object_it_measures_empty() {
   if !check_requirements(loads::PSTRICKS) {
@@ -820,7 +820,7 @@ fn floatrow_keeps_an_object_it_measures_empty() {
   assert_elements(tex, RAW, (0, 0), &[(
     "figure",
     "S0.F1",
-    r##"<figure inlist="lof" panelcolumn="34.5" panelline="1" xml:id="S0.F1"><tags><tag>Figure 1</tag><tag role="refnum">1</tag><tag role="typerefnum">Figure 1</tag></tags><p vattach="bottom" width="345.0pt"><inline-logical-block><figure panelwidth="0.981" vattach="top" xml:id="S0.F1.fig1"><block vattach="bottom"><picture class="ltx_centering" fill="none" height="284.53pt" panelwidth="0.825" stroke="none" unitlength="28.45pt" width="284.53pt" xml:id="S0.F1.pic1"><line fill="none" points="0,0 196.85,196.85" stroke="black" stroke-width="0.8"/></picture></block><rule depth="0.0pt" height="0.0pt" width="100%"/><toccaption><tag close=" ">1</tag>CapX</toccaption><caption><tag close=": ">Figure 1</tag>CapX</caption></figure></inline-logical-block></p></figure>"##,
+    r##"<figure inlist="lof" panelcolumn="34.5" panelline="1" xml:id="S0.F1"><tags><tag>Figure 1</tag><tag role="refnum">1</tag><tag role="typerefnum">Figure 1</tag></tags><p vattach="bottom" width="345.0pt"><inline-logical-block><figure vattach="top" xml:id="S0.F1.fig1"><block vattach="bottom"><picture class="ltx_centering" fill="none" height="284.53pt" panelwidth="0.825" stroke="none" unitlength="28.45pt" width="284.53pt" xml:id="S0.F1.pic1"><line fill="none" points="0,0 196.85,196.85" stroke="black" stroke-width="0.8"/></picture></block><rule depth="0.0pt" height="0.0pt" width="100%"/><toccaption><tag close=" ">1</tag>CapX</toccaption><caption><tag close=": ">Figure 1</tag>CapX</caption></figure></inline-logical-block></p></figure>"##,
   )]);
 }
 

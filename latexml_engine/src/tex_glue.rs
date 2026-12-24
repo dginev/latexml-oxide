@@ -95,13 +95,17 @@ pub(crate) fn revert_skip(command: Token, dimen: Dimension) -> Tokens {
   Tokens::new(out)
 }
 
+/// A fill's properties: glue (tex.web §1058, §1105) with no width of its own but its stretch.
+fn fill_props() -> SymHashMap<Stored> {
+  stored_map!("isSpace" => true, "isFill" => true, "isSkip" => true, "width" => Dimension::default())
+}
+
 /// `\hss`, `\hfilneg`: nothing to print; glue in a paragraph of a float, where a line can end at it (`line_breaks`).
 fn fill_glue(cs: Token) -> Result<Vec<Digested>> {
   enter_horizontal();
-  let props = stored_map!("isSpace" => true, "isFill" => true, "isSkip" => true);
   Ok(vec![crate::tex_penalties::listed_in_float(
     Tokens!(cs),
-    props,
+    fill_props(),
   )])
 }
 
@@ -287,8 +291,7 @@ LoadDefinitions!({
       None,
       None,
       Tokens!(T_CS!("\\hfil")),
-      // Glue (tex.web §1058): `\unskip` removes it.
-      stored_map!("isSpace" => true, "isFill" => true, "isSkip" => true),
+      fill_props(),
     )
   });
   DefPrimitive!("\\hfill", {
@@ -298,7 +301,7 @@ LoadDefinitions!({
       None,
       None,
       Tokens!(T_CS!("\\hfill")),
-      stored_map!("isSpace" => true, "isFill" => true, "isSkip" => true),
+      fill_props(),
     )
   });
 
@@ -323,42 +326,27 @@ LoadDefinitions!({
   // \lastskip         iq is 0.0 pt or the last glue or muglue on the current list.
 
   DefRegister!("\\lastskip", Dimension::new(0), readonly => true, getter => {
-    with_own_box_list(|stomach_box_list| {
-      let box_iter = stomach_box_list.iter().rev();
-      for box_in_list in box_iter {
-        if !is_list_tail_transparent(box_in_list) {
-          if box_in_list.get_property_bool("isSkip") {
-            // A vertical skip's size is its height (tex.web §424, as `\lastkern`): `\vskip3pt\par` read 0pt.
-            let vertical = box_in_list.get_property_bool("isVerticalSpace");
-            let key = if vertical { "height" } else { "width" };
-            // An interword space has no width property: its width is the space's (`get_width`); fill glue
-            // (`\hfil`, `\hfill`) has natural width 0 (tex.web §1058).
-            let Some(width_stored) = box_in_list.get_property(key) else {
-              return match box_in_list.get_width(None) {
-                Ok(Some(RegisterValue::Dimension(width)))
-                  if !vertical && !box_in_list.get_property_bool("isFill") =>
-                {
-                  width
-                },
-                _ => Dimension::new(0),
-              };
-            };
-            if let Stored::Dimension(ref width_d) = *width_stored {
-              return *width_d;
-            } else {
-              emit_warn(
-                "internal",
-                "state",
-                &format!("Unexpected type of \"{key}\" value in State: {width_stored:?}"),
-              );
-              break;
-            }
-          } else {
-            break;
-          }
-        }
+    let skip = peek_own_box().filter(|item| item.get_property_bool("isSkip"));
+    skip.map_or(Dimension::new(0), |skip| {
+      // A vertical skip's size is its height (tex.web §424, as `\lastkern`): `\vskip3pt\par` read 0pt.
+      let vertical = skip.get_property_bool("isVerticalSpace");
+      let key = if vertical { "height" } else { "width" };
+      match skip.get_property(key).as_deref() {
+        Some(Stored::Dimension(size)) => *size,
+        Some(other) => {
+          emit_warn(
+            "internal",
+            "state",
+            &format!("Unexpected type of \"{key}\" value in State: {other:?}"),
+          );
+          Dimension::new(0)
+        },
+        // An interword space has no width property: its width is the space's (`get_width`).
+        None => match skip.get_width(None) {
+          Ok(Some(RegisterValue::Dimension(width))) if !vertical => width,
+          _ => Dimension::new(0),
+        },
       }
-      Dimension::new(0)
     })
   });
 });

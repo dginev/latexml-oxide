@@ -22257,8 +22257,8 @@ After.
 ```
 
 Perl: 3 Errors ("Closing </ltx:text> whose open descendents do not auto-close", "Attempt to close
-<ltx:_CaptureBlock_>"), the table out of the phantom; pdflatex 0. Rust: the taken `\halign` is marked as a box and
-closes nothing (tex_box.rs `taken_as_box`). With `\unvbox` splicing the list (#840) easytable's and easybmat's
+<ltx:_CaptureBlock_>"), the table out of the phantom; pdflatex 0. Rust: the taken row (#1647) is marked as a box and
+closes nothing (halign.rs `TAKEN_AS_BOX`). With `\unvbox` splicing the list (#840) easytable's and easybmat's
 `\@easy@buildbox` peel reaches it: ~250 arXiv papers (1705.10408, 2002.06044, 2109.00258, 2106.13444, 1710.10243).
 Guards `perfect_kernel_batchregfixb::{lastbox_halign_is_a_box, easytable_easybmat_lastbox_peel}`.
 

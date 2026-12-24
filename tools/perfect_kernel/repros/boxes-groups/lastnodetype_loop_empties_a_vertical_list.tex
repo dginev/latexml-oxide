@@ -1,0 +1,21 @@
+% witness: 1703.08658 (algcom.sty:59-105 `\algcomment`; 0 Errors in 1 s with the loop written on `\ifvoid`)
+% oracle:  pdflatex 0 `!`, 1 page: "Lines: 2." and the two lines, each after its mark
+% engines: rust MAIN1502 never ends (Fatal:timeout): `\lastnodetype` is 0 for ever; perl not run on this file (same register)
+% expect:  0 errors; the loop ends at -1 with both lines kept
+% status:  GREEN (LASTBOX); RED on MAIN1502
+% row:     errors 0
+% row:     has `Lines: 2.`
+% row:     has `*first`
+% row:     has `*second`
+\documentclass{article}
+\newcount\n
+\begin{document}
+\setbox2\vbox{\hbox{first}\vskip2pt\hbox{second}}\setbox1\vbox{}%
+\setbox2\vbox{\unvbox2 \loop
+ \ifnum\lastnodetype=1 \global\setbox3\lastbox \global\advance\n1 \global\setbox1\vbox{\hbox{*\box3}\unvbox1}\fi
+ \ifnum\lastnodetype=11 \unskip\fi
+ \ifnum\lastnodetype=13 \unpenalty\fi
+ \ifnum\lastnodetype=-1 \else\repeat}%
+\unvbox1
+Lines: \the\n.
+\end{document}

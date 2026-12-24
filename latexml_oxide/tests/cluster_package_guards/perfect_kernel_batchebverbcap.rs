@@ -106,17 +106,18 @@ fn caption_list_copy_macro_with_parameters() {
     log.contains(r"Paragraph ended before \x was complete"),
     "{log}"
   );
-  for (id, n, text) in [
-    ("S0.F1", 1, "Params "),
-    ("S0.F2", 2, "Protected []"),
-    ("S0.F3", 3, "Bare "),
+  // (the empty `\textbf` is no item, so the `\par` after it takes the space, latex.ltx:9088)
+  for (id, n, listed, text) in [
+    ("S0.F1", 1, "Params ", "Params"),
+    ("S0.F2", 2, "Protected []", "Protected []"),
+    ("S0.F3", 3, "Bare", "Bare"),
   ] {
     assert_element(
       &xml,
       "figure",
       &[&format!(r#"xml:id="{id}""#)],
       &format!(
-        r#"<figure inlist="lof" xml:id="{id}"><tags><tag>Figure {n}</tag><tag role="refnum">{n}</tag><tag role="typerefnum">Figure {n}</tag></tags><toccaption><tag close=" ">{n}</tag>{text}</toccaption><caption><tag close=": ">Figure {n}</tag>{text}</caption></figure>"#
+        r#"<figure inlist="lof" xml:id="{id}"><tags><tag>Figure {n}</tag><tag role="refnum">{n}</tag><tag role="typerefnum">Figure {n}</tag></tags><toccaption><tag close=" ">{n}</tag>{listed}</toccaption><caption><tag close=": ">Figure {n}</tag>{text}</caption></figure>"#
       ),
     );
   }

@@ -1,11 +1,11 @@
 % witness: control of AMSTEXENV (xy read before `@` becomes active)
 % oracle:  amstex 0 errors, the square A B C D with an arrow A to B labelled q: xy.tex:104-108 builds `\addAT@` with the `@` in force
-% engines: rust MAIN1453 0 E, right
+% engines: rust MAIN1453 0 E, the picture 38.2pt wide; LASTBOX 52.4pt, as amstex (xymatrix.tex:243-249 measures by `\lastbox`)
 % expect:  0 errors; the picture
 % status:  CONTROL
 % engine:  amstex
 % row:     errors 0
-% row:     has `<picture class="ltx_markedasmath" height="37.71" width="52.87"`
+% row:     has `<picture class="ltx_markedasmath" height="55.47" width="72.53"`
 % row:     has `text="A"`
 % row:     has `text="D"`
 \input amstex

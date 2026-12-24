@@ -1,0 +1,16 @@
+% witness: 2110.03356 (LASTBOXROW; sibling: `\vsplit` between two rows, item 3 of the brief)
+% oracle:  pdflatex 0 `!`: "Rest 18.94444pt:" bravo over charly
+% engines: rust MAIN1453 0 errors: "Rest 0.0pt: .", every row in the split box; perl 0 errors: "Rest 30.94444pt:", all three rows (it takes nothing)
+% expect:  0 errors; the split leaves the last two rows
+% status:  GREEN (LASTBOX); RED on MAIN1453
+% row:     errors 0
+% row:     has `Rest 18.94444pt:`
+% row:     count 1 `bravo`
+% row:     count 1 `charly`
+% row:     lacks `alpha`
+\documentclass{article}
+\begin{document}
+\setbox0\vbox{\halign{#\cr alpha\cr bravo\cr charly\cr}}
+\splittopskip0pt \setbox2\vsplit0 to 8pt
+Rest \the\ht0: \box0.
+\end{document}

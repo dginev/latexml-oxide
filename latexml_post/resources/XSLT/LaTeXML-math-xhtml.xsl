@@ -120,6 +120,12 @@
     </xsl:element>
   </xsl:template>
 
+  <!-- (latexml-oxide) the text of an \hbox 0pt wide, in a formula (LaTeXML-common.xsl's rule) -->
+  <xsl:template match="m:mpadded[@width='0.0pt'][m:mtext]" mode="styling">
+    <xsl:apply-templates select="." mode="base-styling"/>
+    <xsl:text>white-space:nowrap;</xsl:text>
+  </xsl:template>
+
   <!-- Copy MathML, as is -->
   <xsl:template match="m:*">
     <xsl:element name="{local-name()}" namespace="{$mml_ns}">

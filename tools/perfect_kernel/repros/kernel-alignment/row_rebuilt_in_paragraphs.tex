@@ -1,0 +1,23 @@
+% witness: 0805.0686 (Paul Taylor's diagram macros of 1990: `\reformatmatrix`, `\reformatrow`, `\reformatcell`)
+% oracle:  pdflatex 0 `!`: "Cells: ba. Lines 1. Width 25.00005pt. Null: 5.27779pt. Hash: 16.30554pt."
+% engines: rust MAIN1563 0 errors: "Cells: b. Lines 3. Width 50.0001pt. Null: 345.0pt. Hash: 16.30554pt."
+% expect:  0 errors; the row's cells one by one through paragraphs, a box above a paragraph no part of it, a null
+%   paragraph no line, one line where `\rightskip` shrinks without end, a `\#` that begins a paragraph in its line
+% status:  GREEN (LASTBOX); RED on MAIN1563
+% row:     errors 0
+% row:     has `Cells: ba.`
+% row:     has `Lines 1. Width 25.00005pt. Null: 5.27779pt. Hash: 16.30554pt.`
+\documentclass{article}
+\def\add#1{\xdef\all{\all#1}}\gdef\all{}\parskip0pt
+\begin{document}
+\setbox0\vbox{\halign{\hfil#\hfil&&\hfil#\hfil\cr a&b\cr}\global\setbox1\lastbox}
+\setbox0\vbox{\hbox{q}\noindent\unhbox1 \unskip\setbox2\lastbox\unskip\setbox3\lastbox\unskip\par\unskip
+ \hsize0pt \rightskip0pt minus1000pt
+ \noindent\unhbox2\unskip\par\ifnum\prevgraf=1 \add b\fi
+ \noindent\unhbox3\unskip\par\ifnum\prevgraf=1 \add a\fi}
+\setbox0\vbox{\hsize50pt \rightskip0pt minus1000pt \noindent aaa bbb ccc ddd eee fff ggg\par\xdef\lines{\the\prevgraf}}
+\setbox0\vbox{\hbox{above}\noindent below\par\setbox1\lastbox\setbox1\hbox{\unhbox1}\xdef\width{\the\wd1}}
+\setbox0\vbox{\hbox{q}\noindent\hbox{x}\setbox0\lastbox\par\unskip\unskip\setbox0\lastbox\xdef\none{\the\wd0}}
+\setbox0\vbox{a\par \#b\par}\xdef\hash{\the\ht0}
+Cells: \all. Lines \lines. Width \width. Null: \none. Hash: \hash.
+\end{document}

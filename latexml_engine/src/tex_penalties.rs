@@ -96,18 +96,13 @@ LoadDefinitions!({
   // tex.web §424: the last item's penalty when it is one, else 0 (the `\lastkern` shape, tex_kern.rs).
   DefRegister!("\\lastpenalty" => Number::new(0), readonly => true,
   getter => {
-    with_own_box_list(|list| {
-      list
-        .iter()
-        .rev()
-        .find(|item| !is_list_tail_transparent(item))
-        .filter(|item| item.get_property_bool("isPenalty"))
-        .and_then(|item| match item.get_property("penalty").as_deref() {
-          Some(Stored::Int(value)) => Some(Number::new(*value)),
-          _ => None,
-        })
-        .unwrap_or_else(|| Number::new(0))
-    })
+    peek_own_box()
+      .filter(|item| item.get_property_bool("isPenalty"))
+      .and_then(|item| match item.get_property("penalty").as_deref() {
+        Some(Stored::Int(value)) => Some(Number::new(*value)),
+        _ => None,
+      })
+      .unwrap_or_else(|| Number::new(0))
   });
 
   //======================================================================

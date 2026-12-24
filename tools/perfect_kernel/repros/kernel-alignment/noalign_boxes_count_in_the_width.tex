@@ -1,0 +1,19 @@
+% witness: none (review of LASTBOX: the width of an `\halign` whose `\noalign` holds a box wider than its columns)
+% oracle:  pdflatex 0 `!`: "a 57.2501pt. b 200.0pt. c 57.2501pt. d 90.0pt. e 5.55557pt. f 57.2501pt."
+% engines: rust MAIN1565 0 errors, 95.2778pt for d (its boxes in a line) and 0.0pt for f; perl not run
+% expect:  0 errors; TeX's widths: the list is as wide as its widest box (tex.web §668), the rows and the material alike
+% status:  GREEN (LASTBOX); RED on MAIN1565
+% row:     errors 0
+% row:     has `a 57.2501pt. b 200.0pt. c 57.2501pt. d 90.0pt. e 5.55557pt. f 57.2501pt.`
+\documentclass{article}
+\def\W#1#2{\setbox0\vbox{\hsize120pt #2}\xdef\all{\all#1 \the\wd0. }}
+\begin{document}
+\def\all{}%
+\W{a}{\halign{#\cr a\cr\noalign{\hbox{a longer note}}b\cr}}%
+\W{b}{\halign{#\cr a\cr\noalign{\hbox to200pt{x}}b\cr}}%
+\W{c}{\halign{#\cr a\cr\noalign{\hbox{a longer note}}}}%
+\W{d}{\halign{#\cr a\cr\noalign{\hbox{x}\hbox to90pt{}}b\cr}}%
+\W{e}{\halign{#\cr a\cr\noalign{\vskip5pt}b\cr}}%
+\W{f}{\halign{#\cr a\cr\noalign{\hbox{a longer note}}b\cr}\setbox1\lastbox}%
+\all
+\end{document}

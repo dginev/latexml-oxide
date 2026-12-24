@@ -1,0 +1,24 @@
+% witness: 2110.03356 (LASTBOXROW; rows taken and put back, once and in a loop as easy.sty:453-470)
+% oracle:  pdflatex 0 `!`: a_1 b over c d^2; alpha bravo over charly delta over echo foxtrot
+% engines: rust MAIN1453 as TeX (the whole table moves); perl 0 errors
+% expect:  0 errors; two tables, every cell once and in order
+% status:  CONTROL, GREEN (MAIN1453): must stay green
+% row:     errors 0
+% row:     count 2 `<tabular `
+% row:     count 5 `<tr>`
+% row:     has `>alpha</td> <td align="left" class="ltx_nopad_r">bravo</td> </tr> <tr> <td align="left" class="ltx_nopad_l ltx_nopad_r">charly</td> <td align="left" class="ltx_nopad_r">delta</td> </tr> <tr> <td align="left" class="ltx_nopad_l ltx_nopad_r">echo</td> <td align="left" class="ltx_nopad_r">foxtrot</td> </tr> </tabular>`
+% row:     count 1 `tex="a_{1}"`
+% row:     count 1 `tex="d^{2}"`
+\documentclass{article}
+\begin{document}
+\setbox0\vbox{\halign{$#$&\quad$#$\cr a_1&b\cr c&d^2\cr}}
+\setbox3\vbox{\unvbox0 \setbox5\lastbox \box5}
+\box3
+
+\setbox0\vbox{\halign{#&\quad#\cr alpha&bravo\cr charly&delta\cr echo&foxtrot\cr}}
+\setbox7\vbox{}
+\loop
+  \setbox3\vbox{\unvbox0 \unskip\global\setbox5\lastbox}
+\ifhbox5 \setbox0\box3 \setbox7\vbox{\box5 \unvbox7}\repeat
+\box7
+\end{document}

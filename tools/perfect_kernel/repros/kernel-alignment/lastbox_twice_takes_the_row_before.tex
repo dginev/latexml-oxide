@@ -1,0 +1,17 @@
+% witness: 2110.03356 (LASTBOXROW; sibling: the glue between two rows, then the row before)
+% oracle:  pdflatex 0 `!`: the text of the row, and "bravo" (§679 `append_to_vlist`: 12pt less the depth 0 and the height 6.94444pt)
+% engines: rust MAIN1453 0 errors: "Skip 0.0pt, rest 0.0pt.", no row; perl the same
+% expect:  0 errors; `\lastskip` sees the interline glue; the middle row alone
+% status:  GREEN (LASTBOX); RED on MAIN1453
+% row:     errors 0
+% row:     has `Skip 5.05556pt, rest 6.94444pt.`
+% row:     count 1 `bravo`
+% row:     lacks `alpha`
+% row:     lacks `charly`
+\documentclass{article}
+\begin{document}
+\setbox0\vbox{\halign{#\cr alpha\cr bravo\cr charly\cr}}
+\setbox3\vbox{\unvcopy0\setbox2\lastbox\global\skip3\lastskip\unskip\global\setbox2\lastbox\unskip}
+Skip \the\skip3, rest \the\ht3.
+Row: \box2.
+\end{document}

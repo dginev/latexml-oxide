@@ -166,7 +166,12 @@ fn predigest_list_in_mode(
     } else {
       TexMode::Text
     };
-    let mut digested_list = List::new(expire_local_box_list());
+    let items = expire_local_box_list();
+    let mut digested_list = List::new(if mode.ends_with("vertical") {
+      join_rows(items)
+    } else {
+      items
+    });
     digested_list.mode = Some(mode_tex);
     for (key, value) in interline {
       digested_list

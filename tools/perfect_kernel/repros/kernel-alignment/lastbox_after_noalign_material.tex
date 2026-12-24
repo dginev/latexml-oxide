@@ -1,0 +1,20 @@
+% witness: 2110.03356 (LASTBOXROW; sibling: `\noalign` material after the last row)
+% oracle:  pdflatex 0 `!`: "Penalty 7, skip 3.0pt, width 24.1945pt. Row: bravo. At a rule: void."
+% engines: rust MAIN1453 0 errors: "Penalty 0, skip 0.0pt, ... At a rule: box."; perl 0 errors: "Penalty 0, skip 0.0pt, width 0.0pt. Row: . At a rule: box."
+% expect:  0 errors; the penalty and the glue first, then the row; void at a rule
+% status:  GREEN (LASTBOX); RED on MAIN1453
+% row:     errors 0
+% row:     has `Penalty 7, skip 3.0pt, width 24.1945pt.`
+% row:     count 1 `bravo`
+% row:     lacks `alpha`
+% row:     has `At a rule: void.`
+\documentclass{article}
+\begin{document}
+\setbox0\vbox{\halign{#\cr alpha\cr bravo\cr\noalign{\vskip3pt\penalty7}}}
+\setbox3\vbox{\unvcopy0 \global\count255\lastpenalty \unpenalty\global\skip3\lastskip\unskip\global\setbox2\lastbox}
+Penalty \the\count255, skip \the\skip3, width \the\wd2.
+Row: \box2.
+\setbox0\vbox{\halign{#\cr x\cr y\cr\noalign{\hrule}}}
+\setbox3\vbox{\unvcopy0 \global\setbox2\lastbox}
+At a rule: \ifvoid2 void\else box\fi.
+\end{document}

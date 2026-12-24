@@ -1,0 +1,17 @@
+% witness: 1703.08658 (algcom.sty:25-44: `\setbox2\vbox\bgroup\bgroup…\endgraf\egroup\egroup`, then its `\lastnodetype` loop)
+% oracle:  pdflatex 0 `!`: "V: 1 -1. H: 11 0 9."
+% engines: rust MAIN1563 0 errors, every number is 0; perl the same (eTeX.pool.ltxml:80)
+% expect:  0 errors; a brace is no node, a special is one
+% status:  GREEN (LASTBOX); RED on MAIN1563
+% row:     errors 0
+% row:     has `V: 1 -1. H: 11 0 9.`
+\documentclass{article}
+\def\T{\xdef\all{\all\space\the\lastnodetype}}
+\begin{document}
+\gdef\all{V:}
+\setbox2\vbox\bgroup\bgroup some text\endgraf\egroup\egroup
+\setbox3\vbox{\unvbox2 \T\global\setbox3\lastbox\T}
+\all. \gdef\all{H:}%
+\setbox3\hbox{{\bf a }\T{\it b}\T\special{x}\T}%
+\all.
+\end{document}

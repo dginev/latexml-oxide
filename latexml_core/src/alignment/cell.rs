@@ -59,6 +59,10 @@ pub struct Cell {
   pub border_dashed:       [bool; 4],
   /// Perl: $$colspec{tabskip} — intercolumn glue from \halign template
   pub tabskip:             Option<Glue>,
+  /// The `\tabskip` after the column, which stands after the last one too (tex.web §779, §795).
+  pub tabskip_after:       Option<Glue>,
+  /// In a bare `\halign`, all the cell holds, its template's fills, rules and spaces too.
+  pub source:              Option<Digested>,
   /// Perl: $$colspec{lspaces} — left-side spacing (incl. tabskip)
   pub lspaces:             Option<Digested>,
   /// Perl: $$colspec{rspaces} — right-side spacing

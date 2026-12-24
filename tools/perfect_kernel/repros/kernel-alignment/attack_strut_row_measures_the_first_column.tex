@@ -1,0 +1,22 @@
+% mechanism: the `\bordermatrix` idiom (latex.ltx:15639; copies in sn-jnl.cls:1754, infor.cls:207): the last row is only
+%   `\omit\strut\cr`, so its last box is as wide as column 1. Our alignment drops that empty row when it is normalized: the
+%   row that `\lastbox` takes must be TeX's, before the normalization.
+% witness: 2211.08503
+% shape of: 2211.08503 2309.08772 2201.11183 2406.15038 1106.3657
+% oracle:  pdflatex 0 `!`: "Row 8.39996pt, first column 23.88896pt."
+% engines: rust MAIN1473 the whole table's height and width
+% expect:  0 errors; the strut's height, the first column's width; the other rows stay
+% status:  GREEN (LASTBOX); RED on MAIN1473
+% row:     errors 0
+% row:     has `Row 8.39996pt, first column 23.88896pt.`
+% row:     count 1 `alpha`
+% row:     count 1 `delta`
+\documentclass{article}
+\begin{document}
+\setbox0\vbox{\halign{#\hfil&&\quad#\hfil\cr alpha&b&c\cr delta&e&f\cr \omit\strut\cr}}
+\setbox1\vbox{\unvbox0\global\setbox2\lastbox}
+\setbox3\hbox{\unhcopy2\unskip\global\setbox4\lastbox}
+Row \the\ht2, first column \the\wd4.
+
+\noindent\box1
+\end{document}
