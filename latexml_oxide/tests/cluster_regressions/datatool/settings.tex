@@ -1,0 +1,10 @@
+\documentclass{article}
+\usepackage{datatool}
+\begin{document}
+% Settings of version 3's reader made outside the call (datatool.sty:10841, :11010) hand the file to the package.
+\newcommand\dbrows[2]{#1:\DTLrowcount{#1}/\DTLcolumncount{#1}. \DTLforeach{#1}{#2}}
+{\dtlnoheadertrue\DTLloaddb{nohead}{tests/cluster_regressions/datatool/plain.csv}}%
+\dbrows{nohead}{\ecm=Column1,\csec=Column2}{[\ecm|\csec]}
+{\csname dtl@omitlines\endcsname=1 \DTLloaddb[noheader]{omit}{tests/cluster_regressions/datatool/plain.csv}}%
+\dbrows{omit}{\ecm=Column1,\csec=Column2}{[\ecm|\csec]}
+\end{document}

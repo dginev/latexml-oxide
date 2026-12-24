@@ -1,0 +1,15 @@
+% titlesec's `\beforetitleunit` and `\aftertitleunit` (titlesec.sty:174-177, its manual "Spacing") are skips the
+% document sets (2009.10088's disstyles.tex:112, one of its causes). pdflatex: 0 `!`, "1 One", "Text."
+% row: errors 0
+% row: has `One</title>`
+% row: lacks `=10pt`
+% row: has `Text.`
+\documentclass{article}
+\usepackage{titlesec}
+\beforetitleunit=10pt
+\setlength{\aftertitleunit}{10pt}
+\titlespacing{\section}{0pt}{*2}{*1}
+\begin{document}
+\section{One}
+Text.
+\end{document}

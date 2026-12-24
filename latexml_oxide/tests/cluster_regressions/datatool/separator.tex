@@ -1,0 +1,18 @@
+\documentclass{article}
+\usepackage{datatool}
+\begin{document}
+% The separator and the delimiter are the package's own macros (datatool.sty:58-110, v2.32:48-68); an option on the call
+% hands the file to the package's own \DTLloaddb, on every version.
+% witness: 1907.08002 (a `;` table of ten columns was one column, 100 Errors)
+\newcommand\dbrows[2]{#1:\DTLrowcount{#1}/\DTLcolumncount{#1}. \DTLforeach{#1}{#2}}
+\DTLsetseparator{;}\DTLloaddb{semi}{tests/cluster_regressions/datatool/semicolon.csv}%
+\dbrows{semi}{\ecm=ecm,\csec=cs,\nev=nev}{[\ecm|\csec|\nev]}
+\DTLsettabseparator\DTLloaddb{tab}{tests/cluster_regressions/datatool/tab.csv}\DTLmaketabspace\DTLsetseparator{,}%
+\dbrows{tab}{\ecm=ecm,\nev=nev}{[\ecm|\nev]}
+\DTLsetdelimiter{'}\DTLloaddb{quote}{tests/cluster_regressions/datatool/quote.csv}\DTLsetdelimiter{"}%
+\dbrows{quote}{\ecm=ecm,\csec=cs}{[\ecm|\csec]}
+\DTLloaddb[noheader]{nohead}{tests/cluster_regressions/datatool/plain.csv}%
+\dbrows{nohead}{\ecm=Column1,\csec=Column2}{[\ecm|\csec]}
+\DTLloaddb{plain}{tests/cluster_regressions/datatool/plain.csv}%
+\dbrows{plain}{\ecm=ecm,\csec=cs}{[\ecm|\csec]}
+\end{document}
