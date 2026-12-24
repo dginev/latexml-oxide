@@ -388,59 +388,25 @@ graphics toolchain**, not the executable. The formula encodes the small
 always-needed graphics tools as `depends_on`, so `brew install …` sets up the
 whole runtime in one command, and caveats the (large, sometimes
 already-present via MacTeX) TeX distribution rather than force-installing a
-redundant copy. A tap lives in its own `dginev/homebrew-tap` repo as
-`Formula/latexml-oxide.rb`:
+redundant copy. The formula is `Formula/latexml-oxide.rb` in the tap's own repository, and is kept only there.
+Its `test do` block converts a document, with or without a TeX installation (without one the embedded format serves);
+the launch alone proves the ad-hoc signature, since macOS kills a broken arm64 Mach-O at exec:
 
 ```ruby
-class LatexmlOxide < Formula
-  desc "Rust port of LaTeXML — LaTeX to HTML/XML/MathML"
-  homepage "https://github.com/dginev/latexml-oxide"
-  version "X.Y.Z"                       # bump per release
-  license "CC0-1.0"
-  # 1:1 with the .deb's graphics Depends (imagemagick, mupdf-tools,
-  # poppler-utils, ghostscript, dvisvgm) — all are real homebrew-core formulae.
-  # `dvipng` (a .deb Depends) has NO standalone brew formula; on macOS it ships
-  # only inside TeX Live / MacTeX, so it is covered via the TeX distribution
-  # (caveats below), not a `depends_on` line.
-  depends_on "dvisvgm"
-  depends_on "ghostscript"
-  depends_on "imagemagick"
-  depends_on "mupdf-tools"
-  depends_on "poppler"
-  on_macos do
-    on_arm do
-      url "https://github.com/dginev/latexml-oxide/releases/download/#{version}/latexml-oxide-#{version}-aarch64-apple-darwin.tar.gz"
-      sha256 "…"                        # from the .tar.gz.sha256 sidecar
-    end
-    on_intel do
-      url "https://github.com/dginev/latexml-oxide/releases/download/#{version}/latexml-oxide-#{version}-x86_64-apple-darwin.tar.gz"
-      sha256 "…"
-    end
-  end
-  def install
-    bin.install "latexml_oxide"
-  end
-  # TeX Live is the one heavy runtime dep. Caveat rather than `depends_on
-  # "texlive"` so users with MacTeX/BasicTeX aren't forced into a redundant
-  # ~5 GB brew copy. (Swap to `depends_on "texlive"` if you'd rather the
-  # zero-TeX audience get a truly one-command setup.)
-  def caveats
-    <<~EOS
-      latexml-oxide needs a TeX distribution at runtime (kpsewhich, pdflatex,
-      and dvipng — TeX Live bundles dvipng, which has no standalone brew formula).
-      Install one of:
-        brew install texlive                 # Homebrew's (~5 GB, full TeX Live)
-        # …or MacTeX / BasicTeX: https://tug.org/mactex/
-      With MacTeX/BasicTeX, put /Library/TeX/texbin on PATH.
-    EOS
-  end
   test do
-    # Runs the binary — also proves the (ad-hoc) code signature is valid,
-    # since an unsigned/broken arm64 Mach-O is killed at exec.
     assert_match version.to_s, shell_output("#{bin}/latexml_oxide --version")
+    (testpath/"hello.tex").write <<~'EOS'
+      \documentclass{article}
+      \begin{document}
+      Hello, $a^2+b^2=c^2$.
+      \end{document}
+    EOS
+    system bin/"latexml_oxide", "--dest=hello.html", "hello.tex"
+    assert_match "<msup", (testpath/"hello.html").read
   end
-end
 ```
+
+Run `brew test latexml-oxide` after `./update-formula.sh X.Y.Z`, before the push.
 
 `brew install dginev/tap/latexml-oxide` then gives Mac users a warning-free,
 on-PATH, auto-upgradeable install with the graphics runtime already wired up —
@@ -656,6 +622,21 @@ settings.
 
     ```bash
     RELEASE_TARGET=aarch64-apple-darwin bash tools/make_release.sh
+    ```
+
+   **Compare with the last release.** Before a candidate is tagged, convert one fixed sample of arXiv papers with the
+   last release and with the candidate: papers the last release converts without an error, drawn evenly over the years
+   since 1991. Read the share that stays free of errors, the words lost, the kinds of changed markup and the share of
+   identical pages. Recent months alone are no such sample: the regressions of 0.8.0 sat in older idioms (AMS-TeX of
+   the 1990s, copies of amsppt, sig-alternate, easytable), and only the full run over arXiv showed them.
+
+   **When the panic hook or a registered path changed** (`install_panic_hook`, `watchdog::remove_on_exit`), run it once
+   in the distribution profile, whose `panic = "abort"` no test build has:
+
+    ```bash
+    cargo build --profile maxperf --no-default-features --features runtime-bindings,test-utils --bin latexml_oxide
+    LATEXML_INJECT_PANIC=core_end target/maxperf/latexml_oxide --split --dest=site/index.html paper.tex --log=site/x.log
+    ls site    # no latexml-post-handoff-*; x.log ends in `Fatal:panic:caught`
     ```
 
 4. **PR, merge, tag.** Every repo edit goes through a branch and a PR — never a
