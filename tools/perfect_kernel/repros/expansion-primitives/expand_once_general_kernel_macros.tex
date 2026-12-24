@@ -1,0 +1,16 @@
+% mechanism: the general case of expand_once_include_is_a_macro: `\W\cs` redefines a command as its own one-step
+%   expansion, an identity for every macro of latex.ltx. A command that is native here keeps itself and loops.
+% witness: synthetic (neighbour of 1912.08286, 2504.06493)
+% oracle:  pdflatex 0 `!`: "LATEX and ©, a", then "b in bold log x" ("in" bold)
+% engines: rust MAIN1453 5 errors "Token \sloppy expands into itself!" (…), "a b in bold x"; perl the same 5
+% expect:  0 errors; the text of the same document without the `\W` line
+% note:    `\W\log` still errs: a math symbol is not told from a math macro here (`native.rs`)
+% status:  RED (MAIN1522) -> GREEN (LOOPENG)
+% row:     errors 0
+% row:     has `a<break/>b <text font="bold">in</text> bold <Math mode="inline" tex="\log x" text="logarithm@(x)"`
+\documentclass{article}
+\def\W#1{\expandafter\def\expandafter#1\expandafter{#1}}
+\W\LaTeX \W\copyright \W\newline \W\bf \W\sloppy
+\begin{document}
+\sloppy\LaTeX{} and \copyright, a\newline b {\bf in} bold $\log x$.
+\end{document}

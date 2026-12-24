@@ -14,7 +14,10 @@ use crate::{
     font::{self, Font, Fontmap},
     model,
   },
-  definition::{Definition, ExpansionBody, argument::ArgWrap, expandable::ExpandableOptions},
+  definition::{
+    Definition, ExpansionBody, argument::ArgWrap, expandable::ExpandableOptions,
+    native::expand_native_once,
+  },
   document::{
     resource::*,
     tag::{TagOptionName, TagOptions},
@@ -5054,6 +5057,21 @@ pub fn add_to_macro(cs: Token, tokens: Tokens) -> Result<()> {
       let message = s!("{cs} is not defined");
       Error!("undefined", cs, message, "Defining it with the addition");
       def_macro(cs, None, ExpansionBody::Tokens(tokens), options())
+    },
+    // (a macro in TeX, native here: the addition follows the native command, as in TeX, `expand_native_once`)
+    Some(defn)
+      if !defn.is_expandable()
+        && let Some(native) = expand_native_once(&cs) =>
+    {
+      let _unlock_guard = local_state_unlocked_guard(true);
+      let mut expansion = vec![native];
+      expansion.extend(tokens.unlist());
+      def_macro(
+        cs,
+        None,
+        ExpansionBody::Tokens(Tokens::new(expansion)),
+        options(),
+      )
     },
     Some(defn) if !defn.is_expandable() => {
       let message = s!("{cs} is not an expandable control sequence");

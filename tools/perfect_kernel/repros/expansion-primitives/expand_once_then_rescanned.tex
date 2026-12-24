@@ -1,0 +1,18 @@
+% mechanism: `\expandafter` on a native command gives `\lx@native@\X` (OD 1567). Written as characters and read again
+%   (`\scantokens`, `\tl_set_rescan:Nno`), that name is no single command: `\lx` is undefined and "@native@" is printed.
+% witness: synthetic (review of LOOPENG)
+% oracle:  pdflatex 0 `!`: "A it text, LATEX text, bold."
+% engines: rust MAIN1523 0 errors, as TeX; LOOPENGm1 `\lx` undefined, "@native@it text"
+% expect:  0 errors; the text as TeX
+% status:  FIXED (OD #1567; review of LOOPENG)
+% row:     errors 0
+% row:     lacks `native@`
+% row:     has `font="italic">it</emph> text`
+\documentclass{article}
+\newcommand\rescan[1]{\scantokens\expandafter{#1}}
+\begin{document}
+\ExplSyntaxOn
+\cs_new:Npn \resc #1 {\tl_set_rescan:Nno \l_tmpa_tl {} {#1} \tl_use:N \l_tmpa_tl}
+\ExplSyntaxOff
+A \resc{\emph{it} text}, \rescan{\LaTeX{} text}, \resc{\bf bold}.
+\end{document}

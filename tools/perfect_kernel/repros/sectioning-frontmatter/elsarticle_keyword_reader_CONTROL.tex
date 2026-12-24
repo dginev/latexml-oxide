@@ -1,0 +1,20 @@
+% mechanism: control of the elsarticle_keyword_reader_* files: fonts, math, accents and case changes in the keywords.
+% witness: synthetic
+% oracle:  pdflatex 0 `!`: "Keywords: one, x, two, THREE, Été, four"
+% engines: rust MAIN1453 0 errors; perl 0 (a space before each comma)
+% expect:  0 errors; the markup of each keyword as today
+% status:  GREEN (MAIN1453), a control
+% row:     errors 0
+% row:     has `<text font="bold">two</text>, THREE, Été, <emph font="italic">four</emph>`
+% row:     has `<XMTok font="bold" role="UNKNOWN">x</XMTok>`
+\documentclass{elsarticle}
+\begin{document}
+\begin{frontmatter}
+\title{T}
+\author{A}
+\begin{keyword}
+one \sep $\mathbf{x}$ \sep \textbf{two} \sep \MakeUppercase{three} \sep \'{E}t\'e \sep \emph{four}
+\end{keyword}
+\end{frontmatter}
+Text
+\end{document}

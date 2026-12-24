@@ -1,0 +1,25 @@
+% mechanism: a document's own `\itemize@item`, made from the `\@item` it saved (latex.ltx:15979), is its own command: the
+%   engine's item command of an `{itemize}` had the same name (Perl latex_constructs.pool.ltxml:1467), so the list ran the
+%   document's, which runs the list's, without end.
+% witness: math9707202
+% oracle:  pdflatex 0 `!`: a bullet "First", "(2) Second", "See ."
+% expect:  0 errors; two items with their tags
+% status:  RED (MAIN1522) -> GREEN (LOOPENG)
+% row:     errors 0
+% row:     count 1 `<tag>•</tag>`
+% row:     count 1 `<tag>(2)</tag>`
+% row:     count 2 `<item `
+% row:     has `Second</p>`
+\documentclass{article}
+\begin{document}
+\makeatletter
+\let\old@item\@item
+\def\itemizeitem{\@ifnextchar[{\itemize@item}{\itemize@item[\@itemlabel]}}
+\def\itemize@item[#1]{\old@item[{#1}]\if@noparitem\else\def\@currentlabel{#1}\fi}
+\makeatother
+\begin{itemize}
+\item First\label{a}
+\item[(2)] Second
+\end{itemize}
+See \ref{a}.
+\end{document}

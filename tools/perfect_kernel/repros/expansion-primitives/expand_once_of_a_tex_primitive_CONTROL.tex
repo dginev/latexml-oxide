@@ -1,0 +1,14 @@
+% mechanism: a primitive of TeX does not expand (tex.web §366): `\expandafter` leaves it, under its own name. The control of
+%   expand_once_general_kernel_macros: expl3 keeps `\ ` as `\tex_space:D` and `\/` as `\tex_italiccorrection:D`.
+% witness: synthetic
+% oracle:  pdflatex 0 `!`: "[\ ][\/][\hfil]" (in typewriter)
+% expect:  0 errors; the primitives' own names
+% status:  CONTROL, GREEN (MAIN1522)
+% row:     errors 0
+% row:     lacks `native@`
+% row:     has `hfil`
+\documentclass{article}
+\begin{document}
+\def\x#1{[\detokenize{#1}]}
+\texttt{\expandafter\x\expandafter{\ }\expandafter\x\expandafter{\/}\expandafter\x\expandafter{\hfil}}
+\end{document}

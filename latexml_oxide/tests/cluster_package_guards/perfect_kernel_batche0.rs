@@ -3431,7 +3431,9 @@ const KERNEL_TOKEN_SPELLINGS: &[(&str, usize)] = &[
   // `ToString($c)`, Package.pm:891), a state key and no token's spelling.
   // CRASH397Bb +2: `tex_reset_list` reads TeX's own list, the `\cl@<ctr>` macro's `{<child>}` groups, by their
   // catcodes 1/2 and the child's name, to tell a reset cycle TeX loops on (an Error) from one only LaTeXML reaches.
-  ("latexml_core/src/binding/counter/dialect.rs", 36),
+  // LOOPENG +2: `begin_itemize` sets the list's `\lx@current@item`, which latex.ltx's one `\item` runs, and lists the
+  // kernel's own steps of it; whether the document's `\item` still runs one is read by meaning (`adds_to_native`).
+  ("latexml_core/src/binding/counter/dialect.rs", 38),
   // QAB1b +2: `hook_has_code` reads lthooks' storage by meaning (`with_macro_body`'s `with_meaning`) where it expanded
   // `\IfHookEmptyTF`, and `\if:w I` (`hook_used_once`) compares the slot's first token with the character `I`; QAB2b -1.
   // QA47RA +3, no decision by spelling: `set_currenvir` defines `\@currenvline` (as it defines `\@currenvir`) and
@@ -3465,6 +3467,9 @@ const KERNEL_TOKEN_SPELLINGS: &[(&str, usize)] = &[
   ("latexml_core/src/definition/expandable.rs", 49),
   // NUMBERMATHSYM +2: `math_code_meaning` reads a token's meaning (`with_meaning`); no spelling is read.
   ("latexml_core/src/definition/math_primitive.rs", 3),
+  // LOOPENG 10: the private name `\lx@native@\X`, and expl3's `\tex_<name>:D`, which tells TeX's own primitives; the
+  // braces of the X in `\begin{X}`, by catcode as TeX takes an argument (3). What a macro runs is read by meaning.
+  ("latexml_core/src/definition/native.rs", 10),
   ("latexml_core/src/definition/primitive.rs", 1),
   // (FONTENCMAP r1, 2 -> 4: `text_symbol_encoding` reads the encoding in `\OT1\j`'s name. latex.ltx:9855 builds the
   // name from the encoding and records it nowhere else, so no meaning holds it.)
@@ -3547,7 +3552,8 @@ const KERNEL_TOKEN_SPELLINGS: &[(&str, usize)] = &[
   // (FONTIDENT, 77 -> 74: `defined_as` is `spelled_as` or its `meaning_name` spelled so, one lookup for several tests)
   ("latexml_core/src/token.rs", 74),
   // (MEMA, 49 -> 48: `untex` writes each token's `Display` into a reused buffer, an output and not a decision)
-  ("latexml_core/src/tokens.rs", 48),
+  // (LOOPENG, 48 -> 50: `untex` writes the command a private name stands for, an output and not a decision)
+  ("latexml_core/src/tokens.rs", 50),
   ("latexml_core/src/util/image.rs", 2),
   // the Windows verbatim path prefix `\\?\` (pathname.rs `WINDOWS_VERBATIM_PREFIXES`): a path, not a TeX token
   ("latexml_core/src/util/pathname.rs", 1),
@@ -3645,7 +3651,7 @@ const KERNEL_TOKEN_SPELLINGS: &[(&str, usize)] = &[
   // `lookup_meaning`, and tex.web §440-445's digits and signs of a `\penalty`'s number — which the pattern counts)
   // (OVERFLOWWRAP r1, 21 -> 33: the same reader takes a box's group whole and reads a number as `scan_int` does — `'`,
   // `"`, `` ` ``, hex digits, the optional space after it — each a catcode or character-code read the pattern counts)
-  ("latexml_engine/src/latex_constructs/sect06.rs", 33),
+  ("latexml_engine/src/latex_constructs/sect06.rs", 30),
   ("latexml_engine/src/latex_constructs/sect07.rs", 29),
   // (QAB57, 69 -> 70: `assign_meaning` clearing an environment OmniBus guessed, a write the `meaning(` pattern counts)
   // (FUPB, 69 -> 68: `\DeclareMathAlphabet` defines on its token, no longer spelling it into a prototype)
@@ -3687,8 +3693,8 @@ const KERNEL_TOKEN_SPELLINGS: &[(&str, usize)] = &[
   ("latexml_engine/src/latex_constructs_rust_only.rs", 20),
   ("latexml_engine/src/latex_kernel.rs", 3),
   ("latexml_engine/src/math_common.rs", 10),
-  // (OLDTLKERNEL, 3 -> 13: `\ifpdfprimitive` asks for a primitive by its name, against its `\tex_…:D`; the LuaTeX and XeTeX names)
-  ("latexml_engine/src/pdftex.rs", 13),
+  // (OLDTLKERNEL, 3 -> 13: `\ifpdfprimitive` asks for a primitive by its name, against its `\tex_…:D`, LOOPENG -1; the LuaTeX and XeTeX names)
+  ("latexml_engine/src/pdftex.rs", 12),
   ("latexml_engine/src/plain_base.rs", 3),
   ("latexml_engine/src/plain_constructs.rs", 2),
   ("latexml_engine/src/pre_bibtex.rs", 2),

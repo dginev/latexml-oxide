@@ -1,0 +1,16 @@
+% mechanism: `\label` is a macro (latex.ltx:14941), so a redefinition that expands it once and wraps the result in
+%   `\lowercase` holds the kernel's body; ours is native and the new `\label` calls itself.
+% witness: 1910.11719
+% oracle:  pdflatex 0 `!`: "See 1 and 1." (the key of `\label{SEC:a}` is `sec:a`)
+% engines: rust MAIN1453 Fatal:Timeout:Recursion "Infinite expansion loop: a window of 20 token(s)"; perl Fatal (timed
+%   out)
+% expect:  0 errors; the section carries the lowercased key
+% status:  RED (MAIN1522) -> GREEN (LOOPENG)
+% row:     errors 0
+% row:     has `<section inlist="toc" labels="LABEL:sec:a" xml:id="S1">`
+% row:     count 2 `<ref labelref="LABEL:sec:a"/>`
+\documentclass{article}
+\expandafter\def\expandafter\label\expandafter#\expandafter1\expandafter{\expandafter\lowercase\expandafter{\label{#1}}}
+\begin{document}
+\section{One}\label{SEC:a} See \ref{sec:a} and \ref{sec:a}.
+\end{document}

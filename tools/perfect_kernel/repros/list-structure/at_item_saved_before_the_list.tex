@@ -1,0 +1,22 @@
+% mechanism: as item_saved_before_the_list_makes_items, one level down: a saved `\@item` (latex.ltx:15979) sets the item.
+%   Ours expands to the public `\item`, which the document has just redefined, and loops.
+% witness: math9707202
+% oracle:  pdflatex 0 `!`: "(A) One", "• Two"
+% engines: rust MAIN1453 Fatal:Timeout:PushbackLimit "Pushback limit of 5000000 exceeded"; perl Fatal (timed out)
+% expect:  0 errors; two items with their labels
+% status:  RED (MAIN1522) -> GREEN (LOOPENG)
+% row:     errors 0
+% row:     has `<tag>(A)</tag>`
+% row:     has `<tag>•</tag>`
+% row:     has `<p>One</p>`
+% row:     has `<p>Two</p>`
+\documentclass{article}
+\makeatletter
+\let\old@item\@item
+\def\my@item[#1]{\old@item[{#1}]\def\@currentlabel{#1}}
+\def\myitem{\@ifnextchar[{\my@item}{\my@item[\@itemlabel]}}
+\newenvironment{ITEMIZE}{\begin{itemize}\let\item\myitem}{\end{itemize}}
+\makeatother
+\begin{document}
+\begin{ITEMIZE}\item[(A)] One \item Two\end{ITEMIZE}
+\end{document}

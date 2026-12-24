@@ -1169,8 +1169,8 @@ LoadDefinitions!({
     before_digest => { def_macro_identity("\\makelabel{}")?; },
     properties => sub[_args] {
       let props = BeginItemize!("itemize", "@item")?;
-      Let!("\\beamer@item@org", "\\item");
-      Let!("\\item", "\\beamer@item");
+      Let!("\\beamer@item@org", "\\lx@current@item");
+      Let!("\\lx@current@item", "\\beamer@item");
       Ok(props)
     },
     mode => "internal_vertical", locked => true);
@@ -1179,8 +1179,8 @@ LoadDefinitions!({
     before_digest => { def_macro_identity("\\makelabel{}")?; },
     properties => sub[_args] {
       let props = BeginItemize!("enumerate", "enum")?;
-      Let!("\\beamer@item@org", "\\item");
-      Let!("\\item", "\\beamer@item");
+      Let!("\\beamer@item@org", "\\lx@current@item");
+      Let!("\\lx@current@item", "\\beamer@item");
       Ok(props)
     },
     after_digest_begin => sub[whatsit] {
@@ -1205,8 +1205,8 @@ LoadDefinitions!({
     before_digest => { Let!("\\makelabel", "\\descriptionlabel"); },
     properties => sub[_args] {
       let props = BeginItemize!("description", "@desc")?;
-      Let!("\\beamer@item@org", "\\item");
-      Let!("\\item", "\\beamer@item");
+      Let!("\\beamer@item@org", "\\lx@current@item");
+      Let!("\\lx@current@item", "\\beamer@item");
       Ok(props)
     },
     mode => "internal_vertical", locked => true);

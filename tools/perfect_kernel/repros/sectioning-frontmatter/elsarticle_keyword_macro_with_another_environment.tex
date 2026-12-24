@@ -1,0 +1,21 @@
+% mechanism: `read_keyword_part` expands a macro whose body reaches any `\end`, not only one that ends the keywords; the macro's
+%   assignments have not run when its conditional is expanded, and the wrong branch is set.
+% witness: synthetic (second review of LOOPENG); tcolorbox's `\tcbox{t}` and chemfig's `\chemfig{A-B}` err in the same way
+% oracle:  pdflatex 0 `!`: "Keywords: a, q, b"
+% engines: rust MAIN1523 0 errors, "a, BAD, b"; LOOPENGm1 "a, q, b"; LOOPENGm3 "a, BAD, b"
+% expect:  0 errors; the minipage with "q"
+% status:  FIXED (KNOWN_PERL_ERRORS #1603; second review of LOOPENG)
+% row:     errors 0
+% row:     lacks `BAD`
+\documentclass{elsarticle}
+\newcommand\vv[1]{\setbox0=\hbox{x}\ifdim\wd0>1pt\begin{minipage}{1cm}#1\end{minipage}\else BAD\fi}
+\begin{document}
+\begin{frontmatter}
+\title{T}\author{A. B}
+\begin{abstract}Ab.\end{abstract}
+\begin{keyword}
+a \sep \vv{q} \sep b
+\end{keyword}
+\end{frontmatter}
+Text one.
+\end{document}

@@ -1,0 +1,19 @@
+% mechanism: `\include` is a macro (latex.ltx:9557), so an author's redefinition that expands it once and wraps the
+%   result (dms.cls:1611-1613) holds the kernel's body. Ours is a primitive (sect11.rs `\include`): the wrapper holds itself.
+% witness: 1912.08286, 2206.04806, 2310.13157
+% oracle:  pdflatex 0 `!`, 3 pages: "A" / "Chapter text." / "B (onestepchap)."
+% engines: rust MAIN1453 Fatal:Timeout:Recursion "Infinite expansion loop: a window of 31 token(s)"; perl Fatal (timed
+%   out)
+% expect:  0 errors; the chapter's text and the recorded name, as with `\let\realinclude\include` and a wrapper
+% status:  RED (MAIN1522) -> GREEN (LOOPENG)
+% row:     errors 0
+% row:     has `<p>A Chapter text. B (onestepchap).</p>`
+\begin{filecontents*}[overwrite]{onestepchap.tex}
+Chapter text.
+\end{filecontents*}
+\documentclass{article}
+\expandafter\def\expandafter\include\expandafter#\expandafter1\expandafter{%
+  \expandafter\def\expandafter\myname\expandafter{\expandafter#\expandafter1\expandafter}\include{#1}}
+\begin{document}
+A \include{onestepchap} B (\myname).
+\end{document}

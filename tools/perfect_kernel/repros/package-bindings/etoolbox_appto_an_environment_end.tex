@@ -1,0 +1,18 @@
+% mechanism: `\appto{\endproof}{…}`, the end half of etoolbox_preto_an_environment_command: the end command replaced by
+%   a call of itself, so the proof never closes and the appended text is lost.
+% witness: synthetic (neighbour of 2504.15665)
+% oracle:  pdflatex 0 `!`: "Proof. Because." + QED square, "After. Text."
+% engines: rust MAIN1453 1 error "Token \endproof expands into itself!", "Text." inside the open proof; perl the same
+% expect:  0 errors; the proof closes before "Text.", the appended "After." is kept
+% status:  RED (MAIN1522) -> GREEN (LOOPENG)
+% row:     errors 0
+% row:     has `<p>Because.∎`
+% row:     has `After.`
+% row:     has `Text.</p> </para> </document>`
+\documentclass{article}
+\usepackage{amsthm,etoolbox}
+\appto{\endproof}{After.}
+\begin{document}
+\begin{proof}Because.\end{proof}
+Text.
+\end{document}

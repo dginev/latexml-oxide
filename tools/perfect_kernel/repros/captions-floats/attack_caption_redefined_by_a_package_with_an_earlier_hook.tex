@@ -1,0 +1,24 @@
+% mechanism: caption.sty:267 restores `\caption` in caption3's own `\AtBeginDocument` chunk (caption3.sty:181). Chunks run in the order
+%   in which their files first used the hook, so a class that used it BEFORE loading caption runs first with ALL its code,
+%   and its late-written redefinition is undone; without the first line it lasts (caption_redefined_at_begin_document_CONTROL).
+%   So port the restoration into caption3's chunk, not to a fixed place at `\begin{document}`.
+% witness: 2409.03598 (asmeconf.cls:315, 495, 512: its captions are not in capitals)
+% shape of: 2409.03598
+% oracle:  pdflatex 0 `!`: "Figure 1: Cap one."
+% engines: rust MAIN1473 0 errors, "[Cap one.]"
+% expect:  0 errors; no brackets
+% status:  RED (MAIN1522) -> GREEN (LOOPENG)
+% row:     errors 0
+% row:     has `<tag close=": ">Figure 1</tag>Cap one.</caption>`
+% row:     lacks `[Cap one.]`
+\begin{filecontents}[overwrite,noheader]{ownstyle.sty}
+\AtBeginDocument{\def\early{}}
+\RequirePackage{caption}
+\AtBeginDocument{\let\oldcaption\caption
+  \renewcommand{\caption}[1]{\oldcaption{[#1]}}}
+\end{filecontents}
+\documentclass{article}
+\usepackage{ownstyle}
+\begin{document}
+\begin{figure}X\caption{Cap one.}\end{figure}
+\end{document}

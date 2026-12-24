@@ -1,0 +1,20 @@
+% mechanism: as item_saved_before_an_enumitem_newlist, for paralist's own lists: the saved `\item` still makes their items, in the
+%   inline list too, with the label of that list. (Do not test enumitem's `enumerate*`: there a saved `\item` never ends in TeX.)
+% witness: 2003.14201 (`\let\myitem\item`)
+% shape of: 2003.14201 2210.00871
+% oracle:  pdflatex 0 `!`: "(a) one (b) two", "• X", "• Y"
+% engines: rust MAIN1473 0 errors: one inline item "one two" without a label, one item "X", "Y" without a bullet
+% expect:  0 errors; the items the lists make with `\item`
+% status:  RED (MAIN1522) -> GREEN (LOOPENG)
+% row:     errors 0
+% row:     has `<tag>(a)</tag>`
+% row:     has `<tag>(b)</tag>`
+% row:     has `<text>two</text>`
+% row:     count 2 `<tag>•</tag>`
+\documentclass{article}
+\usepackage{paralist}
+\let\myitem\item
+\begin{document}
+Para \begin{inparaenum}[(a)]\myitem one \myitem two\end{inparaenum} end.
+\begin{compactitem}\myitem X \myitem Y\end{compactitem}
+\end{document}

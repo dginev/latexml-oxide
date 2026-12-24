@@ -1,0 +1,24 @@
+% mechanism: `\@item` redefined with the kernel's own internals (expdlist.sty:109, nashboro.cls:706, agutex.cls:4963, iau.cls:2427).
+%   When `\item` goes through `\@item`, that body must not run raw: it sets boxes, no items.
+% witness: 0902.2652
+% shape of: 0902.2652 1305.3417 1511.06970 2510.25953
+% oracle:  pdflatex 0 `!`: "Key One", "1. A", "(x) B", "2. C"
+% engines: rust MAIN1473 four items with their labels
+% expect:  0 errors; four items with their labels
+% status:  CONTROL, GREEN (MAIN1473): must stay green
+% row:     errors 0
+% row:     has `<text font="bold">Key</text></tag>`
+% row:     has `<tag>1.</tag>`
+% row:     has `<tag>(x)</tag>`
+% row:     has `<tag>2.</tag>`
+\documentclass{article}
+\makeatletter
+\def\@item[#1]{\ifhmode\unskip\unskip\par\fi \global\@newlistfalse
+  \if@noitemarg\@noitemargfalse\if@nmbrlist\refstepcounter\@listctr\fi\fi
+  \sbox\@tempboxa{\makelabel{#1}}%
+  \noindent\hbox{\hskip\itemindent\hskip-\labelsep\box\@tempboxa\hskip\labelsep}\ignorespaces}
+\makeatother
+\begin{document}
+\begin{description}\item[Key] One\end{description}
+\begin{enumerate}\item A \item[(x)] B \item C\end{enumerate}
+\end{document}

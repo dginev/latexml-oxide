@@ -1,5 +1,7 @@
 use std::cmp::Ordering;
 
+use latexml_core::definition::native::saved_primitive;
+
 use crate::{prelude::*, tex_logic::compare};
 
 /// Whether `token` still means the primitive of its own name (pdftex.web `if_pdfprimitive_code`), which expl3 keeps as
@@ -19,17 +21,7 @@ fn is_tex_primitive(token: &Token) -> bool {
   if matches!(name.as_str(), "par" | "underline" | "-") && has_meaning(&T_CS!("\\@@underline")) {
     return false;
   }
-  let saved = match name.as_str() {
-    "/" => "italiccorrection",
-    "-" => "hyphen",
-    " " => "space",
-    name => name,
-  };
-  // (`\pdfstrcmp` is `\tex_strcmp:D`, `\ifpdfprimitive` is `\tex_ifprimitive:D`; `\pdfliteral` is `\tex_pdfliteral:D`)
-  [saved.to_string(), saved.replacen("pdf", "", 1)]
-    .iter()
-    .map(|saved| T_CS!(s!("\\tex_{saved}:D")))
-    .any(|saved| has_meaning(&saved) && x_equals(token, &saved))
+  saved_primitive(&name).is_some_and(|saved| x_equals(token, &saved))
 }
 
 /// LuaTeX's and XeTeX's names of the pdfTeX conditionals (LuaTeX manual §2.8; XeTeX has `\ifprimitive` alone): under

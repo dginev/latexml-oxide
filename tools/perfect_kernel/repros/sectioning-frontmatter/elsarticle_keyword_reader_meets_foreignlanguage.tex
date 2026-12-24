@@ -1,0 +1,24 @@
+% mechanism: as elsarticle_keyword_reader_meets_a_font_size, for babel's robust `\foreignlanguage`, in the keywords and in
+%   the `\MSC` part of the same environment (a second `XUntil` reader).
+% witness: 2109.01744
+% oracle:  pdflatex 0 `!`: "Keywords: one, two", "2010 MSC: 53C07, 53D12"
+% engines: rust MAIN1453 4 errors (`\bbl@select@opts` undefined), then Fatal:Timeout:PushbackLimit "Pushback limit of
+%   5000000 exceeded"; perl 4 errors, no document
+% expect:  0 errors; keywords and classification kept
+% status:  RED (MAIN1522) -> GREEN (LOOPENG)
+% row:     errors 0
+% row:     has `one, two`
+% row:     has `53C07, 53D12`
+% row:     has `<p>Text.</p>`
+\documentclass[english]{elsarticle}
+\usepackage{babel}
+\begin{document}
+\begin{frontmatter}
+\title{T}
+\author{A}
+\begin{keyword}
+one \sep \foreignlanguage{english}{two} \MSC[2010] 53C07 \sep \foreignlanguage{english}{53D12}
+\end{keyword}
+\end{frontmatter}
+Text.
+\end{document}

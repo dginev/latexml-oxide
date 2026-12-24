@@ -2,6 +2,8 @@
 //!
 //! Core TeX Implementation for LaTeXML
 
+use latexml_core::definition::native::expand_native_once;
+
 use crate::prelude::*;
 LoadDefinitions!({
   //%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
@@ -251,7 +253,7 @@ LoadDefinitions!({
           // counted, and re-enters via our expansion — retract like the prefix.
           retract_scanned_braces(&skipped);
           retract_scanned_brace(&xtok);
-          skipped.push(xtok);
+          skipped.push(expand_native_once(&xtok).unwrap_or(xtok));
         }
       },
     };

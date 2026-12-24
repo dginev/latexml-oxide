@@ -26401,12 +26401,14 @@ display: `\begingroup\def\par{\endgraf\endgroup}` closes `{equation*}`'s group (
 this), and a counting `\par` counts. **Why**: tex.web §1145 (`init_math`) calls `line_break` directly. Witness
 2106.02379 (2 → 0 Errors). Guard rows `package-bindings/amsmath_display_under_a_redefined_par.tex`.
 
-### 1207. A trivlist keeps the document's own `\item`; the kernel's `\item` copied outside a list makes its items (TRIVLISTITEM)
+### 1207. A list keeps the document's own `\item` that still runs the kernel's (TRIVLISTITEM, LOOPENG)
 
-**Rule**: `\lx@trivlist@open` binds `\item` to `\trivlist@item` unless `\item` is the document's own (`\def\item#1,#2{\olditem…}`, not a list's `\let` copy or the outside-a-list `\item`, saved as `\lx@nolist@item`) and the trivlist opens outside every list or directly in one that kept it; that `\item` stays, as latex.ltx:15903-15911 never rebinds it (its one `\item`, :15964-15966). In such a trivlist the outside-a-list `\item`, reached through a copy (`\let\olditem\item`), is `\trivlist@item` with its label, and so is `\@item` (latex.ltx:15979), which a kept `\item` may call; elsewhere they stay `\par` and `\item` (pool:1297).
-**Perl behavior**: `beginItemize`'s `Let` dies with `\trivlist`'s mode frame (latex_constructs.pool.ltxml:1319, :1669-1672): the document's `\item` survives by accident, `\olditem` is `\par`, the entries fall out of an empty `<itemize/>` and the labels are lost (KNOWN_PERL_ERRORS #456).
-**Not changed**: `itemize`/`enumerate`/`description`, `\list`, proof, center, quote, verse and theorems still rebind or ignore a document's own `\item`, where pdflatex runs it in all of them (all `\list`/`\trivlist`: latex.ltx, article.cls, amsthm.sty).
-**Witness**: 0707.3313 (E=101 F=1 → E=0 F=0). **Guards** `perfect_kernel_batch61::{trivlist_keeps_a_documents_own_item, trivlist_kept_item_calls_at_item}`.
+**Rule**: latex.ltx:15964 has one `\item`, for every list. `begin_itemize` sets `\lx@current@item`, the list's item, and `\item`
+runs it (so does `\@item`, :15979), as does any copy (`\let\olditem\item`); a document's `\item` that still runs one of them stays in
+every list (`\def\item#1,#2{\olditem…}`), another is replaced by the kernel's (1708.01912's triangle would set no item).
+**Perl behavior**: `beginItemize`'s `Let` rebinds `\item` per list (latex_constructs.pool.ltxml:1319, :1669-1672): KNOWN_PERL_ERRORS #456, #1601.
+**Witness**: 0707.3313, math9707202, 2312.03945. **Guards** `perfect_kernel_batch61::{trivlist_keeps_a_documents_own_item,
+trivlist_kept_item_calls_at_item}`, rows `list-structure/item_*`.
 **Upstream**: Rust-only.
 
 ### 1208. `\input` of a loaded `.sty`/`.cls` runs its binding again; a binding mirrors its file's own reload guard (INPUTGUARD)

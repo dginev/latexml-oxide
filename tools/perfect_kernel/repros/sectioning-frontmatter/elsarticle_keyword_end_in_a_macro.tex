@@ -1,0 +1,21 @@
+% mechanism: `read_keyword_part` (elsart_support_core_sty.rs) expands a macro only when its body runs `\@keyword@cut`; one whose
+%   body has `\end{keyword}` holds the cut through `\end`, stays unexpanded, and the rest of the paper goes into the keywords.
+% witness: synthetic (review of LOOPENG; no paper among 1,099 Elsevier ones of the census)
+% oracle:  pdflatex 0 `!`: "Keywords: a, b" / "Text one." / "1. S" / "Text two."
+% engines: rust MAIN1523 0 errors, as TeX; LOOPENGm1 6 errors, the section inside `<keywords>`
+% expect:  0 errors; two keywords, then the text
+% status:  FIXED (KNOWN_PERL_ERRORS #1603; review of LOOPENG)
+% row:     errors 0
+% row:     has `<keywords name="Keywords: ">a, b</keywords>`
+% row:     has `<p>Text one.</p>`
+\documentclass{elsarticle}
+\newcommand\bk{\begin{keyword}}
+\newcommand\fin{\end{keyword}\end{frontmatter}}
+\begin{document}
+\begin{frontmatter}
+\title{T}\author{A. B}
+\begin{abstract}Ab.\end{abstract}
+\bk a \sep b\fin
+Text one.
+\section{S} Text two.
+\end{document}

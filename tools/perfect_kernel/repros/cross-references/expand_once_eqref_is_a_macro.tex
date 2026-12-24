@@ -1,0 +1,15 @@
+% mechanism: as expand_once_label_is_a_macro, for amsmath's `\eqref` (robust, amsmath.sty:1143).
+% witness: 1910.11719
+% oracle:  pdflatex 0 `!`: "a = b (1)", "See (1)."
+% engines: rust MAIN1453 Fatal:Timeout:Recursion "Infinite expansion loop: a window of 18 token(s)"; perl Fatal (timed
+%   out)
+% expect:  0 errors; the parenthesised reference to the equation
+% status:  RED (MAIN1522) -> GREEN (LOOPENG)
+% row:     errors 0
+% row:     has `<p>See (<ref labelref="LABEL:eq:a"/>).</p>`
+\documentclass{article}
+\usepackage{amsmath}
+\expandafter\def\expandafter\eqref\expandafter#\expandafter1\expandafter{\expandafter\lowercase\expandafter{\eqref{#1}}}
+\begin{document}
+\begin{equation}a=b\label{eq:a}\end{equation} See \eqref{EQ:a}.
+\end{document}

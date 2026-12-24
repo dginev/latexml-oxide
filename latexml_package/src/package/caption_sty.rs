@@ -320,6 +320,11 @@ LoadDefinitions!({
     \caption@begindocumenthook\let\caption@begindocumenthook\relax
     \def\caption@AtBeginDocument{\@ifstar\@firstofone\@firstofone}%
     \caption@@begindocumenthook\let\caption@@begindocumenthook\relax}");
+  // caption.sty:258-269: `\caption@redefine` gives `\caption` back its caption.sty meaning at `\begin{document}`, in that
+  // hook code, so a preamble redefinition does not last (2305.19664, 2006.04315 call themselves through one); caption3
+  // alone has none. The floats and the locked `\@caption` are native: nothing of `\@xfloat` to wrap.
+  RawTeX!(r"\def\caption@redefine{\let\caption\caption@caption}
+\caption@AtBeginDocument{\@ifundefined{lx@caption@kernel@only}{\caption@redefine}{}\let\caption@redefine\relax}");
   // caption3.sty:1349-1350 `\caption@setname{type}{name}` = `\@namedef{<type>name}{name}`; for a float.sty type
   // (`\fname@<type>` defined) caption.sty:882-884 names it with `\floatname` too, which its own caption prints
   // (`\captionsetup[listing]{name=Snip}` of minted's float.sty `listing`: pdflatex "Snip 1:", review rev78s2 probe m10;
@@ -753,9 +758,10 @@ LoadDefinitions!({
   // The kernel's `\@dblarg` (KNOWN_PERL_ERRORS #468; caption.sty's `\caption` keeps latex.ltx's): a
   // package's `\let\@caption` to a `#1[#2]#3` macro finds its `[` (cond-mat0307356).
   // `\lx@caption@where`: where `position=auto` puts it (issue #787).
-  DefMacro!("\\caption",
+  DefMacro!("\\caption@caption",
     r"\lx@caption@where{}\lx@donecaptiontrue\@ifundefined{@captype}{\maybe@@generic@caption}{\@ifstar{\@scaption}{\expandafter\@dblarg\expandafter{\expandafter\@caption\expandafter{\@captype}}}}"
   );
+  Let!("\\caption", "\\caption@caption");
   // caption.sty:213-235: the starred caption is made through `\caption@setfloatcapt` too, and by the full
   // `\caption@make` with the label suppressed (`\ifcaption@star`, caption3.sty:1686-1715): the caption's fonts and
   // text format apply to its text (`\lx@format@scaption@@`), from `\normalsize` (caption.sty:226).

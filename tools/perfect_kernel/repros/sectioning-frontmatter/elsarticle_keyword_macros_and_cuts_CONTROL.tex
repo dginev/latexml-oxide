@@ -1,0 +1,22 @@
+% mechanism: an expandable conditional in the keywords, the separators, and `\MSC` cutting the list, one of them inside a macro: what the
+%   expanding reader is there for.
+% witness: 1211.3187 (KEYWORDEXPAND; nothing that assigns)
+% oracle:  pdflatex 0 `!`: "Keywords: a, two, three", "2000 MSC: 35Q, 36Q"
+% engines: rust MAIN1453 as TeX
+% expect:  0 errors; three keywords, two classes
+% status:  CONTROL, GREEN (MAIN1453): must stay green
+% row:     errors 0
+% row:     has `</Math>, two, three </keywords>`
+% row:     has `<classification name="MSC: " scheme="MSC">35Q, 36Q</classification>`
+\documentclass{elsarticle}
+\newcommand{\grp}[1]{\ifx3#1a\else b\fi}
+\newcommand{\classes}{\MSC 35Q \sep 36Q}
+\begin{document}
+\begin{frontmatter}
+\title{T}
+\begin{keyword}
+$\grp{3}$ \sep two \sep three \classes
+\end{keyword}
+\end{frontmatter}
+Text.
+\end{document}

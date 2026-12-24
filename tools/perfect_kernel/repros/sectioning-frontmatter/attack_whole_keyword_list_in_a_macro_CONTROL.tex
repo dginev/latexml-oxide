@@ -1,0 +1,21 @@
+% mechanism: `\begin{keyword}\myKeywords\end{keyword}`, the list AND its `\PACS` part in one macro. Read unexpanded, the body is one
+%   token: `\sep` and `\PACS` must split where the macro runs.
+% witness: 1802.04963
+% shape of: 1802.04963 2108.01635
+% oracle:  pdflatex 0 `!`: "Keywords: alpha rays, beta rays" / "PACS: 25.20.-x, 27.70.+q"
+% engines: rust MAIN1473 as TeX
+% expect:  0 errors; two keywords, two codes
+% status:  CONTROL, GREEN (MAIN1473): must stay green
+% row:     errors 0
+% row:     has `>alpha rays, beta rays </keywords>`
+% row:     has `scheme="PACS">25.20.-x, 27.70.+q</classification>`
+\documentclass{elsarticle}
+\newcommand{\myKeywords}{alpha rays \sep beta rays \PACS 25.20.-x \sep 27.70.+q}
+\begin{document}
+\begin{frontmatter}
+\title{T}\author{A}
+\begin{abstract}Abs.\end{abstract}
+\begin{keyword}\myKeywords\end{keyword}
+\end{frontmatter}
+Text.
+\end{document}
