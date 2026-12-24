@@ -277,7 +277,8 @@ files"), and the 2609 release lost 12,144 papers to a dump built from `/usr/loca
 OXIDIZED_DESIGN_DIVERGENCES #449.
 
 * **Record.** `--init` writes `# source\t<name>\t<bytes>\t<crc32>\t<path>` header lines for the format's
-  files — `latex.ltx` and `expl3-code.tex`, or `plain.tex` — as the building tree resolves them
+  files — `latex.ltx`, `expl3-code.tex`, `language.dat`, babel's `hyphen.cfg` and the kernel's first-aid file, or
+  `plain.tex` — as the building tree resolves them, `language.dat` without its comments, which tlmgr dates
   (`ini_tex.rs`, `dump_paths::SourceStamp`). They are looked up by tree subpath (`base/latex.ltx`,
   `l3kernel/expl3-code.tex`, `plain/base/plain.tex`): kpathsea searches `.` first, and the subpath keeps a
   document's own copy from standing for the tree's. A process sums its tree's files once (CRC-32 over ~2 MB,
@@ -296,7 +297,7 @@ OXIDIZED_DESIGN_DIVERGENCES #449.
   a thread of its own (fresh engine state, released after; `dump_paths::set_building_format` stands in for
   `--init`'s `dump_paths::set_ini_mode`) and with the cache directory as working directory (like fmtutil, a directory with no TeX
   files; the working directory is the process's, so this comes before any conversion), into
-  `$LATEXML_FORMAT_CACHE`, else an absolute `$XDG_CACHE_HOME`/`~/.cache` `latexml-oxide/formats/` the user can create
+  `$LATEXML_FORMAT_CACHE`, else an absolute `$XDG_CACHE_HOME`/`%LOCALAPPDATA%` (Windows)/`~/.cache` `latexml-oxide/formats/` the user can create
   and write (not `HOME=/`'s under `docker run --user`), else `$TMPDIR/latexml-oxide-formats-<uid>/` — one
   `<version>-<executable SHA-256 prefix>-<tree checksums>/` directory (pruned after 30 days unused,
   OXIDIZED_DESIGN_DIVERGENCES #449),
@@ -317,8 +318,8 @@ OXIDIZED_DESIGN_DIVERGENCES #449.
   replaces the count, so removing it retries the build at once.
 * **Embedded dumps.** A release binary's bundled dumps serve only a machine whose TeX tree cannot supply the
   format (DG 2026-11-27; `embedded_dumps::serves`): no tree, one without the format's source, or one it does not
-  build from. A tree whose stamps match builds its own all the same, plain and latex: the stamps cover 2 of the
-  ~240 files a latex build reads (`language.dat`, the hyphenation files, …). An embedded format on a tree that
+  build from. A tree whose stamps match builds its own all the same, plain and latex: the stamps cover 5 of the
+  ~240 files a latex build reads (not the hyphenation pattern files, `texsys.cfg`, `fonttext.cfg`, …). An embedded format on a tree that
   does not build its own is still another tree's: a raw package that loads a newer `expl3.sty` errs there
   ("Mismatched LaTeX support files").
   Their decompressed copies are cached per user (`$TMPDIR/latexml-oxide-dumps-<hash>-<uid>/`)
