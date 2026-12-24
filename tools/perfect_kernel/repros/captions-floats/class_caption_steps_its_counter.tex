@@ -1,0 +1,16 @@
+% mechanism: CAPSTEPTWICE: a class's `\caption` steps, then calls the kernel's `\@caption`, which steps again here
+%   (latex.ltx:17391-17400: only `\caption` steps); witnesses 2203.10653 (ragtime.cls:997), astro-ph0003435 (iopconf1.sty:183)
+% oracle: pdflatex 0 `!`: "Figure 1: One", "Figure 2: Two", "See 1 and 2." Perl: 2 and 4
+% row: errors 0
+% row: has `<tag role="refnum">1</tag>`
+% row: has `>Figure 2</tag>Two`
+% row: lacks `<tag role="refnum">4</tag>`
+\documentclass{article}
+\makeatletter
+\def\caption{\refstepcounter\@captype\@dblarg{\@caption\@captype}}
+\makeatother
+\begin{document}
+\begin{figure}X\caption{One}\label{a}\end{figure}
+\begin{figure}Y\caption{Two}\label{b}\end{figure}
+See \ref{a} and \ref{b}.
+\end{document}

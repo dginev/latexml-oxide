@@ -1,0 +1,28 @@
+% shape of: 1107.0880, 2001.09969, 1910.03644, 2106.06015 (`\ContinuedFloat`), 2008.06630, 2403.08700 (`\setcounter{subfigure}{0}` in the figure, after two `\subfloat`s without a caption: 3a, 3b twice)
+% oracle:  pdflatex (TL 2025) 0 `!`; "See 1a, 1b, 1c, 1d, 2c, 3a, 3b."
+% engines: rust MAIN1468 = 0 errors, the same
+%          Perl 0.8.8 = 0 errors, right
+% expect:  0 errors; the reset of cause L leaves `subfigure@save` for `\ContinuedFloat`, and a `\setcounter` between two figures or in one stays
+% status:  CONTROL
+% row:     errors 0
+% row:     warnings 0
+% row:     count 1 `<tag role="refnum">1a</tag>`
+% row:     count 1 `<tag role="refnum">1b</tag>`
+% row:     count 1 `<tag role="refnum">1c</tag>`
+% row:     count 1 `<tag role="refnum">1d</tag>`
+% row:     count 1 `<tag role="refnum">2c</tag>`
+% row:     count 2 `<tag role="refnum">3a</tag>`
+% row:     count 2 `<tag role="refnum">3b</tag>`
+\documentclass{article}
+\usepackage{subfig}
+\begin{document}
+\begin{figure}\subfloat[A]{x\label{a}}\subfloat[B]{y\label{b}}\caption{M.}\end{figure}
+\begin{figure}\ContinuedFloat
+\subfloat[C]{x\label{c}}\subfloat[D]{y\label{d}}\caption{M, continued.}\end{figure}
+\setcounter{subfigure}{2}
+\begin{figure}\subfloat[E]{x\label{e}}\caption{M.}\end{figure}
+\begin{figure}\subfloat{x}\subfloat{y}\setcounter{subfigure}{0}
+
+\subfloat[F]{x\label{f}}\subfloat[G]{y\label{g}}\caption{M.}\end{figure}
+See \ref{a}, \ref{b}, \ref{c}, \ref{d}, \ref{e}, \ref{f}, \ref{g}.
+\end{document}

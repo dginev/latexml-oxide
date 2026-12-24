@@ -1890,15 +1890,11 @@ pub(crate) fn load() -> Result<()> {
     record_refstep_props(&ctr, &props);
   });
   // caption.sty:557-568 `\caption@@refcounter`: a continued float's step skips its counter's own
-  // `\stepcounter` (`ref_step_counter_planned`). The skip uses the continuation up: caption's next
-  // step finds its caption flag set and clears the flags (`\caption@ifcounter`, :590-599), so a
-  // second caption in the float steps. floatrow's measuring `\advance` never comes here. Witness
+  // `\stepcounter` (`ref_step_counter_planned`). floatrow's measuring `\advance` never comes here. Witness
   // 2605.17685; guard `perfect_kernel_batch58::continued_float_continues_one_step`.
   DefPrimitive!("\\lx@caption@stepcounter@unless{}{}", sub[(skip, ctr)] {
     let ctr_tokens = ctr.clone();
-    if Expand!(skip).to_string() == Expand!(ctr).to_string() {
-      assign_value("lx@float@continued", String::new(), Some(Scope::Global));
-    } else {
+    if Expand!(skip).to_string() != Expand!(ctr).to_string() {
       let mut tokens = vec![T_CS!("\\lx@caption@stepcounter@ORI"), T_BEGIN!()];
       tokens.extend(ctr_tokens.unlist());
       tokens.push(T_END!());

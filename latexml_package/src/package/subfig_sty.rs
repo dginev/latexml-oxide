@@ -134,6 +134,19 @@ LoadDefinitions!({
   def_macro_noop("\\listsubcaptions OptionalMatch:*")?;
   DefConditional!("\\ifmaincaptiontop");
   DefConditional!("\\iflx@donecaption");
+  // subfig.sty:333-345, :421: unless the float's caption is above (`\sf@ifpositiontop`: caption's `\caption@iftop`), a
+  // sub-float reads the main counter one ahead, in its group (2605.13555). Perl's global step and step back
+  // (subfig.sty.ltxml:39-56) left it one ahead where floatrow makes `\addtocounter` local to measure (2310.15055).
+  // caption's binding is asked by its own name: a paper's own caption3 beside it redefines `\sf@ifpositiontop` at begin
+  // document (caption3.sty:1384; 2303.00383); without the binding it is asked as subfig.sty:143-145 asks it.
+  RawTeX!(r"\ifdefined\lx@caption@iftop\let\sf@ifpositiontop\lx@caption@iftop\else
+\def\sf@ifpositiontop{\ifx\caption@position\@firstoftwo\let\next\@firstoftwo\else\let\next\@secondoftwo\fi\next}\fi
+\def\lx@subfig@step{\begingroup\csname\ifdefined\lx@caption@iftop lx@caption@iftop\else sf@ifpositiontop\fi\endcsname{}{\advance\csname c@\@captype\endcsname\@ne
+  \expandafter\edef\csname @\@captype @ID\endcsname{\expandafter\the\csname c@\@captype\endcsname}}}
+\def\lx@subfig@unstep{\endgroup}");
+  // subfig.sty:601-612: the end of a float LaTeX's `\end@float` closes, not a wrapfigure's, starts every sub-float
+  // counter again.
+  RawTeX!(r"\def\lx@end@float{\@ifundefined{sf@counterlist}{}{\@for\sf@temp:=\sf@counterlist\do{\setcounter{\sf@temp}{\z@}}}}");
 
   // Counter setup — Perl L36 uses NewCounter with `idprefix => 'sf'` and
   // `idwithin => $name` so subfigure/subtable get xml:ids like `F1.sf2`,
@@ -205,9 +218,9 @@ LoadDefinitions!({
     Ok(subfloat_tokens("\\lx@subfloat@figure@", list, caption, body))
   });
   DefMacro!("\\lx@subfloat@figure@{}{}",
-    "\\iflx@donecaption\\else\\refstepcounter@noreset{\\@captype}\\fi\\begin{lx@subfloat@@figure}\\lx@subfig@pending{#1}#2\\lx@subfig@pending{}#1\\end{lx@subfloat@@figure}\\iflx@donecaption\\else\\addtocounter{\\@captype}{\\m@ne}\\fi\\setcounter{subfigure@save}{\\value{subfigure}}");
+    "\\lx@subfig@step\\begin{lx@subfloat@@figure}\\lx@subfig@pending{#1}#2\\lx@subfig@pending{}#1\\end{lx@subfloat@@figure}\\lx@subfig@unstep\\setcounter{subfigure@save}{\\value{subfigure}}");
   DefMacro!("\\lx@subfloat@figure@phantom{}",
-    "\\iflx@donecaption\\else\\refstepcounter@noreset{\\@captype}\\fi\\begin{lx@subfloat@@figure}\\lx@subfig@pending{\\phantomcaption}#1\\lx@subfig@pending{}\\phantomcaption\\end{lx@subfloat@@figure}\\iflx@donecaption\\else\\addtocounter{\\@captype}{\\m@ne}\\fi\\setcounter{subfigure@save}{\\value{subfigure}}");
+    "\\lx@subfig@step\\begin{lx@subfloat@@figure}\\lx@subfig@pending{\\phantomcaption}#1\\lx@subfig@pending{}\\phantomcaption\\end{lx@subfloat@@figure}\\lx@subfig@unstep\\setcounter{subfigure@save}{\\value{subfigure}}");
   // Perl L58-60: beforeDigest=>{beforeFloat('subfigure')}, afterDigest=>
   // {afterFloat + SetCounter('subfigure@save', CounterValue('subfigure'))}.
   // beforeFloat sets \@captype='subfigure' so the nested \caption steps the
@@ -242,9 +255,9 @@ LoadDefinitions!({
     Ok(subfloat_tokens("\\lx@subfloat@table@", list, caption, body))
   });
   DefMacro!("\\lx@subfloat@table@{}{}",
-    "\\iflx@donecaption\\else\\refstepcounter@noreset{\\@captype}\\fi\\begin{lx@subfloat@@table}\\lx@subfig@pending{#1}#2\\lx@subfig@pending{}#1\\end{lx@subfloat@@table}\\iflx@donecaption\\else\\addtocounter{\\@captype}{\\m@ne}\\fi\\setcounter{subtable@save}{\\value{subtable}}");
+    "\\lx@subfig@step\\begin{lx@subfloat@@table}\\lx@subfig@pending{#1}#2\\lx@subfig@pending{}#1\\end{lx@subfloat@@table}\\lx@subfig@unstep\\setcounter{subtable@save}{\\value{subtable}}");
   DefMacro!("\\lx@subfloat@table@phantom{}",
-    "\\iflx@donecaption\\else\\refstepcounter@noreset{\\@captype}\\fi\\begin{lx@subfloat@@table}\\lx@subfig@pending{\\phantomcaption}#1\\lx@subfig@pending{}\\phantomcaption\\end{lx@subfloat@@table}\\iflx@donecaption\\else\\addtocounter{\\@captype}{\\m@ne}\\fi\\setcounter{subtable@save}{\\value{subtable}}");
+    "\\lx@subfig@step\\begin{lx@subfloat@@table}\\lx@subfig@pending{\\phantomcaption}#1\\lx@subfig@pending{}\\phantomcaption\\end{lx@subfloat@@table}\\lx@subfig@unstep\\setcounter{subtable@save}{\\value{subtable}}");
   DefEnvironment!("{lx@subfloat@@table}",
     "^ <ltx:table xml:id='#id'>#tags#body</ltx:table>",
     mode => "internal_vertical",
@@ -310,10 +323,7 @@ fn define_subfloat(name: &str) -> Result<()> {
     s!("\\lx@subfig@fnum{{{sub}}}{{\\the{sub}}}"),
   )?;
   define(s!("\\p@{sub}"), "", s!("\\the{name}"))?;
-  let step = r"\iflx@donecaption\else\refstepcounter@noreset{\@captype}\fi";
-  let unstep = s!(
-    r"\iflx@donecaption\else\addtocounter{{\@captype}}{{\m@ne}}\fi\setcounter{{{sub}@save}}{{\value{{{sub}}}}}"
-  );
+  let unstep = s!(r"\lx@subfig@unstep\setcounter{{{sub}@save}}{{\value{{{sub}}}}}");
   // The kernel caption with the arguments as read, as the pre-built figure and table ones (`subfloat_tokens`;
   // 2411.16612's `\newsubfloat` types, OXIDIZED_DESIGN_DIVERGENCES #876).
   let builder = s!("\\lx@subfloat@{name}@");
@@ -335,14 +345,14 @@ fn define_subfloat(name: &str) -> Result<()> {
     s!("\\lx@subfloat@{name}@"),
     "{}{}",
     s!(
-      r"{step}\begin{{lx@subfloat@@{name}}}\lx@subfig@pending{{#1}}#2\lx@subfig@pending{{}}#1\end{{lx@subfloat@@{name}}}{unstep}"
+      r"\lx@subfig@step\begin{{lx@subfloat@@{name}}}\lx@subfig@pending{{#1}}#2\lx@subfig@pending{{}}#1\end{{lx@subfloat@@{name}}}{unstep}"
     ),
   )?;
   define(
     s!("\\lx@subfloat@{name}@phantom"),
     "{}",
     s!(
-      r"{step}\begin{{lx@subfloat@@{name}}}\lx@subfig@pending{{\phantomcaption}}#1\lx@subfig@pending{{}}\phantomcaption\end{{lx@subfloat@@{name}}}{unstep}"
+      r"\lx@subfig@step\begin{{lx@subfloat@@{name}}}\lx@subfig@pending{{\phantomcaption}}#1\lx@subfig@pending{{}}\phantomcaption\end{{lx@subfloat@@{name}}}{unstep}"
     ),
   )?;
   let element = if name.contains("figure") {

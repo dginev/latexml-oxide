@@ -1,0 +1,24 @@
+% shape of: 2010.03459, 2201.11183
+% oracle:  pdflatex (TL 2025) 0 `!`; subcaption.sty:97-108 (`{subfigure}` in a table "is treated as `subtable'"); "See 1, 1a, 1b, 1, 2."
+% engines: rust MAIN1468 = 0 errors, "See 1, 0a, 0b, 1, 2"
+%          Perl 0.8.8 = 0 errors, the same, "1, 0(a), 0(b), 1, 2"
+% expect:  0 errors; the sub-type is the float's (`sub\@captype`), whatever the environment is called
+% status:  RED (MAIN1541) -> GREEN (FLOATCAPS)
+% row:     errors 0
+% row:     warnings 0
+% row:     count 1 `<tag role="refnum">1a</tag>`
+% row:     count 1 `<tag role="refnum">1b</tag>`
+% row:     lacks `<tag role="refnum">0a</tag>`
+% row:     count 1 `<tag role="refnum">2</tag>`
+\documentclass{article}
+\usepackage{subcaption}
+\begin{document}
+\begin{table}
+\caption{Main.}\label{t}
+\begin{subfigure}{.4\textwidth}\begin{tabular}{l}A\end{tabular}\caption{A.}\label{a}\end{subfigure}
+\begin{subfigure}{.4\textwidth}\begin{tabular}{l}B\end{tabular}\caption{B.}\label{b}\end{subfigure}
+\end{table}
+\begin{figure}x\caption{Next.}\label{f}\end{figure}
+\begin{table}\caption{Next.}\label{n}x\end{table}
+See \ref{t}, \ref{a}, \ref{b}, \ref{f}, \ref{n}.
+\end{document}

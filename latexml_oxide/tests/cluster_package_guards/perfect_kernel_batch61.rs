@@ -5521,9 +5521,9 @@ fn ieeeeqnarraybox_star_with_options_and_glue() {
 /// `{subfigure}` does), the caption the figure after the paragraph. Floating that figure up chose the minipage — a
 /// previous sibling of the text node after `\end{minipage}`, which can hold a figure but is not open — and reported
 /// "Attempt to close inline-logical-block, which isn't open" (`float_to_element`'s closing form now takes only open
-/// nodes; 2609.15558 alike). Known residual: sub-figures captioned before their figure's `\caption` take the number
-/// the figure counter has then — "0a"/"0b" here, the previous figure's number in a later group — where pdflatex, which
-/// writes the label at shipout, prints "1a"/"1b" (RED repro captions-floats/subcaption_before_caption_numbers_its_figure).
+/// nodes; 2609.15558 alike). The first sub-figure steps the figure
+/// counter ahead of the `\caption` (caption.sty:585-588), so the two are 1a and 1b, as pdflatex prints them (FLOATCAPS;
+/// "0a", "0b" before; repro captions-floats/subcaption_before_caption_numbers_its_figure).
 /// pdflatex: "(a) Left.", "(b) Right.", "Figure 1: Both.".
 #[test]
 fn subcaptions_in_minipages_then_the_caption() {
@@ -5545,8 +5545,8 @@ After \ref{a}, \ref{c}.
     &[
       (
         "figure",
-        "S0.F0.sf2",
-        "<figure align=\"center\" inlist=\"lof\" labels=\"LABEL:b\" xml:id=\"S0.F0.sf2\"><tags><tag><text fontsize=\"90%\" xml:id=\"S0.F0.sf2.1\">(b)</text></tag><tag role=\"refnum\">0b</tag></tags><toccaption><tag close=\" \">b</tag>Right.</toccaption><caption><tag close=\" \"><text fontsize=\"90%\" xml:id=\"S0.F0.sf2.2\">(b)</text></tag><text fontsize=\"90%\" xml:id=\"S0.F0.sf2.3\">Right.</text></caption></figure>",
+        "S0.F1.sf2",
+        "<figure align=\"center\" inlist=\"lof\" labels=\"LABEL:b\" xml:id=\"S0.F1.sf2\"><tags><tag><text fontsize=\"90%\" xml:id=\"S0.F1.sf2.1\">(b)</text></tag><tag role=\"refnum\">1b</tag></tags><toccaption><tag close=\" \">b</tag>Right.</toccaption><caption><tag close=\" \"><text fontsize=\"90%\" xml:id=\"S0.F1.sf2.2\">(b)</text></tag><text fontsize=\"90%\" xml:id=\"S0.F1.sf2.3\">Right.</text></caption></figure>",
       ),
       (
         "figure",
@@ -5583,20 +5583,20 @@ $x$
       "<logical-block xml:id=\"id1\"><para xml:id=\"p3\"><p align=\"center\" xml:id=\"p3.1\">\
        <inline-logical-block class=\"ltx_minipage\" vattach=\"top\" width=\"103.5pt\" xml:id=\"p3.1.1\">\
        <para xml:id=\"p1\"><p align=\"center\" xml:id=\"p1.1\">A</p></para>\
-       <figure align=\"center\" inlist=\"lof\" xml:id=\"S0.F0.sf1\"><tags><tag>\
-       <text fontsize=\"90%\" xml:id=\"S0.F0.sf1.1\">(a)</text></tag><tag role=\"refnum\">0a</tag></tags>\
+       <figure align=\"center\" inlist=\"lof\" xml:id=\"S0.F1.sf1\"><tags><tag>\
+       <text fontsize=\"90%\" xml:id=\"S0.F1.sf1.1\">(a)</text></tag><tag role=\"refnum\">1a</tag></tags>\
        <toccaption><tag close=\" \">a</tag>Left.</toccaption><caption><tag close=\" \">\
-       <text fontsize=\"90%\" xml:id=\"S0.F0.sf1.2\">(a)</text></tag>\
-       <text fontsize=\"90%\" xml:id=\"S0.F0.sf1.3\">Left.</text></caption></figure></inline-logical-block>\
+       <text fontsize=\"90%\" xml:id=\"S0.F1.sf1.2\">(a)</text></tag>\
+       <text fontsize=\"90%\" xml:id=\"S0.F1.sf1.3\">Left.</text></caption></figure></inline-logical-block>\
        <Math mode=\"inline\" tex=\"x\" text=\"x\" xml:id=\"m1\"><XMath xml:id=\"m1.1\">\
        <XMTok font=\"italic\" role=\"UNKNOWN\">x</XMTok></XMath></Math>\
        <inline-logical-block class=\"ltx_minipage\" vattach=\"top\" width=\"103.5pt\" xml:id=\"p3.1.2\">\
        <para xml:id=\"p2\"><p align=\"center\" xml:id=\"p2.1\">B</p></para>\
-       <figure align=\"center\" inlist=\"lof\" xml:id=\"S0.F0.sf2\"><tags><tag>\
-       <text fontsize=\"90%\" xml:id=\"S0.F0.sf2.1\">(b)</text></tag><tag role=\"refnum\">0b</tag></tags>\
+       <figure align=\"center\" inlist=\"lof\" xml:id=\"S0.F1.sf2\"><tags><tag>\
+       <text fontsize=\"90%\" xml:id=\"S0.F1.sf2.1\">(b)</text></tag><tag role=\"refnum\">1b</tag></tags>\
        <toccaption><tag close=\" \">b</tag>Right.</toccaption><caption><tag close=\" \">\
-       <text fontsize=\"90%\" xml:id=\"S0.F0.sf2.2\">(b)</text></tag>\
-       <text fontsize=\"90%\" xml:id=\"S0.F0.sf2.3\">Right.</text></caption></figure></inline-logical-block></p>\
+       <text fontsize=\"90%\" xml:id=\"S0.F1.sf2.2\">(b)</text></tag>\
+       <text fontsize=\"90%\" xml:id=\"S0.F1.sf2.3\">Right.</text></caption></figure></inline-logical-block></p>\
        </para><figure align=\"center\" inlist=\"lof\" xml:id=\"S0.F1\"><tags><tag>Figure 1</tag>\
        <tag role=\"refnum\">1</tag><tag role=\"typerefnum\">Figure 1</tag></tags><toccaption><tag close=\" \">1\
        </tag>Both.</toccaption><caption><tag close=\": \">Figure 1</tag>Both.</caption></figure></logical-block>",

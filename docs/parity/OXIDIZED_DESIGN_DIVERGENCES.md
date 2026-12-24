@@ -9894,7 +9894,7 @@ outer float, which `RescueCaptionCounters` (latex_constructs.pool.ltxml:3203) nu
 `\ref` reads the last number, and the first figure's id (`S0.F1`) is missing (KNOWN_PERL_ERRORS #488).
 
 **Rust** (batch 62q): a box begun in a float sets the float's pending caption state aside (`begin_caption_box`,
-latex_constructs/mod.rs, as `set_aside_pending_caption` does for nested floats; a float unwinds boxes whose end an
+latex_constructs/float_captions.rs, as `begin_float_captions` does for nested floats; a float unwinds boxes whose end an
 error recovery skipped, `unwind_caption_boxes`) and at its end takes what a caption in it stepped (`end_caption_box`:
 `caption_tags/_id/_inlist/_type`), giving the float its state back. `insert_block_in_paragraph` (base_utilities/blocks.rs)
 lets the enclosing float of the caption's type hold the caption's id while the box is built, when no caption of its
@@ -16776,15 +16776,15 @@ the minipage "1a", and a `\label` after it names that panel; caption's `\caption
 steps the float's counter ahead of the float's own caption. Perl's `\subcaption` (subcaption.sty.ltxml:43-56, with a
 TODO for exactly this) changes `\@captype` only: the sub-caption's number is made but no element carries it, and its
 label falls to the figure (KNOWN_PERL_ERRORS #1085). Ours (78o): `begin_caption_box`/`end_caption_box`
-(latex_constructs/mod.rs) take a box's caption of the float's sub-type as well as of its type (`caption_box_types`), so the
+(latex_constructs/float_captions.rs) take a box's caption of the float's sub-type as well as of its type (`box_caption_type`), so the
 minipage becomes the sub-caption's panel — its id, tags and list entry, the labels its content left, as a `{subfigure}`
 has them (#447), and the float's element (`ltx:table` in a `table`, as a `{subtable}` is; blocks.rs
-`adopt_box_caption`, 2502.10377); `\lx@subcaption@type` (subcaption_sty.rs) steps the float's counter ahead
-once per float as `{subfigure}`'s `before_float` does (`preincrement_float_counter`, not again under `\ContinuedFloat`).
+`adopt_box_caption`, 2502.10377); `\setcaptionsubtype` (caption_sty.rs) steps the float's counter ahead
+by caption's flags as `{subfigure}`'s `before_float` does (`enter_caption_subtype`, #1572; not again under `\ContinuedFloat`).
 A box holding two sub-captions (2008.05644: two `\includegraphics` + `\subcaption` pairs in one minipage) is not one
-sub-figure: it stays as before (`\@@add@caption@counters` counts the captions per type, `CAPTION_COUNT_PREFIX`).
+sub-figure: each caption makes its own sub-float (`makes_its_subfloat`, #1572).
 Witness 2011.13897 (PDF "2a"/"2b", before "2"/"2"; fidelity3 N4). Outside a float (`\captionsetup{type=figure}` in a
-`center`) nothing changes (the RED `captions-floats/subcaption_before_caption_numbers_its_figure` stays). Repros
+`center`) it steps the same way (`captions-floats/subcaption_before_caption_numbers_its_figure`, #1572). Repros
 captions-floats/subcaption_in_a_minipage_labels_its_panel (and, now green, subcaption_labels_in_scaled_panels_stay_on_their_panels,
 continuedfloat_minipage_subcaption_continues_the_letters); guards `perfect_kernel_batch78o::{subcaption_in_a_minipage_labels_its_panel,
 subcaption_in_a_minipage_of_a_table_is_a_subtable, subcaption_minipage_panels_in_boxes_and_continued_floats}`.
@@ -16798,10 +16798,8 @@ group, keeping what it typesets — a `{subfigure}`/`{subtable}` (after its mini
 `\subcaption` or `\phantomsubcaption` in a box (subcaption.sty:251-252), not again inside a sub-type (caption.sty:325-330,
 `\caption@ifsubtype`, here `\@captype` already `sub…`); `run_caption_subtype_hook` (caption_sty.rs). Not mirrored:
 `\subcaptionbox` runs it once where pdflatex runs it twice (caption.sty:465-489 `\caption@iiiibox`'s `#1*` trial in a
-group, then in the `\parbox`); and a second `\phantomsubcaption`, or a `\subcaption` after one, in the same group runs it
-again where pdflatex does not — `\setcaptionsubtype*` sets `\@subcaptype` for the group (caption.sty:305-327), which our
-gate (`\@captype`, never set by `\phantomsubcaption`) does not model (row R PHANTOM2; harmless for idempotent additions such
-as the first aid's `\let`). Guards `caption_subtype_hook::{first_aid_adds_to_the_subtype_hook,
+group, then in the `\parbox`). A second `\phantomsubcaption`, or a `\subcaption` after one, in the same group does not run
+it again: the first sets the sub-type for the group (`\setcaptionsubtype*`, caption.sty:305-327; #1572). Guards `caption_subtype_hook::{first_aid_adds_to_the_subtype_hook,
 subtype_hook_runs_inside_the_sub_float, subtype_hook_runs_once_per_sub_type, subtype_hook_material_is_kept}`.
 
 ### 854. acmart makes its theorems at the end of the preamble, each only when undefined

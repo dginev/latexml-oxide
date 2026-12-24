@@ -1,0 +1,25 @@
+% witness: shape of: 2008.12750
+% oracle:  latex (TL 2025) 0 `!`; "See 1a, 1b, 1c."
+% engines: rust MAIN1541 = "1, 1, 1"; the first round = a and b on a figure with no number
+% status:  RED (MAIN1541) -> GREEN (FLOATCAPS)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `labels="LABEL:a" xml:id="S0.F1.sf1"`
+% row:     has `labels="LABEL:b" xml:id="S0.F1.sf2"`
+% row:     has `labels="LABEL:m" `
+% row:     count 1 `<tag role="refnum">1a</tag>`
+% row:     count 1 `<tag role="refnum">1b</tag>`
+% row:     count 1 `<tag role="refnum">1c</tag>`
+% row:     lacks `ltx_figure_panel`
+\documentclass{article}
+\usepackage{graphicx,subcaption}
+\newcommand\I[1][\linewidth]{\includegraphics[width=#1]{eps_bounding_box_150bp.eps}}
+\begin{document}
+\begin{figure}
+\centering
+\phantomsubcaption\label{a}\phantomsubcaption\label{b}
+\I[.4\linewidth]
+\caption{Main.}\label{m}
+\end{figure}
+See \ref{a}, \ref{b}, \ref{m}.
+\end{document}

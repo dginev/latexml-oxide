@@ -1,0 +1,23 @@
+% witness: none (control)
+% oracle:  pdflatex (TL 2025) 0 `!`; "See 1a, 1b, 2a, 2b, 2."
+% engines: rust MAIN1467 = 0 errors, the same; Perl = 0 errors, "1(a), 1(b), 2(a), 2(b), 2"
+% expect:  0 errors; a caption above its sub-figures does not end the figure
+% status:  CONTROL
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<tag role="refnum">1b</tag>`
+% row:     has `<tag role="refnum">2a</tag>`
+% row:     has `<tag role="refnum">2b</tag>`
+% row:     lacks `<tag role="refnum">3</tag>`
+\documentclass{article}
+\usepackage{subcaption}
+\begin{document}
+\begin{figure}\caption{Main}
+\begin{subfigure}{.4\textwidth}x\caption{A}\label{a}\end{subfigure}
+\begin{subfigure}{.4\textwidth}x\caption{B}\label{b}\end{subfigure}\end{figure}
+\begin{figure}
+\begin{subfigure}{.4\textwidth}x\caption{A}\label{c}\end{subfigure}
+\begin{subfigure}{.4\textwidth}x\caption{B}\label{d}\end{subfigure}
+\caption{Second}\label{e}\end{figure}
+See \ref{a}, \ref{b}, \ref{c}, \ref{d}, \ref{e}.
+\end{document}

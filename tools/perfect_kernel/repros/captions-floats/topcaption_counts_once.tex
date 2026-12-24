@@ -1,0 +1,12 @@
+% mechanism: CAPSTEPTWICE through topcapt.sty's `\topcaption` (31 census papers); witness 2002.12146
+% oracle: pdflatex 0 `!`: "Table 1: One", "Table 2: Two", "See 1 and 2."
+% row: errors 0
+% row: has `<tag role="refnum">1</tag>`
+% row: lacks `<tag role="refnum">4</tag>`
+\documentclass{article}
+\usepackage{topcapt}
+\begin{document}
+\begin{table}\topcaption{One}\label{a}\begin{tabular}{c}x\end{tabular}\end{table}
+\begin{table}\topcaption{Two}\label{b}\begin{tabular}{c}y\end{tabular}\end{table}
+See \ref{a} and \ref{b}.
+\end{document}

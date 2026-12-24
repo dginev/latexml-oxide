@@ -3634,6 +3634,8 @@ const KERNEL_TOKEN_SPELLINGS: &[(&str, usize)] = &[
   ("latexml_engine/src/latex_constructs/copy_appendix.rs", 2),
   // (NUMBERS r1: the reader of a refused heading definition takes arguments as tex.web §392-393 does, by catcode; what it
   // decides on is meaning, `defined_as` and `x_equals`; a counter's name is text to LaTeX, `\\csname c@<name>`)
+  // (FLOATCAPS, from mod.rs: `\@captype`'s text is a type's name, whose `sub` prefix caption.sty itself writes, :323-328)
+  ("latexml_engine/src/latex_constructs/float_captions.rs", 5),
   ("latexml_engine/src/latex_constructs/heading_number.rs", 10),
   // (OMNT, 224 -> 225: `TITLE_BLOCK_COMMANDS`, the title block's commands whose meanings
   // `settle_title_block_after_class_load` compares by identity, a table of names, not a read of their spelling)
@@ -3644,7 +3646,8 @@ const KERNEL_TOKEN_SPELLINGS: &[(&str, usize)] = &[
   // telling a braced argument, and compares the type, a name as Perl's `ToString($_[2])` reads it, with `footnote`)
   // (FRACFOLD, 227 -> 228: the glue test of a box opens a whatsit whose definition is `\hbox`, a meaning)
   // (FRACFOLD r2, 228 -> 229: `sets_text` asks whether a digested box's text is empty, no token)
-  ("latexml_engine/src/latex_constructs/mod.rs", 229),
+  // (FLOATCAPS, 229 -> 226: the captions' numbers moved to float_captions.rs)
+  ("latexml_engine/src/latex_constructs/mod.rs", 226),
   ("latexml_engine/src/latex_constructs/picture_lets.rs", 1),
   // (ENDXREDEF, 8 -> 9: `FLOAT_CLOSERS`, the closers a raw `\endX` names, by name as the let reroutes the name)
   ("latexml_engine/src/latex_constructs/sect01.rs", 9),
