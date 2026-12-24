@@ -9,9 +9,9 @@
 //! Bundle layout (zip):
 //! ```text
 //! <html_filename>            — post-processed HTML
-//! <resource_dir>/...         — every non-`.html` file under the staging
-//!                               dir (Graphics-converted PNG/SVG, CSS, …),
-//!                               preserving subdirectories.
+//! <resource_dir>/...         — every other file under the staging dir (a
+//!                               split document's pages, converted PNG/SVG,
+//!                               CSS, …), preserving subdirectories.
 //! <log_filename>             — log text, if `log_filename` is set and
 //!                               `log` is non-empty.
 //! status                     — single-line status string.
@@ -51,8 +51,8 @@ pub struct PackOptions<'a> {
   pub log:               &'a str,
   /// Single-line status string. Always written as `status`.
   pub status:            &'a str,
-  /// Resource staging directory (typically a `TempDir`). Every
-  /// non-`.html` file under it is bundled, preserving subdirectories.
+  /// Resource staging directory (typically a `TempDir`). Every file
+  /// under it but `html_filename` is bundled, preserving subdirectories.
   /// Pass `None` to skip resource bundling.
   pub resource_dir:      Option<&'a Path>,
   /// Optional per-job telemetry JSON line. When `Some`, written as
@@ -104,7 +104,7 @@ pub fn pack_archive(opts: &PackOptions) -> io::Result<()> {
   // Resource files (Graphics-converted PNG/SVG, injected CSS, etc.).
   if let Some(dir) = opts.resource_dir {
     if dir.exists() {
-      add_dir_to_zip(&mut zip, dir, dir, &zip_options)?;
+      add_dir_to_zip(&mut zip, dir, dir, opts.html_filename, &zip_options)?;
     }
   }
 
@@ -204,8 +204,8 @@ fn add_tree_to_zip<W: Write + io::Seek>(
 /// directory structure relative to `base`.
 ///
 /// Two skip rules apply:
-///  * `.html` files — the post-processed HTML is added separately by [`pack_archive`] (and the
-///    staging dir may hold a stray copy written there for the Graphics processor's relative paths).
+///  * `main_page` — [`pack_archive`] adds it itself, and the staging dir may hold a copy. The other pages
+///    of a split document are packed (Perl's `get_archive` packs the whole directory).
 ///  * [`is_excluded_archive_entry`] — Perl `Pack/Zip.pm`'s `ARCHIVE_EXT_EXCLUDE` (source
 ///    `.tex`/`.bib`, nested archives, dotfiles, editor backups). Applied per-basename, matching
 ///    Perl's `addTree` filter `sub { !/$ext_exclude/ }`.
@@ -217,6 +217,7 @@ fn add_dir_to_zip<W: Write + io::Seek>(
   zip: &mut ZipWriter<W>,
   dir: &Path,
   base: &Path,
+  main_page: &str,
   options: &SimpleFileOptions,
 ) -> io::Result<()> {
   for entry in std::fs::read_dir(dir)? {
@@ -237,9 +238,9 @@ fn add_dir_to_zip<W: Write + io::Seek>(
       // name matches (e.g. a nested `.git`); honour the same per-basename
       // rule before recursing.
       if !is_excluded_archive_entry(&basename) {
-        add_dir_to_zip(zip, &path, base, options)?;
+        add_dir_to_zip(zip, &path, base, main_page, options)?;
       }
-    } else if !name.ends_with(".html") && !is_excluded_archive_entry(&basename) {
+    } else if name != main_page && !is_excluded_archive_entry(&basename) {
       zip.start_file(&name, *options).map_err(io_err)?;
       let f = File::open(&path)?;
       let mut buf_reader = io::BufReader::with_capacity(ZIP_WRITE_BUF, f);
@@ -381,6 +382,9 @@ mod tests {
     // The HTML is added separately by pack_archive; a stray copy in
     // the staging dir must not be double-added.
     std::fs::write(p.join("doc.html"), b"<html>staging copy</html>").unwrap();
+    // The pages of a split document are its own.
+    std::fs::write(p.join("S1.html"), b"<html>one</html>").unwrap();
+    std::fs::write(p.join("sub").join("doc.html"), b"<html>two</html>").unwrap();
 
     let out = tempfile::tempdir().expect("out dir");
     let zip_path = out.path().join("bundle.zip");
@@ -406,6 +410,11 @@ mod tests {
     assert!(
       names.iter().any(|n| n == "sub/img.svg"),
       "subdir resource missing; names: {names:?}"
+    );
+    assert!(names.iter().any(|n| n == "S1.html"), "names: {names:?}");
+    assert!(
+      names.iter().any(|n| n == "sub/doc.html"),
+      "names: {names:?}"
     );
     // Core entries present.
     assert!(names.iter().any(|n| n == "doc.html"));
