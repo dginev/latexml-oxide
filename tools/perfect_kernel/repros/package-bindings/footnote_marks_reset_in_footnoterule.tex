@@ -1,0 +1,22 @@
+% mechanism: jpp.cls:983 resets the footnote counter in `\footnoterule`, which TeX runs on every page with notes. We
+%   have no pages and no `\footnoterule`, the counter runs past the class's 8 symbols (:1009) into `\@ctrerr`.
+% witness: 1903.07829, 2201.08562, 2509.08098
+% oracle:  pdflatex 0 `!`, 10 pages, one note marked "†" on each
+% engines: rust MAIN1453 10 errors "Counter too large" (5 a note), notes 9 and 10 without a mark; perl 10 errors
+% expect:  0 errors; ten notes with their text, the ninth marked "†" again (the cycle restarts; marks 2-8 differ from the PDF)
+% status:  GREEN (FATENG)
+% row:     errors 0
+% row:     count 10 `role="footnote"`
+% row:     has `<note mark="\mbox{${\dagger}$}" role="footnote" xml:id="footnote9">`
+% row:     has `Note 10.</note>`
+\documentclass{article}
+\makeatletter
+\def\@fnsymbol#1{\ensuremath{\ifcase#1\or \dag\or \ddag\or \P\or \|\or
+    \dag\dag\or \ddag\ddag\or \P\P\or \|\| \else\@ctrerr\fi}}
+\renewcommand\footnoterule{\setcounter{footnote}\z@}
+\renewcommand\thefootnote{\mbox{$\@fnsymbol\c@footnote$}}
+\makeatother
+\begin{document}
+\newcount\n
+\loop\ifnum\n<10 \advance\n1 Text.\footnote{Note \the\n.}\newpage \repeat
+\end{document}

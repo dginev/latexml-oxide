@@ -1,0 +1,16 @@
+% mechanism: expl3 declares `\declare@file@substitution{l3opacity.sty}{null.tex}`: the request reads nothing.
+% witness: synthetic
+% oracle:  pdflatex 0 `!`: "no select" (null.tex provides no package; our loader marks what it read)
+% engines: rust MAIN1542 1 warning (missing_file)
+% expect:  0 errors, 0 warnings; `\opacity_select:n` is the format's
+% status:  GREEN (FATENG)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `select</p>`
+\documentclass{article}
+\usepackage{l3opacity}
+\makeatletter
+\begin{document}
+\@ifpackageloaded{l3opacity}{yes}{no}
+\ExplSyntaxOn \cs_if_exist:NTF \opacity_select:n {select}{none} \ExplSyntaxOff
+\end{document}

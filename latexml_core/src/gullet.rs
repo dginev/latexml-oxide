@@ -5249,7 +5249,10 @@ pub fn take_rest_of_mouth() -> Vec<Token> {
     // The pushback is a stack whose LAST element is read next.
     let mut rest: Vec<Token> = runtime.pushback.drain(..).rev().collect();
     runtime.watch.note_len(0);
-    rest.extend(runtime.mouth.read_tokens().unlist());
+    // (a braced argument read to its end leaves nothing: every definer asks)
+    if runtime.mouth.has_more_input() {
+      rest.extend(runtime.mouth.read_tokens().unlist());
+    }
     rest
   };
   let level: i32 = rest

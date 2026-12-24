@@ -129,6 +129,69 @@ fn shortstack_size(whatsit: &Whatsit) -> Result<(Dimension, Dimension, Dimension
   ))
 }
 
+/// `\@ifnextchar` and `\@ifstar`, which LaTeX's declarators read their star with (`\@star@or@long`, sect08.rs): defined
+/// before them, for the load without a dump.
+#[rustfmt::skip]
+pub(super) fn load_peeks() -> Result<()> {
+  // Perl L5636-5643 — \@ifnextchar + \kernel@ifnextchar (closure-backed).
+  // Relocated from latex_base.rs 2026-04-18 to survive dump-only mode.
+  // latex.ltx:1756-1760 peeks by `\futurelet` behind an unexpandable `\let`,
+  // so a number scan ends at it (`peeks_by_futurelet`; egpeirce-doc lost its
+  // document to a `\psset` → `\XKV@ifstar` read inside `\ifodd`'s scan).
+  // Guard: `ifnextchar_scans::a_number_scan_ends_at_ifnextchar`. The peek is
+  // `\futurelet\@let@token\@ifnch`, so the next token is left in
+  // `\@let@token` for the branch to test ([`let_peeked_token`]).
+  DefMacro!("\\@ifnextchar DefToken {}{}", sub[(token, t_if, t_else)] {
+    let next = read_non_space()?;
+    let_peeked_token(next.as_ref());
+    let next_test = match next {
+      Some(ref n) => XEquals!(&token, n),
+      None => XEquals!(&token, &*TOKEN_END)
+    };
+    let which = if next_test { t_if } else { t_else };
+    // Real \@ifnextchar re-scans BOTH branches as macro bodies
+    // (`\def\reserved@a{#2}`, latex.ltx L1756-1760), which collapses `##`
+    // to `#`. `substitute_parameters` passes PARAM tokens through
+    // untouched (Perl Tokens.pm substituteParameters likewise — its
+    // L5639 pool comment "collapsing ## pairs" is stale), so a branch
+    // like `{\def\ATleftbranch##1##2{…}}` replayed the doubled params
+    // and the later \def leaked `#` to the stomach (adtreesdoc ×2,
+    // misdefined:# family; pdflatex clean, Perl shares the bug).
+    let mut result = which
+      .substitute_parameters(&[])
+      .pack_parameters()?
+      .unlist();
+    if let Some(t_next) = next {
+      // Read token re-enters via our expansion: retract its brace count
+      // (tex.web back_input flavor; see gullet::retract_scanned_braces).
+      retract_scanned_brace(&t_next);
+      result.push(t_next);
+    }
+    result
+  }, peeks_by_futurelet => true);
+  Let!("\\kernel@ifnextchar", "\\@ifnextchar");
+
+  // latex.ltx:1775 `\def\@ifstar#1{\@ifnextchar *{\@firstoftwo{#1}}}`, so it lets `\@let@token` as `\@ifnextchar`
+  // does ([`let_peeked_token`]).
+  DefMacro!("\\@ifstar {}{}", sub[(if_toks,else_toks)] {
+    let next_opt = read_non_space()?;
+    let_peeked_token(next_opt.as_ref());
+    if next_opt == Some(T_OTHER!("*")) {
+      Ok(if_toks)
+    } else {
+      let mut result = else_toks.unlist();
+      if let Some(next) = next_opt {
+        // `next` was read (brace-counted) and re-enters via our expansion:
+        // retract, tex.web back_input flavor (see gullet::retract_scanned_braces).
+        retract_scanned_brace(&next);
+        result.push(next);
+      }
+      Ok(Tokens::new(result))
+    }
+  }, peeks_by_futurelet => true);
+  Ok(())
+}
+
 pub(crate) fn load() -> Result<()> {
   // ======================================================================
   // C.14-C.15 Pictures, Fonts, Symbols
@@ -1865,25 +1928,6 @@ pub(crate) fn load() -> Result<()> {
     Ok(Tokens::new(result))
   }, peeks_by_futurelet => true);
 
-  // latex.ltx:1775 `\def\@ifstar#1{\@ifnextchar *{\@firstoftwo{#1}}}`, so it lets `\@let@token` as `\@ifnextchar`
-  // does ([`let_peeked_token`]).
-  DefMacro!("\\@ifstar {}{}", sub[(if_toks,else_toks)] {
-    let next_opt = read_non_space()?;
-    let_peeked_token(next_opt.as_ref());
-    if next_opt == Some(T_OTHER!("*")) {
-      Ok(if_toks)
-    } else {
-      let mut result = else_toks.unlist();
-      if let Some(next) = next_opt {
-        // `next` was read (brace-counted) and re-enters via our expansion:
-        // retract, tex.web back_input flavor (see gullet::retract_scanned_braces).
-        retract_scanned_brace(&next);
-        result.push(next);
-      }
-      Ok(Tokens::new(result))
-    }
-  }, peeks_by_futurelet => true);
-
   DefMacro!("\\@dblarg {}", r"\kernel@ifnextchar[{#1}{\@xdblarg{#1}}");
   DefMacro!("\\@xdblarg {}{}", r"#1[{#2}]{#2}");
 
@@ -1919,12 +1963,6 @@ pub(crate) fn load() -> Result<()> {
   // the kernel's, against which an optional-argument macro sees it redefined (`Expandable::testopt_call`)
   Let!("\\lx@kernel@protected@testopt", "\\@protected@testopt");
 
-  Let!("\\l@ngrel@x", "\\relax");
-  DefMacro!(
-    "\\@star@or@long{}",
-    r"\@ifstar{\let\l@ngrel@x\relax#1}{\let\l@ngrel@x\long#1}"
-  );
-
   // The kernel's `\in@` since 2011 (ltfssdcl.dtx v3.0n, latex.ltx:12880), whose `\in@@` reads one parameter after
   // `#1`. Perl's (latex_constructs.pool.ltxml:5692) is the older `\def\in@@##1#1##2##3\in@@`, whose parameter text
   // for a `#2` searched for is `#1#2#2#3`, "Parameters must be numbered consecutively" where TeX's is valid: an
@@ -1956,7 +1994,7 @@ pub(crate) fn load() -> Result<()> {
     // `\__kernel_file_name_sanitize:n` strips the quotes first, then trims, expl3-code.tex:12431-12438)
     let file_string = file_string.replace('"', "").trim().to_string();
     // latex.ltx:19794 file substitution applies before the existence test.
-    let file_string = substitute_file_request(&file_string).unwrap_or(file_string);
+    let file_string = substitute_file_request(&file_string)?.unwrap_or(file_string);
     // Disk-search variant first (matches Perl FindFile default); confined, a refused name is a probe's Warning
     // (OXIDIZED_DESIGN_DIVERGENCES #1183: gitinfo2's `../../.git`, 2405.13308).
     let found = ::latexml_core::util::pathname::probing(|| find_file(&file_string, None).is_some()
@@ -1997,7 +2035,7 @@ pub(crate) fn load() -> Result<()> {
     let file_string = file_tks.to_string().replace('"', "").trim().to_string();
     // latex.ltx:19794 file substitution applies before the existence test;
     // `input()` re-applies it to the name we hand `\ltx@input`.
-    let file_string = substitute_file_request(&file_string).unwrap_or(file_string);
+    let file_string = substitute_file_request(&file_string)?.unwrap_or(file_string);
     // Disk-search first (matches Perl FindFile default), then
     // binding-only fallback (notex=true) so registered .ldf / .def
     // bindings shipped via latexml_package are discoverable. Without
@@ -2510,44 +2548,6 @@ pub(crate) fn load() -> Result<()> {
   // — the size `.clo`s set it through `\@setfontsize\@normalsize…`, which the
   // font-primitive size commands here bypass (UNAMThesis under report).
   DefMacro!("\\@normalsize", "\\normalsize");
-
-  // Perl L5636-5643 — \@ifnextchar + \kernel@ifnextchar (closure-backed).
-  // Relocated from latex_base.rs 2026-04-18 to survive dump-only mode.
-  // latex.ltx:1756-1760 peeks by `\futurelet` behind an unexpandable `\let`,
-  // so a number scan ends at it (`peeks_by_futurelet`; egpeirce-doc lost its
-  // document to a `\psset` → `\XKV@ifstar` read inside `\ifodd`'s scan).
-  // Guard: `ifnextchar_scans::a_number_scan_ends_at_ifnextchar`. The peek is
-  // `\futurelet\@let@token\@ifnch`, so the next token is left in
-  // `\@let@token` for the branch to test ([`let_peeked_token`]).
-  DefMacro!("\\@ifnextchar DefToken {}{}", sub[(token, t_if, t_else)] {
-    let next = read_non_space()?;
-    let_peeked_token(next.as_ref());
-    let next_test = match next {
-      Some(ref n) => XEquals!(&token, n),
-      None => XEquals!(&token, &*TOKEN_END)
-    };
-    let which = if next_test { t_if } else { t_else };
-    // Real \@ifnextchar re-scans BOTH branches as macro bodies
-    // (`\def\reserved@a{#2}`, latex.ltx L1756-1760), which collapses `##`
-    // to `#`. `substitute_parameters` passes PARAM tokens through
-    // untouched (Perl Tokens.pm substituteParameters likewise — its
-    // L5639 pool comment "collapsing ## pairs" is stale), so a branch
-    // like `{\def\ATleftbranch##1##2{…}}` replayed the doubled params
-    // and the later \def leaked `#` to the stomach (adtreesdoc ×2,
-    // misdefined:# family; pdflatex clean, Perl shares the bug).
-    let mut result = which
-      .substitute_parameters(&[])
-      .pack_parameters()?
-      .unlist();
-    if let Some(t_next) = next {
-      // Read token re-enters via our expansion: retract its brace count
-      // (tex.web back_input flavor; see gullet::retract_scanned_braces).
-      retract_scanned_brace(&t_next);
-      result.push(t_next);
-    }
-    result
-  }, peeks_by_futurelet => true);
-  Let!("\\kernel@ifnextchar", "\\@ifnextchar");
 
   // Re-establish the engine `\hline` override after dump load.
   // Mirrors `TeX_Tables.pool.ltxml`'s `DefMacro('\hline', '\noalign{\@@alignment@hline}')`

@@ -1,0 +1,22 @@
+% mechanism: the kernel looks a replacement up with its directory (latex.ltx:19794-19803; only the request's is dropped), so a file of the same name in
+%   another directory ends the chain.
+% witness: 2610.38972 (`\declare@file@substitution{declare-text.sty}{src/declare-text.sty}`)
+% oracle:  pdflatex 0 `!`: "Mine"
+% engines: rust MAIN1542 0 errors: the requested name was found beside the paper
+% expect:  0 errors
+% status:  GREEN (MAIN1542), a control of a_file_substitution_loop_is_an_error
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<p>Mine</p>`
+\begin{filecontents*}[overwrite]{samename.sty}
+\ProvidesPackage{samename}
+\newcommand\mine{Mine}
+\end{filecontents*}
+\documentclass{article}
+\makeatletter
+\declare@file@substitution{samename.sty}{./samename.sty}
+\makeatother
+\usepackage{samename}
+\begin{document}
+\mine
+\end{document}

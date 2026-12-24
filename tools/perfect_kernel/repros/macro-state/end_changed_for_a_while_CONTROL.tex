@@ -1,0 +1,29 @@
+% mechanism: of 72 papers in 3,000 that change `\end`, one has the kernel's own old body (0806.0904, involutions.tex:139). The others wrap it, add to it, or
+%   switch it off in a group; "has the kernel's shape" must be an exact comparison of the body, and `\let` back must restore ours.
+% witness: 1507.01872 (units.sty:200, closes a group of its own), 0709.1471 (emulateapj.cls:401 BeforeEnd), 0908.1023 and 2601.13302 (`\let\end\relax` for an `\edef`), 2005.02170
+%   (ltxfront `\def\end{\string\end}`), hep-ph9204204 (`\let\@qnend=\end \gdef\end…`)
+% oracle:  pdflatex 0 `!`: "one BE. two; three four"
+% engines: rust MAIN1471 the same
+% expect:  green today, stays green
+% status:  GREEN (MAIN1471), a control
+% row:     errors 0
+% row:     warnings 0
+% row:     has `one BE.`
+% row:     has `<p>three</p>`
+% row:     has `<p align="center">two</p>`
+\documentclass{article}
+\makeatletter
+\newcommand\wrapend{\let\before@end\end
+  \def\end##1{\csname Before##1\endcsname\before@end{##1}}}
+\def\Beforequote{ BE.}
+\newcommand\unitgroup{\begingroup\let\unit@end\end
+  \def\end##1{\unit@end{##1}\endgroup\ignorespaces}}
+\begingroup \let\end\relax \let\begin\relax
+\xdef\kept{\begin{quote}three\end{quote}}
+\endgroup
+\makeatother
+\begin{document}
+{\wrapend\begin{quote}one\end{quote}}
+\begin{center}\unitgroup two\end{center}
+\kept four
+\end{document}

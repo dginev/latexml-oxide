@@ -1,0 +1,24 @@
+% mechanism: the silent half of newcommand_runs_a_redefined_star_or_long: `\@star@or@long` wrapped with a side effect. The
+%   five definers `\newcommand`, `\renewcommand`, `\providecommand`, `\newenvironment`, `\DeclareRobustCommand` run it.
+% witness: synthetic (neighbour of 1705.07313)
+% oracle:  pdflatex 0 `!`: "Z1 B C D 6."
+% engines: rust MAIN1453 0 errors, "Z1 B C D 0."; perl the same
+% expect:  0 errors; the wrapper has run six times
+% status:  GREEN (FATENG)
+% row:     errors 0
+% row:     has `<p>Z1 B C D 6.</p>`
+\documentclass{article}
+\makeatletter
+\newcounter{defs}
+\let\old@star\@star@or@long
+\def\@star@or@long{\global\advance\c@defs\@ne\old@star}
+\makeatother
+\newcommand{\pa}[1]{A#1}
+\newcommand*{\pb}{B}
+\providecommand{\pc}{C}
+\newenvironment{note}{Note:}{End.}
+\DeclareRobustCommand{\pd}{D}
+\renewcommand{\pa}[1]{Z#1}
+\begin{document}
+\pa1 \pb{} \pc{} \pd{} \thedefs.
+\end{document}

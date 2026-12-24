@@ -1,0 +1,22 @@
+% mechanism: as end_redefined_with_the_kernels_old_body, defined in an open environment, whose group ends it.
+% witness: synthetic (neighbour of 1405.1881)
+% oracle:  pdflatex 0 `!`: "• a", "In quote.", "• b", "After."
+% engines: rust MAIN1542 3 errors
+% expect:  0 errors; the quote holds its list and its text
+% status:  GREEN (FATENG)
+% row:     errors 0
+% row:     has `</itemize> <p>In quote.</p> </quote>`
+% row:     has `</itemize> <p>After.</p>`
+\documentclass{article}
+\begin{document}
+\makeatletter
+\begin{quote}
+\def\end#1{\csname end#1\endcsname\@checkend{#1}%
+  \expandafter\endgroup\if@endpe\@doendpe\fi
+  \if@ignore \global\@ignorefalse \ignorespaces\fi}
+\begin{itemize}\item a\end{itemize}
+In quote.
+\end{quote}
+\begin{itemize}\item b\end{itemize}
+After.
+\end{document}

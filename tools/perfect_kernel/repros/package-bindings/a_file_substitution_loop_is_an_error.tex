@@ -1,0 +1,17 @@
+% mechanism: a chain of `\declare@file@substitution` that comes back is the kernel's "File loop!" (latex.ltx:19808-19816); no name is visited twice.
+% witness: synthetic (neighbour of 2610.38972)
+% oracle:  pdflatex 6 `!`, "File loop! multicol.sty replaced by varioref.sty", neither file read; a page: "Text."
+% engines: the first round of this batch: no end, a crash by stack overflow; rust MAIN1542 0 errors
+% expect:  1 error; the request's own file is read
+% status:  GREEN (FATENG)
+% row:     errors 1
+% row:     has `<p>Text.</p>`
+\documentclass{article}
+\makeatletter
+\declare@file@substitution{multicol.sty}{varioref.sty}
+\declare@file@substitution{varioref.sty}{multicol.sty}
+\makeatother
+\usepackage{multicol}
+\begin{document}
+Text.
+\end{document}

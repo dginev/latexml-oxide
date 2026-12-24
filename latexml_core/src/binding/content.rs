@@ -6,7 +6,7 @@ use rustc_hash::{FxHashMap as HashMap, FxHashSet as HashSet};
 // use crate::util::pathname::PathnameFindOptions;
 use crate::Digested;
 use crate::{
-  binding::{def::dialect::def_macro, load_once},
+  binding::{def::dialect::def_macro, file_substitution, load_once},
   common::{
     BindingSource, arena,
     arena::SymStr,
@@ -2455,8 +2455,9 @@ pub fn input_content(request: &str, options: InputOptions) -> Result<()> {
 /// is the request's basename (the directory is dropped on both sides,
 /// `\use_ii_iii:nnn`) with `.tex` supplied for a missing extension
 /// (`\__filehook_subst_empty_name_chk:NN`); the value is the composed
-/// replacement name. Chains are followed with the same bound as the
-/// kernel's tortoise/hare loop. Perl has no such step (its `\input` binding
+/// replacement name. A chain that comes back to a name it has met is the
+/// kernel's "File loop!" (latex.ltx:19808-19816), and the request's own file is
+/// read (pdflatex errs and reads none). Perl has no such step (its `\input` binding
 /// bypasses `\set@curr@file`, Package.pm:2248-2270), so it re-reads the
 /// ORIGINAL file: tikzlings-doc.tex:73-75 substitutes each animal `.sty` by
 /// the `\jobname.cif` its comment harvester just wrote and `\input`s it —
@@ -2464,33 +2465,43 @@ pub fn input_content(request: &str, options: InputOptions) -> Result<()> {
 /// (`\RequirePackage` "only in the preamble", `@threeD` text leaks) and the
 /// per-animal documentation is lost. Guard:
 /// `perfect_kernel_batch52::input_honors_file_substitution`.
-pub fn substitute_file_request(request: &str) -> Option<String> {
-  let mut current = request.to_string();
-  let mut result = None;
-  for _ in 0..8 {
-    let base = current
-      .rsplit(['/', '\\'])
-      .next()
-      .unwrap_or(&current)
-      .to_string();
-    let key = if base.contains('.') {
-      base
+pub fn substitute_file_request(request: &str) -> Result<Option<String>> {
+  // (the request's directory is dropped, a replacement's is part of the next name: `src/x.sty` for `x.sty` ends there,
+  // 2610.38972)
+  let with_extension = |name: &str| {
+    let base = name.rsplit(['/', '\\']).next().unwrap_or(name);
+    if base.contains('.') {
+      name.to_string()
     } else {
-      s!("{base}.tex")
-    };
+      s!("{name}.tex")
+    }
+  };
+  let mut met = vec![with_extension(
+    request.rsplit(['/', '\\']).next().unwrap_or(request),
+  )];
+  let mut result = None;
+  loop {
+    let key = &met[met.len() - 1];
     let cs = T_CS!(s!("\\@file-subst@{key}"));
-    if lookup_definition(&cs).ok().flatten().is_none() {
-      break;
+    if lookup_definition(&cs)?.is_none() {
+      return Ok(result);
     }
-    let Ok(next) = do_expand(cs) else { break };
-    let next = next.to_string().trim().to_string();
-    if next.is_empty() || next == current {
-      break;
+    let next = do_expand(cs)?.to_string().trim().to_string();
+    if next.is_empty() {
+      return Ok(result);
     }
-    current = next.clone();
+    let next_key = with_extension(&next);
+    if met.contains(&next_key) {
+      Error!(
+        "unexpected",
+        "file_loop",
+        s!("File loop! {key} replaced by {next}")
+      );
+      return Ok(None);
+    }
+    met.push(next_key);
     result = Some(next);
   }
-  result
 }
 
 /// The ten extensions whose every file an `\input` sends on the binding route (`input_definitions`: the binding ladder
@@ -2527,7 +2538,7 @@ pub fn input(request: &str, options: InputOptions) -> Result<()> {
   // 2509.24347 `\input{paper/encoding }`; KNOWN_PERL_ERRORS #1151, #425).
   let unquoted = request.replace('"', "");
   let clean_req: Cow<str> = Cow::Borrowed(unquoted.trim());
-  let clean_req: Cow<str> = match substitute_file_request(&clean_req) {
+  let clean_req: Cow<str> = match substitute_file_request(&clean_req)? {
     Some(subst) => Cow::Owned(subst),
     None => clean_req,
   };
@@ -3752,7 +3763,9 @@ pub fn provides_request() -> Option<(String, String)> {
       .rsplit_once('.')
       .filter(|(_, ext)| matches!(*ext, "sty" | "cls"))
       .map(|(stem, ext)| (stem.to_string(), ext.to_string())),
-    Some(FileRead::Current) | None => (!name.is_empty()).then_some((name, ext)),
+    Some(FileRead::Current) | None => {
+      (!name.is_empty()).then(|| (file_substitution::requested_name(name, &ext), ext))
+    },
   }
 }
 
@@ -4829,11 +4842,23 @@ pub fn require_package(name: &str, mut options: RequireOptions) -> Result<()> {
   };
   let name = source_tree_basename(&unquoted, &ext);
   let name = name.as_ref();
+  if let Some((stem, target_ext)) = file_substitution::substitute(name, &ext)? {
+    options.extension = Some(target_ext.clone().into());
+    let loaded = require_package_file(&stem, &target_ext, options);
+    file_substitution::share_load(&s!("{name}.{ext}"), &s!("{stem}.{target_ext}"));
+    return loaded;
+  }
+  require_package_file(name, &ext, options)
+}
+
+/// [`require_package`] of the file itself: a substitute is not looked up again (latex.ltx:18740 resolves the name once;
+/// 2610.38972's `src/x.sty` for `x.sty`).
+fn require_package_file(name: &str, ext: &str, mut options: RequireOptions) -> Result<()> {
   // A stand-in's copy read after its binding (`read_stand_in_copy`) runs the very `\usepackage`/`\RequirePackage`
   // lines the binding's dependency scan stands in for, so they take the scan's test (`marked_loaded_unrecorded`,
   // latex.ltx:18750 `\@ifl@aded`): a package the document marked loaded is skipped (sn-jnl.cls:311
   // `\usepackage{program}` under sn-jnl-setup.sty's `\AddToHook{class/sn-jnl/before}`, 2201.11056).
-  if crate::definition::origin::copy_provides() != 0 && marked_loaded_unrecorded(name, &ext) {
+  if crate::definition::origin::copy_provides() != 0 && marked_loaded_unrecorded(name, ext) {
     return Ok(());
   }
   // Perl Package.pm L2671-2672: notex defaults to true unless the user
@@ -5975,6 +6000,16 @@ pub fn class_loading() -> bool { CLASS_LOAD_DEPTH.with(|d| d.get()) > 0 }
 /// per-branch reasoning, and the arXiv witnesses behind it, are in the body
 /// comments.
 pub fn load_class(name: &str, options: Vec<String>, after: Tokens) -> Result<()> {
+  if let Some((stem, ext)) = file_substitution::substitute(name, "cls")? {
+    let loaded = load_class_file(&stem, options, after);
+    file_substitution::share_load(&s!("{name}.cls"), &s!("{stem}.{ext}"));
+    return loaded;
+  }
+  load_class_file(name, options, after)
+}
+
+/// [`load_class`] of the file itself: a substitute is not looked up again.
+fn load_class_file(name: &str, options: Vec<String>, after: Tokens) -> Result<()> {
   // (a stand-in class's copy has one class slot, which its binding's base class fills: OXIDIZED_DESIGN_DIVERGENCES
   // #736)
   if binding_base_class_stands_for(name)? {

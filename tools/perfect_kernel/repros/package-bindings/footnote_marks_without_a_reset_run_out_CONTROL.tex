@@ -1,0 +1,18 @@
+% mechanism: control of footnote_marks_reset_in_footnoterule: without a per-page reset the fourth note is TeX's own error,
+%   "Counter too large", and stays ours.
+% witness: synthetic
+% oracle:  pdflatex 2 `!` (Counter too large, at the mark and at the note): "D" without a mark, the text "Four." kept
+% engines: rust MAIN1453 5 errors "Counter too large" for the one note; perl 5
+% expect:  the error stays, one for the one note; the four texts kept
+% status:  GREEN (FATENG)
+% row:     errors 1
+% row:     has `<note mark="***" role="footnote"`
+% row:     has `Four.</note>`
+\documentclass{article}
+\makeatletter
+\def\@fnsymbol#1{\ifcase#1\or *\or **\or ***\else\@ctrerr\fi}
+\renewcommand\thefootnote{\@fnsymbol\c@footnote}
+\makeatother
+\begin{document}
+A\footnote{One.} B\footnote{Two.} C\footnote{Three.} D\footnote{Four.}
+\end{document}

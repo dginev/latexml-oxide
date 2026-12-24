@@ -1,0 +1,26 @@
+% mechanism: the restart belongs to the footnote counter and to a mark table that has run out. With a per-page reset declared, (a) another counter past
+%   the same table is still TeX's "Counter too large", (b) footnotes in arabic numbers go on counting, (c) a reset by a real counter (`\section`) stays a reset.
+% witness: 2006.06912 and 2309.11092 (footmisc `perpage`, arabic), 1803.08102 and 2301.03853 (`\MakePerPage{footnote}`), hep-th9210100, 0710.3597, 1801.08377 (per chapter)
+% oracle:  pdflatex 1 `!` (Counter too large, for the item counter): notes 1 2 1, then "*" and nothing
+% engines: rust MAIN1471 the same
+% expect:  green today, stays green
+% status:  GREEN (MAIN1471), a control
+% row:     errors 1
+% row:     count 2 `<note mark="1" role="footnote"`
+% row:     count 1 `<note mark="2" role="footnote"`
+% row:     has `[*] []`
+\documentclass{article}
+\makeatletter
+\def\@fnsymbol#1{\ifcase#1\or *\else\@ctrerr\fi}
+\@addtoreset{footnote}{page}
+\@addtoreset{footnote}{section}
+\newcounter{other}
+\renewcommand\theother{\@fnsymbol\c@other}
+\makeatother
+\begin{document}
+\section{S}
+A\footnote{One.} B\footnote{Two.}
+\section{T}
+C\footnote{Three.}
+\stepcounter{other}[\theother] \stepcounter{other}[\theother]
+\end{document}

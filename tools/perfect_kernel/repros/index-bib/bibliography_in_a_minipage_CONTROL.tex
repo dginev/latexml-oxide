@@ -1,0 +1,18 @@
+% mechanism: control of bibitem_in_a_minipage: the whole list in a minipage, and an entry whose text holds one.
+% witness: synthetic
+% oracle:  pdflatex 0 `!`: "[1] First Author, Title one.", "[2] Boxed text."
+% engines: rust MAIN1453 0 errors; perl 1 error (bibliography in a block)
+% expect:  0 errors
+% status:  GREEN (MAIN1453), a control
+% row:     errors 0
+% row:     has `Title one. </bibblock> </bibitem> <bibitem key="b" xml:id="bib.bib2">`
+% row:     has `Boxed text.`
+\documentclass{article}
+\begin{document}
+\begin{minipage}{\linewidth}
+\begin{thebibliography}{9}
+\bibitem{a} First Author, Title one.
+\bibitem{b} \begin{minipage}{4cm}Boxed text.\end{minipage}
+\end{thebibliography}
+\end{minipage}
+\end{document}

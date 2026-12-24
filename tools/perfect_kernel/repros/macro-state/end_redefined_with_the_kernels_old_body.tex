@@ -1,0 +1,25 @@
+% mechanism: a document's `\end` with the LaTeX 2.09 kernel's body (geomenv.sty:44) is `\end` as TeX knows it. Our
+%   environments open under our own `\begin` and need our `\end`: `\@checkend` finds `document` each time.
+% witness: 1405.1881
+% oracle:  pdflatex 0 `!`: "Abstract", "Abs.", "a = b (1)", "1. x", "After."
+% engines: rust MAIN1453 6 errors "\begin{document} … ended by \end{abstract}", the text whole; perl 9 errors
+% expect:  0 errors; the output of the same document without the redefinition
+% status:  GREEN (FATENG)
+% row:     errors 0
+% row:     has `<abstract inlist="toc" name="Abstract" xml:id="abstract1"> <p>Abs.</p> </abstract>`
+% row:     has `<equation xml:id="S0.E1">`
+% row:     has `</enumerate> <p>After.</p>`
+\documentstyle{article}
+\makeatletter
+\def\end#1{\csname end#1\endcsname\@checkend{#1}%
+  \expandafter\endgroup\if@endpe\@doendpe\fi
+  \if@ignore \global\@ignorefalse \ignorespaces\fi}
+\makeatother
+\begin{document}
+\begin{abstract}
+Abs.
+\end{abstract}
+\begin{equation}a=b\end{equation}
+\begin{enumerate}\item x\end{enumerate}
+After.
+\end{document}

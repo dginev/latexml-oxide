@@ -1,0 +1,14 @@
+% `\vert` is LaTeX's `\delimiter"026A30C` (fontmath.ltx:469), never the character `|`: a paper that makes `|` math-active
+% and defines it by `\vert` (by hand, or with mathlig) gets the bar, not a loop.
+% witness: 2502.02508 (`\input{mathlig}`, `\mathlig{|}{\scond}`)
+% oracle: pdflatex: no error, the bar four times
+% engines: pdflatex
+% status: fixed
+% row: errors 0
+% row: count 1 `tex="x\,|\,y"`
+% row: count 4 `stretchy="false">|<`
+\documentclass{article}
+\begin{document}
+\mathcode`\|="8000 {\catcode`\|=13 \gdef|{\,\vert\,}}
+a $x|y$, $\vert x\vert$, $\DeclareRobustCommand{\scond}{\mathchoice{\vert}{\vert}{\vert}{\vert}}x\scond y$
+\end{document}

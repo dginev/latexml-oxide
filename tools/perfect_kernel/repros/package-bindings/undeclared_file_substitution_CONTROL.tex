@@ -1,0 +1,18 @@
+% mechanism: control of usepackage_honours_a_file_substitution: an undeclared substitution no longer counts, and
+%   `\IfFileExists` says so.
+% witness: synthetic
+% oracle:  pdflatex 0 `!`: "None"
+% engines: rust MAIN1453 0 errors; perl 0
+% expect:  0 errors
+% status:  GREEN (MAIN1453), a control
+% row:     errors 0
+% row:     has `<p>None</p>`
+\documentclass{article}
+\makeatletter
+\declare@file@substitution{mynames.sty}{multicol.sty}
+\undeclare@file@substitution{mynames.sty}
+\makeatother
+\IfFileExists{mynames.sty}{\usepackage{mynames}}{\newcommand\mine{None}}
+\begin{document}
+\mine
+\end{document}

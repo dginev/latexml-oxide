@@ -1644,8 +1644,8 @@ enum DefinitionNames {
   Def,
   /// `\edef`, `\xdef`: the name and the parameter text unexpanded; the body is expanded (§473 `scan_toks(true,true)`).
   Edef,
-  /// LaTeX's `\newcommand`, `\renewcommand`, `\providecommand`, `\DeclareRobustCommand` (`OptionalMatch:* DefToken
-  /// [Number][]{}`): the star, the name, both options and the body, macro arguments TeX reads unexpanded.
+  /// LaTeX's `\newcommand`, `\renewcommand`, `\providecommand`, `\DeclareRobustCommand`, met before expansion (a star
+  /// may follow) or as `\new@command`… after it: the name, both options and the body, read unexpanded.
   LatexDef,
   /// `\let`: a name, spaces, an optional `=` with one optional space, the target (§1221).
   Let,
@@ -1654,7 +1654,7 @@ enum DefinitionNames {
 }
 
 /// The names `token` reads as a definition primitive: its meaning's own name, so a `\let` copy of `\def` reads as
-/// `\def`, and a macro or an undefined name as none (one meaning lookup per token).
+/// `\def`, and a macro (but LaTeX's definers) or an undefined name as none (one meaning lookup per token).
 fn definition_reads_names(token: &Token) -> DefinitionNames {
   if !token.get_catcode().is_active_or_cs() {
     return DefinitionNames::None;
@@ -1663,7 +1663,7 @@ fn definition_reads_names(token: &Token) -> DefinitionNames {
     Some(Stored::Primitive(primitive)) => primitive.cs.with_cs_name(|name| match name {
       "\\def" | "\\gdef" => DefinitionNames::Def,
       "\\edef" | "\\xdef" => DefinitionNames::Edef,
-      "\\newcommand" | "\\renewcommand" | "\\providecommand" | "\\DeclareRobustCommand" => {
+      "\\new@command" | "\\renew@command" | "\\provide@command" | "\\declare@robustcommand" => {
         DefinitionNames::LatexDef
       },
       "\\chardef" | "\\mathchardef" | "\\countdef" | "\\dimendef" | "\\skipdef" | "\\muskipdef"
@@ -1672,6 +1672,12 @@ fn definition_reads_names(token: &Token) -> DefinitionNames {
       },
       "\\let" => DefinitionNames::Let,
       "\\read" | "\\readline" => DefinitionNames::ReadTo,
+      _ => DefinitionNames::None,
+    }),
+    Some(Stored::Expandable(expandable)) => expandable.cs.with_cs_name(|name| match name {
+      "\\newcommand" | "\\renewcommand" | "\\providecommand" | "\\DeclareRobustCommand" => {
+        DefinitionNames::LatexDef
+      },
       _ => DefinitionNames::None,
     }),
     _ => DefinitionNames::None,

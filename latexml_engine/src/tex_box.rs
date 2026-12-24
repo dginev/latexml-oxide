@@ -1299,8 +1299,10 @@ LoadDefinitions!({
   // {..}[..][..]{}`): one macro argument — braced, or a single token — digested
   // by the same live one-frame loop as `HBoxContents` (divergence #188). See
   // `read_box_arg_contents`.
-  // `HBoxArgContents:\lx@empty`: latex.ltx sets the argument as `\color@begingroup#2\color@endgroup` (16085-16087
-  // `\@begin@tempboxa`), so its last macro reads a token there, not the box's `}` (tex.web §395); the extra stands in.
+  // `HBoxArgContents:\lx@box@text@end`: latex.ltx sets the argument as `\color@begingroup#2\color@endgroup` (16085-16087
+  // `\@begin@tempboxa`), so its last macro reads a token there, not the box's `}` (tex.web §395), and an unbraced
+  // `\input` name ends there (§526; 1110.5495); the extra stands in: unexpandable, as `\color@endgroup` is, and empty.
+  DefPrimitive!("\\lx@box@text@end", { Ok(Vec::new()) });
   DefParameterType!(HBoxArgContents, sub[_inner, extra] {
     read_box_arg_contents(lookup_tokens("\\everyhbox"), extra.first()) },
   predigest => sub[arg] {

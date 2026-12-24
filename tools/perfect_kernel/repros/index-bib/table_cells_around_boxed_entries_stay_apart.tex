@@ -1,0 +1,20 @@
+% mechanism: bibitems_in_other_boxes, where some cells of the table hold no entry: opened, two cells are two words.
+% witness: synthetic (neighbour of astro-ph0006390)
+% oracle:  pdflatex 0 `!`: "[1] One" / "Papers   since 1990" / "[2] Two"
+% engines: rust MAIN1542 2 errors, the words apart; the first round of this batch "Paperssince 1990"
+% expect:  0 errors; the words apart, two entries
+% status:  GREEN (FATENG)
+% row:     errors 0
+% row:     has `>Papers</p> <p`
+% row:     has `>since 1990</p>`
+% row:     count 2 `<bibitem key=`
+\documentclass{article}
+\begin{document}
+\begin{thebibliography}{9}
+\begin{tabular}{p{5cm}p{5cm}}
+\bibitem{a} One & \\
+Papers & since 1990 \\
+\bibitem{b} Two & \\
+\end{tabular}
+\end{thebibliography}
+\end{document}

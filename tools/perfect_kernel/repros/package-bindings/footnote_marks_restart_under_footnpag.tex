@@ -1,0 +1,17 @@
+% mechanism: as footnote_marks_restart_under_makeperpage: footnpag.sty numbers from its `.fot` file; we have no pages.
+% witness: synthetic (neighbour of 1803.08102)
+% oracle:  pdflatex 0 `!`, 11 pages, one note marked "∗" on each
+% engines: rust MAIN1542 0 errors, the tenth mark "**"; the first round of this batch 10 errors
+% expect:  0 errors, 0 warnings; the tenth mark is the first again
+% status:  GREEN (FATENG)
+% requires: footnpag.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<note mark="*" role="footnote" xml:id="footnote10">`
+\documentclass{article}
+\usepackage{footnpag}
+\renewcommand\thefootnote{\fnsymbol{footnote}}
+\begin{document}
+\newcount\n
+\loop\ifnum\n<11 \advance\n1 T.\footnote{Note \the\n.}\newpage \repeat
+\end{document}

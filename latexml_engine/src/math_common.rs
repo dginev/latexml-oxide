@@ -1186,7 +1186,9 @@ LoadDefinitions!({
 
   // A macro in LaTeX (fontmath.ltx:469), so no `\ifx|` finds it: tikz's matrix library reads a cell that opens with a `|`
   // as `|options|` (2410.08677). Perl lets it to the character (math_common.pool.ltxml:628).
-  DefMacro!(T_CS!("\\vert"), None, T_OTHER!("|"), protected => true);
+  // Its body is a copy of the character: a `|` made math-active may itself be defined by `\vert` (2502.02508, mathlig).
+  Let!("\\lx@vert", T_OTHER!("|"));
+  DefMacro!(T_CS!("\\vert"), None, T_CS!("\\lx@vert"), protected => true);
   Let!("\\Vert", "\\|");
   //======================================================================
   // TeX Book, Appendix B. p. 360

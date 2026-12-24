@@ -2,7 +2,7 @@ use crate::prelude::*;
 
 #[rustfmt::skip]
 LoadDefinitions!({
-  for option in &["perpage", "para", "side", "ragged", "bottom",
+  for option in &["para", "side", "ragged", "bottom",
     "marginal", "flushmargin", "hang", "norule", "splitrule",
     "split", "multiple"] {
     DeclareOption!(option, None);
@@ -12,11 +12,11 @@ LoadDefinitions!({
   // package's own set is `lamport*` (:578-598 `\setfnsymbol{lamport*}`): sixteen symbols, then the counter error. Perl
   // declares both options as no-ops (footmisc.sty.ltxml:19-22), marks 1, 2, 3 where pdflatex prints "∗ † ‡"
   // (KNOWN_PERL_ERRORS #1057). Witness 1907.00006 (`[perpage,symbol*]`). Guard
-  // `perfect_kernel_batch78k::footmisc_symbol_marks_footnotes_with_symbols`. Residuals (KPE #1057): `symbol`'s
-  // `\fnsymbol` is the kernel's (sect08.rs, the radix form of latex.ltx's nine symbols), not this `\@fnsymbol`, so
-  // from mark 10 on it differs from footmisc's set ("∗∗" for "§§") and never raises the counter error; `perpage` is
-  // a no-op and the counter is never reset per page; `\DefineFNsymbols`/`\setfnsymbol` below are no-ops. Witness
+  // `perfect_kernel_batch78k::footmisc_symbol_marks_footnotes_with_symbols`. Residuals (KPE #1057):
+  // `\DefineFNsymbols`/`\setfnsymbol` below are no-ops. Witness
   // 0807.1434 (its `\setfnsymbol{numbers}` and `perpage`: "∗†", "††" where the PDF numbers each page's notes).
+  // footmisc.sty:328-330 `\MakePerPage{footnote}`, as our perpage.sty has it
+  DeclareOption!("perpage", r"\@addtoreset{footnote}{page}");
   DeclareOption!("symbol", r"\renewcommand\thefootnote{\fnsymbol{footnote}}");
   DeclareOption!("symbol*", r"\renewcommand\thefootnote{\@fnsymbol\c@footnote}\FN@robusttrue");
   RawTeX!(r"\newif\ifFN@robust \FN@robustfalse");

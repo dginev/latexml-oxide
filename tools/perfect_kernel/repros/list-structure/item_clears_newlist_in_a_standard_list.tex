@@ -1,0 +1,16 @@
+% mechanism: the silent half of item_clears_newlist_in_a_documents_own_trivlist: `\if@newlist` after an item's first text,
+%   where the document has set the flag as `\@trivlist` does.
+% witness: synthetic (neighbour of 1405.1881; 139 census papers use `\@newlisttrue`)
+% oracle:  pdflatex 0 `!`: "y old" / "After: old."
+% engines: rust MAIN1453 0 errors, "y NEW", "After: NEW."; perl the same
+% expect:  0 errors; the flag is false once the item has text, and stays false after the list (`\global`)
+% status:  GREEN (FATENG)
+% row:     errors 0
+% row:     has `y old`
+% row:     has `After: old.`
+\documentclass{article}
+\makeatletter
+\begin{document}
+\begin{itemize}\global\@newlisttrue\item y \if@newlist NEW\else old\fi\end{itemize}
+After: \if@newlist NEW\else old\fi.
+\end{document}

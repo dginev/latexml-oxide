@@ -1,0 +1,28 @@
+% mechanism: as end_redefined_with_the_kernels_old_body under `\documentclass`, written with other spacing and a local
+%   `\@ignorefalse`, over a float, a table, a verbatim and a list.
+% witness: synthetic (neighbour of 1405.1881)
+% oracle:  pdflatex 0 `!`: "Figure 1: Cap.", "cell", "v", "• y", "mid", "After."
+% engines: rust MAIN1453 6 errors "\begin{document} … ended by \end{figure}", the text whole; perl 11 errors
+% expect:  0 errors; the output of the same document without the redefinition
+% status:  GREEN (FATENG)
+% row:     errors 0
+% row:     has `<caption><tag close=": ">Figure 1</tag>Cap.</caption> </figure>`
+% row:     has `<verbatim font="typewriter"> v </verbatim>`
+% row:     has `</itemize> <p align="center">mid</p> <p>After.</p>`
+\documentclass{article}
+\makeatletter
+\def\end#1{%
+  \csname end#1\endcsname\@checkend{#1}%
+  \expandafter\endgroup\if@endpe\@doendpe\fi
+  \if@ignore\@ignorefalse\ignorespaces\fi}
+\makeatother
+\begin{document}
+\begin{figure}X\caption{Cap.}\end{figure}
+\begin{tabular}{c}cell\end{tabular}
+\begin{verbatim}
+v
+\end{verbatim}
+\begin{itemize}\item y\end{itemize}
+\begin{center}mid\end{center}
+After.
+\end{document}

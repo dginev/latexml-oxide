@@ -5,7 +5,7 @@
 
 use latexml_core::binding::counter::dialect::{label_can_act, make_tags_for};
 
-use super::{bibcite_store, *};
+use super::{bibcite_store, boxed_entries, *};
 use crate::text_box_args::text_box_properties;
 
 #[rustfmt::skip]
@@ -480,6 +480,7 @@ pub(crate) fn load() -> Result<()> {
     // restored all three, and an `\endthebibliography` reached with no arming
     // at all would otherwise copy an UNDEFINED `\save@par` onto `\par`.
     after_digest => sub[_whatsit] {
+      boxed_entries::unbox_entries();
       if x_equals(&T_CS!("\\bibitem"), &T_CS!("\\restoring@bibitem")) {
         Let!("\\bibitem", "\\save@bibitem");
         Let!("\\par", "\\save@par");

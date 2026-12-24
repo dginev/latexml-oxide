@@ -76,7 +76,7 @@ LoadDefinitions!({
   // the job's file (makron.sty:61, arXiv 1611.01359).
   DefPrimitive!("\\CatchFile@CheckFileExists{}", sub[(path)] {
     let name = expand_as_file_name(path)?.to_string();
-    let name = substitute_file_request(&name).unwrap_or(name);
+    let name = substitute_file_request(&name)?.unwrap_or(name);
     match find_file(&name, None) {
       Some(found) => {
         def_macro(T_CS!("\\CatchFile@File"), None, Tokens::new(ExplodeText!(found)), None)?;

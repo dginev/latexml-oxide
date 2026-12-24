@@ -1,0 +1,21 @@
+% mechanism: the peek for `\omit` at the head of a cell is right to expand macros (tex.web §785 `get_x_token` in `align_peek`): `\multicolumn` and `\hline` are
+%   found inside an author's macro, and a macro that starts with `\ifmmode` is read before the template's `$`, so it takes its text branch even in an array. The fix belongs
+%   in `\array`'s body; a peek that stops at every macro, or knows a list of names, breaks these.
+% witness: 1911.00268 and any paper with `\newcommand\mc{\multicolumn…}`, `\newcommand\Y{\ifmmode…}`
+% oracle:  pdflatex 0 `!`: "m", a rule, "t b"
+% engines: rust MAIN1471 the same
+% expect:  green today, stays green
+% status:  GREEN (MAIN1471), a control
+% row:     errors 0
+% row:     warnings 0
+% row:     count 2 `colspan="2"`
+% row:     has `>t</XMTok>`
+% row:     lacks `>q</XMTok>`
+\documentclass{article}
+\newcommand\mc{\multicolumn{2}{c}{m}}
+\newcommand\hl{\hline}
+\newcommand\yy{\ifmmode q\else t\fi}
+\begin{document}
+$\begin{array}{cc}\mc\\ \hl \yy&b\end{array}$
+\begin{tabular}{cc}\mc\\ \hl \yy&b\end{tabular}
+\end{document}

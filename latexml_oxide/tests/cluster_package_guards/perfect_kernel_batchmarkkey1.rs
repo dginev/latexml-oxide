@@ -601,6 +601,8 @@ fn the_mark_components_only_shrink() {
     "lx_frontmatter_requested_marks",
     "lx_late_abstract_mark_pending",
     "lx_late_abstract_marks",
+    // (FATENG: a note's mark reached `\@ctrerr`; set and cleared while the one mark is made, `note_step::one_mark`)
+    "lx_note_mark_past_the_table",
     // (MANYFOOT2: the series a note begins in, spent by the next note, latex_constructs `take_note_series`)
     "lx_note_series",
     "lx_store_label_noted_",

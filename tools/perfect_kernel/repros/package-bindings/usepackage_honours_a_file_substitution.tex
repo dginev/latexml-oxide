@@ -1,0 +1,25 @@
+% mechanism: `\declare@file@substitution{A}{B}` (latex.ltx, ltfiles) serves `\usepackage` through `\@onefilewithoptions`
+%   (latex.ltx:18740, its first line); content.rs looks only for A. First a file of the author's, then a package with a binding.
+% witness: 2610.38972
+% oracle:  pdflatex 0 `!`: "Mine" / "In columns."
+% engines: rust MAIN1453 2 errors (`\mine`, {multicols} undefined), 2 warnings (missing_file); perl 2 errors
+% expect:  0 errors, 0 warnings; the substitutes read: the macro prints, the text stands in two columns
+% status:  GREEN (FATENG)
+% row:     errors 0
+% row:     has `<p>Mine</p>`
+% row:     has `<pagination role="start_2_columns"/>`
+% row:     has `<p>In columns.</p>`
+\begin{filecontents*}[overwrite]{mynames-real.sty}
+\newcommand\mine{Mine}
+\end{filecontents*}
+\documentclass{article}
+\makeatletter
+\declare@file@substitution{mynames.sty}{mynames-real.sty}
+\declare@file@substitution{nosuchpkg.sty}{multicol.sty}
+\makeatother
+\usepackage{mynames}
+\RequirePackage{nosuchpkg}
+\begin{document}
+\mine
+\begin{multicols}{2}In columns.\end{multicols}
+\end{document}

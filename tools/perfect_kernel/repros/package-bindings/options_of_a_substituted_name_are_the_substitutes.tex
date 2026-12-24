@@ -1,0 +1,30 @@
+% mechanism: `\PassOptionsToPackage` stores the options of a name that has a substitute as the substitute's, and lets the old name's list be that one
+%   (latex.ltx:18509-18519 `\@pass@ptions`); so `\@ifpackagewith` and `\@ifclasswith` answer for both names.
+% witness: synthetic (neighbour of 2610.38972, 2405.03767)
+% oracle:  pdflatex 0 `!`: "(1) a" (the number on the left), "OPT YYN YYY"
+% engines: rust MAIN1542 2 errors; the first round of this batch "NOOPT", "YNN", the number on the right
+% expect:  as TeX
+% status:  GREEN (FATENG)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<p>OPT YYN YYY</p>`
+% row:     has ` class="ltx_leqno"`
+\begin{filecontents*}[overwrite]{optsubst.sty}
+\ProvidesPackage{optsubst}
+\newcommand\Q{NOOPT}
+\DeclareOption{o}{\def\Q{OPT}}\ProcessOptions
+\end{filecontents*}
+\makeatletter
+\declare@file@substitution{oldcls.cls}{article.cls}
+\declare@file@substitution{oldpkg.sty}{optsubst.sty}
+\makeatother
+\PassOptionsToClass{leqno}{oldcls}
+\PassOptionsToPackage{o}{oldpkg}
+\documentclass[12pt]{oldcls}
+\usepackage{oldpkg}
+\begin{document}
+\begin{equation}a\end{equation}
+\makeatletter
+\Q{} \@ifpackagewith{optsubst}{o}{Y}{N}\@ifpackagewith{oldpkg}{o}{Y}{N}\@ifpackagewith{oldpkg}{z}{Y}{N}
+\@ifclassloaded{oldcls}{Y}{N}\@ifclassloaded{article}{Y}{N}\@ifclasswith{oldcls}{leqno}{Y}{N}
+\end{document}

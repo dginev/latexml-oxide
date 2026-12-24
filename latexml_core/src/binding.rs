@@ -6,6 +6,7 @@ pub mod virtual_files;
 #[macro_use]
 pub mod def;
 pub mod counter;
+pub mod file_substitution;
 pub mod kernel_autoload;
 pub mod load_once;
 pub mod own_file;

@@ -1,0 +1,22 @@
+% mechanism: as bibitem_in_a_minipage with two entries in one box: here the output is wrong as well, the second entry is
+%   nested in the first one's text (`bibblock`).
+% witness: synthetic (neighbour of 2108.09224)
+% oracle:  pdflatex 0 `!`: "[1] First …", "[2] Second …", "[3] Third."
+% engines: rust MAIN1453 2 errors (as bibitem_in_a_minipage), entry b inside entry a; perl 3 errors, the same nesting
+% expect:  0 errors; three entries side by side
+% status:  GREEN (FATENG)
+% row:     errors 0
+% row:     has `Title one. </bibblock> </bibitem> <bibitem key="b" xml:id="bib.bib2">`
+% row:     has `Title two. </bibblock> </bibitem> <bibitem key="c" xml:id="bib.bib3">`
+% row:     lacks `</bibitem></bibblock>`
+\documentclass{article}
+\begin{document}
+See \cite{a}, \cite{b} and \cite{c}.
+\begin{thebibliography}{9}
+\begin{minipage}{\linewidth}
+\bibitem{a} First Author, Title one.
+\bibitem{b} Second Author, Title two.
+\end{minipage}
+\bibitem{c} Third.
+\end{thebibliography}
+\end{document}

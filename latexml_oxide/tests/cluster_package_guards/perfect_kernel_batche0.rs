@@ -3518,7 +3518,8 @@ const KERNEL_TOKEN_SPELLINGS: &[(&str, usize)] = &[
   // (C1BYTEACTIVE +1: `utf8_c1_byte_is_owned` compares a C1 character's meaning with the one utf8.def installed, a
   // meaning read: the document's own definition keeps its byte active)
   ("latexml_core/src/mouth.rs", 52),
-  ("latexml_core/src/parameter.rs", 34),
+  // (FATENG, 34 -> 35: LaTeX's definers, macros now, are told by their definition's own name, as `\def` and `\let` are)
+  ("latexml_core/src/parameter.rs", 35),
   ("latexml_core/src/rewrite/declare.rs", 7),
   // (PRESBX +2: `note_redefined` records the file whose load made a refused definition, `\@currname.\@currext`, as
   // LaTeX names it; a read of LaTeX's own record, no decision on a spelling)
@@ -3550,7 +3551,9 @@ const KERNEL_TOKEN_SPELLINGS: &[(&str, usize)] = &[
   // finds the call's fifth group by catcode and reads the binding's meaning; the marker it writes is its own token)
   // (COVERCREATOR, 192 -> 191: `setter_as_copied` names one replay macro less)
   // (LABELCLASS, 191 -> 192: a copy's refused `\\newcommand\\appendix` is kept if its body holds no parameter token)
-  ("latexml_core/src/state.rs", 192),
+  // (FATENG r2, 192 -> 193: `drop_heading_wrapper` looks up the heading's meaning and that of its `\\lx@kernel@` name;
+  // `forget_refused_heading`, which looked up one, is gone)
+  ("latexml_core/src/state.rs", 193),
   // (HANDBACKBLOCK, 84 -> 85: a salvaged box is a paragraph end by the definition that built it, `\lx@normal@par`, as
   // `is_list_tail_transparent` reads it; no token is read)
   // (HANDBACKBLOCK round 1, 85 -> 86: the text a `$` opened in math is known the same way, by its definition,
@@ -3630,6 +3633,8 @@ const KERNEL_TOKEN_SPELLINGS: &[(&str, usize)] = &[
   // (BIBCITESTORE round 2, 33 -> 36: the commands that read a counter are told by meaning, from a table of names; an
   // active character is told by its catcode)
   ("latexml_engine/src/latex_constructs/bibcite_store.rs", 36),
+  // (FATENG: which constructor made a box already digested; no token is read. Round 1, 2 -> 3: `\marginpar`'s)
+  ("latexml_engine/src/latex_constructs/boxed_entries.rs", 3),
   // (LABELCLASS: whether the appendices are open and whether `\\the<unit>` is still the class's, both by meaning, `x_equals`)
   ("latexml_engine/src/latex_constructs/copy_appendix.rs", 2),
   // (NUMBERS r1: the reader of a refused heading definition takes arguments as tex.web §392-393 does, by catcode; what it
@@ -3648,6 +3653,8 @@ const KERNEL_TOKEN_SPELLINGS: &[(&str, usize)] = &[
   // (FRACFOLD r2, 228 -> 229: `sets_text` asks whether a digested box's text is empty, no token)
   // (FLOATCAPS, 229 -> 226: the captions' numbers moved to float_captions.rs)
   ("latexml_engine/src/latex_constructs/mod.rs", 226),
+  // (FATENG: `\@ctrerr`'s meaning put aside and back, `\footnoterule`'s compared, `footnote` found in `\cl@page`)
+  ("latexml_engine/src/latex_constructs/note_step.rs", 3),
   ("latexml_engine/src/latex_constructs/picture_lets.rs", 1),
   // (ENDXREDEF, 8 -> 9: `FLOAT_CLOSERS`, the closers a raw `\endX` names, by name as the let reroutes the name)
   ("latexml_engine/src/latex_constructs/sect01.rs", 9),
@@ -3692,7 +3699,8 @@ const KERNEL_TOKEN_SPELLINGS: &[(&str, usize)] = &[
   // no document token has)
   // (SYMFAMILY, 64 kept: `\sym<font>`'s meaning is read in symbol_fonts.rs, and `\DeclareMathSymbol` tells a character
   // from a control sequence, latex.ltx:13479)
-  ("latexml_engine/src/latex_constructs/sect08.rs", 64),
+  // (FATENG, 64 -> 65: `\@star@or@long` reads its star, as `\@ifstar` in sect13.rs does)
+  ("latexml_engine/src/latex_constructs/sect08.rs", 65),
   ("latexml_engine/src/latex_constructs/sect09.rs", 1),
   ("latexml_engine/src/latex_constructs/sect10.rs", 3),
   // (JOVCITEBCA r2, 28 -> 29: `label_macros_from_refused_cite`'s head test, `has_meaning`; a definedness test reads the

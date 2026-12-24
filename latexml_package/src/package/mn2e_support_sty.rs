@@ -358,3 +358,32 @@ LoadDefinitions!({
  \renewcommand\theequation{\thesection\arabic{equation}}%
  \renewcommand\thefigure{\thesection\@arabic\c@figure}\renewcommand\thetable{\thesection\@arabic\c@table}}");
 });
+
+/// The footnotes of mn2e.cls (:1239-1259) and mnras.cls: marked in the class's own `\@fnsymbol`, ⋆ † ‡ § ¶ ‖ ⋆⋆ …, up to
+/// the first `\section`, whose `\fixfootnotes` (mn2e.cls:609) numbers them from 1 (1506.01031, 1801.10166, 0705.0429).
+/// Perl's bindings keep arabic marks.
+pub(crate) fn declare_notes_by_symbol() -> Result<()> {
+  // (the glyphs in text as the kernel's `\@fnsymbol` sets them, sect08.rs, so a note's `mark` is the character)
+  DefPrimitive!("\\lx@mnras@star", "\u{22C6}");
+  RawTeX!(
+    r"\def\@fnsymbol#1{\ifcase#1\or\TextOrMath\lx@mnras@star\star\or\TextOrMath\textdagger\dagger
+\or\TextOrMath\textdaggerdbl\ddagger\or\TextOrMath\textsection\mathsection\or\TextOrMath\textparagraph\mathparagraph
+\or\TextOrMath\textbardbl\|\or\TextOrMath{\lx@mnras@star\lx@mnras@star}{\star\star}\or
+\TextOrMath{\textdagger\textdagger}{\dagger\dagger}\or\TextOrMath{\textdaggerdbl\textdaggerdbl}{\ddagger\ddagger}\or
+\TextOrMath{\textsection\textsection}{\mathsection\mathsection}\or
+\TextOrMath{\textparagraph\textparagraph}{\mathparagraph\mathparagraph}\or\TextOrMath{\textbardbl\textbardbl}{\|\|}\else
+***\fi}
+\renewcommand\thefootnote{\fnsymbol{footnote}}
+\def\fixfootnotes{\renewcommand\thefootnote{\arabic{footnote}}\setcounter{footnote}{0}}
+\newif\if@firstsection\@firstsectiontrue
+\let\lx@mnras@section\section
+\def\section{\if@firstsection\fixfootnotes\@firstsectionfalse\fi\lx@mnras@section}"
+  );
+  // The `\maketitle` (mnras.cls:1055-1071, mn2e.cls:926-942) prints the `\thefootnote` in force, the title hook (`latex_constructs::
+  // TITLE_THEFOOTNOTE`): "Ann Able⋆", a name's `\footnotemark[2]` and its `\footnotetext[2]` after it "†" (2509.04573's
+  // `\footnotemark[3]` "‡"), a preamble's `\arabic` "1", footmisc's "∗" (1905.08754); with no `\maketitle`, none
+  // (pdflatex prints no title). Its `\thanks` is LaTeX's, and its `\maketitle` does not set the counter back, so a
+  // note before the first `\section` counts on: ⋆ for the title, † next.
+  engine::latex_constructs::declare_title_marks_in_force()?;
+  engine::latex_constructs::declare_title_footnote_counting(false)
+}

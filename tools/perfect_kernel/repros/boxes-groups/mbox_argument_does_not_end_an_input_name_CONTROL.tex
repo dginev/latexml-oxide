@@ -1,0 +1,17 @@
+% mechanism: control of raisebox_argument_ends_an_input_name: `\mbox{\input f}` is `\hbox{…}` with the `}` next, which TeX
+%   takes into the name (tex.web §526), so TeX stops: File `f}' not found.
+% witness: synthetic
+% oracle:  pdflatex 3 `!`, no page: "File `fig.pstex_t}' not found."
+% engines: rust MAIN1453 3 errors (missing_file:fig.pstex_t}); perl (the file on disk) 0 errors, "Inserted. after."
+% expect:  an Error naming the file; today's count of 3 (the name, then the two frames left open) is no aim in itself
+% status:  CONTROL (MAIN1453)
+% row:     errors 3
+% row:     warnings 1
+% row:     lacks `Inserted.`
+\begin{filecontents*}[overwrite]{fig.pstex_t}
+Inserted.
+\end{filecontents*}
+\documentclass{article}
+\begin{document}
+\mbox{\input fig.pstex_t} after.
+\end{document}

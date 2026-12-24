@@ -1,0 +1,16 @@
+% mechanism: a_file_substitution_loop_is_an_error, at `\documentclass`.
+% witness: synthetic (neighbour of 2405.03767)
+% oracle:  pdflatex 8 `!`: "File loop! report.cls replaced by article.cls", no class read; a page: "x"
+% engines: the first round of this batch: a crash by stack overflow; rust MAIN1542 0 errors
+% expect:  1 error; the request's own class is read
+% status:  GREEN (FATENG)
+% row:     errors 1
+% row:     has `<p>x</p>`
+\makeatletter
+\declare@file@substitution{article.cls}{report.cls}
+\declare@file@substitution{report.cls}{article.cls}
+\makeatother
+\documentclass{article}
+\begin{document}
+x
+\end{document}

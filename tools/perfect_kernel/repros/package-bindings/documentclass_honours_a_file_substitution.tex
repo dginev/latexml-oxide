@@ -1,0 +1,19 @@
+% mechanism: as usepackage_honours_a_file_substitution, for `\documentclass`: the unknown name falls back to OmniBus
+%   with a missing_file Warning, and report.cls is never loaded.
+% witness: synthetic (neighbour of 2610.38972)
+% oracle:  pdflatex 0 `!`: "Chapter 1 / First / Text."
+% engines: rust MAIN1453 0 errors, 1 warning (missing_file, OmniBus); perl 0 errors, OmniBus, "Chapter 0"
+% expect:  0 errors, 0 warnings (the row that is red); the chapter, and report.cls's style sheet
+% status:  GREEN (FATENG)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<resource src="ltx-report.css" type="text/css"/>`
+% row:     has `<title><tag close=" ">Chapter 1</tag>First</title>`
+\makeatletter
+\declare@file@substitution{nosuchclass.cls}{report.cls}
+\makeatother
+\documentclass[a4paper]{nosuchclass}
+\begin{document}
+\chapter{First}
+Text.
+\end{document}

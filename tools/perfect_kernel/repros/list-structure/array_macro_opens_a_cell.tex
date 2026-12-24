@@ -1,0 +1,16 @@
+% mechanism: `\array`, the macro, is the first thing in a cell. The look for `\omit` there expands macros (tex.web §785)
+%   before the template's `$`; latex.ltx:16550's `\array` opens with an assignment, which ends that look.
+% witness: 1911.00268
+% oracle:  pdflatex 0 `!`: three displays, each with its inner array
+% engines: rust MAIN1542 3 errors "Missing $ inserted"
+% expect:  0 errors; the inner arrays are math
+% status:  GREEN (FATENG)
+% row:     errors 0
+% row:     count 6 `<XMArray `
+\documentclass{article}
+\usepackage{amsmath}
+\begin{document}
+\[\begin{array}{c} \array{cc} B & D \\ C & E\endarray \\ y\end{array}\]
+\[\begin{gathered} \array{cc} F & G \\ H & I\endarray \\ z\end{gathered}\]
+\[\begin{array}{c} \array{cc} K \endarray\end{array}\]
+\end{document}

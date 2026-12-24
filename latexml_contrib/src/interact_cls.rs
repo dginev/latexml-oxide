@@ -6,6 +6,8 @@ use crate::and_by_meaning::and_runs;
 
 LoadDefinitions!({
   LoadClass!("OmniBus");
+  // interact.cls:261
+  latexml_package::engine::latex_constructs::declare_body_notes_in_arabic()?;
   RequirePackage!("amsmath");
   RequirePackage!("amsthm");
   RequirePackage!("amssymb");

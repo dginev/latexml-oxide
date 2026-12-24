@@ -1,0 +1,28 @@
+% mechanism: `\newcommand` and its kin are latex.ltx's macros `\@star@or@long\new@command` … (:1237, :1286), so one expansion gives those tokens and the
+%   star is read, and `\l@ngrel@x` set, by commands the document runs. Read at expansion instead, a stored or patched definer lost its star, `\endgroup`
+%   undid the prefix, and `\global` went to the definition where TeX gives it to the prefix's `\let`.
+% witness: synthetic
+% oracle:  pdflatex 0 `!`: "one two undef; [c d]; [ok]; [e]; [f]; pre."
+% engines: rust MAIN1542 0 errors, "one one def", "fail"; the round before this 5 errors, the definers read as closures; perl 0 errors, "one one def", "fail"
+% expect:  0 errors
+% status:  GREEN (FATENG)
+% row:     errors 0
+% row:     has `<p>one two undef; ok.</p>`
+% row:     has `<p>[c</p>`
+% row:     has `<p>d]; [e]; [f]; pre.</p>`
+\documentclass{article}
+\usepackage{etoolbox}
+\makeatletter
+\patchcmd{\newcommand}{\new@command}{\count@=7 \new@command}{\def\patched{ok}}{\def\patched{fail}}
+\pretocmd{\providecommand}{\gdef\seen{pre}}{}{\def\seen{fail}}
+\expandafter\def\expandafter\stored\expandafter{\renewcommand}
+\makeatother
+\begin{document}
+{\global\newcommand\y{one}\y} {\global\newcommand\y{two}\y} \ifdefined\y def\else undef\fi; \patched.
+
+\makeatletter\let\l@ngrel@x\relax\makeatother
+\begingroup\expandafter\endgroup\newcommand\foo[1]{[#1]}%
+\foo{c
+
+d}; \stored*\foo[1]{[#1]}\foo e; \providecommand*\bar[1]{}\providecommand*\baz[1]{[#1]}\baz f; \seen.
+\end{document}

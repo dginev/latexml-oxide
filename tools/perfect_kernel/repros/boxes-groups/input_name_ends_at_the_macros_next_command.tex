@@ -1,0 +1,32 @@
+% mechanism: "an unbraced `\input` name ends at `}` as in tex.web §526" is not TeX's rule. §526 (tex.web:10210) stops at `cur_cmd>other_char`, a control
+%   sequence, or a space; `}` is a character of the name: `\hbox{\input f}`, `\mbox`, `\makebox`, `\fbox`, `\colorbox`, `\scalebox`, `\rightline`, `{\input f}` all end in
+%   "I can't find file `f}'". `\raisebox`, `\parbox`, `\makebox[…]`, `\framebox[…]`, `\centerline`, `\leftline`, `\resizebox` work because their body has a command after
+%   `#1` (`\hss`, latex.ltx's `\@@line{\hss#1\hss}`). Give the readers that stand for these macros an end after the argument; do not let `}` end every name.
+% witness: 1110.5495; 1710.07993, 1803.05754, 2107.12972, 2507.19177 (`\centerline{\resizebox{…}{!}{\input<line end>#1.pstex_t}}`)
+% oracle:  pdflatex 0 `!`: "a IN b", "c IN d", "e IN f", "g IN h", each IN in its box
+% engines: rust MAIN1471: 5 errors, at `\framebox[…]`, `\centerline`, `\leftline` ("Can't find TeX file attin}"), the text after the framebox swallowed
+% expect:  0 errors, the file read, the text after each box outside it
+% status:  GREEN (FATENG)
+% row:     errors 0
+% row:     warnings 0
+% row:     count 4 `IN`
+% row:     has `<p class="ltx_align_center">IN</p> <p>d.</p>`
+% row:     has `<p class="ltx_align_left">IN</p> <p>f.</p>`
+% row:     has `width="28.5pt">IN </text> b.</p>`
+% row:     has `h.</p>`
+\begin{filecontents*}[overwrite]{attin.tex}
+IN
+\end{filecontents*}
+\documentclass{article}
+\usepackage{graphicx}
+\newcommand\fig[1]{\resizebox{1cm}{!}{\input
+#1.tex}}
+\begin{document}
+a \framebox[1cm]{\input attin} b.
+
+\centerline{\input attin} d.
+
+\leftline{\input attin} f.
+
+g \fig{attin} h.
+\end{document}

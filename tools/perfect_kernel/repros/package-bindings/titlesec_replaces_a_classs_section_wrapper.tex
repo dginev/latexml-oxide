@@ -1,0 +1,21 @@
+% mechanism: titlesec's load gives `\section` … `\subparagraph` definitions of its own (titlesec.sty:1640-1682), so what a class wrapped round them is gone:
+%   mn2e.cls:609 and mnras.cls run `\fixfootnotes` there, which numbers the notes from the first section on.
+% witness: 1903.10110, 2606.20355, 2111.00583
+% oracle:  pdflatex 0 `!` (the class from arXiv): ⋆ † ‡ §
+% engines: rust MAIN1542 marks "\mbox{{$*$}}", "\mbox{{$†$}}"… where the class file stands beside the paper; the round before this ⋆ 1 2 3; perl 1 2 3 4
+% expect:  0 errors; the notes keep their symbols
+% status:  GREEN (FATENG)
+% row:     errors 0
+% row:     has `<note mark="⋆" role="footnote"`
+% row:     has `<note mark="†" role="footnote"`
+% row:     has `<note mark="‡" role="footnote"`
+% row:     has `<note mark="§" role="footnote"`
+\documentclass{mn2e}
+\usepackage{titlesec}
+\begin{document}
+P.\footnote{Pre.}
+\section{One}
+A.\footnote{One.} B.\footnote{Two.}
+\subsection{Two}
+C.\footnote{Three.}
+\end{document}

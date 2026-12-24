@@ -1,0 +1,26 @@
+% mechanism: `\bibitem` stands in more boxes than a minipage: a `\parbox`, a `{center}`, a framed minipage, the cells of a `{tabular}`. Admitting `ltx:bibitem`
+%   in `_CaptureBlock_` alone leaves "isn't allowed in <ltx:block>" and "in <ltx:bibblock>", nests the entries, and in the table makes one without a key.
+% witness: astro-ph0006390 (a `{tabular}{ll}` of two minipages holding `\item`s, 8 Errors), 2208.06233 (`\parbox{0.43\textwidth}{\bibitem…}` each entry), 2108.09224 and
+%   2203.08105 (minipage), 1412.2719 (`{small}`, right today). 4 of 14,000 papers
+% oracle:  pdflatex 0 `!`: [1] One [2] Two [3] Three [4] Four [5] Five
+% engines: rust MAIN1471 "Error:malformed:ltx:bibitem", an extra `<bibitem>` without key
+% expect:  0 errors, five entries side by side in the list
+% status:  GREEN (FATENG)
+% row:     errors 0
+% row:     warnings 0
+% row:     count 5 `<bibitem `
+% row:     count 5 `<bibitem key=`
+% row:     has `One </bibblock> </bibitem> <bibitem key="b"`
+% row:     has `Three </bibblock> </bibitem> <bibitem key="d"`
+% row:     has `Four </bibblock> </bibitem> <bibitem key="e"`
+\documentclass{article}
+\begin{document}
+\begin{thebibliography}{9}
+\parbox{5cm}{\bibitem{a} One}
+\parbox{5cm}{\bibitem{b} Two}
+\fbox{\begin{minipage}{5cm}\bibitem{c} Three\end{minipage}}
+\begin{tabular}{p{4cm}p{4cm}}
+\bibitem{d} Four & \bibitem{e} Five
+\end{tabular}
+\end{thebibliography}
+\end{document}
