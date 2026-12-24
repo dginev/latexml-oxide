@@ -3377,9 +3377,10 @@ fn item_atom_type(root: &NodeData, path: &[usize]) -> &'static str {
   {
     return "Ord";
   }
-  // Text that begins with its own space is spaced already: siunitx's `\,` of `15\,m`, its ` to ` (2603.08366).
+  // Text that begins with its own space is spaced already: siunitx's `\,` of `15\,m`, its ` to ` (2603.08366). A plain
+  // space there is layout before a box, which no browser shows.
   let text = get_node_text(node);
-  if tag == "m:mtext" && text.starts_with(char::is_whitespace) {
+  if tag == "m:mtext" && text.starts_with(|c: char| c.is_whitespace() && !c.is_ascii()) {
     return "Ord";
   }
   m_atom_type(tag).unwrap_or_else(|| match role_to_atom_type(&role) {
