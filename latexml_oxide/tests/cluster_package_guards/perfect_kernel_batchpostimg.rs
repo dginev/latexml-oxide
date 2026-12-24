@@ -384,11 +384,18 @@ fn an_svg_stand_in_stays_an_svg() {
   );
 }
 
-/// `\pgfimage{x}` takes the file pdfTeX's pgf driver takes (pgfsys-pdftex.def:51): the pdf before the png.
+/// `\pgfimage{x}` takes the file pdfTeX's pgf driver takes (pgfsys-pdftex.def:51): the pdf, twice as wide as high, before
+/// the png. (Where neither mutool nor pdftocairo is installed the pdf is drawn as pixels, with a Warning.)
 #[test]
 fn pgfimage_takes_pgfs_order() {
   let page = page_of("pgfimage_takes_pgfs_order.tex");
-  assert_eq!(page.counts, (0, 0), "{}", page.log);
+  assert_eq!(page.counts.0, 0, "{}", page.log);
   assert_eq!(page.sizes, ["W=60.225pt"]);
-  assert_eq!(page.images, ["pgf_order.svg 114 57"]);
+  let [image] = page.images.as_slice() else {
+    panic!("one image: {:?}", page.images);
+  };
+  assert!(
+    ["pgf_order.svg 114 57", "pgf_order.png 114 57"].contains(&image.as_str()),
+    "{image}"
+  );
 }
