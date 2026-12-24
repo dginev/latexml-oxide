@@ -135,6 +135,7 @@ LoadDefinitions!({
       reset.filter(|t| !t.is_empty()),
       Some(Tokens::new(body)),
     )?;
+    thmt_newtheorem_postdefinition()?;
     // As the kernel's `\newtheorem`.
     assign_register("\\thm@prework",
       RegisterValue::Tokens(Tokens!()), None, vec![])?;
@@ -173,7 +174,7 @@ LoadDefinitions!({
   });
 
   // (theorem.sty:114 `\gdef\@thm#1#2`, over an amsthm loaded before it)
-  RawTeX!(r"\@ifundefined{lx@amsthm@kernel@thm}{}{\global\let\@thm\lx@amsthm@kernel@thm}");
+  RawTeX!(r"\@ifundefined{lx@amsthm@kernel@thm}{}{\global\let\@thm\lx@amsthm@kernel@thm}\global\let\lx@amsthm@begin@style\relax");
 
   RawTeX!(r"\lx@theorem@newtheoremstyle{plain}{\itshape}{\lx@makerunin}{N}");
   RawTeX!(r"\lx@theorem@newtheoremstyle{break}{\slshape}{}{N}");

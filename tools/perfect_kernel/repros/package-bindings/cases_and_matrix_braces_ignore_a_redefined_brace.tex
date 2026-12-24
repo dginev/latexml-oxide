@@ -1,0 +1,20 @@
+% witness: 1903.05518 (the silent form)
+% oracle:  pdflatex 0 errors: braces on all seven, no angle bracket
+% engines: rust MAIN1453 0 errors, silently wrong: ⟨ and ⟩ on all seven; perl the same
+% expect:  0 errors, 0 warnings; 5 left and 5 right braces (amsmath.sty:1099,1123; mathtools.sty:1026-1055,1098)
+% row:     errors 0
+% row:     count 5 `role="OPEN" stretchy="true">{</XMTok>`
+% row:     count 5 `role="CLOSE" stretchy="true">}</XMTok>`
+% row:     lacks `⟨`
+% row:     lacks `⟩`
+% status:  GREEN
+\documentclass{article}
+\usepackage{amsmath,mathtools}
+\renewcommand\{{\langle}
+\renewcommand\}{\rangle}
+\begin{document}
+\[ \begin{cases} 1 & a \end{cases} \begin{dcases} 2 & a \end{dcases} \]
+\[ \begin{rcases} 3 & a \end{rcases} \begin{drcases*} 4 & a \end{drcases*} \]
+\[ \begin{Bmatrix} 5 & a \end{Bmatrix} \begin{Bmatrix*}[r] 6 & a \end{Bmatrix*} \]
+\[ \begin{Bsmallmatrix} 7 & a \end{Bsmallmatrix} \]
+\end{document}

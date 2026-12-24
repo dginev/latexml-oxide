@@ -1,0 +1,13 @@
+% witness: 2102.05545 (\input{pgfutil-common} in the preamble, then names with @)
+% oracle:  pdflatex 0 errors: "(xx), at 11."
+% engines: rust MAIN1453 1 error (misdefined:#), "bar[1](#1) @@barxx, at 12."; perl the same
+% expect:  0 errors, 0 warnings; @ stays a letter after the file (pgfutil-common.tex:27 sets it and never undoes it)
+% row:     errors 0
+% row:     has `(xx), at 11.`
+% status:  GREEN
+\documentclass{article}
+\input{pgfutil-common}
+\newcommand{\foo@bar}[1]{(#1)}
+\begin{document}
+\foo@bar{xx}, at \the\catcode`\@.
+\end{document}

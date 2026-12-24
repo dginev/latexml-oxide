@@ -1,0 +1,16 @@
+% witness: 2304.13001 (\leavespergathering{4} in a memoir preamble)
+% oracle:  pdflatex 0 errors: "Text.", padded to 8 pages, seven of them empty
+% engines: rust MAIN1453 Fatal:Stomach:Recursion (a window of 6 boxes repeated), no XML; perl no memoir binding (87
+%          errors, then past 100 s)
+% expect:  0 errors, 1 warning (our standing one on \@iffirstamp for any memoir document); the text
+%          (memoir.cls:12056-12084
+%          only pads the page count, and we have no pages)
+% row:     errors 0
+% row:     warnings 1
+% row:     has `<p>Text.</p>`
+% status:  GREEN
+\documentclass{memoir}
+\leavespergathering{4}
+\begin{document}
+Text.
+\end{document}

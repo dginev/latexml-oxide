@@ -1,0 +1,27 @@
+% thmtools' binding replaces the list of saved theorem parameters by one without `\thm@headformatter` (thmtools_sty.rs:146), so a
+% `\newtheoremstyle` head given as argument 9 is dropped as soon as thmtools or thm-restate is loaded: no error, the wrong head.
+% shape of: 2603.29809 (`\thmnote{#3}`), 2412.17159, 2501.04573, 2511.06582, 2511.22537, 2606.30930 (130 of 133 census papers with both)
+% oracle:  pdflatex 0 errors: "Big. Zero."; "Remark 1: One."; "C Claim 1. Two."
+% engines: rust MAIN1473 0 errors: "Named (Big).", "Remark 1.", "Claim 1."; Perl the same list (thmtools.sty.ltxml:48)
+% expect:  the author's three heads
+% status:  GREEN
+% row:     errors 0
+% row:     warnings 0
+% row:     has `Big.</title>`
+% row:     lacks `Named (`
+% row:     lacks `</tag><text font="bold"> </text>(Big)`
+% row:     has `>C Claim 1.</title>`
+% row:     has `>Remark:1</title>`
+\documentclass{article}
+\usepackage{amsthm,thmtools}
+\newtheoremstyle{named}{}{}{\itshape}{}{\bfseries}{.}{.5em}{\thmnote{#3}}
+\theoremstyle{named}\newtheorem*{namedthm}{Named}
+\newtheoremstyle{claimstyle}{}{}{\normalfont}{}{\sffamily}{.}{ }{C \thmname{#1}\thmnumber{ #2}\thmnote{ (#3)}}
+\theoremstyle{claimstyle}\newtheorem{claim}{Claim}
+\newtheoremstyle{rem}{}{}{\normalfont}{}{\itshape}{}{ }{Remark:\thmnumber{#2}}
+\declaretheorem[style=rem]{remark}
+\begin{document}
+\begin{namedthm}[Big] Zero. \end{namedthm}
+\begin{claim} Two. \end{claim}
+\begin{remark} One. \end{remark}
+\end{document}

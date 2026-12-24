@@ -28,6 +28,9 @@ LoadDefinitions!({
   // with, halves `\columnwidth` for two columns, as the kernel's page rule does where the page is known
   // (changepage_sty.rs, OD #1329).
   RawTeX!(crate::changepage_sty::ONE_COLUMN_CH_NGETEXT);
+  // memoir.cls:12056-12073 ends pages until `\leavespergathering{n}` divides their number, at the document's end; no
+  // page is ever ended here, so the loop would not end (2304.13001).
+  RawTeX!(r"\let\@memensuresigpages\relax");
   // memoir.cls:7074-7116 `\newlistof`: each list's heading `\@<ext>maketitle` becomes the kernel's list, titled by
   // memoir's default printer (a document's own runs as written, the list untitled: 2505.14933, 2212.04510); the
   // `\@starttoc` after it, whoever defines it (notoccite 2209.14824, old memoir 0907.3132), puts no second list

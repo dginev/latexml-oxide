@@ -1,0 +1,23 @@
+% The punctuation a patched `\th@remark` sets is that style's alone: `\@thm` puts the point back for each theorem (amsthm.sty:134-135).
+% oracle:  pdflatex 0 errors: "Remark 1 ---"; "Theorem 1 (n)."; "Lemma 1."
+% engines: rust MAIN1531 prints the points
+% status:  GREEN
+% row:     errors 0
+% row:     warnings 2
+% row:     count 1 ` —</text></title>`
+\documentclass{article}
+\usepackage{amsthm,thmtools}
+\makeatletter
+\g@addto@macro\th@remark{\thm@headpunct{ ---}}
+\g@addto@macro\th@plain{\thm@headfont{\bfseries}}
+\makeatother
+\theoremstyle{remark}
+\newtheorem{rema}{Remark}
+\theoremstyle{plain}
+\declaretheorem[name=Theorem]{thm}
+\declaretheorem[name=Lemma]{lem}
+\begin{document}
+\begin{rema} A. \end{rema}
+\begin{thm}[n] B. \end{thm}
+\begin{lem} C. \end{lem}
+\end{document}

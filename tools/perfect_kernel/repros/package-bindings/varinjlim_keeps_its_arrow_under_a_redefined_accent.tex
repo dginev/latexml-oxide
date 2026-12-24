@@ -1,0 +1,20 @@
+% `\varinjlim` and `\varprojlim` draw amsmath's arrows (amsopn.sty:92-104 `\varlim@`), not the document's `\underrightarrow`.
+% witness: neighbour of 1602.02673 (which redefines all six over- and underarrows)
+% oracle:  pdflatex 0 errors: lim over a right arrow, lim over a left arrow, xy over a harpoon
+% engines: rust MAIN1531 Fatal Stomach:Recursion; perl undefined \underarrow@
+% expect:  the two limits' own arrows
+% status:  GREEN
+% row:     errors 0
+% row:     fatals 0
+% row:     count 1 `role="UNDERACCENT" stretchy="true">→</XMTok>`
+% row:     count 1 `role="UNDERACCENT" stretchy="true">←</XMTok>`
+% row:     count 1 `role="UNDERACCENT" stretchy="true">⇀</XMTok>`
+\documentclass{article}
+\usepackage{amsmath}
+\makeatletter
+\newcommand\harpfill@{\arrowfill@\relbar\relbar\rightharpoonup}
+\renewcommand\underrightarrow{\mathpalette{\underarrow@\harpfill@}}
+\makeatother
+\begin{document}
+$\varinjlim A$, $\varprojlim B$, $\underrightarrow{xy}$
+\end{document}

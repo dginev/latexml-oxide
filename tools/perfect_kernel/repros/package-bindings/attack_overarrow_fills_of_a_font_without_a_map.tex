@@ -1,0 +1,32 @@
+% The shape of seven of the eight looping papers: the fills end in symbols of MnSymbolA, a font we have no map for, which today are U+FFFD
+% in a formula. "The fill's own arrow" would print that over every vector: with no known character the arrow follows from which ends of
+% `\arrowfill@{left}{middle}{right}` are not `\relbar` (left, right or both).
+% shape of: 2501.12113, 2601.08749, 2604.16949, 2001.05929, 1602.02673, 2303.15806, 2105.02599
+% oracle:  pdflatex 0 errors: a right arrow over AB, a left arrow over CD, a two-headed arrow over EF
+% engines: rust MAIN1473 Fatal:Stomach:Recursion, the paragraph lost
+% expect:  0 errors; amsmath's own three arrows (or the same characters from a font map), never U+FFFD
+% status:  GREEN
+% row:     errors 0
+% row:     warnings 0
+% row:     count 1 `role="OVERACCENT" stretchy="true">→</XMTok>`
+% row:     count 1 `role="OVERACCENT" stretchy="true">←</XMTok>`
+% row:     count 1 `role="OVERACCENT" stretchy="true">↔</XMTok>`
+% row:     lacks `�`
+\documentclass{article}
+\usepackage{amsmath}
+\DeclareFontFamily{U}{MnSymbolA}{}
+\DeclareFontShape{U}{MnSymbolA}{m}{n}{<-12> MnSymbolA10 <12-> MnSymbolA12}{}
+\DeclareSymbolFont{MnSyA}{U}{MnSymbolA}{m}{n}
+\DeclareMathSymbol{\smallrightarrow}{\mathrel}{MnSyA}{0}
+\DeclareMathSymbol{\smallleftarrow}{\mathrel}{MnSyA}{2}
+\makeatletter
+\newcommand{\smallrightarrowfill@}{\arrowfill@\relbar\relbar\smallrightarrow}
+\newcommand{\smallleftarrowfill@}{\arrowfill@\smallleftarrow\relbar\relbar}
+\newcommand{\smallleftrightarrowfill@}{\arrowfill@\smallleftarrow\relbar\smallrightarrow}
+\renewcommand{\overrightarrow}{\mathpalette{\overarrow@\smallrightarrowfill@}}
+\renewcommand{\overleftarrow}{\mathpalette{\overarrow@\smallleftarrowfill@}}
+\renewcommand{\overleftrightarrow}{\mathpalette{\overarrow@\smallleftrightarrowfill@}}
+\makeatother
+\begin{document}
+$\overrightarrow{AB}$, $\overleftarrow{CD}$, $\overleftrightarrow{EF}$.
+\end{document}

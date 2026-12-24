@@ -1,0 +1,34 @@
+% witness: no paper known (585 census papers that write a \th@<style>); synthetic
+% oracle:  pdflatex 0 errors: "Aa 1: Txt.", "Bb 1. Txt.", "Cc 1; Txt.", "Dd 1. Txt."; the text of Aa and Cc slanted, of Bb and Dd italic
+% expect:  a \th@plain changed in a group, or changed and put back, is that of the theorems declared meanwhile alone
+%          (amsthm.sty:141 runs the style in force)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `Aa 1</text></tag><text font="bold">:</text>`
+% row:     has `Bb 1</text></tag><text font="bold">.</text>`
+% row:     has `Cc 1</text></tag><text font="bold">;</text>`
+% row:     has `Dd 1</text></tag><text font="bold">.</text>`
+% row:     count 2 `<p><text font="slanted">Txt.</text></p>`
+% row:     count 2 `<p><text font="italic">Txt.</text></p>`
+% status:  GREEN
+\documentclass{article}
+\usepackage{amsthm}
+\makeatletter
+\newenvironment{colons}{\def\th@plain{\slshape\thm@headpunct{:}}}{}
+\newcommand\semicolons{\let\oldplain\th@plain\def\th@plain{\slshape\thm@headpunct{;}}}
+\newcommand\asbefore{\let\th@plain\oldplain}
+\makeatother
+\begin{document}
+\begin{colons}
+\newtheorem{za}{Aa}
+\begin{za}Txt.\end{za}
+\end{colons}
+\newtheorem{zb}{Bb}
+\begin{zb}Txt.\end{zb}
+\semicolons
+\newtheorem{zc}{Cc}
+\begin{zc}Txt.\end{zc}
+\asbefore
+\newtheorem{zd}{Dd}
+\begin{zd}Txt.\end{zd}
+\end{document}

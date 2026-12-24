@@ -1,0 +1,16 @@
+% mechanism: as rc_thmtools_last_numbering_key_wins: the sibling `Theorem` (no such counter) is dropped by the later
+%   `numberwithin`; ours keeps it, `\theTheorem` is undefined and the restated copy (thm-restate.sty) loops.
+% witness: 2602.03725 (Fatal: out of time)
+% oracle:  pdflatex 0 errors ("Lemma 1.1 (N). Words." twice)
+% status:  GREEN
+% row:     errors 0
+% row:     fatals 0
+% row:     count 2 `<tag>Lemma 1.1</tag>`
+\documentclass{article}
+\usepackage{amsthm,thmtools}
+\declaretheorem[name=Lemma,sibling=Theorem,numberwithin=section]{lemma}
+\begin{document}
+\section{A}
+\begin{restatable}[N]{lemma}{mylem}\label{l}Words.\end{restatable}
+\mylem*
+\end{document}

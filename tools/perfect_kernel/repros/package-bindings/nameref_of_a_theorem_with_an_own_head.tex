@@ -1,0 +1,17 @@
+% `\nameref` of a theorem is its note (nameref.sty, amsthm: `\NR@gettitle{#3}`), whoever wrote `\thmhead`.
+% oracle:  pdflatex 0 errors: "See Big."
+% engines: rust MAIN1531 html "See  (Big)."
+% status:  GREEN
+% row:     errors 0
+% row:     warnings 0
+% row:     count 1 `<title class="ltx_runin"><tag>`
+\documentclass{article}
+\usepackage{amsthm,hyperref}
+\makeatletter
+\def\thmhead#1#2#3{\thmname{#1}\thmnumber{ #2}\thmnote{ (#3)}}
+\makeatother
+\newtheorem{thm}{Theorem}
+\begin{document}
+\begin{thm}[Big]\label{t} A. \end{thm}
+See \nameref{t}.
+\end{document}

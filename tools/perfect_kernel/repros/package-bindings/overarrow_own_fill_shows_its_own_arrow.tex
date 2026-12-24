@@ -1,0 +1,23 @@
+% witness: 1602.02290 (\overleftharpoon with a fill of its own); fills \overimplies, \underharpoon added
+% oracle:  pdflatex 0 errors: a left harpoon over AB, a double right arrow over CD, a left harpoon under EF
+% engines: rust MAIN1453 0 errors, silently wrong: a right arrow on each of the three; perl undefined \overarrow@, 3
+%          errors
+% expect:  0 errors, 0 warnings; each fill's own arrow, no right arrow
+% row:     errors 0
+% row:     count 1 `role="OVERACCENT" stretchy="true">↽</XMTok>`
+% row:     count 1 `role="OVERACCENT" stretchy="true">⇒</XMTok>`
+% row:     count 1 `role="UNDERACCENT" stretchy="true">↽</XMTok>`
+% row:     lacks `→`
+% status:  GREEN
+\documentclass{article}
+\usepackage{amsmath}
+\makeatletter
+\newcommand{\harpfill@}{\arrowfill@\leftharpoondown\relbar\relbar}
+\newcommand{\impfill@}{\arrowfill@\Relbar\Relbar\Rightarrow}
+\newcommand{\overleftharpoon}{\mathpalette{\overarrow@\harpfill@}}
+\newcommand{\overimplies}{\mathpalette{\overarrow@\impfill@}}
+\newcommand{\underharpoon}{\mathpalette{\underarrow@\harpfill@}}
+\makeatother
+\begin{document}
+$\overleftharpoon{AB}$, $\overimplies{CD}$, $\underharpoon{EF}$.
+\end{document}

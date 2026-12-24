@@ -658,7 +658,7 @@ LoadDefinitions!({
   DefMacro!("\\csname endbmatrix*\\endcsname", "\\lx@end@ams@matrix");
 
   DefMacro!("\\csname Bmatrix*\\endcsname MHOptional",
-    "\\lx@ams@matrix{name=Bmatrix,datameaning=matrix,alignment=#1,left=\\lx@left\\{,right=\\lx@right\\}}");
+    "\\lx@ams@matrix{name=Bmatrix,datameaning=matrix,alignment=#1,left=\\lx@left\\lbrace,right=\\lx@right\\rbrace}");
   DefMacro!("\\csname endBmatrix*\\endcsname", "\\lx@end@ams@matrix");
 
   DefMacro!("\\csname vmatrix*\\endcsname MHOptional",
@@ -666,7 +666,7 @@ LoadDefinitions!({
   DefMacro!("\\csname endvmatrix*\\endcsname", "\\lx@end@ams@matrix");
 
   DefMacro!("\\csname Vmatrix*\\endcsname MHOptional",
-    "\\lx@ams@matrix{name=Vmatrix,delimitermeaning=norm,datameaning=matrix,alignment=#1,left=\\lx@left\\|,right=\\lx@right\\|}");
+    "\\lx@ams@matrix{name=Vmatrix,delimitermeaning=norm,datameaning=matrix,alignment=#1,left=\\lx@left\\lVert,right=\\lx@right\\rVert}");
   DefMacro!("\\csname endVmatrix*\\endcsname", "\\lx@end@ams@matrix");
 
   // Perl L502-538: Starred small matrices — \@smallmatrix@star@tmp reads alignment
@@ -691,7 +691,7 @@ LoadDefinitions!({
   DefMacro!("\\csname endbsmallmatrix*\\endcsname", "\\lx@end@ams@matrix");
 
   DefMacro!("\\csname Bsmallmatrix*\\endcsname MHOptional",
-    "\\lx@mt@smallmatrix{name=Bmatrix,datameaning=matrix,left=\\lx@left\\{,right=\\lx@right\\},style=\\lx@math@scriptsize,class=ltx_scriptstyle_array}{#1}");
+    "\\lx@mt@smallmatrix{name=Bmatrix,datameaning=matrix,left=\\lx@left\\lbrace,right=\\lx@right\\rbrace,style=\\lx@math@scriptsize,class=ltx_scriptstyle_array}{#1}");
   DefMacro!("\\csname endBsmallmatrix*\\endcsname", "\\lx@end@ams@matrix");
 
   DefMacro!("\\csname vsmallmatrix*\\endcsname MHOptional",
@@ -699,7 +699,7 @@ LoadDefinitions!({
   DefMacro!("\\csname endvsmallmatrix*\\endcsname", "\\lx@end@ams@matrix");
 
   DefMacro!("\\csname Vsmallmatrix*\\endcsname MHOptional",
-    "\\lx@mt@smallmatrix{name=Vmatrix,delimitermeaning=norm,datameaning=matrix,left=\\lx@left\\|,right=\\lx@right\\|,style=\\lx@math@scriptsize,class=ltx_scriptstyle_array}{#1}");
+    "\\lx@mt@smallmatrix{name=Vmatrix,delimitermeaning=norm,datameaning=matrix,left=\\lx@left\\lVert,right=\\lx@right\\rVert,style=\\lx@math@scriptsize,class=ltx_scriptstyle_array}{#1}");
   DefMacro!("\\csname endVsmallmatrix*\\endcsname", "\\lx@end@ams@matrix");
 
   // Non-starred small matrices
@@ -712,7 +712,7 @@ LoadDefinitions!({
   DefMacro!("\\endbsmallmatrix", "\\lx@end@ams@matrix");
 
   DefMacro!("\\Bsmallmatrix",
-    "\\lx@ams@matrix{name=Bmatrix,datameaning=matrix,left=\\lx@left\\{,right=\\lx@right\\},style=\\lx@math@scriptsize,class=ltx_scriptstyle_array}");
+    "\\lx@ams@matrix{name=Bmatrix,datameaning=matrix,left=\\lx@left\\lbrace,right=\\lx@right\\rbrace,style=\\lx@math@scriptsize,class=ltx_scriptstyle_array}");
   DefMacro!("\\endBsmallmatrix", "\\lx@end@ams@matrix");
 
   DefMacro!("\\vsmallmatrix",
@@ -720,7 +720,7 @@ LoadDefinitions!({
   DefMacro!("\\endvsmallmatrix", "\\lx@end@ams@matrix");
 
   DefMacro!("\\Vsmallmatrix",
-    "\\lx@ams@matrix{name=Vmatrix,delimitermeaning=norm,datameaning=matrix,left=\\lx@left\\|,right=\\lx@right\\|,style=\\lx@math@scriptsize,class=ltx_scriptstyle_array}");
+    "\\lx@ams@matrix{name=Vmatrix,delimitermeaning=norm,datameaning=matrix,left=\\lx@left\\lVert,right=\\lx@right\\rVert,style=\\lx@math@scriptsize,class=ltx_scriptstyle_array}");
   DefMacro!("\\endVsmallmatrix", "\\lx@end@ams@matrix");
 
   //======================================================================
@@ -793,31 +793,31 @@ LoadDefinitions!({
   //======================================================================
 
   DefMacro!("\\dcases",
-    "\\lx@ams@cases{name=dcases,meaning=cases,left=\\lx@left\\{,style=\\displaystyle,conditionmode=math}");
+    "\\lx@ams@cases{name=dcases,meaning=cases,left=\\lx@left\\lbrace,style=\\displaystyle,conditionmode=math}");
   DefMacro!("\\enddcases", "\\lx@end@ams@cases");
 
   DefMacro!("\\csname dcases*\\endcsname",
-    "\\lx@ams@cases{name=dcases*,meaning=cases,left=\\lx@left\\{,style=\\displaystyle,conditionmode=text}");
+    "\\lx@ams@cases{name=dcases*,meaning=cases,left=\\lx@left\\lbrace,style=\\displaystyle,conditionmode=text}");
   DefMacro!("\\csname enddcases*\\endcsname", "\\lx@end@ams@cases");
 
   DefMacro!("\\rcases",
-    "\\lx@ams@cases{name=rcases,meaning=cases,right=\\lx@right\\},style=\\textstyle,conditionmode=math}");
+    "\\lx@ams@cases{name=rcases,meaning=cases,right=\\lx@right\\rbrace,style=\\textstyle,conditionmode=math}");
   DefMacro!("\\endrcases", "\\lx@end@ams@cases");
 
   DefMacro!("\\csname rcases*\\endcsname",
-    "\\lx@ams@cases{name=rcases*,meaning=cases,right=\\lx@right\\},style=\\textstyle,conditionmode=text}");
+    "\\lx@ams@cases{name=rcases*,meaning=cases,right=\\lx@right\\rbrace,style=\\textstyle,conditionmode=text}");
   DefMacro!("\\csname endrcases*\\endcsname", "\\lx@end@ams@cases");
 
   DefMacro!("\\drcases",
-    "\\lx@ams@cases{name=drcases,meaning=cases,right=\\lx@right\\},style=\\displaystyle,conditionmode=math}");
+    "\\lx@ams@cases{name=drcases,meaning=cases,right=\\lx@right\\rbrace,style=\\displaystyle,conditionmode=math}");
   DefMacro!("\\enddrcases", "\\lx@end@ams@cases");
 
   DefMacro!("\\csname drcases*\\endcsname",
-    "\\lx@ams@cases{name=drcases*,meaning=cases,right=\\lx@right\\},style=\\displaystyle,conditionmode=text}");
+    "\\lx@ams@cases{name=drcases*,meaning=cases,right=\\lx@right\\rbrace,style=\\displaystyle,conditionmode=text}");
   DefMacro!("\\csname enddrcases*\\endcsname", "\\lx@end@ams@cases");
 
   DefMacro!("\\csname cases*\\endcsname",
-    "\\lx@ams@cases{name=cases*,meaning=cases,left=\\lx@left\\{,style=\\textstyle,conditionmode=text}");
+    "\\lx@ams@cases{name=cases*,meaning=cases,left=\\lx@left\\lbrace,style=\\textstyle,conditionmode=text}");
   DefMacro!("\\csname endcases*\\endcsname", "\\lx@end@ams@cases");
 
   // mathtools.sty:1015-1024: `\newcases{name}{sep}{lpreamble}{rpreamble}{ldelim}{rdelim}` (and `\renewcases`) defines

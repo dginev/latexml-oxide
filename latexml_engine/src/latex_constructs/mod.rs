@@ -4588,6 +4588,26 @@ pub fn thmt_newtheorem_predefinition(
   Ok(())
 }
 
+/// thm-patch.sty:96 `\thmt@newtheorem@postdefinition`, after each theorem [`thmt_newtheorem_predefinition`] announced.
+pub fn thmt_newtheorem_postdefinition() -> Result<()> {
+  if is_defined("\\thmt@newtheorem@postdefinition") {
+    digest(Tokens!(T_CS!("\\thmt@newtheorem@postdefinition")))?;
+  }
+  Ok(())
+}
+
+/// Declares a theorem (`declare`, global) in a group where amsthm's style in force has set its registers, if amsthm's
+/// `\@thm` begins it (amsthm_sty/raw_theorem.rs `define_amsthm_thm`).
+pub fn in_theorem_style(declare: impl FnOnce() -> Result<()>) -> Result<()> {
+  if !is_defined("\\lx@amsthm@begin@style") {
+    return declare();
+  }
+  begingroup();
+  digest(Tokens!(T_CS!("\\lx@amsthm@begin@style")))?;
+  declare()?;
+  endgroup()
+}
+
 pub fn define_new_theorem(
   flag: Option<Tokens>,
   thmset: Tokens,
@@ -4807,55 +4827,21 @@ pub fn define_new_theorem(
   };
 
   let format_cs_token = T_CS!(&format_title_cs);
-  if !headformatter_tokens.is_empty() {
-    // amsthm-style head formatter
-    let mut fmt_toks = vec![T_CS!("\\the"), T_CS!("\\thm@headfont")];
-    fmt_toks.extend(headformatter_tokens.unlist());
-    fmt_toks.push(T_BEGIN!());
-    if has_type {
-      fmt_toks.extend(typ.unwrap().unlist());
-    }
-    fmt_toks.push(T_END!());
-    fmt_toks.push(T_CS!(s!("\\the{counter}")));
-    fmt_toks.push(T_BEGIN!());
-    fmt_toks.push(T_PARAM!());
-    fmt_toks.push(T_OTHER!("1"));
-    fmt_toks.push(T_END!());
-    fmt_toks.push(T_CS!("\\the"));
-    fmt_toks.push(T_CS!("\\thm@headpunct"));
-
-    let params = parse_parameters("{}", &format_cs_token, true)?;
-    DefMacro!(
-      format_cs_token,
-      params,
-      Some(ExpansionBody::Tokens(Tokens::new(fmt_toks))),
-      scope => Some(Scope::Global)
-    );
-  } else {
-    // Standard format
-    let note_part = if has_type {
-      "\\ifx.#1.\\else\\space\\the\\thm@notefont(#1)\\fi"
-    } else {
-      "#1"
-    };
-    let fmt_str = s!(
-      // The `{}` after `\endcsname` is OXIDIZED_DESIGN #85 — see `\lx@fnum@@`
-      // in `base_utilities.rs`. A theorem set's `\fnum@<set>` reaches the same
-      // trap: an author redefinition that takes an argument (to eat LaTeX's
-      // separator token) otherwise scans past the hook and swallows the tag
-      // group's closing brace.
-      "{{\\the\\thm@headfont\\lx@tag{{\\csname fnum@{thmset_str}\\endcsname{{}}}}{{{note_part}}}\\the\\thm@headpunct}}"
-    );
-    let params = parse_parameters("{}", &format_cs_token, true)?;
-    DefMacro!(
-      format_cs_token,
-      params,
-      Some(ExpansionBody::Tokens(mouth::tokenize_internal(
-        TeXString::assembled(fmt_str)
-      ))),
-      scope => Some(Scope::Global)
-    );
-  }
+  let head = theorem_head::theorem_head_body(
+    &thmset_str,
+    &counter,
+    typ.as_ref().filter(|_| has_type),
+    is_starred,
+    swap,
+    headformatter_tokens,
+  );
+  let params = parse_parameters("{}", &format_cs_token, true)?;
+  DefMacro!(
+    format_cs_token,
+    params,
+    Some(ExpansionBody::Tokens(head)),
+    scope => Some(Scope::Global)
+  );
 
   // Define the environment.
   //
@@ -12871,6 +12857,7 @@ mod sect10;
 mod sect11;
 mod sect12;
 mod sect13;
+mod theorem_head;
 use reference_math_slots::{
   BindingToken, ReferenceSymbol, reference_math_accent, reference_math_slot,
 };
