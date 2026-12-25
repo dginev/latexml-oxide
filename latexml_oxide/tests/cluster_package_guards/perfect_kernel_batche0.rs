@@ -3198,6 +3198,9 @@ const SHARED_CODE_PACKAGE_NAMES: &[(&str, usize)] = &[
   ("latexml_core/src/keyval.rs", 1),
   // (`FONTSPEC_FONTFILE`, fontspec's font file read by `\font`'s coverage)
   ("latexml_engine/src/etex.rs", 1),
+  // (AUTHBLKCOPY: the binding a raw file that carries its code is given to; which file does is read from its code,
+  // OD #1584)
+  ("latexml_engine/src/frontmatter_stores/authblk_copy.rs", 1),
   // (`amsmath_nonumber`: `package_loaded("amsmath") || load_recorded("amsmath.sty")`)
   ("latexml_engine/src/latex_constructs/sect07.rs", 2),
   // (`\NAT@ifcmd`, GA0 finding 7: the kernel `\bibitem` keyed to natbib; witness 1003.3017)
@@ -3603,6 +3606,9 @@ const KERNEL_TOKEN_SPELLINGS: &[(&str, usize)] = &[
   ("latexml_engine/src/bibtex/field_bounds.rs", 2),
   ("latexml_engine/src/bibtex/identifier.rs", 9),
   ("latexml_engine/src/etex.rs", 15),
+  // (AUTHBLKCOPY, 0 -> 7: which stores a raw file's `\author` and `\affil` write and read, by name as the file does, and
+  // two reads of a meaning; no text of the document's is read)
+  ("latexml_engine/src/frontmatter_stores/authblk_copy.rs", 7),
   ("latexml_engine/src/hyper_url.rs", 7),
   ("latexml_engine/src/l3fp_native/mod.rs", 17),
   ("latexml_engine/src/l3fp_native/parse.rs", 73),

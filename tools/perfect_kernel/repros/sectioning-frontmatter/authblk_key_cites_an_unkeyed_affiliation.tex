@@ -1,0 +1,21 @@
+% mechanism: authblk's counter (authblk.sty:115-117) steps at the unkeyed calls before the first keyed one too: a key cites their number
+% shape of: astro-ph0208089, astro-ph0405121, astro-ph0511191
+% oracle: pdflatex 0 `!`: "Ann Able1, Bob Best2, and Cat Cole1", "1Univ X", "2Univ Y", "3Univ Z"
+% engines: pdflatex
+% status: RED (MAIN1583) -> GREEN (AUTHBLKCOPY)
+% row: errors 0
+% row: warnings 0
+% row: count 3 `<personname>`
+% row: count 2 `role="affiliation">Univ X</contact>`
+% row: count 1 `role="affiliation">Univ Y</contact>`
+% row: count 1 `role="affiliation">Univ Z</contact>`
+\documentclass{article}
+\usepackage{authblk}
+\title{T}
+\author{Ann Able}\affil{Univ X}
+\author{Bob Best}\affil{Univ Y}
+\author[1]{Cat Cole}\affil{Univ Z}
+\begin{document}
+\maketitle
+Body.
+\end{document}

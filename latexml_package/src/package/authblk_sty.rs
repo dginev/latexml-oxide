@@ -119,6 +119,12 @@ fn author_call(label: Option<Tokens>, author: Tokens) -> Result<Tokens> {
   if let Some(label) = label {
     // Use label attachment; a list of names under one label (`\author[1]{Ann Able, Bob Baker}`; deepseek.cls's
     // `\author[*]{…}` block, 2401.14196) is one author each, every one carrying the label (63e)
+    // (a blank label prints no mark, and not `\AB@thenote`, authblk.sty:117: a list of empty labels, 2605.24212)
+    let label = if !label.is_empty() && trimmed_spaces(label.unlist_ref()).is_empty() {
+      Tokens!(T_OTHER!(","))
+    } else {
+      label
+    };
     return Ok(Invocation!(
       "\\lx@add@authors@append[annotations={#1}]{#2}",
       vec![Some(label), Some(author)]
@@ -327,9 +333,9 @@ fn trimmed_spaces(v: &[Token]) -> &[Token] {
   &v[start..end]
 }
 
-/// Whether `author` holds the word "and" at its top level, between spaces or ties (not inside a note's argument or a
-/// group: `\thanks{Ann Able and Bob Baker are with X}`). A group or a font command around the whole of it is
-/// transparent: `{Nikolai N. Leonenko\textsuperscript{a}\thanks{…} ~and Andrey Pepelyshev\textsuperscript{a}}`
+/// Whether `author` holds the word "and" (or `\&`, astro-ph0508568) at its top level, between spaces or ties (not
+/// inside a note's argument or a group: `\thanks{Ann Able and Bob Baker are with X}`). A group or a font command
+/// around the whole of it is transparent: `{Nikolai N. Leonenko\textsuperscript{a}\thanks{…} ~and Andrey Pepelyshev\textsuperscript{a}}`
 /// (2506.23337), `\textbf{Ann Able and Bob Baker}` hold it at their top level.
 fn has_top_level_and_word(author: &Tokens) -> bool {
   if let Some(inner) = whole_wrapper_content(author) {
@@ -344,10 +350,14 @@ fn has_top_level_and_word(author: &Tokens) -> bool {
       Catcode::END => depth -= 1,
       _ => {},
     }
-    depth == 0
-      && v[i..].starts_with(&[T_LETTER!("a"), T_LETTER!("n"), T_LETTER!("d")])
-      && gap(i.checked_sub(1).and_then(|b| v.get(b)))
-      && gap(v.get(i + 3))
+    let word = if v[i].defined_as(&T_CS!("\\&")) {
+      1
+    } else if v[i..].starts_with(&[T_LETTER!("a"), T_LETTER!("n"), T_LETTER!("d")]) {
+      3
+    } else {
+      return false;
+    };
+    depth == 0 && gap(i.checked_sub(1).and_then(|b| v.get(b))) && gap(v.get(i + word))
   })
 }
 

@@ -1,0 +1,42 @@
+% mechanism: SR2 (net note of a class's own affiliation list); witnesses 2603.08101 (copernicus), physics0006068 (esapub),
+%   astro-ph0510592 (xru2005), 1511.07637 (iet), astro-ph0105543 (icrc): 1,098 papers' classes hold a copy of authblk.sty
+% oracle: pdflatex 0 `!`: "Ann Able1 and Bob Baker1,2", "1 Univ A, Town A", "2 Univ B, Town B"
+% status: RED (MAIN1583) -> GREEN (AUTHBLKCOPY)
+% preload: ar5iv.sty
+% row: errors 0
+% row: warnings 0
+% row: count 2 `role="affiliation">Univ A, Town A</contact>`
+% row: count 1 `role="affiliation">Univ B, Town B</contact>`
+% row: count 2 `<creator`
+% row: lacks `Univ A, Town A Univ B`
+\begin{filecontents*}[overwrite]{abkcopy.cls}
+\NeedsTeXFormat{LaTeX2e}\ProvidesClass{abkcopy}\LoadClass{article}
+\newcounter{authors}\newcounter{affil}\newif\ifnewaffil\newaffiltrue
+\newcommand\Authfont{\normalfont}\newcommand\Affilfont{\normalfont}
+\newcommand\AB@authnote[1]{\textsuperscript{\normalfont#1}}
+\newcommand\AB@affilnote[1]{\textsuperscript{\normalfont#1}}
+\newcommand\AB@affilsep{\protect\Affilfont}
+\newcommand\AB@affilsepx{\protect\\\protect\Affilfont}
+\newcommand\AB@authlist{}\newcommand\AB@affillist{}\newcommand\AB@empty{}
+\newcommand\AB@sep{}
+\renewcommand\author[2][]{\begingroup\let\protect\@unexpandable@protect
+  \@temptokena=\expandafter{\AB@authlist}%
+  \protected@xdef\AB@authlist{\the\@temptokena\AB@sep\protect\Authfont#2\AB@authnote{#1}}\endgroup
+  \gdef\AB@sep{ and }}
+\newcommand\affil[2][]{\begingroup\let\protect\@unexpandable@protect
+  \@temptokena=\expandafter{\AB@affillist}%
+  \protected@xdef\AB@affillist{\the\@temptokena\AB@affilsep\AB@affilnote{#1}\protect\Affilfont#2}\endgroup
+  \let\AB@affilsep\AB@affilsepx}
+\def\@author{\begin{tabular}[t]{c}\AB@authlist\\[1em]\AB@affillist\end{tabular}}
+\end{filecontents*}
+\documentclass{abkcopy}
+\title{T}
+\author[1]{Ann Able}
+\author[1,2]{Bob Baker}
+\affil[1]{Univ A, Town A}
+\affil[2]{Univ B, Town B}
+\date{}
+\begin{document}
+\maketitle
+Body.
+\end{document}

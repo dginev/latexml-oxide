@@ -18352,7 +18352,7 @@ the block's shared creator (OD #159), Perl a document-level pubnote or a paragra
 the text too is aaskaii 2606.24738 (Perl 108 lost words).
 
 **Witnesses** (98c0 → 98c): copernicus 0712.1312, 1203.6297, 1405.5752 (`\AB@affillist`, 3-7 lines), esapub2005
-1401.4706, oasics 1709.00722 (under the authblk binding; since #959 its `\affil` copy is refused and its
+1401.4706 (the binding's contacts since #1584), oasics 1709.00722 (under the authblk binding; since #959 its `\affil` copy is refused and its
 affiliations are the binding's contacts, the note gone as their duplicate), sig-alternate 1206.6940 (`\tntoks`, `\tntokstwo`), 1601.00073,
 1805.02241, sigkddExp 2601.20031, sig-alt-full cs0405006 (`\tntoks`, printed by the refused `{abstract}` begin code),
 aaskaiid.sty 2606.24738, 2606.25049, 2606.25830 (`\email@toks`), bullsrsl 2405.12817, 2603.08101, astro-ph0106091,

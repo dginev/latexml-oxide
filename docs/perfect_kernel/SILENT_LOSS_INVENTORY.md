@@ -965,7 +965,7 @@ do not block the E/F rerun.
 
 - **the unclaimed-text net (int127a; FIDELITY_CHARTER §4) — the residual** (landed; the row verbatim in [`archive/SYNC_SESSIONS_2026-11.md`](../archive/SYNC_SESSIONS_2026-11.md)): deferred cccconf 1702.07637 and the 1-2-word losses below the threshold;
 - stores at their class default (tADR2e 1509.08973, cup-journal 2302.11911) no candidates, the placeholder ruling pending.
-- Open: R, routing a class carrying authblk's code without the package through the authblk binding (copernicus 0712.1312, esapub2005 1401.4706: the net's notes today);
+- Done (OD #1584): R, routing a class carrying authblk's code without the package through the authblk binding (copernicus 0712.1312, esapub2005 1401.4706). Open:
 - N3, note lines split only at direct-child breaks (2607.26558);
 - left: a `\email` the class sends to an unprinted `\@thanks` (1304.5354, astro-ph0609644, astro-ph0612749).
 - State: OPEN (residual)

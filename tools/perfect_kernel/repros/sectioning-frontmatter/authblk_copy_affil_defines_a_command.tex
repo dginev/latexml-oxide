@@ -1,0 +1,43 @@
+% mechanism: authblk copy whose `\affil` also defines a command its text uses (`\providecommand{\email}`)
+% witness: 1502.06328 (rrparticle.cls:553)
+% oracle: pdflatex 0 `!`: "Ann Able1 and Bob Baker2", "1 Univ A", "2 Univ B", "mail desk@b.org"
+% engines: pdflatex; rust without the replay of the copy's `\affil`: Error:undefined:\email
+% status: RED (MAIN1583) -> GREEN (AUTHBLKCOPY)
+% preload: ar5iv.sty
+% row: errors 0
+% row: warnings 0
+% row: count 1 `role="affiliation">Univ A</contact>`
+% row: count 1 `role="affiliation">Univ B</contact>`
+% row: has `desk@b.org`
+% row: count 2 `<creator`
+\begin{filecontents*}[overwrite]{abkmail.cls}
+\NeedsTeXFormat{LaTeX2e}\ProvidesClass{abkmail}\LoadClass{article}
+\newcounter{authors}\newcounter{affil}\newif\ifnewaffil\newaffiltrue
+\newcommand\Authfont{\normalfont}\newcommand\Affilfont{\normalfont}
+\newcommand\AB@authnote[1]{\textsuperscript{\normalfont#1}}
+\newcommand\AB@affilnote[1]{\textsuperscript{\normalfont#1}}
+\newcommand\AB@affilsep{\protect\Affilfont}
+\newcommand\AB@affilsepx{\protect\\\protect\Affilfont}
+\newcommand\AB@authlist{}\newcommand\AB@affillist{}\newcommand\AB@empty{}
+\newcommand\AB@sep{}
+\renewcommand\author[2][]{\begingroup\let\protect\@unexpandable@protect
+  \@temptokena=\expandafter{\AB@authlist}%
+  \protected@xdef\AB@authlist{\the\@temptokena\AB@sep\protect\Authfont#2\AB@authnote{#1}}\endgroup
+  \gdef\AB@sep{ and }}
+\newcommand\affil[2][]{\providecommand\email[1]{mail ##1}\begingroup\let\protect\@unexpandable@protect
+  \@temptokena=\expandafter{\AB@affillist}%
+  \protected@xdef\AB@affillist{\the\@temptokena\AB@affilsep\AB@affilnote{#1}\protect\Affilfont#2}\endgroup
+  \let\AB@affilsep\AB@affilsepx}
+\def\@author{\begin{tabular}[t]{c}\AB@authlist\\[1em]\AB@affillist\end{tabular}}
+\end{filecontents*}
+\documentclass{abkmail}
+\title{T}
+\author[1]{Ann Able}
+\author[2]{Bob Baker}
+\affil[1]{Univ A}
+\affil[2]{Univ B}
+\date{}
+\begin{document}
+\maketitle
+Body, \email{desk@b.org}.
+\end{document}
