@@ -21,14 +21,28 @@ LoadDefinitions!({
     );
     let text = if draft { paper - 144.54 } else { 505.89 };
     let twocolumn = last_declared_class_option(&["onecolumn", "twocolumn"]) != Some("onecolumn");
+    // (a peer review paper opens in one column, its cover, until its `\IEEEpeerreviewmaketitle`: not known here)
+    let mode = last_declared_class_option(&["journal", "conference", "technote", "peerreview", "peerreviewca"]);
     declare_panel_page((text - 14.454) / 2.0, text, twocolumn)?;
+    // (:881-953)
+    declare_panel_body_size(match last_declared_class_option(&["9pt", "10pt", "11pt", "12pt"]) {
+      Some("9pt") => 9.0,
+      Some("11pt") => 11.0,
+      Some("12pt") => 12.0,
+      _ => 10.0,
+    });
+    if twocolumn && matches!(mode, Some("peerreview" | "peerreviewca")) {
+      declare_page_unverified();
+    }
   }
   // TeX Live's IEEEconf.cls, which this binding answers too, is an article with article's depth: no paragraph numbers.
   if is_document_class("IEEEconf") {
     SetCounter!("secnumdepth", Number::new(3));
+    // (its page is geometry's, not declared here)
+    declare_page_unverified();
+  } else {
+    take_page_of_copy()?;
   }
-  // (no pdflatex oracle on a supported TeX Live: no line or width is stated from this page, FIGURE_MODEL.md §7 row 2b)
-  declare_page_unverified();
   // ieeeconf.cls:4096-4118: the switch between "Appendix I" (the default) and "Appendix A" numbering, which
   // documents set (2609.16300), read by its own `\appendices` in place of IEEEtran's `romanappendices` option. Perl
   // only loads IEEEtran (KNOWN_PERL_ERRORS #491). Guard

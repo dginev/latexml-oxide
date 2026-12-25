@@ -282,7 +282,8 @@ pub(crate) fn load() -> Result<()> {
         None => Vec::new(),
       };
       respell_file_argument(whatsit, 2)?;
-      load_class(&class, options, Tokens!())?;
+      load_class(&class, options.clone(), Tokens!())?;
+      copy_loads_class(&class, options)?;
       settle_chapter_after_class_load()?;
     }
   );
@@ -530,6 +531,7 @@ pub(crate) fn load() -> Result<()> {
       let class = requested_class_name(&requested);
       respell_file_argument(whatsit, 1)?;
       load_class_with_options(&class, Tokens!())?;
+      copy_loads_class(&class, calling_file_options()?)?;
       settle_chapter_after_class_load()?;
     }
   );
@@ -578,7 +580,7 @@ pub(crate) fn load() -> Result<()> {
   });
 
   DefPrimitive!("\\ExecuteOptions{}", sub[(options)] {
-    let expanded = do_expand(options)?.to_string();
+    let expanded = zapped_options(do_expand(options)?.to_string())?.to_string();
     let opts: Vec<&str> = expanded.split(',').map(|s| s.trim()).filter(|s| !s.is_empty()).collect();
     execute_options(&opts)?;
     Ok(Vec::new())

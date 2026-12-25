@@ -1,0 +1,25 @@
+% AASTeX 5.0's \plottwo (aastex.cls:1533-1540) opens no group: \centering lets TeX break after the first of two plots too wide for a line.
+% witness: the 5.0 copies of 21 of 85 AASTeX papers
+% oracle:  pdflatex 0 errors, no overfull line; two lines
+% engines: rust MAIN1604: each plot a whole \textwidth, no column; PAGECOPIESr2: two rows; Perl has no such attribute
+% expect:  two rows
+% status:  RED (MAIN1604) -> GREEN (PAGECOPIESr1; the one line of 5.2 must not cost it)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `panelcols="1" panelcolumn="39.146"`
+% row:     count 2 `panelwidth="0.54"`
+% row:     count 1 `<break`
+\begin{filecontents*}[overwrite]{aastex.cls}
+\NeedsTeXFormat{LaTeX2e}\ProvidesClass{aastex}[2002/11/06 5.0.2/AAS markup document class]
+\LoadClass[12pt]{article}\RequirePackage{graphicx}
+\setlength\textwidth{6.5in}
+\def\eps@scaling{1.0}\newcommand\epsscale[1]{\gdef\eps@scaling{#1}}
+\newcommand\plottwo[2]{%
+\centering\leavevmode\columnwidth=.45\columnwidth
+ \includegraphics[width={\eps@scaling\columnwidth}]{#1}\hfil\includegraphics[width={\eps@scaling\columnwidth}]{#2}}
+\end{filecontents*}
+\documentclass{aastex}
+\begin{document}
+Words.
+\begin{figure}\epsscale{1.2}\plottwo{example-image-a}{example-image-b}\caption{a}\end{figure}
+\end{document}

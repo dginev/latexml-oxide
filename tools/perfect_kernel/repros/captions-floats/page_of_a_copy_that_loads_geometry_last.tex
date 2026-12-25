@@ -1,0 +1,21 @@
+% A copy that sets \textwidth and then loads geometry has geometry's, the last one set, as in TeX.
+% witness: 1904.11494 (the other order); aa.cls 8.3:189
+% oracle:  pdflatex 0 errors; \columnwidth 418.25368pt at \f@size 9
+% engines: rust PAGECOPIESr2: the same; Perl has no such attribute
+% expect:  46.473
+% status:  RED (MAIN1604) -> GREEN (PAGECOPIESr1; the other order must not cost it)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `panelcolumn="46.473" panelline="1"`
+\begin{filecontents*}[overwrite]{mn2e.cls}
+\NeedsTeXFormat{LaTeX2e}\ProvidesClass{mn2e}[2015/05/22 v3.0]
+\LoadClass{article}
+\renewcommand\normalsize{\@setfontsize\normalsize{9}{11}}\normalsize
+\setlength\textwidth{504pt}
+\RequirePackage[a4paper]{geometry}
+\end{filecontents*}
+\documentclass{mn2e}\usepackage{graphicx}
+\begin{document}
+Words.
+\begin{figure}\includegraphics[width=\linewidth]{example-image}\caption{a}\end{figure}
+\end{document}

@@ -1,0 +1,30 @@
+% Two \plottwo of AASTeX 5.2 in one paragraph, each narrow enough for its line: the lines are the float's own two rows, and every plot states its share
+% (a box around each line hid them).
+% witness: 1412.0324
+% oracle:  pdflatex 0 errors, no overfull line; two lines of two plots
+% engines: rust MAIN1604: each plot a whole \textwidth, no column; Perl has no such attribute
+% expect:  four plots of 0.315 of the column, two to a row
+% status:  RED (MAIN1604) -> GREEN (PAGECOPIESr3; a box around every line is RED)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `panelcols="2" panelcolumn="39.146"`
+% row:     count 4 `panelwidth="0.315"`
+\begin{filecontents*}[overwrite]{aastex.cls}
+\NeedsTeXFormat{LaTeX2e}\ProvidesClass{aastex}[2005/06/22 5.2/AAS markup document class]
+\LoadClass[12pt]{article}\RequirePackage{graphicx}
+\setlength\textwidth{6.5in}
+\def\eps@scaling{1.0}\newcommand\epsscale[1]{\gdef\eps@scaling{#1}}
+\newcommand\plottwo[2]{{%
+\centering\leavevmode\columnwidth=.45\columnwidth
+ \includegraphics[width={\eps@scaling\columnwidth}]{#1}\hfil\includegraphics[width={\eps@scaling\columnwidth}]{#2}}}
+\end{filecontents*}
+\documentclass{aastex}
+\begin{document}
+Words.
+\begin{figure}
+\epsscale{0.7}
+\plottwo{example-image-a}{example-image-b}
+\newline
+\plottwo{example-image-a}{example-image-b} {Fig.~1. Two lines.}
+\end{figure}
+\end{document}

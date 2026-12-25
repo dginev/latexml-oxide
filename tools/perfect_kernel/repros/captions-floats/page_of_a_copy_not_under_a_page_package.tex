@@ -1,0 +1,28 @@
+% Astrophysics and Space Science: \documentclass{aastex} with \usepackage{spr-astr-addons}, which sets its own two-column page: the binding's page is not it.
+% witness: 1604.00887, 1709.02387, 1903.10014, 1605.00400, 1409.0598, 2007.16116: 13 of the 88 aastex papers that ship a copy
+% shape of: 1604.00887 (spr-astr-addons.sty:60-63, :128, :734)
+% oracle:  pdflatex 0 errors; \columnwidth 239pt, \textwidth 495pt, \normalsize 10pt: 23.9
+% engines: rust MAIN1468: 0 errors, no panelcolumn; Perl has no such attribute
+% expect:  23.9 or no column, never the 469.755pt of the class nor 495pt as one column
+% status:  GREEN (MAIN1599; no-regression control, GREEN on PAGECOPIES)
+% row:     errors 0
+% row:     warnings 0
+% row:     lacks `panelcolumn="39.146"`
+% row:     lacks `panelcolumn="41.25"`
+% row:     lacks `panelcolumn="49.5"`
+\begin{filecontents*}[overwrite]{aastex.cls}
+\NeedsTeXFormat{LaTeX2e}\ProvidesClass{aastex}[2005/06/22 5.2/AAS markup document class]
+\LoadClass[12pt]{article}
+\setlength\textwidth{6.5in}
+\end{filecontents*}
+\begin{filecontents*}[overwrite]{spr-astr-addons.sty}
+\ProvidesPackage{spr-astr-addons}
+\setlength\textwidth{495pt}\setlength\columnwidth{239pt}\setlength\columnsep{17pt}
+\renewcommand\normalsize{\@setfontsize\normalsize\@xpt{12.5}}\normalsize
+\twocolumn
+\end{filecontents*}
+\documentclass{aastex}\usepackage{spr-astr-addons}\usepackage{graphicx}
+\begin{document}
+Words.
+\begin{figure}\includegraphics[width=\linewidth]{example-image}\caption{a}\end{figure}
+\end{document}

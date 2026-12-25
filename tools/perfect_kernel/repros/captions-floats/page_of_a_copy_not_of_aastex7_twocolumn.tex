@@ -1,0 +1,26 @@
+% AASTeX 7 `twocolumn` sets its appendix in one column (without `twocolappendix`), which the binding does not: that is why aastex_cls.rs:150 marks this
+% page unverified. A step that clears the mark for every class a paper ships states half the column there.
+% witness: 2506.07978 (`[twocolumn,trackchanges]`, 2 figures in the appendix); 2512.19763 and others without `twocolumn` are right
+% shape of: 2506.07978
+% oracle:  pdflatex 0 errors; \columnwidth 242.26653pt, then 513.11743pt after \appendix; \normalsize 10pt
+% engines: rust MAIN1468: 0 errors, no panelcolumn; a page adopted without its condition: 24.227 in the appendix for 51.312; Perl has no such attribute
+% expect:  never 24.227 twice: the appendix's figure states 51.312 or nothing
+% status:  GREEN (MAIN1599; no-regression control, GREEN on PAGECOPIES)
+% row:     errors 0
+% row:     warnings 0
+% row:     lacks `panelcolumn="24.227" panelline="1" placement="b"`
+\begin{filecontents*}[overwrite]{aastex7.cls}
+\NeedsTeXFormat{LaTeX2e}\ProvidesClass{aastex7}[2025/02/06 Version 7/AAS markup document class]
+\LoadClass{article}\@twocolumntrue
+\renewcommand\normalsize{\@setfontsize\normalsize\@xpt\@xiipt}\normalsize
+\setlength\textwidth{513.11743pt}\setlength\columnsep{28.58437pt}
+\let\article@appendix\appendix\def\appendix{\article@appendix\onecolumn}
+\end{filecontents*}
+\documentclass[twocolumn]{aastex7}\usepackage{graphicx}
+\begin{document}
+Words.
+\begin{figure}\includegraphics[width=\linewidth]{example-image}\caption{a}\end{figure}
+\appendix
+Words.
+\begin{figure}[b]\includegraphics[width=\linewidth]{example-image}\caption{b}\end{figure}
+\end{document}

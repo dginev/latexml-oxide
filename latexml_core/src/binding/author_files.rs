@@ -392,8 +392,9 @@ pub const AUTHOR_FILE_STAND_INS: &[&str] = &[
 ];
 
 /// TeX Live files whose copy the paper ships under the file's own name is read after their binding, keeping what the
-/// binding declares (OD #731 rule 15). Not stand-ins: with no shipped copy the load is the binding's alone.
-pub const PAPER_COPIES_READ: &[&str] = &["longtable.sty"];
+/// binding declares (OD #731 rule 15). Not stand-ins: with no shipped copy the load is the binding's alone. AASTeX 5's
+/// for its page (1403.0870), not a 6+ class under that name (`content::leave_papers_copy_unread`).
+pub const PAPER_COPIES_READ: &[&str] = &["aastex.cls", "longtable.sty"];
 
 /// Author files whose binding answers only where TeX finds no file of the name: Springer's svjour journal option
 /// files, which a paper's svjour.cls copy reads by `\InputIfFileExists{sv\CurrentOption.clo}` and which neither TeX
@@ -460,7 +461,7 @@ pub fn is_a_paper_copy_read(file: &str) -> bool {
 pub fn reads_the_papers_copy(file: &str) -> bool {
   // (a request with a folder too, whose binding answers by the bare name: 2405.18387's `assets/equations`)
   stands_in_for_an_author_file(file.rsplit(['/', '\\']).next().unwrap_or(file))
-    || (is_a_paper_copy_read(file) && crate::binding::content::papers_own_copy(file).is_some())
+    || (is_a_paper_copy_read(file) && crate::binding::content::ships_requested_copy(file))
 }
 
 /// Is `file` (`arxiv.sty`) the name of a binding that stands in for an author's file? Matched without regard to

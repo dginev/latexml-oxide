@@ -22,13 +22,14 @@ LoadDefinitions!({
     RequireResource!(type => "text/css", content => ".ltx_bibblock{display:block;}");
   });
   DeclareOption!("cm", { RequirePackage!("textcomp"); });
-  DeclareOption!("bibnumber", { RequirePackage!("natbib"); });
-  DeclareOption!("bibauthoryear", { RequirePackage!("natbib"); });
-  // Perl aa_support.sty.ltxml L44: default options — ensures `bibauthoryear`
-  // (which loads natbib) is executed even when user loads aa.cls without
-  // options, matching Perl preamble semantics.
+  DeclareOption!("bibnumber", None);
+  DeclareOption!("bibauthoryear", None);
   Digest!("\\ExecuteOptions{a4paper,twocolumn,utf8,hideoverfull,bibauthoryear}")?;
   ProcessOptions!();
+  // Perl aa_support.sty.ltxml L41-44: `bibauthoryear`, a default, loads it. Not in the option's code: a load there
+  // forgets the options declared (latex.ltx `\@reset@ptions`), and their `\ds@12pt` stood in the way of a class copy's
+  // own `\DeclareOption*`.
+  RequirePackage!("natbib");
 
   // Dependencies — Perl L47-63
   RequirePackage!("inst_support");
@@ -39,7 +40,11 @@ LoadDefinitions!({
   // a literal text `<`/`>` decodes to ¡/¿ instead of itself (html_feedback#84,
   // arXiv:2308.06236). Load T1 like the real class (as acmart/elsarticle/moderncv do).
   RequirePackage!("fontenc", options => vec!["T1".to_string()]);
-  RequirePackage!("geometry");
+  // (aa.cls:189 loads it from v8 on: a copy does so itself, before it turns to two columns, which `\newgeometry` undoes,
+  // 2001.03484)
+  if shipped_class_text("aa")?.is_none() {
+    RequirePackage!("geometry");
+  }
   RequirePackage!("setspace");
   RequirePackage!("fancyhdr");
   RequirePackage!("amsmath");

@@ -14420,6 +14420,7 @@ a renamed copy that `\ProvidesClass` the same name is still read on the provides
    binding may declare one environment that a copy read after it keeps (`state::declare_copy_environment`; only
    longtable_sty.rs: `{longtable}`, `\LT@array`), an exception to rule 1, so the copy's column check runs as TeX's
    does; a copy whose `\longtable` reaches `\LT@array` keeps the binding's table code (`copy_keeps_environment_name`).
+   AASTeX 5's class, once in TeX Live, is read after its binding too (`PAPER_COPIES_READ`), for its page (#1190).
    Only a copy the paper ships counts (`content::papers_own_copy`: a `{filecontents}` file or the document's
    directory, never kpathsea or `\input@path`); an unchanged stock copy is #1202. Guards
    `perfect_kernel_batchltcheckfree::*`.
@@ -25910,10 +25911,18 @@ class's own, whose registers are pdflatex's, with no page package, no geometry k
 page package's page computed after a declared page from a paper no binding stated (`declare_panel_paper`), no page
 package's mark (`\lx@page@unknown`, which nothing later clears; acmart's before-`\maketitle` state is its own flag), no
 class page without a TL pdflatex oracle (`declare_page_unverified`, a property of that declaration, which the document
-class's own replaces: emulateapj's over AASTeX's, mnras's over mn's), no Error in the preamble, no class option holding
-a space (row CLSOPTSPACE), no `{landscape}` around the float, no class loaded by another class's binding or shipped by
+class's own replaces: emulateapj's over AASTeX's, mnras's over mn's), no Error in the preamble, no `{landscape}`
+around the float, no class loaded by another class's binding or shipped by
 the paper as its own copy — the file the `\documentclass` argument names, a subdirectory's too, unless byte-identical
-to the tree's (2107.09731's mnras.cls of 2015, 504/240pt where TL's is 508/244pt). A starred float's line is the text width over the column; an absolute width, a natural size and a line a
+to the tree's (2107.09731's mnras.cls of 2015, 504/240pt where TL's is 508/244pt) or its binding takes the copy's page
+(`take_page_of_copy`: aa, AASTeX 5, ieeeconf, iopart, mn2e, svjour's `epj`, svjour3; without a copy these classes, but aa,
+state the page the usual copies give). That copy, read after the binding, leaves TeX's page in the registers as its last
+code set them, a page package it loads included (1904.11494), its columns in `\if@twocolumn` and its body size in its own
+`\normalsize`, which `\begin{document}` runs and no later `\onecolumn` or `\twocolumn` changes (1410.4031); its
+`\LoadClass` of a standard class gives that class's paper, columns and size for the options the copy passes on
+(`copy_loads_class`); one that has no body size (its size file is missing) states no page, and one that sets no paper
+states none under a page package (mn2e, 1012.1551). What the copy defers to `\AtBeginDocument` or does in its `\maketitle`
+is not seen (row PAGECOPYLATE). Repros `captions-floats/page_of_a_copy_*`. A starred float's line is the text width over the column; an absolute width, a natural size and a line a
 binding's list moved (`{adjustwidth}`) are stated only where the class's em is the engine's and TeX's body size at
 `\begin{document}` and every sized thing's box is TeX's size (an image sizer's graphic under keys it applies, no
 adjustbox `max width`, a picture only where its box is TeX's; a wrap float's width stated); the float writes `panelcolumn`, its

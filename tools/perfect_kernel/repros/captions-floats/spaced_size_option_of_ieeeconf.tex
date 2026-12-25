@@ -1,0 +1,20 @@
+% ieeeconf's template writes `10 pt`: LaTeX removes the space (latex.ltx:18717), the engine did not and withheld the page.
+% witness: 1509.05909; 339 of 388 ieeeconf papers
+% oracle:  pdflatex 0 errors; \columnwidth 245.71811pt, \normalsize 10pt
+% engines: rust FRACFOLDr2: 0 errors, no panelcolumn; Perl has no such attribute
+% expect:  the column in em, 24.572
+% status:  RED (MAIN1599) -> GREEN (PAGECOPIES)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `panelcolumn="24.572" panelline="1"`
+\begin{filecontents*}[overwrite]{ieeeconf.cls}
+\NeedsTeXFormat{LaTeX2e}\ProvidesClass{ieeeconf}[2016/4/23 revision V1.6b]
+\LoadClass{article}\@twocolumntrue
+\def\normalsize{\@setfontsize{\normalsize}{10}{12.00pt}}\normalsize
+\textwidth 7.0in\columnsep 0.2in
+\end{filecontents*}
+\documentclass[letterpaper, 10 pt, conference]{ieeeconf}\usepackage{graphicx}
+\begin{document}
+Words.
+\begin{figure}\resizebox{\hsize}{!}{\includegraphics{example-image}}\caption{a}\end{figure}
+\end{document}

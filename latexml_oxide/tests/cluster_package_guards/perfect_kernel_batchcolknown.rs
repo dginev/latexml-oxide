@@ -30,8 +30,8 @@ fn figure_after(preamble: &str, before: &str, files: &[(&str, &str)]) -> Vec<Str
 }
 
 /// A one-column geometry page states its column only where every key was computed on a known class: not under a key the
-/// binding does not compute (none since GEOMRAW: `paper=a4paper` gives pdflatex's A4 452.968pt), nor with a spaced class
-/// option, a renewed `\normalsize` or a derived class. The page of the first row does (red on MAIN1442).
+/// binding does not compute (none since GEOMRAW: `paper=a4paper` gives pdflatex's A4 452.968pt), nor with a
+/// renewed `\normalsize` or a derived class. The page of the first row does (red on MAIN1442).
 #[test]
 fn a_geometry_page_not_known_states_no_column() {
   const MARGIN: &str = "\\usepackage[margin=1in]{geometry}";
@@ -58,15 +58,16 @@ fn a_geometry_page_not_known_states_no_column() {
       "panelline=1"
     ]
   );
-  for preamble in [
-    format!("\\documentclass[11 pt]{{article}}{MARGIN}"),
-    format!(
-      "\\documentclass{{article}}{MARGIN}\\makeatletter\
+  // (`11 pt` is `11pt`, latex.ltx:18717: pdflatex 469.755pt of 10.95pt)
+  assert_eq!(
+    figure(&format!("\\documentclass[11 pt]{{article}}{MARGIN}"), &[]),
+    ["id=S0.F1", "inlist=lof", "panelcolumn=42.9", "panelline=1"]
+  );
+  let renewed = format!(
+    "\\documentclass{{article}}{MARGIN}\\makeatletter\
        \\renewcommand\\normalsize{{\\@setfontsize\\normalsize\\@ixpt\\@xipt}}\\makeatother\\normalsize"
-    ),
-  ] {
-    assert_eq!(figure(&preamble, &[]), line, "{preamble}");
-  }
+  );
+  assert_eq!(figure(&renewed, &[]), line, "{renewed}");
   let derived = "\\ProvidesClass{own}\\LoadClass{article}\n";
   assert_eq!(
     figure(&format!("\\documentclass{{own}}{MARGIN}"), &[(
@@ -99,8 +100,8 @@ fn a_class_not_the_trees_own_states_no_column() {
 
 /// A REVTeX or emulateapj page the binding does not track states no column (each row red on COLKNOWNr0, pdflatex's value
 /// first): a substyle file of the paper's own (1406.1006's osajnl4-1.rtx), another society's default size, revtex4-1's
-/// `galley`, `{widetext}` in a one-column class, emulateapj's one-column appendix and what follows its `{references}`.
-/// The controls keep theirs.
+/// `galley`, `{widetext}` in a one-column class and what follows emulateapj's `{references}`. The controls keep theirs, and
+/// emulateapj's one-column appendix states TeX's.
 #[test]
 fn a_revtex_page_not_tracked_states_no_column() {
   let title = "\\title{T}\\author{A}\\maketitle\nWords.\n\nMore words.\n\nWords.\n\n";
@@ -153,7 +154,7 @@ fn a_revtex_page_not_tracked_states_no_column() {
       "emulateapj.cls",
       "\\documentclass{emulateapj}",
       "\\appendix\nWords.\n\nMore.\n\n",
-      None,
+      Some("51.312"),
     ),
     (
       "emulateapj.cls",

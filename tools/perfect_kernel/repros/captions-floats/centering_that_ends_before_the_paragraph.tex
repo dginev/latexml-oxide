@@ -1,0 +1,27 @@
+% `{\centering A\hfil B}\caption`: TeX sets a paragraph's lines by the skips in force where it ends (tex.web 815, 877), and \centering's group is closed
+% by then: the lines are justified, and one a panel leaves too short is not broken. A \caption or a centred \\ in the group ends the paragraph there,
+% and one that begins after the group and is in force at the end sets it.
+% witness: astro-ph0607224, 1312.6202, 1509.05328, astro-ph0407559, 2502.09754
+% oracle:  pdflatex 0 errors, 2 Overfull \hbox, Figs 1 and 8: images per line 2, 1+1, 1+1, 1+1, 1+1, 1+1+1, 1+1, 2+1, 1+1
+% engines: rust MAIN1608: every pair on two rows; Perl decides no rows
+% expect:  those rows
+% status:  RED (MAIN1608) -> GREEN
+% row:     errors 0
+% row:     warnings 0
+% row:     count 8 `<break class="ltx_break"/>`
+% row:     count 1 `<break class="ltx_centering"/>`
+% row:     count 29 `ltx_centering`
+\documentclass{article}
+\usepackage{graphicx}
+\begin{document}
+Words.
+\begin{figure}{\centering\includegraphics[width=.54\linewidth]{example-image-a}\hfil\includegraphics[width=.54\linewidth]{example-image-b}}\caption{one}\end{figure}
+\begin{figure}{\centering\includegraphics[width=.54\linewidth]{example-image-a}\hfil\includegraphics[width=.54\linewidth]{example-image-b}\par}\caption{two}\end{figure}
+\begin{figure}{\centering\includegraphics[width=.9\linewidth]{example-image-a}\hfil\includegraphics[width=.9\linewidth]{example-image-b}}\caption{three}\end{figure}
+\begin{figure}\centering\includegraphics[width=.54\linewidth]{example-image-a}\hfil\includegraphics[width=.54\linewidth]{example-image-b}\caption{four}\end{figure}
+\begin{figure}{\centering \includegraphics[width=.54\linewidth]{example-image-a}\hfil\includegraphics[width=.54\linewidth]{example-image-b}\caption{five}}\end{figure}
+\begin{figure}{\centering \includegraphics[width=.54\linewidth]{example-image-a}\hfil\includegraphics[width=.54\linewidth]{example-image-b}\\ \includegraphics[width=.54\linewidth]{example-image-c}}\caption{six}\end{figure}
+\begin{figure}\begin{centering}\includegraphics[width=.54\linewidth]{example-image-a}\hfil\includegraphics[width=.54\linewidth]{example-image-b}\caption{seven}\end{centering}\end{figure}
+\begin{figure}{\centering \includegraphics[width=.54\linewidth]{example-image-a}\quad \includegraphics[width=.54\linewidth]{example-image-b}\quad \includegraphics[width=.54\linewidth]{example-image-c}}\caption{eight}\end{figure}
+\begin{figure}{\centering\includegraphics[width=.54\linewidth]{example-image-a}\hfil\includegraphics[width=.54\linewidth]{example-image-b}}\centering\caption{nine}\end{figure}
+\end{document}

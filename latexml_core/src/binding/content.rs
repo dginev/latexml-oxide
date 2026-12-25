@@ -2349,13 +2349,13 @@ fn before_input_handle_options(
 }
 
 /// The option list stored in `\opt@<file>`: latex.ltx:18514-18517 `\protected@xdef` of `\zap@space#2 \@empty`. Under
-/// the kernel's `\zap@space` (sect01.rs keeps a copy, `\lx@kernel@zap@space`) that is [`zap_space`]; a package that lets
+/// the kernel's `\zap@space` (sect01.rs keeps a copy, `\lx@kernel@zap@space`) that is `zap_space`; a package that lets
 /// its own `\zap@space` around a load is honored by expanding the list as latex.ltx does: tikz-timing.sty:2331-2341
 /// `\let\zap@space\tikztiming@zap@space` (`#1 \@empty{#1}`, the list as given) around `\RequirePackage[…]{tikz-timing-…}`,
 /// so `\usetikztiminglibrary[rising arrows]{clockarrows}` stores `rising arrows`, the key the library declares (witness
 /// 2409.18120; the zapped `risingarrows` was an unknown key). Guard
-/// `perfect_kernel_batch79x::a_package_zap_space_keeps_the_option_spaces`.
-fn zapped_options(options: String) -> Result<Tokens> {
+/// `perfect_kernel_batch79x::a_package_zap_space_keeps_the_option_spaces`. `\ExecuteOptions` zaps its list too (:18610).
+pub fn zapped_options(options: String) -> Result<Tokens> {
   if options.is_empty() || x_equals(&T_CS!("\\zap@space"), &T_CS!("\\lx@kernel@zap@space")) {
     return Ok(crate::mouth::tokenize_internal(TeXString::assembled(
       zap_space(&options),
@@ -2365,6 +2365,22 @@ fn zapped_options(options: String) -> Result<Tokens> {
   list.extend(crate::mouth::tokenize_internal(TeXString::assembled(options)).unlist());
   list.extend([T_SPACE!(), T_CS!("\\@empty")]);
   do_expand(Tokens::new(list))
+}
+
+/// The options `file` was given, each as its `\ProcessOptions` reads it, without its spaces (`option_key`): `11 pt` is
+/// `11pt` (1710.06327, 2112.08222). The State list keeps them as given, for the bindings that read a key's value from it.
+pub fn processed_options(file: &str) -> Vec<String> {
+  with_vecdeque(&s!("opt@{file}"), |list| {
+    let mut options = Vec::new();
+    for item in list.into_iter().flatten() {
+      match item {
+        Stored::String(option) => options.push(arena::with(*option, option_key)),
+        Stored::Strings(all) => options.extend(all.iter().map(|o| arena::with(*o, option_key))),
+        _ => {},
+      }
+    }
+    options
+  })
 }
 
 /// latex.ltx:18695-18698 `\zap@space`, as latex.ltx:18517/18757 apply it to the option list stored in `\opt@<file>`
@@ -3046,6 +3062,12 @@ fn read_stand_in_copy(
   // text names its binding declares are its own, as the real class's: `state::routed_copy_text_name_yields`,
   // OXIDIZED_DESIGN_DIVERGENCES #731 rule 14, 1402.7103)
   let routed = loading_for_a_provides_route(binding);
+  if !routed
+    && super::author_files::is_a_paper_copy_read(file.rsplit(['/', '\\']).next().unwrap_or(&file))
+    && lookup_bool(&s!("{}.{ext}:copy_unread", file_stem(binding)))
+  {
+    return Ok(());
+  }
   if !routed {
     use super::own_file::StoodIn;
     match stood_in {
@@ -3232,6 +3254,22 @@ pub fn papers_own_copy(file: &str) -> Option<String> {
     ..PathnameFindOptions::default()
   })
   .filter(|path| shipped_with_paper(path))
+}
+
+/// Does the paper ship the file asked for, which the binding of `file` answers, in the folder named (`style/aastex`)?
+pub(super) fn ships_requested_copy(file: &str) -> bool {
+  let request = stand_in_copy_request(file_stem(file));
+  let ext = file.rsplit('.').next().unwrap_or_default();
+  let stem = request.strip_suffix(&s!(".{ext}")).unwrap_or(&request);
+  papers_own_copy(&s!("{stem}.{ext}")).is_some()
+}
+
+/// The class binding now loading does not model the copy the paper ships under its TeX Live name (`PAPER_COPIES_READ`), or
+/// models it for another class built on it: aastex.cls as a 6+ class (1810.04684) or as emulateapj's base is not read.
+pub fn leave_papers_copy_unread() {
+  if let Some(request) = binding_request() {
+    assign_value(&s!("{request}:copy_unread"), true, Some(Scope::Global));
+  }
 }
 
 /// The paper's copy a request for `file` takes: an author's file wherever TeX finds it, under `\input@path` too
@@ -4311,6 +4349,16 @@ pub fn pass_options_with_raw(
   raw: Tokens,
 ) -> Result<()> {
   let key = s!("opt@{}.{}", name, ext);
+  let raw_opt_cs = T_CS!(s!("\\@raw@opt@{}.{}", name, ext));
+  // (a class's copy, read after its binding, passes its own: what the binding passed to `name` is dropped, and with it
+  // what the document passed before both; no paper does, row PAGECOPYLATE)
+  let copy = i64::from(crate::definition::origin::copy_provides());
+  let passed_by_copy = s!("{key}:copy");
+  if copy != 0 && ext == "cls" && lookup_int(&passed_by_copy) != copy {
+    assign_value(&passed_by_copy, copy, Some(Scope::Global));
+    assign_value(&key, Stored::None, Some(Scope::Global));
+    let_i(&raw_opt_cs, &T_RELAX!(), Some(Scope::Global));
+  }
   // (`\opt@<file>` is the list itself, latex.ltx:18514-18517: a pass after the load extends it, which a repeat load's
   // classic clash test, `\@if@ptions`, reads — a neurips_2022.sty copy's `\PassOptionsToPackage{numbers}{natbib}` after
   // the binding's natbib load, then the document's `\usepackage[numbers]{natbib}`: no clash, 2403.07005. Kept apart
@@ -4329,7 +4377,6 @@ pub fn pass_options_with_raw(
   for opt in options {
     push_value(&key, arena::pin(&opt))?;
   }
-  let raw_opt_cs = T_CS!(s!("\\@raw@opt@{}.{}", name, ext));
   // `\@ifundefined`: a macro is a record, anything else (`\relax`) is not.
   let previous = match lookup_meaning(&raw_opt_cs) {
     Some(Stored::Expandable(defn)) => match defn.get_expansion() {

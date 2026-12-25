@@ -10,6 +10,8 @@ LoadDefinitions!({
   let saved_fig = lookup_definition_stored(&T_CS!("\\fig")).ok().flatten();
   // Perl L28: RequirePackage('aastex', withoptions => 1)
   require_package_with_options("aastex")?;
+  // (its page is its own, over the class's)
+  declare_page_unknown();
   RequirePackage!("epsf");
   if let Some(def) = saved_fig {
     install_definition(def, Some(Scope::Global));

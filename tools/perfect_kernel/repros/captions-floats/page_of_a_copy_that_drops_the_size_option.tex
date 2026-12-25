@@ -1,0 +1,19 @@
+% The class a copy loads gets the options the copy passes on, not those the binding passed: here `12pt` is the copy's own and does nothing.
+% witness: review of PAGECOPIES round 2, S1 (no paper known)
+% oracle:  pdflatex 0 errors; \columnwidth 345pt at \f@size 10
+% engines: rust PAGECOPIESr2: 32.5, article under 12pt; Perl has no such attribute
+% expect:  34.5
+% status:  RED (PAGECOPIESr2) -> GREEN (PAGECOPIESr3)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `panelcolumn="34.5" panelline="1"`
+\begin{filecontents*}[overwrite]{svjour3.cls}
+\NeedsTeXFormat{LaTeX2e}\ProvidesClass{svjour3}[2007/05/08 v3.2]
+\DeclareOption{12pt}{}\DeclareOption*{\PassOptionsToClass{\CurrentOption}{article}}\ProcessOptions
+\LoadClass{article}
+\end{filecontents*}
+\documentclass[12pt]{svjour3}\usepackage{graphicx}
+\begin{document}
+Words.
+\begin{figure}\includegraphics[width=\linewidth]{example-image}\caption{a}\end{figure}
+\end{document}

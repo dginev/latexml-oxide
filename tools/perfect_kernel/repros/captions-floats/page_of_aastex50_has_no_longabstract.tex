@@ -1,0 +1,20 @@
+% AASTeX 5.0 has no `longabstract` option (5.2's sets the text in two columns): the flag is the copy's, and article ignores the option.
+% witness: the 5.0 copies of 21 of 85 AASTeX papers; no paper with the option known
+% oracle:  pdflatex 0 errors; \columnwidth 469.75499pt at \f@size 12
+% engines: rust PAGECOPIESr2: 19.156, two columns; Perl has no such attribute
+% expect:  39.146
+% status:  RED (PAGECOPIESr2) -> GREEN (PAGECOPIESr3)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `panelcolumn="39.146" panelline="1"`
+\begin{filecontents*}[overwrite]{aastex.cls}
+\NeedsTeXFormat{LaTeX2e}\ProvidesClass{aastex}[2002/11/06 5.0.2/AAS markup document class]
+\DeclareOption*{\PassOptionsToClass{\CurrentOption}{article}}\ProcessOptions
+\LoadClass[12pt]{article}
+\setlength\textwidth{6.5in}
+\end{filecontents*}
+\documentclass[longabstract]{aastex}\usepackage{graphicx}
+\begin{document}
+Words.
+\begin{figure}\includegraphics[width=\linewidth]{example-image}\caption{a}\end{figure}
+\end{document}

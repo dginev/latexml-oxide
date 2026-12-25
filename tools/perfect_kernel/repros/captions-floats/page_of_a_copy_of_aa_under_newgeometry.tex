@@ -1,0 +1,28 @@
+% \newgeometry restores the page flags geometry found when it was loaded (geometry.sty:1130-1140 \Gm@restore@org, :114 @twocolumn): aa v8 to v10 gives
+% geometry its `twocolumn` as an option (aa.cls:193-198), so the new page has one column.
+% witness: 2001.03484 (the figure* and the tables between \newgeometry and \restoregeometry)
+% shape of: 2001.03484
+% oracle:  pdflatex 0 errors; \columnwidth 256.0748pt, then 512.14963pt (\if@twocolumn false), then 256.0748pt
+% engines: rust MAIN1468: 0 errors, no panelcolumn; a page adopted without its condition: 25.038 for 51.215; Perl has no such attribute
+% expect:  25.607 before it; in the new page 51.215 or no column, never 25.038
+% status:  RED (MAIN1599) -> GREEN (PAGECOPIES)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `panelcolumn="25.607" panelline="1"`
+% row:     lacks `panelcolumn="25.038"`
+\begin{filecontents*}[overwrite]{aa.cls}
+\NeedsTeXFormat{LaTeX2e}\ProvidesClass{aa}[2016/09/12 v9.1]
+\LoadClass{article}
+\renewcommand\normalsize{\@setfontsize\normalsize\@xpt\@xiipt}\normalsize
+\RequirePackage[a4paper,twocolumn,textwidth=184mm,columnsep=4mm]{geometry}
+\end{filecontents*}
+\documentclass{aa}\usepackage{graphicx}
+\begin{document}
+Words.
+\begin{figure}\includegraphics[width=\linewidth]{example-image}\caption{a}\end{figure}
+\newgeometry{left=1.5cm,right=1.5cm,top=2cm,bottom=2cm}
+Words.
+\begin{figure}\includegraphics[width=\linewidth]{example-image}\caption{b}\end{figure}
+\restoregeometry
+Words.
+\end{document}

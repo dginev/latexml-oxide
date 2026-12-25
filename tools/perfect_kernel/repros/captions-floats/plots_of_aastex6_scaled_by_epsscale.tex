@@ -1,0 +1,20 @@
+% AASTeX 6 on and emulateapj: \plotone is \epsscale times 0.85\linewidth, each image of \plottwo times 0.425\linewidth
+% (aastex631.cls:1669-1685, aastex701.cls:8176-8191, emulateapj.cls:1038-1053); a scale set in one figure ends with it
+% witness: 1403.0870 (its shape)
+% oracle:  pdflatex 0 errors; image widths 261.69pt; 436.15pt, 218.08pt twice; 436.15pt of \linewidth 513.12pt
+% engines: rust MAIN1599: panelwidth="1" on every image; Perl: the whole \textwidth too (aas_support.sty.ltxml:316-318)
+% expect:  0.51; 0.85 above two of 0.425; 0.85
+% status:  RED (MAIN1599) -> GREEN (PAGECOPIES)
+% requires: aastex701.cls
+% row:     errors 0
+% row:     warnings 0
+% row:     count 1 `panelwidth="0.51"`
+% row:     count 2 `panelwidth="0.425"`
+% row:     count 2 `panelwidth="0.85"`
+\documentclass{aastex701}
+\begin{document}
+Words.
+\begin{figure}\epsscale{0.6}\plotone{example-image}\caption{a}\end{figure}
+\begin{figure}\plotone{example-image}\\\plottwo{example-image-a}{example-image-b}\caption{b}\end{figure}
+\begin{figure}\plotone{example-image}\caption{c}\end{figure}
+\end{document}

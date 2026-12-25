@@ -1,0 +1,21 @@
+% AASTeX 5's class says \shorttitle{\relax} until the paper names one (aastex.cls 5.2:694): no toctitle.
+% witness: 2403.12512
+% oracle:  pdflatex 0 errors; the running head is empty
+% engines: rust PAGECOPIESr2: an empty toctitle beside the title; Perl has no such attribute
+% expect:  no toctitle
+% status:  RED (PAGECOPIESr2) -> GREEN (PAGECOPIESr3)
+% row:     errors 0
+% row:     warnings 0
+% row:     lacks `<toctitle`
+% row:     count 1 `<title>`
+\begin{filecontents*}[overwrite]{aastex.cls}
+\NeedsTeXFormat{LaTeX2e}\ProvidesClass{aastex}[2005/06/22 5.2/AAS markup document class]
+\LoadClass{article}
+\newcommand\shorttitle[1]{\gdef\@versohead{#1}}
+\shorttitle{\relax}
+\end{filecontents*}
+\documentclass{aastex}
+\begin{document}
+\title{A Title}\author{A. Bee}\date{}\maketitle
+Words.
+\end{document}

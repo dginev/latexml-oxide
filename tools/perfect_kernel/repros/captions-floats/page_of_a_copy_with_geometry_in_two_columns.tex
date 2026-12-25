@@ -1,0 +1,21 @@
+% A two-column copy that sets \textwidth after geometry halves its own \textwidth.
+% witness: 1904.11494 (mn2e.cls)
+% oracle:  pdflatex 0 errors; \columnwidth 242pt of 504pt at \f@size 9
+% engines: rust PAGECOPIESr2: 22.125, half of geometry's; Perl has no such attribute
+% expect:  26.889
+% status:  RED (PAGECOPIESr2) -> GREEN (PAGECOPIESr3)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `panelcolumn="26.889" panelline="1"`
+\begin{filecontents*}[overwrite]{mn2e.cls}
+\NeedsTeXFormat{LaTeX2e}\ProvidesClass{mn2e}[2015/05/22 v3.0]
+\LoadClass{article}
+\renewcommand\normalsize{\@setfontsize\normalsize{9}{11}}\normalsize
+\RequirePackage[a4paper]{geometry}
+\setlength\textwidth{504pt}\setlength\columnsep{20pt}\@twocolumntrue
+\end{filecontents*}
+\documentclass{mn2e}\usepackage{graphicx}
+\begin{document}
+Words.
+\begin{figure}\includegraphics[width=\linewidth]{example-image}\caption{a}\end{figure}
+\end{document}

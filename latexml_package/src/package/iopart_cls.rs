@@ -24,12 +24,12 @@ LoadDefinitions!({
   // iopart12.clo, iopart.cls:41-43) — 372pt, or 446.4pt at 11pt and 12pt. The registers' 345pt read as the page broke
   // two `height=6cm` graphics with a `\qquad` into two rows where the PDF sets one (2109.08525 Fig 3).
   if is_document_class("iopart") {
-    let text = match last_declared_class_option(&["10pt", "11pt", "12pt"]) {
-      Some("11pt" | "12pt") => 446.39996,
-      _ => 372.0,
+    let (text, body) = match last_declared_class_option(&["10pt", "11pt", "12pt"]) {
+      Some("11pt" | "12pt") => (446.39996, 12.0),
+      _ => (372.0, 10.0),
     };
     declare_panel_page(text, text, false)?;
+    declare_panel_body_size(body);
   }
-  // (no pdflatex oracle on a supported TeX Live: no line or width is stated from this page, FIGURE_MODEL.md §7 row 2b)
-  declare_page_unverified();
+  take_page_of_copy()?;
 });

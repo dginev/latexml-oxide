@@ -1,0 +1,18 @@
+% `times` drops the `11pt`/`12pt` beside it: elsarticle_cls.rs:85 loads txfonts inside the option, and a package load resets the option list and its default.
+% The class loads it at its end (elsarticle.cls:88-95 \AtEndOfClass; so does Perl, elsarticle.cls.ltxml:28).
+% witness: 2306.00189, 2311.15198, 2211.03954, 1107.0364, 2503.05842 (`11pt`), 2509.04931 (`preprint`): 12 of 878 elsarticle papers
+% shape of: 2306.00189
+% oracle:  pdflatex 0 errors; \columnwidth 468pt, \normalsize 12pt; with `preprint,12pt,times` 390pt, 12pt
+% engines: rust MAIN1468: 0 errors, but states 46.8 (468pt of 10pt; `preprint`: 34.5 for 32.5): wrong on main today, for every figure
+% expect:  39, as `[3p,12pt]` gives today
+% status:  RED (MAIN1599) -> GREEN (PAGECOPIES)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `panelcolumn="39" panelline="1"`
+% row:     lacks `panelcolumn="46.8"`
+\documentclass[12pt,3p,times]{elsarticle}
+\usepackage{graphicx}
+\begin{document}
+Words.
+\begin{figure}\includegraphics[width=\linewidth]{example-image}\caption{a}\end{figure}
+\end{document}

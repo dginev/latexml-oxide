@@ -351,9 +351,9 @@ fn a_parbox_states_its_width_against_the_page() {
   }
 }
 
-/// AASTeX's `\plotone` is set at the line (aastex701.cls:8178-8183, emulateapj.cls:1040-1045 `0.85\linewidth`; the
-/// binding a whole line): two plots in an emulateapj figure are two rows of one column each, not 2.09 of it (int78b:
-/// the binding's `\textwidth`, Perl's, read at emulateapj's declared page). Witnesses 1408.6903 Fig 3, astro-ph0609442
+/// AASTeX's `\plotone` is set at 0.85 of the line (aastex701.cls:8178-8183, emulateapj.cls:1040-1045): two plots in an
+/// emulateapj figure are two rows of one column, not 2.09 of it (int78b: the binding's `\textwidth`, Perl's, read at
+/// emulateapj's declared page). Witnesses 1408.6903 Fig 3, astro-ph0609442
 /// Fig 1.
 #[test]
 fn an_aastex_plot_is_set_at_the_line() {
@@ -364,18 +364,19 @@ fn an_aastex_plot_is_set_at_the_line() {
   assert!(
     xml.contains(
       "<figure class=\"ltx_panels_gallery\" inlist=\"lof\" panelcols=\"1\" panelcolumn=\"24.527\" \
-       panelfill=\"1\" panelline=\"1\" xml:id=\"S0.F1\">"
+       panelfill=\"0.85\" panelline=\"1\" xml:id=\"S0.F1\">"
     ),
     "two rows of one column: {xml}"
   );
-  for (n, name) in [(1, "a.png"), (2, "b.png")] {
+  // (the first `\centering` is in force at the second plot, as the macro's body written out by hand)
+  for (n, name, class) in [(1, "a.png", ""), (2, "b.png", "ltx_centering ")] {
     assert_element(
       &xml,
       "graphics",
       &[&format!("xml:id=\"S0.F1.g{n}\"")],
       &format!(
-        "<graphics class=\"ltx_figure_panel\" graphic=\"{name}\" options=\"width=245.26653pt,keepaspectratio=true\" \
-         panelwidth=\"1\" xml:id=\"S0.F1.g{n}\"/>"
+        "<graphics class=\"{class}ltx_figure_panel\" graphic=\"{name}\" options=\"width=208.47804pt,keepaspectratio=true\" \
+         panelwidth=\"0.85\" xml:id=\"S0.F1.g{n}\"/>"
       ),
     );
   }

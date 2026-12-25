@@ -1,0 +1,28 @@
+% An appendix set in one column and the page turned back after it: each figure states the column of its own place, in ems of the 9pt body.
+% witness: 1412.3601, 0803.0466, astro-ph0507213 (\onecolumn … \twocolumn), 0902.3369, 1801.10166 (\onecolumn to the end); 16 mn2e papers
+% shape of: 1412.3601
+% oracle:  pdflatex 0 errors; \columnwidth 240pt, 504pt, 240pt; \normalsize 9pt
+% engines: rust MAIN1468: 0 errors, no panelcolumn; Perl has no such attribute
+% expect:  26.667 twice, 56 once
+% status:  RED (MAIN1599) -> GREEN (PAGECOPIES)
+% row:     errors 0
+% row:     warnings 0
+% row:     count 2 `panelcolumn="26.667" panelline="1"`
+% row:     count 1 `panelcolumn="56" panelline="1"`
+\begin{filecontents*}[overwrite]{mn2e.cls}
+\NeedsTeXFormat{LaTeX2e}\ProvidesClass{mn2e}[2001/02/06 v2.2]
+\LoadClass{article}\@twocolumntrue
+\renewcommand\normalsize{\@setfontsize\normalsize\@ixpt{11}}\normalsize
+\setlength\textwidth{42pc}\setlength\columnsep{2pc}
+\end{filecontents*}
+\documentclass[useAMS,usenatbib]{mn2e}\usepackage{graphicx}
+\begin{document}
+Words.
+\begin{figure}\includegraphics[width=\linewidth]{example-image}\caption{a}\end{figure}
+\onecolumn\appendix
+Words.
+\begin{figure}\includegraphics[width=\linewidth]{example-image}\caption{b}\end{figure}
+\twocolumn
+Words.
+\begin{figure}\includegraphics[width=\linewidth]{example-image}\caption{c}\end{figure}
+\end{document}

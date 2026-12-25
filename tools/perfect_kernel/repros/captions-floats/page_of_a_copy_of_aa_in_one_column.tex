@@ -1,0 +1,22 @@
+% aa.cls `referee` sets one column (v7.0:1334-1338): the copy starts in one column, as TeX starts it, though the binding's page has two.
+% witness: 0805.3936, 0912.2043, 1003.2866, 1110.0925 (`referee`)
+% oracle:  pdflatex 0 errors; \columnwidth 441.01773pt, \normalsize 10pt
+% engines: rust MAIN1599: 0 errors, no panelcolumn; Perl has no such attribute
+% expect:  44.102, the figure* at one line of it
+% status:  RED (MAIN1599) -> GREEN (PAGECOPIES)
+% row:     errors 0
+% row:     warnings 0
+% row:     count 2 `panelcolumn="44.102" panelline="1"`
+\begin{filecontents*}[overwrite]{aa.cls}
+\NeedsTeXFormat{LaTeX2e}\ProvidesClass{aa}[2010/02/20 v7.0]
+\newif\if@referee\DeclareOption{referee}{\@refereetrue}\DeclareOption*{}\ProcessOptions
+\LoadClass{article}\if@referee\else\@twocolumntrue\fi
+\renewcommand\normalsize{\@setfontsize\normalsize\@xpt\@xiipt}\normalsize
+\setlength\textwidth{155mm}\setlength\columnsep{12pt}
+\end{filecontents*}
+\documentclass[referee]{aa}\usepackage{graphicx}
+\begin{document}
+Words.
+\begin{figure}\includegraphics[width=\hsize]{example-image}\caption{a}\end{figure}
+\begin{figure*}\includegraphics[width=\textwidth]{example-image}\caption{b}\end{figure*}
+\end{document}

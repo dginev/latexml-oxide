@@ -128,6 +128,7 @@ pub(crate) fn load() -> Result<()> {
     }
     if !definable {
       note_copy_provides_title_page(&cs_token, &body);
+      note_refused_by_copy(&cs_token, &body);
       if has_value(&s!("{}:locked", cs_token.to_string())) && copy_provides_refuses_locked(&cs_token) {
         // (a stand-in's copy takes nothing over: `state::copy_provides_refuses_locked`)
       } else if copy_provides_text_default_clashes(&cs_token) {

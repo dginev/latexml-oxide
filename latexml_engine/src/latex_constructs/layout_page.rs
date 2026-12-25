@@ -204,7 +204,7 @@ fn read_lengths<const N: usize>(key: &str) -> Option<[i64; N]> {
 
 fn length(name: &str) -> i64 { lookup_dimension(name).map_or(0, |d| d.value_of()) }
 
-fn set_length(name: &str, value: i64, scope: Option<Scope>) -> Result<()> {
+pub(super) fn set_length(name: &str, value: i64, scope: Option<Scope>) -> Result<()> {
   if scope.is_none() && length(name) == value {
     return Ok(());
   }
@@ -282,8 +282,9 @@ pub(super) fn close_page() -> Result<()> {
   }
   let unknown = width_is_unknown();
   let two = page_is_twocolumn();
-  // (once in two columns the flow keeps TeX's page in one, as after `\onecolumn`)
-  let taken = two || two_before && turned;
+  // (once in two columns the flow keeps TeX's page in one, as after `\onecolumn`; and a page set for a class's own code
+  // is the class's, as the `\textwidth` it sets itself, before or after: aa.cls 8.3:189, 1904.11494's mn2e.cls)
+  let taken = two || two_before && turned || copy_sets_page();
   let changed = now[..3] != page[..3] || turned || length("\\columnsep") != columnsep;
   if !taken {
     for (name, value) in REGISTERS.into_iter().zip(flow) {
