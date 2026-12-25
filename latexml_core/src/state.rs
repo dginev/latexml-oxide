@@ -47,6 +47,9 @@ use crate::{
   util::pathname,
 };
 
+mod catcodes;
+use catcodes::CatcodeTable;
+
 static CODE_TEX_EXT: &str = ".code.tex";
 
 /// regex for *.tex and *.bib
@@ -346,7 +349,7 @@ pub struct State {
   meaning:                     Table,
   stash:                       Table,
   stash_active:                Table,
-  catcode:                     Table,
+  catcode:                     CatcodeTable,
   mathcode:                    Table,
   sfcode:                      Table,
   lccode:                      Table,
@@ -600,7 +603,7 @@ impl State {
       // entries get installed (textcomp + ts1enc.dfu populate ~200-300
       // entries each). Pre-size to 512 to skip the 8→16→…→256→512
       // doubling chain on startup.
-      catcode:                 HashMap::with_capacity_and_hasher(chars, Default::default()),
+      catcode:                 Table::with_capacity_and_hasher(chars, Default::default()).into(),
       mathcode:                HashMap::with_capacity_and_hasher(chars, Default::default()),
       sfcode:                  HashMap::with_capacity_and_hasher(chars, Default::default()),
       lccode:                  HashMap::with_capacity_and_hasher(chars, Default::default()),
@@ -851,7 +854,7 @@ impl State {
 
     let mut state = State {
       value: value_table,
-      catcode: catcodes_typed,
+      catcode: catcodes_typed.into(),
       verbosity,
       // strict,
       // include_comments,
@@ -995,7 +998,7 @@ impl State {
     match name {
       Meaning => &self.meaning,
       Value => &self.value,
-      Catcode => &self.catcode,
+      Catcode => self.catcode.table(),
       Mathcode => &self.mathcode,
       Sfcode => &self.sfcode,
       Lccode => &self.lccode,
@@ -1011,7 +1014,7 @@ impl State {
     match name {
       Meaning => &mut self.meaning,
       Value => &mut self.value,
-      Catcode => &mut self.catcode,
+      Catcode => self.catcode.table_mut(),
       Mathcode => &mut self.mathcode,
       Sfcode => &mut self.sfcode,
       Lccode => &mut self.lccode,
@@ -6125,17 +6128,10 @@ pub fn frame_of_binding(key: &str, n: usize) -> Option<usize> {
 //======================================================================
 /// Lookup & assign a character's Catcode
 pub fn lookup_catcode(c: char) -> Option<Catcode> {
-  // speedup over variant with allocation
-  // i.e. "let s = c.to_string();"
-  let s = arena::pin_char(c);
-  match state!().catcode.get(&s) {
-    None => unicode_letter_catcode_default(c),
-    Some(cvec) => match cvec.front() {
-      Some(Stored::Catcode(cc)) => Some(*cc),
-      Some(_) => None, // non-catcode value in catcode table — treat as undefined
-      _ => unicode_letter_catcode_default(c),
-    },
-  }
+  state!()
+    .catcode
+    .get(c)
+    .or_else(|| unicode_letter_catcode_default(c))
 }
 
 /// Whether the document's engine persona is a Unicode engine: the `luatex` or
@@ -6239,6 +6235,7 @@ pub fn chars_above_with_catcode(floor: char, catcode: Catcode) -> Vec<char> {
   let state = state!();
   let mut chars: Vec<char> = state
     .catcode
+    .table()
     .iter()
     .filter(|(_, values)| matches!(values.front(), Some(Stored::Catcode(cc)) if *cc == catcode))
     .filter_map(|(key, _)| {
@@ -8075,6 +8072,9 @@ pub fn pop_frame() -> Result<()> {
     let watched = WATCH.get() != 0;
     for table_name in TableName::variants() {
       let undo_table = popped_frame.table(*table_name);
+      if undo_table.is_empty() {
+        continue; // (`table_mut` makes the catcode table forget its kept answers)
+      }
       let state_table = state.table_mut(*table_name);
       for (key, undo_count) in undo_table.iter() {
         // (a value restored is a change of the state's: [`watch_state`])

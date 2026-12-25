@@ -730,6 +730,21 @@ impl Expandable {
     }
   }
 
+  /// The replacement text, where a call reads nothing and leaves that text alone: no parameter, no call of another kind
+  /// ([`SpecialCall`]), no watch that may see it.
+  pub fn plain_expansion(&self) -> Option<&Tokens> {
+    match &self.expansion {
+      Some(ExpansionBody::Tokens(text))
+        if self.paramlist.is_none()
+          && matches!(self.special_call, SpecialCall::None)
+          && !self.may_be_watched() =>
+      {
+        Some(text)
+      },
+      _ => None,
+    }
+  }
+
   /// The substitution half of [`Definition::invoke_onto_input`], out of line: its argument arrays stay out of
   /// the frame of the argument reading, which recurses through `read_x_token`.
   #[inline(never)]

@@ -30,8 +30,6 @@ use crate::{
   util::pathname,
 };
 
-static TRAILING_SPACE_CHARS: LazyLock<Regex> = LazyLock::new(|| Regex::new("(?s) +$").unwrap());
-
 const READLINE_PROGRESS_QUANTUM: usize = 25;
 
 #[derive(PartialEq, Eq, Debug, Copy, Clone)]
@@ -131,7 +129,7 @@ pub struct Mouth {
   shortsource:            String,
   skipping_spaces:        bool,
   // pub handle : Option<File>,
-  chars:                  VecDeque<char>,
+  chars:                  Vec<char>,
   buffer:                 VecDeque<String>,
   /// The lines of `raw_bytes` not yet decoded, as ranges into it: a file is held once, not as a `Vec` per line.
   raw_buffer:             VecDeque<Range<usize>>,
@@ -233,7 +231,7 @@ impl Default for Mouth {
       lineno:                 0,
       colno:                  0,
       last_token_start:       (0, 0),
-      chars:                  VecDeque::new(),
+      chars:                  Vec::new(),
       nchars:                 0,
       source:                 String::from("Anonymous String"),
       source_sym:             crate::pin!("Anonymous String"),
@@ -895,7 +893,7 @@ impl Mouth {
     self.buffer = VecDeque::new();
     self.raw_buffer = VecDeque::new();
     self.raw_bytes = Rc::from([]);
-    self.chars = VecDeque::new();
+    self.chars = Vec::new();
     self.line_is_bytes = false;
     self.caret_bytes.clear();
     self.lineno = 0;
@@ -943,19 +941,14 @@ impl Mouth {
   fn split_raw_lines(bytes: &[u8]) -> VecDeque<Range<usize>> {
     let mut lines = VecDeque::new();
     let mut start = 0;
-    let mut i = 0;
-    while i < bytes.len() {
-      if bytes[i] == b'\r' {
-        lines.push_back(start..i);
-        if i + 1 < bytes.len() && bytes[i + 1] == b'\n' {
-          i += 1; // skip \n after \r
-        }
-        start = i + 1;
-      } else if bytes[i] == b'\n' {
-        lines.push_back(start..i);
-        start = i + 1;
-      }
-      i += 1;
+    while let Some(length) = bytes[start..]
+      .iter()
+      .position(|&b| b == b'\r' || b == b'\n')
+    {
+      let end = start + length;
+      lines.push_back(start..end);
+      let crlf = bytes[end..].starts_with(b"\r\n");
+      start = end + if crlf { 2 } else { 1 };
     }
     // Add remaining bytes (last line without trailing newline)
     if start < bytes.len() {
@@ -1120,123 +1113,141 @@ impl Mouth {
     self.buffer.pop_front()
   }
 
+  /// Make `text`, ended by `eol`, the current line.
+  fn set_line(&mut self, text: &str, eol: Option<char>) {
+    self.chars.clear();
+    if text.is_ascii() {
+      self.chars.extend(text.bytes().map(char::from));
+    } else {
+      self.chars.extend(text.chars());
+    }
+    self.chars.extend(eol);
+    self.nchars = self.chars.len();
+  }
+
   /// Get the next character & it's catcode from the current line of input, even ignored chars,
   /// handling TeX's "^^" encoding.
   /// Note that this is the only place where catcode lookup is done (well almost),
   /// and that it is somewhat `inlined'.
+  #[inline]
   fn get_next_char(&mut self) -> Option<(char, Catcode)> {
-    if self.colno >= self.nchars {
-      return None;
-    };
-    let ch_opt = self.chars.get(self.colno);
+    let ch = *self.chars.get(self.colno)?;
     self.colno += 1;
-    if let Some(ch) = ch_opt {
-      let mut ch = *ch;
-      let mut cc = self.catcode_of(ch);
-      // Possible convert ^^x
-      // Perl: (cc == CC_SUPER) && (colno + 1 < nchars) && (ch == chars[colno])
-      if cc == Catcode::SUPER
-        && self.colno + 1 < self.nchars
-        && Some(&ch) == self.chars.get(self.colno)
-      {
-        // XeTeX/LuaTeX extended caret notation, longest-match-first:
-        // ^^^^^^hhhhhh (6 hex) and ^^^^hhhh (4 hex) produce one Unicode
-        // scalar. This engine is Unicode-native (same precedent as
-        // providing \Ucharcat despite pdfTeX lacking it), and packages
-        // PROBE for a Unicode engine with exactly this notation —
-        // newunicodechar.sty L52-56 `\edef\next{\@gobble^^^^0021}` takes
-        // its broken 8-bit branch without it (9-doc corpus cluster,
-        // witnesses eigo, verifica, tikz-trackschematic, uspace).
-        let is_lowerhex_c = |c: char| -> bool { matches!(c, '0'..='9' | 'a'..='f') };
-        for (extra_carets, ndigits) in [(4usize, 6usize), (2, 4)] {
-          // self.colno-1 is the first ^; require extra ^s then ndigits hex.
-          let carets_ok =
-            (0..extra_carets).all(|k| self.chars.get(self.colno + 1 + k) == Some(&ch));
-          let dig_start = self.colno + 1 + extra_carets;
-          if carets_ok
-            && dig_start + ndigits <= self.nchars
-            && (0..ndigits).all(|k| {
-              self
-                .chars
-                .get(dig_start + k)
-                .is_some_and(|c| is_lowerhex_c(*c))
-            })
-          {
-            let hex: String = (0..ndigits)
-              .filter_map(|k| self.chars.get(dig_start + k))
-              .collect();
-            if let Some(newch) = u32::from_str_radix(&hex, 16).ok().and_then(char::from_u32) {
-              let removed = 2 + extra_carets + ndigits;
-              self.splice(self.colno - 1..self.colno - 1 + removed, &[newch]);
-              self.nchars -= removed - 1;
-              let cc2 = self.catcode_of(newch);
-              return Some((newch, cc2));
-            }
-          }
-        }
-        let c1_opt = self.chars.get(self.colno + 1);
-        let c2_opt = self.chars.get(self.colno + 2);
-        let mut two_hex = false;
-        // ^^ followed by TWO LOWERCASE Hex digits???
-        if let Some(c1) = c1_opt
-          && let Some(c2) = c2_opt
-        {
-          // Perf: avoid per-char String alloc + regex match by using
-          // direct ASCII class check. LOWERHEX_REGEX = ^[0-9a-f]$, i.e.
-          // lowercase hex digits only.
-          let is_lowerhex = |c: char| -> bool { matches!(c, '0'..='9' | 'a'..='f') };
-          if (self.colno + 2 < self.nchars) && is_lowerhex(*c1) && is_lowerhex(*c2) {
-            // TODO: Maybe Result type warranted here?
-            let hex = u8::from_str_radix(&s!("{}{}", c1, c2), 16).unwrap();
-            if let Some((decoded, removed)) = self.caret_utf8_sequence(ch, hex) {
-              self.splice(self.colno - 1..self.colno - 1 + removed, &[decoded]);
-              self.nchars -= removed - 1;
-              return Some((decoded, self.catcode_of(decoded)));
-            }
-            ch = hex as char;
-            self.splice(self.colno - 1..self.colno + 3, &[ch]);
-            self.nchars -= 3;
-            two_hex = true;
-          }
-        }
-        if !two_hex {
-          // OR ^^ followed by a SINGLE Control char type code???
-          let c = self.chars[self.colno + 1];
-          let cn = c as i16;
-
-          ch = (cn + if cn >= 64 { -64 } else { 64 }) as u8 as char;
-          self.splice(self.colno - 1..self.colno + 2, &[ch]);
-          self.nchars -= 2;
-        }
-        cc = self.catcode_of(ch);
-        self.caret_bytes.push(self.colno - 1);
-      }
-      // Only an input byte: a character of a byte-decoded line, or a `^^xx` /
-      // `^^X` code (tex.web §355 — a byte even on a UTF-8 line).
-      if self.reads_input_bytes
-        && ('\u{80}'..='\u{FF}').contains(&ch)
-        && (self.line_is_bytes || self.caret_bytes.contains(&(self.colno - 1)))
-        && matches!(cc, Catcode::LETTER | Catcode::OTHER)
-        && let Some(decoded) = eight_bit_input_char(ch)
-      {
-        return Some((decoded, cc));
-      }
-      // A C1 byte of a byte-decoded line under [utf8] is an invalid UTF-8 byte, its Latin-1 character as text (OD #481),
-      // not the code point U+0080-U+009F that utf8.def makes an error (utf8_def.rs); one the document owns stays
-      // active, as utf8.def:174-190 leaves the byte (2205.07691's `\catcode`…=13 \def…{\'e}`).
-      if ('\u{80}'..='\u{9F}').contains(&ch)
-        && self.line_is_bytes
-        && cc == Catcode::ACTIVE
-        && !lookup_bool("PDFTEX_BYTE_MOUTH")
-        && lookup_string("lx@inputenc@encoding").starts_with("utf8")
-        && !utf8_c1_byte_is_owned(ch)
-      {
-        return Some((ch, Catcode::OTHER));
-      }
+    let cc = self.catcode_of(ch);
+    let is_caret = cc == Catcode::SUPER;
+    if ch.is_ascii() && !is_caret {
       Some((ch, cc))
     } else {
-      None
+      self.decode_char(ch, cc, is_caret)
     }
+  }
+
+  /// [`Self::get_next_char`]'s `ch`, just read with `cc`, where it may begin a `^^` code (`is_caret`) or be an input byte
+  /// above 0x7F.
+  #[inline(never)]
+  fn decode_char(
+    &mut self,
+    mut ch: char,
+    mut cc: Catcode,
+    is_caret: bool,
+  ) -> Option<(char, Catcode)> {
+    // Possible convert ^^x
+    // Perl: (cc == CC_SUPER) && (colno + 1 < nchars) && (ch == chars[colno])
+    if is_caret && self.colno + 1 < self.nchars && Some(&ch) == self.chars.get(self.colno) {
+      // XeTeX/LuaTeX extended caret notation, longest-match-first:
+      // ^^^^^^hhhhhh (6 hex) and ^^^^hhhh (4 hex) produce one Unicode
+      // scalar. This engine is Unicode-native (same precedent as
+      // providing \Ucharcat despite pdfTeX lacking it), and packages
+      // PROBE for a Unicode engine with exactly this notation —
+      // newunicodechar.sty L52-56 `\edef\next{\@gobble^^^^0021}` takes
+      // its broken 8-bit branch without it (9-doc corpus cluster,
+      // witnesses eigo, verifica, tikz-trackschematic, uspace).
+      let is_lowerhex_c = |c: char| -> bool { matches!(c, '0'..='9' | 'a'..='f') };
+      for (extra_carets, ndigits) in [(4usize, 6usize), (2, 4)] {
+        // self.colno-1 is the first ^; require extra ^s then ndigits hex.
+        let carets_ok = (0..extra_carets).all(|k| self.chars.get(self.colno + 1 + k) == Some(&ch));
+        let dig_start = self.colno + 1 + extra_carets;
+        if carets_ok
+          && dig_start + ndigits <= self.nchars
+          && (0..ndigits).all(|k| {
+            self
+              .chars
+              .get(dig_start + k)
+              .is_some_and(|c| is_lowerhex_c(*c))
+          })
+        {
+          let hex: String = (0..ndigits)
+            .filter_map(|k| self.chars.get(dig_start + k))
+            .collect();
+          if let Some(newch) = u32::from_str_radix(&hex, 16).ok().and_then(char::from_u32) {
+            let removed = 2 + extra_carets + ndigits;
+            self.splice(self.colno - 1..self.colno - 1 + removed, &[newch]);
+            self.nchars -= removed - 1;
+            let cc2 = self.catcode_of(newch);
+            return Some((newch, cc2));
+          }
+        }
+      }
+      let c1_opt = self.chars.get(self.colno + 1);
+      let c2_opt = self.chars.get(self.colno + 2);
+      let mut two_hex = false;
+      // ^^ followed by TWO LOWERCASE Hex digits???
+      if let Some(c1) = c1_opt
+        && let Some(c2) = c2_opt
+      {
+        // Perf: avoid per-char String alloc + regex match by using
+        // direct ASCII class check. LOWERHEX_REGEX = ^[0-9a-f]$, i.e.
+        // lowercase hex digits only.
+        let is_lowerhex = |c: char| -> bool { matches!(c, '0'..='9' | 'a'..='f') };
+        if (self.colno + 2 < self.nchars) && is_lowerhex(*c1) && is_lowerhex(*c2) {
+          // TODO: Maybe Result type warranted here?
+          let hex = u8::from_str_radix(&s!("{}{}", c1, c2), 16).unwrap();
+          if let Some((decoded, removed)) = self.caret_utf8_sequence(ch, hex) {
+            self.splice(self.colno - 1..self.colno - 1 + removed, &[decoded]);
+            self.nchars -= removed - 1;
+            return Some((decoded, self.catcode_of(decoded)));
+          }
+          ch = hex as char;
+          self.splice(self.colno - 1..self.colno + 3, &[ch]);
+          self.nchars -= 3;
+          two_hex = true;
+        }
+      }
+      if !two_hex {
+        // OR ^^ followed by a SINGLE Control char type code???
+        let c = self.chars[self.colno + 1];
+        let cn = c as i16;
+
+        ch = (cn + if cn >= 64 { -64 } else { 64 }) as u8 as char;
+        self.splice(self.colno - 1..self.colno + 2, &[ch]);
+        self.nchars -= 2;
+      }
+      cc = self.catcode_of(ch);
+      self.caret_bytes.push(self.colno - 1);
+    }
+    // Only an input byte: a character of a byte-decoded line, or a `^^xx` /
+    // `^^X` code (tex.web §355 — a byte even on a UTF-8 line).
+    if self.reads_input_bytes
+      && ('\u{80}'..='\u{FF}').contains(&ch)
+      && (self.line_is_bytes || self.caret_bytes.contains(&(self.colno - 1)))
+      && matches!(cc, Catcode::LETTER | Catcode::OTHER)
+      && let Some(decoded) = eight_bit_input_char(ch)
+    {
+      return Some((decoded, cc));
+    }
+    // A C1 byte of a byte-decoded line under [utf8] is an invalid UTF-8 byte, its Latin-1 character as text (OD #481),
+    // not the code point U+0080-U+009F that utf8.def makes an error (utf8_def.rs); one the document owns stays
+    // active, as utf8.def:174-190 leaves the byte (2205.07691's `\catcode`…=13 \def…{\'e}`).
+    if ('\u{80}'..='\u{9F}').contains(&ch)
+      && self.line_is_bytes
+      && cc == Catcode::ACTIVE
+      && !lookup_bool("PDFTEX_BYTE_MOUTH")
+      && lookup_string("lx@inputenc@encoding").starts_with("utf8")
+      && !utf8_c1_byte_is_owned(ch)
+    {
+      return Some((ch, Catcode::OTHER));
+    }
+    Some((ch, cc))
   }
 
   /// A UTF-8 character written as caret bytes (`^^e2^^80^^93`, bibtex's en dash), read at the first `^^`: its
@@ -1340,7 +1351,7 @@ impl Mouth {
         self.colno = 0;
         let line_opt = self.get_next_line();
         // For \read, we have to return something for EOL, and handle implicit final newline
-        let read_mode = lookup_int("PRESERVE_NEWLINES") > 1;
+        let read_mode = lookup_int_sym(crate::pin!("PRESERVE_NEWLINES")) > 1;
         let eolch = self.endline_char();
         if line_opt.is_none() {
           // Exhausted the input.
@@ -1373,23 +1384,19 @@ impl Mouth {
             None
           };
           self.at_eof = true;
-          self.chars = VecDeque::new();
+          self.chars = Vec::new();
           self.nchars = 0;
           return eoftoken;
         }
         // Remove trailing spaces from external sources
-        let mut line = line_opt.unwrap();
-        if !self.source.is_empty() && line.ends_with(' ') {
-          line = TRAILING_SPACE_CHARS.replace(&line, "").to_string();
-        }
+        let line = line_opt.unwrap();
+        let line = if self.source.is_empty() {
+          line.as_str()
+        } else {
+          line.trim_end_matches(' ')
+        };
         // Then append the appropriate \endlinechar, or "\r";
-        if let Some(ch) = eolch {
-          line.push(ch);
-        }
-
-        self.chars.clear();
-        self.chars.extend(line.chars());
-        self.nchars = self.chars.len();
+        self.set_line(line, eolch);
         // In state N, skip leading spaces & ignored, possibly decoding (trailing space removed
         // above)
         let mut peeked = false;
@@ -1573,13 +1580,8 @@ impl Mouth {
   /// line is read with ([`Self::read_token`]), so tokens and raw lines are read from it before the next line. Its
   /// columns count from the start of `rest` (the line number is the line's).
   pub fn restore_line_rest(&mut self, rest: &str) {
-    let mut line = rest.to_string();
-    if let Some(ch) = self.endline_char() {
-      line.push(ch);
-    }
-    self.chars.clear();
-    self.chars.extend(line.chars());
-    self.nchars = self.chars.len();
+    let eol = self.endline_char();
+    self.set_line(rest, eol);
     self.colno = 0;
     self.caret_bytes.clear();
   }
@@ -1650,7 +1652,7 @@ impl Mouth {
         None => {
           // We've exhausted this mouth
           self.at_eof = true;
-          self.chars = VecDeque::new();
+          self.chars = Vec::new();
           self.nchars = 0;
           self.colno = 0;
           return None;
@@ -1659,9 +1661,7 @@ impl Mouth {
           // Strip trailing spaces (Perl: s/ *$//s)
           line = next_line.trim_end_matches(' ').to_string();
           self.lineno += 1;
-          self.chars.clear();
-          self.chars.extend(line.chars());
-          self.nchars = self.chars.len();
+          self.set_line(&line, None);
           self.colno = self.nchars;
         },
       }
@@ -1737,7 +1737,7 @@ impl Mouth {
 
   fn handle_end_of_line(&mut self) -> Token {
     self.colno = self.nchars; // Ignore any remaining characters after EOL
-    if lookup_int("PRESERVE_NEWLINES") != 0 {
+    if lookup_int_sym(crate::pin!("PRESERVE_NEWLINES")) != 0 {
       Token!("\n", Catcode::SPACE)
     } else {
       T_SPACE!()
@@ -1770,7 +1770,7 @@ impl Mouth {
         return Some(T_COMMENT!(s!("%{}", trimmed_comment)));
       }
     }
-    if lookup_int("PRESERVE_NEWLINES") > 1 {
+    if lookup_int_sym(crate::pin!("PRESERVE_NEWLINES")) > 1 {
       Some(T_MARKER!("EOL")) // Required EOL during \read
     } else {
       None
@@ -1815,12 +1815,9 @@ impl Mouth {
     }
   }
 
-  /// TODO: Can we use/build a generic that does this reliably for VecDeque
   fn splice<R>(&mut self, range: R, with: &[char])
   where R: RangeBounds<usize> {
-    let mut v: Vec<char> = self.chars.drain(..).collect();
-    v.splice(range, with.iter().cloned());
-    self.chars = v.into_iter().collect();
+    drop(self.chars.splice(range, with.iter().copied()));
   }
 
   /// Checks if Mouth read is at the end of a line.
