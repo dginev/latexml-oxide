@@ -12618,6 +12618,7 @@ pub use sect04::{
   end_acknowledgements, insert_toc, kernel_chapter_with_warning, toc_select, toc_select_levels,
   toc_select_with_units,
 };
+mod cited_title;
 mod sect05;
 pub(crate) use sect05::{
   SpeculativeRun, assigned_parts_holding, class_author_reader_body, is_latex_maketitle,

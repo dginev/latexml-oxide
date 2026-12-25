@@ -1,0 +1,24 @@
+% The class's title block sets a note of its own (`\thanks`), which its `\maketitle` prints with `\@thanks`: the note is the
+% frontmatter's, not a paragraph of the text too.
+% witness: 1304.7352 (iis.cls: the funding note, once as a note and once as a paragraph)
+% oracle:  pdflatex: "Funded by the Test Fund." once, at the foot of the first page
+% engines: rust 0.8.0 as a note and as a note mark
+% expect:  no paragraph holds it
+% status:  GREEN (TITLENOTES)
+% row:     errors 0
+% row:     warnings 0
+% row:     lacks `<p>Funded by the Test Fund.`
+% row:     has `Funded by the Test Fund.`
+\begin{filecontents*}[overwrite]{funded.cls}
+\ProvidesClass{funded}
+\LoadClass{article}
+\def\maketitle{\par\begingroup\@maketitle\@thanks\endgroup}
+\def\@maketitle{\begin{center}{\LARGE\@title\par}\@author\par\@setsupport\end{center}}
+\def\support#1{\gdef\@setsupport{\thanks{#1}}}
+\end{filecontents*}
+\documentclass{funded}
+\title{Fast Music}\author{Ann Able}\support{Funded by the Test Fund.}
+\begin{document}
+\maketitle
+First paragraph.
+\end{document}

@@ -8,16 +8,16 @@
 //! - whether that appended tail prints, which decides whether the frontmatter reads it (frontmatter_stores.rs
 //!   `author_tail_calls`).
 //!
-//! The run marks where `\@title` and `\@author` begin and where `\@author`'s tail begins and ends (sect05.rs
-//! `title_page_mark`), records the `\and` family where `\@author` first prints (for the separator query, TP2), and
-//! whether article.cls's stand-in ran (the kernel's `\@maketitle`, `\lx@kernel@maketitle`). Its tail answer is its own
-//! only where code a raw file or the document wrote ran and the stand-in did not; else the binding's declaration
-//! answers (`fm_author_tail_declared`, `Policy::title_page`). Perl reads no title page
+//! The run marks where `\@title` and `\@author` begin and where `\@author`'s tail and the class's `\@maketitle` begin
+//! and end (sect05.rs `title_page_mark`), records the `\and` family where `\@author` first prints (for the separator
+//! query, TP2), and whether article.cls's stand-in ran (the kernel's `\@maketitle`, `\lx@kernel@maketitle`). Its tail
+//! answer is its own only where code a raw file or the document wrote ran and the stand-in did not; else the binding's
+//! declaration answers (`fm_author_tail_declared`, `Policy::title_page`). Perl reads no title page
 //! (latex_constructs.pool.ltxml:1099-1113).
 
 use std::cell::{Cell, RefCell};
 
-use super::{INK_AUTHOR, INK_TAIL, INK_TAIL_END, INK_TITLE, *};
+use super::{INK_AUTHOR, INK_BLOCK, INK_BLOCK_END, INK_TAIL, INK_TAIL_END, INK_TITLE, *};
 
 /// Which code the reading's run ran for the title page.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -68,6 +68,10 @@ pub(crate) struct TitlePageReading {
   pub(crate) text:     String,
   /// `\@title` reached the print
   pub(crate) title:    bool,
+  /// the class's `\@maketitle` ran (`None`: never), and whether it read `\@title` and printed it: taken so where the run
+  /// did not end, and not from article.cls's stand-in, which does not know what the class's own block prints (amsart's,
+  /// its `\@settitle` emptied: 2607.12944)
+  pub(crate) block:    Option<bool>,
   pub(crate) author:   AuthorPrint,
 }
 
@@ -136,6 +140,12 @@ thread_local! {
   static FAMILY: RefCell<Option<[Option<Stored>; 3]>> = const { RefCell::new(None) };
   /// Whether the run reached article.cls's stand-in ([`note_stand_in`]).
   static STAND_IN: Cell<bool> = const { Cell::new(false) };
+  /// Whether the run reached the `\@maketitle` it found ([`note_block`]).
+  static BLOCK: Cell<bool> = const { Cell::new(false) };
+  /// Whether the run is in it now.
+  static IN_BLOCK: Cell<bool> = const { Cell::new(false) };
+  /// Whether `\@title` was read in it ([`title_read`]).
+  static TITLE_READ: Cell<bool> = const { Cell::new(false) };
 }
 
 /// `\lx@title@page@family`: the `\and` family's meanings, at `\@author`'s first print in the run.
@@ -149,6 +159,24 @@ pub(super) fn note_family() {
 
 /// `\lx@title@page@stand@in`: article.cls's stand-in runs.
 pub(super) fn note_stand_in() { STAND_IN.set(true); }
+
+/// `\lx@title@page@block`: the `\@maketitle` the run found runs.
+pub(super) fn note_block() {
+  BLOCK.set(true);
+  IN_BLOCK.set(true);
+}
+
+/// `\lx@title@page@beside`: it ended.
+pub(super) fn note_beside_block() { IN_BLOCK.set(false); }
+
+/// `\lx@title@page@field`: `\@title` in the run ([`title_mark`]), which notes where it is read.
+pub(super) fn title_read() -> Tokens {
+  if IN_BLOCK.get() {
+    TITLE_READ.set(true);
+  }
+  crate::frontmatter_stores::parameterless_body(&T_CS!("\\lx@title@page@marked"))
+    .unwrap_or_default()
+}
 
 /// `\lx@author@tail` (frontmatter_stores.rs): what `\@author` held before a document appended to it at this
 /// `\maketitle` (`None`: no tail), kept for the readings that follow it until `\lx@maketitle@cleanup`
@@ -211,6 +239,16 @@ pub(crate) fn title_page_reading() -> Result<Rc<TitlePageReading>> {
     inject.extend(marks);
   }
   inject.extend(title_mark()?);
+  // (last, as it takes the `\@maketitle` in force: one the class's `\maketitle` defines for itself is its own code)
+  // (its end is marked where it takes no argument, which would be the mark)
+  inject.extend(
+    mouth::tokenize_internal(if maketitle_parameters() == MaketitleParameters::None {
+      r"\let\lx@found@maketitle\@maketitle\def\@maketitle{\lx@title@page@block\lx@title@page@block@begin\lx@found@maketitle\lx@title@page@block@end\lx@title@page@beside}"
+    } else {
+      r"\let\lx@found@maketitle\@maketitle\def\@maketitle{\lx@title@page@block\lx@title@page@block@begin\lx@found@maketitle}"
+    })
+    .unlist(),
+  );
   // (the class's own `\thanks` kept aside before the run sets the net's in its place)
   let mut tokens = mouth::tokenize_internal(r"{\let\lx@check@thanks\thanks").unlist();
   // (and the Infos building the run gives — a `\maketitle` body not replayable — are the deposit's, which gives them)
@@ -220,12 +258,17 @@ pub(crate) fn title_page_reading() -> Result<Rc<TitlePageReading>> {
   tokens.push(T_END!());
   FAMILY.set(None);
   STAND_IN.set(false);
+  BLOCK.set(false);
+  IN_BLOCK.set(false);
+  TITLE_READ.set(false);
   let run = checks_run(Tokens::new(tokens), false, &[
     (ink_word_text, Some(INK_INSERT)),
     (ink_text, None),
   ])?;
   let family = FAMILY.take();
   let stand_in = STAND_IN.replace(false);
+  let block = BLOCK.replace(false);
+  let title_read = TITLE_READ.replace(false);
   let (outcome, marked, text) = match run {
     Ok(mut texts) => {
       let text = texts.pop().unwrap_or_default();
@@ -237,11 +280,20 @@ pub(crate) fn title_page_reading() -> Result<Rc<TitlePageReading>> {
     Err(SpeculativeRun::Aborted) => (RunOutcome::Aborted, String::new(), String::new()),
     Err(_) => (RunOutcome::Unavailable, String::new(), String::new()),
   };
-  let is_mark = |c: char| matches!(c, INK_TITLE | INK_AUTHOR | INK_TAIL | INK_TAIL_END);
+  let is_mark = |c: char| {
+    matches!(
+      c,
+      INK_TITLE | INK_AUTHOR | INK_TAIL | INK_TAIL_END | INK_BLOCK | INK_BLOCK_END
+    )
+  };
   let mut untailed = String::with_capacity(marked.len());
   let mut in_tail = false;
+  let (mut in_block, mut titled) = (false, outcome != RunOutcome::Printed);
   for c in marked.chars() {
     match c {
+      INK_BLOCK => in_block = true,
+      INK_BLOCK_END => in_block = false,
+      INK_TITLE => titled |= in_block && title_read,
       INK_TAIL => in_tail = true,
       INK_TAIL_END => in_tail = false,
       _ if in_tail || is_mark(c) => {},
@@ -256,6 +308,7 @@ pub(crate) fn title_page_reading() -> Result<Rc<TitlePageReading>> {
     untailed,
     text,
     title: marked.contains(INK_TITLE),
+    block: block.then_some(titled && !stand_in),
     author: AuthorPrint {
       printed: marked.contains(INK_AUTHOR),
       tail: tailed.then(|| marked.contains(INK_TAIL)),
@@ -264,12 +317,13 @@ pub(crate) fn title_page_reading() -> Result<Rc<TitlePageReading>> {
   };
   DebugFeature!(
     "frontmatter",
-    "FRONT the title page reading: {:?}, stand-in {}, {:?}; \\@title printed {}, \\@author printed {}, its tail {:?}, \
-     the \\and family {}",
+    "FRONT the title page reading: {:?}, stand-in {}, {:?}; \\@title printed {}, \\@maketitle run {:?}, \\@author \
+     printed {}, its tail {:?}, the \\and family {}",
     reading.source,
     reading.stand_in,
     reading.outcome,
     reading.title,
+    reading.block,
     reading.author.printed,
     reading.author.tail,
     if reading.author.family.is_some() {
@@ -290,7 +344,10 @@ fn title_mark() -> Result<Vec<Token>> {
   else {
     return Ok(Vec::new());
   };
-  let mut def = mouth::tokenize_internal(r"\def\@title{\lx@title@page@title").unlist();
+  let mut def = mouth::tokenize_internal(
+    r"\let\@title\lx@title@page@field\def\lx@title@page@marked{\lx@title@page@title",
+  )
+  .unlist();
   // (a parameter token of the stored value doubled, as a definition's body holds it)
   for token in current.unlist() {
     def.push(token);
@@ -371,6 +428,7 @@ mod tests {
       untailed: String::new(),
       text:     String::new(),
       title:    false,
+      block:    None,
       author:   AuthorPrint::default(),
     });
     let writes = READ_VALUES

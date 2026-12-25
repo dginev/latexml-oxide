@@ -6886,7 +6886,10 @@ as `\lx@dropped@<name>` (state.rs `install_definition`; `\newcommand`'s own lock
 bail, sect08.rs). `\lx@deposit@maketitle` (sect05.rs) runs a captured argument-free
 `\maketitle` body — a class's, or a document preamble's own `\renewcommand\maketitle`,
 which the lock drops alike — in a group with `\@title`/`\@author`/`\@date`/`\@thanks` nulled (the
-frontmatter carries them — no duplication), `\@maketitle` relaxed, not re-entrant, and
+frontmatter carries them — no duplication), `\@maketitle` relaxed (where the body runs it, itself or by calling LaTeX's `\maketitle`,
+it is a deposit of its own inside the replay, `\lx@title@block`: after the definitions the class makes first,
+eptcs.cls:73-89, and apart from the text set beside it, which reads the title it cites, ismir.sty:194-213, where the
+class's own block prints that title, `TitlePageReading::block`; `cited_title.rs`), not re-entrant, and
 keeps the output only when it typesets something (a hard error in the replay still
 propagates — Fatal stays Fatal); the replay's layout lands as block paragraphs after the
 frontmatter — a class `{titlepage}` builds NO `ltx:titlepage` inside the replay (56gm:

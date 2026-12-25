@@ -3657,6 +3657,8 @@ const KERNEL_TOKEN_SPELLINGS: &[(&str, usize)] = &[
   ("latexml_engine/src/latex_constructs/bibcite_store.rs", 36),
   // (FATENG: which constructor made a box already digested; no token is read. Round 1, 2 -> 3: `\marginpar`'s)
   ("latexml_engine/src/latex_constructs/boxed_entries.rs", 3),
+  // (TITLENOTES: the four commands whose argument a cited title leaves out, told by meaning, `defined_as`)
+  ("latexml_engine/src/latex_constructs/cited_title.rs", 1),
   // (LABELCLASS: whether the appendices are open and whether `\\the<unit>` is still the class's, both by meaning, `x_equals`)
   ("latexml_engine/src/latex_constructs/copy_appendix.rs", 2),
   // (NUMBERS r1: the reader of a refused heading definition takes arguments as tex.web §392-393 does, by catcode; what it

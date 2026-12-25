@@ -117,7 +117,7 @@ fn what_a_run_left_out_over_budget_is_named() {
       // (TP3: the stores' sentinel probes spend the same budget and are named; over it the code walk answers, which
       // hands on no `\@corr` from the class's `\thanks`: the e-mail is lost, counted; int168a kept the pubnote, its
       // probes unbudgeted)
-      "Warning:frontmatter:check_budget The title-page check gave up on what takes more than 100 reads to digest, so a word only it prints is not counted: a sentinel run of the class's title page, after 100 tokens read, \\extrainfo's argument of 63 token(s), a sentinel run of the class's title page, after 41 tokens read, the class's title page, after 0 tokens read",
+      "Warning:frontmatter:check_budget The title-page check gave up on what takes more than 100 reads to digest, so a word only it prints is not counted: a sentinel run of the class's title page, after 100 tokens read, \\extrainfo's argument of 63 token(s), a sentinel run of the class's title page, after 0 tokens read, the class's title page, after 41 tokens read",
       "Warning:frontmatter:unclaimed_store 3 word(s) of the document's stored by a raw class's command, which pdflatex may not print, are not in the output: lunar org smallword",
     ]);
     let pubnote = " <pubnote name=\"Corresponding author:\u{a0}\">ann.able@lunar.org</pubnote>";

@@ -1,0 +1,24 @@
+% The class's `\maketitle` runs its title block only where an author is set. The frontmatter took the author, so the replay turns
+% the other way: the block is then deposited alone.
+% witness: no paper; found in review
+% oracle:  pdflatex: "Fast Music", "Ann Able", "Department of Tests"
+% engines: rust 0.8.0 as expected
+% expect:  the department once, no second title
+% status:  GREEN (TITLENOTES)
+% row:     errors 0
+% row:     warnings 0
+% row:     count 1 `Fast Music`
+% row:     count 1 `Ann Able`
+% row:     count 1 `Department of Tests`
+\begin{filecontents*}[overwrite]{authortest.cls}
+\ProvidesClass{authortest}
+\LoadClass{article}
+\def\maketitle{\par\begingroup\ifx\@author\@empty\begin{center}\@title\end{center}\else\@maketitle\fi\endgroup}
+\def\@maketitle{\begin{center}{\LARGE\@title\par}\@author\par Department of Tests\end{center}}
+\end{filecontents*}
+\documentclass{authortest}
+\title{Fast Music}\author{Ann Able}\date{May 5}
+\begin{document}
+\maketitle
+First paragraph.
+\end{document}

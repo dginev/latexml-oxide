@@ -893,6 +893,9 @@ pub struct DeferredDiagnostics {
 }
 
 impl DeferredDiagnostics {
+  /// Write them all here, counted as raised now.
+  pub fn write(self) { self.replay(&mut rustc_hash::FxHashSet::default()) }
+
   /// Write the records as if raised now, through the accounting of a live diagnostic: an Error is dropped once the
   /// error cap or a resource Fatal has latched, counted, and checked against the cap (after any Fatal only counted:
   /// `note_error_cap` returns early on the mute); an undefined command is

@@ -1,0 +1,24 @@
+% The class measures its title block in a box and then sets it; the text beside it errs with the fields empty, so of the replay only the
+% block stays: the one that was set, not the measured one too.
+% witness: no paper; found in review (sn-jnl.cls measures its block so)
+% oracle:  pdflatex: "Department of Tests" once
+% engines: rust 0.8.0 as expected
+% expect:  the department once
+% status:  GREEN (TITLENOTES)
+% row:     errors 0
+% row:     warnings 0
+% row:     count 1 `Fast Music`
+% row:     count 1 `Ann Able`
+% row:     count 1 `Department of Tests`
+\begin{filecontents*}[overwrite]{measuredblock.cls}
+\ProvidesClass{measuredblock}
+\LoadClass{article}
+\def\maketitle{\par\setbox0\vbox{\hsize\textwidth\@maketitle}\@maketitle\ifx\@author\@empty\errmessage{no author}\fi\noindent Printed in Testland.\par}
+\def\@maketitle{\begin{center}{\LARGE\@title\par}\@author\par Department of Tests\end{center}}
+\end{filecontents*}
+\documentclass{measuredblock}
+\title{Fast Music}\author{Ann Able}\date{May 5}
+\begin{document}
+\maketitle
+First paragraph.
+\end{document}

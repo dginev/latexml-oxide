@@ -1,0 +1,25 @@
+% The document renews acmart's `\maketitle` around the class's: the licence note and the conference stand once.
+% witness: no paper; found in review
+% oracle:  pdflatex: one "Permission to make digital or hard copies", one "Preprint no. 7"
+% engines: rust 0.8.0 as expected
+% expect:  each note once
+% status:  GREEN (TITLENOTES)
+% row:     errors 0
+% row:     count 1 `Permission to make digital or hard copies`
+% row:     count 1 `Preprint no. 7`
+% row:     count 1 `Title note`
+% row:     count 1 `Author note`
+% requires: acmart.cls
+\documentclass[sigconf]{acmart}
+\makeatletter
+\let\oldmaketitle\maketitle
+\renewcommand{\maketitle}{\oldmaketitle\noindent Preprint no. 7\par}
+\makeatother
+\acmConference[TT 25]{Test Conf}{May 2025}{Testville}\setcopyright{acmlicensed}\acmDOI{10.1145/1.2}
+\begin{document}
+\title{Fast Music}\titlenote{Title note}
+\author{Ann Able}\authornote{Author note}\affiliation{\institution{Inst}\city{Aville}\country{France}}\email{a@b.c}
+\begin{abstract}Abs text.\end{abstract}\keywords{lensing}
+\maketitle
+First paragraph.
+\end{document}

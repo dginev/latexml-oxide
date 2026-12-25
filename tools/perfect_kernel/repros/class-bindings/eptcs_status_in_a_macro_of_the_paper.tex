@@ -1,0 +1,43 @@
+% The status stands in macros of the paper, with the starred `\pageref*` of hyperref: the page range goes all the same.
+% witness: no paper; the general form of eptcs_foot_notes_are_frontmatter_notes.tex (all shipped uses are `pp.\ …\pageref{LastPage}`)
+% oracle:  pdflatex, at the foot: "Appeared in EPTCS 172, 2014, pp. 1-1"
+% engines: rust 0.8.0 prints it over the text; perl has no binding
+% expect:  one note without the page range
+% status:  GREEN (TITLENOTES)
+% row:     errors 0
+% row:     warnings 0
+% row:     count 1 `Appeared in EPTCS 172, 2014`
+% row:     lacks `pp.`
+% row:     lacks `LABEL:LastPage`
+\begin{filecontents*}[overwrite]{eptcs.cls}
+\ProvidesClass{eptcs}[2022/05/20 v1.7 repro stand-in, written from scratch]
+\newif\ifcopyright \newif\ifcreativecommons \newif\ifsubmission \newif\ifpublicdomain
+\DeclareOption{copyright}{\copyrighttrue}\DeclareOption{creativecommons}{\creativecommonstrue}
+\DeclareOption{submission}{\submissiontrue}\ProcessOptions\relax
+\LoadClass{article}\RequirePackage{hyperref}
+\renewcommand\maketitle{\par\begingroup
+  \providecommand\event{}%
+  \ifsubmission\providecommand\publicationstatus{Submitted to:\\ \event}\else
+  \providecommand\publicationstatus{To appear in EPTCS.}\fi
+  \providecommand\authorrunning{Please define authorrunning}\providecommand\copyrightholders{\authorrunning}%
+  \@maketitle\endgroup\label{FirstPage}}
+\def\@maketitle{\noindent\raisebox{-22.8cm}[0pt][0pt]{\footnotesize\begin{tabular}{@{}l}\publicationstatus\end{tabular}}\hfill
+  \raisebox{-22.8cm}[0pt][0pt]{\footnotesize\makebox[0pt][r]{\begin{tabular}{l@{}}%
+    \ifpublicdomain This work is dedicated to the public domain.\else
+    \ifcopyright\copyright~\copyrightholders\\\fi
+    \ifcreativecommons This work is licensed under the\\ Creative Commons
+      \href{https://creativecommons.org/licenses/by/4.0/}{Attribution} License.\fi\fi\end{tabular}}}%
+  \begin{center}{\LARGE\@title\par}{\large\begin{tabular}[t]{c}\@author\end{tabular}\par}\end{center}}
+\AtEndDocument{\clearpage\addtocounter{page}{-1}\immediate\write\@auxout{\string\newlabel{LastPage}{{}{\thepage}{}{page.\thepage}{}}}}
+\end{filecontents*}
+\documentclass[copyright,creativecommons]{eptcs}
+\newcommand\series{EPTCS}
+\newcommand\appeared{Appeared in \series{} 172, 2014, pp.~\pageref*{FirstPage}--\pageref*{LastPage}}
+\newcommand{\publicationstatus}{\appeared}
+\def\authorrunning{A. Author, B. Baker}
+\title{A Title}
+\author{Ann Author}
+\begin{document}
+\maketitle
+First paragraph.
+\end{document}
