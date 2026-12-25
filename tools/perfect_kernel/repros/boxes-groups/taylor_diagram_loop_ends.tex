@@ -1,0 +1,15 @@
+% witness: 0805.0686, 0808.1477, 1812.11491, math0609583 (Paul Taylor's diagrams of 1990: `\reformatmatrix`, `\reformatcell`)
+% oracle:  pdflatex 0 `!`: "Rounds: 1.": the row's cell is taken as the line of its paragraph, then `\lastbox` meets the penalty
+% engines: rust MAIN1505 Fatal (Stomach:Recursion or Timeout; the rest of the paper lost); Perl runs on without end.
+%          Needs both `\prevgraf` and the null paragraph (`prevgraf_counts_…`, `null_paragraph_…`)
+% row:     has `Rounds: 1.`
+\documentclass{article}
+\begin{document}
+\newcount\rounds
+\setbox9\vbox{\hbox{}\penalty1 \hbox{\hbox{$A$}}%
+ \loop\setbox0\lastbox\ifhbox0 \global\advance\rounds1 
+  \noindent\unhbox0 \setbox2\lastbox\par
+  \noindent\unhbox2 \par\ifcase\prevgraf\or\setbox6\lastbox\fi
+ \repeat}
+Rounds: \the\rounds.
+\end{document}

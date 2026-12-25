@@ -13,9 +13,10 @@ v0.8.1:
   - LABELWHERE — [kernel] a label goes to the wrong element: a theorem whose counter thmtools or aliascnt aliased has no
     id, so its references print the section (1410.2128, 33 labels); a float numbered by `\captionof`, a starred heading, an
     `\item[…]` after a raw step, a label after a footnote, "Lemma Lemma" for an unnumbered lemma (1304.7952); 4
-  - LABELANCHOR — [kernel] a raw `\refstepcounter` in running text, or an author-set `\@currentlabel`, numbers no element, so
-    the reference prints the section's number (math9904034, 2309.03642: 140 and 116 references); two captions in one float
-    (2309.14859, ar5iv 424). Needs a number on `ltx:anchor` (schema), a ruling; 3
+  - LABELANCHOR — [kernel] after an author's own `\refstepcounter` in running text, a table cell, a formula or a float, or an
+    author-set `\@currentlabel`, `\ref` prints the section's or the figure's number, without a message: 1,315 labels in 117
+    of 313 papers compared with pdflatex (1805.08679 141 of 160 references, math9904034, 2309.03642, 2309.14859, ar5iv
+    424; LaTeXML issues 2112, 2282). Needs a number on `ltx:anchor` (schema), a ruling; after LABELWHERE; 5
   - CAPSTEPTWICE — [kernel] a class whose `\caption` steps the counter itself counts twice (latex.ltx:17391-17400 steps
     in `\caption`, ours in `\@caption`): topcapt, 2203.10653, astro-ph0003435; 2
 
