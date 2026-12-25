@@ -1,0 +1,19 @@
+% mechanism: amsppt_sty.rs:1161-1166 overrides the pool's `\Cal` and `\boldkey`; the alphabet is lost before a script, under an accent, in a
+%   heading and a statement, through a copy made before use (`\let\bk\boldkey`)
+% witness: 1103.5316 (`\let\bk\boldkey`), hep-th9707166 (`\lambda\boldkey 1`), 2010.00405 (`\nu^{*\boldkey B}`), 0810.2292 (`\Cal{P}`), math0302148 (`\italic{Entier}`)
+% shape of: 1103.5316, hep-th9707166, 2010.00405, 0810.2292
+% oracle:  pdftex: \Cal gives CMSY10 (O, G, K, E, D), \boldkey 1 CMBX10, `\Cal Hom` CMSY10 H and CMMI10 om
+% engines: rust MAIN1473 = 0 errors, italic letters, light 1; perl = 0 errors, `\Cal` right (the pool), `\boldkey 1` typewriter
+% status:  GREEN (MATHGLYPH; RED MAIN1473)
+% requires: amstex.tex amsppt.sty
+% row:     errors 0
+% row:     count 5 `<XMTok font="caligraphic" role="UNKNOWN">`
+% row:     has `<XMTok font="caligraphic" role="UNKNOWN">H</XMTok>`
+% row:     has `<XMTok font="bold" meaning="1" role="NUMBER">1</XMTok>`
+\input amstex
+\documentstyle{amsppt}
+\let\bk\boldkey
+\head On $\Cal D$ \endhead
+$\Cal O_X$ $\hat{\Cal G}$ $\Cal Hom(A,B)$ $\lambda\bk 1$
+\proclaim{Theorem} Let $\Cal E$ be flat. \endproclaim
+\bye

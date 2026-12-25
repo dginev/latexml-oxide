@@ -1,0 +1,21 @@
+% mechanism: `\triangleleft`, `\triangleright` (math_common.rs) print the subgroup signs ⊲ ⊳ of `\lhd`, `\rhd`; fontmath.ltx:264-265 takes slots
+%   "2F, "2E of cmmi, the triangles
+% witness: 2506.22565 (algorithm comments), 2308.01656, 2405.02065
+% oracle:  pdflatex 0 errors: CMMI10 slots "2F and "2E, MSAM10 for the others; 5pt high; HTML's
+%   `&triangleright;`, `&triangleleft;` are U+25B9, U+25C3 (unicode-math-table.tex:694, :704 has the large U+25B7, U+25C1)
+% engines: rust LASTBOXm2 = ⊲ ⊳ for both pairs; perl = the same (math_common.pool.ltxml:233-234)
+% status:  GREEN (MATHGLYPH; RED LASTBOXm2)
+% row:     errors 0
+% row:     has `<XMTok name="triangleleft" role="ADDOP">◃</XMTok>`
+% row:     has `<XMTok name="triangleright" role="ADDOP">▹</XMTok>`
+% row:     has `<XMTok meaning="subgroup-of" name="lhd" role="ADDOP">⊲</XMTok>`
+% row:     has `<XMTok meaning="contains-as-subgroup" name="rhd" role="ADDOP">⊳</XMTok>`
+% row:     has `<XMTok name="vartriangleleft" role="UNKNOWN">⊲</XMTok>`
+% row:     has `⋪`
+% row:     has `<XMTok name="mytri" role="BINOP">▹</XMTok>`
+\documentclass{article}
+\usepackage{amssymb}
+\DeclareMathSymbol{\mytri}{\mathbin}{letters}{"2E}
+\begin{document}
+A $a\triangleleft b\triangleright c$ B $a\lhd b\rhd c$ C $\vartriangleleft$ D $a\not\triangleleft b$ E $a\mytri b$
+\end{document}

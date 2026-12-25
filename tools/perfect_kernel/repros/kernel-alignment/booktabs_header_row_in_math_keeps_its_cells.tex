@@ -1,0 +1,18 @@
+% mechanism: as tabular_header_row_in_math_keeps_its_cells, the header row between booktabs rules and in amsmath's `\text`
+% witness: 2207.09132
+% oracle:  pdflatex 0 errors; "Case low / a 1 / b 3" between its rules, twice
+% engines: rust MAIN1453 = 0 errors, `<td` inside one `XMCell` for each header row; perl = 0 errors, the same (SHARED)
+% expect:  0 errors; six rows of two `XMCell`
+% status:  GREEN (MATHGLYPH; RED MAIN1453)
+% row:     errors 0
+% row:     lacks `<td`
+% row:     lacks `<tr`
+% row:     count 6 `<XMRow>`
+% row:     count 12 `<XMCell`
+% row:     count 2 `low</XMText>`
+\documentclass{article}
+\usepackage{booktabs,amsmath}
+\begin{document}
+$f=\begin{tabular}{lc} \toprule Case & low \\ \midrule a & 1 \\ b & 3 \\ \bottomrule \end{tabular}$
+$g=\text{\begin{tabular}{lc} \toprule Case & low \\ \midrule a & 1 \\ b & 3 \\ \bottomrule \end{tabular}}$
+\end{document}

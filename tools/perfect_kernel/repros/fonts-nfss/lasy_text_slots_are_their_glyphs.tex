@@ -1,0 +1,17 @@
+% mechanism: the family `lasy` (encoding U) has no font map, so text in it is read as OT1: `((`, ΔΘΛΞ, digits, `=`
+% witness: 2112.02721, math0406476
+% oracle:  pdflatex 0 errors, page image: ‹‹ and ›› (slots 40, 41); ⊲⊴⊳⊵ (1-4); ℧□◇ (48, 50, 51); ⊏⊐ (60, 61); bold ⊲◇ (LASYB10)
+% engines: rust MAIN1453 = 0 errors, 2 Warnings "no glyph map", "A(( B)) CΔΘΛΞ D023 E¡= FΔ3"; perl = 0 errors, no Warning, the
+%   same letters (SHARED)
+% expect:  0 errors, 0 warnings; the characters latexsym's `\lhd`, `\unlhd`, `\rhd`, `\unrhd`, `\mho`, `\Box`, `\Diamond`,
+%   `\sqsubset`, `\sqsupset` give in a formula today
+% status:  GREEN (MATHGLYPH; RED MAIN1453)
+% row:     errors 0
+% row:     has `A‹‹ B›› C⊲⊴⊳⊵ D℧□◇ E⊏⊐`
+% row:     has `⊲◇`
+\documentclass{article}
+\begin{document}
+A\mbox{\usefont{U}{lasy}{m}{n}((} B\mbox{\usefont{U}{lasy}{m}{n}))}
+C{\usefont{U}{lasy}{m}{n}\char1\char2\char3\char4} D{\usefont{U}{lasy}{m}{n}\char48\char50\char51}
+E{\usefont{U}{lasy}{m}{n}\char60\char61} F{\usefont{U}{lasy}{b}{n}\char1\char51}
+\end{document}

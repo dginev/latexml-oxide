@@ -441,9 +441,14 @@ fn cleanup_xmtext(document: &mut Document, mut text_node: Node) -> Result<()> {
     // tabular→XMArray / tr→XMRow / td→XMCell, within each cell unwrap any
     // Math (pull XMath contents up) or wrap plain content in XMText,
     // propagate XMText attributes up to the table, then unwrap the XMText.
-    // First: remove any ltx:tbody wrapping.
-    for tb in document.findnodes("ltx:tabular/ltx:tbody", Some(&text_node)) {
-      document.unwrap_nodes(tb)?;
+    // First: remove any wrapping of the rows. Perl has `ltx:tbody` alone, so a header row, which an `\hline` or a
+    // booktabs rule makes, stayed `<ltx:thead>` inside the formula and its cells were lost (LaTeXML issue 2494,
+    // 2207.09132).
+    for section in document.findnodes(
+      "ltx:tabular/ltx:thead | ltx:tabular/ltx:tbody | ltx:tabular/ltx:tfoot",
+      Some(&text_node),
+    ) {
+      document.unwrap_nodes(section)?;
     }
     // Rename tabular → XMArray
     let first_child = children.first().cloned().unwrap();
@@ -492,7 +497,11 @@ fn cleanup_xmtext(document: &mut Document, mut text_node: Node) -> Result<()> {
               .collect();
             document.replace_node(m, grandkids)?;
           } else {
-            document.wrap_nodes("ltx:XMText", vec![m])?;
+            let nested = model::with_node_qname(&m, |qn| qn == "ltx:tabular");
+            let wrapped = document.wrap_nodes("ltx:XMText", vec![m])?;
+            if nested && let Some(wrapped) = wrapped {
+              cleanup_xmtext(document, wrapped)?;
+            }
           }
         }
       }

@@ -1,0 +1,20 @@
+% mechanism: `FONT_FAMILY` (font.rs) lacks the families mathalpha.sty declares
+%   (libusbb, jkpsyd, dutchscr); frak=euler (euf) is right today and is the twin
+% witness: 2109.03678
+% oracle:  pdflatex 0 errors; LibertinusT1Math R; Kp--M-Syd-Medium E; DutchCalligraphic-Bold E; EUFM10 g, EUFB10 g
+% engines: rust MAIN1453 = 0 errors, `\mathbb`, `\mathfrak` a plain upright letter, the bold ones `font="bold"`; perl = 5 errors (mathalpha is not read: undefined alphabets)
+% expect:  0 errors; the fonts of the twins amssymb `\mathbb`, `{\boldmath$\mathcal{E}$}`, `[frak=euler]` give today
+% status:  GREEN (MATHGLYPH; RED MAIN1453)
+% requires: mathalpha.sty
+% row:     errors 0
+% row:     has `<XMTok font="blackboard" role="UNKNOWN">R</XMTok>`
+% row:     has `<XMTok font="caligraphic bold" role="UNKNOWN">E</XMTok>`
+% row:     has `<XMTok font="script bold" role="UNKNOWN">E</XMTok>`
+% row:     has `<XMTok font="fraktur" role="UNKNOWN">g</XMTok>`
+% row:     has `<XMTok font="fraktur bold" role="UNKNOWN">g</XMTok>`
+% row:     lacks `font="bold"`
+\documentclass{article}
+\usepackage[bb=libus,cal=kp,scr=dutchcal,frak=euler]{mathalpha}
+\begin{document}
+A $\mathbb{R}$ B $\mathbfcal{E}$ C $\mathbfscr{E}$ D $\mathfrak{g}$ $\mathbffrak{g}$
+\end{document}

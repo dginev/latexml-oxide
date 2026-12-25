@@ -1,0 +1,25 @@
+% mechanism: `FONT_FAMILY` (font.rs) lacks the alphabet families that have their own .fd, declared by the document
+%   itself, no mathalpha loaded
+% witness: 2109.03678
+% oracle:  pdflatex 0 errors; BoondoxDoubleStruck, dsrom10, ESSTIX-Fourteen R; BoondoxCalligraphic-Bold, DutchCalligraphic-Bold, ESSTIX-Thirteen, URWChanceryL E; BoondoxFraktur, ESSTIX-Fifteen g
+% engines: rust MAIN1453 = 0 errors, nine plain letters, two of them `font="bold"`; perl = 0 errors, the same (SHARED)
+% expect:  0 errors; 3 blackboard, 4 caligraphic (2 bold), 2 fraktur
+% status:  GREEN (MATHGLYPH; RED MAIN1453)
+% row:     errors 0
+% row:     count 3 `<XMTok font="blackboard" role="UNKNOWN">R</XMTok>`
+% row:     count 2 `<XMTok font="caligraphic bold" role="UNKNOWN">E</XMTok>`
+% row:     count 2 `<XMTok font="caligraphic" role="UNKNOWN">E</XMTok>`
+% row:     count 2 `<XMTok font="fraktur" role="UNKNOWN">g</XMTok>`
+\documentclass{article}
+\DeclareMathAlphabet\ba{U}{BOONDOX-ds}{m}{n}
+\DeclareMathAlphabet\bb{U}{dsrom}{m}{n}
+\DeclareMathAlphabet\bc{U}{esstixbb}{m}{n}
+\DeclareMathAlphabet\ca{U}{BOONDOX-calo}{b}{n}
+\DeclareMathAlphabet\cb{U}{dutchcal}{b}{n}
+\DeclareMathAlphabet\cc{U}{esstixcal}{m}{n}
+\DeclareMathAlphabet\cd{U}{urwchancal}{m}{n}
+\DeclareMathAlphabet\fa{U}{BOONDOX-frak}{m}{n}
+\DeclareMathAlphabet\fb{U}{esstixfrak}{m}{n}
+\begin{document}
+$\ba{R}$ $\bb{R}$ $\bc{R}$ $\ca{E}$ $\cb{E}$ $\cc{E}$ $\cd{E}$ $\fa{g}$ $\fb{g}$
+\end{document}

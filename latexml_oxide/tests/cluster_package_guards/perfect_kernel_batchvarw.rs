@@ -21,7 +21,7 @@ fn rows(xml: &str) -> Vec<&str> {
 /// paragraph, two paragraphs, `\centering`, a rule, a minipage inside, a varwidth in a minipage, nested varwidths, a bare
 /// `\varwidth` in a group then a minipage (the flag taken by its own box), `[t]`, `\hspace`, empty, `\large`,
 /// `\settowidth`, array's `V` column, a minipage (its given width); the box in the text is its measured width.
-/// Then algxpar's measured comment (algxpar-doc, 2401.12710): no overflow, one "⊳" per comment.
+/// Then algxpar's measured comment (algxpar-doc, 2401.12710): no overflow, one "▹" per comment.
 #[test]
 fn varwidth_takes_its_widest_line() {
   let (stderr, xml) = convert_with(
@@ -74,7 +74,7 @@ fn varwidth_takes_its_widest_line() {
   );
   assert_eq!(error_count(&stderr), 0, "{stderr}");
   assert_eq!(warning_count(&stderr), 0, "{stderr}");
-  assert_eq!(xml.matches(">⊳</XMTok>").count(), 2, "{xml}");
+  assert_eq!(xml.matches(">▹</XMTok>").count(), 2, "{xml}");
   assert!(!xml.contains("width=\"-"), "{xml}");
   for comment in [
     "<text font=\"slanted\" xml:id=\"algx1.l1.2.2.1\">a comment</text>",

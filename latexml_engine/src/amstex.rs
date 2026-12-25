@@ -505,9 +505,17 @@ LoadDefinitions!({
     bounded => true, require_math => true,
     font => {shape => "slanted", family => "serif", series => "medium"},
     enter_horizontal => true);
-  DefConstructor!("\\boldkey{}", "#1",
-    bounded => true, require_math => true,
-    font => {series => "bold", family => "typewriter", shape => "upright"},
+  // amstex.tex:1385-1407: `\boldkey` sets a letter in the bold math italic, a digit in `\bold`, a sign in the bold of
+  // its font. Perl has a bold typewriter for all (KNOWN_PERL_ERRORS #20; hep-th9707166 `\lambda\boldkey 1`).
+  DefMacro!("\\boldkey{}",
+    "\\ifcat\\noexpand#1A\\lx@boldkey@letter{#1}\\else\\lx@boldkey@sign{#1}\\fi");
+  DefConstructor!("\\lx@boldkey@letter{}", "#1",
+    bounded => true, require_math => true, alias => "\\boldkey",
+    font => {encoding => "", family => "math", series => "bold", shape => "italic"},
+    enter_horizontal => true);
+  DefConstructor!("\\lx@boldkey@sign{}", "#1",
+    bounded => true, require_math => true, alias => "\\boldkey",
+    font => {encoding => "", family => "serif", shape => "upright", forcebold => true},
     enter_horizontal => true);
 
   // \frac InFractionStyle InFractionStyle — Perl L262-268.
@@ -534,38 +542,28 @@ LoadDefinitions!({
     }
   );
 
-  // \thickfrac — Perl L289-291. Peek for `\thickness`. If present,
-  // dispatch to `\@thickfrac` (which reads `\thickness <num> {a}{b}`
-  // and emits `\genfrac{}{}{<num>}{}{a}{b}`); otherwise fall through
-  // to `\frac`.
+  // amstex.tex:329-344: `\thickfrac` and `\thickfracwithdelims` read an optional `\thickness` and its bare factor of
+  // `\ex@`, a point at 10pt, where Perl hands `\genfrac` the bare number (AmSTeX.pool.ltxml:286-292). The delimiters
+  // stand as `\fracwithdelims` sets them (amsxtra_sty.rs).
   DefMacro!("\\thickfrac", sub[_args] {
-    if if_next(T_CS!("\\thickness"))? {
-      vec![T_CS!("\\@thickfrac")]
-    } else {
-      vec![T_CS!("\\frac")]
-    }
+    Tokens!(if if_next(T_CS!("\\thickness"))? { T_CS!("\\@thickfrac") } else { T_CS!("\\frac") })
   });
-  DefMacro!("\\@thickfrac Token Number {}{}",
-    "\\genfrac{}{}{#2}{}{#3}{#4}");
-
-  // \thickfracwithdelims — Perl L293-295. `\fracwithdelims` is an
-  // amsmath name; absent in our binding, so the no-thickness branch
-  // falls back to `\frac` like the original simplification. The
-  // thickness branch dispatches to `\@thickfracwithdelims` which
-  // expands to `\genfrac` with custom delimiters.
-  DefMacro!("\\thickfracwithdelims {}{}", sub[(d1, d2)] {
+  DefMacro!("\\@thickfrac {}{}{}{}", "\\genfrac{}{}{#2pt}{}{#3}{#4}");
+  DefMacro!("\\thickfracwithdelims {}{}", sub[(left, right)] {
     let dispatch = if if_next(T_CS!("\\thickness"))? {
       T_CS!("\\@thickfracwithdelims")
     } else {
-      T_CS!("\\frac")
+      T_CS!("\\fracwithdelims")
     };
     let mut out = vec![dispatch];
-    out.push(T_BEGIN!()); out.extend(d1.unlist()); out.push(T_END!());
-    out.push(T_BEGIN!()); out.extend(d2.unlist()); out.push(T_END!());
+    for delimiter in [left, right] {
+      out.push(T_BEGIN!());
+      out.extend(delimiter.unlist());
+      out.push(T_END!());
+    }
     out
   });
-  DefMacro!("\\@thickfracwithdelims {}{} Token Number {}{}",
-    "\\genfrac{#1}{#2}{#4}{}{#5}{#6}");
+  DefMacro!("\\@thickfracwithdelims {}{}{}{}{}{}", "\\left#1\\genfrac{}{}{#4pt}{}{#5}{#6}\\right#2");
 
   // \sp* accent shortcuts (Perl L297-307).
   DefMacro!("\\spcheck",  "^{\\vee}");

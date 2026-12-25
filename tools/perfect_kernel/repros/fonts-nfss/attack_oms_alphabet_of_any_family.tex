@@ -1,0 +1,20 @@
+% mechanism: `\DeclareMathAlphabet` drops its encoding argument (`_enc`, sect08.rs:1174). A family missing from FONT_FAMILY but encoded OMS
+%   has cmsy's layout: its capitals are calligraphic whatever its name. A list of mathalpha's families does not hold them
+% witness: 1612.01772, 1704.07517, 2604.12288 (`\pazocal`, 53 papers of 2,421), 1611.07444 (`mdugm`), 1811.04919 (`MnSymbolS`), 2010.13021 (`lmsy`)
+% shape of: 1704.07517, 2604.12288, 1810.04387
+% oracle:  pdflatex: A CMSY10 L and D; B CMSY10 S; C LMMathSymbols10 E; D txsy E; E PazoMath infinity
+% engines: rust MAIN1473 = 0 errors, upright L D S E E, 1; perl = 0 errors, the same: shared
+% status:  GREEN (MATHGLYPH; RED MAIN1473)
+% row:     errors 0
+% row:     has `<XMTok font="caligraphic" role="UNKNOWN">L</XMTok>`
+% row:     has `<XMTok font="caligraphic" fontsize="70%" role="UNKNOWN">D</XMTok>`
+% row:     has `<XMTok font="caligraphic" role="UNKNOWN">S</XMTok>`
+% row:     count 2 `<XMTok font="caligraphic" role="UNKNOWN">E</XMTok>`
+% row:     count 1 `∞`
+\documentclass{article}
+\DeclareMathAlphabet{\pazocal}{OMS}{zplm}{m}{n}
+\DeclareMathAlphabet{\lmcal}{OMS}{lmsy}{m}{n}
+\DeclareMathAlphabet{\txcal}{OMS}{txsy}{m}{n}
+\begin{document}
+A $\pazocal{L}_{\pazocal{D}}$ B ${\pazocal S}$ C $\lmcal{E}$ D $\txcal{E}$ E $\pazocal{1}$
+\end{document}

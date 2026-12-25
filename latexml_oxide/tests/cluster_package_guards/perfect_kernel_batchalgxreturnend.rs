@@ -220,7 +220,7 @@ fn a_right_comment_after_a_hidden_end_continues_the_line_above() {
   let nbsp = '\u{a0}';
   let comment = |alg: usize, n: &str, k: usize, color: &str, text: &str| {
     format!(
-      r##"<text class="ltx_algpx_comment"{color} cssstyle="float:right" xml:id="algx{alg}.l{n}.{k}"><Math mode="inline" tex="\triangleright" text="triangleright" xml:id="algx{alg}.l{n}.m1"><XMath xml:id="algx{alg}.l{n}.m1.1"><XMTok color="#808080" name="triangleright" role="ADDOP">⊳</XMTok></XMath></Math><text color="#808080" font="italic" xml:id="algx{alg}.l{n}.{k}.1">{nbsp}{text}</text></text>"##
+      r##"<text class="ltx_algpx_comment"{color} cssstyle="float:right" xml:id="algx{alg}.l{n}.{k}"><Math mode="inline" tex="\triangleright" text="triangleright" xml:id="algx{alg}.l{n}.m1"><XMath xml:id="algx{alg}.l{n}.m1.1"><XMTok color="#808080" name="triangleright" role="ADDOP">▹</XMTok></XMath></Math><text color="#808080" font="italic" xml:id="algx{alg}.l{n}.{k}.1">{nbsp}{text}</text></text>"##
     )
   };
   let code = |alg: usize, n: usize, color: &str, text: &str| {
@@ -387,7 +387,7 @@ fn a_hidden_end_holding_no_ink_leaves_no_line() {
     line(
       5,
       &format!(
-        r##"{ONE_LEVEL}{}<anchor xml:id="u"/><text class="ltx_algpx_comment" cssstyle="float:right" xml:id="algx1.l5.4"><Math mode="inline" tex="\triangleright" text="triangleright" xml:id="algx1.l5.m1"><XMath xml:id="algx1.l5.m1.1"><XMTok color="#808080" name="triangleright" role="ADDOP">⊳</XMTok></XMath></Math><text color="#808080" font="italic" xml:id="algx1.l5.4.1">{}tail</text></text>"##,
+        r##"{ONE_LEVEL}{}<anchor xml:id="u"/><text class="ltx_algpx_comment" cssstyle="float:right" xml:id="algx1.l5.4"><Math mode="inline" tex="\triangleright" text="triangleright" xml:id="algx1.l5.m1"><XMath xml:id="algx1.l5.m1.1"><XMTok color="#808080" name="triangleright" role="ADDOP">▹</XMTok></XMath></Math><text color="#808080" font="italic" xml:id="algx1.l5.4.1">{}tail</text></text>"##,
         code(5, "b"),
         '\u{a0}'
       ),
@@ -424,7 +424,7 @@ fn a_hidden_end_holding_no_ink_leaves_no_line() {
     line(4, &keywords(4, ("if", "d", "then"))),
     line(5, &format!("{ONE_LEVEL}{}", code(5, "b"))),
     format!(
-      r##"<listingline xml:id="algx1.l5a"><anchor xml:id="u">x</anchor><text class="ltx_algpx_comment" cssstyle="float:right" xml:id="algx1.l5a.1"><Math mode="inline" tex="\triangleright" text="triangleright" xml:id="algx1.l5a.m1"><XMath xml:id="algx1.l5a.m1.1"><XMTok color="#808080" name="triangleright" role="ADDOP">⊳</XMTok></XMath></Math><text color="#808080" font="italic" xml:id="algx1.l5a.1.1">{}tail</text></text></listingline>"##,
+      r##"<listingline xml:id="algx1.l5a"><anchor xml:id="u">x</anchor><text class="ltx_algpx_comment" cssstyle="float:right" xml:id="algx1.l5a.1"><Math mode="inline" tex="\triangleright" text="triangleright" xml:id="algx1.l5a.m1"><XMath xml:id="algx1.l5a.m1.1"><XMTok color="#808080" name="triangleright" role="ADDOP">▹</XMTok></XMath></Math><text color="#808080" font="italic" xml:id="algx1.l5a.1.1">{}tail</text></text></listingline>"##,
       '\u{a0}'
     ),
     line(6, &keywords(6, ("while", "e", "do"))),

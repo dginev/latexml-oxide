@@ -52,6 +52,8 @@ LoadDefinitions!({
       &amsb_fontmap::AMSB_MULTICHAR,
     );
   }
+  // latexsym.sty's `lasy` (`\DeclareMathSymbol\lasyBox{\mathord}{lasy}{"32}`, 1806.05622, 1907.13121).
+  DeclareFontMap!("U", lasy_fontmap::lasy_table(), "lasy");
   // cmll.sty's `llsymbols`, by each family its options pick (cm, ss, euler): one glyph set (cmll_fontmap.rs).
   for family in ["cmllr", "cmllss", "eull"] {
     DeclareFontMap!("U", cmll_fontmap::cmll_table(), family);

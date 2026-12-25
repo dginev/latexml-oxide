@@ -36,6 +36,8 @@ pub struct MathCharProps {
   pub class:          u16,
   /// The family and slot the glyph is fetched from (tex.web §722); `None` where an alphabet in force replaces the font.
   pub slot:           Option<(u16, u8)>,
+  /// The slot's own glyph (ℰ), where `glyph` is the letter (E) and `font` its alphabet: for a caller that prints no font.
+  pub slot_glyph:     Option<char>,
   /// The once-per-font Warning of a letter its alphabet's font cannot decode (`document::absorb_warning`).
   pub absorb_warning: Option<Stored>,
 }
@@ -794,6 +796,7 @@ pub fn unicode_math_properties(c: char) -> Option<MathCharProps> {
     font: None,
     class: 0,
     slot: None,
+    slot_glyph: None,
     absorb_warning: None,
   })
 }
@@ -1039,9 +1042,14 @@ pub fn decode_math_char(code: u16, reversion: Option<Tokens>) -> Result<MathChar
     None
   };
   let mut absorb_warning = None;
+  let math_italic = encoding.as_deref() == Some("OML");
+  let (slot_glyph, letter_style) = match &encoding {
+    Some(encoding) => font::decode_math_slot(n as u8, encoding, &f),
+    None => (None, None),
+  };
   let glyph = match &encoding {
     // A letter or digit of a font whose layout is unknown (`U/BOONDOX-cal`) is taken for itself.
-    Some(encoding) => font::decode_in_font(n as u8, encoding, &f, false)
+    Some(encoding) => slot_glyph
       .or_else(|| Some(c).filter(|c| c.is_ascii_alphanumeric() && !has_font_map(encoding, &f))),
     // (a slot ASCII has no character for is OT1's: `\mathaccent` of a declared symbol font's `"16`, 1503.00176)
     None => Some(c)
@@ -1067,6 +1075,25 @@ pub fn decode_math_char(code: u16, reversion: Option<Tokens>) -> Result<MathChar
     ));
     '\u{FFFD}'
   });
+
+  // A capital of a symbol font is the letter in its alphabet (Perl Package.pm:2883-2891): the bold of
+  // `\boldsymbol{\cal E}` then has a Unicode letter, 𝓔 (2109.15302).
+  let slot_glyph = glyph;
+  let (glyph, f) = match letter_style.filter(|_| state::lookup_bool_sym(pin!("IN_MATH"))) {
+    Some(style) => (c, Rc::new(f.merge_ref(&style))),
+    // Greek from a slot of a bold math italic (`\textfont1=\tenmib`) is that font's, so it keeps the bold
+    // `Font::specialize` takes from the Greek beside an alphabet (hep-ph9311379, 1106.3657).
+    None if math_italic && glyph.is_alphabetic() && f.get_series().is_some_and(|s| s == "bold") => {
+      (
+        glyph,
+        Rc::new(f.merge(Font {
+          forcebold: Some(true),
+          ..Font::default()
+        })),
+      )
+    },
+    None => (glyph, f),
+  };
 
   let charinfo = unicode_math_properties(glyph);
   let mut props = charinfo.clone().unwrap_or_default();
@@ -1100,6 +1127,7 @@ pub fn decode_math_char(code: u16, reversion: Option<Tokens>) -> Result<MathChar
   props.font = Some(f);
   props.class = class;
   props.slot = (!in_alphabet).then_some((fam, n as u8));
+  props.slot_glyph = Some(slot_glyph);
   props.absorb_warning = absorb_warning;
 
   Ok(props)
@@ -1215,6 +1243,7 @@ mod tests {
       glyph:          None,
       class:          0,
       slot:           None,
+      slot_glyph:     None,
       absorb_warning: None,
     };
     let m = p.properties();

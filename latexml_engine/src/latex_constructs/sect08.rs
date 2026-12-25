@@ -3,7 +3,7 @@
 //! Split verbatim from the single `LoadDefinitions!` body (2026-09-03); the
 //! definitions run in the original order from `super::load_definitions`.
 
-use latexml_core::common::mathchar::math_char_font;
+use latexml_core::common::mathchar::{decode_math_char, math_char_font};
 
 use super::*;
 use crate::symbol_fonts::{
@@ -1031,10 +1031,14 @@ pub(crate) fn load() -> Result<()> {
     // OXIDIZED_DESIGN_DIVERGENCES #27: the raw slot it printed before was no font's glyph — kpfonts' `\neq` as `,`,
     // Ω at "0A as a line break — and a control slot no XML character, 1501.05180; the stand-in it was kept for,
     // 1011.1955's `\Z` at `U/msb` "5A, now decodes through the msb map).
-    let (presentation, report) = match glyph {
+    let (mut presentation, report) = match glyph {
       Some(glyph) => (glyph, None),
       None => undecodable_math_slot(&font_name, &encoding, decl_font.as_ref(), &cs, code.value_of(), "symbol"),
     };
+    // A capital of a symbol font is the letter in its alphabet, as `decode_math_char` gives it.
+    let letter = u8::try_from(code.value_of()).ok().filter(|slot| {
+      font::math_letter_style(*slot, &encoding, decl_font.as_deref()).is_some()
+    });
     let mut opts = MathPrimitiveOptions { absorb_warning: report, ..Default::default() };
     if let Some(r) = role {
       opts.role = Some(r.to_string());
@@ -1062,7 +1066,14 @@ pub(crate) fn load() -> Result<()> {
       })
     {
       opts.mathcode = Some(number);
-      opts.font = Some(FontDirective::Closure(Rc::new(move |_| Ok((*math_char_font(number)).clone()))));
+      let styled = letter.is_some();
+      opts.font = Some(FontDirective::Closure(Rc::new(move |_| {
+        let font = if styled { decode_math_char(number, None)?.font } else { None };
+        Ok((*font.unwrap_or_else(|| math_char_font(number))).clone())
+      })));
+      if let Some(letter) = letter {
+        presentation = char::from(letter).to_string();
+      }
       if let Some(character) = cs.with_str(|name| name.parse::<char>().ok()) {
         declare_mathcode(character, number, glyph_of_slot.as_deref())?;
       }
@@ -1135,8 +1146,8 @@ pub(crate) fn load() -> Result<()> {
     let font = match lookup_value(&s!("fontdeclaration@{}", nfss_name(&name))) {
       Some(Stored::Font(decl)) => {
         let code = |value: Option<&Cow<'_, str>>| value.map_or_else(String::new, |code| code.to_string());
-        let mut font = font::lookup_tex_font(
-          &code(decl.get_family()), &code(decl.get_series()), &code(decl.get_shape()));
+        let mut font = font::lookup_alphabet_font(
+          &code(decl.get_encoding()), &code(decl.get_family()), &code(decl.get_series()), &code(decl.get_shape()));
         if font.encoding.is_none() {
           font.encoding = decl.get_encoding().map(|encoding| Cow::Owned(encoding.to_string()));
         }
@@ -1241,7 +1252,10 @@ pub(crate) fn load() -> Result<()> {
   // `\mathsf`/`\mathbf`/`\mathit`/`\mathrm` are bound directly in the pool and
   // never route through here. Font packages (fouriernc, mathpazo, newtxmath, …)
   // do declare their own.
-  DefPrimitive!("\\DeclareMathAlphabet{}{}{}{}{}", sub[(cs, _enc, family, series, shape)] {
+  // The codes are read expanded: latex.ltx:13297-13306 makes `\csname#2/#3/#4/#5\endcsname` of them, and the
+  // `math_commands.tex` of machine-learning papers declares `{\encodingdefault}{\sfdefault}` (2505.13644).
+  DefPrimitive!("\\DeclareMathAlphabet {} Expanded Expanded Expanded Expanded",
+  sub[(cs, encoding, family, series, shape)] {
     // The command is the argument's first non-space token, as TeX reads `#1` (`\DeclareMathAlphabet{ \mathcal}`,
     // witnesses 1810.09714, 1906.05222, 2011.04603, 2206.00709, 2209.01842).
     let Some((cs_tok, _)) = defined_cs(&cs)? else {
@@ -1253,9 +1267,15 @@ pub(crate) fn load() -> Result<()> {
       let message = s!("Ignoring redefinition (\\DeclareMathAlphabet) of '{csname}'");
       Info!("ignore", csname, message);
     } else {
-      let mut font = font::lookup_tex_font(&family.to_string(), &series.to_string(), &shape.to_string());
-      // The alphabet's encoding replaces the one in force, none included (Font::merge_ref; p/dma `\mathbbb{\mathrm{d}}`).
-      font.encoding.get_or_insert(Cow::Borrowed(""));
+      let mut font = font::lookup_alphabet_font(
+        &encoding.to_string(), &family.to_string(), &series.to_string(), &shape.to_string());
+      // The alphabet's encoding replaces the one in force, none included (Font::merge_ref; p/dma `\mathbbb{\mathrm{d}}`):
+      // the declared one where its slots are known, which makes any `OMS` family calligraphic (`{OMS}{zplm}`, 1704.07517).
+      if font.encoding.is_none() {
+        let encoding = encoding.to_string();
+        let mapped = load_font_map(&encoding).is_some();
+        font.encoding = Some(Cow::Owned(if mapped { encoding } else { String::new() }));
+      }
       let font : Option<Font> = Some(font);
       // latex.ltx's `\DeclareMathAlphabet` makes a one-argument alphabet (`\select@group`, latex.ltx:12903-12922, `#1{#4}` through `\use@mathgroup` at :12914:
       // `\mathbb{W}` sets W alone), bound as the stock alphabets are (`\mathrm{}`, sect07.rs; amsfonts' `\mathbb{}`).

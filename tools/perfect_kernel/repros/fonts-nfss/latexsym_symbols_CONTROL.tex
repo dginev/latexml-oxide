@@ -1,0 +1,17 @@
+% mechanism: latexsym's names, which are the twins of the lasy slots; `\leadsto` keeps its reading when the map comes
+% witness: 2112.02721
+% oracle:  pdflatex 0 errors; ⊲ ⊴ ⊳ ⊵ ℧ ⋈ □ ◇ ⇝ ⊏ ⊐ from LASY10
+% engines: rust MAIN1453 = 0 errors; perl = 0 errors
+% expect:  0 errors; unchanged by a lasy font map
+% status:  GREEN (MAIN1453), must stay green
+% row:     errors 0
+% row:     has `<XMTok meaning="subgroup-of" name="lhd" role="ADDOP">⊲</XMTok>`
+% row:     has `<XMTok meaning="leads-to" name="leadsto" role="ARROW">↝</XMTok>`
+% row:     has `<XMTok name="Box" role="UNKNOWN">□</XMTok>`
+% row:     has `<XMTok name="mho" role="UNKNOWN">℧</XMTok>`
+% row:     has `<XMTok meaning="square-image-of" name="sqsubset" role="RELOP">⊏</XMTok>`
+\documentclass{article}
+\usepackage{latexsym}
+\begin{document}
+$a\lhd b$ $a\leadsto b$ $\Box$ $\Diamond$ $\mho$ $a\sqsubset b$ $a\unrhd b$ $a\Join b$
+\end{document}

@@ -1,0 +1,21 @@
+% mechanism: the fontdef path of the same loss: a capital of cmsy named by `\DeclareMathSymbol` or `\mathchardef` is ℰ
+%   with `font="bold"`, which no browser draws bold (MathML Core has no `mathvariant="bold"`)
+% witness: 2109.15302
+% oracle:  pdflatex 0 errors; A CMBSY10 E, B CMBSY10 E, C CMBSY10 F; D CMSY10 E
+% engines: rust MAIN1453 = 0 errors, `font="bold"` ℰ and ℱ, and in B no bold at all; perl = 0 errors, the same for A, B
+%   (SHARED); C an italic F
+% expect:  0 errors; A-C caligraphic bold (the font `{\boldmath$\mathcal{E}$}` has today)
+% status:  GREEN (MATHGLYPH; RED MAIN1453)
+% row:     errors 0
+% row:     has `<XMTok font="caligraphic bold" name="Ecal"`
+% row:     has `<XMTok font="caligraphic bold" name="bEcal"`
+% row:     has `<XMTok font="caligraphic bold" name="Fcal"`
+% row:     lacks `font="bold"`
+\documentclass{article}
+\DeclareSymbolFont{bcal}{OMS}{cmsy}{b}{n}
+\DeclareMathSymbol{\Ecal}{\mathord}{symbols}{"45}
+\DeclareMathSymbol{\bEcal}{\mathord}{bcal}{"45}
+\mathchardef\Fcal="0246
+\begin{document}
+A {\boldmath$\Ecal$} B $\bEcal$ C {\boldmath$\Fcal$} D $\Ecal$
+\end{document}

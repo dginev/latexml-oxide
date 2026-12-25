@@ -2223,10 +2223,10 @@
               </XMDual>
             </XMApp>
           </XMath>
-        </Math> <Math mode="inline" tex="{\cal V}(|{\cal V}|=K)" text="𝒱@(absolute-value@(𝒱) = K)" xml:id="S8.p1.m14">
+        </Math> <Math mode="inline" tex="{\cal V}(|{\cal V}|=K)" text="V@(absolute-value@(V) = K)" xml:id="S8.p1.m14">
           <XMath>
             <XMApp>
-              <XMTok role="UNKNOWN">𝒱</XMTok>
+              <XMTok font="caligraphic" role="UNKNOWN">V</XMTok>
               <XMDual>
                 <XMRef idref="S8.p1.m14.1"/>
                 <XMWrap>
@@ -2240,7 +2240,7 @@
                       </XMApp>
                       <XMWrap>
                         <XMTok role="OPEN" stretchy="false">|</XMTok>
-                        <XMTok role="UNKNOWN" xml:id="S8.p1.m14.2">𝒱</XMTok>
+                        <XMTok font="caligraphic" role="UNKNOWN" xml:id="S8.p1.m14.2">V</XMTok>
                         <XMTok role="CLOSE" stretchy="false">|</XMTok>
                       </XMWrap>
                     </XMDual>
@@ -2251,17 +2251,17 @@
               </XMDual>
             </XMApp>
           </XMath>
-        </Math> <Math mode="inline" tex="{\cal F}({\cal F}f)" text="ℱ@(ℱ * f)" xml:id="S8.p1.m15">
+        </Math> <Math mode="inline" tex="{\cal F}({\cal F}f)" text="F@(F * f)" xml:id="S8.p1.m15">
           <XMath>
             <XMApp>
-              <XMTok role="UNKNOWN">ℱ</XMTok>
+              <XMTok font="caligraphic" role="UNKNOWN">F</XMTok>
               <XMDual>
                 <XMRef idref="S8.p1.m15.1"/>
                 <XMWrap>
                   <XMTok role="OPEN" stretchy="false">(</XMTok>
                   <XMApp xml:id="S8.p1.m15.1">
                     <XMTok meaning="times" role="MULOP">⁢</XMTok>
-                    <XMTok role="UNKNOWN">ℱ</XMTok>
+                    <XMTok font="caligraphic" role="UNKNOWN">F</XMTok>
                     <XMTok font="italic" role="UNKNOWN">f</XMTok>
                   </XMApp>
                   <XMTok role="CLOSE" stretchy="false">)</XMTok>

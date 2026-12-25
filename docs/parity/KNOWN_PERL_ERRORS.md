@@ -607,11 +607,12 @@ in modern papers (most authors just write `\textit{...}` or use
 `amsmath` macros).
 
 **Rust port status:** Rust DIVERGES from Perl here intentionally.
-`amstex.rs:258-269` keeps only the *first* shape/series value
+`amstex.rs` keeps only the *first* shape/series value
 (the obviously-correct one):
 * `\italic` → shape: italic, series: medium
 * `\slanted` → shape: slanted, series: medium
-* `\boldkey` → series: bold, family: typewriter, shape: upright
+* `\boldkey` → TeX's own fonts (amstex.tex:1385-1407; MATHGLYPH, 2026-12-24): the bold math italic for a letter, the
+  bold of its font for a digit or a sign; no typewriter.
 
 This produces visually correct output. If strict Perl-bug parity is
 ever needed, swap the values to match the Perl typo's effective

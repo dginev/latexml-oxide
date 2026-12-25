@@ -1,0 +1,17 @@
+% mechanism: control. cmsy has no bold of its own: `\cal` in a `\bf` group and in `\mathbf{…}` stays medium in TeX; only `\boldmath`, `\bm`
+%   make it bold. A bold caligraphic letter from `{\bf\cal E}` would be wrong. `\cal` as the classes define it (`\@fontswitch\relax\mathcal`) too
+% witness: 1012.4795, astro-ph0311167, 2107.12972 (`{\bf\cal E}`), 1904.00521, hep-lat9903037 (`\mathbf{\cal E}`)
+% shape of: 1012.4795, 1904.00521
+% oracle:  pdflatex: CMSY10 E twice (medium), CMSY10 L with CMR7 eff, CMSY10 F
+% engines: rust MAIN1473 = 0 errors, no bold; perl = 0 errors, medium, but an italic L from `\@fontswitch\relax\mathcal`
+% status:  GREEN (MAIN1473), must stay
+% row:     errors 0
+% row:     lacks `bold`
+% row:     has `>eff</XMTok>`
+\documentclass{article}
+\makeatletter
+\DeclareRobustCommand*\ccal{\@fontswitch\relax\mathcal}
+\makeatother
+\begin{document}
+${\bf\cal E}$ $\mathbf{\cal E}$ ${\ccal L_{\rm eff}}$ ${\rm\cal F}$
+\end{document}

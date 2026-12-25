@@ -816,7 +816,7 @@ impl Register {
     }
     if self.mathchar {
       let props = decode_math_char(self.mathchar_code()?, None).ok()?;
-      return props.glyph.map(arena::pin_char);
+      return props.slot_glyph.map(arena::pin_char);
     }
     self
       .declared_glyph()

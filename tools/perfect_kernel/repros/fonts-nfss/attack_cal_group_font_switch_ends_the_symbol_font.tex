@@ -1,0 +1,25 @@
+% mechanism: `\cal` (plain_constructs.rs:655) puts the encoding OMS into the font; `\rm`, `\it`, `\bf` (:619) name none, so Font::merge_ref
+%   keeps OMS and "eff" is read in cmsy's slots: the letters become ⌉{{. `\mathrm`… name the empty encoding and are right
+% witness: 1310.0277 (`{\cal Z_{\rm IC}}`), 2103.14234, cond-mat0202518, 1304.0772 (`{\cal\bf a}`), hep-th9405198, 2112.13115 (`{\cal {\bf R}}`)
+% shape of: 1310.0277, 1304.0772, hep-th9405198
+% oracle:  pdflatex: A CMSY10 L, CMR7 eff; B CMSY10 H, CMR7 1D; C CMBX10 a; D CMBX10 R; E CMSY10 L, CMTI7 int; F CMSY10 E, CMR7 mc
+% engines: rust MAIN1473 = 0 errors, A "ℒ⌉{{", B "ℋ∞𝒟", C "⊣", D ℛ, E "ℒ⟩\⊔", F right; perl = 0 errors, the same, D a bold caligraphic R, F ⇕ for mc: shared
+% expect:  a font switch inside `{\cal …}` ends the symbol font, as `\mathrm` (F) does; D is a bold roman R, never a bold caligraphic one
+% status:  GREEN (MATHGLYPH; RED MAIN1473)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `>eff</XMTok>`
+% row:     has `>D</XMTok>`
+% row:     has `<XMTok font="bold" role="UNKNOWN">a</XMTok>`
+% row:     has `<XMTok font="bold" role="UNKNOWN">R</XMTok>`
+% row:     has `>int</XMTok>`
+% row:     has `>mc</XMTok>`
+% row:     lacks `⌉`
+% row:     lacks `⊣`
+% row:     lacks `⟩`
+% row:     lacks `∞`
+\documentclass{article}
+\begin{document}
+A ${\cal L_{\rm eff}}$ B ${\cal H_{\rm 1D}}$ C ${\cal\bf a}$ D ${\cal {\bf R}}$ E ${\cal L_{\it int}}$
+F ${\cal E_{\mathrm{mc}}}$
+\end{document}

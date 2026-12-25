@@ -301,8 +301,8 @@ LoadDefinitions!({
       '\u{03C8}', '\u{03C9}', '\u{03B5}', '\u{03D1}', '\u{03D6}', '\u{03F1}', '\u{03C2}',
       '\u{03C6}',
       // l.harp.up  l.harp.dn   r.harp.up   r.harp.dnlhook       rhook       rt.tri     lf.tri
-      '\u{21BC}', '\u{21BD}', '\u{21C0}', '\u{21C1}', '\u{2E26}', '\u{2E27}', '\u{25B7}',
-      '\u{25C1}',
+      '\u{21BC}', '\u{21BD}', '\u{21C0}', '\u{21C1}', '\u{2E26}', '\u{2E27}', '\u{25B9}',
+      '\u{25C3}',
       // old style numerals! (no separate codepoints ?)
       // 0          1           2           3             4           5          6           7
       '0', '1', '2', '3', '4', '5', '6',
@@ -373,8 +373,10 @@ LoadDefinitions!({
     ]
   );
 
+  // (upright, as `\cal` and `\mathcal` say: `{\fam2\tensy F}` has the italic of math in its font, math0012090)
   let cal_font = Font {
     family: Some(Cow::Borrowed("caligraphic")),
+    shape: Some(Cow::Borrowed("upright")),
     ..Default::default()
   };
   assign_value(

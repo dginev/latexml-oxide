@@ -1,0 +1,21 @@
+% mechanism: `cleanup_xmtext` (math_cleanup.rs; Perl TeX_Math.pool.ltxml:281-310) unwraps `ltx:tbody` alone: a header row stands in
+%   `ltx:thead`, so the row's cells stay `<td>` inside one `XMCell`, and the page loses them (`<th>` in `<math>`)
+% witness: 2207.09132
+% oracle:  pdflatex 0 errors; a 3x3 matrix, "x = name val / a 1 / b y", "Head" over "a 1"
+% engines: rust MAIN1453 = 0 errors, `<XMCell> <XMText><td …>` for each header row; perl = 0 errors, the same (SHARED)
+% expect:  0 errors; every cell an `XMCell` (9 + 6 + 3), no `td` or `tr` under a formula
+% status:  GREEN (MATHGLYPH; RED MAIN1453)
+% row:     errors 0
+% row:     lacks `<td`
+% row:     lacks `<tr`
+% row:     count 8 `<XMRow>`
+% row:     count 18 `<XMCell`
+% row:     has `name</XMText>`
+% row:     has `val</XMText>`
+% row:     has `Head</XMText>`
+\documentclass{article}
+\begin{document}
+\[ H=\left(\begin{tabular}{rrr} $2$ & $\alpha$ & $-\alpha$ \\ $\alpha$ & $1$ & $2$ \\ $-\alpha$ & $2$ & $1$ \end{tabular}\right) \]
+$x=\left(\begin{tabular}{l|c} name & val \\ \hline a & 1 \\ b & $y$ \end{tabular}\right)$
+$z=\mbox{\begin{tabular}{l|c} \multicolumn{2}{c}{Head} \\ \hline a & 1 \end{tabular}}$
+\end{document}

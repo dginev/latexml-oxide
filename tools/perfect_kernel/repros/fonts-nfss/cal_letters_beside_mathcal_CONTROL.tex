@@ -1,0 +1,20 @@
+% mechanism: the twins of the cmsy/msbm letters that are right today, and the other slots of cmsy
+% witness: 2109.15302
+% oracle:  pdflatex 0 errors; CMSY10 E, CMBSY10 E twice, MSBM10 R, EUFB10 g, CMBX10 E, ∞ and ∇ of cmsy
+% engines: rust MAIN1453 = 0 errors
+% expect:  0 errors; unchanged by the repair of `{\cal E}`
+% status:  GREEN (MAIN1453), must stay green
+% row:     errors 0
+% row:     count 1 `<XMTok font="caligraphic" role="UNKNOWN">E</XMTok>`
+% row:     count 2 `<XMTok font="caligraphic bold" role="UNKNOWN">E</XMTok>`
+% row:     count 1 `<XMTok font="blackboard" role="UNKNOWN">R</XMTok>`
+% row:     count 1 `<XMTok font="fraktur bold" role="UNKNOWN">g</XMTok>`
+% row:     count 1 `<XMTok font="bold" role="UNKNOWN">E</XMTok>`
+% row:     count 1 `∞`
+% row:     count 1 `∇`
+\documentclass{article}
+\usepackage{amsmath,amssymb}
+\begin{document}
+$\mathcal{E}$ $\boldsymbol{\mathcal{E}}$ {\boldmath$\mathcal{E}$} $\mathbb{R}$ $\boldsymbol{\mathfrak{g}}$
+$\mathbf{E}$ $\infty$ $\nabla$
+\end{document}

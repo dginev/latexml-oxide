@@ -1,0 +1,19 @@
+% mechanism: as lasy_text_slots_are_their_glyphs, the slots with no latexsym name of the same drawing: the up and down heads
+%   (42, 43), `\Join` (49), the wave piece (58) and `\leadsto` whole (59)
+% witness: 2112.02721
+% oracle:  pdflatex 0 errors, page image: a small ^ head, a small v head, a bow tie, a wave, a wave with its arrow head
+% engines: rust MAIN1453 = 0 errors, 1 Warning, "A*B+C1D:E;F"; perl = 0 errors, no Warning, the same letters (SHARED)
+% expect:  0 errors, 0 warnings; none of the OT1 characters, slot 59 the `↝` of `\leadsto`
+% status:  GREEN (MATHGLYPH; RED MAIN1453)
+% row:     errors 0
+% row:     lacks `A*B`
+% row:     lacks `B+C`
+% row:     lacks `C1D`
+% row:     lacks `D:E`
+% row:     has `E↝F`
+% row:     lacks `�`
+\documentclass{article}
+\newcommand\s[1]{{\usefont{U}{lasy}{m}{n}\char#1}}
+\begin{document}
+A\s{42}B\s{43}C\s{49}D\s{58}E\s{59}F
+\end{document}

@@ -1,0 +1,18 @@
+% mechanism: as attack_cal_group_font_switch…: amsfonts' `\mathbb` and `\mathfrak` (amsfonts_sty.rs:71-76) name no encoding, so inside
+%   `{\cal …}` their letters are read in cmsy: ℛ for ℝ and } for 𝔤. `\mathbf` names the empty one and is right
+% witness: 2507.09776 (`{\cal L(\mathbf{B})}`, right today), 1403.2622 (`{\cal N_\mathrm{m}}`, right today)
+% shape of: 2507.09776
+% oracle:  pdflatex: A MSBM10 R; B EUFM10 g; C CMSY10 L, CMBX10 B
+% engines: rust MAIN1473 = 0 errors, A ℛ, B }; perl = 0 errors, the same, and C a caligraphic bold B: shared
+% status:  GREEN (MATHGLYPH; RED MAIN1473)
+% row:     errors 0
+% row:     has `<XMTok font="blackboard" role="UNKNOWN">R</XMTok>`
+% row:     has `<XMTok font="fraktur" role="UNKNOWN">g</XMTok>`
+% row:     has `>B</XMTok>`
+% row:     count 1 `<XMTok font="bold" `
+% row:     lacks `ℛ`
+\documentclass{article}
+\usepackage{amsfonts}
+\begin{document}
+A ${\cal \mathbb{R}}$ B ${\cal \mathfrak{g}}$ C ${\cal L(\mathbf{B})}$
+\end{document}

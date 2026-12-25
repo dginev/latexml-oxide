@@ -14,6 +14,11 @@ use std::{
 
 use latexml_core::common::xml::{name_is, own_xml_options};
 
+use crate::{
+  document::{PostDocument, PostDocumentOptions},
+  unicode_math::unicodemath,
+};
+
 /// The OPF package namespace (EPUB 3).
 const OPF_NS: &str = "http://www.idpf.org/2007/opf";
 /// Dublin Core, the metadata vocabulary an OPF's `<metadata>` carries.
@@ -451,8 +456,9 @@ fn collect_files(dir: &Path, files: &mut Vec<PathBuf>) {
 }
 
 /// The text content of a title without its `ltx:indexmark`s (Perl Scan.pm `cleanNode`, then `textContent`) and notes
-/// (KNOWN_PERL_ERRORS #1530); the serializer's indentation (blank text in element-only content) is not text.
-fn title_text(node: &libxml::tree::Node) -> String {
+/// (KNOWN_PERL_ERRORS #1530); the serializer's indentation (blank text in element-only content) is not text. A formula is
+/// its UnicodeMath, as in the page's own title (scan.rs `title_node_text`): its letters are plain, their alphabet a font.
+fn title_text(doc: &PostDocument, node: &libxml::tree::Node) -> String {
   use libxml::tree::NodeType;
   let is_text = |n: &libxml::tree::Node| {
     matches!(
@@ -472,10 +478,13 @@ fn title_text(node: &libxml::tree::Node) -> String {
       continue;
     }
     match current.get_type() {
+      Some(NodeType::ElementNode) if name_is(&current, "Math") => {
+        text.push_str(&unicodemath(doc, &current));
+      },
       Some(NodeType::ElementNode)
         if !name_is(&current, "indexmark") && !name_is(&current, "note") =>
       {
-        text.push_str(&title_text(&current));
+        text.push_str(&title_text(doc, &current));
       },
       Some(NodeType::TextNode | NodeType::CDataSectionNode) => {
         text.push_str(&current.get_content());
@@ -514,7 +523,10 @@ pub fn prepare_source(core_xml: &str) -> Result<EpubSource, String> {
     .findnodes("/*/ltx:title", None)
     .ok()
     .and_then(|nodes| nodes.into_iter().next())
-    .map(|title| title_text(&title));
+    .map(|title| {
+      let page = PostDocument::new(doc.clone(), PostDocumentOptions::default());
+      title_text(&page, &title)
+    });
   let has_toc = xpath
     .findnodes(r#"//ltx:TOC[@lists="toc"]"#, None)
     .is_ok_and(|nodes| !nodes.is_empty());

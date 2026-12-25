@@ -1,0 +1,18 @@
+% mechanism: names of the same stub block that print right today and must when the pool's definitions take over
+% witness: math9405204
+% oracle:  pdftex 0 errors; X, Y, Z, W; x^\vee; a over b in angle brackets; "p" new paragraph; "u v" tied
+% engines: rust MAIN1453 = 0 errors; the pool alone prints "</> ab" for the last fraction; perl = 0 errors
+% expect:  0 errors; the fraction keeps a and b and its brackets
+% status:  GREEN (MAIN1453), must stay green
+% requires: amstex.tex amsppt.sty
+% row:     errors 0
+% row:     count 1 `<XMTok font="italic" fontsize="70%" role="UNKNOWN">a</XMTok>`
+% row:     count 1 `name="langle"`
+% row:     count 1 `<XMTok font="italic" role="UNKNOWN">X</XMTok>`
+% row:     count 1 `<XMTok font="italic" role="UNKNOWN">W</XMTok>`
+% row:     has `u v`
+\input amstex
+\documentstyle{amsppt}
+\document
+$\topsmash{X}\botsmash{Y}\topshave{Z}\shave{W}$ $\thickfracwithdelims<> ab$ u\tie v \flushpar p
+\enddocument

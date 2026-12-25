@@ -1,0 +1,18 @@
+% mechanism: amsppt_sty.rs redefines the pool's `\boldkey` as its bare argument: the bold is lost
+% witness: math9405204
+% oracle:  pdftex 0 errors; CMMIB10 A (`\fam\cmmibfam`, amstex.tex:1385-1387), CMBX10 1, CMBX10 x, CMMI10 A
+% engines: rust MAIN1453 = 0 errors, a plain italic A and 1; the pool alone: `font="typewriter bold"` (Perl
+%   AmSTeX.pool.ltxml:281-283; TeX has no typewriter there); perl = 0 errors, typewriter medium
+% expect:  0 errors; A bold italic (as `{\boldmath$A$}` gives it), 1 bold, no typewriter
+% status:  GREEN (MATHGLYPH; RED MAIN1453)
+% requires: amstex.tex amsppt.sty
+% row:     errors 0
+% row:     has `<XMTok font="bold italic" role="UNKNOWN">A</XMTok>`
+% row:     has `<XMTok font="bold" meaning="1" role="NUMBER">1</XMTok>`
+% row:     lacks `typewriter`
+\input amstex
+\documentstyle{amsppt}
+\loadbold
+\document
+$\boldkey A$ $\boldkey 1$ $\bold x$ $A$
+\enddocument

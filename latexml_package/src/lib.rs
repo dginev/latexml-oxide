@@ -673,6 +673,7 @@ pub const BINDINGS: &[(&str, &str, BindingLoader)] = &[
   ("amsa", "fontmap", package::amsa_fontmap::load_definitions),
   ("amsb", "fontmap", package::amsb_fontmap::load_definitions),
   ("u", "fontmap", package::u_fontmap::load_definitions),
+  ("lasy", "fontmap", package::lasy_fontmap::load_definitions),
   ("mda", "fontmap", package::mda_fontmap::load_definitions),
   ("mdb", "fontmap", package::mdb_fontmap::load_definitions),
   ("ding", "fontmap", package::ding_fontmap::load_definitions),

@@ -1,0 +1,25 @@
+% mechanism: control. Once decode_math_char answers "E in the caligraphic font" for slot "45, the callers that keep the glyph alone lose the
+%   alphabet: `\mathchar` and `\delimiter` (tex_math.rs:1216, :1250: the font is `lookup_font()`'s), `\mathchardef` (:1277, the register holds a
+%   char and no font). Perl's `\mathchardef` has that loss: an italic E. Each must merge `props.font`, or keep ℰ
+% witness: 2107.13621, astro-ph0309506 (`\mathchar"3245`), 1201.2976 (`\DeclareMathSymbol{\N}{\mathbin}{AMSb}{"4E}`)
+% shape of: 2107.13621, 1201.2976
+% oracle:  pdflatex: CMSY10 E E E F, MSBM10 N R, CMSY10 L
+% engines: rust MAIN1473 = 0 errors, ℰ ℰ ℰ 𝒢 ℕ ℝ ℒ; perl = 0 errors, an italic E, E and G from `\mathchardef`
+% expect:  no letter here is a plain italic, bold or upright one
+% status:  GREEN (MAIN1473), must stay
+% row:     errors 0
+% row:     lacks `font="italic"`
+% row:     lacks `font="bold"`
+% row:     lacks `font="bold italic"`
+% row:     lacks `<XMTok role="UNKNOWN">E</XMTok>`
+% row:     lacks `<XMTok role="RELOP">E</XMTok>`
+% row:     lacks `>N</XMTok>`
+\documentclass{article}
+\usepackage{amsfonts}
+\mathchardef\calE="0245 \mathchardef\calG="2247
+\DeclareMathSymbol{\N}{\mathbin}{AMSb}{"4E}
+\DeclareMathSymbol{\R}{\mathalpha}{AMSb}{"52}
+\DeclareMathSymbol{\cL}{\mathord}{symbols}{"4C}
+\begin{document}
+$\calE$ ${\it\calE}$ ${\bf\calE}$ $\calG$ $\mathchar"3245$ $\N$ $\R$ $\cL$
+\end{document}

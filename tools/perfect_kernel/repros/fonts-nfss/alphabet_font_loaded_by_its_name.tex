@@ -1,0 +1,20 @@
+% mechanism: `\font\x=rsfs10` is no name `decode_fontname` knows (FONT_RE, font.rs), so a script or blackboard letter of a plain TeX
+%   family prints as a plain one
+% witness: 1411.5748, 1302.2642 (`\newfam\mscrfam`, `rsfs10`), 1407.6061 (`dsrom10`): 8 of the 17 papers sampled that name one after `\newfam`
+% oracle:  pdflatex 0 errors: RSFS10 L, DSROM10 R, CALLIG15 r, CMMI10 L
+% engines: rust LASTBOXm2 = 0 errors, L R r plain; perl = the same (Common/Font.pm:102)
+% status:  GREEN (MATHGLYPH; RED LASTBOXm2)
+% requires: rsfs10.tfm dsrom10.tfm callig15.tfm
+% row:     errors 0
+% row:     has `<XMTok font="script" role="UNKNOWN">L</XMTok>`
+% row:     has `<XMTok font="blackboard" role="UNKNOWN">R</XMTok>`
+% row:     has `<XMTok font="script" role="UNKNOWN">r</XMTok>`
+% row:     has `<XMTok font="italic" role="UNKNOWN">L</XMTok>`
+\documentclass{article}
+\newfam\scrfam \font\tenscr=rsfs10 \font\sevenscr=rsfs7 \textfont\scrfam=\tenscr \scriptfont\scrfam=\sevenscr
+\newfam\dsfam \font\tends=dsrom10 \textfont\dsfam=\tends
+\newfam\calfam \font\tencal=callig15 at 10pt \textfont\calfam=\tencal
+\def\scr{\fam\scrfam}
+\begin{document}
+A ${\scr L}$ B ${\fam\dsfam R}$ C ${\fam\calfam r}$ D $L$
+\end{document}
