@@ -1,0 +1,18 @@
+% witness: 2208.07935 A1.F14, 2305.09565 A3.F5/F6, 2205.12359 S2.F1/S3.F2
+% oracle:  pdflatex (TL 2025) 0 `!`; (a) above (b)
+% engines: rust MAIN1566: one row of two, each `panelwidth="0.4"` (the one image in it was taken for its width)
+% expect:  two rows; each panel states 1, the float its fill
+% status:  GREEN (PANELS)
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     has `panelcols="1"`
+% row:     count 1 `<break class="ltx_break"/>`
+% row:     count 2 `ltx_figure_panel" inlist="lof" panelwidth="1"`
+\documentclass{article}
+\usepackage{graphicx}\usepackage{subcaption}
+\begin{document}
+\begin{figure}\centering
+\begin{subfigure}{\linewidth}\centering \includegraphics[width=0.4\linewidth]{example-image-a}\caption{one}\end{subfigure}
+\begin{subfigure}{\linewidth}\centering \includegraphics[width=0.4\linewidth]{example-image-a}\caption{two}\end{subfigure}
+\caption{all}\end{figure}
+\end{document}

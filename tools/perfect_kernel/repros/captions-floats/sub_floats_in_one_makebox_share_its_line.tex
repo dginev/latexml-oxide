@@ -1,0 +1,28 @@
+% witness: none
+% oracle:  pdflatex (TL 2025) 0 `!`; `a b | c`, `a | b c`, `a b | c d`
+% engines: rust MAIN1566: `a b c` for the second, one per line for the third; PANELSr0: one row each
+% expect:  the box takes the line for all it holds
+% status:  GREEN (PANELS)
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     count 3 `panelcols="2"`
+% row:     count 6 `<break class="ltx_break"/>`
+% row:     has `<break class="ltx_break"/> <figure align="center" class="ltx_figure_panel" inlist="lof" xml:id="S0.F1.sf3">`
+% row:     has `<break class="ltx_break"/> <figure align="center" class="ltx_figure_panel" inlist="lof" panelwidth="0.3" xml:id="S0.F2.sf2">`
+% row:     has `<break class="ltx_break"/> <figure align="center" class="ltx_figure_panel" inlist="lof" xml:id="S0.F3.sf3">`
+\documentclass{article}
+\usepackage{graphicx}\usepackage{subcaption}
+\begin{document}
+\begin{figure}\centering
+\makebox[\textwidth][c]{\subfloat[x]{Words of a body} \subfloat[x]{Words of a body}}
+\makebox[\textwidth][c]{\subfloat[x]{Words of a body}}
+\caption{ab-c}\end{figure}
+\begin{figure}\centering
+\makebox[\textwidth][c]{\subfloat[x]{\includegraphics[width=.3\linewidth]{example-image-a}}}
+\makebox[\textwidth][c]{\subfloat[x]{\includegraphics[width=.3\linewidth]{example-image-a}}\hfill\subfloat[x]{\includegraphics[width=.3\linewidth]{example-image-a}}}
+\caption{a-bc}\end{figure}
+\begin{figure}\centering
+\makebox[\textwidth][c]{\begin{tabular}{cc}\subfloat[x]{\begin{tabular}{l}A short table\end{tabular}}&\subfloat[x]{\begin{tabular}{l}A short table\end{tabular}}\end{tabular}}
+\makebox[\textwidth][c]{\begin{tabular}{cc}\subfloat[x]{\begin{tabular}{l}A short table\end{tabular}}&\subfloat[x]{\begin{tabular}{l}A short table\end{tabular}}\end{tabular}}
+\caption{ab-cd}\end{figure}
+\end{document}

@@ -1,0 +1,45 @@
+% witness: none
+% oracle:  pdflatex (TL 2025) 0 `!`; `a b | c d`, `a b c | d e f`, `a b`, `a | b c`, `a | b c`, `a b`
+% engines: rust MAIN1566: right; PANELSr1: one row for the first two, two for the third and the last
+% expect:  a box as wide as the line ends the row before and after it, and changes no row inside it or in a box round it
+% status:  GREEN (PANELS)
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     count 5 `panelcols="2"`
+% row:     count 1 `panelcols="3"`
+\documentclass{article}
+\usepackage{graphicx}\usepackage{subcaption}
+\begin{document}
+\begin{figure}\centering
+\makebox[\textwidth]{\begin{tabular}{cc}
+\subfloat[a]{\includegraphics[width=.45\textwidth]{example-image-a}}&\subfloat[b]{\includegraphics[width=.45\textwidth]{example-image-a}}\\
+\subfloat[c]{\includegraphics[width=.45\textwidth]{example-image-a}}&\subfloat[d]{\includegraphics[width=.45\textwidth]{example-image-a}}\end{tabular}}
+\caption{two by two}\end{figure}
+\clearpage
+\begin{figure}\centering
+\framebox[\textwidth]{\begin{tabular}{ccc}
+\subfloat[a]{\includegraphics[width=.3\textwidth]{example-image-a}}&\subfloat[b]{\includegraphics[width=.3\textwidth]{example-image-a}}&\subfloat[c]{\includegraphics[width=.3\textwidth]{example-image-a}}\\
+\subfloat[d]{\includegraphics[width=.3\textwidth]{example-image-a}}&\subfloat[e]{\includegraphics[width=.3\textwidth]{example-image-a}}&\subfloat[f]{\includegraphics[width=.3\textwidth]{example-image-a}}\end{tabular}}
+\caption{two by three}\end{figure}
+\clearpage
+\begin{figure}\centering
+\mbox{\makebox[.6\textwidth]{\subfloat[a]{\includegraphics[width=.4\textwidth]{example-image-a}}} \makebox[.6\textwidth]{\subfloat[b]{\includegraphics[width=.4\textwidth]{example-image-a}}}}
+\caption{two boxes in a box}\end{figure}
+\clearpage
+\begin{figure}\centering
+\makebox[\textwidth]{\subfloat[a]{\includegraphics[width=.4\textwidth]{example-image-a}}}
+
+\subfloat[b]{\includegraphics[width=.4\textwidth]{example-image-a}}
+\subfloat[c]{\includegraphics[width=.4\textwidth]{example-image-a}}
+\caption{one box, then two}\end{figure}
+\clearpage
+\begin{figure}\centering
+\makebox[\textwidth]{\subfloat[a]{\includegraphics[width=.4\textwidth]{example-image-a}}}
+\subfloat[b]{\includegraphics[width=.4\textwidth]{example-image-a}}
+\subfloat[c]{\includegraphics[width=.4\textwidth]{example-image-a}}
+\caption{one box, a space, two}\end{figure}
+\clearpage
+\begin{figure}\centering
+\resizebox{\textwidth}{!}{\makebox[\textwidth]{\subfloat[a]{\includegraphics[width=.4\textwidth]{example-image-a}}} \makebox[\textwidth]{\subfloat[b]{\includegraphics[width=.4\textwidth]{example-image-a}}}}
+\caption{two full boxes in a box}\end{figure}
+\end{document}

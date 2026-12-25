@@ -1,0 +1,16 @@
+% witness: none
+% oracle:  pdflatex (TL 2025) 0 `!`; each box is 0.7 of the line (an `\hbox` ends no line, caption.sty:462-464), (a) above (b)
+% engines: rust MAIN1566: 0.35 each, one row
+% expect:  two rows
+% status:  GREEN (PANELS)
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     lacks `panelcols="2"`
+\documentclass{article}
+\usepackage{graphicx}\usepackage{subcaption}
+\begin{document}
+\begin{figure}
+\subcaptionbox{one}{\includegraphics[width=0.35\linewidth]{example-image-a}\\\includegraphics[width=0.35\linewidth]{example-image-a}}
+\subcaptionbox{two}{\includegraphics[width=0.35\linewidth]{example-image-a}\\\includegraphics[width=0.35\linewidth]{example-image-a}}
+\caption{all}\end{figure}
+\end{document}

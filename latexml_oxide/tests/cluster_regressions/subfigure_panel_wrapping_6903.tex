@@ -2,11 +2,9 @@
 % no explicit {width} — subcaption's \subcaptionbox and subfig's \subfloat — were
 % sized to the full \hsize and stacked one-per-row (each spanning the full text
 % width), unlike an explicit-width \begin{subfigure}{0.48\linewidth}. They should
-% share a row: arrange_panels now sizes such a panel to its sole graphic.
+% share a row: such a panel is as wide as its body.
 %
-% The fix is deliberately conservative — it only ever SHRINKS a full-width panel
-% to a narrower graphic, so panels whose content is genuinely full width must
-% still stack. The third figure guards exactly that (no over-eager reflow).
+% Panels whose content is genuinely full width must still stack: the third figure.
 \documentclass[twocolumn]{article}
 \usepackage{graphicx}
 \usepackage{subcaption}

@@ -300,13 +300,7 @@ fn box_emergency_stretch(node: &Node, outer: i64) -> i64 {
 /// Whether TeX's width of a panel is known: the source states it (`stated`), or its sub-float's
 /// (`{subfigure}{0.5\linewidth}` of text).
 pub(super) fn width_is_known(document: &Document, node: &Node, stated: bool) -> bool {
-  stated
-    || with(document::get_node_qname(node), |q| {
-      PANEL_FLOATS.contains(&q)
-    }) && document.get_node_box(node).is_some_and(|float| {
-      !float.get_property_bool(STATED_LENGTHS_WITHHELD)
-        && matches!(float.get_property("width").as_deref(), Some(Stored::Dimension(width)) if width.value_of() > 0)
-    })
+  stated || sub_float_states_its_width(document, node)
 }
 
 /// `\subfloat` ends in `\ignorespaces` (subfig.sty:424, subcaption.sty:292): the one that follows, whatever spaces
@@ -524,23 +518,6 @@ pub(super) fn settle_tabular_rows(document: &mut Document, node: &Node) -> Resul
     }
   }
   Ok(())
-}
-
-/// The width of the widest row of a float (scaled points), the glue the source states in it counted, where every panel
-/// states its own (`arrange_rows`).
-pub(super) const ROW_WIDTH: &str = "_rowwidth";
-
-/// The natural width of a sub-float the source gives none, `\subcaptionbox{…}{A B}` or subcaption's `\subfloat`: TeX
-/// boxes its body in an `\hbox` (caption.sty:462-464, subcaption.sty:285-292), so its rows' (2106.06015, 2008.06630).
-pub(super) fn natural_width(document: &Document, node: &Node) -> Option<f64> {
-  let width = node.get_attribute(ROW_WIDTH)?.parse::<f64>().ok()?;
-  let whatsit = document.get_node_box(node)?;
-  let DigestedData::Whatsit(whatsit) = whatsit.data() else {
-    return None;
-  };
-  let whatsit = whatsit.borrow();
-  let unsized_box = whatsit.get_arg(4).is_some_and(|w| w.value_of() == 0);
-  (unsized_box || whatsit.get_property_bool(STATED_LENGTHS_WITHHELD)).then_some(width)
 }
 
 /// The widths of the panels that follow `node` on its line whatever they add up to.

@@ -1,0 +1,17 @@
+% witness:  1903.10543 S4.F7, 2 panels
+% oracle:   pdflatex (TL 2025) 0 `!`; (a) and (b) on one line, each its image and 2\tabcolsep, 0.4 + 12pt of 345pt
+% engines:  rust MAIN1566: right
+% expect:   each panel states 0.435; a tabular with words or two images states nothing (row IMGCELL)
+% status:   GREEN (PANELS)
+% preload:  ar5iv.sty
+% row:     errors 0
+% row:     has `panelcols="2"`
+% row:     count 2 `panelwidth="0.435"`
+\documentclass{article}
+\usepackage{graphicx}\usepackage{subfig}
+\begin{document}
+\begin{figure}\centering
+\subfloat[one]{\begin{tabular}{c}\includegraphics[width=.4\linewidth]{example-image-a}\end{tabular}}
+\subfloat[two]{\begin{tabular}{c}\includegraphics[width=.4\linewidth]{example-image-a}\end{tabular}}
+\caption{all}\end{figure}
+\end{document}

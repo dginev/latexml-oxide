@@ -1,0 +1,19 @@
+% witness: none (shape of 2411.17237 S3.T2)
+% oracle:  pdflatex (TL 2025) 0 `!`; (a) and (b) on one line, (c) below
+% engines: rust MAIN1566: one a row; with no space between the words counted, three in one row
+% expect:  two, then one; no panel states a width (our metrics are not the paper's font's)
+% status:  GREEN (PANELS)
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     has `panelcols="2"`
+% row:     count 1 `<break class="ltx_break"/>`
+% row:     lacks `panelwidth`
+\documentclass{article}
+\usepackage{graphicx}\usepackage{subcaption}
+\begin{document}
+\begin{figure}\centering
+\subcaptionbox{one}{Words of one quite short line}
+\subcaptionbox{two}{Words of one quite short line}
+\subcaptionbox{three}{Words of one quite short line}
+\caption{all}\end{figure}
+\end{document}

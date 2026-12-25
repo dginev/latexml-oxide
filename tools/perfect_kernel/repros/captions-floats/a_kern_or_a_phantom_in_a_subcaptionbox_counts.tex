@@ -1,0 +1,26 @@
+% witness: none
+% oracle:  pdflatex (TL 2025) 0 `!`; figure 1 one line, 2 and 3 two
+% engines: rust MAIN1566, PANELSr0: a kern that begins the body and a phantom counted 0: two rows, one, one
+% expect:  the kern and the phantom count
+% status:  GREEN (PANELS)
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     count 2 `panelwidth="0.476"`
+% row:     count 2 `panelcols="1"`
+% row:     count 2 `<break class="ltx_break"/>`
+\documentclass{article}
+\usepackage{graphicx}\usepackage{subcaption}
+\begin{document}
+\begin{figure}\centering
+\subcaptionbox{x}{\kern-1.5cm\includegraphics[width=.6\linewidth]{example-image-a}}
+\subcaptionbox{x}{\kern-1.5cm\includegraphics[width=.6\linewidth]{example-image-a}}
+\caption{all}\end{figure}
+\begin{figure}\centering
+\subcaptionbox{x}{\kern1.5cm\includegraphics[width=.42\linewidth]{example-image-a}}
+\subcaptionbox{x}{\kern1.5cm\includegraphics[width=.42\linewidth]{example-image-a}}
+\caption{all}\end{figure}
+\begin{figure}\centering
+\subcaptionbox{x}{\hphantom{Many words of a sentence}\includegraphics[width=.4\linewidth]{example-image-a}}
+\subcaptionbox{x}{\hphantom{Many words of a sentence}\includegraphics[width=.4\linewidth]{example-image-a}}
+\caption{all}\end{figure}
+\end{document}

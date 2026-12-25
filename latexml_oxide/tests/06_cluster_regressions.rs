@@ -56,12 +56,9 @@ fn cluster_fvextra_breakanywhere() {
 /// issue #502 (fancyvrb + fvextra; pre-fix 0 `ltx_verbatim`, post-fix one per line).
 /// arXiv/html_feedback#6903: two-column subfigure panels with no explicit
 /// `{width}` — `\subcaptionbox` and subfig `\subfloat` — are sized to the full
-/// `\hsize` and were stacked one-per-row (each full text width). `arrange_panels`
-/// now sizes such a panel to its sole graphic, so panels narrower than the column
-/// share a row like an explicit-width `\begin{subfigure}{0.48\linewidth}` already
-/// does. The fix only ever SHRINKS a full-width panel to a narrower graphic, so a
-/// panel whose content is genuinely full width must still stack — guarded here so
-/// no future change makes the reflow over-eager.
+/// `\hsize` and were stacked one-per-row (each full text width). Such a panel is as wide as its body
+/// (`note_sub_float_body_width`), so panels narrower than the column share a row; one whose content is genuinely full
+/// width must still stack.
 ///
 /// Read from the core XML via `<break>`, the "start a new row" marker: two narrow
 /// figures (fig 1-2) with NO break between their panels = shared row; one

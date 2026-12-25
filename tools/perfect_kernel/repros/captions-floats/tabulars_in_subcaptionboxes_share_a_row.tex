@@ -1,0 +1,17 @@
+% witness: 2009.06170 S6.F1, 2408.02592 S3.F1, 2205.01576 S5.T1
+% oracle:  pdflatex (TL 2025) 0 `!`; (a) and (b) on one line
+% engines: rust MAIN1566: two rows
+% expect:  one row of two
+% status:  GREEN (PANELS)
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     has `panelcols="2"`
+% row:     count 0 `<break class="ltx_break"/>`
+\documentclass{article}
+\usepackage{graphicx}\usepackage{subcaption}
+\begin{document}
+\begin{table}\centering
+\subcaptionbox{one}{\begin{tabular}{ll}a&b\\c&d\end{tabular}}
+\subcaptionbox{two}{\begin{tabular}{ll}a&b\\c&d\end{tabular}}
+\caption{all}\end{table}
+\end{document}

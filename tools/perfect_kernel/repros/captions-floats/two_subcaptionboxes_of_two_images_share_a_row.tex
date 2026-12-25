@@ -1,0 +1,18 @@
+% witness: html_feedback #6903, 2106.06015
+% oracle:  pdflatex (TL 2025) 0 `!`; four images on one line
+% engines: rust MAIN1566: right, from the rows of the sub-floats; now from their bodies
+% expect:  one row of two panels, each 0.48 wide
+% status:  GREEN (PANELS)
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     has `panelcols="2" panelcolumn="34.5" panelfill="0.96"`
+% row:     count 2 `panelwidth="0.48"`
+% row:     lacks `<break`
+\documentclass{article}
+\usepackage{graphicx}\usepackage{subcaption}
+\begin{document}
+\begin{figure}\centering
+\subcaptionbox{one}{\includegraphics[width=0.24\linewidth]{example-image-a}\includegraphics[width=0.24\linewidth]{example-image-a}}%
+\subcaptionbox{two}{\includegraphics[width=0.24\linewidth]{example-image-a}\includegraphics[width=0.24\linewidth]{example-image-a}}
+\caption{all}\end{figure}
+\end{document}

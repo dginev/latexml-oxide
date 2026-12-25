@@ -1,0 +1,28 @@
+% witness: none
+% oracle:  pdflatex (TL 2025) 4 `!`, the missing file (on purpose); one line of four
+% engines: rust MAIN1566: four rows; PANELSr0: one row, each `panelwidth="0.01"`, the spaces round the image
+% expect:  one row, no width stated
+% status:  GREEN (PANELS)
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     has `panelcols="4"`
+% row:     lacks `panelwidth`
+% row:     lacks `panelfill`
+\documentclass{article}
+\usepackage{graphicx}\usepackage{subcaption}
+\begin{document}
+\begin{figure}\centering
+\subcaptionbox{x}{
+\includegraphics[scale=.6]{nofile}
+}
+\subcaptionbox{x}{
+\includegraphics[scale=.6]{nofile}
+}
+\subcaptionbox{x}{
+\includegraphics[scale=.6]{nofile}
+}
+\subcaptionbox{x}{
+\includegraphics[scale=.6]{nofile}
+}
+\caption{all}\end{figure}
+\end{document}
