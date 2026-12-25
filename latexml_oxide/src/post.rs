@@ -989,7 +989,14 @@ fn run_post_processing_inner(
       let (dest, site) = site::places(plan, destination.as_deref(), site_directory.as_deref());
       (dest, Some(site))
     },
-    None => (destination, site_directory),
+    None => match destination
+      .as_deref()
+      .zip(site_directory.as_deref())
+      .and_then(|(dest, site)| site::through_links(dest, site))
+    {
+      Some((dest, site)) => (Some(dest), Some(site)),
+      None => (destination, site_directory),
+    },
   };
   // A prescan writes the database only: no page, image or cache.
   let prescan = site_plan.is_some_and(|plan| plan.prescan);
@@ -1026,7 +1033,7 @@ fn run_post_processing_inner(
     // Perl `Post.pm` L698-706 (`Post::Document::new_internal`): the destination must lie within the site directory,
     // as written (Perl) or with both sides resolved. A relative destination is completed from the working directory,
     // which the OS reports resolved (macOS `/var` is `/private/var`), so a site directory named through a link fails
-    // the lexical test alone (KNOWN_PERL_ERRORS #1334); a destination named inside the site through a link that
+    // the lexical test alone (KNOWN_PERL_ERRORS #1334): `site::through_links` above gave both one spelling; a destination named inside the site through a link that
     // leads out passes it, and is written at its lexical path (batchfix995).
     if let Some(dest) = destination {
       let dest_dir = std::path::Path::new(dest)
@@ -1034,10 +1041,7 @@ fn run_post_processing_inner(
         .map(|dir| dir.to_string_lossy().into_owned())
         .filter(|dir| !dir.is_empty())
         .unwrap_or_else(|| ".".to_string());
-      use latexml_core::util::pathname::{is_contained, resolved};
-      let inside = is_contained(&dest_dir, site_dir).is_some()
-        || is_contained(&resolved(&dest_dir), &resolved(site_dir)).is_some();
-      if !inside {
+      if latexml_core::util::pathname::is_contained(&dest_dir, site_dir).is_none() {
         emit_fatal(
           "unexpected",
           &dest_dir,
@@ -1442,21 +1446,10 @@ fn run_post_processing_inner(
   let mut manifest_xslt_params: Vec<(String, String)> = Vec::new();
   let mut manifest_searchpaths: Vec<String> = Vec::new();
   if let Some(xsl_path) = stylesheet {
-    let mut searchpaths = vec![".".to_string()];
-    if let Ok(exe) = std::env::current_exe()
-      && let Some(project_root) = exe
-        .parent()
-        .and_then(|p| p.parent())
-        .and_then(|p| p.parent())
-    {
-      searchpaths.insert(0, project_root.display().to_string());
-    }
-    // Prepend the user's `--path` directories so `--css`/`--javascript`
-    // resources are found there (and take priority over `.`/project root)
-    // when copy_param_resources searches for them.
-    for p in search_paths.iter().rev() {
-      searchpaths.insert(0, p.clone());
-    }
+    // The user's `--path` directories; the document's own paths (the source's folder, the working directory) come before
+    // them, and no folder of the program's is searched.
+    let mut searchpaths = search_paths.to_vec();
+    searchpaths.push(".".to_string());
     let mut xslt_params = rustc_hash::FxHashMap::default();
 
     // When `--schemadocs` is on, auto-prepend the rustdoc-styled

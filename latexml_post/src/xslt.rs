@@ -520,25 +520,7 @@ impl XSLT {
     match find_resource_file(src, info, &search_paths) {
       Some((path, found_under)) => {
         if crate::writer::is_destination(Path::new(&path), Path::new(&dest)) {
-          // The search-path match IS the destination: it is used as-is (Perl skips the copy, XSLT.pm:118) unless
-          // it is #312's empty leftover, which the embedded bytes repair (one that cannot be read now is no leftover).
-          if let Some(bytes) = embedded_resources::bundled(src, basename)
-            && fs::metadata(&dest).is_ok_and(|m| m.is_file() && m.len() == 0)
-          {
-            ensure_parent(&dest);
-            note_resource_copy();
-            if let Err(e) = crate::writer::write_atomic(Path::new(&dest), bytes) {
-              placed = false;
-              Warn!(
-                "I/O",
-                dest,
-                "Couldn't rewrite embedded {} to {}: {}",
-                basename,
-                dest,
-                e
-              );
-            }
-          }
+          // The search-path match IS the destination: it is used as-is (Perl skips the copy, XSLT.pm:118).
         } else {
           ensure_parent(&dest);
           note_resource_copy();
@@ -554,32 +536,18 @@ impl XSLT {
             Path::new(&path),
             Path::new(&dest),
             &Roots {
-              dest:   root,
-              source: &found_under,
+              dest:         root,
+              source:       &found_under,
+              search_paths: &search_paths,
             },
             seen,
           );
         }
       },
       None => {
-        // Not on disk — try the embedded table: CSS/JS assets baked into the binary, written straight to the
-        // destination unless a non-empty file is already there (a user's own, or an older release's, is kept; OD #1165).
+        // Not on disk — try the embedded table: CSS/JS assets baked into the binary.
         if let Some(bytes) = embedded_resources::bundled(src, basename) {
-          if crate::writer::needs_write(Path::new(&dest)) {
-            ensure_parent(&dest);
-            note_resource_copy();
-            if let Err(e) = crate::writer::write_atomic(Path::new(&dest), bytes) {
-              placed = false;
-              Warn!(
-                "I/O",
-                dest,
-                "Couldn't write embedded resource {} to {}: {}",
-                basename,
-                dest,
-                e
-              );
-            }
-          }
+          placed = place_bundled(basename, bytes, Path::new(&dest));
         } else if src == embedded_resources::AR5IV_CSS_NAME {
           // The bare name only: a path the user wrote that is missing gets the plain message below.
           Warn!(
@@ -644,11 +612,37 @@ fn relative_to_destination(doc: &PostDocument, dest: String) -> String {
   }
 }
 
+/// Write the bundled `name` to `dest`, unless a non-empty file is already there (a user's own, or an older release's, is
+/// kept; OD #1165). False when the write failed (warned).
+fn place_bundled(name: &str, bytes: &[u8], dest: &Path) -> bool {
+  if !crate::writer::needs_write(dest) {
+    return true;
+  }
+  if let Some(parent) = dest.parent() {
+    let _ = fs::create_dir_all(parent);
+  }
+  note_resource_copy();
+  if let Err(e) = crate::writer::write_atomic(dest, bytes) {
+    let dest = dest.display();
+    Warn!(
+      "I/O",
+      dest,
+      "Couldn't write embedded resource {} to {}: {}",
+      name,
+      dest,
+      e
+    );
+    return false;
+  }
+  true
+}
+
 /// The directories a stylesheet's `@import` copies stay in: `dest`, the one it was copied under, and `source`, the
-/// one [`find_resource_file`] found it under.
+/// one [`find_resource_file`] found it under; `search_paths` are where a bundled sheet it imports is looked for.
 struct Roots<'a> {
-  dest:   &'a str,
-  source: &'a str,
+  dest:         &'a str,
+  source:       &'a str,
+  search_paths: &'a [&'a str],
 }
 
 /// Extract the targets of CSS `@import` rules from stylesheet source.
@@ -685,6 +679,9 @@ fn parse_css_imports(css: &str) -> Vec<String> {
 /// either side, is neither read nor written, with a Warning (OXIDIZED_DESIGN_DIVERGENCES #1166). `seen` (keyed on
 /// the absolute source path) guards against import cycles and redundant copies. Returns false when an import target
 /// was missing or could not be copied (each warned), so the caller retries it on the next page.
+///
+/// A bundled sheet imported by its bare name, missing or empty beside the importing one, is found as the page's own link
+/// to it is ([`find_resource_file`], then the embedded table).
 fn copy_css_imports(src: &Path, dest: &Path, roots: &Roots, seen: &mut HashSet<PathBuf>) -> bool {
   let content = match fs::read_to_string(src) {
     Ok(c) => c,
@@ -739,6 +736,19 @@ fn copy_css_imports(src: &Path, dest: &Path, roots: &Roots, seen: &mut HashSet<P
     if !seen.insert(import_src.clone()) {
       continue;
     }
+    let name = t.strip_prefix("./").unwrap_or(t);
+    let (mut import_src, mut source) = (import_src, roots.source.to_string());
+    if let Some(bytes) = bundled_by_name(name)
+      && fs::metadata(&import_src).map_or(true, |m| m.len() == 0)
+    {
+      let Some((path, found_under)) =
+        find_resource_file(name, Some(&RESOURCE_CSS), roots.search_paths)
+      else {
+        placed &= place_bundled(name, bytes, &import_dest);
+        continue;
+      };
+      (import_src, source) = (PathBuf::from(pathname::absolute(&path)), found_under);
+    }
     if !import_src.is_file() {
       Warn!(
         "missing_file",
@@ -773,7 +783,8 @@ fn copy_css_imports(src: &Path, dest: &Path, roots: &Roots, seen: &mut HashSet<P
       .and_then(|e| e.to_str())
       .is_some_and(|e| e.eq_ignore_ascii_case("css"))
     {
-      placed &= copy_css_imports(&import_src, &import_dest, roots, seen);
+      let roots = Roots { source: &source, ..*roots };
+      placed &= copy_css_imports(&import_src, &import_dest, &roots, seen);
     }
   }
   placed
@@ -1457,12 +1468,16 @@ fn find_stylesheet(stylesheet: &str, searchpaths: &[String]) -> Result<String, P
   )))
 }
 
-/// Disk-only lookup for a CSS/JS/icon resource — searches the literal
-/// path, then `info.subdir`-prefixed variants, then each `search_paths`
-/// entry. Embedded (compile-time-bundled) assets are handled by the
-/// caller via `embedded_resources::lookup`; this function deliberately
-/// does NOT check the embed, so on-disk overrides always win and the
-/// "couldn't find" branch can fall through to the embed cleanly.
+/// The bundled resource `src` names by its bare name: a path (`theme/LaTeXML.css`) names its writer's own file.
+fn bundled_by_name(src: &str) -> Option<&'static [u8]> {
+  let bare = Path::new(src).file_name().is_some_and(|name| name == src);
+  embedded_resources::bundled(src, src).filter(|_| bare)
+}
+
+/// Disk-only lookup for a CSS/JS/icon resource, in Perl's order (Pathname.pm:321-341 `candidate_pathnames`): each of
+/// `search_paths`, the source's folder first, then the working directory, for the name as given and then under
+/// `info.subdir`. Embedded (compile-time-bundled) assets are the caller's fallback, so a file on disk wins, but an
+/// empty file under a bundled resource's bare name is none (OXIDIZED_DESIGN_DIVERGENCES #1583).
 ///
 /// Returns the file and the directory it was found under (the working directory or the search path), which its
 /// `@import`s are read from; a file named outside both is its own directory's. A file found under one that resolves
@@ -1478,6 +1493,14 @@ fn find_resource_file(
     candidates.push(format!("{}/{}", info.subdir, name));
     candidates.push(format!("{}/{}", info.subdir, src));
     candidates.dedup();
+  }
+  // The folder of a source named without one is "", the working directory.
+  let mut places: Vec<&str> = Vec::new();
+  for place in search_paths.iter().copied().chain(["."]) {
+    let place = if place.is_empty() { "." } else { place };
+    if !places.contains(&place) {
+      places.push(place);
+    }
   }
   let found_under = |path: &str, base: &str| {
     if pathname::is_contained(path, base).is_none() {
@@ -1502,10 +1525,11 @@ fn find_resource_file(
   // A confined conversion never looks outside its roots (OXIDIZED_DESIGN_DIVERGENCES #1183): a name that points out
   // of them (absolute, or with a `..` part), or through a link in a root that leads out, and is found nowhere inside
   // is refused when it names a file, else missing.
+  let bundled = bundled_by_name(src).is_some();
   let points_out = pathname::is_absolute(src) || src.split(['/', '\\']).any(|part| part == "..");
   let readable = |path: &str| {
     if pathname::read_allowed(path) {
-      return Path::new(path).is_file();
+      return fs::metadata(path).is_ok_and(|m| m.is_file() && !(bundled && m.len() == 0));
     }
     if (points_out || pathname::refused_inside(path)) && pathname::refused_exists(path) {
       pathname::refuse(src);
@@ -1514,16 +1538,23 @@ fn find_resource_file(
   };
   pathname::requested_as(src, || {
     for candidate in &candidates {
-      if readable(candidate)
-        && let Some(found) = found_under(candidate, ".")
-      {
-        return Some(found);
-      }
-      for (i, sp) in search_paths.iter().enumerate() {
-        let p = format!("{}/{}", sp, candidate);
-        if !search_paths[..i].contains(sp)
-          && readable(&p)
-          && let Some(found) = found_under(&p, sp)
+      let places = if pathname::is_absolute(candidate) {
+        &["."]
+      } else {
+        &places[..]
+      };
+      for place in places {
+        // (not `pathname::concat`, which folds a `..` that the system reads through a link)
+        let path = match *place {
+          "." => candidate.clone(),
+          place => format!("{place}/{candidate}"),
+        };
+        // (the working directory serves an operator's `../x.css` also where the source lies in it)
+        if *place != "." && pathname::leaves_source(&path, place) {
+          continue;
+        }
+        if readable(&path)
+          && let Some(found) = found_under(&path, place)
         {
           return Some(found);
         }
@@ -1534,9 +1565,16 @@ fn find_resource_file(
 }
 
 /// Whether the file a read of `path` opens lies in `root`: an existing one as the system opens it
-/// ([`pathname::opens_inside`]), a missing one through its existing parent.
+/// ([`pathname::opens_inside`]), a missing one through its existing parent. A file that is no link itself lies in its
+/// folder, so only that is resolved: a file another process replaces at the moment may have no name of its own.
 fn resolves_inside(path: &Path, root: &str) -> bool {
-  pathname::opens_inside(path, root).unwrap_or_else(|| {
+  let is_link = fs::symlink_metadata(path).is_ok_and(|meta| meta.is_symlink());
+  let named = match (path.file_name(), path.parent()) {
+    (Some(_), Some(folder)) if folder.as_os_str().is_empty() && !is_link => Path::new("."),
+    (Some(_), Some(folder)) if !is_link => folder,
+    _ => path,
+  };
+  pathname::opens_inside(named, root).unwrap_or_else(|| {
     pathname::is_contained(
       &pathname::resolved(&path.to_string_lossy()),
       &pathname::resolved(root),
@@ -1553,7 +1591,7 @@ mod css_copy_containment_tests {
 
   use latexml_core::common::error::{LogStatus, get_status};
 
-  use super::{RESOURCE_CSS, Roots, copy_css_imports, find_resource_file};
+  use super::{RESOURCE_CSS, Roots, copy_css_imports, find_resource_file, resolves_inside};
 
   /// `src/top.css` holding `css` is copied to `out/top.css`; `victim/` and `secret.txt` lie outside both.
   struct Row {
@@ -1675,8 +1713,9 @@ mod css_copy_containment_tests {
       }
       let (src, out) = (w.join("src"), w.join("out"));
       let roots = Roots {
-        dest:   &out.to_string_lossy(),
-        source: &src.to_string_lossy(),
+        dest:         &out.to_string_lossy(),
+        source:       &src.to_string_lossy(),
+        search_paths: &[],
       };
       let before = get_status(LogStatus::Warning);
       copy_css_imports(
@@ -1736,6 +1775,48 @@ mod css_copy_containment_tests {
       expected.extend(["out/top.css".to_string(), "victim/evil.css".to_string()]);
       expected.sort();
       assert_eq!(written, expected, "{name}");
+    }
+  }
+
+  /// A file is inside its folder without being resolved itself; a link is judged by where it leads.
+  #[test]
+  fn a_file_is_judged_by_its_folder_and_a_link_by_its_target() {
+    let work = tempfile::tempdir().unwrap();
+    let w = work.path();
+    write(&w.join("src/sub/a.css"), "");
+    write(&w.join("secret.txt"), "");
+    let (inside, outside) = (true, false);
+    let mut rows = vec![
+      ("src/sub/a.css", inside),
+      ("src/sub/missing.css", inside),
+      ("src/none/missing.css", inside),
+      ("src/sub/..", inside),
+      ("src/..", outside),
+      ("secret.txt", outside),
+      ("src/../secret.txt", outside),
+    ];
+    if cfg!(unix) {
+      for (at, target) in [
+        ("src/in.css", "src/sub/a.css"),
+        ("src/out.css", "secret.txt"),
+        ("src/up", ""),
+        ("else/back.css", "src/sub/a.css"),
+        ("to_src", "src"),
+      ] {
+        link(&w.join(at), &w.join(target));
+      }
+      rows.extend([
+        ("src/in.css", inside),
+        ("src/out.css", outside),
+        ("src/up/secret.txt", outside),
+        ("src/up/src/sub/a.css", inside),
+        ("else/back.css", inside),
+        ("to_src/sub/a.css", inside),
+      ]);
+    }
+    let root = w.join("src").to_string_lossy().into_owned();
+    for (path, expected) in rows {
+      assert_eq!(resolves_inside(&w.join(path), &root), expected, "{path}");
     }
   }
 

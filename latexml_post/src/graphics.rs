@@ -566,7 +566,13 @@ impl Graphics {
             .filter(|dir| !dir.is_empty())
             .map(|dir| format!("{dir}/{path}"))
             .chain(std::iter::once(path.to_string()))
-            .chain(search_paths.iter().map(|dir| format!("{dir}/{path}")))
+            // (an empty folder is the working directory, tried above, never "/")
+            .chain(
+              search_paths
+                .iter()
+                .filter(|dir| !dir.is_empty())
+                .map(|dir| format!("{dir}/{path}")),
+            )
             .find(|path| readable(path))
         })
         .map(PathBuf::from);
@@ -619,13 +625,17 @@ impl Graphics {
       .flat_map(|t| vec![t.clone(), t.to_uppercase()])
       .collect();
 
+    // (an empty folder is the working directory, never "/")
+    let within = |dir: &str, name: &str| {
+      if dir.is_empty() {
+        name.to_string()
+      } else {
+        format!("{dir}/{name}")
+      }
+    };
     for search_path in search_paths {
       // Try without extension first (source might already have one)
-      let candidate = if search_path.is_empty() {
-        source.to_string()
-      } else {
-        format!("{}/{}", search_path, source)
-      };
+      let candidate = within(search_path, source);
       if readable(&candidate) {
         let ext = Path::new(&candidate)
           .extension()
@@ -644,7 +654,7 @@ impl Graphics {
       }
       // Try each extension
       for ext in &types {
-        let candidate = format!("{}/{}.{}", search_path, file_base, ext);
+        let candidate = within(search_path, &format!("{file_base}.{ext}"));
         if readable(&candidate) {
           let props = self.type_properties.get(&ext.to_lowercase());
           let d = props.map(|p| p.desirability as i32).unwrap_or(0);
@@ -672,11 +682,7 @@ impl Graphics {
     // exact search misses; only the filename component is folded, and an
     // ambiguous directory (two case-variants) refuses to guess.
     for sp in std::iter::once(String::new()).chain(search_paths.iter().cloned()) {
-      let cand = if sp.is_empty() {
-        source.to_string()
-      } else {
-        format!("{}/{}", sp, source)
-      };
+      let cand = within(&sp, source);
       if let Some(found) = Self::casefold_resolve(&cand, source) {
         Info!(
           "graphics",

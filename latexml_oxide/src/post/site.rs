@@ -52,7 +52,7 @@ pub(super) fn absolute(path: &str) -> String {
 }
 
 /// The destination and the site's directory, by default the destination's, else the database's (Config.pm L466-469).
-/// A destination inside the directory only once links are followed is named by where it leads.
+/// A destination inside the directory only once links are followed is named as [`through_links`] names it.
 pub(super) fn places(
   plan: &SitePlan,
   destination: Option<&str>,
@@ -63,15 +63,35 @@ pub(super) fn places(
     Some(directory) => absolute(directory),
     None => pathname::directory(destination.as_deref().unwrap_or(&absolute(&plan.dbfile))),
   };
-  if let Some(dest) = &destination
-    && !Path::new(dest).starts_with(&directory)
+  match destination
+    .as_deref()
+    .and_then(|dest| through_links(dest, &directory))
   {
-    let (dest, directory) = (pathname::resolved(dest), pathname::resolved(&directory));
-    if Path::new(&dest).starts_with(&directory) {
-      return (Some(dest), directory);
-    }
+    Some((dest, directory)) => (Some(dest), directory),
+    None => (destination, directory),
   }
-  (destination, directory)
+}
+
+/// `destination` and the site's `directory` by one spelling, where only their links tell that the one lies in the other;
+/// `None` when it does as written. A browser reads a page's `../` as text, so the folders between the site and the page
+/// keep their names, links or not; where no folder above the page is the site, the page is named by where it leads.
+pub(super) fn through_links(destination: &str, directory: &str) -> Option<(String, String)> {
+  let folder = pathname::directory(destination);
+  let folder = if folder.is_empty() { "." } else { &folder };
+  if pathname::is_contained(folder, directory).is_some() {
+    return None;
+  }
+  let directory = pathname::resolved(directory);
+  let written = pathname::absolute(destination);
+  let written = Path::new(&written);
+  let within = written
+    .ancestors()
+    .skip(1)
+    .find(|above| pathname::resolved(&above.to_string_lossy()) == directory)
+    .and_then(|site| written.strip_prefix(site).ok())
+    .map(|page| pathname::concat(&directory, &page.to_string_lossy()));
+  let dest = within.unwrap_or_else(|| pathname::resolved_directory_of(destination));
+  pathname::is_contained(&pathname::directory(&dest), &directory).map(|_| (dest, directory))
 }
 
 /// The folder of the site that the CSS and scripts of what an archive packs stand in, when that is not the site itself:
