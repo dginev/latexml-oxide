@@ -1972,7 +1972,7 @@
                       <XMRef idref="S1.Ex17.m1.10"/>
                     </XMApp>
                     <XMApp>
-                      <XMWrap xml:id="S1.Ex17.m1.6">
+                      <XMWrap role="OPFUNCTION" xml:id="S1.Ex17.m1.6">
                         <XMWrap xml:id="S1.Ex17.m1.7">
                           <XMTok role="UNKNOWN">P</XMTok>
                           <XMTok role="PERIOD">.</XMTok>

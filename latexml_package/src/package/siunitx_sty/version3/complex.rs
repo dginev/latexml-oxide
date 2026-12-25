@@ -90,7 +90,7 @@ pub(super) const COMPLEX: &str = r#"\ExplSyntaxOn
         \lxs_math:n
           {
             \tl_if_blank:nTF {#1} { \lxs_polar: }
-              { \lxs_infix:nnnn { \lx@InvisibleTimes } { } { } { { \lxs_polar: } { \siunitx_print_unit:V \l__siunitx_complex_unit_tl } } }
+              { \lxs_infix:nnnn { \lxs_times:V \l__siunitx_quantity_product_tl } { } { } { { \lxs_polar: } { \siunitx_print_unit:V \l__siunitx_complex_unit_tl } } }
           }
       }
   }

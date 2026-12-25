@@ -3,10 +3,15 @@
 
 /// `\siunitx_quantity_print:nn` (siunitx.sty:7717) and `\siunitx_quantity:nn` (:7610).
 pub(super) const QUANTITIES: &str = r#"\ExplSyntaxOn
-\cs_new_protected:Npn \lxs_math:n #1 { \mode_if_math:TF {#1} { \lx@begin@inline@math #1 \lx@end@inline@math } }
+\bool_new:N \l_lxs_text_around_bool
+% a unit or an option may be written with its own math (`$\mu$s`), which text mode allows: all of it is one formula here
+\cs_new_protected:Npn \lxs_math:n #1
+  {
+    \mode_if_math:TF { \group_begin: \lx@six@own@formula #1 \lx@six@own@formula@end \group_end: }
+      { \lx@begin@inline@math \bool_set_true:N \l_lxs_text_around_bool \lx@six@own@formula #1 \lx@six@own@formula@end \lx@end@inline@math }
+  }
 \cs_set_protected:Npn \siunitx_quantity_print:nn #1#2
   {
-    \tl_remove_all:Nn \l__siunitx_quantity_product_tl { $ } % `number-unit-product = $\times$`
     \tl_if_blank:nTF {#2} { \siunitx_print_number:n {#1} }
       { \tl_if_blank:nTF {#1} { \siunitx_print_unit:n {#2} }
           { \tl_if_head_eq_meaning:nNTF {#2} \lxs_recip:nn % 3/m, not 3 1/m (siunitx.sty:7718)

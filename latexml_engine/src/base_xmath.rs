@@ -831,6 +831,11 @@ LoadDefinitions!({
         break;
       }
 
+      // a token that says it is the decimal marker, whatever the language and the ink (Perl's note (3) above asks for one)
+      else if node_ref.get_attribute("name").as_deref() == Some("decimal-marker") {
+        combined = text + &combined;
+        number = String::from('.') + &number;
+      }
       // if thousands separator (but NOT simultaneously PUNCT!!!! Be paranoid about lists)
       else if text.as_str() == *thou && r != "PUNCT" {
         combined = text + &combined; // Add to string, but omit from number

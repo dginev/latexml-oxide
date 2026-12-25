@@ -16486,8 +16486,7 @@ Trigger: `\usepackage{siunitx}` and `\SI{4.02(0.52)}{\m}` — pdflatex 0 errors;
 (`unexpected:. Not matched in \num: .52)`; 9 papers: 2311.18489, 2504.14399, 2605.13387).
 
 Rust (71a, siunitx_sty/version2.rs `six_match_uncertainnumber`): the bracketed form reads the marker and the fraction as
-siunitx.sty does. Repro package-bindings/siunitx_uncertainty_with_decimal_marker; guard
-`perfect_kernel_batch71a::siunitx_uncertainty_with_decimal_marker`.
+siunitx.sty does. Repro package-bindings/siunitx_uncertainty_with_decimal_marker.
 
 ## 942. txfonts' `\lambdabar` and `\lambdaslash` are undefined
 

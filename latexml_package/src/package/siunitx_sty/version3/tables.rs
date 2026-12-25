@@ -46,12 +46,36 @@ pub(super) const TABLES: &str = r#"\ExplSyntaxOn
       }
       { \lxs_direct:n {#1} }
   }
-% `parse-numbers = false`: the cell is a formula, a braced one text (siunitx.sty:5721-5736)
+% `parse-numbers = false`: the cell is a formula, a braced one text (siunitx.sty:5721-5736). As siunitx does, unless
+% `table-align-mode = none`: the input markers are active in its math, and the first one there prints the output's (:5746-5801)
 \cs_new_protected:Npn \lxs_direct:n #1
   {
     \lxs_trim:nN {#1} \l__siunitx_table_tmp_tl
     \tl_if_head_is_group:VTF \l__siunitx_table_tmp_tl
-      { \l__siunitx_table_tmp_tl } { \exp_args:NV \ensuremath \l__siunitx_table_tmp_tl }
+      { \l__siunitx_table_tmp_tl }
+      {
+        \group_begin:
+          \str_if_eq:eeF { \l__siunitx_table_align_mode_str } { none } { \lxs_activate_markers: }
+          \mode_if_math:TF { \lx@math@in@hbox \l__siunitx_table_tmp_tl } { $ \l__siunitx_table_tmp_tl $ }
+        \group_end:
+      }
+  }
+\tl_new:N \l_lxs_mathcodes_tl
+\cs_new_protected:Npn \lxs_activate_markers:
+  {
+    \tl_clear:N \l_lxs_mathcodes_tl
+    \tl_map_inline:Nn \l_siunitx_number_input_decimal_tl
+      {
+        \tl_put_right:Nx \l_lxs_mathcodes_tl
+          { \char_set_mathcode:nn { \int_eval:n { `##1 } } { \char_value_mathcode:n { `##1 } } }
+        \char_set_active_eq:NN ##1 \lxs_first_marker:
+        \char_set_mathcode:nn { `##1 } { "8000 }
+      }
+  }
+\cs_new_protected:Npn \lxs_first_marker:
+  {
+    \l_lxs_mathcodes_tl
+    \use:x { \exp_not:N \lx@wrap [ role=PERIOD,name=decimal-marker ] { \__siunitx_number_output_decimal:nn { \empty } { } } }
   }
 \cs_new_protected:Npn \lxs_trim:nN #1#2
   {

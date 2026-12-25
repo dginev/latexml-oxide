@@ -1,0 +1,33 @@
+% mechanism: under `parse-numbers = false` the first input decimal marker in a cell prints the output's (siunitx.sty:5731-5801), later ones
+%   themselves, and none with `table-alignment-mode = none`; `\,` after or in a cell's number ends the number
+% witness: 2504.14399 (`92.92\,\%`), 2202.12025; the siunitx manual, "Tabular material"
+% oracle:  pdflatex TL 2025: 92.92 %, 4.73 s, 1 and 234.5; 3.762, 1.25, 2.5 ± 3, a, b, (1.2, 3.4), 0.12(1, 2); 3, 763; 1,23, 1,2 ± 0.3, 4,5
+% engines: rust MAIN1595: `3,762` (value 3762), a list of 2 and 5 ± 3
+% status:  GREEN (SIUMANUAL)
+% requires: siunitx.sty+layer
+% row:     errors 0
+% row:     warnings 0
+% row:     has `tex="92.92" text="92.92"`
+% row:     has `tex="4.73" text="4.73"`
+% row:     has `tex="\mathrm{s}" text="second"`
+% row:     has `tex="1" text="1"`
+% row:     lacks `1234.5`
+% row:     has `tex="3.762" text="3.762"`
+% row:     has `tex="1.25" text="1.25"`
+% row:     has `tex="2.5\pm 3" text="2.5 plus-or-minus 3"`
+% row:     has `tex="(1.2,3.4)" text="vector@(1.2, 3.4)"`
+% row:     has `tex="0.12(1,2)"`
+% row:     has `tex="1\mathord{,}23" text="1.23"`
+% row:     has `tex="1\mathord{,}2\pm 0.3" text="1.2 plus-or-minus 0.3"`
+% row:     has `tex="4\mathord{,}5" text="4.5"`
+% row:     has `tex="3,763" text="3763"`
+% row:     lacks `</Math>%`
+% row:     lacks `</Math><Math`
+\documentclass{article}
+\usepackage{siunitx}
+\begin{document}
+\begin{tabular}{S[table-format=2.2]} 92.92\,\% \\ 4.73\,\si{\second} \\ 1\,234.5 \\ \end{tabular}
+\begin{tabular}{S[parse-numbers=false]} 3,762 \\ 1.25 \\ 2,5 \pm 3 \\ {a, b} \\ (1.2, 3.4) \\ 0.12(1,2) \\ \end{tabular}
+\begin{tabular}{S[parse-numbers=false,table-alignment-mode=none]} 3,763 \\ \end{tabular}
+\begin{tabular}{S[parse-numbers=false,output-decimal-marker={,},table-format=2.2]} 1.23 \\ 1.2 \pm 0.3 \\ 4,5 \\ \end{tabular}
+\end{document}

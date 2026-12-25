@@ -49,8 +49,9 @@ pub(super) const DUALS: &str = r#"\ExplSyntaxOn
           { \exp_not:N \lx@apply { \exp_not:N \lx@symbol [ meaning=plus-or-minus ] { } }
               { \exp_not:N \lx@wrap { \exp_not:N \lx@xmref { \int_use:N \l_lxs_a_int } } \exp_not:N \lx@wrap {
                   \exp_not:N \lx@xmref { \int_use:c { c@@lx@xmarg } } } } }
-          { \exp_not:N \lx@wrap { \exp_not:N \lx@xmarg { \int_use:N \l_lxs_a_int } { \exp_not:n {#1} } \exp_not:N
-              \lx@xmarg { \int_use:c { c@@lx@xmarg } } { \exp_not:n {#2} } } }
+          { \exp_not:N \lx@wrap { \exp_not:N \lx@xmarg { \int_use:N \l_lxs_a_int } { \exp_not:n {#1} }
+              \exp_not:N \lx@wrap [ role=POSTFIX ]
+                { \exp_not:N \lx@xmarg { \int_use:c { c@@lx@xmarg } } { \exp_not:n {#2} } } } }
       }
   }
 % #1 operator meaning, #2 value (its own ink), #3 the other contents, #4 ink after the value: 1.23(4), 1.2^{+1}_{-2}
@@ -65,6 +66,25 @@ pub(super) const DUALS: &str = r#"\ExplSyntaxOn
                 \tl_map_function:nN {#3} \lxs_symbol:n } }
           { \exp_not:N \lx@wrap { \exp_not:N \lxs_ink:nn { \exp_not:N \lx@xmarg { \int_use:c { c@@lx@xmarg } } {
               \exp_not:n {#2} } } { \exp_not:n {#4} } } }
+      }
+  }
+% #1 T: the word is a subscript; #2 an uncertainty, #3 the word that names it, #4 the word's ink: `0.3 (sys)`
+\cs_new_protected:Npn \lxs_annotated:nnnn #1#2#3#4
+  {
+    \int_gincr:c { c@@lx@xmarg }
+    \use:x
+      {
+        \exp_not:N \lx@dual [ revert_as=presentation ]
+          { \exp_not:N \lx@apply { \exp_not:N \lx@symbol [ meaning=annotated ] { } }
+              { \exp_not:N \lx@wrap { \exp_not:N \lx@xmref { \int_use:c { c@@lx@xmarg } } }
+                \exp_not:N \lx@symbol [ meaning={#3} ] { } } }
+          {
+            \tl_if_blank:nTF {#1}
+              { \exp_not:N \lx@wrap { \exp_not:N \lx@xmarg { \int_use:c { c@@lx@xmarg } } { \exp_not:n {#2} }
+                  \exp_not:N \lx@wrap [ role=POSTFIX ] { \exp_not:n {#4} } } }
+              { \exp_not:N \lx@subscript { \exp_not:N \lx@xmarg { \int_use:c { c@@lx@xmarg } } { \exp_not:n {#2} } }
+                  { \exp_not:n {#4} } }
+          }
       }
   }
 \cs_new:Npn \lxs_symbol:n #1 { \exp_not:N \lx@symbol [ role=NUMBER,meaning={#1} ] { } }

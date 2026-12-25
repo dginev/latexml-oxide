@@ -1,0 +1,19 @@
+% mechanism: `\mathversion{X}` whose `\mv@X` is a copy of `\mv@bold` sets bold letters, one that copies `\mv@normal` medium ones
+%            (figureversions.sty:85-92 makes `boldtabular` so: `{\figureversion{tabular}\boldmath $a$}`)
+% witness: none; the review of siunitx's `\boldmath`, 2026-12-25
+% oracle:  pdflatex TL 2025, 0 errors: a bold, b medium, c medium; the version's name is the one asked for
+% engines: rust MAIN1595: a medium
+% status:  GREEN (SIUMANUAL)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<XMTok font="bold italic" role="UNKNOWN">a</XMTok>`
+% row:     has `<XMTok font="italic" role="UNKNOWN">b</XMTok>`
+% row:     has `<XMTok font="italic" role="UNKNOWN">c</XMTok>`
+% row:     has `[boldtabular]`
+\documentclass{article}
+\makeatletter
+\DeclareMathVersion{boldtabular}\let\mv@boldtabular\mv@bold
+\DeclareMathVersion{tabular}\let\mv@tabular\mv@normal
+\begin{document}
+{\mathversion{boldtabular}$a$ [\math@version]} {\mathversion{bold}\mathversion{tabular}$b$} $c$
+\end{document}

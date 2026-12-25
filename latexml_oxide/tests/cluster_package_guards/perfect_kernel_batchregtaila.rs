@@ -198,8 +198,8 @@ fn formulas_with_fonts(xml: &str) -> Vec<String> {
 }
 
 /// siunitx v3's font keys on a number: `text-series-to-math`/`text-family-to-math` in math, `reset-text-*` false in
-/// text (`mode=text`, or `match` outside math), each set by a deprecated `detect-*` key; in `\num`, `\SI` (the number,
-/// not its unit), inline math, and `S` cells led by a font switch. The defaults reset every axis (A, row a's first
+/// text (`mode=text`, or `match` outside math), each set by a deprecated `detect-*` key; in `\num`, `\SI` (its unit
+/// too, as 3.6.8 prints it: 3.4.14's `\mathversion` ends at the number), inline math, and `S` cells led by a font switch. The defaults reset every axis (A, row a's first
 /// cell). Red (INT081G): no number in a font, and an `S` cell led by `\bfseries` text (2402.01753, `detect-weight,
 /// mode=text`). Repro package-bindings/siunitx_detect_font_onto_number.
 #[test]
@@ -219,7 +219,7 @@ fn siunitx_detect_keys_carry_the_text_font_onto_a_number() {
       "[2.5] 2.5",
       "[3.5] 3.5/bold",
       "[4.5] 4.5/bold",
-      r"[1.5\text{\,}\mathrm{m}] 1.5/bold m",
+      r"[1.5\text{\,}\mathrm{m}] 1.5/bold m/bold",
       "[7.5] 7.5/sansserif italic",
       "[5.5] 5.5",
       "[9.5] 9.5/bold",

@@ -6890,6 +6890,16 @@ impl Document {
         branch.set_attribute("xml:id", &deduped)?;
       }
     }
+    // An operator's role says how its application prints: `0.3 (sys)`, its second part a POSTFIX (siunitx).
+    if dual.get_prev_element_sibling().is_none()
+      && dual
+        .get_parent()
+        .is_some_and(|parent| get_node_qname(&parent) == pin!("ltx:XMApp"))
+      && !branch.has_attribute_no_ns("role")
+      && let Some(role) = dual.get_attribute("role")
+    {
+      branch.set_attribute("role", &role)?;
+    }
     // Direct DOM swap: Perl uses replaceChild (no re-creation, no hooks fired twice)
     let mut dual_mut = dual;
     dual_mut.add_prev_sibling(&mut branch).ok();

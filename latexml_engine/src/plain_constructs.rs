@@ -713,7 +713,7 @@ LoadDefinitions!({
       let mf = lookup_mathfont().unwrap_or_else(|| Rc::new(Font::math_default()));
       let merged = mf.merge(Font { forcebold: Some(true), ..Font::default() });
       assign_value("mathfont", Stored::Font(Rc::new(merged)), Some(Scope::Local));
-      crate::symbol_fonts::select_symbol_fonts("bold");
+      crate::symbol_fonts::select_symbol_fonts("bold")?;
     },
     forbid_math => true);
   DefPrimitive!("\\unboldmath", None,
@@ -721,7 +721,7 @@ LoadDefinitions!({
       let mf = lookup_mathfont().unwrap_or_else(|| Rc::new(Font::math_default()));
       let merged = mf.merge(Font { forcebold: Some(false), ..Font::default() });
       assign_value("mathfont", Stored::Font(Rc::new(merged)), Some(Scope::Local));
-      crate::symbol_fonts::select_symbol_fonts("normal");
+      crate::symbol_fonts::select_symbol_fonts("normal")?;
     },
     forbid_math => true);
 

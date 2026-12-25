@@ -699,7 +699,8 @@ fn attach_source_padding(node: &Node, result: &mut NodeData) {
   for (src, dst) in [("lpadding", "_lpadding"), ("rpadding", "_rpadding")] {
     if let Some(v) = node.get_attribute(src) {
       let em = super::get_xm_hint_spacing(&v);
-      if em != 0.0
+      let none = src == "rpadding" && v == "0pt"; // (`states_no_space`)
+      if (em != 0.0 || none)
         && let NodeData::Element { ref mut attributes, .. } = *result
       {
         let attrs = attributes.get_or_insert_with(Default::default);
@@ -3073,7 +3074,7 @@ fn is_node_text_invisible_op(node: &NodeData) -> bool {
           *seen_any = true;
         }
         t.chars()
-          .all(|c| matches!(c, '\u{200B}' | '\u{2061}' | '\u{2062}' | '\u{2063}'))
+          .all(|c| matches!(c, '\u{200B}' | '\u{2061}'..='\u{2064}'))
       },
       NodeData::Element { children, .. } => children.iter().all(|c| check(c, seen_any)),
       _ => true,
@@ -3365,6 +3366,11 @@ fn is_invisible_operand(node: &NodeData) -> bool {
   get_node_tag(node) == "m:mphantom" && get_node_text(node) == INVISIBLE_OPERAND_TEXT
 }
 
+/// Does the item say `rpadding="0pt"`: it has the space in its own text and no other?
+fn states_no_space(node: &NodeData) -> bool {
+  get_node_attr(node, "_rpadding").is_some() && get_node_attr_f64(node, "_rpadding") == 0.0
+}
+
 /// The TeX atom type of a walk item, by its tag or its (embellished) operator's role (Perl adjust_pair L1229-1230).
 /// A Core-K glyph in a Bin role (`/` MULOP, also siunitx's `m/s`) is TeX's Ord (issue 789); a kept Rel or Punct (`\mathrel{/}`,
 /// `\mathpunct{/}`) spaces by its class over the forced zero (revMML2).
@@ -3387,6 +3393,8 @@ fn item_atom_type(root: &NodeData, path: &[usize]) -> &'static str {
   }
   m_atom_type(tag).unwrap_or_else(|| match role_to_atom_type(&role) {
     "Bin" if is_core_k_glyph(&text, &role) => "Ord",
+    // (siunitx's separators, `, `, ` to `: compounds.rs)
+    "Punct" if tag == "m:mtext" && states_no_space(node_at(root, path)) => "Ord",
     class => class,
   })
 }

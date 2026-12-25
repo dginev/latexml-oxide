@@ -723,8 +723,8 @@ fn six_match_uncertainnumber(tokens: &mut Vec<Token>) -> Option<SixNumber> {
     // number: its digits without their leading zeros (:690-698), the number's fraction padded with zeros to the
     // uncertainty's (:832-837) — pdflatex "4.02(52)", "1.08(3)", "11.0(17)". An uncertainty with more integer digits
     // than the number is no match (:758-760). Perl's parser takes digits only (siunitx.sty.ltxml:243-246,
-    // KNOWN_PERL_ERRORS #941). Witnesses 2311.18489, 2504.14399, 2605.13387; guard
-    // `perfect_kernel_batch71a::siunitx_uncertainty_with_decimal_marker`.
+    // KNOWN_PERL_ERRORS #941). Witnesses 2311.18489, 2504.14399, 2605.13387; repro
+    // `package-bindings/siunitx_uncertainty_with_decimal_marker`.
     if let Some(marker) = six_match_keys(tokens, &[six_pin!("input-decimal-markers")]) {
       let digits = |t: &Option<Tokens>| -> Vec<Token> {
         t.as_ref()

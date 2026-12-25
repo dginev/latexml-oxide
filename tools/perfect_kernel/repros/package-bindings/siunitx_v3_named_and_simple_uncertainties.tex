@@ -1,0 +1,27 @@
+% mechanism: `uncertainty-descriptors` names each of several uncertainties (siunitx.sty:2606-2646), content `annotated@(0.3, sys)`;
+%   `simplify-uncertainty` prints two equal bounds as one (3.4.0)
+% witness: 2511.08682, 2512.09012; the siunitx manual, "Uncertainties"
+% oracle:  pdflatex TL 2025: 1.2 ± 0.3 (sys) ± 0.4 (stat); (1.3 ± …) × 10^3 m; 1.4(3); 1.5^{+0.3}_{−0.4} (sys) ± 0.5 (stat); 10.56 ± 0.02
+% engines: rust SIU36r3: no names, `10.56^{+0.02}_{-0.02}`
+% status:  GREEN (SIUMANUAL)
+% requires: siunitx.sty+layer
+% requires: siunitx.sty:uncert_simplify_bool
+% row:     errors 0
+% row:     warnings 0
+% row:     has `tex="1.2\pm 0.3\ (\mathrm{sys})\pm 0.4\ (\mathrm{stat})" text="1.2 plus-or-minus annotated@(0.3, sys) plus-or-minus annotated@(0.4, stat)"`
+% row:     has `tex="(1.3\pm 0.3\ (\mathrm{sys})\pm 0.4\ (\mathrm{stat}))\times{10}^{3}\text{\,}\mathrm{m}" text="((1.3 plus-or-minus annotated@(0.3, sys) plus-or-minus annotated@(0.4, stat)) * power@(10, 3)) * meter"`
+% row:     has `tex="1.4(3)" text="plus-or-minus@(1.4, 0.3)"`
+% row:     has `tex="1.5^{+0.3}_{-0.4}\ (\mathrm{sys})\pm 0.5\ (\mathrm{stat})" text="annotated@(uncertain@(1.5, +0.3, -0.4), sys) plus-or-minus annotated@(0.5, stat)"`
+% row:     has `tex="2.2\pm{0.3}_{\mathrm{sys}}\pm{0.4}_{\mathrm{stat}}" text="2.2 plus-or-minus annotated@(0.3, sys) plus-or-minus annotated@(0.4, stat)"`
+% row:     has `tex="3.2\pm 0.3\ (\mathrm{sys})\pm 0.4" text="3.2 plus-or-minus annotated@(0.3, sys) plus-or-minus 0.4"`
+% row:     has `tex="10.56\pm 0.02" text="10.56 plus-or-minus 0.02"`
+% row:     has `tex="10.57^{+0.02}_{-0.03}" text="uncertain@(10.57, +0.02, -0.03)"`
+% row:     has `tex="10.58^{+0.02}_{-0.02}" text="uncertain@(10.58, +0.02, -0.02)"`
+\documentclass{article}
+\usepackage{siunitx}
+\begin{document}
+A {\sisetup{uncertainty-descriptors={sys,stat}}\num{1.2(3)(4)} \qty{1.3(3)(4)e3}{\metre} \num{1.4(3)} \num{1.5(3:4)(5)}}
+B {\sisetup{uncertainty-descriptors={sys,stat},uncertainty-descriptor-mode=subscript}\num{2.2(3)(4)}}
+C {\sisetup{uncertainty-descriptors={sys}}\num{3.2(3)(4)}}
+D \num[simplify-uncertainty]{10.56(2:2)} \num[simplify-uncertainty]{10.57(2:3)} \num{10.58(2:2)}
+\end{document}
