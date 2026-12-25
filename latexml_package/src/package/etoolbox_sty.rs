@@ -1,5 +1,7 @@
 use crate::prelude::*;
 
+mod join;
+
 /// A token list as etoolbox's `\patchcmd` writes it out (etoolbox.sty:1358-1371): a macro's body as `\meaning`
 /// prints it (`params_doubled`: a nested parameter `##`), the search and replacement texts as `\detokenize` prints
 /// them with `#` an other character (:1355). A control sequence whose name is a word (or a letter or `@`, which the
@@ -78,6 +80,9 @@ pub(crate) fn hooked_robust_inner(cs: &Token) -> Option<Token> {
     lookup_meaning(&inner),
     Some(Stored::Primitive(_) | Stored::Constructor(_) | Stored::MathPrimitive(_))
   );
+  if !binding {
+    return None;
+  }
   let Some(Stored::Expandable(hooked)) = lookup_meaning(cs) else {
     return None;
   };
@@ -89,7 +94,7 @@ pub(crate) fn hooked_robust_inner(cs: &Token) -> Option<Token> {
     .unlist_ref()
     .windows(2)
     .any(|w| x_equals(&w[0], &protect) && w[1] == inner);
-  (binding && wraps).then_some(inner)
+  wraps.then_some(inner)
 }
 
 /// `\AddToHook{<hook>}[<label>]{<code>}`, the label `.` when none is given.
@@ -324,6 +329,17 @@ LoadDefinitions!({
   };
   DefMacro!("\\lx@etb@robustmacro DefToken {}", sub[(cs, assignment)] { Ok(robust_macro(cs, assignment, false)) });
   DefMacro!("\\lx@etb@grobustmacro DefToken {}", sub[(cs, assignment)] { Ok(robust_macro(cs, assignment, true)) });
+  // `\lx@etb@join\edef\N{<front>}{<back>}`: `\lx@etb@robustmacro\N{\edef\N{<front>\expandonce\N<back>}}`.
+  DefMacro!("\\lx@etb@join DefToken DefToken {}{}", sub[(definer, cs, front, back)] {
+    if let Some(native) = join::native_join(definer, cs, &front, &back) {
+      return Ok(native);
+    }
+    let assignment = Tokens!(definer, cs, T_BEGIN!(), front, T_CS!("\\expandonce"), cs, back, T_END!());
+    Ok(robust_macro(cs, assignment, definer == T_CS!("\\xdef")))
+  });
+  DefPrimitive!("\\lx@etb@joined DefToken DefToken DefExpanded DefExpanded", sub[(definer, cs, front, back)] {
+    join::join(definer, cs, front, back)?;
+  });
 
   // RawTeX! (not TeX!): this block contains `\ifdefmacro`, `\ifdefprefix`,
   // `\ifdefparam` etc. whose `\edef` bodies end with a literal `&` token
@@ -1173,19 +1189,19 @@ LoadDefinitions!({
 \newrobustcmd{\appto}[2]{%
   \ifundef{#1}
     {\edef#1{\unexpanded{#2}}}
-    {\lx@etb@robustmacro#1{\edef#1{\expandonce#1\unexpanded{#2}}}}}
+    {\lx@etb@join\edef#1{}{\unexpanded{#2}}}}
 \newrobustcmd{\eappto}[2]{%
   \ifundef{#1}
     {\edef#1{#2}}
-    {\lx@etb@robustmacro#1{\edef#1{\expandonce#1#2}}}}
+    {\lx@etb@join\edef#1{}{#2}}}
 \newrobustcmd{\gappto}[2]{%
   \ifundef{#1}
     {\xdef#1{\unexpanded{#2}}}
-    {\lx@etb@grobustmacro#1{\xdef#1{\expandonce#1\unexpanded{#2}}}}}
+    {\lx@etb@join\xdef#1{}{\unexpanded{#2}}}}
 \newrobustcmd{\xappto}[2]{%
   \ifundef{#1}
     {\xdef#1{#2}}
-    {\lx@etb@grobustmacro#1{\xdef#1{\expandonce#1#2}}}}
+    {\lx@etb@join\xdef#1{}{#2}}}
 
 \newrobustcmd*{\protected@eappto}{\etb@protected\eappto}
 \newrobustcmd*{\protected@xappto}{\etb@protected\xappto}
@@ -1195,19 +1211,19 @@ LoadDefinitions!({
 \newrobustcmd{\preto}[2]{%
   \ifundef{#1}
     {\edef#1{\unexpanded{#2}}}
-    {\lx@etb@robustmacro#1{\edef#1{\unexpanded{#2}\expandonce#1}}}}
+    {\lx@etb@join\edef#1{\unexpanded{#2}}{}}}
 \newrobustcmd{\epreto}[2]{%
   \ifundef{#1}
     {\edef#1{#2}}
-    {\lx@etb@robustmacro#1{\edef#1{#2\expandonce#1}}}}
+    {\lx@etb@join\edef#1{#2}{}}}
 \newrobustcmd{\gpreto}[2]{%
   \ifundef{#1}
     {\xdef#1{\unexpanded{#2}}}
-    {\lx@etb@grobustmacro#1{\xdef#1{\unexpanded{#2}\expandonce#1}}}}
+    {\lx@etb@join\xdef#1{\unexpanded{#2}}{}}}
 \newrobustcmd{\xpreto}[2]{%
   \ifundef{#1}
     {\xdef#1{#2}}
-    {\lx@etb@grobustmacro#1{\xdef#1{#2\expandonce#1}}}}
+    {\lx@etb@join\xdef#1{#2}{}}}
 
 \newrobustcmd*{\protected@epreto}{\etb@protected\epreto}
 \newrobustcmd*{\protected@xpreto}{\etb@protected\xpreto}

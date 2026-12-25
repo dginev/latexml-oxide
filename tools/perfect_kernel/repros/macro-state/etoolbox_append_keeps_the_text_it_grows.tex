@@ -1,0 +1,46 @@
+% shape of: 1601.07010 (mdframed.sty:157 \forcsvlist{\listadd..}), 2004.12749 (quantumarticle.cls:1133 \listcsgadd), 1306.4853 (logreq.sty \listcseadd, \eappto)
+% oracle:  pdflatex 0 errors: every \meaning below
+% engines: rust MAIN1586 = the same but IP, `a#1x|': each addition read the whole text back in, and a name in it that is \let to # became one
+% expect:  \appto, \preto and the list commands leave the text a macro has as it is, in its group, with \edef's flags
+% status:  RED (MAIN1586, the IP row) -> GREEN (READFAST, \lx@etb@joined)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `IP-a\hashy 1x|`
+% row:     has `BL-a|b c|`
+% row:     has `UN-a|`
+% row:     has `EX-x|\it |xx|`
+% row:     has `IN-0in|glob|gone|`
+% row:     has `OUT-0in|glob|pref|`
+% row:     has `NEW-g|`
+% row:     has `PR-macro:-&gt;pq|`
+% row:     has `LO-\long macro:-&gt;pq|r`
+% row:     has `HA-####2########1|##`
+% row:     has `CS-\it |x|g|x|`
+% row:     has `FR-x\it gxfmx`
+% row:     has `SE-\ls t|`
+% row:     has `AL-u;uv|`
+% row:     has `AF-[after]wx|y`
+% row:     has `RO-\protect \rob s`
+\documentclass{article}
+\usepackage[T1]{fontenc}
+\usepackage{etoolbox}
+\makeatletter
+\def\say#1#2{\par\noindent\texttt{#1-\expandafter\strip@prefix\meaning#2}}
+\def\sayall#1#2{\par\noindent\texttt{#1-\meaning#2}}
+\def\it{x}
+\begin{document}
+\def\li{a\hashy 1}\let\hashy=#\listadd\li{x}\say{IP}\li
+\def\la{}\listadd\la{a}\listadd\la{}\listadd\la{ }\listadd\la{b c}\say{BL}\la
+\listadd\lundef{a}\say{UN}\lundef
+\def\le{}\listeadd\le{\it}\listeadd\le{\noexpand\it}\listeadd\le{\@empty}\listeadd\le{ }\listxadd\le{\it\it}\say{EX}\le
+\def\lg{0}{\listadd\lg{in}\listgadd\lg{glob}\listadd\lg{gone}\say{IN}\lg}\global\listadd\lg{pref}\say{OUT}\lg
+{\listgadd\lnew{g}\listeadd\lnew{l}}\say{NEW}\lnew
+\protected\long\def\lp{p}\listadd\lp{q}\sayall{PR}\lp\long\appto\lp{r}\sayall{LO}\lp
+\def\lh{}\appto\lh{##}\appto\lh{#}\listadd\lh{#1}\eappto\lh{##}\preto\lh{##2}\say{HA}\lh
+\listcsadd{cs a}{\it}\listcseadd{cs a}{\it}\listcsgadd{cs a}{g}\listcsxadd{cs a}{\it}\expandafter\let\expandafter\x\csname cs a\endcsname\say{CS}\x
+\def\lq{m}\preto\lq{f}\epreto\lq{\it}\gpreto\lq{g}\xpreto\lq{\it\noexpand\it}\csxappto{lq}{\it}\say{FR}\lq
+\def\ls{\ls}\listadd\ls{t}\say{SE}\ls
+\def\lu{u}\let\lv\lu\listadd\lv{v}\say{AL}\lu\texttt{;\expandafter\strip@prefix\meaning\lv}
+\par\def\lw{w}\texttt{AF-\def\after{[after]}\afterassignment\after\appto\lw{x}\eappto\lw{\ifnum1=1 |y\fi}\expandafter\strip@prefix\meaning\lw}
+\DeclareRobustCommand\rob{r}\appto\rob{s}\say{RO}\rob
+\end{document}

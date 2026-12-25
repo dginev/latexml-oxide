@@ -404,6 +404,22 @@ The kpathsea memo, the formula memo and one terminal per lexeme together model a
 
 ## Audit log (periodic passes; newest first)
 
+### 2026-12-25 — reading a character, a line and a list item (READFAST)
+
+Instructions (cachegrind, release), each step on top of the one before, in %:
+
+| step | empty article | geometry | TikZ | siunitx |
+|---|---:|---:|---:|---:|
+| the ASCII catcodes kept beside their table (`state/catcodes.rs`) | −0.2 | −0.3 | −3.4 | −1.2 |
+| the mouth's line as a `Vec<char>`, its early return for ASCII | −0.5 | −0.6 | −5.5 | −1.8 |
+| etoolbox's `\appto` and `\preto` family joined natively (`etoolbox_sty/join.rs`) | −0.3 | −0.3 | −0.3 | −4.9 |
+| all three | −1.0 | −1.3 | −8.9 | −7.7 |
+
+Ten papers: −0.4 to −5.5 %; the XML of 300 is byte-identical. The kept catcodes have one writer, `CatcodeTable::table_mut`,
+which forgets them: never hand out the table past it. Did not pay (under 1 % on every sample): a bit per name `\let` to `#`
+for `pack_parameters` (at most −0.4 %), and reading `\endlinechar`'s number in place (at most −0.35 %). In
+`get_next_char`, testing the whole `^^` condition at each character instead of the catcode alone cost 0.8 % on TikZ.
+
 ### 2026-12-22 — a node's box leaves its parents' lists in one step (NODEBOX)
 
 `Document::remove_node_box` copied and rebuilt the whole list per collapsing `<text>`, n² in a paragraph of n coloured or

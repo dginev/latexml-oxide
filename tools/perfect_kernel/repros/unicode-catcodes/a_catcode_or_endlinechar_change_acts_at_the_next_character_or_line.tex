@@ -1,0 +1,47 @@
+% oracle:  pdflatex 0 errors: the text of each row
+% engines: rust MAIN1586 = the same
+% expect:  the character after a \catcode change, a group's end or a \global one is read with the catcode now in force (in the same line, in a
+%          \scantokens text, a macro's text apart), and a line ends as \endlinechar said when it was begun; the kept answers of the
+%          mouth's catcode table (latexml_core state/catcodes.rs) may not outlive a change
+% status:  GREEN (MAIN1586), RED where `CatcodeTable::table_mut` keeps the answers (READFAST)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `1: |[bar]|[bar]|[bar]|.`
+% row:     has `2: [bar]!?ab[bar].`
+% row:     has `3: x[x@y]x@y.`
+% row:     has `4: ABCD.`
+% row:     has `5: x y*z.*`
+% row:     has `6: pqr.`
+% row:     has `7: AéA&amp;.`
+% row:     has `8: [bar]|.`
+\documentclass{article}
+\usepackage[T1]{fontenc}
+\catcode`\|=13 \def|{[bar]}\catcode`\|=12
+\begin{document}
+1: |\catcode`\|=13 |{\catcode`\|=12 |}|{\global\catcode`\|=12 |\catcode`\|=13 |}|.
+
+{\catcode`\|=13 \gdef\two{\scantokens{|\catcode`\|=12\relax}}}
+2: \begingroup\catcode`\|=13 |\catcode`\!=14 !gone
+\catcode`\!=12 !\catcode`\?=9 ?\catcode`\?=12 ?\catcode`\,=9 a,b\two\endgroup.
+
+\def\x{x}\catcode`\@=11 \def\x@y{[x@y]}\catcode`\@=12
+3: \x{\catcode`\@=11 \x@y}\x@y.
+
+4: A\endlinechar=-1
+B
+C\endlinechar=13
+D.
+
+5: {\endlinechar=`\* x
+y
+}z.
+
+6: {\endlinechar=300
+p
+}q   
+r.
+
+7: ^^41é^^41\^^26.
+
+8: \begingroup\catcode`\|=13 |\begingroup\catcode`\|=12 \aftergroup|\endgroup\endgroup.
+\end{document}
