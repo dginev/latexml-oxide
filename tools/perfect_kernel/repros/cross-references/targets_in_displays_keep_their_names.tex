@@ -1,0 +1,25 @@
+% mechanism: a `\hypertarget` in a formula keeps the author's name: the pass that numbers a formula's parts leaves an
+%            `ltx:anchor` alone, and the shown copy of the text carries it
+% witness: 2109.03678, 2211.14645, 2012.03618 (`\newtarget` in displays), 2108.00142 (cells of an array), 2510.26465
+% oracle:  pdflatex 0 errors, one destination per name (the first of two equal names wins); every link reaches its own
+% engines: MAIN1595: each target takes its formula's next id, the links are dead; Perl keeps the names in its XML, a display's
+%          twice, and its page has no such target (KNOWN_PERL_ERRORS #1677)
+% status:  GREEN (MATHANCHOR); the page: `perfect_kernel_batchmathanchor`
+% row:     errors 0
+% row:     warnings 0
+% row:     count 1 `<anchor xml:id="def..a"/>`
+% row:     count 1 `<anchor xml:id="A1"/>`
+% row:     count 1 `<anchor xml:id="Act"/>`
+% row:     count 1 `<anchor xml:id="TX">`
+% row:     count 1 `<anchor xml:id="S"/>`
+\documentclass{article}
+\usepackage{amsmath,hyperref}
+\makeatletter\newcommand\newtarget[2]{\Hy@raisedlink{\hypertarget{#1}{}}#2}\makeatother
+\begin{document}
+Let $[\newtarget{def:a}{k}, 1]$ and
+\begin{align} \hypertarget{A1}{x} &= y \\ z &= \begin{cases} 1 & \hypertarget{S}{p} \\ 2 & q \end{cases} \end{align}
+\[ \begin{array}{cc} b \hypertarget{(Act)}{(\mbox{Act})} & c \end{array} \quad \text{by \hypertarget{TX}{(TX)}} \]
+$\hypertarget{dup}{d}+1$, $\hypertarget{dup}{e}+2$; $x_{\hypertarget{sub}{i}}$.
+
+See \hyperlink{def:a}{a} $\hyperlink{A1}{x}$ \hyperlink{S}{s} \hyperlink{(Act)}{act} \hyperlink{TX}{tx} \hyperlink{dup}{d} \hyperlink{sub}{i}.
+\end{document}

@@ -1,0 +1,14 @@
+% mechanism: `aligned` alone in `equation` is shown cell by cell: the shown cells keep the ids, the row's unseen copy takes `.mf`
+% witness: no paper found with a target there; the display is common, the target in a display's line 2409.08818
+% oracle:  pdflatex 0 errors; the link reaches the first line
+% engines: MAIN1595: neither copy is named E1
+% status:  GREEN (MATHANCHOR)
+% row:     errors 0
+% row:     warnings 0
+% row:     count 1 `<anchor xml:id="E1"/>`
+\documentclass{article}
+\usepackage{amsmath,hyperref}
+\begin{document}
+\begin{equation}\begin{aligned} \hypertarget{E1}{x} &= y \\ z &= 1 \end{aligned}\end{equation}
+See \hyperlink{E1}{the first line}.
+\end{document}

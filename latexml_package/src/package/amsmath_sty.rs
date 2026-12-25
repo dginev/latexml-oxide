@@ -3346,6 +3346,9 @@ pub fn rearrange_lone_ams_aligned(document: &mut Document, equation: &mut Node) 
   // Unbind the Math node (we'll restructure the equation)
   let mut math_clone = maths[0].clone();
   math_clone.unlink_node();
+  // The cells' copies, which the page shows, take its ids (a `\hypertarget` in a cell), the row's copy `.mf` ones, as in
+  // `add_column_to_math_fork` (Perl L671-679 has it the other way round).
+  document.unrecord_node_ids(&math_clone);
 
   // Rename equation → equationgroup
   let mut eqgroup = document.rename_node(equation.clone(), "ltx:equationgroup", false)?;
@@ -3462,7 +3465,9 @@ pub fn rearrange_lone_ams_aligned(document: &mut Document, equation: &mut Node) 
                 .filter(|n| n.get_type() == Some(NodeType::ElementNode))
                 .collect();
               if !stuff_children.is_empty() {
+                assign_value("ID_SUFFIX", Stored::String(pin!(".mf")), None);
                 document.append_clone(&mut mx, stuff_children)?;
+                assign_value("ID_SUFFIX", Stored::None, None);
               }
             }
           }

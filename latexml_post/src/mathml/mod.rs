@@ -274,10 +274,15 @@ impl MathProcessor for MathML {
       // `%ENCODINGS` / `encoding_for_mimetype`.
       let encoding = encoding_for_mimetype(mimetype).to_string();
       if let Some(ref xml) = secondary.xml {
+        let copy = if primary_only > 0 {
+          without_targets(xml.clone())
+        } else {
+          vec![xml.clone()]
+        };
         children.push(NodeData::Element {
           tag:        "m:annotation-xml".to_string(),
           attributes: Some(HashMap::from_iter([("encoding".to_string(), encoding)])),
-          children:   vec![xml.clone()],
+          children:   copy,
         });
       } else if let Some(string) = secondary.string.as_ref().filter(|s| !s.is_empty()) {
         // Perl `MathML.pm` L128 `elsif (my $string = ...)` skips a false string. Only
@@ -1238,6 +1243,21 @@ fn nested_xmath_to_mathml(doc: &PostDocument, xmath: &Node) -> NodeData {
   }
 }
 
+/// A formula's targets are named once, in the shown copy: in an annotation an `ltx:anchor` gives way to its content.
+fn without_targets(data: NodeData) -> Vec<NodeData> {
+  match data {
+    NodeData::Element { tag, attributes, children } => {
+      let children: Vec<NodeData> = children.into_iter().flat_map(without_targets).collect();
+      if tag == "ltx:anchor" {
+        children
+      } else {
+        vec![NodeData::Element { tag, attributes, children }]
+      }
+    },
+    other => vec![other],
+  }
+}
+
 /// Eagerly materialize an XMText-or-picture subtree into owned NodeData.
 ///
 /// Port of `LaTeXML::Post::MathProcessor::convertXMTextContent`
@@ -1247,7 +1267,7 @@ fn nested_xmath_to_mathml(doc: &PostDocument, xmath: &Node) -> NodeData {
 /// `xml:id` are dropped (Perl mirrors this); `fragid` would be remapped
 /// to a fresh id in Perl but MathML::Presentation does not carry a
 /// processor-level id suffix through this path, so we drop it too and
-/// let the surrounding MathML ids govern.
+/// let the surrounding MathML ids govern; an `ltx:anchor` keeps both.
 ///
 /// When `convert_spaces` is true, leading/trailing whitespace on text
 /// nodes is replaced with NBSP so the rendered MathML does not collapse
@@ -1266,7 +1286,7 @@ pub fn convert_xm_text_content(
 }
 
 /// Rebuild a libxml2 subtree into owned `NodeData`, dropping internal
-/// `_*`, `xml:id`, and `fragid` attributes. Shared between
+/// `_*`, `xml:id`, and `fragid` attributes (an `ltx:anchor` keeps the last two). Shared between
 /// `convert_xm_text_content` (Perl `convertXMTextContent`,
 /// Post.pm L456-489) and `pmml_text_aux` for cases where Perl
 /// calls `cloneNode($node, 'nest')` (MathML.pm L1073) — i.e. when an
@@ -1349,8 +1369,8 @@ pub fn rebuild_text_subtree_with_doc(
       // Copy attributes, skipping internal `_*`, `xml:id`, and `fragid`.
       // Matches Perl convertXMTextContent (Post.pm L479-483); the
       // `fragid → xml:id` remap requires the MathProcessor's IDSuffix
-      // which this helper does not receive — drop both here rather
-      // than forge a wrong id. NOTE: get_attributes() reports xml:id
+      // which this helper does not receive — drop both here (but an
+      // anchor's, below) rather than forge a wrong id. NOTE: get_attributes() reports xml:id
       // under its LOCAL name "id", so that spelling must be skipped
       // too — it used to leak through as a plain id= duplicate. The
       // namespace probe keeps a GENUINE plain `id` (the model grants
@@ -1365,6 +1385,15 @@ pub fn rebuild_text_subtree_with_doc(
           continue;
         }
         attrs.insert(k, v);
+      }
+      // A `\hypertarget` in the formula is a link's target (2109.03678): the shown copy keeps its name, `name` and `id`.
+      if tag == "ltx:anchor"
+        && let Some(id) = node.get_attribute_ns("id", latexml_core::common::xml::XML_NS)
+      {
+        if let Some(fragid) = node.get_attribute("fragid") {
+          attrs.insert("fragid".to_string(), fragid);
+        }
+        attrs.insert("xml:id".to_string(), id);
       }
       let children: Vec<NodeData> = node
         .get_child_nodes()

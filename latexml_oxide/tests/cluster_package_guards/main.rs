@@ -853,6 +853,8 @@ mod perfect_kernel_batchmarkbind;
 /// OD #1058, #1059.
 mod perfect_kernel_batchmarkkey1;
 mod perfect_kernel_batchmarkscale;
+/// MATHANCHOR: a `\hypertarget` in a formula keeps its name, and links reach it.
+mod perfect_kernel_batchmathanchor;
 /// MATHKLUDGEHINT: a space of 10pt or more stays in a formula that does not parse, as Perl's kludge keeps it.
 mod perfect_kernel_batchmathkludgehint;
 /// MATHSAMPLE: the deeper readings of a formula's bars judge the trees already sampled.

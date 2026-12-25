@@ -1,0 +1,16 @@
+% mechanism: a target outside the formula, in a formula of text only, or in a `\tag` is one destination
+% witness: 2008.05152, 2604.11933, 1604.05270 (`\hypertarget{pi}{$…$}`), 1612.01297 (a formula of text only)
+% oracle:  pdflatex 0 errors; three destinations, three links
+% status:  GREEN (MAIN1595, MATHANCHOR; no-regression control)
+% row:     errors 0
+% row:     warnings 0
+% row:     count 1 `<anchor xml:id="pi">`
+% row:     count 1 `<anchor xml:id="TG">`
+% row:     count 1 `xml:id="M"`
+\documentclass{article}
+\usepackage{amsmath,hyperref}
+\begin{document}
+We say \hypertarget{pi}{$P(\Psi)$} and $\hypertarget{M}{\text{(M)}}$ hold.
+\begin{equation} x=1 \tag{\hypertarget{TG}{ZZ}} \end{equation}
+See \hyperlink{pi}{$P$}, \hyperlink{M}{M}, $\hyperlink{TG}{Z}$.
+\end{document}

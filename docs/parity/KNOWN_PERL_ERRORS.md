@@ -10053,7 +10053,7 @@ Rust (59m): in running text, non-horizontal text (a display, list, tabular, foot
 (hyperref's order); the walk wraps a node only where its parent may hold `ltx:anchor`, treats refused anchor content
 (a display's `ltx:Math`, a figure's `ltx:graphics`/`ltx:rule`, a `ltx:tabular` in a block) as one unit, and never
 enters `ltx:tags` or `ltx:MathBranch` — so the destination is never hidden in a numbering tag, a cell or math
-`XMText` (where the math pass renames its id). With nothing wrappable, the bare-anchor fallback places it at the
+`XMText`. With nothing wrappable, the bare-anchor fallback places it at the
 insertion point: in vertical mode, a `\parbox`, after `\item`, in `quote`/`minipage`/`p{}` cells, the paragraph after
 the block — one block late. Guards `perfect_kernel_batch59::{hypertarget_display_text_anchors_before_it,
 hypertarget_block_text_keeps_a_visible_destination}`, `perfect_kernel_gemini::hyperdef_anchor_holds_only_its_text`.
