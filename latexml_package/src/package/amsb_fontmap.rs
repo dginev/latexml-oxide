@@ -56,6 +56,14 @@ pub fn jkpsyb_table() -> Rc<[Option<char>]> {
 
 LoadDefinitions!({
   DeclareFontMap!("AMSb", amsb_table());
+  // Perl amsb.fontmap.ltxml:36 (`font::decode_math_slot`)
+  assign_value(
+    "AMSb_uppercase_mathstyle",
+    Stored::Font(Rc::new(
+      fontmap!(family => "blackboard", shape => "upright"),
+    )),
+    Some(Scope::Global),
+  );
   // The six negated relations of `msbm`. Perl stores each as a TWO-character
   // string — base glyph plus U+0338 COMBINING LONG SOLIDUS OVERLAY —
   // (amsb.fontmap.ltxml L20, L21, L23). A Rust fontmap slot is a single

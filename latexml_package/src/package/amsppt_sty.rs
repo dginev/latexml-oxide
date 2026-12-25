@@ -1148,17 +1148,8 @@ LoadDefinitions!({
   DefMacro!("\\oversetbrace Until:\\to {}",  "\\overbrace{#2}^{#1}");
   DefMacro!("\\undersetbrace Until:\\to {}", "\\underbrace{#2}^{#1}");
 
-  // Perl L289-295: \thickfrac / \thickfracwithdelims. Perl peeks
-  // for a following `\thickness` keyword to dispatch between the
-  // `\@thickfrac` and `\frac` forms. Rust doesn't implement the
-  // `\thickness`-peek dispatch, so route directly to \frac (the
-  // no-thickness variant) — the most common case. Same for the
-  // delims variant.
-  DefMacro!("\\thickfrac", "\\frac");
-  DefMacro!("\\thickfracwithdelims{}{}", "\\fracwithdelims{#1}{#2}");
-  DefMacro!("\\@thickfrac Token Number {}{}", "\\genfrac{}{}{#2}{}{#3}{#4}");
-  DefMacro!("\\@thickfracwithdelims {}{} Token Number {}{}",
-    "\\genfrac{#1}{#2}{#4}{}{#5}{#6}");
+  // (`\thickfrac`, `\thickfracwithdelims`, `\Cal`, `\italic`, `\slanted`, `\boldkey`, `\topsmash`, `\botsmash`,
+  // `\textfonti` and `\textfontii` are the pool's: stubs of theirs here set `\Cal E` in italic, math9405204.)
 
   // Perl AmSTeX.pool L34: \AmSTeX — logo constructor; render as plain text.
   DefMacro!("\\AmSTeX", "AMSTeX");
@@ -1168,13 +1159,6 @@ LoadDefinitions!({
   def_macro_noop("\\allowmathbreak")?;
   def_macro_noop("\\allowdisplaybreak")?;
   def_macro_noop("\\allowdisplaybreaks")?;
-  // Perl L270-284: pass-through math-font wrappers. Perl uses
-  // DefConstructor with `bounded => 1, requireMath => 1` to scope
-  // the font change; Rust simplifies to the identity DefMacro since
-  // the body already carries the math-mode context.
-  def_macro_identity("\\Cal{}")?;
-  def_macro_identity("\\italic{}")?;
-  def_macro_identity("\\boldkey{}")?;
   // Perl L395: \botaligned = \aligned[b] (bottom-vertically-aligned).
   DefMacro!("\\botaligned", "\\aligned[b]");
 
@@ -1186,13 +1170,11 @@ LoadDefinitions!({
   def_macro_noop("\\nomultlinegap")?;
   def_macro_noop("\\MultlineGap Dimension")?;
 
-  // Perl L350-358: top/bot shave and smash — pass-through text wrappers
+  // Perl L350-353: top/bot shave — pass-through text wrappers
   // (Perl DefConstructor with enterHorizontal, flattened to DefMacro
   // identity since the wrapper is decorative).
   def_macro_identity("\\botshave{}")?;
   def_macro_identity("\\topshave{}")?;
-  def_macro_identity("\\topsmash{}")?;
-  def_macro_identity("\\botsmash{}")?;
 
   // Perl L354: \pretend Until:\haswidth {body} — body is #1 up through
   // \haswidth, then {width} follows. Drop the width spec, keep body.
@@ -1214,15 +1196,6 @@ LoadDefinitions!({
   def_macro_noop("\\syntax")?;
   // Perl L393: \topaligned = \aligned[t] (sibling of \botaligned).
   DefMacro!("\\topaligned", "\\aligned[t]");
-
-  // Perl L164-166: \textfonti, \textfontii — plain-TeX font-switch
-  // primitives, no LaTeXML-observable effect.
-  def_macro_noop("\\textfonti")?;
-  def_macro_noop("\\textfontii")?;
-
-  // Perl L281-282: \slanted{#1} — math-font wrapper flattened to
-  // identity (same rationale as \Cal/\italic/\boldkey).
-  def_macro_identity("\\slanted{}")?;
 
   // Perl L349: \shave{#1} → #1 (sibling of \botshave/\topshave).
   def_macro_identity("\\shave{}")?;

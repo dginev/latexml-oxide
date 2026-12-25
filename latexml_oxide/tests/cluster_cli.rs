@@ -4909,6 +4909,15 @@ mod title_pubnote_pollution {
       convert(doc, ["--format=html5", "--destination=out.html"]);
       fs::read_to_string(root.join("out.html")).unwrap()
     };
+    let opf = |doc: &str| {
+      convert(doc, ["--format=epub", "--destination=out.epub"]);
+      let epub = fs::File::open(root.join("out.epub")).unwrap();
+      let mut opf = String::new();
+      let mut archive = zip::ZipArchive::new(epub).expect("a zip container");
+      let mut member = archive.by_name("OPS/content.opf").unwrap();
+      std::io::Read::read_to_string(&mut member, &mut opf).unwrap();
+      opf
+    };
     for (title_note, section_note) in [
       ("Grant one.", "Second note."),
       (
@@ -4937,14 +4946,16 @@ mod title_pubnote_pollution {
       for note in ["Grant one", "Second note"] {
         assert!(page.contains(note), "{note:?} lost\n{page}");
       }
-      convert(&doc, ["--format=epub", "--destination=out.epub"]);
-      let epub = fs::File::open(root.join("out.epub")).unwrap();
-      let mut opf = String::new();
-      let mut archive = zip::ZipArchive::new(epub).expect("a zip container");
-      let mut member = archive.by_name("OPS/content.opf").unwrap();
-      std::io::Read::read_to_string(&mut member, &mut opf).unwrap();
+      let opf = opf(&doc);
       assert!(opf.contains("<dc:title>My Title</dc:title>"), "{opf}");
     }
+    // A formula in the title has its alphabet's letters there too, as in the page's `<title>`.
+    let formula = "\\documentclass{article}\\usepackage{amssymb}\\title{On ${\\cal F}_2$ and $\\mathbb{R}$}\n\
+                   \\begin{document}\\maketitle Text.\\end{document}\n";
+    let opf = opf(formula);
+    assert!(opf.contains("<dc:title>On ℱ₂ and ℝ</dc:title>"), "{opf}");
+    let page = html(formula);
+    assert!(page.contains("<title>On ℱ₂ and ℝ</title>"), "{page}");
     // A page without a document title takes its first heading's, read the same way (Perl CrossRef.pm:811-812).
     let page = html(
       "\\documentclass{article}\\begin{document}\\section{Only\\protect\\footnote{Note.} $x^2$}Text.\\end{document}\n",

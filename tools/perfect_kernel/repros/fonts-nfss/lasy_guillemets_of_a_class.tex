@@ -1,0 +1,19 @@
+% mechanism: smfart.cls:1334-1342 (amsart's French layer too) draws its default `\guillemotleft` as two lasy "(" with kerns: no font
+%   map for lasy, so French quotes print as `((` and `))`
+% witness: math0406476
+% oracle:  pdflatex 0 errors, page image: ‹‹mot›› (LASY10 slots 40, 41 twice)
+% engines: rust MAIN1453 = 0 errors, 1 Warning, "((mot))"; perl = 0 errors, no Warning, the same (SHARED)
+% expect:  0 errors, 0 warnings; the word between angle quotation marks (two single or one double)
+% status:  GREEN (MATHGLYPH; RED MAIN1453)
+% row:     errors 0
+% row:     lacks `(`
+% row:     lacks `)`
+% row:     has `mot`
+\documentclass{article}
+\newcommand\gopen{\leavevmode\hbox{\fontencoding{U}\fontfamily{lasy}\fontseries{m}\fontshape{n}\selectfont
+    (\kern-0.20em(\kern+0.20em}\nobreak}
+\newcommand\gclose{\nobreak\leavevmode\hbox{\fontencoding{U}\fontfamily{lasy}\fontseries{m}\fontshape{n}\selectfont
+   \kern+0.20em)\kern-0.20em)}}
+\begin{document}
+\gopen mot\gclose
+\end{document}

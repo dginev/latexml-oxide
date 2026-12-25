@@ -1,0 +1,18 @@
+% mechanism: `FONT_FAMILY` reads the family `futm` as a serif italic text face whatever its encoding; `{U}{futm}`
+%   (mathalpha.sty:194) is fourier's blackboard font
+% witness: 2109.03678
+% oracle:  pdflatex 0 errors; Fourier-Math-BlackBoard R and NZ; CMMI10 E
+% engines: rust MAIN1453 = 0 errors, a plain R and one token NZ; perl = 1 error (mathalpha is not read: undefined alphabets)
+% expect:  0 errors; R, N, Z blackboard, E italic
+% status:  GREEN (MATHGLYPH; RED MAIN1453)
+% requires: mathalpha.sty
+% row:     errors 0
+% row:     has `<XMTok font="blackboard" role="UNKNOWN">R</XMTok>`
+% row:     has `<XMTok font="blackboard" role="UNKNOWN">N</XMTok>`
+% row:     has `<XMTok font="italic" role="UNKNOWN">E</XMTok>`
+\documentclass{article}
+\usepackage[bb=fourier]{mathalpha}
+\DeclareMathAlphabet\fmi{OML}{futmi}{m}{it}
+\begin{document}
+A $\mathbb{R}$ B $\mathbb{NZ}$ C $\fmi{E}$
+\end{document}

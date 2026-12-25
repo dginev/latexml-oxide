@@ -1,0 +1,24 @@
+% mechanism: `\DeclareMathAlphabet` (sect08.rs:1174) looks its family up unexpanded: `\sfdefault` is no family code, the sans serif is lost.
+%   latex.ltx:13297 `\new@mathalphabet` makes `\csname#2/#3/#4/#5\endcsname` of the codes, which expands them, as `\DeclareSymbolFont` here does
+% witness: 1802.03497, 2102.03243, 2505.13644 (the `math_commands.tex` of ICLR and ICML papers: `\tens`, `\tA`); 518 of 2,421 papers that declare an alphabet
+% shape of: 1802.03497, 2102.03243
+% oracle:  pdflatex: A CMSSI10 A; B CMSSBX10 A; C CMSSI10 T; D CMTT10 M; E CMSSI10 A
+% engines: rust MAIN1473 = 0 errors, `font="slanted"` A, `font="bold slanted"` A, plain M; perl = 0 errors, the same: shared
+% expect:  A and C as E, the twin that names `cmss`
+% status:  GREEN (MATHGLYPH; RED MAIN1473)
+% row:     errors 0
+% row:     count 2 `<XMTok font="sansserif slanted" role="UNKNOWN">A</XMTok>`
+% row:     has `<XMTok font="sansserif bold slanted" role="UNKNOWN">A</XMTok>`
+% row:     has `<XMTok font="sansserif slanted" role="UNKNOWN">T</XMTok>`
+% row:     has `<XMTok font="typewriter" role="UNKNOWN">M</XMTok>`
+\documentclass{article}
+\usepackage{bm}
+\DeclareMathAlphabet{\mathsfit}{\encodingdefault}{\sfdefault}{m}{sl}
+\SetMathAlphabet{\mathsfit}{bold}{\encodingdefault}{\sfdefault}{bx}{n}
+\newcommand{\etens}[1]{\mathsfit{#1}}
+\newcommand{\tens}[1]{\bm{\mathsfit{#1}}} \def\tA{{\tens{A}}}
+\DeclareMathAlphabet{\mono}{\encodingdefault}{\ttdefault}{m}{n}
+\DeclareMathAlphabet{\named}{OT1}{cmss}{m}{sl}
+\begin{document}
+A $\mathsfit{A}$ B $\tA$ C $\etens{T}_{i,j}$ D $\mono{M}$ E $\named{A}$
+\end{document}

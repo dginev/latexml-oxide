@@ -162,7 +162,7 @@ fn symbol_font_identifier(codes: [&str; 4]) -> Result<Token> {
 /// the declared font — a kernel family keeps its font (newtxsf's `-` is slot 0 of `LMS`), an unmapped font has none —
 /// and the character prints as itself.
 pub(crate) fn declare_mathcode(character: char, number: u16, declared: Option<&str>) -> Result<()> {
-  let Some(glyph) = decode_math_char(number, None)?.glyph else {
+  let Some(glyph) = decode_math_char(number, None)?.slot_glyph else {
     return Ok(());
   };
   if glyph == character || declared.is_some_and(|declared| declared.chars().eq([glyph])) {

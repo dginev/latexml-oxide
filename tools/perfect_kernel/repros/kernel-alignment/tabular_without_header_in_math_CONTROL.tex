@@ -1,0 +1,16 @@
+% mechanism: the twins of tabular_header_row_in_math_keeps_its_cells whose rows stand in `ltx:tbody` alone, where no header is guessed
+% witness: 2207.09132
+% oracle:  pdflatex 0 errors; "f = Case Range / low high / a 1 2 / b 3 4", "y = u v / 1 2"
+% engines: rust MAIN1453 = 0 errors; perl = 0 errors
+% expect:  0 errors; every cell an `XMCell` (2 + 3 + 3 + 3 + 4), the span kept
+% status:  GREEN (MAIN1453), must stay green
+% row:     errors 0
+% row:     lacks `<td`
+% row:     count 15 `<XMCell`
+% row:     has `colspan="2"> <XMText>Range</XMText>`
+\documentclass{article}
+\usepackage{booktabs}
+\begin{document}
+$f=\begin{tabular}{lcc} \toprule Case & \multicolumn{2}{c}{Range} \\ & low & high \\ \midrule a & 1 & 2 \\ b & 3 & 4 \\ \bottomrule \end{tabular}$
+$y=\begin{array}{cc} u & v \\ 1 & 2 \end{array}$
+\end{document}

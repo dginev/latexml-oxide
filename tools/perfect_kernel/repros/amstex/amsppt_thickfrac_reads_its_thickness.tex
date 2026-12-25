@@ -1,0 +1,20 @@
+% mechanism: amsppt_sty.rs redefines `\thickfrac`, `\thickfracwithdelims` as `\frac`, `\fracwithdelims`, which take the
+%   `\thickness` before the arguments (amstex.tex:330-344) for a numerator; the pool's read it (amstex.rs:533-564)
+% witness: math9405204
+% oracle:  pdftex 0 errors; four fractions a over b, the 2nd and 3rd bars 2\ex@, the 3rd and 4th in angle brackets
+% engines: rust MAIN1453 = 1 error (undefined \thickness), "\thickness/2 ab"; the pool alone: 0 errors but 2
+%   Warnings (`\genfrac{}{}{2}`: "pt inserted"), the 4th "</> ab" (its
+%   `\thickfracwithdelims` falls to `\frac`); perl = 1 error, the same (SHARED)
+% expect:  0 errors, 0 warnings; four fractions a/b, two of them 2pt thick, two in angle brackets
+% status:  GREEN (MATHGLYPH; RED MAIN1453)
+% requires: amstex.tex amsppt.sty
+% row:     errors 0
+% row:     count 4 `<XMTok font="italic" fontsize="70%" role="UNKNOWN">a</XMTok>`
+% row:     count 4 `<XMTok font="italic" fontsize="70%" role="UNKNOWN">b</XMTok>`
+% row:     count 2 `thickness="2.0pt"`
+% row:     count 2 `name="langle"`
+\input amstex
+\documentstyle{amsppt}
+\document
+$\thickfrac ab$ $\thickfrac\thickness2 ab$ $\thickfracwithdelims<>\thickness2 ab$ $\thickfracwithdelims<> ab$
+\enddocument

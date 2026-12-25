@@ -1,0 +1,19 @@
+% mechanism: the twins of the amsppt alphabets: the pool alone
+% witness: math9405204
+% oracle:  pdftex 0 errors; CMSY10 X, A, B; CMTI10 A; CMSL10 A; MSBM10 R; EUFM10 g
+% engines: rust MAIN1453 = 0 errors; perl = 0 errors (`\slanted`, `\italic` upright, AmSTeX.pool.ltxml:275-280)
+% expect:  0 errors; unchanged when the stubs go
+% status:  GREEN (MAIN1453), must stay green
+% requires: amstex.tex
+% row:     errors 0
+% row:     count 3 `<XMTok font="caligraphic" role="UNKNOWN">`
+% row:     has `<XMTok font="slanted" role="UNKNOWN">A</XMTok>`
+% row:     has `<XMTok font="italic" role="UNKNOWN">A</XMTok>`
+% row:     has `<XMTok font="blackboard" role="UNKNOWN">R</XMTok>`
+% row:     has `<XMTok font="fraktur" role="UNKNOWN">g</XMTok>`
+\input amstex
+\loadeufm
+\loadmsbm
+\document
+$\Cal X$ $\Cal{AB}$ $\slanted A$ $\italic A$ $\Bbb R$ $\frak g$
+\enddocument

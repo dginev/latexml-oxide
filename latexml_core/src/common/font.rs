@@ -29,8 +29,10 @@ use crate::{
   state::*,
 };
 
+mod alphabet_families;
 pub mod coverage;
 pub mod delimiter;
+mod math_letters;
 pub mod standard_metrics;
 pub mod tfm;
 pub mod vlist;
@@ -43,6 +45,9 @@ thread_local! {
   static NAMED_FONT_CLASS: std::cell::RefCell<HashMap<String, NamedFontClass>> =
     std::cell::RefCell::new(HashMap::default());
 }
+pub use alphabet_families::lookup_alphabet_font;
+use math_letters::DecodingMap;
+pub use math_letters::{decode_math_slot, math_letter_style};
 use standard_metrics::{MetricData, STDMETRICS};
 use vlist::{VListItem, VListKind, VSet};
 
@@ -84,7 +89,7 @@ static GREEK_LETTER_RE: LazyLock<Regex> =
 static UPPER_LETTER_RE: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"^[\p{Lu}]$").unwrap());
 static DIGIT_LETTER_RE: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"^[\p{N}]$").unwrap());
 #[rustfmt::skip]
-static FONT_RE: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"^(xylubt|xyluat|xydash|xycmbt|xycmat|xycirc|xybtip|xybsql|xyatip|ul9|ugq|uaq|txtt|txsyb|txsya|txss|txr|txmi|pzd|pzc|pxsyb|pxsya|pxr|pxmi|put|ptm|psy|ppl|pnc|phv|pcr|pbk|pag|msy|msx|msb|msa|manfnt|linew|line|lcirclew|lcircle|futs|futmi|futm|eus|eur|euf|euex|cmvtt|cmtt|cmtl|cmt|cmsy|cmssqi|cmssq|cmss|cmsltt|cmr|cmmib|cmm|cmfr|cmfib|cmex|cmdunh|cmdh|cmu|cmbsy|cmbrs|cmbrm|cmbr|cm|ccy|ccr|ccm|ccitt|bch|bbold|bbmss|bbm)(sbc|sb|mc|m|bx|bm|bc|b|)(sl|sc|n|it|i|csc|)(\d*)$").unwrap());
+static FONT_RE: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"^(xylubt|xyluat|xydash|xycmbt|xycmat|xycirc|xybtip|xybsql|xyatip|ul9|ugq|uaq|txtt|txsyb|txsya|txss|txr|txmi|pzd|pzc|rsfs|dsrom|dsss|callig|pxsyb|pxsya|pxr|pxmi|put|ptm|psy|ppl|pnc|phv|pcr|pbk|pag|msy|msx|msb|msa|manfnt|linew|line|lasy|lcirclew|lcircle|futs|futmi|futm|eus|eur|euf|euex|cmvtt|cmtt|cmtl|cmt|cmsy|cmssqi|cmssq|cmss|cmsltt|cmr|cmmib|cmm|cmfr|cmfib|cmex|cmdunh|cmdh|cmu|cmbsy|cmbrs|cmbrm|cmbr|cm|ccy|ccr|ccm|ccitt|bch|bbold|bbmss|bbm)(sbc|sb|mc|m|bx|bm|bc|b|)(sl|sc|n|it|i|csc|)(\d*)$").unwrap());
 //======================================================================
 // Mappings from various forms of names or component names in TeX
 // Given a font, we'd like to map it to the "logical" names derived from LaTeX,
@@ -97,7 +102,7 @@ static FONT_RE: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"^(xylubt|xyluat|
 // NOTE: This probably doesn't really belong in here...
 
 static FONT_FAMILY: LazyLock<HashMap<&'static str, Font>> = LazyLock::new(|| {
-  raw_map!(
+  let mut families: HashMap<&'static str, Font> = raw_map!(
     "cmr"  => fontmap!(family => "serif"),      "cmss"  => fontmap!(family => "sansserif"),
     "cmtt" => fontmap!(family => "typewriter"), "cmvtt" => fontmap!(family => "typewriter"),
     "cmt"  => fontmap!(family => "serif"),
@@ -192,19 +197,28 @@ static FONT_FAMILY: LazyLock<HashMap<&'static str, Font>> = LazyLock::new(|| {
     "futmi" => fontmap!(family => "serif", shape => "italic"),
     "txmi"  => fontmap!(family => "serif", shape => "italic"),
     "pxmi"  => fontmap!(family => "serif", shape => "italic"),
-    // cmmib already in Perl
     "bbm"   => fontmap!(family => "blackboard"),
     "bbold" => fontmap!(family => "blackboard"),
     "bbmss" => fontmap!(family => "blackboard"),
     // some ams fonts
-    "cmmib" => fontmap!(family => "italic", series   => "bold"),
+    // cmmi's layout in bold; Perl has the family "italic" and no encoding, so α printed as ﬀ (Font.pm:76; 0801.4327,
+    // hep-th9303128)
+    "cmmib" => fontmap!(family => "math", series => "bold", shape => "italic", encoding => "OML"),
     "cmbsy" => fontmap!(series => "bold", encoding => "OMS"),
     "msa"   => fontmap!(encoding => "AMSa"),
     "msb"   => fontmap!(encoding => "AMSb"),
     // Are these really the same?
     "msx" => fontmap!(encoding => "AMSa"),
-    "msy" => fontmap!(encoding => "AMSb")
-  )
+    "msy" => fontmap!(encoding => "AMSb"),
+    // LaTeX's symbols (lasy_fontmap.rs)
+    "lasy" => fontmap!(encoding => "lasy"),
+    // mathalpha.sty:219-230 `bb=px`: msbm's layout, ⊮ at "31
+    "px-math-ds" => fontmap!(encoding => "AMSb"), "tx-math-ds" => fontmap!(encoding => "AMSb")
+  );
+  for (family, letters) in alphabet_families::families() {
+    families.insert(family, fontmap!(family => letters));
+  }
+  families
 });
 /// Maps the "series code" to an abstract font series name
 static FONT_SERIES: LazyLock<HashMap<&'static str, Font>> = LazyLock::new(|| {
@@ -2937,20 +2951,23 @@ fn lookup_multichar_override(code: u8, encoding_opt: Option<&str>) -> Option<Str
   // such hazard: `FontDecode` calls `LoadFontMap` first and then indexes one
   // map whose slot already holds the whole string.
   let _ = preload_font_map(&encoding);
-  with_value_sym(decoding_map(&encoding, font.as_deref()).1, |val_opt| {
-    if let Some(Stored::HashString(map)) = val_opt {
-      map.get(&code.to_string()).cloned()
-    } else {
-      None
-    }
-  })
+  with_value_sym(
+    decoding_map(&encoding, font.as_deref()).multichar,
+    |val_opt| {
+      if let Some(Stored::HashString(map)) = val_opt {
+        map.get(&code.to_string()).cloned()
+      } else {
+        None
+      }
+    },
+  )
 }
 
 /// The multichar entry at `code` of the map `font` decodes through in `encoding` (`decoding_map`): the string a slot
 /// holds that one character cannot (`content::font_decode_str`).
 pub fn multichar_in_font(code: u8, encoding: &str, font: Option<&Font>) -> Option<String> {
   let _ = preload_font_map(encoding);
-  with_value_sym(decoding_map(encoding, font).1, |val_opt| {
+  with_value_sym(decoding_map(encoding, font).multichar, |val_opt| {
     if let Some(Stored::HashString(map)) = val_opt {
       map.get(&code.to_string()).cloned()
     } else {
@@ -2967,22 +2984,31 @@ pub fn multichar_in_font(code: u8, encoding: &str, font: Option<&Font>) -> Optio
 /// (content.rs) already reads it: `U` has no map of its own (u_fontmap.rs), and its families' — `U_msa`, `U_msb`,
 /// `U_eur`, and bbold's `U_blackboard` — are each one font's layout, not the encoding's (bbold_sty.rs;
 /// OXIDIZED_DESIGN_DIVERGENCES #27).
-fn decoding_map(encoding: &str, font: Option<&Font>) -> (Option<Fontmap>, SymStr) {
+fn decoding_map(encoding: &str, font: Option<&Font>) -> DecodingMap {
   // `load_font_map` preloads; keys are memoized (2026-08-23 audit R6).
   let map = load_font_map(encoding);
   if let Some(family) = font.and_then(|font| font.get_family()) {
-    let (family_map_key, family_multichar_key) = fontmap_family_key_syms(encoding, family);
-    let family_map: Option<Fontmap> = with_value_sym(family_map_key, |v| v.and_then(|s| s.into()));
+    let keys = fontmap_family_key_syms(encoding, family);
+    let family_map: Option<Fontmap> = with_value_sym(keys.map, |v| v.and_then(|s| s.into()));
     if family_map.is_some() {
-      return (family_map, family_multichar_key);
+      return DecodingMap {
+        map:       family_map,
+        multichar: keys.multichar,
+        mathstyle: keys.mathstyle,
+      };
     }
   }
-  (map, fontmap_key_syms(encoding).multichar)
+  let keys = fontmap_key_syms(encoding);
+  DecodingMap {
+    map,
+    multichar: keys.multichar,
+    mathstyle: keys.mathstyle,
+  }
 }
 
 /// Whether the layout of `font` in `encoding` is known: its family's map or its encoding's.
 pub fn has_font_map(encoding: &str, font: &Font) -> bool {
-  decoding_map(encoding, Some(font)).0.is_some()
+  decoding_map(encoding, Some(font)).map.is_some()
 }
 
 pub fn decode(code: u8, encoding_opt: Option<String>, implicit: bool) -> Option<char> {
@@ -3030,7 +3056,7 @@ fn decode_with_map(code: u8, encoding: &str, font: Option<&Font>, implicit: bool
   let map = if encoding.is_empty() {
     None
   } else {
-    decoding_map(encoding, font).0
+    decoding_map(encoding, font).map
   };
 
   if implicit {
@@ -3081,7 +3107,9 @@ pub fn decode_string(string: SymStr, encoding_opt: Option<&str>, implicit: bool)
   let (map, multichar_key) = if encoding.is_empty() {
     (None, None)
   } else {
-    let (map, multichar_key) = decoding_map(encoding, font.as_deref());
+    let DecodingMap {
+      map, multichar: multichar_key, ..
+    } = decoding_map(encoding, font.as_deref());
     (map, Some(multichar_key))
   };
 

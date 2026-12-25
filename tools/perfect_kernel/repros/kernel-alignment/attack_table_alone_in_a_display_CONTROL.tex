@@ -1,0 +1,17 @@
+% mechanism: control. A `tabular` that is the whole display leaves the math and is a real table with a header row; the fix must not turn it into
+%   an XMArray, nor drop its header
+% witness: 1403.5998, 1004.1223 (`$$\begin{tabular}…$$`), 2508.17139, 1307.6052 (`\begin{equation} {\setlength… \begin{tabular}`)
+% shape of: 1403.5998, 1004.1223
+% oracle:  pdflatex 0 errors; two tables, "name val / a 1 / b y" and "Coating Substrate / a b / c d"
+% engines: rust MAIN1473 = 0 errors, two `tabular`, the first with `thead`; perl = 0 errors, two `tabular`
+% status:  GREEN (MAIN1473), must stay
+% row:     errors 0
+% row:     count 2 `<tabular`
+% row:     count 1 `<thead`
+% row:     has `Coating`
+% row:     lacks `<XMArray`
+\documentclass{article}
+\begin{document}
+$$\begin{tabular}{l|c} name & val \\ \hline a & 1 \\ b & $y$ \end{tabular}$$
+\[ \begin{tabular}{l|l} \hline \textbf{Coating} & \textbf{Substrate} \\ \hline a & b \\ c & d \\ \hline \end{tabular} \]
+\end{document}

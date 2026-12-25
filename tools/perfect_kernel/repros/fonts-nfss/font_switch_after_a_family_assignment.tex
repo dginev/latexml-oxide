@@ -1,0 +1,19 @@
+% mechanism: `\fam` set by hand stayed in force past `\rm`, `\bf` and `\mathrm`, which in TeX set `\fam` themselves (plain.tex:478,
+%   latex.ltx:14309-14321); select_math_char_font (mathchar.rs) reads the family first, so the letter after the switch kept the old font
+% witness: shape of 1411.5748, 1302.2642 (`\def\scr{\fam\mscrfam \tenmscr}`)
+% oracle:  pdflatex 0 errors: A CMMIB10 x, CMR10 y; B RSFS10 X, CMBX10 Y; C CMSY10 A, CMR10 b; D CMR10 X, CMBX10 Y; E RSFS10 Y, CMR10 z
+% engines: rust LASTBOXm2 = 0 errors, A y bold italic, C b "⌊", D Y plain; perl = not run
+% status:  GREEN (MATHGLYPH; RED LASTBOXm2)
+% requires: rsfs10.tfm
+% row:     errors 0
+% row:     has `<XMTok font="bold italic" role="UNKNOWN">x</XMTok>`
+% row:     has `<XMTok role="UNKNOWN">y</XMTok>`
+% row:     count 2 `<XMTok font="bold" role="UNKNOWN">Y</XMTok>`
+% row:     has `<XMTok role="UNKNOWN">b</XMTok>`
+% row:     has `<XMTok font="script" role="UNKNOWN">Y</XMTok>`
+% row:     has `<XMTok role="UNKNOWN">z</XMTok>`
+\documentclass{article}
+\font\tenbg=cmmib10 \newfam\bgfam \textfont\bgfam=\tenbg \font\tensc=rsfs10 \newfam\scfam \textfont\scfam=\tensc
+\begin{document}
+A ${\fam\bgfam x\rm y}$ B ${\fam\scfam X\bf Y}$ C ${\fam2 A\rm b}$ D ${\fam0 X\bf Y}$ E ${\fam\scfam Y\mathrm{z}}$
+\end{document}

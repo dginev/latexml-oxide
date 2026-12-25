@@ -1,0 +1,21 @@
+% mechanism: the alphabet families `FONT_FAMILY` knows, and the locked `\mathcal`/`\mathscr` of mathalpha
+% witness: 2109.03678
+% oracle:  pdflatex 0 errors; EUSM10 E, EUSB10 E; rsfs10 E; EUFM10 g, EUFB10 g; bbm R; Zapf Chancery E
+% engines: rust MAIN1453 = 0 errors; perl = 3 errors (mathalpha is not read: undefined alphabets)
+% expect:  0 errors; unchanged by new families
+% status:  GREEN (MAIN1453), must stay green
+% requires: mathalpha.sty
+% row:     errors 0
+% row:     has `<XMTok font="caligraphic" role="UNKNOWN">E</XMTok>`
+% row:     count 2 `<XMTok font="script" role="UNKNOWN">E</XMTok>`
+% row:     has `<XMTok font="script bold" role="UNKNOWN">E</XMTok>`
+% row:     has `<XMTok font="fraktur" role="UNKNOWN">g</XMTok>`
+% row:     has `<XMTok font="fraktur bold" role="UNKNOWN">g</XMTok>`
+% row:     has `<XMTok font="blackboard" role="UNKNOWN">R</XMTok>`
+\documentclass{article}
+\usepackage[cal=euler,scr=rsfs,frak=euler]{mathalpha}
+\DeclareMathAlphabet\bbA{U}{bbm}{m}{n}
+\DeclareMathAlphabet\pzc{OT1}{pzc}{m}{n}
+\begin{document}
+$\mathcal{E}$ $\mathbfcal{E}$ $\mathscr{E}$ $\mathfrak{g}$ $\mathbffrak{g}$ $\bbA{R}$ $\pzc{E}$
+\end{document}

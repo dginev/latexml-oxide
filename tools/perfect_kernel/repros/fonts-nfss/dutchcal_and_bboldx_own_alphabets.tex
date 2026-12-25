@@ -1,0 +1,20 @@
+% mechanism: `FONT_FAMILY` (font.rs) lacks `dutchcal` and `bboldx`: the packages' own `\mathbcal` (dutchcal.sty:10),
+%   `\mathbb`, `\mathbfbb` (bboldx.sty:95-98) lose the alphabet; dutchcal's `\mathcal` is right
+% witness: 2109.03678
+% oracle:  pdflatex 0 errors; A DutchCalligraphic-Regular E, B Bold E; C BBOLDX-Regular R, D-E BBOLDX-Bold R, F BBOLDX-Regular 1
+% engines: rust MAIN1453 = 0 errors, B `font="bold"` E, C-D a plain R, E `font="bold"` R; perl = 3 errors (the packages are not read)
+% expect:  0 errors; B caligraphic bold, C blackboard, D-E blackboard bold, F a blackboard number
+% status:  GREEN (MATHGLYPH; RED MAIN1453)
+% requires: dutchcal.sty bboldx.sty
+% row:     errors 0
+% row:     has `<XMTok font="caligraphic" role="UNKNOWN">E</XMTok>`
+% row:     has `<XMTok font="caligraphic bold" role="UNKNOWN">E</XMTok>`
+% row:     has `<XMTok font="blackboard" role="UNKNOWN">R</XMTok>`
+% row:     count 2 `<XMTok font="blackboard bold" role="UNKNOWN">R</XMTok>`
+% row:     has `<XMTok font="blackboard" meaning="1" role="NUMBER">1</XMTok>`
+\documentclass{article}
+\usepackage{dutchcal}
+\usepackage{bboldx}
+\begin{document}
+A $\mathcal{E}$ B $\mathbcal{E}$ C $\mathbb{R}$ D $\mathbfbb{R}$ E {\boldmath$\mathbb{R}$} F $\mathbb{1}$
+\end{document}

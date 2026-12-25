@@ -1,0 +1,26 @@
+% mechanism: FONT_FAMILY (font.rs:95-215) has no rsfs, rsfso or calligra: a script letter prints as an upright one. mathalpha's list names none of
+%   them (its `\mathscr` is locked, so the RSFS control is green)
+% witness: 0708.1113, 0903.3591 (`{OT1}{rsfs}`, 20 papers of 2,421), 1504.03886 (`{U}{rsfs}`), 1605.04742 (`rsfso`), 2102.11288, 2601.21065
+%   (`{T1}{calligra}`, 15 papers: the separation vector 𝓇 beside r, both print as r)
+% shape of: 0903.3591, 2601.21065, 2102.11288
+% oracle:  pdflatex: A rsfs10 I; B rsfs10 E; C rsfs10 slanted F; D CMMI10 r, CALLIG15 r; G rsfs10 E
+% engines: rust MAIN1473 = 0 errors, upright I E F r; perl = 0 errors, the same: shared
+% expect:  a script letter, as `\mathscr{E}` (G) gives it
+% status:  GREEN (MATHGLYPH; RED MAIN1473)
+% row:     errors 0
+% row:     has `<XMTok font="script" role="UNKNOWN">I</XMTok>`
+% row:     count 2 `<XMTok font="script" role="UNKNOWN">E</XMTok>`
+% row:     has `<XMTok font="script" role="UNKNOWN">F</XMTok>`
+% row:     has `<XMTok font="script" role="UNKNOWN" rpadding="1.7pt">r</XMTok>`
+\documentclass{article}
+\usepackage{mathrsfs}
+\DeclareFontFamily{OT1}{rsfs}{}\DeclareFontShape{OT1}{rsfs}{m}{n}{<-> rsfs10}{}
+\DeclareFontFamily{T1}{calligra}{}\DeclareFontShape{T1}{calligra}{m}{n}{<-> s*[2.2] callig15}{}
+\DeclareMathAlphabet{\mycal}{OT1}{rsfs}{m}{n}
+\DeclareMathAlphabet{\scr}{U}{rsfs}{m}{n}
+\DeclareMathAlphabet{\myscr}{U}{rsfso}{m}{n}
+\DeclareMathAlphabet{\mathcalligra}{T1}{calligra}{m}{n}
+\newcommand{\scriptr}{\mathcalligra{r}\,}
+\begin{document}
+A $\mycal{I}^+$ B $\scr{E}$ C $\myscr{F}$ D $r\scriptr$ G $\mathscr{E}$
+\end{document}

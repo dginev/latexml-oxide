@@ -1,0 +1,21 @@
+% mechanism: `\DeclareMathAlphabet`/`\DeclareSymbolFontAlphabet` on OMS/cmsy: the letter is decoded to ℰ with the
+%   declared family and series dropped (`decode_math_char` never reads `OMS_uppercase_mathstyle`)
+% witness: 2109.15302
+% oracle:  pdflatex 0 errors; A CMBSY10 E, B CMBSY10 E, C CMSY10 E, D CMBSY10 E
+% engines: rust MAIN1453 = 0 errors, `<XMTok role="UNKNOWN">ℰ</XMTok>` everywhere, the bold lost; perl = 0 errors,
+%   `font="caligraphic bold"` E in A, D, caligraphic in C (B: an italic E)
+% expect:  0 errors; three bold caligraphic letters and a medium one
+% status:  GREEN (MATHGLYPH; RED MAIN1453)
+% row:     errors 0
+% row:     count 3 `<XMTok font="caligraphic bold" role="UNKNOWN">E</XMTok>`
+% row:     count 1 `<XMTok font="caligraphic" role="UNKNOWN">E</XMTok>`
+% row:     lacks `ℰ`
+\documentclass{article}
+\DeclareMathAlphabet\mathbfcal{OMS}{cmsy}{b}{n}
+\DeclareMathAlphabet\mymathcal{OMS}{cmsy}{m}{n}
+\SetMathAlphabet\mymathcal{bold}{OMS}{cmsy}{b}{n}
+\DeclareSymbolFont{bcal}{OMS}{cmsy}{b}{n}
+\DeclareSymbolFontAlphabet{\mathbcal}{bcal}
+\begin{document}
+A $\mathbfcal{E}$ B $\mathbcal{E}$ C $\mymathcal{E}$ D {\boldmath$\mymathcal{E}$}
+\end{document}

@@ -1,0 +1,22 @@
+% mechanism: `cleanup_xmtext` (math_cleanup.rs) unwraps `ltx:tbody` alone; a rule above the last row gives a second or third section, a table
+%   in a cell nests the fault, and an aligned formula holds the table beside a relation. Every section must be unwrapped, at each depth
+% witness: 2207.09132
+% oracle:  pdflatex 0 errors; A "hh kk / 1 2 / tt uu", B "h, u over v / (in over ner), 4"
+% engines: rust MAIN1473 = 0 errors, `<td` under `XMCell` for the header rows; perl = 0 errors, the same 10 `<td`: shared
+% expect:  every cell an XMCell, no `td` in a formula (align keeps two copies of A: the whole and its columns, in the 4 `td` of its two rows)
+% status:  GREEN (MATHGLYPH; RED MAIN1473)
+% row:     errors 0
+% row:     count 4 `<td`
+% row:     lacks `<tr`
+% row:     lacks `<thead`
+% row:     count 2 `hh</XMText>`
+% row:     count 2 `kk</XMText>`
+% row:     count 2 `uu</XMText>`
+% row:     has `in</XMText>`
+% row:     has `ner</XMText>`
+\documentclass{article}
+\usepackage{amsmath}
+\begin{document}
+\begin{align} a &= \begin{tabular}{cc} hh & kk \\ \hline 1 & 2 \\ \hline tt & uu \end{tabular} \\ b&=c \end{align}
+$B=\left(\begin{tabular}{cc} h & $\begin{array}{c} u\\v\end{array}$ \\ \hline \begin{tabular}{c} in \\ \hline ner \end{tabular} & 4 \end{tabular}\right)$
+\end{document}

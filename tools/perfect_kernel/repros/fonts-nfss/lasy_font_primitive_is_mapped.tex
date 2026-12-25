@@ -1,0 +1,16 @@
+% mechanism: a font named by `\font\x=lasy10` or `lasyb10` has no map either: its slots are read as OT1
+% witness: 2112.02721
+% oracle:  pdflatex 0 errors, page image: □ (LASY10), bold ◇ (LASYB10), ⊲ (LASY7), › (LASY10 at 12pt)
+% engines: rust MAIN1453 = 0 errors, no Warning, "A2B3CΔD)E"; perl = 0 errors, the same letters (SHARED)
+% expect:  0 errors, 0 warnings; the four glyphs
+% status:  GREEN (MATHGLYPH; RED MAIN1453)
+% row:     errors 0
+% row:     has `□`
+% row:     has `◇`
+% row:     has `⊲`
+% row:     has `›`
+\documentclass{article}
+\font\la=lasy10 \font\lb=lasyb10 \font\lc=lasy7 \font\ld=lasy10 at 12pt
+\begin{document}
+A{\la\char'062}B{\lb\char'063}C{\lc\char1}D{\ld)}E
+\end{document}

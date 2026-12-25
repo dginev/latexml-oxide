@@ -1,0 +1,20 @@
+% mechanism: `AMSb_uppercase_mathstyle` (blackboard; Perl amsb.fontmap.ltxml:36) is neither stored nor read: a capital of
+%   msbm is ℝ, and the bold version marks it `font="bold"`
+% witness: 2109.03678
+% oracle:  pdflatex 0 errors; every letter MSBM10: R, R (msbm has no bold), k = the slot "6B `\daleth`, "31 = ⊮
+% engines: rust MAIN1453 = 0 errors, `<XMTok role="UNKNOWN">ℝ</XMTok>` and `<XMTok font="bold" role="UNKNOWN">ℝ</XMTok>`; amssymb's own
+%   `\mathbb` is right (`<XMTok font="blackboard" role="UNKNOWN">R</XMTok>`); perl = 1 error (mathalpha is not read: undefined alphabets)
+% expect:  0 errors; two blackboard R; the lower-case and digit slots keep their glyphs (capitals only)
+% status:  GREEN (MATHGLYPH; RED MAIN1453)
+% requires: mathalpha.sty
+% row:     errors 0
+% row:     has `<XMTok font="blackboard" role="UNKNOWN">R</XMTok>`
+% row:     count 2 `>R</XMTok>`
+% row:     lacks `font="bold"`
+% row:     has `ℸ`
+% row:     has `⊮`
+\documentclass{article}
+\usepackage[bb=ams]{mathalpha}
+\begin{document}
+A $\mathbb{R}$ B {\boldmath$\mathbb{R}$} C $\mathbb{k}$ D $\mathbb{1}$
+\end{document}

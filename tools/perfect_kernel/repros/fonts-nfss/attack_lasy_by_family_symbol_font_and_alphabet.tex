@@ -1,0 +1,25 @@
+% mechanism: the lasy map must be found by four routes, each with its own lookup: `\fam` and `\textfont` (mathchar.rs decode_math_char, from the font
+%   name), `\DeclareSymbolFont` (sect08.rs, `U_lasy_fontmap`), `\DeclareMathAlphabet` (sect08.rs:1174 drops the encoding), `\usefont` in text
+% witness: astro-ph0407323, hep-th9908067 (`\ly`, `\textfont\lyfam\tenly`), 1806.05622, 1907.13121 (`\DeclareMathSymbol\lasyBox`, 9 papers), 2206.09316 (sig-alternate)
+% shape of: hep-th9908067, 1806.05622, 2206.09316
+% oracle:  pdflatex: LASY10 slot 50 (square) five times, slot 51 (diamond) once, slot 40 twice (page image of scratch_LASY/l1.tex)
+% engines: rust MAIN1473 = 0 errors, "2" by family, by alphabet and in text, U+FFFD by symbol font, 2 warnings; perl = 0 errors, "2" and nothing for C and D: shared
+% status:  GREEN (MATHGLYPH; RED MAIN1473)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `□`
+% row:     has `◇`
+% row:     has `‹‹mot`
+% row:     lacks `>2</XMTok>`
+% row:     lacks `>3</XMTok>`
+% row:     lacks `�`
+\documentclass{article}
+\font\tenly=lasy10 \font\sevly=lasy7
+\newfam\lyfam \textfont\lyfam=\tenly \scriptfont\lyfam=\sevly \def\ly{\fam\lyfam\tenly}
+\DeclareSymbolFont{lasy}{U}{lasy}{m}{n}
+\DeclareMathSymbol\lasyBox{\mathord}{lasy}{"32} \DeclareMathSymbol\lasyDiamond{\mathord}{lasy}{"33}
+\DeclareMathAlphabet{\mathlasy}{U}{lasy}{m}{n}
+\def\guill{{\fontencoding{U}\fontfamily{lasy}\fontseries{m}\fontshape{n}\selectfont((}}
+\begin{document}
+A ${\ly\mathchar"7032}$ B ${\ly 2}$ C $\lasyBox$ D $\lasyDiamond$ E $\mathlasy{2}$ F {\tenly\char50} G \guill mot
+\end{document}

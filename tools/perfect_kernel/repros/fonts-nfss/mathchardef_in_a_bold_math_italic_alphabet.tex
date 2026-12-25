@@ -3,13 +3,14 @@
 % shape of: mathpazo.sty:72 `\mathbold` (0807.0088, 0905.0925), 1809.01293 (`\bm{\theta}` over `\mathchardef\theta="7112`)
 % oracle:  pdflatex 0 `!`: A cmmib x, B cmmib theta, C the same as a subscript, D cmmib theta, E cmbx Gamma
 % base:    MAIN1510 a slot-18 grave accent in B, C and D
-% residual: B and C print theta in the medium series: `Font::specialize` keeps no alphabet's series for lowercase Greek (Perl's rule)
+%          (B and C were medium until MATHGLYPH: pdflatex's \showoutput has \OML/cmm/b/it for all three)
 % status:  GREEN with MATHCHARDEF, RED on MAIN1510
 % row:     errors 0
 % row:     warnings 0
 % row:     count 1 `<XMTok font="bold italic" role="UNKNOWN">x</XMTok>`
 % row:     count 3 ` name="T" role="UNKNOWN">θ</XMTok>`
-% row:     count 1 `<XMTok font="bold italic" name="T" role="UNKNOWN">θ</XMTok>`
+% row:     count 2 `<XMTok font="bold italic" name="T" role="UNKNOWN">θ</XMTok>`
+% row:     count 1 `<XMTok font="bold italic" fontsize="70%" name="T" role="UNKNOWN">θ</XMTok>`
 % row:     count 1 `<XMTok font="bold" name="G" role="UNKNOWN">Γ</XMTok>`
 \documentclass{article}
 \usepackage{bm}

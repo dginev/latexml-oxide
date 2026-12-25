@@ -294,6 +294,7 @@ pub mod kvsetkeys_sty;
 pub mod l3keys2e_sty;
 pub mod lae_fontmap;
 pub mod lastpage_sty;
+pub mod lasy_fontmap;
 pub mod latex_lab_testphase_block_sty;
 pub mod latex_lab_testphase_minipage_sty;
 pub mod latexml_sty;

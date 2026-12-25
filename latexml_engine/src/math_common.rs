@@ -73,6 +73,7 @@ static MATH_CHAR_NEGATIONS: LazyLock<HashMap<String, &'static str>> = LazyLock::
   "\u{2261}" => "\u{2262}",                              // equiv
   "\u{224D}" => "\u{226D}", "\u{2248}" => "\u{2249}",    // asymp, approx
   "\u{22B2}" => "\u{22EA}", "\u{22B3}" => "\u{22EB}",    // lhd, rhd
+  "\u{25C3}" => "\u{22EA}", "\u{25B9}" => "\u{22EB}",    // triangleleft, triangleright
   "\u{22B4}" => "\u{22EC}", "\u{22B5}" => "\u{22ED}",    // unlhd, unrhd
   "\u{2203}" => "\u{2204}"                              // Exists
   )
@@ -648,8 +649,10 @@ LoadDefinitions!({
   def_math_atom("\\diamond", "\u{22C4}", Some("ADDOP"), None)?;
   def_math_atom("\\bigtriangleup", "\u{25B3}", Some("ADDOP"), None)?;
   def_math_atom("\\bigtriangledown", "\u{25BD}", Some("ADDOP"), None)?;
-  def_math_atom("\\triangleleft", "\u{22B2}", Some("ADDOP"), None)?;
-  def_math_atom("\\triangleright", "\u{22B3}", Some("ADDOP"), None)?;
+  // cmmi's small triangles (plain.tex:833-834, fontmath.ltx:264-265; ▹ is `&triangleright;`), not the ⊲ ⊳ of `\lhd` and
+  // `\rhd`, which Perl has here (math_common.pool.ltxml:233-234; 2506.22565)
+  def_math_atom("\\triangleleft", "\u{25C3}", Some("ADDOP"), None)?;
+  def_math_atom("\\triangleright", "\u{25B9}", Some("ADDOP"), None)?;
   def_math_atom("\\lhd", "\u{22B2}", Some("ADDOP"), Some("subgroup-of"))?;
   def_math_atom("\\rhd", "\u{22B3}", Some("ADDOP"), Some("contains-as-subgroup"))?;
   def_math_atom("\\unlhd", "\u{22B4}", Some("ADDOP"), Some("subgroup-of-or-equals"))?;

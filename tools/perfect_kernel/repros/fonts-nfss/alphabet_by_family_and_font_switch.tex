@@ -1,0 +1,22 @@
+% mechanism: `\def\Bbb{\fam\msbfam\tenmsb}` switches the family and the text font; the switch leaves math's italic in the font, and a
+%   blackboard or caligraphic italic has no Unicode letter (unicode.rs MATHVARIANTS), so the page showed a plain R
+% witness: math0012090 (1,002 letters), 2109.00764, alg-geom9710023, 2409.14372, hep-th9704011, 0712.1016, quant-ph0210084
+% oracle:  pdflatex 0 errors: MSBM10 R Q N, MSBM7 Z, CMSY10 F E (the \fam rules, not the font switched to)
+% engines: rust LASTBOXm2 = ℝ and ℱ as characters; perl = `font="blackboard"`, `font="caligraphic"`
+% status:  GREEN (MATHGLYPH)
+% row:     errors 0
+% row:     warnings 0
+% row:     count 3 `<XMTok font="blackboard" role="UNKNOWN">`
+% row:     has `<XMTok font="blackboard" fontsize="70%" role="UNKNOWN">Z</XMTok>`
+% row:     count 2 `<XMTok font="caligraphic" role="UNKNOWN">`
+% row:     lacks `blackboard italic`
+% row:     lacks `caligraphic italic`
+\documentclass{article}
+\newfam\msbfam \font\tenmsb=msbm10 \font\sevenmsb=msbm7 \textfont\msbfam=\tenmsb \scriptfont\msbfam=\sevenmsb
+\font\tensy=cmsy10 \font\tenbsy=cmbsy10
+\def\Bbb{\fam\msbfam\tenmsb}
+\def\scr{\fam2\tensy}
+\begin{document}
+A $x\in{\Bbb R}^n$ B $a_{\Bbb Z}$ C {\it text ${\Bbb Q}$} D ${\scr F}$ E ${\fam2\tenbsy E}$
+\[{\Bbb N}\]
+\end{document}

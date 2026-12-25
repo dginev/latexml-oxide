@@ -1,0 +1,17 @@
+% mechanism: mathalpha.sty:464-467 declares `{U}{cmsy}` (not OMS) for cal=cm: `\mathbfcal` is ℰ, the
+%   family and the bold lost; needs both the read of the uppercase style and the family
+% witness: 2109.03678
+% oracle:  pdflatex 0 errors; dsss10 R; CMBSY10 E, E
+% engines: rust MAIN1453 = 0 errors, a plain R and `<XMTok role="UNKNOWN">ℰ</XMTok>` twice; perl = 3 errors (mathalpha is not read: undefined alphabets)
+% expect:  0 errors; blackboard R, two bold caligraphic (cmsy) E
+% status:  GREEN (MATHGLYPH; RED MAIN1453)
+% requires: mathalpha.sty
+% row:     errors 0
+% row:     has `<XMTok font="blackboard" role="UNKNOWN">R</XMTok>`
+% row:     count 2 `<XMTok font="caligraphic bold" role="UNKNOWN">E</XMTok>`
+% row:     lacks `ℰ`
+\documentclass{article}
+\usepackage[bb=dsfontsans,cal=cm,scr=cm]{mathalpha}
+\begin{document}
+A $\mathbb{R}$ B $\mathbfcal{E}$ C $\mathbfscr{E}$
+\end{document}

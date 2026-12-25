@@ -1007,7 +1007,7 @@ raw mode.
 | `zref-clever` | `.sty` | contributed, raw + overrides |  |
 | `zref-perpage` | `.sty` | contributed, raw + overrides |  |
 
-## Other binding files (engine pools, encodings, language and font-map files, TeX code files) (125)
+## Other binding files (engine pools, encodings, language and font-map files, TeX code files) (126)
 
 | Name | Kind | Support | Note |
 |---|---|---|---|
@@ -1062,6 +1062,7 @@ raw mode.
 | `italian` | `.ldf` | beyond Perl, raw + overrides | babel-language stubs for `.ldf` files that aren't installed in minimal TeXLive environments. |
 | `lae` | `.fontmap` | beyond Perl |  |
 | `lanlmac` | `.tex` | contributed |  |
+| `lasy` | `.fontmap` | beyond Perl |  |
 | `LaTeX` | `.pool` | ported |  |
 | `latin` | `.ldf` | beyond Perl, raw + overrides | babel-language stubs for `.ldf` files that aren't installed in minimal TeXLive environments. |
 | `latin10` | `.def` | ported, raw + overrides |  |

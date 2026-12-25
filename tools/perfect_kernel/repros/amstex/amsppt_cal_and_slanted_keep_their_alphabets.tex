@@ -1,0 +1,21 @@
+% mechanism: amsppt_sty.rs's "AmSTeX pool compatibility stubs" redefine `\Cal`, `\slanted` as their bare argument, over the
+%   pool's right definitions (amstex.rs:487-503); Perl's amsppt.sty.ltxml defines neither
+% witness: math9405204
+% oracle:  pdftex 0 errors; CMSY10 X, A, B, Y, E; CMSL10 A; CMBX10 x; CMR10 z
+% engines: rust MAIN1453 = 0 errors, five plain italic letters and `\bold{\Cal Y}` a bold upright Y, the slanted A italic; without
+%   amsppt all are right; perl = 0 errors, caligraphic (RUST-ONLY; the slanted A upright)
+% expect:  0 errors; the letters as `\input amstex` alone gives them
+% status:  GREEN (MATHGLYPH; RED MAIN1453)
+% requires: amstex.tex amsppt.sty
+% row:     errors 0
+% row:     count 5 `<XMTok font="caligraphic" role="UNKNOWN">`
+% row:     has `<XMTok font="caligraphic" role="UNKNOWN">Y</XMTok>`
+% row:     has `<XMTok font="slanted" role="UNKNOWN">A</XMTok>`
+% row:     has `<XMTok font="bold" role="UNKNOWN">x</XMTok>`
+% row:     has `<XMTok role="UNKNOWN">z</XMTok>`
+\input amstex
+\documentstyle{amsppt}
+\define\E{\Cal E}
+\document
+$\Cal X$ $\Cal{AB}$ $\bold{\Cal Y}$ $\E$ $\slanted A$ $\bold x$ $\roman z$
+\enddocument

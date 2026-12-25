@@ -2671,7 +2671,7 @@ pub fn scan_delimiter() -> Result<Token> {
       let code = number >> 12;
       // (its class is not read, §1160: no `\fam`)
       Ok(delimiter_glyph_token(
-        decode_math_char((code & 0xFFF) as u16, None)?.glyph,
+        decode_math_char((code & 0xFFF) as u16, None)?.slot_glyph,
       ))
     },
     DelimiterScan::UDelimiter => {

@@ -6808,6 +6808,17 @@ pub fn merge_font(font: Font) { merge_font_ref(&font); }
 pub fn merge_font_ref(font: &Font) {
   let current = lookup_font().unwrap();
   let mut new_font = current.merge_ref(font);
+  // In a formula a family is a `\fam`, so it ends the one in force, encoding and all: `{\cal L_{\rm eff}}` sets "eff" in
+  // cmr, not in cmsy's slots, `{\fam\scrfam X\rm Y}` a roman Y (latex.ltx:14309-14321, plain.tex:478; 1310.0277,
+  // 1304.0772, 2103.14234, cond-mat0406386).
+  if font.family.is_some() && font.name.is_none() && lookup_bool_sym(pin!("IN_MATH")) {
+    if font.encoding.is_none() {
+      new_font.encoding = None;
+    }
+    if lookup_int_sym(pin!("fontfamily")) >= 0 {
+      assign_value("fontfamily", Stored::Int(-1), Some(Scope::Local));
+    }
+  }
   if font.name.is_some() {
     // A `\font` identifier changes `cur_font` only (tex.web §1217): NFSS's codes stay, and
     // the font they name is kept for the next selection to return to (`Font::nfss_font`).
@@ -7709,7 +7720,8 @@ pub fn font_decode(
   let glyph = effective_map
     .as_ref()
     .and_then(|m| m.get(code as usize).copied().flatten());
-  // In-math alphanumeric mathstyle handling is done in decodeMathChar instead
+  // (Perl keeps a letter whose map has a `mathstyle` here; ours does where a formula's character is decoded,
+  // `font::decode_math_slot`.)
   (glyph, Some(font))
 }
 
@@ -7801,7 +7813,7 @@ pub fn font_decode_string(string: &str, encoding_opt: Option<&str>, implicit: bo
 thread_local! {
   static FONTMAP_KEY_MEMO: std::cell::RefCell<HashMap<String, FontmapKeySyms>> =
     std::cell::RefCell::new(HashMap::default());
-  static FONTMAP_FAMILY_KEY_MEMO: std::cell::RefCell<HashMap<(String, String), (SymStr, SymStr)>> =
+  static FONTMAP_FAMILY_KEY_MEMO: std::cell::RefCell<HashMap<(String, String), FamilyKeySyms>> =
     std::cell::RefCell::new(HashMap::default());
   /// The last answers of the two memos: text decodes glyph after glyph in one font, a few probes per glyph
   /// (2103.04797, 1704.02085), and a string compare is cheaper than a hash probe (the family one built two keys).
@@ -7811,8 +7823,22 @@ thread_local! {
     const { std::cell::RefCell::new(None) };
 }
 
-/// `fontmap_family_key_syms`' answer: the family map's key and its multichar table's.
-type FamilyKeySyms = (SymStr, SymStr);
+/// `fontmap_family_key_syms`' answer.
+#[derive(Clone, Copy)]
+pub struct FamilyKeySyms {
+  /// `"{encoding}_{family}_fontmap"`
+  pub map:       SymStr,
+  /// `"{encoding}_{family}_fontmap_multichar"`
+  pub multichar: SymStr,
+  /// `"{encoding}_{family}_{category}_mathstyle"`
+  pub mathstyle: [SymStr; 3],
+}
+
+/// The keys of the fonts a map's capitals, small letters and digits take in math (Perl Package.pm:2857, `DeclareFontMap`).
+fn mathstyle_key_syms(layout: &str) -> [SymStr; 3] {
+  ["uppercase", "lowercase", "digit"]
+    .map(|category| arena::pin(s!("{layout}_{category}_mathstyle")))
+}
 
 #[derive(Clone, Copy)]
 pub struct FontmapKeySyms {
@@ -7822,6 +7848,8 @@ pub struct FontmapKeySyms {
   pub fail:      SymStr,
   /// `"{encoding}_fontmap_multichar"`
   pub multichar: SymStr,
+  /// `"{encoding}_{category}_mathstyle"`
+  pub mathstyle: [SymStr; 3],
 }
 
 /// The memoized key symbols for `encoding`'s fontmap Value-table entries.
@@ -7842,6 +7870,7 @@ pub fn fontmap_key_syms(encoding: &str) -> FontmapKeySyms {
       map:       arena::pin(s!("{encoding}_fontmap")),
       fail:      arena::pin(s!("{encoding}_fontmap_failed_to_load")),
       multichar: arena::pin(s!("{encoding}_fontmap_multichar")),
+      mathstyle: mathstyle_key_syms(encoding),
     };
     m.borrow_mut().insert(encoding.to_string(), keys);
     keys
@@ -7858,8 +7887,8 @@ pub fn fontmap_key_syms(encoding: &str) -> FontmapKeySyms {
   keys
 }
 
-/// The memoized `"{encoding}_{family}_fontmap"` and `"{encoding}_{family}_fontmap_multichar"` key symbols.
-pub fn fontmap_family_key_syms(encoding: &str, family: &str) -> (SymStr, SymStr) {
+/// The memoized key symbols for the map of `family` in `encoding`.
+pub fn fontmap_family_key_syms(encoding: &str, family: &str) -> FamilyKeySyms {
   if let Some(syms) = FONTMAP_FAMILY_KEY_LAST.with_borrow(|last| {
     last
       .as_ref()
@@ -7872,10 +7901,11 @@ pub fn fontmap_family_key_syms(encoding: &str, family: &str) -> (SymStr, SymStr)
     if let Some(syms) = m.borrow().get(&(encoding.to_string(), family.to_string())) {
       return *syms;
     }
-    let syms = (
-      arena::pin(s!("{encoding}_{family}_fontmap")),
-      arena::pin(s!("{encoding}_{family}_fontmap_multichar")),
-    );
+    let syms = FamilyKeySyms {
+      map:       arena::pin(s!("{encoding}_{family}_fontmap")),
+      multichar: arena::pin(s!("{encoding}_{family}_fontmap_multichar")),
+      mathstyle: mathstyle_key_syms(&s!("{encoding}_{family}")),
+    };
     m.borrow_mut()
       .insert((encoding.to_string(), family.to_string()), syms);
     syms

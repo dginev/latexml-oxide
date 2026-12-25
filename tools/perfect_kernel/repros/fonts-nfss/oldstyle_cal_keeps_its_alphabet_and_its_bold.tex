@@ -1,0 +1,20 @@
+% mechanism: `decode_math_char` (mathchar.rs) never reads `OMS_uppercase_mathstyle`: a capital of cmsy becomes the
+%   script letter itself (ℰ) and the caligraphic family, with it the bold, is lost
+% witness: 2109.15302
+% oracle:  pdflatex 0 errors; A CMSY10 E, B-C CMBSY10 E, D-E CMSY10 E, F CMSY10 EF, G CMSY10 V, H CMSY10 ∞
+% engines: rust MAIN1453 = 0 errors, `<XMTok role="UNKNOWN">ℰ</XMTok>` in A, D-G, `font="bold"` ℰ in B-C (drawn light); perl = 0
+%   errors, `font="caligraphic"` E, `font="caligraphic bold"` E (Package.pm:2883-2891)
+% expect:  each letter as `\mathcal` gives it: caligraphic in A, D-G, caligraphic bold in B-C; the ∞ of slot "31 stays
+% status:  GREEN (MATHGLYPH; RED MAIN1453)
+% row:     errors 0
+% row:     count 6 `<XMTok font="caligraphic" role="UNKNOWN">`
+% row:     count 2 `<XMTok font="caligraphic bold" role="UNKNOWN">E</XMTok>`
+% row:     lacks `ℰ`
+% row:     lacks `font="bold"`
+% row:     count 1 `∞`
+\documentclass{article}
+\usepackage{amsmath}
+\begin{document}
+A ${\cal E}$ B {\boldmath${\cal E}$} C $\boldsymbol{\cal E}$ D $\mathbf{\cal E}$ E $\fam2 E$
+F ${\cal EF}$ G ${\cal V}(x)$ H $\mathchar"0231$
+\end{document}

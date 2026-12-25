@@ -1,0 +1,22 @@
+% mechanism: `FONT_FAMILY` (font.rs) lacks the families mathalpha.sty declares
+%   (px-math-ds, txcal, txscr, txfrak). px-math-ds is pxsyb: its capitals are blackboard, its other slots msbm's
+% witness: 2109.03678
+% oracle:  pdflatex 0 errors; Pxsyb R, "31 = ⊮ and "6B = ℸ; txbsy E, E; txmiaX g, txbmiaX g
+% engines: rust MAIN1453 = 0 errors, `\mathbb`, `\mathfrak` a plain upright letter, the bold ones `font="bold"`; perl = 5 errors (mathalpha is not read: undefined alphabets)
+% expect:  0 errors; the fonts of the twins amssymb `\mathbb`, `{\boldmath$\mathcal{E}$}`, `[frak=euler]` give today; the digit is no blackboard 1
+% status:  GREEN (MATHGLYPH; RED MAIN1453)
+% requires: mathalpha.sty
+% row:     errors 0
+% row:     has `<XMTok font="blackboard" role="UNKNOWN">R</XMTok>`
+% row:     has `⊮`
+% row:     has `ℸ`
+% row:     has `<XMTok font="caligraphic bold" role="UNKNOWN">E</XMTok>`
+% row:     has `<XMTok font="script bold" role="UNKNOWN">E</XMTok>`
+% row:     has `<XMTok font="fraktur" role="UNKNOWN">g</XMTok>`
+% row:     has `<XMTok font="fraktur bold" role="UNKNOWN">g</XMTok>`
+% row:     lacks `font="bold"`
+\documentclass{article}
+\usepackage[bb=px,cal=pxtx,scr=pxtx,frak=pxtx]{mathalpha}
+\begin{document}
+A $\mathbb{R}$ B $\mathbfcal{E}$ C $\mathbfscr{E}$ D $\mathfrak{g}$ $\mathbffrak{g}$ E $\mathbb{1}$ $\mathbb{k}$
+\end{document}

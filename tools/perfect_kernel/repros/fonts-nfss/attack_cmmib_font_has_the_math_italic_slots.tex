@@ -1,0 +1,25 @@
+% mechanism: FONT_FAMILY's `cmmib` (font.rs, "already in Perl") names the family "italic" and no encoding: a slot of cmmib10 is read in OT1 (α "0B is ﬀ,
+%   ξ "18 the cedilla), and a letter gets the unknown font "italic bold", which the page shows upright and light. `cmm` has OML
+% witness: 0801.4327 (`\hbox{\grbold \char24}`), hep-th9303128 (`\hbox{\bdi #1\/}`), hep-ph0310206, 1407.6061, astro-ph0104141, gr-qc9510045:
+%   44 of 154 papers with `\newfam` load cmmib
+% shape of: 0801.4327, hep-th9303128, astro-ph0104141
+% oracle:  pdflatex: A CMMIB10 xi; B CMMIB10 alpha; C CMMIB10 alpha, x; D CMMIB10 alpha
+% engines: rust MAIN1473 = 0 errors, "¸", ﬀ, ﬀ, `font="italic bold"` x, ﬀ; perl = 0 errors, the same: shared
+% expect:  the Greek letters, and x as `\bm{x}` gives it
+% status:  GREEN (MATHGLYPH; RED MAIN1473)
+% row:     errors 0
+% row:     has `ξ`
+% row:     lacks `¸`
+% row:     lacks `ﬀ`
+% row:     has `<XMTok font="bold italic" role="UNKNOWN">x</XMTok>`
+% row:     has `<XMTok font="bold italic" name="balpha" role="UNKNOWN">α</XMTok>`
+% row:     has `<XMTok font="bold italic" name="valpha" role="UNKNOWN">α</XMTok>`
+\documentclass{article}
+\font\tenmib=cmmib10 \font\sevenmib=cmmib7 \font\grbold=cmmib10 scaled\magstep1
+\newfam\mibfam \textfont\mibfam=\tenmib \scriptfont\mibfam=\sevenmib \def\bmit{\fam\mibfam\tenmib}
+\edef\hm{\ifcase\mibfam0\or1\or2\or3\or4\or5\or6\or7\or8\or9\fi}
+\mathchardef\balpha="0\hm 0B \mathchardef\valpha="710B
+\def\xxi{\hbox{\grbold \char24}}
+\begin{document}
+A $\xxi$ B $\balpha$ C ${\bmit\valpha}{\bmit x}$ D {\tenmib\char'013}
+\end{document}
