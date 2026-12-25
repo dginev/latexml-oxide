@@ -1,0 +1,14 @@
+% witness: 2110.03356 (LASTBOXROW; sibling: a spanned cell)
+% oracle:  pdflatex 0 `!`: "Row 41.66678pt, boxes 26.66673pt, 15.00005pt." (tex.web §808-809: a cell spanning two columns leaves an empty box of the second column's width after it)
+% engines: rust MAIN1453 0 errors: "Row 41.66678pt, boxes 41.66678pt, 0.0pt."; perl the same
+% expect:  0 errors; two boxes, of the two columns' widths
+% status:  GREEN (LASTBOX); RED on MAIN1453
+% row:     errors 0
+% row:     has `Row 41.66678pt, boxes 26.66673pt, 15.00005pt.`
+\documentclass{article}
+\begin{document}
+\setbox0\vbox{\halign{#&\quad#\cr aaa&bbb\cr \multispan2 wide\hfil\cr}}
+\setbox2\vbox{\unvcopy0\global\setbox5\lastbox}
+\setbox4\hbox{\unhcopy5\unskip\global\setbox6\lastbox\unskip\global\setbox7\lastbox}
+Row \the\wd5, boxes \the\wd6, \the\wd7.
+\end{document}

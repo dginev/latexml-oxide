@@ -1,0 +1,18 @@
+% mechanism: `\end{tabular}\setbox\pt\lastbox` (aastex.cls:970, deluxetable.sty:294, arxstspdf.cls:1820): a tabular is a
+%   `\vcenter`/`\vtop` around its `\halign`, so `\lastbox` takes all of it. The new rule is for a bare `\halign` only.
+% witness: 1201.6416
+% shape of: 1201.6416 0902.3369 1012.1551 0705.0114 1112.0840
+% oracle:  pdflatex 0 `!`: "Width 42.88893pt." and the table
+% engines: rust MAIN1473 "Width 42.8889pt." and the table
+% expect:  0 errors; the whole table, once
+% status:  CONTROL, GREEN (MAIN1473): must stay green
+% row:     errors 0
+% row:     has `Width 42.888`
+% row:     count 1 `<tabular`
+% row:     count 2 `<tr>`
+\documentclass{article}
+\newbox\pt
+\begin{document}
+\begin{center}\begin{tabular}{ll}a&b\\ccc&d\end{tabular}\setbox\pt\lastbox
+Width \the\wd\pt.\box\pt\end{center}
+\end{document}

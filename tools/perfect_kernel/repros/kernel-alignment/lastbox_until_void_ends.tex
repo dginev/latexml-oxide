@@ -1,0 +1,20 @@
+% witness: 1110.5305, 1704.02889, 1711.05309, 1912.08505, 2110.03356, 2308.12232, 2310.18618, 2501.01655, 2404.00655 (LASTBOXROW; qbordermatrix.sty:86-120)
+% oracle:  pdflatex 0 `!`: the text of the row, and the matrix in parentheses
+% engines: rust MAIN1453 Fatal:Timeout:Recursion "Infinite expansion loop: a window of 18 token(s)", no XML (the first `\lastbox` empties the box, box 1 stays void); perl 0 errors, "First row 0.0pt, 0.0pt; last column 0.0pt."
+% expect:  0 errors; the first row's height, the last column's width, the matrix whole
+% status:  GREEN (LASTBOX); RED on MAIN1453
+% row:     errors 0
+% row:     has `First row 6.94444pt, 35.91444pt; last column 15.97227pt.`
+% row:     has `text="Array[[a, b, c], [d, e, f]]"`
+\documentclass{article}
+\begin{document}
+\setbox0\vbox{\halign{$#$&&\quad$#$\cr a&b&c\cr d&e&f\cr}}
+\setbox3\vbox{\unvcopy0\global\setbox2\lastbox}
+\loop
+  \ifdim\ht3>0pt
+  \setbox3\vbox{\unvbox3 \loop\unkern\unskip\unpenalty\global\setbox1\lastbox\ifvoid1 \repeat}
+\repeat
+\setbox2\hbox{\unhcopy1 \loop\unkern\unskip\unpenalty\global\setbox4\lastbox\ifvoid4 \repeat}
+First row \the\ht1, \the\wd1; last column \the\wd4.
+$\left(\vcenter{\kern-\ht1\unvcopy0}\right)$
+\end{document}

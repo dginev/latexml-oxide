@@ -619,6 +619,47 @@
     <xsl:apply-templates select="." mode="base-styling"/>
   </xsl:template>
 
+  <!-- (latexml-oxide) an \hbox never breaks its line: one set 0pt wide (\llap, \rlap, \makebox[0pt], \hbox to0pt)
+       says nowrap, and so does each paragraph in it, whose class both stylesheets set normal; a box in it that TeX set
+       at a measure (\parbox, minipage, p{}) breaks its lines there. Inline, so that it holds under every stylesheet
+       (0705.0608, 1705.10408 and 1807.01378's dotted {BMAT} lines; 2011.08062's Fig. 3). -->
+  <xsl:variable name="ZERO_WIDTH_BOXES" select="boolean(//*[@width='0.0pt'])"/>
+
+  <xsl:template match="ltx:text[@width='0.0pt'] | ltx:inline-block[@width='0.0pt'][not(@vattach)]
+                       | ltx:p[@width='0.0pt'][not(@vattach)]" mode="styling">
+    <xsl:apply-templates select="." mode="base-styling"/>
+    <xsl:call-template name="add_white_space">
+      <xsl:with-param name="value" select="'nowrap'"/>
+    </xsl:call-template>
+  </xsl:template>
+
+  <xsl:template match="ltx:*[@width][@vattach] | ltx:td[@width]" mode="styling">
+    <xsl:apply-templates select="." mode="base-styling"/>
+    <xsl:if test="$ZERO_WIDTH_BOXES and ancestor::*[@width='0.0pt']">
+      <xsl:call-template name="add_white_space">
+        <xsl:with-param name="value" select="'normal'"/>
+      </xsl:call-template>
+    </xsl:if>
+  </xsl:template>
+
+  <!-- (the nearest box around it that says how wide its lines are is 0pt wide; a note's lines are its own) -->
+  <xsl:template match="ltx:p[not(@width)]" mode="styling">
+    <xsl:apply-templates select="." mode="base-styling"/>
+    <xsl:if test="$ZERO_WIDTH_BOXES and ancestor::*[@width='0.0pt' or self::ltx:note or (@width and not(self::ltx:text))][1]
+                                        [@width='0.0pt'][not(@vattach)]">
+      <xsl:call-template name="add_white_space">
+        <xsl:with-param name="value" select="'nowrap'"/>
+      </xsl:call-template>
+    </xsl:if>
+  </xsl:template>
+
+  <xsl:template name="add_white_space">
+    <xsl:param name="value"/>
+    <xsl:if test="not(contains(@cssstyle,'white-space:'))">
+      <xsl:value-of select="concat('white-space:',$value,';')"/>
+    </xsl:if>
+  </xsl:template>
+
   <xsl:template match="*" mode="base-styling">
     <xsl:if test="@fontsize">
       <xsl:value-of select="concat('font-size:',@fontsize,';')"/>

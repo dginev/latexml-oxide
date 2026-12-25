@@ -425,6 +425,11 @@ LoadDefinitions!({
         }
       }
       Info!("ignored", "special", s!("Unrecognized TeX Special: {arg}"));
+      // It prints nothing, but is an item of the list (tex.web §1354): `\unskip` after it finds no glue.
+      if !lookup_bool_sym(pin!("IN_MATH")) {
+        let props = stored_map!("isEmpty" => true, "isWhatsit" => true);
+        return Ok(vec![Digested::from(Tbox::new(pin!(""), None, None, Invocation!(T_CS!("\\special"), vec![Some(arg)]), props))]);
+      }
     }
   });
   // A tpic special, acting where it is shipped out: absorbed, it changes the driver's pen, path or shade, or draws the

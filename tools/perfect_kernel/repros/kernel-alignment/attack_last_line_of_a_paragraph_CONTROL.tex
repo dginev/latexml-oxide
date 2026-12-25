@@ -1,0 +1,19 @@
+% mechanism: the caption code of nlaauth.cls:339, smjour.cls, ametsoc.cls: `\unvbox0 \setbox1=\lastbox` takes the last LINE of a
+%   paragraph to centre it. No alignment is there; the words must all stay.
+% witness: 0910.0487
+% shape of: 0910.0487 0907.2876 1301.6898 1809.10801 2310.06045
+% oracle:  pdflatex 0 `!`: the caption in lines, the last one centred
+% engines: rust MAIN1473 every word
+% expect:  0 errors; the whole text, once
+% status:  CONTROL, GREEN (MAIN1473): must stay green
+% row:     errors 0
+% row:     count 1 `A caption that is long enough`
+% row:     count 1 `its last line is short.`
+\documentclass{article}
+\begin{document}
+\setbox0=\vbox{\small Fig 1. A caption that is long enough to be broken over more than one line of the text block, so that its last line is short.}
+\setbox0=\vbox{\unvbox0 \setbox1=\lastbox \setbox1=\hbox to \hsize{\hfill\unhbox1\hfill}\box1}
+\box0
+
+After.
+\end{document}

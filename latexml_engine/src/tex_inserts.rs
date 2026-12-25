@@ -169,6 +169,8 @@ LoadDefinitions!({
             },
             _ => (vec![stuff.clone()], None, [None; 3]),
           };
+        // (an `\halign`'s rows are items of the list, §812)
+        let items: Vec<Digested> = items.into_iter().flat_map(split_rows).collect();
         // A vertical kern is vertical space too, but only glue is a breakpoint after material (§973).
         let glue = |item: &Digested| {
           item.get_property_bool("isVerticalSpace") && !item.get_property_bool("isKern")
@@ -325,6 +327,7 @@ LoadDefinitions!({
           }
           rest.push(item);
         }
+        let (split_off, rest) = (join_rows(split_off), join_rows(rest));
         if rest.is_empty() {
           assign_value(&box_key, Stored::None, Some(Scope::InPlace));
         } else {

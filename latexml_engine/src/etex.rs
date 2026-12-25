@@ -14,6 +14,8 @@ use latexml_core::common::{
 
 use crate::prelude::*;
 
+mod last_node;
+
 /// Resolve a FontDef token to an Rc<Font>: look up fontinfo via definition CS name, fall back to
 /// current font. Perl: `$font = $STATE->lookupValue('font')->merge(%$fontinfo);`
 fn fontchar_lookup_font(font_tok: &Token) -> Option<Rc<Font>> {
@@ -266,7 +268,10 @@ LoadDefinitions!({
 
   DefRegister!("\\currentgrouptype", Number!(0), readonly => true);
 
-  DefRegister!("\\lastnodetype", Number::new(0));
+  // Perl keeps it 0 (eTeX.pool.ltxml:80), so a loop that empties a list with it never ended (algcom.sty:55-108,
+  // 1703.08658).
+  DefRegister!("\\lastnodetype", Number::new(0), readonly => true,
+    getter => { Number::new(last_node::last_node_type()) });
 
   // \fontcharht / \fontcharwd / \fontchardp / \fontcharic — Perl L86-113
   // The font is a `<font>` (etex_man "\fontcharwd"), read by tex.web §577 `scan_font_ident` as `FontToken` reads it:
@@ -486,7 +491,7 @@ LoadDefinitions!({
   // 3.6 Additional Registers and Marks — Perl L221-226
   // Its text is eTeX's `scan_toks(false, true)`, as `\mark`'s (Perl reads a
   // `GeneralText`, eTeX.pool.ltxml:221).
-  def_primitive_noop("\\marks Number XGeneralText")?;
+  def_mark("\\marks Number XGeneralText")?;
   def_macro_noop("\\topmarks Number")?;
   def_macro_noop("\\firstmarks Number")?;
   def_macro_noop("\\botmarks Number")?;

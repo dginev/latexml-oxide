@@ -534,7 +534,7 @@ Table~\ref{t1}.
 
 /// A captioned box beside other content in a transform (`\scalebox{…}{minipage \hfill minipage}`, 2605.06364) keeps
 /// Perl's container: its caption is not hoisted, since the hoist moves the insertion point and the next panel would
-/// leave the transform; both panels stay inside, in order.
+/// leave the transform; both panels stay inside, in order. 324.6pt is pdflatex's 324.57pt: the `\hfill` has no width.
 #[test]
 fn captioned_box_beside_other_content_in_a_transform_stays_inside() {
   let xml = convert_clean(
@@ -559,7 +559,7 @@ A drawing.
     "figure",
     &[r#"placement="h""#],
     r#"<figure placement="h" xml:id="fig1">
-    <inline-block depth="13.1pt" height="18.0pt" width="327.8pt" xscale="0.98" xtranslate="-3.3pt" yscale="0.98" ytranslate="0.3pt" xml:id="fig1.1">
+    <inline-block depth="13.1pt" height="18.0pt" width="324.6pt" xscale="0.98" xtranslate="-3.3pt" yscale="0.98" ytranslate="0.3pt" xml:id="fig1.1">
       <figure class="ltx_minipage" inlist="lof" labels="LABEL:fig:a" vattach="middle" width="165.6pt" xml:id="S0.F1">
         <tags>
           <tag>Figure 1</tag>

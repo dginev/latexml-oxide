@@ -3,7 +3,7 @@
 //! `ltx:p`, the table left the `\vphantom` it was copied into, and the box capture around it closed out of order —
 //! easytable/easybmat's `\@easy@buildbox` peel, reached since 68q's `\unvbox` splice (34adb486865): ~250 arXiv papers
 //! (1705.10408, 2002.06044, 2109.00258, 2106.13444, 1710.10243).
-use latexml::util::test::{kpse_has, xml_element};
+use latexml::util::test::kpse_has;
 
 use super::{
   perfect_kernel_batch46::{convert, error_count, warning_count},
@@ -27,7 +27,7 @@ fn lastbox_halign_is_a_box() {
     &[
       para(
         "p1",
-        r##"<para xml:id="p1"><p>[h]<inline-block vattach="bottom"><p><text class="ltx_phantom ltx_vphantom"><tabular><tr><td align="left" class="ltx_nopad_l ltx_nopad_r">a</td></tr></tabular></text></p></inline-block>One.</p></para>"##,
+        r##"<para xml:id="p1"><p>[h]<inline-block><p><text class="ltx_phantom ltx_vphantom"><tabular vattach="bottom"><tr><td align="left" class="ltx_nopad_l ltx_nopad_r">a</td></tr></tabular></text></p></inline-block>One.</p></para>"##,
       ),
       para(
         "p2",
@@ -35,7 +35,7 @@ fn lastbox_halign_is_a_box() {
       ),
       para(
         "p3",
-        r##"<para vattach="bottom" xml:id="p3"><p><text font="bold">x<tabular vattach="bottom"><tr><td align="left" class="ltx_nopad_l ltx_nopad_r"><text font="medium">c</text></td></tr></tabular></text></p></para>"##,
+        r##"<para class="ltx_noindent" vattach="bottom" xml:id="p3"><p><text font="bold">x<tabular vattach="bottom"><tr><td align="left" class="ltx_nopad_l ltx_nopad_r"><text font="medium">c</text></td></tr></tabular></text></p></para>"##,
       ),
       para("p4", r##"<para xml:id="p4"><p>Three.</p></para>"##),
       para(
@@ -52,7 +52,8 @@ fn lastbox_halign_is_a_box() {
 }
 
 /// package-bindings/easytable_easybmat_lastbox_peel: the real packages (the witnesses' shapes, a `{TAB}` and a
-/// `{BMAT}` in math): each table once in its cell's `\vphantom` (hidden, whole) and once shown, in order.
+/// `{BMAT}` in math), which take the `\halign` apart with `\lastbox` and set every cell as a box of its own
+/// (easy.sty:330-365): each cell once in its `\vphantom` (hidden) and once shown, in order, in no table of ours.
 #[test]
 fn easytable_easybmat_lastbox_peel() {
   if !kpse_has("easytable.sty") || !kpse_has("easybmat.sty") {
@@ -66,61 +67,26 @@ fn easytable_easybmat_lastbox_peel() {
     true,
   );
   assert_eq!((error_count(&log), warning_count(&log)), (0, 0), "{log}");
-  // the ids aside: the elements compared are the tables and their cells
-  let mut xml = xml;
-  while let Some(at) = xml.find(r#" xml:id=""#) {
-    let end = xml[at + 9..].find('"').map_or(xml.len(), |e| at + 10 + e);
-    xml.replace_range(at..end, "");
-  }
-  let cell = r##"<td align="left" class="ltx_nopad_l ltx_nopad_r">"##;
-  let math = |x: &str| {
-    format!(
-      r##"{cell}<Math mode="inline" tex="\displaystyle{{{x}}}" text="{x}"><XMath><XMTok font="italic" role="UNKNOWN">{x}</XMTok></XMath></Math></td>"##
-    )
-  };
-  let phantoms: Vec<String> = xml
-    .match_indices(r##"<text class="ltx_phantom ltx_vphantom""##)
-    .filter_map(|(at, _)| {
-      xml_element(&xml[at..], "text", &[
-        r##"class="ltx_phantom ltx_vphantom""##,
-      ])
-    })
-    .collect();
-  assert_eq!(
-    phantoms,
-    [
-      format!(
-        r##"<text class="ltx_phantom ltx_vphantom"><tabular vattach="bottom"><tr>{cell}a</td>{cell}b</td></tr><tr>{cell}c</td>{cell}d</td></tr></tabular></text>"##
-      ),
-      format!(
-        r##"<text class="ltx_phantom ltx_vphantom"><tabular vattach="bottom"><tr>{}{}</tr><tr>{}{}</tr></tabular></text>"##,
-        math("e"),
-        math("f"),
-        math("g"),
-        math("h")
-      ),
-    ],
-    "{xml}"
-  );
-  // every cell in document order: the phantom's table, then the shown one
-  let cells: Vec<&str> = xml
-    .split("<td ")
+  let hidden: Vec<String> = xml
+    .split(r##"<text class="ltx_phantom ltx_vphantom""##)
     .skip(1)
-    .map(|td| {
-      let body = &td[td.find('>').map_or(0, |i| i + 1)..];
-      match body.find(r#" text=""#) {
-        Some(at) if body.trim_start().starts_with("<Math") => {
-          body[at + 7..].split('"').next().unwrap_or("")
+    .map(|cell| {
+      let body = &cell[cell.find('>').map_or(0, |at| at + 1)..];
+      let end = body.find("</text>").unwrap_or(body.len());
+      let (hidden, after) = (&body[..end], &body[(end + 7).min(body.len())..]);
+      let text = |cell: &str| match cell.split_once(r#" text=""#) {
+        Some((_, math)) if cell.trim_start().starts_with("<Math") => {
+          math.split('"').next().unwrap_or("").to_string()
         },
-        _ => body.split('<').next().unwrap_or("").trim(),
-      }
+        _ => cell.split('<').next().unwrap_or("").trim().to_string(),
+      };
+      format!("{} {}", text(hidden), text(after))
     })
     .collect();
   assert_eq!(
-    cells,
-    [
-      "a", "b", "c", "d", "a", "b", "c", "d", "e", "f", "g", "h", "e", "f", "g", "h"
-    ],
+    hidden,
+    ["a a", "b b", "c c", "d d", "e e", "f f", "g g", "h h"],
     "{xml}"
   );
+  assert_eq!(xml.matches("<tabular").count(), 0, "{xml}");
 }

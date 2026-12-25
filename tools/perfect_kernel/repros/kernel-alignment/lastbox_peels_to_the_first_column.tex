@@ -1,0 +1,18 @@
+% witness: 2110.03356 (LASTBOXROW; kbordermatrix.sty, the loop that measures the first column)
+% oracle:  pdflatex 0 `!`: "First column 15.00005pt." and the matrix in brackets
+% engines: rust MAIN1453 0 errors: "First column 49.44453pt." (the whole table); perl 0 errors, "First column 0.0pt."
+% expect:  0 errors; the first column's width; the matrix whole
+% status:  GREEN (LASTBOX); RED on MAIN1453
+% row:     errors 0
+% row:     has `First column 15.00005pt.`
+% row:     has `text="delimited-[]@(Array[[[aaa], [b], [cc]], [[d], [e], [f]]])"`
+\documentclass{article}
+\begin{document}
+\setbox0\vbox{\halign{#&&\quad#\cr aaa&b&cc\cr d&e&f\cr}}
+\setbox2\vbox{\unvcopy0\global\setbox5\lastbox}
+\loop
+  \setbox2\hbox{\unhbox5 \unskip\global\setbox3\lastbox}
+\ifhbox3 \global\setbox5\box2 \global\setbox1\box3 \repeat
+First column \the\wd1.
+$\left[\vcenter{\vbox{\unvbox0}}\right]$
+\end{document}

@@ -1,0 +1,18 @@
+% witness: 1703.08658 (algcom.sty:55-108 empties a vertical list with it; endless)
+% oracle:  pdflatex 0 `!`, 1 page: "V: -1 1 -1 11 -1 13 -1 12 -1 2 3. H: -1 0 11 10 9." (etex.ch, `last_node_type_code`: -1 for an empty list, else the node's type + 1)
+% engines: rust MAIN1502 0 errors, every number is 0 (etex.rs:269); perl the same (eTeX.pool.ltxml:80)
+% expect:  0 errors; TeX's numbers
+% status:  GREEN (LASTBOX); RED on MAIN1502
+% row:     errors 0
+% row:     has `V: -1 1 -1 11 -1 13 -1 12 -1 2 3.`
+% row:     has `H: -1 0 11 10 9.`
+\documentclass{article}
+\def\T{\xdef\all{\all\space\the\lastnodetype}}
+\begin{document}
+\gdef\all{V:}
+\setbox5\vbox{\T\hbox{a}\T\setbox6\lastbox\T\vskip1pt\T\unskip\T\penalty5 \T\unpenalty\T
+ \kern5pt \T\unkern\T\vbox{a}\T\setbox6\lastbox\hrule\T}
+\all. \gdef\all{H:}
+\setbox5\hbox{\T a\T\ \T$x$\T\special{x}\T}
+\all.
+\end{document}

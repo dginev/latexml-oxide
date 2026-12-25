@@ -1,0 +1,22 @@
+% mechanism: an `\hbox` never breaks its line; one 0pt wide says so in its style (LaTeXML-common.xsl), and each paragraph in it, but
+%   a box TeX set at a measure (minipage, p{}, a `\vbox` of text at its `\hsize`) breaks its lines there
+% witness: 0705.0608 (A.1), 1705.10408 (32), 1807.01378 Ex1 (easybmat's dotted lines, one dot a line in Chrome); 2011.08062 Fig. 3
+% oracle:  pdflatex 0 `!`: the dots on one line; the minipage and the `\vbox` on lines of 60pt
+% engines: rust MAIN1565 no `nowrap`; perl not run
+% expect:  0 errors; in the HTML `white-space:nowrap` on the boxes of 0pt, `normal` on the measured boxes in them, neither on the
+%   paragraphs of a note whose mark stands in such a box
+% status:  GREEN (LASTBOX, the HTML guard `zero_width_boxes_never_break`); RED on MAIN1565
+% row:     errors 0
+% row:     has `<inline-logical-block vattach="bottom" width="60.0pt"`
+\documentclass{article}
+\def\dotline{\vrule width1pt height1pt\kern2pt\vrule width1pt height1pt}
+\begin{document}
+$\hbox to0pt{\vbox{\hbox{\dotline}\hbox{\dotline}}\hss}x\hbox to0pt{ab cd\hss}$
+\llap{a label }b
+\makebox[0pt]{\begin{minipage}{60pt}some words\end{minipage}}
+\makebox[0pt][l]{\begin{tabular}{p{40pt}l}some words & c d\end{tabular}}
+\rlap{\vbox{\hsize60pt\noindent some more words\par}}
+\hbox to20pt{e f\hss}\parbox{0pt}{g h}
+
+x\rlap{\footnote{A note\begin{quote}with a quote\end{quote}and more words}}
+\end{document}

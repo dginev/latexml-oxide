@@ -23,6 +23,8 @@
 // keep in until code is completed.
 pub mod cell;
 mod column_space;
+mod halign;
+pub use halign::{RowItem, TAKEN_AS_BOX, join_rows, split_last_row, split_rows};
 mod normalize;
 pub use normalize::holds_preserved_box;
 mod row_glue;
@@ -166,7 +168,7 @@ pub struct Alignment {
   in_tabular_head:   bool,
   is_math:           bool,
   is_normalized:     bool,
-  /// True for \halign templates
+  /// The `\halign` primitive's own alignment, whose rows TeX leaves on the list around it (`alignment/halign.rs`)
   pub is_halign:     bool,
   current_column:    usize,
   /// The open cell's `alignmentStartColumn` and `IN_MATH` as its frame holds them, which a cell's end reads there
@@ -190,6 +192,15 @@ pub struct Alignment {
   cached_height:     Option<Dimension>,
   cached_depth:      Option<Dimension>,
   column_widths:     Vec<Dimension>,
+  /// A bare `\halign`'s columns, once normalized.
+  columns:           halign::Columns,
+  /// Its rows as the vertical list has them, once normalized, and where the source of each row read ends in `reversion`.
+  list_rows:         Vec<halign::ListRow>,
+  source_ends:       Vec<usize>,
+  /// Some of an `\halign`'s rows, apart from the others ([`split_last_row`]).
+  is_piece:          bool,
+  /// A `\valign`, its lines turned into columns ([`Self::transpose`]).
+  is_valign:         bool,
   row_heights:       Vec<Dimension>,
   row_depths:        Vec<Dimension>,
   /// How the rows stand on the vertical list, set where the alignment starts.
@@ -260,6 +271,11 @@ impl Alignment {
       xml_attributes,
       rows: VecDeque::new(),
       column_widths: Vec::new(),
+      columns: halign::Columns::default(),
+      list_rows: Vec::new(),
+      source_ends: Vec::new(),
+      is_piece: false,
+      is_valign: false,
       row_heights: Vec::new(),
       row_depths: Vec::new(),
       row_glue: RowGlue::default(),
@@ -346,6 +362,7 @@ impl Alignment {
   /// covers rows. A column shorter than the longest ends in empty cells; the material a `\noalign` put between
   /// columns opens the first row.
   pub fn transpose(&mut self) {
+    self.is_valign = true;
     let columns: Vec<Row> = self.rows.drain(..).collect();
     let height = columns
       .iter()
@@ -682,6 +699,8 @@ impl Alignment {
   pub fn revert(&self) -> Result<Tokens> { Ok(self.reversion.clone().unwrap_or_default()) }
 
   pub fn set_reversion(&mut self, rev: Tokens) { self.reversion = Some(rev); }
+  /// The source of the row just ended ends `end` tokens into the reversion.
+  pub fn note_row_source(&mut self, end: usize) { self.source_ends.resize(self.rows.len(), end); }
   pub fn set_content_reversion(&mut self, rev: Tokens) { self.content_reversion = Some(rev); }
 
   //%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%

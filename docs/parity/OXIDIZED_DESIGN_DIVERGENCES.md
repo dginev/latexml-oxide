@@ -20992,6 +20992,10 @@ and Perl's `<sectional-block class="ltx_minipage">` drops it too (TeX_Box.pool.l
   `inline-block`), where Perl writes `height:<h+d>` (or `<h>`) and, without a `yoffset`,
   `vertical-align:<-d>`. A `\raisebox{y}[h][d]` keeps its `position:relative; bottom:<y>`; a plain `\raisebox{y}` its
   `vertical-align:<y>`. `innerheight`/`innerdepth` stay unwritten, as in Perl.
+- a box 0pt wide (`\llap`, `\rlap`, `\makebox[0pt]`, `\hbox to0pt`; in a formula its `mpadded`) also says
+  `white-space:nowrap`, and so does each paragraph in it, for an `\hbox` never breaks its line; a box in it set at a
+  measure (`minipage`, `\parbox`, `p{}`, a `\vbox` of text) says `normal` (LASTBOX: easybmat's dotted lines, one dot a
+  line in Chrome: 0705.0608, 1705.10408, 1807.01378; 2011.08062's caption). Guard `zero_width_boxes_never_break`.
 - Not boxes, so `width:`/`height:` stay: `ltx:rule` (its ink, as an image's size) and MathML's `mspace`/`mpadded`
   (MathML's own attributes). Graphics (`imagewidth`), a picture drawn as SVG, and `--ltx-panel-width` never reach `base-styling`'s
   width.

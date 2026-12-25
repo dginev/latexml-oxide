@@ -1,0 +1,12 @@
+% witness: none (LASTBOXROW, sibling found on the way: the width of the whole that the parts must sum to)
+% oracle:  pdflatex 0 `!`: "Width 35.5556pt." (the `\tabskip` before the first column and after each column: 3 x 5pt)
+% engines: rust MAIN1453 0 errors: "Width 30.5556pt." (2 x 5pt); perl the same
+% expect:  0 errors; TeX's width
+% status:  GREEN (LASTBOX); RED on MAIN1453
+% row:     errors 0
+% row:     has `Width 35.5556pt.`
+\documentclass{article}
+\begin{document}
+\setbox0\vbox{\tabskip=5pt\halign{#&#\cr ab&cd\cr}}
+Width \the\wd0.
+\end{document}

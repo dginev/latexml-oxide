@@ -1,0 +1,15 @@
+% mechanism: `\valign` is the same routine turned round (tex.web §775, §799): in an hbox it leaves one vbox per COLUMN, and
+%   `\lastbox` takes the last column. Our alignment test covers `\valign` too, with rows and columns exchanged.
+% witness: synthetic (neighbour of 2110.03356)
+% shape of: 2110.03356
+% oracle:  pdflatex 0 `!`: "Column 26.97229pt, rest 23.88896pt."
+% engines: rust MAIN1473 0 errors: "Column 50.86125pt, rest 0.0pt."
+% expect:  0 errors; the last column alone
+% status:  GREEN (LASTBOX); RED on MAIN1473
+% row:     errors 0
+% row:     has `Column 26.97229pt, rest 23.88896pt.`
+\documentclass{article}
+\begin{document}
+\setbox0\hbox{\valign{#\cr\hbox{alpha}\cr\hbox{bravo!}\cr}\global\setbox1\lastbox}
+Column \the\wd1, rest \the\wd0.
+\end{document}

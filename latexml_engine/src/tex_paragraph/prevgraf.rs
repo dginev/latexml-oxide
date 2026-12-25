@@ -60,7 +60,7 @@ fn lines_of(paragraph: &[Digested]) -> Result<i64> {
 /// At a `\par` (its material on the list): keeps the paragraph it ends, a display's text before and after it included.
 /// One that ends in what LaTeXML lists by itself (a table, a `\parbox`, a footnote) is a line, a null one none (§1096).
 pub(super) fn note_paragraph_end(was_in_paragraph: bool, holds_something: bool) {
-  let paragraph = with_box_list(|list| {
+  let mut paragraph = with_box_list(|list| {
     let mut paragraph: Vec<Digested> = Vec::new();
     // Backwards: the paragraph's text, or a display, which its text and the `\par` LaTeXML sets before it precede.
     for item in list.iter().rev() {
@@ -75,6 +75,14 @@ pub(super) fn note_paragraph_end(was_in_paragraph: bool, holds_something: bool) 
     paragraph
   });
   if !paragraph.is_empty() {
+    // (how much wider a line may be set, tex.web §851: `\rightskip0pt minus\maxdimen` makes any text one)
+    let minus = |skip| lookup_glue(skip).and_then(|glue| glue.minus).unwrap_or(0);
+    let shrink = minus("\\leftskip").saturating_add(minus("\\rightskip"));
+    if shrink > 0 {
+      for item in &mut paragraph {
+        item.set_property("shrink", Dimension::new(shrink));
+      }
+    }
     set_prevgraf(Stored::VecDigested(paragraph));
   } else if was_in_paragraph {
     set_prevgraf(Stored::Number(Number::new(i64::from(holds_something))));

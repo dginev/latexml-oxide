@@ -2127,12 +2127,23 @@ impl Font {
     // breaks a paragraph repacks the outer paragraph at digestion — see
     // `tex_box.rs` `{` primitive R2 / OXIDIZED_DESIGN #100 — so no run of loose
     // characters ever reaches here to be mis-counted one-line-per-glyph.)
-    let no_interline_item = || VListItem {
-      kind: VListKind::NoInterline,
-      ..VListItem::skip(0)
-    };
+    let no_interline_item = || VListItem::prevdepth(None);
     let mut no_interline = false;
+    let mut above_splices: Vec<Option<i64>> = Vec::new();
     for bx in boxes {
+      // The list `\unvbox` put in stands as it was: no glue above its first box, and `\prevdepth` below it is the one
+      // above it (tex.web §1110 `unpackage`, no `append_to_vlist`).
+      if let Some(begins) = splice_begins(bx) {
+        if !begins {
+          lines.push(VListItem::prevdepth(above_splices.pop().flatten()));
+        } else {
+          above_splices.push(vlist::prevdepth(lines));
+          if !lines.is_empty() {
+            lines.push(no_interline_item());
+          }
+        }
+        continue;
+      }
       if no_interline {
         lines.push(no_interline_item());
       }
@@ -2252,10 +2263,13 @@ impl Font {
   /// The lines of a finished paragraph (`\prevgraf`), estimated: each stretch between forced breaks takes its natural
   /// width over the paragraph's, a last line of under an eighth being squeezed into the others (their glue shrinks).
   pub fn paragraph_line_count(paragraph: &Digested) -> Result<i64> {
-    let width = match paragraph.get_property("width").as_deref() {
-      Some(Stored::Dimension(d)) => d.value_of().max(UNITY),
-      _ => i64::MAX,
+    let size = |key| match paragraph.get_property(key).as_deref() {
+      Some(Stored::Dimension(d)) => Some(d.value_of()),
+      _ => None,
     };
+    let width = size("width").map_or(i64::MAX, |width| {
+      width.max(UNITY) + size("shrink").unwrap_or(0)
+    });
     let font = paragraph
       .get_font()?
       .unwrap_or_else(|| Rc::new(Font::text_default()));
@@ -2610,6 +2624,17 @@ const BREAK_SKIP_SPACE: f64 = -2.0;
 
 /// The mark `\nointerlineskip` leaves on the box above it (or in a box of its own): a list records no `\prevdepth`.
 pub const NO_INTERLINE_SKIP: &str = "no_interline_skip";
+
+/// Whether `bx` begins or ends a list `\unvbox` put in (`\lx@splice@begin`, `\lx@splice@end`), if it does either.
+fn splice_begins(bx: &Digested) -> Option<bool> {
+  let DigestedData::Whatsit(mark) = bx.data() else {
+    return None;
+  };
+  let mark = mark.try_borrow().ok()?;
+  mark
+    .has_property("lx@splice")
+    .then(|| mark.get_property_bool("lx@splice@begins"))
+}
 
 /// The rows of `alignment` when an `\halign` made it, with its width.
 fn halign_rows(alignment: &Digested) -> Option<(i64, Vec<VListItem>)> {
