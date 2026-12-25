@@ -32,7 +32,13 @@ pub use latexml_core::{
   },
   binding::{
     counter::dialect::*,
-    def::{dialect::*, traits::*},
+    def::{
+      dialect::*,
+      macro_environment::{
+        def_macro_environment, environment_end, environment_start, lock_against_files, unlock,
+      },
+      traits::*,
+    },
   },
   common::{
     LabelMappingHook, arena,

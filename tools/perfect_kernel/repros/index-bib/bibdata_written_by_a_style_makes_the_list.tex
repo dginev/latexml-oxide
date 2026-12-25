@@ -1,0 +1,22 @@
+% mechanism: a style's list command under a name of its own, with LaTeX 2.09's `\@input` (abntex2cite.sty:375 the same)
+% oracle:  pdflatex 0 `!`; "[1] Jane Doe" after BibTeX
+% expect:  our list from the `.bib`
+% status:  RED (MAIN1604: no list) -> GREEN
+% guard: the rows below (OXIDIZED_DESIGN_DIVERGENCES #1589)
+% row:     errors 0
+% row:     count 1 `<bibliography `
+% row:     has `files="authorlockbibs"`
+\begin{filecontents*}[overwrite]{authorlockbibs.bib}
+@article{k1, author={Doe, Jane}, title={A title}, journal={J}, year={2001}}
+\end{filecontents*}
+\begin{filecontents*}[overwrite]{authorlockbibs.sty}
+\ProvidesPackage{authorlockbibs}
+\newcommand{\printrefs}[1]{\immediate\write\@auxout{\string\bibdata{#1}}\@input{\jobname.bbl}}
+\end{filecontents*}
+\documentclass{article}
+\usepackage{authorlockbibs}
+\begin{document}
+Text \cite{k1}.
+\bibliographystyle{plain}
+\printrefs{authorlockbibs}
+\end{document}

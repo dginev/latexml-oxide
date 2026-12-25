@@ -1,0 +1,19 @@
+% witness: 2303.17754, 1812.05217 (a saved `\align` with text around it)
+% oracle:  pdflatex 0 `!`
+% expect:  the wrapper's text and the numbered rows
+% status:  RED (MAIN1598: the wrapper's text lost) -> GREEN (AUTHORLOCK)
+% guard: the rows below (OXIDIZED_DESIGN_DIVERGENCES #1589)
+% row:     errors 0
+% row:     count 1 `Left.`
+% row:     count 1 `Pre.`
+% row:     count 1 `Post.`
+% row:     count 1 `<tag>(3)</tag>`
+\documentclass{article}
+\usepackage{amsmath}
+\let\oldalign\align \let\oldendalign\endalign
+\begin{document}
+{\def\align{Left.\oldalign}
+\begin{align} a&=b\\ c&=d \end{align}}
+\renewenvironment{align}{Pre.\oldalign}{\oldendalign Post.}
+\begin{align} e&=f \end{align}
+\end{document}

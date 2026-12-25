@@ -1574,8 +1574,7 @@ pub(crate) fn load() -> Result<()> {
     // (a paper's longtable copy keeps its own `{longtable}`: `state::copy_provides_environment_yields`)
     let definable = definable || copy_provides_environment_yields(&name_cs);
     if !definable {
-      let is_locked = lock_holds_against(&s!("\\{name}"), || opt.as_ref().is_some_and(|d| !d.is_empty())) ||
-       lookup_bool(&s!("\\begin{{{}}}:locked",name));
+      let is_locked = environment_lock_holds_against(&name, || opt.as_ref().is_some_and(|d| !d.is_empty()));
       if !is_locked {
         let message = s!("Ignoring redefinition (\\newenvironment) of Environment {:?}", name);
         Info!("ignore", name, message);
@@ -1616,8 +1615,7 @@ pub(crate) fn load() -> Result<()> {
   sub[(name, nargs, opt, begin, end)] {
     let (star, protected) = declared_prefix()?;
     let name = Expand!(name).to_string();
-    let held = (lock_holds_against(&s!("\\{name}"), || opt.as_ref().is_some_and(|d| !d.is_empty())) ||
-       lookup_bool(&s!("\\begin{{{}}}:locked",name)))
+    let held = environment_lock_holds_against(&name, || opt.as_ref().is_some_and(|d| !d.is_empty()))
       && !document_redefines_guess(&T_CS!(s!("\\begin{{{name}}}")));
     // Before the class declaration the definitions go through, the bindings back at it (`state::lock_waits_for_class`):
     // the end half is kept aside with the begin half, whatever its own lock (`\endabstract`'s holds against files only).

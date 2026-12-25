@@ -9,7 +9,7 @@ use crate::{
   common::{arena, store::Stored},
   gullet::unread_after_current_file,
   state::{
-    Scope, assign_meaning, assign_value, lookup_bool, lookup_bool_sym, lookup_meaning,
+    LOCK_MARKS, Scope, assign_meaning, assign_value, lookup_bool, lookup_bool_sym, lookup_meaning,
     lookup_tokens, x_equals,
   },
   token::Token,
@@ -37,14 +37,11 @@ fn global_let(to: &Token, from: &Token) {
   );
 }
 
-/// The locks a binding sets on a name (`state::is_name_locked`); the ones qualifying them read nothing without these.
-const LOCKS: [&str; 2] = [":locked", ":locked@files"];
-
 /// Moves the locks `from` carries to `to`, as the walk moves its meaning (probe-only: a name never locked interns
 /// nothing).
 fn move_locks(from: &Token, to: &Token) {
   let (from, to) = (from.to_string(), to.to_string());
-  for suffix in LOCKS {
+  for suffix in LOCK_MARKS {
     if let Some(key) = arena::get_suffixed(&from, suffix)
       && lookup_bool_sym(key)
     {

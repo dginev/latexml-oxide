@@ -1,0 +1,23 @@
+% witness: math9711210 (`\def\tag#1{\eqno(#1)}`), 0908.2840 (`\def\tag{{\tt VXX}}`)
+% mechanism: amsmath binds `\tag` in each of its displays (amsmath.sty:1566, 1822, 2563, 2799)
+% oracle:  pdflatex 0 `!`: "x=y [1]", "a=b (2)", "c=d (3)", "e=f (1)", "g=h (4)"
+% expect:  as pdflatex
+% status:  RED (MAIN1598: the [1] lost) -> GREEN (AUTHORLOCK)
+% guard: the rows below (OXIDIZED_DESIGN_DIVERGENCES #1589)
+% row:     errors 0
+% row:     count 1 `text="delimited-[]@(1)"`
+% row:     lacks `delimited-[]@(2)`
+% row:     count 1 `<tag>(1)</tag>`
+% row:     count 1 `<tag>(2)</tag>`
+% row:     count 1 `<tag>(3)</tag>`
+% row:     count 1 `<tag>(4)</tag>`
+\documentclass{article}
+\usepackage{amsmath}
+\def\tag#1{\eqno[#1]}
+\begin{document}
+$$ x=y \tag{1} $$
+\begin{equation} a=b \tag{2} \end{equation}
+\begin{align} c&=d\tag{3} \end{align}
+\begin{align} e&=f \end{align}
+\[ g=h \tag{4}\]
+\end{document}

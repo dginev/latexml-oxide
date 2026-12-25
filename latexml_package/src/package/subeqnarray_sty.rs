@@ -13,14 +13,12 @@ LoadDefinitions!({
   // plain display math, where every `&` was a stray alignment tab
   // (subeqnarray-sample: Rust 1, Perl 6; pdflatex clean).
   // Guard: `perfect_kernel_batch56::subeqnarray_aligns_with_subnumbers`.
-  DefMacro!("\\subeqnarray",
+  def_macro_environment("subeqnarray", "",
     "\\lx@equationgroup@subnumbering@begin\\@eqnarray@bindings\\@@eqnarray\
      \\@equationgroup@numbering{numbered=1,preset=1,deferretract=1,grouped=1,aligned=1}\
      \\lx@begin@alignment",
-    locked => true);
-  DefMacro!("\\endsubeqnarray",
     "\\cr\\lx@end@alignment\\end@eqnarray\\lx@equationgroup@subnumbering@end",
-    locked => true);
+    true)?;
 
   InputDefinitions!("subeqnarray", noltxml => true, extension => Some(Cow::Borrowed("sty")));
   // subeqnarray.sty:66-75 `\slabel{key}` names the row's subequation by writing `\newlabel{key}{{\thesubequation}…}`

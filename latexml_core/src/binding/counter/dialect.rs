@@ -2116,7 +2116,7 @@ pub fn begin_itemize(
     // document's own that still runs it stays (math9707202); another (1708.01912's triangle) would set no item here.
     let_i(&T_CS!("\\lx@current@item"), &itype_cs, None);
     let kernel = ["\\lx@current@item", "\\lx@item", "\\@item"].map(|name| T_CS!(name));
-    if !adds_to_native(&T_CS!("\\item"), &kernel.each_ref()) {
+    if !adds_to_native(&T_CS!("\\item"), &kernel, None) {
       let_i(&T_CS!("\\item"), &T_CS!("\\lx@item"), None);
     }
     if itype != "list" {

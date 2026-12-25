@@ -1,0 +1,21 @@
+% witness: astro-ph9306010, astro-ph9409023, hep-lat9207004 (`{equation}` as fleqn.clo writes it, a `\trivlist`)
+% oracle:  pdflatex 0 `!`: "x=y (1)", "Ref 1."
+% expect:  our equation: the `\trivlist` is no display
+% status:  CONTROL (green on MAIN1598 too)
+% guard: the rows below (OXIDIZED_DESIGN_DIVERGENCES #1589)
+% row:     errors 0
+% row:     count 1 `<equation `
+% row:     lacks `<itemize`
+\documentclass{article}
+\makeatletter
+\def\equation{\refstepcounter{equation}
+  \trivlist \item[]\leavevmode
+  \hbox to\linewidth\bgroup $
+  \displaystyle\hskip 2em}
+\def\endequation{$\hfil
+           \displaywidth\linewidth\@eqnnum\egroup \endtrivlist}
+\makeatother
+\begin{document}
+\begin{equation}\label{e} x=y \end{equation}
+Ref \ref{e}.
+\end{document}

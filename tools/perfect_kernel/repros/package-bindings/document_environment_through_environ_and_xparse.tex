@@ -1,0 +1,24 @@
+% mechanism: `\begin{X}` runs the document's environment where it reaches ours by a name `\csname` makes: environ.sty's
+%          `\csname env@X@process\endcsname`, ltcmd's `\environment X code` (latex.ltx:2092-2103), a saved `\csname oldalign*\endcsname`
+% oracle:  pdflatex 0 `!`: rows (1), (2), "Pre." (3), "Star."
+% expect:  as pdflatex
+% status:  RED (MAIN1598: 1 Error, a number and "Star." lost) -> GREEN (AUTHORLOCK)
+% guard: the rows below (OXIDIZED_DESIGN_DIVERGENCES #1589)
+% row:     errors 0
+% row:     count 1 `Pre.`
+% row:     count 1 `Star.`
+% row:     count 1 `<tag>(2)</tag>`
+% row:     count 1 `<tag>(3)</tag>`
+\documentclass{article}
+\usepackage{amsmath,environ,xparse}
+\RenewEnviron{equation}{\begin{align}\BODY\end{align}}
+\let\oldeqnarray\eqnarray \let\oldendeqnarray\endeqnarray
+\RenewDocumentEnvironment{eqnarray}{}{Pre.\oldeqnarray}{\oldendeqnarray}
+\expandafter\let\csname oldalign*\expandafter\endcsname\csname align*\endcsname
+\expandafter\let\csname oldendalign*\expandafter\endcsname\csname endalign*\endcsname
+\renewenvironment{align*}{Star.\csname oldalign*\endcsname}{\csname oldendalign*\endcsname}
+\begin{document}
+\begin{equation} a&=b\\ c&=d \end{equation}
+\begin{eqnarray} e&=&f \end{eqnarray}
+\begin{align*} g&=h \end{align*}
+\end{document}

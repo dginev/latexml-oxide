@@ -41,16 +41,18 @@ LoadDefinitions!({
   DefPrimitive!("\\lx@equations@yesnumber", {
     set_eqnarray_eqnsw(true);
   });
-  Let!("\\lx@equations@eqnarray", "\\eqnarray");
-  DefMacro!("\\eqnarray", "\\if@defeqnsw\\else\\lx@equations@unnumbered\\fi\\lx@equations@eqnarray");
+  Let!("\\lx@equations@eqnarray", environment_start("eqnarray"));
+  Let!("\\lx@equations@endeqnarray", environment_end("eqnarray"));
+  def_macro_environment("eqnarray", "",
+    "\\if@defeqnsw\\else\\lx@equations@unnumbered\\fi\\lx@equations@eqnarray", "\\lx@equations@endeqnarray", true)?;
+  def_macro_environment("eqnarray*", "",
+    "\\@defeqnswfalse\\lx@equations@unnumbered\\lx@equations@eqnarray", "\\lx@equations@endeqnarray", true)?;
   // equations.sty:140-152 `\yesnumber[<number>]` prints `(<number>)` and leaves the counter alone.
   DefMacro!("\\yesnumber", "\\@ifnextchar[{\\@yesnumber}{\\global\\@eqnswtrue\\lx@equations@yesnumber}");
   DefMacro!("\\@yesnumber[]",
     "\\global\\@eqnswtrue\\lx@equations@yesnumber\\lx@equation@settag{\\def\\theequation{#1}\\lx@make@reread@tags{equation}}");
   RawTeX!(
     r"\newif\if@defeqnsw \@defeqnswtrue
-\@namedef{eqnarray*}{\@defeqnswfalse\eqnarray}
-\@namedef{endeqnarray*}{\endeqnarray}
 
 \def\@@eqncr{\let\@tempa\relax\global\advance\@eqcnt by \@ne
     \ifcase\@eqcnt \def\@tempa{& & & &}\or \def\@tempa{& & &}\or

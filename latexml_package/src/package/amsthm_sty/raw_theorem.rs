@@ -77,7 +77,7 @@ fn begin_theorem_style() -> Result<()> {
   let name = tokens_of("\\thm@style").to_string();
   let style = kept_style(&name);
   // (as it stands now, for this declaration: changed in a group or put back, it is the next one's no more)
-  if !has_meaning(&T_CS!(s!("\\lx@env@bare@begin@th@{name}"))) {
+  if !is_theorem(&s!("th@{name}")) {
     keep_style(&name, None);
   }
   let (thmhead, outer) = (T_CS!("\\thmhead"), T_CS!("\\lx@amsthm@outer@thmhead"));
@@ -222,7 +222,7 @@ fn begin_raw_theorem(
 
 /// The end of [`RAW_SET`] when it is the innermost thing open: no group, and no `\trivlist` of its body.
 fn raw_theorem_to_end() -> Option<Token> {
-  let end = T_CS!(s!("\\lx@env@bare@end@{RAW_SET}"));
+  let end = environment_end(RAW_SET);
   let on_top =
     is_value_bound("lx@env@bare@end", Some(0)) && lookup_token("lx@env@bare@end") == Some(end);
   let level = get_frame_depth() as i64;

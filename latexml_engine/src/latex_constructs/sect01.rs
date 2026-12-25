@@ -5,7 +5,7 @@
 
 use latexml_core::definition::native::adds_to_native;
 
-use super::*;
+use super::{own_environment::document_environment_runs, *};
 
 /// The counters of the kernel's float environments (sect09.rs), made once the document class has loaded when it made
 /// none. latex.ltx defines no float counter; a class makes each with its environment (article.cls:452-464), but a raw
@@ -184,7 +184,7 @@ const FLOAT_CLOSERS: [&str; 2] = ["\\end@float", "\\end@dblfloat"];
 fn raw_env_end(name: &str) -> Vec<Token> {
   let closers = raw_float_end(name);
   if closers.is_empty() && theorem_end_changed(name) {
-    return vec![theorem_end_constructor(name)];
+    return vec![environment_end(name)];
   }
   closers
 }
@@ -303,7 +303,7 @@ fn end_environment_tokens(env: Tokens) -> Result<Tokens> {
       let end = T_CS!("\\endabstract");
       let native_end = T_CS!("\\lx@end@abstract");
       out_tokens.push(
-        if kernel_abstract && adds_to_native(&end, &[&end, &native_end]) {
+        if kernel_abstract && adds_to_native(&end, &[end, native_end], None) {
           end
         } else {
           t
@@ -483,7 +483,7 @@ pub(crate) fn load() -> Result<()> {
     let name = name.to_string();
     let end = T_CS!(s!("\\end{{{name}}}"));
     let unrun = FLOAT_CLOSERS.into_iter().any(|closer| x_equals(&T_CS!(closer), &end))
-      || x_equals(&theorem_end_constructor(&name), &end);
+      || x_equals(&environment_end(&name), &end);
     Ok(Tokens::new(if unrun { vec![end] } else { Vec::new() }))
   });
   // Its argument says whether `\document` was, at the `\begin`, a wrapper the constructor path skipped
@@ -774,10 +774,10 @@ pub(crate) fn load() -> Result<()> {
     // the declaration's own, running them is running the constructors, which `\begin{X}` keeps
     // ([`theorem_runs_its_macros`]). KNOWN_PERL_ERRORS #1187; guards
     // `perfect_kernel_batch80a::newtheorem_follows_a_redefined_start`, class-bindings `*theorem*_patched*`.
-    // So does any environment whose `\X` or `\endX` the document adds to ([`environment_added_to`]).
+    // So does any environment whose `\X` runs one of ours ([`document_environment_runs`]).
     if name != "document"
       && is_defined(&begin_name)
-      && (theorem_runs_its_macros(&name, &T_CS!(begin_name.clone())) || environment_added_to(&name))
+      && (theorem_runs_its_macros(&name, &T_CS!(begin_name.clone())) || document_environment_runs(&name))
     {
       let mut tks = begin_environment_by_macro(&name, env.clone())?;
       let start = tks.pop();
@@ -868,6 +868,7 @@ pub(crate) fn load() -> Result<()> {
     Ok(Tokens::new(kept))
   });
   // LaTeX's own `\end`, of latex.ltx before 2019 and of LaTeX 2.09, which a document may state again (`\begin` above).
+  own_environment::load()?;
   RawTeX!(
     r"\def\lx@latex@end#1{\csname end#1\endcsname\@checkend{#1}\expandafter\endgroup\if@endpe\@doendpe\fi\if@ignore\@ignorefalse\ignorespaces\fi}
 \def\lx@latexix@end#1{\csname end#1\endcsname\@checkend{#1}\expandafter\endgroup\if@endpe\@doendpe\fi\if@ignore\global\@ignorefalse\ignorespaces\fi}"
@@ -1107,9 +1108,8 @@ fn is_user_document_macro(cs: &Token, alias: &Token) -> bool {
 /// with more (`\toks0\expandafter{\X …}`) is the document's, which runs as TeX runs it. So does a `\titlepage` that opens
 /// the kernel's by a copy (`\let\oldtp\titlepage`), which the constructor would open twice (OD #629).
 fn theorem_runs_its_macros(name: &str, begin: &Token) -> bool {
-  let start_constructor = theorem_start_constructor(name);
   let start = T_CS!(s!("\\{name}"));
-  if !is_defined_token(&start_constructor) {
+  if !is_theorem(name) {
     let kernel = T_CS!("\\lx@kernel@titlepage");
     return name == "titlepage"
       && matches!(lookup_definition(&start), Ok(Some(own))
@@ -1118,25 +1118,15 @@ fn theorem_runs_its_macros(name: &str, begin: &Token) -> bool {
   }
   changed_from_declaration(&start, &theorem_start_body(name), &[
     begin,
-    &start_constructor,
+    &environment_start(name),
   ]) || theorem_end_changed(name)
-}
-
-/// Does the document add to the native `\X` or `\endX` (`\preto\quote{\small}`, `\g@addto@macro\itemize{…}`)? LaTeX's
-/// `\begin{X}` runs `\X` and `\end{X}` runs `\endX` (latex.ltx:15346-15391), so the additions run; a class that writes the
-/// whole environment again in article.cls's way (1304.4889, 0801.1806) keeps the native one.
-fn environment_added_to(name: &str) -> bool {
-  [s!("\\{name}"), s!("\\end{name}")].iter().any(|cs| {
-    let cs = T_CS!(cs);
-    adds_to_native(&cs, &[&cs])
-  })
 }
 
 /// Is a theorem's `\endX` no longer its declaration's own (see [`theorem_runs_its_macros`])?
 fn theorem_end_changed(name: &str) -> bool {
   let end = T_CS!(s!("\\end{name}"));
-  let end_constructor = theorem_end_constructor(name);
-  is_defined_token(&theorem_start_constructor(name))
+  let end_constructor = environment_end(name);
+  is_theorem(name)
     && changed_from_declaration(&end, &Tokens::new(vec![end_constructor]), &[
       &T_CS!(s!("\\end{{{name}}}")),
       &end_constructor,

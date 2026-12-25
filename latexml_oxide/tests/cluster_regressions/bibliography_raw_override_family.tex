@@ -1,9 +1,10 @@
-\documentclass{article}
-\makeatletter
+\begin{filecontents*}[overwrite]{bibliographyrawoverride.sty}
 \def\bibliography#1{%
   \if@filesw\immediate\write\@auxout{\string\bibdata{#1}}\fi
   \@input{\jobname.bbl}}
-\makeatother
+\end{filecontents*}
+\documentclass{article}
+\usepackage{bibliographyrawoverride}
 \begin{document}
 Text \cite{abnt1}.
 \bibliographystyle{plain}

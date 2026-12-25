@@ -1,0 +1,22 @@
+% mechanism: `\let\align\foo`: `\begin{align}` is the document's `{foo}`; `{eqnarray}` and a list likewise
+% oracle:  pdflatex 0 `!`: "Foo starts. some words Foo ends." and so on, three times
+% expect:  as pdflatex, no display and no list
+% status:  RED (round 0 of AUTHORLOCK: "somewords (1)") -> GREEN
+% guard: the rows below (OXIDIZED_DESIGN_DIVERGENCES #1589)
+% row:     errors 0
+% row:     count 3 `Foo starts.`
+% row:     count 3 `Foo ends.`
+% row:     has `some words`
+% row:     lacks `<equation`
+% row:     lacks `<itemize`
+\documentclass{article}
+\usepackage{amsmath}
+\newenvironment{foo}{\par\medskip Foo starts. }{ Foo ends.\par}
+\let\align\foo\let\endalign\endfoo
+\let\itemize\foo\let\enditemize\endfoo
+\let\eqnarray\foo\let\endeqnarray\endfoo
+\begin{document}
+\begin{align} some words\end{align}
+\begin{eqnarray} three words\end{eqnarray}
+\begin{itemize} other words\end{itemize}
+\end{document}

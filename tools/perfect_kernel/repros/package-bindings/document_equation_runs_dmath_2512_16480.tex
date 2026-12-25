@@ -1,0 +1,16 @@
+% witness: 2512.16480 (`{equation}` made of `{dmath}`)
+% oracle:  pdflatex 0 `!`: "x=y (1)"
+% expect:  one numbered equation; `{dmath}` opens our equation by its own `\begin{equation}`, never the document's (a loop); the
+%          warning is the breqn stub's own notice
+% status:  CONTROL (green on MAIN1598 too)
+% guard: the rows below (OXIDIZED_DESIGN_DIVERGENCES #1589)
+% row:     errors 0
+% row:     warnings 1
+% row:     count 1 `<equation `
+% row:     count 1 `<tag>(1)</tag>`
+\documentclass{article}
+\usepackage{breqn}
+\renewenvironment{equation}{\ignorespaces\begin{dmath}}{\end{dmath}\ignorespacesafterend}
+\begin{document}
+\begin{equation} x=y \end{equation}
+\end{document}

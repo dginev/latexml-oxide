@@ -1,0 +1,25 @@
+% mechanism: a saved copy called by `\@nameuse` (latex.ltx) or etoolbox's `\csuse`, both `\csname #1\endcsname`
+% oracle:  pdflatex 0 `!`: "Pre.", "Post.", "Qre.", "Qost.", "(1)", "(2)"
+% expect:  the wrappers' words, and our displays
+% status:  RED (MAIN1604: the words lost) -> GREEN
+% guard: the rows below (OXIDIZED_DESIGN_DIVERGENCES #1589)
+% row:     errors 0
+% row:     count 1 `Pre.`
+% row:     count 1 `Post.`
+% row:     count 1 `Qre.`
+% row:     count 1 `Qost.`
+% row:     count 2 `<equationgroup`
+% row:     count 1 `<tag>(2)</tag>`
+\documentclass{article}
+\usepackage{amsmath,etoolbox}
+\makeatletter
+\expandafter\let\csname oldalign*\expandafter\endcsname\csname align*\endcsname
+\expandafter\let\csname oldendalign*\expandafter\endcsname\csname endalign*\endcsname
+\renewenvironment{align*}{Pre.\@nameuse{oldalign*}}{\@nameuse{oldendalign*}Post.}
+\csletcs{oldalign}{align}\csletcs{endoldalign}{endalign}
+\renewenvironment{align}{Qre.\csuse{oldalign}}{\csuse{endoldalign}Qost.}
+\makeatother
+\begin{document}
+\begin{align*} a&=b\\ c&=d\end{align*}
+\begin{align} a&=b\\ c&=d\end{align}
+\end{document}

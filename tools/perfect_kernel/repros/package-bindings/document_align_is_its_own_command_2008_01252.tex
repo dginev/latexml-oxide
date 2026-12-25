@@ -1,0 +1,16 @@
+% witness: 2008.01252, 2004.08350 (`\SetKwFunction{align}`)
+% oracle:  pdflatex 0 `!`: the document's `\align` is its own
+% expect:  "First al[v] text.", "Second."
+% status:  RED (MAIN1598: 3 Errors, the text after the first use lost) -> GREEN (AUTHORLOCK)
+% guard: the rows below (OXIDIZED_DESIGN_DIVERGENCES #1589)
+% row:     errors 0
+% row:     has `Second.</p>`
+% row:     has `tex="\mathrm{al}[v]"`
+\documentclass{article}
+\usepackage{amsmath}
+\renewcommand{\align}[1]{\ensuremath{\mathrm{al}[#1]}}
+\begin{document}
+First $\align{v}$ text.
+
+Second.
+\end{document}

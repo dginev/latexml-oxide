@@ -1,0 +1,19 @@
+% mechanism: a style's `\AtBeginDocument` code is no text of the document's: the locks hold against it as against the file
+% oracle:  pdflatex 0 `!`: "x_eff", "a=b (1)", "c=d (2)"
+% expect:  our `\text` and our `{align}`
+% status:  CONTROL (green on MAIN1604; round 0 of AUTHORLOCK gave `\mbox` and `{gather}`)
+% guard: the rows below (OXIDIZED_DESIGN_DIVERGENCES #1589)
+% row:     errors 0
+% row:     has `x_{\text{eff}}`
+% row:     has `<equationgroup class="ltx_eqn_align"`
+% row:     count 1 `<tag>(2)</tag>`
+\begin{filecontents*}[overwrite]{authorlockhook.sty}
+\ProvidesPackage{authorlockhook}
+\AtBeginDocument{\renewcommand{\text}[1]{\mbox{#1}}\renewenvironment{align}{\gather}{\endgather}}
+\end{filecontents*}
+\documentclass{article}
+\usepackage{amsmath,authorlockhook}
+\begin{document}
+$x_{\text{eff}}$
+\begin{align} a=b\\ c=d \end{align}
+\end{document}

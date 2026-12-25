@@ -1,0 +1,23 @@
+% witness: 2505.15463 (JFM-FLM_Au.cls:235 `\let\subequations\CUPsubequations`, "(2.1a)" with an italic letter)
+% oracle:  pdflatex 0 `!`: "(1 a)", "(1 b)", "(2)", "1 a"
+% expect:  as pdflatex: no lock refuses a `\let`, as in Perl (Package.pm:383-390)
+% status:  RED (round 0 of AUTHORLOCK: "(1a)") -> GREEN
+% guard: the rows below (OXIDIZED_DESIGN_DIVERGENCES #1589)
+% row:     errors 0
+% row:     count 1 `<equationgroup`
+% row:     count 1 `(1 <text font="italic">a</text>)</tag>`
+% row:     count 1 `(1 <text font="italic">b</text>)</tag>`
+% row:     count 1 `<tag>(2)</tag>`
+\begin{filecontents*}[overwrite]{authorlocklet.sty}
+\ProvidesPackage{authorlocklet}
+\newcounter{parentq}
+\newenvironment{CUPsub}{\refstepcounter{equation}\setcounter{parentq}{\value{equation}}\setcounter{equation}{0}\def\theequation{\arabic{parentq}\,\textit{\alph{equation}}}}{\setcounter{equation}{\value{parentq}}}
+\let\subequations\CUPsub \let\endsubequations\endCUPsub
+\end{filecontents*}
+\documentclass{article}
+\usepackage{amsmath,authorlocklet}
+\begin{document}
+\begin{subequations}\begin{align} a&=b\label{q}\\ c&=d\end{align}\end{subequations}
+\begin{equation} e=f \end{equation}
+\ref{q}
+\end{document}

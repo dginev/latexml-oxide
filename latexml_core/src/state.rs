@@ -1298,7 +1298,8 @@ impl State {
 
   /// The standing of a meaning LaTeXML's own code gives `key` ([`State::fallback_meanings`]): `Plain`, a plain TeX name the
   /// LaTeX format has not taken; `Pool` or `Binding`, one the kernel or a class's binding made where TeX has none, or over
-  /// such a one; `LatexDump`, the kernel's own version of a name of the format (`\d`, made again by the plain pool).
+  /// such a one; `LatexDump`, the kernel's own version of a name of the format (`\d`, made again by the plain pool), or
+  /// its `\begin{X}` for an environment of the format.
   fn standing_of_our_own(
     &self,
     origin: crate::definition::origin::DefinitionOrigin,
@@ -1325,9 +1326,37 @@ impl State {
       Some(prior) if definition_origin(prior) == Some(DefinitionOrigin::LatexDump) => {
         Some(DefinitionOrigin::LatexDump)
       },
+      None | Some(Stored::None) if self.names_format_environment(key) => {
+        Some(DefinitionOrigin::LatexDump)
+      },
       None | Some(Stored::None) => Some(origin),
       _ => (standing.is_some() || origin == DefinitionOrigin::Plain).then_some(origin),
     }
+  }
+
+  /// Is `key` our own name for an environment of the format, `\begin{X}` or `\end{X}` where the format has `\X`? TeX has
+  /// that environment, so the name is no addition of ours.
+  fn names_format_environment(&self, key: SymStr) -> bool {
+    // (`environment_names` gives `\X` first for these two)
+    let bare = arena::with(key, |name| {
+      name
+        .ends_with('}')
+        .then(|| environment_names(name).into_iter().next())
+    });
+    bare
+      .flatten()
+      .is_some_and(|bare| self.is_format_meaning(arena::pin(bare)))
+  }
+
+  /// Is the meaning of `key` the LaTeX format's, or LaTeXML's kernel's version of it?
+  fn is_format_meaning(&self, key: SymStr) -> bool {
+    use crate::definition::origin::DefinitionOrigin;
+    self.fallback_meanings.get(&key) == Some(&DefinitionOrigin::LatexDump)
+      || self
+        .meaning
+        .get(&key)
+        .and_then(|stack| stack.front())
+        .is_some_and(|meaning| definition_origin(meaning) == Some(DefinitionOrigin::LatexDump))
   }
 
   /// Set `key`'s standing; the one it had.
@@ -4708,12 +4737,7 @@ pub fn addition_layer(token: &Token) -> Option<crate::definition::origin::Defini
 }
 
 /// Is `token`'s current meaning the LaTeX format's, or LaTeXML's kernel's version of it?
-pub fn is_format_name(token: &Token) -> bool {
-  use crate::definition::origin::DefinitionOrigin;
-  meaning_standing(token) == Some(DefinitionOrigin::LatexDump)
-    || lookup_meaning(token)
-      .is_some_and(|meaning| definition_origin(&meaning) == Some(DefinitionOrigin::LatexDump))
-}
+pub fn is_format_name(token: &Token) -> bool { state!().is_format_meaning(meaning_key(token)) }
 
 /// `token`'s standing in [`State::fallback_meanings`].
 fn meaning_standing(token: &Token) -> Option<crate::definition::origin::DefinitionOrigin> {
@@ -6539,9 +6563,14 @@ fn restore_cleared_binding(token: &Token) {
   }
 }
 
-/// Whether the control sequence named `cs` is locked while state is not unlocked: against every definition
-/// (`"{cs}:locked"`), or against those the class and package files make (`"{cs}:locked@files"`), which leaves the
-/// document free to define it, as LaTeX and Perl do (the kernel minipage: sect12.rs, OXIDIZED_DESIGN_DIVERGENCES #453).
+/// The marks of a name's lock: `:locked` alone refuses every definition and no `\let` (Perl's); `:locked@files` alone,
+/// the files' definitions and `\let`s; both, the files' definitions only (`lock_yields_to_document`). Other suffixes
+/// qualify these.
+pub const LOCK_MARKS: [&str; 2] = [":locked", ":locked@files"];
+
+/// Whether the control sequence named `cs` is locked against a definition made now, while state is not unlocked, by
+/// either of its [`LOCK_MARKS`]: `:locked@files` leaves the document free to define it, as LaTeX and Perl do (the
+/// kernel minipage: sect12.rs, OXIDIZED_DESIGN_DIVERGENCES #453).
 pub fn is_name_locked(cs: &str) -> bool { !state_is_unlocked() && name_carries_lock(cs) }
 
 /// Whether the control sequence named `cs` carries a lock ([`is_name_locked`]'s two), read as a value whatever the
@@ -6560,11 +6589,41 @@ pub fn lock_holds_against(cs: &str, copies_interface: impl FnOnce() -> bool) -> 
   // skip both the intern (which permanently grew the arena by one ":locked"
   // twin per defined cs) and the table lookup (2026-08-23 audit R6).
   let locked = |suffix: &str| arena::get_suffixed(cs, suffix).is_some_and(lookup_bool_sym);
-  locked(":locked")
-    || (crate::definition::origin::current_origin()
-      != crate::definition::origin::DefinitionOrigin::Document
-      && locked(":locked@files")
-      && files_lock_holds(cs, copies_interface))
+  (locked(":locked") && !lock_yields_to_document(cs))
+    || (locked(":locked@files") && files_lock_holds_here(cs, copies_interface))
+}
+
+/// [`files_lock_holds`] against a definition made now: the document's own leave it, `\AtBeginDocument`'s among them
+/// (`\AtBeginDocument{\renewenvironment{proof}…}`, 2101.11179).
+fn files_lock_holds_here(cs: &str, copies_interface: impl FnOnce() -> bool) -> bool {
+  crate::definition::origin::current_origin()
+    != crate::definition::origin::DefinitionOrigin::Document
+    && files_lock_holds(cs, copies_interface)
+}
+
+/// Whether the lock on `cs` is one against the class and package files and the document's own text, not hook code, is
+/// defining it: the bare `\align`, whose environment has its own `\begin{align}` (`def_macro_environment`), `\text`.
+/// OXIDIZED_DESIGN_DIVERGENCES #1589.
+fn lock_yields_to_document(cs: &str) -> bool {
+  crate::definition::origin::current_origin()
+    == crate::definition::origin::DefinitionOrigin::Document
+    && arena::get_suffixed(cs, ":locked@files").is_some_and(lookup_bool_sym)
+    && !state_is_relocked()
+}
+
+/// Whether `cs` has both [`LOCK_MARKS`]: a name whose definition is the document's, and whose `\let` no lock refuses.
+pub fn names_document_command(cs: &str) -> bool {
+  LOCK_MARKS
+    .iter()
+    .all(|mark| arena::get_suffixed(cs, mark).is_some_and(lookup_bool_sym))
+}
+
+/// [`lock_holds_against`] for the environment `name`, which `\X` or its own `\begin{X}` locks (Perl's
+/// `\renewenvironment`, latex_constructs.pool.ltxml:2796-2803, asks about both).
+pub fn environment_lock_holds_against(name: &str, copies_interface: impl FnOnce() -> bool) -> bool {
+  let start = s!("\\{name}");
+  lock_holds_against(&start, copies_interface)
+    || (lookup_bool(&s!("\\begin{{{name}}}:locked")) && !lock_yields_to_document(&start))
 }
 
 /// Whether a lock against the class and package files on `cs` holds against this redefinition. Most such locks hold
@@ -6838,14 +6897,12 @@ pub fn document_redefines_guess(token: &Token) -> bool {
 fn redefinition_locked(cs: &str, definition: &Stored) -> bool {
   let probe = |suffix: &str| arena::get_suffixed(cs, suffix).is_some_and(lookup_bool_sym);
   if probe(":locked") {
-    return !another_interface(cs, definition);
+    return !lock_yields_to_document(cs) && !another_interface(cs, definition);
   }
   if !probe(":locked@files") {
     return false;
   }
-  let holds = crate::definition::origin::current_origin()
-    != crate::definition::origin::DefinitionOrigin::Document
-    && files_lock_holds(cs, || copies_locked_interface(cs, definition));
+  let holds = files_lock_holds_here(cs, || copies_locked_interface(cs, definition));
   if !holds {
     drop_copies_lock_aside(cs);
   }
@@ -8806,6 +8863,7 @@ pub fn let_i(token1: &Token, token2: &Token, scope: Option<Scope>) {
     && !state_is_unlocked()
     && matches!(token1.get_catcode(), Catcode::CS | Catcode::ACTIVE)
     && token1.with_cs_name(|cs| arena::get(s!("{cs}:locked@files")).is_some_and(lookup_bool_sym))
+    && !token1.with_cs_name(names_document_command)
   {
     let cs = token1.with_cs_name(|cs| cs.to_string());
     let holds = files_lock_holds(&cs, || copies_locked_interface(&cs, &meaning));

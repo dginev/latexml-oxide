@@ -5295,14 +5295,13 @@ pub fn define_new_theorem(
     // name a wrapper over the capture would call again (OXIDIZED_DESIGN_DIVERGENCES #1251, as #232 for `\document`);
     // and `\begin{X}`/`\end{X}` run them once the document or a package changed them (sect01.rs
     // `theorem_runs_its_macros`).
-    let start = T_CS!(s!("\\{thmset_for_env}"));
-    Let!(
-      theorem_start_constructor(&thmset_for_env),
-      start,
-      Scope::Global
+    assign_value(
+      &s!("lx@theorem@{thmset_for_env}"),
+      true,
+      Some(Scope::Global),
     );
     DefMacro!(
-      start,
+      T_CS!(s!("\\{thmset_for_env}")),
       None,
       Some(ExpansionBody::Tokens(theorem_start_body(&thmset_for_env))),
       scope => Some(Scope::Global)
@@ -5310,7 +5309,7 @@ pub fn define_new_theorem(
     DefMacro!(
       T_CS!(s!("\\end{thmset_for_env}")),
       None,
-      Some(ExpansionBody::Tokens(Tokens::new(vec![theorem_end_constructor(&thmset_for_env)]))),
+      Some(ExpansionBody::Tokens(Tokens::new(vec![environment_end(&thmset_for_env)]))),
       scope => Some(Scope::Global)
     );
   }
@@ -5318,14 +5317,8 @@ pub fn define_new_theorem(
   Ok(())
 }
 
-/// A theorem's bare start constructor ([`define_new_theorem`]), under a private name as its end's `\lx@env@bare@end@X`
-/// (dialect.rs `def_environment`).
-pub(crate) fn theorem_start_constructor(name: &str) -> Token {
-  T_CS!(s!("\\lx@env@bare@begin@{name}"))
-}
-
-/// A theorem's bare end constructor, `def_environment`'s private `\lx@env@bare@end@X`.
-pub(crate) fn theorem_end_constructor(name: &str) -> Token { T_CS!(s!("\\lx@env@bare@end@{name}")) }
+/// Is `{name}` a theorem ([`define_new_theorem`])? Its `\X` is then `\lx@thm{X}` over `environment_start`'s constructor.
+pub fn is_theorem(name: &str) -> bool { lookup_bool(&s!("lx@theorem@{name}")) }
 
 /// The body of a theorem's `\X`: `\lx@thm{X}`, a control sequence and its braced argument, as latex.ltx's
 /// `\@thm{X}{…}`, so etoolbox's `\patchcmd` reads it back as itself.
@@ -11602,15 +11595,9 @@ pub(crate) fn begin_environment_by_macro(name: &str, env: Tokens) -> Result<Vec<
       .unwrap_or_default(),
   );
   out.extend(env_hook_tokens(name, "before"));
-  out.push(T_CS!("\\begingroup"));
-  // (etoolbox's private `@atbegin` store after `\@currenvir`, as its patch of `\begin` puts it, etoolbox.sty:1803-1814;
-  // Perl's before, KNOWN_PERL_ERRORS #1405)
-  out.extend(Invocation!(T_CS!("\\lx@setcurrenvir"), vec![env]).unlist());
-  if let Some(after) = lookup_tokens(&format!("@environment@{name}@atbegin")) {
-    out.extend(after.unlist());
-  }
-  out.extend(env_hook_tokens(name, "begin"));
-  out.push(T_CS!(format!("\\{name}")));
+  out.extend(own_environment::open(name, env, vec![T_CS!(format!(
+    "\\{name}"
+  ))])?);
   Ok(out)
 }
 
@@ -11619,29 +11606,9 @@ pub(crate) fn begin_environment_by_macro(name: &str, env: Tokens) -> Result<Vec<
 /// `\endname`, the `after` hook after the `\endgroup`. The epilogue `\end`
 /// shares with every path (`\if@ignore…\fi`) is the caller's.
 pub(crate) fn end_environment_by_macro(name: &str) -> Vec<Token> {
-  let mut out = lookup_tokens(&format!("@environment@{name}@atend"))
-    .map(Tokens::unlist)
-    .unwrap_or_default();
-  out.extend(env_hook_tokens(name, "end"));
   let end = T_CS!(format!("\\end{name}"));
-  if is_defined_token(&end) {
-    out.push(end);
-  }
-  // latex.ltx:15389 `\@checkend{#1}` before the `\endgroup`. Not for a
-  // nameless `\end` (AMS-TeX's document end read as LaTeX's `\end`, 0902.2535,
-  // alg-geom9410004): there `\end` + "" is `\end` itself, which would take
-  // `\lx@checkend` as its argument, as TeX's `\end` would take `\@checkend`,
-  // and leave `{}` behind. A nameless `\end` names no environment to check;
-  // skipping it is this binding's choice (no latex.ltx or tex.web rule), kept
-  // because the doubled diagnostic carries nothing (cond-mat9211014 shows the
-  // same capture through a `\let\endX\end`, which is left as TeX does it).
-  if !name.is_empty() {
-    out.push(T_CS!("\\lx@checkend"));
-    out.push(T_BEGIN!());
-    out.extend(Explode!(name));
-    out.push(T_END!());
-  }
-  out.push(T_CS!("\\endgroup"));
+  let end = is_defined_token(&end).then_some(end);
+  let mut out = own_environment::close(name, end.into_iter().collect());
   out.extend(env_hook_tokens(name, "after"));
   if let Some(afterend) = lookup_tokens(&format!("@environment@{name}@afterend")) {
     out.extend(afterend.unlist());
@@ -12600,6 +12567,7 @@ pub use layout_page::{advance_register, note_length_written};
 mod line_box;
 mod note_script_mark;
 mod note_step;
+mod own_environment;
 mod picture_lets;
 pub use bibcite_store::bibcite_defines;
 mod sect01;

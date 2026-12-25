@@ -1,0 +1,21 @@
+% witness: none (reduced: IEEEtran's `\itemize` is its `{IEEEitemize}`, IEEEtran.cls:2219-2222)
+% oracle:  pdflatex 0 `!`: "Pre." before the list, "Wx" after it
+% expect:  the document's list runs the class's, still ours
+% status:  RED (MAIN1598: "Pre." lost, "W" opens a list) -> GREEN (AUTHORLOCK)
+% guard:   the rows below (OXIDIZED_DESIGN_DIVERGENCES #1589)
+% requires: IEEEtran.cls
+% row:     errors 0
+% row:     count 1 `Pre.`
+% row:     count 1 `<itemize`
+% row:     count 2 `<item `
+% row:     lacks `<description`
+% row:     has `Wx`
+\documentclass{IEEEtran}
+\let\olditemize\itemize \let\endolditemize\enditemize
+\renewenvironment{itemize}{Pre.\olditemize}{\endolditemize}
+\renewcommand{\description}{W}
+\begin{document}
+\begin{itemize}\item a \item b\end{itemize}
+
+\description x
+\end{document}

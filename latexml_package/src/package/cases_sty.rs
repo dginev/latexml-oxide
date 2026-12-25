@@ -171,17 +171,13 @@ LoadDefinitions!({
   // and tries to redefine \numcases / \endnumcases / \subnumcases /
   // \endsubnumcases over our alignment trampolines. The lock keeps
   // our versions in place.
-  DefMacro!("\\numcases{}",
+  def_macro_environment("numcases", "{}",
     "\\@numcases@bindings{#1}\\@@numcases\\@equationgroup@numbering{numbered=1,preset=1,deferretract=1,grouped=1,aligned=1}\\lx@begin@alignment\\@numcases@LHS",
-    locked => true);
-  DefMacro!("\\endnumcases", "\\lx@end@alignment\\end@numcases",
-    locked => true);
+    "\\lx@end@alignment\\end@numcases", true)?;
 
-  DefMacro!("\\subnumcases{}",
+  def_macro_environment("subnumcases", "{}",
     "\\@numcases@bindings{#1}\\lx@numcases@subnumbering@begin\\@@numcases\\@equationgroup@numbering{numbered=1,preset=1,deferretract=1,grouped=1,aligned=1}\\lx@begin@alignment\\@numcases@LHS",
-    locked => true);
-  DefMacro!("\\endsubnumcases", "\\lx@end@alignment\\end@numcases\\lx@numcases@subnumbering@end",
-    locked => true);
+    "\\lx@end@alignment\\end@numcases\\lx@numcases@subnumbering@end", true)?;
 
   // Sub-numbering: step parent equation, save counter, reset, redefine \theequation
   // Perl: cases.sty.ltxml L57-64

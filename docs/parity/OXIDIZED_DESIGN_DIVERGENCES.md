@@ -6059,6 +6059,7 @@ that extends the original loses its extras (a heading, single spacing), never
 the list.
 **Why**: bindings outrank raw; the wrapper's meaning IS "bibliography from
 these `.bib`s", which the native macro renders and the wrapper cannot.
+A document's own `\def\bibliography#1{…}` holds, as in TeX (#1589): the lock is against classes and packages.
 **Witnesses**: sfee/SFEE_author (Perl: Fatal), abntex2/abntex2cite (+ -alf),
 unbtex/unbtex-example.
 **Guard**: `06_cluster_bibliography::raw_bibliography_override_cannot_lose_the_bib_session`.
@@ -10942,6 +10943,8 @@ bibliography digests a new hook `\lx@bibliography@postamble` at `\endthebibliogr
 plain value then has the binding read the next token as its argument. A pgffor loop variable
 `\foreach \i/\text in {…}` gives 15 errors (Perl 17; 2405.18512, 1406.2544). `\@for\text:=…` is a Fatal runaway (Perl
 102 errors). `\def\title{On Widgets}` then `\section*{\title}` gives 1 error and an empty title (1511.05179).
+**Superseded for `\text`, `\tag`, `\bibliography` and the math environments' names** (user ruling 2026-12-24, #1589): the
+document's definition holds for every use, calls included, as in pdflatex.
 **Rust behavior** (policy D1, user rulings 2026-10-11): `install_definition` (state.rs) installs a redefinition
 instead of refusing it when it is all of the following:
 - of Document origin;

@@ -3481,9 +3481,11 @@ const KERNEL_TOKEN_SPELLINGS: &[(&str, usize)] = &[
   ("latexml_core/src/definition/expandable.rs", 49),
   // NUMBERMATHSYM +2: `math_code_meaning` reads a token's meaning (`with_meaning`); no spelling is read.
   ("latexml_core/src/definition/math_primitive.rs", 3),
-  // LOOPENG 10: the private name `\lx@native@\X`, and expl3's `\tex_<name>:D`, which tells TeX's own primitives; the
-  // braces of the X in `\begin{X}`, by catcode as TeX takes an argument (3). What a macro runs is read by meaning.
-  ("latexml_core/src/definition/native.rs", 10),
+  // LOOPENG 10: the private name `\lx@native@\X`, and expl3's `\tex_<name>:D`, which tells TeX's own primitives.
+  // What a macro runs is read by meaning. (AUTHORLOCK 9: the braces of `\begin{X}` by `group_step`)
+  // (AUTHORLOCK r1, 9 -> 12: `names_its_argument` reads `\@nameuse`'s body by meaning, `lookup_meaning`, and its `#1` by
+  // catcode, and the command that body names is made, not read)
+  ("latexml_core/src/definition/native.rs", 12),
   ("latexml_core/src/definition/primitive.rs", 1),
   // (FONTENCMAP r1, 2 -> 4: `text_symbol_encoding` reads the encoding in `\OT1\j`'s name. latex.ltx:9855 builds the
   // name from the encoding and records it nowhere else, so no meaning holds it.)
@@ -3564,7 +3566,8 @@ const KERNEL_TOKEN_SPELLINGS: &[(&str, usize)] = &[
   // (LABELCLASS, 191 -> 192: a copy's refused `\\newcommand\\appendix` is kept if its body holds no parameter token)
   // (FATENG r2, 192 -> 193: `drop_heading_wrapper` looks up the heading's meaning and that of its `\\lx@kernel@` name;
   // `forget_refused_heading`, which looked up one, is gone)
-  ("latexml_core/src/state.rs", 193),
+  // (AUTHORLOCK r1, 193 -> 195: `is_format_meaning`, now one test for two callers; each call counts as a read)
+  ("latexml_core/src/state.rs", 195),
   // (HANDBACKBLOCK, 84 -> 85: a salvaged box is a paragraph end by the definition that built it, `\lx@normal@par`, as
   // `is_list_tail_transparent` reads it; no token is read)
   // (HANDBACKBLOCK round 1, 85 -> 86: the text a `$` opened in math is known the same way, by its definition,
@@ -3683,6 +3686,9 @@ const KERNEL_TOKEN_SPELLINGS: &[(&str, usize)] = &[
   // its expansion, by catcode, and `\\ensuremath` put before a mark)
   ("latexml_engine/src/latex_constructs/note_script_mark.rs", 4),
   ("latexml_engine/src/latex_constructs/note_step.rs", 3),
+  // AUTHORLOCK 2: a command's own mode, by its meaning (`with_meaning`), and the Y in our `\begin{Y}`, whose `\end{Y}` tells
+  // an environment
+  ("latexml_engine/src/latex_constructs/own_environment.rs", 2),
   ("latexml_engine/src/latex_constructs/picture_lets.rs", 1),
   // (ENDXREDEF, 8 -> 9: `FLOAT_CLOSERS`, the closers a raw `\endX` names, by name as the let reroutes the name)
   // (FMBINDB, 0 -> 2: the meanings of `\@freelist` and of the boxes it lists, `lookup_meaning`, which the over-approximate
@@ -3737,7 +3743,8 @@ const KERNEL_TOKEN_SPELLINGS: &[(&str, usize)] = &[
   // (JOVCITEBCA r2, 28 -> 29: `label_macros_from_refused_cite`'s head test, `has_meaning`; a definedness test reads the
   // meaning, as TeX does, tex.web §370)
   // (OLDTLKERNEL, 29 -> 30: whether the kernel has `\UseHookWithArguments`)
-  ("latexml_engine/src/latex_constructs/sect11.rs", 30),
+  // (AUTHORLOCK r1, 30 -> 31: `written_bibdata` takes the file names out of the `.aux` text, no token)
+  ("latexml_engine/src/latex_constructs/sect11.rs", 31),
   // (FRACFOLD, 4 -> 5: a length register's definition names the register that was set, a meaning)
   ("latexml_engine/src/latex_constructs/sect12.rs", 4),
   // (SYMFAMILY, 33 -> 29: `\mathhexbox` is LaTeX's macro)

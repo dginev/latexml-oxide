@@ -135,14 +135,20 @@ LoadDefinitions!({
     if !is_defined(&begin) || !is_defined(&end) {
       continue;
     }
-    Let!(T_CS!(s!("\\lx@empheq@AmS@{env}")), T_CS!(begin.clone()));
-    Let!(T_CS!(s!("\\lx@empheq@AmS@end{env}")), T_CS!(end.clone()));
+    let constructor_cs = s!("\\begin{{{env}}}");
+    let own = is_defined(&constructor_cs);
+    let constructor = own && matches!(lookup_meaning(&T_CS!(constructor_cs.clone())), Some(Stored::Constructor(_)));
+    // (`\align` only calls the command that holds the environment, defined anew below)
+    let macros = own && !constructor;
+    let (start, finish) =
+      if macros { (environment_start(env), environment_end(env)) } else { (T_CS!(begin.clone()), T_CS!(end.clone())) };
+    Let!(T_CS!(s!("\\lx@empheq@AmS@{env}")), start);
+    Let!(T_CS!(s!("\\lx@empheq@AmS@end{env}")), finish);
     if overload {
       // empheq.sty:964-975 `\EQ_renew_ams_environment:n`: `\renewenvironment{<env>}[1][]`; alignat's count first
       // (:1013-1029). An environment that is a constructor (`\begin{equation}`, which `\begin` runs before
-      // `\equation`) takes the option there, and keeps its own end (no `right`). The definitions keep their lock.
-      let constructor_cs = s!("\\begin{{{env}}}");
-      let constructor = is_defined(&constructor_cs);
+      // `\equation`) takes the option there, and keeps its own end (no `right`). The definitions keep their lock, and
+      // `{align}`, made of macros, its own `\begin{align}` (OXIDIZED_DESIGN_DIVERGENCES #1589).
       let (begin, target) = if constructor {
         Let!(T_CS!(s!("\\lx@empheq@AmS@begin@{env}")), T_CS!(constructor_cs.clone()));
         (constructor_cs, s!("begin@{env}"))
@@ -157,11 +163,15 @@ LoadDefinitions!({
         s!("{display}\\lx@empheq@peek{{{target}}}{{}}")
       };
       let lock = |cs: &str| Some(ExpandableOptions { locked: lookup_bool(&s!("{cs}:locked")), ..Default::default() });
+      let right = s!("\\lx@empheq@rightbox\\csname lx@empheq@AmS@end{env}\\endcsname");
+      if macros {
+        def_macro_environment(env, "", &peek, &right, true)?;
+        continue;
+      }
       let begin_lock = lock(&begin);
       def_macro(T_CS!(begin), None, TokenizeInternal!(TeXString::assembled(peek)), begin_lock)?;
       if !constructor {
         let end_lock = lock(&end);
-        let right = s!("\\lx@empheq@rightbox\\csname lx@empheq@AmS@end{env}\\endcsname");
         let right = TokenizeInternal!(TeXString::assembled(right));
         def_macro(T_CS!(end), None, right, end_lock)?;
       }

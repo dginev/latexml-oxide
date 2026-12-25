@@ -110,7 +110,7 @@ LoadDefinitions!({
     let (style, style_tex) = if known { (style, style_tex) } else { ("plain".into(), "plain".into()) };
     raw_theorem::set_tokens("\\thm@style", mouth::tokenize(style_tex))?;
     // (a wrapped `\newtheorem` may have declared a theorem `th@definition` since: 2304.13771)
-    if !has_meaning(&T_CS!(s!("\\lx@env@bare@begin@th@{style}"))) {
+    if !is_theorem(&s!("th@{style}")) {
       raw_theorem::keep_style(&style, Some(Scope::Global));
     }
     Let!("\\lx@amsthm@old@fonts", "\\@empty");

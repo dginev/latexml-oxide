@@ -1,0 +1,15 @@
+% mechanism: breqn's `\condition` sets a box of its own (breqn.sty:2002-2012), not the document's `\text`
+% oracle:  pdflatex 0 `!`: "for all x"
+% expect:  the condition's words
+% status:  RED (round 0 of AUTHORLOCK: "Txt.") -> GREEN
+% guard: the rows below (OXIDIZED_DESIGN_DIVERGENCES #1589)
+% row:     errors 0
+% row:     warnings 1
+% row:     has `for all`
+% row:     lacks `Txt.`
+\documentclass{article}
+\usepackage{breqn}
+\renewcommand{\text}[1]{Txt.}
+\begin{document}
+\begin{dmath*} a=b \condition{for all $x$} \end{dmath*}
+\end{document}

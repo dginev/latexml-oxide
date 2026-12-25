@@ -132,9 +132,12 @@ lock for calls only:
   ltcmd (`\RenewDocumentCommand`) forms included — defines a command: it stays
   refused, and every use keeps the binding.
 - Names with `@` (LaTeX's internal namespace) never own their calls.
+- An environment's name is not the environment: `\begin{align}` is ours by its own control sequence, so the bare `\align`
+  (every locked math environment's or list's, `\text`, `\tag`, `\bibliography`) is the document's, whatever its form
+  (OXIDIZED_DESIGN_DIVERGENCES #1589).
 - Class/package code stays refused (code a package runs while the document is
   read counts as the document's, #500), and 0-parameter readers (sectioning,
-  `\footnote`, `\url`, `\maketitle`, environments) stay fully locked.
+  `\footnote`, `\url`, `\maketitle`) stay fully locked.
 
 The accepted residual: a parameterless forwarder used without braces
 (`\def\mathcal{\mathscr}` with `\mathcal C`, a `\mathpalette` `\sqrt` hack with

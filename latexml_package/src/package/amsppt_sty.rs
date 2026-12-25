@@ -1160,7 +1160,7 @@ LoadDefinitions!({
   def_macro_noop("\\allowdisplaybreak")?;
   def_macro_noop("\\allowdisplaybreaks")?;
   // Perl L395: \botaligned = \aligned[b] (bottom-vertically-aligned).
-  DefMacro!("\\botaligned", "\\aligned[b]");
+  DefMacro!("\\botaligned", "\\lx@ams@aligned[b]");
 
   // Perl L173-182: more layout-hint empty stubs.
   def_macro_noop("\\smallpagebreak")?;
@@ -1195,7 +1195,7 @@ LoadDefinitions!({
   def_macro_noop("\\showallocations")?;
   def_macro_noop("\\syntax")?;
   // Perl L393: \topaligned = \aligned[t] (sibling of \botaligned).
-  DefMacro!("\\topaligned", "\\aligned[t]");
+  DefMacro!("\\topaligned", "\\lx@ams@aligned[t]");
 
   // Perl L349: \shave{#1} → #1 (sibling of \botshave/\topshave).
   def_macro_identity("\\shave{}")?;

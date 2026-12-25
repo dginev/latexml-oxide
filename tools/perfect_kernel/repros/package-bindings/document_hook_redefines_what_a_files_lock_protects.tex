@@ -1,0 +1,22 @@
+% A lock that holds only against the class and package files leaves the document's redefinitions alone, those in its own
+% `\AtBeginDocument` too: amsthm's `{proof}`, the kernel's `{minipage}`.
+% witness: 2101.11179 (its proof head in small caps), 2405.12953
+% oracle:  pdflatex: "BEWEIS (Proof): Text one. ENDE", then "MP. Text two. ENDMP."
+% engines: rust 0.8.0 as expected; Perl as expected
+% expect:  the document's proof and minipage run
+% status:  GREEN (AUTHORLOCK)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `BEWEIS`
+% row:     has `ENDE`
+% row:     lacks `<proof`
+% row:     has `MP.`
+% row:     has `ENDMP.`
+\documentclass{article}
+\usepackage{amsthm}
+\AtBeginDocument{\renewenvironment{proof}[1][Proof]{\par\textbf{BEWEIS} (#1): }{ \hfill ENDE\par}
+\let\oldmp\minipage\let\oldendmp\endminipage\renewenvironment{minipage}[1]{\oldmp{#1}MP. }{ ENDMP.\oldendmp}}
+\begin{document}
+\begin{proof} Text one.\end{proof}
+\begin{minipage}{3cm}Text two.\end{minipage}
+\end{document}

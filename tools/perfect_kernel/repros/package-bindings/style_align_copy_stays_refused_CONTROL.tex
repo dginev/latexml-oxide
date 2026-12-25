@@ -1,0 +1,22 @@
+% witness: 2012.03158 (amsmath's `{align}` copied; aastex631.cls holds one too)
+% oracle:  pdflatex 0 `!`: "(1)", "(2)"
+% expect:  our `{align}`: the lock holds against files
+% status:  CONTROL (green on MAIN1598 too)
+% guard: the rows below (OXIDIZED_DESIGN_DIVERGENCES #1589)
+% row:     errors 0
+% row:     count 1 `<equationgroup`
+% row:     count 1 `<tag>(2)</tag>`
+\begin{filecontents*}[overwrite]{authorlockcopy.sty}
+\ProvidesPackage{authorlockcopy}
+\renewenvironment{align}{\start@align\@ne\st@rredfalse\m@ne}{%
+  \math@cr \black@\totwidth@
+  \egroup
+  \ifingather@\restorealignstate@\egroup\nonumber\ifnum0=`{\fi\iffalse}\fi
+  \else $$\fi\ignorespacesafterend}
+\end{filecontents*}
+\documentclass{article}
+\usepackage{amsmath}
+\usepackage{authorlockcopy}
+\begin{document}
+\begin{align} a&=b\\ c&=d \end{align}
+\end{document}

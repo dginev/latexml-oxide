@@ -1,0 +1,17 @@
+% witness: 1905.10562 (`\gdef\eqnarray{…\align}`)
+% oracle:  pdflatex 0 `!`
+% expect:  `\begin{eqnarray}` runs our `{align}`
+% status:  RED (MAIN1598: 1 Error, a number missing) -> GREEN (AUTHORLOCK)
+% guard: the rows below (OXIDIZED_DESIGN_DIVERGENCES #1589)
+% row:     errors 0
+% row:     count 1 `<tag>(2)</tag>`
+\documentclass{article}
+\usepackage{amsmath}
+\makeatletter
+\let\eqna@hook\relax
+\gdef\eqnarray{\eqna@hook\align}
+\global\let\endeqnarray\endalign
+\makeatother
+\begin{document}
+\begin{eqnarray} a&=b\\ c&=d&e&=f \end{eqnarray}
+\end{document}

@@ -1,0 +1,17 @@
+% witness: 2508.21226, 2507.14488 (`\renewcommand{\aligned}[1]{&#1}`)
+% oracle:  pdflatex 0 `!`: "(1)", "(2)"
+% expect:  two numbered rows of two cells
+% status:  RED (MAIN1598: 7 Errors) -> GREEN (AUTHORLOCK)
+% guard: the rows below (OXIDIZED_DESIGN_DIVERGENCES #1589)
+% row:     errors 0
+% row:     count 1 `<tag>(2)</tag>`
+% row:     lacks `\aligned{`
+% row:     has `Second.</p>`
+\documentclass{article}
+\usepackage{amsmath}
+\renewcommand{\aligned}[1]{&#1}
+\begin{document}
+First.
+\begin{align} a\aligned{=}b\\ c\aligned{=}d \end{align}
+Second.
+\end{document}

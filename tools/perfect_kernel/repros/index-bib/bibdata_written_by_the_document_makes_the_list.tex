@@ -1,0 +1,21 @@
+% mechanism: latex.ltx's `\bibliography` in the document's own words: BibTeX makes `\jobname.bbl` of the `\bibdata` it writes
+% oracle:  pdflatex 0 `!`; "[1] Jane Doe" after BibTeX
+% expect:  our list from the `.bib`, where the `.bbl` is read
+% status:  RED (round 0 of AUTHORLOCK: no list, no Warning) -> GREEN
+% guard: the rows below (OXIDIZED_DESIGN_DIVERGENCES #1589)
+% row:     errors 0
+% row:     count 1 `<bibliography `
+% row:     has `files="authorlockbib"`
+\begin{filecontents*}[overwrite]{authorlockbib.bib}
+@article{k1, author={Doe, Jane}, title={A title}, journal={J}, year={2001}}
+\end{filecontents*}
+\documentclass{article}
+\makeatletter
+\def\bibliography#1{\if@filesw\immediate\write\@auxout{\string\bibdata{#1}}\fi
+  \@input@{\jobname.bbl}}
+\makeatother
+\begin{document}
+Text \cite{k1}.
+\bibliographystyle{plain}
+\bibliography{authorlockbib}
+\end{document}
