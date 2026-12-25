@@ -844,6 +844,18 @@ LoadDefinitions!({
 \ifdefined\declare@environmentcopy
 \def\NewEnvironmentCopy#1{\lx@copy@free{#1}\declare@environmentcopy{\@firstofone}{\lx@copy@taken{Environment }}{#1}}\fi"
     );
+    // The kernel expands a macro once to see how it was made (latex.ltx:1530-1541). A body of ours would read arguments and
+    // act there (physics' `\qty` left its `\quantity{}` to the next formula, 2206.15421): it is copied whole, as a primitive.
+    Let!("\\lx@robust@command@chk@safe", "\\robust@command@chk@safe");
+    DefMacro!("\\robust@command@chk@safe Token", sub[(cs)] {
+      let native = lookup_expandable(&cs, Some(true))?
+        .is_some_and(|defn| matches!(defn.get_expansion(), Some(ExpansionBody::Closure(_))));
+      Ok(if native {
+        Tokens!(T_CS!("\\@secondoftwo"))
+      } else {
+        Tokens!(T_CS!("\\lx@robust@command@chk@safe"), cs)
+      })
+    });
   } else {
     DefPrimitive!("\\DeclareCommandCopy{}{}", sub[(new_arg, old_arg)] {
       // Each command is its argument's first non-space token, as TeX reads `#1` (`defined_cs`).

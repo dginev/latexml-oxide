@@ -1,22 +1,20 @@
-//! Units. While siunitx formats a parsed unit (siunitx.sty:7170-7680) each part keeps the names it was written with, and
+//! Units. While siunitx formats a parsed unit (siunitx.sty:6858-7378) each part keeps the names it was written with, and
 //! is one `\lx@unit`: `\kilo\metre` is a `kilometer`, `\kilogram\of{metal}` a `kilogram-metal`.
 
-/// `\__siunitx_unit_parse:n` (siunitx.sty:6953), `…_prefix:Nn` (:6980), `…_qualifier:nn` (:7009), `…_unit:Nn` (:7029);
-/// `…_format:nNN` (:6768), `…_parsed:` (:7170), `…_parsed:n` (:7195), `…_power_superscript:` (:7403), `…_superscipt:w` (:7420),
-/// `…_special:` (:7535), `…_unit:` (:7549), `…_output:` (:7554), `…_output_aux:nn` (:7599), `…_finalise:` (:7622).
+/// `\__siunitx_unit_parse_prefix:Nn` (siunitx.sty:6668), `…_qualifier:nn` (:6697), `…_unit:Nn` (:6717);
+/// `…_format:nNN` (:6431), `…_parsed:` (:6858), `…_parsed:n` (:6883), `…_power_superscript:` (:7092), `…_superscipt:w` (:7109),
+/// `…_special:` (:7233), `…_unit:` (:7247), `…_output:` (:7252), `…_output_aux:nn` (:7297), `…_finalise:` (:7320).
 pub(super) const UNITS: &str = r#"\ExplSyntaxOn
-\prop_new:N \l_lxs_name_prop \seq_new:N \l_lxs_num_seq \seq_new:N \l_lxs_den_seq \tl_new:N \l_lxs_n_tl \bool_new:N
+\seq_new:N \l_lxs_num_seq \seq_new:N \l_lxs_den_seq \tl_new:N \l_lxs_n_tl \bool_new:N
     \l_lxs_done_bool
 \prop_const_from_keyval:Nn \c_lxs_alias_prop { metre=meter }
+% the names stand with the parsed unit, which siunitx hands from the parser to the formatter
 \cs_new_protected:Npn \lxs_name:nn #1#2
-  { \tl_set:Nx \l_lxs_n_tl { #1 - \int_use:N \l__siunitx_unit_position_int } \prop_put:Nxx \l_lxs_name_prop {
-      \l_lxs_n_tl } {#2} }
+  { \prop_put:Nxx \l__siunitx_unit_parsed_prop { name- #1 - \int_use:N \l__siunitx_unit_position_int } {#2} }
 \cs_new:Npn \lxs_alias:n #1 { \prop_if_in:NnTF \c_lxs_alias_prop {#1} { \prop_item:Nn \c_lxs_alias_prop {#1} } {#1} }
 \cs_generate_variant:Nn \lxs_alias:n { e }
 \cs_generate_variant:Nn \prop_put:Nnn { Nxx }
 \cs_if_exist:NF \prop_item:Ne { \cs_generate_variant:Nn \prop_item:Nn { Ne } }
-\cs_new_eq:NN \lxs_parse:n \__siunitx_unit_parse:n
-\cs_set_protected:Npn \__siunitx_unit_parse:n #1 { \prop_clear:N \l_lxs_name_prop \lxs_parse:n {#1} }
 \cs_new_eq:NN \lxs_parse_unit:Nn \__siunitx_unit_parse_unit:Nn
 \cs_set_protected:Npn \__siunitx_unit_parse_unit:Nn #1#2 { \lxs_parse_unit:Nn {#1}{#2} \lxs_name:nn { unit } {
     \lxs_alias:e { \cs_to_str:N #1 } } }
@@ -28,8 +26,8 @@ pub(super) const UNITS: &str = r#"\ExplSyntaxOn
 \cs_new_eq:NN \lxs_parse_qualifier:nn \__siunitx_unit_parse_qualifier:nn
 \cs_set_protected:Npn \__siunitx_unit_parse_qualifier:nn #1#2 { \lxs_parse_qualifier:nn {#1}{#2} \lxs_name:nn { qual }
     { - \int_compare:nNnTF { \tl_count:n {#1} } = 1 { \cs_to_str:N #1 } { \tl_to_str:n {#2} } } }
-% `prefix-mode = combine-exponent` changes the parsed prefix (siunitx.sty:7265), `extract-exponent` prints none, or the kilo
-% of a mass (:7455-7488): the name follows
+% `prefix-mode = combine-exponent` changes the parsed prefix (siunitx.sty:6958), `extract-exponent` prints none, or the kilo
+% of a mass (:7146-7178): the name follows
 \prop_const_from_keyval:Nn \c_lxs_prefix_prop
   {
     -30 = quecto , -27 = ronto , -24 = yocto , -21 = zepto , -18 = atto , -15 = femto , -12 = pico , -9 = nano ,
@@ -41,16 +39,16 @@ pub(super) const UNITS: &str = r#"\ExplSyntaxOn
   {
     \tl_set:Nx \l_lxs_n_tl { prefix - \int_use:N \l__siunitx_unit_position_int }
     \prop_get:NVNF \l__siunitx_unit_parsed_prop \l_lxs_n_tl \l_lxs_ink_tl { \tl_clear:N \l_lxs_ink_tl }
-    \str_if_eq:eeF { \exp_not:V \l_lxs_ink_tl } { \prop_item:Ne \l_lxs_name_prop { ink- \l_lxs_n_tl } }
+    \str_if_eq:eeF { \exp_not:V \l_lxs_ink_tl } { \prop_item:Ne \l__siunitx_unit_parsed_prop { name-ink- \l_lxs_n_tl } }
       {
-        \prop_get:NVNTF \l__siunitx_unit_prefixes_forward_prop \l_lxs_ink_tl \l_tmpa_tl
-          { \prop_put:Nxx \l_lxs_name_prop { \l_lxs_n_tl } { \prop_item:Ne \c_lxs_prefix_prop { \l_tmpa_tl } } }
-          { \tl_if_empty:NT \l_lxs_ink_tl { \prop_put:Nxx \l_lxs_name_prop { \l_lxs_n_tl } { } } }
+        \prop_get:NVNTF \l_siunitx_unit_prefix_to_power_prop \l_lxs_ink_tl \l_tmpa_tl
+          { \prop_put:Nxx \l__siunitx_unit_parsed_prop { name- \l_lxs_n_tl } { \prop_item:Ne \c_lxs_prefix_prop { \l_tmpa_tl } } }
+          { \tl_if_empty:NT \l_lxs_ink_tl { \prop_put:Nxx \l__siunitx_unit_parsed_prop { name- \l_lxs_n_tl } { } } }
       }
     \bool_lazy_and:nnT { \l__siunitx_unit_prefix_exp_bool }
-      { \prop_if_in_p:NV \l__siunitx_unit_prefixes_forward_prop \l_lxs_ink_tl }
+      { \prop_if_in_p:NV \l_siunitx_unit_prefix_to_power_prop \l_lxs_ink_tl }
       {
-        \prop_put:Nxx \l_lxs_name_prop { \l_lxs_n_tl }
+        \prop_put:Nxx \l__siunitx_unit_parsed_prop { name- \l_lxs_n_tl }
           {
             \bool_lazy_and:nnT { \l__siunitx_unit_mass_kilogram_bool }
               { \exp_args:NNe \prop_if_in_p:Nn \l__siunitx_unit_parsed_prop
@@ -71,7 +69,7 @@ pub(super) const UNITS: &str = r#"\ExplSyntaxOn
         \bool_set_true:N \l_lxs_done_bool
       }
   }
-\cs_new:Npn \lxs_get:n #1 { \prop_item:Ne \l_lxs_name_prop { #1 - \int_use:N \l__siunitx_unit_position_int } }
+\cs_new:Npn \lxs_get:n #1 { \prop_item:Ne \l__siunitx_unit_parsed_prop { name- #1 - \int_use:N \l__siunitx_unit_position_int } }
 \cs_new_eq:NN \lxs_format_unit: \__siunitx_unit_format_unit:
 \cs_set_protected:Npn \__siunitx_unit_format_unit: { \bool_set_false:N \l_lxs_done_bool \lxs_format_unit: }
 \cs_new_eq:NN \lxs_sup: \__siunitx_unit_format_power_superscript:
@@ -156,19 +154,22 @@ pub(super) const UNITS: &str = r#"\ExplSyntaxOn
       { 1 } }
       { \exp_not:N \lxs_infix:nnnn { \exp_not:N \lxs_times:n { \exp_not:V \l__siunitx_unit_product_tl } } { } { } {
           \seq_map_function:NN \l_lxs_num_seq \lxs_brace:n \seq_map_function:NN \l_lxs_den_seq \lxs_brace:n } } }
-% siunitx.sty:6768 with its loop over the 215 units in Rust
+% siunitx.sty:6431 with its loop over the 215 units in Rust
 \cs_set_protected:Npn \__siunitx_unit_format:nNN #1#2#3
   {
     \group_begin:
       \lx@six@activate@units {#1}
+      \siunitx_unit_options_apply:n {#1}
+      \bool_set_true:N \l__siunitx_unit_setup_bool
       \tl_clear:N \l__siunitx_unit_formatted_tl
       \fp_zero:N \l__siunitx_unit_prefix_fp
       \bool_if:NTF \l__siunitx_unit_parse_bool
         {
           \__siunitx_unit_if_symbolic:nTF {#1}
             {
-              \__siunitx_unit_parse:n {#1}
-              \prop_if_empty:NF \l__siunitx_unit_parsed_prop
+              \siunitx_unit_parse:nN {#1} \l__siunitx_unit_parsed_prop
+              \int_set:Nn \l__siunitx_unit_position_int { \prop_item:Nn \l__siunitx_unit_parsed_prop { total-units } }
+              \int_compare:nNnT \l__siunitx_unit_position_int > 0
                 { \__siunitx_unit_format_parsed: }
             }
             {

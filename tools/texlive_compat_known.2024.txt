@@ -1,6 +1,7 @@
 # Tests known to fail on TeX Live 2024 in texlive-compat.yml's weekly run of the full suite. The aim: none.
 # One per line, `<binary> <test>  # <cause>`. tools/texlive_suite_report.py reads it, and writes it from a run.
 latexml util::test::requirements::tests::requirement_forms  # the test looks for cargo, which the job's container does not have
+latexml::80_complex si_test  # siunitx 3.3.12 refuses `\num[input-symbols=\xi]{3\xi}` there: 3 errors in pdflatex too
 latexml::cluster_package_guards class_census::documentmetadata_loads_pdfmanagement  # the version of pdfmanagement-testphase the document asks for is 2025's
 latexml::cluster_package_guards class_census::l3text_codepoint_layer_token_lists  # our l3text case overrides use names of the 2025 kernel; the test's `\text_titlecase_all:n` is from 2024
 latexml::cluster_package_guards class_census::underscore_first_aid_file_name  # the kernel has no first aid for underscore before 2025

@@ -230,7 +230,7 @@ fn siunitx_uncertainty_with_decimal_marker() {
     &[r#"xml:id="p1.m1.4""#],
     r#"<XMDual xml:id="p1.m1.4"><XMTok meaning="0.52" role="NUMBER"/><XMWrap xml:id="p1.m1.4.3"><XMTok role="OPEN" stretchy="false">(</XMTok><XMTok meaning="52" role="NUMBER">52</XMTok><XMTok role="CLOSE" stretchy="false">)</XMTok></XMWrap></XMDual>"#,
   );
-  // the number's places padded to the uncertainty's; more integer digits than the number's is no match (siunitx.sty:758)
+  // the number's places padded to the uncertainty's (more integer digits than the number's: `siunitx_v3_long_uncertainty*`)
   let (log, xml) = convert_counted(
     "\\documentclass{article}\n\\usepackage{siunitx}\n\\begin{document}\n\\num{4.0(0.52)} \\num{4(0.5)}\n\\end{document}\n",
   );
@@ -247,10 +247,6 @@ fn siunitx_uncertainty_with_decimal_marker() {
     &[r#"xml:id="p1.m2""#],
     r#"<Math mode="inline" tex="4.0(5)" text="plus-or-minus@(4.0, 0.5)" xml:id="p1.m2"><XMath xml:id="p1.m2.3a"><XMApp xml:id="p1.m2.3a.1"><XMTok meaning="plus-or-minus" role="MULOP">⁢</XMTok><XMTok meaning="4.0" role="NUMBER">4.0</XMTok><XMDual xml:id="p1.m2.2"><XMTok meaning="0.5" role="NUMBER"/><XMWrap xml:id="p1.m2.2.3"><XMTok role="OPEN" stretchy="false">(</XMTok><XMTok meaning="5" role="NUMBER">5</XMTok><XMTok role="CLOSE" stretchy="false">)</XMTok></XMWrap></XMDual></XMApp></XMath></Math>"#,
   );
-  let (log, _) = convert_counted(
-    "\\documentclass{article}\n\\usepackage{siunitx}\n\\begin{document}\n\\num{1.5(12.3)}\n\\end{document}\n",
-  );
-  assert_eq!(error_count(&log), 1, "{log}");
 }
 
 /// txfonts.sty:727-728 `\lambdaslash`, `\lambdabar` (0801.4523, 2104.03192).

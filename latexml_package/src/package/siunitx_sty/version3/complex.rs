@@ -1,7 +1,7 @@
 //! Complex numbers: one operand, its parsed real and imaginary parts each with their own uncertainty, or modulus and angle.
 
-/// `\__siunitx_complex_format_cartesian_auxii:n` (siunitx.sty:3803), `\__siunitx_complex_format_polar:n` (:3998);
-/// `\__siunitx_complex_parse_check:N` (:3465) and `\__siunitx_complex_parse_polar:nn` (:3654) tell a refused part.
+/// `\__siunitx_complex_format_cartesian_auxii:n` (siunitx.sty:3442), `\__siunitx_complex_format_polar:n` (:3628);
+/// `\__siunitx_complex_parse_check:N` (:3099) and `\__siunitx_complex_parse_polar:nn` (:3296) tell a refused part.
 pub(super) const COMPLEX: &str = r#"\ExplSyntaxOn
 \cs_new:Npn \lxs_root: { \exp_not:N \lx@wrap [ role=ID,meaning=imaginary-unit ] { \exp_not:V \l__siunitx_complex_output_root_tl } }
 \cs_set_protected:Npn \__siunitx_complex_format_cartesian_auxii:n #1

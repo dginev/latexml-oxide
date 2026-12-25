@@ -1,7 +1,7 @@
 //! What siunitx version 2 read and version 3 refuses: its options, number forms and lone prefixes. A paper of its years
 //! converts without an Error at arXiv, so each is read here with an Info.
 
-/// Before the package: `incompatible-package` (siunitx.sty:55-68) is a Warning, since the packages work together here;
+/// Before the package: `incompatible-package` (siunitx.sty:54-70) is a Warning, since the packages work together here;
 /// the options only version 2 has (siunitx-v2.sty, its siunitx-version-1.cfg) are known, those with a use here
 /// kept, the others logged; the document's own commands of version 3's names are put aside (version 2 left them free).
 pub(super) const OPTIONS: &str = r#"\ExplSyntaxOn
@@ -58,9 +58,12 @@ pub(super) const OPTIONS: &str = r#"\ExplSyntaxOn
     group-four-digits .default:n = true ,
   }
 \clist_const:Nn \c_lxs_new_names_clist { qty , unit , qtylist , qtyproduct , qtyrange , numproduct , complexnum ,
-    complexqty }
+    complexqty , duration }
 \clist_map_inline:Nn \c_lxs_new_names_clist
-  { \cs_if_free:cF {#1} { \cs_new_eq:cc { lxs_document_ #1 : } {#1} \cs_undefine:c {#1} } }
+  {
+    \cs_if_free:cF {#1}
+      { \exp_args:Ncc \NewCommandCopy { lxs_document_ #1 : } {#1} \cs_undefine:c {#1} } % `\NewDocumentCommand`'s code too
+  }
 \ExplSyntaxOff"#;
 
 /// The file read as `siunitx/siunitx` declares itself siunitx.sty, not a package of another name (latex.ltx:18471).
@@ -71,16 +74,16 @@ pub(super) const NAME: &str = r#"\ExplSyntaxOn
 \ExplSyntaxOff"#;
 
 /// After it: a number version 3 refuses is version 2's product, quotient, complex number or symbol (`2\pi`, siunitx-v2.sty:1021),
-/// else siunitx's Error; a prefix alone prints (siunitx.sty:7093 `dangling-part`); outside a unit `\per`, `\of`, `\highlight`,
-/// `\tothe` and `\raiseto` keep their content, siunitx's other names are its `\ERROR` (siunitx.sty:8369).
+/// else siunitx's Error; a prefix alone prints (siunitx.sty:6781 `dangling-part`); outside a unit `\per`, `\of`, `\highlight`,
+/// `\tothe` and `\raiseto` keep their content, siunitx's other names are its `\ERROR` (siunitx.sty:8771).
 pub(super) const INPUT: &str = r#"\ExplSyntaxOn
 \clist_map_inline:Nn \c_lxs_new_names_clist
-  { \cs_if_exist:cT { lxs_document_ #1 : } { \cs_set_eq:cc {#1} { lxs_document_ #1 : } } }
+  { \cs_if_exist:cT { lxs_document_ #1 : } { \exp_args:Ncc \DeclareCommandCopy {#1} { lxs_document_ #1 : } } }
 \keys_define:nn { siunitx }
   {
     output-product .meta:n = { product-symbol = {#1} } ,
   }
-% an option siunitx has no more is its Warning (siunitx.sty:8450), once, by LaTeX: expl3's own only reaches the terminal
+% an option siunitx has no more is its Warning (siunitx.sty:8860), once, by LaTeX: expl3's own only reaches the terminal
 \cs_set_protected:Npn \__siunitx_option_removed:n #1
   {
     \cs_if_exist:cF { lxs_removed_ #1 : }
@@ -88,8 +91,8 @@ pub(super) const INPUT: &str = r#"\ExplSyntaxOn
   }
 \clist_map_inline:nn { abbreviations , binary-units , load-configurations , version-1-compatibility }
   { \cs_gset_nopar:cpn { lxs_removed_ #1 : } { } } % what they loaded is always there now
-% siunitx's own names two variables no release has (siunitx.sty:9733)
-\RenewDocumentCommand \SendSettingsToPgf { } { }
+% siunitx's own names two variables no release has (siunitx.sty:10299)
+\cs_if_exist:NT \SendSettingsToPgf { \RenewDocumentCommand \SendSettingsToPgf { } { } }
 \msg_new:nnn { siunitx } { lx-version-2-number } { The~number~'#1'~is~read~as~siunitx~version~2~read~it. }
 \msg_new:nnn { siunitx } { lx-prefix-alone } { A~prefix~stands~without~a~unit. }
 \bool_new:N \l_lxs_invalid_bool \bool_new:N \l_lxs_reads_bool \bool_new:N \l_lxs_split_bool
@@ -97,7 +100,7 @@ pub(super) const INPUT: &str = r#"\ExplSyntaxOn
 \tl_new:N \l_lxs_out_tl
 \seq_new:N \l_lxs_in_seq
 % a group in a number, met where siunitx has expanded it and its delimited arguments have stripped a whole side (`3e{-4}`, `{1.5}e3`,
-% siunitx.sty:400-427; 2212.04408, 2409.11649, 2504.12741, 2508.07275, 2602.17496): an empty one version 3 reads for ever; one that is a
+% siunitx.sty:421-448; 2212.04408, 2409.11649, 2504.12741, 2508.07275, 2602.17496): an empty one version 3 reads for ever; one that is a
 % single token or digits in a row is read as if unbraced, any other refused, neither leaking its last tokens (`{0.5}` prints "5")
 \bool_new:N \l_lxs_group_bool
 \cs_new_eq:NN \lxs_parse_comparator: \__siunitx_number_parse_comparator:
@@ -129,7 +132,7 @@ pub(super) const INPUT: &str = r#"\ExplSyntaxOn
 \cs_new_eq:NN \lxs_parse_loop: \__siunitx_number_parse_loop:
 \cs_set_protected:Npn \__siunitx_number_parse_loop:
   { \bool_if:NTF \l_lxs_group_bool { \lxs_parse_groups: } { \lxs_parse_loop: } }
-% (`1.{55}`, `1.5({0.3})`: siunitx itself takes the braces off after a decimal marker and in the brackets, siunitx.sty:626-645, :673-704)
+% (`1.{55}`, `1.5({0.3})`: siunitx itself takes the braces off after a decimal marker and in the brackets, siunitx.sty:647-666, :694-725)
 \cs_new_protected:Npn \lxs_parse_groups:
   {
     \lxs_if_ungrouped:VTF \l__siunitx_number_arg_tl
@@ -313,7 +316,7 @@ pub(super) const INPUT: &str = r#"\ExplSyntaxOn
 % abbreviations new in version 3 stay the document's own names (`\tikzmath{\T=100;}`, 2305.09832)
 \cs_new_protected:Npn \lxs_leave:N #1
   { \cs_set_protected:Npn \lxs_tmp: { \lxs_outside:N #1 } \cs_if_eq:NNT #1 \lxs_tmp: { \cs_undefine:N #1 } }
-% `\ERROR` as in siunitx (:6514), but in the literal part of a unit (`\DeclareSIUnit\ifb{\femto\barn^{-1}}`), where version 2 prints it
+% `\ERROR` as in siunitx (siunitx.sty:8779), but in the literal part of a unit (`\DeclareSIUnit\ifb{\femto\barn^{-1}}`), where version 2 prints it
 \cs_new_protected:Npn \lxs_outside:N #1
   {
     \bool_if:NTF \l_lxs_in_unit_bool
@@ -329,7 +332,7 @@ pub(super) const INPUT: &str = r#"\ExplSyntaxOn
 \cs_new_protected:cpn { lxs_outside_per: } { / }
 \cs_new_protected:cpn { lxs_outside_of: } #1 { (#1) }
 \cs_new_protected:cpn { lxs_outside_highlight: } #1 {#1}
-\cs_new_protected:cpn { lxs_outside_cancel: } #1 { \ERROR #1 } % the document's to load (siunitx.sty:6698)
+\cs_new_protected:cpn { lxs_outside_cancel: } #1 { \ERROR #1 } % the document's to load (siunitx.sty:6361)
 \cs_new_protected:cpn { lxs_outside_tothe: } #1 { \textsuperscript {#1} }
 \cs_new_protected:cpn { lxs_outside_raiseto: } #1 { \textsuperscript {#1} }
 \exp_args:Nv \str_if_in:nnT { opt@siunitx.sty } { version-1-compatibility } { \bool_set_true:N \l_lxs_version_i_bool }
@@ -342,9 +345,13 @@ pub(super) const INPUT: &str = r#"\ExplSyntaxOn
       \siunitx_print_number:V \l__siunitx_tmp_tl
     \group_end:
   }
-% the unit before the number (siunitx.sty:9529-9537) and the quantity are one formula
-\RenewDocumentCommand \SI { O { } m o > { \TrimSpaces } m }
-  { \tl_if_eq:nnTF {#4} { & } { \num [ #1 ] {#2} #4 } { \lxs_quantity:nnnn {#1}{#2}{#3}{#4} } }
+% the unit before the number (siunitx.sty:10235-10249) and the quantity are one formula
+% (`disable-deprecated-commands`, 3.5.0, leaves `\SI` free)
+\cs_if_exist:cT { SI \c_space_tl code }
+  {
+    \RenewDocumentCommand \SI { O { } m o > { \TrimSpaces } m }
+      { \tl_if_eq:nnTF {#4} { & } { \num [ #1 ] {#2} #4 } { \lxs_quantity:nnnn {#1}{#2}{#3}{#4} } }
+  }
 % (`\SI{<0.7} &` has no unit: the token is the cell's end, 1703.09144)
 \cs_new_protected:Npn \lxs_quantity:nnnn #1#2#3#4
   {

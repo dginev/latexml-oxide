@@ -1,0 +1,18 @@
+% mechanism: rounding to figures keeps the zeros that a carry makes (siunitx 3.5.10, its issue 886); 3.4.14 drops them
+% witness: synthetic
+% oracle:  pdflatex, siunitx 3.6.8, 0 errors: 0.310 0.0510 0.0999 1.10; 3.4.14: 0.31 0.051 0.0999 1.10
+% engines: rust MAIN1586, siunitx 3.6.8 (version 2 binding): `0.3096`, not rounded
+% status:  GREEN (SIU36)
+% requires: siunitx.sty+layer siunitx.sty:round_final_decimal_trunc
+% row:     errors 0
+% row:     warnings 0
+% row:     has `text="0.310"`
+% row:     has `text="0.0510"`
+% row:     has `text="0.0999"`
+% row:     has `text="1.10"`
+\documentclass{article}
+\usepackage{siunitx}
+\begin{document}
+\sisetup{round-mode=figures,round-precision=3}
+\num{0.3096} \num{0.05096} \num{0.0999} \num{1.096}
+\end{document}

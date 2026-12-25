@@ -1,0 +1,39 @@
+% witness: 1709.05016 (`group-separator=\text{\,}`: every \ang was an Error)
+% oracle: pdflatex, siunitx 3.4.14 and 3.6.8: 1,5° 12.345,5° 12,345.5° 1°2′3,5″, the separators only group digits
+% engines: pdflatex
+% expect: the value of an angle is its digits and one `.`, whatever separates their groups; its uncertainty stays in brackets
+% requires: siunitx.sty+layer
+% row: errors 0
+% row: warnings 0
+% row: has `meaning="1.5°" role="NUMBER"`
+% row: has `meaning="12345.5°" role="NUMBER"`
+% row: has `meaning="23456.5°" role="NUMBER"`
+% row: has `meaning="34567.5°" role="NUMBER"`
+% row: has `meaning="45678.5°" role="NUMBER"`
+% row: has `meaning="1°2′3.5″" role="NUMBER"`
+% row: has `meaning="45(2)°" role="NUMBER"`
+% row: has `meaning="46.5(2)°" role="NUMBER"`
+% row: has `meaning="1°2′4.5(2)″" role="NUMBER"`
+% row: has `meaning="1.2{}^{+0.3}_{-0.4}°" role="NUMBER"`
+% row: has `meaning="1.3(0.3)°" role="NUMBER"`
+% row: has `meaning="56789.5°" role="NUMBER"`
+% row: has `meaning="67891.5(2)°" role="NUMBER"`
+\documentclass{article}
+\usepackage{siunitx}
+\begin{document}
+\ang[group-separator={.},output-decimal-marker={,}]{1.5}
+
+\ang[group-separator={.},output-decimal-marker={,}]{12345.5}
+
+\ang[group-separator={,}]{23456.5}
+
+\ang[group-separator={{,}}]{34567.5}
+
+\ang[group-separator=\text{\,}]{45678.5}
+
+\ang[group-separator={.},output-decimal-marker={,}]{1;2;3.5}
+
+\ang{45(2)} \ang{46.5(2)} \ang{1;2;4.5(2)} \ang{1.2(3:4)} \ang[uncertainty-mode=full]{1.3(3)}
+
+\ang[group-separator=\kern1pt]{56789.5} \ang[group-separator={.},output-decimal-marker={,}]{67891.5(2)}
+\end{document}

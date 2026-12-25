@@ -1,0 +1,43 @@
+% mechanism: a duration (siunitx 3.5.0) is one formula, a sum of quantities whose signs are its separators; one empty separator is an invisible plus
+% witness: synthetic
+% oracle:  pdflatex, siunitx 3.6.8, 0 errors: 1 h 2 min 3 s; 12.3 h; −1 min; 8.56 h; 8 h 33 min 36 s; 6 h, 7 min; t = 1 h 30 min; −1 h 2 min; 1 h2 min; 0 h 2 min
+% engines: rust MAIN1586, siunitx 3.6.8 (version 2 binding): every `\duration` is an undefined command
+% status:  GREEN (SIU36)
+% requires: siunitx.sty+layer siunitx.sty:\siunitx_duration:nnn
+% row:     errors 0
+% row:     warnings 0
+% row:     has `text="1 * hour + 2 * minute + 3 * second"`
+% row:     has `text="12.3 * hour"`
+% row:     has `text="-1 * minute"`
+% row:     has `text="8.56 * hour"`
+% row:     has `text="8 * hour + 33 * minute + 36 * second"`
+% row:     has `<XMText meaning="plus" role="ADDOP" xml:id="p6.m1.1">, </XMText>`
+% row:     has `text="t = 1 * hour + 30 * minute"`
+% row:     has `text="-1 * hour - 2 * minute"`
+% row:     count 1 `<XMTok meaning="plus" role="ADDOP">⁤</XMTok>`
+% row:     has `text="0 * hour + 2 * minute"`
+% row:     count 10 `<Math `
+% row:     count 9 `<XMTok class="ltx_unit" meaning="hour" role="ID">h</XMTok>`
+\documentclass{article}
+\usepackage{siunitx}
+\begin{document}
+\duration{1;2;3}
+
+\duration{12.3}
+
+\duration{-0;1;}
+
+\duration[duration-mode=decimal]{8;33;36}
+
+\duration[duration-mode=component]{8.56}
+
+\duration[duration-separator={, }]{6;7;}
+
+$t=\duration{1;30;}$
+
+\duration{-1;2;}
+
+\duration[duration-separator=]{1;2;}
+
+\duration[fill-duration-hours]{;2;}
+\end{document}

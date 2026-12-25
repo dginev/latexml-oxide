@@ -1,7 +1,7 @@
 //! Quantities: number, product and unit are one formula (`\SI{5}{m} < d`), a separate uncertainty in brackets or with the
 //! unit repeated as `separate-uncertainty-units` says.
 
-/// `\siunitx_quantity_print:nn` (siunitx.sty:7987) and `\__siunitx_quantity_parsed:nn` (:7901).
+/// `\siunitx_quantity_print:nn` (siunitx.sty:7717) and `\siunitx_quantity:nn` (:7610).
 pub(super) const QUANTITIES: &str = r#"\ExplSyntaxOn
 \cs_new_protected:Npn \lxs_math:n #1 { \mode_if_math:TF {#1} { \lx@begin@inline@math #1 \lx@end@inline@math } }
 \cs_set_protected:Npn \siunitx_quantity_print:nn #1#2
@@ -9,16 +9,34 @@ pub(super) const QUANTITIES: &str = r#"\ExplSyntaxOn
     \tl_remove_all:Nn \l__siunitx_quantity_product_tl { $ } % `number-unit-product = $\times$`
     \tl_if_blank:nTF {#2} { \siunitx_print_number:n {#1} }
       { \tl_if_blank:nTF {#1} { \siunitx_print_unit:n {#2} }
-          { \tl_if_head_eq_meaning:nNTF {#2} \lxs_recip:nn % 3/m, not 3 1/m (siunitx.sty:7988)
+          { \tl_if_head_eq_meaning:nNTF {#2} \lxs_recip:nn % 3/m, not 3 1/m (siunitx.sty:7718)
           { \lxs_math:n { \siunitx_print_unit:n { \lxs_over:nNnn { \siunitx_print_number:n {#1} } #2 } } }
           { \lxs_math:n { \lxs_infix:nnnx { \exp_args:NV \lxs_times:n \l__siunitx_quantity_product_tl } { } { } { {
               \exp_not:n { \siunitx_print_number:n {#1} } } { \exp_not:n { \siunitx_print_unit:n {#2} } } } } } } }
   }
 \cs_generate_variant:Nn \siunitx_quantity_print:nn { nV , VV , eV , xV }
-\cs_set_protected:Npn \__siunitx_quantity_parsed:nn #1#2
+\cs_set_protected:Npn \siunitx_quantity:nn #1#2
   {
-    \bool_lazy_and:nnTF { \l__siunitx_quantity_uncert_repeat_bool } { \str_if_eq_p:Vn
-        \l__siunitx_number_uncert_mode_tl { separate } }
+    \group_begin:
+      \siunitx_unit_options_apply:n {#2}
+      \tl_if_blank:nTF {#1}
+        {
+          \siunitx_unit_format:nN {#2} \l__siunitx_quantity_unit_tl
+          \siunitx_print_unit:V \l__siunitx_quantity_unit_tl
+        }
+        {
+          \bool_if:NTF \l_siunitx_number_parse_bool { \lxs_quantity:nn {#1} {#2} }
+            {
+              \siunitx_unit_format:nN {#2} \l__siunitx_quantity_unit_tl
+              \siunitx_quantity_print:nV { \ensuremath {#1} } \l__siunitx_quantity_unit_tl
+            }
+        }
+    \group_end:
+  }
+\cs_new_protected:Npn \lxs_quantity:nn #1#2
+  {
+    \bool_lazy_and:nnTF { \l__siunitx_quantity_uncert_repeat_bool }
+      { \str_if_eq_p:ee { \l__siunitx_number_uncert_mode_str } { separate } }
       { \lxs_repeat:nn {#1}{#2} }
       {
         \bool_set_false:N \l_siunitx_number_bracket_ambiguous_bool
