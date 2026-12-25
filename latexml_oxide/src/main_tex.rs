@@ -1030,9 +1030,13 @@ fn collect_tex_files(dir: &Path, files: &mut Vec<PathBuf>, names: Names, confine
   );
 }
 
-/// Whether `file` may be read for the detection: always unconfined, else when it opens inside `dir`.
+/// Whether `file` may be read for the detection: always unconfined, else when it opens inside `dir`. A name whose way
+/// leads elsewhere is none by its spelling, before its links are followed.
 fn opens_in(file: &Path, dir: &Path, confined: bool) -> bool {
-  !confined || latexml_core::util::pathname::opens_inside(file, dir) == Some(true)
+  use latexml_core::util::pathname;
+  !confined
+    || pathname::named_inside(&file.to_string_lossy(), &dir.to_string_lossy())
+      && pathname::opens_inside(file, dir) == Some(true)
 }
 
 /// Whether `file` ships its sibling `.bbl`; `confined`, one that opens inside `dir`, so that the existence of a file

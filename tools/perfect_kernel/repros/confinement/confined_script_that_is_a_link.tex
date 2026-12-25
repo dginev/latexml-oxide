@@ -1,0 +1,22 @@
+% mechanism: input confinement (OXIDIZED_DESIGN_DIVERGENCES #1183) in converter.rs find_rhai_binding and
+%   confinement.rs passed_over: LaTeXML looks for a script on its own behalf, so a refused one is no read of the
+%   document's. A script that is a link leading out of its folder, in the source or in a --path directory (the rule of
+%   every other file there), is passed over with one Warning that says so
+% witness: synthetic
+% oracle:  pdflatex -no-shell-escape, 0 "!" lines: "Hello STYLE." with probe.sty (TeX reads no `.rhai`), "Hello NONE."
+%   with an empty probe.sty; without one pdflatex stops, the file is missing
+% engines: rust=GREEN perl=reads a `.ltxml` through any link (it confines no read) (2026-12-24)
+% layout:  far/probe.sty.rhai (\probe = FAR); op/probe.sty.rhai (OPERATOR); beside this file probe.sty.rhai, a link to
+%   the one in far, with and without probe.sty (STYLE); oplink/probe.sty.rhai, the same link
+% expect:  --paranoid-input, the link in the source, in --path=oplink or in both: STYLE, no Error, one
+%   Warning:refused_file:probe.sty.rhai; without probe.sty NONE, and the missing file's Warning too; with --path=op
+%   OPERATOR and the Warning; with --path=far FAR and no Warning; a link to a file of another name, with that file's folder
+%   as --path: STYLE and the Warning, whose advice is to put the script itself, under this name, in a --path folder
+% base:    Error:refused_file in each but the last two
+% status:  GREEN
+\documentclass{article}
+\usepackage{probe}
+\providecommand\probe{NONE}
+\begin{document}
+Hello \probe.
+\end{document}

@@ -39,29 +39,73 @@ enum RhaiScope {
   TeXTree,
 }
 
-/// The runtime `<request>.rhai` binding within `scope`, if there is one.
+/// The runtime `<request>.rhai` binding within `scope`, if there is one. A confined conversion passes over one in the
+/// document's folders ([`pathname::script_allowed`]), behind a link out of its folder or outside the folders it reads,
+/// with one Warning, for the operator's of that name: a `--path` directory's, then, within `scope`, the TeX tree's.
 #[cfg(feature = "runtime-bindings")]
 fn find_rhai_binding(request: &str, scope: RhaiScope) -> Option<String> {
   use latexml_core::binding::content::{FindFileOptions, find_file};
-  find_file(
-    request,
-    Some(FindFileOptions {
-      // Append `.rhai`, so `foo.sty` resolves `foo.sty.rhai`.
-      ext_type: Some("rhai".into()),
-      // `TeXTree` lets the search fall through to kpsewhich, which is what
-      // honours `$TEXINPUTS` — so a `<pkg>.sty.rhai` distributed in a texmf
-      // tree is found by `\usepackage{pkg}` with no `--path` (#345). kpsewhich
-      // locates it fine (the extension is irrelevant to a `//` recursive
-      // search). This tier is deliberately NOT used for the first-priority
-      // probe: that one runs on EVERY package/class request (64 of them on a
-      // plain acmart paper), and a kpathsea miss is a directory-tree probe —
-      // or a full fork-exec on the subprocess-`kpsewhich` backend. The memo
-      // in `pathname::kpsewhich` is keyed by candidate name, so distinct
-      // package names never share a hit.
-      search_paths_only: matches!(scope, RhaiScope::LocalPaths),
-      ..FindFileOptions::default()
-    }),
-  )
+  let options = FindFileOptions {
+    // Append `.rhai`, so `foo.sty` resolves `foo.sty.rhai`.
+    ext_type: Some("rhai".into()),
+    // `TeXTree` lets the search fall through to kpsewhich, which is what
+    // honours `$TEXINPUTS` — so a `<pkg>.sty.rhai` distributed in a texmf
+    // tree is found by `\usepackage{pkg}` with no `--path` (#345). kpsewhich
+    // locates it fine (the extension is irrelevant to a `//` recursive
+    // search). This tier is deliberately NOT used for the first-priority
+    // probe: that one runs on EVERY package/class request (64 of them on a
+    // plain acmart paper), and a kpathsea miss is a directory-tree probe —
+    // or a full fork-exec on the subprocess-`kpsewhich` backend. The memo
+    // in `pathname::kpsewhich` is keyed by candidate name, so distinct
+    // package names never share a hit.
+    search_paths_only: matches!(scope, RhaiScope::LocalPaths),
+    ..FindFileOptions::default()
+  };
+  // (a web address names no script)
+  if pathname::is_confined() && pathname::is_url(request) {
+    return None;
+  }
+  // (LaTeXML's own look: a script it refuses is no read of the document's)
+  let (found, mut refused) = pathname::passed_over(|| find_file(request, Some(options)));
+  let beside = found
+    .clone()
+    .filter(|found| !pathname::script_allowed(found));
+  if beside.is_none() && refused.is_empty() {
+    return found;
+  }
+  let loaded = found.filter(|_| beside.is_none()).or_else(|| {
+    let script = if request.ends_with(".rhai") {
+      request.to_string()
+    } else {
+      s!("{request}.rhai")
+    };
+    let operators = pathname::operator_paths();
+    let options = pathname::PathnameFindOptions {
+      paths: Some(operators.clone()),
+      ..Default::default()
+    };
+    let (found, links) = pathname::passed_over(|| {
+      (!operators.is_empty())
+        .then(|| pathname::find(&script, options))
+        .flatten()
+    });
+    refused.extend(links);
+    found
+      .or_else(|| {
+        matches!(scope, RhaiScope::TeXTree)
+          .then(|| pathname::kpsewhich_beside_cwd(&script))
+          .flatten()
+      })
+      .filter(|found| pathname::script_allowed(found))
+  });
+  // (a link to the very file loaded is none passed over)
+  refused.retain(|link| {
+    loaded
+      .as_ref()
+      .is_none_or(|loaded| !pathname::same_file(link, loaded))
+  });
+  pathname::warn_scripts_passed_over(beside.as_deref(), &refused);
+  loaded
 }
 
 /// Set by [`forbid_runtime_bindings`]: the chain then has no runtime tier.

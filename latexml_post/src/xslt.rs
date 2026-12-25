@@ -722,7 +722,10 @@ fn copy_css_imports(src: &Path, dest: &Path, roots: &Roots, seen: &mut HashSet<P
     let lexical = |dir: &Path| PathBuf::from(pathname::absolute(&dir.join(t).to_string_lossy()));
     let import_src = lexical(src_dir);
     let import_dest = lexical(dest_dir);
-    if pathname::is_contained_resolved(&import_dest.to_string_lossy(), roots.dest).is_none() {
+    // (confined, a name that leads elsewhere by its spelling is dropped before its links are followed)
+    if pathname::leaves_by_name(&import_dest.to_string_lossy(), roots.dest)
+      || pathname::is_contained_resolved(&import_dest.to_string_lossy(), roots.dest).is_none()
+    {
       Warn!(
         "unexpected",
         t,
@@ -733,7 +736,9 @@ fn copy_css_imports(src: &Path, dest: &Path, roots: &Roots, seen: &mut HashSet<P
       );
       continue;
     }
-    if !resolves_inside(&import_src, roots.source) {
+    if pathname::leaves_by_name(&import_src.to_string_lossy(), roots.source)
+      || !resolves_inside(&import_src, roots.source)
+    {
       Warn!(
         "unexpected",
         t,

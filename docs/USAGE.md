@@ -78,7 +78,7 @@ confines a `.tex` file or a source directory the same way: the document reads on
 unpacked archive), the destination and site directories, the `--path` directories and the TeX installation. Any other
 file it names, by `../` or an absolute path, is refused with an `Error:refused_file` (a `Warning:refused_file` when
 the document only tests whether it exists, as `\IfFileExists` does; a name that names no file is missing as before,
-but document Lua refuses every outside name),
+but document Lua refuses every outside name, and a name that begins with `//` is always refused outside those folders),
 and the current directory answers no bare name; a symbolic link in the folder is followed only to a file inside it. Every file in the
 destination's directory is readable too, so give `--dest` a directory of its own: `--dest=out/paper.html`, not a
 `--dest=paper.html` run from your home directory. The rule and what it leaves out:
@@ -149,13 +149,16 @@ run scans and renders at once: convert every document twice, and the second roun
 A binding tells the converter what a package's or class's commands mean. Add your own without a recompile as a Rhai
 script named after the file it binds plus `.rhai`: `\usepackage{mypkg}` loads `mypkg.sty.rhai`, a class
 `myclass.cls.rhai`, found beside the document or in a `--path=DIR` directory, before any built-in binding of that name;
-`--preload=mypkg.sty` loads it for every document. A failing binding is reported as `Error:script:<file>.rhai`, located
+`--preload=mypkg.sty` loads it for every document. For an archive input, or with `--paranoid-input`, a script that
+lies in the source or output folder, or outside the folders the conversion reads, or is a link that leads out of its
+source, output or `--path` folder, is not loaded (one `Warning:refused_file` names it): put the script itself, under
+the name asked for, in a `--path` folder. A failing binding is reported as `Error:script:<file>.rhai`, located
 at its line in that file. Start with the guide, [`parity/RHAI_BINDINGS_GUIDE.md`](parity/RHAI_BINDINGS_GUIDE.md), and
 the [Perl | Rust | Rhai cheat sheet](../latexml_contrib/src/script_bindings/CHEATSHEET.md).
 
 A binding can run external programs (`Command`); each run is named by an `Info:script:Command` line. Set
 `LATEXML_DISABLE_SHELL_ESCAPE` (any value) to refuse them — required where the input is untrusted, since a `.rhai`
-shipped beside a source loads with it ([`release/SAFETY.md`](release/SAFETY.md)).
+beside a plain `.tex` file or in a source directory loads with it ([`release/SAFETY.md`](release/SAFETY.md)).
 
 ## Environment variables
 

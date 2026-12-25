@@ -47,7 +47,7 @@ fn xslt_parameter_arg(param: &str) -> Result<String, String> {
   command(
     after_help = "Bindings: \\usepackage{mypkg} (or --preload=mypkg.sty) loads a runtime binding \
                         mypkg.sty.rhai (myclass.cls.rhai for a class) found beside the document or on --path, \
-                        before the built-in one; see docs/parity/RHAI_BINDINGS_GUIDE.md. A binding may run external \
+                        before the built-in one (from an archive, or with --paranoid-input, on --path only); see docs/parity/RHAI_BINDINGS_GUIDE.md. A binding may run external \
                         programs (each named by an Info line); set LATEXML_DISABLE_SHELL_ESCAPE=1 to refuse them \
                         (docs/release/SAFETY.md)."
   )
@@ -512,7 +512,8 @@ struct Cli {
   /// directory (the input's folder), the whole destination and site directories, the --path directories and the TeX
   /// installation; any other file it names is refused with an Error (a Warning when the document only tests whether
   /// it exists, as \IfFileExists does), and a name naming no file is missing as usual. Every file in the
-  /// destination's directory is readable too: a --dest in a directory holding other files exposes them.
+  /// destination's directory is readable too: a --dest in a directory holding other files exposes them. A `.rhai`
+  /// binding is loaded from a --path directory or the TeX installation only, not from the source.
   #[arg(long)]
   paranoid_input: bool,
 
@@ -1253,10 +1254,10 @@ fn real_main() -> Result<(), Box<dyn Error>> {
       source,
       destination,
       site,
-      paths: cli
-        .search_paths
+      paths: cli.search_paths.clone(),
+      also_source: prepared
+        .sourcedirectory
         .iter()
-        .chain(&prepared.sourcedirectory)
         .cloned()
         // (the folder of the file that holds standard input)
         .chain(from_stdin.then(|| pathname::directory(&stdin_or_source)))

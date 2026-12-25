@@ -1,0 +1,19 @@
+% mechanism: input confinement (OXIDIZED_DESIGN_DIVERGENCES #1183) in confinement.rs tex_trees and is_installed: a TeX
+%   tree that holds the user's home directory (`TEXMFHOME=~`, `OSFONTDIR` above it) is no root, whatever link names the
+%   tree or the home; a file kpathsea finds in it is read, its neighbours are not
+% witness: synthetic
+% oracle:  pdflatex -no-shell-escape, 0 "!" lines: "A: USERSTYLE B: NEIGHBOUR C: F D: NEIGHBOUR" (openin_any=a); the
+%   refusal is ours
+% engines: rust=GREEN perl=reads every file (2026-12-24)
+% layout:  home/tex/latex/foo/{foo.sty (\foo = USERSTYLE), other.tex (NEIGHBOUR)}, home/fonts/{myfont.ttf, other.tex};
+%   @HOME@ the home as the case names it
+% expect:  --paranoid-input, for TEXMFHOME and OSFONTDIR the home, HOME a link to it, and the trees named by a link:
+%   "A: USERSTYLE B: C: F D:", one Error:refused_file for each other.tex
+% base:    NEIGHBOUR read at B and D (and at once where a link named the tree or the home)
+% status:  GREEN
+\documentclass{article}
+\usepackage{foo}
+\begin{document}
+A: \foo{} B: \input{@HOME@/tex/latex/foo/other.tex}
+C: \IfFileExists{myfont.ttf}{F}{N} D: \input{@HOME@/fonts/other.tex}
+\end{document}

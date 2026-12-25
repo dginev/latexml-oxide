@@ -490,11 +490,14 @@ LoadDefinitions!({
     // unexpanded found nothing and gave the figure a 0pt box (1904.09721).
     let file = read_balanced_text(ExpansionLevel::Partial, true)?.to_string();
     let name = file.trim().trim_matches(|c| c == '{' || c == '}').trim().to_string();
-    let found = find_file(&name, None).or_else(|| {
-      // pdfTeX's default extension search order for `\pdfximage`
-      [".pdf", ".png", ".jpg", ".jpeg", ".PDF", ".PNG", ".JPG"]
-        .iter()
-        .find_map(|ext| find_file(&format!("{name}{ext}"), None))
+    // (one name to the document, whatever extensions it is tried with: a refused one is reported once)
+    let found = pathname::requested_as(&name, || {
+      find_file(&name, None).or_else(|| {
+        // pdfTeX's default extension search order for `\pdfximage`
+        [".pdf", ".png", ".jpg", ".jpeg", ".PDF", ".PNG", ".JPG"]
+          .iter()
+          .find_map(|ext| find_file(&format!("{name}{ext}"), None))
+      })
     });
     let (pages, bbox) = found
       .map_or((0, None), |found| ximage_pages_and_box(std::path::Path::new(&found), page));

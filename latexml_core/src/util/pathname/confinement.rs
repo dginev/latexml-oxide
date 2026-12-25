@@ -16,6 +16,8 @@ use rustc_hash::{FxHashMap, FxHashSet};
 
 use super::{absolute, canonical, is_absolute, is_contained, is_contained_resolved, is_nasty};
 
+mod spelling;
+
 /// The roots a confined conversion reads from besides the TeX installation, as the front end knows them.
 #[derive(Debug, Clone, Default, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub struct InputConfinement {
@@ -27,6 +29,8 @@ pub struct InputConfinement {
   pub site:        Option<String>,
   /// The `--path` directories given on the command line or in the fleet's configuration.
   pub paths:       Vec<String>,
+  /// The source's other directories: `--sourcedirectory`, and the folder of the file that holds standard input.
+  pub also_source: Vec<String>,
 }
 
 struct Active {
@@ -41,15 +45,26 @@ struct Active {
   resolved:     RefCell<FxHashMap<String, bool>>,
   /// Whether a file that is a link leads to an existing file in that root.
   linked_files: RefCell<FxHashMap<String, bool>>,
-  /// The directories of the installation's files kpathsea found, admitted without asking `kpsewhich` for `$TEXMF`.
+  /// The installation's files kpathsea found, and their directories: the files are admitted without asking
+  /// `kpsewhich` for `$TEXMF`, the rest of a directory unless it lies only in a dropped tree ([`TexTrees`]).
   installed:    RefCell<FxHashSet<String>>,
+  installed_in: RefCell<FxHashSet<String>>,
+}
+
+/// A lookup that tries variants of one name (`x.tex`, `x`).
+#[derive(Default)]
+struct Lookup {
+  /// Whether a variant was refused.
+  refused:     bool,
+  /// The files refused, for a lookup that asks which ([`passed_over`]).
+  passed_over: Option<Vec<String>>,
 }
 
 thread_local! {
   static ACTIVE: RefCell<Option<Rc<Active>>> = const { RefCell::new(None) };
   static OWN_BEHALF: Cell<u32> = const { Cell::new(0) };
-  /// The name the document gave, while a lookup tries its variants (`x.tex`, `x`), and whether one was refused.
-  static REQUESTED: RefCell<Option<(String, bool)>> = const { RefCell::new(None) };
+  /// The lookup in progress.
+  static REQUESTED: RefCell<Option<Lookup>> = const { RefCell::new(None) };
   /// Inside a test of whether a file exists ([`probing`]).
   static PROBING: Cell<u32> = const { Cell::new(0) };
 }
@@ -131,6 +146,7 @@ fn install(roots: InputConfinement, refused: Vec<String>) -> (Rc<Active>, Confin
     .chain(&roots.destination)
     .chain(&roots.site)
     .chain(&roots.paths)
+    .chain(&roots.also_source)
   {
     let dir = dir.strip_suffix("//").unwrap_or(dir);
     if dir.is_empty() {
@@ -151,6 +167,7 @@ fn install(roots: InputConfinement, refused: Vec<String>) -> (Rc<Active>, Confin
     resolved:     RefCell::default(),
     linked_files: RefCell::default(),
     installed:    RefCell::default(),
+    installed_in: RefCell::default(),
   });
   let previous = ACTIVE.with(|slot| slot.borrow_mut().replace(active.clone()));
   (active, ConfinementGuard { previous })
@@ -191,7 +208,8 @@ pub fn read_allowed(path: &str) -> bool { current().is_none_or(|active| active.a
 
 /// Whether this conversion may read `found`, a file kpathsea found. An absolute hit is the installation's (kpathsea
 /// searches only its trees, `.` and the environment's path overrides) unless an override is set; a relative one is
-/// kpathsea's `.`, the working directory. An admitted hit's directory is the installation's from then on.
+/// kpathsea's `.`, the working directory. An admitted hit's directory is the installation's from then on, but in a
+/// tree that holds the home directory (`TEXMFHOME=~`) the hit alone is.
 #[cfg_attr(not(feature = "kpathsea"), allow(dead_code))]
 pub(super) fn kpse_hit_allowed(name: &str, found: &str) -> bool {
   let Some(active) = current() else {
@@ -201,13 +219,103 @@ pub(super) fn kpse_hit_allowed(name: &str, found: &str) -> bool {
   if !is_absolute(found) || is_absolute(name) || env_path_overrides() {
     return active.allows(found);
   }
-  if let Some(dir) = Path::new(&absolute(found)).parent() {
+  let found = absolute(found);
+  if let Some(dir) = Path::new(&found).parent() {
     active
-      .installed
+      .installed_in
       .borrow_mut()
       .insert(dir.to_string_lossy().into_owned());
   }
+  active.installed.borrow_mut().insert(found);
   true
+}
+
+/// The operator's own directories (`--path`), where a confined conversion looks for a script again when the one it
+/// found lies in a folder of the document's ([`script_allowed`]); none unconfined.
+pub fn operator_paths() -> Vec<String> {
+  ACTIVE.with(|active| {
+    active
+      .borrow()
+      .as_ref()
+      .map(|active| active.given.paths.clone())
+      .unwrap_or_default()
+  })
+}
+
+/// Whether this conversion may load the script `path` (a runtime `.rhai` binding), a file it found: confined, only one
+/// from a `--path` directory or the TeX installation. One it passes over is named by [`warn_scripts_passed_over`].
+pub fn script_allowed(path: &str) -> bool {
+  ACTIVE
+    .with(|active| active.borrow().clone())
+    .is_none_or(|active| active.allows(path) && !active.lies_with_document(path))
+}
+
+/// One Warning for the scripts of one name a confined conversion looked at and did not load, each file once a run:
+/// `beside` lies in a folder of the document's ([`script_allowed`]), the `refused` are not read ([`passed_over`]).
+pub fn warn_scripts_passed_over(beside: Option<&str>, refused: &[String]) {
+  let Some(active) = ACTIVE.with(|active| active.borrow().clone()) else {
+    return;
+  };
+  let (mut name, mut reasons) = (None, Vec::new());
+  let beside = beside.map(|script| (script, "lies in the source or output folder"));
+  let refused = refused.iter().map(|script| {
+    let reason = if refused_inside(script) {
+      "is a link that leads out of its folder (put the script itself, under this name, in a --path folder)"
+    } else {
+      "lies outside the folders this conversion reads"
+    };
+    (script.as_str(), reason)
+  });
+  for (script, reason) in beside.into_iter().chain(refused) {
+    let file = super::resolved_directory_of(script);
+    if !active.refused.borrow_mut().insert(format!("S{file}")) {
+      continue;
+    }
+    name.get_or_insert_with(|| {
+      active
+        .roots
+        .iter()
+        .find_map(|root| is_contained(script, root))
+        .unwrap_or_else(|| script.to_string())
+    });
+    if !reasons.contains(&reason) {
+      reasons.push(reason);
+    }
+  }
+  let Some(name) = name else {
+    return;
+  };
+  crate::common::error::emit_warn(
+    "refused_file",
+    &name,
+    &format!(
+      "The script '{name}' was passed over: it {}; a confined conversion loads scripts only from --path directories \
+       and the TeX installation",
+      reasons.join(", another ")
+    ),
+  );
+}
+
+/// Whether a confined conversion passes over `path` for the folder `dir` by its spelling, before any link on its way is
+/// followed: its way leads through a folder that is neither `dir` nor one above it. Never unconfined.
+pub fn leaves_by_name(path: &str, dir: &str) -> bool { is_confined() && !named_inside(path, dir) }
+
+/// Whether `path`, by its spelling alone, lies in `dir` (as written, or as the system names it) and passes on its way
+/// only through `dir` and the folders above it: nothing is asked of any other folder.
+pub fn named_inside(path: &str, dir: &str) -> bool {
+  let windows = cfg!(windows);
+  let (Some((mut written, _)), Some((dir_written, _))) =
+    (Active::as_opened(path), Active::as_opened(dir))
+  else {
+    return false;
+  };
+  let root = absolute(dir);
+  // (`dir` may be written with a `..` itself: `../paper/main.tex` in `../paper`)
+  if let Some(rest) = spelling::below(&written, &dir_written, windows) {
+    written = format!("{root}/{rest}");
+  }
+  let inside = |root: &str| spelling::stays_inside(&written, root, windows);
+  inside(&root) || inside(&super::resolved(dir))
 }
 
 /// Whether this conversion may search the working directory: only when it lies in a document or operator root.
@@ -249,14 +357,14 @@ pub fn requested_as<T>(name: &str, f: impl FnOnce() -> Option<T>) -> Option<T> {
   if !outermost {
     return f();
   }
-  REQUESTED.with(|r| *r.borrow_mut() = Some((name.to_string(), false)));
+  REQUESTED.with(|r| *r.borrow_mut() = Some(Lookup::default()));
   struct Restore;
   impl Drop for Restore {
     fn drop(&mut self) { REQUESTED.with(|r| *r.borrow_mut() = None); }
   }
   let restore = Restore;
   let found = f();
-  let refused = REQUESTED.with(|r| r.borrow().as_ref().is_some_and(|(_, refused)| *refused));
+  let refused = REQUESTED.with(|r| r.borrow().as_ref().is_some_and(|lookup| lookup.refused));
   drop(restore);
   if found.is_none() && refused {
     refuse(name);
@@ -265,13 +373,47 @@ pub fn requested_as<T>(name: &str, f: impl FnOnce() -> Option<T>) -> Option<T> {
 }
 
 /// Run `f`, a lookup LaTeXML makes for itself, of a name the document's TeX did not ask for: a refusal is no message.
-pub fn unreported<T>(f: impl FnOnce() -> T) -> T {
-  struct Restore(Option<(String, bool)>);
+pub fn unreported<T>(f: impl FnOnce() -> T) -> T { looked_up(Lookup::default(), f).0 }
+
+/// [`unreported`], with the files refused before the one found, or all where none is.
+pub fn passed_over<T>(f: impl FnOnce() -> T) -> (T, Vec<String>) {
+  looked_up(
+    Lookup {
+      refused:     false,
+      passed_over: Some(Vec::new()),
+    },
+    f,
+  )
+}
+
+fn looked_up<T>(lookup: Lookup, f: impl FnOnce() -> T) -> (T, Vec<String>) {
+  struct Restore(Option<Lookup>);
   impl Drop for Restore {
     fn drop(&mut self) { REQUESTED.with(|r| *r.borrow_mut() = self.0.take()); }
   }
-  let _restore = Restore(REQUESTED.with(|r| r.replace(Some(Default::default()))));
-  f()
+  let _restore = Restore(REQUESTED.with(|r| r.replace(Some(lookup))));
+  let found = f();
+  let files = REQUESTED.with(|r| r.borrow_mut().as_mut().and_then(|l| l.passed_over.take()));
+  (found, files.unwrap_or_default())
+}
+
+/// Note those of `paths`, names the roots refuse, that name a file, when the lookup in progress asks for them
+/// ([`passed_over`]). A network name is never looked for ([`refused_exists`]), so it is none.
+pub fn pass_over(paths: impl IntoIterator<Item = String>) {
+  let asked =
+    |r: &RefCell<Option<Lookup>>| r.borrow().as_ref().is_some_and(|l| l.passed_over.is_some());
+  let Some(active) = current().filter(|_| REQUESTED.with(asked)) else {
+    return;
+  };
+  let files: Vec<String> = paths
+    .into_iter()
+    .filter(|path| !active.elsewhere_by_spelling(path) && refused_exists(path))
+    .collect();
+  REQUESTED.with(|r| {
+    if let Some(noted) = r.borrow_mut().as_mut().and_then(|l| l.passed_over.as_mut()) {
+      noted.extend(files);
+    }
+  });
 }
 
 /// Run `f`, a test of whether a file exists (`\IfFileExists`, `\openin`, `\pdffilesize`): a name refused on the way
@@ -295,8 +437,8 @@ pub fn refuse(name: &str) {
     return;
   };
   let pending = REQUESTED.with(|r| match r.borrow_mut().as_mut() {
-    Some((_, refused)) => {
-      *refused = true;
+    Some(lookup) => {
+      lookup.refused = true;
       true
     },
     None => false,
@@ -333,20 +475,16 @@ pub fn refuse(name: &str) {
 /// Warning) only for a file that exists, and a missing one keeps the missing file's outcome. Any letter case counts,
 /// for every refused name alike (most lookups fall back to a case-insensitive match, kpathsea's casefold; an absolute
 /// name has none, and is refused the same way so that a refusal never depends on the file system's case
-/// sensitivity). Only "a file" or "none" is learnt of outside, in the log.
+/// sensitivity). Only "a file" or "none" is learnt of outside, in the log. A network name outside the roots is always
+/// refused, existing or not, and never looked for (`Active::elsewhere_by_spelling`); a device is no file.
 pub fn refused_exists(path: &str) -> bool {
-  let path = Path::new(path);
-  path.is_file()
-    || path
-      .file_name()
-      .and_then(|name| name.to_str())
-      .is_some_and(|name| {
-        let dir = match path.parent() {
-          Some(dir) if !dir.as_os_str().is_empty() => dir,
-          _ => Path::new("."),
-        };
-        super::nocase_dir_cache::lookup(dir, name).is_some()
-      })
+  if spelling::is_device_name(path, cfg!(windows)) {
+    return false;
+  }
+  if current().is_some_and(|active| active.elsewhere_by_spelling(path)) {
+    return true;
+  }
+  Path::new(path).is_file() || super::in_another_case(path).is_some()
 }
 
 /// Whether `path` lies in a document or operator root but is refused there: it, or a directory on its way, is a link
@@ -420,6 +558,9 @@ impl Active {
     if path.is_empty() || path.contains(['\0', '\r', '\n']) {
       return false;
     }
+    if spelling::is_device_name(path, cfg!(windows)) || self.elsewhere_by_spelling(path) {
+      return false;
+    }
     let Some((written, squeezed)) = Self::as_opened(path) else {
       return false;
     };
@@ -468,13 +609,55 @@ impl Active {
     }
   }
 
-  /// Whether `path` lies in a directory of a file kpathsea found (or below it).
+  /// Whether `path` is a network or device name (`//host/share/x`) that by its spelling starts at no root and lies in
+  /// none (a source, a `--path` or a TeX tree may be on a share): refused before any disk or network access.
+  fn elsewhere_by_spelling(&self, path: &str) -> bool {
+    let windows = cfg!(windows);
+    let at = |root: &String| spelling::starts_at(path, root, windows);
+    spelling::is_network_name(path, windows)
+      && !(self.roots.iter().any(at)
+        || (!windows && spelling::starts_at(path, "/dev/null", windows))
+        || self.installed.borrow().iter().any(at)
+        || self.installed_in.borrow().iter().any(at)
+        || tex_roots().iter().any(at))
+  }
+
+  /// Whether `path` is a file kpathsea found, or lies in the directory of one (or below it); not a neighbour whose
+  /// only tree is a dropped one.
   fn is_installed(&self, path: &str) -> bool {
-    let installed = self.installed.borrow();
+    if self.installed.borrow().contains(path) {
+      return true;
+    }
+    let dirs = self.installed_in.borrow();
     Path::new(path)
       .ancestors()
       .skip(1)
-      .any(|dir| installed.contains(dir.to_string_lossy().as_ref()))
+      .any(|dir| dirs.contains(dir.to_string_lossy().as_ref()))
+      && !(near_home(path) && tex_trees().only_dropped(path))
+  }
+
+  /// Whether the innermost root that holds `path`, every link followed, is the document's (its source, destination or
+  /// site directory), not the operator's (a `--path` directory, a TeX tree): `--path` may name a folder inside the
+  /// source, the source itself, or one above it.
+  fn lies_with_document(&self, path: &str) -> bool {
+    let path = super::resolved(path);
+    let innermost = |dirs: &mut dyn Iterator<Item = &String>| {
+      dirs
+        .map(|dir| super::resolved(dir.strip_suffix("//").unwrap_or(dir)))
+        .filter(|dir| is_contained(&path, dir).is_some())
+        .map(|dir| Path::new(&dir).components().count())
+        .max()
+    };
+    let given = &self.given;
+    let document = innermost(
+      &mut given
+        .source
+        .iter()
+        .chain(&given.also_source)
+        .chain(&given.destination)
+        .chain(&given.site),
+    );
+    document.is_some() && document > innermost(&mut given.paths.iter().chain(tex_roots()))
   }
 
   fn resolves_inside(&self, path: &str, root: &str) -> bool {
@@ -531,38 +714,95 @@ fn landing(path: &str) -> Option<std::path::PathBuf> {
   })?
 }
 
-/// The TeX installation's trees, read-only roots of every confined conversion: kpathsea's brace-expanded `$TEXMF`
-/// (user trees included, as kpathsea gives them) and `OSFONTDIR`, the existing absolute directories among them. Matched
-/// by spelling, not resolved: a distribution's tree links to files outside it. Asked of `kpsewhich` once per process.
-fn tex_roots() -> &'static [String] {
-  static ROOTS: OnceLock<Vec<String>> = OnceLock::new();
-  ROOTS.get_or_init(|| {
+/// The TeX installation's trees: kpathsea's brace-expanded `$TEXMF` (user trees included, as kpathsea gives them) and
+/// `OSFONTDIR`, the existing absolute directories among them.
+struct TexTrees {
+  /// Read-only roots of every confined conversion, matched by spelling, not resolved: a distribution's tree links to
+  /// files outside it.
+  kept:    Vec<String>,
+  /// The file-system root and the trees that hold the user's home directory, no roots: only the files kpathsea finds in
+  /// them are read ([`kpse_hit_allowed`]). Each as written and with its links followed.
+  dropped: Vec<String>,
+}
+
+impl TexTrees {
+  /// Whether `path` lies in a dropped tree and in no kept one, as written (`~/texmf` may be a link to a folder beside
+  /// it).
+  fn only_dropped(&self, path: &str) -> bool {
+    let within = |trees: &[String]| trees.iter().any(|tree| is_contained(path, tree).is_some());
+    within(&self.dropped) && !within(&self.kept)
+  }
+}
+
+/// The [`TexTrees::kept`] trees.
+fn tex_roots() -> &'static [String] { &tex_trees().kept }
+
+/// [`TexTrees`], asked of `kpsewhich` once per process.
+fn tex_trees() -> &'static TexTrees {
+  static TREES: OnceLock<TexTrees> = OnceLock::new();
+  TREES.get_or_init(|| {
+    let mut trees = TexTrees {
+      kept:    Vec::new(),
+      dropped: Vec::new(),
+    };
     let Ok(out) = super::tex_tool_command("kpsewhich")
       .args(["-expand-braces=$TEXMF", "-var-value=OSFONTDIR"])
       .output()
     else {
-      return Vec::new();
+      return trees;
     };
-    let home = std::env::var_os("HOME").map(|h| absolute(&h.to_string_lossy()));
-    let mut roots: Vec<String> = Vec::new();
+    let homes = home_directories();
     for entry in String::from_utf8_lossy(&out.stdout).split(['\n', list_separator()]) {
       let entry = entry.trim().trim_start_matches("!!");
-      let entry = entry.trim_end_matches('/');
+      let entry = match entry.trim_end_matches('/') {
+        // (the file-system root, a drive)
+        root if entry != root && (root.is_empty() || root.ends_with(':')) => &entry[..=root.len()],
+        entry => entry,
+      };
       if entry.is_empty() || !Path::new(entry).is_absolute() || !Path::new(entry).is_dir() {
         continue;
       }
       let root = canonical(entry);
-      // Never the file-system root, nor a tree holding the user's home directory.
-      let holds_home = home
-        .as_deref()
-        .is_some_and(|home| is_contained(home, &root).is_some());
-      if Path::new(&root).parent().is_none() || holds_home || roots.contains(&root) {
-        continue;
+      let spellings = [root.clone(), super::resolved(&root)];
+      if spellings.iter().any(|tree| {
+        Path::new(tree).parent().is_none()
+          || homes.iter().any(|home| is_contained(home, tree).is_some())
+      }) {
+        trees.dropped.extend(spellings);
+      } else if !trees.kept.contains(&root) {
+        trees.kept.push(root);
       }
-      roots.push(root);
     }
-    roots
+    trees
   })
+}
+
+/// Whether `path`, as written or with its links followed, shares its top directory with the user's home: a tree that
+/// holds both holds that too, so elsewhere no `kpsewhich` run (~311M instructions) is spent on the question.
+fn near_home(path: &str) -> bool {
+  let top = |path: &str| {
+    Path::new(path)
+      .components()
+      .find(|part| matches!(part, Component::Normal(_)))
+      .map(|part| part.as_os_str().to_os_string())
+  };
+  let homes = home_directories();
+  [path, &super::resolved(path)]
+    .into_iter()
+    .any(|path| homes.iter().any(|home| top(home) == top(path)))
+}
+
+/// The user's home directory as `HOME` writes it and as the system gives it (with no `HOME` the user database's, on
+/// Windows `USERPROFILE`), each also with its links followed.
+fn home_directories() -> Vec<String> {
+  std::env::var_os("HOME")
+    .map(std::path::PathBuf::from)
+    .into_iter()
+    .chain(std::env::home_dir())
+    .filter(|home| !home.as_os_str().is_empty())
+    .map(|home| absolute(&home.to_string_lossy()))
+    .flat_map(|home| [super::resolved(&home), home])
+    .collect()
 }
 
 /// Whether `name` is an environment variable that sets a kpathsea search path: every variable of kpathsea's format

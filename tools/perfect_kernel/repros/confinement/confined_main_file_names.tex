@@ -1,0 +1,17 @@
+% mechanism: input confinement (OXIDIZED_DESIGN_DIVERGENCES #1183) in main_tex.rs opens_in: the choice of the main file
+%   follows an \input name only when its spelling stays in the source folder, so a name that leads through an outside
+%   folder asks nothing of it (the conversion refuses that \input itself)
+% witness: synthetic
+% oracle:  pdflatex -no-shell-escape on each candidate: "CHOSE-@NAME@", 0 "!" lines (the detection is ours)
+% engines: rust=GREEN perl=n/a (Util/Pack.pm detect_source reads no \input) (2026-12-24)
+% layout:  <case>/src/{alpha.tex, zeta.tex}, both this file, zeta's \iffalse line replaced by an \input of alpha: as
+%   `alpha`, or as <case>/far/back/alpha, where far/back links to src
+% expect:  --paranoid-input on src/: `alpha` makes zeta the main file; the name through far/ does not (alpha, the first
+%   by name); unconfined both make it zeta
+% base:    the name through far/ made it zeta
+% status:  GREEN
+\documentclass{article}
+\begin{document}
+CHOSE-@NAME@
+@INPUT@
+\end{document}

@@ -448,6 +448,7 @@ impl LatexmlWorker {
       destination: Some(dest.clone()),
       site:        Some(dest),
       paths:       self.search_paths.clone(),
+      also_source: Vec::new(),
     };
     let _confined = latexml_core::util::pathname::confine(confinement.clone());
 

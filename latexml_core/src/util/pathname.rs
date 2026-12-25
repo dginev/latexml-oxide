@@ -13,8 +13,10 @@ use regex::Regex;
 mod confinement;
 pub use confinement::{
   ConfinementGuard, ConfinementSnapshot, InputConfinement, confine, confinement_snapshot,
-  cwd_allowed, is_confined, is_kpse_path_var, own_behalf, probing, read_allowed, read_roots,
-  refuse, refused_exists, refused_inside, requested_as, resume, search_dir_allowed, unreported,
+  cwd_allowed, is_confined, is_kpse_path_var, leaves_by_name, named_inside, operator_paths,
+  own_behalf, pass_over, passed_over, probing, read_allowed, read_roots, refuse, refused_exists,
+  refused_inside, requested_as, resume, script_allowed, search_dir_allowed, unreported,
+  warn_scripts_passed_over,
 };
 
 /// configuration for filesystem search.
@@ -1181,9 +1183,17 @@ pub fn find(pathname: &str, options: PathnameFindOptions) -> Option<String> {
   // when an outside one names a file as the system opens it ([`refused_exists`]), else it is missing. With no search
   // path to look in (a `literal:` input), a plain name is the installation's.
   let mut refused_outside = None;
+  // Each candidate outside, with the number of those inside before it.
+  let mut outside: Vec<(usize, String)> = Vec::new();
   if let Some(opened_options) = opened_options {
-    let (inside, outside): (Vec<String>, Vec<String>) =
-      paths.into_iter().partition(|path| read_allowed(path));
+    let mut inside = Vec::with_capacity(paths.len());
+    for path in paths {
+      if read_allowed(&path) {
+        inside.push(path);
+      } else {
+        outside.push((inside.len(), path));
+      }
+    }
     paths = inside;
     if !outside.is_empty()
       && !(no_paths && !is_absolute(pathname) && confinement::kpse_name_ok(pathname))
@@ -1198,6 +1208,7 @@ pub fn find(pathname: &str, options: PathnameFindOptions) -> Option<String> {
         if names_a_file() {
           refuse(pathname);
         }
+        pass_over(outside.into_iter().map(|(_, path)| path));
         return None;
       }
       refused_outside = Some(names_a_file);
@@ -1205,43 +1216,54 @@ pub fn find(pathname: &str, options: PathnameFindOptions) -> Option<String> {
       return None;
     }
   }
+  // (for a script's lookup, [`passed_over`]: the files refused before the candidate `hit`)
+  let pass_over_before = |hit: usize, in_another_case: &mut dyn Iterator<Item = String>| {
+    let outside = outside.iter().filter(|(before, _)| *before <= hit);
+    pass_over(outside.map(|(_, path)| path.clone()).chain(in_another_case));
+  };
   // Pass 1: strict-case existence check (the fast path; matches Perl's
   // `$local_file =~ m/$regex/` strict regex). A directory is no candidate: kpathsea's `READABLE` (`!S_ISDIR`) never
   // takes one, so `\input{intro}` beside a directory `intro/` looks further (2408.09583's
   // `chapters/introduction/introduction.tex`, where `chapters/introduction` was read as the file and its chapter
   // lost; Perl's `candidate_pathnames` takes any matching directory entry, KPE #1171).
-  for path in &paths {
-    if is_readable_file(path) {
-      return Some(path.clone());
-    }
+  if let Some(hit) = paths.iter().position(|path| is_readable_file(path)) {
+    let mut others = paths[..hit]
+      .iter()
+      .filter_map(|path| in_another_case(path))
+      .filter(|found| !read_allowed(found));
+    pass_over_before(hit, &mut others);
+    return Some(paths[hit].clone());
   }
   // Pass 2: case-insensitive directory scan (Perl's `/i` regex fallback).
   // Only fired when no strict match existed; mirrors Perl's
   // `return @paths ? @paths : @nocase_paths` ordering. Confined, the file it finds is judged as the system opens it
   // (`lsec2.tex` for `LSEC2`, a link out of the folder), and a refused one is refused when nothing else is found.
-  let mut refused_hit = false;
-  for path in &paths {
-    let p = Path::new(path);
-    let dir = match p.parent() {
-      Some(d) if !d.as_os_str().is_empty() => d,
-      _ => Path::new("."),
-    };
-    let target = match p.file_name().and_then(|n| n.to_str()) {
-      Some(n) => n,
-      None => continue,
-    };
-    if let Some(found) = nocase_dir_cache::lookup(dir, target) {
+  let mut refused_hits = Vec::new();
+  for (hit, path) in paths.iter().enumerate() {
+    if let Some(found) = in_another_case(path) {
       if read_allowed(&found) {
+        pass_over_before(hit, &mut refused_hits.into_iter());
         return Some(found);
       }
-      refused_hit = true;
+      refused_hits.push(found);
     }
   }
   // (a `--path` directory's missing candidate, the source folder's a link out: the outside file is refused)
-  if refused_hit || refused_outside.is_some_and(|names_a_file| names_a_file()) {
+  if !refused_hits.is_empty() || refused_outside.is_some_and(|names_a_file| names_a_file()) {
     refuse(pathname);
   }
+  pass_over_before(paths.len(), &mut refused_hits.into_iter());
   None
+}
+
+/// The file that `path` names in any letter case ([`nocase_dir_cache::lookup`]).
+fn in_another_case(path: &str) -> Option<String> {
+  let path = Path::new(path);
+  let dir = match path.parent() {
+    Some(dir) if !dir.as_os_str().is_empty() => dir,
+    _ => Path::new("."),
+  };
+  nocase_dir_cache::lookup(dir, path.file_name()?.to_str()?)
 }
 
 /// A path TeX could open as a file: it exists and is not a directory (kpathsea's `READABLE`).
@@ -1535,6 +1557,9 @@ pub fn kpsewhich_tex_input(candidates: &[&str]) -> Option<String> { kpsewhich_in
 /// converted in its own directory).
 #[cfg(feature = "kpathsea")]
 pub fn kpsewhich_beside_cwd(file: &str) -> Option<String> {
+  if !confinement::kpse_name_ok(file) {
+    return None;
+  }
   let key = format!("\x1eroot\x1f{file}");
   if let Some(cached) = KPSE_MEMO.with(|m| m.borrow().get(&key).cloned()) {
     return cached;
