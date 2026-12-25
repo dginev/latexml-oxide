@@ -544,7 +544,20 @@ LoadDefinitions!({
   // (hyperref.sty.ltxml:261) split `[lab]` into the category and name. The label is read and
   // not recorded: `ltx:anchor` carries no `labels` (LaTeXML-inline.rnc `anchor_attributes`), so
   // a `\ref` to it stays unresolved (KNOWN_PERL_ERRORS #335).
-  DefConstructor!("\\hyperdef OptionalSemiverbatim Semiverbatim Semiverbatim Semiverbatim",
+  // The text is typeset as `\hypertarget`'s is (`target_and_text`), not read verbatim as Perl's (KNOWN_PERL_ERRORS #1662).
+  DefMacro!("\\hyperdef OptionalSemiverbatim Semiverbatim Semiverbatim {}", sub[(label, category, name, text)] {
+    let mut anchor = vec![T_CS!("\\lx@hyperdef")];
+    if let Some(label) = label {
+      anchor.push(T_OTHER!("["));
+      anchor.extend(label.unlist());
+      anchor.push(T_OTHER!("]"));
+    }
+    for arg in [category, name] {
+      push_braced(&mut anchor, arg);
+    }
+    target_and_text(anchor, text)
+  });
+  DefConstructor!("\\lx@hyperdef OptionalSemiverbatim Semiverbatim Semiverbatim {}",
   sub[document, args, props] {
     anchor_own_text(document, &prop_string!(props, "id"), args[3].as_ref())?;
   },
@@ -554,7 +567,7 @@ LoadDefinitions!({
     // hyperref.sty:4835-4839: an empty category names the anchor by `name` alone.
     let anchor = if cat.is_empty() { name } else { format!("{cat}.{name}") };
     Ok(stored_map!("id" => clean_id(&anchor)))
-  }, sizer => "#4");
+  }, sizer => "#4", alias => "\\hyperdef");
   define_hyper_targets()?;
 
   // Raw class/package code pokes this hyperref internal directly to create a
@@ -2801,6 +2814,37 @@ pub fn define_hyper_links() -> Result<()> {
   Ok(())
 }
 
+/// `anchor`, the call of a destination short of its text, and the `text`: a point destination and then the text, as
+/// hyperref.sty:4805-4811 has it, in math and in an alignment's cell; elsewhere the anchor holds the text.
+fn target_and_text(anchor: Vec<Token>, text: Tokens) -> Result<Tokens> {
+  let mut point = anchor.clone();
+  push_braced(&mut point, Tokens!());
+  point.extend(text.unlist_ref().iter().copied());
+  if stands_in_a_cell() {
+    return Ok(Tokens::new(point));
+  }
+  let mut holding = anchor;
+  push_braced(&mut holding, text);
+  let mut call =
+    TokenizeInternal!(r"\relax\ifmmode\expandafter\@firstoftwo\else\expandafter\@secondoftwo\fi")
+      .unlist();
+  push_braced(&mut call, Tokens::new(point));
+  push_braced(&mut call, Tokens::new(holding));
+  Ok(Tokens::new(call))
+}
+
+fn push_braced(call: &mut Vec<Token>, argument: Tokens) {
+  call.push(T_BEGIN!());
+  call.extend(argument.unlist());
+  call.push(T_END!());
+}
+
+/// Whether an `&` or `\\` read next ends an alignment's cell: no `{` of the cell is open in the input (the alignment count 0,
+/// tex.web §309, or 1000000 at the cell's start, §785, §788). A command's argument there counts, its braces read already.
+fn stands_in_a_cell() -> bool {
+  has_reading_alignment() && matches!(align_group_count(), 0 | 1000000)
+}
+
 /// `\hypertarget` with its constructor and `\phantomsection`: the binding's, and the ar5iv preload's provide on first use
 /// (OXIDIZED_DESIGN #588; 0807.4242).
 pub fn define_hyper_targets() -> Result<()> {
@@ -2823,11 +2867,12 @@ pub fn define_hyper_targets() -> Result<()> {
   // first, as amstex.tex:72's `\RIfM@`: at an alignment cell's start TeX is still expanding in search of `\omit`, before
   // the cell's math begins, so without it a row-initial call in `align`/`aligned`/`array` took the text branch and
   // its brace-less `\left(` was closed at the argument's end ("Extra \right.").
-  DefMacro!(
-    "\\hypertarget Semiverbatim {}",
-    "\\relax\\ifmmode\\expandafter\\@firstoftwo\\else\\expandafter\\@secondoftwo\\fi\
-     {\\lx@hypertarget{#1}{}#2}{\\lx@hypertarget{#1}{#2}}"
-  );
+  // An `&` or `\\` of the enclosing table in the text, or in a macro of it, ends a cell or a row there too (1512.07304).
+  DefMacro!("\\hypertarget Semiverbatim {}", sub[(name, text)] {
+    let mut anchor = vec![T_CS!("\\lx@hypertarget")];
+    push_braced(&mut anchor, name);
+    target_and_text(anchor, text)
+  });
   DefConstructor!("\\lx@hypertarget Semiverbatim {}",
   sub[document, args, props] {
     anchor_own_text(document, &prop_string!(props, "id"), args[1].as_ref())?;

@@ -101,7 +101,7 @@ LoadDefinitions!({
   // The class's refused `\title` runs first for its side effects, as under the kernel's (sect05.rs `\title`,
   // OXIDIZED_DESIGN #482: the cvpr template's `\thetitle`; no witness of this binding's own).
   DefMacro!("\\title[]{}",
-    "\\lx@replay@class@setter{title}{#1}{#2}\\gdef\\@shorttitle{#1}\\gdef\\@title{#2}\\ifx.#1.\\else\\lx@add@toctitle{#1}\\fi\\lx@add@title{#2}\\lx@revtex@fn@target{title}");
+    "\\lx@replay@class@setter{title}{#1}{#2}\\gdef\\@shorttitle{#1}\\gdef\\@title{#2}\\if\\relax\\detokenize{#1}\\relax\\else\\lx@add@toctitle{#1}\\fi\\lx@add@title{#2}\\lx@revtex@fn@target{title}");
 
   // \author[labels]{name}   One \author per author
   // If labels given, the corresponding affiliation from \affil is attached

@@ -1,0 +1,17 @@
+% witness: 1404.5770 (17 Errors, 7 % of its words: subfigure.sty's documentation, section 4.7.4, builds `\subfigure[\subcapsave\list@iterate\sublabsave\label]`)
+% oracle:  a \label with no argument of its own in the caption is another macro's argument; pdflatex 0 errors, "Figure 1: Door", "See 1."
+% engines: rust 1 Error (Until:\label at end of input) for this file, perl 1 (latex_constructs.pool.ltxml:3178-3190)
+% row:     errors 0
+% row:     has `</tag>Door</caption>`
+% row:     has `See <ref labelref="LABEL:fig:a"/>.`
+% row:     lacks `LABEL: `
+% status:  GREEN (OPENBOX), red on MAIN1456 and MAIN1575
+\documentclass{article}
+\newcommand\uselist[1]{#1{fig:a}}
+\begin{document}
+\begin{figure}
+Body.
+\caption{Door\uselist\label}
+\end{figure}
+See \ref{fig:a}.
+\end{document}

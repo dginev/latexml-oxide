@@ -192,7 +192,7 @@ LoadDefinitions!({
       cs_group_tokens("\\lx@sv@institute@emails", &[label.unlist_ref(), &calls])
     };
     Ok(Invocation!(
-      "\\ifx.#2.\\lx@sv@institute@unlabelled{#1}\\else#5\\lx@add@affiliation[label={fuzzy:#4}]{\\lx@sv@institute@marks#3\\lx@sv@institute@piece{#2}}\\fi",
+      "\\if\\relax\\detokenize{#2}\\relax\\lx@sv@institute@unlabelled{#1}\\else#5\\lx@add@affiliation[label={fuzzy:#4}]{\\lx@sv@institute@marks#3\\lx@sv@institute@piece{#2}}\\fi",
       vec![
         Some(name),
         Some(Tokens::new(address)),
@@ -285,7 +285,7 @@ LoadDefinitions!({
   );
   DefMacro!(
     "\\homepage[] Semiverbatim",
-    "\\lx@add@contact[role=url,name={\\ifx.#1.URL:~\\else#1\\fi}]{\\lx@address@textfont{#2}}"
+    "\\lx@add@contact[role=url,name={\\if\\relax\\detokenize{#1}\\relax URL:~\\else#1\\fi}]{\\lx@address@textfont{#2}}"
   );
   DefMacro!(
     "\\thanks[Default:\\lx@contact@thanks@name]{}",

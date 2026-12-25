@@ -1,4 +1,4 @@
-% \frame{X} is \pic@makebox@{\framebox}{framed=true}(0,0)[bl]{X} (latex_constructs.pool.ltxml:5078);
+% \framebox(0,0)[bl]{X} is Perl's \frame{X} (a box in the text here, KNOWN_PERL_ERRORS #1660): \pic@makebox@{\framebox}{framed=true}(0,0)[bl]{X} (latex_constructs.pool.ltxml:5078);
 % Perl's \pic@makebox@ gives its whatsit the content's width/height/depth as properties (:5039-5072),
 % a completely specified size that getSize returns as is (Box.pm:232-296), so the auto-opened
 % picture around it is X plus " y". The Rust port named them innerwidth/innerheight/innerdepth, so
@@ -11,5 +11,5 @@
 % status:  GREEN (56jo, W12; guard node_box_append::frame_is_sized_as_its_content)
 \documentclass{article}
 \begin{document}
-x \frame{X} y
+x \framebox(0,0)[bl]{X} y
 \end{document}

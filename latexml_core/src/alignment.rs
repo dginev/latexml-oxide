@@ -795,10 +795,12 @@ fn reopen_cell_frame() -> Result<Tokens> {
     );
     let column = lookup_int("alignmentStartColumn") as usize;
     let brace_open = lookup_bool(TEMPLATE_BRACE_OPEN);
+    let has_braces = lookup_bool(TEMPLATE_HAS_BRACES);
     assign_value(TEMPLATE_BRACE_OPEN, false, None);
     egroup()?;
     open_cell_frame(column);
     assign_value(TEMPLATE_BRACE_OPEN, brace_open, None);
+    assign_value(TEMPLATE_HAS_BRACES, has_braces, None);
   }
   Ok(Tokens::new(after))
 }
@@ -866,6 +868,10 @@ impl AlignmentSteps for RefCell<Alignment> {
     // to a spanning second one (`colspan="2"`). Guard
     // `perfect_kernel_batch70b::tabular_stray_close_brace_keeps_its_cells`.
     assign_value_sym(crate::pin!("lx@template@brace@open"), true, None);
+    // (an array in a cell of `{aligned}`)
+    if lookup_bool_sym(crate::pin!("lx@template@has@braces")) {
+      assign_value(TEMPLATE_HAS_BRACES, false, None);
+    }
     set_align_group_count(1000000);
     alignment.in_column = true;
     Ok(())

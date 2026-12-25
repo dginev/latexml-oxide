@@ -1,0 +1,12 @@
+% mechanism: as caption_label_as_a_macro_argument: `\label` in an `\ifx` is no label of the caption.
+% oracle:  pdflatex 0 `!`: "Figure 1: A yes", "See 1."
+% engines: rust MAIN1575 12 Errors; perl's scan is the same (latex_constructs.pool.ltxml:3178-3190)
+% status:  GREEN (OPENBOX), red on MAIN1575
+% row:     errors 0
+% row:     has `</tag>A yes</caption>`
+% row:     has `labels="LABEL:k"`
+\documentclass{article}
+\begin{document}
+\begin{figure}B\caption{A \ifx\label\relax no\else yes\fi\label{k}}\end{figure}
+See \ref{k}.
+\end{document}

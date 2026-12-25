@@ -16360,6 +16360,15 @@ message, as Perl and base; pdflatex "Missing } inserted"); guards
 `perfect_kernel_batch69c::{amsmath_aligned_cell_braces_balance_across_the_template,
 dollar_in_a_braced_template_cell_ends_its_formula}`.
 
+The v-part's `}` closes a box the cell opened too (`1 } \hbox{x \\`, `\vbox`, `\vcenter`, `\raise…\hbox`; tex.web §1068, §1085):
+`\lx@template@egroup` puts it back for the box's reader. Where a cell's `}` closes the template's `{`, `tex` holds both, the `{`
+where the template has it (`write_template_braces`): it is balanced, for the cell and for a formula around it, and a script
+after the `}` is the group's (`u&={a^{2}}^{3}+{v}`). `\mathop`, whose field is read as an argument, reads it live in such a cell (never in an `array`'s, whose
+template has no braces).
+Witness 2003.05018 (Perl 9 errors); repros
+`kernel-alignment/{eqnarray_cell_brace_closes_an_hbox,cell_brace_closes_*,aligned_in_a_formula_has_a_balanced_tex,
+a_script_after_the_templates_brace,array_cell_brace_leaves_mathop_its_argument}`.
+
 ## 909. mathtools' `\clap` digests its argument in the current mode, so a `$…$` in it ends the enclosing formula
 
 latex.ltx:16409 `\DeclareRobustCommand\clap[1]{\hb@xt@\z@{\hss#1\hss}}` (older mathtools.sty's `\providecommand*\clap`)

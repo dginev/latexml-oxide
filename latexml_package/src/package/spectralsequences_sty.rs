@@ -1,47 +1,89 @@
-//! spectralsequences.sty — Hovey/Barnes spectral-sequence diagrams.
+//! spectralsequences.sty (Hood Chatham): spectral-sequence diagrams.
 //!
-//! The package is built atop expl3 + TikZ with deep gullet trickery
-//! (\sseq@DeclareDocumentCommand etc.) that our raw-load can't fully
-//! interpret. Each unresolved internal CS triggers a cascade of
-//! \tagclass / \structline / \sseq@xycoord / \sseq@thename undefined
-//! errors per page that contains a spectral-sequence diagram.
-//!
-//! We can't realistically reproduce the diagram in XML/HTML output
-//! (the result would be a TikZ picture anyway), so this binding skips
-//! the raw load and provides minimal user-facing env stubs so the
-//! diagram-bearing pages render without cascading errors.
-//!
-//! Witness: 2503.01123, 2503.08789, 2503.01690, 2503.08930.
+//! The package is expl3 and TikZ with a two-pass gullet of its own, which the raw load can't interpret (an error per
+//! internal command and diagram; 2503.01123, 2503.08789, 2503.01690, 2503.08930), so its diagrams are not drawn.
+//! `{sseqdata}` only stores one (sseqmain.code.tex:111-120): nothing is lost there. `{sseqpage}` and `\printpage`
+//! (:405-408) print one: a Warning each. Their bodies are read, not digested: `\d`, `\class`, `\structline` are the
+//! package's inside these alone (`\sseq@installmacros`), and the document's own or LaTeX's everywhere else
+//! (2411.09223, 2206.11747, 2306.05393, 2404.18138). `{sseq}` is sseq.sty's.
 use crate::prelude::*;
 
 LoadDefinitions!({
-  // Skip the expl3 raw-load entirely. Stub user-facing macros below.
-  RequirePackage!("etoolbox"); // spectralsequences.sty:29
+  // spectralsequences.sty:28-41
+  for package in ["tikz", "etoolbox", "xparse", "verbatim"] {
+    require_package(package, RequireOptions::default())?;
+  }
+  RawTeX!(
+    r"\usetikzlibrary{quotes,fit,positioning,intersections,backgrounds,shapes}\usepgflibrary{arrows.meta}"
+  );
+  DeclareOption!("draft", {});
+  DeclareOption!("tooltips", {});
+  ProcessOptions!();
 
-  // Top-level spectralsequences environment — silently drop body
-  // (it would render as TikZ; the math content is in the picture).
-  DefEnvironment!("{sseqdata}", "");
-  DefEnvironment!("{sseqpage}", "");
-  DefEnvironment!("{sseq}", "");
+  DefPrimitive!("\\sseqdata", {
+    skip_body()?;
+  });
+  DefPrimitive!("\\endsseqdata", { Ok(Vec::new()) });
+  DefPrimitive!("\\sseqpage", {
+    skip_body()?;
+    warn_undrawn("{sseqpage}");
+  });
+  DefPrimitive!("\\endsseqpage", { Ok(Vec::new()) });
+  DefPrimitive!("\\printpage []", {
+    warn_undrawn("\\printpage");
+  });
 
-  // Spectral-sequence drawing primitives — emit only their text
-  // labels (#last arg typically) when reasonable; otherwise gobble.
-  def_macro_noop("\\class[]{}")?;
-  def_macro_noop("\\classoptions{}")?;
-  def_macro_noop("\\d{}{}")?;
-  def_macro_noop("\\structline[]")?;
-  def_macro_noop("\\structlineoptions{}")?;
-  def_macro_noop("\\tagclass{}{}")?;
-  def_macro_noop("\\replaceclass[]{}")?;
-  def_macro_noop("\\replacetagclass[]{}")?;
-  def_macro_noop("\\printpage[]")?;
-  def_macro_noop("\\differential{}{}{}{}")?;
-  def_macro_noop("\\quivermod{}{}{}")?;
-
-  // Internal sseq@* helpers that surface in error logs — define as
-  // gobble-anything so they don't trip our error stub installer.
-  def_macro_noop("\\sseq@DeclareDocumentCommand{}{}{}")?;
-  DefMacro!("\\sseq@xycoord", "0,0");
-  def_macro_noop("\\sseq@thename")?;
-  def_macro_noop("\\sseq@classstyle")?;
+  // The manual's commands outside the environments ("Global Options", "Families", "Miscellaneous Commands"): settings
+  // and macros for the bodies above.
+  def_macro_noop("\\sseqset{}")?;
+  def_macro_noop("\\SseqErrorToWarning{}")?;
+  def_macro_noop("\\SseqNewClassPattern{}{}")?;
+  def_macro_noop("\\SseqNewFamily{}")?;
+  def_macro_noop("\\SseqCopyPage{}{}{}")?;
+  def_macro_noop("\\NewSseqCommand{}{}{}")?;
+  def_macro_noop("\\DeclareSseqCommand{}{}{}")?;
+  def_macro_noop("\\NewSseqGroup{}{}{}")?;
+  def_macro_noop("\\DeclareSseqGroup{}{}{}")?;
+  def_macro_noop("\\SseqOrientationNormal")?;
+  def_macro_noop("\\SseqOrientationSideways")?;
+  def_macro_noop("\\SseqOrientationToggle")?;
+  def_macro_noop("\\SseqNormalizeMonomialSetVariables{}")?;
+  // (their result, `\result`, is the monomial as written)
+  RawTeX!(
+    r"\protected\def\SseqNormalizeMonomial#1{\def\result{#1}}\let\SseqAHSSNameHandler\SseqNormalizeMonomial
+\protected\def\SseqParseInt#1#2{\pgfmathtruncatemacro#1{#2}}
+\long\def\SseqIfEmptyTF#1{\if\relax\detokenize{#1}\relax\expandafter\@firstoftwo\else\expandafter\@secondoftwo\fi}
+\long\def\SseqIfEmptyT#1#2{\SseqIfEmptyTF{#1}{#2}{}}\long\def\SseqIfEmptyF#1#2{\SseqIfEmptyTF{#1}{}{#2}}"
+  );
 });
+
+fn warn_undrawn(command: &str) {
+  Warn!(
+    "unexpected",
+    command,
+    "A diagram of the spectralsequences package is not drawn"
+  );
+}
+
+/// Reads the environment's material up to its end, which stays: the `\end` no `\begin` in it matches (the environment
+/// may be begun by one of the document's own, whose end code ends it), the end command itself, or the group's `}`.
+fn skip_body() -> Result<()> {
+  let (begin, end) = (T_CS!("\\begin"), T_CS!("\\end"));
+  let ends = [T_CS!("\\endsseqdata"), T_CS!("\\endsseqpage")];
+  let (mut braces, mut environments) = (0, 0);
+  while let Some(token) = read_token()? {
+    braces += token.group_step();
+    let at_end = if token == end {
+      environments -= 1;
+      environments < 0
+    } else {
+      braces < 0 || (environments == 0 && ends.contains(&token))
+    };
+    if at_end {
+      unread_one(token);
+      break;
+    }
+    environments += i32::from(token == begin);
+  }
+  Ok(())
+}

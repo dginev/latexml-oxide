@@ -176,7 +176,7 @@ LoadDefinitions!({
       T_CS!(s!("\\format@title@{name}")),
       parse_parameters("{}", &T_CS!(s!("\\format@title@{name}")), true)?,
       Some(ExpansionBody::Tokens(mouth::tokenize_internal(TeXString::assembled(s!(
-        "{{\\normalfont\\scshape\\lx@tag{{\\csname lx@name@{name}\\endcsname}}{{\\ifx.#1.\\else\\space(#1)\\fi}}.}}"
+        "{{\\normalfont\\scshape\\lx@tag{{\\csname lx@name@{name}\\endcsname}}{{\\if\\relax\\detokenize{{#1}}\\relax\\else\\space(#1)\\fi}}.}}"
       ))))),
       scope => Some(Scope::Global)
     );

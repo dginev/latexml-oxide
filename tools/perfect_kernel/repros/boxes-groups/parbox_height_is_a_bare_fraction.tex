@@ -1,0 +1,16 @@
+% witness: 0709.0987, 1405.7700 (a height `.9in`, `.9em`)
+% shape of: 2605.16355 (`[b][0.275\linewidth][c]`), 2609.02397 (`[c][0.28\textheight][c]`), 2508.00940 (two brackets); here without the leading 0
+% oracle:  pdflatex 0 errors, "A b B b C b D": `.05\textheight`, `.8\height`, `.4\ph` are heights (latex.ltx \@iiiparbox `\ifx\relax#2`)
+% engines: rust "A 05<box> B 80pt.<box> C 4<box> D" and 2 Warnings "Illegal unit of measure"
+% row:     errors 0
+% row:     lacks `05<`
+% row:     lacks `80pt.`
+% row:     has `>A <inline-block class="ltx_parbox" vattach="middle" width="28.5pt">`
+% row:     has `</inline-block> B <inline-block class="ltx_parbox" vattach="bottom" width="28.5pt">`
+% row:     has `</inline-block> C <inline-block class="ltx_parbox" vattach="top" width="28.5pt">`
+% status:  GREEN (OPENBOX), red on MAIN1468 and MAIN1575
+\documentclass{article}
+\newlength\ph \setlength\ph{12pt}
+\begin{document}
+A \parbox[c][.05\textheight][c]{1cm}{b} B \parbox[b][.8\height]{1cm}{b} C \parbox[t][.4\ph]{1cm}{b} D
+\end{document}

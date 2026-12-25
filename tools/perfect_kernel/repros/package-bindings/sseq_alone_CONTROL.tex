@@ -1,0 +1,17 @@
+% witness: 2411.09223
+% oracle:  pdflatex 0 errors
+% engines: rust 0 errors
+% row:     errors 0
+% row:     has `<svg:svg`
+% row:     has `>After.</p>`
+% status:  GREEN control (MAIN1456)
+\documentclass{article}
+\usepackage{sseq}
+\begin{document}
+\begin{sseq}{2}{2}
+\ssdrop{A}
+\ssmove 1 1 \ssdrop{B}
+\end{sseq}
+
+After.
+\end{document}

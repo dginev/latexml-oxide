@@ -763,7 +763,7 @@ LoadDefinitions!({
   // token … \begingroup" at each `\tbl`).
   if !is_defined("\\captionbox") {
     DefMacro!("\\captionbox []{}[][]{}",
-      "\\begingroup#5\\caption{#2}\\ifx.#1.\\else\\lx@caption@addinlist{#1}\\fi\\endgroup");
+      "\\begingroup#5\\caption{#2}\\if\\relax\\detokenize{#1}\\relax\\else\\lx@caption@addinlist{#1}\\fi\\endgroup");
   }
   DefConstructor!("\\lx@caption@addinlist{}", "", properties => sub[args] {
     let list = args[0].as_ref().map(|a| a.to_string()).unwrap_or_default();

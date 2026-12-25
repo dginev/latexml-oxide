@@ -1,0 +1,14 @@
+% mechanism: as frame_box_in_its_places, in a TikZ node.
+% witness: 2506.04037, 2504.01955
+% oracle:  pdflatex 0 `!`: the framed word in the node
+% engines: rust MAIN1575 a picture inside the node; perl the same
+% status:  GREEN (OPENBOX), red on MAIN1575
+% row:     errors 0
+% row:     count 1 `<picture height`
+% row:     lacks `<rect `
+% row:     has `framed="rectangle">node word</text>`
+\documentclass{article}
+\usepackage{tikz}
+\begin{document}
+\begin{tikzpicture}\node at (0,0) {\frame{node word}};\end{tikzpicture}
+\end{document}

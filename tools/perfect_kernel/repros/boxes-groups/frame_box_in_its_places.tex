@@ -1,0 +1,29 @@
+% mechanism: `\frame` is `\leavevmode\hbox` with four rules (latex.ltx:16166-16178): in the text, nested, in a formula, in a
+%   cell, around a `{picture}`; its own separation is not that of an `\fbox` in it.
+% witness: 1010.1392 (in a sentence), 1505.01149 (round a table); nested, and round a picture
+% oracle:  pdflatex 0 `!`: every word on its line
+% engines: rust MAIN1575 one picture per `\frame`, the words after it in the picture; perl the same (latex_constructs.pool.ltxml:5078)
+% status:  GREEN (OPENBOX), red on MAIN1575; the two `tex` rows red on its round 0 (`\framebox{$b$}`, which has other lengths)
+% row:     errors 0
+% row:     has `<p>We thank <text cssstyle="padding:0.0pt" framecolor="#000000" framed="rectangle">A. B. K.</text>, and others.</p>`
+% row:     has `<text cssstyle="padding:0.0pt" framecolor="#000000" framed="rectangle"><text cssstyle="padding:3.0pt" framecolor="#000000" framed="rectangle">f</text> g</text>`
+% row:     has `cssstyle="padding:0.0pt;border-width:2.0pt"`
+% row:     has `enclose="box"`
+% row:     has `tex="a+\frame{$b$}+c"`
+% row:     has `tex="d\frame{\framebox{f}}\framebox{g}"`
+% row:     count 2 `<picture `
+% row:     count 1 `<rect `
+\documentclass{article}
+\begin{document}
+We thank \frame{A. B. K.}, and others.
+
+\frame{\frame{n}} and \frame{\fbox{f} g} and {\linethickness{2pt}\frame{thick}} words.
+
+$a+\frame{$b$}+c$ and $d\frame{\fbox{f}}\fbox{g}$
+
+\begin{tabular}{cc}\frame{x} & y\end{tabular}
+
+\frame{\begin{picture}(10,10)\put(0,0){p}\end{picture}}
+
+\begin{picture}(20,20)\put(5,0){\frame{in}}\end{picture} after.
+\end{document}

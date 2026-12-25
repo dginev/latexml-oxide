@@ -24,7 +24,7 @@ pub(super) fn theorem_head_body(
     return Tokens::new(called_head(&formatter, counter, name, starred));
   }
   let note = if name.is_some() {
-    "\\ifx.#1.\\else\\space\\the\\thm@notefont(#1)\\fi"
+    "\\if\\relax\\detokenize{#1}\\relax\\else\\space\\the\\thm@notefont(#1)\\fi"
   } else {
     "#1"
   };

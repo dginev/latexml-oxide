@@ -1,0 +1,17 @@
+% mechanism: only in a table's cell does the text stand after its anchor (hyperref.sty:4805-4811); outside one the anchor holds
+%   it, a `\\` in it too. A whole table in the text of a cell stays whole.
+% shape of: 1512.07304, 1904.04045, 2307.14018
+% oracle:  pdflatex 0 `!`
+% status:  GREEN control (MAIN1575, but for the place of the anchor `b`)
+% row:     errors 0
+% row:     has `<anchor xml:id="a">one<break/>two</anchor>`
+% row:     has `<anchor xml:id="b"/>x &amp; y</td>`
+% row:     has `<anchor xml:id="c"/>`
+% row:     count 2 `<tabular`
+\documentclass{article}
+\usepackage{hyperref}
+\begin{document}
+P \hypertarget{a}{one\\two} Q
+
+\begin{tabular}{l}\hypertarget{b}{x \& y}\\\hypertarget{c}{\begin{tabular}{c}a\\b\end{tabular}}\end{tabular}
+\end{document}

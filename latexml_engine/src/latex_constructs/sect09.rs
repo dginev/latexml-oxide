@@ -6,6 +6,7 @@
 use super::*;
 use crate::latex_constructs_rust_only::{TOC_COPY_CAPTION_LABEL, TOC_COPY_OF_CAPTION};
 
+mod caption_labels;
 mod marginpar;
 
 #[rustfmt::skip]
@@ -116,10 +117,11 @@ pub(crate) fn load() -> Result<()> {
   // argument (Perl's readArg returns a lone `}` too, Gullet.pm:732-744), and that `}` closed a braced branch early,
   // so the other branch ran and its `\label` scan read to the end of the file (16 run-345 papers; Perl: one "Attempt
   // to close" Error). Guard `perfect_kernel_batch66h::caption_one_token_box_argument`.
-  DefMacro!(
-    r"\@hack@caption@{}{}{} Until:\label Until:\endcaption",
-    r"\ifx.#5.\expandafter\lx@caption@nolabel\else\expandafter\@@@hack@caption@\fi{#1}{#2}{#3#4}#5\endcaption"
-  );
+  // A `\label` that is another macro's argument stays in the text (`caption_labels.rs`).
+  DefMacro!(r"\@hack@caption@{}{}{} Until:\label Until:\endcaption",
+    sub[(captype, short, before, text, rest)] {
+      caption_labels::scan_step(captype, short, before, text, rest)
+    });
   DefMacro!(r"\lx@caption@nolabel{}{} Until:\endcaption", r"\@caption@@@{#1}{#2}{#3}");
   // A `\label` in the caption's text reads cleveref's optional type as `\@caption@postlabel` does (typed_label):
   // read as the key, `\caption{Foo\label[appendixtable]{tin}}` labelled the float `[` and printed

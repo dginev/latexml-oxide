@@ -1,0 +1,18 @@
+% witness: hep-ph0308188 (`\dashbox{.40}(120,20){…}`: "40." printed in figure 1)
+% shape of: hep-ph0308188, 2504.14657 (`\dashbox{.5}(10,10){$B$}`, in a file the paper does not input)
+% oracle:  pdflatex 0 errors, "B" and "E" in the boxes, nothing else; the first box is dashed .5pt (latex.ltx \dashbox#1(#2,#3))
+% engines: rust prints "5." in the picture and draws the box solid (dash 0.0), 0 errors (sect13.rs:892 `\ifx.#1.`); perl the same
+% row:     errors 0
+% row:     lacks `<text>5.`
+% row:     count 1 `stroke-dasharray="0.5"`
+% row:     count 1 `stroke-dasharray="0.0"`
+% row:     count 1 `<picture `
+% status:  GREEN (OPENBOX), red on MAIN1468 and MAIN1575
+\documentclass{article}
+\begin{document}
+\setlength{\unitlength}{1pt}
+\begin{picture}(100,60)
+\put(0,0){\dashbox{.5}(40,20){$B$}}
+\put(50,30){\dashbox{}(40,20){E}}
+\end{picture}
+\end{document}

@@ -92,7 +92,7 @@ fn rput_places_without_measuring_its_body() {
   );
 }
 
-/// `\frame{X}`'s `\pic@makebox@` requests its content's width, height and
+/// `\framebox(0,0)[bl]{X}`'s `\pic@makebox@` (Perl's `\frame{X}`) requests its content's width, height and
 /// depth, which `getSize` returns as is: the picture is X plus " y" (Perl
 /// 22.29×12.15 px; the `{framed=true}` and `[bl]` arguments measured as text
 /// made it 111.16×12.3).

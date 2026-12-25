@@ -147,6 +147,6 @@ LoadDefinitions!({
   // hvfloat.sty L1264-1266: `\newenvironment{hvFloatEnv}[1][\textwidth]
   // {\minipage{#1}}{\endminipage}` — a plain minipage the manual wraps
   // `\captionof` demos in (hvfloat.tex L1531; was `undefined:{hvFloatEnv}`).
-  DefMacro!("\\hvFloatEnv[]", r"\minipage{\ifx.#1.\textwidth\else#1\fi}");
+  DefMacro!("\\hvFloatEnv[]", r"\minipage{\if\relax\detokenize{#1}\relax\textwidth\else#1\fi}");
   DefMacro!("\\endhvFloatEnv", r"\endminipage");
 });

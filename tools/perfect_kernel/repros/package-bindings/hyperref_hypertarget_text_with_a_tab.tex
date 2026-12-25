@@ -1,0 +1,15 @@
+% mechanism: `\hypertarget{name}{text}` is a macro: a point destination, then the text itself, unbraced (hyperref.sty:4805-4811,
+%   nesting off), so an `&` in it ends the cell. hyperref_sty.rs (Perl hyperref.sty.ltxml:266) digests the text as an argument.
+% witness: 1512.07304 (three such macros, 25 errors)
+% oracle:  pdflatex 0 errors; two rows of two cells
+% engines: rust MAIN1456: 2 errors (Error:unexpected:& Stray alignment "&"); Perl 0.8.8: the same 2
+% status:  GREEN (OPENBOX), red on MAIN1456 and MAIN1575
+% row:     errors 0
+% row:     count 4 `<td`
+% row:     has `target 1</td>`
+\documentclass{article}
+\usepackage{hyperref}
+\newcommand{\cell}[1]{\hypertarget{t#1}{& target #1}}
+\begin{document}
+\begin{tabular}{ll} one \cell{0}\\ two \cell{1}\\ \end{tabular}
+\end{document}

@@ -152,6 +152,8 @@ fn assign_braced_length(target: Tokens, length: Tokens, add: bool) -> Result<()>
 
 /// The whatsit property of a box set to a stated height: where its contents stand in it (`VSet::from_position`).
 const STATED_POSITION: &str = "stated_position";
+/// True where the next `\@framebox` is `\frame`'s (sect13.rs), which it reverts to.
+pub(super) const FRAMED_BY_FRAME: &str = "lx@by@frame";
 
 /// The `[height]` (argument 2) and `[inner-pos]` (3, else the box's own, 1) of a `\parbox` or minipage: `body`, packed as
 /// a `\vbox` that `\height` measures, is set `to` that height (latex.ltx:16247-16274 `\@iiiparbox`), whatever it holds.
@@ -699,7 +701,10 @@ pub(crate) fn load() -> Result<()> {
       // IN_MATH is initialized to false at startup, so is_some() would always be true.
       let wasmath = lookup_bool_sym(pin!("IN_MATH"));
       begin_mode("restricted_horizontal")?;
-      assign_value("FRAME_IN_MATH", wasmath, None); },
+      assign_value("FRAME_IN_MATH", wasmath, None);
+      if lookup_bool(FRAMED_BY_FRAME) {
+        assign_value(FRAMED_BY_FRAME, false, None); // a box in it is its own
+      } },
     properties => sub[args] {
       // Perl #2829: framedProperties(margin => '\fboxsep', rule =>
       // '\fboxrule') supplies framecolor, cssstyle padding (border-width
@@ -742,6 +747,10 @@ pub(crate) fn load() -> Result<()> {
       let arg = whatsit.get_arg(3).cloned();
       line_box::note_line_box(whatsit);
       end_mode("restricted_horizontal")?;
+      if lookup_bool(FRAMED_BY_FRAME) {
+        let reversion = Tokens!(T_CS!("\\frame"), T_BEGIN!(), T_ARG!(3), T_END!());
+        whatsit.set_property("reversion", reversion);
+      }
       // a TeX box (latex.ltx `\@frameb@x`'s `\hbox`), its `ltx:text` marked for a frontmatter field's print
       // (OXIDIZED_DESIGN #715); the math frame is a formula's
       if !wasmath {
@@ -873,7 +882,9 @@ pub(crate) fn load() -> Result<()> {
   // KNOWN_PERL_ERRORS #1273; witnesses 1412.0314, 1711.09469); a minipage sets them (`set_minipage_width`). Its interline
   // values too (latex.ltx:16284-16286), restored inside a table cell where
   // `\@array` zeroed them (60l, `\lx@begin@alignment`).
-  // The `\ifx.#2.` dispatch closes BEFORE the box body is digested
+  // (an empty height told by `\detokenize`: `\ifx.#2.` is true for `[.4cm]`, and "4cm." was printed; 0710.0528,
+  // 0709.0987, 1405.7700, KNOWN_PERL_ERRORS #1661)
+  // The dispatch closes BEFORE the box body is digested
   // (`\@firstoftwo`/`\@secondoftwo`): real `\@iiiparbox` wraps the body in
   // no conditional, so a body that leaves an `\if` open (jourcl.cls:145
   // `\RecommendedPerson` — three `\if`, two `\fi`; pdflatex only warns
@@ -890,7 +901,7 @@ pub(crate) fn load() -> Result<()> {
   // §395; astro-ph0107461); the box ends its own paragraph here, so `\lx@box@text@end` stands in for it.
   DefMacro!(
     "\\parbox[] [] [] {}{}",
-    r"\lx@hidden@bgroup\ifx.#2.\expandafter\@firstoftwo\else\expandafter\@secondoftwo\fi{\lx@parbox[#1]{#4}{\lx@parbox@restore{#4}#5\lx@box@text@end}}{\lx@parbox[#1][#2][#3]{#4}{\lx@parbox@restore{#4}#5\lx@box@text@end}}\lx@hidden@egroup"
+    r"\lx@hidden@bgroup\if\relax\detokenize{#2}\relax\expandafter\@firstoftwo\else\expandafter\@secondoftwo\fi{\lx@parbox[#1]{#4}{\lx@parbox@restore{#4}#5\lx@box@text@end}}{\lx@parbox[#1][#2][#3]{#4}{\lx@parbox@restore{#4}#5\lx@box@text@end}}\lx@hidden@egroup"
   );
   DefMacro!(
     "\\lx@parbox@restore{}",

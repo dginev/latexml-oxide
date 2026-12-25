@@ -253,7 +253,7 @@ LoadDefinitions!({
     ))
   }, short => true);
   DefMacro!("\\lx@ams@title{}{}{}",
-    "\\lx@replay@class@setter{title}{#1}{#2}\\gdef\\@shorttitle{#1}\\lx@ams@set@shorttitle{#3}\\gdef\\@title{#2}\\ifx.#1.\\else\\lx@add@toctitle{#1}\\fi\\lx@add@title{#2}");
+    "\\lx@replay@class@setter{title}{#1}{#2}\\gdef\\@shorttitle{#1}\\lx@ams@set@shorttitle{#3}\\gdef\\@title{#2}\\if\\relax\\detokenize{#1}\\relax\\else\\lx@add@toctitle{#1}\\fi\\lx@add@title{#2}");
 
   DefMacro!("\\lx@author@sep", ",\\ ");
   DefMacro!("\\lx@author@conj", "\\ and\\ ");   // \@@and
@@ -287,13 +287,13 @@ LoadDefinitions!({
   DefMacro!("\\commby{}",    "\\lx@add@creator[role=communicator,name={\\@commby~}]{#1}");
   DefMacro!("\\address[Default:\\lx@contact@address@name]{}", "\\lx@add@address[name={#1}]{#2}");
   DefMacro!("\\curraddr[]{}",
-    "\\lx@add@contact[role=current_address,name={\\curraddrname\\ifx.#1.\\else{, #1}\\fi:\\ }]{#2}");
+    "\\lx@add@contact[role=current_address,name={\\curraddrname\\if\\relax\\detokenize{#1}\\relax\\else{, #1}\\fi:\\ }]{#2}");
   // amsart.cls:538-546 (amsproc.cls:516-524, amsbook.cls:486-494) set the address in `\ttfamily`: an
   // `ann\string_able@a.edu` reads '_' (2101.10462, 2501.04035).
   DefMacro!("\\email[]{}",
-    "\\lx@add@email[name={\\emailaddrname\\ifx.#1.\\else{, #1}~\\fi:\\ }]{\\lx@address@urlfont{#2}}");
+    "\\lx@add@email[name={\\emailaddrname\\if\\relax\\detokenize{#1}\\relax\\else{, #1}~\\fi:\\ }]{\\lx@address@urlfont{#2}}");
   DefMacro!("\\urladdr[]{}",
-    "\\lx@add@url[name={\\urladdrname\\ifx.#1.\\else{, #1}~\\fi:\\ }]{\\lx@address@urlfont{#2}}");
+    "\\lx@add@url[name={\\urladdrname\\if\\relax\\detokenize{#1}\\relax\\else{, #1}~\\fi:\\ }]{\\lx@address@urlfont{#2}}");
   DefMacro!("\\lx@ams@dedicatory{}", "\\lx@add@contact[role=dedicatory]{#1}", short => true);
   DefMacro!("\\dedicatory", sub[_args] { post_title_topmatter("\\lx@ams@dedicatory") });
   // amsart's raw `\maketitle` internals, reached when a derivative class

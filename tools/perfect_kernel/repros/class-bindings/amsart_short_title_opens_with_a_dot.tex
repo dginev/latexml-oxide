@@ -1,0 +1,17 @@
+% witness: none found
+% oracle:  pdflatex 0 errors: the title page holds the full title alone; "Current address, .b: Rome", "Email address, .c: x@y.z"
+% engines: rust prints "NET in short." as a paragraph above the title, "Current addressb.: ", "Email addressc.: ", 0 errors
+%   (ams_support_sty.rs:232, :266, :270); the same title test stands in article, iopart, mn2e and revtex4 (sect05.rs:1029)
+% row:     errors 0
+% row:     lacks `<p>NET in short`
+% row:     lacks `addressb.`
+% row:     lacks `addressc.`
+% row:     has `<title>Dot NET in full</title>`
+% row:     has `name="Current address, .b: "`
+% status:  GREEN (OPENBOX), red on MAIN1468 and MAIN1575
+\documentclass{amsart}
+\begin{document}
+\title[.NET in short]{Dot NET in full}\author{A B}\curraddr[.b]{Rome}\email[.c]{x@y.z}
+\maketitle
+Text.
+\end{document}

@@ -1,0 +1,31 @@
+% mechanism: which `\label` in a caption is the caption's own: a braced key follows it, spaces skipped, or a `[type]` and one.
+% shape of: 1307.2827, 2205.02592, 0711.4551, 1412.3542
+% oracle:  pdflatex 0 `!`: each label names its float; the captions print their text alone
+% status:  GREEN control (MAIN1575): the shapes the scan must go on reading
+% row:     errors 0
+% row:     has `</tag>Spaced.</caption>`
+% row:     has `</tag>Next line.</caption>`
+% row:     has `</tag>Long <text font="bold">bold</text> of <ref labelref="LABEL:k1"/></caption>`
+% row:     has `</tag>Two ends.</caption>`
+% row:     has `</tag>Typed.</caption>`
+% row:     has `</tag>Of a table.</caption>`
+% row:     has `labels="LABEL:k1"`
+% row:     has `labels="LABEL:k2"`
+% row:     has `labels="LABEL:k3"`
+% row:     has `labels="LABEL:k4 LABEL:k5"`
+% row:     has `labels="LABEL:k6"`
+% row:     has `labels="LABEL:k7"`
+% row:     lacks `LABEL:[`
+\documentclass{article}
+\usepackage{caption}
+\usepackage{hyperref}
+\usepackage{cleveref}
+\begin{document}
+\begin{figure}A\caption{Spaced\label {k1}.}\end{figure}
+\begin{figure}B\caption{Next line\label%
+{k2}.}\end{figure}
+\begin{figure}C\caption[Short]{Long \textbf{bold\label{k3}} of \ref{k1}}\end{figure}
+\begin{figure}D\caption{\label{k4}Two\label{k5} ends.}\end{figure}
+\begin{figure}E\caption{Typed\label[figure]{k6}.}\end{figure}
+\begin{minipage}{5cm}F\captionof{table}{Of a table\label{k7}.}\end{minipage}
+\end{document}
