@@ -7,7 +7,7 @@ use std::{
   time::{Duration, Instant},
 };
 
-use crate::{digested::DigestedData, pin};
+use crate::{alignment::split_last_row, digested::DigestedData, pin};
 
 mod bib_field;
 mod formula_text_font;
@@ -2643,11 +2643,32 @@ pub fn end_graf() { repack_paragraph(true) }
 fn repack_paragraph(end_graf: bool) {
   let in_float = lookup_bool_sym(crate::pin!("lx@in@float"));
   let mut stomach = stomach_mut!();
+  // `\par` in a box ends its paragraph, a list of its own (§1091, §1096): the boxes above are none of it, and a null
+  // one makes no line (0805.0686 rebuilds an `\halign` cell by cell in paragraphs). A character just above the start is
+  // the paragraph's: `\#`, `\&` and `~` list theirs before the mode changes (2506.15211).
+  let mut floor = 0;
+  if let Some(start) = stomach.paragraph_start
+    && end_graf
+    && !start.in_group
+    && lookup_bool_sym(crate::pin!("INNER_BOX"))
+  {
+    let above = stomach.box_list.iter().take(start.index).rev();
+    let is_character =
+      |item: &&Digested| matches!(item.data(), DigestedData::TBox(_)) && !prints_nothing(item);
+    let characters = above.take_while(is_character);
+    floor = start.index - characters.count().min(start.index);
+    let mut own = stomach.box_list.iter().skip(floor);
+    if !start.implicit_indent && own.all(is_list_tail_transparent) {
+      return;
+    }
+  }
   let mut para: Vec<Digested> = Vec::new();
   let mut keep = false;
 
   loop {
-    let should_pop = if let Some(item) = stomach.box_list.last() {
+    let should_pop = if stomach.box_list.len() <= floor {
+      false
+    } else if let Some(item) = stomach.box_list.last() {
       // Perf: compare as &str via with() instead of allocating a String each iter.
       // Default mode is "horizontal" (matches previous unwrap_or).
       let mode_prop = item.get_property("mode");
@@ -3817,10 +3838,22 @@ pub fn pop_box_list() -> Option<Digested> { stomach_mut!().box_list.pop() }
 /// marker (`\lx@normal@par`) — `\lastbox` after a paragraph takes its line ([`end_graf`]), and `\unskip`,
 /// `\lastskip` and the rest act on what came before the marker —, `\noindent`, which only starts a paragraph
 /// (tex.web §1091), and the boundary marks of a list `\unvbox` spliced (`\lx@splice@begin`, `\lx@splice@end`;
-/// tex_box.rs `vlist_of`): `\lastbox` after `\unvbox` takes the list's last box (§1080, §1110).
+/// tex_box.rs `vlist_of`): `\lastbox` after `\unvbox` takes the list's last box (§1080, §1110). Nor is a brace, an empty
+/// box here (algcom.sty's `\setbox2\vbox\bgroup\bgroup…`, 1703.08658); a penalty or a special is one too, but a node.
 pub fn is_list_tail_transparent(item: &Digested) -> bool {
   match item.data() {
     DigestedData::Comment(_) => true,
+    DigestedData::TBox(_) => {
+      item.get_property_bool("isEmpty")
+        && !item.get_property_bool("isPenalty")
+        && !item.get_property_bool("isWhatsit")
+    },
+    // (a `{…}` that holds nothing else; a paragraph's line has a width)
+    DigestedData::List(list) => list.try_borrow().is_ok_and(|list| {
+      !list.boxes.is_empty()
+        && !list.properties.contains_key("width")
+        && list.boxes.iter().all(is_list_tail_transparent)
+    }),
     DigestedData::Whatsit(w) => w.try_borrow().is_ok_and(|w| {
       matches!(
         w.get_definition().get_cs_name().as_ref(),
@@ -3887,6 +3920,23 @@ fn last_own_index(stomach: &Stomach) -> Option<usize> {
     .map(|i| floor + i)
 }
 
+/// Puts what a finished `\halign` or `\valign` at the current list's end leaves there last in its place on the list:
+/// a `\noalign`'s material, and for `\lastbox` (`rows`) the last row or column ([`split_last_row`]).
+pub fn expose_last_row(rows: bool) {
+  loop {
+    let last = {
+      let stomach = stomach!();
+      last_own_index(&stomach).map(|index| (index, stomach.box_list[index].clone()))
+    };
+    let Some((index, items)) =
+      last.and_then(|(index, item)| Some((index, split_last_row(&item, rows)?)))
+    else {
+      return;
+    };
+    stomach_mut!().box_list.splice(index..=index, items);
+  }
+}
+
 /// The last item of the current list for `\lastbox`, `\unskip`, `\unkern` and `\unpenalty` (tex.web §1080, §1105
 /// `delete_last`), left in place: they look first and remove it only when it is theirs, so nothing they pass over
 /// moves. reledmac's `\autopar` does `\everypar{\setbox0=\lastbox …}` to drop the indent box TeX puts there;
@@ -3894,6 +3944,7 @@ fn last_own_index(stomach: &Stomach) -> Option<usize> {
 /// eledmac 2-line_numbers_in_header lost 1,448 of ~1,600 words; KNOWN_PERL_ERRORS #401), and `\everypar{\unskip}`
 /// removed the `\vskip` before the paragraph.
 pub fn peek_own_box() -> Option<Digested> {
+  expose_last_row(false);
   let stomach = stomach!();
   last_own_index(&stomach).map(|i| stomach.box_list[i].clone())
 }
@@ -3921,19 +3972,21 @@ where FnR: FnOnce(&[Digested]) -> R {
 /// which LaTeXML does not list: the paragraph is then without one, and null if nothing follows (§1096). True when
 /// there was one to take.
 pub fn take_implicit_indent() -> bool {
-  let in_paragraph = lookup_mode() == crate::pin!("horizontal");
-  let mut stomach = stomach_mut!();
-  let floor = own_list_floor(&stomach);
-  let own_empty = stomach.box_list[floor..]
-    .iter()
-    .all(is_list_tail_transparent);
-  match stomach.paragraph_start.as_mut() {
-    Some(start) if in_paragraph && own_empty && start.implicit_indent => {
-      start.implicit_indent = false;
-      true
-    },
-    _ => false,
+  let there = at_implicit_indent();
+  if there && let Some(start) = stomach_mut!().paragraph_start.as_mut() {
+    start.implicit_indent = false;
   }
+  there
+}
+
+/// Whether the paragraph begun holds its indent box only ([`take_implicit_indent`]).
+pub fn at_implicit_indent() -> bool {
+  let in_paragraph = lookup_mode() == crate::pin!("horizontal");
+  let stomach = stomach!();
+  let implicit = |start: &ParagraphStart| start.implicit_indent;
+  in_paragraph
+    && last_own_index(&stomach).is_none()
+    && stomach.paragraph_start.as_ref().is_some_and(implicit)
 }
 
 /// Note that a paragraph begins here (tex.web §1091 `new_graf`): see [`ParagraphStart`].

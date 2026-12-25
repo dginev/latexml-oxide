@@ -1,0 +1,14 @@
+% witness: none (review of LASTBOX: an empty box had come to be looked through, and `\mark` was one)
+% oracle:  pdflatex 0 `!`: "a b. c d. e f. g h. H: -1 5 5. V: 5 5 5 5." (a mark is a node, tex.web §141; etex.ch, its type + 1)
+% engines: rust MAIN1565 0 errors, "a b. c d. e f. g h." right, every `\lastnodetype` 0; perl not run
+% expect:  0 errors; `\unskip` finds no glue after a mark
+% status:  GREEN (LASTBOX); RED on MAIN1565 (the numbers)
+% row:     errors 0
+% row:     has `a b. c d. e f. g h. H: -1 5 5. V: 5 5 5 5.`
+\documentclass{article}
+\def\T{\xdef\all{\all\space\the\lastnodetype}}
+\begin{document}
+a \mark{x}\unskip b. c \markboth{x}{y}\unskip d. e \markright{y}\unskip f. g \marks5{y}\unskip h.
+\gdef\all{H:}\setbox0\hbox{\T a\mark{x}\T\marks3{x}\T}\all.
+\gdef\all{V:}\setbox0\vbox{\mark{x}\T\vskip3pt\mark{x}\T\unskip\T\hbox{a}\mark{x}\T}\all.
+\end{document}

@@ -1445,9 +1445,30 @@ impl Token {
   /// I'm pretty sure we do NOT want to neutralize comments (turn them into Catcode::OTHER)
   /// here, since if comments do get into the Tokens, that will introduce weird crap into the
   /// stream.
+  /// (Perl Core/Token.pm:277-283: every active token too; ours keeps the active bytes of an input encoding.)
   pub fn neutralize(self, extraspecials: &[char]) -> Token {
-    let first_c: Option<char> = self.with_str(|text| text.chars().next());
-    let ch = match first_c {
+    self
+      .inert_shorthand()
+      .unwrap_or_else(|| self.neutralize_specials(extraspecials))
+  }
+  /// An active character a semiverbatim reading makes other ([`state::SEMIVERBATIM_ACTIVES`]), as that character: what
+  /// babel's `\@safe@activestrue` makes of a shorthand in a key (babel.sty:3629-3683).
+  pub fn inert_shorthand(&self) -> Option<Token> {
+    if self.code != Catcode::ACTIVE {
+      return None;
+    }
+    let ch = self.first_char()?;
+    if !state::SEMIVERBATIM_ACTIVES.contains(&ch) {
+      return None;
+    }
+    let character = T_OTHER!(ch.encode_utf8(&mut [0u8; 4]));
+    Some(character)
+  }
+  fn first_char(&self) -> Option<char> { self.with_str(|text| text.chars().next()) }
+  /// [`Self::neutralize`] of a typeset argument (`Semiverbatim:typeset`), whose active characters keep their meaning
+  /// but for the SPECIALS.
+  pub fn neutralize_specials(self, extraspecials: &[char]) -> Token {
+    let ch = match self.first_char() {
       Some(ch) => ch,
       None => return self,
     };

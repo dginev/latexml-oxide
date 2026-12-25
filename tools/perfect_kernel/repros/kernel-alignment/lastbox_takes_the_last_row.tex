@@ -1,0 +1,17 @@
+% witness: 2110.03356 (LASTBOXROW)
+% oracle:  pdflatex 0 `!`: the text of the row, and "charly" (tex.web §799, §1080: a finished `\halign` is one hbox per row on the vertical list)
+% engines: rust MAIN1453 0 errors: "row 30.94444pt+1.94444pt, width 26.6945pt, rest 0.0pt", the box is the whole table; perl the same
+% expect:  0 errors; the last row alone, and its size (charly is the widest row)
+% status:  GREEN (LASTBOX); RED on MAIN1453
+% row:     errors 0
+% row:     has `Whole 30.94444pt, row 6.94444pt+1.94444pt, width 26.6945pt, rest 24.0pt.`
+% row:     count 1 `charly`
+% row:     lacks `alpha`
+% row:     lacks `bravo`
+\documentclass{article}
+\begin{document}
+\setbox0\vbox{\halign{#\cr alpha\cr bravo\cr charly\cr}}
+\setbox3\vbox{\unvcopy0\global\setbox2\lastbox}
+Whole \the\ht0, row \the\ht2+\the\dp2, width \the\wd2, rest \the\ht3.
+Row: \box2.
+\end{document}

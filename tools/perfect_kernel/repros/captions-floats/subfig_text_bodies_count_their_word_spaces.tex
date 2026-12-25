@@ -1,0 +1,17 @@
+% witness: none
+% oracle:  pdflatex (TL 2025) 0 `!`; two on the first line, the third below
+% engines: rust MAIN1566: all three in one row (`note_sub_float_body_width` leaves every space out, those between words too)
+% expect:  two, then one
+% status:  GREEN (PANELS)
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     has `panelcols="2"`
+\documentclass{article}
+\usepackage{graphicx}\usepackage{subfig}
+\begin{document}
+\begin{figure}\centering
+\subfloat[one]{Words of a short line here}\quad
+\subfloat[two]{Words of a short line here}\quad
+\subfloat[three]{Words of a short line here}\quad
+\caption{all}\end{figure}
+\end{document}

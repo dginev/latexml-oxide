@@ -18,6 +18,7 @@ LoadDefinitions!({
     let font_name = pifont.unwrap().to_string();
     let code_val = code.value_of();
     let (glyph, font) = font_decode(code_val as i32, Some(&font_name), None);
+    enter_horizontal(); // (`{\Pifont{#1}\char#2}`, pifont.sty:27)
     // Perl: Box($glyph, $font, ...) — undef glyph produces empty box
     let sym = match glyph {
       Some(ch) => pin(ch.to_string()),

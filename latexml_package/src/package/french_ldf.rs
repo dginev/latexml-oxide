@@ -169,29 +169,16 @@ LoadDefinitions!({
   DefMacro!("\\at", "@");
   DefMacro!("\\boi", "\\textbackslash");
 
-  // `\NoAutoSpaceBeforeFDP` / `\AutoSpaceBeforeFDP` — French double-
-  // punctuation auto-spacing controls. Defined inside raw french.ldf
-  // (TL `babel-french/french.ldf` L500-510) inside `\ifLaTeXe`. We
-  // skip raw-load entirely, so stub them as `\relax`. The visual
-  // effect (thin space before `;`, `!`, `?`, `:`) is already handled
-  // by our `\lx@french@punct@*` primitives above, which can't be
-  // toggled per-paper anyway. Witnesses: arXiv:2511.22710 (frenchb
-  // paper with `\NoAutoSpaceBeforeFDP{}` call).
-  def_macro_noop("\\NoAutoSpaceBeforeFDP")?;
-  def_macro_noop("\\AutoSpaceBeforeFDP")?;
-  // `\FBautospacing` toggle (legacy) — same family.
+  // The switches of the automatic space before `;:!?`, read by `high_punctuation` below. french3.ldf:334-346
+  // `\NoAutoSpaceBeforeFDP` (2511.22710): only a space the author typed is replaced. :358-360 `\NoAutoSpacing`
+  // (1810.02869): no space at all, and the four are ordinary characters until the group ends (2106.14417: a macro
+  // delimited by `:` in a pgfplots key looped). `\FBautospacing` is the legacy name.
+  RawTeX!(r"\newif\ifFB@spacing\FB@spacingtrue
+    \newif\ifFBAutoSpacePunctuation\FBAutoSpacePunctuationtrue
+    \def\AutoSpaceBeforeFDP{\FBAutoSpacePunctuationtrue}
+    \def\NoAutoSpaceBeforeFDP{\FBAutoSpacePunctuationfalse}
+    \DeclareRobustCommand*{\NoAutoSpacing}{\FB@spacingfalse\shorthandoff{;:!?}}");
   def_macro_noop("\\FBautospacing")?;
-  // `\NoAutoSpacing` — french.ldf L506 (`\DeclareRobustCommand*`): the
-  // user-facing French auto-spacing kill-switch (`\FB@spacing@off` +
-  // `\ifFB@active@punct\shorthandoff{;:!?}\fi`). Same family as the FDP
-  // toggles above: the thin-space-before-`;:!?` is font-language-driven via
-  // our `\lx@french@punct@*` primitives (not per-paper toggleable), and
-  // babel's `\shorthandoff` is itself a no-op in Rust (babel_sty.rs L182),
-  // so the faithful semantic-output behavior is a no-op. Our curated
-  // french.ldf skips the raw-load, so `\NoAutoSpacing` was undefined where
-  // Perl (raw-loads french.ldf) is clean. Witness 1810.02869
-  // (`[frenchb]{babel}` + `\NoAutoSpacing`).
-  def_macro_noop("\\NoAutoSpacing")?;
   // `\AddThinSpaceBeforeFootnotes` — french.ldf L1976
   // (`\newcommand*{\AddThinSpaceBeforeFootnotes}{\FBAutoSpaceFootnotestrue}`):
   // toggles a thin space before footnote markers in French. Pure typeset
@@ -259,54 +246,36 @@ LoadDefinitions!({
       .and_then(|f| f.get_language().map(|l| l.as_ref() == "fr" || l.as_ref() == "fr-CA"))
       .unwrap_or(false)
   }
-  // french3.ldf:277-318: each high-punctuation shorthand starts, in horizontal mode, with
-  // `\ifdim\lastskip>1sp \unskip\penalty\@M\FBthinspace` (`\FBcolonspace` for `:`) — the space
-  // typed before the character is replaced by babel's own: the kernel's `\unskip`, a typed space
-  // being glue (KNOWN_PERL_ERRORS #436). Without it "Mid \textbf{Bold} ;" kept U+0020 before the thin
-  // space (guard `perfect_kernel_gemini::french_high_punctuation_unskips_the_space`; witness
-  // matapli/matapli-doc).
-  fn unskip_before_high_punct() {
-    if !mode_ends_with("horizontal") {
-      return;
-    }
-    // `\lastskip>1sp`: a 0pt glue (`\hfil`, `\hspace{0pt}`) stays.
+  /// `\lastskip>1sp`: a typed space ends the list, removed as `\unskip` does (a typed space being glue,
+  /// KNOWN_PERL_ERRORS #436); a 0pt glue (`\hfil`, `\hspace{0pt}`) stays.
+  fn unskip_before_high_punct() -> bool {
     let last_skip = lookup_register("\\lastskip", Vec::new()).ok().flatten().map_or(0, |skip| skip.value_of());
-    if last_skip > 1 && peek_own_box().is_some_and(|item| item.get_property_bool("isSkip")) {
+    let spaced = last_skip > 1 && peek_own_box().is_some_and(|item| item.get_property_bool("isSkip"));
+    if spaced {
       pop_own_box();
     }
+    spaced
   }
-  DefPrimitive!("\\lx@french@punct@colon", {
-    if in_french() {
-      unskip_before_high_punct();
-    }
+  fn switched_on(conditional: &str) -> bool {
+    if_condition(&T_CS!(conditional)).ok().flatten().unwrap_or(true)
+  }
+  /// french3.ldf:277-318, the shorthands `;:!?`: in horizontal mode the space typed before the character becomes
+  /// babel's own, which is also put where none was typed; `\ttfamilyFB` (:353) puts none in typewriter text.
+  /// Guards: `french_high_punctuation_unskips_the_space` (witness matapli/matapli-doc), `babel-lang/french_*`.
+  fn high_punctuation(space: &'static str, mark: &'static str) -> Tbox {
+    let spacing = mode_ends_with("horizontal")
+      && in_french()
+      && switched_on("\\ifFB@spacing")
+      && lookup_font().is_none_or(|font| font.get_family().is_none_or(|family| family != "typewriter"))
+      && (unskip_before_high_punct() || switched_on("\\ifFBAutoSpacePunctuation"));
     enter_horizontal();
-    let s = if in_french() { " :" } else { ":" };
-    Tbox::new(pin_static(s), None, None, Tokens!(), stored_map!())
-  });
-  DefPrimitive!("\\lx@french@punct@semi", {
-    if in_french() {
-      unskip_before_high_punct();
-    }
-    enter_horizontal();
-    let s = if in_french() { "\u{2006};" } else { ";" };
-    Tbox::new(pin_static(s), None, None, Tokens!(), stored_map!())
-  });
-  DefPrimitive!("\\lx@french@punct@exclam", {
-    if in_french() {
-      unskip_before_high_punct();
-    }
-    enter_horizontal();
-    let s = if in_french() { "\u{2006}!" } else { "!" };
-    Tbox::new(pin_static(s), None, None, Tokens!(), stored_map!())
-  });
-  DefPrimitive!("\\lx@french@punct@question", {
-    if in_french() {
-      unskip_before_high_punct();
-    }
-    enter_horizontal();
-    let s = if in_french() { "\u{2006}?" } else { "?" };
-    Tbox::new(pin_static(s), None, None, Tokens!(), stored_map!())
-  });
+    let text = if spacing { s!("{space}{mark}") } else { mark.to_string() };
+    Tbox::new(pin(text), None, None, Tokens!(), stored_map!())
+  }
+  DefPrimitive!("\\lx@french@punct@colon", { high_punctuation(" ", ":") });
+  DefPrimitive!("\\lx@french@punct@semi", { high_punctuation("\u{2006}", ";") });
+  DefPrimitive!("\\lx@french@punct@exclam", { high_punctuation("\u{2006}", "!") });
+  DefPrimitive!("\\lx@french@punct@question", { high_punctuation("\u{2006}", "?") });
 
   // babel.def `\initiate@active@char{?}` (TL `babel/babel.def` L1372)
   // evaluates `\bbl@add@special\csname?\endcsname`; expanding
@@ -348,10 +317,6 @@ LoadDefinitions!({
   def_macro_noop("\\AutoSpacePunctuation")?;
   def_macro_noop("\\NoAutoSpacePunctuation")?;
   def_macro_noop("\\ThinSpaceInFrenchNumbers")?;
-  // french.ldf L?? — AutoSpace switches for the period (point) before
-  // a footnote number marker. Typesetting-only — no-op in XML.
-  def_macro_noop("\\AutoSpaceBeforeFDP")?;
-  def_macro_noop("\\NoAutoSpaceBeforeFDP")?;
 
   // Babel-level `frenchb` language aliases — TL2025 babel-french 3.7e
   // turned `frenchb.ldf` into a deprecation shim that only `\chardef`s

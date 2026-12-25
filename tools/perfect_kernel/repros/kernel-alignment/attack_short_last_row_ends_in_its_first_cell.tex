@@ -1,0 +1,19 @@
+% mechanism: a row that ends early has only the cells it holds (tex.web §799-§805: the row is an hbox set to the alignment's
+%   width, unset boxes only up to its `\cr`): the box under `\lastbox` is the first column's cell, not the last column's.
+% witness: 1106.3657
+% shape of: 1106.3657
+% oracle:  pdflatex 0 `!`: "Row 53.889pt, last 23.88896pt: g."
+% engines: rust MAIN1473 the whole table in both
+% expect:  0 errors; the row as wide as the table, its last box the only cell
+% status:  GREEN (LASTBOX); RED on MAIN1473
+% row:     errors 0
+% row:     has `Row 53.889pt, last 23.88896pt: `
+% row:     has `>g </text>.`
+% row:     lacks `alpha`
+\documentclass{article}
+\begin{document}
+\setbox0\vbox{\halign{#\hfil&&\quad#\hfil\cr alpha&b&c\cr delta&e&f\cr g\cr}}
+\setbox1\vbox{\unvcopy0\global\setbox2\lastbox}
+\setbox3\hbox{\unhcopy2\unskip\global\setbox4\lastbox}
+Row \the\wd2, last \the\wd4: \box4.
+\end{document}

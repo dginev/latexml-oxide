@@ -1,0 +1,14 @@
+% witness: 1705.10408, 2002.06044 (LASTBOXROW; easy.sty:330-365, :450-501)
+% oracle:  pdflatex 0 `!`: "Width 43.22232pt, height 24.88889pt."
+% engines: rust MAIN1453 0 errors: "Width 38.22232pt, height 54.88889pt." (one cell that holds the table); perl 0 errors: "Width 1.0pt, height 1.0pt."
+% expect:  0 errors; the size of two rows of two cells
+% status:  GREEN (LASTBOX); RED on MAIN1453
+% requires: easytable.sty
+% row:     errors 0
+% row:     has `Width 43.22232pt, height 24.88889pt.`
+\documentclass{article}
+\usepackage{easytable}
+\begin{document}
+\sbox0{\begin{TAB}{|c|c|}{|c|c|} aa & bb \\ cc & dddd \end{TAB}}\dimen0\ht0 \advance\dimen0\dp0
+Width \the\wd0, height \the\dimen0.
+\end{document}

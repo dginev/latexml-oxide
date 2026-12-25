@@ -1,0 +1,17 @@
+% witness: none
+% oracle:  pdflatex (TL 2025) 0 `!`; (a) above (b)
+% engines: rust MAIN1566: one row of two
+% expect:  two rows
+% status:  GREEN (PANELS)
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     has `panelcols="1"`
+% row:     count 1 `<break class="ltx_break"/>`
+\documentclass{article}
+\usepackage{graphicx}\usepackage{subcaption}
+\begin{document}
+\begin{figure}\centering
+\subcaptionbox{one}{\begin{minipage}{\linewidth}\centering \includegraphics[width=0.4\linewidth]{example-image-a}\end{minipage}}
+\subcaptionbox{two}{\begin{minipage}{\linewidth}\centering \includegraphics[width=0.4\linewidth]{example-image-a}\end{minipage}}
+\caption{all}\end{figure}
+\end{document}

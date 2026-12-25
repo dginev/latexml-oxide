@@ -1,7 +1,9 @@
 use latexml_core::{binding::def::replacement, document::Document};
 
 use crate::{
-  engine::latex_constructs::{after_float, before_float_ex, in_caption_subtype},
+  engine::latex_constructs::{
+    after_float, before_float_ex, in_caption_subtype, note_unsized_sub_float,
+  },
   package::caption_sty::run_caption_subtype_hook,
   prelude::*,
 };
@@ -147,6 +149,12 @@ fn define_sub_type_environment(sub_type: &str) -> Result<()> {
     after_float(whatsit);
     Ok(Vec::new())
   }));
+  options
+    .after_digest_body
+    .push(Rc::new(|whatsit: &mut Whatsit| {
+      note_unsized_sub_float(whatsit);
+      Ok(Vec::new())
+    }));
   def_environment(
     sub_type.to_string(),
     parse_parameters("[][][]{SetlengthDimension}", &cs, true)?,
@@ -346,7 +354,8 @@ LoadDefinitions!({
       tex_group => { TexGroup::Box },
       before_digest => { begin_subfloat("subfigure", "figure", false)?; },
       after_digest_begin => sub[whatsit] { begin_subfloat_body(whatsit) },
-      after_digest => sub[whatsit] { after_float(whatsit); }
+      after_digest => sub[whatsit] { after_float(whatsit); },
+      after_digest_body => sub[whatsit] { note_unsized_sub_float(whatsit); }
     );
     // The width its last argument states is the panel's (the panel grid rule, `declare_panel_width`).
     declare_panel_parbox_width("\\begin{subfigure}", 4);
@@ -365,7 +374,8 @@ LoadDefinitions!({
     tex_group => { TexGroup::Box },
     before_digest => { begin_subfloat("subfigure", "figure", true)?; },
     after_digest_begin => sub[whatsit] { begin_subfloat_body(whatsit) },
-    after_digest => sub[whatsit] { after_float(whatsit); }
+    after_digest => sub[whatsit] { after_float(whatsit); },
+    after_digest_body => sub[whatsit] { note_unsized_sub_float(whatsit); }
   );
   declare_panel_parbox_width("\\begin{subfigure*}", 4);
 
@@ -383,7 +393,8 @@ LoadDefinitions!({
     tex_group => { TexGroup::Box },
     before_digest => { begin_subfloat("subfigure", "figure", false)?; },
     after_digest_begin => sub[whatsit] { begin_subfloat_body(whatsit) },
-    after_digest => sub[whatsit] { after_float(whatsit); }
+    after_digest => sub[whatsit] { after_float(whatsit); },
+    after_digest_body => sub[whatsit] { note_unsized_sub_float(whatsit); }
   );
   declare_panel_parbox_width("\\begin{subcaptionblock}", 4);
   DefEnvironment!("{subcaptionblock*}[][][]{SetlengthDimension}",
@@ -397,7 +408,8 @@ LoadDefinitions!({
     tex_group => { TexGroup::Box },
     before_digest => { begin_subfloat("subfigure", "figure", true)?; },
     after_digest_begin => sub[whatsit] { begin_subfloat_body(whatsit) },
-    after_digest => sub[whatsit] { after_float(whatsit); }
+    after_digest => sub[whatsit] { after_float(whatsit); },
+    after_digest_body => sub[whatsit] { note_unsized_sub_float(whatsit); }
   );
   declare_panel_parbox_width("\\begin{subcaptionblock*}", 4);
 
@@ -419,7 +431,8 @@ LoadDefinitions!({
       tex_group => { TexGroup::Box },
       before_digest => { begin_subfloat("subtable", "table", false)?; },
       after_digest_begin => sub[whatsit] { begin_subfloat_body(whatsit) },
-      after_digest => sub[whatsit] { after_float(whatsit); }
+      after_digest => sub[whatsit] { after_float(whatsit); },
+      after_digest_body => sub[whatsit] { note_unsized_sub_float(whatsit); }
     );
     declare_panel_parbox_width("\\begin{subtable}", 4);
   }
@@ -436,7 +449,8 @@ LoadDefinitions!({
     tex_group => { TexGroup::Box },
     before_digest => { begin_subfloat("subtable", "table", true)?; },
     after_digest_begin => sub[whatsit] { begin_subfloat_body(whatsit) },
-    after_digest => sub[whatsit] { after_float(whatsit); }
+    after_digest => sub[whatsit] { after_float(whatsit); },
+    after_digest_body => sub[whatsit] { note_unsized_sub_float(whatsit); }
   );
   declare_panel_parbox_width("\\begin{subtable*}", 4);
 
@@ -475,14 +489,42 @@ LoadDefinitions!({
   // in a `\parbox` of its own, never the public `\subfigure`/`\subtable`, which an author may wrap around it
   // (2610.20675). The sub-float is that box (`\lx@subcaption@parbox`, `subfloat_minipage_width`); the star is
   // `\caption*`'s, which prints no label (`\caption@withoptargs`; 2312.00252, 1902.01922).
-  DefMacro!("\\subcaptionbox",
-    "\\expandafter\\@@subcaptionbox\\expandafter{\\@captype}"
-  );
+  // Its type is a `sub<type>` environment's (`sub_float_of`): in a `{subfigure}` or another `\subcaptionbox` it opened
+  // `subsubfigure`, no environment, and printed the "0pt" (2010.03459, 1709.05725).
+  DefMacro!("\\subcaptionbox", sub[_args] {
+    let captype = T_CS!("\\@captype");
+    let of = if has_meaning(&captype) {
+      // (a `\sub<type>` that is no environment of ours: a `sub<type>` command of the author's)
+      let of = sub_float_of()?;
+      let known = has_meaning(&T_CS!(s!("\\lx@subcaption@sub{of}")));
+      Tokens::new(Explode!(if known { of } else { "figure".to_string() }))
+    } else {
+      Tokens!(captype)
+    };
+    Ok(Tokens!(T_CS!("\\@@subcaptionbox"), T_BEGIN!(), of, T_END!()))
+  });
   DefPrimitive!("\\lx@subcaption@parbox", {
     assign_value("lx@subcaption@parbox", true, Some(Scope::Local));
   });
-  DefMacro!("\\@@subcaptionbox{} OptionalMatch:* []{} Optional:0pt []{}",
-    "\\begingroup\\lx@subcaption@parbox\\csname lx@subcaption@sub#1\\endcsname{#5}\
+  // Without a width it states none (`\lx@panel@unstated`, `note_unsized_sub_float`), as `\subfloat` (`subfloat_tokens`).
+  DefMacro!("\\lx@subcaption@opens{}{}", sub[(of, width)] {
+    let mut tokens = vec![T_CS!("\\csname")];
+    tokens.extend(Explode!("lx@subcaption@sub"));
+    tokens.extend(of.unlist());
+    tokens.push(T_CS!("\\endcsname"));
+    tokens.push(T_BEGIN!());
+    if width.is_empty() {
+      tokens.insert(0, T_CS!("\\lx@panel@unstated"));
+      tokens.extend(Explode!("0pt"));
+      tokens.extend([T_END!(), T_CS!("\\lx@panel@stated")]);
+    } else {
+      tokens.extend(width.unlist());
+      tokens.push(T_END!());
+    }
+    Ok(Tokens::new(tokens))
+  });
+  DefMacro!("\\@@subcaptionbox{} OptionalMatch:* []{} [][]{}",
+    "\\begingroup\\lx@subcaption@parbox\\lx@subcaption@opens{#1}{#5}\
      #7\
      \\caption#2{#4}\
      \\if\\relax\\detokenize{#3}\\relax\\else\\lx@subcaption@addinlist{#3}\\fi\
@@ -497,7 +539,7 @@ LoadDefinitions!({
   // (the subfigure) to the first one that can take `inlist` (Document.pm:1080-1092). Setting
   // it on the node's parent instead renamed the enclosing figure's list, so every figure
   // holding a `\subfloat[entry]{…}` or `\subcaptionbox[entry]{…}{…}` left the List of Figures.
-  DefConstructor!("\\lx@subcaption@addinlist{}", "^ inlist='#1'");
+  DefConstructor!("\\lx@subcaption@addinlist{}", "^ inlist='#1'", sizer => "0");
 
   //======================================================================
   // \subref — delegates to \ref
@@ -505,13 +547,10 @@ LoadDefinitions!({
 
 });
 
-/// `{list}{caption}{body}` in a `sub<type>` environment. The type is `\@captype` less a leading
-/// `sub` (inside a `{subfigure}` it is `subfigure`), as Perl's `\subcaption` resolves it (L50-53);
-/// `figure` — Perl's only choice — outside a float, or when no `sub<type>` environment exists (a
-/// `\newfloat` type). No `caption` is subcaption's phantom one (subcaption.sty:293-300): a
-/// `\phantomcaption` where the caption would be.
-fn subfloat_tokens(list: Tokens, caption: Option<Tokens>, body: Tokens) -> Result<Tokens> {
-  let mut ctype = String::from("figure");
+/// The float type a sub-float is of: `\@captype` less a leading `sub` (inside a `{subfigure}` it is `subfigure`), as
+/// Perl's `\subcaption` resolves it (L50-53); `figure` — Perl's only choice — outside a float, or when no `sub<type>`
+/// environment exists (a `\newfloat` type).
+fn sub_float_of() -> Result<String> {
   if has_meaning(&T_CS!("\\@captype")) {
     let captype = do_expand(Tokens!(T_CS!("\\@captype")))?.to_string();
     let captype = captype.trim();
@@ -519,9 +558,16 @@ fn subfloat_tokens(list: Tokens, caption: Option<Tokens>, body: Tokens) -> Resul
     if !base.is_empty()
       && (is_defined(&format!("\\sub{base}")) || is_defined(&format!("\\begin{{sub{base}}}")))
     {
-      ctype = base.to_string();
+      return Ok(base.to_string());
     }
   }
+  Ok(String::from("figure"))
+}
+
+/// `{list}{caption}{body}` in a `sub<type>` environment (`sub_float_of`). No `caption` is subcaption's phantom one
+/// (subcaption.sty:293-300): a `\phantomcaption` where the caption would be.
+fn subfloat_tokens(list: Tokens, caption: Option<Tokens>, body: Tokens) -> Result<Tokens> {
+  let ctype = sub_float_of()?;
   let env = Tokens!(T_BEGIN!(), Explode!(s!("sub{}", ctype)), T_END!());
   // The `{\columnwidth}` is the binding's, not a width the source states: subcaption's `\subfloat` boxes its body
   // at its natural width (subcaption.sty:293-300 `\sbox\subcaption@box`), so the panel grid rule keeps nothing of it

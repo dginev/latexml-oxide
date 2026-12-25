@@ -1,0 +1,20 @@
+% mechanism: as shorthand_in_a_key_in_an_argument_french: Turkish `:` put `\thinspace` into the key, German `"o` made it "sö".
+%   Breton's `:` too (no row: babel-br.ini's own warning comes and goes with the TeX Live).
+% witness: synthetic (siblings of 1912.07718)
+% oracle:  pdflatex 0 `!`: every reference has its number, "Müller"
+% engines: rust MAIN1563 0 errors, keys "t\thinspace:x" and "gö"; perl right
+% expect:  0 errors; each section's label and its references as written
+% status:  GREEN (ACTIVEKEY)
+% row:     errors 0
+% row:     has `labels="LABEL:t:x"`
+% row:     count 3 `<ref labelref="LABEL:t:x"/>`
+% row:     has `labels="LABEL:g&quot;o"`
+% row:     count 3 `<ref labelref="LABEL:g&quot;o"/>`
+% row:     has `Müller`
+\documentclass{article}
+\usepackage[turkish,ngerman]{babel}
+\newcommand\x[1]{#1}
+\begin{document}
+\selectlanguage{turkish}\section{Bir \label{t:x}} \emph{\ref{t:x}} \x{\pageref{t:x}} \ref{t:x}
+\selectlanguage{ngerman}\section{Eins \label{g"o}} \emph{\ref{g"o}} \x{\pageref{g"o} M"uller} \ref{g"o}
+\end{document}

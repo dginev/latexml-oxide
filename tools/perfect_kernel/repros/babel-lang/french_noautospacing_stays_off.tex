@@ -1,0 +1,15 @@
+% babel-french's `\NoAutoSpacing` switches `;:!?` off (french3.ldf:358-360: `\FB@spacingfalse` and `\shorthandoff{;:!?}`); a later
+% `\selectlanguage{french}` leaves them off: a language switch never sets a catcode (babel does that once, at \begin{document}).
+% witness: 2106.14417 (a macro delimited by `:` in a pgfplots key: Fatal)
+% oracle:  pdflatex 0 errors, catcode 12 twice; "Cinq: six", "sept"; Perl the same
+% engines: rust MAIN1563: "Cinq : six"
+% status:  GREEN (rust MAIN1563: red)
+% requires: french.ldf
+% row:     errors 0
+% row:     warnings 0
+% row:     has `Cinq: six`
+% row:     has `12-30`
+\documentclass{article}\usepackage[french]{babel}\begin{document}
+\NoAutoSpacing\selectlanguage{french}
+Cinq: six. \def\hour#1:#2!{#1-#2}\def\keep{12:30}\expandafter\hour\keep!
+\end{document}

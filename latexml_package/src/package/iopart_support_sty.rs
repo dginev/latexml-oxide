@@ -50,7 +50,7 @@ pub fn iop_address_and_email() -> Result<()> {
   // `\mailto` in it is the address font iopart.cls:364 gives it
   // (`\def\mailto#1{{\tt #1}}`: `\ead{\mailto{edvard@physto.se}, \mailto{chris.clarkson@uct.ac.za}}`, 0811.0981,
   // where the `\let\mailto\ead` below made each a contact nested in the first).
-  DefMacro!("\\ead Semiverbatim", "\\lx@add@contact@list{\\lx@iop@ead}{#1}");
+  DefMacro!("\\ead Semiverbatim:typeset", "\\lx@add@contact@list{\\lx@iop@ead}{#1}");
   // The mark typed on an address (`\ead{$^1$a@x, b@y$^{2}$}`) is its address block's number, which several authors may
   // bear (2103.16428): it leaves the address and places nothing.
   DefMacro!("\\lx@iop@ead{}", sub[(address)] {

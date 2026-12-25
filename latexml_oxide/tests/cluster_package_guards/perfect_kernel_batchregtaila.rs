@@ -204,6 +204,9 @@ fn formulas_with_fonts(xml: &str) -> Vec<String> {
 /// mode=text`). Repro package-bindings/siunitx_detect_font_onto_number.
 #[test]
 fn siunitx_detect_keys_carry_the_text_font_onto_a_number() {
+  if !super::perfect_kernel_batchsiuraw::siunitx_is_read_itself() {
+    return;
+  }
   let (log, xml) = convert_files_with(
     repro!("package-bindings/siunitx_detect_font_onto_number.tex"),
     &[],
@@ -226,7 +229,7 @@ fn siunitx_detect_keys_carry_the_text_font_onto_a_number() {
       "[2.5] 2.5/bold",
       "[2.5] 2.5/italic",
       "[1.5] 1.5",
-      "[1.5] 1.5/sansserif",
+      r"[\mathsf{1.5}] 1.5/sansserif",
       "[1.5] 1.5/sansserif",
     ],
     "{xml}"
@@ -239,6 +242,9 @@ fn siunitx_detect_keys_carry_the_text_font_onto_a_number() {
 /// (Perl "p m", KPE #1326). Repro package-bindings/siunitx_s_cell_plus_minus.
 #[test]
 fn siunitx_s_cell_plus_minus_is_the_sign() {
+  if !super::perfect_kernel_batchsiuraw::siunitx_is_read_itself() {
+    return;
+  }
   let (log, xml) = convert_files_with(
     repro!("package-bindings/siunitx_s_cell_plus_minus.tex"),
     &[],
@@ -255,18 +261,18 @@ fn siunitx_s_cell_plus_minus_is_the_sign() {
   assert_eq!(
     cells,
     [
-      "[1.2(3)|1.2 * 3]",
+      "[1.2(3)|plus-or-minus@(1.2, 0.3)]",
       r"[\pm 0.5|±0.5]",
-      "[1.2(3)|1.2 * 3]",
-      "[4.5(6)|4.5 * 6]",
+      "[1.2(3)|plus-or-minus@(1.2, 0.3)]",
+      "[4.5(6)|plus-or-minus@(4.5, 0.6)]",
       r"[\mp 0.5|∓0.5]",
-      "[1.2(3)|1.2 * 3]",
+      "[1.2(3)|plus-or-minus@(1.2, 0.3)]",
       r"[1.2\pm 0.3|1.2 plus-or-minus 0.3]",
     ],
     "{xml}"
   );
   assert!(
-    flat.contains(r"A [1.2(3)|1.2 * 3] B [\pm 0.5\text{\,}\mathrm{m}|±0.5 * m]"),
+    flat.contains(r"A [1.2(3)|plus-or-minus@(1.2, 0.3)] B [\pm 0.5\text{\,}\mathrm{m}|±0.5 * m]"),
     "{xml}"
   );
 }

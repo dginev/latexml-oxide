@@ -3764,26 +3764,19 @@ even though the PDF sets them side-by-side in one column. An explicit-width
 Verified: Perl 0.8.8 emits `width=345.0pt` for the panels and stacks them, identical
 to the pre-fix Rust.
 
-**Rust behavior** (`latex_constructs.rs` `arrange_panels` + `sole_graphic_width`;
-`subcaption_sty.rs` `subcaption_width_props`): when a panel is sized to the full
-float width but wraps exactly one graphic narrower than the float, `arrange_panels`
-uses the graphic's width for the per-row layout, so the panels share a row like an
-explicit-width `{subfigure}{W}`. A `{0pt}` default width (subcaptionbox) no longer
-pins the panel to zero. Only the row-arrangement threshold changes; the markup is
-unchanged. Guarded to only ever *shrink* a full-width panel to its narrower content,
-so it cannot widen or reflow a correctly-sized figure.
+**Rust behavior** (`latex_constructs/sub_float_width.rs` `note_unsized_sub_float`): a sub-float whose source states no
+width (`\subcaptionbox{…}{…}`, subcaption's `\subfloat`) is as wide as its body, which TeX sets in an `\hbox`
+(caption.sty:462-464, subcaption.sty:293-300), images, tabulars, words and formulas alike, as subfig's and subfigure.sty's
+are (#876). A width the source does state stands: two `{subfigure}{\linewidth}` of one 0.4 image each are two rows
+(2205.12359, 2208.07935, 2305.09565). Until PANELS (2026-12-24) the one graphic inside any float panel was taken for its width.
 
 **Why**: the HTML is single-column, so a panel meant to sit beside its sibling in one
 PDF column should share a row, not span the full text width. arXiv/html_feedback#6903
-(two-column paper, subfigure figures rendering full-width). The content width is only
-knowable post-digest (the graphic's box), so the fix lives in `arrange_panels`, not
-the binding. Approved by the maintainer 2026-08-20.
+(two-column paper, subfigure figures rendering full-width). Approved by the maintainer 2026-08-20.
 
-**Upstream**: Perl's `arrange_panels_and_breaks` has the identical limitation and
-would benefit from the same graphic-width fallback — to be filed at
-`brucemiller/LaTeXML`.
-
-**Guard**: `06_cluster_regressions::cluster_subfigure_panels_share_a_row_6903`.
+**Guards**: `06_cluster_regressions::cluster_subfigure_panels_share_a_row_6903`; `captions-floats/`:
+`an_image_a_tabular_and_an_image_share_a_row`, `subcaptionboxes_in_subcaptionboxes_share_a_row`,
+`full_line_subfigures_of_small_images_stay_stacked` and the others of PANELS.
 
 ### 139. → #105 (A graphics `<img>` carries an explicit `aspect-ratio` (requested W/H))
 
@@ -7488,7 +7481,7 @@ Perl's siunitx binding predates siunitx v3. It registers only the v2 key vocabul
 (siunitx.sty.ltxml:38-54) and lists `retain-unity-mantissa` and the rounding keys as "NOT YET
 HANDLED" (:302-306), so v3 documents lost settings that change the printed number.
 `\sisetup{locale=DE}\num{3.14}` gives "3,14" under pdflatex but "3.14" in Perl. **Rust** (batch
-56in, siunitx_sty.rs):
+56in, siunitx_sty/version2.rs):
 - `locale` sets the decimal marker and the exponent and inter-unit products from siunitx's
   table (siunitx.sty:4956-5013; BR/FR/IT/SI, DE, PL, ZA, UK/US).
 - `drop-zero-decimal` (and its deprecated form `zero-decimal-to-integer`) drops an all-zero
@@ -16950,10 +16943,10 @@ row of its own in `arrange_panels` — `\subfigure[text]` panels always (Perl th
 measures the panel's box), and with the "(a)" captions above the `[]` panels too (78t r1: 28 of the A/B's 1,607 papers
 gained breaks, 129 → 232 in the panel figures; 2006.08949 Figure 2, one row in the PDF, four; cond-mat9707225,
 astro-ph0205132; 1208.0688's `\subfigure[text]` pairs). `{@subfigure}`/`{@subtable}` record their body's width less its
-`\lx@@caption`/`\@@toccaption`, its `\lx@label`s and its spaces, the glue it states (`\hskip`, `\hspace`, `\quad`; an
-`\hfill` is 0 wide) adding its natural width (78x r4, as the panel grid rule counts stated glue between panels, OD #885:
-1307.3388 Fig 3's `\subfigure[]{⏎\hspace{-0.4cm}⏎\includegraphics…}` pairs, 2+2 in the PDF; kerns are kept) —
-`panel_body_width`, `note_sub_float_body_width` (latex_constructs/mod.rs) — which `panel_width` takes when it
+`\lx@@caption`/`\@@toccaption`, its `\lx@label`s and its spaces but those of its text, the glue, kerns and phantoms it
+states (`\hskip`, `\hspace`, `\hspace*`, `\quad`, `\kern`; an `\hfill` is 0 wide) adding their natural width (78x r4, as the panel grid rule counts stated glue between panels, OD #885:
+1307.3388 Fig 3's `\subfigure[]{⏎\hspace{-0.4cm}⏎\includegraphics…}` pairs, 2+2 in the PDF) —
+`panel_body_width`, `note_sub_float_body_width` (latex_constructs/sub_float_width.rs) — which `panel_width` takes when it
 is above 0: the width the source states, the LaTeX-side width FIDELITY_CHARTER §2 "Float panels" keeps. A `\label` makes
 no box (a `\write`), where the `\lx@label` whatsit was sized by its key's text (0907.1044's `\subfigure[…]{\label{…}
 \includegraphics…}` panels 96pt too wide; since 79c it is 0 wide everywhere, KNOWN_PERL_ERRORS #1144); with the spaces left out a `\label` between spaces counts nothing either
@@ -17194,14 +17187,16 @@ and its standalone blocks:
   cell's, a box's, a listing's or math's material (an alignment cell's `@{\hspace{…}}`, 2602.02905; a listing line's
   indentation, 1908.05655; algorithm2e's `\hspace{1.5mm}Compute`, 1610.04467, 1712.10197, 1901.07422, 1901.07434,
   2009.06170, 2011.13396, 2405.17108, 2410.15995, 2605.09653). An uncaptioned sub-figure is its body's material too
-  (`note_sub_float_body_width`, OD #876: spaces and `\lx@label`s left out, its stated glue counted; 1007.2355 Figs 1, 3;
+  (`note_sub_float_body_width`, OD #876: `\lx@label`s and all spaces but those of its text left out, its stated glue counted; 1007.2355 Figs 1, 3;
 1307.3388 Fig 3).
 - **A row TeX sets in one `\hbox` stays one row** (`note_panel_hbox`): a sub-float whose body is one (subfigure.sty's
   `\subfigure`, subfigure.sty:232; cond-mat0610021 Fig 11, two `width=200pt` graphics in one sub-figure, one overfull
   `\hbox` in pdflatex), and the sub-floats begun in one `\hbox` (an adjustbox's or a `\resizebox`'s sub-figures, 2311.18531
   A7.F5/F6), as a binding's fixed row (`_gridrow`) — keyed on the group that set the box's restricted horizontal mode
   (`state::frame_of_binding`), not the group a sub-float is begun in: subcaption's `\subfloat` begins each in a
-  `\begingroup` of its own (review rev78x2 finding 3).
+  `\begingroup` of its own (review rev78x2 finding 3). A `\makebox` or `\framebox` at least `\hsize` wide, in no larger
+  `\hbox`, leaves no room beside it: the row ends before and after it (`line_box.rs`; 2307.14887 A2.F14, one per
+  `\makebox[\textwidth]`).
 - **The line is the class's real one, for rows only** (`install_panel_line`, at a float not inside another,
   `panel_page`): in two columns a `figure`'s line is the column, a `figure*`'s the text width. A class binding declares
   its real page (`declare_panel_page`: column and text widths as pdflatex gives them, and whether it is set in two
@@ -20992,6 +20987,10 @@ and Perl's `<sectional-block class="ltx_minipage">` drops it too (TeX_Box.pool.l
   `inline-block`), where Perl writes `height:<h+d>` (or `<h>`) and, without a `yoffset`,
   `vertical-align:<-d>`. A `\raisebox{y}[h][d]` keeps its `position:relative; bottom:<y>`; a plain `\raisebox{y}` its
   `vertical-align:<y>`. `innerheight`/`innerdepth` stay unwritten, as in Perl.
+- a box 0pt wide (`\llap`, `\rlap`, `\makebox[0pt]`, `\hbox to0pt`; in a formula its `mpadded`) also says
+  `white-space:nowrap`, and so does each paragraph in it, for an `\hbox` never breaks its line; a box in it set at a
+  measure (`minipage`, `\parbox`, `p{}`, a `\vbox` of text) says `normal` (LASTBOX: easybmat's dotted lines, one dot a
+  line in Chrome: 0705.0608, 1705.10408, 1807.01378; 2011.08062's caption). Guard `zero_width_boxes_never_break`.
 - Not boxes, so `width:`/`height:` stay: `ltx:rule` (its ink, as an image's size) and MathML's `mspace`/`mpadded`
   (MathML's own attributes). Graphics (`imagewidth`), a picture drawn as SVG, and `--ltx-panel-width` never reach `base-styling`'s
   width.
@@ -24459,7 +24458,7 @@ overflowing diagram (2 errors → 0); numprint's exponent phantoms shrink to TeX
 **Perl behavior**: siunitx.sty.ltxml:1610-1624 sets `detect-family`, `detect-mode`, `detect-shape`, `detect-weight`
 (and `detect-italic`) on by default and never reads them: a number is always upright medium roman, so under
 `\sisetup{detect-weight}` a `\bfseries` table cell or `{\bfseries\num{2.5}}` loses its bold.
-**Rust behavior**: siunitx v3's own keys, siunitx_sty.rs `six_number_font_flags` / `\lx@six@font`: in math (the default
+**Rust behavior**: siunitx v3's own keys, siunitx_sty/version2.rs `six_number_font_flags` / `\lx@six@font`: in math (the default
 `mode`) `text-series-to-math` makes a bold text series a bold number (siunitx.sty:5180-5193, `\mathversion{bold}`) and
 `text-family-to-math` a sans or typewriter family its alphabet (:5262-5272); printed in text (`mode=text`, or `match`
 outside math) each `reset-text-*` false keeps its axis (:5355-5370). The deprecated `detect-*` keys set them, value unread

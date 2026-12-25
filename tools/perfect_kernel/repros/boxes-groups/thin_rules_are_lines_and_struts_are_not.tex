@@ -1,0 +1,16 @@
+% witness: 1807.08117 Fig. 1 (the lines of its inference rules), 2602.20089 (0.3pt and 0.5pt rules in tables)
+% oracle: pdflatex TL 2025, 0 errors: five lines, and two struts that show nothing
+% engines: pdflatex
+% expect: every line is at least a pixel thick in Chrome and Firefox, the struts have no area
+%   (browser guard a_thin_rule_is_drawn_and_a_strut_is_not)
+% status: RED on main in Firefox, which rounds a line of less than a pixel to nothing (half of the 0.4pt ones)
+% row: errors 0
+% row: warnings 0
+% row: count 7 `<rule`
+\documentclass{article}
+\begin{document}
+\section{Lines}
+A \rule{20pt}{0.2pt} B \rule{20pt}{0.4pt} C \rule{0.4pt}{9pt} D \rule{30pt}{2pt} E \vrule width 0.3pt height 8pt depth 2pt
+
+Struts: \rule{0pt}{12pt} F \rule{10pt}{0pt} G.
+\end{document}

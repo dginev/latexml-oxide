@@ -162,12 +162,12 @@ LoadDefinitions!({
   // (an e-mail is printed in the front matter's footnotes, revtex4-2.cls:2404-2413 `\@email` into `\frontmatter@footnote`:
   // after the affiliations under the names, whenever it is queued — its print zone the footer's, `_zone=footer`,
   // OXIDIZED_DESIGN_DIVERGENCES #954; 2312.02779)
-  DefMacro!("\\email[Default:\\lx@contact@email@name] UrlSemiverbatim",    "\\lx@add@email[name={#1},_zone=footer]{\\lx@address@textfont{#2}}\\lx@revtex@fn@tag");
+  DefMacro!("\\email[Default:\\lx@contact@email@name] UrlSemiverbatim:typeset",    "\\lx@add@email[name={#1},_zone=footer]{\\lx@address@textfont{#2}}\\lx@revtex@fn@tag");
   DefMacro!("\\homepage[Default:\\lx@contact@url@name] UrlSemiverbatim", "\\lx@add@url[name={#1}]{\\lx@address@textfont{#2}}\\lx@revtex@fn@tag");
   // `\@email{label}{address}` closes the class's group. A class that re-dresses `\email` over them (cej.cls:88
   // `\renewcommand*\email[1][E-mail: ]{\begingroup\sanitize@url\@email{#1}}`; 0710.1022, 1201.4230 and 5 more) left
   // the group open without them, `%` other to the end of the document.
-  DefMacro!("\\@email{} Semiverbatim",    "\\endgroup\\lx@add@email[name={#1},_zone=footer]{\\lx@address@textfont{#2}}\\lx@revtex@fn@tag");
+  DefMacro!("\\@email{} Semiverbatim:typeset",    "\\endgroup\\lx@add@email[name={#1},_zone=footer]{\\lx@address@textfont{#2}}\\lx@revtex@fn@tag");
   DefMacro!("\\@homepage{} Semiverbatim", "\\endgroup\\lx@add@url[name={#1}]{\\lx@address@textfont{#2}}\\lx@revtex@fn@tag");
   // revtex4-2.cls:2404-2421, :2446-2450, :2472-2495: `\email`, `\homepage`, `\thanks`, `\altaffiliation` join the footnote
   // of the title, author or affiliation last given; a name's own footnote prints first (OD #1054, `FOOTNOTE_PART`).
@@ -259,7 +259,7 @@ LoadDefinitions!({
   DefMacro!("\\lx@revtex@preprint@printed{}", "\\lx@add@pubnote[role=preprint,name={}]{#1}");
   // The numbers are the argument's `\\`-separated items at its top level: a `\\` in a group or an environment
   // (`\parbox{2in}{A-1\\B-2}`, a `{flushright}` block in a `{minipage}`, FERMILAB's layout) belongs to it.
-  DefMacro!("\\lx@revtex@preprint@identifier Semiverbatim", sub[(number)] {
+  DefMacro!("\\lx@revtex@preprint@identifier Semiverbatim:typeset", sub[(number)] {
     let number = number.unlist();
     let mut out: Vec<Token> = Vec::new();
     for item in split_top_level_lines(&number) {

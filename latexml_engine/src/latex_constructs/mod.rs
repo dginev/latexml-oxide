@@ -6041,10 +6041,11 @@ fn install_panel_line(double: bool) {
 
 /// The state values (and whatsit properties, `after_float`) of a sub-float set in a TeX `\hbox` (the panel grid rule):
 /// its body is one (`PANEL_HBOX_BODY`: subfigure.sty's `\subfigure`, whose body `\@subfloat` sets in an `\hbox`,
-/// subfigure.sty:232), or it is begun in one, with the group of that box it is begun in (`PANEL_HBOX_ROW`: the
-/// sub-figures of an adjustbox, one `\hbox` in TeX, 2311.18531 A7.F5/F6). TeX breaks no line inside an `\hbox`, so
-/// `arrange_panels` keeps such panels on one row however wide they add up, as a binding's fixed row (`_gridrow`);
-/// overfull, they are TeX's overfull box (cond-mat0610021 Fig 11: two `width=200pt` graphics in one sub-figure).
+/// subfigure.sty:232), or it is begun in one, with the groups of the boxes round it, innermost first
+/// (`PANEL_HBOX_ROW`: the sub-figures of an adjustbox, one `\hbox` in TeX, 2311.18531 A7.F5/F6). TeX breaks no line
+/// inside an `\hbox`, so `arrange_panels` keeps the sub-floats of one innermost box on one row however wide they add
+/// up, as a binding's fixed row (`_gridrow`); overfull, they are TeX's overfull box (cond-mat0610021 Fig 11: two
+/// `width=200pt` graphics in one sub-figure).
 const PANEL_HBOX_BODY: &str = "panel_hbox_body";
 const PANEL_HBOX_ROW: &str = "panel_hbox_row";
 
@@ -6054,25 +6055,31 @@ const PANEL_HBOX_ROW: &str = "panel_hbox_row";
 /// `subfloat_tokens`), so four `\subfloat`s in an `adjustbox` or a `\resizebox`, one `\hbox` in TeX, were four
 /// groups and four rows (review rev78x2 finding 3; 2311.18531 A7.F5/F6 the environment form).
 fn note_panel_hbox() {
-  let modes = value_history("MODE", 2);
+  let modes = value_history("MODE", usize::MAX);
   let horizontal_box = |mode: Option<&String>| mode.is_some_and(|m| m == "restricted_horizontal");
   assign_value(
     PANEL_HBOX_BODY,
     horizontal_box(modes.first()),
     Some(Scope::Local),
   );
-  if horizontal_box(modes.get(1))
-    && let Some(frame) = frame_of_binding("MODE", 1)
-    && let Some(group) = value_in_frame("lx@frame@id", frame)
-  {
-    assign_value(
-      PANEL_HBOX_ROW,
-      Stored::String(pin(group.to_string())),
-      Some(Scope::Local),
-    );
+  // (not the boxes round a sub-float this one is in)
+  let enclosing = frame_of_binding(PANEL_HBOX_BODY, 1).unwrap_or(usize::MAX);
+  let boxes: Vec<String> = modes
+    .iter()
+    .enumerate()
+    .skip(1)
+    .take_while(|(_, mode)| horizontal_box(Some(mode)))
+    .filter_map(|(n, _)| frame_of_binding("MODE", n))
+    .take_while(|frame| *frame <= enclosing)
+    .filter_map(|frame| value_in_frame("lx@frame@id", frame))
+    .map(|group| group.to_string())
+    .collect();
+  let boxes = if boxes.is_empty() {
+    Stored::None
   } else {
-    assign_value(PANEL_HBOX_ROW, Stored::None, Some(Scope::Local));
-  }
+    Stored::String(pin(boxes.join(" ")))
+  };
+  assign_value(PANEL_HBOX_ROW, boxes, Some(Scope::Local));
 }
 
 /// The class's real text and column widths for panel rows (scaled points). The text width is `\textwidth`, or the
@@ -8147,123 +8154,6 @@ pub fn after_float(whatsit: &mut Whatsit) {
   }
   let _ = end_float_captions(&captype, whatsit);
 }
-/// A sub-float panel's stated width is its body's, never its caption's: subfigure.sty's `\@subfloat` measures the body
-/// (subfigure.sty:232-233 `\setbox\@tempboxa\hbox{#4}\@tempdima=\wd\@tempboxa`) and sets the sub-caption in a
-/// `\parbox` of that width (`\@makesubfigurecaption`), where our caption is a paragraph of the column's `\hsize`
-/// (`\lx@@caption PBoxContents`). Measured with its caption, a captioned panel took a row of its own in
-/// `arrange_panels`: `\subfigure[]{…}` panels stacked one per row (2006.08949 Figure 2, one row in the PDF;
-/// cond-mat9707225, astro-ph0205132, 2012.09475, 1110.0084, hep-ex0004031, 1703.00699). The panel, captioned or not
-/// (1007.2355, OXIDIZED_DESIGN_DIVERGENCES #885), is the width of the body's material less its
-/// `\lx@@caption`/`\@@toccaption`, its `\lx@label`s (a
-/// `\label` makes no box, a `\write`, where the `\lx@label` whatsit was sized by its key's text, as Perl's,
-/// Whatsit.pm:253-265 (0 wide since 79c, KNOWN_PERL_ERRORS #1144; left out here all the same): 0907.1044's
-/// `\subfigure[…]{\label{figure:mfexampleofc2} \includegraphics…}` was 96pt wider
-/// than its graphic) and its spaces, with the natural width of the glue it states (`\hskip`, `\hspace`, `\quad`; an
-/// `\hfill`'s is 0; kerns are kept): the material and glue the source states, not how TeX sets the spaces round it
-/// (FIDELITY_CHARTER §2 "Float panels"; the panel grid of SYNC_STATUS's grid-rule row counts the stated glue between
-/// panels the same way; 1307.3388 Fig 3, guard `perfect_kernel_batch78x::a_sub_float_bodys_stated_glue_counts`). A material of no width is
-/// measured again with its glue (1408.2843 Fig 1, a graphic whose file we did not find); only one 0 wide with its glue
-/// too leaves the panel its box's width (`panel_width`). Perl measured the whole box
-/// (latex_constructs.pool.ltxml:3286; OXIDIZED_DESIGN_DIVERGENCES #876). Witnesses 2511.21020 Figs 7-8, 1607.02761,
-/// 2211.12798, 1601.02116 (a label between spaces). Guard `perfect_kernel_batch78t::subfigure_panel_is_as_wide_as_its_body`.
-pub fn note_sub_float_body_width(whatsit: &mut Whatsit) {
-  let Ok(Some(body)) = whatsit.get_body() else {
-    return;
-  };
-  // The body's boxes, its lists (a group's) opened, less its captions, labels and (unless `with_glue`) glue; the glue it
-  // states (`\hspace`, `\hskip`, `\quad`; an `\hfill` is 0 wide), not its spaces, adds its natural width (`stated`), as
-  // between panels (1307.3388 Fig 3's `\subfigure[]{⏎\hspace{-0.4cm}⏎\includegraphics…}` pairs, 2+2 in the PDF;
-  // 2008.06630 Figs 1, 7).
-  fn material(boxes: Vec<Digested>, with_glue: bool, kept: &mut Vec<Digested>, stated: &mut i64) {
-    for bx in boxes {
-      match bx.data() {
-        DigestedData::List(_) => material(bx.unlist(), with_glue, kept, stated),
-        _ if !with_glue && is_glue(&bx) => *stated += stated_glue_width(&bx),
-        DigestedData::Whatsit(w) => match w.borrow().get_definition().get_cs_name().as_ref() {
-          "\\lx@@caption" | "\\@@toccaption" | "\\lx@label" => {},
-          _ => kept.push(bx.clone()),
-        },
-        _ => kept.push(bx),
-      }
-    }
-  }
-  let (mut boxes, mut stated) = (Vec::new(), 0);
-  material(body.unlist(), false, &mut boxes, &mut stated);
-  // Nothing but the caption: the panel hosts a `\captionof` whose material is outside it (caption_sty.rs
-  // `captionof_environment@subfigure`), and keeps the box's. An uncaptioned body is its material too: its spaces and
-  // `\label`s count nothing (the panel grid rule; 1007.2355 Figs 1, 3: `\subfigure{⏎\includegraphics[width=0.45
-  // \textwidth]{…}⏎\label{…}}` pairs, one row in the PDF, measured with the spaces and the label's key text).
-  if boxes.is_empty() {
-    return;
-  }
-  let font = match whatsit.get_property("font").as_deref() {
-    Some(Stored::Font(font)) => Some(font.clone()),
-    _ => lookup_font(),
-  };
-  let Some(font) = font else {
-    return;
-  };
-  let measure = |boxes: &[Digested]| {
-    let mut options = SymHashMap::default();
-    options.insert("mode", Stored::String(pin!("restricted_horizontal")));
-    font
-      .compute_boxes_size(boxes, options)
-      .ok()
-      .map(|(width, ..)| width)
-  };
-  let mut width = measure(&boxes);
-  // A material of no width — a graphic whose file we did not find (1408.2843 Fig 1: `\subfigure[]{⏎\includegraphics
-  // {recomb.eps}}` shipping only recomb.pdf) — is measured again with its glue, the measure before the glue was left
-  // out (int61a), so such a panel still shares its row; only a body that is 0 wide with its glue falls back to the box
-  // (`panel_width`; 1610.06413, nlin0606018). Review rev78t5 finding 1; guard
-  // `perfect_kernel_batch78t::subfigure_panels_of_no_known_width_share_a_row`.
-  if width.as_ref().is_none_or(|w| w.value_of() <= 0) {
-    let mut with_glue = Vec::new();
-    material(body.unlist(), true, &mut with_glue, &mut 0);
-    width = measure(&with_glue);
-  } else if let Some(material) = width.as_mut()
-    && material.value_of() + stated > 0
-  {
-    // (with the glue it states, where that leaves it a width)
-    *material = Dimension::new(material.value_of() + stated);
-  }
-  if let Some(width) = width {
-    whatsit.set_property("panel_body_width", Stored::Dimension(width));
-  }
-}
-
-/// The natural width (scaled points) of the glue `bx` the source states — `\hskip`, `\hspace`, `\quad` (`isSkip`, its
-/// `width`; an `\hfill`'s is 0) — and 0 for a space.
-fn stated_glue_width(bx: &Digested) -> i64 {
-  fn width(b: &impl BoxOps) -> i64 {
-    if b.get_property_bool("isSkip") {
-      b.get_property("width")
-        .and_then(|w| Option::<RegisterValue>::from(w.as_ref()))
-        .map_or(0, |w| w.value_of())
-    } else {
-      0
-    }
-  }
-  match bx.data() {
-    DigestedData::TBox(b) => width(&*b.borrow()),
-    DigestedData::Whatsit(w) => width(&*w.borrow()),
-    _ => 0,
-  }
-}
-
-/// Is `bx` glue — a space, `\hskip`, `\hspace`, `\quad`, `\hfill` (`isSkip`, or `isSpace` and not a kern)?
-fn is_glue(bx: &Digested) -> bool {
-  fn glue(b: &impl BoxOps) -> bool {
-    b.get_property_bool("isSkip")
-      || (b.get_property_bool("isSpace") && !b.get_property_bool("isKern"))
-  }
-  match bx.data() {
-    DigestedData::TBox(b) => glue(&*b.borrow()),
-    DigestedData::Whatsit(w) => glue(&*w.borrow()),
-    _ => false,
-  }
-}
-
 /// Whether a box sets glue of any width, its lists and `\hbox`es opened (not a space of a picture's `\nullfont`): a pgf
 /// node's, whose spaces and `\hspace` leave no trace in its picture and are not all TeX's (pgf drops the last, `\unskip`).
 pub fn sets_glue(bx: &Digested) -> bool {
@@ -8419,19 +8309,6 @@ fn is_standalone_panel_name(qname: SymStr) -> bool {
   })
 }
 
-/// A sub-float panel's measured body width (scaled points; `note_sub_float_body_width`), where it has one above 0.
-fn panel_body_width_of(document: &Document, node: &Node) -> Option<f64> {
-  match document.get_node_box(node).as_ref().map(Digested::data) {
-    Some(DigestedData::Whatsit(w)) => {
-      match w.borrow().get_property("panel_body_width").as_deref() {
-        Some(Stored::Dimension(width)) if width.value_of() > 0 => Some(width.value_of() as f64),
-        _ => None,
-      }
-    },
-    _ => None,
-  }
-}
-
 /// Width (in scaled points) of the box that produced `node`, or 0 if unknown.
 /// Perl: `$document->getNodeBox($child)->getWidth->valueOf()`. When the node has
 /// no tracked box width (e.g. a minipage/parbox, whose set width rides on the
@@ -8488,39 +8365,6 @@ fn box_panel_width(node: &Node) -> Option<f64> {
         .get_attribute("width")
         .and_then(|w| Dimension::spec_to_f64(&w).ok())
     })
-    .filter(|w| *w > 0.0)
-}
-
-/// Width (scaled points) of the sole `ltx:graphics` descendant of a figure/table
-/// panel, or `None` unless there is exactly one. `\subcaptionbox` and subfig
-/// `\subfloat` panels carry no explicit `{width}`, so their box is sized to the
-/// full float `\hsize` — which hides the panel's real content width from
-/// [`arrange_panels`] and stacks the panels one-per-row. Sizing such a panel to
-/// its lone graphic lets siblings share a row, the way an explicit-width
-/// `{subfigure}{0.48\linewidth}` already does (#6903). Ambiguous panels (0 or >1
-/// graphic) return `None`, so the caller keeps the box width unchanged.
-fn sole_graphic_width(document: &Document, node: &Node) -> Option<f64> {
-  let qname = document::get_node_qname(node);
-  if qname != pin!("ltx:figure") && qname != pin!("ltx:table") {
-    return None;
-  }
-  let graphics_qname = pin!("ltx:graphics");
-  let mut found: Option<Node> = None;
-  let mut stack = node.get_child_elements();
-  while let Some(n) = stack.pop() {
-    if document::get_node_qname(&n) == graphics_qname {
-      if found.is_some() {
-        return None; // >1 graphic — don't guess which sizes the panel
-      }
-      found = Some(n);
-    } else {
-      stack.extend(n.get_child_elements());
-    }
-  }
-  document
-    .get_node_box(&found?)
-    .and_then(|b| b.get_width(None).ok().flatten())
-    .map(|r| r.value_of() as f64)
     .filter(|w| *w > 0.0)
 }
 
@@ -8653,8 +8497,14 @@ pub(crate) fn note_panel_width(props: &SymHashMap<Stored>, attr: &mut HashMap<St
   }
 }
 
-/// The `\hbox` group a sub-float panel was begun in (`PANEL_HBOX_ROW`, `note_panel_hbox`).
+/// The `\hbox` group a sub-float panel was begun in, the innermost of `hboxes_round`.
 fn hbox_row(document: &Document, node: &Node) -> Option<SymStr> {
+  let boxes = hboxes_round(document, node)?;
+  with(boxes, |boxes| boxes.split(' ').next().map(pin))
+}
+
+/// The `\hbox` groups a sub-float panel was begun in, innermost first (`PANEL_HBOX_ROW`, `note_panel_hbox`).
+fn hboxes_round(document: &Document, node: &Node) -> Option<SymStr> {
   match document
     .get_node_box(node)?
     .get_property(PANEL_HBOX_ROW)
@@ -9070,33 +8920,11 @@ fn arrange_panels(
 /// The width a panel is set at in the rows of `line`, and whether the source states it (`panel_width_is_stated`).
 fn row_width(document: &Document, child: &Node, line: &panel_rows::RowLine) -> (f64, bool) {
   let mut child_width = if child.has_attribute(OWN_PARAGRAPH) {
-    line.hsize
+    own_paragraph_width(document, child).map_or(line.hsize, |width| width.min(line.hsize))
   } else {
     panel_width(document, child)
   };
-  if child_width >= line.hsize
-    && let Some(natural) = panel_rows::natural_width(document, child).filter(|w| *w < child_width)
-  {
-    return (natural, true);
-  }
-  // #6903: a subcaptionbox / subfig \subfloat panel is sized to the full float
-  // \hsize (it has no explicit `{width}`), so it would take its own row. When
-  // it wraps a single narrower graphic, size it to that graphic so sibling
-  // panels share a row — an explicit-width `{subfigure}{W}` already does.
-  let mut sole_graphic = false;
-  if let Some(inner) = sole_graphic_width(document, child) {
-    if child_width >= line.hsize && inner < child_width {
-      child_width = inner;
-      sole_graphic = true;
-    } else {
-      // (a sub-float measured by its body, `panel_body_width` — subfig's and subfigure.sty's — that holds one graphic
-      // states its width as the one the full-`\hsize` box did above, its body's in the row: 1903.10543 S4.F7,
-      // `\subfloat[…]{\begin{tabular}{c}\includegraphics[width=5.6cm]{…}\end{tabular}}`, 79f)
-      sole_graphic = panel_body_width_of(document, child).is_some();
-    }
-  }
-  let child_stated =
-    sole_graphic || panel_width_is_stated(document, child, child_width, line.hsize);
+  let child_stated = panel_width_is_stated(document, child, child_width, line.hsize);
   if line.real {
     child_width = (child_width + panel_width_delta(document, child)).max(0.0);
   }
@@ -9118,7 +8946,6 @@ fn arrange_rows(
   let block_qname = pin!("ltx:block");
 
   let mut current_width: f64 = 0.0;
-  let mut widest_row: f64 = 0.0;
   let mut all_panels: Vec<Node> = Vec::new();
   // Bookkeeping triples for the current row: (node, qname, width).
   let mut row: Vec<(Node, SymStr, f64)> = Vec::new();
@@ -9367,10 +9194,16 @@ fn arrange_rows(
       });
     let unit_width = child_width + panel_rows::joined_width(document, &child, line);
     line_state.width = current_width as i64;
+    // (a `\makebox` as wide as the line leaves no room beside it: 2307.14887 A2.F14)
+    let line_full = || {
+      let before = row.last().map(|(prev, ..)| prev);
+      before.is_some_and(|before| line_box::part(document, before, &child))
+    };
     if !row.is_empty()
       && !same_fixed_row
-      && (current_width + glue + unit_width) as i64 > float_width as i64
-      && (!known || line.can_end(line_state, &child))
+      && (line_full()
+        || (current_width + glue + unit_width) as i64 > float_width as i64
+          && (!known || line.can_end(line_state, &child)))
     {
       // Perl L3287-3295: row overflow — break before this child, start a new row.
       insert_break_before(document, &mut child)?.set_attribute(panel_rows::COMPUTED_BREAK, "1")?;
@@ -9505,7 +9338,6 @@ fn arrange_rows(
         current_width += child_width + std::mem::take(&mut leading_glue);
       }
     }
-    widest_row = widest_row.max(current_width);
   }
 
   if let Some(stated) = pending_break {
@@ -9522,9 +9354,6 @@ fn arrange_rows(
     for panel in &mut all_panels {
       document.add_class(panel, "ltx_figure_panel")?;
     }
-  }
-  if widest_row > 0.0 && widths.iter().all(|(.., stated)| *stated) {
-    node.set_attribute(panel_rows::ROW_WIDTH, &widest_row.to_string())?;
   }
   Ok(widths)
 }
@@ -10745,9 +10574,8 @@ fn matrix_spans(rows: &[Vec<Node>], widths: &[Vec<Option<f64>>]) -> Option<Vec<V
 
 /// Is the width `arrange_panels` set a panel at (`width`, against the float's `hsize`) one the source states
 /// (`annotate_panel_grid`): a box of a declared width (`box_panel_width`), or a panel that states its width
-/// (`states_its_width`) — except a sub-float set at the float's whole `\hsize` with no body width of its own
-/// (`panel_body_width`): it states none, its box takes the line (subfig's `\subfloat`, Perl's measure; the PDF's box is
-/// its content's).
+/// (`states_its_width`). A sub-float of the whole line states it where its source does (2208.07935 A1.F24), not where
+/// its box takes the line for want of a width; one measured by its body is exact where that is images and rules.
 fn panel_width_is_stated(document: &Document, panel: &Node, width: f64, hsize: f64) -> bool {
   if box_panel_width(panel).is_some() {
     return true;
@@ -10755,9 +10583,12 @@ fn panel_width_is_stated(document: &Document, panel: &Node, width: f64, hsize: f
   let sub_float = with(document::get_node_qname(panel), |q| {
     PANEL_FLOATS.contains(&q)
   });
-  let body_width = panel_body_width_of(document, panel).is_some();
-  if sub_float && !body_width && width >= hsize {
-    return false;
+  if sub_float && panel_body_width_of(document, panel).is_some() {
+    return !body_width_guessed(document, panel)
+      && (states_its_width(panel) || holds_one_graphic_in_a_tabular(panel));
+  }
+  if sub_float && width >= hsize {
+    return sub_float_states_its_width(document, panel);
   }
   states_its_width(panel)
 }
@@ -10786,6 +10617,7 @@ fn states_its_width(panel: &Node) -> bool {
         | "ltx:inline-block"
         | "ltx:p"
         | "ltx:text"
+        | "ltx:ref"
     )
   }) {
     return false;
@@ -12794,6 +12626,7 @@ pub(crate) mod copy_appendix;
 mod float_captions;
 pub use float_captions::*;
 mod heading_number;
+mod line_box;
 mod note_step;
 mod picture_lets;
 pub use bibcite_store::bibcite_defines;
@@ -12836,6 +12669,12 @@ mod sect10;
 mod sect11;
 mod sect12;
 mod sect13;
+mod sub_float_width;
+use sub_float_width::{
+  body_width_guessed, holds_one_graphic_in_a_tabular, is_glue, own_paragraph_width,
+  panel_body_width_of, sub_float_states_its_width,
+};
+pub use sub_float_width::{note_sub_float_body_width, note_unsized_sub_float};
 mod theorem_head;
 use reference_math_slots::{
   BindingToken, ReferenceSymbol, reference_math_accent, reference_math_slot,

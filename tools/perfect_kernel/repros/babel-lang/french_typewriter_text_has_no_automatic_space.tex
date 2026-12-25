@@ -1,0 +1,16 @@
+% babel-french puts no automatic space before `;:!?` in typewriter text (french3.ldf:353 `\ttfamilyFB`); a space typed
+% there stays as it is. `\rmfamily` inside it spaces again.
+% witness: synthetic (code and addresses in \texttt in any French paper); census: 1 of 70 French papers has such text
+% oracle:  pdflatex 0 errors: "http://a.b?c;d!e:f", "p :q", "k : l"; Perl 0.8.8: "http ://a.b ?c ;d !e :f"
+% engines: rust MAIN1563: as Perl
+% status:  GREEN (rust MAIN1563: red)
+% requires: french.ldf
+% row:     errors 0
+% row:     warnings 0
+% row:     has `http://a.b?c;d!e:f`
+% row:     has `k : l`
+% row:     has `p :q`
+% row:     has `m :n`
+\documentclass{article}\usepackage[french]{babel}\begin{document}
+Code \texttt{http://a.b?c;d!e:f} et \texttt{k : l} et {\ttfamily\rmfamily p:q} et m:n.
+\end{document}

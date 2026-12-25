@@ -201,7 +201,7 @@ pub fn imsart_sty_markup() -> Result<()> {
   // and `\address[A]{…}` (:2003, :2088) link an author to the addresses its marks label, as revtex's and elsarticle's
   // do (revtex4_support_sty.rs, elsart_support_core_sty.rs). The address prints in typewriter type (imsart.sty:1162
   // `\setattribute{ead}{size}{\upshape\ttfamily}`; 1601.00202's `\ead[url]`).
-  DefMacro!("\\ead[] Semiverbatim", sub[(keys, address)] {
+  DefMacro!("\\ead[] Semiverbatim:typeset", sub[(keys, address)] {
     // (stored under its label for a `\printead{e1}` in an address printed in place, below)
     let url = record_ead(keys.as_ref(), &address);
     let address = Invocation!(T_CS!("\\lx@address@urlfont"), vec![Some(address)]);

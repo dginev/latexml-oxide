@@ -1,0 +1,149 @@
+# Each formula of siunitx_v3_readings.tex: its TeX, its MathML, its content MathML (ids left out).
+
+1.234
+<mn>1.234</mn>
+<cn type="float">1.234</cn>
+
+-12\,345.678
+<mrow><mo>−</mo><mn>12 345.678</mn></mrow>
+<cn type="float">-12345.678</cn>
+
+1.2\times{10}^{3}
+<mrow><mn>1.2</mn><mo lspace="0.222em" rspace="0.222em">×</mo><msup><mn>10</mn><mn>3</mn></msup></mrow>
+<apply><times></times><cn type="float">1.2</cn><apply><power></power><cn type="integer">10</cn><cn type="integer">3</cn></apply></apply>
+
+{10}^{10}
+<msup><mn>10</mn><mn>10</mn></msup>
+<apply><power></power><cn type="integer">10</cn><cn type="integer">10</cn></apply>
+
+1.234(5)
+<mrow><mn>1.234</mn><mo>⁢</mo><mrow><mo stretchy="false">(</mo><mn>5</mn><mo stretchy="false">)</mo></mrow></mrow>
+<apply><csymbol cd="latexml">plus-or-minus</csymbol><cn type="float">1.234</cn><cn type="float">0.005</cn></apply>
+
+1.234\pm 0.005
+<mrow><mn>1.234</mn><mo>±</mo><mn>0.005</mn></mrow>
+<apply><csymbol cd="latexml">plus-or-minus</csymbol><cn type="float">1.234</cn><cn type="float">0.005</cn></apply>
+
+(1.234\pm 0.005)\times{10}^{6}
+<mrow><mrow><mo stretchy="false">(</mo><mrow><mn>1.234</mn><mo>±</mo><mn>0.005</mn></mrow><mo rspace="0.055em" stretchy="false">)</mo></mrow><mo rspace="0.222em">×</mo><msup><mn>10</mn><mn>6</mn></msup></mrow>
+<apply><times></times><apply><csymbol cd="latexml">plus-or-minus</csymbol><cn type="float">1.234</cn><cn type="float">0.005</cn></apply><apply><power></power><cn type="integer">10</cn><cn type="integer">6</cn></apply></apply>
+
+&lt;10
+<mrow><mphantom><mi>⁠</mi></mphantom><mo>&lt;</mo><mn>10</mn></mrow>
+<apply><lt></lt><csymbol cd="latexml">absent</csymbol><cn type="integer">10</cn></apply>
+
+1+2\mathrm{i}
+<mrow><mn>1</mn><mo>+</mo><mrow><mn>2</mn><mo>⁢</mo><mi mathvariant="normal">i</mi></mrow></mrow>
+<apply><plus></plus><cn type="integer">1</cn><apply><times></times><cn type="integer">2</cn><csymbol cd="latexml">imaginary-unit</csymbol></apply></apply>
+
+5\times 100\times 2
+<mrow><mn>5</mn><mo lspace="0.222em" rspace="0.222em">×</mo><mn>100</mn><mo lspace="0.222em" rspace="0.222em">×</mo><mn>2</mn></mrow>
+<apply><times></times><cn type="integer">5</cn><cn type="integer">100</cn><cn type="integer">2</cn></apply>
+
+1.23(4)\times{10}^{5}
+<mrow><mrow><mn>1.23</mn><mo>⁢</mo><mrow><mo stretchy="false">(</mo><mn>4</mn><mo rspace="0.055em" stretchy="false">)</mo></mrow></mrow><mo rspace="0.222em">×</mo><msup><mn>10</mn><mn>5</mn></msup></mrow>
+<apply><times></times><apply><csymbol cd="latexml">plus-or-minus</csymbol><cn type="float">1.23</cn><cn type="float">0.04</cn></apply><apply><power></power><cn type="integer">10</cn><cn type="integer">5</cn></apply></apply>
+
+\mathrm{kg}\text{\,}\mathrm{m}\text{\,}{\mathrm{s}}^{-2}
+<mrow><mi class="ltx_unit">kg</mi><mtext></mtext><mi class="ltx_unit" mathvariant="normal">m</mi><mtext></mtext><msup><mi class="ltx_unit" mathvariant="normal">s</mi><mrow><mo>−</mo><mn>2</mn></mrow></msup></mrow>
+<apply><csymbol cd="latexml">times</csymbol><csymbol cd="latexml">kilogram</csymbol><csymbol cd="latexml">meter</csymbol><apply><power></power><csymbol cd="latexml">second</csymbol><apply><minus></minus><cn type="integer">2</cn></apply></apply></apply>
+
+\mathrm{kg}\text{\,}\mathrm{m}/({\mathrm{s}}^{2}\text{\,}\mathrm{mol})
+<mrow><mrow><mi class="ltx_unit">kg</mi><mtext></mtext><mi class="ltx_unit" mathvariant="normal">m</mi></mrow><mo lspace="0em" rspace="0em">/</mo><mrow><mo stretchy="false">(</mo><mrow><msup><mi class="ltx_unit" mathvariant="normal">s</mi><mn>2</mn></msup><mtext></mtext><mi class="ltx_unit">mol</mi></mrow><mo stretchy="false">)</mo></mrow></mrow>
+<apply><divide></divide><apply><csymbol cd="latexml">times</csymbol><csymbol cd="latexml">kilogram</csymbol><csymbol cd="latexml">meter</csymbol></apply><apply><csymbol cd="latexml">times</csymbol><apply><power></power><csymbol cd="latexml">second</csymbol><cn type="integer">2</cn></apply><csymbol cd="latexml">mole</csymbol></apply></apply>
+
+\frac{\mathrm{J}}{\mathrm{mol}\text{\,}\mathrm{K}}
+<mfrac><mi class="ltx_unit" mathvariant="normal">J</mi><mrow><mi class="ltx_unit">mol</mi><mtext></mtext><mi class="ltx_unit" mathvariant="normal">K</mi></mrow></mfrac>
+<apply><divide></divide><csymbol cd="latexml">joule</csymbol><apply><csymbol cd="latexml">times</csymbol><csymbol cd="latexml">mole</csymbol><csymbol cd="latexml">kelvin</csymbol></apply></apply>
+
+\mathrm{kg}_{\mathrm{metal}}
+<msub class="ltx_unit"><mi>kg</mi><mi>metal</mi></msub>
+<csymbol cd="latexml">kilogram-metal</csymbol>
+
+{\mathrm{µm}}^{3}
+<msup><mrow class="ltx_unit"><mi mathvariant="normal">µ</mi><mo>⁢</mo><mi mathvariant="normal">m</mi></mrow><mn>3</mn></msup>
+<apply><power></power><csymbol cd="latexml">micrometer</csymbol><cn type="integer">3</cn></apply>
+
+\mathrm{kg}\,\mathrm{m}^{2}/\mathrm{s}
+<mrow><mrow><mi>kg</mi><mo lspace="0.170em">⁢</mo><msup><mi mathvariant="normal">m</mi><mn>2</mn></msup></mrow><mo lspace="0em" rspace="0em">/</mo><mi mathvariant="normal">s</mi></mrow>
+<apply><divide></divide><apply><times></times><ci>kg</ci><apply><csymbol cd="ambiguous">superscript</csymbol><ci>m</ci><cn type="integer">2</cn></apply></apply><ci>s</ci></apply>
+
+\mathrm{\%}
+<mi class="ltx_unit" mathvariant="normal">%</mi>
+<csymbol cd="latexml">percent</csymbol>
+
+\mathrm{J}/\mathrm{mol}/\mathrm{K}
+<mrow><mrow><mi class="ltx_unit" mathvariant="normal">J</mi><mo lspace="0em" rspace="0em">/</mo><mi class="ltx_unit">mol</mi></mrow><mo lspace="0em" rspace="0em">/</mo><mi class="ltx_unit" mathvariant="normal">K</mi></mrow>
+<apply><divide></divide><apply><divide></divide><csymbol cd="latexml">joule</csymbol><csymbol cd="latexml">mole</csymbol></apply><csymbol cd="latexml">kelvin</csymbol></apply>
+
+3.5\text{\,}\mathrm{km}\text{\,}{\mathrm{h}}^{-1}
+<mrow><mn>3.5</mn><mtext></mtext><mrow><mi class="ltx_unit">km</mi><mtext></mtext><msup><mi class="ltx_unit" mathvariant="normal">h</mi><mrow><mo>−</mo><mn>1</mn></mrow></msup></mrow></mrow>
+<apply><csymbol cd="latexml">times</csymbol><cn type="float">3.5</cn><apply><csymbol cd="latexml">times</csymbol><csymbol cd="latexml">kilometer</csymbol><apply><power></power><csymbol cd="latexml">hour</csymbol><apply><minus></minus><cn type="integer">1</cn></apply></apply></apply></apply>
+
+E=3\text{\,}\mathrm{kJ}+x
+<mrow><mi>E</mi><mo>=</mo><mrow><mrow><mn>3</mn><mtext></mtext><mi class="ltx_unit">kJ</mi></mrow><mo>+</mo><mi>x</mi></mrow></mrow>
+<apply><eq></eq><ci>𝐸</ci><apply><plus></plus><apply><csymbol cd="latexml">times</csymbol><cn type="integer">3</cn><csymbol cd="latexml">kilojoule</csymbol></apply><ci>𝑥</ci></apply></apply>
+
+5\text{\,}\mathrm{m}&lt;d
+<mrow><mrow><mn>5</mn><mtext></mtext><mi mathvariant="normal">m</mi></mrow><mo>&lt;</mo><mi>d</mi></mrow>
+<apply><lt></lt><apply><csymbol cd="latexml">times</csymbol><cn type="integer">5</cn><ci>m</ci></apply><ci>𝑑</ci></apply>
+
+t/1.2\times{10}^{3}\text{\,}\mathrm{s}
+<mrow><mi>t</mi><mo lspace="0em" rspace="0em">/</mo><mrow><mrow><mn>1.2</mn><mo lspace="0.222em" rspace="0.222em">×</mo><msup><mn>10</mn><mn>3</mn></msup></mrow><mtext></mtext><mi class="ltx_unit" mathvariant="normal">s</mi></mrow></mrow>
+<apply><divide></divide><ci>𝑡</ci><apply><csymbol cd="latexml">times</csymbol><apply><times></times><cn type="float">1.2</cn><apply><power></power><cn type="integer">10</cn><cn type="integer">3</cn></apply></apply><csymbol cd="latexml">second</csymbol></apply></apply>
+
+1.23(4)\text{\,}\mathrm{m}
+<mrow><mrow><mn>1.23</mn><mo>⁢</mo><mrow><mo stretchy="false">(</mo><mn>4</mn><mo stretchy="false">)</mo></mrow></mrow><mtext></mtext><mi class="ltx_unit" mathvariant="normal">m</mi></mrow>
+<apply><csymbol cd="latexml">times</csymbol><apply><csymbol cd="latexml">plus-or-minus</csymbol><cn type="float">1.23</cn><cn type="float">0.04</cn></apply><csymbol cd="latexml">meter</csymbol></apply>
+
+(1.23\pm 0.04)\text{\,}\mathrm{m}
+<mrow><mrow><mo stretchy="false">(</mo><mrow><mn>1.23</mn><mo>±</mo><mn>0.04</mn></mrow><mo stretchy="false">)</mo></mrow><mtext></mtext><mi class="ltx_unit" mathvariant="normal">m</mi></mrow>
+<apply><csymbol cd="latexml">times</csymbol><apply><csymbol cd="latexml">plus-or-minus</csymbol><cn type="float">1.23</cn><cn type="float">0.04</cn></apply><csymbol cd="latexml">meter</csymbol></apply>
+
+v=3\times{10}^{8}\text{\,}\mathrm{m}\text{\,}{\mathrm{s}}^{-1}
+<mrow><mi>v</mi><mo>=</mo><mrow><mrow><mn>3</mn><mo lspace="0.222em" rspace="0.222em">×</mo><msup><mn>10</mn><mn>8</mn></msup></mrow><mtext></mtext><mrow><mi class="ltx_unit" mathvariant="normal">m</mi><mtext></mtext><msup><mi class="ltx_unit" mathvariant="normal">s</mi><mrow><mo>−</mo><mn>1</mn></mrow></msup></mrow></mrow></mrow>
+<apply><eq></eq><ci>𝑣</ci><apply><csymbol cd="latexml">times</csymbol><apply><times></times><cn type="integer">3</cn><apply><power></power><cn type="integer">10</cn><cn type="integer">8</cn></apply></apply><apply><csymbol cd="latexml">times</csymbol><csymbol cd="latexml">meter</csymbol><apply><power></power><csymbol cd="latexml">second</csymbol><apply><minus></minus><cn type="integer">1</cn></apply></apply></apply></apply></apply>
+
+1.23\text{\,}\mathrm{m}\pm 0.04\text{\,}\mathrm{m}
+<mrow><mrow><mn>1.23</mn><mtext></mtext><mi class="ltx_unit" mathvariant="normal">m</mi></mrow><mo>±</mo><mrow><mn>0.04</mn><mtext></mtext><mi class="ltx_unit" mathvariant="normal">m</mi></mrow></mrow>
+<apply><csymbol cd="latexml">plus-or-minus</csymbol><apply><csymbol cd="latexml">times</csymbol><cn type="float">1.23</cn><csymbol cd="latexml">meter</csymbol></apply><apply><csymbol cd="latexml">times</csymbol><cn type="float">0.04</cn><csymbol cd="latexml">meter</csymbol></apply></apply>
+
+1\text{, }2\text{ and }3
+<mrow><mn>1</mn><mtext>, </mtext><mspace style="width:0.167em;" width="0.167em"></mspace><mn>2</mn><mtext> and </mtext><mn>3</mn></mrow>
+<list><cn type="integer">1</cn><cn type="integer">2</cn><cn type="integer">3</cn></list>
+
+1\text{ to }2
+<mrow><mn>1</mn><mtext> to </mtext><mn>2</mn></mrow>
+<apply><csymbol cd="latexml">range</csymbol><cn type="integer">1</cn><cn type="integer">2</cn></apply>
+
+1\text{\,}\mathrm{m}\text{, }2\text{\,}\mathrm{m}\text{ and }3\text{\,}\mathrm{m}
+<mrow><mrow><mn>1</mn><mtext></mtext><mi class="ltx_unit" mathvariant="normal">m</mi></mrow><mtext>, </mtext><mspace style="width:0.167em;" width="0.167em"></mspace><mrow><mn>2</mn><mtext></mtext><mi class="ltx_unit" mathvariant="normal">m</mi></mrow><mtext> and </mtext><mrow><mn>3</mn><mtext></mtext><mi class="ltx_unit" mathvariant="normal">m</mi></mrow></mrow>
+<list><apply><csymbol cd="latexml">times</csymbol><cn type="integer">1</cn><csymbol cd="latexml">meter</csymbol></apply><apply><csymbol cd="latexml">times</csymbol><cn type="integer">2</cn><csymbol cd="latexml">meter</csymbol></apply><apply><csymbol cd="latexml">times</csymbol><cn type="integer">3</cn><csymbol cd="latexml">meter</csymbol></apply></list>
+
+1\text{\,}\mathrm{nm}\text{ to }2\text{\,}\mathrm{nm}
+<mrow><mrow><mn>1</mn><mtext></mtext><mi class="ltx_unit">nm</mi></mrow><mtext> to </mtext><mrow><mn>2</mn><mtext></mtext><mi class="ltx_unit">nm</mi></mrow></mrow>
+<apply><csymbol cd="latexml">range</csymbol><apply><csymbol cd="latexml">times</csymbol><cn type="integer">1</cn><csymbol cd="latexml">nanometer</csymbol></apply><apply><csymbol cd="latexml">times</csymbol><cn type="integer">2</cn><csymbol cd="latexml">nanometer</csymbol></apply></apply>
+
+1\mathrm{°}2\mathrm{′}3\mathrm{″}
+<mrow><mrow><mn>1</mn><mo>⁢</mo><mi class="ltx_unit" mathvariant="normal">°</mi></mrow><mo lspace="0.222em" rspace="0.222em">⁤</mo><mrow><mn>2</mn><mo>⁢</mo><mi class="ltx_unit" mathvariant="normal">′</mi></mrow><mo lspace="0.222em" rspace="0.222em">⁤</mo><mrow><mn>3</mn><mo>⁢</mo><mi class="ltx_unit" mathvariant="normal">″</mi></mrow></mrow>
+<cn type="float">1°2′3″</cn>
+
+45.5\mathrm{°}
+<mrow><mn>45.5</mn><mo>⁢</mo><mi class="ltx_unit" mathvariant="normal">°</mi></mrow>
+<cn type="float">45.5°</cn>
+
+1.234
+<mn>1.234</mn>
+<cn type="float">1.234</cn>
+
+12.3
+<mn>12.3</mn>
+<cn type="float">12.3</cn>
+
+-1.2\times{10}^{4}
+<mrow><mrow><mo>−</mo><mn>1.2</mn></mrow><mo lspace="0.222em" rspace="0.222em">×</mo><msup><mn>10</mn><mn>4</mn></msup></mrow>
+<apply><times></times><cn type="float">-1.2</cn><apply><power></power><cn type="integer">10</cn><cn type="integer">4</cn></apply></apply>
+
+3.4(5)
+<mrow><mn>3.4</mn><mo>⁢</mo><mrow><mo stretchy="false">(</mo><mn>5</mn><mo stretchy="false">)</mo></mrow></mrow>
+<apply><csymbol cd="latexml">plus-or-minus</csymbol><cn type="float">3.4</cn><cn type="float">0.5</cn></apply>

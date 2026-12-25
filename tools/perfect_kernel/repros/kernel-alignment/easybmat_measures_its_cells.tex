@@ -1,0 +1,14 @@
+% witness: 0907.2394 (LASTBOXROW; easybmat, the same loops in math)
+% oracle:  pdflatex 0 `!`: "Width 24.19562pt, height 22.38889pt."
+% engines: rust MAIN1453 0 errors: "Width 20.19562pt, height 31.0pt."; perl 0 errors: "Width 0.0pt, height 0.0pt."
+% expect:  0 errors; the size of two rows of two cells
+% status:  GREEN (LASTBOX); RED on MAIN1453
+% requires: easybmat.sty
+% row:     errors 0
+% row:     has `Width 24.19562pt, height 22.38889pt.`
+\documentclass{article}
+\usepackage[thinlines]{easybmat}
+\begin{document}
+\sbox0{$\begin{BMAT}{c:c}{c:c} a & b \\ c & dd \end{BMAT}$}\dimen0\ht0 \advance\dimen0\dp0
+Width \the\wd0, height \the\dimen0.
+\end{document}

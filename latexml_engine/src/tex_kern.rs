@@ -96,25 +96,14 @@ LoadDefinitions!({
   // Get kern, if last on LIST
   DefRegister!("\\lastkern" => Dimension::new(0), readonly => true,
   getter => {
-    with_own_box_list(|stomach_box_list| {
-      let box_iter = stomach_box_list.iter().rev();
-      for box_in_list in box_iter {
-        if !is_list_tail_transparent(box_in_list) {
-          if box_in_list.get_property_bool("isKern") {
-            // A vertical kern's size is its height (tex.web §424).
-            let vertical = box_in_list.get_property_bool("isVerticalSpace");
-            let key = if vertical { "height" } else { "width" };
-            let width_stored = box_in_list.get_property(key).unwrap();
-            match &*width_stored {
-              Stored::Dimension(width_d) => return *width_d,
-              _ => return Dimension::new(0),
-            }
-          } else {
-            break;
-          }
-        }
+    let kern = peek_own_box().filter(|item| item.get_property_bool("isKern"));
+    kern.map_or(Dimension::new(0), |kern| {
+      // A vertical kern's size is its height (tex.web §424).
+      let vertical = kern.get_property_bool("isVerticalSpace");
+      match kern.get_property(if vertical { "height" } else { "width" }).as_deref() {
+        Some(Stored::Dimension(size)) => *size,
+        _ => Dimension::new(0),
       }
-      Dimension::new(0)
     })
   });
 

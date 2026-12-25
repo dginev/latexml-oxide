@@ -138,7 +138,7 @@ LoadDefinitions!({
 
 /// SIunits' binding turns siunitx's number parsing off for its `\let\unit\SI`; hepunits 1.x loads no siunitx and its
 /// `\unit` is SIunits' own (`\lx@siunits@quantity`), so a paper's `\SI{2.5e-3}{\GeV}`, `\num{12345.678}` and a later
-/// siunitx's `\numrange{60}{5e4}` (2608.25790) keep siunitx's defaults (siunitx_sty.rs:4131, :4171). Not for a paper
+/// siunitx's `\numrange{60}{5e4}` (2608.25790) keep siunitx's defaults (siunitx_sty/version2.rs). Not for a paper
 /// that loaded SIunits itself, whose `\unit` stays that binding's.
 fn restore_siunitx_numbers() -> Result<()> {
   RawTeX!(r"\sisetup{parse-numbers = true, input-product = x}");

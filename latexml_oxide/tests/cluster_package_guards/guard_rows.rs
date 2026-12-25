@@ -431,8 +431,19 @@ fn check_concern(concern: &str) {
       Some(Err(e)) => vec![e],
       Some(Ok(row)) => {
         // A row whose `% requires:` file the host tree lacks is skipped visibly, as `check_requirements` skips.
-        let requires: Vec<&str> = row.requires.iter().map(String::as_str).collect();
-        if !Requirements::packages(&requires).check(&name) {
+        // `texlive>=<year>` asks for that year or later.
+        let year = |file: &String| file.strip_prefix("texlive>=").and_then(|y| y.parse().ok());
+        let requires: Vec<&str> = row
+          .requires
+          .iter()
+          .filter(|file| year(file).is_none())
+          .map(String::as_str)
+          .collect();
+        let since = row.requires.iter().find_map(year).unwrap_or(0);
+        if !Requirements::packages(&requires)
+          .texlive_min(since)
+          .check(&name)
+        {
           continue;
         }
         let beside: Vec<(String, String)> = row
@@ -485,6 +496,7 @@ concerns! {
   alignment => "alignment",
   alignment_bindings => "alignment-bindings",
   amstex => "amstex",
+  babel_lang => "babel-lang",
   backend_persona => "backend-persona",
   boxes_groups => "boxes-groups",
   captions_floats => "captions-floats",
@@ -504,6 +516,7 @@ concerns! {
   macro_state => "macro-state",
   math_parse => "math-parse",
   package_bindings => "package-bindings",
+  paragraph_mode => "paragraph-mode",
   parameter_conditional => "parameter-conditional",
   rhai_bindings => "rhai-bindings",
   sectioning_frontmatter => "sectioning-frontmatter",

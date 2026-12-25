@@ -56,7 +56,7 @@ LoadDefinitions!({
   // (`\DeclareUrlCommand\bmvaUrl{\urlstyle{sf}}`, bmvc2k.cls:161, 376) — read verbatim, its `_`s are not math
   // (2609.06007).
   DefMacro!(
-    "\\addauthor{} Semiverbatim {}",
+    "\\addauthor{} Semiverbatim:typeset {}",
     "\\author{#1}\\lx@add@email{\\sffamily #2}"
   );
   // bmvc2k.cls:376 `\addinstitution`: `\bmv@maketitle` (:484-489) prints it beside the names, before the abstract

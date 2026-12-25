@@ -702,6 +702,8 @@ impl Definition for Register {
           }
         }
       }
+      // (CharDef.pm:64; TeX starts a paragraph for a `\chardef` token, tex.web §1090)
+      crate::stomach::enter_horizontal();
       return Ok(vec![Digested::from(
         Tbox::new(glyph, None, None, self.reversion("\\char", local)?, props)
           .with_tfm_slot(u32::try_from(slot).unwrap_or(u32::MAX)),

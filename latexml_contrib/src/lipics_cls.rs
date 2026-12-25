@@ -191,7 +191,7 @@ LoadDefinitions!({
     AssignValue!("lx_lipics_anonymous" => anonymous, Some(Scope::Global));
     AssignValue!("lx_lipics_funding_footnote" => funding_footnote, Some(Scope::Global));
     DefMacro!(
-      "\\author{}{} Semiverbatim Semiverbatim {}",
+      "\\author{}{} Semiverbatim:typeset Semiverbatim {}",
       sub[(name, affiliations, email, orcid, funding)] {
         lipics_author(name, affiliations, email, orcid, funding)
       }

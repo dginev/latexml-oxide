@@ -1,0 +1,18 @@
+% witness: 2410.17128 (`multi-part-units = repeat`)
+% shape of: 2410.17128, 1409.6145, 1606.08435, 1703.01909 (all set `separate-uncertainty`)
+% oracle: pdflatex: (1.234 ± 0.056) m; 1.234 m ± 0.056 m with multi-part-units=repeat; 1.234(56) m when not separate
+% engines: MAIN1510 prints 1.234 ± 0.056 m without brackets, and one unit for repeat
+% expect: the rows
+% status:  GREEN (SIURAW)
+% requires: siunitx.sty texlive>=2024
+% row: errors 0
+% row: count 2 `>0.056</XMTok>`
+% row: has `>(</XMTok>`
+% row: count 4 `>m</XMTok>`
+\documentclass{article}
+\usepackage{siunitx}
+\begin{document}
+\SI[separate-uncertainty]{1.234(56)}{\metre};
+\SI[separate-uncertainty,multi-part-units=repeat]{1.234(56)}{\metre};
+\SI{1.234}{\metre}
+\end{document}

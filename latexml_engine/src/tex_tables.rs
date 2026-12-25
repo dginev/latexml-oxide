@@ -20,6 +20,8 @@ use latexml_core::{
 use crate::prelude::*;
 
 mod cell_end;
+mod row_boxes;
+pub(crate) use row_boxes::row_boxes;
 
 /// Whether an `\omit`ted cell of `alignment` is boxed as text (tex.web §789: `\omit` drops the u/v template, so the
 /// cell is restricted horizontal): where the cells' math is their template's `$`, an amsmath alignment
@@ -488,16 +490,16 @@ LoadDefinitions!({
     }}
   },
   // An `\halign` command ends the paragraph (tex.web §1094-1095 `head_for_vmode`); one `\lastbox` took is a box
-  // (`taken_as_box`).
+  // (`TAKEN_AS_BOX`).
   before_construct => sub[document, whatsit] {
-    if !whatsit.get_property_bool("lx@lastbox") {
+    if !whatsit.get_property_bool(TAKEN_AS_BOX) {
       document.maybe_close_element("ltx:p")?;
       // (and the line of an aligning environment, before and after it: OXIDIZED_DESIGN_DIVERGENCES #1200)
       note_aligned_line_end(document, "env")?;
     }
   },
   after_construct => sub[document, whatsit] {
-    if !whatsit.get_property_bool("lx@lastbox") {
+    if !whatsit.get_property_bool(TAKEN_AS_BOX) {
       note_aligned_line_end(document, "env")?;
     }
   },
@@ -565,12 +567,6 @@ LoadDefinitions!({
       template.get_columns_mut().iter_mut().for_each(in_vbox);
       template.get_repeated_mut().iter_mut().for_each(in_vbox);
       alignment_bindings(template, String::new(), SymHashMap::default(), xml_attrs);
-      with_value("Alignment", |v| {
-        if let Some(Stored::Digested(d)) = v
-          && let DigestedData::Alignment(alignment) = d.data() {
-            alignment.borrow_mut().is_halign = true;
-          }
-      });
     })?;
     if let Some(Stored::Digested(alignment_d)) = whatsit.get_property("alignment").as_deref()
       && let DigestedData::Alignment(alignment) = alignment_d.data() {
@@ -1567,6 +1563,7 @@ pub fn digest_alignment_body(whatsit: &mut Whatsit, runs_everycr: bool) -> Resul
         reversion.extend(p_revert(arg.clone())?.unlist());
         creversion.extend(c_revert(arg)?.unlist());
       }
+      alignment_cell.borrow_mut().note_row_source(reversion.len());
       // tex.web §799 `fin_row`: a `\cr` or nonredundant `\crcr` ended the row; a `\noalign`'s material ends none.
       if runs_everycr && !noalign {
         insert_everycr();
@@ -1598,6 +1595,7 @@ pub fn digest_alignment_body(whatsit: &mut Whatsit, runs_everycr: bool) -> Resul
       Some(Scope::Global),
     );
   }
+  alignment_cell.borrow_mut().note_row_source(reversion.len());
   alignment_cell
     .borrow_mut()
     .set_reversion(Tokens!(reversion));
@@ -2138,6 +2136,7 @@ pub fn extract_alignment_column(
 ) -> Result<Option<Digested>> {
   let mut boxes = VecDeque::new();
   boxes.extend(in_box.unlist());
+  let source = alignment.is_halign.then_some(in_box);
   //Note: $n0,$n1 is a VERY round-about way of tracking the column spanning!
   let (is_math, n0) = if salvaged {
     (alignment.cell_in_math(), alignment.cell_start_column() + 1)
@@ -2391,6 +2390,7 @@ pub fn extract_alignment_column(
     colspec.add_border(&left, left_color.as_deref(), left_dashed);
     colspec.add_border(&right, right_color.as_deref(), right_dashed);
     colspec.boxes = Some(digested_out.clone());
+    colspec.source = source;
     // Perl L526-527: store lspaces/rspaces
     if !lspaces.is_empty() {
       colspec.lspaces = Some(List::new(lspaces).into());
@@ -2789,6 +2789,7 @@ pub fn parse_halign_template(whatsit: &mut Whatsit) -> Result<Template> {
           } else {
             None
           },
+          tabskip_after: Some(nexttabskip).filter(|skip| skip.value_of() != 0),
           ..Cell::default()
         });
         tabskip = nexttabskip;

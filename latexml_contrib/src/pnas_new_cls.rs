@@ -151,7 +151,7 @@ LoadDefinitions!({
   // Email content may contain `_` — Semiverbatim neutralizes catcode-8
   // chars so the note renders cleanly in horizontal mode.
   DefMacro!(
-    "\\correspondingauthor Semiverbatim",
+    "\\correspondingauthor Semiverbatim:typeset",
     "\\@add@frontmatter{ltx:note}[role=corresponding-author]{#1}"
   );
   // pnas-new.cls L279: \newcommand{\significancestatement}[1]{\def\@significancestatement{#1}}

@@ -1,0 +1,27 @@
+% mechanism: `prefix-mode=combine-exponent` prints another prefix than the one written, `extract-exponent` none, or a mass's kilo
+%   (siunitx.sty:7265, :7455): the unit's name is the printed one's; an omitted exponent with no mantissa is siunitx's 1 (:2319)
+% oracle:  pdflatex 0 errors: 1.7 kg, 0.1 m, 10 × 10^6 m s−1, 10 × 10^−18 kg2, 10 × 10^3 g; cells 0.3, 10, 1
+% engines: rust MAIN1556: `1.7 * power@(10, 3) * gram`, the cells `3 * power@(10, 2)` (options unread)
+% status:  GREEN (SIURAW)
+% requires: siunitx.sty texlive>=2024
+% row:     errors 0
+% row:     warnings 0
+% row:     has `text="1.7 * kilogram"`
+% row:     has `text="0.1 * meter"`
+% row:     has `text="(10 * power@(10, 6)) * meter * power@(second, - 1)"`
+% row:     has `text="(10 * power@(10, -18)) * power@(kilogram, 2)"`
+% row:     has `text="(10 * power@(10, 3)) * gram"`
+% row:     has `text="0.3"`
+% row:     has `text="10"`
+% row:     has `text="1"`
+\documentclass{article}
+\usepackage{siunitx}
+\begin{document}
+{\sisetup{prefix-mode=combine-exponent}\SI{1.7e3}{\gram}, \SI{0.1e-3}{\kilo\metre}}
+\sisetup{prefix-mode=extract-exponent}
+\SI{10}{\kilo\metre\per\milli\second}, \SI{10}{\micro\gram\squared}, \SI[extract-mass-in-kilograms=false]{10}{\kilo\gram}
+
+\begin{tabular}{S[fixed-exponent=3, exponent-mode=fixed, table-format=2.1, table-omit-exponent]}
+3e2 \\ 1.0e4 \\ e3
+\end{tabular}
+\end{document}

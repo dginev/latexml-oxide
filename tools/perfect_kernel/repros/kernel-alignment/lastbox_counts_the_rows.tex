@@ -1,0 +1,18 @@
+% witness: 0805.0686 (DIAGLASTBOX; easy.sty:340-345 counts so)
+% oracle:  pdflatex 0 `!`: "All glue: 3. One glue: 2. No glue: 1." (after a `\noalign{\vskip}` two glues stand before the row: §1080 is void at glue)
+% engines: rust MAIN1453 0 errors: "All glue: 1. One glue: 1. No glue: 1."; perl the same
+% expect:  0 errors; the loop on `\ifvoid` ends at the rows TeX counts
+% status:  GREEN (LASTBOX); RED on MAIN1453
+% row:     errors 0
+% row:     has `All glue: 3. One glue: 2. No glue: 1.`
+\documentclass{article}
+\newcount\n
+\newif\ifmore
+\def\peel#1{\global\n=0 \setbox3\vbox{\unvcopy0
+  \loop#1\setbox5\lastbox \ifvoid5 \morefalse\else\global\advance\n1 \moretrue\fi \ifnum\n>9 \morefalse\fi \ifmore\repeat}\the\n}
+\begin{document}
+\setbox0\vbox{\halign{#&#\cr a&b\cr\noalign{\vskip2pt}c&d\cr e&f\cr}}
+All glue: \peel{\unskip\unskip}.
+One glue: \peel{\unskip}.
+No glue: \peel{}.
+\end{document}

@@ -107,7 +107,7 @@ Next tier:
     hyperref_language_option_names};
   - block-model/ieeetrantools_ieeeproof_any_class;
   - index-bib/{biblatex_ext_oa_patches_warn, ifbibmacroundef_knows_the_standard_bibmacros};
-  - expl3/l3chk_siunitx_keys_set_l3keys_empty;
+  - package-bindings/siunitx_keys_set_by_another_package;
   - sectioning-frontmatter/revtex3_omnibus_author_group_address.
 - **Vintage drift (not seeded):** TeX Live itself moved. These are "faithful" against TL 2025 but not against the tree
   arXiv compiled with: `\usetkzobj` 361, JINST under TL 2025 39, l3backend loaded twice 71, ctex fandol 107.

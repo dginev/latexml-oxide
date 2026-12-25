@@ -1,0 +1,19 @@
+% witness: shape of 2208.07935 A1.F24
+% oracle:  pdflatex (TL 2025) 0 `!`; (a) (b) on one line, (c) below
+% engines: rust MAIN1566: (c) states its image's 0.8
+% expect:  (c) states 1, the float `panelfill="1"`
+% status:  GREEN (PANELS)
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     has `panelcols="2"`
+% row:     has `panelfill="1"`
+% row:     count 1 `<break class="ltx_break"/>`
+\documentclass{article}
+\usepackage{graphicx}\usepackage{subcaption}
+\begin{document}
+\begin{figure}\centering
+\begin{subfigure}{.48\linewidth}\centering \includegraphics[width=1\linewidth]{example-image-a}\caption{one}\end{subfigure}
+\begin{subfigure}{.48\linewidth}\centering \includegraphics[width=1\linewidth]{example-image-a}\caption{two}\end{subfigure}
+\begin{subfigure}{\linewidth}\centering \includegraphics[width=0.8\linewidth]{example-image-a}\caption{three}\end{subfigure}
+\caption{all}\end{figure}
+\end{document}

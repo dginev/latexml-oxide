@@ -11,6 +11,9 @@ use super::perfect_kernel_batch57::assert_elements;
 /// package-bindings/siunitx_unit_body_acronym.
 #[test]
 fn batchsiunitrobust_unit_body_acronym() {
+  if !super::perfect_kernel_batchsiuraw::siunitx_is_read_itself() {
+    return;
+  }
   let tex = include_str!(
     "../../../tools/perfect_kernel/repros/package-bindings/siunitx_unit_body_acronym.tex"
   );
@@ -19,7 +22,7 @@ fn batchsiunitrobust_unit_body_acronym() {
     &xml,
     "Math",
     &[r#"xml:id="p1.m1""#],
-    r#"<Math mode="inline" tex="10\times$400\text{\,}\mathrm{G{bit}/s}$" text="10 * (400 * gbps)" xml:id="p1.m1"><XMath xml:id="p1.m1.1a"><XMApp xml:id="p1.m1.1a.1"><XMTok meaning="times" role="MULOP">×</XMTok><XMTok meaning="10" role="NUMBER">10</XMTok><XMApp xml:id="p1.m1.1a.1.3"><XMText meaning="times" role="MULOP" xml:id="p1.m1.1"> </XMText><XMTok meaning="400" role="NUMBER">400</XMTok><XMApp class="ltx_unit" meaning="gbps" role="ID" xml:id="p1.m1.3"><XMTok meaning="divide" role="MULOP">/</XMTok><XMTok role="UNKNOWN">Gbit</XMTok><XMTok role="UNKNOWN">s</XMTok></XMApp></XMApp></XMApp></XMath></Math>"#,
+    r#"<Math mode="inline" tex="10\times 400\text{\,}\mathrm{G{bit}/s}" text="10 * (400 * gbps)" xml:id="p1.m1"><XMath xml:id="p1.m1.4"><XMApp xml:id="p1.m1.4.1"><XMTok meaning="times" role="MULOP">×</XMTok><XMTok meaning="10" role="NUMBER">10</XMTok><XMApp xml:id="p1.m1.4.1.3"><XMText meaning="times" role="MULOP" xml:id="p1.m1.1"> </XMText><XMTok meaning="400" role="NUMBER">400</XMTok><XMApp class="ltx_unit" meaning="gbps" role="ID" xml:id="p1.m1.3"><XMTok meaning="divide" role="MULOP">/</XMTok><XMTok role="UNKNOWN">Gbit</XMTok><XMTok role="UNKNOWN">s</XMTok></XMApp></XMApp></XMApp></XMath></Math>"#,
   );
 }
 

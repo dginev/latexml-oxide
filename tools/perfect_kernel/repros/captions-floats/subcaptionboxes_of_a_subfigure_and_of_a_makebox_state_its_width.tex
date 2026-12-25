@@ -1,0 +1,18 @@
+% witness: 1709.05725, 2408.02592 S3.F1
+% oracle:  pdflatex (TL 2025) 0 `!`; (a), 0.35 of the line, beside (b), 0.45
+% engines: rust MAIN1566: 0.315 and 0.3, the images' widths
+% expect:  each panel states the width its body states
+% status:  GREEN (PANELS)
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     has `panelcols="2" panelcolumn="34.5" panelfill="0.8"`
+% row:     count 1 `panelwidth="0.35"`
+% row:     count 1 `panelwidth="0.45"`
+\documentclass{article}
+\usepackage{graphicx}\usepackage{subcaption}
+\begin{document}
+\begin{figure}\centering
+\subcaptionbox{one}{\begin{subfigure}{.35\linewidth}\includegraphics[width=.9\linewidth]{example-image-a}\end{subfigure}}
+\subcaptionbox{two}{\makebox[.45\linewidth][c]{\includegraphics[width=.3\linewidth]{example-image-a}}}
+\caption{all}\end{figure}
+\end{document}

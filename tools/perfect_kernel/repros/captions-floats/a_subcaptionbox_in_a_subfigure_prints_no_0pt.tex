@@ -1,0 +1,17 @@
+% witness: 2010.03459 (12 times), 1709.05725
+% oracle:  pdflatex (TL 2025) 0 `!`; `(a) one` and `(b) two` under their images, no other text
+% engines: rust MAIN1566: `0pt` printed before each image, no sub-float (`\@@subcaptionbox` opens `sub\@captype`, here `subsubfigure`)
+% expect:  no `0pt`; two sub-floats
+% status:  GREEN (PANELS)
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     lacks `>0pt`
+% row:     has `panelcols="2" panelcolumn="34.5" panelfill="0.8"`
+\documentclass{article}
+\usepackage{graphicx}\usepackage{subcaption}
+\begin{document}
+\begin{figure}\centering
+\begin{subfigure}{.9\linewidth}\subcaptionbox{one}{\includegraphics[width=0.4\linewidth]{example-image-a}}
+\subcaptionbox{two}{\includegraphics[width=0.4\linewidth]{example-image-a}}\end{subfigure}
+\caption{all}\end{figure}
+\end{document}

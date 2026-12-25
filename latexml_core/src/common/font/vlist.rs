@@ -18,8 +18,9 @@ pub enum VListKind {
   Skip,
   /// A rule: no interline glue before or after it (`\prevdepth` is `ignore_depth`, tex.web §1056).
   Rule,
-  /// `\nointerlineskip`: no interline glue before the next box.
-  NoInterline,
+  /// `\prevdepth` is set: to none by `\nointerlineskip`, so that no interline glue stands before the next box, and back
+  /// to what it was by the end of a list `\unvbox` put in.
+  PrevDepth(Option<i64>),
 }
 
 /// One item of a vertical list, its sizes in sp.
@@ -55,7 +56,49 @@ impl VListItem {
       depth:  0,
     }
   }
+  pub fn prevdepth(prevdepth: Option<i64>) -> Self {
+    VListItem {
+      kind: VListKind::PrevDepth(prevdepth),
+      ..Self::skip(0)
+    }
+  }
   pub fn is_line(&self) -> bool { matches!(self.kind, VListKind::Line(_)) }
+}
+
+/// The glue tex.web §679 puts above `item`, `prevdepth` being `\prevdepth` (`None`: none is put): `\baselineskip` less the
+/// depth above and the height below, `\lineskip` when that is under `\lineskiplimit`.
+pub fn interline_glue(
+  prevdepth: Option<i64>,
+  item: &VListItem,
+  lineskip: impl Fn() -> i64,
+  lineskiplimit: i64,
+) -> Option<i64> {
+  let (above, VListKind::Line(skips)) = (prevdepth?, item.kind) else {
+    return None;
+  };
+  let gap = skips.baselineskip - above - item.height;
+  Some(if gap >= skips.lineskiplimit.unwrap_or(lineskiplimit) {
+    gap
+  } else {
+    skips.lineskip.unwrap_or_else(lineskip)
+  })
+}
+
+/// `\prevdepth` below `item`, `prevdepth` being the one above it.
+fn depth_below(item: &VListItem, prevdepth: Option<i64>) -> Option<i64> {
+  // DIVERGENCE from Perl #2798, which resets `\prevdepth` at glue too: only a box sets it, only a rule disables it.
+  match item.kind {
+    VListKind::Line(_) => Some(item.depth),
+    VListKind::Skip => prevdepth,
+    VListKind::Rule => None,
+    VListKind::PrevDepth(set) => set,
+  }
+}
+
+/// `\prevdepth` below `items`: the depth of the last box, past the glue after it; none below a rule or an empty list.
+pub fn prevdepth(items: &[VListItem]) -> Option<i64> {
+  let last = items.iter().rfind(|item| item.kind != VListKind::Skip)?;
+  depth_below(last, None)
 }
 
 /// Each item's top, measured from the list's, and the list's total height. `lineskip` answers for a line without its
@@ -69,24 +112,10 @@ pub fn stack(
   let mut total = 0;
   let mut prevdepth: Option<i64> = None;
   for item in items {
-    // tex.web §679: `\baselineskip` less the depth above and the height below, `\lineskip` when that is under
-    // `\lineskiplimit`.
-    if let (Some(above), VListKind::Line(skips)) = (prevdepth, item.kind) {
-      let gap = skips.baselineskip - above - item.height;
-      total += if gap >= skips.lineskiplimit.unwrap_or(lineskiplimit) {
-        gap
-      } else {
-        skips.lineskip.unwrap_or_else(&lineskip)
-      };
-    }
+    total += interline_glue(prevdepth, item, &lineskip, lineskiplimit).unwrap_or(0);
     tops.push(total);
     total += item.height + item.depth;
-    // DIVERGENCE from Perl #2798, which resets `\prevdepth` at glue too: only a box sets it, only a rule disables it.
-    prevdepth = match item.kind {
-      VListKind::Line(_) => Some(item.depth),
-      VListKind::Skip => prevdepth,
-      VListKind::Rule | VListKind::NoInterline => None,
-    };
+    prevdepth = depth_below(item, prevdepth);
   }
   (tops, total)
 }
@@ -98,7 +127,7 @@ pub fn attach(vattach: &str, mathaxis: i64, items: &[VListItem], total: i64) -> 
   let boxed = |item: &VListItem| !matches!(item.kind, VListKind::Skip);
   let mut set = items
     .iter()
-    .filter(|item| item.kind != VListKind::NoInterline);
+    .filter(|item| !matches!(item.kind, VListKind::PrevDepth(_)));
   match vattach {
     "middle" => (total / 2 + mathaxis, total / 2 - mathaxis),
     "bottom" => {
@@ -154,7 +183,7 @@ pub fn attach_to(
   let boxed = |item: &&VListItem| !matches!(item.kind, VListKind::Skip);
   let mut listed = items
     .iter()
-    .filter(|item| item.kind != VListKind::NoInterline);
+    .filter(|item| !matches!(item.kind, VListKind::PrevDepth(_)));
   let depth = match set {
     VSet::Bottom | VSet::Spread => listed
       .clone()

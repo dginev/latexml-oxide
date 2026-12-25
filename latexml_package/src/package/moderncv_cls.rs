@@ -122,9 +122,9 @@ LoadDefinitions!({
   // Redefine \title, \email, \firstname, \familyname for CV frontmatter
   // (Perl PR #2767)
   DefMacro!("\\title {}",                "\\lx@add@title{#1}");
-  DefMacro!("\\email Semiverbatim",      "\\lx@add@email{#1}");
-  DefMacro!("\\firstname Semiverbatim",  "\\lx@add@contact[role=firstname]{#1}");
-  DefMacro!("\\familyname Semiverbatim", "\\lx@add@contact[role=familyname]{#1}");
+  DefMacro!("\\email Semiverbatim:typeset",      "\\lx@add@email{#1}");
+  DefMacro!("\\firstname Semiverbatim:typeset",  "\\lx@add@contact[role=firstname]{#1}");
+  DefMacro!("\\familyname Semiverbatim:typeset", "\\lx@add@contact[role=familyname]{#1}");
   def_macro_noop("\\photo[]{}")?; // TODO
 
   DefConstructor!("\\@@@position{}",   "^ <ltx:contact role='position'>#1</ltx:contact>");

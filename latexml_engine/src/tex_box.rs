@@ -10,7 +10,7 @@ use latexml_core::{
   stored_dimension,
 };
 
-use crate::{prelude::*, text_box_args::font_command_as_box};
+use crate::{prelude::*, tex_tables::row_boxes, text_box_args::font_command_as_box};
 
 /// tex.web §1083 (`vpack(…, exactly | additional)`): `\vbox to <h>` is `h` high, a `spread <s>` box its contents'
 /// height plus `s` — Perl `setHeight` (TeX_Box.pool.ltxml:549-552, :571-574), which the port had left out: `\vbox to
@@ -89,27 +89,6 @@ pub(crate) fn is_space_flagged_box(whatsit: &Whatsit) -> bool {
   )
 }
 
-/// What `\lastbox` takes is a box (tex.web §1080). An `\halign` on a vertical list is its rows, each an hbox (§799
-/// `fin_row`, §800 `fin_align`); LaTeXML's alignment is one item, taken whole, and marked `lx@lastbox` so that placed again in a
-/// paragraph or a box it ends none (`\halign`'s `before_construct`): it closed the enclosing `ltx:p` and escaped the
-/// `\vphantom` it was copied into (easytable's and easybmat's `\@easy@buildbox`: 1705.10408, 2002.06044, 2109.00258,
-/// 2106.13444, 1710.10243; KNOWN_PERL_ERRORS #1296).
-fn taken_as_box(item: Digested) -> Digested {
-  // the alignment's own mark (`is_halign`, set by `\halign`'s and `\valign`'s `after_digest`), not the whatsit's name
-  let is_halign = |w: &Whatsit| {
-    matches!(w.get_property("alignment").as_deref(), Some(Stored::Digested(alignment))
-      if matches!(alignment.data(), DigestedData::Alignment(a) if a.try_borrow().is_ok_and(|a| a.is_halign)))
-  };
-  match item.data() {
-    DigestedData::Whatsit(w) if w.try_borrow().is_ok_and(|w| is_halign(&w)) => {
-      let mut whatsit = w.borrow().clone();
-      whatsit.set_property("lx@lastbox", true);
-      Digested::from(whatsit)
-    },
-    _ => item,
-  }
-}
-
 /// tex.web §1110 `unpackage`: `\unhbox`/`\unhcopy` put a box's list into the current list. A register filled by
 /// `\setbox0\hbox{…}` (LaTeX's `\sbox`, `\savebox`) holds the `\hbox` whatsit, whose list is its contents (argument 2);
 /// Perl puts the whatsit back whole (`Whatsit::unlist` returns itself), so `\unhbox0\unskip` could not reach the box's
@@ -126,6 +105,7 @@ fn hlist_of(stuff: &Digested, copy: bool) -> Vec<Digested> {
     return stuff.unlist();
   }
   let items = match stuff.data() {
+    _ if let Some(row) = row_boxes(stuff) => row,
     DigestedData::Whatsit(w)
       if w
         .try_borrow()
@@ -204,8 +184,8 @@ fn vlist_of(stuff: &Digested, copy: bool) -> Vec<Digested> {
       let serial = SPLICE_SERIAL.get() + 1;
       SPLICE_SERIAL.set(serial);
       if let (Some(begin), Some(end)) = (
-        splice_mark(&T_CS!("\\lx@splice@begin"), serial),
-        splice_mark(&T_CS!("\\lx@splice@end"), serial),
+        splice_mark(&T_CS!("\\lx@splice@begin"), serial, true),
+        splice_mark(&T_CS!("\\lx@splice@end"), serial, false),
       ) {
         items.insert(0, begin);
         items.push(end);
@@ -254,7 +234,7 @@ const SPLICE_ATTRIBUTE: &str = "_lx_splice";
 /// Absorbed, the begin mark records the element the list starts in; the end mark closes back to it whatever the list
 /// opened and left open — only to that element, only while it is open under the same name, only if what lies between
 /// may auto-close, and nothing at all for an end mark whose begin mark was not absorbed (a `\vsplit` took it).
-fn splice_mark(cs: &Token, serial: i64) -> Option<Digested> {
+fn splice_mark(cs: &Token, serial: i64, begins: bool) -> Option<Digested> {
   let definition = lookup_definition(cs).ok().flatten()?;
   let mut mark = Whatsit {
     definition,
@@ -268,6 +248,7 @@ fn splice_mark(cs: &Token, serial: i64) -> Option<Digested> {
   mark.set_property("mode", lookup_mode());
   mark.set_property("alignmentSkippable", true);
   mark.set_property("lx@splice", Stored::Int(serial));
+  mark.set_property("lx@splice@begins", begins);
   mark.set_property("reversion", Tokens!());
   Some(Digested::from(mark))
 }
@@ -429,16 +410,22 @@ fn hack_vbox_attachment(whatsit: &mut Whatsit, valign: &'static str) {
   }
 }
 
+/// A rule node (tex.web §138).
+pub(crate) fn is_rule(whatsit: &Whatsit) -> bool {
+  matches!(
+    whatsit.get_definition().get_cs_name().as_ref(),
+    "\\hrule" | "\\vrule"
+  )
+}
+
 /// An hlist or vlist node, what `\lastbox` takes (tex.web §1080): not a character, a formula, a rule, a penalty,
 /// glue, a kern or a space. `\indent` and the phantoms are hboxes (plain.tex), though flagged as space here.
-fn is_box_node(item: &Digested) -> bool {
+pub(crate) fn is_box_node(item: &Digested) -> bool {
   match item.data() {
     DigestedData::TBox(_) => false,
     DigestedData::Whatsit(w) => w.try_borrow().is_ok_and(|w| {
-      let definition = w.get_definition();
-      let cs = definition.get_cs_name();
       is_space_flagged_box(&w)
-        || !(matches!(cs.as_ref(), "\\hrule" | "\\vrule")
+        || !(is_rule(&w)
           || w.is_math()
           || w
             .get_property("mode")
@@ -473,8 +460,9 @@ fn is_box_node(item: &Digested) -> bool {
 /// `\makebox`, `\fbox`, `\raisebox`, `\textsuperscript`, `\footnotemark`), beside its paragraphs or in one, records
 /// none and keeps `nowrap`: an `\hbox` never breaks, though TeX still wraps the paragraph around it (row PICVBOXLRBOX).
 /// An environment is a box item here: a `\list`'s lines are `\linewidth` wide (latex.ltx `\list`'s `\parshape`), which
-/// the paragraph does not record. Only in a picture's own drawing (not a pgf `svg:` one), its consumer: elsewhere it
-/// would re-lay out every raw class's `\vbox` (OXIDIZED_DESIGN_DIVERGENCES #1332).
+/// the paragraph does not record. Only in a picture's own drawing (not a pgf `svg:` one) and in a box 0pt wide
+/// (`\rlap{\vbox{\hsize…}}`), which breaks no line else (LaTeXML-common.xsl): elsewhere it would re-lay out every raw
+/// class's `\vbox` (OXIDIZED_DESIGN_DIVERGENCES #1332).
 fn note_paragraph_width(
   document: &Document,
   contents: &Digested,
@@ -517,11 +505,14 @@ fn note_paragraph_width(
         .flatten()
         .is_some_and(|w| w.value_of() != 0)
   }
-  let in_picture = || {
+  let measured_here = || {
     let mut node = Some(document.get_node().clone());
+    // (the nearest box that says its width)
+    let mut width: Option<String> = None;
     while let Some(current) = node {
       let qname = document::get_node_qname(&current);
-      if qname == pin!("ltx:picture") {
+      width = width.or_else(|| current.get_attribute("width"));
+      if qname == pin!("ltx:picture") || width.as_deref() == Some("0.0pt") {
         return true;
       }
       if with(qname, |q| q.starts_with("svg:")) {
@@ -532,7 +523,7 @@ fn note_paragraph_width(
     false
   };
   let mut paragraphs = 0;
-  if in_picture()
+  if measured_here()
     && only_paragraphs(contents, &mut paragraphs)
     && paragraphs > 0
     && let Some(width) = contents.get_width(None).ok().flatten()
@@ -1787,8 +1778,9 @@ LoadDefinitions!({
   // an empty hbox, and the phantoms are hboxes (plain.tex `\phantom`, `\mathstrut`), though both are flagged as space
   // here. Residual: a group's list in horizontal mode is taken whole. Guard `box_primitives::lastbox`.
   DefPrimitive!("\\lastbox", {
+    expose_last_row(true);
     match peek_own_box() {
-      Some(item) if is_box_node(&item) => pop_own_box().map(taken_as_box).into_iter().collect(),
+      Some(item) if is_box_node(&item) => pop_own_box().into_iter().collect(),
       Some(_) => Vec::new(),
       // The implicit indent box at a paragraph's start is taken, though void here: TeX's is an empty `\hbox to
       // \parindent` (KNOWN_PERL_ERRORS #432 residual).

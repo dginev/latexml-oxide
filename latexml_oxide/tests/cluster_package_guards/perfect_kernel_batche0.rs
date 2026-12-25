@@ -3564,7 +3564,9 @@ const KERNEL_TOKEN_SPELLINGS: &[(&str, usize)] = &[
   ("latexml_core/src/tbox.rs", 2),
   ("latexml_core/src/telemetry.rs", 1),
   // (FONTIDENT, 77 -> 74: `defined_as` is `spelled_as` or its `meaning_name` spelled so, one lookup for several tests)
-  ("latexml_core/src/token.rs", 74),
+  // (ACTIVEKEY, 74 -> 75: `inert_shorthand` asks for the catcode ACTIVE, which is what neutralizing goes by, Perl
+  // Token.pm:277-283; its meaning is the shorthand a key must not run)
+  ("latexml_core/src/token.rs", 75),
   // (MEMA, 49 -> 48: `untex` writes each token's `Display` into a reused buffer, an output and not a decision)
   // (LOOPENG, 48 -> 50: `untex` writes the command a private name stands for, an output and not a decision)
   ("latexml_core/src/tokens.rs", 50),
@@ -3658,7 +3660,8 @@ const KERNEL_TOKEN_SPELLINGS: &[(&str, usize)] = &[
   // (FRACFOLD, 227 -> 228: the glue test of a box opens a whatsit whose definition is `\hbox`, a meaning)
   // (FRACFOLD r2, 228 -> 229: `sets_text` asks whether a digested box's text is empty, no token)
   // (FLOATCAPS, 229 -> 226: the captions' numbers moved to float_captions.rs)
-  ("latexml_engine/src/latex_constructs/mod.rs", 226),
+  // (PANELS, 226 -> 225: the measure of a sub-float's body moved to sub_float_width.rs)
+  ("latexml_engine/src/latex_constructs/mod.rs", 225),
   // (FATENG: `\@ctrerr`'s meaning put aside and back, `\footnoterule`'s compared, `footnote` found in `\cl@page`)
   ("latexml_engine/src/latex_constructs/note_step.rs", 3),
   ("latexml_engine/src/latex_constructs/picture_lets.rs", 1),
@@ -3718,6 +3721,9 @@ const KERNEL_TOKEN_SPELLINGS: &[(&str, usize)] = &[
   // (SYMFAMILY, 33 -> 29: `\mathhexbox` is LaTeX's macro)
   // (FATENG2, 29 -> 26: PiCTeX's saved names went; picture_lets.rs reads `\@picture`'s own meaning)
   ("latexml_engine/src/latex_constructs/sect13.rs", 26),
+  // (PANELS, 0 -> 2: the captions and `\label`s of a sub-float's body, moved from mod.rs, and the space of a digested
+  // space token, by catcode)
+  ("latexml_engine/src/latex_constructs/sub_float_width.rs", 2),
   // (QAB4c +1: `title_mark` builds the reading's `\@title` mark, `\def\@title{\lx@title@page@title…}`, as `author_marks`
   // builds `\@author`'s; a construction, no decision on a spelling)
   (

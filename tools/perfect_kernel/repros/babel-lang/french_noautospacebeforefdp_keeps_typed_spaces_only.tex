@@ -1,0 +1,14 @@
+% `\NoAutoSpaceBeforeFDP` (french3.ldf:334-346): `;:!?` get babel's space only where the author typed one.
+% witness: 1303.5551, 1912.07718, 2511.22710
+% oracle:  pdflatex 0 errors: "Un: deux ; trois! 12:30.", "Cinq :six", "sept:huit", "neuf :dix"; Perl the same
+% engines: rust MAIN1563: a space before each of them
+% status:  GREEN (rust MAIN1563: red)
+% requires: french.ldf
+% row:     errors 0
+% row:     warnings 0
+% row:     has `Un: deux`
+% row:     has `trois! 12:30.`
+% row:     has `Cinq :six sept:huit neuf :dix`
+\documentclass{article}\usepackage[french]{babel}\begin{document}
+\NoAutoSpaceBeforeFDP Un: deux ; trois! 12:30. \AutoSpaceBeforeFDP Cinq:six {\NoAutoSpaceBeforeFDP sept:huit} neuf:dix
+\end{document}

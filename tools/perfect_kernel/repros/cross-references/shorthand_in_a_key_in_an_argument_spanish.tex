@@ -1,0 +1,28 @@
+% mechanism: babel.sty:3629-3683 reads a `\ref`, `\label` or `\cite` key under `\@safe@activestrue`, where a shorthand is its
+%   characters. A key inside another argument is active already when it is read, and `Token::neutralize` left it active (Perl
+%   Core/Token.pm:277-283 makes it other), so Spanish `<<` ran in the key.
+% witness: 1009.5668
+% oracle:  pdflatex 0 `!`: "Ver 1, 1, 1 y [1] (1).", "Figura 1: Larga (1)."
+% engines: rust MAIN1563 11 errors, then Fatal:Timeout:Recursion, no document; perl 0 errors
+% expect:  0 errors; every key as written, `<<` typeset a quotation mark
+% status:  GREEN (ACTIVEKEY)
+% row:     errors 0
+% row:     has `labels="LABEL:eq&lt;&lt;0"`
+% row:     has `labels="LABEL:e&lt;&lt;q"`
+% row:     count 6 `<ref labelref="LABEL:eq&lt;&lt;0"/>`
+% row:     has `(<ref labelref="LABEL:e&lt;&lt;q"/>)`
+% row:     has `bibrefs="k&lt;&lt;b"`
+% row:     has `<bibitem key="k&lt;&lt;b" xml:id="bib.bib1">`
+% row:     has `Dice «hola» ya.`
+\documentclass{article}
+\usepackage[spanish]{babel}
+\usepackage{amsmath}
+\newcommand\x[1]{#1}
+\makeatletter
+\begin{document}
+\x{\section{Uno}\label{eq<<0}} Ver \ref{eq<<0}, \x{\ref{eq<<0}}, \emph{\pageref{eq<<0}} y \x{\cite{k<<b} \eqref{e<<q}}.
+\begin{figure}X\caption{Larga (\ref{eq<<0}).}\end{figure}
+\protected@edef\y{La \ref{eq<<0}}\y{} \x{Dice <<hola>> ya.}
+\begin{equation}a\x{\label{e<<q}}\end{equation}
+\begin{thebibliography}{1}\x{\bibitem{k<<b} Libro.}\end{thebibliography}
+\end{document}

@@ -1024,6 +1024,7 @@ LoadDefinitions!({
   });
 
   // Read a Semiverbatim argument; ie w/ most catcodes neutralized.
+  // `Semiverbatim:typeset` (Rust-only) is an argument its command prints, whose shorthands keep their meaning.
   DefParameterType!(Semiverbatim,
     sub[_inner, _extra] { read_required_arg(ExpansionLevel::Off, "Semiverbatim") },
     reversion => sub[arg, inner, _extra] {
@@ -1105,7 +1106,12 @@ LoadDefinitions!({
       .unlist_ref()
       .iter()
       .any(|t| t.get_catcode() == Catcode::CS);
-    let expanded = if has_cs { do_expand(tks)? } else { tks };
+    let expanded = if has_cs {
+      let _shorthands = InertShorthands::begin(true);
+      do_expand(tks)?
+    } else {
+      tks
+    };
     // Build the name from RAW token characters — `to_string` renders by
     // catcode (a document-catcode SUB `_` in `neurips_2026` became its
     // display glyph and the binding lookup missed).

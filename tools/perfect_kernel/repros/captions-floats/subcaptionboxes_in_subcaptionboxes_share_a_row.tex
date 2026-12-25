@@ -1,0 +1,18 @@
+% witness: 2010.03459 (`\subcaptionbox` in sub-floats)
+% oracle:  pdflatex (TL 2025) 0 `!`; all four images on one line
+% engines: rust MAIN1566: two rows and four `0pt`
+% expect:  one row of two outer panels, each 0.4 wide
+% status:  GREEN (PANELS)
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     lacks `>0pt`
+% row:     lacks `panelwidth="2"`
+% row:     has `panelfill="0.8"`
+\documentclass{article}
+\usepackage{graphicx}\usepackage{subcaption}
+\begin{document}
+\begin{figure}\centering
+\subcaptionbox{left}{\subcaptionbox{one}{\includegraphics[width=0.2\linewidth]{example-image-a}}\subcaptionbox{two}{\includegraphics[width=0.2\linewidth]{example-image-a}}}
+\subcaptionbox{right}{\subcaptionbox{three}{\includegraphics[width=0.2\linewidth]{example-image-a}}\subcaptionbox{four}{\includegraphics[width=0.2\linewidth]{example-image-a}}}
+\caption{all}\end{figure}
+\end{document}

@@ -708,9 +708,21 @@ impl Scan {
           self.db.register(label_key, vec![]);
         }
         if let Some(pid) = parent_id {
+          // `\nocite` (`show="nothing"`, no citing command on its `ltx:cite`) asks for the entry and cites it nowhere:
+          // its place is noted one level deeper, which a citation from the same place overrides, and `MakeBibliography`
+          // lists no "Cited by" for it.
+          let uncited = node.get_attribute("show").as_deref() == Some("nothing")
+            && !node
+              .get_parent()
+              .and_then(|cite| cite.get_attribute("class"))
+              .is_some_and(|class| class.contains("ltx_citemacro_"));
           for label_key in &label_keys {
             if let Some(entry) = self.db.lookup_mut(label_key) {
-              entry.note_association(&["referrers", pid]);
+              if uncited {
+                entry.note_association(&["referrers", pid, "nothing"]);
+              } else {
+                entry.note_association(&["referrers", pid]);
+              }
             }
           }
         }

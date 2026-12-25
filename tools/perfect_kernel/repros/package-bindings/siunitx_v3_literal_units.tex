@@ -1,0 +1,26 @@
+% mechanism: a unit written as letters or half in letters is read by siunitx's literal path (siunitx.sty:6805-6938): scripts, `.` and `/`
+%   keep their meaning
+% witness: 2108.07173 (`\SI{1}{MeV}`), 1807.02836 (`\SI{e10}{\centi\meter^{-2}}`)
+% oracle:  pdflatex 0 errors
+% engines: rust MAIN1556: 0 errors, 0 warnings
+% status:  GREEN (SIURAW)
+% requires: siunitx.sty texlive>=2024
+% row:     errors 0
+% row:     warnings 0
+% row:     has `text="3 * (km / s)"`
+% row:     has `text="3 * percent"`
+% row:     has `text="3 * [px]"`
+% row:     has `text="4 * (GeV / c ^ 2)"`
+% row:     has `text="4 * (kms ^ (- 1) * Mpc ^ (- 1))"`
+% row:     has `text="4 * (Pa * s)"`
+% row:     has `text="4"`
+% row:     has `text="kilogram"`
+% row:     has `text="4 * m ^ 2"`
+% row:     has `text="power@(10, 10) * cm ^ (- 2)"`
+% row:     has `text="x = 5 * m + 1"`
+\documentclass{article}
+\usepackage{siunitx}
+\begin{document}
+A \SI{3}{^\circ C} B \SI{3}{km / s} C \SI{3}{\%} D \SI{3}{\text{px}} E \SI{4}{GeV/c^2} F \SI{4}{km s^{-1} Mpc^{-1}}
+G \SI{4}{Pa.s} H \SI{4}{} I \SI{}{\kg} J \SI{4}{\metre^2} K \SI{e10}{\centi\meter^{-2}} L $x = \SI{5}{m} + 1$
+\end{document}

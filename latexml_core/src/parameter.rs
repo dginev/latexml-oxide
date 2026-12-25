@@ -434,6 +434,59 @@ impl Parameter {
     !arena::with(self.name, |n| n == "UnexpandedSemiverbatim")
   }
 
+  /// Whether a semiverbatim argument is typeset (`Semiverbatim:typeset`, a class's `\email{Jo M"uller, a@b.de}`): its
+  /// shorthands keep their meaning, where a key's, an address's or a file name's are their characters.
+  fn semiverbatim_is_typeset(&self) -> bool { !self.extra.is_empty() }
+
+  /// A token of this semiverbatim argument, neutralized.
+  fn neutralize(&self, token: Token, extraspecials: &[char]) -> Token {
+    if self.semiverbatim_is_typeset() {
+      token.neutralize_specials(extraspecials)
+    } else {
+      token.neutralize(extraspecials)
+    }
+  }
+
+  /// This semiverbatim argument's tokens, each neutralized.
+  fn neutralize_all(&self, tokens: Tokens, extraspecials: &[char]) -> Tokens {
+    if self.semiverbatim_is_typeset() {
+      let tokens = tokens.unlist().into_iter();
+      Tokens::new(
+        tokens
+          .map(|t| t.neutralize_specials(extraspecials))
+          .collect(),
+      )
+    } else {
+      tokens.neutralize(extraspecials)
+    }
+  }
+
+  /// A Semiverbatim argument's tokens neutralized as it is read, but for the names its definition primitives read
+  /// ([`take_definition_names`]): `\urladdr{\def~{…}…}` (amsart) keeps its active `~` (1011.4121).
+  fn neutralize_keeping_definition_names(&self, value: Tokens, extraspecials: &[char]) -> Tokens {
+    let mut source = value.unlist().into_iter();
+    let mut tokens: Vec<(Token, bool)> = Vec::new();
+    while let Some(token) = source.next() {
+      let kind = definition_reads_names(&token);
+      tokens.push((token, true));
+      if kind != DefinitionNames::None {
+        let _ = take_definition_names(kind, &mut || Ok(source.next()), &mut tokens);
+      }
+    }
+    Tokens::new(
+      tokens
+        .into_iter()
+        .map(|(t, neutralize)| {
+          if neutralize {
+            self.neutralize(t, extraspecials)
+          } else {
+            t
+          }
+        })
+        .collect(),
+    )
+  }
+
   #[inline]
   pub fn setup_catcodes(&self) {
     if self.semiverbatim_read_setup() {
@@ -485,7 +538,7 @@ impl Parameter {
     let value_arg = match value_from_reader {
       ArgWrap::Tokens(mut value) => {
         if let Some(ref semi_chars) = self.semiverbatim {
-          value = neutralize_keeping_definition_names(value, semi_chars);
+          value = self.neutralize_keeping_definition_names(value, semi_chars);
         }
         ArgWrap::Tokens(value)
       },
@@ -615,19 +668,14 @@ impl Parameter {
         value_arg = value_arg
           .owned_tokens()
           .map_or_else(ArgWrap::default, |value| {
-            ArgWrap::Tokens(Tokens::new(
-              value
-                .unlist()
-                .into_iter()
-                .map(|t| t.neutralize(&[]))
-                .collect(),
-            ))
+            ArgWrap::Tokens(self.neutralize_all(value, &[]))
           });
       } else if value_arg.is_tokens() {
         if let Some(value) = value_arg.owned_tokens() {
           let mouths = gullet::mouth_depth();
           let align_count = align_group_count();
           let conditionals = if_stack_snapshot();
+          let _shorthands = gullet::InertShorthands::begin(!self.semiverbatim_is_typeset());
           let neutralized = gullet::reading_from_mouth(Mouth::default(), || {
             gullet::unread_slice(value.unlist_ref());
             // Each token with whether it is neutralized: the name a definition primitive reads is
@@ -663,7 +711,13 @@ impl Parameter {
             Ok(Some(Tokens::new(
               tokens
                 .into_iter()
-                .map(|(t, neutralize)| if neutralize { t.neutralize(&[]) } else { t })
+                .map(|(t, neutralize)| {
+                  if neutralize {
+                    self.neutralize(t, &[])
+                  } else {
+                    t
+                  }
+                })
                 .collect(),
             )))
           })?;
@@ -687,7 +741,7 @@ impl Parameter {
                 s!("The argument of {command} expands without end; it is read unexpanded"),
                 s!("stopped at {} tokens", gullet::TOKEN_LIST_LIMIT)
               );
-              value.neutralize(&[])
+              self.neutralize_all(value, &[])
             },
           });
         } else {
@@ -792,9 +846,8 @@ impl Parameter {
     } else if self.semiverbatim.is_some() {
       // Needs neutralization
       // but maybe specific to catcodes
-      Ok(ArgWrap::Tokens(
-        tokens.neutralize(self.semiverbatim.as_ref().unwrap().as_slice()),
-      ))
+      let extraspecials = self.semiverbatim.as_ref().unwrap().as_slice();
+      Ok(ArgWrap::Tokens(self.neutralize_all(tokens, extraspecials)))
     } else {
       gullet::reading_from_mouth(Mouth::default(), || {
         // start with empty mouth
@@ -1831,32 +1884,6 @@ fn is_other_char(token: &Option<Token>, c: &str) -> bool {
 
 fn is_begin(token: &Option<Token>) -> bool {
   token.is_some_and(|t| t.get_catcode() == Catcode::BEGIN)
-}
-
-/// A Semiverbatim argument's tokens neutralized as it is read, but for the names its definition primitives read
-/// ([`take_definition_names`]): `\urladdr{\def~{…}…}` (amsart) keeps its active `~` (1011.4121).
-fn neutralize_keeping_definition_names(value: Tokens, extraspecials: &[char]) -> Tokens {
-  let mut source = value.unlist().into_iter();
-  let mut tokens: Vec<(Token, bool)> = Vec::new();
-  while let Some(token) = source.next() {
-    let kind = definition_reads_names(&token);
-    tokens.push((token, true));
-    if kind != DefinitionNames::None {
-      let _ = take_definition_names(kind, &mut || Ok(source.next()), &mut tokens);
-    }
-  }
-  Tokens::new(
-    tokens
-      .into_iter()
-      .map(|(t, neutralize)| {
-        if neutralize {
-          t.neutralize(extraspecials)
-        } else {
-          t
-        }
-      })
-      .collect(),
-  )
 }
 
 #[cfg(test)]

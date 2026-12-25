@@ -1,0 +1,26 @@
+% witness: none
+% oracle:  pdflatex (TL 2025) 0 `!`; `a b`, `a b c`, `a | b`
+% engines: rust MAIN1566: right for the first two; PANELSr2: `a | b`, `a b | c`
+% expect:  the line is the geometry's (469.8pt), not the class's 345pt: 13cm (369.9pt) leave room beside them
+% status:  GREEN (PANELS)
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     count 1 `panelcols="2"`
+% row:     count 1 `panelcols="3"`
+% row:     count 1 `panelcols="1"`
+\documentclass{article}
+\usepackage[margin=1in]{geometry}
+\usepackage{graphicx}\usepackage{subcaption}
+\begin{document}
+\begin{figure}\centering
+\makebox[13cm]{\begin{subfigure}{.4\textwidth}A\caption{a}\end{subfigure}} \begin{subfigure}{.1\textwidth}B\caption{b}\end{subfigure}
+\caption{a box and a narrow one}\end{figure}
+\clearpage
+\begin{figure}\centering
+\framebox[13cm]{\begin{subfigure}{.3\textwidth}A\caption{a}\end{subfigure}\begin{subfigure}{.3\textwidth}B\caption{b}\end{subfigure}} \begin{subfigure}{.1\textwidth}C\caption{c}\end{subfigure}
+\caption{a box of two and a narrow one}\end{figure}
+\clearpage
+\begin{figure}\centering
+\makebox[17cm]{\begin{subfigure}{.4\textwidth}A\caption{a}\end{subfigure}} \begin{subfigure}{.1\textwidth}B\caption{b}\end{subfigure}
+\caption{a box wider than the line}\end{figure}
+\end{document}

@@ -10,7 +10,10 @@
 //! `\bbl@main@language` globally (babel's own raw-load path may resolve
 //! main to a language whose .ldf happened to run last — not always the
 //! user's intended last option).
-use super::english_sty::{ENGLISH_VARIANTS, let_english_variants};
+use super::{
+  babel_support_sty::shorthand_off_key,
+  english_sty::{ENGLISH_VARIANTS, let_english_variants},
+};
 use crate::prelude::*;
 
 #[rustfmt::skip]
@@ -290,20 +293,28 @@ LoadDefinitions!({
   // RED babel-lang/shorthandoff_quote_in_english_is_no_shorthand (a catcode-12 non-shorthand passes).
   fn shorthand_off(chars: Tokens) -> Result<()> {
     for c in shorthand_chars(chars) {
-      if lookup_catcode(c) == Some(Catcode::ACTIVE) {
-        assign_catcode(c, Catcode::OTHER, Some(Scope::Local));
-      } else {
-        report_not_a_shorthand(c)?;
-      }
+      switch_off(c)?;
     }
     Ok(())
+  }
+  fn switch_off(c: char) -> Result<()> {
+    let active = lookup_catcode(c) == Some(Catcode::ACTIVE);
+    if active || !lookup_bool("inPreamble") {
+      assign_value(&shorthand_off_key(c), true, Some(Scope::Local));
+    }
+    if active {
+      assign_catcode(c, Catcode::OTHER, Some(Scope::Local));
+      Ok(())
+    } else {
+      report_not_a_shorthand(c)
+    }
   }
   /// errbabel.def:93-97 `not-a-shorthand-b`, through `\PackageError{babel}` (the
   /// `latex:(babel)` diagnostic of make_message, as Perl's raw babel reports it).
   fn report_not_a_shorthand(c: char) -> Result<()> {
     let cs = T_CS!(s!("\\bbl@oricat@{c}"));
     if lookup_bool("inPreamble")
-      || matches!(lookup_catcode(c), Some(Catcode::OTHER) | Some(Catcode::ACTIVE))
+      || matches!(lookup_catcode(c), None | Some(Catcode::OTHER | Catcode::ACTIVE))
       || is_set(&cs)
     {
       return Ok(());
@@ -336,10 +347,8 @@ LoadDefinitions!({
         if is_set(&oridef) {
           restore.push(oridef);
         }
-      } else if lookup_catcode(c) == Some(Catcode::ACTIVE) {
-        assign_catcode(c, Catcode::OTHER, Some(Scope::Local));
       } else {
-        report_not_a_shorthand(c)?;
+        switch_off(c)?;
       }
     }
     if !restore.is_empty() {
@@ -349,9 +358,12 @@ LoadDefinitions!({
   });
   DefPrimitive!("\\shorthandon{}", sub[(chars)] {
     for c in shorthand_chars(chars) {
+      // (off and on before the first French text, whose switch gives the character its meaning)
+      let was_off = lookup_bool(&shorthand_off_key(c));
+      assign_value(&shorthand_off_key(c), false, Some(Scope::Local));
       if lookup_meaning(&T_ACTIVE!(c)).is_some() {
         assign_catcode(c, Catcode::ACTIVE, Some(Scope::Local));
-      } else {
+      } else if !was_off {
         report_not_a_shorthand(c)?;
       }
     }

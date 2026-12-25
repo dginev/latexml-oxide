@@ -3,6 +3,7 @@ use std::collections::VecDeque;
 use super::{
   Alignment,
   cell::Cell,
+  halign::{Columns, ListRow},
   template::{self, Align, BorderSpec, Row},
 };
 use crate::{
@@ -648,6 +649,9 @@ pub fn normalize_prune_rows(alignment: &mut Alignment) -> Result<()> {
     }
   }
 
+  for (row, keep) in alignment.list_rows.iter_mut().zip(&keep) {
+    row.shown = *keep;
+  }
   // Collect kept rows
   let mut filtered = VecDeque::new();
   for (i, row) in rows.into_iter().enumerate() {
@@ -847,6 +851,9 @@ pub fn normalize_prune_columns(alignment: &mut Alignment) -> Result<()> {
 fn normalize_measure_rows(alignment: &mut Alignment) -> Result<()> {
   // Examines: rows' cached_height, cached_depth (per cell), padding, skips_after; row_glue
   // Sets: vertical_list, measured_rows, cached_height, cached_depth, y (per row)
+  if alignment.is_halign {
+    alignment.columns = Columns::of(&alignment.rows)?;
+  }
   let glue = alignment.row_glue;
   let font = lookup_font().unwrap_or_default();
   let skip = |d: &Dimension| VListItem::skip(d.value_of());
@@ -855,14 +862,25 @@ fn normalize_measure_rows(alignment: &mut Alignment) -> Result<()> {
   list.extend(alignment.leading_skips.iter().map(skip));
   let mut spans = Vec::with_capacity(alignment.rows.len());
   let mut measured = Vec::new();
-  for row in &alignment.rows {
+  let mut list_rows = Vec::new();
+  let (mut listed, mut source) = (0, 0);
+  for (i, row) in alignment.rows.iter().enumerate() {
     let start = list.len();
+    let mut width = alignment.columns.width();
     if row.is_pseudo() {
+      width = 0;
       for cell in row.get_columns() {
         if let Some(boxes) = &cell.boxes {
           let baselineskip = glue.interline.baselineskip;
           let mut lines = Vec::new();
-          font.vertical_items(&boxes.unlist(), baselineskip, false, &mut lines, &mut 0)?;
+          font.vertical_items(&boxes.unlist(), baselineskip, false, &mut lines, &mut width)?;
+          width = lines
+            .iter()
+            .fold(width, |widest, line| widest.max(line.width));
+          // (text no `\par` ended is no paragraph here: its natural width)
+          if boxes.unlist().iter().any(is_character) {
+            width = width.max(boxes.get_width(None)?.map_or(0, |width| width.value_of()));
+          }
           list.extend(lines.into_iter().map(|line| glue.with_skips(line)));
         }
       }
@@ -897,6 +915,11 @@ fn normalize_measure_rows(alignment: &mut Alignment) -> Result<()> {
     }
     spans.push(start..list.len());
     list.extend(row.skips_after.iter().map(skip));
+    if alignment.is_halign {
+      let end = alignment.source_ends.get(i).copied().unwrap_or(source);
+      list_rows.push(ListRow::of(row, list.len() - listed, end - source, width));
+      (listed, source) = (list.len(), end);
+    }
   }
   glue.close_frame(&mut list);
   let (tops, total) = vlist::stack(&list, || 0, 0);
@@ -913,6 +936,7 @@ fn normalize_measure_rows(alignment: &mut Alignment) -> Result<()> {
     row.cached_depth = Some(Dimension::new(d));
   }
   alignment.vertical_list = list;
+  alignment.list_rows = list_rows;
   alignment.measured_rows = measured;
   Ok(())
 }
@@ -981,33 +1005,12 @@ pub fn normalize_sum_sizes(alignment: &mut Alignment) -> Result<()> {
     x += width;
   }
   starts.push(x);
-  // Perl L610: vattach from $$self{properties}{attributes}{vattach}
-  // In Rust, xml_attributes holds what Perl calls properties.attributes
-  let vattach = alignment
-    .xml_attributes
-    .get("vattach")
-    .map_or(alignment.row_glue.vattach, String::as_str);
+  if alignment.is_halign {
+    x = alignment.columns.width();
+  }
   alignment.cached_width = Some(Dimension::new(x));
-  // Perl L622-623: math axis approximation
-  let axis = alignment
-    .row_glue
-    .axis
-    .unwrap_or_else(|| lookup_font().unwrap_or_default().math_axis());
-  let list = &alignment.vertical_list;
-  let (_, total) = vlist::stack(list, || 0, 0);
-  let (h, d) = alignment.row_glue.attach(vattach, axis, list, total);
-  alignment.cached_height = Some(Dimension::new(h));
-  alignment.cached_depth = Some(Dimension::new(d));
   alignment.column_widths = content.iter().map(|v| Dimension::new(*v)).collect();
-  let kept = |size: fn(&Row) -> Option<Dimension>| {
-    alignment
-      .rows
-      .iter()
-      .map(|row| size(row).unwrap_or_default())
-      .collect()
-  };
-  let (heights, depths) = (kept(|row| row.cached_height), kept(|row| row.cached_depth));
-  (alignment.row_heights, alignment.row_depths) = (heights, depths);
+  attach_rows(alignment);
 
   for row in &mut alignment.rows {
     row.x = Some(Dimension::new(first_left));
@@ -1031,6 +1034,48 @@ pub fn normalize_sum_sizes(alignment: &mut Alignment) -> Result<()> {
   }
 
   Ok(())
+}
+
+/// A character, or text, that stands loose on its list.
+fn is_character(item: &Digested) -> bool {
+  matches!(item.data(), DigestedData::TBox(_))
+    && !item.get_property_bool("isEmpty")
+    && !item.get_property_bool("isSpace")
+    && !item.get_property_bool("isPenalty")
+}
+
+/// Sets the size of the box the rows on the alignment's vertical list make (its width where an `\halign` made it), and
+/// the heights and depths of its kept rows.
+pub(super) fn attach_rows(alignment: &mut Alignment) {
+  // Perl L610: vattach from $$self{properties}{attributes}{vattach}
+  // In Rust, xml_attributes holds what Perl calls properties.attributes
+  let vattach = alignment
+    .xml_attributes
+    .get("vattach")
+    .map_or(alignment.row_glue.vattach, String::as_str);
+  // Perl L622-623: math axis approximation
+  let axis = alignment
+    .row_glue
+    .axis
+    .unwrap_or_else(|| lookup_font().unwrap_or_default().math_axis());
+  let list = &alignment.vertical_list;
+  let (_, total) = vlist::stack(list, || 0, 0);
+  let (h, d) = alignment.row_glue.attach(vattach, axis, list, total);
+  alignment.cached_height = Some(Dimension::new(h));
+  alignment.cached_depth = Some(Dimension::new(d));
+  if alignment.is_halign {
+    let width = alignment.list_rows.iter().map(|row| row.width).max();
+    alignment.cached_width = Some(Dimension::new(width.unwrap_or(0)));
+  }
+  let kept = |size: fn(&Row) -> Option<Dimension>| {
+    alignment
+      .rows
+      .iter()
+      .map(|row| size(row).unwrap_or_default())
+      .collect()
+  };
+  let (heights, depths) = (kept(|row| row.cached_height), kept(|row| row.cached_depth));
+  (alignment.row_heights, alignment.row_depths) = (heights, depths);
 }
 
 /// Does `boxes` hold a box an alignment preserves (`alignmentPreserve`: a `\label`) at any depth — in a list, a

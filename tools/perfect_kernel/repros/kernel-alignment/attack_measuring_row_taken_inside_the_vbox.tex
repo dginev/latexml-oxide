@@ -1,0 +1,23 @@
+% mechanism: longtable's way (longtable.sty `\LT@start`/`\endlongtable`; copies aalongtable.sty:164, pulongtable.sty:252): the
+%   last row is empty and only measures the columns; `\lastbox` right after the `\halign`, in the same list, takes it away and
+%   the table is printed without it. Ours takes the whole table, and its text is lost without a message.
+% witness: 1403.3232
+% shape of: 1403.3232 1501.03461
+% oracle:  pdflatex 0 `!`: "Saved 70.0pt, 0.0pt." and the two rows
+% engines: rust MAIN1473 0 errors: "Saved 60.88902pt, 12.94444pt.", no table
+% expect:  0 errors; the measuring row is taken, the two rows stay
+% status:  GREEN (LASTBOX); RED on MAIN1473
+% row:     errors 0
+% row:     has `Saved 70.0pt, 0.0pt.`
+% row:     count 1 `alpha`
+% row:     count 1 `delta`
+\documentclass{article}
+\begin{document}
+\setbox0\vbox{\halign{#\hfil&\quad#\hfil\cr alpha&bravo\cr charly&delta\cr
+  \omit\hskip30pt&\omit\hskip40pt\cr}\global\setbox1\lastbox}
+Saved \the\wd1, \the\ht1.
+
+\noindent\box0
+
+After.
+\end{document}

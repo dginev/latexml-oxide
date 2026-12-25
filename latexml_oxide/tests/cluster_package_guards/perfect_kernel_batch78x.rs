@@ -411,7 +411,7 @@ fn a_subfloat_states_no_width() {
     ["<break class=\"ltx_break\"/>"],
     "{xml}"
   );
-  // (each set at the width of its one graphic, `sole_graphic_width`; on TeX's page a `4.5cm` states its share of the
+  // (each set at the width of its body, `note_unsized_sub_float`; on TeX's page a `4.5cm` states its share of the
   // 247pt column, 0.518, as `0.23\textwidth` of the 504pt line: D4LINEPAGE2, pdflatex's registers)
   for (float, n, label, share) in [
     (1, 1, "a", "0.23"),

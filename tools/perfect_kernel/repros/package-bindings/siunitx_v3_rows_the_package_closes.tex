@@ -1,0 +1,23 @@
+% mechanism: siunitx's own code under the semantic layer: free-standing units, a unit named by a control symbol, a unit behind another
+%   command, a range with an exponent, rounding to figures, `\cancel` with no cancel package (siunitx's `\ERROR`, once)
+% witness: 2305.00635 (`\DeclareSIUnit{\%}{\percent}`), 2304.09409 (0.550), 2608.25790 (`\numrange{60}{5e4}`)
+% oracle:  pdflatex TL 2025: "m", "60 %", "60 to 5 × 10^4", "0.550"; 1 `!` for `\myv` (the unit dropped), 2 for `\cancel`
+% engines: rust MAIN1556: 0 errors, no `\metre`, "605 × 10^4", the metre cancelled
+% status:  GREEN (SIURAW)
+% requires: siunitx.sty texlive>=2024
+% row:     errors 1
+% row:     warnings 0
+% row:     count 1 `text="meter"`
+% row:     has `text="60 * percent"`
+% row:     has `text="1 * ovu"`
+% row:     has `text="range@(60, 5 * power@(10, 4))"`
+% row:     has `text="0.550"`
+\documentclass{article}
+\usepackage[free-standing-units]{siunitx}
+\DeclareSIUnit{\%}{\percent}
+\newcommand\myv[1][\metre]{#1}
+\DeclareSIUnit\ovu{\myv}
+\begin{document}
+Length 5\,\metre{} \SI{60}{\%} \SI{1}{\ovu} \numrange{60}{5e4} \num[round-mode=figures,round-precision=3]{0.550}
+\SI{1}{\per\cancel\metre}
+\end{document}

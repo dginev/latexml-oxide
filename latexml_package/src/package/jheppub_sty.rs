@@ -180,7 +180,7 @@ pub fn jhep_contact_markup() -> Result<()> {
   // else to the author block (`\lx@add@contact@placed[owner=sequence]`, `sequenced_contact_labels`). An
   // `\emailAdd{a@x, b@y}` list is an address each (2406.03543, 2505.23122; jinstpub 2211.05026, 2409.03065,
   // 2112.00370). The family's rule: jcappub and jinstpub take it with this binding.
-  DefMacro!("\\emailAdd Semiverbatim", "\\lx@add@contact@list{\\lx@jhep@email}{#1}");
+  DefMacro!("\\emailAdd Semiverbatim:typeset", "\\lx@add@contact@list{\\lx@jhep@email}{#1}");
   DefMacro!("\\lx@jhep@email{}", "\\lx@add@contact@placed[role=email,owner=sequence]{}{\\lx@address@urlfont{#1}}");
   DefMacro!("\\dedicated{}", "\\lx@add@pubnote[role=dedication,name={}]{#1}");
   Ok(())

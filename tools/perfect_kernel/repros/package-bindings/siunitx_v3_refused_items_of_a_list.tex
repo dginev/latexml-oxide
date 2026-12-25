@@ -1,0 +1,20 @@
+% mechanism: a quotient or a product as an item of a list, a range or a product is one refused number: siunitx's Error, printed as written; the other
+%   items stay
+% witness: synthetic
+% oracle:  pdflatex TL 2025: 1 "Invalid number" for each such item (6), the others print
+% engines: rust SIURAWr1: 8 errors for each formula, all of them empty; MAIN1556: read as version 2 does, no error
+% status:  GREEN (SIURAW)
+% requires: siunitx.sty texlive>=2024
+% row:     errors 6
+% row:     warnings 0
+% row:     has `text="list@(1 / 2, 3)"`
+% row:     has `text="range@((1 / 2) * meter, 2 * meter)"`
+% row:     has `text="list@((1 * x * 2) * meter, (3 * x * 4) * meter)"`
+% row:     has `text="list@(1, 1 / 2, 3) * meter"`
+% row:     has `text="((1 / 2) * meter) * (3 * meter)"`
+% row:     has `text="1 / 2"`
+\documentclass{article}
+\usepackage{siunitx}
+\begin{document}
+\numlist{1/2;3} \SIrange{1/2}{2}{\metre} \SIlist{1x2;3x4}{\metre} \SIlist[list-units=single]{1;1/2;3}{\metre} \SI{1/2 x 3}{\metre} \num{1/2}
+\end{document}

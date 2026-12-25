@@ -22,8 +22,9 @@ pub use latexml_core::{
   Core,
   TexMode,
   alignment::{
-    Alignment, AlignmentConfig,
+    Alignment, AlignmentConfig, TAKEN_AS_BOX,
     cell::Cell,
+    join_rows, split_rows,
     template::{
       Align, NUMBER_ROW_PROPERTY, PRUNED_LAST_ROW_PROPERTY, PRUNED_NUMBER_ROW_PROPERTY,
       TAGGED_ROW_ATTRIBUTE, Template,
@@ -242,6 +243,26 @@ pub fn def_primitive_noop(proto: &str) -> Result<()> {
   let (cs_tok, params) = parse_prototype(proto, true)?;
   def_primitive(cs_tok, params, None, PrimitiveOptions::default())?;
   Ok(())
+}
+
+/// A primitive that lists a mark: an empty box, as [`def_primitive_noop`]'s, but a node (tex.web §141 `mark_node`), so
+/// `\unskip` after it finds no glue.
+pub fn def_mark(proto: &str) -> Result<()> {
+  let (cs, params) = parse_prototype(proto, true)?;
+  let body = move |args: Vec<ArgWrap>| -> Result<Vec<Digested>> {
+    let args = args.iter().map(|arg| arg.revert().map(Some));
+    let source = build_invocation(cs, args.collect::<Result<_>>()?)?;
+    let props = stored_map!("isEmpty" => true, "isWhatsit" => true, "isMark" => true);
+    Ok(vec![Digested::from(Tbox::new(
+      pin!(""),
+      None,
+      None,
+      source,
+      props,
+    ))])
+  };
+  let body = PrimitiveBody::Closure(Rc::new(body));
+  def_primitive(cs, params, Some(body), PrimitiveOptions::default())
 }
 
 /// DEP-17 `DefMath!("\\cs", "char"[, role => "X"[, meaning => "Y"]])`

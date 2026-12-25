@@ -1,0 +1,20 @@
+% mechanism: outside a unit a unit command is `\ERROR` in version 3 (siunitx.sty:8369); inside a literal unit version 2 printed it
+% witness: 2007.14701 (`\DeclareSIUnit{\ifb}{\femto\barn^{-1}}`), 1802.05913 (`(GeV/\clight)^{2}`)
+% oracle:  siunitx-v2.sty ([=v2]) 0 errors: "36 fb−1", "1 (GeV/c)2"
+% engines: rust MAIN1556: 0 errors, 0 warnings
+% status:  GREEN (SIURAW)
+% requires: siunitx.sty texlive>=2024
+% row:     errors 0
+% row:     warnings 0
+% row:     has `text="36 * ifb"`
+% row:     has `text="1 * GeVcsq"`
+% row:     has `text="2 * (micro * m)"`
+% row:     has `text="km / s"`
+\documentclass{article}
+\usepackage{siunitx}
+\DeclareSIUnit{\ifb}{\femto\barn^{-1}}
+\DeclareSIUnit\clight{\text{\ensuremath{c}}}
+\DeclareSIUnit\GeVcsq{(GeV/\clight)^{2}}
+\begin{document}
+A \SI{36}{\ifb} B \SI{1}{\GeVcsq} C \SI{2}{\micro m} D \si{\kilo\metre/\second}
+\end{document}

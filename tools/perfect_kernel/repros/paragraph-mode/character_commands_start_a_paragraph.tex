@@ -1,0 +1,20 @@
+% mechanism: a `\chardef` token, `\char` and `\ldots` start a paragraph (tex.web §1090; Perl CharDef.pm:64 `enterHorizontal`);
+%          ours printed the character in vertical mode, so `\ifhmode` after it was false
+% witness: 1403.1171 (`{\ldots}; but we differ` in French: no space before the `;`)
+% oracle:  pdflatex 0 `!`: "HHHHHHHHH", then V for the empty box `\null`
+% engines: Perl "HHHHVHHVV" (`\_`, `\ldots`, `\ding`: KNOWN_PERL_ERRORS #1649); rust MAIN1563 "VVVVVVVVV"
+% expect:  H after each character command, V after `\null`
+% status:  RED (MAIN1563) -> GREEN (FRENCHOFF)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `modes HHHHHHHHH-V.`
+% requires: pifont.sty
+\documentclass{article}
+\usepackage{pifont}
+\newcommand\modes{}
+\newcommand\after[1]{\par #1\edef\modes{\modes\ifhmode H\else V\fi}\par}
+\begin{document}
+\after\&\after\%\after\#\after\$\after\_\after\i\after\j\after\ldots\after{\ding{51}}
+\edef\modes{\modes-}\after\null
+modes \modes.
+\end{document}

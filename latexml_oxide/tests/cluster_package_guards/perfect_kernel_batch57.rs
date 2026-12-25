@@ -342,6 +342,9 @@ fn declared_caption_option_runs_its_code() {
 /// `[\$]` was taken for the unit. Repro singletons/siunitx_si_reads_its_pre_unit.
 #[test]
 fn siunitx_si_reads_its_pre_unit() {
+  if !super::perfect_kernel_batchsiuraw::siunitx_is_read_itself() {
+    return;
+  }
   let (stderr, xml) = convert_with(
     include_str!(
       "../../../tools/perfect_kernel/repros/singletons/siunitx_si_reads_its_pre_unit.tex"
@@ -351,7 +354,7 @@ fn siunitx_si_reads_its_pre_unit() {
   assert_eq!(error_count(&stderr), 0, "{stderr}");
   assert_eq!(warning_count(&stderr), 0, "{stderr}");
   for math in [
-    r##"<Math mode="inline" tex="\textdollar 10\text{\,}{\mathrm{kg}}^{-1}" text="$ * (10 * power@(kilogram, - 1))" xml:id="p1.m1"><XMath><XMApp><XMTok meaning="times" role="MULOP">⁢</XMTok><XMTok role="UNKNOWN">$</XMTok><XMApp><XMText meaning="times" role="MULOP" xml:id="p1.m1.1"> </XMText><XMTok meaning="10" role="NUMBER">10</XMTok><XMApp xml:id="p1.m1.3"><XMTok meaning="power" role="SUPERSCRIPTOP" scriptpos="post1"/><XMTok class="ltx_unit" meaning="kilogram" role="ID">kg</XMTok><XMApp><XMTok fontsize="70%" meaning="minus" role="ADDOP">-</XMTok><XMTok fontsize="70%" meaning="1" role="NUMBER">1</XMTok></XMApp></XMApp></XMApp></XMApp></XMath></Math>"##,
+    r##"<Math mode="inline" tex="\mathrm{\mathdollar}10\text{\,}{\mathrm{kg}}^{-1}" text="$ * (10 * power@(kilogram, - 1))" xml:id="p1.m1"><XMath><XMApp><XMTok meaning="times" role="MULOP">⁢</XMTok><XMTok role="UNKNOWN">$</XMTok><XMApp><XMText meaning="times" role="MULOP" xml:id="p1.m1.1"> </XMText><XMTok meaning="10" role="NUMBER">10</XMTok><XMApp xml:id="p1.m1.3"><XMTok meaning="power" role="SUPERSCRIPTOP" scriptpos="post1"/><XMTok class="ltx_unit" meaning="kilogram" role="ID">kg</XMTok><XMApp><XMTok fontsize="70%" meaning="minus" role="ADDOP">-</XMTok><XMTok fontsize="70%" meaning="1" role="NUMBER">1</XMTok></XMApp></XMApp></XMApp></XMApp></XMath></Math>"##,
     r##"<Math mode="inline" tex="5\text{\,}\mathrm{m}" text="5 * meter" xml:id="p1.m2"><XMath><XMApp><XMText meaning="times" role="MULOP" xml:id="p1.m2.1"> </XMText><XMTok meaning="5" role="NUMBER">5</XMTok><XMTok class="ltx_unit" meaning="meter" role="ID">m</XMTok></XMApp></XMath></Math>"##,
   ] {
     let id = math

@@ -51,7 +51,7 @@ pub(crate) fn compositio_family_class(name: &str) -> Result<()> {
     "\\curraddr[]{}",
     "\\lx@add@contact[role=current_address,name={\\textit{Current address:}\\ }]{#2}"
   );
-  DefMacro!("\\email[] Semiverbatim", "\\lx@add@email{#2}");
+  DefMacro!("\\email[] Semiverbatim:typeset", "\\lx@add@email{#2}");
   // jcm.cls:157 `\homepage{url}{text}` (`\href{#1}{\tt #2}`); hha.cls:133 `\homepage{url}`
   if homepage_args == 2 {
     DefMacro!(

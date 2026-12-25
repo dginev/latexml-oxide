@@ -18,7 +18,7 @@ LoadDefinitions!({
   // Perl TeX_Marks.pool.ltxml L30-34 reads a `{}` argument; the text is
   // tex.web §1101 `scan_toks(false, true)`, its `{` found and its text read
   // expanding, as `\message`'s is.
-  DefPrimitive!("\\mark XGeneralText", None);
+  def_mark("\\mark XGeneralText")?;
   DefMacro!(T_CS!("\\topmark"), None, Tokens!());
   DefMacro!(T_CS!("\\botmark"), None, Tokens!());
   DefMacro!(T_CS!("\\firstmark"), None, Tokens!());

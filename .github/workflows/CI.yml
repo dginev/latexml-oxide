@@ -742,6 +742,27 @@ jobs:
           if [ "${CARGO_LOCKED:-0}" = "1" ]; then locked=(--locked); fi
           cargo nextest run ${locked[@]+"${locked[@]}"} --cargo-profile ci --profile ci --workspace --partition hash:${{ matrix.shard }}/8
 
+      # The page as a reader sees it, in Chrome (on the runner's image) and in Firefox (the build that the locked
+      # Playwright names). One shard runs them all; elsewhere the tests skip, visibly, without node_modules.
+      - name: browser toolchain
+        if: ${{ matrix.shard == 1 }}
+        timeout-minutes: 10
+        working-directory: latexml_oxide/tests/browser
+        run: |
+          npm ci --ignore-scripts --no-audit --no-fund
+          npx playwright-core install firefox
+          node -e "console.log('LATEXML_FIREFOX=' + require('playwright-core').firefox.executablePath())" >> "$GITHUB_ENV"
+
+      - name: browser tests
+        if: ${{ matrix.shard == 1 }}
+        env:
+          # A missing node, Chrome or Playwright fails these tests instead of skipping them.
+          LATEXML_BROWSER_TESTS: "1"
+        run: |
+          locked=()
+          if [ "${CARGO_LOCKED:-0}" = "1" ]; then locked=(--locked); fi
+          cargo nextest run ${locked[@]+"${locked[@]}"} --cargo-profile ci --profile ci -p latexml -E 'test(/^browser_render/)'
+
       - name: skipped tests (requirements not met)
         # `check_requirements` skips (Perl's check_requirements); no log = none skipped.
         if: always()

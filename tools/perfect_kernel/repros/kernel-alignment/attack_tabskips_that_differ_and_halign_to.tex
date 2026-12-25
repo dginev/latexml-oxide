@@ -1,0 +1,22 @@
+% mechanism: `\tabskip` may change after every column (TeXbook p. 237; tex.web §777-§779, §795): the glue before column 1, between
+%   two columns and after the last one are three values, not one repeated. `\halign to` sets the width (§800-§801).
+%   A rule "add one more `\tabskip`" passes halign_width_counts_every_tabskip and fails here.
+% witness: hep-ph9404338 (`\halign to380pt{…\tabskip=1.em plus2.0em& …`)
+% shape of: hep-ph9404338 hep-ph9205211 astro-ph9308010 astro-ph9308042 hep-th9402048
+% oracle:  pdflatex 0 `!`: "Width 29.5556pt; 1.0pt, 5.0pt, 3.0pt. To 100.0pt."
+% engines: rust MAIN1473 0 errors: "Width 33.0556pt; 0.0pt, 0.0pt, 0.0pt. To 33.0556pt."
+% expect:  0 errors; TeX's widths and its three glues
+% status:  GREEN (LASTBOX); RED on MAIN1473
+% row:     errors 0
+% row:     has `Width 29.5556pt; 1.0pt, 5.0pt, 3.0pt.`
+% row:     has `To 100.0pt.`
+\documentclass{article}
+\begin{document}
+\setbox0\vbox{\tabskip=1pt\halign{#\tabskip=5pt&#\tabskip=3pt\cr ab&cd\cr}}
+\setbox1\vbox{\unvcopy0\global\setbox2\lastbox}
+\setbox3\hbox{\unhbox2\global\skip3\lastskip\unskip\setbox4\lastbox
+  \global\skip4\lastskip\unskip\setbox4\lastbox\global\skip5\lastskip}
+Width \the\wd0; \the\skip5, \the\skip4, \the\skip3.
+\setbox0\vbox{\tabskip=1pt\halign to 100pt{#\tabskip=5pt plus 1fil&#\tabskip=3pt\cr ab&cd\cr}}
+To \the\wd0.
+\end{document}

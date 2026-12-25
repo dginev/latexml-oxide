@@ -1,0 +1,15 @@
+% witness: 0805.0686 (DIAGLASTBOX; Taylor's diagrams.sty takes a row apart so)
+% oracle:  pdflatex 0 `!`: "Boxes 2. Cells 2, 2."
+% engines: rust MAIN1453 0 errors: "Boxes 2. Cells 1, 1."; perl 0 errors: "Boxes 1. Cells 1, 1."
+% expect:  0 errors; a row unboxed by `\unhcopy` and by `\unhbox` gives its cells, as an hbox of boxes does
+% status:  GREEN (LASTBOX); RED on MAIN1453
+% row:     errors 0
+% row:     has `Boxes 2. Cells 2, 2.`
+\documentclass{article}
+\newcount\n
+\def\cells#1{\global\n=0 \setbox5\hbox{#1\loop\unskip\setbox1\lastbox\ifhbox1 \global\advance\n1 \repeat}\the\n}
+\begin{document}
+\setbox0\hbox{\hbox{a}\hbox{b}}
+\setbox3\vbox{\halign{\hfil$#$\hfil&&\hfil$#$\hfil\cr a&b\cr c&d\cr}\global\setbox4\lastbox}
+Boxes \cells{\unhbox0}. Cells \cells{\unhcopy4}, \cells{\unhbox4}.
+\end{document}

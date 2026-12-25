@@ -918,8 +918,8 @@ pub(crate) fn load() -> Result<()> {
   // deferred to the page builder) stays a no-op. Beyond Perl (:997, a no-op).
   DefMacro!("\\pagestyle{}", "\\@ifundefined{ps@#1}{}{\\@nameuse{ps@#1}}");
   def_macro_noop("\\thispagestyle{}")?;
-  def_primitive_noop("\\markright{}")?;
-  def_primitive_noop("\\markboth{}{}")?;
+  def_mark("\\markright{}")?;
+  def_mark("\\markboth{}{}")?;
   def_primitive_noop("\\leftmark")?;
   def_primitive_noop("\\rightmark")?;
   // latex.ltx:14893-14895: the page counter restarts at 1 and `\thepage` prints it in the style

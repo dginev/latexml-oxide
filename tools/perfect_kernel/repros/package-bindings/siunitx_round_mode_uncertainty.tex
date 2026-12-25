@@ -1,0 +1,23 @@
+% `round-mode=uncertainty` rounds the uncertainty to `round-precision` figures and the value to its last place (siunitx.sty:1881-2020); the key
+% `uncertainty-round-direction` (:2932) is unknown here. `drop-uncertainty` leaves a plain number, which `places` then rounds (:990).
+% witness: 2304.09409 (the option); values synthetic
+% oracle:  pdflatex 0 errors: "12.35(7)", "1.2(1)", "120(10)", "1.235(68)", "12.35"
+% engines: rust MAIN1455: 0 errors, 1 warning (unknown key 'uncertainty-round-direction'), every number unrounded
+% expect:  0 errors, 0 warnings; pdflatex's digits, one row per rule, in the order of the document
+% status:  GREEN (SIURAW)
+% requires: siunitx.sty texlive>=2024
+% row:     errors 0
+% row:     warnings 0
+% row:     count 1 `tex="12.35(7)"`
+% row:     count 1 `tex="1.2(1)"`
+% row:     count 1 `tex="120(10)"`
+% row:     count 1 `tex="1.235(68)"`
+% row:     count 1 `tex="12.35"`
+\documentclass{article}
+\usepackage{siunitx}
+\sisetup{round-mode=uncertainty,round-precision=1}
+\begin{document}
+\num{12.345(67)} \num{1.234 \pm 0.096} \num{123.45(960)}
+\num[round-precision=2,uncertainty-round-direction=up]{1.2345(671)}
+\num[round-mode=places,round-precision=2,drop-uncertainty]{12.345(67)}
+\end{document}

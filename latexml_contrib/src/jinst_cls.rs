@@ -65,7 +65,7 @@ pub(crate) fn jhep_family_class(name: &str) -> Result<()> {
     "\\keywords{}",
     "\\lx@add@keywords[name={\\keywordsname~}]{#1}\\global\\csname @keywordstrue\\endcsname"
   );
-  DefMacro!("\\email Semiverbatim", "\\lx@add@email{#1}");
+  DefMacro!("\\email Semiverbatim:typeset", "\\lx@add@email{#1}");
   // The frontmatter is made where the class typesets its title page: `\auto@maketitle` then kills the commands that
   // page has used (`\global\let\email\@gobble`, `\thanks`, `\author`, …), which the queued `\author` blocks,
   // digested any later, still need.

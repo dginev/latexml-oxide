@@ -1,0 +1,28 @@
+% mechanism: as shorthand_in_a_key_in_an_argument_french, for hyperref's anchors and addresses and a graphic's file name, which
+%   `\includegraphics` passes on through macro arguments: "fig :a" was no file, and the picture was lost.
+% witness: 2301.09118, 0912.5413 (69 citations with a colon)
+% oracle:  pdflatex 0 `!` (with a file fig:a.png beside it): the addresses as written, "ici : oui"
+% engines: rust MAIN1563 0 errors, "LABEL:s_:x" and graphic="fig :a"; perl puts `\thinspace` into the addresses of a note
+% expect:  0 errors; keys, addresses and the file name as written; the text of a link keeps its French space
+% status:  GREEN (ACTIVEKEY)
+% row:     errors 0
+% row:     lacks `_:`
+% row:     count 3 `labelref="LABEL:s:x"`
+% row:     has `<ref labelref="LABEL:s:x">ici : oui</ref>`
+% row:     count 3 `graphic="fig:a"`
+% row:     has `href="http://a.org/x?b=1;c!"`
+% row:     has `<ref class="ltx_href" href="http://a.org/y?z">ici : oui</ref>`
+% row:     has `href="http://a.org/u;v"`
+% row:     has `<ref idref="a..b">la</ref>`
+% row:     has `<anchor xml:id="a..b">cible ; oui</anchor>`
+\documentclass{article}
+\usepackage[french]{babel}
+\usepackage{graphicx,hyperref}
+\newcommand\x[1]{#1}
+\begin{document}
+\newcommand\K{fig:a}
+\section{Un}\label{s:x}
+Note\footnote{Voir \url{http://a.org/x?b=1;c!} et \href{http://a.org/y?z}{ici : oui}.}
+\x{\hyperref[s:x]{ici : oui} \autoref{s:x} \nameref{s:x} \nolinkurl{http://a.org/u;v} \hyperlink{a:b}{la} \hypertarget{a:b}{cible ; oui}}
+\includegraphics{fig:a} \x{\includegraphics[width=1cm]{fig:a}} \includegraphics{\K}
+\end{document}

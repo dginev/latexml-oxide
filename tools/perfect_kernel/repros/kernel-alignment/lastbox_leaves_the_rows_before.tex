@@ -1,0 +1,15 @@
+% witness: 2110.03356 (LASTBOXROW; the other half: what stays on the list)
+% oracle:  pdflatex 0 `!`: "Rest:" alpha over bravo
+% engines: rust MAIN1453 0 errors: "Rest: .", empty; perl the same
+% expect:  0 errors; the alignment without its last row, one table of two rows
+% status:  GREEN (LASTBOX); RED on MAIN1453
+% row:     errors 0
+% row:     count 1 `alpha`
+% row:     count 1 `bravo`
+% row:     lacks `charly`
+\documentclass{article}
+\begin{document}
+\setbox0\vbox{\halign{#\cr alpha\cr bravo\cr charly\cr}}
+\setbox3\vbox{\unvbox0\setbox2\lastbox}
+Rest: \box3.
+\end{document}

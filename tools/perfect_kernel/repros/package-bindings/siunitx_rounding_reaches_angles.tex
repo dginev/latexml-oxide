@@ -1,0 +1,20 @@
+% witness: none known: 0 of the 124 unpacked papers set `round-mode` for the whole document and print `\ang`
+% shape of: 1706.08946 (`\ang{355}`, rounding only through its own \SI and \num wrappers), 2601.13302 (`\ang{;;1.98}`)
+% oracle: pdflatex 0 errors: 355.0 deg; 12.3 deg; 2.0 arcsec; 12.0 deg 30.0 arcmin (each part goes through the number code)
+% engines: MAIN1510: 0 errors, every part as typed
+% expect: the digits of pdflatex
+% status:  GREEN (SIURAW)
+% requires: siunitx.sty texlive>=2024
+% row: errors 0
+% row: warnings 0
+% row: count 1 `>355.0</XMTok>`
+% row: count 1 `>12.3</XMTok>`
+% row: count 1 `>2.0</XMTok>`
+% row: count 1 `>12.0</XMTok>`
+% row: count 1 `>30.0</XMTok>`
+\documentclass{article}
+\usepackage{siunitx}
+\sisetup{round-mode=places,round-precision=1}
+\begin{document}
+\ang{355}; \ang{12.345}; \ang{;;1.98}; \ang{12;30;}
+\end{document}

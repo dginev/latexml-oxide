@@ -1,0 +1,18 @@
+% witness: 2110.03356, 0805.0686 (LASTBOXROW; the cells of the taken row)
+% oracle:  pdflatex 0 `!`: the text of the row, and "foxtrot"
+% engines: rust MAIN1453 0 errors: "Last cell 112.83359pt, skip 0.0pt, cell before 0.0pt.", the cell is the whole table; perl the same
+% expect:  0 errors; the last cell, the `\tabskip` glue, the cell before
+% status:  GREEN (LASTBOX); RED on MAIN1453
+% row:     errors 0
+% row:     has `Last cell 39.7501pt, skip 5.0pt, cell before 34.19452pt.`
+% row:     count 1 `foxtrot`
+% row:     lacks `alpha`
+% row:     lacks `echo`
+\documentclass{article}
+\begin{document}
+\setbox0\vbox{\tabskip=5pt\halign{#&&\quad#\cr alpha&bravo&charly\cr delta&echo&foxtrot\cr}}
+\setbox3\vbox{\unvcopy0\global\setbox2\lastbox}
+\setbox4\hbox{\unhcopy2\unskip\global\setbox5\lastbox\global\skip3\lastskip\unskip\global\setbox6\lastbox}
+Last cell \the\wd5, skip \the\skip3, cell before \the\wd6.
+Cell: \box5.
+\end{document}

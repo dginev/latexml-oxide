@@ -1,0 +1,33 @@
+% `\nocite` puts an entry into the list and cites it nowhere, so "Cited by" names only the places that print a citation.
+% witness: 1908.11477, 2205.11481 (osajnl's `\cite` runs `\nocitefullrefs`, osajnl.cls:292: every entry named the paper's own title)
+% oracle:  pdflatex + bibtex 0 `!`; backref.sty notes a page for `\cite`, none for `\nocite`
+% engines: rust MAIN1565 "Cited by: §1, The paper itself." and "Cited by: The paper itself." for lamport; perl the same
+% expect:  the `% html:` lines (the .bib is read in post): each entry's whole text;
+%          guard 06_cluster_bibliography::broken_bib_fields_stay_in_their_entries
+% status:  GREEN (NOCITEBACK)
+% html:     errors 0
+% html:     warnings 0
+% html:     item 1 `Donald Knuth (1984) One. J. One. Cited by: §1.`
+% html:     item 2 `Leslie Lamport (1994) Two. J. Two.`
+% html:     item 3 `Michael Lesk (1979) Three. J. Three. Cited by: §3.`
+\begin{filecontents*}[overwrite]{bibnociteisnocitation.bib}
+@article{knuth, author={Donald Knuth}, title={One}, journal={J. One}, year={1984}}
+@article{lamport, author={Leslie Lamport}, title={Two}, journal={J. Two}, year={1994}}
+@article{lesk, author={Michael Lesk}, title={Three}, journal={J. Three}, year={1979}}
+\end{filecontents*}
+\documentclass{article}
+\title{The paper itself}
+\begin{document}
+\maketitle
+\section{Alpha}
+See \cite{knuth}.\nocite{knuth}
+
+\section{Beta}
+Nothing printed here.\nocite{lamport,lesk}
+
+\section{Gamma}
+But here \nocite{lesk}\cite{lesk}.
+
+\bibliographystyle{plain}
+\bibliography{bibnociteisnocitation}
+\end{document}

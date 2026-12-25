@@ -46,7 +46,8 @@ fn run(case: &Path, name: &str, args: &[&str], envs: &[(&str, &Path)]) -> (Strin
 #[test]
 fn batchconfine2_a_confined_conversion_loads_only_the_operators_scripts() {
   let root = tempfile::tempdir().unwrap();
-  let case = root.path();
+  // (a script the source names by its path is told by the real folders; macOS's temporary folder stands behind a link)
+  let case = &root.path().canonicalize().unwrap();
   let script = |word: &str| format!("DefMacro(\"\\\\probe\", \"{word}\");\n");
   let style = "\\ProvidesPackage{probe}\\newcommand\\probe{STYLE}\n";
   let main = repro!("confined_script_beside_source");
@@ -274,7 +275,8 @@ fn batchconfine2_a_script_that_is_a_link_out_is_passed_over() {
 #[test]
 fn batchconfine2_a_script_named_outside_is_passed_over() {
   let root = tempfile::tempdir().unwrap();
-  let case = root.path();
+  // (the Warning names the real path; macOS's temporary folder stands behind a link)
+  let case = &root.path().canonicalize().unwrap();
   let main = repro!("confined_script_that_is_a_link");
   let script = "DefMacro(\"\\\\probe\", \"FAR\");\n";
   write(case.join("far/only.sty.rhai"), script);
