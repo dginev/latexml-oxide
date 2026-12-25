@@ -1,0 +1,22 @@
+% witness: shape of 1411.5881 (`\noindent` opens the second row of images in `{center}`)
+% oracle:  pdflatex 0 errors
+% engines: rust MAIN1558: three images and no row in an `ltx:block`; FIGROWSr9: one row, `panelcols="3"` (the line end is kept on the `ltx:para` and goes with it)
+% expect:  two images, then one below them: `panelcols="2"`, as without the `\noindent`s
+% status:  FIXED (RED on MAIN1576)
+% requires: graphicx.sty example-image-a.pdf
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     has `panelcols="2"`
+% row:     lacks `panelcols="3"`
+\documentclass{article}
+\usepackage{graphicx}
+\begin{document}
+\newcommand\I{\includegraphics[width=2cm]{example-image-a}}
+\begin{figure}
+\begin{center}
+\noindent \I\I
+
+\noindent \I
+\end{center}
+\end{figure}
+\end{document}

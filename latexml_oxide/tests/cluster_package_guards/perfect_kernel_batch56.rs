@@ -9358,11 +9358,13 @@ fn ascmac_screen_inside_a_figure_is_a_block() {
     ),
     "the screen is a framed figure panel:\n{figure}"
   );
-  // The title is the FIRST child of the box content, before the body text
-  // (`insert_block` returns the content `<p>`; the note is prepended there).
-  assert!(
-    xml.contains("<p><note role=\"itembox-title\">Note title</note>Boxed note body.</p>"),
-    "the itembox title precedes its body inside the box:\n{xml}"
+  // The title, a box of its own on the frame (tascmac.sty:156-181), is the first piece of the framed box.
+  latexml::util::test::assert_element(
+    &xml,
+    "logical-block",
+    &["class=\"ltx_ascmac_itembox\""],
+    "<logical-block class=\"ltx_ascmac_itembox\" framed=\"rectangle\"><note role=\"itembox-title\">Note title</note>\
+       <para xml:id=\"p1\"><p>Boxed note body.</p></para></logical-block>",
   );
 }
 

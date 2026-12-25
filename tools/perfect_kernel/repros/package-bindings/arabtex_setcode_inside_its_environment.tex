@@ -1,0 +1,30 @@
+% `\setcode{utf8}` inside `{arabtext}`, before a font switch and a `{center}`: what follows is read in the new code.
+% witness: 2312.08032 (1,001 errors and a Fatal)
+% oracle:  pdflatex 0 errors
+% engines: rust MAIN1576: 5 errors, the words lost (the scanner reads LAE's active letters)
+% expect:  each word in logical order, the bold one large, in `{RLtext}` and a wrapper of `\arabtext` too
+% status:  FIXED (RED on MAIN1576)
+% requires: arabtex.sty
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     warnings 1
+% row:     has `<text font="bold" fontsize="120%"`
+% row:     count 1 `ملخص`
+% row:     count 3 `مرحبا`
+\documentclass{article}
+\usepackage{arabtex}
+\usepackage{utf8}
+\usepackage[LAE,T1]{fontenc}
+\newenvironment{wa}{\arabtext}{\endarabtext}
+\begin{document}
+\begin{arabtext}
+\setcode{utf8}
+\textbf{\large ملخص}
+
+مرحبا
+\end{arabtext}
+
+\begin{RLtext}\setcode{utf8} مرحبا\end{RLtext}
+
+\begin{wa}\setcode{utf8} مرحبا\end{wa}
+\end{document}

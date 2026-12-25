@@ -27,7 +27,7 @@ pub(super) fn is_v_attached(node: &Node) -> bool {
 /// demoting the Para.class descendants in place. Every direct `<ltx:logical-block>`/
 /// `<ltx:sectional-block>` child is renamed to `<ltx:block>` — KEEPING its attributes (a
 /// minipage's `width`, alignment, …) — and every direct `<ltx:para>` child is unwrapped
-/// (its Block.model children float up, already valid in a block; a `<para>` never
+/// ([`unwrap_para`]; its Block.model children float up, already valid in a block; a `<para>` never
 /// directly holds Para.class, so no pre-demotion is needed). Other children (a `<p>`,
 /// `<tabular>`, `<itemize>`, a nested `<block>`, …) are valid there and left untouched,
 /// so paragraphs inside a still-valid Para.model container (an `<item>`) are never
@@ -82,11 +82,12 @@ pub(super) fn demote_para_class_content(document: &mut Document, node: &Node) ->
         demote_para_class_content(document, &child)?; // fix content while child still allows Para.class
         document.rename_node(child, "ltx:block", true)?; // THEN rename (content now Block.class-valid)
       },
-      2 => document.unwrap_nodes(child)?,
+      2 => unwrap_para(document, child)?,
       _ => {},
     }
   }
-  Ok(())
+  // (a line end a paragraph stood after is one between the pieces it held)
+  crate::latex_constructs::settle_box_lines(document, node, Some(pin_static("ltx:block")))
 }
 
 /// A sectioning unit, read from the schema: admitted by `ltx:sectional-block` (model

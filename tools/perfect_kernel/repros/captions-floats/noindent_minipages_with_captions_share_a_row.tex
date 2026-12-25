@@ -1,0 +1,29 @@
+% Two captioned minipages that `\noindent` opens in a figure's `{center}`, and an image after a `\vskip`: rows of the figure.
+% witness: shape of 1707.01786 (`\begin{center}\noindent\begin{minipage}`)
+% oracle:  pdflatex 0 errors; the minipages side by side, then one image, then two below it
+% engines: rust MAIN1576: an empty `ltx:para` and an `ltx:inline-logical-block` round the minipages, no row; the three images one row
+% expect:  the same rows as without the `\noindent`
+% status:  FIXED (RED on MAIN1576)
+% requires: graphicx.sty example-image-a.pdf
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     count 2 `panelcols="2"`
+% row:     lacks `<inline-logical-block`
+% row:     lacks `panelcols="3"`
+\documentclass{article}
+\usepackage{graphicx}
+\newcommand\I{\includegraphics[width=2cm]{example-image-a}}
+\begin{document}
+\begin{figure}
+\begin{center}
+\noindent\begin{minipage}{4cm}\centering\I\caption{A}\end{minipage}\begin{minipage}{4cm}\centering\I\caption{B}\end{minipage}
+\end{center}
+\end{figure}
+\begin{figure}
+\begin{center}
+\noindent\I
+\vskip 5pt
+\noindent\I\I
+\end{center}
+\end{figure}
+\end{document}

@@ -1,0 +1,26 @@
+% `{center}` and `{flushright}` align a line `\noindent` opens in a figure as they do in a quotation, a caption after it or not.
+% witness: shape of 2308.02720 Fig. 4
+% oracle:  pdflatex 0 errors
+% engines: rust MAIN1576: the figures' "Aa" and "X" lose the alignment, 0 errors; Perl keeps it on the `ltx:para`
+% expect:  the figure holds the two aligned lines as panels, no box round them, as without the `\noindent`
+% status:  FIXED (RED on MAIN1576)
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     count 3 `<p align="center"`
+% row:     count 1 `<p align="right"`
+% row:     count 1 `<para align="right"`
+% row:     lacks `<block`
+\documentclass{article}
+\begin{document}
+\begin{figure}
+\begin{center}
+\noindent Aa
+
+Bb
+\end{center}
+\caption{C}
+\end{figure}
+\begin{figure}\begin{flushright}\noindent X\end{flushright}\end{figure}
+\begin{figure}\begin{center}\noindent Y\end{center}\end{figure}
+\begin{quote}\begin{flushright}\noindent Z\end{flushright}\end{quote}
+\end{document}

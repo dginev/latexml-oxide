@@ -1820,6 +1820,7 @@ LoadDefinitions!({
     // tex/latex and tex/generic spell it so; Perl alike, KPE #254).
     let xtoken = read_box_operand()?;
     let mut rest = if let Some(xtoken) = xtoken {
+        let _stored = crate::tex_glue::StoredBox::begin();
         invoke_token(&xtoken)?
     } else { Vec::new() };
     let stuff = if !rest.is_empty() {
