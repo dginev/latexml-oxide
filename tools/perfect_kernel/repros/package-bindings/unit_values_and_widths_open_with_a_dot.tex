@@ -1,0 +1,16 @@
+% witness: none with a dot
+% shape of: 2209.09470 (`\unitfrac[2]{1}{2}`), 1605.05976 (`\unit[1204.2]{keV}`), hep-ex0502013 (`\unit[$8$]{ps}`)
+% oracle:  pdflatex 0 errors: "V .5 m/s", and a minipage half the text wide
+% engines: rust "V 5.m/s", a minipage 1725pt wide (5 times \textwidth), 2 Warnings
+% row:     errors 0
+% row:     warnings 0
+% row:     has `V .5 <Math`
+% row:     has `<inline-block class="ltx_minipage" vattach="middle" width="172.5pt">`
+% status:  GREEN (OPENBOX), red on MAIN1468 and MAIN1575
+\documentclass{article}
+\usepackage{units,hvfloat}
+\begin{document}
+V \unitfrac[.5]{m}{s} N
+
+\begin{hvFloatEnv}[.5\textwidth] hv \end{hvFloatEnv}
+\end{document}

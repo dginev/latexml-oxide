@@ -1,0 +1,11 @@
+% witness: 0710.0528 (20 Errors, 26 % of its words); 1405.7700, 0709.0987 (silent: "9em." and "9in." printed)
+% oracle:  latex.ltx \@iiiparbox tests `\ifx\relax#2`: a height `.4cm` is a height; pdflatex 0 errors, "A x B"
+% engines: rust "A 4cm.<inline-block" (0 errors), perl the same (latex_constructs.pool.ltxml:4755 `\ifx.#2.`)
+% row:     errors 0
+% row:     lacks `4cm`
+% row:     has `>A <inline-block class="ltx_parbox"`
+% status:  GREEN (OPENBOX), red on MAIN1456 and MAIN1575
+\documentclass{article}
+\begin{document}
+A \parbox[c][.4cm]{.7cm}{x} B
+\end{document}

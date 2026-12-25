@@ -1,0 +1,19 @@
+% witness: 2411.09223
+% shape of: 2306.05393 (29 uses: `\printpage[…, page = 3, name = …]` in a {subfigure}, the data elsewhere)
+% oracle:  pdflatex 0 errors: \printpage outside every environment prints the diagram (sseqmain.code.tex:405-408, an empty {sseqpage})
+% engines: rust an empty figure, 0 errors and 0 warnings: the diagram is lost in silence (`\printpage` is a no-op)
+% row:     errors 0
+% row:     warnings 1
+% row:     has `</tag>The second page.</caption>`
+% status:  GREEN (OPENBOX), red on MAIN1468 and MAIN1575
+\documentclass{article}
+\usepackage{spectralsequences}
+\begin{document}
+\begin{sseqdata}[name = ex, cohomological Serre grading]
+\class(0,0) \class(2,0)
+\end{sseqdata}
+\begin{figure}
+\printpage[name = ex, page = 2]
+\caption{The second page.}
+\end{figure}
+\end{document}

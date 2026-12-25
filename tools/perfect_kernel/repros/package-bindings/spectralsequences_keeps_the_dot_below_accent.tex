@@ -1,0 +1,12 @@
+% witness: found beside 2411.09223
+% oracle:  pdflatex prints o and a with a dot below: \d is the package's only inside its environments
+% engines: rust "e wo": both letters lost, 0 errors (the binding defines \d as a no-op of two arguments)
+% row:     errors 0
+% row:     lacks `>e wo`
+% row:     has `ọne ạtwo`
+% status:  GREEN (OPENBOX), red on MAIN1456 and MAIN1575
+\documentclass{article}
+\usepackage{spectralsequences}
+\begin{document}
+\d{o}ne \d{a}two
+\end{document}

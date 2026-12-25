@@ -17,6 +17,9 @@ use crate::{
 /// (latex_constructs.pool.ltxml:4896-4921).
 fn unitlength_pt() -> Result<f64> { Ok(unitlength_sp()? as f64 / UNITY_F64) }
 
+/// Set in a `{picture}`'s group, where `\frame` draws in the picture.
+const IN_PICTURE: &str = "lx@in@picture";
+
 /// Perl `picScale` (latex_constructs.pool.ltxml:4896-4921): `\unitlength` times
 /// a coordinate, truncated to the sp as `Dimension::multiply` is.
 fn pic_scale(coordinate: f64) -> Result<Dimension> {
@@ -330,13 +333,13 @@ pub(crate) fn load() -> Result<()> {
   // no width or height, which a browser draws as a 300×150 box, flipped
   // (pst-flags-doc: 517 such pictures; egameps: 162). The size is Perl's
   // `getSize`: a box's requested `width`/`height`/`depth` properties (the
-  // `\pic@makebox@` of `\frame`) win over its computed size. The box is the
+  // `\pic@makebox@` of a `\framebox`) win over its computed size. The box is the
   // node's whole record: `open_element_at` extends an auto-opened node's box
   // with everything opened or written inside it (`appendNodeBox`,
   // Document.pm:1685-1700), and the drawing objects take Perl's box-free
   // coordinate arguments (`Pair`, `{Float}`), so they measure nothing.
   // `\put(0,0){Hello}` measures as in Perl (31.13×9.61); `x \line(1,0){250} y`
-  // 11.92×8.65, `x \frame{X} y` 22.29×12.15. Guards:
+  // 11.92×8.65, `x \framebox(0,0)[bl]{X} y` 22.29×12.15. Guards:
   // `picture_sizing::auto_opened_picture_is_sized_from_its_box`,
   // `node_box_append::*`.
   // Perl latex_constructs.pool.ltxml:4943 `autoOpen => 0.5`: a picture loses the
@@ -384,6 +387,7 @@ pub(crate) fn load() -> Result<()> {
       begin_length_reads();
       // Perl: before_picture — Let \raisebox to \pic@raisebox
       Let!("\\raisebox", "\\pic@raisebox");
+      assign_value(IN_PICTURE, true, None);
       picture_lets::run_picture_lets()?;
     },
     properties => sub[args] {
@@ -777,7 +781,7 @@ pub(crate) fn load() -> Result<()> {
   // (quant-ph0509019's `\bezier{N}(…),(…),(…)`).
   DefMacro!(
     "\\bezier Until:(",
-    "\\ifx.#1.\\lx@pic@bezier{0}(\\else\\lx@pic@bezier{#1}(\\fi"
+    "\\if\\relax\\detokenize{#1}\\relax\\lx@pic@bezier{0}(\\else\\lx@pic@bezier{#1}(\\fi"
   );
   DefConstructor!("\\lx@pic@bezier {Number} Pair SkipToPair Pair SkipToPair Pair",
     "<ltx:bezier ?#npoints(displayedpoints='#npoints') points='#points' stroke='#color' stroke-width='#thick'/>",
@@ -864,7 +868,7 @@ pub(crate) fn load() -> Result<()> {
   // The Perl macros are:
   //   \pic@makebox  → \pic@makebox@{\makebox}{}
   //   \pic@framebox → \pic@makebox@{\framebox}{framed=true}
-  //   \frame{}      → \pic@makebox@{\framebox}{framed=true}(0,0)[bl]{#1}
+  //   \frame{}      → \pic@makebox@{\framebox}{framed=true}(0,0)[bl]{#1} (in a picture only, below)
   //   \dashbox      → \pic@makebox@{\dashbox(N)}{framed=true,dash={N}}
   //
   // For now: simplified port without getSize (uses zero defaults).
@@ -994,7 +998,7 @@ pub(crate) fn load() -> Result<()> {
 
       // Perl `width => $w, height => $h, depth => $d`: the box's size is its
       // content's, a completely specified request (Box.pm:275, `getSize`), so
-      // the `{framed=true}` and `[bl]` arguments are not measured — `x \frame{X}
+      // the `{framed=true}` and `[bl]` arguments are not measured — `x \framebox(0,0)[bl]{X}
       // y` auto-opens a picture 22.29×12.15 px, as in Perl.
       let mut map = stored_map!(
         "width" => Stored::Dimension(w),
@@ -1034,13 +1038,33 @@ pub(crate) fn load() -> Result<()> {
     "\\lx@pic@dashbox{DefaultUnits}",
     "\\pic@makebox@{\\dashbox(#1)}{framed=true,dash={#1}}"
   );
+  // (an empty dash told by `\detokenize`: `\ifx.#1.` is true for `.40`, which printed "40."; hep-ph0308188,
+  // KNOWN_PERL_ERRORS #1661)
   DefMacro!(
     "\\dashbox Until:(",
-    "\\ifx.#1.\\lx@pic@dashbox{0}(\\else\\lx@pic@dashbox{#1}(\\fi"
+    "\\if\\relax\\detokenize{#1}\\relax\\lx@pic@dashbox{0}(\\else\\lx@pic@dashbox{#1}(\\fi"
   );
+  // Outside a picture `\frame` is a box with a rule and no separation, in the text (latex.ltx:16166-16178; 2402.13113,
+  // 2506.04037, 1505.01149); Perl draws a picture there too, one frame over the next (KNOWN_PERL_ERRORS #1660).
+  DefMacro!("\\frame{}", sub[(body)] {
+    let in_picture = lookup_bool(IN_PICTURE) || lookup_bool("lx_in_pspicture");
+    let mut call = if in_picture {
+      TokenizeInternal!(r"\pic@makebox@{\framebox}{framed=true}(0,0)[bl]")
+    } else {
+      Tokens!(T_CS!("\\lx@frame@box"))
+    }.unlist();
+    call.push(T_BEGIN!());
+    call.extend(body.unlist());
+    call.push(T_END!());
+    Ok(Tokens::new(call))
+  }, robust => true);
+  // (the frame's lengths are not the text's: an `\fbox` in it keeps its own)
+  DefPrimitive!("\\lx@by@frame", {
+    assign_value(sect12::FRAMED_BY_FRAME, true, None);
+  });
   DefMacro!(
-    "\\frame{}",
-    "\\pic@makebox@{\\framebox}{framed=true}(0,0)[bl]{#1}"
+    "\\lx@frame@box{}",
+    r"\leavevmode\begingroup\lx@by@frame\edef\lx@frame@lengths{\fboxsep\the\fboxsep\fboxrule\the\fboxrule\relax}\fboxsep\z@\fboxrule\@wholewidth\@framebox{\lx@frame@lengths#1}\endgroup"
   );
 
   // \pic@raisebox — simplified raisebox for picture mode. Its box is an `\hbox` (latex.ltx `\@argrsbox`), read in

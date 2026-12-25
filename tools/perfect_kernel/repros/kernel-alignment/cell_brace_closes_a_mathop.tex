@@ -1,0 +1,19 @@
+% witness: 2003.05018 (the \hbox case)
+% shape of: 1504.00121, math0207183, 2511.16907 (`\mathop{…}` and `\vcenter{…}` in eqnarray, with their own braces)
+% oracle:  pdflatex 0 errors, "a = 1 lim (1)", "b = 2 max (2)", "See 1 2.": \mathop's { opens a group in the list (tex.web 1151), the
+%   template's } closes it
+% engines: rust 3 Errors here, 6 with the first row alone ("Gullet->readBalanced ran out of input"): `\mathop{}` (tex_math.rs:1418) reads its argument unexpanded,
+%   so a `\\` or an `\end{eqnarray}` in it is no column end. No box frame is open. `\mathrel`, `\mathbin` (Digested) are right today
+% row:     errors 0
+% row:     count 2 `<equation `
+% row:     has `<equation labels="LABEL:e" `
+% row:     has `See <ref labelref="LABEL:e"/> <ref labelref="LABEL:f"/>.`
+% status:  GREEN (OPENBOX), red on MAIN1468 and MAIN1575
+\documentclass{article}
+\begin{document}
+\begin{eqnarray}
+a &=& 1 } \mathop{lim \label{e} \\
+b &=& 2 } \mathop{max \label{f}
+\end{eqnarray}
+See \ref{e} \ref{f}.
+\end{document}

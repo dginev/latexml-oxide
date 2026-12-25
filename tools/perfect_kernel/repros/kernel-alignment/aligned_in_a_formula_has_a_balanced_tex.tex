@@ -1,0 +1,18 @@
+% shape of: 2207.06932 (`}` and `{` that pair with the template's own, there in cells of their own)
+% oracle:  pdflatex 0 errors here, and 0 on a document that holds one of the `tex` strings below as `$…$`, for each of them
+% engines: rust MAIN1576 `u&=}v+w^{{z}` (0 errors when set again); OPENBOX before this `{\begin{aligned} u&=}v+w^{z}` (3 errors): the
+%   `}` that closes the template's `{` (amsmath.sty:1483) was written without that `{`
+% row:     errors 0
+% row:     has `tex="\begin{aligned} u&amp;{=}v+w^{z}\\&#10;3&amp;=4\end{aligned}"`
+% row:     has `tex="\left\{\begin{aligned} {u}+v^{2}&amp;{=}v+\hbox{z}\\&#10;3&amp;{=4}y^{5}\end{aligned}\right\}"`
+% row:     has `tex="\displaystyle a=\begin{aligned} b&amp;{=}c+d^{e}\\&#10;5&amp;=6\end{aligned}"`
+% row:     has `tex="\begin{array}[]{l}\begin{aligned} f&amp;{=\begin{array}[]{l}1\\&#10;2\end{array}}g^{h}\end{aligned}\end{array}"`
+% status:  GREEN (OPENBOX), red on MAIN1576 (1 Error) and on OPENBOX's round 0 (the four strings)
+\documentclass{article}
+\usepackage{amsmath}
+\begin{document}
+One $\begin{aligned} u&=}v+w^{z\\ 3&=4\end{aligned}$ end.
+\[\left\{\begin{aligned} u}+v^{2 &=}v+\hbox{z\\ 3&=4}y^{5\end{aligned}\right\}\]
+\begin{eqnarray*} a &=& \begin{aligned} b&=}c+d^{e\\ 5&=6\end{aligned}\end{eqnarray*}
+\[\begin{array}{l}\begin{aligned} f&=\begin{array}{l}1\\2\end{array}}g^{h\end{aligned}\end{array}\]
+\end{document}

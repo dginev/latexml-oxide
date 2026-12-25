@@ -120,7 +120,7 @@ LoadDefinitions!({
   // already saw \else for \ifmmode" in the calctab manual; Perl's binding
   // numprint.sty.ltxml:37 is a plain macro too).
   DefMacro!("\\numprint[]{}",
-    "\\ifx.#1.\\ltx@numprint@{#2}\\else\\ltx@numprint@@{#1}{#2}\\fi", robust => true);
+    "\\if\\relax\\detokenize{#1}\\relax\\ltx@numprint@{#2}\\else\\ltx@numprint@@{#1}{#2}\\fi", robust => true);
   DefMacro!("\\ltx@numprint@{}",
     "\\ifmmode\\ltx@math@numprint@{#1}\\else\\ltx@text@numprint@{#1}\\fi");
   DefMacro!("\\ltx@numprint@@{}{}",

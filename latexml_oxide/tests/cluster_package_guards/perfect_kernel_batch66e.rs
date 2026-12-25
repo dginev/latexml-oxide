@@ -577,7 +577,7 @@ fn amstex_row_tag_open_group_stops_at_the_row_end() {
     "{xml}"
   );
   assert!(
-    equation(&xml, "id1.1.2").contains("<Math tex=\"\\displaystyle6}\\par c{=d\""),
+    equation(&xml, "id1.1.2").contains("<Math tex=\"\\displaystyle{6}\\par c{}=d\""),
     "{xml}"
   );
   assert_eq!(xml.matches("<tags>").count(), 1, "{xml}");

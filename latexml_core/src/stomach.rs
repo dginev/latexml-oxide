@@ -4443,6 +4443,9 @@ pub const OWED_BRACES: &str = "lx@owed@braces";
 /// tex_box.rs `\lx@template@bgroup`/`\lx@template@egroup`; a `}` that would close the frame closes it
 /// ([`close_template_brace`]).
 pub const TEMPLATE_BRACE_OPEN: &str = "lx@template@brace@open";
+/// Beside [`TEMPLATE_BRACE_OPEN`]: whether the cell's template writes that `{` and its `}` (`\lx@template@bgroup`); where
+/// it does not (`array`, `tabular`), no `}` of the template closes what the cell leaves open.
+pub const TEMPLATE_HAS_BRACES: &str = "lx@template@has@braces";
 
 /// A `}` met at the frame of an alignment cell whose template's `{` is open (`$\displaystyle{##}$`, [`TEMPLATE_BRACE_OPEN`]):
 /// it closes that `{` (tex.web §789, the u-part's brace), the frame stays — `G_t(h)=}\det…` in an eqnarray cell
@@ -4460,7 +4463,7 @@ pub fn close_template_brace() -> bool {
 /// `right_brace` is the command, whatever the token), so `$\displaystyle{a\egroup}$` closes the template's `{` and
 /// meets the v-part's `}` at the math shift: "Extra }, or forgotten $", deleted (latexml_engine tex_box.rs
 /// `\lx@template@egroup`). The common case — no mark live — costs one value lookup per control sequence.
-fn closes_template_brace(token: &Token) -> bool {
+pub fn closes_template_brace(token: &Token) -> bool {
   match token.get_catcode() {
     Catcode::END => close_template_brace(),
     cc if cc.is_active_or_cs() => {
@@ -4471,6 +4474,31 @@ fn closes_template_brace(token: &Token) -> bool {
     _ => false,
   }
 }
+/// How many boxes of the cell's list came before the template's `{` (`\lx@template@bgroup`).
+pub const TEMPLATE_BRACE_AT: &str = "lx@template@brace@at";
+
+/// The cell's `}` closed the template's `{` ([`closes_template_brace`]): write the pair into the reversion, the `{` where
+/// the template has it. So `tex=` is balanced (the template's `}` closes the cell's `{`), a font switch ends where TeX
+/// ends it (`\bf a}b+w^{z`), and a script after the `}` is the group's, not a second one (`a^{2}}^{3}+{v`).
+pub fn write_template_braces() {
+  let brace = |token: Token| {
+    let properties = stored_map!("isEmpty" => true);
+    Digested::from(Tbox::new(
+      pin!(""),
+      lookup_font(),
+      None,
+      Tokens!(token),
+      properties,
+    ))
+  };
+  let (open, close) = (brace(T_BEGIN!()), brace(T_END!()));
+  let at = lookup_int(TEMPLATE_BRACE_AT) as usize;
+  with_box_list_mut_vec(|list| {
+    list.insert(at.min(list.len()), open);
+    list.push(close);
+  });
+}
+
 /// The `\endgroup` twin of [`OWED_BRACES`].
 pub const OWED_ENDGROUPS: &str = "lx@owed@endgroups";
 
@@ -5393,7 +5421,11 @@ fn digest_body(terminal_opt: Option<Token>, in_paragraph: bool) -> Result<Vec<Di
     if delete_extra_brace(&token)? {
       continue;
     }
-    if closes_template_brace(&token) || align_error(&token)? {
+    if closes_template_brace(&token) {
+      write_template_braces();
+      continue;
+    }
+    if align_error(&token)? {
       continue;
     }
     // A DefEnvironment's own end (`\end{X}`, the constructor that pops the environment's frame; no TeX-level `\endX`

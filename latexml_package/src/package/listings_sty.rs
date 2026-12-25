@@ -4686,7 +4686,7 @@ LoadDefinitions!({
   // listings.sty.ltxml:1080-1088 has the same gap (SHARED).
   // Guard: `perfect_kernel_batch56::listings_escapeinside_empty_clears`.
   DefMacro!("\\lst@@escapeinside Until:\\end",
-    "\\ifx.#1.\\lst@@escapeinside@{}{}\\end\\else\\lst@@escapeinside@#1\\end\\fi");
+    "\\if\\relax\\detokenize{#1}\\relax\\lst@@escapeinside@{}{}\\end\\else\\lst@@escapeinside@#1\\end\\fi");
   DefMacro!("\\lst@@escapeinside@ {} {} Until:\\end", sub [args] {
     let esc1 = lst_deslash(&args[0].to_string());
     let esc2 = lst_deslash(&args[1].to_string());

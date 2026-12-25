@@ -1,0 +1,24 @@
+% shape of: 2207.06932 (a cell's `}` closes the template's `{`, amsmath.sty:1483), here with a script right after it
+% oracle:  pdflatex 0 errors here, and 0 on a document that holds one of the `tex` strings as `$…$`: the `}` ends a group, which
+%          takes a script of its own, and the font switch in it
+% engines: rust MAIN1576: 1 error ("Double superscript", the `eqnarray*`), the strings unbalanced (`u&=a^{2}}{}^{3}+{{v}`)
+% expect:  0 errors; both braces in `tex`, the `{` where the template has it
+% row:     errors 0
+% row:     warnings 5
+% row:     has `tex="\begin{aligned} u&amp;{=a^{2}}{}^{3}+{v}\\&#10;3&amp;=4\end{aligned}"`
+% row:     has `tex="\begin{aligned} u&amp;{=a_{1}}{}_{2}+{v}\\&#10;3&amp;=4\end{aligned}"`
+% row:     has `tex="\begin{aligned} u&amp;{=a^{2}}{}^{3}{v}\\&#10;3&amp;=4\end{aligned}"`
+% row:     has `tex="\begin{aligned} u&amp;{=\bf a}b+w^{z}\\&#10;3&amp;=4\end{aligned}"`
+% row:     has `tex="\displaystyle u={a^{2}}{}^{3}+w_{z}"`
+% note:    five formulas stay unparsed (a script on a script), as before
+% status:  GREEN (OPENBOX), RED on MAIN1576
+\documentclass{article}
+\usepackage{amsmath}
+\begin{document}
+A $\begin{aligned} u&=a^{2}}^{3}+{v\\ 3&=4\end{aligned}$,
+B $\begin{aligned} u&=a_1}_2+{v\\ 3&=4\end{aligned}$,
+C $\begin{aligned} u&=a'}'+{v\\ 3&=4\end{aligned}$,
+D $\begin{aligned} u&=a^2\egroup^3\bgroup v\\ 3&=4\end{aligned}$,
+E $\begin{aligned} u&=\bf a}b+w^{z\\ 3&=4\end{aligned}$.
+\begin{eqnarray*} u&=&a^2}^3+w_{z\end{eqnarray*}
+\end{document}

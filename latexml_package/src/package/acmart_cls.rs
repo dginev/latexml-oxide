@@ -296,7 +296,7 @@ yysep={,},notesep={, }}}
   // AFTER the comma, never before it. SHARED surpass over Perl (its
   // acmart.cls.ltxml:98-101 has neither) — OXIDIZED_DESIGN #158. Witness 2605.03143.
   DefMacro!("\\lx@acm@addresspart{}{}",
-    "\\ifx.#2.\\else\\lx@acm@addresspartsep\\def\\lx@acm@addresspartsep{, }\\lx@acm@addresspart@{#1}{#2}\\fi\\ignorespaces");
+    "\\if\\relax\\detokenize{#2}\\relax\\else\\lx@acm@addresspartsep\\def\\lx@acm@addresspartsep{, }\\lx@acm@addresspart@{#1}{#2}\\fi\\ignorespaces");
   DefConstructor!("\\lx@acm@addresspart@{}{}",
     "<ltx:text class='ltx_affiliation_#1' _noautoclose='1'>#2</ltx:text>",
     mode => "restricted_horizontal", enter_horizontal => true);

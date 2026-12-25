@@ -7492,8 +7492,9 @@ fn frame_inside_a_frame_is_the_kernel_box_frame() {
   assert_eq!(warning_count(&stderr), 0, "{stderr}");
   let figure = &xml[xml.find("<figure").unwrap()..xml.find("</figure>").unwrap()];
   assert!(!figure.contains("<subsection"), "{xml}");
+  // latex.ltx:16166 `\frame` is an `\hbox` with four rules, so no picture (KNOWN_PERL_ERRORS #1660).
   assert!(
-    figure.contains(r#"<rule height="28.5pt" width="56.9pt"/>"#) && figure.contains("<picture"),
+    figure.contains(r#"<p><rule framed="rectangle" height="28.5pt" width="56.9pt"/></p>"#),
     "the kernel \\frame boxes the rule: {xml}"
   );
   // Outside a frame the command form still builds a frame of its own.

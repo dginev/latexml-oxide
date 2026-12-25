@@ -1,0 +1,31 @@
+% mechanism: `\begin{sseqpage}` runs in an environment of the paper's own, whose end code holds the `\end{sseqpage}`; sseq.sty
+%   after the package keeps its own `{sseq}`; `\d` in a title and a bibliography is the accent.
+% shape of: 2206.11747, 2306.05393
+% oracle:  pdflatex 0 `!`: two diagrams, "After.", the accents
+% engines: rust MAIN1575 `\d` and what follows it lost, no message; no perl binding
+% status:  GREEN (OPENBOX), red on MAIN1575
+% row:     errors 0
+% row:     warnings 2
+% row:     has `Pạnini in the title`
+% row:     has `<p>Before.</p>`
+% row:     has `<p>After.</p>`
+% row:     has `Ạuthor`
+% row:     has `<svg:svg`
+\documentclass{article}
+\usepackage{spectralsequences}
+\usepackage{sseq}
+\sseqset{grid = chess}
+\NewSseqCommand\two{}{\class(0,0)\class(1,1)}
+\newenvironment{mypage}[1]{\begin{sseqpage}[#1]}{\end{sseqpage}}
+\begin{document}
+\section{P\d{a}nini in the title}
+Before.
+
+\begin{mypage}{cohomological Serre grading}\class["x_1^2"](0,0)\two\begin{scope}\class(2,0)\end{scope}\class(0,1)\d2(0,1)\end{mypage}
+\begin{sseqpage}\class(0,0)\end{sseqpage}
+
+After.
+
+\begin{sseq}{2}{2}\ssdrop{A}\end{sseq}
+\begin{thebibliography}{9}\bibitem{a} \d{A}uthor.\end{thebibliography}
+\end{document}

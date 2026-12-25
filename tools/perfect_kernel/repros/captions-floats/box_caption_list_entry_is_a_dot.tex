@@ -1,0 +1,19 @@
+% witness: none with a box; the idiom `\caption[.]{…}` is 2308.08064, 1603.01767, astro-ph0506444 (right today, first figure)
+% shape of: 2308.08064, 1603.01767, astro-ph0506444
+% oracle:  pdflatex 0 errors: the entry goes to the list of figures alone, "Body" and "x" stand by themselves
+% engines: rust prints "short." and "a list." below the captions, 0 errors (caption_sty.rs:714, subcaption_sty.rs:521)
+% row:     errors 0
+% row:     has `</tag>BB</caption>`
+% row:     lacks `>short.<`
+% row:     lacks `>a list.<`
+% row:     has `<p>Body</p> <toccaption><tag close=" ">2</tag>CC</toccaption>`
+% row:     has `Figure 2</tag>CC</caption> </figure>`
+% row:     has `inlist=".a list"`
+% status:  GREEN (OPENBOX), red on MAIN1468 and MAIN1575
+\documentclass{article}
+\usepackage{subcaption}
+\begin{document}
+\begin{figure}Text.\caption[.]{BB}\end{figure}
+\begin{figure}\captionbox[.short]{CC}{Body}\end{figure}
+\begin{figure}\subcaptionbox[.a list]{A cap}{x}\caption{c}\end{figure}
+\end{document}

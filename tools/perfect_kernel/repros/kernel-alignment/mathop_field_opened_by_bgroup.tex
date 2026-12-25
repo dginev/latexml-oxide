@@ -1,0 +1,13 @@
+% witness: 1206.0321 (nath's word operators in the subscripts, `` \mathbf{I}_{`Arch} ``)
+% oracle:  pdflatex 0 errors, "Arch x": \mathop's field is a <math field>, whose `{` may be `\bgroup` (tex.web §1151, §403)
+% engines: rust MAIN1576 right; OPENBOX before this an empty operator before the word, an ordinary "Arch"
+% row:     errors 0
+% row:     has `<XMTok role="BIGOP" scriptpos="post">Arch</XMTok>`
+% row:     has `<XMTok role="BIGOP" scriptpos="mid">max</XMTok>`
+% row:     lacks `meaning="absent" role="BIGOP"`
+% status:  GREEN (OPENBOX), red on OPENBOX's round 0
+\documentclass{article}
+\usepackage{amsmath}
+\begin{document}
+$\mathop\bgroup\rm Arch\egroup x$ and $\begin{aligned} u&=}\mathop\bgroup\rm max\egroup+{v\\ 3&=4\end{aligned}$
+\end{document}

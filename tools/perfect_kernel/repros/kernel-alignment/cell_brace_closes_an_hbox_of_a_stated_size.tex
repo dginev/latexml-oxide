@@ -1,0 +1,18 @@
+% mechanism: as eqnarray_cell_brace_closes_an_hbox, for `\hbox to`, `\vtop` and a box nested in a box.
+% shape of: 2003.05018
+% oracle:  pdflatex 0 `!`: (1) "a = x", (2) "b = in", (3) "c = up n"
+% engines: rust MAIN1575 Errors in each row; perl's template has no braces (KNOWN_PERL_ERRORS #908)
+% status:  GREEN (OPENBOX), red on MAIN1575
+% row:     errors 0
+% row:     count 3 `<equation `
+% row:     count 1 `labels="LABEL:e3"`
+% row:     has `See <ref labelref="LABEL:e1"/>, <ref labelref="LABEL:e2"/>, <ref labelref="LABEL:e3"/>.`
+\documentclass{article}
+\begin{document}
+\begin{eqnarray}
+a &=& } \hbox to 2cm{x\label{e1} \\
+b &=& } \vtop{\hbox{in}\label{e2} \\
+c &=& } \hbox{up \hbox{n}\label{e3}
+\end{eqnarray}
+See \ref{e1}, \ref{e2}, \ref{e3}.
+\end{document}

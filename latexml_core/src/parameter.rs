@@ -221,7 +221,7 @@ static SKIP_REGEX: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"^Skip(.+)$").
 /// A `{}` argument that is exactly one token whose MEANING is `{` (an
 /// implicit begin-group such as `\bgroup`, not a literal brace): the `{}`
 /// reader takes the single token, so the group body is still in the gullet.
-fn is_implicit_begin_group(arg: &ArgWrap) -> bool {
+pub fn is_implicit_begin_group(arg: &ArgWrap) -> bool {
   match arg {
     ArgWrap::Tokens(toks) => {
       let list = toks.unlist_ref();

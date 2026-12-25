@@ -10,7 +10,11 @@ use latexml_core::common::{
 };
 
 use crate::{
-  prelude::*, tex_character, tex_fonts::font_state_key, text_box_args::restyle_text_box,
+  base_parameter_types::{digest_live_argument, read_plain_argument, revert_plain_argument},
+  prelude::*,
+  tex_character,
+  tex_fonts::font_state_key,
+  text_box_args::restyle_text_box,
 };
 
 /// Perl's mergeLimits (TeX_Math.pool.ltxml): walks backward through the
@@ -1356,7 +1360,27 @@ LoadDefinitions!({
   // `\mathop{\mathop{A}…}…`). Perl uses `Digested` here too, so the
   // remaining gap with Perl is in our depth-counting heuristic, not
   // here. Revisit once `scriptpos` is computed Perl-faithfully.
-  DefConstructor!("\\mathop{}", sub[document, args, props] {
+  // (in a cell whose own `}` closed the template's `{`, the template's `}` closes the field, tex.web §1151-1153, so it
+  // is read as `Digested` there: as an argument it took the `\\` and the rows after it; KNOWN_PERL_ERRORS #908)
+  DefParameterType!(MathopField, sub[_inner, _extra] {
+      if template_brace_closed_by_cell() {
+        Ok(ArgWrap::None)
+      } else {
+        read_plain_argument(None)
+      }
+    },
+    predigest => sub[arg] {
+      if template_brace_closed_by_cell() {
+        Ok(Some(digest_live_argument()?.into()))
+      } else if is_implicit_begin_group(&arg) {
+        // `\mathop\bgroup…\egroup` (nath's `` `word ``, 1206.0321): the group is read live, as a `{}` argument's is
+        Ok(invoke_token(&T_BEGIN!())?.into_iter().next())
+      } else {
+        Ok(Some(arg.be_digested()?))
+      }
+    },
+    reversion => sub[arg, inner, _extra] { revert_plain_argument(arg, inner) });
+  DefConstructor!("\\mathop MathopField", sub[document, args, props] {
     let sp = props.get("scriptpos").map(|v| v.to_string());
     adjust_math_role(document, args.first().and_then(|a| a.as_ref()), "BIGOP", sp.as_deref())?;
   },
@@ -2915,9 +2939,12 @@ pub static DELIMITER_MAP: LazyLock<HashMap<&'static str, DelimiterMeta>> = LazyL
   )
 });
 
-/// Perl TeX_Math.pool.ltxml L1010-1052: adjustMathstyle
-/// Recursively adjusts font mathstyle on already-digested boxes.
-/// Called from \over handler to retroactively adjust numerator font sizes.
+/// Whether the alignment cell being read has closed the `{` of its template (the alignment count below 0, tex.web §309),
+/// whose `}` is still to come: only in a template that writes them, not in an `array`'s (`$\relax\@sharp$`, latex.ltx).
+fn template_brace_closed_by_cell() -> bool {
+  has_reading_alignment() && align_group_count() < 0 && lookup_bool(TEMPLATE_HAS_BRACES)
+}
+
 /// Perl: adjustMathRole (TeX_Math.pool.ltxml L669-688)
 /// Wraps content in XMWrap, conditionally sets role.
 /// If single non-hint child has acceptable sub-role, keeps it.
@@ -2975,6 +3002,9 @@ fn adjust_math_role(
   Ok(())
 }
 
+/// Perl TeX_Math.pool.ltxml L1010-1052: adjustMathstyle
+/// Recursively adjusts font mathstyle on already-digested boxes.
+/// Called from \over handler to retroactively adjust numerator font sizes.
 pub fn adjust_mathstyle(outerstyle: &str, boxes: &[Digested]) {
   let mut adjusted: rustc_hash::FxHashSet<usize> = rustc_hash::FxHashSet::default();
   adjust_mathstyle_rec(outerstyle, &mut adjusted, boxes);

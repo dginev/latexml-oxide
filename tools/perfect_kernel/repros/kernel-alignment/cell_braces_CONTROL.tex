@@ -1,0 +1,20 @@
+% witness: 2003.05018
+% shape of: 2207.06932, 1912.10594 (`G_t(h)=}\det(h)-e^{\frac{a}{2}g_t.`), 0902.2869 (`\frac{x}{y_{d}&=&`)
+% oracle:  pdflatex 0 errors: three numbered rows, "bc", "x^2", "f_ij"; the author's \halign prints "a b" and "c"
+% engines: rust right
+% row:     errors 0
+% row:     count 3 `<equation `
+% row:     has `See <ref labelref="LABEL:e1"/>, <ref labelref="LABEL:e2"/>, <ref labelref="LABEL:e3"/>.`
+% row:     count 1 `labels="LABEL:e3"`
+% row:     has `<text font="italic">a </text> b</td>`
+% status:  GREEN control (MAIN1468)
+\documentclass{article}
+\begin{document}
+\begin{eqnarray}
+a &=& b } {c \label{e1} \\
+c &=& x } ^{2 \label{e2} \\
+e &=& 1 \bgroup } \hbox{q \egroup \label{e3}
+\end{eqnarray}
+\halign{{\it #}&\hfil #\cr a } \hbox{b & c\cr d & e\cr}
+See \ref{e1}, \ref{e2}, \ref{e3}.
+\end{document}

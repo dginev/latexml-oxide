@@ -1977,6 +1977,8 @@ pub fn digest_alignment_column(alignment: &RefCell<Alignment>, lastwascr: bool) 
       //   // Debug("Halign $alignment: COLUMN invisible noalign") if $LaTeXML::DEBUG{halign};
       //   let invoked = stomach.invoke_token(&token)?;
       //   stomach.box_list.extend(invoked.into_iter());
+      } else if lookup_bool_sym(pin!("lx@template@has@braces")) && closes_template_brace(&token) {
+        write_template_braces();
       } else {
         // Else, we're getting some actual content for the column
         let invoked = invoke_token(&token)?;

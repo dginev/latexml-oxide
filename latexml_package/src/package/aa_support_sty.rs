@@ -66,11 +66,11 @@ LoadDefinitions!({
   DefMacro!("\\abstract@old{}", "\\lx@add@abstract{#1}");
   DefMacro!("\\abstract@new{}{}{}{}{}",
     "\\lx@add@abstract[name={\\abstractname}]{\
-     \\ifx.#1.\\else\\textit{Context. }#1\\par\\fi\
+     \\if\\relax\\detokenize{#1}\\relax\\else\\textit{Context. }#1\\par\\fi\
      \\textit{Aims. }#2\\par\
      \\textit{Methods. }#3\\par\
      \\textit{Results. }#4\\par\
-     \\ifx.#5.\\else\\textit{Conclusions. }#5\\fi}");
+     \\if\\relax\\detokenize{#5}\\relax\\else\\textit{Conclusions. }#5\\fi}");
   // Perl L88-93: `\abstract{#1}` reads one arg, peeks for T_BEGIN; if present,
   // dispatches to \abstract@new (4 more args), else to \abstract@old. Our
   // previous always-1-arg stub dumped the remaining 4 `{…}` groups into the

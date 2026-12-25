@@ -1,0 +1,14 @@
+% witness: 2003.05018
+% oracle:  pdflatex 0 errors
+% engines: rust 0 errors
+% row:     errors 0
+% row:     has `<equation `
+% row:     has `After <ref labelref="LABEL:e"/>.`
+% status:  GREEN control (MAIN1456)
+\documentclass{article}
+\begin{document}
+\begin{eqnarray}
+a &=& 1 \hbox{(for $x$)} \label{e}
+\end{eqnarray}
+After \ref{e}.
+\end{document}

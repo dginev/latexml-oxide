@@ -1,0 +1,28 @@
+% shape of: 1512.07304 (its `&` is written in the target's text; here a macro of the text gives it)
+% oracle:  pdflatex 0 errors: "b | c", "d | f g", "n | oo", "bb | dd | ee" with "dd" in a paragraph column; every link lands
+% engines: rust MAIN1576 and OPENBOX before this "Stray alignment", "b c" in one cell, and the rest of the longtable lost; perl reads the
+%   text as an argument too (KNOWN_PERL_ERRORS #1662)
+% row:     errors 0
+% row:     count 9 `<td`
+% row:     has `<anchor xml:id="a"/>b</td>`
+% row:     has `<anchor xml:id="e"/>f g</td>`
+% row:     has `<anchor xml:id="m">n</anchor>`
+% row:     has `<p><anchor xml:id="cc"/>dd</p> </inline-block></td> <td align="left">ee</td>`
+% row:     has `<anchor xml:id="mm.nn"/>oo</td>`
+% row:     has `<ref idref="a">A</ref> <ref idref="cc">C</ref> <ref idref="mm.nn">M</ref>`
+% status:  GREEN (OPENBOX), red on MAIN1576 and on OPENBOX's round 0
+\documentclass{article}
+\usepackage{hyperref,longtable}
+\newcommand\cells[2]{#1&#2}
+\begin{document}
+\begin{tabular}{ll}
+\hypertarget{a}{\cells{b}{c}}\\
+d & \hypertarget{e}{f} g\\
+{\hypertarget{m}{n}} & \hyperdef{mm}{nn}{oo}\\
+\end{tabular}
+
+\begin{longtable}{lp{3cm}l}
+\hypertarget{aa}{bb} & \hypertarget{cc}{\cells{dd}{ee}}\\
+\end{longtable}
+Links \hyperlink{a}{A} \hyperlink{cc}{C} \hyperlink{mm.nn}{M}.
+\end{document}
