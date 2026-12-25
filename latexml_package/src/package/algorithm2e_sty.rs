@@ -71,13 +71,7 @@ fn algo_line_indentation() -> Vec<Token> {
 /// 2301.00241, 2412.09565) is content, only the indentation's `\lx@algo@rule` is not.
 fn listingline_has_content(line: &Node) -> bool {
   line.get_child_nodes().iter().any(|c| match c.get_type() {
-    Some(NodeType::ElementNode) => {
-      let name = c.get_name();
-      let indentation = name == "rule"
-        && c.get_attribute("width").as_deref() == Some("1px")
-        && c.get_attribute("height").as_deref() == Some("100%");
-      name != "tags" && !indentation
-    },
+    Some(NodeType::ElementNode) => c.get_name() != "tags" && !is_indentation_bar(c),
     Some(NodeType::TextNode) => !c.get_content().trim().is_empty(),
     _ => false,
   })

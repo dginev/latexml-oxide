@@ -1,0 +1,39 @@
+% An `\hrule` in a line of an algorithm ends the paragraph and the text after it begins one (tex.web §1094): the rule has a row of its own, after the
+% text, a flushed comment or a colour. Its number and its `\label` stay on the line. algorithmicx prints the number of `\State \hrule b` above the
+% rule (its `\State` begins the paragraph), algorithmic and algorithm2e with the text below it: here always with the text.
+% witness: 2012.03618 Algorithms 1 to 3, 2302.08993, 1211.4909
+% oracle:  pdflatex 0 errors; "Require: …", "Accuracy …", rule, "1: z ← 0", "2: a", rule, "Phase two", "3:", rule, "b", "4: c", rule, "d", "5: e ▷ note", rule; "Line 2."
+% engines: rust MAIN1609: 0 errors, each rule in the row of the text before it, no `<break/>`
+% expect:  the PDF's rows
+% status:  FIXED (RED on MAIN1609)
+% row:     errors 0
+% row:     warnings 0
+% row:     count 8 `<listingline`
+% row:     has `. <break/><rule height="1px" width="100%"/></listingline> <listingline xml:id="alg1.l1">`
+% row:     has `<listingline labels="LABEL:two" xml:id="alg1.l2"><tags> <tag><text fontsize="80%">2:</text></tag> <tag role="refnum">2</tag> </tags>a <break/><rule height="1px" width="100%"/><break/>Phase two </listingline>`
+% row:     has `<listingline><rule height="1px" width="100%"/></listingline>`
+% row:     has `<listingline xml:id="alg1.l3"><tags> <tag><text fontsize="80%">3:</text></tag> <tag role="refnum">3</tag> </tags>b </listingline>`
+% row:     has `<listingline xml:id="alg1.l4"><tags> <tag><text fontsize="80%">4:</text></tag> <tag role="refnum">4</tag> </tags><text color="#FF0000">c </text><break/><rule color="#FF0000" height="1px" width="100%"/><break/><text color="#FF0000">d</text> </listingline>`
+% row:     has `note </text><break/><rule height="1.0pt" width="100%"/></listingline>`
+% row:     has `<p>Line <ref labelref="LABEL:two"/>.</p>`
+\documentclass{article}
+\usepackage{algorithm,algpseudocode,xcolor}
+\begin{document}
+\begin{algorithm}
+\caption{Global minimization}\label{alg}
+\begin{algorithmic}[1]
+\Require Initial point $x_0$.
+\Statex Accuracy $\varepsilon$ and number of iterations $T$.
+\vspace{0.1cm}
+\hrule
+\vspace{0.1cm}
+\State $z \gets 0$
+\State a \hrule Phase two \label{two}
+\State \hrule b
+\State {\color{red}c \hrule d}
+\State e \Comment{note}
+\hrule height 1pt
+\end{algorithmic}
+\end{algorithm}
+Line \ref{two}.
+\end{document}

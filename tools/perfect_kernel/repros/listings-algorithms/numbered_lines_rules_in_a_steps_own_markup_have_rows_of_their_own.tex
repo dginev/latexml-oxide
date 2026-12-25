@@ -1,0 +1,24 @@
+% An `\hrule` inside the markup of a step (algpseudocodex's box around the step's text, an `\emph`) has a row of its own as one beside it does.
+% witness: none known (synthetic; REV_SMALLFIX6 d02, d03)
+% oracle:  pdflatex 0 errors; "1: first step", rule, "2: second step", "3: third step", rule, "Phase two", "4: first of", rule, "two"
+% engines: rust MAIN1609: 0 errors, each rule in the row of the text before it, no `<break/>`
+% expect:  the PDF's rows
+% status:  FIXED (RED on MAIN1609)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `first step <break/><rule height="1px" width="100%"/></text></listingline>`
+% row:     has `third step <break/><rule height="1px" width="100%"/><break/>Phase two </text></listingline>`
+% row:     count 5 `<break/>`
+\documentclass{article}
+\usepackage{algorithm,algpseudocodex}
+\begin{document}
+\begin{algorithm}\caption{T}
+\begin{algorithmic}[1]
+\State first step
+\hrule
+\State second step
+\State third step \hrule Phase two
+\State first \emph{of \hrule two}
+\end{algorithmic}
+\end{algorithm}
+\end{document}
