@@ -249,3 +249,44 @@ fn cortex_worker_reads_only_from_the_papers_roots() {
   );
   assert!(log.contains("Error:missing_file:cwd_decoy"), "{log}");
 }
+
+/// A document lost after its digestion is one Fatal and status 3 in the worker's result, with the text that was built;
+/// a restart refused for memory too (`LATEXML_INJECT_FAILURE`, the CLI's guards in `cluster_cli/late_failures.rs`).
+#[test]
+fn a_document_lost_late_is_one_fatal_in_the_workers_result() {
+  for (inject, fatal, kept) in [
+    ("finalizing", "Fatal:Document:Libxml ", true),
+    ("watermark,rerun", "Fatal:streaming:restart ", false),
+  ] {
+    let dir = tempfile::tempdir().unwrap();
+    let input = dir.path().join("paper.zip");
+    let output = dir.path().join("result.zip");
+    write_zip(&input, &[(
+      "main.tex",
+      "\\documentclass{article}\n\\begin{document}\nKept text.\n\\end{document}\n",
+    )]);
+    let run = Command::new(env!("CARGO_BIN_EXE_cortex_worker"))
+      .env("LATEXML_INJECT_FAILURE", inject)
+      .args(["--standalone", "--input"])
+      .arg(&input)
+      .arg("--output")
+      .arg(&output)
+      .output()
+      .unwrap();
+    assert!(!run.status.success(), "{inject}");
+    let log = zip_member(&output, "cortex.log");
+    let fatals: Vec<&str> = log.lines().filter(|l| l.starts_with("Fatal:")).collect();
+    assert_eq!(fatals.len(), 1, "{log}");
+    assert!(fatals[0].starts_with(fatal), "{log}");
+    assert_eq!(
+      zip_member(&output, "status").trim(),
+      "Status:conversion:3",
+      "{inject}"
+    );
+    assert_eq!(
+      zip_member(&output, "main.html").contains("Kept text."),
+      kept,
+      "{inject}"
+    );
+  }
+}

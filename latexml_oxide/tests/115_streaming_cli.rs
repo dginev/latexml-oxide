@@ -112,7 +112,7 @@ fn streaming_flag_is_byte_identical_and_fatal_contract_holds() {
   // (the memory stop alone keeps the cheap partial: a loop limit's document is finished, OD #1326)
   assert!(
     log.contains(
-      "convert_streaming: fatal stop — emitting the cheap partial (pass 2 and the finalize tail skipped to avoid allocating at the memory ceiling)"
+      "convert_streaming: fatal stop — emitting the cheap partial (pass 2 and the finalize tail skipped)"
     ),
     "the memory stop writes the cheap partial:\n{log}"
   );

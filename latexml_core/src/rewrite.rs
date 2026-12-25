@@ -764,8 +764,7 @@ impl Rewrite {
           let mut sentinel = SentinelGuard(if anchor_opt.is_some() {
             let mut pi = document
               .document
-              .create_processing_instruction("_lx_rw", "")
-              .expect("create rewrite sentinel PI");
+              .create_processing_instruction("_lx_rw", "")?;
             parent.add_child(&mut pi)?;
             Some(pi)
           } else {

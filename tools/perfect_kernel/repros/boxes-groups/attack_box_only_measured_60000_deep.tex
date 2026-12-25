@@ -1,0 +1,22 @@
+% witness: 1401.7561 (the walk that builds); this is its sibling, the walk that measures
+% oracle:  pdflatex 0 errors, 1 page: the box is measured, never printed
+% engines: rust before: "has overflowed its stack", exit 134, no Fatal line, nothing written, during the digestion;
+%          rust now: the measuring walk takes a new stack segment (`stack_guard::maybe_grow`)
+% expect:  as the rows
+% status:  GREEN
+% row: errors 0
+% row: warnings 0
+% row: has `First words.`
+% row: has `Width 6000.36621pt.`
+% row: has `Last words.`
+\documentclass{article}
+\begin{document}
+First words.
+
+\newcount\n \n=0
+\setbox1\hbox{}
+\loop\ifnum\n<60000 \setbox1\hbox{\box1\kern0.1pt}\advance\n1 \repeat
+Width \the\wd1.
+
+Last words.
+\end{document}

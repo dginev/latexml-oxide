@@ -497,14 +497,7 @@ impl LatexmlWorker {
       // attempt the rerun; its own fuse is the backstop.
       let refuse = cfg!(not(feature = "jemalloc")) && cap_mb > 0 && rss_mb >= cap_mb;
       if refuse {
-        emit_error(
-          "streaming",
-          "restart",
-          &format!(
-            "the eager conversion stopped for memory and {rss_mb} MB stay resident after \
-             releasing it (cap {cap_mb} MB): not restarting under --streaming"
-          ),
-        );
+        latexml::streaming_restart::refuse_rerun(&mut response, rss_mb, cap_mb);
       } else {
         latexml_core::watchdog::reset_memory_fatal();
         let mut streaming_opts = opts.clone();

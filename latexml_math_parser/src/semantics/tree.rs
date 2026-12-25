@@ -3,6 +3,7 @@ use std::{borrow::Cow, cmp::Ordering, error::Error, fmt, fmt::Display, rc::Rc};
 use latexml_core::{
   Debug,
   common::{
+    error::Error as CoreError,
     font::Font,
     xml::{element_nodes, name_is},
   },
@@ -2274,7 +2275,8 @@ impl XM {
         Ok(wrap_node)
       },
       XM::Ref(refprops) => {
-        let mut ref_node = Node::new("XMRef", None, document.get_document()).unwrap();
+        let mut ref_node =
+          Node::new("XMRef", None, document.get_document()).map_err(CoreError::from)?;
         if let Some(id) = refprops.id {
           document.set_attribute(&mut ref_node, "idref", &id)?;
         }
@@ -2299,7 +2301,8 @@ impl XM {
         Ok(ref_node)
       },
       XM::Arg(inner_list) => {
-        let mut arg_node = Node::new("XMArg", None, document.get_document()).unwrap();
+        let mut arg_node =
+          Node::new("XMArg", None, document.get_document()).map_err(CoreError::from)?;
         for inner_item in inner_list {
           let mut inner_node = inner_item.into_xmath(&mut arg_node, nodes, document)?;
           add_child_guard_xmarg(&mut arg_node, &mut inner_node)?;

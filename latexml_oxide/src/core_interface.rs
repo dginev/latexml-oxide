@@ -28,6 +28,7 @@ use libxml::error::XmlErrorLevel;
 use regex::Regex;
 use rustc_hash::FxHashMap as HashMap;
 
+pub(crate) mod late_failure;
 mod math_stop;
 use math_stop::MathParsed;
 
@@ -144,6 +145,13 @@ pub trait DigestionAPI {
     cheap_partial: bool,
     phase_clock: std::time::Instant,
   ) -> Result<Document>;
+  fn stream_finish_phases(
+    &mut self,
+    document: &mut Document,
+    index: latexml_core::sxml::FragmentIndex,
+    cheap_partial: bool,
+    phase_clock: std::time::Instant,
+  ) -> Result<()>;
   fn convert_file(&mut self, filepath: String) -> Result<Document>;
   /// Streaming (fragmented) conversion: interleaved digest→build with
   /// spill-to-disk, a streaming pass 2, and placeholder-spliced assembly.
@@ -626,6 +634,7 @@ fn finish_document_phases(document: &mut Document) -> Result<()> {
     latexml_engine::latex_constructs::settle_float_paragraphs(document, &root)?;
   }
   let has_rewrites = state::has_value("DOCUMENT_REWRITE_RULES");
+  late_failure::injected("rewriting")?;
   if has_rewrites {
     let _gp_rewrite = latexml_core::telemetry::phase(latexml_core::telemetry::Phase::Rewrite);
     note_begin("Rewriting");
@@ -726,6 +735,7 @@ fn finish_document_phases(document: &mut Document) -> Result<()> {
   }
 
   note_begin("Finalizing");
+  late_failure::injected("finalizing")?;
   document.finalize()?;
   note_end("Finalizing");
   // Perl core produces role="UNKNOWN" for single-letter math tokens.
@@ -735,6 +745,15 @@ fn finish_document_phases(document: &mut Document) -> Result<()> {
   // Must run after finalize (which includes prune_xmduals that may transfer ids).
   document.cleanup_unreferenced_xmtok_ids();
   Ok(())
+}
+
+/// Whether pass 1 ended with the cheap partial: a failure of its own does (a segment the disk has no room for), as the
+/// memory budget and the deadline do. What it built, and spilled before, is kept.
+fn pass1_or_partial(cheap_partial: Result<bool>) -> bool {
+  cheap_partial.unwrap_or_else(|e| {
+    e.log_fatal();
+    true
+  })
 }
 
 /// Compile and invoke a set of `DefRewrite`/`DefMathRewrite` rules against
@@ -1448,6 +1467,7 @@ impl DigestionAPI for Core {
       },
       _ => std::env::temp_dir(),
     };
+    late_failure::injected("spill_store")?;
     let store = SegmentStore::create(&spill_anchor)?;
     // Disk-headroom gate (user requirement 2026-07-29): the spill needs
     // roughly the core-XML size on disk — measured ~12x the source bytes on
@@ -1667,6 +1687,7 @@ impl DigestionAPI for Core {
         } else {
           0
         };
+        late_failure::injected("spilling")?;
         let runs_spilled = document.spill_closed_subtrees(index)?;
         let t_spill_dur = t_spill.elapsed();
         #[cfg(target_os = "linux")]
@@ -1786,7 +1807,7 @@ impl DigestionAPI for Core {
     Ok(cheap_partial)
   }
 
-  /// Streaming tail: root hooks, pass 2 over the spilled segments, finalize.
+  /// Streaming tail: root hooks, pass 2 over the spilled segments, finalize; a phase that fails keeps the document.
   fn stream_finish(
     &mut self,
     mut document: Document,
@@ -1794,12 +1815,30 @@ impl DigestionAPI for Core {
     cheap_partial: bool,
     phase_clock: std::time::Instant,
   ) -> Result<Document> {
+    if let Err(e) = self.stream_finish_phases(&mut document, index, cheap_partial, phase_clock) {
+      late_failure::keep(&mut document, "convert_streaming: finishing", &e);
+    }
+    // From here serialization splices the segments at their placeholders (recursively — pass 1 kept nested spills
+    // nested), with the output's formatting: literal placeholders and flat text were for the spill INTERMEDIATE only.
+    document.literal_placeholders = false;
+    document.spill_flat = false;
+    Ok(document)
+  }
+
+  /// The phases of `stream_finish`; an `Err` leaves `document` with its spilled segments.
+  fn stream_finish_phases(
+    &mut self,
+    document: &mut Document,
+    index: latexml_core::sxml::FragmentIndex,
+    cheap_partial: bool,
+    phase_clock: std::time::Instant,
+  ) -> Result<()> {
     document.set_defer_root_after_open(false);
     // Late-arrived frontmatter first (canonically positioned after what the
     // mid-digestion insertion already placed), then the root's deferred late
     // hooks (which perform the whole insertion for documents where nothing
     // ran early).
-    latexml_engine::base_utilities::insert_late_frontmatter(&mut document)?;
+    latexml_engine::base_utilities::insert_late_frontmatter(document)?;
     document.dispatch_deferred_root_hooks()?;
     if cheap_partial {
       // CHEAP partial (Fatal contract under real memory pressure): every
@@ -1814,17 +1853,11 @@ impl DigestionAPI for Core {
       emit_warn(
         "internal",
         "core_interface",
-        "convert_streaming: fatal stop — emitting the cheap partial (pass 2 and the finalize tail skipped to avoid allocating at the memory ceiling)",
+        "convert_streaming: fatal stop — emitting the cheap partial (pass 2 and the finalize tail skipped)",
       );
-      // The partial's serialization must still RESOLVE placeholders (raw
-      // segments splice recursively) — literal mode was for pass 1 only.
-      document.literal_placeholders = false;
-      // Flat serialization was for the spill INTERMEDIATE only — the output
-      // keeps its formatting.
-      document.spill_flat = false;
       // (the core's end, as `finish_document`'s)
       stomach::take_stashed_fatal();
-      return Ok(document);
+      return Ok(());
     }
     // RDFa prefixes used inside spilled content: the finalize scan can no
     // longer see them, so feed the spill-time record in.
@@ -1893,13 +1926,13 @@ impl DigestionAPI for Core {
     if !state::get_nomathparse_flag()
       && let Some(root) = document.get_document().get_root_element()
     {
-      latexml_math_parser::read_differential_evidence(&document, &root);
+      latexml_math_parser::read_differential_evidence(document, &root);
     }
     // (one budget for the formulas of the segments and of the spine)
     let _budget = (!state::get_nomathparse_flag())
-      .then(|| stomach::time_budget::budget_math(&document))
+      .then(|| stomach::time_budget::budget_math(document))
       .flatten();
-    let math_parsed = streaming_pass2(
+    let pass2 = streaming_pass2(
       &mut store,
       &node_fonts,
       &mut counters,
@@ -1907,14 +1940,12 @@ impl DigestionAPI for Core {
       &index,
       shared_labels.clone(),
       root_id,
-    )?;
-    if math_parsed == MathParsed::OutOfTime {
+    );
+    if !matches!(pass2, Ok(MathParsed::Whole | MathParsed::Stopped)) {
       // The cheap partial, as above: the segments not reached are spliced as they were spilled.
-      document.literal_placeholders = false;
-      document.spill_flat = false;
       document.set_spill_store(store);
       stomach::take_stashed_fatal();
-      return Ok(document);
+      return pass2.map(|_| ());
     }
     emit_info(
       "streaming",
@@ -1943,15 +1974,9 @@ impl DigestionAPI for Core {
     // The spine gets the normal whole-document tail; spilled content is
     // invisible to it (placeholders), so root-level passes act on the live
     // root exactly as in the eager path.
-    finish_document(&mut document)?;
-    // From here serialization splices the processed segments at their
-    // placeholders (recursively — pass 1 kept nested spills nested).
-    document.literal_placeholders = false;
-    // Flat serialization was for the spill INTERMEDIATE only; the spine and
-    // the spliced segment text must carry the normal output formatting.
-    document.spill_flat = false;
+    let finished = finish_document(document);
     document.set_spill_store(store);
-    Ok(document)
+    finished
   }
 
   fn convert_streaming(
@@ -1962,12 +1987,17 @@ impl DigestionAPI for Core {
     mode: Option<DigestionMode>,
     budget: usize,
   ) -> Result<Document> {
-    let digestion_note = self.digest_setup(request, preamble, postamble, mode)?;
-    let mut document = build_document_head(&self.preload)?;
-    let mut index = self.stream_setup(&mut document, budget)?;
+    let digestion_note = self
+      .digest_setup(request, preamble, postamble, mode)
+      .inspect_err(late_failure::announce)?;
+    let mut document = build_document_head(&self.preload).inspect_err(late_failure::announce)?;
+    let mut index = self
+      .stream_setup(&mut document, budget)
+      .inspect_err(late_failure::announce)?;
     // Phase clock starts after setup (spill store, disk gate), as it always did.
     let phase_clock = std::time::Instant::now();
-    let cheap_partial = self.stream_pass1(&mut document, &mut index, None)?;
+    let cheap_partial = self.stream_pass1(&mut document, &mut index, None);
+    let cheap_partial = pass1_or_partial(cheap_partial);
     stomach::set_fragment_yield_budget(None);
     stomach::set_fragment_yield_rss_soft_kb(None);
     gullet::flush();
@@ -2082,8 +2112,16 @@ impl DigestionAPI for Core {
         let transition = |this: &mut Self| -> Result<(Document, bool)> {
           let phase_clock = std::time::Instant::now();
           let mut document = build_document_head(&this.preload)?;
-          let mut index = this.stream_setup(&mut document, transition_budget)?;
-          let cheap_partial = this.stream_pass1(&mut document, &mut index, Some(seed))?;
+          let mut index = match this.stream_setup(&mut document, transition_budget) {
+            Ok(index) => index,
+            Err(e) => {
+              // (nothing is spilled yet: what was digested is built as after any Fatal)
+              hard_yank_processing(seed);
+              return Err(e);
+            },
+          };
+          let cheap_partial = this.stream_pass1(&mut document, &mut index, Some(seed));
+          let cheap_partial = pass1_or_partial(cheap_partial);
           stomach::set_fragment_yield_budget(None);
           stomach::set_fragment_yield_rss_soft_kb(None);
           gullet::flush();
@@ -2152,7 +2190,7 @@ impl DigestionAPI for Core {
   /// Restriction: convert_document runs on a single thread, and should never try branching out.
   fn convert_document(&mut self, digested: Digested) -> Result<Document> {
     note_begin("Building");
-    let mut document = build_document_head(&self.preload)?;
+    let mut document = build_document_head(&self.preload).inspect_err(late_failure::announce)?;
     Debug!("Doc absorb: {:?}", digested);
 
     // A Build that runs out of budget KEEPS what it has already built. The
@@ -2164,10 +2202,20 @@ impl DigestionAPI for Core {
     // announce it, keep the partial document, finish the pipeline gracefully.
     // `log_fatal` both emits the `Fatal:` line and latches the status, so the
     // run still reports as failed and never masquerades as clean.
-    let built = document.absorb(&digested, None);
+    let built = document
+      .absorb(&digested, None)
+      .and_then(|()| late_failure::injected_watermark());
+    // (nothing after the build stops at the restart watermark: what it left is finished in the memory it has)
+    stomach::set_streaming_restart_watermark(None);
     // (a resource Fatal a build binding caught is taken: the build reads no input, `error::record_last_fatal`)
     stomach::take_stashed_resource_fatal();
     if let Err(e) = built {
+      if matches!(e.category, error::ErrorCategory::StreamingRestart) {
+        // No failure: the caller reruns the document under --streaming, or ends in the one Fatal of a refused rerun
+        // (`streaming_restart::refuse_rerun`). What is built goes: serializing it needs the memory that ran out.
+        note_end("Building");
+        return Err(e);
+      }
       e.log_fatal();
       emit_warn(
         "internal",
@@ -2195,7 +2243,9 @@ impl DigestionAPI for Core {
     {
       latexml_math_parser::read_differential_evidence(&document, &root);
     }
-    finish_document(&mut document)?;
+    if let Err(e) = finish_document(&mut document) {
+      late_failure::keep(&mut document, "convert_document: finishing", &e);
+    }
     Ok(document)
   }
 
