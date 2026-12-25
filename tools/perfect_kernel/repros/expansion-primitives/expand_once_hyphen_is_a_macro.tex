@@ -1,0 +1,16 @@
+% mechanism: `\-` is robust (latex.ltx:1801, `\protect\- `), so `\edef\-#1{…\-#1…}` stores the kernel's
+%   `\discretionary`. Ours is a primitive (sect12.rs `\-`), which the `\edef` keeps, and the new `\-` calls itself.
+% witness: 2504.06493, 1704.00410
+% oracle:  pdflatex 0 `!`: "Hesa and x̄."
+% engines: rust MAIN1453 Fatal:Timeout:Recursion "Infinite expansion loop: a window of 11 token(s)"; perl Fatal (timed
+%   out)
+% expect:  0 errors; the discretionary hyphen in text, the bar in math
+% status:  RED on MAIN1453, fixed by ROBUSTCS
+% row:     errors 0
+% row:     has `<p>Hesa and <Math mode="inline"`
+% row:     count 1 `<XMTok name="bar" role="OVERACCENT" stretchy="false">¯</XMTok>`
+\documentclass{article}
+\edef\-#1{\relax\noexpand\ifmmode{\noexpand\bar{#1}}\noexpand\else\-#1\noexpand\fi}
+\begin{document}
+He\-sa and $\-x$.
+\end{document}

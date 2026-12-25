@@ -1,0 +1,16 @@
+% mechanism: the silent half of compatibility_mode_ignores_declareoldfontcommand: an ignored declaration leaves `\rm` and
+%   `\bf` the plain font switches of latex209.def.
+% witness: synthetic (neighbour of hep-ex0010023)
+% oracle:  pdflatex 0 `!`: "A bold roman and d." ("bold" CMBX10, all else CMR10; no typewriter)
+% engines: rust MAIN1453 0 errors, "roman" and "d" in typewriter; perl the same
+% expect:  0 errors; "roman" and "d" in roman
+% status:  RED on MAIN1453, fixed by ROBUSTCS
+% row:     errors 0
+% row:     has `<text font="bold">bold</text> roman and `
+% row:     has `<XMTok role="UNKNOWN">d</XMTok>`
+% row:     lacks `typewriter`
+\documentstyle{article}
+\DeclareOldFontCommand{\rm}{\normalfont\ttfamily}{\mathtt}
+\begin{document}
+A {\bf bold} {\rm roman} and $\rm d$.
+\end{document}

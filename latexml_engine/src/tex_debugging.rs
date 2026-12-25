@@ -55,12 +55,7 @@ fn delimiter_text(param: &::latexml_core::parameter::Parameter, spec: &str) -> S
 /// v2.13's `#1>` scan of `\meaning\hat`: 1306.1933, 1510.03229, 0906.5255). Not at `\N␣` itself, nor for ltcmd's
 /// (`\N code`); a `\relax` left by a `\csname` probe of `\N␣` is LaTeX's undefined (`\@ifundefined`).
 fn robust_wrapper_text(token: &Token, name: &Token) -> Option<String> {
-  robust_inner(token, name).map(|inner| {
-    s!(
-      "macro:->{}",
-      writable_tokens(&Tokens!(T_CS!("\\protect"), inner))
-    )
-  })
+  robust_inner(token, name).map(|_| s!("macro:->{}", writable_tokens(&robust_expansion(name))))
 }
 
 /// The `\N␣` of [`robust_wrapper_text`]; looked up, never interned (tikz's `\tikz@math@@getmeaning` asks per token).

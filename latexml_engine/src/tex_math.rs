@@ -10,7 +10,9 @@ use latexml_core::common::{
 };
 
 use crate::{
-  base_parameter_types::{digest_live_argument, read_plain_argument, revert_plain_argument},
+  base_parameter_types::{
+    digest_live_argument, read_field_start, read_plain_argument, revert_plain_argument,
+  },
   prelude::*,
   tex_character,
   tex_fonts::font_state_key,
@@ -824,11 +826,7 @@ LoadDefinitions!({
   // TeX does. Guards: `dump_gate_init::radical_is_a_primitive_radical`,
   // `dump_gate_init::radical_survives_a_let_sqrt`.
   DefPrimitive!("\\radical Number", sub[(_delimiter)] {
-    let mut field = read_x_non_space()?;
-    while field.as_ref().is_some_and(|t| t.defined_as(&T_CS!("\\relax"))) {
-      field = read_x_non_space()?;
-    }
-    if let Some(t) = field {
+    if let Some(t) = read_field_start()? {
       let mut tokens = vec![T_CS!("\\lx@radical@sqrt")];
       if t.get_catcode() == Catcode::BEGIN {
         tokens.push(t);
@@ -1354,6 +1352,21 @@ LoadDefinitions!({
   DefConstructor!("\\mathord Digested", sub[document, args, _props] {
     adjust_math_role(document, args.first().and_then(|a| a.as_ref()), "ID", None)?;
   }, bounded => true);
+  // A macro's undelimited argument with the braces it was written in, or put in a pair where it is one character.
+  DefParameterType!(BracesKept, sub[_inner, _extra] {
+    skip_spaces()?;
+    let braced = if_next(T_BEGIN!())?;
+    let argument = read_plain_argument(None)?;
+    match argument {
+      ArgWrap::Tokens(ref tokens)
+        if braced || tokens.unlist_ref().first().is_none_or(|start| !start.is_active_or_cs()) =>
+      {
+        Ok(ArgWrap::Tokens(Tokens!(T_BEGIN!(), tokens.clone(), T_END!())))
+      },
+      argument => Ok(argument),
+    }
+  });
+
   // \mathop kept as `{}` (Plain) — switching to `Digested` introduces an extra
   // wrap layer that disturbs `scriptpos` depth-counting (regresses
   // tests/math/testscripts: `mid2`/`post2` → `mid3`/`post3` for nested
@@ -1362,15 +1375,28 @@ LoadDefinitions!({
   // here. Revisit once `scriptpos` is computed Perl-faithfully.
   // (in a cell whose own `}` closed the template's `{`, the template's `}` closes the field, tex.web §1151-1153, so it
   // is read as `Digested` there: as an argument it took the `\\` and the rows after it; KNOWN_PERL_ERRORS #908)
-  DefParameterType!(MathopField, sub[_inner, _extra] {
+  // (a field that starts with a command is read as `Digested` too, the command taking its own arguments:
+  // `\mathop\mathrm{arg}`, 2503.17701, 1709.00388)
+  DefParameterType!(MathField, sub[_inner, _extra] {
       if template_brace_closed_by_cell() {
+        return Ok(ArgWrap::None);
+      }
+      let Some(start) = read_field_start()? else {
+        return Ok(ArgWrap::None);
+      };
+      let takes_arguments = start.is_active_or_cs()
+        && lookup_definition(&start)?.is_some_and(|defn| {
+          defn.get_parameters().is_some_and(|params| !params.get_parameters().is_empty())
+        });
+      unread_one(start);
+      if takes_arguments {
         Ok(ArgWrap::None)
       } else {
         read_plain_argument(None)
       }
     },
     predigest => sub[arg] {
-      if template_brace_closed_by_cell() {
+      if matches!(arg, ArgWrap::None) {
         Ok(Some(digest_live_argument()?.into()))
       } else if is_implicit_begin_group(&arg) {
         // `\mathop\bgroup…\egroup` (nath's `` `word ``, 1206.0321): the group is read live, as a `{}` argument's is
@@ -1380,7 +1406,7 @@ LoadDefinitions!({
       }
     },
     reversion => sub[arg, inner, _extra] { revert_plain_argument(arg, inner) });
-  DefConstructor!("\\mathop MathopField", sub[document, args, props] {
+  DefConstructor!("\\mathop MathField", sub[document, args, props] {
     let sp = props.get("scriptpos").map(|v| v.to_string());
     adjust_math_role(document, args.first().and_then(|a| a.as_ref()), "BIGOP", sp.as_deref())?;
   },
@@ -1684,7 +1710,7 @@ LoadDefinitions!({
   // \underline              c  puts a line under the following character or subformula.
   // Perl: TeX_Math.pool.ltxml lines 951-987
   // Note that (over|under) brace accents act like \limit, but lines, arrows do NOT!
-  DefMath!("\\lx@math@overline{}", "\u{00AF}", operator_role => "OVERACCENT",
+  DefMath!("\\lx@math@overline MathField", "\u{00AF}", operator_role => "OVERACCENT",
     operator_stretchy => true, name => "overline", alias => "\\overline");
   DefConstructor!(
     "\\lx@text@overline{}",
@@ -1729,11 +1755,16 @@ LoadDefinitions!({
   // whole body frozen in partial expansion, as the robust command's `\protect
   // \underline␣` token does. Guard:
   // `perfect_kernel_batch54::underline_is_robust_in_an_edef_write`.
-  DefMacro!(
-    "\\overline{}",
-    r"\protect\ifmmode\lx@math@overline{#1}\else\lx@text@overline{#1}\fi",
-    locked => true, protected => true
-  );
+  // `\overline` is TeX's primitive (tex.web §1156): an unbraced command as its field takes its own arguments, so it
+  // stands there bare and past the `\fi` (`\overline\mathcal{A}`); `\overline{\foo}` is over all of `\foo` (2307.06499).
+  DefMacro!("\\overline BracesKept", sub[(field)] {
+    let mut call = Tokens!(T_CS!("\\lx@math@overline"), field.clone());
+    if field.unlist_ref().first().is_some_and(|start| start.is_active_or_cs()) {
+      call = Tokens!(T_CS!("\\expandafter"), T_CS!("\\lx@math@overline"), T_CS!("\\expandafter"), field.clone());
+    }
+    Tokens!(T_CS!("\\protect"), T_CS!("\\ifmmode"), call, T_CS!("\\else"), T_CS!("\\lx@text@overline"), field,
+      T_CS!("\\fi"))
+  }, locked => true, protected => true);
   DefMacro!(
     "\\underline{}",
     r"\protect\ifmmode\lx@math@underline{#1}\else\lx@text@underline{#1}\fi",

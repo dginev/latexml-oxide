@@ -58,7 +58,7 @@ fn write_leaves_last_command(copy: &[Token]) -> Result<bool> {
       defn
         .get_parameters()
         .is_none_or(|ps| ps.get_parameters().is_empty())
-        && body.unlist_ref().first() == Some(&T_CS!("\\protect"))
+        && (body.unlist_ref().first() == Some(&T_CS!("\\protect")) || robust_inner(last).is_some())
     },
     _ => false,
   })

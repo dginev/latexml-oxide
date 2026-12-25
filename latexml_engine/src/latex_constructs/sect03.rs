@@ -153,7 +153,7 @@ pub(crate) fn load() -> Result<()> {
   // latex.ltx:10525-10526: `\linespread` sets the stretch the next `\selectfont` applies (and the
   // size switches, whose leading is multiplied by `\baselinestretch`, 58c). Perl's is a no-op.
   // Witnesses 2605.17464 (`\linespread{0.96}`), 2605.26733 (`{0.9}`).
-  DefMacro!("\\linespread{}", "\\set@fontsize{#1}\\f@size\\f@baselineskip");
+  DefMacro!("\\linespread{}", "\\set@fontsize{#1}\\f@size\\f@baselineskip", robust => true);
 
   // NOTE: do NOT define `\geometry`/`\newgeometry` at the kernel level.
   // Perl only defines them when geometry.sty loads (geometry.sty.ltxml), so

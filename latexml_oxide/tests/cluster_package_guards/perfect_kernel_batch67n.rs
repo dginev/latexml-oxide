@@ -136,6 +136,7 @@ fn robust_kernel_cite_owns_its_calls() {
   assert!(owns);
   assert_eq!(openers, ["*", "["]);
   // (`\DeclareTextAccentDefault` is `\@notprerr` after `\begin{document}`, latex.ltx:9521: OD #226)
+  // (a robust alphabet is locked at both halves, `\mathbf` and the `\mathbf␣` it runs)
   assert_eq!(owners, [
     r"\DeclareLowercaseMapping",
     r"\DeclareTitlecaseMapping",
@@ -144,13 +145,21 @@ fn robust_kernel_cite_owns_its_calls() {
     r"\bibliography",
     r"\cite",
     r"\mathbf",
+    r"\mathbf ",
     r"\mathcal",
+    r"\mathcal ",
     r"\mathit",
+    r"\mathit ",
     r"\mathnormal",
+    r"\mathnormal ",
     r"\mathrm",
+    r"\mathrm ",
     r"\mathscr",
+    r"\mathscr ",
     r"\mathsf",
+    r"\mathsf ",
     r"\mathtt",
+    r"\mathtt ",
     r"\multicolumn",
     r"\newcounter",
     r"\overline",

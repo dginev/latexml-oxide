@@ -6171,6 +6171,9 @@ fn unicode_letter_catcode_default(c: char) -> Option<Catcode> {
   }
 }
 
+/// Whether `c` is a letter now, so that TeX prints a space after the control sequence `\<c>` (tex.web §262 `print_cs`).
+pub fn is_letter_now(c: char) -> bool { lookup_catcode(c) == Some(Catcode::LETTER) }
+
 /// K12 — pTeX's control-word letters. pTeX/upTeX give every non-ASCII code
 /// point a `kcatcode` (upTeX manual §kcatcode: 16 kanji, 17 kana, 18 other
 /// kchar, 19 hangul, 20 modifier; ASCII is always Latin), and a control word
@@ -6945,7 +6948,7 @@ fn definition_parameters(definition: &Stored) -> Option<&crate::parameter::Param
 /// a robust definition's by its inner `\cs␣`).
 fn copy_default(definition: &Stored) -> Option<Tokens> {
   if let Stored::Expandable(defn) = definition
-    && let Some(inner) = robust_wrapper_body(defn, &defn.get_cs())
+    && let Some(inner) = robust_wrapper_of_any(defn)
   {
     return lookup_meaning(&inner).and_then(|inner| copy_default(&inner));
   }
@@ -7058,6 +7061,7 @@ pub const BRACED_ARGUMENT_TYPES: &[&str] = &[
   "ExpandedSemiverbatim",
   "UnexpandedSemiverbatim",
   "Undigested",
+  "BracesKept",
   "Digested",
   "Expanded",
   "ExpandedPartially",
@@ -7088,9 +7092,18 @@ pub fn locked_binding_token(cs: &Token) -> Token {
 /// arguments; `None` for any other meaning.
 pub fn robust_inner(cs: &Token) -> Option<Token> {
   match lookup_meaning(cs) {
-    Some(Stored::Expandable(ref wrapper)) => robust_wrapper_body(wrapper, &wrapper.get_cs()),
+    // (a plain `\let`, as onto a locked name, shares its source's wrapper: `\protect\source␣`)
+    Some(Stored::Expandable(ref wrapper)) => {
+      robust_wrapper_body(wrapper, cs).or_else(|| robust_wrapper_of_any(wrapper))
+    },
     _ => None,
   }
+}
+
+/// The definition a call of `cs` runs: a robust command's inner `\cs␣`'s ([`robust_inner`]), which a `\let` copy of it
+/// shares, or its own.
+pub fn lookup_run_definition(cs: &Token) -> Result<Option<Rc<dyn Definition>>> {
+  lookup_definition(&robust_inner(cs).unwrap_or(*cs))
 }
 
 /// The other tokens that open a call of `binding` (a [`locked_binding_token`]) besides an explicit `{`: the `[` of
@@ -8831,7 +8844,7 @@ pub fn let_i(token1: &Token, token2: &Token, scope: Option<Scope>) {
     // `\<token2>`'s wrapper, which still hardcodes
     // `\<token2><space>` in its body and would silently
     // re-track any later `\DeclareRobustCommand\<token2>{...}`).
-    let new_wrapper_body = Tokens::new(vec![crate::T_CS!("\\protect"), token1_space]);
+    let new_wrapper_body = expandable::robust_expansion(token1);
     let new_wrapper = Expandable::new(
       *token1,
       None,
@@ -8843,7 +8856,14 @@ pub fn let_i(token1: &Token, token2: &Token, scope: Option<Scope>) {
     );
     if let Ok(wrapper) = new_wrapper {
       carry_document_refusal_records(token1, token2, scope);
+      let copy = Expandable { cs: defn.cs, ..wrapper.clone() };
       install_definition(wrapper, scope);
+      // (the copy keeps its source's name, as every `\let` does: `\let\afont\tt` is read as `\tt`,
+      // [`Token::defined_as`]; the body names `\afont␣`)
+      if !token1.with_str(is_name_locked) {
+        let key = token1.pin_cs_name();
+        state_mut!().assign_internal(TableName::Meaning, key, copy.into(), scope);
+      }
       let _ = after_assignment();
       return;
     }
@@ -9089,21 +9109,35 @@ pub fn body_mentions(cs: &Token, name: &str) -> bool {
 }
 
 /// The inner control sequence of a robust wrapper: `defn` is `cs`'s meaning,
-/// a macro whose expansion is exactly `\protect \<cs><space>`
+/// a macro whose expansion is exactly `\protect \<cs><space>`, behind `\x@protect \<cs>` for a control symbol
 /// (`\DeclareRobustCommand`, a binding's `robust => true`, or [`let_i`]'s copy
 /// of either).
 fn robust_wrapper_body(defn: &Expandable, cs: &Token) -> Option<Token> {
   let Some(ExpansionBody::Tokens(ref tks)) = defn.expansion else {
     return None;
   };
-  let body = tks.unlist_ref();
-  if body.len() != 2 || !body[0].with_str(|s| s == "\\protect") {
+  // (a control symbol's has `\x@protect\X` in front: [`expandable::robust_expansion`])
+  let body = match tks.unlist_ref().as_slice() {
+    [first, named, rest @ ..] if named == cs && first.with_str(|s| s == "\\x@protect") => rest,
+    body => body,
+  };
+  let [protect, inner] = body else {
     return None;
-  }
-  let inner = cs.with_str(|s| s!("{s} "));
-  body[1]
-    .with_str(|s| s == inner)
-    .then(|| crate::T_CS!(inner))
+  };
+  (Token::try_cs(s!("{cs} ")).as_ref() == Some(inner) && protect.with_str(|s| s == "\\protect"))
+    .then_some(*inner)
+}
+
+/// [`robust_wrapper_body`] of a wrapper of any name: a `\let` copy's definition carries its source's ([`let_i`]).
+fn robust_wrapper_of_any(defn: &Expandable) -> Option<Token> {
+  let Some(ExpansionBody::Tokens(ref tks)) = defn.expansion else {
+    return None;
+  };
+  let cs = tks
+    .unlist_ref()
+    .last()?
+    .with_str(|name| name.strip_suffix(' ').and_then(Token::try_cs))?;
+  robust_wrapper_body(defn, &cs)
 }
 
 /// `\ifx` of two robust wrappers whose inner macros have the same meaning.

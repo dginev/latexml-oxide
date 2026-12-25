@@ -168,6 +168,7 @@ macro_rules! parameter_rust_type {
   // whether to digest them (e.g. acmart `\Description`, which must not expand
   // an author's macro just to find out if the text is plain).
   (Undigested) => {Tokens};
+  (BracesKept) => {Tokens};
   (OptionalUndigested) => {Option<Tokens>};
   (UndigestedKey) => {Tokens};
   (BalancedParen) => {Option<Tokens>};

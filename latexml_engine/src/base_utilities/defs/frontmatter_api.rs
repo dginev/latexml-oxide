@@ -352,7 +352,7 @@ pub(in crate::base_utilities) fn load() -> Result<()> {
   // mis-bound it to the now-removed `\person@thanks` constructor, which built
   // a bare <contact role=thanks> with no name; faithful binding restored.
   DefConstructor!("\\lx@personname{}", "<ltx:personname>#1</ltx:personname>",
-    before_digest => { Let!("\\thanks", "\\lx@add@thanks"); },
+    before_digest => { bind_thanks(&T_CS!("\\lx@add@thanks")); },
     bounded => true,
     mode => "text",
     enter_horizontal => true

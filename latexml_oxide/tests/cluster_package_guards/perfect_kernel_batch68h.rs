@@ -293,7 +293,7 @@ fn processoptions_reads_as_protected_edef() {
   );
   assert_eq!((error_count(&log), warning_count(&log)), (0, 0), "{log}");
   let xml = squash(&xml);
-  let shown = r#"<p xml:id="p1.1"><text font="typewriter" xml:id="p1.1.1">macro:-&gt;&lt;ALPHA&gt;[gamma][delta=D][beta=\textbf {x}][w=345.0pt][\po ][o=\oa ][r=\protect \rb ][p=\protect \foo ]</text></p>"#;
+  let shown = r#"<p xml:id="p1.1"><text font="typewriter" xml:id="p1.1.1">macro:-&gt;&lt;ALPHA&gt;[gamma][delta=D][beta=\protect \textbf {x}][w=345.0pt][\po ][o=\oa ][r=\protect \rb ][p=\protect \foo ]</text></p>"#;
   assert!(xml.contains(shown), "{shown}\n{xml}");
 }
 

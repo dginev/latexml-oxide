@@ -1,0 +1,29 @@
+% A math field that starts with `\relax` or `\protect` is read past it: `\sqrt\hb` with a robust `\hb` was an EMPTY root
+%   followed by a lambda, silently, and so were the accents, `\widetilde` and `\mathord` … `\mathinner`; a `\protected`
+%   macro whose body starts with `\relax` too. TeX's `scan_math` (tex.web §1151, §404) skips spaces and `\relax`. The
+%   argument of a macro (`\frac\hb2`) is the one token `\hb` and was right.
+% witness: found by the LOOPSELF hostile tests (a robust `\hbar` emptied `\sqrt\hbar`, seven papers write it)
+% oracle:  pdflatex 0 `!`: every lambda under its root, accent or operator
+% engines: rust MAIN1585 RED: `tex="\sqrt{}\lambda"`, `\widetilde{}\lambda`, `a\mathbin{}\lambda b`, `\bar{}\lambda`
+% perl:    wrong too (KNOWN_PERL_ERRORS #1668)
+% expect:  0 errors, no empty field
+% row:     errors 0
+% row:     warnings 0
+% row:     has `tex="\sqrt{\lambda}"`
+% row:     has `tex="\sqrt[3]{\lambda}"`
+% row:     has `tex="\widetilde{\lambda}"`
+% row:     has `tex="a\mathbin{\lambda}b"`
+% row:     has `tex="\bar{\lambda}"`
+% row:     has `tex="\sqrt{\mu}"`
+% row:     has `tex="\hat{\mu}"`
+% row:     has `tex="\mathop{\mu}b"`
+% row:     has `tex="\frac{\lambda}{2}"`
+% row:     lacks `absent`
+\documentclass{article}
+\DeclareRobustCommand\hb{\lambda}
+\protected\def\pb{\relax\mu}
+\begin{document}
+$\sqrt\hb$ and $\sqrt[3]\hb$ and $\widetilde\hb$ and $a\mathbin\hb b$ and $\bar\hb$.
+
+$\sqrt\pb$ and $\hat \relax\pb$ and $\mathop\pb b$ and $\frac\hb2$.
+\end{document}

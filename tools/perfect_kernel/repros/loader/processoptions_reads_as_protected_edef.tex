@@ -8,8 +8,8 @@
 % engines: rust 68h r1 and 67int9 (a full expansion): 1 error, `\po` lost, "[beta=\bgroup \protect
 %          \not@math@alphabet@@ {bx}…]", "[o=zzq]", "[r=\protect \protectrob ]"; perl (--includestyles): 1 error
 %          (`\foo` undefined), "[beta=x][w=345.0pt][o=zzq][r=rob][p=\foo ]", `\po` lost (KNOWN_PERL_ERRORS #161)
-% expect:  0 errors; pdflatex's list, except `[beta=\textbf {x}]` and `[o=\oa ]` without pdflatex's `\protect`
-%          (the kernel's `\textbf` and an optional-argument `\newcommand` are not `\protect`-wrapped macros here)
+% expect:  0 errors; pdflatex's list, except `[o=\oa ]` without pdflatex's `\protect` (an optional-argument
+%          `\newcommand` is not a `\protect`-wrapped macro here)
 % status:  GREEN (68h r2; red on 026cf18f87)
 \documentclass{article}
 \def\myopt{alpha}

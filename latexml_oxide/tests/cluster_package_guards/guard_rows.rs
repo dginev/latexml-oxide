@@ -521,6 +521,7 @@ concerns! {
   parameter_conditional => "parameter-conditional",
   rhai_bindings => "rhai-bindings",
   sectioning_frontmatter => "sectioning-frontmatter",
+  string_mouth => "string-mouth",
   unicode_catcodes => "unicode-catcodes",
 }
 

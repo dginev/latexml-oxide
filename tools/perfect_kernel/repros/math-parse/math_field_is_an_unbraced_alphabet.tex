@@ -1,0 +1,22 @@
+% `\mathop\mathrm{arg}` and `\overline\mathcal{A}` without amsmath: the field held the alphabet with an empty argument
+%   (`\mathop{\mathrm{}}{arg}`: the operator is `absent`, "arg" is a·r·g in italics), 0 Errors. TeX (tex.web §1151
+%   `scan_math`) opens the field and the alphabet takes its own argument; a text font command and a braced field too.
+% witness: 2503.17701 (`\newcommand \lcm {\mathop\mathrm{lcm}}`), 2405.20807 (`\mathop\mathrm{sup}\limits`), 1709.00388,
+%          2309.17381, 1712.00266
+% oracle:  pdflatex 0 `!`: "arg" upright with x below, A under its bar
+% engines: rust MAIN1585 RED: `tex="\mathop{\mathrm{}}{arg}_{x}y"`, `\overline{\mathcal{}}{A}`
+% perl:    `\mathop` right (`\mathop{\mathrm{arg}}`): a Rust-only fault
+% expect:  the unbraced field reads as the braced one
+% row:     errors 0
+% row:     warnings 0
+% row:     count 2 `tex="\mathop{\mathrm{arg}}_{x}y" text="(arg _ x)@(y)"`
+% row:     count 2 `tex="\overline{\mathcal{A}}b" text="overline@(A) * b"`
+% row:     count 2 `role="BIGOP" scriptpos="post">arg</XMTok>`
+% row:     has `text="[t]@(b)"`
+% row:     lacks `absent`
+\documentclass{article}
+\begin{document}
+$\mathop\mathrm{arg}_x y$ and $\mathop{\mathrm{arg}}_x y$.
+
+$\overline\mathcal{A}b$ and $\overline{\mathcal{A}}b$ and $\mathop\textbf{t}b$.
+\end{document}

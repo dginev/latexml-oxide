@@ -115,6 +115,15 @@ pub fn written_name(name: &str) -> &str {
     .unwrap_or(name)
 }
 
+/// [`written_name`] for a file: a robust control symbol's inner `\-␣`, which a plain `\write` leaves where TeX writes what
+/// it expands to, is the symbol, whose space would be read back (hep-th9306154's `p.\,376`).
+pub fn filed_name(name: &str) -> &str {
+  match name.strip_suffix(' ') {
+    Some(symbol) if symbol.chars().count() == 2 && !symbol.ends_with(is_letter_now) => symbol,
+    _ => written_name(name),
+  }
+}
+
 /// One expansion of `token`, a native command that is a macro in TeX (`\label`, `\proof`): a private name of it, where
 /// TeX has the macro's body, so that a macro made from it runs the command, not itself (1912.08286, 2206.04806,
 /// 2310.13157, 1910.11719). `None` for TeX's own primitives and a math symbol (a `\mathchardef` in TeX).

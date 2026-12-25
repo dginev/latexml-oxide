@@ -1,0 +1,17 @@
+% witness: 1906.05984, 2410.10464 (memoir's \bf, without memoir)
+% oracle:  pdflatex 0 errors: "(a)(a) (b)", bold; the first switch alone writes "warned"
+% engines: rust MAIN1453 Fatal:Stomach:Recursion (a window of 7 boxes repeated); perl loops past 100 s
+% expect:  0 errors, 0 warnings; the switch survives the \protected@edef (latex.ltx:14309, \DeclareOldFontCommand is
+%          \DeclareRobustCommand), so \mywarn is redefined on its first use and the text is set once
+% row:     errors 0
+% row:     has `<text font="bold">(a)(a)</text>`
+% row:     has `<text font="bold">(b)</text>`
+% status:  RED on MAIN1453, fixed by ROBUSTCS
+\documentclass{article}
+\makeatletter
+\def\mywarn{\typeout{warned \protect\bf}}
+\DeclareOldFontCommand{\bf}{\mywarn\gdef\mywarn{}\normalfont\bfseries}{\mathbf}
+\begin{document}
+\protected@edef\x{{\bf(a)}}
+\x\x\ {\bf(b)}
+\end{document}

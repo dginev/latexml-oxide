@@ -12714,8 +12714,13 @@ pub(crate) use sect13::pic_color;
 /// made of them: tipa.sty:429-458's T3 text accents `\!` `\;` `\:`, which would read the next token as their
 /// argument (`\!\! &`). The amsmath binding calls this; the commands are the kernel's (plain_constructs.rs,
 /// sect07.rs). Witnesses 2603.03017, 2605.00529, 2608.02769; guards `perfect_kernel_batch77x::t3_tipa_then_amsmath_*`.
+/// Under plain TeX they stay plain macros: a robust `\,` runs LaTeX's `\x@protect` (1004.4623).
 pub fn define_amsmath_tmspace_commands() -> Result<()> {
-  crate::plain_constructs::define_tmspace_commands()?;
+  if lookup_bool("LaTeX.pool_loaded") {
+    crate::plain_constructs::define_tmspace_commands()?;
+  } else {
+    crate::plain_constructs::define_plain_tmspaces()?;
+  }
   sect07::define_negative_tmspaces()
 }
 

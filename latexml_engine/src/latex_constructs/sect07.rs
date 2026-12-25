@@ -1142,7 +1142,7 @@ pub(crate) fn load() -> Result<()> {
   });
 
   // \stackrel{over}{base}: places "over" as a superscript over "base" relation
-  DefMacro!("\\stackrel{}{}", r"\lx@stackrel{{\scriptstyle #1}}{{#2}}");
+  DefMacro!("\\stackrel{}{}", r"\lx@stackrel{{\scriptstyle #1}}{{#2}}", robust => true);
   DefConstructor!("\\lx@stackrel{}{}",
     "<ltx:XMApp role='RELOP'>\
       <ltx:XMTok role='SUPERSCRIPTOP' scriptpos='#scriptpos'/>\
@@ -1185,6 +1185,7 @@ pub(crate) fn load() -> Result<()> {
     properties => { Ok(stored_map!("isSpace" => true, "isKern" => !lookup_bool_sym(pin!("IN_MATH")),
       "width" => tmspace_width("\\thickmuskip", false, "0.2777em")?)) },
     enter_horizontal => true);
+  crate::plain_constructs::define_tmspace_commands()?;
   define_negative_tmspaces()?;
 
   DefConstructor!(
@@ -1206,31 +1207,33 @@ pub(crate) fn load() -> Result<()> {
     }
   );
 
+  // Robust, as `\DeclareMathAlphabet` makes them (latex.ltx:12903-12922): `\if\mathit{F}` compares `\relax` with a control
+  // sequence and is true (1905.13419).
   // Each alphabet replaces the encoding in force, none being its own (fontmath.ltx's are OT1/OMS/OML, whose letters are
   // themselves here): `\mathbb{\mathrm{d}}` under kpfonts is d, not a slot of msbm (Font::merge_ref; OD #1324).
   DefConstructor!("\\mathrm{}", "#1", bounded => true, require_math => true,
-    locked => true,
+    locked => true, robust => true,
     font => {encoding => "", family => "serif", series => "medium", shape => "upright"});
   DefConstructor!("\\mathit{}", "#1", bounded => true, require_math => true,
-    locked => true,
+    locked => true, robust => true,
     font => {encoding => "", shape => "italic", family => "serif", series => "medium"});
   DefConstructor!("\\mathbf{}", "#1", bounded => true, require_math => true,
-    locked => true,
+    locked => true, robust => true,
     font => {encoding => "", series => "bold", family => "serif", shape => "upright"});
   DefConstructor!("\\mathsf{}", "#1", bounded => true, require_math => true,
-    locked => true,
+    locked => true, robust => true,
     font => {encoding => "", family => "sansserif", series => "medium", shape => "upright"});
   DefConstructor!("\\mathtt{}", "#1", bounded => true, require_math => true,
-    locked => true,
+    locked => true, robust => true,
     font => {encoding => "", family => "typewriter", series => "medium", shape => "upright"});
   DefConstructor!("\\mathcal{}", "#1", bounded => true, require_math => true,
-    locked => true,
+    locked => true, robust => true,
     font => {encoding => "", family => "caligraphic", series => "medium", shape => "upright"});
   DefConstructor!("\\mathscr{}", "#1", bounded => true, require_math => true,
-    locked => true,
+    locked => true, robust => true,
     font => {encoding => "", family => "script", series => "medium", shape => "upright"});
   DefConstructor!("\\mathnormal{}", "#1", bounded => true, require_math => true,
-    locked => true,
+    locked => true, robust => true,
     font => {encoding => "", family => "math", shape => "italic", series => "medium"});
 
   DefMacro!("\\fontsubfuzz", ".4pt");
@@ -1250,12 +1253,12 @@ pub(super) fn define_negative_tmspaces() -> Result<()> {
     "?#isMath(<ltx:XMHint name='negmedspace' width='#width'/>)()",
     properties => { Ok(stored_map!("isSpace" => true, "isKern" => !lookup_bool_sym(pin!("IN_MATH")),
       "width" => tmspace_width("\\medmuskip", true, "0.2222em")?)) },
-    enter_horizontal => true);
+    enter_horizontal => true, robust => true);
   DefConstructor!("\\negthickspace",
     "?#isMath(<ltx:XMHint name='negthickspace' width='#width'/>)(\u{2004})",
     properties => { Ok(stored_map!("isSpace" => true, "isKern" => !lookup_bool_sym(pin!("IN_MATH")),
       "width" => tmspace_width("\\thickmuskip", true, "0.2777em")?)) },
-    enter_horizontal => true);
+    enter_horizontal => true, robust => true);
   Ok(())
 }
 

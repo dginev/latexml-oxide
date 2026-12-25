@@ -737,7 +737,7 @@ fn declare_title_marks(declared: bool) -> Result<()> {
 /// `\undefined`, `\@undefined`. A given number steps nothing: `\samethanks`'s `\footnotemark[\value{footnote}]`
 /// (2007.09127, 2108.01436).
 fn steps_footnotes(tokens: &Tokens, thanks_gobbled: bool) -> Result<bool> {
-  let meaning = |cs: &str| lookup_definition(&T_CS!(cs));
+  let meaning = |cs: &str| lookup_run_definition(&T_CS!(cs));
   let mut scan = StepScan {
     thanks_gobbled,
     tests: vec![(meaning("\\ifdefined")?, 1), (meaning("\\ifx")?, 2)],
@@ -793,7 +793,7 @@ impl StepScan {
         at += 1;
         continue;
       }
-      let defn = lookup_definition(&t)?;
+      let defn = lookup_run_definition(&t)?;
       let is = |known: &Option<Rc<dyn Definition>>| match (&defn, known) {
         (Some(a), Some(b)) => Rc::ptr_eq(a, b),
         _ => false,

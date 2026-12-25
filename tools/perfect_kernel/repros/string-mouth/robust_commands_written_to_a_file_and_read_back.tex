@@ -1,0 +1,27 @@
+% `\protected@write` leaves a robust command its own name: "\S 5" goes to the file (latex.ltx:10084-10085, :15701, :16406, :15560). Ours expands
+% these first, writes `\lx@sectionsign`, `\lx@begin@inline@math` ... and reads them back where `@` is no letter.
+%   (`\(` stays a plain macro: math0607389's class opens `\[` with one `\expandafter`)
+% witness: synthetic (table of ROBUSTCS, 2026-12-22)
+% oracle:  pdflatex 0 errors: "A (section sign)5, (paragraph sign)6, x+y, a (mod 3)." and the centred line "c"
+% engines: rust MAIN1455: 1 error (undefined \lx), "@sectionsign 5, @paragraphsign 6, @begin@inline@math x+y@end@inline@math" printed; Perl the same
+% expect:  0 errors, 0 warnings; the signs and the two formulas
+% status:  RED on MAIN1455, fixed by ROBUSTCS
+% row:     errors 0
+% row:     warnings 0
+% row:     has `A §5, ¶6, <Math mode="inline" tex="x+y" text="x + y"`
+% row:     has `text="annotated@(a, pmod@(3))"`
+% row:     has `<p class="ltx_align_center">c</p>`
+% row:     lacks `sectionsign`
+% row:     lacks `centerline`
+\documentclass{article}
+\newwrite\own
+\makeatletter
+\newcommand\keep[1]{{\let\protect\@unexpandable@protect\immediate\write\own{#1}}}
+\makeatother
+\begin{document}
+\immediate\openout\own=\jobname.own
+\keep{\S 5, \P 6, $x+y$, $a\pmod{3}$.}
+\keep{\centerline{c}}
+\immediate\closeout\own
+A \input{\jobname.own}
+\end{document}

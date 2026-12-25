@@ -1,0 +1,18 @@
+% mechanism: a `\let` copy of the robust `\thanks` is the note command it copies: `let_i` gives the copy its own
+%            `\protect\tk␣`, and the definition keeps the name `\thanks` (tex.web 1221 copies the meaning)
+% witness: synthetic; the class shape `\let\@oldthanks\thanks`
+% oracle:  pdflatex 0 errors: "Ann*, Bob†" and the footnotes "* Note one" and "† Note two"
+% engines: MAIN1585 right (`\thanks` was no wrapper); with a robust `\thanks` and no name kept: two notes of the block
+% expect:  0 errors; each note at its author
+% status:  GREEN (no-regression guard)
+% row:     errors 0
+% row:     has `<personname>Ann</personname> <note class="ltx_note_frontmatter ltx_thanks_note" mark="*" role="thanks">Note one`
+% row:     has `<personname>Bob</personname> <note class="ltx_note_frontmatter ltx_thanks_note" mark="†" role="thanks">Note two`
+\documentclass{article}
+\let\tk\thanks
+\title{T}\date{}
+\author{Ann\tk{Note one}, Bob\tk{Note two}}
+\begin{document}
+\maketitle
+Text.
+\end{document}

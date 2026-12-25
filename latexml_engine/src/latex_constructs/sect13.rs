@@ -301,7 +301,7 @@ pub(crate) fn load() -> Result<()> {
       vec![],
     )?;
   });
-  DefMacro!("\\linethickness{}", "\\@wholewidth #1\\relax");
+  DefMacro!("\\linethickness{}", "\\@wholewidth #1\\relax", robust => true);
   // The widths [`pic_width`] reads: of what is set in the line font (heads, circles), and of a sloped line, set in it
   // too. pict2e and eepic draw them otherwise and redefine these with their `\line`.
   DefMacro!("\\lx@pic@fontwidth", "\\fontdimen8\\@linefnt");
@@ -441,8 +441,7 @@ pub(crate) fn load() -> Result<()> {
   // Now that Pair survives digestion (RegisterValue::Pair), use it directly.
   DefMacro!(
     "\\put SkipSpaces Match:( Until:, Until:) {}",
-    "\\lx@pic@put(#2,#3){#4\\relax}"
-  );
+    "\\lx@pic@put(#2,#3){#4\\relax}", robust => true);
   DefConstructor!("\\lx@pic@put Pair {}",
     "<ltx:g transform='#transform' innerwidth='#innerwidth' innerheight='#innerheight' innerdepth='#innerdepth'>#2</ltx:g>",
     alias => "\\put",
@@ -540,7 +539,7 @@ pub(crate) fn load() -> Result<()> {
       }
       Ok(mouth::tokenize_internal("\\hbox to \\hsize"))
     }
-  });
+  }, robust => true);
   // The actual picture-mode \line dispatched from the peek above. Its length,
   // like `\vector`'s, `\circle`'s, `\dashbox`'s and `\oval`'s radius, is a
   // `DefaultUnits` (latex.ltx:16766-16767 `\@defaultunitsset`: a number of
@@ -781,8 +780,7 @@ pub(crate) fn load() -> Result<()> {
   // (quant-ph0509019's `\bezier{N}(…),(…),(…)`).
   DefMacro!(
     "\\bezier Until:(",
-    "\\if\\relax\\detokenize{#1}\\relax\\lx@pic@bezier{0}(\\else\\lx@pic@bezier{#1}(\\fi"
-  );
+    "\\if\\relax\\detokenize{#1}\\relax\\lx@pic@bezier{0}(\\else\\lx@pic@bezier{#1}(\\fi", robust => true);
   DefConstructor!("\\lx@pic@bezier {Number} Pair SkipToPair Pair SkipToPair Pair",
     "<ltx:bezier ?#npoints(displayedpoints='#npoints') points='#points' stroke='#color' stroke-width='#thick'/>",
     alias => "\\bezier",
@@ -858,7 +856,7 @@ pub(crate) fn load() -> Result<()> {
       y += dy;
     }
     Ok(Tokens::new(result))
-  });
+  }, robust => true);
 
   // Box commands for picture mode
   // Perl: \pic@makebox@ Undigested RequiredKeyVals Pair []{} — the master box constructor
@@ -1042,8 +1040,7 @@ pub(crate) fn load() -> Result<()> {
   // KNOWN_PERL_ERRORS #1661)
   DefMacro!(
     "\\dashbox Until:(",
-    "\\if\\relax\\detokenize{#1}\\relax\\lx@pic@dashbox{0}(\\else\\lx@pic@dashbox{#1}(\\fi"
-  );
+    "\\if\\relax\\detokenize{#1}\\relax\\lx@pic@dashbox{0}(\\else\\lx@pic@dashbox{#1}(\\fi", robust => true);
   // Outside a picture `\frame` is a box with a rule and no separation, in the text (latex.ltx:16166-16178; 2402.13113,
   // 2506.04037, 1505.01149); Perl draws a picture there too, one frame over the next (KNOWN_PERL_ERRORS #1660).
   DefMacro!("\\frame{}", sub[(body)] {
@@ -1441,7 +1438,8 @@ pub(crate) fn load() -> Result<()> {
     DefMacro!("\\f@series", "m");
     DefMacro!("\\f@shape",  "n"); });
 
-  // These really should be robust! which is a source of expand timing issues!
+  // Robust (latex.ltx:14200 `\DeclareTextFontCommand`), so an `\expandafter` meets no `\ifmmode` (2402.04500). The inner
+  // `\textbf␣` stays `\protected`: an `\edef` or a `\write` holds the command, not our `\textbf@math`.
   // The text branch closes with `\expandafter\egroup\fi`, as latex.ltx's
   // `\DeclareTextFontCommand` does (`\hmode@bgroup…##1…\expandafter\egroup\fi`):
   // an implicit end-group token, not a `}` character. A `\futurelet` scanner
@@ -1450,16 +1448,16 @@ pub(crate) fn load() -> Result<()> {
   // `\seqsplit{\texttt{infra\_sweep.py}}` loop to the conditional limit
   // (arXiv 2605.04530; Perl's `{…}`, latex_constructs.pool.ltxml:5272-5281,
   // loops the same once seqsplit loads). pdflatex converts it.
-  DefMacro!("\\textmd{}",     "\\ifmmode\\textmd@math{#1}\\else\\bgroup\\mdseries #1\\expandafter\\egroup\\fi",       protected => true);
-  DefMacro!("\\textbf{}",     "\\ifmmode\\textbf@math{#1}\\else\\bgroup\\bfseries #1\\expandafter\\egroup\\fi",       protected => true);
-  DefMacro!("\\textrm{}",     "\\ifmmode\\textrm@math{#1}\\else\\bgroup\\rmfamily #1\\expandafter\\egroup\\fi",       protected => true);
-  DefMacro!("\\textsf{}",     "\\ifmmode\\textsf@math{#1}\\else\\bgroup\\sffamily #1\\expandafter\\egroup\\fi",       protected => true);
-  DefMacro!("\\texttt{}",     "\\ifmmode\\texttt@math{#1}\\else\\bgroup\\ttfamily #1\\expandafter\\egroup\\fi",       protected => true);
-  DefMacro!("\\textup{}",     "\\ifmmode\\textup@math{#1}\\else\\bgroup\\upshape #1\\expandafter\\egroup\\fi",        protected => true);
-  DefMacro!("\\textit{}",     "\\ifmmode\\textit@math{#1}\\else\\bgroup\\itshape #1\\expandafter\\egroup\\fi",        protected => true);
-  DefMacro!("\\textsl{}",     "\\ifmmode\\textsl@math{#1}\\else\\bgroup\\slshape #1\\expandafter\\egroup\\fi",        protected => true);
-  DefMacro!("\\textsc{}",     "\\ifmmode\\textsc@math{#1}\\else\\bgroup\\scshape #1\\expandafter\\egroup\\fi",        protected => true);
-  DefMacro!("\\textnormal{}", "\\ifmmode\\textnormal@math{#1}\\else\\bgroup\\normalfont #1\\expandafter\\egroup\\fi", protected => true);
+  DefMacro!("\\textmd{}",     "\\ifmmode\\textmd@math{#1}\\else\\bgroup\\mdseries #1\\expandafter\\egroup\\fi",       protected => true, robust => true);
+  DefMacro!("\\textbf{}",     "\\ifmmode\\textbf@math{#1}\\else\\bgroup\\bfseries #1\\expandafter\\egroup\\fi",       protected => true, robust => true);
+  DefMacro!("\\textrm{}",     "\\ifmmode\\textrm@math{#1}\\else\\bgroup\\rmfamily #1\\expandafter\\egroup\\fi",       protected => true, robust => true);
+  DefMacro!("\\textsf{}",     "\\ifmmode\\textsf@math{#1}\\else\\bgroup\\sffamily #1\\expandafter\\egroup\\fi",       protected => true, robust => true);
+  DefMacro!("\\texttt{}",     "\\ifmmode\\texttt@math{#1}\\else\\bgroup\\ttfamily #1\\expandafter\\egroup\\fi",       protected => true, robust => true);
+  DefMacro!("\\textup{}",     "\\ifmmode\\textup@math{#1}\\else\\bgroup\\upshape #1\\expandafter\\egroup\\fi",        protected => true, robust => true);
+  DefMacro!("\\textit{}",     "\\ifmmode\\textit@math{#1}\\else\\bgroup\\itshape #1\\expandafter\\egroup\\fi",        protected => true, robust => true);
+  DefMacro!("\\textsl{}",     "\\ifmmode\\textsl@math{#1}\\else\\bgroup\\slshape #1\\expandafter\\egroup\\fi",        protected => true, robust => true);
+  DefMacro!("\\textsc{}",     "\\ifmmode\\textsc@math{#1}\\else\\bgroup\\scshape #1\\expandafter\\egroup\\fi",        protected => true, robust => true);
+  DefMacro!("\\textnormal{}", "\\ifmmode\\textnormal@math{#1}\\else\\bgroup\\normalfont #1\\expandafter\\egroup\\fi", protected => true, robust => true);
 
   // Perl: latex_constructs.pool.ltxml:5315-5320
   // \DeclareOldFontCommand{\cmd}{text-font-switch}{math-font-cmd}
@@ -1469,6 +1467,11 @@ pub(crate) fn load() -> Result<()> {
   // bare `#3` read the next token as the alphabet's argument (`{\rm LP-HF}` → `\mathrm{L}P-HF`,
   // witnesses jpsj2 cond-mat0510381 and the ptptex/paper/artikel1 classes).
   DefPrimitive!("\\DeclareOldFontCommand{}{}{}", sub[(cmd, font, mathcmd)] {
+    // (a `\documentstyle` keeps its own switches: latex209.def:332-335)
+    if lookup_bool("2.09_COMPATIBILITY") {
+      NoteLog!(s!("Compatibility mode: definition of {cmd} ignored."));
+      return Ok(Vec::new());
+    }
     // The command (`\bf`) is the argument's first non-space token, as TeX reads `#1` (`defined_cs`).
     let Some((cmd_cs, _)) = defined_cs(&cmd)? else {
       return Ok(Vec::new());
@@ -1488,9 +1491,19 @@ pub(crate) fn load() -> Result<()> {
       } else {
         Ok(font.clone())
       }
-    })));
+    })), robust => true);
     Ok(Vec::new())
   });
+  // A `\documentclass`'s switches are robust (article.cls:490-497) and so are a `\documentstyle`'s (latex209.def:291-297):
+  // an `\edef` or an `\expandafter` holds `\protect\bf␣` (2012.13407, 1906.05984, 2410.10464). Plain TeX's are not.
+  make_robust(T_CS!("\\rm"))?;
+  make_robust(T_CS!("\\sf"))?;
+  make_robust(T_CS!("\\bf"))?;
+  make_robust(T_CS!("\\it"))?;
+  make_robust(T_CS!("\\tt"))?;
+  make_robust(T_CS!("\\sl"))?;
+  make_robust(T_CS!("\\sc"))?;
+  make_robust(T_CS!("\\cal"))?;
 
   // Perl L5428-5434: \DeclareTextFontCommand defines the command as a
   // CONSTRUCTOR (non-expandable), digesting the font argument at
@@ -1563,7 +1576,18 @@ pub(crate) fn load() -> Result<()> {
   //======================================================================
   // C.15.3 Special Symbol
   //======================================================================
-  DefMacro!("\\symbol{}", "\\char#1\\relax");
+  DefMacro!("\\symbol{}", "\\char#1\\relax", robust => true);
+
+  // Plain TeX's commands that LaTeX declares robust (latex.ltx:10084-10085, :15557-15563, :16369, :16404-16406):
+  // a file holds `\protect\S`.
+  make_robust(T_CS!("\\S"))?;
+  make_robust(T_CS!("\\P"))?;
+  make_robust(T_CS!("\\underline"))?;
+  make_robust(T_CS!("\\leftline"))?;
+  make_robust(T_CS!("\\rightline"))?;
+  make_robust(T_CS!("\\centerline"))?;
+  make_robust(T_CS!("\\pmod"))?;
+  make_robust(T_CS!("\\bmod"))?;
 
   // These in LaTeX, but not in the book...
   DefPrimitive!("\\textdollar", "$");
@@ -1653,8 +1677,8 @@ pub(crate) fn load() -> Result<()> {
   DefPrimitive!("\\textordmasculine", "\u{00BA}"); // MASCULINE ORDINAL INDICATOR
   DefPrimitive!("\\SS", "SS"); // ?
 
-  DefMacro!("\\dag", "\\ifmmode{\\dagger}\\else\\textdagger\\fi");
-  DefMacro!("\\ddag", "\\ifmmode{\\ddagger}\\else\\textdaggerdbl\\fi");
+  DefMacro!("\\dag", "\\ifmmode{\\dagger}\\else\\textdagger\\fi", robust => true);
+  DefMacro!("\\ddag", "\\ifmmode{\\ddagger}\\else\\textdaggerdbl\\fi", robust => true);
 
   // Real LaTeX (latex.ltx) defines `\sqrtsign` as a MACRO: `\def\sqrtsign{\radical"270370\relax}`.
   // `\meaning\sqrtsign` is therefore `macro:->\radical "270370\relax ` — note the TWO catcode-12
@@ -2048,7 +2072,7 @@ pub(crate) fn load() -> Result<()> {
     } else {
       else_tks.pack_parameters()?
     }
-  });
+  }, robust => true);
 
   // \IfFormatAtLeastTF stub lives in `latex_constructs_rust_only.rs` (loads
   // last). Removed duplicate identical-body DefMacro here.
@@ -2080,7 +2104,7 @@ pub(crate) fn load() -> Result<()> {
     } else {
       else_tks.pack_parameters()?
     }
-  });
+  }, robust => true);
 
   // Perl latex_constructs.pool.ltxml:5461-5468 tests `isDefinableLaTeX`: a CS whose
   // prior definition came from the PLAIN pool is definable too (LaTeX redefines plain

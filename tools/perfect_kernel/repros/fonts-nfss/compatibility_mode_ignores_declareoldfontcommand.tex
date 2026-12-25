@@ -1,0 +1,17 @@
+% mechanism: in LaTeX 2.09 mode latex209.def:332-335 makes `\DeclareOldFontCommand` a note in the log. Ours defines
+%   the command (sect13.rs), so `\rm` calls `\mathrm`, which the document has `\let` to `\rm`.
+% witness: hep-ex0010023 (jhrm.cls)
+% oracle:  pdflatex 0 `!`: "A x_b and d." ("b", "d" upright, CMR)
+% engines: rust MAIN1453 Fatal:Timeout:Recursion "Infinite expansion loop: a window of 10 token(s)"; perl Fatal (timed
+%   out)
+% expect:  0 errors; the subscript and "d" upright, as without the declaration
+% status:  RED on MAIN1453, fixed by ROBUSTCS
+% row:     errors 0
+% row:     has `<XMTok fontsize="70%" role="UNKNOWN">b</XMTok>`
+% row:     has `<XMTok role="UNKNOWN">d</XMTok>`
+\documentstyle{article}
+\DeclareOldFontCommand{\rm}{\normalfont\rmfamily}{\mathrm}
+\let\mathrm=\rm
+\begin{document}
+A $x_{\mathrm{b}}$ and $\rm d$.
+\end{document}

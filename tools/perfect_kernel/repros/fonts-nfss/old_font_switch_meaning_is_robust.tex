@@ -1,0 +1,24 @@
+% witness: 2012.13407, 2604.22009 (code that reads \meaning of a switch: tikzlibrarymath.code.tex:22-24 takes 4
+%          characters)
+% oracle:  pdflatex 0 errors: "macro:->\protect \sc" and the same for \bf \rm \sf \it \tt \sl; then "yes"
+% engines: rust MAIN1453 0 errors, silently wrong: "\sc", "\bf", ... and "no"; perl the same
+% expect:  0 errors, 0 warnings; the seven switches are the robust macros of the classes (article.cls:490-496)
+% row:     errors 0
+% row:     count 1 `macro:-&gt;\protect \sc `
+% row:     count 1 `macro:-&gt;\protect \bf `
+% row:     count 1 `macro:-&gt;\protect \rm `
+% row:     count 1 `macro:-&gt;\protect \sf `
+% row:     count 1 `macro:-&gt;\protect \it `
+% row:     count 1 `macro:-&gt;\protect \tt `
+% row:     count 1 `macro:-&gt;\protect \sl `
+% row:     has `robust: yes.`
+% status:  RED on MAIN1453, fixed by ROBUSTCS
+\documentclass{article}
+\makeatletter
+\def\show#1{\texttt{\meaning#1}\par}
+\protected@edef\x{\bf}\def\y{\protect\bf}
+\begin{document}
+\show\sc \show\bf \show\rm \show\sf \show\it \show\tt \show\sl
+\expandafter\let\expandafter\z\csname bf \endcsname
+robust: \ifx\z\relax no\else yes\fi.
+\end{document}

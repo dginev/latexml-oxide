@@ -79,14 +79,13 @@ LoadDefinitions!({
   DefPrimitive!("\\DeclareRobustCommandx OptionalMatch:* DefToken [Number] OptionalKeyVals:xargs {}",
   sub[(star, cs, nargs_opt, defaults, body)] {
     let scope = if get_xargs_is_global(star, defaults.as_ref()) { Some(Scope::Global) } else {None};
-    let munged = cs.with_str(|cstr| s!("{cstr} "));
-    let mungedcs = T_CS!(munged);
+    let mungedcs = robust_inner_name(&cs);
     let nargs = xargs_count(nargs_opt, defaults.as_ref())?;
     // xargs.sty:282-300 `\xargs@DRC`: `\cs` is `\protect\cs␣`, and `\cs␣` is made as `\newcommandx` makes a command,
     // its internal `\\cs␣` with it (`define_xargs`); Perl's convertLaTeXArgs takes the key-value list itself for the
     // default, so `\DeclareRobustCommandx\rx[2][1=d]{R#1#2}` prints `\rx{b}` as "R1=db" (KNOWN_PERL_ERRORS #1304).
     define_xargs(&mungedcs, nargs, defaults.as_ref(), body, scope)?;
-    DefMacro!(cs, None, Tokens!(T_CS!("\\protect"), mungedcs), scope=>scope);
+    DefMacro!(cs, None, robust_expansion(&cs), scope=>scope);
   });
 
   DefPrimitive!("\\newenvironmentx OptionalMatch:* {} [Number] OptionalKeyVals:xargs {}{}",
