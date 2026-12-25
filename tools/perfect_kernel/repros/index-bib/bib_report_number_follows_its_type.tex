@@ -1,0 +1,25 @@
+% A report's number stands after its type, "Technical Report" where it has none; it is not named twice.
+% witness: 2512.08917, 2511.07118 (a .bib alone); plain.bst:445-454 `format.tr.number`
+% A blank field is a missing one (`empty$`); a plain list prints no `version`, `pubstate` or `language`, which its style does not know.
+% oracle:  pdflatex + bibtex: "Technical Report 7, Lab, 2001.", "Working Paper W12, Bureau, 2002.", "Technical Report 3, Lab", "Fourth, 2004."
+% engines: rust 0.8.0 "Technical report Technical Report 7", "Working Paper Technical Report W12"; perl the same (MakeBibliography.pm:755-756)
+% expect:  the `% html:` lines; guard 06_cluster_bibliography::biblatex_fields_print_their_strings
+% status:  GREEN (BLXSTRINGS)
+% html:     errors 0
+% html:     warnings 0
+% html:     item 1 `Ann Able (2001) First. Technical report 7, Lab.`
+% html:     item 2 `Bob Bent (2002) Second. Working Paper W12, Bureau.`
+% html:     item 3 `Cat Cole (2003) Third. Technical report 3, Lab.`
+% html:     item 4 `Dan Dove (2004) Fourth (Website) External Links: Link`
+\begin{filecontents*}[overwrite]{bibreportnumberfollowsitstype.bib}
+@techreport{a, author={Able, Ann}, title={First}, number={7}, institution={Lab}, year=2001}
+@techreport{b, author={Bent, Bob}, title={Second}, type={Working Paper}, number={W12}, institution={Bureau}, year=2002}
+@techreport{c, author={Cole, Cat}, title={Third}, type={}, number={3}, institution={Lab}, year=2003}
+@online{d, author={Dove, Dan}, title={Fourth}, version={2}, pubstate={submitted}, language={german}, year=2004, url={https://example.org/d}}
+\end{filecontents*}
+\documentclass{article}
+\begin{document}
+\nocite{*}
+\bibliographystyle{plain}
+\bibliography{bibreportnumberfollowsitstype}
+\end{document}

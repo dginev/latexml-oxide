@@ -1,8 +1,7 @@
 //! A citation's postnote is printed by its field format, `\DeclareFieldFormat{postnote}` — by default "p." or "pp."
 //! before page numbers (biblatex.def:482 `\mkpageprefix`) — as biblatex's own definitions do it, read from the
-//! installed biblatex.sty; and the localisation strings (`\bibstring`) that prefix is made of.
+//! installed biblatex.sty. (The localisation strings that prefix is made of: `strings`.)
 use latexml_core::binding::own_file::tree_text;
-use latexml_engine::base_utilities::split_tokens;
 
 use super::*;
 
@@ -47,7 +46,7 @@ fn own_definitions() -> Option<String> {
   Some(regions)
 }
 
-/// Defines the formats and range macros, `\DefineBibliographyStrings` and `\bibstring`, before the styles are read, which declare their
+/// Defines the formats and range macros before the styles are read, which declare their
 /// own; once, though the binding may load twice (biblatex-chicago, then `\usepackage{biblatex}`).
 pub(super) fn load() -> Result<()> {
   if lookup_bool("blx@page@notes") {
@@ -104,21 +103,6 @@ pub(super) fn load() -> Result<()> {
       assign_value(&s!("blx@note@format@{name}"), Stored::from(format.to_string()), Some(Scope::Global));
     }
   });
-  DefPrimitive!("\\DefineBibliographyStrings{}{}", sub[(language, strings)] {
-    record_strings(&s!("blx@doc@{}", do_expand(language)?.to_string().trim()), strings, false);
-  });
-  DefMacro!("\\bibstring[]{}", sub[(wrapper, key)] {
-    let key = key.to_string();
-    let key = key.trim();
-    let string = localized_string(&language()?, key);
-    let string = string.unwrap_or_else(|| Tokens::new(Explode!(english(key))));
-    let Some(wrapper) = wrapper else { return Ok(string) };
-    let mut out = wrapper.unlist();
-    out.push(T_BEGIN!());
-    out.extend(string.unlist());
-    out.push(T_END!());
-    Ok(Tokens::new(out))
-  });
   Ok(())
 }
 
@@ -159,182 +143,4 @@ pub(super) fn formatted(format: &str, note: Option<Tokens>) -> Option<Tokens> {
   out.extend(note.unlist());
   out.push(T_END!());
   Some(Tokens::new(out))
-}
-
-/// The language whose strings are printed (biblatex.sty:15383-15452): babel's or polyglossia's, which a `language` option
-/// replaces only where `autolang` switches to it; without them the option's, else english.
-fn language() -> Result<String> {
-  let option = |name: &str| {
-    lookup_vecdeque("opt@biblatex.sty").and_then(|opts| {
-      (opts.iter().rev())
-        .filter_map(|opt| blx_opt_kv(&opt.to_string()))
-        .find_map(|(key, value)| (key == name).then_some(value))
-    })
-  };
-  let babel =
-    (package_loaded("babel") || package_loaded("polyglossia")) && is_defined("\\languagename");
-  let switches = || option("autolang").is_some_and(|how| how == "other" || how == "langname");
-  if let Some(named) = option("language").filter(|name| !name.starts_with("auto"))
-    && (!babel || switches())
-  {
-    return Ok(named);
-  }
-  if babel {
-    let name = do_expand(T_CS!("\\languagename"))?.to_string();
-    return Ok(name.trim().to_string());
-  }
-  Ok("english".to_string())
-}
-
-/// The string `key` of `language`: the document's (`\DefineBibliographyStrings`), the localisation file's
-/// (`<language>.lbx`), then those of the language it inherits from (ngerman.lbx:7 `inherit`, american.lbx:6
-/// `\InheritBibliographyStrings`).
-fn localized_string(language: &str, key: &str) -> Option<Tokens> {
-  let mut language = language.to_string();
-  for _ in 0..8 {
-    let (doc, lbx) = (s!("blx@doc@{language}"), s!("blx@lbx@{language}"));
-    if lookup_value(&lbx).is_none() {
-      assign_value(&lbx, true, Some(Scope::Global));
-      if let Some(text) = blx_style_file_text(&language, "lbx") {
-        for (call, _, strings, _) in toplevel_calls(&text, &[
-          "InheritBibliographyStrings",
-          "DeclareBibliographyStrings",
-        ]) {
-          if call == "InheritBibliographyStrings" {
-            let parent = Tokens::new(Explode!(strings.trim()));
-            assign_value(&s!("{lbx}@inherit"), parent, Some(Scope::Global));
-            continue;
-          }
-          // (a comment line, removed, is no empty line)
-          let lines: Vec<&str> = strings.lines().filter(|l| !l.trim().is_empty()).collect();
-          let strings = mouth::tokenize_internal(TeXString::assembled(lines.join("\n")));
-          record_strings(&lbx, strings, true);
-        }
-      }
-    }
-    let of_file = if lookup_bool("biblatex_unabbreviated") {
-      s!("{lbx}@long@{key}")
-    } else {
-      s!("{lbx}@{key}")
-    };
-    if let Some(string) = lookup_tokens(&s!("{doc}@{key}")).or_else(|| lookup_tokens(&of_file)) {
-      return Some(string);
-    }
-    language = lookup_tokens(&s!("{lbx}@inherit"))?.to_string();
-  }
-  None
-}
-
-/// english.lbx:365-455's short strings, where TeX Live has no localisation file to read; an unknown key stays the key.
-fn english(key: &str) -> &str {
-  match key {
-    "page" => "p.",
-    "pages" => "pp.",
-    "sequens" => "sq.",
-    "sequentes" => "sqq.",
-    "and" => "and",
-    "andothers" => "et al.",
-    "andmore" => "et al.",
-    "editor" => "ed.",
-    "editors" => "eds.",
-    "byeditor" => "ed. by",
-    "translator" => "trans.",
-    "translators" => "trans.",
-    "bytranslator" => "trans. by",
-    "volume" => "vol.",
-    "volumes" => "vols.",
-    "number" => "no.",
-    "edition" => "ed.",
-    "chapter" => "chap.",
-    "section" => "\u{a7}",
-    "paragraph" => "par.",
-    "column" => "col.",
-    "columns" => "cols.",
-    "line" => "l.",
-    "lines" => "ll.",
-    "verse" => "v.",
-    "verses" => "vv.",
-    "in" => "in",
-    "idem" => "idem",
-    "ibidem" => "ibid.",
-    "opcit" => "op. cit.",
-    "loccit" => "loc. cit.",
-    "seenote" => "see n.",
-    "quotedin" => "qtd. in",
-    "citedas" => "henceforth cited as",
-    "nodate" => "n.d.",
-    "urlseen" => "visited on",
-    "version" => "version",
-    "phdthesis" => "PhD thesis",
-    "mathesis" => "MA thesis",
-    other => other,
-  }
-}
-
-/// Stores `<key> = {<string>}, …` under `<bank>@<key>`; a localisation file's string is `{<long>}{<short>}`
-/// (biblatex.sty:5723-5727), the long one stored under `<bank>@long@<key>`.
-fn record_strings(bank: &str, strings: Tokens, long_and_short: bool) {
-  let store = |key: &str, string: Vec<Token>| {
-    assign_value(
-      &s!("{bank}@{key}"),
-      Tokens::new(string),
-      Some(Scope::Global),
-    );
-  };
-  for string in split_tokens(strings, vec![T_OTHER!(",").into()]) {
-    let mut key = string.unlist();
-    let Some(at) = key.iter().position(|t| *t == T_OTHER!("=")) else {
-      continue;
-    };
-    let value = ungrouped(key.split_off(at).split_off(1));
-    let key = Tokens::new(key).to_string();
-    let key = key.trim();
-    match long_and_short.then(|| two_groups(&value)).flatten() {
-      Some((long, short)) => {
-        store(&s!("long@{key}"), long);
-        store(key, short);
-      },
-      None => store(key, value),
-    }
-  }
-}
-
-/// `tokens` without the spaces around them and the braces around the whole of them.
-fn ungrouped(tokens: Vec<Token>) -> Vec<Token> {
-  let space = |t: &Token| t.get_catcode() == Catcode::SPACE;
-  let start = tokens.iter().take_while(|t| space(t)).count();
-  let end = tokens.len()
-    - tokens[start..]
-      .iter()
-      .rev()
-      .take_while(|t| space(t))
-      .count();
-  let inner = &tokens[start..end];
-  match group_end(inner) {
-    Some(close) if close + 1 == inner.len() => inner[1..close].to_vec(),
-    _ => inner.to_vec(),
-  }
-}
-
-/// The index of the brace that closes the group `tokens` begins with.
-fn group_end(tokens: &[Token]) -> Option<usize> {
-  let mut depth = 0;
-  for (i, t) in tokens.iter().enumerate() {
-    match t.get_catcode() {
-      Catcode::BEGIN => depth += 1,
-      Catcode::END => depth -= 1,
-      _ => {},
-    }
-    if depth == 0 {
-      return (i > 0).then_some(i);
-    }
-  }
-  None
-}
-
-/// The two groups of `{<long>}{<short>}`.
-fn two_groups(tokens: &[Token]) -> Option<(Vec<Token>, Vec<Token>)> {
-  let (long, short) = tokens.split_at(group_end(tokens)? + 1);
-  let end = group_end(short)?;
-  Some((long[1..long.len() - 1].to_vec(), short[1..end].to_vec()))
 }

@@ -3548,7 +3548,7 @@ fn bib_field_trailing_control_space_survives_trimming() {
     &x,
     "bibitem",
     &["key=\"a\""],
-    r##"<bibitem class="ltx_bib_report" fragid="bib.bib1" key="a" type="report" xml:id="bib.bib1"><tags><tag>[1]</tag><tag role="refnum">1</tag><tag class="ltx_bib_author" role="authors">Author</tag><tag class="ltx_bib_year" role="year">1958</tag><tag class="ltx_bib_title" role="title">Report title</tag></tags><bibblock xml:space="preserve"><text class="ltx_bib_author">X Author</text><text class="ltx_bib_year"> (1958)</text></bibblock><bibblock xml:space="preserve"><text class="ltx_bib_title">Report title</text>.</bibblock><bibblock xml:space="preserve"><text class="ltx_bib_type">Memo No. </text></bibblock><bibblock xml:space="preserve">Technical Report <text class="ltx_bib_number">5</text>,  <text class="ltx_bib_publisher">Inst</text>,  <text class="ltx_bib_place">City</text>.</bibblock></bibitem>"##,
+    r##"<bibitem class="ltx_bib_report" fragid="bib.bib1" key="a" type="report" xml:id="bib.bib1"><tags><tag>[1]</tag><tag role="refnum">1</tag><tag class="ltx_bib_author" role="authors">Author</tag><tag class="ltx_bib_year" role="year">1958</tag><tag class="ltx_bib_title" role="title">Report title</tag></tags><bibblock xml:space="preserve"><text class="ltx_bib_author">X Author</text><text class="ltx_bib_year"> (1958)</text></bibblock><bibblock xml:space="preserve"><text class="ltx_bib_title">Report title</text>.</bibblock><bibblock xml:space="preserve"><text class="ltx_bib_type">Memo No. </text></bibblock><bibblock xml:space="preserve"> <text class="ltx_bib_number">5</text>,  <text class="ltx_bib_publisher">Inst</text>,  <text class="ltx_bib_place">City</text>.</bibblock></bibitem>"##,
   );
   latexml::util::test::assert_element(
     &x,
@@ -5675,18 +5675,37 @@ fn bib_field_extra_brace_is_a_warning_and_keeps_the_entry() {
 /// name, `\verb`. `bib_nocite_is_no_citation`: a `\nocite` gives no "Cited by".
 #[test]
 fn broken_bib_fields_stay_in_their_entries() {
-  let mut failed = Vec::new();
-  for name in [
+  html_rows_hold(convert_and_post_logging, &[
     "bib_field_cuts_an_argument",
     "bib_field_braces_count_for_bibtex",
     "bib_field_leaves_a_group_open",
     "bib_field_undefined_name",
     "bib_field_verbatim_arguments",
     "bib_nocite_is_no_citation",
-  ] {
+  ]);
+}
+
+/// biblatex prints an entry's `type`, `pubstate`, `version` and `language` by its localisation strings (biblatex.def:578-653), from
+/// a `.bbl` and from a `.bib`, in the document's language; a report's number stands after its type (plain.bst:445-454).
+#[test]
+fn biblatex_fields_print_their_strings() {
+  html_rows_hold(convert_and_post_contrib_logging, &[
+    "biblatex_field_strings_bbl",
+    "biblatex_field_strings_bib",
+    "biblatex_field_strings_french",
+    "biblatex_string_commands",
+    "biblatex_style_strings",
+    "bib_report_number_follows_its_type",
+  ]);
+}
+
+/// Do the `% html:` rows of these `repros/index-bib/` files hold: the Error and Warning counts, every entry's whole text?
+fn html_rows_hold(convert: fn(&str) -> (String, String), names: &[&str]) {
+  let mut failed = Vec::new();
+  for name in names {
     let path = format!("../tools/perfect_kernel/repros/index-bib/{name}.tex");
     let source = std::fs::read_to_string(&path).expect("the repro");
-    let (xml, log) = convert_and_post_logging(&path);
+    let (xml, log) = convert(&path);
     let entries: Vec<String> = latexml::util::test::xml_elements(&xml, "bibitem", &[])
       .iter()
       .map(|entry| {

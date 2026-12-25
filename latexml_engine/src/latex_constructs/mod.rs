@@ -3105,8 +3105,6 @@ fn lx_read_and_change_case(
   Ok(result)
 }
 
-const PM_ORDINAL_SUFFICES: &[&str] = &["th", "st", "nd", "rd", "th", "th", "th", "th", "th", "th"];
-
 //**********************************************************************
 // C.6 Displayed Paragraphs
 //**********************************************************************

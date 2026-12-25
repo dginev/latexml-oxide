@@ -61,8 +61,8 @@ LoadDefinitions!({
     r"\@namedef{bib@field@default@abnt-note}{\bib@@field{ltx:bib-note}[role=abnt-note]}",
     r"\@namedef{bib@field@default@section}{\bib@@field{ltx:bib-note}[role=section]}",
     // an empty `illustrated` is "il." (abntex2-num.bst:597-605)
-    r"\@namedef{bib@field@default@illustrated}#1{\bib@@field{ltx:bib-note}[role=illustrated]",
-    r"{\if\relax\detokenize{#1}\relax il.\else#1\fi}}",
+    r"\@namedef{bib@field@default@illustrated}{\bib@@field{ltx:bib-note}[role=illustrated]}",
+    r"\@namedef{bib@field@blank@illustrated}#1{\bib@@field{ltx:bib-note}[role=illustrated]{il.}}",
     r"\@namedef{bib@field@default@dimensions}{\bib@@field{ltx:bib-note}[role=dimensions]}",
     r"\@namedef{bib@field@default@reprinted-text}{\bib@@field{ltx:bib-note}[role=reprinted-text]}",
     r"\@namedef{bib@field@default@urlaccessdate}{\bib@@field{ltx:bib-date}[role=accessed]}"));

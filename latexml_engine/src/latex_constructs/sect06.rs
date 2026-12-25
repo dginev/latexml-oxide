@@ -530,12 +530,16 @@ pub(crate) fn load() -> Result<()> {
   DefMacro!("\\fnum@@itemiv", r"{\makelabel{\label@itemiv}}");
 
   DefMacro!("\\lx@poormans@ordinal{}", sub[(ctr)] {
-    let mut ctr_str      = CounterValue!(&ctr.to_string()).value_of().to_string();
-    let last_char = ctr_str.chars().last().unwrap_or('.');
-    if last_char.is_ascii_digit() {
-      ctr_str.push_str(PM_ORDINAL_SUFFICES[last_char.to_digit(10).unwrap() as usize]);
-    }
-    T_OTHER!(ctr_str)
+    let n = CounterValue!(&ctr.to_string()).value_of();
+    // (11th, 12th, 13th, not Perl's "11st": KNOWN_PERL_ERRORS #1681)
+    let suffix = match (n % 100, n % 10) {
+      (11..=13, _) => "th",
+      (_, 1) => "st",
+      (_, 2) => "nd",
+      (_, 3) => "rd",
+      _ => "th",
+    };
+    T_OTHER!(s!("{n}{suffix}"))
   });
   DefMacro!("\\itemtyperefname", "\\lx@latin@name{item}");
   DefMacro!("\\itemcontext", "\\space in \\@listcontext");

@@ -1,0 +1,24 @@
+% A biblatex style's own strings print: ieee.bbx:77 `\DefineBibliographyStrings` says "Ph.D. dissertation"; the document's come after them.
+% witness: 18 of 725 biblatex papers use `style=ieee` or a relative of it
+% oracle:  pdflatex + biber: "Ph.D. dissertation, U. One", "Tech. Rep. 7", "Master's work, U. Three"
+% engines: rust 0.8.0 "phdthesis", "techreport Technical Report 7"; perl has no binding
+% expect:  the `% html:` lines; guard 06_cluster_bibliography::biblatex_fields_print_their_strings
+% status:  GREEN (BLXSTRINGS)
+% html:     errors 0
+% html:     warnings 0
+% html:     item 1 `A. Able (2001) First. Ph.D. dissertation, U. One.`
+% html:     item 2 `B. Bent (2002) Second. Tech. Rep. 7, Lab.`
+% html:     item 3 `C. Cole (2003) Third. Master’s work, U. Three.`
+\begin{filecontents*}[overwrite]{biblatexstylestrings.bib}
+@phdthesis{a, author={Able, Ann}, title={First}, school={U. One}, date={2001}}
+@techreport{b, author={Bent, Bob}, title={Second}, number={7}, institution={Lab}, date={2002}}
+@mastersthesis{c, author={Cole, Cat}, title={Third}, school={U. Three}, date={2003}}
+\end{filecontents*}
+\documentclass{article}
+\usepackage[style=ieee,backend=biber]{biblatex}
+\DefineBibliographyStrings{english}{mathesis = {Master's work}}
+\addbibresource{biblatexstylestrings.bib}
+\begin{document}
+\nocite{*}
+\printbibliography
+\end{document}
