@@ -3376,11 +3376,10 @@ mod browser_render_display_math {
   //! `tests/browser/measure.js` renders via Playwright (system Chrome) and reports
   //! the geometry of every `td.ltx_eqn_cell.ltx_align_center`.
   //!
-  //! **Opt-in, LOCAL only — deliberately NOT run in CI** (a headless-browser job
-  //! is expensive; the platform-independent `display_math_text_nowrap` is the
-  //! CI-enforced guard). This self-skips (visibly) when node / `playwright-core`
-  //! / a system Chrome is absent, which is the default everywhere including CI.
-  //! To run it: `npm install` in `latexml_oxide/tests/browser`, then
+  //! One Linux shard of CI runs it, like every `browser_render_*` test (CI.yml,
+  //! "browser tests"); `display_math_text_nowrap` is the half that needs no
+  //! browser. Without node / `playwright-core` / a system Chrome it skips, visibly.
+  //! To run it: `npm ci` in `latexml_oxide/tests/browser`, then
   //! `LATEXML_BROWSER_TESTS=1 cargo test … browser_render_display_math` — with
   //! that env set a missing toolchain becomes a hard FAILURE rather than a skip.
 
@@ -3434,9 +3433,8 @@ mod browser_render_aligned_math_spacing {
   //! and reports the aligned cells' computed horizontal padding plus the first
   //! row's left-column→relation gap.
   //!
-  //! **Opt-in, LOCAL only — deliberately NOT run in CI** (headless-browser jobs
-  //! are expensive), self-skipping (visibly) when node / `playwright-core` / a
-  //! system Chrome is absent. To run it: `npm ci` in `latexml_oxide/tests/browser`,
+  //! It skips, visibly, when node / `playwright-core` / a system Chrome is absent.
+  //! To run it: `npm ci` in `latexml_oxide/tests/browser`,
   //! then `LATEXML_BROWSER_TESTS=1 cargo test … browser_render_aligned_math_spacing`
   //! — with that env set a missing toolchain is a hard FAILURE, not a skip. The
   //! platform-independent structural half is `aligned_mtable_columnspacing_zero`
@@ -3538,9 +3536,9 @@ mod browser_render_verbatim_narrow {
   //! numbered indented one (ids keep an `ltx_text` around its parbox) nor a long
   //! inline `\verb` widens the page; a breaklines line keeps its spaces; a `\verb`
   //! in a table cell stays one row, as the cell is nowrap; an `xleftmargin` line is
-  //! as tall as a plain one, its text right of it by the margin (issue 853). Opt-in
-  //! and LOCAL like the guards above (`LATEXML_BROWSER_ENGINE=firefox` renders it in
-  //! Firefox); the CI half is
+  //! as tall as a plain one, its text right of it by the margin (issue 853). Needs a browser
+  //! like the guards above (`LATEXML_BROWSER_ENGINE=firefox` renders it in
+  //! Firefox); without one,
   //! `witnessed_css_delta::verbatim_whitespace_delta_stays_present`.
 
   const DOC: &str = "\\documentclass{article}\n\\usepackage[ids]{latexml}\n\
@@ -3644,8 +3642,8 @@ mod browser_render_float_overflow {
   //! figure without `\centering`, an equation and a `verbatim` in a figure, a numeric tabular in a table) starts at
   //! the float's left edge, as TeX's overfull box sticks out to the right, and no part of it lies left of the scroll
   //! origin, where no scrollbar reaches; a narrow child, with `\centering` or without, stays centred
-  //! (`align-items: safe center`, OXIDIZED_DESIGN_DIVERGENCES #1199). Opt-in and LOCAL like the guards above
-  //! (`LATEXML_BROWSER_ENGINE=firefox` renders it in Firefox); the CI half is
+  //! (`align-items: safe center`, OXIDIZED_DESIGN_DIVERGENCES #1199). Needs a browser like the guards above
+  //! (`LATEXML_BROWSER_ENGINE=firefox` renders it in Firefox); without one,
   //! `latexml_post::xslt::witnessed_css_delta::float_safe_center_delta_stays_present`.
 
   const DOC: &str = "\\documentclass{article}\n\\begin{document}\n\
@@ -3743,8 +3741,8 @@ mod browser_render_float_overflow {
 mod browser_render_eqn_tags {
   //! Issue #810 rendered at 1280/768/375 px (reporter nasser1's MWEs, a short equation, a `p{}`
   //! cell): a tag stays beside its formula however narrow the page, a one-row equation is centred in
-  //! the full line (tex.web §1202), and a tag in a `p{}` cell is not pushed behind a scroll. Opt-in
-  //! and LOCAL like the guards above (Firefox too with `LATEXML_FIREFOX`); the CI half is
+  //! the full line (tex.web §1202), and a tag in a `p{}` cell is not pushed behind a scroll. Needs a browser
+  //! like the guards above (Firefox too with `LATEXML_FIREFOX`); without one,
   //! `witnessed_css_delta::equation_tag_and_mathjax_deltas_stay_present`.
 
   const DOC: &str = "\\documentclass{article}\n\\usepackage{amsmath}\n\\begin{document}\n\
@@ -3813,8 +3811,8 @@ mod browser_render_item_tags {
   //! 1.5em, 2em, and 2em in RTL), `.ltx_para` and the page: each itemize/enumerate label (nested, custom, a tall
   //! formula in the first line) shares its text's first baseline; a label before a display, or before a first
   //! paragraph that makes no line and a display (`\item \mbox{} \[…\]`, `\item \hypertarget{ht}{} \begin{align}`),
-  //! keeps a line of its own, as pdflatex sets it. Opt-in and LOCAL like the guards above (Firefox too with
-  //! `LATEXML_FIREFOX`); the CI half is
+  //! keeps a line of its own, as pdflatex sets it. Needs a browser like the guards above (Firefox too with
+  //! `LATEXML_FIREFOX`); without one,
   //! `witnessed_css_delta::item_tag_first_baseline_delta_stays_present`.
 
   const DOC: &str =
@@ -3880,8 +3878,8 @@ mod browser_render_eqn_rows_in_cells {
   //! at the column offsets of the same display outside the cell; a `gather*`'s rows as far apart as outside, and an
   //! `\intertext` one line as tall as outside (also in a footnote and a minipage, where the span table has no
   //! `ltx_inline-block`/`ltx_td` ancestor; the measuring script opens notes). No display or note draws a vertical
-  //! scrollbar, and an overfull display widens its cell rather than run over the next one. Opt-in and LOCAL like the
-  //! guards above (Firefox too with `LATEXML_FIREFOX`); the CI half is
+  //! scrollbar, and an overfull display widens its cell rather than run over the next one. Needs a browser like the
+  //! guards above (Firefox too with `LATEXML_FIREFOX`); without one,
   //! `witnessed_css_delta::{equation_rows_in_inline_context_delta_stays_present, constrained_equation_overflow_delta_stays_present}`.
 
   const DOC: &str =
@@ -4059,8 +4057,8 @@ mod browser_render_zero_size_picture {
   //! 2012.02570, math9906017) starts its line at the middle and one alone in its paragraph at the left edge, as
   //! before the floor; one set straight into a panel row on a row break's line keeps its zero advance, so the panel
   //! after it stays where TeX sets it (1712.02271, 1011.3705, 1710.06074, hep-ph0106212), and one beside a panel
-  //! stays on the panel's middle (1011.3705 Ch2.S1.fig1, 1712.02271 figure3, 1805.09284). Opt-in and LOCAL like the
-  //! guards above (Firefox too with `LATEXML_FIREFOX`); the CI half is `cluster_xslt_split`
+  //! stays on the panel's middle (1011.3705 Ch2.S1.fig1, 1712.02271 figure3, 1805.09284). Needs a browser like the
+  //! guards above (Firefox too with `LATEXML_FIREFOX`); without one, `cluster_xslt_split`
   //! `a_zero_size_picture_is_drawn_one_pixel_wide_with_a_negative_margin`.
 
   const DOC: &str =
@@ -4201,8 +4199,8 @@ mod browser_render_author_lines {
   //! under the name with no starred pop-up (a marked `\thanks` or `\footnote` note of one author shows there too, with
   //! no mark, #1052/#1053; before SHMARK the `\footnote` kept the star, its text shown on hover, 1112.2930); an author
   //! with a class's own `\affiliation` keeps the pop-up. On hover no name or contact covers another (two notes,
-  //! math0111266). Opt-in and LOCAL like the guards above
-  //! (Firefox too with `LATEXML_FIREFOX`); the CI half is `witnessed_css_delta::author_line_delta_stays_present`.
+  //! math0111266). Needs a browser like the guards above
+  //! (Firefox too with `LATEXML_FIREFOX`); without one, `witnessed_css_delta::author_line_delta_stays_present`.
 
   const LINES: &str = "\\documentclass{article}\n\\begin{document}\n\\title{Two authors}\n\
      \\author{Ann Able\\thanks{Supported by X.} \\\\ Univ.\\ of A \\\\ Dept.\\ of Physics\n\
@@ -4374,7 +4372,7 @@ mod browser_render_fmmarks {
   //! overflow of the block. A one-author note in a one-line block keeps its mark and pop-up in LaTeXML.css (OD #1052),
   //! so its body is not shown; an unmarked note shows no mark and its text, a line under its name (OD #990). A shared
   //! note's other mark carries the note hidden (`ltx_note_copy`, DG 2026-11-17): never shown at rest, shown inside the
-  //! viewport while its mark is hovered (LaTeXML.css's classic pop-up, at 1280, 375 and 1800 px). Opt-in and LOCAL like
+  //! viewport while its mark is hovered (LaTeXML.css's classic pop-up, at 1280, 375 and 1800 px). Needs a browser like
   //! the guards above.
 
   macro_rules! repro {
