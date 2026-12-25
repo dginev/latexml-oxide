@@ -1,0 +1,25 @@
+% witness: 1509.01572 (ten `\ffigbox{\begin{subfloatrow}[2]\ffigbox…\end{subfloatrow}}{\caption{…}}`)
+% oracle:  pdflatex 0 !; "(a) One", "(b) Two", "Figure 1: Main.", "Figure 2: Next", "Refs 1a 1b 1 2"
+% engines: rust=0 E, 1 W: Figures 1, 2, 3, 4. With the brief's fix alone unchanged here, and worse without the outer \ffigbox (2, 3, 4): our \ffigbox sets \@captype back to `figure`
+% expect:  0 errors; an \ffigbox in {subfloatrow} (floatrow.sty:889-890) captions the sub-type
+% status:  RED (MAIN1595) -> GREEN (TABSTOPS)
+% row:     errors 0
+% row:     has `>Figure 1</tag>Main.`
+% row:     has `>Figure 2</tag>Next`
+% row:     lacks `>Figure 3<`
+% row:     has `LABEL:a`
+\documentclass{article}
+\usepackage{graphicx,caption,subcaption,floatrow}
+\begin{document}
+\begin{figure}[h]\ffigbox{\begin{subfloatrow}[2]
+\ffigbox[\FBwidth]{\caption{\label{a}One}}{A}
+\ffigbox[\FBwidth]{\caption{\label{b}Two}}{B}
+\end{subfloatrow}}{\caption{\label{m}Main.}}
+\end{figure}
+\begin{figure}[h]X\caption{Next}\label{n}\end{figure}
+\begin{figure}[h]\begin{subfloatrow}
+\ffigbox[\FBwidth]{\caption{Three}\label{c}}{C}
+\end{subfloatrow}
+\end{figure}
+Refs \ref{a} \ref{b} \ref{m} \ref{n} \ref{c}
+\end{document}

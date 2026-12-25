@@ -18,6 +18,19 @@ LoadDefinitions!({
   AssignValue!("float.sty_loaded" => true, Some(Scope::Global));
   AssignValue!("rotfloat.sty_loaded" => true, Some(Scope::Global));
 
+  // `\ffigbox` sets `\@captype` (floatrow.sty:524-527, :753), beside caption's `\@subcaptype`, which a `{subfloatrow}`
+  // has set (:889); here one name holds both, so the box takes the sub-type back (1509.01572).
+  DefPrimitive!("\\lx@flrow@subtype", { engine::latex_constructs::restore_caption_subtype()?; });
+  // caption.sty:929-932 puts a hook in place of `{subfloatrow}`'s `\captionsetup{subtype}`; subcaption alone fills it
+  // (subcaption.sty:255-260), so with subfig the panels are captions of the main type (1509.01572).
+  DefMacro!("\\lx@flrow@subrow", {
+    if package_loaded("subcaption") || has_meaning(&T_CS!("\\lx@caption@kernel@only")) {
+      TokenizeInternal!(r"\captionsetup{subtype}")
+    } else {
+      Tokens!()
+    }
+  });
+  RawTeX!(r"\renewenvironment{subfloatrow}{\capsubrowsettings\lx@flrow@subrow\@nameuse{subfloatrow*}}{\@nameuse{endsubfloatrow*}}");
   // `\FBget@box` runs once per floatbox (`\@@@floatbox`, :776), in its group, before every
   // measuring pass and the real one (`\FBsetbox@obj`); each pass refills `\@floatcapt`, as
   // `\flrow@makecaption` does. Sub-floats reset the capture at their begin (`begin_float`).
@@ -29,7 +42,7 @@ LoadDefinitions!({
   \if@@FS\ifdim\FBc@wd>\z@\hsize\FBc@wd\else\adj@dim\hsize+\FBo@wadj=\hsize\fi\fi
   \linewidth\hsize\ifdim\hsize<70mm\sloppy\fi\normalsize\abovecaptionskip\z@\belowcaptionskip\z@#1\egroup}
 \let\lx@flrow@FBget@box\FBget@box
-\def\FBget@box{\let\lx@setfloatcapt\lx@flrow@setfloatcapt\lx@flrow@FBget@box}
+\def\FBget@box{\lx@flrow@subtype\let\lx@setfloatcapt\lx@flrow@setfloatcapt\lx@flrow@FBget@box}
 \def\RawCaption#1{{\let\@makecaption\FR@makecaption\let\lx@setfloatcapt\lx@kernel@setfloatcapt#1}}");
   // A plain `figure`/`table` (no floatbox object) is the kernel's float, which never reaches floatrow's float end
   // (`\float@end`, floatrow.sty:114-127, :421-424, whose layout `\FB@foot` sets `\flrow@foot` under the caption): its

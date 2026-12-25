@@ -3374,6 +3374,8 @@ mod browser_render_images;
 mod browser_render_formula_letters;
 #[path = "browser/pictures.rs"]
 mod browser_render_pictures;
+#[path = "browser/tabbing.rs"]
+mod browser_render_tabbing;
 #[path = "browser/zero_width_boxes.rs"]
 mod browser_render_zero_width_boxes;
 

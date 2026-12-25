@@ -1,0 +1,33 @@
+% shape of: 1708.05904 (guarded commands, every line ends in \+ or \-), 1805.03727 (`Precondition: \+ \\ … \-`), 1705.02257, 2410.06764, 1304.6442, 1605.02353 (`\+\+\kill`)
+% oracle:  pdflatex 0 !; "do" at 0, "if" one stop in, "abort" two, "fi" one, "od" at 0; second display: every line one stop in; third: both at 0 (latex.ltx \@tabplus sets \@nxttabmar, \@startline reads it at every line; \tabbing resets it)
+% engines: rust=0 E, perl=0 E, both silent: only \kill puts the margin's tabs in, `\\` none, so the levels are lost; the count is global and never reset, so the next display's first line is moved
+% expect:  0 errors; the leading empty cells of each line: 0+1+2+1+0, 0+1+1, 0+0, so 16 cells, and 3 that state the widths
+% status:  RED (MAIN1595) -> GREEN (TABSTOPS)
+% row:     errors 0
+% row:     count 19 `<td`
+% row:     lacks `<tr> <td align="left">if<`
+% row:     lacks `<tr> <td align="left">abort<`
+% row:     lacks `<tr> <td align="left">two<`
+% row:     lacks `<td/> <td align="left">next<`
+\documentclass{article}
+\begin{document}
+\begin{tabbing}
+xx\=xx\=xx\=\kill
+do\+\\
+if\+\\
+abort\-\\
+fi\-\\
+od
+\end{tabbing}
+\begin{tabbing}
+xx\=xx\=\kill
+pre\+\\
+one\\
+two
+\end{tabbing}
+\begin{tabbing}
+xx\=xx\=\kill
+next\\
+last
+\end{tabbing}
+\end{document}

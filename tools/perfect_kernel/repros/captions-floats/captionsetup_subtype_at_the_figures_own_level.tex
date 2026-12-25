@@ -1,0 +1,21 @@
+% shape of: 2011.13897 (a figure that holds one sub-caption and no main one)
+% oracle:  pdflatex 0 !; "(a) One", "Figure 2: Two", "a Three", "Figure 3: Main", "Refs 1a 2 3a 3 1a 1"
+% engines: base rust=0 E, 1 W (unknown key), Figures 1, 2, 3, 4; perl the same numbers
+% expect:  0 errors; a sub-caption at the figure's own level leaves the next figure's number alone, and the keys after `subtype` are the sub-type's (caption.sty:308-322)
+% status:  RED (MAIN1595) -> GREEN (TABSTOPS)
+% row:     errors 0
+% row:     has `labels="LABEL:a" placement="h" xml:id="S0.F1.sf1"`
+% row:     has `>Figure 2</tag>Two`
+% row:     has `xml:id="S0.F3.sf1"`
+% row:     has `>Figure 3</tag>Main`
+% row:     lacks `(a)</text></tag><text fontsize="90%" xml:id="S0.F3`
+% row:     has `xml:id="S0.T1.st1"`
+\documentclass{article}
+\usepackage{caption,subcaption}
+\begin{document}
+\begin{figure}[h]\captionsetup{subtype}A\caption{One}\label{a}\end{figure}
+\begin{figure}[h]B\caption{Two}\label{b}\end{figure}
+\begin{figure}[h]\begin{minipage}{3cm}\captionsetup{subtype,labelformat=simple}C\caption{Three}\label{c}\end{minipage}\caption{Main}\label{m}\end{figure}
+\begin{table}[h]\begin{subtable}{3cm}\captionsetup{subtype}D\caption{Four}\label{d}\end{subtable}\caption{Tab}\label{t}\end{table}
+Refs \ref{a} \ref{b} \ref{c} \ref{m} \ref{d} \ref{t}
+\end{document}

@@ -294,6 +294,30 @@ a.ltx_LaTeXML_logo { text-decoration: none; }
 /* tabbing is always a standalone paragraph-level construct */
 .ltx_tabular.ltx_tabbing {
   display: table; }
+/* its first row states the columns' widths, from each of TeX's stops to the next: no less in a narrow window either; a
+   browser that only hides such a row (WebKit) gives it no height */
+.ltx_tabular.ltx_tabbing > * > * > .ltx_td { box-sizing:border-box; }
+.ltx_tabbing > * > * > .ltx_td[style*="--ltx-box-width:"] { min-width:var(--ltx-box-width); }
+.ltx_tabbing > * > .ltx_tr[style*="visibility:collapse"] > .ltx_td { padding-block:0; }
+.ltx_tabbing > * > .ltx_tr[style*="visibility:collapse"] > .ltx_td::after { content:none; }
+/* the gap TeX leaves after a text stays where the reader's font is wider than TeX's (a text that touches the next one in
+   TeX has ltx_nopad_r) */
+.ltx_tabular.ltx_tabbing > * > * > .ltx_td:not(.ltx_nopad_r) { padding-right:0.25em; }
+/* past the window the tabbing scrolls, not the page (its rows are the table then, over the whole width where a \` field
+   ends at the margin); a formula Firefox sets wider than its cell keeps its end in the padding (cs0508003) */
+.ltx_tabular.ltx_tabbing:not(.ltx_minipage) {
+  display:block; width:fit-content; max-width:100%; box-sizing:border-box; padding:0 0.5em 0.2em 0;
+  overflow:auto hidden; }
+.ltx_tabbing:not(.ltx_minipage) > :is(tbody, .ltx_tbody) { display:table; width:inherit; }
+/* (the panels of a figure share its width by their number, but these stops have their own width; cmp-lg9606025) */
+.ltx_flex_cell:has(> .ltx_tabbing) { max-width:100%; }
+/* one that is a whole minipage keeps the minipage's width, but on a window narrower than it; a float or a box would grow
+   with what is in it, so there the window is the limit (0707.4399, 1412.0193) */
+@media (max-width: 600px) {
+  .ltx_tabular.ltx_tabbing.ltx_minipage {
+    display:block; max-width:100%!important; box-sizing:border-box; padding-bottom:0.2em; overflow:auto hidden; }
+  :is(.ltx_figure, .ltx_table, .ltx_float, .ltx_parbox) .ltx_tabular.ltx_tabbing {
+    max-width:calc(100vw - 2rem)!important; }}
 
 /* avoid padding when aligning adjacent columns, e.g. for split decimals */
 .ltx_norightpad { padding-right:0!important; }

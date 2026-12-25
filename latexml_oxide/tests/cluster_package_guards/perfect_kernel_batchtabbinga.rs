@@ -27,9 +27,10 @@ fn assert_tabbing(xml: &str, rows: &str) {
 }
 
 /// A saved copy of the kernel's `\@tabcr` ends the line (2311.06609's `\nonumberbreak`: 9 Errors from the kernel's
-/// `\@stopline` and a `$` desync before); a `\gdef` of it holds in every line, with TeX's reading of its tail (its
-/// `\@ifstar`/`\@ifnextchar[` peek at the added `\stepcounter`, so pdflatex typesets the `[2pt]` and `*`); with the
-/// kernel's `\@tabcr`, `\\[skip]`, `\\*` and a closing `\\` read as before.
+/// `\@stopline` and a `$` desync before), its `\hspace{3.5pt}` a space (U+2004) before the text; a `\gdef` of it
+/// holds in every line, with TeX's reading of its tail (its `\@ifstar`/`\@ifnextchar[` peek at the added
+/// `\stepcounter`, so pdflatex typesets the `[2pt]` and `*`); with the kernel's `\@tabcr`, `\\[skip]`, `\\*` and a
+/// closing `\\` read as before.
 #[test]
 fn tabbing_line_end_is_the_kernels_tabcr() {
   let xml = clean(include_str!(
@@ -37,15 +38,16 @@ fn tabbing_line_end_is_the_kernels_tabcr() {
   ));
   assert_tabbing(
     &xml,
-    r#"<tr>
-      <td align="left">Compute</td>
-      <td align="left"><Math mode="inline" tex="x" text="x" xml:id="p1.m1">
+    r#"<tr cssstyle="visibility:collapse"><td class="ltx_nopad_l ltx_nopad_r" width="43.3pt"/></tr>
+    <tr>
+      <td align="left" class="ltx_nopad_l">Compute</td>
+      <td align="left" class="ltx_nopad_l ltx_nopad_r ltx_wrap"><Math mode="inline" tex="x" text="x" xml:id="p1.m1">
         <XMath><XMTok font="italic" role="UNKNOWN">x</XMTok></XMath>
       </Math></td>
     </tr>
-    <tr><td align="left">by substitutions.</td></tr>
+    <tr><td align="left" class="ltx_nopad_l ltx_nopad_r ltx_wrap" colspan="2"> by substitutions.</td></tr>
     <tr>
-      <td align="left"><Math mode="inline" tex="c=1" text="c = 1" xml:id="p1.m2">
+      <td align="left" class="ltx_nopad_l ltx_nopad_r ltx_wrap" colspan="2"><Math mode="inline" tex="c=1" text="c = 1" xml:id="p1.m2">
         <XMath><XMApp>
           <XMTok meaning="equals" role="RELOP">=</XMTok>
           <XMTok font="italic" role="UNKNOWN">c</XMTok>
@@ -60,13 +62,14 @@ fn tabbing_line_end_is_the_kernels_tabcr() {
   ));
   assert_tabbing(
     &xml,
-    r#"<tr><td align="left">a</td><td align="left">b</td></tr>
-    <tr><td align="left">[1]
-c</td><td align="left">d</td></tr>
-    <tr><td align="left">[2][2pt]
-e</td><td align="left">f</td></tr>
-    <tr><td align="left">[3]*
-g</td><td align="left">h</td></tr>"#,
+    r#"<tr cssstyle="visibility:collapse"><td class="ltx_nopad_l ltx_nopad_r" width="8.3pt"/></tr>
+    <tr><td align="left" class="ltx_nopad_l">a</td><td align="left" class="ltx_nopad_l ltx_nopad_r ltx_wrap">b</td></tr>
+    <tr><td align="left" class="ltx_nopad_l">[1]
+c</td><td align="left" class="ltx_nopad_l ltx_nopad_r ltx_wrap">d</td></tr>
+    <tr><td align="left" class="ltx_nopad_l">[2][2pt]
+e</td><td align="left" class="ltx_nopad_l ltx_nopad_r ltx_wrap">f</td></tr>
+    <tr><td align="left" class="ltx_nopad_l">[3]*
+g</td><td align="left" class="ltx_nopad_l ltx_nopad_r ltx_wrap">h</td></tr>"#,
   );
 
   let xml = clean(
@@ -82,9 +85,10 @@ e \> f\\
   );
   assert_tabbing(
     &xml,
-    r#"<tr><td align="left">a</td><td align="left">b</td></tr>
-    <tr><td align="left">c</td><td align="left">d</td></tr>
-    <tr><td align="left">e</td><td align="left">f</td></tr>"#,
+    r#"<tr cssstyle="visibility:collapse"><td class="ltx_nopad_l ltx_nopad_r" width="8.3pt"/></tr>
+    <tr><td align="left" class="ltx_nopad_l">a</td><td align="left" class="ltx_nopad_l ltx_nopad_r ltx_wrap">b</td></tr>
+    <tr><td align="left" class="ltx_nopad_l">c</td><td align="left" class="ltx_nopad_l ltx_nopad_r ltx_wrap">d</td></tr>
+    <tr><td align="left" class="ltx_nopad_l">e</td><td align="left" class="ltx_nopad_l ltx_nopad_r ltx_wrap">f</td></tr>"#,
   );
 
   // `\@xtabcr` peeks only at `[` (:16466): after `\@ifstar` took the one star, `\\**` prints the second, even
@@ -103,13 +107,14 @@ y \\ *star line
   );
   assert_tabbing(
     &xml,
-    r#"<tr><td align="left">a</td><td align="left">b</td></tr>
-    <tr><td align="left">* note</td><td align="left">c</td></tr>
-    <tr><td align="left">* [5pt] h</td><td align="left">i</td></tr>
-    <tr><td/><td align="left">x</td></tr>
-    <tr><td align="left">*b</td></tr>
-    <tr><td align="left">y</td></tr>
-    <tr><td align="left">star line</td></tr>"#,
+    r#"<tr cssstyle="visibility:collapse"><td class="ltx_nopad_l ltx_nopad_r" width="8.3pt"/></tr>
+    <tr><td align="left" class="ltx_nopad_l">a</td><td align="left" class="ltx_nopad_l ltx_nopad_r ltx_wrap">b</td></tr>
+    <tr><td align="left" class="ltx_nopad_l">* note</td><td align="left" class="ltx_nopad_l ltx_nopad_r ltx_wrap">c</td></tr>
+    <tr><td align="left" class="ltx_nopad_l">* [5pt] h</td><td align="left" class="ltx_nopad_l ltx_nopad_r ltx_wrap">i</td></tr>
+    <tr><td class="ltx_nopad_l ltx_nopad_r"/><td align="left" class="ltx_nopad_l ltx_nopad_r ltx_wrap">x</td></tr>
+    <tr><td align="left" class="ltx_nopad_l ltx_nopad_r ltx_wrap" colspan="2">*b</td></tr>
+    <tr><td align="left" class="ltx_nopad_l ltx_nopad_r ltx_wrap" colspan="2">y</td></tr>
+    <tr><td align="left" class="ltx_nopad_l ltx_nopad_r ltx_wrap" colspan="2">star line</td></tr>"#,
   );
 }
 
@@ -123,15 +128,16 @@ fn tabbing_keeps_an_authors_a() {
   ));
   assert_tabbing(
     &xml,
-    &r#"<tr>
-      <td align="left">If</td>
-      <td align="left"><Math mode="inline" tex="A" text="A" xml:id="p1.m1">
+    &r#"<tr cssstyle="visibility:collapse"><td class="ltx_nopad_l ltx_nopad_r" width="10.0pt"/></tr>
+    <tr>
+      <td align="left" class="ltx_nopad_l">If</td>
+      <td align="left" class="ltx_nopad_l ltx_nopad_r ltx_wrap"><Math mode="inline" tex="A" text="A" xml:id="p1.m1">
         <XMath><XMTok font="italic" role="UNKNOWN">A</XMTok></XMath>
       </Math> is known</td>
     </tr>
     <tr>
-      <td/>
-      <td align="left"><Math mode="inline" tex="\alpha=1" text="alpha = 1" xml:id="p1.m2">
+      <td class="ltx_nopad_l ltx_nopad_r"/>
+      <td align="left" class="ltx_nopad_l ltx_nopad_r ltx_wrap"><Math mode="inline" tex="\alpha=1" text="alpha = 1" xml:id="p1.m2">
         <XMath><XMApp>
           <XMTok meaning="equals" role="RELOP">=</XMTok>
           <XMTok font="italic" name="alpha" role="UNKNOWN">α</XMTok>
@@ -140,7 +146,7 @@ fn tabbing_keeps_an_authors_a() {
       </Math></td>
     </tr>
     <tr>
-      <td align="left"><Math mode="inline" tex="c=\alpha\beta" text="c = alpha * beta" xml:id="p1.m3">
+      <td align="left" class="ltx_nopad_l ltx_nopad_r ltx_wrap" colspan="2"><Math mode="inline" tex="c=\alpha\beta" text="c = alpha * beta" xml:id="p1.m3">
         <XMath><XMApp>
           <XMTok meaning="equals" role="RELOP">=</XMTok>
           <XMTok font="italic" role="UNKNOWN">c</XMTok>
@@ -167,7 +173,8 @@ xxx \= yyy \\
   );
   assert_tabbing(
     &xml,
-    r#"<tr><td align="left">xxx</td><td align="left">yyy</td></tr>
-    <tr><td align="left">ō</td><td align="left">é à</td></tr>"#,
+    r#"<tr cssstyle="visibility:collapse"><td class="ltx_nopad_l ltx_nopad_r" width="19.2pt"/></tr>
+    <tr><td align="left" class="ltx_nopad_l">xxx</td><td align="left" class="ltx_nopad_l ltx_nopad_r ltx_wrap">yyy</td></tr>
+    <tr><td align="left" class="ltx_nopad_l">ō</td><td align="left" class="ltx_nopad_l ltx_nopad_r ltx_wrap">é à</td></tr>"#,
   );
 }

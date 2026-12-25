@@ -1,0 +1,31 @@
+% shape of: nlin0503018, nlin0302062 (`\pushtabs` … `\poptabs` around lines with stops of their own)
+% oracle:  pdflatex 0 !; left edges in px: two 27, three 56 | four 116, five 193 | x 116, y 123 | six 0, seven 116 | nine 27, ten 56; second display: x 7, in 7, out 27
+% engines: rust TABSTOPS round 0 = 0 E, the lines after `\poptabs` stand at the inner stops; perl a table without stops
+% expect:  0 errors; the stops before a `\pushtabs` come back at its `\poptabs`, also nested and with fewer stops than the inner ones (latex.ltx:16532-16545)
+% status:  RED (MAIN1595, TABSTOPSr0) -> GREEN (TABSTOPS)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<tr> <td class="ltx_nopad_l ltx_nopad_r" colspan="3"/> <td align="left" class="ltx_nopad_l" colspan="2">four</td> <td align="left" class="ltx_nopad_l ltx_nopad_r ltx_wrap">five</td> </tr>`
+% row:     has `<tr> <td align="left" class="ltx_nopad_l" colspan="3">six</td> <td align="left" class="ltx_nopad_l ltx_nopad_r ltx_wrap" colspan="3">seven</td> </tr> <tr> <td align="left" class="ltx_nopad_l">eight</td> <td align="left" class="ltx_nopad_l">nine</td> <td align="left" class="ltx_nopad_l ltx_nopad_r ltx_wrap" colspan="4">ten</td> </tr>`
+% row:     has `<tr> <td class="ltx_nopad_l ltx_nopad_r"/> <td align="left" class="ltx_nopad_l">in</td> <td align="left" class="ltx_nopad_l ltx_nopad_r ltx_wrap">out</td> </tr>`
+\documentclass{article}
+\begin{document}
+\begin{tabbing}
+aaaa\=bbbb\=cccc\\
+one\>two\>three\\
+\pushtabs
+wwwwwwwwwwww\=vvvvvvvvvvv\=\+u\\
+four\>five\\
+\pushtabs
+x\=y\-\\
+\poptabs
+six\>seven\\
+\poptabs
+eight\>nine\>ten\\
+\end{tabbing}
+\begin{tabbing}
+a\=bbb\=c\\
+\pushtabs\>x\=\=\=\+\\
+\poptabs\-in\>out\\
+\end{tabbing}
+\end{document}

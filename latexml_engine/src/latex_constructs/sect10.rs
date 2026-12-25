@@ -3,6 +3,8 @@
 //! Split verbatim from the single `LoadDefinitions!` body (2026-09-03); the
 //! definitions run in the original order from `super::load_definitions`.
 
+use latexml_core::alignment::{TabOp, pop_tabs, push_tabs, run_tab_op};
+
 use super::*;
 
 #[rustfmt::skip]
@@ -59,89 +61,50 @@ pub(crate) fn load() -> Result<()> {
       "\\@stopline\\@ifstar{\\penalty\\@M\\@xtabcr}\\@xtabcr",
       protected => true);
   }
-  DefMacro!(
-    "\\@tabbing@kill",
-    "\\@tabbing@kill@marker\\lx@hidden@cr{}\\@tabbing@start@tabs"
-  );
+  DefMacro!("\\@tabbing@kill", "\\@tabbing@kill@marker\\lx@hidden@cr{}");
+  // latex.ltx's `\@tabrj`: what follows stands flush right, a cell of its own here.
+  DefMacro!("\\@tabbing@hfil", "\\@tabbing@hfil@marker&");
 
-  // Marker constructors
+  // Marker constructors; each keeps the stops as latex.ltx does (core `alignment/tab_stops.rs`)
   DefConstructor!("\\@tabbing@tabset@marker", "",
     reversion => "\\=",
+    after_digest => sub [_whatsit] { run_tab_op(TabOp::Set)?; },
     properties => { Ok(stored_map!("alignmentSkippable" => true)) }
   );
   DefConstructor!("\\@tabbing@nexttab@marker", "",
     reversion => "\\>",
+    after_digest => sub [_whatsit] { run_tab_op(TabOp::Next)?; },
+    properties => { Ok(stored_map!("alignmentSkippable" => true)) }
+  );
+  DefConstructor!("\\@tabbing@hfil@marker", "",
+    reversion => "\\`",
+    after_digest => sub [_whatsit] { run_tab_op(TabOp::Right)?; },
     properties => { Ok(stored_map!("alignmentSkippable" => true)) }
   );
   DefConstructor!("\\@tabbing@newline@marker", "",
-    reversion => "\\\\"
+    reversion => "\\\\",
+    after_digest => sub [_whatsit] { run_tab_op(TabOp::NewLine)?; },
+    properties => { Ok(stored_map!("alignmentSkippable" => true)) }
   );
   DefConstructor!("\\@tabbing@kill@marker", "",
     reversion => "\\kill",
-    after_digest => sub [_whatsit] {
-      // Perl: LookupValue('Alignment')->removeRow
-      if let Some(alignment_stored) = lookup_alignment()
-        && let Some(alignment_cell) = alignment_stored.alignment_cell() {
-          alignment_cell.borrow_mut().remove_row();
-        }
-    },
+    // (Perl's removeRow, once the row has ended)
+    after_digest => sub [_whatsit] { run_tab_op(TabOp::Kill)?; },
     properties => { Ok(stored_map!("alignmentSkippable" => true)) }
   );
 
-  // Tab tracking
-  assign_value(
-    "tabbing_start_tabs",
-    Stored::Tokens(Tokens!()),
-    Some(Scope::Global),
-  );
-
-  DefMacro!("\\@tabbing@start@tabs", sub [_args] {
-    match lookup_value("tabbing_start_tabs") { Some(Stored::Tokens(toks)) => {
-      toks
-    } _ => {
-      Tokens!()
-    }}
+  // `\+` and `\-` move the margin of the lines after this one, `\<` this line's (latex.ltx:16503-16520). Perl puts the
+  // margin's stops in after a `\kill` alone, and keeps their number for the next tabbing (KNOWN_PERL_ERRORS #1674).
+  DefPrimitive!("\\@tabbing@increment", sub [_args] { run_tab_op(TabOp::Indent)?; });
+  DefPrimitive!("\\@tabbing@decrement", sub [_args] { run_tab_op(TabOp::Outdent)?; });
+  DefPrimitive!("\\@tabbing@untab", sub [_args] { run_tab_op(TabOp::Back)?; });
+  DefPrimitive!("\\@tabbing@flushright", sub [_args] { run_tab_op(TabOp::Left)?; });
+  DefPrimitive!("\\@tabbing@pushtabs", sub [_args] { push_tabs(); });
+  DefPrimitive!("\\@tabbing@poptabs", sub [_args] {
+    if !pop_tabs() {
+      digest(T_CS!("\\@badpoptabs"))?;
+    }
   });
-
-  // \+ increments tab start by adding \> to tabbing_start_tabs
-  DefPrimitive!("\\@tabbing@increment", sub [_args] {
-    let mut tabs = match lookup_value("tabbing_start_tabs") { Some(Stored::Tokens(toks)) => {
-      toks.unlist()
-    } _ => {
-      Vec::new()
-    }};
-    tabs.push(T_CS!("\\>"));
-    assign_value(
-      "tabbing_start_tabs",
-      Stored::Tokens(Tokens::new(tabs)),
-      Some(Scope::Global),
-    );
-  });
-
-  // \- decrements tab start by removing first element from tabbing_start_tabs
-  DefPrimitive!("\\@tabbing@decrement", sub [_args] {
-    let tabs = match lookup_value("tabbing_start_tabs") { Some(Stored::Tokens(toks)) => {
-      let mut v = toks.unlist();
-      if !v.is_empty() {
-        v.remove(0);
-      }
-      v
-    } _ => {
-      Vec::new()
-    }};
-    assign_value(
-      "tabbing_start_tabs",
-      Stored::Tokens(Tokens::new(tabs)),
-      Some(Scope::Global),
-    );
-  });
-
-  // Stubs for unimplemented features (matching Perl)
-  DefPrimitive!("\\@tabbing@untab", sub [_args] { /* NOT HANDLED — see Perl note */ });
-  DefPrimitive!("\\@tabbing@flushright", sub [_args] { /* NOT HANDLED */ });
-  DefPrimitive!("\\@tabbing@hfil", sub [_args] { /* NOT HANDLED */ });
-  DefPrimitive!("\\@tabbing@pushtabs", sub [_args] { /* NOT HANDLED */ });
-  DefPrimitive!("\\@tabbing@poptabs", sub [_args] { /* NOT HANDLED */ });
 
   // Accent redirect: \a{x} → \@tabbing@x (looks up the accent by name)
   // A saved copy exists only for the accents tabbing rebinds (`'`, `` ` ``,

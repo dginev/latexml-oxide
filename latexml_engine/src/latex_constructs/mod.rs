@@ -1,7 +1,7 @@
 use std::collections::VecDeque;
 
 use latexml_core::{
-  alignment::template::TemplateConfig,
+  alignment::{TabStops, template::TemplateConfig},
   common::{
     error::{IgnoreDiagnosticsScope, emit_warn},
     xml::is_descendant_or_self,
@@ -10959,13 +10959,9 @@ fn merge_float(document: &mut Document, float: &mut Node, mut inner: Node) -> Re
 
 /// Perl: tabbingBindings() — sets up alignment with repeated template and rebinds control chars
 fn tabbing_bindings() -> Result<()> {
-  // Template: repeated column with before=\lx@text@intercol, after=\hfil\lx@text@intercol
+  // (Perl's template has a column space on both sides; latex.ltx sets none, each field an `\hbox` at its stop)
   let col = Cell {
-    before: Some(Tokens::new(vec![T_CS!("\\lx@text@intercol")])),
-    after: Some(Tokens::new(vec![
-      T_CS!("\\hfil"),
-      T_CS!("\\lx@text@intercol"),
-    ])),
+    after: Some(Tokens::new(vec![T_CS!("\\hfil")])),
     empty: true,
     ..Cell::default()
   };
@@ -10983,7 +10979,7 @@ fn tabbing_bindings() -> Result<()> {
     crate::tex_tables::ALIGNMENT_WITHOUT_HALIGN,
     Stored::Bool(true),
   );
-  let alignment = Alignment::new(AlignmentConfig {
+  let mut alignment = Alignment::new(AlignmentConfig {
     template:        Some(template),
     open_container:  Rc::new(|document, props| {
       document
@@ -11007,6 +11003,7 @@ fn tabbing_bindings() -> Result<()> {
     properties:      tabbing_properties,
     xml_attributes:  xml_attrs,
   });
+  alignment.tab_stops = Some(TabStops::default());
   assign_alignment(alignment, None);
   clear_alignment_row_hooks();
 

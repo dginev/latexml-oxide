@@ -31,6 +31,8 @@ mod paint;
 pub use paint::with_current_alignment;
 mod row_glue;
 pub use row_glue::{RowGlue, RowsFrame};
+mod tab_stops;
+pub use tab_stops::{TabOp, TabStops, pop_tabs, push_tabs, run_tab_op};
 pub mod template;
 
 use std::sync::LazyLock;
@@ -223,6 +225,8 @@ pub struct Alignment {
   next_row_color:    Option<String>,
   /// Some columns stand for their colours alone (`paint.rs`).
   painted_columns:   bool,
+  /// A `{tabbing}`'s stops (`tab_stops.rs`).
+  pub tab_stops:     Option<TabStops>,
 }
 impl Alignment {
   /// Create a new Alignment.
@@ -294,6 +298,7 @@ impl Alignment {
       foot_rows: Vec::new(),
       row_disposition: None,
       ended_row: EndedRow::default(),
+      tab_stops: None,
     }
   }
 
@@ -986,6 +991,7 @@ impl BoxOps for Alignment {
   fn be_absorbed_mut(&mut self, document: &mut Document) -> Result<Vec<Node>> {
     let ismath = self.is_math;
     let latex_columns = self.row_glue.strut != (0, 0);
+    let tab_stops = self.tab_stops.is_some();
     normalize_alignment(self)?;
     // token-locators: the whole table's span (union of all cell spans), stamped
     // on the `tabular` element below. Computed before the mutable `rows` borrow.
@@ -1198,7 +1204,10 @@ impl BoxOps for Alignment {
         let has_boxes = cell.boxes.is_some();
         let mut pre_absorb: Option<Digested> = None;
         let mut post_absorb: Option<Digested> = None;
-        if !ismath {
+        if tab_stops {
+          // (a column begins at its stop, the text after its own leading space)
+          pre_absorb = cell.lspaces.take();
+        } else if !ismath {
           // Perl: $lpad = ($$cell{lspaces} ? $$cell{lspaces}->getWidth->valueOf : 0)
           // Perl L338-339: lpad/rpad from lspaces/rspaces width.
           // In Perl, lspaces is populated from the left-scan of digested cell boxes.

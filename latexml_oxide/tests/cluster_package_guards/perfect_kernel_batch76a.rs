@@ -183,7 +183,7 @@ ALIGN:\the\hcount.
     &xml,
     "tabular",
     &["xml:id=\"p1.1\""],
-    r#"<tabular class="ltx_tabbing" xml:id="p1.1"><tr xml:id="p1.1.1"><td align="left" xml:id="p1.1.1.1">one</td><td align="left" xml:id="p1.1.1.2">two</td></tr><tr xml:id="p1.1.2"><td align="left" xml:id="p1.1.2.1">three</td><td align="left" xml:id="p1.1.2.2">four</td></tr></tabular>"#,
+    r#"<tabular class="ltx_tabbing" xml:id="p1.1"><tr cssstyle="visibility:collapse" xml:id="p1.1.1"><td class="ltx_nopad_l ltx_nopad_r" width="18.3pt" xml:id="p1.1.1.1"/></tr><tr xml:id="p1.1.2"><td align="left" class="ltx_nopad_l" xml:id="p1.1.2.1">one</td><td align="left" class="ltx_nopad_l ltx_nopad_r ltx_wrap" xml:id="p1.1.2.2">two</td></tr><tr xml:id="p1.1.3"><td align="left" class="ltx_nopad_l" xml:id="p1.1.3.1">three</td><td align="left" class="ltx_nopad_l ltx_nopad_r ltx_wrap" xml:id="p1.1.3.2">four</td></tr></tabular>"#,
   );
   assert_element(
     &xml,

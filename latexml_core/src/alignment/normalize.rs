@@ -51,11 +51,15 @@ pub fn normalize_alignment(alignment: &mut Alignment) -> Result<()> {
   if !alignment.is_normalized {
     normalize_cell_sizes(alignment)?;
     normalize_overprint_spans(alignment);
+    let tabbing_width = super::tab_stops::lay_out_tab_stops(alignment);
     normalize_mark_spans(alignment)?;
     normalize_measure_rows(alignment)?;
     normalize_prune_rows(alignment)?;
     normalize_prune_columns(alignment)?;
     normalize_sum_sizes(alignment)?;
+    if tabbing_width.is_some() {
+      alignment.cached_width = tabbing_width;
+    }
     alignment.is_normalized = true;
   }
   Ok(())

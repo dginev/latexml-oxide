@@ -1,0 +1,42 @@
+% shape of: 0902.2103 (`{\bf Keywords:} \= Nonparametric`), quant-ph0303169 (`While \= $T$`), cmp-lg9606025 (`Gloss: \=`), 2509.00495, 1807.11339, 2010.13717 (`{\tt for i} \= {\tt in x:}`)
+% oracle:  pdflatex 0 !; "While T", "Outer stop", "for i in x:", "with y", "if z", "kern ed" with a gap, "external" in one, "overprinted" one text over the other
+% engines: rust TABSTOPS round 0 = 0 E, no cell keeps its gap: a page's text, wider than TeX's, ends at the next one ("Outerstop", "WhileT do")
+% expect:  0 errors; a text before a gap (its last space, inside a group too, a kern) keeps the cell's right padding; one the next text touches has `ltx_nopad_r`
+% status:  RED (MAIN1595, TABSTOPSr0) -> GREEN (TABSTOPS)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<tr> <td align="left" class="ltx_nopad_l" colspan="2">While</td>`
+% row:     has `<tr> <td align="left" class="ltx_nopad_l ltx_nopad_r">ex</td> <td align="left" class="ltx_nopad_l ltx_nopad_r ltx_wrap" colspan="2">ternal</td> </tr>`
+% row:     has `<td align="left" class="ltx_nopad_l">Outer</td>`
+% row:     has `<td align="left" class="ltx_nopad_l"><text font="typewriter">for i</text></td>`
+% row:     has `<td align="left" class="ltx_nopad_l"><text font="typewriter">with </text></td>`
+% row:     has `<td align="left" class="ltx_nopad_l"><text font="bold">if</text></td>`
+% row:     has `<td align="left" class="ltx_nopad_l">kern</td>`
+% row:     has `<td align="left" class="ltx_nopad_l">over</td> <td align="left" class="ltx_nopad_l ltx_wrap">printed</td> <td align="right" class="ltx_nopad_l ltx_nopad_r">right</td>`
+\documentclass{article}
+\begin{document}
+\begin{tabbing}
+While \=$T$ do\\
+\>body\\
+ex\=ternal\\
+\end{tabbing}
+\begin{tabbing}
+Outer \= stop\\
+\end{tabbing}
+\begin{tabbing}
+{\tt for i} \= {\tt in x:}\\
+\end{tabbing}
+\begin{tabbing}
+{\tt with }\=$y$\\
+\end{tabbing}
+\begin{tabbing}
+\textbf{if }\=$z$\\
+\end{tabbing}
+\begin{tabbing}
+kern\kern2pt\=ed\\
+\end{tabbing}
+\begin{tabbing}
+xx\=\kill
+over\>printed\`right\\
+\end{tabbing}
+\end{document}

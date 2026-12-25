@@ -1,0 +1,21 @@
+% witness: 1509.01572 (ten `\ffigbox{\begin{subfloatrow}[2]…` under subfig)
+% oracle:  pdflatex 0 !; "Figure 1: One", "Figure 2: Two", "Figure 3: Main", "Refs 1 2 3": caption.sty:929-932 takes `\captionsetup{subtype}` out of {subfloatrow}, and subcaption.sty:255-260 alone puts a sub-caption back
+% engines: base rust=0 E, 1 W (unknown key)
+% expect:  0 errors, 0 warnings, the main type's numbers
+% status:  RED (MAIN1595) -> GREEN (TABSTOPS)
+% row:     errors 0
+% row:     has `>Figure 1</tag>One`
+% row:     has `>Figure 2</tag>Two`
+% row:     has `>Figure 3</tag>Main`
+\documentclass{article}
+\usepackage{subfig}
+\usepackage{floatrow}
+\begin{document}
+\begin{figure}[h]
+\ffigbox{\begin{subfloatrow}[2]
+\ffigbox[\FBwidth]{\caption{One}\label{a}}{A}
+\ffigbox[\FBwidth]{\caption{Two}\label{b}}{B}
+\end{subfloatrow}}{\caption{Main}\label{m}}
+\end{figure}
+Refs \ref{a} \ref{b} \ref{m}
+\end{document}

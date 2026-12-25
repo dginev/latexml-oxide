@@ -1,0 +1,14 @@
+% shape of: 1509.01572 (subfig beside caption)
+% oracle:  pdflatex 1 ! ("The counter `subfigure' was defined by" subfig, caption.sty:353-360); "Figure 1: One", "Figure 2: Main", "Refs 1 2"
+% engines: base rust=0 E, 1 W (unknown key), Figures 1 and 2
+% expect:  1 error, as TeX; the caption stays the figure's
+% status:  RED (MAIN1595) -> GREEN (TABSTOPS)
+% row:     errors 1
+% row:     has `>Figure 1</tag>One`
+% row:     has `>Figure 2</tag>Main`
+\documentclass{article}
+\usepackage{caption,subfig}
+\begin{document}
+\begin{figure}[h]\begin{minipage}{3cm}\captionsetup{subtype}A\caption{One}\label{a}\end{minipage}\caption{Main}\label{m}\end{figure}
+Refs \ref{a} \ref{m}
+\end{document}

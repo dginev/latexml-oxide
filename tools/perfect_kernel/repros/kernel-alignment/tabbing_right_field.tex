@@ -1,0 +1,18 @@
+% shape of: cs0512055 (`$append(…)$. \`$C_{p_1}$`: the clause's number), 1807.00028 (`\newcommand{\codecomment}[1]{\`//~\textit{#1}}`), 1710.01968 (line numbers), gr-qc0304018, hep-ph0006035
+% oracle:  pdflatex 0 !; "first clause" at the left, "(C1)" flush right at \linewidth (latex.ltx \@tabrj, \@stopline's \hfil\box\@curfield)
+% engines: rust=0 E, perl=0 E: \` is a no-op, so the number is glued to the clause: "first clause (C1)" in one cell
+% expect:  0 errors; the right field is a cell of its own, aligned right (as a tabular's `r` column)
+% status:  RED (MAIN1595) -> GREEN (TABSTOPS)
+% row:     errors 0
+% row:     lacks `first clause (C1)`
+% row:     count 2 `align="right"`
+% row:     has `(C1)</td>`
+% row:     has `(C2)</td>`
+\documentclass{article}
+\begin{document}
+\begin{tabbing}
+P0: \= first clause \`(C1)\\
+\> second \`(C2)\\
+\> third
+\end{tabbing}
+\end{document}

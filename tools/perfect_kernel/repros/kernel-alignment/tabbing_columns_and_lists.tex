@@ -1,0 +1,47 @@
+% shape of: 1309.0300 (two columns, `\hspace{4cm}\=`), 1401.0803 (a list of symbols), 1606.02825 (\hphantom, no stops), 2412.05476 (\label in a line), 2503.02336 (in a list), 1507.07147 (fbox)
+% oracle:  pdflatex 0 !
+% engines: rust=0 E, right today
+% expect:  the text, its order and the number of cells and rows stay as they are; a mark without a size and a last blank line are kept
+% status:  GREEN control (MAIN1595, TABSTOPS)
+% row:     errors 0
+% row:     count 6 `ltx_tabbing"`
+% row:     count 17 `<tr>`
+% row:     count 30 `<td`
+% row:     count 2 `role="footnotetext"`
+% row:     has `labels="LABEL:ln"`
+% row:     has `Kühne à la`
+\documentclass{article}
+\begin{document}
+\begin{tabbing}
+(B1) one;\hspace{4cm} \= (B5) five;\\
+(B2) two; \>(B6) six;\\
+(B3) three
+\end{tabbing}
+\begin{tabbing}
+$n$ \hspace{8ex}\= a number\\
+$C$ \> K\"uhne \a`a la\\
+\end{tabbing}
+\begin{tabbing}
+\textbf{Input:~~}cost function,\\
+\hphantom{\textbf{Input:~~}}state\\[4pt]
+\textbf{Output:~~}outcome
+\end{tabbing}
+\begin{enumerate}\item\refstepcounter{enumi}\label{ln}
+\begin{tabbing}
+while \= $x$ do\\
+\>$y$\\
+end
+\end{tabbing}
+\end{enumerate}
+\noindent\fbox{\begin{minipage}{5cm}\begin{tabbing}
+xx\=\kill
+if $a$ then\\
+\>stop
+\end{tabbing}\end{minipage}}
+\begin{tabbing}
+aaaa\=\kill
+\>w\footnotetext{foo}\\
+\footnotetext{bar}\\
+one\\\\
+\end{tabbing}
+\end{document}

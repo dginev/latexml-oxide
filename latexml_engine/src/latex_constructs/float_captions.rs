@@ -93,12 +93,7 @@ pub fn begin_float_continuation(float_type: &str) {
 /// per float (beforeFloat's `preincrement`, latex_constructs.pool.ltxml:3378-3381).
 pub fn enter_caption_subtype(main: &str) -> Result<()> {
   let subtype = s!("sub{main}");
-  def_macro(
-    T_CS!("\\@captype"),
-    None,
-    Tokens::new(ExplodeText!(&subtype)),
-    None,
-  )?;
+  set_captype(&subtype)?;
   assign_value("lx@float@untyped", subtype, Some(Scope::Local));
   let steps = subcaption_steps();
   let flags = if steps { 0 } else { lookup_int(CAPTION_FLAGS) };
@@ -125,6 +120,26 @@ pub fn enter_caption_subtype(main: &str) -> Result<()> {
   Ok(())
 }
 
+fn set_captype(captype: &str) -> Result<()> {
+  def_macro(
+    T_CS!("\\@captype"),
+    None,
+    Tokens::new(ExplodeText!(captype)),
+    None,
+  )
+}
+
+/// Inside a sub-type entered by `enter_caption_subtype`, a package's own `\def\@captype` of a main type names that
+/// type's sub-type: caption keeps apart, in `\@subcaptype`, that the captions here are sub-captions.
+pub fn restore_caption_subtype() -> Result<()> {
+  if is_subtype(&lookup_string("lx@float@untyped")) && !in_caption_subtype() {
+    let subtype = s!("sub{}", current_captype().unwrap_or_default().trim());
+    set_captype(&subtype)?;
+    assign_value("lx@float@untyped", subtype, Some(Scope::Local));
+  }
+  Ok(())
+}
+
 /// `\@captype`'s expansion, where it is defined.
 pub(super) fn current_captype() -> Option<String> {
   has_meaning(&T_CS!("\\@captype"))
@@ -136,8 +151,10 @@ pub(super) fn current_captype() -> Option<String> {
 /// `\@captype` is a sub-type already (`sub…`): the model's `\caption@ifsubtype` (caption.sty:346), the bindings setting
 /// `\@captype`, not caption's `\@subcaptype`.
 pub fn in_caption_subtype() -> bool {
-  current_captype().is_some_and(|captype| captype.trim().starts_with("sub"))
+  current_captype().is_some_and(|captype| is_subtype(&captype))
 }
+
+fn is_subtype(captype: &str) -> bool { captype.trim().starts_with("sub") }
 
 /// What a caption's step leaves for the float or box that takes it: `<captype>_tags`, `_id`, `_inlist` (Perl
 /// RescueCaptionCounters, latex_constructs.pool.ltxml:3203-3214) and the step's serial, `_refstep`.
