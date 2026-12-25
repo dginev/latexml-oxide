@@ -1,0 +1,27 @@
+% mechanism: number forms and options version 2 read and version 3 refuses: each read as version 2 did, with an Info
+% witness: 2010.15295 and 1807.02836 (a prefix without a unit), 1902.04048, 2010.09470 (`load=prefixed`), 1310.4124 (`\SI{e19}[$\sim$]{\GeV}`)
+% oracle:  siunitx-v2.sty ([=v2]) prints "50 µm", "1 µ", "∼80 ps", "28 × 28", "2π", "scale ∼10^19 GeV", "1,5", "2 × 3 m"; its only errors are
+%   "Prefix with no unit", which arXiv's builds of the witnesses ran past
+% engines: rust MAIN1556: 2 errors, 6 warnings
+% status:  GREEN (SIURAW)
+% requires: siunitx.sty texlive>=2024
+% row:     errors 0
+% row:     warnings 0
+% row:     count 2 `text="micro"`
+% row:     has `text="1 * micro"`
+% row:     has `text="(absent similar-to 80) * picosecond"`
+% row:     has `text="28 * 28"`
+% row:     has `text="1.5"`
+% row:     has `text="2 * pi"`
+% row:     has `text="absent similar-to power@(10, 19) * gigaelectronvolt"`
+% row:     has `text="(2 * meter) * (3 * meter)"`
+% row:     has `text="meter * power@(second, - 1)"`
+% row:     has `text="m ^ 2"`
+\documentclass{article}
+\usepackage{siunitx}
+\sisetup{load=prefixed,repeatunits=false,input-product=x}
+\begin{document}
+A 50\,$\si{\micro}$m B 1.55 \si{\micro}m C \SI{1}{\micro} D \SI{\sim80}{\pico\second} E \num{28 x 28} F \num{2\pi}
+G scale \SI{e19}[$\sim$]{\GeV} H \num[decimalsymbol=comma]{1.5} I \SI{2 x 3}{\metre}
+\begin{tabular}{s} \metre\per\second \\ m^2 \\ \end{tabular}
+\end{document}

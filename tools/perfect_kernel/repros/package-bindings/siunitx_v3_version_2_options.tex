@@ -1,0 +1,22 @@
+% mechanism: version 2's `group-four-digits` alone, `product-units=brackets-power`, `output-product` and `$` in `number-unit-product` keep their
+%   meaning; an option siunitx has removed is its own Warning (siunitx.sty:8450), once, not a line of the terminal
+% witness: complex/si.tex; hepunits.sty 2.0.0's `detect-display-math`
+% oracle:  pdflatex: "Option "detect-display-math" has been removed in this release"; `$` in the product and
+%          `brackets-power` err there, version 2 ([=v2]) reads them: 2.67 × F, (2 × 3 × 4) m3, 2 · 3
+% engines: rust MAIN1556: 0 errors, 1 warning (an unknown KeyVals key)
+% status:  GREEN (SIURAW)
+% requires: siunitx.sty texlive>=2024
+% row:     errors 0
+% row:     warnings 1
+% row:     has `text="1234"`
+% row:     has `text="2.67 * farad"`
+% row:     has `text="(2 * 3 * 4) * power@(meter, 3)"`
+% row:     has `tex="2\cdot 3" text="2 * 3"`
+\documentclass{article}
+\usepackage{siunitx}
+\sisetup{detect-display-math=true}
+\sisetup{detect-display-math=true}
+\begin{document}
+\num[group-four-digits]{1234} \SI[number-unit-product=$\times$]{2.67}{\farad} \SI[product-units=brackets-power]{2 x 3 x 4}{\metre}
+\num[output-product=\cdot]{2 x 3}
+\end{document}

@@ -1,0 +1,37 @@
+% mechanism: a braced exponent, mantissa or uncertainty is read as unbraced where siunitx's delimited arguments take the braces off (siunitx.sty:400-427,
+%   :626-645, :673-704), also from a macro; digits in a row in a group are digits, and none leaks its last tokens
+% witness: 2212.04408, 2409.11649, 2504.12741, 2508.07275, 2602.17496
+% oracle:  pdflatex TL 2025: 1 "Invalid number" for the `S` cell alone (it ends a number at a brace), the digits as here; `{1234}` prints "341234",
+%   `1.5({0.3})` "31.5(3)", `{1.5}+{2.5}i` "51.5 + 2.5i" there
+% engines: rust SIURAWr1: 13 errors, `3 * e - 4`, "34 1234", "5 1.5 + 2.5 i"
+% status:  GREEN (SIURAW)
+% requires: siunitx.sty texlive>=2024
+% row:     errors 1
+% row:     warnings 0
+% row:     has `text="3 * power@(10, -4)"`
+% row:     has `text="3 * power@(10, 3)"`
+% row:     has `text="1.5 * power@(10, 3)"`
+% row:     has `text="plus-or-minus@(1.5, 0.3) * power@(10, 3)"`
+% row:     has `text="power@(10, -5)"`
+% row:     has `text="list@(1 * power@(10, -3), 3)"`
+% row:     has `text="range@(1 * power@(10, -3), 2 * power@(10, -3))"`
+% row:     has `text="(491 * power@(10, -21)) * joule"`
+% row:     has `text="1.6 * power@(10, -7)"`
+% row:     has `text="-0.5 * power@(10, 2)"`
+% row:     has `text="plus-or-minus@(2.5, 0.3)"`
+% row:     has `text="1.55"`
+% row:     has `</Math> <Math mode="inline" tex="1234" text="1234"`
+% row:     has `text="complex-polar@(1.5 * power@(10, -3), 30 * degree)"`
+% row:     has `</Math> <Math mode="inline" tex="1.5+2.5\mathrm{i}" text="1.5 + 2.5 * imaginary-unit"`
+% row:     has `1.5e-3</td>`
+\documentclass{article}
+\usepackage{siunitx}
+\newcommand\power{{-7}}
+\begin{document}
+\num{3e{-4}} \num{3e{+3}} \num{{1.5}e3} \num{1.5(3)e{+3}} \num{e{-5}} \numlist{1e{-3};3} \numrange{1e{-3}}{2e{-3}}
+\SI{491e{-21}}{\joule} \num{1.6e\power} \num{-{0.5}e2} \num{2.5({0.3})} \num{1.{55}} \num{{1234}}
+
+\complexnum{1.5e{-3}:30} \complexnum{{1.5}+{2.5}i}
+
+\begin{tabular}{S} 1.5e{-3} \\ \end{tabular}
+\end{document}

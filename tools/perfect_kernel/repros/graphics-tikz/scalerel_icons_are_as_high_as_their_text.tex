@@ -1,0 +1,16 @@
+% An icon made by `\scalerel*` has the height of the text around it, in every size (scalerel.sty:128-150). The page's
+% stylesheet does it; `cluster_cli` `a_scaled_icon_is_as_high_as_its_text` measures it in the browser.
+% witness: 2101.04106 (one of its four icons grew to 16 px in 12.8 px text), 2311.17005 (Table 7), 2401.11605 (Figs 2-4:
+%          icons in the nodes of a drawing)
+% oracle: pdflatex 0 `!`, six discs of cap height
+% row: errors 0
+% row: count 6 `ltx_scalerel`
+\documentclass{article}
+\usepackage{tikz,scalerel}
+\newcommand\ic{\scalerel*{\tikz\fill circle(1);}{X}}
+\begin{document}
+Text \ic, a script $a_{\ic}$, {\tiny tiny \ic}, {\Huge huge \ic} and
+\begin{tabular}{|p{3cm}|}\hline \ic\ in a cell\\\hline\end{tabular}
+
+\begin{tikzpicture}\node[draw]{\ic\ in a node};\end{tikzpicture}
+\end{document}

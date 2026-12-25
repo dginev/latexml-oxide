@@ -1,0 +1,19 @@
+% `\tablenum` sets its argument as an S cell (commands before the number are text, `detect-weight` off); siunitx_sty.rs:4024 `\let`s it to
+% `\num`, which reads `\bfseries` as part of the number.
+% witness: 2510.21652
+% oracle:  pdflatex 0 errors; "39.7", "39.7", "3.1", all in CMR10
+% engines: rust MAIN1453: 2 errors, 2 warnings (Error:unexpected:\B Not matched in \num: \B39.7); Perl 0.8.8, raw styles: 2 errors
+% expect:  0 errors; the three numbers as the S cell prints them, not bold
+% status:  GREEN (SIURAW)
+% requires: siunitx.sty etoolbox.sty texlive>=2024
+% row:     errors 0
+% row:     warnings 0
+% row:     count 2 `<XMTok meaning="39.7" role="NUMBER">39.7</XMTok>`
+% row:     has `<XMTok meaning="3.1" role="NUMBER">3.1</XMTok>`
+\documentclass{article}
+\usepackage{etoolbox,siunitx}
+\newrobustcmd\B{\bfseries}
+\begin{document}
+\begin{tabular}{S[table-format=2.1]} \B 39.7 \\ \end{tabular}
+A \tablenum[table-format=2.1]{\B 39.7} B \tablenum{\bfseries 3.1} C
+\end{document}

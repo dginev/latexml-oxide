@@ -1,0 +1,16 @@
+% mechanism: words in an S column whose letters look like a number (`e`, `(`) are text in one piece, not a refused number and its rest
+% witness: 2010.09470 (`\scriptsize (FPR at \num{0.001})`, `\bfseries Buffer size`)
+% oracle:  siunitx-v2.sty ([=v2]) 0 errors: "(FPR at 5)", "Buffer size", "3–5"; version 3 refuses each (3 `!` a cell)
+% engines: rust MAIN1556: 0 errors, "(FPR at 5)"
+% status:  GREEN (SIURAW)
+% requires: siunitx.sty texlive>=2024
+% row:     errors 0
+% row:     warnings 0
+% row:     has `>(FPR at 5)</text>`
+% row:     has `>Buffer size</text>`
+% row:     has `>exact</text>`
+\documentclass{article}
+\usepackage{siunitx}
+\begin{document}
+\begin{tabular}{S} 1.5 \\ \scriptsize (FPR at 5) \\ \bfseries Buffer size \\ \bfseries exact \\ \end{tabular}
+\end{document}

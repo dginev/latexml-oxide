@@ -1,0 +1,92 @@
+% mechanism: siunitx's parsed number and unit are written as formulas that say what they mean: a number its value, `1.23(4)` a
+%   plus-or-minus, a unit its name with its prefix and qualifier, a list, a range or a quantity one formula
+% witness: the table of forms of the siunitx manual; 2510.21652, 1902.04048
+% oracle:  pdflatex 0 errors, the same ink
+% engines: rust MAIN1556: 0 errors, 1 warnings
+% status:  GREEN (SIURAW)
+% requires: siunitx.sty texlive>=2024
+% row:     errors 0
+% row:     warnings 0
+% row:     count 2 `text="1.234"`
+% row:     has `text="-12345.678"`
+% row:     has `text="1.2 * power@(10, 3)"`
+% row:     has `text="power@(10, 10)"`
+% row:     has `text="plus-or-minus@(1.234, 0.005)"`
+% row:     has `text="1.234 plus-or-minus 0.005"`
+% row:     has `text="(1.234 plus-or-minus 0.005) * power@(10, 6)"`
+% row:     has `text="absent &lt; 10"`
+% row:     has `text="1 + 2 * imaginary-unit"`
+% row:     has `text="5 * 100 * 2"`
+% row:     has `text="plus-or-minus@(1.23, 0.04) * power@(10, 5)"`
+% row:     has `text="kilogram * meter * power@(second, - 2)"`
+% row:     has `text="(kilogram * meter) / (power@(second, 2) * mole)"`
+% row:     has `text="joule / (mole * kelvin)"`
+% row:     has `text="kilogram-metal"`
+% row:     has `text="power@(micrometer, 3)"`
+% row:     has `text="(kg * m ^ 2) / s"`
+% row:     has `text="percent"`
+% row:     has `text="joule / mole / kelvin"`
+% row:     has `text="3.5 * kilometer * power@(hour, - 1)"`
+% row:     has `text="E = 3 * kilojoule + x"`
+% row:     has `text="5 * m &lt; d"`
+% row:     has `text="t / ((1.2 * power@(10, 3)) * second)"`
+% row:     has `text="plus-or-minus@(1.23, 0.04) * meter"`
+% row:     has `text="(1.23 plus-or-minus 0.04) * meter"`
+% row:     has `text="v = (3 * power@(10, 8)) * meter * power@(second, - 1)"`
+% row:     has `text="1.23 * meter plus-or-minus 0.04 * meter"`
+% row:     has `text="list@(1, 2, 3)"`
+% row:     has `text="range@(1, 2)"`
+% row:     has `text="list@(1 * meter, 2 * meter, 3 * meter)"`
+% row:     has `text="range@(1 * nanometer, 2 * nanometer)"`
+% row:     has `text="1°2′3″"`
+% row:     has `text="45.5°"`
+% row:     has `text="12.3"`
+% row:     has `text="-1.2 * power@(10, 4)"`
+% row:     has `text="plus-or-minus@(3.4, 0.5)"`
+\documentclass{article}
+\usepackage{siunitx}
+\begin{document}
+\noindent
+n1 \num{1.234}\\
+n2 \num{-12345.678}\\
+n3 \num{1.2e3}\\
+n4 \num{e10}\\
+n5 \num{1.234(5)}\\
+n6 \num[uncertainty-mode=separate]{1.234(5)}\\
+n7 \num[uncertainty-mode=separate]{1.234(5)e6}\\
+n8 \num{< 10}\\
+n9 \complexnum{1+2i}\\
+n10 \numproduct{5 x 100 x 2}\\
+n11 \num{1.23(4)e5}\\
+u1 \unit{\kilo\gram\metre\per\second\squared}\\
+u2 \unit[per-mode=symbol]{\kilo\gram\metre\per\square\second\per\mole}\\
+u3 \unit[per-mode=fraction]{\joule\per\mole\per\kelvin}\\
+u4 \unit{\kilogram\of{metal}}\\
+u5 \unit{\micro\metre\cubed}\\
+u6 \unit{kg.m^2/s}\\
+u7 \unit{\percent}\\
+u8 \unit[per-mode=repeated-symbol]{\joule\per\mole\per\kelvin}\\
+q1 a distance of \qty{3.5}{\kilo\metre\per\hour} was seen\\
+q2 $E = \qty{3}{\kilo\joule} + x$\\
+q3 $\SI{5}{m} < d$\\
+q4 $t/\qty{1.2e3}{\second}$\\
+q5 \qty{1.23(4)}{\metre}\\
+q6 \qty[uncertainty-mode=separate]{1.23(4)}{\metre}\\
+q7 $v=\qty{3e8}{\metre\per\second}$\\
+q8 \qty[separate-uncertainty-units=repeat,uncertainty-mode=separate]{1.23(4)}{\metre}\\
+l1 \numlist{1;2;3}\\
+l2 \numrange{1}{2}\\
+l3 \qtylist{1;2;3}{\metre}\\
+l4 \qtyrange{1}{2}{\nano\metre}\\
+a1 \ang{1;2;3}\\
+a2 \ang{45.5}\\
+\begin{tabular}{S[table-format=2.3]l}
+{Head} & x\\
+1.234 & y\\
+\bfseries 12.3 & y\\
+-1.2e4 & y\\
+3.4(5) & y\\
+\multicolumn{1}{c}{text} & z\\
+{--} & z\\
+\end{tabular}
+\end{document}

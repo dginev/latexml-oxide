@@ -1,0 +1,30 @@
+% `round-mode=places`: pads a short number and an integer, carries into the integer part, rounds to an integer (0) and left of the point (-2)
+% (siunitx.sty:1802-1846). Rounding comes before `drop-zero-decimal` and `minimum-decimal-digits` (:990-1003). Never read here.
+% witness: 2304.09409
+% oracle:  pdflatex 0 errors: "1.20", "4.57", "3.00", "10.00", "0.00", "6", "1300", "1.3 x 10^3", "2", "7.100", "12 345.7", "8.30 m"
+% engines: rust MAIN1455: 0 errors, 0 warnings, every number unrounded; Perl the same
+% expect:  0 errors, 0 warnings; pdflatex's digits, one row per rule, in the order of the document
+% status:  GREEN (SIURAW)
+% requires: siunitx.sty texlive>=2024
+% row:     errors 0
+% row:     warnings 0
+% row:     count 1 `tex="1.20"`
+% row:     count 1 `tex="4.57"`
+% row:     count 1 `tex="3.00"`
+% row:     count 1 `tex="10.00"`
+% row:     count 1 `tex="0.00"`
+% row:     count 1 `tex="6"`
+% row:     count 1 `tex="1300"`
+% row:     count 1 `tex="1.3\times{10}^{3}"`
+% row:     count 1 `tex="2"`
+% row:     count 1 `tex="7.100"`
+% row:     count 1 `tex="12\,345.7"`
+% row:     count 1 `tex="8.30\text{\,}\mathrm{m}"`
+\documentclass{article}
+\usepackage{siunitx}
+\sisetup{round-mode=places,round-precision=2}
+\begin{document}
+\num{1.2} \num{4.567} \num{3} \num{9.999} \num{0} \num[round-precision=0]{5.5} \num[round-precision=-2]{1251}
+\num[round-precision=1]{1.26e3} \num[round-precision=1,drop-zero-decimal]{2.04}
+\num[round-precision=1,minimum-decimal-digits=3]{7.14} \num[round-precision=1]{12345.678} \SI{8.3}{\metre}
+\end{document}

@@ -1,0 +1,31 @@
+% Rounding reaches every number: an `S` column's cells, `table-auto-round` (the places of `table-format`, siunitx.sty:6264-6272; an unknown
+% key here), a column's own mode, lists, ranges, products, units and `\ang`.
+% witness: 2304.09409 (Table 1), 1308.6282 (`table-auto-round`)
+% oracle:  pdflatex 0 errors: row 1 "1.20 1.3 0.550", row 2 "3.00 2.0 12.3"; "4.20 m, 5.00 m and 4.57 m", "6.00 to 2.35", "8.20 x 3.46", "9.23" degrees
+% engines: rust MAIN1455: 0 errors, 1 warning (unknown key 'table-auto-round'), every number unrounded
+% expect:  0 errors, 0 warnings; pdflatex's digits, one row per place, in the order of the document
+% status:  GREEN (SIURAW)
+% requires: siunitx.sty texlive>=2024
+% row:     errors 0
+% row:     warnings 0
+% row:     count 1 `text="1.20"`
+% row:     count 1 `text="1.3"`
+% row:     count 1 `text="0.550"`
+% row:     count 1 `text="3.00"`
+% row:     count 1 `text="2.0"`
+% row:     count 1 `text="12.3"`
+% row:     has `text="list@(4.20 * meter, 5.00 * meter, 4.57 * meter)"`
+% row:     has `text="range@(6.00, 2.35)"`
+% row:     has `text="8.20 * 3.46"`
+% row:     has `text="9.23°"`
+\documentclass{article}
+\usepackage{siunitx}
+\sisetup{round-mode=places,round-precision=2}
+\begin{document}
+\begin{tabular}{S[table-format=1.2]S[table-auto-round,table-format=1.1,round-mode=none]S[round-mode=figures,round-precision=3]}
+1.2 & 1.25 & 0.55 \\
+3 & 2 & 12.345 \\
+\end{tabular}
+
+\SIlist{4.2;5;4.567}{\metre}; \numrange{6}{2.345}; \numproduct{8.2 x 3.456}; \ang{9.234}
+\end{document}

@@ -3070,6 +3070,9 @@ fn class_and_datetime_definitions_exist() {
 /// `\lefthand`.
 #[test]
 fn binding_internals_reached_by_raw_code() {
+  if !super::perfect_kernel_batchsiuraw::siunitx_is_read_itself() {
+    return;
+  }
   if !check_requirements(loads::FOURIER) {
     return;
   }
@@ -3097,7 +3100,11 @@ Last \lastpage@lastpage; margin \the\Gm@lmargin; row \therownum; number \lxnum; 
   let (stderr, xml) = convert(tex, true);
   assert_eq!(error_count(&stderr), 0, "{stderr}");
   assert!(
-    xml.contains("Last ??; margin 0.0pt; row 0; number 12.50; hand"),
+    regex::Regex::new(
+      r#"Last \?\?; margin 0\.0pt; row 0; number <Math mode="inline" tex="12\.50" text="12\.50" [^>]*>\s*<XMath>\s*<XMTok meaning="12\.50" role="NUMBER">12\.50</XMTok>\s*</XMath>\s*</Math>; hand"#
+    )
+    .unwrap()
+    .is_match(&xml),
     "{xml}"
   );
   let beamer = r"\documentclass{beamer}

@@ -655,6 +655,10 @@ span.ltx_framed       { display:inline-block; text-indent:0; } /* avoid padding/
                         border-right-style:solid; border-right-width:1px; }
 
 .ltx_rule { vertical-align: bottom; height: 0.4pt; width: 0.4pt; }
+/* latexml-oxide local delta: a line is at least a pixel thick. Firefox rounds a thinner one to nothing, half of TeX's
+   0.4pt rules (1807.08117 Fig. 1). A rule without width or height is a strut and shows nothing. */
+.ltx_rule:not([style*="width:0pt"], [style*="width:0.0pt"], [style*="height:0pt"], [style*="height:0.0pt"]) {
+  min-width: 1px; min-height: 1px; }
 
 .ltx_underline { text-decoration: underline; }
 .ltx_overline  { text-decoration: overline; }
@@ -996,7 +1000,7 @@ cite                 { font-style: normal; }
 }
 /* A box 0pt wide never breaks its line (its style says nowrap): what \makebox[0pt] centres stands to both sides of its
    place, what [r] sets stands to its left, as TeX's \hss gives (2107.06317 Fig. 3; ar5iv.css has the same rule). Not on
-   a narrow page, whose left edge would cut it (cs/0104021). */
+   a narrow page, whose left edge would cut it (cs/0104021); a wide one still cuts what TeX sets into its margin. */
 @media (min-width:52rem) {
   .ltx_text.ltx_inline-block[style*="--ltx-box-width:0.0pt"]:is(.ltx_align_center, .ltx_align_right)::before {
     content:""; margin-inline-start:-200rem; }
@@ -1006,13 +1010,15 @@ cite                 { font-style: normal; }
 /* Firefox counts those margins into the page in a formula, a drawing or a rotated box (30,914px wide in 1508.00510): none
    there. A flex line reaches out to both sides instead, where it sets the box as a line does: words, or words and one
    element on the line (as flex items a second one loses the space before it, a subscript or a box its place). Only Firefox
-   has the value that keeps the spaces between the items. ar5iv.css has the same rule. */
+   has the value that keeps the spaces between the items; a box or formula inside has its own (1705.01641 Fig. 34).
+   ar5iv.css has the same rule. */
 @supports (white-space-collapse:preserve-spaces) {
   .ltx_text.ltx_inline-block[style*="--ltx-box-width:0.0pt"]:is(.ltx_align_center, .ltx_align_right):is(math *, svg *, .ltx_transformed_inner *) {
     &::before, &::after { content:none; }
     &:not(:has(> :nth-child(2), > :is(.ltx_inline-block, svg, img, object, table, div, sub, sup))) {
       display:inline-flex; justify-content:center; align-items:baseline; white-space-collapse:preserve-spaces !important;
       > * { flex:none; }
+      & :is(math, .ltx_inline-block) { white-space-collapse:collapse; }
     }
     &.ltx_align_right { justify-content:flex-end; }
   }
@@ -1039,8 +1045,11 @@ cite                 { font-style: normal; }
    and let its child (an SVG/picture/rule) fill it, so a picture-based inline icon
    (e.g. \orcidicon) renders as a text-height glyph instead of its unscaled size. */
 .ltx_scalerel { display:inline-block; height:1em; vertical-align:-0.1em; }
-.ltx_scalerel .ltx_inline-block { height:100%; }
-.ltx_scalerel svg, .ltx_scalerel img { height:100%; width:auto; }
+/* (inherited, not 100%: Firefox gives a table column the full width of an image with a percent height, 2311.17005 Table 7;
+   not 1em: a drawing states its own font size, 2101.04106; !important: an image states its size in its style. Not the
+   inside of the scaled drawing itself; an icon may stand in a drawing, 2401.11605) */
+.ltx_scalerel :is(.ltx_inline-block, svg, img, object, :has(svg, img, object)):not(.ltx_scalerel svg *) { height:inherit !important; }
+.ltx_scalerel :is(svg, img, object):not(.ltx_scalerel svg *) { width:auto !important; }
 
 /* The ORCID iD logo (a `\lx@orcidlogo` SVG, shared by \lx@add@orcid and
    \orcidlink) renders as a text-height inline glyph. It used to be an oversized

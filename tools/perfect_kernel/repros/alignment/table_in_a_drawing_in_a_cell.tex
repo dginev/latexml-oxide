@@ -1,0 +1,19 @@
+% witness: 2003.02320 (Table 4), 2202.05701, 0706.0907, 1403.6291, 0909.1923
+% shape:   a tabular in a drawing's node, the drawing in a tabular's cell, in a display, in a node's own tabular, and in running text
+% oracle:  pdflatex 0 errors; "After" is a section of the page, not of a table
+% page:    Firefox's parser stays in the cell for good without the `<template>` that closes it (`tests/browser/measure_tables_in_drawings.js`)
+% guard:   perfect_kernel_batchspantable::a_table_in_a_drawing_closes_its_cell_in_firefox, cluster_cli::browser_render_box_tables
+% status:  GREEN
+\documentclass{article}
+\usepackage{tikz}
+\newcommand\two[2]{\tikz\node{\begin{tabular}{c}#1\\#2\end{tabular}};}
+\begin{document}
+\begin{tabular}{ll}
+Key & \two{lat}{long}\two{north}{south} \\
+Nested & \two{\two{in}{ner}}{below} \\
+Last & row
+\end{tabular}
+\[ \two{one}{other} \]
+\section{After}
+Text and \two{out}{side} here.
+\end{document}

@@ -1,0 +1,15 @@
+% mechanism: a key-value package takes a repeated load's options (latex.ltx:18752-18762 `\opt@handler@siunitx.sty`; siunitx.sty:9115
+%   `\ProcessKeyOptions`); the siunitx binding registers no setter for them (content.rs `<file>_keyval_setter`).
+% witness: 2407.06981
+% oracle:  pdflatex (TeX Live 2025) 0 errors
+% engines: rust MAIN1467: 1 error (\ERROR); Perl: 0
+% status:  GREEN (SIURAW)
+% requires: siunitx.sty texlive>=2024
+% row:     errors 0
+% row:     lacks `ERROR`
+\documentclass{article}
+\usepackage{siunitx}
+\usepackage[free-standing-units=true]{siunitx}
+\begin{document}
+A $20\,\metre$ B
+\end{document}

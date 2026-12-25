@@ -3,7 +3,7 @@
 % engines: pdflatex
 % expect: no box makes the page wider and none loses its words (tests/browser/zero_width_boxes.rs)
 % row: errors 0
-% row: count 4 `<text align="center" width="0.0pt">`
+% row: count 6 `<text align="center" width="0.0pt">`
 % row: has `<text align="right" width="0.0pt">to the left</text>`
 \documentclass{article}
 \usepackage{graphicx}
@@ -28,5 +28,13 @@ Some words come first, so that the box has room on its left: M\makebox[0pt]{firs
 
 \begin{center}
 $x_{\makebox[0pt]{centred words}}$ script
+\end{center}
+
+\begin{center}
+\scalebox{1.1}{M\makebox[0pt]{see \textbf{b \raisebox{2pt}{\shortstack{ab\\cd}}}}M} stack
+\end{center}
+
+\begin{center}
+\begin{picture}(100,20)\put(50,5){\parbox{60pt}{M\makebox[0pt]{in a \textbf{drawing}}M}}\end{picture}
 \end{center}
 \end{document}

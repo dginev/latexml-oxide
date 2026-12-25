@@ -1,9 +1,10 @@
 // Report, per box 0pt wide (`\makebox[0pt]`, `[r]`), how far the middle of its words stands from its place along its
-// line (`off`, px; 0 centred, positive towards the line's start), and the page's width beside the window's.
+// line (`off`, px; 0 centred, positive towards the line's start) and how tall its words stand (`tall`, em), and the page's
+// width beside the window's.
 //
 // Usage:   node measure_zero_width_boxes.js <file-url>
 //          (Chrome; with LATEXML_FIREFOX=<firefox executable> Firefox as well)
-// Output:  JSON { "<engine>": { wide, boxes: [{ text, off, left }] } }. Exit 2 on error.
+// Output:  JSON { "<engine>": { wide, boxes: [{ text, off, left, tall }] } }. Exit 2 on error.
 const pw = require('playwright-core');
 
 (async () => {
@@ -43,13 +44,17 @@ const pw = require('playwright-core');
             }
             const b = box.getBoundingClientRect();
             // (a box turned by 90 degrees sets its line upwards)
-            const off = box.closest('.ltx_transformed_inner')
+            const inner = box.closest('.ltx_transformed_inner');
+            const turned = inner && Math.abs(new DOMMatrix(getComputedStyle(inner).transform).a) < 0.1;
+            const off = turned
               ? (ink[1] + ink[3]) / 2 - (b.top + b.bottom) / 2
               : (b.left + b.right) / 2 - (ink[0] + ink[2]) / 2;
+            const tall = turned ? ink[2] - ink[0] : ink[3] - ink[1];
             return {
               text: box.textContent.replace(/\s+/g, ' ').trim(),
               off: +off.toFixed(1),
               left: +ink[0].toFixed(1),
+              tall: +(tall / parseFloat(getComputedStyle(box).fontSize)).toFixed(1),
             };
           }),
       }));
