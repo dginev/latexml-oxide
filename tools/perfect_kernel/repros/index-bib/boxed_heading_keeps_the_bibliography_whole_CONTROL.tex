@@ -1,0 +1,25 @@
+% mechanism: a heading in a box or a {center} stays in the list: the entries after the box are the same bibliography's
+% witness: 1607.01354 (`\vbox{\subsection{Websites}}`)
+% oracle:  pdflatex 0 errors: one list, [1] [2] [3]
+% status:  CONTROL (green on MAIN1590)
+% row: errors 0
+% row: count 1 `<bibliography `
+% row: count 3 `<bibitem `
+% row: has `<tag>[3]</tag>`
+% row: has `Websites`
+% row: has `Talks`
+\documentclass{article}
+\begin{document}
+\section{One} See \cite{a,b,c}.
+\begin{thebibliography}{9}
+\bibitem{a} First entry.
+\begin{center}
+\subsection*{Talks}
+\end{center}
+\bibitem{b} Second entry.
+
+\vbox{\subsection*{Websites}}
+\bibitem{c} Third entry.
+\end{thebibliography}
+After the list.
+\end{document}

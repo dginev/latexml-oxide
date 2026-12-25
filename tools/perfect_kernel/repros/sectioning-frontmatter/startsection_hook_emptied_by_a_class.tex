@@ -1,0 +1,24 @@
+% mechanism: `\def\@startsection@hook{}` in a class or package removed what the kernel hangs on a heading with it: the
+%   bibliography's part here, so the entries after a heading stood in a section
+% witness: 0803.0204 (jasatex.cls:594), 0806.1840 (qm2008_abs.cls), q-bio0509014 (bioeng.cls), 0705.0114 (ckim_final.sty)
+% oracle:  pdflatex 0 errors: "1 One Words. References Books [1] A one. [2] B two."
+% engines: rust MAIN1590 2 Error:malformed:ltx:bibitem
+% status:  FIXED (STARTHOOK)
+% preload: ar5iv.sty
+% row: errors 0
+% row: count 1 `<title>A title</title>`
+% row: count 2 `<bibitem key=`
+% row: has `<biblist> <bibitem key="a"`
+\documentclass{article}
+\makeatletter
+\def\@startsection@hook{}
+\makeatother
+\begin{document}
+\title{A title}\author{An Author}
+\section{One} Words.
+\begin{thebibliography}{9}
+\section*{Books}
+\bibitem{a} A one.
+\bibitem{b} B two.
+\end{thebibliography}
+\end{document}

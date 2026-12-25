@@ -38,7 +38,7 @@ v0.8.2:
     the abstract is in an `ltx:_Capture_`, across which `close_quotes_blocking` does not close the quote, and the
     quote's block bridge takes run-in units only (OD #678); 1
   - ABSMULTIHOOK — [frontmatter] every `\abstract{…}` and brace-less `\abstract` queues a `\maybe@end@abstract` in
-    `\@startsection@hook` and none is removed, so the first copy clears ABSSTARHEAD's one-shot flag and a later copy
+    `\lx@startsection@hook` and none is removed, so the first copy clears ABSSTARHEAD's one-shot flag and a later copy
     ends the abstract: `\abstract{First.}` then `\abstract{\section*{Abstract} Second.}` gives no abstract and 1 Error
     (main the same; pdflatex 0 `!`). Clearing the flag where the abstract ends, not in the hook, keeps it; 1
   - ABSAPPXSTAR — [frontmatter] after `\appendix`, `\begin{abstract}\section*{Resumo} Texto.\end{abstract}` makes the

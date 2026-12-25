@@ -1,0 +1,25 @@
+% mechanism: natbib's \bibitem goes on after a heading as the kernel's does, and the author's own {thebibliography} after
+%   it is a new list, numbered from 1 and headed "References"
+% oracle:  pdflatex 0 errors: [1] First, [2] Second; "See [1]"; [1] Third
+% engines: rust MAIN1590 1 Error:malformed:ltx:bibitem
+% status:  FIXED (STARTHOOK)
+% row: errors 0
+% row: count 3 `<bibitem `
+% row: has `<bibitem key="b" xml:id="biba.bib2">`
+% row: has `<bibitem key="c" xml:id="bibb.bib1">`
+% row: has `>References</title>`
+\documentclass{article}
+\usepackage[numbers]{natbib}
+\begin{document}
+\section*{Papers}
+\begin{enumerate}
+\bibitem{a} First entry.
+\section*{1981}
+\bibitem{b} Second entry.
+\end{enumerate}
+\section{Two} See \cite{c}.
+\begin{thebibliography}{9}
+\bibitem{c} Third entry.
+\end{thebibliography}
+After the list.
+\end{document}

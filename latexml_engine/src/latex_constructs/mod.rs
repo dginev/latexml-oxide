@@ -124,7 +124,12 @@ fn strip_trailing_cs(stype: &str) -> String {
   // Detect a trailing `\<letters>` token attached to the identifier. We strip
   // exactly the well-known CS sentinels so we don't mis-mangle exotic but
   // legitimate type names.
-  for tail in ["\\par", "\\@startsection@hook", "\\relax"] {
+  for tail in [
+    "\\par",
+    "\\lx@startsection@hook",
+    "\\@startsection@hook",
+    "\\relax",
+  ] {
     if let Some(stripped) = stype.strip_suffix(tail) {
       return stripped.to_string();
     }
@@ -11208,17 +11213,9 @@ pub fn before_digest_bibliography() -> Result<()> {
   Digest!("\\@lx@inbibliographytrue")?;
   // an explicit bibliography: not the lonely one a natbib `\bibitem` opened (sect11.rs `\lx@bibliography@lonely`)
   assign_value("lx_bibliography_lonely", false, Some(Scope::Global));
-  // The list a heading inside the author's `{thebibliography}` interrupted (sect11.rs `\lx@bibliography@sectioned`)
-  // goes on: its entries keep counting, as pdflatex numbers them through the one list.
-  let continued = lookup_bool("lx_bibliography_sectioned");
-  // whether this is the author's `{thebibliography}` (not one a `\bibitem` opened in another environment), for the
-  // environment's group
-  assign_value(
-    "lx_bibliography_author_env",
-    lookup_string("current_environment") == "thebibliography",
-    None,
-  );
-  assign_value("lx_bibliography_sectioned", false, Some(Scope::Global));
+  // The list a heading interrupted (sect11.rs `\lx@bibliography@sectioned`) goes on: its entries keep counting, as
+  // pdflatex numbers them through the one list.
+  let continued = interrupted_bibliography::begin();
   assign_value(
     "lx_bibliography_is_continued",
     continued,
@@ -11238,8 +11235,11 @@ pub fn before_digest_bibliography() -> Result<()> {
   );
   // …nor does natbib's pending entry stop of an earlier one (`\@bibstop`, natbib.sty:880-905) carry into its first entry
   Let!("\\@bibstop", "\\@undefined");
-  // …and it has a list end of its own (sect11.rs `\lx@bibliography@nolistend`)
-  assign_value("lx_bibliography_no_list_end", false, Some(Scope::Global));
+  // …and it has a list end of its own (sect11.rs `\lx@bibliography@nolistend`; a continuation, that of the one it
+  // continues)
+  if !continued {
+    assign_value("lx_bibliography_no_list_end", false, Some(Scope::Global));
+  }
   def_macro_noop("\\bibliographystyle{}")?;
   def_macro_noop("\\bibliography {}")?;
   // avoid \let-based redefinitions of the ending.
@@ -12635,6 +12635,8 @@ pub(crate) mod copy_appendix;
 mod float_captions;
 pub use float_captions::*;
 mod heading_number;
+mod interrupted_bibliography;
+pub use interrupted_bibliography::bibliography_is_interrupted;
 mod line_box;
 mod note_step;
 mod picture_lets;

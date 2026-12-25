@@ -797,7 +797,7 @@ pub(in crate::base_utilities) fn load() -> Result<()> {
     let enclosing = (lookup_value("lx_frontmatter_par_item"), lookup_value("lx_frontmatter_par_depth"));
     note_frontmatter_paragraphs(&tag);
     // A terminal reached INSIDE a nested group (`\section`'s
-    // `\@startsection@hook` inside an unbalanced `\abstract{…`) ends the
+    // `\lx@startsection@hook` inside an unbalanced `\abstract{…`) ends the
     // body from there: `digest_next_body` records the terminal and depth on
     // this frame, `until_terminal_inside_group` (stomach.rs) acts.
     // (the title-page check's watch over a frontmatter command's entry: #953 "106t")

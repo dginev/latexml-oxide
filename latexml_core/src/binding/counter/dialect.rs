@@ -1063,7 +1063,12 @@ pub fn strip_counter_type_sentinel(ctype: &str) -> &str {
   // here so the downstream `\csname @<ctype>...@ID\endcsname` and similar
   // constructions stay well-formed. We strip the same well-known sentinels
   // as latex_constructs::strip_trailing_cs.
-  for tail in ["\\par", "\\@startsection@hook", "\\relax"] {
+  for tail in [
+    "\\par",
+    "\\lx@startsection@hook",
+    "\\@startsection@hook",
+    "\\relax",
+  ] {
     if let Some(stripped) = ctype.strip_suffix(tail) {
       return stripped;
     }

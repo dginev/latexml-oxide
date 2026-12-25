@@ -269,11 +269,8 @@ fn assert_diagnostics(log: &str, count: usize, messages: &[&str]) {
 
 /// 64x: phantom entries (OXIDIZED_DESIGN #155) are pruned wherever they land, and only phantoms. Here in an appendix
 /// paragraph after an aasms4 `\references` that never ends (the shape of 2301.05139, 2403.05651; review round 3): the
-/// two Errors are the malformed entries' own (asserted by message, not with `assert_elements_with`, whose schema check
-/// this malformed output cannot pass), and the unnumbered entry the appendix's second paragraph became (`bib.bibx6`,
-/// no tag) is the known residual (the bibliography's `\par` redirection outliving it), not the target — it keeps its
-/// text. A table and a
-/// figure after the list (d1): 64w left 3 malformed phantoms, here none and no Error.
+/// appendix's heading ends the bibliography, so the paragraphs after it are the appendix's own. A table and a figure after the
+/// list (d1): 64w left 3 malformed phantoms, here none and no Error.
 #[test]
 fn phantom_entries_are_pruned_anywhere() {
   let (log, xml) = latexml::util::test::convert_with(
@@ -300,15 +297,12 @@ Second appendix paragraph.
 "#,
     Some("ar5iv.sty"),
   );
-  assert_diagnostics(&log, 2, &[
-    "<ltx:bibitem> isn't allowed in <ltx:p>",
-    "<ltx:bibitem> isn't allowed in <ltx:bibblock>",
-  ]);
+  assert_diagnostics(&log, 0, &[]);
   assert_element(
     &xml,
     "document",
     &[],
-    r#"<document xmlns="http://dlmf.nist.gov/LaTeXML"><para xml:id="p1"><p xml:id="p1.1">Text.</p></para><bibliography citestyle="authoryear" inlist="toc" xml:id="bib"><title>References</title><biblist><bibitem xml:id="bib.bibx1"><bibblock>Able, A. 1990, ApJ, 1</bibblock></bibitem><bibitem xml:id="bib.bibx2"><bibblock>Baker, B. 1991, ApJ, 2</bibblock></bibitem></biblist></bibliography><appendix inlist="toc" xml:id="A1"><tags><tag>Appendix A</tag><tag role="autoref">Appendix A<text xml:id="A1.1"/></tag><tag role="refnum">A</tag><tag role="typerefnum">Appendix A</tag></tags><title><tag close=" ">Appendix A</tag>Details</title><toctitle><tag close=" ">A</tag>Details</toctitle><para xml:id="A1.p1"><p xml:id="A1.p1.1">First appendix paragraph.<bibitem xml:id="bib.bibx6"><bibblock>Second appendix paragraph.</bibblock></bibitem></p></para><figure inlist="lof" xml:id="A1.F1"><tags><tag>Figure 1</tag><tag role="autoref">Figure 1<text xml:id="A1.F1.1"/></tag><tag role="refnum">1</tag><tag role="typerefnum">Figure 1</tag></tags><toccaption><tag close=" ">1</tag>A figure.</toccaption><caption><tag close=": ">Figure 1</tag>A figure.</caption></figure></appendix></document>"#,
+    r#"<document xmlns="http://dlmf.nist.gov/LaTeXML"><para xml:id="p1"><p xml:id="p1.1">Text.</p></para><bibliography citestyle="authoryear" inlist="toc" xml:id="bib"><title>References</title><biblist><bibitem xml:id="bib.bibx1"><bibblock>Able, A. 1990, ApJ, 1</bibblock></bibitem><bibitem xml:id="bib.bibx2"><bibblock>Baker, B. 1991, ApJ, 2</bibblock></bibitem></biblist></bibliography><appendix inlist="toc" xml:id="A1"><tags><tag>Appendix A</tag><tag role="autoref">Appendix A<text xml:id="A1.1"/></tag><tag role="refnum">A</tag><tag role="typerefnum">Appendix A</tag></tags><title><tag close=" ">Appendix A</tag>Details</title><toctitle><tag close=" ">A</tag>Details</toctitle><para xml:id="A1.p1"><p xml:id="A1.p1.1">First appendix paragraph.</p></para><para xml:id="A1.p2"><p xml:id="A1.p2.1">Second appendix paragraph.</p></para><figure inlist="lof" xml:id="A1.F1"><tags><tag>Figure 1</tag><tag role="autoref">Figure 1<text xml:id="A1.F1.1"/></tag><tag role="refnum">1</tag><tag role="typerefnum">Figure 1</tag></tags><toccaption><tag close=" ">1</tag>A figure.</toccaption><caption><tag close=": ">Figure 1</tag>A figure.</caption></figure></appendix></document>"#,
   );
   let xml = convert_clean(
     r#"\documentstyle[aasms4]{article}
@@ -713,7 +707,8 @@ fn bibliography_after_an_implicit_one_is_printed() {
     &["xml:id=\"biba\""],
     r#"<bibliography inlist="toc" xml:id="biba"><title>References</title><biblist><bibitem key="z" xml:id="biba.bib1"><tags><tag role="number">1</tag><tag role="year">2020</tag><tag role="authors">Zed</tag><tag role="refnum">Zed [2020]</tag><tag role="key">z</tag></tags><bibblock> Zed, Z. 2020, Real Bibliography Entry.</bibblock></bibitem></biblist></bibliography>"#,
   );
-  // the kernel's `\bibitem` (its Error is the known one of KPE #595's path, as base and Perl)
+  // the kernel's `\bibitem`: the heading after it ends its bibliography, so "More text." is no entry (KPE #595's path
+  // reports nothing; pdflatex's "Lonely \item")
   let (log, xml) = latexml::util::test::convert_files_with(
     include_str!(
       "../../../tools/perfect_kernel/repros/index-bib/kernel_bibitem_then_real_bibliography.tex"
@@ -726,7 +721,7 @@ fn bibliography_after_an_implicit_one_is_printed() {
     )],
     Some("ar5iv.sty"),
   );
-  assert_diagnostics(&log, 1, &["<ltx:bibitem> isn't allowed in <ltx:p>"]);
+  assert_diagnostics(&log, 0, &[]);
   assert_eq!(xml.matches("<bibliography ").count(), 2, "{xml}");
   assert_element(
     &xml,
