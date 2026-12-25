@@ -342,6 +342,29 @@ math mtable.ltx_scriptstyle_array > mtr > mtd mtable:not(.ltx_scriptstyle_array)
 math mtd[columnalign="right"] { justify-items:end; }
 math mtd[columnalign="left"]  { justify-items:start; }
 
+/* Firefox lets no index shrink below 8pt (10.67px), nor a fraction in a drawing: an index of an index is a third too
+   large, the indices of a footnote's formula or a drawing's label are as large as their letter. The floor comes with the
+   `math` size of its own sheet, which a size in `em` or `inherit` keeps and one in `ic` (1em in a font without
+   ideographs) does not. An index that states its own level (`x_{\dfrac{a}{b}}`) keeps that size; 6px is
+   Chrome's own floor. */
+@supports (-moz-appearance:none) {
+:is(msub,msup,msubsup,mmultiscripts,munder,mover,munderover) > :not(:first-child,[mathsize],[scriptlevel]),
+[scriptlevel="+1"]:not([mathsize]) { font-size:max(6px,.7ic); }
+:is(msub,msup,msubsup,mmultiscripts,munder,mover,munderover) > :not(:first-child,[scriptlevel])
+  :is(msub,msup,msubsup,mmultiscripts,munder,mover,munderover) > :not(:first-child,[mathsize],[scriptlevel]),
+:is(msub,msup,msubsup,mmultiscripts,munder,mover,munderover) >
+  :is(msub,msup,msubsup,mmultiscripts,munder,mover,munderover):not(:first-child) >
+  :not(:first-child,[mathsize],[scriptlevel]) { font-size:max(6px,.714ic); }
+mroot > :nth-child(2):not([mathsize],[scriptlevel]),
+[scriptlevel="+2"]:not([mathsize]) { font-size:max(6px,.5ic); }
+:is(mover,munderover)[accent="true"] > :last-child:not([mathsize]),
+:is(munder,munderover)[accentunder="true"] > :nth-child(2):not([mathsize]) { font-size:1ic; }
+foreignObject math:not([display="block"]) mfrac:not([displaystyle="true"],[displaystyle="true"] *) >
+  :not([mathsize],[scriptlevel]),
+foreignObject mfrac mfrac:not([displaystyle="true"],[displaystyle="true"] > *) >
+  :not([mathsize],[scriptlevel]) { font-size:max(6px,.7ic); }
+}
+
 .ltx_eqn_eqno { max-width:0em; overflow:visible; white-space: nowrap; }
 .ltx_eqn_eqno.ltx_align_right .ltx_tag { float:right; }
 /* latexml-oxide local delta (issue #810): the max-width:0 tag column above lets a long formula run under

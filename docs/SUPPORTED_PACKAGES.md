@@ -278,7 +278,7 @@ raw mode.
 | `ws-procs9x6` | `.cls` | contributed | *alias of* `ws-rv9x6.cls` |
 | `ws-rv9x6` | `.cls` | contributed |  |
 
-## Packages (726)
+## Packages (727)
 
 | Name | Kind | Support | Note |
 |---|---|---|---|
@@ -984,6 +984,7 @@ raw mode.
 | `widetext` | `.sty` | contributed | Stub for widetext.sty (revtex-style wide-text environment). |
 | `wiki` | `.sty` | ported, raw + overrides |  |
 | `wrapfig` | `.sty` | ported |  |
+| `wrapft` | `.sty` | contributed |  |
 | `wrapstuff` | `.sty` | beyond Perl |  |
 | `ws-rv-har` | `.sty` | contributed |  |
 | `xargs` | `.sty` | ported |  |

@@ -1078,7 +1078,7 @@ pub(crate) fn load() -> Result<()> {
     // 2308.03900, 2409.09893, 2503.23679, 2410.13860 corl_2024.sty:382, 2407.18899 eccv.sty:240; in the preamble: 2510.03312,
     // 2511.06823), whose `\maketitlesupplementary` prints `\thetitle` (undefined:\thetitle); hepthesis.cls:217's
     // `\global\let\thetitle\@title` (0907.1044).
-    r"\lx@sealed@class@call{title}{#1}{#2}{\lx@replay@class@setter{title}{#1}{#2}\gdef\@shorttitle{#1}\gdef\@title{#2}\ifx.#1.\else\lx@add@toctitle{#1}\fi\expandafter\lx@add@title\expandafter{\@title}\lx@field@mark\gdef\@title{title}\expandafter\lx@title@after\expandafter{\@title}}",
+    r"\lx@sealed@class@call{title}{#1}{#2}{\lx@replay@class@setter{title}{#1}{#2}\gdef\@shorttitle{#1}\gdef\@title{#2}\if\relax\detokenize{#1}\relax\else\lx@add@toctitle{#1}\fi\expandafter\lx@add@title\expandafter{\@title}\lx@field@mark\gdef\@title{title}\expandafter\lx@title@after\expandafter{\@title}}",
     locked => true);
   // The class's own call (`sealed_class_call`) when the document body sealed this one off; else the kernel's.
   DefMacro!("\\lx@sealed@class@call{}{}{}{}", sub[(name, opt, arg, kernel)] {

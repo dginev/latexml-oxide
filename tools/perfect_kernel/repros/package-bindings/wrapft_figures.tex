@@ -1,0 +1,30 @@
+% wrapft.sty (ptptex) rewrites `\WF@rapt` and `\endwrapfigure` of wrapfig for a centred figure, `{c}`: both name wrapfig's
+% own `\WF@place`, which wrapfig's binding has not.
+% witness: cond-mat0407396, cond-mat0504692, hep-ex0305048, hep-ex0305110, cond-mat9903448
+% oracle: latex 0 errors: the first figure is centred, the second stands at the right, wrapped
+% engines: latex
+% requires: wrapft.sty
+% row: errors 0
+% row: warnings 0
+% row: count 2 `<figure`
+% row: count 1 `float="right"`
+% row: has `Text after.`
+\documentclass{ptptex}
+\usepackage{wrapft}
+\WFcolsep=10pt
+\WFtextsep=5pt
+\begin{document}
+Text before.
+
+\begin{wrapfigure}{c}{8cm}
+\centerline{Picture}
+\caption{A centred figure.}
+\end{wrapfigure}
+Text between.
+
+\begin{wrapfigure}{r}{4cm}
+\centerline{Picture}
+\caption{A figure at the side.}
+\end{wrapfigure}
+Text after.
+\end{document}

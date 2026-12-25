@@ -3370,6 +3370,8 @@ mod browser_render_boxed_listings;
 #[path = "browser/images.rs"]
 mod browser_render_images;
 
+#[path = "browser/formula_letters.rs"]
+mod browser_render_formula_letters;
 #[path = "browser/pictures.rs"]
 mod browser_render_pictures;
 #[path = "browser/zero_width_boxes.rs"]

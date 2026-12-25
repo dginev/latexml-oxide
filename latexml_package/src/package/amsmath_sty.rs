@@ -52,6 +52,9 @@ fn ams_alignment_bindings(template: Template, mut xml_attributes: HashMap<String
   let multline = xml_attributes.get("name").map(String::as_str) == Some("multline");
   hold_raw_refstep_for_display(!multline);
   let_display_label();
+  if multline {
+    let_row_tag();
+  }
   // amsmath's rows carry `\strut@`, `\strutbox`'s copy (amsmath.sty:714-718): an `aligned` in a table cell, where
   // `\@array` zeroed `\baselineskip`, keeps its rows' height (KNOWN_PERL_ERRORS #445)
   let mut properties = array_strut()
@@ -93,6 +96,10 @@ fn ams_alignment_bindings(template: Template, mut xml_attributes: HashMap<String
   );
 }
 
+/// The rows of `{align}`, `{gather}` and `{multline}` read their tag by `\tag@in@align` (amsmath.sty:1566, :1822, :2563);
+/// an `{aligned}` or `{split}` keeps its display's.
+fn let_row_tag() { let_i(&T_CS!("\\tag"), &T_CS!("\\tag@in@align"), None); }
+
 /// Perl: amsRearrangeableBindings — creates equationgroup/equation/_Capture_ alignment
 /// amsmath.sty.ltxml lines 121-147
 fn ams_rearrangeable_bindings(
@@ -112,6 +119,7 @@ fn ams_rearrangeable_bindings(
   // 2208.01343; OXIDIZED_DESIGN_DIVERGENCES #813).
   hold_raw_refstep_for_display(!redirect_label);
   engine::latex_constructs::set_ams_display_flag();
+  let_row_tag();
   if redirect_label {
     display_labels_wait_for_a_tag();
   }
@@ -1350,14 +1358,23 @@ LoadDefinitions!({
     DefMacro!(T_CS!("\\lx@ams@tag@body"), None, text);
     Let!("\\theequation", "\\lx@ams@tag@print");
   });
+  // amsmath.sty:1253-1264: a row's tag is one ordinary argument (`\tag*\qedhere`, 1906.05984, 1612.02148, 2401.06684);
+  // `\tag@in@display` would look for its brace past the row and the display's end. The text ends with `\unskip` (:1212),
+  // which a command without its argument takes (`\tag\mbox{A}`); a starred one's here too, where TeX has an error.
+  DefMacro!(
+    "\\lx@ams@tag OptionalMatch:* {}",
+    "\\lx@equation@settag{\\ifx#1*\\let\\fnum@equation\\relax\\fi\\lx@ams@tag@text{#2\\unskip}\\lx@make@reread@tags{equation}}"
+  );
+  Let!("\\tag@in@align", "\\lx@ams@tag");
   // amsmath.sty:2777-2791 `\def\tag@in@display#1#{…}`: what stands between `\tag` and its brace is tested for a `*` and
   // dropped (`\tag\hbox{NS}`, 0803.0210). An optional parameter: a paper's own `\tag` still takes the braced calls.
   DefParameterType!(CommandsBeforeBrace, sub[_inner, _extra] { read_commands_before_brace()? }, optional => true);
   DefMacro!(
     "\\tag OptionalMatch:* CommandsBeforeBrace {}",
-    "\\lx@equation@settag{\\ifx#1*\\let\\fnum@equation\\relax\\fi\\lx@ams@tag@text{#3}\\lx@make@reread@tags{equation}}",
+    "\\lx@ams@tag#1{#3}",
     locked => true
   );
+  Let!("\\tag@in@display", "\\tag");
 
   // Perl: amsmath.sty.ltxml line 100
   // \@ams@intertext ends the current alignment row, then inserts intertext via \noalign.

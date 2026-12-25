@@ -1,0 +1,21 @@
+% A short title that opens with a dot is a short title, under a class of the document's own: `\ifx.#1.` took it for an
+% empty one, set its rest as text before `\begin{document}` and kept none.
+% oracle: pdflatex 0 errors, the title ".NET at length"
+% engines: pdflatex
+% row: errors 0
+% row: warnings 0
+% row: has `<toctitle>.NET in brief</toctitle>`
+% row: count 1 `NET in brief`
+% row: has `<title>.NET at length</title>`
+\begin{filecontents*}[overwrite]{shorttitled.cls}
+\ProvidesClass{shorttitled}
+\LoadClass{article}
+\renewcommand\title[2][]{\gdef\@title{#2}\markright{#1}}
+\end{filecontents*}
+\documentclass{shorttitled}
+\title[.NET in brief]{.NET at length}
+\author{A. Author}
+\begin{document}
+\maketitle
+Text.
+\end{document}

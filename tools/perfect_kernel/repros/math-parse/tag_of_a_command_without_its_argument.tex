@@ -1,0 +1,20 @@
+% The one argument of an unbraced \tag is a command that wants an argument itself: it takes the `\unskip` that ends the
+% tag's text (`\tagform@`, amsmath.sty:1212), and what the author meant for it stands in the row.
+% witness: none (found in review; without the `\unskip` the rest of the document went into the tag)
+% oracle: pdflatex 0 errors: a = 1A (), b = 2B (), c = 3C (), d = 4D (), e = 5E (), f = 6 (F), g = 7 (1), "After."
+% engines: pdflatex
+% row: errors 0
+% row: warnings 0
+% row: count 5 `<tag>()</tag>`
+% row: has `<tag>(F)</tag>`
+% row: has `<tag>(1)</tag>`
+% row: has `After.`
+\documentclass{article}
+\usepackage{amsmath}
+\begin{document}
+\begin{align}
+a&=1 \tag\mbox{A}\\ b&=2 \tag\text{B}\\ c&=3 \tag\textbf{C}\\ d&=4 \tag\textsc{D}\\ e&=5 \tag\ensuremath{E}\\
+f&=6 \tag{F }\\ g&=7
+\end{align}
+After.
+\end{document}
