@@ -8586,6 +8586,9 @@ pub fn note_panel_separator(document: &mut Document, kind: &str, glue: Option<i6
     .get_attribute(document::ALIGNED_LINES_ATTRIBUTE)
     .is_some();
   if !at_float && (aligned || !panel_rows::in_a_floats_box(&context)) {
+    if matches!(kind, "par" | "vskip" | "env") {
+      panel_rows::note_paragraph_end(&context)?;
+    }
     if matches!(kind, "par" | "cr" | "env") {
       note_aligned_line_end(document, kind)?;
     } else if glue.is_some_and(|width| width < 0) {
@@ -9026,12 +9029,16 @@ fn arrange_rows(
   for (mut child, joined, filled, glue_after) in children {
     let child_name = document::get_node_qname(&child);
 
-    // Perl L3260-3267: move a top-level ltx:note to the nearest caption sibling.
+    // Perl L3260-3267: move a top-level ltx:note to the nearest caption sibling. (Not a title a box prints on its frame,
+    // ascmac's `{itembox}`: it stands where it is written.)
     if child_name == note_qname {
+      let is_a_title = child
+        .get_attribute("role")
+        .is_some_and(|role| role.ends_with("-title"));
       let sibling_caption = node
         .get_child_elements()
         .into_iter()
-        .find(|c| document::get_node_qname(c) == caption_qname);
+        .find(|c| !is_a_title && document::get_node_qname(c) == caption_qname);
       if let Some(mut cap) = sibling_caption {
         child.unlink_node();
         cap.add_child(&mut child).ok();
@@ -12657,8 +12664,8 @@ pub use sect05::{
 };
 mod panel_rows;
 pub(crate) use panel_rows::{
-  OWN_LINE, PANEL_OWN_HBOX, as_listed, as_stored, carry_line_end, end_hbox_line,
-  hbox_line_property, settle_box_lines,
+  ALIGNING_CAPTURE, LINE_BEFORE, OWN_LINE, PANEL_OWN_HBOX, as_listed, as_stored, carry_line_end,
+  end_hbox_line, hbox_line_property, separate_paragraph_end, settle_box_lines,
 };
 mod reference_math_slots;
 mod sect06;

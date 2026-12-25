@@ -1,0 +1,20 @@
+% witness: sibling of 2312.08032 without `[LAE]{fontenc}`
+% oracle:  pdflatex 0 errors
+% engines: rust MAIN1558: 0 errors and the letters reversed ("ابحرم")
+% expect:  the word in logical order; the text after the environment in the old code again
+% status:  FIXED (RED on MAIN1576)
+% requires: arabtex.sty
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     warnings 1
+% row:     count 2 `مرحبا`
+% row:     lacks `ابحرم`
+\documentclass{article}
+\usepackage{arabtex}
+\usepackage{utf8}
+\newenvironment{ar}{\begin{arabtext}}{\end{arabtext}}
+\begin{document}
+\begin{arabtext}\setcode{utf8} مرحبا\end{arabtext}
+\begin{ar}\setcode{utf8} مرحبا\end{ar}
+After.
+\end{document}

@@ -1,7 +1,7 @@
 //! `insert_block_as` (Perl `insertBlock`, TeX_Box.pool.ltxml), one function.
 
 use super::*;
-use crate::latex_constructs::settle_box_lines;
+use crate::latex_constructs::{ALIGNING_CAPTURE, settle_box_lines};
 
 /// This attempts to be a generalize vbox construction;
 ///
@@ -98,7 +98,11 @@ pub(super) fn insert_block_as(
   if aligned_lines {
     container.set_attribute(document::ALIGNED_LINES_ATTRIBUTE, "1")?;
   }
+  if !boxed {
+    container.set_attribute(ALIGNING_CAPTURE, "1")?;
+  }
   let absorbed = document.absorb(contents, None);
+  container.remove_attribute(ALIGNING_CAPTURE).ok();
   if aligned_lines {
     container.remove_attribute(document::ALIGNED_LINES_ATTRIBUTE)?;
     if absorbed.is_ok() {
@@ -276,10 +280,7 @@ pub(super) fn insert_block_as(
     .any(|c| node_tags.iter().all(|t| holds(*c, *t)))
     && node_tags.contains(&para)
   {
-    let unwrapped: Vec<SymStr> = paras_unwrapped(&nodes)
-      .iter()
-      .map(document::get_node_qname)
-      .collect();
+    let (_, unwrapped) = paras_unwrapped(&nodes);
     if candidate_set
       .iter()
       .any(|c| unwrapped.iter().all(|t| holds(*c, *t)))
@@ -308,8 +309,7 @@ pub(super) fn insert_block_as(
   // for a box holding two numbered captions (each with its tag or its list entry; a `\caption*` has neither): either
   // route makes them one float holding both labels, so the Errors stay (row CAPTWOINBOX).
   if matches!(placement.route, Route::Verdict) && node_tags.contains(&para) {
-    let unwrapped = paras_unwrapped(&nodes);
-    let unwrapped_tags: Vec<SymStr> = unwrapped.iter().map(document::get_node_qname).collect();
+    let (unwrapped, unwrapped_tags) = paras_unwrapped(&nodes);
     let (caption, toccaption, tag) = (
       pin_static("ltx:caption"),
       pin_static("ltx:toccaption"),
@@ -434,6 +434,23 @@ pub(super) fn insert_block_as(
       },
     }
   }
+  // A float's `{center}\noindent…`: its paragraphs taken apart, it needs no container, as without the `\noindent`
+  // (OXIDIZED_DESIGN #244; in a paragraph the block ends it, #240).
+  if ignorable_attr
+    && !is_inline
+    && context_tag != para
+    && node_tags.contains(&para)
+    && !document::can_contain_qsym(context_tag, para)
+    && document::can_contain_qsym(context_tag, pin_static("ltx:block"))
+    && paras_unwrapped(&nodes)
+      .1
+      .iter()
+      .all(|tag| document::can_contain_qsym(context_tag, *tag))
+  {
+    unwrap_paras(document, &nodes)?;
+    nodes = box_content(&container);
+    node_tags = nodes.iter().map(document::get_node_qname).collect();
+  }
   let nnodes = nodes.len();
 
   // Perl: Hack: apparently TeX doesn't shift (vattach) a single node in a vbox/vtop/...
@@ -497,7 +514,9 @@ pub(super) fn insert_block_as(
       }
       if boxed {
         // (the box's own `\centering` says nothing of the paragraph it stands in)
-        nodes[0].remove_attribute(document::RAGGED_ATTRIBUTE).ok();
+        for own in [document::RAGGED_ATTRIBUTE, document::NESTED_LINE_ATTRIBUTE] {
+          nodes[0].remove_attribute(own).ok();
+        }
         // (a line end beside a box's only piece separates nothing)
         settle_box_lines(document, &container, None)?;
       }
@@ -703,7 +722,12 @@ pub(super) fn insert_block_as(
       // THEN rename the container to <block> — so nothing is ever moved into a <block>
       // while still Para.class (which would emit a spurious `malformed` Error).
       demote_para_class_content(document, &container)?;
-      document.rename_node(container, "ltx:block", true)?
+      let block = document.rename_node(container, "ltx:block", true)?;
+      // (the paragraphs taken apart, what they held is the box's content; a line end between is none)
+      let line_end = pin_static("ltx:break");
+      nodes = box_content(&block);
+      nodes.retain(|node| document::get_node_qname(node) != line_end);
+      block
     } else if let Some(inline) = inline_home {
       document.rename_node_qsym(container, inline, true)?
     } else {
@@ -1121,53 +1145,36 @@ fn box_content(container: &Node) -> Vec<Node> {
   nodes
 }
 
-/// `nodes` with each `ltx:para` replaced by its content, as [`box_content`] reads them after [`unwrap_paras`].
-fn paras_unwrapped(nodes: &[Node]) -> Vec<Node> {
+/// `nodes` with each `ltx:para` replaced by its content, as [`box_content`] reads them after [`unwrap_paras`], and
+/// their tags then.
+fn paras_unwrapped(nodes: &[Node]) -> (Vec<Node>, Vec<SymStr>) {
   let para = pin_static("ltx:para");
   nodes
     .iter()
     .flat_map(|n| {
-      if document::get_node_qname(n) == para {
+      if document::get_node_qname(n) == para && unwrapped_tag(n).is_none() {
         box_content(n)
       } else {
         vec![n.clone()]
       }
     })
-    .collect()
+    .map(|n| {
+      let tag = document::get_node_qname(&n);
+      let tag = if tag == para {
+        unwrapped_tag(&n).unwrap_or(tag)
+      } else {
+        tag
+      };
+      (n, tag)
+    })
+    .unzip()
 }
 
-/// Unwrap each `ltx:para` of `nodes` (a box's content, [`insert_block_as`]) into the elements it holds.
+/// Take each `ltx:para` of `nodes` (a box's content, [`insert_block_as`]) apart ([`unwrap_para`]).
 fn unwrap_paras(document: &mut Document, nodes: &[Node]) -> Result<()> {
   let para = pin_static("ltx:para");
   for wrapper in nodes.iter().filter(|n| document::get_node_qname(n) == para) {
-    // (what the paragraph carried goes to the elements it held, its id going with it: a text paragraph (`ltx:p`)
-    // takes it as the para had it; a box (an adjustbox's `ltx:inline-block`, a picture) is centred as a box
-    // (`ltx_centering`: an `align` on it centres only its own text), and the paragraph's indentation is not its)
-    let attributes = wrapper.get_attributes();
-    for mut child in wrapper.get_child_elements() {
-      let tag = document::get_node_qname(&child);
-      let text_block = tag == pin_static("ltx:p");
-      for (key, value) in &attributes {
-        if key == "id" || key == "xml:id" || key.starts_with('_') {
-          continue;
-        }
-        if key == "class" {
-          for class in value.split_whitespace() {
-            if text_block || (class != "ltx_indent" && class != "ltx_noindent") {
-              document.add_class(&mut child, class)?;
-            }
-          }
-        } else if key == "align" && !text_block {
-          // (a box's other alignments are not carried: no class places a box right; a residual)
-          if value == "center" {
-            document.add_class(&mut child, "ltx_centering")?;
-          }
-        } else if !child.has_attribute(key) && document::sym_can_have_attribute(tag, pin(key)) {
-          document.set_attribute(&mut child, key, value)?;
-        }
-      }
-    }
-    document.unwrap_nodes(wrapper.clone())?;
+    unwrap_para(document, wrapper.clone())?;
   }
   Ok(())
 }

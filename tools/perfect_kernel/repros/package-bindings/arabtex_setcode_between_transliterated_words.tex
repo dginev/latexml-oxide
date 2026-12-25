@@ -1,0 +1,15 @@
+% witness: none in the census (review probe; `\setcode` in `{arabtext}` as in 2312.08032)
+% oracle:  pdflatex 0 errors; three words on one line (PDF read)
+% engines: rust MAIN1576: one paragraph
+% expect:  a `\setcode` between two transliterated codes ends no paragraph
+% status:  GREEN on MAIN1576
+% requires: arabtex.sty
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     warnings 1
+% row:     count 1 `<para `
+\documentclass{article}
+\usepackage{arabtex}
+\begin{document}
+\begin{arabtext}kalb \setcode{standard}mrHbA \setcode{arabtex}kalb\end{arabtext}
+\end{document}

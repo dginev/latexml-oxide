@@ -33,12 +33,10 @@ pub fn aligning_environment(
   if let Some(Stored::Digested(body)) = props.get("body") {
     // In a float, the environment's lines are rows of their own (the panel grid rule, `note_panel_separator`).
     crate::latex_constructs::note_panel_separator(document, "env", None)?;
-    // Nested in another aligning environment's lines (OXIDIZED_DESIGN_DIVERGENCES #1200)?
-    let nested = document.get_element().is_some_and(|capture| {
-      capture
-        .get_attribute(document::ALIGNED_LINES_ATTRIBUTE)
-        .is_some()
-    });
+    // Nested in another aligning environment's lines (OXIDIZED_DESIGN_DIVERGENCES #1200), in a float or not?
+    let nested = document
+      .get_element()
+      .is_some_and(|capture| capture.has_attribute(crate::latex_constructs::ALIGNING_CAPTURE));
     // Add class attribute to new nodes.
     // (a list environment, no TeX box: its text is body text for a field's print, OXIDIZED_DESIGN #715)
     let nodes = crate::latex_constructs::in_aligning_capture(|| {

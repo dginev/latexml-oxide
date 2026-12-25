@@ -1,0 +1,23 @@
+% The title of an `{itembox}` that holds the float's `\caption` stands first in the box, not in the caption, where a
+% float's own notes go.
+% witness: none in the census (review probe)
+% oracle:  pdflatex 0 errors; the title on the frame, then the text or the image, then the caption
+% engines: rust MAIN1576: right for text, an Error for an image
+% expect:  title, content, caption, in this order
+% status:  FIXED (RED on MAIN1576: the error)
+% requires: ascmac.sty example-image-a.pdf
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     count 3 `role="itembox-title"`
+% row:     has `>Title B</note> <p xml:id="S0.F1.2">Prompt text</p>`
+% row:     has `>Title A</note> <graphics `
+% row:     has `>Title F</note> <toccaption>`
+% row:     lacks `</note> </caption>`
+\documentclass{article}
+\usepackage{ascmac,graphicx}
+\begin{document}
+\begin{figure}\begin{itembox}[l]{Title B}Prompt text\caption{Inner B}\end{itembox}\end{figure}
+\begin{figure}\begin{itembox}[l]{Title A}\includegraphics[width=1cm]{example-image-a}\caption{Inner A}\end{itembox}
+\end{figure}
+\begin{table}\begin{itembox}[l]{Title F}\caption{Inner F}\begin{tabular}{c}cell\end{tabular}\end{itembox}\end{table}
+\end{document}

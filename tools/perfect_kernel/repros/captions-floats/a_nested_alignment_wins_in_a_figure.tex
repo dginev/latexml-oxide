@@ -1,0 +1,14 @@
+% witness: none; the sibling OD #1200 cures outside a float
+% oracle:  pdflatex 0 errors
+% engines: rust MAIN1558: both centred in a figure, right in the text; Perl centres both everywhere
+% expect:  "Left" is flush left and "Mid" centred in the figure, as in the text around it (`\endtrivlist` ends the paragraph inside `{flushleft}`)
+% status:  FIXED (RED on MAIN1576)
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     count 2 `align="left"`
+% row:     count 2 `align="center"`
+\documentclass{article}
+\begin{document}
+\begin{center}\begin{flushleft}Left\end{flushleft}Mid\end{center}
+\begin{figure}\begin{center}\begin{flushleft}Left\end{flushleft}Mid\end{center}\end{figure}
+\end{document}

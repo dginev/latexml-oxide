@@ -1,0 +1,24 @@
+% shape of: 2003.02320 Fig. 4's `\vspace` in a box, stored between paragraphs (`\sbox`, `\settoheight`)
+% oracle:  pdflatex 0 errors; all six 6.94444pt+0.0pt (an `\hbox` a `\setbox` stores drops its
+%          adjustments, tex.web §655; one appended to a vertical list hands them on, §1076)
+% engines: rust MAIN1576: A to E 50.0pt+12.0pt or the like
+% expect:  the same sizes between paragraphs as inside one
+% status:  FIXED (RED on MAIN1576)
+% row:     errors 0
+% row:     count 6 `6.94444pt+0.0pt`
+% row:     lacks `50.0pt+12.0pt`
+\documentclass{article}
+\newbox\B
+\newlength\Len
+\def\note#1{\xdef\sizes{\sizes\space #1 \the\ht\B+\the\dp\B;}}
+\def\sizes{}
+\begin{document}
+\setbox\B\hbox{a\vspace{50pt}b}\note{A}
+\setbox\B\hbox{\bfseries\mdseries a\vspace*{50pt}b}\note{B}
+\setbox\B\hbox{{\mdseries a\vspace{50pt}b}}\note{C}
+\sbox\B{a\vspace{50pt}b}\note{D}
+\begin{lrbox}{\B}a\vspace{50pt}b\end{lrbox}\note{E}
+\settoheight\Len{a\vspace{50pt}b}\sbox\B{b}\ht\B=\Len\note{F}
+
+\sizes
+\end{document}

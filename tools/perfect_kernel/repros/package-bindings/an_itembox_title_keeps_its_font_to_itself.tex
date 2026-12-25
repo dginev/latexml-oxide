@@ -1,0 +1,17 @@
+% witness: shape of 2301.00097 (`\begin{itembox}[l]{\it Note 1}`; there inside `\if0`)
+% oracle:  pdflatex 0 errors
+% engines: rust MAIN1558: the whole box is italic, 0 errors
+% expect:  the title is italic, the text of the box upright (PDF read)
+% status:  FIXED (RED on MAIN1576)
+% requires: ascmac.sty
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     count 1 `font="italic"`
+% row:     has `From words`
+\documentclass{article}
+\usepackage{ascmac}
+\begin{document}
+\begin{itembox}[l]{\it Note 1}
+From words.
+\end{itembox}
+\end{document}

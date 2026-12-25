@@ -14,17 +14,10 @@ fn convert_clean(tex: &str) -> String {
   xml
 }
 
-/// The XML of `tex`, checked to be that of the same source without `\noindent` but for the class `ltx_noindent` the
-/// unwrapped paragraphs keep.
+/// The XML of `tex`, checked to be that of the same source without `\noindent`.
 fn as_without_noindent(tex: &str) -> String {
   let xml = convert_clean(tex);
-  let plain = convert_clean(&tex.replace("\\noindent", ""));
-  assert_eq!(
-    xml
-      .replace(" class=\"ltx_noindent\"", "")
-      .replace(" ltx_noindent", ""),
-    plain
-  );
+  assert_eq!(xml, convert_clean(&tex.replace("\\noindent", "")));
   xml
 }
 
@@ -41,7 +34,7 @@ fn noindent_note_beside_a_caption_in_an_hbox_minipage() {
     &xml,
     "table",
     &["xml:id=\"S0.T1\""],
-    "<table class=\"ltx_panels_gallery\" inlist=\"lot\" labels=\"LABEL:t1\" panelcols=\"1\" xml:id=\"S0.T1\"><tags><tag>Table 1</tag><tag role=\"refnum\">1</tag><tag role=\"typerefnum\">Table 1</tag></tags><p class=\"ltx_figure_panel\" xml:id=\"S0.T1.1\"><text width=\"345.0pt\" xml:id=\"S0.T1.1.1\"/></p><toccaption><tag close=\" \">1</tag>Cap one.</toccaption><caption><tag close=\": \">Table 1</tag>Cap one.</caption><tabular class=\"ltx_figure_panel\" vattach=\"middle\" xml:id=\"S0.T1.2\"><tbody><tr xml:id=\"S0.T1.2.1\"><td align=\"center\" xml:id=\"S0.T1.2.1.1\">cell</td></tr></tbody></tabular><break class=\"ltx_break\"/><p class=\"ltx_figure_panel ltx_noindent\" panelwidth=\"0.412\" xml:id=\"S0.T1.3\"><inline-block class=\"ltx_parbox\" vattach=\"middle\" width=\"142.3pt\" xml:id=\"S0.T1.3.1\"><p xml:id=\"S0.T1.3.1.1\">Note one.</p></inline-block></p></table>",
+    "<table class=\"ltx_panels_gallery\" inlist=\"lot\" labels=\"LABEL:t1\" panelcols=\"1\" xml:id=\"S0.T1\"><tags><tag>Table 1</tag><tag role=\"refnum\">1</tag><tag role=\"typerefnum\">Table 1</tag></tags><p class=\"ltx_figure_panel\" xml:id=\"S0.T1.1\"><text width=\"345.0pt\" xml:id=\"S0.T1.1.1\"/></p><toccaption><tag close=\" \">1</tag>Cap one.</toccaption><caption><tag close=\": \">Table 1</tag>Cap one.</caption><tabular class=\"ltx_figure_panel\" vattach=\"middle\" xml:id=\"S0.T1.2\"><tbody><tr xml:id=\"S0.T1.2.1\"><td align=\"center\" xml:id=\"S0.T1.2.1.1\">cell</td></tr></tbody></tabular><break class=\"ltx_break\"/><p class=\"ltx_figure_panel\" panelwidth=\"0.412\" xml:id=\"S0.T1.3\"><inline-block class=\"ltx_parbox\" vattach=\"middle\" width=\"142.3pt\" xml:id=\"S0.T1.3.1\"><p xml:id=\"S0.T1.3.1.1\">Note one.</p></inline-block></p></table>",
   );
 }
 
@@ -57,7 +50,7 @@ fn noindent_note_beside_a_caption_in_an_adjustbox_minipage() {
     &xml,
     "table",
     &["xml:id=\"S0.T1\""],
-    "<table class=\"ltx_panels_gallery\" inlist=\"lot\" labels=\"LABEL:t3\" panelcols=\"1\" xml:id=\"S0.T1\"><tags><tag>Table 1</tag><tag role=\"refnum\">1</tag><tag role=\"typerefnum\">Table 1</tag></tags><p class=\"ltx_figure_panel\" xml:id=\"S0.T1.1\"><text align=\"center\" width=\"345.0pt\" xml:id=\"S0.T1.1.1\"><text xml:id=\"S0.T1.1.1.1\"><text xml:id=\"S0.T1.1.1.1.1\"><text xml:id=\"S0.T1.1.1.1.1.1\"/></text></text></text></p><toccaption><tag close=\" \">1</tag>Cap three.</toccaption><caption><tag close=\": \">Table 1</tag>Cap three.</caption><tabular class=\"ltx_figure_panel\" vattach=\"middle\" xml:id=\"S0.T1.2\"><tbody><tr xml:id=\"S0.T1.2.1\"><td align=\"center\" xml:id=\"S0.T1.2.1.1\">cell</td></tr></tbody></tabular><break class=\"ltx_break\"/><p class=\"ltx_figure_panel ltx_noindent\" panelwidth=\"1\" xml:id=\"S0.T1.3\"><inline-block class=\"ltx_parbox\" vattach=\"middle\" width=\"345.0pt\" xml:id=\"S0.T1.3.1\"><p xml:id=\"S0.T1.3.1.1\">Note three.</p></inline-block></p></table>",
+    "<table class=\"ltx_panels_gallery\" inlist=\"lot\" labels=\"LABEL:t3\" panelcols=\"1\" xml:id=\"S0.T1\"><tags><tag>Table 1</tag><tag role=\"refnum\">1</tag><tag role=\"typerefnum\">Table 1</tag></tags><p class=\"ltx_figure_panel\" xml:id=\"S0.T1.1\"><text align=\"center\" width=\"345.0pt\" xml:id=\"S0.T1.1.1\"><text xml:id=\"S0.T1.1.1.1\"><text xml:id=\"S0.T1.1.1.1.1\"><text xml:id=\"S0.T1.1.1.1.1.1\"/></text></text></text></p><toccaption><tag close=\" \">1</tag>Cap three.</toccaption><caption><tag close=\": \">Table 1</tag>Cap three.</caption><tabular class=\"ltx_figure_panel\" vattach=\"middle\" xml:id=\"S0.T1.2\"><tbody><tr xml:id=\"S0.T1.2.1\"><td align=\"center\" xml:id=\"S0.T1.2.1.1\">cell</td></tr></tbody></tabular><break class=\"ltx_break\"/><p class=\"ltx_figure_panel\" panelwidth=\"1\" xml:id=\"S0.T1.3\"><inline-block class=\"ltx_parbox\" vattach=\"middle\" width=\"345.0pt\" xml:id=\"S0.T1.3.1\"><p xml:id=\"S0.T1.3.1.1\">Note three.</p></inline-block></p></table>",
   );
 }
 
@@ -73,7 +66,7 @@ fn noindent_note_beside_a_caption_in_a_raisebox_minipage() {
     &xml,
     "table",
     &["xml:id=\"S0.T1\""],
-    "<table class=\"ltx_panels_gallery\" inlist=\"lot\" labels=\"LABEL:t4\" panelcols=\"1\" xml:id=\"S0.T1\"><tags><tag>Table 1</tag><tag role=\"refnum\">1</tag><tag role=\"typerefnum\">Table 1</tag></tags><p align=\"center\" class=\"ltx_figure_panel\" xml:id=\"S0.T1.1\"><text depth=\"0.0pt\" height=\"0.0pt\" xml:id=\"S0.T1.1.1\" yoffset=\"-28.5pt\"/></p><toccaption class=\"ltx_centering\"><tag close=\" \">1</tag>Cap four.</toccaption><caption class=\"ltx_centering\"><tag close=\": \">Table 1</tag>Cap four.</caption><inline-block align=\"center\" class=\"ltx_figure_panel\" depth=\"41.1pt\" height=\"99.8pt\" width=\"310.5pt\" xml:id=\"S0.T1.2\" xscale=\"11.7415109886305\" xtranslate=\"142.0pt\" yscale=\"11.7415109886305\" ytranslate=\"-64.4pt\"><tabular vattach=\"middle\" xml:id=\"S0.T1.2.1\"><tbody><tr xml:id=\"S0.T1.2.1.1\"><td align=\"center\" xml:id=\"S0.T1.2.1.1.1\">cell</td></tr></tbody></tabular></inline-block><break class=\"ltx_break\"/><p align=\"center\" class=\"ltx_figure_panel ltx_noindent\" panelwidth=\"0.412\" xml:id=\"S0.T1.3\"><inline-block class=\"ltx_parbox\" vattach=\"middle\" width=\"142.3pt\" xml:id=\"S0.T1.3.1\"><p xml:id=\"S0.T1.3.1.1\">Note four.</p></inline-block></p></table>",
+    "<table class=\"ltx_panels_gallery\" inlist=\"lot\" labels=\"LABEL:t4\" panelcols=\"1\" xml:id=\"S0.T1\"><tags><tag>Table 1</tag><tag role=\"refnum\">1</tag><tag role=\"typerefnum\">Table 1</tag></tags><p align=\"center\" class=\"ltx_figure_panel\" xml:id=\"S0.T1.1\"><text depth=\"0.0pt\" height=\"0.0pt\" xml:id=\"S0.T1.1.1\" yoffset=\"-28.5pt\"/></p><toccaption class=\"ltx_centering\"><tag close=\" \">1</tag>Cap four.</toccaption><caption class=\"ltx_centering\"><tag close=\": \">Table 1</tag>Cap four.</caption><inline-block align=\"center\" class=\"ltx_figure_panel\" depth=\"41.1pt\" height=\"99.8pt\" width=\"310.5pt\" xml:id=\"S0.T1.2\" xscale=\"11.7415109886305\" xtranslate=\"142.0pt\" yscale=\"11.7415109886305\" ytranslate=\"-64.4pt\"><tabular vattach=\"middle\" xml:id=\"S0.T1.2.1\"><tbody><tr xml:id=\"S0.T1.2.1.1\"><td align=\"center\" xml:id=\"S0.T1.2.1.1.1\">cell</td></tr></tbody></tabular></inline-block><break class=\"ltx_break\"/><p align=\"center\" class=\"ltx_figure_panel\" panelwidth=\"0.412\" xml:id=\"S0.T1.3\"><inline-block class=\"ltx_parbox\" vattach=\"middle\" width=\"142.3pt\" xml:id=\"S0.T1.3.1\"><p xml:id=\"S0.T1.3.1.1\">Note four.</p></inline-block></p></table>",
   );
 }
 
@@ -90,17 +83,17 @@ fn noindent_panels_in_tabular_cells_are_numbered_figures() {
     &xml,
     "figure",
     &["xml:id=\"S0.F1\""],
-    "<figure class=\"ltx_figure_panel\" inlist=\"lof\" labels=\"LABEL:a\" xml:id=\"S0.F1\"><tags><tag>Figure 1</tag><tag role=\"refnum\">1</tag><tag role=\"typerefnum\">Figure 1</tag></tags><p class=\"ltx_noindent\" xml:id=\"S0.F1.1\">Panel one</p><toccaption><tag close=\" \">1</tag>Left.</toccaption><caption><tag close=\": \">Figure 1</tag>Left.</caption></figure>",
+    "<figure class=\"ltx_figure_panel\" inlist=\"lof\" labels=\"LABEL:a\" xml:id=\"S0.F1\"><tags><tag>Figure 1</tag><tag role=\"refnum\">1</tag><tag role=\"typerefnum\">Figure 1</tag></tags><p xml:id=\"S0.F1.1\">Panel one</p><toccaption><tag close=\" \">1</tag>Left.</toccaption><caption><tag close=\": \">Figure 1</tag>Left.</caption></figure>",
   );
   assert_element(
     &xml,
     "figure",
     &["xml:id=\"S0.F2\""],
-    "<figure class=\"ltx_figure_panel\" inlist=\"lof\" labels=\"LABEL:b\" xml:id=\"S0.F2\"><tags><tag>Figure 2</tag><tag role=\"refnum\">2</tag><tag role=\"typerefnum\">Figure 2</tag></tags><p class=\"ltx_noindent\" xml:id=\"S0.F2.1\">Panel two</p><toccaption><tag close=\" \">2</tag>Right.</toccaption><caption><tag close=\": \">Figure 2</tag>Right.</caption></figure>",
+    "<figure class=\"ltx_figure_panel\" inlist=\"lof\" labels=\"LABEL:b\" xml:id=\"S0.F2\"><tags><tag>Figure 2</tag><tag role=\"refnum\">2</tag><tag role=\"typerefnum\">Figure 2</tag></tags><p xml:id=\"S0.F2.1\">Panel two</p><toccaption><tag close=\" \">2</tag>Right.</toccaption><caption><tag close=\": \">Figure 2</tag>Right.</caption></figure>",
   );
 }
 
-/// CAPINBLOCK: what the unwrapped paragraph carried (`\centering`'s `align`, `ltx_noindent`) goes to its `ltx:p`. Repro
+/// CAPINBLOCK: what the unwrapped paragraph carried (`\centering`'s `align`) goes to its `ltx:p`. Repro
 /// captions-floats/centered_noindent_note_beside_a_caption_in_an_hbox_minipage.
 #[test]
 fn centered_noindent_note_beside_a_caption_in_an_hbox_minipage() {
@@ -112,7 +105,7 @@ fn centered_noindent_note_beside_a_caption_in_an_hbox_minipage() {
     &xml,
     "table",
     &["xml:id=\"S0.T1\""],
-    "<table class=\"ltx_panels_gallery\" inlist=\"lot\" labels=\"LABEL:t1\" panelcols=\"1\" xml:id=\"S0.T1\"><tags><tag>Table 1</tag><tag role=\"refnum\">1</tag><tag role=\"typerefnum\">Table 1</tag></tags><p class=\"ltx_figure_panel\" xml:id=\"S0.T1.1\"><text width=\"345.0pt\" xml:id=\"S0.T1.1.1\"/></p><toccaption class=\"ltx_centering\"><tag close=\" \">1</tag>Cap five.</toccaption><caption class=\"ltx_centering\"><tag close=\": \">Table 1</tag>Cap five.</caption><tabular class=\"ltx_centering ltx_figure_panel\" vattach=\"middle\" xml:id=\"S0.T1.2\"><tbody><tr xml:id=\"S0.T1.2.1\"><td align=\"center\" xml:id=\"S0.T1.2.1.1\">cell</td></tr></tbody></tabular><break class=\"ltx_break\"/><p align=\"center\" class=\"ltx_figure_panel ltx_noindent\" panelwidth=\"0.412\" xml:id=\"S0.T1.3\"><inline-block class=\"ltx_parbox\" vattach=\"middle\" width=\"142.3pt\" xml:id=\"S0.T1.3.1\"><p xml:id=\"S0.T1.3.1.1\">Note five.</p></inline-block></p></table>",
+    "<table class=\"ltx_panels_gallery\" inlist=\"lot\" labels=\"LABEL:t1\" panelcols=\"1\" xml:id=\"S0.T1\"><tags><tag>Table 1</tag><tag role=\"refnum\">1</tag><tag role=\"typerefnum\">Table 1</tag></tags><p class=\"ltx_figure_panel\" xml:id=\"S0.T1.1\"><text width=\"345.0pt\" xml:id=\"S0.T1.1.1\"/></p><toccaption class=\"ltx_centering\"><tag close=\" \">1</tag>Cap five.</toccaption><caption class=\"ltx_centering\"><tag close=\": \">Table 1</tag>Cap five.</caption><tabular class=\"ltx_centering ltx_figure_panel\" vattach=\"middle\" xml:id=\"S0.T1.2\"><tbody><tr xml:id=\"S0.T1.2.1\"><td align=\"center\" xml:id=\"S0.T1.2.1.1\">cell</td></tr></tbody></tabular><break class=\"ltx_break\"/><p align=\"center\" class=\"ltx_figure_panel\" panelwidth=\"0.412\" xml:id=\"S0.T1.3\"><inline-block class=\"ltx_parbox\" vattach=\"middle\" width=\"142.3pt\" xml:id=\"S0.T1.3.1\"><p xml:id=\"S0.T1.3.1.1\">Note five.</p></inline-block></p></table>",
   );
 }
 
@@ -171,7 +164,7 @@ fn caption_star_note_and_a_noindent_note_in_an_hbox_minipage() {
     &xml,
     "table",
     &["xml:id=\"S0.T1\""],
-    "<table class=\"ltx_panels_gallery\" inlist=\"lot\" labels=\"LABEL:t6\" panelcols=\"1\" xml:id=\"S0.T1\"><tags><tag>Table 1</tag><tag role=\"refnum\">1</tag><tag role=\"typerefnum\">Table 1</tag></tags><p class=\"ltx_figure_panel\" xml:id=\"S0.T1.1\"><text width=\"345.0pt\" xml:id=\"S0.T1.1.1\"/></p><toccaption><tag close=\" \">1</tag>Cap.</toccaption><caption><tag close=\": \">Table 1</tag>Cap.</caption><tabular class=\"ltx_figure_panel\" vattach=\"middle\" xml:id=\"S0.T1.2\"><tbody><tr xml:id=\"S0.T1.2.1\"><td align=\"center\" xml:id=\"S0.T1.2.1.1\">cell</td></tr></tbody></tabular><caption>Source: here.</caption><p class=\"ltx_figure_panel ltx_noindent\" xml:id=\"S0.T1.3\">Note.</p></table>",
+    "<table class=\"ltx_panels_gallery\" inlist=\"lot\" labels=\"LABEL:t6\" panelcols=\"1\" xml:id=\"S0.T1\"><tags><tag>Table 1</tag><tag role=\"refnum\">1</tag><tag role=\"typerefnum\">Table 1</tag></tags><p class=\"ltx_figure_panel\" xml:id=\"S0.T1.1\"><text width=\"345.0pt\" xml:id=\"S0.T1.1.1\"/></p><toccaption><tag close=\" \">1</tag>Cap.</toccaption><caption><tag close=\": \">Table 1</tag>Cap.</caption><tabular class=\"ltx_figure_panel\" vattach=\"middle\" xml:id=\"S0.T1.2\"><tbody><tr xml:id=\"S0.T1.2.1\"><td align=\"center\" xml:id=\"S0.T1.2.1.1\">cell</td></tr></tbody></tabular><caption>Source: here.</caption><p class=\"ltx_figure_panel\" xml:id=\"S0.T1.3\">Note.</p></table>",
   );
 }
 
@@ -187,7 +180,7 @@ fn noindent_note_beside_a_captionof_in_a_tikz_node_minipage() {
     &xml,
     "figure",
     &["xml:id=\"S0.F1\""],
-    "<figure class=\"ltx_figure_panel\" inlist=\"lof\" labels=\"LABEL:f7\" xml:id=\"S0.F1\"><tags><tag>Figure 1</tag><tag role=\"refnum\">1</tag><tag role=\"typerefnum\">Figure 1</tag></tags><p class=\"ltx_noindent\" xml:id=\"S0.F1.1\">Seven</p><toccaption><tag close=\" \">1</tag>Cap seven.</toccaption><caption><tag close=\": \">Figure 1</tag>Cap seven.</caption></figure>",
+    "<figure class=\"ltx_figure_panel\" inlist=\"lof\" labels=\"LABEL:f7\" xml:id=\"S0.F1\"><tags><tag>Figure 1</tag><tag role=\"refnum\">1</tag><tag role=\"typerefnum\">Figure 1</tag></tags><p xml:id=\"S0.F1.1\">Seven</p><toccaption><tag close=\" \">1</tag>Cap seven.</toccaption><caption><tag close=\": \">Figure 1</tag>Cap seven.</caption></figure>",
   );
 }
 
@@ -203,7 +196,7 @@ fn noindent_note_beside_a_caption_in_a_minipage_between_paragraphs() {
     &xml,
     "table",
     &["xml:id=\"S0.T1\""],
-    "<table class=\"ltx_minipage ltx_panels_gallery\" inlist=\"lot\" labels=\"LABEL:t6\" panelcols=\"1\" vattach=\"top\" width=\"142.3pt\" xml:id=\"S0.T1\"><tags><tag>Table 1</tag><tag role=\"refnum\">1</tag><tag role=\"typerefnum\">Table 1</tag></tags><toccaption><tag close=\" \">1</tag>Cap six.</toccaption><caption><tag close=\": \">Table 1</tag>Cap six.</caption><tabular class=\"ltx_figure_panel\" vattach=\"middle\" xml:id=\"S0.T1.1\"><tbody><tr xml:id=\"S0.T1.1.1\"><td align=\"center\" xml:id=\"S0.T1.1.1.1\">cell</td></tr></tbody></tabular><break class=\"ltx_break\"/><p class=\"ltx_figure_panel ltx_noindent\" xml:id=\"S0.T1.2\"><inline-block class=\"ltx_parbox\" vattach=\"middle\" width=\"142.3pt\" xml:id=\"S0.T1.2.1\"><p xml:id=\"S0.T1.2.1.1\">Note six.</p></inline-block></p></table>",
+    "<table class=\"ltx_minipage ltx_panels_gallery\" inlist=\"lot\" labels=\"LABEL:t6\" panelcols=\"1\" vattach=\"top\" width=\"142.3pt\" xml:id=\"S0.T1\"><tags><tag>Table 1</tag><tag role=\"refnum\">1</tag><tag role=\"typerefnum\">Table 1</tag></tags><toccaption><tag close=\" \">1</tag>Cap six.</toccaption><caption><tag close=\": \">Table 1</tag>Cap six.</caption><tabular class=\"ltx_figure_panel\" vattach=\"middle\" xml:id=\"S0.T1.1\"><tbody><tr xml:id=\"S0.T1.1.1\"><td align=\"center\" xml:id=\"S0.T1.1.1.1\">cell</td></tr></tbody></tabular><break class=\"ltx_break\"/><p class=\"ltx_figure_panel\" xml:id=\"S0.T1.2\"><inline-block class=\"ltx_parbox\" vattach=\"middle\" width=\"142.3pt\" xml:id=\"S0.T1.2.1\"><p xml:id=\"S0.T1.2.1.1\">Note six.</p></inline-block></p></table>",
   );
 }
 

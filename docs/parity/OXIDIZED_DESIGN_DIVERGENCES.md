@@ -6261,18 +6261,22 @@ sectioning unit (stanli, webquiz's TOC branch) — rather than stranding it as a
 Sibling of #240's climb (which reorders content out of a `<para>`) and #243's inline
 demotion; this is the in-place BLOCK demotion. SHARED Perl bug, surpass on the
 schema-validity axis. A titlepage holds a `<logical-block>` since SCHEMA_EXTENSIONS S14 (#1146, DG 2026-11-23),
-so there Perl's logical-block stands, valid, its paragraphs keeping their `align` (the demotion's unwrapped `<para>`
-dropped it: 1007.1771, 1507.04352, hep-ph9609212).
+so there Perl's logical-block stands, valid (1007.1771, 1507.04352, hep-ph9609212). An unwrapped `<para>` hands its
+alignment to what it held, an inner one winning (not a `{flushleft}`'s in a float's `\centering`, row FLUSHINCENTERING),
+and its line end to the first piece; one that is also a box (a frame, a
+`\parbox`, a minipage) becomes a `<block>` with all it carries (`paragraph_unwrap.rs`; 2308.02720, cond-mat9507098). A
+float's `{center}\noindent…` then needs no container, as without the `\noindent`.
 **Why**: kernel-quality / schema validity (user-approved surpass 2026-09-19). Render-safe:
 `.ltx_para`/`.ltx_block`/`.ltx_logical-block` are all `display:block` (LaTeXML.css:205)
 with no distinguishing layout; the demotion preserves child order and attributes, dropping
-only a redundant `<para>` grouping div + its auto-`xml:id`.
+only a `<para>` grouping div, its auto-`xml:id` and its indentation class, which no stylesheet reads on what it held.
 **Witnesses**: 11 s105 docs → 0 rng (tabularcalc_doc_{en,fr,vn}, short-math-guide,
 pinoutikz, msc, listparskip, heria-proposal, fepslatex, kaytannollista, l2tabufr); 3
 partially improved (l2tabu 2→1, webquiz 2→1, suanpan-l3 2→1 — residuals are separate
 clusters); stanli unchanged (float content, correctly skipped — no regression). Also fixes
 the `caption_in_inline_parbox` sibling (heria, inline-block context).
-**Guards**: `para_class_minipage_in_figure_demotes_keeping_its_width`, `para_class_box_in_titlepage_is_a_logical_block`.
+**Guards**: `para_class_minipage_in_figure_demotes_keeping_its_width`, `para_class_box_in_titlepage_is_a_logical_block`,
+repros `captions-floats/{a_box_in_a_figure_keeps_what_its_paragraphs_carry,a_nested_alignment_wins_in_a_figure}`.
 **Upstream**: not filed.
 
 ### 245. → #262 (Leading content-free nodes relocate past the frontmatter at `\end{document}` (Perl: frontmatter schema-invalid after a pagebreak))
@@ -24201,7 +24205,7 @@ logical-block holding one (marked `ltx_titlepage`), stands in the body where it 
 (hep-ph9605217: two figures in a titlepage at the document's end, back to INT081C's body figures). The logical-block
 keeps insertBlock's candidate order (TeX_Box.pool.ltxml:449-519) in a titlepage as in the body: a `center` holding a
 logo figure and the cover lines is a logical-block, not a figure whose panels are the lines (2204.08560), and a box of
-paragraphs there is Perl's logical-block, not #244's `<block>` demotion, which dropped each `<para>`'s `align`
+paragraphs there is Perl's logical-block, not #244's `<block>` demotion
 (1007.1771, 1507.04352, hep-ph9609212). Every path with a title wraps, sigchi-a's and the no-`\maketitle` one included: each
 lands the teasers among the frontmatter (with no `\title` the hook has no anchor and the teaser stays where it was
 written, as on the base). The figures keep their `xml:id`, number, labels, `inlist` and caption; the

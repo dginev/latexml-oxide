@@ -1,6 +1,8 @@
 //! TeX Glue
 //!
 //! Core TeX Implementation for LaTeXML
+use std::cell::Cell;
+
 use latexml_core::common::error::emit_warn;
 
 use crate::{prelude::*, tex_paragraph::SKIP_AFTER_PARA};
@@ -260,8 +262,11 @@ LoadDefinitions!({
       // a horizontal list (a name digested as text, where no `\par` went in) ends the line, a space (tex.web §1094;
       // #1170); before any, TeX is still in vertical mode (`\vskip-3mm Abstract`, 2603.28538).
       let form = if vspace || mode_ends_with("vertical") || !list_has_text() { "" } else { " " };
+      // (a `\vspace` a box's line takes in is a `\vadjust`: no line of its own, no height)
+      let adjusts = vspace && adjusts_an_hbox();
+      let height = if adjusts { Stored::Dimension(Dimension::new(0)) } else { height };
       Ok(stored_map!("isSpace" => true, "isSkip" => true, "attributeForm" => Stored::String(pin(form)),
-        "isVerticalSpace" => true, "isBreak" => true,
+        "isVerticalSpace" => true, "isBreak" => !adjusts,
         "height" => height, "panel_row_break" => row_break,
         "vspace" => vspace, "in_paragraph" => lookup_bool("lx@vskip@in@paragraph")))
     }
@@ -350,6 +355,64 @@ LoadDefinitions!({
     })
   });
 });
+
+thread_local! {
+  /// The group depth at which the `\setbox` now reading its box runs, 0 outside any.
+  static SETBOX_DEPTH: Cell<usize> = const { Cell::new(0) };
+}
+
+/// While it lives, the next box begun is the one a `\setbox` stores.
+pub(crate) struct StoredBox(usize);
+
+impl StoredBox {
+  pub(crate) fn begin() -> Self { StoredBox(SETBOX_DEPTH.replace(undo_depth())) }
+}
+
+impl Drop for StoredBox {
+  fn drop(&mut self) { SETBOX_DEPTH.set(self.0); }
+}
+
+/// Whether a `\vspace` stands in an `\hbox` its glue adds no height to: a `\vadjust` there (latex.ltx:9361-9370
+/// `\@vspace`), dropped with the box's adjustments (tex.web §655) unless what holds the box is a vertical list, which
+/// takes them: an alignment's cell (§799) or an `\hbox` appended in vertical mode (§1076), not one a `\setbox` stores.
+/// 2003.02320 Fig. 4, 2009.10397.
+fn adjusts_an_hbox() -> bool {
+  let hbox = "restricted_horizontal";
+  let box_mode = |frame| {
+    is_value_bound("BOUND_MODE", Some(frame))
+      .then(|| value_in_frame("BOUND_MODE", frame).map(|mode| mode.to_string()))
+  };
+  let depth = undo_depth();
+  let mut own_frame = depth;
+  for frame in 0..depth {
+    if is_value_bound("alignCellGroup", Some(frame)) {
+      return false;
+    }
+    match box_mode(frame) {
+      None => {},
+      Some(Some(mode)) if mode == "math" => {},
+      Some(Some(mode)) if mode == hbox => {
+        own_frame = frame;
+        break;
+      },
+      Some(_) => return false,
+    }
+  }
+  // (a lone `\hbox` sets the mode twice, for itself and for its group)
+  let modes = value_history("MODE", 16);
+  let around: Vec<_> = modes.iter().skip_while(|mode| *mode == "math").collect();
+  let boxes = around.iter().take_while(|mode| **mode == hbox).count();
+  let in_vertical_mode = around
+    .get(boxes)
+    .is_some_and(|mode| mode.ends_with("vertical"));
+  // (the frames from the `\setbox` up to the box's own hold no other box)
+  let setbox = SETBOX_DEPTH.get();
+  let is_stored = setbox > 0
+    && own_frame < depth
+    && (own_frame + 1..depth.saturating_sub(setbox))
+      .all(|frame| box_mode(frame).is_none_or(|mode| mode.as_deref() == Some(hbox)));
+  boxes > 2 || boxes > 0 && (!in_vertical_mode || is_stored)
+}
 
 /// Whether the current list holds a word an attribute would print, after which a line end is a word boundary.
 fn list_has_text() -> bool {

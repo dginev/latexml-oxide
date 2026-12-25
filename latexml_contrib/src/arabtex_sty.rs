@@ -88,6 +88,8 @@ LoadDefinitions!({
     );
   });
   // Installed after apatch.sty:36-38 reads itself again at `\document`; the scanner is tested at the call (2511.14696).
+  // A `\setcode` inside the environment (the scanner's `\a@c@…`, acmd.sty:18-49): what follows is read in the new code,
+  // the line scanned so far put out first where that code is utf8's (2312.08032).
   // `\<` keeps `<` in math and its `\unskip` (arabtex.sty:514, :535); `\\` and `\|` break lines (:302); `\RL`
   // in math is a box (abidir.sty:76-78 `\ifinner`). Run once, should `\document` run again.
   RawTeX!(
@@ -98,8 +100,8 @@ LoadDefinitions!({
 \def\lx@arabtex@ins#1>{\lx@arabtex@check\leavevmode{\lx@arabtex@chars{#1}\unskip}}
 \def\lx@arabtex@LR{\ifmmode<\else\expandafter\lx@arabtex@@LR\fi}
 \def\lx@arabtex@@LR#1>{{\rm#1}}
-\def\lx@arabtex@text#1{\lx@arabtex@check\par\let\\\newline\let\|\newline
-  \expandafter\let\csname end#1\endcsname\par\lx@arabtex@env}
+\def\lx@arabtex@text{\lx@arabtex@check\par\let\\\newline\let\|\newline
+  \let\endarabtext\par\let\endRLtext\par\let\endarabtex\par\lx@arabtex@env}
 \def\lx@arabtex@install{\ifx\lx@arabtex@a@RL\@undefined\expandafter\lx@arabtex@@install\fi}
 \def\lx@arabtex@@install{%
   \global\let\lx@arabtex@a@RL\a@RL
@@ -107,10 +109,11 @@ LoadDefinitions!({
   \global\let\lx@arabtex@a@ins\a@ins
   \gdef\a@ins{\lx@arabtex@ifutf{\ifmmode\expandafter\lx@arabtex@a@ins\else\expandafter\lx@arabtex@ins\fi}%
     \lx@arabtex@a@ins}%
+  \gdef\a@c@setcode##1{\unarab@codes\setcode{##1}\lx@arabtex@ifutf{\a@@par\lx@arabtex@text}\arab@tail}%
   \lx@arabtex@env@utf{arabtext}\lx@arabtex@env@utf{RLtext}\lx@arabtex@env@utf{arabtex}}
 \def\lx@arabtex@env@utf#1{%
   \expandafter\global\expandafter\let\csname lx@arabtex@raw@#1\expandafter\endcsname\csname#1\endcsname
-  \expandafter\gdef\csname#1\endcsname{\lx@arabtex@ifutf{\lx@arabtex@text{#1}}{\csname lx@arabtex@raw@#1\endcsname}}}
+  \expandafter\gdef\csname#1\endcsname{\lx@arabtex@ifutf{\lx@arabtex@text}{\csname lx@arabtex@raw@#1\endcsname}}}
 \a@extend\document{\lx@arabtex@install}"
   );
 });

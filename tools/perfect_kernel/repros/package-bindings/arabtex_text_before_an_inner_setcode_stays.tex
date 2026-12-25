@@ -1,0 +1,20 @@
+% witness: shape of 2312.08032 (`\setcode{utf8}` in `{arabtext}`; there nothing stands before it)
+% oracle:  pdflatex 0 errors
+% engines: rust MAIN1558: 2 errors, the second word lost; RC_FATALS5's cure gives 0 errors and drops the first word (the scanner's line is never put out: `\a@@par` first, arabtex.sty:307-320, keeps it)
+% expect:  both words, the transliterated one and the Unicode one in logical order (PDF read: two words on one line)
+% status:  FIXED (RED on MAIN1576)
+% requires: arabtex.sty
+% note:    the first word prints as letters of xnsh read as OT1; `ﬀ` is one of them, only its presence counts
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     warnings 1
+% row:     has `مرحبا`
+% row:     has `ﬀ`
+\documentclass{article}
+\usepackage{arabtex}
+\usepackage{utf8}
+\usepackage[LAE,T1]{fontenc}
+\begin{document}
+\begin{arabtext}mrHbA \setcode{utf8} مرحبا\end{arabtext}
+After.
+\end{document}

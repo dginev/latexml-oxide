@@ -12901,7 +12901,7 @@ Fixed in Rust (64a):
   block) now pin each author linked to the line its mark names; their marks stay visible.
 - The `XPP` pre-code is part of the inner macro's body, with the sizes bound around it (mathtools.sty:953-988).
 - A captured box that no candidate holds only because of its `ltx:para` wrappers is placed with them unwrapped (their
-  `ltx:p`s beside the caption, the #244 demotion; a text paragraph keeps the para's `align` and class, a box is
+  `ltx:p`s beside the caption, the #244 demotion; a text paragraph keeps the para's `align`, a box is
   centred as a box, `ltx_centering`), so the minipage
   becomes its float (OD #447). Since CAPINBLOCK the same unwrap is tried last in running text, where no route places
   the box with its paras: the box is placed as the same box without `\noindent` (the table holds its caption; cells

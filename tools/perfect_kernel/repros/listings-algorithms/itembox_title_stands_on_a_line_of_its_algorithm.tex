@@ -1,14 +1,14 @@
-% An `{itembox}`'s title is the first thing in the box's first element; where that is an `{algorithmic}`'s listing, which holds lines only, it stands on
-% a line of its own, and leaves no blank one behind.
+% An `{itembox}`'s title stands on the box's frame, before the lines of an `{algorithmic}` in it: a piece of the box, no
+% line of the listing.
 % witness: 2402.10627
 % oracle:  pdflatex 0 errors; the title on the frame, "1: one", "2: two"
-% engines: rust ALGOPENr0: 0 errors, the note outside every line and `<listingline/>` at the end; MAIN1549: 1 error, the note outside every line
-% expect:  the title's line, then the two numbered lines
+% engines: rust ALGOPENr0: 0 errors, the note outside every line and `<listingline/>` at the end; MAIN1549: 1 error, the note outside every line; MAIN1576: 0 errors, the title in a listing line of its own
+% expect:  the title in the framed box, then the two numbered lines
 % status:  FIXED (RED on ALGOPENr0)
 % row:     errors 0
 % row:     warnings 0
-% row:     count 3 `<listingline`
-% row:     has `<listing> <listingline class="ltx_listingline_paragraph"><note role="itembox-title">Title</note></listingline>`
+% row:     count 2 `<listingline`
+% row:     has `framed="rectangle"> <note role="itembox-title">Title</note>`
 % row:     has `</tags> two </listingline> </listing>`
 \documentclass{article}
 \usepackage{algorithmic,ascmac}
