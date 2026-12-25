@@ -155,15 +155,15 @@ if [[ "$PRELOAD" != *luatex* ]] && [[ -f "$ORACLE" ]] \
   # or that logs MORE errors, is discarded and the pdfTeX artifacts restored.
   for ext in xml log stdout; do cp -f "$out/$name.$ext" "$out/$name.pdftex.$ext" 2>/dev/null || true; done
   first_exit=$exit_code
-  first_err=$(grep -cE 'Error:[a-z_]+:' "$out/$name.log" || true)
-  first_fatal=$(grep -cE 'Fatal:[A-Za-z_]+:' "$out/$name.log" || true)
+  first_err=$(grep -cE '^Error:[a-z_]+:' "$out/$name.log" || true)
+  first_fatal=$(grep -cE '^Fatal:[A-Za-z_]+:' "$out/$name.log" || true)
   first_leak=$(grep -cE "$LEAK_RE" "$out/$name.log" || true)
   PRELOAD='[rawstyles,rawclasses,luatex]latexml.sty'
   printf 'first run (pdfTeX identity) leaked a Unicode-engine font command and the oracle engine is lualatex/xelatex; retried under luatex\n' >"$out/retried_luatex"
   run_once
   new_exit=$exit_code
-  new_err=$(grep -cE 'Error:[a-z_]+:' "$out/$name.log" || true)
-  new_fatal=$(grep -cE 'Fatal:[A-Za-z_]+:' "$out/$name.log" || true)
+  new_err=$(grep -cE '^Error:[a-z_]+:' "$out/$name.log" || true)
+  new_fatal=$(grep -cE '^Fatal:[A-Za-z_]+:' "$out/$name.log" || true)
   new_leak=$(grep -cE "$LEAK_RE" "$out/$name.log" || true)
   # The error-line count is anti-correlated with schema validity here (batch
   # 56fq, 2026-09-22): the pdfTeX run's font leak is TWO Error lines but the
@@ -208,13 +208,13 @@ else
   counted="$out/$name.log"
 fi
 # Strict error grep (feedback_strict_vs_lax_error_grep).
-errors=$(grep -cE 'Error:[a-z_]+:' "$counted" || true)
+errors=$(grep -cE '^Error:[a-z_]+:' "$counted" || true)
 # Fatal TARGETS are capitalized (`Fatal:Timeout:TokenLimit`,
 # `Fatal:TooManyErrors:MaxLimit`, `Fatal:Mouth:EoF`); only `Fatal:oom:` is
 # lowercase, so a `[a-z]` class here counted 25 of sweep 28's ~290 fatals
 # (status stayed right only via the exit code). Match any target letter.
-fatals=$(grep -cE 'Fatal:[A-Za-z_]+:' "$counted" || true)
-warnings=$(grep -cE 'Warning:[a-z_]+:' "$counted" || true)
+fatals=$(grep -cE '^Fatal:[A-Za-z_]+:' "$counted" || true)
+warnings=$(grep -cE '^Warning:[a-z_]+:' "$counted" || true)
 [[ "$counted" != "$out/$name.log" ]] && rm -f "$counted"
 
 if [[ $exit_code == 124 ]]; then

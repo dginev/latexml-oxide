@@ -41,12 +41,12 @@
 //! answers `OK`/`ERR` length-framed responses on stdout, each header carrying
 //! the nonce the bridge sent as the child's first line. A std
 //! `thread_local!` (destructor RUNS at thread exit, unlike the engine's leaked roots)
-//! drops the pipes so the child's `io.read` returns nil and it exits.
+//! drops the bridge's ends so the child's `io.read` returns nil and it exits.
 
 use std::{
   cell::RefCell,
   io::{BufRead, BufReader, Write},
-  process::{ChildStdin, ChildStdout, Command, Stdio},
+  process::{Child, Command, Stdio},
 };
 
 use latexml_core::util::pathname::texmf_root_env;
@@ -66,12 +66,12 @@ local s_find, s_sub, s_gsub, s_gmatch, s_format, s_match =
   string.find, string.sub, string.gsub, string.gmatch, string.format, string.match
 local t_concat, t_unpack, t_insert = table.concat, table.unpack, table.insert
 local m_floor, os_exit = math.floor, os.exit
--- The protocol's pipe ends and the C functions that use them: the document
+-- The protocol's ends and the C functions that use them: the document
 -- reaches neither (io.stdout, io.write and print are pointed away below).
 local stdin, stdout = io.stdin, io.stdout
 local f_read, f_write, f_flush = stdin.read, stdout.write, stdout.flush
 -- The bridge's first line, read before any other code loads: every frame header carries it, and the bridge rejects
--- a header without it, so bytes that reach the pipe by any other route are a broken protocol, never a frame.
+-- a header without it, so bytes that reach the bridge by any other route are a broken protocol, never a frame.
 local NONCE = f_read(stdin, '*l') or ''
 -- A frame's length is the bytes that reach the pipe: Windows texlua writes
 -- stdout in text mode, each '\n' as '\r\n' (the bridge drops the added '\r').
@@ -271,7 +271,7 @@ local function link_below(prefix, rest)
   end
   return false
 end
-local function in_name_ok(name)
+local function in_roots(name)
   if not READ_ROOTS or booting then return true end
   if type(name) ~= 'string' or name == '' or s_find(name, '\0', 1, true) then return false end
   if RELATIVE_OK and out_name_ok(name) then return true end
@@ -289,17 +289,36 @@ local function in_name_ok(name)
   end
   return false
 end
+-- A chunk reads files and directories only: a pipe, a socket or a terminal it names (/dev/stdin, /proc/self/fd/0)
+-- would wait for input that never comes. A missing name keeps its own error; the null device ends at once.
+local attributes = lfs and lfs.attributes
+local function reads_as_file(name)
+  if booting or not attributes or type(name) ~= 'string' or name == '/dev/null' then return true end
+  if CRLF and s_find(name, '^[Nn][Uu][Ll]$') then return true end
+  local mode = attributes(name, 'mode')
+  return mode == nil or mode == 'file' or mode == 'directory'
+end
+-- Whether a chunk may open a name for reading.
+local function in_name_ok(name) return in_roots(name) and reads_as_file(name) end
 -- A refused read answers as a missing file does, so a refusal says nothing of what exists; a refused test of whether
 -- a file exists (kpse.find_file, lfs.attributes) is a Warning, as TeX's \IfFileExists is ('P').
 local ENOENT = 'No such file or directory'
 local function refused(name, probe)
-  frame(probe and 'P' or 'R', shown(name))
+  if in_roots(name) and not reads_as_file(name) then
+    frame('W', 'reading ' .. shown(name) .. ' was refused (document Lua reads files and directories only)')
+  else
+    frame(probe and 'P' or 'R', shown(name))
+  end
   return nil, shown(name) .. ': ' .. ENOENT
 end
 local io_type = io.type
 -- (nil and a file handle name no file)
 local function name_ok(name)
   return name == nil or io_type(name) ~= nil or in_name_ok(coerced(name))
+end
+-- (lfs asks about a name or lists it, and reads nothing)
+local function listing_ok(name)
+  return name == nil or io_type(name) ~= nil or in_roots(coerced(name))
 end
 -- A refused name as a C function's message for a missing file spells it.
 local function given(name) return type(name) == 'string' and name or shown(name) end
@@ -313,7 +332,7 @@ end
 local function kpse_name_ok(name)
   if not READ_ROOTS or booting then return true end
   if s_find(name, '..', 1, true) then return false end
-  return in_name_ok(name) or not (s_sub(name, 1, 1) == '/' or (CRLF and s_find(name, '^%a:')))
+  return in_roots(name) or not (s_sub(name, 1, 1) == '/' or (CRLF and s_find(name, '^%a:')))
 end
 -- A program call answers as lualatex --no-shell-escape does (shell_escape=f, which \pdfshellescape and
 -- status.shell_escape also read; measured on TL 2025): nil and its message, and os.execute() asks whether a shell
@@ -391,16 +410,16 @@ if gzip and gzip.open then
     return gzip_open(name, mode)
   end
 end
--- Confined, the other library functions that read a named file check its name (the C sweep before lualibs refuses
+-- The other library functions that read a named file check its name (confined, the C sweep before lualibs refuses
 -- every function not known to name none).
-if READ_ROOTS then
+do
   local function reads(lib, fname, at)
     local original = lib and lib[fname]
     if type(original) ~= 'function' then return end
     lib[fname] = function(...)
       local name = coerced((select(at, ...)))
       if not in_name_ok(name) then return refused(name) end
-      return original(...)
+      return raised(pcall(original, ...))
     end
   end
   reads(gzip, 'lines', 1)
@@ -410,12 +429,24 @@ if READ_ROOTS then
   reads(fontloader, 'info', 1)
   reads(fontloader, 'apply_afmfile', 2)
   reads(fontloader, 'apply_featurefile', 2)
-  -- (zip.openfile reads the file the name spells, no other)
+  -- (confined, zip.openfile reads the file the name spells, no other; else also the name with an extension, and
+  -- without a list of them the library's own: `a/x` names `x` in `a.zip`)
   if zip and type(zip.openfile) == 'function' then
     local openfile = zip.openfile
-    zip.openfile = function(name)
-      if not in_name_ok(coerced(name)) then return refused(coerced(name)) end
-      return openfile(name, {})
+    zip.openfile = function(name, extensions)
+      local spelled, tried = coerced(name), {}
+      if not in_name_ok(spelled) then return refused(spelled) end
+      if not READ_ROOTS and extensions == nil then return raised(pcall(openfile, name)) end
+      if not READ_ROOTS then
+        for _, extension in ipairs(type(extensions) == 'table' and extensions or {extensions}) do
+          local ext = coerced(extension)
+          if type(ext) == 'string' and type(spelled) == 'string' then
+            if not in_name_ok(spelled .. ext) then return refused(spelled .. ext) end
+            tried[#tried + 1] = ext
+          end
+        end
+      end
+      return raised(pcall(openfile, name, tried))
     end
   end
 end
@@ -523,6 +554,10 @@ local function after_kpse(what, original, formats, missing)
   return function(name, ...)
     if not kpse_ready then return needs_engine(what)() end
     -- (the C function answers any other argument itself)
+    if type(name) == 'string' and not reads_as_file(name) then
+      refused(name)
+      return missing()
+    end
     if READ_ROOTS and font_file and type(name) == 'string' then
       local found = font_file(name, formats)
       if not found then return missing() end
@@ -578,7 +613,7 @@ if lfs then
   for name, value in pairs(lfs) do
     if type(value) == 'function' and name == 'dir' then
       lfs.dir = function(path, ...)
-        if not name_ok(path) then
+        if not listing_ok(path) then
           refused(coerced(path))
           error('cannot open ' .. given(coerced(path)) .. ': ' .. ENOENT, 2)
         end
@@ -586,7 +621,7 @@ if lfs then
       end
     elseif type(value) == 'function' and missing[name] then
       lfs[name] = function(path, ...)
-        if not name_ok(path) then
+        if not listing_ok(path) then
           refused(coerced(path), true)
           return missing[name](coerced(path))
         end
@@ -660,7 +695,7 @@ local function searchpath(name, path, sep, rep, ...)
   local templates = {}
   local spec = coerced(path, true)
   for template in s_gmatch(file and type(spec) == 'string' and spec or '', '[^;]+') do
-    if in_name_ok((s_gsub(template, '%?', function() return file end))) then templates[#templates + 1] = template end
+    if in_roots((s_gsub(template, '%?', function() return file end))) then templates[#templates + 1] = template end
   end
   return raw_searchpath(name, t_concat(templates, ';'), sep, rep, ...)
 end
@@ -761,10 +796,10 @@ if kpse and kpse.set_program_name then
       if type(found) == 'table' then
         local list = {}
         for _, file in ipairs(found) do
-          if in_name_ok(file) then list[#list + 1] = file end
+          if in_roots(file) then list[#list + 1] = file end
         end
         found = list
-      elseif type(found) == 'string' and not in_name_ok(found) then
+      elseif type(found) == 'string' and not in_roots(found) then
         found = nil
       end
       if found ~= nil then
@@ -809,7 +844,7 @@ if kpse and kpse.set_program_name then
         end
         local kept = {}
         for dir in s_gmatch(original(spec, ...) or '', CRLF and '[^;]+' or '[^:]+') do
-          if in_name_ok(dir) then kept[#kept + 1] = dir end
+          if in_roots(dir) then kept[#kept + 1] = dir end
         end
         return t_concat(kept, CRLF and ';' or ':')
       end
@@ -961,12 +996,49 @@ while true do
 end
 "#;
 
+/// The bridge's ends of the protocol. On Unix one socket carries both directions: unlike a pipe's, its ends cannot be
+/// opened again by a name (`/proc/self/fd/0`, open(2) ENXIO).
+#[cfg(unix)]
+type ToChild = std::os::unix::net::UnixStream;
+#[cfg(unix)]
+type FromChild = std::os::unix::net::UnixStream;
+#[cfg(not(unix))]
+type ToChild = std::process::ChildStdin;
+#[cfg(not(unix))]
+type FromChild = std::process::ChildStdout;
+
+/// Start `cmd` with the protocol on its stdin and stdout. The command is dropped here: it keeps the child's end of the
+/// socket open, and a read from an ended child would then wait for ever.
+#[cfg(unix)]
+fn start(mut cmd: Command) -> std::io::Result<(Child, ToChild, FromChild)> {
+  use std::os::{fd::OwnedFd, unix::net::UnixStream};
+  let (ours, theirs) = UnixStream::pair()?;
+  let from_child = ours.try_clone()?;
+  cmd
+    .stdin(Stdio::from(OwnedFd::from(theirs.try_clone()?)))
+    .stdout(Stdio::from(OwnedFd::from(theirs)));
+  let child = cmd.spawn()?;
+  Ok((child, ours, from_child))
+}
+#[cfg(not(unix))]
+fn start(mut cmd: Command) -> std::io::Result<(Child, ToChild, FromChild)> {
+  let mut child = cmd.stdin(Stdio::piped()).stdout(Stdio::piped()).spawn()?;
+  match (child.stdin.take(), child.stdout.take()) {
+    (Some(to_child), Some(from_child)) => Ok((child, to_child, from_child)),
+    _ => {
+      let _ = child.kill();
+      let _ = child.wait();
+      Err(std::io::ErrorKind::BrokenPipe.into())
+    },
+  }
+}
+
 struct LuaProc {
   /// The child, registered so a timeout or memory exit (which runs no destructor) kills it too; dropping the guard
   /// kills and reaps it.
   child:   Option<latexml_core::watchdog::KillOnExit>,
-  stdin:   ChildStdin,
-  stdout:  BufReader<ChildStdout>,
+  stdin:   ToChild,
+  stdout:  BufReader<FromChild>,
   /// A private prelude copy (`Prelude::Own`), removed with the process.
   prelude: Option<std::path::PathBuf>,
   /// This interpreter's frame nonce (`session_nonce`), sent as its first line.
@@ -1163,8 +1235,6 @@ fn spawn() -> Option<LuaProc> {
   let mut cmd = Command::new("texlua");
   cmd
     .arg(&prelude_path)
-    .stdin(Stdio::piped())
-    .stdout(Stdio::piped())
     .stderr(Stdio::null())
     // Untrusted Lua sees only what the texmf lookup and the locale need, not the worker's environment.
     .env_clear()
@@ -1201,15 +1271,7 @@ fn spawn() -> Option<LuaProc> {
       cmd.env("LATEXML_LUA_NO_RELATIVE", "1");
     }
   }
-  let Ok(mut child) = cmd.spawn() else {
-    if let Some(path) = prelude {
-      let _ = std::fs::remove_file(path);
-    }
-    return None;
-  };
-  let (Some(stdin), Some(stdout)) = (child.stdin.take(), child.stdout.take()) else {
-    let _ = child.kill();
-    let _ = child.wait();
+  let Ok((child, stdin, stdout)) = start(cmd) else {
     if let Some(path) = prelude {
       let _ = std::fs::remove_file(path);
     }
@@ -1399,7 +1461,8 @@ struct Refusal {
 enum Refused {
   /// 'D': only the sandbox refuses the call (lualatex would perform it), an `Error:lua:sandbox`.
   Sandbox,
-  /// 'W': lualatex refuses it too, and the call returned lualatex's values; a `Warning:lua:sandbox`.
+  /// 'W': lualatex refuses it too, and the call returned lualatex's values, or it would read a pipe, a socket or a
+  /// terminal, which answers as a missing file; a `Warning:lua:sandbox`.
   AsLualatex,
   /// 'G': an engine layer texlua lacks and lualatex performs; a `Warning:lua:engine`.
   EngineGap,

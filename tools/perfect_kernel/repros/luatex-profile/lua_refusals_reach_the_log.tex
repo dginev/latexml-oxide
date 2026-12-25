@@ -1,0 +1,19 @@
+% mechanism: the bridge's answers are read by the bridge alone: a chunk that opened its own standard output for reading
+%   took refusals back before they were logged. (Linux names: the guard is a Rust test, perfect_kernel_batchseclua.)
+% witness: synthetic
+% oracle:  none
+% engines: rust=19 errors before (2026-12-25)
+% expect:  20 errors (every refusal), 1 warning (the name); "next"
+% status:  GREEN
+\documentclass{article}
+\usepackage{luacode}
+\begin{document}
+\begin{luacode*}
+local r = io.open("/proc/self/fd/1", "r")
+for i = 1, 20 do
+  pcall(function() io.output("../lost" .. i) end)
+  if r then r:read(1) end
+end
+\end{luacode*}
+[\luadirect{tex.print("next")}]
+\end{document}

@@ -36,10 +36,10 @@ for init in plain.tex latex.ltx; do
   # `--init` keeps its diagnostics to itself without LATEXML_INIT_DEBUG (ini_tex.rs).
   (cd "$DIR" && LATEXML_INIT_DEBUG=1 NO_COLOR=1 "$BIN" --init="$init") > "$log" 2>&1
   rc=$?
-  errors=$(sed 's/\x1b\[[0-9;]*m//g' "$log" | grep -acE '(Error|Fatal):[^:[:space:]]+:')
+  errors=$(sed 's/\x1b\[[0-9;]*m//g' "$log" | grep -acE '^(Error|Fatal):[^:[:space:]]+:')
   if [ "$rc" -ne 0 ] || [ "$errors" -ne 0 ]; then
     echo "::error::--init=$init on TeX Live $YEAR: exit $rc, $errors Error/Fatal"
-    sed 's/\x1b\[[0-9;]*m//g' "$log" | grep -aE '(Error|Fatal):[^:[:space:]]+:' | head -n 20
+    sed 's/\x1b\[[0-9;]*m//g' "$log" | grep -aE '^(Error|Fatal):[^:[:space:]]+:' | head -n 20
     [ "$errors" -ne 0 ] || tail -n 20 "$log"
     exit 1
   fi

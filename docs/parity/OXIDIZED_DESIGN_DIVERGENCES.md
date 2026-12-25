@@ -22587,8 +22587,10 @@ relative path with no `..` part and no dotfile), decided by the prelude on every
 `kpse.out_name_ok` (which follows the host's `texmf.cnf` and checks only the last component), and refused through any
 existing symbolic-link component (`lfs.symlinkattributes`), checked on the name the system opens (on Unix a name
 holding `\` is refused, `\` being a filename character there; on Windows `\` separates, and a `:`, a `\\?\`/`\\.\`
-prefix and a component ending in a dot or a space are refused); reads stay open (`openin_any=a`); chunks load as text
-only. A call lualatex refuses too answers as lualatex `-no-shell-escape` does (TL 2025, LuaHBTeX 1.22, measured;
+prefix and a component ending in a dot or a space are refused); reads stay open (`openin_any=a`) for files and
+directories: any other thing a name leads to (a terminal, a pipe, a socket, a device; `/dev/null` excepted) answers as a
+missing file with a `Warning:lua:sandbox`, confined `Error:refused_file` (`in_name_ok`, SECR; on Unix the bridge itself speaks over a socket pair); chunks
+load as text only. A call lualatex refuses too answers as lualatex `-no-shell-escape` does (TL 2025, LuaHBTeX 1.22, measured;
 `shell_escape=f` is also what `\pdfshellescape` and `status.shell_escape`, 0, report, so restricted mode's
 `os.execute()` = 2 would invite a whitelisted call that could not run): `os.execute(cmd)`, `os.exec`, `os.spawn` return
 `nil, "All command execution disabled."`, `io.popen` and `os.kpsepopen` `nil, "all command execution is disabled"`,

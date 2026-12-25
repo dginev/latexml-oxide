@@ -4,7 +4,10 @@ use std::{
 
 use rustc_hash::FxHashSet;
 
-use crate::common::arena::SymHashMap;
+use crate::{
+  common::arena::SymHashMap,
+  util::logger::{name_text, stage_text},
+};
 
 #[derive(Debug, Clone, Default)]
 pub struct LogState {
@@ -993,7 +996,7 @@ fn status_message(fatals: usize) -> String {
   let mut undef_keys: Vec<String> = report
     .undefined
     .keys()
-    .map(|k| crate::common::arena::to_string(*k))
+    .map(|k| name_text(&crate::common::arena::to_string(*k)).into_owned())
     .collect();
   undef_keys.sort_unstable();
   if !undef_keys.is_empty() {
@@ -1007,7 +1010,7 @@ fn status_message(fatals: usize) -> String {
   let mut miss_keys: Vec<String> = report
     .missing
     .keys()
-    .map(|k| crate::common::arena::to_string(*k))
+    .map(|k| name_text(&crate::common::arena::to_string(*k)).into_owned())
     .collect();
   miss_keys.sort_unstable();
   if !miss_keys.is_empty() {
@@ -1432,63 +1435,58 @@ pub fn location_line() -> String {
     .unwrap_or_default()
 }
 
+/// A record's message as Perl's `generateMessage` lays it out (Common/Error.pm:598-665): the first line, the location,
+/// the message's further lines, the details, each on a TAB line, then the source line that raised it. A place the message
+/// names itself after its first line (`\tat <file>`, a script binding's) stays before the location.
+pub fn message_with_details(
+  message: &str,
+  location: &str,
+  details: &[String],
+  source: (&str, u32, u32),
+) -> String {
+  let message = message.trim_start_matches('\n');
+  let mut head = message.find('\n').unwrap_or(message.len());
+  while message[head..].starts_with("\n\tat ") {
+    head = message[head + 1..]
+      .find('\n')
+      .map_or(message.len(), |end| head + 1 + end);
+  }
+  let (first, further) = (&message[..head], message[head..].trim_start_matches('\n'));
+  let (file, line, column) = source;
+  let mut laid_out = format!("{first}\n{location}");
+  for text in std::iter::once(further).chain(details.iter().map(String::as_str)) {
+    laid_out.push('\n');
+    laid_out.push_str(text);
+  }
+  laid_out.push_str(&format!("\n\tIn {file}:{line}:{column}"));
+  crate::util::logger::record_text(&laid_out)
+}
+
+/// [`message_with_details`] of a message and up to two details at the gullet's location (`$location` names another).
 #[macro_export]
 macro_rules! generate_message {
-  ($message:expr_2021) => {
-    format!(
-      "{}{}\n\tIn {}:{}:{}\n",
-      $message,
-      $crate::common::error::location_line(),
-      file!(),
-      line!(),
-      column!()
-    )
-  };
-  ($message:expr_2021, $detail:expr_2021) => {
-    format!(
-      "{}{}\n\t{}\n\tIn {}:{}:{}\n",
-      $message,
-      $crate::common::error::location_line(),
-      $detail,
-      file!(),
-      line!(),
-      column!()
+  ($message:expr_2021 $(, $detail:expr_2021)?) => {
+    $crate::common::error::message_with_details(
+      &format!("{}", $message),
+      &$crate::common::error::location_line(),
+      &[$(format!("{}", $detail))?],
+      (file!(), line!(), column!()),
     )
   };
   ($message:expr_2021, $detail:expr_2021, $detail2:expr_2021) => {
-    format!(
-      "{}{}\n\t{}\n\t{}\n\tIn {}:{}:{}\n",
-      $message,
-      $crate::common::error::location_line(),
-      $detail,
-      $detail2,
-      file!(),
-      line!(),
-      column!()
-    )
-  };
-  ($message:expr_2021, $detail:expr_2021, $detail2:expr_2021) => {
-    format!(
-      "{}{}\n\t{}\n\t{}\n\tIn {}:{}:{}\n",
-      $message,
-      $crate::common::error::location_line(),
-      $detail,
-      $detail2,
-      file!(),
-      line!(),
-      column!()
+    $crate::common::error::message_with_details(
+      &format!("{}", $message),
+      &$crate::common::error::location_line(),
+      &[format!("{}", $detail), format!("{}", $detail2)],
+      (file!(), line!(), column!()),
     )
   };
   ($message:expr_2021, $detail:expr_2021, $detail2:expr_2021, $location:expr_2021) => {
-    format!(
-      "{}\n\t{}\n\t{}\n\t{}\n\tIn {}:{}:{}\n",
-      $message,
-      $location,
-      $detail,
-      $detail2,
-      file!(),
-      line!(),
-      column!()
+    $crate::common::error::message_with_details(
+      &format!("{}", $message),
+      &format!("\n\t{}", $location),
+      &[format!("{}", $detail), format!("{}", $detail2)],
+      (file!(), line!(), column!()),
     )
   };
 }
@@ -1508,7 +1506,7 @@ macro_rules! Note {
       && $crate::util::logger::stderr_shows_info()
     {
       // (on a fresh line, as Perl's `_freshline`: not glued to a progress note's ` )`)
-      $crate::util::logger::stderr_fresh_line(&format!("{msg}\n"));
+      $crate::util::logger::note_to_stderr(&msg.to_string());
     }
   }};
 }
@@ -1535,7 +1533,7 @@ macro_rules! NoteSTDERR {
       let msg = $input;
       // A binding's message lands inside its `(Loading …` note, as a logged line does (#945).
       $crate::common::error::print_deferred_notes();
-      $crate::util::logger::stderr_fresh_line(&format!("{msg}\n"));
+      $crate::util::logger::note_to_stderr(&msg.to_string());
     }
   };
 }
@@ -1886,7 +1884,7 @@ pub fn note_progress(stuff: &str) {
   if SILENCE_PROGRESS_NOTES.get() {
     return;
   }
-  info!(target: "note", "{}", stuff);
+  info!(target: "note", "{}", name_text(stuff));
 }
 
 // TODO: Rethink this reporting
@@ -1895,7 +1893,7 @@ pub fn note_progress_detailed(stuff: &str) {
   if SILENCE_PROGRESS_NOTES.get() {
     return;
   }
-  debug!(target: "note", "{}", stuff);
+  debug!(target: "note", "{}", name_text(stuff));
 }
 
 /// Open a named progress stage, logging `(stage...`.
@@ -1912,7 +1910,7 @@ pub fn note_begin(stage: &str) {
   }
   // $state->assignMapping('NOTE_TIMERS', $stage, [Time::HiRes::gettimeofday]);
   use log::info;
-  info!(target: "note", "\n({}...", stage);
+  info!(target: "note", "\n({}...", stage_text(stage));
 }
 
 /// Close the progress stage opened by [`note_begin`], logging the matching `)`.
@@ -2007,7 +2005,7 @@ pub fn print_deferred_notes() {
     })
     .collect();
   for stage in pending {
-    log::info!(target: "note", "\n({}...", stage);
+    log::info!(target: "note", "\n({}...", stage_text(&stage));
   }
 }
 

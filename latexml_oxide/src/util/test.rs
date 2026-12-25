@@ -600,24 +600,21 @@ macro_rules! tex_tests {
 // boilerplate previously lived as per-test-file copies — a drift hazard for
 // the project's #1 signal-integrity rule (robust error-log counting).
 
-/// Count inline `Error:<category>:` markers (parity_check.sh's lax pattern, see
-/// feedback_strict_vs_lax_error_grep.md). Errors are emitted INLINE within
-/// `(Building...Error:..)` envelopes, not at line starts. The category is anything up
-/// to the next `:` — `missing_file`, `I/O`, `<char>` count too (WISDOM 85; a
-/// lowercase-letters category missed them).
-pub fn error_count(log: &str) -> usize {
-  log
-    .match_indices("Error:")
-    .filter(|(i, _)| {
-      let tail = &log.as_bytes()[*i + 6..];
-      let n_class = tail
-        .iter()
-        .take_while(|b| **b != b':' && !b.is_ascii_whitespace())
-        .count();
-      n_class > 0 && tail.get(n_class) == Some(&b':')
-    })
-    .count()
+/// The lines of `log` that are records of `class` (`Error`, `Fatal`, …): `<class>:<category>:` at the line's start,
+/// where a message's own text never stands so (`util::logger::note_text`, `record_text`). The category is anything up
+/// to the next `:` — `missing_file`, `I/O`, `<char>` count too (WISDOM 85).
+pub fn records<'l>(log: &'l str, class: &str) -> impl Iterator<Item = &'l str> {
+  let class = format!("{class}:");
+  log.lines().filter(move |line| {
+    line
+      .strip_prefix(class.as_str())
+      .and_then(|rest| rest.split_once(':'))
+      .is_some_and(|(category, _)| !category.is_empty() && !category.contains(char::is_whitespace))
+  })
 }
+
+/// Count of a log's `Error:<category>:` records ([`records`]).
+pub fn error_count(log: &str) -> usize { records(log, "Error").count() }
 
 /// The first `<tag …>…</tag>` (or self-closing `<tag …/>`) element of `xml`
 /// whose start tag contains every fragment in `attrs` (e.g. `key="smith2020"`),
@@ -1766,24 +1763,12 @@ const RELEASE_NOTICES: &[&str] = &[
   "Package babel Warning: Redirecting to non-standard 'ldf' name.",
 ];
 
-/// Count of lines carrying a `Warning:<category>:` diagnostic anywhere in the line (WISDOM 85: a diagnostic can
-/// follow other output on the same line), whatever its category spells. A package's notice about itself
-/// ([`RELEASE_NOTICES`]) follows the installed TeX Live, not the document, so it is not counted: a guard's count then
-/// holds on every TeX Live (portable tests, DG 2026-11-13).
+/// Count of a log's `Warning:<category>:` records ([`records`]). A package's notice about itself ([`RELEASE_NOTICES`])
+/// follows the installed TeX Live, not the document, so it is not counted: a guard's count then holds on every TeX Live
+/// (portable tests, DG 2026-11-13).
 pub fn warning_count(log: &str) -> usize {
-  log
-    .lines()
+  records(log, "Warning")
     .filter(|line| !RELEASE_NOTICES.iter().any(|notice| line.contains(notice)))
-    .filter(|line| {
-      line.match_indices("Warning:").any(|(i, _)| {
-        let tail = &line.as_bytes()[i + 8..];
-        let n_class = tail
-          .iter()
-          .take_while(|b| **b != b':' && !b.is_ascii_whitespace())
-          .count();
-        n_class > 0 && tail.get(n_class) == Some(&b':')
-      })
-    })
     .count()
 }
 

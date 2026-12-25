@@ -62,19 +62,7 @@ fn convert_preloaded(
         "{source}: {errors} errors (force_rss_yield={force_rss_yield}):\n{}",
         r.log
       );
-      // Inline `Warning:<class>:` markers, as `error_count` counts errors.
-      let warnings = r
-        .log
-        .match_indices("Warning:")
-        .filter(|(i, _)| {
-          let tail = &r.log.as_bytes()[*i + 8..];
-          let n_class = tail
-            .iter()
-            .take_while(|b| b.is_ascii_alphabetic() || **b == b'_')
-            .count();
-          n_class > 0 && tail.get(n_class) == Some(&b':')
-        })
-        .count();
+      let warnings = latexml::util::test::warning_count(&r.log);
       let out = (
         r.result.expect("conversion produced XML"),
         latexml_core::stomach::fragment_yield_count(),

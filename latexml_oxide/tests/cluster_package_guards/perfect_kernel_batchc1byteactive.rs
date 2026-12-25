@@ -101,7 +101,7 @@ fn renewcommand_names_an_active_characters_control_symbol() {
   let (log, xml, ()) = convert!("renewcommand_names_an_active_characters_control_symbol");
   assert_eq!((error_count(&log), warning_count(&log)), (1, 0), "{log}");
   assert!(
-    log.contains("Error:latex:undefined Command \u{8e} undefined"),
+    log.contains("Error:latex:undefined Command ^^8e undefined"),
     "{log}"
   );
   assert_element(

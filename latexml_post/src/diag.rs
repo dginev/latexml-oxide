@@ -57,7 +57,7 @@ macro_rules! Note {
     // `$VERBOSITY >= 0`), NOT `max_level` — under `--quiet` the log-file floor
     // holds `max_level` at `Info`, but the console note must stay silent (#763).
     if latexml_core::util::logger::stderr_shows_info() {
-      eprintln!("{}", $input);
+      latexml_core::util::logger::note_to_stderr(&format!("{}", $input));
     }
   }};
 }

@@ -290,3 +290,41 @@ fn a_document_lost_late_is_one_fatal_in_the_workers_result() {
     );
   }
 }
+
+/// The worker's `cortex.log` holds a document's messages laid out as the CLI's log does: no line of theirs is a record
+/// or a `Status:` line (CorTeX takes the last one, and any `Fatal:invalid:` line, as the paper's state). Base: both
+/// stood at the line's start.
+#[test]
+fn the_workers_log_tells_messages_from_records() {
+  let dir = tempfile::tempdir().unwrap();
+  let input = dir.path().join("paper.zip");
+  let output = dir.path().join("result.zip");
+  let tex = "\\documentclass{article}\n\\begin{document}\n\\typeout{Fatal:invalid:doc x^^JStatus:conversion:3}\n\
+             \\errmessage{one^^JFatal:doc:y z}\nText.\n\\end{document}\n";
+  write_zip(&input, &[("main.tex", tex)]);
+  let run = Command::new(env!("CARGO_BIN_EXE_cortex_worker"))
+    .args(["--standalone", "--input"])
+    .arg(&input)
+    .arg("--output")
+    .arg(&output)
+    .output()
+    .unwrap();
+  assert!(run.status.success());
+  let log = zip_member(&output, "cortex.log");
+  let states: Vec<&str> = log
+    .lines()
+    .filter(|line| !line.starts_with("Info:"))
+    .filter(|line| {
+      ["Fatal:", "Error:", "Status:"]
+        .iter()
+        .any(|word| line.contains(word))
+    })
+    .collect();
+  assert_eq!(states, [
+    " Fatal:invalid:doc x",
+    " Status:conversion:3",
+    "Error:errmessage:\\errmessage one",
+    "\tFatal:doc:y z",
+    "Status:conversion:2",
+  ]);
+}

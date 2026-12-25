@@ -1,0 +1,15 @@
+% mechanism: `\show`, `\showthe`, `\showtokens` print a value that holds line ends (tex_debugging.rs, etex.rs).
+% witness: 0806.3331 (SolarPhysics.cls:1882 `\write\@endnotes{\meaning\next}`), the shape
+% oracle:  pdflatex 3 stops of \show (no error of the document)
+% engines: rust=3 Fatal lines before (2026-12-25) perl=the same for \show (Note)
+% expect:  0 errors, 0 warnings, 0 fatals
+% status:  GREEN
+% row: fatals 0
+\documentclass{article}
+\begin{document}
+\newlinechar=`\^^J
+\def\x{a^^JFatal:doc:meaning x}\show\x
+\toks0{b^^JFatal:doc:showthe x}\showthe\toks0
+\showtokens{c^^JFatal:doc:showtokens x}
+Body.
+\end{document}

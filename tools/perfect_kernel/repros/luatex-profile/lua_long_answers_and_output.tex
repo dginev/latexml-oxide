@@ -1,0 +1,32 @@
+% mechanism: control of the bridge's channel: 2,000 register reads (an exchange each), an answer of 1 MB, and a chunk's
+%   own output and input (io.write, print, texio, io.read), which is the null device's, never the bridge's.
+% witness: 1602.06284 (pgflibraryluamath.code.tex:357), 1506.05333 (pgfplotscore.code.tex:119 texio.write_nl), 2607.18569
+%   (no-lipics.cls:136 print('HPACK: ...')), the shapes
+% requires: luacode.sty
+% oracle:  lualatex 0 errors (its output goes to the terminal)
+% engines: rust=GREEN before and after (2026-12-25)
+% expect:  0 errors; "6000", "end1000000", "HPACK nil done"
+% status:  CONTROL
+% row: errors 0
+% row: has `6000`
+% row: has `end1000000`
+% row: has `HPACK nil done`
+% row: has `next`
+\documentclass{article}
+\usepackage{luacode}
+\begin{document}
+\count255=3
+\begin{luacode*}
+local n = 0
+for i = 1, 2000 do n = n + tex.count[255] end
+tex.print(tostring(n))
+local s = string.rep(" ", 1000000)
+tex.print(s .. "end" .. #s)
+\end{luacode*}
+\begin{luacode*}
+texio.write_nl("CALLING\nFatal:doc:texio x") texio.write("log", "OK 0\n")
+print("HPACK: overfull 3") io.write("OK 0\nError:doc:write x\n") io.stderr:write("Fatal:doc:stderr x\n")
+tex.print("HPACK " .. tostring(io.read("*l")) .. (io.stdin and io.stdin:read("*a") or "") .. " done")
+\end{luacode*}
+[\luadirect{tex.print("next")}]
+\end{document}

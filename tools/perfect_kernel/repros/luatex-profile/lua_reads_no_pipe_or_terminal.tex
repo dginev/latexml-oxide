@@ -1,0 +1,40 @@
+% mechanism: a chunk that opens a pipe or a terminal by name (/dev/stdin, /proc/self/fd/0) waited for input for ever, and the
+%   document was lost to the time limit; a chunk reads files and directories only, any other name answers as a missing
+%   file with a Warning. (Linux names: the guard is a Rust test, perfect_kernel_batchseclua.)
+% witness: synthetic
+% oracle:  none (lualatex reads its terminal)
+% engines: rust=Fatal:timeout:wallclock, no XML, before (2026-12-25)
+% expect:  0 errors, 12 warnings (the last one where stderr is a pipe); "none none | false false false nil nil nil | closed | next"
+% status:  GREEN
+\documentclass{article}
+\usepackage{luacode}
+\begin{document}
+\begin{luacode*}
+for _, name in ipairs({"/proc/self/fd/0", "/dev/stdin"}) do
+  local r = io.open(name, "r")
+  tex.sprint(r and "opened " or "none ")
+  if r then r:read(1) end
+end
+\end{luacode*}
+|
+\begin{luacode*}
+local function ok(f, ...) return tostring((pcall(f, ...))) .. " " end
+tex.sprint(tostring(loadfile("/dev/stdin") ~= nil) .. " ")
+tex.sprint(ok(dofile, "/proc/self/fd/0"), ok(io.lines, "/dev/fd/0"))
+tex.sprint(tostring((gzip.open("/proc/self/fd/0", "r"))) .. " ")
+tex.sprint(tostring((gzip.lines("/proc/self/fd/0"))) .. " " .. tostring((zip.open("/dev/stdin"))))
+pcall(io.input, "/dev/stdin")
+pcall(pdfe.open, "/dev/stdin")
+pcall(font.read_tfm, "/dev/stdin")
+package.path = "/dev/stdin"
+pcall(require, "anything")
+\end{luacode*}
+|
+\begin{luacode*}
+local parent = io.open("/proc/self/stat"):read("*a"):match("%) %a (%d+)")
+local f = io.open("/proc/" .. parent .. "/fd/2", "r")
+tex.print(f and "opened" or "closed")
+\end{luacode*}
+|
+\luadirect{tex.print("next")}
+\end{document}

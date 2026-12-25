@@ -836,9 +836,8 @@ fn stderr_share(log: &str) -> String {
   stderr_share_at(log, latexml_core::util::logger::stderr_admits)
 }
 
-/// [`stderr_share`] at the verbosity `admits`. A line that opens no record is either a progress note (an `Info`)
-/// or an unindented continuation of a multi-line message, which the log cannot tell apart: it is shown when either
-/// would be, so a shown record keeps every line (a note after it may show under `--quiet`).
+/// [`stderr_share`] at the verbosity `admits`. A line behind a TAB goes with the record
+/// before it; any other line that opens no record is a progress note, shown as an `Info` is, or after a shown record.
 fn stderr_share_at(log: &str, admits: impl Fn(log::Level) -> bool) -> String {
   use log::Level;
   let mut shown = String::with_capacity(log.len());

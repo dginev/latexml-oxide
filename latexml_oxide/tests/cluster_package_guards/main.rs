@@ -1247,6 +1247,7 @@ mod perfect_kernel_batchsbx419b;
 /// SEP1: the rehearsal binds a `\let` copy of `\and`, `\\`, `\thanks` or `\footnote` by its meaning, as the command it
 /// copies (`\let\nx\and` parts the names; OD #994).
 mod perfect_kernel_batchseclua;
+mod perfect_kernel_batchsecr;
 mod perfect_kernel_batchsep1;
 /// SETCOPY: a `\let` copy of a locked frontmatter setter taken before the refused redefinition is the setter as it
 /// stood then; OD #1078.

@@ -33,7 +33,9 @@ runtime-bindings section below.
   run in `texlua` under TeX's own defaults for untrusted input, set by the bridge's prelude before any document chunk:
   `shell_escape=f` (no program runs, no C module or network library loads) and `openout_any=p` (writes only to a
   relative path below the job directory, no `..`, no dotfile, no symbolic link on the way; on Unix no `\` in the
-  name). Every mode but a read mode is held to the write rule. A refused call never takes effect. A call lualatex
+  name). Every mode but a read mode is held to the write rule. A read opens files and directories only: a terminal, a
+  pipe, a socket or a device other than the null device answers as a missing file, with a `Warning` (an `Error` in a
+  confined conversion, as every refusal there). A refused call never takes effect. A call lualatex
   refuses too returns what lualatex `-no-shell-escape` returns (`os.execute("…")`: `nil, "All command execution
   disabled."`; `io.popen`: `nil, "all command execution is disabled"`; a forbidden `io.open` write: `nil`;
   `os.execute()`: 0, no shell) and is a `Warning`; one only the sandbox refuses (lualatex would perform it) is an
@@ -44,7 +46,7 @@ runtime-bindings section below.
   basis: the checks use functions held before any document code runs, and the bridge accepts only frames carrying a
   nonce the interpreter read before any other code loaded, so a refusal record cannot be forged and a chunk's
   `print`/`io.write`/`texio.write` reach the null device; but a chunk can suppress its OWN record (exhausting its C
-  stack just before the record is written, or reading its own pipe through `/proc/self/fd`), so the record is
+  stack just before the record is written), so the record is
   evidence, not a guarantee — the guarantee is that the call was refused. A chunk lists at most 20 refusals of each
   severity, the rest in one summary per severity. An interpreter that ends or sends anything but a frame mid-chunk is
   an `Error` (its output is lost); the next chunk starts a fresh one, up to 3 times per conversion. Each conversion

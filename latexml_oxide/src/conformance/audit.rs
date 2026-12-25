@@ -66,21 +66,10 @@ pub struct Diagnostics {
 
 impl Diagnostics {
   fn of(log: &str) -> Self {
-    // Inline `Warning:<class>:` markers, as `error_count` counts errors.
-    let warnings = log
-      .match_indices("Warning:")
-      .filter(|(i, _)| {
-        let tail = &log.as_bytes()[*i + 8..];
-        let n = tail
-          .iter()
-          .take_while(|b| b.is_ascii_alphabetic() || **b == b'_')
-          .count();
-        n > 0 && tail.get(n) == Some(&b':')
-      })
-      .count();
+    let count = |class| crate::util::test::records(log, class).count();
     Diagnostics {
-      errors: crate::util::test::error_count(log) + log.matches("Fatal:").count(),
-      warnings,
+      errors:   count("Error") + count("Fatal"),
+      warnings: count("Warning"),
     }
   }
 }

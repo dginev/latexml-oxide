@@ -172,7 +172,10 @@ impl Server {
           .or_else(|| payload.downcast_ref::<String>().map(String::as_str))
           .unwrap_or("internal panic");
         self.invalidate_cache();
-        ConvertOutput::error(format!("Fatal:panic:caught {msg}"))
+        ConvertOutput::error(latexml_core::util::logger::record_line(
+          "Fatal:panic:caught",
+          msg,
+        ))
       },
     }
   }

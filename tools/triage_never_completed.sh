@@ -18,7 +18,7 @@ for id in $IDS; do
   rsskb=$(awk -F': ' '/Maximum resident set/{print $2}' "$log.time")
   rssgb=$(awk -v k="${rsskb:-0}" 'BEGIN{printf "%.1f", k/1048576}')
   if [ -f "$out" ]; then
-    st=$(unzip -p "$out" cortex.log 2>/dev/null | grep -oiE 'Status:conversion:[0-9]+' | tail -1)
+    st=$(unzip -p "$out" cortex.log 2>/dev/null | grep -oiE '^Status:conversion:[0-9]+' | tail -1)
     outc="${st:-zip_no_log}"
   else
     outc="NO_OUTPUT"

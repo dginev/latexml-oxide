@@ -93,11 +93,11 @@ pub(crate) fn skip_without_mwe(files: &[&str]) -> bool {
 }
 
 pub(crate) fn error_count(stderr: &str) -> usize {
-  // Any `Error:`/`Fatal:` diagnostic, anywhere in the line (WISDOM 85), whatever its
-  // category spells: `Error:I/O:` and `Error:<char>:` count too (a `[A-Za-z_]` category
-  // missed them).
-  let re = regex::Regex::new(r"(Error|Fatal):[^:\s]+:").unwrap();
-  stderr.lines().filter(|l| re.is_match(l)).count()
+  // Any `Error:`/`Fatal:` record (WISDOM 85), whatever its category spells.
+  ["Error", "Fatal"]
+    .iter()
+    .map(|class| latexml::util::test::records(stderr, class).count())
+    .sum()
 }
 
 const MEMOIR: &str = r"\documentclass{memoir}

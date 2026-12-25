@@ -184,7 +184,7 @@ fn until_miss_at_true_eof_fancyvrb_loop_is_abandoned() {
   assert_eq!(
     diagnostics,
     [
-      "Error:expected:Until: Missing argument Until:\r at end of input",
+      "Error:expected:Until: Missing argument Until:^^M at end of input",
       r"Error:expected:\par File ended while scanning use of \FancyVerbGetLine",
       "Error:expected:{} Missing argument {} at end of input",
       r"Error:errmessage:\errmessage FancyVerb Error:",
