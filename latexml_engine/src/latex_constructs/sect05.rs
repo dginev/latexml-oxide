@@ -1778,7 +1778,7 @@ pub(crate) fn load() -> Result<()> {
   DefMacro!("\\lx@maketitle@begin", "");
   DefMacro!(
     "\\lx@maketitle@body",
-    r"\lx@maketitle@begin\lx@maketitle@supersede\lx@author@tail\lx@date@legend\lx@store@defaults\lx@frontmatterhere\let\lx@frontmatter@fallback\relax\@startsection@hook\lx@deposit@maketitle\lx@text@before@title\lx@maketitle@twocolumn\lx@store@untypeset\global\let\thanks\relax\global\let\@maketitle\relax\global\let\@thanks\@empty\global\let\@author\@empty\global\let\@date\@empty\global\let\@title\@empty\lx@maketitle@clear@and\global\let\lx@maketitle@opts\relax\lx@maketitle@cleanup",
+    r"\lx@maketitle@begin\lx@maketitle@supersede\lx@author@tail\lx@date@legend\lx@store@defaults\lx@frontmatterhere\let\lx@frontmatter@fallback\relax\lx@startsection@hook\lx@deposit@maketitle\lx@text@before@title\lx@maketitle@twocolumn\lx@store@untypeset\global\let\thanks\relax\global\let\@maketitle\relax\global\let\@thanks\@empty\global\let\@author\@empty\global\let\@date\@empty\global\let\@title\@empty\lx@maketitle@clear@and\global\let\lx@maketitle@opts\relax\lx@maketitle@cleanup",
     locked => true
   );
   // article.cls's `\maketitle` ends by disabling itself and the setters
@@ -1806,7 +1806,7 @@ pub(crate) fn load() -> Result<()> {
     Ok(())
   });
   // In case \maketitle isn't used in the document, let's check for it.
-  AddToMacro!("\\@startsection@hook", "\\lx@frontmatter@fallback");
+  AddToMacro!("\\lx@startsection@hook", "\\lx@frontmatter@fallback");
   // in cases such as titlepage, the document end is the last fallback.
   let _ = push_value(
     "@at@end@document",
@@ -1904,7 +1904,7 @@ pub(crate) fn load() -> Result<()> {
       // dequeues it, `command_form` — sn-jnl's template `\abstract{…}` and the paper's, 2305.00493)
       let mut toks = Tokens!(
         T_CS!("\\par"),
-        T_CS!("\\g@addto@macro"), T_CS!("\\@startsection@hook"), T_CS!("\\maybe@end@abstract"),
+        T_CS!("\\g@addto@macro"), T_CS!("\\lx@startsection@hook"), T_CS!("\\maybe@end@abstract"),
         T_CS!("\\lx@begin@abstract"), T_OTHER!("[")).unlist();
       toks.extend(ExplodeText!("command_form=true"));
       toks.extend([
@@ -1917,14 +1917,14 @@ pub(crate) fn load() -> Result<()> {
       Tokens::new(toks)
     } else {
       // When \abstract is used without braces (e.g. \abstract ... \section{...}),
-      // add \maybe@end@abstract to \@startsection@hook so the abstract closes
+      // add \maybe@end@abstract to \lx@startsection@hook so the abstract closes
       // when the next sectioning command starts.
       // The brace-less form is the environment's bare begin code, which opens no TeX group
       // (article.cls:377-387: under `twocolumn` a `\section*`, else `\quotation`), so the `\endgroup` of
       // an enclosing group ends the abstract first, as for any bare `\X` (`\lx@abstract@bare@frame`).
       Tokens!(
         T_CS!("\\par"),
-        T_CS!("\\g@addto@macro"), T_CS!("\\@startsection@hook"), T_CS!("\\maybe@end@abstract"),
+        T_CS!("\\g@addto@macro"), T_CS!("\\lx@startsection@hook"), T_CS!("\\maybe@end@abstract"),
         T_CS!("\\lx@abstract@braceless"), T_CS!("\\lx@begin@abstract"), T_CS!("\\lx@abstract@bare@frame"))
     }
   },
@@ -1947,7 +1947,7 @@ pub(crate) fn load() -> Result<()> {
   // `\begin{abstract}` (`frontmatter_body_nested`), ends the abstract there (user
   // ruling 2026-10-18: "a \section inside an abstract should close/complete the abstract"; Perl errs `<ltx:section>
   // isn't allowed in <ltx:abstract>`, and ours kept it nested, schema-invalid): the abstract's terminal is read before
-  // the heading, which starts the body with the text after it, as for the brace-less form's `\@startsection@hook`. Not
+  // the heading, which starts the body with the text after it, as for the brace-less form's `\lx@startsection@hook`. Not
   // inside a replayed class code, whose `\section*{\abstractname}` is the class's own heading, discarded with the replay.
   // A `\begin{abstract}` so ended still owes its `\end{abstract}`: one missing at `\end{document}` is LaTeX's error
   // (sect02.rs `\lx@end@open@frontmatter`). Keywords end there alike: an environment's begin code called as a command
@@ -1999,13 +1999,13 @@ pub(crate) fn load() -> Result<()> {
     {
       // (read and cleared by the abstract this ends: `\lx@add@frontmatter@until`)
       assign_value("lx_abstract_ended_late", "bibliography", Some(Scope::Global));
-      unread(Tokens!(T_CS!("\\lx@heading@ends@frontmatter"), T_CS!("\\@startsection@hook")));
+      unread(Tokens!(T_CS!("\\lx@heading@ends@frontmatter"), T_CS!("\\lx@startsection@hook")));
     }
   });
   // Before a brace-less `\abstract`'s body: a class's refused begin code is not replayed for it
   // (`\lx@abstract@class@setters`, frontmatter_stores.rs). Without its end code it has no extent in TeX, and its
   // bindings would hold for the rest of the abstract: `\let\section\absection` (frontiersFPHY.cls:520) would disable
-  // the `\@startsection@hook` that ends the abstract, and the whole document went into it.
+  // the `\lx@startsection@hook` that ends the abstract, and the whole document went into it.
   DefPrimitive!("\\lx@abstract@braceless", {
     assign_value("lx_abstract_braceless", true, Some(Scope::Global));
   });
@@ -3743,7 +3743,7 @@ fn replay_dropped_class_code(
   // In a group whose kernel frontmatter is inert (`\lx@replay@inert`: a body that calls a saved kernel `\author`,
   // authoraftertitle.sty:11-15 `\let\Originalauthor\author`, would add every author twice), notes, marks and labels
   // gobbled, and the footnote and equation counters as they were. The frontmatter fallback a sectioning command runs
-  // (`\@startsection@hook`) is inert too: paper.cls:624's `\def\abstract{\small\subsubsection*{\abstractname}}`, replayed
+  // (`\lx@startsection@hook`) is inert too: paper.cls:624's `\def\abstract{\small\subsubsection*{\abstractname}}`, replayed
   // for jheppub's one-argument `\abstract{…}` in the preamble, emitted the title and authors there, where they were
   // lost, and disabled the document's `\maketitle` (2012.12760, 2207.06852: the rawclasses lever).
   let mut replay = mouth::tokenize_internal(

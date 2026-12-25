@@ -527,7 +527,7 @@ LoadDefinitions!({
     }
     Ok(Tokens::new(vec![
       T_CS!("\\g@addto@macro"),
-      T_CS!("\\@startsection@hook"),
+      T_CS!("\\lx@startsection@hook"),
       T_CS!("\\maybe@end@keywords"),
       T_CS!("\\lx@begin@keywords"),
     ]))
@@ -542,7 +542,7 @@ LoadDefinitions!({
     }
     Ok(Tokens::new(vec![
       T_CS!("\\g@addto@macro"),
-      T_CS!("\\@startsection@hook"),
+      T_CS!("\\lx@startsection@hook"),
       T_CS!("\\maybe@end@keywords"),
       T_CS!("\\lx@begin@keywords"),
     ]))

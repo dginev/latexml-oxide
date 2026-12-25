@@ -840,7 +840,7 @@ pub(in crate::base_utilities) fn load() -> Result<()> {
   // Same, but put it at the beginning of document, but after any ltx:resources
   DefConstructor!("\\lx@frontmatter@fallback", sub[document,_args] {
     // The fallback flushes queued frontmatter when there is no \maketitle (triggered
-    // by the first \section via \@startsection@hook, or at document end). Perl (post
+    // by the first \section via \lx@startsection@hook, or at document end). Perl (post
     // PR#2767 Frontmatter API) always inserts it at the document TOP (after
     // ltx:resource), and so do we — in BOTH branches. The ABSTRACT-ONLY case (exactly
     // the one `insert_frontmatter` defers, see its "defer until abstract's document
@@ -921,7 +921,7 @@ pub(in crate::base_utilities) fn load() -> Result<()> {
     flushed?;
     assign_value("frontmatter_deferred", true, Some(Scope::Global));
   },
-  // An internal hook (`\@startsection@hook`, the end-document hook): nothing of it belongs in a
+  // An internal hook (`\lx@startsection@hook`, the end-document hook): nothing of it belongs in a
   // reverted `tex=` (a math left open to `\end{document}` reverts through it).
   reversion => "");
 

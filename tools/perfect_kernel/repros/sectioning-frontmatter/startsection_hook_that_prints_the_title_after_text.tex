@@ -1,0 +1,21 @@
+% A class whose `\@startsection@hook` prints the title once: text before the first heading stays before it, as the public
+% hook runs before the kernel's own fallback.
+% witness: synthetic (the review of the private hook; AASTeX's and REVTeX's hooks are of this kind)
+% oracle: pdflatex 0 errors, prints "Lead text.", then the title and the heading
+% engines: pdflatex
+% row: errors 0
+% row: count 1 `ltx_titlepage_before`
+% row: has `Lead text.`
+\begin{filecontents*}[overwrite]{hooktitle.sty}
+\ProvidesPackage{hooktitle}
+\def\@startsection@hook{\global\let\@startsection@hook\@empty\maketitle}
+\let\ht@startsection\@startsection
+\def\@startsection{\@startsection@hook\ht@startsection}
+\end{filecontents*}
+\documentclass{article}
+\usepackage{hooktitle}
+\title{Hooked Title}\author{A. Author}\date{May 1}
+\begin{document}
+Lead text.
+\section{One} Body.
+\end{document}

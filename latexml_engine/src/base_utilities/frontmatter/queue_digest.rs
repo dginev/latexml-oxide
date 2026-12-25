@@ -1437,7 +1437,7 @@ pub(in crate::base_utilities) fn takes_accumulate(options: &mut TagAttrs) -> boo
 }
 
 /// Seal the frontmatter digested so far: called where the document body begins — a sectioning unit
-/// (`\@@numbered@section`, `\@@unnumbered@section`, digested after `\@startsection@hook`'s flush) or a
+/// (`\@@numbered@section`, `\@@unnumbered@section`, digested after `\lx@startsection@hook`'s flush) or a
 /// `thebibliography`. A replaceable entry (a title, date, abstract, keywords) or the author list digested before then is
 /// the paper's; a later one under the same name is a supplement's, which `\lx@add@frontmatter@now` drops (with the
 /// annotations its flush attaches to it) and `\lx@add@frontmatter@until` keeps in place as body text (user ruling

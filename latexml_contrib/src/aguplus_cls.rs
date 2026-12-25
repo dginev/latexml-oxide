@@ -43,11 +43,11 @@ LoadDefinitions!({
   // placed with the author it spells, else the only author, else the block (`\lx@add@contact@placed`). They are
   // gathered as the class gathers them, `\authoraddr` being given before `\author` too (0811.3118), and handed on
   // where the authors are queued and the frontmatter not yet made: at `\maketitle`, else at the first section (ahead
-  // of the kernel's frontmatter fallback on `\@startsection@hook`), else at the end of the document.
+  // of the kernel's frontmatter fallback on `\lx@startsection@hook`), else at the end of the document.
   RawTeX!(
     r"\let\lx@agu@authoraddrs\@empty
 \def\lx@agu@hand@authoraddrs{\lx@agu@authoraddrs\global\let\lx@agu@authoraddrs\@empty}
-\begingroup\toks0=\expandafter{\@startsection@hook}\xdef\@startsection@hook{\noexpand\lx@agu@hand@authoraddrs\the\toks0}\endgroup
+\begingroup\toks0=\expandafter{\lx@startsection@hook}\xdef\lx@startsection@hook{\noexpand\lx@agu@hand@authoraddrs\the\toks0}\endgroup
 \AtEndDocument{\lx@agu@hand@authoraddrs}"
   );
   AddToMacro!("\\lx@maketitle@begin", "\\lx@agu@hand@authoraddrs");

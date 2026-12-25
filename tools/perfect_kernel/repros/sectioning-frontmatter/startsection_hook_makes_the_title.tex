@@ -1,0 +1,32 @@
+% mechanism: AASTeX's \@startsection calls \@startsection@hook, which runs \maketitle once, and \maketitle disarms it.
+%   The kernel's work had that name too and \maketitle ran it: \maketitle called itself without end
+% witness: 2501.18580, 2601.04245 (knac.cls:1119, a Fatal each); 1312.0537, 2507.03171, 1304.4962, astro-ph0102371,
+%          astro-ph0601469, astro-ph0603093, 1401.1078
+% oracle:  pdflatex 0 errors: the title, the author, both sections, the entry under "Books"
+% engines: rust MAIN1590 Fatal:Timeout:PushbackLimit
+% status:  FIXED (STARTHOOK)
+% preload: ar5iv.sty
+% row: errors 0
+% row: count 1 `<title>A title</title>`
+% row: count 1 `<personname>`
+% row: has `>Two</title>`
+% row: has `More.`
+% row: count 1 `<bibitem key="a"`
+\documentclass{article}
+\makeatletter
+\def\@startsection@hook{\maketitle@trigger}
+\def\maketitle@trigger{\maketitle}
+\def\maketitle@disarm{\global\let\maketitle@trigger\relax\global\let\@startsection@hook\@empty}
+\def\maketitle{\par{\Large\@title}\par\@author\par\maketitle@disarm\global\let\maketitle\relax}
+\let\k@startsection\@startsection
+\def\@startsection{\@startsection@hook\k@startsection}
+\makeatother
+\begin{document}
+\title{A title}\author{An Author}
+\section{One} Words.
+\section{Two} More.
+\begin{thebibliography}{9}
+\section*{Books}
+\bibitem{a} A one.
+\end{thebibliography}
+\end{document}

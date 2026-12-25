@@ -1,0 +1,20 @@
+% mechanism: STARTHOOK, what \maketitle must keep running: a brace-less \abstract adds \maybe@end@abstract to \@startsection@hook when it is USED
+% (OmniBus's bare \keyword(s) alike). Left on the public name while \maketitle runs the private
+%   hook alone, the abstract runs on over the body: "Text one." goes into it with 0 errors (emulated).
+% shape of: 2007.03709, 2202.05904, 1601.07962 (named at those lines)
+% oracle:  pdflatex 0 errors: the abstract, the title, then "Text one." as the body's first paragraph
+% status:  CONTROL
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<p xml:id="p1.1">Text one.</p>`
+% row:     count 1 `<abstract`
+\documentclass{article}
+\begin{document}
+\title{A title}\author{An Author}
+\abstract Abs text.
+
+\maketitle
+Text one.
+\section{One} Words.
+\end{document}

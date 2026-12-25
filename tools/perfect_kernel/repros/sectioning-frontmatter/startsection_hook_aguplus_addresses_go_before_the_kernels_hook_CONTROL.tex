@@ -1,0 +1,18 @@
+% mechanism: STARTHOOK, a binding that PREPENDS to the hook: aguplus_cls.rs:50 hands the \authoraddr store on before the kernel's title-page fallback.
+%   Kept on the public name, which then runs after the private one, it comes too late: a second creator with an address and no name, no new message
+%   (emulated). It belongs at the head of the private hook. (rmaa_cls.rs:45 is written alike; emulated with 1301.7157's rmaa.cls it kept both abstracts.)
+% shape of: 1010.3998, 0811.3118 (\authoraddr; named at aguplus_cls.rs:41-46)
+% oracle:  aguplus.cls is in TeX Live, the AGU style it needs (agums.sty) is not, and the class stops there: run with --tex none
+% engines: rust (1 Error: the class's own, for the absent agums.sty)
+% requires: aguplus.cls
+% status:  CONTROL (green on MAIN1590)
+% preload: ar5iv.sty
+% row:     errors 1
+% row:     warnings 0
+% row:     count 1 `<creator`
+% row:     has `A. Author, Some Street`
+\documentclass[agums]{aguplus}
+\begin{document}
+\title{A title}\author{An Author}\affil{Univ}\authoraddr{A. Author, Some Street, a@b.org}
+\section{One} Words.
+\end{document}

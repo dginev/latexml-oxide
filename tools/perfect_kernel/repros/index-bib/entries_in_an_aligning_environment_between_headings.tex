@@ -1,0 +1,35 @@
+% `\bibitem`s set directly in `{flushleft}`, `{center}` or `{flushright}`, with a heading between them: the environment's
+% content is read once the bibliography in it is closed, which moves its heading (a Fatal before).
+% witness: synthetic (the review of the interrupted bibliographies; no such paper in 31,981 with `\bibitem`)
+% oracle: pdflatex 0 errors, prints the entries and headings in order, then "After text."
+% engines: pdflatex
+% row: errors 0
+% row: fatals 0
+% row: count 6 `<bibitem `
+% row: has `After text.`
+% row: lacks `_CaptureBlock_`
+\documentclass{article}
+\begin{document}
+\section{Intro} See \cite{a}, \cite{b}, \cite{c}, \cite{d}, \cite{e}, \cite{f}.
+\section*{References}
+\begin{flushleft}
+\bibitem[A1]{a} Alpha entry one.
+\subsection*{Papers}
+\bibitem[B2]{b} Beta entry two.
+\end{flushleft}
+\section*{Books}
+\begin{center}
+\bibitem[C3]{c} Gamma entry three.
+\subsection*{Old books}
+\bibitem[D4]{d} Delta entry four.
+\end{center}
+\section*{Theses}
+\begin{flushright}
+\bibitem[E5]{e} Epsilon entry five.
+
+\subsection*{Old theses}
+\bibitem[F6]{f} Zeta entry six.
+\end{flushright}
+
+After text.
+\end{document}

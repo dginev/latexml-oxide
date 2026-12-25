@@ -1,0 +1,18 @@
+% mechanism: STARTHOOK, a second place outside sect04/05/11 that adds to the hook at use: OmniBus's brace-less \keywords (omnibus_cls.rs:528, :543).
+%   If \maketitle no longer runs that addition, "Text one." and all up to the first section goes into the keywords with 0 errors (emulated).
+% shape of: 1601.07962 (bare \keywords)
+% oracle:  none in TeX (OmniBus stands for a class that is absent): run with --tex none
+% status:  CONTROL
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<p xml:id="p1.1">Text one.</p>`
+% row:     count 1 `<classification scheme="keywords"`
+\documentclass{OmniBus}
+\begin{document}
+\title{A title}\author{An Author}
+\keywords alpha, beta
+\maketitle
+Text one.
+\section{One} Words.
+\end{document}

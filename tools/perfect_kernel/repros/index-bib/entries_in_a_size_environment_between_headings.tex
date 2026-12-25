@@ -1,0 +1,27 @@
+% mechanism: a heading ends the open bibliography, whatever environment its entries stand in; the numbers run on
+% witness: 0910.4114 (a Fatal; the entries in {footnotesize} inside {thebibliography})
+% oracle:  pdflatex 0 errors: one list, [1] [2] [3], the headings between
+% engines: rust MAIN1590 1 Error:malformed:ltx:bibitem; Perl alike
+% status:  FIXED (STARTHOOK)
+% row: errors 0
+% row: count 3 `<bibitem `
+% row: has `Chapter 2</title> <biblist> <bibitem key="c"`
+% row: has `<tag>[3]</tag>`
+% row: count 1 `Chapter 1</title>`
+% row: count 1 `First Author, Title one.`
+% row: has `After the list.`
+\documentclass{article}
+\begin{document}
+\section{One}
+See \cite{a}, \cite{b} and \cite{c}.
+\begin{thebibliography}{9}
+\begin{footnotesize}
+\subsection*{Chapter 1}
+\bibitem{a} First Author, Title one.
+\bibitem{b} Second Author, Title two.
+\subsection*{Chapter 2}
+\bibitem{c} Third Author, Title three.
+\end{footnotesize}
+\end{thebibliography}
+After the list.
+\end{document}

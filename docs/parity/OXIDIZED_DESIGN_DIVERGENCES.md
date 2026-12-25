@@ -5502,7 +5502,7 @@ when the frontmatter is inserted at finalization; the constructor is idempotent
 (`close_element_if_open`, #202).
 **Why**: pdflatex treats the unclosed group as a warning; the content is typeset.
 A `\section` inside the open group ENDS the abstract as in the brace-less form:
-the braced branch arms `\@startsection@hook` too, and because a `{` group is a
+the braced branch arms `\lx@startsection@hook` too, and because a `{` group is a
 NESTED digest body (`tex_box.rs`'s `{` primitive; Perl nests the same way,
 TeX_Box.pool.ltxml:30-41) the hook's `\lx@end@abstract` arrives inside that
 nested body where the until-loop cannot see it — so the terminal primitive itself
@@ -10763,7 +10763,7 @@ kernel's `\maketitle` is inert in every replay (`\lx@replay@inert`, an empty mac
 `\ifx\maketitle\relax` reads as already run): cmmse2008.cls:146 `\newenvironment{abstract}{\maketitle\makeauthors…`
 placed the title and authors in the discarded output (0806.4576, title and 3 creators lost). (b) A brace-less
 `\abstract` is not replayed (`\lx@abstract@braceless`): without its end code it has no extent, and frontiersFPHY's
-`\let\section\absection` disabled the `\@startsection@hook` that ends it, so the whole document went into it (an
+`\let\section\absection` disabled the `\lx@startsection@hook` that ends it, so the whole document went into it (an
 empty `<document/>`, 0 errors). (c) What a begin code binds in its own groups is not put back with the stores (a
 `\def\abstracthead{X}` its body prints); its `\gdef`s are (SolarPhysics.cls:909's `\gdef\@abstract`, 1209.2208).
 `tail_reads_ahead` steps over a `\def`-family definer: its target is no command the code runs. Guards
@@ -11194,7 +11194,7 @@ quote, quotation or verse) reports Perl's `Error:malformed:ltx:bibitem` with its
 (LaTeX: Lonely \item--perhaps a missing list environment); opening a bibliography", once per `\bibitem` (pdflatex's
 Lonely `\item`, latex.ltx:16041-16043; Perl reports the misplaced element instead), and the bibliography is still
 recovered. A sectioning command or `\maketitle` ends that bibliography at digestion (`\lx@bibliography@unlonely` on
-`\@startsection@hook`), dropping natbib's pending `\@bibstop`, as a bibliography's own setup now also does. Every
+`\lx@startsection@hook`), dropping natbib's pending `\@bibstop`, as a bibliography's own setup now also does. Every
 bibliography `\lx@mung@bibliography` opens (in the document body or another environment, out of an author's
 `{enumerate}`/`{itemize}`/`{description}`, or in a class's `\let` of `\thebibliography`) gives
 `\bibliography`/`\bibliographystyle` back right after its setup (Perl latex_constructs.pool.ltxml:3839-3840 leaves them
@@ -13601,10 +13601,9 @@ entries numbered through the list (`[1]`, `[2]`, `[3]` across them) — Perl err
 author's (`\begin{thebibliography}{99}\section*{References}`: pdflatex prints "References" twice, here once) or is
 empty (`prune_interrupted_bibliography`); with another heading (a "References" over topical `\section*`s,
 hep-th0109182) it stays, an empty bibliography over the groups, as the PDF heads them. Its labels move to the next
-one. Only the author's `{thebibliography}` is split (`lx_bibliography_author_env`): not a bibliography a `\bibitem`
-opened in another environment (a list's, a minipage's). A heading inside a group in the list (`{\small\subsection*{…}}`)
-is not split either: the group's end restores the bibliography state and the entries after it err as before (Perl's
-error, no regression). A continuation is entered by `\lx@bibitem`, so it undoes the entry redirection its setup armed
+one. Any open bibliography is split so, whatever environment holds its entries (`{footnotesize}`, 0910.4114; an
+`{enumerate}`, gr-qc0509039), also past the end of the heading's own group (`interrupted_bibliography.rs`); a heading in
+a box stays in the list (1607.01354), and a new `\begin{thebibliography}` numbers from 1. A continuation is entered by `\lx@bibitem`, so it undoes the entry redirection its setup armed
 as `\restoring@bibitem` would (an entry's `\\` and paragraphs stay its own, hep-th0109182 [17]); one whose heading the
 unit before it did not give (a `\paragraph` and text between entries) drops its own `\refname` title and TOC entry
 (`drop_own_bibliography_heading`), the list going on as pdflatex prints it. Ids are the one bibliography's: a
@@ -23232,7 +23231,7 @@ physics_commands_are_protected_in_an_edef, hyperref_leaves_refstepcounter_to_the
 **Rule.** The bibliography begins with its heading (article.cls:565-566 `\section*{\refname}`), so before
 `\begin{thebibliography}` opens its group (`begin_environment_by_macro`, latex_constructs/mod.rs) and in `\bibliography`
 (sect11.rs) `\lx@bibliography@ends@frontmatter` (sect05.rs) ends an abstract or keywords opened as a command, as a
-`\section` does (`\lx@heading@ends@frontmatter` and `\@startsection@hook`; the TOC alike, #753). A `\begin{abstract}`
+`\section` does (`\lx@heading@ends@frontmatter` and `\lx@startsection@hook`; the TOC alike, #753). A `\begin{abstract}`
 is left alone (`begun_environment`): elsarticle's program summary holds its own bibliography (2503.17910). An abstract
 opened as a command (`\abstract …`, `\abstract{` whose `}` never comes) that the bibliography or `\end{document}`
 (`\lx@end@open@frontmatter`, sect02.rs) closes, not a heading or `\endabstract`, keeps its first paragraph — the

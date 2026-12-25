@@ -5,7 +5,7 @@
 
 use latexml_core::binding::counter::dialect::{label_can_act, make_tags_for};
 
-use super::{bibcite_store, boxed_entries, *};
+use super::{bibcite_store, boxed_entries, interrupted_bibliography, *};
 use crate::text_box_args::text_box_properties;
 
 #[rustfmt::skip]
@@ -510,8 +510,9 @@ pub(crate) fn load() -> Result<()> {
         Let!("\\\\", "\\save@backbackslash");
       }
       // a heading inside it that no `\bibitem` followed (`\lx@bibliography@sectioned`) leaves nothing to continue: a
-      // later lonely `\bibitem` is reported and a later bibliography numbers afresh
-      assign_value("lx_bibliography_sectioned", false, Some(Scope::Global));
+      // later lonely `\bibitem` is reported and a later bibliography numbers afresh (the bare pair ends with no group)
+      interrupted_bibliography::end();
+      Digest!("\\@lx@inbibliographyfalse")?;
     },
     locked=>true);
   Let!("\\saved@endthebibliography", "\\endthebibliography");
@@ -574,6 +575,10 @@ pub(crate) fn load() -> Result<()> {
   });
 
   DefMacro!("\\par@in@bibliography", {
+    // (a paragraph after the heading that interrupted the bibliography is the unit's)
+    if bibliography_is_interrupted() {
+      return Ok(Tokens!(T_CS!("\\save@par")));
+    }
     skip_spaces()?;
     if let Some(tok) = read_token()? {
       // If next token is another \par, or a REAL \bibitem,
@@ -658,8 +663,16 @@ pub(crate) fn load() -> Result<()> {
   // Hack for abused bibliographies; see below
   DefMacro!(
     "\\bibitem",
-    r#"\if@lx@inbibliography\else\expandafter\lx@mung@bibliography\expandafter{\@currenvir}\fi\lx@bibitem@autoloads"#,
+    r#"\if@lx@inbibliography\lx@bibliography@resume\else\expandafter\lx@mung@bibliography\expandafter{\@currenvir}\fi\lx@bibitem@autoloads"#,
     locked=>true);
+  // (the heading was in a group of its own, which has ended: `\begin{small}…\section*{Books}\end{small}\bibitem`)
+  DefMacro!("\\lx@bibliography@resume", {
+    if bibliography_is_interrupted() {
+      mouth::tokenize_internal(r"\expandafter\lx@mung@bibliography\expandafter{\@currenvir}")
+    } else {
+      Tokens!()
+    }
+  });
   // latex.ltx:17745's, which a refused one is compared with (bibcite_store.rs `records_are_latex`)
   DefMacro!("\\lx@latex@bibitem", "\\@ifnextchar[\\@lbibitem\\@bibitem");
   // An autoload the `[label]` calls loads its package before the entry is read, where Perl's digestion of the label
@@ -847,9 +860,11 @@ pub(crate) fn load() -> Result<()> {
       }
     }
   });
-  AddToMacro!("\\@startsection@hook", "\\lx@bibliography@unlonely");
-  // A heading inside the author's `{thebibliography}` (`\section*{References}` under `\begin{thebibliography}`, mostly
-  // revtex4/4-1 papers; a topical `\section*`/`\subsection*` between groups of entries, hep-th0109182): pdflatex prints
+  AddToMacro!("\\lx@startsection@hook", "\\lx@bibliography@unlonely");
+  // A heading inside an open bibliography, whatever environment holds its entries (a `{footnotesize}` in
+  // `{thebibliography}`, 0910.4114; an author's list in aasms4, 2301.05139; an `{enumerate}`, gr-qc0509039;
+  // `\section*{References}` right after `\begin{thebibliography}`, mostly revtex4/4-1 papers; a topical
+  // `\section*`/`\subsection*` between groups of entries, hep-th0109182): pdflatex prints
   // it inside the list and the entries after it stay the list's; here the unit closes the bibliography
   // (`ltx:bibliography` auto-closes), so the bibliography state ends with it — the `\bibitem` after it opens the next
   // bibliography in that unit (`\lx@mung@bibliography`), which takes its heading (`absorb_bibliography_heading`) and the
@@ -858,9 +873,9 @@ pub(crate) fn load() -> Result<()> {
   // 2110.15342 (`\section*`), 2307.13534 (`\subsection*`), hep-th0109182; repro index-bib/heading_inside_thebibliography;
   // guards `perfect_kernel_batch68w::heading_inside_thebibliography_*`.
   DefPrimitive!("\\lx@bibliography@sectioned", {
-    if x_equals(&T_CS!("\\if@lx@inbibliography"), &T_CS!("\\iftrue")) && lookup_bool("lx_bibliography_author_env") {
+    if x_equals(&T_CS!("\\if@lx@inbibliography"), &T_CS!("\\iftrue")) && !bibliography_is_interrupted() {
       Digest!("\\@lx@inbibliographyfalse")?;
-      assign_value("lx_bibliography_sectioned", true, Some(Scope::Global));
+      interrupted_bibliography::interrupt();
       // A bibliography interrupted before its first entry (nothing digested in it yet, `holds_nothing_yet`, nor
       // `@bibitem` stepped; not itself a continuation) is the pruned one (`prune_interrupted_bibliography`): the
       // continuation takes its number (`begin_bibliography_clean`), so its entries are `bib.bibN`, as in the one
@@ -883,20 +898,28 @@ pub(crate) fn load() -> Result<()> {
       }
     }
   });
-  AddToMacro!("\\@startsection@hook", "\\lx@bibliography@sectioned");
+  AddToMacro!("\\lx@startsection@hook", "\\lx@bibliography@sectioned");
   // The bibliography a `\bibitem` opens out of an author's list, in the group standing for that list (below): an
   // `\item` there is that list's, on Perl's path, not one of the bibliography's own (hep-ph9804413's `{enumerate}` of
   // `\bibitem`s; repro index-bib/kernel_bibitem_list_items_stay).
   DefPrimitive!("\\lx@bibliography@from@list", {
     assign_value("lx_bibliography_from_list", true, None);
   });
+  DefPrimitive!("\\lx@bibliography@goes@on", { interrupted_bibliography::resume() });
   // This attempts to handle the case where folks put \bibitem's within an enumerate or such.
   // We try to close the list and open the bibliography
   DefMacro!("\\lx@mung@bibliography{}", sub[(env)] {
     let tag = env.to_string();
     let mut tokens = Vec::new();
+    let continued = bibliography_is_interrupted();
+    // A bibliography a heading interrupted goes on: what its environment needed was done when it was opened, and its end
+    // is that environment's (`\end{thebibliography}`, `\end{enumerate}`).
+    let goes_on = continued
+      && (lookup_bool("lx_bibliography_from_list")
+        || !matches!(tag.as_str(), "enumerate" | "itemize" | "description"));
+    let opened_in = if goes_on { "" } else { tag.as_str() };
     // If we're in some sort of list environment, maybe we can recover
-    if tag == "enumerate" || tag == "itemize" || tag == "description" {
+    if opened_in == "enumerate" || opened_in == "itemize" || opened_in == "description" {
       // Ending the list ends its group, with the definitions the author made in it, which TeX keeps until their own
       // `\end{<list>}` (2205.07302: a `\newcommand{\enquote}` in the `{description}`; RED repro
       // index-bib/bibitem_list_local_definition — the list's whole body is one captured whatsit).
@@ -915,10 +938,7 @@ pub(crate) fn load() -> Result<()> {
       ]);
     }
     // else ? it probably isn't going to work??
-    // …unless a heading inside it closed the bibliography (`\lx@bibliography@sectioned`): the environment is the kernel's,
-    // its end the author's own `\end{thebibliography}`.
-    else if tag == "thebibliography" && lookup_bool("lx_bibliography_sectioned") {
-    } else if tag == "thebibliography" {
+    else if opened_in == "thebibliography" {
       // (OXIDIZED_DESIGN_DIVERGENCES #484, KNOWN_PERL_ERRORS #569) In `{thebibliography}` with no bibliography open,
       // the class's own list stands in the kernel's:
       // `\let\thebibliography\bibreferences` (ajour, cjour, IEEE-Con-Sys-mag: 0711.2301, astro-ph0005341, 2310.12571;
@@ -933,7 +953,7 @@ pub(crate) fn load() -> Result<()> {
     // ending its list's frame), so what follows the environment follows the bibliography, as pdflatex prints it
     // (OXIDIZED_DESIGN_DIVERGENCES #484, KNOWN_PERL_ERRORS #569). The saved end is `\csname end<env>\endcsname`,
     // `\relax` for an environment with none (`{small}`).
-    else if !tag.is_empty() {
+    else if !opened_in.is_empty() {
       // saved once per environment, as its own marker says (`lx@mung@saved@<env>@done`): a second `\bibitem` that
       // opens a bibliography in the same one (after a `\section` closed the first) must not save the end it made,
       // which would call itself — nor may the saved end itself be the test, being `\relax` for an environment with
@@ -967,11 +987,13 @@ pub(crate) fn load() -> Result<()> {
     {
       tokens.extend(Explode!("list "));
     }
-    let continued = lookup_bool("lx_bibliography_sectioned");
     if continued {
       tokens.extend(Explode!("continued"));
     }
     tokens.push(T_END!());
+    if continued {
+      tokens.push(T_CS!("\\lx@bibliography@goes@on"));
+    }
     tokens.push(T_CS!("\\lx@kernel@thebibliography"));
     // The continuation is entered by `\lx@bibitem`, not by the `\bibitem` its setup armed (`setup_pseudo_bibitem`):
     // what that `\restoring@bibitem` undoes is undone here, or every later blank line or `\\` in an entry would open
@@ -996,7 +1018,7 @@ pub(crate) fn load() -> Result<()> {
     // `\bibitem@fin` stop (natbib.sty:1080) — is not done (`lx_bibliography_no_list_end`). Guards
     // `perfect_kernel_batch64ze::natbib_lonely_entries_spend_no_stop`,
     // `perfect_kernel_batch64ze::natbib_lonely_entry_closed_by_its_environment_spends_no_stop`.
-    if tag != "thebibliography" {
+    if tag != "thebibliography" && !continued {
       tokens.push(T_CS!("\\lx@bibliography@nolistend"));
     }
     Ok(Tokens::new(tokens))
@@ -3224,7 +3246,7 @@ fn holds_nothing_yet() -> bool {
 }
 
 /// Digested material that puts nothing in the document: white space, an empty box, a whatsit with no argument and no
-/// body (the frontmatter fallback a heading digests before its `\@startsection@hook`, an entry opened with nothing in it)
+/// body (the frontmatter fallback a heading digests before its `\lx@startsection@hook`, an entry opened with nothing in it)
 /// or one that makes no box — the kernel's `alignmentSkippable` whatsits: `\label` (latex_constructs.pool.ltxml:3782-3792,
 /// whose labels the pruned bibliography hands on, `prune_interrupted_bibliography`), a mark, a tabbing marker. A
 /// `\label{refs}` before the heading keeps the one bibliography's `bib`/`bib.bibN` (OXIDIZED_DESIGN_DIVERGENCES #653).

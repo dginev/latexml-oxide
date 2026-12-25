@@ -1,0 +1,26 @@
+% mechanism: the same with the entries in an {enumerate}, whose list the first \bibitem ends: the later ones go on with
+%   the bibliography, their environment's end being its end
+% witness: gr-qc0509039 (a Fatal; 1,160 entries under headings by year)
+% oracle:  pdflatex 0 errors: one list whose numbers run on
+% engines: rust MAIN1590 2 Error:malformed:ltx:bibitem; Perl alike
+% status:  FIXED (STARTHOOK)
+% row: errors 0
+% row: count 3 `<bibitem `
+% row: has `<title>1980</title> <biblist> <bibitem key="B:2"`
+% row: has `<tag>[1]</tag>`
+% row: has `<tag>[3]</tag>`
+% row: has `1981</title>`
+% row: count 1 `Third entry.`
+% row: has `After the list.`
+\documentclass{article}
+\begin{document}
+\section*{Papers}
+\begin{enumerate}
+\bibitem{B:1} First entry.
+\section*{1980}
+\bibitem{B:2} Second entry.
+\section*{1981}
+\bibitem{B:3} Third entry.
+\end{enumerate}
+After the list.
+\end{document}

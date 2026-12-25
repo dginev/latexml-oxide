@@ -463,7 +463,7 @@ pub(in crate::base_utilities) fn maybe_dedup_leading_title_ink(
     return Ok(());
   }
   // Once per document: the hand-typeset title block is judged at the first flush that sees the
-  // structured title — the fallback runs at EVERY sectioning command (`\@startsection@hook`) and
+  // structured title — the fallback runs at EVERY sectioning command (`\lx@startsection@hook`) and
   // at `\end{document}`, and a second look removed a second copy each time (one per section), down
   // into the body. A copy still there after that first look is the author's ink, not the title.
   if lookup_bool("lx_title_ink_dedup_done") {

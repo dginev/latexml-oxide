@@ -1,0 +1,2 @@
+  - **A class's own `\@startsection@hook`** (copies of AASTeX and REVTeX) no longer ends the conversion or breaks a bibliography.
+  - **Headings between the entries of a bibliography** end it whatever environment holds the entries; the numbers run on.

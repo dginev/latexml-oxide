@@ -1,0 +1,25 @@
+% mechanism: a heading interrupts the bibliography past the end of its own group: the \bibitem after `\end{small}` opens
+%   it again, and a paragraph before it is the unit's, not an entry
+% oracle:  pdflatex 0 errors: [1], the heading, the paragraph, [2]
+% engines: rust MAIN1590 2 Error:malformed:ltx:bibitem
+% status:  FIXED (STARTHOOK)
+% row: errors 0
+% row: count 2 `<bibitem `
+% row: has `<tag>[2]</tag>`
+% row: count 1 `These are the papers.`
+% row: has `<biblist> <bibitem key="b"`
+\documentclass{article}
+\begin{document}
+\section{One} See \cite{a,b}.
+\begin{thebibliography}{9}
+\begin{small}
+\bibitem{a} First entry.
+\subsection*{Papers}
+\end{small}
+
+These are the papers.
+
+\bibitem{b} Second entry.
+\end{thebibliography}
+After the list.
+\end{document}

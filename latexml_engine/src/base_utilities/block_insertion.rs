@@ -121,12 +121,13 @@ pub(super) fn insert_block_as(
   // `\hspace*{5pt}`'s (or `\hskip`'s) `ltx:break` chose the inline candidate that holds it: the `\parbox` panels
   // after it were hoisted out as `logical-block`s and the caption kept in the capture's `ltx:block` (1710.06503 Fig 1,
   // the ws-procs961x669 binding net; repro captions-floats/an_hspace_star_opens_the_row_paragraph).
+  // (read once what the content left open is closed: a bibliography takes the unit that heads it as it closes, sect11.rs)
+  document.close_to_node(&container, true)?;
   let mut nodes = box_content(&container);
   let mut node_tags = nodes
     .iter()
     .map(document::get_node_qname)
     .collect::<Vec<_>>();
-  document.close_to_node(&container, true)?;
   document.close_node(&container)?;
   document.close_to_node(&context, true)?;
 

@@ -15693,8 +15693,8 @@ environment's group), so the next `\bibitem` is not redirected (`\lx@mung@biblio
 Trigger: `\documentclass{article}\begin{document}\cite{a}\begin{thebibliography}{99}\section*{References}\bibitem{a}
 A.\end{thebibliography}\end{document}` — pdflatex 0 errors; Perl 0.8.8 1 Error, Rust before 68w 2.
 
-Rust (68w, sect11.rs `\lx@bibliography@sectioned` on `\@startsection@hook`, beamer_cls.rs `{frame}`): in the author's
-`{thebibliography}` (`lx_bibliography_author_env`) the heading ends the bibliography state (the redirection disarmed,
+Rust (68w, sect11.rs `\lx@bibliography@sectioned` on `\lx@startsection@hook`, beamer_cls.rs `{frame}`): in an open
+bibliography, whatever environment holds its entries (0910.4114, gr-qc0509039), the heading ends the bibliography state (the redirection disarmed,
 natbib's pending entry stop spent in the entry it ends); the next `\bibitem` opens the next bibliography in the unit,
 which takes its heading (`absorb_bibliography_heading`), numbers on (`before_digest_bibliography` keeps the `@bibitem`
 counter) and is closed by the author's `\end{thebibliography}` once; natbib's lonely-`\bibitem` check does not fire

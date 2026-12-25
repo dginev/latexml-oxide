@@ -35,14 +35,14 @@ LoadDefinitions!({
   // prints in that order, under "Resumen" and "Abstract" (:974-980), whichever the paper gives first (1301.7157 gives
   // `\resumen` first, 0903.4819 `\abstract`): two elements, handed on in the title page's order where the authors are
   // queued and the frontmatter not yet made — at `\maketitle`, else at the first section (ahead of the kernel's
-  // frontmatter fallback on `\@startsection@hook`), else at the end of the document (aguplus_cls.rs's hand-off).
+  // frontmatter fallback on `\lx@startsection@hook`), else at the end of the document (aguplus_cls.rs's hand-off).
   RawTeX!(
     r"\let\lx@rmaa@resumen\@empty\let\lx@rmaa@abstract\@empty
 \def\lx@rmaa@hand@abstracts{\ifx\lx@rmaa@resumen\@empty\else
     \expandafter\lx@rmaa@add@abstract\expandafter{\lx@rmaa@resumen}{Resumen}\global\let\lx@rmaa@resumen\@empty\fi
   \ifx\lx@rmaa@abstract\@empty\else
     \expandafter\lx@rmaa@add@abstract\expandafter{\lx@rmaa@abstract}{Abstract}\global\let\lx@rmaa@abstract\@empty\fi}
-\begingroup\toks0=\expandafter{\@startsection@hook}\xdef\@startsection@hook{\noexpand\lx@rmaa@hand@abstracts\the\toks0}\endgroup
+\begingroup\toks0=\expandafter{\lx@startsection@hook}\xdef\lx@startsection@hook{\noexpand\lx@rmaa@hand@abstracts\the\toks0}\endgroup
 \AtEndDocument{\lx@rmaa@hand@abstracts}"
   );
   AddToMacro!("\\lx@maketitle@begin", "\\lx@rmaa@hand@abstracts");

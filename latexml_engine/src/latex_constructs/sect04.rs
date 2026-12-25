@@ -121,6 +121,10 @@ pub(crate) fn load() -> Result<()> {
   // `perfect_kernel_batch54::secdef_doubles_the_title_for_the_unstarred_form`.
   DefMacro!("\\secdef{}{}", "\\@ifstar{#2}{\\@dblarg{#1}}");
 
+  // What the kernel hangs on a heading has a name of its own: `\@startsection@hook` (Perl's name,
+  // latex_constructs.pool.ltxml) is one AASTeX and REVTeX copies define for themselves (`{}`, or `\maketitle@trigger`:
+  // 2501.18580, 2601.04245), and a heading runs it after the kernel's.
+  def_macro_noop("\\lx@startsection@hook")?;
   def_macro_noop("\\@startsection@hook")?;
 
   // latex.ltx:17332 `\newcount\c@secnumdepth` leaves it 0, as Perl does (latex_base.pool.ltxml:312): the class sets
@@ -189,7 +193,7 @@ pub(crate) fn load() -> Result<()> {
       let mut tokens: Vec<Token>;
       if flag.is_some() { // No number, not in TOC
         tokens = vec![
-          T_CS!("\\par"), T_CS!("\\lx@trivlist@end@group"), T_CS!("\\@startsection@hook"), T_CS!("\\@@unnumbered@section"),
+          T_CS!("\\par"), T_CS!("\\lx@trivlist@end@group"), T_CS!("\\@startsection@hook"), T_CS!("\\lx@startsection@hook"), T_CS!("\\@@unnumbered@section"),
         T_BEGIN!()];
         tokens.extend(type_tokens.unlist());
         tokens.extend(vec![T_END!(), T_BEGIN!(), T_END!()]);
@@ -201,12 +205,12 @@ pub(crate) fn load() -> Result<()> {
           && !in_main_matter() && chapters_wait_for_main_matter()) {
         // No number, but in TOC
         tokens = vec![
-          T_CS!("\\par"), T_CS!("\\lx@trivlist@end@group"), T_CS!("\\@startsection@hook"), T_CS!("\\@@unnumbered@section"),
+          T_CS!("\\par"), T_CS!("\\lx@trivlist@end@group"), T_CS!("\\@startsection@hook"), T_CS!("\\lx@startsection@hook"), T_CS!("\\@@unnumbered@section"),
         T_BEGIN!()];
         tokens.extend(type_tokens.unlist());
         tokens.extend(vec![T_END!(), T_BEGIN!(), T_OTHER!("toc"), T_END!()]);
       } else { // Number and in TOC
-        tokens = vec![T_CS!("\\par"), T_CS!("\\lx@trivlist@end@group"), T_CS!("\\@startsection@hook"), T_CS!("\\@@numbered@section"),
+        tokens = vec![T_CS!("\\par"), T_CS!("\\lx@trivlist@end@group"), T_CS!("\\@startsection@hook"), T_CS!("\\lx@startsection@hook"), T_CS!("\\@@numbered@section"),
         T_BEGIN!()];
         tokens.extend(type_tokens.unlist());
         tokens.extend(vec![T_END!(), T_BEGIN!(), T_OTHER!("toc"), T_END!()]);
@@ -542,7 +546,7 @@ pub(crate) fn load() -> Result<()> {
   // 2026-09-24), but running it would add a second, untitled list (sect08.rs `\@starttoc`) and read a stale
   // `\jobname.toc` from disk. The TOC element is built in post-processing.
   // The three begin as the heading they are in article.cls, report.cls and amsart.cls (`\section*{\contentsname…}`,
-  // `\chapter*` in book.cls): a paragraph ends, and the sectioning hook runs (`\@startsection@hook`, sect04.rs
+  // `\chapter*` in book.cls): a paragraph ends, and the sectioning hooks run (`\lx@startsection@hook`, sect04.rs
   // `\@@unnumbered@section`), so a TOC after an unclosed `\abstract` or `\abstract{…` ends it as a `\section` does
   // (sect05.rs `\abstract`; 2007.03709, 2202.05904, 2512.04732, hep-lat9910044). OXIDIZED_DESIGN_DIVERGENCES #753.
   // The heading is in `\lx@kernel@<name>`, `\protected` as the `\section*` it stands for is robust, and the user
@@ -556,7 +560,7 @@ pub(crate) fn load() -> Result<()> {
   // runs `\@starttoc` (memoir_cls.rs `\newlistof`), the title in a group of its own
   // (`perfect_kernel_batch65a::contents_name_font_stays_in_the_toc_title`). The names: `latex_constructs_rust_only.rs` §8.
   RawTeX!(r"\long\def\lx@kernel@listbody#1{}");
-  RawTeX!(r"\protected\long\def\lx@kernel@listof#1#2{\par\@startsection@hook
+  RawTeX!(r"\protected\long\def\lx@kernel@listof#1#2{\par\@startsection@hook\lx@startsection@hook
     \if\relax\detokenize{#2}\relax\lx@kernel@listof@element{#1}\else\lx@kernel@listof@element[{{#2}}]{#1}\fi}");
   RawTeX!(r"\protected\def\lx@kernel@tableofcontents{\lx@kernel@listof{toc}{\contentsname}}");
   RawTeX!(r"\protected\def\lx@kernel@listoffigures{\lx@kernel@listof{lof}{\listfigurename}}");

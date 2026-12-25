@@ -1,0 +1,24 @@
+% mechanism: what a class adds to its own \@startsection@hook runs at each heading, and not at \maketitle
+% oracle:  pdflatex 0 errors: Runs 0, then 1, then 2 (synthetic: no paper adds to it)
+% engines: rust MAIN1590 "Runs 1", 2, 3
+% status:  FIXED (STARTHOOK)
+% preload: ar5iv.sty
+% row: errors 0
+% row: has `Runs 0.`
+% row: has `Runs 2.`
+% row: lacks `Runs 3.`
+\documentclass{article}
+\makeatletter
+\newcount\hookruns
+\def\@startsection@hook{}
+\g@addto@macro\@startsection@hook{\global\advance\hookruns1 }
+\let\k@startsection\@startsection
+\def\@startsection{\@startsection@hook\k@startsection}
+\makeatother
+\begin{document}
+\title{A title}\author{An Author}
+\maketitle
+Runs \the\hookruns.
+\section{One} Runs \the\hookruns.
+\section*{Two} Runs \the\hookruns.
+\end{document}
