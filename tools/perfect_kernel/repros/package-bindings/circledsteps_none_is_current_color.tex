@@ -1,0 +1,24 @@
+% mechanism: `outer color=none` (the default) is no frameless circle: the ring takes the text's colour (manual: "none means that the
+%   current color is used"), the one outside the content, not `inner color`; only `fill color=none` draws nothing.
+%   \CircledText resets both to none whatever the package option or \pgfkeys set
+% shape of: 2511.20172, 2309.11151 (inner color=white with no outer color), 2510.02021 (all three set)
+% oracle:  pdflatex 0 errors: a blue ring round a red 1; a green ring round a green 2 (not blue/red); a red ring with a black 3
+% engines: rust MAIN1580: the colours right, the ring a picture off its digit
+% expect:  no picture; each colour in the output
+% status:  GREEN
+% requires: circledsteps.sty texlive>=2021
+% row:     errors 0
+% row:     warnings 0
+% row:     lacks `<picture`
+% row:     has `#0000FF`
+% row:     has `#00FF00`
+% row:     has `#FF0000`
+\documentclass{article}
+\usepackage{circledsteps}
+\begin{document}
+\textcolor{blue}{\Circled[inner color=red]{1}}
+
+{\pgfkeys{/csteps/outer color=blue, /csteps/inner color=blue}\textcolor{green}{\CircledText{2}}}
+
+\Circled[outer color=red]{3}
+\end{document}

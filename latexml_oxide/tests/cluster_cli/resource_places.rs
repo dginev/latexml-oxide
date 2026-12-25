@@ -289,11 +289,23 @@ fn a_confined_source_is_found_from_another_folder() {
     ("job/src/part.tex", "Beside."),
     ("cwd/stray.tex", "Stray."),
   ]);
-  for source in [
-    &["../job/src/d.tex"][..],
+  // The folder reached through a link, too.
+  #[cfg(unix)]
+  std::os::unix::fs::symlink(layout.at("job"), layout.at("link")).unwrap();
+  let linked: &[&[&str]] = if cfg!(unix) {
+    &[&["../link/src/d.tex"], &[
+      "--whatsin=directory",
+      "../link/src",
+    ]]
+  } else {
+    &[]
+  };
+  let given: [&[&str]; 3] = [
+    &["../job/src/d.tex"],
     &["--whatsin=directory", "../job/src"],
     &["--whatsin=directory", "../job/src/"],
-  ] {
+  ];
+  for &source in given.iter().chain(linked) {
     let complaints = layout.run(
       "cwd",
       &[&["--paranoid-input", "--dest=../out/d.html"], source].concat(),

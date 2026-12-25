@@ -1,0 +1,17 @@
+% mechanism: `\kbalignrighttrue` sets the data columns flush right, the label column stays centred; it is read at each use
+% shape of: none of the 15 papers sets it (the package's own option, kbordermatrix.sty "to allow flush right option")
+% needs:   kbordermatrix.sty beside it for pdflatex (in no TeX Live, no licence stated); ours has its defaults
+% oracle:  pdflatex 0 errors: 1000 over 3 flush right, r and s centred
+% engines: rust MAIN1580: the alignment right, the fence over the labels
+% expect:  four right cells and the two labels of row 1 right; r, s centred
+% status:  GREEN
+% row:     errors 0
+% row:     warnings 0
+% row:     lacks `lpadding="-`
+% row:     count 6 `align="right"`
+% row:     count 2 `align="center"`
+\documentclass{article}
+\usepackage{kbordermatrix}
+\begin{document}
+{\kbalignrighttrue\[\kbordermatrix{ & u & v \\ r & 1000 & 2 \\ s & 3 & 4 } \]}
+\end{document}

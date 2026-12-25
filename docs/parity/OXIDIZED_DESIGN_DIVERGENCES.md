@@ -8269,8 +8269,8 @@ a `\unitlength` after a length (`\setlength\dimen@{#1\unitlength}`) and gobbles 
 and passes any other token to calc's own (:88-107). That handler runs on calc.sty internals the
 binding lacks, so its decision is taken in `read_whole_expression`: while `\calc@error` is not calc's own
 (`\lx@calc@error`), a `\unitlength` ends the expression silently and anything else is reported
-(circledsteps under picture.sty, 2605.09094/2605.10684: 6 and 15 false errors in the first cut; its
-circles now sized by their lengths, where the `{Float}` read gave r=0).
+(circledsteps under picture.sty, 2605.09094/2605.10684: 6 and 15 false errors in the first cut; a
+`\circle{4mm}` is now sized by its length, where the `{Float}` read gave r=0).
 
 pgf 3.1's `\pgfsys@declarepattern` has fifteen arguments, a six-entry matrix before the code
 (pgfcorepatterns.code.tex:126, 159-164; pgfsys-common-svg.def:677-690); Perl's binding reads nine
@@ -23422,6 +23422,9 @@ comment, each body ending with its `(OD #N)`.
 | memsait.sty (or a paper's own memsait.cls), BSAXPwork.sty, BSAXwork.sty, AGILEpsr.sty, agile7th.sty, BZpap.sty | `memsait_sty.rs` | `{opening}` is the title page; an `\institute` is of the authors given since the one before it (Perl: no binding; the title page lost) | — |
 | bullsrsl.cls | `bullsrsl_cls.rs` | `\author[<keys>]{First}{Family}` is one author, linked by its keys to `\affiliation[n]`, `\correspondance` and the co-first note (Perl: no binding) | — |
 | jmlr2e.sty | `jmlr2e_sty.rs`, `jmlr_authors.rs` | each `\name` of the author block is an author, with the `\addr`s under it (Perl: no binding; the names over one address one author) | — |
+| mathpartir.sty | `mathpartir_sty.rs` | a rule with a side of no tokens is its other side alone, one atom without a line (Perl: no binding) | — |
+| circledsteps.sty | `circledsteps_sty.rs` | `\CircledParamOpts` is a bordered text round its content; the rest is the package's own (Perl: no binding; a picture) | — |
+| kbordermatrix.sty | `kbordermatrix_sty.rs` | `\kbordermatrix` is one alignment, its data rows fenced, with the settings of the paper's copy (Perl: no binding) | — |
 
 ### 1103. natbib's repeat-load Option clash only where TeX sees the loads (REGFIXC)
 

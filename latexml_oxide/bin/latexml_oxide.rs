@@ -1187,7 +1187,8 @@ fn real_main() -> Result<(), Box<dyn Error>> {
     } else {
       path_flags.push(source.clone());
     }
-    source_root.get_or_insert_with(|| path_flags[path_flags.len() - 1].clone());
+    // As given: the confinement adds the name it resolves to (a folder behind a link, Windows' `RUNNER~1`).
+    source_root.get_or_insert_with(|| source.clone());
     // Find the ordered top-level file(s): the main first, then any detected
     // Supplementary-Material documents (joined onto the output below). Unconfined, a link out of the folder is followed.
     match latexml::main_tex::find_top_level_texs(dir_path, cli.paranoid_input) {

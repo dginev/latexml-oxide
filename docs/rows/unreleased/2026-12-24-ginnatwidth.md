@@ -25,7 +25,7 @@ LONG_TAIL:
     images in a centred box stand one above the other (`.ltx_graphics` is a block there): the stylesheet's.
   - `\vspace{1cm*2}` prints "*2" and `\vspace{1cm+2cm}` "+2cm": `\vspace` reads its length as `\vskip` does; latex.ltx:9361 has `\setlength` there. Synthetic.
   - calc: `\setlength\Q{\R*\real{0.5}}` keeps the stretch of `\R`, which calc.sty:235 drops; `\let\LP=+ … 1cm\LP 2cm` is an Error. Synthetic.
-  - `\makebox[4cm]{\colorbox{yellow}{x}}` colours all 4cm, the PDF only the x: the merge of OD 1575, for a background. Synthetic.
+  - `\makebox[4cm]{\colorbox{yellow}{x}}` colours all 4cm, the PDF only the x: a lone inner text merged into its parent, as in Perl. Synthetic.
   - `adjustbox{inner}` and `{outer}` under `twoside` go by our own page count, which can be a page off the PDF's.
   - Two images in an `adjustbox{center}` in a figure are stretched by ar5iv.css to the figure's width, now that no box hides them. No paper met.
   - calc: `/\real{0}` divides by 1 in silence; `4cm{{+1cm}}` is read as `4cm+1cm` where pdflatex reports the `+`.

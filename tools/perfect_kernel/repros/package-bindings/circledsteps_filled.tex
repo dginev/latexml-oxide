@@ -1,0 +1,26 @@
+% mechanism: `fill color` is the ground behind the content; white digits on black (3 of the 11 papers) vanish if only the ring is kept.
+%   Keys come from the option, \pgfkeys, \tikzset and the command's argument; colours are xcolor expressions
+% shape of: 2309.11151 (`fill color=black,inner color=white,#1`, `lgray!30`), 2511.20172, 2510.02021 (`fill color=mylightgray1`)
+% oracle:  pdflatex 0 errors: white 7 on black; "many words" on half red in an oval; white 9 on blue; x+1 on green in an oval
+% engines: rust MAIN1580: 7 and 9 on a disc, off centre; the oval behind "many words" 0 wide, no ground
+% expect:  no picture; the ground as \colorbox gives it (backgroundcolor="#000000")
+% status:  GREEN
+% requires: circledsteps.sty tikz.sty texlive>=2021
+% row:     errors 0
+% row:     warnings 0
+% row:     lacks `<picture`
+% row:     has `backgroundcolor="#000000"`
+% row:     has `backgroundcolor="#FF8080"`
+% row:     has `backgroundcolor="#0000FF"`
+% row:     has `<text backgroundcolor="#00FF00"`
+% row:     count 2 `color="#FFFFFF"`
+% row:     has `many words`
+\documentclass{article}
+\usepackage{tikz}
+\usepackage{circledsteps}
+\newcommand\myC[2][]{\Circled[fill color=black, inner color=white, #1]{\sffamily{\scriptsize #2}}}
+\begin{document}
+a \myC{7} b \Circled[fill color=red!50]{many words} c
+{\tikzset{/csteps/fill color=blue,/csteps/inner color=white}\Circled{9}} d
+$\Circled[fill color=green]{x+1}$
+\end{document}
