@@ -1,0 +1,16 @@
+% witness: math0410328 (its own `\pr@m@s` skips a space before `^`; 101 Errors and a Fatal)
+% oracle:  pdflatex 0 `!`: prime and 2 in one superscript (latex.ltx:15683-15698: `'` is `^\bgroup\prim@s`, the document's
+%          `\pr@m@s` decides what joins)
+% engines: rust MAIN1505 1 Error "Double superscript"; Perl the same: `'` is a closure that never runs `\pr@m@s`
+% row:     errors 0
+% row:     warnings 0
+% row:     has `tex="u^{\prime 2}"`
+\documentclass{article}
+\makeatletter
+\def\pr@m@s{\ifx'\@let@token \expandafter\pr@@@s\else\ifcat^\@let@token
+  \expandafter\expandafter\expandafter\pr@@@t\else\egroup\fi\fi}
+\makeatother
+\catcode`\!=7
+\begin{document}
+$u'!{2}$
+\end{document}

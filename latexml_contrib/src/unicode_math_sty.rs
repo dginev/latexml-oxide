@@ -14,7 +14,7 @@ LoadDefinitions!({
   // catcode-12 `'` that mathcode "8000 makes active again → an unbounded
   // pushback recursion on `$f'(x)$` (kaytannollista-latexia, 420 s; real
   // lualatex is clean because unicode-math has the last word). The kernel's
-  // scanner is `\active@math@prime` (math_common.rs). Batch 56bu.
+  // scanner is `\active@math@prime` (latex.ltx:15683). Batch 56bu.
   at_begin_document(Tokens!(
     T_CS!("\\let"),
     T_ACTIVE!('\''),

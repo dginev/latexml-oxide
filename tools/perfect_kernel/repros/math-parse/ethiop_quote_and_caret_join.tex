@@ -1,0 +1,14 @@
+% witness: 2009.11030, 2510.00854, 1807.06986, 2010.08791
+% oracle:  pdflatex 0 `!`: with ethiop loaded `'`, `^` and `_` are active; the prime joins what follows (the literal `\_` of
+%          `f_1` is TeX's too: latex.ltx:15699)
+% engines: rust MAIN1505 2 Errors "Double superscript"; Perl 2
+% requires: ethiop.ldf texlive>=2025
+% row:     errors 0
+% row:     warnings 1
+% row:     has `tex="f^{\prime\prime}"`
+% row:     has `tex="u^{\prime 2}"`
+\documentclass{article}
+\usepackage[ethiop,english]{babel}
+\begin{document}
+$f''$ and $u'^{2}$
+\end{document}

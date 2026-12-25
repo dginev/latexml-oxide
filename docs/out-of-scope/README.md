@@ -30,7 +30,7 @@ bootstrap (before reading the user file), so the user redef cleanly overrides.
 
 Root cause reaches a **real latex-dump corruption**: `latex_constructs.rs`
 force-reloads `plain_constructs` (with `state_unlocked`) to restore locked math
-CSes (`\prime`, `\active@math@prime`) that `latex_dump` clobbers — and that reload
+CSes (`\prime`) that `latex_dump` clobbers — and that reload
 also clobbers the user `\def`. The dump clobber itself is a cmsy font-encoding
 gap: `decode_math_char(0x230)` returns `'0'` (U+0030) instead of `'′'` (U+2032),
 because the cmsy slot→Unicode map returns the raw slot low-byte (`value & 0xFF`);

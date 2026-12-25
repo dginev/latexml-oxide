@@ -12013,7 +12013,7 @@ that cannot be told without expanding (an undefined command, `\bgroup`, another 
 macro before a `{`), the rest of the run is the script's argument, with a Warning `unexpected` "Cannot tell the
 argument of _ (starting \foo) after a \left, \middle or \right in the argument of \bm; the rest of the argument
 is taken as it". A leading prime is a bold `^{\prime}` (bm.sty:177 `\def'{\bm@prime\prime\relax}`), joined by a
-superscript right after it as `\active@math@prime` joins it. `\boldsymbol`, `\hm`
+superscript right after it as `\pr@m@s` joins it. `\boldsymbol`, `\hm`
 and `\heavysymbol` are `\let` to `\bm` there, as bm.sty:468-469 lets them. Outside math the argument is cut at its
 math shifts (KNOWN_PERL_ERRORS #1546), and `\bm` itself warns "\bm should only appear in math mode" (Perl's
 `requireMath`) for a letter or command it finds outside a formula.

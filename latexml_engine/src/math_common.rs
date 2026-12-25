@@ -525,32 +525,9 @@ LoadDefinitions!({
   def_math_atom("\\heartsuit", "\u{2661}", None, None)?;
   def_math_atom("\\spadesuit", "\u{2660}", None, None)?;
 
-  DefMacro!("\\active@math@prime", {
-    let mut sup = vec![T_CS!("\\prime")];
-    // Collect up all ', convering to \prime
-    let prime_token = T_OTHER!("\'");
-
-    while if_next(prime_token)? {
-      read_token()?;
-      sup.push(T_CS!("\\prime"));
-    }
-    // Combine with any following superscript!
-    // However, this is semantically screwed up!
-    // We really need to set up separate superscripts, but at same level!
-    if if_next(T_SUPER!())? {
-      read_token()?;
-      let arg = read_arg(ExpansionLevel::Off)?;
-      let arg_tks = arg.unlist();
-      sup.extend(arg_tks);
-    }
-    let mut activated = vec![T_SUPER!(), T_BEGIN!()];
-    activated.extend(sup);
-    activated.push(T_END!());
-    activated
-  },
-  locked => true); // Only in math!
+  // `'` is the format's own macro (plain.tex:735-739, latex.ltx:15683-15698: plain_base.rs, latex_base.rs), which babel,
+  // classes and papers patch; Perl's closure joins a plain `'` and `^` only (2009.11030, 2404.07398, math0410328).
   assign_mathcode('\'', 0x8000u16, None);
-  Let!("'", "\\active@math@prime");
 
   // Mathcode assignments from plain_base.pool.ltxml (Table 17.2 of TeX Book)
   // Punctuation and operators

@@ -714,6 +714,14 @@ LoadDefinitions!({
 
   //======================================================================
   // TeX Book, Appendix B. p. 357
+  // plain.tex:735-739 (Perl's base has none: `math_common.pool.ltxml:109` is a closure)
+  DefMacro!(T_ACTIVE!('\''), None, r"^\bgroup\prim@s");
+  TeX!(
+    r"\def\prim@s{\prime\futurelet\next\pr@m@s}
+\def\pr@m@s{\ifx'\next\let\nxt\pr@@@s \else\ifx^\next\let\nxt\pr@@@t
+  \else\let\nxt\egroup\fi\fi \nxt}
+\def\pr@@@s#1{\prim@s} \def\pr@@@t#1#2{#2\egroup}"
+  );
   // Perl: plain_base.pool.ltxml L537-543
   Let!("\\sp", T_SUPER!());
   Let!("\\sb", T_SUB!());

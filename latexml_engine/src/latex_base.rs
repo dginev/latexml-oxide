@@ -673,6 +673,25 @@ LoadDefinitions!({
   DefMacro!("\\defaultscriptratio", None, ".7");
   DefMacro!("\\defaultscriptscriptratio", None, ".5");
 
+  // latex.ltx:15683-15698, over plain's (Perl's base has none)
+  DefMacro!("\\active@math@prime", r"^\bgroup\prim@s");
+  Let!(&T_ACTIVE!('\''), T_CS!("\\active@math@prime"));
+  TeX!(
+    r"\def\prim@s{\prime\futurelet\@let@token\pr@m@s}
+\def\pr@m@s{%
+  \ifx'\@let@token
+    \expandafter\pr@@@s
+  \else
+    \ifx^\@let@token
+      \expandafter\expandafter\expandafter\pr@@@t
+    \else
+      \egroup
+    \fi
+  \fi}
+\def\pr@@@s#1{\prim@s}
+\def\pr@@@t#1#2{#2\egroup}"
+  );
+
   //======================================================================
   // Perl: latex_base.pool.ltxml lines 630-802
   // Large RawTeX block: registers, conditionals, iteration, lists
