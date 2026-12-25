@@ -259,12 +259,9 @@ pub(crate) fn load() -> Result<()> {
   });
 
   DefPrimitive!("\\MakeRobust DefToken", sub[(cs)] {
-    let mungedcs = T_CS!(cs.with_str(|cstr| s!("{cstr} ")));
     // only if defined but not yet robust
-    if LookupDefinition!(&cs).is_some() &&
-       LookupDefinition!(&mungedcs).is_none() {
-      Let!(&mungedcs, &cs);
-      DefMacro!(cs, None, Tokens!(T_CS!("\\protect"),mungedcs));
+    if LookupDefinition!(&cs).is_some() && LookupDefinition!(&robust_inner_name(&cs)).is_none() {
+      make_robust(cs)?;
     }
   });
 
@@ -305,7 +302,9 @@ pub(crate) fn load() -> Result<()> {
   fn text_command_may_define(cs: &Token) -> Result<bool> {
     let is_control_symbol =
       cs.with_str(|s| s.len() == 2 && !s.ends_with(|c: char| c.is_alphabetic()));
-    Ok(match lookup_definition(cs)? {
+    // (a robust primitive is one too: tipa's `\;`)
+    let named = robust_inner(cs).unwrap_or(*cs);
+    Ok(match lookup_definition(&named)? {
       None => true,
       Some(defn) => is_control_symbol && !defn.is_expandable(),
     })
@@ -1161,7 +1160,7 @@ pub(crate) fn load() -> Result<()> {
       _ => None,
     };
     let params = parse_parameters("{}", &cs, true)?;
-    DefConstructor!(cs, params, "#1", bounded => true, require_math => true, font => font);
+    DefConstructor!(cs, params, "#1", bounded => true, require_math => true, robust => true, font => font);
   });
 
   // latex.ltx:10307-10315: the command is the font `\usefont` selects at the size, `\the\font` let to it globally, so
@@ -1288,7 +1287,7 @@ pub(crate) fn load() -> Result<()> {
       // `\csname mathx-y\endcsname` into `\mathx` and a parameter type `-y` (Fatal:Parameter:Unknown).
       let params = parse_parameters("{}", &cs_tok, true)?;
       DefConstructor!(cs_tok, params, "#1",
-        bounded => true, require_math => true, font => font);
+        bounded => true, require_math => true, robust => true, font => font);
     }
   });
 

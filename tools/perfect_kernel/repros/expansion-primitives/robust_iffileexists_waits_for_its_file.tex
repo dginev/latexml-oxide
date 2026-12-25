@@ -1,0 +1,23 @@
+% `\IfFileExists` and `\InputIfFileExists` are robust (latex.ltx:9667, :9710): stored by `\protected@edef`, they look for the file when they are used. Ours look while
+% the macro is stored.
+% witness: synthetic (table of ROBUSTCS, 2026-12-22)
+% oracle:  pdflatex 0 errors: "A yes." and "B read: Late text." (the file is written after both are stored)
+% engines: rust MAIN1455: 0 errors, silently "A no." and "B missing."; Perl the same
+% expect:  0 errors, 0 warnings; the branch of the file that is there
+% status:  RED on MAIN1455, fixed by ROBUSTCS
+% row:     errors 0
+% row:     warnings 0
+% row:     has `A yes.`
+% row:     has `B read: Late text.`
+\documentclass{article}
+\makeatletter
+\protected@edef\ask{\IfFileExists{\jobname.late}{yes}{no}}
+\protected@edef\load{\InputIfFileExists{\jobname.late}{read: }{missing}}
+\makeatother
+\newwrite\late
+\immediate\openout\late=\jobname.late \immediate\write\late{Late text.}\immediate\closeout\late
+\begin{document}
+A \ask.
+
+B \load.
+\end{document}

@@ -270,8 +270,7 @@ pub(in crate::base_utilities) fn reads_arguments(definee: &Token, statement: &[T
     return statement
       .last()
       .filter(|target| *target != definee)
-      .and_then(lookup_meaning)
-      .and_then(|meaning| meaning.to_definition())
+      .and_then(|target| lookup_run_definition(target).ok().flatten())
       .is_some_and(|d| {
         d.get_parameters()
           .is_some_and(|p| !p.get_parameters().is_empty())

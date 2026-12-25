@@ -1824,8 +1824,7 @@ pub(crate) fn load() -> Result<()> {
   // Perl uses default catcodes for `[opt]` and SHARES the failure mode.
   DefMacro!(
     "\\thanks OptionalSemiverbatim {}",
-    r"\def\@thanks{#2}\lx@add@pubnote{#2}"
-  );
+    r"\def\@thanks{#2}\lx@add@pubnote{#2}", robust => true);
   // ijmart.cls:180-182's `\thanks` accumulates `\thankses`, which its
   // `\@maketitle` (:246) lays out; ours emits a pubnote instead, so the
   // accumulator stays at its class-initial empty value for the layout run

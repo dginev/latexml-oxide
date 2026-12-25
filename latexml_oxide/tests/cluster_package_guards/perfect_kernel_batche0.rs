@@ -2215,7 +2215,7 @@ const TOKEN_READS: &[(&str, usize)] = &[
   // (P6a, 36 -> 40: `tokens_group_end`, `frontmatter_stores`' `group_end` moved here, which `name_text::skip_group`
   // calls too; P6f2, 40 -> 39: the split's parentheses rule one function, `paren_close_offset`, which
   // `inside_balanced_parens` and `old_reader::separators` share)
-  ("rest /tokens.rs", 39),
+  ("rest /tokens.rs", 38),
   // (TP1, 25 -> 26: `ink_word_text` read the title-page reading's own marks by their constructors' names; TP1b, 26 -> 25:
   // by definition identity, sect05.rs `title_page_mark`, review revTP1 N2)
   ("rest /type_names.rs", 8),
@@ -3593,7 +3593,7 @@ const KERNEL_TOKEN_SPELLINGS: &[(&str, usize)] = &[
   // (LOOPBIND, 65 -> 64: `HyperVerbatim`'s address reading moved to hyper_url.rs, the one reader; its two tables of escapes are
   // definitions, what it compares is the `%`, the line end and the leftover control sequences hyperref.sty compares)
   // (FATENG2, 64 -> 66: a file name is characters: tex.web §526 skips blanks by catcode, tex.ch `more_name` tests `"`)
-  ("latexml_engine/src/base_parameter_types.rs", 66),
+  ("latexml_engine/src/base_parameter_types.rs", 65),
   ("latexml_engine/src/base_xmath.rs", 13),
   // (BIBLENIENT, 9 -> 10: `display_closes` reads a `.bib` field's characters for a `\\` pair before any token exists)
   // (BIBFIELD, 10 -> 9, and its two modules: a `.bib` value's characters are read before any token exists, for the
@@ -3721,7 +3721,7 @@ const KERNEL_TOKEN_SPELLINGS: &[(&str, usize)] = &[
   // (SYMFAMILY, 64 kept: `\sym<font>`'s meaning is read in symbol_fonts.rs, and `\DeclareMathSymbol` tells a character
   // from a control sequence, latex.ltx:13479)
   // (FATENG, 64 -> 65: `\@star@or@long` reads its star, as `\@ifstar` in sect13.rs does)
-  ("latexml_engine/src/latex_constructs/sect08.rs", 65),
+  ("latexml_engine/src/latex_constructs/sect08.rs", 64),
   ("latexml_engine/src/latex_constructs/sect09.rs", 1),
   ("latexml_engine/src/latex_constructs/sect10.rs", 3),
   // (JOVCITEBCA r2, 28 -> 29: `label_macros_from_refused_cite`'s head test, `has_meaning`; a definedness test reads the

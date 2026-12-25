@@ -1,0 +1,20 @@
+% witness: 1906.05984 (memoir, [oldfontcommands], \rm in an enumitem label)
+% oracle:  pdflatex 0 errors, the class warning "The \rm font command is deprecated" once: "(i) One."
+% engines: rust MAIN1453 Fatal:Stomach:Recursion (tokens on stack: \begin{enumerate}, \enumerate@item@), the text is
+%          memoir's warning 100 times over; perl no memoir binding (87 errors)
+% expect:  0 errors, 2 warnings (the class's own "\rm font command is deprecated", as in TeX, and our standing one on
+%          \@iffirstamp for any memoir document); one item labelled (i), the class's warning not in the text
+% requires: memoir.cls enumitem.sty
+% row:     errors 0
+% row:     warnings 2
+% row:     has `<tag>(i)</tag>`
+% row:     has `<p>One.</p>`
+% row:     lacks `memoir Warning`
+% status:  RED on MAIN1453, fixed by ROBUSTCS
+\documentclass[oldfontcommands]{memoir}
+\usepackage{enumitem}
+\begin{document}
+\begin{enumerate}[label=\rm{(\roman*)}]
+\item One.
+\end{enumerate}
+\end{document}

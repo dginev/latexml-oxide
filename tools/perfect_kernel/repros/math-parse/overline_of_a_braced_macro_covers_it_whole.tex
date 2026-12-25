@@ -1,0 +1,18 @@
+% mechanism: `\overline{\lo}` lines the whole of `\lo`; only an unbraced command is the field by itself (tex.web 1151, 1156)
+% witness: 2307.06499 (`\overline{\lo}`, `\lo` = `\lambda(\omega)`), 1809.04577 (`\ol{\cic}^{\ho}`: 3 double superscripts)
+% oracle:  pdflatex 0 errors: the bar over all of "λ(ω)", over "C° D2" before the H, over "A" alone in the third formula
+% engines: MAIN1585 right in the first two, the bar over nothing in the third (KPE 1668)
+% expect:  0 errors, 0 warnings
+% status:  GREEN
+% row:     errors 0
+% row:     warnings 0
+% row:     has `tex="\overline{\lambda(\omega)}=1" text="overline@(lambda@(omega)) = 1"`
+% row:     has `tex="\overline{\mathring{C}D^{2}}^{H}"`
+% row:     has `tex="\overline{\mathcal{A}}b" text="overline@(A) * b"`
+\documentclass{article}
+\newcommand\lo{\lambda(\omega)}
+\newcommand\cic{\mathring{C}D^{2}}
+\newcommand\ol[1]{\overline{#1}}
+\begin{document}
+$\overline{\lo}=1$, $\ol{\cic}^{H}$, $\overline\mathcal{A}b$
+\end{document}

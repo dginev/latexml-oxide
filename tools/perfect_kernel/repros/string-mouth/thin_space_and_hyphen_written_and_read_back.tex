@@ -1,0 +1,31 @@
+% A robust command whose name is ONE CHARACTER needs latex.ltx:1429-1439's `\x@protect` form
+%   (`\-` is `\x@protect\-\protect\-␣`), so a file or an `\edef` holds `\protect\-`. `def_robust_cs`'s `\protect\-␣` writes `\protect \-  cus`: a
+%   control symbol does not eat the space, and the words break: "dis cus sion".
+% shape of: hep-th9306154 (harvmac's `\ref` writes `p.\,376` with `\immediate\write` and reads it back), 2511.15134 (`\(` in a title)
+% oracle:  pdflatex 0 `!`: "discussion p. 37 z." on all three lines; the second file holds `dis\protect \-cus\protect \-sion p.\protect \,37`
+% engines: rust MAIN1471 as TeX; with `\,`, `\-` defined as `\protect\-␣` (simulated): "dis cus sion p.  37" on all three lines
+% expect:  green today, stays green
+% status:  GREEN (MAIN1471), a control: no-regression guard for ROBUSTCS
+% row:     errors 0
+% row:     warnings 0
+% row:     has `A discussion p. 37 z.`
+% row:     has `B discussion p. 37 §5 bold x.`
+% row:     has `C discussion p. 37 §5 <text font="bold">bo</text>`
+% row:     lacks `cus sion`
+\documentclass{article}
+\newwrite\w
+\makeatletter
+\begin{document}
+\immediate\openout\w=attA.tmp
+\immediate\write\w{A dis\-cus\-sion p.\,37 z.}
+\immediate\closeout\w
+\input attA.tmp
+
+\immediate\openout\w=attB.tmp
+{\let\protect\@unexpandable@protect \immediate\write\w{B dis\-cus\-sion p.\,37 \S5 bold x.}}
+\immediate\closeout\w
+\input attB.tmp
+
+\protected@edef\y{C dis\-cus\-sion p.\,37 \S5 {\bf bo} \textbf{te} \(x\).}
+\scantokens\expandafter{\y}
+\end{document}

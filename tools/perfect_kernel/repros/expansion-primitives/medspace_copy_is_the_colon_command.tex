@@ -1,0 +1,10 @@
+% The kernel ends its spacing commands with `\let\>=\:` (latex.ltx:15677): the two are one command, robust as both are.
+% oracle: pdflatex 0 `!`, prints "same [x y]"
+% engines: pdflatex
+% row: errors 0
+% row: warnings 0
+% row: has `>same [`
+\documentclass{article}
+\begin{document}
+\ifx\>\: same\else different\fi{} [$x\>y$]
+\end{document}

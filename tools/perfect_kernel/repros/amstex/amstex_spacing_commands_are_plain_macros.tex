@@ -1,0 +1,13 @@
+% In a plain AMS-TeX document `\,` `\;` `\!` and `\-` are plain macros and a primitive: nothing of LaTeX's `\protect`.
+% witness: 1004.4623
+% oracle: pdftex 0 errors, prints "a b cd text c d hyphen after"
+% engines: pdftex
+% requires: amstex.tex amsppt.sty
+% row: errors 0
+% row: warnings 0
+% row: has `hyphen after`
+\input amstex
+\input amsppt.sty
+\document
+$a\,b\;c\!d$ text\,c\;d hy\-phen after
+\enddocument

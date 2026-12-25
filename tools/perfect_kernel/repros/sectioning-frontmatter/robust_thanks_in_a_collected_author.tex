@@ -1,0 +1,24 @@
+% A class that collects its authors with `\protected@edef\@author{\@author ...\thanks{..}}` keeps `\thanks`, which is robust (latex.ltx:17215). Ours is
+% a plain macro (`\def\@thanks{#1}\lx@add@pubnote{#1}`): it runs inside the `\edef`.
+% witness: synthetic (table of ROBUSTCS, 2026-12-22)
+% oracle:  pdflatex 0 errors: "Ann*, Bob+" under the title, the notes "Note one" and "Note two" at the foot
+% engines: rust MAIN1455: 2 errors (Missing control sequence inserted); the notes stand apart from their authors, without marks; Perl 0 errors, authors and notes lost
+% expect:  0 errors, 0 warnings; two authors, one note each
+% status:  RED on MAIN1455, fixed by ROBUSTCS
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<personname>Ann</personname> <note class="ltx_note_frontmatter ltx_thanks_note" role="thanks">Note one</note>`
+% row:     has `<personname>Bob</personname> <note class="ltx_note_frontmatter ltx_thanks_note" role="thanks">Note two</note>`
+\documentclass{article}
+\makeatletter
+\def\@author{}
+\newcommand\addauthor[2]{\ifx\@author\@empty\else\protected@edef\@author{\@author, }\fi
+  \protected@edef\@author{\@author #1\thanks{#2}}}
+\makeatother
+\title{T}\date{}
+\addauthor{Ann}{Note one}
+\addauthor{Bob}{Note two}
+\begin{document}
+\maketitle
+Text.
+\end{document}

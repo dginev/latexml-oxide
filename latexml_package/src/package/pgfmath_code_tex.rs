@@ -1070,10 +1070,31 @@ fn pgfmath_text_tokens(s: &str) -> Vec<Token> {
     } else {
       Tokenize!(src)
     };
-    special_characters_in_force(s, retok)
+    names_read_back(special_characters_in_force(s, retok))
   } else {
     Explode!(s)
   }
+}
+
+/// `tokens` with each name [`pgfmath_input_text`] spelled `\csname textbf \endcsname` as its token again, which is what
+/// pgf's string holds (`array({"\textbf{x}"},1)` is `\textbf␣`).
+fn names_read_back(tokens: Vec<Token>) -> Vec<Token> {
+  let mut read = Vec::with_capacity(tokens.len());
+  let mut rest = tokens.into_iter();
+  while let Some(token) = rest.next() {
+    if token.defined_as(&T_CS!("\\csname")) {
+      let end = T_CS!("\\endcsname");
+      let name: String = rest
+        .by_ref()
+        .take_while(|t| !t.defined_as(&end))
+        .map(|t| t.to_string())
+        .collect();
+      read.push(T_CS!(s!("\\{name}")));
+    } else {
+      read.push(token);
+    }
+  }
+  read
 }
 
 /// The characters of a string's text read with the category in force (underscore.sty's active `_`), else TeX's own (a

@@ -273,13 +273,15 @@ pub(crate) fn load() -> Result<()> {
     let props = stored_map!(line_breaks::DISCRETIONARY => true);
     Ok(vec![listed_in_float(Tokens!(T_CS!("\\-")), props)])
   });
+  // (robust, latex.ltx:1801: an `\edef\-#1{…\-#1…}` holds the hyphen and no call of itself, 2504.06493, 1704.00410)
+  make_robust(T_CS!("\\-"))?;
   // \hyphenation in TeX.pool
   DefPrimitive!("\\sloppy");
   DefPrimitive!("\\fussy");
   // sloppypar can be used as an environment, or by itself.
   DefMacro!("\\sloppypar", "\\par\\sloppy");
   DefMacro!("\\endsloppypar", "\\par");
-  DefMacro!("\\nobreakdashes", "-");
+  DefMacro!("\\nobreakdashes", "-", robust => true);
   def_macro_identity("\\showhyphens{}")?;
   //======================================================================
   // C.12.2 Page Breaking
@@ -345,9 +347,9 @@ pub(crate) fn load() -> Result<()> {
     "\\@settodim{}{}{}",
     "\\setbox\\@tempboxa\\hbox{{#3}}#2#1\\@tempboxa\\setbox\\@tempboxa\\box\\voidb@x"
   );
-  DefMacro!("\\settoheight", "\\@settodim\\ht");
-  DefMacro!("\\settodepth", "\\@settodim\\dp");
-  DefMacro!("\\settowidth", "\\@settodim\\wd");
+  DefMacro!("\\settoheight", "\\@settodim\\ht", robust => true);
+  DefMacro!("\\settodepth", "\\@settodim\\dp", robust => true);
+  DefMacro!("\\settowidth", "\\@settodim\\wd", robust => true);
   // \settototalheight sets its register to \ht+\dp of the box. Perl
   // calc.sty.ltxml L73-77 models it as a DefPrimitive that directly
   // sums getHeight+getDepth; we follow the same trampoline shape as
@@ -901,8 +903,7 @@ pub(crate) fn load() -> Result<()> {
   // §395; astro-ph0107461); the box ends its own paragraph here, so `\lx@box@text@end` stands in for it.
   DefMacro!(
     "\\parbox[] [] [] {}{}",
-    r"\lx@hidden@bgroup\if\relax\detokenize{#2}\relax\expandafter\@firstoftwo\else\expandafter\@secondoftwo\fi{\lx@parbox[#1]{#4}{\lx@parbox@restore{#4}#5\lx@box@text@end}}{\lx@parbox[#1][#2][#3]{#4}{\lx@parbox@restore{#4}#5\lx@box@text@end}}\lx@hidden@egroup"
-  );
+    r"\lx@hidden@bgroup\if\relax\detokenize{#2}\relax\expandafter\@firstoftwo\else\expandafter\@secondoftwo\fi{\lx@parbox[#1]{#4}{\lx@parbox@restore{#4}#5\lx@box@text@end}}{\lx@parbox[#1][#2][#3]{#4}{\lx@parbox@restore{#4}#5\lx@box@text@end}}\lx@hidden@egroup", robust => true);
   DefMacro!(
     "\\lx@parbox@restore{}",
     r"\setlength\hsize{#1}\linewidth\hsize\@totalleftmargin\z@\parindent\z@\parskip\z@skip\everypar{}\lx@restore@interline"

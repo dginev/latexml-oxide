@@ -2689,7 +2689,8 @@ pub fn robust_wrapper_target(definition: &dyn Definition) -> Option<Token> {
     return None;
   };
   match body.unlist_ref().as_slice() {
-    [protect, inner]
+    // (a control symbol's: `\x@protect\X\protect\X␣`)
+    [protect, inner] | [_, _, protect, inner]
       if protect.with_str(|name| name == "\\protect")
         && matches!(inner.get_catcode(), Catcode::CS | Catcode::ACTIVE)
         && definition

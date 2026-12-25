@@ -1,0 +1,27 @@
+% A robust command expanded twice shows `\relax` (its `\protect`), never the `\ifmmode` in its body: latex.ltx:15671
+%   `\DeclareRobustCommand\,`, :14200 `\DeclareTextFontCommand` (`\textbf` …), :10086-10087 `\dag`, `\ddag`. Ours
+%   (as Perl's plain_constructs:197, latex_constructs:5278-5287, 5420-5421) begin with a bare `\ifmmode`: the second
+%   `\expandafter` runs it, and the argument read next copies its `\else …\fi` without the conditional.
+% witness: 2402.04500 (TooYoung.sty's tableaux, `\young{&&*(yellow)\,\\}`: 1,001 errors and a Fatal)
+% oracle:  pdflatex 0 `!`: "Bold [x][x], thin [ x][ x], dagger [†x][†x]; [ x][ x], [x][x]." and "Kept yes."
+% engines: rust MAIN1453 errors on every line below; Perl alike
+% expect:  0 errors, 0 warnings; every argument set twice; the `no` branch not set
+% status:  RED on MAIN1453, fixed by ROBUSTCS
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     has `Bold [<text font="bold" xml:id="p1.1.1">x</text>][<text font="bold" xml:id="p1.1.2">x</text>], thin [ x][ x], dagger [†x][†x];`
+% row:     has `tex="[\,x][\,x]"`
+% row:     has `tex="[\textbf{x}][\textbf{x}]"`
+% row:     has `Kept yes.`
+\documentclass{article}
+\begin{document}
+\def\first#1!{\expandafter\second#1!}
+\def\second#1!{[#1][#1]}
+\def\third#1!{\expandafter\drop#1!}
+\def\drop#1!{}
+Bold \expandafter\first\textbf{x}!, thin \expandafter\first\,x!, dagger \expandafter\first\dag x!;
+$\expandafter\first\,x!$, $\expandafter\first\textbf{x}!$.
+
+Kept \ifnum1=1 \expandafter\third\,x!yes\else no\fi.
+\end{document}

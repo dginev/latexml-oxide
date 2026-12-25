@@ -8120,6 +8120,9 @@ wrapper `\protect \x␣` and copies the body to `\x␣`. TeX's `\let` copies the
 `\let\origref\ref \DeclareRobustCommand\ref{\@ifstar\origref\origref}`, since the binding's `\ref`
 is robust where latex.ltx's is not (witness arXiv 0810.0695, PlanarMain.tex's `\else` branch; since
 K6 its `\pdfoutput=1` makes `\ifpdf` true, and the branch forced false still converts with 0 errors).
+The copy's wrapper keeps the name of its source, as every `\let` copy's definition does, so `\let\afont\tt` is still read
+as `\tt` (`Token::defined_as`; repros `sectioning-frontmatter/let_copy_of_thanks_in_an_author`,
+`class-bindings/llncs_institute_marks_let_copy_tt_lead_carried_to_every_entry`).
 Two consequences: `\meaning\x` reads `\protect \x  ` where pdflatex reads `\protect \bfseries  `
 (documented, not changed: sharing the wrapper brings the loop back). The body is not copied when it calls `\x␣`
 itself: `\x␣` is then left alone, as TeX's `\let` leaves it, and `\x` shares `\cs`'s wrapper (64p: mathfixs' autobold

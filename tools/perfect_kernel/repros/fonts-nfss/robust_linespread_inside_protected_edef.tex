@@ -1,0 +1,21 @@
+% `\linespread` is robust (latex.ltx:10525): a `\protected@edef` keeps it. Ours is a plain macro (`\set@fontsize {#1}\f@size \f@baselineskip`): its body
+% runs inside the `\edef`, where `\def\size@update` is not executed.
+% witness: synthetic (table of ROBUSTCS, 2026-12-22)
+% oracle:  pdflatex 0 errors: "A y z." and "B w v.", y and w bold; the line distance is 12pt, then 18pt
+% engines: rust MAIN1455: 2 errors (Missing control sequence inserted; Missing argument Match:11\def\size@update), "101012.0pt12.0pty" printed; Perl right, 0 errors
+% expect:  0 errors, 0 warnings; no size in the text
+% status:  RED on MAIN1455, fixed by ROBUSTCS
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<p>A <text font="bold">y</text> z.</p>`
+% row:     has `<p>B <text font="bold">w</text> v.</p>`
+% row:     lacks `12.0pt`
+\documentclass{article}
+\makeatletter
+\newcommand\keep[1]{\protected@edef\kept{#1}\kept}
+\makeatother
+\begin{document}
+A {\keep{\linespread{1}\bfseries y}} z.
+
+B {\keep{\linespread{1.5}\selectfont\bfseries w}} v.
+\end{document}

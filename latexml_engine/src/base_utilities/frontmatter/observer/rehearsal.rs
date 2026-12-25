@@ -674,7 +674,8 @@ const COPY_SEARCH_MACROS: usize = 256;
 /// macro, a `\renewcommand\and{\\}`'s copy would make the second name the first's affiliation). Read before the
 /// bindings change any meaning; a name bound by its own name, or one the binding declares a block break, is left to
 /// those. The kernel's `\and` is a constructor printing " and " (`sect05.rs`): bound by name only, the copy kept it,
-/// the names merged into one creator (OC1's `\let` probe; article, eptcs, IEEEtran journal).
+/// the names merged into one creator (OC1's `\let` probe; article, eptcs, IEEEtran journal). A robust command is bound
+/// at its inner `\thanks␣` too, which a class collecting its authors in a `\protected@edef` keeps.
 fn let_copies_of_bound_commands(
   tokens: &Tokens,
   block_breaks: &[(&str, BreakKind)],
@@ -684,6 +685,7 @@ fn let_copies_of_bound_commands(
     .iter()
     .filter(|(.., by_meaning)| *by_meaning)
     .map(|(cs, target, _)| (T_CS!(*cs), *target))
+    .flat_map(|(cs, target)| [(cs, target), (robust_inner_name(&cs), target)])
     .collect();
   // (the distinct commands read: a block's and its macros', which may spell thousands)
   let mut seen: HashSet<Token> = HashSet::default();

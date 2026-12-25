@@ -1,0 +1,22 @@
+% witness: 2604.22009 (\tikzmath{\sc=.8;}), 2012.13407
+% oracle:  pdflatex 0 errors: "Before.", a line to (0.8,0) with "end" at its tip, "After."
+% engines: rust MAIN1453 4 errors (Missing argument Until:\tikz@math@getmeaning@stop), the line has no length, "=.8;"
+%          printed; perl 101 errors, Fatal
+% expect:  0 errors, 0 warnings; the picture closes and both paragraphs stand outside it
+% row:     errors 0
+% row:     has `<p>Before. `
+% row:     has `After.</p>`
+% row:     has `<svg:path d="M 0 0 L 31.5 0"`
+% row:     lacks `font="smallcaps"`
+% status:  RED on MAIN1453, fixed by ROBUSTCS
+\documentclass{article}
+\usepackage{tikz}
+\usetikzlibrary{math}
+\begin{document}
+Before.
+\begin{tikzpicture}
+  \tikzmath{\sc=.8;}
+  \draw (0,0) -- (\sc,0) node {end};
+\end{tikzpicture}
+After.
+\end{document}

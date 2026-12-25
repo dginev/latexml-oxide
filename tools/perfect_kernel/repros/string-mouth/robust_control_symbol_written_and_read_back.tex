@@ -1,0 +1,44 @@
+% A robust command whose name is one character that is no letter is `\x@protect\X\protect\X␣` (latex.ltx:1410-1439), so a
+%   protected write or `\protected@edef` holds `\protect \+cus`: a control symbol does not eat the space after `\X␣`,
+%   and "dis cus" was read back. The document's own `\DeclareRobustCommand\+`, a `\MakeRobust`ed one, an active
+%   character, a `\let` copy of one; a robust letter (`\Q`) keeps the plain `\protect\Q␣`.
+% witness: hep-th9306154 (harvmac writes `p.\,376` and reads it back), 2511.15134 (`\(` in a title)
+% oracle:  pdflatex 0 `!`: "dis+cus dis(m)cus dis[t]cus dis+cus Qx." on the three lines; one step `\x@protect \+\protect \+ ` and `\protect \Q  `
+% engines: rust MAIN1585 RED: "dis+ cus dis(m) cus dis[t] cus"
+% expect:  0 errors, no space inside a word, one step of expansion as TeX's
+% row:     errors 0
+% row:     warnings 0
+% row:     has `A dis+cus dis(m)cus dis[t]cus dis+cus Qx.`
+% row:     has `B dis+cus dis(m)cus dis[t]cus dis+cus Qx.`
+% row:     has `C dis+cus dis(m)cus dis[t]cus dis+cus Qx.`
+% row:     has `macro:-&gt;!x@protect !+!protect !+ .`
+% row:     has `macro:-&gt;!protect !Q .`
+\documentclass{article}
+\newwrite\own
+\DeclareRobustCommand\+{+}
+\def\1{(m)}
+\MakeRobust\1
+\catcode`\|=13
+\DeclareRobustCommand|{[t]}
+\DeclareRobustCommand\Q{Q}
+\let\?\+
+\makeatletter
+\newcommand\keep[1]{{\let\protect\@unexpandable@protect\immediate\write\own{#1}}}
+\newcommand\onestep[1]{\expandafter\def\expandafter\x\expandafter{#1}\texttt{\escapechar`\! \meaning\x.}}
+\makeatother
+\begin{document}
+\immediate\openout\own=\jobname.own
+\keep{A dis\+cus dis\1cus dis|cus dis\?cus \Q x.}
+\immediate\closeout\own
+\input{\jobname.own}
+
+\makeatletter
+\protected@edef\y{B dis\+cus dis\1cus dis|cus dis\?cus \Q x.}
+\y
+
+\protected@edef\y{C dis\+cus dis\1cus dis|cus dis\?cus \Q x.}
+\scantokens\expandafter{\y}
+
+\onestep\+ \onestep\Q
+\makeatother
+\end{document}

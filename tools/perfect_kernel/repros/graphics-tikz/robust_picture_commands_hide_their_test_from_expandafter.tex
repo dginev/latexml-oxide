@@ -1,0 +1,18 @@
+% `\bezier` and `\dashbox` are robust (latex.ltx:17159, :17161). Ours begin with a bare `\ifx .#1.`: an `\expandafter` runs it, and the argument read next takes
+% its `\else` away. The other half of robust_command_hides_its_mode_test_from_expandafter.
+% witness: synthetic (table of ROBUSTCS, 2026-12-22)
+% oracle:  pdflatex 0 errors: "K yes. L yes. M yes."
+% engines: rust MAIN1455: 2 errors (Extra \else), 1 warning; "K yesno. L yesno. M yes."; Perl the same
+% expect:  0 errors, 0 warnings; the `no` branch not set
+% status:  RED on MAIN1455, fixed by ROBUSTCS
+% row:     errors 0
+% row:     warnings 0
+% row:     has `K yes. L yes. M yes.`
+\documentclass{article}
+\def\third#1!{\expandafter\drop#1!}
+\def\drop#1!{}
+\begin{document}
+K \ifnum1=1 \expandafter\third\bezier{1}(0,0)(1,1)(2,2)!yes\else no\fi.
+L \ifnum1=1 \expandafter\third\dashbox{1}(2,2){x}!yes\else no\fi.
+M \ifnum1=1 \expandafter\third\put(0,0){x}!yes\else no\fi.
+\end{document}

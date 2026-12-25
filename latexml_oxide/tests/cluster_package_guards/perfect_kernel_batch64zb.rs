@@ -265,6 +265,7 @@ fn locked_names_derived_classes() {
   // Own their calls: a braced first mandatory argument, outside LaTeX's `@` namespace.
   // (`\DeclareTextAccentDefault` is `\@notprerr` after `\begin{document}`, latex.ltx:9521: OD #226)
   // (natbib's `\cite`, `\citet`, `\citep` are the document's to redefine: OXIDIZED_DESIGN_DIVERGENCES #1577)
+  // (a robust alphabet is locked at both halves, `\mathbf` and the `\mathbf␣` it runs)
   assert_eq!(owners, [
     r"\DeclareLowercaseMapping",
     r"\DeclareTitlecaseMapping",
@@ -272,13 +273,21 @@ fn locked_names_derived_classes() {
     r"\author",
     r"\bibliography",
     r"\mathbf",
+    r"\mathbf ",
     r"\mathcal",
+    r"\mathcal ",
     r"\mathit",
+    r"\mathit ",
     r"\mathnormal",
+    r"\mathnormal ",
     r"\mathrm",
+    r"\mathrm ",
     r"\mathscr",
+    r"\mathscr ",
     r"\mathsf",
+    r"\mathsf ",
     r"\mathtt",
+    r"\mathtt ",
     r"\multicolumn",
     r"\newcounter",
     r"\overline",

@@ -313,6 +313,10 @@ LoadDefinitions!({
   // here — the AmSTeX pattern is `\foo … \endfoo`. The amsmath et al.
   // bindings work in either context, so we load them (Perl L220-225).
   RequirePackage!("amsmath");
+  // amstex.tex:308-315 has plain macros here, and `\-` is TeX's primitive: a robust one of LaTeX's runs a document's own
+  // `\protect` (label.def's `\let\protect\empty`, 0902.2281) and loops.
+  crate::plain_constructs::define_plain_tmspaces()?;
+  RawTeX!(r"\ifcsname - \endcsname\global\expandafter\let\expandafter\-\csname - \endcsname\fi");
   // amstex.tex:590 `\TagsOnLeft`, after amsmath's binding, whose `reqno` default clears `ltx_leqno` (amsmath_sty.rs).
   Digest!("\\TagsOnLeft")?;
   // AMS-TeX's `\matrix`, `\pmatrix`, `\cases`, … read their rows to `\endmatrix`, `\endpmatrix`, `\endcases`

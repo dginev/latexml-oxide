@@ -8,10 +8,12 @@ use super::{
 
 /// The repro for `options`/`class`, dated so `\bxjs@today` is fixed: `\verdict` is `YES` when its Western
 /// (seireki) date is pdflatex's token list and `SAME` when `\!` after the class is the kernel's. (Its era branch,
-/// bxwareki's `\warekitoday`, is built from octets too: row BXWAREKIOCTETS.)
+/// bxwareki's `\warekitoday`, is built from octets too: row BXWAREKIOCTETS.) `\NeedsTeXFormat` loads LaTeX before the
+/// copy: before `\documentclass` the format is plain, whose `\!` is not robust (row PRECLASSCOPY).
 fn document(options: &str, class: &str, body: &str) -> String {
   format!(
-    r"\year=2026 \month=12 \day=19
+    r"\NeedsTeXFormat{{LaTeX2e}}
+\year=2026 \month=12 \day=19
 \let\kernelbang\!
 \documentclass{options}{{{class}}}
 \makeatletter

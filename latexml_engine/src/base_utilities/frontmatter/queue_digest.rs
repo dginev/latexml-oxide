@@ -5,6 +5,14 @@ use super::*;
 /// The counter step in scope where the frontmatter item being digested starts ([`digest_frontmatter_item`]).
 pub(in crate::base_utilities) const ITEM_REFSTEP: &str = "lx_frontmatter_item_refstep";
 
+/// `\thanks` in the frontmatter item being digested is `target`, and so is its robust `\thanks␣`, which a class that
+/// collects its authors in a `\protected@edef` keeps (latex.ltx:17215).
+pub(in crate::base_utilities) fn bind_thanks(target: &Token) {
+  let thanks = T_CS!("\\thanks");
+  let_i(&thanks, target, None);
+  let_i(&robust_inner_name(&thanks), target, None);
+}
+
 /// Digest the content for a frontmatter item, disabling or masking certain commands.
 /// Note that we shouldn't be digesting any frontmatter until within document, so inPreamble unnec.
 /// See clean_trailing_break for cleanup of misused \\.
@@ -46,14 +54,12 @@ pub(in crate::base_utilities) fn digest_frontmatter_item(
     }),
     None,
   );
-  let_i(
-    &T_CS!("\\thanks"),
+  bind_thanks(
     &(if tag == "ltx:creator" {
       T_CS!("\\lx@add@thanks")
     } else {
       T_CS!("\\lx@add@pubnote@thanks")
     }),
-    None,
   );
   // `\fnmsep` sets the comma between two footnote marks (`U.~Hopp\inst{1}\fnmsep\thanks{…}`, aa/llncs; webofc's
   // `\fnsep`, webofc.cls:217); before a mark that becomes a link or a note here it would stand alone in the name
@@ -331,7 +337,7 @@ pub(in crate::base_utilities) fn frontmatter_sup_operand_and_notes()
 /// name, 2604.24532; Perl strips `\rm` only, Base_Utility.pool.ltxml:365 — OXIDIZED_DESIGN #34.
 pub(in crate::base_utilities) static FONT_SWITCH: LazyLock<Regex> = LazyLock::new(|| {
   Regex::new(
-    r"\\(?:rm|bf|it|sf|mathbf|mathrm|mathsf|textbf|textrm|textsf|textit|textmd|textup|textnormal|normalfont|upshape|mdseries|bfseries|rmfamily)([^a-zA-Z]|$)",
+    r"\\(?:protect|rm|bf|it|sf|mathbf|mathrm|mathsf|textbf|textrm|textsf|textit|textmd|textup|textnormal|normalfont|upshape|mdseries|bfseries|rmfamily)([^a-zA-Z]|$)",
   )
   .unwrap()
 });

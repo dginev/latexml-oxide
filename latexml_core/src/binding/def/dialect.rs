@@ -19,7 +19,7 @@ use crate::{
     argument::ArgWrap,
     conditional::{Conditional, ConditionalOptions, ConditionalType},
     constructor::{Constructor, ConstructorOptions, TexGroup},
-    expandable::{Expandable, ExpandableOptions},
+    expandable::{Expandable, ExpandableOptions, robust_expansion, robust_inner_name},
     math_primitive::{MathPrimitive, MathPrimitiveOptions},
     primitive::{Primitive, PrimitiveOptions},
     register::{
@@ -342,11 +342,7 @@ pub fn def_macro<T: Into<Option<ExpansionBody>>>(
   // (`state::install_definition`; 2306.10719). The wrapper takes the definition's scope, as `defRobustCS` does
   // (Package.pm:1148).
   let (robust, locked) = (options.robust, options.locked);
-  let defcs = if robust {
-    T_CS!(cs.with_str(|cstr| format!("{cstr} ")))
-  } else {
-    cs
-  };
+  let defcs = if robust { robust_inner_name(&cs) } else { cs };
   install_definition(
     Expandable::new(defcs, paramlist, expansion_opt, Some(options))?,
     scope,
@@ -1300,22 +1296,36 @@ fn def_switch_alias(cs: Token, locked: bool, scope: Option<Scope>) -> Result<Tok
   Ok(inner)
 }
 
+/// Makes `cs` the robust wrapper ([`robust_expansion`]) of `\cs␣`, whose name it returns for the definition proper (Perl
+/// `defRobustCS`, Package.pm:1143-1149). `locked` locks the wrapper: a constructor locks only the name it is made under.
 fn def_robust_cs(cs: Token, locked: bool, scope: Option<Scope>) -> Result<Token> {
-  let cs_str = cs.with_str(|cstr| format!("{cstr} "));
-  let defcs = T_CS!(cs_str);
-  let return_cs = defcs;
-  let expansion = Tokens!(T_CS!("\\protect"), defcs);
   let options = ExpandableOptions {
     locked,
     robust: true,
     ..ExpandableOptions::default()
   };
-  // scope should be \x@protect?
   install_definition(
-    Expandable::new(cs, None, expansion.into(), Some(options))?,
+    Expandable::new(cs, None, robust_expansion(&cs).into(), Some(options))?,
     scope,
   );
-  Ok(return_cs)
+  if locked {
+    assign_value(&format!("{cs}:locked"), true, Some(Scope::Global));
+  }
+  Ok(robust_inner_name(&cs))
+}
+
+/// latex.ltx:1458-1481 `\MakeRobust`: what `cs` means goes under `\cs␣` (over latex.ltx's own, which the format dump may
+/// hold there) and `cs` is its robust wrapper. For a command that plain TeX has too, and LaTeX declares robust.
+pub fn make_robust(cs: Token) -> Result<()> {
+  if let Some(meaning) = lookup_meaning(&cs) {
+    let scope = Some(Scope::Global);
+    let inner = def_robust_cs(cs, false, scope)?;
+    assign_meaning(&inner, meaning, scope);
+    if lookup_bool(&s!("{cs}:locked")) {
+      assign_value(&s!("{inner}:locked@files"), true, scope);
+    }
+  }
+  Ok(())
 }
 
 /// Binding definition connecting a TeX command sequence with a structured XML output.

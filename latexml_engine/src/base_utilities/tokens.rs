@@ -402,7 +402,7 @@ pub fn writable_tokens(tokens: &Tokens) -> String {
           if chars.next().is_some() {
             out.push(' ');
           } else if let Some(c) = first
-            && lookup_catcode(c) == Some(Catcode::LETTER)
+            && is_letter_now(c)
           {
             out.push(' ');
           }

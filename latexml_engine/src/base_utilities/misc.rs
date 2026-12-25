@@ -391,7 +391,10 @@ fn chain_of(visited: Vec<Token>) -> Vec<Token> {
 /// macro (`\let\Z\X\def\X{Sec}`, pdflatex "Sec 1").
 fn let_original(token: &Token) -> Option<Token> {
   let original = token.meaning_name().filter(|original| original != token)?;
-  match (lookup_definition(token), lookup_definition(&original)) {
+  match (
+    lookup_run_definition(token),
+    lookup_run_definition(&original),
+  ) {
     (Ok(Some(copy)), Ok(Some(now))) => Rc::ptr_eq(&copy, &now).then_some(original),
     _ => None,
   }

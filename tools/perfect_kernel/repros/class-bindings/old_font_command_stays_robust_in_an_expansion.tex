@@ -1,0 +1,16 @@
+% mechanism: `\DeclareOldFontCommand` is a `\DeclareRobustCommand` (latex.ltx:14309-14311): `\rm` x-expands to `\protect\rm `; ours
+%   (latex_constructs/sect13.rs:1280) is a plain expandable macro.
+% witness: 2311.06332
+% oracle:  pdflatex (TeX Live 2025) 0 errors
+% engines: rust MAIN1467: 4 error(s); Perl: no \qty
+% status:  RED on MAIN1467, fixed by ROBUSTCS
+% requires: siunitx.sty
+% row:     errors 0
+% row:     lacks `<ERROR`
+\documentclass{article}
+\DeclareOldFontCommand{\rm}{\normalfont\rmfamily}{\mathrm}
+\usepackage{siunitx}
+\newcommand{\msun}{{\rm M}_{\odot}}
+\begin{document}
+A \qty{1}{\msun} B
+\end{document}

@@ -174,8 +174,8 @@ fn parameter_end(tokens: &[Token], i: usize, parameter: &Parameter) -> Option<us
 /// it. A braced group gives its content. bm.sty expands the argument as it scans it (`\bm@expand`, with `\protect`
 /// `\let` to `\@empty`, bm.sty:166-167, 286-287), so a command's own arguments go with it: a control sequence
 /// takes as many arguments as its definition has parameters (`\mathrm{L}`, `\text{L}`, `\frac{1}{2}`:
-/// [`parameter_end`]). An undefined command, `\bgroup`, a parameter of any other kind, or a parameterless macro before
-/// a `{` (whose expansion may take it, like a robust command's `\protect\cs␣`) cannot be told.
+/// [`parameter_end`]), a robust one as its `\cs␣` has. An undefined command, `\bgroup`, a parameter of any other kind, or a
+/// parameterless macro before a `{` (whose expansion may take it) cannot be told.
 fn script_argument(run: &[Token], i: usize) -> Option<(Vec<Token>, usize)> {
   let i = skip_blanks(run, i);
   let first = *run.get(i)?;
@@ -189,7 +189,7 @@ fn script_argument(run: &[Token], i: usize) -> Option<(Vec<Token>, usize)> {
       if first.defined_as(&T_CS!("\\bgroup")) || first.defined_as(&T_CS!("\\egroup")) {
         return None;
       }
-      let definition = lookup_definition(&first).ok().flatten()?;
+      let definition = lookup_run_definition(&first).ok().flatten()?;
       let mut end = i + 1;
       match definition.get_parameters() {
         None => {

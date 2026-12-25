@@ -677,7 +677,7 @@ impl Tokens {
       }
       token_string.clear();
       if cc == Catcode::CS {
-        token.with_str(|name| token_string.push_str(crate::definition::native::written_name(name)));
+        token.with_str(|name| token_string.push_str(crate::definition::native::filed_name(name)));
       } else {
         let _ = write!(token_string, "{token}");
       }

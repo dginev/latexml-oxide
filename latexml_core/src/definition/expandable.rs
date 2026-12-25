@@ -37,6 +37,23 @@ pub fn protect_is_typeset() -> bool {
   }
 }
 
+/// The name `\X␣` that holds what the robust `\X` does (latex.ltx:1410-1428).
+pub fn robust_inner_name(cs: &Token) -> Token { T_CS!(s!("{cs} ")) }
+
+/// What the robust `\X` expands to: `\protect\X␣`, with `\x@protect\X` in front where TeX prints no space after the name
+/// (a control symbol, an active character; latex.ltx:1416-1419), so that a file holds `\protect\-`: `\protect\-␣` read
+/// back leaves its space in the word (hep-th9306154, 2511.15134).
+pub fn robust_expansion(cs: &Token) -> Tokens {
+  let name = cs.to_string();
+  let bare = name.trim_start_matches('\\');
+  let mut expansion = Vec::with_capacity(4);
+  if bare.chars().count() <= 1 && !bare.ends_with(is_letter_now) {
+    expansion.extend([T_CS!("\\x@protect"), *cs]);
+  }
+  expansion.extend([T_CS!("\\protect"), robust_inner_name(cs)]);
+  Tokens::new(expansion)
+}
+
 pub(crate) fn protect_is_relax_or_undefined() -> bool {
   let protect = T_CS!("\\protect");
   match lookup_meaning(&protect) {

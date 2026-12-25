@@ -588,6 +588,7 @@ fn cref_text_token(token: &Token, deep: bool) -> bool {
   };
   let body = body.unlist_ref();
   body.first() == Some(&T_CS!("\\protect"))
+    || robust_inner(token).is_some()
     || (deep && defn.get_num_args() == 0 && body.iter().all(|token| cref_text_token(token, false)))
 }
 

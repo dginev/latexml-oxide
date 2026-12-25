@@ -2275,21 +2275,26 @@ LoadDefinitions!({
   });
 });
 
+/// The token a math field starts with, as `scan_math` reads it (tex.web §1151, §404): [`read_non_blank_non_relax`], but
+/// an undefined command stays, so the accent holds its `<ltx:ERROR>` and not the next symbol.
+pub(crate) fn read_field_start() -> Result<Option<Token>> {
+  while let Some(token) = read_x_token(Some(false), false, Some(true))? {
+    if !is_space_or_implicit_space(&token)
+      && !token.defined_as(&TOKEN_RELAX)
+      && !token.is_noexpand_family()
+    {
+      return Ok(Some(token));
+    }
+  }
+  Ok(None)
+}
+
 /// The `Digested` argument: the next command, or the material of the next `{…}` digested as it is read, so a cell's end
 /// in it is met.
 pub(crate) fn digest_live_argument() -> Result<List> {
   let ismath = lookup_bool_sym(pin!("IN_MATH"));
   let mut list = Vec::new();
-  let mut next_token = None;
-  while let Some(token) = read_x_token(Some(false), false, None)? {
-    let is_last = token.get_catcode() != Catcode::SPACE && token != T_RELAX!();
-    next_token = Some(token);
-    if is_last {
-      break;
-    }
-  }
-
-  if let Some(token) = next_token {
+  if let Some(token) = read_field_start()? {
     if token.get_catcode() == Catcode::BEGIN {
       digest(token)?;
       list.extend(digest_next_body(None)?);

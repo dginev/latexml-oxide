@@ -1,0 +1,21 @@
+% mechanism: `\mathit` is `\protect\mathit<space>` (latex.ltx `\DeclareMathAlphabet`), so once it has been used `\if \mathit{F}`
+%   compares \relax with \relax (tex.web 506: a control sequence is 256) and is true. Ours is one unexpandable constructor
+%   (sect07.rs:1060), compared with `{`: false, and all text up to a `\fi` that never comes is skipped.
+% witness: 1905.13419 (`$\if \mathit{F} \neq ...$` in a cell)
+% oracle:  pdflatex 0 errors (a note at the end: "\if ... was incomplete"); "A", "F /= G", "two", "three", "After the table."
+% engines: rust MAIN1456: 5 errors (Error:expected:\fi \if), the rest of the paper lost
+% status:  RED on MAIN1456, fixed by ROBUSTCS
+% row:     errors 0
+% row:     warnings 1
+% row:     has `two`
+% row:     has `After the table.`
+\documentclass{article}
+\begin{document}
+\begin{tabular}{ll}
+zero & $\mathit{A}$\\
+one & $\if \mathit{F} \neq G$\\
+two & three\\
+\end{tabular}
+
+After the table.
+\end{document}

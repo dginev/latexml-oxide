@@ -1,0 +1,14 @@
+% `\documentstyle{amsppt}` with a macro file that empties `\protect`, as label.def does: the spacing commands and `\-`
+% do not run LaTeX's `\x@protect`.
+% witness: 0902.2281
+% oracle: pdftex 0 errors after `\input amstex`, prints "hyphen after"
+% engines: amstex
+% requires: amstex.tex amsppt.sty
+% row: errors 0
+% row: warnings 0
+% row: has `hyphen after`
+\documentstyle{amsppt}
+\let\protect\empty
+\document
+$a\,b\;c\!d$ text\,c\;d hy\-phen after
+\enddocument

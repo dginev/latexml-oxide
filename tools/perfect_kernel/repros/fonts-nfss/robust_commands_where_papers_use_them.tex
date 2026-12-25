@@ -1,0 +1,45 @@
+% The old font switches, the math alphabets, `\dag` and `\,` are robust: what a paper does with them stays as it was. A `\let`
+%   copy, the paper's own `\renewcommand`/`\def` of one, `\csname bf\endcsname`, and `{\bf …}` in a title, a heading (its PDF
+%   string too), a caption, a formula, a `\write` read back, an index entry and a bibliography item.
+% witness: shapes of 2412.05008 (`\renewcommand{\sf}[1]{\textsf{#1}}`), 2208.13140 (`\let\footnotefont\rm`), 2202.02094 (`\let\mr\mathrm`),
+%          hep-ph0605068 (`\def\sl{\ln…}`), 2004.00901 (llncs.cls:770 `\def\,{\relax\ifmmode…}`)
+% oracle:  pdflatex 0 `!`: every bold word bold, "mine[x]", "own-dag", "thin/x"
+% engines: rust MAIN1585 GREEN: a no-regression guard (a locked `\mathrm` still refuses the paper's `\def\mathrm`, as before)
+% expect:  0 errors, 0 warnings
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<title>Of <text font="bold">bold</text> things</title>`
+% row:     has `A <text font="bold">copy</text>, <text font="bold">named</text>, mine[x], own-dag, thin/x.`
+% row:     has `tex="{\bf v}+{\rm d}x+\mathrm{e}+\mathrm{f}"`
+% row:     has `<caption>`
+% row:     has `With <text font="bold">bold</text> in it`
+% row:     has `again M <text font="bold">bold</text>.`
+% row:     has `Head <text font="bold">bold</text>`
+% row:     has `Ann, <text font="bold">12</text>, 3`
+\documentclass{article}
+\usepackage{makeidx,hyperref}
+\makeindex
+\let\copyb\bf
+\let\mr\mathrm
+\renewcommand{\sf}[1]{mine[#1]}
+\newwrite\own
+\title{Of {\bf bold} things}\date{}
+\begin{document}
+\maketitle
+\section{Head {\bf bold}}
+A {\copyb copy}, {\csname bf\endcsname named}, \sf{x}, {\def\dag{own-dag}\dag}, {\def\,{/}thin\,x}.
+
+$ {\bf v}+{\rm d}x+\mathrm{e}+\mr{f}$.\index{key@{\bf key}}
+
+\begin{figure}\caption{With {\bf bold} in it}\end{figure}
+
+\immediate\openout\own=\jobname.own
+\immediate\write\own{again M {\noexpand\bf bold}.}
+\immediate\closeout\own
+\input{\jobname.own}
+
+\begin{thebibliography}{1}
+\bibitem{a} Ann, {\bf 12}, 3.
+\end{thebibliography}
+\printindex
+\end{document}
