@@ -11,6 +11,8 @@ mod deep_xml;
 mod late_failures;
 #[path = "cluster_cli/own_file_cwd.rs"]
 mod own_file_cwd;
+#[path = "cluster_cli/resource_places.rs"]
+mod resource_places;
 #[path = "cluster_cli/site.rs"]
 mod site;
 

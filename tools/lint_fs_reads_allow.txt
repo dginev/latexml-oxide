@@ -315,11 +315,12 @@ latexml_post/src/writer.rs:1:match fs::OpenOptions::new()  # own behalf: the out
 latexml_post/src/writer.rs:1:match fs::hard_link(src, &path) {  # rows 24-26: an alias of the source find_graphic_files judged, for a converter (Staged::alias)
 latexml_post/src/writer.rs:1:matches!((fs::read(a), fs::read(b)), (Ok(x), Ok(y)) if x == y)  # own behalf: the outputs it writes into the destination
 latexml_post/src/writer.rs:2:if fs::symlink_metadata(&path).is_err() {  # own behalf: the outputs it writes into the destination
-latexml_post/src/xslt.rs:1:&& fs::metadata(&dest).is_ok_and(|m| m.is_file() && m.len() == 0)  # own behalf: the outputs it writes into the destination
+latexml_post/src/xslt.rs:1:&& fs::metadata(&import_src).map_or(true, |m| m.len() == 0)  # row 31: an @import target resolves_inside admitted (copy_css_imports)
 latexml_post/src/xslt.rs:1:fs::canonicalize(path)  # own behalf: the stylesheet the operator names (--stylesheet) or the embedded one
 latexml_post/src/xslt.rs:1:if !import_src.is_file() {  # row 31: an @import target resolves_inside admitted (copy_css_imports)
 latexml_post/src/xslt.rs:1:if candidate.is_file() {  # own behalf: the stylesheet the operator names (--stylesheet) or the embedded one
 latexml_post/src/xslt.rs:1:let content = match fs::read_to_string(src) {  # row 31: a resource find_resource_file judged; its imports judged by resolves_inside (copy_css_imports)
+latexml_post/src/xslt.rs:1:let is_link = fs::symlink_metadata(path).is_ok_and(|meta| meta.is_symlink());  # rows 30-31: whether a judged name is a link (resolves_inside); nothing is read
 latexml_post/src/xslt.rs:1:libxslt::parser::parse_file(path)  # own behalf: the stylesheet the operator names (--stylesheet) or the embedded one
-latexml_post/src/xslt.rs:1:return Path::new(path).is_file();  # row 30: readable = read_allowed && is_file, the same string (find_resource_file)
+latexml_post/src/xslt.rs:1:return fs::metadata(path).is_ok_and(|m| m.is_file() && !(bundled && m.len() == 0));  # row 30: readable = read_allowed && a file, the same string (find_resource_file)
 latexml_post/src/xslt.rs:1:url_path(url).filter(|path| path.is_absolute() && path.is_file())  # own behalf: the stylesheet the operator names (--stylesheet) or the embedded one

@@ -13,10 +13,10 @@ use regex::Regex;
 mod confinement;
 pub use confinement::{
   ConfinementGuard, ConfinementSnapshot, InputConfinement, confine, confinement_snapshot,
-  cwd_allowed, is_confined, is_kpse_path_var, leaves_by_name, named_inside, operator_paths,
-  own_behalf, pass_over, passed_over, probing, read_allowed, read_roots, refuse, refused_exists,
-  refused_inside, requested_as, resume, script_allowed, search_dir_allowed, unreported,
-  warn_scripts_passed_over,
+  cwd_allowed, is_confined, is_kpse_path_var, leaves_by_name, leaves_source, named_inside,
+  operator_paths, own_behalf, pass_over, passed_over, probing, read_allowed, read_roots, refuse,
+  refused_exists, refused_inside, requested_as, resume, script_allowed, search_dir_allowed,
+  unreported, warn_scripts_passed_over,
 };
 
 /// configuration for filesystem search.

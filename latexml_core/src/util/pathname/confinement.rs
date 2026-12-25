@@ -300,6 +300,16 @@ pub fn warn_scripts_passed_over(beside: Option<&str>, refused: &[String]) {
 /// followed: its way leads through a folder that is neither `dir` nor one above it. Never unconfined.
 pub fn leaves_by_name(path: &str, dir: &str) -> bool { is_confined() && !named_inside(path, dir) }
 
+/// Whether `path`, a name searched for in the folder `place`, leads out of the source of a confined conversion that
+/// holds this folder: `../x.css` beside an unpacked archive is a stranger's file in the temporary folder, whoever gave
+/// the name. Never unconfined.
+pub fn leaves_source(path: &str, place: &str) -> bool {
+  let source = ACTIVE.with(|active| active.borrow().as_ref()?.given.source.clone());
+  source.is_some_and(|source| {
+    is_contained_resolved(place, &source).is_some() && !named_inside(path, &source)
+  })
+}
+
 /// Whether `path`, by its spelling alone, lies in `dir` (as written, or as the system names it) and passes on its way
 /// only through `dir` and the folders above it: nothing is asked of any other folder.
 pub fn named_inside(path: &str, dir: &str) -> bool {

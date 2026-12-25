@@ -1227,6 +1227,18 @@ fn real_main() -> Result<(), Box<dyn Error>> {
       source_root = Some(dir);
     }
   }
+  // Those lookups find no name relative to another working directory (`../paper/main.tex`): it goes in whole.
+  let source = match &source_root {
+    Some(root) if cli.paranoid_input && !from_stdin => {
+      use latexml_core::util::pathname;
+      if pathname::canonicalize(".").ok() == pathname::canonicalize(root).ok() {
+        source
+      } else {
+        pathname::absolute(&source)
+      }
+    },
+    _ => source,
+  };
   // An archive output is assembled in a staging directory, its destination directory (made here so the confinement
   // below knows it; post fills it, and `pack_archive` packs it).
   let mut resource_tempdir: Option<tempfile::TempDir> = if is_archive_out && cli.init.is_none() {

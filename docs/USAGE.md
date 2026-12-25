@@ -37,9 +37,11 @@ writes it beside the page in place of `LaTeXML.css` (most of its rules are layer
 overrides them). A build from source and the cortex-worker image lack it; pass the path to a local copy instead.
 
 A stylesheet or script already in the destination is used as-is; only a missing or empty one is written from the
-bundled copy. A file of that name next to the `.tex` (or on `--path`) is used instead of the bundled one and copied
-over the destination's. So a reused output folder keeps the `LaTeXML.css`/`ar5iv.css` an older version wrote: delete
-the file to get the new one.
+bundled copy. A file of that name next to the `.tex`, else in the working directory, else on `--path`, is used instead of
+the bundled one and copied over the destination's, unless it is empty. So a reused output folder keeps the
+`LaTeXML.css`/`ar5iv.css` an older version wrote: delete the file to get the new one. With an archive as input or
+`--paranoid-input`, a name that leads out of the source's folder (`--css=../x.css`) is looked for from the working
+directory and `--path` only.
 
 ## Packages, classes and limits
 
