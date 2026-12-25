@@ -46,7 +46,7 @@ fn l_aa_documentstyle_is_the_aa_class() {
     &xml,
     "classification",
     &[],
-    "<classification name=\"Thesaurus codes: \" scheme=\"thesaurus\">08(09.19.2; 13.25.4)</classification>",
+    "<classification name=\"Thesaurus codes:\u{a0}\" scheme=\"thesaurus\">08(09.19.2; 13.25.4)</classification>",
   );
   assert_element(
     &xml,
@@ -59,7 +59,7 @@ fn l_aa_documentstyle_is_the_aa_class() {
     "pubnote",
     &[],
     // (the class's label, aa.cls :337-340 "Send offprint requests to:": batch 92e, OD #915)
-    "<pubnote name=\"Send offprint requests to: \" role=\"preprint\">J. Greiner</pubnote>",
+    "<pubnote name=\"Send offprint requests to:\u{a0}\" role=\"preprint\">J. Greiner</pubnote>",
   );
   assert_eq!(xml.matches("<keywords ").count(), 1, "{xml}");
   assert_eq!(xml.matches("<acknowledgements ").count(), 1, "{xml}");
@@ -225,7 +225,7 @@ fn l_aa_keywords_without_argument() {
     &xml,
     "keywords",
     &[],
-    "<keywords name=\"Key words: \">Cosmology: theory; dark matter</keywords>",
+    "<keywords name=\"Key words:\u{a0}\">Cosmology: theory; dark matter</keywords>",
   );
   assert_eq!(xml.matches("<keywords ").count(), 1, "{xml}");
   assert!(!xml.contains("dark matter</p>"), "{xml}");
@@ -252,7 +252,7 @@ fn l_aa_keywords_text_to_paragraph_end() {
       &xml,
       "keywords",
       &[],
-      &format!("<keywords name=\"Key words: \">{text}</keywords>"),
+      &format!("<keywords name=\"Key words:\u{a0}\">{text}</keywords>"),
     );
     assert!(
       xml.contains("<title><tag close=\" \">1</tag>Intro</title>"),

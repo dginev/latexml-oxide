@@ -69,11 +69,20 @@ LoadDefinitions!({
   // `a\ \the\lastskip` gives 3.33333pt at 10pt (guard `box_primitives::unskip_horizontal_glue`, DIVERGENCES #422).
   DefPrimitive!("\\ ", {
     enter_horizontal();
-    Tbox::new(pin!(" "), None, None, Tokens!(T_CS!("\\ ")), {
-      let mut properties = control_space_properties()?;
+    let mut properties = control_space_properties()?;
+    if space_is_tie() {
+      // (a tie written out, babel's `~`: the box of our own, `\lx@NBSP`)
+      Tbox::new(
+        pin!("\u{00A0}"),
+        None,
+        None,
+        Tokens!(T_ACTIVE!('~')),
+        properties,
+      )
+    } else {
       properties.insert("name", "space".into());
-      properties
-    })
+      Tbox::new(pin!(" "), None, None, Tokens!(T_CS!("\\ ")), properties)
+    }
   });
 
   // Perl: $stomach->enterHorizontal; Box($glyph, $adjfont, ...)

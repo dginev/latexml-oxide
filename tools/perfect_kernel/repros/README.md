@@ -79,7 +79,8 @@ A row converts the repro in-process (`latexml::util::test::convert_bytes_files_t
 (`none` for none; no line, the raw preload above). A fragment is the literal text between the line's first and last
 backtick, matched against the XML (the XML only, never HTML) with its `<!--…-->` comments removed and every whitespace
 run collapsed to one space, so it is written collapsed and escaped. A fragment that could never match fails its row:
-one that is empty or all whitespace, holds two spaces in a row or any whitespace but a space (a tab, a no-break space),
+one that is empty or all whitespace, holds two spaces in a row or any whitespace but a space (a tab, a no-break space:
+write it `&#xA0;`, and the XML is read with each one so named),
 holds `<!--`, or holds an `&` that begins no `&amp;`, `&lt;`, `&gt;`, `&quot;`, `&apos;` or character reference
 (`&#10;`, `&#x2014;`), as the XML escapes a bare `&`; one edge space is legal (`` count 2 `<bibliography ` ``). No XML
 fails a row. Warnings count as `warning_count` counts them (a TeX Live obsolescence notice aside).

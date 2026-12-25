@@ -37,7 +37,9 @@ fn labelled_line_is_named_after_the_class() {
     (
       repro!("aa_mail_labelled_mailbox_link_names_after_the_class"),
       &[&["A. Smith", "affiliation=Univ. X, Y", "email=here"][..]][..],
-      format!("<contact name=\"Correspondence to: Contact: \" role=\"email\">{link}</contact>"),
+      format!(
+        "<contact name=\"Correspondence to: Contact:\u{a0}\" role=\"email\">{link}</contact>"
+      ),
     ),
     (
       repro!("revtex_altaffiliation_labelled_mailbox_link_names_after_the_class"),
@@ -52,7 +54,8 @@ fn labelled_line_is_named_after_the_class() {
     (
       repro!("aa_mail_email_label_names_after_the_class"),
       &[&["A. Smith", "affiliation=Univ. X, Y", "email=zz@x.org"][..]][..],
-      "<contact name=\"Correspondence to: e-mail: \" role=\"email\">zz@x.org</contact>".to_string(),
+      "<contact name=\"Correspondence to: e-mail:\u{a0}\" role=\"email\">zz@x.org</contact>"
+        .to_string(),
     ),
   ] {
     let (log, xml) = run(tex);

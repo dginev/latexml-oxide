@@ -1,0 +1,32 @@
+% babel's `~` is `\leavevmode\nobreak\ ` (babel.def:1628), LaTeX's own `\nobreakspace` written out: a penalty of 10000, then a
+% space, at which no line ends. The penalty left nothing in a line, so with babel every tie printed a plain space.
+% witness: 2404.14921; a tie of the paper's own (math0512251: `\def~{\unskip\nobreak\ \ignorespaces}`), `fig.\penalty\@M\ ` (1211.0482)
+% oracle:  pdflatex: no line ends at 1-5; 7-9 are ordinary spaces
+% engines: rust 0.8.0 and perl print a plain space at 1-5
+% expect:  U+00A0 at 1-5, a space at 7-9; a formula's `tex` says `~`, as without babel, and so does a paragraph of it alone
+% status:  GREEN (SMALLFIX5)
+% requires: babel.sty english.ldf amstext.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     has `1a&#xA0;b`
+% row:     has `2a&#xA0;b`
+% row:     has `3a&#xA0;b`
+% row:     has `4a&#xA0;b`
+% row:     has `5a&#xA0;b`
+% row:     has `7a b`
+% row:     has `8a b`
+% row:     has `9ax y`
+% row:     has `10000`
+% row:     has `tex="x\text{10a~b}"`
+% row:     count 2 `<para `
+\documentclass{article}
+\usepackage[english]{babel}\usepackage{amstext}
+\begin{document}
+\section{Of 1a~b}
+2a~b\footnote{3a~b}, 4a\nobreak\ b, 5a\nobreak\space b;
+7a\penalty9999\ b, 8a b, 9a\nobreak x y, \nobreak\the\lastpenalty, $x\text{10a~b}$.
+
+~
+
+End.
+\end{document}

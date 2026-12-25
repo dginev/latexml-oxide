@@ -207,7 +207,7 @@ fn aa_v9_longtab_body_is_grouped() {
       [
         "Abs.",
         "Before[nodef, size 10, noflag].",
-        r#"After[nodef, size 10, noflag]. See Table <ref labelref="LABEL:tab:x"/>."#,
+        "After[nodef, size 10, noflag]. See Table\u{a0}<ref labelref=\"LABEL:tab:x\"/>.",
         "Last[nodef, size 10, noflag]."
       ],
       "{form}: {xml}"

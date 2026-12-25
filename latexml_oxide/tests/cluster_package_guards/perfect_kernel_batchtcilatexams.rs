@@ -318,7 +318,7 @@ fn tcilatex_shipped_copy_reads_to_its_end() {
     .map(without_ids)
     .collect();
   assert_eq!(verbatims, [
-    "<verbatim font=typewriter>You are using the \"multiline\" environment in a style in which it is not defined.\np\u{a0}=\u{a0}q</>"
+    "<verbatim font=typewriter>You are using the \"multiline\" environment in a style in which it is not defined.\np = q</>"
   ]);
 }
 

@@ -1131,6 +1131,14 @@ pub(crate) fn load() -> Result<()> {
   });
   DefConstructor!(r"\lx@end@verbatim", "</ltx:verbatim>",
     before_digest => { end_semiverbatim()?; });
+  // The element keeps every space it holds, so a tie set in it (`\@xobeytab`, latex.ltx:9421) is the space that was
+  // typed: code copied from the page has no U+00A0.
+  Tag!("ltx:verbatim", after_close => sub[document, node] {
+    for mut text in document.findnodes("descendant::text()[contains(.,'\u{00A0}')]", Some(node)) {
+      let typed = text.get_content().replace('\u{00A0}', " ");
+      text.set_content(&typed)?;
+    }
+  });
 
   // verbatim is a bit of special case;
   // It looks like an environment, but it only ends with an explicit "\end{verbatim}" on it's own line.
