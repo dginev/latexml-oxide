@@ -575,6 +575,56 @@ fn draw_block_fences(document: &mut Document) -> Result<()> {
       _ => runs.push((i, 1, block_fences(block))),
     }
   }
+  draw_fences(document, &array, &rows, &runs, text)
+}
+
+/// Fences the rows from `first` on of the `XMArray` just absorbed between its first column and the rest and after its
+/// last, as a `{block}{c(cc)}` of all its columns is: the delimiters are `\left`'s and `\right`'s (kbordermatrix).
+pub fn fence_rows_from(
+  document: &mut Document,
+  first: usize,
+  open: Tokens,
+  close: Tokens,
+) -> Result<()> {
+  let Some(array) = document.get_node().get_last_element_child() else {
+    return Ok(());
+  };
+  let rows = array.get_child_elements();
+  if first >= rows.len() || document::get_node_qname(&array) != pin!("ltx:XMArray") {
+    return Ok(());
+  }
+  let span = |cell: &Node| {
+    cell
+      .get_attribute("colspan")
+      .and_then(|n| n.parse().ok())
+      .unwrap_or(1)
+  };
+  let columns = rows
+    .iter()
+    .map(|row| row.get_child_elements().iter().map(span).sum::<usize>())
+    .max();
+  let mut fences = Vec::new();
+  for (gap, delimiter) in [(1, open), (columns.unwrap_or(1), close)] {
+    fences.push(Fence {
+      gap,
+      open: gap == 1 && fences.is_empty(),
+      tex: delimiter.clone().untex(),
+      delimiter: left_delimiter_glyph(delimiter)?.unwrap_or_default(),
+      label: None,
+    });
+  }
+  let runs = [(first, rows.len() - first, fences)];
+  draw_fences(document, &array, &rows, &runs, false)
+}
+
+/// Draws the fences of each run of rows (first row, count): `draw_block_fences`.
+fn draw_fences(
+  document: &mut Document,
+  array: &Node,
+  rows: &[Node],
+  runs: &[(usize, usize, Vec<Fence>)],
+  text: bool,
+) -> Result<()> {
   // The fence columns: (gap, open), a close before an open at the same gap.
   let mut slots: Vec<(usize, bool)> = runs
     .iter()
@@ -616,7 +666,7 @@ fn draw_block_fences(document: &mut Document) -> Result<()> {
       .find(|(_, start, span)| *start < gap && gap < start + span)
       .cloned()
   };
-  let (heights, depths) = row_sizes(document, &array, rows.len());
+  let (heights, depths) = row_sizes(document, array, rows.len());
   let font = lookup_font()
     .map(|f| f.specialize("("))
     .unwrap_or_else(Font::text_default);

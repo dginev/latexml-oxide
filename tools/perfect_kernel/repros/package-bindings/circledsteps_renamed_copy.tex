@@ -1,0 +1,16 @@
+% mechanism: a copy of circledsteps.sty under another file name (its \ProvidesPackage still names circledsteps): a binding found by the
+%   request's name alone does not reach it; the declared name must route to it (stand-in-copies/provides_route)
+% shape of: 2501.02380 (`\usepackage{circlesteps}`, a verbatim copy; \CircledTop in item labels: 129 pictures); the .sty here is a 3-line stand-in
+% oracle:  pdflatex 0 errors: "a (1) b", a ring round the 1
+% engines: rust MAIN1580: a picture, the ring beside the digit
+% expect:  no picture, the digit in the text; 1 warning (LaTeX's "but the package provides")
+% status:  GREEN
+% requires: circledsteps.sty texlive>=2021
+% row:     errors 0
+% row:     warnings 1
+% row:     lacks `<picture`
+\documentclass{article}
+\usepackage{circlestepcopy}
+\begin{document}
+a \CircledTop{1} b
+\end{document}

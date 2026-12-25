@@ -64,6 +64,8 @@ static NON_MERGEABLE_ATTRIBUTES: LazyLock<HashSet<&'static str>> = LazyLock::new
     "data",
     "datamimetype",
     "dataencoding",
+    // a frame stands round its own content: `\fbox{\fbox{x}}`, `\makebox[4cm]{\fbox{x}}`, `\text{\fbox{x}}`
+    "framed",
   ])
 });
 // When merging attributes of two nodes, some attributes should be combined
@@ -3832,8 +3834,6 @@ impl Document {
               && !(NON_MERGEABLE_ATTRIBUTES.contains(v.as_str()))
           })
         && !c[0].has_attribute("_force_font")
-        // (a frame is as wide as its own content, not as the box around it: `\makebox[4cm]{\fbox{x}}`; OD #1575)
-        && !(c[0].has_attribute("framed") && node.has_attribute("width"))
       {
         let c_first = c.pop().unwrap();
         let c_first_font = self.get_node_font(&c_first).clone();

@@ -129,6 +129,7 @@ pub mod chemnum_sty;
 pub mod chngpage_sty;
 pub mod cimart_cls;
 pub mod cimento_cls;
+pub mod circledsteps_sty;
 pub mod cjk_sty;
 pub mod cjkutf8_sty;
 pub mod cjs_rcs_article_cls;
@@ -168,6 +169,7 @@ pub mod iclr_sty;
 pub mod imakeidx_sty;
 pub mod jurabib_sty;
 pub mod kapproc_cls;
+pub mod kbordermatrix_sty;
 pub mod kluwer_cls;
 pub mod knittingpattern_cls;
 pub mod lni_cls;
@@ -575,6 +577,7 @@ pub const BINDINGS: &[(&str, &str, BindingLoader)] = &[
   ("hepparticles", "sty", hepparticles_sty::load_definitions),
   ("jpc", "sty", jpc_sty::load_definitions),
   ("kapproc", "cls", kapproc_cls::load_definitions),
+  ("kbordermatrix", "sty", kbordermatrix_sty::load_definitions),
   ("kluwer", "cls", kluwer_cls::load_definitions),
   ("kotexutf", "sty", kotexutf_sty::load_definitions),
   ("lanlmac", "tex", lanlmac_tex::load_definitions),
@@ -843,6 +846,7 @@ pub const BINDINGS: &[(&str, &str, BindingLoader)] = &[
   ("doclicense", "sty", doclicense_sty::load_definitions),
   ("cimart", "cls", cimart_cls::load_definitions),
   ("cimento", "cls", cimento_cls::load_definitions),
+  ("circledsteps", "sty", circledsteps_sty::load_definitions),
   ("vgtc", "cls", vgtc_cls::load_definitions),
   ("vmsta", "cls", vmsta_cls::load_definitions),
   ("webofc", "cls", webofc_cls::load_definitions),

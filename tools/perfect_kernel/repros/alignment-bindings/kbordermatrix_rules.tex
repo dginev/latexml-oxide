@@ -1,0 +1,21 @@
+% mechanism: rules in a kbordermatrix: a column of `\vrule`s and a `\cline`/`\hline` between data rows; a rule is the border of the
+%   cells under it, not a row of its own that the fence would span
+% shape of: 1611.09280 (22 matrices: `& \vrule & & \vrule & \cr \cline{2-6}`, the rules are their only content), 1401.1336, 1603.00367
+% needs:   kbordermatrix.sty beside it for pdflatex (in no TeX Live, no licence stated); ours has its defaults
+% oracle:  pdflatex 0 errors: 4 lines of text in each; one rule down the 3 data rows (not beside "p", "q"), one across under row b
+% engines: rust MAIN1580: no vertical rule, the fence over the row labels (lpadding -73.7pt)
+% expect:  4 rows; the vertical rule on the 3 data rows, none in the label row; the \cline over 5, | and 6
+% status:  GREEN
+% row:     errors 0
+% row:     warnings 0
+% row:     lacks `lpadding="-`
+% row:     count 4 `<XMRow`
+% row:     count 2 `border="l"`
+% row:     count 1 `border="l t"`
+% row:     count 2 `border="t"`
+% row:     has `<XMTok meaning="5" role="NUMBER">5</XMTok>`
+\documentclass{article}
+\usepackage{kbordermatrix}
+\begin{document}
+\[\kbordermatrix{ &p & & q \cr a & 1& \vrule & 2 \cr b & 3 & \vrule & 4 \cr\cline{2-4} c & 5 & \vrule & 6}\]
+\end{document}

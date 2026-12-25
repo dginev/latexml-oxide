@@ -1,0 +1,25 @@
+% mechanism: `\kbrowstyle` is the style of row 1 from column 2 on; the corner has the first column's `\kbcolstyle`; both hold any code, end
+%   with their cell and leave the data at text size (`$…$` in a \halign, whatever the style around); a short row has fewer cells
+% shape of: 2609.06115 (`~& x & y & z\cr` with `\\` mixed in, renewed delimiters), 1205.0913, 1901.10543 (delimiters renewed), 1511.05656 (`\mbox{}` corner)
+% needs:   kbordermatrix.sty beside it for pdflatex (in no TeX Live, no licence stated); ours has its defaults
+% oracle:  pdflatex 0 errors: C, r, s blue and small; u, v red and small; 7, 8, 9 black at text size in ( )
+% engines: rust MAIN1580: 7, 8, 9 red at 70 % (a redefined \cr never runs: row ARRAYCRCR); C blue
+% expect:  two red letters, three blue ones; ( ) round two rows
+% status:  GREEN
+% row:     errors 0
+% row:     warnings 0
+% row:     lacks `lpadding="-`
+% row:     count 2 `color="#FF0000"`
+% row:     count 3 `color="#0000FF"`
+% row:     count 5 `fontsize="70%"`
+% row:     has `<XMTok meaning="9" role="NUMBER">9</XMTok>`
+% row:     count 1 `role="OPEN" stretchy="true">(<`
+% row:     lacks `>[<`
+\documentclass{article}
+\usepackage{xcolor}
+\usepackage{kbordermatrix}
+\renewcommand\kbldelim{(}\renewcommand\kbrdelim{)}
+\renewcommand\kbrowstyle{\color{red}\scriptstyle}\renewcommand\kbcolstyle{\color{blue}\scriptstyle}
+\begin{document}
+\[\kbordermatrix{ C & u & v \\ r & 7 & 8 \cr s & 9 \\ }\]
+\end{document}

@@ -1,0 +1,30 @@
+% mechanism: in math the package sets `$\textstyle #3$` in the circle (circledsteps.sty \CircledParamOpts: \mathchoice): the content is math,
+%   a symbol italic, \mathsf allowed, a fraction inside. A text box (fancybox's \ovalbox, MoveableBox) makes it upright text, warns on
+%   \mathsf and lets a fraction out of the frame
+% shape of: 2407.09167 (`\underbrace{…}_{\Circled{A'}}`, 40 uses), 2309.11151 (`\ifmmode\Circled[…]{\mathsf{#2}}`); manual: \Circled{\int\limits…}
+% oracle:  pdflatex 0 errors: x(A)=(B)^(C), a ring round each; brace with (A') below; 1/2 whole in one ring; (1) over =, (2) over ≤; (3) in a square
+% engines: rust MAIN1580: a picture per symbol, the ring off its letter
+% expect:  no picture; A, C italic math, B sans serif, the fraction inside the frame; each circle keeps a box of its own, also alone in a
+%   `\text` or `\mbox` (else its frame is put on the MathML element, square)
+% status:  GREEN
+% requires: circledsteps.sty texlive>=2021
+% row:     errors 0
+% row:     lacks `<picture`
+% row:     warnings 0
+% row:     count 2 `>A</XMTok>`
+% row:     count 1 `>B</XMTok>`
+% row:     count 1 `>C</XMTok>`
+% row:     count 1 `meaning="divide" role="FRACOP"`
+% row:     count 9 `border-radius`
+% row:     count 8 `<inline-logical-block`
+% row:     lacks `>A</text>`
+% row:     lacks `>C</text>`
+\documentclass{article}
+\usepackage{amsmath}
+\usepackage{circledsteps}
+\newcommand\numc[1]{\ifmmode\Circled{\mathsf{#1}}\else\Circled{\sffamily#1}\fi}
+\begin{document}
+$x\Circled{A}=\numc{B}^{\Circled{C}}$ and
+\[\underbrace{a+b}_{\Circled{A'}}+\Circled{\frac12}\]
+$a\overset{\text{\Circled{1}}}{=}b\stackrel{\mbox{\Circled{2}}}{\le}c+\Circled{\textrm{d}}$ \fbox{\Circled{3}}
+\end{document}

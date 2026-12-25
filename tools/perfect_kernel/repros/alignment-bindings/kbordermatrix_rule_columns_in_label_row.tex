@@ -1,0 +1,19 @@
+% mechanism: a `\vrule` column whose label row holds one too, an empty label, empty columns at both ends and a `\hline`, which crosses
+%   the label column: which rows a rule covers is per cell, not per column
+% shape of: 1603.00367 (`& \widetilde{…} & \vrule & & …\\`, ` \hline`), 1611.09280 (matrices of rules and blanks), 1609.03537 (empty labels)
+% needs:   kbordermatrix.sty beside it for pdflatex (in no TeX Live, no licence stated); ours has its defaults
+% oracle:  pdflatex 0 errors: the vertical rule runs from the label row down; the horizontal one from the labels to the last column
+% engines: rust MAIN1580: no vertical rule, the fence over the labels
+% expect:  3 rows, the vertical rule on all 3, no row of its own for the \hline
+% status:  GREEN
+% row:     errors 0
+% row:     warnings 0
+% row:     lacks `lpadding="-`
+% row:     count 3 `<XMRow`
+% row:     count 2 `border="l"`
+% row:     count 1 `border="l t"`
+\documentclass{article}
+\usepackage{kbordermatrix}
+\begin{document}
+\[\kbordermatrix{ & & p & \vrule & q & \\ & & 1 & \vrule & 2 & \\ \hline s & & 3 & \vrule & 4 & \\}\]
+\end{document}
