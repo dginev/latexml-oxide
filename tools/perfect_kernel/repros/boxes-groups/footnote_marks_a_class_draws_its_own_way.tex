@@ -1,0 +1,25 @@
+% mechanism: a mark that is a bare `^…` errs in the text as in a minipage (`\thefootnote` too): the fault is the mark's mode, no minipage's.
+%   Running the class's `\@makefnmark` for every note is no cure: put in the mark, it gives `\hbox{(a)}` or `\hboxto0.0pt{…}`, and for
+%   `\def\@makefnmark{}` a note without a mark. The marks of notes two to five are right today and must stay.
+% shape of: 2205.12811 (nle.cls:704-705); 0912.5413 math0206203 (`$^{(…)}$`), 1207.0786 cmp-lg9608002 (`\hbox to 0pt`), math0406261
+% oracle:  pdflatex (TeX Live 2025) 0 errors
+% engines: rust MAIN1590: 5 errors, all for note one; Perl: 5
+% status:  RED (MAIN1590) -> GREEN (REGKERN)
+% row:     errors 0
+% row:     lacks `mark="^`
+% row:     has `A<note mark="${}^{1}$" role="footnote"`
+% row:     has `B<note mark="2" role="footnote"`
+% row:     has `C<note mark="3" role="footnote"`
+% row:     has `D<note mark="4" role="footnote"`
+% row:     has `E<note mark="a" role="footnote"`
+\documentclass{article}
+\begin{document}\makeatletter
+{\def\thefootnote{^\arabic{footnote}}\def\@makefnmark{\hbox{$\@thefnmark$}}A\footnote{Note one.}}
+{\def\@makefnmark{\hbox{$\m@th^{(\@thefnmark)}$}}B\footnote{Note two.}}
+{\def\@makefnmark{\hbox to 0pt{$^{\@thefnmark}$\hss}}C\footnote{Note three.}}
+{\def\@makefnmark{}D\footnote{Note four.}}
+
+\begin{minipage}{5cm}
+\def\thempfootnote{\alph{mpfootnote}}\def\@makefnmark{\hbox{$^{(\@thefnmark)}$}}E\footnote{Note five.}
+\end{minipage}
+\end{document}

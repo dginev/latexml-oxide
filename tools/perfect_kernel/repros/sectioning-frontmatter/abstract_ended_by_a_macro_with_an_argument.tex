@@ -1,0 +1,16 @@
+% mechanism: the `\end{abstract}` that ends the body is out of the look ahead's sight (a macro with an argument, an
+%   environment of xparse's, a `\begin{abstract}` in a definition further on): the inner environment's `\end` decides
+% witness: synthetic (review of REGKERN r2)
+% oracle:  pdflatex 0 errors: "K kk More words. Last." in the abstract, then "1 Intro"
+% engines: MAIN1590 0 errors; REGKERN r2 2 errors, the abstract cut at "Some words."
+% status:  GREEN
+% row:     errors 0
+% row:     warnings 0
+% row:     has `More words. Last.</p> </abstract> <section inlist="toc" xml:id="S1">`
+% row:     has `<title>K</title>`
+\documentclass{article}
+\newcommand\ea[1]{#1\end{abstract}}
+\begin{document}
+\begin{abstract}Some words. \begin{center}\section*{K}kk\end{center} More words. \ea{Last.}
+\section{Intro} Text.
+\end{document}

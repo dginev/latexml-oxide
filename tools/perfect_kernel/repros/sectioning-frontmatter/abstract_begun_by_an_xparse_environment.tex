@@ -1,0 +1,17 @@
+% mechanism: as abstract_ended_by_a_macro_with_an_argument, the body's `\end` in an environment of xparse's; and one in
+%   a definition that also holds a `\begin{abstract}`
+% witness: synthetic (review of REGKERN r2)
+% oracle:  pdflatex 0 errors: "K kk More words." in the abstract, then "1 Intro"
+% engines: MAIN1590 0 errors; REGKERN r2 2 errors, the abstract cut at "Some words."
+% status:  GREEN
+% row:     errors 0
+% row:     warnings 0
+% row:     has `More words.</p> </abstract> <section inlist="toc" xml:id="S1">`
+% row:     has `<title>K</title>`
+\documentclass{article}
+\NewDocumentEnvironment{myabs}{}{\begin{abstract}}{\end{abstract}}
+\begin{document}
+\begin{myabs}Some words. \begin{center}\section*{K}kk\end{center} More words.\end{myabs}
+\newcommand\other{\begin{abstract}No.}
+\section{Intro} Text.
+\end{document}

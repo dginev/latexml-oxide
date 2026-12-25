@@ -1,0 +1,14 @@
+% mechanism: an author's environment that holds another one around `{abstract}`: its `\end` ends the abstract, the one
+%   between them (`{small}`) does not (`begun_body`).
+% oracle:  pdflatex (TeX Live 2025) 0 errors, "Third words." "K" "kk Fourth words.", then "1 Intro"
+% engines: rust MAIN1590 and REGKERNr1: 3 errors, the abstract cut after "Third words."
+% status:  RED (REGKERNr1) -> GREEN (REGKERNr2)
+% row:     errors 0
+% row:     has `Third words.</text></p> <inline-sectional-block`
+% row:     has `kk Fourth words.</text></p> </para> </section> </inline-sectional-block> </abstract> <section inlist="toc" xml:id="S1">`
+\documentclass{article}
+\newenvironment{myabs}{\begin{small}\begin{abstract}}{\end{abstract}\end{small}}
+\begin{document}
+\begin{myabs}Third words. \begingroup\section*{K}kk\endgroup{} Fourth words.\end{myabs}
+\section{Intro} Text.
+\end{document}

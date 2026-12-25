@@ -1,0 +1,17 @@
+% mechanism: `\maketitle` outside a header calls the document's `\twocolumn`. A test of `\col@number`, as in article.cls, would lose the
+%   teaser: it is 1 everywhere here, since our `\twocolumn` never sets 2 (latex.ltx:20463).
+% shape of: 2305.16369 (ICRA teaser)
+% oracle:  pdflatex (TeX Live 2025) 0 errors, the teaser under the title, once
+% engines: rust MAIN1590: the same: right before and after
+% status:  GREEN (MAIN1590), no-regression control
+% row:     errors 0
+% row:     count 1 `Teaser text.`
+% row:     has `<personname>Ann Able</personname>`
+\documentclass[twocolumn]{article}
+\title{T}\author{Ann Able}
+\let\oldtwocolumn\twocolumn
+\renewcommand\twocolumn[1][]{\oldtwocolumn[{#1}{Teaser text.}]}
+\begin{document}
+\maketitle
+Body.
+\end{document}

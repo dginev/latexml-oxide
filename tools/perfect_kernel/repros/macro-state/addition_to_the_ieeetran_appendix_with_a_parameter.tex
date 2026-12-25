@@ -1,0 +1,17 @@
+% mechanism: IEEEtran's `\appendix` has an optional argument, so in TeX it expands to a look-ahead for `[` and the addition after it
+%   (latex.ltx:1832): the addition's `#1` is its own.
+% witness: 1505.05842 1702.01666
+% oracle:  pdflatex (TeX Live 2025) 0 errors
+% engines: rust MAIN1590: 2 errors; Perl: 0
+% status:  RED (MAIN1590) -> GREEN (REGKERN)
+% row:     errors 0
+% row:     has `[B]`
+\documentclass[conference]{IEEEtran}
+\makeatletter
+\g@addto@macro\appendix{\def\myx#1{[#1]}}
+\makeatother
+\begin{document}
+\section{A} T.
+\appendix
+\myx{B}
+\end{document}

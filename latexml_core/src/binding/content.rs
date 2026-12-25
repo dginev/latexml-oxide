@@ -15,8 +15,10 @@ use crate::{
     model,
   },
   definition::{
-    Definition, ExpansionBody, argument::ArgWrap, expandable::ExpandableOptions,
-    native::expand_native_once,
+    Definition, ExpansionBody,
+    argument::ArgWrap,
+    expandable::ExpandableOptions,
+    native::{expand_native_once, expand_once_before},
   },
   document::{
     resource::*,
@@ -5101,27 +5103,19 @@ pub fn add_to_macro(cs: Token, tokens: Tokens) -> Result<()> {
       Ok(())
     },
     Some(defn) => {
-      let mut expansion = match defn.get_expansion() {
-        Some(ExpansionBody::Tokens(old)) => old.clone().unlist(),
-        Some(ExpansionBody::Closure(_)) => {
-          let message = s!(
-            "{cs} has a closure body, AddToMacro will *override* with an ExpandableBody[Tokens] ! \
-             This is usually in error!"
-          );
-          Warn!("unexpected", "ExpandableBody[Closure]", message);
-          Vec::new()
+      let expansion = match defn.get_expansion() {
+        Some(ExpansionBody::Tokens(old)) if defn.get_parameters().is_none() => {
+          let mut expansion = old.clone().unlist();
+          expansion.extend(tokens.unlist());
+          Tokens::new(expansion)
         },
-        None => Vec::new(),
+        None if defn.get_parameters().is_none() => tokens,
+        // (Perl drops the parameters and keeps the body, `#1` and all: KNOWN_PERL_ERRORS #1672)
+        _ => expand_once_before(&cs, &defn, tokens)?,
       };
-      expansion.extend(tokens.unlist());
       // Package.pm:2545 `local $UNLOCKED = 1`: an addition may extend a `:locked` macro.
       let _unlock_guard = local_state_unlocked_guard(true);
-      def_macro(
-        cs,
-        None,
-        ExpansionBody::Tokens(Tokens::new(expansion)),
-        options(),
-      )
+      def_macro(cs, None, ExpansionBody::Tokens(expansion), options())
     },
   }
 }

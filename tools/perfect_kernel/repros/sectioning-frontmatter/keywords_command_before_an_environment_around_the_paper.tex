@@ -1,0 +1,25 @@
+% mechanism: `\keywords` without an end, then an environment that holds the paper: the heading ends the keywords. That
+%   the environment's own `\end` comes says nothing of theirs (`heading_stays_in_group`).
+% oracle:  pdflatex (TeX Live 2025) 0 errors, "Index Terms: alpha, beta", then "1 Intro" and "2 Two"
+% engines: rust REGKERNr1: 0 errors, both sections inside `<keywords>`; MAIN1590 has them after it
+% status:  RED (REGKERNr1) -> GREEN (REGKERNr2)
+% row:     errors 0
+% row:     warnings 1
+% row:     has `alpha, beta </keywords> <section inlist="toc" xml:id="S1">`
+\begin{filecontents*}{spconf.sty}
+\def\name#1{\gdef\@name{#1}}
+\def\address#1{\gdef\@address{#1}}
+\def\keywords{\par\textbf{Index Terms:} }
+\end{filecontents*}
+\documentclass{article}
+\usepackage{spconf}
+\newenvironment{tightlines}{\begingroup\sloppy}{\par\endgroup}
+\title{T}\name{A}\address{B}
+\begin{document}
+\maketitle
+\begin{abstract}Abs.\end{abstract}
+\keywords alpha, beta
+
+\begin{tightlines}\section{Intro}Body one.
+\section{Two}Body two.\end{tightlines}
+\end{document}

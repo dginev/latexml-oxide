@@ -1,0 +1,19 @@
+% mechanism: a `\section*` in an environment inside `{abstract}` ends nothing (`\begin` opens a group).
+% witness: 1112.2254 2306.11996
+% oracle:  pdflatex (TeX Live 2025) 0 errors
+% engines: rust MAIN1590: 1 error, 1 warning; Perl: 1
+% status:  RED (MAIN1590) -> GREEN (REGKERN)
+% row:     errors 0
+% row:     has `Heavy nuclei`
+% row:     lacks `Text.</p> </abstract>`
+\documentclass{article}
+\newenvironment{keywords}{\section*{Keywords}}{}
+\begin{document}
+\begin{abstract}
+In this paper.
+\begin{keywords}
+Heavy nuclei.
+\end{keywords}
+\end{abstract}
+Text.
+\end{document}

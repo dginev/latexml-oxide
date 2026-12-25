@@ -1,0 +1,14 @@
+% mechanism: `\@makefnmark` may set the mark in math by `\ensuremath{\@thefnmark}`, as by `$\@thefnmark$`.
+% shape of: 2205.12811 with `\ensuremath`
+% oracle:  pdflatex (TeX Live 2025) 0 errors, "A1 B7", both raised
+% engines: rust MAIN1590 and REGKERNr0: 13 errors, marks "^1"
+% status:  RED (REGKERNr0) -> GREEN (REGKERNr1)
+% row:     errors 0
+% row:     has `A<note mark="${}^{1}$" role="footnote"`
+% row:     has `B<note mark="${}^{7}$" role="footnote"`
+\documentclass{article}
+\makeatletter\renewcommand\@makefnmark{\ensuremath{\@thefnmark}}\makeatother
+\def\thefootnote{^{\arabic{footnote}}}
+\begin{document}
+A\footnote{One.} B\footnotemark[7]\footnotetext[7]{Seven.}
+\end{document}

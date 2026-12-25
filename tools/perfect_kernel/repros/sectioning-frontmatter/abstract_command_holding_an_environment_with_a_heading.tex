@@ -1,0 +1,15 @@
+% mechanism: the same for `\abstract{…}`, whose hook runs at the next heading: it must not end the abstract inside the environment.
+% shape of: hep-ex0411072 (`\abstract{…}`) with 1112.2254's environment
+% oracle:  pdflatex (TeX Live 2025) 0 errors
+% engines: rust MAIN1590: 2 errors, 1 warning; Perl: 1 Fatal (deep recursion)
+% status:  RED (MAIN1590) -> GREEN (REGKERN)
+% row:     errors 0
+% row:     has `Heavy nuclei.`
+% row:     has `</abstract> <section inlist="toc" xml:id="S1">`
+\documentclass{article}
+\newenvironment{keywords}{\section*{Keywords}}{}
+\begin{document}
+\abstract{In this paper.
+\begin{keywords} Heavy nuclei. \end{keywords}}
+\section{Intro} Text.
+\end{document}

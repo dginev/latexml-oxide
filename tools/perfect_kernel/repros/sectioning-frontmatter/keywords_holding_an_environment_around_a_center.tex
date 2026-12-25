@@ -1,0 +1,16 @@
+% mechanism: the same in `{IEEEkeywords}`, whose body a heading at its own level still ends.
+% shape of: 1112.2254 in `{IEEEkeywords}`
+% oracle:  pdflatex (TeX Live 2025) 0 errors, "one." "Keys" "two." "three.", then "I. Intro"
+% engines: rust MAIN1590 and REGKERNr0: 3 errors, the keywords cut after "one."
+% status:  RED (REGKERNr0) -> GREEN (REGKERNr1)
+% row:     errors 0
+% row:     has `<keywords name="Index Terms: ">one. <inline-sectional-block> <section class="ltx_centering" xml:id="Sx1">`
+% row:     has `</inline-sectional-block>three.</keywords> <section inlist="toc" xml:id="S1">`
+\documentclass{IEEEtran}
+\newenvironment{ces}{\begin{center}\small}{\end{center}}
+\begin{document}
+\begin{IEEEkeywords}one.
+\begin{ces}\section*{Keys} two.\end{ces}
+three.\end{IEEEkeywords}
+\section{Intro} Text.
+\end{document}

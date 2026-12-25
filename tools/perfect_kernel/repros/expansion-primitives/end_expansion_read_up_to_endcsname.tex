@@ -1,0 +1,22 @@
+% mechanism: auxlib.sty reads `\end `'s replacement text up to its `\endcsname` (latex.ltx:15384-15393
+%   `\csname end#1\endcsname\@checkend{#1}…`), so `\end ` must show that text though ours runs its own code.
+% witness: 2402.06471 2406.07335
+% oracle:  pdflatex (TeX Live 2025) 0 errors
+% engines: rust MAIN1590: 1 error; Perl: 0
+% status:  RED (MAIN1590) -> GREEN (REGKERN)
+% row:     errors 0
+% row:     has `<p align="center">A</p>`
+\documentclass{article}
+\makeatletter
+\def\AUXL@temp#1\endcsname#2\@nil{\def\AUXL@BAK@end##1{#2}}
+\ifcsname end \endcsname
+    \expandafter\expandafter\expandafter\AUXL@temp\csname end \endcsname{#1}\@nil
+    \@namedef{end }#1{\csname end#1\endcsname\AUXL@BAK@end{#1}}
+\else
+    \expandafter\AUXL@temp\end{#1}\@nil
+    \def\end#1{\csname end#1\endcsname\AUXL@BAK@end{#1}}
+\fi
+\makeatother
+\begin{document}
+\begin{center}A\end{center}
+\end{document}

@@ -4697,13 +4697,15 @@ impl Document {
             close_up: false,
             in_place: false,
           },
-          // …and a display unit meeting an abstract from a group in it (`{\bfseries\section*{Abstract}}`, IEEEtran's
-          // shape; it does not end the abstract, sect05.rs `frontmatter_body_nested`): the block a `{center}` there gets
-          // (2509.16361). A run-in `\paragraph` goes in as it is (above, 2311.06870). OD #189.
+          // …and a display unit meeting an abstract or keywords from a group in it (`{\bfseries\section*{Abstract}}`,
+          // IEEEtran's shape; it does not end them, `heading_in_abstract.rs`): the block a `{center}` there gets
+          // (2509.16361). A run-in `\paragraph` goes in an abstract as it is (above, 2311.06870). OD #189.
           AutoOpenBridge {
             chain:    &["ltx:inline-sectional-block"],
             applies:  |cur, qsym| {
-              cur == "ltx:abstract" && is_sectioning_unit_name(qsym) && !is_run_in_unit_name(qsym)
+              matches!(cur, "ltx:abstract" | "ltx:keywords")
+                && is_sectioning_unit_name(qsym)
+                && !is_run_in_unit_name(qsym)
             },
             attrs:    &[],
             holder:   |_| true,

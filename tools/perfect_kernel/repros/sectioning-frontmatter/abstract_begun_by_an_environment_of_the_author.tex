@@ -1,0 +1,16 @@
+% mechanism: `\begin{myabs}` begins the abstract and `\endmyabs` ends it: the `\end` of an environment around the body tells that it ends.
+% shape of: 1112.2254 without the environment, in an author's `{myabs}`
+% oracle:  pdflatex (TeX Live 2025) 0 errors, "First." "Keys" "One." "Second." in the abstract, then "1 Intro"
+% engines: rust MAIN1590 and REGKERNr0: 2 errors, the abstract cut after "First."
+% status:  RED (REGKERNr0) -> GREEN (REGKERNr1)
+% row:     errors 0
+% row:     has `<title>Keys</title>`
+% row:     has `Second.</p> </para> </section> </inline-sectional-block> </abstract> <section inlist="toc" xml:id="S1">`
+\documentclass{article}
+\newenvironment{myabs}{\begin{abstract}}{\end{abstract}}
+\begin{document}
+\begin{myabs}First.
+\begingroup\section*{Keys} One.\par\endgroup
+Second.\end{myabs}
+\section{Intro} Text.
+\end{document}

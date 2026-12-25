@@ -1,0 +1,14 @@
+% mechanism: `\@topnewpage` sets `\col@number\@ne` (latex.ltx:20473), so `\maketitle` in the header calls `\@maketitle`, no `\twocolumn[…]`.
+% witness: 2609.24984 2608.30762
+% oracle:  pdflatex (TeX Live 2025) 0 errors
+% engines: rust MAIN1590: 1 error; Perl: 0
+% status:  RED (MAIN1590) -> GREEN (REGKERN)
+% row:     errors 0
+% row:     has `<title>T</title>`
+% row:     has `Teaser.`
+\documentclass[twocolumn]{article}
+\title{T}\author{Ann Able}
+\begin{document}
+\twocolumn[{\renewcommand\twocolumn[1][]{##1}\maketitle Teaser.}]
+Body.
+\end{document}

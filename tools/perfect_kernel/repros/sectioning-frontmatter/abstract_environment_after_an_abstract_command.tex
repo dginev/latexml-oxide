@@ -1,0 +1,16 @@
+% mechanism: `\abstract{…}` leaves its hook in `\@startsection@hook`; a heading in an environment of a later
+%   `\begin{abstract}` runs it, and it asked without the later body's `\end` in view
+% witness: synthetic (review of REGKERN r2; 20 of 18,281 papers have both forms, none a heading there)
+% oracle:  pdflatex 0 errors: "K kk More words." stands inside the second abstract, then "1 Intro"
+% engines: MAIN1590, perl 0 errors; REGKERN r2 2 errors, the abstract cut at "Two words."
+% status:  GREEN
+% row:     errors 0
+% row:     warnings 0
+% row:     has `More words.</p> </abstract> <section inlist="toc" xml:id="S1">`
+% row:     has `<title>K</title>`
+\documentclass{article}
+\begin{document}
+\abstract{One words.}
+\begin{abstract}Two words. \begin{center}\section*{K}kk\end{center} More words.\end{abstract}
+\section{Intro} Text.
+\end{document}
