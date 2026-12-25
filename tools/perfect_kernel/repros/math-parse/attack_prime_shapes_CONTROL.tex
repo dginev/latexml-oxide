@@ -1,0 +1,24 @@
+% witness: 1803.03483, 2210.05348, 0907.5495, math0211057 (128 to 428 primes each)
+% oracle:  pdflatex 0 `!`: one superscript for each run of primes, joined by the `^` after it
+% engines: rust MAIN1505 right, and the same XML when `'` is the kernel's macro (OXIDIZED: must stay byte-identical)
+% row:     errors 0
+% row:     warnings 1
+% row:     has `tex="f^{\prime\prime\prime}"`
+% row:     has `tex="f^{\prime 2}"`
+% row:     has `tex="f^{\prime}_{1}"`
+% row:     has `tex="f_{1}^{\prime}"`
+% row:     has `tex="{f^{\prime}}^{\prime}"`
+% row:     has `tex="f^{\prime\ast}_{i}"`
+% row:     has `tex="T^{\prime\mu}_{\nu}"`
+% row:     has `tex="\sum^{\prime}_{i}a"`
+% row:     has `tex="\left(f\right)^{\prime}"`
+% row:     has `tex="1^{\prime}"`
+% row:     has `tex="h^{\prime}"`
+% row:     has `<sup>′′</sup>`
+% row:     has `tex="\frac{f^{\prime}}{g^{\prime\prime}}"`
+\documentclass{article}
+\newcommand\px[1]{#1'}
+\begin{document}
+$f'''$ $f'^2$ $f'_1$ $f_1'$ ${f'}'$ $f'^\ast_i$ $T'^{\mu}_{\nu}$ $\sum'_{i}a$ $\left(f\right)'$ $1'$ $\px h$ $''$
+$\frac{f'}{g''}$ don't
+\end{document}

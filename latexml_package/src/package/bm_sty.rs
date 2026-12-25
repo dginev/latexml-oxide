@@ -219,7 +219,7 @@ fn script_argument(run: &[Token], i: usize) -> Option<(Vec<Token>, usize)> {
 /// on the fence. bm.sty expands a script's argument before it bolds it (`\bm@expand`), so the argument stays whole
 /// ([`script_argument`]: `\right\rangle_\mathrm{L}` bolds `\mathrm{L}`) and is bolded. A prime becomes a bold
 /// `^{\prime}` (bm.sty:177 `\def'{\bm@prime\prime\relax}`), joined by a superscript right after it as
-/// `\active@math@prime` joins it. A script whose argument cannot be told keeps the rest of the run as its argument,
+/// `\pr@m@s` joins it (latex.ltx:15687). A script whose argument cannot be told keeps the rest of the run as its argument,
 /// with a Warning naming `cs`.
 fn bold_run(out: &mut Vec<Token>, cs: &str, bold: Token, run: Vec<Token>) {
   let is_superscript = |t: &Token| t.get_catcode() == Catcode::SUPER || t.defined_as(&T_SUPER!());

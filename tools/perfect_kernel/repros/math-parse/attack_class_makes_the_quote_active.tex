@@ -1,0 +1,24 @@
+% witness: 2404.07398 (9 Errors; copernicus.cls:1303-1317; the same code in 2012.15130, 2202.01122, 2306.03614)
+% shape of: 2404.07398
+% oracle:  pdflatex 0 `!`: `v''` two primes in one superscript, `c'^{2}` prime and 2; "don't" in text (the class defines
+%          `\active@math@prime` as the kernel's `^\bgroup\prim@s` and teaches `\pr@m@s` its active `'`)
+% engines: rust MAIN1505 1 Error "Double superscript": `\active@math@prime` is locked, so the class's definition is
+%          refused, and the closure looks for a catcode-12 `'` only; Perl's is locked too (math_common.pool.ltxml:124)
+% requires: regexpatch.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     has `tex="v^{\prime\prime}"`
+% row:     has `tex="c^{\prime 2}"`
+% row:     count 0 `{}^{\prime}`
+\documentclass{article}
+\usepackage{regexpatch}
+\makeatletter
+\def\active@math@prime{^\bgroup\prim@s}
+\regexpatchcmd{\pr@m@s}{\'}{\cA\'}{}{}
+\begingroup\lccode`\~=`\'
+\lowercase{\endgroup\protected\def~}{\ifmmode\expandafter\active@math@prime\else\string'\fi}
+\AtBeginDocument{\catcode`\'=\active}
+\makeatother
+\begin{document}
+don't $v''$ and $c'^{2}$
+\end{document}

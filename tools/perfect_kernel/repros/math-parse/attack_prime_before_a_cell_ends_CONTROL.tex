@@ -1,0 +1,17 @@
+% witness: 1306.1270, cond-mat0109175, 2010.08791
+% shape of: 2010.08791 (diagrams), cond-mat0109175 (`eqnarray`)
+% oracle:  pdflatex 0 `!`: `\futurelet` looks past a prime at `&`, `\\`, `$`, `}` and `]` and leaves them
+% engines: rust MAIN1505 right, and the same XML when `'` is the kernel's macro (`\futurelet` at a cell's end)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `tex="\displaystyle a^{\prime}" text="a ^ prime"`
+% row:     has `tex="\displaystyle d^{\prime\prime}"`
+% row:     count 5 `<tr>`
+% row:     has `tex="x^{\prime}"`
+\documentclass{article}
+\usepackage{array}
+\begin{document}
+\begin{eqnarray} a' & = & b' \\ c & = & d'' \end{eqnarray}
+\begin{tabular}{l>{$}l<{$}} x & a' \\ y & b'' \\ $x'$ & c\end{tabular}
+$\begin{array}{cc} p' & q' \\ r'' & s'\end{array}$
+\end{document}

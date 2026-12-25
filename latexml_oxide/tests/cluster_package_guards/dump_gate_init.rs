@@ -563,6 +563,13 @@ fn nodump_latex_branch_converts_healthily() {
     &["xml:id=\"p10\""],
     r#"<para class="ltx_noindent" xml:id="p10"><p>I:500 1000 252 251</p></para>"#,
   );
+  // (`\prim@s` was defined by the dumps alone; OD #1585)
+  for prime in [
+    r#"<p>P:<Math mode="inline" tex="f^{\prime\prime}" text="f ^ prime2" xml:id="p11.m1">"#,
+    r#"<Math mode="inline" tex="g^{\prime 2}" text="g ^ (prime@(absent, 2))" xml:id="p11.m2">"#,
+  ] {
+    assert!(xml.contains(prime), "{prime}:\n{xml}");
+  }
 }
 
 /// The dump a TeX tree older than this one would have built: its recorded sources are another

@@ -311,7 +311,6 @@ fn locked_names_derived_classes() {
     r"\ProvideTextCommand",
     r"\TeX",
     r"\abstract",
-    r"\active@math@prime",
     r"\align",
     r"\align*",
     r"\aligned",

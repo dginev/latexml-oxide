@@ -1,0 +1,10 @@
+% witness: none in the census (`'\sp`: 0 of 623 papers that name `\sp`); TeX's rule only
+% oracle:  pdflatex 0 `!`: `\pr@m@s` asks `\ifx^\@let@token`, and `\sp` is `\let` to `^` (latex.ltx:15690, plain.tex)
+% engines: rust MAIN1505 1 Error "Double superscript": the closure compares the token, not its meaning; Perl 1
+% row:     errors 0
+% row:     warnings 0
+% row:     has `tex="a^{\prime 2}"`
+\documentclass{article}
+\begin{document}
+$a'\sp{2}$
+\end{document}

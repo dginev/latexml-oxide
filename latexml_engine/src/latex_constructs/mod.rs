@@ -12748,7 +12748,7 @@ LoadDefinitions!({
   assign_value("math_common.pool_loaded", Stored::None, Some(Scope::Global));
   // The reloads MUST run with state unlocked. By the time we get here,
   // the first plain-format pass has already locked common math CSes
-  // (e.g. `\prime`, `\active@math@prime`) via their `locked => true`
+  // (e.g. `\prime`) via their `locked => true`
   // DefMath/DefMacro entries. Without an unlocked frame, the second
   // pass sees `\prime:locked` and silently drops the redefinition,
   // leaving the dump-loaded `\mathchardef\prime="0230` mathchar in

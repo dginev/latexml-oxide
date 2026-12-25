@@ -1,0 +1,15 @@
+% witness: 2009.11030, 2510.00854, 1807.06986, 2010.08791 (babel's ethiop); `activeacute` 1112.2358, 2605.03996
+% oracle:  pdflatex 0 `!`: one superscript each, `f''` two primes, `u'^2` prime and 2 (babel.sty:1484-1502: with an active
+%          `'` babel lets `\prim@s` to `\bbl@prim@s`, whose `\bbl@pr@m@s` knows the active `'` and `^`)
+% engines: rust MAIN1505 1 Error "Double superscript" and `f^{\prime}{}^{\prime}`; Perl the same (math_common.pool.ltxml:109)
+% requires: spanish.ldf
+% row:     errors 0
+% row:     warnings 0
+% row:     has `tex="f^{\prime\prime}"`
+% row:     has `tex="u^{\prime 2}"`
+% row:     has `tex="f^{\prime}_{1}"`
+\documentclass{article}
+\usepackage[activeacute,spanish]{babel}
+\begin{document}
+$f''$ and $u'^{2}$ and $f'_{1}$
+\end{document}

@@ -1,0 +1,17 @@
+% witness: cond-mat9312003 (39 primes), dg-ga9710013, math-ph0607013 (amstex.tex)
+% shape of: cond-mat9312003
+% oracle:  pdflatex 0 `!`: four primes on the page, whichever name the paper gives them
+% engines: rust MAIN1505 four `′`. With the kernel's macro the document's `\prim@s` runs: still four `′`, but the `tex=`
+%          reads `\mathchar 560\relax` for `\prime@` (`\mathchardef`'s reversion, not the prime's)
+% row:     errors 0
+% row:     warnings 0
+% row:     count 4 `′`
+% row:     has `text="f ^ prime`
+\documentclass{article}
+\makeatletter
+\mathchardef\prime@="0230
+\def\prim@s{\prime@\futurelet\@let@token\pr@m@s}
+\makeatother
+\begin{document}
+$f'$ $g'$ $h'^2$ $k'$
+\end{document}

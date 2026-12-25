@@ -1,0 +1,18 @@
+% witness: 1112.2358, 2605.03996 (`activeacute`); bm with a prime: 1502.02887
+% shape of: 1112.2358 (babel's option), 1502.02887 (bm's prime)
+% oracle:  pdflatex 0 `!`: two primes in one superscript in each formula
+% engines: rust MAIN1505 5 Errors "Double superscript"; with the kernel's macro for `'` 0 (bm_sty.rs `bold_run` has its own
+%          reading of `'` and does not need the closure)
+% requires: spanish.ldf
+% row:     errors 0
+% row:     warnings 0
+% row:     count 2 `tex="\bm{f^{\prime\prime}}"`
+% row:     has `tex="\bm{\left(f\right)^{\prime\prime}}"`
+% row:     has `tex="\hat{f^{\prime\prime}}"`
+% row:     has `tex="x_{i^{\prime\prime}}"`
+\documentclass{article}
+\usepackage[activeacute,spanish]{babel}
+\usepackage{amsmath,bm}
+\begin{document}
+$\bm{f''}$ $\bm{\left(f\right)''}$ $\boldsymbol{f''}$ $\hat{f''}$ $x_{i''}$
+\end{document}
