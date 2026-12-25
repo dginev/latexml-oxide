@@ -39,6 +39,8 @@ pub struct Scan {
   page_needs_index: bool,
   /// Whether the most recently scanned page contains an `ltx:bibliography`.
   page_needs_bib:   bool,
+  /// Whether the page being scanned holds an `ltx:anchor` in a formula; asked at its first formula.
+  anchor_in_math:   Option<bool>,
 }
 
 /// Collected properties for a scanned element, ready for DB registration.
@@ -65,6 +67,7 @@ impl Scan {
       db_status_due_at: 1,
       page_needs_index: false,
       page_needs_bib: false,
+      anchor_in_math: None,
     }
   }
 
@@ -143,7 +146,17 @@ impl Scan {
           self.register_scanned(&key, sp);
           self.add_as_child(id_str, parent_id);
         }
-        // No scan_children — XM* descendants are skipped.
+        // No scan_children — XM* descendants are skipped, but the author's targets (`\hypertarget`; 2109.03678).
+        let holds_anchors = *self.anchor_in_math.get_or_insert_with(|| {
+          !doc
+            .findnodes("//ltx:anchor[@xml:id][ancestor::ltx:Math]")
+            .is_empty()
+        });
+        if holds_anchors {
+          for anchor in doc.findnodes_at("descendant::ltx:anchor[@xml:id]", Some(node)) {
+            self.anchor_handler(doc, &anchor, "ltx:anchor", id.as_deref().or(parent_id));
+          }
+        }
       },
       "ltx:note" => self.note_handler(doc, node, tag, parent_id),
       "ltx:bibitem" => self.bibitem_handler(doc, node, parent_id),
@@ -1051,6 +1064,7 @@ impl Processor for Scan {
   fn process(&mut self, doc: PostDocument, _nodes: Vec<Node>) -> ProcessResult {
     self.page_needs_index = false;
     self.page_needs_bib = false;
+    self.anchor_in_math = None;
 
     let root = match doc.get_document_element() {
       Some(r) => r,

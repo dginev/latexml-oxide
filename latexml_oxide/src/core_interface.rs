@@ -2860,7 +2860,13 @@ fn renumber_math_ids(document: &mut Document) {
       referenced_ids.clear();
 
       // Single DFS walk collects both xml:id and idref nodes in document order
-      renumber_collect_dfs(&xmath, xml_ns, &mut id_entries, &mut idref_entries);
+      renumber_collect_dfs(
+        &xmath,
+        xml_ns,
+        &format!("{math_id}."),
+        &mut id_entries,
+        &mut idref_entries,
+      );
       if id_entries.is_empty() {
         continue;
       }
@@ -2949,10 +2955,14 @@ fn renumber_math_ids(document: &mut Document) {
 fn renumber_collect_dfs(
   node: &libxml::tree::Node,
   xml_ns: &str,
+  own_ids: &str,
   id_entries: &mut Vec<(libxml::tree::Node, String)>,
   idref_entries: &mut Vec<(libxml::tree::Node, String)>,
 ) {
-  if let Some(id) = node.get_attribute_ns("id", xml_ns) {
+  // (an `ltx:anchor`'s is the author's name for a link's target, `\hypertarget{def:a}{…}`: 2109.03678)
+  if let Some(id) = node.get_attribute_ns("id", xml_ns)
+    && (node.get_name() != "anchor" || id.starts_with(own_ids))
+  {
     id_entries.push((node.clone(), id));
   }
   if let Some(idref) = node.get_attribute("idref") {
@@ -2963,7 +2973,7 @@ fn renumber_collect_dfs(
     if child.get_name() == "Math" {
       continue;
     }
-    renumber_collect_dfs(&child, xml_ns, id_entries, idref_entries);
+    renumber_collect_dfs(&child, xml_ns, own_ids, id_entries, idref_entries);
   }
 }
 

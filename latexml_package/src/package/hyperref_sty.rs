@@ -2102,8 +2102,7 @@ fn localized_anchor(document: &mut Document, id: &str) -> CoreResult<()> {
           }
           // Guard 3: anchor content whose parent holds no anchor — a display's `ltx:Math`, an
           // `ltx:graphics` or `ltx:tabular` in a block — is one unit. Its insides (math `XMText`, table
-          // cells) are no place for its destination: the math pass renames an id inside `XMText`, and a
-          // cell is not the table.
+          // cells) are no place for its destination: a text or a cell in it is not the whole.
           continue;
         }
         // Generated material is never a destination: the numbering (`ltx:tags` — a figure's `typerefnum`

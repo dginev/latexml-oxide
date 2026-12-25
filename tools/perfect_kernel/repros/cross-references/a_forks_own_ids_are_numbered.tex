@@ -1,0 +1,15 @@
+% mechanism: the ids of a display's unseen whole-line copy are numbered as any formula's: only an author's target keeps its name
+% witness: 2305.17298, 2601.15105, 1602.02825 (arrays and boxes in the cells of an `align`)
+% oracle:  pdflatex 0 errors
+% status:  GREEN (MAIN1595, MATHANCHOR; no-regression control)
+% row:     errors 0
+% row:     warnings 0
+% row:     lacks `.mf`
+\documentclass{article}
+\usepackage{amsmath}
+\begin{document}
+\begin{align}
+ u &= \begin{cases} \frac{a}{b} & x>0 \\ c & \text{else} \end{cases} \\
+ v &= \left(\begin{array}{cc} 1 & 2 \\ 3 & 4 \end{array}\right)
+\end{align}
+\end{document}

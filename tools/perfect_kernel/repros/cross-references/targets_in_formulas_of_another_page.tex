@@ -1,0 +1,18 @@
+% mechanism: a link to a target in a formula of another page names that page
+% witness: 2211.14645, 2305.17298 (a definition in one section, linked from every other)
+% oracle:  pdflatex 0 errors; the targets are in section 1 (text and display), linked from section 2
+% engines: MAIN1595: both links dead on the second page
+% status:  GREEN (MATHANCHOR); the pages: `perfect_kernel_batchmathanchor`
+% row:     errors 0
+% row:     warnings 0
+% row:     count 1 `<anchor xml:id="def..x"/>`
+% row:     count 1 `<anchor xml:id="def..phi"/>`
+\documentclass{article}
+\usepackage{amsmath,hyperref}
+\begin{document}
+\section{One}
+Let $\hypertarget{def:x}{x_{ij}}=1$ and
+\begin{equation} \hypertarget{def:phi}{\phi}(r) = 1. \end{equation}
+\section{Two}
+See \hyperlink{def:x}{x} and $\hyperlink{def:phi}{\phi}+1$.
+\end{document}
