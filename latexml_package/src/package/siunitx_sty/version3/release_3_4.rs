@@ -1,9 +1,24 @@
 //! siunitx 3.4 (TeX Live 2025 and 2026) under the names of 3.6 that the hooks use, each from its own code of that year.
 use super::Renamed;
 
-/// siunitx 3.4.14's mode of an uncertainty (siunitx.sty:2214), its angles (:3216, :3260, :3336), which 3.5.0 made one
-/// kind of sexagesimal value, its table of prefixes (:6648) and its parser of units (:6953), both public since 3.6.0.
-pub(super) const RELEASE_3_4: [Renamed; 4] = [
+/// siunitx 3.4.14's modes of an uncertainty (siunitx.sty:2214), of its descriptors (:2213) and of a table's numbers
+/// (:5992), its angles (:3216, :3260, :3336), which 3.5.0 made one kind of sexagesimal value, its table of prefixes
+/// (:6648) and its parser of units (:6953), both public since 3.6.0.
+pub(super) const RELEASE_3_4: [Renamed; 6] = [
+  (
+    r"\l__siunitx_number_uncert_desc_mode_tl",
+    r"\l__siunitx_number_uncert_desc_mode_str",
+    r#"\ExplSyntaxOn
+\cs_new:Npn \l__siunitx_number_uncert_desc_mode_str { \l__siunitx_number_uncert_desc_mode_tl }
+\ExplSyntaxOff"#,
+  ),
+  (
+    r"\l__siunitx_table_align_mode_tl",
+    r"\l__siunitx_table_align_mode_str",
+    r#"\ExplSyntaxOn
+\cs_new:Npn \l__siunitx_table_align_mode_str { \l__siunitx_table_align_mode_tl }
+\ExplSyntaxOff"#,
+  ),
   (
     r"\l__siunitx_number_uncert_mode_tl",
     r"\l__siunitx_number_uncert_mode_str",

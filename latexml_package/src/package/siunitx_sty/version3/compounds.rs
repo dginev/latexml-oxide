@@ -116,8 +116,14 @@ pub(super) const COMPOUNDS: &str = r#"\ExplSyntaxOn
           }
       }
   }
+% A separator is text with the space it states and no other; in a formula TeX's 3mu follow its own comma or semicolon.
 \cs_new_protected:Npn \lxs_sep:n #1
-  { \lx@wrap [ role=PUNCT ] { \bool_if:NTF \l__siunitx_compound_separator_text_bool { \lxs_text:n {#1} } {#1} } }
+  {
+    \bool_if:NTF \l_lxs_text_around_bool { \use_ii:nn }
+      { \tl_if_in:nnTF {#1} { , } { \use_i:nn } { \tl_if_in:nnTF {#1} { ; } } }
+      { \lx@wrap [ role=PUNCT ] } { \lx@wrap [ role=PUNCT, rpadding=0pt ] }
+      { \bool_if:NTF \l__siunitx_compound_separator_text_bool { \lxs_text:n {#1} } {#1} }
+  }
 % ` to ` is one text (siunitx.sty:4637 has `\text { \GetTranslation … }` between spaces)
 \cs_new_protected:Npn \lxs_text:n #1
   {
@@ -132,7 +138,7 @@ pub(super) const COMPOUNDS: &str = r#"\ExplSyntaxOn
     \bool_if:NTF \l__siunitx_compound_boundary_text_bool
       {
         \protected@edef \l_lxs_n_tl {#1}
-        \tl_if_blank:VF \l_lxs_n_tl { \lx@wrap [ role=PUNCT ] { \exp_args:NV \lxs_text:n \l_lxs_n_tl } }
+        \tl_if_blank:VF \l_lxs_n_tl { \lx@wrap [ role=PUNCT, rpadding=0pt ] { \exp_args:NV \lxs_text:n \l_lxs_n_tl } }
       }
       { \tl_if_blank:nF {#1} { \siunitx_print_number:n {#1} } }
   }

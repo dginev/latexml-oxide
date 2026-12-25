@@ -1,0 +1,48 @@
+% mechanism: a number and its unit take from the text around them the axes siunitx's keys keep (`detect-all`, `text-*-to-math`, siunitx.sty:4788-5075), the
+%   unit's letters too; by default none, a text in a unit's own ink (`\angstrom` is `\text{\AA}`) neither; siunitx asks `\math@version`
+% witness: 1912.04849 (Fig. 2, Fig. 6: sans digits, serif units), 1903.07385; the siunitx manual, "Printing"
+% oracle:  pdflatex TL 2025, fonts of the PDF: A upright medium; B bold, sans, italic, sans bold, typewriter; C sans, bold (the unit of 3.2 medium: siunitx's
+%   \mathversion ends early; ours bold, as the key says); D bold, sans; E bold, medium, bold, medium
+% engines: rust SIU36r3: units serif and medium in B, C and D, `2.3` upright, `2.1`, `2.4` without their bold, `Å` bold
+% status:  GREEN (SIUMANUAL)
+% requires: siunitx.sty+layer
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<XMTok meaning="1.1" role="NUMBER">`
+% row:     has `<XMTok meaning="1.2" role="NUMBER">`
+% row:     has `<XMTok meaning="1.3" role="NUMBER">`
+% row:     has `<XMTok meaning="1.4" role="NUMBER">`
+% row:     count 3 `<XMTok class="ltx_unit" meaning="meter" role="ID">m`
+% row:     lacks `bold">Å`
+% row:     has `<XMTok font="bold" meaning="2.1" role="NUMBER">`
+% row:     has `<XMTok font="sansserif" meaning="2.2" role="NUMBER">`
+% row:     has `<XMTok font="italic" meaning="2.3" role="NUMBER">`
+% row:     has `<XMTok font="sansserif bold" meaning="2.4" role="NUMBER">`
+% row:     has `<XMTok font="typewriter" meaning="2.5" role="NUMBER">`
+% row:     has `<XMTok font="sansserif" meaning="3.1" role="NUMBER">`
+% row:     has `<XMTok font="bold" meaning="3.2" role="NUMBER">`
+% row:     has `<XMTok font="bold" meaning="4.1" role="NUMBER">`
+% row:     has `<XMTok font="sansserif" meaning="4.2" role="NUMBER">`
+% row:     has `<XMTok font="bold" meaning="5.1" role="NUMBER">`
+% row:     has `<XMTok meaning="5.2" role="NUMBER">`
+% row:     has `<XMTok font="bold" meaning="5.3" role="NUMBER">`
+% row:     has `<XMTok meaning="5.4" role="NUMBER">`
+% row:     count 3 `<XMTok class="ltx_unit" font="bold" meaning="meter" role="ID">m`
+% row:     count 1 `<XMTok class="ltx_unit" font="italic" meaning="meter" role="ID">m`
+% row:     count 1 `<XMTok class="ltx_unit" font="sansserif bold" meaning="meter" role="ID">m`
+% row:     count 1 `<XMTok class="ltx_unit" font="typewriter" meaning="meter" role="ID">m`
+% row:     count 1 `<XMTok class="ltx_unit" font="sansserif" meaning="meter" role="ID">m`
+% row:     has `<XMTok class="ltx_unit" font="sansserif" meaning="kilogram" role="ID">kg`
+% row:     has `tex="2.2\text{\,}\mathsf{kg}"`
+\documentclass{article}
+\usepackage{siunitx}
+\begin{document}
+A \textbf{\qty{1.1}{\metre}} \textsf{\qty{1.2}{\metre}} \textbf{\SI{1.3}{\angstrom}} \boldmath$x\qty{1.4}{\metre}$\unboldmath
+{\sisetup{detect-all}
+B \textbf{\qty{2.1}{\metre}} \textsf{\qty{2.2}{\kilo\gram}} \textit{\qty{2.3}{\metre}} \textsf{\textbf{\qty{2.4}{\metre}}} \texttt{\num{2.5} \unit{\metre}}}
+{\sisetup{text-family-to-math,text-series-to-math}
+C \textsf{\qty{3.1}{\metre}} \textbf{\qty{3.2}{\metre}}}
+{\sisetup{propagate-math-font}
+D $\mathbf{x\qty{4.1}{\metre}}$ $\mathsf{x\num{4.2}}$}
+E {\sisetup{detect-all}\boldmath $\num{5.1}$ \num{5.2}} {\sisetup{reset-math-version=false}\boldmath $\num{5.3}$} {\sisetup{detect-weight}\boldmath $\num{5.4}$}
+\end{document}

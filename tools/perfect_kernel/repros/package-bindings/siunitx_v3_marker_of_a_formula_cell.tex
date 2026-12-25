@@ -1,0 +1,34 @@
+% mechanism: siunitx makes the input decimal markers active in a cell's math (siunitx.sty:5746-5801): the first one there prints the
+%            output's; a marker in a text box, in `$...$` or in a group is itself; digits a script or a command takes stay its own
+% witness: 1308.6282 (`5_0.4_0~\text{E}` with `output-decimal-marker={\text{--}}`, 33 cells)
+% oracle:  pdflatex TL 2025, 0 errors: 5_0.4_0, a^2.3^2, √2.5 (2 under the root), bold 1 then .5, ½.5, 1,2 (two boxes), 1,23.4, ±1.5,
+%          12345.6 three times, x_1.2; x^2,5, 1.2 (bold), 1,2.3, 1,5^2; 5_0–4_0 E, 2–5; 1,23
+% engines: rust MAIN1595: lists such as (5_0, 4_0)
+% status:  GREEN (SIUMANUAL)
+% requires: siunitx.sty+layer
+% row:     errors 0
+% row:     warnings 0
+% row:     has `tex="5_{0}.4_{0}" text="5 _ 0 * .4 _ 0"`
+% row:     has `tex="a^{2}.3^{2}" text="a ^ 2 * .3 ^ 2"`
+% row:     has `tex="\sqrt{2}.5" text="square-root@(2) * .5"`
+% row:     has `tex="\mathbf{1}.5" text="1 * .5"`
+% row:     has `tex="\frac{1}{2}.5" text="(1 / 2) * .5"`
+% row:     has `tex="\pm 1.5" text="plus-or-minus 1.5"`
+% row:     count 3 `text="12345.6"`
+% row:     has `tex="x_{1}.2" text="x _ 1 * .2"`
+% row:     has `tex="x^{2}\mathord{,}5" text="x ^ 2 * .5"`
+% row:     has `tex="1\mathord{,}5^{2}" text="1.5 ^ 2"`
+% row:     has `tex="5_{0}\text{--}4_{0}~\text{E}"`
+% row:     has `tex="2\text{--}5" text="2.5"`
+% row:     lacks `1.23`
+% row:     count 2 `>1,2</text>`
+\documentclass{article}
+\usepackage{siunitx}
+\begin{document}
+\begin{tabular}{S[parse-numbers=false]}
+5_0,4_0 \\ a^2,3^2 \\ \sqrt2,5 \\ \mathbf1,5 \\ \frac12,5 \\ \textbf{1,2} \\ \mbox{1,2} \\ \text{1,2} 3,4 \\ \pm 1,5 \\
+12 345,6 \\ 12\,345,6 \\ 12{\,}345,6 \\ x_{1},2 \\ $1,23$ \\
+\end{tabular}
+\begin{tabular}{S[parse-numbers=false,output-decimal-marker={,}]} x^2.5 \\ \textbf{1.2} \\ 1.2.3 \\ 1.5^2 \\ \end{tabular}
+\begin{tabular}{S[parse-numbers=false,output-decimal-marker={\text{--}}]} 5_0.4_0~\text{E} \\ 2.5 \\ \end{tabular}
+\end{document}

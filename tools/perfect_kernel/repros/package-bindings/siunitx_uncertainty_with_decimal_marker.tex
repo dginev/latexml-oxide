@@ -2,11 +2,20 @@
 %          census (rc_struct5 N1)
 % oracle:  pdflatex 0 errors: "4.02(52) m and 1.08(3) and 11.0(17) V."
 % engines: rust 67int19b = 3 Error:unexpected:. (Not matched in \num); Perl 0.8.8 2 (KNOWN_PERL_ERRORS #941)
-% expect:  0 errors; the numbers 4.02(52), 1.08(3), 11.0(17)
-% status:  RED (67int19b) -> GREEN (71a)
-% preload: ar5iv.sty
+% expect:  0 errors; the numbers 4.02(52), 1.08(3), 11.0(17); the number's places padded to the uncertainty's: 4.00(52)
+% status:  RED (67int19b) -> GREEN (71a); no invisible times before the bracket (SIUMANUAL)
+% requires: siunitx.sty+layer
+% row:     errors 0
+% row:     warnings 0
+% row:     has `tex="4.02(52)\text{\,}\mathrm{m}" text="plus-or-minus@(4.02, 0.52) * meter"`
+% row:     has `tex="1.08(3)" text="plus-or-minus@(1.08, 0.03)"`
+% row:     has `tex="11.0(17)\text{\,}\mathrm{V}" text="plus-or-minus@(11.0, 1.7) * V"`
+% row:     has `tex="4.00(52)" text="plus-or-minus@(4.00, 0.52)"`
+% row:     has `tex="4.0(5)" text="plus-or-minus@(4.0, 0.5)"`
+% row:     has `<XMTok meaning="0.52" role="NUMBER"/>`
+% row:     lacks `role="MULOP">⁢`
 \documentclass{article}
 \usepackage{siunitx}
 \begin{document}
-\SI{4.02(0.52)}{\m} and \num{1.08(0.03)} and \qty{11.0(1.7)}{V}.
+\SI{4.02(0.52)}{\m} and \num{1.08(0.03)} and \qty{11.0(1.7)}{V}. \num{4.0(0.52)} \num{4(0.5)}
 \end{document}

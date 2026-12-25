@@ -1,9 +1,16 @@
 //! siunitx 3.3 (TeX Live 2024) under the names of 3.4, each from its own code of that year.
 use super::Renamed;
 
-/// siunitx 3.3.12's angle symbol over the decimal marker (siunitx.sty:3126, :3197), its complex numbers, which parse in
-/// one step (:3271), and the angle it sets after a symbol (:3775).
-pub(super) const RELEASE_3_3: [Renamed; 2] = [
+/// siunitx 3.3.12 has no `simplify-uncertainty` (3.4.0); its angle symbol over the decimal marker (siunitx.sty:3126,
+/// :3197), its complex numbers, which parse in one step (:3271), and the angle it sets after a symbol (:3775).
+pub(super) const RELEASE_3_3: [Renamed; 3] = [
+  (
+    r"\l__siunitx_number_uncert_mode_tl",
+    r"\l__siunitx_number_uncert_simplify_bool",
+    r#"\ExplSyntaxOn
+\bool_new:N \l__siunitx_number_uncert_simplify_bool
+\ExplSyntaxOff"#,
+  ),
   (
     r"\__siunitx_angle_arc_print_auxvi:n",
     r"\__siunitx_angle_arc_print_auxvii:w",

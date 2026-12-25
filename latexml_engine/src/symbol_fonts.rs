@@ -90,8 +90,22 @@ pub(crate) fn set_symbol_font(name: &str, version: &str, codes: [&str; 4]) -> Re
 }
 
 /// The part of `\mathversion` that concerns the symbol fonts: each family takes its font of `version`, the normal one
-/// where `\SetSymbolFont` named none (`\mv@<version>`, `\getanddefine@fonts`, latex.ltx:12647).
-pub(crate) fn select_symbol_fonts(version: &str) {
+/// where `\SetSymbolFont` named none (`\mv@<version>`, `\getanddefine@fonts`, latex.ltx:12647). `\math@version` names it
+/// (latex.ltx:10554), which siunitx asks (siunitx.sty:4811).
+pub(crate) fn select_symbol_fonts(version: &str) -> Result<()> {
+  let name = T_CS!("\\math@version");
+  if IsDefined!(&name) {
+    let options = ExpandableOptions {
+      scope: Some(Scope::Local),
+      ..ExpandableOptions::default()
+    };
+    def_macro(
+      name,
+      None,
+      Tokens::new(ExplodeText!(version)),
+      Some(options),
+    )?;
+  }
   let last = lookup_number("\\count18").map_or(LAST_KERNEL_FAMILY, NumericOps::value_of);
   for number in LAST_KERNEL_FAMILY + 1..=last.min(LAST_FAMILY) {
     let identifier = with_value(&s!("symbolfont_{number}"), |fonts| match fonts {
@@ -107,6 +121,7 @@ pub(crate) fn select_symbol_fonts(version: &str) {
       assign_family_font(number, identifier, Scope::Local);
     }
   }
+  Ok(())
 }
 
 /// `\textfont`, `\scriptfont` and `\scriptscriptfont` of a family. One identifier serves the three sizes: the size of a

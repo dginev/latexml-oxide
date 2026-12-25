@@ -1,0 +1,23 @@
+% mechanism: a preamble read in the body (a `\subfile`'s, a late `\usepackage`) declares no rule for a hook that has run: LaTeX's
+%   "Sorting rule for 'begindocument' hook applied too late" (siunitx.sty:8202)
+% witness: 2602.19083
+% oracle:  pdflatex TL 2025, 0 `!`: a subfile's preamble is skipped
+% engines: rust SIU36r3: 2 errors
+% status:  GREEN (SIUMANUAL)
+% requires: siunitx.sty+layer
+% row:     errors 0
+% row:     warnings 0
+% row:     has `Sub text.`
+\begin{filecontents*}[overwrite]{siusub.tex}
+\documentclass[siunitx_in_a_subfile_preamble.tex]{subfiles}
+\usepackage{siunitx}
+\begin{document}
+Sub text.
+\end{document}
+\end{filecontents*}
+\documentclass{article}
+\usepackage{subfiles}
+\begin{document}
+Main.
+\subfile{siusub}
+\end{document}

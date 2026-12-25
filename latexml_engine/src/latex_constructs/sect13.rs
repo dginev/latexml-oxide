@@ -1562,15 +1562,22 @@ pub(crate) fn load() -> Result<()> {
       assign_value("mathfont", Stored::Font(Rc::new(merged)), Some(Scope::Local));
     };
     let version = version.to_string();
-    crate::symbol_fonts::select_symbol_fonts(version.trim());
-    match version.trim() {
-      "bold" => set_forcebold(true),
-      "normal" => set_forcebold(false),
-      // a version registered by `\DeclareMathVersion` (sect08.rs) is
-      // selectable; it changes no font here
-      other if lookup_bool(&s!("MATH_VERSION_{other}")) => {},
-      other => { Error!("unexpected", other, s!("Unknown math version '{other}'")); },
+    let version = version.trim();
+    let is = |known: &str| {
+      let own = T_CS!(s!("\\mv@{version}"));
+      version == known || IsDefined!(&own) && x_equals(&own, &T_CS!(s!("\\mv@{known}")))
+    };
+    // A version registered by `\DeclareMathVersion` (sect08.rs) is selectable; it changes the font here where it is a
+    // copy of one of the two (figureversions.sty:85-92 `\mv@boldtabular`).
+    if is("bold") {
+      set_forcebold(true);
+    } else if is("normal") {
+      set_forcebold(false);
+    } else if !lookup_bool(&s!("MATH_VERSION_{version}")) {
+      Error!("unexpected", version, s!("Unknown math version '{version}'"));
+      return Ok(Vec::new());
     }
+    crate::symbol_fonts::select_symbol_fonts(version)?;
   });
 
   //======================================================================

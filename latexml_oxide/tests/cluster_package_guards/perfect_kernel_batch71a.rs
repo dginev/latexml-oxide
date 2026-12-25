@@ -195,60 +195,6 @@ fn tkz_euclide_old_usetkzobj() {
   );
 }
 
-/// siunitx.sty:700-848: a decimal marker in the bracketed uncertainty sets the uncertainty in the number's last places
-/// (2311.18489, 2504.14399).
-#[test]
-fn siunitx_uncertainty_with_decimal_marker() {
-  if !super::perfect_kernel_batchsiuraw::siunitx_is_read_itself() {
-    return;
-  }
-  let (log, xml) = convert_counted(include_str!(
-    "../../../tools/perfect_kernel/repros/package-bindings/siunitx_uncertainty_with_decimal_marker.tex"
-  ));
-  assert_eq!((error_count(&log), warning_count(&log)), (0, 0), "{log}");
-  assert_element(
-    &xml,
-    "Math",
-    &[r#"xml:id="p1.m1""#],
-    r#"<Math mode="inline" tex="4.02(52)\text{\,}\mathrm{m}" text="plus-or-minus@(4.02, 0.52) * meter" xml:id="p1.m1"><XMath xml:id="p1.m1.4a"><XMApp xml:id="p1.m1.4a.1"><XMText meaning="times" role="MULOP" xml:id="p1.m1.1"> </XMText><XMApp xml:id="p1.m1.2"><XMTok meaning="plus-or-minus" role="MULOP">⁢</XMTok><XMTok meaning="4.02" role="NUMBER">4.02</XMTok><XMDual xml:id="p1.m1.4"><XMTok meaning="0.52" role="NUMBER"/><XMWrap xml:id="p1.m1.4.3"><XMTok role="OPEN" stretchy="false">(</XMTok><XMTok meaning="52" role="NUMBER">52</XMTok><XMTok role="CLOSE" stretchy="false">)</XMTok></XMWrap></XMDual></XMApp><XMTok class="ltx_unit" meaning="meter" role="ID">m</XMTok></XMApp></XMath></Math>"#,
-  );
-  assert_element(
-    &xml,
-    "Math",
-    &[r#"xml:id="p1.m2""#],
-    r#"<Math mode="inline" tex="1.08(3)" text="plus-or-minus@(1.08, 0.03)" xml:id="p1.m2"><XMath xml:id="p1.m2.3a"><XMApp xml:id="p1.m2.3a.1"><XMTok meaning="plus-or-minus" role="MULOP">⁢</XMTok><XMTok meaning="1.08" role="NUMBER">1.08</XMTok><XMDual xml:id="p1.m2.2"><XMTok meaning="0.03" role="NUMBER"/><XMWrap xml:id="p1.m2.2.3"><XMTok role="OPEN" stretchy="false">(</XMTok><XMTok meaning="3" role="NUMBER">3</XMTok><XMTok role="CLOSE" stretchy="false">)</XMTok></XMWrap></XMDual></XMApp></XMath></Math>"#,
-  );
-  assert_element(
-    &xml,
-    "Math",
-    &[r#"xml:id="p1.m3""#],
-    r#"<Math mode="inline" tex="11.0(17)\text{\,}\mathrm{V}" text="plus-or-minus@(11.0, 1.7) * V" xml:id="p1.m3"><XMath xml:id="p1.m3.4a"><XMApp xml:id="p1.m3.4a.1"><XMText meaning="times" role="MULOP" xml:id="p1.m3.1"> </XMText><XMApp xml:id="p1.m3.2"><XMTok meaning="plus-or-minus" role="MULOP">⁢</XMTok><XMTok meaning="11.0" role="NUMBER">11.0</XMTok><XMDual xml:id="p1.m3.4"><XMTok meaning="1.7" role="NUMBER"/><XMWrap xml:id="p1.m3.4.3"><XMTok role="OPEN" stretchy="false">(</XMTok><XMTok meaning="17" role="NUMBER">17</XMTok><XMTok role="CLOSE" stretchy="false">)</XMTok></XMWrap></XMDual></XMApp><XMTok role="UNKNOWN">V</XMTok></XMApp></XMath></Math>"#,
-  );
-  assert_element(
-    &xml,
-    "XMDual",
-    &[r#"xml:id="p1.m1.4""#],
-    r#"<XMDual xml:id="p1.m1.4"><XMTok meaning="0.52" role="NUMBER"/><XMWrap xml:id="p1.m1.4.3"><XMTok role="OPEN" stretchy="false">(</XMTok><XMTok meaning="52" role="NUMBER">52</XMTok><XMTok role="CLOSE" stretchy="false">)</XMTok></XMWrap></XMDual>"#,
-  );
-  // the number's places padded to the uncertainty's (more integer digits than the number's: `siunitx_v3_long_uncertainty*`)
-  let (log, xml) = convert_counted(
-    "\\documentclass{article}\n\\usepackage{siunitx}\n\\begin{document}\n\\num{4.0(0.52)} \\num{4(0.5)}\n\\end{document}\n",
-  );
-  assert_eq!(error_count(&log), 0, "{log}");
-  assert_element(
-    &xml,
-    "Math",
-    &[r#"xml:id="p1.m1""#],
-    r#"<Math mode="inline" tex="4.00(52)" text="plus-or-minus@(4.00, 0.52)" xml:id="p1.m1"><XMath xml:id="p1.m1.3a"><XMApp xml:id="p1.m1.3a.1"><XMTok meaning="plus-or-minus" role="MULOP">⁢</XMTok><XMTok meaning="4.00" role="NUMBER">4.00</XMTok><XMDual xml:id="p1.m1.2"><XMTok meaning="0.52" role="NUMBER"/><XMWrap xml:id="p1.m1.2.3"><XMTok role="OPEN" stretchy="false">(</XMTok><XMTok meaning="52" role="NUMBER">52</XMTok><XMTok role="CLOSE" stretchy="false">)</XMTok></XMWrap></XMDual></XMApp></XMath></Math>"#,
-  );
-  assert_element(
-    &xml,
-    "Math",
-    &[r#"xml:id="p1.m2""#],
-    r#"<Math mode="inline" tex="4.0(5)" text="plus-or-minus@(4.0, 0.5)" xml:id="p1.m2"><XMath xml:id="p1.m2.3a"><XMApp xml:id="p1.m2.3a.1"><XMTok meaning="plus-or-minus" role="MULOP">⁢</XMTok><XMTok meaning="4.0" role="NUMBER">4.0</XMTok><XMDual xml:id="p1.m2.2"><XMTok meaning="0.5" role="NUMBER"/><XMWrap xml:id="p1.m2.2.3"><XMTok role="OPEN" stretchy="false">(</XMTok><XMTok meaning="5" role="NUMBER">5</XMTok><XMTok role="CLOSE" stretchy="false">)</XMTok></XMWrap></XMDual></XMApp></XMath></Math>"#,
-  );
-}
-
 /// txfonts.sty:727-728 `\lambdaslash`, `\lambdabar` (0801.4523, 2104.03192).
 #[test]
 fn txfonts_lambdabar() {

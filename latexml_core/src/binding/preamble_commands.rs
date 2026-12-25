@@ -54,6 +54,19 @@ fn move_locks(from: &Token, to: &Token) {
   }
 }
 
+/// `\DeclareHookRule`, set aside while a preamble is read in the body: a rule for a one-time hook that has run is an Error
+/// of LaTeX's (`begindocument`, siunitx.sty:8604, in a `\subfile`'s preamble, which TeX skips: 2602.19083). Rules for hooks
+/// still to run are dropped with it.
+fn set_hook_rules_aside(aside: bool) {
+  let (rule, dropped) = (T_CS!("\\DeclareHookRule"), T_CS!("\\@gobblefour"));
+  if aside {
+    global_let(&saved_cs(&rule), &rule);
+    global_let(&rule, &dropped);
+  } else if x_equals(&rule, &dropped) {
+    global_let(&rule, &saved_cs(&rule));
+  }
+}
+
 fn let_notprerr(cs: &Token) {
   let saved = saved_cs(cs);
   global_let(&saved, cs);
@@ -95,6 +108,7 @@ pub fn reopen_preamble_commands() -> bool {
     move_locks(&saved, cs);
   }
   assign_value(DISABLED, Tokens::new(list), Some(Scope::Global));
+  set_hook_rules_aside(true);
   assign_value(REOPENED, true, Some(Scope::Global));
   true
 }
@@ -109,6 +123,7 @@ pub fn close_preamble_commands() {
       let_notprerr(cs);
     }
   }
+  set_hook_rules_aside(false);
   assign_value(REOPENED, false, Some(Scope::Global));
 }
 

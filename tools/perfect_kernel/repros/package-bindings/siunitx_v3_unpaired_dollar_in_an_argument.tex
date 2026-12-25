@@ -1,0 +1,18 @@
+% mechanism: `$` in a siunitx argument or option is read inside siunitx's own formula: pairs are left out, one without its
+%            partner is an Error, as in TeX ("Missing $ inserted")
+% witness: none; the review of the siunitx binding, 2026-12-25
+% oracle:  pdflatex TL 2025: "Missing $ inserted" at the second `\num`; prints 1·5, µm
+% engines: rust MAIN1595: 2 Errors, and neither number has its value
+% status:  GREEN (SIUMANUAL)
+% requires: siunitx.sty+layer
+% row:     errors 1
+% row:     warnings 0
+% row:     count 2 `text="1.5"`
+% row:     has `tex="\mathrm{\mu m}"`
+\documentclass{article}
+\usepackage{siunitx}
+\begin{document}
+A \num[mode=text,output-decimal-marker=$\cdot$]{1.5} and \num[mode=text,output-decimal-marker=$\cdot]{1.5} end.
+
+B \unit{$\mu$ m} end.
+\end{document}

@@ -1,0 +1,21 @@
+% mechanism: a formula's TeX text sets again what is printed: both bounds at the value (`6000^{+600}_{-3000}`), a colour in its group, the power
+%   alone where there is no mantissa; what follows a value (`(4)`, `e-8`) is no factor: no invisible times before it
+% witness: 2512.09012 (paper-ou5.tex:1161)
+% oracle:  pdflatex TL 2025: 6000^{+600}_{−3000}; −5 red, + x black; 1.5 ∠ 30° Ω; 1.23(4); 1.71e−8, e3
+% engines: rust SIU36r3: `{{6000}^{+600}}_{-3000}`, `\color[rgb]{1,0,0}-5+x`, no space before Ω, `1.23⁢(4)`, `1e3`
+% status:  GREEN (SIUMANUAL)
+% requires: siunitx.sty+layer
+% row:     errors 0
+% row:     warnings 0
+% row:     has `tex="6000^{+600}_{-3000}" text="uncertain@(6000, +600, -3000)"`
+% row:     has `tex="{\color[rgb]{1,0,0}-5}+x" text="-5 + x"`
+% row:     has `tex="1.5\angle{30\mathrm{°}}\text{\,}\mathrm{\textohm}" text="complex-polar@(1.5, 30 * degree) * ohm"`
+% row:     has `tex="1.23(4)" text="plus-or-minus@(1.23, 0.04)"`
+% row:     has `tex="1.71\mathrm{e}-8" text="1.71E-8"`
+% row:     has `tex="\mathrm{e}3" text="1E3"`
+\documentclass{article}
+\usepackage{siunitx,xcolor}
+\begin{document}
+A \num{6000(600:3000)} $\num[negative-color=red]{-5}+x$ \complexqty{1.5:30}{\ohm} \num{1.23(4)}
+B \num[output-exponent-marker=\mathrm{e}]{1.71e-8} \num[output-exponent-marker=\mathrm{e}]{e3}
+\end{document}

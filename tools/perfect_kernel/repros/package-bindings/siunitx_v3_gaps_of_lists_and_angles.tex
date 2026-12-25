@@ -1,0 +1,19 @@
+% mechanism: outside math a separator (`, `, `–`) is plain text with its own space and no other (in math its comma or semicolon is
+%   followed by TeX's 3mu, as any `\mathpunct`); an angle's parts stand close: the gaps are guarded in the page
+%   (perfect_kernel_batchsiuraw::siunitx_v3_lists_and_angles_have_no_extra_gap)
+% witness: 1502.07025, 2305.09565 and twenty more of 84 papers read beside their PDFs
+% oracle:  pdflatex TL 2025: 1, 2 and 3; 4–5; 6°7′8″; in D, E and F 3mu after `,` and `;`
+% engines: rust SIU36r3: 0.167em after `, ` and `–`, 0.222em round the invisible plus
+% status:  GREEN (SIUMANUAL)
+% requires: siunitx.sty+layer
+% row:     errors 0
+% row:     warnings 0
+% row:     has `tex="1\text{, }2\text{ and }3" text="list@(1, 2, 3)"`
+% row:     has `tex="4\text{--}5" text="range@(4, 5)"`
+% row:     has `tex="6\mathrm{°}7\mathrm{′}8\mathrm{″}" text="6°7′8″"`
+\documentclass{article}
+\usepackage{siunitx}
+\begin{document}
+A \numlist{1;2;3} B \numrange[range-phrase=--]{4}{5} C \ang{6;7;8}
+D $\numlist{1;2;4}$ E $\numlist[list-separator={;}]{1;2;5}$ F $a\mathpunct{\text{;}}b$
+\end{document}

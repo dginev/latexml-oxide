@@ -4,7 +4,7 @@
 %   prints in text outside math). The deprecated `detect-*` keys set them (:8532-8592). The binding ignored them all, so
 %   a bold `S` cell or `{\bfseries\num{…}}` under `detect-weight` lost its bold; the defaults reset every axis.
 % witness: 2402.01753 (`detect-weight, mode=text`, bold best results in `S` cells)
-% oracle:  pdflatex 0 errors; A 2.5 CMR, B 3.5 CMBX, C 4.5 CMBX, D 1.5 CMBX "m" CMR, E 7.5 CMSSI, F 5.5 CMR, G 9.5 CMBX,
+% oracle:  pdflatex 0 errors; A 2.5 CMR, B 3.5 CMBX, C 4.5 CMBX, D 1.5 CMBX "m" CMR (3.6.8: CMBX), E 7.5 CMSSI, F 5.5 CMR, G 9.5 CMBX,
 %   H 6.5 CMR, I 8.5 CMTI; row a: 2.5 CMR, 2.5 CMBX, 2.5 CMTI; row b: 1.5 CMR, 1.5 CMSS, 1.5 CMSS
 % engines: perl: 0 errors, no number bold (detect-* unread); rust INT081G: 0 errors, no number in a font, row a's cells text
 % expect:  0 errors, 0 warnings; each number a formula whose token carries exactly the font pdflatex prints

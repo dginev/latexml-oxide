@@ -1,0 +1,38 @@
+% mechanism: `$…$` in an option's value or a unit, which text mode allows, is part of the number's one formula, and TeX's own in a text box in it
+% witness: 2212.03469 (Table II: six numbers lost); 1909.09378 (`\newcommand{\minus}{\scalebox{0.75}[1.0]{$-$}}` in a range)
+% oracle:  pdflatex TL 2025: 1.71E−8, 3 · 10^4, 1·5, 3 N·m, 4 m/s, N·m, 5.94E−3; 1·5 × 10^3, 1·5 ± 0·3, 3 N·m/(s·kg), 1 × 2, 0.4 (δ), 3 m to −48 m, µ_0 s,
+%   π^2 to 4; no error
+% engines: rust SIU36r3: 12 errors ("Attempt to end mode math"), the numbers lost
+% status:  GREEN (SIUMANUAL)
+% requires: siunitx.sty+layer
+% row:     errors 0
+% row:     warnings 0
+% row:     has `tex="1.71\mathrm{E}-8" text="1.71E-8"`
+% row:     has `tex="3\cdot{10}^{4}" text="3 * power@(10, 4)"`
+% row:     has `tex="1\cdot 5" text="1.5"`
+% row:     has `tex="3\text{\,}\mathrm{N}\cdot\mathrm{m}" text="3 * (newton * meter)"`
+% row:     has `tex="4\text{\,}\mathrm{m}/\mathrm{s}" text="4 * (meter / second)"`
+% row:     has `tex="\mathrm{N}\mbox{$\cdot$}\mathrm{m}" text="newton * meter"`
+% row:     has `tex="5.94\mathrm{E}-3" text="5.94E-3"`
+% row:     has `tex="1\cdot 5\times{10}^{3}" text="1.5 * power@(10, 3)"`
+% row:     has `tex="1\cdot 5\pm 0\cdot 3" text="1.5 plus-or-minus 0.3"`
+% row:     has `text="3 * ((newton * meter) / (second * kilogram))"`
+% row:     has `tex="1\times 2" text="1 * 2"`
+% row:     has `text="1.2 plus-or-minus annotated@(0.3, sys) plus-or-minus annotated@(0.4, δ)"`
+% row:     has `text="range@(3 * meter, (- 48) * meter)"`
+% row:     has `text="range@(pi ^ 2, 4)"`
+% row:     has `tex="\mathrm{\raisebox{0.0pt}[4.30554pt][0.0pt]{$\mu_{0}$}s}" text="mu _ 0 * s"`
+% row:     has `text="x = 2.5"`
+\documentclass{article}
+\usepackage{siunitx,graphicx}
+\newcommand{\minus}{\scalebox{0.75}[1.0]{$-$}}
+\sisetup{mode=text}
+\begin{document}
+A \num[output-exponent-marker=$\mathrm{E}$]{1.71e-8} \num[exponent-product=$\cdot$]{3e4} \num[output-decimal-marker=$\cdot$]{1.5}
+B \SI[inter-unit-product=$\cdot$]{3}{\newton\metre} \SI[per-mode=symbol,per-symbol=$/$]{4}{\metre\per\second} \si[inter-unit-product=\mbox{$\cdot$}]{\newton\metre}
+\begin{tabular}{S[output-exponent-marker=$\mathrm{E}$]} 5.94e-3 \\ \end{tabular}
+C \num[output-decimal-marker=$\cdot$]{1.5e3} \num[output-decimal-marker=$\cdot$,separate-uncertainty]{1.5(3)}
+D \qty[per-mode=fraction,inter-unit-product=$\cdot$]{3}{\newton\metre\per\second\per\kg} \numproduct[product-symbol=$\times$]{1x2}
+E \num[uncertainty-descriptors={sys,$\delta$}]{1.2(3)(4)} \qtyrange[parse-numbers=false]{3}{\minus48}{\metre}
+F \numrange[parse-numbers=false]{\scalebox{0.75}[1.0]{$\pi^2$}}{4} \unit{\raisebox{0pt}[1ex][0pt]{$\mu_0$}s} $x=\num[output-decimal-marker=$\cdot$]{2.5}$
+\end{document}
