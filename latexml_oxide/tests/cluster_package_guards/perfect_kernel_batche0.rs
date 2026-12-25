@@ -3666,6 +3666,9 @@ const KERNEL_TOKEN_SPELLINGS: &[(&str, usize)] = &[
   ("latexml_engine/src/latex_constructs/note_step.rs", 3),
   ("latexml_engine/src/latex_constructs/picture_lets.rs", 1),
   // (ENDXREDEF, 8 -> 9: `FLOAT_CLOSERS`, the closers a raw `\endX` names, by name as the let reroutes the name)
+  // (FMBINDB, 0 -> 2: the meanings of `\@freelist` and of the boxes it lists, `lookup_meaning`, which the over-approximate
+  // count takes for a spelling; none is read)
+  ("latexml_engine/src/latex_constructs/replay_boxes.rs", 2),
   ("latexml_engine/src/latex_constructs/sect01.rs", 9),
   // (REGCDE -2: the walk's `\@preamblecmds` `\let` moved to core `preamble_commands`)
   ("latexml_engine/src/latex_constructs/sect02.rs", 7),

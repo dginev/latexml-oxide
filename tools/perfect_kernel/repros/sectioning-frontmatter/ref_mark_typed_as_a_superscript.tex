@@ -1,0 +1,27 @@
+% mechanism: the same mark typed `$^{\ref{one}}$` asks for the note as `\altaffilmark{\ref{one}}` does. The reference stays in the name:
+%          its text is known only after the conversion (`pure_names.rs`, cmpj's `\refaddr`)
+% shape of: constructed (no census paper)
+% oracle:  pdflatex 0 `!`, second run: "Ann Able 1, Bob Baker 2,3"
+% engines: rust LASTBOXm2: the three labs on a nameless third creator
+% expect:  two creators, each with its labs
+% status:  RED (LASTBOXm2) -> GREEN (FMBINDB)
+% row:     errors 0
+% row:     warnings 0
+% row:     count 2 `<creator `
+% row:     has `Lab One. </contact> </creator>`
+% row:     has `Lab Two. </contact> <contact name="Alternate Affiliation: " role="altaffiliation">Lab Three. </contact> </creator>`
+\begin{filecontents*}[overwrite]{aastex.cls}
+\LoadClass{article}
+\def\altaffilmark#1{$^{#1}$}
+\def\altaffiltext#1#2{\footnotetext[0]{\def\@currentlabel{#1}#1 #2}}
+\end{filecontents*}
+\documentclass{aastex}
+\begin{document}
+\title{T}
+\author{Ann Able$^{\ref{one}}$, Bob Baker$^{\ref{two},\ref{three}}$}
+\altaffiltext{1}{Lab One. \label{one}}
+\altaffiltext{2}{Lab Two. \label{two}}
+\altaffiltext{3}{Lab Three. \label{three}}
+\maketitle
+\section{One}Body.
+\end{document}

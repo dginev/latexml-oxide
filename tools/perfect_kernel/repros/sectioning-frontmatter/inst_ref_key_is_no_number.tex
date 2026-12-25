@@ -1,0 +1,20 @@
+% mechanism: `\inst{\ref{2}}` asks for the institute that holds `\label{2}`, whichever its place; the 2 also asked for the second
+%          institute, by its number
+% witness: 2604.10287 (276 authors marked `\inst{\ref{4}}`, 268 of them with a second, wrong affiliation)
+% oracle:  pdflatex 0 `!`; the key is what the author means (llncs numbers no label, aa.cls prints the institute's number)
+% engines: rust LASTBOXm2: Ann Able and Bob Baker have both labs
+% expect:  Ann Able of Lab One, Bob Baker of Lab Two, Cat Cole of both
+% status:  RED (LASTBOXm2) -> GREEN (FMBINDB)
+% row:     errors 0
+% row:     warnings 0
+% row:     count 3 `<creator `
+% row:     count 2 `>Lab One`
+% row:     count 2 `>Lab Two`
+\documentclass{llncs}
+\begin{document}
+\title{T}
+\author{Ann Able\inst{\ref{2}} \and Bob Baker\inst{\ref{1}} \and Cat Cole\inst{\ref{1},\ref{2}}}
+\institute{Lab One\label{2} \and Lab Two\label{1}}
+\maketitle
+Body.
+\end{document}

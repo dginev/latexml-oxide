@@ -1,0 +1,23 @@
+% mechanism: `\title` fills a masthead box and `\author` a foot line, boxes that hold no word of the call: no frontmatter of the
+%          kernel's, so they print where the class's `\maketitle` puts them, filled in the setter itself or one macro down. A word they
+%          share with the title makes them no copy of it
+% shape of: constructed (row SETTERBOXES: what a rule for a setter's boxes must leave)
+% oracle:  pdflatex 0 `!`: "Volume 7 of the Journal", "Whales in 7 Volumes", "Ann Able", "Printed in Rome"
+% engines: rust LASTBOXm2: the foot line, set in `\author` itself, is lost without a message
+% expect:  masthead and foot line once each
+% status:  RED (open)
+\begin{filecontents*}[overwrite]{zmasthead.cls}
+\LoadClass{article}
+\newbox\mastbox\newbox\footbox
+\def\title#1{\gdef\@title{#1}\@setmast}
+\def\@setmast{\global\setbox\mastbox\hbox{Volume 7 of the Journal}}
+\def\author#1{\gdef\@author{#1}\global\setbox\footbox\hbox{Printed in Rome}}
+\let\omaketitle\maketitle
+\def\maketitle{\par\noindent\box\mastbox\par\omaketitle\par\box\footbox}
+\end{filecontents*}
+\documentclass{zmasthead}
+\begin{document}
+\title{Whales in 7 Volumes}\author{Ann Able}
+\maketitle
+\section{One}Body.
+\end{document}

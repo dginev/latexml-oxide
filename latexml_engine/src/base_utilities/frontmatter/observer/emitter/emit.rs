@@ -7529,6 +7529,7 @@ mod tests {
         after_block: None,
         inside: false,
         attrs: "role=note".to_string(),
+        label: None,
         parent: "ltx:creator".to_string(),
         content: Tokens::new(Vec::new()),
         events: Vec::new(),

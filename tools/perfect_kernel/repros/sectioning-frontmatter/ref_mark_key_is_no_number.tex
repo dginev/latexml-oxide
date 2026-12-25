@@ -1,0 +1,30 @@
+% mechanism: the key of a mark `\altaffilmark{\ref{2}}` is not the number it prints: `\ref{2}` of the first note prints 1. A key no
+%          note has, an equation's or none's, asks for nothing, whatever number it is
+% witness: astro-ph0410239 (`\ref{LANL2}` gave its author note 2, another laboratory)
+% oracle:  pdflatex 0 `!`, second run: "Ann Able 1, Bob Baker 2, Cat Cole ??, Dan Dunn 1" (Dan Dunn's from the equation)
+% engines: rust LASTBOXm2: the labs of the first two authors exchanged, no message
+% expect:  Ann Able of Lab One, Bob Baker of Lab Two, the others of none
+% status:  RED (LASTBOXm2) -> GREEN (FMBINDB)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `Ann Able</personname> <contact name="Alternate Affiliation: " role="altaffiliation">Lab One. </contact> </creator>`
+% row:     has `Bob Baker</personname> <contact name="Alternate Affiliation: " role="altaffiliation">Lab Two. </contact> </creator>`
+% row:     count 4 `<creator `
+% row:     count 1 `>Lab One.`
+% row:     count 1 `>Lab Two.`
+\begin{filecontents*}[overwrite]{aastex.cls}
+\LoadClass{article}
+\def\altaffilmark#1{$^{#1}$}
+\def\altaffiltext#1#2{\footnotetext[0]{\def\@currentlabel{#1}#1 #2}}
+\end{filecontents*}
+\documentclass{aastex}
+\begin{document}
+\title{T}
+\author{Ann Able\altaffilmark{\ref{2}}, Bob Baker\altaffilmark{\ref{1}}, Cat Cole\altaffilmark{\ref{3}}, Dan Dunn\altaffilmark{\ref{eq}}}
+\altaffiltext{1}{Lab One. \label{2}}
+\altaffiltext{2}{Lab Two. \label{1}}
+\maketitle
+\section{One}
+\begin{equation}\label{eq}x=1\end{equation}
+Body.
+\end{document}

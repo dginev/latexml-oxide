@@ -11,8 +11,8 @@ use latexml_core::{state::if_stack_depth, token::AUTHOR_PROV_POS_MASK};
 
 use super::{
   events::{
-    EmailMeaning, Event, EventKind, HeldError, SepKind, creator_roles, lex_with_inks, mark_held,
-    with_block_content,
+    EmailMeaning, Event, EventKind, HeldError, LABEL_ARGUMENT, SepKind, creator_roles,
+    lex_with_inks, mark_held, with_block_content,
   },
   field_notes::HeldExpansion,
   ledger::{
@@ -20,8 +20,8 @@ use super::{
   },
   policy::{TitleMarks, policy_for},
   rehearsal::{
-    CallRehearsals, Rehearsal, footnotes_carried, for_the_check, rehearse, rehearse_call,
-    set_footnotes_carried,
+    CallRehearsals, REQUEST_CALL, Rehearsal, footnotes_carried, for_the_check, rehearse,
+    rehearse_call, set_footnotes_carried,
   },
   resolver::{Assoc, Resolved, ledger_inputs, resolve},
   *,
@@ -422,6 +422,7 @@ fn read_pending() -> Result<HeldUndefined> {
   let calls_mark = StomachMark::take();
   // (a content the calls repeat is rehearsed once: AASTeX's 1,427 `\affiliation`s, 228 contents, 1901.01540)
   let mut seen = CallRehearsals::default();
+  let mut read_now: Vec<usize> = Vec::new();
   for (i, content, inside) in calls {
     let read = if content.is_empty() {
       Some((Vec::new(), 0, None, Vec::new()))
@@ -447,6 +448,9 @@ fn read_pending() -> Result<HeldUndefined> {
       }
     };
     if let Some((events, errors, unread, queued)) = read {
+      if !inside {
+        read_now.push(i);
+      }
       with_ledger(|ledger| {
         if let Some(Entry::Api(call)) = ledger.entries_mut().get_mut(i) {
           if call.inside {
@@ -462,9 +466,75 @@ fn read_pending() -> Result<HeldUndefined> {
       });
     }
   }
+  // (an entry labelled by a reference, `\altaffiltext{\ref{a}}{Lab}`, answers the marks holding the same one: read
+  // only where a mark holds one)
+  let asks = |events: &[Event]| {
+    events
+      .iter()
+      .any(|e| e.kind == EventKind::Mark && e.label.as_deref().is_some_and(holds_ref_key))
+  };
+  let labelled: Vec<(usize, Box<Tokens>)> = with_ledger(|ledger| {
+    let entries = ledger.entries();
+    let asked = entries.iter().any(|entry| match entry {
+      Entry::Author(block) => {
+        matches!(&block.outcome, Outcome::Events { events, .. } if asks(events))
+      },
+      Entry::Api(call) => asks(&call.events),
+      _ => false,
+    });
+    let labels = entries
+      .iter()
+      .enumerate()
+      .filter_map(|(i, entry)| match entry {
+        Entry::Api(call) if read_now.contains(&i) => Some((i, call.label.clone()?)),
+        _ => None,
+      });
+    if asked { labels.collect() } else { Vec::new() }
+  });
+  for (i, label) in labelled {
+    if let Some(argument) = label_references(&mut seen, *label)? {
+      with_ledger(|ledger| {
+        if let Some(Entry::Api(call)) = ledger.entries_mut().get_mut(i) {
+          call.events.push(argument);
+        }
+      });
+    }
+  }
   calls_mark.restore();
   Ok(undefined)
 }
+
+/// The event of an entry's `label=` argument that holds a `\ref{key}`, its labels (`ref:key`, or a list) read as the
+/// mark's are: the argument rehearsed as a binding's request (`events::request_labels`). `None` for any other label, whose
+/// spelling stands. Witnesses: 1310.7069, 1406.6428, 1507.05610, 1605.06221, 1706.03870, 1909.00910.
+fn label_references(seen: &mut CallRehearsals, label: Tokens) -> Result<Option<Event>> {
+  let mut request = vec![T_CS!(REQUEST_CALL), T_BEGIN!()];
+  request.extend(label.unlist());
+  request.push(T_END!());
+  let Rehearsal::Done { value, .. } =
+    rehearse_call(seen, Tokens::new(request), TitleMarks::Fnsymbol)?
+  else {
+    return Ok(None);
+  };
+  // (`altaffil:` beside a reference is the binding's prefix, no label)
+  let labels: Vec<&str> = value
+    .iter()
+    .filter(|e| e.kind == EventKind::Mark)
+    .filter_map(|e| e.label.as_deref())
+    .flat_map(|label| label.split(','))
+    .filter(|label| !label.ends_with(':'))
+    .collect();
+  let labels = labels.join(",");
+  Ok(holds_ref_key(&labels).then(|| {
+    let mut argument = Event::new(EventKind::Layout);
+    argument.role = Some(LABEL_ARGUMENT.to_string());
+    argument.label = Some(labels);
+    argument
+  }))
+}
+
+/// Whether a mark's labels hold a reference's key (`events::script_ink`).
+fn holds_ref_key(labels: &str) -> bool { labels.split(',').any(|l| l.starts_with("ref:")) }
 
 /// A JSON string literal.
 fn json_str(out: &mut String, s: &str) {

@@ -253,6 +253,8 @@ pub(in crate::base_utilities) struct ApiCall {
   pub inside:         bool,
   /// the entry's attributes as the call gave them (`role=affiliation,label=a,annotate=new`)
   pub attrs:          String,
+  /// its `label=` as given, for the references in it (`reading::label_references`)
+  pub label:          Option<Box<Tokens>>,
   /// the element an annotation goes into (`\lx@annotate@frontmatter{ltx:creator}…`, `ltx:title` for a title's note),
   /// empty for an entry of its own (`\lx@add@frontmatter`)
   pub parent:         String,
@@ -1095,6 +1097,10 @@ pub(in crate::base_utilities) fn record_api_call(
         .join(",")
     })
     .unwrap_or_default();
+  let label = attr.and_then(|kv| match kv.get_value("label") {
+    Some(ArgWrap::Tokens(label)) => Some(Box::new(label.clone())),
+    _ => None,
+  });
   let content = last_group(command);
   // (content `\lx@affiliation@withsup` wraps — a marked line of `affiliation_calls`, revtex's `\affiliation{$^1$…}` —
   // takes its first superscript as its label, `\lx@sup@setlabel@affiliation`, wherever in the line: recorded for the
@@ -1140,6 +1146,7 @@ pub(in crate::base_utilities) fn record_api_call(
       after_block,
       inside,
       attrs,
+      label,
       parent,
       content,
       events: Vec::new(),

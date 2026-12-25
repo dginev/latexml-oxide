@@ -1,0 +1,34 @@
+% mechanism: a note labelled by a reference, `\altaffiltext{\ref{a}}{Lab}`, answers the marks holding the same reference, `\ref*`'s
+%          too; its key is no number: `\altaffilmark{2}` asks for the note typed 2, not for that of `\ref{2}`
+% witness: 1310.7069, 1406.6428, 1507.05610, 1605.06221, 1706.03870, 1909.00910 (PASJ's `\authorcount`)
+% oracle:  pdflatex 0 `!`, second run: "Ann Able 1,3, Bob Baker 1, Cat Cole 3, Dan Dunn 2"; notes 1 Lab One, 3 Lab Three, 2 Lab Two
+% engines: rust LASTBOXm2: Cat Cole and Dan Dunn have both Lab Three and Lab Two; FMBINDB round 0: no name has a lab
+% expect:  the labs as the marks print
+% status:  RED (LASTBOXm2) -> GREEN (FMBINDB)
+% row:     errors 0
+% row:     warnings 0
+% row:     count 4 `<creator `
+% row:     has `Ann Able</personname> <contact name="Alternate Affiliation: " role="altaffiliation">Lab One.</contact> <contact name="Alternate Affiliation: " role="altaffiliation">Lab Three.</contact> </creator>`
+% row:     has `Bob Baker</personname> <contact name="Alternate Affiliation: " role="altaffiliation">Lab One.</contact> </creator>`
+% row:     has `Cat Cole</personname> <contact name="Alternate Affiliation: " role="altaffiliation">Lab Three.</contact> </creator>`
+% row:     has `Dan Dunn</personname> <contact name="Alternate Affiliation: " role="altaffiliation">Lab Two.</contact> </creator>`
+\begin{filecontents*}[overwrite]{aastex.cls}
+\LoadClass{article}
+\def\altaffilmark#1{$^{#1}$}
+\def\altaffiltext#1#2{\footnotetext[0]{\def\@currentlabel{#1}#1 #2}}
+\end{filecontents*}
+\documentclass{aastex}
+\usepackage{hyperref}
+\newcounter{af}
+\def\authorcount#1#2{\refstepcounter{af}\label{#1}\altaffiltext{\ref{#1}}{#2}}
+\newcommand\three{\ref{2}}
+\begin{document}
+\title{T}
+\author{Ann Able\altaffilmark{\ref{MIT}}$^,$\altaffilmark{\three}, Bob Baker\altaffilmark{\ref*{MIT}}, Cat Cole\altaffilmark{\ref{2}}, Dan Dunn\altaffilmark{2}}
+\authorcount{MIT}{Lab One.}
+\setcounter{af}{2}
+\authorcount{2}{Lab Three.}
+\altaffiltext{2}{Lab Two.}
+\maketitle
+\section{One}Body.
+\end{document}
