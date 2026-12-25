@@ -4,15 +4,32 @@ use latexml_core::definition::native::saved_primitive;
 
 use crate::{prelude::*, tex_logic::compare};
 
+/// Whether expl3 is loaded, with its private names of TeX's primitives.
+fn expl3_keeps_primitives() -> bool { has_meaning(&T_CS!("\\tex_relax:D")) }
+
+/// The name of a control sequence; none for a character.
+fn control_name(token: &Token) -> Option<String> {
+  token.with_str(|cs| cs.strip_prefix('\\').map(str::to_string))
+}
+
+/// What `\pdfprimitive` makes of `token`: TeX's primitive of that name, whatever the name means now, as expl3 keeps it;
+/// nothing for a name that is none, as in pdfTeX. Without expl3 the token itself.
+fn primitive_named(token: Token) -> Tokens {
+  if !expl3_keeps_primitives() {
+    return token.into();
+  }
+  let primitive = control_name(&token).and_then(|name| saved_primitive(&name));
+  primitive.map(Tokens::from).unwrap_or_default()
+}
+
 /// Whether `token` still means the primitive of its own name (pdftex.web `if_pdfprimitive_code`), which expl3 keeps as
 /// `\tex_<name>:D` (expl3-code.tex:278-1339). That our engine holds it as a primitive says nothing (`\section`). Without
 /// expl3 there is no such list: then an engine command under its own name.
 fn is_tex_primitive(token: &Token) -> bool {
-  if token.get_catcode() != Catcode::CS || !has_meaning(token) {
+  let Some(name) = control_name(token).filter(|_| has_meaning(token)) else {
     return false;
-  }
-  let name = token.with_str(|cs| cs.strip_prefix('\\').unwrap_or(cs).to_string());
-  if !has_meaning(&T_CS!("\\tex_relax:D")) {
+  };
+  if !expl3_keeps_primitives() {
     return lookup_definition(token).ok().flatten().is_some_and(|defn| {
       *defn.get_cs() == *token && !matches!(defn.get_expansion(), Some(ExpansionBody::Tokens(_)))
     });
@@ -678,10 +695,9 @@ LoadDefinitions!({
   // Per-font extension codes (match \lpcode / \rpcode pattern)
   DefRegister!("\\lpfcode Token Number", Number::new(0));
   DefRegister!("\\rpfcode Token Number", Number::new(0));
-  // \pdfprimitive control sequence
-  // TODO:
-  // https://tex.stackexchange.com/questions/13771/let-a-control-sequence-to-a-redefined-primitive
-  DefMacro!("\\pdfprimitive DefToken", "#1"); // we can just ignore the advanced effects for now.
+  // pdftex.web "primitive_code": the next name with its primitive meaning; Perl (pdfTeX.pool:208) runs what it means now,
+  // so 2609.13328's `\def\year{\pdfprimitive\year}` never ends.
+  DefMacro!("\\pdfprimitive Token", sub[(token)] { primitive_named(token) });
 
   // \pdfcolorstack <stack number> set|push <general text> | pop | current: the operands are discarded, no PDF colour
   // operator is written. `current` reads no text, as `pop` (pdflatex: `\pdfcolorstack0 current Q` prints Q; Perl
