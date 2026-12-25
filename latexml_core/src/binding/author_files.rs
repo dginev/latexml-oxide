@@ -277,6 +277,7 @@ pub const AUTHOR_FILE_STAND_INS: &[&str] = &[
   "jpconf.cls",
   "just.cls",
   "kapproc.cls",
+  "kbordermatrix.sty",
   "l-aa-ps.cls",
   "l-aa.cls",
   "l4dc2026.cls",

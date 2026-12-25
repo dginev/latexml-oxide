@@ -1,0 +1,30 @@
+% mechanism: the circle in moving and measured places: a heading and its contents entry, a caption, a table cell under \footnotesize,
+%   a listing's escape, \cstep with \label, a scaled and an empty one; the digit is inline text in reading order
+% shape of: 2410.24211, 2503.00018 (captions, `\textbf{\Circled[]{1}}`), 2608.28145 (`\footnotesize{\Circled{4}} &`), 2412.13155 (cells), 2505.18389 (escapeinside),
+%   2501.02380 (`[label=\protect\circled{\arabic*}]`, 129 pictures)
+% oracle:  pdflatex 0 errors: "1 Step (1) runs"; "Figure 1: (2) refines"; "(3) A  (12) B"; "(1) f1 end"
+% engines: rust MAIN1580: a picture each and 1 warning ("Failed to patch")
+% expect:  no picture, 0 warnings; \ref{s} is a link (its number is the section's: a step in running text has no target, row LABELANCHOR)
+% status:  GREEN
+% requires: circledsteps.sty listings.sty enumitem.sty texlive>=2021
+% row:     errors 0
+% row:     warnings 0
+% row:     lacks `<picture`
+% row:     has `<ref labelref="LABEL:s"/>`
+% row:     has `refines`
+\documentclass{article}
+\usepackage{circledsteps}
+\usepackage{listings}
+\usepackage{enumitem}
+\begin{document}
+\tableofcontents
+\section{Step \Circled{1} runs}
+\begin{figure}\caption{\textbf{\Circled[]{2}} refines}\end{figure}
+\begin{tabular}{cc}\footnotesize{\Circled{3}} A & \Circled{12} B\end{tabular}
+
+\cstep\label{s} f\ref{s}\footnote{\CircledTop{4}} end
+\begin{enumerate}[label=\protect\Circled{\arabic*}]\item\label{i} in \ref{i}\end{enumerate}
+\begin{lstlisting}[escapeinside={<@}{@>}]
+int a; <@\Circled{5}@> b
+\end{lstlisting}
+\end{document}

@@ -1,0 +1,22 @@
+% mechanism: an element whose only child is a framed text took its frame over: two frames became one, a table's cell was framed as a
+%   whole. Perl never merges a frame (Document.pm %non_mergeable_attributes, `framed`)
+% shape of: 2510.02021 (`\marginpar{\framebox{\framebox{#1}}}`), 2111.07978 (`\fbox{\fbox{\parbox{11cm}{#1}}}`), cond-mat0004268
+% oracle:  pdflatex 0 errors: two rings round "one"; "x" framed in the middle of 4cm; "cell" framed, not its cell
+% engines: perl 0.8.8 the same markup; rust MAIN1580: one frame, on the outer element
+% expect:  each frame on the text it stands round
+% status:  GREEN
+% row:     errors 0
+% row:     warnings 0
+% row:     count 8 `framed="rectangle"`
+% row:     has `framed="rectangle"><text cssstyle="padding:3.0pt" framecolor="#000000" framed="rectangle">one</text></text>`
+% row:     has `framed="rectangle">x</text></text>`
+% row:     has `framed="rectangle">cell</text></td>`
+% row:     has `framed="rectangle">cap</text></caption>`
+\documentclass{article}
+\begin{document}
+\fbox{\fbox{one}} and \makebox[4cm]{\fbox{x}}
+
+\begin{tabular}{c}\fbox{cell}\end{tabular}
+\begin{figure}\caption{\fbox{cap}}\end{figure}
+\fbox{\framebox[2cm]{two}}
+\end{document}

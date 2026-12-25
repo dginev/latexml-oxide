@@ -1,0 +1,27 @@
+% mechanism: the papers' copies differ: the 2011 file, the 2003 one (1205.0913) and one edited in place, whose defaults are `(` and `)`
+%   (1310.4787): the delimiters are the copy's own, here a stand-in's, which holds the settings alone; a later
+%   \renewcommand is for later matrices (1511.05656)
+% shape of: 1310.4787 (its kbordermatrix.sty; `\dM_\zro = \kbordermatrix{ & \fo … }`, no \renewcommand)
+% oracle:  pdflatex 0 errors: ( ) round 1 2 / 3 4, r and s outside at the left
+% engines: rust MAIN1580: round, but over the labels (the stand-in: labels at text size)
+% expect:  the copy's parentheses, the labels outside
+% status:  GREEN
+% row:     errors 0
+% row:     warnings 0
+% row:     lacks `lpadding="-`
+% row:     lacks `>[<`
+% row:     count 4 `fontsize="70%"`
+% row:     has `stretchy="true">(<`
+\begin{filecontents*}{kbordermatrix.sty}
+\ProvidesPackage{kbordermatrix}[2024/01/01 stand-in for an edited copy]
+\newcommand\kbldelim{(}\newcommand\kbrdelim{)}
+\newcommand\kbrowstyle{\scriptstyle}\newcommand\kbcolstyle{\scriptstyle}
+\newlength\kbcolsep\newlength\kbrowsep\newif\ifkbalignright
+\newcommand\kbordermatrix[1]{\bordermatrix{#1}}
+\end{filecontents*}
+\documentclass{article}
+\usepackage{kbordermatrix}
+\begin{document}
+\[ b= \kbordermatrix{ & u & v \\ r & 1 & 2 \\ s & 3 & 4 }. \]
+\renewcommand\kbldelim{[}
+\end{document}

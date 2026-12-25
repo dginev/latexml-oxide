@@ -278,7 +278,7 @@ raw mode.
 | `ws-procs9x6` | `.cls` | contributed | *alias of* `ws-rv9x6.cls` |
 | `ws-rv9x6` | `.cls` | contributed |  |
 
-## Packages (724)
+## Packages (726)
 
 | Name | Kind | Support | Note |
 |---|---|---|---|
@@ -427,6 +427,7 @@ raw mode.
 | `chemnum` | `.sty` | contributed |  |
 | `chngcntr` | `.sty` | ported |  |
 | `chngpage` | `.sty` | contributed, raw + overrides |  |
+| `circledsteps` | `.sty` | contributed, raw + overrides |  |
 | `circuitikz` | `.sty` | ported, raw + overrides |  |
 | `cite` | `.sty` | ported |  |
 | `citesort` | `.sty` | ported |  |
@@ -650,6 +651,7 @@ raw mode.
 | `jmlr2e_preprint` | `.sty` | contributed | *alias of* `jmlr2e.sty`; Stub for jmlr2e.sty / jmlr2e_preprint.sty (JMLR / PMLR author-block macros). |
 | `jpc` | `.sty` | contributed |  |
 | `jurabib` | `.sty` | contributed, raw + overrides |  |
+| `kbordermatrix` | `.sty` | contributed |  |
 | `keysetopt` | `.sty` | contributed |  |
 | `keytheorems` | `.sty` | contributed, raw + overrides |  |
 | `keyval` | `.sty` | ported, raw + overrides |  |

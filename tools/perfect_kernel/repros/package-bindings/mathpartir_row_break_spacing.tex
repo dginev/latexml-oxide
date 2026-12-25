@@ -1,0 +1,23 @@
+% mechanism: mathpartir's `\\` takes no `[dim]` argument: `\mpr@makelist` splits at each `\\` (mathpartir.sty:133-146)
+%   and `\mpr@item` sets the next piece, `[2pt]` or a semantic bracket included, as math; the binding dropped the bracket
+% witness: synthetic (siblings of 1706.02701, 1702.02972; `\\\\ [x : A]` 2604.22210, `\\ [` 2010.14166)
+% oracle:  pdflatex 0 errors: "a [2pt]b" over "c [3pt]d"; "a" over "[[e]]"; "c [k]f d"; "u [v] w"
+% engines: rust MAIN1580 drops the four brackets; Perl: no binding
+% expect:  every bracket printed
+% status:  GREEN
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     warnings 1
+% row:     has `[2pt]b`
+% row:     has `[3pt]d`
+% row:     has `\displaystyle[\![e]\!]`
+% row:     has `[k]f`
+% row:     has `[v]\qquad w`
+\documentclass{article}
+\usepackage{mathpartir}
+\begin{document}
+\begin{mathpar}\inferrule{a \\[2pt] b}{c \\[3pt] d}\end{mathpar}
+\[\inferrule{a \\\\[\![e]\!]}{b}\]
+\[\inferrule{c \\[k]f \\ d}{e}\]
+\[\inferrule{x}{u \\[v] \\ w}\]
+\end{document}
