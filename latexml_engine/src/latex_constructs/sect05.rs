@@ -973,6 +973,10 @@ pub(crate) fn load() -> Result<()> {
         T_CS!("\\textwidth"),
         T_CS!("\\linewidth"),
         T_CS!("\\hsize"),
+        // (`\@topnewpage` sets `\col@number` to 1, latex.ltx:20475: a `\maketitle` in the header calls no `\twocolumn`)
+        T_CS!("\\let"),
+        T_CS!("\\lx@maketitle@twocolumn"),
+        T_CS!("\\@empty"),
         T_CS!("\\noindent"),
       ]);
       tokens.extend(header.unlist());
@@ -1945,7 +1949,7 @@ pub(crate) fn load() -> Result<()> {
   // has no mismatch): `\twocolumn[\begin{@twocolumnfalse}\maketitle\abstract … \end{@twocolumnfalse}]`
   // (witness 2305.17823).
   // A heading at section level or above (`\@startsection`, sect04.rs) inside an abstract, not from a group in a
-  // `\begin{abstract}` (`frontmatter_body_nested`), ends the abstract there (user
+  // `\begin{abstract}` (`heading_in_abstract`), ends the abstract there (user
   // ruling 2026-10-18: "a \section inside an abstract should close/complete the abstract"; Perl errs `<ltx:section>
   // isn't allowed in <ltx:abstract>`, and ours kept it nested, schema-invalid): the abstract's terminal is read before
   // the heading, which starts the body with the text after it, as for the brace-less form's `\lx@startsection@hook`. Not
@@ -1958,13 +1962,14 @@ pub(crate) fn load() -> Result<()> {
   // `\keywords …` 2309.07195).
   DefPrimitive!("\\lx@heading@ends@frontmatter", {
     let terminal = lookup_token("lx@until@terminal");
-    // (in a group in a `\begin{abstract}`, whose `\end{abstract}` comes; a runaway `\abstract{…` still ends, 65c)
-    let nested_in_begun = frontmatter_body_nested() && lookup_value("lx@until@begun").is_some();
+    // (in a group or an environment that stays open around it, 1112.2254; a runaway `\abstract{…` still ends, 65c)
+    let begun = lookup_value("lx@until@begun").is_some();
+    let nested = heading_in_abstract::heading_stays_in_group(&heading_in_abstract::begun_body());
     if !lookup_bool("lx_replaying_class_setter")
-      && !nested_in_begun
+      && !nested
       && let Some(terminal) = terminal.filter(|t| *t == T_CS!("\\lx@end@abstract") || *t == T_CS!("\\lx@end@keywords"))
     {
-      if terminal == T_CS!("\\lx@end@abstract") && begun_environment().is_some() {
+      if terminal == T_CS!("\\lx@end@abstract") && (begun || begun_environment().is_some()) {
         assign_value("lx_abstract_owes_end", true, Some(Scope::Global));
       }
       unread(Tokens!(terminal));
@@ -1976,7 +1981,7 @@ pub(crate) fn load() -> Result<()> {
   DefPrimitive!("\\lx@starred@heading@ends@frontmatter", {
     let begun = begun_environment().as_deref() == Some("abstract");
     let first_in_abstract =
-      (begun || abstract_own_group()) && with_box_list(|list| list.iter().all(Digested::is_skippable));
+      (begun || heading_in_abstract::abstract_own_group()) && with_box_list(|list| list.iter().all(Digested::is_skippable));
     if first_in_abstract {
       if !begun {
         // (read by the section hook's `\maybe@end@abstract`, which `\abstract{…}` queued)
@@ -2032,7 +2037,7 @@ pub(crate) fn load() -> Result<()> {
     if kept {
       assign_value("lx_heading_kept_in_abstract", false, Some(Scope::Global));
     }
-    if !kept && !frontmatter_body_nested() {
+    if !kept && !heading_in_abstract::hook_leaves_abstract_open() {
       unread(Tokens!(T_CS!("\\lx@end@abstract")));
     }
   });
@@ -2251,17 +2256,6 @@ pub(crate) fn strip_lone_group(text: &str) -> &str {
     }
   }
   if depth == 0 { inner } else { text }
-}
-
-/// A boxing group of the author's is open inside the open until-body (a `{center}`, a `{…}`; none open, no body): a
-/// heading or a TOC there stays in an abstract, as in Perl and pdflatex (2509.16361, 2102.07045, 1704.06807); the `{`
-/// of `\abstract{…}` is the body's own (`\lx@abstract@own@group`).
-fn frontmatter_body_nested() -> bool { !until_body_at_own_level() && !abstract_own_group() }
-
-/// Whether the current group is the one the `{` of `\abstract{…}` opened (`\lx@abstract@own@group`).
-fn abstract_own_group() -> bool {
-  matches!(lookup_value("lx@abstract@own@group"),
-    Some(Stored::Number(n)) if n.0 as usize == boxing_depth())
 }
 
 /// Does `text` hold whitespace outside every brace group?

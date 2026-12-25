@@ -1,0 +1,22 @@
+% mechanism: the script a class puts in `\@fnsymbol` shows only in the EXPANSION of `\thefootnote`, once the counter has stepped (at 0
+%   `\@fnsymbol` is empty); `\@makefnmark` sets it in math. For notes, marks and texts.
+% shape of: 0709.0673 1801.08377 physics9803031 (jpconf.cls, iopart.cls `\@fnsymbol`) with nle.cls:704-705's `\@makefnmark`
+% oracle:  pdflatex (TeX Live 2025) 0 errors, "A* B† C‡ D* E†", all raised
+% engines: rust MAIN1590 and REGKERNr0: 27 errors, marks "^*"
+% status:  RED (REGKERNr0) -> GREEN (REGKERNr1)
+% row:     errors 0
+% row:     lacks `mark="^`
+% row:     has `A<note mark="${}^{*}$" role="footnote"`
+% row:     has `B<note mark="${}^{\dagger}$" role="footnote"`
+% row:     has `C<note mark="${}^{\ddagger}$" role="footnote"`
+% row:     has `D<note mark="${}^{*}$" role="footnotemark"`
+% row:     has `E<note mark="${}^{\dagger}$" role="footnote"`
+\documentclass{article}
+\makeatletter
+\def\@makefnmark{\hbox{$\@thefnmark$}}
+\def\@fnsymbol#1{\ifcase#1\or ^*\or ^\dagger\or ^{\ddagger}\fi}
+\def\thefootnote{\fnsymbol{footnote}}
+\makeatother
+\begin{document}
+A\footnote{One.} B\footnote{Two.} C\footnote{Three.} D\footnotemark[1] E\footnotemark[2]\footnotetext[2]{Four.}
+\end{document}

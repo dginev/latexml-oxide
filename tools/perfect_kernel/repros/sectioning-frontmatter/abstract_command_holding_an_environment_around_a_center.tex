@@ -1,0 +1,16 @@
+% mechanism: the heading stands in `{center}`, whose `\end` is in `\endces`: the `\end` of any environment opened in the abstract keeps it.
+% shape of: hep-ex0411072 (`\abstract{…}`) with an author's environment around `{center}`
+% oracle:  pdflatex (TeX Live 2025) 0 errors, "First." "Keys" "One." "Second." in the abstract, then "1 Intro"
+% engines: rust MAIN1590 and REGKERNr0: 4 errors, the abstract cut after "First."
+% status:  RED (REGKERNr0) -> GREEN (REGKERNr1)
+% row:     errors 0
+% row:     has `<p>First.</p> <inline-sectional-block> <section class="ltx_centering" xml:id="Sx1"> <title fontsize="90%">Keys</title>`
+% row:     has `</inline-sectional-block> <p>Second.</p> </abstract> <section inlist="toc" xml:id="S1">`
+\documentclass{article}
+\newenvironment{ces}{\begin{center}\small}{\end{center}}
+\begin{document}
+\abstract{First.
+\begin{ces}\section*{Keys} One.\end{ces}
+Second.}
+\section{Intro} Text.
+\end{document}

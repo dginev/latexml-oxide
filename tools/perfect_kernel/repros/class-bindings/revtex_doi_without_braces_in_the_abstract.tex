@@ -1,0 +1,17 @@
+% mechanism: revtex's `\doi 10.1103/X` takes one token (`1`); in `{abstract}` ours then misses `\end{abstract}`.
+% witness: 2401.13331
+% oracle:  pdflatex (TeX Live 2025) 0 errors
+% engines: rust MAIN1590: 1 error; Perl: 1 (\doi undefined)
+% status:  RED (MAIN1590) -> GREEN (REGKERN)
+% row:     errors 0
+% row:     lacks `Text.</p> </abstract>`
+% row:     has `<para`
+\documentclass{revtex4-1}
+\begin{document}
+\title{T}\author{A}
+\begin{abstract}
+Forces. \doi 10.1103/X
+\end{abstract}
+\maketitle
+Text.
+\end{document}

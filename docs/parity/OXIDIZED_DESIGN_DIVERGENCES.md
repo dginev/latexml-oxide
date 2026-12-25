@@ -5042,6 +5042,7 @@ which no heading gate closes — opens the block in the abstract, as a `{center}
 (DG 2026-12-20, ABSSTARHEAD; 1507.08575; after an earlier `\abstract`, row ABSMULTIHOOK). Repros sectioning-frontmatter/abstract_heading_in_a_group_opens_a_sectional_block,
 ieeetran_abstract_heading_in_a_group_opens_a_sectional_block, abstract_heading_after_a_paragraph_heading_closes_it,
 abstract_starred_first_heading_stays_in_the_abstract.
+A heading in a group or an environment of a keywords environment opens the same block (keywords_holding_a_heading_in_a_group).
 
 ### 190. Math content in a ref-family element auto-opens an inline `ltx:Math` (Perl: schema error)
 
@@ -6819,7 +6820,9 @@ after a page break or stranded after the body. **TeX.** article.cls:236-252 `\@m
   the author block after it a continued `<titlepage>`, and a second print of it after the abstract is kept.
 - *Field ink*: `field_ink.rs:824 lift_marked_field_ink`, `:940 settle_field_marks` (formerly #715).
 - *Bodies*: a table of contents inside a frontmatter container goes after it (formerly #753); a body left open at
-  `\end{document}` ends there (formerly #754); a heading inside an abstract ends it (formerly #755).
+  `\end{document}` ends there (formerly #754); a heading inside an abstract ends it (formerly #755),
+  except in a group or an environment opened there whose `\end`, or the body's, is seen ahead (`heading_in_abstract.rs`);
+  one in a bare `\begingroup` of `\abstract{…}`, which has no `\end` to look for, still ends it. Keywords alike.
 - *Without a title* (formerly #434): a unit with authors and no title renders its author block in place, from its first
   author, not in a sidebar (61g; Perl renders authors only from the title template). Pubnotes, subtitles and dates had the same hole (Perl's structure XSLT renders them only from `maketitle`,
   LaTeXML-structure-xhtml.xsl:424; `match="ltx:pubnote"` :480, `ltx:date` :751, `ltx:subtitle` :790 empty; a section holds

@@ -1,0 +1,17 @@
+% mechanism: `\thempfootnote` may hold a bare `^`: the class's own `\@makefnmark` sets `\@thefnmark` in math (nle.cls:704-705).
+% witness: 2205.12811
+% oracle:  pdflatex (TeX Live 2025) 0 errors
+% engines: rust MAIN1590: 4 errors; Perl: 0
+% status:  RED (MAIN1590) -> GREEN (REGKERN)
+% row:     errors 0
+% row:     has `A<note mark="${}^{a}$" role="footnote"`
+\documentclass{article}
+\makeatletter
+\def\thempfootnote{^\alph{mpfootnote}}
+\def\@makefnmark{\hbox{$\@thefnmark$}}
+\makeatother
+\begin{document}
+\begin{minipage}{5cm}
+A\footnote{Note.}
+\end{minipage}
+\end{document}

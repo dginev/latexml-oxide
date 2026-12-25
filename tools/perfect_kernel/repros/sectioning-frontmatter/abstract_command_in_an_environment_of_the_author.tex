@@ -1,0 +1,15 @@
+% mechanism: `\abstract … \endabstract` inside an environment of the author's: its end code ends the body
+% witness: synthetic (review of REGKERN r2)
+% oracle:  pdflatex 0 errors: "K kk More words." in the abstract, then "1 Intro"
+% engines: MAIN1590, REGKERN r2 2 errors, the abstract cut at "Some words."
+% status:  GREEN
+% row:     errors 0
+% row:     warnings 0
+% row:     has `More words.</text></p> </abstract> <section inlist="toc" xml:id="S1">`
+% row:     has `>K</title>`
+\documentclass{article}
+\newenvironment{myabs}{\small\abstract}{\endabstract}
+\begin{document}
+\begin{myabs}Some words. \begin{center}\section*{K}kk\end{center} More words.\end{myabs}
+\section{Intro} Text.
+\end{document}

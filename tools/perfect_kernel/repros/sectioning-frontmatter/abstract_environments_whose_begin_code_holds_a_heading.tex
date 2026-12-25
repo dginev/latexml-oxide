@@ -1,0 +1,23 @@
+% mechanism: the environment first in the abstract, a starred and an unstarred heading, one in a `{center}` of the environment, text after
+%   them: all stay in the abstract whose end comes.
+% shape of: 1112.2254 2306.11996 (keywords environment); 2103.13804 (`\keyFont{\section{Keywords:}…}`); 1112.0045 (three headings)
+% oracle:  pdflatex (TeX Live 2025) 0 errors: all three headings inside the abstract, "1 Terms", then "2 Intro"
+% engines: rust MAIN1590: 1 error, 1 warning, the headings outside the abstract; Perl: 2
+% status:  RED (MAIN1590) -> GREEN (REGKERN)
+% row:     errors 0
+% row:     has `<abstract inlist="toc" name="Abstract" xml:id="abstract1"> <inline-sectional-block> <section xml:id="Sx1"> <title>Keywords</title>`
+% row:     has `Last words.</p> </para> </section> </inline-sectional-block> </abstract> <section inlist="toc" xml:id="S2">`
+\documentclass{article}
+\newenvironment{keywords}{\section*{Keywords}}{}
+\newenvironment{terms}{\section{Terms}}{}
+\newenvironment{hilite}{\begin{center}\subsection*{Highlights}}{\end{center}}
+\begin{document}
+\begin{abstract}
+\begin{keywords} Heavy nuclei. \end{keywords}
+In this paper.
+\begin{hilite} One. \end{hilite}
+\begin{terms} Two. \end{terms}
+Last words.
+\end{abstract}
+\section{Intro} Text.
+\end{document}

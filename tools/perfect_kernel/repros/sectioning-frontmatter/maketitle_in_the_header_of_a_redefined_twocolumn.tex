@@ -1,0 +1,16 @@
+% mechanism: `\maketitle` in a `\twocolumn[…]` header calls no `\twocolumn` (latex.ltx:20475): a redefined one adds its text once.
+% shape of: 1811.10830 2607.02921 (`\twocolumn[{… \maketitle …\captionof{figure}…}]`) with 2305.16369's redefinition
+% oracle:  pdflatex (TeX Live 2025) 0 errors, "Wide.Teaser text." once
+% engines: rust MAIN1590: "Teaser text." twice
+% status:  RED (MAIN1590) -> GREEN (REGKERN)
+% row:     errors 0
+% row:     count 1 `Teaser text.`
+% row:     has `Wide.Teaser text.`
+\documentclass[twocolumn]{article}
+\title{T}\author{Ann Able}
+\let\oldtwocolumn\twocolumn
+\renewcommand\twocolumn[1][]{\oldtwocolumn[{#1}{Teaser text.}]}
+\begin{document}
+\twocolumn[\maketitle Wide.]
+Body.
+\end{document}

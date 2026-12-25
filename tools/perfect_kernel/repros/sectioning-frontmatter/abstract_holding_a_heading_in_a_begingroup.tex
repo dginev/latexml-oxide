@@ -1,0 +1,15 @@
+% mechanism: a heading in a bare `\begingroup` of an abstract whose end comes stays in it, as in an environment.
+% shape of: 1112.2254 without the environment
+% oracle:  pdflatex (TeX Live 2025) 0 errors
+% engines: rust MAIN1590: 1 error, 1 warning
+% status:  RED (MAIN1590) -> GREEN (REGKERN)
+% row:     errors 0
+% row:     has `<title>Keywords</title>`
+% row:     has `<p>Last words.</p> </para> </section> </inline-sectional-block> </abstract> <section inlist="toc" xml:id="S1">`
+\documentclass{article}
+\begin{document}
+\begin{abstract}In this paper.
+\begingroup\section*{Keywords} Heavy nuclei.\par\endgroup
+Last words.\end{abstract}
+\section{Intro} Text.
+\end{document}

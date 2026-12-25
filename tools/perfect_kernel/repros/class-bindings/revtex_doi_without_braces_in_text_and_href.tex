@@ -1,0 +1,17 @@
+% mechanism: revtex4-1.cls:1965-1966 `\begingroup\@sanitize@url\@doi`, `\@doi#1`: ONE token (`1`) or a group. Read as `\url` reads its
+%   argument, `1` is the delimiter: the words up to the next `1` go, in text with no Error.
+% shape of: 2401.13331 (`\doi 10.…`), 1705.09270 (`\href{\doi 10.…}{\bf 92}`, 62 times)
+% oracle:  pdflatex (TeX Live 2025) 0 errors, "Forces doi:10.1103/X. Paid 1 unit of 3. And doi:10.1103/YZ. See 92, 13. Rest."
+% engines: rust MAIN1590: 3 errors, "Paid 1 unit of 3." lost; Perl: 1 (\doi undefined)
+% status:  RED (MAIN1590) -> GREEN (REGKERN)
+% row:     errors 0
+% row:     has `0.1103/X. Paid 1 unit of 3. And doi:<ref class="ltx_href" href="https://doi.org/10.1103/YZ">10.1103/YZ</ref>`
+% row:     has `<text font="bold">92</text>, 13`
+% row:     has `Rest.`
+\documentclass{revtex4-1}
+\begin{document}
+Forces \doi 10.1103/X. Paid 1 unit of 3. And \doi{10.1103/YZ}.
+See \href{\doi 10.1103/W}{\textbf{92}, 13}.
+
+Rest.
+\end{document}

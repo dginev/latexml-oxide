@@ -1,0 +1,18 @@
+% mechanism: the same for a macro environment (abstract_unended_with_an_open_center.tex): the heading ends the abstract, TeX's Error stays.
+% shape of: 1112.2254 with both ends forgotten
+% oracle:  pdflatex (TeX Live 2025) 1 error (\begin{keywords} ended by \end{document}); "1 Intro", "2 Second" printed as sections
+% engines: rust MAIN1590: 1 error, 1 warning, the sections outside: right before and after
+% status:  GREEN (MAIN1590), no-regression control
+% row:     errors 1
+% row:     warnings 1
+% row:     has `More.</p> </para> </section> </document>`
+% row:     has `<title><tag close=" ">1</tag>Intro</title>`
+\documentclass{article}
+\newenvironment{keywords}{\section*{Keywords}}{}
+\begin{document}
+\begin{abstract}
+In this paper.
+\begin{keywords} Heavy nuclei.
+\section{Intro} Text.
+\section{Second} More.
+\end{document}

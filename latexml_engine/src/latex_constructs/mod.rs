@@ -1920,7 +1920,8 @@ pub(crate) fn take_note_series() -> Result<()> {
     Let!(cs, T_CS!("\\@empty"), Scope::Global);
   }
   assign_value(NOTE_SERIES, Stored::String(pin(series)), None);
-  Ok(())
+  // (every note's constructor begins here, in the note's own group)
+  note_script_mark::set_bare_script_marks()
 }
 
 /// A footnote's text is set under `\@currentcounter` the counter `\@mpfn` names (latex.ltx:17664 `\@footnotetext`,
@@ -12592,6 +12593,7 @@ mod boxed_entries;
 pub(crate) mod copy_appendix;
 mod float_captions;
 pub use float_captions::*;
+mod heading_in_abstract;
 mod heading_number;
 mod interrupted_bibliography;
 pub use interrupted_bibliography::bibliography_is_interrupted;
@@ -12599,6 +12601,7 @@ mod layout_page;
 use layout_page::{PANEL_PAGE_OVER_LAYOUT, layout_in_force, layout_is_unknown, settle_page};
 pub use layout_page::{advance_register, note_length_written};
 mod line_box;
+mod note_script_mark;
 mod note_step;
 mod picture_lets;
 pub use bibcite_store::bibcite_defines;

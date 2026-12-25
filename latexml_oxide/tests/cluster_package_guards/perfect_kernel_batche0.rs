@@ -3510,6 +3510,9 @@ const KERNEL_TOKEN_SPELLINGS: &[(&str, usize)] = &[
   // tokens' catcodes, as `read_until` does; no spelling read was added)
   // (NUMBERMATHSYM, 168 -> 169: `register_value_from` reads a math symbol's number by meaning, `math_code_meaning`)
   ("latexml_core/src/gullet.rs", 169),
+  // (REGKERN: `\\begin` and `\\end` are compared by meaning, `defined_as`; the braces of their argument are read by catcode,
+  // as TeX delimits an argument, tex.web §392)
+  ("latexml_core/src/gullet/environment_end.rs", 4),
   ("latexml_core/src/keyval.rs", 1),
   // (FATSMALL, 22 -> 23: the second `=` that ends a value is a macro's delimiter, keyval.sty:35 `#1=#2=#3`, which TeX
   // matches by character and catcode, not by meaning: tex.web §392)
@@ -3676,6 +3679,9 @@ const KERNEL_TOKEN_SPELLINGS: &[(&str, usize)] = &[
   // (PANELS, 226 -> 225: the measure of a sub-float's body moved to sub_float_width.rs)
   ("latexml_engine/src/latex_constructs/mod.rs", 225),
   // (FATENG: `\@ctrerr`'s meaning put aside and back, `\footnoterule`'s compared, `footnote` found in `\cl@page`)
+  // (REGKERN: a script is told by meaning, `\\sp` is a `^`; the rest are `\\@thefnmark`, the `$`s of a definition and of
+  // its expansion, by catcode, and `\\ensuremath` put before a mark)
+  ("latexml_engine/src/latex_constructs/note_script_mark.rs", 4),
   ("latexml_engine/src/latex_constructs/note_step.rs", 3),
   ("latexml_engine/src/latex_constructs/picture_lets.rs", 1),
   // (ENDXREDEF, 8 -> 9: `FLOAT_CLOSERS`, the closers a raw `\endX` names, by name as the let reroutes the name)

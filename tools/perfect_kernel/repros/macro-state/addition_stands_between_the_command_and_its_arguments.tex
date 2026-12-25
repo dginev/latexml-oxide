@@ -1,0 +1,23 @@
+% mechanism: `\g@addto@macro` expands the command ONCE before the addition (latex.ltx:1832 `\toks@\expandafter{#1#2}`), so the addition
+%   stands before the arguments: `[` is no longer the next token (the default is taken, the `[…]` typeset) and a mandatory argument
+%   takes the addition's first token.
+% shape of: 1505.05842 1702.01666 (`\appendix`), 1610.07530, 2012.00860 2211.14621 1910.04166 (`\appto\appendix`)
+% oracle:  pdflatex (TeX Live 2025) 0 errors, "1: (D:Z)x. 2: (D:Z)[o]x. 3: (Z)x. 4: (D)Y. 5: (D)Y[o]. 6: (D)Z[o]YY."
+% engines: rust MAIN1590: 6 errors ("#1" reaches the stomach); Perl: 6
+% status:  RED (MAIN1590) -> GREEN (REGKERN)
+% row:     errors 0
+% row:     has `1: (D:Z)x. 2: (D:Z)[o]x. 3: (Z)x. 4: (D)Y. 5: (D)Y[o]. 6: (D)Z[o]YY.`
+\documentclass{article}
+\makeatletter
+\newcommand{\ap}[2][D]{(#1:#2)}
+\g@addto@macro\ap{Z}
+\newcommand{\bq}[1]{(#1)}
+\g@addto@macro\bq{Z}
+\def\cq{\@ifnextchar[{\@cq}{\@cq[D]}}\def\@cq[#1]{(#1)}
+\g@addto@macro\cq{Y}
+\newcommand{\dq}[1][D]{(#1)}
+\g@addto@macro\dq{Z}\g@addto@macro\dq{\gdef\myx#1{#1#1}}
+\makeatother
+\begin{document}
+1: \ap{x}. 2: \ap[o]{x}. 3: \bq{x}. 4: \cq. 5: \cq[o]. 6: \dq[o]\myx{Y}.
+\end{document}

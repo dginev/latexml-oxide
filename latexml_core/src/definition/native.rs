@@ -1,15 +1,18 @@
 //! Commands that are native here (constructors, primitives) and macros in TeX: what one expansion of such a command
 //! gives, and whether a macro still runs one.
 
-use std::collections::VecDeque;
+use std::{collections::VecDeque, rc::Rc};
 
 use rustc_hash::FxHashSet;
 
 use super::{Definition, ExpansionBody, expandable::Expandable};
 use crate::{
-  common::{arena::SymStr, store::Stored},
+  common::{arena::SymStr, error::Result, store::Stored},
+  gullet,
+  mouth::Mouth,
   state::*,
   token::{Catcode, Token},
+  tokens::Tokens,
 };
 
 /// How many names [`runs`] visits at most: a wrapper calls the command it saved within a step or two.
@@ -141,9 +144,44 @@ pub fn expand_native_once(token: &Token) -> Option<Token> {
   {
     return None;
   }
+  Some(private_copy(token, &own))
+}
+
+/// A copy of what `token` runs, under the private name of `own`.
+fn private_copy(token: &Token, own: &Token) -> Token {
   let private = own.with_cs_name(|name| T_CS!(format!("{PRIVATE}{name}")));
   if !x_equals(&private, token) {
     let_i(&private, token, Some(Scope::Global));
   }
-  Some(private)
+  private
+}
+
+/// `\toks@\expandafter{\cs<addition>}` (latex.ltx:1832 `\g@addto@macro`) for a macro `cs` that is no plain token list: the
+/// addition follows one expansion of `cs`, `\@protected@testopt\cs\\cs{D}` for `\newcommand{\cs}[1][D]`; a macro of
+/// LaTeXML's own stands for one that reads its arguments later (IEEEtran's `\appendix`: 1505.05842, 1702.01666).
+pub fn expand_once_before(
+  cs: &Token,
+  defn: &Rc<dyn Definition>,
+  addition: Tokens,
+) -> Result<Tokens> {
+  let own_reading = defn.get_origin().is_latexml_owned()
+    || matches!(defn.get_expansion(), Some(ExpansionBody::Closure(_)))
+    || defn
+      .get_parameters()
+      .and_then(|params| params.get_parameters().first())
+      .is_some_and(|first| first.optional);
+  let mut expansion = if let Some(call) = defn.one_step_in_a_scan() {
+    call.unlist()
+  } else if own_reading {
+    vec![private_copy(cs, cs)]
+  } else {
+    return gullet::reading_from_mouth(Mouth::default(), || {
+      gullet::unread(addition);
+      let mut expansion = defn.invoke(true)?.unlist();
+      expansion.extend(gullet::take_rest_of_mouth());
+      Ok(Tokens::new(expansion))
+    });
+  };
+  expansion.extend(addition.unlist());
+  Ok(Tokens::new(expansion))
 }

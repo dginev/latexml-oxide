@@ -1,0 +1,20 @@
+% mechanism: the look ahead for the environment's `\end` follows an author's short form (`\def\ek{\end{keywords}}`) and a `\let` copy of `\end`.
+% shape of: 1112.2254 with `\def\ea{\end{abstract}}`
+% oracle:  pdflatex (TeX Live 2025) 0 errors
+% engines: rust MAIN1590: 1 error, 1 warning
+% status:  RED (MAIN1590) -> GREEN (REGKERN)
+% row:     errors 0
+% row:     count 2 `<title>Keywords</title>`
+% row:     has `Last words.</p> </para> </section> </inline-sectional-block> </abstract> <section inlist="toc" xml:id="S1">`
+\documentclass{article}
+\newenvironment{keywords}{\section*{Keywords}}{}
+\def\bk{\begin{keywords}}\def\ek{\end{keywords}}
+\let\fin\end
+\def\ba{\begin{abstract}}\def\ea{\end{abstract}}
+\begin{document}
+\ba In this paper.
+\bk Heavy nuclei. \ek
+\bk Dark matter. \fin{keywords}
+Last words.\ea
+\section{Intro} Text.
+\end{document}

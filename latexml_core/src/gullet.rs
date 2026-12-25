@@ -4762,6 +4762,9 @@ pub fn input_closes_conditional(name: Token, in_balanced_text: bool) -> bool {
   closed && dry.depth.is_none_or(|depth| depth == 0) && !dry.met_undefined
 }
 
+mod environment_end;
+pub use environment_end::environment_end_ahead;
+
 /// What stopped [`delimiter_ahead`]'s search.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum DelimiterAhead {

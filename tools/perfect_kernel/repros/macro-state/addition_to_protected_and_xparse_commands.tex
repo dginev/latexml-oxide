@@ -1,0 +1,29 @@
+% mechanism: one expansion of a robust, an xparse, a delimited or a `\let` command before the addition (latex.ltx:1832): a robust
+%   or xparse one reads its arguments after it, a delimited one takes the addition as its argument, a `\let` copy stays as it was.
+% shape of: 1505.05842 1702.01666
+% oracle:  pdflatex (TeX Live 2025) 0 errors, "1: (Z)x. 2: (D:Z)x. 3: (D:Z)x. 4: (ab)c. 5: (D)Z[o](o). 6: (D(q))[r]. 7: (D)ZZ[p]."
+% engines: rust MAIN1590: 4 errors, "4: (1)ab:c. 5: (1)Z[o](o). 6: (1(q))[r]. 7: (1)Z[p]."
+% status:  RED (MAIN1590) -> GREEN (REGKERN)
+% row:     errors 0
+% row:     has `1: (Z)x. 2: (D:Z)x. 3: (D:Z)x. 4: (ab)c. 5: (D)Z[o](o). 6: (D(q))[r]. 7: (D)ZZ[p].`
+\documentclass{article}
+\makeatletter
+\DeclareRobustCommand{\rq}[2][D]{(#1:#2)}
+\g@addto@macro\rq{Z}
+\DeclareRobustCommand{\ro}[1]{(#1)}
+\g@addto@macro\ro{Z}
+\NewDocumentCommand{\nq}{O{D}m}{(#1:#2)}
+\g@addto@macro\nq{Z}
+\def\dl#1:{(#1)}
+\g@addto@macro\dl{ab:c}
+\newcommand{\eq}[1][D]{(#1)}
+\let\olde\eq
+\g@addto@macro\eq{Z}
+\newcommand{\hq}[1][D]{(#1\def\in##1{(##1)}\in{q})}
+\g@addto@macro\hq{\def\out#1{[#1]}}
+\protected@edef\x{\eq}
+\makeatother
+\begin{document}
+1: \ro{x}. 2: \rq{x}. 3: \nq{x}. 4: \dl. 5: \eq[o]\olde[o]. 6: \hq\out{r}.
+7: \x[p].
+\end{document}

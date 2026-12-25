@@ -1,0 +1,21 @@
+% mechanism: a mark that holds a bare script goes to math whole, `\sp` for `^` too; one that holds none (`\fnsymbol`) stays text.
+% shape of: 2205.12811 with `^{\fnsymbol{footnote}}`
+% oracle:  pdflatex (TeX Live 2025) 0 errors, marks "* † ‡ §" a raised a before b, a raised f
+% engines: rust MAIN1590: 20 errors, marks "^†"
+% status:  RED (MAIN1590) -> GREEN (REGKERN)
+% row:     errors 0
+% row:     lacks `mark="^`
+% row:     has `A<note mark="*"`
+% row:     has `D<note mark="§"`
+% row:     has `F<note mark="${}^{f}$"`
+% row:     has `E<note mark="${}^{a}b$"`
+\documentclass{article}
+\makeatletter\def\@makefnmark{\hbox{$\@thefnmark$}}\makeatother
+\begin{document}
+{\def\thefootnote{\fnsymbol{footnote}}A\footnote{Plain.}}
+{\def\thefootnote{^{\fnsymbol{footnote}}}B\footnote{Raised.}}
+{\def\thefootnote{^{\fnsymbol{footnote}}}C\footnote{Raised three.}}
+{\def\thefootnote{\fnsymbol{footnote}}D\footnote{Plain four.}}
+{\def\thefootnote{^{a}b}E\footnote{Mixed.}}
+{\def\thefootnote{\sp f}F\footnote{Sp.}}
+\end{document}

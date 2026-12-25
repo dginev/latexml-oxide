@@ -801,7 +801,7 @@ pub(crate) fn record_implicit_bibstyle(post: &str) {
 /// - :1965-1967 / :1986-1991 `\doi{<doi>}`, the DOI link the APS `.bbl`s and documents write (2010.08759, 1805.10530,
 ///   2109.10305, 2302.01688; run-347 inventory 101 revtex4-2 papers), and `\doibase`, its resolver, which documents and
 ///   `.bbl`s put before a DOI in `\href` (2301.10789 `\href {\doibase 10.1007/…}`; 26 papers). `\@sanitize@url` makes
-///   URL characters other before the argument is read: `HyperVerbatim` does so, `%` included (2006.12945
+///   URL characters other before the argument is read: `HyperSemiverbatim` does so, `%` included (2006.12945
 ///   `\doi{…%2F…}`, a PushbackLimit Fatal as `Semiverbatim`; 2403.08476, 2112.03925 `_`). The resolver is
 ///   `https://doi.org/` (revtex4-2.cls:1988; 4.1's `http://dx.doi.org/` redirects there). `\@sanitize@url` (:1989)
 ///   is the class's; `\@@startlink{<url>}`…`\@@endlink` (:1990-2009) open and close the link, which the class makes
@@ -817,7 +817,11 @@ pub(crate) fn record_implicit_bibstyle(post: &str) {
 ///   abstract's box, which documents extend (2606.06621 `\g@addto@macro\prep@absbox`; OD #1036), printed after
 ///   the frontmatter (`revtex4_cls::define_frontmatter_note_lists`).
 pub(crate) fn define_revtex41_internals() -> Result<()> {
-  DefMacro!("\\doi HyperVerbatim", "doi:\\href{https://doi.org/#1}{#1}");
+  // (`\@doi#1` takes one token where no group stands: `\doi 10.1103/X` links "1"; 2401.13331, 1705.09270)
+  DefMacro!(
+    "\\doi HyperSemiverbatim",
+    "doi:\\href{https://doi.org/#1}{#1}"
+  );
   DefMacro!("\\doibase", "https://doi.org/");
   RawTeX!(
     r"\providecommand \@sanitize@url[0]{\chardef\cat@space\the\catcode`\ \@sanitize\catcode`\ \cat@space}%

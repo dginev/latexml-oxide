@@ -874,7 +874,14 @@ pub(crate) fn load() -> Result<()> {
   );
   Let!("\\lx@end", "\\end");
   DefMacro!("\\lx@end@body {}", sub[(env)]{ end_environment_tokens(env) });
-  Let!("\\end ", "\\lx@end@body");
+  // `\end ` shows latex.ltx:15384-15393's body to a file that reads it (auxlib.sty up to its `\endcsname`: 2402.06471,
+  // 2406.07335); run, it is `\lx@end@body`: our `\begin` sets no `\@currenvir` for that text to check.
+  RawTeX!(
+    r"\expandafter\def\csname end \endcsname#1{\lx@end@run{#1}\romannumeral\IfHookEmptyTF{env/#1/end}{\expandafter\z@}%
+{\z@\UseHook{env/#1/end}}\csname end#1\endcsname\@checkend{#1}\endgroup\UseHook{env/#1/after}%
+\if@ignore\@ignorefalse\ignorespaces\fi}
+\long\def\lx@end@run#1#2\ignorespaces\fi{\lx@end@body{#1}}"
+  );
 
   TeX!(
     r"

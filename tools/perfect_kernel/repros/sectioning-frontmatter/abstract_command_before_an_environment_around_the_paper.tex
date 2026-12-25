@@ -1,0 +1,18 @@
+% mechanism: `\abstract` without braces or an end, then an environment that holds the paper: the heading ends the
+%   abstract, though the environment's own `\end` comes (`heading_stays_in_group`).
+% oracle:  pdflatex (TeX Live 2025) 0 errors, "Abstract", "Some words.", then "1 Intro" and "2 Two" in two columns
+% engines: rust REGKERNr1: 0 errors, both sections inside `<abstract>`; MAIN1590 has them after it. 2 errors
+%   stay: the heading ends the abstract inside `{multicols}`
+% status:  RED (REGKERNr1) -> GREEN (REGKERNr2)
+% row:     errors 2
+% row:     warnings 1
+% row:     has `>Some words.`
+% row:     has `</abstract> <section inlist="toc" xml:id="S1">`
+\documentclass{article}
+\usepackage{multicol}
+\begin{document}
+\abstract Some words.
+
+\begin{multicols}{2}\section{Intro}Body one.
+\section{Two}Body two.\end{multicols}
+\end{document}

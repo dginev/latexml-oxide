@@ -1,0 +1,18 @@
+% mechanism: a heading in `\begingroup` or `{…}` of a keywords environment stays in it while its own `\end{IEEEkeywords}` comes.
+% shape of: 1112.2254 and 2509.16361 in `{IEEEkeywords}`
+% oracle:  pdflatex (TeX Live 2025) 0 errors, both headings and "five." before "I. Intro"
+% engines: rust MAIN1590 and REGKERNr0: 1 warning, the keywords cut after "one."
+% status:  RED (REGKERNr0) -> GREEN (REGKERNr1)
+% row:     errors 0
+% row:     count 1 `<title font="smallcaps">Keys</title>`
+% row:     count 1 `<title font="smallcaps">More</title>`
+% row:     has `five.</p> </para> </section> </inline-sectional-block></keywords> <section inlist="toc" xml:id="S1">`
+\documentclass{IEEEtran}
+\begin{document}
+\begin{IEEEkeywords}one.
+\begingroup\section*{Keys} two.\par\endgroup
+three.
+{\section*{More} four.\par}
+five.\end{IEEEkeywords}
+\section{Intro} Text.
+\end{document}
