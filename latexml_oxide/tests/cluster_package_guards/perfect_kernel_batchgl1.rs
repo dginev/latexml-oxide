@@ -128,7 +128,7 @@ fn second_glued_label_joins_the_line_label() {
   ]]);
   assert_eq!(
     email_contacts(&xml),
-    ["<contact name=\"Correspondence to: E-mail: Email: \" role=\"email\">zz@x.org</contact>"],
+    ["<contact name=\"Correspondence to: E-mail: Email:\u{a0}\" role=\"email\">zz@x.org</contact>"],
     "{xml}"
   );
 }

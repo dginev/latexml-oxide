@@ -900,7 +900,10 @@ fn greek_tags_keep_localized_names() {
 /// babel-lang/greek_tilde_restored_after_greek.
 #[test]
 fn greek_tilde_is_polytonic_and_restored() {
-  for (option, greek) in [("greek", "γ ς δ"), ("greek.polutoniko", "γ ς\u{1FC0}δ")] {
+  for (option, greek) in [
+    ("greek", "γ ς\u{a0}δ"),
+    ("greek.polutoniko", "γ ς\u{1FC0}δ"),
+  ] {
     let (stderr, xml) = latexml::util::test::convert_with(
       &format!(
         "\\documentclass{{article}}\n\\usepackage[LGR,T1]{{fontenc}}\n\\usepackage[{option},english]{{babel}}\n\\begin{{document}}\ne1 a~b\n\\selectlanguage{{greek}}\ng c~d\n\\selectlanguage{{english}}\ne2 a~b\n\\end{{document}}\n"
@@ -913,7 +916,7 @@ fn greek_tilde_is_polytonic_and_restored() {
       &xml,
       "p",
       &[],
-      &format!("<p>e1 a b<text xml:lang=\"el\">{greek}</text>e2 a b</p>"),
+      &format!("<p>e1 a\u{a0}b<text xml:lang=\"el\">{greek}</text>e2 a\u{a0}b</p>"),
     );
   }
 }

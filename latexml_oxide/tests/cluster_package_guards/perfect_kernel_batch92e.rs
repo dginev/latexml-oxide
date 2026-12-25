@@ -79,7 +79,7 @@ fn aa_offprints_note_reads_send_offprint_requests() {
   let xml = the_note(
     repro!("aa_offprints_note_reads_send_offprint_requests"),
     "preprint",
-    r#"<pubnote name="Send offprint requests to: " role="preprint">O. Kochukhov, </pubnote>"#,
+    "<pubnote name=\"Send offprint requests to:\u{a0}\" role=\"preprint\">O. Kochukhov, </pubnote>",
   );
   assert_eq!(
     creators(&xml),
@@ -170,7 +170,7 @@ fn lipics_doi_note_reads_digital_object_identifier() {
   the_note(
     repro!("lipics_doi_note_reads_digital_object_identifier"),
     "doi",
-    r#"<pubnote name="Digital Object Identifier " role="doi">10.4230/LIPIcs.X.2018.1</pubnote>"#,
+    "<pubnote name=\"Digital Object Identifier\u{a0}\" role=\"doi\">10.4230/LIPIcs.X.2018.1</pubnote>",
   );
 }
 
@@ -254,7 +254,7 @@ fn aa_offprints_command_text_is_ink() {
     &xml,
     "pubnote",
     &["role=\"preprint\""],
-    r#"<pubnote name="Send offprint requests to: " role="preprint"><text class="ltx_LaTeX_logo" cssstyle="letter-spacing:-0.2em; margin-right:0.1em">L<text cssstyle="font-variant:small-caps;" yoffset="0.4ex">a</text>T<text cssstyle="font-variant:small-caps;font-size:120%" yoffset="-0.2ex">e</text>X</text></pubnote>"#,
+    "<pubnote name=\"Send offprint requests to:\u{a0}\" role=\"preprint\"><text class=\"ltx_LaTeX_logo\" cssstyle=\"letter-spacing:-0.2em; margin-right:0.1em\">L<text cssstyle=\"font-variant:small-caps;\" yoffset=\"0.4ex\">a</text>T<text cssstyle=\"font-variant:small-caps;font-size:120%\" yoffset=\"-0.2ex\">e</text>X</text></pubnote>",
   );
 }
 

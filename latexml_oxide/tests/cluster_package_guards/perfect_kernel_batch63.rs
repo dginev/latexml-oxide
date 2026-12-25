@@ -2110,7 +2110,7 @@ fn toc_copy_keeps_its_language() {
         "<ref idref=\"S1\" show=\"toctitle\"><text class=\"ltx_ref_title\"><tag close=\" \">1</tag><text xml:lang=\"de\">Beweis</text></text></ref>"
       ),
       Some(
-        "<ref idref=\"S2\" show=\"toctitle\"><text class=\"ltx_ref_title\"><tag close=\" \">2</tag><text xml:lang=\"de\">Beweis von Satz <text class=\"ltx_ref_tag\">1</text></text></text></ref>"
+        "<ref idref=\"S2\" show=\"toctitle\"><text class=\"ltx_ref_title\"><tag close=\" \">2</tag><text xml:lang=\"de\">Beweis von Satz\u{a0}<text class=\"ltx_ref_tag\">1</text></text></text></ref>"
       )
     ),
     "{xml}"

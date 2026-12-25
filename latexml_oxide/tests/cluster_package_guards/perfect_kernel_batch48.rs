@@ -54,7 +54,13 @@ after
       true,
     );
     assert_eq!(error_count(&stderr), 0, "{pkg}:\n{stderr}");
-    assert!(xml.contains("x = 1"), "{pkg}:\n{xml}");
+    // (fancybox obeys a space as `\penalty\@M\ `, fancybox.sty:789: a tie)
+    let line = if pkg == "fancybox" {
+      "x\u{a0}=\u{a0}1"
+    } else {
+      "x = 1"
+    };
+    assert!(xml.contains(line), "{pkg}:\n{xml}");
     assert!(xml.contains("after"), "{pkg}:\n{xml}");
   }
 }
@@ -147,8 +153,9 @@ v `w'
     true,
   );
   assert_eq!(error_count(&stderr), 0, "{stderr}");
-  assert!(xml.contains("x ‘y’ z"), "{xml}");
-  assert!(xml.contains("v ‘w’"), "{xml}");
+  // (its obeyed spaces are ties, fancybox.sty:789, so a line keeps its alignment on the page)
+  assert!(xml.contains("x\u{a0}‘y’\u{a0}z"), "{xml}");
+  assert!(xml.contains("v\u{a0}‘w’"), "{xml}");
 }
 
 /// A `{VerbatimOut}` left open at end of input. `\FV@Scan` re-reads one

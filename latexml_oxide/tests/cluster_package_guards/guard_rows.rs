@@ -250,10 +250,17 @@ fn failures(text: &str, row: &Row, files: &[(&str, &[u8])]) -> Vec<String> {
     Ok(run) => run,
     Err(_) => return vec!["the conversion panicked".to_string()],
   };
-  let xml = strip_comments(&xml)
-    .split_whitespace()
-    .collect::<Vec<_>>()
-    .join(" ");
+  let xml = strip_comments(&xml);
+  // (a fragment naming a no-break space reads the XML with each one named)
+  let named = collapsed(&xml.replace('\u{a0}', NO_BREAK_SPACE));
+  let xml = collapsed(&xml);
+  let read = |f: &str| {
+    if f.contains(NO_BREAK_SPACE) {
+      &named
+    } else {
+      &xml
+    }
+  };
   let mut failed = Vec::new();
   if xml.is_empty() {
     failed.push("no XML".to_string());
@@ -277,12 +284,12 @@ fn failures(text: &str, row: &Row, files: &[(&str, &[u8])]) -> Vec<String> {
   for check in &row.checks {
     let miss = match check {
       Check::Lines(..) => None,
-      Check::Has(f) => (!xml.contains(f.as_str())).then(|| format!("has `{f}`: missing")),
-      Check::Lacks(f) => xml
+      Check::Has(f) => (!read(f).contains(f.as_str())).then(|| format!("has `{f}`: missing")),
+      Check::Lacks(f) => read(f)
         .contains(f.as_str())
         .then(|| format!("lacks `{f}`: present")),
       Check::Count(n, f) => {
-        let found = xml.matches(f.as_str()).count();
+        let found = read(f).matches(f.as_str()).count();
         (found != *n).then(|| format!("count {n} `{f}`: found {found}"))
       },
     };
@@ -308,6 +315,12 @@ fn failures(text: &str, row: &Row, files: &[(&str, &[u8])]) -> Vec<String> {
   }
   failed
 }
+
+/// How a fragment names a no-break space, which the collapsed XML otherwise shows as a space.
+const NO_BREAK_SPACE: &str = "&#xA0;";
+
+/// `xml` with each run of whitespace, no-break spaces among it, as one space.
+fn collapsed(xml: &str) -> String { xml.split_whitespace().collect::<Vec<_>>().join(" ") }
 
 /// `xml` without its `<!--…-->` comments (an unclosed one runs to the end).
 fn strip_comments(xml: &str) -> String {

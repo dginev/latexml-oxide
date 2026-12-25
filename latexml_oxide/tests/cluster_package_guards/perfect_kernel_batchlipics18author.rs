@@ -172,7 +172,7 @@ fn lipics_v2019_style_copy_anonymous_option() {
   assert_eq!(
     xml_elements(&xml, "pubnote", &[]),
     strings(&[
-      r#"<pubnote name="Related Version " role="relatedversion">Anonymous related version(s)</pubnote>"#
+      "<pubnote name=\"Related Version\u{a0}\" role=\"relatedversion\">Anonymous related version(s)</pubnote>"
     ]),
     "{xml}"
   );

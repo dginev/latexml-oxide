@@ -1,5 +1,5 @@
 % mechanism: control of the reading rule (a chunk reads files and directories only): a file by name, its lines, a
-%   directory, the null device, a missing file's message, a module by require still answer.
+%   directory, the null device (Unix), a missing file's message, a module by require still answer.
 % witness: 1602.06284 (a chunk that loads its own .lua file), the shape
 % requires: luacode.sty
 % oracle:  lualatex 0 errors, the same words
@@ -17,7 +17,7 @@ local name = kpse.find_file("article.cls")
 local f = io.open(name, "r") tex.sprint(#f:read(20) == 20 and "file " or "nofile ") f:close()
 for l in io.lines(name) do tex.sprint("line ") break end
 for x in lfs.dir(".") do tex.sprint("dir ") break end
-tex.sprint(io.open("/dev/null", "r") and "null " or "nonull ")
+tex.sprint((os.type == "windows" or io.open("/dev/null", "r")) and "null " or "nonull ")
 local g, message = io.open("nofile", "r")
 tex.sprint(message == "nofile: No such file or directory" and "missing " or "other ")
 require("lualibs-table") tex.print("kpse")

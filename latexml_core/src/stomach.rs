@@ -2701,9 +2701,11 @@ fn repack_paragraph(end_graf: bool) {
       let in_line =
         item.get_property_bool("in_hlist") || later_box && item.get_property_bool("in_paragraph");
       if is_horiz_family || (own_item && in_line) {
-        // (nor does what TeX lists between two boxes of a float and prints nothing: 1503.07490, `~` under babel)
+        // (nor does a penalty, or what TeX lists between two boxes of a float and prints nothing: 1503.07490)
         if !is_plain_horizontal
-          || !(item.get_property_bool("isSpace") || in_float && prints_nothing(item))
+          || !(item.get_property_bool("isSpace")
+            || item.get_property_bool("isPenalty")
+            || in_float && prints_nothing(item))
         {
           keep = true;
         }
@@ -3152,6 +3154,15 @@ pub fn drop_pending_box_lists() {
   stomach.box_list.clear();
   stomach.localized_box_list.clear();
   stomach.paragraph_start = None;
+}
+
+/// Is a space listed now a tie? After a penalty that forbids a break no line ends at it (tex.web §831, §868): so `~` is
+/// defined (`\nobreak\ `, latex.ltx:9411, babel.def's `~`).
+pub fn space_is_tie() -> bool {
+  stomach!().box_list.last().is_some_and(|item| {
+    item.get_property_bool("isPenalty")
+      && matches!(item.get_property("penalty").as_deref(), Some(Stored::Int(penalty)) if *penalty >= 10_000)
+  })
 }
 
 /// The depth at which a box list opened now is suspended: the mark a construct takes before it digests, for
@@ -3864,13 +3875,14 @@ pub fn is_list_tail_transparent(item: &Digested) -> bool {
   }
 }
 
-/// A space character, glue (`isSkip`: `\hskip`, `\quad`) or a kern (`isKern`), not an `isSpace` box like `\phantom`'s
-/// (math_common.pool.ltxml:645-648): an item with no height or depth of its own in a line.
+/// A space character, glue (`isSkip`: `\hskip`, `\quad`), a kern (`isKern`) or a penalty, not an `isSpace` box like
+/// `\phantom`'s (math_common.pool.ltxml:645-648): an item with no height or depth of its own in a line.
 fn adds_no_line_material(item: &Digested) -> bool {
-  item.get_property_bool("isSpace")
-    && (matches!(item.data(), DigestedData::TBox(_))
-      || item.get_property_bool("isSkip")
-      || item.get_property_bool("isKern"))
+  item.get_property_bool("isPenalty")
+    || item.get_property_bool("isSpace")
+      && (matches!(item.data(), DigestedData::TBox(_))
+        || item.get_property_bool("isSkip")
+        || item.get_property_bool("isKern"))
 }
 
 /// Whether an item is a group that shares its list (`\parbox`'s `\lx@hidden@bgroup`) and ends with a box that began or
@@ -6207,7 +6219,11 @@ fn invoke_token_simple(meaning: Token) -> Result<Option<Digested>> {
         let mut properties = HashMap::default();
         properties.insert("isSkip", Stored::Bool(true));
         Ok(Some(Digested::from(Tbox::new(
-          meaning.get_sym(),
+          if space_is_tie() {
+            crate::pin!("\u{00A0}")
+          } else {
+            meaning.get_sym()
+          },
           font,
           origin_loc,
           Tokens!(meaning),
