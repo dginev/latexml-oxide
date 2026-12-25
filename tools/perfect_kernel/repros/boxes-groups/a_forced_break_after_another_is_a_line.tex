@@ -1,0 +1,25 @@
+% witness: 2501.00656 Fig. 23 (`…persona:\\ \\ {persona}\\ \\ Note:` in a tcolorbox: the frame three lines short)
+% oracle:  pdflatex 0 `!`: these heights (tex.web §816, §877-879: each forced break ends a line), but F 16.30554 and J 16.65277
+% engines: Perl (Font.pm:705-746) and rust MAIN1594 = a second break counts nothing: B, C, D 16.3pt, E 21.3pt, F 4.3pt, G 4.3pt
+% expect:  TeX's heights; none after a `\par` (H) nor where `\\` ends the paragraph itself, `\centering`'s `\@centercr` (I);
+%          the empty line after a paragraph's last break is not counted (F, J): the page shows none, a `<br>` before `</p>`,
+%          but one that holds `~` or `\quad` is a line (a_line_that_holds_only_a_space_is_a_line)
+% status:  GREEN (RED on MAIN1594) KNOWN_PERL_ERRORS #1676
+% row:     errors 0
+% row:     has `A16.30554 B28.30554 C28.30554 D28.30554 E33.30554 F4.30554 G12 H16.30554 I10.65277 J10.65277`
+\documentclass{article}
+\makeatletter
+\newcommand\T[2]{\setbox0\vbox{\hsize 200pt #2}#1\strip@pt\ht0 \space}
+\makeatother
+\begin{document}
+\T{A}{one\\two}%
+\T{B}{one\\\\two}%
+\T{C}{one\\{}\\two}%
+\T{D}{one\newline\newline two}%
+\T{E}{one\\[5pt]\\two}%
+\T{F}{one\\}%
+\T{G}{\leavevmode\\one}%
+\T{H}{one\par\par two}%
+\T{I}{\hbox{\begin{minipage}{200pt}\centering one\\two\\\end{minipage}}}%
+\T{J}{\hbox{\begin{minipage}{200pt}one\\two\\\end{minipage}}}
+\end{document}

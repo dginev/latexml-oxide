@@ -169,7 +169,7 @@ pub(crate) fn load() -> Result<()> {
     aligning_environment("center", "ltx_centering", document, props)?;
     Ok(())
   }, mode => "internal_vertical",
-  before_digest => { Let!("\\\\", "\\@normalcr"); trivlist_registers()?; });
+  before_digest => { Let!("\\\\", "\\@normalcr"); cr_ends_paragraph(true); trivlist_registers()?; });
   // HOWEVER, define a plain \center to act like \centering (?)
   DefMacro!("\\center", "\\centering");
   def_macro_noop("\\endcenter")?;
@@ -183,13 +183,13 @@ pub(crate) fn load() -> Result<()> {
     aligning_environment("left", "ltx_align_left", document, props)?;
     Ok(())
   }, mode => "internal_vertical",
-  before_digest => { Let!("\\\\", "\\@normalcr"); trivlist_registers()?; });
+  before_digest => { Let!("\\\\", "\\@normalcr"); cr_ends_paragraph(true); trivlist_registers()?; });
   DefEnvironment!("{flushright}", sub[document, _args, props] {
     document.maybe_close_element("ltx:p")?; // this starts a new vertical block
     aligning_environment("right", "ltx_align_right", document, props)?;
     Ok(())
   }, mode => "internal_vertical",
-  before_digest => { Let!("\\\\", "\\@normalcr"); trivlist_registers()?; });
+  before_digest => { Let!("\\\\", "\\@normalcr"); cr_ends_paragraph(true); trivlist_registers()?; });
   // Perl latex_constructs.pool.ltxml L1316-1318: "Redefine these so they work
   // both as environments, and as single commands". The bare `\flushleft` /
   // `\flushright` commands (without matching `\end...`) are used as
@@ -237,6 +237,7 @@ pub(crate) fn load() -> Result<()> {
   },
   before_digest => {
     unshift_value("beforeAfterGroup", vec![T_CS!("\\@add@centering")]);
+    cr_ends_paragraph(true);
   },
   alias => "\\centering");
   // Perl: latex_constructs.pool.ltxml lines 1299-1302
@@ -245,6 +246,7 @@ pub(crate) fn load() -> Result<()> {
   },
     before_digest => {
       unshift_value("beforeAfterGroup", vec![T_CS!("\\@add@raggedright")]);
+      cr_ends_paragraph(true);
     },
     alias => "\\raggedright");
   DefConstructor!("\\lx@do@raggedleft", sub[doc,_args] {
@@ -252,6 +254,7 @@ pub(crate) fn load() -> Result<()> {
   },
     before_digest => {
       unshift_value("beforeAfterGroup", vec![T_CS!("\\@add@raggedleft")]);
+      cr_ends_paragraph(true);
     },
     alias => "\\raggedleft");
 

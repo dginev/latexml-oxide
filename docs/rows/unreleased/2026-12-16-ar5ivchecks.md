@@ -58,17 +58,6 @@ v0.8.1:
     (2001.10058 S5.F6, ar5iv issue 307); `width=` agrees. Mechanism (RC_PICSVG): the SVGSIZE row
     (`latexml_core/src/util/image.rs:1784`, mutool's unitless svg root read as CSS px), not the picture's basis: a
     320x240 bp PDF at `scale=0.5` is an `<object width="160">` in a 212.54 px svg; PICSVG removed the 4 % drift; 1
-  - PICLABELSIZE — [post] LaTeX `picture` SVGs (svg.rs) draw at 1 pt = 1 px while their `svg:text` labels carry no font-size and
-    take the page font (~13.9 px in ar5iv), so labels are ~1.6-1.7× too large against the drawing and run past panel edges:
-    2003.04321
-    S2.F4 ("20 Mpc" 46 px on a 151 px panel), S5.F20; 2201.05989 S2.F3/S5.F8 (step labels overprint); 2211.09760 S0.F1 (tikz
-    matrix lines
-    7.7 px apart for 8 pt text). The picture-mode sibling of SVGPXEM (pgf/xy em sizing): size the picture SVG in em of its
-    font, or give
-    labels the picture's own font size. Mechanism (RC_PICSVG, a reduced 2003.04321 in mnras): pdflatex's `\textwidth`
-    508pt and `\f@size` 9 against our 345pt and 10 (row QA14K3's one 345pt page) make the 151 px panel and 1.47× of it;
-    the `svg:text` says no `font-size`; PICSVG removed the 4 % basis drift. Needs QA14K3 and a ruling on em-sizing
-    picture svgs (OD #1300). ar5iv issues 28, 57, 293; 2
   - SCALEBOXFO — [post] after PICFOLABEL (#1325), in script and scriptscript sizes only, suspected (AR5IVCHK5): `\scalebox{.7}`
     around a TikZ node scales the circle but not the foreignObject letter, which sits high (2001.07488 circled L/R in subscripts,
     ar5iv issue 30). Trigger `$X_{\tikz[baseline=(c.base)]\node[circle,draw,inner sep=.3pt](c){\scalebox{.7}{\tiny$\mathsf
@@ -91,6 +80,9 @@ v0.8.1:
 
 v0.8.2:
 
+  - PICLABELSIZE — [binding] what is left of a picture's label size: a class whose body size no binding states (acmart `acmsmall`, a class the paper
+    ships) writes none, and a float its class sets `\small` by its own hook (REVTeX, llncs, mnras) keeps the body's size. Red files:
+    `attack_acmart_formats_have_a_body_size`, `attack_a_paper_ships_its_class`, `attack_a_revtex_figure_is_small`; with DOCPTSIZE; 2
   - LLNCSVEC — [binding] `\vec` under llncs + amsmath: our binding's bold `\vec` (llncs_cls.rs:72) is TeX Live's llncs.cls:394
     `\DeclareRobustCommand\vec`, which amsmath cannot redefine ("Unable to redefine math accent \vec", amsmath.sty:760-792); a
     paper's own older llncs.cls with a plain `\def\vec` gets amsmath's arrow accent instead (2210.05420 ships llncs.cls:377, its PDF

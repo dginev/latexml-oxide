@@ -44,7 +44,7 @@ fn picture_lines_take_the_current_colour() {
   clean(&stderr);
   let expected = [
     concat!(
-      r##"<svg fill="none" height="132.84" id="p1.pic1" overflow="visible" stroke="none" version="1.1" viewBox="0 0 265.67 132.84" width="265.67">"##,
+      r##"<svg fill="none" height="132.84" id="p1.pic1" overflow="visible" stroke="none" style="font-size:10pt;--svg-text-size:10pt" version="1.1" viewBox="0 0 265.67 132.84" width="265.67">"##,
       r##"<g transform="translate(0,132.84) scale(0.96,-0.96)"><g transform="translate(0,0)">"##,
       r##"<path d="M 0,0 69.19,0" stroke="#000000" stroke-width="0.4" style="--ltx-stroke-color:#000000;"></path></g>"##,
       r##"<g transform="translate(0,13.84)">"##,
@@ -113,7 +113,7 @@ fn picture_label_runs_are_tspans_of_one_text() {
     "svg",
     &["width=\"265.67\""],
     concat!(
-      r##"<svg fill="none" height="132.84" id="p1.pic1" overflow="visible" stroke="none" version="1.1" viewBox="0 0 265.67 132.84" width="265.67">"##,
+      r##"<svg fill="none" height="132.84" id="p1.pic1" overflow="visible" stroke="none" style="font-size:10pt;--svg-text-size:10pt" version="1.1" viewBox="0 0 265.67 132.84" width="265.67">"##,
       r##"<g transform="translate(0,132.84) scale(0.96,-0.96)"><g transform="translate(13.84,13.84)">"##,
       r##"<text fill="black" id="p1.pic1.1" style="--ltx-fill-color:black;" transform="scale(1.041667,-1.041667)" x="0" y="0">"##,
       r##"<tspan font-size="90%" font-weight="bold">(1)<tspan font-weight="normal" id="p1.pic1.1.1"> Hashing</tspan>"##,
@@ -176,7 +176,7 @@ fn picture_makebox_text_is_anchored_on_its_width() {
     "svg",
     &["width=\"265.67\""],
     concat!(
-      r##"<svg fill="none" height="132.84" id="p1.pic1" overflow="visible" stroke="none" version="1.1" viewBox="0 0 265.67 132.84" width="265.67">"##,
+      r##"<svg fill="none" height="132.84" id="p1.pic1" overflow="visible" stroke="none" style="font-size:10pt;--svg-text-size:10pt" version="1.1" viewBox="0 0 265.67 132.84" width="265.67">"##,
       r##"<g transform="translate(0,132.84) scale(0.96,-0.96)"><g transform="translate(138.37,13.84)">"##,
       r##"<text fill="black" id="p1.pic1.1""##,
       r##" style="--ltx-fill-color:black;" text-anchor="middle" transform="scale(1.041667,-1.041667)" x="0""##,
@@ -218,7 +218,7 @@ fn picture_decorated_label_is_one_foreign_object() {
     "svg",
     &["width=\"265.67\""],
     concat!(
-      r##"<svg fill="none" height="185.97" id="p1.pic1" overflow="visible" stroke="none" version="1.1" viewBox="0 0 265.67 185.97" width="265.67">"##,
+      r##"<svg fill="none" height="185.97" id="p1.pic1" overflow="visible" stroke="none" style="font-size:10pt;--svg-text-size:10pt" version="1.1" viewBox="0 0 265.67 185.97" width="265.67">"##,
       r##"<g transform="translate(0,185.97) scale(0.96,-0.96)"><g transform="translate(13.84,13.84)">"##,
       r##"<g transform="translate(0,14.25) scale(1.041667,-1.041667)">"##,
       r##"<foreignObject height="18.20" overflow="visible" width="32.94"><span class="ltx_foreignobject_container">"##,
@@ -277,7 +277,7 @@ fn picture_label_font_survives_a_stylesheet() {
     "svg",
     &["width=\"265.67\""],
     concat!(
-      r##"<svg fill="none" height="132.84" id="p1.pic1" overflow="visible" stroke="none" version="1.1" viewBox="0 0 265.67 132.84" width="265.67">"##,
+      r##"<svg fill="none" height="132.84" id="p1.pic1" overflow="visible" stroke="none" style="font-size:10pt;--svg-text-size:10pt" version="1.1" viewBox="0 0 265.67 132.84" width="265.67">"##,
       r##"<g transform="translate(0,132.84) scale(0.96,-0.96)"><g transform="translate(13.84,13.84)">"##,
       r##"<text fill="black" id="p1.pic1.1" style="--ltx-fill-color:black;" transform="scale(1.041667,-1.041667)" x="0" y="0">call "##,
       r##"<tspan font-family="monospace" id="p1.pic1.1.1">foo()</tspan> now</text></g>"##,

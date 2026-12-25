@@ -2968,7 +2968,7 @@ mod picture_svg_on_the_live_dom {
        \\end{picture}\n\\end{document}\n",
     );
     let expected = concat!(
-      r##"<svg fill="none" height="132.84" overflow="visible" stroke="none" version="1.1" viewBox="0 0 265.67 132.84" width="265.67" id="p1.pic1">"##,
+      r##"<svg style="font-size:10pt;--svg-text-size:10pt" fill="none" height="132.84" overflow="visible" stroke="none" version="1.1" viewBox="0 0 265.67 132.84" width="265.67" id="p1.pic1">"##,
       r##"<g transform="translate(0,132.84) scale(0.96,-0.96)">"##,
       r##"<g transform="translate(0,0)"><g>"##,
       r##"<g transform="translate(0,0)">"##,
@@ -3003,7 +3003,7 @@ mod picture_svg_on_the_live_dom {
        \\end{picture}\n\\end{document}\n",
     );
     let expected = concat!(
-      r##"<svg fill="none" height="132.84" overflow="visible" stroke="none" version="1.1" viewBox="0 0 265.67 132.84" width="265.67" id="p1.pic1">"##,
+      r##"<svg style="font-size:10pt;--svg-text-size:10pt" fill="none" height="132.84" overflow="visible" stroke="none" version="1.1" viewBox="0 0 265.67 132.84" width="265.67" id="p1.pic1">"##,
       r##"<g transform="translate(0,132.84) scale(0.96,-0.96)"><g transform="translate(0,0)">"##,
       r##"<g transform="translate(0,17.85) scale(1.041667,-1.041667)">"##,
       r##"<foreignObject height="27.63" overflow="visible" width="132.84">"##,
@@ -3212,7 +3212,7 @@ mod picture_svg_on_the_live_dom {
     // The white space between the pictures of `p5` is content: assert it before the layout white space goes.
     let spaced = body.find(r#"<div id="p5""#).unwrap();
     let spaced_end = spaced + body[spaced..].find("</div>").unwrap() + 6;
-    let plain = r#"<svg fill="none" height="26.57" overflow="visible" stroke="none" version="1.1" viewBox="0 0 53.13 26.57" width="53.13"/>"#;
+    let plain = r#"<svg style="font-size:10pt;--svg-text-size:10pt" fill="none" height="26.57" overflow="visible" stroke="none" version="1.1" viewBox="0 0 53.13 26.57" width="53.13"/>"#;
     assert_eq!(
       &body[spaced..spaced_end],
       format!(
@@ -3232,9 +3232,13 @@ mod picture_svg_on_the_live_dom {
       )
     };
     let (a, z) = (
-      svg("", "26.57", "53.13"),
       svg(
-        r#"style="margin-right:-1.00px;margin-top:-1.00px;" "#,
+        r#"style="font-size:10pt;--svg-text-size:10pt" "#,
+        "26.57",
+        "53.13",
+      ),
+      svg(
+        r#"style="font-size:10pt;--svg-text-size:10pt;margin-right:-1.00px;margin-top:-1.00px;" "#,
         "1.00",
         "1.00",
       ),
@@ -3243,15 +3247,21 @@ mod picture_svg_on_the_live_dom {
     let alone = |attrs: &str| {
       svg(attrs, "26.57", "53.13").replace(" width=", " viewBox=\"0 0 53.13 26.57\" width=")
     };
-    let ca = alone(r#"class="ltx_centering" "#);
-    let shared = alone(r#"style="--ltx-panel-width:0.116;" class="ltx_picture ltx_centering" "#);
+    let ca = alone(r#"style="font-size:10pt;--svg-text-size:10pt" class="ltx_centering" "#);
+    let shared = alone(
+      r#"style="--ltx-panel-width:0.116;font-size:10pt;--svg-text-size:10pt" class="ltx_picture ltx_centering" "#,
+    );
     let cz = svg(
-      r#"style="margin-top:-1.00px;" class="ltx_centering" "#,
+      r#"style="font-size:10pt;--svg-text-size:10pt;margin-top:-1.00px;" class="ltx_centering" "#,
       "1.00",
       "1.00",
     );
     let mini = r#"<div class="ltx_block ltx_figure_panel ltx_minipage ltx_align_middle" style="--ltx-box-width:138.0pt;--ltx-panel-width:0.4;">"#;
-    let labelled = svg(r#"id="S0.F3.pic2" "#, "26.57", "53.13");
+    // (with an id left on it, its style stands after its own attributes)
+    let labelled = svg(r#"id="S0.F3.pic2" "#, "26.57", "53.13").replace(
+      " version",
+      r#" style="font-size:10pt;--svg-text-size:10pt" version"#,
+    );
     assert_eq!(body.trim(), [
       format!(r#"</div><div class="ltx_logical-block"><div id="p2" class="ltx_para">{ca}{ca}</div></div>"#),
       format!(r#"<div class="ltx_logical-block"><div id="p3" class="ltx_para">{cz}{ca}</div></div>"#),

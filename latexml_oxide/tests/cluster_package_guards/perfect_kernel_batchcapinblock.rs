@@ -235,6 +235,6 @@ fn caption_first_noindent_text_in_a_tikz_node_minipage() {
     &xml,
     "svg:foreignObject",
     &[],
-    "<svg:foreignObject height=\"42.66\" overflow=\"visible\" style=\"--ltx-fo-width:8.54em;--ltx-fo-height:1.79em;--ltx-fo-depth:1.29em;font-size:10pt;\" transform=\"matrix(1 0 0 -1 0 24.79)\" width=\"118.17\"><block class=\"ltx_minipage\" vattach=\"middle\" width=\"8.54em\" xml:id=\"pic1.1\"><toccaption><tag close=\" \">1</tag>Cap q.</toccaption><caption><tag close=\": \">Figure 1</tag>Cap q.</caption><para class=\"ltx_noindent\" xml:id=\"pic1.p1\"><p xml:id=\"pic1.p1.1\">Inside text.</p></para></block></svg:foreignObject>",
+    "<svg:foreignObject height=\"39.9\" overflow=\"visible\" style=\"--ltx-fo-width:8.54em;--ltx-fo-height:1.69em;--ltx-fo-depth:1.19em;font-size:10pt;\" transform=\"matrix(1 0 0 -1 0 23.41)\" width=\"118.17\"><block class=\"ltx_minipage\" vattach=\"middle\" width=\"8.54em\" xml:id=\"pic1.1\"><toccaption><tag close=\" \">1</tag>Cap q.</toccaption><caption><tag close=\": \">Figure 1</tag>Cap q.</caption><para class=\"ltx_noindent\" xml:id=\"pic1.p1\"><p xml:id=\"pic1.p1.1\">Inside text.</p></para></block></svg:foreignObject>",
   );
 }

@@ -3761,8 +3761,9 @@ const KERNEL_TOKEN_SPELLINGS: &[(&str, usize)] = &[
   ),
   // (EBVERBCAP, 17 -> 20: `write_leaves_last_command` finds the copy's last non-space token and asks whether it is a
   // command (catcodes), and whether a parameterless body opens with the token `\protect`, which TeX's `\protected@write`
-  // rebinds by name, latex.ltx `\DeclareRobustCommand`)
-  ("latexml_engine/src/latex_constructs_rust_only.rs", 21),
+  // rebinds by name, latex.ltx `\DeclareRobustCommand`; whether `\fontsize`'s argument is made of `\f@size`, the size in
+  // force: another macro of the same text, `\@xpt`, states a size of its own)
+  ("latexml_engine/src/latex_constructs_rust_only.rs", 22),
   ("latexml_engine/src/latex_kernel.rs", 3),
   ("latexml_engine/src/math_common.rs", 10),
   // (OLDTLKERNEL, 3 -> 13: `\ifpdfprimitive` asks for a primitive by its name, against its `\tex_…:D`, LOOPENG -1; the LuaTeX and XeTeX names)

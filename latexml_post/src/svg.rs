@@ -20,6 +20,9 @@ use crate::{
   processor::{ProcessResult, Processor},
 };
 
+mod put_line;
+use put_line::{has_no_width, is_line_piece, line_of};
+
 const SVG_URI: &str = "http://www.w3.org/2000/svg";
 /// The page's pixels per inch, the CSS inch's 96 (OXIDIZED_DESIGN_DIVERGENCES #1189), as images are sized.
 const DPI: f64 = 96.0;
@@ -115,6 +118,15 @@ impl SVG {
       && !node.has_attribute("labels")
     {
       svg_attrs.insert("xml:id".to_string(), id);
+    }
+    // (its text size, `state_picture_text_size`)
+    if let Some(own) = node.get_attribute("cssstyle") {
+      let style = svg_attrs.entry("style".to_string()).or_default();
+      *style = if style.is_empty() {
+        own
+      } else {
+        format!("{};{style}", own.trim_end_matches(';'))
+      };
     }
     svg_attrs.remove("width");
     svg_attrs.remove("height");
@@ -219,6 +231,7 @@ impl SVG {
       "ltx:arc" => self.convert_arc(doc, node),
       "ltx:wedge" => self.convert_wedge(doc, node),
       "ltx:dots" => self.convert_dots(doc, node),
+      "ltx:rule" | "ltx:text" if let Some(rule) = self.convert_rule(doc, node) => Some(rule),
       // An `svg:text` draws characters and `tspan`s only: a `foreignObject` or `svg:text` in it is not drawn (Perl's
       // `convertText` L256-261 nests them), so a text holding elements other than font runs is foreign whole:
       // overpic's image, `\put(0,0){\makebox(0,0)[bl]{\usebox\OVP@box}}` (2201.05136, 2003.04321, 2406.16860,
@@ -236,7 +249,7 @@ impl SVG {
       }),
       "ltx:text" => {
         let one_line = keep_label_unbroken(doc, node);
-        self.convert_foreign(doc, node, one_line)
+        self.convert_foreign(doc, std::slice::from_ref(node), one_line)
       },
       _ => {
         // Foreign element: wrap in svg:foreignObject. A box or tabular put alone is a label too
@@ -246,7 +259,7 @@ impl SVG {
           "ltx:inline-block" | "ltx:inline-logical-block" | "ltx:tabular"
         ) && !is_measured_box(node)
           && keep_label_unbroken(doc, node);
-        self.convert_foreign(doc, node, one_line)
+        self.convert_foreign(doc, std::slice::from_ref(node), one_line)
       },
     }
   }
@@ -729,32 +742,43 @@ impl SVG {
   /// The `foreignObject` spans TeX's box, its top at the height above the `\put` point and its bottom at the depth
   /// below; Perl (L175-181) puts its top at height + depth and its bottom on the point (KNOWN_PERL_ERRORS #1487). Its
   /// group scales the page's pixels back, so its HTML is set at the page's size, as the images in it are sized.
-  fn convert_foreign(&self, doc: &PostDocument, node: &Node, one_line: bool) -> Option<NodeData> {
+  ///
+  /// `nodes`: one label, or the pieces of one line (`put_line.rs`), whose size is the group's.
+  fn convert_foreign(
+    &self,
+    doc: &PostDocument,
+    nodes: &[Node],
+    one_line: bool,
+  ) -> Option<NodeData> {
+    let node = nodes.first()?;
+    let own = |name: &str| (nodes.len() == 1).then(|| node.get_attribute(name))?;
     // Only a `\put` group's size is its content's: stray content in a picture sits at the origin (TeX's current
     // point there), where Perl (L162-170) also reads the picture's own size and draws it at the top-left.
     let parent = node
       .get_parent()
       .filter(|p| doc.get_qname(p).as_deref() == Some("ltx:g"));
     let parent_attr = |name: &str| parent.as_ref().and_then(|p| p.get_attribute(name));
-    let width = node
-      .get_attribute("width")
-      .or_else(|| node.get_attribute("imagewidth"))
+    let width = own("width")
+      .or_else(|| own("imagewidth"))
       .or_else(|| parent_attr("innerwidth"))
       .or_else(|| parent_attr("width"))
       .unwrap_or_else(|| "1pt".to_string());
-    let height = node
-      .get_attribute("height")
-      .or_else(|| node.get_attribute("imageheight"))
+    let height = own("height")
+      .or_else(|| own("imageheight"))
       .or_else(|| parent_attr("innerheight"))
       .or_else(|| parent_attr("height"))
       .unwrap_or_else(|| "1pt".to_string());
-    let depth = node
-      .get_attribute("depth")
+    let depth = own("depth")
       .or_else(|| parent_attr("innerdepth"))
       .or_else(|| parent_attr("depth"))
       .filter(|_| !one_line)
       .unwrap_or_else(|| "0pt".to_string());
 
+    let content = if nodes.len() > 1 {
+      line_of(doc, nodes)
+    } else {
+      NodeData::XmlNode(node.clone())
+    };
     let fo = NodeData::Element {
       tag:        "svg:foreignObject".to_string(),
       attributes: Some(HashMap::from_iter([
@@ -765,7 +789,7 @@ impl SVG {
         ),
         ("overflow".to_string(), "visible".to_string()),
       ])),
-      children:   vec![NodeData::XmlNode(node.clone())],
+      children:   vec![content],
     };
 
     Some(NodeData::Element {
@@ -798,7 +822,9 @@ impl SVG {
     let mut converted = Vec::new();
     let mut run: Vec<Node> = Vec::new();
     while let Some(child) = siblings.next() {
-      if is_font_run(doc, &child) {
+      // (a box of no width before the line's first words leaves them at the origin, where it stands too: epic's dashes,
+      // math0404003, stay in their places under a stylesheet that gives such a box its content's width)
+      if is_line_piece(doc, &child) && (!run.is_empty() || !has_no_width(&child)) {
         run.push(child);
         continue;
       }
@@ -850,12 +876,13 @@ impl SVG {
     })
   }
 
-  /// One flowing run of sibling texts: a single text as itself, several as one `svg:text` (black, as
-  /// `convert_text`'s) holding one `tspan` each.
+  /// One flowing run of siblings: a single one as itself, several texts as one `svg:text` (black, as
+  /// `convert_text`'s) holding one `tspan` each, any others as one `foreignObject` (`put_line.rs`).
   fn flush_run(&self, doc: &PostDocument, run: &mut Vec<Node>, converted: &mut Vec<NodeData>) {
     match run.len() {
       0 => {},
       1 => converted.extend(self.convert_node(doc, &run[0])),
+      _ if let Some(line) = self.convert_pieces(doc, run) => converted.push(line),
       _ => {
         let attrs = HashMap::from_iter([
           ("x".to_string(), "0".to_string()),

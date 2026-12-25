@@ -2,6 +2,8 @@
 //!
 //! Core TeX Implementation for LaTeXML
 
+mod drawing_text;
+
 use std::cell::{Cell, RefCell};
 
 use latexml_core::{
@@ -1670,7 +1672,8 @@ LoadDefinitions!({
           // picture's `\nullfont` at the size in force, or the node's own `font=`: anchored at its quad, a
           // `font=\scriptsize` node's `fontsize="70%"` text came out 0.7 × 7.97pt = 5.58pt (TeX 7pt), a
           // `{\scriptsize …}` node's 7.97pt (repro graphics-tikz/foreignobject_anchor_font_size).
-          let em_width = document.get_node_font(node).get_size().unwrap_or(10.0) * 65536.0;
+          // (the size of its text, not always the place's own font: `drawing_text`)
+          let em_width = drawing_text::label_size(document, node) * 65536.0;
           document.set_attribute(node, "_font_anchor", &(em_width / 65536.0).to_string())?;
           let w_em = w.value_f64() / em_width;
           let h_em = h.value_f64() / em_width;
@@ -1696,6 +1699,7 @@ LoadDefinitions!({
           document.set_attribute(node, "style",
             &s!("--ltx-fo-width:{}em;--ltx-fo-height:{}em;--ltx-fo-depth:{}em;font-size:{}pt;",
               fmt_em(w_em), fmt_em(h_em), fmt_em(d_em), fmt_em(font_size)))?;
+          drawing_text::state_leading(document, node, font_size)?;
           if let Some(mut block) = sized_block {
             document.set_attribute(&mut block, "width", &s!("{}em", fmt_em(w_em)))?;
           }

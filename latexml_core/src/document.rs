@@ -1,6 +1,8 @@
 mod float_lines;
 pub mod helpers;
 pub mod id_index;
+mod line_leading;
+pub use line_leading::{LINE_SIZE, LineLeading};
 mod node_box_removal;
 pub mod resource;
 mod step_number;
@@ -324,6 +326,8 @@ pub struct Document {
   /// A TeX box's constructor is being absorbed and has opened no element yet ([`FIELD_BOX_PROPERTY`]): the next
   /// [`Document::open_element`] is its own and is marked; any absorb or text before it disarms the mark.
   field_box_pending:             bool,
+  /// The size and leading of the paragraph of a drawing's label being absorbed ([`line_leading`]).
+  line_leading:                  Option<LineLeading>,
   /// The construction-time position marks made in this document ([`Document::insert_mark`]), by qualified name, each
   /// once.
   marks_made:                    Vec<String>,
@@ -845,6 +849,7 @@ impl Document {
       field_inherit: 0,
       field_ink_settled: false,
       field_box_pending: false,
+      line_leading: None,
       marks_made: Vec::new(),
       floated_backmatter: Vec::new(),
     }
@@ -1710,6 +1715,16 @@ impl Document {
           let line = list.borrow().clone();
           self.absorb_float_line(&line)?;
         },
+        // (a paragraph of a drawing's label: its elements state its leading)
+        List(list) if let Some(leading) = self.label_line_leading(&list.borrow()) => {
+          let outer = self.line_leading.replace(leading);
+          let items = list.borrow().unlist();
+          let absorbed = items
+            .iter()
+            .try_for_each(|item| self.absorb_boxes(item, None));
+          self.line_leading = outer;
+          absorbed?;
+        },
         List(list) => {
           // Simply unwind Lists to avoid unneccessary recursion; This occurs quite frequently!
           for tbox in list.borrow().unlist().into_iter().rev() {
@@ -2073,6 +2088,9 @@ impl Document {
     }
     if field_box {
       self.mark_field_box(&mut newnode);
+    }
+    if self.line_leading.is_some() {
+      self.note_line_leading(&mut newnode)?;
     }
     self.set_node(&newnode);
 

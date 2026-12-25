@@ -355,7 +355,7 @@ pub(crate) fn load() -> Result<()> {
       );
       let invoked_title =
         Invocation!(T_CS!("\\lx@format@title@@"), vec![stype_clean_tokens.clone(), title_tokens]);
-      let xtitle    = digest(invoked_title)?;
+      let xtitle    = picture_text::digest_title(invoked_title)?;
       // Without a `[short]` the toc copy re-reads the title, which the heading typesets: `\lx@reread@copy` (a Warning for
       // one source occurrence is given there only: OXIDIZED_DESIGN_DIVERGENCES #721; guard
       // `perfect_kernel_batch71a::undelimited_argument_warning_once_per_occurrence`). A `[short]` is its own source,
@@ -368,7 +368,7 @@ pub(crate) fn load() -> Result<()> {
       }
       let invoked_toctitle = Invocation!(T_CS!("\\lx@format@toctitle@@"),
           vec![stype_clean_tokens, toctitle_tokens]);
-      let xtoctitle = digest(invoked_toctitle)?;
+      let xtoctitle = picture_text::digest_title(invoked_toctitle)?;
 
       // The title's `\unskip` (above) is the heading's: a toc copy differing only by that last space is the title.
       if xtoctitle.to_string().trim_end() != xtitle.to_string().trim_end() {
@@ -456,7 +456,7 @@ pub(crate) fn load() -> Result<()> {
         // titlesec_sty.rs): its before-code and after-code (tufte-common.def:1613-1619's `\begin{fullwidth}` …).
         let format = Invocation!(T_CS!("\\lx@format@title@numberless@@"),
           vec![Tokens::new(Explode!(&stype_str)), tokens.clone()]);
-        digest(Tokens!(T_CS!("\\lx@hidden@bgroup"), format, T_CS!("\\lx@hidden@egroup")))?
+        picture_text::digest_title(Tokens!(T_CS!("\\lx@hidden@bgroup"), format, T_CS!("\\lx@hidden@egroup")))?
       } else {
         title.clone()
       };
@@ -466,7 +466,7 @@ pub(crate) fn load() -> Result<()> {
         && let Postponed(toctokens) = toctitle.data()
           && !toctokens.is_empty() {
             let font = Invocation!(T_CS!("\\lx@format@toctitle@font@@"), vec![Tokens::new(Explode!(&stype_str))]);
-            let toctitle_digested = digest(
+            let toctitle_digested = picture_text::digest_title(
               Tokens!(T_CS!("\\lx@hidden@bgroup"), font,
                 T_BEGIN!(), toctokens.clone().unlist(), T_END!(), T_CS!("\\lx@hidden@egroup")))?;
             props.insert("toctitle", toctitle_digested.into());

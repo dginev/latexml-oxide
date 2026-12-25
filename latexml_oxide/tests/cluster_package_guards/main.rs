@@ -593,6 +593,7 @@ mod perfect_kernel_batchdateleg;
 mod perfect_kernel_batchdel3;
 /// After any Fatal, later Errors are ignored as Perl ignores them.
 mod perfect_kernel_batchdigfatalmute;
+mod perfect_kernel_batchdrawtext;
 mod perfect_kernel_batchdtl1;
 mod perfect_kernel_batche0;
 mod perfect_kernel_batche1x;

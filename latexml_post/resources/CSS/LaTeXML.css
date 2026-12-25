@@ -802,6 +802,7 @@ span.ltx_framed       { display:inline-block; text-indent:0; } /* avoid padding/
 /* Heuristically adjust for content uncentered within line-box */
 foreignObject {
     translate: 0 0.1em;
+    text-indent: 0; /* latexml-oxide local delta: a label does not take the indent of the paragraph its drawing stands in */
     --ltx-fo-width: 100%; }
 /* latexml-oxide local delta (not in vanilla LaTeXML.css; 2310.18274 Fig. 2): a drawing's text TeX set in an \hbox does not
    wrap, a \scalebox's and an \fbox's neither; what TeX set to a width does (minipage, \parbox, p{} cell), as does a note.

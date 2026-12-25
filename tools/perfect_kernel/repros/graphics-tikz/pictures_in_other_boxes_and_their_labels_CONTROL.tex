@@ -1,0 +1,17 @@
+% witness: control for the label's size: labels whose size something else states already
+% oracle:  pdflatex 0 `!`
+% expect:  a picture in a tikz node, in a `\scalebox`, in a picture; a `\parbox` and an image-free frame in a label
+% status:  XML GREEN, before and after
+% page:    label sizes in the drawing's px, both stylesheets: node 10.67 (after item PICINNODE; 13.33 or 10.93 today), scaled 13.33
+%          (LaTeXML.css: 26.7 on screen), inner 13.33, its formula 13.33, parbox 13.33, `\tiny` 6.67; none scaled twice
+% row:     errors 0
+% row:     count 5 `<picture`
+\documentclass{article}
+\usepackage{graphicx,tikz}
+\begin{document}
+\setlength\unitlength{1pt}
+\newcommand\p[1]{\begin{picture}(60,20)\put(5,5){#1}\end{picture}}
+\tikz\node[draw,font=\footnotesize]{\p{node}};
+\scalebox{2}{\p{scaled}}
+\begin{picture}(120,40)\put(5,5){\p{inner $x$}}\put(60,5){\parbox{50pt}{two lines of words}}\put(0,30){\framebox(20,10){\tiny f}}\end{picture}
+\end{document}

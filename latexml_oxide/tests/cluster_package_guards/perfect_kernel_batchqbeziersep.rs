@@ -67,7 +67,7 @@ fn bezier_commas_between_pairs() {
 fn qbezier_junk_between_pairs() {
   assert_clean_picture(
     repro!("picture_qbezier_junk_between_pairs"),
-    r##"<picture fill="none" height="20.0pt" stroke="none" unitlength="1.0pt" width="40.0pt" xml:id="p1.pic1">
+    r##"<picture cssstyle="font-size:10pt;--svg-text-size:10pt" fill="none" height="20.0pt" stroke="none" unitlength="1.0pt" width="40.0pt" xml:id="p1.pic1">
       <bezier points="0,0 27.67,13.84 55.35,0" stroke="#000000" stroke-width="0.4"/>
       <bezier points="0,0 27.67,13.84 55.35,0" stroke="#000000" stroke-width="0.4"/>
       <bezier points="0,0 27.67,13.84 55.35,0" stroke="#000000" stroke-width="0.4"/>

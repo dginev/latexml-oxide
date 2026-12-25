@@ -1,0 +1,12 @@
+% witness: minimal (a brief of 2026-12-25)
+% oracle:  pdflatex 0 `!`: "x" at 0, "yy" at 20pt, a 30pt rule on the picture's foot
+% engines: rust MAIN1594 = the paragraph's `text-indent` (2em) is inherited by every label: "x" and "yy" 32px to the right
+% expect:  a label starts on its `foreignObject`'s left edge. Guard browser/pictures.rs a_label_takes_no_paragraph_indent
+% status:  GREEN in a browser under LaTeXML.css
+\documentclass{article}
+\begin{document}
+First paragraph.
+
+\indent Words \setlength\unitlength{1pt}\begin{picture}(60,10)
+\put(0,0){$x$}\put(20,0){\mbox{$yy$}}\put(0,0){\rule{30pt}{.4pt}}\end{picture} go on.
+\end{document}

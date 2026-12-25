@@ -55,7 +55,7 @@ fn assert_clean_picture(tex: &str, expected: &str) {
 fn eepic_path_is_one_polyline() {
   assert_clean_picture(
     repro!("tpic_eepic_path"),
-    r##"<picture fill="none" height="100.0pt" stroke="none" unitlength="1.0pt" width="100.0pt" xml:id="p1.pic1"><line fill="none" points="0,0 138.4,138.4 138.4,0" stroke="#000000" stroke-width="0.361"/><g innerdepth="0.0pt" innerheight="6.8pt" innerwidth="7.5pt" transform="translate(13.84,110.7)"><text>A</text></g></picture>"##,
+    r##"<picture cssstyle="font-size:10pt;--svg-text-size:10pt" fill="none" height="100.0pt" stroke="none" unitlength="1.0pt" width="100.0pt" xml:id="p1.pic1"><line fill="none" points="0,0 138.4,138.4 138.4,0" stroke="#000000" stroke-width="0.361"/><g innerdepth="0.0pt" innerheight="6.8pt" innerwidth="7.5pt" transform="translate(13.84,110.7)"><text>A</text></g></picture>"##,
   );
 }
 

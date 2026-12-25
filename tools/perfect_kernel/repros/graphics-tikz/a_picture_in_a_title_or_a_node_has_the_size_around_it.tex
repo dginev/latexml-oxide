@@ -1,0 +1,20 @@
+% witness: 2305.07728 (a picture in a node); the title is a neighbour's shape
+% oracle:  pdflatex 0 `!`; the size of a title is the stylesheet's, a drawing's that of the whole (OXIDIZED_DESIGN_DIVERGENCES #1300)
+% engines: rust DRAWTEXT round 0 = states no size there, but shortens the kerns as if it did
+% expect:  a picture in a title or in a node states no size, and is measured at the engine's 10pt; one after them states 12pt
+% status:  GREEN (RED on MAIN1594, the last two rows)
+% row:     errors 0
+% row:     count 1 `cssstyle="font-size:12pt;--svg-text-size:12pt"`
+% row:     count 3 `innerwidth="104.6pt" transform="translate(-72.34,-4.8)"`
+% row:     count 1 `innerwidth="122.8pt" transform="translate(-84.95,-5.77)"`
+\documentclass[12pt]{article}
+\usepackage{tikz}
+\begin{document}
+\setlength\unitlength{1pt}
+\newcommand\p{\begin{picture}(120,20)\put(60,10){\makebox(0,0){a centred label of words}}\end{picture}}
+\section[Short]{A \p\ title}
+\section*{B \p}
+\tikz\node{\p};
+
+\p
+\end{document}

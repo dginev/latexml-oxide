@@ -1,0 +1,23 @@
+% witness: 2507.21077's shape with two sizes in one tcolorbox
+% oracle:  pdflatex 0 `!`: a marker stands on its item's first line; 20pt between the lines of the first list, 15.8pt in the second
+% engines: rust MAIN1594 = no leading at all; DRAWTEXT round 1 = stated on each paragraph, so the markers stand 6 px off
+% expect:  the leading stands on the outermost element whose lines all share it: here each list, not its paragraphs nor the label;
+%          a list whose items differ states it on each item, whose marker follows
+% page:    markers and items on one line, ar5iv.css, Chrome and Firefox
+% status:  GREEN (RED on MAIN1594)
+% row:     errors 0
+% row:     has `<itemize class="ltx_align_left" cssstyle="line-height:2;--ltx-fo-line-height:2"`
+% row:     has `<itemize class="ltx_align_left" cssstyle="line-height:1.584;--ltx-fo-line-height:1.584"`
+% row:     has `<item cssstyle="line-height:2;--ltx-fo-line-height:2"`
+% row:     has `<item cssstyle="line-height:1.584;--ltx-fo-line-height:1.584"`
+% row:     count 4 `--ltx-fo-line-height`
+\documentclass{article}
+\usepackage{tikz}
+\linespread{1.667}
+\begin{document}
+\begin{tikzpicture}[every node/.style={text width=5cm}]
+\node at (0,0) {\begin{itemize}\item first item that is long enough to wrap\item second\end{itemize}
+{\footnotesize\begin{itemize}\item first item that is long enough to wrap\end{itemize}}};
+\node at (7,0) {\begin{itemize}\item first\item {\footnotesize second\par}\end{itemize}};
+\end{tikzpicture}
+\end{document}

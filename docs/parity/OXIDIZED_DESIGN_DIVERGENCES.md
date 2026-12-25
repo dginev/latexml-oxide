@@ -793,6 +793,8 @@ L427-430) is the size of the foreignObject's node font — the font around the p
 `--ltx-fo-width/height/depth` values and a held block's `width` are divided by that same size, instead of Perl's
 `$whatsit->getFont` (its quad for the ems, its size for the anchor). The sizer marks the foreignObject (`_font_anchor`)
 and `finalize` declares that size for its content, whose `fontsize` attributes are then relative to the anchor.
+Since #1588 that size is the one of the box's own text (its paragraphs', tables' or, where they share one, its words'),
+else the node font's.
 
 **Why:** two constraints. (1) The em values only reproduce the TeX dimension if the browser multiplies them by the em
 basis used to divide: Perl divides by the quad but anchors at the point size, so any font whose quad ≠ size renders off

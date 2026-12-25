@@ -1,0 +1,23 @@
+% witness: neighbour of a_label_set_small_outside_its_picture: there the picture is alone in its group and the label says its own size
+% shape of: math0409287 (`{\normalsize \unitlength 0.80 mm \begin{picture}` in a formula), hep-ph9508397 (pictures in table cells), 2109.11961
+% oracle:  pdflatex 0 `!`: "One" 9pt, "Two" 8pt, "Three" 10pt
+% engines: rust MAIN1470 = the size is on the <text> around the words and the picture, none on the label
+% expect:  the label is relative to the size its picture states. Item PICLABELSIZE as briefed states 10pt on the picture's svg, which
+%          resets the 9pt around it: "One" and "Two" come out at 10pt; ar5iv.css has 8.9 and 7.9pt today, right
+% page:    drawn sizes 9, 8, 10pt, both stylesheets, 1280 and 390 px
+% status:  GREEN (RED on MAIN1594); `_font_anchor` (= the binding's 10) on the picture, as on a foreignObject, gives these rows
+% row:     errors 0
+% row:     count 3 `font-size:10pt`
+% row:     has `<text fontsize="90%">One</text>`
+% row:     has `<text fontsize="80%">Two</text>`
+% row:     has `<text>Three</text>`
+\documentclass{article}
+\begin{document}
+\setlength\unitlength{1pt}
+\newcommand\p[1]{\begin{picture}(40,20)\put(5,5){#1}\end{picture}}
+{\small see \p{One} there}
+
+\begin{minipage}{4cm}\footnotesize words \p{Two}\end{minipage}
+
+plain \p{Three}
+\end{document}

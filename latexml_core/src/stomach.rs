@@ -2669,24 +2669,8 @@ fn repack_paragraph(end_graf: bool) {
     let should_pop = if stomach.box_list.len() <= floor {
       false
     } else if let Some(item) = stomach.box_list.last() {
-      // Perf: compare as &str via with() instead of allocating a String each iter.
-      // Default mode is "horizontal" (matches previous unwrap_or).
-      let mode_prop = item.get_property("mode");
-      let (is_horiz_family, is_plain_horizontal) = match mode_prop.as_deref() {
-        Some(Stored::String(sym)) => arena::with(*sym, |s| {
-          let plain = s == "horizontal";
-          let fam = plain || s == "restricted_horizontal" || s == "math";
-          (fam, plain)
-        }),
-        None => (true, true), // default "horizontal"
-        Some(other) => {
-          // Rare path — fall back to Display formatting.
-          let s = other.to_string();
-          let plain = s == "horizontal";
-          let fam = plain || s == "restricted_horizontal" || s == "math";
-          (fam, plain)
-        },
-      };
+      let of_a_line = is_of_a_line(item);
+      let (is_horiz_family, is_plain_horizontal) = (of_a_line.is_some(), of_a_line == Some(true));
       // In its line whatever its own mode (`in_hlist`, tex.web §1076): a note, an inline minipage (`digest_to_whatsit`),
       // what `\unhbox` put here (tex_box.rs `hlist_of`; 2605.11712, 2605.31228) — while in this paragraph: a box that
       // `\lastbox` took is no item of the next. (Not every item: `\caption` lists its block without ending the paragraph.)
@@ -2783,16 +2767,17 @@ fn repack_paragraph(end_graf: bool) {
     if let Some(baseline) = lookup_dimension("\\baselineskip") {
       list.set_property("baseline", baseline);
     }
-    // (the box that began it stands before it, its own mode vertical: a float's lines count from that box)
-    let own_box = match stomach.paragraph_start {
-      Some(start) => stomach.box_list.len() > start.index,
-      None => in_float,
-    };
-    if own_box
-      && stomach.box_list.last().is_some_and(|item| {
-        item.get_property_bool("in_paragraph") || in_float && ends_in_a_box_of_a_paragraph(item)
-      })
-    {
+    if let Some(size) = lookup_font().and_then(|font| font.get_size()) {
+      list.set_property(
+        crate::document::LINE_SIZE,
+        Stored::Float(crate::common::float::Float(size)),
+      );
+    }
+    // (the box that began it stands before it, its own mode vertical: its first line, and a float's, counts from it)
+    let own_box = (stomach.paragraph_start)
+      .is_none_or(|start| stomach.box_list.len() > start.index)
+      && stomach.box_list.last().is_some_and(stands_in_a_paragraph);
+    if own_box {
       list.set_property(crate::line_breaks::AFTER_A_BOX, true);
     }
     stomach.box_list.push(Digested::from(list));
@@ -3883,6 +3868,28 @@ fn adds_no_line_material(item: &Digested) -> bool {
       && (matches!(item.data(), DigestedData::TBox(_))
         || item.get_property_bool("isSkip")
         || item.get_property_bool("isKern"))
+}
+
+/// Is this an item of a line by its mode (none said is `horizontal`)? With whether it is the paragraph's own
+/// `horizontal`, not a box's or a formula's.
+pub fn is_of_a_line(item: &Digested) -> Option<bool> {
+  let of_mode = |mode: &str| match mode {
+    "horizontal" => Some(true),
+    "restricted_horizontal" | "math" => Some(false),
+    _ => None,
+  };
+  match item.get_property("mode").as_deref() {
+    None => Some(true),
+    // (read in the arena, as every item of a paragraph asks)
+    Some(Stored::String(mode)) => arena::with(*mode, of_mode),
+    Some(mode) => of_mode(&mode.to_string()),
+  }
+}
+
+/// Did this box of a vertical mode of its own begin or continue the paragraph around it (`\leavevmode`: a tabular, a
+/// minipage, a `\parbox` in its hidden group)?
+pub fn stands_in_a_paragraph(item: &Digested) -> bool {
+  item.get_property_bool("in_paragraph") || ends_in_a_box_of_a_paragraph(item)
 }
 
 /// Whether an item is a group that shares its list (`\parbox`'s `\lx@hidden@bgroup`) and ends with a box that began or

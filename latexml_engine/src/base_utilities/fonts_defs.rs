@@ -83,6 +83,7 @@ pub fn neutralize_font() {
     font = font.merge_ref(component);
   }
   sync_nfss_font_codes(&font);
+  note_size_in_points(false);
   assign_value("font", font, Some(Scope::Local));
   assign_value("mathfont", Font::math_default(), Some(Scope::Local));
 }

@@ -1,0 +1,26 @@
+% witness: 2305.13998, 2212.04510 (a title and a smaller body in one node), 2607.02921 (`\\` in a small node), 1711.06128
+% oracle:  pdflatex 0 `!`: B 11pt then 8pt between its lines (tex.web §679, each paragraph its own \baselineskip); C, D and E
+%          8pt, the rows of F 12pt (the `\@arstrut` of `{tabular}` is the node's, latex.ltx `\@arstrutbox`)
+% engines: rust MAIN1594 = 12pt everywhere, `font-size:10pt` on each label
+% expect:  the leading its paragraphs and tables share is the label's, a factor of its size, else each its own (B); one line of small words needs none
+% status:  GREEN (RED on MAIN1594: `font-size:7pt` 0 times)
+% row:     errors 0
+% row:     has `font-size:9pt`
+% row:     has `<p class="ltx_align_left" cssstyle="line-height:1.222;--ltx-fo-line-height:1.222">B head</p>`
+% row:     has `<p class="ltx_align_left" cssstyle="line-height:0.889;--ltx-fo-line-height:0.889"><text fontsize="78%">B words`
+% row:     count 2 `font-size:7pt;line-height:1.143;--ltx-fo-line-height:1.143;"`
+% row:     count 4 `font-size:7pt`
+% row:     has `<p>D first</p>`
+% row:     has `<tabular vattach="middle"> <tbody> <tr> <td align="left"><text fontsize="70%">F first</text></td>`
+\documentclass{article}
+\usepackage{tikz}
+\begin{document}
+\begin{tikzpicture}[every node/.style={draw}]
+\node at (0,0) {\scriptsize One line};
+\node[text width=3cm] at (4,0) {{\small B head\par}{\scriptsize B words of small size that go on and on\par}};
+\node[text width=3cm,font=\scriptsize] at (8,0) {\begin{itemize}\item C words that go on and on for two lines\end{itemize}};
+\node at (0,-3) {\shortstack{\scriptsize D first\\\scriptsize D second}};
+\node at (4,-3) {\scriptsize\begin{tabular}{|p{2cm}|l|}\hline E words that wrap in a cell & Eb\\\hline\end{tabular}};
+\node at (8,-3) {\begin{tabular}{l}\scriptsize F first\\\scriptsize F second\end{tabular}};
+\end{tikzpicture}
+\end{document}

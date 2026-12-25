@@ -609,11 +609,26 @@ pub fn def_primitive(
       // the `\selectfont` as its argument; only the parameterless one reads it.
       let ends_in_selectfont = is_size_switch && paramlist.is_none();
       let merge_font_closure = before_digest_simple!({
-        merge_font_ref(&chosen_font);
+        // (the bindings' sizes are the 10pt class's; in a picture the text has TeX's)
+        let scale = if is_size_switch {
+          crate::binding::content::picture_text_scale()
+        } else {
+          1.0
+        };
+        let mut scaled_font = None;
+        if scale != 1.0
+          && let Some(size) = chosen_font.size
+        {
+          let size = Some((size * scale * 1000.0).round() / 1000.0);
+          scaled_font = Some(Font { size, ..Font::default() });
+        }
+        let chosen_font = scaled_font.as_ref().unwrap_or(&chosen_font);
+        merge_font_ref(chosen_font);
         if is_size_switch || chosen_font.name.is_some() {
-          merge_text_font_of_formula(&chosen_font);
+          merge_text_font_of_formula(chosen_font);
         }
         if is_size_switch {
+          crate::binding::content::note_size_in_points(false);
           let_i(&T_CS!("\\@currsize"), &cs, None);
         }
         if ends_in_selectfont && !lookup_bool_sym(pin!("IN_MATH")) {
@@ -626,12 +641,13 @@ pub fn def_primitive(
             // `\setlength{\baselineskip}{1.5cm}` otherwise stood for every size, and a tikz
             // node's `\small` lines stacked 2.5× too far apart (witness 2605.29990 S4.F7.pic1).
             // Guard `perfect_kernel_batch58::size_switches_set_the_leading`.
-            let fontsize = T_CS!("\\fontsize");
+            // (what `\fontsize` runs, which is for a size in real points)
+            let fontsize = T_CS!("\\set@fontsize");
             if let Some(size) = chosen_font.size
               && lookup_definition(&fontsize)?.is_some()
             {
-              let leading = size10_leading(size);
-              let mut tokens = vec![fontsize, T_BEGIN!()];
+              let leading = size10_leading(size / scale) * scale;
+              let mut tokens = vec![fontsize, T_CS!("\\baselinestretch"), T_BEGIN!()];
               tokens.extend(Explode!(s!("{size}")));
               tokens.extend([T_END!(), T_BEGIN!()]);
               tokens.extend(Explode!(s!("{leading}")));

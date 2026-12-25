@@ -162,18 +162,14 @@ fn circuitikz_flipflop_pins_match() {
   let xml = both_ways("circuitikz_flipflop");
   assert_eq!(xml.matches("<svg:path").count(), 11, "{xml}");
   // The pins the `\ifx…\fi` blocks place: `rst` from `td=rst`, `Q` from `t6=Q`.
-  latexml::util::test::assert_element(
-    &xml,
-    "text",
-    &[r#"fontsize="50%""#],
-    r##"<text fontsize="50%">rst </text>"##,
-  );
-  latexml::util::test::assert_element(
-    &xml,
-    "text",
-    &[r#"fontsize="90%""#],
-    r##"<text fontsize="90%">B </text>"##,
-  );
+  // Each states its own size, `\tiny` and `\small` (batch DRAWTEXT).
+  for (size, pin) in [("5pt", "rst "), ("9pt", "B ")] {
+    let place = regex::Regex::new(&format!(
+      r#"<svg:foreignObject [^>]*;font-size:{size};"[^>]*>{pin}</svg:foreignObject>"#
+    ))
+    .unwrap();
+    assert!(place.is_match(&xml), "{pin}: {xml}");
+  }
 }
 
 /// A handler that does not exist yet is run as `\relax`: every raw site

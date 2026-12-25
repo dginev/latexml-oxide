@@ -12567,8 +12567,11 @@ mod note_script_mark;
 mod note_step;
 mod own_environment;
 mod picture_lets;
+mod picture_text;
 pub use bibcite_store::bibcite_defines;
+pub use picture_text::{TEXT_SIZE, enter_picture_text, keep_text_size, picture_text_size};
 mod sect01;
+use sect01::cr_ends_paragraph;
 pub(crate) use sect01::make_missing_float_counters;
 pub use sect01::{
   CLASS_DECLARED, note_document_class, retract_chapter_before_class_load,

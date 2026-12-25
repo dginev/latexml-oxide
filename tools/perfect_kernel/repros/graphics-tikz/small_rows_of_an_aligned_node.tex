@@ -1,0 +1,15 @@
+% mechanism: a node with `align=` whose words are all small: the drawing's label is anchored at 10pt, so its rows keep 10pt struts
+% witness: 2403.14608 Fig. 3, 2401.08092 Fig. 2, 2408.15150 Fig. 1
+% oracle:  pdflatex 0 `!`: rows 8pt apart, the words inside the frame
+% expect:  the drawing's label is anchored at 7pt, its words state no size
+% status:  GREEN (RED on MAIN1594: font-size:10pt with fontsize="70%" inside)
+% row:     errors 0
+% row:     lacks `font-size:10pt`
+% row:     lacks `fontsize="70%"`
+% row:     has `font-size:7pt;line-height:1.143;--ltx-fo-line-height:1.143;"`
+\documentclass{article}\usepackage{tikz}
+\begin{document}
+\begin{tikzpicture}\node[draw,align=center]{\scriptsize SCD first\\\scriptsize SCE second\\\scriptsize SCF third};\end{tikzpicture}
+
+\begin{tikzpicture}\node[draw]{\scriptsize\begin{tabular}{c}SCG first\\SCH second\end{tabular}};\end{tikzpicture}
+\end{document}

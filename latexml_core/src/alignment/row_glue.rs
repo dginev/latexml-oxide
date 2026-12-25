@@ -4,6 +4,8 @@ use crate::common::font::vlist::{self, InterlineSkips, VListItem, VListKind};
 /// The interline glue, struts and attachment of an alignment's rows. The default is rows that touch, with no strut.
 #[derive(Clone, Copy, Debug, Default)]
 pub struct RowGlue {
+  /// The text size in force where the alignment began, which its strut is of.
+  pub font_size:          Option<f64>,
   pub interline:          InterlineSkips,
   /// The height and depth of the strut in each row's template (`\@arstrutbox`, amsmath's `\strut@`), 0 without one.
   pub strut:              (i64, i64),

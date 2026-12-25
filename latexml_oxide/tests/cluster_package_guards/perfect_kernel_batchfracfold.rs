@@ -72,7 +72,7 @@ fn a_folded_drawing_scales_by_its_view_box() {
   );
   assert_eq!(tags, [
     concat!(
-      r#"<svg style="--ltx-panel-width:0.247;max-width:100%;height:auto;" class="ltx_picture" fill="none""#,
+      r#"<svg style="--ltx-panel-width:0.247;max-width:100%;height:auto;font-size:10pt;--svg-text-size:10pt" class="ltx_picture" fill="none""#,
       r#" height="57.00" overflow="visible" stroke="none" version="1.1" viewBox="0 0 226.75 113.44" width="113.00""#,
       r#" id="S0.F1.pic1">"#
     ),
