@@ -58,7 +58,7 @@ use latexml_package::prelude::*;
 
 use crate::shipped_class::{
   class_code, class_code_argument, class_code_contains, class_code_defines_after,
-  class_text_loads_at, shipped_class_text,
+  class_environment_runs, class_text_loads_at, shipped_class_text,
 };
 
 mod href_order;
@@ -107,7 +107,20 @@ LoadDefinitions!({
   // Real sn-jnl.cls loads geometry for page setup — papers commonly
   // call \\geometry{margin=2cm} without an explicit usepackage.
   // Witness 2503.06846.
-  RequirePackage!("geometry");
+  // Its page is the copy's (sn-jnl.cls:241-250 under `iicol`, `\columnsep` 8mm; :261-270, 31pc wide, 119mm in copies
+  // of 2021 and 2022: 2103.04081).
+  let iicol = latexml_package::shipped_class::class_option_given("iicol")?;
+  if iicol {
+    RawTeX!(r"\setlength\columnsep{8mm}");
+  }
+  geometry_sty::set_page_of_copy(
+    Some(if iicol {
+      "paperwidth=210mm,paperheight=297mm,text={160mm,216mm},twocolumn"
+    } else {
+      "paperwidth=210mm,paperheight=297mm,text={31pc,194.25mm}"
+    }),
+    |options| options.contains("twocolumn") == iicol,
+  )?;
   // The packages the shipped class names. Perl ships no sn-jnl binding, so
   // OmniBus runs `maybeRequireDependencies` over the raw class
   // (Package.pm:2776-2813): every `\RequirePackage`/`\usepackage`/`\LoadClass`
@@ -152,6 +165,7 @@ LoadDefinitions!({
       DefMacro!(T_CS!("\\)"), None, T_CS!("\\lx@end@inline@math"), scope => Some(Scope::Global));
     }
     settle_table_notes()?;
+    set_tables_in_the_body_font()?;
     // `{appendices}` where the paper ships no copy (the class as distributed), as below.
     if !package_loaded("appendix")
       && shipped_class_text("sn-jnl")?
@@ -968,6 +982,26 @@ fn note_glyph(command: &str) -> Option<String> {
     )
   );
   None
+}
+
+/// The class's `\renewenvironment{table}` (:1339-1348) sets the table in `\tablebodyfont`, 8bp, and so does its
+/// `{sidewaystable}` in 127 of 175 copies; not `{table*}`. Two tables beside each other in the 338.59pt line
+/// rest on it (2001.09969 Tables 1, 2, A1). The rest of its begin code is as `settle_table_notes` says.
+fn set_tables_in_the_body_font() -> Result<()> {
+  let text = shipped_class_text("sn-jnl")?;
+  for name in ["table", "sidewaystable"] {
+    if IsDefined!(&T_CS!(&s!("\\{name}")))
+      && text
+        .as_deref()
+        .is_none_or(|text| class_environment_runs(text, name, "\\tablebodyfont"))
+    {
+      RawTeX!(&s!(
+        r"\let\{name}org\{name}\let\end{name}org\end{name}
+\renewenvironment{{{name}}}[1][]{{\begin{{{name}org}}[#1]\tablebodyfont}}{{\end{{{name}org}}}}"
+      ));
+    }
+  }
+  Ok(())
 }
 
 /// `\tnote` and `{tablenotes}` as the paper's copy leaves them: the later of its own definition (2202.06416) and threeparttable's

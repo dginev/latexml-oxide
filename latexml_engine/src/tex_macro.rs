@@ -337,12 +337,19 @@ pub(crate) fn the_toks() -> Result<Tokens> {
       Some(defn) => {
         if defn.is_register() {
           // SOME kind of register is acceptable
+          let reads = length_reads();
           let args = if let Some(params) = defn.get_parameters() {
             params.read_arguments(None)?
           } else {
             Vec::new()
           };
-          return match defn.value_of(args) {
+          let value = defn.value_of(args);
+          if length_reads() != reads
+            && let Some(RegisterValue::Dimension(_) | RegisterValue::Glue(_)) = &value
+          {
+            note_length_written(value.clone().unwrap_or_default().value_of(), reads);
+          }
+          return match value {
             Some(RegisterValue::Token(t)) => Ok(Tokens!(t)),
             Some(RegisterValue::Tokens(ts)) => Ok(ts),
             Some(other) => Ok(Tokens!(Explode!(other.to_string()))),

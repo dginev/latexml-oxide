@@ -1,0 +1,18 @@
+% witness: review of GEOMRAW round 1, `the345` and `mk4`: `345pt` typed after the document printed or copied the flow's 345pt
+% oracle:  pdflatex 0 errors (TL 2025): F1 column 345pt; F2 column 469.76pt; F3 columns 167.5pt
+% engines: rust MAIN1586, GEOMRAW round 1 = 46.976 for F1 and 22.988 for F3, the shares of geometry's page
+% expect:  digits that may be the flow's own or the document's state no share, nor does a register that held the flow's value
+% status:  RED (GEOMRAW round 1) -> GREEN (GEOMRAW round 2)
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     count 1 `panelcolumn=`
+% row:     has `panelcolumn="46.976" panelline="1" xml:id="S0.F2"`
+\documentclass{article}\usepackage[margin=1in]{geometry}\typeout{\the\textwidth}\setlength{\textwidth}{345pt}
+\usepackage{graphicx}
+\begin{document}
+Words.
+\begin{figure}\typeout{F1 CW=\the\columnwidth\space LW=\the\linewidth\space TW=\the\textwidth}\includegraphics[width=.5\linewidth]{example-image}\caption{PCN1.}\end{figure}
+\newgeometry{margin=1in}\begin{figure}\typeout{F2 CW=\the\columnwidth\space LW=\the\linewidth\space TW=\the\textwidth}\includegraphics[width=.5\linewidth]{example-image}\caption{PCN2.}\end{figure}
+\makeatletter\@tempdima=\textwidth \@tempdima=345pt \textwidth=\@tempdima\makeatother\twocolumn \begin{figure}\typeout{F3 CW=\the\columnwidth\space LW=\the\linewidth\space TW=\the\textwidth}\includegraphics[width=.5\linewidth]{example-image}\caption{PCN3.}\end{figure}
+\end{document}

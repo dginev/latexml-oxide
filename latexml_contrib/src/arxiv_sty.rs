@@ -64,7 +64,9 @@ pub(crate) fn define_bare_fallbacks(keywordname: &str) -> Result<()> {
   // arxiv.sty L10 / L33. On the miss-handler path these two are picked up
   // by the `\RequirePackage` dependency scan of the raw file; a registered
   // binding bypasses that scan, so request them explicitly.
-  RequirePackage!("geometry");
+  geometry_sty::set_page_at_begin_document(
+    "textheight=9in,textwidth=6.5in,top=1in,headheight=14pt,headsep=25pt,footskip=30pt",
+  )?;
   RequirePackage!("fancyhdr");
   // arxiv.sty L29-31.
   RawTeX!(r"\newcommand{\headeright}{A Preprint}");

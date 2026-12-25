@@ -1,0 +1,22 @@
+% witness: `\savegeometry`, `\restoregeometry`, `\loadgeometry` with `columnsep`
+% oracle:  pdflatex 0 errors (TL 2025): F1 column 220.65pt line 220.65pt text 469.76pt; F2 column 221.79pt line 221.79pt text 472.03pt; F3 column 220.65pt line 220.65pt text 469.76pt; F4 column 221.79pt line 221.79pt text 472.03pt
+% engines: rust MAIN1586 = no line, or the class's (geometry_sty.rs emulated the keys)
+% expect:  each float states TeX's column and line
+% status:  RED (MAIN1586) -> GREEN (GEOMRAW)
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     has `panelcolumn="22.065" panelline="1" xml:id="S0.F1"`
+% row:     has `panelcolumn="22.179" panelline="1" xml:id="S0.F2"`
+% row:     has `panelcolumn="22.065" panelline="1" xml:id="S0.F3"`
+% row:     has `panelcolumn="22.179" panelline="1" xml:id="S0.F4"`
+\documentclass[twocolumn]{article}\usepackage[margin=1in,columnsep=1cm]{geometry}
+\usepackage{graphicx}
+\begin{document}
+Words.
+\begin{figure}\typeout{F1 CW=\the\columnwidth\space LW=\the\linewidth\space TW=\the\textwidth}\includegraphics[width=.5\linewidth]{example-image}\caption{PCN1.}\end{figure}
+\newgeometry{left=3cm,right=2cm}\begin{figure}\typeout{F2 CW=\the\columnwidth\space LW=\the\linewidth\space TW=\the\textwidth}\includegraphics[width=.5\linewidth]{example-image}\caption{PCN2.}\end{figure}
+\savegeometry{X}\restoregeometry \begin{figure}\typeout{F3 CW=\the\columnwidth\space LW=\the\linewidth\space TW=\the\textwidth}\includegraphics[width=.5\linewidth]{example-image}\caption{PCN3.}\end{figure}
+\loadgeometry{X}\begin{figure}\typeout{F4 CW=\the\columnwidth\space LW=\the\linewidth\space TW=\the\textwidth}\includegraphics[width=.5\linewidth]{example-image}\caption{PCN4.}\end{figure}
+\restoregeometry
+\end{document}

@@ -61,6 +61,11 @@ LoadDefinitions!({
   let referee = given_class_options().iter().any(|option| option == "referee");
   let v8_plus = shipped_class_text("aa")?.is_none_or(|text| class_code_contains(&text, "\\ifaa@referee"));
   let referee_twocolumn = referee && v8_plus && last_class_option(&["onecolumn", "twocolumn"]) == Some("twocolumn");
+  // (geometry's keys, v8 on :189-194 with its options' `184mm` and A4, :52-54, which a later `\geometry` adds to)
+  geometry_sty::set_page(
+    "a4paper,textheight=705pt,textwidth=184mm,hcentering,columnsep=4mm,headheight=12pt,headsep=12pt,footskip=20pt,\
+     marginpar=0in,marginparsep=0in",
+  )?;
   if referee_twocolumn {
     declare_panel_page(190.63347, 392.64803, true)?;
   } else if referee {

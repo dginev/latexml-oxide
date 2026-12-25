@@ -109,7 +109,7 @@ fn assign_braced_length(target: Tokens, length: Tokens, add: bool) -> Result<()>
     let Some(defn) = rtoken.to_register() else {
       return Ok(None);
     };
-    let reads = inexact_length_reads();
+    let reads = length_reads();
     let value = read_length_value(length_register_type(defn.register_type()))?;
     Ok(Some((defn, params, value, reads)))
   })?;
@@ -127,12 +127,8 @@ fn assign_braced_length(target: Tokens, length: Tokens, add: bool) -> Result<()>
     return Ok(());
   }
   if let Some((defn, params, value, reads)) = assignment {
-    let name = defn.get_cs().get_cs_name();
     if add {
-      let oldlength = defn.value_of(params.clone()).unwrap_or_default();
-      let sum = oldlength.add(value);
-      note_length_assigned(name, sum.clone().value_of(), reads);
-      defn.set_value(sum, None, params)?;
+      advance_register(&defn, params, value, reads)?;
     } else {
       // What it states, for a float's width read through the register (the panel grid rule, `note_setlength`).
       if params.is_empty() {
@@ -142,7 +138,7 @@ fn assign_braced_length(target: Tokens, length: Tokens, add: bool) -> Result<()>
           value.clone().value_of(),
         );
       }
-      note_length_assigned(name, value.clone().value_of(), reads);
+      note_length_assigned(defn.mark_name(), value.clone().value_of(), reads);
       defn.set_value(value, None, params)?;
     }
   }
@@ -505,22 +501,18 @@ pub(crate) fn load() -> Result<()> {
   DefPrimitive!("\\lx@panel@page@restore", { restore_panel_page_twocolumn()?; });
   DefPrimitive!("\\lx@column@turned", { note_twocolumn_grid(); });
   DefPrimitive!("\\lx@column@untracked", { note_column_untracked(); });
-  // A binding's page is not TeX's from here on (`declare_page_unknown`: geometry's `\restoregeometry`), nor where a page
-  // package left the width to its ratio (`declare_layout_ratio`), nor is its column under a key the package's binding
-  // does not compute (`declare_layout_inexact`); acmart's two-column page is from `\maketitle` on
-  // (`declare_page_before_title`).
+  // A binding's page is not TeX's from here on (`declare_page_unknown`: savetrees' tight margins); acmart's two-column
+  // page is from `\maketitle` on (`declare_page_before_title`).
   DefPrimitive!("\\lx@page@unknown", { declare_page_unknown(); });
-  DefPrimitive!("\\lx@page@layout@ratio", { declare_layout_ratio(); });
-  DefPrimitive!("\\lx@page@layout@inexact", { declare_layout_inexact(); });
   DefPrimitive!("\\lx@page@known", { declare_page_before_title(false); });
   // The line registers the page gives (`set_column_registers`), locally: what changepage's `\ch@ngetext` sets after
   // a changed `\textwidth` (changepage.sty:80-88), the column halved in two (OXIDIZED_DESIGN_DIVERGENCES #1329).
   DefPrimitive!("\\lx@column@registers", { set_column_registers(None)?; });
-  // The page a page-layout package set, its text width and height (`set_layout_page`: geometry's `\Gm@tw`/`\Gm@th`,
-  // fullpage's), and whether the page is in two columns now, where the flow has it and pictures need none of their own.
-  DefPrimitive!("\\lx@layout@page{Dimension}{Dimension}", sub[(width, height)] {
-    set_layout_page(width, height)?;
-  });
+  // Around package code that reads or sets the page the registers are TeX's (`layout_page`), and in one column a picture
+  // at the full column takes that page; whether the page is in two columns now.
+  DefPrimitive!("\\lx@page@open", { layout_page::open_page()?; });
+  DefPrimitive!("\\lx@page@close", { layout_page::close_page()?; });
+  DefPrimitive!("\\lx@page@picture", { layout_page::set_picture_page()?; });
   DefConditional!("\\iflx@page@twocolumn", { page_is_twocolumn() });
   // (a one-column passage, REVTeX's `{widetext}`: its end puts back the setting it began with)
   DefPrimitive!("\\lx@panel@page@push@onecolumn", {

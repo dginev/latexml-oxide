@@ -1,0 +1,19 @@
+% witness: review of GEOMRAW: `\edef\W{\the\textwidth}` and `\setlength\W{\textwidth}` round a changed `\textwidth`
+% oracle:  pdflatex 0 errors (TL 2025): F1 column 469.76pt; F2 columns 229.88pt of 469.76pt
+% engines: rust MAIN1586 = right; GEOMRAW round 0 = 34.5, 16.75
+% expect:  the flow's own value given back is no new page
+% status:  RED (round 0 of GEOMRAW stated the flow's 345pt) -> GREEN (GEOMRAW round 1)
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     has `panelcolumn="46.976" panelline="1" xml:id="S0.F1"`
+% row:     has `panelcolumn="22.988" panelline="1" xml:id="S0.F2"`
+% row:     has `panelcolumn="22.988" panelline="2.044" xml:id="S0.F3"`
+\documentclass{article}\usepackage[margin=1in]{geometry}\edef\W{\the\textwidth}\textwidth=12cm \textwidth=\W\relax
+\usepackage{graphicx}
+\begin{document}
+Words.
+\begin{figure}\typeout{F1 CW=\the\columnwidth\space LW=\the\linewidth\space TW=\the\textwidth}\includegraphics[width=.5\linewidth]{example-image}\caption{PCN1.}\end{figure}
+\newlength\V\setlength\V{\textwidth}\setlength\textwidth{10cm}Text.\setlength\textwidth{\V}\twocolumn \begin{figure}\typeout{F2 CW=\the\columnwidth\space LW=\the\linewidth\space TW=\the\textwidth}\includegraphics[width=.5\linewidth]{example-image}\caption{PCN2.}\end{figure}
+\begin{figure*}\typeout{F3 CW=\the\columnwidth\space LW=\the\linewidth\space TW=\the\textwidth}\includegraphics[width=.5\linewidth]{example-image}\caption{PCN3.}\end{figure*}
+\end{document}

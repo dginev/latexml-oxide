@@ -432,7 +432,7 @@ fn a_line_a_list_moves_is_no_relative_chain() {
 }
 
 /// A starred float off TeX's page states no line (`page_is_tex`): a `figure*` in `multicols{2}` (TeX 345/167.5pt =
-/// 2.06; 1505.01270 S2.F1), under `[twocolumn]{geometry}` (430/210pt), tufte-handout's raw wide `figure*` (480/312pt)
+/// 2.06; 1505.01270 S2.F1), tufte-handout's raw wide `figure*` (480/312pt)
 /// states nothing and is counted; a `figure` and a `[H]` one in multicols keep 1, and a one-column `figure*` on
 /// article's page states 1 (345/345pt, D4LINEPAGE2). Red (D4LINE eb89f26a525: every one of them `panelline` 1).
 #[test]
@@ -451,8 +451,14 @@ fn a_starred_float_off_texs_page_states_no_line() {
   let (log, xml) = convert_clean(repro!(
     "float_line_of_a_star_float_under_twocolumn_geometry.tex"
   ));
-  assert_eq!(figures(&xml), vec![vec!["id=S0.F1", "inlist=lof"]]);
-  assert_eq!(inexact_lines(&log), vec![inexact_line(1)]);
+  // (TeX's page since GEOMRAW: 430pt in two of 210pt)
+  assert_eq!(figures(&xml), vec![vec![
+    "id=S0.F1",
+    "inlist=lof",
+    "panelcolumn=21",
+    "panelline=2.048"
+  ]]);
+  assert_eq!(inexact_lines(&log), Vec::<String>::new());
   let (log, xml) = convert_clean(repro!("float_line_of_a_tufte_wide_float.tex"));
   assert_eq!(figures(&xml), vec![
     vec!["class=ltx_align_left", "id=S0.F1", "inlist=lof"],

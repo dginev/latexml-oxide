@@ -124,12 +124,10 @@ fn fullpage_after_geometry_sets_the_picture_page() {
 
 /// The last page assignment sets the picture's page: geometry's `\geometry` in the preamble (geometry.sty:1113-1116)
 /// and `\newgeometry` in the body (:1130-1137) after fullpage make geometry's page the picture's again, 443.57848pt
-/// for `margin=3cm`, as does a repeat load's options after a binding's early load (neurips_sty.rs, `\Gm@opt`; pdflatex
-/// sees only the document's load, after fullpage); a `\geometry` before fullpage leaves fullpage's 469.75502pt. Every
-/// value pdflatex's except the repeat-load row: TL has no neurips.sty, and a real NeurIPS style loading geometry makes
-/// pdflatex report an option clash and keep 469.75502pt; its 443.57848pt follows the binding-early-load rule (content.rs
-/// `apply_repeat_options`). Red (0e65145aa62): 469.75502pt in the first three rows; MAIN1323: 443.57848pt in the
-/// last.
+/// for `margin=3cm`; a `\geometry` before fullpage leaves fullpage's 469.75502pt. A NeurIPS style sets its own page as
+/// the document begins, over both (397.48499pt with 2022's copy, which also makes the repeat load an option clash). Red
+/// (0e65145aa62): 469.75502pt in the first two rows; MAIN1323: 443.57848pt in the last; MAIN1586: 443.57848pt under
+/// neurips.
 #[test]
 fn a_later_geometry_command_sets_the_picture_page() {
   let tex = repro!("geometry_command_after_fullpage_sets_the_picture_page.tex");
@@ -150,7 +148,7 @@ fn a_later_geometry_command_sets_the_picture_page() {
   for (shape, source, width) in [
     ("\\geometry", tex.to_string(), "443.57848pt"),
     ("\\newgeometry", in_body, "443.57848pt"),
-    ("a repeat load", repeat_load, "443.57848pt"),
+    ("a repeat load", repeat_load, "397.48499pt"),
     ("\\geometry before fullpage", before_fullpage, "469.75502pt"),
   ] {
     let (log, xml) = convert_with(&source, PRELOAD);

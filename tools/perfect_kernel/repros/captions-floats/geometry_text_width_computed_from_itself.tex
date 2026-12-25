@@ -1,0 +1,19 @@
+% witness: review of GEOMRAW; an uncalled macro in 1407.7827 and 1904.04628, no live use in 5,900 census papers
+% oracle:  pdflatex 0 errors (TL 2025): F1 column 422.78pt; F2 column 500.48pt; F3 columns 270.27pt; F4 columns 160.16pt
+% engines: rust MAIN1586 = no line; GEOMRAW round 0 = 31.05, 50.048, 17.253, 15.025
+% expect:  a width computed from the flow's own page is not TeX's page: no column but after the `\newgeometry` that sets one
+% status:  RED (round 0 of GEOMRAW stated the flow's 345pt) -> GREEN (GEOMRAW round 1)
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     count 1 `panelcolumn=`
+% row:     has `panelcolumn="50.048" panelline="1" xml:id="S0.F2"`
+\documentclass{article}\usepackage[margin=1in]{geometry}\setlength\textwidth{0.9\textwidth}
+\usepackage{graphicx}
+\begin{document}
+Words.
+\begin{figure}\typeout{F1 CW=\the\columnwidth\space LW=\the\linewidth\space TW=\the\textwidth}\includegraphics[width=.5\linewidth]{example-image}\caption{PCN1.}\end{figure}
+\newgeometry{margin=2cm}\begin{figure}\typeout{F2 CW=\the\columnwidth\space LW=\the\linewidth\space TW=\the\textwidth}\includegraphics[width=.5\linewidth]{example-image}\caption{PCN2.}\end{figure}
+\addtolength\textwidth{0.1\textwidth}\twocolumn \begin{figure}\typeout{F3 CW=\the\columnwidth\space LW=\the\linewidth\space TW=\the\textwidth}\includegraphics[width=.5\linewidth]{example-image}\caption{PCN3.}\end{figure}
+\onecolumn\setlength\textwidth{.6\linewidth}\twocolumn \begin{figure}\typeout{F4 CW=\the\columnwidth\space LW=\the\linewidth\space TW=\the\textwidth}\includegraphics[width=.5\linewidth]{example-image}\caption{PCN4.}\end{figure}
+\end{document}

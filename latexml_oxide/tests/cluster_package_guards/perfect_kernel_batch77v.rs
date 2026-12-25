@@ -79,7 +79,7 @@ fn koma_setbibpreamble_is_printed() {
 
 /// sn-jnl's table rules without the paper's own booktabs: the class copies that define `\toprule`/`\midrule`/
 /// `\botrule` themselves (2605.00003 :1280-1321, 2006.16202) and the class as distributed, which loads booktabs, both
-/// rule the rows (sn_jnl_cls.rs since 67z). Repro class-bindings/sn_jnl_table_rules_without_booktabs.
+/// rule the rows (sn_jnl_cls.rs since 67z); `{table}` is in the class's 8bp (GEOMRAW). Repro class-bindings/sn_jnl_table_rules_without_booktabs.
 #[test]
 fn sn_jnl_table_rules_without_booktabs() {
   let tex = include_str!(
@@ -88,7 +88,7 @@ fn sn_jnl_table_rules_without_booktabs() {
   assert_elements(tex, AR5IV, (0, 0), &[(
     "tabular",
     "S0.T1.2",
-    r#"<tabular vattach="middle" xml:id="S0.T1.2"><tbody><tr xml:id="S0.T1.2.1"><td align="left" border="tt" xml:id="S0.T1.2.1.1">A</td><td align="left" border="tt" xml:id="S0.T1.2.1.2">B</td></tr><tr xml:id="S0.T1.2.2"><td align="left" border="b t" xml:id="S0.T1.2.2.1">C</td><td align="left" border="b t" xml:id="S0.T1.2.2.2">D</td></tr></tbody></tabular>"#,
+    r#"<tabular vattach="middle" xml:id="S0.T1.2"><tbody><tr xml:id="S0.T1.2.1"><td align="left" border="tt" xml:id="S0.T1.2.1.1"><text fontsize="80%" xml:id="S0.T1.2.1.1.1">A</text></td><td align="left" border="tt" xml:id="S0.T1.2.1.2"><text fontsize="80%" xml:id="S0.T1.2.1.2.1">B</text></td></tr><tr xml:id="S0.T1.2.2"><td align="left" border="b t" xml:id="S0.T1.2.2.1"><text fontsize="80%" xml:id="S0.T1.2.2.1.1">C</text></td><td align="left" border="b t" xml:id="S0.T1.2.2.2"><text fontsize="80%" xml:id="S0.T1.2.2.2.1">D</text></td></tr></tbody></tabular>"#,
   )]);
 }
 

@@ -405,10 +405,12 @@ pub struct State {
   pub absorb_count:            i64,
   /// Perl `$LaTeXML::ABSORB_LIMIT` (`latexml.sty.ltxml:104`), `0` = unlimited.
   pub absorb_limit:            i64,
-  /// How many lengths were read that are not TeX's ([`note_inexact_length_read`]); compared before and after a box.
-  pub inexact_length_reads:    u64,
+  /// How many lengths were read that are not TeX's ([`LengthReads`]); compared before and after a box.
+  pub length_reads:            LengthReads,
   /// The length registers assigned such a length, each with that value: read at it, they are not TeX's either.
-  pub inexact_registers:       rustc_hash::FxHashSet<(SymStr, i64)>,
+  pub marked_registers:        rustc_hash::FxHashMap<(SymStr, i64), LengthMarks>,
+  /// The last assignment that read the flow's own page ([`note_length_assigned`]).
+  pub assigned_from_flow:      Option<(SymStr, i64, i64)>,
   /// flag enabling source-locator (`--source-map`) tracking + emission.
   /// Off by default; gates BOTH the per-token start capture and the
   /// per-element `data-sourcepos` stamping so a normal conversion pays
@@ -630,8 +632,9 @@ impl State {
       if_limit:                0,
       absorb_count:            0,
       absorb_limit:            0,
-      inexact_length_reads:    0,
-      inexact_registers:       rustc_hash::FxHashSet::default(),
+      length_reads:            LengthReads::default(),
+      marked_registers:        rustc_hash::FxHashMap::default(),
+      assigned_from_flow:      None,
       source_map:              false,
       source_table:            Vec::new(),
       opened_sources:          HashSet::default(),
@@ -8430,38 +8433,104 @@ pub fn get_active_scopes() -> Vec<SymStr> {
 }
 
 /// A length was read whose TeX value the engine does not know: em or ex of a font whose metrics it has not
-/// (`binding::content::text_metrics_known`), or a register of [`State::inexact_registers`].
-pub fn note_inexact_length_read() { state_mut!().inexact_length_reads += 1; }
+/// (`binding::content::text_metrics_known`), or a register [`note_inexact_register`] marked.
+pub fn note_inexact_length_read() { state_mut!().length_reads.inexact += 1; }
 
 /// The count of [`note_inexact_length_read`]: what was read since an earlier count is TeX's where it has not moved.
-pub fn inexact_length_reads() -> u64 { state!().inexact_length_reads }
+pub fn inexact_length_reads() -> u64 { state!().length_reads.inexact }
 
-/// The length register `cs` was assigned `value`, read since the count `reads`: remembered where the read was inexact.
-pub fn note_length_assigned(cs: SymStr, value: i64, reads: u64) {
-  if inexact_length_reads() != reads {
+/// The lengths read so far that are not TeX's, by kind: those the engine does not know ([`note_inexact_length_read`]),
+/// and those of the flow's own page where TeX has another ([`note_flow_register`]), which a drawing's share may read:
+/// `page` is TeX's text width where the last of them stood.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct LengthReads {
+  pub inexact: u64,
+  pub flow:    u64,
+  pub page:    i64,
+}
+
+/// The page of a flow length that is not known: no page's text width.
+pub const UNKNOWN_PAGE: i64 = i64::MIN;
+
+/// The kinds of [`LengthReads`] a register is of at a value.
+#[derive(Clone, Copy, Debug, Default)]
+pub struct LengthMarks {
+  inexact: bool,
+  flow:    Option<i64>,
+}
+
+pub fn length_reads() -> LengthReads { state!().length_reads }
+
+/// The length register `cs` was assigned `value`, read since the count `reads`: remembered where the read was not TeX's.
+pub fn note_length_assigned(cs: SymStr, value: i64, reads: LengthReads) {
+  let now = length_reads();
+  if now.inexact != reads.inexact {
     note_inexact_register(cs, value);
   }
+  if now.flow != reads.flow {
+    note_flow_register(cs, value, Some(now.page));
+    state_mut!().assigned_from_flow = Some((cs, value, now.page));
+  } else if let Some(marks) = state_mut!().marked_registers.get_mut(&(cs, value))
+    && marks.flow.is_some()
+  {
+    // (the marks do not end with a group, the assignment does: neither TeX's nor a known page's)
+    marks.flow = Some(UNKNOWN_PAGE);
+  }
+}
+
+/// The page of the flow's length that the assignment of `value` to `cs` in progress read, if any.
+pub fn assigned_from_flow(cs: SymStr, value: i64) -> Option<i64> {
+  let (by, sum, page) = state_mut!().assigned_from_flow.take()?;
+  ((by, sum) == (cs, value)).then_some(page)
+}
+
+/// The page [`note_flow_register`] marked `cs` at `value` with.
+pub fn flow_register_page(cs: SymStr, value: i64) -> Option<i64> {
+  state!().marked_registers.get(&(cs, value))?.flow
 }
 
 /// The length register `cs` at `value` is not TeX's length (0 is, whatever its unit).
 pub fn note_inexact_register(cs: SymStr, value: i64) {
   if value != 0 {
-    state_mut!().inexact_registers.insert((cs, value));
+    let mut state = state_mut!();
+    state
+      .marked_registers
+      .entry((cs, value))
+      .or_default()
+      .inexact = true;
+  }
+}
+
+/// The length register `cs` at `value` is the flow's own, or was computed from it, where TeX has another: on the page
+/// of that text width ([`UNKNOWN_PAGE`]). `None`: it is TeX's.
+pub fn note_flow_register(cs: SymStr, value: i64, page: Option<i64>) {
+  let mut state = state_mut!();
+  if page.is_some() {
+    state.marked_registers.entry((cs, value)).or_default().flow = page;
+  } else if let Some(marks) = state.marked_registers.get_mut(&(cs, value)) {
+    marks.flow = None;
   }
 }
 
 /// The length register `cs` is TeX's at `value` after all.
 pub fn note_exact_register(cs: SymStr, value: i64) {
-  state_mut!().inexact_registers.remove(&(cs, value));
+  state_mut!().marked_registers.remove(&(cs, value));
 }
 
 /// The register `cs` was read at `value`.
 pub fn note_register_read(cs: SymStr, value: impl FnOnce() -> Option<i64>) {
-  if !state!().inexact_registers.is_empty()
-    && let Some(value) = value()
-    && state!().inexact_registers.contains(&(cs, value))
-  {
-    note_inexact_length_read();
+  if state!().marked_registers.is_empty() {
+    return;
+  }
+  let Some(marks) = value().and_then(|value| state!().marked_registers.get(&(cs, value)).copied())
+  else {
+    return;
+  };
+  let reads = &mut state_mut!().length_reads;
+  reads.inexact += u64::from(marks.inexact);
+  if let Some(page) = marks.flow {
+    reads.flow += 1;
+    reads.page = page;
   }
 }
 

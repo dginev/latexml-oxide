@@ -2,12 +2,12 @@
 % oracle:  pdflatex 0 `!`, "Before. Middle. After." (geometry.sty:1006-1007: \Gm@process, then the hook saving the page)
 % engines: rust (134f9007fed) = 2 Error:undefined (\lx@svgpage@tw/@th), then \restoregeometry loops,
 %          Fatal:Stomach:Recursion and the document lost: the save hook ran before the page was set
-% expect:  0 E 0 W 0 F, the three sentences kept
+% expect:  0 E 0 W 0 F, the three sentences kept, a page break for each `\newgeometry` but the one before any text
 % status:  RED (134f9007fed) -> GREEN (TLMANREG)
 % row:     errors 0
 % row:     fatals 0
 % row:     warnings 0
-% row:     has `<para xml:id="p1"> <p>Before. Middle. After.</p> </para>`
+% row:     has `<resource src="ltx-article.css" type="text/css"/> <para xml:id="p1"> <p>Before. Middle. After.</p> <pagination role="newpage"/> <pagination role="newpage"/> </para>`
 \documentclass{article}
 \AtBeginDocument{\RequirePackage{geometry}\newgeometry{margin=1cm}}
 \begin{document}

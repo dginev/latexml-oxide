@@ -57,7 +57,7 @@ fn sigma_class_commands() {
 
 /// sn-jnl.cls (1802.08831's copy): `\nomail`, `\artnote`/`\miscnote` frontmatter notes (after the starred author's
 /// correspondent note, `id1`), the title and table fonts,
-/// `{tablenotes}` and `\tnote`, booktabs's rules, `\sidewaystablefn`, `{unenumerate}`, `{biography}` with its bold
+/// `{tablenotes}` and `\tnote` in `{table}`'s 8bp (:1342-1344), booktabs's rules, `\sidewaystablefn`, `{unenumerate}`, `{biography}` with its bold
 /// `\author`, and the begin-document `\let\proof\spiproof` after a preamble `\let\proof\relax` (2211.03599).
 #[test]
 fn sn_jnl_class_commands() {
@@ -75,11 +75,11 @@ fn sn_jnl_class_commands() {
     "{xml}"
   );
   assert!(
-    xml.contains(r#"<td align="center" border="tt" xml:id="S1.T1.2.1.2">B<sup xml:id="S1.T1.2.1.2.1"><text font="italic" xml:id="S1.T1.2.1.2.1.1">a</text></sup></td>"#),
+    xml.contains(r#"<td align="center" border="tt" thead="column" xml:id="S1.T1.2.1.2"><text fontsize="80%" xml:id="S1.T1.2.1.2.1">B<sup xml:id="S1.T1.2.1.2.1.1"><text font="italic" xml:id="S1.T1.2.1.2.1.1.1">a</text></sup></text></td>"#),
     "{xml}"
   );
   assert!(
-    xml.contains(r#"<p xml:id="S1.I1.ix1.p1.1">The note.</p>"#),
+    xml.contains(r#"<p xml:id="S1.I1.ix1.p1.1"><text fontsize="80%" xml:id="S1.I1.ix1.p1.1.1">The note.</text></p>"#),
     "{xml}"
   );
   assert!(

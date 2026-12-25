@@ -1094,7 +1094,11 @@ fn input_definitions_impl(
       Some(Scope::Global),
     );
   }
-  if options.handleoptions {
+  // (a binding's read of its own raw file, geometry_sty.rs's, is part of the load that called the binding)
+  let read_by_its_binding = options.noltxml
+    && requested_by_binding
+    && binding_request().as_deref() == Some(filename.as_str());
+  if options.handleoptions && !read_by_its_binding {
     // Who asked for the first load: a compiled binding's own code (its `RequirePackage!`, where the real class may load
     // the package later, or with options, or not at all) or the document's world (a raw file, the document). A repeat
     // load's options read it (`apply_new_options_on_reload`).

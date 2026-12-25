@@ -3609,8 +3609,14 @@ pub(crate) fn pgfmathparse(tokens: Tokens) -> Result<(String, bool)> {
 /// `pgfmathparse` on an argument its caller expanded (`\pgfmathsetlength` looks for pgf's `+` first). Sets both
 /// units flags globally, as pgf's parse does (pgfmathparser.code.tex:51-52, 443-503); no `mu` is read yet.
 pub(crate) fn pgfmathparse_expanded(expanded: Tokens) -> Result<(String, bool)> {
+  let reads = length_reads();
   let (result, units) =
     pgfmathparse_eval_with_units(&pgfmath_input_text(calc_compat_expand(expanded)?));
+  if length_reads() != reads
+    && let Ok(points) = result.parse::<f64>()
+  {
+    note_length_written((points * UNITY_F64).round() as i64, reads);
+  }
   // (a document's own pgf 1.x, whose `\pgfsetdash` alone comes here, has neither: 0704.2264, cond-mat0610559,
   // math0511304, math0702316)
   for (flag, value) in [

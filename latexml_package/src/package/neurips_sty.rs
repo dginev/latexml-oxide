@@ -4,7 +4,10 @@ use crate::prelude::*;
 LoadDefinitions!({
   // The text family neurips_2026.sty:95-96 sets, kept by the lock of `\rmdefault` & co. for `text_metrics_known`.
   RawTeX!(r"\def\lx@dropped@rmdefault{ptm}\def\lx@dropped@sfdefault{phv}");
-  RequirePackage!("geometry");
+  // neurips_2016.sty … neurips_2026.sty:127-137: the page, set as the document begins; five of 363 copies in the census
+  // write another `textwidth` (2106.10820 6.2in, 2304.06174 6.4in, 2002.08619, 2407.15840 6.5in, 2503.08156 5.8in).
+  geometry_sty::set_page_at_begin_document(
+    "textheight=9in,textwidth=5.5in,top=1in,headheight=12pt,headsep=25pt,footskip=30pt")?;
   RequirePackage!("lineno");
   // A copy of the style the paper edited to load the algorithm packages (2402.18905's neurips_2023.sty:1-2
   // `\usepackage{algorithm}` `\usepackage{algpseudocode}`; the distributed styles load none) decides them.

@@ -1,0 +1,20 @@
+% witness: review of GEOMRAW round 1, `geo2` and `sv1`: a width saved on one page, given back on another
+% oracle:  pdflatex 0 errors (TL 2025): F1 column 469.76pt; F2 column 455.30pt; F3 columns 229.88pt; F4 column 397.49pt
+% engines: rust MAIN1586, GEOMRAW round 1 = 32.522 for F1 and 22.262 for F3, the shares of the page in force
+% expect:  the flow's value read on another page is not the page in force: no column until a page is set again
+% status:  RED (GEOMRAW round 1) -> GREEN (GEOMRAW round 2)
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     count 2 `panelcolumn=`
+% row:     has `panelcolumn="45.53" panelline="1" xml:id="S0.F2"`
+% row:     has `panelcolumn="39.749" panelline="1" xml:id="S0.F4"`
+\documentclass{article}\usepackage[margin=1in]{geometry}\newlength\W\setlength\W{\textwidth}\geometry{margin=2in}\setlength\textwidth{\W}
+\usepackage{graphicx}
+\begin{document}
+Words.
+\begin{figure}\typeout{F1 CW=\the\columnwidth\space LW=\the\linewidth\space TW=\the\textwidth}\includegraphics[width=.5\linewidth]{example-image}\caption{PCN1.}\end{figure}
+\newgeometry{left=1in,right=1.2in}\begin{figure}\typeout{F2 CW=\the\columnwidth\space LW=\the\linewidth\space TW=\the\textwidth}\includegraphics[width=.5\linewidth]{example-image}\caption{PCN2.}\end{figure}
+\setlength\textwidth{\W}\twocolumn \begin{figure}\typeout{F3 CW=\the\columnwidth\space LW=\the\linewidth\space TW=\the\textwidth}\includegraphics[width=.5\linewidth]{example-image}\caption{PCN3.}\end{figure}
+\onecolumn\newgeometry{left=1in,right=2in}\setlength\textwidth{\textwidth}\begin{figure}\typeout{F4 CW=\the\columnwidth\space LW=\the\linewidth\space TW=\the\textwidth}\includegraphics[width=.5\linewidth]{example-image}\caption{PCN4.}\end{figure}
+\end{document}

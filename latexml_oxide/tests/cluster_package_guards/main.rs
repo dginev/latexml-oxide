@@ -695,6 +695,7 @@ mod perfect_kernel_batchfx5;
 mod perfect_kernel_batchga1;
 mod perfect_kernel_batchga2;
 mod perfect_kernel_batchga5;
+mod perfect_kernel_batchgeomraw;
 /// GEOMZAP: option lists stored and compared space-zapped, as latex.ltx stores them (a repeat load, a pass, class options).
 mod perfect_kernel_batchgeomzap;
 mod perfect_kernel_batchgl1;

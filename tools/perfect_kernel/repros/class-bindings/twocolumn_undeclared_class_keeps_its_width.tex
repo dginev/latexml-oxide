@@ -2,15 +2,13 @@
 %   halved (`set_column_registers`): its real page is not known, so the registers keep the text width and one Info line
 %   names the class (DG 2026-12-18: bound classes are declared one by one from pdflatex's values). extarticle, this
 %   repro's class before, declares its size file's page since TXWD (`extsizes_class_page_is_its_size_files`).
-% witness: synthetic (QA14K3; quantumarticle's binding loads article and geometry and states no page)
-% oracle:  pdflatex (TL 2025) cannot give the page: quantumarticle.cls (2022/11/08) stops at "LaTeX hooks Error: Sorting
-%          rule for 'begindocument' hook applied too late" and then reads one 483.69687pt column; the class's own
-%          layout is geometry's `margin=2cm,bottom=3cm` (quantumarticle.cls:282-284), `\columnsep` 20pt (:913)
-% engines: rust MAIN1390: 345/345/345, no Info line (extarticle); TXWD: 345/345/345 with the Info line (quantumarticle)
-% expect:  0 errors, 0 warnings; 345/345/345; one `Info:page:twocolumn` line naming quantumarticle
-% status:  RED (MAIN1390: no Info line) -> GREEN (TWOCOLPAGE); the page itself waits for a TeX Live that typesets the class
+% witness: synthetic (QA14K3; cas-dc's binding states no page; quantumarticle, this repro's class before, passes its geometry's since GEOMRAW)
+% oracle:  pdflatex 494.50888pt in two columns of 238.25444pt (2603.16351's cas-dc.cls)
+% engines: rust MAIN1390: 345/345/345, no Info line (extarticle); TXWD: 345/345/345 with the Info line
+% expect:  0 errors, 0 warnings; 345/345/345; one `Info:page:twocolumn` line naming cas-dc
+% status:  RED (MAIN1390: no Info line) -> GREEN (TWOCOLPAGE); the page itself waits for its declaration
 % preload: ar5iv.sty
-\documentclass[twocolumn,a4paper,noarxiv]{quantumarticle}
+\documentclass[twocolumn,a4paper]{cas-dc}
 \newcommand\W[1]{\typeout{#1=\the\linewidth/\the\columnwidth/\the\textwidth}[#1=\the\linewidth/\the\columnwidth/\the\textwidth]}
 \begin{document}
 A \W{body}

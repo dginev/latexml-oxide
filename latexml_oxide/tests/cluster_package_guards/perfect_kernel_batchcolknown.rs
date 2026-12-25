@@ -30,7 +30,7 @@ fn figure_after(preamble: &str, before: &str, files: &[(&str, &str)]) -> Vec<Str
 }
 
 /// A one-column geometry page states its column only where every key was computed on a known class: not under a key the
-/// binding does not compute (`paper=`: pdflatex's A4 452.968pt, ours letter's 469.755pt), nor with a spaced class
+/// binding does not compute (none since GEOMRAW: `paper=a4paper` gives pdflatex's A4 452.968pt), nor with a spaced class
 /// option, a renewed `\normalsize` or a derived class. The page of the first row does (red on MAIN1442).
 #[test]
 fn a_geometry_page_not_known_states_no_column() {
@@ -46,8 +46,19 @@ fn a_geometry_page_not_known_states_no_column() {
     figure(&format!("\\documentclass{{article}}{MARGIN}"), &[]),
     column
   );
+  assert_eq!(
+    figure(
+      "\\documentclass{article}\\usepackage[margin=1in,paper=a4paper]{geometry}",
+      &[]
+    ),
+    [
+      "id=S0.F1",
+      "inlist=lof",
+      "panelcolumn=45.297",
+      "panelline=1"
+    ]
+  );
   for preamble in [
-    "\\documentclass{article}\\usepackage[margin=1in,paper=a4paper]{geometry}".to_string(),
     format!("\\documentclass[11 pt]{{article}}{MARGIN}"),
     format!(
       "\\documentclass{{article}}{MARGIN}\\makeatletter\

@@ -1,13 +1,13 @@
 % witness: FIGURE_MODEL.md §7 row 2b; REV_D4LINE_r1 B3 (`total=` claimed the class's page)
-% oracle:  pdflatex 0 errors: TW 469.75499pt CW 229.87749pt (ours 469/229.5pt: the binding computes no `total`)
-% engines: rust MAIN1417 = no line, `Info:figure:panelline 2`; D4LINEPAGE2 the same (geometry_sty.rs marks the page)
-% expect:  0 errors, 0 warnings; no line; `Info:figure:panelline 2`
-% status:  GREEN (no-regression guard the brief asks for)
+% oracle:  pdflatex 0 errors: TW 469.75499pt CW 229.87749pt (row LINEPAGEGEOMKEYS)
+% engines: rust MAIN1417 = no line, `Info:figure:panelline 2`; D4LINEPAGE2 the same; GEOMRAW = TeX's
+% expect:  0 errors, 0 warnings; F1 line 1, F2 line 2.044
+% status:  RED (MAIN1586) -> GREEN (GEOMRAW)
 % preload: ar5iv.sty
 % row:     errors 0
 % row:     warnings 0
-% row:     has `<figure inlist="lof" xml:id="S0.F1">`
-% row:     has `<figure class="ltx_panels_gallery" inlist="lof" panelcols="2" xml:id="S0.F2">`
+% row:     has `<figure inlist="lof" panelcolumn="22.988" panelline="1" xml:id="S0.F1">`
+% row:     has `<figure class="ltx_panels_gallery" inlist="lof" panelcols="2" panelcolumn="22.988" panelfill="0.9" panelline="2.044" xml:id="S0.F2">`
 \documentclass[twocolumn]{article}
 \usepackage{graphicx}\usepackage[letterpaper,total={6.5in,9in}]{geometry}
 \begin{document}

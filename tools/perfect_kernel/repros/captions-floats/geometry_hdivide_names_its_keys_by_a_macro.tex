@@ -1,0 +1,16 @@
+% witness: geometry.sty:342 `\setkeys{Gm}{\Gm@key=\Gm@value}`: keyval expands the key's name (\csname), our `\setkeys` does not; 1605.09383
+% oracle:  pdflatex 0 errors (TL 2025): F1 column 472.03pt line 472.03pt text 472.03pt; F2 column 472.03pt line 472.03pt text 472.03pt
+% engines: rust MAIN1586 = no line, or the class's (geometry_sty.rs emulated the keys)
+% expect:  each float states TeX's column and line
+% status:  RED (MAIN1586) -> GREEN (GEOMRAW)
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     has `panelcolumn="47.203" panelline="1" xml:id="S0.F1"`
+\documentclass{article}\usepackage[hdivide={2cm,*,3cm}]{geometry}
+\usepackage{graphicx}
+\begin{document}
+Words.
+\begin{figure}\typeout{F1 CW=\the\columnwidth\space LW=\the\linewidth\space TW=\the\textwidth}\includegraphics[width=.5\linewidth]{example-image}\caption{PCN1.}\end{figure}
+\begin{figure*}\typeout{F2 CW=\the\columnwidth\space LW=\the\linewidth\space TW=\the\textwidth}\includegraphics[width=.5\linewidth]{example-image}\caption{PCN2.}\end{figure*}
+\end{document}

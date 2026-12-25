@@ -3093,7 +3093,7 @@ fn binding_internals_reached_by_raw_code() {
 \tl_set_eq:NN \lxnum \l_tmpa_tl
 \ExplSyntaxOff
 \begin{document}
-Last \lastpage@lastpage; margin \the\Gm@lmargin; row \therownum; number \lxnum; hand \lefthand.
+Last \lastpage@lastpage; margin \Gm@lmargin; row \therownum; number \lxnum; hand \lefthand.
 \makeatother
 \end{document}
 ";
@@ -3101,7 +3101,7 @@ Last \lastpage@lastpage; margin \the\Gm@lmargin; row \therownum; number \lxnum; 
   assert_eq!(error_count(&stderr), 0, "{stderr}");
   assert!(
     regex::Regex::new(
-      r#"Last \?\?; margin 0\.0pt; row 0; number <Math mode="inline" tex="12\.50" text="12\.50" [^>]*>\s*<XMath>\s*<XMTok meaning="12\.50" role="NUMBER">12\.50</XMTok>\s*</XMath>\s*</Math>; hand"#
+      r#"Last \?\?; margin 92\.14519pt; row 0; number <Math mode="inline" tex="12\.50" text="12\.50" [^>]*>\s*<XMath>\s*<XMTok meaning="12\.50" role="NUMBER">12\.50</XMTok>\s*</XMath>\s*</Math>; hand"#
     )
     .unwrap()
     .is_match(&xml),
@@ -5679,7 +5679,7 @@ fn babel_spanish_dot_accent_does_not_loop() {
 /// `\xebaposter` (sweep 73).
 #[test]
 fn option_value_keeps_an_at_name_token() {
-  let tex = "\\documentclass{article}\n\\makeatletter\\newlength\\my@w\\setlength\\my@w{5in}\n\\usepackage[paperwidth=\\my@w,paperheight=7in]{geometry}\n\\begin{document}\nW=[\\the\\Gm@pw]\\makeatother\n\\end{document}\n";
+  let tex = "\\documentclass{article}\n\\makeatletter\\newlength\\my@w\\setlength\\my@w{5in}\n\\usepackage[paperwidth=\\my@w,paperheight=7in]{geometry}\n\\begin{document}\nW=[\\the\\paperwidth]\\makeatother\n\\end{document}\n";
   let (stderr, xml) = convert(tex, true);
   assert_eq!(error_count(&stderr), 0, "{stderr}");
   assert!(xml.contains("W=[361.34999pt]"), "{xml}");
@@ -5708,7 +5708,7 @@ fn class_cleared_option_handler_reaches_the_package_default() {
 fn geometry_landscape_is_order_independent() {
   let mk = |opts: &str| {
     format!(
-      "\\documentclass{{article}}\n\\usepackage[{opts}]{{geometry}}\n\\begin{{document}}\n\\makeatletter W=[\\the\\Gm@pw] H=[\\the\\Gm@ph]\\makeatother\n\\end{{document}}\n"
+      "\\documentclass{{article}}\n\\usepackage[{opts}]{{geometry}}\n\\begin{{document}}\n\\makeatletter W=[\\the\\paperwidth] H=[\\the\\paperheight]\\makeatother\n\\end{{document}}\n"
     )
   };
   let (e1, x1) = convert(&mk("landscape,a4paper"), true);
@@ -5724,7 +5724,7 @@ fn geometry_landscape_is_order_independent() {
 /// braces ("Missing number" ×4; elzcards root-causer).
 #[test]
 fn package_option_value_keeps_its_braces() {
-  let tex = "\\documentclass{article}\n\\usepackage[vmargin={3mm,7mm}]{geometry}\n\\begin{document}\n\\makeatletter T=[\\the\\Gm@t] B=[\\the\\Gm@b]\\makeatother\n\\end{document}\n";
+  let tex = "\\documentclass{article}\n\\usepackage[vmargin={3mm,7mm}]{geometry}\n\\begin{document}\n\\makeatletter T=[\\Gm@tmargin] B=[\\Gm@bmargin]\\makeatother\n\\end{document}\n";
   let (stderr, xml) = convert(tex, true);
   assert_eq!(error_count(&stderr), 0, "{stderr}");
   assert!(!stderr.contains("Missing number"), "{stderr}");

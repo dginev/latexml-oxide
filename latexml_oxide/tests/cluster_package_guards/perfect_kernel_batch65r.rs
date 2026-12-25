@@ -136,7 +136,7 @@ fn elsarticle_layouts_set_geometry_text_width() {
     ("3p,twocolumn", "468.0pt"),
   ] {
     let tex = format!(
-      "\\documentclass[{options}]{{elsarticle}}\n\\begin{{document}}\n\\makeatletter W\\the\\Gm@tw.\\makeatother\n\\end{{document}}\n"
+      "\\documentclass[{options}]{{elsarticle}}\n\\begin{{document}}\n\\makeatletter\\lx@page@open W\\the\\textwidth.\\lx@page@close\\makeatother\n\\end{{document}}\n"
     );
     let (_, xml) = convert_clean(&tex);
     assert!(xml.contains(&format!("W{width}.")), "{options}: {xml}");

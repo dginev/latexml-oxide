@@ -92,6 +92,10 @@ LoadDefinitions!({
   // `perfect_kernel_batch61::clearpage_advances_the_register_c_at_page_names`.
   DefMacro!("\\lx@newpage", "\\lx@newpage@mark\\lx@advance@page");
   DefMacro!("\\lx@advance@page", sub[_args] {
+    // (none in the begin-document hook, where the page is empty: tex.web §1000)
+    if lookup_bool("inPreamble") {
+      return Ok(Tokens!());
+    }
     let page = if lookup_bool("LaTeX.pool_loaded") { "\\c@page" } else { "\\pageno" };
     Ok(Tokens::new(vec![
       T_CS!("\\global"),
@@ -101,5 +105,24 @@ LoadDefinitions!({
       T_CS!("\\relax"),
     ]))
   });
-  DefConstructor!("\\lx@newpage@mark", "^<ltx:pagination role='newpage'/>");
+  // (a style's `\newgeometry` in the begin-document hook breaks no page, as nothing is set yet: tex.web §1000,
+  // 2110.13741)
+  DefConstructor!("\\lx@newpage@mark", sub[document, _args, props] {
+    use latexml_core::common::xml::element_nodes;
+    let begun = !props.contains_key("in_hook") || document.get_document().get_root_element().is_none_or(|root| {
+      element_nodes(&root)
+        .iter()
+        .any(|child| !with(document::get_node_qname(child), |qname| qname == "ltx:resource"))
+    });
+    if begun {
+      let save = document.float_to_element("ltx:pagination", false)?;
+      document.insert_element("ltx:pagination", Vec::new(), Some(string_map!("role" => "newpage")))?;
+      if let Some(save) = save {
+        document.set_node(&save);
+      }
+    }
+  },
+  properties => sub[_args] {
+    Ok(if lookup_bool("inPreamble") { stored_map!("in_hook" => true) } else { stored_map!() })
+  });
 });

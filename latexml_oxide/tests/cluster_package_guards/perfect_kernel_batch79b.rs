@@ -35,10 +35,10 @@ fn convert_clean(tex: &str, files: &[(&str, &str)]) -> String {
 const SNJNL: &str = repro!("snjnl_appendices_number_floats_by_letter.tex");
 
 /// The first appendix of snjnl_appendices_number_floats_by_letter: its figure, table and equation numbered by its
-/// letter (pdflatex with 2609.33801's sn-jnl.cls: "Fig. A1 y", "Table A1 t", "(A1)").
+/// letter (pdflatex with 2609.33801's sn-jnl.cls: "Fig. A1 y", "Table A1 t", "(A1)"), `{table}` in its 8bp.
 const SNJNL_APPENDIX_A: &str = concat!(
   r#"<appendix inlist="toc" labels="LABEL:s2" xml:id="A1"><tags><tag>Appendix A</tag><tag role="autoref">Appendix~A<text xml:id="A1.1"/></tag><tag role="refnum">A</tag><tag role="typerefnum">Appendix A</tag></tags><title><tag close=" ">Appendix A</tag>App</title><toctitle><tag close=" ">A</tag>App</toctitle><figure inlist="lof" labels="LABEL:f2" xml:id="A1.F1"><tags><tag>Figure A1</tag><tag role="autoref">Figure~A1<text xml:id="A1.F1.1"/></tag><tag role="refnum">A1</tag><tag role="typerefnum">Figure A1</tag></tags><toccaption><tag close=" ">A1</tag>y</toccaption><caption><tag close=": ">Figure A1</tag>y</caption></figure>"#,
-  r#"<table inlist="lot" labels="LABEL:t2" xml:id="A1.T1"><tags><tag>Table A1</tag><tag role="autoref">Table~A1<text xml:id="A1.T1.1"/></tag><tag role="refnum">A1</tag><tag role="typerefnum">Table A1</tag></tags><toccaption><tag close=" ">A1</tag>t</toccaption><caption><tag close=": ">Table A1</tag>t</caption><tabular vattach="middle" xml:id="A1.T1.2"><tbody><tr xml:id="A1.T1.2.1"><td align="center" xml:id="A1.T1.2.1.1">z</td></tr></tbody></tabular></table>"#,
+  r#"<table inlist="lot" labels="LABEL:t2" xml:id="A1.T1"><tags><tag>Table A1</tag><tag role="autoref">Table~A1<text xml:id="A1.T1.1"/></tag><tag role="refnum">A1</tag><tag role="typerefnum">Table A1</tag></tags><toccaption><tag close=" ">A1</tag>t</toccaption><caption><tag close=": ">Table A1</tag>t</caption><tabular vattach="middle" xml:id="A1.T1.2"><tbody><tr xml:id="A1.T1.2.1"><td align="center" xml:id="A1.T1.2.1.1"><text fontsize="80%" xml:id="A1.T1.2.1.1.1">z</text></td></tr></tbody></tabular></table>"#,
   r#"<para xml:id="A1.p1"><equation labels="LABEL:e2" xml:id="A1.E1"><tags><tag>(A1)</tag><tag role="autoref">Equation~A1<text xml:id="A1.E1.1"/></tag><tag role="refnum">A1</tag></tags><Math mode="display" tex="b" text="b" xml:id="A1.E1.m1"><XMath xml:id="A1.E1.m1.1"><XMTok font="italic" role="UNKNOWN">b</XMTok></XMath></Math></equation></para></appendix>"#,
 );
 

@@ -195,7 +195,7 @@ fn nameref_internals_defined() {
   );
 }
 
-/// sidecap.sty:39-40 `\sidecaptionsep` and :156-172 ragged2e at `\begin{document}` (`\RaggedRight`, `\Centering`,
+/// sidecap.sty:39-40 `\sidecaptionsep` (`\marginparsep`, 11pt in pdflatex: size10.clo:140, set since GEOMRAW) and :156-172 ragged2e at `\begin{document}` (`\RaggedRight`, `\Centering`,
 /// `\RaggedLeft`; pdflatex "Body x", "Figure 1: A caption"; 67int10 four undefined). 1112.5588, 1507.07568,
 /// 1610.00850, 1302.0875.
 #[test]
@@ -205,7 +205,7 @@ fn sidecap_loads_ragged2e_and_its_sep() {
     &xml,
     "figure",
     &[r#"xml:id="S0.F1""#],
-    r#"<figure inlist="lof" placement="h" xml:id="S0.F1"><tags><tag>Figure 1</tag><tag role="refnum">1</tag><tag role="typerefnum">Figure 1</tag></tags><p class="ltx_align_right" xml:id="S0.F1.1">Body  x</p><toccaption class="ltx_align_right"><tag close=" ">1</tag>A caption</toccaption><caption class="ltx_align_right"><tag close=": ">Figure 1</tag>A caption</caption></figure>"#,
+    r#"<figure inlist="lof" placement="h" xml:id="S0.F1"><tags><tag>Figure 1</tag><tag role="refnum">1</tag><tag role="typerefnum">Figure 1</tag></tags><p class="ltx_align_right" xml:id="S0.F1.1">Body    x</p><toccaption class="ltx_align_right"><tag close=" ">1</tag>A caption</toccaption><caption class="ltx_align_right"><tag close=": ">Figure 1</tag>A caption</caption></figure>"#,
   );
 }
 

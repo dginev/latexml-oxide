@@ -1,0 +1,30 @@
+% witness: a wrap float whose width is a share of the text states it whichever page the flow keeps: 2005.13607 (a NeurIPS style's
+%          page, `{0.4\textwidth}`); an absolute one (`{5cm}`) is not the flow's share and states none
+% oracle:  pdflatex 0 errors (TL 2025): F1 line 187.90pt of 469.76pt (0.4), F2 142.26pt (0.303)
+% engines: rust MAIN1586 = no line on either
+% expect:  F1 `panelline` 0.4, its image all of it; F2 none
+% status:  RED (MAIN1586) -> GREEN (GEOMRAW)
+% preload: ar5iv.sty
+% requires: geometry.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<figure float="right" inlist="lof" panelcolumn="46.976" panelline="0.4" width="39%" xml:id="S0.F1">`
+% row:     has `<figure float="right" inlist="lof" width="41%" xml:id="S0.F2">`
+% row:     count 1 `panelwidth="1"`
+\documentclass{article}
+\usepackage[margin=1in]{geometry}
+\usepackage{wrapfig,graphicx}
+\begin{document}
+Text
+\begin{wrapfigure}{r}{0.4\textwidth}
+\includegraphics[width=\linewidth]{example-image-a}
+\caption{A}
+\end{wrapfigure}
+more text here
+
+\begin{wrapfigure}{r}{5cm}
+\includegraphics[width=0.5\linewidth]{example-image-a}
+\caption{B}
+\end{wrapfigure}
+more text
+\end{document}
