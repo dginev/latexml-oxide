@@ -1,0 +1,25 @@
+% witness: nlin0207058, solv-int9710025 (`{eqnarray}` as latex.ltx writes it, `$$\halign…`)
+% oracle:  pdflatex 0 `!`: "(1)", "(2)", "See 1."
+% expect:  our equation group and its numbers: the copy runs no environment of ours
+% status:  CONTROL (green on MAIN1598 too)
+% guard: the rows below (OXIDIZED_DESIGN_DIVERGENCES #1589)
+% row:     errors 0
+% row:     count 1 `<equationgroup`
+% row:     count 1 `<tag>(1)</tag>`
+% row:     count 1 `<tag>(2)</tag>`
+\documentclass{article}
+\makeatletter
+\def\eqnarray{\stepcounter{equation}\let\@currentlabel=\theequation
+\global\@eqnswtrue\global\@eqcnt\z@\tabskip\@centering\let\\=\@eqncr
+$$\halign to \displaywidth\bgroup\@eqnsel\hskip\@centering
+  $\displaystyle\tabskip\z@{##}$&\global\@eqcnt\@ne
+  \hskip 2\arraycolsep \hfil${##}$\hfil
+  &\global\@eqcnt\tw@ \hskip 2\arraycolsep $\displaystyle\tabskip\z@{##}$\hfil
+   \tabskip\@centering&\llap{##}\tabskip\z@\cr}
+\def\endeqnarray{\@@eqncr\egroup
+      \global\advance\c@equation\m@ne$$\global\@ignoretrue}
+\makeatother
+\begin{document}
+\begin{eqnarray} a&=&b \label{q}\\ c&=&d \end{eqnarray}
+See \ref{q}.
+\end{document}

@@ -78,8 +78,9 @@ LoadDefinitions!({
     Ok(Tokens::new(vec![]))
   });
 
-  DefMacro!("\\Piautolist{}{}", "\\lx@defpiautolabel{#1}{#2}\\enumerate");
-  DefMacro!("\\endPiautolist", "\\endenumerate");
+  // (pifont.sty:39-51 calls `\list`: the document's `\enumerate` does not reach it, nor ours)
+  DefMacro!("\\Piautolist{}{}", "\\lx@defpiautolabel{#1}{#2}\\lx@env@bare@begin@enumerate");
+  DefMacro!("\\endPiautolist", "\\lx@env@bare@end@enumerate");
 
   // pifont.sty:30-34: `\Pifill` fills the line with the symbol (`\leaders`), `\Piline` sets such a
   // fill as a paragraph of its own. Perl's no-ops (pifont.sty.ltxml:49-50) dropped the symbols and

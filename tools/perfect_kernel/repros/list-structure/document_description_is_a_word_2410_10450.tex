@@ -1,0 +1,16 @@
+% witness: 2410.10450 (`\renewcommand{\description}{\texttt{<value>}\xspace}`), 2010.04222 (`\def\description{\item {…}}`)
+% oracle:  pdflatex 0 `!`: "First f(value_m) and value.", "Second."
+% expect:  the word in a formula and in text; no list
+% status:  RED (MAIN1598: 1 Error, a list opened by the word) -> GREEN (AUTHORLOCK)
+% guard:   the rows below (OXIDIZED_DESIGN_DIVERGENCES #1589)
+% row:     errors 0
+% row:     lacks `<description`
+% row:     has `>value</text>.</p>`
+% row:     has `Second.</p>`
+\documentclass{article}
+\renewcommand{\description}{\texttt{value}}
+\begin{document}
+First $f(\description_{m})$ and \description.
+
+Second.
+\end{document}

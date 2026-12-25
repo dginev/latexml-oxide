@@ -168,7 +168,8 @@ fn acknowledgements_bindings_keep_blocks_and_report_their_end() {
 }
 
 /// apa.cls's `\acknowledgements{…}`, a frontmatter item: a quote and a list stay in it, where they and the text after
-/// them fell into the document unreported; its paragraph break stays a line break (OD #766).
+/// them fell into the document unreported; its paragraph break stays a line break (OD #766). The list is the class's own,
+/// with its `$\bullet$` (apa.cls:404-416, `\let\itemize=\APAitemize`; OD #1589).
 #[test]
 fn frontmatter_acknowledgements_item_holds_blocks() {
   let (log, xml) = convert_with(&repro("apa_acknowledgements_hold_a_quote_and_a_list"), None);
@@ -183,7 +184,7 @@ fn frontmatter_acknowledgements_item_holds_blocks() {
   assert_eq!(
     acknowledgements(&xml),
     [
-      r#"<acknowledgements inlist="toc" name="Author Note" xml:id="acknowledgements1">We thank the funding agency: <quote> <p>Quoted thanks.</p> </quote> and the referees. <break/>Correspondence to: <itemize xml:id="S0.I1"> <item xml:id="S0.I1.i1"> <tags> <tag>•</tag> <tag role="typerefnum">1st item</tag> </tags> <para xml:id="S0.I1.i1.p1"> <p>A. Author</p> </para> </item> </itemize> at the address.</acknowledgements>"#,
+      r#"<acknowledgements inlist="toc" name="Author Note" xml:id="acknowledgements1">We thank the funding agency: <quote> <p>Quoted thanks.</p> </quote> and the referees. <break/>Correspondence to: <itemize> <item xml:id="S0.I1.i1"> <tags> <tag><Math mode="inline" tex="\bullet" text="bullet" xml:id="S0.I1.i1.m1"> <XMath> <XMTok name="bullet" role="MULOP">∙</XMTok> </XMath> </Math></tag> <tag role="typerefnum">1st item</tag> </tags> <para xml:id="S0.I1.i1.p1"> <p>A. Author</p> </para> </item> </itemize> at the address.</acknowledgements>"#,
     ],
     "{xml}"
   );

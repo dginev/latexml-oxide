@@ -1,0 +1,24 @@
+% witness: 1803.06644 (`\def\itemize{\itemtemp\itemsep 1pt}`), 1503.03291 (`\def\enumerate{\oldEnumerate[label=\alph*)]}`),
+%          0804.2033, 1608.03325
+% oracle:  pdflatex 0 `!`: "Pre." and "Pretto." before the two lists, "1. c" after a list the document wrote again
+% expect:  `\begin{X}` runs the document's list where it runs ours still; ours where the document wrote it with `\list`
+% status:  RED (MAIN1598: "Pre." and "Pretto." lost) -> GREEN (AUTHORLOCK)
+% guard:   the rows below (OXIDIZED_DESIGN_DIVERGENCES #1589)
+% row:     errors 0
+% row:     count 1 `Pre.`
+% row:     count 1 `Pretto.`
+% row:     count 1 `<itemize`
+% row:     count 1 `<description`
+% row:     count 1 `<enumerate`
+% row:     count 4 `<item `
+\documentclass{article}
+\usepackage{etoolbox}
+\let\olditemize\itemize \let\endolditemize\enditemize
+\renewenvironment{itemize}{Pre.\olditemize\setlength{\itemsep}{0pt}}{\endolditemize}
+\preto\description{Pretto.}
+\renewenvironment{enumerate}{\begin{list}{\arabic{enumi}.}{\usecounter{enumi}\itemsep0pt}}{\end{list}}
+\begin{document}
+\begin{itemize}\item a \item b\end{itemize}
+\begin{description}\item[x] c\end{description}
+\begin{enumerate}\item d\end{enumerate}
+\end{document}

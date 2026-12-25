@@ -1,0 +1,18 @@
+% mechanism: pifont's `\Piautolist` is a `\list` (pifont.sty:39-51): the document's `\enumerate` does not reach it
+% oracle:  pdflatex 0 `!`: "➊ First ➋ Second", "Items ➊ and ➋."
+% expect:  our enumerate with the dingbat labels
+% status:  RED (round 0 of AUTHORLOCK: "(i)", "(ii)") -> GREEN
+% guard: the rows below (OXIDIZED_DESIGN_DIVERGENCES #1589)
+% row:     errors 0
+% row:     count 1 `<enumerate`
+% row:     has `<tag>➊</tag>`
+% row:     has `<tag>➋</tag>`
+% row:     lacks `(ii)`
+\documentclass{article}
+\usepackage{pifont}
+\newcounter{myc}
+\renewenvironment{enumerate}{\begin{list}{(\roman{enumi})}{\usecounter{enumi}\setlength{\leftmargin}{2em}}}{\end{list}}
+\begin{document}
+\begin{dingautolist}{202}\item\label{x} First\item\label{y} Second\end{dingautolist}
+Items \ref{x} and \ref{y}.
+\end{document}

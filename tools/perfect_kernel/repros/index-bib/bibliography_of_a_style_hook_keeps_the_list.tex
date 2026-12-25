@@ -1,0 +1,22 @@
+% mechanism: a style's `\AtBeginDocument{\def\bibliography…}` is refused as the file's own is
+% oracle:  pdflatex 0 `!`; the list after BibTeX
+% expect:  our list from the `.bib`
+% status:  CONTROL (green on MAIN1604; round 0 of AUTHORLOCK lost the list)
+% guard: the rows below (OXIDIZED_DESIGN_DIVERGENCES #1589)
+% row:     errors 0
+% row:     count 1 `<bibliography `
+\begin{filecontents*}[overwrite]{authorlockbibh.bib}
+@article{k1, author={Doe, Jane}, title={A title}, journal={J}, year={2001}}
+\end{filecontents*}
+\begin{filecontents*}[overwrite]{authorlockbibh.sty}
+\ProvidesPackage{authorlockbibh}
+\AtBeginDocument{\def\bibliography#1{\if@filesw\immediate\write\@auxout{\string\bibdata{#1}}\fi
+  \@input@{\jobname.bbl}}}
+\end{filecontents*}
+\documentclass{article}
+\usepackage{authorlockbibh}
+\begin{document}
+Text \cite{k1}.
+\bibliographystyle{plain}
+\bibliography{authorlockbibh}
+\end{document}

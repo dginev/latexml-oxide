@@ -3,7 +3,7 @@ use crate::prelude::*;
 #[rustfmt::skip]
 LoadDefinitions!({
   RequirePackage!("revtex3_support");
-  assign_value("\\text:locked", Stored::None, Some(Scope::Global));
+  unlock("\\text");
   RequirePackage!("longtable");
   RequirePackage!("psfig");
   def_macro_noop("\\lefthead{}")?;

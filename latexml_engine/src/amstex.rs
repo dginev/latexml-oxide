@@ -426,6 +426,7 @@ LoadDefinitions!({
   Let!("\\lx@amstex@ams@tag", "\\tag");
   DefMacro!("\\tag", sub[_args] { amstex_tag()? });
   Let!("\\tag@in@align", "\\tag"); // the rows of a LaTeX `{align}` too (amsmath_sty.rs `let_row_tag`)
+  Let!("\\tag@in@display", "\\tag");
   // A tag for a display with no equation row to hold it (AMS-TeX's `\tag#1$$` in a `$$` display, amstex.tex:597-599):
   // the tags `\lx@make@tags` builds — amsmath's `\tag` shape, `\lx@equation@settag@`'s — float to the display's
   // `ltx:equation`, as `\eqno`'s do (tex_math.rs `\lx@eqno`). One floated out of a math alignment's row (AMS-TeX's
@@ -700,10 +701,10 @@ LoadDefinitions!({
     Explode!(&v)
   });
 
-  DefMacro!("\\topaligned", "\\aligned[t]");
-  Let!("\\endtopaligned", "\\endaligned");
-  DefMacro!("\\botaligned", "\\aligned[b]");
-  Let!("\\endbotaligned", "\\endaligned");
+  DefMacro!("\\topaligned", "\\lx@ams@aligned[t]");
+  Let!("\\endtopaligned", "\\lx@ams@endaligned");
+  DefMacro!("\\botaligned", "\\lx@ams@aligned[b]");
+  Let!("\\endbotaligned", "\\lx@ams@endaligned");
 
   // close enough? (Perl L399)
   DefMacro!("\\accentedsymbol{}{}", "\\def#1{#2}");

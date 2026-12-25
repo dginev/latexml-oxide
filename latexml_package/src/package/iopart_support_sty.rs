@@ -700,10 +700,11 @@ LoadDefinitions!({
   // Mystery items — Perl L335-343
   DefMacro!("\\tqs", "\\hspace*{25pt}");
   def_macro_noop("\\nosections")?;
-  DefMacro!("\\indented", "\\itemize");
-  DefMacro!("\\endindented", "\\enditemize");
-  DefMacro!("\\varindent", "\\itemize");
-  DefMacro!("\\endvarindent", "\\enditemize");
+  // (iopart.cls's are `\list`s: the document's `\itemize` does not reach them)
+  for indent in ["indented", "varindent"] {
+    DefMacro!(T_CS!(s!("\\{indent}")), None, environment_start("itemize"));
+    DefMacro!(T_CS!(s!("\\end{indent}")), None, environment_end("itemize"));
+  }
   DefMacro!("\\nonum", "\\par");
 
   // iopart.cls:1095-1097 ("2012 new option for twocolumn output"): the two-column page geometry, then `\twocolumn`.

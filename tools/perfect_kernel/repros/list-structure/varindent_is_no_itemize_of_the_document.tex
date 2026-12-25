@@ -1,0 +1,16 @@
+% mechanism: iopart's `{indented}`, `{varindent}` are lists of the class's own: the document's `\itemize` does not reach them
+% oracle:  none on TL 2025 (iopart.cls is not in it); MAIN1604 and Perl print one "Pre."
+% expect:  "Pre." before the document's own list only
+% status:  RED (round 0 of AUTHORLOCK: "Pre." three times) -> GREEN
+% guard: the rows below (OXIDIZED_DESIGN_DIVERGENCES #1589)
+% row:     errors 0
+% row:     count 1 `Pre.`
+% row:     has `Other words.`
+\documentclass{iopart}
+\let\olditemize\itemize
+\renewcommand{\itemize}{Pre.\olditemize}
+\begin{document}
+\begin{indented}\item[] Some indented words.\end{indented}
+\begin{varindent}{2pc}\item[] Other words.\end{varindent}
+\begin{itemize}\item a\end{itemize}
+\end{document}

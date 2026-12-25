@@ -36,6 +36,23 @@ use latexml_package::{
 // 1008.1366, 1107.4667, 1111.2451, 1201.6197, 1302.6047, 1303.0187, 1305.0701, 1306.0788 (`{dgroup}`/`{dgroup*}`
 // undefined), 1606.07330 (`{dsuspend}`), 1201.6197, 1607.06055, 1706.02708, 1811.11912 (`{dseries}`), 2008.13194
 // (`\eqinterlinepenalty`, `\setkeys{breqn}`), 1805.03313 (`\eqlinespacing`, `\eqlineskip`, `\intereqskip`).
+/// breqn.sty:441-472 `{dmath}`/`{dmath*}`: one displayed equation, numbered or not, its options set with `\setkeys{breqn}`
+/// (:448). A `label` names the equation (:383-385), a `number` is its tag (:389-391). It is our equation by its own
+/// `\begin{X}` control sequence: the document's `\equation` may run a `{dmath}` (2512.16480).
+fn define_dmath(star: &str) -> Result<()> {
+  let begin = T_CS!(s!("\\begin{{dmath{star}}}"));
+  let mut body = vec![T_CS!(s!("\\begin{{equation{star}}}"))];
+  body.extend(mouth::tokenize_internal("\\setkeys{breqn}{#1}").unlist());
+  let options = parse_parameters("OptionalUndigested", &begin, true)?;
+  DefMacro!(begin, options, Tokens::new(body));
+  DefMacro!(
+    T_CS!(s!("\\end{{dmath{star}}}")),
+    None,
+    T_CS!(s!("\\end{{equation{star}}}"))
+  );
+  Ok(())
+}
+
 LoadDefinitions!({
   // breqn.sty:41 (and :54 after flexisym) sets `^` and `_` to their kernel catcodes 7 and 8 for the rest of the
   // preamble: a package that left them active, gb4e's `\automath` (gb4e.sty:139-147, :168), no longer reads them in
@@ -60,22 +77,10 @@ LoadDefinitions!({
      breaking; it will not be interpreted raw."
   );
   // Forbid loading this package, even locally, until we can implement it natively
-  DefMacro!("\\condition", "\\text");
+  DefMacro!("\\condition", "\\lx@text"); // (:2002-2012: its own box, not the document's `\text`)
   DefMacro!("\\hiderel{}", "#1");
-  // breqn.sty:441-472 `{dmath}`/`{dmath*}`: one displayed equation, numbered or not, its options set with
-  // `\setkeys{breqn}` (:448). A `label` names the equation (:383-385), a `number` is its tag (:389-391).
-  DefMacro!(
-    T_CS!("\\begin{dmath}"),
-    "OptionalUndigested",
-    "\\begin{equation}\\setkeys{breqn}{#1}"
-  );
-  DefMacro!(T_CS!("\\end{dmath}"), None, "\\end{equation}");
-  DefMacro!(
-    T_CS!("\\begin{dmath*}"),
-    "OptionalUndigested",
-    "\\begin{equation*}\\setkeys{breqn}{#1}"
-  );
-  DefMacro!(T_CS!("\\end{dmath*}"), None, "\\end{equation*}");
+  define_dmath("")?;
+  define_dmath("*")?;
   // breqn.sty:383-436: the option keys of the display environments and of `\breqnsetup` (:57). A `label` takes the
   // pending `labelprefix` and clears it (:383-388); breqn keeps the `\label` in `\next@label` until the display
   // is set, the binding labels at once. The layout keys (breaking, spacing, framing, alignment, style) shape the

@@ -545,7 +545,11 @@ LoadDefinitions!({
   // (tex_math.rs). Tested where each display begins, as amsmath does. Witnesses: the rc_struct3 E1 sample (7 papers,
   // agent_reports/2026-10-17_rc_struct3.md); KNOWN_PERL_ERRORS #907. Guard
   // `perfect_kernel_batch69c::dollar_in_an_amsmath_fleqn_display_is_text`.
-  DefMacro!("\\lx@mathdisplay@hook", "\\if@fleqn\\lx@math@in@hbox\\fi");
+  // Its `\tag` is amsmath's (amsmath.sty:2799), whatever the document's is (0908.2840, math9711210).
+  DefMacro!(
+    "\\lx@mathdisplay@hook",
+    "\\let\\tag\\tag@in@display\\if@fleqn\\lx@math@in@hbox\\fi"
+  );
   // amsmath's `{equation}` is its own (amsmath.sty:2913-2932), whatever a class's fleqn.clo made it (fleqn_sty.rs).
   DefMacro!("\\lx@equation@hook", "\\lx@mathdisplay@hook");
   // DIVERGENCE from Perl (#1091): amsmath.sty:2950-2951, so `\[ … \end{equation*}` and `\begin{equation*} … \]` pair
@@ -1371,10 +1375,10 @@ LoadDefinitions!({
   DefParameterType!(CommandsBeforeBrace, sub[_inner, _extra] { read_commands_before_brace()? }, optional => true);
   DefMacro!(
     "\\tag OptionalMatch:* CommandsBeforeBrace {}",
-    "\\lx@ams@tag#1{#3}",
-    locked => true
+    "\\lx@ams@tag#1{#3}"
   );
   Let!("\\tag@in@display", "\\tag");
+  lock_against_files("\\tag");
 
   // Perl: amsmath.sty.ltxml line 100
   // \@ams@intertext ends the current alignment row, then inserts intertext via \noalign.
@@ -1522,34 +1526,39 @@ LoadDefinitions!({
   // `\start@align` (amsmath.sty:1724 is the engine and never calls an environment back by name): linenoaa.sty:57,85
   // (aa.cls:2077) renews `{alignat}`/`{flalign}` as `\linenomathNonumbers\start@align…`, looping through the public
   // names (2607.00952 2610.38589). Guard `perfect_kernel_batchregfixo::start_align_does_not_reenter_by_name`.
-  DefMacro!("\\align", "\\lx@ams@align", locked => true);
+  // The document's own `\align`, `\aligned` are its own (OXIDIZED_DESIGN_DIVERGENCES #1589), so none calls a public name.
+  def_macro_environment("align", "", "\\lx@ams@align", "\\lx@ams@endalign", true)?;
   DefMacro!(
     "\\lx@ams@align",
-    "\\ifmmode\\let\\endalign\\endaligned\\aligned\\else\
+    "\\ifmmode\\let\\lx@ams@endalign\\lx@ams@endaligned\\lx@ams@aligned\\else\
      \\lx@hidden@bgroup\\@ams@align@bindings\\@@amsalign\
      \\@equationgroup@numbering{numbered=1,postset=1,grouped=1,aligned=1}\
      \\lx@begin@alignment\\expandafter\\lx@ams@collect@body\\fi"
   );
-  DefMacro!("\\endalign",
-    "\\lx@hidden@cr{}\\lx@end@alignment\\end@amsalign\\lx@hidden@egroup",
-    locked => true);
-  DefMacro!("\\csname align*\\endcsname", "\\lx@ams@align@star", locked => true);
+  DefMacro!(
+    "\\lx@ams@endalign",
+    "\\lx@hidden@cr{}\\lx@end@alignment\\end@amsalign\\lx@hidden@egroup"
+  );
+  def_macro_environment(
+    "align*",
+    "",
+    "\\lx@ams@align@star",
+    "\\lx@ams@endalign",
+    true,
+  )?;
   DefMacro!(
     "\\lx@ams@align@star",
-    "\\ifmmode\\expandafter\\let\\csname endalign*\\endcsname\\endaligned\\aligned\\else\
+    "\\ifmmode\\let\\lx@ams@endalign\\lx@ams@endaligned\\lx@ams@aligned\\else\
      \\lx@hidden@bgroup\\@ams@align@bindings\\@@amsalign\
      \\@equationgroup@numbering{numbered=0,postset=1,grouped=1,aligned=1}\
      \\lx@begin@alignment\\expandafter\\lx@ams@collect@body\\fi"
   );
-  DefMacro!("\\csname endalign*\\endcsname",
-    "\\lx@hidden@cr{}\\lx@end@alignment\\end@amsalign\\lx@hidden@egroup",
-    locked => true);
 
   // flalign — same as align for now (Perl treats it identically)
   DefMacro!("\\flalign", "\\lx@ams@flalign");
   DefMacro!(
     "\\lx@ams@flalign",
-    "\\ifmmode\\let\\endflalign\\endaligned\\aligned\\else\
+    "\\ifmmode\\let\\endflalign\\lx@ams@endaligned\\lx@ams@aligned\\else\
      \\lx@hidden@bgroup\\@ams@align@bindings\\@@amsalign\
      \\@equationgroup@numbering{numbered=1,postset=1,grouped=1,aligned=1}\
      \\lx@begin@alignment\\expandafter\\lx@ams@collect@body\\fi"
@@ -1561,7 +1570,7 @@ LoadDefinitions!({
   DefMacro!("\\csname flalign*\\endcsname", "\\lx@ams@flalign@star");
   DefMacro!(
     "\\lx@ams@flalign@star",
-    "\\ifmmode\\expandafter\\let\\csname endflalign*\\endcsname\\endaligned\\aligned\\else\
+    "\\ifmmode\\expandafter\\let\\csname endflalign*\\endcsname\\lx@ams@endaligned\\lx@ams@aligned\\else\
      \\lx@hidden@bgroup\\@ams@align@bindings\\@@amsalign\
      \\@equationgroup@numbering{numbered=0,postset=1,grouped=1,aligned=1}\
      \\lx@begin@alignment\\expandafter\\lx@ams@collect@body\\fi"
@@ -1585,7 +1594,7 @@ LoadDefinitions!({
   DefMacro!("\\alignat", "\\lx@alignat@col");
   DefMacro!(
     "\\lx@alignat@col{}",
-    "\\ifmmode\\let\\endalignat\\endalignedat\\alignedat{#1}\\else\
+    "\\ifmmode\\let\\endalignat\\lx@ams@endaligned\\lx@ams@alignedat{#1}\\else\
      \\lx@hidden@bgroup\\@ams@align@bindings\\@@amsalign\
      \\@equationgroup@numbering{numbered=1,postset=1,grouped=1,aligned=1}\
      \\lx@begin@alignment\\expandafter\\lx@ams@collect@body\\fi"
@@ -1597,7 +1606,7 @@ LoadDefinitions!({
   DefMacro!("\\csname alignat*\\endcsname", "\\lx@alignatStar@col");
   DefMacro!(
     "\\lx@alignatStar@col{}",
-    "\\ifmmode\\expandafter\\let\\csname endalignat*\\endcsname\\endalignedat\\alignedat{#1}\\else\
+    "\\ifmmode\\expandafter\\let\\csname endalignat*\\endcsname\\lx@ams@endaligned\\lx@ams@alignedat{#1}\\else\
      \\lx@hidden@bgroup\\@ams@align@bindings\\@@amsalign\
      \\@equationgroup@numbering{numbered=0,postset=1,grouped=1,aligned=1}\
      \\lx@begin@alignment\\expandafter\\lx@ams@collect@body\\fi"
@@ -1612,7 +1621,7 @@ LoadDefinitions!({
   DefMacro!("\\xalignat", "\\lx@xalignat@col");
   DefMacro!(
     "\\lx@xalignat@col{}",
-    "\\ifmmode\\let\\endalignat\\endalignedat\\alignedat{#1}\\else\
+    "\\ifmmode\\let\\endalignat\\lx@ams@endaligned\\lx@ams@alignedat{#1}\\else\
      \\lx@hidden@bgroup\\@ams@align@bindings\\@@amsalign\
      \\@equationgroup@numbering{numbered=1,postset=1,grouped=1,aligned=1}\
      \\lx@begin@alignment\\expandafter\\lx@ams@collect@body\\fi"
@@ -1624,7 +1633,7 @@ LoadDefinitions!({
   DefMacro!("\\csname xalignat*\\endcsname", "\\lx@xalignatStar@col");
   DefMacro!(
     "\\lx@xalignatStar@col{}",
-    "\\ifmmode\\expandafter\\let\\csname endalignat*\\endcsname\\endalignedat\\alignedat{#1}\\else\
+    "\\ifmmode\\expandafter\\let\\csname endalignat*\\endcsname\\lx@ams@endaligned\\lx@ams@alignedat{#1}\\else\
      \\lx@hidden@bgroup\\@ams@align@bindings\\@@amsalign\
      \\@equationgroup@numbering{numbered=0,postset=1,grouped=1,aligned=1}\
      \\lx@begin@alignment\\expandafter\\lx@ams@collect@body\\fi"
@@ -1639,7 +1648,7 @@ LoadDefinitions!({
   DefMacro!("\\xxalignat", "\\lx@xxalignat@col");
   DefMacro!(
     "\\lx@xxalignat@col{}",
-    "\\ifmmode\\let\\endalignat\\endalignedat\\alignedat{#1}\\else\
+    "\\ifmmode\\let\\endalignat\\lx@ams@endaligned\\lx@ams@alignedat{#1}\\else\
      \\lx@hidden@bgroup\\@ams@align@bindings\\@@amsalign\
      \\@equationgroup@numbering{numbered=1,post=1,grouped=1,aligned=1}\
      \\lx@begin@alignment\\expandafter\\lx@ams@collect@body\\fi"
@@ -1713,14 +1722,14 @@ LoadDefinitions!({
     if let Some(okv) = opt_keyvals {
       if let Some(br) = okv.get_value("before_row")
         && !br.is_empty() {
-          before_row_toks.push(T_CS!("\\text"));
+          before_row_toks.push(T_CS!("\\lx@text"));
           before_row_toks.push(T_BEGIN!());
           before_row_toks.extend_from_slice(&br.unlist_cow());
           before_row_toks.push(T_END!());
         }
       if let Some(ar) = okv.get_value("after_row")
         && !ar.is_empty() {
-          after_row_toks.push(T_CS!("\\text"));
+          after_row_toks.push(T_CS!("\\lx@text"));
           after_row_toks.push(T_BEGIN!());
           after_row_toks.extend_from_slice(&ar.unlist_cow());
           after_row_toks.push(T_END!());
@@ -2174,37 +2183,53 @@ LoadDefinitions!({
   // primitive then `gullet::unread`s the same expansion Perl's DefMacro
   // emits. Intentional DefMacro → DefPrimitive kind divergence
   // (WISDOM #44) forced by the missing Rust parameter type.
-  DefPrimitive!("\\aligned", {
+  def_macro_environment(
+    "aligned",
+    "",
+    "\\lx@ams@aligned",
+    "\\lx@ams@endaligned",
+    true,
+  )?;
+  DefPrimitive!("\\lx@ams@aligned", {
     // Perl: local $LaTeXML::ALIGN_STATE = 1000000; — disable alignment check
     local_align_group_count(1000000);
     let opt = read_mh_optional()?; // [t]/[b]/[c], or a bracket group the formula starts with
     expire_align_group_count();
     unread(ams_start_box(opt, vec![
-      T_CS!("\\lx@hidden@bgroup"), T_CS!("\\@ams@aligned@bindings"),
-      T_CS!("\\@@amsaligned"), T_CS!("\\lx@begin@alignment"),
+      T_CS!("\\lx@hidden@bgroup"),
+      T_CS!("\\@ams@aligned@bindings"),
+      T_CS!("\\@@amsaligned"),
+      T_CS!("\\lx@begin@alignment"),
     ]));
-  }, locked => true);
-  DefMacro!("\\endaligned",
-    "\\lx@hidden@cr{}\\lx@end@alignment\\@end@amsaligned\\lx@hidden@egroup",
-    locked => true);
+  });
+  DefMacro!(
+    "\\lx@ams@endaligned",
+    "\\lx@hidden@cr{}\\lx@end@alignment\\@end@amsaligned\\lx@hidden@egroup"
+  );
   // Perl amsmath.sty.ltxml L625 is `DefMacro('\alignedat{} alignsafeOptional', …, locked=>1)`,
   // ported as a DefPrimitive for the same missing `alignsafeOptional` type as `\aligned` above
   // (WISDOM #44). The read order is amsmath.sty:1518-1524's, not Perl's: `\alignedat` reads its
   // position `[#1]` BEFORE the column count (`\alignedat@a[#1][c]`, `\start@aligned{#1}{#2}`);
   // Perl's `{}` first took the `[` as the count (`[t]{2}` → the text "t]{2}").
-  DefPrimitive!("\\alignedat", {
+  def_macro_environment(
+    "alignedat",
+    "",
+    "\\lx@ams@alignedat",
+    "\\lx@ams@endaligned",
+    true,
+  )?;
+  DefPrimitive!("\\lx@ams@alignedat", {
     local_align_group_count(1000000);
     let opt = read_optional(None)?;
     expire_align_group_count();
     let _nargs = read_arg(ExpansionLevel::Off)?; // consume mandatory {n}
     unread(ams_start_box(opt, vec![
-      T_CS!("\\lx@hidden@bgroup"), T_CS!("\\@ams@aligned@bindings"),
-      T_CS!("\\@@amsaligned"), T_CS!("\\lx@begin@alignment"),
+      T_CS!("\\lx@hidden@bgroup"),
+      T_CS!("\\@ams@aligned@bindings"),
+      T_CS!("\\@@amsaligned"),
+      T_CS!("\\lx@begin@alignment"),
     ]));
-  }, locked => true);
-  DefMacro!("\\endalignedat",
-    "\\lx@hidden@cr{}\\lx@end@alignment\\@end@amsaligned\\lx@hidden@egroup",
-    locked => true);
+  });
   // amsmath.sty:1443-1447: `[t]` is `\vtop`, `[b]` `\vbox`
   DefPrimitive!("\\lx@ams@rows@attach{}", sub[(position)] {
     let vattach = match position.to_string().as_str() {
@@ -2234,8 +2259,13 @@ LoadDefinitions!({
   // both macros so raw TeX or sibling packages can't clobber the
   // subnumbering begin/end markers that the alignment machinery
   // relies on for nested-equation numbering.
-  DefMacro!("\\subequations", "\\lx@equationgroup@subnumbering@begin", locked => true);
-  DefMacro!("\\endsubequations", "\\lx@equationgroup@subnumbering@end", locked => true);
+  def_macro_environment(
+    "subequations",
+    "",
+    "\\lx@equationgroup@subnumbering@begin",
+    "\\lx@equationgroup@subnumbering@end",
+    true,
+  )?;
 
   def_macro_noop("\\DOTSB")?;
   def_macro_noop("\\DOTSI")?;

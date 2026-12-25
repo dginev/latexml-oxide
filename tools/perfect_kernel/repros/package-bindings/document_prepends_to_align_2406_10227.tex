@@ -1,0 +1,15 @@
+% witness: 2406.10227, 2601.18631 (`\preto\align{\small}`), 2004.14852 (`\apptocmd` on the end)
+% oracle:  pdflatex 0 `!`
+% expect:  the texts before and after the numbered rows
+% status:  RED (MAIN1598: one of the two lost) -> GREEN (AUTHORLOCK)
+% guard: the rows below (OXIDIZED_DESIGN_DIVERGENCES #1589)
+% row:     errors 0
+% row:     count 2 `Zed`
+% row:     count 1 `<tag>(2)</tag>`
+\documentclass{article}
+\usepackage{amsmath,etoolbox}
+\preto\align{\hbox{Zed}}
+\apptocmd\endalign{Zed}{}{}
+\begin{document}
+\begin{align} a&=b\\ c&=d \end{align}
+\end{document}

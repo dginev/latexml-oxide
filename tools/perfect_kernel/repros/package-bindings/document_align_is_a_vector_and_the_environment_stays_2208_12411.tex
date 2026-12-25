@@ -1,0 +1,19 @@
+% witness: 2208.12411, 2208.11786 (`\def \align {{\mathbf A}}`)
+% oracle:  pdflatex 0 `!`: the bold A in text and in the display, "(1)" to "(4)"
+% expect:  the vector in text and in a cell; `{align}` after the group
+% status:  RED (MAIN1598: 8 Errors, no text after "First") -> GREEN (AUTHORLOCK)
+% guard: the rows below (OXIDIZED_DESIGN_DIVERGENCES #1589)
+% row:     errors 0
+% row:     has `tex="{\mathbf{A}}v"`
+% row:     count 2 `<equationgroup`
+% row:     count 1 `<tag>(4)</tag>`
+% row:     has `Second.</p>`
+\documentclass{article}
+\usepackage{amsmath}
+\begin{document}
+{\def \align {{\mathbf A}}
+First $\align v$ text.
+\begin{gather} a=\align b\\ c=d \end{gather}}
+\begin{align} a&=b\\ c&=d \end{align}
+Second.
+\end{document}

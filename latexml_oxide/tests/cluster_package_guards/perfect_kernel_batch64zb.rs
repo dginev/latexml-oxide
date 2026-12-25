@@ -107,17 +107,17 @@ fn preamble_gdef_text_is_the_value() {
   );
 }
 
-/// A value use, then a call, in one scope: the call still makes amsmath's `\text` element.
+/// A value use, then a call, in one scope: the call still runs the binding. (`\overline`: `\text` is the document's, calls too, since OXIDIZED_DESIGN_DIVERGENCES #1589.)
 #[test]
 fn value_use_then_call() {
   let xml = convert_clean(
-    "\\documentclass{article}\\usepackage{amsmath}\\begin{document}\n\\def\\text{plain}[\\text] $x\\text{ if }y$\n\\end{document}",
+    "\\documentclass{article}\\usepackage{amsmath}\\begin{document}\n\\def\\overline{plain}[\\overline] $x\\overline{y}y$\n\\end{document}",
   );
   assert_element(
     &xml,
     "p",
     &[],
-    r#"<p xml:id="p1.1">[plain] <Math mode="inline" tex="x\text{ if }y" text="x * [ if ] * y" xml:id="p1.m1"><XMath xml:id="p1.m1.1"><XMApp xml:id="p1.m1.1.1"><XMTok meaning="times" role="MULOP">⁢</XMTok><XMTok font="italic" role="UNKNOWN">x</XMTok><XMText xml:id="p1.m1.1.1.3"> if </XMText><XMTok font="italic" role="UNKNOWN">y</XMTok></XMApp></XMath></Math></p>"#,
+    r#"<p xml:id="p1.1">[plain] <Math mode="inline" tex="x\overline{y}y" text="x * overline@(y) * y" xml:id="p1.m1"><XMath xml:id="p1.m1.1"><XMApp xml:id="p1.m1.1.1"><XMTok meaning="times" role="MULOP">⁢</XMTok><XMTok font="italic" role="UNKNOWN">x</XMTok><XMApp xml:id="p1.m1.1.1.3"><XMTok name="overline" role="OVERACCENT" stretchy="true">¯</XMTok><XMTok font="italic" role="UNKNOWN">y</XMTok></XMApp><XMTok font="italic" role="UNKNOWN">y</XMTok></XMApp></XMath></Math></p>"#,
   );
 }
 
@@ -172,7 +172,7 @@ fn value_forwarder_keeps_braced_calls_with_the_binding() {
 #[test]
 fn override_follows_its_scope() {
   let xml = convert_clean(
-    "\\documentclass{article}\\usepackage{amsmath}\\begin{document}\n\\makeatletter\n{\\def\\text{in}[\\text]}\\ifx\\text\\lx@locked@text BINDING\\else OVERRIDE\\fi\n{\\gdef\\text{out}}[\\text]\\ifx\\text\\lx@locked@text BINDING\\else OVERRIDE\\fi\n\\makeatother\n\\end{document}",
+    "\\documentclass{article}\\usepackage{amsmath}\\begin{document}\n\\makeatletter\n{\\def\\overline{in}[\\overline]}\\ifx\\overline\\lx@locked@overline BINDING\\else OVERRIDE\\fi\n{\\gdef\\overline{out}}[\\overline]\\ifx\\overline\\lx@locked@overline BINDING\\else OVERRIDE\\fi\n\\makeatother\n\\end{document}",
   );
   assert_element(
     &xml,
@@ -182,33 +182,33 @@ fn override_follows_its_scope() {
   );
 }
 
-/// The `\@for` leftover: after the loop `\text` is still the document's (latex.ltx's `\@forloop` leaves it `\@nil`),
-/// and a later `$\text{b}$` still calls amsmath's `\text`.
+/// The `\@for` leftover: after the loop `\overline` is still the document's (latex.ltx's `\@forloop` leaves it `\@nil`),
+/// and a later `$\overline{b}$` still calls the binding.
 #[test]
 fn atfor_leftover_then_call() {
   let xml = convert_clean(
-    "\\documentclass{article}\\usepackage{amsmath}\\begin{document}\n\\makeatletter\\@for\\text:=alpha,beta\\do{[\\text]}\\makeatother\n$a\\text{b}$\n\\end{document}",
+    "\\documentclass{article}\\usepackage{amsmath}\\begin{document}\n\\makeatletter\\@for\\overline:=alpha,beta\\do{[\\overline]}\\makeatother\n$a\\overline{b}$\n\\end{document}",
   );
   assert_element(
     &xml,
     "p",
     &[],
-    r#"<p xml:id="p1.1">[alpha][beta]<Math mode="inline" tex="a\text{b}" text="a * [b]" xml:id="p1.m1"><XMath xml:id="p1.m1.1"><XMApp xml:id="p1.m1.1.1"><XMTok meaning="times" role="MULOP">⁢</XMTok><XMTok font="italic" role="UNKNOWN">a</XMTok><XMText xml:id="p1.m1.1.1.3">b</XMText></XMApp></XMath></Math></p>"#,
+    r#"<p xml:id="p1.1">[alpha][beta]<Math mode="inline" tex="a\overline{b}" text="a * overline@(b)" xml:id="p1.m1"><XMath xml:id="p1.m1.1"><XMApp xml:id="p1.m1.1.1"><XMTok meaning="times" role="MULOP">⁢</XMTok><XMTok font="italic" role="UNKNOWN">a</XMTok><XMApp xml:id="p1.m1.1.1.3"><XMTok name="overline" role="OVERACCENT" stretchy="true">¯</XMTok><XMTok font="italic" role="UNKNOWN">b</XMTok></XMApp></XMApp></XMath></Math></p>"#,
   );
 }
 
-/// An `\edef` capture of a call keeps the binding (`\lx@locked@text`, global) past the override's group, and its
-/// `tex` names `\text`.
+/// An `\edef` capture of a call keeps the binding (`\lx@locked@overline`, global) past the override's group, and its
+/// `tex` names `\overline`.
 #[test]
 fn edef_capture_of_a_call_outlives_the_group() {
   let xml = convert_clean(
-    "\\documentclass{article}\\usepackage{amsmath}\\begin{document}\n{\\def\\text{v}\\xdef\\mycap{\\text{x}}}$a\\mycap b$\n\\end{document}",
+    "\\documentclass{article}\\usepackage{amsmath}\\begin{document}\n{\\def\\overline{v}\\xdef\\mycap{\\overline{x}}}$a\\mycap b$\n\\end{document}",
   );
   assert_element(
     &xml,
     "Math",
     &[],
-    r#"<Math mode="inline" tex="a\text{x}b" text="a * [x] * b" xml:id="p1.m1"><XMath xml:id="p1.m1.1"><XMApp xml:id="p1.m1.1.1"><XMTok meaning="times" role="MULOP">⁢</XMTok><XMTok font="italic" role="UNKNOWN">a</XMTok><XMText xml:id="p1.m1.1.1.3">x</XMText><XMTok font="italic" role="UNKNOWN">b</XMTok></XMApp></XMath></Math>"#,
+    r#"<Math mode="inline" tex="a\overline{x}b" text="a * overline@(x) * b" xml:id="p1.m1"><XMath xml:id="p1.m1.1"><XMApp xml:id="p1.m1.1.1"><XMTok meaning="times" role="MULOP">⁢</XMTok><XMTok font="italic" role="UNKNOWN">a</XMTok><XMApp xml:id="p1.m1.1.1.3"><XMTok name="overline" role="OVERACCENT" stretchy="true">¯</XMTok><XMTok font="italic" role="UNKNOWN">x</XMTok></XMApp><XMTok font="italic" role="UNKNOWN">b</XMTok></XMApp></XMath></Math>"#,
   );
 }
 
@@ -230,11 +230,14 @@ fn package_redefinition_stays_refused() {
 #[test]
 fn one_lock_info_per_cs() {
   let (log, xml) = convert_clean_log(
-    "\\documentclass{article}\\usepackage{amsmath}\\begin{document}\n\\makeatletter\\@for\\text:=a,b,c\\do{[\\text]}\\makeatother\n\\end{document}",
+    "\\documentclass{article}\\usepackage{amsmath}\\begin{document}\n\\makeatletter\\@for\\overline:=a,b,c\\do{[\\overline]}\\makeatother\n\\end{document}",
   );
   assert_element(&xml, "p", &[], r#"<p xml:id="p1.1">[a][b][c]</p>"#);
-  assert_eq!(log.matches("Info:lock:\\text").count(), 1, "{log}");
-  assert!(!log.contains("Ignoring redefinition of \\text"), "{log}");
+  assert_eq!(log.matches("Info:lock:\\overline").count(), 1, "{log}");
+  assert!(
+    !log.contains("Ignoring redefinition of \\overline"),
+    "{log}"
+  );
 }
 
 /// The derived class of every locked name under a common preamble (`state::owns_calls`, from each binding's own
@@ -325,12 +328,19 @@ fn locked_names_derived_classes() {
     r"\aligned",
     r"\alignedat",
     r"\alloc@",
+    r"\begin{align*}",
+    r"\begin{alignedat}",
+    r"\begin{aligned}",
+    r"\begin{align}",
     r"\begin{description}",
     r"\begin{displaymath}",
     r"\begin{enumerate}",
+    r"\begin{eqnarray*}",
+    r"\begin{eqnarray}",
     r"\begin{equation*}",
     r"\begin{equation}",
     r"\begin{itemize}",
+    r"\begin{subequations}",
     r"\bfdefault",
     r"\bibitem",
     r"\def",
@@ -354,12 +364,19 @@ fn locked_names_derived_classes() {
     r"\endsubequations",
     r"\endtabular",
     r"\endthebibliography",
+    r"\end{align*}",
+    r"\end{alignedat}",
+    r"\end{aligned}",
+    r"\end{align}",
     r"\end{description}",
     r"\end{displaymath}",
     r"\end{enumerate}",
+    r"\end{eqnarray*}",
+    r"\end{eqnarray}",
     r"\end{equation*}",
     r"\end{equation}",
     r"\end{itemize}",
+    r"\end{subequations}",
     r"\enumerate",
     r"\eqnarray",
     r"\eqnarray*",
@@ -445,26 +462,30 @@ fn redefined_abstract_keeps_its_element() {
 #[test]
 fn robust_and_ltcmd_values_take_uses_without_an_argument() {
   for (name, preamble) in [
-    ("b2", "\\DeclareRobustCommand\\text{V}"),
-    ("b6", "\\RenewDocumentCommand\\text{}{V}"),
+    ("b2", "\\DeclareRobustCommand\\overline{V}"),
+    ("b6", "\\RenewDocumentCommand\\overline{}{V}"),
     (
       "b12",
-      "\\DeclareRobustCommand\\text[1]{X#1}\n\\DeclareRobustCommand\\text{V}",
+      "\\DeclareRobustCommand\\overline[1]{X#1}\n\\DeclareRobustCommand\\overline{V}",
     ),
     (
       "b11",
-      "\\RenewDocumentCommand\\text{m}{X#1}\n\\RenewDocumentCommand\\text{}{V}",
+      "\\RenewDocumentCommand\\overline{m}{X#1}\n\\RenewDocumentCommand\\overline{}{V}",
     ),
   ] {
     let (log, xml) = convert_clean_log(&format!(
-      "\\documentclass{{article}}\\usepackage{{amsmath}}\n{preamble}\n\\begin{{document}}\n[\\text] $a\\text{{c}}b$\n\\end{{document}}"
+      "\\documentclass{{article}}\\usepackage{{amsmath}}\n{preamble}\n\\begin{{document}}\n[\\overline] $a\\overline{{c}}b$\n\\end{{document}}"
     ));
-    assert_eq!(log.matches("Info:lock:\\text").count(), 1, "{name}: {log}");
+    assert_eq!(
+      log.matches("Info:lock:\\overline").count(),
+      1,
+      "{name}: {log}"
+    );
     assert_element(
       &xml,
       "p",
       &[],
-      r#"<p xml:id="p1.1">[V] <Math mode="inline" tex="a\text{c}b" text="a * [c] * b" xml:id="p1.m1"><XMath xml:id="p1.m1.1"><XMApp xml:id="p1.m1.1.1"><XMTok meaning="times" role="MULOP">⁢</XMTok><XMTok font="italic" role="UNKNOWN">a</XMTok><XMText xml:id="p1.m1.1.1.3">c</XMText><XMTok font="italic" role="UNKNOWN">b</XMTok></XMApp></XMath></Math></p>"#,
+      r#"<p xml:id="p1.1">[V] <Math mode="inline" tex="a\overline{c}b" text="a * overline@(c) * b" xml:id="p1.m1"><XMath xml:id="p1.m1.1"><XMApp xml:id="p1.m1.1.1"><XMTok meaning="times" role="MULOP">⁢</XMTok><XMTok font="italic" role="UNKNOWN">a</XMTok><XMApp xml:id="p1.m1.1.1.3"><XMTok name="overline" role="OVERACCENT" stretchy="true">¯</XMTok><XMTok font="italic" role="UNKNOWN">c</XMTok></XMApp><XMTok font="italic" role="UNKNOWN">b</XMTok></XMApp></XMath></Math></p>"#,
     );
   }
 }

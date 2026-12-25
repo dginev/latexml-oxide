@@ -1,0 +1,17 @@
+% witness: 2208.13617 (`\newcommand{\align}[1]{\begin{align*}#1\end{align*}}`)
+% oracle:  pdflatex 0 `!`
+% expect:  the unnumbered display of the argument
+% status:  RED (MAIN1598: 4 Errors) -> GREEN (AUTHORLOCK)
+% guard: the rows below (OXIDIZED_DESIGN_DIVERGENCES #1589)
+% row:     errors 0
+% row:     count 1 `<equationgroup`
+% row:     count 0 `<tag>(`
+% row:     has `Second.</p>`
+\documentclass{article}
+\usepackage{amsmath}
+\renewcommand{\align}[1]{\begin{align*} #1 \end{align*}}
+\begin{document}
+First.
+\align{a&=b\\ c&=d}
+Second.
+\end{document}

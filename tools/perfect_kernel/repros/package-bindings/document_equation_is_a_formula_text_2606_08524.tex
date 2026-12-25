@@ -1,0 +1,14 @@
+% witness: 2606.08524 (`\def\equation{(1 - 2*pi^2*x^2)*exp(-pi^2*x^2)}` for a curve)
+% oracle:  pdflatex 0 `!`: "x=y (1)", "Curve 1-2x.", "z=w (2)"
+% expect:  the text, and `\begin{equation}` ours around it
+% status:  RED (MAIN1598: 2 Errors) -> GREEN (AUTHORLOCK)
+% guard: the rows below (OXIDIZED_DESIGN_DIVERGENCES #1589)
+% row:     errors 0
+% row:     has `Curve 1-2x.`
+% row:     count 1 `<tag>(2)</tag>`
+\documentclass{article}
+\begin{document}
+\begin{equation} x=y \end{equation}
+{\def\equation{1-2x}\edef\curve{Curve \equation.}\curve}
+\begin{equation} z=w \end{equation}
+\end{document}

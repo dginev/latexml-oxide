@@ -23,7 +23,8 @@ pub fn define_amstext_text() -> Result<()> {
   // so an `\edef`, `\protected@edef` or `\typeout` keeps `\text`, not `\lx@text`; not `robust`, whose inner `\text␣` a
   // document's `\DeclareRobustCommand\text{V}` replaces under the lock (OXIDIZED_DESIGN #1104). Guards
   // `perfect_kernel_batchregfixk::{text_without_braces_before_a_cell_end, text_survives_an_edef}`.
-  DefMacro!("\\text{}", "\\lx@text{#1}", protected => true, locked => true);
+  DefMacro!("\\text{}", "\\lx@text{#1}", protected => true);
+  lock_against_files("\\text");
   define_text_constructor()
 }
 

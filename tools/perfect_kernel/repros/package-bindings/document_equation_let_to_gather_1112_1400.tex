@@ -1,0 +1,15 @@
+% witness: 1112.1400, 1311.7629, 2606.06816 (`\let\equation\gather`)
+% oracle:  pdflatex 0 `!`: rows (1), (2)
+% expect:  an equation group of two numbered rows
+% status:  RED (MAIN1598: one equation, the second number lost) -> GREEN (AUTHORLOCK)
+% guard: the rows below (OXIDIZED_DESIGN_DIVERGENCES #1589)
+% row:     errors 0
+% row:     count 1 `<equationgroup`
+% row:     count 1 `<tag>(2)</tag>`
+\documentclass{article}
+\usepackage{amsmath}
+\let\equation\gather
+\let\endequation\endgather
+\begin{document}
+\begin{equation} x=y\\ z=w \end{equation}
+\end{document}

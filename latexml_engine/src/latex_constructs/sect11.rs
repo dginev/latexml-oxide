@@ -224,12 +224,13 @@ pub(crate) fn load() -> Result<()> {
   // binding's route prefers a shipped `.bbl` and otherwise runs the `.bib`
   // session, which is what every such wrapper means; bindings outrank raw
   // (OXIDIZED_DESIGN_DIVERGENCES #236). A wrapper that extends the original
-  // is refused with an Info, as `\thebibliography`'s is.
+  // is refused with an Info, as `\thebibliography`'s is. The document's own
+  // definition holds (OXIDIZED_DESIGN_DIVERGENCES #1589).
   DefMacro!(
     "\\bibliography Semiverbatim",
-    r#"\lx@bibliography@ends@frontmatter\lx@ifusebbl{#1}{\input{\jobname.bbl}}{\lx@bibliography{#1}}"#,
-    locked => true
+    r#"\lx@bibliography@ends@frontmatter\lx@ifusebbl{#1}{\input{\jobname.bbl}}{\lx@bibliography{#1}}"#
   );
+  lock_against_files("\\bibliography");
 
   DefMacro!("\\lx@ifusebbl{}{}{}", sub[(bib_files_tks, bbl_clause, bib_clause)] {
     // Every `\bibliography` call is counted, for a package that asks whether one followed its own: bibentry's
@@ -1311,7 +1312,7 @@ pub(crate) fn load() -> Result<()> {
   Let!("\\@iinput", "\\ltx@input");
   DefMacro!(
     "\\@input{}",
-    "\\IfFileExists{#1}{\\@@input\\@filef@und}{\\typeout{No file #1.}}"
+    "\\IfFileExists{#1}{\\@@input\\@filef@und}{\\lx@bibtex@output{#1}{\\typeout{No file #1.}}}"
   );
   // Perl's `\@input@` (pool:4230) with `\typeout{No file #1.}` in the
   // missing-file branch; `\lx@makeindex@output` (latex_constructs_rust_only)
@@ -1319,8 +1320,24 @@ pub(crate) fn load() -> Result<()> {
   // that `\typeout` for any other file. OXIDIZED_DESIGN_DIVERGENCES #318.
   DefMacro!(
     "\\@input@{}",
-    "\\InputIfFileExists{#1}{}{\\lx@makeindex@output{#1}}"
+    "\\InputIfFileExists{#1}{}{\\lx@bibtex@output{#1}{\\lx@makeindex@output{#1}}}"
   );
+  // latex.ltx's `\bibliography` writes `\bibdata` to the `.aux` and reads the `.bbl` BibTeX makes of it: a missing
+  // `\jobname.bbl` is our own list of that data, for any copy of `\bibliography` (OXIDIZED_DESIGN_DIVERGENCES #1589).
+  DefMacro!("\\lx@bibtex@output{}{}", sub[(file, missing)] {
+    let requested = ::latexml_core::gullet::expand_as_csname_text(file)?.to_string();
+    let jobname = Expand!(T_CS!("\\jobname")).to_string();
+    let data = (requested == s!("{jobname}.bbl")).then(|| written_bibdata(&jobname)).flatten();
+    let Some(data) = data else {
+      return Ok(missing);
+    };
+    let data = Tokens::new(ExplodeText!(&data));
+    let mut list = vec![T_CS!("\\lx@bibliography"), T_BEGIN!()];
+    list.extend(data.clone().unlist());
+    list.push(T_END!());
+    let list = Invocation!(T_CS!("\\lx@ifusebbl"), vec![data, Tokens!(), Tokens::new(list)]);
+    Ok(Tokens!(T_CS!("\\lx@bibliography@ends@frontmatter"), list))
+  });
 
   DefMacro!("\\quote@name{}", "\"\\quote@@name#1\\@gobble\"\"");
   // latex.ltx:9665 `\def\quote@@name#1"{#1\quote@@name}`: the argument is delimited by the `"`, so the loop drops
@@ -3620,6 +3637,13 @@ pub fn read_back_aux_text(text: &str) -> Result<()> {
     }
   }
   Ok(())
+}
+
+/// The files of the `\bibdata{<files>}` that a document's own code wrote to its `.aux` file.
+fn written_bibdata(jobname: &str) -> Option<String> {
+  let aux = vfs_read(&s!("{jobname}.aux"))?;
+  let (_, rest) = aux.rsplit_once("\\bibdata")?;
+  brace_groups(rest).next().map(ToString::to_string)
 }
 
 /// The balanced `{…}` groups at the start of `text`, their contents without the outer braces; a `\{` or `\}` does not

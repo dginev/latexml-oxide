@@ -2154,7 +2154,7 @@ pub fn def_environment(
   // enclosing group meeting it ends the environment by its `\endX` first
   // (stomach.rs `close_environment_frame`): the binding's own, under a private name, since a document's `\endX`
   // (`\def\endremark{\vspace{1ex}}` beside a wrapped `\remark`, 1907.13475) closes nothing.
-  let bare_frame_end = T_CS!(s!("\\lx@env@bare@end@{}", &name));
+  let bare_frame_end = super::macro_environment::environment_end(&name);
   let bare_end_alias = bare_frame_end;
   let bare_frame_shown_end = T_CS!(s!("\\end{}", &name));
   // (and any bare start as the document knows it, `\X`, whatever name the start was reached by)
@@ -2283,16 +2283,15 @@ pub fn def_environment(
   };
   install_definition(Rc::new(end_name_constructor), options.scope);
   let_i(&bare_end_alias, &end_cs, options.scope);
+  let start_cs = T_CS!(s!("\\{}", &name));
+  let_i(
+    &super::macro_environment::environment_start(&name),
+    &start_cs,
+    options.scope,
+  );
 
   if options.locked {
-    assign_value(
-      &s!("\\begin{{{}}}:locked", &name),
-      true,
-      Some(Scope::Global),
-    );
-    assign_value(&s!("\\end{{{}}}:locked", &name), true, Some(Scope::Global));
-    assign_value(&s!("\\{}:locked", &name), true, Some(Scope::Global));
-    assign_value(&s!("\\end{}:locked", &name), true, Some(Scope::Global));
+    super::macro_environment::lock_environment(&name);
   }
 }
 

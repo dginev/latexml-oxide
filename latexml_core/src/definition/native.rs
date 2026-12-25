@@ -5,7 +5,7 @@ use std::{collections::VecDeque, rc::Rc};
 
 use rustc_hash::FxHashSet;
 
-use super::{Definition, ExpansionBody, expandable::Expandable};
+use super::{Definition, ExpansionBody, expandable::Expandable, origin::DefinitionOrigin};
 use crate::{
   common::{arena::SymStr, error::Result, store::Stored},
   gullet,
@@ -19,7 +19,7 @@ use crate::{
 const RUNS_LIMIT: usize = 256;
 
 /// Does the macro `cs` run a command `native` accepts, itself or through the macros of its body that `through` accepts?
-/// `\begin{X}` runs `\X`, `\end{X}` runs `\endX`.
+/// `\begin{X}` runs `\X`, `\end{X}` runs `\endX`, but where the environment has a `\begin{X}`, `\end{X}` of its own.
 pub fn runs(
   cs: &Token,
   through: impl Fn(&Expandable) -> bool,
@@ -39,10 +39,10 @@ pub fn runs(
     };
     let body = body.unlist_ref();
     for (i, t) in body.iter().enumerate() {
-      if !t.get_catcode().is_active_or_cs() {
+      if !t.is_active_or_cs() {
         continue;
       }
-      let t = &environment_command(t, &body[i + 1..]).unwrap_or(*t);
+      let t = &named_command(t, &body[i + 1..]).unwrap_or(*t);
       if native(t) {
         return true;
       }
@@ -54,43 +54,104 @@ pub fn runs(
   false
 }
 
-/// The command `\begin{X}` or `\end{X}` runs, `cs` the first token and `rest` what follows it.
-fn environment_command(cs: &Token, rest: &[Token]) -> Option<Token> {
-  let prefix = if cs.defined_as(&T_CS!("\\begin")) {
-    "\\"
-  } else if cs.defined_as(&T_CS!("\\end")) {
-    "\\end"
-  } else {
-    return None;
-  };
-  let (open, rest) = rest.split_first()?;
-  let close = rest.iter().position(|t| t.get_catcode() == Catcode::END)?;
-  let name = &rest[..close];
-  if open.get_catcode() != Catcode::BEGIN || name.iter().any(|t| t.get_catcode().is_active_or_cs())
-  {
+/// The command that `cs`, with what follows it, names by text: `\begin{X}` and `\end{X}`, `\csname X\endcsname` (a saved
+/// `\csname oldalign*\endcsname`; environ.sty's `\csname env@X@process\endcsname`), and the `\X` of a
+/// `\NewDocumentEnvironment`, whose code is `\environment X code` (latex.ltx:1990-1995, :2092-2103).
+fn named_command(cs: &Token, rest: &[Token]) -> Option<Token> {
+  if cs.defined_as(&T_CS!("\\csname")) {
+    let end = rest
+      .iter()
+      .position(|t| t.defined_as(&T_CS!("\\endcsname")))?;
+    return Some(T_CS!(format!("\\{}", text_of(&rest[..end])?)));
+  }
+  if names_its_argument(cs) {
+    return Some(T_CS!(format!("\\{}", text_of(braced(rest)?.0)?)));
+  }
+  let is_begin = cs.defined_as(&T_CS!("\\begin"));
+  let is_document_environment = cs.defined_as(&T_CS!("\\__cmd_start_env:nnnnn"));
+  if !is_begin && !is_document_environment && !cs.defined_as(&T_CS!("\\end")) {
     return None;
   }
-  let name: String = name.iter().map(Token::to_string).collect();
-  Some(T_CS!(format!("{prefix}{name}")))
+  let (first, rest) = braced(rest)?;
+  if is_document_environment {
+    let name = text_of(braced(rest)?.0)?;
+    return Some(T_CS!(format!("\\environment {name} code")));
+  }
+  let name = text_of(first)?;
+  let (own, bare) = if is_begin {
+    (format!("\\begin{{{name}}}"), format!("\\{name}"))
+  } else {
+    (format!("\\end{{{name}}}"), format!("\\end{name}"))
+  };
+  let own = T_CS!(own);
+  Some(if has_meaning(&own) { own } else { T_CS!(bare) })
+}
+
+/// Is `cs` a macro that runs `\csname #1\endcsname`: `\@nameuse` (latex.ltx), etoolbox's `\csuse` (etoolbox.sty:923-926),
+/// which asks `\ifcsname` first?
+fn names_its_argument(cs: &Token) -> bool {
+  let Some(Stored::Expandable(defn)) = lookup_meaning(cs) else {
+    return false;
+  };
+  let Some(ExpansionBody::Tokens(body)) = defn.get_expansion() else {
+    return false;
+  };
+  let is = |t: &Token, cs: &str| t.defined_as(&T_CS!(cs));
+  let body = body.unlist_ref();
+  if !matches!(body.first(), Some(t) if is(t, "\\csname") || is(t, "\\ifcsname")) {
+    return false;
+  }
+  let body: Vec<_> = body.iter().filter(|t| !is(t, "\\expandafter")).collect();
+  body.windows(3).any(|part| {
+    is(part[0], "\\csname") && part[1].get_catcode() == Catcode::ARG && is(part[2], "\\endcsname")
+  })
+}
+
+/// The braced argument `tokens` begin with, and what follows it.
+fn braced(tokens: &[Token]) -> Option<(&[Token], &[Token])> {
+  let mut depth = 0;
+  let end = tokens.iter().position(|t| {
+    depth += t.group_step();
+    depth <= 0
+  })?;
+  (end > 0).then(|| (&tokens[1..end], &tokens[end + 1..]))
+}
+
+/// The text of `tokens` where they are characters only.
+fn text_of(tokens: &[Token]) -> Option<String> {
+  (!tokens.iter().any(|t| t.is_active_or_cs()))
+    .then(|| tokens.iter().map(Token::to_string).collect())
 }
 
 /// Is `cs` a macro of the document's or of a raw file that adds to a native command, running it still (one of the names
 /// `own`, or a copy of one)? Such a macro runs as in TeX; one that writes the command again with TeX's own boxes would
-/// lose the native markup.
-pub fn adds_to_native(cs: &Token, own: &[&Token]) -> bool {
+/// lose the native markup. `itself` is what runs `cs` again (`\begin{X}` for `\X`): no copy of what `cs` was.
+pub fn adds_to_native(cs: &Token, own: &[Token], itself: Option<Token>) -> bool {
   runs(
     cs,
     |defn| !defn.origin.is_latexml_owned(),
     |t| {
-      own.contains(&t) && t != cs
-        || with_meaning(t, |meaning| match meaning {
-          Some(Stored::Constructor(c)) => c.origin.is_latexml_owned() && own.contains(&&c.cs),
-          Some(Stored::Primitive(p)) => p.origin.is_latexml_owned() && own.contains(&&p.cs),
-          Some(Stored::Expandable(e)) => e.origin.is_latexml_owned() && own.contains(&&e.cs),
-          _ => false,
-        })
+      t != cs
+        && Some(*t) != itself
+        && (own.contains(t) || own_name(t).is_some_and(|name| own.contains(&name)))
     },
   )
+}
+
+/// The name LaTeXML's own command has that `token` means, itself or a copy of it.
+pub fn own_name(token: &Token) -> Option<Token> {
+  let (name, origin) = command_meant(token)?;
+  origin.is_latexml_owned().then_some(name)
+}
+
+/// The command that `token` means, itself or a copy of it (`\let`): the name it was defined under, and by whom.
+pub fn command_meant(token: &Token) -> Option<(Token, DefinitionOrigin)> {
+  with_meaning(token, |meaning| match meaning {
+    Some(Stored::Constructor(c)) => Some((c.cs, c.origin)),
+    Some(Stored::Primitive(p)) => Some((p.cs, p.origin)),
+    Some(Stored::Expandable(e)) => Some((e.cs, e.origin)),
+    _ => None,
+  })
 }
 
 /// The name expl3 keeps TeX's own primitive `name` under, `\tex_<name>:D` (expl3-code.tex:278-1339: `\/`, `\-` and `\ `

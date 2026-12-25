@@ -1,0 +1,11 @@
+% mechanism: the document's own `\def\bibliography#1{…}` is used (`\def\bibliography#1{\putbib[#1]}` in a bibunit)
+% oracle:  pdflatex 0 `!`: "Mine: refs."
+% expect:  as pdflatex
+% status:  RED (MAIN1598: nothing printed) -> GREEN (AUTHORLOCK)
+% guard: the rows below (OXIDIZED_DESIGN_DIVERGENCES #1589)
+% row:     errors 0
+% row:     count 1 `Mine: refs.`
+\documentclass{article}
+\begin{document}
+{\def\bibliography#1{Mine: #1.}\bibliography{refs}}
+\end{document}

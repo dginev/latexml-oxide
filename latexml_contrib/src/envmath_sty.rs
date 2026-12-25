@@ -28,18 +28,21 @@ LoadDefinitions!({
     "envmath.sty",
     "envmath.sty is minimally stubbed — extended math envs map to their amsmath equivalents."
   );
-  // Top-level env aliases. Use Let! to bind both `\Foo` and
-  // `\endFoo` indirectly via the macro-expansion text.
-  DefMacro!("\\Equation", "\\begin{equation}");
-  DefMacro!("\\endEquation", "\\end{equation}");
+  // Ours by their own `\begin{X}` control sequence: the document's `\equation` may run one of these (2512.16480's shape).
+  DefMacro!(T_CS!("\\Equation"), None, T_CS!("\\begin{equation}"));
+  DefMacro!(T_CS!("\\endEquation"), None, T_CS!("\\end{equation}"));
   DefMacro!("\\MultiLine", "\\begin{multline*}");
   DefMacro!("\\endMultiLine", "\\end{multline*}");
-  DefMacro!("\\EQNarray", "\\begin{eqnarray}");
-  DefMacro!("\\endEQNarray", "\\end{eqnarray}");
-  DefMacro!("\\System", "\\begin{align*}");
-  DefMacro!("\\endSystem", "\\end{align*}");
-  DefMacro!("\\EqSystem []", "\\begin{align*}");
-  DefMacro!("\\endEqSystem", "\\end{align*}");
+  DefMacro!(T_CS!("\\EQNarray"), None, T_CS!("\\begin{eqnarray}"));
+  DefMacro!(T_CS!("\\endEQNarray"), None, T_CS!("\\end{eqnarray}"));
+  DefMacro!(T_CS!("\\System"), None, T_CS!("\\begin{align*}"));
+  DefMacro!(T_CS!("\\endSystem"), None, T_CS!("\\end{align*}"));
+  DefMacro!(
+    T_CS!("\\EqSystem"),
+    parse_parameters("[]", &T_CS!("\\EqSystem"), true)?,
+    T_CS!("\\begin{align*}")
+  );
+  DefMacro!(T_CS!("\\endEqSystem"), None, T_CS!("\\end{align*}"));
   DefMacro!("\\Cases", "\\begin{cases}");
   DefMacro!("\\endCases", "\\end{cases}");
   // envmath's internal hooks — accept and ignore args.

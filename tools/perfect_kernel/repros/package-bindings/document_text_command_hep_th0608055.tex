@@ -1,0 +1,17 @@
+% witness: hep-th0608055 (`\renewcommand{\text}[1]{#1}`, uses `\text{k_3}`)
+% oracle:  pdflatex 0 `!`
+% expect:  the subscript, in a formula and in `{align}`
+% status:  RED (MAIN1598: 2 Errors) -> GREEN (AUTHORLOCK)
+% guard: the rows below (OXIDIZED_DESIGN_DIVERGENCES #1589)
+% row:     errors 0
+% row:     has `k_{3}`
+% row:     has `and so`
+% row:     has `Second.</p>`
+\documentclass{article}
+\usepackage{amsmath}
+\renewcommand{\text}[1]{#1}
+\begin{document}
+First $\frac{2}{3 \text{k_3}}$.
+\begin{align} c&=d \intertext{and so} e&=\text{k_3} \end{align}
+Second.
+\end{document}
