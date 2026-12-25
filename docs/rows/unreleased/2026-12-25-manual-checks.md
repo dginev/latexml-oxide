@@ -33,6 +33,9 @@ v0.8.2:
     (sect09.rs `open_caption_float`); the list `VERBATIM_BODY_ENVS` goes. Such a caption is also 5pt short in a
     measured box. Try the plan on real papers first (`\captionof` is in 1.8 % of papers); 3
   - HEADOVERLINE — [layout] 2602.08274 draws a heading over the line above it in Chrome; cause not known; 1
+  - FINITEREPEAT — [engine] a picture with thousands of identical path lines (matplotlib, tikzDevice) ends in "Infinite
+    digestion loop" (2212.12207, 2412.12807, 2110.10556, 2610.13704): the guard sees equal tokens and not that each comes
+    from a later line, as the macro guard does (OD #538). It touches a safety fuse: needs a ruling; 2
 
 LONG_TAIL:
 
