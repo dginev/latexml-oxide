@@ -1,0 +1,20 @@
+% witness: synthetic (neighbour of natbib_alias_of_several_keys)
+% oracle:  pdflatex 0 errors, one natbib Warning "Alias undefined for citation `b'": "X Paper I; (alias?) W." (natbib.sty:606-609)
+% engines: rust before = 2 Errors: `\al@a,b` and `\al@b` undefined
+% expect:  0 errors, natbib's Warning per use, "(alias?)" where the alias is missing
+% status:  GREEN
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     warnings 2
+% row:     count 1 `Paper I<`
+% row:     count 2 `(alias?)`
+\documentclass{article}
+\usepackage{natbib}
+\defcitealias{a}{Paper I}
+\begin{document}
+X \citetalias{a,b} Y \citetalias{b} W.
+\begin{thebibliography}{2}
+\bibitem[A(2001)]{a} One.
+\bibitem[B(2002)]{b} Two.
+\end{thebibliography}
+\end{document}

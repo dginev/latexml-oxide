@@ -1,0 +1,28 @@
+% The endless form of floatrow_float_end_resets_its_skips: `\let\oldskip\FBaskip` a second time, after a float that TeX
+% ends with `\gdef\FBaskip{\z@}` (floatrow.sty:344); with a value that lasted, `\oldskip` means itself.
+% witness: 2210.01917
+% oracle:  pdflatex 0 errors: the table "Cell" with the caption "Cap text."
+% status:  GREEN
+% row:     errors 0
+% row:     has `Cap text.`
+% row:     has `Last words.`
+\documentclass{article}
+\usepackage{floatrow}
+\newfloatcommand{capbtabbox}{table}[][\FBwidth]
+\begin{document}
+\let\oldskip\FBaskip
+\renewcommand\FBaskip{-2em}
+\begin{figure}[t]First.\end{figure}
+\renewcommand\FBaskip{\oldskip}
+\begin{figure}[t]Second.\end{figure}
+\let\oldskip\FBaskip
+\renewcommand\FBaskip{-2em}
+\begin{figure}[t]Third.\end{figure}
+\renewcommand\FBaskip{\oldskip}
+\begin{figure}[t]
+\begin{floatrow}
+\capbtabbox{Cell}{\caption{Cap text.}}
+\end{floatrow}
+\end{figure}
+Last words.
+\end{document}

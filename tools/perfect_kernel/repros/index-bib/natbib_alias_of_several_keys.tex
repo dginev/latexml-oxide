@@ -1,0 +1,22 @@
+% witness: 1304.5435 (`\citepalias{ber09,ber10}`), 0909.5218 (19 Errors), 1907.05735, 2208.06495, 0812.1323
+% oracle:  pdflatex 0 errors: "X Paper I; Paper II Y Paper I Z (Paper II; Paper I) W." (natbib.sty:606 `\NAT@alias`, run once per key by
+%          `\@citex`'s loop, :442, :556)
+% engines: rust before = 2 `Error:undefined:\al@a,b`, the alias text lost; Perl the same 2 (natbib.sty.ltxml:332-360; KNOWN_PERL_ERRORS #1656)
+% expect:  each key's alias, each linked to its entry; the space after a comma is no part of the key
+% status:  GREEN
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     count 3 `<bibrefphrase>Paper I</bibrefphrase>`
+% row:     count 2 `<bibrefphrase>Paper II</bibrefphrase>`
+% row:     lacks `<ERROR`
+\documentclass{article}
+\usepackage{natbib}
+\defcitealias{a}{Paper I}\defcitealias{b}{Paper II}
+\begin{document}
+X \citetalias{a,b} Y \citetalias{a} Z \citepalias{b, a} W.
+\begin{thebibliography}{2}
+\bibitem[A(2001)]{a} One.
+\bibitem[B(2002)]{b} Two.
+\end{thebibliography}
+\end{document}

@@ -1,0 +1,24 @@
+% mechanism: an old form without a brace and without its `\end…` is Plain TeX's: its argument is the next token. Opened as the
+%   environment it took in the rest of the document. An `\endmatrix` in an author's macro still ends AMS-TeX's form.
+%   Seven calls, one Error each; `\pmatrix\full` and `\matrix \frac{a}{b}` err twice more, as in TeX.
+% witness: synthetic
+% oracle:  pdflatex (TL 2025) "Old form" for each call, every entry and `After.` printed
+% status:  GREEN
+% preload: ar5iv.sty
+% row:     errors 11
+% row:     has `After.`
+% row:     lacks `drops its last cell`
+% row:     warnings 0
+% row:     count 3 `Array[[a, b], [c, d]]`
+% row:     has `Array[[e, f], [g, h]]`
+\documentclass{article}
+\usepackage{amsmath}
+\newcommand\full{{a&b\cr c&d}}
+\newcommand\mat{\left(\matrix}
+\newcommand\emat{\endmatrix\right)}
+\begin{document}
+$\pmatrix z$ and $\pmatrix\full$, $\left(\matrix \frac{a}{b}\right)$, $\mat a&b\\ c&d\emat$,
+$\pmatrix {a}&b\\ c&d\endpmatrix$, $\matrix \matrix e&f\\ g&h\endmatrix & u\\ v&w\endmatrix$.
+
+After.
+\end{document}

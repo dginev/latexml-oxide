@@ -1,0 +1,20 @@
+% witness: 2312.00399 (`\overlinesegment`)
+% oracle:  pdflatex (TL 2025): 0 `!`; fdsymbol.sty declares the brackets and braces over and under a base
+% status:  GREEN
+% row:     lacks `ltx_ERROR`
+% row:     has `text="overlinesegment@(a * b)"`
+% row:     has `text="undergroup@(a * b)"`
+% row:     has `text="overleftharpoon@(a * b)"`
+% row:     has `text="a * delimited-⌜⌝@(b)"`
+% row:     has `stretchy="true">⏜</XMTok>`
+% row:     has `stretchy="true">⎴</XMTok>`
+% row:     has `stretchy="true">⎵</XMTok>`
+% row:     has `text="wideparen@(a)"`
+% row:     has `text="strokethrough@(d)"`
+\documentclass{article}
+\usepackage{fdsymbol}
+\begin{document}
+$\overlinesegment{ab}$ $\underlinesegment{ab}$ $\overgroup{ab}$ $\undergroup{ab}$
+$\overleftharpoon{ab}$ $\overrightharpoon{ab}$
+$a \ullcorner b \ulrcorner$ $\wideparen{a}$ $\middlebar{b}$ $\middleslash{c}$ $\strokethrough{d}$
+\end{document}

@@ -495,6 +495,7 @@ macro_rules! concerns {
 concerns! {
   alignment => "alignment",
   alignment_bindings => "alignment-bindings",
+  ams_internals => "ams-internals",
   amstex => "amstex",
   babel_lang => "babel-lang",
   backend_persona => "backend-persona",

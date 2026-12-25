@@ -1,0 +1,25 @@
+% mechanism: NATALIASLIST. The notes of an alias list stand once: natbib prints the note before only inside the parentheses (natbib.sty:354-357 `\ifNAT@swa`),
+%   the note after behind the last key with \NAT@cmt, :594 ("; " between keys, ", " before the note). Perl's \citetalias prints "see" and no comma.
+% shape of: 1805.05146, 1410.1551, 1903.08219 (list and note: 19 of 83 list papers), 1903.08219, 1709.05016 (a space or line end in the list: 34 of 83)
+% oracle:  pdflatex 0 errors: "A Paper I; Paper II, p. 3 B (see Paper I; Paper II, p. 3) C Paper I, p. 3 D."
+% engines: rust before: 2 `Error:undefined:\al@a,b`; C reads "Paper I p. 3" and A opens with "see", both with 0 errors for one key too
+% expect:  0 errors, "see" once, ", p. 3" three times
+% status:  GREEN
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     count 3 `>Paper I<`
+% row:     count 2 `>Paper II<`
+% row:     count 3 `, p. 3`
+% row:     count 1 `see`
+\documentclass{article}
+\usepackage{natbib}
+\defcitealias{a}{Paper I}\defcitealias{b}{Paper II}
+\begin{document}
+A \citetalias[see][p. 3]{a, b} B \citepalias[see][p. 3]{a,
+b} C \citetalias[p. 3]{a} D.
+\begin{thebibliography}{2}
+\bibitem[A(2001)]{a} One.
+\bibitem[B(2002)]{b} Two.
+\end{thebibliography}
+\end{document}

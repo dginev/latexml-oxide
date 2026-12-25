@@ -1,0 +1,26 @@
+% mechanism: Plain TeX's `\pmatrix` at the end of a line, its `{…}` on the next. The look-ahead that tells it from AMS-TeX's
+%   `\pmatrix …\endpmatrix` saw a paragraph end between them and opened the environment, which took in the rest of the document.
+% witness: synthetic; 21 of 1,107 papers with old forms write the brace on the next line
+% oracle:  pdflatex (TL 2025) one "Old form" for each call, every entry printed
+% status:  GREEN
+% preload: ar5iv.sty
+% row:     errors 5
+% row:     warnings 0
+% row:     count 5 `Array[[a, b], [c, d]]`
+% row:     has `x = cases@(p, [q], r, [s])`
+% row:     has `After.`
+\documentclass{article}
+\usepackage{amsmath}
+\begin{document}
+Pre $\pmatrix
+{a&b\cr c&d}$ and $\matrix % a comment
+   {a&b\cr c&d}$, \[\left(\matrix  
+{a&b\cr c&d}\right)\]
+\begin{equation}
+x=\cases
+{p&q\cr r&s}
+\end{equation}
+\begin{eqnarray} x&=&\pmatrix
+{a&b\cr c&d}\\ y&=&1\end{eqnarray}
+After.
+\end{document}

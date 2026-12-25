@@ -1,0 +1,23 @@
+% mechanism: an old form whose first cell stands in braces is still AMS-TeX's when its `\end…` follows: the group holds no `&` and no
+%   row end. Plain TeX's `\pmatrix{a&b\cr c&d}` beside it, and a column of an outer alignment after the matrix, stay.
+% witness: synthetic; the shape of alg-geom9608009 (`\matrix {\Cal H}^j_x(…)&\map{res}& …`), 1411.5748 and math0302267 (AMS-TeX papers)
+% oracle:  pdflatex (TL 2025) "Old form" for each call, every entry printed
+% engines: rust before: the first cell alone is the matrix, `&`s stray
+% status:  GREEN
+% preload: ar5iv.sty
+% row:     errors 5
+% row:     warnings 0
+% row:     has `text="matrix@(Array[[a, b], [c, d]])"`
+% row:     has `text="matrix@(Array[[e, f], [g, h]])"`
+% row:     has `text="matrix@(Array[[p, q], [r, s]])"`
+% row:     has `text="matrix@(Array[[t, u], [v, w]])"`
+% row:     has `cases@(k, l, m, n)`
+\documentclass{article}
+\usepackage{amsmath}
+\begin{document}
+$\pmatrix {a}&b\\ {c}&d\endpmatrix$ $\pmatrix{e&f\cr g&h}$
+\begin{align*}
+&\matrix p&q\cr r&s\endmatrix & &\matrix{t&u\cr v&w}\\
+z&=\cases {k}&l\\ m&n\endcases
+\end{align*}
+\end{document}

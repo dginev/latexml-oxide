@@ -1,0 +1,23 @@
+% mechanism: a textual alias in natbib's numeric style prints neither note (natbib.sty:448-450, the note after only for \NAT@ctype
+%   0), a parenthetical one both; an empty key prints nothing; `\NAT@sep` is that style's comma.
+% witness: synthetic (neighbour of natbib_alias_list_with_notes)
+% oracle:  pdflatex 0 errors: "A Paper I, Paper II B [see Paper I, Paper II, p. 3] C Paper I."
+% engines: rust before: 2 Errors and "Paper I p. 3"
+% status:  GREEN
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     count 3 `<bibrefphrase>Paper I</bibrefphrase>`
+% row:     count 1 `p. 3`
+% row:     count 1 `see`
+% row:     count 2 `</bibref>, <bibref`
+\documentclass{article}
+\usepackage[numbers]{natbib}
+\defcitealias{a}{Paper I}\defcitealias{b}{Paper II}
+\begin{document}
+A \citetalias[see][p. 3]{a,b} B \citepalias[see][p. 3]{a,b} C \citetalias[p. 3]{a}.
+\begin{thebibliography}{2}
+\bibitem[A(2001)]{a} One.
+\bibitem[B(2002)]{b} Two.
+\end{thebibliography}
+\end{document}

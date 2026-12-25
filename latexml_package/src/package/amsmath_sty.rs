@@ -722,23 +722,29 @@ LoadDefinitions!({
   // (ws-ijmpb) only our binding loads amsmath, and the error stays off: `require_amsmath_beyond_original` below.) The
   // dispatch was aa's own (`aa_cls.rs`: astro-ph/0002145, astro-ph9609122, astro-ph9809009, astro-ph9503122,
   // 2609.02726, 2609.04318). Guard `perfect_kernel_batch77q::amsmath_old_form_matrices_keep_their_rows`.
+  // `\matrix a&b\\ c&d\endmatrix`, AMS-TeX's form, which amsmath 1.2 set without a word, stays the environment's
+  // alignment, `\endmatrix` its end ([`old_form_ends_as_environment`]; math9902004, 1811.10950, math9709214,
+  // math9906199, hep-th9710045).
   RawTeX!(
     r"\def\matrix@check#1{\expandafter\ifx\csname\@currenvir\endcsname#1\else\matrix@error#1\expandafter\@gobble\fi}
 \def\matrix@error#1{\@amsmath@err{Old form `\string#1' should be \string\begin{\expandafter\@gobble\string#1}}{`\string#1{...}' is old Plain-TeX syntax whose use is ill-advised in LaTeX.}}
 \def\lx@ams@matrix@check#1{\expandafter\ifx\csname\@currenvir\endcsname#1\expandafter\@firstoftwo\else\expandafter\@secondoftwo\fi}"
   );
+  DefMacro!("\\lx@ams@old@form DefToken {}{}", sub[(cs, environment, plain)] {
+    Ok(if old_form_ends_as_environment(&cs) { environment } else { plain })
+  });
   DefMacro!(
     "\\matrix",
     r"\lx@ams@matrix@check\matrix
 {\lx@ams@matrix{name=matrix,datameaning=matrix}}
-{\matrix@error\matrix\lx@gen@plain@matrix{name=matrix,datameaning=matrix}}"
+{\matrix@error\matrix\lx@ams@old@form\matrix{\lx@ams@matrix{name=matrix,datameaning=matrix}}{\lx@gen@plain@matrix{name=matrix,datameaning=matrix}}}"
   );
   DefMacro!("\\endmatrix", "\\lx@end@ams@matrix");
   DefMacro!(
     "\\pmatrix",
     r"\lx@ams@matrix@check\pmatrix
 {\lx@ams@matrix{name=pmatrix,datameaning=matrix,left=\lx@left(,right=\lx@right)}}
-{\matrix@error\pmatrix\lx@gen@plain@matrix{name=pmatrix,datameaning=matrix,left=\lx@left(,right=\lx@right)}}"
+{\matrix@error\pmatrix\lx@ams@old@form\pmatrix{\lx@ams@matrix{name=pmatrix,datameaning=matrix,left=\lx@left(,right=\lx@right)}}{\lx@gen@plain@matrix{name=pmatrix,datameaning=matrix,left=\lx@left(,right=\lx@right)}}}"
   );
   DefMacro!("\\endpmatrix", "\\lx@end@ams@matrix");
   DefMacro!(
@@ -785,7 +791,7 @@ LoadDefinitions!({
     "\\cases",
     r"\lx@ams@matrix@check\cases
 {\lx@ams@cases{name=cases,meaning=cases,left=\lx@left\lbrace}}
-{\matrix@error\cases\lx@gen@plain@cases{meaning=cases,left=\lx@left\lbrace,conditionmode=text,style=\textstyle}}"
+{\matrix@error\cases\lx@ams@old@form\cases{\lx@ams@cases{name=cases,meaning=cases,left=\lx@left\lbrace}}{\lx@gen@plain@cases{meaning=cases,left=\lx@left\lbrace,conditionmode=text,style=\textstyle}}}"
   );
   DefMacro!("\\endcases", "\\lx@end@ams@cases");
 
@@ -3920,6 +3926,59 @@ pub fn rearrange_ams_align(document: &mut Document, equationgroup: &mut Node) ->
     equationgroup_join_cols(document, 2, &mut equation)?;
   }
   Ok(())
+}
+
+/// Whether the old form `cs` (`\matrix`, `\pmatrix`, `\cases`) ahead of the input is AMS-TeX's, `\matrix …\endmatrix`, and
+/// not Plain TeX's `\matrix{…}`: its `\end<cs>`, also in an author's macro, comes before the formula or the group around it
+/// closes; after a `{`, whose group then holds no `&` or row end (a first cell, `{\Cal H}^j&…`), before the next `cs` too.
+/// The input is looked at, not read: an `&` here may be an outer table's.
+fn old_form_ends_as_environment(cs: &Token) -> bool {
+  let name = cs.to_string();
+  let end = s!("\\end{}", name.trim_start_matches('\\'));
+  let end_cs = T_CS!(&end);
+  let opens = [
+    "\\left",
+    "\\begin",
+    "\\bgroup",
+    "\\begingroup",
+    "\\(",
+    "\\[",
+  ]
+  .map(|n| T_CS!(n));
+  let closes = ["\\right", "\\end", "\\egroup", "\\endgroup", "\\)", "\\]"].map(|n| T_CS!(n));
+  let row_ends = ["\\cr", "\\crcr", "\\\\"].map(|n| T_CS!(n));
+  let mut upcoming = peek_upcoming_tokens(1_000, 48_000, 12_000)
+    .skip_while(|t| t.get_catcode() == Catcode::SPACE)
+    .peekable();
+  let braced = upcoming
+    .peek()
+    .is_some_and(|t| t.get_catcode() == Catcode::BEGIN);
+  let mut level = 0;
+  let mut in_first_group = braced;
+  for token in upcoming {
+    let code = token.get_catcode();
+    if code == Catcode::BEGIN || opens.contains(&token) {
+      level += 1;
+    } else if code == Catcode::END || closes.contains(&token) {
+      level -= 1;
+      in_first_group &= level > 0;
+      if level < 0 {
+        return false;
+      }
+    } else if level == 1 && in_first_group {
+      if code == Catcode::ALIGN || row_ends.contains(&token) {
+        return false;
+      }
+    } else if level == 0 {
+      if token == end_cs || body_mentions(&token, &end) && !body_mentions(&token, &name) {
+        return true;
+      }
+      if code == Catcode::MATH || braced && token == *cs {
+        return false;
+      }
+    }
+  }
+  false
 }
 
 /// The matrix machinery of amsmath's binding (Perl amsmath.sty.ltxml:152-153 `\lx@ams@cr@binding`, :786-789

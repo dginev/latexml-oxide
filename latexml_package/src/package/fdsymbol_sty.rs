@@ -13,7 +13,8 @@ use crate::prelude::*;
 /// a `.alt`/`.sf`/`.small`/`.disp` variant at its base), with the role of the math class it is declared in (`\mathbin`
 /// BINOP, `\mathrel` RELOP or ARROW, `\mathop` SUMOP or INTOP, `\mathpunct` PUNCT); `\bigplus`-style operators and
 /// `\fint`-style integrals (fdsymbol.sty:116-117) at their text-size glyph. The ~160 slots whose glyph is fdsymbol's
-/// own (`symNNN`, no Unicode) and the extensible accents (`\overgroup`, …) are left undefined. Witnesses 2112.00443,
+/// own (`symNNN`, no Unicode) are left undefined, but for `\ullcorner` and `\ulrcorner` (⌜ over ⌞, ⌝ over ⌟), which take
+/// the upper corner as in MnSymbol's binding. Witnesses 2112.00443,
 /// 2010.03824, 2312.04649 (`$^{\vardiamondsuit}$`, `$^{\varheartsuit}$` author marks).
 #[rustfmt::skip]
 const FDSYMBOL_SYMBOLS: &[(&str, &str, Option<&str>)] = &[
@@ -878,6 +879,8 @@ const FDSYMBOL_SYMBOLS: &[(&str, &str, Option<&str>)] = &[
   ("\\rangledot", "\u{2992}", Some("CLOSE")),
   ("\\mathslash", "/", None),
   ("\\Vvert", "\u{2980}", None),
+  ("\\ullcorner", "\u{231C}", Some("OPEN")),
+  ("\\ulrcorner", "\u{231D}", Some("CLOSE")),
   ("\\lVvert", "\u{2980}", Some("OPEN")),
   ("\\rVvert", "\u{2980}", Some("CLOSE")),
 ];
@@ -912,6 +915,18 @@ LoadDefinitions!({
       ..MathPrimitiveOptions::default()
     })?;
   }
+  // fdsymbol.sty:1969-1974, the accents that stretch over or under a base, as in MnSymbol's binding (2312.00399).
+  DefMath!("\\overgroup{}", "\u{23DC}", operator_role => "OVERACCENT", operator_stretchy => true);
+  DefMath!("\\undergroup{}", "\u{23DD}", operator_role => "UNDERACCENT", operator_stretchy => true);
+  DefMath!("\\overlinesegment{}", "\u{23B4}", operator_role => "OVERACCENT", operator_stretchy => true);
+  DefMath!("\\underlinesegment{}", "\u{23B5}", operator_role => "UNDERACCENT", operator_stretchy => true);
+  DefMath!("\\overleftharpoon{}", "\u{21BD}", operator_role => "OVERACCENT", operator_stretchy => true);
+  DefMath!("\\overrightharpoon{}", "\u{21C0}", operator_role => "OVERACCENT", operator_stretchy => true);
+  // fdsymbol.sty:1798, :1800-1802, the accents of one character, as in MnSymbol's binding.
+  DefMath!("\\wideparen Digested", "\u{23DC}", operator_role => "OVERACCENT");
+  DefMath!("\\middlebar Digested", "\u{0335}", operator_role => "OVERACCENT");
+  DefMath!("\\middleslash Digested", "\u{0337}", operator_role => "OVERACCENT");
+  DefMath!("\\strokethrough Digested", "\u{0338}", operator_role => "OVERACCENT");
   // fdsymbol.sty:93
   DefMacro!("\\dotcong", r"\mathrel{\dot{\cong}}");
 });

@@ -56,8 +56,8 @@
 //! kernel's glyph for an unknown `U` font is the slot's code point, U+FFFD for a control position). `\Decl@Mn@Op` keeps
 //! amsmath's `\slimits@` (`\displaylimits`; MnSymbol.sty never sets it). Hand picks from MnSymbol.pdf: `\leftfootline`
 //! ⟝, `\upfootline` ⟙, `\downfootline` ⟘, `\downmodels` ⫪, `\upVdash` ⍊ / `\downVdash` ⍑ (the code points MnSymbol.pdf
-//! and TeX4ht both give), `\filledlargestar` ★. `\middlebar`, `\middleslash`, `\strokethrough` and `\underlinesegment`
-//! stay accents of their combining overlay character. MnSymbol's `l` curve-arrow family is clockwise
+//! and TeX4ht both give), `\filledlargestar` ★. `\middlebar`, `\middleslash` and `\strokethrough` stay
+//! accents of their combining overlay character; the line segments are ⎴ and ⎵, which a browser stretches. MnSymbol's `l` curve-arrow family is clockwise
 //! (`\lcurvearrowright` is `\curvearrowright` ↷, :456-457); the former stub had it reversed.
 //!
 //! Approximations with no exact Unicode glyph: `\lessneqqgtr`/`\gtrneqqless` render as ⪋̸/⪌̸ (the U+0338 step, like
@@ -370,10 +370,10 @@ LoadDefinitions!({
     DefMath!("\\undergroup{}", "\u{23DD}", operator_role => "UNDERACCENT", operator_stretchy => true);
   }
   if unclaimed("\\overlinesegment") {
-    DefMath!("\\overlinesegment{}", "\u{20E9}", operator_role => "OVERACCENT", operator_stretchy => true);
+    DefMath!("\\overlinesegment{}", "\u{23B4}", operator_role => "OVERACCENT", operator_stretchy => true);
   }
   if unclaimed("\\underlinesegment") {
-    DefMath!("\\underlinesegment{}", "\u{032A}", operator_role => "UNDERACCENT", operator_stretchy => true);
+    DefMath!("\\underlinesegment{}", "\u{23B5}", operator_role => "UNDERACCENT", operator_stretchy => true);
   }
   if unclaimed("\\overleftharpoon") {
     DefMath!("\\overleftharpoon{}", "\u{21BC}", operator_role => "OVERACCENT", operator_stretchy => true);

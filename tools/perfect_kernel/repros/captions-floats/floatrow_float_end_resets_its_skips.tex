@@ -1,0 +1,35 @@
+% floatrow's `\FBaskip` and `\FBbskip` hold for one float: the end of each float sets both back to `\z@` globally
+% (floatrow.sty:344, :350 in `\float@makebox`, called by `\float@end` :127, and :153-172 for the wrap floats). The kernel's
+% `figure`/`table` and wrapfig's binding never reach that code: the environments' end hooks do it (floatrow_sty.rs).
+% witness: 2210.01917 (two `wrapfigure`s, then `\capbtabbox` in a `floatrow`)
+% oracle:  pdflatex 0 errors: "A zero.", "B zero.", "C zero.", "D zero.", "E zero."
+% status:  GREEN
+% row:     errors 0
+% row:     has `A zero.`
+% row:     has `B zero.`
+% row:     has `C zero.`
+% row:     has `D zero.`
+% row:     has `E zero.`
+% row:     lacks `kept`
+\documentclass{article}
+\usepackage{wrapfig}
+\usepackage{floatrow}
+\makeatletter\newcommand\Is[1]{\par #1 \ifdim\FBaskip=\z@ zero\else kept\fi.\par}\makeatother
+\begin{document}
+\renewcommand\FBaskip{1em}
+\begin{figure}[t]One\end{figure}
+\Is{A}
+\renewcommand\FBaskip{1em}
+\begin{table*}[t]Two\end{table*}
+\Is{B}
+\renewcommand\FBaskip{1em}
+\begin{wrapfigure}{r}{2cm}Three\end{wrapfigure}
+\Is{C}
+\renewcommand\FBaskip{1em}
+\begin{wraptable}{r}{2cm}Four\end{wraptable}
+\Is{D}
+\begin{figure}[t]\ffigbox{Five}{\caption{Cap}}\end{figure}
+\renewcommand\FBaskip{1em}
+\begin{table}[t]Six\end{table}
+\Is{E}
+\end{document}

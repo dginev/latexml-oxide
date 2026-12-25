@@ -1,0 +1,24 @@
+% mechanism: ACLSAMEAUTHOR. aclap's \@citex sets every key whole (aclap.sty:146-151), so the author stands before each year, also with the note, and when
+%   two authors alternate. Only \cite: \shortcite prints years alone, and natbib's own \citep, in a paper that loads both, still folds.
+% shape of: cmp-lg9704011 (6 lists), cmp-lg9606025 (12), cmp-lg9704004 (15), cmp-lg9704013 (\cite with a note, \shortcite list), cs0006038, 2312.09897
+% oracle:  pdflatex 0 errors, with a stand-in for aclap.sty (in no TeX tree): "A (Brill, 1992; Brill, 1994). B (Brill, 1992; Church, 1991; Brill, 1994). C (Brill, 1992; Brill, 1994, p. 3). D (1992; 1994)."
+% engines: rust before: "(Brill, 1992; 1994)" and "(Brill, 1992; 1994, p. 3)", 0 errors
+% expect:  one bibref per key in each \cite list (the post-processor folds the keys of one bibref), \shortcite's list as today
+% status:  GREEN
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     count 3 `bibrefs="b1" `
+% row:     count 3 `bibrefs="b2" `
+% row:     count 1 `bibrefs="c1" `
+% row:     count 1 `bibrefs="b1,b2"`
+\documentclass{article}
+\usepackage{aclap}
+\begin{document}
+A \cite{b1,b2}. B \cite{b1,c1,b2}. C \cite[p.~3]{b1,b2}. D \shortcite{b1,b2}.
+\begin{thebibliography}{x}
+\bibitem[\protect\citename{Brill}1992]{b1} One.
+\bibitem[\protect\citename{Brill}1994]{b2} Two.
+\bibitem[\protect\citename{Church}1991]{c1} Three.
+\end{thebibliography}
+\end{document}

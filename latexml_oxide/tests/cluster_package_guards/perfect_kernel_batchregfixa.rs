@@ -32,14 +32,18 @@ fn amstex_sty_old_form_matrices_are_its_own() {
   ] {
     assert!(xml.contains(text), "{text}\n{xml}");
   }
-  let (log, _) = convert_with(
+  let (log, xml) = convert_with(
     r"\documentclass{amsart}
 \begin{document}
 Before $\pmatrix 0 & -1 \\ 1 & 0 \endpmatrix$ after.
 \end{document}",
     Some("ar5iv.sty"),
   );
-  assert_eq!(counts(&log), (3, 0), "{log}");
+  assert_eq!(counts(&log), (1, 0), "{log}");
+  assert!(
+    xml.contains("text=\"matrix@(Array[[0, - 1], [1, 0]])\""),
+    "{xml}"
+  );
   assert!(
     log.contains("Package amsmath Error: Old form `\\pmatrix' should be \\begin{pmatrix}"),
     "{log}"
@@ -50,7 +54,11 @@ Before $\pmatrix 0 & -1 \\ 1 & 0 \endpmatrix$ after.
     ),
     Some("ar5iv.sty"),
   );
-  assert_eq!(counts(&log), (3, 0), "{log}");
+  assert_eq!(counts(&log), (1, 0), "{log}");
+  assert!(
+    xml.contains("text=\"matrix@(Array[[0, - 1], [1, 0]])\""),
+    "{xml}"
+  );
   assert!(
     log.contains("Package amsmath Error: Old form `\\pmatrix' should be \\begin{pmatrix}"),
     "{log}"

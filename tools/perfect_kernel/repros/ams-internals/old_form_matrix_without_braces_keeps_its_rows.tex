@@ -1,0 +1,22 @@
+% mechanism: `\matrix a&b\\ c&d\endmatrix`, the shape amsmath 1.2 set (diffs-m.txt [1999/12/15], "Changes in amsmath 2.0": 1.2's
+%   `{matrix}` had no `\matrix@check`), is no Plain TeX's `{…}`: read so, the first token only was the matrix,
+%   the `&`s stray and `\endmatrix` closed nothing.
+% witness: math9902004 (62 Errors; 0 with the environment form in place)
+% oracle:  pdflatex (TL 2025, amsmath 2.17) 19 `!`, the first of each call "Old form `\matrix'"; amsmath 1.2 (the paper's): 0, a matrix
+% engines: rust before 9 errors, `matrix@(Array[[a]])`, b c d outside; perl 0 errors, `matrix@(Array[[a, b], [c, d]])`
+% expect:  amsmath's Error once per call, every matrix whole
+% status:  GREEN
+% preload: ar5iv.sty
+% row:     errors 3
+% row:     has `text="matrix@(Array[[a, b], [c, d]])"`
+% row:     has `text="matrix@(Array[[e, f], [g, h]])"`
+% row:     has `text="x = cases@(p, q, r, s)"`
+% row:     has `After.`
+\documentclass{article}
+\usepackage{amsmath}
+\begin{document}
+$\left(\matrix a&b\\ c&d\endmatrix\right)$
+$\pmatrix e&f\\ g&h\endpmatrix$
+$x=\cases p&q\\ r&s\endcases$
+After.
+\end{document}

@@ -1,0 +1,27 @@
+% mechanism: floatrow restyles sideways floats too (floatrow.sty:130-151, \endsideways<type> = \FBbuildtrue\float@end), and a wrapped
+%   float ends through \WF@floatstyhook (:163-172): each resets \FBaskip and \FBbskip. `\RawFloats` keeps them for a
+%   plain float only (floatrow_skips_that_stay).
+% shape of: 2210.01917 (skips around a wrapfigure), 1811.07727 (\RawFloats), 1709.05107 and 2605.25168 (\floatsetup only)
+% oracle:  pdflatex 0 errors: "A zero/zero. B zero/zero. C zero/zero."
+% engines: rust before: "kept/kept" three times, 0 errors
+% expect:  the skips are \z@ again after each of the three
+% status:  GREEN
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     has `A zero/zero.`
+% row:     has `B zero/zero.`
+% row:     has `C zero/zero.`
+\documentclass{article}
+\usepackage{rotating,wrapfig}
+\usepackage{floatrow}
+\makeatletter
+\def\q#1{#1 \ifdim\FBaskip=\z@ zero\else kept\fi/\ifdim\FBbskip=\z@ zero\else kept\fi. }
+\def\s{\renewcommand\FBaskip{3pt}\renewcommand\FBbskip{4pt}}
+\makeatother
+\begin{document}
+\s\begin{sidewaysfigure}X\caption{f}\end{sidewaysfigure}\q{A}
+\s\begin{sidewaystable}Y\caption{t}\end{sidewaystable}\q{B}
+
+\s\begin{wrapfigure}{r}{3cm}\RawFloats Z\caption{w}\end{wrapfigure}\q{C}
+\end{document}

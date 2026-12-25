@@ -304,11 +304,11 @@ LoadDefinitions!({
 
   //======================================================================
   // Defining Acronyms
+  // (`\acrodef` in the list defines and prints nothing, acronym.sty:231-238; Perl's is the item: KNOWN_PERL_ERRORS #1657)
   DefEnvironment!("{acronym}[]",
     "<ltx:glossary lists='acronym' class='ltx_acronym'><ltx:glossarylist>#body</ltx:glossarylist></ltx:glossary>",
     before_digest => {
       Let!("\\acro", "\\lx@acro@item");
-      Let!("\\acrodef", "\\lx@acro@item");
       Let!("\\acroextra", "\\@firstofone");
     },
     after_digest => sub[whatsit] {
@@ -370,9 +370,11 @@ LoadDefinitions!({
     "\\lx@acro@@def{}{}{}",
     "\\lx@acro@@@def{#1}{#2}{#3}{{\\let\\acroextra\\@gobble #2}}{{\\let\\acroextra\\@gobble #3}}"
   );
+  // ^ float-up, as for the plural below: `\newacro` inside `{acronym}` defines and prints no item (acronym.sty:225-229;
+  // 2210.15428, 2102.06220; Perl errs, KNOWN_PERL_ERRORS #1657)
   DefConstructor!(
     "\\lx@acro@@@def Semiverbatim {}{}{}{}",
-    "<ltx:glossarydefinition inlist='acronym' key='#1'>\
+    "^ <ltx:glossarydefinition inlist='acronym' key='#1'>\
      <ltx:glossaryphrase role='label'>#2</ltx:glossaryphrase>\
      <ltx:glossaryphrase role='short'>#4</ltx:glossaryphrase>\
      <ltx:glossaryphrase role='long'>#5</ltx:glossaryphrase>\
