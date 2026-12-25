@@ -1,0 +1,42 @@
+% mechanism: a mark `\altaffilmark{\ref{key}}` asks for the `\altaffiltext` that holds `\label{key}`, beside a number, two
+%          keys in one mark however parted; a note named by its number and by `\ref` is one; two notes of one key are both the mark's;
+%          the reference is read by its definition: a `\let` copy, a macro that writes it, one beside a symbol
+% witness: astro-ph0410239 (ar5iv issue 304), 1411.5744 (`\ref{BHBL},\ref{RPI}`), 1105.1960 (`\altaffiltext{\theaddress}{…\label{NYU}}`)
+% oracle:  pdflatex 0 `!`, second run: "Ann Able 1,1, Bob Baker 2,3, Cat Cole 3 1, Dan Dunn 1–3, Eve Early 5
+%          (a key defined twice: TeX warns and takes the last; both notes are kept here), Flo Fine 2, Gus Gray 2, Hal Hope *,2"
+% engines: rust LASTBOXm2: the marks of a key give no lab, the labs without a number mark pile up on a nameless creator
+% expect:  each lab once on each author that names it, no nameless creator, no reference left in a name
+% status:  RED (LASTBOXm2) -> GREEN (FMBINDB)
+% row:     errors 0
+% row:     warnings 0
+% row:     count 8 `<creator `
+% row:     count 3 `>Lab One.`
+% row:     count 4 `>Lab Two.`
+% row:     count 3 `>Lab Three.`
+% row:     has `Eve Early</personname> <contact name="Alternate Affiliation: " role="altaffiliation">Lab Four. </contact> <contact name="Alternate Affiliation: " role="altaffiliation">Lab Five.`
+% row:     has `Hal Hope</personname> <contact name="Alternate Affiliation: " role="altaffiliation">Lab Two. </contact> <contact name="Alternate Affiliation: " role="altaffiliation">Lab Star.`
+% row:     lacks `labelref=`
+\begin{filecontents*}[overwrite]{aastex.cls}
+\LoadClass{article}
+\def\altaffilmark#1{$^{#1}$}
+\def\altaffiltext#1#2{\footnotetext[0]{\def\@currentlabel{#1}#1 #2}}
+\end{filecontents*}
+\documentclass{aastex}
+\newcounter{address}
+\let\R\ref
+\newcommand\two{\ref{two}}
+\begin{document}
+\title{T}
+\author{Ann Able\altaffilmark{\ref{one},1}, Bob Baker\altaffilmark{\ref{two},\ref{three}}, Cat Cole\altaffilmark{\ref{three} \ref{one}},
+Dan Dunn\altaffilmark{\ref{one}--\ref{three}}, Eve Early\altaffilmark{\ref{four}},
+Flo Fine\altaffilmark{\R{two}}, Gus Gray\altaffilmark{\two}, Hal Hope\altaffilmark{*,\ref{two}}}
+\altaffiltext{1}{Lab One. \label{one}}
+\altaffiltext{2}{Lab Two. \label{two}}
+\setcounter{address}{3}
+\altaffiltext{\theaddress}{\label{three}Lab Three.}
+\altaffiltext{4}{Lab Four. \label{four}}
+\altaffiltext{5}{Lab Five. \label{four}}
+\altaffiltext{*}{Lab Star.}
+\maketitle
+\section{One}Body.
+\end{document}

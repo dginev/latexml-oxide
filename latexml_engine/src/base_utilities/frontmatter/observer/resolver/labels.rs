@@ -168,9 +168,12 @@ pub(super) fn glued_symbol_parts(label: &str) -> Vec<String> {
 }
 
 /// A label without its prefix (`affiliation:1` "1", `fn:label1` "label1"), Perl's `s/^[^:]*://`; `None` when it has
-/// none.
+/// none. A `\ref`'s key (`ref:2`) is no label without it: the `2` in it is no number the mark prints.
 pub(super) fn unprefixed(label: &str) -> Option<&str> {
-  label.split_once(':').map(|(_, rest)| rest)
+  label
+    .split_once(':')
+    .filter(|(prefix, _)| *prefix != "ref")
+    .map(|(_, rest)| rest)
 }
 
 /// The creators a pending entry's label names, as the kernel relocates an annotation (Perl Base_Utility.pool.ltxml:

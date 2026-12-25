@@ -629,6 +629,8 @@ const AUTHOR_AND: &str = "\\lx@fm@obs@and";
 /// `\lx@fm@obs@add` stands for it (`install_event_bindings`: a creator call an API call's content makes, 0807.4720).
 const SINK: &str = "\\lx@add@frontmatter";
 const SINK_MEANING: &str = "\\lx@fm@obs@add@meaning";
+/// A binding's request of an annotation, `\altaffilmark{1}`'s.
+pub(super) const REQUEST_CALL: &str = "\\lx@request@frontmatter@annotation";
 /// The event constructor `\lx@fm@obs@add` leaves before a creator call (`events`' `EventKind::ApiCall` "ltx:creator").
 const CREATOR_CALL: &str = "\\lx@fm@obs@creatorcall";
 
@@ -656,11 +658,7 @@ const ALWAYS_BOUND: &[(&str, &str, bool)] = &[
   // (`author_markup_begin`; IOS-Book-Article.cls:1170): the ORCID call it is, its argument whole, as a class's own `\orcid`
   // is bound — its iD given as an address was cut from it, `\orcid{orcid.org/…}`'s link lost, 2606.13132)
   ("\\lx@author@orcid", "\\lx@fm@obs@orcid", false),
-  (
-    "\\lx@request@frontmatter@annotation",
-    "\\lx@fm@obs@request",
-    false,
-  ),
+  (REQUEST_CALL, "\\lx@fm@obs@request", false),
 ];
 
 /// How many of the document's own macros [`let_copies_of_bound_commands`] reads into, at most, from one block.

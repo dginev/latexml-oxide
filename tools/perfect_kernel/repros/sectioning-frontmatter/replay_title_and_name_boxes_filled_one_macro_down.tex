@@ -1,0 +1,25 @@
+% mechanism: a class sets the title and the names in boxes one macro below `\title` and `\author`, its own `\address` adding to the
+%          names' box; the kernel prints both, so what the replay put in the boxes goes, and what the class's other commands put there
+%          stays. The title is a macro set in capitals, a name has an accent and a note, two stand in a tabular; `\@addauth` moves the
+%          names through a second box, whose earlier contents come back
+% shape of: constructed (row SETTERBOXES; no census paper prints them twice)
+% oracle:  pdflatex 0 `!`: "BLUE WHALES", "Paul Erdős", "Univ X", "Bob Baker Cat Cole", "Univ Y", once each
+% engines: rust LASTBOXm2: title and names a second time in the body
+% expect:  title and names in the frontmatter alone, both addresses kept
+% status:  RED (open)
+\begin{filecontents*}[overwrite]{ztitlebox.cls}
+\LoadClass{article}
+\newbox\titlebox\newbox\authbox\newbox\morebox
+\def\title#1{\@settitle{#1}}\def\@settitle#1{\global\setbox\titlebox\vbox{\Large\MakeUppercase{#1}}}
+\def\author#1{\@addauth{\begin{tabular}[t]{c}#1\end{tabular}}}
+\def\@addauth#1{\global\setbox\morebox\vbox{\unvbox\authbox\unvbox\morebox\par #1}}
+\def\address#1{\@addauth{\itshape #1}\global\setbox\authbox\box\morebox}
+\def\maketitle{\unvbox\titlebox\unvbox\authbox\unvbox\morebox}
+\end{filecontents*}
+\documentclass{ztitlebox}
+\begin{document}
+\newcommand\mytitle{Blue whales}
+\title{\mytitle}\author{Paul Erd\H{o}s\thanks{N}}\address{Univ X}\author{Bob Baker\and Cat Cole}\address{Univ Y}
+\maketitle
+\section{One}Body.
+\end{document}

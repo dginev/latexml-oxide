@@ -10726,9 +10726,12 @@ groups and `\csname…\endcsname` operands) — it would read the body the repla
 begin code `\expandafter\Collect@Body\csname env@…@parse\endcsname` ran `\end{\@currenvir}` = `\end{document}` and
 looped (wiley-article.cls:446-489, 1706.00599; astlb/pazh), smfart.cls:552-558's `\begin{@genabstract}{abstract}`
 (`\@getgenabstext#1\end #2`) hung (2506.20120's smfbourbaki). For every replay, the box registers the dropped body `\setbox`es
-itself are restored as its `\def` stores are (`filled_boxes`): memo-l.cls:79-84's begin code `\global\setbox\abstractbox=
+itself are restored as its `\def` stores are (`filled_boxes`); so are, wherever the code filled them, the box a begin code leaves
+open for the abstract and those `\abstract{…}` fills (`replay_boxes.rs`, read from the assignment journal; not the scratch
+registers 0-9 and 255, nor a float's box), a masthead the begin code closes staying: memo-l.cls:79-84's begin code `\global\setbox\abstractbox=
 \vtop\bgroup…` filled the box its `\tableofcontents` (:89-93) prints when not void, a second abstract of the header
-alone (1409.3892). Witnesses, `\section{Motivation:}`/`\keyFont{\section{Keywords:} …}` in the abstract a run-in bold
+alone (1409.3892); imsart.sty:1813-1817 fills it one macro down (2208.07132). A box a setter
+fills one macro down stays, a title in it printing twice (row SETTERBOXES): it may hold a masthead too. Witnesses, `\section{Motivation:}`/`\keyFont{\section{Keywords:} …}` in the abstract a run-in bold
 label as in the PDF (were sections nested in the abstract, `malformed:ltx:section`; Perl the same, KNOWN_PERL_ERRORS
 #979): Frontiers (frontiersFPHY/SCNS/HLTH, frontiersinFPHY_FAMS, FrontiersinHarvard: 1508.06756, 1805.07007,
 1902.06410, 1711.03919, 2201.04171, 2103.09201, 2112.09018, 2107.01728, 2212.11157, 2403.18314, 2205.07366, 2206.02832,
@@ -17914,7 +17917,9 @@ kernel_name_at_another_slot_stays_undecoded}` (the first two also on the binary,
 
 **Rule.** Whether a formula or script in a name or an affiliation is a mark is decided from its digested XMath (as
 digested and as parsed) by one reader, and the marks a name shows are its requests (ruling 1): `1,2` → 1, 2; a symbol
-run glued to a label two requests; a mark of `\ref`s every key. A labelled entry goes to every name requesting its
+run glued to a label two requests; a mark of `\ref`s every key, each asking for the entry that holds its `\label`,
+or that is labelled by the same `\ref` (`\altaffiltext{\ref{a}}{…}`, 1310.7069) or by the key itself (elsart.cls:1139),
+never for a number the key looks like (`\inst{\ref{4}}`, `\altaffilmark{\ref{2}}`: 2604.10287, astro-ph0410239). A labelled entry goes to every name requesting its
 label, and an affiliation that opens with marks is the entry they label.
 
 **Perl.** Labels are split by `ToString` of the tokens; a hand-typed mark stays in the name (Base_Utility.pool.ltxml:

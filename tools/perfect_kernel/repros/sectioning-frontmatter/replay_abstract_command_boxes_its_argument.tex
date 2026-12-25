@@ -1,0 +1,26 @@
+% mechanism: a class's `\abstract{…}` sets heading and text in a box one macro down; the kernel prints the abstract, and the replay
+%          left the heading in the box, which the class's `\maketitle` prints; a logo it moved into that box comes back
+% shape of: constructed (the command form of replay_abstract_box_filled_one_macro_down)
+% oracle:  pdflatex 0 `!`: "ACME Summary. Text of it." once
+% engines: rust LASTBOXm2: "ACME" and a bold "Summary." paragraph besides the abstract
+% expect:  the abstract's text once, no heading of the class's own, the logo once
+% status:  RED (LASTBOXm2) -> GREEN (FMBINDB)
+% row:     errors 0
+% row:     warnings 0
+% row:     count 1 `Text of it.`
+% row:     lacks `Summary.`
+% row:     count 1 `ACME`
+\begin{filecontents*}[overwrite]{zabscommand.cls}
+\LoadClass{article}
+\newbox\absbox\newbox\logo\setbox\logo\hbox{ACME}
+\def\abstract#1{\@abs{#1}}
+\long\def\@abs#1{\global\setbox\absbox\vbox{\noindent\unhbox\logo\ \textbf{Summary.}\ #1}}
+\let\omaketitle\maketitle
+\def\maketitle{\omaketitle\par\ifvoid\logo\else\noindent\box\logo\fi\par\unvbox\absbox}
+\end{filecontents*}
+\documentclass{zabscommand}
+\begin{document}
+\title{T}\author{Ann Able}\abstract{Text of it.}
+\maketitle
+\section{One}Body.
+\end{document}

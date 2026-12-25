@@ -1,0 +1,26 @@
+% mechanism: elsart.cls:1139 writes `\label{#1}` for `\address[#1]`, so a `$^{\ref{a}}$` typed after a name prints that address's mark
+% shape of: constructed (review of FMBINDB, `m/elsad`)
+% oracle:  pdflatex 0 `!`, second run (the author's own copy of elsart.cls): "Ann Able a, Bob Baker b, Cy Cole c", "a Lab One",
+%          "b Lab Two", "c Lab Three"; a key's colon is the author's own
+% engines: rust LASTBOXm2: right; FMBINDB round 0: the labs on a nameless creator, round 1 the key with a colon (a guard of the batch's change)
+% expect:  three creators, each with its lab
+% status:  GREEN (LASTBOXm2, FMBINDB)
+% row:     errors 0
+% row:     warnings 0
+% row:     count 3 `<creator `
+% row:     has `Lab One</contact> </creator>`
+% row:     has `Lab Two</contact> </creator>`
+% row:     has `Lab Three</contact> </creator>`
+\documentclass{elsart}
+\begin{document}
+\begin{frontmatter}
+\title{T}
+\author{Ann Able$^{\ref{a}}$}
+\author{Bob Baker$^{\ref{b}}$}
+\author{Cy Cole$^{\ref{inst:c}}$}
+\address[a]{Lab One}
+\address[b]{Lab Two}
+\address[inst:c]{Lab Three}
+\end{frontmatter}
+\section{One}Body.
+\end{document}

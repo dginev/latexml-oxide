@@ -1,0 +1,37 @@
+% mechanism: a class opens its abstract box in `\@abstract`, one macro below `\abstract`; the kernel prints the abstract, and the
+%          replay of the class's begin code left the heading in the box, which the class's title block prints. `{keyword}`, which no
+%          replay fills, keeps its box, and so do a masthead the code sets and closes and a box it empties on purpose
+% witness: 2208.07132 (imsart.sty:1813-1817); 1209.6416, physics9910023, 2406.15374, math0503032, 1203.6316, 1507.00043, 2507.17888,
+%          2607.24849 (the elsart family's copies); 1409.3892 (memo-l.cls:79-84, the box filled in `\abstract` itself)
+% oracle:  pdflatex 0 `!`: "Volume 5", "Abstract. First text." and "Key words: apples", once each; no "DRAFT"
+% engines: rust LASTBOXm2: a bold "Abstract." paragraph under the abstract
+% expect:  the abstract's text once, no heading of the class's own, the masthead and the keywords once
+% status:  RED (LASTBOXm2) -> GREEN (FMBINDB)
+% row:     errors 0
+% row:     warnings 0
+% row:     lacks `>Abstract.</text>`
+% row:     count 1 `First text.`
+% row:     count 1 `apples`
+% row:     count 1 `Volume 5`
+% row:     lacks `DRAFT`
+\begin{filecontents*}[overwrite]{zabsbox.cls}
+\LoadClass{article}
+\newbox\t@abstract\newbox\t@keyword\newbox\mast\newbox\draft\setbox\draft\hbox{DRAFT}
+\def\abstract{\@ifnextchar[{\@abstract}{\@abstract[]}}
+\def\@abstract[#1]{\global\setbox\mast\hbox{Volume 5}\global\setbox\draft\box\voidb@x
+  \global\setbox\t@abstract=\vbox\bgroup\ifvoid\t@abstract\else\unvbox\t@abstract\fi
+  \noindent{\bfseries\abstractname.}\ \ignorespaces}
+\def\endabstract{\par\egroup}
+\def\keyword{\global\setbox\t@keyword=\vbox\bgroup\noindent{\itshape Key words: }\ignorespaces}
+\def\endkeyword{\par\egroup}
+\newenvironment{frontmatter}{}{\par\box\mast\ifvoid\draft\else\box\draft\fi\par\unvbox\t@abstract\unvbox\t@keyword}
+\end{filecontents*}
+\documentclass{zabsbox}
+\begin{document}
+\title{T}\author{Ann Able}\maketitle
+\begin{frontmatter}
+\begin{abstract}First text.\end{abstract}
+\begin{keyword}apples\end{keyword}
+\end{frontmatter}
+\section{One}Body.
+\end{document}

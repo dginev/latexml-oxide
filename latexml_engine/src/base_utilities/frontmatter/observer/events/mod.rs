@@ -530,7 +530,8 @@ fn printless_ref_key(w: &Whatsit) -> Option<String> {
   if let Ok(Some(body)) = w.get_body() {
     ink_text(&body, &mut printed);
   }
-  if !printed.trim().is_empty() {
+  // (the star of `\ref*{key}`, read as an argument, prints nothing)
+  if !matches!(printed.trim(), "" | "*") {
     return None;
   }
   let key = ink_of(w.get_args().iter().rev().flatten().next()?)
@@ -578,6 +579,53 @@ fn script_mark(script: Option<&Digested>, role: &'static str, notes: &[Digested]
   mark.text = ink_of_without_notes(script);
   mark.role = Some(s!("{role} ref"));
   Some(mark)
+}
+
+/// The role of the event that carries an entry's own label, a list, where that argument holds a `\ref{key}`
+/// (`reading::label_references`).
+pub(super) const LABEL_ARGUMENT: &str = "label argument";
+
+/// The labels a binding's request asks for, each item as it prints, its control words and braces no part of it — the
+/// binding's own key, `relocate::mark_key`: `\altaffilmark{1,\hbox{ }2}` requests `altaffil:2`, astro-ph0105133, review
+/// rev126a B3 —; an item printing nothing else keeps its spelling, `\dag`, as the key does. A mark holding a `\ref{key}`
+/// is read as [`script_mark`]'s: the key asks for the entry that has `\label{key}`, never for a number it looks like
+/// (`\ref{2}` may print 1; astro-ph0410239, 1105.1960, 1411.5744).
+fn request_labels(prefix: &str, request: &Whatsit) -> Vec<String> {
+  let prefixed = |label: &str| {
+    if prefix.is_empty() {
+      label.to_string()
+    } else {
+      s!("{prefix}:{label}")
+    }
+  };
+  if let Some(mark) = request.get_arg(2)
+    && holds_printless_ref(mark)
+  {
+    // (what prints between two references, `\ref{a}--\ref{c}`, is no label)
+    return script_ink(mark, true)
+      .split(',')
+      .map(str::trim)
+      .filter_map(|item| {
+        if item.starts_with("ref:") {
+          Some(item.to_string())
+        } else {
+          let label = item.chars().any(|c| c.is_alphanumeric() || is_fnsymbol(c));
+          label.then(|| prefixed(item))
+        }
+      })
+      .collect();
+  }
+  raw_arg(request, 2)
+    .split(',')
+    .filter_map(|item| {
+      let printed = mark_spelling_printed(item);
+      let label = match printed.trim() {
+        "" => item.trim(),
+        printed => printed,
+      };
+      (!label.is_empty()).then(|| prefixed(label))
+    })
+    .collect()
 }
 
 /// The width in em of a spacing character (an interword space, a tie, the Unicode spaces `\quad`, `\enspace`, `\,`
@@ -1498,27 +1546,7 @@ impl Walker {
       },
       "\\lx@fm@obs@request" => {
         let prefix = raw(1).trim().to_string();
-        // (each item as it prints, its control words and braces no part of it — the binding's own key,
-        // `relocate::mark_key`: `\altaffilmark{1,\hbox{ }2}` requests `altaffil:2`, astro-ph0105133, review rev126a
-        // B3 —; an item printing nothing else keeps its spelling, `\dag`, as the key does)
-        let labels: Vec<String> = raw(2)
-          .split(',')
-          .map(|label| {
-            let printed = mark_spelling_printed(label);
-            match printed.trim() {
-              "" => label.trim().to_string(),
-              printed => printed.to_string(),
-            }
-          })
-          .filter(|label| !label.is_empty())
-          .map(|label| {
-            if prefix.is_empty() {
-              label.to_string()
-            } else {
-              s!("{prefix}:{label}")
-            }
-          })
-          .collect();
+        let labels = request_labels(&prefix, w);
         // (a request of a separator alone is still a mark, of no label: `J. Edelstein\altaffilmark, E. Korpela` hands
         // the comma to `\altaffilmark`, which prints it superscripted after the name — astro-ph0601584)
         if !labels.is_empty() || !raw(2).trim().is_empty() {

@@ -685,6 +685,33 @@ impl Resolver {
       {
         labels = cleaned;
       }
+      // (a `\ref{key}` mark asks for the `\label{key}` in the entry: `\altaffiltext{1}{… \label{one}}`, 1411.5744; of an
+      // entry holding none, for its label argument, which is that key — elsart.cls:1139 `\label{#1}`, `inst:a` whole, a
+      // binding's prefix cut —, no number)
+      let references = argument_references(events);
+      if !references.is_empty()
+        && !labels
+          .iter()
+          .any(|l| self.out.creators.iter().any(|c| c.requests_label(l)))
+      {
+        labels = references;
+      }
+      let answered: Vec<String> = if keys.is_empty() {
+        labels
+          .iter()
+          .flat_map(|l| [Some(l.as_str()), unprefixed(l)].into_iter().flatten())
+          .filter(|key| key.contains(char::is_alphabetic))
+          .map(|key| s!("ref:{key}"))
+          .filter(|key| self.out.creators.iter().any(|c| c.requests_label(key)))
+          .collect()
+      } else {
+        keys.clone()
+      };
+      for key in answered {
+        if !labels.contains(&key) {
+          labels.push(key);
+        }
+      }
       label_rule = "api:label";
     } else if let Some(seq) =
       attr_value(attrs, "labelseq").filter(|s| !s.is_empty() && policy.label_sequence)
@@ -707,6 +734,7 @@ impl Resolver {
       label_rule = "api:labelseq";
     } else if !lead.is_empty() {
       labels = lead;
+      labels.extend(keys.iter().cloned());
       label_rule = match (split, lead_footnote) {
         (true, true) => "api:leading-mark api:split-by-marks mark:footnote",
         (true, false) => "api:leading-mark api:split-by-marks",
@@ -723,6 +751,7 @@ impl Resolver {
       // goes to the authors marked 4, 0812.4065; `Calle 5 N$^\circ$ 62-00` is labelled ∘, which no one requests,
       // 2106.12584)
       labels = mark_labels(first.label.as_deref().unwrap_or(""));
+      labels.extend(keys.iter().cloned());
       label_rule = "api:withsup-mark";
     } else if !keys.is_empty() {
       labels = keys.clone();
@@ -1313,6 +1342,16 @@ pub(super) fn note_owned_contacts(events: &[Event]) -> Vec<&Event> {
     .collect()
 }
 
+/// The labels of an entry's own label argument that holds a `\ref{key}` (`events::LABEL_ARGUMENT`), else none.
+fn argument_references(events: &[Event]) -> Vec<String> {
+  events
+    .iter()
+    .filter(|e| e.kind == EventKind::Layout && e.role.as_deref() == Some(events::LABEL_ARGUMENT))
+    .filter_map(|e| e.label.as_deref())
+    .flat_map(mark_labels)
+    .collect()
+}
+
 /// The label the `at`-th call of a label sequence `seq` sets (`Resolver::api`'s `labelseq=` reading).
 fn sequence_label(seq: &str, at: usize) -> String {
   if seq == "author" {
@@ -1341,6 +1380,7 @@ pub(super) fn affiliation_set_labels(
       {
         if let Some(label) = attr_value(attrs, "label").filter(|l| !l.is_empty()) {
           labels.extend(mark_labels(label));
+          labels.extend(argument_references(events));
         } else if let Some(seq) =
           attr_value(attrs, "labelseq").filter(|s| !s.is_empty() && policy.label_sequence)
         {

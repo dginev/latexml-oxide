@@ -29,6 +29,8 @@ pub fn declare_titlepage_keeps_columns() {
   assign_value(TITLEPAGE_KEEPS_COLUMNS, true, Some(Scope::Global));
 }
 
+#[path = "replay_boxes.rs"]
+mod replay_boxes;
 #[path = "title_page_reading.rs"]
 pub(crate) mod title_page_reading;
 
@@ -1291,6 +1293,7 @@ pub(crate) fn load() -> Result<()> {
     let base = lookup_int("lx_replay_body_depth").max(0) as usize;
     let meanings = top_group_frames_meanings((get_frame_depth() + 1).saturating_sub(base));
     REPLAY_CAPTURED.with(|c| *c.borrow_mut() = meanings);
+    replay_boxes::body_starts_here()
   });
   // the replay group's inert frontmatter: each entry point a local no-op taking the same arguments
   DefPrimitive!("\\lx@replay@inert", {
@@ -3345,6 +3348,7 @@ pub(super) fn reset_conversion_caches() {
   REPLAY_CAPTURED.with(|c| c.borrow_mut().clear());
   REPLAY_BODY_STORES.with(|c| c.borrow_mut().clear());
   REPLAY_HELPER.with(|c| *c.borrow_mut() = None);
+  replay_boxes::reset();
   KERNEL_TITLE_DEFS.with(|c| *c.borrow_mut() = None);
 }
 
@@ -3801,7 +3805,7 @@ fn replay_dropped_class_code(
   let saved: Vec<Option<Stored>> = kernel_stores.iter().map(lookup_meaning).collect();
   // …and the boxes the body itself fills (`filled_boxes`): memo-l.cls:79-84's begin code `\global\setbox\abstractbox=
   // \vtop\bgroup…` keeps its layout of the abstract, which its `\tableofcontents` (:89-93) prints when the box is not
-  // void — a second abstract, of the header alone (1409.3892)
+  // void — a second abstract, of the header alone (1409.3892). A box filled elsewhere in the code: `replay_boxes`, below
   let boxes = match lookup_meaning(&dropped) {
     Some(Stored::Expandable(d)) => match d.get_expansion() {
       Some(ExpansionBody::Tokens(body)) => filled_boxes(body.unlist_ref()),
@@ -3861,9 +3865,16 @@ fn replay_dropped_class_code(
   // document's, or the journal was not open) leaves the replay's assignments, so its diagnostics stay too.
   let mut undone = false;
   let mut assigned: Vec<(SymStr, Option<Stored>)> = Vec::new();
+  let mut refilled: Vec<(SymStr, Option<Stored>)> = Vec::new();
   if let Some(journal) = journal {
+    if begin_code || name == "abstract" {
+      refilled = replay_boxes::refilled(&journal, begin_code);
+    }
     if ran_away || (result.is_ok() && hold.errors_raised() > 0) {
       undone = journal.rollback();
+      if undone {
+        refilled.clear();
+      }
     } else {
       assigned = journal.assigned(TableName::Meaning);
       journal.keep();
@@ -3907,6 +3918,9 @@ fn replay_dropped_class_code(
   }
   for (key, value) in boxes.iter().zip(saved_boxes) {
     assign_value(key, value.unwrap_or(Stored::None), Some(Scope::Global));
+  }
+  for (key, value) in refilled {
+    assign_value_sym(key, value.unwrap_or(Stored::None), Some(Scope::Global));
   }
   // The class's own record of the field's value — a list the body appended the call's argument to, vmsta.cls:296-315's
   // `\g@addto@macro\@@@authors{…\name@m@front{#2}…}`, which its `\maketitle` (:534-545, its `\appto` at :691) prints —

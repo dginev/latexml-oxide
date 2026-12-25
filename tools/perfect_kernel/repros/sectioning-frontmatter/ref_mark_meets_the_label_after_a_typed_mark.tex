@@ -1,0 +1,30 @@
+% mechanism: an affiliation that opens with a typed mark and holds its own `\label` answers both: the mark a name shows and a `\ref`
+%   to that key; the mark alone was read (`Resolver::api`, `api:leading-mark`)
+% shape of: constructed (re-check of FMBINDB, `att2/rv_num`, `rv_let`)
+% oracle:  pdflatex 0 `!`, second run: "Ann Able^1", "Bob Baker^2", "1 Lab One", "2 Lab Two"
+% engines: rust LASTBOXm2: the number keys right by chance (the key 1 read as the mark 1), the letter keys on nobody
+% expect:  each lab on its author
+% status:  GREEN (FMBINDB; RED LASTBOXm2)
+% row:     errors 0
+% row:     warnings 0
+% row:     count 4 `<creator `
+% row:     has `Lab One</contact> </creator>`
+% row:     has `Lab Two</contact> </creator>`
+% row:     has `Lab Three</contact> </creator>`
+% row:     has `Lab Four</contact> </creator>`
+\documentclass{revtex4-2}
+\newcounter{af}
+\newcommand\num[1]{\refstepcounter{af}\label{#1}}
+\begin{document}
+\title{T}
+\author{Ann Able$^{\ref{1}}$}
+\author{Bob Baker$^{\ref{2}}$}
+\author{Cy Cole$^{\ref{lab:c}}$}
+\author{Di Dale$^{\ref{d}}$}
+\affiliation{$^{1}$\num{1}Lab One}
+\affiliation{$^{2}$\num{2}Lab Two}
+\affiliation{$^{3}$\num{lab:c}Lab Three}
+\affiliation{$^{4}$\num{d}Lab Four}
+\maketitle
+\section{One}Body.
+\end{document}
