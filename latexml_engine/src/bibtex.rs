@@ -812,6 +812,9 @@ fn reads_field_raw(p: &Parameter) -> bool {
 pub fn current_entry_field(name: &str) -> Option<Tokens> {
   let entry = current_entry()?;
   let entry = entry.borrow();
+  if entry.get_raw_field(name).is_some_and(is_blank_field) {
+    return None;
+  }
   if let Some(tokens) = entry.get_field(name) {
     return Some(tokens.clone());
   }
@@ -822,6 +825,9 @@ pub fn current_entry_field(name: &str) -> Option<Tokens> {
     .get_raw_field(name)
     .map(|raw| tokenize_bib_field(TeXString::assembled(raw.to_string())))
 }
+
+/// Does a field say nothing (BibTeX's `empty$`, a false value in Perl's tests)? `type = {}` prints as no `type` at all.
+fn is_blank_field(value: &str) -> bool { value.trim().is_empty() }
 
 /// `Tokenize!` for a string that came out of the BibTeX lexer.
 ///
@@ -3002,6 +3008,14 @@ LoadDefinitions!({
         if origtype != resolved_type { format!("\\bib@field@{}@{}", origtype, field) } else { String::new() },
         format!("\\bib@field@default@{}", field),
       ];
+      // A blank field prints nothing, as the styles' `empty$` tests have it, except where a style prints something for
+      // a field that is there but blank (`missing$`, abntex2-num.bst:597-605): `\bib@field@blank@<field>`.
+      let is_blank = is_blank_field(value);
+      let candidates = if is_blank {
+        [format!("\\bib@field@blank@{field}"), String::new(), String::new()]
+      } else {
+        candidates
+      };
       let mut handler: Option<(&str, Rc<dyn Definition>)> = None;
       for c in candidates.iter() {
         if c.is_empty() { continue; }
@@ -3016,6 +3030,7 @@ LoadDefinitions!({
           let v = bib_field_source(&key, field, value, &def)?;
           fields.push((field, format!("\\csname {}\\endcsname{{{}}}", &h[1..], v)));
         },
+        None if is_blank => {},
         None => {
           // Fallback per Perl L157: `\bib@field@default@default{field}{value}`.
           // Both of its slots are `Verbatim`, so the value is passed raw — the

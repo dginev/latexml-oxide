@@ -2,6 +2,7 @@ use latexml_engine::bibtex::{BibEntry, register_entry, resolve_entry_type};
 use latexml_package::{package::natbib_sty::DATE_PLACE_KEPT, prelude::*};
 
 mod page_notes;
+mod strings;
 
 // === biblatex .bbl reader ===
 // biber writes each entry of a `.bbl` as `\entry{key}{type}{options}` …
@@ -4244,7 +4245,6 @@ LoadDefinitions!({
       ("andothers", 1, false),
       ("bibindex", 0, false),
       ("bibliography", 0, false),
-      ("bibstring", 1, false),
       ("capital", 0, false),
       ("category", 1, false),
       ("citation", 0, false),
@@ -4708,6 +4708,7 @@ LoadDefinitions!({
   DefMacro!("\\newunitpunct", ". ");
   // The page notes' formats and the localisation strings, before a style declares its own.
   page_notes::load()?;
+  strings::load()?;
   // [<datatype>]{<key>}[<default>]{<code>} — biblatex.sty L7226-7228.
   // biblatex.sty:4430/4435 `\DeclareNameWrapperFormat`/`\DeclareListWrapperFormat`
   // (`[<entrytype>]{<format>}{<code>}`): render-side wrappers around name and
@@ -4957,6 +4958,7 @@ LoadDefinitions!({
   // biblatex's own field names, on both of its routes (`define_biblatex_fields`, the BibTeX pool; a `.bst` that
   // declares one of them has it read on the BibTeX route too).
   latexml_engine::bibtex::define_biblatex_fields(None)?;
+  strings::entry_fields()?;
   BBL_ENTRY.update(|entry| *entry = None);
   BBL_DATALISTS.update(|lists| *lists = BblDatalists::default());
   BLX.update(|blx| *blx = BlxState::default());
@@ -5519,20 +5521,23 @@ fn blx_multicite_delim(style: &str) -> Option<&'static str> {
 /// A native style's `.bbx` is not loaded ([`blx_load_style_file`]), but the
 /// option defaults it sets still apply: ieee.bbx:26-34 `\ExecuteBibliographyOptions
 /// {giveninits, …}`, which pdflatex + biber print as "A.-T. Castro". Read the
-/// file's top-level `\ExecuteBibliographyOptions` and `\RequireBibliographyStyle`
-/// in file order (ieee-alphabetic.bbx:13 requires ieee before its own options),
+/// file's top-level `\ExecuteBibliographyOptions`, `\RequireBibliographyStyle` and
+/// `\DefineBibliographyStrings` (ieee.bbx:77 "Ph.D. dissertation") in file order (ieee-alphabetic.bbx:13 requires ieee before its own options),
 /// as loading it would run them. A call nested in a group (ieee.bbx:21, the
 /// body of `\DeclareBibliographyOption{dashed}`) runs only with that code.
 fn blx_read_native_style_options(name: &str) {
   let Some(text) = blx_style_file_text(name, "bbx") else {
     return;
   };
-  for (cs, types, arg, _) in toplevel_calls(&text, &[
+  for (cs, types, arg, second) in toplevel_calls(&text, &[
     "ExecuteBibliographyOptions",
     "RequireBibliographyStyle",
+    "DefineBibliographyStrings",
   ]) {
     if cs == "RequireBibliographyStyle" {
       blx_load_style_file(&arg, "bbx");
+    } else if cs == "DefineBibliographyStrings" {
+      strings::define(arg.trim(), strings::read(&second.unwrap_or_default()));
     } else if blx_options_untyped(types.as_deref()) {
       blx_execute_options(&arg);
     }

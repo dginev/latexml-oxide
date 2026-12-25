@@ -1,0 +1,27 @@
+% An entry's `type`, `pubstate`, `version` and `language` print through biblatex's localisation strings: `phdthesis` is
+% "PhD thesis", not the key; the language of the document is not printed. Here from biber's .bbl, as arXiv's papers ship it.
+% witness: 1306.4853, 1402.5740, 1405.2249 (type), 1905.03839, 2201.11993 (pubstate), 2109.00882 (version), 1405.7962 (language)
+% oracle:  pdflatex: "PhD thesis", "MA thesis", "Tech. rep. 7", "Pre-published", "In press", "Version 3.2", "German"; no "English"
+% engines: rust 0.8.0 "phdthesis", "techreport Technical Report 7", "(english)", no version or state; perl has no binding
+% expect:  the `% html:` lines; guard 06_cluster_bibliography::biblatex_fields_print_their_strings
+% status:  GREEN (BLXSTRINGS)
+% html:     errors 0
+% html:     warnings 0
+% html:     item 1 `Ann Able (2001) First. PhD thesis, U. One.`
+% html:     item 2 `Bob Bent (2002) Second. MA thesis, U. Two.`
+% html:     item 3 `Cat Cole (2003) Third. Diplomarbeit, U. Three.`
+% html:     item 4 `Dan Dove (2004) Fourth. Tech. rep. 7, Lab.`
+% html:     item 5 `Eve Eden (2005) Fifth. Working paper W12, Bureau.`
+% html:     item 6 `Fay Ford (2023) Sixth (Website) (pre-published). External Links: https://example.org/f`
+% html:     item 7 `Gus Gale (2022) Seventh. J. One, (in press) (German).`
+% html:     item 8 `Hal Hale (2021) Eighth. J. Two, (Submitted).`
+% html:     item 9 `Ida Ives (2007) Ninth. Version 3.2.`
+% html:     item 10 `Jo Jobs (2008) Tenth (Website) Version 1.4 (en). External Links: https://example.org/j`
+% html:     item 11 `Kim Kent (2009) Eleventh. Press (Latin and German).`
+\documentclass{article}
+\usepackage[backend=biber]{biblatex}
+\addbibresource{\jobname.bib}
+\begin{document}
+\nocite{*}
+\printbibliography
+\end{document}

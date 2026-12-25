@@ -2976,8 +2976,18 @@ fn get_fmt_spec(format_type: &str) -> Vec<Vec<FieldSpec>> {
         post:      "",
       }],
       vec![
+        // The number follows the entry's type, "Technical Report" where it has none (plain.bst:445-454 `format.tr.number`);
+        // Perl's row prints both: "Technical report Technical Report 7" (KNOWN_PERL_ERRORS #1680).
         FieldSpec {
-          xpath:     "ltx:bib-part[@role='number']",
+          xpath:     "ltx:bib-part[@role='number'][../ltx:bib-type]",
+          punct:     "",
+          pre:       " ",
+          class:     "number",
+          formatter: Formatter::Any,
+          post:      "",
+        },
+        FieldSpec {
+          xpath:     "ltx:bib-part[@role='number'][not(../ltx:bib-type)]",
           punct:     "",
           pre:       "Technical Report ",
           class:     "number",
@@ -3410,25 +3420,61 @@ fn get_fmt_spec(format_type: &str) -> Vec<Vec<FieldSpec>> {
   // Chronicle. Ed. by Clare Naudziunas, pp. 12–14."); a `.bst`'s `article`
   // prints none (plain.bst), so the row is biblatex's only. Witnesses
   // biblatex-chicago cms-notes/dates/trad-sample.
-  if format_type == "article"
-    && is_biblatex_bibliography()
-    && let Some(block) = blocks.iter_mut().find(|block| {
-      block
-        .iter()
-        .any(|f| f.xpath == "ltx:bib-part[@role='pages']")
-    })
-    && let Some(at) = block
-      .iter()
-      .position(|f| f.xpath == "ltx:bib-part[@role='pages']")
-  {
-    block.insert(at, FieldSpec {
-      xpath:     "ltx:bib-name[@role='editor']",
-      punct:     ". ",
-      pre:       "Edited by ",
-      class:     "editor",
-      formatter: Formatter::Authors,
-      post:      "",
-    });
+  let editors = FieldSpec {
+    xpath:     "ltx:bib-name[@role='editor']",
+    punct:     ". ",
+    pre:       "Edited by ",
+    class:     "editor",
+    formatter: Formatter::Authors,
+    post:      "",
+  };
+  // its `version` where the entry's driver prints one (standard.bbx:365 `dataset`, :406 `manual`, :451 `misc`, which an
+  // unknown type takes, :482 `online`, :632 `report`), and what an `online` entry says of its state and language.
+  let version = |xpath| FieldSpec {
+    xpath,
+    punct: ", ",
+    pre: "",
+    class: "version",
+    formatter: Formatter::Any,
+    post: "",
+  };
+  let remark = |xpath, class| FieldSpec {
+    xpath,
+    punct: " ",
+    pre: "(",
+    class,
+    formatter: Formatter::Any,
+    post: ")",
+  };
+  let own_rows = match format_type {
+    "article" => vec![("ltx:bib-part[@role='pages']", editors)],
+    "report" => vec![(
+      "ltx:bib-part[@role='series']",
+      version("ltx:bib-part[@role='version']"),
+    )],
+    "website" => vec![
+      (
+        "ltx:bib-organization",
+        version("ltx:bib-part[@role='version']"),
+      ),
+      ("true", remark("ltx:bib-status", "status")),
+      ("true", remark("ltx:bib-language", "language")),
+    ],
+    "book" => vec![(
+      "ltx:bib-edition",
+      version(
+        "ltx:bib-part[@role='version'][not(contains(' book booklet collection periodical proceedings unpublished ', concat(' ',../@type,' ')))]",
+      ),
+    )],
+    _ => vec![],
+  };
+  for (before, row) in own_rows.into_iter().filter(|_| is_biblatex_bibliography()) {
+    for block in &mut blocks {
+      if let Some(at) = block.iter().position(|spec| spec.xpath == before) {
+        block.insert(at, row);
+        break;
+      }
+    }
   }
   blocks.extend(meta_block);
   blocks

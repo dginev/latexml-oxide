@@ -121,7 +121,7 @@
             <tags>
               <tag>•</tag>
               <tag role="autoref">item </tag>
-              <tag role="typerefnum">11st item</tag>
+              <tag role="typerefnum">11th item</tag>
             </tags>
             <para xml:id="S1.I1.i11.p1">
               <p><ref class="ltx_url" font="typewriter" href="https://example.com/with$dollar">https://example.com/with$dollar</ref>;</p>
@@ -131,7 +131,7 @@
             <tags>
               <tag>•</tag>
               <tag role="autoref">item </tag>
-              <tag role="typerefnum">12nd item</tag>
+              <tag role="typerefnum">12th item</tag>
             </tags>
             <para xml:id="S1.I1.i12.p1">
               <p><ref class="ltx_url" font="typewriter" href="https://example.com/expandedmacro.with_underscore">https://example.com/expandedmacro.with_underscore</ref>;</p>
@@ -141,7 +141,7 @@
             <tags>
               <tag>•</tag>
               <tag role="autoref">item </tag>
-              <tag role="typerefnum">13rd item</tag>
+              <tag role="typerefnum">13th item</tag>
             </tags>
             <para xml:id="S1.I1.i13.p1">
               <p><ref class="ltx_url" font="typewriter" href="https://example.com/encoded%code">https://example.com/encoded%code</ref>;</p>

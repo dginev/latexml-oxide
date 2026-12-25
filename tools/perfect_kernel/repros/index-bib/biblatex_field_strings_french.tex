@@ -1,0 +1,30 @@
+% The strings are those of the document's language and of its own \DefineBibliographyStrings; its language is the one not printed.
+% witness: 1810.03749, 2008.02044 (own strings); biblatex.sty:7029-7061 `\DeclareRedundantLanguages`, `\blx@clearlang`
+% oracle:  pdflatex: "Thèse de doct.", "Rapp. tech. 7", "Anglais", nothing for `french`, "Prépublication" for the paper's own string
+% engines: rust 0.8.0 "phdthesis", "techreport", "(english)", "(french)"; perl has no binding
+% expect:  the `% html:` lines; guard 06_cluster_bibliography::biblatex_fields_print_their_strings
+% status:  GREEN (BLXSTRINGS)
+% html:     errors 0
+% html:     warnings 0
+% html:     item 1 `Ann Able (2001) First. Thèse de doct., U. One.`
+% html:     item 2 `Bob Bent (2002) Second. Rapp. tech. 7, Lab.`
+% html:     item 3 `Cat Cole (2003) Third. Press (anglais).`
+% html:     item 4 `Dan Dove (2004) Fourth. Press.`
+% html:     item 5 `Eve Eden (2005) Fifth. Press (prépublication).`
+\begin{filecontents*}[overwrite]{biblatexfieldstringsfrench.bib}
+@phdthesis{a, author={Able, Ann}, title={First}, school={U. One}, date={2001}}
+@techreport{b, author={Bent, Bob}, title={Second}, number={7}, institution={Lab}, date={2002}}
+@book{c, author={Cole, Cat}, title={Third}, publisher={Press}, date={2003}, language={english}}
+@book{d, author={Dove, Dan}, title={Fourth}, publisher={Press}, date={2004}, language={french}}
+@book{e, author={Eden, Eve}, title={Fifth}, publisher={Press}, date={2005}, pubstate={prepublished}}
+\end{filecontents*}
+\documentclass{article}
+\usepackage[T1]{fontenc}
+\usepackage[french]{babel}
+\usepackage[backend=biber]{biblatex}
+\addbibresource{biblatexfieldstringsfrench.bib}
+\DefineBibliographyStrings{french}{prepublished = {pr\'epublication}}
+\begin{document}
+\nocite{*}
+\printbibliography
+\end{document}

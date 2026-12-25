@@ -1,0 +1,43 @@
+% An entry's `type`, `pubstate`, `version` and `language` print through biblatex's localisation strings: `phdthesis` is
+% "PhD thesis", not the key; the language of the document is not printed. Here read from the .bib, for a paper without a .bbl.
+% witness: 2604.04760, 2607.01536 (papers with a .bib alone); `@phdthesis`, `@mastersthesis`, `@techreport` are biber aliases that name the string
+% The driver of `@book` prints no version (standard.bbx:66).
+% oracle:  pdflatex: "PhD thesis", "MA thesis", "Tech. rep. 7", "Pre-published", "In press", "Version 3.2", "German"; no "English"
+% engines: rust 0.8.0 "phdthesis", "techreport Technical Report 7", "(english)", no version or state; perl has no binding
+% expect:  the `% html:` lines; guard 06_cluster_bibliography::biblatex_fields_print_their_strings
+% status:  GREEN (BLXSTRINGS)
+% html:     errors 0
+% html:     warnings 0
+% html:     item 1 `Ann Able (2001) First. PhD thesis, U. One.`
+% html:     item 2 `Bob Bent (2002) Second. MA thesis, U. Two.`
+% html:     item 3 `Cat Cole (2003) Third. Diplomarbeit, U. Three.`
+% html:     item 4 `Dan Dove (2004) Fourth. Tech. rep. 7, Lab.`
+% html:     item 5 `Eve Eden (2005) Fifth. Working paper W12, Bureau.`
+% html:     item 6 `Fay Ford (2023) Sixth (Website) (pre-published). External Links: https://example.org/f`
+% html:     item 7 `Gus Gale (2022) Seventh. J. One, (in press) (German).`
+% html:     item 8 `Hal Hale (2021) Eighth. J. Two, (Submitted).`
+% html:     item 9 `Ida Ives (2007) Ninth. Version 3.2.`
+% html:     item 10 `Jo Jobs (2008) Tenth (Website) Version 1.4 (en). External Links: https://example.org/j`
+% html:     item 11 `Kim Kent (2009) Eleventh. Press (Latin and German).`
+% html:     item 12 `Lou Lane (2010) Twelfth. PhD thesis, U. Four, (French et al.).`
+\begin{filecontents*}[overwrite]{biblatexfieldstringsbib.bib}
+@phdthesis{a, author={Able, Ann}, title={First}, school={U. One}, date={2001}}
+@mastersthesis{b, author={Bent, Bob}, title={Second}, school={U. Two}, date={2002}}
+@thesis{c, author={Cole, Cat}, title={Third}, type={Diplomarbeit}, institution={U. Three}, date={2003}}
+@techreport{d, author={Dove, Dan}, title={Fourth}, number={7}, institution={Lab}, date={2004}}
+@report{e, author={Eden, Eve}, title={Fifth}, type={Working paper}, number={W12}, institution={Bureau}, date={2005}}
+@online{f, author={Ford, Fay}, title={Sixth}, date={2023}, pubstate={prepublished}, url={https://example.org/f}}
+@article{g, author={Gale, Gus}, title={Seventh}, journaltitle={J. One}, date={2022}, pubstate={inpress}, language={german}}
+@article{h, author={Hale, Hal}, title={Eighth}, journaltitle={J. Two}, date={2021}, pubstate={Submitted}, language={english}}
+@software{i, author={Ives, Ida}, title={Ninth}, version={3.2}, date={2007}}
+@online{j, author={Jobs, Jo}, title={Tenth}, version={1.4}, date={2008}, language={en}, url={https://example.org/j}}
+@book{k, author={Kent, Kim}, title={Eleventh}, publisher={Press}, version={4}, date={2009}, language={langlatin and langgerman}}
+@phdthesis{l, author={Lane, Lou}, title={Twelfth}, school={U. Four}, date={2010}, language={french and others}}
+\end{filecontents*}
+\documentclass{article}
+\usepackage[backend=biber]{biblatex}
+\addbibresource{biblatexfieldstringsbib.bib}
+\begin{document}
+\nocite{*}
+\printbibliography
+\end{document}

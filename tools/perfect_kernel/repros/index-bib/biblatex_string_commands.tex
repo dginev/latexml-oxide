@@ -1,0 +1,20 @@
+% `\bibstring` has a family: the long and the short string, with a capital, in capitals, in small letters; `\ifbibstring` asks for
+% one. They live in citations and the bibliography, here in an entry's `note`.
+% witness: biblatex's example 03-localization-keys; biblatex.sty:5052-5150
+% oracle:  pdflatex: "tech. rep. / technical report / tech. rep. / Tech. rep. / Technical report / TECHNICAL REPORT / phd thesis / yes / no / [version]"
+% engines: rust 0.8.0 `Error:undefined:\biblstring` and six more; `\ifbibstring` always no
+% expect:  the `% html:` lines; guard 06_cluster_bibliography::biblatex_fields_print_their_strings
+% status:  GREEN (BLXSTRINGS)
+% html:     errors 0
+% html:     warnings 0
+% html:     item 1 `Ann Able (2001) First. Note: A tech. rep. / technical report / tech. rep. / Tech. rep. / Technical report / TECHNICAL REPORT / phd thesis / yes / no / [version]`
+\begin{filecontents*}[overwrite]{biblatexstringcommands.bib}
+@misc{a, author={Able, Ann}, title={First}, date={2001}, note={A \bibncpstring{techreport} / \bibncplstring{techreport} / \bibncpsstring{techreport} / \bibcpstring{techreport} / \bibcplstring{techreport} / \bibuclstring{techreport} / \biblcstring{phdthesis} / \ifbibstring{phdthesis}{yes}{no} / \ifbibstring{Diplomarbeit}{yes}{no} / \bibncpstring[\mkbibbrackets]{version}}}
+\end{filecontents*}
+\documentclass{article}
+\usepackage[backend=biber]{biblatex}
+\addbibresource{biblatexstringcommands.bib}
+\begin{document}
+\nocite{*}
+\printbibliography
+\end{document}

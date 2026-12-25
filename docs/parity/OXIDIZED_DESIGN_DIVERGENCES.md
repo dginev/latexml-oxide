@@ -7276,6 +7276,10 @@ style_prints_urls`, `PeriodRule::of_style` (unit test `make_bibliography::test_p
   `crossref` child prints "See [parent]" and no host fields, as plain.bst's `format.incoll.inproc.crossref` ("In [1],
   pages 1–10"); the biblatex event rows likewise. Guards `cluster_cli::whatsinout::biblatex_bib_fields_reach_the_reference_list`,
   `bibliography_crossref::crossref_child_sees_its_parent_and_skips_the_host_title`.
+- **biblatex's strings** (BLXSTRINGS). `type`, `pubstate`, `language` and `version` go through biblatex's own field formats
+  (biblatex.def:578-653: `\ifbibstring{#1}{\bibstring{#1}}{#1}`), the strings read from the language's `.lbx` and the style's and the document's
+  `\DefineBibliographyStrings` (`biblatex_sty/strings.rs`); the document's own language is dropped (`\blx@clearlang`). In a
+  biblatex list a website prints its state, version and language too. Guard `06_cluster_bibliography::biblatex_fields_print_their_strings`.
 - **URLs, translators, annotations** (ex-#289, 56ii). Where the style prints URLs (`style_prints_urls`: biblatex, recorded
   as `bibstyle='biblatex'`; `plainnat`/`abbrvnat`/`unsrtnat`, plainnat.bst:285 `format.url`; `abntex2-num`/`abntex2-alf`,
   abntex2-num.bst:993-1001, 57cm) the address replaces "Link"; `plain`/`alpha`/`unsrt` keep "Link". A "Translated by …"
