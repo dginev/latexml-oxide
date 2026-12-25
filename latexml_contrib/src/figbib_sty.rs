@@ -6,8 +6,8 @@
 //! go to that private stream, never the kernel's citation set, so from
 //! LaTeXML's view nothing was cited and the list vanished at 0 errors (Perl
 //! raw-loads the same package, 11 errors, no list). Each figure command now also
-//! cites its key in the kernel's set where it stands (`\lx@mark@nocite`, the mark
-//! `\nocite` defers to the document's end — the entry's "Cited by" is the
+//! cites its key in the kernel's set where it stands (`\lx@mark@cite`; `\nocite`'s mark waits
+//! for the document's end — the entry's "Cited by" is the
 //! figure, as pdflatex's "Fig. n (p. n)"), and the command is the kernel's
 //! `\lx@bibliography` (`latex_constructs.pool.ltxml:3942`), the bibunits
 //! interception (OXIDIZED_DESIGN_DIVERGENCES #87): the figures used, in figure
@@ -44,7 +44,7 @@ LoadDefinitions!({
 \\lx@bibliography[figbib]{#1}\\endgroup");
   // Each figure command writes `\citation{key}` to the private aux (figbib.sty:271, :284, :299, :310), so bibtex lists
   // exactly the figures used, in figure order: here the same citation is marked at the figure, in the figures' list.
-  RawTeX!(r"\def\lx@figbib@cite#1{{\lx@figbib@unit\lx@mark@nocite{#1}}}
+  RawTeX!(r"\def\lx@figbib@cite#1{{\lx@figbib@unit\lx@mark@cite{#1}}}
 \let\lx@figbib@Epsfig\fbEpsfig \def\fbEpsfig#1{\lx@figbib@cite{#1}\lx@figbib@Epsfig{#1}}
 \let\lx@figbib@EpsfigM\fbEpsfigM \def\fbEpsfigM#1{\lx@figbib@cite{#1}\lx@figbib@EpsfigM{#1}}
 \let\lx@figbib@Eps\fbEps \def\fbEps#1{\lx@figbib@cite{#1}\lx@figbib@Eps{#1}}

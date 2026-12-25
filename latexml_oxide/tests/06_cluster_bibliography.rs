@@ -3750,7 +3750,7 @@ fn figbib_lists_the_cited_figure_sources_from_its_bib() {
     &["key=\"dir1\""],
     r##"<bibitem class="ltx_bib_misc" fragid="bib.bib1" key="dir1" type="misc" xml:id="bib.bib1"><tags><tag class="ltx_bib_number" role="number">1</tag><tag class="ltx_bib_title" role="title">A listed entry</tag><tag class="ltx_bib_key" close="]" open="[" role="refnum">1</tag></tags><bibblock xml:space="preserve"><text class="ltx_bib_title">A listed entry</text>.</bibblock><bibblock class="ltx_bib_cited">Cited by: <ref idref="p1" show="typerefnum">p1</ref>.</bibblock></bibitem>"##,
   );
-  assert_nocite_star_leaves_no_trace(&x);
+  assert_unprinted(&x, r##"<cite class="ltx_citemacro_cite"/>"##);
 }
 
 /// mciteplus: a starred key joins the previous entry's group — written to the aux in its place, so bibtex lists it,
@@ -3771,7 +3771,7 @@ fn mciteplus_starred_keys_join_the_bibliography() {
     &x,
     "para",
     &["xml:id=\"p1\""],
-    r##"<para fragid="p1" xml:id="p1"><p>Combined <cite class="ltx_cite_numeric ltx_citemacro_cite">[<cite/><ref href="#bib.bib1" idref="bib.bib1" title="Head entry">1</ref>, <ref href="#bib.bib3" idref="bib.bib3" title="Third entry">3</ref>]</cite>. Later <cite class="ltx_cite_numeric ltx_citemacro_cite">[<ref href="#bib.bib5" idref="bib.bib5" title="Later entry">5</ref>]</cite>.</p></para>"##,
+    r##"<para fragid="p1" xml:id="p1"><p>Combined <cite class="ltx_cite_numeric ltx_citemacro_cite">[<cite class="ltx_citemacro_cite"/><ref href="#bib.bib1" idref="bib.bib1" title="Head entry">1</ref>, <ref href="#bib.bib3" idref="bib.bib3" title="Third entry">3</ref>]</cite>. Later <cite class="ltx_cite_numeric ltx_citemacro_cite">[<ref href="#bib.bib5" idref="bib.bib5" title="Later entry">5</ref>]</cite>.</p></para>"##,
   );
 }
 
@@ -3811,7 +3811,11 @@ fn unsrt_nocite_star_lists_the_rest_in_database_order() {
 /// Perl CrossRef.pm:507-508 replaces a `\nocite` bibref (`show='nothing'`) by
 /// nothing; the Rust fill-in printed its keys — a visible `*` marked as a
 /// missing citation. One `<bibliography>`, the `<cite>` emptied, no `*`.
-fn assert_nocite_star_leaves_no_trace(x: &str) {
+fn assert_nocite_star_leaves_no_trace(x: &str) { assert_unprinted(x, r##"<cite/>"##); }
+
+/// The same for a citation that stands where a figure does and prints nothing (`\lx@mark@cite`): its emptied `<cite>`
+/// names the citing command, which is why the entry's "Cited by" names the place.
+fn assert_unprinted(x: &str, cite: &str) {
   assert_eq!(
     x.matches("<bibliography").count(),
     1,
@@ -3821,7 +3825,7 @@ fn assert_nocite_star_leaves_no_trace(x: &str) {
     !x.contains("ltx_missing_citation") && !x.contains(">*<"),
     "the \\nocite{{*}} marker leaked into the rendering:\n{x}"
   );
-  latexml::util::test::assert_element(x, "cite", &[], r##"<cite/>"##);
+  latexml::util::test::assert_element(x, "cite", &[], cite);
 }
 
 /// The `\nocite{*}` + `\lx@bibliography` rendering of the one-entry family
@@ -5668,7 +5672,7 @@ fn bib_field_extra_brace_is_a_warning_and_keeps_the_entry() {
 /// A broken `.bib` field stays in its own entry (OXIDIZED_DESIGN_DIVERGENCES #1335): each repro's
 /// `% html:` rows give the Error and Warning counts and every entry's whole text, in the order of the list. One repro
 /// per mechanism: an argument cut by the field's `}`, braces BibTeX counts and TeX does not, a group left open, an undefined
-/// name, `\verb`.
+/// name, `\verb`. `bib_nocite_is_no_citation`: a `\nocite` gives no "Cited by".
 #[test]
 fn broken_bib_fields_stay_in_their_entries() {
   let mut failed = Vec::new();
@@ -5678,6 +5682,7 @@ fn broken_bib_fields_stay_in_their_entries() {
     "bib_field_leaves_a_group_open",
     "bib_field_undefined_name",
     "bib_field_verbatim_arguments",
+    "bib_nocite_is_no_citation",
   ] {
     let path = format!("../tools/perfect_kernel/repros/index-bib/{name}.tex");
     let source = std::fs::read_to_string(&path).expect("the repro");

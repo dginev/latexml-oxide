@@ -1,0 +1,1 @@
+  - **"Cited by" names citations only**: an entry that `\nocite` asks for no longer lists the paper's own title there.

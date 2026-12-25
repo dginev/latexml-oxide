@@ -638,8 +638,6 @@ fn bibliography_fields_are_separated() {
 <span class="ltx_bibblock"><span class="ltx_text ltx_bib_author">V. Jacobson</span><span class="ltx_text ltx_bib_year"> (1990)</span> <span class="ltx_text ltx_bib_title">Modified TCP Congestion Avoidance Algorithm</span> (Website)
 </span>
 <span class="ltx_bibblock">External Links: <span class="ltx_text ltx_bib_links"><a class="ltx_ref ltx_bib_external" href="https://example.org/tcp" title="">https://example.org/tcp</a></span>
-</span>
-<span class="ltx_bibblock ltx_bib_cited">Cited by: <a class="ltx_ref" href="#p1" title="">p1</a>.
 </span></li>"##,
   );
   assert_element(
@@ -652,8 +650,6 @@ fn bibliography_fields_are_separated() {
 <span class="ltx_bibblock"><span class="ltx_text ltx_bib_title">Commentaries</span>.
 </span>
 <span class="ltx_bibblock"> <span class="ltx_text ltx_bib_publisher">Columbia</span>.
-</span>
-<span class="ltx_bibblock ltx_bib_cited">Cited by: <a class="ltx_ref" href="#p1" title="">p1</a>.
 </span></li>"##,
   );
   assert_element(
@@ -668,8 +664,6 @@ fn bibliography_fields_are_separated() {
 <span class="ltx_bibblock"> <span class="ltx_text ltx_bib_publisher">Oscarorg, Cobaltinstitution</span>.
 </span>
 <span class="ltx_bibblock">Note: <span class="ltx_text ltx_bib_note">Novemberhow. Limanote. Mikeaddendum</span>
-</span>
-<span class="ltx_bibblock ltx_bib_cited">Cited by: <a class="ltx_ref" href="#p1" title="">p1</a>.
 </span></li>"##,
   );
 }
