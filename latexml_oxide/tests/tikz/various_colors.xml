@@ -93,7 +93,7 @@
             <td align="center"><text backgroundcolor="#FFD9DE" color="#000000">77.62 (4)</text></td>
             <td align="center"><text backgroundcolor="#FFD9DE" color="#000000">0.474 (4)</text></td>
           </tr>
-          <tr>
+          <tr backgroundcolor="#FCFFD9">
             <td align="left"><text backgroundcolor="#FCFFD9" color="#000000">Opt.</text></td>
             <td align="right"><text backgroundcolor="#FCFFD9" color="#000000">4</text></td>
             <td align="right"><text backgroundcolor="#FCFFD9" color="#000000">32</text></td>
@@ -104,7 +104,7 @@
             <td align="center"><text backgroundcolor="#FCFFD9" color="#000000">77.85 (2)</text></td>
             <td align="center"><text backgroundcolor="#FCFFD9" color="#000000">0.472 (2)</text></td>
           </tr>
-          <tr>
+          <tr backgroundcolor="#D9FFD9">
             <td align="left"><text backgroundcolor="#D9FFD9" color="#000000">Eff.</text></td>
             <td align="right"><text backgroundcolor="#D9FFD9" color="#000000">4</text></td>
             <td align="right"><text backgroundcolor="#D9FFD9" color="#000000">32</text></td>
@@ -138,7 +138,7 @@
             <td align="center"><text backgroundcolor="#FFD9DE" color="#000000">65.55 (4)</text></td>
             <td align="center"><text backgroundcolor="#FFD9DE" color="#000000">0.77 (3)</text></td>
           </tr>
-          <tr>
+          <tr backgroundcolor="#FCFFD9">
             <td align="left"><text backgroundcolor="#FCFFD9" color="#000000">Opt.</text></td>
             <td align="right"><text backgroundcolor="#FCFFD9" color="#000000">4</text></td>
             <td align="right"><text backgroundcolor="#FCFFD9" color="#000000">128</text></td>
@@ -149,7 +149,7 @@
             <td align="center"><text backgroundcolor="#FCFFD9" color="#000000">65.67 (2)</text></td>
             <td align="center"><text backgroundcolor="#FCFFD9" color="#000000">0.75 (2)</text></td>
           </tr>
-          <tr>
+          <tr backgroundcolor="#D9FFD9">
             <td align="left"><text backgroundcolor="#D9FFD9" color="#000000">Eff.</text></td>
             <td align="right"><text backgroundcolor="#D9FFD9" color="#000000">4</text></td>
             <td align="right"><text backgroundcolor="#D9FFD9" color="#000000">128</text></td>

@@ -1,0 +1,37 @@
+% witness: 2512.13961, 2505.17002 (before a rule), 2110.06084 (an array), 2602.12973 (longtable), 1710.00778, 1907.00360
+% oracle: pdflatex (TL 2025) 0 `!`; every coloured row is painted across
+% engines: pdflatex
+% expect: a row colour paints its row without text, after a rule, and where the first column is empty in every row
+% row: errors 0
+% row: warnings 0
+% row: count 2 `<tr backgroundcolor="#A00110"`
+% row: count 3 `<tr backgroundcolor="#A00210"`
+% row: count 1 `<tr backgroundcolor="#A00310"`
+% row: count 1 `<tr backgroundcolor="#A00410"`
+% row: count 2 `<tr backgroundcolor="#B00410"`
+% row: count 1 `backgroundcolor="#C00410"`
+% row: count 2 `<XMRow backgroundcolor="#A00510"`
+% row: count 1 `<XMRow backgroundcolor="#B00510"`
+% row: count 16 `<tr`
+\documentclass{article}
+\usepackage[table]{xcolor}
+\usepackage{booktabs,longtable}
+\definecolor{aA}{HTML}{A00110}
+\definecolor{aB}{HTML}{A00210}
+\definecolor{aC}{HTML}{A00310}
+\definecolor{aD}{HTML}{A00410}
+\definecolor{bD}{HTML}{B00410}
+\definecolor{cD}{HTML}{C00410}
+\definecolor{aE}{HTML}{A00510}
+\definecolor{bE}{HTML}{B00510}
+\begin{document}
+\begin{tabular}{lll}a&b&c\\ \rowcolor{aA}&&\\ \rowcolor{aA}\multicolumn{3}{c}{}\\ x&y&z\end{tabular}
+
+\begin{tabular}{l|c}\rowcolor{aB}\hline M & E\\ \hline x&y\end{tabular} \begin{tabular}{lc}\rowcolor{aB}\toprule a&b\\ \rowcolor{aB}\midrule c&d\\ \bottomrule\end{tabular}
+
+\begin{tabular}{lll} & a&b\\ \rowcolor{aC} & c&d\\ & e & f\end{tabular}
+
+\begin{longtable}{lll}\toprule\rowcolor{aD} &H&K\\ \midrule\endhead \rowcolor{bD}&F&\\ \endfoot \rowcolor{bD}&&\\ \cellcolor{cD}&&\\ a&b&c\\ \end{longtable}
+
+$\left[\begin{array}{ccc}\rowcolor{aE}&\,\,&\,\,\\ \rowcolor{bE}&\,\,&\,\,\\ \hline\rowcolor{aE}&\,\,&\,\,\end{array}\right]$
+\end{document}

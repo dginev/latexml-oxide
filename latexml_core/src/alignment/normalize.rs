@@ -311,6 +311,9 @@ fn normalize_upward_spans(alignment: &mut Alignment) {
       std::mem::swap(&mut target.content_length, &mut source.content_length);
       std::mem::swap(&mut target.vattach, &mut source.vattach);
       std::mem::swap(&mut target.align, &mut source.align);
+      if let Some(color) = source.backgroundcolor.take() {
+        target.backgroundcolor = Some(color);
+      }
       target.rowspan = Some(n);
       if nc > 1 {
         target.colspan = Some(nc);
@@ -465,6 +468,7 @@ pub fn normalize_prune_rows(alignment: &mut Alignment) -> Result<()> {
   // Instead, use a simpler approach: collect prunable indices first, then do border copies.
   let nrows = init_rows.len();
   let mut keep = vec![true; nrows];
+  let mut only_painted = Vec::new();
 
   let has_strut = alignment.row_glue.strut != (0, 0);
 
@@ -541,11 +545,18 @@ pub fn normalize_prune_rows(alignment: &mut Alignment) -> Result<()> {
     {
       prunable = false;
     }
+    if prunable && row.is_painted() {
+      prunable = false;
+      only_painted.push(i);
+    }
     keep[i] = !prunable;
   }
 
   // Second pass: copy borders and handle rowspan decrements
   let mut rows: Vec<_> = init_rows;
+  for i in only_painted {
+    rows[i].only_painted = true;
+  }
   for i in 0..nrows {
     if keep[i] {
       continue;
@@ -688,7 +699,10 @@ pub fn normalize_prune_columns(alignment: &mut Alignment) -> Result<()> {
         .map(|col| col.empty)
         .unwrap_or(true)
     });
-    if j_column_is_empty {
+    let painted = |row: &Row| row.get_columns().get(j).is_some_and(Cell::is_painted);
+    if j_column_is_empty && alignment.rows.iter().any(painted) {
+      alignment.painted_columns = true;
+    } else if j_column_is_empty {
       // Empty!
       let mut prunew: i64 = 0;
       for row in &mut alignment.rows {

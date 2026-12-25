@@ -1,0 +1,36 @@
+% witness: 2509.05478, 2501.00656, 2606.03535, 2507.06232, 2402.14895 (the last two: all cells covered)
+% oracle: pdflatex (TL 2025) 0 `!`; the rows are painted, the last two tables' covered rows with them
+% engines: pdflatex
+% expect: a row colour in a covered cell paints its row; a covered cell's own colour paints nothing and keeps no row
+% row: errors 0
+% row: warnings 0
+% row: count 1 `<tr backgroundcolor="#A00110"`
+% row: count 3 `<tr backgroundcolor="#A00210"`
+% row: count 1 `<tr backgroundcolor="#A00310"`
+% row: lacks `backgroundcolor="#B00310"`
+% row: lacks `backgroundcolor="#A00410"`
+% row: count 1 `<td align="left" backgroundcolor="#A00510"`
+% row: count 1 `<td align="left" backgroundcolor="#B00510"`
+% row: count 18 `<tr`
+% row: lacks `<tr/>`
+\documentclass{article}
+\usepackage[table]{xcolor}
+\usepackage{multirow,booktabs}
+\definecolor{aA}{HTML}{A00110}
+\definecolor{aB}{HTML}{A00210}
+\definecolor{aC}{HTML}{A00310}
+\definecolor{bC}{HTML}{B00310}
+\definecolor{aD}{HTML}{A00410}
+\definecolor{aE}{HTML}{A00510}
+\definecolor{bE}{HTML}{B00510}
+\begin{document}
+\begin{tabular}{llc}\multirow{3}{*}{D} & T & 1\\ & R & 2\\ \rowcolor{aA} & P & 3\\ \midrule x&y&z\end{tabular}
+
+\begin{tabular}{llc}\rowcolor{aB} & T & 1\\ \rowcolor{aB} & V & 2\\ \rowcolor{aB}\multirow{-3}{*}{D} & W & 3\\ x&y&z\end{tabular}
+
+\begin{tabular}{llc}\multirow{2}{*}{D} & T & 1\\ \rowcolor{aC}\cellcolor{bC} & V & 2\\ x&y&z\end{tabular}
+
+\begin{tabular}{l}\begin{tabular}{ll}\multirow{2}{*}{E}&a\\ \cellcolor{aD}&b\end{tabular}\\ c\end{tabular}
+
+\begin{tabular}{ll}a&b\\ \cellcolor{aE}&\cellcolor{bE}\\ \cellcolor{aE}\multirow{-2}{*}{T} & \cellcolor{bE}\multirow{-2}{*}{U}\\ x&y\end{tabular}
+\end{document}

@@ -1986,7 +1986,9 @@ fn pmml_array_inner(doc: &PostDocument, node: &Node) -> NodeData {
     nrows += 1;
     rows.push(NodeData::Element {
       tag:        "m:mtr".to_string(),
-      attributes: None,
+      attributes: row_node
+        .get_attribute("backgroundcolor")
+        .map(|bg| HashMap::from_iter([("mathbackground".to_string(), bg)])),
       children:   cols,
     });
   }

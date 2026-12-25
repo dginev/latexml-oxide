@@ -1,12 +1,5 @@
 use crate::prelude::*;
 
-/// The row a `\rowcolor` or a `\rowcolors` cycle colours: the nearest one, of a tabular or a math array — `[1]` on the
-/// reverse axis — where Perl's `ancestor-or-self::ltx:tr` (colortbl.sty.ltxml:67, xcolor.sty.ltxml:760) is the
-/// outermost, a nested tabular's colour landing on the row holding it (issue 1131, KNOWN_PERL_ERRORS #1368).
-pub(crate) const NEAREST_ROW: &str = "ancestor-or-self::*[self::ltx:tr or self::ltx:XMRow][1]";
-/// The cell a `\cellcolor` or `\columncolor` colours: the nearest, as [`NEAREST_ROW`] (colortbl.sty.ltxml:79).
-pub(crate) const NEAREST_CELL: &str = "ancestor-or-self::*[self::ltx:td or self::ltx:XMCell][1]";
-
 LoadDefinitions!({
   RequirePackage!("color");
   RequirePackage!("array");
@@ -116,96 +109,27 @@ LoadDefinitions!({
   );
   DefMacro!("\\rowcolor[]{}[][]", "\\lx@rowcolor@body{#1}{#2}");
 
-  // Perl L64-74: \@setrowcolor — DefConstructor with afterDigest.
-  //   afterDigest: captures font background, stores tabular_row_color globally.
-  //   constructor body: walks DOM to ancestor <tr>, sets backgroundcolor.
-  //
-  // RUST DIVERGENCE vs Perl L68's `!$node->hasAttribute('backgroundcolor')`
-  // guard. First-principles analysis of where the divergence lives:
-  //
-  //   Perl has TWO constructors that can write <tr>@backgroundcolor:
-  //     1. \@setrowcolor — fired by the user's explicit \rowcolor{…} (colortbl.sty.ltxml L64-74).
-  //        hasAttribute-guarded.
-  //     2. \@tabular@row@before@xcolor — fired by \rowcolors cycling via \@tabular@row@before
-  //        (xcolor.sty.ltxml L757-778). Also hasAttribute-guarded.
-  //   In Perl's digested token stream, \@setrowcolor for an explicit
-  //   \rowcolor appears BEFORE the cycling constructor in the same row's
-  //   tokens; at absorb time it writes first into an unset attribute, the
-  //   cycling constructor then sees the set attribute and skips. So Perl
-  //   gets "explicit \rowcolor wins" via order, not via guard inversion.
-  //
-  //   Rust's port injects the cycling and explicit-\rowcolor constructors
-  //   in the opposite order in the digested stream, so with the guard
-  //   intact the cycling color wins and \rowcolor{blue!25} is dropped
-  //   (regressed 65_graphics::xcolors_test on row 3: blue!25 → green!25).
-  //
-  //   The truly faithful fix is to reorder Rust's token injection so the
-  //   explicit-\rowcolor constructor precedes cycling's. That's a deeper
-  //   tabular-machinery change. Until then, drop the guard here so
-  //   explicit \rowcolor always overrides cycling — this matches the
-  //   user-observable TeX semantic (explicit beats cycling) even though
-  //   the mechanism diverges from Perl's guard+order pattern.
-  DefConstructor!("\\lxsetrowcolor",
-    sub[document, _args, props] {
-      // Perl L66: if (my $bg = $props{background}) { ... }
-      if let Some(Stored::String(bg_sym)) = props.get("background") {
-        let bg_str = with(*bg_sym, |s| s.to_string());
-        let current = document.get_node().clone();
-        // The nearest row, where Perl L67 takes the outermost (issue 1131).
-        if let Some(mut tr_node) = document.findnode(NEAREST_ROW, Some(&current)) {
-          document.set_attribute(&mut tr_node, "backgroundcolor", &bg_str)?;
-        }
-      }
-    },
-    // Perl L70-72:
-    //   afterDigest => sub { my $bg = $_[1]->getProperty('font')->getBackground;
-    //     $_[1]->setProperty(background => $bg);
-    //     AssignValue(tabular_row_color => $bg, 'global'); },
-    after_digest => sub[whatsit] {
-      if let Some(font) = lookup_font()
-        && let Some(bg) = font.get_background() {
-          // Constructor body needs a hex string (DOM attribute value)
-          let bg_hex = bg.to_attribute();
-          whatsit.set_property("background", Stored::String(pin(&bg_hex)));
-          // Perl stores the Color object in tabular_row_color; Rust stashes it
-          // as a Font carrying only the bg slot so \@userowcolor can merge it.
-          let bg_font = Font { bg: Some(*bg), ..Font::default() };
-          assign_value(
-            "tabular_row_color",
-            Stored::Font(Rc::new(bg_font)),
-            Some(Scope::Global),
-          );
-        }
-      Ok(Vec::new())
-    },
-    // Perl L73-74: properties => { alignmentSkippable => 1 }, alias => ''.
-    properties => { Ok(stored_map!("alignmentSkippable" => true)) },
-    alias => "");
+  // Perl L64-83: `\@setrowcolor` and `\@setcellcolor` are constructors that look for their `ltx:tr` or `ltx:td` when
+  // the cell's boxes are written, and an empty cell's are not. Here the alignment takes the colour where the command
+  // runs (latexml_core alignment/paint.rs; KNOWN_PERL_ERRORS #1654).
+  DefPrimitive!("\\lxsetrowcolor", sub[_args] {
+    if let Some(bg) = lookup_font().and_then(|font| font.get_background().copied()) {
+      alignment::with_current_alignment(|alignment| alignment.set_row_color(bg.to_attribute()));
+      // Perl stores the Color object in tabular_row_color; Rust stashes it
+      // as a Font carrying only the bg slot so \@userowcolor can merge it.
+      let bg_font = Font { bg: Some(bg), ..Font::default() };
+      assign_value("tabular_row_color", Stored::Font(Rc::new(bg_font)), Some(Scope::Global));
+    }
+    Ok(Vec::new())
+  });
   RawTeX!(r"\let\@setrowcolor\lxsetrowcolor");
 
-  // Perl L77-83: \@setcellcolor — DefConstructor, no afterDigest.
-  //   constructor body reads $props{font}->getBackground INLINE:
-  //     DefConstructor('\@setcellcolor', sub {
-  //       my ($document, %props) = @_;
-  //       if (my $node = $document->findnode('ancestor-or-self::ltx:td', ...)) {
-  //         if (my $bg = $props{font} && $props{font}->getBackground) {
-  //           $document->setAttribute($node, backgroundcolor => $bg); } } },
-  //       properties => { alignmentSkippable => 1 }, alias => '');
-  // The constructor framework auto-populates props['font'] from the digestion
-  // font state (see definition/constructor.rs L264-269), so we can read it inline.
-  DefConstructor!("\\lxsetcellcolor",
-    sub[document, _args, props] {
-      let current = document.get_node().clone();
-      // The nearest cell, where Perl L79 takes the outermost (issue 1131).
-      if let Some(mut td_node) = document.findnode(NEAREST_CELL, Some(&current))
-        && let Some(Stored::Font(font)) = props.get("font")
-          && let Some(bg) = font.get_background() {
-            let bg_hex = bg.to_attribute();
-            document.set_attribute(&mut td_node, "backgroundcolor", &bg_hex)?;
-          }
-    },
-    properties => { Ok(stored_map!("alignmentSkippable" => true)) },
-    alias => "");
+  DefPrimitive!("\\lxsetcellcolor", sub[_args] {
+    if let Some(bg) = lookup_font().and_then(|font| font.get_background().copied()) {
+      alignment::with_current_alignment(|alignment| alignment.set_cell_color(bg.to_attribute()));
+    }
+    Ok(Vec::new())
+  });
   RawTeX!(r"\let\@setcellcolor\lxsetcellcolor");
 
   // colortbl.sty's `\CT@*` internal surface, reached by raw derivatives that

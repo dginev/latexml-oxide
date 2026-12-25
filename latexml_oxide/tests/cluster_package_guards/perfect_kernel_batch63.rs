@@ -2892,7 +2892,7 @@ fn empty_spanner_shrinks_with_pruned_column() {
   );
   assert_eq!(
     hf3_element(tex, "tabular", "24"),
-    "<tabular class=\"ltx_guessed_headers\" vattach=\"middle\" xml:id=\"tab1.1\">\n      <tbody>\n        <tr xml:id=\"tab1.1.1\">\n          <td colspan=\"2\" xml:id=\"tab1.1.1.1\"/>\n          <td align=\"center\" thead=\"column\" xml:id=\"tab1.1.1.2\">24</td>\n        </tr>\n        <tr xml:id=\"tab1.1.2\">\n          <td align=\"center\" xml:id=\"tab1.1.2.1\">VolSDF</td>\n          <td xml:id=\"tab1.1.2.2\"/>\n          <td align=\"center\" xml:id=\"tab1.1.2.3\">1.14</td>\n        </tr>\n        <tr xml:id=\"tab1.1.3\">\n          <td align=\"center\" xml:id=\"tab1.1.3.1\">NeuS</td>\n          <td xml:id=\"tab1.1.3.2\"/>\n          <td align=\"center\" xml:id=\"tab1.1.3.3\">1.00</td>\n        </tr>\n      </tbody>\n    </tabular>"
+    "<tabular class=\"ltx_guessed_headers\" vattach=\"middle\" xml:id=\"tab1.1\">\n      <tbody>\n        <tr xml:id=\"tab1.1.1\">\n          <td class=\"ltx_nopad_l ltx_nopad_r\" colspan=\"2\" xml:id=\"tab1.1.1.1\"/>\n          <td align=\"center\" thead=\"column\" xml:id=\"tab1.1.1.2\">24</td>\n        </tr>\n        <tr xml:id=\"tab1.1.2\">\n          <td align=\"center\" class=\"ltx_nopad_l\" xml:id=\"tab1.1.2.1\">VolSDF</td>\n          <td xml:id=\"tab1.1.2.2\"/>\n          <td align=\"center\" xml:id=\"tab1.1.2.3\">1.14</td>\n        </tr>\n        <tr xml:id=\"tab1.1.3\">\n          <td align=\"center\" class=\"ltx_nopad_l\" xml:id=\"tab1.1.3.1\">NeuS</td>\n          <td xml:id=\"tab1.1.3.2\"/>\n          <td align=\"center\" xml:id=\"tab1.1.3.3\">1.00</td>\n        </tr>\n      </tbody>\n    </tabular>"
   );
 }
 

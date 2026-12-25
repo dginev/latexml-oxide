@@ -77,7 +77,7 @@ pub struct Cell {
   /// Set during template building, used by nopad heuristic to distinguish
   /// regular columns (has intercolumn padding) from @{}-disabled columns.
   pub has_intercol_after:  bool,
-  /// Background color from \columncolor/\cellcolor (set during digestion by \@setcellcolor)
+  /// The cell's own colour (`\cellcolor`, `\columncolor`), set where the command runs (`paint.rs`).
   pub backgroundcolor:     Option<String>,
   /// Where the column's array.sty `>{…}` tokens begin in `before` (`Template::add_column`): right after the column
   /// type's own before tokens (a paragraph column's box opening), ahead of the `>{…}` declarations and `\ignorespaces`.

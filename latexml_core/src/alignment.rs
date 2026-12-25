@@ -27,6 +27,8 @@ mod halign;
 pub use halign::{RowItem, TAKEN_AS_BOX, join_rows, split_last_row, split_rows};
 mod normalize;
 pub use normalize::holds_preserved_box;
+mod paint;
+pub use paint::with_current_alignment;
 mod row_glue;
 pub use row_glue::{RowGlue, RowsFrame};
 pub mod template;
@@ -217,6 +219,10 @@ pub struct Alignment {
   row_disposition:   Option<RowDisposition>,
   /// Set as a row ends, for its `\lx@alignment@row@after`.
   pub ended_row:     EndedRow,
+  /// A `\rowcolor` read between rows, for the next one ([`Self::set_row_color`]).
+  next_row_color:    Option<String>,
+  /// Some columns stand for their colours alone (`paint.rs`).
+  painted_columns:   bool,
 }
 impl Alignment {
   /// Create a new Alignment.
@@ -282,6 +288,8 @@ impl Alignment {
       leading_skips: Vec::new(),
       vertical_list: Vec::new(),
       measured_rows: Vec::new(),
+      next_row_color: None,
+      painted_columns: false,
       head_rows: Vec::new(),
       foot_rows: Vec::new(),
       row_disposition: None,
@@ -524,15 +532,6 @@ impl Alignment {
   pub fn cell_start_column(&self) -> usize { self.cell_start_column }
   /// The open cell's `IN_MATH`, as its frame holds it (a formula in the cell is a group nested in it).
   pub fn cell_in_math(&self) -> bool { self.cell_in_math }
-
-  /// Set a property on the current row (for attributes like backgroundcolor from \rowcolor)
-  pub fn set_row_property(&mut self, key: &str, value: String) {
-    if let Some(row_idx) = self.current_row
-      && let Some(row) = self.rows.get_mut(row_idx)
-    {
-      row.properties.insert(key.to_string(), Stored::from(value));
-    }
-  }
 
   pub fn current_row_number(&self) -> usize {
     self.rows.iter().filter(|row| !row.is_pseudo()).count()
@@ -811,6 +810,9 @@ impl AlignmentSteps for RefCell<Alignment> {
       alignment.new_row();
       if pseudorow {
         alignment.current_row_mut().unwrap().set_pseudo();
+      } else {
+        let color = alignment.next_row_color.take();
+        alignment.current_row_mut().unwrap().color = color;
       }
       alignment.current_row_number()
     };
@@ -1088,6 +1090,7 @@ impl BoxOps for Alignment {
       }
       let open_row_fn = &self.open_row;
       open_row_fn(document, open_row_attrs)?;
+      paint::paint(document, row.color.as_ref().or(row.stripe.as_ref()))?;
       for before in row.before.iter() {
         document.absorb(before, None)?;
       }
@@ -1155,10 +1158,6 @@ impl BoxOps for Alignment {
         cssstyle.extend(cell.border_color_style());
         if !cssstyle.is_empty() {
           cell_attrs.insert(String::from("cssstyle"), cssstyle.join(";"));
-        }
-        // colortbl: backgroundcolor from \columncolor/\cellcolor
-        if let Some(ref bg) = cell.backgroundcolor {
-          cell_attrs.insert(String::from("backgroundcolor"), bg.clone());
         }
         // Perl: colspan/rowspan attributes for spanning cells
         if cell.colspan.unwrap_or(1) != 1 {
@@ -1287,6 +1286,7 @@ impl BoxOps for Alignment {
         #[cfg(feature = "token-locators")]
         document.set_current_box_locator(cell_loc(cell));
         cell.cell = open_column_fn(document, cell_attrs)?;
+        paint::paint(document, cell.backgroundcolor.as_ref())?;
         // Perl L362: absorb cell content only if !skippable (not just !empty)
         if !cell.skippable {
           let box_ref = cell.boxes.as_ref().unwrap();
@@ -1367,14 +1367,18 @@ impl BoxOps for Alignment {
           .get("guess_headers")
           .map(|v| !matches!(v, Stored::Bool(false)))
           .unwrap_or(false);
+        let painted = paint::painted_nodes(self);
         if guess_headers && !hashead {
-          guess_alignment_headers(document, &mut node, self)?;
+          let whole = paint::leave_out_paint(self)?;
+          let guessed = guess_alignment_headers(document, &mut node, self, &painted);
+          paint::put_back_paint(self, whole);
+          guessed?;
         }
         // Otherwise, if not a math array, group thead & tbody rows
         // TODO: Re-design asking the outer Whatsit about "!body->isMath"
         else if hashead && !ismath {
           // in case already marked w/thead|tbody
-          alignment_regroup_rows(document, &node)?;
+          alignment_regroup_rows(document, &node, &painted)?;
         }
       }
       Ok(vec![node])
@@ -1680,6 +1684,7 @@ fn guess_alignment_headers(
   document: &mut Document,
   table: &mut Node,
   alignment: &mut Alignment,
+  painted: &[Node],
 ) -> Result<()> {
   // Assume that headers don't make sense for nested tables.
   // OR Maybe we should only do this within table environments???
@@ -1749,7 +1754,7 @@ fn guess_alignment_headers(
   // Regroup the rows into thead & tbody elements.
   // But not if it's a math array, or if reversed (since browsers get confused?)
   if !ismath && !reversed {
-    alignment_regroup_rows(document, table)?;
+    alignment_regroup_rows(document, table, painted)?;
   }
   if n_h > 0 {
     // Found some headers?
@@ -1766,22 +1771,26 @@ fn guess_alignment_headers(
 // Any leading rows, all of whose cells have attribute thead should be in thead.
 // UNLESS any of them have a rowspan that extends PAST the end of the thead!!!!
 // trailing rows marked as thead go into tfoot.
-fn alignment_regroup_rows(document: &mut Document, table: &Node) -> Result<()> {
+// (a row without content, `painted`, goes with the head row after it)
+fn alignment_regroup_rows(document: &mut Document, table: &Node, painted: &[Node]) -> Result<()> {
   let mut rows = document.findnodes("ltx:tr", Some(table));
   // `heads` is bounded by the initial thead-candidate rows; pre-size
   // to `rows.len()` as a conservative upper bound.
   let mut heads = Vec::with_capacity(rows.len());
   let mut maxreach = 0;
-  // Scan initial rows as potential thead
-  while !rows.is_empty() {
-    let cells = document.findnodes("ltx:td", Some(&rows[0]));
+  let is_head = |cells: &[Node]| cells.iter().all(|cell| cell.has_attribute("thead"));
+  // Scan initial rows as potential thead. A row that shows by its paint alone is no head by itself: it stands in the
+  // head when it is marked as one (`\endhead`), when a head follows it, or when a head's span reaches over it.
+  while let Some(at) = rows
+    .iter()
+    .position(|row| !painted.contains(row) || is_head(&document.findnodes("ltx:td", Some(row))))
+  {
+    let cells = document.findnodes("ltx:td", Some(&rows[at]));
     // Non header cells, done.
-    if cells
-      .iter()
-      .any(|cell| cell.get_attribute("thead").is_none())
-    {
+    if !is_head(&cells) {
       break;
     }
+    heads.extend(rows.drain(..at));
     let line = heads.len();
     heads.push(rows.remove(0));
     for cell in cells {
@@ -1797,6 +1806,9 @@ fn alignment_regroup_rows(document: &mut Document, table: &Node) -> Result<()> {
       }
     }
   }
+  while maxreach > heads.len() && rows.first().is_some_and(|row| painted.contains(row)) {
+    heads.push(rows.remove(0));
+  }
   if maxreach > heads.len() {
     // rowspan crossed over thead boundary! Put head rows back at the FRONT of body rows.
     heads.append(&mut rows);
@@ -1807,10 +1819,7 @@ fn alignment_regroup_rows(document: &mut Document, table: &Node) -> Result<()> {
   while !rows.is_empty() {
     let cells = document.findnodes("ltx:td", Some(rows.last().unwrap()));
     // Non header cells, done.
-    if cells
-      .iter()
-      .any(|cell| cell.get_attribute("thead").is_none())
-    {
+    if !is_head(&cells) {
       break;
     }
     foots.push_front(rows.pop().unwrap())

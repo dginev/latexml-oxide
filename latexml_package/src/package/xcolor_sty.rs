@@ -3,12 +3,9 @@ use latexml_core::common::color::{
 };
 
 use crate::{
-  package::{
-    color_sty::{
-      is_declared_color, lookup_color_obj, report_unconverted_model, report_unrecognized_model,
-      trim_color_spec,
-    },
-    colortbl_sty,
+  package::color_sty::{
+    is_declared_color, lookup_color_obj, report_unconverted_model, report_unrecognized_model,
+    trim_color_spec,
   },
   prelude::*,
 };
@@ -1569,23 +1566,9 @@ LoadDefinitions!({
   }
 
   // Perl xcolor L757-778: \@tabular@row@before@xcolor — handles \rowcolors cycling
-  // During digestion: checks \if@rowcolors, computes alternating color from row number
-  // During absorption: sets backgroundcolor attribute on ancestor <tr>
-  DefConstructor!("\\lx@tabular@row@before@xcolor",
-    sub[document, _args, props] {
-      if let Some(Stored::String(bg_sym)) = props.get("background") {
-        let bg_str = with(*bg_sym, |s| s.to_string());
-        if !bg_str.is_empty() {
-          let current = document.get_node().clone();
-          // The nearest row, where Perl L760 takes the outermost (issue 1131).
-          if let Some(mut tr_node) = document.findnode(colortbl_sty::NEAREST_ROW, Some(&current))
-            && !tr_node.has_attribute("backgroundcolor") {
-              document.set_attribute(&mut tr_node, "backgroundcolor", &bg_str)?;
-            }
-        }
-      }
-    },
-    after_digest => sub[whatsit] {
+  // checks \if@rowcolors, computes alternating color from row number; the alignment paints the row
+  // (`Alignment::set_row_stripe`), where Perl's constructor sets the attribute of an ancestor <tr>.
+  DefPrimitive!("\\lx@tabular@row@before@xcolor", sub[_args] {
       // The row's number, set by `AlignmentSteps::start_row` before it digests the row hook.
       let n = lookup_value("alignmentRowNumber")
         .and_then(|v| match v {
@@ -1621,8 +1604,7 @@ LoadDefinitions!({
             let color_str = with(*sym, |s| s.to_string());
             if let Some(c) = Color::from_stored(&color_str) {
               merge_font(fontmap!(bg => c));
-              let bg_hex = c.to_attribute();
-              whatsit.set_property("background", Stored::String(pin(&bg_hex)));
+              alignment::with_current_alignment(|alignment| alignment.set_row_stripe(c.to_attribute()));
             }
           } else {
             // Color is None (from \rowcolors1{}{}) — clear any inherited bg
@@ -1646,9 +1628,7 @@ LoadDefinitions!({
           }
       }
       Ok(Vec::new())
-    },
-    reversion => "",
-    properties => { Ok(stored_map!("alignmentSkippable" => true)) });
+  });
   RawTeX!(r"\let\@tabular@row@before@xcolor\lx@tabular@row@before@xcolor");
 
   // Perl xcolor L744-748: \rownum returns current row number from alignment. Kept as `\lx@xcolor@rownum`, which

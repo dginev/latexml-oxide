@@ -1,0 +1,50 @@
+% witness: 2009.08922 (a heat map), 1910.09911 (swatches), 2302.08370, 2003.10566, 2505.15229
+% oracle: pdflatex (TL 2025) 0 `!`; every coloured cell is painted
+% engines: pdflatex
+% expect: an empty cell keeps its colour, and so do a row and a column of such cells
+% row: errors 0
+% row: warnings 0
+% row: count 1 `backgroundcolor="#A00110"`
+% row: count 1 `backgroundcolor="#B00110"`
+% row: count 5 `backgroundcolor="#A00210"`
+% row: count 2 `backgroundcolor="#A00310"`
+% row: count 2 `backgroundcolor="#B00310"`
+% row: count 1 `backgroundcolor="#A00410"`
+% row: count 1 `backgroundcolor="#B00410"`
+% row: count 1 `backgroundcolor="#C00410"`
+% row: count 3 `backgroundcolor="#A00510"`
+% row: count 1 `backgroundcolor="#B00510"`
+% row: count 2 `backgroundcolor="#A00610"`
+% row: count 3 `<XMCell backgroundcolor="#A00710"`
+% row: count 20 `<tr`
+% row: lacks ` bb`
+\documentclass{article}
+\usepackage[table]{xcolor}
+\usepackage{tabularx,amsmath}
+\definecolor{aA}{HTML}{A00110}
+\definecolor{bA}{HTML}{B00110}
+\definecolor{aB}{HTML}{A00210}
+\definecolor{aC}{HTML}{A00310}
+\definecolor{bC}{HTML}{B00310}
+\definecolor{aD}{HTML}{A00410}
+\definecolor{bD}{HTML}{B00410}
+\definecolor{cD}{HTML}{C00410}
+\definecolor{aE}{HTML}{A00510}
+\definecolor{bE}{HTML}{B00510}
+\definecolor{aF}{HTML}{A00610}
+\definecolor{aG}{HTML}{A00710}
+\begin{document}
+\begin{tabular}{|l|l|}\hline a&b\\ \hline \cellcolor{aA}&\\ \hline x&y\\ \hline &\cellcolor{bA}\\ \hline\end{tabular}
+
+\newcommand\swatch{\cellcolor{aB}}\begin{tabular}{lll}{\cellcolor{aB}} & a & \swatch\\ x&{\cellcolor{aB} }&\textbf{\cellcolor{aB}}\\ y&\multicolumn{1}{|c|}{\cellcolor{aB}}&z\end{tabular}
+
+\begin{tabular}{l*{5}{c}}T&&&&&\\ W&\cellcolor{aC}&\cellcolor{aC}&&&\\ V&&&\cellcolor{bC}&\cellcolor{bC}&\\ \end{tabular}
+
+\begin{tabular}{l}\cellcolor{aD}\\ \cellcolor{bD}\\ \cellcolor{cD}\end{tabular} legend
+
+\begin{tabular}{lll}a&b&c\\ \cellcolor{aE}\strut&\cellcolor{aE}\hspace{1cm}&\cellcolor{aE}~\\ \multicolumn{3}{>{\columncolor{bE}}c}{}\\ u&v&w\end{tabular}
+
+\begin{tabularx}{5cm}{XX}a&b\\ \cellcolor{aF}&\cellcolor{aF}\\ c&d\end{tabularx}
+
+$\begin{pmatrix} & & I\\ & {\cellcolor{aG}} & \cellcolor{aG}\\ {\cellcolor{aG}} & & \end{pmatrix}$
+\end{document}

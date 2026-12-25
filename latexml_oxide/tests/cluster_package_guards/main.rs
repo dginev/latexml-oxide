@@ -1225,6 +1225,8 @@ mod perfect_kernel_batchrestateopt;
 mod perfect_kernel_batchrg1;
 /// RHAIHOOK: a Rhai hook body takes Perl's arguments (`|stomach, whatsit|`, `properties: |stomach, x|`).
 mod perfect_kernel_batchrhaihook;
+/// ROWCOLOREMPTY: the page paints a coloured row of a math array whose cells are empty (2110.06084).
+mod perfect_kernel_batchrowcolorempty;
 /// RUNAWAY395 round 3: a paper's own old `pgfrcs.code.tex` takes TeX Live's `\Provides…RCS{name}` calls (1301.4975).
 mod perfect_kernel_batchrunaway395;
 mod perfect_kernel_batchrv1;

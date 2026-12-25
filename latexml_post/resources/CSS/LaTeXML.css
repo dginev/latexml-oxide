@@ -324,6 +324,8 @@ a.ltx_LaTeXML_logo { text-decoration: none; }
    `columnspacing` — which some browsers under-honor, leaning on this padding for
    column separation) are left untouched. */
 math mtable[columnspacing="0pt"] mtd { padding-left:0; padding-right:0; }
+/* A coloured row of empty cells is a line high, as TeX's strut makes it (2110.06084); a row without colour is a rule. */
+math mtr:is([mathbackground], :has(> mtd[mathbackground])):not(:has(> mtd:not(:empty))) > mtd { height:1em; }
 /* latexml-oxide local delta (issue 1254): TeX sets a smallmatrix's rows a \baselineskip of 6\ex@ (6pt at 10pt) apart,
    a subarray's (so a \substack's) fontdimens 10 + 12 of \scriptfont2 apart, and a \lineskip (1.5\ex@; 3 rule widths)
    only where their ink would come closer (amsmath.sty:1030-1041, 1060-1066). Their cells get 0.15ex above and below in
@@ -616,10 +618,10 @@ span.ltx_rowspan { position:absolute; top:0; bottom:0; }
 :where(div.ltx_p figure) { margin:0; }
 /* Its table is as TeX sets it: the cells of a row share a baseline (a `\multirow` beside its rows is centred), a head has
    the weight and place of its text (2511.23135, whose caption says what bold means), and a row of thin pictures is no
-   higher than they are (1508.00510 Table 1). */
+   higher than they are (1508.00510 Table 1); a row of empty cells, kept for its colours, is a line high. */
 :where(div:is(.ltx_p, .ltx_text, .ltx_inline-logical-block, .ltx_inline-sectional-block, .ltx_inline-block:not(.ltx_transformed_outer)) .ltx_td:not([rowspan]:not([rowspan="1"]))) { vertical-align:baseline; }
 :where(div:is(.ltx_p, .ltx_text, .ltx_inline-logical-block, .ltx_inline-sectional-block, .ltx_inline-block:not(.ltx_transformed_outer)) th) { font-weight:inherit; text-align:inherit; }
-:where(div:is(.ltx_p, .ltx_text, .ltx_inline-logical-block, .ltx_inline-sectional-block, .ltx_inline-block:not(.ltx_transformed_outer))) .ltx_tabular .ltx_tr :is(td, th):first-child::after { content:none; }
+:where(div:is(.ltx_p, .ltx_text, .ltx_inline-logical-block, .ltx_inline-sectional-block, .ltx_inline-block:not(.ltx_transformed_outer))) .ltx_tabular .ltx_tr:has(> :not(:empty)) > :is(td, th):first-child::after { content:none; }
 
 /* regular lines */
 .ltx_border_t  { border-top:1px solid black; }
