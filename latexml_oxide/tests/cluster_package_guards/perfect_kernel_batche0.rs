@@ -3513,7 +3513,9 @@ const KERNEL_TOKEN_SPELLINGS: &[(&str, usize)] = &[
   ("latexml_core/src/keyval.rs", 1),
   // (FATSMALL, 22 -> 23: the second `=` that ends a value is a macro's delimiter, keyval.sty:35 `#1=#2=#3`, which TeX
   // matches by character and catcode, not by meaning: tex.web §392)
-  ("latexml_core/src/keyvals.rs", 23),
+  // (GEOMRAW, 23 -> 24: a `\setkeys` key named by a macro expands, keyval.sty:41-48; by catcode, which names it holds
+  // read by meaning)
+  ("latexml_core/src/keyvals.rs", 24),
   // (MEMA, 47 -> 46: `handle_escape` spells the name in a reused buffer instead of `s!("\\{}", ch)`, which counted)
   // (CRASH397B +1: `catcode_of` reads `BIB_DATA_LITERALS` by catcode, as the mouth's other catcode reads do)
   // (ENCURL +2: a C1 byte of a byte-decoded line under [utf8] reads as other, a catcode decision on the character, OD #481)
@@ -3659,6 +3661,8 @@ const KERNEL_TOKEN_SPELLINGS: &[(&str, usize)] = &[
   // (FLOATCAPS, from mod.rs: `\@captype`'s text is a type's name, whose `sub` prefix caption.sty itself writes, :323-328)
   ("latexml_engine/src/latex_constructs/float_captions.rs", 5),
   ("latexml_engine/src/latex_constructs/heading_number.rs", 10),
+  // (GEOMRAW: the table of the five width registers TeX's page is written to; no token is compared)
+  ("latexml_engine/src/latex_constructs/layout_page.rs", 1),
   // (OMNT, 224 -> 225: `TITLE_BLOCK_COMMANDS`, the title block's commands whose meanings
   // `settle_title_block_after_class_load` compares by identity, a table of names, not a read of their spelling)
   // (FIGNUM 225 -> 224: `\@captype` read through one helper, `current_captype`)
@@ -3729,7 +3733,7 @@ const KERNEL_TOKEN_SPELLINGS: &[(&str, usize)] = &[
   // (OLDTLKERNEL, 29 -> 30: whether the kernel has `\UseHookWithArguments`)
   ("latexml_engine/src/latex_constructs/sect11.rs", 30),
   // (FRACFOLD, 4 -> 5: a length register's definition names the register that was set, a meaning)
-  ("latexml_engine/src/latex_constructs/sect12.rs", 5),
+  ("latexml_engine/src/latex_constructs/sect12.rs", 4),
   // (SYMFAMILY, 33 -> 29: `\mathhexbox` is LaTeX's macro)
   // (FATENG2, 29 -> 26: PiCTeX's saved names went; picture_lets.rs reads `\@picture`'s own meaning)
   ("latexml_engine/src/latex_constructs/sect13.rs", 26),

@@ -976,15 +976,26 @@ yysep={,},notesep={, }}}
     let number = ["manuscript", "acmsmall", "acmlarge", "acmtog", "sigconf", "siggraph", "sigplan", "sigchi",
       "sigchi-a", "acmengage", "acmcp"].iter().position(|f| *f == format).unwrap_or(0);
     RawTeX!(&s!("\\def\\ACM@format{{{format}}}\\def\\ACM@format@nr{{{number}}}"));
-    // acmart.cls:700-779: the format's paper, after geometry has read the class options (`screen` is a geometry key
-    // too, its 225mm x 180mm): acmsmall and acmcp 6.75in x 10in, sigchi-a 11in x 8.5in, the others letter. The
-    // margins are not set: they would size every measured picture by the page (OXIDIZED_DESIGN #99).
-    let (paperwidth, paperheight) = match format.as_str() {
-      "acmsmall" | "acmcp" => ("6.75in", "10in"),
-      "sigchi-a" => ("11in", "8.5in"),
-      _ => ("8.5in", "11in"),
-    };
-    RawTeX!(&s!("\\geometry{{paperwidth={paperwidth},paperheight={paperheight}}}"));
+    // acmart.cls:700-779: the format's page, after geometry has read the class options (`screen` is a geometry key
+    // too, its 225mm x 180mm); amsart's head and foot (amsart.cls:228-229) count in its height.
+    RawTeX!(r"\headheight=8pt \headsep=14pt \footskip=12pt\relax");
+    RawTeX!(match format.as_str() {
+      "acmsmall" | "acmcp" => r"\geometry{twoside=true,includeheadfoot,head=13pt,foot=2pc,paperwidth=6.75in,paperheight=10in,
+top=58pt,bottom=44pt,inner=46pt,outer=46pt,marginparwidth=2pc,heightrounded}",
+      "acmlarge" => r"\geometry{twoside=true,head=13pt,foot=2pc,paperwidth=8.5in,paperheight=11in,includeheadfoot,
+top=78pt,bottom=114pt,inner=81pt,outer=81pt,marginparwidth=4pc,heightrounded}",
+      "acmtog" => r"\geometry{twoside=true,head=13pt,foot=2pc,paperwidth=8.5in,paperheight=11in,includeheadfoot,
+columnsep=24pt,top=52pt,bottom=75pt,inner=52pt,outer=52pt,marginparwidth=2pc,heightrounded}",
+      "sigconf" | "siggraph" | "acmengage" => r"\geometry{twoside=true,head=13pt,paperwidth=8.5in,paperheight=11in,
+includeheadfoot,columnsep=2pc,top=57pt,bottom=73pt,inner=54pt,outer=54pt,marginparwidth=2pc,heightrounded}",
+      "sigplan" => r"\geometry{twoside=true,head=13pt,paperwidth=8.5in,paperheight=11in,includeheadfoot=false,
+columnsep=2pc,top=1in,bottom=1in,inner=0.75in,outer=0.75in,marginparwidth=2pc,heightrounded}",
+      "sigchi" => r"\geometry{twoside=true,head=13pt,paperwidth=8.5in,paperheight=11in,includeheadfoot,columnsep=2pc,
+top=66pt,bottom=73pt,inner=54pt,outer=54pt,marginparwidth=2pc,heightrounded}",
+      "sigchi-a" => r"\geometry{twoside=false,head=13pt,paperwidth=11in,paperheight=8.5in,includeheadfoot,
+marginparsep=72pt,marginparwidth=170pt,columnsep=20pt,top=72pt,bottom=72pt,left=314pt,right=72pt}",
+      _ => r"\geometry{letterpaper,head=13pt,marginparwidth=6pc,heightrounded}",
+    });
     // The page a float's panels are set in rows against (the panel grid rule, `declare_panel_page`): the format's
     // geometry (acmart.cls:701-779), as pdflatex gives it after `\maketitle`, which sets the two-column formats in two
     // columns (:2464-2486 `\twocolumn[\box\mktitle@bx]`) — sigconf, siggraph, sigchi and acmengage 506.295pt in two

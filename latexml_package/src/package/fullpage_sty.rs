@@ -31,6 +31,6 @@ LoadDefinitions!({
 \advance\FP@textheight-2\FP@margin"#);
   // In two columns the flow takes the page, its column halved less `\columnsep` (pdflatex: `\columnwidth` 229.8775pt in
   // an `[11pt,twocolumn]` article; OXIDIZED_DESIGN_DIVERGENCES #1329).
-  geometry_sty::install_svg_page("\\FP@svgpage", "\\FP@textwidth", "\\FP@textheight")?;
-  RawTeX!("\\FP@svgpage");
+  geometry_sty::install_svg_page()?;
+  RawTeX!(r"\lx@page@open\textwidth\FP@textwidth\textheight\FP@textheight\lx@page@close");
 });

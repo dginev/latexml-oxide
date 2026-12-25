@@ -1,7 +1,7 @@
 % witness: a page marked unknown stays so: acmart's `\maketitle` (acmart.cls:2464-2486) ends only
-%          its own before-title state, not a `\geometry{hscale=0.9}` the binding does not compute
-% oracle:  pdflatex 0 errors: F1 LW = TW 506.295pt, CW 241.14749pt (2.100: acmart's width stands over `hscale`)
-% engines: rust D4LINEPAGE2 r0 = F1 `panelline="2.143"` (the binding's hscale page, WRONG); r1 = nothing, counted
+%          its own before-title state, not that of a page package no binding computes (a4wide)
+% oracle:  pdflatex 0 errors: F1 LW = TW 506.295pt, CW 241.14749pt (2.100: acmart sets its page after the package's)
+% engines: rust D4LINEPAGE2 r0 = F1 `panelline="2.143"` (`\geometry{hscale=0.9}`, computed since GEOMRAW, WRONG); r1 = nothing, counted
 % expect:  0 errors, 0 warnings; F1 nothing; `Info:figure:panelline 1`
 % status:  RED (D4LINEPAGE2 r0) -> GREEN (D4LINEPAGE2 r1)
 % preload: ar5iv.sty
@@ -10,9 +10,8 @@
 % row:     warnings 0
 % row:     has `<figure class="ltx_panels_gallery" inlist="lof" panelcols="2" xml:id="S0.F1">`
 \documentclass[sigconf]{acmart}
-\usepackage{graphicx}
+\usepackage{graphicx}\usepackage{a4wide}
 \setcopyright{none}\settopmatter{printacmref=false}\renewcommand\footnotetextcopyrightpermission[1]{}
-\geometry{hscale=0.9}
 \begin{document}
 \title{T}\author{A}\affiliation{\institution{I}\country{C}}
 \maketitle

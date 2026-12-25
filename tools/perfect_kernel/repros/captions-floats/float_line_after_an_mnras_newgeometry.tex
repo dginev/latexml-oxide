@@ -1,14 +1,14 @@
 % witness: row MNRASGEOM: mnras.cls:117 loads geometry, so a body `\newgeometry{margin=1in}` sets TeX's page (452.968pt
-%          in two of 216.484pt on mnras's paper); the binding loads none: its geometry commands mark the page unknown
+%          in two of 216.484pt on mnras's paper), and so does the binding
 % oracle:  pdflatex 0 errors: TW 452.9679pt CW 216.48395pt; F1 LW TW (2.092)
-% engines: rust D4LINEPAGE2 r1 = `Error:undefined:\newgeometry`, `panelline="2.082"` (WRONG); r2 = 0 errors, none
-% expect:  0 errors, 0 warnings; F1 states no line
-% status:  RED (D4LINEPAGE2 r1) -> GREEN (D4LINEPAGE2 r2)
+% engines: rust D4LINEPAGE2 r1 = `Error:undefined:\newgeometry`, `panelline="2.082"` (WRONG); r2 = 0 errors, none; GEOMRAW = 2.092 of 24.054em (its 9pt body)
+% expect:  0 errors, 0 warnings; F1 `panelline` 2.092, `panelcolumn` 24.054
+% status:  RED (D4LINEPAGE2 r1) -> no line (D4LINEPAGE2 r2) -> GREEN (GEOMRAW)
 % preload: ar5iv.sty
 % requires: mnras.cls
 % row:     errors 0
 % row:     warnings 0
-% row:     has `<figure class="ltx_panels_gallery" inlist="lof" panelcols="2" xml:id="S0.F1">`
+% row:     has `<figure class="ltx_panels_gallery" inlist="lof" panelcols="2" panelcolumn="24.054" panelfill="0.9" panelline="2.092" xml:id="S0.F1">`
 \documentclass{mnras}
 \usepackage{graphicx}
 \begin{document}

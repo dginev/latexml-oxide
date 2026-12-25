@@ -26,7 +26,8 @@ LoadDefinitions!({
   if !lookup_bool("ejpecp@NODS") {
     RequirePackage!("dsfont");
   }
-  RequirePackage!("geometry");
+  // ejpecp.cls:101
+  geometry_sty::set_page("a4paper,portrait,left=3.5cm,right=3.5cm,top=3.5cm,bottom=3.5cm")?;
   // Eager xcolor preload removed for Perl parity: it makes a later document
   // xcolor[table] load a no-op, so colortbl/array never load and array m{}/b{}
   // columns break (Unrecognized tabular template -> Extra alignment tab). The

@@ -2,7 +2,21 @@ use latexml_package::prelude::*;
 
 LoadDefinitions!({
   LoadClass!("book");
-  RequirePackage!("geometry");
+  // ut-thesis.cls:78-96: the margins by option, 1in by default, and half an inch for the binding (:58-66).
+  let (inner, outer) = match last_class_option(&[
+    "narrowmargins",
+    "normalmargins",
+    "widemargins",
+    "extrawidemargins",
+  ]) {
+    Some("narrowmargins") => ("1.25in", "0.75in"),
+    Some("widemargins") => ("1.75in", "1.25in"),
+    Some("extrawidemargins") => ("2in", "1.5in"),
+    _ => ("1.5in", "1in"),
+  };
+  geometry_sty::set_page(&s!(
+    "top={outer},bottom={outer},inner={inner},outer={outer}"
+  ))?;
   RequirePackage!("setspace");
   RawTeX!(
     r"\newif\ifmargins@equal

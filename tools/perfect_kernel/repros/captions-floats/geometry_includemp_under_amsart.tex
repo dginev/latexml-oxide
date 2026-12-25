@@ -1,0 +1,17 @@
+% witness: amsart with geometry stated no column (LONG_TAIL row AMSARTPAPER)
+% oracle:  pdflatex 0 errors (TL 2025): F1 column 329.00pt; F2 column 443.58pt
+% engines: rust MAIN1586, GEOMRAW round 0 = no column (the page 430.00pt)
+% expect:  amsart's page is geometry's, its margin column taken from the text (amsart.cls:233-234)
+% status:  RED (MAIN1586) -> GREEN (GEOMRAW)
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     has `panelcolumn="32.9" panelline="1" xml:id="S0.F1"`
+% row:     has `panelcolumn="44.358" panelline="1" xml:id="S0.F2"`
+\documentclass{amsart}\usepackage[includemp]{geometry}
+\usepackage{graphicx}
+\begin{document}
+Words.
+\begin{figure}\typeout{F1 CW=\the\columnwidth\space LW=\the\linewidth\space TW=\the\textwidth}\includegraphics[width=.5\linewidth]{example-image}\caption{PCN1.}\end{figure}
+\newgeometry{margin=3cm,ignoremp}\begin{figure}\typeout{F2 CW=\the\columnwidth\space LW=\the\linewidth\space TW=\the\textwidth}\includegraphics[width=.5\linewidth]{example-image}\caption{PCN2.}\end{figure}
+\end{document}

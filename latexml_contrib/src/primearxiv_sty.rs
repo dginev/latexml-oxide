@@ -28,7 +28,9 @@ LoadDefinitions!({
     // PRIMEarxiv.sty drops arxiv.sty's `\headeright` / `\undertitle` /
     // `\shorttitle` (L27-32 of the upstream file), so only the keyword
     // pair — plus the two `\RequirePackage` dependencies — is ported.
-    RequirePackage!("geometry");
+    geometry_sty::set_page_at_begin_document(
+      "textheight=9in,textwidth=6.5in,top=1in,headheight=14pt,headsep=25pt,footskip=30pt",
+    )?;
     RequirePackage!("fancyhdr");
     crate::arxiv_sty::define_keywords(r"{\bfseries \emph Keywords}")?;
   }

@@ -276,7 +276,7 @@ fn vskip_ends_a_panel_row_vspace_does_not() {
   );
 }
 
-/// The geometry's text width (geometry_sty.rs `\Gm@tw`, 469.75pt for letter paper with 1in margins) is the line the
+/// The geometry's text width (469.75pt for letter paper with 1in margins) is the line the
 /// rows are set against, the stated widths taken at it: four `0.3\textwidth` panels are three and one, two `3in`
 /// graphics share a row (pdflatex). Red (int65a: one row of four, Perl's 345pt widths against the geometry's line).
 /// Witnesses 1508.01788 Figs 19-22, 1411.5428 Figs 6-7, 2111.05508. Repro
@@ -447,9 +447,9 @@ fn stated_glue_at_the_real_geometry() {
   assert_eq!(float_panels(&xml, "S0.F1"), 4, "{xml}");
 }
 
-/// The geometry's `\Gm@tw` is the page only while `\textwidth` is the class's (`\Gm@doctw`): a later
+/// The geometry's text width is the page only while `\textwidth` is the class's: a later
 /// `\setlength{\textwidth}{15cm}` is the page, and two `width=7cm` graphics share its row (pdflatex). Red (78x r1: two
-/// rows against elsarticle's 384pt `\Gm@tw`). Witness 1704.03351 Figs 16, 35, 36; review rev78x finding 2. Repro
+/// rows against elsarticle's 384pt). Witness 1704.03351 Figs 16, 35, 36; review rev78x finding 2. Repro
 /// captions-floats/a_later_text_width_is_the_page.
 #[test]
 fn a_later_text_width_is_the_page() {

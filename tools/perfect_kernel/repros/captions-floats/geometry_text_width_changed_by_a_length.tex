@@ -1,0 +1,16 @@
+% witness: `\addtolength\textwidth{1cm}` after the package adds to geometry's width (14 of 3926; 1210.7431, 2001.04214): red with a layer that gives the preamble the flow's width
+% oracle:  pdflatex 0 errors (TL 2025): F1 column 498.21pt line 498.21pt text 498.21pt; F2 column 498.21pt line 498.21pt text 498.21pt
+% engines: rust MAIN1586 = no line, or the class's (geometry_sty.rs emulated the keys)
+% expect:  each float states TeX's column and line
+% status:  RED (MAIN1586) -> GREEN (GEOMRAW)
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     has `panelcolumn="49.821" panelline="1" xml:id="S0.F1"`
+\documentclass{article}\usepackage[margin=1in]{geometry}\addtolength\textwidth{1cm}
+\usepackage{graphicx}
+\begin{document}
+Words.
+\begin{figure}\typeout{F1 CW=\the\columnwidth\space LW=\the\linewidth\space TW=\the\textwidth}\includegraphics[width=.5\linewidth]{example-image}\caption{PCN1.}\end{figure}
+\begin{figure*}\typeout{F2 CW=\the\columnwidth\space LW=\the\linewidth\space TW=\the\textwidth}\includegraphics[width=.5\linewidth]{example-image}\caption{PCN2.}\end{figure*}
+\end{document}

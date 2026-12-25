@@ -717,12 +717,10 @@ impl Definition for Register {
       let _operand = gullet::operand_lookahead();
       gullet::read_keyword(&["="])?;
     }
-    let reads = state::inexact_length_reads();
+    let reads = state::length_reads();
     let value = gullet::read_value(self.register_type().unwrap())?;
-    if state::inexact_length_reads() != reads
-      && let RegisterValue::Dimension(_) | RegisterValue::Glue(_) = value
-    {
-      state::note_length_assigned(self.cs.get_cs_name(), value.clone().value_of(), reads);
+    if let RegisterValue::Dimension(_) | RegisterValue::Glue(_) = value {
+      state::note_length_assigned(self.mark_name(), value.clone().value_of(), reads);
     }
 
     self.set_value(value, None, args)?;
@@ -762,7 +760,7 @@ impl Definition for Register {
         Some(v) => v.into(),
         None => self.default.clone(),
       });
-      state::note_register_read(self.cs.get_cs_name(), || match &value {
+      state::note_register_read(self.mark_name(), || match &value {
         Some(RegisterValue::Dimension(d)) => Some(d.value_of()),
         Some(RegisterValue::Glue(g)) => Some(g.value_of()),
         _ => None,
@@ -774,6 +772,9 @@ impl Definition for Register {
 }
 
 impl Register {
+  /// The name its length marks are kept under (`state::note_length_assigned`): its own, whichever copy is used.
+  pub fn mark_name(&self) -> SymStr { self.cs.get_cs_name() }
+
   /// How a character definition reverts: a document's own as `primitive` and its number, so it stands on its own
   /// (`local`), any other as its name (Perl CharDef.pm:60, :77).
   fn reversion(&self, primitive: &'static str, local: bool) -> Result<Tokens> {

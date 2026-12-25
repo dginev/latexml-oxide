@@ -2,7 +2,7 @@
 //!
 //! Core TeX Implementation for LaTeXML
 
-use crate::prelude::*;
+use crate::{latex_constructs::advance_register, prelude::*};
 LoadDefinitions!({
   //%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
   // Registers Family of primitive control sequences
@@ -108,12 +108,9 @@ LoadDefinitions!({
         let defn_opt = lookup_register_definition(&defn_token);
         let _token_guard = local_current_token_guard(defn_token);
         if let Some(defn) = defn_opt {
-          let reads = inexact_length_reads();
+          let reads = length_reads();
           let summand = read_value(defn.register_type().unwrap())?;
-          let defn_args : Vec<ArgWrap> = inner.clone();
-          let sum = defn.value_of(inner).unwrap_or_default().add(summand);
-          note_length_assigned(defn_token.get_cs_name(), sum.clone().value_of(), reads);
-          defn.set_value(sum, None, defn_args)?;
+          advance_register(&defn, inner, summand, reads)?;
         } else {
           let message = s!("\\advance expected a defined variable for {:?}, found no definition",
           defn_token_str);
@@ -138,9 +135,9 @@ LoadDefinitions!({
       // Upgrade: Why are the arguments used twice here? Is there a way to avoid cloning them?
       match lookup_register_definition(&varname) { Some(defn) => {
         let defn_args : Vec<ArgWrap> = inner.clone();
-        let reads = inexact_length_reads();
+        let reads = length_reads();
         let product = defn.value_of(inner).unwrap_or_default().multiply(scale);
-        note_length_assigned(varname.get_cs_name(), product.clone().value_of(), reads);
+        note_length_assigned(defn.mark_name(), product.clone().value_of(), reads);
         defn.set_value(product, None, defn_args)?;
       } _ => {
         let message =
@@ -159,7 +156,7 @@ LoadDefinitions!({
       // Upgrade: Why are the arguments used twice here? Is there a way to avoid cloning them?
       let defn_args : Vec<ArgWrap> = inner.clone();
       match lookup_register_definition(&varname) { Some(defn) => {
-        let reads = inexact_length_reads();
+        let reads = length_reads();
         let defn_value = defn.value_of(inner).unwrap_or_default();
         let mut denominator = scale.value_f64();
         if denominator == 0.0 {
@@ -167,7 +164,7 @@ LoadDefinitions!({
           denominator = 1.0;
         }
         let quotient = defn_value.divide(Float::new_f64(denominator));
-        note_length_assigned(varname.get_cs_name(), quotient.clone().value_of(), reads);
+        note_length_assigned(defn.mark_name(), quotient.clone().value_of(), reads);
         defn.set_value(quotient, None, defn_args)?;
       } _ => {
         let message =

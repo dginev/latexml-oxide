@@ -66,6 +66,9 @@ LoadDefinitions!({
     RawTeX!(r"\global\@twocolumntrue");
   }
   declare_panel_page(175.0, 360.0, twocolumn)?;
+  declare_panel_paper();
+  // amsart.cls:233-234 (amsproc.cls:211-212, amsbook.cls:204-205), which geometry's `includemp` takes from the text
+  RawTeX!(r"\marginparwidth=90pt\marginparsep=11pt\relax");
   RawTeX!(r"\let\@ptsize\lx@ams@ptsize");
   ams_support_sty::declare_ams_normal_size()?;
   ams_support_sty::mark_ams_class_compatibility();

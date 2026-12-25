@@ -2539,61 +2539,17 @@ too-narrow interior over-wraps the content, ≈doubling the box height (aspect
 the same 2:1 boxes — it is a shared under-fidelity, not a Rust regression — so
 this is a beyond-Perl improvement toward the PDF, opted into by the user.
 
-**Mechanism** (`geometry_sty.rs`): parse the margin/paper keys (via `\setkeys*`,
-so the ~40 unimplemented keys are silently ignored — divergence-adjacent fix to
-`\setkeys*` in `keyval_sty.rs`), compute `\Gm@tw`/`\Gm@th`, and
-(`install_svg_page`, shared with fullpage below) at
-`\AtBeginDocument` prepend an SVG-scope injector to `\tcolorbox` (the whole
-tcolorbox family funnels through it — `\newtcolorbox` envs call `\tcolorbox`),
-`\tikzpicture`, and `\pgfpicture`. The injector raises `\linewidth`/`\hsize`/
-`\columnwidth`/`\textwidth` to `\Gm@tw` **only when `\linewidth` is the
-class-default `\textwidth`** captured at the package's load (top level) so a
-locally-reduced `\linewidth` (nesting minipage/parbox) is
-preserved, and only inside the picture's group so the surrounding HTML flow is
-never touched. Whole feature is gated on `geometry` or `fullpage` being loaded —
-zero effect on documents that use neither. A paper-class binding that omitted geometry as
-"visual-only" must now load it with the class's margins to benefit
-(`fairmeta_cls.rs`, which is why the boxes were 2:1 before).
-
-Because the panels become geometry-sized but the figure's float width
-(`arrange_panels`, div. #62 / WISDOM #62) is captured from `\hsize` in the HTML
-flow (345pt), the two bases would disagree and two `0.495\linewidth` boxes that
-sit side-by-side in the PDF would wrap to separate rows. The rows are therefore
-set against the geometry's `\Gm@tw` — the row threshold only, the float's HTML
-content stays class-default — with every panel's stated width taken at that
-geometry too (#885, `install_panel_line`; before #885 `after_float` took
-`\Gm@tw` as the row width while the HTML-flow panels kept their 345pt-based
-widths, 2605.03152 S3.F2 3 | 1 for pdflatex's 2 | 2).
-
-**fullpage** (`fullpage_sty.rs`; Perl's `fullpage.sty.ltxml` ignores the
-options) computes fullpage.sty's page (`fullpage.sty:42-72`: `\paperwidth`
-less two margins of 1in, or 1.5cm under `cm`, the height less the head and
-foot registers its page-style options keep) into `\FP@textwidth`/
-`\FP@textheight` and hands them to the same injector: 469.75502pt inside a
-tikzpicture, pgfpicture or tcolorbox of an `[11pt]{article}`, the HTML flow
-360pt. The last page assignment sets the page, as the last `\textwidth`
-assignment does in TeX: each package's load (`install_svg_page` defines and runs
-`\FP@svgpage`/`\Gm@svgpage`) and geometry's `\geometry`, `\newgeometry` and a
-repeat load's options (`\Gm@opt`), which run `\Gm@svgpage` again
-(geometry.sty:1006, :1113-1116, :1130-1137 `\Gm@process`): fullpage after
-geometry gives fullpage's, a `\geometry{margin=3cm}` or `\newgeometry{margin=3cm}`
-after both geometry's 443.57848pt. Witness
-**arXiv:2211.09760** Fig. 1 (ar5iv issue 293): a `\textwidth` image in a node
-under a note and an arrow placed in cm, which landed off the image at 360pt.
-The panel rows (#885) keep `\Gm@tw` alone. In two columns fullpage's page is the
-picture's `\textwidth` and `\textheight` only; `\linewidth`, `\columnwidth` and
-`\hsize` keep the kernel's (345pt in a `[twocolumn]` article; pdflatex 229.8775pt
-in a column, a `figure*`'s `\linewidth` 469.75502pt), while geometry's sets them
-all, as before (a `figure*` right, a column picture the page's width: row
-GEOMTWOCOLPIC). Residuals: the text height is computed with the kernel's head and
-foot registers, all 0 (Perl's pool), so it is the PDF's only under `empty`, and
-above it by `\footskip` under the default `plain` (650.43001pt for 620.43001pt in
-a 10pt or 11pt article or a 12pt report, 700.50687pt for 670.50687pt in an
-a4paper article), by 12pt in amsart and acmart (650.43001pt for
-638.43001pt), by 25.29494pt in book (650.43001pt for 625.13507pt), and by the head
-and foot under `headings`/`myheadings` (650.43001pt for 583.43001pt);
-`\restoregeometry` is a no-op, so a picture after it keeps the `\newgeometry`
-page (pdflatex: the page at `\begin{document}`).
+**Mechanism**: the page is the packages' own (#1586, which replaces the keys this entry's binding computed): geometry.sty
+runs raw with TeX's page in the registers (`\lx@page@open`, `\lx@page@close`; `latex_constructs/layout_page.rs`), and
+fullpage's (`fullpage_sty.rs`, fullpage.sty:42-72; Perl's binding ignores the options) goes through the same pair, so the
+last page set is the page, as in TeX. `install_svg_page` prepends `\lx@page@picture` to `\tcolorbox` (every
+`\newtcolorbox` calls it), `\tikzpicture` and `\pgfpicture`: in one column a picture whose `\linewidth` is the column has
+TeX's page in all five registers, in its own group; one in a narrower box (a minipage) keeps its line. The panel rows
+(#885) and the shares floats state (#1329) read the same page. A class binding whose class loads geometry passes the class's
+own keys (`geometry_sty::set_page`). Witnesses: **2211.09760** Fig. 1 (ar5iv issue 293), a `\textwidth` image in a node
+under an arrow placed in cm; 2605.03152 S3.F2, two panels a row.
+Residual: fullpage's text height is computed with the kernel's head and foot registers, all 0 (Perl's pool), so it is the
+PDF's only under `empty` (650.43001pt for 620.43001pt under `plain` in a 10pt article).
 Guards `perfect_kernel_batchfullpagewidth::{fullpage_options_set_the_text_width_in_svg_pictures,
 fullpage_sizes_a_graphic_in_a_tikzpicture, fullpage_after_geometry_sets_the_picture_page,
 a_later_geometry_command_sets_the_picture_page, fullpage_in_two_columns_keeps_the_column_widths}`.
@@ -16993,7 +16949,7 @@ emergency stretch and tex.web §854's overfull line, for subfigure.sty's in-para
 grid derived from what the source states; do not re-run TeX's line breaking against one page geometry, the browser's
 width varies; grid design study 2026-10-22, Q5). The grid rule — explicit breaks (`\\`, a blank line or `\par`,
 `\newline`, a `{center}` boundary, `\vskip`), the stated widths and the stated glue between panels against the line, the
-geometry's `\Gm@tw`, the class's real line — landed with 78x (#885; RED `captions-floats/par_breaks_a_panel_row` turned
+geometry's text width, the class's real line — landed with 78x (#885; RED `captions-floats/par_breaks_a_panel_row` turned
 green, `a_justified_row_keeps_its_overfull_panel` an accepted residual), the markup that says rows × columns is the next
 payload, on the user's ruling (SYNC_STATUS "panel grid markup" row). Before #885 the rows missed what the tree did not
 hold: the glue and `\par`
@@ -17240,8 +17196,8 @@ and its standalone blocks:
   (`set_panel_page_twocolumn`). A declared page holds only while `\textwidth` is still the binding's (an author's
   `\textwidth 7.2in` is the page: 2211.03584). A float whose binding sets its own `\hsize` after its begin (a
   wrapfigure's width, wrapfig_sty.rs) keeps it as its line (`PANEL_LINE_HSIZE`: 2609.34643 S3.SS3.fig1, a
-  `0.27\textwidth` wrapfigure set against the page's line, its picture and pagination wrapped in one block). Without a declaration: `\textwidth`, or the geometry's `\Gm@tw` while
-  `\textwidth` is still the class's `\Gm@doctw` (a later `\setlength{\textwidth}{15cm}` is the page: 1704.03351 Figs 16,
+  `0.27\textwidth` wrapfigure set against the page's line, its picture and pagination wrapped in one block). Without a declaration: `\textwidth`, or the geometry's text width while
+  `\textwidth` is still the class's (a later `\setlength{\textwidth}{15cm}` is the page: 1704.03351 Figs 16,
   35, 36), in two columns (`\if@twocolumn`) the column `(\textwidth − \columnsep)/2`, or for a binding that keeps the
   kernel's 345pt line that line as the column and twice it and `\columnsep` as the text. The registers keep Perl's
   values; this replaces the geometry's arrangement width of OD #99, which a float with no real line keeps (below).
@@ -17280,8 +17236,8 @@ and its standalone blocks:
   there, within 4sp, the value the construct gave its box (`StatedSize::given`: a positional argument's digested value,
   a `width=`/`height=`'s digested value; an outer `\def\w{0.2\textwidth}` an inner one shadowed), and a length a box
   was given whose tokens were not kept (a box built before the float). Such a float is arranged exactly as before the
-  rule (`after_float`): at its `\hsize`, or, under geometry, for a full-column float (`\hsize` = `\Gm@doctw` <
-  `\Gm@tw`) at the geometry's text width, OD #99's arrangement width (`PANEL_FALLBACK_LINE`; review rev78x3 findings
+  rule (`after_float`): at its `\hsize`, or, under geometry, for a full-column float (`\hsize` below the geometry's text width)
+  at that width, OD #99's arrangement width (`PANEL_FALLBACK_LINE`; review rev78x3 findings
   1-2, `p1.tex` F1-F2, `p8.tex` F1, and `p2.tex` F2-F4: four `\figw=3.8cm` panels under `[a4paper,margin=1in]{geometry}`,
   one row as in the PDF, 3+1 against the 345pt `\hsize` in r3) — never worse than that; the kernel's and the bindings' registers (`\tabcolsep`, `\columnsep`, `\p@`) stand as they are.
   Nothing is recorded while a format is built (`--init`, a dump); inside a parbox of a stated width (`declare_panel_parbox_width`: a `{minipage}`, a `\parbox`,
@@ -29716,10 +29672,7 @@ rows in reading order cannot show: the source's paragraph breaks stand, a panel 
 panels a line, MULTICOLNESTOVER for a nested one over its count inside one that fits). A float of one panel or none is no grid, and its markers leave no
 `ltx:break` (2310.04687 alg1, 2112.15253 S2.F1, 2007.00596 S5.F6).
 A page-layout package's page (geometry.sty:764-765 `\Gm@width`, fullpage.sty:63-72) is the flow's in two columns
-(`set_layout_page`), its column halved less `\columnsep` at `\begin{document}` and by `\newgeometry`
-(geometry.sty:1118-1128 `\Gm@changelayout`), geometry's `columnsep` key the register (:569); `\restoregeometry`
-re-issues the page as of `\begin{document}` and `\loadgeometry` the one `\savegeometry` saved (:1106-1107,
-:1141-1157), in one column the pictures' page (row GEOMRESTORE). Pictures then read the flow's registers (OD #99's
+(`layout_page.rs`), as geometry.sty itself sets it (#1586), in one column the pictures' page. Pictures then read the flow's registers (OD #99's
 picture page stays one column's):
 `[twocolumn]` + `[a4paper,margin=2cm]{geometry}` 236.84843pt of 483.69687pt where the flow had 229.5pt and a `figure*`'s
 picture 483.69687pt in all four registers, `margin=1in` 229.8775pt. A standard class's `{titlepage}` on a two-column

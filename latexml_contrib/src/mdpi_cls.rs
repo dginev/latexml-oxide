@@ -84,7 +84,15 @@ LoadDefinitions!({
   // `\newgeometry` — undefined floods into `Fatal:TooManyErrors` (arXiv
   // 2605.22427, 2605.29102). Layout only; the bindings accept them.
   RequirePackage!("fancyhdr");
-  RequirePackage!("geometry");
+  // (the copy's own page: its first load is a book's, the second the articles', whose margin column copies since 2021
+  // take from the text, :1334-1343)
+  let book = crate::shipped_class::class_option_given("book")?;
+  geometry_sty::set_page_of_copy(
+    Some(
+      "left=5.87cm,marginparwidth=4.1cm,marginparsep=0.51cm,right=1.27cm,top=1.8cm,bottom=0.75cm,footskip=48pt,headsep=24pt,includehead,includefoot",
+    ),
+    |options| options.contains("paperwidth") == book,
+  )?;
   // The packages the mdpi.cls versions load that papers call into (of 119 sampled copies, 2012-2025): caption and
   // lastpage (all 119; `\ContinuedFloat` 25, `\captionsetup` 22, `\captionof` 16 run-340 first errors), float (119),
   // enumitem (105; `\setitemize` 72), mathpazo (105), setspace (105; `\setstretch`), epstopdf (101; `\epstopdfsetup`

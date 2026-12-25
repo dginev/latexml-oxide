@@ -1,0 +1,21 @@
+% witness: `\newgeometry` with no width or one margin: `hscale` 0.7 and the ratio (geometry.sty:248-312)
+% oracle:  pdflatex 0 errors (TL 2025): F1 column 469.76pt line 469.76pt text 469.76pt; F2 column 493.70pt line 493.70pt text 493.70pt; F3 column 430.00pt line 430.00pt text 430.00pt; F4 column 284.53pt line 284.53pt text 284.53pt
+% engines: rust MAIN1586 = no line, or the class's (geometry_sty.rs emulated the keys)
+% expect:  each float states TeX's column and line
+% status:  RED (MAIN1586) -> GREEN (GEOMRAW)
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     has `panelcolumn="46.976" panelline="1" xml:id="S0.F1"`
+% row:     has `panelcolumn="49.37" panelline="1" xml:id="S0.F2"`
+% row:     has `panelcolumn="43" panelline="1" xml:id="S0.F3"`
+% row:     has `panelcolumn="28.453" panelline="1" xml:id="S0.F4"`
+\documentclass{article}\usepackage[margin=1in]{geometry}
+\usepackage{graphicx}
+\begin{document}
+Words.
+\begin{figure}\typeout{F1 CW=\the\columnwidth\space LW=\the\linewidth\space TW=\the\textwidth}\includegraphics[width=.5\linewidth]{example-image}\caption{PCN1.}\end{figure}
+\newgeometry{left=1cm}\begin{figure}\typeout{F2 CW=\the\columnwidth\space LW=\the\linewidth\space TW=\the\textwidth}\includegraphics[width=.5\linewidth]{example-image}\caption{PCN2.}\end{figure}
+\newgeometry{top=1cm}\begin{figure}\typeout{F3 CW=\the\columnwidth\space LW=\the\linewidth\space TW=\the\textwidth}\includegraphics[width=.5\linewidth]{example-image}\caption{PCN3.}\end{figure}
+\newgeometry{textwidth=10cm,hcentering}\begin{figure}\typeout{F4 CW=\the\columnwidth\space LW=\the\linewidth\space TW=\the\textwidth}\includegraphics[width=.5\linewidth]{example-image}\caption{PCN4.}\end{figure}
+\end{document}

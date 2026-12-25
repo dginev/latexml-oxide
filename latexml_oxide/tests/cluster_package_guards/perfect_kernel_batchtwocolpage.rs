@@ -209,8 +209,9 @@ fn twocolumn_in_a_one_column_article_halves_its_text_width() {
   ]);
 }
 
-/// A two-column bound class that declares no page keeps the 345pt text width as its line (quantumarticle's page, its
-/// geometry's, is not known to its binding: TeX Live 2025's pdflatex cannot set the class), and says so once.
+/// A two-column bound class that declares no page keeps the 345pt text width as its line (cas-dc's: pdflatex
+/// 494.50888pt in two of 238.25444pt), and says so once. quantumarticle, the repro's class until GEOMRAW, passes its
+/// geometry's page;
 /// extarticle, the repro's class until TXWD, declares its page (`perfect_kernel_batchtxwd`). Repro
 /// class-bindings/twocolumn_undeclared_class_keeps_its_width.
 #[test]
@@ -229,7 +230,7 @@ fn an_undeclared_two_column_class_keeps_its_width_and_says_so() {
     "{log}"
   );
   assert!(log.contains(
-    "Info:page:twocolumn the two-column class quantumarticle declares no page: the line registers keep its 345pt text \
+    "Info:page:twocolumn the two-column class cas-dc declares no page: the line registers keep its 345pt text \
      width"
   ));
   assert_eq!(sites(&xml), vec![row("body", "345.0", "345.0", "345.0")]);

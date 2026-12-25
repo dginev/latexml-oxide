@@ -209,18 +209,18 @@ fn bindgaps3_paper_options_set_the_paper_registers() {
     ),
     "{xml}"
   );
-  // `\newgeometry` skips its paper keys with geometry's warning each (geometry.sty:61-65) and sizes the text from the
+  // `\newgeometry` skips its paper keys with geometry's message each (geometry.sty:61-65, an Info here: the page is not set) and sizes the text from the
   // paper kept (pdflatex `\textwidth` 788.14136pt).
   let (log, xml) = run(
     "\\documentclass[a4paper]{article}\n\\usepackage[landscape]{geometry}\n\\begin{document}\n\
      \\newgeometry{a5paper,portrait,margin=1cm}\nPaper PW=\\the\\paperwidth\\ PH=\\the\\paperheight\\ \
-     \\makeatletter TW=\\the\\Gm@tw\\makeatother. After.\n\\end{document}\n",
+     \\makeatletter\\lx@page@open TW=\\the\\textwidth\\lx@page@close\\makeatother. After.\n\\end{document}\n",
   );
-  assert_eq!((error_count(&log), warning_count(&log)), (0, 2), "{log}");
+  assert_eq!((error_count(&log), warning_count(&log)), (0, 0), "{log}");
   for key in ["a5paper", "portrait"] {
     assert!(
       log.contains(&format!(
-        "Package geometry Warning: `{key}': not available in `\\newgeometry'; skipped"
+        "Package geometry Info: `{key}': not available in `\\newgeometry'; skipped"
       )),
       "{log}"
     );

@@ -169,6 +169,25 @@ pub fn class_code_defines_after(text: &str, at: usize, cs: &str, environment: bo
   })
 }
 
+/// Does the begin code `text` (a class file's) gives the environment `name` run `\command`? (sn-jnl.cls:1342-1344 sets
+/// its `{table}` in `\tablebodyfont`; the `{sidewaystable}` beside it is commented out in some copies.)
+pub fn class_environment_runs(text: &str, name: &str, command: &str) -> bool {
+  let definition = s!(
+    r"\\(?:re)?newenvironment\*?\s*\{{{}\}}\s*(?:\[[^\]]*\]\s*)*",
+    regex::escape(name)
+  );
+  let code = class_code(text);
+  Regex::new(&definition).is_ok_and(|definition| {
+    definition.find_iter(&code).any(|found| {
+      braced(&code[found.end()..]).is_some_and(|(begin, _)| {
+        begin.match_indices(command).any(|(at, _)| {
+          !begin[at + command.len()..].starts_with(|c: char| c.is_ascii_alphabetic() || c == '@')
+        })
+      })
+    })
+  })
+}
+
 /// Does `text` (a class file's) contain `needle` outside a comment? (mdpi.cls's `\begin{paracol}` in its
 /// `\AfterEndPreamble`, which a copy may have commented out.)
 pub fn class_code_contains(text: &str, needle: &str) -> bool { class_code(text).contains(needle) }
@@ -288,8 +307,11 @@ pub fn read_copy_title_marks(
   read: impl FnOnce() -> Result<bool>,
 ) -> Result<bool> {
   let before = refused_maketitle();
-  // (runs ahead of the copy's own `\AtBeginDocument` code, registered as it is read)
-  RawTeX!(r"\AtBeginDocument{\global\let\lx@title@copy@before\lx@dropped@maketitle}");
+  // (runs ahead of the copy's own `\AtBeginDocument` code, registered as it is read; under a label of its own, as the
+  // copy's would else come before that of the packages it loads: geometry's, arxiv.sty:12, 1906.10497)
+  RawTeX!(
+    r"\AddToHook{begindocument}[lx@title@copy]{\global\let\lx@title@copy@before\lx@dropped@maketitle}"
+  );
   let shipped = read()?;
   match refused_maketitle() {
     Some(now) if !before.is_some_and(|before| Rc::ptr_eq(&before, &now)) => {
@@ -481,6 +503,24 @@ pub fn class_code_argument(text: &str, call: &str) -> Option<String> {
   code
     .match_indices(call)
     .find_map(|(at, _)| braced(&code[at + call.len()..]).map(|(argument, _)| argument.to_string()))
+}
+
+/// The options of each load of `package` in `text`'s code, in its order: a class that loads geometry by layout writes
+/// one load for each (sn-jnl.cls's `[…,text={160mm,216mm},…,twocolumn]{geometry}` under `iicol`, another without).
+pub fn class_code_load_options(text: &str, package: &str) -> Vec<String> {
+  let load = s!(
+    r"\\(?:RequirePackage|usepackage)\s*\[([^\]]*)\]\s*\{{{}\}}",
+    regex::escape(package)
+  );
+  Regex::new(&load).map_or_else(
+    |_| Vec::new(),
+    |load| {
+      load
+        .captures_iter(&class_code(text))
+        .map(|found| found[1].to_string())
+        .collect()
+    },
+  )
 }
 
 /// The calls of `command` in `text` (a class file's) outside a comment that are followed by `arguments` braced

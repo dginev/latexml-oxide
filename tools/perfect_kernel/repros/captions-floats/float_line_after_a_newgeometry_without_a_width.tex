@@ -1,14 +1,13 @@
 % witness: `\newgeometry{left=1in}` gives no width and one side margin: its width is geometry's ratio
-%          (geometry.sty:248-312 `\Gm@detall`, `hscale` 0.7), 449.88pt in TeX, which the binding does not compute: no
-%          line or column is stated from that page (row GEOMNEWLEFTRATIO)
+%          (geometry.sty:248-312 `\Gm@detall`, `hscale` 0.7), 449.88pt in TeX
 % oracle:  pdflatex 0 errors: TW 449.87982pt CW 219.93991pt; F1 LW TW (2.045)
-% engines: rust D4LINEPAGE2 r1 = `panelline="2.057"` (the preamble's `textwidth=5in` kept, WRONG); r2 = none
-% expect:  0 errors, 0 warnings; F1 states no line
-% status:  RED (D4LINEPAGE2 r1) -> GREEN (D4LINEPAGE2 r2)
+% engines: rust D4LINEPAGE2 r1 = `panelline="2.057"` (the preamble's `textwidth=5in` kept, WRONG); r2 = none; GEOMRAW = TeX's
+% expect:  0 errors, 0 warnings; F1 line 2.045, column 21.994
+% status:  RED (D4LINEPAGE2 r1) -> GREEN (GEOMRAW)
 % preload: ar5iv.sty
 % row:     errors 0
 % row:     warnings 0
-% row:     has `<figure class="ltx_panels_gallery" inlist="lof" panelcols="2" xml:id="S0.F1">`
+% row:     has `<figure class="ltx_panels_gallery" inlist="lof" panelcols="2" panelcolumn="21.994" panelfill="0.9" panelline="2.045" xml:id="S0.F1">`
 \documentclass[twocolumn]{article}
 \usepackage{graphicx}
 \usepackage[textwidth=5in]{geometry}

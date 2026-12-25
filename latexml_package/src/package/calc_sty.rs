@@ -3,6 +3,7 @@ use latexml_core::{
   definition::register::RegisterValue,
   gullet::dimension_too_large,
 };
+use latexml_engine::latex_constructs::advance_register;
 
 use crate::prelude::*;
 
@@ -45,10 +46,10 @@ fn calc_assign(variable: ArgWrap, expression: Tokens, kind: &str) -> Result<()> 
     let (rtoken, params) = *dbox;
     if let Some(defn) = rtoken.to_register() {
       let stated = expression.clone();
-      let reads = inexact_length_reads();
+      let reads = length_reads();
       let (value, tail) = evaluate(kind, expression)?;
       if kind != "Number" {
-        note_length_assigned(defn.get_cs().get_cs_name(), value.clone().value_of(), reads);
+        note_length_assigned(defn.mark_name(), value.clone().value_of(), reads);
       }
       // What a length's assignment states, for a float's width read through the register (the panel grid rule,
       // `note_setlength`).
@@ -821,12 +822,9 @@ LoadDefinitions!({
     if let ArgWrap::RegisterDefinition(dbox) = variable {
       let (rtoken, params) = *dbox;
       if let Some(defn) = rtoken.to_register() {
-        let old_value = defn.value_of(params.clone()).unwrap_or_default();
-        let reads = inexact_length_reads();
+        let reads = length_reads();
         let (delta, tail) = evaluate("Glue", arg)?;
-        let sum = old_value.add(delta);
-        note_length_assigned(defn.get_cs().get_cs_name(), sum.clone().value_of(), reads);
-        defn.set_value(sum, None, params)?;
+        advance_register(&defn, params, delta, reads)?;
         unread_vec(tail);
       }
     }

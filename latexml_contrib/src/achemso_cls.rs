@@ -87,10 +87,10 @@ LoadDefinitions!({
   // achemso.cls L308: `\RequirePackage[margin=2.54cm]{geometry}` and L1306
   // calls `\geometry{...}` for its own layout. The real class (which Perl
   // raw-loads) thus has `\geometry` defined; our OmniBus stub must mirror
-  // that so authors' preamble `\geometry{...}` resolves. Layout itself is
-  // moot in the XML/HTML paradigm, but the CS must exist. Witness 2407.02650
+  // that so authors' preamble `\geometry{...}` resolves. Its load sets
+  // the page; a communication's own (:1306) is not followed. Witness 2407.02650
   // (`\geometry{voffset=10pt,...}` → undefined without this; Perl: 0 errors).
-  RequirePackage!("geometry");
+  geometry_sty::set_page("margin=2.54cm")?;
   // achemso.cls:311 `\RequirePackage{...,float,...}` and :1022-1030 — the
   // class's own float types; without them `\begin{scheme}` is undefined and
   // its `\caption` cascades into "outside any known float" (achemso-demo;

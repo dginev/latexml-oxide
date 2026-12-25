@@ -1,10 +1,10 @@
 % witness: FIGURE_MODEL.md rule 14 (review REV_D4LINEREL B2, `r_geomtwocol`): `[twocolumn]{geometry}` under article's
-%          declared one-column page: TeX sets the `figure*` at 430/210pt (2.048), the engine sees one column
+%          declared one-column page: TeX sets the `figure*` at 430/210pt (2.048), the engine saw one column
 % oracle:  pdflatex 0 errors (`\typeout`: F1 `\linewidth` 430.00462pt, `\columnwidth` 210.0023pt)
 % engines: rust main APAYEAR0 = no `panelline` (one panel); D4LINE eb89f26a525 = `panelline` 1 (wrong); Perl 0.8.8 = no
 %          grid markup
-% expect:  0 errors, 0 warnings; F1 no `panelline`; `Info:figure:panelline 1 sized float(s)`
-% status:  RED (D4LINE eb89f26a525) -> GREEN (D4LINE round 2a fix round 1)
+% expect:  0 errors, 0 warnings; F1 line 2.048, column 21
+% status:  RED (D4LINE eb89f26a525) -> none (D4LINE round 2a fix round 1) -> GREEN (GEOMRAW)
 % preload: ar5iv.sty
 \documentclass{article}
 \usepackage{graphicx}\usepackage[twocolumn]{geometry}

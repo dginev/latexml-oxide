@@ -20,7 +20,7 @@ LoadDefinitions!({
   // its options. Missing, the papers flooded on `\citet` (natbib, 2605.05558:
   // 501 errors), `\cref` (cleveref, 2605.02134), `{subfigure}` and
   // `\newtcblisting` (subcaption, tcolorbox `most`, 2605.06548).
-  RequirePackage!("geometry");
+  geometry_sty::set_page_of_copy(None, |_| true)?;
   RequirePackage!("microtype");
   RequirePackage!("placeins");
   RequirePackage!("setspace");

@@ -1,0 +1,16 @@
+% witness: a class patching geometry's names (tudscrbook.cls, 2105.10246)
+% oracle:  pdflatex 0 errors (TL 2025): F1 column 469.76pt line 469.76pt text 469.76pt; F2 column 469.76pt line 469.76pt text 469.76pt
+% engines: rust MAIN1586 = no line, or the class's (geometry_sty.rs emulated the keys)
+% expect:  each float states TeX's column and line
+% status:  RED (MAIN1586) -> GREEN (GEOMRAW)
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     has `panelcolumn="46.976" panelline="1" xml:id="S0.F1"`
+\documentclass[]{article}\usepackage{geometry}\makeatletter\ifGm@includemp\fi\ifGm@includehead\fi\ifGm@includefoot\fi\ifGm@layout\fi\ifGm@pass\fi\Gm@initnewgm\geometry{margin=1in}\makeatother
+\usepackage{graphicx}
+\begin{document}
+Words.
+\begin{figure}\typeout{F1 CW=\the\columnwidth\space LW=\the\linewidth\space TW=\the\textwidth}\includegraphics[width=.5\linewidth]{example-image}\caption{PCN1.}\end{figure}
+\begin{figure*}\typeout{F2 CW=\the\columnwidth\space LW=\the\linewidth\space TW=\the\textwidth}\includegraphics[width=.5\linewidth]{example-image}\caption{PCN2.}\end{figure*}
+\end{document}

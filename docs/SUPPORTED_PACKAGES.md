@@ -577,7 +577,7 @@ raw mode.
 | `fvextra` | `.sty` | beyond Perl, raw + overrides |  |
 | `gauss` | `.sty` | contributed |  |
 | `gensymb` | `.sty` | ported |  |
-| `geometry` | `.sty` | ported |  |
+| `geometry` | `.sty` | ported, raw + overrides |  |
 | `german` | `.sty` | ported |  |
 | `getfiledate` | `.sty` | contributed | Stub for getfiledate.sty — prints a file's last-modification date (a boxed/inline date string). |
 | `gettitlestring` | `.sty` | ported, raw + overrides |  |

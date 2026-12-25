@@ -1,0 +1,17 @@
+% witness: `[a5paper,twoside,twocolumn]{article}` and geometry without options
+% oracle:  pdflatex 0 errors (TL 2025): F1 column 142.38pt line 142.38pt text 294.77pt; F2 column 142.38pt line 294.77pt text 294.77pt
+% engines: rust MAIN1586 = no line, or the class's (geometry_sty.rs emulated the keys)
+% expect:  each float states TeX's column and line
+% status:  RED (MAIN1586) -> GREEN (GEOMRAW)
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     has `panelcolumn="14.238" panelline="1" xml:id="S0.F1"`
+% row:     has `panelcolumn="14.238" panelline="2.07" xml:id="S0.F2"`
+\documentclass[a5paper,twoside,twocolumn]{article}\usepackage{geometry}
+\usepackage{graphicx}
+\begin{document}
+Words.
+\begin{figure}\typeout{F1 CW=\the\columnwidth\space LW=\the\linewidth\space TW=\the\textwidth}\includegraphics[width=.5\linewidth]{example-image}\caption{PCN1.}\end{figure}
+\begin{figure*}\typeout{F2 CW=\the\columnwidth\space LW=\the\linewidth\space TW=\the\textwidth}\includegraphics[width=.5\linewidth]{example-image}\caption{PCN2.}\end{figure*}
+\end{document}

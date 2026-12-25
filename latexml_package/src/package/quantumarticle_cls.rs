@@ -6,10 +6,17 @@ LoadDefinitions!({
   // See https://github.com/quantum-journal/quantum-journal
 
   LoadClass!("article");
-  // quantumarticle.cls:282-284 `\RequirePackage[margin=…,bottom=3cm]{geometry}` (2cm or 3cm by column count; the page
-  // setup is not rendered), then `\@blacklistpackage{geometry}`: papers adjust it with `\geometry`/`\newgeometry`
-  // (30 of run 353 with them undefined: 1612.06828, 1701.03135, 1712.01826).
-  RequirePackage!("geometry");
+  // quantumarticle.cls:282-284 `\RequirePackage[margin=…,bottom=3cm]{geometry}`, 2cm or 3cm by column count (:232 two
+  // by default), on A4 where no paper is named (:236-241), then `\@blacklistpackage{geometry}`: papers adjust it with
+  // `\geometry`/`\newgeometry` (30 of run 353 with them undefined: 1612.06828, 1701.03135, 1712.01826).
+  let twocolumn = last_class_option(&["onecolumn", "twocolumn"]) != Some("onecolumn");
+  if last_class_option(&["a4paper", "a5paper", "b5paper", "letterpaper", "legalpaper", "executivepaper"]).is_none() {
+    RawTeX!(r"\setlength\paperheight{297mm}\setlength\paperwidth{210mm}");
+  }
+  RawTeX!(r"\setlength\columnsep{20pt}");
+  RawTeX!(if twocolumn { r"\global\@twocolumntrue" } else { r"\global\@twocolumnfalse" });
+  geometry_sty::set_page(if twocolumn { "margin=2cm,bottom=3cm" } else { "margin=3cm,bottom=3cm" })?;
+  state_class_page();
   // (the blacklist's `\usepackage` skips a document's geometry load and its options silently, :256-278)
   AssignValue!("geometry.sty_repeat_clash" => false, Scope::Global);
   AssignValue!("geometry.sty_keyval_setter" => "\\@gobble", Scope::Global);

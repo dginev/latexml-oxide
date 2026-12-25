@@ -1,0 +1,21 @@
+% witness: `\onecolumn` then `\newgeometry`: the columns are those of geometry's load again (:114 \Gm@saveboolean{@twocolumn})
+% oracle:  pdflatex 0 errors (TL 2025): F1 column 229.88pt line 229.88pt text 469.76pt; F2 column 469.76pt line 469.76pt text 469.76pt; F3 column 245.24pt line 245.24pt text 500.48pt; F4 column 229.88pt line 229.88pt text 469.76pt
+% engines: rust MAIN1586 = no line, or the class's (geometry_sty.rs emulated the keys)
+% expect:  each float states TeX's column and line
+% status:  RED (MAIN1586) -> GREEN (GEOMRAW)
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     has `panelcolumn="22.988" panelline="1" xml:id="S0.F1"`
+% row:     has `panelcolumn="46.976" panelline="1" xml:id="S0.F2"`
+% row:     has `panelcolumn="24.524" panelline="1" xml:id="S0.F3"`
+% row:     has `panelcolumn="22.988" panelline="1" xml:id="S0.F4"`
+\documentclass[twocolumn]{article}\usepackage[margin=1in]{geometry}
+\usepackage{graphicx}
+\begin{document}
+Words.
+\begin{figure}\typeout{F1 CW=\the\columnwidth\space LW=\the\linewidth\space TW=\the\textwidth}\includegraphics[width=.5\linewidth]{example-image}\caption{PCN1.}\end{figure}
+\onecolumn \begin{figure}\typeout{F2 CW=\the\columnwidth\space LW=\the\linewidth\space TW=\the\textwidth}\includegraphics[width=.5\linewidth]{example-image}\caption{PCN2.}\end{figure}
+\newgeometry{margin=2cm}\begin{figure}\typeout{F3 CW=\the\columnwidth\space LW=\the\linewidth\space TW=\the\textwidth}\includegraphics[width=.5\linewidth]{example-image}\caption{PCN3.}\end{figure}
+\restoregeometry \begin{figure}\typeout{F4 CW=\the\columnwidth\space LW=\the\linewidth\space TW=\the\textwidth}\includegraphics[width=.5\linewidth]{example-image}\caption{PCN4.}\end{figure}
+\end{document}

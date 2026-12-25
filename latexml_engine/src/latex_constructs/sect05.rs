@@ -1008,7 +1008,8 @@ pub(crate) fn load() -> Result<()> {
   DefRegister!("\\textheight"      => Dimension!("550pt"));
   // (article's height at 10pt on letter paper, whatever the class, its paper and size: `declare_standard_class_page`)
   note_inexact_register(pin!("\\textheight"), 550 * 65536);
-  DefRegister!("\\textwidth"       => Dimension!("345pt"));
+  DefRegister!("\\textwidth", Dimension!("345pt"),
+    setter => sub[value, scope, _args] { layout_page::assign_text_width(value, scope); });
   DefRegister!("\\topmargin"       => Dimension::new(0));
   DefRegister!("\\headheight"      => Dimension::new(0));
   DefRegister!("\\headsep"         => Dimension::new(0));

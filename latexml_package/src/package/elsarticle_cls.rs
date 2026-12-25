@@ -197,7 +197,10 @@ LoadDefinitions!({
   // recomputes from (5p `\geometry{margin=1in}`: pdflatex 452.968pt in two of 217.484pt, not letter's 469.755pt).
   // (`1p` is set in one column whatever the options: elsarticle.cls:1265 `\if@twocolumn\global\@twocolumnfalse\fi`,
   // and :86-87 `\AtBeginDocument{\@twocolumnfalse}`)
-  if jtype == 1 {
+  // (geometry's own columns are those it finds at its load, geometry.sty:114, which a `\newgeometry` puts back:
+  // `5p` turns two columns on after it, :1296; geometry reads `twocolumn` among the class options, so `1p` turns them
+  // off after it, 2509.11844)
+  if jtype == 5 && last_class_option(&["onecolumn", "twocolumn"]) != Some("twocolumn") {
     Digest!("\\global\\@twocolumnfalse")?;
   }
   if matches!(jtype, 1 | 3 | 5) {
@@ -214,6 +217,11 @@ LoadDefinitions!({
       "\\geometry{{twoside,paperwidth=210mm,paperheight=297mm,textheight={textheight},\
        textwidth={textwidth},centering,headheight=50pt,headsep=12pt,footskip={footskip}{columnsep}}}"
     ))))?;
+    if jtype == 1 {
+      Digest!("\\global\\@twocolumnfalse")?;
+    } else if jtype == 5 {
+      Digest!("\\global\\@twocolumntrue")?;
+    }
   }
   // The page a float's panels are set in rows against (the panel grid rule, `declare_panel_page`) in the two-column
   // layouts, which keep the class default above: as pdflatex gives it, `5p` 522pt in two 252pt columns 18pt apart

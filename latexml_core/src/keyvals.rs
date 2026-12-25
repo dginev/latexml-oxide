@@ -1190,7 +1190,26 @@ impl KeyVals {
       }
 
       // turn the key tokens into a string and trim whitespace
-      let key_str = ktoks.to_string();
+      // (keyval.sty:41-48 names the key's code in a `\csname`, where a macro expands: geometry.sty:342
+      // `\setkeys{Gm}{\Gm@key=\Gm@value}`, 1605.09383; any other name ends it, and is kept as written: 1912.00312)
+      let mut names = ktoks
+        .unlist_ref()
+        .iter()
+        .filter(|t| t.get_catcode().is_active_or_cs())
+        .peekable();
+      let named_by_macro = self.by_setkeys
+        && names.peek().is_some()
+        && names.all(|name| {
+          state::lookup_expandable(name, Some(false))
+            .ok()
+            .flatten()
+            .is_some_and(|d| d.get_conditional_type().is_none() && d.get_num_args() == 0)
+        });
+      let key_str = if named_by_macro {
+        gullet::do_expand(ktoks)?.to_string()
+      } else {
+        ktoks.to_string()
+      };
       let key = key_str.trim();
 
       // if we have a non-empty key
