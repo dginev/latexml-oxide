@@ -6516,6 +6516,7 @@ fn find_file_aux(file: &str, options: &FindFileOptions) -> Option<String> {
     } else {
       if pathname::refused_exists(file) {
         pathname::refuse(file);
+        pathname::pass_over([file.to_string()]);
       }
       None
     }

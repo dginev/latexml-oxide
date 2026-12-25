@@ -39,7 +39,12 @@ pub(super) fn write_zip(zip: &Path, files: &[(&str, &str)]) {
 fn convert(cwd: &Path, args: &[&str], log: &Path) -> String { convert_with(cwd, args, log, &[]) }
 
 /// [`convert`] with `envs` set for the run.
-fn convert_with(cwd: &Path, args: &[&str], log: &Path, envs: &[(&str, &Path)]) -> String {
+pub(super) fn convert_with(
+  cwd: &Path,
+  args: &[&str],
+  log: &Path,
+  envs: &[(&str, &Path)],
+) -> String {
   let run = Command::new(env!("CARGO_BIN_EXE_latexml_oxide"))
     .args(args)
     .envs(envs.iter().copied())
@@ -58,7 +63,7 @@ fn convert_with(cwd: &Path, args: &[&str], log: &Path, envs: &[(&str, &Path)]) -
 }
 
 /// The text of every file below `dir`, the log aside.
-fn outputs(dir: &Path) -> String {
+pub(super) fn outputs(dir: &Path) -> String {
   let mut text = String::new();
   for entry in fs::read_dir(dir).unwrap().flatten() {
     let path: PathBuf = entry.path();
@@ -72,7 +77,7 @@ fn outputs(dir: &Path) -> String {
 }
 
 /// The objects of `log`'s `<kind>:refused_file:` lines, in order.
-fn refused<'l>(log: &'l str, kind: &str) -> Vec<&'l str> {
+pub(super) fn refused<'l>(log: &'l str, kind: &str) -> Vec<&'l str> {
   let prefix = format!("{kind}:refused_file:");
   log
     .lines()

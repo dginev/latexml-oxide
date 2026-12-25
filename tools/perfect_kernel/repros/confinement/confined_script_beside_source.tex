@@ -1,0 +1,19 @@
+% mechanism: input confinement (OXIDIZED_DESIGN_DIVERGENCES #1183) in converter.rs find_rhai_binding and
+%   confinement.rs script_allowed: a confined conversion loads a runtime `.rhai` binding only from a --path directory
+%   or the TeX installation; one in the source is passed over, for the operator's of that name, else for the author's
+%   style, with one Warning. The innermost root that holds the script decides, so a --path folder inside the source,
+%   the source itself or one above it each keep their meaning
+% witness: synthetic
+% oracle:  pdflatex -no-shell-escape, 0 "!" lines: "Hello STYLE." (TeX reads no `.rhai`)
+% engines: rust=GREEN perl=loads a `.ltxml` beside the source (it confines no read) (2026-12-24)
+% layout:  src/probe.sty (\probe = STYLE) and src/probe.sty.rhai (SOURCE) beside this file; op/probe.sty.rhai
+%   (OPERATOR); texmf/tex/latex/probe/probe.sty.rhai (TREE)
+% expect:  an archive, or --paranoid-input: STYLE, one Warning:refused_file:probe.sty.rhai; with --path=op OPERATOR and
+%   with TEXMFHOME=texmf TREE, the Warning too; with --path=src SOURCE, no Warning; not confined: SOURCE, no Warning
+% base:    SOURCE in every one
+% status:  GREEN
+\documentclass{article}
+\usepackage{probe}
+\begin{document}
+Hello \probe.
+\end{document}

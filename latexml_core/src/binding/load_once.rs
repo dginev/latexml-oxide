@@ -93,7 +93,11 @@ pub(super) fn plain_path(name: &str) -> Cow<'_, str> {
   if !(name.contains("//") || name.contains("/./")) || pathname::is_url(name) {
     return Cow::Borrowed(name);
   }
-  let head = if name.starts_with('/') {
+  // (a leading `//` kept: `//host/share/x` is another file than `/host/share/x` on Windows, and a confined conversion
+  // refuses it by its spelling)
+  let head = if name.starts_with("//") {
+    "//"
+  } else if name.starts_with('/') {
     "/"
   } else if name.starts_with("./") {
     "./"

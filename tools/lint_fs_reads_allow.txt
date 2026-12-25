@@ -88,7 +88,7 @@ latexml_core/src/util/pathname.rs:1:match (std::fs::canonicalize(path), std::fs:
 latexml_core/src/util/pathname.rs:1:pub fn is_readable_file(path: &str) -> bool { std::fs::metadata(path).is_ok_and(|m| !m.is_dir()) }  # row 4: pathname::find opens only candidates read_allowed admits
 latexml_core/src/util/pathname/confinement.rs:1:if entry.is_empty() || !Path::new(entry).is_absolute() || !Path::new(entry).is_dir() {  # the judge itself (row 0): link and root tests of a name it judges; refused_exists learns only a file or none
 latexml_core/src/util/pathname/confinement.rs:1:let is_link = std::fs::symlink_metadata(path).is_ok_and(|meta| meta.file_type().is_symlink());  # the judge itself (row 0): link and root tests of a name it judges; refused_exists learns only a file or none
-latexml_core/src/util/pathname/confinement.rs:1:path.is_file()  # the judge itself (row 0): link and root tests of a name it judges; refused_exists learns only a file or none
+latexml_core/src/util/pathname/confinement.rs:1:Path::new(path).is_file() || super::in_another_case(path).is_some()  # the judge itself (row 0): link and root tests of a name it judges; refused_exists learns only a file or none
 latexml_core/src/util/private_files.rs:1:.and_then(|parent| std::fs::metadata(parent).ok())  # own behalf: the permissions of its own temp and cache directories
 latexml_core/src/util/private_files.rs:1:std::fs::metadata(&dir).unwrap().permissions().mode() & 0o777 & 0o022,  # own behalf: the permissions of its own temp and cache directories
 latexml_core/src/util/private_files.rs:1:std::fs::symlink_metadata(dir).map_err(|e| format!("cannot read {}: {e}", dir.display()))?;  # own behalf: the permissions of its own temp and cache directories

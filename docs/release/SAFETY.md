@@ -99,7 +99,9 @@ runtime-bindings section below.
      (`--whatsout=archive`, a `.zip` or `.epub` destination) is assembled in a fresh staging directory, which is the
      destination root;
   3. the TeX installation, read-only: the trees of kpathsea's `$TEXMF` (user trees included, as kpathsea expands
-     them) and `OSFONTDIR`, matched by name (a distribution's tree links to files outside it);
+     them) and `OSFONTDIR`, matched by name (a distribution's tree links to files outside it). A tree that holds your
+     home directory (`TEXMFHOME=~`), however either is named, is not read as a whole: only the files TeX's file search
+     finds in it are;
   4. the `--path` directories given on the command line or in the worker's configuration, never one a document adds.
 
   Any other name, system directories included, is never searched for. When it names a file (in any letter case, for
@@ -107,8 +109,9 @@ runtime-bindings section below.
   `\includegraphics`, ...) and a test of whether a file exists with one `Warning:refused_file` (`\IfFileExists`,
   `\openin`, `\pdffilesize`, l3file's `\file_if_exist:nTF`), which then takes its not-found branch; a name that names no
   file is missing, as in a conversion that is not confined (document Lua, above, refuses every outside name, existing or
-  not). An image name such as `/fig.pdf` is looked for under each `\graphicspath` directory as TeX looks for it, and
-  refused only when it is found nowhere there. A `\graphicspath` or `\input@path` directory outside the roots (a
+  not). A name that begins with two slashes (`//host/share/x`, on Windows with `\` too) is refused by its spelling,
+  existing or not, unless by that spelling it lies in one of the roots; a Windows device name (`NUL`) is missing. An image
+  name such as `/fig.pdf` is looked for under each `\graphicspath` directory as TeX looks for it, and refused only when it is found nowhere there. A `\graphicspath` or `\input@path` directory outside the roots (a
   `\graphicspath` link leading out included) is dropped with one `Warning:refused_file`, and kept out of the
   `graphicspath` processing instruction. A `literal:` input has no source directory: its plain names are looked up in
   the TeX installation only. The process's working directory is no root unless it is one of the above (a confined run
@@ -116,10 +119,13 @@ runtime-bindings section below.
   read (one `Warning:refused_file` per directory: give it with `--path`). A file is judged where it is opened, whatever
   built its name (a package's internal command, a macro), and so are the reads beside TeX's: the source's `.latexml`
   rules file, a font file whose glyph coverage `\iffontchar` reads, the scan of the source for its compile route and
-  the choice of the main file of a directory or archive (a link leading out of the source is no candidate). A
+  the choice of the main file of a directory or archive (a link leading out of the source is no candidate, and an
+  `\input` name is followed only when its spelling stays in the source). A
   parallel render's workers are confined as the conversion is. The engine's reads on its own behalf (its
   dumps, the compiled schema, `ls-R`, `pdftex.map`, its caches) are not documents' and stay unchecked, and so are the
-  operator's own `--css`, `--javascript` and `--icon` files. A resource the document asks post to copy
+  operator's own `--css`, `--javascript` and `--icon` files (a sheet's `@import` is copied only from the folder the sheet
+  was found under, by its spelling first). A `.rhai` script is loaded from a `--path` directory or the TeX installation
+  only (§H below). A resource the document asks post to copy
   (`\lxRequireResource`) is held to the same roots, a link leading out refused as a name outside. Inside the source,
   destination, site and `--path` roots a file that is a symbolic link is read only when it leads to an existing file
   inside the same root (an archive never unpacks a link that leads out). In every root, a name with a `..` part is
@@ -363,12 +369,23 @@ there is one, else `Warning:missing_file`). The children it spawns re-execute it
 `main`, so the switch holds there too. Guards `cortex_worker_untrusted_bindings` (run
 with `--features cortex`) and `forbid_runtime_bindings` (the switch, run by CI).
 
-**Reachable without a flag.** `converter.rs::rhai_dispatch` is *first* in the
-binding chain and runs on every package/class request, resolving `<pkg>.sty.rhai`
-against the search paths — which include the document's own directory. So a `.rhai`
-beside an untrusted source executes on a plain conversion and, being first,
-*overrides* the compiled binding of the same name (`article.cls.rhai` shadows the
-built-in). See `script_bindings_plan.md` §7.
+**A confined conversion loads only the operator's scripts.** For an archive input, and under `--paranoid-input`, a
+`.rhai` that lies in the source or output folder (the source's, `--sourcedirectory`, the destination or site directory)
+is not loaded: one `Warning:refused_file` names it and `--path`, and the package or class is then read as if the script
+were absent. Scripts from a `--path` directory and from the TeX tree load. Where such folders lie inside one another the
+innermost decides: `--path` may name the source folder, or one inside it; and a script of a TeX tree that is your home
+directory (`TEXMFHOME=~`) is not loaded when the source folder is that directory or one above it. A script
+in the source, output or a `--path` folder that is a link leading out of it is not loaded either, as every other file
+there, nor is one that the document or `--preload` names outside the folders the conversion reads; the same Warning names
+it. To load it, put the script itself, under this name, in a `--path` folder.
+Guards `batchconfine2_a_confined_conversion_loads_only_the_operators_scripts`,
+`batchconfine2_a_script_that_is_a_link_out_is_passed_over`, `batchconfine2_a_script_named_outside_is_passed_over`.
+
+**With a plain `.tex` file or source directory a script loads without a flag.** `converter.rs::rhai_dispatch` is
+*first* in the binding chain and runs on every package/class request, resolving `<pkg>.sty.rhai`
+against the search paths, which include the document's own directory. So a conversion that is not confined executes a
+`.rhai` beside its source and, being first, it *overrides* the compiled binding of the same name (`article.cls.rhai`
+shadows the built-in). See `script_bindings_plan.md` §7.
 
 **Also reachable from the host TeX tree (#345).** A `<pkg>.sty.rhai`
 distributed inside a texmf tree on `$TEXINPUTS` is loaded too, so the executable
@@ -390,11 +407,10 @@ thin mirror of `std::process::Command`, so a trusted binding can shell out
 (BookML runs `latexmk`/`dvisvgm` during digestion) — as Perl `.ltxml` does with
 `system()`. This is **allowed by default** and **blockable** by setting
 `LATEXML_DISABLE_SHELL_ESCAPE` (any value), which makes `Command::output()` return
-a Rhai error. Because a `.rhai` beside an untrusted source **auto-loads** (the
-"Reachable without a flag" note above), a bundled binding could otherwise run
-arbitrary commands: **any untrusted-input deployment that ships `--features
-runtime-bindings` MUST set `LATEXML_DISABLE_SHELL_ESCAPE`, or build without the
-feature.** (`cortex_worker` forbids runtime bindings at start, as above, so no binding of its runs a command.) The
+a Rhai error. A `.rhai` with a plain `.tex` file or source directory **auto-loads** (above), so a bundled binding can run commands there:
+**any untrusted-input deployment that ships `--features runtime-bindings` MUST convert archives or pass
+`--paranoid-input`, and set `LATEXML_DISABLE_SHELL_ESCAPE`, or build without the feature.** (`cortex_worker` forbids
+runtime bindings at start, as above, so no binding of its runs a command.) The
 command runs to completion (no per-call timeout, like `system()`); the conversion's wall-time limit is the outer bound.
 
 ---

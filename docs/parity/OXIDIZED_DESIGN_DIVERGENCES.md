@@ -25291,7 +25291,11 @@ source directory, its destination and site directories, the operator's `--path` 
 A name outside them is never searched for: when it names a file, a read is refused with one `Error:refused_file` per
 name and a test of existence with one `Warning:refused_file`, which takes its not-found branch (DG 2026-11-26); a name
 that names no file keeps the missing file's outcome of an unconfined run (DG 2026-11-28). Document Lua judges a name
-by its spelling alone, so it refuses every outside name, existing or not.
+by its spelling alone, so it refuses every outside name, existing or not; so is a name that
+begins with two slashes (`//host/share/x`) and by its spelling lies in no root (`elsewhere_by_spelling`). A `.rhai` script is loaded
+from a `--path` directory or the TeX installation only, not from the source or output folder (`script_allowed`; DG
+2026-12-24) nor through a link out of the source, output or a `--path` folder (`passed_over`): one Warning, never an
+Error, which also names a script the document or `--preload` names outside the roots.
 **Perl behavior**: `pathname_find` searches the directories handed to it (`Util/Pathname.pm` L325-392),
 `FindFile_aux` takes an absolute name that exists (`Package.pm` L2106-2111), and the working directory is the first
 search path (`Core.pm` L50), as TeX reads.
@@ -25303,7 +25307,8 @@ names outside `TEXMFOUTPUT`.
   archive output the staging directory it is assembled in; none for standard output), so a `--dest=out.html` run
   from a directory holding other files exposes them; the `--path` directories of the command line or the worker's
   configuration; the TeX installation, read-only: `kpsewhich -expand-braces=$TEXMF` and `OSFONTDIR`, existing
-  absolute directories, never `/` nor a tree holding `$HOME`. Document, destination and operator roots match
+  absolute directories, never `/` nor a tree holding the home directory (`$HOME`, else the system's; tree and home
+  compared as written and with their links followed, `tex_trees`). Document, destination and operator roots match
   lexically, then with the name's directory resolved (`is_contained_resolved`) and, when the file is itself a link,
   its target existing inside the same root (`file_link_inside`, which `image_candidates` asks of each directory entry
   it lists too); the installation matches lexically only (a distribution's tree links outside it). Every root kind
@@ -25325,10 +25330,13 @@ names outside `TEXMFOUTPUT`.
   an absolute kpathsea hit for a relative name is the installation's, as kpathsea searches only its trees, `.` (a
   relative hit) and an environment override of any kpathsea search path (`*INPUTS`, `*FONTS`, `TEXPSHEADERS`,
   `INDEXSTYLE`, …, `pathname::is_kpse_path_var`; then the hit is checked against the trees); a hit for
-  an absolute name, kpathsea's match in that name's own directory (casefolded too), is judged as any name. The hit's
-  directory is
-  admitted for the conversion (`kpse_hit_allowed`), so post's `../../usr/share/…` candidate of it reads too. The trees
-  are asked of `kpsewhich` once per process, only for an absolute name outside every other root and for Lua's roots.
+  an absolute name, kpathsea's match in that name's own directory (casefolded too), is judged as any name. The hit and
+  its directory are admitted for the conversion (`kpse_hit_allowed`), so post's `../../usr/share/…` candidate of it reads
+  too; in a tree dropped for the home directory (`TEXMFHOME=~`) the hit alone. The trees are asked of `kpsewhich` once
+  per process, only for an absolute name outside every other root, a hit's neighbour near the home (`near_home`), and
+  Lua's roots.
+- The choice of the main file and a `--css` sheet's `@import` follow a name's links only when its spelling stays in the
+  folder (`named_inside`, `leaves_by_name`).
 - `InputConfinement` is computed once per conversion by the front end (`latexml_oxide.rs` after the archive or
   directory is resolved; `cortex_worker.rs` after `unpack_archive`), carried on `Config::confinement`, and held by the
   `ConfinementGuard` `confine` returns across the core, a streaming restart and post; dropping it restores the thread

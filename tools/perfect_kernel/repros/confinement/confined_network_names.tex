@@ -1,0 +1,23 @@
+% mechanism: input confinement (OXIDIZED_DESIGN_DIVERGENCES #1183) in confinement.rs elsewhere_by_spelling: a name that
+%   begins with two slashes (a network share on Windows) is compared with the roots by its spelling; one that lies in none
+%   is refused by its spelling, whether or not it exists, and never looked for; one of the source's own is read
+% witness: 1608.02433 (\graphicspath{{//cern.ch/dfs/...}}), 2210.05348 (\graphicspath{//tnqfs06/...} in its class)
+% oracle:  pdflatex -no-shell-escape: "A: OWNPART B: N C: OWNPART", 0 "!" lines without the package, D and E (with them, its
+%   "File ... not found" for each)
+% engines: rust=GREEN perl=n/a (Perl LaTeXML confines no read) (2026-12-24)
+% layout:  part.tex (OWNPART) beside this file; @SRC@ the source folder's absolute name; no //nohost.invalid
+% expect:  "A: OWNPART B: N C: OWNPART"; refused: the package, D and E with an Error, B's test and the
+%   \graphicspath directory with a Warning
+% base:    each missing: looked for on disk, the `..` name's links followed
+% status:  GREEN
+\documentclass{article}
+\usepackage{graphicx}
+\usepackage{//nohost.invalid/share/pkg}
+\graphicspath{{//nohost.invalid/share/figs/}}
+\begin{document}
+A: \input{/@SRC@/part}
+B: \IfFileExists{//nohost.invalid/share/b.tex}{Y}{N}
+C: \input{/@SRC@/sub/../part}
+D: \input{//nohost.invalid/share/d}
+E: \includegraphics{//nohost.invalid/share/sub/../e.png}
+\end{document}
