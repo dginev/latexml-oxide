@@ -1,0 +1,23 @@
+% mechanism: the skips are not reset after \RawFloats in a plain float (\FBbuildfalse, no \flrow@FB),
+%   after a longtable, or inside the float for its own subfloats (floatrow.sty:178-181, :338-350)
+% shape of: 1811.07727 (table with \RawFloats)
+% oracle:  pdflatex 0 errors: "A kept/kept. B kept/kept. C kept/kept."
+% status:  GREEN
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     has `A kept/kept.`
+% row:     has `B kept/kept.`
+% row:     has `C kept/kept.`
+\documentclass{article}
+\usepackage{longtable,subfig}
+\usepackage{floatrow}
+\makeatletter
+\def\q#1{#1 \ifdim\FBaskip=\z@ zero\else kept\fi/\ifdim\FBbskip=\z@ zero\else kept\fi. }
+\def\s{\renewcommand\FBaskip{3pt}\renewcommand\FBbskip{4pt}}
+\makeatother
+\begin{document}
+\s\begin{table}\RawFloats X\caption{r}\end{table}\q{A}
+\s\begin{longtable}{c}a\end{longtable}\q{B}
+\begin{figure}\subfloat[a]{Y}\subfloat[b]{\q{C}Z}\caption{s}\end{figure}
+\end{document}

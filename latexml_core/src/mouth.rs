@@ -1590,7 +1590,8 @@ impl Mouth {
   /// OXIDIZED_DESIGN #553); `max_chars` keeps its cost bounded on a source whose current line is the whole document.
   /// Lines not yet decoded are read as UTF-8, lossily; their structure (`$`, `\int`, `_`) is all a look-ahead needs.
   /// A current line read to its end contributes nothing: its end-of-line character is read already, and an empty line
-  /// in its place would tokenize as one more (a `\par`, or under `\obeylines` an active `^^M`; hep-ph9809328).
+  /// in its place would tokenize as one more (a `\par`, or under `\obeylines` an active `^^M`; hep-ph9809328). So does
+  /// one with only its end left (`\matrix` at a line's end, the `{` on the next): a space at most, no blank line.
   pub fn peek_text(&self, max_lines: usize, max_chars: usize) -> String {
     // Whether a line is begun in `text` that the next must be joined to.
     let mut joined = self.colno < self.nchars;
@@ -1607,6 +1608,10 @@ impl Mouth {
       && text.ends_with(eol)
     {
       text.pop();
+    }
+    if self.colno > 0 && text.trim_start_matches(' ').is_empty() {
+      text.clear();
+      joined = false;
     }
     let decoded = self
       .buffer

@@ -1,0 +1,15 @@
+% witness: 2408.03605 (aa.cls [latin1], a UTF-8 .bbl: 1 Error)
+% oracle:  pdflatex 0 `!`: the full author list of a label (`\NAT@all@names`, natbib.sty:776) is typeset only by a starred citation
+% engines: rust before 1 Error "Keyboard character used is undefined"; Perl 1
+% status:  GREEN
+% row:     warnings 1
+% row:     has `<tag role="refnum">X et al. (2016)</tag>`
+\documentclass{article}
+\usepackage[latin1]{inputenc}
+\usepackage{natbib}
+\begin{document}
+See \citet{E}.
+\begin{thebibliography}{9}
+\bibitem[{X {et~al.}(2016)X, {\~A}^^94stlin, \& Z}]{E} Title.
+\end{thebibliography}
+\end{document}

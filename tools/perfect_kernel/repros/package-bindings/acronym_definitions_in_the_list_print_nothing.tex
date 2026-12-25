@@ -1,0 +1,21 @@
+% mechanism: `\newacro` and `\acrodef` inside {acronym} define and print no item (acronym.sty:225-238): the definition stands in the glossary, not
+%   in its list. Perl errs at the one and prints an item for the other (KNOWN_PERL_ERRORS #1657).
+% shape of: 2210.15428 (70 \newacro), 2102.06220 (10 \newacro), 2302.14661 (\acro and \acroplural mixed); \acrodef in the list: 0 of 92 census papers
+% oracle:  pdflatex 0 errors: the list prints "A Aye / C Cee" alone, then "Text Aye (A), Bee (B-B), Dee (D), Cee (C), Cs."
+% engines: rust before: 1 `Error:malformed:ltx:glossarydefinition` (the \newacro), and an entry for D
+% expect:  0 errors, two entries
+% status:  GREEN
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     count 2 `<glossaryentry`
+% row:     count 1 `<glossarydefinition inlist="acronym" key="D"`
+% row:     count 1 `<glossarydefinition inlist="acronym" key="B"`
+\documentclass{article}
+\usepackage{acronym}
+\begin{document}
+\begin{acronym}
+\acro{A}{Aye}\newacro{B}[B-B]{Bee}\acrodef{D}{Dee}\acro{C}{Cee}\acroplural{C}[Cs]{Cees}
+\end{acronym}
+Text \ac{A}, \ac{B}, \ac{D}, \ac{C}, \acp{C}.
+\end{document}

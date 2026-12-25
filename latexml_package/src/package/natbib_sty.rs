@@ -204,6 +204,7 @@ fn cite_style() -> String { lookup_string("CITE_STYLE") }
 fn cite_open() -> Tokens { lookup_tokens("CITE_OPEN").unwrap_or(NO_TOKENS) }
 fn cite_close() -> Tokens { lookup_tokens("CITE_CLOSE").unwrap_or(NO_TOKENS) }
 fn cite_ns() -> Tokens { lookup_tokens("CITE_NOTE_SEPARATOR").unwrap_or(NO_TOKENS) }
+fn cite_sep() -> Tokens { lookup_tokens("CITE_SEPARATOR").unwrap_or(NO_TOKENS) }
 fn cite_ay() -> Tokens { lookup_tokens("CITE_AY_SEPARATOR").unwrap_or(NO_TOKENS) }
 
 // Helper: handle the [pre][post] optional arg swap (natbib.sty.ltxml:113 `if (!$post) { ($pre, $post) = (undef, $pre) }`,
@@ -289,12 +290,18 @@ pub fn natbib_punctuated(punct: &str, cs: &str, args: Vec<ArgWrap>) -> Result<To
 
 /// The label's full-author part without the characters that still mean utf8.def's undeclared-character error
 /// (`utf8_def::is_undeclared_error_char`), one Warning per entry; pdflatex typesets only the short part at a `\citet`
-/// (2405.13505's U+000B, 2407.20216's U+0087). A byte-mouth or 8-bit letter is kept (2409.14445's CJKutf8 "Pińska").
+/// (2405.13505's U+000B, 2407.20216's U+0087), and without the bytes an 8-bit inputenc does not know (inputenc.sty:80
+/// `\@inpenc@undefined`; 2408.03605's UTF-8 `.bbl` under `[latin1]`). A byte-mouth or 8-bit letter is kept
+/// (2409.14445's CJKutf8 "Pińska").
 fn full_authors_without_controls(full: Tokens, key: &Tokens) -> Tokens {
+  let unknown_byte = T_CS!("\\@inpenc@undefined");
   let undeclared = |t: &Token| {
-    is_undeclared_error_char(t)
-      .then(|| char::from_u32(t.get_charcode()))
-      .flatten()
+    (is_undeclared_error_char(t)
+      || t.get_catcode() == Catcode::ACTIVE
+        && is_defined_token(&unknown_byte)
+        && x_equals(t, &unknown_byte))
+    .then(|| char::from_u32(t.get_charcode()))
+    .flatten()
   };
   let Some(first) = full.unlist_ref().iter().find_map(undeclared) else {
     return full;
@@ -590,22 +597,38 @@ fn natbib_cite(
     // authoryear
     if parenthetical {
       // parenthetical, with its pre/post notes
-      let show = s!("{author}Phrase1{}Year", lookup_string(DATE_PLACE));
+      let place = lookup_string(DATE_PLACE);
+      let show = s!("{author}Phrase1{place}Year");
       let mut ay_space = ay.unlist();
       ay_space.push(T_SPACE!());
       let phrase1 = Invocation!(T_CS!("\\@@citephrase"), vec![Tokens::new(ay_space)]);
-      let bibref = Invocation!(T_CS!("\\@@bibref"), vec![
-        Tokens::new(Explode!(show)),
-        keys,
-        phrase1,
-        Tokens!()
-      ]);
+      let bibref = |keys: Tokens| {
+        Ok(
+          Invocation!(T_CS!("\\@@bibref"), vec![
+            Tokens::new(Explode!(show)),
+            keys,
+            phrase1.clone(),
+            Tokens!()
+          ])
+          .unlist(),
+        )
+      };
       let mut body = open.unlist();
       if let Some(p) = pre {
         body.extend(p.unlist());
         body.push(T_SPACE!());
       }
-      body.extend(bibref.unlist());
+      // The post stage folds the years of one author within one `ltx:bibref`: "(Brill, 1992; 1994)". A blank list stays one.
+      let apart = if place == DATE_PLACE_KEPT_UNMERGED {
+        bibrefs_apart(keys.clone(), bibref)?
+      } else {
+        Vec::new()
+      };
+      body.extend(if apart.is_empty() {
+        bibref(keys)?
+      } else {
+        apart
+      });
       if let Some(p) = post {
         body.extend(ns.unlist());
         body.push(T_SPACE!());
@@ -633,6 +656,67 @@ fn natbib_cite(
       ]))
     }
   }
+}
+
+/// A citation's keys, each its own `ltx:bibref` made by `one`, with natbib's separator between them: a list the post stage
+/// must not fold, or whose links have texts of their own.
+fn bibrefs_apart(keys: Tokens, one: impl Fn(Tokens) -> Result<Vec<Token>>) -> Result<Vec<Token>> {
+  let mut body = Vec::new();
+  for key in split_tokens(keys, vec![T_OTHER!(",").into()]) {
+    if key.is_empty() {
+      continue;
+    }
+    if !body.is_empty() {
+      body.extend(cite_sep().unlist());
+      body.push(T_SPACE!());
+    }
+    body.extend(one(key)?);
+  }
+  Ok(body)
+}
+
+/// `\citetalias`, or `\citepalias` when `parenthetical`: per key its alias, linked (natbib.sty:606-609; KNOWN_PERL_ERRORS #1656).
+/// The note before stands in parentheses only (:354-357), the note after not in a numeric `\citetalias` (:448-450). 1304.5435,
+/// 2008.08518, 1903.08219, 2208.06495, 0812.1323, 1907.05735, 0909.5218; not sorted: 1609.08395, astro-ph0407559.
+fn cite_aliases(class: &str, args: Vec<ArgWrap>, parenthetical: bool) -> Result<Tokens> {
+  let mut it = args.into_iter();
+  let (pre, post) = swap_pre_post(it.next().unwrap().into(), it.next().unwrap().into());
+  let keys: Tokens = it.next().unwrap().into();
+  let aliases = bibrefs_apart(keys, |key| {
+    let alias = T_CS!(s!("\\al@{key}"));
+    let mut entry = Vec::new();
+    let text = if is_defined_token(&alias) {
+      Tokens!(alias)
+    } else {
+      entry.extend(Invocation!(T_CS!("\\lx@natbib@noalias"), vec![key.clone()]).unlist());
+      TokenizeInternal!(r"\textbf{(alias?)}")
+    };
+    let phrase = Invocation!(T_CS!("\\@@citephrase"), vec![text]);
+    let show = Tokens::new(Explode!("Phrase1"));
+    entry.extend(Invocation!(T_CS!("\\@@bibref"), vec![show, key, phrase, Tokens!()]).unlist());
+    Ok(entry)
+  })?;
+  let mut body = Vec::new();
+  if parenthetical {
+    body.extend(cite_open().unlist());
+    if let Some(p) = pre {
+      body.extend(p.unlist());
+      body.push(T_SPACE!());
+    }
+  }
+  body.extend(aliases);
+  if let Some(p) = post.filter(|_| parenthetical || cite_style() == "authoryear") {
+    body.extend(cite_ns().unlist());
+    body.push(T_SPACE!());
+    body.extend(p.unlist());
+  }
+  if parenthetical {
+    body.extend(cite_close().unlist());
+  }
+  Ok(Invocation!(T_CS!("\\lx@@cite"), vec![
+    Tokens::new(Explode!(class)),
+    Tokens::new(body)
+  ]))
 }
 
 LoadDefinitions!({
@@ -1120,55 +1204,9 @@ LoadDefinitions!({
     def_macro(T_CS!(s!("\\al@{key_str}")), None, text, None)?;
   });
 
-  DefMacro!("\\lx@natbib@citetalias [][] Semiverbatim", sub[args] {
-    let mut it = args.into_iter();
-    let pre_raw: Option<Tokens> = it.next().unwrap().into();
-    let post_raw: Option<Tokens> = it.next().unwrap().into();
-    let key: Tokens = it.next().unwrap().into();
-
-    let (pre, post) = swap_pre_post(pre_raw, post_raw);
-    let key_str = key.to_string();
-    let alias_cs = T_CS!(s!("\\al@{key_str}"));
-
-    let phrase1 = Invocation!(T_CS!("\\@@citephrase"),
-      vec![Tokens::new(vec![alias_cs])]);
-    let bibref = Invocation!(T_CS!("\\@@bibref"),
-      vec![Tokens::new(Explode!("Phrase1")), key, phrase1, Tokens!()]);
-    let mut body = Vec::new();
-    if let Some(p) = pre { body.extend(p.unlist()); body.push(T_SPACE!()); }
-    body.extend(bibref.unlist());
-    if let Some(p) = post { body.push(T_SPACE!()); body.extend(p.unlist()); }
-    Ok(Invocation!(T_CS!("\\lx@@cite"),
-      vec![Tokens::new(Explode!("citealias")), Tokens::new(body)]))
-  });
-
-  DefMacro!("\\lx@natbib@citepalias [][] Semiverbatim", sub[args] {
-    let mut it = args.into_iter();
-    let pre_raw: Option<Tokens> = it.next().unwrap().into();
-    let post_raw: Option<Tokens> = it.next().unwrap().into();
-    let key: Tokens = it.next().unwrap().into();
-
-    let open = cite_open();
-    let close = cite_close();
-    let ns = cite_ns();
-    let (pre, post) = swap_pre_post(pre_raw, post_raw);
-    let key_str = key.to_string();
-    let alias_cs = T_CS!(s!("\\al@{key_str}"));
-
-    let phrase1 = Invocation!(T_CS!("\\@@citephrase"),
-      vec![Tokens::new(vec![alias_cs])]);
-    let bibref = Invocation!(T_CS!("\\@@bibref"),
-      vec![Tokens::new(Explode!("Phrase1")), key, phrase1, Tokens!()]);
-    let mut body = open.unlist();
-    if let Some(p) = pre { body.extend(p.unlist()); body.push(T_SPACE!()); }
-    body.extend(bibref.unlist());
-    if let Some(p) = post {
-      body.extend(ns.unlist()); body.push(T_SPACE!()); body.extend(p.unlist());
-    }
-    body.extend(close.unlist());
-    Ok(Invocation!(T_CS!("\\lx@@cite"),
-      vec![Tokens::new(Explode!("citepalias")), Tokens::new(body)]))
-  });
+  DefMacro!("\\lx@natbib@citetalias [][] Semiverbatim", sub[args] { cite_aliases("citealias", args, false) });
+  DefMacro!("\\lx@natbib@citepalias [][] Semiverbatim", sub[args] { cite_aliases("citepalias", args, true) });
+  RawTeX!(r"\def\lx@natbib@noalias#1{\PackageWarning{natbib}{Alias undefined for citation `#1'}}");
 
   // Each a macro of the paper's to redefine, wrap or patch (`\let\cite\citep`, `\pretocmd{\citet}{…}`), unlocked where
   // Perl's three are locked (natbib.sty.ltxml:151, :191, :225; OXIDIZED_DESIGN_DIVERGENCES #1577); the kernel's `\cite`
@@ -1430,9 +1468,7 @@ LoadDefinitions!({
   // typesets them (1906.11206 `\multicitep`: `\NAT@open … \NAT@close`).
   DefMacro!("\\NAT@open", { cite_open() });
   DefMacro!("\\NAT@close", { cite_close() });
-  DefMacro!("\\NAT@sep", {
-    lookup_tokens("CITE_SEPARATOR").unwrap_or(NO_TOKENS)
-  });
+  DefMacro!("\\NAT@sep", { cite_sep() });
   DefMacro!("\\NAT@cmt", { cite_ns() });
   DefMacro!("\\NAT@aysep", { cite_ay() });
   DefMacro!("\\NAT@yrsep", {

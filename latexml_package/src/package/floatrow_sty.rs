@@ -39,6 +39,15 @@ LoadDefinitions!({
   // A `\DeclareNewFloatType` float ends with floatrow's own `\float@end`/`\float@dblend`/`\float@endH` (`\let` to its
   // `\end<type>` when the type is declared, floatrow.sty:126-127, :274), whose layout sets the foot only beside a filled
   // caption box — which the kernel's caption leaves void: the pending foot is set first there too.
+  // The same end sets the skips `\FBaskip` and `\FBbskip` back to `\z@` for the next float (floatrow.sty:344, :350, :136,
+  // :166-168), but for a plain float under `\RawFloats`, whose end is then LaTeX's (:180-192). Kept, a skip saved and
+  // restored around floats became itself and `\vskip\FBaskip` never ended (2210.01917).
+  RawTeX!(r"\def\lx@flrow@endskips{\gdef\FBaskip{\z@}\gdef\FBbskip{\z@}}\let\lx@flrow@plainend\lx@flrow@endskips
+\let\lx@flrow@rawfloats\flrow@rawfloats\def\flrow@rawfloats{\let\lx@flrow@plainend\relax\lx@flrow@rawfloats}
+\def\lx@flrow@endhook#1#2{\AddToHook{env/#1/end}{#2}\AddToHook{env/#1*/end}{#2}}
+\lx@flrow@endhook{figure}{\lx@flrow@plainend}\lx@flrow@endhook{table}{\lx@flrow@plainend}
+\lx@flrow@endhook{sidewaysfigure}{\lx@flrow@endskips}\lx@flrow@endhook{sidewaystable}{\lx@flrow@endskips}
+\lx@flrow@endhook{wrapfigure}{\lx@flrow@endskips}\lx@flrow@endhook{wraptable}{\lx@flrow@endskips}");
   RawTeX!(r"\def\lx@flrow@plainfoot{\ifvoid\flrow@foot\else\par\copy\flrow@foot\global\setbox\flrow@foot\box\voidb@x\fi}
 \AddToHook{env/figure/end}{\lx@flrow@plainfoot}\AddToHook{env/figure*/end}{\lx@flrow@plainfoot}
 \AddToHook{env/table/end}{\lx@flrow@plainfoot}\AddToHook{env/table*/end}{\lx@flrow@plainfoot}

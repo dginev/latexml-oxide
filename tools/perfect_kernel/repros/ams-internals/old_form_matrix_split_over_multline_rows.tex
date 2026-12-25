@@ -1,0 +1,20 @@
+% mechanism: as old_form_matrix_without_braces_keeps_its_rows, in the shape of the witness: a wide matrix in two halves, the first in
+%   the old form, in the rows of a `{multline*}`.
+% witness: math9902004 (lines 1786-1814)
+% oracle:  pdflatex (TL 2025) errs from the "Old form" on and prints every entry; amsmath 1.2: 0 `!`
+% engines: rust before 5 errors, the multline's end meets an open group; perl not run on this file
+% expect:  amsmath's Error once, two matrices
+% status:  GREEN
+% preload: ar5iv.sty
+% row:     errors 1
+% row:     has `text="matrix@(Array[[1 / a, 2], [0, 3]]) * matrix@(Array[[4, 5], [6, 7]])"`
+% row:     has `After.`
+\documentclass{article}
+\usepackage{amsmath}
+\begin{document}
+\begin{multline*}
+\left(\matrix \frac{1}{a}&2\\ 0&3\endmatrix\right.\\
+\left.\begin{matrix} 4&5\\ 6&7\end{matrix}\right)
+\end{multline*}
+After.
+\end{document}

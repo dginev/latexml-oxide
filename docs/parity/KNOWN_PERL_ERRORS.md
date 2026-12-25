@@ -17222,7 +17222,8 @@ define `\matrix`, `\pmatrix` and `\cases` as the environment's alignment opener 
 lands in a cell: `\usepackage{amsmath}` … `\begin{equation} x=\pmatrix{t\cr b} \end{equation}` → 4 errors ("Attempt to
 end mode display_math"), the matrix lost; pdflatex 4 errors, the first the amsmath one. The Rust port dispatches as
 `\matrix@check` does (amsmath_sty.rs `\lx@ams@matrix@check`): the environment, or amsmath's error once and Plain TeX's
-matrix with its rows (`\lx@gen@plain@matrix`, `\lx@gen@plain@cases`). AMS-TeX's `\matrix…\endmatrix`
+matrix with its rows (`\lx@gen@plain@matrix`, `\lx@gen@plain@cases`); an old form without braces, `\matrix a&b\\ …\endmatrix`,
+keeps the alignment its `\endmatrix` ends, after the same error (math9902004). AMS-TeX's `\matrix…\endmatrix`
 (amstex.tex:512-552) keeps the environment form (amstex.rs). The error is amsmath's, so only where the real amsmath.sty
 loads: a binding that loads amsmath where its original does not (spie.cls, the old ws-procs9x6/ws-ijmpb copies,
 Scientific Word 2.5's tcilatex.tex, OmniBus's autoload, the old aa.cls, and the audited sn-jnl, imsart, svproc, jfm,

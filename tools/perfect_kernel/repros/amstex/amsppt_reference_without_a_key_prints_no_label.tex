@@ -1,0 +1,27 @@
+% mechanism: amsppt.sty prints a label only when the key box holds something (:1011 `\ifvoid\keybox@`; an empty `\key` or `\no` leaves it void,
+%   \makerefbox): no "0" for these; a real `\key 0`, a late `\no 7`, and the one number of a \moreref entry must stay.
+% shape of: math-ph0103029 (`\by\enskip {[1]} ...`, no key), 1609.00533 and math9201269 (no key at all), math0304301 (\key N), 1406.0544 (\no by macro)
+% oracle:  amstex + dvips 0 errors: "A. Author, First / B. Bauthor, Second / [0] C / 7. D / [1] E ... Untitled"; no label on A, B, E, F
+% expect:  6 entries, 2 refnum tags, each entry with its xml:id
+% status:  GREEN
+% engine:  amstex (rows.py --tex none)
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     count 6 `<bibitem `
+% row:     count 1 `<tag role="refnum">0</tag>`
+% row:     count 1 `<tag role="refnum">7</tag>`
+% row:     count 2 `<tag role="refnum">`
+% row:     count 1 `key="0"`
+\documentstyle{amsppt}
+\document
+Text \cite{0}.
+\Refs
+\ref\by A. Author\paper First\jour J\yr 1990\moreref\paper Part\jour K\yr 1992\endref
+\ref\key \by B. Bauthor\paper Second\jour K\yr 1991\endref
+\ref\key 0\by C\paper Third\jour L\endref
+\ref\by D\paper Fourth\jour M\no 7\endref
+\ref\by\enskip {[1]} E\book\nofrills Models\yr 1988\endref
+\ref\paper Untitled\endref
+\endRefs
+\enddocument
