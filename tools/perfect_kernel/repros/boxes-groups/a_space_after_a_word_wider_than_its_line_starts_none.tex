@@ -1,0 +1,23 @@
+% witness: 2411.16518 Fig. 1 (`\includegraphics…\\ \textbf{Attacker}` and an end of line in a .75cm minipage of a TikZ node)
+% oracle:  pdflatex 0 `!`: these heights; TeX drops a line's last glue (tex.web §816, `\\`'s `\unskip`) and glue after a break (§879)
+% engines: rust MAIN1594 = these heights; DRAWTEXT round 1 = a line more in A, C, D, G, H, J
+% expect:  the space after a word too wide for the box is no line, before a break, before `\par` and at the end
+% status:  GREEN (RED on DRAWTEXT round 1)
+% row:     errors 0
+% row:     has `A18.94443 B18.94443 C18.94443 D22 E18.83331 F18.83331 G30.94443 H18.94443 I30.94443 J18.94443`
+\documentclass{article}
+\makeatletter
+\newcommand\T[2]{\setbox0\hbox{\begin{minipage}{.75cm}#2\end{minipage}}\dimen0\ht0 \advance\dimen0\dp0 #1\strip@pt\dimen0 \space}
+\makeatother
+\begin{document}
+\T{A}{Attackers \\ At}%
+\T{B}{Attackers \par At}%
+\T{C}{\centering Attackers \\ At\par}%
+\T{D}{\rule{1cm}{10pt} \\ \rule{1cm}{10pt} }%
+\T{E}{At \\ Attackers }%
+\T{F}{At \\ Attackers \par}%
+\T{G}{Attackers \\ \rule{1cm}{10pt} \\ At }%
+\T{H}{Attackers~\\ At}%
+\T{I}{Attackers\\~\\ Attackers }%
+\T{J}{Attackers \newline At }
+\end{document}

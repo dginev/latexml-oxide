@@ -780,7 +780,7 @@ LoadDefinitions!({
   // `\caption@make` with the label suppressed (`\ifcaption@star`, caption3.sty:1686-1715): the caption's fonts and
   // text format apply to its text (`\lx@format@scaption@@`), from `\normalsize` (caption.sty:226).
   DefMacro!("\\@scaption{}",
-    "\\lx@setfloatcapt{\\begingroup\\normalsize\\lx@@caption{\\expandafter\\lx@format@scaption@@\\expandafter{\\@captype}{#1}}\\endgroup}");
+    "\\lx@setfloatcapt{\\begingroup\\normalsize\\lx@caption@options\\lx@@caption{\\expandafter\\lx@format@scaption@@\\expandafter{\\@captype}{#1}}\\endgroup}");
 
   // \captionof — fake a caption in any context.
   //
@@ -1204,6 +1204,22 @@ LoadDefinitions!({
   // #795), so `labelsep=period`, `name=Fig.`, `labelformat=parens`, `labelfont=bf` made no difference.
   DefMacro!("\\lx@format@caption@@{}{}", sub[(ty, text)] { caption_format_tokens(ty, text) });
   DefMacro!("\\lx@format@scaption@@{}{}", sub[(ty, text)] { caption_star_format_tokens(ty, text) });
+  // caption3.sty:991-993: `skip=`/`aboveskip=` is `\abovecaptionskip`, `belowskip=` is `\belowcaptionskip`.
+  DefMacro!("\\lx@caption@options", sub[_args] {
+    let ty = do_expand(T_CS!("\\@captype"))?.to_string().trim().to_string();
+    let get = |key: &str| caption_skip_setting(&ty, key);
+    let mut tokens = Vec::new();
+    for (register, value) in [
+      ("\\abovecaptionskip", get("skip").or_else(|| get("aboveskip"))),
+      ("\\belowcaptionskip", get("belowskip")),
+    ] {
+      if let Some(value) = value {
+        let assignment = TeXString::assembled(s!("\\setlength{register}{{{value}}}"));
+        tokens.extend(tokenize(assignment).unlist());
+      }
+    }
+    Ok(Tokens::new(tokens))
+  });
   // `\lx@caption@skip{above|below}{<position>}<glue>`: caption3.sty:987-993's `\abovecaptionskip` (`skip=`,
   // `aboveskip=`) or `\belowcaptionskip` (`belowskip=`, 0pt unless set: a zero one adds nothing) as a margin of the
   // `ltx:caption`, on the side caption.sty:251-258 puts it. Issue #787.
@@ -1514,6 +1530,19 @@ fn caption_setting(ty: &str, key: &str) -> Option<String> {
     return reset;
   }
   Some(lookup_string(&s!("CAPTION_{key}"))).filter(|v| !v.is_empty())
+}
+
+/// [`caption_setting`] of a caption's skips; for a sub-caption the `[sub]` options too, over subcaption's own 6pt
+/// (subcaption.sty:218-222).
+fn caption_skip_setting(ty: &str, key: &str) -> Option<String> {
+  if !ty.starts_with("sub") {
+    return caption_setting(ty, key);
+  }
+  [s!("CAPTION_{ty}_{key}"), s!("CAPTION_sub_{key}")]
+    .iter()
+    .map(|name| lookup_string(name))
+    .find(|value| !value.is_empty())
+    .or_else(|| (key == "skip" && is_defined("\\lx@subcaption@fnum")).then(|| "6pt".to_string()))
 }
 
 /// The side of its float the caption is on, once asked (`\lx@caption@iftop`), local to the group.

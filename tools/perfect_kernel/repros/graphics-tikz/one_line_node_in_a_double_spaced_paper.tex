@@ -1,0 +1,21 @@
+% witness: 2303.12693, 2308.00029, 1808.04269, 2101.01253, 2309.05062 (setspace or \linespread, and `text width` nodes)
+% shape of: 2303.12693, 2308.00029, 1808.04269, 2101.01253, 2309.05062
+% oracle:  pdflatex 0 `!`: "One" in the middle of its frame; "Two" lines 20pt apart (\doublespacing: 1.667 times 12pt)
+% engines: rust MAIN1470 = no line-height: "One" right, "Two" 12pt apart in a frame measured for 20pt
+% expect:  the leading is between lines: half of what exceeds 1.2 em above the first line and below the last is taken back, by a negative
+%          margin. Item NODELEADING as briefed sets "One" 3.8pt too low, on its frame's lower line, under both stylesheets
+% page:    centre of "One" 5.4-6pt below its foreignObject's top (today 5.6 and 6.0; as briefed 9.4 and 9.8); "Two" pitch 20pt
+% status:  GREEN (RED on MAIN1594, the `line-height` row)
+% row:     errors 0
+% row:     count 2 `font-size:10pt;line-height:2;--ltx-fo-line-height:2;"`
+% row:     count 2 `margin-top:-0.4em;margin-bottom:-0.4em`
+% row:     has `One line`
+\documentclass{article}
+\usepackage{tikz,setspace}
+\doublespacing
+\begin{document}
+\begin{tikzpicture}[every node/.style={draw,text width=3cm,align=center}]
+\node at (0,0) {One line};
+\node at (4,0) {Two subsequent rasterization of the splats};
+\end{tikzpicture}
+\end{document}

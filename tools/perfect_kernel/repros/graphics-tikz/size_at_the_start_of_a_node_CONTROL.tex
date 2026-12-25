@@ -1,0 +1,15 @@
+% witness: 1711.09640, 1809.02018, 2502.18388 (`{\small …}` as the whole text of a `text width` node)
+% shape of: 1711.09640, 1809.02018, 2502.18388, 2303.12693, 1905.03839
+% oracle:  pdflatex 0 `!`: 12pt between the lines: tikz.code.tex:4327 opens a group for the text and closes it before the paragraph ends
+%          (node 40.86pt high, 28.86pt with `font=\scriptsize` or a `\par` at the end)
+% expect:  as today: small words, the paragraph's own 12pt leading
+% page:    line pitch 12pt, both stylesheets
+% status:  GREEN, before and after
+% row:     errors 0
+% row:     lacks `line-height`
+% row:     has `<text fontsize="70%">The subsequent`
+\documentclass{article}
+\usepackage{tikz}
+\begin{document}
+\tikz\node[draw,text width=3cm]{\scriptsize The subsequent rasterization process of the splats no longer depend on the};
+\end{document}

@@ -41,8 +41,8 @@ fn caption_in_a_picture_box_moves_to_its_float() {
         <tag role="typerefnum">Figure 1</tag>
       </tags>
       <picture fill="none" height="5.0pt" panelwidth="0.029" stroke="none" unitlength="1.0pt" width="10.0pt" xml:id="pic1">
-        <g innerdepth="1.9pt" innerheight="18.9pt" innerwidth="142.3pt" transform="translate(12.45,0)">
-          <g class="makebox" innerdepth="1.9pt" innerheight="18.9pt" innerwidth="142.3pt" transform="translate(-94.97,2.69)"/>
+        <g innerdepth="0.0pt" innerheight="18.9pt" innerwidth="142.3pt" transform="translate(12.45,0)">
+          <g class="makebox" innerdepth="0.0pt" innerheight="18.9pt" innerwidth="142.3pt" transform="translate(-94.97,0)"/>
         </g>
       </picture>
       <toccaption><tag close=" ">1</tag>Boxed.</toccaption>
@@ -59,8 +59,8 @@ fn caption_in_a_picture_box_moves_to_its_float() {
         <tag role="refnum">2</tag>
         <tag role="typerefnum">Figure 2</tag>
       </tags>
-      <picture fill="none" height="5.0pt" panelwidth="0.029" stroke="none" unitlength="1.0pt" width="10.0pt" xml:id="pic2">
-        <g innerdepth="7.9pt" innerheight="12.9pt" innerwidth="142.3pt" transform="translate(12.45,0)"/>
+      <picture cssstyle="font-size:10pt;--svg-text-size:10pt" fill="none" height="5.0pt" panelwidth="0.029" stroke="none" unitlength="1.0pt" width="10.0pt" xml:id="pic2">
+        <g innerdepth="6.9pt" innerheight="11.9pt" innerwidth="142.3pt" transform="translate(12.45,0)"/>
         <g innerdepth="0.0pt" innerheight="6.8pt" innerwidth="34.3pt" transform="translate(1.38,1.38)">
           <text xml:id="pic2.1">LATER</text>
         </g>
@@ -79,10 +79,10 @@ fn caption_in_a_picture_box_moves_to_its_float() {
         <tag role="refnum">3</tag>
         <tag role="typerefnum">Figure 3</tag>
       </tags>
-      <picture fill="none" height="5.0pt" panelwidth="0.029" stroke="none" unitlength="1.0pt" width="10.0pt" xml:id="pic3">
-        <g innerdepth="1.9pt" innerheight="18.9pt" innerwidth="142.3pt" transform="translate(12.45,0)">
+      <picture cssstyle="font-size:10pt;--svg-text-size:10pt" fill="none" height="5.0pt" panelwidth="0.029" stroke="none" unitlength="1.0pt" width="10.0pt" xml:id="pic3">
+        <g innerdepth="0.0pt" innerheight="18.9pt" innerwidth="142.3pt" transform="translate(12.45,0)">
           <rect fill="none" height="4.0pt" stroke="#000000" stroke-width="0.4" width="5.0pt" x="0" y="0"/>
-          <g class="makebox" innerdepth="1.9pt" innerheight="18.9pt" innerwidth="142.3pt" transform="translate(-94.97,2.69)"/>
+          <g class="makebox" innerdepth="0.0pt" innerheight="18.9pt" innerwidth="142.3pt" transform="translate(-94.97,0)"/>
         </g>
         <g innerdepth="0.0pt" innerheight="6.8pt" innerwidth="34.3pt" transform="translate(1.38,1.38)">
           <text xml:id="pic3.1">LATER</text>
@@ -97,9 +97,9 @@ fn caption_in_a_picture_box_moves_to_its_float() {
     "figure",
     &[r#"xml:id="fig1""#],
     r##"<figure panelcolumn="34.5" panelline="1" xml:id="fig1">
-      <picture fill="none" height="5.0pt" panelwidth="0.029" stroke="none" unitlength="1.0pt" width="10.0pt" xml:id="pic4">
-        <g innerdepth="1.9pt" innerheight="18.8pt" innerwidth="85.4pt" transform="translate(0,0)">
-          <g class="makebox" innerdepth="1.9pt" innerheight="18.8pt" innerwidth="85.4pt" transform="translate(-55.6,2.69)">
+      <picture cssstyle="font-size:10pt;--svg-text-size:10pt" fill="none" height="5.0pt" panelwidth="0.029" stroke="none" unitlength="1.0pt" width="10.0pt" xml:id="pic4">
+        <g innerdepth="0.0pt" innerheight="18.8pt" innerwidth="85.4pt" transform="translate(0,0)">
+          <g class="makebox" innerdepth="0.0pt" innerheight="18.8pt" innerwidth="85.4pt" transform="translate(-55.6,0)">
             <inline-logical-block class="ltx_minipage" vattach="bottom" width="85.4pt" xml:id="pic4.1">
               <figure class="ltx_figure_panel" inlist="lof" xml:id="S0.F4">
                 <tags>
@@ -113,8 +113,8 @@ fn caption_in_a_picture_box_moves_to_its_float() {
             </inline-logical-block>
           </g>
         </g>
-        <g innerdepth="1.9pt" innerheight="18.9pt" innerwidth="85.4pt" transform="translate(6.92,0)">
-          <g class="makebox" innerdepth="1.9pt" innerheight="18.9pt" innerwidth="85.4pt" transform="translate(-55.6,2.69)">
+        <g innerdepth="0.0pt" innerheight="18.9pt" innerwidth="85.4pt" transform="translate(6.92,0)">
+          <g class="makebox" innerdepth="0.0pt" innerheight="18.9pt" innerwidth="85.4pt" transform="translate(-55.6,0)">
             <inline-logical-block class="ltx_minipage" vattach="bottom" width="85.4pt" xml:id="pic4.2">
               <figure class="ltx_figure_panel" inlist="lof" xml:id="S0.F5">
                 <tags>
@@ -162,8 +162,8 @@ fn caption_in_a_picture_box_refusals() {
     "figure",
     &[r#"xml:id="fig1""#],
     r##"<figure panelcolumn="34.5" panelline="1" xml:id="fig1">
-      <picture fill="none" height="5.0pt" panelwidth="0.029" stroke="none" unitlength="1.0pt" width="10.0pt" xml:id="pic1">
-        <g innerdepth="13.9pt" innerheight="18.9pt" innerwidth="142.3pt" transform="translate(12.45,0)">
+      <picture cssstyle="font-size:10pt;--svg-text-size:10pt" fill="none" height="5.0pt" panelwidth="0.029" stroke="none" unitlength="1.0pt" width="10.0pt" xml:id="pic1">
+        <g innerdepth="12.9pt" innerheight="17.9pt" innerwidth="142.3pt" transform="translate(12.45,0)">
           <inline-logical-block class="ltx_minipage" vattach="middle" width="142.3pt" xml:id="pic1.1">
             <figure class="ltx_figure_panel" inlist="lof" xml:id="S0.F1">
               <tags>
@@ -189,8 +189,8 @@ fn caption_in_a_picture_box_refusals() {
     &[r#"xml:id="fig2""#],
     r##"<figure panelcolumn="34.5" panelline="1" xml:id="fig2">
       <block class="ltx_minipage" panelwidth="0.495" vattach="middle" width="170.7pt" xml:id="fig2.1">
-        <picture fill="none" height="5.0pt" panelwidth="0.029" stroke="none" unitlength="1.0pt" width="10.0pt" xml:id="pic2">
-          <g innerdepth="7.9pt" innerheight="12.9pt" innerwidth="142.3pt" transform="translate(12.45,0)">
+        <picture cssstyle="font-size:10pt;--svg-text-size:10pt" fill="none" height="5.0pt" panelwidth="0.029" stroke="none" unitlength="1.0pt" width="10.0pt" xml:id="pic2">
+          <g innerdepth="6.9pt" innerheight="11.9pt" innerwidth="142.3pt" transform="translate(12.45,0)">
             <inline-logical-block class="ltx_minipage" vattach="middle" width="142.3pt" xml:id="pic2.1">
               <figure class="ltx_figure_panel" inlist="lof" xml:id="S0.F2">
                 <tags>
@@ -222,8 +222,8 @@ fn caption_in_a_picture_box_refusals() {
       </tags>
       <toccaption><tag close=" ">3</tag>Own.</toccaption>
       <caption><tag close=": ">Figure 3</tag>Own.</caption>
-      <picture fill="none" height="5.0pt" panelwidth="0.029" stroke="none" unitlength="1.0pt" width="10.0pt" xml:id="S0.F3.pic1">
-        <g innerdepth="7.9pt" innerheight="12.9pt" innerwidth="142.3pt" transform="translate(12.45,0)">
+      <picture cssstyle="font-size:10pt;--svg-text-size:10pt" fill="none" height="5.0pt" panelwidth="0.029" stroke="none" unitlength="1.0pt" width="10.0pt" xml:id="S0.F3.pic1">
+        <g innerdepth="6.9pt" innerheight="11.9pt" innerwidth="142.3pt" transform="translate(12.45,0)">
           <inline-logical-block class="ltx_minipage" vattach="middle" width="142.3pt" xml:id="S0.F3.pic1.1">
             <figure class="ltx_figure_panel" inlist="lof" xml:id="S0.F4">
               <tags>
@@ -247,8 +247,8 @@ fn caption_in_a_picture_box_refusals() {
     "figure",
     &[r#"xml:id="fig3""#],
     r##"<figure panelcolumn="34.5" panelline="1" xml:id="fig3">
-      <picture fill="none" height="5.0pt" panelwidth="0.029" stroke="none" unitlength="1.0pt" width="10.0pt" xml:id="pic3">
-        <g innerdepth="12.0pt" innerheight="6.9pt" innerwidth="142.3pt" transform="translate(12.45,0)">
+      <picture cssstyle="font-size:10pt;--svg-text-size:10pt" fill="none" height="5.0pt" panelwidth="0.029" stroke="none" unitlength="1.0pt" width="10.0pt" xml:id="pic3">
+        <g innerdepth="6.9pt" innerheight="10.0pt" innerwidth="142.3pt" transform="translate(12.45,0)">
           <inline-logical-block class="ltx_minipage" vattach="middle" width="142.3pt" xml:id="pic3.1">
             <table inlist="lot" xml:id="S0.T1">
               <tags>
@@ -272,8 +272,8 @@ fn caption_in_a_picture_box_refusals() {
     "figure",
     &[r#"xml:id="fig4""#],
     r##"<figure panelcolumn="34.5" panelline="1" xml:id="fig4">
-      <picture fill="none" height="5.0pt" panelwidth="0.029" stroke="none" unitlength="1.0pt" width="10.0pt" xml:id="pic4">
-        <g innerdepth="8.1pt" innerheight="13.1pt" innerwidth="142.3pt" transform="translate(12.45,0)">
+      <picture cssstyle="font-size:10pt;--svg-text-size:10pt" fill="none" height="5.0pt" panelwidth="0.029" stroke="none" unitlength="1.0pt" width="10.0pt" xml:id="pic4">
+        <g innerdepth="5.0pt" innerheight="10.0pt" innerwidth="142.3pt" transform="translate(12.45,0)">
           <inline-logical-block class="ltx_minipage" vattach="middle" width="142.3pt" xml:id="pic4.1">
             <figure class="ltx_figure_panel" inlist="lof" xml:id="S0.F5.sf1">
               <tags>

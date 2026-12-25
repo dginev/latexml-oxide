@@ -1,0 +1,15 @@
+% witness: control for small_text_in_a_node_has_its_own_leading: TeX reads \baselineskip where the paragraph ends (tex.web §679, §888)
+% oracle:  pdflatex 0 `!`: a group closed before the paragraph's end leaves 12pt between its lines, however small its words
+% engines: rust MAIN1467 = no line-height; right
+% expect:  the first node's lines stand 12pt apart, the second's words are mixed sizes on 12pt lines
+% status:  GREEN, before and after
+% row:     errors 0
+% row:     lacks `line-height`
+\documentclass{article}
+\usepackage{tikz}
+\begin{document}
+\begin{tikzpicture}[every node/.style={draw}]
+\node[text width=3cm] at (0,0) {{\scriptsize The subsequent rasterization process of the splats no longer depend on the pose}};
+\node[text width=3cm] at (4,0) {The subsequent {\tiny rasterization process} of the splats no longer depend};
+\end{tikzpicture}
+\end{document}

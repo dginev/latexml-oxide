@@ -1,0 +1,22 @@
+% witness: neighbour of small_text_in_a_node_has_its_own_leading (2403.13327 Fig. 3): what stands inside the small paragraph
+% shape of: 2510.15883 (a tabular in a small node), 2012.10832 (`{{\small Class \normalsize\\ (a) …}}`), 2212.04510 (two sizes), 2305.13998
+% oracle:  pdflatex 0 `!`: "small" lines 8pt apart; the \parbox's and the tabular's 12pt
+% engines: rust MAIN1470 = no line-height (12pt everywhere)
+% expect:  the leading as a factor of the size, `line-height:1.143` (8/7): a length, `line-height:8pt`, is inherited as it is, so under
+%          LaTeXML.css the \parbox's 10pt lines stand 8pt apart (they overlap) and the tabular's rows 10pt
+% page:    line pitch under LaTeXML.css: Box 12-12.6pt (8.7 with `8pt`), Row 12-13pt (10.1 with `8pt`); ar5iv.css states its own line-height
+%          on every element: 12pt both ways
+% status:  GREEN (RED on MAIN1594, the `line-height:1.14` row)
+% row:     errors 0
+% row:     has `line-height:1.14`
+% row:     lacks `line-height:8pt`
+% row:     has `<tabular cssstyle="line-height:1.2;`
+% row:     has `Box normal words in a box that wrap`
+\documentclass{article}
+\usepackage{tikz}
+\begin{document}
+\begin{tikzpicture}[every node/.style={draw}]
+\node[text width=4cm,font=\scriptsize] at (0,0) {One small words \parbox{2.2cm}{\normalsize Box normal words in a box that wrap} end};
+\node[text width=4cm,font=\scriptsize] at (5,0) {Two small words {\normalsize\begin{tabular}{l}Row gy\\Row gy\end{tabular}} end};
+\end{tikzpicture}
+\end{document}

@@ -1,0 +1,28 @@
+% witness: a neighbour of 2501.00656 Fig. 23, no paper: `one\\~\\two` in a centred box, a TikZ node (`\raggedright`), a tcolorbox
+% oracle:  pdflatex 0 `!`: these heights but M (28.3054). After `\@centercr`'s `\par` (latex.ltx:15402) `~`, `\ `, `\quad`, `\,`,
+%          `\hspace` and `\hphantom` start a paragraph (tex.web §1090); a space token (§1045) and `\noindent` alone (§1096) set none
+% engines: rust MAIN1594 = these heights but G (16.30554); DRAWTEXT round 1 = 16.30554 for A-G, J, K
+% expect:  such a line counts between two breaks and at the end, where the page prints its space; H, I, L, M hold none
+% status:  GREEN (RED on DRAWTEXT round 1 and, row G, on MAIN1594)
+% row:     errors 0
+% row:     has `A28.30554 B28.30554 C28.30554 D28.30554 E28.30554 F28.30554 G28.30554 H16.30554 I16.30554 J28.30554 K28.30554 L16.30554 M16.30554 N28.30554`
+\documentclass{article}
+\makeatletter
+\newcommand\T[2]{\setbox0\hbox{\begin{minipage}{200pt}#2\end{minipage}}\dimen0\ht0 \advance\dimen0\dp0 #1\strip@pt\dimen0 \space}
+\makeatother
+\begin{document}
+\T{A}{\centering one\\~\\two}%
+\T{B}{\centering one\\\ \\two}%
+\T{C}{\raggedright one\\\quad\\two}%
+\T{D}{\centering one\\\,\\two}%
+\T{E}{\centering one\\\hspace{1em}\\two}%
+\T{F}{\centering one\\\hphantom{x}\\two}%
+\T{G}{\centering one\\\hfill\\two}%
+\T{H}{\centering one\\ two \\ }%
+\T{I}{\centering one\\\noindent\\two}%
+\T{J}{one\\two\\~}%
+\T{K}{\centering one\\two\\\quad}%
+\T{L}{\centering one\\two\\\label{l}}%
+\T{M}{one\\two\\\label{m}}%
+\T{N}{one\\~\\two}
+\end{document}

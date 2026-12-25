@@ -479,7 +479,7 @@ Table~\ref{t1}.
     "table",
     &[r#"xml:id="tab1""#],
     r#"<table xml:id="tab1">
-    <inline-block align="center" angle="90" depth="0.0pt" height="227.6pt" innerdepth="19.5pt" innerheight="24.5pt" innerwidth="227.6pt" width="43.9pt" xtranslate="-91.8pt" ytranslate="-91.8pt" xml:id="tab1.1">
+    <inline-block align="center" angle="90" depth="0.0pt" height="227.6pt" innerdepth="18.5pt" innerheight="23.5pt" innerwidth="227.6pt" width="41.9pt" xtranslate="-92.8pt" ytranslate="-92.8pt" xml:id="tab1.1">
       <figure class="ltx_minipage" inlist="lot" labels="LABEL:t1" vattach="middle" width="227.6pt" xml:id="S0.T1">
         <tags>
           <tag>Table 1</tag>
@@ -509,7 +509,7 @@ Table~\ref{t1}.
     "table",
     &[r#"xml:id="tab2""#],
     r#"<table xml:id="tab2">
-    <inline-block depth="14.9pt" height="19.9pt" width="345.0pt" xscale="1.01044696817242" xtranslate="1.8pt" yscale="1.01044696817242" ytranslate="-0.2pt" xml:id="tab2.1">
+    <inline-block depth="13.9pt" height="18.9pt" width="345.0pt" xscale="1.01044696817242" xtranslate="1.8pt" yscale="1.01044696817242" ytranslate="-0.2pt" xml:id="tab2.1">
       <figure class="ltx_minipage" inlist="lot" labels="LABEL:t2" vattach="middle" width="341.4pt" xml:id="S0.T2">
         <tags>
           <tag>Table 2</tag>
@@ -559,7 +559,7 @@ A drawing.
     "figure",
     &[r#"placement="h""#],
     r#"<figure placement="h" xml:id="fig1">
-    <inline-block depth="13.1pt" height="18.0pt" width="324.6pt" xscale="0.98" xtranslate="-3.3pt" yscale="0.98" ytranslate="0.3pt" xml:id="fig1.1">
+    <inline-block depth="12.7pt" height="17.6pt" width="324.6pt" xscale="0.98" xtranslate="-3.3pt" yscale="0.98" ytranslate="0.3pt" xml:id="fig1.1">
       <figure class="ltx_minipage" inlist="lof" labels="LABEL:fig:a" vattach="middle" width="165.6pt" xml:id="S0.F1">
         <tags>
           <tag>Figure 1</tag>
@@ -699,7 +699,7 @@ See \ref{inner}, \ref{outer}.
     &xml,
     "figure",
     &["xml:id=\"S0.F3\""],
-    r#"<figure class="ltx_panels_gallery" inlist="lof" panelcols="2" xml:id="S0.F3"><tags><tag>Figure 3</tag><tag role="refnum">3</tag><tag role="typerefnum">Figure 3</tag></tags><inline-block align="center" class="ltx_figure_panel" depth="7.3pt" height="11.8pt" panelwidth="0.36" width="124.2pt" xml:id="S0.F3.1" xscale="0.9" xtranslate="-6.9pt" yscale="0.9" ytranslate="1.1pt"><figure class="ltx_minipage" inlist="lof" vattach="middle" width="138.0pt" xml:id="S0.F3.sf1"><tags><tag><text fontsize="90%" xml:id="S0.F3.sf1.1">(a)</text></tag><tag role="refnum">3a</tag></tags><p xml:id="S0.F3.sf1.2">Panel A.</p><toccaption><tag close=" ">a</tag>Sub A</toccaption><caption><tag close=" "><text fontsize="90%" xml:id="S0.F3.sf1.3">(a)</text></tag><text fontsize="90%" xml:id="S0.F3.sf1.4">Sub A</text></caption></figure></inline-block><inline-block align="center" class="ltx_figure_panel" depth="7.3pt" height="11.8pt" panelwidth="0.36" width="124.2pt" xml:id="S0.F3.2" xscale="0.9" xtranslate="-6.9pt" yscale="0.9" ytranslate="1.1pt"><figure class="ltx_minipage" inlist="lof" vattach="middle" width="138.0pt" xml:id="S0.F3.sf2"><tags><tag><text fontsize="90%" xml:id="S0.F3.sf2.1">(b)</text></tag><tag role="refnum">3b</tag></tags><p xml:id="S0.F3.sf2.2">Panel B.</p><toccaption><tag close=" ">b</tag>Sub B</toccaption><caption><tag close=" "><text fontsize="90%" xml:id="S0.F3.sf2.3">(b)</text></tag><text fontsize="90%" xml:id="S0.F3.sf2.4">Sub B</text></caption></figure></inline-block><toccaption class="ltx_centering"><tag close=" ">3</tag>Whole</toccaption><caption class="ltx_centering"><tag close=": ">Figure 3</tag>Whole</caption></figure>"#,
+    r#"<figure class="ltx_panels_gallery" inlist="lof" panelcols="2" xml:id="S0.F3"><tags><tag>Figure 3</tag><tag role="refnum">3</tag><tag role="typerefnum">Figure 3</tag></tags><inline-block align="center" class="ltx_figure_panel" depth="10.0pt" height="14.5pt" panelwidth="0.36" width="124.2pt" xml:id="S0.F3.1" xscale="0.9" xtranslate="-6.9pt" yscale="0.9" ytranslate="1.4pt"><figure class="ltx_minipage" inlist="lof" vattach="middle" width="138.0pt" xml:id="S0.F3.sf1"><tags><tag><text fontsize="90%" xml:id="S0.F3.sf1.1">(a)</text></tag><tag role="refnum">3a</tag></tags><p xml:id="S0.F3.sf1.2">Panel A.</p><toccaption><tag close=" ">a</tag>Sub A</toccaption><caption><tag close=" "><text fontsize="90%" xml:id="S0.F3.sf1.3">(a)</text></tag><text fontsize="90%" xml:id="S0.F3.sf1.4">Sub A</text></caption></figure></inline-block><inline-block align="center" class="ltx_figure_panel" depth="10.0pt" height="14.5pt" panelwidth="0.36" width="124.2pt" xml:id="S0.F3.2" xscale="0.9" xtranslate="-6.9pt" yscale="0.9" ytranslate="1.4pt"><figure class="ltx_minipage" inlist="lof" vattach="middle" width="138.0pt" xml:id="S0.F3.sf2"><tags><tag><text fontsize="90%" xml:id="S0.F3.sf2.1">(b)</text></tag><tag role="refnum">3b</tag></tags><p xml:id="S0.F3.sf2.2">Panel B.</p><toccaption><tag close=" ">b</tag>Sub B</toccaption><caption><tag close=" "><text fontsize="90%" xml:id="S0.F3.sf2.3">(b)</text></tag><text fontsize="90%" xml:id="S0.F3.sf2.4">Sub B</text></caption></figure></inline-block><toccaption class="ltx_centering"><tag close=" ">3</tag>Whole</toccaption><caption class="ltx_centering"><tag close=": ">Figure 3</tag>Whole</caption></figure>"#,
   );
 }
 
@@ -775,7 +775,7 @@ After text.
       <tag role="refnum">1</tag>
       <tag role="typerefnum">Figure 1</tag>
     </tags>
-    <inline-block align="center" angle="90" depth="0.0pt" height="85.4pt" innerdepth="7.9pt" innerheight="12.9pt" innerwidth="85.4pt" width="20.9pt" xtranslate="-32.2pt" ytranslate="-32.2pt" xml:id="S0.F1.1">
+    <inline-block align="center" angle="90" depth="0.0pt" height="85.4pt" innerdepth="12.9pt" innerheight="17.9pt" innerwidth="85.4pt" width="30.9pt" xtranslate="-27.2pt" ytranslate="-27.2pt" xml:id="S0.F1.1">
       <p class="ltx_parbox" vattach="middle" width="85.4pt" xml:id="S0.F1.1.1">Alpha text.</p>
     </inline-block>
     <toccaption class="ltx_centering"><tag close=" ">1</tag>Cap A</toccaption>

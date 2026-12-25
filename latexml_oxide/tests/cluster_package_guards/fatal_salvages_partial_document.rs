@@ -670,7 +670,7 @@ fn a_digestion_fatal_closes_each_unfinished_construct() {
       0,
       0,
       &[("table", &[
-        r#"<table angle="90" class="ltx_panels_gallery" depth="0.0pt" height="550.0pt" inlist="lot" innerdepth="36.0pt" innerheight="6.8pt" innerwidth="550.0pt" labels="LABEL:t:s" panelcols="1" width="42.8pt" xml:id="S0.T1" xtranslate="-253.6pt" ytranslate="-253.6pt"><tags><tag>Table 1</tag><tag role="refnum">1</tag><tag role="typerefnum">Table 1</tag></tags><toccaption class="ltx_centering"><tag close=" ">1</tag>C</toccaption><caption class="ltx_centering"><tag close=": ">Table 1</tag>C</caption><tabular class="ltx_centering ltx_figure_panel" vattach="middle"><tbody><tr><td align="center">a</td><td align="center">b</td></tr></tbody></tabular><break class="ltx_break"/><p align="center" class="ltx_figure_panel">T</p></table>"#,
+        r#"<table angle="90" class="ltx_panels_gallery" depth="0.0pt" height="550.0pt" inlist="lot" innerdepth="22.4pt" innerheight="10.0pt" innerwidth="550.0pt" labels="LABEL:t:s" panelcols="1" width="32.4pt" xml:id="S0.T1" xtranslate="-258.8pt" ytranslate="-258.8pt"><tags><tag>Table 1</tag><tag role="refnum">1</tag><tag role="typerefnum">Table 1</tag></tags><toccaption class="ltx_centering"><tag close=" ">1</tag>C</toccaption><caption class="ltx_centering"><tag close=": ">Table 1</tag>C</caption><tabular class="ltx_centering ltx_figure_panel" vattach="middle"><tbody><tr><td align="center">a</td><td align="center">b</td></tr></tbody></tabular><break class="ltx_break"/><p align="center" class="ltx_figure_panel">T</p></table>"#,
       ])],
     ),
     (

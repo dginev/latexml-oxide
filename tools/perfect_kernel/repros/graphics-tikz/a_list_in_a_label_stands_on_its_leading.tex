@@ -1,0 +1,21 @@
+% witness: 2507.21077 (tcolorboxes with lists in a paper with wide leading)
+% oracle:  pdflatex 0 `!`: a marker stands on its item's first line; 18pt between the lines (1.5 times 12pt)
+% engines: rust DRAWTEXT round 0 = states the leading on each paragraph, so a marker keeps the stylesheet's and stands 3-6 px above
+% expect:  a leading that all lines of a label share is stated once, on the label; a paragraph states its own only where it differs
+% page:    marker and item within 0.6 px where both have one size, both stylesheets, Chrome and Firefox
+% status:  GREEN (RED on MAIN1594: no leading at all)
+% row:     errors 0
+% row:     count 2 `font-size:10pt;line-height:1.8;--ltx-fo-line-height:1.8;"`
+% row:     count 1 `font-size:10pt;" `
+% row:     count 1 `"line-height:1.8;`
+% row:     count 1 `"line-height:1.65;`
+\documentclass{article}
+\usepackage{tikz}
+\linespread{1.5}
+\begin{document}
+\begin{tikzpicture}[every node/.style={text width=5cm}]
+\node at (0,0) {\begin{itemize}\item first item that is long enough to wrap\item second\end{itemize}};
+\node at (7,0) {\begin{description}\item[Word] first item that is long enough to wrap\end{description}};
+\node at (0,-4) {Words of the size around it\par{\small Smaller words\par}};
+\end{tikzpicture}
+\end{document}

@@ -25910,7 +25910,9 @@ with height `h`. The box's top is then at h+d above the `\put` point and its bot
 top at h above and the bottom at d below. A `\parbox[t]{40pt}{top\\gy}` (h 6.15pt, d 13.94pt) is drawn 19 px above its
 place (Perl: `translate(0,27.81)`, `height="8.58"`). An `\fbox{Xg}` is drawn 7 px too high. Ours spans the box:
 `translate(0,h)`, height h+d (OXIDIZED_DESIGN_DIVERGENCES #1332; guard
-`perfect_kernel_batchpicsvg::picture_label_box_spans_its_depth`).
+`perfect_kernel_batchpicsvg::picture_label_box_spans_its_depth`). The branch runs once per child, so the pieces of
+`\put(0,0){$x$(GeV)}` are drawn one over the other, and a `\rule` is an HTML box on a text line, below its place. Ours: one
+`foreignObject` for the line, an `svg:rect` for the rule (hep-ph0003289; guard `perfect_kernel_batchdrawtext`).
 Trigger:
 ```latex
 \documentclass{article}

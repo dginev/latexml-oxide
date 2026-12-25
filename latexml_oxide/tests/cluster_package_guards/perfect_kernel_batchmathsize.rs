@@ -212,9 +212,10 @@ fn a_node_s_formula_states_the_node_s_font_size() {
   if !latexml::util::test::check_requirements(&["tikz.sty"]) {
     return;
   }
+  // (the first node's place states its 7pt, batch DRAWTEXT)
   assert_formulas!("graphics-tikz/node_font_size_is_its_formulas_size", [
     (
-      "0.700em",
+      "",
       "<mrow><msup><mi>x</mi><mn>2</mn></msup><mo>+</mo><mfrac><mn>1</mn><mi>S</mi></mfrac></mrow>"
     ),
     (

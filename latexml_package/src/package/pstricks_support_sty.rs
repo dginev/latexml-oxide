@@ -365,7 +365,8 @@ fn pspicture_properties(
     "cached_width"  => pt(w),
     "cached_height" => pt(h),
     "cached_depth"  => pt(0.0),
-    PICTURE_SIZE_DECLARED => lengths_read_exactly()
+    PICTURE_SIZE_DECLARED => lengths_read_exactly(),
+    engine::latex_constructs::TEXT_SIZE => engine::latex_constructs::picture_text_size()
   );
   if ox != 0.0 || oy != 0.0 {
     map.insert("origin-x", Stored::String(pin(ps_fmt_pt(ox))));
@@ -1296,7 +1297,7 @@ LoadDefinitions!({
     </ltx:picture>",
     mode => "inline_internal_vertical",
     // pst-code-pspicture.tex:163: LaTeX's `\multiput` steps in `\psunit` (0901.4824).
-    before_digest => { begin_length_reads(); Let!("\\par", "\\relax"); Let!("\\unitlength", "\\psunit"); assign_value("lx_in_pspicture", Stored::Bool(true), None); },
+    before_digest => { begin_length_reads(); Let!("\\par", "\\relax"); Let!("\\unitlength", "\\psunit"); assign_value("lx_in_pspicture", Stored::Bool(true), None); latexml_engine::latex_constructs::enter_picture_text()?; },
     properties => sub[args] { pspicture_properties(args[2].as_ref(), args[3].as_ref()) },
     // The begin code opens a TeX group of its own: pst-code-pspicture.tex:111, :161 `\begingroup`, `\setbox\pst@hbox=\hbox\bgroup`.
     tex_group => { TexGroup::Box }
@@ -1307,7 +1308,7 @@ LoadDefinitions!({
       ?#transform(<ltx:g transform='#transform'>#body</ltx:g>)(#body)\
     </ltx:picture>",
     mode => "inline_internal_vertical",
-    before_digest => { begin_length_reads(); Let!("\\par", "\\relax"); Let!("\\unitlength", "\\psunit"); assign_value("lx_in_pspicture", Stored::Bool(true), None); },
+    before_digest => { begin_length_reads(); Let!("\\par", "\\relax"); Let!("\\unitlength", "\\psunit"); assign_value("lx_in_pspicture", Stored::Bool(true), None); latexml_engine::latex_constructs::enter_picture_text()?; },
     properties => sub[args] { pspicture_properties(args[2].as_ref(), args[3].as_ref()) },
     // The begin code opens a TeX group of its own: pst-code-pspicture.tex:111, :161 `\begingroup`, `\setbox\pst@hbox=\hbox\bgroup`.
     tex_group => { TexGroup::Box }

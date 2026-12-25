@@ -1,0 +1,25 @@
+% witness: row PICLABELSIZE: 2003.04321 Fig. 20 (mnras, 8pt in the PDF: "Reference" is cut at its 105 px panel), 2201.05989 Fig. 3
+%          (acmtog, 8pt: "(3)Linear interpolation(4)Concatenation" touch); here the plainest shape, a 12pt body
+% oracle:  pdflatex 0 `!`: the labels are CMR12 11.955pt, CMMI12 11.955pt, CMR10 10.909pt; the picture is 200pt wide
+% engines: rust MAIN1467 = no size on the label: `<text>` and `<foreignObject>` take the page's, 16 px under LaTeXML.css, 13.12 px
+%          (`--svg-text-size`, .82em) under ar5iv.css, whatever the class; Perl 0.8.8 the same (no font-size in its SVG)
+% expect:  the drawing is at 96 px/in, so its labels are too: 12pt = 16 px, `\small` in a 12pt class 10.95pt = 14.6 px
+% status:  GREEN (RED on MAIN1594), the `font-size` row for this cause; the other rows are green and must stay (the label's own markup)
+% page:    computed font-size of the first label, the formula and the `\small` label, both stylesheets, 1400 and 390 px:
+%          16, 16, 14.4-14.6 px. Today LaTeXML.css 16, 16, 14.4 (right by chance); ar5iv.css 13.12, 13.12, 11.81
+%          (`node VISREST/browser_check/drawing_text.mjs page.html 1400` prints them)
+% page:    the same file with \documentclass{article}: 13.33, 13.33, 12 px. Today LaTeXML.css 16, 16, 14.4; ar5iv.css 13.12, 13.12, 11.81
+% page:    with \documentclass[9pt]{extarticle}: 12, 12, 10.67-10.8 px. Today LaTeXML.css 16, 16, 14.4; ar5iv.css 13.12, 13.12, 11.81
+% row:     errors 0
+% row:     count 1 `font-size:12pt`
+% row:     has `<text>Reference text</text>`
+\documentclass[12pt]{article}
+\begin{document}
+\setlength\unitlength{1pt}
+\begin{picture}(200,60)
+\put(0,0){\framebox(200,60){}}
+\put(5,10){Reference text}
+\put(5,30){$x+y=z$}
+\put(100,10){\small Reference text}
+\end{picture}
+\end{document}

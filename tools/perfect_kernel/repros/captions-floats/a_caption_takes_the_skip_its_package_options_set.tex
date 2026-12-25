@@ -1,0 +1,26 @@
+% caption's `skip=` and `aboveskip=` are `\abovecaptionskip`, `belowskip=` is `\belowcaptionskip`, for one caption
+% (caption3.sty:991-993, `\caption@setoptions` in the caption's group); subcaption's own `skip` is 6pt (subcaption.sty:218-222).
+% witness: none (seen only where the box is measured)
+% oracle:  pdflatex: 1 21.8pt; 2 (`skip=3pt` against 10pt) -7pt; 3 (subcaption against 10pt) -4pt
+% expect:  TeX's differences; the caption package's strut (3pt) is not measured
+% status:  GREEN (DRAWTEXT)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `1: 13.41666pt+8.41666pt`
+% row:     has `2: -7.0pt`
+% row:     has `3: -4.0pt`
+\documentclass{article}
+\usepackage{subcaption}
+\makeatletter
+\newcommand\measure[1]{\setbox0=\hbox{#1}\@tempdima=\ht0 \advance\@tempdima\dp0 }
+\newcommand\lessthan[3]{\measure{#3}\@tempdimb=\@tempdima\measure{#2}\advance\@tempdima-\@tempdimb #1: \the\@tempdima\par}
+\makeatother
+\begin{document}
+\begin{figure}
+\setbox0=\hbox{\begin{minipage}{8cm}\captionsetup{skip=3pt}Text.\caption*{Results}\end{minipage}}1: \the\ht0+\the\dp0
+\lessthan{2}{\begin{minipage}{8cm}\captionsetup{skip=3pt}Text.\caption{Results}\end{minipage}}
+  {\begin{minipage}{8cm}Text.\caption{Results}\end{minipage}}
+\lessthan{3}{\begin{minipage}{8cm}Text.\subcaption{Results}\end{minipage}}
+  {\begin{minipage}{8cm}\captionsetup[sub]{skip=10pt}Text.\subcaption{Results}\end{minipage}}
+\end{figure}
+\end{document}

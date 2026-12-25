@@ -1,0 +1,45 @@
+% `\caption` begins with `\par` and `\@makecaption` sets a paragraph of its own between `\abovecaptionskip` (10pt in the standard
+% classes) and `\belowcaptionskip` (latex.ltx:17401-17411, article.cls:471-489). In a box that is measured (scaled, turned, in a
+% drawing) the caption was a word of the line before it, or a line with no skip, so the box was drawn 10pt or more too low.
+% witness: 2510.21368 (a turned figure), 2503.04347
+% oracle:  pdflatex, each height (its depth is the same less 5pt, the axis, or 0); 10 prints 16.94444pt+1.94444pt, as
+%          `\endminipage` removes a last skip (latex.ltx:16329); ours has 18.88889pt+0.0pt, a baseline 1.94pt off, as with a label (11)
+% engines: rust 0.8.0-rc of 2026-12-24 wrong in all nine; perl measures the caption as one more line, `\abovecaptionskip` being 0
+% expect:  TeX's heights
+% status:  GREEN (DRAWTEXT)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `1: 24.4444`
+% row:     has `2: 11.9444`
+% row:     has `3: 17.8888`
+% row:     has `4: 0.0pt+28.9444`
+% row:     has `5: 28.9444`
+% row:     has `6: 34.916`
+% row:     has `7: 22.8888`
+% row:     has `8: 26.416`
+% row:     has `9: 19.416`
+% row:     has `11: 18.8888`
+% row:     has `12: 18.8888`
+\documentclass{article}
+\makeatletter
+\newcommand\size[2]{\setbox0=\hbox{#2}#1: \the\ht0+\the\dp0\par}
+\makeatother
+\begin{document}
+\begin{figure}
+\size{1}{\begin{minipage}{8cm}\caption{Results}\begin{tabular}{cc}a & b\\ c & d\end{tabular}\end{minipage}}
+\size{2}{\begin{minipage}{8cm}\caption{Results}\end{minipage}}
+\size{3}{\begin{minipage}{8cm}Text.\caption{Results}\end{minipage}}
+\size{4}{\begin{minipage}[t]{8cm}\caption{Results}Text.\end{minipage}}
+\size{5}{\begin{minipage}[b]{8cm}\caption{Results}Text.\end{minipage}}
+\size{6}{\begin{minipage}{5cm}Text.\caption{A caption that is long enough to need more than one line of the narrow box
+  it stands in here}\end{minipage}}
+\size{7}{\begin{minipage}{5cm}\caption{One}\caption{Two}\end{minipage}}
+\size{10}{\begin{minipage}[b]{8cm}\caption{Results}\end{minipage}}
+\size{11}{\begin{minipage}[b]{8cm}\caption{Results}\label{r}\end{minipage}}
+\size{12}{\parbox[b]{8cm}{\caption{Results}}}
+\setlength\belowcaptionskip{7pt}
+\size{8}{\begin{minipage}{8cm}Text.\caption{Results}More.\end{minipage}}
+\setlength\belowcaptionskip{-7pt}
+\size{9}{\begin{minipage}{8cm}Text.\caption{Results}More.\end{minipage}}
+\end{figure}
+\end{document}

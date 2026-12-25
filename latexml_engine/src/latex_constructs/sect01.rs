@@ -7,6 +7,12 @@ use latexml_core::definition::native::adds_to_native;
 
 use super::*;
 
+/// Is `\\` `\@centercr` here, whose `\par` ends the line (`\centering`, latex.ltx:15402)?
+const CR_ENDS_PARAGRAPH: &str = "lx@cr@ends@paragraph";
+
+/// Says so to the group's end; a `\parbox` or `{minipage}` has the kernel's `\\` again (`\@parboxrestore`).
+pub(super) fn cr_ends_paragraph(ends: bool) { assign_value(CR_ENDS_PARAGRAPH, ends, None); }
+
 /// The counters of the kernel's float environments (sect09.rs), made once the document class has loaded when it made
 /// none. latex.ltx defines no float counter; a class makes each with its environment (article.cls:452-464), but a raw
 /// class that makes its counter only where the environment is new — sig-alternate.cls:699
@@ -1011,6 +1017,9 @@ pub(crate) fn load() -> Result<()> {
       if let Some(DigestedData::RegisterValue(skip)) = args[1].as_ref().map(Digested::data) {
         let skip = Dimension::new(skip.clone().value_of());
         properties.insert(font::BREAK_SKIP, Stored::Dimension(skip));
+      }
+      if lookup_bool(CR_ENDS_PARAGRAPH) {
+        properties.insert(font::BREAK_ENDS_PARAGRAPH, true.into());
       }
       Ok(properties)
     },

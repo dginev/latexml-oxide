@@ -6924,6 +6924,29 @@ fn sync_nfss_font_state(current: &Font, merged: &Font, new_font: &Font) {
   }
 }
 
+/// In a `{picture}`, whose text has TeX's size: how many TeX points a point of the bindings' size commands is
+/// (latexml_engine `enter_picture_text`).
+pub const PICTURE_TEXT_SCALE: &str = "lx@picture@text@scale";
+
+/// [`PICTURE_TEXT_SCALE`] in force: 1 outside a picture.
+pub fn picture_text_scale() -> f64 { lookup_float(PICTURE_TEXT_SCALE).map_or(1.0, |scale| scale.0) }
+
+/// Beside the font, as local: did `\fontsize` state its size, in real points, after the last of the bindings' size
+/// commands, whose sizes are the 10pt class's?
+const SIZE_IN_POINTS: &str = "lx@size@in@points";
+
+/// Records `SIZE_IN_POINTS` for the size now in force.
+pub fn note_size_in_points(in_points: bool) {
+  if lookup_bool(SIZE_IN_POINTS) != in_points {
+    assign_value(SIZE_IN_POINTS, in_points, Some(Scope::Local));
+  }
+}
+
+/// Is the text size in force one in real points, `\fontsize`'s or a `\font`'s, and not one of the bindings' own?
+pub fn size_is_in_points() -> bool {
+  lookup_bool(SIZE_IN_POINTS) || lookup_font().is_some_and(|font| font.nfss_font.is_some())
+}
+
 /// Write `points` into `\f@size` unless it already holds that size.
 fn sync_nfss_size(points: f64) {
   if points > 0.0

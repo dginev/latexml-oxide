@@ -2144,7 +2144,13 @@ impl Font {
     let no_interline_item = || VListItem::prevdepth(None);
     let mut no_interline = false;
     let mut above_splices: Vec<Option<i64>> = Vec::new();
-    for bx in boxes {
+    let begins_paragraph = boxes_beginning_a_paragraph(boxes);
+    let mut line_begun: Vec<Digested> = Vec::new();
+    for (bx, begins_paragraph) in boxes.iter().zip(begins_paragraph) {
+      if begins_paragraph {
+        line_begun.push(bx.clone());
+        continue;
+      }
       // The list `\unvbox` put in stands as it was: no glue above its first box, and `\prevdepth` below it is the one
       // above it (tex.web §1110 `unpackage`, no `append_to_vlist`).
       if let Some(begins) = splice_begins(bx) {
@@ -2206,7 +2212,8 @@ impl Font {
             _ => None,
           })
           .unwrap_or(baseline);
-        let items = bx.unlist();
+        let mut items = std::mem::take(&mut line_begun);
+        items.extend(bx.unlist());
         if items.is_empty() {
           // A paragraph's empty line (stomach.rs `end_graf`, `\leavevmode\par`): no height, but a line on the
           // list, so the next box is a `\baselineskip` below it (tex.web §1096).
@@ -2245,9 +2252,12 @@ impl Font {
       // A leading skip or kern sets a top-attached box's height to 0pt even when it is empty (tex.web §1087):
       // `\vtop{\kern0pt …}`, as `\vspace{0pt}` atop a `[t]` minipage, puts the reference point at the top.
       let leading_skip = is_skip && lines.is_empty() && top;
+      let own_skips = own_paragraph_skips(bx).map(|skips| skips.map(VListItem::skip));
+      lines.extend(own_skips.map(|[above, _]| above));
       if w != 0 || h != 0 || d != 0 || leading_skip {
         lines.push(item);
       }
+      lines.extend(own_skips.map(|[_, below]| below));
     }
     if no_interline {
       lines.push(no_interline_item());
@@ -2374,6 +2384,22 @@ impl Font {
       vec![None; boxes.len()]
     };
     let mut prev_atom: Option<usize> = None;
+    // Is something set among `boxes`, a line's, which starts a paragraph in vertical mode (tex.web §1090: `~`, `\ `,
+    // `\hskip`, a box of any size)? Not a space token (§1045), vertical glue, nor `\noindent` alone (§1096).
+    let any_set = |boxes: &[&Digested]| {
+      boxes.iter().any(|bx| {
+        let is = |key: &str| bx.get_property_bool(key);
+        if is("isBreak") || is("isVerticalSpace") {
+          false
+        } else if is("isSpace") {
+          !is_space_token(bx)
+            && (is("isSkip") || is("isKern") || bx.get_property("width").is_some())
+        } else {
+          true
+        }
+      })
+    };
+    let mut line_start = 0;
     for (i, bx) in boxes.iter().enumerate() {
       let (w, h, d) = sizes[i];
       // Perl L716-721: Check for possible line-break points
@@ -2381,7 +2407,8 @@ impl Font {
         // Perl: vertical space (isBreak + isVerticalSpace) contributes height
         // even though it acts as a line break. Include its h/d in the word
         // so alignment row spacing accounts for \noalign{\vskip X}.
-        if bx.get_property_bool("isVerticalSpace") {
+        let vertical = bx.get_property_bool("isVerticalSpace");
+        if vertical {
           ht = max(ht, h);
           dp = max(dp, d);
         }
@@ -2390,9 +2417,16 @@ impl Font {
           wd = 0.0;
           ht = 0;
           dp = 0;
-          prevspace = -1.0;
-        } else {
-          prevspace = -1.0;
+        }
+        prevspace = -1.0;
+        if !vertical {
+          let ends = if bx.get_property_bool(BREAK_ENDS_PARAGRAPH) {
+            LineEnd::Par
+          } else {
+            LineEnd::Break
+          };
+          words.push(ends.word(any_set(&boxes[line_start..i])));
+          line_start = i + 1;
         }
         // `\\[<dim>]`'s `\vskip` between the two lines (latex.ltx:9251 `\@gnewline`)
         if let Some(Stored::Dimension(skip)) = bx.get_property(BREAK_SKIP).as_deref() {
@@ -2420,13 +2454,24 @@ impl Font {
       // A finished paragraph inside the line (see `is_finished_paragraph`) takes lines of its own:
       // it ends the word before it, and a break follows it; an empty one (a `\par` with nothing
       // before it, as a tikz node's text opens) makes no line.
-      else if is_finished_paragraph(bx) {
+      else if let Some([above, below]) =
+        own_paragraph_skips(bx).or_else(|| is_finished_paragraph(bx).then_some([0, 0]))
+      {
         if wd != 0.0 || ht != 0 || dp != 0 {
           words.push([prevspace, wd, ht as f64, dp as f64]);
+        }
+        if above != 0 {
+          words.push(LineEnd::FinishedParagraph.word(false));
+          words.push([BREAK_SKIP_SPACE, above as f64, 0.0, 0.0]);
         }
         if h != 0 || d != 0 {
           words.push([-1.0, w as f64, h as f64, d as f64]);
         }
+        words.push(LineEnd::FinishedParagraph.word(false));
+        if below != 0 {
+          words.push([BREAK_SKIP_SPACE, below as f64, 0.0, 0.0]);
+        }
+        line_start = i + 1;
         wd = 0.0;
         ht = 0;
         dp = 0;
@@ -2492,6 +2537,11 @@ impl Font {
     if wd != 0.0 || ht != 0 || dp != 0 || prevspace != 0.0 {
       words.push([prevspace, wd, ht as f64, dp as f64]);
     }
+    // (a last line of spaces alone, `\\~`, is printed)
+    let printed_space = |i: usize| sizes[i].0 > 0 && any_set(&boxes[i..=i]);
+    if line_start > 0 && (line_start..boxes.len()).any(printed_space) {
+      words.push(LineEnd::Break.word(true));
+    }
     Ok(words)
   }
 
@@ -2542,8 +2592,9 @@ impl Font {
     Ok(sizes)
   }
 
-  /// Perl #2798: collect_lines — break words into lines per `wrapwidth` (if any)
-  /// or explicit breaks. Each line's `baseline` drives the inter-line spacing in `compute_boxes_size_stack`.
+  /// Perl #2798 collect_lines: words into lines, per `wrapwidth` or at breaks, each with the `baseline` that spaces them.
+  /// A forced break ends a line, an empty one too (tex.web §816, §877-879; KNOWN_PERL_ERRORS #1676; 2501.00656 Fig. 23);
+  /// the empty line TeX sets after a paragraph's last break, which no page shows, is left out unless it holds spaces.
   fn compute_boxes_size_lines(
     wrapwidth: Option<i64>,
     baseline: i64,
@@ -2552,21 +2603,48 @@ impl Font {
     let mut lines: Vec<VListItem> = Vec::new();
     let fuzz = UNITY as f64; // 1pt
     let (mut wd, mut ht, mut dp): (f64, i64, i64) = (0.0, 0, 0);
+    // `Some(true)`: a break began this line, `Some(false)`: a paragraph ended before it.
+    let mut begun: Option<bool> = None;
     for item in words {
       let (space, w, h, d) = (item[0], item[1], item[2] as i64, item[3] as i64);
       if space == BREAK_SKIP_SPACE {
         // (outside a paragraph, `\\` starts no line)
         if wrapwidth.is_some() {
-          if wd != 0.0 {
-            lines.push(VListItem::line(baseline, kround(wd), ht, dp));
-            (wd, ht, dp) = (0.0, 0, 0);
-          }
           lines.push(VListItem::skip(w as i64));
         }
         continue;
       }
+      if let Some((end, set)) = LineEnd::of_word(item) {
+        if wrapwidth.is_some() {
+          let set = set || wd != 0.0 || ht != 0 || dp != 0;
+          let line = match end {
+            LineEnd::Break => set || begun != Some(false),
+            LineEnd::Par => set || begun == Some(true),
+            LineEnd::FinishedParagraph => wd != 0.0,
+          };
+          if line {
+            lines.push(VListItem::line(baseline, kround(wd), ht, dp));
+          }
+          (wd, ht, dp) = (0.0, 0, 0);
+          begun = Some(line && end == LineEnd::Break);
+        }
+        continue;
+      }
+      let too_wide = wrapwidth.is_some_and(|ww| wd + space * 0.5 + w > ww as f64 + fuzz);
+      // (glue after a break is discarded, tex.web §879, and so is a line's last, §816: after a word wider than the line,
+      // 2411.16518 Fig. 1, it starts none)
+      let glue = w == 0.0 && h == 0 && d == 0;
+      if glue
+        && (if wd == 0.0 {
+          begun.is_some()
+        } else {
+          space != -1.0 && too_wide
+        })
+      {
+        continue;
+      }
       // Forced linebreak (space == -1) or wrapped linebreak.
-      if space == -1.0 || wrapwidth.is_some_and(|ww| wd + space * 0.5 + w > ww as f64 + fuzz) {
+      if space == -1.0 || too_wide {
         if wd != 0.0 {
           lines.push(VListItem::line(baseline, kround(wd), ht, dp));
         }
@@ -2635,6 +2713,61 @@ impl Font {
 pub const BREAK_SKIP: &str = "break_skip";
 /// The space of a "word" that is a [`BREAK_SKIP`] (-1 is a break).
 const BREAK_SKIP_SPACE: f64 = -2.0;
+/// The property of a line break that ends its paragraph, `\@centercr` (latex.ltx:15402) or `\obeylines`'.
+pub const BREAK_ENDS_PARAGRAPH: &str = "break_ends_paragraph";
+
+/// The property of a command that TeX sets between two `\par`s and whose binding ends no paragraph: `\@caption`
+/// (latex.ltx:17401-17411). Its value: [`own_paragraph`].
+pub const OWN_PARAGRAPH: &str = "own_paragraph";
+
+/// The value of [`OWN_PARAGRAPH`]: the glue TeX sets above and below the paragraph (`\@makecaption`, article.cls:480-489).
+pub fn own_paragraph(above: Dimension, below: Dimension) -> Stored {
+  Stored::VecDequeStored([above, below].map(Stored::Dimension).into())
+}
+
+/// The glue above and below `bx` when it is an [`OWN_PARAGRAPH`], in sp.
+fn own_paragraph_skips(bx: &Digested) -> Option<[i64; 2]> {
+  let property = bx.get_property(OWN_PARAGRAPH)?;
+  let Stored::VecDequeStored(skips) = &*property else {
+    return None;
+  };
+  let skip = |i: usize| match skips.get(i) {
+    Some(Stored::Dimension(skip)) => skip.value_of(),
+    _ => 0,
+  };
+  Some([skip(0), skip(1)])
+}
+
+/// Is `bx` a space token's, not another command's glue?
+fn is_space_token(bx: &Digested) -> bool {
+  matches!(bx.data(), DigestedData::TBox(tbox) if tbox.borrow().get_tokens().is_some_and(|tokens| {
+    let tokens = tokens.unlist_ref();
+    !tokens.is_empty() && tokens.iter().all(crate::gullet::is_space_or_implicit_space)
+  }))
+}
+
+/// What ends a line of a paragraph beside its width: a "word" among [`Font::compute_boxes_size_words`]'s, which only a
+/// paragraph reads.
+#[derive(Clone, Copy, PartialEq)]
+enum LineEnd {
+  Break = -3,
+  Par = -4,
+  FinishedParagraph = -5,
+}
+
+impl LineEnd {
+  /// The word of this end, with whether something is `set` on its line.
+  fn word(self, set: bool) -> [f64; 4] {
+    [f64::from(self as i8), f64::from(u8::from(set)), 0.0, 0.0]
+  }
+
+  fn of_word(word: &[f64; 4]) -> Option<(LineEnd, bool)> {
+    [LineEnd::Break, LineEnd::Par, LineEnd::FinishedParagraph]
+      .into_iter()
+      .find(|end| f64::from(*end as i8) == word[0])
+      .map(|end| (end, word[1] != 0.0))
+  }
+}
 
 /// The mark `\nointerlineskip` leaves on the box above it (or in a box of its own): a list records no `\prevdepth`.
 pub const NO_INTERLINE_SKIP: &str = "no_interline_skip";
@@ -3199,6 +3332,24 @@ pub fn rationalize_font_size(size: &str) -> f64 {
 /// convert size to percent
 pub fn relative_font_size(newsize: f64, oldsize: f64) -> String {
   s!("{}%", (0.5 + 100.0 * newsize / oldsize).floor())
+}
+
+/// For each of a vertical list's `boxes`: does it stand in the first line of the paragraph listed after it, which a box
+/// of a vertical mode of its own began (a tabular, a minipage: tex.web §1091 `new_graf`; `AFTER_A_BOX`)?
+fn boxes_beginning_a_paragraph(boxes: &[Digested]) -> Vec<bool> {
+  let mut begins = vec![false; boxes.len()];
+  let mut in_line = false;
+  for (bx, begins) in boxes.iter().zip(&mut begins).rev() {
+    if is_finished_paragraph(bx) {
+      in_line = bx.get_property_bool(crate::line_breaks::AFTER_A_BOX);
+    } else {
+      in_line = in_line
+        && (crate::stomach::stands_in_a_paragraph(bx)
+          || crate::stomach::is_of_a_line(bx).is_some());
+      *begins = in_line;
+    }
+  }
+  begins
 }
 
 /// A horizontal List with a width is a finished paragraph (`repack_horizontal`), which a text

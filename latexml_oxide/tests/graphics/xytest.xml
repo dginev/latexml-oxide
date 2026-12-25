@@ -212,7 +212,7 @@
                         </Math></svg:foreignObject>
                     </svg:g>
                     <svg:g transform="translate(42.8,0) translate(0,-51.91) translate(4.15,0) translate(0,-3.46)">
-                      <svg:foreignObject height="11.35" overflow="visible" style="--ltx-fo-width:0.9em;--ltx-fo-height:0.82em;--ltx-fo-depth:0em;font-size:10pt;" transform="matrix(1 0 0 -1 0 11.35)" width="12.42"><text class="ltx_markedasmath" fontsize="120%">D</text></svg:foreignObject>
+                      <svg:foreignObject height="11.35" overflow="visible" style="--ltx-fo-width:0.75em;--ltx-fo-height:0.68em;--ltx-fo-depth:0em;font-size:12pt;" transform="matrix(1 0 0 -1 0 11.35)" width="12.42"><text class="ltx_markedasmath">D</text></svg:foreignObject>
                     </svg:g>
                   </svg:g>
                 </svg:svg>

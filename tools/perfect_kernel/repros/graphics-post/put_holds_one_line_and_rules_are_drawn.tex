@@ -1,0 +1,23 @@
+% witness: hep-ph0003289 Fig. 1 (`$\omega$(GeV)`, 4,184 rules), 2209.01771 Fig. 4, 2003.00900 Fig. 2 (749 gnuplot rules)
+% oracle:  pdflatex 0 `!`: "x(GeV)" and "ax" each read on; the rules' feet at 0, -0.2pt (raise) and -2pt (depth) of their points
+% engines: rust MAIN1594 = formula and words both at the group's origin; each rule an HTML box in a `foreignObject`, a line too low
+% expect:  one `foreignObject` holds the pieces of a line in order; a rule is an svg `rect`, red where it is red; a label of
+%          one formula, and one of font runs only, keep their form; a box of no width before the line stands alone
+%          (math0404003). Guard perfect_kernel_batchdrawtext
+% status:  GREEN (RED on MAIN1594: 0 `rect`s for rules)
+\documentclass{article}
+\usepackage{color}
+\begin{document}
+\setlength\unitlength{1pt}
+\begin{picture}(100,60)
+\put(0,40){$x$(GeV)}
+\put(50,40){\textbf{a}$x$}
+\put(0,20){\rule{30pt}{.4pt}}
+\put(0,20){\rule[-.2pt]{.4pt}{10pt}}
+\put(50,20){\textcolor{red}{\vrule width 5pt height 1pt depth 2pt}}
+\put(70,20){{\rule{2pt}{2pt}}}
+\put(0,0){$y$}
+\put(50,0){\textbf{b} c}
+\put(70,40){\rlap{\textbf{d}}\rlap{e}$z$(GeV)}
+\end{picture}
+\end{document}

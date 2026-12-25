@@ -106,7 +106,8 @@ LoadDefinitions!({
   DefMacro!("\\@pnumwidth", "1.55em");
   DefMacro!("\\@tocrmarg", "2.55em");
   DefMacro!("\\@dotsep", "4.5");
-  DefRegister!("\\abovecaptionskip" => Glue::new(0));
+  // report.cls: `\setlength\abovecaptionskip{10\p@}`; Perl's stub is 0 (the glue `\@makecaption` sets above a caption)
+  DefRegister!("\\abovecaptionskip" => Glue!("10pt"));
   DefRegister!("\\belowcaptionskip" => Glue::new(0));
   DefRegister!("\\bibindent" => Dimension::new(0));
 

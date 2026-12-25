@@ -130,7 +130,7 @@
       </tags>
       <title><tag close=" ">2.3</tag>Boxes;</title>
       <para xml:id="S2.SS3.p1">
-        <picture fill="none" height="100.0pt" stroke="none" unitlength="1.0pt" width="100.0pt" xml:id="S2.SS3.p1.pic1">
+        <picture cssstyle="font-size:10pt;--svg-text-size:10pt" fill="none" height="100.0pt" stroke="none" unitlength="1.0pt" width="100.0pt" xml:id="S2.SS3.p1.pic1">
           <g innerdepth="0.0pt" innerheight="6.9pt" innerwidth="8.7pt" transform="translate(0,0)">
             <text font="bold">A</text>
           </g>
@@ -177,7 +177,7 @@
         </picture>
       </para>
       <para xml:id="S2.SS3.p2">
-        <picture fill="none" height="40.0pt" stroke="none" unitlength="1.0pt" width="100.0pt" xml:id="S2.SS3.p2.pic1">
+        <picture cssstyle="font-size:10pt;--svg-text-size:10pt" fill="none" height="40.0pt" stroke="none" unitlength="1.0pt" width="100.0pt" xml:id="S2.SS3.p2.pic1">
           <g innerdepth="0.0pt" innerheight="4.3pt" innerwidth="5.3pt" transform="translate(0,0)">
             <g class="makebox" innerdepth="0.0pt" innerheight="4.3pt" innerwidth="5.3pt" transform="translate(3.27,3.94)">
               <text>x</text>
@@ -222,12 +222,12 @@ vs. <Math mode="inline" tex="Xg" text="X * g" xml:id="S2.SS4.p1.m1">
               </XMApp>
             </XMath>
           </Math>
-vs. <picture fill="none" height="12.0pt" stroke="none" unitlength="1.0pt" width="12.0pt" xml:id="S2.SS4.p1.pic1">
+vs. <picture cssstyle="font-size:10pt;--svg-text-size:10pt" fill="none" height="12.0pt" stroke="none" unitlength="1.0pt" width="12.0pt" xml:id="S2.SS4.p1.pic1">
             <g innerdepth="1.9pt" innerheight="6.8pt" innerwidth="12.5pt" transform="translate(0,0)">
               <text>Xg</text>
             </g>
           </picture>
-vs. <picture fill="none" height="12.0pt" stroke="none" unitlength="1.0pt" width="12.0pt" xml:id="S2.SS4.p1.pic2">
+vs. <picture cssstyle="font-size:10pt;--svg-text-size:10pt" fill="none" height="12.0pt" stroke="none" unitlength="1.0pt" width="12.0pt" xml:id="S2.SS4.p1.pic2">
             <g innerdepth="1.9pt" innerheight="6.8pt" innerwidth="14.2pt" transform="translate(0,0)">
               <Math mode="inline" tex="Xg" text="X * g" xml:id="S2.SS4.p1.pic2.m1">
                 <XMath>
@@ -240,14 +240,14 @@ vs. <picture fill="none" height="12.0pt" stroke="none" unitlength="1.0pt" width=
               </Math>
             </g>
           </picture>
-vs. <picture fill="none" height="12.0pt" stroke="none" unitlength="1.0pt" width="12.0pt" xml:id="S2.SS4.p1.pic3">
+vs. <picture cssstyle="font-size:10pt;--svg-text-size:10pt" fill="none" height="12.0pt" stroke="none" unitlength="1.0pt" width="12.0pt" xml:id="S2.SS4.p1.pic3">
             <g innerdepth="1.9pt" innerheight="6.8pt" innerwidth="12.5pt" transform="translate(0,0)">
               <g class="makebox" innerdepth="1.9pt" innerheight="6.8pt" innerwidth="12.5pt" transform="translate(0,2.69)">
                 <text>Xg</text>
               </g>
             </g>
           </picture>
-vs. <picture fill="none" height="12.0pt" stroke="none" unitlength="1.0pt" width="12.0pt" xml:id="S2.SS4.p1.pic4">
+vs. <picture cssstyle="font-size:10pt;--svg-text-size:10pt" fill="none" height="12.0pt" stroke="none" unitlength="1.0pt" width="12.0pt" xml:id="S2.SS4.p1.pic4">
             <g innerdepth="1.9pt" innerheight="6.8pt" innerwidth="14.2pt" transform="translate(0,0)">
               <g class="makebox" innerdepth="1.9pt" innerheight="6.8pt" innerwidth="14.2pt" transform="translate(0,2.69)">
                 <Math mode="inline" tex="Xg" text="X * g" xml:id="S2.SS4.p1.pic4.m1">
@@ -264,7 +264,7 @@ vs. <picture fill="none" height="12.0pt" stroke="none" unitlength="1.0pt" width=
           </picture></p>
       </para>
       <para xml:id="S2.SS4.p2">
-        <picture fill="none" height="120.0pt" stroke="none" unitlength="1.0pt" width="120.0pt" xml:id="S2.SS4.p2.pic1">
+        <picture cssstyle="font-size:10pt;--svg-text-size:10pt" fill="none" height="120.0pt" stroke="none" unitlength="1.0pt" width="120.0pt" xml:id="S2.SS4.p2.pic1">
           <g innerdepth="0.0pt" innerheight="0.0pt" transform="translate(0,0)">
             <line points="0,0 166.04,0" stroke="#000000" stroke-width="0.4"/>
           </g>
@@ -549,7 +549,7 @@ vs. <picture fill="none" height="12.0pt" stroke="none" unitlength="1.0pt" width=
       </tags>
       <title><tag close=" ">2.7</tag>Repeats:</title>
       <para xml:id="S2.SS7.p1">
-        <picture fill="none" height="100.0pt" stroke="none" unitlength="1.0pt" width="100.0pt" xml:id="S2.SS7.p1.pic1">
+        <picture cssstyle="font-size:10pt;--svg-text-size:10pt" fill="none" height="100.0pt" stroke="none" unitlength="1.0pt" width="100.0pt" xml:id="S2.SS7.p1.pic1">
           <g innerdepth="0.0pt" innerheight="4.3pt" innerwidth="5.0pt" transform="translate(0,0)">
             <text>a</text>
           </g>
@@ -632,7 +632,7 @@ vs. <picture fill="none" height="12.0pt" stroke="none" unitlength="1.0pt" width=
     </tags>
     <title><tag close=" ">3</tag>User Examples</title>
     <para xml:id="S3.p1">
-      <picture fill="none" height="100.0pt" origin-x="-30.0pt" origin-y="0.0pt" stroke="none" unitlength="1.0pt" width="100.0pt" xml:id="S3.p1.pic1">
+      <picture cssstyle="font-size:10pt;--svg-text-size:10pt" fill="none" height="100.0pt" origin-x="-30.0pt" origin-y="0.0pt" stroke="none" unitlength="1.0pt" width="100.0pt" xml:id="S3.p1.pic1">
         <g transform="translate(41.51,0)">
           <g innerdepth="0.0pt" innerheight="0.0pt" transform="translate(15.22,15.22)">
             <line points="0,0 45.66,45.66" stroke="#000000" stroke-width="0.8" terminators="-&gt;"/>
@@ -704,7 +704,7 @@ vs. <picture fill="none" height="12.0pt" stroke="none" unitlength="1.0pt" width=
         <tag role="refnum">1</tag>
         <tag role="typerefnum">Figure 1</tag>
       </tags>
-      <picture class="ltx_centering" fill="none" height="65.0pt" panelwidth="0.203" stroke="none" unitlength="1.0pt" width="70.0pt" xml:id="S3.F1.pic1">
+      <picture class="ltx_centering" cssstyle="font-size:10pt;--svg-text-size:10pt" fill="none" height="65.0pt" panelwidth="0.203" stroke="none" unitlength="1.0pt" width="70.0pt" xml:id="S3.F1.pic1">
         <g innerdepth="2.5pt" innerheight="7.5pt" innerwidth="31.0pt" transform="translate(16.6,78.87)">
           <g class="makebox" innerdepth="2.5pt" innerheight="7.5pt" innerwidth="31.0pt" transform="translate(-21.46,-3.46)">
             <Math mode="inline" tex="F(x,y)" text="F@(vector@(x, y))" xml:id="S3.F1.pic1.m1">
@@ -872,7 +872,7 @@ vs. <picture fill="none" height="12.0pt" stroke="none" unitlength="1.0pt" width=
         <tag role="refnum">2</tag>
         <tag role="typerefnum">Figure 2</tag>
       </tags>
-      <picture class="ltx_centering" fill="none" height="96.1pt" origin-x="-2.5pt" origin-y="-2.5pt" panelwidth="1.115" stroke="none" unitlength="2.5pt" width="384.5pt" xml:id="S4.F2.pic1">
+      <picture class="ltx_centering" cssstyle="font-size:10pt;--svg-text-size:10pt" fill="none" height="96.1pt" origin-x="-2.5pt" origin-y="-2.5pt" panelwidth="1.115" stroke="none" unitlength="2.5pt" width="384.5pt" xml:id="S4.F2.pic1">
         <g transform="translate(3.5,3.5)">
           <g innerdepth="0.0pt" innerheight="5.8pt" innerwidth="4.6pt" transform="translate(0,108.51)">
             <g class="makebox" innerdepth="0.0pt" innerheight="5.8pt" innerwidth="4.6pt" transform="translate(0.3,6.49)">

@@ -822,18 +822,18 @@ fn maketitle_replay_keeps_its_title_page_content() {
       include_str!(
         "../../../tools/perfect_kernel/repros/sectioning-frontmatter/title_page_overlay_is_the_page_picture.tex"
       ),
-      r##"<para xml:id="p1"><picture fill="none" height="795.0pt" stroke="none" unitlength="1.0pt" width="614.3pt" xml:id="p1.pic1"><g innerdepth="0.0pt" innerheight="0.0pt" transform="translate(0,0)"><picture fill="none" height="0.0pt" stroke="none" unitlength="1.0pt" width="0.0pt" xml:id="p1.pic1.pic1"><g innerdepth="1.9pt" innerheight="6.9pt" innerwidth="167.5pt" transform="translate(99.63,968.59)"><text>Course 5-Bistrologie, exam 2018-01-29</text></g></picture></g></picture><p>Extra info.Body.</p></para>"##,
+      r##"<para xml:id="p1"><picture cssstyle="font-size:10pt;--svg-text-size:10pt" fill="none" height="795.0pt" stroke="none" unitlength="1.0pt" width="614.3pt" xml:id="p1.pic1"><g innerdepth="0.0pt" innerheight="0.0pt" transform="translate(0,0)"><picture fill="none" height="0.0pt" stroke="none" unitlength="1.0pt" width="0.0pt" xml:id="p1.pic1.pic1"><g innerdepth="1.9pt" innerheight="6.9pt" innerwidth="167.5pt" transform="translate(99.63,968.59)"><text>Course 5-Bistrologie, exam 2018-01-29</text></g></picture></g></picture><p>Extra info.Body.</p></para>"##,
     ),
     (
       include_str!(
         "../../../tools/perfect_kernel/repros/sectioning-frontmatter/title_page_overlay_places_page_positions.tex"
       ),
-      r##"<para xml:id="p1"><picture fill="none" height="795.0pt" stroke="none" unitlength="1.0pt" width="614.3pt" xml:id="p1.pic1"><g innerdepth="0.0pt" innerheight="6.9pt" innerwidth="37.9pt" transform="translate(0,0)"><g innerdepth="0.0pt" innerheight="6.9pt" innerwidth="37.9pt" transform="translate(99.63,99.63)"><text>DOI line</text></g></g></picture><p>Extra info.Body.</p></para>"##,
+      r##"<para xml:id="p1"><picture cssstyle="font-size:10pt;--svg-text-size:10pt" fill="none" height="795.0pt" stroke="none" unitlength="1.0pt" width="614.3pt" xml:id="p1.pic1"><g innerdepth="0.0pt" innerheight="6.9pt" innerwidth="37.9pt" transform="translate(0,0)"><g innerdepth="0.0pt" innerheight="6.9pt" innerwidth="37.9pt" transform="translate(99.63,99.63)"><text>DOI line</text></g></g></picture><p>Extra info.Body.</p></para>"##,
     ),
     (
       // a definition inside the overlay is the overlay's hold's to check (pdflatex 0 errors)
       "\\documentclass{article}\n\\usepackage{eso-pic}\n\\renewcommand\\maketitle{%\n  \\AddToShipoutPicture*{\\put(72,700){\\def\\lbl{Course}\\lbl}}%\n  Extra info.}\n\\title{T}\n\\begin{document}\n\\maketitle\nBody.\n\\end{document}\n",
-      r##"<para xml:id="p1"><picture fill="none" height="795.0pt" stroke="none" unitlength="1.0pt" width="614.3pt" xml:id="p1.pic1"><g innerdepth="0.0pt" innerheight="6.8pt" innerwidth="30.1pt" transform="translate(99.63,968.59)"><text>Course</text></g></picture><p>Extra info.Body.</p></para>"##,
+      r##"<para xml:id="p1"><picture cssstyle="font-size:10pt;--svg-text-size:10pt" fill="none" height="795.0pt" stroke="none" unitlength="1.0pt" width="614.3pt" xml:id="p1.pic1"><g innerdepth="0.0pt" innerheight="6.8pt" innerwidth="30.1pt" transform="translate(99.63,968.59)"><text>Course</text></g></picture><p>Extra info.Body.</p></para>"##,
     ),
     (
       // `\unless` inverts the switch: the live branch is the shown one (pdflatex 0 errors, "SHOWN")
