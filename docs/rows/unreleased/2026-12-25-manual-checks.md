@@ -1,0 +1,46 @@
+## Rows
+
+v0.8.2:
+
+  - BLXENTRYSET — [binding] a biblatex entry set prints an entry of its own without its members (`\set`, `\inset` are
+    no-ops, biblatex_sty.rs:3973-3982): with `skipbib=true` on the members (biber's `.bbl` since 2.18) their text is
+    lost (2211.08945's Altarelli and Mele, erratum included), otherwise they stand as extra entries (2007.14701); the
+    options `subentry`, `subentrycomp` give 10 Errors for undefined toggles (biblatex's examples 31, 32; 6 of 725
+    papers name them); 2
+  - BLXBYSECTION — [binding] undefined: `\bibbysection`, `\bibbysegment`, `\DeclareSortTranslit`, `\translit`,
+    `\assignrefcontext…`, `\printdelim` (7 papers, all inside a `\renewbibmacro` we do not run), and
+    `\printbiblist{shorthand}` prints no list (1 paper, 2510.17778); 2
+  - BLXPATENT — [binding] a patent's `type` and `location` keys (`patent`, `countryde`) are not printed through the
+    strings, "2 edition" for "2nd ed." (biblatex.def:592-640); 1 paper; 1
+  - BLXCLEARFIELD — [bibliography] `\clearfield`/`\clearlist` in `\AtEveryBibitem` do nothing, so a field the paper
+    drops prints (2403.18032 `pubstate`; 7 of 725 biblatex papers clear `language` and have one; ~35 bundles use
+    `\clearfield`); 2
+  - BLXLANGID — [bibliography] `autolang=other`/`langname` does not switch to an entry's `langid` (1902.10327: Russian
+    strings on English entries); 1
+  - BLXOWNLBX — [bibliography] `\DeclareLanguageMapping` is a no-op: a paper's own `.lbx` and american-apa's strings
+    are not read (2503.10232, 2508.02300); 1
+  - BLXOWNFORMAT — [bibliography] a document's `\DeclareFieldFormat{type|version|pubstate}` and
+    `\ExecuteBibliographyOptions{clearlang=false}` are ignored (2308.13412); an `@article`'s `version` never prints
+    (standard.bbx:41); 1
+  - BIBLANGUAGE — [bibliography] a plain BibTeX paper's `language` field prints "(english)", which IEEEtran and the
+    plain family never print (2603.05547; Perl too); together with the ruling on `annotation`; 1
+  - TBLRHEIGHT — [layout] the height of a tabularray table misses its row padding: a `talltblr` with a caption is
+    77.9/76.9pt in TeX, 52.9/32.4 here, a plain `tblr` row 16pt for our 12; 2
+  - CAPOFHOST — [binding] `\captionof{figure}` opens the document's own `{figure}` (caption_sty.rs `\@captionof@`,
+    Perl's wrapper), whose code runs: endfloat's in apa6 reads the rest of the document away (2512.16489; 6 of 30,000
+    papers have both), a renewed `{figure}` prints its additions twice. caption.sty:389-391 only sets the type. Plan:
+    `\captionof` sets the type and runs `\caption`, which already opens a float of its type where it stands in none
+    (sect09.rs `open_caption_float`); the list `VERBATIM_BODY_ENVS` goes. Such a caption is also 5pt short in a
+    measured box. Try the plan on real papers first (`\captionof` is in 1.8 % of papers); 3
+  - HEADOVERLINE — [layout] 2602.08274 draws a heading over the line above it in Chrome; cause not known; 1
+
+LONG_TAIL:
+
+  - PURIFYBYTES — [kernel] `\text_purify:n {\'a}` gives undefined active bytes: expl3's `\c__text_purify_…_tl`
+    constants (expl3-code.tex:38834-38880) are made at format time by the 8-bit `\codepoint_generate:nn`, and
+    `latex_constructs_rust_only.rs:1505-1580` replaces only the generator; `\DTLifAllUpperCase` and
+    `\DTLGetInitialLetter` then loop (datatool's manual, examples 027 and 050; no arXiv paper); 2
+  - DTLCURRSUM — [binding] `\DTLaddall` under a redefined `\DTLcurrCodeOrSymOrChar` prints `4.00 £` for `4.00 GBP`
+    (datatool's manual, example 044); 1
+  - BLXREADING — [binding] style `reading` loses the abstracts and the entry headings (biblatex's example 80); no
+    paper; 1
