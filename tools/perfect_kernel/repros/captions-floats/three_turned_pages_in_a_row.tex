@@ -1,0 +1,19 @@
+% witness: 1506.08572, q-bio0611062 (\rotatebox{270}{\resizebox{7.6cm}{5.6cm}{…}} side by side), 0907.3463
+% oracle:  pdflatex 0 errors: each panel 161.0pt x 113.8pt = 215x152 px
+% engines: rust MAIN1578 = em sizes, and LaTeXML.css caps the 1147 px image, which its box scales, at 288 px: 258x80 px
+% expect:  pt sizes, and 215x152 px on the page (`browser_render_images`)
+% status:  GREEN (BOXEDIMG)
+% row:     errors 0
+% row:     warnings 0
+% row:     count 3 `angle="-90"`
+% row:     count 3 `cssstyle="width:597.51pt; height:845.05pt"`
+\documentclass[12pt]{article}
+\usepackage{graphicx}
+\begin{document}
+\begin{figure}
+\rotatebox{-90}{\resizebox{4cm}{!}{\includegraphics{example-image-a4.pdf}}}
+\rotatebox{-90}{\resizebox{4cm}{!}{\includegraphics{example-image-a4.pdf}}}
+\rotatebox{-90}{\resizebox{4cm}{!}{\includegraphics{example-image-a4.pdf}}}
+\caption{Three.}
+\end{figure}
+\end{document}

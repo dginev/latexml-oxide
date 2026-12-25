@@ -211,7 +211,11 @@ a.ltx_LaTeXML_logo { text-decoration: none; }
    ellipsoid). Each ltx:graphics now carries an explicit `aspect-ratio` (emitted in
    post-processing from the requested width/height); freeing the height lets that
    ratio govern, so the capped width scales the height with it. */
-.ltx_flex_figure .ltx_graphics { height: auto; }
+.ltx_flex_figure .ltx_graphics:where(:not(.ltx_transformed_inner *)) { height: auto !important; }
+/* latexml-oxide local delta: `!important` for the em height a natural-size image states inline. An image in a scaled or
+   turned box keeps its own size: the box is what the panel holds, and its transform scales the image already
+   (1506.08572: 982x754 px drawn 130x280). */
+.ltx_flex_figure .ltx_transformed_inner .ltx_graphics { max-width: none; }
 
 /* latexml-oxide local delta: a panel's picture is never wider than the panel, where it covered its neighbour (1911.05953
    Fig. 8); its wrapper would grow to it. Not in a table cell, where it shrinks a picture that fits, nor in a \resizebox,
@@ -532,6 +536,10 @@ span.ltx_listingline { display:block; }
 .ltx_transformed_inner {
     display:block;
     position:absolute;bottom:0pt;left:0pt; }
+/* latexml-oxide local delta: images in one box stand side by side, as in TeX's \hbox; the outer box is narrower than they
+   are and broke their line, and the shift then drew them up to 1763 px away (1608.01930 Fig. 3, 1604.05518). Only for
+   images: the outer box of text is an estimate, and its line would run out of the page (1902.05945). */
+.ltx_transformed_inner:has(.ltx_graphics) { width:max-content; }
 /* latexml-oxide local delta: a transformed box in a formula (`mathml/boxes.rs`) is centred on the size it states, or
    stands as its content does. As an mtext's child it is a block, which no vertical-align moves: an empty strut as high
    as the box gives it its baseline. */
@@ -983,9 +991,9 @@ cite                 { font-style: normal; }
 /* latexml-oxide local delta: a margin figure stands in the text's column, its image no wider than that (issue 1027); an
    image in a \resizebox or \scalebox has its size from the box, whose transform would shrink a capped one again. */
 :is(.ltx_marginfigure, .ltx_margintable) .ltx_graphics:where(:not(.ltx_transformed_inner *)) { max-width:100%; height:auto !important; }
-.ltx_minipage > .ltx_graphics {
+.ltx_minipage > .ltx_graphics:where(:not(.ltx_transformed_inner *)) {
   max-width:100%;
-  height:auto; /* #2392: preserve the emitted aspect-ratio when the width is capped */
+  height:auto !important; /* #2392: preserve the emitted aspect-ratio when the width is capped */
 }
 /* latexml-oxide local delta (ar5iv-css #105's twin): an image in a note is no wider than the open note, less its padding,
    and the box around it, as wide as TeX's margin, grows to it (1208.3870's margin figures were cut by the scroll box). */

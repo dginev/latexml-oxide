@@ -105,6 +105,7 @@ the row IMGINTENT of `docs/SYNC_STATUS.md`.
 | line box | the box a fraction refers to | the nearest row owner, else the outermost sized float | the nearest `.ltx_flex_figure`, else `F` |
 | fill, cols | the fullest row's sum of widths / its line; its most panels | `panelfill`, `panelcols` on every row owner | `--ltx-panel-fill`, `--ltx-panel-cols` |
 | kind | independent captioned panels, or an aligned grid (M:8149-8154) | `ltx_panels_gallery` / `ltx_panels_matrix` | a gallery wraps balanced, a matrix scrolls |
+| weight | the width of the one image of a panel, where no line is known | - | `--ltx-panel-weight` (px) on every cell of a row, or on none |
 | fallback | the same sizes in absolute units | `imagewidth`/`imageheight`, a box's `width`, a wrap float's `width` | px `width=`/`height=`, `--ltx-box-width` in pt or `%` |
 
 - **I1 One number per size.** `f = width / line of the nearest line box`. A sub-float that owns no row is not a
@@ -209,6 +210,7 @@ graphic is hinted at half the column (**I**: the binding sets `\hsize` only, rot
 | a box's `@width` / `@height` / `@depth`, a wrap float's `@width` | `--ltx-box-width` / `-height` / `-depth`, also when the element has `@panelwidth` | :606-631 (unchanged) |
 | a box with `@panelcols`, not framed, not in running text | its rows as a float's; a panel that is a box of a declared width in no cell; an image `min-width` 0.8 of its size there; the box `width:100%` where it is 0.8 of the line or more; a sub-float in it the margin its fill leaves | `box_content`, `build_subfigure`, common.xsl `base-styling`; both exceptions go with batch 5 |
 | a panel | `div.ltx_flex_cell.ltx_flex_size_N` with the panel's `--ltx-panel-width` | LaTeXML-para-xhtml.xsl:322-329 (unchanged); delete the `--ltx-panel-span` half :330-332 |
+| a row of panels of one image each (a sub-figure's or minipage's with at most its caption), the widest 1.2 times the narrowest or more, one of them without `@panelwidth` | `--ltx-panel-weight:n` on each of its cells: the image's `imagewidth`, a scaled or turned box's own width, in px; for `flex: var(--ltx-panel-weight) 1 0`. No rule of LaTeXML.css reads it (2010.00654 Figs. 16-19) | LaTeXML-para-xhtml.xsl `panel_weights`, `f:image-width` (landed, BOXEDIMG) |
 | `@panelrows` | nothing | delete common.xsl:669-671 |
 | a graphic, a picture | px `width=` / `height=`; `style` = `aspect-ratio:W/H;--ltx-panel-width:n` | LaTeXML-misc-xhtml.xsl:142-247, LaTeXML-picture-xhtml.xsl:62-69 |
 | classes `ltx_sideways`, `ltx_landscape` | passed through; no template | none |

@@ -1,0 +1,19 @@
+% witness: brucemiller/LaTeXML#2392 (a capped width leaves the height); found while writing BOXEDIMG, no paper
+% oracle:  pdflatex 0 errors (three Overfull boxes): each image 321.2pt x 240.9pt, ratio 4:3
+% engines: rust MAIN1578 = the em height stated in the image's style beats LaTeXML.css's `height:auto`: 422x385 px in a cell,
+%          190x385 px in the minipage
+% expect:  4:3 on the page (`browser_render_images`); the XML is as before
+% status:  GREEN (BOXEDIMG)
+% row:     errors 0
+% row:     warnings 0
+% row:     count 3 `cssstyle="width:32.120em; height:24.090em"`
+\documentclass[12pt]{article}
+\usepackage{graphicx,subcaption}
+\begin{document}
+\begin{figure}\centering
+\begin{subfigure}{4cm}\includegraphics{example-image.pdf}\caption{a}\end{subfigure}
+\begin{subfigure}{4cm}\includegraphics{example-image.pdf}\caption{b}\end{subfigure}
+\caption{Two images wider than their cells.}
+\end{figure}
+\noindent\begin{minipage}{5cm}\includegraphics{example-image.pdf}\end{minipage}
+\end{document}
