@@ -44,17 +44,14 @@ use latexml_package::prelude::*;
 // in our `\frac` each top-level `\\` becomes that skip, as raw it errs in `\frac`, starts a
 // row in `gather*` (1702.02972) or ends a `p{}` cell's row with math open (1706.02701). An empty piece (`\\\\`) ends a
 // row, the rows stack as a one-column array (:196-199; 2210.05420). A `\\` inside a group or an environment stays
-// (braced `cases`, 2604.09165; an unbraced `array`, rows in mathpartir 1.1.1, 1703.06021). A `[dim]` after `\\` is
-// skipped when its `]` closes in the piece, though mathpartir prints it (RED mathpartir_row_break_spacing_red).
+// (braced `cases`, 2604.09165; an unbraced `array`, rows in mathpartir 1.1.1, 1703.06021). A `[…]` right after `\\` is
+// the next piece's text: `\mpr@makelist` reads no optional argument.
 fn split_rows(arg: Tokens, out: &mut Vec<Token>) {
   let toks = arg.unlist();
-  let is_other = |t: &Token, c: &str| t.get_catcode() == Catcode::OTHER && t.to_string() == c;
   // The pieces of each row; a piece is `None` where nothing at all stood between two `\\`.
   let mut pieces: Vec<Option<Vec<Token>>> = vec![None];
   let (mut depth, mut envs) = (0usize, 0usize);
-  let mut i = 0;
-  while i < toks.len() {
-    let t = toks[i];
+  for t in toks {
     match t.get_catcode() {
       Catcode::BEGIN => depth += 1,
       Catcode::END => depth = depth.saturating_sub(1),
@@ -62,19 +59,10 @@ fn split_rows(arg: Tokens, out: &mut Vec<Token>) {
       _ if t == T_CS!("\\end") => envs = envs.saturating_sub(1),
       _ => {},
     }
-    i += 1;
     if depth > 0 || envs > 0 || t != T_CS!("\\\\") {
       pieces.last_mut().unwrap().get_or_insert_default().push(t);
-      continue;
-    }
-    pieces.push(None);
-    if i < toks.len()
-      && is_other(&toks[i], "[")
-      && let Some(close) = dim_close(&toks[i..])
-    {
-      // (a skipped `[dim]` leaves a piece, not an empty one)
-      pieces.last_mut().unwrap().get_or_insert_default();
-      i += close + 1;
+    } else {
+      pieces.push(None);
     }
   }
   // mathpartir.sty:196-199: an empty piece (`\\\\`) ends a row, the next pieces stack below it (`\mpr@htovlist`); an
@@ -113,22 +101,6 @@ fn split_rows(arg: Tokens, out: &mut Vec<Token>) {
   if stacked {
     out.extend(TokenizeInternal!(r"\end{array}").unlist());
   }
-}
-
-// The index of the `]` closing the `[` at `toks[0]` in the same piece: at brace depth 0, before the next `\\`.
-fn dim_close(toks: &[Token]) -> Option<usize> {
-  let mut depth = 0usize;
-  for (j, t) in toks.iter().enumerate().skip(1) {
-    match t.get_catcode() {
-      Catcode::BEGIN => depth += 1,
-      Catcode::END if depth == 0 => return None,
-      Catcode::END => depth -= 1,
-      Catcode::OTHER if depth == 0 && t.to_string() == "]" => return Some(j),
-      _ if depth == 0 && *t == T_CS!("\\\\") => return None,
-      _ => {},
-    }
-  }
-  None
 }
 
 // A label or name of spaces only, which mathpartir sets as an invisible box (mathpartir.sty:307-311).
@@ -285,14 +257,29 @@ LoadDefinitions!({
       out.push(T_END!());
       out.extend(TokenizeInternal!(r"\\\relax\lx@mpr@cell").unlist());
     }
-    out.push(T_CS!("\\lx@mpr@display"));
-    out.push(T_CS!("\\frac"));
-    out.push(T_BEGIN!());
-    split_rows(prem, &mut out);
-    out.push(T_END!());
-    out.push(T_BEGIN!());
-    split_rows(conc, &mut out);
-    out.push(T_END!());
+    // `\mpr@inferrule@`: a side of no tokens at all (`\ifx\empty`; `{ }` is not empty) leaves the other alone in its box,
+    // no line drawn (1811.02440, 2205.00680). The box is one atom: bare, two axioms side by side read as one formula
+    // (1912.01914) and an `\over` takes what follows. A named rule's array cell is that box.
+    let empty = |side: &Tokens| side.unlist_ref().is_empty();
+    if empty(&prem) || empty(&conc) {
+      if label.is_none() {
+        out.push(T_CS!("\\mathord"));
+        out.push(T_BEGIN!());
+      }
+      split_rows(if empty(&prem) { conc } else { prem }, &mut out);
+      if label.is_none() {
+        out.push(T_END!());
+      }
+    } else {
+      out.push(T_CS!("\\lx@mpr@display"));
+      out.push(T_CS!("\\frac"));
+      out.push(T_BEGIN!());
+      split_rows(prem, &mut out);
+      out.push(T_END!());
+      out.push(T_BEGIN!());
+      split_rows(conc, &mut out);
+      out.push(T_END!());
+    }
     if label.is_some() {
       out.extend(TokenizeInternal!(r"\end{array}").unlist());
     }

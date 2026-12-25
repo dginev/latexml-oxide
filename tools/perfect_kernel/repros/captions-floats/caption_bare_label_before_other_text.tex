@@ -1,0 +1,20 @@
+% witness: 1404.5770 (a bare \label as the last thing of the caption)
+% shape of: 1404.5770; own labels as 1307.2827, 2012.06073 (first in the text), 1504.06501, 1902.10327 (last)
+% oracle:  pdflatex 0 errors: "Figure 1: AA[left panel]", "Figure 2: BB.", "Figure 3: CC and", "See 1 2 3 3."
+% engines: rust 3 Errors, "AAleft panel" labelled "LABEL:": `[` after the \label is text, no type; a type needs `]{` after it
+% row:     errors 0
+% row:     has `</tag>AA[left panel]</caption>`
+% row:     has `</tag>BB.</caption>`
+% row:     has `</tag>CC and</caption>`
+% row:     lacks `"LABEL:"`
+% row:     has `labels="LABEL:fig:a"`
+% row:     has `labels="LABEL:fig:c LABEL:fig:d"`
+% status:  GREEN (OPENBOX), red on MAIN1468 and MAIN1575
+\documentclass{article}
+\newcommand\uselist[2]{#2{fig:#1}}
+\begin{document}
+\begin{figure}Body.\caption{AA\uselist a\label [left panel]}\end{figure}
+\begin{figure}Body.\caption{BB\uselist b\label.}\end{figure}
+\begin{figure}Body.\caption{CC\uselist c\label\ and\label{fig:d}}\end{figure}
+See \ref{fig:a} \ref{fig:b} \ref{fig:c} \ref{fig:d}.
+\end{document}

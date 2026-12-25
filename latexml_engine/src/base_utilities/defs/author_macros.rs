@@ -262,11 +262,11 @@ pub(in crate::base_utilities) fn load() -> Result<()> {
   // affiliations (up to `\emails`) and the comma-separated emails. Ported from Perl ijcai.sty.ltxml (PR #2767).
   DefMacro!(
     "\\lx@ijcai@authorsplit Until:\\affiliations Until:\\done",
-    "\\lx@ijcai@names{#1}\\ifx.#2.\\else\\lx@ijcai@affilsplit#2\\emails\\affiliations\\done\\fi"
+    "\\lx@ijcai@names{#1}\\if\\relax\\detokenize{#2}\\relax\\else\\lx@ijcai@affilsplit#2\\emails\\affiliations\\done\\fi"
   );
   DefMacro!(
     "\\lx@ijcai@affilsplit  Until:\\emails Until:\\affiliations Until:\\done",
-    "\\ifx.#1.\\else\\expandafter\\lx@ijcai@affiliations\\expandafter{\\lx@strip@braces{#1}}\\fi\\ifx.#2.\\else\\expandafter\\lx@ijcai@emails\\expandafter{\\lx@strip@braces{#2}}\\fi"
+    "\\if\\relax\\detokenize{#1}\\relax\\else\\expandafter\\lx@ijcai@affiliations\\expandafter{\\lx@strip@braces{#1}}\\fi\\if\\relax\\detokenize{#2}\\relax\\else\\expandafter\\lx@ijcai@emails\\expandafter{\\lx@strip@braces{#2}}\\fi"
   );
   DefMacro!(
     "\\lx@ijcai@affiliations{}",

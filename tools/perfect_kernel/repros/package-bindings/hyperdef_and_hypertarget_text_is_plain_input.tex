@@ -1,0 +1,23 @@
+% witness: 1512.07304 (`\hypertarget{x}{& …}`)
+% shape of: 1512.07304, 1412.7214 (`\hyperdef{#1}{#2}{…}`), 1811.04197 (`\hypertarget{COM}{\textit{…}}`)
+% oracle:  pdflatex 0 errors: "one | two", "three | four", "five" ends its row, "six | x"; the last line shows a formula, x with sub- and superscript
+% engines: rust 0 errors, silent: "one & two" in one cell, "five six" in one row, "Eq $x_1^2$" with its dollars
+%   (hyperref_sty.rs:543 reads \hyperdef's text as Semiverbatim; perl the same, hyperref.sty.ltxml:261)
+% row:     errors 0
+% row:     count 4 `<tr`
+% row:     count 8 `<td`
+% row:     lacks `&amp; two`
+% row:     lacks `$x_1^2$`
+% row:     has `tex="x_{1}^{2}"`
+% status:  GREEN (OPENBOX), red on MAIN1468 and MAIN1575
+\documentclass{article}
+\usepackage{hyperref}
+\begin{document}
+\begin{tabular}{ll}
+\hyperdef{c}{a}{one & two}\\
+\hypertarget{b}{three} & four\\
+\hypertarget{d}{five \\ six} & x\\
+\end{tabular}
+
+\hyperdef{eq}{one}{Eq $x_1^2$} and \hyperlink{eq.one}{link}.
+\end{document}

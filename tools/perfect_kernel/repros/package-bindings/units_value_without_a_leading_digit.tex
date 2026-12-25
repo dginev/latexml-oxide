@@ -1,0 +1,12 @@
+% witness: none found (0 of 162 papers with \unit); sibling of parbox_height_without_a_leading_digit
+% oracle:  pdflatex 0 errors, "A .5 m B"
+% engines: rust "5.m" (a wrong value, 0 errors); perl the same test (units.sty.ltxml:31 `\ifx.#1.`)
+% row:     errors 0
+% row:     lacks `5.`
+% row:     has `.5`
+% status:  GREEN since KNOWN_PERL_ERRORS #1615, red on MAIN1456
+\documentclass{article}
+\usepackage{units}
+\begin{document}
+A \unit[.5]{m} B
+\end{document}

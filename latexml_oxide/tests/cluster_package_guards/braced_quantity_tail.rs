@@ -381,8 +381,8 @@ fn pgf_pattern_declares_its_code_and_nothing_else() {
 
 /// picture.sty takes calc's error over to accept a length before `\unitlength`
 /// (picture.sty:79-120); calc reports only while `\calc@error` is its own. The
-/// circles are sized by their lengths (circledsteps' `\circle{\csteps@YLength}`,
-/// a 4mm `\circle`). Witnesses 2605.09094, 2605.10684.
+/// circle is sized by its length (a 4mm `\circle`; circledsteps loads
+/// picture.sty). Witnesses 2605.09094, 2605.10684.
 #[test]
 fn calc_error_redefinition_owns_the_recovery() {
   let tex = include_str!(
@@ -390,23 +390,13 @@ fn calc_error_redefinition_owns_the_recovery() {
   );
   let (stderr, xml) = convert(tex, true);
   assert_eq!(error_count(&stderr), 0, "{stderr}");
-  // circledsteps' own "Failed to patch" warning (its `\patchcmd` of pict2e's
-  // `\@oval`, which the pict2e binding does not define).
-  assert_eq!(warning_count(&stderr), 1, "{stderr}");
-  assert!(
-    stderr.contains("Failed to patch either picture.sty or pict2e.sty"),
-    "{stderr}"
+  assert_eq!(warning_count(&stderr), 0, "{stderr}");
+  assert_element(
+    &xml,
+    "circle",
+    &["r=\"7.87\""],
+    "<circle fill=\"none\" r=\"7.87\" stroke=\"#000000\" stroke-width=\"0.4\" x=\"0\" y=\"0\"/>",
   );
-  for r in ["7.23", "7.87"] {
-    assert_element(
-      &xml,
-      "circle",
-      &[&format!("r=\"{r}\"")],
-      &format!(
-        "<circle fill=\"none\" r=\"{r}\" stroke=\"#000000\" stroke-width=\"0.4\" x=\"0\" y=\"0\"/>"
-      ),
-    );
-  }
 }
 
 /// A column type's width is not read as more column letters: `p{\textwidth-1pt}c` stays two columns, and the width is

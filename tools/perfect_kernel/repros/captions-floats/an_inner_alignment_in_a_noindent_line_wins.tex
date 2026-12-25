@@ -1,0 +1,13 @@
+% witness: none; a page the plan would turn
+% oracle:  pdflatex 0 errors
+% engines: rust MAIN1558 right (by the lost alignment); live nodes stamped by `set_align_or_class` get `align="center" class="ltx_align_left"`
+% expect:  the line is ragged right, as TeX sets it: `align="center"` beside `ltx_align_left` is centred by both stylesheets (their `ltx_align_center` rule is the last)
+% status:  GREEN on MAIN1576 too: a no-regression control
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     has `<p class="ltx_align_left"`
+% row:     lacks `align="center"`
+\documentclass{article}
+\begin{document}
+\begin{figure}\begin{center}\noindent\raggedright Ragged right.\end{center}\end{figure}
+\end{document}

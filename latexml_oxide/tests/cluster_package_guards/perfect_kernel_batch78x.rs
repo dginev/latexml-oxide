@@ -1003,7 +1003,7 @@ fn an_hspace_star_opens_the_row_paragraph() {
   ] {
     let panel = |m: u32, label: char| {
       format!(
-        "<block class=\"ltx_figure_panel ltx_parbox\" panelwidth=\"0.44\" vattach=\"middle\" width=\"151.8pt\" xml:id=\"S0.F{n}.1.{m}\">\
+        "<block align=\"center\" class=\"ltx_figure_panel ltx_parbox\" panelwidth=\"0.44\" vattach=\"middle\" width=\"151.8pt\" xml:id=\"S0.F{n}.1.{m}\">\
          <rule height=\"10.0pt\" width=\"{width}\"/><p align=\"center\" xml:id=\"S0.F{n}.1.{m}.1\">\
          <text fontsize=\"80%\" xml:id=\"S0.F{n}.1.{m}.1.1\">({label})</text></p></block>"
       )
@@ -1166,7 +1166,7 @@ fn center_line_ends_at_ascmac_boxes() {
   }
   let xml = convert_clean(repro!("block-model/center_line_ends_at_ascmac_boxes.tex"));
   assert_eq!(outermost(&xml, "logical-block"), vec![
-    "<logical-block xml:id=\"id1\">\n    <para xml:id=\"p1\">\n      <graphics class=\"ltx_centering\" graphic=\"example-image-a\" options=\"width=28.45274pt,keepaspectratio=true\" xml:id=\"g1\"/>\n      <p align=\"center\" class=\"ltx_ascmac_itembox\" framed=\"rectangle\" xml:id=\"p1.1\"><note role=\"itembox-title\" xml:id=\"p1.1.1\">T</note>item</p>\n      <graphics class=\"ltx_centering\" graphic=\"example-image-b\" options=\"width=28.45274pt,keepaspectratio=true\" xml:id=\"g2\"/>\n    </para>\n  </logical-block>",
+    "<logical-block xml:id=\"id1\">\n    <para xml:id=\"p1\">\n      <graphics class=\"ltx_centering\" graphic=\"example-image-a\" options=\"width=28.45274pt,keepaspectratio=true\" xml:id=\"g1\"/>\n      <block align=\"center\" class=\"ltx_ascmac_itembox\" framed=\"rectangle\" xml:id=\"p1.1\">\n        <note role=\"itembox-title\" xml:id=\"p1.1.1\">T</note>\n        <p xml:id=\"p1.1.2\">item</p>\n      </block>\n      <graphics class=\"ltx_centering\" graphic=\"example-image-b\" options=\"width=28.45274pt,keepaspectratio=true\" xml:id=\"g2\"/>\n    </para>\n  </logical-block>",
     "<logical-block xml:id=\"id2\">\n    <para xml:id=\"p2\">\n      <graphics class=\"ltx_centering\" graphic=\"example-image-a\" options=\"width=28.45274pt,keepaspectratio=true\" xml:id=\"g3\"/>\n      <p align=\"center\" class=\"ltx_ascmac_screen\" framed=\"rectangle\" xml:id=\"p2.1\">screened</p>\n      <graphics class=\"ltx_centering\" graphic=\"example-image-b\" options=\"width=28.45274pt,keepaspectratio=true\" xml:id=\"g4\"/>\n    </para>\n  </logical-block>",
     "<logical-block xml:id=\"id3\">\n    <para xml:id=\"p3\">\n      <graphics class=\"ltx_centering\" graphic=\"example-image-a\" options=\"width=28.45274pt,keepaspectratio=true\" xml:id=\"g5\"/>\n      <p align=\"center\" class=\"ltx_ascmac_boxnote\" framed=\"rectangle\" xml:id=\"p3.1\">noted</p>\n      <graphics class=\"ltx_centering\" graphic=\"example-image-b\" options=\"width=28.45274pt,keepaspectratio=true\" xml:id=\"g6\"/>\n    </para>\n  </logical-block>",
     "<logical-block xml:id=\"id4\">\n    <para xml:id=\"p4\">\n      <graphics class=\"ltx_centering\" graphic=\"example-image-a\" options=\"width=28.45274pt,keepaspectratio=true\" xml:id=\"g7\"/>\n      <p align=\"center\" class=\"ltx_ascmac_shadebox\" framed=\"rectangle\" xml:id=\"p4.1\">shaded</p>\n      <graphics class=\"ltx_centering\" graphic=\"example-image-b\" options=\"width=28.45274pt,keepaspectratio=true\" xml:id=\"g8\"/>\n    </para>\n  </logical-block>",

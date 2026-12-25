@@ -1,0 +1,17 @@
+% witness: none found (0 of 6,000 papers); an argument of latex_constructs/mod.rs:4837 `\ifx.#1.\else\space…(#1)\fi`
+% oracle:  pdflatex 0 errors: "Theorem 1 (.NET rule). body", "Theorem 2 (. . . ). body", "Theorem 3 (b). body"
+% engines: rust "Theorem 1NET rule.." and "Theorem 2…." with no message; Theorem 3 "b. (b)" and 2 Errors (Extra \else, \fi)
+% row:     errors 0
+% row:     has `(.NET rule)<text font="bold">.</text></title>`
+% row:     has `(…)<text font="bold">.</text></title>`
+% row:     has `(b)<text font="bold">.</text></title>`
+% row:     lacks `>b. <`
+% status:  GREEN (OPENBOX), red on MAIN1468 and MAIN1575
+\documentclass{article}
+\usepackage{amsthm}
+\newtheorem{thm}{Theorem}
+\begin{document}
+\begin{thm}[.NET rule] body\end{thm}
+\begin{thm}[...] body\end{thm}
+\begin{thm}[\ifmmode a\else b\fi] body\end{thm}
+\end{document}

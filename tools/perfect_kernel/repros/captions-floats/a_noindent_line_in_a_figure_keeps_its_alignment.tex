@@ -1,0 +1,28 @@
+% witness: shape of cond-mat9507098 Fig. 4, 2308.02720 Fig. 4, 1712.05406 Fig. 8.8 (`{center}` with `\noindent` before an image or a table); 26 census papers
+% oracle:  pdflatex 0 errors
+% engines: rust MAIN1558: of eight lines only "Bb" is aligned, 0 errors; Perl 0.8.8 keeps `align` on the `ltx:para` around each
+% expect:  every line of the `{center}` or `{flushright}` is aligned, as without the `\noindent`; the `\indent` twin too
+% status:  FIXED (RED on MAIN1576)
+% requires: graphicx.sty example-image-a.pdf
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     count 3 `<p align="center"`
+% row:     count 1 `<p align="right"`
+% row:     count 1 `<p align="left"`
+% row:     count 2 `ltx_centering`
+\documentclass{article}
+\usepackage{graphicx}
+\begin{document}
+\begin{figure}
+\begin{center}
+\noindent Aa
+
+Bb
+\end{center}
+\end{figure}
+\begin{figure}\begin{flushright}\noindent Dd\end{flushright}\end{figure}
+\begin{figure}\begin{flushleft}\noindent Ee\end{flushleft}\end{figure}
+\begin{figure}\begin{center}\indent Ii\end{center}\end{figure}
+\begin{figure}\begin{center}\noindent\includegraphics[width=2cm]{example-image-a}\end{center}\end{figure}
+\begin{table}\begin{center}\noindent\begin{tabular}{c}x\end{tabular}\end{center}\end{table}
+\end{document}

@@ -1,0 +1,18 @@
+% witness: 2411.09223 (55 Errors, 66 % of its words)
+% oracle:  spectralsequences.sty defines no {sseq}; that environment is sseq.sty's; pdflatex 0 errors
+% engines: rust 3 Errors (the binding's empty {sseq} replaces sseq.sty's); perl fails on the raw package (102)
+% row:     errors 0
+% row:     has `<svg:svg`
+% row:     has `>After.</p>`
+% status:  GREEN (OPENBOX), red on MAIN1456 and MAIN1575
+\documentclass{article}
+\usepackage{sseq}
+\usepackage{spectralsequences}
+\begin{document}
+\begin{sseq}{2}{2}
+\ssdrop{A}
+\ssmove 1 1 \ssdrop{B}
+\end{sseq}
+
+After.
+\end{document}

@@ -1,0 +1,14 @@
+% shape of: cell_brace_closes_a_mathop, in a plain `array`
+% oracle:  pdflatex 4 errors (an array's `$\relax\@sharp$` has no braces, latex.ltx `\@arrayclassz`), all the text kept: "after one.",
+%   the heading "1 Two" and "More text here."
+% engines: rust MAIN1576 1 Error, text kept; OPENBOX before this 4 Errors and the text after the display as math: `\mathop` waited for
+%   the template's `}` in a cell whose template has none
+% row:     errors 1
+% row:     has `<p>after one.</p>`
+% row:     has `<p>More text here.</p>`
+% status:  GREEN (OPENBOX), red on OPENBOX's round 0
+\documentclass{article}
+\begin{document}
+$$\begin{array}{ll} 1 } \mathop{x & u\\ 3 } {y & v \\ 4 \end{array}$$ after one.
+\section{Two} More text here.
+\end{document}

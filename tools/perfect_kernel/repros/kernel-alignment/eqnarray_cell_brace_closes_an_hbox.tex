@@ -1,0 +1,15 @@
+% witness: 2003.05018 (9 Errors, 20 % of its words; 0 Errors with the braces in order)
+% oracle:  latex.ltx:15760-15763 `$\displaystyle{##}$`: the cell's } closes the template's {, the v-part's } closes the \hbox (tex.web 789, 1068, 1085); pdflatex 0 errors
+% engines: rust 9 Errors (\hbox stays open to the end), perl 9 (template without braces, KNOWN_PERL_ERRORS #908)
+% row:     errors 0
+% row:     has `<equation `
+% row:     has `After <ref labelref="LABEL:e"/>.`
+% row:     lacks `ltx_ERROR`
+% status:  GREEN (OPENBOX), red on MAIN1456 and MAIN1575
+\documentclass{article}
+\begin{document}
+\begin{eqnarray}
+a &=& 1 } \hbox{(for $x$) \label{e}
+\end{eqnarray}
+After \ref{e}.
+\end{document}

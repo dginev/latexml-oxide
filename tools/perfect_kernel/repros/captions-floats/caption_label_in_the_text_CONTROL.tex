@@ -1,0 +1,16 @@
+% witness: 1404.5770
+% oracle:  pdflatex 0 errors
+% engines: rust 0 errors
+% row:     errors 0
+% row:     has `</tag>Door</caption>`
+% row:     has `See <ref labelref="LABEL:fig:a"/>.`
+% status:  GREEN control (MAIN1456)
+\documentclass{article}
+\newcommand\uselist[1]{#1{fig:a}}
+\begin{document}
+\begin{figure}
+Body.
+\caption{Door\label{fig:a}}
+\end{figure}
+See \ref{fig:a}.
+\end{document}

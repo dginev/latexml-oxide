@@ -1,0 +1,19 @@
+% The title of an `{itembox}` stands first in the box whatever begins its body: a `\noindent` line in a figure, whose
+% paragraph wrapper the float's box takes apart; an empty title makes no note.
+% witness: 2401.10137 (2 errors and a Fatal "add_child encountered NULL pointer")
+% oracle:  pdflatex 0 errors
+% engines: rust MAIN1576: 2 errors, Fatal (the title goes into the freed `ltx:para`)
+% expect:  title, then text, in one framed box; the box with the empty title holds its text alone
+% status:  FIXED (RED on MAIN1576)
+% requires: ascmac.sty
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     has `framed="rectangle" xml:id="fig1.1"> <note role="itembox-title" xml:id="fig1.1.1">T</note> <p xml:id="fig1.1.2">X</p> </block>`
+% row:     has `<p xml:id="fig2.1.1">Y</p>`
+% row:     count 1 `<note `
+\documentclass{article}
+\usepackage{ascmac}
+\begin{document}
+\begin{figure}\begin{itembox}[l]{T}\noindent X\end{itembox}\end{figure}
+\begin{figure}\begin{itembox}[l]{}\noindent Y\end{itembox}\end{figure}
+\end{document}

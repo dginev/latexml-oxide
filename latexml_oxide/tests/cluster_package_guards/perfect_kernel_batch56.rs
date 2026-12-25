@@ -7492,8 +7492,9 @@ fn frame_inside_a_frame_is_the_kernel_box_frame() {
   assert_eq!(warning_count(&stderr), 0, "{stderr}");
   let figure = &xml[xml.find("<figure").unwrap()..xml.find("</figure>").unwrap()];
   assert!(!figure.contains("<subsection"), "{xml}");
+  // latex.ltx:16166 `\frame` is an `\hbox` with four rules, so no picture (KNOWN_PERL_ERRORS #1660).
   assert!(
-    figure.contains(r#"<rule height="28.5pt" width="56.9pt"/>"#) && figure.contains("<picture"),
+    figure.contains(r#"<p><rule framed="rectangle" height="28.5pt" width="56.9pt"/></p>"#),
     "the kernel \\frame boxes the rule: {xml}"
   );
   // Outside a frame the command form still builds a frame of its own.
@@ -9357,11 +9358,13 @@ fn ascmac_screen_inside_a_figure_is_a_block() {
     ),
     "the screen is a framed figure panel:\n{figure}"
   );
-  // The title is the FIRST child of the box content, before the body text
-  // (`insert_block` returns the content `<p>`; the note is prepended there).
-  assert!(
-    xml.contains("<p><note role=\"itembox-title\">Note title</note>Boxed note body.</p>"),
-    "the itembox title precedes its body inside the box:\n{xml}"
+  // The title, a box of its own on the frame (tascmac.sty:156-181), is the first piece of the framed box.
+  latexml::util::test::assert_element(
+    &xml,
+    "logical-block",
+    &["class=\"ltx_ascmac_itembox\""],
+    "<logical-block class=\"ltx_ascmac_itembox\" framed=\"rectangle\"><note role=\"itembox-title\">Note title</note>\
+       <para xml:id=\"p1\"><p>Boxed note body.</p></para></logical-block>",
   );
 }
 

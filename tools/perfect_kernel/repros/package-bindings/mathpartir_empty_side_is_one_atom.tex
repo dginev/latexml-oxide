@@ -1,0 +1,28 @@
+% mechanism: a rule with an empty side is one box holding the other side (mathpartir.sty \mpr@inferrule@: `\setbox0\hbox{$\vcenter{…}$}`):
+%   set bare in the formula around it, its side fuses with the neighbours: two axioms as premises no longer parse, `Phi \vdash b` appears,
+%   `\over` takes the rest of the formula. The side needs a closed atom (`\mathord{…}` gives these readings)
+% shape of: 1912.01914 (axioms `\inferrule*{}{\vdash …}` as premises), 2205.00680 (proof trees), 1703.06021 ([left=…]{}), 2303.03170
+% oracle:  pdflatex 0 errors: ⊢a ⊢b over O; Φ ⊢b over O; Φ1 ⊢a; x = a/b + c; no line over any axiom; `⊢b` then R
+% engines: rust MAIN1580 = `absent / (absent proves a)` (a bar over each axiom); Perl: no binding
+% expect:  the readings below, 0 unparsed formulas (1 warning: the stub's own)
+% status:  GREEN
+% row:     errors 0
+% row:     warnings 1
+% row:     lacks `absent /`
+% row:     has `text="fragments@(absent proves a, absent proves b) / O"`
+% row:     has `text="fragments@(Phi, absent proves b) / O"`
+% row:     has `text="fragments@(L proves M, N) / O"`
+% row:     has `text="Phi _ 1 * (absent proves a)"`
+% row:     has `text="x = a / b + c"`
+% row:     lacks `\over b+c`
+% row:     has `text="fragments@(absent proves b, [R])"`
+\documentclass{article}
+\usepackage{mathpartir}
+\begin{document}
+\[\inferrule{\inferrule{}{\vdash a} \\ \inferrule{}{\vdash b}}{O}\]
+\[\inferrule{\Phi \\ \inferrule*{}{\vdash b}}{O}\]
+\[\inferrule{\inferrule{}{L\vdash M} \\ N}{O}\]
+\[\Phi_1\inferrule{}{\vdash a}\]
+\[x=\inferrule{}{a\over b}+c\]
+\[\inferrule*[right=R]{}{\vdash b}\]
+\end{document}

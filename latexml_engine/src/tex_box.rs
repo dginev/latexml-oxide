@@ -6,7 +6,10 @@ use std::cell::{Cell, RefCell};
 
 use latexml_core::{
   common::{error::emit_warn, font::is_finished_paragraph, numeric_ops::round_to},
-  stomach::{TEMPLATE_BRACE_OPEN, digest_group_body_in_paragraph, off_save_closer},
+  stomach::{
+    TEMPLATE_BRACE_AT, TEMPLATE_BRACE_OPEN, TEMPLATE_HAS_BRACES, digest_group_body_in_paragraph,
+    frames_are_a_box, off_save_closer,
+  },
   stored_dimension,
 };
 
@@ -1078,6 +1081,8 @@ LoadDefinitions!({
   // `perfect_kernel_batch69c::eqnarray_cell_braces_balance_across_the_template`.
   DefPrimitive!("\\lx@template@bgroup", {
     assign_value(TEMPLATE_BRACE_OPEN, true, None);
+    assign_value(TEMPLATE_HAS_BRACES, true, None);
+    assign_value(TEMPLATE_BRACE_AT, with_box_list(<[_]>::len), None);
   });
   DefPrimitive!("\\lx@template@egroup", {
     if is_value_bound(TEMPLATE_BRACE_OPEN, Some(0)) {
@@ -1097,10 +1102,12 @@ LoadDefinitions!({
         );
       }
     } else if !lookup_bool(TEMPLATE_BRACE_OPEN)
-      && off_save_closer().is_some_and(|closer| closer == T_END!())
+      && (off_save_closer().is_some_and(|closer| closer == T_END!()) || frames_are_a_box(0))
     {
-      // The cell's `}` closed the template's `{`, and a `{` of the cell is open: this `}` closes it.
-      egroup()?;
+      // The cell's `}` closed the template's `{`, and a `{` or a box of the cell is open (`1 } \hbox{x`, tex.web §1068,
+      // §1085; 2003.05018): this `}` closes it. It is put back, as the reader of a box or an argument takes its `}` from the
+      // input; put back and read again, it leaves the alignment count as it is.
+      unread_one(T_END!());
     }
     // That `{` may be the one `align_error` inserted before the column end (`a} &=& b`, KNOWN_PERL_ERRORS #923).
     // Otherwise a group or a mode the cell left open (math9805003's `{Sb}`, a stray `$`'s in-math text): left to the
@@ -1813,6 +1820,7 @@ LoadDefinitions!({
     // tex/latex and tex/generic spell it so; Perl alike, KPE #254).
     let xtoken = read_box_operand()?;
     let mut rest = if let Some(xtoken) = xtoken {
+        let _stored = crate::tex_glue::StoredBox::begin();
         invoke_token(&xtoken)?
     } else { Vec::new() };
     let stuff = if !rest.is_empty() {

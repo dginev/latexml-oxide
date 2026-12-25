@@ -1,0 +1,27 @@
+% Which boxes a `\vspace` adds height to: a `\vadjust` in a horizontal list (latex.ltx `\@vspace`), it leaves an `\hbox` for
+% nothing (tex.web §655), but joins the vertical list round an alignment's row (§799).
+% shape of: 2009.10397 (`\node{$\vspace{3mm}\vdots$}`), 2503.23265 (`\node{FC \vspace{-0.7mm}}`)
+% oracle:  pdflatex 0 errors; the sizes below
+% engines: rust MAIN1576: all but D 50.0pt+12.0pt or the like
+% expect:  A formula, B negative, C box in a cell: no height; D the cell itself: 50pt between its row and the next
+% status:  FIXED (RED on MAIN1576)
+% row:     errors 0
+% row:     has `A 6.94444pt+0.0pt`
+% row:     has `B 6.94444pt+0.0pt`
+% row:     has `C 14.5pt+9.5pt`
+% row:     has `D 39.5pt+34.5pt`
+% row:     has `E 10.34444pt+3.4pt`
+\documentclass{article}
+\newbox\B
+\newcommand\size[1]{\setbox\B\hbox{#1}\the\ht\B+\the\dp\B}
+\begin{document}
+A \size{$a\vspace{50pt}b$}
+
+B \size{\mbox{a\vspace{-50pt}b}}
+
+C \size{\begin{tabular}{l}\mbox{a\vspace{50pt}b}\\c\end{tabular}}
+
+D \size{\begin{tabular}{l}a\vspace{50pt}b\\c\end{tabular}}
+
+E \size{\fbox{a\vspace{50pt}b}}
+\end{document}

@@ -20,52 +20,38 @@ LoadDefinitions!({
   // panels). Guard: `perfect_kernel_batch56::ascmac_screen_inside_a_figure_is_a_block`.
   // ascmac.sty: `screen` = rounded frame, `shadebox` = shadowed frame,
   // `boxnote` = note frame, `itembox[align]{title}` = frame with a title.
+  // The title (set in a box of its own on the frame's top line) is the first piece of the box's content, so that the box
+  // is an element that holds both, whatever the content begins with (2401.10137, 2402.10627).
+  DefConstructor!("\\lx@ascmac@title{}", sub[document, args, _props] {
+    if let Some(Some(title)) = args.first() {
+      let role = string_map!("role" => "itembox-title");
+      let note = document.insert_element("ltx:note", vec![title], Some(role))?;
+      if note.get_first_child().is_none() {
+        document.remove_node(note);
+      }
+    }
+  }, mode => "restricted_horizontal", reversion => "");
   DefEnvironment!(
-    "{itembox}[]{}",
-    sub[document, args, props] {
+    "{itembox}[] Undigested",
+    sub[document, _args, props] {
       document.maybe_close_element("ltx:p")?;
       note_aligned_line_end(document, "env")?;
       if let Some(Stored::Digested(body)) = props.get("body") {
         let mut attrs: HashMap<String, String> = HashMap::default();
         attrs.insert("framed".to_string(), "rectangle".to_string());
         attrs.insert("class".to_string(), "ltx_ascmac_itembox".to_string());
-        let blocks = insert_block(document, body, attrs)?;
-        // The title becomes the FIRST child of the box's content (as the raw
-        // itembox typesets it — a label above the body), so the author's
-        // caption stays with its box and in order. `insert_block` returns the
-        // box's CONTENT nodes (for a text body: the one `<p>`), so the note is
-        // opened inside the first of them and moved before whatever is there;
-        // with nothing returned (empty body) it is emitted at the current point.
-        // `args` is 0-based: [0] = the optional alignment, [1] = the title.
-        if let Some(Some(title)) = args.get(1) {
-          let saved = document.get_node().clone();
-          let host = blocks.first().cloned();
-          if let Some(h) = host.as_ref() {
-            document.set_node(h);
-          }
-          let attrs = string_map!("role" => "itembox-title");
-          document.open_element("ltx:note", Some(attrs), None)?;
-          document.absorb(title, None)?;
-          if let (Some(mut note), Some(mut h)) = (document.close_element("ltx:note")?, host) {
-            // (with the line it opened, where the box begins with an `{algorithmic}`: 2402.10627)
-            while let Some(parent) = note.get_parent().filter(|parent| *parent != h) {
-              note = parent;
-            }
-            note.unlink();
-            match h.get_first_child() {
-              Some(mut first) => {
-                first.add_prev_sibling(&mut note)?;
-              },
-              None => {
-                h.add_child(&mut note)?;
-              },
-            }
-          }
-          document.set_node(&saved);
-        }
+        insert_block(document, body, attrs)?;
       }
       note_aligned_line_end(document, "env")?;
       Ok(())
+    },
+    after_digest_begin => sub[whatsit] {
+      if let Some(title) = whatsit.get_arg(2) {
+        let mut title_box = vec![T_CS!("\\lx@ascmac@title"), T_BEGIN!()];
+        title_box.extend(title.revert()?.unlist());
+        title_box.push(T_END!());
+        unread(Tokens::new(title_box));
+      }
     },
     mode => "internal_vertical"
   );

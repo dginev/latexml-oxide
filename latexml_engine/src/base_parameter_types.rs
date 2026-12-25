@@ -452,7 +452,7 @@ pub(crate) fn reread_sanitized_entry(arg: &Tokens) -> (Tokens, Vec<Token>) {
 }
 
 /// The reader of a `{}` argument (`Plain`, `HBoxPlain`): one macro argument, reparsed by its typed `inner`.
-fn read_plain_argument(inner: Option<&Parameters>) -> Result<ArgWrap> {
+pub(crate) fn read_plain_argument(inner: Option<&Parameters>) -> Result<ArgWrap> {
   let mut value = ArgWrap::Tokens(read_required_arg(ExpansionLevel::Off, "{}")?);
   // An argument that ran off a file's end is dropped with its call: no re-parse.
   if let Some(inner_ps) = inner.filter(|_| !argument_runaway()) {
@@ -464,7 +464,7 @@ fn read_plain_argument(inner: Option<&Parameters>) -> Result<ArgWrap> {
 }
 
 /// The reversion of a `{}` argument (`Plain`, `HBoxPlain`): its tokens in braces.
-fn revert_plain_argument(arg: Vec<Token>, inner: Option<&Parameters>) -> Result<Tokens> {
+pub(crate) fn revert_plain_argument(arg: Vec<Token>, inner: Option<&Parameters>) -> Result<Tokens> {
   let mut read_tokens: Vec<Token> = vec![T_BEGIN!()];
   read_tokens.extend(if let Some(inner_ps) = inner {
     inner_ps.revert_arguments(vec![Some(Tokens::new(arg))])?
@@ -1878,32 +1878,7 @@ LoadDefinitions!({
       skip_spaces()?;
       Ok(Tokens!())
     },
-    predigest => sub[_arg] {
-      let ismath = lookup_bool_sym(pin!("IN_MATH"));
-      let mut list = Vec::new();
-      let mut next_token = None;
-      while let Some(token) = read_x_token(Some(false), false, None)? {
-        let is_last = token.get_catcode() != Catcode::SPACE && token != T_RELAX!();
-        next_token = Some(token);
-        if is_last {
-          break;
-        }
-      }
-
-      if let Some(token) = next_token {
-        if token.get_catcode() == Catcode::BEGIN {
-          digest(token)?;
-          list.extend(digest_next_body(None)?);
-          list.pop();
-        } else {
-          list = invoke_token(&token)?;
-        }
-      }
-
-      list.retain(|tbox| ! matches!(tbox.data(), DigestedData::Comment(_)));
-      let mode = Some(if ismath { TexMode::Math } else { TexMode::Text });
-      List { boxes:list,  mode, ..List::default() }
-    },
+    predigest => sub[_arg] { digest_live_argument()? },
     reversion => sub[args,_inner,_extra] {
       Ok(Tokens!(T_BEGIN!(), Tokens::new(args).revert(), T_END!())) }
   );
@@ -2299,3 +2274,36 @@ LoadDefinitions!({
     Ok(Tokens::new(reverted))
   });
 });
+
+/// The `Digested` argument: the next command, or the material of the next `{…}` digested as it is read, so a cell's end
+/// in it is met.
+pub(crate) fn digest_live_argument() -> Result<List> {
+  let ismath = lookup_bool_sym(pin!("IN_MATH"));
+  let mut list = Vec::new();
+  let mut next_token = None;
+  while let Some(token) = read_x_token(Some(false), false, None)? {
+    let is_last = token.get_catcode() != Catcode::SPACE && token != T_RELAX!();
+    next_token = Some(token);
+    if is_last {
+      break;
+    }
+  }
+
+  if let Some(token) = next_token {
+    if token.get_catcode() == Catcode::BEGIN {
+      digest(token)?;
+      list.extend(digest_next_body(None)?);
+      list.pop();
+    } else {
+      list = invoke_token(&token)?;
+    }
+  }
+
+  list.retain(|tbox| !matches!(tbox.data(), DigestedData::Comment(_)));
+  let mode = Some(if ismath { TexMode::Math } else { TexMode::Text });
+  Ok(List {
+    boxes: list,
+    mode,
+    ..List::default()
+  })
+}

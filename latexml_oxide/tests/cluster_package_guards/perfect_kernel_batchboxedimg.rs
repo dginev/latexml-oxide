@@ -1,7 +1,9 @@
 //! Guard for batch BOXEDIMG (FIGURE_MODEL.md section 4, `--ltx-panel-weight`): the HTML cells of a row of unequal images
 //! state their weights. The batch's XML is rows of its repros (`guard_rows`), its pages `browser_render_images` in
 //! `cluster_cli`.
-use super::perfect_kernel_batchphantom::html_of;
+use super::{
+  perfect_kernel_batchphantom::html_of, perfect_kernel_batchsvgsize::draws_a_pdf_as_svg,
+};
 
 /// The style of each flex cell, row by row, in document order.
 fn cell_styles(html: &str) -> Vec<Vec<String>> {
@@ -25,7 +27,9 @@ fn cell_styles(html: &str) -> Vec<Vec<String>> {
 /// words, with two images in a cell or with an image a drawing sizes.
 #[test]
 fn unequal_panels_state_their_weights() {
-  if !latexml::util::test::check_requirements(&["example-image.pdf", "subcaption.sty"]) {
+  if !latexml::util::test::check_requirements(&["example-image.pdf", "subcaption.sty"])
+    || !draws_a_pdf_as_svg()
+  {
     return;
   }
   let html = html_of(include_str!(

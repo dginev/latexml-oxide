@@ -1,0 +1,33 @@
+% mechanism: a rule with a side of no tokens at all (`\def\@test{#2}\ifx\empty\@test`, mathpartir.sty:299, :302) sets the other side
+%   without a line, whichever way the empty side is written; the name stays; `{ }`, `{~}`, `{{}}` and an empty macro are not empty
+% witness: 2503.13970 ([E-App] on its own line), 2001.10150 (\Rule with lab={…}), 2403.15122, 2608.09506 (`{\forall i~\\\\ …}{}`),
+%   1703.06021 ([left=…]), 1811.02440 ({mathpar} rules), 1510.01752; bars kept: 2404.09652 ({ }), 2509.11559 ({~}), 2411.02716
+% oracle:  pdflatex 0 errors: a rule line only over K/L, G, H, I and J
+% engines: rust MAIN1580: a \frac with an empty part for each; Perl: no binding
+% expect:  five \frac; the names Nm, Vv, lf kept; the stacked rows an array
+% status:  GREEN
+% row:     errors 0
+% row:     warnings 1
+% row:     count 5 `role="FRACOP"`
+% row:     has `text="Array[[[Nm]], [A]]"`
+% row:     has `text="Array[[[Vv]], [B]]"`
+% row:     has `text="Array[[P], [Q]]"`
+% row:     has `text="Array[[R], [S]]"`
+% row:     has `text="fragments@([lf], C)"`
+% row:     has `text="fragments@(E, F)"`
+\documentclass{article}
+\usepackage{mathpartir}
+\newcommand\Rule[4][]{\ensuremath{\inferrule*[lab={#2},#1]{#3}{#4}}}
+\newcommand\nothing{}
+\begin{document}
+\[\inferrule[Nm]
+  {}
+  {A}\]
+\[\Rule{Vv}{}{B}\]
+\[\inferrule{P \\\\ Q}{}\]
+\[\inferrule{}{R \\\\ S}\]
+\[\inferrule*[left=lf]{%
+}{C}\]
+\begin{mathpar}\inferrule{}{E \\ F} \and \inferrule{K}{L}\end{mathpar}
+\[\inferrule{ }{G}\quad\inferrule{~}{H}\quad\inferrule{{}}{I}\quad\inferrule{\nothing}{J}\]
+\end{document}

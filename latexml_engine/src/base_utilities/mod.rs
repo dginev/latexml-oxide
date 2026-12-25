@@ -93,6 +93,8 @@ mod blocks;
 pub use blocks::*;
 mod block_insertion;
 use block_insertion::*;
+mod paragraph_unwrap;
+use paragraph_unwrap::*;
 mod math_boxes;
 mod math_cleanup;
 pub use math_cleanup::*;

@@ -1,0 +1,23 @@
+% witness: 2003.05018 (an \hbox in the last cell)
+% shape of: 2003.05018; surplus braces of other kinds: 2207.06932, 1912.10594, 0902.2869 (green today, see the CONTROL)
+% oracle:  pdflatex 0 errors: (1) "aL = 1", (2) "c = in", (3) "d = up", (4) "f = mid", then "g = one", "h = two" as (5) of an {aligned}
+% engines: rust 9 to 12 Errors for each of them alone; an \hbox in the FIRST cell leaves the whole document empty
+% row:     errors 0
+% row:     has `L</XMText>`
+% row:     has `See <ref labelref="LABEL:e1"/>, <ref labelref="LABEL:e2"/>, <ref labelref="LABEL:e3"/>, <ref labelref="LABEL:e4"/>, <ref labelref="LABEL:e5"/>.`
+% row:     count 1 `labels="LABEL:e2"`
+% row:     count 1 `labels="LABEL:e4"`
+% row:     count 1 `labels="LABEL:e5"`
+% status:  GREEN (OPENBOX), red on MAIN1468 and MAIN1575
+\documentclass{article}
+\usepackage{amsmath}
+\begin{document}
+\begin{eqnarray}
+a } \hbox{L&=& 1 \label{e1} \\
+c &=& } \vbox{\hbox{in}\label{e2} \\
+d &=& } \raise2pt\hbox{up\label{e3} \\
+f &=& } \vcenter{\hbox{mid}\label{e4}
+\end{eqnarray}
+\begin{equation}\begin{aligned} g &= } \hbox{one\\ h &= } \hbox{two\end{aligned}\label{e5}\end{equation}
+See \ref{e1}, \ref{e2}, \ref{e3}, \ref{e4}, \ref{e5}.
+\end{document}

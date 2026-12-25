@@ -6,7 +6,42 @@ use crate::base_utilities::PANEL_FLOATS;
 
 /// The internal attribute of a piece a line of its box begins at, where no `ltx:break` stands before it
 /// (`settle_box_lines`).
-pub(super) const LINE_BEFORE: &str = "_linebefore";
+pub(crate) const LINE_BEFORE: &str = "_linebefore";
+
+/// The internal attribute of the capture of an aligning environment (`{center}`), in a float too: another one directly in
+/// it keeps its own alignment (`aligning_environment`).
+pub(crate) const ALIGNING_CAPTURE: &str = "_aligningcapture";
+
+/// The internal attribute of an `ltx:para` in a box of a float that a paragraph end or vertical glue of the source closes
+/// (`note_paragraph_end`).
+const LINE_AFTER: &str = "_lineafter";
+
+/// Note a line end met while a paragraph `\noindent` opened is still open, which has no separator of its own
+/// (`note_panel_separator`).
+pub(super) fn note_paragraph_end(context: &Node) -> Result<()> {
+  let para = |node: &Node| document::get_node_qname(node) == pin!("ltx:para");
+  let open = std::iter::successors(Some(context.clone()), Node::get_parent)
+    .take(2)
+    .find(para);
+  if let Some(mut open) = open
+    && open
+      .get_parent()
+      .is_some_and(|parent| in_a_floats_box(&parent))
+  {
+    open.set_attribute(LINE_AFTER, "1")?;
+  }
+  Ok(())
+}
+
+/// Put the line end `note_paragraph_end` noted on `para`, about to be taken apart, after it, a separator as any other.
+pub(crate) fn separate_paragraph_end(document: &mut Document, para: &Node) -> Result<()> {
+  if para.has_attribute(LINE_AFTER)
+    && let Some(mut next) = para.get_next_element_sibling()
+  {
+    insert_break_before(document, &mut next)?.set_attribute(PANEL_SEPARATOR, "par")?;
+  }
+  Ok(())
+}
 
 /// Is `context` the capture of a box in a float (a minipage, a `\parbox`, a `\vbox`, a `{center}` in one), however many
 /// boxes deep: a line end there separates lines of the box (`note_panel_separator`), not rows of the float.

@@ -1,0 +1,25 @@
+% shape of: 2003.02320 Fig. 4 (`\vspace{50pt}` before the formula of a TikZ node: the node's box covers the next one)
+% oracle:  pdflatex 0 errors; A to E print 6.94444pt+0.0pt, F 66.30554pt+0.0pt (`\vspace` in a horizontal list is a
+%          `\vadjust`, latex.ltx `\@vspace`; in an `\hbox` its material adds no height, tex.web §655, §1097)
+% engines: rust MAIN1560: A to E print 50.0pt+12.0pt or the like
+% expect:  a `\vspace` in a horizontal box changes neither its height nor its depth
+% status:  FIXED (RED on MAIN1576)
+% row:     errors 0
+% row:     count 5 `6.94444pt+0.0pt`
+% row:     has `F 66.30554pt+0.0pt`
+\documentclass{article}
+\newbox\B
+\newcommand\size[1]{\setbox\B\hbox{#1}\the\ht\B+\the\dp\B}
+\begin{document}
+A \size{a\vspace{50pt}b}
+
+B \size{\vspace{50pt}ab}
+
+C \size{a\vspace*{50pt}b}
+
+D \size{a\smallskip b}
+
+E \size{a\vadjust{\vskip50pt}b}
+
+F \setbox\B\vbox{\hsize=60pt a\par\vspace{50pt}b}\the\ht\B+\the\dp\B
+\end{document}

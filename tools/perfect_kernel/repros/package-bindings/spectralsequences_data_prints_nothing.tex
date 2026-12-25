@@ -1,0 +1,25 @@
+% witness: 2411.09223
+% shape of: 2206.11747 (`\d["d_2"{ pos =0.7, …}]2(0,1)`), 2306.05393 (`\d[red]3(…)`), 2404.18138 (`\DeclareSseqGroup\tower {} {…}`)
+% oracle:  pdflatex 0 errors: {sseqdata} only stores (sseqmain.code.tex:111-120), so nothing is missing and nothing is to be warned about;
+%   \class is the document's own outside it
+% engines: rust 4 Errors (\DeclareSseqGroup, \foreach, \tower undefined; "Script _" from the text of a \d in the data), and "The , after"
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<p>The class of x, after Pạnini.</p>`
+% row:     lacks `ltx_ERROR`
+% row:     lacks `class="undefined"`
+% status:  GREEN (OPENBOX), red on MAIN1468 and MAIN1575
+\documentclass{article}
+\usepackage{spectralsequences}
+\newcommand\class[1]{class of #1}
+\DeclareSseqGroup\tower {} {
+  \class(0,0)\foreach \i in {1,...,2} { \class(0,\i) \structline(0,\i-1)(0,\i) }
+}
+\begin{document}
+\begin{sseqdata}[name = ex, cohomological Serre grading, x label = {$H^*(G)$}]
+\class["k"](0,0) \class["m"](2,0)
+\class["n"](0,1)\d["d_2"{ pos =0.7, yshift =1.8em}]2(0,1)
+\tower(4,0)
+\end{sseqdata}
+The \class{x}, after P\d{a}nini.
+\end{document}

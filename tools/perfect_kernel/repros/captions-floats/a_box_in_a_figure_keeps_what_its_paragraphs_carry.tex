@@ -1,0 +1,27 @@
+% witness: shape of 2206.06738 (`{minipage}\centering\noindent` in a figure)
+% oracle:  pdflatex 0 errors
+% engines: rust MAIN1558: all lost, 0 errors (`demote_para_class_content`, blocks.rs:69: the inner environment stamped the `ltx:para` before the outer box unwraps it, so live nodes from `insert_block` alone do not cure this); Perl keeps them on the para
+% expect:  the alignment, the frame, the class and the width set on a `\noindent` paragraph stay when the box around it takes the paragraph apart
+% status:  FIXED (RED on MAIN1576)
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     count 3 `align="center"`
+% row:     count 1 `align="right"`
+% row:     count 1 `framed="rectangle"`
+% row:     count 1 `ltx_parbox`
+\documentclass{article}
+\usepackage{framed}
+\begin{document}
+\begin{figure}\begin{minipage}{6cm}\centering\noindent Aa
+
+\noindent Bb\end{minipage}\end{figure}
+\begin{figure}\begin{minipage}{6cm}\begin{center}\noindent Cc\end{center}
+\noindent Not centred.\end{minipage}\end{figure}
+\begin{figure}\begin{minipage}{6cm}\begin{flushright}\noindent Dd\end{flushright}
+\noindent Not at the right.\end{minipage}\end{figure}
+\begin{figure}\begin{minipage}{6cm}\begin{framed}\noindent Framed.\end{framed}
+\noindent Not framed.\end{minipage}\end{figure}
+\begin{figure}\begin{minipage}{6cm}\parbox{3cm}{\noindent Narrow.}
+
+\noindent Wide.\end{minipage}\end{figure}
+\end{document}

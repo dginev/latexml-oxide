@@ -120,11 +120,11 @@ LoadDefinitions!({
   DefMacro!("\\@SYMBOL{}", "\\lx@wrap[role=ID]{#1}");
   DefMacro!("\\@CSYMBOL{}", "\\lx@symbol[meaning={#1}]{}");
   DefMacro!("\\@APPLY{}", "\\lx@apply[]{#1}{}");
-  DefMacro!("\\@MAYBEAPPLY{}{}", "\\ifx.#2.#1\\else\\lx@apply{#1}{#2}\\fi");
+  DefMacro!("\\@MAYBEAPPLY{}{}", "\\if\\relax\\detokenize{#2}\\relax#1\\else\\lx@apply{#1}{#2}\\fi");
   DefMacro!("\\@WRAP{}", "\\lx@wrap[]{#1}");
   DefMacro!("\\@TOKEN{}", "\\lx@symbol[name={#1}]{}");
-  DefMacro!("\\@SUPERSCRIPT{}{}", "\\ifx.#2.#1\\else\\lx@superscript[]{#1}{#2}\\fi");
-  DefMacro!("\\@SUBSCRIPT{}{}", "\\ifx.#2.#1\\else\\lx@subscript[]{#1}{#2}\\fi");
+  DefMacro!("\\@SUPERSCRIPT{}{}", "\\if\\relax\\detokenize{#2}\\relax#1\\else\\lx@superscript[]{#1}{#2}\\fi");
+  DefMacro!("\\@SUBSCRIPT{}{}", "\\if\\relax\\detokenize{#2}\\relax#1\\else\\lx@subscript[]{#1}{#2}\\fi");
 
   // Perl L190-205 — XMath padded/dual/arg/ref + invisible operators
   DefMacro!("\\@PADDED", "\\lx@padded");

@@ -1,0 +1,23 @@
+% witness: 2401.10137 (a `\noindent` line or an adjustbox first), 2402.10627 (a listing first)
+% oracle:  pdflatex 0 errors
+% engines: rust MAIN1558: `<ltx:note> isn't allowed in <ltx:tabular>` and `<ltx:graphics>`, an empty `<item/>` (a stray bullet) after a list; Perl has no ascmac
+% expect:  the title stands in the box, before its content, whatever comes first; no element made only to hold it
+% status:  FIXED (RED on MAIN1576)
+% requires: ascmac.sty example-image-a.pdf
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     count 5 `role="itembox-title"`
+% row:     count 5 `ltx_ascmac_itembox`
+% row:     count 1 `<item `
+% row:     lacks `<item/>`
+\documentclass{article}
+\usepackage{graphicx,ascmac}
+\begin{document}
+\begin{figure}\begin{itembox}[l]{Ta}\begin{tabular}{c}x\end{tabular}
+
+y\end{itembox}\end{figure}
+\begin{figure}\begin{itembox}[l]{Tb}\includegraphics[width=2cm]{example-image-a}\end{itembox}\end{figure}
+\begin{figure}\begin{itembox}[l]{Tc}\begin{itemize}\item one\end{itemize}\end{itembox}\end{figure}
+\begin{figure}\begin{itembox}[l]{Td}\[x=1\]\end{itembox}\end{figure}
+\begin{itembox}[l]{Te}\begin{tabular}{c}z\end{tabular}\end{itembox}
+\end{document}

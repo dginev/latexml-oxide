@@ -1,0 +1,21 @@
+% witness: 1512.07304
+% shape of: 1108.4582 (targets around formulas), 2409.08818, 1712.09038 (`\item[\hypertarget{…}{…}]`), 2008.05152
+% oracle:  pdflatex 0 errors: an & inside \begin…\end belongs to that inner table; it ends no cell of the outer one
+% engines: rust right on MAIN1468 (each anchor held its text); in a cell the anchor is now a point before the text, as hyperref.sty:4805-4811
+%   sets it (KNOWN_PERL_ERRORS #1662)
+% row:     errors 0
+% row:     has `<anchor xml:id="y"/><Math `
+% row:     has ` mat</td>`
+% row:     has `<anchor xml:id="t"><Math `
+% row:     has ` word</anchor> Q`
+% row:     has `<anchor xml:id="x"/>AT&amp;T</td>`
+% status:  GREEN control (MAIN1468, but for the place of the anchors in the cells)
+\documentclass{article}
+\usepackage{hyperref}
+\begin{document}
+\begin{tabular}{ll}
+\hypertarget{y}{$\begin{array}{cc}a & b\end{array}$ mat} & \hypertarget{x}{AT\&T} \\
+\end{tabular}
+
+P \hypertarget{t}{$\begin{array}{cc}a & b\end{array}$ word} Q
+\end{document}

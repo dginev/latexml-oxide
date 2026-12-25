@@ -6268,18 +6268,22 @@ sectioning unit (stanli, webquiz's TOC branch) — rather than stranding it as a
 Sibling of #240's climb (which reorders content out of a `<para>`) and #243's inline
 demotion; this is the in-place BLOCK demotion. SHARED Perl bug, surpass on the
 schema-validity axis. A titlepage holds a `<logical-block>` since SCHEMA_EXTENSIONS S14 (#1146, DG 2026-11-23),
-so there Perl's logical-block stands, valid, its paragraphs keeping their `align` (the demotion's unwrapped `<para>`
-dropped it: 1007.1771, 1507.04352, hep-ph9609212).
+so there Perl's logical-block stands, valid (1007.1771, 1507.04352, hep-ph9609212). An unwrapped `<para>` hands its
+alignment to what it held, an inner one winning (not a `{flushleft}`'s in a float's `\centering`, row FLUSHINCENTERING),
+and its line end to the first piece; one that is also a box (a frame, a
+`\parbox`, a minipage) becomes a `<block>` with all it carries (`paragraph_unwrap.rs`; 2308.02720, cond-mat9507098). A
+float's `{center}\noindent…` then needs no container, as without the `\noindent`.
 **Why**: kernel-quality / schema validity (user-approved surpass 2026-09-19). Render-safe:
 `.ltx_para`/`.ltx_block`/`.ltx_logical-block` are all `display:block` (LaTeXML.css:205)
 with no distinguishing layout; the demotion preserves child order and attributes, dropping
-only a redundant `<para>` grouping div + its auto-`xml:id`.
+only a `<para>` grouping div, its auto-`xml:id` and its indentation class, which no stylesheet reads on what it held.
 **Witnesses**: 11 s105 docs → 0 rng (tabularcalc_doc_{en,fr,vn}, short-math-guide,
 pinoutikz, msc, listparskip, heria-proposal, fepslatex, kaytannollista, l2tabufr); 3
 partially improved (l2tabu 2→1, webquiz 2→1, suanpan-l3 2→1 — residuals are separate
 clusters); stanli unchanged (float content, correctly skipped — no regression). Also fixes
 the `caption_in_inline_parbox` sibling (heria, inline-block context).
-**Guards**: `para_class_minipage_in_figure_demotes_keeping_its_width`, `para_class_box_in_titlepage_is_a_logical_block`.
+**Guards**: `para_class_minipage_in_figure_demotes_keeping_its_width`, `para_class_box_in_titlepage_is_a_logical_block`,
+repros `captions-floats/{a_box_in_a_figure_keeps_what_its_paragraphs_carry,a_nested_alignment_wins_in_a_figure}`.
 **Upstream**: not filed.
 
 ### 245. → #262 (Leading content-free nodes relocate past the frontmatter at `\end{document}` (Perl: frontmatter schema-invalid after a pagebreak))
@@ -8272,8 +8276,8 @@ a `\unitlength` after a length (`\setlength\dimen@{#1\unitlength}`) and gobbles 
 and passes any other token to calc's own (:88-107). That handler runs on calc.sty internals the
 binding lacks, so its decision is taken in `read_whole_expression`: while `\calc@error` is not calc's own
 (`\lx@calc@error`), a `\unitlength` ends the expression silently and anything else is reported
-(circledsteps under picture.sty, 2605.09094/2605.10684: 6 and 15 false errors in the first cut; its
-circles now sized by their lengths, where the `{Float}` read gave r=0).
+(circledsteps under picture.sty, 2605.09094/2605.10684: 6 and 15 false errors in the first cut; a
+`\circle{4mm}` is now sized by its length, where the `{Float}` read gave r=0).
 
 pgf 3.1's `\pgfsys@declarepattern` has fifteen arguments, a six-entry matrix before the code
 (pgfcorepatterns.code.tex:126, 159-164; pgfsys-common-svg.def:677-690); Perl's binding reads nine
@@ -23425,6 +23429,9 @@ comment, each body ending with its `(OD #N)`.
 | memsait.sty (or a paper's own memsait.cls), BSAXPwork.sty, BSAXwork.sty, AGILEpsr.sty, agile7th.sty, BZpap.sty | `memsait_sty.rs` | `{opening}` is the title page; an `\institute` is of the authors given since the one before it (Perl: no binding; the title page lost) | — |
 | bullsrsl.cls | `bullsrsl_cls.rs` | `\author[<keys>]{First}{Family}` is one author, linked by its keys to `\affiliation[n]`, `\correspondance` and the co-first note (Perl: no binding) | — |
 | jmlr2e.sty | `jmlr2e_sty.rs`, `jmlr_authors.rs` | each `\name` of the author block is an author, with the `\addr`s under it (Perl: no binding; the names over one address one author) | — |
+| mathpartir.sty | `mathpartir_sty.rs` | a rule with a side of no tokens is its other side alone, one atom without a line (Perl: no binding) | — |
+| circledsteps.sty | `circledsteps_sty.rs` | `\CircledParamOpts` is a bordered text round its content; the rest is the package's own (Perl: no binding; a picture) | — |
+| kbordermatrix.sty | `kbordermatrix_sty.rs` | `\kbordermatrix` is one alignment, its data rows fenced, with the settings of the paper's copy (Perl: no binding) | — |
 
 ### 1103. natbib's repeat-load Option clash only where TeX sees the loads (REGFIXC)
 
@@ -24213,7 +24220,7 @@ logical-block holding one (marked `ltx_titlepage`), stands in the body where it 
 (hep-ph9605217: two figures in a titlepage at the document's end, back to INT081C's body figures). The logical-block
 keeps insertBlock's candidate order (TeX_Box.pool.ltxml:449-519) in a titlepage as in the body: a `center` holding a
 logo figure and the cover lines is a logical-block, not a figure whose panels are the lines (2204.08560), and a box of
-paragraphs there is Perl's logical-block, not #244's `<block>` demotion, which dropped each `<para>`'s `align`
+paragraphs there is Perl's logical-block, not #244's `<block>` demotion
 (1007.1771, 1507.04352, hep-ph9609212). Every path with a title wraps, sigchi-a's and the no-`\maketitle` one included: each
 lands the teasers among the frontmatter (with no `\title` the hook has no anchor and the teaser stays where it was
 written, as on the base). The figures keep their `xml:id`, number, labels, `inlist` and caption; the
