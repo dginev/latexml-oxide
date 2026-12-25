@@ -1,0 +1,12 @@
+% witness: 0805.0686, 0808.1477, 1812.11491, math0609583 (Paul Taylor's diagrams, `\reformatrow`: `\noindent\unhbox0 … \lastbox … \par`)
+% oracle:  pdflatex 0 `!`: tex.web §1096 `if head=tail then pop_nest`: a paragraph with nothing in it adds nothing, and what
+%          stands before it on the vertical list stays there: two boxes, 16.30554pt high; no box at the penalty
+% engines: rust MAIN1505 "4.30554pt high; box 142.26378pt." (the boxes q and r packed as the line of the empty paragraph); Perl the same
+% row:     has `16.30554pt high; box 0.0pt.`
+\documentclass{article}
+\begin{document}
+\newdimen\da\newdimen\db
+\setbox5\vbox{\hsize5cm \hbox{q}\hbox{r}\noindent\par}\da\ht5
+\setbox5\vbox{\hsize5cm \hbox{q}\penalty1 \noindent\hbox{a}\setbox6\lastbox\par\setbox6\lastbox\global\db\wd6}
+\the\da{} high; box \the\db.
+\end{document}
