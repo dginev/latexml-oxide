@@ -1,0 +1,20 @@
+% `\NewCommandCopy` and `\DeclareCommandCopy` copy a command whose body is our own code without running it: physics' `\qty`,
+% looked into, left its `\quantity{}` as the TeX text of the next formula (its alternative text).
+% witness: 2206.15421, 1910.09525 (physics, then siunitx, which puts the document's `\qty` aside and gives it back)
+% oracle: pdflatex 0 errors, prints the formulas as written
+% engines: pdflatex
+% row: errors 0
+% row: warnings 0
+% row: lacks `\quantity{}`
+% row: count 1 `tex="\binom{a}{b}=1.5"`
+% row: count 2 `tex="\quantity(3)"`
+% row: count 1 `tex="\partialderivative{f}{x}"`
+\documentclass{article}
+\usepackage{amsmath}
+\usepackage{physics}
+\NewCommandCopy\oldqty\qty
+\NewCommandCopy\oldpdv\pdv
+\DeclareCommandCopy\qty\oldqty
+\begin{document}
+A $\binom{a}{b}=1.5$ B $\oldqty(3)$ C $\qty(3)$ D $\oldpdv{f}{x}$.
+\end{document}

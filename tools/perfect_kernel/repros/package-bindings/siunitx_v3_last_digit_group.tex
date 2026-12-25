@@ -1,0 +1,15 @@
+% mechanism: `final-digit-group-min-size` (siunitx 3.5.0): no last group of one digit
+% witness: synthetic
+% oracle:  pdflatex, siunitx 3.6.8, 0 errors: 0.123 456 7 and 0.123 4567
+% engines: rust MAIN1586, siunitx 3.6.8 (version 2 binding): 1 Warning, `0.123 456 7` twice
+% status:  GREEN (SIU36)
+% requires: siunitx.sty+layer siunitx.sty:final-digit-group-min-size
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<XMTok meaning="0.1234567" role="NUMBER">0.123 456 7</XMTok>`
+% row:     has `<XMTok meaning="0.1234567" role="NUMBER">0.123 4567</XMTok>`
+\documentclass{article}
+\usepackage{siunitx}
+\begin{document}
+\num{0.1234567} \num[final-digit-group-min-size=2]{0.1234567}
+\end{document}

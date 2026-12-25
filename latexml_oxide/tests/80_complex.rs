@@ -36,23 +36,27 @@ static REQUIRES: &RequirementTable = &[
   ),
   (
     "si",
-    Requirements::packages(&["siunitx.sty"])
+    // (3.5.0, which brought `\duration`, brackets a qualified unit under a power: repro
+    // siunitx_v3_qualified_unit_under_a_power)
+    Requirements::packages(&["siunitx.sty", r"siunitx.sty:!\siunitx_duration:nnn"])
       .texlive_min(2015)
-      .golden_variant("siunitx-3.3", "siunitx.sty", is_siunitx_3_3),
+      .golden_variant("siunitx-3.3", "siunitx.sty", siunitx_is_read_itself),
   ),
   (
     "siunitx_v3",
     Requirements::packages(&["siunitx.sty"]).golden_variant(
       "siunitx-3.3",
       "siunitx.sty",
-      is_siunitx_3_3,
+      siunitx_is_read_itself,
     ),
   ),
 ];
 
 /// A siunitx that version3.rs reads itself: its own rounding, brackets and product units (pdflatex); the main golden is
-/// version2.rs's, which an older siunitx keeps.
-fn is_siunitx_3_3(text: &str) -> bool { text.contains(r"\__siunitx_compound_quantity_auxii:nn ") }
+/// version2.rs's, which any other siunitx keeps.
+fn siunitx_is_read_itself(_: &str) -> bool {
+  latexml_package::package::siunitx_sty::missing_in_the_tree().is_none()
+}
 
 pub fn complex_tests_dispatch(filename: &str) -> Option<Result<()>> {
   match filename {

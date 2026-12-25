@@ -1,8 +1,8 @@
 //! Printing: a number or a unit is a formula in text mode too, and takes in the math a unit's own ink opens.
 
-/// `\__siunitx_print_number:n` (siunitx.sty:5152), `\__siunitx_print_unit:n` (:5159), `\siunitx_print_text:n` (:5359),
-/// `\__siunitx_print_math_text_setup:` (:5249), and the units' own ink, `\__siunitx_unit_format_literal:n` (:6805) and
-/// `\__siunitx_unit_parse_unit:Nn` (:7029).
+/// `\__siunitx_print_number:n` (siunitx.sty:4774), `\__siunitx_print_unit:n` (:4782), `\siunitx_print_text:n` (:4992),
+/// `\__siunitx_print_math_text_setup:` (:4879), and the units' own ink, `\__siunitx_unit_format_literal:n` (:6472) and
+/// `\__siunitx_unit_parse_unit:Nn` (:6717).
 pub(super) const PRINTING: &str = r#"\ExplSyntaxOn
 % a unit written with its own math (`$\mu$s`), which text mode allows: all of it is one formula here;
 % a box's own formula (`\mbox{keV${}_{ee}$}`, 2108.09405) stays
@@ -26,8 +26,8 @@ pub(super) const PRINTING: &str = r#"\ExplSyntaxOn
   { \group_begin: \bool_set_true:N \l_lxs_in_unit_bool \lxs_print_unit:n {#1} \group_end: }
 \cs_new_eq:NN \lxs_parse_ink:Nn \__siunitx_unit_parse_unit:Nn
 \cs_set_protected:Npn \__siunitx_unit_parse_unit:Nn #1 { \lxs_no_shift:Nn { \lxs_parse_ink:Nn #1 } }
-% #1 the axes of the text's font a number keeps: \siunitx_print_text:n (siunitx.sty:5359) resets the others, a bold series
-% in math is a math version (:5180-5225); a box of text would hide the formula
+% #1 the axes of the text's font a number keeps: \siunitx_print_text:n (siunitx.sty:4992) resets the others, a bold series
+% in math is a math version (:4806-4855); a box of text would hide the formula
 \cs_new_protected:Npn \lxs_font:nn #1#2
   {
     \lxs_math:n

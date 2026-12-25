@@ -1,0 +1,15 @@
+% mechanism: an uncertainty longer than its number is read (siunitx 3.6.6, its issue 897)
+% witness: synthetic
+% oracle:  pdflatex, siunitx 3.6.8, 0 errors: 1.5(123), 1.5 ± 12.3
+% engines: rust MAIN1586, siunitx 3.6.8 (version 2 binding): 1 Error each, `1.5(12.3)`
+% status:  GREEN (SIU36)
+% requires: siunitx.sty+layer siunitx.sty:uncert_after_aux
+% row:     errors 0
+% row:     warnings 0
+% row:     has `tex="1.5(123)" text="plus-or-minus@(1.5, 12.3)"`
+% row:     has `text="1.5 plus-or-minus 12.3"`
+\documentclass{article}
+\usepackage{siunitx}
+\begin{document}
+\num{1.5(12.3)} \num[uncertainty-mode=separate]{1.5(12.3)}
+\end{document}

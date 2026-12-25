@@ -1,0 +1,19 @@
+% witness: none (tests/complex/si.tex, which stands for siunitx 3.3 and 3.4)
+% oracle: pdflatex: 1 (kg pol)², 2 kgpol², 3 kg²_pol; siunitx before 3.5.0 prints the first as 1 kg pol²
+% engines: pdflatex
+% expect: a unit whose qualifier is a phrase is bracketed under a power
+% requires: siunitx.sty+layer siunitx.sty:\siunitx_duration:nnn
+% row: errors 0
+% row: has `tex="1\text{\,}{(\mathrm{kg}\ \mathrm{pol})}^{2}"`
+% row: has `class="ltx_unit" meaning="kilogram-pol"`
+% row: has `tex="2\text{\,}{\mathrm{kgpol}}^{2}"`
+% row: has `tex="3\text{\,}{\mathrm{kg}_{\mathrm{pol}}}^{2}"`
+\documentclass{article}
+\usepackage{siunitx}
+\begin{document}
+\qty[qualifier-mode=phrase,qualifier-phrase={\ }]{1}{\kilogram\of{pol}\squared}
+
+\qty[qualifier-mode=combine]{2}{\kilogram\of{pol}\squared}
+
+\qty{3}{\kilogram\of{pol}\squared}
+\end{document}

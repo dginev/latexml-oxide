@@ -1,7 +1,7 @@
 //! Numbers. siunitx's parsed number is seven token lists, `{comparator}{sign}{integer}{decimal}{uncertainty}{exponent
-//! sign}{exponent}` (siunitx.sty:2235); its own formatting functions print the pieces, and each piece states its value.
+//! sign}{exponent}` (siunitx.sty:2261); its own formatting functions print the pieces, and each piece states its value.
 
-/// `\__siunitx_number_output:nnnnnnn` (siunitx.sty:2235).
+/// `\__siunitx_number_output:nnnnnnn` (siunitx.sty:2261).
 pub(super) const NUMBERS: &str = r#"\ExplSyntaxOn
 \bool_new:N \l_lxs_bracket_bool
 \cs_new_eq:NN \lxs_out:nnnnnnnn \__siunitx_number_output:nnnnnnn
@@ -14,7 +14,7 @@ pub(super) const NUMBERS: &str = r#"\ExplSyntaxOn
       }
       { \lxs_out:nnnnnnnn {#1}{#2}{#3}{#4}{#5}{#6}{#7}{#8} }
   }
-% siunitx's result for other packages, set in text or math (siunitx.sty:99)
+% siunitx's result for other packages, set in text or math (siunitx.sty:100)
 \cs_new_eq:NN \lxs_number_format:nN \siunitx_number_format:nN
 \cs_set_protected:Npn \siunitx_number_format:nN #1#2
   { \lxs_number_format:nN {#1} #2 \tl_if_empty:NF #2 { \tl_set:Nx #2 { \exp_not:N \ensuremath { \exp_not:V #2 } } } }
@@ -44,7 +44,7 @@ pub(super) const NUMBERS: &str = r#"\ExplSyntaxOn
 \cs_new:Npn \lxs_pow:nn #1#2
   { \exp_not:N \lx@power { \exp_not:V \l__siunitx_number_exponent_base_tl } { \exp_not:N \lxs_num:nn { \str_if_eq:nnT
       {#1} { - } { - } #2 } { \__siunitx_number_output_exponent_auxiv:nnn { } {#1}{#2} } } }
-% `E3` (siunitx.sty:2765): its sign and digits are one number
+% `E3` (siunitx.sty:2809): its sign and digits are one number
 \cs_set:Npn \__siunitx_number_output_exponent_auxiii:nnnnn #1#2#3#4#5
   {
     \exp_not:V \l__siunitx_number_output_exp_marker_tl
@@ -76,7 +76,7 @@ pub(super) const NUMBERS: &str = r#"\ExplSyntaxOn
   {
     \str_if_eq:nnTF {#1} { S }
       {
-        \bool_lazy_or:nnTF { \str_if_eq_p:Vn \l__siunitx_number_uncert_mode_tl { separate } } { ! \tl_if_blank_p:n
+        \bool_lazy_or:nnTF { \str_if_eq_p:ee { \l__siunitx_number_uncert_mode_str } { separate } } { ! \tl_if_blank_p:n
             {#5} }
           {
             \bool_lazy_and:nnTF { \tl_if_blank_p:n {#7} } { \bool_lazy_or_p:nn { \l_lxs_bracket_bool } {

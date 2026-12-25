@@ -1,0 +1,17 @@
+% witness: none (synthetic); siunitx 3.5.0 took the name \duration, as 3.0.0 took \qty; before 3.5 the \qty line alone tests
+% oracle: pdflatex prints "own 5, mine a 6, mine b 7 and 2 h"; a release that has the name reports `Command '\duration' already
+%   defined`, the one the paper was written for (siunitx 3.4, or 2 for \qty) does not
+% engines: pdflatex
+% expect: the document's own \duration and \qty, defined before siunitx is loaded, stay the document's, with their code
+% requires: siunitx.sty+layer
+% row: errors 0
+% row: has `own 5`
+% row: has `mine a 6`
+% row: has `mine b 7`
+\documentclass{article}
+\newcommand\duration[1]{own #1}
+\NewDocumentCommand\qty{O{a}m}{mine #1 #2}
+\usepackage{siunitx}
+\begin{document}
+\duration{5}, \qty{6}, \qty[b]{7} and \SI{2}{\hour}
+\end{document}

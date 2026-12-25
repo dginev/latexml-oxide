@@ -10,7 +10,9 @@ use latexml_core::util::pathname;
 /// or `{packages => …, texlive_min => N, env => VAR}`), plus programs on `PATH` (a Rust addition: `jing`).
 #[derive(Debug, Clone, Copy, Default)]
 pub struct Requirements<'a> {
-  /// Files found through the engine's own kpathsea lookup, else a find from the working directory.
+  /// Files found through the engine's own kpathsea lookup, else a find from the working directory. `siunitx.sty+layer`:
+  /// a release our layer over it can be laid on ([`layer_missing`]); `siunitx.sty:\duration`: one whose text holds that
+  /// (`siunitx.sty:!\duration`: does not).
   pub packages:       &'a [&'a str],
   /// Programs found on `PATH`.
   pub programs:       &'a [&'a str],
@@ -70,8 +72,34 @@ impl<'a> Requirements<'a> {
   /// Why `test` cannot run here, in Perl's words; `None` when every requirement is met. Perl's order: the packages,
   /// (the programs,) then `texlive_min`, then `env`.
   pub fn unmet(&self, test: &str) -> Option<String> {
-    if let Some(file) = self.packages.iter().find(|file| !file_available(file)) {
-      return Some(format!("Missing requirement {file} for {test}"));
+    for file in self.packages {
+      if let Some((name, code)) = file.split_once(':') {
+        let (code, wanted) = code
+          .strip_prefix('!')
+          .map_or((code, true), |code| (code, false));
+        assert!(!code.is_empty(), "`{file}` names no code");
+        let Some(text) = super::kpse_text(name) else {
+          return Some(format!("Missing requirement {name} for {test}"));
+        };
+        if text.contains(code) != wanted {
+          let has = if wanted { "lacks" } else { "has" };
+          return Some(format!("The installed {name} {has} {code}, for {test}"));
+        }
+        continue;
+      }
+      let name = file.strip_suffix(LAYER).unwrap_or(file);
+      assert!(
+        !name.contains('+'),
+        "`{file}` is no requirement: a file, or a file with {LAYER}"
+      );
+      if !file_available(name) {
+        return Some(format!("Missing requirement {name} for {test}"));
+      }
+      if name != *file
+        && let Some(why) = layer_missing(name)
+      {
+        return Some(format!("No layer over {name} for {test}: {why}"));
+      }
     }
     if let Some(program) = self
       .programs
@@ -216,6 +244,17 @@ pub mod loads {
   pub const NEWTXSF: &[&str] = &["newtxsf.sty"];
   /// feynmf and feynmp (Debian's separate `feynmf` package).
   pub const FEYNMF: &[&str] = &["feynmf.sty", "feynmp.sty"];
+}
+
+/// `% requires: siunitx.sty+layer`: the package, and our layer over its own code.
+const LAYER: &str = "+layer";
+
+/// What keeps our layer off the installed release of `package`, naming what the layer uses and it lacks.
+fn layer_missing(package: &str) -> Option<String> {
+  match package {
+    "siunitx.sty" => latexml_package::package::siunitx_sty::missing_in_the_tree(),
+    _ => panic!("no layer of ours stands over {package}"),
+  }
 }
 
 /// Perl's `pathname_kpsewhich($reqmt) || pathname_find($reqmt)`, through the lookup the conversion itself uses.

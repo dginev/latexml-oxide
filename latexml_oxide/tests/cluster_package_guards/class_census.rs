@@ -586,6 +586,12 @@ fn siunitx_v3_keys() {
     return;
   }
   let tex = include_str!("../../../tools/perfect_kernel/repros/macro-state/siunitx_v3_keys.tex");
+  // before 3.3.23 the zeros of a number with an uncertainty go too, as pdflatex prints
+  let dropped = if super::perfect_kernel_batchsiuraw::siunitx_release() < vec![3, 3, 23] {
+    "12(4)"
+  } else {
+    "12.0(4)"
+  };
   let (stderr, xml) = convert_with(tex, None);
   assert_eq!(error_count(&stderr), 0, "{stderr}");
   assert_eq!(warning_count(&stderr), 0, "{stderr}");
@@ -607,7 +613,7 @@ fn siunitx_v3_keys() {
       "5.00",
       r"1.00\times{10}^{3}",
       r"12.3\pm 0.4",
-      "12.0(4)",
+      dropped,
       "5",
       "{10}^{3}",
       "12.3(4)",

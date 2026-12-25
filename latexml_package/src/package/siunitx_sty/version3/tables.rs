@@ -1,5 +1,5 @@
 //! S columns: the cell as Perl's reader takes it (`read_si_cell`), its number split, rounded and printed by siunitx, with
-//! none of its boxes, which align what a browser aligns (siunitx.sty:5665-6330).
+//! none of its boxes, which align what a browser aligns (siunitx.sty:5324-6190).
 
 pub(super) const TABLES: &str = r#"\ExplSyntaxOn
 \cs_set_protected:cpn { lx@six@column@keys } #1
@@ -46,7 +46,7 @@ pub(super) const TABLES: &str = r#"\ExplSyntaxOn
       }
       { \lxs_direct:n {#1} }
   }
-% `parse-numbers = false`: the cell is a formula, a braced one text (siunitx.sty:6070-6085)
+% `parse-numbers = false`: the cell is a formula, a braced one text (siunitx.sty:5721-5736)
 \cs_new_protected:Npn \lxs_direct:n #1
   {
     \lxs_trim:nN {#1} \l__siunitx_table_tmp_tl
@@ -61,7 +61,7 @@ pub(super) const TABLES: &str = r#"\ExplSyntaxOn
     \tl_trim_spaces:N #2
   }
 \prg_generate_conditional_variant:Nnn \tl_if_head_is_group:n { V } { TF }
-% \tablenum (siunitx.sty:9303): its argument is expanded, as a cell a macro collects is
+% \tablenum (siunitx.sty:9838): its argument is expanded, as a cell a macro collects is
 \cs_set_protected:Npn \siunitx_cell_begin:w #1 \siunitx_cell_end:
   {
     \protected@edef \l__siunitx_table_tmp_tl {#1}
@@ -71,7 +71,7 @@ pub(super) const TABLES: &str = r#"\ExplSyntaxOn
 \cs_generate_variant:Nn \lxs_trim:nN { V }
 \tl_new:N \l_lxs_cell_tl
 \bool_new:N \l_lxs_words_bool
-% what stands before the number and has no width acts before it is read (`\sisetup{\dots} 1.5`, siunitx.sty:6251; 1811.12113);
+% what stands before the number and has no width acts before it is read (`\sisetup{\dots} 1.5`, siunitx.sty:5902; 1811.12113);
 % words whose letters look like a number (`\scriptsize (FPR at 5)`, `\bfseries Buffer`, 2010.09470) are text in one piece
 \cs_set_protected:Npn \__siunitx_table_print:nnn #1#2#3
   {
@@ -109,7 +109,7 @@ pub(super) const TABLES: &str = r#"\ExplSyntaxOn
       }
   }
 \clist_map_inline:nn { center , left , right , none } { \cs_set_eq:cN { __siunitx_table_align_ #1 :n } \use:n }
-% the column letters are siunitx's at \begin{document} (siunitx.sty:9364-9373), and before it where no other has them
+% the column letters are siunitx's at \begin{document} (siunitx.sty:9908-9918), and before it where no other has them
 % (LaTeX's warning: expl3's own only reaches the terminal)
 \cs_set_protected:Npn \__siunitx_declare_column:Nnn #1#2#3
   {

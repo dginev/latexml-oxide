@@ -6,11 +6,10 @@
 % engines: rust MAIN1556: 1 error each for `\num` but `1.5x`, none for the cell; SIURAWr0: none for `x`, `1.5x`, `2x`, 2 for `N/A`, `y;1`, `q`;
 %   SIURAWr1: "5" before `\val`, none for `1.5e{}`, 1 for `\nothing`
 % status:  GREEN (SIURAW)
-% requires: siunitx.sty texlive>=2024
-% row:     errors 16
+% requires: siunitx.sty+layer
+% row:     errors 15
 % row:     warnings 0
 % row:     has `tex="1,234.5"`
-% row:     has `tex="1.5(12.3)"`
 % row:     has `tex="1.2.3"`
 % row:     has `tex="x"`
 % row:     has `tex="1.5x"`
@@ -30,7 +29,7 @@
 \usepackage{siunitx}
 \newcommand\val{{0.7}}\newcommand\nothing{}
 \begin{document}
-A \num{1,234.5} B \num{1.5(12.3)}
+A \num{1,234.5}
 \begin{tabular}{S} 1.5 \\ 1.2.3 \\ \end{tabular}
 C \num{x} D \num{1.5x} E \SI{x}{\metre} F \SI{2x}{\metre} G \num{{0.5}} H \num{N/A} I \numlist{y;1} J \qtyrange{q}{2}{\metre}
 K \num{1{23}} L \num{\val} M \num{1.5{e-3}} N \num{1.5 \pm {0.3}} O \num{1{32}} P \num{1.5e{}} Q \num{\nothing}

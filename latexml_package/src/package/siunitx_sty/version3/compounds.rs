@@ -1,8 +1,8 @@
 //! Lists, ranges and products: one formula whose content is `list`, `range` or a product of the items.
 
-/// `\__siunitx_list_aux:` (siunitx.sty:4743), `\__siunitx_product_aux:` (:4805), `\__siunitx_range_aux:` (:4866) tell the
-/// kind; `\__siunitx_compound_format_aux:nnn` (:4356) and `…_parsed_aux:n` (:4418) format the items,
-/// `…_print:N` (:4572) and `…_quantity_auxii:nn` (:4541) print them.
+/// `\__siunitx_list_aux:` (siunitx.sty:4372), `\__siunitx_product_aux:` (:4434), `\__siunitx_range_aux:` (:4495) tell the
+/// kind; `\__siunitx_compound_format_aux:nnn` (:3985) and `…_parsed_aux:n` (:4047) format the items,
+/// `…_print:N` (:4201) and `…_quantity_auxii:nn` (:4170) print them.
 pub(super) const COMPOUNDS: &str = r#"\ExplSyntaxOn
 \tl_new:N \l_lxs_kind_tl
 \cs_new_eq:NN \lxs_list_aux: \__siunitx_list_aux: \cs_set_protected:Npn \__siunitx_list_aux: { \lxs_list_aux:
@@ -11,7 +11,7 @@ pub(super) const COMPOUNDS: &str = r#"\ExplSyntaxOn
     \tl_set:Nn \l_lxs_kind_tl { range } }
 \cs_new_eq:NN \lxs_product_aux: \__siunitx_product_aux: \cs_set_protected:Npn \__siunitx_product_aux: {
     \lxs_product_aux: \tl_set:Nn \l_lxs_kind_tl { product } }
-% brackets round `1.2 \pm 0.1` only where the item has its own unit (siunitx.sty:4693)
+% brackets round `1.2 \pm 0.1` only where the item has its own unit (siunitx.sty:4322)
 \bool_new:N \l_lxs_item_bool
 \cs_new_protected:Npn \lxs_item:
   { \bool_set_true:N \l_lxs_item_bool \bool_set:Nn \l_lxs_bracket_bool { \l__siunitx_compound_unit_bool && \l__siunitx_compound_unit_repeat_bool } }
@@ -79,7 +79,7 @@ pub(super) const COMPOUNDS: &str = r#"\ExplSyntaxOn
       { \exp_args:NVV \lxs_list:nn \l_lxs_kind_tl \l_lxs_n_tl }
   }
 \cs_generate_variant:Nn \lxs_times:n { V }
-% `product-mode = phrase`: "5 by 100" (siunitx.sty:4805)
+% `product-mode = phrase`: "5 by 100" (siunitx.sty:4434)
 \cs_new_protected:Npn \lxs_product_sign:
   {
     \bool_if:NTF \l__siunitx_product_phrase_bool
@@ -118,7 +118,7 @@ pub(super) const COMPOUNDS: &str = r#"\ExplSyntaxOn
   }
 \cs_new_protected:Npn \lxs_sep:n #1
   { \lx@wrap [ role=PUNCT ] { \bool_if:NTF \l__siunitx_compound_separator_text_bool { \lxs_text:n {#1} } {#1} } }
-% ` to ` is one text (siunitx.sty:5066 has `\text { \GetTranslation … }` between spaces)
+% ` to ` is one text (siunitx.sty:4637 has `\text { \GetTranslation … }` between spaces)
 \cs_new_protected:Npn \lxs_text:n #1
   {
     \tl_set:Nn \l_lxs_n_tl {#1}
@@ -126,7 +126,7 @@ pub(super) const COMPOUNDS: &str = r#"\ExplSyntaxOn
     \exp_args:NV \text \l_lxs_n_tl
   }
 \cs_generate_variant:Nn \lxs_sep:n { V }
-% `range-open-phrase = {from }`, set as text (siunitx.sty:4670); the default asks for a translation
+% `range-open-phrase = {from }`, set as text (siunitx.sty:4299); the default asks for a translation
 \cs_set_protected:Npn \__siunitx_compound_print_boundary:n #1
   {
     \bool_if:NTF \l__siunitx_compound_boundary_text_bool

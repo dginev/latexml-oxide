@@ -1,5 +1,6 @@
 //! siunitx version 3: the TeX tree's `siunitx.sty` parses, rounds and prints; its parsed number and unit, token lists of
-//! known shape, are written as our `XMDual`s beside its ink. Each hook names its siunitx.sty line (TeX Live 2025, 3.4.14).
+//! known shape, are written as our `XMDual`s beside its ink. The hooks are read against siunitx 3.6.8 ([`READ_AGAINST`]), whose
+//! siunitx.sty lines they name; `release_3_4` and `release_3_3` give an older one its names.
 use std::sync::LazyLock;
 
 use latexml_core::binding::own_file::tree_text;
@@ -15,11 +16,13 @@ mod angles;
 mod complex;
 mod compounds;
 mod duals;
+mod durations;
 mod input;
 mod numbers;
 mod printing;
 mod quantities;
 mod release_3_3;
+mod release_3_4;
 mod tables;
 mod units;
 
@@ -36,9 +39,32 @@ const HOOKS: [&str; 9] = [
   input::INPUT,
 ];
 
-/// What keeps the hooks off the TeX tree's siunitx: a name of its own that they use and it does not define, their
-/// arity in it. A release before 3.3 (TeX Live 2022 and 2023) lacks some.
-pub(super) fn missing_in_the_tree() -> Option<String> {
+/// The siunitx release the hooks were last read against, function by function.
+pub const READ_AGAINST: &str = "3.6.8";
+
+/// What an older release has under another name: that name, today's, and the code that gives the release today's. It
+/// is run where the first is defined and the second is not.
+type Renamed = (&'static str, &'static str, &'static str);
+
+/// The older releases' names, the oldest release first.
+fn renamed() -> impl Iterator<Item = Renamed> {
+  release_3_3::RELEASE_3_3
+    .into_iter()
+    .chain(release_3_4::RELEASE_3_4)
+}
+
+/// What only releases since 3.5.0 have: its own function, and the hooks over it.
+const DURATIONS: (&str, &str) = (r"\siunitx_duration:nnn", durations::DURATIONS);
+
+/// The functions the hooks reach by `\use:c`, whose names a key completes (`prefix-mode`): the part they share.
+const NAMED_BY_A_KEY: [&str; 2] = [
+  "__siunitx_quantity_parsed_",
+  "__siunitx_complex_format_polar_",
+];
+
+/// What keeps the hooks off the TeX tree's siunitx: a name of its own that they use and it does not have, their
+/// arity in it. A release before 3.3 (TeX Live 2022 and 2023) lacks some; a new one may.
+pub fn missing_in_the_tree() -> Option<String> {
   match tree_text("siunitx.sty") {
     Some(text) => missing_in(&text),
     None => Some("there is no siunitx.sty".to_string()),
@@ -46,12 +72,21 @@ pub(super) fn missing_in_the_tree() -> Option<String> {
 }
 
 fn missing_in(text: &str) -> Option<String> {
-  let defined: FxHashSet<(&str, &str)> = own_names(text)
-    .chain(own_names(release_3_3::RELEASE_3_3))
+  let mut defined: FxHashSet<(&str, &str)> = own_names(text).collect();
+  let has = |name: &str| own_names(name).all(|name| defined.contains(&name));
+  let given: Vec<&str> = renamed()
+    .filter(|(old, new, _)| has(old) && !has(new))
+    .map(|(_, _, code)| code)
     .collect();
+  let durations = has(DURATIONS.0);
+  if let Some(name) = NAMED_BY_A_KEY.iter().find(|name| !text.contains(*name)) {
+    return Some(s!("its siunitx.sty has no \\{name}<mode>:n"));
+  }
+  defined.extend(given.into_iter().flat_map(own_names));
   HOOKS
     .iter()
     .chain([&tables::TABLES])
+    .chain(durations.then_some(&DURATIONS.1))
     .flat_map(|hook| own_names(hook))
     .find(|name| !defined.contains(name))
     .map(|(stem, signature)| {
@@ -120,12 +155,19 @@ LoadDefinitions!({
     };
     Ok(Tokens!(T_CS!(way)))
   });
-  raw_tex(release_3_3::RELEASE_3_3)?;
+  for (old, new, code) in renamed() {
+    if has_meaning(&T_CS!(old)) && !has_meaning(&T_CS!(new)) {
+      raw_tex(code)?;
+    }
+  }
   for hook in HOOKS {
     raw_tex(hook)?;
   }
+  if has_meaning(&T_CS!(DURATIONS.0)) {
+    raw_tex(DURATIONS.1)?;
+  }
 
-  // Inside a unit each unit command is its reading (siunitx.sty:6771, `\l_siunitx_unit_symbolic_seq`), those of
+  // Inside a unit each unit command is its reading (siunitx.sty:6434, `\l_siunitx_unit_symbolic_seq`), those of
   // siunitx-version-1.cfg too where the unit names one (`\micron`, `\arcsec`: 2412.06573, 2302.00450).
   DefPrimitive!("\\lx@six@activate@units{}", sub[(unit)] {
     if names_an_old_unit(&unit, 8)? {
@@ -196,9 +238,10 @@ LoadDefinitions!({
   assign_catcode('~', Catcode::ACTIVE, Some(Scope::Global));
 });
 
-/// siunitx's commands that begin with `\mode_leave_vertical:` (siunitx.sty:9165-9562).
-const USER_COMMANDS: [&str; 15] = [
+/// siunitx's commands that begin with `\mode_leave_vertical:` (siunitx.sty:9692-10262).
+const USER_COMMANDS: [&str; 16] = [
   "qty",
+  "duration",
   "ang",
   "unit",
   "qtylist",
@@ -243,7 +286,7 @@ fn leads_to(text: &Tokens, unit: &Token, seen: &mut FxHashSet<Token>) -> Result<
     if token.get_catcode() != Catcode::CS {
       continue;
     }
-    // (siunitx.sty:6641, 6671: a reading tells the parser its own name)
+    // (siunitx.sty:6304, 6332: a reading tells the parser its own name)
     if token.with_str(|name| name.starts_with("\\__siunitx_unit_parse_")) {
       names.next();
     } else if token == unit {

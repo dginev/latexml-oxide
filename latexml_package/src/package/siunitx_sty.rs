@@ -7,6 +7,7 @@ mod version2;
 mod version3;
 
 pub use version2::reset_conversion_caches;
+pub use version3::{READ_AGAINST, missing_in_the_tree};
 
 LoadDefinitions!({
   // siunitx.sty:9115 reads its options with `\ProcessKeyOptions`, which marks them processed: `\@curroptions` stays as it was.
@@ -17,7 +18,7 @@ LoadDefinitions!({
   } else if lookup_bool("lx@six@no@command@create") {
     Some("SIunits is loaded".to_string())
   } else {
-    version3::missing_in_the_tree()
+    missing_in_the_tree()
   };
   if let Some(why) = why {
     Info!(

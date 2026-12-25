@@ -1,16 +1,33 @@
 //! SIURAW: siunitx version 3's own package under our semantic layer. Its rows are the `package-bindings/siunitx_*`
 //! repros (guard_rows.rs); here the MathML that the readings give.
-use latexml::util::test::Requirements;
+use latexml::util::test::{check_requirements, kpse_text};
+use latexml_package::package::siunitx_sty::{READ_AGAINST, missing_in_the_tree};
 use regex::Regex;
 
 use super::perfect_kernel_batchphantom::cmml_html_of;
 
-/// Whether the host's siunitx is read itself (version3.rs): an older one keeps the binding of version 2, whose formulas
-/// of a number or a unit differ.
-pub(super) fn siunitx_is_read_itself() -> bool {
-  Requirements::packages(&["siunitx.sty"])
-    .texlive_min(2024)
-    .met()
+/// Whether the host's siunitx is read itself (version3.rs): one our layer cannot be laid on keeps the binding of version
+/// 2, whose formulas of a number or a unit differ.
+pub(super) fn siunitx_is_read_itself() -> bool { check_requirements(&["siunitx.sty+layer"]) }
+
+/// `3.6.8` as a value to compare.
+fn release(number: &str) -> Vec<u32> {
+  number
+    .split('.')
+    .map(|part| part.parse().unwrap())
+    .collect()
+}
+
+/// The installed siunitx's release: where TeX prints something else by release, a guard states both.
+pub(super) fn siunitx_release() -> Vec<u32> {
+  let provides =
+    Regex::new(r"\\ProvidesExplPackage\s*\{siunitx\}\s*\{[^}]*\}\s*\{([\d.]+)\}").unwrap();
+  let text = kpse_text("siunitx.sty").unwrap();
+  release(
+    &provides
+      .captures(&text)
+      .expect("siunitx.sty names its release")[1],
+  )
 }
 
 /// Every formula of the readings repro, presentation and content MathML: units with their names, numbers, exponents,
@@ -54,4 +71,26 @@ fn siunitx_v3_readings_have_their_mathml() {
   .collect();
   assert_eq!(expected.len(), 37);
   assert_eq!(found, expected);
+}
+
+/// The one place that speaks of a siunitx newer than the hooks: red when the layer no longer lies on it (every other
+/// siunitx guard is then skipped, with the same name), a note when it does.
+#[test]
+fn the_installed_siunitx_is_known_to_the_layer() {
+  if !check_requirements(&["siunitx.sty"]) {
+    return;
+  }
+  let installed = siunitx_release();
+  if installed <= release(READ_AGAINST) {
+    return;
+  }
+  let installed: Vec<String> = installed.iter().map(u32::to_string).collect();
+  let newer = format!(
+    "siunitx {} is newer than {READ_AGAINST}, the release siunitx_sty/version3/ was last read against",
+    installed.join(".")
+  );
+  if let Some(why) = missing_in_the_tree() {
+    panic!("{newer}: {why}; documents get version 2's binding until the hooks are read again");
+  }
+  eprintln!("{newer}; the layer still lies on it");
 }

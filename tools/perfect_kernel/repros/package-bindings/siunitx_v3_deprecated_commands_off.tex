@@ -1,0 +1,16 @@
+% mechanism: `disable-deprecated-commands` (siunitx 3.5.0) leaves `\SI` to the document; `\qty` is siunitx's
+% witness: synthetic
+% oracle:  pdflatex, siunitx 3.6.8, 0 errors: own 5 m
+% engines: rust MAIN1586, siunitx 3.6.8 (version 2 binding): 1 Warning, the document's `\SI` is siunitx's
+% status:  GREEN (SIU36)
+% requires: siunitx.sty+layer siunitx.sty:disable-deprecated-commands
+% row:     errors 0
+% row:     warnings 0
+% row:     has `own `
+% row:     has `text="5 * meter"`
+\documentclass{article}
+\usepackage[disable-deprecated-commands]{siunitx}
+\newcommand\SI[2]{own #1}
+\begin{document}
+\SI{5}{\metre} \qty{5}{\metre}
+\end{document}
