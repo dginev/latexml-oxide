@@ -1,0 +1,16 @@
+% expect:  as theorem_named_by_a_macro_counts; the common "restate" template names the theorem by a macro: its heading is lost silently
+% witness:  2604.21792 (header_labeling.tex:93-106; "Theorem 1.1." missing at the restated theorem)
+% oracle:   pdflatex 0 `!`: "Theorem 1. A.", "Theorem 1. Again."
+% engines:  rust MAIN1517 0 errors, title "."
+% status:  RED (MAIN1579) -> GREEN (LABELWHERE)
+% row:      errors 0
+% row:      has `Theorem <ref labelref="LABEL:main"/>`
+\documentclass{article}
+\usepackage{amsthm}
+\newcommand{\fakeenv}{}
+\newenvironment{restate}[2]{\renewcommand{\fakeenv}{#2}\theoremstyle{plain}\newtheorem*{\fakeenv}{#1~\ref{#2}}\begin{\fakeenv}}{\end{\fakeenv}}
+\newtheorem{thm}{Theorem}
+\begin{document}
+\begin{thm}\label{main}A.\end{thm}
+\begin{restate}{Theorem}{main}Again.\end{restate}
+\end{document}

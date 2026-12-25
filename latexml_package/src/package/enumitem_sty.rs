@@ -122,6 +122,9 @@ fn begin_enum_itemize(
     opts.setup = Some(Tokens::new(setup));
   }
   let mut props = begin_itemize(itype, Some(counter_str), opts)?;
+  if !enumerate_type {
+    list_numbers_no_items();
+  }
   // label / label* — Perl L94-101. Defined AFTER `begin_itemize`, which aliases an itemize's
   // `\label<usecounter>` to `\labelitem<depth>`: the list's own label wins, as enumitem's
   // `\@itemlabel` does over `\labelitem<depth>` (enumitem.sty:519-521). Repro:

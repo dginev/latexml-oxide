@@ -1,0 +1,17 @@
+% expect:  as theorem_named_by_a_macro_counts; the name in full expansion (`\zap@space`), as two papers write it
+% witness:  1504.03674 (13 Errors), 1605.09748 (8)
+% oracle:   pdflatex 0 `!`: "main theorem 1."
+% status:  RED (MAIN1579) -> GREEN (LABELWHERE)
+% row:      errors 0
+% row:      has `<tag>main theorem 1</tag>`
+% row:      has `class="ltx_theorem_maintheorem"`
+\documentclass{amsart}
+\usepackage{aliascnt}
+\makeatletter
+\newcommand*{\definetheorem}[3][equation]{\newaliascnt{#2}{#1}\newtheorem{#2}[#2]{#3}\aliascntresetthe{#2}}
+\newcommand*{\definetheoremsame}[2][equation]{\definetheorem[#1]{\zap@space#2 \@empty}{#2}}
+\makeatother
+\definetheoremsame{main theorem}
+\begin{document}
+\begin{maintheorem}\label{a}Body.\end{maintheorem}
+\end{document}

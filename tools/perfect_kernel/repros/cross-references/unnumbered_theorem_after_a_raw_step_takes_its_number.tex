@@ -1,0 +1,22 @@
+% witness: shape of: 1405.4426, 0906.5193
+% oracle:  pdflatex (TL 2025) 0 `!`; "See 1.1, 1.2."
+% engines: rust MAIN1468 = 0 errors, "See 1.1, Notation"
+% expect:  0 errors; an unnumbered theorem's label after a numbered run-in paragraph prints that step's 1.2; climbing would print 1
+% status:  RED (MAIN1579) -> GREEN (LABELWHERE)
+% row:     errors 0
+% row:     warnings 0
+% row:     count 1 `<tag role="refnum">1.1</tag>`
+% row:     count 1 `<tag role="refnum">1.2</tag>`
+% row:     has `LABEL:n" xml:id="Thmnotax1"`
+\documentclass{amsart}
+\numberwithin{equation}{section}
+\newtheorem{thm}[equation]{Theorem}
+\newtheorem*{nota}{Notation}
+\newcommand\para[1]{\refstepcounter{equation}\medskip\noindent\textbf{\theequation. #1.}}
+\begin{document}
+\section{One}
+\begin{thm}\label{t}x\end{thm}
+\para{Run}\label{p} Body.
+\begin{nota}\label{n}x\end{nota}
+See \ref{t}, \ref{n}.
+\end{document}

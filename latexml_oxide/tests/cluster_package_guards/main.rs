@@ -772,6 +772,8 @@ mod perfect_kernel_batchkb2;
 mod perfect_kernel_batchkey1;
 /// KLUDGE1101: a failed alignment cell or wrapped formula gets Perl's fallback layout (`parse_kludge`; issue 1101).
 mod perfect_kernel_batchkludge1101;
+/// LABELWHERE: a reference to an unnumbered theorem prints its section's number (OD #813).
+mod perfect_kernel_batchlabelwhere;
 /// LASTBOX: a box 0pt wide never breaks its line in the HTML page (easybmat's dotted lines).
 mod perfect_kernel_batchlastboxr;
 /// LEQNOCELL: an untagged row of a leqno equation table keeps an empty left tag cell (ar5iv issue 227).

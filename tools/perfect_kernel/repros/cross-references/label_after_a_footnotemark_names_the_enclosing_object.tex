@@ -1,0 +1,25 @@
+% witness: 2404.10624
+% oracle:  pdflatex (TL 2025) 0 `!`; "See 2, 2, 2, 2.1, 1."
+% engines: rust MAIN1453 = 0 errors, "See 1, 2, 2, 3, 1"; Perl = 0 errors, "1, 2, 2, 3, 4"
+% expect:  0 errors; a, b, c on section 2, d on subsection 2.1, e on the figure
+% status:  RED (MAIN1579) -> GREEN (LABELWHERE)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `labels="LABEL:a LABEL:b LABEL:c" xml:id="S2"> <tags> <tag>2</tag> <tag role="refnum">2</tag>`
+% row:     has `labels="LABEL:d" xml:id="S2.SS1"> <tags> <tag>2.1</tag> <tag role="refnum">2.1</tag>`
+% row:     has `labels="LABEL:e" xml:id="S2.F1"> <tags> <tag>Figure 1</tag> <tag role="refnum">1</tag>`
+\documentclass{article}
+\begin{document}
+\section{One}
+\section{Two}
+Words\footnotemark.\label{a}
+\footnotetext{Note.}
+
+Words\marginpar{Aside.}.\label{b}
+
+Words\footnotemark\footnotetext{Note.}, more.\label{c}
+\subsection{Sub}
+\begin{quote}Quoted\footnote{Note.}.\label{d}\end{quote}
+\begin{figure}x\caption{Cap\protect\footnotemark}\label{e}\end{figure}
+See \ref{a}, \ref{b}, \ref{c}, \ref{d}, \ref{e}.
+\end{document}

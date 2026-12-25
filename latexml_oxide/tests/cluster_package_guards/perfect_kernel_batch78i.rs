@@ -448,7 +448,8 @@ fn restatable_star_takes_the_last_number() {
 
 /// LaTeXML's own macros test with the kernel's `\lx@ifdefined` (etex.rs), so a document's `\ifdefined` of another
 /// shape does not read them: amams.sty:1099 `\def\ifdefined#1#2#3{…}` made the footnote's typerefname test
-/// (`\lx@latin@name`) read `\latinencoding` as its argument. pdflatex: "Text1 and no, no.", the note "1 A note.".
+/// (`\lx@latin@name`) read `\latinencoding` as its argument. pdflatex: "Text1 and no, no.", the note "1 A note.";
+/// the label after the note is not the note's (`\newlabel{x}{{}`).
 /// Red (78i r1): Error:undefined:\latinencoding, an extra `\else` and `\fi`, the ERROR in the typerefnum tag. Witness
 /// math0402285. Repro parameter-conditional/kernel_ifdefined_survives_a_document_redefinition.
 #[test]
@@ -462,7 +463,7 @@ fn kernel_ifdefined_survives_a_document_redefinition() {
     &xml,
     "p",
     &["xml:id=\"p1.1\""],
-    "<p xml:id=\"p1.1\">Text<note labels=\"LABEL:x\" mark=\"1\" role=\"footnote\" xml:id=\"footnote1\"><tags><tag>1\
+    "<p xml:id=\"p1.1\">Text<note mark=\"1\" role=\"footnote\" xml:id=\"footnote1\"><tags><tag>1\
      </tag><tag role=\"refnum\">1</tag><tag role=\"typerefnum\">footnote 1</tag></tags>A note.</note> and no, no.</p>",
   );
 }

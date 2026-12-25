@@ -16024,8 +16024,8 @@ prepare_latex_equation_counter`.
   `\the<counter>` carries them (with the step's serial). (2) It may stop at an `ltx:picture` (the box the step is made
   in), not at an object another raw step numbered (`_raw_refstep`); the schema gives `ltx:picture` `Labelled.attributes`
   and an optional leading `ltx:tags` (LaTeXML-picture.rnc/.rng, LaTeXML.model). (3) The object takes the step's tags when
-  it has no number and is not a unit numbered by its heading (an unnumbered `\section*` or theorem stays unnumbered); the
-  role-less display tag is dropped. (4) Under cleveref, tcolorbox's `label type` (`\label[<box>]`, :955-968, `crefname`
+  it has no number (a unit with a heading or an `\item`: the bullet LABELWHERE below); the role-less display tag is
+  dropped. (4) Under cleveref, tcolorbox's `label type` (`\label[<box>]`, :955-968, `crefname`
   :2270) gives the box the type's forms (cleveref_sty.rs `\lx@cleverref@labeltype`, numbering the box first). (5) The SVG
   post-processor keeps a labelled `picture`'s id, `labels` and `ltx:tags` around its SVG (svg.rs). (6) A listing's start
   forgets the step (`forget_raw_refstep` in `\@@listings@block`'s `before_digest`; lstmisc.sty:1228 `\lst@Init`, :1225);
@@ -16051,7 +16051,7 @@ prepare_latex_equation_counter`.
   an `{align*}` whose cell stepped (`\begin{align*} u&=v \refstepcounter{foo}\\ w&=x \end{align*} $$ a=b \label{d3} $$`:
   ours 7, pdflatex 42; leak2.tex d3); a label after an `\eqno` (`$$ \refstepcounter{foo} c=d \eqno(E) \label{x5}$$`: "(E)",
   pdflatex 43; eqno.tex x5); an object's own number wins (`\begin{equation} p=q \refstepcounter{foo}\label{e4}\end{equation}`
-  pdflatex 42; an `\item`; `\begin{align} a&=b \refstepcounter{foo}\text{\begin{minipage}{2cm}\label{y7}x\end{minipage}}
+  pdflatex 42; `\begin{align} a&=b \refstepcounter{foo}\text{\begin{minipage}{2cm}\label{y7}x\end{minipage}}
   \end{align}` pdflatex 48, ours 1; rev78g3 pb2.tex y7, cr.tex w2); a raw step in running text labels the section
   (`ltx:para` holds no `ltx:tags`); cleveref's `\label[]` in an `equation` gives "condition 1" where pdflatex prints `??`;
   a box whose listing numbers its lines keeps the label on the first line. A/B (sel78d's 150 `tcb_label_ref` papers + 100
@@ -16062,6 +16062,16 @@ prepare_latex_equation_counter`.
   picture_step_label_takes_the_step_number, tcb_theorem_cref_names_the_box_type, listing_label_names_no_step_before_it,
   amsmath_row_label_names_the_display_step, unnumbered_display_label_takes_the_step_number,
   picture_second_step_label_climbs, amsmath_saved_kernel_label_names_the_cell_step, math_box_label_climbs_to_the_display}`.
+- **What a raw step numbers, and what a label never names (LABELWHERE).** A step made right before a starred heading, or
+  right after it, numbers the unit: a hidden `refnum`, the heading prints none (2607.25933, 2605.02682, 2607.15091). An
+  item takes the last step made in it or in its brackets, once, whatever its list prints (2106.03239, 2105.02599); an
+  itemize's `\item` and a list's start step nothing, so the step before stays in force until the list ends
+  (math9607226; LaTeX's stays after it). An unnumbered
+  theorem's label is its section's number, in post too (scan.rs `tag:name`; 1304.7952), ntheorem's its own unprinted
+  one (0911.2023). A closed `ltx:note` takes a raw step's label and number only (2404.10624, 2209.03441), an open
+  float without an id its own type's step
+  only (1907.06904). `ltx:document` is never numbered. Code `document/step_number.rs`, `theorem_counter.rs`; rows
+  `cross-references/raw_step_*`, `*_theorem_*`, guard `perfect_kernel_batchlabelwhere`.
 - **A step a group undid** (ex-#856, 78p; KNOWN_PERL_ERRORS #1092). `\refstepcounter` sets `\@currentlabel` locally, so
   after an `equation`, theorem, caption or list closes it reverts. Every step records its serial in scope and as the
   latest made (global, `label_stepped_counter`); a label where they differ climbs from the current node, not its last

@@ -1,0 +1,25 @@
+% witness: 2404.10624
+% oracle:  pdflatex (TL 2025) 0 `!`; "See 2, 1, 2, 2, 6."
+% engines: rust MAIN1453 = 0 errors, "See 1, 2, 3, 2, 6"; Perl = 0 errors, "1, 2, 3, 5, 6"
+% expect:  0 errors; labels on section 2, theorem 1, item 2, theorem 2; the label inside a footnote stays on it (6)
+% status:  RED (MAIN1579) -> GREEN (LABELWHERE)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `labels="LABEL:a" xml:id="S2"> <tags> <tag>2</tag> <tag role="refnum">2</tag>`
+% row:     has `labels="LABEL:b" xml:id="Thmthm1"> <tags> <tag>Theorem 1</tag> <tag role="refnum">1</tag>`
+% row:     has `labels="LABEL:c" xml:id="S2.I1.i2"> <tags> <tag>2.</tag> <tag role="refnum">2</tag>`
+% row:     has `labels="LABEL:d" xml:id="Thmthm2"> <tags> <tag>Theorem 2</tag> <tag role="refnum">2</tag>`
+% row:     has `labels="LABEL:e" mark="6" role="footnote" xml:id="footnote6">`
+\documentclass{article}
+\usepackage{amsthm}
+\newtheorem{thm}{Theorem}
+\begin{document}
+\section{One}
+\section{Two}
+Words\footnote{Note.}.\label{a}
+\begin{thm}Holds\footnote{Because.}.\label{b}\end{thm}
+\begin{enumerate}\item First.\item Second\footnote{Why.}.\label{c}\end{enumerate}
+\begin{thm}Two notes\footnote{One.}\footnote{Two.}\label{d}\end{thm}
+Inside\footnote{Note.\label{e}}.
+See \ref{a}, \ref{b}, \ref{c}, \ref{d}, \ref{e}.
+\end{document}

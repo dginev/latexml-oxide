@@ -14721,6 +14721,9 @@ Minimal trigger: `\def\thmcnter{equation}` `\newtheorem{thm}[\thmcnter]{Theorem}
 `define_new_theorem` (latexml_engine/src/latex_constructs/mod.rs) expands the shared counter as `\csname` does
 (`gullet::expand_as_csname_text`); the trailing `[within]` was already digested, which expands a macro too. Guards
 `perfect_kernel_batch67s::{newtheorem_shared_counter_named_by_a_macro, newtheorem_counter_and_within_named_by_macros}`.
+The theorem's own name is taken literally too (`\newcommand\nm{lemma}\newtheorem{\nm}{Lemma}\begin{lemma}`: Perl errs
+`{lemma}` undefined; pdflatex "Lemma 1"; 1504.03674, 1605.09748, 2604.21792). Fixed in Rust: `theorem_counter.rs`
+`theorem_name`; rows `cross-references/theorem_named_by_a_macro_counts`, `theorem_name_through_zap_space`.
 
 ## 692. lscape, psfrag and showkeys load nothing: `\scalebox`, `\includegraphics`, `\definecolor` are undefined
 

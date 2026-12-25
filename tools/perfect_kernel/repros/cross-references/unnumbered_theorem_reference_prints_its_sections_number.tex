@@ -1,0 +1,19 @@
+% witness: 1304.7952 (`\newtheorem*{lem}{Lemma}`, "Lemma~\ref{lem1}": "Lemma Lemma", pdflatex "Lemma 2.2")
+% oracle:  pdflatex 0 `!`; "See 1; section 1; Section 1; section 1; theorem 1; supplement A."
+% engines: rust MAIN1579 = "See Lemma; Lemma Lemma; Lemma Lemma; section 1; Theorem 1; A. Proofs."
+% expect:  0 errors; a reference to a theorem that prints no number is its section's, `\cref` with the section's type; a
+%          stepped starred heading prints no number of its own ("Theorem": OD #418)
+% status:  RED (MAIN1579) -> GREEN (LABELWHERE), guard `perfect_kernel_batchlabelwhere` (HTML)
+\documentclass{article}
+\usepackage{amsthm,hyperref,cleveref}
+\newtheorem*{lem}{Lemma}
+\newtheorem{thm}{Theorem}
+\newcounter{supp}\renewcommand\thesupp{\Alph{supp}}
+\crefname{supp}{supplement}{supplements}
+\begin{document}
+\section{One}
+\begin{lem}\label{a}x\end{lem}
+\begin{thm}\label{b}x\end{thm}
+\refstepcounter{supp}\section*{\thesupp. Proofs}\label{c}
+See \ref{a}; \cref{a}; \Cref{a}; \autoref{a}; \cref{b}; \cref{c}.
+\end{document}

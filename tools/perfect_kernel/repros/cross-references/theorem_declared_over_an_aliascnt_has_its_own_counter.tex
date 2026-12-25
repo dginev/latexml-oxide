@@ -1,0 +1,29 @@
+% witness: 2410.06764
+% oracle:  pdflatex (TL 2025) 0 `!`; latex.ltx `\@xnthm` allocates a new `\c@rem` over the alias (:17176-17189); "See 2.1, 2.1, 1, 2.2, 2.2."
+% engines: rust MAIN1453 = 0 errors, "See 2.1, 2, 2, 2, 2.5"; Perl = 1 error (undefined:\newaliascnt), "2.1, 2.1, 1, 2.2, 2.2"
+% expect:  0 errors; Remark 2.1, 2.2, Corollary 1, Theorem 2.2, each theorem with an id and its label (today no id, the shared count 2.2 to 2.5, the labels on the section)
+% status:  RED (MAIN1579) -> GREEN (LABELWHERE)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `labels="LABEL:a" xml:id="S2.Thmthm1"> <tags> <tag>Theorem 2.1</tag> <tag role="refnum">2.1</tag>`
+% row:     has `labels="LABEL:b" xml:id="S2.Thmrem1"> <tags> <tag>Remark 2.1</tag> <tag role="refnum">2.1</tag>`
+% row:     has `labels="LABEL:c" xml:id="Thmcor1"> <tags> <tag>Corollary 1</tag> <tag role="refnum">1</tag>`
+% row:     has `labels="LABEL:d" xml:id="S2.Thmrem2"> <tags> <tag>Remark 2.2</tag> <tag role="refnum">2.2</tag>`
+% row:     has `labels="LABEL:e" xml:id="S2.Thmthm2"> <tags> <tag>Theorem 2.2</tag> <tag role="refnum">2.2</tag>`
+\documentclass{article}
+\usepackage{aliascnt}
+\newtheorem{thm}{Theorem}[section]
+\newaliascnt{rem}{thm}
+\newtheorem{rem}{Remark}[section]
+\newaliascnt{cor}{thm}
+\newtheorem{cor}{Corollary}
+\begin{document}
+\section{One}
+\section{Two}
+\begin{thm}\label{a}T.\end{thm}
+\begin{rem}\label{b}R.\end{rem}
+\begin{cor}\label{c}C.\end{cor}
+\begin{rem}\label{d}R.\end{rem}
+\begin{thm}\label{e}T.\end{thm}
+See \ref{a}, \ref{b}, \ref{c}, \ref{d}, \ref{e}.
+\end{document}

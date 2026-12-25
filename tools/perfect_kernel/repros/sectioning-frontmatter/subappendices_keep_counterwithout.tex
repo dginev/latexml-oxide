@@ -1,0 +1,20 @@
+% witness: 1612.03553 (93 labels)
+% oracle:  pdflatex (TL 2025) 0 `!`; section B prints 2
+% engines: rust MAIN1517 = 0 errors, section B prints 1
+% row:     errors 0
+% expect:  0 errors; the numbers above
+% status:  RED (MAIN1579) -> GREEN (LABELWHERE)
+% row:     has `>§2</tag>`
+% row:     has `<tag role="refnum">1.A</tag>`
+\documentclass{book}
+\usepackage{appendix}
+\counterwithout{section}{chapter}
+\begin{document}
+\chapter{One}
+\section{A}\label{a}
+\begin{subappendices}
+\section{Sub}\label{sub}
+\end{subappendices}
+\chapter{Two}
+\section{B}\label{b}
+\end{document}

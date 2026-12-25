@@ -1,0 +1,26 @@
+% expect:  `ref_step_item_counter` (counter/dialect.rs) notes a list's counter as the label in force when `\the<ctr>` prints; enumitem's
+%   binding makes the itemize's `label=` its `\the@itemi`, so an inner `\item[…]` takes the BULLET as its number. LaTeX: an itemize is
+%   `\@nmbrlistfalse` (latex.ltx \@item), never steps, and `\@currentlabel` stays the section's or the enclosing enumerate's.
+% witness:  2601.06173 2608.08101 2105.04240 (a drawn bullet: Fatal, see the drawn_bullet file)
+% oracle:   pdflatex 0 `!`: "See 1, 1 and (a)."
+% engines:  rust MAIN1517 0 errors, refs print the diamond and the dash; perl 0 errors, no refnum on these items
+% status:  RED (MAIN1579) -> GREEN (LABELWHERE)
+% row:      errors 0
+% row:      count 1 `<tag role="refnum">1</tag>`
+% row:      lacks `<item labels="LABEL:a" xml:id="S1.I1.i1.I1.ix1"> <tags> <tag>(i)</tag> <tag role="refnum"><Math`
+% row:      lacks `<tag>(iii)</tag> <tag role="refnum">–</tag>`
+\documentclass{article}
+\usepackage{enumitem}
+\begin{document}
+\section{One}
+\begin{itemize}[label=$\diamond$]
+\item Outer
+\begin{enumerate}\item[(i)]\label{a} A\end{enumerate}
+\begin{itemize}\item[(ii)]\label{b} B\end{itemize}
+\end{itemize}
+\begin{enumerate}[label=(\alph*)]
+\item Outer
+\begin{itemize}[label=--]\item D \item[(iii)]\label{c} C\end{itemize}
+\end{enumerate}
+See \ref{a}, \ref{b} and \ref{c}.
+\end{document}

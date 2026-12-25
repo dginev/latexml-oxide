@@ -1,0 +1,26 @@
+% witness: 2406.05221
+% oracle:  pdflatex (TL 2025) 0 `!`; as its `thm-restate` twin file; "See 1, 1, 2."
+% engines: rust MAIN1453 = 0 errors, "See 1, 2, 3"; Perl = 0 errors, "1, 1, 2"
+% expect:  0 errors; Lemma 1, 2 also where `autoref` alone (aliascnt) aliases `lemma`
+% status:  RED (MAIN1579) -> GREEN (LABELWHERE)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `labels="LABEL:b" xml:id="Thmlemma1"> <tags> <tag>Lemma 1</tag>`
+% row:     has `<tag role="refnum">1</tag> <tag role="typerefnum">Lemma 1</tag>`
+% row:     has `labels="LABEL:c" xml:id="Thmlemma2"> <tags> <tag>Lemma 2</tag>`
+% row:     has `<tag role="refnum">2</tag> <tag role="typerefnum">Lemma 2</tag>`
+\begin{filecontents*}[overwrite]{lipics-v2021.cls}
+\ProvidesClass{lipics-v2021}\DeclareOption*{}\ProcessOptions
+\LoadClass{article}\RequirePackage{amsthm}
+\end{filecontents*}
+\documentclass[cleveref,autoref,numberwithinsect]{lipics-v2021}
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}{Lemma}
+\begin{document}
+\section{One}
+\section{Two}
+\begin{theorem}\label{a}T.\end{theorem}
+\begin{lemma}\label{b}L.\end{lemma}
+\begin{lemma}\label{c}L.\end{lemma}
+See \ref{a}, \ref{b}, \ref{c}.
+\end{document}
