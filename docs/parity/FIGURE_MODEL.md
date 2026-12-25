@@ -74,6 +74,7 @@ Predictions:
 | 25 | Every box width goes through `--ltx-box-width`; one rule disables all (OXIDIZED_DESIGN_DIVERGENCES #1045) | 2026-11-14 |
 | 26 | A missing image keeps an aspect ratio: with no file and `height:auto` it would collapse to nothing | D-45 |
 | 27 | Wrap `{0pt}`, margin floats, beamer / standalone pages are rows, not this design. TeX's two-column geometry for everything else (QA14K3): the line registers are the page since TWOCOLPAGE (OD #1329; TeX's true sizes, no rescale; fractions unchanged), `{multicols}` and geometry's column follow (MULTICOLGEOM), the one-column declared pages after | D-46 B; 2026-11-15; DG 2026-12-18 |
+| 28 | A row ends before the piece that overflows only where TeX could end the line (a glue or a break between the two); pieces without a break between them stay on one row | OD #1562 |
 
 ### 1.2 Superseded
 

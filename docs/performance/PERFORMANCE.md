@@ -180,6 +180,16 @@ The canonical corpus phase bands (digest 19.7%, math_parse 19.2%, build 18.1%, x
 > unless the entry names an existing profile; keep static cost models separate
 > from measured percentages.
 
+### P0 — Reading package code raw (measured 2026-12-25, callgrind, base #1585)
+
+* **Current reality:** the real `geometry.sty` behind a thin layer costs about 44 M instructions over an empty article
+  (the binding 40 M, pdflatex 64 M); siunitx 1,692 M (pdflatex 855 M), tikz 793 M (854 M). READFAST (#1594) took the
+  first levers: a flat ASCII catcode table, the mouth's line start, the balanced-text loop; −1 to −8.9 % per document.
+* **Left, upper bounds for siunitx:** `\listadd`/`\listeadd` appended natively 144 M; hook registration done natively
+  223 M (the least certain); a stored image of the package's state 1,460 M (86 %), by 10,400 instructions per dump
+  record, but not byte-identical by construction (register numbers, options, packages loaded before): row SIXOPTIMISE.
+* A `.sty` beside the document costs about 12 M more than one in the TeX tree: it is pre-scanned as the paper's own.
+
 ### P1 — XMDual pruning: discarded serialization, then repeated global lookup
 
 * **Current reality:** the discarded `node_to_string(&dual)` in

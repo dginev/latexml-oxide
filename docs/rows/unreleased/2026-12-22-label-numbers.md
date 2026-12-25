@@ -16,7 +16,8 @@ v0.8.1:
   - LABELANCHOR — [kernel] after an author's own `\refstepcounter` in running text, a table cell, a formula or a float, or an
     author-set `\@currentlabel`, `\ref` prints the section's or the figure's number, without a message: 1,315 labels in 117
     of 313 papers compared with pdflatex (1805.08679 141 of 160 references, math9904034, 2309.03642, 2309.14859, ar5iv
-    424; LaTeXML issues 2112, 2282). Needs a number on `ltx:anchor` (schema), a ruling; after LABELWHERE; 5
+    424; LaTeXML issues 2112, 2282). DG 2026-12-25: v0.8.1. One serial for every step, id and object and one registry
+    from serial to element (no output change), then an `ltx:anchor` for a step without an object; 5
   - CAPSTEPTWICE — [kernel] a class whose `\caption` steps the counter itself counts twice (latex.ltx:17391-17400 steps
     in `\caption`, ours in `\@caption`): topcapt, 2203.10653, astro-ph0003435; 2
 
