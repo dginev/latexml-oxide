@@ -1,0 +1,32 @@
+% shape of: cs0506104 (numbered lines, stops that every line only passes), 1412.0193 (clrscode3e in a minipage), 1807.05460 (texts as wide as their stops)
+% oracle:  pdflatex 0 !; left edges in px: while 13, swap 41, deep 70, end 13 | set 41, first flush right, far 70 | y 133, last text 22
+% engines: rust TABSTOPS round 0 = 0 E, a stop's width on a `colspan` alone: a browser gives its column what a long last text leaves (swap 352, deep 352 in Chrome); perl a table without stops
+% expect:  0 errors; a first row states each column's width on a cell of its own (`visibility:collapse`: not drawn, not read out), no text cell states one
+% status:  RED (MAIN1595, TABSTOPSr0) -> GREEN (TABSTOPS)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<tr cssstyle="visibility:collapse"> <td class="ltx_nopad_l ltx_nopad_r" width="10.0pt"/> <td class="ltx_nopad_l ltx_nopad_r" width="21.1pt"/> <td class="ltx_nopad_l ltx_nopad_r" width="21.1pt"/> </tr> <tr> <td align="left" class="ltx_nopad_l">1</td> <td align="left" class="ltx_nopad_l ltx_nopad_r ltx_wrap" colspan="3">while `
+% row:     has `<tr> <td align="left" class="ltx_nopad_l" colspan="2">2</td> <td align="left" class="ltx_nopad_l ltx_nopad_r ltx_wrap" colspan="2">swap</td> </tr> <tr> <td align="left" class="ltx_nopad_l" colspan="3">3</td> <td align="left" class="ltx_nopad_l ltx_nopad_r ltx_wrap">deep</td> </tr>`
+% row:     has `<tr cssstyle="visibility:collapse"> <td class="ltx_nopad_l ltx_nopad_r" width="31.1pt"/> <td class="ltx_nopad_l ltx_nopad_r" width="21.1pt"/> </tr> <tr> <td align="left" class="ltx_nopad_l">10</td>`
+% row:     has `<tr cssstyle="visibility:collapse"> <td class="ltx_nopad_l ltx_nopad_r" width="16.7pt"/> <td class="ltx_nopad_l ltx_nopad_r" width="83.3pt"/> </tr> <tr> <td align="left" class="ltx_nopad_l" colspan="2">wwwwwwwwwwwwww</td>`
+% row:     count 8 ` width="`
+\documentclass{article}
+\begin{document}
+\begin{tabbing}
+99\=xxxx\=xxxx\=\kill
+1\>while $k<g$ and some rather long condition on the values of all the variables\\
+2\>\>swap\\
+3\>\>\>deep\\
+4\>end\\
+\end{tabbing}
+\begin{tabbing}
+99\=xxxx\=xxxx\=\kill
+10\>\>set\`first\\
+11\>\>\>far
+\end{tabbing}
+\begin{tabbing}
+mm\=nnnnnnnnnnnnnnn\=\kill
+wwwwwwwwwwwwww\>\>y\\
+no\>last text
+\end{tabbing}
+\end{document}

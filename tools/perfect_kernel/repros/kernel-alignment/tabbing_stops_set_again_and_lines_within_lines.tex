@@ -1,0 +1,45 @@
+% shape of: 1709.04811, 1807.05460, cmp-lg9407025 (a stop set again midway), 1605.02353 (`\+\+\kill`), 1507.07147 (a boxed minipage), 1512.00890 (a blank line)
+% oracle:  pdflatex 0 !; left edges in px: two 53, back 27, three 53, moved 27, under 68 | b 14, z 96, q 96 | in 42, in too 42, f 14, g 56 | x 26, bold 9, C and only flush right
+% engines: base rust=0 E, every column as wide as its widest text; `\<` and `` \` `` no-ops; perl the same
+% expect:  0 errors; each text at its stop; the inner tabbing keeps its own stops and margin; the blank line stays a row
+% status:  RED (MAIN1595) -> GREEN (TABSTOPS)
+% row:     errors 0
+% row:     has `<tr cssstyle="visibility:collapse"> <td class="ltx_nopad_l ltx_nopad_r" width="20.0pt"/> <td class="ltx_nopad_l ltx_nopad_r" width="20.0pt"/> <td class="ltx_nopad_l ltx_nopad_r" width="11.4pt"/> </tr> <tr> <td class="ltx_nopad_l ltx_nopad_r"/> <td class="ltx_nopad_l ltx_nopad_r"/> <td align="left" class="ltx_nopad_l ltx_nopad_r ltx_wrap" colspan="2">two</td> </tr> <tr> <td class="ltx_nopad_l ltx_nopad_r"/> <td align="left" class="ltx_nopad_l ltx_nopad_r ltx_wrap" colspan="3">back</td> </tr>`
+% row:     has `<td class="ltx_nopad_l ltx_nopad_r" colspan="2"/> <td align="left" class="ltx_nopad_l ltx_nopad_r ltx_wrap">under</td> </tr> <tr> <td class="ltx_nopad_l ltx_nopad_r ltx_wrap" colspan="4"/> </tr> <tr> <td align="left" class="ltx_nopad_l ltx_nopad_r ltx_wrap" colspan="4">last</td> </tr>`
+% row:     has `<tr> <td align="left" class="ltx_nopad_l ltx_nopad_r" colspan="2">wwwwwwwwww</td> <td align="left" class="ltx_nopad_l ltx_nopad_r ltx_wrap" colspan="2">z</td> </tr>`
+% row:     has `<tr> <td align="left" class="ltx_nopad_l">out</td>`
+% row:     has `<tr> <td class="ltx_nopad_l ltx_nopad_r ltx_wrap" colspan="3"/> <td align="right" class="ltx_nopad_l ltx_nopad_r">only</td> </tr>`
+\documentclass{article}
+\begin{document}
+\begin{tabbing}
+aaaa\=aaaa\=aaaa\=\kill
+\>\>\+two\+\\
+\<back\\
+three\-\-\\
+\>moved \=stop\\
+\>\>under\\
+\\
+last
+\end{tabbing}
+\begin{tabbing}
+\=xx\=yyyyyyyy\=\kill
+\>a\>b\\
+wwwwwwwwww\=z\\
+p\>q\>r
+\end{tabbing}
+\begin{tabbing}
+xx\=xxxxxx\=\kill
+\>\begin{minipage}{4cm}\begin{tabbing}
+yyyy\=\+\kill
+in\\
+in too\-
+\end{tabbing}\end{minipage}\\
+out\>\fbox{f}\>g
+\end{tabbing}
+\begin{tabbing}
+it\=em\=\+\+\kill
+$x^2$\-\\
+\textbf{bold}\`$C$\\
+\`only
+\end{tabbing}
+\end{document}

@@ -129,6 +129,9 @@ LoadDefinitions!({
   DefKeyVal!("caption", "type", "");
   // caption.sty:284: `type*` sets the type as `type` does, without the anchor.
   DefKeyVal!("caption", "type*", "");
+  // caption.sty:285-286 `\DeclareCaptionOptionNoValue`: they enter the sub-type where `\captionsetup` runs.
+  DefKeyVal!("caption", "subtype", "", "");
+  DefKeyVal!("caption", "subtype*", "", "");
   // Additional caption.sty options not in Perl's pre-registration list.
   // Rust-only divergence paired with `21e730e71e` Info→Warn promotion.
   // The first list's keys have a default in caption3.sty and caption.sty (TL 2025), or are none of theirs; the second
@@ -190,11 +193,7 @@ LoadDefinitions!({
       // the float began (`\caption@xfloat` → `\caption@settype`, caption.sty:271-274, :315), so it overrides them for
       // the rest of the float: its keys are also that type's here, locally (a `\captionof{table}` in a figure under
       // `\captionsetup[figure]{labelsep=period}` + `\captionsetup{labelsep=space}` is "Table 1 …", rev77s3 probe p1).
-      let current_type = if !typed && has_meaning(&T_CS!("\\@captype")) {
-        Some(do_expand(T_CS!("\\@captype"))?.to_string().trim().to_string()).filter(|t| !t.is_empty())
-      } else {
-        None
-      };
+      let mut current_type = if typed { None } else { caption_current_type()? };
       for (key, value) in kv.get_pairs() {
         if kv.lacks_a_value(key) {
           Digest!(keyvals::no_value_report(key))?;
@@ -291,6 +290,11 @@ LoadDefinitions!({
           call.extend(value.clone().owned_tokens().unwrap_or_default().unlist());
           call.push(T_END!());
           Digest!(Tokens::new(call))?;
+        }
+        // The keys after it are the sub-type's (`\caption@@settype{sub}`, caption.sty:308-322).
+        if !typed && matches!(key, "subtype" | "subtype*") {
+          Digest!(Tokens!(T_CS!("\\setcaptionsubtype"), T_CS!("\\relax")))?;
+          current_type = caption_current_type()?;
         }
       }
       // caption's `\captionsetup` sets its keys (`\caption@setkeys{caption}`, caption3.sty:244-
@@ -1118,8 +1122,13 @@ LoadDefinitions!({
     if !has_meaning(&T_CS!("\\@captype")) {
       Error!("unexpected", "\\setcaptionsubtype", "\\setcaptionsubtype outside float");
     } else if !engine::latex_constructs::in_caption_subtype() {
-      engine::latex_constructs::enter_caption_subtype(do_expand(T_CS!("\\@captype"))?.to_string().trim())?;
-      return run_caption_subtype_hook();
+      let main = caption_current_type()?.unwrap_or_default();
+      if let Some(refusal) = refused_subtype(&s!("sub{main}"))? {
+        Error!("unexpected", "\\setcaptionsubtype", refusal);
+      } else {
+        engine::latex_constructs::enter_caption_subtype(&main)?;
+        return run_caption_subtype_hook();
+      }
     }
     Ok(Vec::<Digested>::new())
   });
@@ -1477,6 +1486,31 @@ fn caption_value(value: &str) -> String {
     },
     _ => value.to_string(),
   }
+}
+
+/// `\@captype`'s text, where a float has set it.
+fn caption_current_type() -> Result<Option<String>> {
+  if !has_meaning(&T_CS!("\\@captype")) {
+    return Ok(None);
+  }
+  let captype = do_expand(T_CS!("\\@captype"))?.to_string();
+  Ok(Some(captype.trim().to_string()).filter(|captype| !captype.is_empty()))
+}
+
+/// Why `\setcaptionsubtype` does not enter `subtype` (caption.sty:353-360 `\caption@checksubtype`): caption or
+/// subcaption has not declared it, its counter subfig's (`\newsubfloat`) or nobody's. With subcaption loaded the
+/// sub-types are its own whoever made the counter (2605.20200).
+fn refused_subtype(subtype: &str) -> Result<Option<String>> {
+  let declared = do_expand(T_CS!("\\caption@subtypelist"))?.to_string();
+  Ok(
+    if package_loaded("subcaption") || declared.split(',').any(|name| name.trim() == subtype) {
+      None
+    } else if has_meaning(&T_CS!(s!("\\c@{subtype}"))) {
+      Some(s!("The counter `{subtype}' was defined by another package"))
+    } else {
+      Some(s!("Undefined counter `{subtype}'"))
+    },
+  )
 }
 
 /// A caption setting for float type `ty`: the type's own (`\captionsetup[figure]{…}`), else the enclosing type's

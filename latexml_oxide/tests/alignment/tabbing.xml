@@ -5,85 +5,98 @@
   <resource src="LaTeXML.css" type="text/css"/>
   <resource src="ltx-article.css" type="text/css"/>
   <para xml:id="p1">
-    <tabular class="ltx_tabbing">
-      <tr>
-        <td align="left">one</td>
-        <td align="left">two</td>
-        <td align="left">three</td>
-        <td align="left">four</td>
+    <tabular class="ltx_tabbing" width="100%">
+      <tr cssstyle="visibility:collapse">
+        <td class="ltx_nopad_l ltx_nopad_r" width="38.3pt"/>
+        <td class="ltx_nopad_l ltx_nopad_r" width="29.7pt"/>
+        <td class="ltx_nopad_l ltx_nopad_r" width="33.9pt"/>
+        <td class="ltx_nopad_l ltx_nopad_r" width="28.4pt"/>
       </tr>
       <tr>
-        <td align="left">new tab</td>
-        <td align="left">two</td>
-        <td align="left">éè (accent commands)</td>
+        <td align="left" class="ltx_nopad_l" colspan="2">one</td>
+        <td align="left" class="ltx_nopad_l">two</td>
+        <td align="left" class="ltx_nopad_l">three</td>
+        <td align="left" class="ltx_nopad_l ltx_nopad_r ltx_wrap" colspan="2">four</td>
       </tr>
       <tr>
-        <td align="left">new tab</td>
-        <td align="left">two</td>
-        <td align="left">aeae</td>
+        <td align="left" class="ltx_nopad_l">new tab</td>
+        <td align="left" class="ltx_nopad_l" colspan="2">two</td>
+        <td align="left" class="ltx_nopad_l ltx_wrap" colspan="2">éè</td>
+        <td align="right" class="ltx_nopad_l ltx_nopad_r">(accent commands)</td>
       </tr>
       <tr>
-        <td align="left">one</td>
-        <td align="left">two</td>
-        <td align="left">three</td>
-        <td align="left">four</td>
+        <td align="left" class="ltx_nopad_l">new tab</td>
+        <td align="left" class="ltx_nopad_l" colspan="2">two</td>
+        <td align="left" class="ltx_nopad_l ltx_nopad_r ltx_wrap" colspan="3">aeae</td>
+      </tr>
+      <tr>
+        <td align="left" class="ltx_nopad_l">one</td>
+        <td align="left" class="ltx_nopad_l" colspan="2">two</td>
+        <td align="left" class="ltx_nopad_l">three</td>
+        <td align="left" class="ltx_nopad_l ltx_nopad_r ltx_wrap" colspan="2">four</td>
       </tr>
     </tabular>
   </para>
   <para xml:id="p2">
     <tabular class="ltx_tabbing">
-      <tr>
-        <td align="left">pc</td>
-        <td align="left">Pica = 12pt</td>
-        <td align="left"><text align="center" width="12.0pt"><rule height="4.0pt" width="0.4pt"/><rule class="ltx_filled_leader" height="1px" width="12.0pt"/><rule height="4.0pt" width="0.4pt"/></text></td>
+      <tr cssstyle="visibility:collapse">
+        <td class="ltx_nopad_l ltx_nopad_r" width="21.1pt"/>
+        <td class="ltx_nopad_l ltx_nopad_r" width="193.1pt"/>
       </tr>
       <tr>
-        <td align="left">cc</td>
-        <td align="left">Cicero = 12dd</td>
-        <td align="left"><text align="center" width="12.8pt"><rule height="4.0pt" width="0.4pt"/><rule class="ltx_filled_leader" height="1px" width="12.8pt"/><rule height="4.0pt" width="0.4pt"/></text></td>
+        <td align="left" class="ltx_nopad_l">pc</td>
+        <td align="left" class="ltx_nopad_l">Pica = 12pt</td>
+        <td align="left" class="ltx_nopad_l ltx_nopad_r ltx_wrap"><text align="center" width="12.0pt"><rule height="4.0pt" width="0.4pt"/><rule class="ltx_filled_leader" height="1px" width="12.0pt"/><rule height="4.0pt" width="0.4pt"/></text></td>
       </tr>
       <tr>
-        <td align="left">cm</td>
-        <td align="left">Centimeter = 10mm</td>
-        <td align="left"><text align="center" width="28.5pt"><rule height="4.0pt" width="0.4pt"/><rule class="ltx_filled_leader" height="1px" width="28.5pt"/><rule height="4.0pt" width="0.4pt"/></text></td>
+        <td align="left" class="ltx_nopad_l">cc</td>
+        <td align="left" class="ltx_nopad_l">Cicero = 12dd</td>
+        <td align="left" class="ltx_nopad_l ltx_nopad_r ltx_wrap"><text align="center" width="12.8pt"><rule height="4.0pt" width="0.4pt"/><rule class="ltx_filled_leader" height="1px" width="12.8pt"/><rule height="4.0pt" width="0.4pt"/></text></td>
+      </tr>
+      <tr>
+        <td align="left" class="ltx_nopad_l">cm</td>
+        <td align="left" class="ltx_nopad_l">Centimeter = 10mm</td>
+        <td align="left" class="ltx_nopad_l ltx_nopad_r ltx_wrap"><text align="center" width="28.5pt"><rule height="4.0pt" width="0.4pt"/><rule class="ltx_filled_leader" height="1px" width="28.5pt"/><rule height="4.0pt" width="0.4pt"/></text></td>
       </tr>
     </tabular>
   </para>
   <para xml:id="p3">
     <tabular class="ltx_tabbing">
-      <tr>
-        <td align="left"><text font="bold">program</text> test</td>
-        <td/>
-        <td/>
-        <td align="left"><text font="typewriter">some text here</text></td>
+      <tr cssstyle="visibility:collapse">
+        <td class="ltx_nopad_l ltx_nopad_r" width="10.0pt"/>
+        <td class="ltx_nopad_l ltx_nopad_r" width="10.0pt"/>
+        <td class="ltx_nopad_l ltx_nopad_r" width="155.6pt"/>
       </tr>
       <tr>
-        <td align="left"><text font="bold">var</text></td>
+        <td align="left" class="ltx_nopad_l" colspan="3"><text font="bold">program</text> test</td>
+        <td align="left" class="ltx_nopad_l ltx_nopad_r ltx_wrap"><text font="typewriter">some text here</text></td>
       </tr>
       <tr>
-        <td/>
-        <td align="left"><Math mode="inline" tex="i" text="i" xml:id="p3.m1">
+        <td align="left" class="ltx_nopad_l ltx_nopad_r ltx_wrap" colspan="4"><text font="bold">var</text></td>
+      </tr>
+      <tr>
+        <td class="ltx_nopad_l ltx_nopad_r"/>
+        <td align="left" class="ltx_nopad_l" colspan="2"><Math mode="inline" tex="i" text="i" xml:id="p3.m1">
             <XMath>
               <XMTok font="italic" role="UNKNOWN">i</XMTok>
             </XMath>
           </Math> : <text font="bold">integer</text>;</td>
-        <td/>
-        <td align="left"><text font="typewriter">...</text></td>
+        <td align="left" class="ltx_nopad_l ltx_nopad_r ltx_wrap"><text font="typewriter">...</text></td>
       </tr>
       <tr>
-        <td/>
-        <td align="left"><Math mode="inline" tex="b" text="b" xml:id="p3.m2">
+        <td class="ltx_nopad_l ltx_nopad_r"/>
+        <td align="left" class="ltx_nopad_l ltx_nopad_r ltx_wrap" colspan="3"><Math mode="inline" tex="b" text="b" xml:id="p3.m2">
             <XMath>
               <XMTok font="italic" role="UNKNOWN">b</XMTok>
             </XMath>
           </Math> : <text font="bold">boolean</text>;</td>
       </tr>
       <tr>
-        <td align="left"><text font="bold">begin</text></td>
+        <td align="left" class="ltx_nopad_l ltx_nopad_r ltx_wrap" colspan="4"><text font="bold">begin</text></td>
       </tr>
       <tr>
-        <td/>
-        <td align="left"><Math mode="inline" tex="i:=1" text="i assign 1" xml:id="p3.m3">
+        <td class="ltx_nopad_l ltx_nopad_r"/>
+        <td align="left" class="ltx_nopad_l" colspan="2"><Math mode="inline" tex="i:=1" text="i assign 1" xml:id="p3.m3">
             <XMath>
               <XMApp>
                 <XMTok meaning="assign" role="RELOP">:=</XMTok>
@@ -92,12 +105,11 @@
               </XMApp>
             </XMath>
           </Math>;</td>
-        <td/>
-        <td align="left"><text font="typewriter">...</text></td>
+        <td align="left" class="ltx_nopad_l ltx_nopad_r ltx_wrap"><text font="typewriter">...</text></td>
       </tr>
       <tr>
-        <td/>
-        <td align="left"><Math mode="inline" tex="b:=\texttt{true}" text="b assign [true]" xml:id="p3.m4">
+        <td class="ltx_nopad_l ltx_nopad_r"/>
+        <td align="left" class="ltx_nopad_l ltx_nopad_r ltx_wrap" colspan="3"><Math mode="inline" tex="b:=\texttt{true}" text="b assign [true]" xml:id="p3.m4">
             <XMath>
               <XMApp>
                 <XMTok meaning="assign" role="RELOP">:=</XMTok>
@@ -108,8 +120,8 @@
           </Math>;</td>
       </tr>
       <tr>
-        <td/>
-        <td align="left"><text font="bold">while</text> <Math mode="inline" tex="i&lt;15" text="i &lt; 15" xml:id="p3.m5">
+        <td class="ltx_nopad_l ltx_nopad_r"/>
+        <td align="left" class="ltx_nopad_l ltx_nopad_r ltx_wrap" colspan="3"><text font="bold">while</text> <Math mode="inline" tex="i&lt;15" text="i &lt; 15" xml:id="p3.m5">
             <XMath>
               <XMApp>
                 <XMTok meaning="less-than" role="RELOP">&lt;</XMTok>
@@ -120,9 +132,9 @@
           </Math> <text font="bold">do</text></td>
       </tr>
       <tr>
-        <td/>
-        <td/>
-        <td align="left"><Math mode="inline" tex="i:=i+1" text="i assign i + 1" xml:id="p3.m6">
+        <td class="ltx_nopad_l ltx_nopad_r"/>
+        <td class="ltx_nopad_l ltx_nopad_r"/>
+        <td align="left" class="ltx_nopad_l ltx_nopad_r ltx_wrap" colspan="2"><Math mode="inline" tex="i:=i+1" text="i assign i + 1" xml:id="p3.m6">
             <XMath>
               <XMApp>
                 <XMTok meaning="assign" role="RELOP">:=</XMTok>
@@ -137,9 +149,9 @@
           </Math>;</td>
       </tr>
       <tr>
-        <td/>
-        <td/>
-        <td align="left"><Math mode="inline" tex="b:=\textbf{not}\ b" text="b assign [not] * b" xml:id="p3.m7">
+        <td class="ltx_nopad_l ltx_nopad_r"/>
+        <td class="ltx_nopad_l ltx_nopad_r"/>
+        <td align="left" class="ltx_nopad_l"><Math mode="inline" tex="b:=\textbf{not}\ b" text="b assign [not] * b" xml:id="p3.m7">
             <XMath>
               <XMApp>
                 <XMTok meaning="assign" role="RELOP">:=</XMTok>
@@ -152,14 +164,14 @@
               </XMApp>
             </XMath>
           </Math>;</td>
-        <td align="left"><text font="typewriter">some text here</text></td>
+        <td align="left" class="ltx_nopad_l ltx_nopad_r ltx_wrap"><text font="typewriter">some text here</text></td>
       </tr>
       <tr>
-        <td/>
-        <td align="left"><text font="bold">od</text></td>
+        <td class="ltx_nopad_l ltx_nopad_r"/>
+        <td align="left" class="ltx_nopad_l ltx_nopad_r ltx_wrap" colspan="3"><text font="bold">od</text></td>
       </tr>
       <tr>
-        <td align="left"><text font="bold">end</text></td>
+        <td align="left" class="ltx_nopad_l ltx_nopad_r ltx_wrap" colspan="4"><text font="bold">end</text></td>
       </tr>
     </tabular>
   </para>

@@ -1,0 +1,26 @@
+% shape of: cmp-lg9606025 Figures 2-3 (two tabbings, a caption each, in one figure)
+% oracle:  pdflatex 0 !; every column of the first tabbing on the page, "second" at 254 px, "third" at 364, "fourth" at 488
+% engines: rust TABSTOPS round 0 = 0 E, a sheet gives each of two panels half the figure and the columns shrink; perl a table without stops
+% expect:  0 errors; both tabbings are panels of the figure; under LaTeXML.css the first one shows whole in a wide window (`browser_render_tabbing`)
+% status:  RED (MAIN1595, TABSTOPSr0) -> GREEN (TABSTOPS)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<tabular class="ltx_figure_panel ltx_tabbing"> <tr cssstyle="visibility:collapse">`
+\documentclass{article}
+\begin{document}
+\begin{figure}
+\noindent\rule{5cm}{1pt}
+\begin{tabbing}
+xxxxxxxxxxxxxxx \= xxxxxxxxxxxxxxxxxxxx \= xxxxxxxxxxxxxxx \= xxxxxxxxxxxxxxxxx \= \kill
+\>first\>second\>third\>fourth\\
+modal\>0\%\>1\%\>0\%\>24\%
+\end{tabbing}
+\caption{One}
+\noindent\rule{5cm}{1pt}
+\begin{tabbing}
+x \= \kill
+\>first
+\end{tabbing}
+\caption{Two}
+\end{figure}
+\end{document}

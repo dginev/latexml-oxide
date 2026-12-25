@@ -1,0 +1,21 @@
+% shape of: 1502.02887 (caption.sty:719 declares the key `subtype`, without subcaption)
+% oracle:  pdflatex 0 !; "A: One", "B: Two", "Figure 1: Main.", "Refs 1A 1B 1": the key is caption's own, the label has caption's format, no parentheses
+% engines: rust=0 E, 1 W (unknown key), Figures 1, 2, 3
+% expect:  0 errors; the key works where only caption is loaded (the brief's \lx@subcaption@group stands in subcaption_sty.rs alone: undefined here)
+% status:  RED (MAIN1595) -> GREEN (TABSTOPS)
+% row:     errors 0
+% row:     has `>Figure 1</tag>Main.`
+% row:     lacks `>Figure 2<`
+% row:     lacks `(A)`
+% row:     count 1 `xml:id="S0.F1.sf2"`
+\documentclass{article}
+\usepackage{caption}
+\DeclareCaptionSubType[Alph]{figure}
+\begin{document}
+\begin{figure}[h]
+\begin{minipage}{.4\textwidth}\captionsetup{subtype}A\caption{One}\label{a}\end{minipage}
+\begin{minipage}{.4\textwidth}\captionsetup{subtype}B\caption{Two}\label{b}\end{minipage}
+\caption{Main.}\label{m}
+\end{figure}
+Refs \ref{a} \ref{b} \ref{m}
+\end{document}

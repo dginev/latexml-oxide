@@ -1,0 +1,28 @@
+% shape of: 1507.07147 (`{\tt learn(…):} \>\>; …`), 1709.04811 and 1807.05460 (a second `…\=…\kill` moves the stops), cmp-lg9407025, 1708.05904, 2010.13717 (stops set anew in later lines), 0902.2103
+% oracle:  pdflatex 0 !; display 1: "learn" 0, the ";" 185px (stop 2), "d gets" and "F gets" 13px (stop 1). Display 2: P 13, net 132 | cost 13, (O.1) 304; bound 13, all n 210, (C.1) 304 (absolute positions, latex.ltx \@rtab)
+% engines: rust=0 E: "learn" fills column 1, so "d gets" stands at 167px (Chrome); display 2: net and all n share a column
+% expect:  0 errors; a filled cell takes the empty stops after it (`learn` 2, `cost of n` 2), not the row's last cell alone; display 2's positions are to be measured in a browser
+% status:  RED (MAIN1595) -> GREEN (TABSTOPS)
+% row:     errors 0
+% row:     lacks `p, g):</td> <td/>`
+% row:     lacks `<td align="left">cost of n</td> <td/>`
+% row:     has `; the arguments of a call`
+% row:     has `(O.1)`
+\documentclass{article}
+\begin{document}
+\begin{tabbing}
+~~~\=~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~\=\kill
+learn(a, I, l, r, R, p, g): \>\>; the arguments of a call\\
+\> d gets R + g \> ; or, in a single loop\\
+\> F gets F + I
+\end{tabbing}
+\begin{tabbing}
+12\= 111111111111111111\=-1111111111111 \=\kill
+Inputs:\\
+\> P \> net\\
+12\=11111111111111111111111111111 \=-1111111111111 \=\kill
+Minimize\\
+\>   cost of n \>\> (O.1)\\
+\> bound of V \> all n \> (C.1)
+\end{tabbing}
+\end{document}
