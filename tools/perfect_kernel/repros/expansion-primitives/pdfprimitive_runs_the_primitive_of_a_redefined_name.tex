@@ -1,0 +1,15 @@
+% pdftex.web (`\pdfprimitive`): the next name is taken with its primitive meaning, whatever it means now; a name that is no
+% primitive is skipped. Witness 2609.13328 (`\def\year{\pdfprimitive\year}` around tikz's load: an endless loop).
+% witness: 2609.13328
+% oracle: pdflatex 0 !: "[2][][i]"
+% row: has `[2][][i]`
+% row: errors 0
+\documentclass{article}
+\newcount\X
+\begin{document}
+\begingroup
+\def\year{\pdfprimitive\year}\def\mine{mine}\def\romannumeral{gone}%
+\X=\year \divide\X by 1000
+[\the\X][\pdfprimitive\mine][\pdfprimitive\romannumeral 1]
+\endgroup
+\end{document}

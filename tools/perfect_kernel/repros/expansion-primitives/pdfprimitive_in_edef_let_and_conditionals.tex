@@ -1,0 +1,19 @@
+% `\pdfprimitive\X` runs the primitive also where `is_tex_primitive` says no (`\par`, `\underline`: macros in LaTeX, kept as `\tex_par:D`,
+% `\tex_underline:D`), for one that needs arguments, in `\edef`, through a `\let` copy; a macro, an undefined name or a character prints nothing.
+% witness: 2609.13328 (shape)
+% oracle: 2[][] 3[] 4[7] 5[7] 6[7] 7[8] 9[t] 10[ny] 11[A] 15[][] 16[x underlined, once]
+% row: has `2[][] 3[] 4[7] 5[7] 6[7] 7[8] 9[t] 10[ny] 11[A] 15[][] 16`
+% row: count 2 `<p>`
+% row: errors 0
+\documentclass{article}
+\begin{document}
+\newcount\X \X=7
+\begingroup
+\def\mine{m}\def\number{N}\def\hbox{H}\def\ifnum{IF}\let\mybox\hbox\def\char{C}\def\par{P}%
+2[\pdfprimitive\mine][\pdfprimitive\section] 3[\pdfprimitive\undef] 4[\pdfprimitive\number\X]
+5[\edef\z{\pdfprimitive\number\X}\z] 6[\let\xx=\pdfprimitive \xx\number\X] 7[\pdfprimitive\advance\X by 1 \the\X]
+9[\pdfprimitive\ifnum 1=1 t\else f\fi] 10[\ifpdfprimitive\number y\else n\fi\ifpdfprimitive\hskip y\else n\fi]
+11[\pdfprimitive\char 65] 15[\pdfprimitive x][\pdfprimitive\mybox] 16[$\pdfprimitive\underline{x}$]\pdfprimitive\par
+Next
+\endgroup
+\end{document}
