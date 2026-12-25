@@ -1,0 +1,39 @@
+% mechanism: what stands before an S cell's number and has no width acts before the number is rounded (siunitx.sty:6251): a `\sisetup`, in a macro, a
+%   column's `>{…}`, over `table-auto-round`; behind ink it is boxed and does not reach the number
+% witness: 1811.12113 (`\sisetup{round-precision=3} 77598.53`)
+% oracle:  pdflatex 3 "Missing $", all for `$7.5$`, which it prints: 77 600, 78 000, 1.23, 1.2345, 1.2 × 10^2, <1.2, 1.23*; 1; 1.23, 1.2345
+% engines: rust SIURAWr0: 0 errors, 78 000, 78 000, 1.2, 1.2, 120, <1.2, 1.2*; 1.2; 1.23, 1.23
+% status:  GREEN (SIURAW)
+% requires: siunitx.sty array.sty texlive>=2024
+% row:     errors 0
+% row:     warnings 0
+% row:     count 1 `text="77600"`
+% row:     count 1 `text="78000"`
+% row:     count 3 `text="1.23"`
+% row:     count 2 `text="1.2345"`
+% row:     count 1 `text="1.2 * power@(10, 2)"`
+% row:     count 1 `text="1.2"`
+% row:     count 1 `text="1"`
+% row:     count 1 `text="7.5"`
+\documentclass{article}
+\usepackage{array,siunitx}
+\newcommand\digits[1]{\sisetup{round-precision=#1}}
+\newcolumntype{Q}{>{\sisetup{round-mode=figures,round-precision=1}}S}
+\begin{document}
+\sisetup{round-mode=figures,round-precision=2}
+\begin{tabular}{SQ}
+\sisetup{round-precision=3} 77598.53 & 1.2345\\
+77598.53\\
+\digits{3} 1.2345\\
+\sisetup{round-mode=none}1.2345\\
+\sisetup{exponent-mode=scientific} 123.45\\
+\sisetup{round-precision=3}{$<$} 1.2345\\
+\bfseries\digits{3} 1.2345$^{*}$\\
+$7.5$\\
+\end{tabular}
+\sisetup{round-mode=none,table-auto-round}
+\begin{tabular}{S[table-format=1.2]}
+1.2345\\
+\sisetup{table-auto-round=false} 1.2345\\
+\end{tabular}
+\end{document}

@@ -95,6 +95,9 @@ fn emulateapj_deluxetable_in_deluxetable_is_not_in_outer_par_mode() {
 /// until the stack overflowed (exit 134; 2504.05919). Repro package-bindings/siunitx_unit_named_by_its_own_char_code.
 #[test]
 fn siunitx_unit_named_by_its_own_char_code() {
+  if !super::perfect_kernel_batchsiuraw::siunitx_is_read_itself() {
+    return;
+  }
   let tex = include_str!(
     "../../../tools/perfect_kernel/repros/package-bindings/siunitx_unit_named_by_its_own_char_code.tex"
   );
@@ -104,7 +107,7 @@ fn siunitx_unit_named_by_its_own_char_code() {
     &xml,
     "Math",
     &[r#"xml:id="p1.m1""#],
-    r#"<Math mode="inline" tex="60\mathrm{\char 37\relax}" text="60 * percent" xml:id="p1.m1"><XMath><XMApp><XMTok meaning="times" role="MULOP"/><XMTok meaning="60" role="NUMBER">60</XMTok><XMTok class="ltx_unit" meaning="percent" role="ID">%</XMTok></XMApp></XMath></Math>"#,
+    r#"<Math mode="inline" tex="60\mathrm{\char 37\relax}" text="60 * percent" xml:id="p1.m1"><XMath><XMApp><XMTok meaning="times" role="MULOP">⁢</XMTok><XMTok meaning="60" role="NUMBER">60</XMTok><XMTok class="ltx_unit" meaning="percent" role="ID">%</XMTok></XMApp></XMath></Math>"#,
   );
 }
 

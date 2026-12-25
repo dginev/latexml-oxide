@@ -13,7 +13,7 @@ macro_rules! repro {
   };
 }
 
-/// `>{\centering\arraybackslash}S[table-format=2.1]` columns: siunitx_sty.rs `read_si_cell` takes the prefix up to
+/// `>{\centering\arraybackslash}S[table-format=2.1]` columns: `read_si_cell` (siunitx_sty/version2.rs) takes the prefix up to
 /// the template's `\ignorespaces` unexpanded (siunitx.sty:5625 `\__siunitx_table_collect_begin:w #1 \ignorespaces`),
 /// so `\arraybackslash`'s `\let\\\tabularnewline` is cell material, not a row end run inside the cell, and
 /// `\centering`'s `\\` no longer opens the cell with a line break. Red (int88e): "Missing { inserted" in every row, the

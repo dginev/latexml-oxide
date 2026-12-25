@@ -1,0 +1,17 @@
+% mechanism: `\C`, `\F`, `\H`, `\T` are abbreviations version 3.2 brought; a document written before uses them as its own, and
+%   `\tikzmath` tells a variable from a keyword by whether it is a macro (tikzlibrarymath.code.tex, `\tikz@math@getmeaning`)
+% witness: 2305.09832
+% oracle:  pdflatex (TeX Live 2025) stops in an endless "Unknown function or keyword '\T ='"; without siunitx 0 errors
+% engines: rust MAIN1556: 1 errors, 0 warnings
+% status:  GREEN (SIURAW)
+% requires: siunitx.sty tikz.sty texlive>=2024
+% row:     errors 0
+% row:     warnings 0
+% row:     has `text="3 * tesla"`
+\documentclass{article}
+\usepackage{siunitx,tikz}
+\usetikzlibrary{math}
+\begin{document}
+\begin{tikzpicture}\tikzmath{\T = 100; \y = \T/2;}\draw (0,0) -- (1,\y pt);\end{tikzpicture}
+A \SI{3}{\T}
+\end{document}

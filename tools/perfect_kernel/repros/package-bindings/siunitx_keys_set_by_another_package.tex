@@ -1,0 +1,16 @@
+% mechanism: siunitx's keys are the l3keys module `siunitx`, which other packages set (currency.sty:90)
+% witness: currency/currency_doc
+% oracle:  pdflatex TL 2025: 0 errors, "1.234 56"
+% engines: rust MAIN1556 (version 2's keyval keys): 1 error, "The key 'siunitx/round-precision' is unknown"
+% status:  GREEN (SIURAW)
+% requires: siunitx.sty texlive>=2024
+% row:     errors 0
+% row:     warnings 0
+\documentclass{article}
+\usepackage{siunitx}
+\ExplSyntaxOn
+\keys_set:nn {siunitx} {round-precision=2}
+\ExplSyntaxOff
+\begin{document}
+\num{1.23456}
+\end{document}

@@ -7488,7 +7488,7 @@ Perl's siunitx binding predates siunitx v3. It registers only the v2 key vocabul
 (siunitx.sty.ltxml:38-54) and lists `retain-unity-mantissa` and the rounding keys as "NOT YET
 HANDLED" (:302-306), so v3 documents lost settings that change the printed number.
 `\sisetup{locale=DE}\num{3.14}` gives "3,14" under pdflatex but "3.14" in Perl. **Rust** (batch
-56in, siunitx_sty.rs):
+56in, siunitx_sty/version2.rs):
 - `locale` sets the decimal marker and the exponent and inter-unit products from siunitx's
   table (siunitx.sty:4956-5013; BR/FR/IT/SI, DE, PL, ZA, UK/US).
 - `drop-zero-decimal` (and its deprecated form `zero-decimal-to-integer`) drops an all-zero
@@ -24459,7 +24459,7 @@ overflowing diagram (2 errors → 0); numprint's exponent phantoms shrink to TeX
 **Perl behavior**: siunitx.sty.ltxml:1610-1624 sets `detect-family`, `detect-mode`, `detect-shape`, `detect-weight`
 (and `detect-italic`) on by default and never reads them: a number is always upright medium roman, so under
 `\sisetup{detect-weight}` a `\bfseries` table cell or `{\bfseries\num{2.5}}` loses its bold.
-**Rust behavior**: siunitx v3's own keys, siunitx_sty.rs `six_number_font_flags` / `\lx@six@font`: in math (the default
+**Rust behavior**: siunitx v3's own keys, siunitx_sty/version2.rs `six_number_font_flags` / `\lx@six@font`: in math (the default
 `mode`) `text-series-to-math` makes a bold text series a bold number (siunitx.sty:5180-5193, `\mathversion{bold}`) and
 `text-family-to-math` a sans or typewriter family its alphabet (:5262-5272); printed in text (`mode=text`, or `match`
 outside math) each `reset-text-*` false keeps its axis (:5355-5370). The deprecated `detect-*` keys set them, value unread

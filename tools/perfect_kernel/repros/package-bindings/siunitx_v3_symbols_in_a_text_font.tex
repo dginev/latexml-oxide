@@ -1,0 +1,17 @@
+% mechanism: a unit's symbol of ours (°, µ, ′) is text where `unit-font-command` sets text (`\textup`)
+% witness: 2606.13010 (`mode=text,unit-font-command=\textup`)
+% oracle:  pdflatex 0 errors: 0.219°, µs, °C %
+% engines: rust MAIN1556: 0 warnings; SIURAWr0: "\lx@six@degree should only appear in math mode", 1 a symbol
+% status:  GREEN (SIURAW)
+% requires: siunitx.sty texlive>=2024
+% row:     errors 0
+% row:     warnings 0
+% row:     has `text="0.219 * degree"`
+% row:     has `text="microsecond"`
+% row:     has `text="degreeCelsius * percent"`
+\documentclass{article}
+\usepackage{siunitx}
+\sisetup{mode=text,unit-font-command=\textup}
+\begin{document}
+\qty{0.219}{\degree} \si{\micro\second} \si{\degreeCelsius\percent}
+\end{document}

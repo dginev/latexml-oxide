@@ -1,0 +1,24 @@
+% witness: 2510.21652
+% shape of: 2510.21652, 2602.18459
+% oracle: pdflatex: cells 90.7, 0.12*, 87.7 (bold prefix ignored as input), 5.0; text cell `n/a`
+% engines: MAIN1510 unrounded, and an Error for `\B90.6667` (Fatal in the paper)
+% expect: the rows
+% status:  GREEN (SIURAW)
+% requires: siunitx.sty texlive>=2024
+% row: errors 0
+% row: fatals 0
+% row: count 1 `>90.7</XMTok>`
+% row: count 1 `>0.12</XMTok>`
+% row: count 1 `>87.7</XMTok>`
+% row: count 1 `>5.0</XMTok>`
+% row: has `>n/a</td>`
+% row: lacks `90.6667`
+\documentclass{article}
+\usepackage{siunitx}
+\newcommand{\B}{\bfseries}
+\sisetup{round-pad=true,detect-weight=true,input-ignore={\bfseries}}
+\newcolumntype{C}{S[round-mode=places,round-precision=1,table-format=2.1{*}]}
+\newcolumntype{D}{S[round-mode=places,round-precision=2,table-format=1.2{*}]}
+\begin{document}
+\begin{tabular}{l C D} a & \B90.6667 & 0.1234{*}\\ b & \bfseries 87.6541 & {n/a}\\ c & 5 & \end{tabular}
+\end{document}

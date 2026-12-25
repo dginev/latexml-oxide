@@ -1,0 +1,22 @@
+% Inside a unit argument siunitx lets every declared unit name to its own reading (siunitx.sty:6771-6772), so a document's \nF that calls
+% \si{\nF} ends there. \nF, \uF, \mH, \C ... are missing from our list (siunitx_v3_electrical_abbreviations.tex): the document's command calls itself.
+% witness: 2604.15406
+% oracle:  pdflatex 0 errors: "A 100 nF B, 7 uF, 5 mH." (micro as the Greek letter)
+% engines: rust MAIN1455: Fatal:Timeout:Recursion "Excessive expansion recursion (depth 12001 > 12000)"; Perl Fatal (deep recursion)
+% expect:  0 errors, 0 warnings; the unit printed, in a command without and with an argument
+% status:  GREEN (SIURAW)
+% requires: siunitx.sty texlive>=2024
+% row:     errors 0
+% row:     warnings 0
+% row:     has `text="nanofarad"`
+% row:     has `text="7 * microfarad"`
+% row:     has `text="5 * millihenry"`
+% row:     has ` B, `
+\documentclass{article}
+\usepackage{siunitx}
+\newcommand{\nF}{\,\ensuremath{\si{\nF}}}
+\newcommand{\uF}[1]{\SI{#1}{\uF}}
+\newcommand{\mH}{\qty{5}{\mH}}
+\begin{document}
+A 100\nF\ B, \uF{7}, \mH.
+\end{document}

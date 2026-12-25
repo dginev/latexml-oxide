@@ -1,0 +1,17 @@
+% mechanism: a value only version 2 has is read as version 3 names it, in the package's options as in `\sisetup`
+% witness: 2006.14858 (`[group-four-digits]`)
+% oracle:  siunitx-v2.sty ([=v2]) prints "1 234", "1.234 5", "(2 × 3) m2", "m·s"; version 3 errs once an option
+% engines: rust MAIN1556: 0 errors, 1 warning; SIURAWr0: 5 errors
+% status:  GREEN (SIURAW)
+% requires: siunitx.sty texlive>=2024
+% row:     errors 0
+% row:     warnings 0
+% row:     has `tex="1\,234"`
+% row:     has `tex="1.234\,5"`
+% row:     has `text="(2 * 3) * power@(meter, 2)"`
+% row:     has `tex="\mathrm{m}\cdot\mathrm{s}"`
+\documentclass{article}
+\usepackage[group-four-digits,round-mode=off,product-units=brackets-power,inter-unit-separator=\cdot]{siunitx}
+\begin{document}
+\num{1234} \num{1.2345} \SI{2 x 3}{\metre} \si{\metre\second}
+\end{document}

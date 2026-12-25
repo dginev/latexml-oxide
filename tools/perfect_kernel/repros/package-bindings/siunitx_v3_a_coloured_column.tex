@@ -1,0 +1,26 @@
+% witness: 2308.01280 (34 cells of a table with `>{\columncolor{white}[-2pt][2pt]}S[table-format=3.2]` columns)
+% oracle: pdflatex TL 2025, 0 errors: colortbl takes the colour and its overhangs out of the preamble (colortbl.sty:89), so
+%   siunitx reads the number alone
+% engines: pdflatex
+% requires: siunitx.sty texlive>=2024
+% expect: eleven coloured cells, each with its number or word (the colour stands on the cell and on its content)
+% status: RED on MAIN1556 with the package's own code: "-2" of the overhang was read as the number
+% row: errors 0
+% row: warnings 0
+% row: count 22 ` backgroundcolor=`
+% row: has `text="1.25"`
+% row: has `text="7.5"`
+% row: has `>word</text>`
+% row: lacks `2pt`
+\documentclass{article}
+\usepackage[table]{xcolor}
+\usepackage{siunitx}
+\begin{document}
+\begin{tabular}{l>{\columncolor{yellow}[-2pt][2pt]}S[table-format=3.2]
+  >{\columncolor[gray]{0.9}[0pt]}S[table-format=2.1]>{\bfseries\columncolor{pink}}S[table-format=1.2]}
+a & 1.25 & 3.5 & 1.75 \\
+b & {word} & \cellcolor{green}4.5 & {\textit{w}} \\
+c & & -2 & 2.75 \\
+d & 7.5 & 12.5 & \num{3} \\
+\end{tabular}
+\end{document}

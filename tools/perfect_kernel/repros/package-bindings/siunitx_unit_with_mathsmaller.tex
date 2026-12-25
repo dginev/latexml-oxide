@@ -1,0 +1,18 @@
+% witness: 2104.14064 (`\def\sB{{\mathsmaller{\mathrm{B}}}}`, a subscript inside its units; it ends in a Fatal)
+% oracle:  pdflatex 0 errors, "1 kB T, 1 kB T, 2 kB, 2 kB, 3 kB, 3 kB": relsize's `\mathsmaller` and `\mathlarger` change a size
+% engines: rust MAIN1453 4 E (`Error:undefined:\rs@makechoice`, `\rs@mathatom`, `\@tempa`), the B replaced by "-1"; perl 0 E on the `\SI` form (its siunitx has no `\qty`)
+% expect:  0 errors; each unit reads as its twin without `\mathsmaller`
+% status:  GREEN (SIURAW)
+% requires: siunitx.sty relsize.sty texlive>=2024
+% row:     errors 0
+% row:     count 2 `text="1 * (k _ B * T)"`
+% row:     count 2 `text="2 * k _ B"`
+% row:     count 2 `text="3 * k _ B"`
+\documentclass{article}
+\usepackage{relsize}
+\usepackage{siunitx}
+\newcommand\kB{k_{\mathsmaller{\mathrm{B}}}}
+\newcommand\kC{k_{\mathlarger{\mathrm{B}}}}
+\begin{document}
+\SI{1}{\kB T}, \SI{1}{k_{\mathrm{B}} T}, \qty{2}{\kB}, \qty{2}{k_{\mathrm{B}}}, \SI{3}{\kC}, \SI{3}{k_{\mathrm{B}}}
+\end{document}

@@ -9145,7 +9145,7 @@ Rust fix (57aj): a key `\DeclareCaptionOption` declares is recorded and an untyp
 
 siunitx.sty.ltxml:1150 reads `\SI[opts]{number}{units}`; siunitx reads `O{} m o m` (siunitx.sty:9535), the optional between the number and the units a pre-unit printed before the quantity. `\SI{10}[\$]{\per\kilo\gram}` takes `[\$]` for the units and prints "10 [ $]/" with the rest as text (2 errors); pdflatex prints "$10 kg⁻¹".
 
-Rust fix (57aj): the pre-unit is read and set before the quantity in the same formula (`siunitx_sty.rs`).
+Rust fix (57aj): the pre-unit is read and set before the quantity in the same formula (`siunitx_sty/version2.rs`).
 
 **Guard**: `perfect_kernel_batch57::siunitx_si_reads_its_pre_unit` (repro `singletons/siunitx_si_reads_its_pre_unit`).
 
@@ -11221,7 +11221,7 @@ loop's `\read` never happens and `\ifeof` never turns true.
 ```
 
 (`summary.csv`: a header line and rows such as `imagenet,5.1`.) pdflatex: the table. Rust before 62i: `PushbackLimit`
-(2108.13640). Rust (62i, `siunitx_sty.rs` `read_si_cell`): the cell's material ends at a `\relax`, which is put back.
+(2108.13640). Rust (62i, `siunitx_sty/version2.rs` `read_si_cell`): the cell's material ends at a `\relax`, which is put back.
 Guard `perfect_kernel_batch61::csvsimple_rows_in_a_siunitx_column_end_at_the_relax`.
 
 ## 475. amsmath's `\tag` redefines `\theequation` in terms of itself
@@ -15059,7 +15059,7 @@ declares both letters with `DefColumnType` at load only (L1379-1399), so a packa
 1 error); Rust raw-loads it, and 2410.09116's `{llSS}` tables gave 74 errors (TooManyErrors once 67u moved program's
 load). Minimal trigger: tools/perfect_kernel/repros/package-bindings/siunitx_column_after_cellspace.tex
 (`\usepackage{siunitx}\usepackage{cellspace}` … `\begin{tabular}{lS}A & \num{62.0}\\`): pdflatex 0 errors and the
-warning, Perl 0 (no cellspace), Rust 67int4 3 errors (`Missing argument of the column type 'S'`). Fixed: siunitx_sty.rs
+warning, Perl 0 (no cellspace), Rust 67int4 3 errors (`Missing argument of the column type 'S'`). Fixed: siunitx_sty/version2.rs
 keeps its load-time definitions (`\lx@six@column@S`/`@s`) and at begin-document reinstates what the loaded release
 declares: under v3 `S` only, warning when another `S` replaced it or one was declared before siunitx loaded (a
 document's own `\newcolumntype{s}`, tabularx's `>{\hsize=.5\hsize}X` idiom, declared after siunitx or before it,
@@ -16472,7 +16472,7 @@ the marker is left unmatched.
 Trigger: `\usepackage{siunitx}` and `\SI{4.02(0.52)}{\m}` — pdflatex 0 errors; Perl and Rust before 71a 1 Error
 (`unexpected:. Not matched in \num: .52)`; 9 papers: 2311.18489, 2504.14399, 2605.13387).
 
-Rust (71a, siunitx_sty.rs `six_match_uncertainnumber`): the bracketed form reads the marker and the fraction as
+Rust (71a, siunitx_sty/version2.rs `six_match_uncertainnumber`): the bracketed form reads the marker and the fraction as
 siunitx.sty does. Repro package-bindings/siunitx_uncertainty_with_decimal_marker; guard
 `perfect_kernel_batch71a::siunitx_uncertainty_with_decimal_marker`.
 
@@ -19694,7 +19694,7 @@ trigger:
 % pdflatex: "B \protected macro:->\ERROR"; Perl: \metre and (with the version-1 units) \yb are \relax
 ```
 
-Fixed in Rust (80l): siunitx_sty.rs's declarations leave the command alone, `\lx@six@initialize` makes the free ones of
+Fixed in Rust (80l): siunitx_sty/version2.rs's declarations leave the command alone, `\lx@six@initialize` makes the free ones of
 siunitx's own declarations `\protected` `\ERROR` after the free-standing units (`six_command_create`), and an `s`
 column's expanding read lets the still-undefined ones `\relax` for its duration (`read_si_unit_cell`). Repro
 package-bindings/siunitx_unit_commands_stay_undefined_outside_units; guard
@@ -20487,7 +20487,7 @@ a `\protected@edef` of `\begin{x}` runs the environment's opening where TeX keep
 
 Fixed in Rust: `\begin` is `protected`; `\end` is latex.ltx:15365-15380's front, `\protect\end ` under any `\protect` but
 `\@typeset@protect`, and `\end ` its body (sect01.rs); typesetting, one expansion is the body's, as the front's `\romannumeral` makes it; a siunitx `S` cell's
-read, in that regime, takes `\end` as its body so a last row's cell still ends (siunitx_sty.rs, 2505.21533, 2105.06936); the case changer's list holds both (expl3-code.tex:36005); blkarray's `\BA@begin` is
+read, in that regime, takes `\end` as its body so a last row's cell still ends (siunitx_sty/version2.rs, 2505.21533, 2105.06936); the case changer's list holds both (expl3-code.tex:36005); blkarray's `\BA@begin` is
 ported, its block's `\begin` expandable at a cell's head (blkarray.sty:1099-1102, :1123). Witness yquant-doc:3608 (`\matrix@check` at edef
 time, "Old form"). Guards `perfect_kernel_batchm3::{begin_is_protected_in_an_edef, end_tests_the_typeset_protect,
 a_case_change_keeps_an_environment_name}`.
@@ -22857,7 +22857,7 @@ unit, not the uncertainty sign. Minimal trigger:
 pdflatex: "1.2(3)", "±0.5"; Perl (same host): "1.2 p m 0.3" (only "1.2" a formula) and "p m 0.5", with a Warning
 `\mathrm should only appear in math mode` per letter. Fixed in Rust:
 `\lx@SI@column@parse` lets the `input-protect-tokens` be themselves again before reading the cell, as `\num` does
-(siunitx_sty.rs `six_protect_input_tokens`). Guard `perfect_kernel_batchregtaila::siunitx_s_cell_plus_minus_is_the_sign`
+(siunitx_sty/version2.rs `six_protect_input_tokens`). Guard `perfect_kernel_batchregtaila::siunitx_s_cell_plus_minus_is_the_sign`
 (repro `package-bindings/siunitx_s_cell_plus_minus`).
 
 ## 1327. Perl sizes a phantom among siblings by its width alone; `\hphantom` keeps its argument's height

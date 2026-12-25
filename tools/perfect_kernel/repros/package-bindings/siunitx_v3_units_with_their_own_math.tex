@@ -1,0 +1,25 @@
+% mechanism: a unit may hold its own formula (`$\mu$s`), which text mode prints; inside our formula of the quantity its `$` closed the
+%   formula. A box's own formula stays (2108.09405, `\mbox{keV${}_{\rm ee}$}`)
+% witness: 2505.19968 (`\sisetup{mode=text}`, `\SIrange{0.5}{1.2}{$\mu$s}`); 1703.09144 (`\SI{5.4e-11}{$\mu_B$}`)
+% oracle:  pdflatex 0 errors
+% engines: rust MAIN1556: 4 errors, 2 warnings
+% status:  GREEN (SIURAW)
+% requires: siunitx.sty texlive>=2024
+% row:     errors 0
+% row:     warnings 0
+% row:     has `text="range@(0.5 * (mu * s), 1.2 * (mu * s))"`
+% row:     has `text="12 * (mu * s)"`
+% row:     has `text="3 * um"`
+% row:     has `text="4 * keVee"`
+% row:     has `text="4 * [kg2]"`
+% row:     has `text="4 * (mu * m)"`
+% row:     has `text="(5.4 * power@(10, -11)) * mu _ B"`
+\documentclass{article}
+\usepackage{siunitx}
+\sisetup{mode=text}
+\DeclareSIUnit\um{$\mu$m}
+\DeclareSIUnit\keVee{\mbox{keV${}_{\rm ee}$}}
+\begin{document}
+A \SIrange{0.5}{1.2}{$\mu$s} B \SI{12}{$\mu$s} C \SI{3}{\um} D \SI{4}{\keVee} E \SI{4}{\text{kg$^2$}} F \SI{4}{\ensuremath{\mu}m}
+G \SI{5.4e-11}{$\mu_B$}
+\end{document}

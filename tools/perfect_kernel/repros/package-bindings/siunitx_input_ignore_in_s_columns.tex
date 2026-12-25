@@ -1,0 +1,21 @@
+% siunitx.sty:117 `input-ignore`, its tokens removed before parsing (:216, :229): `0.145^{***}` is a number with the text `***`. Ours has no
+% such key and leaves `^` in the text.
+% witness: 2205.13673 (also 2207.03020, 2307.07960)
+% oracle:  pdflatex 0 errors; "-0.281***", "(0.067)", "0.042*"; "0.145*", "0.2"
+% engines: rust MAIN1453: 4 errors, 1 warning (Error:unexpected:^ Script ^ can only appear in math mode); Perl 0.8.8, raw styles: 4 errors
+% expect:  0 errors; numbers with their stars, no `^`
+% status:  GREEN (SIURAW)
+% requires: siunitx.sty texlive>=2024
+% row:     errors 0
+% row:     warnings 0
+% row:     has `</Math>***</td>`
+% row:     count 2 `</Math>*</td>`
+% row:     lacks `^`
+% row:     has `text="-0.281"`
+% row:     has `text="0.2"`
+\documentclass{article}\usepackage{siunitx}
+\sisetup{input-symbols=(),table-format=4.4,table-space-text-post=***,table-align-text-post=false,input-ignore={^}}
+\begin{document}
+\begin{tabular}{lS} a & -0.281^{***} \\ b & (0.067) \\ c & 0.042^{*}\end{tabular}
+\begin{tabular}{S[input-ignore={^}]} 0.145^{*} \\ 0.2^{} \end{tabular}
+\end{document}

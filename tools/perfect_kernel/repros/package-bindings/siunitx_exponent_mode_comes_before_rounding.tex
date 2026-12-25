@@ -1,0 +1,27 @@
+% witness: 1702.01284
+% shape of: 1702.01284, 2305.09565
+% oracle: pdflatex (TL 2025): 1.235×10^-4, 120×10^-6, 123.5×10^-6, 1.0×10^6, S cells 1.23×10^-3 and 12.3 (siunitx.sty:992-1024 shifts, then rounds)
+% engines: MAIN1510 prints every number as typed; rounding without the exponent step would print 0.000
+% expect: the rows
+% status:  GREEN (SIURAW)
+% requires: siunitx.sty texlive>=2024
+% row: errors 0
+% row: count 1 `>1.235</XMTok>`
+% row: count 1 `>120</XMTok>`
+% row: count 1 `>123.5</XMTok>`
+% row: count 1 `>1.0</XMTok>`
+% row: count 1 `>1.23</XMTok>`
+% row: count 1 `>12.3</XMTok>`
+% row: lacks `>0.000</XMTok>`
+% row: lacks `>0.0001`
+\documentclass{article}
+\usepackage{siunitx}
+\begin{document}
+\num[scientific-notation=true,round-mode=places,round-precision=3]{0.000123456}
+\num[exponent-mode=engineering,round-mode=figures,round-precision=2]{0.000123456}
+\num[exponent-mode=fixed,fixed-exponent=-6,round-mode=places,round-precision=1]{0.000123456}
+\num[scientific-notation=true,round-mode=places,round-precision=1]{9.96e5}
+
+\begin{tabular}{S[scientific-notation=true,round-mode=places,round-precision=2,table-format=1.2e-1]} 0.0012345\\ \end{tabular}
+\begin{tabular}{S[exponent-mode=fixed,fixed-exponent=3,table-omit-exponent,table-format=2.1,round-mode=places,round-precision=1]} 12345\\ \end{tabular}
+\end{document}

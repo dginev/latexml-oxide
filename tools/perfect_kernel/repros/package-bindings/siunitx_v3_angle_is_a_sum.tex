@@ -1,0 +1,18 @@
+% mechanism: degrees, minutes and seconds are added: an invisible plus (U+2064) stands between them, an invisible times between a number and its symbol
+% witness: synthetic
+% oracle:  pdflatex 0 errors, 12°3′4″, 1°2′, 3.″4
+% engines: rust MAIN1556: U+2064; SIURAWr0: one product, and two formulas under `angle-symbol-over-decimal`
+% status:  GREEN (SIURAW)
+% requires: siunitx.sty texlive>=2024
+% row:     errors 0
+% row:     warnings 0
+% row:     count 2 `<XMTok meaning="plus" role="ADDOP">⁤</XMTok>`
+% row:     count 6 `<XMTok meaning="times" role="MULOP">⁢</XMTok>`
+% row:     has `text="12°3′4″"`
+% row:     has `text="x = 1°2′3.4″"`
+% row:     lacks `text="arcsecond"`
+\documentclass{article}
+\usepackage{siunitx}
+\begin{document}
+$\ang{12;3;4}$ $x=\ang[angle-symbol-over-decimal]{1;2;3.4}$
+\end{document}

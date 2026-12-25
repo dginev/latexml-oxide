@@ -1,0 +1,25 @@
+% siunitx 3 declares 17 abbreviations version 2 does not have (siunitx.sty:8240-8330: \C \nC \mC \uC, \mF \uF \nF, \H \fH \pH \nH \uH \mH, \T \mT
+% \uT, \nW). Ours has version 2's list only (Perl alike), so each is undefined, and \H sets an accent.
+% witness: 2604.15406
+% oracle:  pdflatex 0 errors: "3 nF", "3 uF", "3 mH", "3 H", "3 nC", "3 C", "3 mT", "3 T", "3 nW", "3 pF" (micro as the Greek letter)
+% engines: rust MAIN1455: 8 errors (Error:undefined:\nF ...), "3 [\nF]" printed; "3 pF" right; Perl the same
+% expect:  0 errors, 0 warnings; each unit as its long form prints today
+% status:  GREEN (SIURAW)
+% requires: siunitx.sty texlive>=2024
+% row:     errors 0
+% row:     warnings 0
+% row:     count 1 `text="3 * nanofarad"`
+% row:     count 1 `text="3 * microfarad"`
+% row:     count 1 `text="3 * millihenry"`
+% row:     count 1 `text="3 * henry"`
+% row:     count 1 `text="3 * nanocoulomb"`
+% row:     count 1 `text="3 * coulomb"`
+% row:     count 1 `text="3 * millitesla"`
+% row:     count 1 `text="3 * tesla"`
+% row:     count 1 `text="3 * nanowatt"`
+% row:     count 1 `text="3 * picofarad"`
+\documentclass{article}
+\usepackage{siunitx}
+\begin{document}
+\SI{3}{\nF} \SI{3}{\uF} \SI{3}{\mH} \SI{3}{\H} \SI{3}{\nC} \SI{3}{\C} \SI{3}{\mT} \SI{3}{\T} \SI{3}{\nW} \SI{3}{\pF}
+\end{document}

@@ -309,7 +309,7 @@ const BETWEEN_ITEMS: &str = include_str!(
 fn between_items_html() -> String { cmml_html_of(BETWEEN_ITEMS, 1) }
 
 /// `source` converted to HTML with content MathML (`--cmml`), free of errors, its Warnings `warnings`.
-fn cmml_html_of(source: &str, warnings: usize) -> String {
+pub(super) fn cmml_html_of(source: &str, warnings: usize) -> String {
   let workdir = tempfile::tempdir().expect("create tempdir");
   std::fs::write(workdir.path().join("t.tex"), source).expect("write t.tex");
   let output = std::process::Command::new(env!("CARGO_BIN_EXE_latexml_oxide"))

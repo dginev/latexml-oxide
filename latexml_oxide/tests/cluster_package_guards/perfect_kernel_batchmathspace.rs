@@ -199,6 +199,9 @@ fn a_script_without_a_base_is_an_operand() {
 /// `/` of `m/s` have no other (2603.08366).
 #[test]
 fn an_operator_of_text_has_its_class_space_unless_it_brings_its_own() {
+  if !super::perfect_kernel_batchsiuraw::siunitx_is_read_itself() {
+    return;
+  }
   let spaces: Vec<Vec<String>> = contents(
     include_str!(
       "../../../tools/perfect_kernel/repros/math-parse/space_beside_an_operator_of_text.tex"
@@ -219,7 +222,7 @@ fn an_operator_of_text_has_its_class_space_unless_it_brings_its_own() {
     &none,
     &none,
     &["0.167"],
-    &["0.222", "0.222"],
+    &none, // siunitx's `\times` is TeX's own operator, whose `<mo>` holds the space
     &["0.222", "0.222"],
     &["0.278", "0.278"]
   ]);
