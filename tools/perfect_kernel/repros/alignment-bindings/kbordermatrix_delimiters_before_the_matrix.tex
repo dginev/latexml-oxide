@@ -1,0 +1,17 @@
+% mechanism: kbordermatrix.sty v1.02 (2026-07-23, in TeX Live 2026) takes one matrix's delimiters before it,
+%   `\kbordermatrix(){…}`; without them it has its brackets
+% witness: synthetic (the package's new release)
+% oracle:  pdflatex (TeX Live 2026, v1.02) 0 errors: ( ) round "1", then [ ] round "2", u and r outside
+% engines: MAIN1595: `(` is the matrix, the rest follows as text
+% status:  GREEN
+% row:     errors 0
+% row:     warnings 0
+% row:     count 1 `>(</XMTok>`
+% row:     count 1 `>)</XMTok>`
+% row:     count 1 `>[</XMTok>`
+% row:     count 1 `>]</XMTok>`
+\documentclass{article}
+\usepackage{kbordermatrix}
+\begin{document}
+\[ \kbordermatrix(){ & u \\ r & 1 } = \kbordermatrix{ & u \\ r & 2 } \]
+\end{document}

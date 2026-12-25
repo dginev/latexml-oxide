@@ -36,7 +36,7 @@ use crate::{
   prelude::*,
   tex_box::{FramedOptions, framed_properties},
   tex_tables::{
-    alignment_bindings, array_strut, array_zeroes_interline, clear_alignment_row_hooks,
+    alignment_bindings, array_strut, array_zeroes_interline, clear_alignment_row_hooks, column_gap,
     restore_dollar_outside_alignment,
   },
 };
@@ -2410,7 +2410,7 @@ pub fn tabular_bindings(
     properties.insert("guess_headers", v);
   }
   if !xml_attributes.contains_key("colsep") {
-    let sep_opt = lookup_dimension("\\tabcolsep");
+    let sep_opt = column_gap("\\tabcolsep");
     if let Some(sep) = sep_opt
       && sep.value_of()
         != lookup_dimension("\\lx@default@tabcolsep")

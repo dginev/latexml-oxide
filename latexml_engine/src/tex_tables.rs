@@ -645,27 +645,12 @@ LoadDefinitions!({
   },
   reversion => Tokens!(T_CS!("\\lx@intercol")),
   properties => {
-    // Perl TeX_Tables.pool.ltxml L639: silently falls back to Dimension(0)
-    // when \tabcolsep is not a register (e.g. a document \renewcommand'd it
-    // into a plain macro — a common author slip for \setlength). Use the quiet
-    // lookup so we don't emit a spurious `expected:register` warning per cell.
-    let w = match lookup_register_quiet("\\tabcolsep") {
-      Some(RegisterValue::Dimension(d)) => d,
-      Some(RegisterValue::Glue(g)) => Dimension::new(g.value_of()),
-      _ => Dimension::default(),
-    };
-    stored_map!("width" => w, "isSpace" => true)
+    stored_map!("width" => column_gap("\\tabcolsep").unwrap_or_default(), "isSpace" => true)
   });
   DefConstructor!("\\lx@math@intercol", "",
   reversion => Tokens!(T_CS!("\\lx@intercol")),
   properties => {
-    // Perl TeX_Tables.pool.ltxml L646: same silent isRegister guard for \arraycolsep.
-    let w = match lookup_register_quiet("\\arraycolsep") {
-      Some(RegisterValue::Dimension(d)) => d,
-      Some(RegisterValue::Glue(g)) => Dimension::new(g.value_of()),
-      _ => Dimension::default(),
-    };
-    stored_map!("width" => w, "isSpace" => true)
+    stored_map!("width" => column_gap("\\arraycolsep").unwrap_or_default(), "isSpace" => true)
   });
 
   //======================================================================
@@ -1079,6 +1064,15 @@ fn paragraph_cell_size(whatsit: &Whatsit) -> Result<(Dimension, Dimension, Dimen
     Dimension::new(height.value_of() + above),
     Dimension::new(depth.value_of() + below),
   ))
+}
+
+/// The space on either side of a column, `\tabcolsep` or `\arraycolsep`: `\hskip\tabcolsep` reads it also where the
+/// document made the name a macro, `\renewcommand{\tabcolsep}{3pt}` (2207.09132, KNOWN_PERL_ERRORS #1678).
+pub fn column_gap(cs: &str) -> Option<Dimension> {
+  match lookup_register_quiet(cs) {
+    Some(gap) => Some(Dimension::from(&gap)),
+    None => lookup_dimension_cs(cs, true),
+  }
 }
 
 /// The value of the register `cs` in sp; 0 when it is none.

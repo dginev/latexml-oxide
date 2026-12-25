@@ -161,3 +161,23 @@ fn a_table_in_a_drawing_closes_its_cell_in_firefox() {
   assert_eq!(html.matches("<template></template></td>").count(), 4);
   assert_eq!(html.matches("<template").count(), 4);
 }
+
+/// Each gap of a table states its own two sides: the negative row gap of a tight table, which CSS refuses, leaves the
+/// column gap standing (one shared `padding` lost both).
+#[test]
+fn a_tight_table_keeps_its_column_gap() {
+  let html = html_of(include_str!(
+    "../../../tools/perfect_kernel/repros/alignment-bindings/tight_table_keeps_its_column_gap.tex"
+  ));
+  let cells = |declarations: &str| html.matches(&format!("style=\"{declarations}\"")).count();
+  assert_eq!(cells("padding-left:9.0pt;padding-right:9.0pt;"), 4);
+  assert_eq!(cells("padding-top:-1pt;padding-bottom:-1pt;"), 4);
+  assert_eq!(
+    cells("padding-top:-1pt;padding-bottom:-1pt;padding-left:9.0pt;padding-right:9.0pt;"),
+    4
+  );
+  assert_eq!(
+    cells("padding-top:2.5pt;padding-bottom:2.5pt;padding-left:9.0pt;padding-right:9.0pt;"),
+    4
+  );
+}

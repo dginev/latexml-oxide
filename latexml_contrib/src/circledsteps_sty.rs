@@ -102,15 +102,16 @@ fn tokens_of(arg: Option<&Digested>) -> Result<Tokens> {
 }
 
 LoadDefinitions!({
-  for package in ["xcolor", "pict2e", "picture", "pgfkeys", "etoolbox"] {
+  for package in ["xcolor", "pict2e", "pgfkeys", "etoolbox"] {
     RequirePackage!(package);
   }
-  // The package patches picture.sty's `\oval`, ours a constructor, and warns when it cannot; nothing here draws one.
-  RawTeX!(r"\let\lx@csteps@oval\PcOrg@@oval\def\PcOrg@@oval{\pIIe@strokeGraph}");
+  // Its `\patchcmd`s fill the `\oval` of picture.sty (which it loads itself up to v1.3) or of pict2e, ours a
+  // constructor, and warn when they cannot; nothing here draws one.
+  RawTeX!(r"\let\lx@csteps@patchcmd\patchcmd\def\patchcmd#1#2#3#4#5{#4}");
   InputDefinitions!("circledsteps", noltxml => true, extension => Some(Cow::Borrowed("sty")), handleoptions => true);
   // (a key an older release or a paper's own copy lacks has its default)
   RawTeX!(
-    r"\let\PcOrg@@oval\lx@csteps@oval\newdimen\lx@csteps@length
+    r"\let\patchcmd\lx@csteps@patchcmd\newdimen\lx@csteps@length
 \def\lx@csteps@key#1#2{\pgfkeysifdefined{/csteps/#1}{}{\pgfkeys{/csteps/#1/.initial=#2}}}
 \lx@csteps@key{inner ysep}{4pt}\lx@csteps@key{inner xsep}{4pt}
 \lx@csteps@key{inner color}{none}\lx@csteps@key{outer color}{none}\lx@csteps@key{fill color}{none}"

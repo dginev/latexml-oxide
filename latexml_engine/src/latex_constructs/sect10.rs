@@ -586,7 +586,7 @@ pub fn math_array_bindings(
   attrs.insert(String::from("vattach"), array_attachment(pos));
   attrs.insert(String::from("role"), String::from("ARRAY"));
   // Determine column and row separations, if non default
-  let colsep = lookup_dimension("\\arraycolsep");
+  let colsep = column_gap("\\arraycolsep");
   if let Some(sep) = colsep
     && sep.value_of()
       != lookup_dimension("\\lx@default@arraycolsep")
