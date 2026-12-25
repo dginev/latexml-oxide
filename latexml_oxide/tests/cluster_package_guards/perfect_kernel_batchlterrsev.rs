@@ -122,9 +122,8 @@ C & D\\
   assert_eq!(lt_errors(&log), 1, "{log}");
   assert!(
     log.contains(
-      "\nWarning:latex:(multicol) Package multicol Warning: Using `1' columns doesn't seem a good idea.\n I \
-       therefore use two columns instead"
-    ),
+      "\nWarning:latex:(multicol) Package multicol Warning: Using `1' columns doesn't seem a good idea.\n\tat "
+    ) && log.contains("\n\t I therefore use two columns instead"),
     "{log}"
   );
   assert_eq!(tables(&xml), [abcd()], "{xml}");

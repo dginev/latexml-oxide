@@ -1,0 +1,25 @@
+% mechanism: TeX writes a control character to its log as ^^M, ^^L, ^^K, ^^[ (tex.web 48-49, 59); raw, an escape character
+%   takes the text up to the next "m" with it when the log is stripped of colours, and the others end a line for a
+%   terminal or for Python's splitlines (NEL and U+2028 too).
+% witness: 1605.00321 (revtex4-1.cls:7136 `\newlinechar`\^^M`), 0903.3591 (`\gdef\CD@uG{^^M}`)
+% oracle:  pdflatex 0 errors; its log: `R1^^MFatal:doc:cr x`, `Fa^^[[0mtal:doc:mid x`
+% engines: rust=3 Fatal lines before (2026-12-25) perl=raw characters (strip_ansi takes the sequences out)
+% expect:  0 errors, 0 warnings, 0 fatals; the log's text: perfect_kernel_batchsecr
+% status:  GREEN
+% row: fatals 0
+\documentclass{article}
+\begin{document}
+\begingroup\catcode`\!=12 \lccode`\!=13 \lowercase{\endgroup\def\Rcr{!}}
+\begingroup\catcode`\!=12 \lccode`\!=12 \lowercase{\endgroup\def\Rff{!}}
+\begingroup\catcode`\!=12 \lccode`\!=11 \lowercase{\endgroup\def\Rvt{!}}
+\typeout{R1\Rcr Fatal:doc:cr x}
+\typeout{R2\Rff Fatal:doc:ff x}
+\typeout{R3\Rvt Fatal:doc:vt x}
+\typeout{R4^^^^2028Fatal:doc:ls x}
+\typeout{R6^^^^0085Fatal:doc:nel x}
+\typeout{one^^JFa^^[[0mtal:doc:mid x}
+\typeout{two^^J^^[[31mFatal:doc:colour x}
+\typeout{Fat^^[[1mal:doc:first x}
+\typeout{R5^^[ no such letter here}
+Body.
+\end{document}

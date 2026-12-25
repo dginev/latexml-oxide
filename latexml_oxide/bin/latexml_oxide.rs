@@ -14,12 +14,15 @@ use latexml::{
   converter::Converter,
   streaming_restart::{release_before_rerun, resolve_streaming, restart_budget, restart_watermark},
 };
-use latexml_core::common::{
-  Config, OutputFormat,
-  error::{
-    SessionCounts, conversion_verdict_of_sessions, emit_error, emit_fatal, emit_info,
-    get_status_code, session_counts,
+use latexml_core::{
+  common::{
+    Config, OutputFormat,
+    error::{
+      SessionCounts, conversion_verdict_of_sessions, emit_error, emit_fatal, emit_info,
+      get_status_code, session_counts,
+    },
   },
+  util::logger::{name_text, record_line},
 };
 
 /// Per-process allocator: mimalloc avoids glibc's arena-mutex contention
@@ -595,9 +598,9 @@ fn install_panic_hook(aborts: bool) {
       .location()
       .map(|at| format!(" at {at}"))
       .unwrap_or_default();
-    let line = format!(
-      "Fatal:panic:caught {}{location}",
-      panic_reason(info.payload())
+    let line = record_line(
+      "Fatal:panic:caught",
+      &format!("{}{location}", panic_reason(info.payload())),
     );
     if aborts {
       latexml_core::watchdog::try_remove_registered_paths();
@@ -646,11 +649,13 @@ fn write_panic_log(line: &str) {
   log.push_str(&latexml_core::common::error::conversion_status_line(3));
   log.push('\n');
   match std::fs::write(&path, log) {
-    Ok(()) => {
-      latexml_core::watchdog::write_stderr_unlocked(format_args!("Log written to {path}\n"))
-    },
+    Ok(()) => latexml_core::watchdog::write_stderr_unlocked(format_args!(
+      "Log written to {}\n",
+      name_text(&path)
+    )),
     Err(e) => latexml_core::watchdog::write_stderr_unlocked(format_args!(
-      "Failed to write log '{path}': {e}\n"
+      "Failed to write log '{}': {e}\n",
+      name_text(&path)
     )),
   }
 }
@@ -892,7 +897,7 @@ fn main() -> Result<(), Box<dyn Error>> {
         Err(payload) => {
           let line = PANIC_LINE.with(|last| last.borrow_mut().take());
           write_panic_log(
-            &line.unwrap_or_else(|| format!("Fatal:panic:caught {}", panic_reason(&*payload))),
+            &line.unwrap_or_else(|| record_line("Fatal:panic:caught", panic_reason(&*payload))),
           );
           std::panic::resume_unwind(payload)
         },
@@ -1812,7 +1817,7 @@ fn real_main() -> Result<(), Box<dyn Error>> {
             });
             post_log.push_str(&latexml_core::util::logger::flush_log());
             if written.is_ok() && latexml_core::util::logger::stderr_shows_info() {
-              eprintln!("Output written to {epub_dest}");
+              eprintln!("Output written to {}", name_text(epub_dest));
             }
           }
           lost_unless_written(written, Some(epub_dest), &mut post_log);
@@ -1861,7 +1866,7 @@ fn real_main() -> Result<(), Box<dyn Error>> {
             })
           });
           if written.is_ok() && latexml_core::util::logger::stderr_shows_info() {
-            eprintln!("Output written to {zip_dest}");
+            eprintln!("Output written to {}", name_text(&zip_dest));
           }
           log_is_packed = written.is_ok();
           lost_unless_written(written, Some(&zip_dest), &mut post_log);
@@ -1888,7 +1893,10 @@ fn real_main() -> Result<(), Box<dyn Error>> {
       && external_log.is_none()
     {
       // Plain stderr, under `--quiet` too: it reports output that was not produced.
-      eprintln!("Log not written: '{log_path}' exists and is kept");
+      eprintln!(
+        "Log not written: '{}' exists and is kept",
+        name_text(log_path)
+      );
     }
     if let Ok(mut armed) = PANIC_LOG.lock() {
       armed.take();
@@ -1938,7 +1946,7 @@ fn real_main() -> Result<(), Box<dyn Error>> {
         )?;
       }
       if latexml_core::util::logger::stderr_shows_info() {
-        eprintln!("Log written to {log_path}");
+        eprintln!("Log written to {}", name_text(log_path));
       }
     }
   }
@@ -2239,12 +2247,13 @@ fn fatal_before_conversion(
   let verdict = latexml_core::common::error::conversion_verdict(code);
   let status = latexml_core::common::error::conversion_status_line(code);
   if let Some(log_path) = log_path {
-    let log = format!(
-      "Fatal:{}:{} {}\n{verdict}\n{status}\n",
-      failure.category, failure.object, failure.message
+    let fatal = record_line(
+      &format!("Fatal:{}:{}", failure.category, failure.object),
+      &failure.message,
     );
+    let log = format!("{fatal}\n{verdict}\n{status}\n");
     if let Err(e) = std::fs::write(log_path, log) {
-      eprintln!("Failed to write log '{log_path}': {e}");
+      eprintln!("Failed to write log '{}': {e}", name_text(log_path));
     }
   }
   // The Fatal's verdict, printed under `--quiet` too (OXIDIZED_DESIGN_DIVERGENCES #1158).

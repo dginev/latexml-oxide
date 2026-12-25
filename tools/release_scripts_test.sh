@@ -56,7 +56,7 @@ E2
 compat="$TOOLS/texlive_compat.sh"
 expect 1 "is TeX Live '2025', expected 2024" "compat: wrong year" bash "$compat" "$T/engine" 2024
 expect 1 "--init=plain.tex on TeX Live 2025: exit 0, 1 Error/Fatal" "compat: an init with an Error" \
-  env INIT_SAYS='x) Error:undefined:\foo Undefined' bash "$compat" "$T/engine" 2025
+  env INIT_SAYS='Error:undefined:\foo Undefined' bash "$compat" "$T/engine" 2025
 expect 1 "wrote no latex.2025.dump.txt" "compat: an init that writes no dump" \
   env NO_LATEX=1 bash "$compat" "$T/engine" 2025
 expect 2 "not an executable" "compat: no binary" bash "$compat" "$T/absent" 2025

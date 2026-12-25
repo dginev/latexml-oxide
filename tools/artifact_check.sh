@@ -152,8 +152,8 @@ convert() {
   rc=$?
   strip "$o/$name.raw" > "$o/$name.txt"
   tr '\n\r' '  ' < "$o/$name.html" 2> /dev/null | sed 's/<[^>]*>/ /g; s/[[:space:]][[:space:]]*/ /g' > "$o/$name.text"
-  # Anywhere in a line, as a diagnostic can follow other output on it (WISDOM 85).
-  ef=$(grep -cE '(Error|Fatal):[^:[:space:]]+:' "$o/$name.txt")
+  # At a line's start, where the logger puts every record (WISDOM 85).
+  ef=$(grep -cE '^(Error|Fatal):[^:[:space:]]+:' "$o/$name.txt")
 }
 
 # clean <check> <name> <phrase>...: exit 0, no Error/Fatal, a verdict, and each phrase in the HTML's text.
@@ -164,7 +164,7 @@ clean() {
   verdict="$(grep -o 'Conversion complete:.*' "$o/$name.txt" | tail -n 1)"
   if [ "$rc" -ne 0 ] || [ "$ef" -ne 0 ] || [ -z "$verdict" ] || [ -n "$lost" ]; then
     fail "$check" "exit $rc, $ef Error/Fatal, verdict \"${verdict:-none}\"${lost:+, lost$lost}"
-    grep -E '(Error|Fatal):[^:[:space:]]+:' "$o/$name.txt" | cut -c1-200 | sort | uniq -c | head -n 15 | sed 's/^/    /'
+    grep -E '^(Error|Fatal):[^:[:space:]]+:' "$o/$name.txt" | cut -c1-200 | sort | uniq -c | head -n 15 | sed 's/^/    /'
     return 1
   fi
   pass "$check" "0 Error/Fatal, the text kept (${verdict#Conversion complete: })"
@@ -174,11 +174,11 @@ clean() {
 # with one (a released tree's own Warnings).
 warnings() {
   local n list
-  n=$(grep -cE 'Warning:[^:[:space:]]+:' "$WORK/out/$2.txt")
+  n=$(grep -cE '^Warning:[^:[:space:]]+:' "$WORK/out/$2.txt")
   if [ "$n" -eq 0 ]; then
     pass "$1" "no Warning"
   else
-    list="$(grep -oE 'Warning:[^:[:space:]]+:[^[:space:]]*' "$WORK/out/$2.txt" | sort | uniq -c | tr -s ' ' |
+    list="$(grep -oE '^Warning:[^:[:space:]]+:[^[:space:]]*' "$WORK/out/$2.txt" | sort | uniq -c | tr -s ' ' |
       tr '\n' ';' | sed 's/;$//')"
     if [ "$MODE" = notex ]; then fail "$1" "$n Warning(s):$list"; else note "$1" "$n Warning(s):$list"; fi
   fi

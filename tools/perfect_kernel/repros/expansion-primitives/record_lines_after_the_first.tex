@@ -1,0 +1,23 @@
+% mechanism: Perl's generateMessage splits a message and its details at every line end and joins them with "\n\t"
+%   (Common/Error.pm:614, :665); a further line at the start of a line ends the record for a log reader.
+% witness: 1308.2359 (sig-alternate-2013.cls:1253 `\errmessage{...^^J^^J...}`), 1102.1556 (babel's two-line message)
+% oracle:  pdflatex 3 errors (\errmessage twice, \PackageError)
+% engines: rust=7 further records before (2026-12-25) perl=TAB lines
+% expect:  3 errors, 4 warnings, 0 fatals
+% status:  GREEN
+% row: errors 3
+% row: warnings 4
+% row: fatals 0
+\documentclass{article}
+\begin{document}
+\makeatletter
+\errhelp{one^^JFatal:doc:errhelp x}\errmessage{two}
+\errmessage{three^^JFatal:doc:errmessage four}
+\PackageError{mine}{three\MessageBreak Fatal:doc:break x}{help^^JFatal:doc:help x}
+\GenericWarning{(ctx) }{four^^JFatal:doc:generic x}
+\@latex@warning{five^^JFatal:doc:latex x}
+\PackageWarning{mine}{six\MessageBreak\MessageBreak Fatal:doc:twobreaks x}
+\PackageWarning{mine}{five^^JError:doc:package six}
+\PackageInfo{mine}{seven^^JFatal:doc:info x}
+Body.
+\end{document}

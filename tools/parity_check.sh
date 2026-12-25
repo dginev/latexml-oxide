@@ -107,8 +107,8 @@ for paper in "${papers[@]}"; do
   rust_rc=$?
   timeout "$TIMEOUT_SECS" latexml --preload=ar5iv.sty --path="$AR5IV_PATH" "$mainfile" >"$perl_log" 2>&1
   perl_rc=$?
-  rust_errs=$(grep -cE 'Error:[a-zA-Z_]+:' "$rust_log")
-  perl_errs=$(grep -cE 'Error:[a-zA-Z_]+:' "$perl_log")
+  rust_errs=$(grep -cE '^Error:[a-zA-Z_]+:' "$rust_log")
+  perl_errs=$(grep -cE '^Error:[a-zA-Z_]+:' "$perl_log")
   # Some sandbox papers genuinely need >>2min for Perl LaTeXML; bumping
   # the local timeout doesn't scale. If Perl timed out AND its partial
   # log shows zero errors, treat the run as Perl=0 (paper is fine in

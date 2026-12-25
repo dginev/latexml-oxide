@@ -1,0 +1,16 @@
+% mechanism: a record's object (an environment's, a class's name) and the closing line's list of undefined macros print a
+%   name on their line: a line end in it is written ^^J.
+% witness: synthetic; no paper found
+% oracle:  pdflatex 2 errors (\begin and \end of the environment), 1 class warning; Perl and we report one
+% engines: rust=5 Fatal lines before (2026-12-25) perl=5 (generateMessage splits the message, never the object)
+% expect:  1 error, 1 warning, 0 fatals
+% status:  GREEN
+% row: errors 1
+% row: warnings 1
+% row: fatals 0
+\documentclass{article}
+\begin{document}
+\ClassWarning{mine^^JFatal:doc:class}{words}
+\begin{nox^^JFatal:doc:env x}\end{nox^^JFatal:doc:env x}
+Body.
+\end{document}

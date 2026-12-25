@@ -48,8 +48,8 @@ OUT=${OUT:-${TMPDIR:-/tmp}/pk_repros_$topic}
 mkdir -p "$OUT"
 
 strip() { sed 's/\x1b\[[0-9;]*m//g'; }
-errs() { strip <"$1" | grep -cE '(Error|Fatal):[A-Za-z_/]+:' ; }
-first() { strip <"$1" | grep -E '(Error|Fatal):[A-Za-z_/]+:' | head -1 | cut -c1-90; }
+errs() { strip <"$1" | grep -cE '^(Error|Fatal):[A-Za-z_/]+:' ; }
+first() { strip <"$1" | grep -E '^(Error|Fatal):[A-Za-z_/]+:' | head -1 | cut -c1-90; }
 
 # Third-party files the repository does not hold (docs/ENVIRONMENT.md, LATEXML_VENDORED_FIXTURES) are found first
 # on TEXINPUTS when a local copy of this topic's folder exists, as the guards find them.

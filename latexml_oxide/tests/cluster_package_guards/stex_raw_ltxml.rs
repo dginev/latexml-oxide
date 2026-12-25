@@ -24,10 +24,7 @@ fn convert(doc: &str) -> String {
   strip_ansi(&stderr)
 }
 
-fn error_count(log: &str) -> usize {
-  let re = regex::Regex::new(r"(Error|Fatal):[^:\s]+:").unwrap();
-  log.lines().filter(|l| re.is_match(l)).count()
-}
+fn error_count(log: &str) -> usize { super::perfect_kernel_batch46::error_count(log) }
 
 /// Self-contained (all bindings are compiled in — no TeX Live package needed):
 /// under `--includestyles`, `\usepackage{standalone}` must pull in the

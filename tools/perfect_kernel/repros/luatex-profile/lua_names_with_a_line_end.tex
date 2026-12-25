@@ -1,0 +1,23 @@
+% mechanism: a refusal's and a failed chunk's message hold the name the document chose (lua_bridge.rs): a line end in it
+%   starts a TAB line of the record.
+% witness: synthetic
+% requires: luacode.sty
+% oracle:  none (the sandbox's own records, OXIDIZED_DESIGN_DIVERGENCES #1081)
+% engines: rust=4 Fatal lines before (2026-12-25)
+% expect:  2 errors (io.output, require), 2 warnings (io.open, os.execute), 0 fatals
+% status:  GREEN
+% row: errors 2
+% row: warnings 2
+% row: fatals 0
+% row: has `next`
+\documentclass{article}
+\usepackage{luacode}
+\begin{document}
+\begin{luacode*}
+local f = io.open("../a\nFatal:doc:open x", "w")
+pcall(function() io.output("../b\nFatal:doc:output x") end)
+os.execute("c\nFatal:doc:execute x")
+pcall(require, "socket.d\nFatal:doc:require x")
+\end{luacode*}
+[\luadirect{tex.print("next")}]
+\end{document}

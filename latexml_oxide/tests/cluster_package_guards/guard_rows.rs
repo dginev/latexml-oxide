@@ -9,7 +9,7 @@ use std::{
   path::{Path, PathBuf},
 };
 
-use latexml::util::test::{Requirements, convert_bytes_files_then, warning_count};
+use latexml::util::test::{Requirements, convert_bytes_files_then, records, warning_count};
 
 /// The repro corpus, read at run time: CI's test shards run from a checkout of the tree.
 const REPROS: &str = concat!(
@@ -225,26 +225,14 @@ fn parse_row(text: &str) -> Option<Result<Row, String>> {
   })
 }
 
-/// Lines of `log` carrying a `<class>:<category>:` diagnostic (as `warning_count` reads warnings), for Error and
-/// Fatal; the warnings are `warning_count`'s, which leaves out the TeX Live notices a document does not cause.
+/// The log's records of `class`, read from its text; the warnings are `warning_count`'s, which leaves out the TeX Live
+/// notices a document does not cause.
 fn class_lines(log: &str, class: &str) -> usize {
   if class == "Warning" {
-    return warning_count(log);
+    warning_count(log)
+  } else {
+    records(log, class).count()
   }
-  let tag = format!("{class}:");
-  log
-    .lines()
-    .filter(|line| {
-      line.match_indices(&tag).any(|(i, _)| {
-        let tail = &line.as_bytes()[i + tag.len()..];
-        let n = tail
-          .iter()
-          .take_while(|b| **b != b':' && !b.is_ascii_whitespace())
-          .count();
-        n > 0 && tail.get(n) == Some(&b':')
-      })
-    })
-    .count()
 }
 
 /// Converts the row's repro, `files` beside it, and returns its failed expectations; the XML is read without its
@@ -513,6 +501,7 @@ concerns! {
   kernel_alignment => "kernel-alignment",
   list_structure => "list-structure",
   loader => "loader",
+  luatex_profile => "luatex-profile",
   listings_algorithms => "listings-algorithms",
   macro_state => "macro-state",
   math_parse => "math-parse",

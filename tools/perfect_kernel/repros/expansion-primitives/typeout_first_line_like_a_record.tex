@@ -1,0 +1,19 @@
+% mechanism: `\typeout`, `\message`, `\wlog`, `\write16`, `\write-1` print the document's words at the start of a line,
+%   where a log reader looks for our records: a line that reads as one starts with a space.
+% witness: 1511.05055 (an.cls:487 `\typeout{Warning: Missing ...}`), astro-ph0108112 (asp246.sty:13), math0611925
+% oracle:  pdflatex 0 errors, prints the words
+% engines: rust=4 Fatal lines before (2026-12-25; `\wlog` prints nothing in LaTeX, row WLOGMUTE) perl=the same (Error.pm NoteLog, _printline)
+% expect:  0 errors, 0 warnings, 0 fatals
+% status:  GREEN
+% row: fatals 0
+% row: has `<p>Body.</p>`
+\documentclass{article}
+\begin{document}
+\typeout{Fatal:doc:typeout x}
+\message{Fatal:doc:message x}
+\wlog{Fatal:doc:wlog x}
+\immediate\write16{Fatal:doc:write x}
+\immediate\write-1{Fatal:doc:writeminus x}
+\typeout{one^^JError:doc:second x^^JWarning:doc:third x}
+Body.
+\end{document}

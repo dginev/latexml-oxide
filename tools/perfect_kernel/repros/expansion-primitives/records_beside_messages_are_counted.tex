@@ -1,0 +1,20 @@
+% mechanism: control of the message layout: a real Error and Warning count also right after a message, and the document's
+%   text keeps its words; a class's own "Warning: ..." line is no record (no category).
+% witness: 1102.1556 1201.0039 1511.05055 2206.07055 1106.2745 2603.11747 (their \typeout forms)
+% oracle:  pdflatex 1 error (undefined \nosuchcommand), 1 package warning
+% engines: rust=GREEN before and after (2026-12-25)
+% expect:  1 error, 1 warning, 0 fatals; the words in the XML
+% status:  CONTROL
+% row: errors 1
+% row: warnings 1
+% row: fatals 0
+% row: has `Fatal:own:words stay. Error: 404.`
+\documentclass{article}
+\begin{document}
+\typeout{^^JWarning: epsfig.sty could not be found.^^J}
+\typeout{Error: my own words^^JFatal: my own words}
+\typeout{^^JWarning [longtable:3]: wide^^JSee http://a.b:80/c and 12:30:45}
+Fatal:own:words stay. Error: 404.
+\message{one}\nosuchcommand
+\typeout{two^^J}\PackageWarning{mine}{three\MessageBreak four}
+\end{document}

@@ -64,9 +64,9 @@ for log in "$DIR"/*.log; do
   # errors — "error-free" means no `Error:` lines AND no `Fatal:`
   # lines AND no crashes (which would show as missing log too).
   CASCADE='\\@startsection|\\lx@begin@alignment|\\end\{equation\}|\\endgroup'
-  rust_err=$(sed -E 's/\x1b\[[0-9]+m//g' "$log" | awk '/Error:[a-z_]+:|^Fatal:[a-z_]+:/{c++} END{print c+0}')
+  rust_err=$(sed -E 's/\x1b\[[0-9]+m//g' "$log" | awk '/^Error:[a-z_]+:|^Fatal:[a-z_]+:/{c++} END{print c+0}')
   top=$(sed -E 's/\x1b\[[0-9]+m//g' "$log" \
-        | grep -oE 'Error:[a-z_]+:[^ ]+|^Fatal:[a-z_]+:[^ ]+' \
+        | grep -oE '^Error:[a-z_]+:[^ ]+|^Fatal:[a-z_]+:[^ ]+' \
         | grep -vE "$CASCADE" \
         | sort | uniq -c | sort -rn | head -1 \
         | awk '{print $2}' || echo "-")
@@ -99,7 +99,7 @@ for log in "$DIR"/*.log; do
   perl_out=$(cd "$tdir" && timeout 90 "$LATEXML" "${LATEXML_PARITY_FLAGS[@]}" --destination="$perl_dest" "$(basename "$main_tex")" 2>&1 || true)
   rm -rf "$tdir"
   # Count both `Error:` and `Fatal:` events. User amendment: fatals matter.
-  perl_err=$(echo "$perl_out" | awk '/Error:|Fatal:/{c++} END{print c+0}')
+  perl_err=$(echo "$perl_out" | awk '/^(Error|Fatal):/{c++} END{print c+0}')
   rust_err=${rust_err:-0}
   perl_err=${perl_err:-0}
 

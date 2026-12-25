@@ -25,7 +25,7 @@ CASCADE_RE='\\@startsection|\\lx@begin@alignment|\\end\{equation\}|\\endgroup|\\
 
 # Strip ANSI colour, grep for Error:..., filter cascades, take first.
 first=$(sed -E 's/\x1b\[[0-9]+m//g' "$LOG" \
-  | grep -E '(Error|Fatal):[a-z_]+:[^ ]+' \
+  | grep -E '^(Error|Fatal):[a-z_]+:[^ ]+' \
   | grep -vE "$CASCADE_RE" \
   | head -1 || true)
 
@@ -36,7 +36,7 @@ fi
 
 # Locator is on the next line(s), prefixed with TAB.
 err_line_num=$(sed -E 's/\x1b\[[0-9]+m//g' "$LOG" \
-  | grep -nE '(Error|Fatal):[a-z_]+:[^ ]+' \
+  | grep -nE '^(Error|Fatal):[a-z_]+:[^ ]+' \
   | grep -vE "$CASCADE_RE" \
   | head -1 | cut -d: -f1)
 

@@ -823,7 +823,11 @@ fn install_panic_hook() {
       .unwrap_or_else(|| "<non-string panic payload>".to_string());
     let bt = std::backtrace::Backtrace::force_capture();
     // Full backtrace → stderr (captured in the worker/harness log) for debugging.
-    eprintln!("Fatal:panic:backtrace panicked at {loc}: {msg}\n{bt}");
+    let record = latexml_core::util::logger::record_line(
+      "Fatal:panic:backtrace",
+      &format!("panicked at {loc}: {msg}\n{bt}"),
+    );
+    eprintln!("{record}");
     // Under `panic = "abort"` this panic ends the process: a harness child tells the harness.
     if cfg!(panic = "abort") {
       exit_report::record_panic(&format!("panicked at {loc}: {msg}"));
@@ -1267,6 +1271,7 @@ fn write_exit_placeholder_zip(
   zip.start_file("status", options)?;
   zip.write_all(b"Status:conversion:3")?;
   zip.start_file("cortex.log", options)?;
+  let input_path = latexml_core::util::logger::name_text(input_path);
   let log = if exit_code == latexml_core::watchdog::EXIT_TIMEOUT
     && let Some((what, bound)) = latexml_core::watchdog::setup_past_bound()
   {

@@ -1,0 +1,15 @@
+% mechanism: names in records of ours from bindings: a font's (Info:unexpected:<name>), a graphics key's
+%   (Warning:undefined:... KeyVals key '<name>'), each with a line end in it.
+% witness: synthetic; no paper found
+% oracle:  pdflatex 2 errors (font not loadable, key undefined): ours are an Info and a Warning
+% engines: rust=2 Fatal lines before (2026-12-25) perl=not run
+% expect:  0 errors, 1 warning, 0 fatals
+% status:  GREEN
+% row: warnings 1
+% row: fatals 0
+\documentclass{article}
+\usepackage{graphicx}
+\begin{document}
+\font\foo=nofont^^JFatal:doc:font x \foo z
+\setkeys{Gin}{k^^JFatal:doc:key=1}
+\end{document}

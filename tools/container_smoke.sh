@@ -43,7 +43,7 @@ else
 fi
 
 sed 's/\x1b\[[0-9;]*m//g' "$work/log" > "$work/log.txt"
-n=$(grep -cE '(Error|Fatal):[^:[:space:]]+:' "$work/log.txt")
+n=$(grep -cE '^(Error|Fatal):[^:[:space:]]+:' "$work/log.txt")
 [ "$n" -eq 0 ] || fail "$n Error/Fatal line(s)"
 if [ -s "$work/out/figures.html" ]; then
   images=0

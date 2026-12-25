@@ -1,0 +1,26 @@
+% mechanism: control of the reading rule (a chunk reads files and directories only): a file by name, its lines, a
+%   directory, the null device, a missing file's message, a module by require still answer.
+% witness: 1602.06284 (a chunk that loads its own .lua file), the shape
+% requires: luacode.sty
+% oracle:  lualatex 0 errors, the same words
+% engines: rust=GREEN before and after (2026-12-25)
+% expect:  0 errors; "file line dir null missing kpse"
+% status:  CONTROL
+% row: errors 0
+% row: has `file line dir null missing kpse`
+% row: has `next`
+\documentclass{article}
+\usepackage{luacode}
+\begin{document}
+\begin{luacode*}
+local name = kpse.find_file("article.cls")
+local f = io.open(name, "r") tex.sprint(#f:read(20) == 20 and "file " or "nofile ") f:close()
+for l in io.lines(name) do tex.sprint("line ") break end
+for x in lfs.dir(".") do tex.sprint("dir ") break end
+tex.sprint(io.open("/dev/null", "r") and "null " or "nonull ")
+local g, message = io.open("nofile", "r")
+tex.sprint(message == "nofile: No such file or directory" and "missing " or "other ")
+require("lualibs-table") tex.print("kpse")
+\end{luacode*}
+[\luadirect{tex.print("next")}]
+\end{document}

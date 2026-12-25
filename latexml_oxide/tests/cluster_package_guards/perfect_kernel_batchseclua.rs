@@ -31,7 +31,7 @@ fn texlua_present() -> bool {
 }
 
 /// Convert `source` (relative to `root`) to `dest` with `root` as the working directory; the ANSI-stripped stderr.
-fn convert_at(root: &Path, source: &str, dest: &str) -> String {
+pub(crate) fn convert_at(root: &Path, source: &str, dest: &str) -> String {
   let output = Command::new(env!("CARGO_BIN_EXE_latexml_oxide"))
     .args([source, "--dest", dest, "--nocomments", "--timeout=110"])
     .current_dir(root)
@@ -676,4 +676,118 @@ fn batchseclua_lua_interpreter_ends_with_the_timeout() {
     alive
   });
   assert!(!running, "texlua {pid} outlived the conversion");
+}
+
+/// A chunk reads files and directories only: a pipe, a socket or a terminal it names (`/dev/stdin`, `/proc/self/fd/0`,
+/// another process's descriptor) answers as a missing file, by every function that opens a named file, each with a
+/// Warning. Base: the first read waited until `Fatal:timeout:wallclock`, no XML. Repro
+/// luatex-profile/lua_reads_no_pipe_or_terminal.
+#[cfg(target_os = "linux")]
+#[test]
+fn batchsecr_lua_reads_files_and_directories_only() {
+  if !texlua_present() {
+    return;
+  }
+  let root = tempfile::tempdir().unwrap();
+  std::fs::write(
+    root.path().join("t.tex"),
+    repro!("luatex-profile", "lua_reads_no_pipe_or_terminal"),
+  )
+  .unwrap();
+  // (stderr is a pipe here: the last name, the converter's own, is refused too)
+  let log = convert_at(root.path(), "t.tex", "t.xml");
+  let xml = std::fs::read_to_string(root.path().join("t.xml")).unwrap_or_default();
+  let names: Vec<&str> = refusals(&log)
+    .iter()
+    .map(|call| call.strip_prefix("reading ").unwrap_or(call))
+    .collect();
+  let (converters, own) = names.split_last().expect("a refusal");
+  assert!(
+    converters.starts_with("/proc/") && converters.ends_with("/fd/2"),
+    "{log}"
+  );
+  // (`require` finds no module on a path of `/dev/stdin`: a socket cannot be opened again by a name)
+  let (input, fd) = ("/dev/stdin", "/proc/self/fd/0");
+  let by_call = [
+    fd,
+    input,
+    input,
+    fd,
+    "/dev/fd/0",
+    fd,
+    fd,
+    input,
+    input,
+    input,
+    input,
+  ];
+  assert_eq!(own, by_call, "{log}");
+  assert_eq!((error_count(&log), warning_count(&log)), (0, 12), "{log}");
+  let text = xml.split_whitespace().collect::<Vec<_>>().join(" ");
+  assert!(
+    text.contains("<p>none none— false false false nil nil nil— closed— next</p>"),
+    "{xml}"
+  );
+}
+
+/// The bridge's answers are the bridge's alone: a chunk that opens its own standard output for reading takes no refusal
+/// back. Base: 19 of the 20 Errors. Repro luatex-profile/lua_refusals_reach_the_log.
+#[cfg(target_os = "linux")]
+#[test]
+fn batchsecr_lua_refusals_all_reach_the_log() {
+  if !texlua_present() {
+    return;
+  }
+  let root = tempfile::tempdir().unwrap();
+  std::fs::write(
+    root.path().join("t.tex"),
+    repro!("luatex-profile", "lua_refusals_reach_the_log"),
+  )
+  .unwrap();
+  let log = convert_at(root.path(), "t.tex", "t.xml");
+  let wanted: Vec<String> = (1..=20).map(|n| format!("writing ../lost{n}")).collect();
+  assert_eq!(denials(&log), wanted, "{log}");
+  assert_eq!(refusals(&log), ["reading /proc/self/fd/1"], "{log}");
+}
+
+/// `zip.openfile` without a list of extensions keeps the library's own (`arch/in.txt` is `in.txt` in `arch.zip`), and
+/// a missing file's error stands at the document's call, under the function's own name.
+#[test]
+fn batchsecr_lua_reads_a_member_of_an_archive() {
+  if !texlua_present() {
+    return;
+  }
+  let root = tempfile::tempdir().unwrap();
+  let mut zip = zip::ZipWriter::new(std::fs::File::create(root.path().join("arch.zip")).unwrap());
+  zip
+    .start_file("in.txt", zip::write::SimpleFileOptions::default())
+    .unwrap();
+  std::io::Write::write_all(&mut zip, b"INSIDE").unwrap();
+  zip.finish().unwrap();
+  std::fs::write(
+    root.path().join("t.tex"),
+    r#"\documentclass{article}
+\usepackage{luacode}
+\begin{document}
+\begin{luacode*}
+for _, list in ipairs{ "none", "zip", { "zip" } } do
+  local f, e
+  if list == "none" then f, e = zip.openfile("arch/in.txt") else f, e = zip.openfile("arch/in.txt", list) end
+  tex.print(f and f:read("*a") or e)
+end
+local ok, message = pcall(function() return gzip.lines("missing.gz") end)
+tex.print(tostring(ok), message:find("original", 1, true) and "wrapped" or "own")
+\end{luacode*}
+\end{document}
+"#,
+  )
+  .unwrap();
+  let log = convert_at(root.path(), "t.tex", "t.xml");
+  let xml = std::fs::read_to_string(root.path().join("t.xml")).unwrap_or_default();
+  let text = xml.split_whitespace().collect::<Vec<_>>().join(" ");
+  assert!(
+    text.contains("<p>INSIDE INSIDE INSIDE false own</p>"),
+    "{xml}{log}"
+  );
+  assert_eq!((error_count(&log), warning_count(&log)), (0, 0), "{log}");
 }

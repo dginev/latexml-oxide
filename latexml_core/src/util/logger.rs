@@ -9,6 +9,9 @@ use std::{
 
 use log::{Level, LevelFilter, Metadata, Record, SetLoggerError, max_level};
 
+mod layout;
+pub use layout::{name_text, note_text, record_line, record_text, stage_text};
+
 // ANSI SGR escape sequences (drop-in replacement for the
 // unmaintained `ansi_term` crate; bytes match `ansi_term::Colour::*.paint(...)`).
 const ANSI_RESET: &str = "\x1b[0m";
@@ -220,6 +223,9 @@ pub fn stderr_fresh_line(text: &str) {
   STDERR_AT_LINE_START.store(text.ends_with('\n'), Ordering::Release);
 }
 
+/// A note's line on stderr, laid out by [`note_text`]; the caller asks the verbosity ([`stderr_shows_info`]).
+pub fn note_to_stderr(note: &str) { stderr_fresh_line(&format!("{}\n", note_text(note))); }
+
 /// Start capturing log output into the buffer (Perl: bind_log).
 pub fn bind_log() { *LOG_BUFFER.borrow_mut() = Some(String::new()); }
 
@@ -233,8 +239,8 @@ pub fn try_with_log_text<R>(f: impl FnOnce(&str) -> R) -> Option<R> {
 
 /// Append a progress note to the captured log (`.latexml.log`) only — the LOG
 /// half of Perl `Note`/`NoteLog` (`Common/Error.pm`: `print $LOG _freshline($LOG),
-/// strip_ansi($message), "\n" if $LOG`). ANSI is stripped and the note lands on
-/// its own fresh line with a single trailing newline, so CorTeX's line-anchored
+/// strip_ansi($message), "\n" if $LOG`). The note, laid out by [`note_text`], lands
+/// on its own fresh line with a single trailing newline, so CorTeX's line-anchored
 /// parser and the `.latexml.log` stay clean (mirrors the diagnostic-record
 /// freshline path below). No-op when no buffer is bound or output is suppressed —
 /// unlike a `log::info!` record it is NOT gated on the stderr verbosity, because
@@ -247,12 +253,11 @@ pub fn note_to_log(msg: &str) {
   if let Ok(mut buf) = LOG_BUFFER.try_borrow_mut()
     && let Some(ref mut log) = *buf
   {
-    let clean = strip_ansi(msg);
     let start = log.len();
     if !log.is_empty() && !log.ends_with('\n') {
       log.push('\n');
     }
-    log.push_str(&clean);
+    log.push_str(&note_text(msg));
     if !log.ends_with('\n') {
       log.push('\n');
     }
@@ -411,9 +416,9 @@ impl log::Log for LatexmlLogger {
   fn log(&self, record: &Record) {
     if self.enabled(record.metadata()) {
       let record_target = record.target();
-      let details = record.args();
+      let details = record.args().to_string();
       if record_target == "note" {
-        let note = details.to_string();
+        let note = details;
         // (a line inside a binding load not yet announced comes after its `(Loading …`, #945)
         crate::common::error::print_deferred_notes();
         // A note (e.g. `(Loading foo.sty… )`) is a live progress indicator — but when a capture
@@ -427,7 +432,7 @@ impl log::Log for LatexmlLogger {
           && let Some(ref mut log) = *buf
         {
           let start = log.len();
-          append_note(log, &strip_ansi(&note));
+          append_note(log, &note);
           mirror_log_text(&log[start..]);
         }
         // The LOG append above is the log-file record (Perl `$LOG` write, always).
@@ -446,11 +451,7 @@ impl log::Log for LatexmlLogger {
         }
         return;
       }
-      let category_object = if record_target.is_empty() {
-        "" // "unknown:unknown" ???
-      } else {
-        record_target
-      };
+      let category_object = &*name_text(record_target);
       // Following the reporting syntax at: https://math.nist.gov/~BMiller/LaTeXML/manual/errorcodes/
       // The severity word is the FULL Perl LaTeXML token (Info/Warning/Error/Fatal) — consumers
       // (CorTeX's log parser, the --server LSP) key on it, so it must match Perl exactly. In
@@ -507,7 +508,7 @@ impl log::Log for LatexmlLogger {
         Level::Error => paint(ANSI_RED, &message),
         Level::Debug => paint(ANSI_GREEN, &message),
         _ => paint(ANSI_WHITE, &message),
-      } + &details.to_string();
+      } + &record_text(&details);
 
       if !hold_record(record.level(), &painted_message) {
         write_record(record.level(), painted_message);
@@ -927,13 +928,13 @@ impl DeferredDiagnostics {
         note_status(LogStatus::Error, None);
         // As the live raise recorded it: only a name the scope's errors put on the undefined list.
         if category == "undefined"
-          && let Some((_, n)) = self
+          && let Some((name, n)) = self
             .undefined
             .iter_mut()
-            .find(|(name, n)| name == object && *n > 0)
+            .find(|(name, n)| name_text(name) == object && *n > 0)
         {
           *n -= 1;
-          note_status(LogStatus::Undefined, Some(object));
+          note_status(LogStatus::Undefined, Some(name));
         }
         note_error_cap(&format!("{category}:{object}"));
       }
