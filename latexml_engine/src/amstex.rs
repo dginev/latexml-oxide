@@ -319,6 +319,9 @@ LoadDefinitions!({
   RawTeX!(r"\ifcsname - \endcsname\global\expandafter\let\expandafter\-\csname - \endcsname\fi");
   // amstex.tex:590 `\TagsOnLeft`, after amsmath's binding, whose `reqno` default clears `ltx_leqno` (amsmath_sty.rs).
   Digest!("\\TagsOnLeft")?;
+  // amstex.tex:346-347: a map's colon, `f\:X\to Y`, where the plain format and LaTeX have a space
+  // (KNOWN_PERL_ERRORS #1670; physics0401064, math0004134, 2401.16970).
+  Let!("\\:", "\\colon");
   // AMS-TeX's `\matrix`, `\pmatrix`, `\cases`, … read their rows to `\endmatrix`, `\endpmatrix`, `\endcases`
   // (amstex.tex:512-552): the amsmath binding's environment forms, always — its `\matrix@check` old-form branch
   // (amsmath_sty.rs `\lx@ams@matrix@check`, for LaTeX's `\@currenvir`) is LaTeX's, not AMS-TeX's
@@ -422,6 +425,7 @@ LoadDefinitions!({
   // amstex_braced_tag_in_latex_equation_is_amsmaths}`.
   Let!("\\lx@amstex@ams@tag", "\\tag");
   DefMacro!("\\tag", sub[_args] { amstex_tag()? });
+  Let!("\\tag@in@align", "\\tag"); // the rows of a LaTeX `{align}` too (amsmath_sty.rs `let_row_tag`)
   // A tag for a display with no equation row to hold it (AMS-TeX's `\tag#1$$` in a `$$` display, amstex.tex:597-599):
   // the tags `\lx@make@tags` builds — amsmath's `\tag` shape, `\lx@equation@settag@`'s — float to the display's
   // `ltx:equation`, as `\eqno`'s do (tex_math.rs `\lx@eqno`). One floated out of a math alignment's row (AMS-TeX's

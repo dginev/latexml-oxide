@@ -325,7 +325,7 @@ LoadDefinitions!({
   // \lx@acro@item{key}{short}{long}
   DefMacro!(
     "\\lx@acro@item{}[]{}",
-    "\\lx@acro@@item{#1}{\\ifx.#2.#1\\else#2\\fi}{#3}"
+    "\\lx@acro@@item{#1}{\\if\\relax\\detokenize{#2}\\relax#1\\else#2\\fi}{#3}"
   );
   DefMacro!(
     "\\lx@acro@@item{}{}{}",
@@ -364,7 +364,7 @@ LoadDefinitions!({
   );
   DefMacro!(
     "\\newacro ExpandedPartially []{}",
-    "\\lx@acro@define{\\lx@acro@@def{#1}{\\ifx.#2.#1\\else#2\\fi}{#3}}"
+    "\\lx@acro@define{\\lx@acro@@def{#1}{\\if\\relax\\detokenize{#2}\\relax#1\\else#2\\fi}{#3}}"
   );
   DefMacro!(
     "\\lx@acro@@def{}{}{}",
@@ -424,7 +424,7 @@ LoadDefinitions!({
   );
   DefMacro!(
     "\\lx@acro@plural ExpandedPartially {}{}",
-    "\\lx@acro@define{\\lx@acro@phrase{#1}{short-plural}{\\ifx.#2.#1\\else#2\\fi}\\lx@acro@phrase{#1}{long-plural}{#3}}"
+    "\\lx@acro@define{\\lx@acro@phrase{#1}{short-plural}{\\if\\relax\\detokenize{#2}\\relax#1\\else#2\\fi}\\lx@acro@phrase{#1}{long-plural}{#3}}"
   );
   DefMacro!(
     "\\acrodefplural{}[]{}",
@@ -432,7 +432,7 @@ LoadDefinitions!({
   );
   DefMacro!(
     "\\newacroplural ExpandedPartially []{}",
-    "\\ifx.#2.\\lx@acro@define{\\lx@acro@phrase{#1}{long-plural}{#3}}\\else\\lx@acro@plural{#1}{#2}{#3}\\fi"
+    "\\if\\relax\\detokenize{#2}\\relax\\lx@acro@define{\\lx@acro@phrase{#1}{long-plural}{#3}}\\else\\lx@acro@plural{#1}{#2}{#3}\\fi"
   );
 
   // acronym.sty gives these commands their starred forms with suffix.sty's `\WithSuffix` (acronym.sty:596-…), which

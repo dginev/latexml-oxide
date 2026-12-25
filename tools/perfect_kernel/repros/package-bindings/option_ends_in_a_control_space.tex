@@ -1,0 +1,23 @@
+% A package option that ends in a control space, `\ `, keeps it, and `\,` in an option separates nothing.
+% witness: 2409.01376 (`\usepackage[range-phrase = \ --\ , range-units=single]{siunitx}`)
+% oracle: pdflatex 0 errors, prints "[ a ]x [macro:->b\protect \,c] [macro:->d]"
+% engines: pdflatex
+% row: errors 0
+% row: warnings 0
+% row: has `[ a ]x`
+% row: has `macro:-&gt;b\protect \,c</text>`
+% row: has `macro:-&gt;d</text>`
+\begin{filecontents*}[overwrite]{showoptions.sty}
+\ProvidesPackage{showoptions}
+\RequirePackage{keyval}
+\define@key{so}{mark}{\def\somark{#1}}
+\define@key{so}{thin}{\def\sothin{#1}}
+\define@key{so}{other}{\def\soother{#1}}
+\DeclareOption*{\edef\x{\noexpand\setkeys{so}{\unexpanded\expandafter{\CurrentOption}}}\x}
+\ProcessOptions
+\end{filecontents*}
+\documentclass{article}
+\usepackage[mark=\ a\ , thin=b\,c, other=d]{showoptions}
+\begin{document}
+[\somark]x [\texttt{\meaning\sothin}] [\texttt{\meaning\soother}]
+\end{document}

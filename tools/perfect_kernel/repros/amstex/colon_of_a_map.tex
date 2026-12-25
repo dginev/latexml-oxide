@@ -1,0 +1,12 @@
+% AMS-TeX's `\:` is the colon of a map (amstex.tex:346-347), not LaTeX's medium space.
+% witness: math0004134, physics0401064, 2401.16970 (26 of 148 AMS-TeX papers use it, 8 with a definition of their own)
+% oracle: pdftex 0 errors, prints "Let f : X → Y and { x: x > 0 }."
+% engines: pdftex
+% row: errors 0
+% row: warnings 0
+% row: count 2 `>:</XMTok>`
+\input amstex
+\input amsppt.sty
+\document
+Let $f\:X\to Y$ and $\{\,x\:x>0\,\}$.
+\enddocument

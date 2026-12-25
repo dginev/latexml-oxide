@@ -80,16 +80,18 @@ fn split_trim_options(s: &str) -> Vec<String> {
   let mut start = 0;
   for (i, c) in s.char_indices() {
     match c {
+      // (`\,` separates nothing)
+      _ if escapes_next(&s[..i]) => {},
       '{' => depth += 1,
       '}' => depth = depth.saturating_sub(1),
       ',' if depth == 0 => {
-        out.push(s[start..i].trim().to_string());
+        out.push(trim_option(&s[start..i]));
         start = i + 1;
       },
       _ => {},
     }
   }
-  out.push(s[start..].trim().to_string());
+  out.push(trim_option(&s[start..]));
   out.retain(|o| !o.is_empty());
   out
 }

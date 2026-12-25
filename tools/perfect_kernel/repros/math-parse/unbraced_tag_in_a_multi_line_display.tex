@@ -1,0 +1,32 @@
+% A tag without braces in align, gather or multline: amsmath reads one ordinary argument there (`\tag@in@align`,
+% amsmath.sty:1253); only a single display looks for the brace after what stands before it (`\tag@in@display`, :2777).
+% witness: 1906.05984, 1612.02148 (`\tag*\qedhere`: most of the paper was lost), 2401.06684
+% oracle: pdflatex 0 errors; the end mark closes the first proof, "(X)" and "(7)" stand beside their lines
+% engines: pdflatex
+% row: errors 0
+% row: warnings 0
+% row: has `<tag>∎</tag>`
+% row: has `<tag>X</tag>`
+% row: has `<tag>(7)</tag>`
+% row: has `<tag>(8)</tag>`
+% row: has `After.`
+\documentclass{article}
+\usepackage{amsmath,amsthm}
+\newcommand\mytag{X}
+\begin{document}
+\begin{proof}
+One.
+\begin{align*}
+a &= b \\
+c &= d. \tag*\qedhere
+\end{align*}
+\end{proof}
+\begin{gather*}
+e = f \tag*\mytag \\
+g = h \tag 7
+\end{gather*}
+\begin{multline*}
+i = j \\ + k \tag 8
+\end{multline*}
+After.
+\end{document}

@@ -433,6 +433,7 @@ pub mod wileyasna_cls;
 pub mod wileymsp_template_cls;
 pub mod wileynjd_cls;
 pub mod wlpeerj_cls;
+pub mod wrapft_sty;
 pub mod ws_journal_cls;
 pub mod ws_p8_50x6_00_cls;
 pub mod ws_procs_cls;
@@ -738,6 +739,7 @@ pub const BINDINGS: &[(&str, &str, BindingLoader)] = &[
   ("tabularray", "sty", tabularray_sty::load_definitions),
   ("wacv", "sty", cvpr_sty::load_definitions),
   ("widetext", "sty", widetext_sty::load_definitions),
+  ("wrapft", "sty", wrapft_sty::load_definitions),
   ("xwatermark", "sty", xwatermark_sty::load_definitions),
   (
     "scrlayer-scrpage",

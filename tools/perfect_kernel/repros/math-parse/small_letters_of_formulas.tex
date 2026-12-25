@@ -1,0 +1,15 @@
+% The indices of an index, of a footnote's formula and of a drawing's label are smaller than their letter in every browser:
+% Firefox lets none shrink below 8pt by itself (LaTeXML.css, "Firefox lets no index").
+% witness: quant-ph9707053, 2412.05265 (an index of an index a third too large), 0901.4140 (`^{\displaystyle{\frac{\alpha}{2}}}`)
+% engines: pdflatex
+\documentclass{article}
+\usepackage{amsmath,tikz}
+\begin{document}
+Indices $x_{a_{b}}$ and $y^{c^{d}}$, a root $\sqrt[e]{z}$, a fraction $\frac{f_{g}}{h}$, an accent $\hat{k}$.
+\[ \sum_{i_{j}} m_{n} = \frac{p}{q_{r}} \]
+An index in display style, $A_{\dfrac{B}{C}}$, is as large as its letter, one of an index too, $F_{Q_{\dfrac{D}{E}}}$.
+A note.\footnote{Here $s_{t_{u}}$ is small.}
+
+\begin{tikzpicture}\node[draw,scale=0.7] {$v_{w}$};\end{tikzpicture}
+\begin{tikzpicture}\node[draw] {$G_{\dfrac{H}{I}}$, $\frac{\dfrac{K}{L}}{M}$};\end{tikzpicture}
+\end{document}

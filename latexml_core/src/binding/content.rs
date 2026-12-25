@@ -2401,7 +2401,24 @@ fn zap_space(options: &str) -> String {
 /// `\opt@<file>` (latex.ltx:18517), `\@if@pti@ns` reads a repeat load's list (:18431) and `\documentclass` stores
 /// `\@classoptionslist` (:18717). Perl compares the text as given (Package.pm:2580-2590). Guard
 /// `perfect_kernel_batchgeomzap::a_repeat_load_compares_options_space_zapped`.
-fn option_key(option: &str) -> String { zap_space(option.trim()) }
+fn option_key(option: &str) -> String { zap_space(&trim_option(option)) }
+
+/// An option without the blanks around it. A control space at its end is no blank: siunitx's `range-phrase = \ --\ `
+/// kept a lone backslash, which took the comma after it (2409.01376).
+pub fn trim_option(option: &str) -> String {
+  let option = option.trim_start();
+  let trimmed = option.trim_end();
+  if trimmed.len() < option.len() && escapes_next(trimmed) {
+    s!("{trimmed} ")
+  } else {
+    trimmed.to_string()
+  }
+}
+
+/// Whether the character after `text` belongs to a control symbol: an odd number of backslashes ends it.
+pub fn escapes_next(text: &str) -> bool {
+  (text.len() - text.trim_end_matches('\\').len()) % 2 == 1
+}
 
 /// configuration for input of a TeX source (content files mostly)
 #[derive(Debug, Default, Clone)]
@@ -4597,7 +4614,7 @@ fn execute_option_internal(option: SymStr, keysets: &[&str]) -> Result<bool> {
     // package bindings that apply keyvals after ProcessOptions.
     assign_value(
       &qname,
-      Stored::String(arena::pin(value.trim())),
+      Stored::String(arena::pin(trim_option(&value))),
       Some(Scope::Global),
     );
     // The value is the option's ARGUMENT tokens (latex.ltx:18514 stores them
@@ -4691,7 +4708,7 @@ fn keyval_option_qname(option: SymStr, keysets: &[&str]) -> Option<(String, Stri
   let (key, value) = arena::with(option, |opt| {
     opt
       .split_once('=')
-      .map(|(key, value)| (key.trim().to_string(), value.trim().to_string()))
+      .map(|(key, value)| (key.trim().to_string(), trim_option(value)))
   })?;
   if key.is_empty() {
     return None;

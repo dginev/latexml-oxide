@@ -1,0 +1,29 @@
+% Every form of \tag in every display of amsmath, and what a tag may hold.
+% witness: 0803.0210 (`\tag\hbox{NS}` in a single display)
+% oracle: pdflatex 0 errors
+% engines: pdflatex
+% row: errors 0
+% row: warnings 0
+% row: has `<tag>(A)</tag>`
+% row: has `<tag>B</tag>`
+% row: has `<tag>(C)</tag>`
+% row: has `<tag>D</tag>`
+% row: has `<tag>(E)</tag>`
+% row: has `<tag>F</tag>`
+% row: has `<tag>(G)</tag>`
+% row: has `<tag>(H)</tag>`
+% row: has `<tag>(I)</tag>`
+% row: has `After.`
+\documentclass{article}
+\usepackage{amsmath}
+\begin{document}
+\begin{equation} a \tag{A} \end{equation}
+\begin{equation*} b \tag*{B} \end{equation*}
+\[ c \tag\hbox{C} \]
+\begin{align} d &= 1 \tag*{D} \\ e &= 2 \tag{E} \end{align}
+\begin{flalign*} f &= 3 \tag *{F} \end{flalign*}
+\begin{alignat}{2} g &= 4 & h &= 5 \tag{G} \end{alignat}
+\begin{equation} \begin{aligned} h &= 6 \\ i &= 7 \end{aligned} \tag{H} \end{equation}
+\begin{equation} \begin{split} j &= 8 \\ k &= 9 \end{split} \tag{I} \end{equation}
+After.
+\end{document}
