@@ -2930,6 +2930,11 @@ diverges long-term; it commits **no** absolute px factor. The one free parameter
 the base-font reference (here the local font's pt size) — is the seam to reconcile
 with the upstream scheme.
 
+In a box that scales, mirrors or turns it, and in a `{picture}`, whose sizes and places are in pt or px, the image is
+sized in pt; a float that folds its scaled box away (#1190) puts it back in em (`size_image_by_place`; 1307.3809,
+1712.02271, 1601.06495). LaTeXML.css caps no image in such a box, whose transform scales it already (1506.08572). An image
+turned in its box is so drawn 1/1.2 the size of an unboxed twin beside it, which is sized in em.
+
 Known limitation: an SVG *source* whose root carries only a unitless `viewBox` (no
 `pt`/`cm` lengths) is read by `read_svg_size_pt` as px, so its em can be off by
 96/72; PDF/EPS/PS sources and SVGs with absolute lengths are exact. Validated on
@@ -2938,7 +2943,9 @@ figures), 1601.00046 + 0704.0052 (EPS) — all with 0 graphics errors.
 
 **Guard**: `cluster_cli::em_figure_sizing::natural_vector_figure_is_em_sized_author_sized_stays_pixels`
 (a minimal `/MediaBox`-only PDF sizes to `10.037em/5.019em`; `[width=]`/`[scale=]`
-siblings stay on the pixel path).
+siblings stay on the pixel path); `cluster_cli::browser_render_images` and the rows
+`graphics-post/{image_in_a_scaled_box_is_sized_in_pt,natural_image_in_a_picture_fills_its_slot}`,
+`captions-floats/{folded_image_keeps_its_em,three_turned_pages_in_a_row}`.
 
 ### 108. → KNOWN_PERL_ERRORS #77 (Display math is contained within a width-constrained box, not left to escape)
 
@@ -29435,10 +29442,8 @@ PICLINERUNS). `svg.rs`
 
 Measured on this HTML, Chrome, 900px, the drawing's `img` against its labels' svg: under ar5iv.css 0.9.6 its left edge
 is theirs (0.0px), its bottom theirs (0.0px), its top within 2.2px of the figure's (1104.2983 S1.F1, S1.F2, S4.F4,
-0909.4013 S2.F3, S2.F4; 1712.02271 figure2 bottom 0.0). Under LaTeXML.css the left edge is theirs (0.0px), but the
-`img`, sized in em inside the picture's `foreignObject`, is 1.21x their width (1.10x in 1712.02271), so it reaches
-25-40px above the figure and 27-41px below the labels (1712.02271 figure2: 23-102px; row EMIMGPIC, as before this
-change). At a 400px viewport the line does not wrap (1104.2983, five figures, both stylesheets, dx 0.0). Guards:
+0909.4013 S2.F3, S2.F4; 1712.02271 figure2 bottom 0.0). Under LaTeXML.css the left edge is theirs (0.0px), and the
+`img` fills its slot to within 3px since #107 sizes it in pt (257x278 in 256x278, 518x375 in 516x374). At a 400px viewport the line does not wrap (1104.2983, five figures, both stylesheets, dx 0.0). Guards:
 `cluster_xslt_split` `picture_svg_on_the_live_dom::an_overlay_s_pictures_share_one_line`,
 `pictures_join_only_where_a_par_shows`, `a_run_of_thousands_of_pictures_is_one_line`; repros
 `graphics-post/picture_overlay_one_line`, `picture_line_par_scope`, `picture_line_long_run`.

@@ -1,0 +1,29 @@
+% witness: 1601.06495 (\scalebox{0.8}{\includegraphics{f}} alone in a figure), cond-mat0310505 (in \subfigure)
+% oracle:  pdflatex 0 errors: Fig. 1 200.75pt beside 100.375pt, ratio 2; Fig. 2 160.6pt
+% expect:  the box folds away as the float closes (`fold_scaled_box`), and its image is in em again, as its neighbour; the
+%          one in a minipage before `\captionof` makes its figure is in no fold: pt
+% status:  GREEN (MAIN1578 for the two figures; BOXEDIMG for the minipage)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `cssstyle="width:20.075em; height:20.075em"`
+% row:     has `cssstyle="width:10.0375em; height:10.0375em"`
+% row:     has `cssstyle="width:16.06em; height:12.045em"`
+% row:     has `cssstyle="width:321.2pt; height:240.9pt"`
+% row:     count 1 `xscale=`
+\documentclass{article}
+\usepackage{graphicx,caption}
+\begin{document}
+\begin{figure}\centering
+\includegraphics{example-image-1x1.pdf}
+\scalebox{0.5}{\includegraphics{example-image-1x1.pdf}}
+\caption{Beside each other.}
+\end{figure}
+\begin{figure}\centering
+\scalebox{0.5}{\includegraphics{example-image.pdf}}
+\caption{Alone.}
+\end{figure}
+\begin{minipage}{.8\linewidth}\centering
+\scalebox{0.5}{\includegraphics{example-image.pdf}}
+\captionof{figure}{In a box.}
+\end{minipage}
+\end{document}

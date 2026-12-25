@@ -1080,6 +1080,8 @@ const API_KEYS_OUTSIDE_PERLS: &[(&str, usize)] = &[
   ),
   // (PSTNODE, 0 -> 1: a DOM mark, no frontmatter key — where the last pst-node label at a point of a picture ends)
   ("const _labelsend package/pst_node_tex.rs", 1),
+  // (BOXEDIMG, 0 -> 1: a DOM mark, no frontmatter key — the points of the em a natural-size image is sized in)
+  ("const _empoints package/graphicx_sty.rs", 1),
   // (BC1, raised with its reason: the author block's own creator the emitter writes, `BLOCK_CREATOR`, takes no place in its
   // role's count — Perl's `\lx@add@frontmatter@now` counts every creator with a role, and the nameless creator relocate's
   // orphan-sharing branch made, which this one replaces, was counted by nothing: no key of Perl's says uncounted)

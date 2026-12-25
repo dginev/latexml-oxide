@@ -414,6 +414,8 @@ LoadDefinitions!({
           {
             let css = format!("width:{:.3}em; height:{:.3}em", w_pt / font_pt, h_pt / font_pt);
             document.set_attribute(&mut node, "cssstyle", &css)?;
+            document.set_attribute(&mut node, EM_POINTS, &s!("{font_pt}"))?;
+            size_image_by_place(document, &mut node)?;
           }
         }
       }
@@ -443,6 +445,10 @@ LoadDefinitions!({
         }
     }
   );
+  // (a float folds its scaled boxes as it closes, `fold_scaled_box`: an image left in none is in em again; 1601.06495)
+  Tag!("ltx:figure", after_close_late => sub[document, node] { size_images_by_place(document, node)?; });
+  Tag!("ltx:table", after_close_late => sub[document, node] { size_images_by_place(document, node)?; });
+  Tag!("ltx:float", after_close_late => sub[document, node] { size_images_by_place(document, node)?; });
   // The width it states is a float panel's (the panel grid rule, `declare_panel_width`): its `width`, not its height
   // (1703.09474 Fig 13, 2503.09651 Fig 1), which scales its width where it states none (graphicx has no `totalwidth`
   // key, review rev78x2 finding 7).
@@ -451,6 +457,68 @@ LoadDefinitions!({
     "totalheight",
   ]);
 });
+
+/// The TeX points of an em in a natural-size image's `cssstyle`.
+const EM_POINTS: &str = "_empoints";
+
+/// `size_image_by_place` for the natural-size images of a float.
+fn size_images_by_place(document: &mut Document, float: &Node) -> Result<()> {
+  for mut image in document.findnodes(&s!(".//ltx:graphics[@{EM_POINTS}]"), Some(float)) {
+    size_image_by_place(document, &mut image)?;
+  }
+  Ok(())
+}
+
+/// A natural-size image is sized in em, but in pt where TeX's places are in absolute units: in a box that scales, mirrors
+/// or turns it (1307.3809, 1607.07806, 1303.4687, 1809.03266, 0901.4589, 2601.13779) and in a `{picture}` (1712.02271).
+/// A drawing of a driver's own (pgf's `svg:svg`) scales its em with it.
+fn size_image_by_place(document: &mut Document, image: &mut Node) -> Result<()> {
+  let boxed = std::iter::successors(image.get_parent(), Node::get_parent)
+    .take_while(|n| n.get_type() == Some(NodeType::ElementNode))
+    .find_map(|n| {
+      if ["xscale", "yscale", "angle"]
+        .iter()
+        .any(|name| n.has_attribute(name))
+      {
+        return Some(true);
+      }
+      with(document::get_node_qname(&n), |q| match q {
+        "ltx:picture" => Some(true),
+        "svg:svg" => Some(false),
+        _ => None,
+      })
+    })
+    .unwrap_or(false);
+  let (Some(style), Some(points)) = (
+    image.get_attribute("cssstyle"),
+    image
+      .get_attribute(EM_POINTS)
+      .and_then(|points| points.parse::<f64>().ok()),
+  ) else {
+    return Ok(());
+  };
+  let (from, to, factor) = if boxed {
+    ("em", "pt", points)
+  } else {
+    ("pt", "em", 1.0 / points)
+  };
+  let in_unit = |declaration: &str| {
+    let (name, value) = declaration.split_once(':')?;
+    let length = value.trim().strip_suffix(from)?.parse::<f64>().ok()?;
+    let length = format!("{:.4}", length * factor);
+    let length = length.trim_end_matches('0').trim_end_matches('.');
+    matches!(name.trim(), "width" | "height").then(|| s!("{name}:{length}{to}"))
+  };
+  let sized = style
+    .split(';')
+    .map(|declaration| in_unit(declaration).unwrap_or_else(|| declaration.to_string()))
+    .collect::<Vec<_>>()
+    .join(";");
+  if sized != style {
+    document.set_attribute(image, "cssstyle", &sized)?;
+  }
+  Ok(())
+}
 
 /// A file name's characters as written, whatever their catcodes (a subscript `_` is `_`, not its display rendering);
 /// a control sequence left by the expansion keeps its printed name, and a group's braces are no part of it (1508.00510's

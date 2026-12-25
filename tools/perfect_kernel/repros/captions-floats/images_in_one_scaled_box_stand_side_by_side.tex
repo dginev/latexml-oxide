@@ -1,0 +1,21 @@
+% mechanism: `.ltx_transformed_inner` was as wide as the box around it, narrower than its images: their line broke, and the box's shift drew
+%   them far from their place. Browser half: `cluster_cli::browser_render_images`
+% shape of: 1608.01930 Fig. 3, 1604.05518, 1410.8128, 1106.5384 (`\scalebox{0.45}{\includegraphics{a}\includegraphics{b}}`)
+% oracle:  pdflatex 0 errors: three pages side by side in 12cm; two in the figure, 0.2 of their size; "ab" before a page
+% engines: perl 0.8.8 no image size; rust MAIN1578 the same XML, drawn in a column
+% expect:  the images of a box on one line, inside it; the figure's box is folded into its images' scale, in a row block of its own (OXIDIZED_DESIGN_DIVERGENCES #1190)
+% status:  GREEN
+% row:     errors 0
+% row:     warnings 0
+% row:     count 3 `<inline-block`
+% row:     count 6 `<graphics`
+\documentclass{article}
+\usepackage{graphicx}
+\begin{document}
+\noindent\resizebox{12cm}{!}{\includegraphics{example-image-a4.pdf}\includegraphics{example-image-a4.pdf}\includegraphics{example-image-a4.pdf}}
+\begin{figure}
+\scalebox{0.2}{\includegraphics{example-image-a4.pdf}\includegraphics{example-image-a4.pdf}} \caption{Two pages}
+\end{figure}
+
+\noindent\scalebox{0.2}{ab \includegraphics{example-image-a4.pdf}}
+\end{document}

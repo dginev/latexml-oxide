@@ -1,0 +1,35 @@
+% witness: 1307.3809, 1607.07806, 1303.4687, 1809.03266, 0901.4589, 2601.13779, 2210.08134, 0811.0499, 0907.3463, 1107.5112,
+%          1111.7237 ([angle=270] in a box)
+% oracle:  pdflatex 0 errors; on the page TeX sets 214x161, 152x114, 321x428, 428x321, 321x428, 161x214, 214x161, 152x114, 96x129
+%          and 428x321 px, the sideways figure 321x428
+% engines: rust MAIN1578 = every image `width:32.120em` in a box whose size and shift are in pt: drawn 1.2 times too large, over
+%          the line above (graphicx_sty.rs, OXIDIZED_DESIGN #107); Perl writes no em
+% expect:  pt on an image in a box that scales, mirrors or turns it, at any depth; em on the one outside
+% status:  GREEN (BOXEDIMG); drawn: `browser_render_images`
+% row:     errors 0
+% row:     warnings 0
+% row:     count 1 `cssstyle="width:32.120em; height:24.090em"`
+% row:     count 10 `cssstyle="width:321.2pt; height:240.9pt"`
+% row:     count 1 `cssstyle="width:240.9pt; height:321.2pt"`
+\documentclass{article}
+\usepackage{graphicx,rotating}
+\begin{document}
+Text \scalebox{0.5}{\includegraphics{example-image.pdf}} and \resizebox{4cm}{!}{\includegraphics{example-image.pdf}}
+and \rotatebox{90}{\includegraphics{example-image.pdf}}.
+
+\reflectbox{\includegraphics{example-image.pdf}}
+
+\begin{sideways}\includegraphics{example-image.pdf}\end{sideways}
+
+\rotatebox{-90}{\scalebox{0.5}[0.5]{\includegraphics{example-image.pdf}}}
+
+\begin{tabular}{c}\scalebox{0.5}{\includegraphics{example-image.pdf}}\\(a)\end{tabular}
+
+$x=\resizebox{4cm}{!}{\includegraphics{example-image.pdf}}+y$
+
+\scalebox{0.3}{\includegraphics[angle=270]{example-image.pdf}} and \rotatebox{0}{\fbox{\includegraphics{example-image.pdf}}}
+
+\includegraphics{example-image.pdf}
+
+\begin{sidewaysfigure}\centering\includegraphics{example-image.pdf}\caption{Turned with its float.}\end{sidewaysfigure}
+\end{document}

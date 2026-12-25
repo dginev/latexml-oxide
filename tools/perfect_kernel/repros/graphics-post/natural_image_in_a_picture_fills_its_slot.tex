@@ -1,0 +1,22 @@
+% witness: 1712.02271 (figure2, an xfig overlay), 1104.2983 S1.F1, 0909.4013 S2.F3
+% oracle:  pdflatex 0 errors: the image fills the frame of 321.2pt x 240.9pt = 428x321 px, the scaled one that of 160.6pt;
+%          TeX's scaled image 214x161 px
+% engines: rust MAIN1578 = `width:32.120em` in a place stated in px: 514x385 and 257x193 px, over the labels round it
+% expect:  pt in a `{picture}` and an `{overpic}`; em in a pgf drawing, whose own size is in em
+% status:  GREEN (BOXEDIMG); drawn: `browser_render_images`
+% row:     errors 0
+% row:     warnings 0
+% row:     count 3 `cssstyle="width:321.2pt; height:240.9pt"`
+% row:     count 1 `cssstyle="width:32.120em; height:24.090em"`
+\documentclass{article}
+\usepackage{graphicx,overpic,tikz}
+\begin{document}
+\setlength{\unitlength}{1pt}
+\begin{picture}(330,250)\put(0,0){\includegraphics{example-image.pdf}}\put(0,0){\framebox(321.2,240.9){}}\end{picture}
+
+\begin{picture}(330,130)\put(0,0){\scalebox{.5}{\includegraphics{example-image.pdf}}}\put(0,0){\framebox(160.6,120.4){}}\end{picture}
+
+\begin{overpic}{example-image.pdf}\put(50,50){B}\end{overpic}
+
+\begin{tikzpicture}\node at (0,0) {\includegraphics{example-image.pdf}};\end{tikzpicture}
+\end{document}

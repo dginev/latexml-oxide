@@ -5873,7 +5873,9 @@ endobj
   fn flex_graphics_css_frees_height_for_aspect_ratio_2392() {
     let css = include_str!("../resources/CSS/LaTeXML.css");
     assert!(
-      css.contains(".ltx_flex_figure .ltx_graphics { height: auto; }"),
+      css.contains(
+        ".ltx_flex_figure .ltx_graphics:where(:not(.ltx_transformed_inner *)) { height: auto !important; }"
+      ),
       "the flex-graphics height:auto companion to #2392's aspect-ratio is missing from LaTeXML.css"
     );
   }

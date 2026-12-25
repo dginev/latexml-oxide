@@ -17,8 +17,10 @@
     xmlns:xsl   = "http://www.w3.org/1999/XSL/Transform"
     xmlns:ltx   = "http://dlmf.nist.gov/LaTeXML"
     xmlns:f     = "http://dlmf.nist.gov/LaTeXML/functions"
-    extension-element-prefixes="f"
-    exclude-result-prefixes = "ltx f">
+    xmlns:func  = "http://exslt.org/functions"
+    xmlns:exsl  = "http://exslt.org/common"
+    extension-element-prefixes="func f exsl"
+    exclude-result-prefixes = "ltx f func exsl">
 
   <!-- ======================================================================
        Logical paragraphs
@@ -239,6 +241,56 @@
     </xsl:choose>
   </xsl:template>
 
+  <!-- (latexml-oxide) the width in px of a panel that holds one image and, at most, its caption: the image's, or its
+       scaled or turned box's; else nothing. A drawing sizes what it holds itself. -->
+  <func:function name="f:image-width">
+    <xsl:param name="panel"/>
+    <xsl:variable name="content" select="$panel/node()[self::* or (self::text() and normalize-space())]
+      [not(self::ltx:caption or self::ltx:toccaption or self::ltx:tags or self::ltx:break)]"/>
+    <xsl:variable name="inner"><xsl:if test="count($content)=1 and $panel[self::ltx:*][not(self::ltx:picture)]">
+      <xsl:value-of select="f:image-width($content)"/></xsl:if></xsl:variable>
+    <func:result><xsl:choose>
+      <xsl:when test="$panel/self::ltx:graphics"><xsl:value-of select="$panel/@imagewidth"/></xsl:when>
+      <xsl:when test="$inner != '' and $panel[@angle or @xscale or @yscale]">
+        <xsl:value-of select="format-number(number(substring-before($panel/@width,'pt')) * 4 div 3,'0.#')"/></xsl:when>
+      <xsl:otherwise><xsl:value-of select="$inner"/></xsl:otherwise>
+    </xsl:choose></func:result>
+  </func:function>
+
+  <!-- (latexml-oxide) the image widths of each row of single-image panels whose widest is 1.2 times its narrowest or
+       more, as " id=width id=width": a stylesheet that shares a row out weighs its cells by them (2010.00654 Fig. 16).
+       All of a row or none, and none where every cell states `panelwidth`. -->
+  <xsl:template name="panel_weights">
+    <xsl:param name="nodes"/>
+    <xsl:param name="panels"/>
+    <xsl:variable name="beyond" select="count($panels[last()]/following-sibling::*[contains(@class,'ltx_figure_panel')])"/>
+    <!-- (each row's first panel; its row by counts, not by a comparison of every panel with every other) -->
+    <xsl:for-each select="$panels[1]
+        | $nodes[self::ltx:break]/following-sibling::*[contains(@class,'ltx_figure_panel')][1]">
+      <xsl:variable name="rest" select="following-sibling::*[contains(@class,'ltx_figure_panel')]"/>
+      <xsl:variable name="later"
+        select="count(following-sibling::ltx:break[1]/following-sibling::*[contains(@class,'ltx_figure_panel')])"/>
+      <xsl:variable name="others" select="count($rest) - f:max($later,$beyond)"/>
+      <xsl:variable name="row" select=". | $rest[position() &lt;= $others]"/>
+      <xsl:if test="$others &gt; 0 and $row[not(number(@panelwidth) = number(@panelwidth))]
+                    and not($row[count(descendant-or-self::ltx:graphics) != 1])">
+        <xsl:variable name="widths_tree">
+          <!-- (a function call is dear: only for a panel that is no image itself) -->
+          <xsl:for-each select="$row"><width id="{generate-id()}"><xsl:choose>
+            <xsl:when test="self::ltx:graphics"><xsl:value-of select="@imagewidth"/></xsl:when>
+            <xsl:otherwise><xsl:value-of select="f:image-width(.)"/></xsl:otherwise>
+          </xsl:choose></width></xsl:for-each>
+        </xsl:variable>
+        <xsl:variable name="widths" select="exsl:node-set($widths_tree)/*"/>
+        <xsl:variable name="narrowest" select="$widths[not($widths &lt; number(.))][1]"/>
+        <xsl:if test="not($widths[not(number(.) &gt; 0)]) and $widths &gt;= 1.2 * $narrowest">
+          <xsl:for-each select="$widths"><xsl:value-of select="concat(' ',@id,'=',number(.))"/></xsl:for-each>
+        </xsl:if>
+      </xsl:if>
+    </xsl:for-each>
+    <xsl:text> </xsl:text>
+  </xsl:template>
+
   <xsl:template name="build_subfigure">
     <xsl:param name="context"/>
     <xsl:param name="from_caption"/>
@@ -285,6 +337,14 @@
       select="$from_figure/node()[position()&gt;=$from_position and
         position() &lt; $to_position]"/>
     <xsl:variable name="figure_panels" select="$nodes_in_partition[contains(@class,'ltx_figure_panel')]"></xsl:variable>
+    <xsl:variable name="panel_weights">
+      <xsl:if test="count($figure_panels) &gt; 1 and $figure_panels[not(number(@panelwidth) = number(@panelwidth))]">
+        <xsl:call-template name="panel_weights">
+          <xsl:with-param name="nodes" select="$nodes_in_partition"/>
+          <xsl:with-param name="panels" select="$figure_panels"/>
+        </xsl:call-template>
+      </xsl:if>
+    </xsl:variable>
     <!-- first prepare the caption, if any, outside of the wrapping flex div -->
     <xsl:if test="$from_caption">
       <xsl:apply-templates select="$from_caption">
@@ -348,9 +408,19 @@
                 <xsl:attribute name="class">ltx_flex_cell ltx_flex_size_<xsl:value-of select="$panel_count_keyword"/></xsl:attribute>
                 <!-- (latexml-oxide) the panel's width as a fraction of its row's line (OXIDIZED_DESIGN_DIVERGENCES
                      #887), on the flex item it sizes; only for a numeric value, written as the number -->
-                <xsl:if test="number(@panelwidth) = number(@panelwidth)">
+                <xsl:variable name="weight">
+                  <xsl:if test="contains($panel_weights,'=')">
+                    <xsl:value-of select="substring-before(substring-after($panel_weights,concat(' ',generate-id(),'=')),' ')"/>
+                  </xsl:if>
+                </xsl:variable>
+                <xsl:if test="number(@panelwidth) = number(@panelwidth) or $weight != ''">
                   <xsl:attribute name="style">
-                    <xsl:value-of select="concat('--ltx-panel-width:',number(@panelwidth),';')"/>
+                    <xsl:if test="number(@panelwidth) = number(@panelwidth)">
+                      <xsl:value-of select="concat('--ltx-panel-width:',number(@panelwidth),';')"/>
+                    </xsl:if>
+                    <xsl:if test="$weight != ''">
+                      <xsl:value-of select="concat('--ltx-panel-weight:',$weight,';')"/>
+                    </xsl:if>
                   </xsl:attribute>
                 </xsl:if>
                 <xsl:apply-templates select=".">

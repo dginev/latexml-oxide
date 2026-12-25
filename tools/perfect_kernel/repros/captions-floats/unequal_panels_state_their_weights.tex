@@ -1,0 +1,52 @@
+% witness: 2010.00654 (two minipages of one [scale=…] image each, 39 and 365 px wide), 0912.2287 ([height=7cm] beside
+%          [height=7.5cm]), 2310.12216 (\subfigure with a caption)
+% oracle:  pdflatex 0 errors: images of 57+214, 114+341, 38+363, 76+303 px beside each other; two of 189 px; one beside words
+% engines: rust MAIN1578 = no width on the cells where the class's page is not known: a sheet of equal cells (ar5iv.css) draws
+%          39 and 365 px alike. Perl writes none
+% expect:  HTML (`perfect_kernel_batchboxedimg`): `--ltx-panel-weight`, the image's px width (a scaled box's own), on every cell
+%          of an unequal row; none on an equal row, nor where a cell holds more than one image and its caption
+% status:  GREEN (BOXEDIMG); the XML is as before
+% row:     errors 0
+% row:     warnings 0
+% row:     count 16 `ltx_figure_panel`
+\documentclass[12pt]{article}
+\usepackage{graphicx,subcaption}
+\begin{document}
+\begin{figure}\centering
+\includegraphics[width=1.5cm]{example-image-10x16.pdf}
+\scalebox{0.5}{\includegraphics{example-image.pdf}}
+\caption{Stated beside boxed.}
+\end{figure}
+\begin{figure}\centering
+\begin{subfigure}{3cm}\includegraphics[width=\linewidth]{example-image.pdf}\caption{n}\end{subfigure}
+\begin{subfigure}{9cm}\includegraphics[width=\linewidth]{example-image.pdf}\caption{w}\end{subfigure}
+\caption{Captions in the cells.}
+\end{figure}
+\begin{figure}
+\begin{minipage}{0.13\linewidth}\includegraphics[width=1cm]{example-image-10x16.pdf}\end{minipage}
+\begin{minipage}{0.8\linewidth}\includegraphics[width=9.6cm]{example-image-1x1.pdf}\end{minipage}
+\caption{Minipages.}
+\end{figure}
+\begin{figure}\centering
+\includegraphics[width=5cm]{example-image.pdf}
+\includegraphics[width=5cm]{example-image.pdf}\\
+\includegraphics[width=2cm]{example-image.pdf}
+\includegraphics[width=8cm]{example-image.pdf}
+\caption{An equal row, then an unequal one.}
+\end{figure}
+\begin{figure}\centering
+\includegraphics[width=2cm]{example-image.pdf}
+\begin{minipage}{8cm}Words beside an image. \includegraphics[width=6cm]{example-image.pdf}\end{minipage}
+\caption{An image beside words with an image.}
+\end{figure}
+\begin{figure}\centering
+\begin{minipage}{3cm}\includegraphics[width=1cm]{example-image.pdf}\includegraphics[width=1cm]{example-image.pdf}\end{minipage}
+\includegraphics[width=8cm]{example-image.pdf}
+\caption{Two images in a cell.}
+\end{figure}
+\begin{figure}\centering
+\begin{subfigure}{3cm}\begin{picture}(80,60)\put(0,0){\includegraphics[width=2cm]{example-image.pdf}}\end{picture}\caption{d}\end{subfigure}
+\begin{subfigure}{9cm}\includegraphics[width=8cm]{example-image.pdf}\caption{e}\end{subfigure}
+\caption{A drawing sizes its image.}
+\end{figure}
+\end{document}

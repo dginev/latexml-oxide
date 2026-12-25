@@ -5,17 +5,25 @@ use std::process::Command;
 
 use super::perfect_kernel_batchpostimg::{Page, page_of};
 
-/// The sizes the page states for its images, `width height`; `None` where no vector converter is installed (macOS CI): the
-/// PDF is then drawn as pixels, with a Warning, and its size is that of whole pixels.
-fn image_sizes(page: &Page) -> Option<Vec<&str>> {
-  assert_eq!(page.counts.0, 0, "{}", page.log);
+/// Whether a vector converter is installed; without one, the skip is printed.
+pub(super) fn draws_a_pdf_as_svg() -> bool {
   let installed = |tool: &&str| Command::new(tool).arg("--version").output().is_ok();
-  if !["mutool", "pdftocairo"].iter().any(installed) {
+  let any = ["mutool", "pdftocairo"].iter().any(installed);
+  if !any {
     assert!(
       std::env::var_os("LATEXML_SVG_TESTS").is_none(),
       "LATEXML_SVG_TESTS is set but neither mutool nor pdftocairo is on PATH"
     );
     eprintln!("SKIP: neither mutool nor pdftocairo on PATH");
+  }
+  any
+}
+
+/// The sizes the page states for its images, `width height`; `None` where no vector converter is installed (macOS CI): the
+/// PDF is then drawn as pixels, with a Warning, and its size is that of whole pixels.
+fn image_sizes(page: &Page) -> Option<Vec<&str>> {
+  assert_eq!(page.counts.0, 0, "{}", page.log);
+  if !draws_a_pdf_as_svg() {
     return None;
   }
   assert_eq!(page.counts.1, 0, "{}", page.log);

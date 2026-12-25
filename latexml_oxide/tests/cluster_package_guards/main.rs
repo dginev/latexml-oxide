@@ -502,6 +502,7 @@ mod perfect_kernel_batchblxciteforms;
 mod perfect_kernel_batchbmcart;
 /// BOXEDEPS: boxedeps.tex's user layer over `\includegraphics`; a shipped copy is read after the binding.
 mod perfect_kernel_batchboxedeps;
+mod perfect_kernel_batchboxedimg;
 /// BXJSOCTETS: the bxjs classes read with `\!` a one-character `\noexpand` (pdfTeX reads three octets; OD 1497).
 mod perfect_kernel_batchbxjsoctets;
 mod perfect_kernel_batchc1;
