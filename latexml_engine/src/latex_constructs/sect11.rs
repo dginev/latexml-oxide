@@ -49,10 +49,11 @@ pub(crate) fn load() -> Result<()> {
       return Ok(());
     }
     if let Some(savenode) = float_to_labelled(document, props) {
-      label_current_node(document, label)?;
+      // (first the number: an object labelled before keeps the one that label names)
       if let Some(step) = raw_step {
-        document.take_raw_refstep_number(&step.tags, step.serial)?;
+        document.take_raw_refstep_number(&step)?;
       }
+      label_current_node(document, label)?;
       document.set_node(&savenode);
     }
   },
@@ -79,15 +80,8 @@ pub(crate) fn load() -> Result<()> {
     };
     let scope = label.replace("LABEL:","label:");
     whatsit.set_property("label", label);
-    if label_follows_an_undone_step() {
-      whatsit.set_property("after_undone_step", true);
-    }
-    if let Some(step) = refstep_in_scope() {
-      whatsit.set_property(REFSTEP, Stored::Int(step));
-    }
-    if let Some(step) = current_raw_refstep() {
-      whatsit.set_property("raw_refstep_tags", Stored::Digested(step.tags));
-      whatsit.set_property("raw_refstep_serial", Stored::Int(step.serial));
+    for (key, value) in label_step_properties() {
+      whatsit.set_property(key, value);
     }
     if display_label_waits_for_a_tag() {
       whatsit.set_property(WAITS_FOR_A_TAG, true);
@@ -165,6 +159,7 @@ pub(crate) fn load() -> Result<()> {
       document.generate_id(node, "")?;
     }
     if let Some(labels) = node.get_attribute("labels") {
+      document.settle_step_forms(node);
       tie_held_tags(node, &labels);
       record_cref_types(node, &labels);
     }
@@ -3703,16 +3698,28 @@ pub fn external_ref_properties_with(
 pub fn label_tags_properties(tags: Vec<Digested>) -> SymHashMap<Stored> {
   let mut props = stored_map!("label_tags" => Stored::VecDigested(tags),
     "alignmentSkippable" => true, "alignmentPreserve" => true);
-  // (the object `\lx@label` names after a raw step, `current_raw_refstep`; 2506.01072, 2505.20088)
-  if let Some(step) = current_raw_refstep() {
-    props.insert("raw_refstep_tags", Stored::Digested(step.tags));
-    props.insert("raw_refstep_serial", Stored::Int(step.serial));
+  for (key, value) in label_step_properties() {
+    props.insert(key, value);
   }
+  props
+}
+
+/// The counter step a label made now follows, on the label's whatsit, for the object it names ([`float_to_labelled`]).
+fn label_step_properties() -> Vec<(&'static str, Stored)> {
+  let mut props = Vec::new();
   if label_follows_an_undone_step() {
-    props.insert("after_undone_step", Stored::Bool(true));
+    props.push(("after_undone_step", Stored::Bool(true)));
   }
   if let Some(step) = refstep_in_scope() {
-    props.insert(REFSTEP, Stored::Int(step));
+    props.push((REFSTEP, Stored::Int(step)));
+  }
+  // (the object `\lx@label` names after a raw step, `current_raw_refstep`; 2506.01072, 2505.20088)
+  if let Some(step) = current_raw_refstep() {
+    if current_captype().is_some_and(|captype| captype.trim() == step.counter) {
+      props.push(("raw_refstep_of_float", Stored::Bool(true)));
+    }
+    props.push(("raw_refstep_tags", Stored::Digested(step.tags)));
+    props.push(("raw_refstep_serial", Stored::Int(step.serial)));
   }
   props
 }
@@ -3727,10 +3734,11 @@ fn float_to_labelled(document: &mut Document, props: &SymHashMap<Stored>) -> Opt
     document.set_node(&object);
     return Some(savenode);
   }
-  let after_undone_step = matches!(props.get("after_undone_step"), Some(Stored::Bool(true)));
+  let is_set = |key: &str| matches!(props.get(key), Some(Stored::Bool(true)));
   document.float_to_label_scoped(
     raw_refstep_of(props).map(|step| step.serial),
-    after_undone_step,
+    is_set("after_undone_step"),
+    is_set("raw_refstep_of_float"),
   )
 }
 
@@ -3754,7 +3762,7 @@ pub fn label_tags_into_object(
   // (numbered first, as `\lx@label` numbers it: cleveref's `\label` gives the type before the label;
   // 2506.01072 `\newtcbtheorem`, 2505.20088 `[auto counter]`)
   if let Some(step) = raw_step {
-    document.take_raw_refstep_number(&step.tags, step.serial)?;
+    document.take_raw_refstep_number(&step)?;
   }
   let target = document.get_node().clone();
   for (role, tag) in roles.iter().zip(tags.iter()) {

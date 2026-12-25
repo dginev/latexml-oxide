@@ -1,0 +1,22 @@
+% expect:  as item_label_of_an_unnumbered_list_is_no_reference; here the bullet is a TikZ drawing, which does not survive being
+%   expanded into the inner item's reference: a group stays open, 1,000 Errors and a Fatal in a book.
+% witness:  2601.06173 2608.08101 2105.04240 (Fatal at 1,001 Errors each)
+% oracle:   pdflatex 0 `!`
+% engines:  rust MAIN1517 7 errors; perl 0
+% status:  RED (MAIN1579) -> GREEN (LABELWHERE)
+% row:      errors 0
+% row:      has `<tag>(i)</tag>`
+% row:      has `Last words.`
+\documentclass{article}
+\usepackage{enumitem}
+\usepackage{tikz}
+\setlist[itemize,1]{label={\tikz \draw circle (2pt);}}
+\begin{document}
+\begin{itemize}
+\item Outer
+\begin{enumerate}
+\item[(i)] A
+\end{enumerate}
+\end{itemize}
+Last words.
+\end{document}

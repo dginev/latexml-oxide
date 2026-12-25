@@ -3,6 +3,7 @@ pub mod helpers;
 pub mod id_index;
 mod node_box_removal;
 pub mod resource;
+mod step_number;
 pub mod tag;
 
 use std::{
@@ -21,6 +22,7 @@ use rustc_hash::{FxHashMap as HashMap, FxHashSet as HashSet};
 
 use crate::{
   BoxOps, Digested, DigestedData, Tbox, TexMode,
+  binding::counter::dialect::RawRefstep,
   common::{
     arena::{self, SymHashMap, SymStr},
     error::{emit_error, emit_warn, *},
@@ -8311,7 +8313,7 @@ impl Document {
   /// otherwise (a numbered `{equation}`), or past an inline formula the enclosing unit, whose number `\ref` prints
   /// (OXIDIZED_DESIGN_DIVERGENCES #813). Repro `cross-references/math_box_label_climbs_to_the_display.tex`.
   pub fn float_to_label_for(&mut self, raw_step: Option<i64>) -> Option<Node> {
-    self.float_to_label_scoped(raw_step, false)
+    self.float_to_label_scoped(raw_step, false, false)
   }
 
   /// [`float_to_label_for`](Self::float_to_label_for) for a label that follows a counter step a group has since
@@ -8323,10 +8325,14 @@ impl Document {
   /// inner `equation`, still inside a theorem, names the theorem ("Theorem 5.3"; Perl and int52a the equation's 16,
   /// KNOWN_PERL_ERRORS #1092; OXIDIZED_DESIGN_DIVERGENCES #856). Repro
   /// `cross-references/label_after_an_inner_equation_names_the_theorem.tex`.
+  ///
+  /// `of_the_float`: the raw step is of the type of the innermost float, which has no caption to number it
+  /// (`\refstepcounter{table}\label{a}` before a hand-made one: 1901.06326, 1907.06904, 1608.07322).
   pub fn float_to_label_scoped(
     &mut self,
     raw_step: Option<i64>,
     after_undone_step: bool,
+    of_the_float: bool,
   ) -> Option<Node> {
     let key = "labels";
     // The object that printed the step's number itself (an algorithm2e line, `note_raw_refstep_object`) takes the
@@ -8345,7 +8351,9 @@ impl Document {
     }
     let may_label = |node: &Node| {
       can_node_have_attribute(node, key)
-        && node.has_attribute_ns("id", XML_NS)
+        && (node.has_attribute_ns("id", XML_NS)
+          || (of_the_float && self.is_open_uncaptioned_float(node)))
+        && (raw_step.is_some() || !self.is_closed_note(node))
         && match raw_step {
           Some(serial) => {
             node
@@ -8439,17 +8447,17 @@ impl Document {
   /// The object a label after a raw counter step names (the node [`float_to_label_for`](Self::float_to_label_for)
   /// found, current) takes the step's number: the `tags` LaTeXML makes for every step
   /// (`binding::counter::dialect::label_stepped_counter`), whose `refnum` is what `\ref` prints, as LaTeX's `\ref`
-  /// prints the step's `\@currentlabel` (latex.ltx:14963-14967). Only an object with no number of its own (no
-  /// `ltx:tags`: a box drawn as a picture, a listing's line) that may hold one and is not a unit numbered by its heading
-  /// (an `ltx:title` holder: an unnumbered `\section*` or theorem stays unnumbered). The tag without a role, the number
+  /// prints the step's `\@currentlabel` (latex.ltx:14963-14967). Only an object with no number of its own (a box drawn
+  /// as a picture, a listing's line, a `\section*` beside the step: `may_take_step_number`), or whose number the step's
+  /// replaces for references (an item: `number_by_step`). The tag without a role, the number
   /// as the object prints it, is not kept: the box printed its number itself (tcolorbox's title "Theorem 1: …"). The
   /// object is marked with the step's `serial` (`_raw_refstep`, a bookkeeping attribute), so another step's label does
   /// not take it. Perl leaves the label on the enclosing section, whose number `\ref` prints (KNOWN_PERL_ERRORS
   /// #1038). Witnesses: 2506.01072 (`\newtcbtheorem`), 2505.20088 (`\newtcolorbox[auto counter]`), 2402.06608,
   /// 2609.20563 (`\newtcblisting`); guards `perfect_kernel_batch78g`.
-  pub fn take_raw_refstep_number(&mut self, tags: &Digested, serial: i64) -> Result<()> {
+  pub fn take_raw_refstep_number(&mut self, step: &RawRefstep) -> Result<()> {
+    let (tags, serial) = (&step.tags, step.serial);
     let mut target = self.node.clone();
-    let qname = get_node_qname(&target);
     let own_tags = target
       .get_child_elements()
       .into_iter()
@@ -8460,21 +8468,26 @@ impl Document {
       // reference forms into its tags, after the printed one: `\ref` prints `\theAlgoLine` (pdflatex 14 for
       // 2406.05437's `step1`, which named the algorithm, 1; OXIDIZED_DESIGN_DIVERGENCES #877).
       let numbered_here = target.get_attribute(RAW_REFSTEP_MARK) == Some(serial.to_string());
+      if !numbered_here {
+        return self.number_by_step(&target, own_tags, step);
+      }
       let has_forms = own_tags
         .get_child_elements()
         .iter()
         .any(|tag| tag.has_attribute("role"));
-      if numbered_here && !has_forms {
+      if !has_forms {
         self.add_reference_forms(&target, own_tags, tags)?;
       }
       return Ok(());
     }
-    if !can_contain_qsym(qname, pin!("ltx:tags")) || can_contain_qsym(qname, pin!("ltx:title")) {
+    let Some(alone) = self.may_take_step_number(&target, serial) else {
       return Ok(());
-    }
+    };
     let before = target.get_child_nodes();
     self.absorb(tags, None)?;
-    let _ = target.set_attribute(RAW_REFSTEP_MARK, &serial.to_string());
+    if alone {
+      let _ = target.set_attribute(RAW_REFSTEP_MARK, &serial.to_string());
+    }
     let first = before.first().cloned();
     for mut new in target.get_child_nodes() {
       if before.contains(&new) {

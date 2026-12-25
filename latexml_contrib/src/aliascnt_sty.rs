@@ -31,8 +31,9 @@ LoadDefinitions!({
   // on the theorem. arXiv witness: 2605.20695 (html_feedback#6560), "Proof of
   // Lemma 2.1" / "Proof of Lemma 2.2" (aliascnt lemmas under amsart).
   DefPrimitive!("\\lx@aliascnt@register@id{}{}", sub[(alias, base)] {
-    let alias_s = alias.to_string();
-    let base_s = base.to_string();
+    // (names read through `\csname`, as aliascnt reads them: `\newaliascnt{\zap@space main theorem \@empty}`, 1504.03674)
+    let alias_s = expand_as_csname_text(alias)?.to_string();
+    let base_s = expand_as_csname_text(base)?.to_string();
     // Only patch a successfully-created alias (aliascnt `\gdef`s `\AC@cnt@A`
     // exactly when the alias is defined; a name clash leaves it undefined).
     // `register_counter_alias` follows the chain to the root: if B is itself an alias we already recorded its root

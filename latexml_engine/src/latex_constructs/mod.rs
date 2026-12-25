@@ -382,11 +382,17 @@ pub fn begin_appendices_within(counter: &str, within_chapter: bool) {
     Some(s!("ltx:{counter}")),
   );
   if within_chapter {
+    // (the ids are the chapter's; its reset is the document's to keep: appendix.sty:246-264 touches no reset list, so a
+    // `\counterwithout{section}{chapter}` still holds after `{subappendices}`, 1612.03553)
+    let resets = resets_directly("chapter", counter);
     let _ = new_counter(
       counter,
       "chapter",
       Some(NewDefault!(NewCounterOptions, idprefix => "A")),
     );
+    if !resets {
+      let _ = remove_from_counter_reset(counter, "chapter");
+    }
     let expansion: String = s!("\\thechapter.\\Alph{{{counter}}}");
     let _ = def_macro(
       T_CS!(the_ctr),
@@ -4630,7 +4636,7 @@ pub fn thmt_newtheorem_predefinition(
     Ok(name.filter(|s| !s.is_empty()))
   };
   let mut hook = vec![T_CS!("\\def"), T_CS!("\\thmt@envname"), T_BEGIN!()];
-  hook.extend(thmset.clone().unlist());
+  hook.extend(theorem_counter::theorem_name(thmset.clone())?.unlist());
   hook.extend([
     T_END!(),
     T_CS!("\\def"),
@@ -4692,6 +4698,7 @@ pub fn define_new_theorem(
   // `None` (their body font comes from `\theoremstyle`).
   bodyfont: Option<Tokens>,
 ) -> Result<()> {
+  let thmset = theorem_counter::theorem_name(thmset)?;
   let thmset_str = thmset.to_string();
   let classname = clean_class_name(&thmset_str);
   let listname = theorem_list_name(&thmset_str);
@@ -4769,21 +4776,15 @@ pub fn define_new_theorem(
   let is_starred = is_starred || numbering.is_empty();
 
   if otherthmset_str.is_none() {
-    // A theorem declared with a counter of its own steps that counter, even where an earlier `\newtheorem{X}[Y]`
-    // made X share Y's (latex.ltx `\@xnthm`: `\newcounter{X}`, `\theX` its own): the shared mapping goes, or its
-    // numbers step Y's counter and print X's, "Proposition 1.0" (2407.21129, a paper's `\newtheorem{proposition}
-    // {Proposition}[section]` over a binding's `[theorem]` one, as tac's binding once declared it) and
-    // "Remark 0" (1205.2947, 1307.5990: arxbj's `\newtheorem{rem}{Remark}` over elsart_support's `[thm]` one). Guards
-    // `perfect_kernel_batch77v::{newtheorem_over_shared_counter_theorem, elsart_support_theorem_tag_zero}`.
-    assign_mapping::<Stored>("counter_for_type", &thmset_str, None);
     let idprefix = s!("Thm{}", classname.replace('*', "."));
-    let c_counter = s!("\\c@{counter}");
-    if !is_defined(&c_counter) {
-      let within_ref = within_str.as_deref().unwrap_or("");
-      NewCounter!(&counter, within_ref, idprefix => &idprefix);
-    }
+    let own_number = theorem_counter::allocate_theorem_counter(
+      &thmset_str,
+      &counter,
+      within_str.as_deref(),
+      &idprefix,
+    )?;
     // Define \the<counter>
-    if !numbering.is_empty() {
+    if own_number && !numbering.is_empty() {
       let the_counter_body = if let Some(ref w) = within_str {
         // A class's own `\@xnthm` may print the within-counter its own way ([`set_theorem_within_display`]).
         match lookup_mapping(THEOREM_WITHIN_DISPLAY, w) {
@@ -5212,17 +5213,18 @@ pub fn define_new_theorem(
           for (k, v) in ctr_props.iter() {
             props.insert_sym(*k, v.clone());
           }
-          // For starred theorems with a type, create tags without the counter number
+          // For starred theorems with a type, create tags without the counter number (with it, unprinted, where the
+          // theorem stepped its counter: ntheorem's `\ref` prints it, 0911.2023)
           if has_type_for_props {
-            let tag_tokens = Tokens::new(vec![
-              T_BEGIN!(),
-              T_CS!("\\let"),
-              T_CS!(s!("\\the{}", counter_for_tags)),
-              T_CS!("\\@empty"),
-              T_CS!("\\lx@make@tags"),
-              T_BEGIN!(),
-            ]);
-            let mut full_toks = tag_tokens.unlist();
+            let mut full_toks = vec![T_BEGIN!()];
+            if !unnumbered_steps {
+              full_toks.extend([
+                T_CS!("\\let"),
+                T_CS!(s!("\\the{}", counter_for_tags)),
+                T_CS!("\\@empty"),
+              ]);
+            }
+            full_toks.extend([T_CS!("\\lx@make@tags"), T_BEGIN!()]);
             full_toks.extend(
               mouth::tokenize_internal(TeXString::assembled(thmset_for_tags.clone())).unlist(),
             );
@@ -12682,6 +12684,7 @@ use sub_float_width::{
   panel_body_width_of, sub_float_states_its_width,
 };
 pub use sub_float_width::{note_sub_float_body_width, note_unsized_sub_float};
+mod theorem_counter;
 mod theorem_head;
 use reference_math_slots::{
   BindingToken, ReferenceSymbol, reference_math_accent, reference_math_slot,

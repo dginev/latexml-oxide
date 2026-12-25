@@ -1,0 +1,23 @@
+% witness: 1505.02579, 1110.1556 (llncs's `theorem` declared again `[section]`: "2.4", TeX "2.1")
+% oracle:  pdflatex (TL 2025) 0 `!`; llncs.cls:1078 makes the counter anew, `\@thmcountersep` is empty: "See 11, 21, 22."
+% engines: rust MAIN1579 = 0 errors, "11, 22, 23"
+% expect:  0 errors; the numbers restart in every section, the ids with them
+% status:  RED (MAIN1579) -> GREEN (LABELWHERE)
+% row:     errors 0
+% row:     has `labels="LABEL:a" xml:id="S1.Thmtheorem1">`
+% row:     has `labels="LABEL:b" xml:id="S2.Thmtheorem1">`
+% row:     count 1 `<tag role="refnum">11</tag>`
+% row:     count 1 `<tag role="refnum">21</tag>`
+% row:     has `labels="LABEL:c" xml:id="S2.Thmtheorem2">`
+% row:     count 1 `<tag role="refnum">22</tag>`
+\documentclass[envcountsame]{llncs}
+\let\theorem\relax\spnewtheorem{theorem}{Theorem}[section]{\bfseries}{\itshape}
+\spnewtheorem{lemmab}[theorem]{Lemma}{\bfseries}{\itshape}
+\begin{document}
+\section{One}
+\begin{theorem}\label{a}x\end{theorem}
+\section{Two}
+\begin{theorem}\label{b}x\end{theorem}
+\begin{lemmab}\label{c}x\end{lemmab}
+See \ref{a}, \ref{b}, \ref{c}.
+\end{document}

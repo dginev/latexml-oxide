@@ -1,0 +1,37 @@
+% witness: shape of: 2609.09588, 2505.11952, 1610.06373
+% oracle:  pdflatex (TL 2025) 0 `!`; "See 1.1, 1, 1.1, 2, 2, 1, 1.1."
+% engines: rust MAIN1468 = 0 errors, "See 1.1, 1, 1, 1, 5, 1, 1.1": l, c, m on the section, j counts them
+% expect:  0 errors; two aliases redeclared, one with `[section]`; `\let\c@conj\c@theorem` after its declaration keeps the shared count; a `\newcounter` before `\newtheorem` stays right
+% status:  RED (MAIN1579) -> GREEN (LABELWHERE)
+% row:     errors 0
+% row:     warnings 0
+% row:     count 1 `labels="LABEL:t"`
+% row:     has `<theorem class="ltx_theorem_lemma" inlist="thm theorem:lemma" labels="LABEL:l"`
+% row:     has `<theorem class="ltx_theorem_cor" inlist="thm theorem:cor" labels="LABEL:c"`
+% row:     has `<theorem class="ltx_theorem_lemma" inlist="thm theorem:lemma" labels="LABEL:m"`
+% row:     count 3 `<tag role="refnum">1.1</tag>`
+% row:     count 3 `<tag role="refnum">1</tag>`
+% row:     count 2 `<tag role="refnum">2</tag>`
+% row:     has `labels="LABEL:k" xml:id="claim1"`
+% row:     has `labels="LABEL:f" xml:id="S1.fact1"`
+\documentclass{article}
+\usepackage{aliascnt}
+\newtheorem{theorem}{Theorem}[section]
+\newaliascnt{lemma}{theorem}
+\newaliascnt{cor}{theorem}
+\newtheorem{lemma}{Lemma}
+\newtheorem{cor}{Corollary}[section]
+\newtheorem{conj}{Conjecture}\makeatletter\let\c@conj\c@theorem\makeatother
+\newcounter{claim}\newtheorem{claim}{Claim}
+\newcounter{fact}[section]\newtheorem{fact}{Fact}[section]
+\begin{document}
+\section{One}
+\begin{theorem}\label{t}x\end{theorem}
+\begin{lemma}\label{l}x\end{lemma}
+\begin{cor}\label{c}x\end{cor}
+\begin{lemma}\label{m}x\end{lemma}
+\begin{conj}\label{j}x\end{conj}
+\begin{claim}\label{k}x\end{claim}
+\begin{fact}\label{f}x\end{fact}
+See \ref{t}, \ref{l}, \ref{c}, \ref{m}, \ref{j}, \ref{k}, \ref{f}.
+\end{document}

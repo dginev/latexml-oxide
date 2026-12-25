@@ -1,0 +1,28 @@
+% witness: shape of: 2106.03239, 2405.19307, 2105.02599, 1407.0449, math0607676
+% oracle:  pdflatex (TL 2025) 0 `!`; "See 1, 2, 3, 4, 4, 4."
+% engines: rust MAIN1468 = 0 errors, "See •, •, ⋆ (then the section's 2), 2, 4, 2"
+% expect:  0 errors; bullet items take the step, `label=$\star$` too (its symbol is a `refnum` today); after an inner equation the same item keeps the second label
+% status:  RED (MAIN1579) -> GREEN (LABELWHERE)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `labels="LABEL:d LABEL:f" xml:id="S2.I3.ix1"`
+% row:     count 2 `<tag role="refnum">1</tag>`
+% row:     count 2 `<tag role="refnum">2</tag>`
+% row:     count 1 `<tag role="refnum">3</tag>`
+% row:     count 2 `<tag role="refnum">4</tag>`
+\documentclass{article}
+\usepackage{enumitem}
+\newcounter{exm}
+\newenvironment{example}{\begin{trivlist}\item[]\refstepcounter{exm}\textbf{Example~\theexm.} }{\end{trivlist}}
+\begin{document}
+\section{One}
+\section{Two}
+\setcounter{exm}{3}
+\begin{itemize}
+\item Center \hfill$\refstepcounter{equation}(\theequation)\label{a}$
+\item Axis \hfill$\refstepcounter{equation}(\theequation)\label{b}$
+\end{itemize}
+\begin{itemize}[label=$\star$]\item Star \refstepcounter{equation}(\theequation)\label{c}\end{itemize}
+\begin{example}\label{d} Text. \begin{equation}\label{e}a\end{equation} After.\label{f}\end{example}
+See \ref{a}, \ref{b}, \ref{c}, \ref{d}, \ref{e}, \ref{f}.
+\end{document}

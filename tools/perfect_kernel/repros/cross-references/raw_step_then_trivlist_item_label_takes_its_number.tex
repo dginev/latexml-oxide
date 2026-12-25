@@ -1,0 +1,22 @@
+% witness: math-ph0209020
+% oracle:  pdflatex (TL 2025) 0 `!`; "See 2.1, 2.2."
+% engines: rust MAIN1453 = 0 errors, "See -, -"; Perl = 0 errors, "2, 2"
+% expect:  0 errors; the item keeps its printed tag and gets the hidden `refnum`
+% status:  RED (MAIN1579) -> GREEN (LABELWHERE)
+% row:     errors 0
+% row:     warnings 0
+% row:     count 1 `<tag role="refnum">2.1</tag>`
+% row:     count 1 `<tag role="refnum">2.2</tag>`
+% row:     has `<tag><text font="bold">Lemma 2.1.</text></tag>`
+% row:     has `labels="LABEL:a" xml:id="S2.I1.ix1">`
+\documentclass{article}
+\newcounter{thm}[section]
+\renewcommand\thethm{\arabic{section}.\arabic{thm}}
+\newenvironment{lem}{\refstepcounter{thm}\trivlist\item[\hskip\labelsep{\bfseries Lemma \thethm.}]\itshape}{\endtrivlist}
+\begin{document}
+\section{One}
+\section{Two}
+\begin{lem}\label{a}First.\end{lem}
+\begin{lem}\label{b}Second.\end{lem}
+See \ref{a}, \ref{b}.
+\end{document}

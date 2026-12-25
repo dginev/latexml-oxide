@@ -595,6 +595,8 @@ const RAW_REFSTEP_COUNTER: &str = "raw_refstep_counter";
 /// Which step it is (a serial, one per raw step), told apart from another step's on the object one numbered
 /// (`Document::take_raw_refstep_number`).
 const RAW_REFSTEP_SERIAL: &str = "raw_refstep_serial";
+/// With `:<id>`, the serial of the step in force when that unnumbered unit or item began ([`raw_refstep_began`]).
+const RAW_REFSTEP_BEGAN: &str = "raw_refstep_began";
 /// The step [`forget_raw_refstep`] forgot (a listing's start), for [`renote_forgotten_raw_refstep`].
 const RAW_REFSTEP_FORGOTTEN: &str = "raw_refstep_forgotten";
 /// The step an amsmath display's labels name ([`hold_raw_refstep_for_display`]): `Some` inside one.
@@ -609,9 +611,17 @@ thread_local! {
 #[derive(Clone, Debug)]
 pub struct RawRefstep {
   /// The step's `tags` (`label_stepped_counter`), whose `refnum` is what `\ref` prints.
-  pub tags:   Digested,
+  pub tags:    Digested,
   /// Which step it is: two steps that print the same number are still two.
-  pub serial: i64,
+  pub serial:  i64,
+  /// The counter stepped; empty where the step is read back ([`raw_refstep_of`], a display's).
+  pub counter: String,
+}
+
+/// Whether the raw step `serial` was in force when the unnumbered unit or item `id` began: it numbers a `\label` there,
+/// however far down that stands (`Document::take_raw_refstep_number`).
+pub fn raw_refstep_began(id: &str, serial: i64) -> bool {
+  matches!(lookup_value(&s!("{RAW_REFSTEP_BEGAN}:{id}")), Some(Stored::Int(began)) if began == serial)
 }
 
 /// Records the step a raw `\refstepcounter` made on `counter` (its `props` from [`label_stepped_counter`]), whose
@@ -629,6 +639,22 @@ pub fn note_raw_refstep(counter: &str, props: &HashMap<Stored>) {
     assign_value(RAW_REFSTEP_COUNTER, counter.to_string(), Some(Scope::Local));
     assign_value(RAW_REFSTEP_SERIAL, Stored::Int(serial), Some(Scope::Local));
   }
+}
+
+/// Runs `step`, a counter step of LaTeXML's own where LaTeX steps nothing (a list's id, an itemize's `\item`): the raw
+/// step in scope is still the one a label names (`\refstepcounter{thm}\trivlist\item[Lemma \thethm]\label{a}`,
+/// math9607226).
+fn keeping_raw_refstep<T>(step: impl FnOnce() -> Result<T>) -> Result<T> {
+  let kept = current_raw_refstep_now();
+  let stepped = step()?;
+  if let Some(RawRefstep { tags, serial, counter }) = kept {
+    let the_counter = Tokens!(T_CS!(s!("\\the{counter}")));
+    def_macro(T_CS!("\\@currentlabel"), None, the_counter, None)?;
+    assign_value(RAW_REFSTEP_TAGS, Stored::Digested(tags), Some(Scope::Local));
+    assign_value(RAW_REFSTEP_COUNTER, counter, Some(Scope::Local));
+    assign_value(RAW_REFSTEP_SERIAL, Stored::Int(serial), Some(Scope::Local));
+  }
+  Ok(stepped)
 }
 
 /// The raw step recorded now ([`note_raw_refstep`]) stays recorded after the group it was made in: a package that
@@ -827,7 +853,11 @@ pub fn current_raw_refstep() -> Option<RawRefstep> {
     Some(Stored::Int(serial)) => serial,
     _ => 0,
   };
-  Some(RawRefstep { tags, serial })
+  Some(RawRefstep {
+    tags,
+    serial,
+    counter: String::new(),
+  })
 }
 
 /// The raw step a `\label`'s whatsit recorded ([`current_raw_refstep`], its `raw_refstep_tags` and
@@ -840,7 +870,11 @@ pub fn raw_refstep_of(props: &HashMap<Stored>) -> Option<RawRefstep> {
     Some(Stored::Int(serial)) => *serial,
     _ => 0,
   };
-  Some(RawRefstep { tags: tags.clone(), serial })
+  Some(RawRefstep {
+    tags: tags.clone(),
+    serial,
+    counter: String::new(),
+  })
 }
 
 /// [`current_raw_refstep`] outside an amsmath display.
@@ -853,7 +887,7 @@ fn current_raw_refstep_now() -> Option<RawRefstep> {
     },
     _ => false,
   };
-  names_the_step.then_some(RawRefstep { tags, serial })
+  names_the_step.then_some(RawRefstep { tags, serial, counter })
 }
 
 /// `\refstepcounter{<ctype>}` through what `\refstepcounter` means now
@@ -1451,8 +1485,12 @@ pub fn ref_step_id(ctype: &str) -> Result<HashMap<Stored>> {
 
   let the_ctr_id = s!("\\the{ctr}@ID");
   def_macro(T_CS!("\\@currentID"), None, T_CS!(&the_ctr_id), None)?;
-  Ok(stored_map!("id" =>
-    clean_id(&digest_literal(T_CS!(the_ctr_id))?.to_string())))
+  let id = clean_id(&digest_literal(T_CS!(the_ctr_id))?.to_string());
+  if let Some((_, _, serial)) = recorded_raw_refstep() {
+    let began = s!("{RAW_REFSTEP_BEGAN}:{id}");
+    assign_value(&began, Stored::Int(serial), Some(Scope::Global));
+  }
+  Ok(stored_map!("id" => id))
 }
 
 /// Recycle the last ID without incrementing (Perl: RefCurrentID)
@@ -1471,6 +1509,11 @@ pub fn ref_current_id(ctype: &str) -> Result<HashMap<Stored>> {
 /// counter there, and so on.
 pub fn reset_list_reaches(from: &str, target: &str) -> bool {
   list_reaches(from, target, latexml_reset_list)
+}
+
+/// Whether a step of `within` resets `ctr` itself (`\cl@<within>` names it), not through a counter between them.
+pub fn resets_directly(within: &str, ctr: &str) -> bool {
+  latexml_reset_list(within).iter().any(|name| name == ctr)
 }
 
 /// Whether TeX's lists, the `\cl@<ctr>` macros of `\@elt{<child>}` (latex.ltx `\@addtoreset`), lead from `from` to
@@ -1628,6 +1671,14 @@ const ITEM_LABEL_COUNTER: &str = "lx@item@label@counter";
 /// The [`ITEM_LABEL_COUNTER`] the list's first numbered `\item` found in force: an enclosing list's counter, empty in
 /// a top-level list ([`ref_step_item_counter`]).
 const ITEM_LABEL_ENCLOSING: &str = "lx@item@label@enclosing";
+
+/// Whether the innermost list steps a counter for its items, as latex.ltx's `\if@nmbrlist` (:15859, :16024; true after
+/// `\usecounter`) says: not an itemize or a description, whatever label enumitem gives them.
+const LIST_NUMBERS_ITEMS: &str = "lx@list@numbers@items";
+
+/// The list just begun ([`begin_itemize`]) steps no counter: enumitem's `\newlist{…}{itemize}`, whose counter is named
+/// after the list.
+pub fn list_numbers_no_items() { assign_value(LIST_NUMBERS_ITEMS, false, None); }
 
 /// Whether the macro `cs` expands to something: defined, and not a parameterless empty macro. An empty body is
 /// stored as no expansion at all (`Expandable::new` "treat empty tokens as None"), so both forms are empty: the
@@ -1859,14 +1910,20 @@ pub fn ref_step_item_counter(tag_opt: Option<&Tokens>) -> Result<HashMap<Stored>
     }
     props
   } else {
-    let props = ref_step_counter_by_meaning(&counter)?;
-    // The item set `\@currentlabel` (latex.ltx `\refstepcounter` in `\@item`) when its list is numbered — its
-    // `\the<counter>` prints something; an itemize's `\the@item<n>` and a description's are empty (sect06.rs), as
-    // LaTeX's `\@nmbrlistfalse` lists never step, so an `\item[…]` after an itemize sibling still takes the enclosing
-    // enumerate item's label ("1"). Local to the list, as the `\protected@edef` is; the first numbered item records
-    // the enclosing list's counter it replaces.
+    let numbers = lookup_bool(LIST_NUMBERS_ITEMS);
+    let step = || ref_step_counter_by_meaning(&counter);
+    let props = if numbers {
+      step()?
+    } else {
+      keeping_raw_refstep(step)?
+    };
+    // The item set `\@currentlabel` (latex.ltx `\refstepcounter` in `\@item`) when its list is numbered; an itemize's
+    // and a description's never step (`LIST_NUMBERS_ITEMS`; enumitem's `label=` is their `\the@itemi`: a TikZ bullet
+    // became an inner item's reference, 2601.06173, 2608.08101, 2105.04240), so an `\item[…]` after an itemize sibling
+    // still takes the enclosing enumerate item's label ("1"). Local to the list, as the `\protected@edef` is; the
+    // first numbered item records the enclosing list's counter it replaces.
     let ctr = counter_for_type(&counter);
-    if prints_something(&s!("\\the{ctr}"))? {
+    if numbers && prints_something(&s!("\\the{ctr}"))? {
       let in_force = lookup_string(ITEM_LABEL_COUNTER);
       if in_force != ctr {
         assign_value(ITEM_LABEL_ENCLOSING, in_force, None);
@@ -2113,6 +2170,8 @@ pub fn begin_itemize(
   // Now arrange that this list's id's are relative to the current (outer) item (if any)
   // And that the items within this list's id's are relative to this (new) list.
   assign_value("itemcounter", Stored::String(arena::pin(&usecounter)), None);
+  // (`@item`, `@desc`: LaTeXML's own counters, for the ids of lists that number nothing)
+  assign_value(LIST_NUMBERS_ITEMS, !counter.starts_with('@'), None);
   // …and the environment this itemization is (natbib's `\bibitem` keeps its place only among this list's own `\item`s)
   assign_value(
     "itemization_environment",
@@ -2254,7 +2313,7 @@ pub fn begin_itemize(
     reset_counter(&T_OTHER!(&usecounter))?;
   }
 
-  let mut rsc = ref_step_counter(&s!("@itemize{listpostfix}"), false)?;
+  let mut rsc = keeping_raw_refstep(|| ref_step_counter(&s!("@itemize{listpostfix}"), false))?;
   rsc.insert("counter", usecounter.into());
   rsc.insert("series", series.into());
   // Perl latex_constructs.pool L1354-1356: the list carries its TeX vertical

@@ -1399,6 +1399,9 @@ impl CrossRef {
 
     let mut stuff = Vec::new();
     let mut ok = false;
+    // A `\cref` of a target without a number is its unit's, type and number (cleveref reads both from
+    // `\@currentlabel`'s counter), not the target's type alone (1304.7952).
+    let mut lacks_number = false;
     let mut remaining = show.to_string();
 
     while !remaining.is_empty() {
@@ -1417,6 +1420,7 @@ impl CrossRef {
 
         let mut keys_to_try = vec![key.clone(), format!("tag:{}", key)];
         keys_to_try.extend(ref_fallbacks(&key).iter().map(|s| s.to_string()));
+        let shown_before = stuff.len();
 
         for k in &keys_to_try {
           if let Some(val) = entry.get_value(k) {
@@ -1445,6 +1449,7 @@ impl CrossRef {
             }
           }
         }
+        lacks_number |= key == "creflabel" && stuff.len() == shown_before;
       } else if remaining.starts_with('{') {
         if let Some(end) = remaining[1..].find('}') {
           let literal = &remaining[1..1 + end];
@@ -1479,7 +1484,7 @@ impl CrossRef {
       }
     }
 
-    if ok { stuff } else { vec![] }
+    if ok && !lacks_number { stuff } else { vec![] }
   }
 
   /// Check if ref content is "good enough".

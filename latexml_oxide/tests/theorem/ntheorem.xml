@@ -690,7 +690,8 @@ That’s no bug, it’s <text class="ltx_LaTeX_logo" cssstyle="letter-spacing:-0
       <theorem class="ltx_theorem_Proof" inlist="thm theorem:Proof" xml:id="ThmProofx1">
         <tags>
           <tag>Proof</tag>
-          <tag role="typerefnum">Proof</tag>
+          <tag role="refnum">1</tag>
+          <tag role="typerefnum">Proof 1</tag>
         </tags>
         <title class="ltx_runin"><tag><text font="bold">Proof</text></tag><text font="bold"> (of nothing)</text></title>
         <para xml:id="ThmProofx1.p1">

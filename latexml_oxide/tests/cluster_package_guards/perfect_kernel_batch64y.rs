@@ -295,7 +295,7 @@ fn raw_end_against_inner_environment_is_an_error() {
 }
 
 /// ntheorem `[thmmarks]`: `{\Proof …}` never reaches `\endProof` in TeX, so no end mark is set (pdflatex); the
-/// delimited proof keeps its ■.
+/// delimited proof keeps its ■. Its unprinted number is 1 for references (ntheorem steps; pdflatex `\newlabel{…}{{1}`).
 #[test]
 fn ntheorem_bare_proof_has_no_endmark() {
   let xml = convert_clean(include_str!(
@@ -306,7 +306,7 @@ fn ntheorem_bare_proof_has_no_endmark() {
     "theorem",
     &[r#"xml:id="ThmProofx1""#],
     r#"<theorem class="ltx_theorem_Proof" inlist="thm theorem:Proof" xml:id="ThmProofx1">
-      <tags><tag>Proof</tag><tag role="typerefnum">Proof</tag></tags>
+      <tags><tag>Proof</tag><tag role="refnum">1</tag><tag role="typerefnum">Proof 1</tag></tags>
       <title class="ltx_runin"><tag><text font="bold" xml:id="ThmProofx1.1">Proof</text></tag><text font="bold" xml:id="ThmProofx1.2">.</text></title>
       <para xml:id="ThmProofx1.p1"><p xml:id="ThmProofx1.p1.1"><text font="italic" xml:id="ThmProofx1.p1.1.1">Bare proof text.</text></p></para>
     </theorem>"#,

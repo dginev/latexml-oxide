@@ -1,0 +1,19 @@
+% expect:  `define_new_theorem` (latex_constructs/mod.rs:4604) takes `thmset.to_string()`; latex.ltx \@xnthm/\@ynthm and amsthm read the name
+%   through `\csname`, so a macro in it expands. The shared counter and `[within]` are expanded already (KNOWN_PERL_ERRORS #691).
+% witness:  1504.03674 1605.09748 (`\newtheorem{\zap@space main theorem \@empty}[…]`), 2604.21792 0809.2554
+% oracle:   pdflatex 0 `!`: "Lemma 1.1", "Second 1.2"
+% engines:  rust MAIN1517 2 errors (\thelemma, \nmb undefined), "Lemma 1.0"; perl 2 errors ({lemma}, {lemmab} undefined)
+% status:  RED (MAIN1579) -> GREEN (LABELWHERE)
+% row:      errors 0
+% row:      has `<tag>Lemma 1.1</tag>`
+% row:      has `<tag>Second 1.2</tag>`
+% row:      has `class="ltx_theorem_lemma"`
+\documentclass{article}
+\newcommand\nm{lemma}
+\newtheorem{\nm}{Lemma}[section]
+\newtheorem{\nm b}[\nm]{Second}
+\begin{document}
+\section{A}
+\begin{lemma}Body.\end{lemma}
+\begin{lemmab}Body.\end{lemmab}
+\end{document}

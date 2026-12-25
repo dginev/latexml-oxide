@@ -1,0 +1,26 @@
+% witness: 2102.13606
+% oracle:  pdflatex (TL 2025) 0 `!`; "See 2, 2.1, 1, 2, 2.2."
+% engines: rust MAIN1453 = 0 errors, "See -, 2.1, -, -, -"; Perl = 0 errors, "-, 2.1, -, -, -"
+% expect:  0 errors; `\chapter*` takes 2, the notes 1 and 2 (d is labelled after text), `\section*` after `\addcontentsline` 2.2; titles unchanged
+% status:  RED (MAIN1579) -> GREEN (LABELWHERE)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `labels="LABEL:b" xml:id="Chx1.S1"> <tags> <tag>2.1</tag> <tag role="refnum">2.1</tag>`
+% row:     count 2 `<tag role="refnum">1</tag>`
+% row:     count 2 `<tag role="refnum">2</tag>`
+% row:     count 1 `<tag role="refnum">2.2</tag>`
+% row:     has `<title>Chapter 2: Two</title>`
+% row:     has `<title>Note 1</title>`
+% row:     has `<title>2.2 Three</title>`
+\documentclass{report}
+\newcounter{note}
+\begin{document}
+\chapter{One}
+\refstepcounter{chapter}\chapter*{Chapter \thechapter: Two}\label{a}
+\section{In two}\label{b}
+\refstepcounter{note}\subsection*{Note \thenote}\label{c}
+\refstepcounter{note}\subsection*{Note \thenote}
+Text.\label{d}
+\refstepcounter{section}\addcontentsline{toc}{section}{\thesection\ Three}\section*{\thesection\ Three}\label{e}
+See \ref{a}, \ref{b}, \ref{c}, \ref{d}, \ref{e}.
+\end{document}

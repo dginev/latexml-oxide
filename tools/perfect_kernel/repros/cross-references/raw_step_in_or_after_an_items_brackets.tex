@@ -1,0 +1,25 @@
+% witness: shape of: 1104.5472, 1612.03553, 2202.10792, 1403.1149
+% oracle:  pdflatex (TL 2025) 0 `!`; "See 1, 2, 1, 2; Equation 1."
+% engines: rust MAIN1468 = 0 errors, "See (1), (2), P1, P2; item"; the brackets are digested twice, so item a holds `item (2)`
+% expect:  0 errors; a step inside `\item[…]` or right after it numbers the item once
+% status:  RED (MAIN1579) -> GREEN (LABELWHERE)
+% row:     errors 0
+% row:     warnings 0
+% row:     count 3 `<tag role="refnum">1</tag>`
+% row:     count 3 `<tag role="refnum">2</tag>`
+% row:     lacks `item (3)`
+% row:     has `<tag>(1)</tag>`
+\documentclass{article}
+\usepackage{hyperref}
+\newcounter{desc}\newcommand\descitem[1]{\item[#1]\refstepcounter{desc}\label{#1}}
+\begin{document}
+\section{One}
+\section{Two}
+\section{Three}
+\begin{itemize}
+\item[\refstepcounter{equation}(\theequation)\label{a}] In the brackets.
+\item[\noindent\refstepcounter{equation}(\theequation)\label{b}\hskip 8pt] In the brackets too.
+\end{itemize}
+\begin{description}\descitem{P1} Text. \descitem{P2} Text.\end{description}
+See \ref{a}, \ref{b}, \ref{P1}, \ref{P2}; \autoref{a}.
+\end{document}

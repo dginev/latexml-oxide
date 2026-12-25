@@ -90,6 +90,7 @@ LoadDefinitions!({
       begin_appendices("section");
     } else {
       begin_appendices("subsection");
+      Digest!(TokenizeInternal!(r"\gdef\thesubsection{\setthesubsection}"))?; // appendix.sty:253
     }
   });
 

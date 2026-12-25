@@ -1,0 +1,25 @@
+% witness: 1410.2128
+% oracle:  pdflatex (TL 2025) 0 `!`; the class declares `{rem}[thm]`, the paper its own; "See 2.1, 2.1."
+% engines: rust MAIN1453 = 0 errors, "See 2, 2.2"; Perl = 0 errors, "2.1, 1"
+% expect:  0 errors; Remark 2.1, Theorem 2.1, labels on the theorems
+% status:  RED (MAIN1579) -> GREEN (LABELWHERE)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `labels="LABEL:a" xml:id="S2.Thmrem1"> <tags> <tag>Remark 2.1</tag>`
+% row:     has `labels="LABEL:b" xml:id="S2.Thmthm1"> <tags> <tag>Theorem 2.1</tag>`
+% row:     count 2 `<tag role="refnum">2.1</tag>`
+\begin{filecontents*}[overwrite]{LMCS.cls}
+\ProvidesClass{LMCS}\LoadClass{article}\RequirePackage{amsthm}
+\newtheorem{thm}{Theorem}[section]
+\newtheorem{rem}[thm]{Remark}
+\end{filecontents*}
+\documentclass{LMCS}
+\let\rem\relax
+\newtheorem{rem}{Remark}[section]
+\begin{document}
+\section{One}
+\section{Two}
+\begin{rem}\label{a}R.\end{rem}
+\begin{thm}\label{b}T.\end{thm}
+See \ref{a}, \ref{b}.
+\end{document}

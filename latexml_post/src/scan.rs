@@ -280,6 +280,9 @@ impl Scan {
       let key = match &role {
         Some(role) if role.ends_with("refnum") => role.clone(),
         Some(role) => format!("tag:{}", role),
+        // (a theorem's is its name and number: an unnumbered one has no number to refer to, so `\ref` prints its
+        // section's, as LaTeX's `\@currentlabel` does; 1304.7952 "Lemma Lemma")
+        None if matches!(tag, "ltx:theorem" | "ltx:proof") => "tag:name".to_string(),
         None => "refnum".to_string(),
       };
       if key == "refnum" {
