@@ -1,0 +1,28 @@
+% mechanism: `\renewcommand{\tabcolsep}{…}` and `\def\arraycolsep{…}` make the length a macro, which TeX's
+%   `\hskip\tabcolsep` reads all the same (KNOWN_PERL_ERRORS #1678)
+% witness: 2207.09132 (ar5iv issue 178), nucl-th0306055, 2108.08070, 1705.10325, math0001126
+% oracle:  pdflatex 0 errors: gaps of 3.4pt, 2 % of the line (6.9pt), a register's 5pt, and 0; the matrices 3.4pt and 0
+% engines: perl, MAIN1595: no gap in any of the tables, the default 5pt in both matrices
+% status:  GREEN
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<tabular colsep="3.4pt"`
+% row:     has `<XMArray colsep="3.4pt"`
+% row:     has `<tabular colsep="6.9pt"`
+% row:     has `<tabular colsep="5.0pt"`
+% row:     has `<tabular colsep="0.0pt"`
+% row:     has `<XMArray colsep="0.0pt"`
+% row:     count 4 `ltx_nopad_l`
+\documentclass{article}
+\newlength\mygap \setlength\mygap{5pt}
+\newcommand\T{\begin{tabular}{rr}1 & 2\\ 3 & 4\end{tabular}}
+\newcommand\M{$\left(\begin{array}{rr}1 & 2\\ 3 & 4\end{array}\right)$}
+\begin{document}
+{\renewcommand{\tabcolsep}{3.4pt}\renewcommand{\arraycolsep}{3.4pt}\T\ \M}
+
+{\def\tabcolsep{0.02\textwidth}\T}
+
+{\let\tabcolsep\mygap\T}
+
+{\renewcommand{\tabcolsep}{0pt}\renewcommand{\arraycolsep}{0pt}\T\ \M}
+\end{document}

@@ -167,20 +167,16 @@
             <xsl:value-of select="substring-after(@align,'char:')"/>
             <xsl:text>";</xsl:text>
           </xsl:if>
-          <xsl:choose>
-            <xsl:when test="ancestor::ltx:tabular[@rowsep and @colsep]">
-              <xsl:value-of select="concat('padding:',f:half(ancestor::ltx:tabular/@rowsep),' ',
-                                    ancestor::ltx:tabular/@colsep,';')"/>
-            </xsl:when>
-            <xsl:when test="ancestor::ltx:tabular/@rowsep">
-              <xsl:value-of select="concat('padding-top:',f:half(ancestor::ltx:tabular/@rowsep),';')"/>
-              <xsl:value-of select="concat('padding-bottom:',f:half(ancestor::ltx:tabular/@rowsep),';')"/>
-            </xsl:when>
-            <xsl:when test="ancestor::ltx:tabular/@colsep">
-              <xsl:value-of select="concat('padding-left:',ancestor::ltx:tabular/@colsep,';')"/>
-              <xsl:value-of select="concat('padding-right:',ancestor::ltx:tabular/@colsep,';')"/>
-            </xsl:when>
-          </xsl:choose>
+          <!-- Each gap states its own two sides: a tight table's rowsep is negative, which CSS refuses with the whole
+               declaration, so a shared `padding` would lose the column gap too (2112.12027). -->
+          <xsl:if test="ancestor::ltx:tabular/@rowsep">
+            <xsl:value-of select="concat('padding-top:',f:half(ancestor::ltx:tabular/@rowsep),';')"/>
+            <xsl:value-of select="concat('padding-bottom:',f:half(ancestor::ltx:tabular/@rowsep),';')"/>
+          </xsl:if>
+          <xsl:if test="ancestor::ltx:tabular/@colsep">
+            <xsl:value-of select="concat('padding-left:',ancestor::ltx:tabular/@colsep,';')"/>
+            <xsl:value-of select="concat('padding-right:',ancestor::ltx:tabular/@colsep,';')"/>
+          </xsl:if>
         </xsl:with-param>
       </xsl:call-template>
       <!-- add colspan, rowspan but NOT on fake td elements -->

@@ -175,8 +175,9 @@ fn in_tex_live(file: &str) -> bool {
     })
 }
 
-/// The stand-ins a TeX Live after 2025 distributes: TL 2026's rasti.cls (rasti-journal).
-const ADDED_AFTER_2025: &[&str] = &["rasti.cls"];
+/// The stand-ins a TeX Live after 2025 distributes: TL 2026's rasti.cls (rasti-journal) and, since 2026-07,
+/// kbordermatrix.sty.
+const ADDED_AFTER_2025: &[&str] = &["rasti.cls", "kbordermatrix.sty"];
 
 /// The former TeX Live files TL 2025 still distributes: aguplus.cls, missing from the TL 2026 repository catalog.
 const REMOVED_AFTER_2025: &[&str] = &["aguplus.cls"];

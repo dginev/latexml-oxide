@@ -1,4 +1,4 @@
-//! kbordermatrix.sty (Kim C. Border, in no TeX Live): a matrix with a labelled first row and column, its data in
+//! kbordermatrix.sty (Kim C. Border; in TeX Live since 2026-07, v1.02): a matrix with a labelled first row and column, its data in
 //! fences. The paper's copy is read raw, for its delimiters, styles and lengths; only `\kbordermatrix`, which strips an
 //! `\ialign` with `\lastbox` and lays a `\left[…\right]` over it by negative kerns, is bound: one alignment, whose data
 //! rows are fenced as a blockarray's block is (2004.05631, 1611.09280, 1401.1336, 1603.00367, 1205.0913, 1310.4787).
@@ -31,8 +31,13 @@ LoadDefinitions!({
 \newif\ifkbalignright"
     );
   }
+  // v1.02 takes the delimiters of one matrix before it: `\kbordermatrix(){…}` (kbordermatrix.sty:65-74).
+  RawTeX!(
+    r"\def\kbordermatrix{\@ifnextchar\bgroup{\lx@kbordermatrix}{\lx@kb@delimited}}
+\def\lx@kb@delimited#1#2#3{\begingroup\def\kbldelim{#1}\def\kbrdelim{#2}\lx@kbordermatrix{#3}\endgroup}"
+  );
   DefMacro!(
-    "\\kbordermatrix{}",
+    "\\lx@kbordermatrix{}",
     r"\ensuremath{\lx@kb@fences{\lx@kb@bindings\lx@gen@plain@matrix@{name=kbordermatrix}{\lx@begin@alignment#1\lx@end@alignment\lx@kb@rules}\lx@end@gen@matrix}}"
   );
   // The preamble of the copy's `\ialign`: `$\kbcolstyle ##$` centred, then `$\@kbrowstyle ##$` repeating, centred or,

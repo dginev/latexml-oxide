@@ -1,0 +1,18 @@
+% mechanism: `\arraystretch` below 1 gives a negative `rowsep`; the page wrote both gaps into one `padding`, which CSS refuses
+%            whole when one length is negative, so the columns lost their gap too. Each gap now states its own two sides
+% witness: 2112.12027, 1605.01569, 2409.18422, astro-ph0209627
+% oracle:  pdflatex TL 2025, 0 errors: 9pt on each side of a cell (first table), rows at 80 % (second), both (third)
+% engines: rust MAIN1597: third table `padding:-1pt 9.0pt`; Perl's sheet writes the same (LaTeXML-tabular-xhtml.xsl:171-174)
+% status:  GREEN (TL26); the page is read in batchspantable::a_tight_table_keeps_its_column_gap
+% row:     errors 0
+% row:     warnings 0
+\documentclass{article}
+\begin{document}
+{\setlength{\tabcolsep}{9pt}\begin{tabular}{rl}a&b\\c&d\end{tabular}}
+
+{\renewcommand{\arraystretch}{0.8}\begin{tabular}{rl}e&f\\g&h\end{tabular}}
+
+{\setlength{\tabcolsep}{9pt}\renewcommand{\arraystretch}{0.8}\begin{tabular}{rl}i&j\\k&l\end{tabular}}
+
+{\setlength{\tabcolsep}{9pt}\renewcommand{\arraystretch}{1.5}\begin{tabular}{rl}m&n\\o&p\end{tabular}}
+\end{document}
