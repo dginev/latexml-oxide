@@ -1,11 +1,15 @@
 % witness: 2605.24212 (`\author[ ]{for~the~PAROS~Clinical~Research~Network}`): authblk prints a blank mark, so the
 %          entry cites no affiliation
 % oracle:  pdflatex 0 errors; "Siqi Li1, Chuan Hong2, and for the PAROS Clinical Research Network" (no mark)
-% engines: rust (SBX1) the third creator holds affiliation "Duke-NUS Medical School, Singapore", which the PDF does not
-%          give it (an invented association); 0 errors 0 warnings
-% expect:  0 errors; the third creator without an affiliation
-% status:  RED (SBX1, pre-existing on CAU1)
-% moves:   post-merge (authblk's blank mark, a mechanism of its own)
+% engines: rust MAIN1583: the third creator held "Duke-NUS Medical School, Singapore"; also 2209.05352, 2402.02104,
+%          2507.08794, 2603.01092
+% status:  RED (MAIN1583) -> GREEN (AUTHBLKCOPY)
+% preload: ar5iv.sty
+% row: errors 0
+% row: warnings 0
+% row: count 3 `<creator`
+% row: count 2 `role="affiliation"`
+% row: has `for the PAROS Clinical Research Network</personname>`
 \documentclass{article}
 \usepackage{authblk}
 \title{T}

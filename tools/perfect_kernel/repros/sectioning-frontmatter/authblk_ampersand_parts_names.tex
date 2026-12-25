@@ -1,0 +1,21 @@
+% mechanism: authblk's `\author{Ann Able \& Bob Baker}`: `\&` between two names parts them, as the word "and" does
+% witness: astro-ph0508568
+% oracle: pdflatex 0 `!`: "Ann Able & Bob Baker", "Univ A"
+% engines: pdflatex; rust MAIN1583: one creator, Error:frontmatter:merged_creators
+% status: RED (MAIN1583) -> GREEN (AUTHBLKCOPY)
+% preload: ar5iv.sty
+% row: errors 0
+% row: warnings 0
+% row: count 2 `<creator`
+% row: count 2 `role="affiliation">Univ A</contact>`
+% row: has `<personname>Bob Baker</personname>`
+\documentclass{article}
+\usepackage{authblk}
+\title{T}
+\author{Ann Able \& Bob Baker}
+\affil{Univ A}
+\date{}
+\begin{document}
+\maketitle
+Body.
+\end{document}

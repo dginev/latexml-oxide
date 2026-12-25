@@ -5431,7 +5431,8 @@ fn filled_boxes(body: &[Token]) -> Vec<String> {
 /// (`\def\author#1{\gdef\@author{#1}}` keeps the names there, which the kernel's value is). The kernel's `\author`
 /// (sect05.rs, Perl latex_constructs.pool.ltxml:1076-1079 `\def\@author{#2}`) or a binding's (authblk_sty.rs) then
 /// replaces it, though it is the only code that prints the class's affiliation list: copernicus.cls:1329-1352
-/// `\renewcommand\@author{\AB@names\AB@affillist}` (0712.1312, 1401.4706), oasics.cls:628-635 under the authblk
+/// `\renewcommand\@author{\AB@names\AB@affillist}` (0712.1312, 1401.4706; authblk's since #1584), oasics.cls:628-635
+/// under the authblk
 /// binding (1709.00722). A default value — `\def\@author{}`, LaTeX's "No \author given" warning — reads nothing and is
 /// not kept. The unclaimed-text net's (OXIDIZED_DESIGN_DIVERGENCES #953).
 pub(crate) fn keep_class_author_reader() {

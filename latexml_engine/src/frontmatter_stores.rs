@@ -51,7 +51,8 @@
 //! the document set, that the title page prints and no kept run typeset, is a note of the author block, kept only for
 //! lines of 3 or more words no frontmatter field holds (`net_candidates`, `hand_net_stores`; insert.rs
 //! `keep_unclaimed_net_notes`): copernicus's `\AB@affillist`, read only by its own `\@author` (sect05.rs
-//! `keep_class_author_reader`; 0712.1312), sig-alternate's `\tntoks`, read only by its refused `{abstract}` (1206.6940).
+//! `keep_class_author_reader`; 0712.1312, since #1584 the authblk binding's affiliations), sig-alternate's `\tntoks`,
+//! read only by its refused `{abstract}` (1206.6940).
 //! Below that floor (105a) a line of addresses alone is the e-mail contacts of the note's creator (aaskaiid.sty's
 //! `\email@toks`, 2606.27706, 2607.25721), a code's or a date's line is kept, and any other is counted in a Warning
 //! naming its store and words (2103.14934).
@@ -63,6 +64,8 @@
 //! the deposit by that record (`route_and_hand_displaced`). An in-place setter with no line break of its own (iopjournal's
 //! `\affil`) is the API's where its call stands as a line (`run_in_contact_setter`). Each line of either is placed by
 //! its leading label (`contact_line_call`).
+mod authblk_copy;
+
 use std::collections::VecDeque;
 
 use latexml_core::{
@@ -5706,7 +5709,8 @@ pub fn before_title_page_runs() -> Result<()> {
 /// run's text, so what a class hard-codes (a letterhead, "Received …", a copyright line) is never one: each control
 /// sequence the class's title-page code reads (`live_read_order` from the roots, the code that runs) — its refused
 /// `\maketitle`, its `\@maketitle`, its own `\@author` the kernel's replaced ([`CLASS_AUTHOR_ROOT`], sect05.rs
-/// `keep_class_author_reader`: copernicus.cls:1329-1352's `\AB@affillist`, 0712.1312, 1401.4706, 1709.00722) and the
+/// `keep_class_author_reader`: copernicus.cls:1329-1352's `\AB@affillist` before #1584, 0712.1312, 1401.4706,
+/// 1709.00722) and the
 /// begin codes of its refused frontmatter environments (`\lx@dropped@abstract`: sig-alternate.cls:736-790 prints
 /// `\the\tntoks`, 1206.6940, cs0405006) — whose value the document made since the raw file loaded
 /// ([`net_value_changed`]); not the kernel's fields, an internal of ours (`\lx@…`), nor a store holding a claimed one
@@ -9600,6 +9604,7 @@ LoadDefinitions!({
     let cls = cls.to_string();
     note_raw_register_defaults();
     crate::latex_constructs::keep_class_author_reader();
+    authblk_copy::serve_authblk_copy()?;
     reroute_raw_class_stores(&cls)?;
     reroute_in_place_contact_setters(&cls)?;
     reroute_displaced_setters(&cls)?;
@@ -9760,6 +9765,7 @@ LoadDefinitions!({
     let sty = sty.to_string();
     note_raw_register_defaults();
     crate::latex_constructs::keep_class_author_reader();
+    authblk_copy::serve_authblk_copy()?;
     if !in_a_raw_class_read() {
       reroute_raw_package_stores(&sty)?;
     }

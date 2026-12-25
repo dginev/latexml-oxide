@@ -1,0 +1,20 @@
+% mechanism: an unkeyed author before the first keyed one shows the counter (authblk.sty:115-117), 1
+% shape of: astro-ph0407374
+% oracle: pdflatex 0 `!`: "Ann Able1, Bob Best1, and Cat Cole2", "1Univ X", "2Univ Y"
+% engines: pdflatex
+% status: RED (MAIN1583) -> GREEN (AUTHBLKCOPY)
+% row: errors 0
+% row: warnings 0
+% row: count 3 `<personname>`
+% row: count 2 `role="affiliation">Univ X</contact>`
+% row: count 1 `role="affiliation">Univ Y</contact>`
+\documentclass{article}
+\usepackage{authblk}
+\title{T}
+\author{Ann Able}
+\author[1]{Bob Best}\affil[1]{Univ X}
+\author[2]{Cat Cole}\affil[2]{Univ Y}
+\begin{document}
+\maketitle
+Body.
+\end{document}

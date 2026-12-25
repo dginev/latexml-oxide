@@ -516,7 +516,7 @@ impl Resolver {
         for event in events.iter().filter(|e| e.kind == EventKind::Note) {
           self.note(index, event, Some(made), "note:adjacent");
         }
-        if policy.thenote {
+        if policy.thenote || self.thenote_document {
           self.thenote_author(
             start,
             attr_value(attrs, "annotations").is_some_and(|l| !l.is_empty()),
@@ -531,8 +531,9 @@ impl Resolver {
     // (a raw class's store is no `\affil`, whatever class loaded authblk beside it: `\institute{$^{1}$ MiLM Plus …\\ $^{2}$
     // Xi'an …}`, xiaomi.cls, sets `\AB@affillist` nothing, so no note prints; its labels made Feng Xie$^{2*}$, last of the
     // `\author` call, request entry 1 too, 2610.36456)
-    let thenote_affil =
-      policy.thenote && role == "affiliation" && attr_value(attrs, "_store").is_none();
+    let thenote_affil = (policy.thenote || self.thenote_document)
+      && role == "affiliation"
+      && attr_value(attrs, "_store").is_none();
     if thenote_affil {
       self.thenote.newaffil = true;
       self.thenote.affil = true;

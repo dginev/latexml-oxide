@@ -1,0 +1,25 @@
+% mechanism: CONTROL for "a left-over store with marks is a list of affiliations": this store holds a note on the paper, starting with a mark
+% shape of: 1701.08682, 1703.05137 (titlecomment)
+% oracle: pdflatex 0 `!`: "T*", "Ann Able", "* A preliminary version appeared elsewhere"
+% engines: pdflatex
+% status: GREEN (MAIN1505)
+% preload: ar5iv.sty
+% row: errors 0
+% row: warnings 0
+% row: count 1 `<creator`
+% row: lacks `role="affiliation"`
+% row: has `A preliminary version appeared elsewhere`
+\begin{filecontents*}[overwrite]{tcomm.cls}
+\NeedsTeXFormat{LaTeX2e}\ProvidesClass{tcomm}\LoadClass{article}
+\def\TC@comment{}\def\titlecomment#1{\gdef\TC@comment{#1}}
+\def\@maketitle{\begin{center}{\LARGE\@title\par}\@author\par\TC@comment\end{center}}
+\end{filecontents*}
+\documentclass{tcomm}
+\title{T}
+\author{Ann Able}
+\titlecomment{{\textsuperscript{*}} A preliminary version appeared elsewhere}
+\date{}
+\begin{document}
+\maketitle
+Body.
+\end{document}

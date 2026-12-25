@@ -39,6 +39,7 @@
 
 use super::{
   events::{self, EmailMeaning, Event, EventKind, SepKind, events_lined_text, events_text},
+  ledger,
   policy::{EmailOwner, Policy, policy_for},
   *,
 };
@@ -563,6 +564,9 @@ struct Resolver {
   order:              Vec<Vec<(bool, usize)>>,
   /// authblk's notes (`Policy::thenote`): the state its `\author` and `\affil` keep
   thenote:            TheNote,
+  /// the document's `\author` is authblk's: a keyless call is no block, and counts before the first one too
+  /// (authblk.sty:115-117; astro-ph0208089, astro-ph0407374)
+  thenote_document:   bool,
   /// the labels the title's marks request (aastex's `\title{…\altaffilmark{1}}`): an entry they alone ask for is the
   /// title's note
   title_requests:     Vec<String>,
@@ -741,6 +745,7 @@ impl Resolver {
       last_run:           None,
       run_from:           HashMap::default(),
       order:              Vec::new(),
+      thenote_document:   false,
       thenote:            TheNote {
         newaffil: true,
         ..TheNote::default()
@@ -1386,6 +1391,8 @@ fn read(
   let mut resolver = Resolver::new();
   resolver.enumerating = enumerating;
   resolver.outside_labels = affiliation_set_labels(inputs, conventions);
+  let author_binding = ledger::policy_binding(&ledger::author_binding());
+  resolver.thenote_document = conventions(&author_binding, policy::KERNEL.hook).thenote;
   let mut policy: &'static Policy = &policy::KERNEL;
   // (the blocks a later clear removed, a nameless one too: none of their items is kept)
   let mut cleared_blocks: Vec<usize> = Vec::new();

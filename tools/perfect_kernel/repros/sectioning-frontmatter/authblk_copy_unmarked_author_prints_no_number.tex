@@ -1,0 +1,44 @@
+% mechanism: authblk copy edited so that an `\author` without a key prints no number: the name has no affiliation
+% witness: 1112.1509 (RBauthblk.sty:121-122)
+% oracle: pdflatex 0 `!`: "Ann Able1, Bob Baker2, Cy Coe", "1 Univ A", "2 Univ B"
+% engines: pdflatex
+% status: RED (MAIN1583) -> GREEN (AUTHBLKCOPY)
+% preload: ar5iv.sty
+% row: errors 0
+% row: warnings 0
+% row: count 3 `<creator`
+% row: count 1 `role="affiliation">Univ A</contact>`
+% row: count 1 `role="affiliation">Univ B</contact>`
+% row: count 2 `role="affiliation"`
+\begin{filecontents*}[overwrite]{abknonum.cls}
+\NeedsTeXFormat{LaTeX2e}\ProvidesClass{abknonum}\LoadClass{article}
+\newcounter{Maxaffil}\setcounter{Maxaffil}{2}\newcounter{authors}\newcounter{affil}\newif\ifnewaffil\newaffiltrue
+\newcommand\AB@authlist{}\newcommand\AB@affillist{}\newcommand\AB@authors{}\newcommand\AB@empty{}\newcommand\AB@las{}
+\newcommand\AB@affilsep{}\def\AB@sup#1{\textsuperscript{\normalfont#1}}
+\renewcommand\author[2][]{\ifnewaffil\stepcounter{affil}\edef\AB@thenote{\arabic{affil}}\fi
+  \if\relax#1\relax\def\AB@note{}\else\def\AB@note{#1}\setcounter{Maxaffil}{0}\fi\stepcounter{authors}%
+  \begingroup\let\protect\@unexpandable@protect\def\thanks{\protect\thanks}%
+  \@temptokena=\expandafter{\AB@authors}\xdef\AB@authors{\the\@temptokena\AB@las#2}\gdef\AB@las{, }%
+  \@temptokena=\expandafter{\AB@authlist}%
+  \xdef\AB@authlist{\the\@temptokena\ifnum\c@authors>1 , \fi#2\protect\AB@sup{\AB@note}}\endgroup\newaffilfalse}
+\newcommand\affil[2][]{\newaffiltrue
+  \if\relax#1\relax\def\AB@note{\AB@thenote}\else\def\AB@note{#1}\setcounter{Maxaffil}{0}\fi
+  \begingroup\let\protect\@unexpandable@protect\def\thanks{\protect\thanks}{\def\\{, \ignorespaces}\xdef\AB@temp{#2}}%
+  \@temptokena=\expandafter{\AB@authors}\xdef\AB@authors{\the\@temptokena\protect\\\AB@temp\protect\\}\gdef\AB@las{}%
+  \@temptokena=\expandafter{\AB@affillist}%
+  \xdef\AB@affillist{\the\@temptokena\AB@affilsep\protect\AB@sup{\AB@note}\AB@temp}\endgroup\def\AB@affilsep{\protect\\}}
+\renewcommand\@author{\ifx\AB@affillist\AB@empty\AB@authors\else\ifnum\value{affil}>\value{Maxaffil}%
+  \AB@authlist\\[1em]\AB@affillist\else\AB@authors\fi\fi}
+\end{filecontents*}
+\documentclass{abknonum}
+\title{T}
+\author[1]{Ann Able}
+\author[2]{Bob Baker}
+\author{Cy Coe}
+\affil[1]{Univ A}
+\affil[2]{Univ B}
+\date{}
+\begin{document}
+\maketitle
+Body.
+\end{document}
