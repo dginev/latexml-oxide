@@ -267,6 +267,11 @@ pub struct Template {
   pub hline:         bool,
   /// The row's template strut is `\omit`ted ([`super::Alignment::omit_row_strut`]).
   pub no_strut:      bool,
+  /// The row's colour (`\rowcolor`), and its colour of a striped table (`\rowcolors`), which gives way to it.
+  pub color:         Option<String>,
+  pub stripe:        Option<String>,
+  /// The row's cells hold nothing: it stands for its colours (`is_painted`).
+  pub only_painted:  bool,
   pub before:        VecDeque<Digested>,
   pub after:         VecDeque<Digested>,
   save_before:       VecDeque<Token>,
@@ -317,6 +322,9 @@ impl Template {
       skips_after: Vec::new(),
       hline: false,
       no_strut: false,
+      color: None,
+      stripe: None,
+      only_painted: false,
       cached_width: None,
       cached_height: None,
       cached_depth: None,

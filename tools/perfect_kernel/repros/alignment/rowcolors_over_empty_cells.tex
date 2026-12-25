@@ -1,0 +1,23 @@
+% witness: 2202.04141, 1808.01384
+% oracle: pdflatex (TL 2025) 0 `!`; the two colours alternate in both tables
+% engines: pdflatex
+% expect: a blank row the author wrote out keeps its place in the cycle; an empty first column does not stop it
+% row: errors 0
+% row: warnings 0
+% row: count 2 `<tr backgroundcolor="#A00110"`
+% row: count 1 `<tr backgroundcolor="#B00110"`
+% row: count 2 `<tr backgroundcolor="#A00210"`
+% row: count 1 `<tr backgroundcolor="#B00210"`
+% row: count 6 `<tr`
+\documentclass{article}
+\usepackage[table]{xcolor}
+\usepackage{array}
+\definecolor{aA}{HTML}{A00110}
+\definecolor{bA}{HTML}{B00110}
+\definecolor{aB}{HTML}{A00210}
+\definecolor{bB}{HTML}{B00210}
+\begin{document}
+\rowcolors{1}{aA}{bA}\begin{tabular}{lll}a&b&c\\ & & \\ x&y&z\\ \end{tabular}
+
+\rowcolors{1}{aB}{bB}\begin{tabular}{lll}&b&c\\ &y&z\\ &v&w\end{tabular}
+\end{document}

@@ -1,0 +1,34 @@
+% witness: 1907.00360, 2408.06536
+% oracle: pdflatex (TL 2025) 0 `!`; no row after the last `\\`, for no cell begins there
+% engines: pdflatex
+% expect: a coloured row is no head, but stands in one marked or spanning it; a colour after the last `\\` is no row
+% row: errors 0
+% row: warnings 0
+% row: count 1 `<tr backgroundcolor="#A00110"`
+% row: count 1 `<tr backgroundcolor="#A00210"`
+% row: count 1 `<td align="left" backgroundcolor="#A00310"`
+% row: lacks `<tr backgroundcolor="#B00310"`
+% row: count 1 `<tr backgroundcolor="#A00410"`
+% row: count 1 `<tr backgroundcolor="#A00510"`
+% row: count 4 `<thead>`
+% row: count 19 `<tr`
+\documentclass{article}
+\usepackage[table]{xcolor}
+\usepackage{booktabs,longtable,multirow}
+\definecolor{aA}{HTML}{A00110}
+\definecolor{aB}{HTML}{A00210}
+\definecolor{aC}{HTML}{A00310}
+\definecolor{bC}{HTML}{B00310}
+\definecolor{aD}{HTML}{A00410}
+\definecolor{aE}{HTML}{A00510}
+\begin{document}
+\begin{table}\begin{tabular}{lll}\toprule a&b&c\\ \midrule\rowcolor{aA}&&\\ 1&2&3\\ 4&5&6\\ \bottomrule\end{tabular}\end{table}
+
+\begin{table}\begin{tabular}{lll}\toprule\rowcolor{aB}&&\\ a&b&c\\ \midrule 1&2&3\\ 4&5&6\\ \bottomrule\end{tabular}\end{table}
+
+\begin{tabular}{>{\columncolor{aC}}l}c\\ \end{tabular} \begin{tabular}{l}a\\ \rowcolor{bC}\end{tabular} \begin{tabular}{l}b\\ \rowcolor{bC}\hline\end{tabular}
+
+\begin{longtable}{lll}\hline a&b&c\\ \rowcolor{aD}&&\\ \hline\endhead 1&2&3\\ 4&5&6\\ \end{longtable}
+
+\begin{table}\begin{tabular}{lll}\multirow{2}{*}{A}&b&c\\ \rowcolor{aE}&&\\ \hline 1&2&3\\ 4&5&6\\ \end{tabular}\end{table}
+\end{document}

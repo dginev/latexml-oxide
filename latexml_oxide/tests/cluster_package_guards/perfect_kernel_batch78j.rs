@@ -221,14 +221,13 @@ fn multirow_negative_spans_the_rows_above() {
   );
   let table =
     |xml: &str| xml[xml.find("<tabular").unwrap()..xml.find("</tabular>").unwrap()].to_string();
-  // The rows' `\rowcolor`s stay theirs: the last row of the span keeps its colour (its covered cell carried it), which
-  // a positive span's covered rows lose.
-  let last_row = r##"<tr backgroundcolor="#E6E6E6" xml:id="p1.1.5">"##;
-  assert!(xml.contains(last_row), "{xml}");
+  // Each row keeps its `\rowcolor` under either span.
   assert_eq!(
-    table(&xml).replace(last_row, r#"<tr xml:id="p1.1.5">"#),
-    table(&positive_xml)
+    xml.matches(r##"<tr backgroundcolor="#E6E6E6""##).count(),
+    3,
+    "{xml}"
   );
+  assert_eq!(table(&xml), table(&positive_xml));
   assert_element(
     &xml,
     "td",
