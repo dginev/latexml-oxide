@@ -44,8 +44,6 @@
 //! Convention notes carried over from Perl `LaTeXML::Post::*`:
 //!   * `Error('expected', 'source', …)`        — Graphics.pm:216 (missing source)
 //!   * `Error('imageprocessing', $source, …)`  — Graphics.pm:274 (conversion fail)
-//!   * `Error('expected', 'stylesheet', …)`    — XSLT.pm:36/47 (XSLT setup)
-//!   * `Error('missing-file', $stylesheet, …)` — XSLT.pm:42 (missing XSLT)
 //!   * `Error('expected', 'Image::Magick', …)` — LaTeXImages.pm:128 (env)
 //!   * `Error('I/O', $path, …)`                — LaTeXImages.pm:259 (I/O)
 //!   * `Error('shell', $cmd, …)`               — LaTeXImages.pm:293/328 (subprocess)

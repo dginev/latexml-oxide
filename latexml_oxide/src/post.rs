@@ -8,7 +8,7 @@ use std::sync::LazyLock;
 
 use latexml_core::{
   Info, Warn,
-  common::error::{emit_error, emit_fatal, note_progress},
+  common::error::{emit_error, emit_fatal, emit_info, emit_warn, note_progress},
   s,
   telemetry::{self, Phase},
 };
@@ -303,6 +303,10 @@ pub fn parse_xslt_parameter(param: &str) -> Option<(String, String)> {
 /// control-flow side effect.
 fn post_error(object: &str, message: &str) { emit_error("post", object, message); }
 
+/// A step that leaves the document without its pages: the run's one Fatal, and nothing is written (Perl's post ends the
+/// same way, LaTeXML.pm:605-614; the core's XML is never written into a page).
+fn post_fatal(object: &str, message: &str) { emit_fatal("post", object, message); }
+
 /// Result of [`run_post_processing_logged`]: the serialized HTML plus the
 /// post-phase log text and status code, mirroring Perl `LaTeXML.pm`'s
 /// `convert_post`, which flushes the log AFTER post and folds the post status
@@ -548,7 +552,7 @@ struct PostFront {
 /// `Ok(None)` = not applicable (the union matched no pages, or the stream
 /// could not be split faithfully — already reported) → the caller falls back
 /// to the whole-DOM pipeline. `Err(())` = a hard failure after pages were in
-/// flight (I/O, resource ceiling), already reported via `post_error`; the
+/// flight (I/O, resource ceiling), already reported as the run's Fatal; the
 /// caller bails out. With `dom_fallback` (an input below
 /// [`STREAM_SPLIT_DOM_FALLBACK_LIMIT`]) a failed stream is `Ok(None)` instead,
 /// reported at Info. Without `scan` the pages are those of a scan the site's database holds: the db has their ids only.
@@ -594,7 +598,7 @@ fn try_streaming_front(
       // fell back into a 2.68 GB whole-DOM parse that grew past a 26 GB
       // ceiling with zero pages to show). The unions this front-end cannot
       // evaluate never reach here — the caller gates on `supports_union`.
-      post_error("split", &format!("streaming split failed: {e}"));
+      post_fatal("split", &format!("streaming split failed: {e}"));
       return Err(());
     },
   };
@@ -653,7 +657,7 @@ fn try_streaming_front(
         d
       },
       Err(e) => {
-        post_error("post", &format!("cannot read a streamed page: {e}"));
+        post_fatal("post", &format!("cannot read a streamed page: {e}"));
         telemetry::phase_exit();
         return Err(());
       },
@@ -680,7 +684,7 @@ fn try_streaming_front(
       match scanner.process(page_doc, nodes) {
         Ok(p) => p,
         Err(e) => {
-          post_error("Scan", &format!("Scan failed: {e}"));
+          post_fatal("Scan", &format!("Scan failed: {e}"));
           telemetry::phase_exit();
           return Err(());
         },
@@ -695,7 +699,7 @@ fn try_streaming_front(
     };
     for d in processed {
       if root_unnamed && let Err(e) = std::fs::write(&page.path, d.to_xml_string()) {
-        post_error("post", &format!("cannot refresh a disk-staged page: {e}"));
+        post_fatal("post", &format!("cannot refresh a disk-staged page: {e}"));
         telemetry::phase_exit();
         return Err(());
       }
@@ -1048,7 +1052,7 @@ fn run_post_processing_inner(
   // `raw_xml` holds the in-memory serialization — `Some` only for `Xml` input.
   // `File` input streams from disk and never holds it, so `raw_xml` is `None`
   // and the three raw-string features (empty-doc substitution, SVG extraction,
-  // ar5iv sniff) plus the on-failure echo are re-derived from the parsed doc.
+  // ar5iv sniff) are re-derived from the parsed doc.
   //
   // Perl LaTeXML.pm L330-336: an empty core result (e.g. after a Fatal) is still
   // post-processed against a bare <document/> root ("important for utility
@@ -1059,12 +1063,6 @@ fn run_post_processing_inner(
     PostInput::Xml(xml) => Some(xml),
     PostInput::File(_) => None,
   };
-  // Best-effort output when a phase bails: echo the original XML for in-memory
-  // input; for File input the source is on disk (and a failure here is itself
-  // the case we are hardening against), so return empty and rely on the logged
-  // Error + status code.
-  let fallback = || raw_xml.map(str::to_string).unwrap_or_default();
-
   // Pass B re-parses each spilled page and must see the SAME searchpaths and
   // site directory as this parse does.
   let page_opts = doc_opts.clone();
@@ -1083,11 +1081,11 @@ fn run_post_processing_inner(
   let page_spill = match page_spill {
     Ok(dir) => dir,
     Err(e) => {
-      post_error(
+      post_fatal(
         "post",
         &format!("cannot create the page staging directory: {e}"),
       );
-      return fallback();
+      return String::new();
     },
   };
   // A watchdog or allocation-failure exit skips the `TempDir`'s drop.
@@ -1133,7 +1131,7 @@ fn run_post_processing_inner(
       scan,
     ) {
       Ok(front) => front,
-      Err(()) => return fallback(),
+      Err(()) => return String::new(),
     }
   } else {
     None
@@ -1158,9 +1156,9 @@ fn run_post_processing_inner(
     let doc = match parsed {
       Ok(d) => d,
       Err(e) => {
-        post_error("parse", &format!("failed to parse XML: {e}"));
+        post_fatal("parse", &format!("failed to parse XML: {e}"));
         telemetry::phase_exit();
-        return fallback();
+        return String::new();
       },
     };
     audit_end(t_parse);
@@ -1201,7 +1199,7 @@ fn run_post_processing_inner(
             Ok(docs)
           },
           Err(e) => {
-            post_error("split", &format!("Split failed: {e}"));
+            post_fatal("split", &format!("Split failed: {e}"));
             Err(())
           },
         }
@@ -1211,7 +1209,7 @@ fn run_post_processing_inner(
       telemetry::phase_exit();
       match result {
         Ok(ds) => ds,
-        Err(()) => return fallback(),
+        Err(()) => return String::new(),
       }
     } else {
       vec![doc]
@@ -1253,7 +1251,7 @@ fn run_post_processing_inner(
         match proc.process(d, nodes) {
           Ok(processed) => out.extend(processed),
           Err(e) => {
-            post_error(label, &format!("{label} failed: {e}"));
+            post_fatal(label, &format!("{label} failed: {e}"));
             return Err(());
           },
         }
@@ -1273,7 +1271,7 @@ fn run_post_processing_inner(
         Ok(d) => d,
         Err(()) => {
           telemetry::phase_exit();
-          return fallback();
+          return String::new();
         },
       };
     } else {
@@ -1319,8 +1317,8 @@ fn run_post_processing_inner(
     for (i, d) in docs.drain(..).enumerate() {
       let path = page_spill.path().join(format!("page-{i:07}.xml"));
       if !keep_resident && let Err(e) = std::fs::write(&path, d.to_xml_string()) {
-        post_error("post", &format!("cannot stage page {i} to disk: {e}"));
-        return fallback();
+        post_fatal("post", &format!("cannot stage page {i} to disk: {e}"));
+        return String::new();
       }
       if let Some(graphics) = graphics_proc.as_mut()
         && !keep_resident
@@ -1540,7 +1538,10 @@ fn run_post_processing_inner(
       searchpaths,
     ) {
       Ok(xslt) => processors.push(Box::new(xslt)),
-      Err(e) => post_error("xslt", &format!("XSLT error: {e}")),
+      Err(e) => {
+        post_fatal("xslt", &format!("XSLT error: {e}"));
+        return String::new();
+      },
     }
   }
 
@@ -1594,7 +1595,7 @@ fn run_post_processing_inner(
       let mut page = match page_meta.resident.take() {
         Some(d) => d,
         None => PostDocument::new_from_file(&path_str, opts.clone()).map_err(|e| {
-          post_error("post", &format!("cannot re-read a disk-staged page: {e}"));
+          post_fatal("post", &format!("cannot re-read a disk-staged page: {e}"));
         })?,
       };
       page.destination = dest.clone();
@@ -1608,7 +1609,7 @@ fn run_post_processing_inner(
         continue;
       }
       let processed = proc.process(page, nodes).map_err(|e| {
-        post_error(label, &format!("{label} failed: {e}"));
+        post_fatal(label, &format!("{label} failed: {e}"));
       })?;
       // A phase may split one page into several (an index page beside its
       // host); the extras are written by their own destination in pass B, so
@@ -1618,7 +1619,7 @@ fn run_post_processing_inner(
       // (Both return `vec![doc]` today; an empty result would leave a resident
       // page with nothing to render, so it is an error, never a silent skip.)
       let Some(d) = processed.into_iter().next() else {
-        post_error(label, &format!("{label} returned no page"));
+        post_fatal(label, &format!("{label} returned no page"));
         return Err(());
       };
       let xml = d.to_xml_string();
@@ -1630,11 +1631,11 @@ fn run_post_processing_inner(
         let reparsed =
           PostDocument::new_from_string(&xml, PostDocument::file_options(&path_str, opts.clone()))
             .map_err(|e| {
-              post_error("post", &format!("cannot re-read a staged page: {e}"));
+              post_fatal("post", &format!("cannot re-read a staged page: {e}"));
             })?;
         page_meta.resident = Some(reparsed);
       } else if let Err(e) = std::fs::write(path, xml) {
-        post_error("post", &format!("cannot re-stage a page to disk: {e}"));
+        post_fatal("post", &format!("cannot re-stage a page to disk: {e}"));
         return Err(());
       }
     }
@@ -1650,7 +1651,7 @@ fn run_post_processing_inner(
   )
   .is_err()
   {
-    return fallback();
+    return String::new();
   }
   let mut bibmaker = latexml_post::make_bibliography::MakeBibliography::new(indexer.db, false);
   telemetry::phase_enter(Phase::Bibliography);
@@ -1665,7 +1666,7 @@ fn run_post_processing_inner(
   audit_end(t_bib);
   telemetry::phase_exit();
   if bib_result.is_err() {
-    return fallback();
+    return String::new();
   }
   let mut db = bibmaker.db;
   if let Some(mut site) = site {
@@ -1760,7 +1761,7 @@ fn run_post_processing_inner(
         return String::new();
       }
       *written = result.written;
-      return result.main_output.unwrap_or_else(fallback);
+      return result.main_output.unwrap_or_default();
     }
     // Setup failed, or a worker failed to spawn or died without its report
     // (already reported): fall through to the serial render — the workers keep
@@ -1783,6 +1784,8 @@ fn run_post_processing_inner(
   };
 
   let mut main_output: Option<String> = None;
+  let mut unwritten: Vec<String> = Vec::new();
+  let mut stopped = false;
   let t_pages = audit_start("render_pages");
   let mut pages_rendered = 0usize;
   let mut made_dirs = latexml_post::writer::MadeDirs::default();
@@ -1824,6 +1827,7 @@ fn run_post_processing_inner(
       );
       e.log_fatal();
       remove_fleet_pages_not_rewritten(&fleet_pages, written);
+      stopped = true;
       break;
     }
     // Hand freed page memory back to the OS, exactly as core pass 1 does
@@ -1863,15 +1867,15 @@ fn run_post_processing_inner(
     };
     let outputs = match rendered {
       Ok(o) => o,
-      Err(PageFailure::Fatal) => {
+      Err(failure) => {
+        if let PageFailure::Lost(object, message) = failure {
+          post_fatal(object, &message);
+        }
+        report_unwritten(&unwritten, true);
         remove_pages(written);
         remove_pages(&fleet_pages);
         written.clear();
         return String::new();
-      },
-      Err(PageFailure::Error) => {
-        remove_fleet_pages_not_rewritten(&fleet_pages, written);
-        return fallback();
       },
     };
     for (dest, output) in outputs {
@@ -1879,7 +1883,10 @@ fn run_post_processing_inner(
         let _ = made_dirs.ensure_parent(path);
         pages_rendered += 1;
         if let Err(e) = std::fs::write(path, &output) {
-          post_error("write", &format!("failed to write page {path}: {e}"));
+          // (Perl's Writer.pm ends there; the other pages are still written, and kept)
+          unwritten.push(format!("{path}: {e}"));
+          main_output.get_or_insert_default();
+          continue;
         }
         written.push(path.to_string());
       }
@@ -1890,8 +1897,37 @@ fn run_post_processing_inner(
   }
   audit_end(t_pages);
   drop(page_spill);
+  report_unwritten(&unwritten, stopped);
 
-  main_output.unwrap_or_else(fallback)
+  main_output.unwrap_or_default()
+}
+
+/// The pages of a render that could not be written, all in one Fatal once the others are: raised at the first, it
+/// would mute the pages after it. A render that ended in its own Fatal (`stopped`) names them in a Warning, as that
+/// Fatal mutes Errors. The first twenty are named, each of the rest in an Info.
+fn report_unwritten(pages: &[String], stopped: bool) {
+  const NAMED: usize = 20;
+  let (named, rest) = pages.split_at(pages.len().min(NAMED));
+  let mut what = match named {
+    [] => return,
+    [page] => format!("failed to write page {page}"),
+    named => format!(
+      "failed to write {} pages: {}",
+      pages.len(),
+      named.join("; ")
+    ),
+  };
+  for page in rest {
+    emit_info("post", "write", &format!("failed to write page {page}"));
+  }
+  if !rest.is_empty() {
+    what.push_str(&format!("; and {} more", rest.len()));
+  }
+  if stopped {
+    emit_warn("post", "write", &what);
+  } else {
+    post_fatal("write", &what);
+  }
 }
 
 /// The per-page processor set for pass B — everything [`render_spilled_page`]
@@ -1920,19 +1956,19 @@ pub(crate) struct PageRenderCtx {
 }
 
 /// Run one page-local phase (CrossRef / Graphics) over one page, mirroring
-/// `run_phase` for a single document. Failures are reported via [`post_error`].
+/// `run_phase` for a single document.
 fn run_page_phase(
   doc: PostDocument,
   proc: &mut dyn Processor,
   label: &'static str,
-) -> Result<Vec<PostDocument>, ()> {
+) -> Result<Vec<PostDocument>, PageFailure> {
   let nodes = proc.to_process(&doc);
   if nodes.is_empty() {
     return Ok(vec![doc]);
   }
-  proc.process(doc, nodes).map_err(|e| {
-    post_error(label, &format!("{label} failed: {e}"));
-  })
+  proc
+    .process(doc, nodes)
+    .map_err(|e| PageFailure::Lost(label, format!("{label} failed: {e}")))
 }
 
 /// The pass-B per-page pipeline: parse one spilled page (deleting the spill
@@ -1941,8 +1977,7 @@ fn run_page_phase(
 /// Exactly the body the serial render loop ran in place before the
 /// process-parallel split — phase order, telemetry and audit calls included —
 /// so the serial path stays byte-identical (guard:
-/// `118_streaming_split_parity`). `Err(())` means the failure was already
-/// reported via [`post_error`] (or a phase's own diagnostics).
+/// `118_streaming_split_parity`).
 pub(crate) fn render_spilled_page(
   path: &std::path::Path,
   procs: &mut PageProcessors,
@@ -1958,8 +1993,10 @@ pub(crate) fn render_spilled_page(
       d
     },
     Err(e) => {
-      post_error("post", &format!("cannot re-read a disk-staged page: {e}"));
-      return Err(PageFailure::Error);
+      return Err(PageFailure::Lost(
+        "post",
+        format!("cannot re-read a disk-staged page: {e}"),
+      ));
     },
   };
   // Free the spill as soon as it is parsed: for a 40k-page document the
@@ -1985,25 +2022,25 @@ fn render_page(
   let xref = run_page_phase(page, &mut procs.crossref, "CrossRef");
   audit_end(t_xref);
   telemetry::phase_exit();
-  let mut staged = xref.map_err(|()| PageFailure::Error)?;
+  let mut staged = xref?;
   if let Some(gfx) = procs.graphics.as_mut() {
     telemetry::phase_enter(Phase::Graphics);
     let t_gfx = audit_start("Graphics");
     let mut next = Vec::with_capacity(staged.len());
-    let mut failed = false;
+    let mut failed = None;
     for d in staged.drain(..) {
       match run_page_phase(d, gfx, "Graphics") {
         Ok(out) => next.extend(out),
-        Err(()) => {
-          failed = true;
+        Err(e) => {
+          failed = Some(e);
           break;
         },
       }
     }
     audit_end(t_gfx);
     telemetry::phase_exit();
-    if failed {
-      return Err(PageFailure::Error);
+    if let Some(e) = failed {
+      return Err(e);
     }
     staged = next;
   }
@@ -2071,11 +2108,14 @@ fn serial_stop_hook(pages_rendered: usize) -> latexml_core::common::error::Resul
   Ok(())
 }
 
-/// Why a page did not render (already reported). `Fatal`: a MathML/XSLT step failed, which stops
-/// post-processing with no output, as a die in Perl's ProcessChain does (LaTeXML.pm L605-614, #782).
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+/// Why a page did not render, which stops post-processing with no output, as a die in Perl's ProcessChain does
+/// (LaTeXML.pm L605-614, #782).
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) enum PageFailure {
-  Error,
+  /// Its file could not be read, or CrossRef or Graphics failed: the serial render reports it as the run's Fatal, a
+  /// worker leaves the document to that render.
+  Lost(&'static str, String),
+  /// A MathML/XSLT step failed, already reported.
   Fatal,
 }
 

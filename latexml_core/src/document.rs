@@ -1472,11 +1472,14 @@ impl Document {
   pub fn absorb(&mut self, object: &Digested, props_opt: Option<SymHashMap<Stored>>) -> Result<()> {
     // a box's constructor absorbing material before it opened an element of its own: none is its own
     self.field_box_pending = false;
+    // (every box in a box comes through here: PiCTeX's put into each other end 1401.7561 with an overflow otherwise)
+    let absorb =
+      |this: &mut Self| crate::stack_guard::maybe_grow(|| this.absorb_boxes(object, props_opt));
     if !self.field_marking_live() {
-      return self.absorb_boxes(object, props_opt);
+      return absorb(self);
     }
     self.absorb_level += 1;
-    let result = self.absorb_boxes(object, props_opt);
+    let result = absorb(self);
     // a run of field ink ends with the absorb that opened it (a table cell's, an environment body's)
     if result.is_ok()
       && self.field_inherit == 0
@@ -7227,7 +7230,7 @@ impl Document {
       // First node! (?)
       Debug!("adding schema declaration, new node will be : {}", tag);
       model::add_schema_declaration(self);
-      newnode = Node::new(&tag, None, &self.document).unwrap();
+      newnode = Node::new(&tag, None, &self.document)?;
       self.record_constructed_node(&newnode);
       self.document.set_root_element(&newnode);
       for node in &mut self.pending {

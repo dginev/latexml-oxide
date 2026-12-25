@@ -175,7 +175,7 @@ LoadDefinitions!({
             if !s.is_empty() {
               let color = whatsit.get_property("linecolor").map(|c| c.to_string()).unwrap_or_else(|| "#000000".to_string());
               let lw = whatsit.get_property("linewidth").map(|c| c.to_string()).unwrap_or_else(|| "0.4".to_string());
-              let mut line_node = Node::new("line", ns.clone(), doc_ptr).unwrap();
+              let mut line_node = Node::new("line", ns.clone(), doc_ptr)?;
               let _ = line_node.set_attribute("points", &s);
               let _ = line_node.set_attribute("stroke", &color);
               let _ = line_node.set_attribute("stroke-width", &lw);

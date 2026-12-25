@@ -776,6 +776,7 @@ impl Converter {
     };
     preloads.extend(self.core.preload.iter().cloned());
     self.core.initialize_singletons(preloads)?;
+    crate::core_interface::late_failure::injected_session()?;
     // A first line `%&amstex` makes TeX start from the AMS-TeX format: the document reads as one beginning with
     // `\input amstex` (`digest_setup`). Perl reads the line as a comment (OD #1194).
     if self.compile_route.amstex {
@@ -836,6 +837,8 @@ impl Converter {
     }
   }
   pub fn flush_log(&mut self) -> String { latexml_core::util::logger::flush_log() }
+  /// The log of a session that did not start ([`Converter::prepare_session`] failed), which no conversion's opens with.
+  pub fn take_failed_session_log(&mut self) -> String { std::mem::take(&mut self.session_log) }
 
   pub fn convert(mut self, source: String) -> ConversionResponse {
     // This conversion's count of overflow interns starts at zero (`finish_response` reports it).

@@ -61,8 +61,32 @@ pub fn release_before_rerun() -> (u64, u64) {
   stomach::clear_token_stack();
   crate::heap_trim::collect_rust_heap();
   let rss_mb = latexml_core::watchdog::process_rss_kb().unwrap_or(0) / 1024;
+  if crate::core_interface::late_failure::is_injected("rerun") {
+    return (rss_mb, 1);
+  }
   let cap_mb = stomach::resolve_rss_cap().unwrap_or(0) / (1024 * 1024);
   (rss_mb, cap_mb)
+}
+
+/// The memory the eager attempt held stays resident (`rss_mb` of `cap_mb`), so no rerun follows and `response` is what
+/// there is: a Fatal, in its log too, unless the attempt ended with its own (the fuse's, which kept the document).
+pub fn refuse_rerun(response: &mut crate::converter::ConversionResponse, rss_mb: u64, cap_mb: u64) {
+  use latexml_core::{
+    common::error::{emit_fatal, emit_info, get_status_code},
+    util::logger,
+  };
+  let message = format!(
+    "the eager conversion stopped for memory and {rss_mb} MB stay resident after releasing it (cap {cap_mb} MB): \
+     not restarting under --streaming"
+  );
+  logger::bind_log();
+  if response.status_code >= 3 {
+    emit_info("streaming", "restart", &message);
+  } else {
+    emit_fatal("streaming", "restart", &message);
+  }
+  response.log.push_str(&logger::flush_log());
+  response.status_code = response.status_code.max(get_status_code());
 }
 
 /// Test seam: pretend digestion stopped for memory on this thread.

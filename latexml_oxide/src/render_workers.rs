@@ -461,7 +461,7 @@ fn compute_fleet_budget(
 /// The pages an abandoned fleet may have written, for the serial render to remove if it ends in a
 /// Fatal (#782): a worker that reported (or could not set up) names its pages, and one that died
 /// before its `Status:written:` lines may have written any page of its range. The serial render
-/// rewrites them; one that stops (the fuse, the timeout, a page's Error) removes those it did not.
+/// rewrites them; one that stops (the fuse, the timeout, a page it cannot render) removes those it did not.
 fn pages_the_fleet_may_have_written(joined: &[Joined], ranges: &[Vec<String>]) -> Vec<String> {
   joined
     .iter()
@@ -969,7 +969,7 @@ fn test_fault() -> Option<String> { std::env::var("LATEXML_RENDER_WORKER_TEST_AB
 /// primary/secondary parallel model, same XSLT wiring, same error paths) —
 /// then render every page in the manifest's range through the shared
 /// [`crate::post::render_spilled_page`]. Returns the pages written, and whether a Fatal discards them;
-/// `Err` = the worker could not set up (see `print_setup_failure`).
+/// `Err` = the worker could not set up, or not render a page (see `print_setup_failure`): it leaves none.
 fn render_manifest_pages(m: RenderManifest) -> Result<(Vec<String>, bool), String> {
   use latexml_post::{crossref::CrossRef, processor::Processor};
   #[cfg(feature = "test-utils")]
@@ -1043,7 +1043,7 @@ fn render_manifest_pages(m: RenderManifest) -> Result<(Vec<String>, bool), Strin
       m.searchpaths.clone(),
     ) {
       Ok(xslt) => processors.push(Box::new(xslt)),
-      Err(e) => emit_error("post", "xslt", &format!("XSLT error: {e}")),
+      Err(e) => return Err(format!("XSLT error: {e}")),
     }
   }
   let ctx = crate::post::PageRenderCtx {
@@ -1079,21 +1079,19 @@ fn render_manifest_pages(m: RenderManifest) -> Result<(Vec<String>, bool), Strin
         for (dest, output) in outputs {
           if let Some(path) = dest.as_deref() {
             let _ = made_dirs.ensure_parent(path);
-            written.push(path.to_string());
             if let Err(e) = std::fs::write(path, &output) {
-              emit_error(
-                "post",
-                "write",
-                &format!("failed to write page {path}: {e}"),
-              );
+              crate::post::remove_pages(&written);
+              return Err(format!("failed to write page {path}: {e}"));
             }
+            written.push(path.to_string());
           }
         }
       },
-      // Already reported inside the pipeline; mirror the serial driver's
-      // abort-on-page-failure (the parent flags the shortfall through the
-      // folded error + the fatal-bearing status this worker will report).
-      Err(crate::post::PageFailure::Error) => break,
+      // The serial render does the document again, and reports the failure if it meets it too.
+      Err(crate::post::PageFailure::Lost(_, why)) => {
+        crate::post::remove_pages(&written);
+        return Err(why);
+      },
       // The parent removes every page of the run (#782).
       Err(crate::post::PageFailure::Fatal) => return Ok((written, true)),
     }

@@ -22,7 +22,7 @@
 //! supplement that cross-`\ref`s *into the main* will not resolve — faithful to
 //! arXiv, whose separately-compiled PDFs cannot cross-reference either.
 
-use latexml_core::common::xml::XML_NS;
+use latexml_core::common::{model::LTX_NAMESPACE, xml::XML_NS};
 use latexml_post::document::{PostDocument, PostDocumentOptions};
 use libxml::tree::{Node, NodeType};
 
@@ -38,27 +38,13 @@ const DROP_FRONTMATTER: &[&str] = &[
   "classification",
 ];
 
-/// Join a `main` core-XML string with zero or more `supplements`, returning the
-/// combined core XML. With no supplements the main is returned verbatim.
-pub fn join_core_documents(main: &str, supplements: &[String]) -> Result<String, String> {
-  if supplements.is_empty() {
-    return Ok(main.to_string());
-  }
-  let mut appendices = String::new();
-  for (i, supp) in supplements.iter().enumerate() {
-    appendices.push_str(&build_appendix(supp, i + 1)?);
-  }
-  splice_before_document_close(main, &appendices)
-}
-
-/// Parse one supplement, prefix its id/ref/label space, and render it as a
+/// Parse one supplement, prefix its id/ref/label space, and render it as the `idx`-th
 /// top-level appendix `<section>` string (heading = the supplement's `<title>`).
-fn build_appendix(supp_xml: &str, idx: usize) -> Result<String, String> {
+/// `Err` says why there is none: a source that built no document.
+pub fn appendix(supp_xml: &str, idx: usize) -> Result<String, String> {
   let doc = PostDocument::new_from_string(supp_xml, PostDocumentOptions::default())
-    .map_err(|e| format!("supplement {idx} parse failed: {e}"))?;
-  let root = doc
-    .get_document_element()
-    .ok_or_else(|| format!("supplement {idx} has no root <document>"))?;
+    .map_err(|e| format!("its output cannot be read ({e})"))?;
+  let root = doc.get_document_element().ok_or("it gives no document")?;
   let prefix = format!("as{idx}_");
   prefix_id_space(&root, &prefix);
 
@@ -85,6 +71,9 @@ fn build_appendix(supp_xml: &str, idx: usize) -> Result<String, String> {
     "<section class=\"ltx_appendix\" inlist=\"toc\" xml:id=\"as{idx}\">{title_xml}{body}</section>"
   ))
 }
+
+/// Whether the main document's `xml` has the root [`splice`] puts the appendices in.
+pub fn has_document(xml: &str) -> bool { xml.contains("<document") }
 
 /// Rewrite every id, reference and label under `node` with `prefix`, so a
 /// supplement's id space cannot collide with the main's. `inlist` (TOC list
@@ -134,23 +123,37 @@ fn prefix_label(tok: &str, prefix: &str) -> String {
 /// Insert `appendices` immediately before the main document's closing
 /// `</document>` tag. The core-XML root is always a single `<document>` (default
 /// LaTeXML namespace), so its last close tag is an unambiguous splice point.
-fn splice_before_document_close(main: &str, appendices: &str) -> Result<String, String> {
+/// A main document without content (`<document …/>`, or no root at all) holds the appendices alone.
+pub fn splice(main: &str, appendices: &[String]) -> String {
   let close = "</document>";
-  match main.rfind(close) {
-    Some(pos) => {
-      let mut out = String::with_capacity(main.len() + appendices.len());
-      out.push_str(&main[..pos]);
-      out.push_str(appendices);
-      out.push_str(&main[pos..]);
-      Ok(out)
-    },
-    None => Err("main document has no </document> close tag to splice into".to_string()),
+  let appendices = appendices.concat();
+  if appendices.is_empty() {
+    return main.to_string();
   }
+  if let Some(pos) = main.rfind(close) {
+    return [&main[..pos], &appendices, &main[pos..]].concat();
+  }
+  if let Some(pos) = main
+    .rfind("<document")
+    .and_then(|root| Some(root + main[root..].find("/>")?))
+  {
+    return [&main[..pos], ">", &appendices, close, &main[pos + 2..]].concat();
+  }
+  format!("{main}<document xmlns=\"{LTX_NAMESPACE}\">{appendices}{close}\n")
 }
 
 #[cfg(test)]
 mod tests {
   use super::*;
+
+  fn join_core_documents(main: &str, supplements: &[String]) -> Result<String, String> {
+    let appendices: Result<Vec<_>, _> = supplements
+      .iter()
+      .enumerate()
+      .map(|(i, supp)| appendix(supp, i + 1))
+      .collect();
+    Ok(splice(main, &appendices?))
+  }
 
   const MAIN: &str = concat!(
     "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n",

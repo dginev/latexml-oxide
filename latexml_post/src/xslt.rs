@@ -365,6 +365,8 @@ pub fn resource_copy_count() -> usize { RESOURCE_COPIES.get() }
 fn note_resource_copy() { RESOURCE_COPIES.set(RESOURCE_COPIES.get() + 1); }
 
 impl XSLT {
+  /// A stylesheet that is not named or not found is an `Err` whose reason the caller reports (Perl's two Errors,
+  /// XSLT.pm:36 and :42): without it there is no page, so there it is the run's Fatal.
   pub fn new(
     stylesheet: &str,
     parameters: HashMap<String, String>,
@@ -373,29 +375,13 @@ impl XSLT {
     searchpaths: Vec<String>,
   ) -> Result<Self, PostError> {
     if stylesheet.is_empty() {
-      // Perl XSLT.pm:36 — Error('expected', 'stylesheet', undef,
-      //   "No stylesheet specified!")
-      Error!("expected", "stylesheet", "No stylesheet specified!");
       return Err(PostError::Processing(
         "No stylesheet specified!".to_string(),
       ));
     }
 
     // Find the stylesheet file
-    let stylesheet_path = match find_stylesheet(stylesheet, &searchpaths) {
-      Ok(p) => p,
-      Err(e) => {
-        // Perl XSLT.pm:42 — Error('missing-file', $stylesheet, undef,
-        //   "No stylesheet '$stylesheet' found!")
-        Error!(
-          "missing-file",
-          stylesheet,
-          "No stylesheet '{}' found!",
-          stylesheet
-        );
-        return Err(e);
-      },
-    };
+    let stylesheet_path = find_stylesheet(stylesheet, &searchpaths)?;
 
     // The html5 sheets turn a `data:` attribute into `data-*` (LaTeXML-common.xsl `USE_DATA_ATTRIBUTES`); epub
     // (USE_HTML5 too) keeps the twin as text, as it links no remote style sheet (OD #1249).

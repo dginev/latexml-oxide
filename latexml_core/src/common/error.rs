@@ -912,15 +912,59 @@ pub fn conversion_status_line(code: usize) -> String { format!("Status:conversio
 /// `failed` iff `code` is fatal (>= 3), mirroring Perl LaTeXML's summary
 /// line. Callers pass their combined `max(core, post)` code; the counts come
 /// from the shared REPORT counter via [`get_status_message`].
-pub fn conversion_verdict(code: usize) -> String {
-  format!(
-    "Conversion {}: {}",
-    if code >= 3 { "failed" } else { "complete" },
-    get_status_message()
-  )
+pub fn conversion_verdict(code: usize) -> String { verdict(code, &get_status_message()) }
+
+fn verdict(code: usize, message: &str) -> String {
+  let outcome = if code >= 3 { "failed" } else { "complete" };
+  format!("Conversion {outcome}: {message}")
 }
 
-pub fn get_status_message() -> String {
+/// What one session of a run counted (a joined submission has a session per file), the names it holds as text: a
+/// later session's arena may number them anew.
+pub struct SessionCounts {
+  counts:    ReportCounts,
+  undefined: Vec<(String, usize)>,
+  missing:   Vec<(String, usize)>,
+}
+
+/// This thread's counts, before the next session's report resets them.
+pub fn session_counts() -> SessionCounts {
+  let named = |names: &SymHashMap<usize>| {
+    names
+      .iter()
+      .map(|(name, count)| (crate::common::arena::to_string(*name), *count))
+      .collect()
+  };
+  let report = REPORT.borrow();
+  SessionCounts {
+    counts:    snapshot_report_counts(),
+    undefined: named(&report.undefined),
+    missing:   named(&report.missing),
+  }
+}
+
+/// [`conversion_verdict`] over the `earlier` sessions of the run too. The run's last word: the report holds the sum
+/// from here on.
+pub fn conversion_verdict_of_sessions(code: usize, earlier: Vec<SessionCounts>) -> String {
+  let mut fatals = get_status(LogStatus::Fatal);
+  for session in earlier {
+    fatals += usize::from(session.counts.fatal);
+    merge_report_counts(session.counts);
+    let mut report = REPORT.borrow_mut();
+    for (name, count) in session.undefined {
+      *report.undefined.entry(&name).or_insert(0) += count;
+    }
+    for (name, count) in session.missing {
+      *report.missing.entry(&name).or_insert(0) += count;
+    }
+  }
+  verdict(code, &status_message(fatals))
+}
+
+pub fn get_status_message() -> String { status_message(get_status(LogStatus::Fatal)) }
+
+/// [`get_status_message`] of the report, with the Fatals of `fatals` sessions (one at most in each).
+fn status_message(fatals: usize) -> String {
   let report = REPORT.borrow();
   let mut parts = Vec::new();
   if report.warning > 0 {
@@ -937,8 +981,11 @@ pub fn get_status_message() -> String {
       if report.error > 1 { "s" } else { "" }
     ));
   }
-  if report.fatal {
-    parts.push("1 fatal error".to_string());
+  if fatals > 0 {
+    parts.push(format!(
+      "{fatals} fatal error{}",
+      if fatals > 1 { "s" } else { "" }
+    ));
   }
   // (sorted, and so are the missing files: a hash map's order follows the symbols' interning history, which any
   // work done before an error changes — the frontmatter observer's rehearsal, a new definition; Perl State.pm:771

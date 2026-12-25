@@ -673,7 +673,8 @@ pub trait BoxOps: Object {
         h.unwrap_or_default(),
         d.unwrap_or_default(),
       ),
-      _ => self.compute_size(options.clone())?,
+      // (a box in a box in a box, however deep: `\the\wd` of one put back into its own register 60,000 times)
+      _ => stack_guard::maybe_grow(|| self.compute_size(options.clone()))?,
     };
     // Perl: add requested padding to the computed size.
     fn pad_sp(s: Option<&Stored>) -> i64 {

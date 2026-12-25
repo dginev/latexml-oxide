@@ -14,7 +14,13 @@ use latexml::{
   converter::Converter,
   streaming_restart::{release_before_rerun, resolve_streaming, restart_budget, restart_watermark},
 };
-use latexml_core::common::{Config, OutputFormat, error::emit_info};
+use latexml_core::common::{
+  Config, OutputFormat,
+  error::{
+    SessionCounts, conversion_verdict_of_sessions, emit_error, emit_fatal, emit_info,
+    get_status_code, session_counts,
+  },
+};
 
 /// Per-process allocator: mimalloc avoids glibc's arena-mutex contention
 /// which dominates multi-process workloads (seen as 3.4x slowdown at 16 workers).
@@ -910,16 +916,14 @@ fn main() -> Result<(), Box<dyn Error>> {
       // The logger is initialised inside `real_main`; a panic before that
       // point (or on a thread that never reached it) must still print.
       let _ = latexml_core::util::logger::init(log::LevelFilter::Warn);
-      latexml_core::common::error::emit_fatal(
+      emit_fatal(
         "panic",
         "caught",
         &format!("worker thread panicked: {reason}"),
       );
       eprintln!(
         "{}",
-        latexml_core::common::error::conversion_verdict(
-          latexml_core::common::error::get_status_code().max(3)
-        )
+        latexml_core::common::error::conversion_verdict(get_status_code().max(3))
       );
       process::exit(1);
     },
@@ -954,6 +958,8 @@ fn real_main() -> Result<(), Box<dyn Error>> {
   // a REPORT increment), so every final-status declaration folds
   // `max(REPORT, phase codes)`, exactly as cortex_worker does.
   let mut phase_status_max: usize = 0;
+  // What the files of a joined submission counted before the last one, for the verdict.
+  let mut earlier_sessions: Vec<SessionCounts> = Vec::new();
   let cli = Cli::parse();
   // Every option is decided here, before anything is opened; the source is known in full only below.
   let given = user_options(&cli);
@@ -1462,7 +1468,7 @@ fn real_main() -> Result<(), Box<dyn Error>> {
       if streaming_restart_eligible(&cli, &opts) {
         latexml_core::stomach::set_streaming_restart_watermark(restart_watermark());
       }
-      let response = converter.convert(source.clone());
+      let mut response = converter.convert(source.clone());
       match streaming_restart_budget(&cli, &opts, &source) {
         // The eager attempt tripped the memory fuse; streaming bounds what
         // eager could not, and the auto-projection only sees source bytes
@@ -1476,16 +1482,7 @@ fn real_main() -> Result<(), Box<dyn Error>> {
           // rerun when it actually came back below the fuse.
           let (rss_mb, cap_mb) = release_before_rerun();
           if cap_mb > 0 && rss_mb >= cap_mb {
-            // A watermark stop abandoned the eager attempt WITHOUT a Fatal:
-            // failing to rerun it must not read as a clean, empty document.
-            latexml_core::common::error::emit_error(
-              "streaming",
-              "restart",
-              &format!(
-                "the eager conversion stopped for memory and {rss_mb} MB stay resident after \
-                 releasing it (cap {cap_mb} MB): not restarting under --streaming"
-              ),
-            );
+            latexml::streaming_restart::refuse_rerun(&mut response, rss_mb, cap_mb);
             response
           } else {
             let mut streaming_opts = opts.clone();
@@ -1520,58 +1517,86 @@ fn real_main() -> Result<(), Box<dyn Error>> {
       // Multi-document submission (directory with detected supplements, or
       // several files given on the CLI): convert the main, then each supplement
       // in its own fresh session, and join them into ONE core document — main
-      // first, each supplement an appendix titled by its own `\title`. In-memory
+      // first, each supplement an appendix titled by its own `\title`; one that
+      // gives nothing is left out, with an Error that names it. In-memory
       // join (`latexml::multidoc`), which suits the common small
       // main+supplement case; the whole post pipeline downstream is unchanged.
-      let main_resp = converter.convert(source);
-      match main_resp.result.as_deref() {
-        Some(main_xml) if !main_xml.is_empty() => {
-          let mut supp_xmls: Vec<String> = Vec::new();
-          let mut status_max = main_resp.status_code;
-          // DOCUMENTID names the main document's root; supplements get their own prefixed id space.
-          let supp_opts = Config {
-            documentid: None,
-            ..opts.clone()
-          };
-          for supp in &supplement_sources {
-            let mut sconv = Converter::from_config(supp_opts.clone());
-            sconv.note_main_source(supp);
-            if sconv.prepare_session(&supp_opts).is_err() {
-              // Plain stderr, under `--quiet` too: it reports output that was not produced.
-              eprintln!("Warning: could not prepare a session for supplement '{supp}'; skipping");
-              continue;
-            }
+      let mut joined = converter.convert(source);
+      let built = joined
+        .result
+        .as_deref()
+        .is_some_and(latexml::multidoc::has_document);
+      if !built {
+        // (an Error or a Fatal of its own says why: one event, counted once)
+        let report = if joined.status_code >= 2 {
+          emit_info
+        } else {
+          emit_error
+        };
+        latexml_core::util::logger::bind_log();
+        report(
+          "multidoc",
+          "main",
+          &format!("'{source_for_post}' gives no document"),
+        );
+        joined.log = assemble_conversion_log(&joined.log, &latexml_core::util::logger::flush_log());
+        joined.status_code = joined.status_code.max(get_status_code());
+      }
+      let mut appendices: Vec<String> = Vec::new();
+      // DOCUMENTID names the main document's root; supplements get their own prefixed id space.
+      let supp_opts = Config {
+        documentid: None,
+        ..opts.clone()
+      };
+      for supp in &supplement_sources {
+        let mut sconv = Converter::from_config(supp_opts.clone());
+        sconv.note_main_source(supp);
+        earlier_sessions.push(session_counts());
+        let (appendix, log, status) = match sconv.prepare_session(&supp_opts) {
+          Err(e) => (
+            Err(format!("its session cannot start ({})", e.message)),
+            sconv.take_failed_session_log(),
+            get_status_code(),
+          ),
+          Ok(()) => {
             // A fresh session reset thread-local state — re-apply the shared
             // per-document flags before converting this supplement.
             apply_document_state(cli.nobibtex, prepared.numbersections);
             apply_token_limit(cli.token_limit);
             let r = sconv.convert(supp.clone());
-            status_max = status_max.max(r.status_code);
-            match r.result {
-              Some(x) if !x.is_empty() => supp_xmls.push(x),
-              _ => eprintln!("Warning: supplement '{supp}' produced no output; skipping"),
-            }
-          }
-          match latexml::multidoc::join_core_documents(main_xml, &supp_xmls) {
-            Ok(joined) => latexml::converter::ConversionResponse {
-              result:       Some(joined),
-              log:          main_resp.log,
-              status:       main_resp.status,
-              status_code:  status_max,
-              handoff_file: None,
-            },
-            Err(e) => {
-              latexml_core::common::error::emit_warn(
-                "multidoc",
-                "join",
-                &format!("multi-document join failed: {e}; rendering main only"),
-              );
-              main_resp
-            },
-          }
-        },
-        _ => main_resp,
+            let xml = r.result.unwrap_or_default();
+            let appendix = latexml::multidoc::appendix(&xml, appendices.len() + 1);
+            (appendix, r.log, r.status_code)
+          },
+        };
+        latexml_core::util::logger::bind_log();
+        match appendix {
+          Ok(appendix) => appendices.push(appendix),
+          // (its own Error or Fatal says why: one event, counted once)
+          Err(why) if status >= 2 => emit_info(
+            "multidoc",
+            "supplement",
+            &format!("'{supp}' is left out: {why}"),
+          ),
+          Err(why) => emit_error(
+            "multidoc",
+            "supplement",
+            &format!("'{supp}' is left out: {why}"),
+          ),
+        }
+        // The next session starts a fresh report: this one's verdict and lines are kept here.
+        joined.status_code = joined.status_code.max(status).max(get_status_code());
+        joined.log = assemble_conversion_log(
+          &assemble_conversion_log(&joined.log, &log),
+          &latexml_core::util::logger::flush_log(),
+        );
       }
+      joined.handoff_file = None;
+      if !appendices.is_empty() {
+        let main = joined.result.unwrap_or_default();
+        joined.result = Some(latexml::multidoc::splice(&main, &appendices));
+      }
+      joined
     };
     let _ = &source_for_post; // keep alive for post-processing
     phase_status_max = phase_status_max.max(response.status_code);
@@ -1588,6 +1613,8 @@ fn real_main() -> Result<(), Box<dyn Error>> {
     // it; stays empty when post-processing is skipped, keeping that --log
     // byte-identical to before.
     let mut post_log = String::new();
+    // Whether an archive took the log; one that could not be written leaves it to the `--log` file.
+    let mut log_is_packed = false;
     // `process::exit` skips destructors: an unused reservation is dropped here, before post re-stages to its path.
     let core_handoff =
       latexml::post::used_core_handoff(core_handoff, response.handoff_file.as_deref());
@@ -1645,7 +1672,8 @@ fn real_main() -> Result<(), Box<dyn Error>> {
           // An EPUB's content sits in OPS/ as `<name>.xhtml` (LaTeXML.pm:200-210).
           let dest = if is_epub {
             let ops = tmp.path().join("OPS");
-            std::fs::create_dir_all(&ops)?;
+            // (a failure is the page's, whose write names it)
+            let _ = std::fs::create_dir_all(&ops);
             ops.join(format!("{stem}.xhtml"))
           } else {
             tmp.path().join(format!("{stem}.html"))
@@ -1690,23 +1718,40 @@ fn real_main() -> Result<(), Box<dyn Error>> {
         // EPUB: LaTeXML.pm check_TOC, and the title Manifest::Epub reads.
         let mut epub_title = None;
         let mut epub_xml = None;
+        let mut unreadable = None;
         if is_epub {
           let core = if xml_input {
-            std::fs::read_to_string(&source_for_post)?
+            std::fs::read_to_string(&source_for_post)
           } else {
-            xml.clone()
+            Ok(xml.clone())
           };
-          match latexml_post::manifest::epub::prepare_source(&core) {
-            Ok(source) => {
+          match core.map(|core| (latexml_post::manifest::epub::prepare_source(&core), core)) {
+            Ok((Ok(source), core)) => {
               epub_title = source.title;
               epub_xml = Some(source.xml.unwrap_or(core));
             },
-            Err(e) => {
+            Ok((Err(e), _)) => {
               latexml_post::Error!("epub", "TOC", "Couldn't add the EPUB navigation: {}", e)
             },
+            Err(e) => unreadable = Some(e),
           }
         }
-        let post = if let Some(core) = epub_xml.as_deref() {
+        let post = if let Some(e) = unreadable {
+          latexml_core::util::logger::bind_log();
+          latexml_core::common::error::log_session_records();
+          emit_fatal(
+            "I/O",
+            "unreadable",
+            &format!("Couldn't read the source file {source_for_post}: {e}"),
+          );
+          latexml::post::PostOutcome {
+            html:        String::new(),
+            log:         latexml_core::util::logger::flush_log(),
+            status_code: get_status_code(),
+            pages:       Vec::new(),
+            no_output:   false,
+          }
+        } else if let Some(core) = epub_xml.as_deref() {
           latexml::post::run_post_processing_logged(core, &post_opts)
         } else if xml_input {
           latexml::post::run_post_processing_from_file_logged(&source_for_post, &post_opts)
@@ -1728,34 +1773,37 @@ fn real_main() -> Result<(), Box<dyn Error>> {
         // combined line, and archive `status` members must carry the same
         // canonical string (this one carried the human-readable core-only
         // message instead).
-        let combined_status_code =
-          latexml_core::common::error::get_status_code().max(phase_status_max);
+        let combined_status_code = get_status_code().max(phase_status_max);
         let combined_status_line =
           latexml_core::common::error::conversion_status_line(combined_status_code);
         post_log = post.log;
         let post_pages = post.pages;
-        if post.no_output {
-          // A prescan: the page of an earlier run stays, and no archive is packed.
+        // A post-processing Fatal leaves no output, and nothing is written (#782): no page, no EPUB without its page. A
+        // zip is still packed, for the log and the status it holds.
+        let page_lost = output.is_empty() && post.status_code >= 3;
+        if post.no_output || (is_epub && page_lost) {
+          // (`no_output`: a prescan, whose page of an earlier run stays, and no archive is packed)
         } else if let (Some(epub_dest), true) = (zip_dest.as_deref(), is_epub) {
-          latexml_post::writer::ensure_parent_dir(epub_dest)?;
+          let mut written = latexml_post::writer::ensure_parent_dir(epub_dest);
           if let (Some(site), Some(root)) = (resource_tempdir.as_ref(), dest_for_post.as_deref()) {
             latexml_core::util::logger::bind_log();
-            let written = write_epub(
-              site.path(),
-              Path::new(root),
-              &post_pages,
-              epub_title.as_deref(),
-              epub_dest,
-            );
+            written = written.and_then(|()| {
+              write_epub(
+                site.path(),
+                Path::new(root),
+                &post_pages,
+                epub_title.as_deref(),
+                epub_dest,
+              )
+            });
             post_log.push_str(&latexml_core::util::logger::flush_log());
-            written?;
-            if latexml_core::util::logger::stderr_shows_info() {
+            if written.is_ok() && latexml_core::util::logger::stderr_shows_info() {
               eprintln!("Output written to {epub_dest}");
             }
           }
+          lost_unless_written(written, Some(epub_dest), &mut post_log);
         } else if let Some(zip_dest) = zip_dest {
           // whatsout=archive: pack the full document + resources into a ZIP.
-          latexml_post::writer::ensure_parent_dir(&zip_dest)?;
           let resource_dir = resource_tempdir.as_ref().map(|t| t.path());
           let stem = Path::new(&zip_dest)
             .file_stem()
@@ -1780,33 +1828,38 @@ fn real_main() -> Result<(), Box<dyn Error>> {
           let peak_log = latexml_core::watchdog::peak_memory_report()
             .map(|body| format!("Info:memory:peak {body}\n"))
             .unwrap_or_default();
-          latexml_post::pack::pack_archive(&latexml_post::pack::PackOptions {
-            zip_path: &zip_dest,
-            html_filename: &html_name,
-            html: &output,
-            log_filename: Some(&log_name),
-            log: &format!(
-              "{}\n{}{}",
-              assemble_conversion_log(&response.log, &post_log).trim_end(),
-              peak_log,
-              combined_status_line
-            ),
-            status: &combined_status_line,
-            resource_dir,
-            telemetry_json: None,
-            source_date_epoch,
-          })?;
-          if latexml_core::util::logger::stderr_shows_info() {
+          let written = latexml_post::writer::ensure_parent_dir(&zip_dest).and_then(|()| {
+            latexml_post::pack::pack_archive(&latexml_post::pack::PackOptions {
+              zip_path: &zip_dest,
+              html_filename: &html_name,
+              html: &output,
+              log_filename: Some(&log_name),
+              log: &format!(
+                "{}\n{}{}",
+                assemble_conversion_log(&response.log, &post_log).trim_end(),
+                peak_log,
+                combined_status_line
+              ),
+              status: &combined_status_line,
+              resource_dir,
+              telemetry_json: None,
+              source_date_epoch,
+            })
+          });
+          if written.is_ok() && latexml_core::util::logger::stderr_shows_info() {
             eprintln!("Output written to {zip_dest}");
           }
-        } else if !(output.is_empty() && post.status_code >= 3) {
-          // A post-processing Fatal leaves no output, and nothing is written (#782).
-          latexml_post::writer::write_output(&output, target.as_deref())?;
+          log_is_packed = written.is_ok();
+          lost_unless_written(written, Some(&zip_dest), &mut post_log);
+        } else if !page_lost {
+          let written = latexml_post::writer::write_output(&output, target.as_deref());
+          lost_unless_written(written, target.as_deref(), &mut post_log);
         }
         // resource_tempdir is dropped here (after pack_archive has copied
         // every file in), cleaning up the converted-PNG staging directory.
       } else {
-        latexml_post::writer::write_output(&xml, target.as_deref())?;
+        let written = latexml_post::writer::write_output(&xml, target.as_deref());
+        lost_unless_written(written, target.as_deref(), &mut post_log);
       }
     }
 
@@ -1816,7 +1869,7 @@ fn real_main() -> Result<(), Box<dyn Error>> {
     post_log.push_str(&latexml_core::util::logger::flush_log());
     // --log: write conversion log to file (skip if already packed into
     // the ZIP by the archive output stage).
-    if is_epub
+    if !log_is_packed
       && let Some(ref log_path) = cli_log
       && external_log.is_none()
     {
@@ -1827,7 +1880,7 @@ fn real_main() -> Result<(), Box<dyn Error>> {
       armed.take();
     }
     if let Some(ref log_path) = external_log
-      && (is_epub || !is_archive_out)
+      && !log_is_packed
     {
       // Write the core log and the post-phase log sequentially rather than
       // concatenating — both are already-allocated and large for real
@@ -1840,7 +1893,7 @@ fn real_main() -> Result<(), Box<dyn Error>> {
       let status_line = format!(
         "\n{}\n",
         latexml_core::common::error::conversion_status_line(
-          latexml_core::common::error::get_status_code().max(phase_status_max)
+          get_status_code().max(phase_status_max)
         )
       );
       // Emitted only after a memory-budget Fatal: the kernel-tracked peak,
@@ -1885,7 +1938,7 @@ fn real_main() -> Result<(), Box<dyn Error>> {
   // Read the global status (thread-local REPORT, as cortex_worker does) — `response`
   // is scoped to the conversion branch. Match bin/latexml's exit(1) exactly;
   // status_code 2 ("errors but recoverable") stays a 0 exit, as in Perl.
-  let final_status_code = latexml_core::common::error::get_status_code().max(phase_status_max);
+  let final_status_code = get_status_code().max(phase_status_max);
   // The stderr copy of the peak-memory report — present only when a
   // memory-budget Fatal fired, so clean runs stay quiet. Info-level: `-q`
   // mutes it, the log file above keeps it regardless. Placed before the
@@ -1907,10 +1960,10 @@ fn real_main() -> Result<(), Box<dyn Error>> {
   // 119_final_status_report.
   let core_verdict_muted =
     cli.init.is_none() && !xml_input && !latexml_core::util::logger::stderr_shows_info();
-  if post_ran || final_status_code >= 3 || core_verdict_muted {
+  if post_ran || final_status_code >= 3 || core_verdict_muted || !earlier_sessions.is_empty() {
     eprintln!(
       "{}",
-      latexml_core::common::error::conversion_verdict(final_status_code)
+      conversion_verdict_of_sessions(final_status_code, earlier_sessions)
     );
   }
   if final_status_code >= 3 {
@@ -2028,6 +2081,17 @@ fn assemble_conversion_log(core_log: &str, post_log: &str) -> String {
 // `ensure_parent_dir` now lives in `latexml_post::writer` so all
 // post-processing binaries share one implementation. Perl analog:
 // `LaTeXML::Post::Writer`.
+
+/// The document has no file (`written` failed): the run's Fatal, in its log too (Perl bin/latexmlc:202).
+fn lost_unless_written(written: std::io::Result<()>, dest: Option<&str>, log: &mut String) {
+  if let Err(e) = written {
+    latexml_core::util::logger::bind_log();
+    let dest = dest.unwrap_or("standard output");
+    let message = format!("Couldn't write output file {dest}: {e}");
+    emit_fatal("I/O", "forbidden", &message);
+    log.push_str(&latexml_core::util::logger::flush_log());
+  }
+}
 
 /// Lay out the EPUB container in `site` around the post-processed `root` (Manifest::Epub) and zip it to `epub_path`
 /// (Pack/Zip.pm `get_archive`). The spine is `pages`, the documents post wrote in Split's order (the root, then each
@@ -2156,8 +2220,8 @@ fn fatal_before_conversion(
   archive_tempdir: &mut Option<tempfile::TempDir>,
 ) -> ! {
   // No `check_debuggable` here: Base never loaded, so every `--debug` feature would read undeclared.
-  latexml_core::common::error::emit_fatal(&failure.category, &failure.object, &failure.message);
-  let code = latexml_core::common::error::get_status_code().max(3);
+  emit_fatal(&failure.category, &failure.object, &failure.message);
+  let code = get_status_code().max(3);
   let verdict = latexml_core::common::error::conversion_verdict(code);
   let status = latexml_core::common::error::conversion_status_line(code);
   if let Some(log_path) = log_path {

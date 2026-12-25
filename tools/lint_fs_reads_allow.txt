@@ -151,7 +151,7 @@ latexml_oxide/bin/latexml_oxide.rs:1:if Path::new(&source).is_file() && latexml:
 latexml_oxide/bin/latexml_oxide.rs:1:if let Ok(mut fh) = std::fs::OpenOptions::new()  # own behalf: the operator's LATEXML_TELEMETRY_OUT file, appended to
 latexml_oxide/bin/latexml_oxide.rs:1:std::fs::read_to_string("/etc/hostname").map(|s| s.trim().to_string())  # own behalf: the host name for telemetry
 latexml_oxide/bin/latexml_oxide.rs:1:std::fs::read_to_string("/proc/self/status")  # own behalf: the process's own memory status (/proc/self)
-latexml_oxide/bin/latexml_oxide.rs:1:std::fs::read_to_string(&source_for_post)?  # own behalf: the operator's --whatsin=xml input file, as named on the command line
+latexml_oxide/bin/latexml_oxide.rs:1:std::fs::read_to_string(&source_for_post)  # own behalf: the operator's --whatsin=xml input file, as named on the command line
 latexml_oxide/bin/latexml_oxide.rs:3:let file = File::open(archive_path)?;  # own behalf: the operator's input archive (unpacked by unpack_zip/unpack_tar, no link out)
 latexml_oxide/src/bib_session.rs:1:RawBibSource::Path(path) => std::fs::read(path).ok(),  # row 28: a .bib path the bibliography lookup returned (requested_as + pathname::find)
 latexml_oxide/src/bib_session.rs:1:RawBibSource::Path(path) => match std::fs::read(path) {  # row 28: a .bib path the bibliography lookup returned (requested_as + pathname::find)

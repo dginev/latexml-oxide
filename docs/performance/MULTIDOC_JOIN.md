@@ -11,9 +11,9 @@ we detect and join them, what has landed, and the queued streaming extension.
   - Detection: [`main_tex::find_top_level_texs`](../../latexml_oxide/src/main_tex.rs)
     (#639) returns the ordered set, main first — template-safe (`.bbl` sibling +
     self-identifying `\title`/filename).
-  - Join: [`multidoc::join_core_documents`](../../latexml_oxide/src/multidoc.rs)
-    (#640) converts each top-level file **independently** (own session), then
-    splices each supplement into the main `<document>` as a top-level appendix
+  - Join: [`multidoc::appendix`, `multidoc::splice`](../../latexml_oxide/src/multidoc.rs)
+    (#640): each top-level file is converted **independently** (own session), then
+    the join splices each supplement into the main `<document>` as a top-level appendix
     `<section>` titled by the supplement's own `\title`, with the supplement's
     id/label space prefixed (`as1_`, `as2_`, …) so intra-document `\ref`s resolve
     and never collide.
