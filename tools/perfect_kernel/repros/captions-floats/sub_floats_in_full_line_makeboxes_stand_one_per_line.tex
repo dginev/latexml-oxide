@@ -1,0 +1,28 @@
+% witness: 2307.14887
+% oracle:  pdflatex (TL 2025) 0 `!`; (a) above (b) in each figure
+% engines: rust MAIN1566: right for the tabulars, one row for the images; PANELSr0: one row each
+% expect:  two rows in each of the four
+% status:  GREEN (PANELS)
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     count 4 `panelcols="1"`
+\documentclass{article}
+\usepackage{graphicx}\usepackage{subcaption}
+\begin{document}
+\begin{figure}\centering
+\makebox[\textwidth][c]{\subfloat[x]{\begin{tabular}{l}A short table\end{tabular}}}
+\makebox[\textwidth][c]{\subfloat[x]{\begin{tabular}{l}A short table\end{tabular}}}
+\caption{all}\end{figure}
+\begin{figure}\centering
+\makebox[\textwidth][c]{\subfloat[x]{\includegraphics[width=.4\linewidth]{example-image-a}}}
+\makebox[\textwidth][c]{\subfloat[x]{\includegraphics[width=.4\linewidth]{example-image-a}}}
+\caption{all}\end{figure}
+\begin{figure}\centering
+\framebox[\textwidth]{\subfloat[x]{\includegraphics[width=.4\linewidth]{example-image-a}}}
+\framebox[\textwidth]{\subfloat[x]{\includegraphics[width=.4\linewidth]{example-image-a}}}
+\caption{all}\end{figure}
+\begin{figure}\centering
+\makebox[\textwidth][c]{\begin{subfigure}{.4\textwidth}A\caption{x}\end{subfigure}}
+\makebox[\textwidth][c]{\begin{subfigure}{.4\textwidth}A\caption{x}\end{subfigure}}
+\caption{all}\end{figure}
+\end{document}

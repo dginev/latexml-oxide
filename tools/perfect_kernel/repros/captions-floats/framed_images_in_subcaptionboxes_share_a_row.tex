@@ -1,0 +1,17 @@
+% witness: none
+% oracle:  pdflatex (TL 2025) 0 `!`; (a) and (b) on one line
+% engines: rust MAIN1566: two rows
+% expect:  one row of two
+% status:  GREEN (PANELS)
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     has `panelcols="2"`
+% row:     count 0 `<break class="ltx_break"/>`
+\documentclass{article}
+\usepackage{graphicx}\usepackage{subcaption}
+\begin{document}
+\begin{figure}\centering
+\subcaptionbox{one}{\fbox{\includegraphics[width=0.2\linewidth]{example-image-a}\includegraphics[width=0.2\linewidth]{example-image-a}}}
+\subcaptionbox{two}{\fbox{\includegraphics[width=0.2\linewidth]{example-image-a}\includegraphics[width=0.2\linewidth]{example-image-a}}}
+\caption{all}\end{figure}
+\end{document}

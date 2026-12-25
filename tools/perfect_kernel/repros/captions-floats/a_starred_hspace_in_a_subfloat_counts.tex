@@ -1,0 +1,21 @@
+% witness: none
+% oracle:  pdflatex (TL 2025) 0 `!`; one line each (`\ignorespaces` after a `\subfloat`), 0.47 and 0.54 of the line wide
+% engines: rust MAIN1566: `\hspace*` counted 0, 0.52 and 0.42
+% expect:  the panels state the width with the space
+% status:  GREEN (PANELS)
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     count 2 `panelwidth="0.47"`
+% row:     count 2 `panelwidth="0.54"`
+\documentclass{article}
+\usepackage{graphicx}\usepackage{subfig}
+\begin{document}
+\begin{figure}\centering
+\subfloat[x]{\hspace*{-.05\linewidth}\includegraphics[width=.52\linewidth]{example-image-a}}
+\subfloat[x]{\includegraphics[width=.52\linewidth]{example-image-a}\hspace*{-.05\linewidth}}
+\caption{all}\end{figure}
+\begin{figure}\centering
+\subfloat[x]{\hspace*{.12\linewidth}\includegraphics[width=.42\linewidth]{example-image-a}}
+\subfloat[x]{\includegraphics[width=.21\linewidth]{example-image-a}\hspace*{.12\linewidth}\includegraphics[width=.21\linewidth]{example-image-a}}
+\caption{all}\end{figure}
+\end{document}

@@ -1,0 +1,18 @@
+% witness: none
+% oracle:  pdflatex (TL 2025) 0 `!`; (a) and (b) on one line, each wider than its image
+% engines: rust MAIN1566: each panel states 0.3, its image's width, and the float a fill of 0.6
+% expect:  one row; the images state 0.3, the panels nothing
+% status:  GREEN (PANELS)
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     has `panelcols="2"`
+% row:     count 2 `panelwidth="0.3"`
+% row:     lacks `panelfill`
+\documentclass{article}
+\usepackage{graphicx}\usepackage{subcaption}
+\begin{document}
+\begin{figure}\centering
+\subcaptionbox{one}{\includegraphics[width=0.3\linewidth]{example-image-a}\small left}%
+\subcaptionbox{two}{\includegraphics[width=0.3\linewidth]{example-image-a}\small right}
+\caption{all}\end{figure}
+\end{document}

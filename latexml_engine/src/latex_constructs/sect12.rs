@@ -632,6 +632,7 @@ pub(crate) fn load() -> Result<()> {
     "<ltx:text width='#width' align='#align' _noautoclose='1'>#3</ltx:text>",
     mode => "restricted_horizontal", enter_horizontal => true, bounded => true,
     alias => "\\makebox", sizer => "#3",
+    after_digest => sub[whatsit] { line_box::note_line_box(whatsit); },
     properties   => sub[args] {
       let mut props = stored_map!();
       let mut has_width = false;
@@ -739,6 +740,7 @@ pub(crate) fn load() -> Result<()> {
     after_digest => sub[whatsit] {
       let wasmath = lookup_bool("FRAME_IN_MATH");
       let arg = whatsit.get_arg(3).cloned();
+      line_box::note_line_box(whatsit);
       end_mode("restricted_horizontal")?;
       // a TeX box (latex.ltx `\@frameb@x`'s `\hbox`), its `ltx:text` marked for a frontmatter field's print
       // (OXIDIZED_DESIGN #715); the math frame is a formula's

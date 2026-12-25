@@ -1,0 +1,18 @@
+% witness: none (shape of 2205.01576's table beside images)
+% oracle:  pdflatex (TL 2025) 0 `!`; (a), (b), (c) on one line
+% engines: rust MAIN1566: three rows
+% expect:  one row of three; the images state 0.3, the tabular nothing
+% status:  GREEN (PANELS)
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     has `panelcols="3"`
+% row:     count 0 `<break class="ltx_break"/>`
+\documentclass{article}
+\usepackage{graphicx}\usepackage{subcaption}
+\begin{document}
+\begin{figure}\centering
+\subcaptionbox{one}{\includegraphics[width=0.3\linewidth]{example-image-a}}
+\subcaptionbox{two}{\begin{tabular}{ll}a&b\\c&d\end{tabular}}
+\subcaptionbox{three}{\includegraphics[width=0.3\linewidth]{example-image-a}}
+\caption{all}\end{figure}
+\end{document}
