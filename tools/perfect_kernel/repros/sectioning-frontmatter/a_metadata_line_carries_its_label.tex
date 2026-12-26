@@ -1,0 +1,29 @@
+% mechanism: fairmeta's labelled lines under the abstract (`\metadata[label]{value}`; `\date` and `\correspondence` are its calls)
+% witness: 2607.02921 (icons), 2502.05252, 2606.06155, 2410.10934, 2609.38288 (an image in the label)
+% oracle:  fairmeta.cls:114, :157-175 (the class needs fonts TeX Live lacks): "Date: June 30, 2026 / Correspondence: A B at a@b.c
+%          / (icon) Code: https://example.org/x / Project Page: see there" under the abstract
+% engines: rust 0.8.0 0 E: `role="\faGithub\ Code"`, no label on the date and the correspondence
+% expect:  each label printed in front of its value, none in an attribute
+% status:  was RED
+% row: errors 0
+% row: warnings 1
+% row: has `<note role="correspondence"><text font="sansserif bold">Correspondence:</text> A B at `
+% row: has `Project Page:</text> see there</note>`
+% row: has `<text aria:label="github" aria:role="img" class="fab fa-github"`
+% row: has `Code:</text>`
+% row: has `name="Date:" role="creation">June 30, 2026</date>`
+% row: lacks `="\fa`
+% row: lacks `role="Project Page"`
+\documentclass{fairmeta}
+\usepackage{fontawesome5}
+\title{T}
+\author{A B}
+\date{June 30, 2026}
+\correspondence{A B at \email{a@b.c}}
+\metadata[\faGithub\ Code]{\url{https://example.org/x}}
+\metadata[Project Page]{see there}
+\abstract{Abs.}
+\begin{document}
+\maketitle
+Body.
+\end{document}

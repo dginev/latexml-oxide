@@ -17,6 +17,9 @@ LoadDefinitions!({
   let request = stand_in_request()?;
   if !request.is_empty() && shipped_file_text(&request, "sty").is_some() {
     input_shipped_package()?;
+    if IsDefined!(&T_CS!("\\dochead")) {
+      keep_the_head_line()?;
+    }
     return Ok(());
   }
   // ecrc.sty v1.0:67-71, 85, 90, 117-118; the page head's values
@@ -44,13 +47,12 @@ LoadDefinitions!({
 \let\@copyrightowner\@empty
 \def\copyrightowner#1{\gdef\@copyrightowner{#1}}"
   );
-  // v1.0:120-121 (v1.2a:168-169 sets `\large`): the line `\MaketitleBox` prints above the title (v1.0:146-154,
-  // v1.2a:197-205), an article type (elsart_support_core's `\articletype`); the last call's, as the `\gdef` keeps
+  // v1.0:120-121 (v1.2a:168-169 sets `\large`)
   RawTeX!(
     r"\let\@dochead\@gobble
-\def\dochead#1{\gdef\@dochead{\centering{\Large#1}}\lx@clear@frontmatter{ltx:pubnote}[role=type]%
-  \if\relax\detokenize{#1}\relax\else\lx@add@pubnote[role=type,name={}]{#1}\fi}"
+\def\dochead#1{\gdef\@dochead{\centering{\Large#1}}}"
   );
+  keep_the_head_line()?;
   // v1.2a:244-266: the line `{abstract}` ends with, "<prefix> © <year> <text>", the year the last given before the
   // abstract ends (one given after it still rewrites the date: note ECRCUNPRINTED): the kernel's copyright
   // (Base_Utility.pool.ltxml:600), one with `\copyrightyear`'s, its name the words before the year
@@ -66,3 +68,14 @@ LoadDefinitions!({
   \lx@ecrc@recopyright{#2}}"
   );
 });
+
+/// `\dochead`'s line, which `\MaketitleBox` prints above the title (v1.0:146-154, v1.2a:197-205), is an article type, as
+/// elsart_support_core's `\articletype`; the last call's, as the package's `\gdef` keeps (2001.11110, 1704.05362).
+fn keep_the_head_line() -> Result<()> {
+  RawTeX!(
+    r"\let\lx@ecrc@dochead\dochead
+\def\dochead#1{\lx@ecrc@dochead{#1}\lx@clear@frontmatter{ltx:pubnote}[role=type]%
+  \if\relax\detokenize{#1}\relax\else\lx@add@pubnote[role=type,name={}]{#1}\fi}"
+  );
+  Ok(())
+}

@@ -52,9 +52,7 @@ LoadDefinitions!({
   RequirePackage!("caption");
 
   // Author/affiliation/contribution lists — preserve as ltx:note.
-  def_macro_noop("\\authorlist")?;
-  def_macro_noop("\\affiliationlist")?;
-  def_macro_noop("\\contributionlist")?;
+  crate::meta_class::noop_meta_class_lists()?;
   def_macro_noop("\\checkdatalist")?;
   // \author[mark]{name} — the frontmatter author API, the mark as its annotation
   // (as jheppub/quantumarticle). It was defined as `\author{#2}`, ITSELF: an
@@ -70,17 +68,10 @@ LoadDefinitions!({
   // (2506.15211's copy :248-253), before the abstract: `\lx@names@note`, OD #1074 (2511.06346).
   DefMacro!("\\affiliation[]{}", "\\lx@names@note{affiliation}{#2}");
   DefMacro!("\\contribution[]{}", "\\lx@names@note{contribution}{#2}");
-  // \checkdata[label]{value} — emit as keyed note (label: value).
-  DefMacro!(
-    "\\checkdata[]{}",
-    "\\@add@frontmatter{ltx:note}[role=#1]{#2}"
-  );
-  // \correspondence{text} — emit corresponding-author note (a `\checkdata` line, :155, the class prints in the
-  // abstract's box after it, :274: Perl's place).
-  DefMacro!(
-    "\\correspondence{}",
-    "\\@add@frontmatter{ltx:note}[role=correspondence]{#1}"
-  );
+  // \checkdata[label]{value} prints "label: value" in the abstract's box after it (bytedance_seed.cls:144, :274);
+  // \date and \correspondence are its calls (:154-155).
+  crate::meta_class::install_metadata_lines()?;
+  DefMacro!("\\checkdata[]{}", "\\lx@metadata@line{metadata}{#1}{#2}");
   // \beginappendix — bytedance uses this in place of \appendix.
   DefMacro!("\\beginappendix", "\\appendix");
   DefMacro!("\\seedblue{}", "{\\color[HTML]{2E5AA8}\\textbf{#1}}");

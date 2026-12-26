@@ -7,7 +7,7 @@ fn convert_counted(tex: &str) -> (String, String) {
 }
 
 /// In a picture `\raisebox` is `\pic@raisebox`; its box is an `\hbox` (latex.ltx `\@argrsbox`), so a `$+$` inside it is
-/// a formula of its own and the formula around it stays whole (0902.1321).
+/// a formula of its own and the formula around it stays whole (0902.1321). The box is moved up by the 0.86108pt.
 #[test]
 fn picture_raisebox_reads_its_box_in_text() {
   let (log, xml) = convert_counted(include_str!(
@@ -19,7 +19,7 @@ fn picture_raisebox_reads_its_box_in_text() {
     "{xml}"
   );
   let raised = xml
-    .split(r#"<g y="0.9pt">"#)
+    .split(r#"transform="translate(0,1.19)">"#)
     .nth(1)
     .and_then(|rest| rest.split("</g>").next())
     .unwrap_or_else(|| panic!("no raised box: {xml}"));

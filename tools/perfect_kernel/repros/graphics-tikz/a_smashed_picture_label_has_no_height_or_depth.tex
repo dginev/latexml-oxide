@@ -1,10 +1,10 @@
 % witness: 1105.5066, 1605.04742, cmp-lg9712009 (fig2dev); hep-th9411112 (\raisebox{0pt}[0pt][0pt])
-% oracle:  pdflatex's height and depth of each content box: 0pt+0pt for \smash and [0pt][0pt], 4.31+0 for \smash[b]{x}, 0+2.5 for \smash[t]{(g)}, 8.4+3.6 with the \strut, 4.31+1.94 beside the y or its \vphantom, 3+1 for [3pt][1pt], 7.5+2.5 for the plain (g)
+% oracle:  pdflatex's height and depth of each content box: 0pt+0pt for \smash and [0pt][0pt], 4.31+0 for \smash[b]{x}, 0+2.5 for \smash[t]{(g)}, 8.4+3.6 with the \strut, 4.31+1.94 beside the y or its \vphantom, 3+1 for [3pt][1pt], 7.5+2.5 for the plain (g); \raisebox{2pt} moves its text up by 2pt
 % engines: rust MAIN1468 (as Perl) moves the third, fourth, eighth to eleventh, thirteenth, fourteenth and sixteenth label off TeX's place
-% expect:  a \makebox in a picture places a \smash, or a \raisebox with [h][d], by the height and depth TeX gives its box; its stated size stays the ink's
+% expect:  a \makebox in a picture places a \smash, or a \raisebox with [h][d], by the height and depth TeX gives its box; a \smash's stated size stays the ink's, a \raisebox's is TeX's
 % row:     errors 0
 % row:     has `transform="translate(0,1.38)"> <g class="makebox" innerdepth="2.5pt" innerheight="7.5pt" innerwidth="12.8pt" transform="translate(0,0)">`
-% row:     has `transform="translate(0,2.77)"> <g class="makebox" innerdepth="2.5pt" innerheight="7.5pt" innerwidth="12.8pt" transform="translate(0,0)">`
+% row:     has `transform="translate(0,2.77)"> <g class="makebox" innerdepth="0.0pt" innerheight="0.0pt" innerwidth="12.8pt" transform="translate(0,0)"> <g innerdepth="2.5pt" innerheight="7.5pt" innerwidth="12.8pt" transform="translate(0,0)"> <text>(g)</text>`
 % row:     has `transform="translate(0,4.15)"> <g class="makebox" innerdepth="2.5pt" innerheight="7.5pt" innerwidth="12.8pt" transform="translate(0,0)">`
 % row:     has `transform="translate(0,5.53)"> <g class="makebox" innerdepth="2.5pt" innerheight="7.5pt" innerwidth="12.8pt" transform="translate(-8.84,0)">`
 % row:     has `transform="translate(0,6.92)"> <g class="makebox" innerdepth="2.5pt" innerheight="7.5pt" innerwidth="12.8pt" transform="translate(-17.68,0)">`
@@ -14,8 +14,8 @@
 % row:     count 1 `,1.73)">`
 % row:     has `transform="translate(0,15.22)"> <g class="makebox" innerdepth="3.6pt" innerheight="8.4pt" innerwidth="12.8pt" transform="translate(0,4.98)">`
 % row:     has `transform="translate(0,16.6)"> <g class="makebox" innerdepth="2.5pt" innerheight="7.5pt" innerwidth="21.4pt" transform="translate(0,2.69)">`
-% row:     has `transform="translate(0,17.99)"> <g class="makebox" innerdepth="2.5pt" innerheight="7.5pt" innerwidth="12.8pt" transform="translate(0,0)">`
-% row:     has `transform="translate(0,19.37)"> <g class="makebox" innerdepth="2.5pt" innerheight="7.5pt" innerwidth="12.8pt" transform="translate(0,-4.15)">`
+% row:     has `transform="translate(0,17.99)"> <g class="makebox" innerdepth="0.0pt" innerheight="0.0pt" innerwidth="12.8pt" transform="translate(0,0)"> <g innerdepth="2.5pt" innerheight="7.5pt" innerwidth="12.8pt" transform="translate(0,2.77)"> <text>(g)</text>`
+% row:     has `transform="translate(0,19.37)"> <g class="makebox" innerdepth="1.0pt" innerheight="3.0pt" innerwidth="12.8pt" transform="translate(0,-4.15)"> <g innerdepth="2.5pt" innerheight="7.5pt" innerwidth="12.8pt" transform="translate(0,0)"> <text>(g)</text>`
 % row:     has `transform="translate(0,20.76)"> <g class="makebox" innerdepth="2.5pt" innerheight="7.5pt" innerwidth="12.8pt" transform="translate(0,3.46)">`
 % row:     has `transform="translate(0,22.14)"> <g class="makebox" innerdepth="2.5pt" innerheight="7.5pt" innerwidth="14.7pt" transform="translate(0,0)">`
 % row:     has `transform="translate(0,23.52)"> <g class="makebox" innerdepth="2.5pt" innerheight="7.5pt" innerwidth="12.8pt" transform="translate(0,2.69)">`

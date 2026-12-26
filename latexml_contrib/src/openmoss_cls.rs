@@ -53,8 +53,6 @@ LoadDefinitions!({
 
   // Class-specific labeled field (openmoss uses \checkdata, not \metadata):
   def_macro_noop("\\checkdatalist")?;
-  // \checkdata[label]{value} — arbitrary label (e.g. "Github Repo", a \url),
-  // rendered as note CONTENT "label: value" (a label with a space can't be a
-  // role attribute).
-  DefMacro!("\\checkdata[]{}", "\\@add@frontmatter{ltx:note}{#1: #2}");
+  // \checkdata[label]{value}: "label: value" (openmoss.cls:227).
+  DefMacro!("\\checkdata[]{}", "\\lx@metadata@line{metadata}{#1}{#2}");
 });

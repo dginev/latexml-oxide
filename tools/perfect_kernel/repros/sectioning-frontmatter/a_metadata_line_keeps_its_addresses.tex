@@ -1,0 +1,25 @@
+% mechanism: the addresses in bytedance_seed's `\correspondence`, a labelled line (`\checkdata`'s call)
+% witness: 2511.06346, 2609.32073, 2506.15211, 2603.15619, 2510.05040
+% oracle:  bytedance_seed.cls:152 `\email` prints a link where it stands, :155 `\correspondence` is `\checkdata[Correspondence]`:
+%          "Correspondence: Tong Y at t@x.edu, Zaiyuan W at z@x.com" (the class needs fonts TeX Live lacks)
+% engines: rust 0.8.0 0 E: "Tong Y at , Zaiyuan W at", the addresses on the last author
+% expect:  the addresses in the line, under its label, none on an author
+% status:  was RED
+% row: errors 0
+% row: has `Correspondence:</text> Tong Y at <ref class="ltx_href" font="typewriter" href="mailto:t@x.edu">t@x.edu</ref>, Zaiyuan W at `
+% row: has `href="mailto:z@x.com">z@x.com</ref></note>`
+% row: has `Project Page:</text>`
+% row: lacks `role="email"`
+% row: lacks `role="Project Page"`
+\documentclass{bytedance_seed}
+\title{T}
+\author[1]{A}
+\author[1]{B}
+\affiliation[1]{I}
+\correspondence{Tong Y at \email{t@x.edu}, Zaiyuan W at \email{z@x.com}}
+\checkdata[Project Page]{\url{https://example.org/x}}
+\abstract{Abs.}
+\begin{document}
+\maketitle
+Body.
+\end{document}

@@ -1183,13 +1183,7 @@ pub(crate) fn load() -> Result<()> {
     // (`vertical-align`, LaTeXML-common.xsl; DIVERGENCES #438); a box given its
     // height or depth has its content shifted without the line growing. Repro
     // `boxes-groups/raisebox_raise_measures_the_box.tex`; user ruling 2026-10-04.
-    sizer => sub[whatsit] {
-      let y = whatsit.get_arg(1).and_then(|a| a.get_dimension()).map_or(0, |d| d.value_of());
-      let (w, h, d) = crate::tex_kern::raised_sizer(whatsit.get_arg(4), y)?;
-      let height = whatsit.get_arg(2).and_then(|a| a.get_dimension()).unwrap_or(h);
-      let depth = whatsit.get_arg(3).and_then(|a| a.get_dimension()).unwrap_or(d);
-      Ok((w, height, depth))
-    }
+    sizer => sub[whatsit] { crate::tex_kern::raisebox_sizer(whatsit) }
   );
 
   // Perl: latex_constructs.pool.ltxml L4857 — \@finalstrut emits a

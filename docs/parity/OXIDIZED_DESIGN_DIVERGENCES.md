@@ -21961,7 +21961,9 @@ behind it (`ltx_note_content`, shown on hovering the mark, after its "role: " la
   elife's `\contrib` in the title page's margin, 2311.00616; sn-jnl's `\presentaddress`, WileyNJD's present address,
   2504.05630), and elsarticle's `highlights` and `graphicalabstract`, printed on the pages before the title (2510.16146,
   2303.00352), and a `url` the block prints as a contact line (SIGMA's `URL:` line, 1707.09748; hidden it left an
-  invented `†` beside the author's real `†`, revINVDAGb S2) — keyed by role and text. Such a note, `ltx:document/ltx:note` with no mark, is a line of its own
+  invented `†` beside the author's real `†`, revINVDAGb S2), and a `metadata` line, "label: value" under the abstract
+  (fairmeta's `\metadata`, 2502.05252; bytedance_seed's `\checkdata`) — keyed by role and text.
+  Such a note, `ltx:document/ltx:note` with no mark, is a line of its own
   (`f:blockelement($context,'div')` of class `ltx_note_unmarked`, the creators' `unmarked-note`); a later note of the
   same role and text shows only its id (2412.01641's sn-jnl `\equalcont` under two names, 2511.18287's `\footnotetext`
   after the paper's and the supplement's titles). Every other role keeps Perl's hidden note: jmlr's heading and short

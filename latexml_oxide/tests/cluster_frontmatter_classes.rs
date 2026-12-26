@@ -180,9 +180,11 @@ mod selfevolagent_frontmatter {
       xml.contains("role=\"correspondence\""),
       "correspondence missing:\n{xml}"
     );
-    // \metadata's arbitrary label renders as note CONTENT ("Github: …"), not a role.
+    // \metadata's arbitrary label renders as note CONTENT ("Github: …"), bold as the class prints it, not a role.
     assert!(
-      xml.contains("Github: https://github.com/EvoAgentX/x"),
+      xml.contains(
+        r#"<note role="metadata"><text font="sansserif bold">Github:</text> https://github.com/EvoAgentX/x</note>"#
+      ),
       "metadata label:value missing:\n{xml}"
     );
     assert!(
@@ -240,7 +242,9 @@ mod openmoss_frontmatter {
     );
     // \checkdata's arbitrary label ("Github Repo", with a space) renders as content.
     assert!(
-      xml.contains("Github Repo: https://github.com/OpenMOSS/x"),
+      xml.contains(
+        r#"<note role="metadata"><text font="sansserif bold">Github Repo:</text> https://github.com/OpenMOSS/x</note>"#
+      ),
       "checkdata missing:\n{xml}"
     );
     assert!(
