@@ -658,6 +658,8 @@ mod perfect_kernel_batchfb2b2;
 mod perfect_kernel_batchfb2b3;
 /// FINDFILEUTF8: a non-ASCII file name matched against the binding registry by bytes.
 mod perfect_kernel_batchfindfileutf8;
+// Guards for batch FIGSWITCH: the class of a drawing, the width of a lone small image (FIGURE_MODEL.md §7 row 5).
+mod perfect_kernel_batchfigswitch;
 mod perfect_kernel_batchfix991;
 /// FIX995: an image copy honours `--sitedirectory`; generated image names are shared by every page of a run (issue 995).
 mod perfect_kernel_batchfix995;

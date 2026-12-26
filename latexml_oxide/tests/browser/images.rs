@@ -81,6 +81,7 @@ fn an_image_narrowed_by_its_panel_keeps_its_shape() {
 }
 
 /// 1608.01930, 1604.05518: the images of one box stood in a column, up to 1763 px from their place, on the base.
+/// The two of the figure are 0.346 of its line each, 828 px here less the gaps (1.5 times the print line, FIGURE_MODEL.md 5).
 #[test]
 fn images_in_one_box_stand_side_by_side() {
   let doc = include_str!(
@@ -90,8 +91,8 @@ fn images_in_one_box_stand_side_by_side() {
     (151.7, 214.5, true),
     (151.7, 214.5, true),
     (151.7, 214.5, true),
-    (191.2, 270.4, false),
-    (191.2, 270.4, false),
+    (280.0, 396.2, false),
+    (280.0, 396.2, false),
     (159.3, 225.3, true),
   ]);
 }

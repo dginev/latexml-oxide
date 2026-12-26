@@ -435,7 +435,7 @@ fn multicols_of_one_panel_in_a_float_ends_no_row() {
   let graphic = |n: u32, name: &str| {
     format!(
       "<graphics graphic=\"example-image-{name}\" options=\"width=82.3125pt,keepaspectratio=true\" \
-       xml:id=\"S0.F4.g{n}\"/>"
+       panelwidth=\"0.359\" xml:id=\"S0.F4.g{n}\"/>"
     )
   };
   assert_element(
@@ -443,7 +443,7 @@ fn multicols_of_one_panel_in_a_float_ends_no_row() {
     "figure",
     &["xml:id=\"S0.F4\""],
     &format!(
-      "<figure inlist=\"lof\" xml:id=\"S0.F4\">{}{start}<p xml:id=\"S0.F4.1\"><text font=\"bold\" \
+      "<figure inlist=\"lof\" panelcolumn=\"22.95\" panelline=\"1\" xml:id=\"S0.F4\">{}{start}<p xml:id=\"S0.F4.1\"><text font=\"bold\" \
        xml:id=\"S0.F4.1.1\">PCA</text> <break/>{}<break/><text font=\"bold\" xml:id=\"S0.F4.1.2\">SCA</text> <break/>{}\
        </p>{end}{}</figure>",
       figure_tags(4),

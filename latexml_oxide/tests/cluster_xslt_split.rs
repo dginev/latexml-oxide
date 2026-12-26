@@ -3185,7 +3185,7 @@ mod picture_svg_on_the_live_dom {
         box60 = box60
       ),
       format!(
-        r#"{zero_block}<br class="ltx_break ltx_centering"><svg class="ltx_centering" {alone}"#
+        r#"{zero_block}<br class="ltx_break ltx_centering"><svg class="ltx_picture ltx_centering" {alone}"#
       ),
       format!(
         r#"{zero_block}<br class="ltx_break ltx_break"><p class="ltx_p ltx_align_center">x<svg {alone}</p>"#
@@ -3251,6 +3251,8 @@ mod picture_svg_on_the_live_dom {
     let shared = alone(
       r#"style="--ltx-panel-width:0.116;font-size:10pt;--svg-text-size:10pt" class="ltx_picture ltx_centering" "#,
     );
+    // (a float's own drawing has the class, whether its line is known or not: FIGURE_MODEL.md section 3.3)
+    let drawn = ca.replace("ltx_centering", "ltx_picture ltx_centering");
     let cz = svg(
       r#"style="font-size:10pt;--svg-text-size:10pt;margin-top:-1.00px;" class="ltx_centering" "#,
       "1.00",
@@ -3266,7 +3268,7 @@ mod picture_svg_on_the_live_dom {
       format!(r#"</div><div class="ltx_logical-block"><div id="p2" class="ltx_para">{ca}{ca}</div></div>"#),
       format!(r#"<div class="ltx_logical-block"><div id="p3" class="ltx_para">{cz}{ca}</div></div>"#),
       format!(
-        r#"<figure id="S0.F1" class="ltx_figure"><div class="ltx_block ltx_minipage ltx_align_center ltx_align_middle" style="--ltx-box-width:138.0pt;">{cz}<div class="ltx_break"></div>{ca}</div></figure>"#
+        r#"<figure id="S0.F1" class="ltx_figure"><div class="ltx_block ltx_minipage ltx_align_center ltx_align_middle" style="--ltx-box-width:138.0pt;">{cz}<div class="ltx_break"></div>{drawn}</div></figure>"#
       ),
       format!(
         r#"<figure id="S0.F2" class="ltx_figure ltx_panels_gallery" style="--ltx-panel-cols:2;--ltx-panel-line:1;--ltx-panel-column:34.5;--ltx-panel-fill:0.8;"><div class="ltx_flex_figure"><div class="ltx_flex_cell ltx_flex_size_2" style="--ltx-panel-width:0.4;">{mini}{shared}<div class="ltx_break"></div>{shared}</div></div><div class="ltx_flex_cell ltx_flex_size_2" style="--ltx-panel-width:0.4;">{mini}{shared}<div class="ltx_break"></div>{shared}</div></div></div></figure>"#

@@ -25978,8 +25978,11 @@ never changed (`ScaledBox`, `fold_scaled_box`). A box of one thing gives it its 
 the markup of an unscaled panel. A `\resizebox`'s stated width is its one thing's, so a drawing with text
 folds there too; where its content does not fold, the box states that share and keeps its transform. Two scales keep the
 transform: an svg with a `viewBox` keeps its aspect. The scaled boxes of a float fold all or none (`scaled_boxes_fold`):
-a stylesheet that drops a panel's transform would show the unfolded ones unscaled beside the others. Perl writes the
-transform.
+a stylesheet that drops a panel's transform would show the unfolded ones unscaled beside the others. Beside glue (the
+spaces inside the braces) images at their natural size fold on any page (1406.3206), others on TeX's alone, and on another
+page none does whose glue, kern, `trim` or `viewport` reads a length of the page, itself, through a register or in a saved box
+(`content_read_page_length`; pdflatex on A5 paper: 0.2279 of the line for `\hspace{.2\textwidth}`, our page's 0.225). Perl writes
+the transform.
 
 A picture or a scaled box states a share only from lengths the state holds to be TeX's: it counts the reads that are
 not (`note_inexact_length_read`), and one during which the count moved states nothing. Counted: em and ex where the
@@ -26002,16 +26005,16 @@ math, bare or in an inline wrapper (`\textbf{(a)} \includegraphics…`, `$\alpha
 \emph{\includegraphics…}`), states none and is not counted, nor does it make its float sized (rule 11: inline, batch
 3c's em size). A float of text, tabulars or rules alone, or whose only graphics are inline, is not sized and keeps
 today's rules (#887's row widths, §3.3); a margin float and a `{0pt}` wrap float state no fraction. Neither is counted.
-`panelfill` follows: the fullest row's sum of its exact `panelwidth`s, none where one is withheld. Not yet: a graphic
+`panelfill` follows: the fullest row's sum of its exact `panelwidth`s; a row whose panels state none (words, a box a
+`\resizebox` left empty: 1902.05392) counts for nothing, one that mixes both withholds it (`rows_fill`). Not yet: a graphic
 the arrangement split from the words of its paragraph is a panel of its own and states its width (batch 3c); a
 `tabular` of panels' cells state none, its float no line (their widths are no relative chain the evaluator reads).
 
 **Retired** (R9, R10): `panelrows` (the lone inner float's re-entry guard now reads `panelcols`) and `panelspan`, from
 the engine, the schema (`LaTeXML-common.rnc` `Panel.attributes`, `PanelGrid.attributes`, its `.rng` and the runtime
 `LaTeXML.model`, edited to match: 154 elements lose `panelspan`, the 3 floats lose `panelrows`) and the XSLT
-(`--ltx-panel-rows`, `--ltx-panel-span`). LaTeXML.css reads `panelline` and
-`panelwidth` for an image set directly in an outermost, not wrapped float that states its column, above 40rem (SOLEFIG;
-the rest is batch CSS).
+(`--ltx-panel-rows`, `--ltx-panel-span`). LaTeXML.css draws a float that states its line from these numbers
+(FIGURE_MODEL.md §5, batch FIGSWITCH).
 **Perl behavior**: no grid markup at all (#887).
 **Guards** `perfect_kernel_batchd4fracrel::*` (repros `captions-floats/panel_width_*`: the exact things, the withheld
 and counted ones, a declared page with a `\psfig` row, what a transform sets, a graphic beside words),

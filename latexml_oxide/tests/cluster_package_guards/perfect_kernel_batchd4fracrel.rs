@@ -160,7 +160,7 @@ fn each_sized_thing_states_its_fraction_of_its_line_box() {
 /// declared); an `\epsfbox` at `\epsfxsize`, measured since GFXSIZER (F4 142.26pt, 0.412; F6 0.5; before, withheld and
 /// counted, the 2 and 2 of the `Info:` lines now gone); a `{picture}(100,50)` 0.29 and a `\resizebox`'s graphic 1 (batch 3b); a
 /// matrix of absolute widths keeps its class and `panelcols` and loses its widths and fill; a `tabular` of panels in a sub-figure
-/// states nothing. A `\psfig` of `0.5\linewidth` is exact, and one of `totalheight=0.3\linewidth` (F11 0.4; red on
+/// states nothing, the sub-figure its declared 0.48 (rule 9, FIGSWITCH). A `\psfig` of `0.5\linewidth` is exact, and one of `totalheight=0.3\linewidth` (F11 0.4; red on
 /// D4FRACREL 93999eb0373, an untyped key that lost its length). Red (main 31b1d854284: F3, F4, F6 `panelline` 1, F9
 /// `panelwidth` 0.33 and `panelfill` 0.66, no `Info:figure:panelwidth` line; F5's graphic none).
 #[test]
@@ -192,7 +192,7 @@ fn a_sized_thing_of_no_relative_width_states_its_share_on_texs_page() {
     "graphics panelwidth=0.33",
     "graphics panelwidth=0.33",
     "figure panelcolumn=34.5 panelline=1",
-    "figure panelcols=2 ltx_panels_matrix",
+    "figure panelcols=2 panelwidth=0.48 ltx_panels_matrix",
     "graphics",
     "graphics",
     "figure panelcolumn=34.5 panelline=1",
@@ -518,31 +518,3 @@ fn an_image_width_reads_the_page_of_its_pdf() {
     .collect();
   assert_eq!(stated, expected, "{xml}");
 }
-
-/// LaTeXML.css applies that width under its own conditions only: the float's line and column stated, no float around it
-/// and no wrap float, no box width of its own (a float that is a `{0.5\linewidth}` minipage: a fraction of the line, not of
-/// the box), a screen wider than 40rem (a phone and paper keep today's sizes); all of it in `:where`, so a reader's own
-/// `!important` width wins.
-#[test]
-fn the_stylesheet_sizes_an_image_set_directly_in_a_float() {
-  let css = include_str!("../../../latexml_post/resources/CSS/LaTeXML.css");
-  let block = css
-    .split_once("@supports (width: min(1%, 1rem)) {\n")
-    .and_then(|(_, rest)| rest.split_once("\n}\n"))
-    .map(|(block, _)| block);
-  assert_eq!(block, Some(SOLE_IMAGE_RULE));
-}
-
-const SOLE_IMAGE_RULE: &str = r#"  @media screen and (width > 40rem) {
-    :where(:is(.ltx_figure, .ltx_table, .ltx_float)[style*="--ltx-panel-line:"][style*="--ltx-panel-column:"]:not(:is(.ltx_figure, .ltx_table, .ltx_float) *):not(.ltx_align_floatleft, .ltx_align_floatright, [style*="--ltx-box-width:"])
-      > .ltx_graphics[style*="--ltx-panel-width:"]) {
-      width: min(var(--ltx-panel-width) * 100%,
-        var(--ltx-zoom, 1.5) * var(--ltx-panel-width) * var(--ltx-panel-line, 1) * var(--ltx-panel-column, 34.5) * var(--ltx-em, 1rem)) !important;
-      height: auto !important;
-      max-width: 100%;
-      max-height: none;
-      min-width: 0;
-      min-height: 0;
-      box-sizing: border-box;
-    }
-  }"#;

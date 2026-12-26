@@ -1,0 +1,36 @@
+% mechanism: whether an image stands in running text (FIGURE_MODEL.md rule 11) is asked of its line, not its paragraph
+% witness: 2001.11031 S5.F6, 2006.06676 S4.F10 (images of one width drawn at two scales); 2604.02144 S3.F3 (F3);
+%          2203.16889 A2.F14, 2509.09061 S3.F12 (F4)
+% oracle:  pdflatex 0 errors: the images of F1 are of one width, and of F3; F2's stands beside its words
+% engines: rust 83c0bbdb1 = in F1 the first alone states its share, in F3 none, F4 right
+% expect:  F1 three of .43, F3 three of 1 (no word stands beside an image as wide as the line), F4 two of .3 (a phantom
+%          is no word); F2, beside words on its own line, states none
+% status:  RED (83c0bbdb1) -> GREEN (FIGSWITCH round 2)
+% requires: example-image-a.png
+% row:     errors 0
+% row:     warnings 0
+% row:     count 3 `panelwidth="0.43"`
+% row:     count 3 `panelwidth="1"`
+% row:     count 2 `panelwidth="0.3"`
+% row:     lacks `panelwidth="0.2"`
+\documentclass{article}
+\usepackage{graphicx}
+\newcommand\I[1]{\includegraphics[width=#1\textwidth]{example-image-a.png}}
+\begin{document}
+\begin{figure}\centering
+\I{.43}
+
+With the information:\\
+\I{.43}\\
+Without it:\\
+\I{.43}\caption{Three images of one width.}\end{figure}
+\begin{figure}\centering A word \I{.2}\\ and one below.\caption{Beside words.}\end{figure}
+\begin{figure}\centering
+{\tiny One} \\
+\I{1}
+{\tiny Two} \\
+\I{1}
+{\tiny Three} \\
+\I{1}\caption{Images as wide as the line.}\end{figure}
+\begin{figure}\phantom{.}\hfill\I{.3}\hfill\I{.3}\hfill\phantom{.}\caption{Between phantoms.}\end{figure}
+\end{document}

@@ -15,7 +15,8 @@ fn has_class(node: &roxmltree::Node, class: &str) -> bool {
 
 /// The row owners of `xml` that break the model: an element of two or more panels (`ltx_figure_panel`) has `panelcols`,
 /// no fewer than its fullest row holds unless its rows are one matrix; `panelfill` is there exactly where its line
-/// (`panelline`) is and every panel states its `panelwidth`, and is then the fullest row's sum.
+/// (`panelline`) is and every panel of each row that states a `panelwidth` states its own, and is then the fullest such
+/// row's sum (FIGSWITCH: a row of words or a table withholds none).
 pub(crate) fn row_owner_misses(xml: &str) -> Vec<String> {
   let Ok(doc) = roxmltree::Document::parse(xml) else {
     return Vec::new();
@@ -51,8 +52,10 @@ pub(crate) fn row_owner_misses(xml: &str) -> Vec<String> {
     }
     let fill = rows
       .iter()
+      .filter(|row| row.iter().any(Option::is_some))
       .map(|row| row.iter().copied().sum::<Option<f64>>())
       .collect::<Option<Vec<f64>>>()
+      .filter(|sums| !sums.is_empty())
       .map(|sums| sums.into_iter().fold(0.0, f64::max));
     let stated = owner
       .attribute("panelfill")
@@ -61,10 +64,10 @@ pub(crate) fn row_owner_misses(xml: &str) -> Vec<String> {
       (Some(sum), Some(fill)) if (sum - fill).abs() > 0.002 => {
         miss(format!("its fullest row adds up to {sum:.3}"))
       },
-      (None, Some(_)) => miss("a panel states no width".to_string()),
-      (Some(sum), None) if owner.has_attribute("panelline") => {
-        miss(format!("every panel states its width, {sum:.3} in all"))
-      },
+      (None, Some(_)) => miss("a panel of a sized row states no width".to_string()),
+      (Some(sum), None) if owner.has_attribute("panelline") => miss(format!(
+        "its sized rows state their widths, {sum:.3} at most"
+      )),
       _ => {},
     }
   }

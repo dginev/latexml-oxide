@@ -1,0 +1,33 @@
+% witness: REV_FIGSWITCH_2026-12-25 finding S2 (batch FIGSWITCH); 1406.3206 S2.F2 is the shape that folds
+% oracle:  pdflatex 0 errors, an image's \wd over the line: F1 0.2279, F2 0.2279, F3 0.2379, F4 0.2336, F5 0.2279, F6 0.2606,
+%          F7 0.3889 (the second image) | F8 0.2286, F9 0.2154
+% engines: rust 956a2bdde = F1 to F5 0.225, 0.225, 0.236, 0.229, 0.225, F6 and F7 0.249; MAIN1614 = a transform round each
+% expect:  glue, a kern, a trim or a viewport of the page's length (or a trim that is not read) keeps the transform: the page is
+%          not TeX's; an absolute length and one of the box's own `\hsize` are TeX's, and fold
+% status:  RED (956a2bdde) -> GREEN (FIGSWITCH round 1)
+% preload: ar5iv.sty
+% requires: geometry.sty example-image-a.pdf example-image-b.pdf
+% row:     errors 0
+% row:     warnings 0
+% row:     count 7 `xscale=`
+% row:     count 2 `panelwidth="0.229"`
+% row:     count 2 `panelwidth="0.215"`
+\documentclass{article}
+\usepackage[a5paper]{geometry}
+\usepackage{graphicx}
+\newlength\mylen\setlength\mylen{.2\textwidth}\newsavebox\sbx
+\newcommand\A[1][]{\includegraphics[#1]{example-image-a}}\newcommand\B{\includegraphics{example-image-b}}
+\newcommand\W[2]{\begin{figure}\resizebox{.5\textwidth}{!}{#1}\caption{#2}\end{figure}%
+  \setbox0\hbox{#1}\setbox2\hbox{\B}\typeout{SHARE \the\dimexpr.5\wd2*\linewidth/\wd0\relax\space of \the\linewidth: #2}}
+\begin{document}
+\W{ \A\hspace{.2\textwidth}\B }{Glue.}
+\W{ \A\hspace{\mylen}\B }{A register.}
+\W{ \A\kern.1\hsize\B }{A kern.}
+\W{ \A\hspace{.1\textheight}\B }{A height.}
+\sbox\sbx{ \A\hspace{.2\textwidth}\B }
+\W{\usebox\sbx}{A saved box.}
+\W{ \A[trim=0 0 {.1\textwidth} 0,clip]\B }{A trim.}
+\W{ \A[viewport=0 0 {.3\textwidth} 100,clip]\B }{A viewport.}
+\W{ \A\hspace{2cm}\B }{An absolute length.}
+\W{ \A{\hsize=100pt\kern\hsize}\B }{Its own hsize.}
+\end{document}
