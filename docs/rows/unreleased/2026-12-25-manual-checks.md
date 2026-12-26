@@ -45,6 +45,9 @@ v0.8.2:
   - QUANTUMTOCLESS — [binding] `quantumarticle.cls`:751 defines `\tocless`, our binding does not (1 Error, 9 papers); 1
   - EPTCSTWOLINES — [frontmatter] EPTCS names on two lines before one `\institute` (`A, B,\\ C, D \institute{X}`, 2105.06332 = ar5iv
     350): only the last line's authors get the affiliation. A line ending in a comma goes on (`read_cell`, eptcs_cls.rs); 1
+  - FAMILYMETRICS — [sizing] text in a family other than Computer Modern is measured with Computer Modern's widths: under acmart
+    (Libertine) "Piedras Rojas" is 60.7pt for TeX's 54.5, `$\frac{d}{6\cdot1}+\frac{1-d}{6}$` 41.8 for 37.6, so a drawing's
+    labels run past a frame of fixed width (2003.02320 Fig. 25). TeX reads the family's `.fd` and its TFM; 3
   - VMRESERVE — [engine] mimalloc reserves address space in steps of 1 to 2 GB that depend on the threads' timing: 2.3 to
     6.2 GB for the same 520 MB in use (0907.1044), so a run under `ulimit -v` can end in a false `Fatal:oom`. Set the
     arena reserve when the program starts; `MIMALLOC_ARENA_RESERVE=262144` keeps it at 3.2 to 3.7 GB; 1
@@ -72,6 +75,8 @@ LONG_TAIL:
     bodies of amsmath's displays, read with live catcodes.
   - NATHBIND: 2511.15558 ends in its Fatal because our array cells ignore a redefined `\@arrayclassz`.
   - CREFFLOATLABEL: a `\label` under another name behind `\caption`; the next token is then read as the literal `\label`.
+  - AMSMATCOLSEP: `smallmatrix` and `aligned` too (10pt after each pair, and the space before `&=`): 2003.02320 Fig. 4's
+    labels leave their boxes. In drawings of 1 of 3,000 papers.
   - FMFIELDEND: built and reviewed twice (local branch `fmfieldend-saved`, reviews `REV_FMFIELDEND*_2026-12-25.md`). Two author
     macros without arguments (2609.00045, 2609.25743, 1510.03162), names printed from a stored list (2311.11386) and a link
     after an icon (2604.18394) got worse. Keep `field_cover_of`; store a call's expansion after `inherit_field_prov`.
