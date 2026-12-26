@@ -814,7 +814,7 @@ pub fn smash_properties(
 }
 
 /// The height and depth of TeX's box: `bx`'s own, but where a piece on its line states others (`tex_height`,
-/// `tex_depth`: a `\smash`, a picture's `\raisebox`), the largest over the line's pieces. A box is followed inside only
+/// `tex_depth`: a `\smash`), the largest over the line's pieces. A box is followed inside only
 /// where it is exactly as high and deep as what it holds (a group, `\mbox`, a formula), so never into stacked lines.
 pub fn tex_height_and_depth(bx: &Digested) -> Result<(Dimension, Dimension)> {
   let (_, h, d, ..) = bx.clone().get_size(None)?;

@@ -15,7 +15,7 @@ use latexml_core::{
 use latexml_post::{
   document::{PostDocument, PostDocumentOptions},
   object_db::ObjectDB,
-  processor::Processor,
+  processor::{PostError, Processor},
 };
 
 pub(crate) mod site;
@@ -698,7 +698,7 @@ fn try_streaming_front(
       (false, false)
     };
     for d in processed {
-      if root_unnamed && let Err(e) = std::fs::write(&page.path, d.to_xml_string()) {
+      if root_unnamed && let Err(e) = write_whole(&page.path, &d) {
         post_fatal("post", &format!("cannot refresh a disk-staged page: {e}"));
         telemetry::phase_exit();
         return Err(());
@@ -1320,7 +1320,7 @@ fn run_post_processing_inner(
     let mut spilled_pages = Vec::with_capacity(docs.len());
     for (i, d) in docs.drain(..).enumerate() {
       let path = page_spill.path().join(format!("page-{i:07}.xml"));
-      if !keep_resident && let Err(e) = std::fs::write(&path, d.to_xml_string()) {
+      if !keep_resident && let Err(e) = write_whole(&path, &d) {
         post_fatal("post", &format!("cannot stage page {i} to disk: {e}"));
         return String::new();
       }
@@ -1615,7 +1615,9 @@ fn run_post_processing_inner(
         post_fatal(label, &format!("{label} returned no page"));
         return Err(());
       };
-      let xml = d.to_xml_string();
+      let xml = d.to_whole_xml_string().map_err(|e| {
+        post_fatal("post", &format!("cannot re-stage a page: {e}"));
+      })?;
       drop(d);
       if resident {
         // A changed page is re-parsed, in memory: the processors' edits reach
@@ -2049,7 +2051,17 @@ fn render_page(
   let mut outputs = Vec::with_capacity(rendered.len());
   for doc in rendered {
     let dest = doc.get_destination().map(String::from);
-    let output = latexml_post::extract::serialize_whatsout(&doc, ctx.whatsout);
+    let output = match latexml_post::extract::serialize_whatsout(&doc, ctx.whatsout) {
+      Ok(output) => output,
+      Err(e) => {
+        emit_fatal(
+          "post",
+          "write",
+          &format!("A page could not be written whole: {e}"),
+        );
+        return Err(PageFailure::Fatal);
+      },
+    };
     let output = if ctx.is_html_out {
       finalize_html5(output)
     } else {
@@ -2099,6 +2111,11 @@ fn serial_stop_hook(pages_rendered: usize) -> latexml_core::common::error::Resul
     latexml_core::fatal!(Timeout, Convert, "Conversion timed out!");
   }
   Ok(())
+}
+
+/// Spill a page to disk, whole or not at all: what is read back from a file cut short would pass for the page.
+fn write_whole(path: &std::path::Path, page: &PostDocument) -> Result<(), PostError> {
+  Ok(std::fs::write(path, page.to_whole_xml_string()?)?)
 }
 
 /// Why a page did not render, which stops post-processing with no output, as a die in Perl's ProcessChain does

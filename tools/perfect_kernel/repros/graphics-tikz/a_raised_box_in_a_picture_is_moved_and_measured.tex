@@ -1,0 +1,26 @@
+% mechanism: `\raisebox` in a `{picture}`: latex.ltx:16373-16395 moves its box, the raise part of its height and depth
+% witness: 2201.09640 (a sign in a half circle, composed in `\mathpalette`)
+% oracle:  pdflatex 0 `!`: A stands 6pt above the line, B half its height below it, the sign's axis at the circle's centre;
+%          `\raisebox{6pt}{A}` is 12.83331pt high, in a picture too; with `[20pt][3pt]` 20pt and 3pt, with `[0pt][0pt]` 0pt
+% engines: rust 0.8.0 0 E: A and B on the line, the sign in a box of 1pt; `\the\ht1` 6.83331pt
+% expect:  each group shifted by its raise (6pt = 8.3px, -3.42pt = -4.73px) and stating its text's size
+% status:  was RED
+% row: errors 0
+% row: has `<g innerdepth="0.0pt" innerheight="6.8pt" innerwidth="7.5pt" transform="translate(0,8.3)"> <text>A</text>`
+% row: has `transform="translate(0,-4.73)"> <text>B</text>`
+% row: has `<g class="makebox" innerdepth="0.0pt" innerheight="8.8pt" innerwidth="7.8pt" transform="translate(-5.38,-6.11)"> <g innerdepth="0.8pt" innerheight="5.8pt" innerwidth="7.8pt" transform="translate(0,4.15)">`
+% row: has `height 12.83331pt`
+% row: has `stated 20.0pt+3.0pt, none 0.0pt+0.0pt`
+\documentclass{article}
+\setlength{\unitlength}{20pt}
+\begin{document}
+P\begin{picture}(1,1)\put(0,0){\raisebox{6pt}{A}}\end{picture}Q
+
+\begin{picture}(1,1)\put(0,0){\raisebox{-.5\height}{B}}\end{picture}
+
+\begin{picture}(1,1)\put(0.5,0.5){\makebox(0,0){\raisebox{3pt}{$+$}}}\put(0.5,0.5){\circle{1}}\end{picture}
+
+\setbox0\hbox{\begin{picture}(1,1)\global\setbox1\hbox{\raisebox{6pt}{A}}%
+\global\setbox2\hbox{\raisebox{6pt}[20pt][3pt]{Ag}}\global\setbox3\hbox{\raisebox{-6pt}[0pt][0pt]{Ag}}\end{picture}}height
+\the\ht1, stated \the\ht2+\the\dp2, none \the\ht3+\the\dp3
+\end{document}

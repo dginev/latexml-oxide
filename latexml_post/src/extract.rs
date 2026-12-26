@@ -31,7 +31,10 @@
 use latexml_core::common::xml::name_is;
 use libxml::tree::Node;
 
-use crate::document::PostDocument;
+use crate::{
+  document::{PostDocument, whole_text},
+  processor::PostError,
+};
 
 /// Output extraction mode — port of Perl `LaTeXML::Util::Pack`'s
 /// `whatsout` option (Pack.pm L320-345). Selects which subtree of the
@@ -100,17 +103,17 @@ impl Whatsout {
 ///
 /// Wraps the two `get_*` helpers + libxml `node_to_string` so callers
 /// don't have to thread the inner [`libxml::tree::Document`] through.
-pub fn serialize_whatsout(doc: &PostDocument, mode: Whatsout) -> String {
-  match mode {
+pub fn serialize_whatsout(doc: &PostDocument, mode: Whatsout) -> Result<String, PostError> {
+  let node = match mode {
     // Archive ships the FULL document; the zip wrapping is a separate
     // output-stage concern (`pack::pack_archive`), not extraction.
-    Whatsout::Document | Whatsout::Archive => doc.to_xml_string(),
-    Whatsout::Fragment => get_embeddable(doc)
-      .map(|n| doc.get_document().node_to_string(&n))
-      .unwrap_or_else(|| doc.to_xml_string()),
-    Whatsout::Math => get_math(doc)
-      .map(|n| doc.get_document().node_to_string(&n))
-      .unwrap_or_else(|| doc.to_xml_string()),
+    Whatsout::Document | Whatsout::Archive => None,
+    Whatsout::Fragment => get_embeddable(doc),
+    Whatsout::Math => get_math(doc),
+  };
+  match node {
+    Some(node) => whole_text(doc.get_document().node_to_string(&node), Some(&node)),
+    None => doc.to_whole_xml_string(),
   }
 }
 
@@ -409,8 +412,8 @@ mod tests {
     // job, not extraction's.
     let xml = r#"<html><body><div class="ltx_document"><p>hi</p></div></body></html>"#;
     let d = doc(xml);
-    let archive = serialize_whatsout(&d, Whatsout::Archive);
-    let full = serialize_whatsout(&d, Whatsout::Document);
+    let archive = serialize_whatsout(&d, Whatsout::Archive).unwrap();
+    let full = serialize_whatsout(&d, Whatsout::Document).unwrap();
     assert_eq!(archive, full);
     assert!(archive.contains("<html>") && archive.contains("</html>"));
   }
@@ -419,7 +422,7 @@ mod tests {
   fn serialize_whatsout_document_matches_full_xml() {
     let xml = r#"<html><body><div class="ltx_document"><p>hi</p></div></body></html>"#;
     let d = doc(xml);
-    let full = serialize_whatsout(&d, Whatsout::Document);
+    let full = serialize_whatsout(&d, Whatsout::Document).unwrap();
     assert!(full.contains("<html>") && full.contains("</html>"));
   }
 
@@ -427,7 +430,7 @@ mod tests {
   fn serialize_whatsout_fragment_strips_html_wrapper() {
     let xml = r#"<html><body><div class="ltx_document"><p>hi</p></div></body></html>"#;
     let d = doc(xml);
-    let frag = serialize_whatsout(&d, Whatsout::Fragment);
+    let frag = serialize_whatsout(&d, Whatsout::Fragment).unwrap();
     // Fragment unwraps ltx_document and promotes the lone-text <p>
     // to <span class="text"> — the result should NOT carry the
     // <html>/<body> wrapper.
@@ -442,7 +445,7 @@ mod tests {
   fn serialize_whatsout_math_returns_math_subtree() {
     let xml = r#"<html><body><p>txt</p><math xmlns="http://www.w3.org/1998/Math/MathML"><mi>z</mi></math></body></html>"#;
     let d = doc(xml);
-    let m = serialize_whatsout(&d, Whatsout::Math);
+    let m = serialize_whatsout(&d, Whatsout::Math).unwrap();
     assert!(m.contains("<mi>z</mi>"));
     assert!(!m.contains("<html>"), "math contains html wrapper: {m}");
     assert!(

@@ -322,6 +322,19 @@ fn moved_sizer(whatsit: &Whatsit, sign: i64) -> Result<(Dimension, Dimension, Di
   }
 }
 
+/// The size of a `\raisebox{raise}[height][depth]{box}` (latex.ltx:16373-16395): the raised box's, but for the height
+/// and the depth it states. In a picture too (`\pic@raisebox`).
+pub fn raisebox_sizer(whatsit: &Whatsit) -> Result<(Dimension, Dimension, Dimension)> {
+  let stated = |n: usize| whatsit.get_arg(n).and_then(|arg| arg.get_dimension());
+  let raise = stated(1).map_or(0, |raise| raise.value_of());
+  let (width, height, depth) = raised_sizer(whatsit.get_arg(4), raise)?;
+  Ok((
+    width,
+    stated(2).unwrap_or(height),
+    stated(3).unwrap_or(depth),
+  ))
+}
+
 /// Perl `raisedSizer` (TeX_Kern.pool.ltxml:86-92): the size of `content` raised
 /// by `y` sp, its height and depth shifted and floored at 0 (tex.web §1076:
 /// `\raise` shifts the box; the enclosing list sees the moved extent).

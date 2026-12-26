@@ -89,7 +89,9 @@ use libxml::{
 use rustc_hash::{FxHashMap as HashMap, FxHashSet};
 
 use crate::{
-  document::{LTX_NSURI, SplitArm, SplitCond, collect_split_pages, is_ltx, parse_split_union},
+  document::{
+    LTX_NSURI, SplitArm, SplitCond, collect_split_pages, is_ltx, parse_split_union, whole_text,
+  },
   split::{PageKeys, PageNamer, SplitNaming},
 };
 
@@ -882,7 +884,7 @@ impl Splitter {
     let mut navs: Vec<Node> = Vec::new();
     collect_ltx_descendants(&root, "navigation", &mut navs);
     for nav in &mut navs {
-      let s = minidoc.node_to_string(nav);
+      let s = whole(minidoc, nav)?;
       nav.unlink_node();
       self.warn_if_late("an ltx:navigation");
       self.navs_xml.push(s);
@@ -897,7 +899,7 @@ impl Splitter {
     // content of the current level. Do NOT re-run the picture/PI probes —
     // the per-child descent already collected them; only the enclosing
     // TOC-suppression flag needs the shell.
-    let shell = minidoc.node_to_string(&root);
+    let shell = whole(minidoc, &root)?;
     self.flush_run();
     if probe_lists_toc(&shell) {
       self.top().has_lists_toc = true;
@@ -954,7 +956,7 @@ impl Splitter {
           run_toc.clear(); // ids of a suppressed run are discarded, as in the DOM path
         }
         if child.get_type() == Some(NodeType::ElementNode) {
-          let serialized = doc.node_to_string(&child);
+          let serialized = whole(doc, &child)?;
           if self.needs_dom_descent(&serialized) {
             self.descend_element(doc, &child, page_nodes, lang.clone(), bg.clone())?;
           } else {
@@ -1041,7 +1043,7 @@ impl Splitter {
     // preserves the original attribute order natively. Then amend the tag
     // with the inherited/class attributes and namespace re-declarations, and
     // splice the template trailer before the close tag.
-    let mut serialized = doc.node_to_string(page);
+    let mut serialized = whole(doc, page)?;
     let has_direct_date = page
       .get_child_elements()
       .iter()
@@ -1269,6 +1271,11 @@ fn assemble_spill(prolog: &str, tag: &str, qname: &str, content: &str, tail: &st
   }
   out.push_str(tail);
   out
+}
+
+/// The text of `node`, whole ([`whole_text`]).
+fn whole(doc: &Document, node: &Node) -> Result<String, String> {
+  whole_text(doc.node_to_string(node), Some(node)).map_err(|error| error.to_string())
 }
 
 /// libxml-compatible attribute-value escaping (`xmlAttrSerializeTxtContent`).

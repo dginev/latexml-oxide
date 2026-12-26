@@ -48,9 +48,4 @@ LoadDefinitions!({
     "\\correspondence{}",
     "\\lx@add@pubnote[role=correspondence,name={Correspondence:~}]{#1}"
   );
-  // `\date` is the copy's "Date:" line (:158), the document's date.
-  DefMacro!(
-    "\\date{}",
-    "\\gdef\\@date{#1}\\lx@add@date[role=creation,name={Date:}]{#1}"
-  );
 });

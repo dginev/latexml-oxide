@@ -1,0 +1,41 @@
+% mechanism: `\dochead`, the line ecrc.sty prints above the title, with the paper's own copy of the package
+% witness: 1704.05362, 2001.11110, 2002.05395; 1601.00466, 1403.7289, 1207.6920 (an empty one)
+% oracle:  pdflatex 0 `!`, 1 page: "Conference on Collisions / (Quark Matter 2019) / T / A. Able / Univ A"
+% engines: rust 0.8.0 0 E, 1 W (unclaimed_store), the line lost
+% expect:  the last `\dochead`'s line kept, as without a copy
+% status:  was RED
+% row: errors 0
+% row: warnings 0
+% row: count 1 `role="type"`
+% row: has `role="type">Conference on Collisions`
+% row: lacks `an earlier line`
+\begin{filecontents}[overwrite]{ecrc.sty}
+\ProvidesPackage{ecrc}[2011/05/07 v1.2a stand-in]
+\let\@dochead\@gobble
+\def\dochead#1{\gdef\@dochead{\centering{\large#1}}}
+\long\def\MaketitleBox{%
+  \resetTitleCounters
+  \def\baselinestretch{1}%
+  {\@dochead\par}\vskip18pt
+  \begin{center}%
+    \def\baselinestretch{1}%
+    \Large\@title\par\vskip18pt
+    \normalsize\elsauthors\par\vskip10pt
+    \footnotesize\itshape\elsaddress\par\vskip36pt
+    \hrule\vskip12pt
+    \ifvoid\absbox\else\unvbox\absbox\par\vskip10pt\fi
+    \hrule\vskip12pt
+  \end{center}}
+\end{filecontents}
+\documentclass[3p]{elsarticle}
+\usepackage{ecrc}
+\dochead{an earlier line}
+\dochead{Conference on Collisions\\ (Quark Matter 2019)}
+\begin{document}
+\begin{frontmatter}
+\title{T}
+\author{A. Able}\address{Univ A}
+\begin{abstract}Abs.\end{abstract}
+\end{frontmatter}
+Body.
+\end{document}

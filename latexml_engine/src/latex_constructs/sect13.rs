@@ -1070,21 +1070,27 @@ pub(crate) fn load() -> Result<()> {
   // \pic@raisebox — simplified raisebox for picture mode. Its box is an `\hbox` (latex.ltx `\@argrsbox`), read in
   // text as `\raisebox`'s is: inside a formula in a `\put`, `\raisebox{.2ex}{\tiny $+$}` is a formula of its own, not
   // the end of the outer one (Perl reads it in the current mode, KNOWN_PERL_ERRORS #678; 0902.1321). Guard:
-  // `perfect_kernel_batch66y::picture_raisebox_reads_its_box_in_text`.
-  DefConstructor!("\\pic@raisebox{Dimension}[Dimension][Dimension]{}",
-    "<ltx:g y='#1'>#4</ltx:g>",
+  // `perfect_kernel_batch66y::picture_raisebox_reads_its_box_in_text`. Its raise is a shift and part of its size, as
+  // `\raisebox`'s; Perl's `y` moves no SVG group and states no inner size: the text is drawn 1pt wide (2201.09640).
+  DefConstructor!(
+    "\\pic@raisebox{TempboxaDimension}[TempboxaDimension][TempboxaDimension] \
+      HBoxArgContents:\\lx@box@text@end",
+    "<ltx:g transform='translate(0,#raise)' \
+      innerwidth='#innerwidth' innerheight='#innerheight' innerdepth='#innerdepth'>#4</ltx:g>",
     alias => "\\raisebox",
     mode => "restricted_horizontal", bounded => true,
-    // (`[h][d]`: the box's height and depth in TeX, latex.ltx:16378-16395, for `\pic@makebox@`)
     properties => sub[args] {
-      let mut stated = SymHashMap::default();
-      for (key, arg) in [("tex_height", &args[1]), ("tex_depth", &args[2])] {
-        if let Some(size) = arg.as_ref().and_then(|size| size.get_dimension()) {
+      let raise = args[0].as_ref().and_then(|raise| raise.get_dimension()).unwrap_or_default();
+      let mut stated = stored_map!("raise" => fmt_px(px_value(raise.value_of() as f64 / UNITY_F64)));
+      if let Some(content) = args[3].as_ref() {
+        let (width, height, depth, ..) = content.clone().get_size(None)?;
+        for (key, size) in [("innerwidth", width), ("innerheight", height), ("innerdepth", depth)] {
           stated.insert(key, Stored::Dimension(size));
         }
       }
       Ok(stated)
-    }
+    },
+    sizer => sub[whatsit] { crate::tex_kern::raisebox_sizer(whatsit) }
   );
 
   // Perl: latex_constructs.pool.ltxml line 4862

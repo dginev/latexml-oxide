@@ -80,16 +80,9 @@ LoadDefinitions!({
 
   // Class-specific labeled fields (kept per-class):
   def_macro_noop("\\metadatalist")?;
-  // \metadata[label]{value} — fairmeta's labels are simple words, so the label
-  // goes to the note `role` attribute. (The siblings whose labels can be
-  // arbitrary markup — selfevolagent/openmoss — render "label: value" as
-  // content instead; keep fairmeta's labels attribute-safe.)
-  DefMacro!(
-    "\\metadata[]{}",
-    "\\@add@frontmatter{ltx:note}[role=#1]{#2}"
-  );
-  // \date{text} (class: \metadata[Date]{...}; the \faCalendar icon is dropped).
-  DefMacro!("\\date{}", "\\@add@frontmatter{ltx:note}[role=date]{#1}");
+  // \metadata[label]{value} prints "label: value" under the abstract (fairmeta.cls:114); \date and \correspondence are
+  // its calls (:119-121).
+  DefMacro!("\\metadata[]{}", "\\lx@metadata@line{metadata}{#1}{#2}");
   // \nm{...} — no-op text wrapper (\newcommand{\nm}[1]{#1}).
   DefMacro!("\\nm{}", "#1");
 });

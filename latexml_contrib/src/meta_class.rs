@@ -17,10 +17,8 @@ use latexml_package::{package::authblk_sty::author_names_a_list, prelude::*};
 /// frontmatter. Call once from inside the class's `LoadDefinitions!` block.
 ///
 /// The per-class parts stay in each `*_cls.rs`: the (order-sensitive) dependency
-/// list, the colour palette, and the class-specific labeled field — `\metadata`
-/// vs `\checkdata`, and whether its label routes to a `role` attribute
-/// (attribute-safe labels, `fairmeta`) or to note content (arbitrary-markup
-/// labels, `selfevolagent`/`openmoss`).
+/// list, the colour palette, and the name of the labelled line, `\metadata` or
+/// `\checkdata` ([`install_metadata_lines`]).
 pub fn install_meta_class_frontmatter() -> Result<()> {
   // The class's `\author[mark]{name}` / `\affiliation[mark]{inst}` /
   // `\contribution[mark]{text}` link authors to institutions/notes by superscript
@@ -46,13 +44,29 @@ pub fn install_meta_class_frontmatter() -> Result<()> {
   // above reads, as it reads no conditional)
   DefMacro!("\\affiliation[]{}", sub[(mark, text)] { meta_contact("affiliation", mark, text) });
   DefMacro!("\\contribution[]{}", sub[(mark, text)] { meta_contact("contribution", mark, text) });
+  DefMacro!("\\abstract{}", "\\lx@add@abstract{#1}");
+  install_metadata_lines()?;
+  DefMacro!("\\beginappendix", "\\appendix");
+  Ok(())
+}
+
+/// The lines such a class prints under its abstract, each "label: value" (`\metadataformat`, fairmeta.cls:114;
+/// `\checkdataformat`, bytedance_seed.cls:144): a note with its label in bold in front, not in an attribute, since it is
+/// any markup (an icon, 2607.02921; an image, 2609.38288). `\email` links the address where it stands (2511.06346).
+pub fn install_metadata_lines() -> Result<()> {
+  DefMacro!(
+    "\\lx@metadata@line{}{}{}",
+    "\\@add@frontmatter{ltx:note}[role=#1]{{\\sffamily\\bfseries #2:} #3}"
+  );
   DefMacro!(
     "\\correspondence{}",
-    "\\@add@frontmatter{ltx:note}[role=correspondence]{#1}"
+    "\\lx@metadata@line{correspondence}{Correspondence}{#1}"
   );
-  DefMacro!("\\abstract{}", "\\lx@add@abstract{#1}");
+  DefMacro!(
+    "\\date{}",
+    "\\gdef\\@date{#1}\\lx@add@date[role=creation,name={Date:}]{#1}"
+  );
   DefMacro!("\\email{}", "\\href{mailto:#1}{\\texttt{#1}}");
-  DefMacro!("\\beginappendix", "\\appendix");
   Ok(())
 }
 
@@ -63,6 +77,8 @@ pub fn noop_meta_class_lists() -> Result<()> {
   def_macro_noop("\\authorlist")?;
   def_macro_noop("\\affiliationlist")?;
   def_macro_noop("\\contributionlist")?;
+  def_macro_noop("\\titlelist")?;
+  def_macro_noop("\\abstractlist")?;
   Ok(())
 }
 

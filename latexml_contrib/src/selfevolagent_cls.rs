@@ -52,9 +52,6 @@ LoadDefinitions!({
 
   // Class-specific labeled fields (kept per-class):
   def_macro_noop("\\metadatalist")?;
-  // \metadata[label]{value}: the label can be arbitrary markup (e.g. an
-  // \includegraphics-bearing "Github" chip), so it cannot go in a `role`
-  // attribute — render it as note CONTENT "label: value".
-  DefMacro!("\\metadata[]{}", "\\@add@frontmatter{ltx:note}{#1: #2}");
-  DefMacro!("\\date{}", "\\@add@frontmatter{ltx:note}[role=date]{#1}");
+  // \metadata[label]{value}: "label: value"; the label is any markup (an \includegraphics).
+  DefMacro!("\\metadata[]{}", "\\lx@metadata@line{metadata}{#1}{#2}");
 });

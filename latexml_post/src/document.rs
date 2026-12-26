@@ -23,7 +23,7 @@ use libxml::{
 use rustc_hash::{FxHashMap as HashMap, FxHashSet};
 use unicode_normalization::UnicodeNormalization;
 
-use crate::radix::radix_alpha;
+use crate::{processor::PostError, radix::radix_alpha};
 
 /// libxml2's `XML_ERR_NO_MEMORY` (`xmlParserErrors`).
 const XML_ERR_NO_MEMORY: i32 = 2;
@@ -972,6 +972,15 @@ impl PostDocument {
 
   /// Serialize the document to an XML string.
   pub fn to_xml_string(&self) -> String { self.document.to_string() }
+
+  /// [`Self::to_xml_string`], or an error where the text ends before the document does. libxml2 names a save that ran
+  /// out of memory only in results the crate does not read: 17 of 58 MB were once written as a page (1508.06294).
+  pub fn to_whole_xml_string(&self) -> Result<String, PostError> {
+    whole_text(
+      self.to_xml_string(),
+      self.document.get_root_element().as_ref(),
+    )
+  }
 
   /// Serialize a single node (and its subtree) to an XML string. Used to
   /// re-derive raw-string features (e.g. SVG-fragment extraction) from the DOM
@@ -2609,6 +2618,27 @@ pub fn element_children_iter(node: &Node) -> impl Iterator<Item = Node> + use<> 
     .filter(|c| c.get_type() == Some(NodeType::ElementNode))
 }
 
+/// `text`, the serialized `root`, or an error where it stops before the element `root` closes.
+pub(crate) fn whole_text(text: String, root: Option<&Node>) -> Result<String, PostError> {
+  let end = text.trim_end();
+  let closed = |root: &Node| {
+    let name = end
+      .strip_suffix('>')
+      .and_then(|end| Some(end.rsplit_once("</")?.1));
+    name.and_then(|name| name.rsplit(':').next()) == Some(root.get_name().as_str())
+      || end.ends_with("/>") && root.get_first_child().is_none()
+      || end.ends_with("-->")
+      || end.ends_with("?>")
+  };
+  if root.is_none_or(|root| root.get_type() != Some(NodeType::ElementNode) || closed(root)) {
+    return Ok(text);
+  }
+  Err(PostError::Xml(format!(
+    "the text ends after {} bytes, before its document does",
+    text.len()
+  )))
+}
+
 /// Escape a string for XML **text content or a double-quoted attribute value**.
 ///
 /// The one escaper for markup this crate still assembles as a string. It used to
@@ -3012,6 +3042,36 @@ mod tests {
     // Both should start with p1
     assert!(id1.starts_with("p1"));
     assert!(id2.starts_with("p1"));
+  }
+
+  /// Every whole text passes, whatever ends it, and none that stops inside the root.
+  #[test]
+  fn a_text_cut_short_is_no_document() {
+    for whole in [
+      "<html><p>a</p></html>",
+      "<m:math xmlns:m=\"urn:m\"><m:mi>a</m:mi></m:math>",
+      "<empty/>",
+      "<a><b/></a><!-- after -->",
+      "<a>t</a><?pi x?>",
+    ] {
+      let doc = PostDocument::new_from_string(whole, PostDocumentOptions::default()).unwrap();
+      let text = doc.to_whole_xml_string().expect(whole);
+      let root = doc.get_document().get_root_element();
+      if whole.ends_with("</html>") || whole.ends_with("</m:math>") {
+        let end = text.trim_end().len();
+        for cut in [0, end / 2, end - 7, end - 1] {
+          assert!(
+            whole_text(text[..cut].to_string(), root.as_ref()).is_err(),
+            "{}",
+            &text[..cut]
+          );
+        }
+      }
+    }
+    // (an empty document's fragment is a text: `--embed`)
+    let doc = PostDocument::new_from_string("<p>\n</p>", PostDocumentOptions::default()).unwrap();
+    let root = doc.get_document().get_root_element().unwrap();
+    assert!(whole_text("\n".to_string(), root.get_first_child().as_ref()).is_ok());
   }
 
   #[test]
