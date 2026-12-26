@@ -133,9 +133,9 @@ fn copy_read_raw_by_its_binding_is_not_read_again() {
 
 /// Extras of every declaration kind work (`\newif`, `\newcounter`, `\newtheorem`, `\newenvironment`, `\let`, an option
 /// of the copy's own `\DeclareOption`), and what the binding owns stays the binding's: the title and creator, the
-/// abstract, the section, the equation numbers — the copy's `\theequation` and its `\numberwithin{equation}{section}`
-/// (jheppub.sty:313-314, 2112.14648) hold for its own code only; the copy's `\LoadClass{article}` and `\ProcessOptions`
-/// are quiet. The
+/// abstract, the section. The equation numbers, which svjour3's binding leaves to article, are the copy's, by its
+/// `\numberwithin{equation}{section}` (jheppub.sty:313-314, 2112.14648), as pdflatex prints them; the copy's
+/// `\LoadClass{article}` and `\ProcessOptions` are quiet. The
 /// copy's `\maketitle` is refused by the lock without being kept for a replay (no "COPY TITLE PAGE").
 #[test]
 fn copy_declarations_provide_extras_only() {
@@ -168,7 +168,7 @@ fn copy_declarations_provide_extras_only() {
     &["xml:id=\"S1.p1.1\""],
     "<p xml:id=\"S1.p1.1\">See <ref labelref=\"LABEL:e\"/>. YES 7 yes</p>",
   );
-  for (id, number) in [("S1.E1", "1"), ("S2.E2", "2")] {
+  for (id, number) in [("S1.E1", "1.1"), ("S2.E1", "2.1")] {
     let equation =
       latexml::util::test::xml_element(&xml, "equation", &[&format!("xml:id=\"{id}\"")])
         .unwrap_or_else(|| panic!("no equation {id}: {xml}"));

@@ -1,0 +1,23 @@
+% mechanism: a list's labels are the binding's when a class copy is read over it (user ruling 2026-10-21), so the number
+%   that stands in them is too: \theenumi without \labelenumi printed "(i)." (OXIDIZED_DESIGN_DIVERGENCES #731)
+% witness: 1706.04363, 1504.02548 (mn2e.cls:801-802), 1906.05996 (egpubl.cls:532)
+% oracle: pdflatex 0 errors: "(i) one", "(ii) two", "a. inner"; the binding's stand, by the ruling (row COPYLISTLABELS)
+% engines: pdflatex
+% expect: green
+% row: errors 0
+% row: has `<tag>1.</tag>`
+% row: has `<tag>2.</tag>`
+% row: has `<tag>(a)</tag>`
+% row: count 3 `<item `
+\begin{filecontents*}[overwrite]{WileyMSP-template.cls}
+\ProvidesClass{WileyMSP-template}
+\LoadClass{article}
+\def\labelenumi{\theenumi}
+\def\theenumi{(\roman{enumi})}
+\def\labelenumii{\theenumii}
+\def\theenumii{\alph{enumii}.}
+\end{filecontents*}
+\documentclass{WileyMSP-template}
+\begin{document}
+\begin{enumerate}\item one \item two \begin{enumerate}\item inner\end{enumerate}\end{enumerate}
+\end{document}

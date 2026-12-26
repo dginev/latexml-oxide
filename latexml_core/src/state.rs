@@ -542,6 +542,8 @@ pub struct CopyProvidesRecord {
   /// The meaning each declined name took back when the copy's frame ended ([`leave_copy_provides_frame`]): the one its
   /// overlay stands beside, while still in force ([`copy_kept_meaning`]).
   pub restored:      rustc_hash::FxHashMap<SymStr, Stored>,
+  /// The names the copy's code gave the document: assigned, and not declined ([`copy_own_definition`]).
+  pub given:         rustc_hash::FxHashSet<SymStr>,
   pub deferred:      rustc_hash::FxHashSet<SymStr>,
   /// The copy's own `\maketitle`/`\@maketitle` bodies, refused or overlaid as they may be
   /// ([`copy_provides_title_pages`]).
@@ -2452,8 +2454,8 @@ pub fn note_copy_provides_assignment(token: &Token) {
   if state!().copy_provides_frames[at].assigned.contains(&key) {
     return;
   }
-  // (a counter's representation and reset list are owned only when the stand-in binding's own load assigned them:
-  // `counter_part`)
+  // (a counter's representation and reset list are owned only when the stand-in binding's own load, not the base class
+  // it loads, assigned them: `counter_part`, `binding_owns_of_counter`)
   // (an environment's names are provided or declined together: once the copy's code redefined one the binding owns —
   // its `\begin{X}`, kept aside — the others it defines next are kept too, though the name it redefined now carries
   // the copy's meaning; cimart.cls:295-315's `\newtheorem{theorem}[definition]` under OmniBus's `{theorem}` left the
@@ -2469,9 +2471,12 @@ pub fn note_copy_provides_assignment(token: &Token) {
   let owned = if copy_keeps_environment_name(token, at) {
     note_copy_environment_opener(token, at);
     false
-  } else if token.with_cs_name(counter_part).is_some() {
-    state!().stand_in_meanings.contains(&key)
-  } else if unowned_text_default(token) || base_class_name_made_relax(token) {
+  } else if let Some(ctr) = token.with_cs_name(counter_part) {
+    binding_owns_of_counter(token, &ctr)
+  } else if unowned_text_default(token)
+    || base_class_name_made_relax(token)
+    || token.with_cs_name(is_expl3_variable)
+  {
     false
   } else {
     // (not by its macro partner alone: plain's `\endgroup` does not make a copy's `\group` LaTeXML's)
@@ -2649,8 +2654,8 @@ fn meaning_reaches(meaning: &Stored, key: SymStr) -> bool {
 const MEANING_REACH_LIMIT: usize = 256;
 
 /// Does a stand-in's copy, read now ([`note_copy_provides_assignment`]), (re)declare or renumber the counter `ctr` the
-/// stand-in binding's own load declared or numbered (its `\c@<ctr>` assigned while the binding loaded,
-/// `State::stand_in_meanings`, or the `\the<ctr>` of a counter that exists: `\newcounter`, `\numberwithin`,
+/// stand-in binding's own load declared or numbered (its `\c@<ctr>` assigned by it, not by the base class it loads:
+/// `binding_owns_of_counter`, or the `\the<ctr>` of a counter that exists: `\newcounter`, `\numberwithin`,
 /// `\@addtoreset`, `\counterwithin`)? Then the counter keeps the binding's numbering: its reset list is the binding's, as
 /// its `\the<ctr>` is. Any other counter is the copy's, declared for real (`new_counter` suspends the copy's
 /// provides-mode for it): the kernel's `equation` with the pool's article `\theequation` — as article.cls's defaults
@@ -2665,11 +2670,11 @@ pub fn copy_provides_keeps_counter(ctr: &str) -> bool {
     return false;
   }
   let counter = T_CS!(s!("\\c@{ctr}"));
-  let numbered = |token: &Token| state!().stand_in_meanings.contains(&meaning_key(token));
   // (a `\the<ctr>` numbers a counter that exists — the kernel's `equation` — not one it only stands for: OmniBus's
   // `\thechapter` autoload stub with no `\c@chapter`)
   let exists = lookup_meaning(&counter).is_some_and(|meaning| !matches!(meaning, Stored::None));
-  if !numbered(&counter) && !(exists && numbered(&T_CS!(s!("\\the{ctr}")))) {
+  let owned = |token: &Token| binding_owns_of_counter(token, ctr);
+  if !owned(&counter) && !(exists && owned(&T_CS!(s!("\\the{ctr}")))) {
     return false;
   }
   let key = meaning_key(&counter);
@@ -2687,6 +2692,10 @@ pub fn copy_provides_keeps_counter(ctr: &str) -> bool {
   }
   true
 }
+
+/// Is `name` an expl3 variable (interface3 1.1: `\l_…`, `\g_…`)? It holds its module's data, which a command the copy
+/// calls changes for good: `\DeclareSIUnit{\ppm}{ppm}` adds to `\l_siunitx_unit_symbolic_seq` (2606.11947).
+fn is_expl3_variable(name: &str) -> bool { name.starts_with("\\l_") || name.starts_with("\\g_") }
 
 /// The counter whose representation or reset list `name` is — `\the<ctr>`, `\p@<ctr>`, `\cl@<ctr>` of a counter
 /// `\c@<ctr>` — for [`note_copy_provides_assignment`] and [`copy_provides_keeps_counter`].
@@ -3165,6 +3174,12 @@ pub fn leave_copy_provides_frame() {
       }
     }
   }
+  if let Some(copy) = state_mut!()
+    .copy_provides_copies
+    .get_mut(frame.id as usize - 1)
+  {
+    copy.given.extend(frame.assigned);
+  }
   for (key, kept) in frame.kept.into_iter().rev() {
     let copys = meaning_by_key(key);
     // (a name the copy's code left as it found it — the kernel's `\protected@edef` lets `\protect` aside and back —
@@ -3555,8 +3570,9 @@ pub fn copy_provides_binding() -> String {
 /// `\def\abstractname{~}` (1402.7103). A binding extends it with its own ([`declare_copy_text_names`]). Everything else
 /// a binding defines is its markup of the class, and the copy's version of it is declined: caption formats
 /// (`\fnum@<type>`, whose punctuation met the binding's caption separator, "Fig. 1.—.— " in 1106.2565), the caption
-/// separator, `\@thmcountersep` (1803.06644's "Theorem 51"), `\the<ctr>`, `\p@<ctr>`, `\the<ctr>@ID`, list labels
-/// (`\labelitemi`), `\today`, `\baselinestretch`, `\CurrentOption`, every `\lx@` name, structure.
+/// separator, `\@thmcountersep` (1803.06644's "Theorem 51"), the `\the<ctr>` and `\p@<ctr>` its own code sets (rule 2),
+/// `\the<ctr>@ID`, lists' labels and numbers (`\labelitemi`, `\theenumi`), `\today`, `\baselinestretch`,
+/// `\CurrentOption`, every `\lx@` name, structure.
 pub const COPY_TEXT_NAMES: [&str; 13] = [
   "\\abstractname",
   "\\appendixname",
@@ -3861,6 +3877,24 @@ fn text_body_refusal(body: &[Token], seen: &mut Vec<SymStr>) -> Option<Token> {
     }
   }
   None
+}
+
+/// Does the stand-in binding own `token`, a name of the counter `ctr`: did its own code assign it ([`binding_owns`])? A
+/// list's number stands in its label (`\label<ctr>`, latex.ltx's `enumerate`), which is the binding's (user ruling
+/// 2026-10-21), so it is the binding's with it, its base class's too: mn2e.cls:801-802 states `\theenumi` and
+/// `\labelenumi` together, and one without the other printed "(i)." (1706.04363).
+fn binding_owns_of_counter(token: &Token, ctr: &str) -> bool {
+  if has_meaning(&T_CS!(s!("\\label{ctr}"))) {
+    stand_in_binding_assigned(token)
+  } else {
+    binding_owns(token)
+  }
+}
+
+/// Did the load of the stand-in binding, whose copy is read now or was read last, assign `token`, itself or through its
+/// base class?
+pub fn stand_in_binding_assigned(token: &Token) -> bool {
+  state!().stand_in_meanings.contains(&meaning_key(token))
 }
 
 /// Did the stand-in binding's own load assign `token` last (`State::stand_in_meanings`, not its base class's
@@ -4254,16 +4288,21 @@ pub fn copy_kept_meaning(token: &Token) -> Option<Stored> {
     .and_then(|copy| copy.overlay.get(&key).cloned())
 }
 
-/// The meaning the latest stand-in copy that redefined `token` for its own code only gave it, for a binding that takes
-/// it over once the copy is read (ws-rv9x6's `\the<counter>`).
+/// The meaning the latest stand-in copy that defined `token` gave it, for its own code only or for the document, for a
+/// binding that asks once the copy is read (ws-rv9x6's `\the<counter>`: 1306.1667).
 pub fn copy_own_definition(token: &Token) -> Option<Stored> {
   let key = meaning_key(token);
-  state!()
+  let state = state!();
+  let copy = state
     .copy_provides_copies
     .iter()
     .rev()
-    .find(|copy| copy.declined.contains(&key))
-    .and_then(|copy| copy.overlay.get(&key).cloned())
+    .find(|copy| copy.declined.contains(&key) || copy.given.contains(&key))?;
+  copy
+    .overlay
+    .get(&key)
+    .cloned()
+    .or_else(|| Some(meaning_by_key(key)))
 }
 
 /// The body the latest stand-in copy that defines `token` gave it: of the definition kept for its own code only, or of a

@@ -1,0 +1,20 @@
+% mechanism: \DeclareSIUnit adds to siunitx's own sequence (siunitx.sty \siunitx_declare_unit:Nnn); an expl3 variable a
+%   package's command fills while a stand-in's copy is read is data, no definition of the copy's, and stays
+% witness: 2606.11947 (WileyMSP-template.cls:15-17)
+% oracle: pdflatex 0 errors: "A 5 ppm and ppm."
+% engines: pdflatex
+% expect: green
+% requires: siunitx.sty
+% row: errors 0
+% row: count 2 `ppm</XMTok>`
+% row: lacks `\ppm</`
+\begin{filecontents*}[overwrite]{WileyMSP-template.cls}
+\ProvidesClass{WileyMSP-template}
+\LoadClass{article}
+\usepackage{siunitx}
+\DeclareSIUnit{\ppm}{ppm}
+\end{filecontents*}
+\documentclass{WileyMSP-template}
+\begin{document}
+A \SI{5}{\ppm} and \si{\ppm}.
+\end{document}

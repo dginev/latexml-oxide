@@ -13997,17 +13997,20 @@ a renamed copy that `\ProvidesClass` the same name is still read on the provides
    kept `\let` would turn into a self-call (0906.2627, 1102.2776, 1203.4765: Fatal loops before the rule). This
    refines the brief's "declined" by mechanism (the census hazard 4: a declined scratch name changed the copy's
    load-time logic); a name the code leaves as it found it (`\protected@edef`'s `\protect`) is not logged. Everything
-   else stands as TeX makes it: the copy's extras, kernel scratch, earlier raw files' names. Not while the state is
+   else stands as TeX makes it: the copy's extras, kernel scratch, earlier raw files' names, and the expl3 variables
+   (`\l_…`, `\g_…`) a package's command fills when the copy calls it (`\DeclareSIUnit`, 2606.11947). Not while the state is
    unlocked (a binding's `before`/`after` code run for the copy, an `AddToMacro!` append); the copy's own code runs
    locked, as a raw read does, also its `\AtEndOfClass` code run inside `\documentclass`'s unlocked after-digestion
    (asme2ej.cls:1230-1244 `\AtEndOfClass{… \def\newtheorem …}`, 2210.14434). A name the copy `\let`s to its own
    version of an owned name takes the binding's meaning back with it (`CopyProvidesFrame::assigned`): emulateapj5.sty:386
    `\def\keywords`, :394 `\let\subjectheadings=\keywords` (astro-ph0011001, a "Subject headings:" paragraph where the
    binding makes `<keywords>`). *Counters* (main-session call 2026-10-17, 72a r3): a counter's representation
-   (`\the<ctr>`, `\p@<ctr>`) and reset list (`\cl@<ctr>`; `\@addtoreset`, `\numberwithin`, `\counterwithin`, a
-   re-`\newcounter`) are owned only when the stand-in binding's own load assigned them (`counter_part`,
-   `copy_provides_keeps_counter`): the pool's article defaults yield to the copy, as article.cls's own would to the real
-   class — jheppub.sty:313-314 `\renewcommand{\theequation}{\thesection.\arabic{equation}}` and
+   (`\the<ctr>`, `\p@<ctr>`) and reset list (`\cl@<ctr>`; `\@addtoreset`, `\numberwithin`,
+   `\counterwithin`, a re-`\newcounter`) are owned only when the stand-in binding's own code assigned them
+   (`counter_part`, `copy_provides_keeps_counter`, `binding_owns_of_counter`; a list's number excepted, rule 14):
+   article's defaults, the pool's or those of the base
+   class the binding loads, yield to the copy, as article.cls's own would to the real class; the binding's ids stay
+   (rule 13) — jheppub.sty:313-314 `\renewcommand{\theequation}{\thesection.\arabic{equation}}` and
    `\numberwithin{equation}{section}` number (2.1) as its PDF does (2112.14648, 2607.20603; r2: "(1)" … "(60)"). The
    read is no raw class read for K11 (`\lx@class@loaded@raw`): the binding owns the title page. *A command saved again*
    (77w): a `\let\org\X` of the copy, where `\org` already holds an earlier meaning of `\X` (a `\let` copy made under
@@ -14379,7 +14382,8 @@ a renamed copy that `\ProvidesClass` the same name is still read on the provides
    it, which stays LaTeX's "already defined" (`state::routed_copy_text_name_yields`, latex_constructs
    `is_definable_latex`). Every other name stays the binding's (rule 1), whatever it prints: the caption formats
    `\fnum@<type>` and the caption separator (the binding's, ": " by default as Perl's; no raw `\@makecaption` is read),
-   `\@thmcountersep`, `\the<ctr>`, `\p@<ctr>`, `\the<ctr>@ID`, the list labels (`\labelitem*`, `\labelenum*`), `\today`,
+   `\@thmcountersep`, the `\the<ctr>` and `\p@<ctr>` the binding's own code sets (rule 2), `\the<ctr>@ID`, a list's labels
+   and the number that stands in them (`\labelitem*`, `\labelenum*`, `\theenum*`), `\today`,
    `\baselinestretch`, `\CurrentOption`, every `\lx@` name, structure (`\appendix`, sectioning, title pages, frontmatter
    setters). A copy under the binding's own name (rule 0: a shipped svjour3.cls, aas_macros.sty) supplies none; rule 1's
    text defaults — names the base class or the kernel assigned, which the binding does not own — stand for every copy as

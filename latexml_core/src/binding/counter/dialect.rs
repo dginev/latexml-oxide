@@ -165,8 +165,8 @@ pub fn new_counter(ctr: &str, within: &str, options_opt: Option<NewCounterOption
   }
   // (any other counter a stand-in's copy declares is declared for real — its `\c@`, `\cl@`, `\the`, `\p@` names outlive
   // the copy's overlay, as the real class's do: `state::copy_provides_keeps_counter`)
-  let _declared = (crate::definition::origin::copy_provides() != 0)
-    .then(|| crate::definition::origin::CopyProvidesGuard::new(0));
+  let in_copy = crate::definition::origin::copy_provides() != 0;
+  let _declared = in_copy.then(|| crate::definition::origin::CopyProvidesGuard::new(0));
   let unctr = s!("UN{ctr}"); // UNctr is counter for generating ID's for UN-numbered items.
   if !within.is_empty()
     && within != "document"
@@ -296,12 +296,15 @@ pub fn new_counter(ctr: &str, within: &str, options_opt: Option<NewCounterOption
     )?;
   }
 
-  // (a standard-class derivative re-declaring a counter its standard class's binding declared — article.cls's
-  // `\newcounter{figure}` in a full copy — keeps the binding's ids, LaTeXML's markup: `S1.F1`, not `F1`; the register,
-  // its reset list and `\the<ctr>` are the copy's, as TeX makes them. OXIDIZED_DESIGN_DIVERGENCES #731 rule 13;
-  // 2402.12725's article_saj.cls; guard `perfect_kernel_batch77w::standard_class_derivative_patches_stand`)
+  // (a standard-class derivative, or a stand-in's copy, re-declaring a counter the binding or its base class declared —
+  // article.cls's `\newcounter{figure}` in a full copy — keeps the binding's ids, LaTeXML's markup: `S1.F1`, not `F1`;
+  // the register, its reset list and `\the<ctr>` are the copy's, as TeX makes them. OXIDIZED_DESIGN_DIVERGENCES #731
+  // rule 13; 2402.12725's article_saj.cls, 0705.1240's aa.cls; guard
+  // `perfect_kernel_batch77w::standard_class_derivative_patches_stand`)
   let ids = T_CS!(s!("\\the{ctr}@ID"));
-  if crate::binding::content::standard_class_binding_assigned(meaning_key(&ids)) {
+  if crate::binding::content::standard_class_binding_assigned(meaning_key(&ids))
+    || (in_copy && stand_in_binding_assigned(&ids))
+  {
     return Ok(());
   }
   define_counter_ids(ctr, within, options_opt.as_ref())
