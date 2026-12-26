@@ -77,6 +77,10 @@ LONG_TAIL:
     character (`Strauß~\cite{a}`; `document.rs` `byte_mouth_pending_tail`; 0 of 233 CJK papers); 1
   - BIBINPUTENC — [bibliography] a `.bib` in the document's latin2, latin9 or cp1250 is read as latin1: `Łó` prints
     `£ó` in the list, right in the label (2609.34248; 1 of 5,000 papers with inputenc); 1
+  - BYTEREADERS — [encoding] with CJK loaded, 8-bit input set up by something other than inputenc (`rtkinenc`, a
+    document's own `\catcode` and `\def` of the bytes): text of ours read back (a bibliography label, `\scantokens`)
+    prints `LÃ³p` for `Lóp` (`mouth.rs` `spell_as_bytes`; ask whether the byte's own definition still hands it on); 0 of
+    36,000 papers load `rtkinenc`; 1
 
 ## Notes
 
