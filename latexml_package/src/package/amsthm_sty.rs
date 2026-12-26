@@ -97,18 +97,16 @@ LoadDefinitions!({
         ExpansionBody::Tokens(style_tok.clone()), None)?;
     }
     // amsthm.sty reads the name inside `\csname th@#1`, expanded (keytheorems' `style=` passes
-    // `\l__keythms_thm_style_tl`). `untex_string()` for the tokenizer, plain `to_string()` for the
-    // CS *name* below: only the former is re-read as TeX. See `TeXString`.
+    // `\l__keythms_thm_style_tl`), and keeps it as it is in `\thm@style`, a leading space too (`{ Prop}`, 2605.20125).
     let style_tok = Expand!(style_tok);
     let style = style_tok.to_string();
-    let style_tex = style_tok.untex_string();
     let known = is_defined(&s!("\\th@{style}"));
     if !known {
       Warn!("undefined", "theoremstyle",
         s!("Unknown theorem style '{style}', reverting to 'plain'."));
     }
-    let (style, style_tex) = if known { (style, style_tex) } else { ("plain".into(), "plain".into()) };
-    raw_theorem::set_tokens("\\thm@style", mouth::tokenize(style_tex))?;
+    let (style, style_tok) = if known { (style, style_tok) } else { ("plain".into(), Tokens::new(Explode!("plain"))) };
+    raw_theorem::set_tokens("\\thm@style", style_tok)?;
     // (a wrapped `\newtheorem` may have declared a theorem `th@definition` since: 2304.13771)
     if !is_theorem(&s!("th@{style}")) {
       raw_theorem::keep_style(&style, Some(Scope::Global));

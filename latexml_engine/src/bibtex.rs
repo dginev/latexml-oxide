@@ -1638,7 +1638,9 @@ impl TitleCaseMode {
 /// title string while preserving brace-grouped and `$math$`-delimited
 /// regions verbatim. Words are runs of `\w` chars or `\<word>`/
 /// `\<single-char>` control-sequence escapes; whitespace separates
-/// words and may modify the next word's "first" status.
+/// words and may modify the next word's "first" status. A letter outside
+/// ASCII is one of its word (`Über`, never `ÜBer`: 2606.01548, 2606.31678)
+/// and keeps its case, as in BibTeX's `change.case$`; Perl's `lc` changes it.
 ///
 /// `wb` (word-beginning) is 1 at the start of a word run; `wc` (word
 /// counter) increments at each word start. Together they let the
@@ -1760,11 +1762,11 @@ pub fn recase_title_with(
       wb = false;
       continue;
     }
-    // Word: ASCII alphanumeric/underscore OR `\<word>` / `\<char>` escape.
+    // Word: alphanumeric/underscore OR `\<word>` / `\<char>` escape.
     let word_start = cur.pos();
     let mut consumed_word = false;
     while let Some(c) = cur.peek() {
-      if c.is_ascii_alphanumeric() || c == '_' {
+      if c.is_alphanumeric() || c == '_' {
         cur.next();
         consumed_word = true;
         continue;
@@ -1788,12 +1790,12 @@ pub fn recase_title_with(
       let word = cur.slice_from(word_start);
       let recased = match mode {
         TitleCaseMode::AsIs => word.to_string(),
-        TitleCaseMode::Uppercase => recase_word(word, str::to_uppercase),
+        TitleCaseMode::Uppercase => recase_word(word, str::to_ascii_uppercase),
         _ if !wb
           || (mode == TitleCaseMode::Capitalize1 && wc > 0)
           || mode == TitleCaseMode::Lowercase =>
         {
-          recase_word(word, str::to_lowercase)
+          recase_word(word, str::to_ascii_lowercase)
         },
         TitleCaseMode::Capitalize | TitleCaseMode::Capitalize1 => ucfirst(word),
         _ => word.to_string(),
@@ -1889,15 +1891,13 @@ pub fn parse_amsrefs_keyvals(s: &str) -> Vec<(String, String)> {
   out
 }
 
-/// Perl `ucfirst($s)` — uppercase the first char, leave the rest.
+/// Perl `ucfirst($s)` — uppercase the first char, an ASCII letter (`change.case$`), leave the rest.
 fn ucfirst(s: &str) -> String {
   let mut chars = s.chars();
   match chars.next() {
     Some(c) => {
       let mut out = String::with_capacity(s.len());
-      for upper in c.to_uppercase() {
-        out.push(upper);
-      }
+      out.push(c.to_ascii_uppercase());
       out.push_str(chars.as_str());
       out
     },
@@ -3745,6 +3745,21 @@ mod tests {
       recase_title("ON THE THEORY OF NUMBERS", TitleCaseMode::Capitalize1),
       "ON the theory of numbers"
     );
+  }
+
+  #[test]
+  fn recase_counts_an_accented_letter_as_one_of_its_word() {
+    // (BibTeX 0.99e, plain.bst: "Über die Ökonomie der Österreichischen École", "étude sur les Équations")
+    for (entered, printed) in [
+      (
+        "Über Die Ökonomie Der ÖSTERREICHISCHEN École",
+        "Über die Ökonomie der Österreichischen École",
+      ),
+      ("étude Sur les Équations", "étude sur les Équations"),
+      ("Schrödinger Operators On ℝ", "Schrödinger operators on ℝ"),
+    ] {
+      assert_eq!(recase_title(entered, TitleCaseMode::Capitalize1), printed);
+    }
   }
 
   #[test]

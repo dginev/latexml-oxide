@@ -187,7 +187,16 @@ pub(crate) fn load() -> Result<()> {
       };
       // (a redefinition the lock refused says itself whether it numbers the heading)
       let numbered = heading_number::numbered_by_refused_definition(&stype, &last_arg, secnumdepth)
-        .unwrap_or(level_int <= secnumdepth);
+        .unwrap_or(level_int <= secnumdepth)
+        && !empty_type
+        // (a binding's `\frontmatter` until the main matter begins, by a class's own `\mainmatter` too: 1510.08532)
+        && !(lookup_bool("no_number_sections") && !(lookup_bool("unnumbered_front_matter") && in_main_matter()))
+        // (the chapter level, an appendix's too; the other levels are numbered still, "0.1")
+        && !(level_int == 0 && matches!(stype.as_str(), "chapter" | "appendix")
+          && !in_main_matter() && chapters_wait_for_main_matter());
+      if let Some(tokens) = heading_in_title::heading_in_title(&type_tokens, flag.is_some(), numbered) {
+        return Ok(tokens);
+      }
       // The heading ends the trivlists begun in its group (`\lx@trivlist@end@group`, sect06.rs; KNOWN_PERL_ERRORS
       // #456): an unended `\trivlist\item[Proof.]` does not hold the section, nor the lists after it.
       let mut tokens: Vec<Token>;
@@ -197,12 +206,7 @@ pub(crate) fn load() -> Result<()> {
         T_BEGIN!()];
         tokens.extend(type_tokens.unlist());
         tokens.extend(vec![T_END!(), T_BEGIN!(), T_END!()]);
-      } else if empty_type || !numbered ||
-        // (a binding's `\frontmatter` until the main matter begins, by a class's own `\mainmatter` too: 1510.08532)
-        (lookup_bool("no_number_sections") && !(lookup_bool("unnumbered_front_matter") && in_main_matter())) ||
-        // (the chapter level, an appendix's too; the other levels are numbered still, "0.1")
-        (level_int == 0 && matches!(stype.as_str(), "chapter" | "appendix")
-          && !in_main_matter() && chapters_wait_for_main_matter()) {
+      } else if !numbered {
         // No number, but in TOC
         tokens = vec![
           T_CS!("\\par"), T_CS!("\\lx@trivlist@end@group"), T_CS!("\\@startsection@hook"), T_CS!("\\lx@startsection@hook"), T_CS!("\\@@unnumbered@section"),
@@ -229,6 +233,9 @@ pub(crate) fn load() -> Result<()> {
     },
     locked => true
   );
+  // (`heading_in_title`: `[short]{title}`, unnumbered and numbered)
+  DefMacro!("\\lx@title@of@heading[]{}", "{#2}");
+  DefMacro!("\\lx@numbered@title@of@heading{}[]{}", r"\refstepcounter{#1}\lx@format@title@@{#1}{#3}");
   // The dispatcher under a name of its own, which the class-level workers a raw `\@startsection` calls back
   // (`\@sect`, `\@part`, …; latex_constructs_rust_only.rs) route to: a class that re-lets `\@startsection` to a
   // latex.ltx-style worker ending in `\@sect` (cup-journal.cls:1066-1076) otherwise ran `\@sect` → its worker →

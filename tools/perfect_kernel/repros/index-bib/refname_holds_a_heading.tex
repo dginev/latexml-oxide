@@ -1,0 +1,18 @@
+% mechanism: a heading in `\refname` runs inside the class's `\section*{\refname}`: it is the title's text, no unit of
+% its own, and the list stays one (each entry opened a bibliography of its own)
+% witness: 1902.10334, 1312.5985, 1312.6760, 1312.6830, 2606.21425
+% oracle: pdflatex, 0 `!`: "References", [1], [2]
+% row: errors 0
+% row: count 1 `<bibliography `
+% row: has `<title>References</title> <biblist>`
+% row: lacks `<subsection`
+\documentclass{article}
+\begin{document}
+\section{One}
+Text \cite{a}, \cite{b}.
+\renewcommand{\refname}{\subsection*{References}\vspace{-1.5ex}}
+\begin{thebibliography}{4}
+\bibitem{a} A. One.
+\bibitem{b} B. Two.
+\end{thebibliography}
+\end{document}
