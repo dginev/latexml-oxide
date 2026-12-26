@@ -1131,6 +1131,7 @@ pub fn row_glue(rows: RowsSetBy) -> RowGlue {
   };
   let mut glue = RowGlue {
     axis: Some(font.math_axis()),
+    font_size: font.get_size(),
     ..RowGlue::default()
   };
   match rows {

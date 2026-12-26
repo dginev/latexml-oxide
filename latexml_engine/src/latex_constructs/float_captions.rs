@@ -159,9 +159,11 @@ fn is_subtype(captype: &str) -> bool { captype.trim().starts_with("sub") }
 /// What a caption's step leaves for the float or box that takes it: `<captype>_tags`, `_id`, `_inlist` (Perl
 /// RescueCaptionCounters, latex_constructs.pool.ltxml:3203-3214) and the step's serial, `_refstep`.
 const PENDING_CAPTION_PARTS: [&str; 4] = ["tags", "id", "inlist", REFSTEP];
-/// The serial of a counter step (`refstep_in_scope`), on the whatsit of a label in its scope and of the float it
-/// numbers, which the label names (`Document::note_refstep_object`).
+/// The serial of the event an element is built for, on its whatsit (`Document::step_objects`); of a caption's step here.
 pub(super) const REFSTEP: &str = "refstep";
+/// The serial of its caption's step, on the whatsit of a float: the step's labels name the float
+/// (`Document::adopt_step`).
+const CAPTION_STEP: &str = "caption_step";
 /// The types of the captions numbered in the innermost open float or box, in order.
 const NUMBERED_CAPTIONS: &str = "lx@captions@numbered";
 /// The type the innermost float began with, whatever `\@captype` became in it.
@@ -290,7 +292,7 @@ pub(super) fn open_caption_float(
   attrs.insert(IN_PLACE_FLOAT.to_string(), "true".to_string());
   let float = document.open_element(float_tag, Some(attrs), None)?;
   if let Some(Stored::Int(step)) = props.get("float_refstep") {
-    document.note_refstep_object(*step, &float);
+    document.adopt_step(*step, StepKind::Caption, &float);
   }
   if let Some(Stored::Digested(tags)) = props.get("float_tags") {
     document.absorb(tags, None)?;
@@ -415,8 +417,11 @@ pub(super) fn close_float(
   whatsit: Option<&Digested>,
   id_prefix: &str,
 ) -> Result<()> {
-  if let Some(Stored::Int(step)) = whatsit.and_then(|w| w.get_property(REFSTEP)).as_deref() {
-    document.note_refstep_object(*step, node);
+  if let Some(Stored::Int(step)) = whatsit
+    .and_then(|w| w.get_property(CAPTION_STEP))
+    .as_deref()
+  {
+    document.adopt_step(*step, StepKind::Caption, node);
   }
   fill_bare_subfloats(document, node, whatsit)?;
   document.generate_id(node, id_prefix)?;
@@ -524,6 +529,7 @@ const BOX_DEPTH_AT_FLOAT: &str = "lx@float@box@depth";
 
 /// A float of `float_type` begins: its captions are its own ([`set_aside_captions`]).
 pub(super) fn begin_float_captions(float_type: &str) {
+  begin_object();
   assign_value(
     OUTER_CAPTIONS,
     set_aside_captions(Some(float_type)),
@@ -553,8 +559,11 @@ pub(super) fn ending_float_type() -> String {
 /// The float takes the number of its caption of type `captype`; the enclosing float's captions are back.
 pub(super) fn end_float_captions(captype: &str, whatsit: &mut Whatsit) -> Result<()> {
   rescue_caption_counters(captype, whatsit);
+  if let Some(begun) = object_begun() {
+    whatsit.set_property(REFSTEP, Stored::Int(begun));
+  }
   if let Some(step) = remove_value(&s!("{captype}_{REFSTEP}")) {
-    whatsit.set_property(REFSTEP, step);
+    whatsit.set_property(CAPTION_STEP, step);
   }
   set_aside_captions(None);
   give_back_captions(remove_value(OUTER_CAPTIONS), false)

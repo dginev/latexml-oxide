@@ -1,0 +1,9 @@
+% tex.web §370: an undefined name stays undefined after its Error; \newcommand after the use defines it (2402.11933, 0811.0308; today dropped with an Info: 141 corpus papers)
+% row: errors 1
+% row: count 1 `<ERROR`
+% row: has `[y].`
+% row: has `[z].`
+\documentclass{article}
+\begin{document}
+A\foo{x} \newcommand\foo[1]{[#1]}\foo{y}. \foo{z}.
+\end{document}

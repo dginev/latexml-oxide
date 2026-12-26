@@ -11,6 +11,7 @@
 
 mod boxes;
 pub mod content;
+mod edges;
 pub mod linebreaker;
 pub mod operator_dictionary;
 pub mod presentation;

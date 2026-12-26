@@ -1,0 +1,24 @@
+% \twocolumn runs no \normalsize (latex.ltx:20438-20465): the text of a one-column svjour3 paper keeps its 9.5pt in two columns (svglov3.clo:42-49).
+% witness: 1410.4031 (the other way)
+% oracle:  pdflatex 0 errors; \columnwidth 347pt, then 163.87pt, running text \f@size 9.5 in both
+% engines: rust PAGECOPIESr1: 16.387, counted at 10pt; Perl has no such attribute
+% expect:  36.526, then 17.249, never 16.387
+% status:  RED (PAGECOPIESr1) -> GREEN (PAGECOPIESr2)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `panelcolumn="36.526" panelline="1"`
+% row:     has `panelcolumn="17.249" panelline="1"`
+\begin{filecontents*}[overwrite]{svjour3.cls}
+\NeedsTeXFormat{LaTeX2e}\ProvidesClass{svjour3}[2007/05/08 v3.2]
+\DeclareOption{twocolumn}{\@twocolumntrue}\DeclareOption*{}\ProcessOptions
+\LoadClass{article}\@twocolumnfalse
+\renewcommand\normalsize{\if@twocolumn\@setfontsize\normalsize\@xpt{12.5pt}\else\@setfontsize\normalsize{9.5pt}{11.5pt}\fi}\normalsize
+\setlength\textwidth{347pt}\setlength\columnsep{19.26pt}
+\end{filecontents*}
+\documentclass{svjour3}\usepackage{graphicx}
+\begin{document}
+Words.
+\begin{figure}\includegraphics[width=\linewidth]{example-image}\caption{a}\end{figure}
+\twocolumn
+\begin{figure}\includegraphics[width=\linewidth]{example-image}\caption{b}\end{figure}
+\end{document}

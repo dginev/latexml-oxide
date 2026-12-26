@@ -1,0 +1,25 @@
+% The class's title block and what its `\maketitle` sets beside it are kept or dropped apart: a block that uses a command which only
+% stands in the author's list errs with the fields empty, and the licence beside it stays.
+% witness: 1805.10548, 2008.08927, 2208.08706 (ismir.sty: `\end{tabular}` of an empty author list)
+% oracle:  pdflatex: the licence "Licensed under CC BY 4.0. A. Able" at the foot
+% engines: rust 0.8.0 the same; perl runs no class title page
+% expect:  the licence, no Error
+% status:  GREEN
+% row:     errors 0
+% row:     count 1 `Licensed under CC BY 4.0. A. Able`
+% row:     count 1 `Fast Music on Small Machines`
+\begin{filecontents*}[overwrite]{procerr.sty}
+\ProvidesPackage{procerr}
+\def\author#1{\gdef\@author{\def\inauthorlist{\relax}#1}}
+\def\maketitle{\par\begingroup\@maketitle\licenceblock\endgroup}
+\def\@maketitle{\begin{center}{\Large\bf\@title\par}\@author\inauthorlist\end{center}}
+\newcommand\licenceblock{\begin{figure}[b]\footnotesize Licensed under CC BY 4.0. A. Able\end{figure}}
+\end{filecontents*}
+\documentclass{article}
+\usepackage{procerr}
+\title{Fast Music on Small Machines}
+\author{Ann Able}
+\begin{document}
+\maketitle
+First paragraph.
+\end{document}

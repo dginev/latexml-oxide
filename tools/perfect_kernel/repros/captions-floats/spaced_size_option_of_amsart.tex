@@ -1,0 +1,17 @@
+% LaTeX removes the space in `11 pt` for every class (latex.ltx:18717, :18757), and the line ends in the list.
+% witness: 1710.06327 (`[11 pt, oneside, reqno]{amsart}`), 2502.04396 (`[3p,12 pt]{elsarticle}`), 2112.08222, 1710.03210 (IEEEtran); 2305.05769 (options over several lines)
+% shape of: 1710.06327
+% oracle:  pdflatex 0 errors; \columnwidth 360pt, \normalsize 10.95pt
+% engines: rust MAIN1468: 0 errors, no panelcolumn (the page withheld); the same options without the space: right
+% expect:  the column of the option without its space
+% status:  RED (MAIN1599) -> GREEN (PAGECOPIES)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `panelcolumn="32.877" panelline="1"`
+\documentclass[11 pt,
+  oneside,%
+  reqno]{amsart}\usepackage{graphicx}
+\begin{document}
+Words.
+\begin{figure}\includegraphics[width=\linewidth]{example-image}\caption{a}\end{figure}
+\end{document}

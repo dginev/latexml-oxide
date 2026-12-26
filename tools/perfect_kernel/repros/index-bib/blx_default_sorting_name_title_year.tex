@@ -1,0 +1,36 @@
+% biblatex sorts by name, title, year (sorting=nty) when no option says more: accents after the plain letter, `Li` before `Liang`, a work without names under its title, an editor as a name.
+% shape of: 2603.08992, 2602.09626, 2211.14401
+% list: lid lib lia ttl edi oez ozz
+% cites: See [2], [3], [1], [6], [7], [4], [5]. End.
+% html: item 1 `Alpha`
+% html: item 1 `[1]`
+% html: item 2 `Beta`
+% html: item 2 `[2]`
+% html: item 3 `Early`
+% html: item 3 `[3]`
+% html: item 4 `Manual of nothing`
+% html: item 4 `[4]`
+% html: item 5 `Edited`
+% html: item 5 `[5]`
+% html: item 6 `Umlaut`
+% html: item 6 `[6]`
+% html: item 7 `Plain`
+% html: item 7 `[7]`
+% html: errors 0
+% oracle: pdflatex + biber, 0 `!` (list: the References in order; cites: the body; html: label and title of entry K).
+\begin{filecontents*}[overwrite]{blx_default_sorting_name_title_year.bib}
+@article{lia, author={Liang, B.}, title={Early}, journal={J}, year={1999}}
+@article{lib, author={Li, Zoe}, title={Beta}, journal={J}, year={2001}}
+@article{lid, author={Li, Zoe}, title={Alpha}, journal={J}, year={2009}}
+@article{oez, author={{\"O}zil, O.}, title={Umlaut}, journal={J}, year={2003}}
+@article{ozz, author={Ozz, O.}, title={Plain}, journal={J}, year={2004}}
+@misc{ttl, title={Manual of nothing}, year={2002}}
+@book{edi, editor={Noether, N.}, title={Edited}, publisher={P}, year={1990}}
+\end{filecontents*}
+\documentclass{article}
+\usepackage[backend=biber]{biblatex}
+\addbibresource{blx_default_sorting_name_title_year.bib}
+\begin{document}
+See \cite{lib}, \cite{lia}, \cite{lid}, \cite{oez}, \cite{ozz}, \cite{ttl}, \cite{edi}. End.
+\printbibliography
+\end{document}

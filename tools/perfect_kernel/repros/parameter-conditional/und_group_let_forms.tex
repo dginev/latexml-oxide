@@ -1,0 +1,8 @@
+% tex.web §370: an undefined name stays undefined after its Error, nothing is assigned; \futurelet, \csname, a nested group, \aftergroup, a \def after it, a \gdef in the group; a \global\let lasts until the next \def
+% engines: pdflatex 8 `!`, "1P. 2P. 3 P. 4PP. 5QP. 6G. 7. 8R."; MAIN1614 right (1 Error); 077bf96cc RED: 1P. to 5QP. lost (6 Errors)
+% row: errors 2
+% row: has `1<ERROR class="undefined">\foo</ERROR><ERROR class="undefined">\pp</ERROR>P. 2<ERROR class="undefined">\pp</ERROR>P. 3<ERROR class="undefined">\pp</ERROR> <ERROR class="undefined">\pp</ERROR>P. 4PP. 5QP. 6<ERROR class="undefined">\pp</ERROR>G. 7<ERROR class="undefined">\pp</ERROR>. 8R.`
+\documentclass{article}
+\begin{document}
+\newcommand\pp{P}\foo{} 1{\futurelet\pp\relax\foo \pp}\pp. 2{\expandafter\let\csname pp\endcsname\foo \pp}\pp. 3{\let\pp\foo {\pp} \pp}\pp. 4{\let\pp\foo \aftergroup\pp}\pp. 5{\let\pp\foo \def\pp{Q}\pp}\pp. 6{\let\pp\foo \pp\gdef\pp{G}}\pp. 7{\global\let\pp\foo}\pp. \def\pp{R}8\pp.
+\end{document}

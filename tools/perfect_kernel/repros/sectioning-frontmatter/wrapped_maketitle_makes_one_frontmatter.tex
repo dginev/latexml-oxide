@@ -1,0 +1,26 @@
+% The document renews `\maketitle` around LaTeX's: the frontmatter is made once, where the class prints it, below the text above it.
+% witness: no paper; found in review
+% oracle:  pdflatex: "Before.", the title block, "Preprint no. 7"
+% engines: rust 0.8.0 as expected
+% expect:  one title, its note, the line after it
+% status:  GREEN (TITLENOTES)
+% row:     errors 0
+% row:     warnings 0
+% row:     count 1 `Fast Music`
+% row:     count 1 `Ann Able`
+% row:     count 1 `Funded.`
+% row:     count 1 `Preprint no. 7`
+% row:     count 1 `<p>Before.`
+% row:     count 1 `</block> </titlepage> <title>Fast Music</title>`
+\documentclass{article}
+\makeatletter
+\let\oldmaketitle\maketitle
+\renewcommand{\maketitle}{\oldmaketitle\setcounter{footnote}{0}\noindent Preprint no. 7\par}
+\makeatother
+\title{Fast Music\thanks{Funded.}}\author{Ann Able}
+\begin{document}
+Before.\footnote{Early}
+
+\maketitle
+First paragraph.
+\end{document}

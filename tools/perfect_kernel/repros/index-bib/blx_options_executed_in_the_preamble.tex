@@ -1,0 +1,25 @@
+% \ExecuteBibliographyOptions in the document sets what the label and the order depend on: maxalphanames, minalphanames, sorting.
+% shape of: 2605.21024, 2608.16109, 2604.02232
+% list: old fiv fou
+% cites: See [ABC+20], [ABCD21], [Zed70]. End.
+% html: item 1 `Old`
+% html: item 1 `[Zed70]`
+% html: item 2 `Five`
+% html: item 2 `[ABC+20]`
+% html: item 3 `Four`
+% html: item 3 `[ABCD21]`
+% html: errors 0
+% oracle: pdflatex + biber, 0 `!` (list: the References in order; cites: the body; html: label and title of entry K).
+\begin{filecontents*}[overwrite]{blx_options_executed_in_the_preamble.bib}
+@article{fiv, author={Abel, A. and Bond, B. and Cole, C. and Dent, D. and Eden, E.}, title={Five}, journal={J}, year={2020}}
+@article{fou, author={Ames, A. and Bond, B. and Cole, C. and Dent, D.}, title={Four}, journal={J}, year={2021}}
+@article{old, author={Zed, Z.}, title={Old}, journal={J}, year={1970}}
+\end{filecontents*}
+\documentclass{article}
+\usepackage[backend=biber,style=alphabetic]{biblatex}
+\ExecuteBibliographyOptions{maxalphanames=4,minalphanames=3,sorting=ynt}
+\addbibresource{blx_options_executed_in_the_preamble.bib}
+\begin{document}
+See \cite{fiv}, \cite{fou}, \cite{old}. End.
+\printbibliography
+\end{document}

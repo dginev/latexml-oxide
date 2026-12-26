@@ -1,0 +1,13 @@
+% mechanism: an undefined `\ifX` errs once and reads as `\iffalse` wherever it is used, under `\unless` and in an
+% `\edef` too: the text its branch holds is kept
+% witness: none in the corpus sample (review of the batch)
+% oracle: pdflatex, one kind of `!` (Undefined control sequence): "one. Final text. two. Kept section, Body text"
+% row: errors 1
+% row: has `one. Final text. two. e.`
+% row: has `Kept section</title>`
+% row: has `Body text.`
+\documentclass{article}
+\begin{document}
+\ifdraft a\fi one. \unless\ifdraft Final text.\fi{} two. \edef\z{\unless\ifdraft e\else f\fi}\z.
+\unless\ifdraft\section{Kept section}Body text.\fi
+\end{document}

@@ -1,0 +1,19 @@
+% AASTeX 5 (a copy of 5.2, read after its binding): 469.755pt, its body 12pt under `12pt`, 10.95pt under a bare `preprint`.
+% witness: 0804.0811 (aastex.cls 5.2:597); 87 of the 89 aastex papers that ship it
+% oracle:  pdflatex 0 errors; \columnwidth 469.75499pt, \normalsize 12pt
+% engines: rust FRACFOLDr2: 0 errors, no panelcolumn; Perl has no such attribute
+% expect:  the column in em, 39.146
+% status:  RED (MAIN1599) -> GREEN (PAGECOPIES)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `panelcolumn="39.146" panelline="1"`
+\begin{filecontents*}[overwrite]{aastex.cls}
+\NeedsTeXFormat{LaTeX2e}\ProvidesClass{aastex}[2005/06/22 5.2/AAS markup document class]
+\LoadClass[12pt]{article}
+\setlength\textwidth{6.5in}
+\end{filecontents*}
+\documentclass[12pt,preprint]{aastex}\usepackage{graphicx}
+\begin{document}
+Words.
+\begin{figure}\resizebox{\hsize}{!}{\includegraphics{example-image}}\caption{a}\end{figure}
+\end{document}

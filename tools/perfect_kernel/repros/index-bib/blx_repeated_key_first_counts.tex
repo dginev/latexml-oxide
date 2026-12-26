@@ -1,0 +1,21 @@
+% a key two entries have: biber keeps the first and skips the other, so its names, year and text make the label, the place and the entry.
+% shape of: 2608.10530
+% list: old two
+% cites: See [Abe90], [Bel20]. End.
+% html: item 1 `[Abe90]`
+% html: item 1 `The first`
+% html: item 2 `[Bel20]`
+% html: item 2 `Another`
+% html: errors 0
+\begin{filecontents*}[overwrite]{blx_repeated_key_first_counts.bib}
+@article{old, author={Abel, A.}, title={The first}, journal={J}, year={1990}}
+@article{two, author={Bell, B.}, title={Another}, journal={J}, year={2020}}
+@article{old, author={Zed, Z.}, title={Skipped}, journal={J}, year={2001}}
+\end{filecontents*}
+\documentclass{article}
+\usepackage[backend=biber,style=alphabetic]{biblatex}
+\addbibresource{blx_repeated_key_first_counts.bib}
+\begin{document}
+See \cite{old}, \cite{two}. End.
+\printbibliography
+\end{document}

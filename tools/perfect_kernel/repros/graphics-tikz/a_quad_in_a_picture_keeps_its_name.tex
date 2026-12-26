@@ -1,0 +1,19 @@
+% witness: no paper; formulas in pictures of 11pt and 12pt papers
+% oracle:  pdflatex 0 `!`; `\quad` is `\hskip1em`, and cmr12's em is 11.74988pt, cmr9's 9.24994pt
+% engines: Perl = these names; rust MAIN1594 divides by the font's size: `x\hskip 9.24994pty` in `\small`; DRAWTEXT round 1 also in
+%          a 12pt picture, whose text is 12pt
+% expect:  a skip reverts to the name whose ems it is, by the em of its own font
+% status:  GREEN (RED on MAIN1594, the `\small` row)
+% row:     errors 0
+% row:     has ` tex="a\quad b\qquad c"`
+% row:     has ` tex="x\quad y"`
+% row:     lacks `\hskip`
+\documentclass[12pt]{article}
+\usepackage{amsmath}
+\setlength\unitlength{1pt}
+\begin{document}
+\begin{picture}(100,20)
+\put(0,0){$a\quad b\qquad c$}
+\end{picture}
+{\small$x\quad y$}
+\end{document}

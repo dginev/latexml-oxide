@@ -1,0 +1,14 @@
+% mechanism: as ignorespacesafterend_after_end, in a table cell and before a formula.
+% witness: synthetic
+% oracle:  pdflatex 0 `!`: "q(y)z", "Aq(b)x"
+% engines: rust MAIN1612 the space stood
+% expect:  no space after `\end{q}`
+% status:  GREEN
+% row:     errors 0
+% row:     has `(y)z`
+% row:     has `(b)<Math`
+\documentclass{article}
+\newenvironment{q}{\textbf{q}}{\ignorespacesafterend}
+\begin{document}
+\begin{tabular}{ll}x & \begin{q}(y)\end{q} z\\ \begin{q}u\end{q} & v\end{tabular} A\begin{q}(b)\end{q} $x$
+\end{document}

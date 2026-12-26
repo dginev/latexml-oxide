@@ -1,0 +1,15 @@
+% mechanism: `\theoremstyle{ Prop}` keeps the name as it is given (amsthm.sty `\thm@style{#1}`), its space too
+% witness: 2605.20125
+% requires: amsthm.sty
+% oracle: pdflatex, 0 `!`: "Proposition 1. Text."
+% row: errors 0
+% row: warnings 0
+% row: has `Proposition 1`
+\documentclass{article}
+\usepackage{amsthm}
+\newtheoremstyle{ Prop}{3pt}{3pt}{\itshape}{}{\bfseries}{.}{.5em}{}
+\theoremstyle{ Prop}
+\newtheorem{prop}{Proposition}
+\begin{document}
+\begin{prop} Text.\end{prop}
+\end{document}

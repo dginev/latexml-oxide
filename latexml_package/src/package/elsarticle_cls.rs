@@ -81,10 +81,10 @@ LoadDefinitions!({
     Digest!("\\xdef\\jtype{1}\\global\\preprintfalse")?;
     assign_value("@elsarticle@jtype", 1i64, Scope::Global);
   });
-  // Perl L28: times option pulls in txfonts
-  DeclareOption!("times", {
-    RequirePackage!("txfonts");
-  });
+  // `times` loads txfonts where the class ends (elsarticle.cls:88-95, Perl elsarticle.cls.ltxml:28): a load inside an
+  // option's code resets the list of options (latex.ltx `\@reset@ptions`), and every option after it is lost (the `12pt`
+  // of 2306.00189, 2311.15198, 2211.03954).
+  DeclareOption!("times", "\\AtEndOfClass{\\RequirePackage{txfonts}}");
   // Perl L30-32: flags for later conditional behaviour
   DeclareOption!("seceqn", { assign_value("@seceqn", 1i64, Scope::Global); });
   DeclareOption!("secthm", { assign_value("@secthm", 1i64, Scope::Global); });
@@ -244,7 +244,7 @@ LoadDefinitions!({
     declare_panel_paper();
   }
   // (its body size is article's: 10pt, or the size option it passes on, elsarticle.cls:113)
-  declare_panel_body_size([10.0, 10.95, 12.0][usize::from(standard_class_ptsize("article").min(2))]);
+  declare_panel_body_size(standard_class_body_size("article"));
   RequirePackage!("graphicx");
   RequirePackage!("pifont");
   // natbib with biboptions, unless the `nonatbib` option (elsarticle.cls:1242-1244): those papers bring biblatex or

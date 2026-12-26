@@ -1,0 +1,23 @@
+% emulateapj's \appendix turns a two-column page to one column (emulateapj.cls:751-754 \onecolumngrid), so a plot there is \epsscale times 0.85 of the
+% whole text. Not under `twocolappendix` (:85).
+% witness: 1402.2686 (Figs. 8 and 9), 1210.1850 (its last figure)
+% oracle:  pdflatex 0 errors; \columnwidth 245.26653pt, then 513.11743pt; the plot 283.5pt
+% engines: rust PAGECOPIESr1: 0 errors, no column after \appendix and the plot 135.5pt; Perl has no such attribute
+% expect:  24.527, then 51.312 and the plot 0.552 of it
+% status:  RED (PAGECOPIESr1) -> GREEN (PAGECOPIESr2)
+% requires: emulateapj.cls
+% row:     errors 0
+% row:     warnings 0
+% row:     has `panelcolumn="24.527" panelline="1"`
+% row:     has `panelcolumn="51.312" panelline="1"`
+\documentclass{emulateapj}
+\begin{document}
+Words.
+\begin{figure}\includegraphics[width=\linewidth]{example-image}\caption{a}\end{figure}
+\appendix
+\section{More}
+Words of the appendix.
+
+And more.
+\begin{figure}\epsscale{0.65}\plotone{example-image}\caption{b}\end{figure}
+\end{document}

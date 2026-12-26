@@ -146,7 +146,7 @@ pub(in crate::base_utilities) fn unfold_held_names(
 
 /// The undefined commands this flush's rehearsals held an Error for (`Error:undefined:\cs`, State.pm:547-551's
 /// `generateErrorStub`), each once, with how many times the conversion had raised it as the flush began (the tally of
-/// undefined names, `LogState::undefined`). A rehearsal holds each of its Errors and discards it with its stub, trusting
+/// undefined names, `LogState::undefined`). A rehearsal holds each of its Errors and discards it, trusting
 /// the emitter's digestion of each piece to raise it again; a command whose token falls in no piece the emitter
 /// digests (it prints nothing, so no event covers it: `\author{… Lee\textsuperscript{1}\internship, …}`, 2607.29185),
 /// or that sits in a piece written as text, is raised by no one — Perl digests the block once and raises it in place
@@ -166,8 +166,8 @@ impl HeldUndefined {
   /// flush's meaning recorder: a class's title code defining its name parts only inside its own `\author` or
   /// `\maketitle`, where the emitter's pieces are digested — vmsta's `\fnm`/`\snm`/`\inits`, the IOS classes'
   /// `\fnms`, JAIR's row `\name`/`\email`/`\addr` —, as pdflatex and Perl digest them there, no error; the recorder
-  /// opens as the rehearsals' stubs are gone, so a command it saw no assignment of has no meaning): its Error once, its
-  /// stub standing for the rest of the document, as Perl's first encounter leaves it. Decided by the tally and the recorder, not by spelled names: a piece that raised it in place counted it there,
+  /// opens after the rehearsals, so a command it saw no assignment of has no meaning): its Error once.
+  /// Decided by the tally and the recorder, not by spelled names: a piece that raised it in place counted it there,
   /// so nothing is raised twice.
   pub(in crate::base_utilities) fn raise_unraised(
     self,

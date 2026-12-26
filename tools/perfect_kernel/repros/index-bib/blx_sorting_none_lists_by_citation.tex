@@ -1,0 +1,14 @@
+% `sorting=none` lists by citation, and the keys of one \cite stand as they are written (no `sortcites`).
+% list: b a
+% cites: First [1] then [2]; both [2, 1].
+% html: item 1 `Beta`
+% html: item 2 `Alpha`
+% html: errors 0
+% oracle: pdflatex + biber, 0 `!` (list: the References in order; cites: the body; html: label and title of entry K).
+\documentclass{article}
+\usepackage[style=numeric,sorting=none]{biblatex}
+\addbibresource{blx_sorting_none_lists_by_citation.bib}
+\begin{document}
+First \cite{b} then \cite{a}; both \cite{a,b}.
+\printbibliography
+\end{document}

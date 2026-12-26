@@ -7,7 +7,7 @@
 %   on its own page turned: "Table 1: C" "a b" "T U"
 % engines: Perl (not run): no salvage, a Fatal ends the document; DIGFATALFLT base: 1 fatal error, E=0 W=0,
 %   <table … labels="LABEL:t:s" …> with no `angle` or `width` and nothing centred
-% expect:  1 fatal error, E=0 W=0; <table angle="90" … width="42.8pt" …>, the attributes of the same input without
+% expect:  1 fatal error, E=0 W=0; <table angle="90" … width="32.4pt" …>, the attributes of the same input without
 %   the Fatal; the caption, tabular and paragraph centred
 % status:  RED (DIGFATALFLT base) -> GREEN (DIGFATALFLT; guard
 %   fatal_salvages_partial_document::a_digestion_fatal_closes_each_unfinished_construct)

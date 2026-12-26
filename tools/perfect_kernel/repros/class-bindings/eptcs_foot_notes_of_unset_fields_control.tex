@@ -1,0 +1,43 @@
+% eptcs.cls prints words of its own for the fields nobody set ("To appear in EPTCS.", "Please define authorrunning"): they make no
+% note, while a status the class builds around the paper's `\event` does; and the notes of the paper stay out of the text.
+% witness: 2204.13228, 2205.04545 (`submission` with an `\event`); the first document of the class, no `\authorrunning`, has no holders
+% oracle:  pdflatex, at the foot: "Submitted to: / Applied Category Theory", "(c) Please define authorrunning"
+% engines: rust 0.8.0 drops the status; perl has no binding
+% expect:  the status as one note, no copyright note
+% status:  GREEN (TITLENOTES)
+% row:     errors 0
+% row:     warnings 0
+% row:     count 1 `Submitted to:`
+% row:     count 1 `Applied Category Theory`
+% row:     lacks `Please define`
+% row:     lacks `To appear in`
+% row:     lacks `role="copyright"`
+\begin{filecontents*}[overwrite]{eptcs.cls}
+\ProvidesClass{eptcs}[2022/05/20 v1.7 repro stand-in, written from scratch]
+\newif\ifcopyright \newif\ifcreativecommons \newif\ifsubmission \newif\ifpublicdomain
+\DeclareOption{copyright}{\copyrighttrue}\DeclareOption{creativecommons}{\creativecommonstrue}
+\DeclareOption{submission}{\submissiontrue}\ProcessOptions\relax
+\LoadClass{article}\RequirePackage{hyperref}
+\renewcommand\maketitle{\par\begingroup
+  \providecommand\event{}%
+  \ifsubmission\providecommand\publicationstatus{Submitted to:\\ \event}\else
+  \providecommand\publicationstatus{To appear in EPTCS.}\fi
+  \providecommand\authorrunning{Please define authorrunning}\providecommand\copyrightholders{\authorrunning}%
+  \@maketitle\endgroup\label{FirstPage}}
+\def\@maketitle{\noindent\raisebox{-22.8cm}[0pt][0pt]{\footnotesize\begin{tabular}{@{}l}\publicationstatus\end{tabular}}\hfill
+  \raisebox{-22.8cm}[0pt][0pt]{\footnotesize\makebox[0pt][r]{\begin{tabular}{l@{}}%
+    \ifpublicdomain This work is dedicated to the public domain.\else
+    \ifcopyright\copyright~\copyrightholders\\\fi
+    \ifcreativecommons This work is licensed under the\\ Creative Commons
+      \href{https://creativecommons.org/licenses/by/4.0/}{Attribution} License.\fi\fi\end{tabular}}}%
+  \begin{center}{\LARGE\@title\par}{\large\begin{tabular}[t]{c}\@author\end{tabular}\par}\end{center}}
+\AtEndDocument{\clearpage\addtocounter{page}{-1}\immediate\write\@auxout{\string\newlabel{LastPage}{{}{\thepage}{}{page.\thepage}{}}}}
+\end{filecontents*}
+\documentclass[submission,copyright]{eptcs}
+\providecommand{\event}{Applied Category Theory}
+\title{A Title}
+\author{Ann Author}
+\begin{document}
+\maketitle
+First paragraph.
+\end{document}

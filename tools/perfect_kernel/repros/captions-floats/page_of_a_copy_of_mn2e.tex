@@ -1,0 +1,20 @@
+% The copy of mn2e.cls the paper ships gives the page and a 9pt body: the column is counted in ems of 9pt.
+% witness: 0705.0429 (mn2e.cls v2.2:89, :470-484); 188 of the 190 mn2e papers that ship it
+% oracle:  pdflatex 0 errors; \columnwidth 240pt, \normalsize 9pt
+% engines: rust FRACFOLDr2: 0 errors, no panelcolumn; Perl has no such attribute
+% expect:  the column in em, 26.667
+% status:  RED (MAIN1599) -> GREEN (PAGECOPIES)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `panelcolumn="26.667" panelline="1"`
+\begin{filecontents*}[overwrite]{mn2e.cls}
+\NeedsTeXFormat{LaTeX2e}\ProvidesClass{mn2e}[2001/02/06 v2.2]
+\LoadClass{article}\@twocolumntrue
+\renewcommand\normalsize{\@setfontsize\normalsize\@ixpt{11}}\normalsize
+\setlength\textwidth{42pc}\setlength\columnsep{2pc}
+\end{filecontents*}
+\documentclass[useAMS,usenatbib]{mn2e}\usepackage{graphicx}
+\begin{document}
+Words.
+\begin{figure}\resizebox{\hsize}{!}{\includegraphics{example-image}}\caption{a}\end{figure}
+\end{document}

@@ -1,0 +1,8 @@
+% tex.web §370: an undefined name stays undefined after its Error; \csname foo\endcsname makes it \relax and prints nothing
+% row: errors 1
+% row: count 1 `<ERROR`
+% row: has `[] R.`
+\documentclass{article}
+\begin{document}
+\foo{} [\csname foo\endcsname] \ifx\foo\relax R\else N\fi.
+\end{document}

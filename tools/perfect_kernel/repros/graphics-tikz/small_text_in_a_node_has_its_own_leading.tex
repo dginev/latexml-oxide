@@ -1,0 +1,26 @@
+% witness: 2403.13327 Fig. 3 (`text width=8em,font=\scriptsize`: the lines run out of the ellipse and into the caption)
+% oracle:  pdflatex 0 `!`, tex.web §679: the lines stand a \baselineskip apart: \scriptsize 8pt, \large 14pt, \tiny 6pt, 12pt, \footnotesize 9.5pt
+% engines: rust MAIN1467 and Perl 0.8.8 = the size is on a <text> inside the <p>, so the <p> keeps a 10pt strut:
+%          every line of small text stands 12pt apart; the frame, measured by TeX's rule, is too short for it
+% expect:  the label states the size and leading in force at its paragraph's end, so its strut is TeX's
+% status:  GREEN (RED on MAIN1594: no `line-height`, `fontsize="70%"` in a 10pt label)
+% page:    line pitch in the drawing's px, in the order of the nodes, both stylesheets: 10.7, 18.7, 8, 16, 12.7 (8, 14, 6, 12, 9.5pt).
+%          Today LaTeXML.css 16, 18, 16, 16, 16; ar5iv.css 16, 19.2, 16, 16, 16 (`node VISREST/browser_check/drawing_text.mjs`)
+% row:     errors 0
+% row:     has `font-size:7pt`
+% row:     has `font-size:7pt;line-height:1.143;--ltx-fo-line-height:1.143;"`
+% row:     has `font-size:12pt;line-height:1.167;--ltx-fo-line-height:1.167;"`
+% row:     has `font-size:5pt;line-height:1.2;--ltx-fo-line-height:1.2;"`
+% row:     has `font-size:8pt;line-height:1.188;--ltx-fo-line-height:1.188;"`
+% row:     lacks `fontsize=`
+\documentclass{article}
+\usepackage{tikz}
+\begin{document}
+\begin{tikzpicture}[every node/.style={draw}]
+\node[text width=3cm,font=\scriptsize] at (0,0) {The subsequent rasterization process of the splats no longer depend on the camera pose};
+\node[text width=3cm,font=\large] at (4,0) {The subsequent rasterization process of the splats};
+\node[text width=3cm] at (8,0) {\tiny The subsequent rasterization process of the splats no longer depend on the camera pose\par};
+\node[text width=3cm] at (0,-3) {The subsequent rasterization process of the splats no longer depend};
+\node at (4,-3) {\parbox{3cm}{\footnotesize The subsequent rasterization process of the splats no longer depend}};
+\end{tikzpicture}
+\end{document}

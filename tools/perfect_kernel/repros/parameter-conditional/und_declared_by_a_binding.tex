@@ -1,0 +1,13 @@
+% tex.web §370: an undefined name stays undefined after its Error; a declarator a binding writes in Rust finds the name free, as \@ifundefined does (latex.ltx \@definecounter, xargs.sty, mathtools, siunitx)
+% row: errors 5
+% row: warnings 0
+% row: has `4 of 5. {x} `
+% row: has `tex="\lvert x\rvert"`
+\documentclass{article}
+\usepackage{xargs,mathtools}
+\begin{document}
+\makeatletter\c@bax\makeatother\thebax\zed\norm\qux{}
+\newcounter{bax}\setcounter{bax}{4}\thebax{} \newcounter{qux}[bax]\setcounter{qux}{5}\newcommand\qux{\arabic{qux}}of \qux.
+\newenvironmentx{zed}[1][1=d]{\{}{\}}\begin{zed}x\end{zed}
+\DeclarePairedDelimiter\norm{\lvert}{\rvert}$\norm{x}$
+\end{document}

@@ -1,0 +1,7 @@
+% tex.web §370: an undefined name stays undefined after its Error; an \iffoo stubbed as \newif is undefined too: \ifx\iffoo\undefined\newif\iffoo\fi (today the rest of the document is lost)
+% row: errors 1
+% row: has `T. End.`
+\documentclass{article}
+\begin{document}
+A\iffoo a\else b\fi{} \ifx\iffoo\undefined \newif\iffoo\fi \footrue\iffoo T\else F\fi. End.
+\end{document}

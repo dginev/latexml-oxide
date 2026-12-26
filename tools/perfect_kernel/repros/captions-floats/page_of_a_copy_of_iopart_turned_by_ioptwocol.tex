@@ -1,0 +1,32 @@
+% \ioptwocol (iopart.cls:1096-1103) sets \textwidth and \columnsep and turns the page to two columns where it is called; \onecolumn turns it back at the new width.
+% witness: 1503.08184, 1602.06506, 1708.02284, 1909.09378; 57 iopart papers call it (87 of the copies define it)
+% shape of: 1909.09378 (before the title), 1503.08184
+% oracle:  pdflatex 0 errors; \columnwidth 446.4pt, 236.68pt (\linewidth 487.82pt in figure*), 487.82pt; \normalsize 12pt
+% engines: rust MAIN1468: 0 errors, no panelcolumn; Perl has no such attribute
+% expect:  37.2, then 19.724 (figure*: 2.061 lines of it), then 40.652
+% status:  RED (MAIN1599) -> GREEN (PAGECOPIES)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `panelcolumn="37.2" panelline="1"`
+% row:     has `panelcolumn="19.724" panelline="1"`
+% row:     has `panelcolumn="19.724" panelline="2.061"`
+% row:     has `panelcolumn="40.652" panelline="1"`
+\begin{filecontents*}[overwrite]{iopart.cls}
+\NeedsTeXFormat{LaTeX2e}\ProvidesClass{iopart}[1996/06/10 v0.0]
+\LoadClass[12pt]{article}
+\renewcommand\normalsize{\@setfontsize\normalsize\@xiipt{16}}\normalsize
+\setlength\textwidth{37.2pc}
+\def\ioptwocol{\setlength\textwidth{6.75in}\setlength\columnsep{0.2in}\twocolumn}
+\end{filecontents*}
+\documentclass[12pt]{iopart}\usepackage{graphicx}
+\begin{document}
+Words.
+\begin{figure}\includegraphics[width=\linewidth]{example-image}\caption{a}\end{figure}
+\ioptwocol
+Words.
+\begin{figure}\includegraphics[width=\linewidth]{example-image}\caption{b}\end{figure}
+\begin{figure*}\includegraphics[width=\linewidth]{example-image}\caption{c}\end{figure*}
+\onecolumn
+Words.
+\begin{figure}\includegraphics[width=\linewidth]{example-image}\caption{d}\end{figure}
+\end{document}

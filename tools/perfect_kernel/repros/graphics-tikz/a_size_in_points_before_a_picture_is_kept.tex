@@ -1,0 +1,31 @@
+% witness: no paper (0 of 3,403); `\fontsize` or a `\font` before a `{picture}` of a 12pt paper
+% oracle:  pdflatex 0 `!`: a 8pt, b 10, c 10, d 10.95, e 12, f 12, g 12, h 12, i 7 (the size of the font in force)
+% engines: rust MAIN1594 = 7.9, 9.9, 9.9 (the page's own size, by eye); DRAWTEXT round 1 = 9.6, 12, 12: every size times 12/10
+% expect:  only a size that a kernel size command set, or nothing, is the 10pt class's and takes the document's scale;
+%          `\fontsize` and a `\font` state real points; `\normalsize`, `\normalfont` end that, `\linespread` and
+%          `\fontsize{\f@size}` do not begin it, nor does an unselected `\fontsize` (h)
+% status:  GREEN (RED on MAIN1594 and DRAWTEXT round 1)
+% row:     errors 0
+% row:     count 9 `cssstyle="font-size:12pt;--svg-text-size:12pt"`
+% row:     has `fontsize="67%">a8<`
+% row:     has `fontsize="83%">b10<`
+% row:     has `fontsize="83%">c10<`
+% row:     has `fontsize="90%">d11<`
+% row:     has `fontsize="58%">i7<`
+% row:     count 5 `fontsize=`
+\documentclass[12pt]{article}
+\setlength\unitlength{1pt}
+\newcommand\p[1]{\begin{picture}(40,20)\put(0,0){#1}\end{picture}}
+\makeatletter
+\begin{document}
+\font\g=cmr10 at 10pt
+{\fontsize{8}{9}\selectfont\p{a8}}
+{\fontsize{10}{12}\selectfont\p{b10}}
+{\g\p{c10}}
+{\g\small\p{d11}}
+{\fontsize{8}{9}\selectfont\normalsize\p{e12}}
+{\linespread{1.5}\selectfont\p{f12}}
+{\fontsize{\f@size}{20}\selectfont\p{g12}}
+{\fontsize{8}{9}\p{h12}}
+{\@setfontsize\x{7}{8}\p{i7}}
+\end{document}

@@ -989,6 +989,7 @@ pub(crate) fn load() -> Result<()> {
       // made at once, not as the enclosing display's (`leave_display_for_parbox`; repro
       // `cross-references/math_box_label_climbs_to_the_display.tex`, its m:f row; review probe rev78g3 pb2.tex y2).
       leave_display_for_parbox();
+      cr_ends_paragraph(false);
       // A caption in the parbox is its own (`begin_caption_box`).
       begin_caption_box()?;
     },
@@ -1065,6 +1066,7 @@ pub(crate) fn load() -> Result<()> {
       // is made at once, not as the enclosing display's (`leave_display_for_parbox`; repro
       // `cross-references/amsmath_row_label_names_the_display_step.tex`, its z:a row).
       leave_display_for_parbox();
+      cr_ends_paragraph(false);
       // A caption in the minipage is its own (`begin_caption_box`).
       begin_caption_box()?;
       // Perl: afterDigestBegin sets \hsize, \textwidth, \columnwidth from width arg

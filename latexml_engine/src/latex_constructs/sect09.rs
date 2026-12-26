@@ -69,9 +69,16 @@ pub(crate) fn load() -> Result<()> {
   // for a passing build.
   DefMacro!(
     "\\@caption{}[]{}",
-    r"\@ifnextchar\label{\@caption@postlabel{#1}{#2}{#3}}{\@caption@{#1}{#2}{#3}}",
+    r"\lx@ifnext@label{\@caption@postlabel{#1}{#2}{#3}}{\@caption@{#1}{#2}{#3}}",
     locked=>true
   );
+  // `\@ifnextchar\label`, for the captions that take a trailing `\label` in; under `\let\label\relax` a `\relax` that
+  // follows is no label, and what follows it stays.
+  DefMacro!(
+    "\\lx@ifnext@label",
+    r"\ifx\label\relax\expandafter\@secondoftwo\else\expandafter\lx@ifnext@this@label\fi"
+  );
+  DefMacro!("\\lx@ifnext@this@label", r"\@ifnextchar\label");
   // Check for trailing \label, move it into the caption
   // cleveref's `\label[type]{key}` (cleveref.sty `\label` takes an optional type) gives its `[type]` here too: read as
   // the key, `[` became the label and the key was typeset (2404.11739; OXIDIZED_DESIGN #552). The type goes on as
@@ -85,7 +92,7 @@ pub(crate) fn load() -> Result<()> {
   // OXIDIZED_DESIGN_DIVERGENCES #769). It is `\lx@caption@postlabel`, not `\label`, so the scan below for the
   // caption's own labels does not take the caption's text as its argument, where a stray `\fi` in it would close
   // that scan's `\ifx` (KNOWN_PERL_ERRORS #641); the toc copy drops it.
-  DefMacro!(r"\@caption@postlabel{}{}{} SkipMatch:\label [] Semiverbatim", sub[(captype, short, caption, ty, key)] {
+  DefMacro!(r"\@caption@postlabel{}{}{} Token [] Semiverbatim", sub[(captype, short, caption, _label, ty, key)] {
     let mut tokens = vec![T_CS!("\\lx@note@caption@label"), T_BEGIN!()];
     tokens.extend(key.clone().unlist());
     tokens.extend([T_END!(), T_CS!("\\@caption@")]);
@@ -191,9 +198,12 @@ pub(crate) fn load() -> Result<()> {
   DefMacro!("\\lx@format@scaption@@{}{}", "#2");
   // `\normalsize` in a group, as latex.ltx:17405-17410 (caption.sty:226, float.sty:124): a `\scriptsize` before the
   // table sizes the table, not its caption (2503.21200, 2206.03178; Perl's caption takes it, KNOWN_PERL_ERRORS #1532).
+  // `\lx@caption@options`: what a caption package's options set for this caption, in its group (caption.sty's
+  // `\caption@setoptions`).
+  DefMacro!("\\lx@caption@options", "");
   DefMacro!(
     "\\@caption@@@{}{}{}",
-    r"\lx@caption@number\lx@setfloatcapt{\begingroup\normalsize\@@toccaption{\lx@format@toctitle@@{#1}{\lx@toc@copy@text{#2}{#3}}}\lx@@caption{\lx@format@caption@@{#1}{#3}}\endgroup}"
+    r"\lx@caption@number\lx@setfloatcapt{\begingroup\normalsize\lx@caption@options\@@toccaption{\lx@format@toctitle@@{#1}{\lx@toc@copy@text{#2}{#3}}}\lx@@caption{\lx@format@caption@@{#1}{#3}}\endgroup}"
   );
 
   // The counter steps in `\caption` (latex.ltx:17391-17393), never in `\@caption`, where Perl steps it
@@ -357,7 +367,9 @@ pub(crate) fn load() -> Result<()> {
   // float's `after_float` will, and a later caption-less float would otherwise
   // rescue them and repeat this caption's id.
   properties => sub[_args] {
-    let mut map = stored_map!();
+    let glue = |name: &str| lookup_dimension(name).unwrap_or_default();
+    let skips = font::own_paragraph(glue("\\abovecaptionskip"), glue("\\belowcaptionskip"));
+    let mut map = stored_map!(font::OWN_PARAGRAPH => skips.clone());
     if !lookup_bool("lx@in@float") && lookup_meaning(&T_CS!("\\@captype")).is_some() {
       // Keyed exactly as `\@@add@caption@counters` stores them (untrimmed).
       let captype = do_expand(T_CS!("\\@captype"))?.to_string();
@@ -372,7 +384,9 @@ pub(crate) fn load() -> Result<()> {
       return Ok(map);
     }
     // In a float, a sub-caption with no sub-float around it takes its own.
-    Ok(subcaption_float_props(true))
+    let mut map = subcaption_float_props(true);
+    map.insert(font::OWN_PARAGRAPH, skips);
+    Ok(map)
   });
   Let!("\\@@caption", "\\lx@@caption");
   // A `\phantomsubcaption` with no sub-float around it: the number its labels name, on a sub-float that shows nothing
@@ -436,6 +450,8 @@ pub(crate) fn load() -> Result<()> {
       document.absorb(&caption, None)?;
     }
   },
+  // (a line of the list of figures: nothing is set here)
+  sizer => 0,
   properties => { subcaption_float_props(false) },
   // The salvage (OD #251, #1185) makes the caption `\@caption@@@` never reached, in its format, from the entry's text
   // without the entry's number (`\lx@format@toctitle@@`'s tag): the typeset caption's words are the ones the HTML shows.

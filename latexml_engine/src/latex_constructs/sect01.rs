@@ -7,6 +7,12 @@ use latexml_core::definition::native::adds_to_native;
 
 use super::{own_environment::document_environment_runs, *};
 
+/// Is `\\` `\@centercr` here, whose `\par` ends the line (`\centering`, latex.ltx:15402)?
+const CR_ENDS_PARAGRAPH: &str = "lx@cr@ends@paragraph";
+
+/// Says so to the group's end; a `\parbox` or `{minipage}` has the kernel's `\\` again (`\@parboxrestore`).
+pub(super) fn cr_ends_paragraph(ends: bool) { assign_value(CR_ENDS_PARAGRAPH, ends, None); }
+
 /// The counters of the kernel's float environments (sect09.rs), made once the document class has loaded when it made
 /// none. latex.ltx defines no float counter; a class makes each with its environment (article.cls:452-464), but a raw
 /// class that makes its counter only where the environment is new — sig-alternate.cls:699
@@ -140,18 +146,14 @@ pub fn settle_chapter_after_class_load() -> Result<()> {
 /// met). The name stays undefined, so a test made in the body (blindtext.sty:243 `\blinddocument`, hvfloat's test
 /// documents) also gets TeX's answer, while a document that calls `\chapter` converts, with one Warning
 /// (`\lx@chapterless@chapter`). A call made in the preamble or a begin-document hook met the undefined name, as in TeX
-/// (one Error), and left its undefined-error stub: TeX's `\chapter` is still undefined after it, so the stub goes and the
-/// body's call reads the stand-in. Witnesses: 0802.3014, 0909.2812, 0907.3938, 1403.2269, 1507.01872, 1511.03874,
+/// (one Error): TeX's `\chapter` is still undefined after it, so the body's call reads the stand-in. Witnesses: 0802.3014, 0909.2812, 0907.3938, 1403.2269, 1507.01872, 1511.03874,
 /// 1606.03650, 2504.00704 (`Error:undefined:\chapter` before).
 /// Guards: `perfect_kernel_batch72b::chapter_in_a_chapterless_class_is_the_kernel_chapter_with_a_warning`,
 /// `perfect_kernel_batch72b::a_preamble_chapter_errs_and_the_body_chapter_reads_the_stand_in`.
 pub(crate) fn supply_chapter_fallback() {
   let chapter = T_CS!("\\chapter");
-  if lookup_bool("\\chapter:error@stub") {
+  if !has_meaning(&chapter) {
     let_i(&chapter, &T_CS!("\\@undefined"), Some(Scope::Global));
-    assign_value("\\chapter:error@stub", false, Some(Scope::Global));
-  }
-  if lookup_meaning(&chapter).is_none_or(|m| matches!(m, Stored::None)) {
     binding::kernel_autoload::name_undefined_fallback(&chapter, T_CS!("\\lx@chapterless@chapter"));
   }
 }
@@ -441,6 +443,7 @@ pub(crate) fn load() -> Result<()> {
                 class_opts,
                 Tokens!(T_CS!("\\AtBeginDocument"), T_CS!("\\warn@unusedclassoptions")))?;
       settle_title_block_after_class_load()?;
+      settle_page_of_copy()?;
       // A class no binding and no file answered (the OmniBus fallback) is no declaration a later `\documentstyle`
       // meets as the second (`tex_job.rs` `\lx@documentstyle@impl`; astro-ph9812142).
       let base = class_name.rsplit('/').next().unwrap_or(&class_name);
@@ -822,22 +825,20 @@ pub(crate) fn load() -> Result<()> {
     } else {
       let token = T_CS!(format!("\\{name}"));
       if !is_defined_token(&token) {
-        // this creates {name} , {{ and }} are escapes in Rust's `format` macro
-        let undef = format!("{{{name}}}");
-        let message = s!("The environment {} is not defined.", undef);
-        Error!("undefined", &undef, message);
-        note_status(LogStatus::Undefined, Some(&undef));
-        // Perl latex_constructs.pool.ltxml L207-208 installs a dummy
-        // Constructor for `\<name>` whose body is `makeError('undefined',
-        // $undef)` — emitting `<ltx:ERROR class='undefined'>{name}</ltx:ERROR>`
-        // as a visible marker (and NOT a counted Error — the env-undefined
-        // Error above is already logged). The earlier Rust port used a no-op
-        // DefMacro instead, which kept the error COUNT right but silently
-        // dropped the ERROR element from the output (Perl emits it). Mirror
-        // Perl faithfully via the same make_error constructor that
-        // `generate_error_stub` installs for undefined commands — count stays
-        // 1 (witness 0810.4249: still Rust=Perl=1), output now has the marker.
-        install_undefined_error_constructor(token, &undef);
+        // one Error per name, and `\X`, still undefined (tex.web §370), prints the mark `{X}` as Perl's
+        // `makeError('undefined', $undef)` does (latex_constructs.pool.ltxml L207-208; witness 0810.4249):
+        // `state::generate_error_stub`
+        if reported_undefined(&token).is_none() {
+          // this creates {name} , {{ and }} are escapes in Rust's `format` macro
+          let undef = format!("{{{name}}}");
+          let message = s!("The environment {} is not defined.", undef);
+          Error!("undefined", &undef, message);
+          note_status(LogStatus::Undefined, Some(&undef));
+        }
+        // (`\@ifundefined`: `\relax` counts as undefined, and prints no mark)
+        if has_meaning(&token) {
+          assign_meaning(&token, Stored::None, Some(Scope::Local));
+        }
       }
       Ok(Tokens::new(begin_environment_by_macro(&name, env)?))
     }
@@ -1019,6 +1020,9 @@ pub(crate) fn load() -> Result<()> {
       if let Some(DigestedData::RegisterValue(skip)) = args[1].as_ref().map(Digested::data) {
         let skip = Dimension::new(skip.clone().value_of());
         properties.insert(font::BREAK_SKIP, Stored::Dimension(skip));
+      }
+      if lookup_bool(CR_ENDS_PARAGRAPH) {
+        properties.insert(font::BREAK_ENDS_PARAGRAPH, true.into());
       }
       Ok(properties)
     },

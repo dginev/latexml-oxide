@@ -1,0 +1,19 @@
+% A `year` that is no number stays text (bibtex.pm:1055), a `date` that is none is ignored, and a symbol sorts as the character it is.
+% shape of: 2604.18896
+% list: i1 i2 k2 k1 m1
+% cites: See [Kin20], [Kin19], [Mim], [Int20a], [Int20b]. End.
+% oracle: pdflatex + biber, 0 `!` (list: the References in order; cites: the body; html: label and title of entry K).
+\begin{filecontents*}[overwrite]{blx_year_range_and_bad_date.bib}
+@article{k1, author={King, Al}, title={Range}, journal={J}, year={2019/2020}}
+@article{k2, author={King, Al}, title={Year}, journal={J}, year={2019}}
+@article{m1, author={Mimn, Bo}, title={No date}, journal={J}, date={2018-13}}
+@article{i1, author={{Intel Corporation}}, title={Zeta}, journal={J}, year={2020}}
+@article{i2, author={{Intel\textregistered{} 64}}, title={Alpha}, journal={J}, year={2020}}
+\end{filecontents*}
+\documentclass{article}
+\usepackage[backend=biber,style=alphabetic]{biblatex}
+\addbibresource{blx_year_range_and_bad_date.bib}
+\begin{document}
+See \cite{k1}, \cite{k2}, \cite{m1}, \cite{i1}, \cite{i2}. End.
+\printbibliography
+\end{document}

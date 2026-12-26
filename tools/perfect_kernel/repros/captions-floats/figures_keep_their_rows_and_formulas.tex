@@ -1,0 +1,44 @@
+% witness: REV_FIGSWITCH_2026-12-25; F1, F2 2110.02178 S4.F7, 2307.05784 S5.SS4.fig2, 2501.11086 S5.F3; F3 2504.10710 S3.F4; F4 1103.2767
+%          S3.F9, 2208.14345; F5 none; F6 1709.05725 S5.F17, 1603.06777 S3.F4; F7 1805.05344 S6.F13; F8 none; F9 2204.12080 (its page 50 px wider);
+%          F10 0804.1031 S2.F1; F11 1304.1807 S3.F5
+% oracle:  pdflatex 0 errors, 2 overfull boxes (the tables of F2 and F6): F1, F2, F3, F6 and F7 one row, F8 two of eight
+% engines: rust 956a2bdde with LaTeXML.css = F2 and F6 two rows, F2's table left of its float at 390 px; F3's image 289 px
+%          wide in parentheses of 160; F5's note cut by the float; F7's formula out of its panel at 390 px. The others are
+%          right there: F1 (two rows) and F4 (squeezed) were red under ar5iv.css, F8 to F11 guard the matrix floor, the wrap margin,
+%          a centred image and a drawing without a share
+% expect:  a row stays one row above 40rem, and a table wider than its panel scrolls in it (`browser_render_figures`)
+% status:  RED (956a2bdde) -> GREEN (FIGSWITCH round 1; the note of F2's last column, which moved from under the pointer when
+%          its panel was scrolled: 83c0bbdb1 -> round 2)
+% preload: ar5iv.sty
+% requires: subcaption.sty wrapfig.sty tikz.sty example-image-a.png
+% row:     errors 0
+% row:     warnings 0
+\documentclass{article}
+\usepackage{graphicx,subcaption,wrapfig,tikz}
+\newcommand\I[1]{\includegraphics[width=#1\linewidth]{example-image-a.png}}
+\newcommand\X{Unbreakableword}
+\begin{document}
+Words.
+\begin{figure}\centering\begin{minipage}{.5\linewidth}\I{1}\end{minipage}%
+\begin{minipage}{.5\linewidth}\centering\begin{tabular}{lr}Data&1\\ More&2\end{tabular}\end{minipage}
+\caption{A table.}\end{figure}
+\begin{figure}\centering\begin{minipage}{.5\linewidth}\I{1}\end{minipage}%
+\begin{minipage}{.5\linewidth}\centering\begin{tabular}{llllll}\X&\X&\X&\X&\X&$x\X$\footnote{A note of the last column.}\end{tabular}\end{minipage}
+\caption{A wide table.}\end{figure}
+\begin{figure}\begin{minipage}{.45\linewidth}\I{1}\end{minipage}
+\begin{minipage}{.45\linewidth}$A=\left(\includegraphics[scale=.3]{example-image-a.png}\right)$\end{minipage}\caption{An image in a formula.}\end{figure}
+\begin{figure}\centering\includegraphics[height=1cm]{example-image-a.png}\par Words under it.\caption{A small image.}\end{figure}
+\begin{figure}\centering\begin{tabular}{cc}\I{.45}&\I{.45}\\one&two\end{tabular}
+\caption[y]{A matrix\footnote{A long note in the caption of a figure that says more than fits on a line of it.}.}\end{figure}
+\begin{figure}\I{.6}\begin{tabular}{llll}\X&\X&\X&\X\end{tabular}\caption{A panel without a width.}\end{figure}
+\begin{figure}\begin{subfigure}{.45\linewidth}\I{1}\caption{\X\X\X\X\X\X}\end{subfigure}
+\begin{subfigure}{.45\linewidth}\I{1}\caption{Poles $\left(\ell_1+\ell_2+\ell_3\right)^2\left(K_1+K_2+K_3\right)$.}\end{subfigure}
+\caption{A formula.}\end{figure}
+\begin{figure}\I{.1}\I{.1}\I{.1}\I{.1}\I{.1}\I{.1}\I{.1}\I{.1}\\%
+\I{.1}\I{.1}\I{.1}\I{.1}\I{.1}\I{.1}\I{.1}\I{.1}\caption{Two rows of eight.}\end{figure}
+\begin{wrapfigure}{r}{.4\linewidth}\I{.8}\caption{A wrap float.}\end{wrapfigure}
+Words beside it, then more words on the lines that stand beside the float, and still more of them, to fill these lines
+up to the end of the float, whose image is eight tenths of the width it states.
+\begin{figure}\centering\I{.5}\caption{Centred.}\end{figure}
+\begin{figure}\begin{tikzpicture}\draw (0,0) rectangle (12,9); \node at (6,4) {A word};\end{tikzpicture}\caption{A drawing.}\end{figure}
+\end{document}

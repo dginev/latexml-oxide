@@ -158,7 +158,7 @@ fn pstricks_coordinates_that_cannot_be_placed_draw_nothing() {
     &xml,
     "picture",
     &[],
-    r##"<picture fill="none" height="85.36pt" stroke="none" unitlength="28.45pt" width="113.81pt" xml:id="p1.pic1">
+    r##"<picture cssstyle="font-size:10pt;--svg-text-size:10pt" fill="none" height="85.36pt" stroke="none" unitlength="28.45pt" width="113.81pt" xml:id="p1.pic1">
       <g transform="translate(39.37,39.37)">
         <text>X</text>
       </g>
@@ -344,7 +344,7 @@ fn pstricks_macro_colour_keys_in_tabularx_cells() {
     &[],
     r##"<tr>
           <td align="left"><inline-block vattach="top">
-              <picture fill="none" height="42.68pt" stroke="none" unitlength="28.45pt" width="56.91pt" xml:id="p1.pic1">
+              <picture cssstyle="font-size:10pt;--svg-text-size:10pt" fill="none" height="42.68pt" stroke="none" unitlength="28.45pt" width="56.91pt" xml:id="p1.pic1">
                 <rect fill="#008080" height="39.37" stroke="black" stroke-width="0.8" width="78.74" x="0" y="19.69"/>
                 <g pos="B" transform="translate(39.37,0)">
                   <text>A1: x</text>
@@ -352,7 +352,7 @@ fn pstricks_macro_colour_keys_in_tabularx_cells() {
               </picture>
             </inline-block></td>
           <td align="left"><inline-block vattach="top">
-              <picture fill="none" height="42.68pt" stroke="none" unitlength="28.45pt" width="56.91pt" xml:id="p1.pic2">
+              <picture cssstyle="font-size:10pt;--svg-text-size:10pt" fill="none" height="42.68pt" stroke="none" unitlength="28.45pt" width="56.91pt" xml:id="p1.pic2">
                 <rect fill="#FF0000" height="39.37" stroke="black" stroke-width="0.8" width="78.74" x="0" y="19.69"/>
                 <g pos="B" transform="translate(39.37,0)">
                   <text>red: y</text>
@@ -432,7 +432,7 @@ fn a_control_space_after_text_in_a_put_is_kept() {
     &xml,
     "picture",
     &[],
-    r##"<picture fill="none" height="60.0pt" stroke="none" unitlength="1.0pt" width="100.0pt" xml:id="p1.pic1">
+    r##"<picture cssstyle="font-size:10pt;--svg-text-size:10pt" fill="none" height="60.0pt" stroke="none" unitlength="1.0pt" width="100.0pt" xml:id="p1.pic1">
       <g innerdepth="0.0pt" innerheight="6.9pt" innerwidth="6.5pt" transform="translate(0,55.35)">
         <text font="bold">i</text>
       </g>
@@ -488,7 +488,7 @@ fn a_control_space_after_text_in_a_put_is_kept() {
     &xml,
     "picture",
     &[],
-    r##"<picture fill="none" height="85.36pt" stroke="none" unitlength="28.45pt" width="85.36pt" xml:id="p1.pic1">
+    r##"<picture cssstyle="font-size:10pt;--svg-text-size:10pt" fill="none" height="85.36pt" stroke="none" unitlength="28.45pt" width="85.36pt" xml:id="p1.pic1">
       <g transform="translate(39.37,39.37)">
         <g framed="true">
           <Math mode="inline" tex="a" text="a" xml:id="p1.pic1.m1">

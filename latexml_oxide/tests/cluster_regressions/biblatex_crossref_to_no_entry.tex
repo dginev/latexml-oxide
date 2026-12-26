@@ -1,0 +1,14 @@
+% The crossref names no entry of the file: biber warns, and the entry stands without it. An empty one is no field.
+\begin{filecontents*}[overwrite]{biblatex_crossref_to_no_entry.bib}
+@incollection{w, author={Wu, Wu}, title={Alone}, crossref={nokey}, year={2002}}
+@book{p, title={Parent}, publisher={P}, year={2003}}
+@incollection{v, author={Vu, Vu}, title={Child}, crossref={p}, year={2003}}
+@incollection{u, author={Ulm, U}, title={Empty}, crossref={}, year={2004}}
+\end{filecontents*}
+\documentclass{article}
+\usepackage[style=numeric]{biblatex}
+\addbibresource{biblatex_crossref_to_no_entry.bib}
+\begin{document}
+See \cite{w,v,u}.
+\printbibliography
+\end{document}

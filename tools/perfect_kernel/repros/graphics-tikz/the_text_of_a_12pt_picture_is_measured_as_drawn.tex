@@ -1,0 +1,31 @@
+% witness: cond-mat9505034, q-alg9712027 (12pt), 1008.3124: labels placed by their width
+% oracle:  pdflatex 0 `!`: "a centred label of words" is 122.79pt wide, "framed" 35.61pt; "y" 24pt from "x"
+% engines: rust MAIN1594 = measures the 10pt text (104.6pt, 30.3pt)
+% expect:  what a 12pt paper's picture places by its size (`\makebox`, `\framebox`, `\frame`, a saved box, a rotated one, a
+%          tikz node) has the size it is drawn at, and a kern in a formula is 24pt, 2em of 12pt: 20pt of the 10pt em MathML reads
+% status:  GREEN (RED on MAIN1594)
+% row:     errors 0
+% row:     count 1 `cssstyle="font-size:12pt;--svg-text-size:12pt"`
+% row:     has `innerwidth="122.8pt" transform="translate(-84.95,-5.77)"`
+% row:     has `innerwidth="98.6pt" transform="translate(-136.48,-4.15)"`
+% row:     has `innerwidth="94.9pt" transform="translate(17.39,9.69)"`
+% row:     has `width="35.6pt" x="0" y="0"/>`
+% row:     has `width="20pt"`
+% row:     has `font-size:12pt;" transform="matrix(1 0 0 -1 0 7.15)" width="155.99">p q`
+% row:     has `innerwidth="52.5pt"`
+% row:     lacks `fontsize=`
+\documentclass[12pt]{article}
+\usepackage{tikz}
+\newsavebox\cell
+\begin{document}
+\setlength\unitlength{1pt}
+\begin{picture}(300,130)
+\put(150,110){\makebox(0,0){a centred label of words}}
+\put(150,90){\makebox(0,0)[r]{right aligned words}}
+\put(100,60){\framebox(120,20){framed label $x+y$}}
+\put(0,40){\frame{framed}}
+\put(0,20){$x\kern24pt y$}
+\put(100,20){\tikz\node[draw,inner sep=0pt]{p\hspace{100pt}q};}
+\put(0,0){\sbox\cell{abcdefghij}\makebox(0,0)[l]{\usebox\cell}}
+\end{picture}
+\end{document}

@@ -39,14 +39,14 @@ fn medspace() -> Result<Tbox> {
 /// amsmath.sty:155-175 declares them again (`\let\!\@undefined` …), and so does its binding
 /// ([`crate::latex_constructs::define_amsmath_tmspace_commands`]): tipa.sty:429-458 makes `\!` `\;` `\:` T3 text
 /// accents, and amsmath loaded after it makes them the spacing commands again (witnesses 2603.03017, 2605.00529,
-/// 2608.02769). Both LaTeX and amsmath declare them robust (latex.ltx:15671-15679, `\let\>=\:`), so that `\expandafter`
-/// meets no mode test in `\,` (2402.04500).
+/// 2608.02769). Both LaTeX and amsmath declare them robust (latex.ltx:15671-15679), so that `\expandafter`
+/// meets no mode test in `\,` (2402.04500). `\let\>=\:` is the kernel's alone (sect07.rs): amsmath leaves an author's
+/// `\def\>{\right\rangle}` (2606.09904, 1906.10381).
 pub(crate) fn define_tmspace_commands() -> Result<()> {
   define_plain_tmspaces()?;
   make_robust(T_CS!("\\,"))?;
   make_robust(T_CS!("\\!"))?;
   make_robust(T_CS!("\\:"))?;
-  Let!("\\>", "\\:");
   make_robust(T_CS!("\\;"))
 }
 

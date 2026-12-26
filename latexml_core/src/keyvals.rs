@@ -820,9 +820,8 @@ impl KeyVals {
     Ok(tokens)
   }
 
-  /// When reverting a KeyVals value, we may need to wrap in {}
-  /// eg. if a "," appears outside of any bracing
-  /// Other cases?
+  /// When reverting a KeyVals value, we may need to wrap in {}, eg. if a "," appears outside of any bracing, or a "=",
+  /// which ends the value when it is read again (keyval.sty `\KV@split`; 2605.09051 `{\ifnum\value{…}=3…}`).
   fn rebrace(&self, tokens: Tokens) -> Tokens {
     let mut level: i32 = 0;
     let mut needs_brace = tokens.is_empty();
@@ -838,8 +837,8 @@ impl KeyVals {
         if level < 0 {
           break;
         }
-      } else if level <= 0 && cc == Catcode::OTHER && t.with_str(|s| s == ",") {
-        // Outer comma?
+      } else if level <= 0 && cc == Catcode::OTHER && t.with_str(|s| matches!(s, "," | "=")) {
+        // Outer comma or equals sign?
         needs_brace = true;
         break;
       }

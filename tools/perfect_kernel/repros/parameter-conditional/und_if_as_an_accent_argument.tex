@@ -1,0 +1,15 @@
+% mechanism: amsmath reads an accent's undelimited argument by what the token expands to; a reported undefined \ifX is an \iffalse
+% witness: none
+% oracle: pdflatex, after its "Undefined control sequence" for the first use: b under the bar, then the prose
+% engines: base swallows nothing, a batch in between took the prose into the formula
+% expect: the accent over b, the words after the formula in the paragraph
+% status: fixed
+% row: errors 1
+% row: has `and more text. End.`
+% row: lacks `andmoretext`
+\documentclass{article}
+\usepackage{amsmath}
+\begin{document}
+\ifanon\else\fi
+P $\bar\ifanon a\else b\fi$ and more text. End.
+\end{document}

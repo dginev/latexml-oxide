@@ -820,7 +820,7 @@ pub fn normalize_prune_columns(alignment: &mut Alignment) -> Result<()> {
           }
         } else {
           // j==0: transfer to next column (now at index 0 after remove)
-          if let Some(next) = row.get_columns_mut().get_mut(0) {
+          if let Some(next) = row.get_columns_mut().first_mut() {
             for (c, color, dashed) in &new_border {
               next.add_border(c.encode_utf8(&mut [0; 4]), color.as_deref(), *dashed);
             }
@@ -848,7 +848,7 @@ pub fn normalize_prune_columns(alignment: &mut Alignment) -> Result<()> {
         }
       } else {
         for row in &mut alignment.rows {
-          if let Some(col) = row.get_columns_mut().get_mut(0) {
+          if let Some(col) = row.get_columns_mut().first_mut() {
             col.left_padding = Some(
               col
                 .left_padding

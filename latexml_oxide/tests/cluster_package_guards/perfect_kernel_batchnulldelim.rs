@@ -135,8 +135,10 @@ fn null_delimiter_draws_nothing() {
       "Sx1.E1.m1",
       r"\displaystyle\quad\left.+c+d\right).",
       concat!(
+        // (the `\quad` beside the row: `perfect_kernel_batchedgespace`)
+        r#"<mrow><mspace style="width:1.000em;" width="1.000em"></mspace>"#,
         "<mrow><mrow><mrow><mrow><mo>+</mo><mi>c</mi></mrow><mo>+</mo><mi>d</mi></mrow><mo>)</mo></mrow>",
-        r#"<mo lspace="0em">.</mo></mrow>"#
+        r#"<mo lspace="0em">.</mo></mrow></mrow>"#
       ),
     ),
   ];

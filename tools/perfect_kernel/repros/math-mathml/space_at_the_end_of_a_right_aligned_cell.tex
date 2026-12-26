@@ -1,0 +1,14 @@
+% witness: 243 of 1,500 papers with `aligned` or `split` write a space before `&` and a relation (REV_EDGESPACE)
+% oracle:  pdflatex 0 errors; `x\;&=y` in an `aligned` is 2.78pt wider than `x&=y`, `x+\,&y` 1.67pt wider than `x+&y`
+% engines: rust=0 perl=0, both without the space (MAIN1607; Perl Alignment.pm:332-370 absorbs one from 1.5em on only)
+% expect:  0 errors; the `<mspace>` after the cell's last item, as before its first
+% status:  GREEN (EDGESPACE)
+% preload: ar5iv.sty
+\documentclass{article}
+\usepackage{amsmath}
+\begin{document}
+A $\begin{aligned}x\;&=y\end{aligned}$ and $\begin{aligned}x+\,&y\end{aligned}$.
+
+B, the page's column gap stands for a template's own space: $\begin{array}{r@{\;}l}x&y\end{array}$.
+\begin{equation}\begin{split}x\ &=y\end{split}\end{equation}
+\end{document}

@@ -77,10 +77,12 @@ pub(crate) fn dimension_to_spaces(dimen: Dimension, font: Option<&Font>) -> Stri
 /// `revertSkip` in TeX_Glue.pool.ltxml L57-65). If `dimen` matches one
 /// of the well-known em-multiple widths to within 0.01em, returns the
 /// corresponding `\quad`/`\qquad`/`\enskip`/etc CS token. Otherwise
-/// returns `<command> <dimen>` (e.g. `\hskip 10.0pt`).
-pub(crate) fn revert_skip(command: Token, dimen: Dimension) -> Tokens {
-  let fs = lookup_font().and_then(|f| f.get_size()).unwrap_or(10.0);
-  let ems = dimen.pt_value(None) / fs;
+/// returns `<command> <dimen>` (e.g. `\hskip 10.0pt`). The em is that of `font`, the skip's own: cmr12's is 11.75pt.
+pub(crate) fn revert_skip(command: Token, dimen: Dimension, font: Option<Rc<Font>>) -> Tokens {
+  let em = font
+    .or_else(lookup_font)
+    .map_or(10.0 * 65536.0, |font| font.get_em_width() as f64);
+  let ems = dimen.value_of() as f64 / em;
   for (w, cs) in REVERT_SKIPS.iter() {
     if ems > w + 0.01 {
       continue;
@@ -184,12 +186,12 @@ LoadDefinitions!({
   // Perl `reversion => sub { revertSkip(T_CS('\hskip'), $_[1]); }`
   // (TeX_Glue.pool.ltxml L78). Recovers `\quad`/`\qquad`/`\enskip`/etc
   // when the skip width matches an em-multiple within 0.01em tolerance.
-  reversion => sub[_whatsit, args] {
+  reversion => sub[whatsit, args] {
     let length = match args.first().and_then(|o| o.as_ref()).map(|d| d.data()) {
       Some(DigestedData::RegisterValue(v)) => v.into(),
       _ => Dimension::default(),
     };
-    Ok(revert_skip(T_CS!("\\hskip"), length))
+    Ok(revert_skip(T_CS!("\\hskip"), length, whatsit.get_font()?))
   },
   properties => sub[args] {
     unref!(args => length_digested);

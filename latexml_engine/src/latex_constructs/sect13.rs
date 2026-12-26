@@ -350,7 +350,8 @@ pub(crate) fn load() -> Result<()> {
     after_open => sub[document, node] {
       document.generate_id(node, "pic")?;
     },
-    after_close => sub[_document, node, whatsit] {
+    after_close => sub[document, node, whatsit] {
+      picture_text::state_picture_text_size(document, node, whatsit)?;
       let (has_width, has_height) =
         (node.get_attribute("width").is_some(), node.get_attribute("height").is_some());
       if let Some(whatsit) = whatsit
@@ -388,6 +389,7 @@ pub(crate) fn load() -> Result<()> {
       // Perl: before_picture — Let \raisebox to \pic@raisebox
       Let!("\\raisebox", "\\pic@raisebox");
       assign_value(IN_PICTURE, true, None);
+      enter_picture_text()?;
       picture_lets::run_picture_lets()?;
     },
     properties => sub[args] {
@@ -420,6 +422,7 @@ pub(crate) fn load() -> Result<()> {
       );
       // (a `\unitlength` in em or ex of a font whose metrics are not ours)
       map.insert(PICTURE_SIZE_DECLARED, Stored::Bool(lengths_read_exactly()));
+      map.insert(TEXT_SIZE, picture_text_size());
       // Origin from OptionalPair — Perl: origin-x, origin-y, transform
       if let Some(d) = args[1].as_ref()
         && let DigestedData::RegisterValue(RegisterValue::Pair(p)) = d.data() {
@@ -1097,7 +1100,9 @@ pub(crate) fn load() -> Result<()> {
   // Perl: latex_constructs.pool.ltxml line 5802
   // \stop — closes the current input mouth (Plain TeX command)
   Let!("\\stop", "\\endinput");
-  def_macro_noop("\\ignorespacesafterend")?;
+  // latex.ltx:15254: the next `\end` ignores the spaces after it. Perl's is empty (latex_constructs.pool.ltxml:5758), and
+  // mpostinl.sty:543 hands its definitions out through a redefined `\ignorespaces` (2409.05228, 2210.11150).
+  Let!("\\ignorespacesafterend", "\\@ignoretrue");
 
   // \Gin@driver lives in `latex_constructs_rust_only.rs` (pure Rust
   // hotfix, not in any Perl latex_*.pool.ltxml).
@@ -2469,9 +2474,11 @@ pub(crate) fn load() -> Result<()> {
   // as the kernel's deferral does. The update disarms itself first (the
   // kernel does it last), so a `\selectfont` met inside its `\hbox` cannot
   // run it again. The class bindings' size switches keep `\f@size` in step
-  // (binding/def/dialect.rs).
+  // (binding/def/dialect.rs). `\fontsize`'s update also records that the size is one in points (`\lx@fontsize@states`),
+  // which `\linespread`'s, of the size in force, does not.
   TeX!(
-    r"\protected\def\fontsize#1#2{\set@fontsize\baselinestretch{#1}{#2}}%
+    r"\protected\def\fontsize#1#2{\set@fontsize\baselinestretch{#1}{#2}%
+  \expandafter\def\expandafter\size@update\expandafter{\size@update\lx@fontsize@states{#1}}}%
 \def\set@fontsize#1#2#3{%
   \@defaultunits\@tempdimb#2pt\relax\@nnil
   \edef\f@size{\strip@pt\@tempdimb}%

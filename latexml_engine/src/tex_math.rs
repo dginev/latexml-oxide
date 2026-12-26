@@ -1109,6 +1109,7 @@ LoadDefinitions!({
     before_digest => {
       enter_horizontal();
       let in_alignment = lookup_alignment().is_some();
+      clear_ignore_flag();
       begin_mode("math")?;
       // The formula `insert_dollar_sign` ends (tex.web §1046-1047) and a math shift ends through the groups opened in
       // it (§1193 + §1064-1065) — outside alignments only: a cell's `$` may be its template's (`align*`'s

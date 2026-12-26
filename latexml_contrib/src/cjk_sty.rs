@@ -70,29 +70,13 @@ fn cjk_lead_octets(lead: u8, args: &[ArgWrap]) -> Tokens {
 /// encoding is declared after CJK (`[latin1]{inputenc}`: 1911.09969, 2005.03361); not where UTF-8 readers are in force.
 fn read_utf8_in_environment(encoding: &str) -> Result<()> {
   let encoding = encoding.trim();
-  if !lookup_bool("PDFTEX_BYTE_MOUTH")
-    || !(encoding.is_empty() || encoding.eq_ignore_ascii_case("utf8"))
+  if lookup_bool("PDFTEX_BYTE_MOUTH")
+    && lookup_bool("EIGHT_BIT_INPUT")
+    && (encoding.is_empty() || encoding.eq_ignore_ascii_case("utf8"))
   {
-    return Ok(());
+    bind_cjk_utf8_octets(Scope::Local)?;
   }
-  // (U+4E00 to U+9FFF begin with E4 to E9)
-  let reads_utf8 =
-    lookup_definition(&T_ACTIVE!('\u{E4}'))?.is_some_and(|reader| match reader.get_expansion() {
-      Some(ExpansionBody::Tokens(body)) => body.unlist_ref().iter().any(|t| {
-        [
-          "\\lx@utfviii@three@octets",
-          "\\UTFviii@three@octets",
-          "\\CJK@XXX",
-        ]
-        .iter()
-        .any(|cs| *t == T_CS!(*cs))
-      }),
-      _ => false,
-    });
-  if reads_utf8 {
-    return Ok(());
-  }
-  bind_cjk_utf8_octets(Scope::Local)
+  Ok(())
 }
 
 /// The second argument of `\begin{CJK}[fontencoding]{encoding}{family}`.
@@ -104,6 +88,7 @@ fn encoding_of(begin: &Whatsit) -> String {
 }
 
 fn bind_cjk_utf8_octets(catcodes: Scope) -> Result<()> {
+  assign_value("EIGHT_BIT_INPUT", false, Some(catcodes));
   bind_cjk_lead_byte_handlers()?;
   let cjk_at_at_at = T_CS!("\\CJK@@@");
   if lookup_definition(&cjk_at_at_at)?.is_none() {

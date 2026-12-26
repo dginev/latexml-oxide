@@ -1,0 +1,19 @@
+% mechanism: `\@ifnextchar\label` matches a `\let` copy of `\label`, but the label was then read by its name: an empty
+%   label, and the key as text.
+% witness: math0010247, 2606.06529 (Fatal)
+% oracle:  pdflatex 0 `!`: "Figure 1: Cap", "Figure 2: Cap", "Ref 1 2."
+% engines: rust MAIN1612 an empty label; `\ref` dead
+% expect:  both figures labelled
+% status:  GREEN
+% row:     errors 0
+% row:     count 1 `labels="LABEL:a"`
+% row:     count 1 `labels="LABEL:b"`
+% row:     lacks `labels="LABEL:"`
+% row:     lacks `>a</p>`
+\documentclass{article}
+\let\X\label
+\begin{document}
+\begin{figure}F\caption{Cap}\X{a}\end{figure}
+\begin{figure}F\caption[S]{Cap} % c
+ \X{b}\end{figure} Ref \ref{a} \ref{b}.
+\end{document}

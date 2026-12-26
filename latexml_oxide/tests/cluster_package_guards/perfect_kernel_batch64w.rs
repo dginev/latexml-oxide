@@ -30,7 +30,7 @@ fn axodraw_v1_feynman_vertex() {
     &xml,
     "picture",
     &[],
-    r##"<picture fill="none" height="100.0pt" origin-x="0.0pt" origin-y="0.0pt" stroke="none" unitlength="1.0pt" width="200.0pt" xml:id="p1.pic1">
+    r##"<picture cssstyle="font-size:10pt;--svg-text-size:10pt" fill="none" height="100.0pt" origin-x="0.0pt" origin-y="0.0pt" stroke="none" unitlength="1.0pt" width="200.0pt" xml:id="p1.pic1">
     <g transform="translate(0,0)">
       <g innerdepth="0.0pt" innerheight="0.0pt" transform="translate(0,0)">
         <line points="13.84,69.19 83.02,69.19" stroke="#000000" stroke-width="0.69"/>

@@ -376,27 +376,30 @@ fn a_referee_page_is_one_column() {
   }
   // A shipped aa.cls decides by its version: v8+ names the flag `\ifaa@referee`, v5-v7 `\if@referee` (abridged
   // copies; pdflatex on 1201.4282's v7.0, 1510.07016's v8.3 and 2609.02726's v9.4).
-  let copy = |flag: &str| {
+  let copy = |flag: &str, page: &str| {
     format!(
       "\\NeedsTeXFormat{{LaTeX2e}}\n\\ProvidesClass{{aa}}\n\\newif\\if{flag}\n\\DeclareOption{{referee}}{{\\{flag}true}}\n\
-       \\DeclareOption{{twocolumn}}{{}}\n\\DeclareOption{{onecolumn}}{{}}\n\\ProcessOptions\n\\LoadClass{{article}}\n"
+       \\DeclareOption{{twocolumn}}{{}}\n\\DeclareOption{{onecolumn}}{{}}\n\\ProcessOptions\n\\LoadClass{{article}}\n\
+       \\setlength\\textwidth{{392.64803pt}}{page}\n"
     )
   };
-  for (flag, class_line, (column, text)) in [
+  for (flag, page, class_line, (column, text)) in [
     (
       "@referee",
+      "",
       r"\documentclass[referee,twocolumn]{aa}",
       ("392.64803", "392.64803"),
     ),
     (
       "aa@referee",
+      "\\setlength\\columnsep{4mm}\\@twocolumntrue",
       r"\documentclass[twocolumn,referee]{aa}",
       ("190.63347", "392.64803"),
     ),
   ] {
     let (log, xml) = convert_files_with(
       &with_class(tex, class_line),
-      &[("aa.cls", &copy(flag))],
+      &[("aa.cls", &copy(flag, page))],
       Some(PRELOAD),
     );
     assert_eq!(
@@ -417,13 +420,13 @@ fn a_referee_page_is_one_column() {
 
 /// AASTeX 5.x passes `twocolumn` to article after `onecolumn` (aastex.cls 5.2:115-116, 0908.0069's copy): two of
 /// 229.877pt in 469.755pt in either order; `preprint2` keeps 216.81pt (:2035). An abridged 5.x copy; pdflatex on the
-/// paper's. Red (e96d238feae: one column of 469.755pt).
+/// paper's and on this one. Red (e96d238feae: one column of 469.755pt).
 #[test]
 fn an_aastex5_twocolumn_page_is_two_columns() {
   let tex = repro!("class-bindings/referee_page_is_one_column.tex");
-  let copy = "\\NeedsTeXFormat{LaTeX2e}\n\\ProvidesClass{aastex}\n\\DeclareOption{preprint2}{\\@twocolumntrue}\n\
+  let copy = "\\NeedsTeXFormat{LaTeX2e}\n\\ProvidesClass{aastex}\n\\DeclareOption{preprint2}{\\AtEndOfClass{\\@twocolumntrue\\setlength\\columnsep{.5in}}}\n\
               \\DeclareOption*{\\PassOptionsToClass{\\CurrentOption}{article}}\n\\ProcessOptions\\relax\n\
-              \\LoadClass{article}\n";
+              \\LoadClass{article}\n\\setlength\\textwidth{6.5in}\n";
   for (class_line, column) in [
     (r"\documentclass[onecolumn,twocolumn]{aastex}", "229.87749"),
     (r"\documentclass[twocolumn,preprint2]{aastex}", "216.81"),

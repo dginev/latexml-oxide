@@ -1,0 +1,21 @@
+% style=alphabetic: of a key that two files hold, the entry of the file added first is listed.
+% shape of: 2512.12919
+% list: t2 u1 t1
+% cites: See [Mol20], [Abe10], [Ber11]. End.
+% oracle: pdflatex + biber, 0 `!` (list: the References in order; cites: the body; html: label and title of entry K).
+\begin{filecontents*}[overwrite]{blx_two_files_repeated_key.bib}
+@article{t1, author={Mol, Ann}, title={Of the first file}, journal={J}, year={2020}}
+@article{t2, author={Abel, Bo}, title={Also first}, journal={J}, year={2010}}
+\end{filecontents*}
+\begin{filecontents*}[overwrite]{blx_two_files_repeated_key_b.bib}
+@article{t1, author={Zed, Al}, title={Of the second file}, journal={J}, year={2020}}
+@article{u1, author={Berg, Cy}, title={Also second}, journal={J}, year={2011}}
+\end{filecontents*}
+\documentclass{article}
+\usepackage[backend=biber,style=alphabetic]{biblatex}
+\addbibresource{blx_two_files_repeated_key.bib}
+\addbibresource{blx_two_files_repeated_key_b.bib}
+\begin{document}
+See \cite{t1}, \cite{t2}, \cite{u1}. End.
+\printbibliography
+\end{document}

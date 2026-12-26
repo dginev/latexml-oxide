@@ -1080,6 +1080,8 @@ const API_KEYS_OUTSIDE_PERLS: &[(&str, usize)] = &[
   ),
   // (PSTNODE, 0 -> 1: a DOM mark, no frontmatter key — where the last pst-node label at a point of a picture ends)
   ("const _labelsend package/pst_node_tex.rs", 1),
+  // (SMALLFIX9, 0 -> 1: a DOM mark, no frontmatter key — the id a list with `before` code asked for)
+  ("const _asked_id package/enumitem_sty/before_code.rs", 1),
   // (BOXEDIMG, 0 -> 1: a DOM mark, no frontmatter key — the points of the em a natural-size image is sized in)
   ("const _empoints package/graphicx_sty.rs", 1),
   // (BC1, raised with its reason: the author block's own creator the emitter writes, `BLOCK_CREATOR`, takes no place in its
@@ -2081,7 +2083,7 @@ const TOKEN_READS: &[(&str, usize)] = &[
   // registers a setter's class copy assigns — cccconf.cls:119-122, :165-168's `\email`; OD #647)
   // (REGTAILFM r1, 567 -> 572: `scoped_definition_of` reads the same class code's group braces and `\global`/`\gdef`/
   // `\xdef`, so a definition counts only where TeX keeps it in force at the read, tex.web §282, §1214)
-  ("frontmatter_stores", 572),
+  ("frontmatter_stores", 570),
   ("gretsi_cls.rs", 14),
   // (CR10a, 119 -> 128: the class's author body is read as tokens before it is digested, as `author_block_body` reads it —
   // a names block nested in another's spliced in (`unnested_name_blocks`, 1511.03982), the alias `\authorblockN`'s grades,
@@ -2103,7 +2105,7 @@ const TOKEN_READS: &[(&str, usize)] = &[
   // the brief placed it (OD #1072); the resolver's note event is the principled reader, reported as open; +1,
   // IEEEROUTEb: a name piece's printed end, skipping spaces and `\par`, where its contacts go, 2106.02811; +1, REVIEEEB:
   // a routed address rebuilt by `printed_text_tokens`, its `\_` an underscore again, 1808.03708 — a writer, no decision)
-  ("ieeetran_cls.rs", 127),
+  ("ieeetran_cls.rs", 126),
   ("insert", 14),
   // (from `frontmatter (rest)`, 24 -> 23, at Z2r2: `\alignauthor`, out of the kernel's conventions into the binding's own table; no read)
   ("inst_support_sty.rs", 1),
@@ -3506,12 +3508,13 @@ const KERNEL_TOKEN_SPELLINGS: &[(&str, usize)] = &[
   // does — comments, markers, braces by catcode, `marker_effect` —, TeX's own reading; its undefined `\if…` opener is
   // Perl's `generateErrorStub` spelling test, State.pm:537, the name the stub is made for)
   // (IFSTUBRUNOFF round 7, 164 -> 165: that opener test reads the name's meaning too, a name with the `<ltx:ERROR/>`
-  // stub being undefined to TeX, `is_error_stub`; rustfmt puts it on a line of its own, which the `meaning(` pattern
+  // stub being undefined to TeX; rustfmt puts it on a line of its own, which the `meaning(` pattern
   // counts; no spelling read was added)
   // (ENVTRK1, 165 -> 168: `delimiter_ahead`'s search counts the groups a url delimiter may not be found in, by the
   // tokens' catcodes, as `read_until` does; no spelling read was added)
   // (NUMBERMATHSYM, 168 -> 169: `register_value_from` reads a math symbol's number by meaning, `math_code_meaning`)
-  ("latexml_core/src/gullet.rs", 169),
+  // (STUBUNDEF, 169 -> 167: an undefined name has no stub to be read again, `became_expandable` is gone)
+  ("latexml_core/src/gullet.rs", 167),
   // (REGKERN: `\\begin` and `\\end` are compared by meaning, `defined_as`; the braces of their argument are read by catcode,
   // as TeX delimits an argument, tex.web §392)
   ("latexml_core/src/gullet/environment_end.rs", 4),
@@ -3567,7 +3570,11 @@ const KERNEL_TOKEN_SPELLINGS: &[(&str, usize)] = &[
   // (FATENG r2, 192 -> 193: `drop_heading_wrapper` looks up the heading's meaning and that of its `\\lx@kernel@` name;
   // `forget_refused_heading`, which looked up one, is gone)
   // (AUTHORLOCK r1, 193 -> 195: `is_format_meaning`, now one test for two callers; each call counts as a read)
-  ("latexml_core/src/state.rs", 195),
+  // (STUBUNDEF, 195 -> 197: an undefined name reads as its mark or as `\\iffalse` without a definition; `undefined_if_setter`
+  // tells `\\Xtrue` of a reported `\\ifX` by its name, as Perl makes it, State.pm:541-543)
+  // (STUBUNDEF 197 -> 199: `conditional_of`, the one place that reads whether a name without a meaning is a conditional;
+  // its callers' own reads fell)
+  ("latexml_core/src/state.rs", 199),
   // (HANDBACKBLOCK, 84 -> 85: a salvaged box is a paragraph end by the definition that built it, `\lx@normal@par`, as
   // `is_list_tail_transparent` reads it; no token is read)
   // (HANDBACKBLOCK round 1, 85 -> 86: the text a `$` opened in math is known the same way, by its definition,
@@ -3603,6 +3610,11 @@ const KERNEL_TOKEN_SPELLINGS: &[(&str, usize)] = &[
   // (FATENG2, 64 -> 66: a file name is characters: tex.web §526 skips blanks by catcode, tex.ch `more_name` tests `"`)
   ("latexml_engine/src/base_parameter_types.rs", 65),
   ("latexml_engine/src/base_xmath.rs", 13),
+  // (BLXBIBROUTE, 0 -> 5 in three files, two of them `bst/heads.rs`'s, 3 -> 1: biber's reading of a `.bib` field, and the
+  // calls of a style file no TeX runs, are characters; no token)
+  ("latexml_engine/src/biber/calls.rs", 3),
+  ("latexml_engine/src/biber/label.rs", 1),
+  ("latexml_engine/src/biber/text.rs", 1),
   // (BIBLENIENT, 9 -> 10: `display_closes` reads a `.bib` field's characters for a `\\` pair before any token exists)
   // (BIBFIELD, 10 -> 9, and its two modules: a `.bib` value's characters are read before any token exists, for the
   // braces BibTeX counts behind a `\\`; `read_markup` looks for the commands of `VERBATIM_ARG_COMMANDS`, the escaper's list)
@@ -3610,7 +3622,7 @@ const KERNEL_TOKEN_SPELLINGS: &[(&str, usize)] = &[
   // (BSTRUN1, 0 -> 12 in four files: the interpreter reads the bytes of a `.bst`, a `.bib` and a `.bbl`, as bibtex.web
   // does; no token)
   ("latexml_engine/src/bibtex/bst/database.rs", 1),
-  ("latexml_engine/src/bibtex/bst/heads.rs", 3),
+  ("latexml_engine/src/bibtex/bst/heads.rs", 1),
   ("latexml_engine/src/bibtex/bst/names.rs", 1),
   ("latexml_engine/src/bibtex/bst/string.rs", 7),
   ("latexml_engine/src/bibtex/field_bounds.rs", 2),
@@ -3660,6 +3672,8 @@ const KERNEL_TOKEN_SPELLINGS: &[(&str, usize)] = &[
   ("latexml_engine/src/latex_constructs/bibcite_store.rs", 36),
   // (FATENG: which constructor made a box already digested; no token is read. Round 1, 2 -> 3: `\marginpar`'s)
   ("latexml_engine/src/latex_constructs/boxed_entries.rs", 3),
+  // (TITLENOTES: the four commands whose argument a cited title leaves out, told by meaning, `defined_as`)
+  ("latexml_engine/src/latex_constructs/cited_title.rs", 1),
   // (LABELCLASS: whether the appendices are open and whether `\\the<unit>` is still the class's, both by meaning, `x_equals`)
   ("latexml_engine/src/latex_constructs/copy_appendix.rs", 2),
   // (NUMBERS r1: the reader of a refused heading definition takes arguments as tex.web §392-393 does, by catcode; what it
@@ -3674,7 +3688,7 @@ const KERNEL_TOKEN_SPELLINGS: &[(&str, usize)] = &[
   // (FIGNUM 225 -> 224: `\@captype` read through one helper, `current_captype`)
   // (C1BYTEACTIVE r1, 224 -> 225: `active_character_latex_name` is latex.ltx's `\string#1` under `\escapechar=-1`,
   // whose result depends on the catcode: an active character names its control symbol, :1287-1297, :1343-1349)
-  // (ZREFCLEVER r1, 225 -> 227: `set_footnote_current_counter` reads the note's braced `{<type>}` ahead, its catcode
+  // (ZREFCLEVER r1, 225 -> 227: `begin_note_text` reads the note's braced `{<type>}` ahead, its catcode
   // telling a braced argument, and compares the type, a name as Perl's `ToString($_[2])` reads it, with `footnote`)
   // (FRACFOLD, 227 -> 228: the glue test of a box opens a whatsit whose definition is `\hbox`, a meaning)
   // (FRACFOLD r2, 228 -> 229: `sets_text` asks whether a digested box's text is empty, no token)
@@ -3694,7 +3708,9 @@ const KERNEL_TOKEN_SPELLINGS: &[(&str, usize)] = &[
   // (FMBINDB, 0 -> 2: the meanings of `\@freelist` and of the boxes it lists, `lookup_meaning`, which the over-approximate
   // count takes for a spelling; none is read)
   ("latexml_engine/src/latex_constructs/replay_boxes.rs", 2),
-  ("latexml_engine/src/latex_constructs/sect01.rs", 9),
+  // (STUBUNDEF, 9 -> 11: `\\begin` clears a name that is `\\relax`, so that it prints its mark: `has_meaning`,
+  // `assign_meaning`; no spelling is read)
+  ("latexml_engine/src/latex_constructs/sect01.rs", 11),
   // (REGCDE -2: the walk's `\@preamblecmds` `\let` moved to core `preamble_commands`)
   ("latexml_engine/src/latex_constructs/sect02.rs", 7),
   ("latexml_engine/src/latex_constructs/sect04.rs", 4),
@@ -3712,7 +3728,7 @@ const KERNEL_TOKEN_SPELLINGS: &[(&str, usize)] = &[
   // (OLDTLKERNEL, 274 -> 275: `\@pkgextension`, which `\RequirePackage` reads)
   // (COVERCREATOR r1, 275 -> 279: `route_cover_setters` reads and sets the meanings of `\title` and `\author` as
   // `lookup_meaning`/`assign_meaning` do, which the over-approximate count takes for a spelling; none is read; r2, 279 -> 278)
-  ("latexml_engine/src/latex_constructs/sect05.rs", 278),
+  ("latexml_engine/src/latex_constructs/sect05.rs", 276),
   // (OVERFLOWWRAP, 12 -> 21: `obeyed_space_breaks` reads `\@xobeysp` by meaning, as TeX's line breaker does — catcodes,
   // `lookup_meaning`, and tex.web §440-445's digits and signs of a `\penalty`'s number — which the pattern counts)
   // (OVERFLOWWRAP r1, 21 -> 33: the same reader takes a box's group whole and reads a number as `scan_int` does — `'`,
@@ -3761,8 +3777,9 @@ const KERNEL_TOKEN_SPELLINGS: &[(&str, usize)] = &[
   ),
   // (EBVERBCAP, 17 -> 20: `write_leaves_last_command` finds the copy's last non-space token and asks whether it is a
   // command (catcodes), and whether a parameterless body opens with the token `\protect`, which TeX's `\protected@write`
-  // rebinds by name, latex.ltx `\DeclareRobustCommand`)
-  ("latexml_engine/src/latex_constructs_rust_only.rs", 21),
+  // rebinds by name, latex.ltx `\DeclareRobustCommand`; whether `\fontsize`'s argument is made of `\f@size`, the size in
+  // force: another macro of the same text, `\@xpt`, states a size of its own)
+  ("latexml_engine/src/latex_constructs_rust_only.rs", 22),
   ("latexml_engine/src/latex_kernel.rs", 3),
   ("latexml_engine/src/math_common.rs", 10),
   // (OLDTLKERNEL, 3 -> 13: `\ifpdfprimitive` asks for a primitive by its name, against its `\tex_…:D`, LOOPENG -1; the LuaTeX and XeTeX names)

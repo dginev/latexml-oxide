@@ -547,16 +547,16 @@ LoadDefinitions!({
   // The EPJ style (svepjc3.clo:317-410) links an author to its institutes and notes by key: `\thanksref{addr1,e1}`
   // prints the numbers of the institutes `\label{addr1}` names (each `\institute` piece numbered, its `\label` bound to
   // that number, :193-207) and the letter of the `\thankstext{e1}{…}` note. As frontmatter: the author (or the title)
-  // requests the keys (`\lx@request@frontmatter@annotation`, label `LABEL:key`), an institute's `\label` labels its
-  // affiliation (`\lx@set@frontmatter@label`, the same `LABEL:key`), and a `\thankstext` is a thanks note so labelled
+  // requests the keys as the `\ref`s they are (`ref:key`, never a number a key looks like: 2605.21941, 2101.03855,
+  // 2111.07482), an institute's `\label` answers them, and a `\thankstext` is a thanks note so labelled
   // (`\lx@add@thanks`: a note is at home in a title and a creator) — each goes to what cites it, as elsart's
   // `\thanksref`/`\thanks[label]` do. Printed as the keys, they leaked and nothing linked (2304.02920). Witnesses
   // 2406.12029, 2406.12545.
+  DefMacro!("\\thankstext[]{}{}", "\\lx@add@thanks[label={ref:#2}]{#3}");
   DefMacro!(
-    "\\thankstext[]{}{}",
-    "\\lx@add@thanks[label={LABEL:#2}]{#3}"
+    "\\thanksref[]{}",
+    "\\lx@request@frontmatter@annotation[ref]{#2}"
   );
-  DefMacro!("\\thanksref[]{}", "\\lx@request@frontmatter@annotation{#2}");
   // an institute's own `\thanksref` (svepjc3.clo prints its mark beside the institute) would add its key to the
   // institute's label, which its authors cite; its note stays, unlinked (relocate_annotations keeps an orphaned one).
   // 63g review, repro sectioning-frontmatter/svjour3_epj_title_and_institute_notes; witness 2304.02920

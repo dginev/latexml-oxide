@@ -1,0 +1,35 @@
+% a style the paper ships says it by its options: here `alphabetic` in the order year, name, title, with one name in the label. Nothing may hang on the name of a style.
+% shape of: 2510.22712, 2508.03980, 2603.06413
+% list: zed bel abe
+% cites: See [Abe10], [Bel+00], [Zed+80]. End.
+% html: item 1 `First`
+% html: item 1 `[Zed+80]`
+% html: item 2 `Middle`
+% html: item 2 `[Bel+00]`
+% html: item 3 `Last`
+% html: item 3 `[Abe10]`
+% html: errors 0
+% oracle: pdflatex + biber, 0 `!` (list: the References in order; cites: the body; html: label and title of entry K).
+\begin{filecontents*}[overwrite]{blxownstyle.bbx}
+\ProvidesFile{blxownstyle.bbx}
+\RequireBibliographyStyle{alphabetic}
+\ExecuteBibliographyOptions{sorting=ynt,maxalphanames=1}
+\endinput
+\end{filecontents*}
+\begin{filecontents*}[overwrite]{blxownstyle.cbx}
+\ProvidesFile{blxownstyle.cbx}
+\RequireCitationStyle{alphabetic}
+\endinput
+\end{filecontents*}
+\begin{filecontents*}[overwrite]{blx_shipped_style_sets_the_order.bib}
+@article{zed, author={Zed, Z. and Abel, A.}, title={First}, journal={J}, year={1980}}
+@article{abe, author={Abel, A.}, title={Last}, journal={J}, year={2010}}
+@article{bel, author={Bell, B. and Cole, C.}, title={Middle}, journal={J}, year={2000}}
+\end{filecontents*}
+\documentclass{article}
+\usepackage[backend=biber,style=blxownstyle]{biblatex}
+\addbibresource{blx_shipped_style_sets_the_order.bib}
+\begin{document}
+See \cite{abe}, \cite{bel}, \cite{zed}. End.
+\printbibliography
+\end{document}

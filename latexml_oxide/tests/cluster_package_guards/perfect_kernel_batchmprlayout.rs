@@ -41,15 +41,15 @@ fn math_attr(xml: &str, attr: &str) -> Vec<String> {
 }
 
 /// Under `\scriptsize`, a rule's `\\` pieces (in display math) and its `\and` (in an array cell) keep mathpartir's
-/// separation: display style, so the 2em skip is 16.4pt, a PUNCT hint between two formulae rather than padding of the
-/// token before it (2210.08663 S2.F3). The first rule's reading stays wrong: the premises are read inside one colon
-/// chain, `fragments@(C _ 1, Gamma)` (row MPRPARSE).
+/// separation: display style, so the 2em skip, a `\qquad` of its font, is 16.4pt, a PUNCT hint between two formulae rather
+/// than padding of the token before it (2210.08663 S2.F3). The first rule's reading stays wrong: the premises are read
+/// inside one colon chain, `fragments@(C _ 1, Gamma)` (row MPRPARSE).
 #[test]
 fn mathpartir_premises_keep_their_separation() {
   let xml = xml_of(repro!("mathpartir_layout_min"));
   assert_eq!(math_attr(&xml, "tex")[..2], [
-    r"\frac{\displaystyle\Gamma\vdash a_{1}:C_{1}\hskip 16.38895pt\Gamma\vdash a_{2}:C_{2}}{\displaystyle d}",
-    r"\begin{array}[]{l}\displaystyle\frac{\displaystyle a_{1}:C_{1}\hskip 16.38895pt\Gamma\vdash b}{\displaystyle c}\end{array}",
+    r"\frac{\displaystyle\Gamma\vdash a_{1}:C_{1}\qquad\Gamma\vdash a_{2}:C_{2}}{\displaystyle d}",
+    r"\begin{array}[]{l}\displaystyle\frac{\displaystyle a_{1}:C_{1}\qquad\Gamma\vdash b}{\displaystyle c}\end{array}",
   ]);
   assert_eq!(math_attr(&xml, "text")[..2], [
     "(Gamma proves a _ 1 colon fragments@(C _ 1, Gamma) proves a _ 2 colon C _ 2) / d",

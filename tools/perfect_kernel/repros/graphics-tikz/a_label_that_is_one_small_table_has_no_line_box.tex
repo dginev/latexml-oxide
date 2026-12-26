@@ -1,0 +1,19 @@
+% witness: 2212.04612 Fig. 2 (46 labels, `\scriptsize` one-row `[t]` tables), 2408.15150 Fig. 1 (`[b]`)
+% oracle:  pdflatex 0 `!`: each row fills its frame; the row is 8pt high, `[t]`/`[b]` only move the baseline
+% engines: rust MAIN1594 = an inline table at the top or bottom of a 16px line box, its text 5px off its place (ar5iv.css)
+% expect:  a table that is a small label's whole content is a block (`display:table`); not one beside words, nor a 10pt one
+% status:  GREEN (RED on MAIN1594: `display:table` 0 times)
+% row:     errors 0
+% row:     count 3 `font-size:7pt;line-height:1.143;--ltx-fo-line-height:1.143;"`
+% row:     count 2 `<tabular cssstyle="display:table" `
+% row:     count 2 `display:table`
+\documentclass{article}
+\usepackage{tikz}
+\begin{document}
+\begin{tikzpicture}[every node/.style={draw}]
+\node[font=\scriptsize] at (0,0) {\begin{tabular}[t]{@{}c@{}}Top row\end{tabular}};
+\node[font=\scriptsize] at (3,0) {\begin{tabular}[b]{@{}c@{}}Bottom row\end{tabular}};
+\node[font=\scriptsize] at (6,0) {Words \begin{tabular}[t]{@{}c@{}}beside\end{tabular}};
+\node at (9,0) {\begin{tabular}[t]{@{}c@{}}Plain\end{tabular}};
+\end{tikzpicture}
+\end{document}

@@ -1,0 +1,39 @@
+% A table, a minipage or a `\parbox` begins its paragraph's first line, so the `\\` after it ends that line and what stands beside
+% it is in it. Listed before the paragraph as a box of its own, it was measured as another line. A caption after it is a
+% paragraph of its own (`\@caption` begins with `\par`).
+% witness: none found with the break; two minipages side by side in a box are common (2303.08583 has the shape, its heights unchanged)
+% oracle:  pdflatex: 1: 29.3pt, 2: 38.5pt, 3: 22.7pt, 4: 22.7pt, 5: 29.3pt, 6: 36.6pt, 7: 13.9pt; 8 65.9pt, 9 55.2pt: less the
+%          float's `\intextsep` twice, which we leave out, 41.9pt and 31.2pt; 10: 30.9pt
+% engines: rust 0.8.0-rc of 2026-12-24: 2 (29.3pt), 4 (40pt), 5 (46.6pt), 7 (one line) and 9 (43.2pt) wrong
+% expect:  TeX's heights
+% status:  GREEN (DRAWTEXT)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `1: 17.15277pt+12.15277pt`
+% row:     has `2: 21.75pt+16.75pt`
+% row:     has `3: 13.82639pt+8.82639pt`
+% row:     has `4: 13.82639pt+8.82639pt`
+% row:     has `5: 17.15277pt+12.15277pt`
+% row:     has `6: 20.7777`
+% row:     has `7: 9.472`
+% row:     has `8: 23.47221pt+18.47221pt`
+% row:     has `9: 18.12498pt+13.12498pt`
+% row:     has `10: 17.94444pt+12.94444pt`
+\documentclass{article}
+\usepackage{float}
+\newcommand\tb{\begin{tabular}{l}one\\ two\end{tabular}}
+\newcommand\mini[1]{\begin{minipage}{40pt}#1\end{minipage}}
+\newcommand\size[2]{\setbox0\hbox{\parbox{100pt}{#2}}#1: \the\ht0+\the\dp0\par}
+\begin{document}
+\size{1}{\tb\\ x}
+\size{2}{\tb\\\\ x}
+\size{3}{\parbox{50pt}{a\\b}\\ x}
+\size{4}{\mini{a\\b}\hfill\mini{a\\b}\\ x}
+\size{5}{y \tb\\ x}
+\size{6}{x\\ \tb\\ y}
+\size{7}{\leavevmode\\ y}
+\size{8}{\begin{table}[H]\centering\tb\caption{C}\end{table}}
+\size{9}{\begin{table}[H]\centering\tb\ x\\ y\end{table}}
+\makeatletter
+\setbox0\hbox{\parbox{85pt}{\def\@captype{figure}Alpha text.\caption{Cap A}}}10: \the\ht0+\the\dp0
+\end{document}

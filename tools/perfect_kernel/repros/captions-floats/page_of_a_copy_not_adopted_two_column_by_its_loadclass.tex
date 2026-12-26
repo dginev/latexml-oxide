@@ -1,0 +1,23 @@
+% The copy's only two-column switch is `\LoadClass[…,twocolumn]{article}` (WileyASNA-v1.cls:208): the binding has loaded article already, so the option is
+% lost, \if@twocolumn stays false, and the page adopted from the copy is one column.
+% witness: 2003.04316, 2412.06516, 2201.01977 (WileyASNA-v1, `[proof]`)
+% shape of: 2003.04316
+% oracle:  pdflatex 0 errors; \columnwidth 246pt, \textwidth 504pt, \normalsize 10pt
+% engines: rust MAIN1468: 0 errors, no panelcolumn; a page adopted without its condition: 50.4, twice the column; Perl has no such attribute
+% expect:  24.6 or no column, never 50.4
+% status:  GREEN (MAIN1599; no-regression control, GREEN on PAGECOPIES)
+% row:     errors 0
+% row:     warnings 0
+% row:     lacks `panelcolumn="50.4"`
+\begin{filecontents*}[overwrite]{WileyASNA-v1.cls}
+\NeedsTeXFormat{LaTeX2e}\ProvidesClass{WileyASNA-v1}[2017/06/23 v0.2]
+\DeclareOption*{}\ProcessOptions
+\LoadClass[twoside,twocolumn]{article}
+\renewcommand\normalsize{\@setfontsize\normalsize\@xpt\@xiipt}\normalsize
+\setlength\textwidth{504pt}\setlength\columnsep{12pt}
+\end{filecontents*}
+\documentclass[proof]{WileyASNA-v1}\usepackage{graphicx}
+\begin{document}
+Words.
+\begin{figure}\includegraphics[width=\linewidth]{example-image}\caption{a}\end{figure}
+\end{document}

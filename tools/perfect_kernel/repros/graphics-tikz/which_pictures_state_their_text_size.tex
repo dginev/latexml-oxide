@@ -1,0 +1,28 @@
+% witness: 2309.16862, 2003.03705 (`overpic` labels), 1910.08467 (pstricks), 2305.07728 (a picture in a picture or a node)
+% oracle:  pdflatex 0 `!`: every word 10.95pt but "small" 10pt, "Twelve" 12pt and "head" (14.4pt, the title's)
+% engines: rust MAIN1594 = no size on any of them
+% expect:  an outermost picture with words or an image in it states 10.95pt; not one in a title, one inside a picture, one
+%          without words, nor a tikz drawing, whose labels have their own places. A size command stays relative, points are TeX's
+% status:  GREEN (RED on MAIN1594: `font-size:10.95pt` 0 times)
+% requires: pstricks.sty
+% row:     errors 0
+% row:     count 4 `cssstyle="font-size:10.95pt;--svg-text-size:10.95pt"`
+% row:     has `<text>Outer</text>`
+% row:     has `<text fontsize="90%">small</text>`
+% row:     has `<text fontsize="110%">Twelve</text>`
+\documentclass[11pt]{article}
+\usepackage{overpic,pstricks,tikz}
+\begin{document}
+\setlength\unitlength{1pt}
+\section{A \begin{picture}(20,10)\put(0,0){head}\end{picture} title}
+\begin{overpic}[width=2cm]{example-image-a}\end{overpic}
+
+\begin{pspicture}(0,0)(4,2)\rput(2,1){\small small}\rput(1,.5){\fontsize{12}{14}\selectfont Twelve}\end{pspicture}
+
+\begin{picture}(60,20)\put(0,0){\begin{picture}(20,10)\put(0,0){Outer}\end{picture}}\end{picture}
+
+\begin{picture}(60,20)\put(0,0){\begin{picture}(20,10)\put(0,0){Inner}\end{picture}}\put(30,0){\tikz\node{x};}\end{picture}
+
+\begin{picture}(20,10)\put(0,0){\line(1,0){20}}\end{picture}
+\tikz\node{y};
+\end{document}

@@ -1,0 +1,17 @@
+% ieeeconf without the paper's copy: a peer review paper opens in one column (ieeeconf.cls:3597) and turns to two at its
+% `\IEEEpeerreviewmaketitle` (:3655), so its page is not known; `[peerreview,onecolumn]` and every other mode state theirs
+% witness: the class file of papers that ship it, under this option
+% oracle:  pdflatex 0 errors with the class file beside the source: \columnwidth 505.89pt before the command, 245.718pt after
+% engines: the first form of the fix stated 24.572 before the command; rust MAIN1599 states none; Perl has no such attribute
+% expect:  no panelcolumn
+% status:  RED (PAGECOPIES without the rule) -> GREEN (PAGECOPIES)
+% row:     errors 0
+% row:     lacks `panelcolumn=`
+\documentclass[peerreview]{ieeeconf}
+\usepackage{graphicx}
+\begin{document}
+\title{T}\author{A}\maketitle
+\begin{figure}\includegraphics[width=\linewidth]{example-image}\caption{a}\end{figure}
+\IEEEpeerreviewmaketitle
+\begin{figure}\includegraphics[width=\linewidth]{example-image}\caption{b}\end{figure}
+\end{document}

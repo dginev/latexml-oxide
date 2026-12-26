@@ -307,7 +307,7 @@ thread_static! {
 }
 
 /// [`get`] of `name` with `suffix` appended, without formatting a string: every definition asks this of its side keys
-/// (`"{cs}:locked"`, `"{cs}:error@stub"`), and almost none of them exists.
+/// (`"{cs}:locked"`), and almost none of them exists.
 pub fn get_suffixed(name: &str, suffix: &str) -> Option<SymStr> {
   let mut key = SUFFIXED_KEY.borrow_mut();
   key.clear();

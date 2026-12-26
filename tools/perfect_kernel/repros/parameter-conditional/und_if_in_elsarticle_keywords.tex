@@ -1,0 +1,12 @@
+% mechanism: an undefined `\ifX` in elsarticle's keywords is a conditional to the reader of the list: its branch is kept
+% witness: none in the corpus sample (review of the batch)
+% requires: elsarticle.cls
+% oracle: pdflatex: "c, d", `! Undefined control sequence`
+% row: errors 1
+% row: has `c, d`
+\documentclass{elsarticle}
+\ifanon\else\fi
+\begin{document}
+\begin{frontmatter}\title{T}\author{A}\begin{abstract}Q\end{abstract}
+\begin{keyword}\ifanon a\sep b\else c\sep d\fi\end{keyword}\end{frontmatter} x.
+\end{document}

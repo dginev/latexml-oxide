@@ -1,0 +1,15 @@
+% mechanism: as label_alias_after_a_caption, in a subfigure and beside showkeys.
+% witness: synthetic
+% oracle:  pdflatex 0 `!`: "(a) s", "Figure 1: Cap", "Ref 1a 1." (showkeys' keys beside each)
+% engines: rust MAIN1612 empty labels
+% expect:  both labelled
+% status:  GREEN
+% row:     errors 0
+% row:     has `labels="LABEL:s"`
+% row:     has `labels="LABEL:a"`
+% row:     lacks `labels="LABEL:"`
+\documentclass{article}
+\usepackage{subcaption,showkeys}\let\X\label
+\begin{document}
+\begin{figure}\begin{subfigure}{3cm}F\caption{s}\X{s}\end{subfigure}\caption{Cap}\X{a}\end{figure} Ref \ref{s} \ref{a}.
+\end{document}

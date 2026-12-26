@@ -1367,6 +1367,13 @@ LoadDefinitions!({
     }
   });
 
+  // `\fontsize{#1}` states a size in points (`note_size_in_points`), unless #1 is made of the one in force.
+  DefPrimitive!("\\lx@fontsize@states{}", sub[(size)] {
+    if !size.unlist_ref().contains(&T_CS!("\\f@size")) {
+      note_size_in_points(true);
+    }
+  });
+
   // A class's `\normalsize` is its body size: `\@setfontsize\normalsize…` run
   // in the preamble (size11.clo, KOMA's scrsize11pt.clo) makes that size the
   // nominal one that output font sizes are measured against, as a0poster's

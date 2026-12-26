@@ -4,9 +4,10 @@
 % expect:  0 errors; the three nodes as the same keys without the braces give them
 % status:  GREEN (FATPGF; RED on MAIN1453)
 % row:     errors 0
-% row:     has `<text fontsize="207%">Aa</text>`
-% row:     has `<text fontsize="207%">Bb</text>`
-% row:     has `<text fontsize="207%">Cc</text>`
+% row:     count 3 `font-size:20.74pt;`
+% row:     has `width="35.87">Aa</svg:foreignObject>`
+% row:     has `width="36.27">Bb</svg:foreignObject>`
+% row:     has `width="33.48">Cc</svg:foreignObject>`
 \documentclass{article}
 \usepackage{tikz}
 \begin{document}

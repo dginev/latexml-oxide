@@ -1182,6 +1182,7 @@ pub(crate) fn load() -> Result<()> {
       "width" => tmspace_width("\\thickmuskip", false, "0.2777em")?)) },
     enter_horizontal => true);
   crate::plain_constructs::define_tmspace_commands()?;
+  Let!("\\>", "\\:");
   define_negative_tmspaces()?;
 
   DefConstructor!(

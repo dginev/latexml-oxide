@@ -307,7 +307,8 @@ fn continuation_sign_after_amsmath_s_empty_ord_is_binary() {
       "S0.E23.m1",
       "\\displaystyle\\quad\\left.+c+d\\right)",
       format!(
-        "<mrow><mrow>{}<mo>+</mo><mi>d</mi></mrow><mo>)</mo></mrow>",
+        // (the `\quad` beside the row, so that the `+` stays a prefix: `perfect_kernel_batchedgespace`)
+        r#"<mrow><mspace style="width:1.000em;" width="1.000em"></mspace><mrow><mrow>{}<mo>+</mo><mi>d</mi></mrow><mo>)</mo></mrow></mrow>"#,
         unary("+", "c")
       ),
     ),

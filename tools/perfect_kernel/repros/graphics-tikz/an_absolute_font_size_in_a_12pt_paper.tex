@@ -1,0 +1,27 @@
+% witness: 1105.5066 (xfig: `\SetFigFont{10}{12.0}…`, 52 labels), 2406.11400 (a PDF turned into one {picture}: `\fontsize{11.04}{1}` per word)
+% shape of: 1105.5066, gr-qc9505014, 1605.04742, 2102.11488, 2211.15517
+% oracle:  pdflatex 0 `!`: "Twelve" 12pt, "Ten" 10pt, "Body" 12pt, "Small" 10.95pt
+% engines: rust MAIN1470 = `fontsize="120%"` on "Twelve", none on "Ten": the percentage counts from the binding's 10pt \normalsize
+% expect:  a `\fontsize` in points is TeX's points: 12 of a 12pt body is no change, 10 is 83% of it; a size command stays 90%.
+%          Item PICLABELSIZE as briefed (12pt times 120%) draws "Twelve" at 14.4pt; ar5iv.css has 11.8pt today, nearly right
+% page:    drawn sizes 12, 10, 12, 10.8-10.95pt, both stylesheets, 1280 px. Today LaTeXML.css 14.4, 12, 12, 10.8; ar5iv.css 11.8, 9.8, 9.8, 8.9
+% status:  GREEN (RED on MAIN1594)
+% row:     errors 0
+% row:     count 1 `font-size:12pt`
+% row:     lacks `fontsize="120%"`
+% row:     has `<text fontsize="83%">Ten</text>`
+% row:     has `<text>Body</text>`
+% row:     has `<text fontsize="90%">Small</text>`
+\documentclass[12pt]{article}
+\makeatletter
+\gdef\SetFigFont#1#2#3#4#5{\reset@font\fontsize{#1}{#2pt}\fontfamily{#3}\fontseries{#4}\fontshape{#5}\selectfont}
+\makeatother
+\begin{document}
+\setlength\unitlength{1pt}
+\begin{picture}(200,60)
+\put(5,5){\makebox(0,0)[lb]{\smash{{\SetFigFont{12}{14.4}{\rmdefault}{\mddefault}{\updefault}Twelve}}}}
+\put(5,25){\makebox(0,0)[lb]{\smash{{\SetFigFont{10}{12.0}{\rmdefault}{\mddefault}{\updefault}Ten}}}}
+\put(100,5){Body}
+\put(100,25){\small Small}
+\end{picture}
+\end{document}

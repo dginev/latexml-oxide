@@ -349,11 +349,7 @@ pub fn names_unconditionally(body: &[Token], targets: &[Token]) -> bool {
       next_unexpanded = false;
       return false;
     }
-    match lookup_definition(token)
-      .ok()
-      .flatten()
-      .and_then(|defn| defn.get_conditional_type())
-    {
+    match lookup_conditional(token) {
       Some(ConditionalType::If) => depth += 1,
       Some(ConditionalType::Fi) => depth = depth.saturating_sub(1),
       _ => {},

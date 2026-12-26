@@ -187,7 +187,16 @@ pub(crate) fn load() -> Result<()> {
       };
       // (a redefinition the lock refused says itself whether it numbers the heading)
       let numbered = heading_number::numbered_by_refused_definition(&stype, &last_arg, secnumdepth)
-        .unwrap_or(level_int <= secnumdepth);
+        .unwrap_or(level_int <= secnumdepth)
+        && !empty_type
+        // (a binding's `\frontmatter` until the main matter begins, by a class's own `\mainmatter` too: 1510.08532)
+        && !(lookup_bool("no_number_sections") && !(lookup_bool("unnumbered_front_matter") && in_main_matter()))
+        // (the chapter level, an appendix's too; the other levels are numbered still, "0.1")
+        && !(level_int == 0 && matches!(stype.as_str(), "chapter" | "appendix")
+          && !in_main_matter() && chapters_wait_for_main_matter());
+      if let Some(tokens) = heading_in_title::heading_in_title(&type_tokens, flag.is_some(), numbered) {
+        return Ok(tokens);
+      }
       // The heading ends the trivlists begun in its group (`\lx@trivlist@end@group`, sect06.rs; KNOWN_PERL_ERRORS
       // #456): an unended `\trivlist\item[Proof.]` does not hold the section, nor the lists after it.
       let mut tokens: Vec<Token>;
@@ -197,12 +206,7 @@ pub(crate) fn load() -> Result<()> {
         T_BEGIN!()];
         tokens.extend(type_tokens.unlist());
         tokens.extend(vec![T_END!(), T_BEGIN!(), T_END!()]);
-      } else if empty_type || !numbered ||
-        // (a binding's `\frontmatter` until the main matter begins, by a class's own `\mainmatter` too: 1510.08532)
-        (lookup_bool("no_number_sections") && !(lookup_bool("unnumbered_front_matter") && in_main_matter())) ||
-        // (the chapter level, an appendix's too; the other levels are numbered still, "0.1")
-        (level_int == 0 && matches!(stype.as_str(), "chapter" | "appendix")
-          && !in_main_matter() && chapters_wait_for_main_matter()) {
+      } else if !numbered {
         // No number, but in TOC
         tokens = vec![
           T_CS!("\\par"), T_CS!("\\lx@trivlist@end@group"), T_CS!("\\@startsection@hook"), T_CS!("\\lx@startsection@hook"), T_CS!("\\@@unnumbered@section"),
@@ -229,6 +233,9 @@ pub(crate) fn load() -> Result<()> {
     },
     locked => true
   );
+  // (`heading_in_title`: `[short]{title}`, unnumbered and numbered)
+  DefMacro!("\\lx@title@of@heading[]{}", "{#2}");
+  DefMacro!("\\lx@numbered@title@of@heading{}[]{}", r"\refstepcounter{#1}\lx@format@title@@{#1}{#3}");
   // The dispatcher under a name of its own, which the class-level workers a raw `\@startsection` calls back
   // (`\@sect`, `\@part`, …; latex_constructs_rust_only.rs) route to: a class that re-lets `\@startsection` to a
   // latex.ltx-style worker ending in `\@sect` (cup-journal.cls:1066-1076) otherwise ran `\@sect` → its worker →
@@ -355,7 +362,7 @@ pub(crate) fn load() -> Result<()> {
       );
       let invoked_title =
         Invocation!(T_CS!("\\lx@format@title@@"), vec![stype_clean_tokens.clone(), title_tokens]);
-      let xtitle    = digest(invoked_title)?;
+      let xtitle    = picture_text::digest_title(invoked_title)?;
       // Without a `[short]` the toc copy re-reads the title, which the heading typesets: `\lx@reread@copy` (a Warning for
       // one source occurrence is given there only: OXIDIZED_DESIGN_DIVERGENCES #721; guard
       // `perfect_kernel_batch71a::undelimited_argument_warning_once_per_occurrence`). A `[short]` is its own source,
@@ -368,7 +375,7 @@ pub(crate) fn load() -> Result<()> {
       }
       let invoked_toctitle = Invocation!(T_CS!("\\lx@format@toctitle@@"),
           vec![stype_clean_tokens, toctitle_tokens]);
-      let xtoctitle = digest(invoked_toctitle)?;
+      let xtoctitle = picture_text::digest_title(invoked_toctitle)?;
 
       // The title's `\unskip` (above) is the heading's: a toc copy differing only by that last space is the title.
       if xtoctitle.to_string().trim_end() != xtitle.to_string().trim_end() {
@@ -456,7 +463,7 @@ pub(crate) fn load() -> Result<()> {
         // titlesec_sty.rs): its before-code and after-code (tufte-common.def:1613-1619's `\begin{fullwidth}` …).
         let format = Invocation!(T_CS!("\\lx@format@title@numberless@@"),
           vec![Tokens::new(Explode!(&stype_str)), tokens.clone()]);
-        digest(Tokens!(T_CS!("\\lx@hidden@bgroup"), format, T_CS!("\\lx@hidden@egroup")))?
+        picture_text::digest_title(Tokens!(T_CS!("\\lx@hidden@bgroup"), format, T_CS!("\\lx@hidden@egroup")))?
       } else {
         title.clone()
       };
@@ -466,7 +473,7 @@ pub(crate) fn load() -> Result<()> {
         && let Postponed(toctokens) = toctitle.data()
           && !toctokens.is_empty() {
             let font = Invocation!(T_CS!("\\lx@format@toctitle@font@@"), vec![Tokens::new(Explode!(&stype_str))]);
-            let toctitle_digested = digest(
+            let toctitle_digested = picture_text::digest_title(
               Tokens!(T_CS!("\\lx@hidden@bgroup"), font,
                 T_BEGIN!(), toctokens.clone().unlist(), T_END!(), T_CS!("\\lx@hidden@egroup")))?;
             props.insert("toctitle", toctitle_digested.into());

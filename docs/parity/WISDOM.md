@@ -3037,12 +3037,12 @@ the live DOM (`--verbose`, whose `close_element` lines show the XMath as the par
 finished output — `--nomathparse` output is finalized too and carries `font=`. Golden `tests/parse/rust_parse_additions.tex` ("A symbol of another type ends a trig function's bare
 argument").
 
-## 96. A speculative typesetting is safe to keep or throw away only with its stubs undone and a structural keep test
+## 96. A speculative typesetting is safe to keep or throw away only with its undefined names forgotten and a structural keep test
 
 The engine typesets some material on its own initiative (`\lx@deposit@maketitle`'s replay of a class's title body, an
 eso-pic one-shot overlay) and keeps it or not by its outcome. `DiagnosticsHold` holds the diagnostics; discarding them
-alone leaks the `<ERROR>` stubs installed globally for the undefined commands it met, and a later genuine use of the
-command becomes an uncounted ERROR: discard takes them back (`note_held_stub` → `state::remove_error_stub`). The groups
+alone leaks the tally of the undefined commands it met, and a later genuine use of the
+command becomes an uncounted ERROR: discard restores the tally (`LogState::undefined`). The groups
 an error leaves open are NOT closed: oegatb.cls:160-176 leaves `spacing` open on purpose for `\AtEndDocument`, and
 closing it (tried in 59p) cost 2 errors and the body's `\footnotesize` (dead end; RED
 `discarded_maketitle_replay_leaves_its_groups_open`). Keep only what shows: a whatsit's string is its reversion

@@ -1,0 +1,24 @@
+% style=authoryear with works of different names.
+% shape of: 2302.14784, 2405.14971
+% list: abe bel col
+% cites (in the PDF): See (Abel 2001), (Bell 2002), (Cole and Dent 2003). End.
+% html: item 1 `First`
+% html: item 1 `2001`
+% html: item 2 `Second`
+% html: item 2 `2002`
+% html: item 3 `Third`
+% html: item 3 `2003`
+% html: errors 0
+% oracle: pdflatex + biber, 0 `!` (list: the References in order; cites: the body; html: label and title of entry K).
+\begin{filecontents*}[overwrite]{blx_CONTROL_authoryear.bib}
+@article{bel, author={Bell, B.}, title={Second}, journal={J}, year={2002}}
+@article{abe, author={Abel, A.}, title={First}, journal={J}, year={2001}}
+@article{col, author={Cole, C. and Dent, D.}, title={Third}, journal={J}, year={2003}}
+\end{filecontents*}
+\documentclass{article}
+\usepackage[backend=biber,style=authoryear]{biblatex}
+\addbibresource{blx_CONTROL_authoryear.bib}
+\begin{document}
+See \parencite{abe}, \parencite{bel}, \parencite{col}. End.
+\printbibliography
+\end{document}

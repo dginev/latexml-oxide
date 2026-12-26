@@ -1,0 +1,18 @@
+% The comma before "and" belongs to a language's extras: australian.lbx:4 takes them from british, :26 its strings from english.
+% list: k2 k1
+% cites: Seen Hall, Ives and Young (2020), Bell, Cole and Dunn (2020).
+% oracle: pdflatex + biber, 0 `!` (list: the References in order; cites: the body; html: label and title of entry K).
+\begin{filecontents*}[overwrite]{blx_comma_of_inherited_extras.bib}
+@article{k1, author={Hall, Ann and Ives, Ben and Young, Dan}, title={First}, journal={J}, year={2020}}
+@article{k2, author={Bell, Ann and Cole, Ben and Dunn, Dan}, title={Second}, journal={J}, year={2020}}
+
+\end{filecontents*}
+\documentclass{article}
+\usepackage[australian]{babel}
+\usepackage[backend=biber,style=authoryear]{biblatex}
+\addbibresource{blx_comma_of_inherited_extras.bib}
+\begin{document}
+Seen \textcite{k1}, \textcite{k2}.
+
+\printbibliography
+\end{document}

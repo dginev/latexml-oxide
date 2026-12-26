@@ -88,7 +88,7 @@ pub struct BibConversion {
   pub listing: Option<BibListing>,
 }
 
-/// The list a BibTeX style makes: which works, in what order, under which labels.
+/// The list a BibTeX style makes, or biber: which works, in what order, under which labels.
 pub struct BibListing {
   pub keys:   Vec<String>,
   /// The works the style read and lists not (IEEEtran's `@IEEEtranBSTCTL`): not missing.
@@ -1046,7 +1046,9 @@ impl MakeBibliography {
             // that Perl groups as "Smith et al.1999" carry different coauthor
             // lists, so their full-name keys never collide and neither entry
             // ever got its `a`/`b` suffix.
-            entry.author_year = format!("{}.{}", short_names, year);
+            // (biblatex's own names of the label, where its bibliography has them)
+            let label = given_names(bibentry).map(|names| names.get_content());
+            entry.author_year = format!("{}.{}", label.as_ref().unwrap_or(&short_names), year);
             entry.initial = PostDocument::initial(&short_names, true);
 
             // Sort key — Perl L338, from the FULL sort-names.
@@ -1339,7 +1341,9 @@ impl MakeBibliography {
         drop_first_block_year = true;
         let suffix = entry.suffix.as_deref().unwrap_or("");
         let authors = PostDocument::findnodes_foreign("ltx:bib-name[@role='author']", bibentry);
-        let mut refnum_children: Vec<NodeData> = if !authors.is_empty() {
+        let mut refnum_children: Vec<NodeData> = if let Some(names) = given_names(bibentry) {
+          field_content(&names)
+        } else if !authors.is_empty() {
           do_names_short(authors)
         } else {
           let editors = label_editors("", |x| PostDocument::findnodes_foreign(x, bibentry));
@@ -1560,6 +1564,18 @@ impl MakeBibliography {
           ("class".to_string(), "ltx_bib_author".to_string()),
         ])),
         children:   vec![NodeData::Text(surnames[0].get_content())],
+      });
+    }
+    if let Some(names) = given_names(bibentry) {
+      has_names = true;
+      tags.retain(|tag| !has_role(tag, "authors"));
+      tags.push(NodeData::Element {
+        tag:        "ltx:tag".to_string(),
+        attributes: Some(HashMap::from_iter([
+          ("role".to_string(), "authors".to_string()),
+          ("class".to_string(), "ltx_bib_author".to_string()),
+        ])),
+        children:   field_content(&names),
       });
     }
 
@@ -1943,6 +1959,10 @@ impl Processor for MakeBibliography {
         let mut tags = listing.tags();
         for entry in entries.values_mut() {
           entry.style_tags = tags.remove(&entry.bib_key.to_lowercase());
+        }
+        if is_biblatex_bibliography() {
+          let order = order_entry_keys(&entries, cite_order.as_ref());
+          take_given_letters(&mut entries, &order, &style);
         }
       }
       let prints_urls = bib
@@ -4052,6 +4072,61 @@ fn given_label(bibentry: &Node) -> Option<String> {
     label.push_str(&mknumalph(extra));
   }
   Some(label)
+}
+
+/// The letter of the entry's year, biber's `extradate`.
+fn given_letter(entry: &BibEntryData) -> Option<String> {
+  let field = "ltx:bib-data[@role='extradate']";
+  let nodes = PostDocument::findnodes_foreign(field, entry.bibentry.as_ref()?);
+  Some(radix_alpha(
+    nodes.first()?.get_content().trim().parse().ok()?,
+  ))
+}
+
+/// Biber's letters in place of ours. Where two entries without one would print one label still (we print the year of
+/// `2019/2020` alone), the letters that no other of that label has tell them apart.
+fn take_given_letters(
+  entries: &mut HashMap<String, BibEntryData>,
+  order: &[String],
+  style: &CitationStyle,
+) {
+  let mut same: HashMap<String, Vec<&String>> = HashMap::default();
+  let mut taken: HashSet<String> = HashSet::default();
+  for key in order {
+    let Some(entry) = entries.get_mut(key) else {
+      continue;
+    };
+    entry.suffix = given_letter(entry);
+    match &entry.suffix {
+      Some(letter) => {
+        taken.insert(format!("{}{letter}", entry.author_year));
+      },
+      None => same.entry(entry.author_year.clone()).or_default().push(key),
+    }
+  }
+  same.retain(|_, keys| keys.len() > 1 && *style == CitationStyle::AuthorYear);
+  for (label, keys) in same {
+    let letters = (1..).map(radix_alpha);
+    let mut free = letters.filter(|letter| !taken.contains(&format!("{label}{letter}")));
+    for key in keys {
+      if let Some(entry) = entries.get_mut(key) {
+        entry.suffix = free.next();
+      }
+    }
+  }
+}
+
+/// The names a citation prints, as biber cut them and the document's language joins them (biblatex_sty/strings.rs,
+/// `labelname`), for the works biber listed.
+fn given_names(bibentry: &Node) -> Option<Node> {
+  if !is_biblatex_bibliography() {
+    return None;
+  }
+  let field = "ltx:bib-data[@role='labelname']";
+  let mut nodes = PostDocument::findnodes_foreign(field, bibentry).into_iter();
+  nodes
+    .next()
+    .filter(|names| !names.get_content().trim().is_empty())
 }
 
 /// The number a backend gave the entry: biblatex's `labelnumber`, which a `.bbl`'s entries carry (biblatex_sty.rs

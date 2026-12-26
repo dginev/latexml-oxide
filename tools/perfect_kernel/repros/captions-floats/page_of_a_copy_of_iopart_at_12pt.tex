@@ -1,0 +1,20 @@
+% iopart12.clo sets 37.2pc and a 12pt body.
+% witness: 1411.7813 (iopart12.clo:73); all 178 iopart papers that ship it
+% oracle:  pdflatex 0 errors; \columnwidth 446.39996pt, \normalsize 12pt
+% engines: rust FRACFOLDr2: 0 errors, no panelcolumn; Perl has no such attribute
+% expect:  the column in em, 37.2
+% status:  RED (MAIN1599) -> GREEN (PAGECOPIES)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `panelcolumn="37.2" panelline="1"`
+\begin{filecontents*}[overwrite]{iopart.cls}
+\NeedsTeXFormat{LaTeX2e}\ProvidesClass{iopart}[1996/06/10 v0.0]
+\LoadClass[12pt]{article}
+\renewcommand\normalsize{\@setfontsize\normalsize\@xiipt{16}}\normalsize
+\setlength\textwidth{37.2pc}
+\end{filecontents*}
+\documentclass[12pt]{iopart}\usepackage{graphicx}
+\begin{document}
+Words.
+\begin{figure}\resizebox{\hsize}{!}{\includegraphics{example-image}}\caption{a}\end{figure}
+\end{document}

@@ -275,7 +275,8 @@ impl Files {
 }
 
 /// `name` and what declares it: an environment its two halves and our `\begin{name}`, a counter `\c@name`, `\thename`,
-/// a `\newif\ifname` its two setters, and what a name made from it carries after its last `@` (`\AC@cnt@lemma`).
+/// a `\newif\ifname` or a `\newboolean{name}` its two setters, and what a name made from it carries after its last `@`
+/// (`\AC@cnt@lemma`).
 fn declared_as(name: &str) -> Vec<String> {
   let mut names = vec![name.to_string()];
   if let Some((_, stem)) = name.rsplit_once('@') {
@@ -288,7 +289,7 @@ fn declared_as(name: &str) -> Vec<String> {
   }
   for setter in ["true", "false"] {
     if let Some(stem) = name.strip_suffix(setter) {
-      names.push(s!("if{stem}"));
+      names.extend([s!("if{stem}"), stem.to_string()]);
     }
   }
   names.retain(|name| !name.is_empty());
@@ -344,8 +345,8 @@ fn surely(code: &Code, name: &memmem::Finder, frees: bool) -> bool {
 }
 
 /// Where `code` defines `name`: `\def\name`, `\newcommand*{\name}`, `\expandafter\let\csname name`, or, by its bare name,
-/// `\newcounter{name}`, `\newenvironment{name}`, `\@namedef{name}` (no `\DeclareOption{name}`); and whether that
-/// leaves it free, as `\let\name\relax` does.
+/// `\newcounter{name}`, `\newboolean{name}`, `\newenvironment{name}`, `\@namedef{name}` (no `\DeclareOption{name}`);
+/// and whether that leaves it free, as `\let\name\relax` does.
 fn definitions<'a>(
   code: &'a [u8],
   name: &'a memmem::Finder,
@@ -354,7 +355,7 @@ fn definitions<'a>(
     Regex::new(concat!(
       r"(?-u)\\(?:[a-zA-Z@]*def|@?[dD]efine[a-zA-Z@]*|let|(?:[nN]ew|[rR]enew|[pP]rovide|Declare)[a-zA-Z@]*)",
       r"\s*\*?\s*\{?\s*(?:\\csname\s*|\\)$",
-      r"|\\(?:[a-zA-Z@]*(?:namedef|[eE]nvironment)|newcounter|newtheorem)\s*\*?\s*\{\s*$"
+      r"|\\(?:[a-zA-Z@]*(?:namedef|[eE]nvironment)|newcounter|newboolean|newtheorem)\s*\*?\s*\{\s*$"
     ))
     .expect("a valid pattern")
   });

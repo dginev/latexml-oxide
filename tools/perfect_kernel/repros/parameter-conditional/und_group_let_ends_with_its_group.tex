@@ -1,0 +1,8 @@
+% tex.web §370: an undefined name stays undefined after its Error, nothing is assigned; a \let to it in a group ends with the group
+% engines: pdflatex 2 `!`, "P P P."; MAIN1614 keeps the P (1 Error, the copy printed \foo's mark); 077bf96cc RED: a stub made in the group at global scope, \pp lost
+% row: errors 2
+% row: has `P <ERROR class="undefined">\pp</ERROR> P P.`
+\documentclass{article}
+\begin{document}
+\newcommand\pp{P}\foo{} \pp{} {\let\pp\foo \pp} \pp{} \pp.
+\end{document}

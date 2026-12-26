@@ -74,15 +74,19 @@ LoadDefinitions!({
   // `\loop \unskip\unpenalty\unskip\unpenalty \setbox0\lastbox \ifvoid0…` (caesar_book.cls:106-115 counting
   // title lines; sidenotes caesar_example) gained a box per iteration and never ended, in Perl too. Guard:
   // `box_primitives::{lastbox, vsplit}`.
-  // In a paragraph of a float it is one too: a line can end there (`line_breaks`). In any other horizontal list and in
-  // math it stays nothing, so `\lastpenalty` there is 0 where TeX gives the value (OXIDIZED_DESIGN_DIVERGENCES #419).
+  // In a horizontal list it is one too: a line can end there (`line_breaks`), or not at the space after it
+  // (`stomach::space_is_tie`); a formula's `tex` does not show it. In math it stays nothing
+  // (OXIDIZED_DESIGN_DIVERGENCES #419).
   DefPrimitive!("\\penalty Number", sub[(n)] {
     let value = n.value_of();
-    if !mode_ends_with("vertical") && !in_float_paragraph() {
+    if mode_ends_with("math") {
       return Ok(Vec::new());
     }
-    let mut reversion = vec![T_CS!("\\penalty")];
-    reversion.extend(ExplodeText!(&value.to_string()));
+    let mut reversion = Vec::new();
+    if mode_ends_with("vertical") {
+      reversion.push(T_CS!("\\penalty"));
+      reversion.extend(ExplodeText!(&value.to_string()));
+    }
     let mut props = penalty_props(value);
     props.insert("isEmpty", Stored::Bool(true));
     Ok(vec![Digested::from(Tbox::new(pin!(""), None, None, Tokens::new(reversion), props))])

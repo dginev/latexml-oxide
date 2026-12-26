@@ -1,0 +1,31 @@
+% style=authoryear: names tell works of one year apart before letters do (uniquename, uniquelist), and a citation prints as many as biber needs.
+% shape of: 2605.03921, 2603.26116, 2601.07555, 2604.16862, 2604.18849
+% list: b1 b2 v1 k1 k2 m2 m1 l1 l2 w1
+% cites (in the PDF): See (A. Bell 2020; C. Bell 2020), (Smith, Jones, Cole, et al. 2021), (Smith, Jones, Ede, et al. 2021), (J. P. Müller 2019), (J.-P. Müller 2019), (Dyke, Webb, and Zed 2018), (Webb, AT&T, et al. 2017), Smith, Jones, Cole, et al. (2021), C. Bell (2020). End.
+% cites: See (A. Bell, 2020; C. Bell, 2020), (Smith, Jones, Cole, et al., 2021), (Smith, Jones, Ede, et al., 2021), (J. P. Müller, 2019), (J.-P. Müller, 2019), (Dyke, Webb, and Zed, 2018), (Webb, AT&amp;T, et al., 2017), Smith, Jones, Cole, et al. (2021), C. Bell (2020). End.
+% (the PDF labels k1 "2019-2020" and k2 "2019"; ours prints the first year alone, so its letters tell the two apart)
+% html: item 1 `A. Bell (2020)`
+% html: item 2 `C. Bell (2020)`
+% html: item 3 `Dyke, Webb, and Zed (2018)`
+% html: item 8 `Smith, Jones, Cole, et al. (2021)`
+% html: item 9 `Smith, Jones, Ede, et al. (2021)`
+% oracle: pdflatex + biber, 0 `!` (list: the References in order; cites: the body; html: label and title of entry K).
+\begin{filecontents*}[overwrite]{blx_names_tell_works_apart.bib}
+@article{b1, author={Bell, Alice}, title={First}, journal={J}, year={2020}}
+@article{b2, author={Bell, Carl}, title={Second}, journal={J}, year={2020}}
+@article{l1, author={Smith, A. and Jones, B. and Cole, C. and Dent, D.}, title={Third}, journal={J}, year={2021}}
+@article{l2, author={Smith, A. and Jones, B. and Ede, E. and Fox, F.}, title={Fourth}, journal={J}, year={2021}}
+@article{m1, author={M{\"u}ller, John Paul}, title={Fifth}, journal={J}, year={2019}}
+@article{m2, author={M{\"u}ller, Jean-Paul}, title={Sixth}, journal={J}, year={2019}}
+@article{v1, author={van Dyke, Ann and Webb, Bo and Zed, Al}, title={Seventh}, journal={J}, year={2018}}
+@article{w1, author={Webb, Bo and AT\&T and others}, title={Eighth}, journal={J}, year={2017}}
+@article{k1, author={King, Al}, title={Range}, journal={J}, date={2019/2020}}
+@article{k2, author={King, Al}, title={Year}, journal={J}, date={2019}}
+\end{filecontents*}
+\documentclass{article}
+\usepackage[backend=biber,style=authoryear]{biblatex}
+\addbibresource{blx_names_tell_works_apart.bib}
+\begin{document}
+See \parencite{b1,b2}, \parencite{l1}, \parencite{l2}, \parencite{m1}, \parencite{m2}, \parencite{v1}, \parencite{w1}, \textcite{l1}, \textcite{b2}. End.\nocite{k1,k2}
+\printbibliography
+\end{document}

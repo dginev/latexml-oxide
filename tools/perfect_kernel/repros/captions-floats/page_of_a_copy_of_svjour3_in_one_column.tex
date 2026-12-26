@@ -1,0 +1,20 @@
+% The binding declares no page for one-column svjour3 (its registers read 345pt); the shipped size file gives 347pt and a 9.5pt body.
+% witness: 0807.3898 (svglov3.clo:42-57); all 172 svjour3 papers that ship it have this page without smallextended or twocolumn
+% oracle:  pdflatex 0 errors; \columnwidth 347pt, \normalsize 9.5pt
+% engines: rust FRACFOLDr2: 0 errors, no panelcolumn; Perl has no such attribute
+% expect:  the column in em, 36.526
+% status:  RED (MAIN1599) -> GREEN (PAGECOPIES)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `panelcolumn="36.526" panelline="1"`
+\begin{filecontents*}[overwrite]{svjour3.cls}
+\NeedsTeXFormat{LaTeX2e}\ProvidesClass{svjour3}[2007/05/08 v3.2]
+\LoadClass{article}
+\renewcommand\normalsize{\@setfontsize\normalsize{9.5pt}{11.5pt}}\normalsize
+\setlength\textwidth{347pt}
+\end{filecontents*}
+\documentclass[smallcondensed]{svjour3}\usepackage{graphicx}
+\begin{document}
+Words.
+\begin{figure}\resizebox{\hsize}{!}{\includegraphics{example-image}}\caption{a}\end{figure}
+\end{document}

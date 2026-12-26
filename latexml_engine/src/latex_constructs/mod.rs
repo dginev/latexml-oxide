@@ -1924,10 +1924,11 @@ pub(crate) fn take_note_series() -> Result<()> {
   note_script_mark::set_bare_script_marks()
 }
 
-/// A footnote's text is set under `\@currentcounter` the counter `\@mpfn` names (latex.ltx:17664 `\@footnotetext`,
-/// :16350 `\@mpfootnotetext`), which a `label` hook reads (zref-clever's `zc@type`); the note's `{<type>}` is read
-/// ahead and put back, as the note's own group is open but its arguments are not yet read.
-pub(crate) fn set_footnote_current_counter() -> Result<()> {
+/// A note begins, in its own group (`begin_object`). A footnote's text is set under `\@currentcounter` the counter
+/// `\@mpfn` names (latex.ltx:17664 `\@footnotetext`, :16350 `\@mpfootnotetext`), which a `label` hook reads
+/// (zref-clever's `zc@type`); the note's `{<type>}` is read ahead and put back, its arguments not yet read.
+pub(crate) fn begin_note_text() -> Result<()> {
+  begin_object();
   // (only a braced one, read with no side effect; a note type is a name, as Perl's `ToString($_[2])`,
   // latex_constructs.pool.ltxml:470)
   if !matches!(peek_token()?, Some(token) if token.get_catcode() == Catcode::BEGIN) {
@@ -3119,12 +3120,14 @@ fn setup_aligning_context(doc: &mut Document) {
   if let Some(node) = doc.get_element() {
     // (a second `\centering` in a paragraph takes the first one's place: what the first covers is still in a ragged
     // line; 2105.15095 Fig. 6)
-    if with_value(
+    let nested = with_value(
       "ALIGNING_NODE",
       |v| matches!(v, Some(Stored::Node(outer)) if *outer == node),
-    ) {
+    );
+    assign_value("ALIGNING_NESTED", nested, None);
+    if nested {
       let previous = aligning_previous_child();
-      for mut child in children_after(&node, previous.as_ref()) {
+      for mut child in children_around(&node, previous.as_ref()).1 {
         child.set_attribute(document::RAGGED_ATTRIBUTE, "1").ok();
       }
     }
@@ -3149,22 +3152,42 @@ fn aligning_previous_child() -> Option<Node> {
   })
 }
 
-/// The elements in `node` after its child `previous`, or all.
-fn children_after(node: &Node, previous: Option<&Node>) -> Vec<Node> {
-  let mut children = node.get_child_nodes();
-  if let Some(previous) = previous {
-    let after = children
-      .iter()
-      .position(|child| child == previous)
-      .map_or(children.len(), |at| at + 1);
-    children.drain(..after);
+/// The elements in `node` up to its child `previous`, and those after it.
+fn children_around(node: &Node, previous: Option<&Node>) -> (Vec<Node>, Vec<Node>) {
+  let mut before = node.get_child_nodes();
+  let at = previous.map_or(0, |previous| {
+    let at = before.iter().position(|child| child == previous);
+    at.map_or(before.len(), |at| at + 1)
+  });
+  let mut after = before.split_off(at);
+  for children in [&mut before, &mut after] {
+    children.retain(|child| child.get_type() == Some(NodeType::ElementNode));
   }
-  children.retain(|child| child.get_type() == Some(NodeType::ElementNode));
-  children
+  (before, after)
+}
+
+/// The property of an alignment's end whose group closes in a paragraph.
+const PARAGRAPH_GOES_ON: &str = "paragraph_goes_on";
+
+/// Does the paragraph go on after the group that ends here? TeX sets its lines by the skips in force where it ends
+/// (tex.web §815, §877), so `{\centering …}` closed ahead of the `\par` leaves them justified. A box ends its own.
+fn paragraph_goes_on() -> Result<SymHashMap<Stored>> {
+  Ok(
+    if lookup_mode() == pin!("horizontal") && !is_value_bound("BOUND_MODE", Some(0)) {
+      stored_map!(PARAGRAPH_GOES_ON => true)
+    } else {
+      SymHashMap::default()
+    },
+  )
 }
 
 /// Perl: applyAligningContext — applies align/class to children added AFTER \centering.
-fn apply_aligning_context(document: &mut Document, align: &str, class: &str) -> Result<()> {
+fn apply_aligning_context(
+  document: &mut Document,
+  align: &str,
+  class: &str,
+  paragraph_goes_on: bool,
+) -> Result<()> {
   // with_value avoids two Stored envelope clones; Node is Rc-backed so we
   // still pay a Rc::clone inside the closure but skip the enum match work.
   let node_opt = with_value("ALIGNING_NODE", |v| match v {
@@ -3189,9 +3212,28 @@ fn apply_aligning_context(document: &mut Document, align: &str, class: &str) -> 
     };
     set_align_or_class(document, &mut node, align, class)?;
   } else if let Some(node) = node_opt {
-    for mut child in children_after(&node, aligning_previous_child().as_ref()) {
+    let (before, children) = children_around(&node, aligning_previous_child().as_ref());
+    // (the paragraphs that end in the group are set by it, the last by the alignment around the group, if there is one)
+    let goes_on = paragraph_goes_on && !lookup_bool("ALIGNING_NESTED");
+    let ended = match goes_on {
+      true => children
+        .iter()
+        .rposition(|child| !panel_rows::in_open_paragraph(child))
+        .map_or(0, |at| at + 1),
+      false => children.len(),
+    };
+    // (the first of them may have begun before the alignment)
+    if ended > 0 || !goes_on {
+      let opened = before.into_iter().rev();
+      for mut child in opened.take_while(panel_rows::in_open_paragraph) {
+        child.set_attribute(document::RAGGED_ATTRIBUTE, "1")?;
+      }
+    }
+    for (at, mut child) in children.into_iter().enumerate() {
       set_align_or_class(document, &mut child, align, class)?;
-      child.set_attribute(document::RAGGED_ATTRIBUTE, "1")?;
+      if at < ended {
+        child.set_attribute(document::RAGGED_ATTRIBUTE, "1")?;
+      }
     }
   }
   // Release the saved node handles: every `assign_value` here PUSHES onto the
@@ -5829,8 +5871,8 @@ const PANEL_LINE_EM: &str = "lx@panel@line@em";
 const PANEL_LINE_UNTRACKED: &str = "lx@panel@line@untracked";
 const PANEL_PAGE_ABSOLUTE: &str = "panel_page_absolute";
 const PANEL_OWN_LINE: &str = "panel_own_line";
-/// The state value and whatsit property of a float's running-text column on TeX's page (`known_column`), for its
-/// `panelcolumn` alone: the registers keep the class's one-column width under a page package.
+/// The state value and whatsit property of a float's running-text column on TeX's page (`known_column`) in ems of the
+/// body size there, for its `panelcolumn` alone: the registers keep the class's one-column width under a page package.
 const PANEL_PAGE_COLUMN: &str = "lx@panel@page@column";
 /// The whatsit property of a float whose panels' widths are the real ones though it has no real line of its own
 /// (`after_float`): the registers are the real geometry where it is set.
@@ -6000,7 +6042,11 @@ fn install_panel_line(double: bool) {
   let column = known_column(textwidth, columnwidth).filter(|_| box_page.is_none());
   assign_value(
     PANEL_PAGE_COLUMN,
-    column.map_or(Stored::None, |c| Stored::Dimension(Dimension::new(c))),
+    column
+      .zip(column_em_points())
+      .map_or(Stored::None, |(column, body)| {
+        Stored::Float(Float::new_f64(column as f64 / 65536.0 / body))
+      }),
     Some(Scope::Local),
   );
   // (the em of an absolute width, a list's margin, is TeX's only where the class's `\normalsize` is ours and the body's)
@@ -6372,7 +6418,7 @@ fn known_column(textwidth: i64, columnwidth: i64) -> Option<i64> {
     return None;
   }
   match layout {
-    Some(_) if page_is_declared() && !lookup_bool(PANEL_PAGE_PAPER) => None,
+    Some(_) if paper_is_unknown() => None,
     Some(layout) => layout.column_at(textwidth, columnwidth),
     None => (!page_is_declared() && textwidth == columnwidth).then_some(textwidth),
   }
@@ -6382,10 +6428,15 @@ fn page_is_declared() -> bool {
   matches!(lookup_value(PANEL_PAGE), Some(Stored::VecDequeStored(_)))
 }
 
+/// Nothing stated that the paper registers are the class's (`declare_panel_paper`, `settle_page_of_copy`).
+fn paper_is_unknown() -> bool {
+  (page_is_declared() || page_is_of_copy()) && !lookup_bool(PANEL_PAGE_PAPER)
+}
+
 /// A class binding declared the document's page, or a standard class is the document's.
 fn page_is_stated() -> bool { page_is_declared() || lookup_bool(PAGE_TEXTWIDTH_STATED) }
 
-/// No binding marked the page unknown, here or for good, and the class options were read as TeX reads them.
+/// No binding marked the page unknown, here or for good.
 fn page_is_unmarked() -> bool {
   let marks = [
     PAGE_UNKNOWN,
@@ -6397,10 +6448,7 @@ fn page_is_unmarked() -> bool {
   // (under a `\mag` TeX divides `true` lengths, tex.web §457, which are not divided here: 2605.03285)
   let magnified = lookup_register("\\mag", Vec::new())
     .is_ok_and(|mag| mag.is_some_and(|mag| mag.value_of() != 1000));
-  !marks.iter().any(|mark| lookup_bool(mark))
-    && !layout_is_unknown()
-    && !magnified
-    && !class_options_spaced()
+  !marks.iter().any(|mark| lookup_bool(mark)) && !layout_is_unknown() && !magnified
 }
 
 /// The line registers are TeX's page (FIGURE_MODEL.md §7 row 2b, OXIDIZED_DESIGN_DIVERGENCES #1329): a class binding
@@ -6412,35 +6460,12 @@ fn page_is_tex(textwidth: i64, columnwidth: i64) -> bool {
   let layout_moved = layout.is_some_and(|layout| !layout.is(textwidth, columnwidth));
   // (a layout over a declared page, computed from a paper no binding stated: `\documentclass{mnras}` with
   // `\usepackage[margin=1in]{geometry}`, its A4 read as letter)
-  let layout_unpapered = layout.is_some() && page_is_declared() && !lookup_bool(PANEL_PAGE_PAPER);
+  let layout_unpapered = layout.is_some() && paper_is_unknown();
   page_is_stated()
     && page_is_unmarked()
     && !layout_moved
     && !layout_unpapered
     && panel_page(textwidth) == (textwidth, columnwidth)
-}
-
-/// Does a class option hold interior white space (`\documentclass[11 pt]{article}`)? LaTeX removes it
-/// (latex.ltx:18717 `\zap@space` on `\@classoptionslist`, :18517, :18610), the engine does not (row CLSOPTSPACE;
-/// 2112.08222's `[letterpaper,11 pt, onecolumn]{IEEEtran}` is 11pt in TeX): the page its options give is not known.
-fn class_options_spaced() -> bool {
-  let spaced = |option: &str| option.trim().contains(char::is_whitespace);
-  let class = lookup_string("lx@document@class");
-  given_class_options().iter().any(|option| spaced(option))
-    || [
-      class.as_str(),
-      &lookup_string(DOCUMENT_CLASS_BINDING),
-      "article",
-      "report",
-      "book",
-    ]
-    .iter()
-    .filter(|name| !name.is_empty())
-    .any(|name| {
-      standard_class_options(name)
-        .iter()
-        .any(|option| spaced(option))
-    })
 }
 
 /// A margin float's binding marks it (acmart's `{marginfigure}`): it states no line (FIGURE_MODEL.md rule 27).
@@ -6479,17 +6504,7 @@ pub fn standard_class_twocolumn_page(class: &str) -> (f64, f64) {
 /// alone (`\@process@ptions`, no `\@classoptionslist`), which is the document's options when it is the document's class
 /// and what a class passes it otherwise (`\PassOptionsToClass`, `\LoadClass[…]`: elsarticle.cls:113, llncs.cls:47);
 /// here the State list `pass_options_with_raw` keeps with it.
-fn standard_class_options(class: &str) -> Vec<String> {
-  lookup_vecdeque(&s!("opt@{class}.cls"))
-    .unwrap_or_default()
-    .iter()
-    .flat_map(|item| match item {
-      Stored::String(o) => vec![with(*o, |o| o.to_string())],
-      Stored::Strings(os) => os.iter().map(|o| with(*o, |o| o.to_string())).collect(),
-      _ => Vec::new(),
-    })
-    .collect()
-}
+fn standard_class_options(class: &str) -> Vec<String> { processed_options(&s!("{class}.cls")) }
 
 /// The size file's facts the standard classes' `\textwidth` is computed from: the paper's width (the last declared of
 /// the paper options, article.cls:53-77, `landscape` swapping its sides) and the size's one-column width (size10.clo,
@@ -6552,18 +6567,8 @@ fn declare_standard_class_paper(class: &str) -> Result<()> {
     return Ok(());
   }
   let (width, height) = standard_class_paper(class);
-  assign_register(
-    "\\paperwidth",
-    Dimension::new(width).into(),
-    None,
-    Vec::new(),
-  )?;
-  assign_register(
-    "\\paperheight",
-    Dimension::new(height).into(),
-    None,
-    Vec::new(),
-  )
+  set_length("\\paperwidth", width, None)?;
+  set_length("\\paperheight", height, None)
 }
 
 /// The standard classes' `\@ptsize` (article.cls:45-49 `\DeclareOption{11pt}{\renewcommand\@ptsize{1}}`): 0, 1 or 2
@@ -6575,6 +6580,11 @@ pub fn standard_class_ptsize(class: &str) -> u8 {
     Some("12pt") => 2,
     _ => 0,
   }
+}
+
+/// The size file's `\normalsize` for `standard_class_ptsize`: size10.clo's 10pt, size11.clo's `\@xipt`, size12.clo's 12pt.
+pub fn standard_class_body_size(class: &str) -> f64 {
+  [10.0, 10.95, 12.0][usize::from(standard_class_ptsize(class).min(2))]
 }
 
 fn standard_class_one_column(ptsize: u8) -> f64 {
@@ -6621,9 +6631,7 @@ pub fn declare_class_normal_size_from_options(class: &str, options: &[(&str, f64
 /// answers with article.
 pub fn declare_standard_class_normal_size(class: &str) {
   if serves_document_class(class) {
-    declare_class_normal_size(Some(
-      [10.0, 10.95, 12.0][usize::from(standard_class_ptsize(class).min(2))],
-    ));
+    declare_class_normal_size(Some(standard_class_body_size(class)));
   }
 }
 
@@ -6778,7 +6786,7 @@ pub fn root_em() -> Option<f64> {
 /// file's `\normalsize` (10pt, 10.95pt, cmr12's 12pt, `standard_class_ptsize`), which the binding's own `\normalsize`
 /// (always 10pt) is not. The kernel's registers are latex.ltx's zeros (Perl latex_constructs.pool.ltxml:1690-1702).
 pub fn declare_standard_class_lists(class: &str) -> Result<()> {
-  let size = ["10", "10.95", "12"][usize::from(standard_class_ptsize(class).min(2))];
+  let size = standard_class_body_size(class);
   raw_tex(&s!(
     r"\begingroup\fontsize{{{size}}}{{0pt}}\selectfont
 \if@twocolumn\global\leftmargini2em\else\global\leftmargini2.5em\fi
@@ -6792,6 +6800,41 @@ pub fn declare_standard_class_lists(class: &str) -> Result<()> {
 
 /// article.cls:627's `\columnsep`, 10pt.
 const STANDARD_CLASS_COLUMNSEP: i64 = 10 * 65536;
+
+/// The page a standard class's options give (article.cls:53-111, report.cls and book.cls alike) with its size file
+/// (size1x.clo:61-126, bk1x.clo), in sp.
+struct StandardClassPage {
+  paper:     (i64, i64),
+  twocolumn: bool,
+  text:      i64,
+}
+
+fn standard_class_page(class: &str) -> StandardClassPage {
+  let options = standard_class_options(class);
+  let twocolumn = last_declared_option(&options, &["onecolumn", "twocolumn"]) == Some("twocolumn");
+  // In one column the paper's width less 2in, at most the size's width, `\@settopoint`ed (issue #779: 12pt's 390pt,
+  // where the kernel's register is 10pt's 345pt). Under 2.09 compatibility size1x.clo's 345/360/390pt and
+  // bk1x.clo:105's 4.5in/5in/5in, unrounded (pdflatex 325.215pt, 361.34999pt).
+  let (paper_width, one_column) = standard_class_size_file(class);
+  let points = |points: f64| (points * 65536.0) as i64;
+  let text = match (
+    twocolumn,
+    lookup_bool("2.09_COMPATIBILITY"),
+    class,
+    standard_class_ptsize(class),
+  ) {
+    (true, ..) => points(standard_class_twocolumn_page(class).1),
+    (_, true, "book", 0) => 21_313_290,
+    (_, true, "book", _) => 23_681_433,
+    (_, true, ..) => points(one_column),
+    _ => points((paper_width - 144.54).min(one_column).floor()),
+  };
+  StandardClassPage {
+    paper: standard_class_paper(class),
+    twocolumn,
+    text,
+  }
+}
 
 /// The `\columnsep` a standard class's 10pt replaced (`declare_standard_class_page`).
 const COLUMNSEP_BEFORE_STANDARD_CLASS: &str = "lx@columnsep@before@standard@class";
@@ -6823,36 +6866,16 @@ pub fn declare_standard_class_page(class: &str) -> Result<()> {
     Stored::Dimension(lookup_dimension("\\columnsep").unwrap_or_default()),
     Some(Scope::Global),
   );
-  assign_register(
-    "\\columnsep",
-    Dimension::new(STANDARD_CLASS_COLUMNSEP).into(),
-    None,
-    Vec::new(),
-  )?;
-  if last_declared_option(&standard_class_options(class), &["onecolumn", "twocolumn"])
-    == Some("twocolumn")
-  {
+  set_length("\\columnsep", STANDARD_CLASS_COLUMNSEP, None)?;
+  let page = standard_class_page(class);
+  if page.twocolumn {
     if is_document_class(class) {
       let (column, text) = standard_class_twocolumn_page(class);
       declare_panel_page(column, text, true)?;
       declare_panel_paper();
     }
   } else {
-    // size1x.clo:101-126 in one column: the paper's width less 2in, at most the size's width, `\@settopoint`ed (issue
-    // #779: 12pt's 390pt, where the kernel's register is 10pt's 345pt). Under 2.09 compatibility size1x.clo's
-    // 345/360/390pt and bk1x.clo:105's 4.5in/5in/5in, unrounded (pdflatex 325.215pt, 361.34999pt).
-    let (paper_width, one_column) = standard_class_size_file(class);
-    let sp = match (
-      lookup_bool("2.09_COMPATIBILITY"),
-      class,
-      standard_class_ptsize(class),
-    ) {
-      (true, "book", 0) => 21_313_290,
-      (true, "book", _) => 23_681_433,
-      (true, ..) => (one_column * 65536.0) as i64,
-      (false, ..) => ((paper_width - 144.54_f64).min(one_column).floor() * 65536.0) as i64,
-    };
-    assign_register("\\textwidth", Dimension::new(sp).into(), None, Vec::new())?;
+    set_length("\\textwidth", page.text, None)?;
     if is_document_class(class) {
       state_page_textwidth();
     }
@@ -7641,6 +7664,9 @@ pub const PICTURE_SIZE_DRAWN: &str = "picture_size_drawn";
 /// The state values of `begin_length_reads` and `hold_length_reads`.
 const LENGTH_READS_BEFORE: &str = "lx@length@reads@before";
 const LENGTH_READS_HELD: &str = "lx@length@reads@held";
+/// The page's lengths read (`LengthReads::flow`) before a scaled box, and with its content set, before its sizes are read.
+const PAGE_READS_BEFORE: &str = "lx@page@reads@before";
+const PAGE_READS_CONTENT: &str = "lx@page@reads@content";
 
 /// A construct's begin code (`before_digest`, in its group) counts the inexact lengths read before its arguments
 /// (`note_inexact_length_read`), or before the lengths a macro read for it (`hold_length_reads`).
@@ -7651,6 +7677,46 @@ pub fn begin_length_reads() {
   };
   assign_value(LENGTH_READS_HELD, Stored::None, Some(Scope::Local));
   assign_value(LENGTH_READS_BEFORE, Stored::Int(reads), Some(Scope::Local));
+  let page = Stored::Int(length_reads().flow as i64);
+  assign_value(PAGE_READS_BEFORE, page, Some(Scope::Local));
+  assign_value(PAGE_READS_CONTENT, Stored::None, Some(Scope::Global));
+}
+
+/// The property of a box register's box whose content read a length of the flow's own page.
+const PAGE_LENGTHS: &str = "page_lengths";
+
+/// `item` was set for a box register, its lengths read since `reads`.
+pub(crate) fn note_box_set(item: &Digested, reads: LengthReads) {
+  if length_reads().flow != reads.flow {
+    item.try_set_property(PAGE_LENGTHS, true);
+  }
+}
+
+/// The box of a register is used: what it read is read here (`\sbox\b{…\hspace{.2\textwidth}…}\resizebox{…}{!}{\usebox\b}`).
+pub(crate) fn note_box_used(item: &Digested) {
+  if item.get_property_bool(PAGE_LENGTHS) {
+    note_flow_box_read();
+  }
+}
+
+/// The sizes of a scaled box are read with its content set: what is read from here on is not its content's.
+pub fn end_content_length_reads() {
+  if !matches!(lookup_value(PAGE_READS_CONTENT), Some(Stored::Int(_))) {
+    let page = Stored::Int(length_reads().flow as i64);
+    // (global: the sizes are read in a group of their own)
+    assign_value(PAGE_READS_CONTENT, page, Some(Scope::Global));
+  }
+}
+
+/// Whether the content of the scaled box in progress read a length of the flow's own page where TeX has another
+/// (`\hspace{.2\textwidth}`, a register computed from it). Its mark is taken: a box around it sets its own.
+pub fn content_read_page_length() -> bool {
+  let read = match lookup_value(PAGE_READS_CONTENT) {
+    Some(Stored::Int(read)) => read,
+    _ => length_reads().flow as i64,
+  };
+  assign_value(PAGE_READS_CONTENT, Stored::None, Some(Scope::Global));
+  read != lookup_int(PAGE_READS_BEFORE)
 }
 
 /// A macro that reads lengths for the next box it makes begins.
@@ -8051,8 +8117,8 @@ pub fn after_float(whatsit: &mut Whatsit) {
     if lookup_bool(PANEL_LINE_ABSOLUTE) {
       whatsit.set_property(PANEL_PAGE_ABSOLUTE, true);
     }
-    if let Some(Stored::Dimension(column)) = lookup_value(PANEL_PAGE_COLUMN) {
-      whatsit.set_property(PANEL_PAGE_COLUMN, Stored::Dimension(column));
+    if let Some(Stored::Float(column)) = lookup_value(PANEL_PAGE_COLUMN) {
+      whatsit.set_property(PANEL_PAGE_COLUMN, Stored::Float(column));
     }
   }
   if lookup_bool(PANEL_MARGIN) {
@@ -8870,7 +8936,10 @@ fn arrange_panels(
     evaluated,
     real: real_line.is_some(),
     relative: property(PANEL_RELATIVE),
-    page_column: panel_dimension_of(whatsit, PANEL_PAGE_COLUMN),
+    page_column: whatsit.and_then(|w| match w.get_property(PANEL_PAGE_COLUMN).as_deref() {
+      Some(Stored::Float(column)) => Some(column.0),
+      _ => None,
+    }),
     absolute: property(PANEL_PAGE_ABSOLUTE),
     margin: property(PANEL_MARGIN),
     own_line: property(PANEL_OWN_LINE),
@@ -9325,7 +9394,7 @@ fn arrange_rows(
 /// panel's width (scaled points; a merged block's its parts'), the line its rows were set against, the real
 /// running-text column at the float (`PANEL_COLUMN`, where the widths are the real geometry's), whether those are the
 /// real geometry's (`evaluated`: the float's line is the class's real one, or the registers are it), whether they are
-/// exact (all `relative` to the line), the running-text column where it is TeX's (`page_column`, `known_column`), whether
+/// exact (all `relative` to the line), the running-text column in em where it is TeX's (`page_column`, `known_column`), whether
 /// every width is (`absolute`: TeX's page and em), whether it is a `margin` float and whether it set its `own_line` (a
 /// wrap float's width).
 /// `real`: the line is the real one, so the widths are the registers' plus what the real geometry adds
@@ -9421,7 +9490,20 @@ fn is_figure_panel(node: &Node) -> bool {
     .is_some_and(|class| class.split_whitespace().any(|c| c == "ltx_figure_panel"))
 }
 
-/// The rows' markup; returns the widest row's fill where every panel states its width (`annotate_float_line`).
+/// The widest row's sum of the widths its panels state (`panelfill`, fractions of their line). A row none of whose panels
+/// states one fills nothing (the empty box a `\resizebox` round sub-floats leaves, words, a `tabular`: 1902.05392 S3.F3);
+/// one with some that do has no known sum, and it may be the widest: none.
+fn rows_fill(rows: impl Iterator<Item = Vec<Option<f64>>>) -> Option<f64> {
+  rows
+    .filter(|row| row.iter().any(Option::is_some))
+    .map(|row| row.into_iter().sum::<Option<f64>>())
+    .try_fold(None, |widest: Option<f64>, sum| {
+      Some(Some(widest.unwrap_or(0.0).max(sum?)))
+    })
+    .flatten()
+}
+
+/// The rows' markup; returns their fill (`rows_fill`, `annotate_float_line`).
 fn annotate_panel_rows(
   document: &mut Document,
   node: &mut Node,
@@ -9475,14 +9557,10 @@ fn annotate_panel_rows(
   };
   document.add_class(node, class)?;
   document.set_attribute(node, "panelcols", &cols.to_string())?;
-  // The widest row's sum of the widths its panels state (`panelfill`, fractions of the float's own line).
-  let stated = |width: f64| (width * 1000.0).round() / 1000.0;
-  Ok(widths.iter().flatten().all(Option::is_some).then(|| {
-    widths
-      .iter()
-      .map(|row| row.iter().flatten().map(|w| stated(*w)).sum::<f64>())
-      .fold(0.0, f64::max)
-  }))
+  let stated = |width: &Option<f64>| width.map(|width| (width * 1000.0).round() / 1000.0);
+  Ok(rows_fill(
+    widths.iter().map(|row| row.iter().map(stated).collect()),
+  ))
 }
 
 /// A sized float's line (FIGURE_MODEL.md rules 1, 7, 8, 14, 20, 27; OXIDIZED_DESIGN_DIVERGENCES #1190): `panelline`
@@ -9527,10 +9605,8 @@ fn annotate_float_line(
     // (the print column in em, rules 3, 15, 20: TeX's column over TeX's body size)
     if outer
       && exact
-      && let Some(page_column) = layout.page_column
-      && let Some(em) = column_em_points()
+      && let Some(column_em) = layout.page_column
     {
-      let column_em = page_column / 65536.0 / em;
       document.set_attribute(node, "panelcolumn", &panel_fraction(column_em))?;
     }
   }
@@ -9558,6 +9634,12 @@ fn annotate_float_line(
   let hsize = float_width_of(document.get_node_box(node).as_ref());
   let folds = scaled_boxes_fold(document, node, line_box);
   annotate_sized_things(document, node, line_box, hsize, folds, &mut withheld)?;
+  // (its fill from the widths its panels state by now)
+  if owns_a_flex_row(node)
+    && let Some(line_box) = line_box
+  {
+    complete_row_owner(document, node, line_box)?;
+  }
   if withheld > 0 {
     let count = lookup_int(PANEL_WITHHELD_COUNT);
     assign_value(
@@ -9662,7 +9744,7 @@ fn annotate_sized_things(
       withhold_panel_fractions(document, &child)?;
       // (a `\resizebox` of graphics and pictures states its width whatever they measure: its share stands alone)
       let stated = line_box
-        .filter(|b| b.line > 0.0 && !in_running_text(&child))
+        .filter(|b| b.line > 0.0 && !in_running_text(document, &child))
         .and_then(|b| {
           let scaled = ScaledBox::of(document, &child).filter(|s| s.stated().is_some())?;
           Some(scaled.width(document, &child, &b)? / b.line)
@@ -9687,9 +9769,12 @@ fn annotate_sized_things(
     }
     let thing = match kind {
       Kind::Inline | Kind::Other | Kind::Tabular => boxed,
-      Kind::Graphic | Kind::Picture => !in_running_text(&child),
+      Kind::Graphic | Kind::Picture => !in_running_text(document, &child),
+      // (one of a declared width states it whatever it holds, words or a tabular: rule 9; 2110.02178, 2102.02632 S5.F6)
       Kind::Float => {
-        boxed || panel_width_is_stated(document, &child, panel_width(document, &child), hsize)
+        boxed
+          || sub_float_states_its_width(document, &child)
+          || panel_width_is_stated(document, &child, panel_width(document, &child), hsize)
       },
     };
     if kind == Kind::Inline || matches!(kind, Kind::Graphic | Kind::Picture) && !thing {
@@ -9771,7 +9856,8 @@ fn sized_thing_width(document: &Document, node: &Node, b: &LineBox) -> Option<f6
 /// `\resizebox` states, `!` where a height or a ratio of lengths sets the scale, `?` where what sets it is not known.
 const SCALED_CONTENT_ATTRIBUTE: &str = "_contentwidth";
 const RESIZED_TO_ATTRIBUTE: &str = "_resizedto";
-/// What of the content's width is not TeX's (`note_inexact_length_read`): `content`, or its `glue` alone.
+/// What of the content's width is not TeX's (`note_inexact_length_read`): `content`, its `glue` alone, or what it reads
+/// of a `page` that is not TeX's (`content_read_page_length`): the glue, and a graphic's trim.
 const INEXACT_ATTRIBUTE: &str = "_inexact";
 
 /// How far apart, relative, a box's two scales may be to be one: past it (`\resizebox{4cm}{2cm}`) no one size states it.
@@ -9842,15 +9928,48 @@ impl ScaledBox {
   fn content_width(&self, document: &Document, b: &LineBox) -> Option<f64> {
     let glue = self.glue(document);
     let known = match self.inexact.as_deref() {
-      None => true,
+      // (images at their natural size and glue are TeX's on any page: `\resizebox{w}{!}{ \includegraphics{…} }`, 1406.3206)
+      None => glue == 0.0 || b.absolute || self.states_no_page_length(document),
+      Some("page") => b.absolute || glue == 0.0 && !self.crops().any(|(_, sized)| !sized),
       Some("glue") => glue == 0.0,
       Some(_) => false,
     };
-    if !known || glue != 0.0 && !b.absolute {
+    // (nor is an image's whose `trim` was not read: `trim=0 0 {2cm} 0`)
+    if !known || self.crops().any(|(lengths, sized)| lengths != 4 && !sized) {
       return None;
     }
     self.things.iter().try_fold(glue, |sum, thing| {
       Some(sum + Self::thing_width(document, thing, b)?)
+    })
+  }
+
+  /// Whether no length of the page is in its content: images at their natural size, scaled at most.
+  fn states_no_page_length(&self, document: &Document) -> bool {
+    self.things.iter().all(|thing| {
+      if is_transformed(thing) {
+        Self::of(document, thing)
+          .is_some_and(|inner| inner.resized.is_none() && inner.states_no_page_length(document))
+      } else {
+        document::get_node_qname(thing) == pin!("ltx:graphics")
+          && !["width", "height"].iter().any(|key| {
+            thing
+              .get_attribute("options")
+              .is_some_and(|options| options.contains(key))
+          })
+      }
+    })
+  }
+
+  /// The lengths of each `trim` and `viewport` of its graphics, and whether the graphic states a width all the same.
+  fn crops(&self) -> impl Iterator<Item = (usize, bool)> {
+    self.things.iter().filter_map(|thing| {
+      let options = thing.get_attribute("options")?;
+      let value = |name: &str| {
+        let mut pairs = options.split(',').filter_map(|o| o.split_once('='));
+        Some(pairs.find(|(key, _)| key.trim() == name)?.1.to_owned())
+      };
+      let crop = value("trim").or_else(|| value("viewport"))?;
+      Some((crop.split_whitespace().count(), value("width").is_some()))
     })
   }
 
@@ -10017,7 +10136,7 @@ fn fold_plan(document: &Document, node: &Node, b: &LineBox) -> Option<Vec<(Node,
   let holder = with(document::get_node_qname(node), |q| {
     q == "ltx:tabular" || PANEL_FLOATS.contains(&q)
   });
-  if holder || b.line <= 0.0 || in_running_text(node) {
+  if holder || b.line <= 0.0 || in_running_text(document, node) {
     return None;
   }
   let scaled = ScaledBox::of(document, node)?;
@@ -10202,17 +10321,9 @@ fn complete_row_owner(document: &mut Document, node: &mut Node, line_box: LineBo
     document.set_attribute(node, "panelline", &line)?;
   }
   if node.get_attribute("panelfill").is_none() {
-    let fill = panel_rows(node)
-      .iter()
-      .map(|row| {
-        row
-          .iter()
-          .map(|panel| panel.get_attribute("panelwidth")?.parse::<f64>().ok())
-          .sum::<Option<f64>>()
-      })
-      .collect::<Option<Vec<f64>>>()
-      .map(|sums| sums.into_iter().fold(0.0, f64::max));
-    if let Some(fill) = fill {
+    let stated = |panel: &Node| panel.get_attribute("panelwidth")?.parse::<f64>().ok();
+    let rows = panel_rows(node);
+    if let Some(fill) = rows_fill(rows.iter().map(|row| row.iter().map(stated).collect())) {
       document.set_attribute(node, "panelfill", &panel_fraction(fill))?;
     }
   }
@@ -10238,20 +10349,25 @@ fn sub_float_line(document: &Document, node: &Node, outer: LineBox) -> Option<Li
   })
 }
 
-/// A graphic in running text (FIGURE_MODEL.md rule 11): its paragraph (the `ltx:p`, or the outermost inline wrapper, it
-/// sits in) holds words or math beside it, outside any box, float or table of its own (`holds_words`).
-fn in_running_text(node: &Node) -> bool {
-  // (`\underline` and `\uline` write `ltx:text`, `\emph` `ltx:emph`, `\textsuperscript` `ltx:sup`; not `ltx:ref`,
-  // itself a word)
-  let is_text = |n: &Node| {
-    with(document::get_node_qname(n), |q| {
-      matches!(q, "ltx:text" | "ltx:emph" | "ltx:sup" | "ltx:sub")
-    })
-  };
+/// An inline wrapper: `\underline` and `\uline` write `ltx:text`, `\emph` `ltx:emph`, `\textsuperscript` `ltx:sup`; not
+/// `ltx:ref`, itself a word.
+fn is_text_wrapper(node: &Node) -> bool {
+  with(document::get_node_qname(node), |q| {
+    matches!(q, "ltx:text" | "ltx:emph" | "ltx:sup" | "ltx:sub")
+  })
+}
+
+/// A graphic in running text (FIGURE_MODEL.md rule 11): its line of the paragraph (the `ltx:p`, or the outermost inline
+/// wrapper, it sits in) holds words or math beside it, outside any box, float or table of its own (`holds_words`).
+fn in_running_text(document: &Document, node: &Node) -> bool {
   let mut paragraph = None;
+  let mut item = node.clone();
   let mut parent = node.get_parent();
   while let Some(element) = parent {
-    if is_text(&element) {
+    if is_text_wrapper(&element) {
+      if stands_apart(&element) {
+        item = element.clone();
+      }
       parent = element.get_parent();
       paragraph = Some(element);
     } else {
@@ -10261,28 +10377,103 @@ fn in_running_text(node: &Node) -> bool {
       break;
     }
   }
-  paragraph.is_some_and(|p| holds_words(&p))
+  paragraph.is_some_and(|p| {
+    let mut line = LineOf {
+      document,
+      item,
+      width: enclosing_line(document, node),
+      reached: false,
+      words: false,
+    };
+    line.read(&p);
+    line.words
+  })
+}
+
+/// The width (scaled points) of the line a node of a float stands on: its nearest panel's (`box_panel_width`) or float's.
+fn enclosing_line(document: &Document, node: &Node) -> Option<f64> {
+  let mut parent = node.get_parent();
+  while let Some(element) = parent {
+    if let Some(width) = box_panel_width(&element) {
+      return Some(width);
+    }
+    if with(document::get_node_qname(&element), |q| {
+      PANEL_FLOATS.contains(&q)
+    }) {
+      return Some(float_width_of(document.get_node_box(&element).as_ref()));
+    }
+    parent = element.get_parent();
+  }
+  None
+}
+
+/// The line of a paragraph an item stands on. It ends at a `\\` (`ltx:break`) and at an image as wide as it, which leaves
+/// words no place beside it (2001.11031 S5.F6, 2604.02144 S3.F3).
+struct LineOf<'a> {
+  document: &'a Document,
+  item:     Node,
+  width:    Option<f64>,
+  reached:  bool,
+  words:    bool,
+}
+
+impl LineOf<'_> {
+  /// Read the lines in `inline`; whether the item's line has ended.
+  fn read(&mut self, inline: &Node) -> bool {
+    inline.get_child_nodes().iter().any(|child| {
+      let here = *child == self.item;
+      self.reached |= here;
+      if document::get_node_qname(child) == pin!("ltx:break") || self.is_filled_by(child) {
+        self.words &= self.reached && !here;
+        return self.reached;
+      }
+      if here {
+        return false;
+      }
+      if is_text_wrapper(child) && !stands_apart(child) {
+        return self.read(child);
+      }
+      self.words |= is_word(child);
+      false
+    })
+  }
+
+  fn is_filled_by(&self, node: &Node) -> bool {
+    let image = with(document::get_node_qname(node), |q| {
+      matches!(q, "ltx:graphics" | "ltx:picture")
+    }) || is_transformed(node);
+    image
+      && self.width.is_some_and(|line| {
+        panel_width(self.document, node) * graphic_rounding(self.document, node) > 0.999 * line
+      })
+  }
 }
 
 /// Words or math in an element's running text: a text node not blank, an `ltx:Math`, a reference or a citation, outside
 /// a box of a declared width, a float, a table, a picture, a caption (each a text of its own) and a phantom (no text
 /// printed).
-fn holds_words(node: &Node) -> bool {
-  node.get_child_nodes().iter().any(|n| match n.get_type() {
-    Some(NodeType::TextNode) => !n.get_content().trim().is_empty(),
-    Some(NodeType::ElementNode) => with(document::get_node_qname(n), |q| match q {
+fn holds_words(node: &Node) -> bool { node.get_child_nodes().iter().any(is_word) }
+
+/// Whether `node` is or holds a word of the running text around it (`holds_words`).
+fn is_word(node: &Node) -> bool {
+  match node.get_type() {
+    Some(NodeType::TextNode) => !node.get_content().trim().is_empty(),
+    Some(NodeType::ElementNode) => with(document::get_node_qname(node), |q| match q {
       "ltx:Math" | "ltx:ref" | "ltx:cite" | "ltx:bibref" => true,
       "ltx:tabular" | "ltx:picture" | "ltx:caption" | "ltx:toccaption" => false,
       q if PANEL_FLOATS.contains(&q) => false,
-      _ => {
-        let phantom = n
-          .get_attribute("class")
-          .is_some_and(|class| class.split_whitespace().any(|c| c == "ltx_phantom"));
-        !phantom && box_panel_width(n).is_none() && holds_words(n)
-      },
+      _ => !stands_apart(node) && holds_words(node),
     }),
     _ => false,
-  })
+  }
+}
+
+/// A phantom, which prints nothing, or a box of a declared width, whose text is its own.
+fn stands_apart(node: &Node) -> bool {
+  let phantom = node
+    .get_attribute("class")
+    .is_some_and(|class| class.split_whitespace().any(|c| c == "ltx_phantom"));
+  phantom || box_panel_width(node).is_some()
 }
 
 /// The document's sized floats whose line is not exact (`annotate_float_line`) and its sized things that state no exact
@@ -10327,7 +10518,7 @@ fn sized_things(document: &Document, node: &Node) -> SizedThings {
     |sized, child| {
       let inner = with(document::get_node_qname(child), |q| match q {
         // (one in running text is inline: no sized thing, rule 11)
-        "ltx:graphics" | "ltx:picture" if in_running_text(child) => SizedThings {
+        "ltx:graphics" | "ltx:picture" if in_running_text(document, child) => SizedThings {
           any:        false,
           all_stated: true,
           measured:   true,
@@ -11372,13 +11563,16 @@ pub fn begin_bibliography_clean(whatsit: &mut Whatsit) -> Result<()> {
   };
   let title_opt = if hook_title.is_some() {
     hook_title
-  } else if let Some(bt) = bibtitle {
-    Some(Digest!(bt)?)
   } else {
-    match digest_in_group_if(T_CS!("\\refname"))? {
-      Some(v) => Some(v),
-      None => digest_in_group_if(T_CS!("\\bibname"))?,
-    }
+    heading_in_title::reading_a_title(|| {
+      if let Some(bt) = bibtitle {
+        return Ok(Some(Digest!(bt)?));
+      }
+      match digest_in_group_if(T_CS!("\\refname"))? {
+        Some(v) => Ok(Some(v)),
+        None => digest_in_group_if(T_CS!("\\bibname")),
+      }
+    })?
   };
   if let Some(title) = title_opt {
     if let Some(titlefont) = title.get_font()? {
@@ -12556,19 +12750,31 @@ pub(crate) mod copy_appendix;
 mod float_captions;
 pub use float_captions::*;
 mod heading_in_abstract;
+mod heading_in_title;
 mod heading_number;
 mod interrupted_bibliography;
 pub use interrupted_bibliography::bibliography_is_interrupted;
 mod layout_page;
-use layout_page::{PANEL_PAGE_OVER_LAYOUT, layout_in_force, layout_is_unknown, settle_page};
+use layout_page::{
+  PANEL_PAGE_OVER_LAYOUT, layout_in_force, layout_is_unknown, set_length, settle_page,
+};
 pub use layout_page::{advance_register, note_length_written};
 mod line_box;
 mod note_script_mark;
 mod note_step;
 mod own_environment;
+mod page_of_copy;
+pub use page_of_copy::{
+  columns_follow_the_flag, copy_loads_class, leave_flag_to_copy, settle_page_of_copy,
+  take_page_of_copy,
+};
+use page_of_copy::{copy_sets_page, page_is_of_copy, settle_body_size_of_copy};
 mod picture_lets;
+mod picture_text;
 pub use bibcite_store::bibcite_defines;
+pub use picture_text::{TEXT_SIZE, enter_picture_text, keep_text_size, picture_text_size};
 mod sect01;
+use sect01::cr_ends_paragraph;
 pub(crate) use sect01::make_missing_float_counters;
 pub use sect01::{
   CLASS_DECLARED, note_document_class, retract_chapter_before_class_load,
@@ -12581,13 +12787,15 @@ pub use sect04::{
   end_acknowledgements, insert_toc, kernel_chapter_with_warning, toc_select, toc_select_levels,
   toc_select_with_units,
 };
+mod cited_title;
 mod sect05;
 pub(crate) use sect05::{
   SpeculativeRun, assigned_parts_holding, class_author_reader_body, is_latex_maketitle,
   keep_class_author_reader, no_argument_delimiters, no_argument_value, own_maketitle,
   replay_class_begin_code, replays_class_maketitle, speculative_text_run, speculative_word_run,
-  tail_reads_ahead, title_page_deposit_tokens, title_page_deposits, title_page_mark,
-  title_page_print_tokens, title_page_probe_run, title_page_reading, title_page_replay_tokens,
+  tail_reads_ahead, title_page_block_tokens, title_page_deposit_tokens, title_page_deposits,
+  title_page_mark, title_page_print_tokens, title_page_probe_run, title_page_probe_run_and_block,
+  title_page_reading, title_page_replay_tokens,
 };
 pub use sect05::{
   declare_titlepage_keeps_columns, note_title_page_part, replay_class_environment_begin,

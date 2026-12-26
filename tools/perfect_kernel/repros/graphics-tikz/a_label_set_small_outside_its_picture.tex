@@ -1,0 +1,16 @@
+% witness: 2003.04321 (mnras: every figure is \small, mnras.cls:1561 `\fstyle@figure`), llncs.cls:820 `\@floatboxreset`
+% oracle:  pdflatex 0 `!`: "In" CMR9 8.966pt and CMMI9 8.966pt, "Out" CMR10 9.963pt
+% engines: rust MAIN1467 = LaTeXML.css 14.4, 14.4, 16 px; ar5iv.css 11.81, 11.81, 13.12 px; Perl 0.8.8: no size either
+% expect:  a size declared outside the picture counts once: 12 px (9pt) for "In" and its formula, 13.33 px for "Out"
+% status:  GREEN (RED on MAIN1594), the `font-size` row for this cause
+% page:    computed font-size of "In a", its formula, "Out b", both stylesheets: 12, 12, 13.33 px.
+%          A cure that writes 9pt on the label and keeps its `font-size:90%` gives 10.8: RED too
+% row:     errors 0
+% row:     count 2 `<picture`
+% row:     count 2 `font-size:10pt`
+\documentclass{article}
+\begin{document}
+\setlength\unitlength{1pt}
+{\small\begin{picture}(100,20)\put(5,5){In a}\put(50,5){$x+y$}\end{picture}\par}
+\begin{picture}(100,20)\put(5,5){Out b}\end{picture}
+\end{document}

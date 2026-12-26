@@ -8,7 +8,7 @@ use super::{
   perfect_kernel_batch84b::creators,
 };
 
-/// svjour3's `$\cdot$` separator, the `id`th math of the document.
+/// svjour3's `\nobreak\ $\cdot$` separator, the `id`th math of the document.
 macro_rules! cdot {
   ($id:literal) => {
     concat!(
@@ -66,9 +66,10 @@ const ROWS: &[Row] = &[
         "keywords",
         "",
         concat!(
-          r#"<keywords name="Keywords: ">Alpha "#,
+          r#"<keywords name="Keywords: ">Alpha"#,
+          "\u{a0}",
           cdot!("m1"),
-          " Beta gamma ",
+          " Beta gamma\u{a0}",
           cdot!("m2"),
           " Delta</keywords>"
         ),
@@ -77,7 +78,8 @@ const ROWS: &[Row] = &[
         "classification",
         r#"scheme="MSC""#,
         concat!(
-          r#"<classification name="Mathematics Subject Classification (2000):" scheme="MSC">11A "#,
+          r#"<classification name="Mathematics Subject Classification (2000):" scheme="MSC">11A"#,
+          "\u{a0}",
           cdot!("m3"),
           " 22B</classification>"
         ),
@@ -86,7 +88,8 @@ const ROWS: &[Row] = &[
         "classification",
         r#"scheme="pacs""#,
         concat!(
-          r#"<classification name="PACS:" scheme="pacs">01.02 "#,
+          r#"<classification name="PACS:" scheme="pacs">01.02"#,
+          "\u{a0}",
           cdot!("m4"),
           " 03.04</classification>"
         ),
@@ -95,7 +98,8 @@ const ROWS: &[Row] = &[
         "classification",
         r#"scheme="CR""#,
         concat!(
-          r#"<classification name="CR Subject Classification:" scheme="CR">C.1 "#,
+          r#"<classification name="CR Subject Classification:" scheme="CR">C.1"#,
+          "\u{a0}",
           cdot!("m5"),
           " D.2</classification>"
         ),

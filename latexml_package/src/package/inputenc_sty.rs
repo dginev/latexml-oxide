@@ -37,6 +37,7 @@ pub fn enable_pdftex_byte_mouth() -> Result<bool> {
 /// mouth is on (kotexutf.sty:34, CJKutf8.sty:26 both `\RequirePackage[utf8]
 /// {inputenc}` after the switch).
 pub fn install_utf8_byte_activation() -> Result<()> {
+  AssignValue!("EIGHT_BIT_INPUT" => false, Some(Scope::Global));
   // utf8.def:174-176 and :190-192: 0x80..0xC1 and 0xF5..0xFF are active and
   // invalid on their own — `\protected\edef~{\noexpand\UTFviii@invalid@err\string~}`,
   // the byte itself after `\UTFviii@invalid@err`. The format leaves that `\string`
@@ -162,6 +163,8 @@ fn set_input_encoding(encoding: &str) -> Result<()> {
   // UTF-8 under a declared non-UTF-8 encoding is that encoding's text, not an
   // invalid byte (mouth.rs `decode_bytes`).
   AssignValue!("lx@inputenc@encoding" => encoding.trim().to_ascii_lowercase(), Some(Scope::Global));
+  // (each byte a character, for the group: `mouth::spell_as_bytes`)
+  AssignValue!("EIGHT_BIT_INPUT" => !matches!(encoding.trim(), "utf8" | "utf8x"));
   // inputenc.sty:80 `\edef\@inpenc@undefined{\noexpand\protect\noexpand\@inpenc@undefined@{#1}}`: robust, so that
   // hyperref's PDF strings gobble its `\PackageError` (`\let\GenericError\@gobblefour`, hyperref.sty:551; 1803.03083,
   // 1609.03819, 1903.03818, 2108.12063, 2408.03605). Perl's is a native Error (inputenc.sty.ltxml:33).

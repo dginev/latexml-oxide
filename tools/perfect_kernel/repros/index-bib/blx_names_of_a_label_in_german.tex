@@ -1,0 +1,18 @@
+% The names of a citation are joined in the language of the document: german.lbx has "und", "u. a." and no comma before them.
+% shape of: 2503.17572
+% list: a1 o1 b1
+% cites (in the PDF): Siehe Abel, Berg und Cole [1], Obst u. a. [2], Zed und Yao [3]. Ende.
+% cites: Siehe Abel, Berg und Cole [1], Obst u. a. [2], Zed und Yao [3]. Ende.
+% oracle: pdflatex + biber, 0 `!` (list: the References in order; cites: the body; html: label and title of entry K).
+\begin{filecontents*}[overwrite]{blx_names_of_a_label_in_german.bib}
+@article{a1, author={Abel, Al and Berg, Bo and Cole, Cy}, title={One}, journal={J}, year={2020}}
+@article{o1, author={Obst, O. and Pohl, P. and Quer, Q. and Rot, R.}, title={Two}, journal={J}, year={2020}}
+@article{b1, author={Zed, Al and Yao, Yi}, title={Three}, journal={J}, year={2020}}
+\end{filecontents*}
+\documentclass{article}
+\usepackage[backend=biber,style=numeric,language=german]{biblatex}
+\addbibresource{blx_names_of_a_label_in_german.bib}
+\begin{document}
+Siehe \textcite{a1}, \textcite{o1}, \textcite{b1}. Ende.
+\printbibliography
+\end{document}

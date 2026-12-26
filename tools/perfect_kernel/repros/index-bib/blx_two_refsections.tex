@@ -1,0 +1,29 @@
+% every refsection has its own list, numbered from one, in the order of its citations.
+% shape of: 2601.11288, 2605.31282, 2608.19853
+% list: zzz aaa bbb aaa
+% html: item 1 `Of the first`
+% html: item 1 `[1]`
+% html: item 2 `Of both`
+% html: item 2 `[2]`
+% html: item 3 `Of the second`
+% html: item 3 `[1]`
+% html: item 4 `Of both`
+% html: item 4 `[2]`
+% html: errors 0
+% oracle: pdflatex + biber, 0 `!` (list: the References in order; cites: the body; html: label and title of entry K).
+\begin{filecontents*}[overwrite]{blx_two_refsections.bib}
+@article{aaa, author={Able, A.}, title={Of both}, journal={J}, year={2001}}
+@article{bbb, author={Bell, B.}, title={Of the second}, journal={J}, year={2002}}
+@article{zzz, author={Zed, Z.}, title={Of the first}, journal={J}, year={2003}}
+\end{filecontents*}
+\documentclass{article}
+\usepackage[backend=biber,style=numeric,sorting=none]{biblatex}
+\addbibresource{blx_two_refsections.bib}
+\begin{document}
+See \cite{zzz}, \cite{aaa}.
+\printbibliography
+\begin{refsection}
+And \cite{bbb}, \cite{aaa}. End.
+\printbibliography
+\end{refsection}
+\end{document}

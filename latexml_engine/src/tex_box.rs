@@ -2,6 +2,8 @@
 //!
 //! Core TeX Implementation for LaTeXML
 
+mod drawing_text;
+
 use std::cell::{Cell, RefCell};
 
 use latexml_core::{
@@ -104,6 +106,7 @@ pub(crate) fn is_space_flagged_box(whatsit: &Whatsit) -> bool {
 /// can't be unboxed"), the box goes back whole, as Perl does: LaTeXML is in math mode inside `$\emph{…}$`, where TeX is
 /// not.
 fn hlist_of(stuff: &Digested, copy: bool) -> Vec<Digested> {
+  crate::latex_constructs::note_box_used(stuff);
   if lookup_bool_sym(pin!("IN_MATH")) {
     return stuff.unlist();
   }
@@ -157,6 +160,7 @@ fn hlist_of(stuff: &Digested, copy: bool) -> Vec<Digested> {
 /// (OXIDIZED_DESIGN_DIVERGENCES #637; the shape needs R6, `\hbox` in vertical mode as a line, and a ruling: repro
 /// boxes-groups/box_primitives_unpack cases 8-9).
 fn vlist_of(stuff: &Digested, copy: bool) -> Vec<Digested> {
+  crate::latex_constructs::note_box_used(stuff);
   let is_vbox = |w: &Whatsit| {
     matches!(
       w.get_definition().get_cs_name().as_ref(),
@@ -908,14 +912,79 @@ pub fn framed_properties(options: FramedOptions) -> SymHashMap<Stored> {
   props
 }
 
-/// An `\hrule` ends the paragraph before it, and the text after it begins one (tex.web §1094): a text line of an
-/// `{algorithmic}`, which opened by itself, is one (latexml_package `algorithm_sty/text_lines.rs`). A line `\State` or
-/// algorithm2e opened keeps the rule: its number and labels are the whole line's.
+/// Marks an `\hrule`'s element in an `ltx:listingline`, for [`give_rules_their_rows`].
+const RULE_ROW: &str = "_rule_row";
+
+/// The `ltx:listingline` the current point stands in, inside nothing but the elements of running text (a colour, an
+/// `\emph`, algpseudocodex's step).
+fn open_text_line(document: &Document) -> Option<Node> {
+  let mut node = document.get_element()?;
+  while [pin!("ltx:text"), pin!("ltx:emph")].contains(&document::get_node_qname(&node)) {
+    node = node.get_parent()?;
+  }
+  (document::get_node_qname(&node) == pin!("ltx:listingline")).then_some(node)
+}
+
+/// Is `node` the bar algorithm2e draws beside a nested block's lines (`\lx@algo@rule`)? It is no part of a statement.
+pub fn is_indentation_bar(node: &Node) -> bool {
+  document::get_node_qname(node) == pin!("ltx:rule")
+    && node.get_attribute("width").as_deref() == Some("1px")
+    && node.get_attribute("height").as_deref() == Some("100%")
+}
+
+/// An `\hrule` ends the paragraph before it, and the text after it begins one (tex.web §1094). A text line of an
+/// `{algorithmic}`, which opened by itself, is one (latexml_package `algorithm_sty/text_lines.rs`) and closes. A line
+/// `\State` or algorithm2e opened stays open, its number and labels are the whole line's ([`give_rules_their_rows`]).
 fn end_text_line(document: &mut Document) -> Result<()> {
-  if document.get_element().is_some_and(|line| {
-    document::get_node_qname(&line) == pin!("ltx:listingline") && line.has_attribute("_autoopened")
-  }) {
-    document.maybe_close_element("ltx:listingline")?;
+  if open_text_line(document).is_some()
+    && let Some(line) = document.is_closeable("ltx:listingline")
+  {
+    document.close_to_node(&line, true)?;
+    if line.has_attribute("_autoopened") {
+      document.maybe_close_element("ltx:listingline")?;
+    }
+  }
+  Ok(())
+}
+
+/// Set each `\hrule` of a closed `ltx:listingline` on a row of its own: between breaks after text, above the line where
+/// only the number comes before it (algorithm2e and algorithmic print the number with the first text after the rule).
+/// Witnesses 2012.03618, 2302.08993, 1211.4909. Guards listings-algorithms/*rule*.
+fn give_rules_their_rows(document: &mut Document, line: &mut Node) -> Result<()> {
+  let prints = |node: &Node| match node.get_type() {
+    Some(NodeType::ElementNode) => {
+      document::get_node_qname(node) != pin!("ltx:tags") && !is_indentation_bar(node)
+    },
+    Some(NodeType::TextNode) => !node.get_content().trim().is_empty(),
+    _ => false,
+  };
+  let own_line = line.clone();
+  // (the rule may stand in the elements of running text inside the line)
+  let beside = |rule: &Node, step: fn(&Node) -> Option<Node>| {
+    std::iter::successors(Some(rule.clone()), |node| node.get_parent())
+      .take_while(|node| *node != own_line)
+      .flat_map(|node| std::iter::successors(step(&node), step))
+      .find(&prints)
+  };
+  for mut rule in document.findnodes(&s!("descendant::ltx:rule[@{RULE_ROW}]"), Some(line)) {
+    rule.remove_attribute(RULE_ROW)?;
+    let before = beside(&rule, Node::get_prev_sibling);
+    let after = beside(&rule, Node::get_next_sibling);
+    if before.is_none() && after.is_some() {
+      if let Some(mut row) = document.wrap_nodes("ltx:listingline", vec![rule])? {
+        row.unlink();
+        line.add_prev_sibling(&mut row)?;
+      }
+      continue;
+    }
+    if before.is_some_and(|node| document::get_node_qname(&node) != pin!("ltx:break")) {
+      document.insert_element_before(&rule, "break", None)?;
+    }
+    if after.is_some() {
+      let mut end = document.insert_element_before(&rule, "break", None)?;
+      end.unlink();
+      rule.add_next_sibling(&mut end)?;
+    }
   }
   Ok(())
 }
@@ -1391,6 +1460,9 @@ LoadDefinitions!({
   Tag!("svg:g", after_close => sub[document, node] {
     collapse_svg_group(document, node)?;
   });
+  Tag!("ltx:listingline", after_close => sub[document, line] {
+    give_rules_their_rows(document, line)?;
+  });
   // A picture TeX copied (`\usebox`, expl3's `\box_use:N`) repeats its svg ids: an outermost svg
   // root makes the ids under it unique, with their references (`Document::record_svg_ids`;
   // suanpan-l3, thuaslogos; KNOWN_PERL_ERRORS #391). A nested root is its outer root's.
@@ -1670,7 +1742,8 @@ LoadDefinitions!({
           // picture's `\nullfont` at the size in force, or the node's own `font=`: anchored at its quad, a
           // `font=\scriptsize` node's `fontsize="70%"` text came out 0.7 × 7.97pt = 5.58pt (TeX 7pt), a
           // `{\scriptsize …}` node's 7.97pt (repro graphics-tikz/foreignobject_anchor_font_size).
-          let em_width = document.get_node_font(node).get_size().unwrap_or(10.0) * 65536.0;
+          // (the size of its text, not always the place's own font: `drawing_text`)
+          let em_width = drawing_text::label_size(document, node) * 65536.0;
           document.set_attribute(node, "_font_anchor", &(em_width / 65536.0).to_string())?;
           let w_em = w.value_f64() / em_width;
           let h_em = h.value_f64() / em_width;
@@ -1696,6 +1769,7 @@ LoadDefinitions!({
           document.set_attribute(node, "style",
             &s!("--ltx-fo-width:{}em;--ltx-fo-height:{}em;--ltx-fo-depth:{}em;font-size:{}pt;",
               fmt_em(w_em), fmt_em(h_em), fmt_em(d_em), fmt_em(font_size)))?;
+          drawing_text::state_leading(document, node, font_size)?;
           if let Some(mut block) = sized_block {
             document.set_attribute(&mut block, "width", &s!("{}em", fmt_em(w_em)))?;
           }
@@ -1818,6 +1892,7 @@ LoadDefinitions!({
     // `\setbox0 = \hbox{…}` typesets the box, where the space after `=` was
     // taken as the operand and the box landed in the text (19 files under TL
     // tex/latex and tex/generic spell it so; Perl alike, KPE #254).
+    let reads = length_reads();
     let xtoken = read_box_operand()?;
     let mut rest = if let Some(xtoken) = xtoken {
         let _stored = crate::tex_glue::StoredBox::begin();
@@ -1826,6 +1901,7 @@ LoadDefinitions!({
     let stuff = if !rest.is_empty() {
       let item = rest.remove(0);
       crate::latex_constructs::as_stored(&item);
+      crate::latex_constructs::note_box_set(&item, reads);
       Stored::Digested(item)
     } else {
       Stored::None
@@ -2168,6 +2244,14 @@ LoadDefinitions!({
   },
   after_construct => sub[document, whatsit] {
     if !whatsit.get_property_bool("leader_rule") {
+      if open_text_line(document).is_some()
+        && let Some(mut rule) = document
+          .get_element()
+          .and_then(|here| here.get_last_element_child())
+          .filter(|rule| document::get_node_qname(rule) == pin!("ltx:rule"))
+      {
+        rule.set_attribute(RULE_ROW, "1")?;
+      }
       note_aligned_line_end(document, "env")?;
       end_text_line(document)?;
     }

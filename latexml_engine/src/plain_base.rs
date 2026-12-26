@@ -502,7 +502,7 @@ LoadDefinitions!({
   });
 
   DefConstructor!("\\@break", "<ltx:break/>",
-    properties => { stored_map!("isBreak" => true) });
+    properties => { stored_map!("isBreak" => true, font::BREAK_ENDS_PARAGRAPH => true) });
 
   TeX!(
     r"

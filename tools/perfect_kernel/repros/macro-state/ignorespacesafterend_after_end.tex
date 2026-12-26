@@ -1,0 +1,18 @@
+% mechanism: `\ignorespacesafterend` is `\@ignoretrue` (latex.ltx:15254): `\end` ignores the spaces after it. Ours was
+%   empty.
+% witness: 1505.04726 (its use at the end of a display part)
+% oracle:  pdflatex 0 `!`: "Aq(b)C", "Dq(e)F."
+% engines: rust MAIN1612 the space stood
+% expect:  no space after `\end{q}`
+% status:  GREEN
+% row:     errors 0
+% row:     has `(b)C`
+% row:     has `(e)F`
+\documentclass{article}
+\newenvironment{q}{\textbf{q}}{\ignorespacesafterend}
+\begin{document}
+A\begin{q}(b)\end{q} C
+
+D\begin{q}(e)\end{q}
+F.
+\end{document}

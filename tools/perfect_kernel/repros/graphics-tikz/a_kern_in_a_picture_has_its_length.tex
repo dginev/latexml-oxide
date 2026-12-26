@@ -1,0 +1,18 @@
+% witness: math0606725 Fig. 2 (12pt), math0404003 Fig. 1 (11pt): epic.sty's dashes, each `\rlap{\hskip…\raise…}`
+% oracle:  pdflatex 0 `!`: "x" 100pt, "y" 48pt, "z" 24pt from the `\put` point
+% engines: rust MAIN1594 = the spaces of 100pt count the engine's 10pt em (10, 4.8, 2.4 em), so "x" of a 12pt text is at 120pt
+% expect:  the spaces count the em the picture's words have, 12pt: 8 1/3, 4 and 2 em; outside a picture as before.
+%          Guard perfect_kernel_batchdrawtext (a row reads any run of spaces as one)
+% status:  GREEN (RED on MAIN1594)
+% row:     errors 0
+\documentclass[12pt]{article}
+\setlength\unitlength{1pt}
+\begin{document}
+\begin{picture}(200,40)
+\put(0,20){\rlap{\hskip100pt x}}
+\put(0,0){\rlap{\kern48pt y}}
+\put(100,0){\rlap{\hspace{24pt}z}}
+\end{picture}
+
+A\kern48pt B
+\end{document}

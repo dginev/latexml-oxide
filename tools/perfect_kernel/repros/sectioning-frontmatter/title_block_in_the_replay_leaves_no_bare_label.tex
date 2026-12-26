@@ -1,0 +1,27 @@
+% A field the frontmatter holds takes its label out of the class's title block, also where the class's own `\maketitle` runs the block.
+% witness: 1211.1378 (ptptex.cls:84-117 `Subject Index: \@PTPindex`)
+% oracle:  pdflatex prints "Subject Index: 483, 421" once, under the abstract
+% engines: rust 0.8.0 the same; perl runs no class title page
+% expect:  the label once, with its numbers, as a note of the frontmatter
+% status:  GREEN
+% row:     errors 0
+% row:     warnings 0
+% row:     count 1 `Subject Index`
+% row:     has `483, 421`
+\begin{filecontents*}[overwrite]{procidx.cls}
+\ProvidesClass{procidx}
+\LoadClass{article}
+\def\PTPindex#1{\gdef\@PTPindex{#1}}
+\def\hang{\par\hangindent=0pt\hangafter=1\noindent}
+\def\maketitle{\par\begingroup\@maketitle\@thanks\endgroup}
+\def\@maketitle{\newpage\begin{center}{\large\bfseries\hang\@title}\par{\hang\@author}\end{center}%
+  \@ifundefined{@PTPindex}{}{\hang{\hskip 15pt {\scriptsize{\sffamily Subject Index:} \@PTPindex{}}}\gdef\@PTPindex{}\par}}
+\end{filecontents*}
+\documentclass{procidx}
+\title{Fast Music on Small Machines}
+\author{Ann Able}
+\PTPindex{483, 421}
+\begin{document}
+\maketitle
+First paragraph.
+\end{document}

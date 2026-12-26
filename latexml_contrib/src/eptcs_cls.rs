@@ -29,6 +29,8 @@ use latexml_package::prelude::{
   tokens_unit_end as unit_end, *,
 };
 
+mod title_notes;
+
 const EPTCS: crate::shipped_class::RawRead = crate::shipped_class::RawRead {
   shipped: true,
   ..crate::shipped_class::RawRead::new("eptcs", "cls")
@@ -39,6 +41,7 @@ LoadDefinitions!({
     return Ok(());
   }
   let_i(&T_CS!("\\lx@eptcs@kernel@author"), &T_CS!("\\author"), None);
+  title_notes::load()?;
   DefMacro!("\\author[]{}", sub[(short, body)] {
     let Some(cells) = eptcs_structured(&body)? else {
       return Ok(Invocation!(T_CS!("\\lx@eptcs@kernel@author"), vec![short, Some(body)]));

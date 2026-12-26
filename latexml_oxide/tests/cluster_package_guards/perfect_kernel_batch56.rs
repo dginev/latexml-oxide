@@ -5923,7 +5923,15 @@ fn class_maketitle_replay_that_errors_is_dropped() {
   );
   let (stderr, xml) = convert(tex, false);
   assert_eq!(error_count(&stderr), 0, "{stderr}");
-  assert!(!stderr.contains("q_no_value"), "{stderr}");
+  // (the Info that tells of the dropped replay names its first error, and nothing else does)
+  let naming: Vec<&str> = stderr
+    .lines()
+    .filter(|line| line.contains("q_no_value"))
+    .collect();
+  assert!(
+    matches!(naming[..], [line] if line.trim_start().starts_with(r"Info:ignore:\maketitle ")),
+    "{naming:?}"
+  );
   let gaps = regex::Regex::new(r">\s+<").unwrap();
   let ids = regex::Regex::new(r#" xml:id="[^"]*""#).unwrap();
   let flat = gaps
@@ -7758,7 +7766,13 @@ fn pstricks_coordinates_take_units_nodes_and_optional_pairs() {
   let (stderr, xml) = convert(tex, true);
   assert_eq!(error_count(&stderr), 0, "{stderr}");
   // The `{pspicture}`s; each `\cnode` draws its circle in a box of its own.
-  assert_eq!(xml.matches("<picture fill=").count(), 2, "{xml}");
+  assert_eq!(
+    xml
+      .matches(r#"<picture cssstyle="font-size:10pt;--svg-text-size:10pt" fill="#)
+      .count(),
+    2,
+    "{xml}"
+  );
   for center in [r#"x="0" y="0""#, r#"x="78.74" y="78.74""#] {
     assert!(
       xml.contains(&format!(
@@ -10550,7 +10564,7 @@ fn unitlength_set_through_calc_is_the_length() {
     &xml,
     "picture",
     &["xml:id=\"p1.pic1\""],
-    r##"<picture fill="none" height="10.0pt" stroke="none" unitlength="2.0pt" width="20.0pt" xml:id="p1.pic1"><g innerdepth="0.0pt" innerheight="4.3pt" innerwidth="5.0pt" transform="translate(13.84,5.53)"><text xml:id="p1.pic1.1">a</text></g><line points="0,0 27.67,0" stroke="#000000" stroke-width="0.4"/></picture>"##,
+    r##"<picture cssstyle="font-size:10pt;--svg-text-size:10pt" fill="none" height="10.0pt" stroke="none" unitlength="2.0pt" width="20.0pt" xml:id="p1.pic1"><g innerdepth="0.0pt" innerheight="4.3pt" innerwidth="5.0pt" transform="translate(13.84,5.53)"><text xml:id="p1.pic1.1">a</text></g><line points="0,0 27.67,0" stroke="#000000" stroke-width="0.4"/></picture>"##,
   );
   let (stderr, xml) = convert_with(
     "\\documentclass{article}\n\\usepackage{calc}\n\\begin{document}\n\
@@ -10708,7 +10722,7 @@ fn a_node_takes_its_boxs_declared_size() {
         r#"<svg:foreignObject height="0.42" overflow="visible" style="--ltx-fo-width:10.81em;--ltx-fo-height:0.03em;--ltx-fo-depth:0em;font-size:10pt;" transform="matrix(1 0 0 -1 0 0.42)" width="149.58">"#,
         r#"<svg:foreignObject height="10.19" overflow="visible" style="--ltx-fo-width:11.52em;--ltx-fo-height:0.37em;--ltx-fo-depth:0.37em;font-size:10pt;" transform="matrix(1 0 0 -1 0 5.1)" width="159.4">"#,
         r#"<svg:foreignObject height="4.15" overflow="visible" style="--ltx-fo-width:0.39em;--ltx-fo-height:0.23em;--ltx-fo-depth:0.08em;font-size:10pt;" transform="matrix(1 0 0 -1 0 3.11)" width="5.4">"#,
-        r#"<svg:foreignObject height="14.76" overflow="visible" style="--ltx-fo-width:2.58em;--ltx-fo-height:0.83em;--ltx-fo-depth:0.23em;font-size:10pt;" transform="matrix(1 0 0 -1 0 11.53)" width="35.65">"#,
+        r#"<svg:foreignObject height="14.76" overflow="visible" style="--ltx-fo-width:2.15em;--ltx-fo-height:0.69em;--ltx-fo-depth:0.19em;font-size:12pt;" transform="matrix(1 0 0 -1 0 11.53)" width="35.65">"#,
       ],
     ),
     (
@@ -12247,7 +12261,7 @@ fn rotcaption_is_a_caption() {
     &xml,
     "table",
     &[r#"xml:id="S0.T1""#],
-    r##"<table angle="90" depth="0.0pt" height="550.0pt" inlist="lot" innerdepth="77.1pt" innerheight="8.5pt" innerwidth="550.0pt" width="85.6pt" xtranslate="-232.2pt" ytranslate="-232.2pt" xml:id="S0.T1"><tags><tag>Table 1</tag><tag role="refnum">1</tag><tag role="typerefnum">Table 1</tag></tags><tabular vattach="middle"><tbody><tr><td align="center">x</td></tr></tbody></tabular><toccaption><tag close=" ">1</tag>Rotated caption</toccaption><caption><tag close=": ">Table 1</tag><inline-block angle="90" depth="0.0pt" height="70.7pt" innerdepth="1.9pt" innerheight="6.9pt" innerwidth="70.7pt" width="8.9pt" xtranslate="-30.9pt" ytranslate="-30.9pt"><p>Rotated caption</p></inline-block></caption></table>"##,
+    r##"<table angle="90" depth="0.0pt" height="550.0pt" inlist="lot" innerdepth="85.2pt" innerheight="8.5pt" innerwidth="550.0pt" width="93.7pt" xtranslate="-228.2pt" ytranslate="-228.2pt" xml:id="S0.T1"><tags><tag>Table 1</tag><tag role="refnum">1</tag><tag role="typerefnum">Table 1</tag></tags><tabular vattach="middle"><tbody><tr><td align="center">x</td></tr></tbody></tabular><toccaption><tag close=" ">1</tag>Rotated caption</toccaption><caption><tag close=": ">Table 1</tag><inline-block angle="90" depth="0.0pt" height="70.7pt" innerdepth="1.9pt" innerheight="6.9pt" innerwidth="70.7pt" width="8.9pt" xtranslate="-30.9pt" ytranslate="-30.9pt"><p>Rotated caption</p></inline-block></caption></table>"##,
   );
 }
 

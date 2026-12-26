@@ -4,13 +4,15 @@
 use libxml::tree::Node;
 use rustc_hash::FxHashMap as HashMap;
 
-use super::get_xm_hint_spacing;
+use super::{
+  edges::{SPACE_AFTER, SPACE_BEFORE},
+  get_xm_hint_spacing,
+  presentation::is_row,
+};
 use crate::document::NodeData;
 
 /// The class of a formula that is all a transformed box holds.
 const LONE_FORMULA: &str = "ltx_lone_formula";
-/// The space the walk wants after an item, where no operator beside it has an `lspace` or `rspace` to carry it.
-pub(super) const SPACE_AFTER: &str = "_space_after";
 
 /// A `cssstyle`'s `font-size:N%`, as N, and the declarations beside it.
 pub(super) fn split_box_size(style: &str) -> (Option<f64>, String) {
@@ -228,23 +230,77 @@ fn close_edge(node: &mut NodeData, side: &str) {
   }
 }
 
-/// Sets the spaces the walk noted, each as an `m:mspace` after its item, which stands in a row.
-pub(super) fn set_noted_spaces(node: &mut NodeData) {
-  let NodeData::Element { children, .. } = node else {
+/// Sets the spaces the walk noted, each as an `m:mspace` beside its node, never in its row: a sign after an `m:mspace` is
+/// infix in the browsers, though Core §3.2.4.2 passes over what is space-like. In a slot the two stand in a row.
+pub(super) fn set_noted_spaces(formula: &mut NodeData) {
+  let whole = std::mem::replace(formula, NodeData::Text(String::new()));
+  let mut slot = element("m:math", vec![whole]);
+  set_spaces_in(&mut slot);
+  if let NodeData::Element { mut children, .. } = slot
+    && let Some(whole) = children.pop()
+  {
+    debug_assert!(children.is_empty(), "a slot holds one element");
+    *formula = whole;
+  }
+}
+
+fn set_spaces_in(node: &mut NodeData) {
+  let NodeData::Element { tag, children, .. } = node else {
     return;
   };
-  children.iter_mut().for_each(set_noted_spaces);
-  for index in (0..children.len()).rev() {
-    if let NodeData::Element {
-      attributes: Some(attributes), ..
-    } = &mut children[index]
-      && let Some(width) = attributes.remove(SPACE_AFTER)
-    {
-      children.insert(index + 1, NodeData::Element {
-        tag:        "m:mspace".to_string(),
-        attributes: Some(HashMap::from_iter([("width".to_string(), width)])),
-        children:   vec![],
-      });
+  children.iter_mut().for_each(set_spaces_in);
+  let in_row = is_row(tag);
+  if in_row && tag != "m:mrow" && children.len() > 1 {
+    // The items of a cell or a radicand become one row, for the space to stand beside.
+    let edges = [
+      children
+        .first_mut()
+        .and_then(|first| take_note(first, SPACE_BEFORE)),
+      children
+        .last_mut()
+        .and_then(|last| take_note(last, SPACE_AFTER)),
+    ];
+    if edges.iter().any(Option::is_some) {
+      let notes = [SPACE_BEFORE, SPACE_AFTER].into_iter().zip(edges);
+      let row = NodeData::Element {
+        tag:        "m:mrow".to_string(),
+        attributes: Some(
+          notes
+            .filter_map(|(note, width)| Some((note.to_string(), width?)))
+            .collect(),
+        ),
+        children:   std::mem::take(children),
+      };
+      children.push(row);
     }
+  }
+  for index in (0..children.len()).rev() {
+    let [before, after] =
+      [SPACE_BEFORE, SPACE_AFTER].map(|note| take_note(&mut children[index], note).map(space));
+    if before.is_none() && after.is_none() {
+      continue;
+    }
+    let item = std::mem::replace(&mut children[index], NodeData::Text(String::new()));
+    let beside = [before, Some(item), after].into_iter().flatten();
+    if in_row {
+      children.splice(index..=index, beside);
+    } else {
+      children[index] = element("m:mrow", beside.collect());
+    }
+  }
+}
+
+fn take_note(node: &mut NodeData, note: &str) -> Option<String> {
+  match node {
+    NodeData::Element { attributes, .. } => attributes.as_mut()?.remove(note),
+    _ => None,
+  }
+}
+
+fn space(width: String) -> NodeData {
+  NodeData::Element {
+    tag:        "m:mspace".to_string(),
+    attributes: Some(HashMap::from_iter([("width".to_string(), width)])),
+    children:   vec![],
   }
 }

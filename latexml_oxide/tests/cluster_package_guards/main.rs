@@ -593,6 +593,7 @@ mod perfect_kernel_batchdateleg;
 mod perfect_kernel_batchdel3;
 /// After any Fatal, later Errors are ignored as Perl ignores them.
 mod perfect_kernel_batchdigfatalmute;
+mod perfect_kernel_batchdrawtext;
 mod perfect_kernel_batchdtl1;
 mod perfect_kernel_batche0;
 mod perfect_kernel_batche1x;
@@ -605,6 +606,7 @@ mod perfect_kernel_batchebtitlesec;
 mod perfect_kernel_batchebverbcap;
 mod perfect_kernel_batchebvspace;
 mod perfect_kernel_batchecrcstub;
+mod perfect_kernel_batchedgespace;
 /// QBEZIERSEP: `\qbezier`/`\bezier`/`\cbezier` discard what stands between their pairs, as latex.ltx's delimited
 /// parameters do (`SkipToPair`), unless no whole pair follows.
 mod perfect_kernel_batcheepictpic;
@@ -657,6 +659,8 @@ mod perfect_kernel_batchfb2b2;
 mod perfect_kernel_batchfb2b3;
 /// FINDFILEUTF8: a non-ASCII file name matched against the binding registry by bytes.
 mod perfect_kernel_batchfindfileutf8;
+// Guards for batch FIGSWITCH: the class of a drawing, the width of a lone small image (FIGURE_MODEL.md §7 row 5).
+mod perfect_kernel_batchfigswitch;
 mod perfect_kernel_batchfix991;
 /// FIX995: an image copy honours `--sitedirectory`; generated image names are shared by every page of a run (issue 995).
 mod perfect_kernel_batchfix995;

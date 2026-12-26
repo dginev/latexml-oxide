@@ -11,14 +11,17 @@ use crate::{
 
 #[derive(Debug, Clone, Default)]
 pub struct LogState {
-  pub undefined:   SymHashMap<usize>,
-  pub missing:     SymHashMap<usize>,
-  pub debug:       usize,
-  pub info:        usize,
-  pub warning:     usize,
-  pub error:       usize,
-  pub fatal:       bool,
-  pub status_code: usize,
+  pub undefined:     SymHashMap<usize>,
+  /// The undefined `\if…` names an Error was raised for: does the name read as a conditional
+  /// ([`crate::state::generate_error_stub`])? Here, so that a dropped run takes it back with the Error.
+  pub undefined_ifs: SymHashMap<bool>,
+  pub missing:       SymHashMap<usize>,
+  pub debug:         usize,
+  pub info:          usize,
+  pub warning:       usize,
+  pub error:         usize,
+  pub fatal:         bool,
+  pub status_code:   usize,
 }
 pub enum LogStatus {
   Debug,
@@ -618,6 +621,11 @@ pub fn note_status(status: LogStatus, what: Option<&str>) {
   }
 }
 
+/// Record how the undefined `\if…` name `cs` reads ([`LogState::undefined_ifs`]).
+pub fn note_undefined_if(cs: &str, conditional: bool) {
+  REPORT.borrow_mut().undefined_ifs.insert(cs, conditional);
+}
+
 pub fn get_status(status: LogStatus) -> usize {
   let report = REPORT.borrow();
   use LogStatus::*;
@@ -718,6 +726,7 @@ fn hold_for_session(status: LogStatus, category: &str, object: &str, message: St
 pub fn reset_arena_keyed_reports() {
   let mut report = REPORT.borrow_mut();
   report.undefined = Default::default();
+  report.undefined_ifs = Default::default();
   report.missing = Default::default();
 }
 
@@ -729,6 +738,7 @@ pub fn reset_arena_keyed_reports() {
 pub fn preserve_arena_keyed_reports_across(f: impl FnOnce()) {
   let (undef, miss) = {
     let mut report = REPORT.borrow_mut();
+    report.undefined_ifs = Default::default(); // (nothing is expanded after `f`)
     let u: Vec<(String, usize)> = report
       .undefined
       .0

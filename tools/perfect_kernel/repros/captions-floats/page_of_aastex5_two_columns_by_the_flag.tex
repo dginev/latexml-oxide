@@ -1,0 +1,15 @@
+% The columns of a class built on article are \if@twocolumn's at \begin{document} (latex.ltx:9479-9485), here set by hand, without a copy of the class.
+% witness: no paper known; the review's rows aastex x \@twocolumntrue
+% oracle:  pdflatex 0 errors with a copy of the class; \columnwidth 229.87749pt, \textwidth 469.75499pt, 12pt
+% engines: rust PAGECOPIESr1: 0 errors, 39.146; Perl has no such attribute
+% expect:  19.156, never 39.146
+% status:  RED (PAGECOPIESr1) -> GREEN (PAGECOPIESr2)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `panelcolumn="19.156" panelline="1"`
+\documentclass{aastex}\usepackage{graphicx}
+\makeatletter\@twocolumntrue\makeatother
+\begin{document}
+Words.
+\begin{figure}\includegraphics[width=\linewidth]{example-image}\caption{a}\end{figure}
+\end{document}

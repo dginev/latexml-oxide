@@ -1,0 +1,24 @@
+% An option passed to the class ahead of \documentclass is the copy's too (latex.ltx:18504-18526 \PassOptionsToClass); its size and columns are article's, which
+% the copy loads after the binding has (aastex.cls 5.2:125-136).
+% witness: no paper known; the review's \PassOptionsToClass{preprint2}{aastex}
+% oracle:  pdflatex 0 errors; \columnwidth 216.81pt, \textwidth 469.75499pt, 10pt
+% engines: rust PAGECOPIESr1: 0 errors, 39.146; Perl has no such attribute
+% expect:  21.681, never 39.146
+% status:  RED (PAGECOPIESr1) -> GREEN (PAGECOPIESr2)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `panelcolumn="21.681" panelline="1"`
+\begin{filecontents*}[overwrite]{aastex.cls}
+\NeedsTeXFormat{LaTeX2e}\ProvidesClass{aastex}[2005/06/22 5.2/AAS markup document class]
+\def\aas@ptsize{2}
+\DeclareOption{preprint2}{\def\aas@ptsize{0}\AtEndOfClass{\@twocolumntrue\setlength\columnsep{0.5in}}}
+\DeclareOption*{\PassOptionsToClass{\CurrentOption}{article}}\ProcessOptions
+\expandafter\PassOptionsToClass\expandafter{\expandafter1\aas@ptsize pt}{article}\LoadClass{article}
+\setlength\textwidth{6.5in}
+\end{filecontents*}
+\PassOptionsToClass{preprint2}{aastex}
+\documentclass{aastex}\usepackage{graphicx}
+\begin{document}
+Words.
+\begin{figure}\includegraphics[width=\linewidth]{example-image}\caption{a}\end{figure}
+\end{document}

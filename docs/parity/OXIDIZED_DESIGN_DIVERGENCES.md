@@ -793,6 +793,8 @@ L427-430) is the size of the foreignObject's node font — the font around the p
 `--ltx-fo-width/height/depth` values and a held block's `width` are divided by that same size, instead of Perl's
 `$whatsit->getFont` (its quad for the ems, its size for the anchor). The sizer marks the foreignObject (`_font_anchor`)
 and `finalize` declares that size for its content, whose `fontsize` attributes are then relative to the anchor.
+Since #1588 that size is the one of the box's own text (its paragraphs', tables' or, where they share one, its words'),
+else the node font's.
 
 **Why:** two constraints. (1) The em values only reproduce the TeX dimension if the browser multiplies them by the em
 basis used to divide: Perl divides by the quad but anchors at the point size, so any font whose quad ≠ size renders off
@@ -2141,8 +2143,8 @@ definition whose replacement text's first command (past its braces and the space
 kernel `\cite`, and that no running definition gives one, is not run (a skipped definition defines nothing, so this
 is repeated until none more is skipped): TeX's "Undefined control sequence" is a name with no meaning (tex.web §370), so
 a body beginning
-`\relax ##2`, `\protect\textit` or with a `\let…\relax` hook followed by a defined command runs, and an error stub an
-earlier use left counts as no meaning; the macro hands its arguments to the package's own citation code, which the lock
+`\relax ##2`, `\protect\textit` or with a `\let…\relax` hook followed by a defined command runs, and a name an
+earlier use reported as undefined has no meaning; the macro hands its arguments to the package's own citation code, which the lock
 does not run, and its first call would err where pdflatex raises none (tex.web §389 `macro_call`). jovcite.sty:1259-1260
 (as apacite.sty:259-261) `\def\citeauthoryear##1##2##3{\BCA{##1}{##2}}`, whose `\BCA` exists only per key in `\@@cite`
 (:1643-1667): every label was `Error:undefined:\BCA` with its year lost (2202.08103, 1609.04757); the name keeps the
@@ -4804,7 +4806,7 @@ appendix.sty:38) and titlesec's levels (titlesec_sty.rs, as titlesec.sty:1526). 
 (a) its own code assigned `\chapter`: a meaning other than the kernel's (a raw class's or a stand-in copy's definition, a
 `\let\chapter\part` after `\LoadClass{article}`), a redefinition the lock refused (`\chapter:redefined`), or a stand-in
 copy's definition its binding's owned name kept aside or declined (72a's copy overlay, `copy_provides_refuses_locked`;
-pasj00.cls:504 `\def\chapter`) — a meaning that is undefined, `\relax` or a call's undefined-error stub is none, and
+pasj00.cls:504 `\def\chapter`) — a meaning that is undefined or `\relax` is none, and
 settle's own removal of `\chapter` inside a copy's `\LoadClass` (tlp) runs outside the copy's provides-mode, so it is no
 copy assignment; (b) a compiled binding made `\c@chapter` (report, book, memoir…; Perl's own probe, pool:690) — a raw
 or copy `\newcounter{chapter}` alone is not chapters (WileyNJDv5.cls:5728, MRM.cls:2160, WileyNJD-v2.cls:2410:
@@ -6887,7 +6889,10 @@ as `\lx@dropped@<name>` (state.rs `install_definition`; `\newcommand`'s own lock
 bail, sect08.rs). `\lx@deposit@maketitle` (sect05.rs) runs a captured argument-free
 `\maketitle` body — a class's, or a document preamble's own `\renewcommand\maketitle`,
 which the lock drops alike — in a group with `\@title`/`\@author`/`\@date`/`\@thanks` nulled (the
-frontmatter carries them — no duplication), `\@maketitle` relaxed, not re-entrant, and
+frontmatter carries them — no duplication), `\@maketitle` relaxed (where the body runs it, itself or by calling LaTeX's `\maketitle`,
+it is a deposit of its own inside the replay, `\lx@title@block`: after the definitions the class makes first,
+eptcs.cls:73-89, and apart from the text set beside it, which reads the title it cites, ismir.sty:194-213, where the
+class's own block prints that title, `TitlePageReading::block`; `cited_title.rs`), not re-entrant, and
 keeps the output only when it typesets something (a hard error in the replay still
 propagates — Fatal stays Fatal); the replay's layout lands as block paragraphs after the
 frontmatter — a class `{titlepage}` builds NO `ltx:titlepage` inside the replay (56gm:
@@ -7027,8 +7032,8 @@ logs an `Info` naming the undefined control sequence. A deposit or replay is kep
 non-space character or an image anywhere in it (`typesets_content`; a whatsit's string is its reversion, so KOMA's,
 boek's and rapport's emptied title pages, `\noindent\par\null`, read as text and left empty paragraphs). Both deposits
 also empty titling's `\thetitle`/`\theauthor`/`\thedate` (a body that uses them typed the title twice). A replay
-discarded for its errors takes back the error stubs standing in for them (`DiagnosticsHold::discard`,
-`state::remove_error_stub`: kept, the document's own later use of the command was an uncounted `<ERROR>`). The groups
+discarded for its errors takes back the tally of undefined names with them (`DiagnosticsHold::discard`:
+kept, the document's own later use of the command was an uncounted `<ERROR>`). The groups
 it leaves open stay open (RED `discarded_maketitle_replay_leaves_its_groups_open`, utexasthesis): closing them is a dead
 end — oegatb.cls:160-176 leaves `spacing` open on purpose for `\AtEndDocument{\EndTextFormat}`. Guards
 `perfect_kernel_batch59::{maketitle_replay_keeps_its_title_page_content, maketitle_replay_adds_nothing_the_frontmatter_has,
@@ -8197,7 +8202,7 @@ failed. booktabs' widths and spaces are unused and read untyped (`\cmidrule[lr]{
 \cmidrule[lr]{3-4}` for `(lr)`: 2605.27476, 0 → 14 errors in the first cut, 2605.25272;
 `\addlinespace[2pt plus 1pt]`), and the `\\[…]` of a tabular reads its length when it expands and
 drops the rest, which sat in `\lx@hidden@cr`'s argument. An undefined control sequence the scan
-met was reported and stubbed as it was expanded; TeX discards it (tex.web §370), so it is stripped
+met was reported as it was expanded; TeX discards it (tex.web §370), so it is stripped
 from the head of the tail (`is_error_stub`) and skipped by calc's post-scan: kept, it came back at
 every use as `<ERROR>` text, or with calc as "invalid at this point" (2605.25073, `\hspace{6\@p@t}`
 without USG.cls: 10 → 242 errors in the first cut; 2605.08378). `\setcounter`/`\addtocounter` of an
@@ -9195,11 +9200,9 @@ test the token in hand. The Rust
 `read_number`/`read_dimension` (gullet.rs, `scan_optional_signs`, `normal_integer_from`,
 `register_value_from`) follow TeX — one read per number instead of up to six, the l3fp loop of
 pgf-interference −11.9 % instructions — with two behaviours kept from Perl: a register read
-without a value consumed its tokens, so the next kind reads a fresh token; and an undefined
-control sequence, whose own read installs its error stub (`\iffoo` `\let` to `\iffalse`,
-State.pm:537-545), is put back once so it is read and expanded again, in `read_number` and `read_dimension` alike,
-and `read_factor` reads a digit run's end token again as Perl's `readFactor` does (Gullet.pm:876-880)
-(`gullet::became_expandable`; guards `perfect_kernel_batch59::{undefined_conditional_in_a_number_expands,
+without a value consumed its tokens, so the next kind reads a fresh token; and an undefined `\iffoo`
+that reads as `\iffalse` (State.pm:537-545) expands in the scan, at its first use as at the next ones
+(`gullet::read_x_token`, KNOWN_PERL_ERRORS #1689; guards `perfect_kernel_batch59::{undefined_conditional_in_a_number_expands,
 undefined_conditional_in_a_dimension_expands, undefined_conditional_after_digits_expands}`). One diagnostic differs:
 "Missing number" names the token TeX met (`\ca= &` in a cell: `Next token is T_ALIGN[&]`, Perl
 the cell-end macro its second read produced). The conditional skip's "conditional fell off end"
@@ -9441,7 +9444,7 @@ and a name whose expansion raises diagnostics would raise them at every target: 
 labelled node ties its labels to the held tag a reference to it would print (its own, else its nearest ancestor's, as
 CrossRef walks up; sect11.rs `tie_held_tags`, as the node closes), and once the document is built the held diagnostics
 of every tag a reference shows are raised (`replay_shown_deferred`, core_interface.rs `finish_document`): counted and
-capped like live ones, an undefined command once per document (LaTeXML's error stub; TeX raises it at each use), with
+capped like live ones, an undefined command once per document (the tally of undefined names; TeX raises it at each use), with
 the target's location. A target never `\autoref`'d raises nothing, as in TeX (biblatex-gost-examples 4 → 0).
 Residuals: held errors still count toward the error cap as they are raised (a document within a few errors of
 `MAX_ERRORS` can cross it in a name nothing prints); a once-per-document Info flag (font-encoding notes) set inside a
@@ -9457,10 +9460,9 @@ is the above.
 
 tex.web makes a penalty a node in every list (§1103); Perl's undef primitive makes an empty box in every mode
 (TeX_Penalties.pool.ltxml:29), `\lastpenalty` is the constant 0 (:31), and its `\vsplit` returns the whole box
-(KNOWN_PERL_ERRORS #402). Rust (59v) keeps the box only in vertical mode and in a paragraph of a float, whose rows its line breaks set (#1562; other horizontal
-lists, math lists and `\unskip` are unchanged; a vertical
-list inside math carries it in its `tex=`, as the source and Perl do), reads it with `\lastpenalty` (§424; so 0 in horizontal mode outside a float, where TeX gives the
-value), leaves it to `\unpenalty` and not `\lastbox` (§1080 — Perl's box was taken by `\lastbox`, an unbounded
+(KNOWN_PERL_ERRORS #402). Rust (59v) keeps the box in vertical and horizontal lists, where a float's rows are set by its line breaks (#1562) and a
+space after a penalty that forbids a break is the box of a `~` (KNOWN_PERL_ERRORS #1683); math lists drop it, but a vertical
+list inside math carries it in its `tex=`, as the source and Perl do. It reads it with `\lastpenalty` (§424), leaves it to `\unpenalty` and not `\lastbox` (§1080 — Perl's box was taken by `\lastbox`, an unbounded
 caesar_book loop); in a paragraph, `\lastpenalty`, `\lastkern` and `\lastskip` read only the paragraph's own items
 (`with_own_box_list`), what `\unpenalty`/`\unkern`/`\unskip` can remove (diagram.sty's `\ifnum\lastpenalty…\unpenalty`
 looped: 2605.02221, 2605.25087; the kern and skip loops already did); and it breaks `\vsplit` at a penalty below 10000, ending the piece at one of -10000 or less
@@ -14420,6 +14422,7 @@ a renamed copy that `\ProvidesClass` the same name is still read on the provides
    binding may declare one environment that a copy read after it keeps (`state::declare_copy_environment`; only
    longtable_sty.rs: `{longtable}`, `\LT@array`), an exception to rule 1, so the copy's column check runs as TeX's
    does; a copy whose `\longtable` reaches `\LT@array` keeps the binding's table code (`copy_keeps_environment_name`).
+   AASTeX 5's class, once in TeX Live, is read after its binding too (`PAPER_COPIES_READ`), for its page (#1190).
    Only a copy the paper ships counts (`content::papers_own_copy`: a `{filecontents}` file or the document's
    directory, never kpathsea or `\input@path`); an unchanged stock copy is #1202. Guards
    `perfect_kernel_batchltcheckfree::*`.
@@ -14573,7 +14576,7 @@ chapter). The user ruling supplies LaTeXML's chapter "at `\begin{document}`"; it
 than as the definition (main-session ruling: `\chapter` stays undefined after `\begin{document}`, only a call reads it),
 so that body-time tests (blindtext, hvfloat's test documents, the #179 witnesses) keep TeX's answer. Edge cases: a call
 in the preamble or in a begin-document hook meets the undefined name as TeX does (one `Error:undefined:\chapter`, the
-title as text) and its undefined-error stub is cleared at `\begin{document}` (`\chapter:error@stub`), so the body's calls
+title as text) and stays undefined after it (KNOWN_PERL_ERRORS #1689), so the body's calls
 read the stand-in (repro sectioning-frontmatter/chapter_in_the_preamble_errs_and_the_body_chapter_converts);
 `\csname chapter\endcsname` in the body (and `\expandafter\ifx\csname chapter\endcsname\relax`) makes `\chapter`
 `\relax`, as in TeX, and a later call sets its title as text without a diagnostic (the hypbmsec, splitidx, chemscheme,
@@ -15984,7 +15987,7 @@ Document.pm:1098-1127 `floatToLabel`) climbs from the current node's last child 
 `labels`, and `\ref` prints that element's `refnum`; it numbers every eqnarray row without `\nonumber` and gives every
 `{equation}` amsmath's `\nonumber`.
 **Code.** `latexml_core/src/document.rs:7823 float_to_label_for`, `:7836 float_to_label_scoped`, `:7937
-take_raw_refstep_number`, `:7988 note_raw_refstep_object`, `:8006 release_earlier_label_holders`, `:8078
+take_raw_refstep_number`, `document/step_objects.rs adopt_step`, `document.rs:8006 release_earlier_label_holders`, `:8078
 merge_raw_refstep_tags`; `binding/counter/dialect.rs:785 current_raw_refstep`, `:1002 label_follows_an_undone_step`, `:722
 hold_raw_refstep_for_display`, `:754 leave_display_for_parbox`; `latex_constructs/mod.rs:2549 rearrange_eqnarray`, `:2856
 eqnarray_eqncr_numbering` (the rule's one statement), `:2976 eqnarray_next_number_tags`; `sect07.rs:58
@@ -16130,7 +16133,7 @@ prepare_latex_equation_counter`.
   `\refstepcounter{AlgoLine}\gdef\@currentlabel{\theAlgoLine}` (with hyperref `\stepcounter{AlgoLine}` and
   `\algocf@nl@sethref{\theAlgoLine}`), then `\algocf@printnl`, so a label names the line until the next number (`stmt\;
   \label{x}`, `\While{c}{\label{x} …}`). Perl's line carries only the printed number (algorithm2e.sty.ltxml:180-221).
-  `\algocf@printnl@i` records the line as its step's object (`note_raw_refstep_object`, `RAW_REFSTEP_MARK`), global as the
+  `\algocf@printnl@i` records the line as its step's object (`Document::adopt_step`, `RAW_REFSTEP_MARK`), global as the
   `\gdef` (`\lx@refstep@global`, `globalize_raw_refstep`), forgotten in the next algorithm's group (`\@algocf@init` steps
   `algocfline`, algorithm2e.sty:2560-2561; 2010.00626's `alg:F_cycle`, PDF 2); with hyperref `\algocf@nl@sethref` records
   `\lx@refstepcounter@label{AlgoLine}` when the number is `\theAlgoLine`; the line takes the forms
@@ -19466,7 +19469,7 @@ except that the address it glued, or the fallback's address above, is declined; 
 flush's net (`observer/reading.rs` `HeldUndefined`, from `read_at_flush`, raised in `place.rs` `digest_front_matter`
 after the digest loop): each held `\cs` whose tally of undefined names (`LogState::undefined`) did not move during the
 flush and that no code of the flush assigned a meaning, even locally (a meaning recorder over the flush,
-`begin_meaning_recorder`, closed by its depth on every path out: `place.rs` `FlushMeanings`, `end_meaning_recorder_at`) is raised once through `generate_error_stub` — its Error and its stub, standing for the rest
+`begin_meaning_recorder`, closed by its depth on every path out: `place.rs` `FlushMeanings`, `end_meaning_recorder_at`) is raised once through `generate_error_stub`, one Error for the rest
 of the document as after Perl's first use; its `ERROR` markup only where a piece holds it. Known residual: a second use of the same undefined command in
 the block keeps no `ERROR` markup (`\author{Ann Able\foo \and Bob Baker\foo}`: Perl writes `Bob Baker<ERROR>\foo</ERROR>`),
 because only the first use has a rehearsal record to grow a piece over; the count is Perl's (1). Excluded: an IJCAI sectioned
@@ -25910,10 +25913,18 @@ class's own, whose registers are pdflatex's, with no page package, no geometry k
 page package's page computed after a declared page from a paper no binding stated (`declare_panel_paper`), no page
 package's mark (`\lx@page@unknown`, which nothing later clears; acmart's before-`\maketitle` state is its own flag), no
 class page without a TL pdflatex oracle (`declare_page_unverified`, a property of that declaration, which the document
-class's own replaces: emulateapj's over AASTeX's, mnras's over mn's), no Error in the preamble, no class option holding
-a space (row CLSOPTSPACE), no `{landscape}` around the float, no class loaded by another class's binding or shipped by
+class's own replaces: emulateapj's over AASTeX's, mnras's over mn's), no Error in the preamble, no `{landscape}`
+around the float, no class loaded by another class's binding or shipped by
 the paper as its own copy — the file the `\documentclass` argument names, a subdirectory's too, unless byte-identical
-to the tree's (2107.09731's mnras.cls of 2015, 504/240pt where TL's is 508/244pt). A starred float's line is the text width over the column; an absolute width, a natural size and a line a
+to the tree's (2107.09731's mnras.cls of 2015, 504/240pt where TL's is 508/244pt) or its binding takes the copy's page
+(`take_page_of_copy`: aa, AASTeX 5, ieeeconf, iopart, mn2e, svjour's `epj`, svjour3; without a copy these classes, but aa,
+state the page the usual copies give). That copy, read after the binding, leaves TeX's page in the registers as its last
+code set them, a page package it loads included (1904.11494), its columns in `\if@twocolumn` and its body size in its own
+`\normalsize`, which `\begin{document}` runs and no later `\onecolumn` or `\twocolumn` changes (1410.4031); its
+`\LoadClass` of a standard class gives that class's paper, columns and size for the options the copy passes on
+(`copy_loads_class`); one that has no body size (its size file is missing) states no page, and one that sets no paper
+states none under a page package (mn2e, 1012.1551). What the copy defers to `\AtBeginDocument` or does in its `\maketitle`
+is not seen (row PAGECOPYLATE). Repros `captions-floats/page_of_a_copy_*`. A starred float's line is the text width over the column; an absolute width, a natural size and a line a
 binding's list moved (`{adjustwidth}`) are stated only where the class's em is the engine's and TeX's body size at
 `\begin{document}` and every sized thing's box is TeX's size (an image sizer's graphic under keys it applies, no
 adjustbox `max width`, a picture only where its box is TeX's; a wrap float's width stated); the float writes `panelcolumn`, its
@@ -25965,8 +25976,11 @@ never changed (`ScaledBox`, `fold_scaled_box`). A box of one thing gives it its 
 the markup of an unscaled panel. A `\resizebox`'s stated width is its one thing's, so a drawing with text
 folds there too; where its content does not fold, the box states that share and keeps its transform. Two scales keep the
 transform: an svg with a `viewBox` keeps its aspect. The scaled boxes of a float fold all or none (`scaled_boxes_fold`):
-a stylesheet that drops a panel's transform would show the unfolded ones unscaled beside the others. Perl writes the
-transform.
+a stylesheet that drops a panel's transform would show the unfolded ones unscaled beside the others. Beside glue (the
+spaces inside the braces) images at their natural size fold on any page (1406.3206), others on TeX's alone, and on another
+page none does whose glue, kern, `trim` or `viewport` reads a length of the page, itself, through a register or in a saved box
+(`content_read_page_length`; pdflatex on A5 paper: 0.2279 of the line for `\hspace{.2\textwidth}`, our page's 0.225). Perl writes
+the transform.
 
 A picture or a scaled box states a share only from lengths the state holds to be TeX's: it counts the reads that are
 not (`note_inexact_length_read`), and one during which the count moved states nothing. Counted: em and ex where the
@@ -25989,16 +26003,16 @@ math, bare or in an inline wrapper (`\textbf{(a)} \includegraphics…`, `$\alpha
 \emph{\includegraphics…}`), states none and is not counted, nor does it make its float sized (rule 11: inline, batch
 3c's em size). A float of text, tabulars or rules alone, or whose only graphics are inline, is not sized and keeps
 today's rules (#887's row widths, §3.3); a margin float and a `{0pt}` wrap float state no fraction. Neither is counted.
-`panelfill` follows: the fullest row's sum of its exact `panelwidth`s, none where one is withheld. Not yet: a graphic
+`panelfill` follows: the fullest row's sum of its exact `panelwidth`s; a row whose panels state none (words, a box a
+`\resizebox` left empty: 1902.05392) counts for nothing, one that mixes both withholds it (`rows_fill`). Not yet: a graphic
 the arrangement split from the words of its paragraph is a panel of its own and states its width (batch 3c); a
 `tabular` of panels' cells state none, its float no line (their widths are no relative chain the evaluator reads).
 
 **Retired** (R9, R10): `panelrows` (the lone inner float's re-entry guard now reads `panelcols`) and `panelspan`, from
 the engine, the schema (`LaTeXML-common.rnc` `Panel.attributes`, `PanelGrid.attributes`, its `.rng` and the runtime
 `LaTeXML.model`, edited to match: 154 elements lose `panelspan`, the 3 floats lose `panelrows`) and the XSLT
-(`--ltx-panel-rows`, `--ltx-panel-span`). LaTeXML.css reads `panelline` and
-`panelwidth` for an image set directly in an outermost, not wrapped float that states its column, above 40rem (SOLEFIG;
-the rest is batch CSS).
+(`--ltx-panel-rows`, `--ltx-panel-span`). LaTeXML.css draws a float that states its line from these numbers
+(FIGURE_MODEL.md §5, batch FIGSWITCH).
 **Perl behavior**: no grid markup at all (#887).
 **Guards** `perfect_kernel_batchd4fracrel::*` (repros `captions-floats/panel_width_*`: the exact things, the withheld
 and counted ones, a declared page with a `\psfig` row, what a transform sets, a graphic beside words),
@@ -27479,9 +27493,9 @@ tabular).
 ### 1269. An undefined `\ifX` its input never closes is TeX's undefined control sequence (IFSTUBRUNOFF)
 
 **Rule** (Perl stubs every undefined `\if…` name as `\let\ifX\iffalse`, "Defining it now as with \newif",
-State.pm:537-545; KNOWN_PERL_ERRORS #1422): `state::generate_error_stub` and the Stomach's twin
-(`stomach::invoke_token_undefined`) keep that reading only where `state::stubs_as_conditional` says the input it stands
-in closes it. Otherwise the name gets the `<ltx:ERROR/>` stub of any undefined control sequence: one Error, the text
+State.pm:537-545; KNOWN_PERL_ERRORS #1422): `state::generate_error_stub`, which hands a use of an undefined name
+what it reads and assigns nothing (KNOWN_PERL_ERRORS #1689), keeps that reading only where `state::stubs_as_conditional` says the input it stands
+in closes it. Otherwise the name reads as the `<ltx:ERROR/>` of any undefined control sequence: one Error, the text
 after it kept, as TeX reads it (tex.web §370; the skip of §494 `pass_text` counts only real conditionals, so TeX never
 skips for an undefined name).
 
@@ -27492,8 +27506,8 @@ skips for an undefined name).
   closes it; a level-1 `\or` does not. It stops where the skip stops, at its mouth's end. Nothing is consumed, nothing in
   the gullet is touched (progress, the cycle guard, pending comments, `eof_seen`), and a diagnostic raised in the dry
   run is dropped. It counts the name itself as a conditional (the skip meets it again as `\iffalse`). An undefined
-  `\if…` name is one with no meaning or one `state::is_error_stub` reports (stubbed as `<ltx:ERROR/>` and not `\def`ed
-  since), which TeX still reads as undefined (`undefined_if_closed_in_an_edef_beside_another.tex` P7, P8). For a name read from the input it counts
+  `\if…` name is one with no meaning, its Error raised or not (an exception: read live, a name reported as
+  closed counts as a conditional, `LogState::undefined_ifs`) (`undefined_if_closed_in_an_edef_beside_another.tex` P7, P8). For a name read from the input it counts
   every other undefined `\if…` name too: the skip would pass such a name and close on its `\fi`, so counting it errs
   toward "open", and an open reading runs no skip, so a `\newif` later in the text defines the name before it is read
   (`undefined_if_unclosed_but_for_a_later_newif.tex`). There an opener more can only turn

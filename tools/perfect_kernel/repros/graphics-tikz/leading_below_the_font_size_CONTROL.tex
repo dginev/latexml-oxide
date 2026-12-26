@@ -1,0 +1,19 @@
+% witness: 2202.06916 (`font = \fontsize{1}{0.1}`), 1912.07712 (`\fontsize{12}{0}\selectfont`), 1711.00313 (`{4}{3}`), 2510.26552 (`{7}{6}`)
+% shape of: 1912.07712, 2202.06916, 2501.05548, 2510.26552, 2511.21509, 1711.00313
+% oracle:  pdflatex 0 `!`, tex.web §679: a \baselineskip below the lines' height and depth gives way to \lineskip: "Zero" lines stand
+%          8.6pt apart (node 31.44pt high), "Eight" 9.6-9.9pt (node 46.23pt)
+% expect:  no leading below the size of the text. Item NODELEADING as briefed writes `line-height:0pt`: all lines on top of each other
+% page:    line pitch at least 8pt and 9.6pt, both stylesheets (today 12pt)
+% status:  GREEN, before and after
+% row:     errors 0
+% row:     lacks `line-height:0`
+% row:     lacks `line-height:8pt`
+% row:     lacks `line-height:0.8`
+\documentclass{article}
+\usepackage{tikz}
+\begin{document}
+\begin{tikzpicture}[every node/.style={draw,text width=3cm}]
+\node[font=\fontsize{8}{0}\selectfont] at (0,0) {Zero subsequent rasterization process of the splats};
+\node[font={\setlength\baselineskip{8pt}}] at (4,0) {Eight subsequent rasterization process of the splats};
+\end{tikzpicture}
+\end{document}

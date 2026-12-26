@@ -1,0 +1,28 @@
+% A class's `\maketitle` cites the title beside its title block (`\@maketitle`): a licence note in a `figure`. The block's title is the
+% frontmatter's; the citation prints its words, without the break and the footnote the frontmatter already holds.
+% witness: 2208.08706, 2208.14345, 2601.02591 (ismir.sty:128-215 `\permission`)
+% oracle:  pdflatex, at the foot: 'A. Able, "Fast Music2 on Small Machines", in Proc. …', and the footnote once
+% engines: rust 0.8.0 cites an empty title; perl runs no class title page
+% expect:  the title in the licence without break, mark or second note
+% status:  GREEN (TITLENOTES)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `“Fast Music on Small Machines”, in`
+% row:     count 1 `Extra`
+\begin{filecontents*}[overwrite]{procbr.sty}
+\ProvidesPackage{procbr}
+\def\maketitle{\par\begingroup\@maketitle\licenceblock\@thanks\endgroup\gdef\@title{}\gdef\@author{}}
+\def\@maketitle{\begin{center}{\Large\bf\@title\par}\begin{tabular}[t]{c}\@author\end{tabular}\end{center}}
+\def\title#1{\gdef\@title{{#1}}}
+\newcommand\removelinebreaks[1]{\begingroup\def\\{ }#1\endgroup}
+\newcommand\licenceblock{\begin{figure}[b]\footnotesize
+{\bf Attribution:} A. Able, ``\removelinebreaks{\@title}'', in \emph{Proc. of the 23rd Conf.}, 2022.\end{figure}}
+\end{filecontents*}
+\documentclass{article}
+\usepackage{procbr}
+\title{Fast\\Music\footnote{Extra} on Small Machines}
+\author{Ann Able}
+\begin{document}
+\maketitle
+First paragraph.
+\end{document}

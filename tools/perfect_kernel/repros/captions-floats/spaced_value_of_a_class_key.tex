@@ -1,0 +1,20 @@
+% The spaces go from the processed option lists alone: a key's value is read from the raw list (latex.ltx:18718 \@raw@classoptionslist), so its words stay apart.
+% witness: 2007.06465 (`[bibliography = totocnumbered, …]{scrartcl}`: keys with spaces)
+% shape of: 2007.06465
+% oracle:  pdflatex 0 errors, prints "Title: A long title; size big."
+% engines: rust MAIN1468: 0 errors, the same text
+% expect:  the title with its spaces
+% status:  GREEN (MAIN1599; no-regression control, GREEN on PAGECOPIES)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `Title: A long title; size big.`
+\begin{filecontents*}[overwrite]{keyclass.cls}
+\NeedsTeXFormat{LaTeX2e}\ProvidesClass{keyclass}
+\def\RunTitle{none}\def\RunSize{none}
+\DeclareKeys{title .store = \RunTitle, size .store = \RunSize}
+\ProcessKeyOptions\LoadClass{article}
+\end{filecontents*}
+\documentclass[title = {A long title}, size = big]{keyclass}
+\begin{document}
+Title: \RunTitle; size \RunSize.
+\end{document}

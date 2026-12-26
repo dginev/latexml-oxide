@@ -1,9 +1,13 @@
 mod float_lines;
 pub mod helpers;
 pub mod id_index;
+mod line_leading;
+pub use line_leading::{LINE_SIZE, LineLeading};
 mod node_box_removal;
 pub mod resource;
 mod step_number;
+mod step_objects;
+pub use step_objects::StepKind;
 pub mod tag;
 
 use std::{
@@ -280,13 +284,8 @@ pub struct Document {
   /// (SegmentMeta::ancestors). A `label:`/`id:`-scoped rewrite whose scope
   /// resolves to one of these covers the WHOLE fragment.
   pub fragment_ancestor_ids:     rustc_hash::FxHashSet<String>,
-  /// The object that printed a raw counter step's number itself, by the step's serial
-  /// ([`note_raw_refstep_object`](Self::note_raw_refstep_object)): an algorithm2e line. A label after the step names
-  /// it wherever the label stands ([`float_to_label_scoped`](Self::float_to_label_scoped)).
-  raw_refstep_objects:           HashMap<i64, Node>,
-  /// The float a caption's counter step numbered, by the step's serial (`binding::counter::refstep_in_scope`), for the
-  /// `\label`s after the caption wherever they stand ([`refstep_object`](Self::refstep_object)).
-  refstep_objects:               HashMap<i64, Node>,
+  /// The element built for each event a `\label` can name, by the event's serial ([`adopt_step`](Self::adopt_step)).
+  step_objects:                  step_objects::StepObjects,
   /// The keys a `\label` has placed ([`release_earlier_label_holders`](Self::release_earlier_label_holders)).
   placed_labels:                 rustc_hash::FxHashSet<String>,
   /// Streaming pass 2 only: the recorded qname of the fragment's REAL parent
@@ -324,6 +323,8 @@ pub struct Document {
   /// A TeX box's constructor is being absorbed and has opened no element yet ([`FIELD_BOX_PROPERTY`]): the next
   /// [`Document::open_element`] is its own and is marked; any absorb or text before it disarms the mark.
   field_box_pending:             bool,
+  /// The size and leading of the paragraph of a drawing's label being absorbed ([`line_leading`]).
+  line_leading:                  Option<LineLeading>,
   /// The construction-time position marks made in this document ([`Document::insert_mark`]), by qualified name, each
   /// once.
   marks_made:                    Vec<String>,
@@ -833,8 +834,7 @@ impl Document {
       spill_observer: None,
       spill_flat: false,
       fragment_ancestor_ids: rustc_hash::FxHashSet::default(),
-      raw_refstep_objects: HashMap::default(),
-      refstep_objects: HashMap::default(),
+      step_objects: HashMap::default(),
       placed_labels: rustc_hash::FxHashSet::default(),
       fragment_parent_qname: None,
       defer_root_after_open: false,
@@ -845,6 +845,7 @@ impl Document {
       field_inherit: 0,
       field_ink_settled: false,
       field_box_pending: false,
+      line_leading: None,
       marks_made: Vec::new(),
       floated_backmatter: Vec::new(),
     }
@@ -1710,6 +1711,16 @@ impl Document {
           let line = list.borrow().clone();
           self.absorb_float_line(&line)?;
         },
+        // (a paragraph of a drawing's label: its elements state its leading)
+        List(list) if let Some(leading) = self.label_line_leading(&list.borrow()) => {
+          let outer = self.line_leading.replace(leading);
+          let items = list.borrow().unlist();
+          let absorbed = items
+            .iter()
+            .try_for_each(|item| self.absorb_boxes(item, None));
+          self.line_leading = outer;
+          absorbed?;
+        },
         List(list) => {
           // Simply unwind Lists to avoid unneccessary recursion; This occurs quite frequently!
           for tbox in list.borrow().unlist().into_iter().rev() {
@@ -2074,6 +2085,10 @@ impl Document {
     if field_box {
       self.mark_field_box(&mut newnode);
     }
+    if self.line_leading.is_some() {
+      self.note_line_leading(&mut newnode)?;
+    }
+    self.adopt_opened(&newnode);
     self.set_node(&newnode);
 
     Ok(newnode)
@@ -2648,7 +2663,13 @@ impl Document {
         })?;
       }
       if let Some(lastopen_node) = lastopen {
-        self.close_node_internal(&lastopen_node)?;
+        // Open text alone is no element to close: `close_node_internal` never meets it on its way up and runs the
+        // `after_close` of every element to the root, as Perl does (Document.pm:890, :1239-1249; KNOWN_PERL_ERRORS #1686).
+        if lastopen_node.get_type() == Some(NodeType::TextNode) {
+          self.close_text_internal()?;
+        } else {
+          self.close_node_internal(&lastopen_node)?;
+        }
       }
     }
     Ok(())
@@ -6309,6 +6330,9 @@ impl Document {
     let before = self.node_boxes.len();
     let t_retain_start = std::time::Instant::now();
     self.node_boxes.retain(|k, _| live.contains(k));
+    self
+      .step_objects
+      .retain(|_, (_, object)| live.contains(&object.to_hashable()));
     let t_retain = t_retain_start.elapsed();
     let after = self.node_boxes.len();
     self.last_swept_node_boxes_len = after;
@@ -7993,6 +8017,7 @@ impl Document {
     // size and skips the y-flip `transform="matrix(1 0 0 -1 0 h)"`, so a
     // `tabular` inside a `tcolorbox` `enhanced` skin renders upside down in the
     // TeX-y-up SVG group (arXiv/html_feedback#6873, paper 2601.13118 Table 2).
+    self.rename_step_object(&node, &new);
     if let Some(nodebox) = self.get_node_box(&node) {
       self.set_node_box(&new, nodebox);
     }
@@ -8347,16 +8372,12 @@ impl Document {
     of_the_float: bool,
   ) -> Option<Node> {
     let key = "labels";
-    // The object that printed the step's number itself (an algorithm2e line, `note_raw_refstep_object`) takes the
+    // The object that printed the step's number itself (an algorithm2e line, `adopt_step`) takes the
     // label wherever it stands, as `\@currentlabel` is that number until the next step: in the line, or after it, at
     // the start of the next line or of a block (`stmt\; \label{x}`, `\While{c}{\label{x} …}`: pdflatex the line's
     // number). Its id is made only later (the `\lx@label` hook, sect11.rs). Witnesses 2406.05437 (`step1`, `step2`:
     // PDF 14, 17), 1602.05866 (`algline:mainloop`, PDF 8); OXIDIZED_DESIGN_DIVERGENCES #877.
-    if let Some(object) = raw_step
-      .and_then(|serial| self.raw_refstep_objects.get(&serial))
-      .filter(|object| object.get_parent().is_some())
-      .cloned()
-    {
+    if let Some(object) = raw_step.and_then(|serial| self.step_object(serial, StepKind::Raw)) {
       let savenode = self.node.clone();
       self.set_node(&object);
       return Some(savenode);
@@ -8441,21 +8462,6 @@ impl Document {
     }
   }
 
-  /// `object` carries the number of the counter step `serial`, which a `\label` in that step's scope names
-  /// (latex.ltx:14963-14967 `\@currentlabel`).
-  pub fn note_refstep_object(&mut self, serial: i64, object: &Node) {
-    self.refstep_objects.insert(serial, object.clone());
-  }
-
-  /// The element [`note_refstep_object`](Self::note_refstep_object) recorded for the step, if it still stands.
-  pub fn refstep_object(&self, serial: i64) -> Option<Node> {
-    self
-      .refstep_objects
-      .get(&serial)
-      .filter(|object| object.get_parent().is_some())
-      .cloned()
-  }
-
   /// The object a label after a raw counter step names (the node [`float_to_label_for`](Self::float_to_label_for)
   /// found, current) takes the step's number: the `tags` LaTeXML makes for every step
   /// (`binding::counter::dialect::label_stepped_counter`), whose `refnum` is what `\ref` prints, as LaTeX's `\ref`
@@ -8517,16 +8523,6 @@ impl Document {
       }
     }
     Ok(())
-  }
-
-  /// Records `object` as the one that printed the number of the raw counter step `serial` itself (an algorithm2e line:
-  /// `\nl`'s `\refstepcounter{AlgoLine}` then `\algocf@printnl`), marking it (`RAW_REFSTEP_MARK`): a label after the
-  /// step names it ([`float_to_label_scoped`](Self::float_to_label_scoped)) and takes its reference forms
-  /// ([`take_raw_refstep_number`](Self::take_raw_refstep_number)).
-  pub fn note_raw_refstep_object(&mut self, serial: i64, object: &Node) {
-    let mut object = object.clone();
-    let _ = object.set_attribute(RAW_REFSTEP_MARK, &serial.to_string());
-    self.raw_refstep_objects.insert(serial, object);
   }
 
   /// A `\label{key}` placed on `holder` takes `key` from the elements holding it before that contain `holder` or that it

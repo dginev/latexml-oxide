@@ -1520,12 +1520,12 @@ fn today_follows_the_babel_language() {
     (
       "para",
       "p1",
-      r##"<para xml:id="p1"><p>1. Oktober 2026</p></para>"##,
+      "<para xml:id=\"p1\"><p>1.\u{a0}Oktober 2026</p></para>",
     ),
     (
       "para",
       "p2",
-      r##"<para xml:id="p2"><p>1. Oktober 2026</p></para>"##,
+      "<para xml:id=\"p2\"><p>1.\u{a0}Oktober 2026</p></para>",
     ),
     (
       "para",

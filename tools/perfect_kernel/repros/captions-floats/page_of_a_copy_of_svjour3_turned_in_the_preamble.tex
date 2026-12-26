@@ -1,0 +1,23 @@
+% \begin{document} runs \normalsize (latex.ltx:9497), the copy's, which branches on \if@twocolumn (svglov3.clo:42-49): a page turned to one
+% column in the preamble has a 9.5pt text.
+% witness: no paper known; the review's rows svjour3 x \onecolumn, \twocolumn, \@twocolumntrue in the preamble
+% oracle:  pdflatex 0 errors; \columnwidth 495pt, \f@size 9.5
+% engines: rust MAIN1604: 0 errors, no panelcolumn; Perl has no such attribute
+% expect:  52.105, never 49.5
+% status:  RED (MAIN1604) -> GREEN (PAGECOPIESr1, PAGECOPIESr2)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `panelcolumn="52.105" panelline="1"`
+\begin{filecontents*}[overwrite]{svjour3.cls}
+\NeedsTeXFormat{LaTeX2e}\ProvidesClass{svjour3}[2007/05/08 v3.2]
+\DeclareOption{twocolumn}{\@twocolumntrue}\DeclareOption*{}\ProcessOptions
+\LoadClass{article}\@twocolumntrue
+\renewcommand\normalsize{\if@twocolumn\@setfontsize\normalsize\@xpt{12.5pt}\else\@setfontsize\normalsize{9.5pt}{11.5pt}\fi}\normalsize
+\setlength\textwidth{495pt}\setlength\columnsep{19.26pt}
+\end{filecontents*}
+\documentclass[twocolumn]{svjour3}\usepackage{graphicx}
+\onecolumn
+\begin{document}
+Words.
+\begin{figure}\includegraphics[width=\linewidth]{example-image}\caption{a}\end{figure}
+\end{document}

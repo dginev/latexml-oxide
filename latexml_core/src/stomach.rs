@@ -819,7 +819,6 @@ use crate::{
   definition::{
     Definition, ExpansionBody,
     constructor::{Constructor, TexGroup},
-    expandable::Expandable,
     register::RegisterValue,
   },
   gullet,
@@ -2669,24 +2668,8 @@ fn repack_paragraph(end_graf: bool) {
     let should_pop = if stomach.box_list.len() <= floor {
       false
     } else if let Some(item) = stomach.box_list.last() {
-      // Perf: compare as &str via with() instead of allocating a String each iter.
-      // Default mode is "horizontal" (matches previous unwrap_or).
-      let mode_prop = item.get_property("mode");
-      let (is_horiz_family, is_plain_horizontal) = match mode_prop.as_deref() {
-        Some(Stored::String(sym)) => arena::with(*sym, |s| {
-          let plain = s == "horizontal";
-          let fam = plain || s == "restricted_horizontal" || s == "math";
-          (fam, plain)
-        }),
-        None => (true, true), // default "horizontal"
-        Some(other) => {
-          // Rare path — fall back to Display formatting.
-          let s = other.to_string();
-          let plain = s == "horizontal";
-          let fam = plain || s == "restricted_horizontal" || s == "math";
-          (fam, plain)
-        },
-      };
+      let of_a_line = is_of_a_line(item);
+      let (is_horiz_family, is_plain_horizontal) = (of_a_line.is_some(), of_a_line == Some(true));
       // In its line whatever its own mode (`in_hlist`, tex.web §1076): a note, an inline minipage (`digest_to_whatsit`),
       // what `\unhbox` put here (tex_box.rs `hlist_of`; 2605.11712, 2605.31228) — while in this paragraph: a box that
       // `\lastbox` took is no item of the next. (Not every item: `\caption` lists its block without ending the paragraph.)
@@ -2701,9 +2684,11 @@ fn repack_paragraph(end_graf: bool) {
       let in_line =
         item.get_property_bool("in_hlist") || later_box && item.get_property_bool("in_paragraph");
       if is_horiz_family || (own_item && in_line) {
-        // (nor does what TeX lists between two boxes of a float and prints nothing: 1503.07490, `~` under babel)
+        // (nor does a penalty, or what TeX lists between two boxes of a float and prints nothing: 1503.07490)
         if !is_plain_horizontal
-          || !(item.get_property_bool("isSpace") || in_float && prints_nothing(item))
+          || !(item.get_property_bool("isSpace")
+            || item.get_property_bool("isPenalty")
+            || in_float && prints_nothing(item))
         {
           keep = true;
         }
@@ -2781,16 +2766,17 @@ fn repack_paragraph(end_graf: bool) {
     if let Some(baseline) = lookup_dimension("\\baselineskip") {
       list.set_property("baseline", baseline);
     }
-    // (the box that began it stands before it, its own mode vertical: a float's lines count from that box)
-    let own_box = match stomach.paragraph_start {
-      Some(start) => stomach.box_list.len() > start.index,
-      None => in_float,
-    };
-    if own_box
-      && stomach.box_list.last().is_some_and(|item| {
-        item.get_property_bool("in_paragraph") || in_float && ends_in_a_box_of_a_paragraph(item)
-      })
-    {
+    if let Some(size) = lookup_font().and_then(|font| font.get_size()) {
+      list.set_property(
+        crate::document::LINE_SIZE,
+        Stored::Float(crate::common::float::Float(size)),
+      );
+    }
+    // (the box that began it stands before it, its own mode vertical: its first line, and a float's, counts from it)
+    let own_box = (stomach.paragraph_start)
+      .is_none_or(|start| stomach.box_list.len() > start.index)
+      && stomach.box_list.last().is_some_and(stands_in_a_paragraph);
+    if own_box {
       list.set_property(crate::line_breaks::AFTER_A_BOX, true);
     }
     stomach.box_list.push(Digested::from(list));
@@ -3152,6 +3138,15 @@ pub fn drop_pending_box_lists() {
   stomach.box_list.clear();
   stomach.localized_box_list.clear();
   stomach.paragraph_start = None;
+}
+
+/// Is a space listed now a tie? After a penalty that forbids a break no line ends at it (tex.web §831, §868): so `~` is
+/// defined (`\nobreak\ `, latex.ltx:9411, babel.def's `~`).
+pub fn space_is_tie() -> bool {
+  stomach!().box_list.last().is_some_and(|item| {
+    item.get_property_bool("isPenalty")
+      && matches!(item.get_property("penalty").as_deref(), Some(Stored::Int(penalty)) if *penalty >= 10_000)
+  })
 }
 
 /// The depth at which a box list opened now is suspended: the mark a construct takes before it digests, for
@@ -3864,13 +3859,36 @@ pub fn is_list_tail_transparent(item: &Digested) -> bool {
   }
 }
 
-/// A space character, glue (`isSkip`: `\hskip`, `\quad`) or a kern (`isKern`), not an `isSpace` box like `\phantom`'s
-/// (math_common.pool.ltxml:645-648): an item with no height or depth of its own in a line.
+/// A space character, glue (`isSkip`: `\hskip`, `\quad`), a kern (`isKern`) or a penalty, not an `isSpace` box like
+/// `\phantom`'s (math_common.pool.ltxml:645-648): an item with no height or depth of its own in a line.
 fn adds_no_line_material(item: &Digested) -> bool {
-  item.get_property_bool("isSpace")
-    && (matches!(item.data(), DigestedData::TBox(_))
-      || item.get_property_bool("isSkip")
-      || item.get_property_bool("isKern"))
+  item.get_property_bool("isPenalty")
+    || item.get_property_bool("isSpace")
+      && (matches!(item.data(), DigestedData::TBox(_))
+        || item.get_property_bool("isSkip")
+        || item.get_property_bool("isKern"))
+}
+
+/// Is this an item of a line by its mode (none said is `horizontal`)? With whether it is the paragraph's own
+/// `horizontal`, not a box's or a formula's.
+pub fn is_of_a_line(item: &Digested) -> Option<bool> {
+  let of_mode = |mode: &str| match mode {
+    "horizontal" => Some(true),
+    "restricted_horizontal" | "math" => Some(false),
+    _ => None,
+  };
+  match item.get_property("mode").as_deref() {
+    None => Some(true),
+    // (read in the arena, as every item of a paragraph asks)
+    Some(Stored::String(mode)) => arena::with(*mode, of_mode),
+    Some(mode) => of_mode(&mode.to_string()),
+  }
+}
+
+/// Did this box of a vertical mode of its own begin or continue the paragraph around it (`\leavevmode`: a tabular, a
+/// minipage, a `\parbox` in its hidden group)?
+pub fn stands_in_a_paragraph(item: &Digested) -> bool {
+  item.get_property_bool("in_paragraph") || ends_in_a_box_of_a_paragraph(item)
 }
 
 /// Whether an item is a group that shares its list (`\parbox`'s `\lx@hidden@bgroup`) and ends with a box that began or
@@ -5901,17 +5919,19 @@ pub fn invoke_token(input_token: &Token) -> Result<Vec<Digested>> {
     // API is identical. However, as the types are different, Rust
     // constrains us here, we need separate match arms for each
     // distinctly typed enum case.
-    let digestable_def = lookup_digestable_definition(&token);
-    match digestable_def {
-      None | Some(Stored::None) => {
-        result = invoke_token_undefined(&token)?;
+    let digestable_def = match lookup_digestable_definition(&token) {
+      None | Some(Stored::None) => undefined_token_definition(&token)?,
+      Some(Stored::Token(meaning)) if meaning.get_catcode() == Catcode::CS => {
+        undefined_token_definition(&token)?
       },
+      defined => defined,
+    };
+    match digestable_def {
+      None | Some(Stored::None) => {}, // (read again)
       Some(Stored::Token(meaning)) => {
         // Common case
         let cc = meaning.get_catcode();
-        if cc == Catcode::CS {
-          result = invoke_token_undefined(&token)?;
-        } else if cc.is_absorbable() {
+        if cc.is_absorbable() {
           let starts_paragraph = matches!(cc, Catcode::LETTER | Catcode::OTHER)
             && !lookup_bool_sym(crate::pin!("IN_MATH"));
           if starts_paragraph && back_input_for_new_graf(token) {
@@ -6050,7 +6070,11 @@ pub fn invoke_token(input_token: &Token) -> Result<Vec<Digested>> {
   Ok(result)
 }
 
-fn invoke_token_undefined(token: &Token) -> Result<Vec<Digested>> {
+/// What the undefined `token` is digested as ([`generate_error_stub`]), or `None`: the input holds what to read
+/// instead. Perl Stomach.pm:234-238 `invokeToken_undefined`.
+#[cold]
+#[inline(never)]
+fn undefined_token_definition(token: &Token) -> Result<Option<Stored>> {
   // The LaTeX format may not be loaded yet (a document may use a kernel CS
   // before `\documentclass` — real LaTeX has no "before the kernel"). If this
   // is a kernel CS, pull the format in and re-digest instead of stubbing it as
@@ -6058,100 +6082,25 @@ fn invoke_token_undefined(token: &Token) -> Result<Vec<Digested>> {
   // `binding::kernel_autoload`. Same retry shape as the `\ifsomething` arm below.
   if crate::binding::kernel_autoload::try_autoload(token) {
     gullet::unread_one(*token); // Retry, now that the kernel is in state.
-    return Ok(Vec::new());
+    return Ok(None);
   }
   // An environment the class redefined, whose begin defines this command for its body, but whose definition the
   // kernel's lock refused (`kernel_autoload::try_refused_environment_definition`).
   if crate::binding::kernel_autoload::try_refused_environment_definition(token) {
     gullet::unread_one(*token);
-    return Ok(Vec::new());
+    return Ok(None);
   }
   // a stand-in named for the undefined name (`kernel_autoload::undefined_fallback`, OXIDIZED_DESIGN #734)
   if let Some(stand_in) = crate::binding::kernel_autoload::undefined_fallback(token) {
     gullet::unread_one(stand_in);
-    return Ok(Vec::new());
+    return Ok(None);
   }
   // a family the ar5iv preload provides on first use (`kernel_autoload::provide_on_first_use`)
   if crate::binding::kernel_autoload::provide_on_first_use(token)? {
     gullet::unread_one(*token);
-    return Ok(Vec::new());
+    return Ok(None);
   }
-  let cs = token.with_cs_name(|cs| String::from(cs));
-  // Gate the undefined-CS summary tally and the Error! emission by
-  // SUPPRESS_UNDEFINED_ERRORS. During expl3-code.tex raw load we install
-  // the ERROR stub silently — forward references resolve when subsequent
-  // post-load fixups rebind the canonical CS (see expl3_sty.rs L161-167
-  // for \iow_wrap stubs that overwrite ERROR after the raw load). Mirrors
-  // the existing gate at state.rs::generate_error_stub L1018-L1030.
-  let suppressed = lookup_bool_sym(crate::pin!("SUPPRESS_UNDEFINED_ERRORS"));
-  if !suppressed {
-    note_status(LogStatus::Undefined, Some(&cs));
-  }
-
-  // To minimize chatter, go ahead and define it...
-  // (an `\ifX` its input leaves unclosed is the `<ltx:ERROR/>` below, `state::stubs_as_conditional`)
-  if stubs_as_conditional(token, &cs, StubSite::Input) {
-    // Apparently an \ifsomething ???
-    let name = cs.replace("\\if", "");
-    if !suppressed {
-      let message = s!("The token {} is not defined.", token.stringify());
-      Error!(
-        "undefined",
-        token,
-        &message,
-        "Defining it now as with \\newif"
-      );
-    }
-    // install stub definitions for new conditional
-    install_definition(
-      Expandable::new(
-        T_CS!(s!("\\{}true", name)),
-        None,
-        Tokens!(T_CS!("\\let"), T_CS!(&cs), T_CS!("\\iftrue")).into(),
-        None,
-      )?,
-      None,
-    );
-    install_definition(
-      Expandable::new(
-        T_CS!(s!("\\{}false", name)),
-        None,
-        Tokens!(T_CS!("\\let"), T_CS!(cs), T_CS!("\\iffalse")).into(),
-        None,
-      )?,
-      None,
-    );
-
-    let_i(token, &T_CS!("\\iffalse"), None);
-    gullet::unread_one(*token); // Retry
-    Ok(Vec::new())
-  } else {
-    if !suppressed {
-      let message = s!("The token {} is not defined.", token.stringify());
-      Error!(
-        "undefined",
-        token,
-        &message,
-        "Defining it now as <ltx:ERROR/>"
-      );
-    }
-    install_definition(
-      Constructor {
-        cs: *token,
-        paramlist: None,
-        replacement: Some(Rc::new(move |document, _args, _props| {
-          document.make_error("undefined", &cs)
-        })),
-        ..Constructor::default()
-      },
-      Some(Scope::Global),
-    );
-    // Perl: unread the token and return empty, so the outer loop re-reads
-    // and dispatches through the normal path (with the newly installed stub).
-    // This ensures gullet-level side effects (filtering, expansion) are applied.
-    gullet::unread_one(*token);
-    Ok(Vec::new())
-  }
+  generate_error_stub(token, StubSite::Input).map(Some)
 }
 
 fn invoke_token_simple(meaning: Token) -> Result<Option<Digested>> {
@@ -6207,7 +6156,11 @@ fn invoke_token_simple(meaning: Token) -> Result<Option<Digested>> {
         let mut properties = HashMap::default();
         properties.insert("isSkip", Stored::Bool(true));
         Ok(Some(Digested::from(Tbox::new(
-          meaning.get_sym(),
+          if space_is_tie() {
+            crate::pin!("\u{00A0}")
+          } else {
+            meaning.get_sym()
+          },
           font,
           origin_loc,
           Tokens!(meaning),

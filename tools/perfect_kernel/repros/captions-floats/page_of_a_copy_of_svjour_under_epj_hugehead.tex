@@ -1,0 +1,27 @@
+% \hugehead (svepj.clo:32-43) runs \onecolumn; the copy's \maketitle turns the page back with \twocolumn[…], the binding's (which stands) does not.
+% witness: 2006.16363 (`epj`, 9 one-column figures would state 51.2), 1005.4568 (`epj,nopacs`), 1805.08173: all three pass the `epj` and two-column-flag condition
+% shape of: 2006.16363
+% oracle:  pdflatex 0 errors; \columnwidth 250.30945pt, \textwidth 512pt in both figures
+% engines: rust MAIN1468: 0 errors, no panelcolumn; a page adopted without its condition: 51.2, twice the column; Perl has no such attribute
+% expect:  25.031 in a figure after the title, never 51.2
+% status:  RED (MAIN1599) -> GREEN (PAGECOPIES)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `panelcolumn="25.031" panelline="1"`
+% row:     lacks `panelcolumn="51.2"`
+\begin{filecontents*}[overwrite]{svjour.cls}
+\NeedsTeXFormat{LaTeX2e}\ProvidesClass{svjour}[2003/04/15]
+\LoadClass{article}\@twocolumntrue
+\renewcommand\normalsize{\@setfontsize\normalsize\@xpt\@xiipt}\normalsize
+\setlength\textwidth{512pt}\setlength\columnsep{4mm}
+\def\hugehead{\onecolumn}
+\def\maketitle{\twocolumn[\@title]}
+\end{filecontents*}
+\documentclass[epj]{svjour}\usepackage{graphicx}
+\begin{document}
+\hugehead
+\title{T}\author{A}\maketitle
+Words.
+\begin{figure}\includegraphics[width=\linewidth]{example-image}\caption{a}\end{figure}
+\begin{figure*}\includegraphics[width=\linewidth]{example-image}\caption{b}\end{figure*}
+\end{document}

@@ -1,0 +1,23 @@
+% mechanism: every inline formula runs `\@ignorefalse` (latex.ltx:10576 `\frozen@everymath`), so an `\ignorespacesafterend`
+%   before a formula is not for the `\end` after it.
+% witness: synthetic (found in review)
+% oracle:  pdflatex 0 `!`: "(b)C1." without a space, "(x b) C2.", "(x b) C3.", "(x b) C4.", "e y N5." with one
+% engines: rust MAIN1612 a space before C1 too
+% expect:  a space after `\end` where a formula stands between
+% status:  GREEN
+% row:     errors 0
+% row:     has `(b)C1`
+% row:     has ` b) C2`
+% row:     has ` b) C3`
+% row:     has ` b) C4`
+% row:     has `</Math> N5`
+\documentclass{article}
+\newenvironment{rr}{(\ignorespacesafterend}{)}
+\newenvironment{e}{}{\ignorespacesafterend\ $y$}
+\begin{document}
+A \begin{rr}b\end{rr} C1.
+A \begin{rr}$x$ b\end{rr} C2.
+A \begin{rr}\(x\) b\end{rr} C3.
+A \begin{rr}\mbox{$x$} b\end{rr} C4.
+A \begin{e}e\end{e} N5.
+\end{document}

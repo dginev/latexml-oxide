@@ -41,7 +41,10 @@ use std::{
 use latexml_core::s;
 use rustc_hash::{FxHashMap as HashMap, FxHashSet as HashSet};
 
-use crate::bibtex::{BibEntry, register_entry};
+use crate::{
+  biber::Request,
+  bibtex::{BibEntry, register_entry},
+};
 
 thread_local! {
   /// The cited-key filter for the next `.bib` digestion — see
@@ -49,6 +52,9 @@ thread_local! {
   static WANTED_KEYS: RefCell<Option<HashSet<String>>> = const { RefCell::new(None) };
   /// Whether [`WANTED_KEYS`] is the whole list, as the document's BibTeX style made it ([`set_listed_keys`]).
   static KEYS_ARE_THE_LIST: Cell<bool> = const { Cell::new(false) };
+  /// What biblatex asks biber for, and then the keys of the list biber made ([`list_as_biber`]).
+  static BIBER: RefCell<Option<Request>> = const { RefCell::new(None) };
+  static BIBER_LIST: RefCell<Option<Vec<String>>> = const { RefCell::new(None) };
 }
 
 /// Restrict the next [`PreBibTeX::to_tex`] to the entries a document actually
@@ -87,28 +93,42 @@ pub fn set_listed_keys(keys: Vec<String>) {
   KEYS_ARE_THE_LIST.set(true);
 }
 
+/// The next `.bib` is read for biblatex: its list is the one biber makes, given back by [`take_biber_list`].
+pub fn list_as_biber(request: Request) {
+  BIBER.set(Some(request));
+  BIBER_LIST.set(None);
+}
+
+/// The keys in the order biber lists them, where [`list_as_biber`] asked for a list.
+pub fn take_biber_list() -> Option<Vec<String>> { BIBER_LIST.take() }
+
 /// Drop the cited-key filter installed by [`set_wanted_keys`].
 pub fn clear_wanted_keys() {
+  BIBER.set(None);
   WANTED_KEYS.with(|w| *w.borrow_mut() = None);
   KEYS_ARE_THE_LIST.set(false);
 }
+
+/// The months' macros.
+pub(crate) const MONTHS: [(&str, &str); 12] = [
+  ("jan", "January"),
+  ("feb", "February"),
+  ("mar", "March"),
+  ("apr", "April"),
+  ("may", "May"),
+  ("jun", "June"),
+  ("jul", "July"),
+  ("aug", "August"),
+  ("sep", "September"),
+  ("oct", "October"),
+  ("nov", "November"),
+  ("dec", "December"),
+];
 
 /// Default `@string`-style macros, populated on every new
 /// `PreBibTeX`. Mirrors Perl L34-57 `%default_macros`.
 fn default_macros() -> HashMap<String, String> {
   let pairs: &[(&str, &str)] = &[
-    ("jan", "January"),
-    ("feb", "February"),
-    ("mar", "March"),
-    ("apr", "April"),
-    ("may", "May"),
-    ("jun", "June"),
-    ("jul", "July"),
-    ("aug", "August"),
-    ("sep", "September"),
-    ("oct", "October"),
-    ("nov", "November"),
-    ("dec", "December"),
     ("acmcs", "ACM Computing Surveys"),
     ("acta", "Acta Informatica"),
     ("cacm", "Communications of the ACM"),
@@ -136,8 +156,9 @@ fn default_macros() -> HashMap<String, String> {
     ),
     ("tcs", "Theoretical Computer Science"),
   ];
-  pairs
+  MONTHS
     .iter()
+    .chain(pairs)
     .map(|(k, v)| ((*k).to_string(), (*v).to_string()))
     .collect()
 }
@@ -945,21 +966,27 @@ impl PreBibTeX {
     if !self.parsed {
       self.parse_top_level()?;
     }
-    // BibTeX keeps the first of a repeated key and skips the rest ("Repeated entry"), where Perl's registry keeps the
-    // last (KNOWN_PERL_ERRORS #1642); biber's list is as before.
-    if !self.percent_comments {
-      let mut known: HashSet<String> = HashSet::default();
-      self.entries.retain(|entry| {
-        let first = known.insert(entry.key.to_lowercase());
-        if !first {
-          latexml_core::Info!(
-            "bibtex",
-            &entry.key,
-            s!("Repeated entry '{}': the first is used", entry.key)
-          );
-        }
-        first
+    // BibTeX and biber keep the first of a repeated key and skip the rest, where Perl's registry keeps the last
+    // (KNOWN_PERL_ERRORS #1642; 2608.10530). biber's keys differ by case too.
+    let mut known: HashSet<String> = HashSet::default();
+    let cased = self.percent_comments;
+    self.entries.retain(|entry| {
+      let first = known.insert(if cased {
+        entry.key.clone()
+      } else {
+        entry.key.to_lowercase()
       });
+      if !first {
+        latexml_core::Info!(
+          "bibtex",
+          &entry.key,
+          s!("Repeated entry '{}': the first is used", entry.key)
+        );
+      }
+      first
+    });
+    if let Some(request) = BIBER.take() {
+      self.take_biber_fields(&request);
     }
     let wanted = WANTED_KEYS.with(|w| w.borrow().clone());
     if let Some(listed) = wanted.as_ref().filter(|_| KEYS_ARE_THE_LIST.get()) {
@@ -1032,6 +1059,44 @@ impl PreBibTeX {
     }
     out.push_str("\\end{bibtex@bibliography}");
     Ok(out)
+  }
+
+  /// Biber's list is the list, and its entries take the fields biber writes in the `.bbl`.
+  fn take_biber_fields(&mut self, request: &Request) {
+    let listed = request.list(&self.entries);
+    let places = listed.iter().map(|work| work.place);
+    let keys: Vec<String> = places
+      .map(|place| self.entries[place].key.clone())
+      .collect();
+    let lower = |key: &String| key.to_lowercase();
+    let all: HashSet<String> = self.entries.iter().map(|entry| lower(&entry.key)).collect();
+    let own: HashSet<String> = keys.iter().map(lower).collect();
+    for work in listed {
+      let entry = &self.entries[work.place];
+      let crossref = entry.fields.iter().find(|(name, _)| name == "crossref");
+      if let Some((_, parent)) = crossref
+        && !parent.trim().is_empty()
+        && !all.contains(&parent.trim().to_lowercase())
+      {
+        latexml_core::Warn!(
+          "bibliography",
+          "missing_keys",
+          s!(
+            "The crossref '{}' of the entry '{}' is no entry: ignored",
+            parent,
+            entry.key
+          )
+        );
+      }
+      let names = |name: &str| work.fields.iter().any(|(own, _)| own == name);
+      let fields = &mut self.entries[work.place].fields;
+      fields.retain(|(name, value)| {
+        !names(name) && (name != "crossref" || own.contains(&value.trim().to_lowercase()))
+      });
+      fields.extend(work.fields);
+    }
+    set_listed_keys(keys.clone());
+    BIBER_LIST.set(Some(keys));
   }
 
   /// BibTeX's `crossref` (btxdoc.tex §2.1.5): an entry takes the fields it lacks from its parent, and where the parent
@@ -1112,6 +1177,15 @@ impl PreBibTeX {
 /// bytes stay as they are, for the byte mouth's readers to decode in whatever encoding the document declares.
 /// Guard: `perfect_kernel_batch64::byte_mouth_bib_field_last_character`.
 fn is_bib_white(c: char) -> bool { c.is_ascii_whitespace() }
+
+/// The keys the text of `entry` cites.
+pub(crate) fn cited_in(entry: &ParsedEntry) -> Vec<String> {
+  let mut keys = Vec::new();
+  for (_, value) in &entry.fields {
+    collect_cited_keys(value, &mut keys);
+  }
+  keys
+}
 
 /// Push every key of every `\cite`-family call in `value` onto `out`. Deliberately loose — over-collecting only keeps an extra entry,
 /// while missing one would silently drop it from the bibliography.

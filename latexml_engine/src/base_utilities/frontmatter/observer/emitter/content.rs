@@ -12,7 +12,7 @@ use latexml_core::definition::origin::DefinitionOrigin;
 use super::{
   super::{
     events::{EventKind, HeldError},
-    group_steps::{FieldFrames, conditional_of},
+    group_steps::FieldFrames,
   },
   emit::leading_spaces,
   plan::reads_as_alignment,
@@ -295,7 +295,7 @@ fn tail(cs: &Token) -> Tail {
 fn conditional_cut(tokens: &[Token]) -> Option<usize> {
   let mut open = Vec::new();
   for (i, t) in tokens.iter().enumerate() {
-    match conditional_of(t) {
+    match lookup_conditional(t) {
       Some(ConditionalType::If) => open.push(i),
       Some(ConditionalType::Else | ConditionalType::Or | ConditionalType::Fi)
         if open.is_empty() =>
@@ -317,7 +317,7 @@ fn conditional_cut(tokens: &[Token]) -> Option<usize> {
 fn past_closing_fis(content: &[Token], start: usize, end: usize) -> usize {
   let mut open = 0usize;
   for t in &content[start..end] {
-    match conditional_of(t) {
+    match lookup_conditional(t) {
       Some(ConditionalType::If) => open += 1,
       Some(ConditionalType::Fi) => open = open.saturating_sub(1),
       _ => {},
@@ -334,7 +334,7 @@ fn past_closing_fis(content: &[Token], start: usize, end: usize) -> usize {
     }
     if !content
       .get(next)
-      .is_some_and(|t| conditional_of(t) == Some(ConditionalType::Fi))
+      .is_some_and(|t| lookup_conditional(t) == Some(ConditionalType::Fi))
     {
       break;
     }
@@ -566,7 +566,7 @@ impl Field<'_> {
   /// `end` moved past the undefined commands right after it, each one its rehearsal held an Error at (one past a space or
   /// a mark is a name's by [`super::emit`]'s `block_names`, else the flush's net raises it, `reading::HeldUndefined`): the
   /// command prints nothing (TeX's "Undefined control sequence"), so no event covers it and the piece before it would
-  /// stop short of it, its Error — the rehearsal's, held and discarded with its stub — never raised again. Taken into the
+  /// stop short of it, its Error — the rehearsal's, held and discarded — never raised again. Taken into the
   /// piece, its digestion raises it there once, its `<ltx:ERROR>` in the piece, as Perl's whole-block creator raises it
   /// in the personname (Base_Utility.pool.ltxml:691-693, State.pm:547-551). Told by the rehearsal's own record of the
   /// Error (`Error:undefined:`, at the command's position), not by the command's spelling or meaning. The segmentation is

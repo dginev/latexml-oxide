@@ -8,7 +8,6 @@ use latexml_core::definition::PrimitiveBody;
 
 use super::{
   events::{self, Event, EventKind, is_mark_char, opening_ink},
-  group_steps::conditional_of,
   rehearsal,
   separators::{ArgumentReading, read_argument},
   *,
@@ -506,7 +505,11 @@ pub struct RequestedEntries {
 /// `arg` as its conditionals left it when it was read, and how many of its tokens before `at` that took out
 /// (`FieldFrames::branches_taken`); `None` for a list without one, or one no cut of its text takes out.
 pub fn list_branches_taken(arg: &Tokens, at: usize) -> Result<Option<(Tokens, usize)>> {
-  if arg.unlist_ref().iter().all(|t| conditional_of(t).is_none()) {
+  if arg
+    .unlist_ref()
+    .iter()
+    .all(|t| lookup_conditional(t).is_none())
+  {
     return Ok(None);
   }
   Ok(read_argument(arg)?.and_then(|read| read.frames.branches_taken(arg.unlist_ref(), at)))
@@ -519,7 +522,7 @@ const CUT_SWITCHES: &str = "lx_fm_cut_switches";
 pub fn note_cut_switches(list: &Tokens) {
   let mut switches = lookup_tokens(CUT_SWITCHES).map_or_else(Vec::new, Tokens::unlist);
   for t in list.unlist_ref() {
-    if conditional_of(t).is_some()
+    if lookup_conditional(t).is_some()
       && let Some(meant) = t.meaning_name()
     {
       switches.extend([*t, meant]);

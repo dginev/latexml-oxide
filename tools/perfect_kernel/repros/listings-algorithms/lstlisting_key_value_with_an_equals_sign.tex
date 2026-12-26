@@ -1,0 +1,15 @@
+% mechanism: a key's value that holds a bare `=` is braced again when it is handed on, as one with a comma is (keyval.sty `\KV@split` ends the value at it).
+% witness: 2605.09051
+% oracle: pdflatex, 0 `!` (the Warning: a key only `\lst@Key` declares is unknown to us)
+% row: errors 0
+% row: warnings 1
+\documentclass{article}
+\usepackage{listings,xcolor}
+\makeatletter
+\lst@Key{linebackgroundcolor}{}{\def\lst@linebgrdcolor{#1}}
+\makeatother
+\begin{document}
+\begin{lstlisting}[linebackgroundcolor={\ifnum\value{lstnumber}=3\color{red}\else\fi}]
+code
+\end{lstlisting}
+\end{document}

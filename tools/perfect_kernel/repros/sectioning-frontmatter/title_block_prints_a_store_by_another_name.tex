@@ -1,0 +1,31 @@
+% mechanism: a replay that errs is dropped and its title block stays; the block prints two stores by names the class's
+%            `\maketitle` gives them just before it (`\let`, `\providecommand`), so they are not handed on as notes too
+% witness: 2605.17150 (the plain form, `title_block_of_a_dropped_replay_is_printed_once`)
+% oracle:  pdflatex 0 `!`: "Research Paper", "MS-7781" once, over the title
+% engines: rust MAIN1614 = each a second time, as a note
+% row:     errors 0
+% row:     count 1 `Research Paper`
+% row:     count 1 `MS-7781`
+\begin{filecontents*}[overwrite]{copykindcls.cls}
+\ProvidesClass{copykindcls}
+\LoadClass{article}
+\def\articlekind#1{\gdef\@articlekind{\textbf{#1}}}\articlekind{}
+\def\msnumber#1{\gdef\@msnumber{#1}}\msnumber{}
+\def\@firstletter#1#2\relax{\typeout{#1}}
+\let\print@kind\@empty
+\def\@maketitle{\newpage\null
+  {\noindent\print@kind\ \msline\par}{\LARGE\@title\par}\@author\par}
+\def\maketitle{\par
+  \let\print@kind\@articlekind \providecommand\msline{\@msnumber}%
+  \@maketitle
+  \expandafter\@firstletter\@author\relax}
+\end{filecontents*}
+\documentclass{copykindcls}
+\articlekind{Research Paper}\msnumber{MS-7781}
+\title{A Title}
+\author{Ann One}
+\begin{document}
+\maketitle
+\section{S}
+Body.
+\end{document}

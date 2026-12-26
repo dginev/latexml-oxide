@@ -82,3 +82,27 @@ fn a_one_line_node_text_does_not_wrap() {
     "two pictures stand side by side: {stdout}"
   );
 }
+
+/// A label starts at its place in an indented paragraph too, and a rule lies on its foot (hep-ph0003289 Fig. 1).
+#[test]
+fn a_label_takes_no_paragraph_indent() {
+  let measured = super::browser_harness::render_and_measure(
+    "DRAWTEXT",
+    include_str!(
+      "../../../tools/perfect_kernel/repros/graphics-post/a_picture_in_an_indented_paragraph.tex"
+    ),
+    "measure_picture_labels.js",
+  );
+  let Some(stdout) = measured else { return };
+  let page: std::collections::BTreeMap<String, Vec<f64>> =
+    serde_json::from_str(stdout.trim()).expect("parse the measures");
+  assert_eq!(
+    (page["indents"].len(), page["feet"].len()),
+    (2, 1),
+    "{stdout}"
+  );
+  assert!(
+    page.values().flatten().all(|off| off.abs() < 1.0),
+    "a label or rule off its place: {stdout}"
+  );
+}

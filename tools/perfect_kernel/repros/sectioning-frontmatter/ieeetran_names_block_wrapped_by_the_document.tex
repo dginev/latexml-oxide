@@ -1,0 +1,20 @@
+% mechanism: a document's `\IEEEauthorblockN` that calls the class's own, saved by `\let`, is still a names block: each name is an author.
+% witness: 2609.00886, 2609.32321
+% oracle: pdflatex, 0 `!`: "Ann Lee, Bob Kim", "Cy Coe"
+% row: errors 0
+% row: warnings 0
+% row: count 3 `<creator `
+% row: has `<personname>Bob Kim</personname>`
+\documentclass[conference]{IEEEtran}
+\let\oldblock\IEEEauthorblockN
+\newcommand\bigger[1]{\oldblock{#1}}
+\renewcommand\IEEEauthorblockN[1]{\bigger{#1}}
+\begin{document}
+\title{A Title}
+\author{\IEEEauthorblockN{Ann Lee, Bob Kim}
+\IEEEauthorblockA{Univ. of Somewhere\\ Paris, France\\ \{ann, bob\}@some.edu}\and
+\IEEEauthorblockN{Cy Coe}
+\IEEEauthorblockA{Other Institute\\ cy@other.org}}
+\maketitle
+Text.
+\end{document}

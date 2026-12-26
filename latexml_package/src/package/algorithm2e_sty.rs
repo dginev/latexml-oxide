@@ -71,13 +71,7 @@ fn algo_line_indentation() -> Vec<Token> {
 /// 2301.00241, 2412.09565) is content, only the indentation's `\lx@algo@rule` is not.
 fn listingline_has_content(line: &Node) -> bool {
   line.get_child_nodes().iter().any(|c| match c.get_type() {
-    Some(NodeType::ElementNode) => {
-      let name = c.get_name();
-      let indentation = name == "rule"
-        && c.get_attribute("width").as_deref() == Some("1px")
-        && c.get_attribute("height").as_deref() == Some("100%");
-      name != "tags" && !indentation
-    },
+    Some(NodeType::ElementNode) => c.get_name() != "tags" && !is_indentation_bar(c),
     Some(NodeType::TextNode) => !c.get_content().trim().is_empty(),
     _ => false,
   })
@@ -566,11 +560,11 @@ LoadDefinitions!({
   // alone (:2415 undoes the `\refstepcounter`). The split is :2771-2773's
   // `#1(#2)#3@`; a caption with no `(` is all name.
   DefMacro!("\\lx@algocf@proccaption[]{}",
-    r"\@ifnextchar\label{\lx@algocf@proccaption@postlabel{#2}}{\lx@algocf@proccaption@{#2}}");
+    r"\lx@ifnext@label{\lx@algocf@proccaption@postlabel{#2}}{\lx@algocf@proccaption@{#2}}");
   // cleveref's `\label[type]{key}` after a procedure's caption: the optional type is read (`\lx@label@type`), the key
   // is the label — as `\@caption@postlabel` does (the mechanism of 2404.11739; OXIDIZED_DESIGN #552). Guard
   // `perfect_kernel_batch65m::cleveref_label_type_after_caption`.
-  DefMacro!("\\lx@algocf@proccaption@postlabel{} SkipMatch:\\label [] Semiverbatim", sub[(caption, ty, key)] {
+  DefMacro!("\\lx@algocf@proccaption@postlabel{} Token [] Semiverbatim", sub[(caption, _label, ty, key)] {
     let mut tokens = vec![T_CS!("\\lx@algocf@proccaption@"), T_BEGIN!()];
     tokens.extend(caption.unlist());
     tokens.extend(engine::latex_constructs::typed_label(T_CS!("\\label"), ty, key));
@@ -1036,7 +1030,7 @@ LoadDefinitions!({
   // line's step for a label after the line's group, `\While{c}{\label{x} …}`; 1602.05866)
   DefMacro!("\\algocf@printnl{}", "\\lx@refstep@global\\algocf@printnl@i{\\NlSty{#1}}");
   // The line is the object `\nl`'s step numbers (`\refstepcounter{AlgoLine}\gdef\@currentlabel{\theAlgoLine}`,
-  // algorithm2e.sty:1662-1667): it is recorded as the step's (`Document::note_raw_refstep_object`), so that a `\label`
+  // algorithm2e.sty:1662-1667): it is recorded as the step's (`Document::adopt_step`), so that a `\label`
   // after the number — in the line, or after its `\;` and at the start of a block until the next number — names the
   // line and gives it the step's reference forms (`Document::take_raw_refstep_number`), as `\ref` prints
   // `\theAlgoLine` in pdflatex. Perl's line has no refnum, and the label named the algorithm (2406.05437's `step1`: PDF
@@ -1068,7 +1062,7 @@ LoadDefinitions!({
       line.add_child(child)?;
     }
     if let Some(Stored::Int(serial)) = props.get("raw_refstep_serial") {
-      document.note_raw_refstep_object(*serial, &line);
+      document.adopt_step(*serial, StepKind::Raw, &line);
     }
     if let Some(sn) = savenode { document.set_node(&sn); }
   },

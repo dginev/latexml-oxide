@@ -1,0 +1,19 @@
+% witness: math0111100 (`\widehat{\,\rho(a,b)f\,}`), 1509.04859, 2410.16226, hep-th0605053 (`\underbrace{\, h^{-1}\, V\,…}`)
+% oracle:  pdflatex 0 errors; `$\overline{\,a\,}$` 8.62pt, without the space 5.29pt; `$\underbrace{\,a+b\,}_{c}$` 25.13 and
+%          21.80: TeX boxes the nucleus of an accent or a bar (tex.web §§734, 735, 738), its space is under the mark, the one
+%          beside the mark outside it
+% engines: rust=0 perl=0, both without the space (MAIN1607)
+% expect:  0 errors; the `<mspace>` in the first child of the `<mover accent="true">`, or beside the `<mover>`
+% status:  GREEN (EDGESPACE)
+% preload: ar5iv.sty
+\documentclass{article}
+\usepackage{amsmath}
+\begin{document}
+A $\overline{\,a\,}$ and $\,\overline{a}\,$.
+
+B $\underbrace{\,a+b\,}_{c}$.
+
+C $\hat{\bar{\,a}}$.
+
+D $x\,\overline{\,b\,}\,y$.
+\end{document}

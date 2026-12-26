@@ -154,7 +154,7 @@ fn an_institute_list_split_by_spelling_today() {
       aa_email.clone(),
       vec![
         s(aa_a, "Univ A, Town</contact>"),
-        r#"<contact name="e-mail: " role="email">ann@a.edu</contact>"#.to_string(),
+        "<contact name=\"e-mail:\u{a0}\" role=\"email\">ann@a.edu</contact>".to_string(),
         s(aa_a, "Univ B, City</contact>"),
       ],
     ),

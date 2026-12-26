@@ -214,6 +214,25 @@ fn provide_url_command() -> Result<()> {
   })
 }
 
+/// The keys of the list: the `.aux`'s, in its order, then what only the XML knows (another document of the site cites it).
+fn citations(list: &BibListRequest, mut cites: Vec<String>) -> Vec<String> {
+  let known: std::collections::HashSet<String> =
+    cites.iter().map(|key| key.to_lowercase()).collect();
+  let others = list.cited.iter();
+  cites.extend(
+    others
+      .filter(|key| !known.contains(&key.to_lowercase()))
+      .cloned(),
+  );
+  cites
+}
+
+/// What biblatex asks biber for. A refsection's citations are the XML's, whose list of a `.bib` is the document's.
+fn biber_request(list: &BibListRequest) -> Option<latexml_engine::biber::Request> {
+  let cites = latexml_engine::aux_record::citations(&list.lists);
+  latexml_contrib::biblatex_control::request(citations(list, cites))
+}
+
 /// The list the document's BibTeX style makes of the `.bib`s, and the TeX of its heads. `None`, with one Warning, when
 /// there is no style to run or it passes a limit; without one where BibTeX makes no such list: biblatex's entries, and
 /// amsrefs', whose styles write `\bib`s.
@@ -279,17 +298,7 @@ fn style_listing(list: &BibListRequest, sources: &[RawBibSource]) -> Option<(Str
       RawBibSource::Path(path) => std::fs::read(path).ok(),
     })
     .collect();
-  // The `.aux`'s order, then what only the XML knows (another document of the site cites it).
-  let mut cites = aux_record::citations(&list.lists);
-  let known: std::collections::HashSet<String> =
-    cites.iter().map(|key| key.to_lowercase()).collect();
-  cites.extend(
-    list
-      .cited
-      .iter()
-      .filter(|key| !known.contains(&key.to_lowercase()))
-      .cloned(),
-  );
+  let cites = citations(list, aux_record::citations(&list.lists));
   let made = bst::listing(&style, &data, &cites, &mut budget);
   budget.keep();
   match made {
@@ -457,6 +466,8 @@ fn convert(request: &BibConversionRequest) -> Option<BibConversion> {
     });
     if let Some(listing) = &listing {
       latexml_engine::pre_bibtex::set_listed_keys(listing.keys.clone());
+    } else if let Some(biber) = request.list.as_ref().and_then(biber_request) {
+      latexml_engine::pre_bibtex::list_as_biber(biber);
     } else {
       latexml_engine::pre_bibtex::set_wanted_keys(request.wanted_keys.clone());
     }
@@ -471,6 +482,13 @@ fn convert(request: &BibConversionRequest) -> Option<BibConversion> {
       ..DigestionOptions::default()
     });
     drop(_bib_guard);
+    let listing = listing.or_else(|| {
+      latexml_engine::pre_bibtex::take_biber_list().map(|keys| BibListing {
+        keys,
+        silent: Vec::new(),
+        heads: None,
+      })
+    });
     let digested = digested?;
     let document = core.convert_document(digested)?;
     Ok(BibConversion {

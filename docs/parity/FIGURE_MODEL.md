@@ -1,7 +1,7 @@
 # The figure model: floats, panels and their sizes, from the printed page to a responsive page
 
-Status: design ruled 2026-11-30 (D-39 v2, D-40, D-44, D-45, D-46, D-47); batches 2a LINE-REL, 2b LINE-PAGE, 3a
-FRACTION-REL and SOLEFIG (the first part of 5) are implemented (OXIDIZED_DESIGN_DIVERGENCES #1190), the rest not yet. Section 7 is the worklist. Evidence: a 40-figure validation corpus (kept outside the repository) and 15 synthetic stress cases,
+Status: design ruled 2026-11-30 (D-39 v2, D-40, D-44, D-45, D-46, D-47); section 7 is the worklist: batches
+2a to 5 but 3c have landed (OXIDIZED_DESIGN_DIVERGENCES #1190, #1562), so LaTeXML.css draws a float from the numbers it states. Evidence: a 40-figure validation corpus (kept outside the repository) and 15 synthetic stress cases,
 rendered in a pinned Chrome 158 at 375 / 800 / 1400 px under ar5iv.css and LaTeXML.css, measured against the PDF.
 Labels: **V** verified (read in source or measured), **I** inferred, **A** assumed (with its check).
 M = `latexml_engine/src/latex_constructs/mod.rs`.
@@ -57,7 +57,7 @@ Predictions:
 | 8 | Sized = graphics, boxes holding graphics, TikZ/pgf/picture. Floats of text or tabulars alone stay on today's rules until a table corpus exists | D-45.4, narrowed by D-46 A |
 | 9 | Inside a sized float a text-only box of declared width (words or a tabular) beside a graphic gets its own fraction | D-47.1 |
 | 10 | A `\resizebox` of a tabular keeps today's transform | D-45.4 |
-| 11 | A graphic in running text (caption, paragraph with words, table cell) or sized in em/ex is inline. Its size is emitted in em of its own font (TeX's box / the local font size) as `width`, with `height:auto` and `aspect-ratio`. It has no fraction and does not make its float sized | D-39 v2, D-45.3 |
+| 11 | A graphic in running text (caption, table cell, words on its line of the paragraph: it ends at a `\\` and at an image as wide as it) or sized in em/ex is inline. Its size is emitted in em of its own font (TeX's box / the local font size) as `width`, with `height:auto` and `aspect-ratio`. It has no fraction and does not make its float sized | D-39 v2, D-45.3 |
 | 12 | Natural size of a graphic = TeX's file box: the stated density, else `\pdfimageresolution` = 72 dpi | D-45.1 |
 | 13 | One px/in basis, 96: hints = pt x 96 / 72.27; an explicit document DPI PI is honoured | D-46 |
 | 14 | `panelline` / `panelwidth` only when exact (a declared page, or a wholly relative chain); else nothing, counted; `panelwidth` through the relative chain: batch 3a (OXIDIZED_DESIGN_DIVERGENCES #1190) | D-46 B |
@@ -151,7 +151,7 @@ Schema: `panelspan` leaves `Panel.attributes` (rnc:183-190) and `panelrows` leav
 undeclared page, rule 15), or (batch 2b, landed) the page is TeX's (`page_is_tex`: a declared or standard class page
 whose registers are pdflatex's, no page package or uncomputed geometry key, no page package's page recomputed from a
 paper no binding stated, no class without a TL oracle, no class another class's binding loads or the paper ships its own
-copy of, no spaced class option, no `{landscape}`, no preamble Error, `\lx@page@unknown` never cleared), where a
+copy of, but where its binding takes the copy's page (`take_page_of_copy`: seven classes; without a copy such a class, aa apart, states the page the usual copies give), no `{landscape}`, no preamble Error, `\lx@page@unknown` never cleared), where a
 starred float states its line, and an absolute width, a natural size and an `{adjustwidth}` line too where the class's
 em is the engine's and TeX's body size at `\begin{document}` and every box is TeX's size (OXIDIZED_DESIGN_DIVERGENCES
 #1190; the gate: the kit's `page_matrix.sh`, each class x option row equal to pdflatex within 0.001 or withheld). Otherwise nothing is emitted, the float keeps today's rules, and the document counts it in its log: the code's
@@ -209,9 +209,9 @@ graphic is hinted at half the column (**I**: the binding sets `\hsize` only, rot
 | numeric `@panelcolumn` | `--ltx-panel-column:n` | new, after :677 |
 | numeric `@panelwidth` on any element | `--ltx-panel-width:n` in its own style | landed (SOLEFIG), `base-styling`, before `@panelfill` |
 | a box's `@width` / `@height` / `@depth`, a wrap float's `@width` | `--ltx-box-width` / `-height` / `-depth`, also when the element has `@panelwidth` | :606-631 (unchanged) |
-| a box with `@panelcols`, not framed, not in running text | its rows as a float's; a panel that is a box of a declared width in no cell; an image `min-width` 0.8 of its size there; the box `width:100%` where it is 0.8 of the line or more; a sub-float in it the margin its fill leaves | `box_content`, `build_subfigure`, common.xsl `base-styling`; both exceptions go with batch 5 |
+| a box with `@panelcols`, not framed, not in running text | its rows as a float's; a panel that is a box of a declared width in no cell; an image `min-width` 0.8 of its size there; the box `width:100%` where it is 0.8 of the line or more; a sub-float in it the margin its fill leaves | `box_content`, `build_subfigure`, common.xsl `base-styling`; these sizes serve floats without a line, `F`'s rules override them |
 | a panel | `div.ltx_flex_cell.ltx_flex_size_N` with the panel's `--ltx-panel-width` | LaTeXML-para-xhtml.xsl:322-329 (unchanged); delete the `--ltx-panel-span` half :330-332 |
-| a row of panels of one image each (a sub-figure's or minipage's with at most its caption), the widest 1.2 times the narrowest or more, one of them without `@panelwidth` | `--ltx-panel-weight:n` on each of its cells: the image's `imagewidth`, a scaled or turned box's own width, in px; for `flex: var(--ltx-panel-weight) 1 0`. No rule of LaTeXML.css reads it (2010.00654 Figs. 16-19) | LaTeXML-para-xhtml.xsl `panel_weights`, `f:image-width` (landed, BOXEDIMG) |
+| a row of panels of one image each (a sub-figure's or minipage's with at most its caption), the widest 1.2 times the narrowest or more, one of them without `@panelwidth` | `--ltx-panel-weight:n` on each of its cells: the image's `imagewidth`, a scaled or turned box's own width, in px; for `flex: var(--ltx-panel-weight) 1 0`; and on the cell of an image alone in its row, without `@panelwidth`, narrower than 320px (2208.14345). No rule of LaTeXML.css reads it (2010.00654 Figs. 16-19) | LaTeXML-para-xhtml.xsl `panel_weights`, `f:image-width` (landed, BOXEDIMG) |
 | `@panelrows` | nothing | delete common.xsl:669-671 |
 | a graphic, a picture | px `width=` / `height=`; `style` = `aspect-ratio:W/H;--ltx-panel-width:n` | LaTeXML-misc-xhtml.xsl:142-247, LaTeXML-picture-xhtml.xsl:62-69 |
 | classes `ltx_sideways`, `ltx_landscape` | passed through; no template | none |
@@ -226,84 +226,39 @@ the outermost float that carries a line. `FL` = `:is(.ltx_figure,.ltx_table,.ltx
 
 ### 5.1 The rule set
 
-Appended to LaTeXML.css; the same block inside `@layer components` in ar5iv.css. The eight `!important` are part of
-the contract: the `--ltx-box-width` override must beat the element's own inline value, and `width` / `height` of a
+At the end of LaTeXML.css; the same block inside `@layer components` in ar5iv.css. The `!important`s are part of the
+contract: the `--ltx-box-width` override must beat the element's own inline value, and `width` / `height` of a
 sized thing must beat the box-width rules' own `!important` (LaTeXML.css:824-839) and ar5iv's cell and wrap rules.
 
-```css
-@supports (width:1cqi) {
-/* 0. the document is the column */
-.ltx_document{container-type:inline-size}
-/* 1. the float: the outer query container; its line is at most Z x its print line */
-F{
-  --ltx-print-line:calc(var(--ltx-panel-line,1)*var(--ltx-panel-column,34.5)*var(--ltx-em,1rem));
-  --ltx-line-max:calc(var(--ltx-zoom,1.5)*var(--ltx-print-line));--ltx-line:min(100%,var(--ltx-line-max));
-  container-type:inline-size;box-sizing:border-box;contain-intrinsic-inline-size:min(var(--ltx-print-line),calc(var(--ltx-panel-line,1)*100cqi))}
-F:not(WRAP){width:100%;margin-inline:0} F:is(span){display:block}
-F>*{--ltx-panel-unit:min(100cqi,var(--ltx-line-max))}
-F FL{container-type:normal;contain-intrinsic-inline-size:none;margin:0}
-/* a float set directly in a c, l or r cell is no container: its unit is its line on the screen, its content shrinks with the cell */
-:is(.ltx_td,.ltx_th)>F{container-type:normal;contain-intrinsic-inline-size:none;width:auto}
-:is(.ltx_td,.ltx_th)>F>*{--ltx-panel-unit:min(calc(var(--ltx-panel-line,1)*100cqi),var(--ltx-line-max))}
-:is(.ltx_td,.ltx_th)>F .ltx_flex_figure{container-type:normal;flex-wrap:nowrap;width:auto}
-:is(.ltx_td,.ltx_th)>F .ltx_flex_figure>*{--ltx-panel-unit:inherit}
-/* 2. a wrap float is the fraction panelline of the column; on a narrow screen it stops floating (ar5iv: 52rem) */
-F:is(WRAP){max-width:100%;
-  --ltx-box-width:calc(var(--ltx-panel-line,1)*min(100%,var(--ltx-zoom,1.5)*var(--ltx-panel-column,34.5)*var(--ltx-em,1rem)))!important;
-  width:var(--ltx-box-width)!important}
-F.ltx_align_floatright{margin:0 0 .5em 1em} F.ltx_align_floatleft{margin:0 1em .5em 0}
-@media screen and (width <= 40rem){F:is(WRAP){float:none;--ltx-box-width:var(--ltx-line)!important;margin-inline:auto}}
-/* 3. every sized thing: f x the unit of its line box, never wider than its box; the width goes through --ltx-box-width */
-F [pw]:not(.ltx_flex_cell){--ltx-box-width:calc(var(--ltx-panel-width)*var(--ltx-panel-unit))!important;
-  width:var(--ltx-box-width)!important;max-width:100%;min-width:0;box-sizing:border-box}
-F [pw][style*="--ltx-box-height:"]{height:auto!important;vertical-align:baseline!important}
-F :is(.ltx_graphics,.ltx_picture)[pw]{height:auto!important;max-height:none;min-height:0;
-  display:inline-block;vertical-align:bottom;margin:0}
-F :is(.ltx_graphics,.ltx_picture).ltx_centering[pw]{display:block;margin-inline:auto} F FL[pw]{display:inline-block}
-/* a missing image keeps the requested box's shape when the source states one, else the theme's */
-F .ltx_missing_image[pw]:not([style*="aspect-ratio"]){aspect-ratio:var(--ltx-missing-aspect,4/3)}
-F .ltx_missing_image[pw]{outline:1px dashed currentColor;outline-offset:-1px;overflow:hidden}
-/* 4. a row is a line box; it reads its owner's fill and columns once, and its cells hide them from what they hold */
-F .ltx_flex_figure{container-type:inline-size;display:flex;justify-content:center;box-sizing:border-box;gap:0;width:100%;
-  max-width:100%;margin-inline:auto;padding-inline:0;
-  --ltx-row-fill:var(--ltx-panel-fill,1);--ltx-row-cols:var(--ltx-panel-cols,1)}
-F:not(WRAP) .ltx_flex_figure{flex-flow:row wrap} F>.ltx_flex_figure{width:var(--ltx-panel-unit)}
-F .ltx_flex_figure>*{--ltx-panel-fill:initial;--ltx-panel-cols:initial;
-  --ltx-panel-unit:min(100cqi,calc((100cqi - var(--ltx-row-cols)*GAP - 1px)/var(--ltx-row-fill)))}
-F .ltx_flex_figure>.ltx_flex_cell{flex:0 1 auto;box-sizing:border-box;margin:0;
-  padding:.1rem calc(GAP/2);min-width:0;max-width:100%}
-F .ltx_flex_figure>.ltx_flex_cell[pw]{width:calc(var(--ltx-panel-width)*var(--ltx-panel-unit) + GAP)}
-F .ltx_flex_cell .ltx_caption{overflow-wrap:break-word}
-/* 5. a gallery. Without round() and the trigonometric functions each panel has its own floor and the row wraps item by item */
-F.ltx_panels_gallery>.ltx_flex_figure>.ltx_flex_cell[pw]{
-  min-width:min(var(--ltx-panel-min,6rem),calc(var(--ltx-panel-width)*var(--ltx-print-line)))}
-/* with them it wraps into balanced lines (section 5.4) */
-@supports (width:calc(1px*round(down,tan(atan2(1px,1rem)),1))) {
-F.ltx_panels_gallery>.ltx_flex_figure>.ltx_flex_cell[pw]{min-width:0;
-  --ltx-g-slot:calc(min(var(--ltx-panel-min,6rem),var(--ltx-print-line)*var(--ltx-row-fill)/var(--ltx-row-cols)) + GAP);
-  --ltx-g-fit:clamp(1,round(down,tan(atan2(100cqi + .5px,var(--ltx-g-slot))),1),var(--ltx-row-cols));
-  --ltx-g-rows:round(up,var(--ltx-row-cols)/var(--ltx-g-fit),1);--ltx-g-n:round(up,var(--ltx-row-cols)/var(--ltx-g-rows),1);
-  --ltx-g-wrapped:min(1,var(--ltx-row-cols) - var(--ltx-g-n));
-  --ltx-panel-unit:min(calc(100cqi*(1 + 1000*var(--ltx-g-wrapped))),var(--ltx-line-max),
-    calc((100cqi - var(--ltx-g-n)*GAP - 1px)*var(--ltx-row-cols)/(var(--ltx-row-fill)*var(--ltx-g-n))));
-  width:clamp(calc((100cqi/(var(--ltx-g-n) + 1) + 1px)*var(--ltx-g-wrapped)),
-    calc(var(--ltx-panel-width)*var(--ltx-panel-unit) + GAP),
-    calc((100cqi - 1px)/var(--ltx-g-n)*(1 + 1000*(1 - var(--ltx-g-wrapped)))))}
-}
-/* 6. a matrix shrinks to its floor, then scrolls inside its own float; its caption stays in view */
-F:is(.ltx_panels_matrix,:has(>.ltx_tabular)){overflow-x:auto;overflow-y:hidden}
-F:is(.ltx_panels_matrix,:has(>.ltx_tabular))>.ltx_caption{position:sticky;left:0}
-F>.ltx_tabular{margin-inline:auto} F.ltx_panels_matrix .ltx_tabular :is(.ltx_td,.ltx_th){white-space:normal}
-F.ltx_panels_matrix .ltx_tabular :is(.ltx_graphics,.ltx_picture)[pw]{
-  min-width:min(var(--ltx-matrix-min,4rem),calc(var(--ltx-panel-width)*var(--ltx-print-line)))}
-F.ltx_panels_matrix>.ltx_flex_figure{min-width:min(calc(var(--ltx-row-cols)*(var(--ltx-matrix-min,4rem) + GAP)),
-  calc(var(--ltx-row-fill)*var(--ltx-print-line) + var(--ltx-row-cols)*GAP))}
-/* on paper nothing scrolls */
-@media print{F:is(.ltx_panels_matrix,:has(>.ltx_tabular)){overflow-x:visible;overflow-y:visible}}
-}
-```
+The rules are the last block of `latexml_post/resources/CSS/LaTeXML.css` ("a float that states its line is drawn from
+the numbers it states"), numbered as here: 0 the document is the column (ar5iv.css alone); 1 the float is the outer query container and its
+line at most Z x its print line; 2 a wrap float; 3 every sized thing but a formula's, whose size is the formula's
+(2504.10710 S3.F4); 4 a row is a line box; 5 a gallery (5.4), a row without a fill, what does not shrink; 6 the scroller (5.5). What they do beyond the first form, each measured
+on 17 papers in Chrome and Firefox (batch FIGSWITCH):
 
-Also in LaTeXML.css: delete :221-238 (R1); everything else there stays. The tested rule set also carried batch
+- An image or drawing without a share keeps its own size, never wider than its place (rule 3, `width:revert-layer`): the
+  first form left it to ar5iv.css, which blew a 48px licence badge up to the column (2208.14345). Under ar5iv.css a small
+  image alone in its row, its float without a line, is `--ltx-panel-weight / 320` of the line (section 4).
+- A float that is itself a minipage is its whole line, not the minipage's part of it (rule 1; 1406.3206 S2.F2).
+- Rule 3 leaves `.ltx_transformed_outer` alone in LaTeXML.css: a transform that did not fold keeps its box (D4FRAC-CSS).
+- What does not shrink, a `tabular` or, in ar5iv.css, a kept transform, scrolls: in its own panel, so its row stays one row
+  (rule 5; 2110.02178 S4.F7, 2501.11086 S5.F3), or, in no panel, in its float (rule 6; 2604.24645 A7.fig1). At 40rem or less
+  such a panel has a line of its own (1709.05725 S5.F23, 1705.07115 S1.F2). Under LaTeXML.css, which draws the transform,
+  content may stand above its float, and a scroller would cut it (1705.07115 S1.F2, 47px), so one with a transform does not scroll.
+- Rows are `justify-content:safe center`: a row wider than its float starts at its left, where a scroller reaches it.
+- A row whose owner states no fill (a panel without a width; a page converted before `panelfill`) shares its line out by the
+  panels' shares above 40rem: none is wider than its share, none has a line of its own (rule 5; 1603.06777 S3.F4).
+- At 40rem or less a panel with a formula is no narrower than the formula, and the row wraps (rule 5; 1805.05344 S6.F13).
+- In a float that can scroll a note's hover preview is `position:fixed` at the foot of the window (of its box inside a kept
+  transform, FIGPREVIEWEDGE), and the scroller keeps its place (rule 6); clicked, a note is a popover, which nothing clips.
+- The row of a panel that states no width is no container, which would have none: its line is the outer row's (rule 4;
+  repro `subcaptionboxes_of_an_image_and_words_state_no_width`).
+- An owner narrower than the line it states, a scaled box or a sub-float as wide as its body, has its row's unit from
+  `--ltx-row-part`, its width over that line (rule 4; 1706.05394 S3.F7).
+- `min-width` and `margin` of rules 1, 3 and 5 are `!important` too: they beat the inline fallbacks of the XSLT's box rows
+  (section 4), which stay for floats without a line.
+
+Of LaTeXML.css's older rules only R1 and SOLEFIG's went. The tested rule set also carried batch
 ALIGN's three rules (a cell takes `align-self` from its panel's `ltx_align_top/middle/bottom`).
 
 ### 5.2 Hardening rules (D-44)
@@ -311,7 +266,7 @@ ALIGN's three rules (a cell takes `align-self` from its panel's `ltx_align_top/m
 | Rule | In the contract | Measured |
 |---|---|---|
 | `@supports (width:1cqi)` with the pt fallback | the whole block is inside it; the fallbacks are data under the sheet's existing rules. The model overrides the value of `--ltx-box-width`, not the rule that applies it | test false: box-identical to today. Box widths left to the sheet's own rule: 48 of 48 cells unchanged |
-| the c/l/r cell rule | rule 1, last four lines | two floats with `panelline` 1 directly in cells: page overflow 0 at 375 and 800 px, both sheets |
+| the c/l/r cell rule | none: LaTeX refuses a float directly in such a cell, and no paper of 157 has one | - |
 | the nested-unsized-float selector | `F` is the outermost float *that carries a line* | span floats in table cells and wrap floats pass |
 | `panelfill` + `panelcols` on every row owner | a data rule; the row reads them once and its cells reset them, so a nested row cannot inherit an outer row's | 2208.01735 passes. **I**: an owner that omits them gets (1, 1), and a full row then wraps visibly |
 | `@media screen` on the wrap breakpoint | rule 2 | 2607.15374 keeps floating in print at 664 and 480 px (Chrome 158, Firefox 161) |
@@ -328,8 +283,8 @@ ALIGN's three rules (a cell takes `align-self` from its panel's `ltx_align_top/m
   layer, un-layered `!important` to any layered one.
 - **A defect fixed in the same pull request** (**V**, both browsers): the three shape rules at ar5iv.css:2147-2167
   set `width:auto` (`.ltx_img_landscape` also `height:auto`) and match `figure > figcaption > img`, so a caption
-  icon hinted at 19 x 14 px renders 400 x 295 px. Fix: exclude `.ltx_caption` (and `.ltx_personname`,
-  `.ltx_author_notes`) parents from those three selectors.
+  icon hinted at 19 x 14 px renders 400 x 295 px. Fix: exclude `.ltx_caption` parents from those three selectors, and a rule
+  for `.ltx_authors`, where an author's icon stands in a note beside the name.
 
 ### 5.4 The gallery: how CSS balances
 
@@ -353,31 +308,29 @@ end in a single panel (7 -> 3+3+1 below 375 px). Unequal TeX rows orphan the sho
 a row with batch ROWS.
 
 Browsers: `tan()`/`atan2()` since Chrome 111, Firefox 108, Safari 15.4; `round()` since Chrome 125, Firefox 118.
-Outside their `@supports` each panel has a `min-width` floor and the row wraps item by item (**V** with the test
-forced false, at 375 px: 4 -> 3+1, 7 -> 4+3, page overflow 0). **Not rendered**: Safari.
+Outside their `@supports` a gallery stays one row, its panels at their shares. **Not rendered**: Safari.
 
 ### 5.5 The matrix: shrink, then scroll in its own float
 
 A tabular of graphics shrinks because a replaced element with `max-width:100%` adds nothing to its cell's minimum
-(CSS Sizing 3, 5.2.1). Bare graphics beside an unbreakable label column would shrink to nothing, so a matrix
-graphic has a floor, `min(4rem, its print width)`, and a matrix set as flex rows has the matching `min-width` on
-its row. Below that the float scrolls, not the page, and its caption is `position:sticky`. The scroller is the
+(CSS Sizing 3, 5.2.1). A matrix set as flex rows has a floor of `min(4rem, its print width)` a graphic on its row
+(repro `figures_keep_their_rows_and_formulas`). Below that the float scrolls, not the page. The scroller is the
 float, not the `table` (which keeps its display type): the declarations ar5iv already uses on table floats
 (ar5iv.css:2746-2748). The 4rem floor is a theme default, kept apart from the gallery's 6rem.
 
 Measured at 375 px: a tabular matrix with labels and header words scrolls 97 / 108 px inside its float (ar5iv /
 LaTeXML; 168 / 179 px in Firefox, whose header words are wider), page overflow 0, fractions exact; 2 x 6 graphics
-as flex rows scroll 79 / 90 px. The corpus's four matrices fit without scrolling. The caption stays pinned.
+as flex rows scroll 79 / 90 px. The corpus's four matrices fit without scrolling.
 
 Print: a scroller clips on paper (measured without the print rule: a matrix cut by 11 px at a 480 px print width
-under LaTeXML.css, 0 at 664 px). The contract therefore ends with a `@media print` rule that makes the overflow
-visible: content that spills is better than content that is cut. **Not rendered in print**; a gate of batch CSS.
+under LaTeXML.css, 0 at 664 px). The scrollers are therefore `@media screen` rules: content that spills is better than content that is cut. Rendered as print at 664 and 480 px (six papers, Chrome,
+FIGSWITCH): no float is cut that was not before, wrap floats float, no page is wider.
 
 ## 6. Retirement list
 
 | # | Item | Status | Replacement / reason | Batch |
 |---|---|---|---|---|
-| R1 | `.ltx_subgraphics/_subfigure/_subfloat/_subtable` (LaTeXML.css:221-238) | retire | no writer exists | CSS |
+| R1 | `.ltx_subgraphics/_subfigure/_subfloat/_subtable` of LaTeXML.css | retired | no writer exists | 5 CSS, landed |
 | R2 | dead compound selectors in ar5iv.css (within 2324-2377) | retire | no HTML matches | CSS |
 | R3 | ar5iv cell-image `width:100%`, min-width floors, `flex:1 1 0px`, cell-children `width:100%` | keep; the model wins inside `F` | unsized floats and non-cq readers need them | - |
 | R4 | ar5iv's transform switch (3140-3200) and LaTeXML.css:467-477 | keep | resized tabulars, `\rotatebox`, unsized floats | - |
@@ -405,14 +358,14 @@ removed. Batches 2 to 4 only add to the HTML except where a row says "measured".
 | 0 CORPUS (outside the repository) | the stress cases and the measure of this document (scroll inside a box, visible overflow, line shapes) join the validation corpus; a table slice (subtables, boxed and resized tabulars, a `wraptable`, an algorithm, a `sidewaystable`, a `landscape` longtable); a picture slice; an inline-icon slice; an "untouched" check (every unsized float box-identical under today's CSS and the model) | none | baseline recorded; the untouched check green on the table slice |
 | 1 UNITS | section 3.4: TeX's natural size; 96 px/in in every hint writer; the OXIDIZED_DESIGN_DIVERGENCES entries for 72 dpi and for 96 px/in | measured: every px hint moves by -4 %; a densityless natural-size raster's box grows x 1.39 | aspect error <= 2 % in every cell; no new overflow; a 1 in graphic, a 72 pt box and a 96 px picture measure the same; the candidate pick cross-checked with pdflatex; both divergence entries present |
 | 2a LINE-REL | `panelline` through the wholly relative chain only (exact, with the count), wrap floats' `panelline` beside their `%` where their own width is relative; R9 (the guard move first), R10; schema; XSLT (OXIDIZED_DESIGN_DIVERGENCES #1190) | byte-identical stripped | the model's table with line injection off is unchanged; no text- or tabular-only float gains a line, other than a width-declared wrap float (rule 20); a lone inner float's grid is still annotated once; a starred float, a float whose line a list moved and an absolute width state nothing and are counted |
-| 2b LINE-PAGE (landed, D4LINEPAGE2) | on TeX's page (`page_is_tex`) the line of a starred float, an absolute width, a natural size and an `{adjustwidth}` line, and `panelcolumn`; every other page states nothing, counted (multicols, page packages, uncomputed geometry keys, savetrees' tight margins, classes with no TL pdflatex oracle, a derived class binding's inherited page, acmart before `\maketitle`, a spaced class option, `{landscape}`, a geometry recomputed from a paper no binding stated); `panelcolumn` in the schema and XSLT. COLKNOWN: `panelcolumn` too for REVTeX, elsarticle, mnras, emulateapj, llncs, acmart's two-column formats, the 12pt classes and a one-column geometry or fullpage page; an absolute width there still states nothing, its line and `panelwidth` need the real page in the registers. Left: `\textheight` in the declared page and R6 (rows fragment 2026-12-20-d4linepage2) | byte-identical stripped | `kit/page_matrix.sh` (the class x option pdflatex matrix, every row exact or withheld) |
+| 2b LINE-PAGE (landed, D4LINEPAGE2) | on TeX's page (`page_is_tex`) the line of a starred float, an absolute width, a natural size and an `{adjustwidth}` line, and `panelcolumn`; every other page states nothing, counted (multicols, page packages, uncomputed geometry keys, savetrees' tight margins, classes with no TL pdflatex oracle, a derived class binding's inherited page, acmart before `\maketitle`, `{landscape}`, a geometry recomputed from a paper no binding stated); `panelcolumn` in the schema and XSLT. COLKNOWN: `panelcolumn` too for REVTeX, elsarticle, mnras, emulateapj, llncs, acmart's two-column formats, the 12pt classes and a one-column geometry or fullpage page; an absolute width there still states nothing, its line and `panelwidth` need the real page in the registers. PAGECOPIES: a page the paper's own copy of aa, aastex 5, ieeeconf, iopart, mn2e, svjour or svjour3 sets; without a copy these classes, but aa, state the value the usual copies give (iopart 37.2, svjour3 36.526, mn2e 26.667, ieeeconf 24.572, svjour under `epj` 25.031, AASTeX 5 39.146). Left: `\textheight` in the declared page and R6 (rows fragment 2026-12-20-d4linepage2) | byte-identical stripped | `kit/page_matrix.sh` (the class x option pdflatex matrix, every row exact or withheld) |
 | 3a FRACTION-REL | `panelwidth` on every sized thing of 3.3 in a float whose `panelline` 2a writes, the fraction of its line box (rule 2: the nearest sub-float owning a flex row — never a `tabular` of panels — else the float), a float of one sized thing included; a sized float without a line, a picture and a transformed box of graphics or pictures with all it holds state nothing, counted (one `Info:figure:panelwidth` line), a minipage or `\parbox` holding only a transform its declared width; a graphic beside words states nothing and is not counted, nor does it size its float (rule 11); a float of text or tabulars alone keeps today's rules; #885's inexact `panelwidth` and its `panelfill` retired; a data `tabular` no longer withholds its float's line, `\psfig` declares its size keys, `\special{psfile=…}` withholds, `\epsfbox` is measured since GFXSIZER (OXIDIZED_DESIGN_DIVERGENCES #1190) | byte-identical stripped; no `ltx_panels_*` class or `panelcols` moves, except a row of `\psfig` panels on a declared page, now set at the real column as `\includegraphics`'s | the probe rows of OXIDIZED_DESIGN_DIVERGENCES #1190, each exact against pdflatex or nothing |
-| SOLEFIG (landed; the first part of 5) | `--ltx-panel-width` on every element that states `panelwidth`; in LaTeXML.css an image set directly in an outermost, not wrapped float with `panelline` and `panelcolumn` and no `--ltx-box-width` of its own, on screens wider than 40rem (paper keeps its sizes), is `f x min(float, 1.5 x print line)` wide, in `:where` so a reader's own `!important` width wins. Batch 5 replaces the CSS block | byte-identical stripped; visual for those images | the repro `an_image_set_directly_in_a_float_states_its_width`; at 390 px nothing moves |
+| SOLEFIG (landed; the first part of 5) | `--ltx-panel-width` on every element that states `panelwidth`; in LaTeXML.css an image set directly in an outermost, not wrapped float with `panelline` and `panelcolumn` and no `--ltx-box-width` of its own, on screens wider than 40rem (paper keeps its sizes), is `f x min(float, 1.5 x print line)` wide, in `:where` so a reader's own `!important` width wins. Batch 5 replaced the CSS block | byte-identical stripped; visual for those images | the repro `an_image_set_directly_in_a_float_states_its_width`; at 390 px nothing moves |
 | 3b FRACTION-FOLD (landed) | pictures with a `viewBox` (and their `panelwidth`), the fold with folded px hints (R11); PXDIMEN is a row of its own | byte-identical stripped, except measured: folded boxes lose their transform | the table with graphic and box injection off is unchanged; under today's CSS the folded figures (2602.19755, 2606.20056) are no worse than today in any cell |
 | 3c FRACTION-INLINE | the inline test and its em writer (rule 11: the test that withholds `panelwidth` writes the em size, from the box UNITS settled), R7; a graphic the arrangement split from the words of its paragraph (it is a panel of its own today) | measured: natural-size display graphics in sized floats lose their em style, sized inline graphics gain one | a `height=1em` caption icon is 1em tall under both sheets (**V** with the style injected: 16 px in a 16 px caption font, both sheets, with and without the model) |
 | 4 ROWS = task #193 (landed, FIGROWS, OXIDIZED_DESIGN_DIVERGENCES #1562) | a line of two or more sized boxes inside a wrapper box is a row (schema: a panel inside `ltx:inline-block`); `panelfill` + `panelcols` on every row owner; the line-box rule (I1). Until batch 5 a box or an `\mbox` whose images its rows would set at different scales (today's sheets give each cell an equal share) owns none, and a framed one owns it in the XML only. Follow-up rows: one row container per TeX row (5.4); a tabular's images (PANELS) | measured (structure moves) | 2107.09731 and 2602.19755 pass with no injection; a test asserts both attributes on every row owner |
 | 4b PANELS (landed) | R12, directly after ROWS: a sub-float without a stated width is as wide as its body; one that states the whole line states `panelwidth` 1; a body with words or a tabular states nothing (our metrics are Computer Modern's), images, rules and a tabular of one image do. Left to batch 5: under ar5iv.css a small image in a full-line sub-float, now a row of its own as in the PDF, is stretched to the column (2208.07935 A1.F24) | measured | two unsized `\subcaptionbox`es of two 0.24 graphics: one row of four at 800 and 1400 px; the witnesses named in the retired comments re-converted |
-| 5 CSS (the switch) | 5.1 into LaTeXML.css; the ar5iv-css pull request (5.3, its caption-icon fix included); R1, R2 | visual | the model's rows of section 8 with no overlay and no injection; page and visible overflow 0 in every in-float cell; aspect <= 2 %; 4 panels 2+2 and never 3+1 over the width sweep; both matrix cases scroll in the float; `@supports` false = today; the gallery fallback wraps item by item; Chrome, Firefox and Safari; print keeps wrap floats floating and clips no matrix; a px-hinted graphic in a caption renders at its hints under ar5iv.css (the 2147-2167 exclusion) |
+| 5 CSS (the switch; LaTeXML.css landed, FIGSWITCH) | 5.1 into LaTeXML.css; `panelfill` from the rows that state their widths, a sub-float of declared width whatever it holds (rule 9), the fold of a scaled box with spaces round its image, `ltx_picture` on every drawing of a float; the ar5iv-css pull request (5.3, its caption-icon fix included); R1, R2 | visual | the model's rows of section 8 with no overlay and no injection; page and visible overflow 0 in every in-float cell; aspect <= 2 %; 4 panels 2+2 and never 3+1 over the width sweep; both matrix cases scroll in the float; `@supports` false = today; the gallery fallback wraps item by item; Chrome, Firefox and Safari; print keeps wrap floats floating and clips no matrix; a px-hinted graphic in a caption renders at its hints under ar5iv.css (the 2147-2167 exclusion) |
 | 6 ALIGN | vertical placement of panels (`[t]/[c]/[b]`, subcaption's `[b]`) | visual | top spread within a row within 0.15 of the PDF's at 800 / 1400 px; 2208.01735 reads one row at 375 px under ar5iv |
 | 7 ROTATE | section 3.5; R13; `\rotatebox` in a unit-free form; the OXIDIZED_DESIGN_DIVERGENCES entry for upright page rotations and their classes | measured | `sidewaysfigure`: `figure.ltx_figure.ltx_sideways` with an id, upright, `f` = 0.5, line = `\textheight` / column; a `sidewaystable` and a `landscape` table upright and unsized; a `landscape` around a `\section` valid against the schema; no selector for either class in our sheets; the divergence entry present |
 | 8 INTENT-TEXT | undecided until its own corpus slice (rule 24): display graphics outside floats, `ltx_img_*`, ar5iv's caps | - | first the slice and a baseline, then a ruling |

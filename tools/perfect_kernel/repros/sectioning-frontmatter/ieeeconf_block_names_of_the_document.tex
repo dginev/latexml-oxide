@@ -1,0 +1,25 @@
+% mechanism: ieeeconf.cls names only `\authorblockN` and `\authorblockA`; a document's own `\IEEEauthorblockN` prints its argument, and the lines are read as an author block's.
+% witness: 2606.04072
+% oracle: pdflatex, 0 `!`
+% row: errors 0
+% row: warnings 0
+% row: count 3 `<creator `
+% row: count 3 `University of California Los Angeles`
+% row: count 1 `role="email">mbs@ucla.edu</contact>`
+\begin{filecontents*}[overwrite]{ieeeconf.cls}
+\ProvidesClass{ieeeconf}
+\LoadClass{article}
+\end{filecontents*}
+\documentclass{ieeeconf}
+\providecommand{\IEEEauthorblockN}[1]{#1}
+\providecommand{\IEEEauthorblockA}[1]{#1}
+\title{T}
+\author{
+  \IEEEauthorblockN{Pragya Sharma, Brian Wang, Mani Srivastava} \\
+  \IEEEauthorblockA{\textit{University of California Los Angeles}} \\
+  \IEEEauthorblockA{\textit{\{pragyasharma, wangbri1, mbs\}@ucla.edu}}
+}
+\begin{document}
+\maketitle
+Text.
+\end{document}

@@ -52,13 +52,13 @@ fn lipics_copyright_line_is_one_pubnote() {
   assert_eq!(
     all(&xml, "pubnote"),
     vec![
-      r#"<pubnote name="Digital Object Identifier " role="doi">10.4230/LIPIcs.CVIT.2016.23</pubnote>"#.to_string(),
+      "<pubnote name=\"Digital Object Identifier\u{a0}\" role=\"doi\">10.4230/LIPIcs.CVIT.2016.23</pubnote>".to_string(),
       copyright_line(
         &[
           "© Ann Able;",
           "licensed under Creative Commons License CC-BY 4.0",
           "42nd Conference on Very Important Topics (CVIT 2016).",
-          "Editors: John Q. Open and Joan R. Access; Article No.\u{2009}23",
+          "Editors: John Q. Open and Joan R. Access; Article\u{a0}No.\u{2009}23",
         ],
         LIPICS
       ),
@@ -90,7 +90,7 @@ fn lipics_anonymous_copyright_holder() {
         "© Anonymous author(s);",
         "licensed under Creative Commons License CC-BY 4.0",
         "Conf X.",
-        "Editor: J. Open; Article No.\u{2009}7",
+        "Editor: J. Open; Article\u{a0}No.\u{2009}7",
       ],
       LIPICS
     )],
@@ -156,14 +156,14 @@ fn oasics_copyright_line_names_its_series() {
   }
   assert_eq!(pubnotes, vec![
     vec![
-      r#"<pubnote name="Digital Object Identifier " role="doi">10.4230/OASIcs.WX.2021.3</pubnote>"#
+      "<pubnote name=\"Digital Object Identifier\u{a0}\" role=\"doi\">10.4230/OASIcs.WX.2021.3</pubnote>"
         .to_string(),
       copyright_line(
         &[
           "© Ann Able;",
           "licensed under Creative Commons License CC-BY 4.0",
           "Wkshp X.",
-          "Editor: J. Open; Article No.\u{2009}3",
+          "Editor: J. Open; Article\u{a0}No.\u{2009}3",
         ],
         ("oasics", "OpenAccess Series in Informatics")
       ),
@@ -270,14 +270,14 @@ fn lipics_hide_after_maketitle_and_per_series() {
   let footer = |series, prefix| {
     vec![
       format!(
-        r#"<pubnote name="Digital Object Identifier " role="doi">10.4230/{prefix}.CX.2020.7</pubnote>"#
+        "<pubnote name=\"Digital Object Identifier\u{a0}\" role=\"doi\">10.4230/{prefix}.CX.2020.7</pubnote>"
       ),
       copyright_line(
         &[
           "© Ann Able;",
           "licensed under Creative Commons License CC-BY 4.0",
           "Conf X.",
-          "Editor: J. Open; Article No.\u{2009}7",
+          "Editor: J. Open; Article\u{a0}No.\u{2009}7",
         ],
         series,
       ),
@@ -348,13 +348,13 @@ fn lipics_hide_only_where_the_copy_defines_it() {
       (
         1,
         vec![
-          r#"<pubnote name="Digital Object Identifier " role="doi">10.4230/LIPIcs.CY.2016.3</pubnote>"#.to_string(),
+          "<pubnote name=\"Digital Object Identifier\u{a0}\" role=\"doi\">10.4230/LIPIcs.CY.2016.3</pubnote>".to_string(),
           copyright_line(
             &[
               "© Ann Able;",
               "licensed under Creative Commons License CC-BY",
               "Conf Y.",
-              "Editor: J. Open; Article No.\u{2009}3",
+              "Editor: J. Open; Article\u{a0}No.\u{2009}3",
             ],
             LIPICS
           ),

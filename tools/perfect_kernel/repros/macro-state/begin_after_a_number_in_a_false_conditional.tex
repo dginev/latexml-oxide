@@ -1,0 +1,18 @@
+% mechanism: `\begin` right after a number that `\ifnum` reads: the scan expands it (`\protected` does not stop a
+%   number), and when the test is false the rest is skipped. A `\@ignorefalse` in `\begin`'s expansion would show the
+%   skipping two `\if…` without `\fi`.
+% witness: 2402.02104, 2505.00125
+% oracle:  pdflatex 0 `!`: "B. C D."
+% engines: rust MAIN1612 right
+% expect:  no Error
+% status:  GREEN (control for `\begin`'s `\@ignorefalse`)
+% row:     errors 0
+% row:     has `B.`
+% row:     has `C`
+% row:     has `D.`
+% row:     lacks `SKIPPED`
+\documentclass{article}
+\newcount\n
+\begin{document}
+\n=7 \ifnum\n<5\begin{center}SKIPPED\end{center}\fi B. \ifnum\n<9\begin{center}C\end{center}\fi D.
+\end{document}

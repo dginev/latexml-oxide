@@ -1,0 +1,10 @@
+% tex.web §370: an undefined name stays undefined after its Error, nothing is assigned; a macro that opens a group and \lets a separator to it gives the separator back
+% engines: pdflatex 3 `!`, "a, b. cd e, f. gh i, j."; MAIN1614 right after the group (1 Error); 077bf96cc RED: \sep lost from its first use on (3 Errors)
+% row: errors 2
+% row: has `a, b. c<ERROR class="undefined">\sep</ERROR>d e, f. g<ERROR class="undefined">\sep</ERROR>h i, j.`
+\documentclass{article}
+\newcommand\names[1]{\begingroup\let\sep\mysep #1\endgroup}
+\newcommand\sep{, }
+\begin{document}
+\mysep a\sep b. \names{c\sep d} e\sep f. \names{g\sep h} i\sep j.
+\end{document}

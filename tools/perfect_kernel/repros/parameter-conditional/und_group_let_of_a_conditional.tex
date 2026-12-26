@@ -1,0 +1,8 @@
+% tex.web §370: an undefined name stays undefined after its Error, nothing is assigned; a switch \let to an undefined \if… in a group keeps its value and its setters outside
+% engines: pdflatex 6 `!`, "ab xy T. F. T." (the undefined \iffoo skips nothing; LaTeXML reads it as \iffalse, OD #1269); MAIN1614 "b y T. F. T."; 077bf96cc RED: "b y F. F. T."
+% row: errors 2
+% row: has `b y T. F. T.`
+\documentclass{article}
+\begin{document}
+\newif\ifpp \pptrue \iffoo a\else b\fi{} {\let\ifpp\iffoo \ifpp x\else y\fi} \ifpp T\else F\fi. \ppfalse\ifpp T\else F\fi. \pptrue\ifpp T\else F\fi.
+\end{document}

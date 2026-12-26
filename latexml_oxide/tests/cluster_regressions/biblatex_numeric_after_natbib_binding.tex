@@ -1,0 +1,14 @@
+% The binding of fairmeta.cls loads natbib for the class; the paper's copy of the class does not, and its biblatex
+% citations are numbers (2604.27106).
+\begin{filecontents*}[overwrite]{biblatex_numeric_after_natbib_binding.bib}
+@article{a, author={Abel, Al}, title={One}, journal={J}, year={2020}}
+@article{b, author={Berg, Bo}, title={Two}, journal={J}, year={2021}}
+\end{filecontents*}
+\documentclass{fairmeta}
+\usepackage[style=numeric-comp,sorting=none]{biblatex}
+\addbibresource{biblatex_numeric_after_natbib_binding.bib}
+\title{T}
+\begin{document}
+See \cite{b} and \cite{a}.
+\printbibliography
+\end{document}

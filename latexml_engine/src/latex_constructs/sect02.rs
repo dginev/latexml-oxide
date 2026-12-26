@@ -130,6 +130,7 @@ pub(crate) fn load() -> Result<()> {
     if lookup_bool("inPreamble")
       && !x_equals(&T_CS!("\\normalsize"), &T_CS!("\\lx@kernel@normalsize"))
     {
+      settle_body_size_of_copy()?;
       digest(Tokens!(T_CS!("\\normalsize")))?;
       // The body size is whatever `\normalsize` gives here, by LaTeX's definition: the nominal size
       // output sizes are measured against (as `\lx@nominal@fontsize` records it for a

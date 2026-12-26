@@ -51,7 +51,7 @@ fn lipics_ccsdesc_levels_keep_their_arrow_and_heading() {
   let xml = converted(tex, 0);
   let ccs = |text: &str| {
     format!(
-      r#"<classification name="2012 ACM Subject Classification " scheme="2012 ACM Subject Classification">{text}</classification>"#
+      "<classification name=\"2012 ACM Subject Classification\u{a0}\" scheme=\"2012 ACM Subject Classification\">{text}</classification>"
     )
   };
   assert_eq!(
@@ -68,15 +68,15 @@ fn lipics_ccsdesc_levels_keep_their_arrow_and_heading() {
   );
   assert_eq!(
     all(&xml, "keywords"),
-    strings(&[r#"<keywords name="Keywords and phrases ">word equations, spanners</keywords>"#]),
+    strings(&["<keywords name=\"Keywords and phrases\u{a0}\">word equations, spanners</keywords>"]),
     "{xml}"
   );
   assert_eq!(
     all(&xml, "pubnote"),
     strings(&[
-      r#"<pubnote name="Category " role="category">Track A</pubnote>"#,
-      r#"<pubnote name="Related Version " role="relatedversion">Full version: https://arxiv.org/abs/1912.06110</pubnote>"#,
-      r#"<pubnote name="Supplementary Material " role="supplement">Code: https://example.org/code</pubnote>"#,
+      "<pubnote name=\"Category\u{a0}\" role=\"category\">Track A</pubnote>",
+      "<pubnote name=\"Related Version\u{a0}\" role=\"relatedversion\">Full version: https://arxiv.org/abs/1912.06110</pubnote>",
+      "<pubnote name=\"Supplementary Material\u{a0}\" role=\"supplement\">Code: https://example.org/code</pubnote>",
     ]),
     "{xml}"
   );
@@ -94,7 +94,7 @@ fn lipics_ccsdesc_levels_keep_their_arrow_and_heading() {
   assert_eq!(
     xml_elements(&html, "span", &["ltx_role_relatedversion"]),
     strings(&[
-      r#"<span class="ltx_pubnote ltx_role_relatedversion"><span class="ltx_note_name">Related Version </span>Full version: https://arxiv.org/abs/1912.06110</span>"#
+      "<span class=\"ltx_pubnote ltx_role_relatedversion\"><span class=\"ltx_note_name\">Related Version\u{a0}</span>Full version: https://arxiv.org/abs/1912.06110</span>"
     ]),
     "{html}"
   );
@@ -110,15 +110,15 @@ fn lipics_v2018_subjclass_holds_its_ccsdesc_levels() {
   assert_eq!(
     all(&xml, "classification"),
     strings(&[
-      r#"<classification name="2012 ACM Subject Classification " scheme="2012 ACM Subject Classification">Theory of computation → Logic → Logic and verification; Theory of computation → Formal languages and automata theory</classification>"#
+      "<classification name=\"2012 ACM Subject Classification\u{a0}\" scheme=\"2012 ACM Subject Classification\">Theory of computation → Logic → Logic and verification; Theory of computation → Formal languages and automata theory</classification>"
     ]),
     "{xml}"
   );
   assert_eq!(
     all(&xml, "pubnote"),
     strings(&[
-      r#"<pubnote name="Related Version " role="relatedversion">Full version: https://arxiv.org/abs/1712.05513</pubnote>"#,
-      r#"<pubnote name="Supplement Material " role="supplement">Code: https://example.org/code</pubnote>"#,
+      "<pubnote name=\"Related Version\u{a0}\" role=\"relatedversion\">Full version: https://arxiv.org/abs/1712.05513</pubnote>",
+      "<pubnote name=\"Supplement Material\u{a0}\" role=\"supplement\">Code: https://example.org/code</pubnote>",
     ]),
     "{xml}"
   );
@@ -160,19 +160,19 @@ fn oasics_classes_read_by_the_lipics_binding() {
     assert_eq!(
       all(&xml, "classification"),
       strings(&[
-        r#"<classification name="2012 ACM Subject Classification " scheme="2012 ACM Subject Classification">Theory of computation → Graph algorithms analysis</classification>"#
+        "<classification name=\"2012 ACM Subject Classification\u{a0}\" scheme=\"2012 ACM Subject Classification\">Theory of computation → Graph algorithms analysis</classification>"
       ]),
       "{class}: {xml}"
     );
     assert_eq!(
       all(&xml, "keywords"),
-      strings(&[r#"<keywords name="Keywords and phrases ">graphs</keywords>"#]),
+      strings(&["<keywords name=\"Keywords and phrases\u{a0}\">graphs</keywords>"]),
       "{class}: {xml}"
     );
     assert_eq!(
       all(&xml, "pubnote"),
       vec![format!(
-        r#"<pubnote name="{supplement} " role="supplement">Code: https://example.org/code</pubnote>"#
+        "<pubnote name=\"{supplement}\u{a0}\" role=\"supplement\">Code: https://example.org/code</pubnote>"
       )],
       "{class}: {xml}"
     );
@@ -187,8 +187,8 @@ fn lipics_anonymous_hides_related_version_and_supplement() {
   assert_eq!(
     all(&xml, "pubnote"),
     strings(&[
-      r#"<pubnote name="Related Version " role="relatedversion">Anonymous related version(s)</pubnote>"#,
-      r#"<pubnote name="Supplementary Material " role="supplement">Anonymous supplementary material</pubnote>"#,
+      "<pubnote name=\"Related Version\u{a0}\" role=\"relatedversion\">Anonymous related version(s)</pubnote>",
+      "<pubnote name=\"Supplementary Material\u{a0}\" role=\"supplement\">Anonymous supplementary material</pubnote>",
     ]),
     "{xml}"
   );
@@ -204,19 +204,19 @@ fn lipics_subjclass_by_class_version() {
   assert_eq!(
     all(&xml, "classification"),
     strings(&[
-      r#"<classification name="1998 ACM Subject Classification " scheme="1998 ACM Subject Classification">F.4.1 Mathematical Logic</classification>"#
+      "<classification name=\"1998 ACM Subject Classification\u{a0}\" scheme=\"1998 ACM Subject Classification\">F.4.1 Mathematical Logic</classification>"
     ]),
     "{xml}"
   );
   assert_eq!(
     all(&xml, "keywords"),
-    strings(&[r#"<keywords name="Keywords and phrases ">logic</keywords>"#]),
+    strings(&["<keywords name=\"Keywords and phrases\u{a0}\">logic</keywords>"]),
     "{xml}"
   );
   let xml = converted(repro!("lipics_v2021_subjclass_warns.tex"), 1);
   let ccs = |text: &str| {
     format!(
-      r#"<classification name="2012 ACM Subject Classification " scheme="2012 ACM Subject Classification">{text}</classification>"#
+      "<classification name=\"2012 ACM Subject Classification\u{a0}\" scheme=\"2012 ACM Subject Classification\">{text}</classification>"
     )
   };
   assert_eq!(

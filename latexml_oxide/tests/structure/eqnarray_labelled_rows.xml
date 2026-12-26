@@ -46,7 +46,7 @@
                       </XMWrap>
                     </XMDual>
                   </XMApp>
-                  <XMApp>
+                  <XMApp lpadding="1.7pt">
                     <XMTok font="italic" role="UNKNOWN">h</XMTok>
                     <XMDual>
                       <XMRef idref="S0.E1.1.m2.3"/>

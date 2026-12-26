@@ -32,7 +32,7 @@ use crate::{
   definition::{
     Definition, ExpansionBody,
     argument::ArgWrap,
-    conditional::ConditionalType,
+    conditional::{Conditional, ConditionalType},
     constructor::Constructor,
     expandable::{self, Expandable},
     register::{Register, RegisterValue},
@@ -548,8 +548,9 @@ pub struct CopyProvidesRecord {
   pub title_page:    Vec<Tokens>,
   /// The copy's own last `\maketitle` body, one of [`Self::title_page`] ([`copy_provides_maketitle`]).
   pub maketitle:     Option<Tokens>,
-  /// The body of the copy's own last `\appendix` ([`copy_own_appendix`]).
-  pub appendix:      Option<Tokens>,
+  /// The bodies of the copy's own `\newcommand`s refused beside LaTeXML's, and of its last `\appendix`
+  /// ([`copy_own_body`], [`copy_own_appendix`]).
+  pub refused:       rustc_hash::FxHashMap<SymStr, Tokens>,
   /// The classes the copy's own code loaded (`\LoadClass`, and the classes loaded inside it: [`ClassLoadFrame`]): the
   /// real class has the names they define ([`copy_provides_text_default_clashes`]).
   pub loads_classes: Vec<String>,
@@ -1594,8 +1595,12 @@ impl State {
           );
         }
         self.journal_touch(TableName::Stash, scope_name);
-        if let Some(Stored::Stash(stash)) =
-          self.stash.get_mut(&scope_name).as_mut().unwrap().get_mut(0)
+        if let Some(Stored::Stash(stash)) = self
+          .stash
+          .get_mut(&scope_name)
+          .as_mut()
+          .unwrap()
+          .front_mut()
         {
           stash.push((table_name, key, value.clone()));
         }
@@ -2005,15 +2010,6 @@ pub fn install_definition<T: Into<Stored>>(definition: T, scope: Option<Scope>) 
     _ => panic!("_wrong_argument_for_install_definition"),
   };
   let cs_sym = token.get_cs_name();
-  // A real definition retires the error-stub provenance (`is_error_stub`):
-  // a name stubbed as `<ltx:ERROR/>` and later `\def`ed is a defined cs
-  // again, so `\csname…\endcsname` takes tex.web's §373 path for it, not the
-  // §370 discard. Probe-only, like the `:locked` check below.
-  if let Some(stub_sym) = token.with_cs_name(|cs| arena::get_suffixed(cs, ":error@stub"))
-    && lookup_bool_sym(stub_sym)
-  {
-    assign_value_sym(stub_sym, false, Some(Scope::Global));
-  }
   // (read against this redefinition's own interface: a lock that holds only against copies, `files_lock_holds`; an
   // unlocked state reads no lock and allocates nothing here)
   let locked = !state_is_unlocked()
@@ -2231,112 +2227,110 @@ pub enum StubSite {
   ExpandedOnce,
 }
 
-/// Generate a stub definition for an undefined control-sequence,
-/// along with appropriate error messge. `site`: where `token` was met; see [`stubs_as_conditional`].
-pub fn generate_error_stub(token: &Token, site: StubSite) -> Result<Token> {
+/// What a use of the undefined `token` reads, its Error raised once per name and document (Perl `generateErrorStub`,
+/// State.pm:532-553). TeX leaves the name undefined after its Error (tex.web §370), so nothing is assigned, unlike
+/// Perl: the caller invokes the definition returned here. `site`: where `token` was met; see [`stubs_as_conditional`].
+pub fn generate_error_stub(token: &Token, site: StubSite) -> Result<Stored> {
   let cs = token.with_cs_name(ToString::to_string);
-  // Perl `generateErrorStub` (State.pm L532-553) has no counter branch: an undefined `\c@<ctr>` read as a
+  // Perl `generateErrorStub` has no counter branch: an undefined `\c@<ctr>` read as a
   // control sequence is the error TeX raises too (`! Undefined control sequence.`). The leniency Perl has is in
   // its counter readers, `CounterValue` (Package.pm L712; ours `counter::dialect::counter_value`): `\arabic`,
   // `\stepcounter`, `\addtocounter`. Witness 1910.02851 (`\ContinuedFloat` in an `algorithm` float reading
   // `\c@subalgorithm@save`; Perl's subfig binding reads it through `CounterValue`) is served by subfig.sty:587's own
   // guard in the subfig binding, which touches no sub-counter a float type lacks.
   // Guard `perfect_kernel_batchga1::an_undefined_counter_register_is_the_error_tex_raises`.
-  // Gate the undefined-CS summary tally by SUPPRESS_UNDEFINED_ERRORS so it
-  // matches the `Error!` gate at L1021 below — during expl3-code.tex raw
-  // load with thousands of forward-references we install the ERROR stub
-  // without polluting the user-facing summary count. See
-  // project_kernel_dump_parity.md "iow_wrap residual" for full diagnosis.
-  if !lookup_bool("SUPPRESS_UNDEFINED_ERRORS") {
-    note_status(LogStatus::Undefined, Some(&cs));
+  // A binding's locked name that a `\let` cleared (`\let\cite\parencite`, 2006.07968; pittetd.cls:313, 1509.06375)
+  // errs once like any other, and only while it is cleared (KNOWN_PERL_ERRORS #841).
+  if let Some(setter) = undefined_if_setter(&cs)? {
+    return Ok(setter.into());
   }
-  // To minimize chatter, go ahead and define it...
-  if stubs_as_conditional(token, &cs, site) {
-    // Apparently an \ifsomething ???
-    let name = cs.replace("\\if", "");
-    // Perl `generateErrorStub` (State.pm L539-540) passes the recovery note
-    // as a SEPARATE Error detail, so `generateMessage` renders it on its own
-    // indented line — not merged into the primary message. Match that (and
-    // the already-correct stomach.rs path) so the cortex `details`/log first
-    // line is just "...is not defined." like Perl.
+  let reported = reported_undefined(token);
+  let known_form = report!().undefined_ifs.get(&cs).copied();
+  let conditional = match known_form {
+    Some(conditional) => conditional,
+    // (an environment's name is reported by `\begin`)
+    None => {
+      reported.as_ref().is_none_or(|name| *name == cs) && stubs_as_conditional(token, &cs, site)
+    },
+  };
+  // During expl3-code.tex's raw load, with its thousands of forward references that later fixups resolve, only the
+  // conditional form is an Error (`SUPPRESS_UNDEFINED_ERRORS`).
+  let silent = !conditional && lookup_bool("SUPPRESS_UNDEFINED_ERRORS");
+  if known_form.is_none() && !silent && cs.starts_with("\\if") {
+    note_undefined_if(&cs, conditional);
+  }
+  if reported.is_none() && !silent {
+    note_status(LogStatus::Undefined, Some(&cs));
+    // Perl `generateErrorStub` (State.pm L539-540) passes the recovery note as a SEPARATE Error detail, so
+    // `generateMessage` renders it on its own indented line and the log's first line is just "...is not defined."
     Error!(
       "undefined",
       token,
       s!("The token {} is not defined.", token.stringify()),
-      "Defining it now as with \\newif"
-    );
-    let setters = [
-      Expandable::new(
-        T_CS!(s!("\\{}true", name)),
-        None,
-        Some(s!("\\let{}\\iftrue", cs).into()),
-        None,
-      )?,
-      Expandable::new(
-        T_CS!(s!("\\{}false", name)),
-        None,
-        Some(s!("\\let{}\\iffalse", cs).into()),
-        None,
-      )?,
-    ];
-    let scope = stub_scope(&cs);
-    past_the_lock(|| {
-      for setter in setters {
-        install_definition(setter, Some(Scope::Global));
-      }
-      let_i(token, &T_CS!("\\iffalse"), Some(scope));
-    });
-    crate::util::logger::note_held_stub(*token);
-  } else {
-    // Allow suppression of undefined errors during bulk loading (e.g., expl3-code.tex)
-    // where forward references are later resolved by post-load fixups.
-    if !lookup_bool("SUPPRESS_UNDEFINED_ERRORS") {
-      Error!(
-        "undefined",
-        token,
-        s!("The token {} is not defined.", token.stringify()),
+      if conditional {
+        "Defining it now as with \\newif"
+      } else {
         "Defining it now as <ltx:ERROR/>"
-      );
-    }
-    let scope = stub_scope(&cs);
-    let stub = Constructor {
+      }
+    );
+  }
+  Ok(if conditional {
+    // Apparently an \ifsomething ???
+    Stored::Conditional(false_switch())
+  } else {
+    let content = reported.unwrap_or(cs);
+    let mark = Constructor {
       cs: *token,
       replacement: Some(Rc::new(move |document, _args, _props| {
-        document.make_error("undefined", &cs)
+        document.make_error("undefined", &content)
       })),
       ..Constructor::default()
     };
     //TODO: sizer => "X"),
-    past_the_lock(|| install_definition(stub, Some(scope)));
-    // The stub's provenance travels with the NAME (tex.web §370 discards an
-    // undefined cs inside `\csname…\endcsname`; a defined non-expandable one
-    // takes the §373 `back_error` path): `<cs>:error@stub`, read by
-    // `gullet::read_cs_name` — not a global "last stubbed token", which
-    // went stale across interleaved stubs.
-    // (at the stub's own scope: a locked name's stub that ends with its group leaves the binding, which is no stub)
-    assign_value_sym(
-      arena::pin(token.with_cs_name(|c| s!("{c}:error@stub"))),
-      true,
-      Some(scope),
-    );
-    crate::util::logger::note_held_stub(*token);
-  }
-  Ok(*token)
+    mark.into()
+  })
 }
 
-/// The scope [`generate_error_stub`] installs a stub at: global, as Perl's `generateErrorStub` (State.pm:553
-/// `installDefinition(…, 'global')`), except for a name that carries a lock ([`name_carries_lock`]). Such a name is
-/// undefined only because a `\let` cleared its binding, and that `\let` may be local: the stub is the recovery for
-/// this clearing, so it is local too and ends where the clearing ends — `{\let\cite\undefined X\cite{a}} Y\cite{b}`
-/// typesets the second citation, as pdflatex does, and `\begingroup\let\section\nonexist\section{A}\endgroup
-/// \section{B}` keeps the section B. A clearing at the top level leaves the stub for the rest of the document, one
-/// Error per name as before. Guards `perfect_kernel_batch68u::a_locked_name_cleared_in_a_group_is_back_after_it`.
-fn stub_scope(cs: &str) -> Scope {
-  if name_carries_lock(cs) {
-    Scope::Local
-  } else {
-    Scope::Global
+/// The `\iffalse` an undefined `\ifX` reads as.
+fn false_switch() -> Rc<Conditional> {
+  Rc::new(Conditional {
+    cs: T_CS!("\\iffalse"),
+    test: Some(Rc::new(|_| Ok(false))),
+    conditional_type: ConditionalType::If,
+    ..Conditional::default()
+  })
+}
+
+/// The setter an undefined `\Xtrue` or `\Xfalse` reads as once `\ifX` was reported as a conditional: the `\newif` of
+/// Perl's `generateErrorStub` (State.pm:541-543), here too without a definition of the name.
+fn undefined_if_setter(cs: &str) -> Result<Option<Expandable>> {
+  if report!().undefined_ifs.is_empty() {
+    return Ok(None);
   }
+  for value in ["true", "false"] {
+    if let Some(name) = cs.strip_prefix('\\').and_then(|cs| cs.strip_suffix(value)) {
+      let switch = s!("\\if{name}");
+      if report!().undefined_ifs.get(&switch) == Some(&true) {
+        let body = Tokens!(T_CS!("\\let"), T_CS!(switch), T_CS!(s!("\\if{value}")));
+        return Expandable::new(T_CS!(cs), None, Some(body.into()), None).map(Some);
+      }
+    }
+  }
+  Ok(None)
+}
+
+/// The name under which an Error was raised for the undefined `token`, in the tally of undefined names: its own, or
+/// `{X}` for the `\X` of an environment (`\begin`).
+pub fn reported_undefined(token: &Token) -> Option<String> {
+  if report!().undefined.is_empty() {
+    return None;
+  }
+  let cs = token.with_cs_name(ToString::to_string);
+  let environment = s!("{{{}}}", cs.strip_prefix('\\').unwrap_or(&cs));
+  let report = report!();
+  [cs, environment]
+    .into_iter()
+    .find(|name| report.undefined.contains_key(name))
 }
 
 /// Whether an undefined `\ifX` (`cs`) gets Perl's `\newif` stub, `\let\ifX\iffalse` (State.pm:537-545), not the
@@ -2359,78 +2353,13 @@ pub fn stubs_as_conditional(token: &Token, cs: &str, site: StubSite) -> bool {
   closed
 }
 
-/// Run [`generate_error_stub`]'s installs with the state unlocked. The stub is the engine's recovery from an undefined
-/// control sequence, not a source redefinition, so a lock does not refuse it: a document's `\let` of a locked binding to
-/// an undefined name (`\let\cite\parencite` with `\parencite` undefined, 2006.07968's apa6 paper; pittetd.cls:313
-/// `\let\maketitle\HyOrg@maketitle`, 1509.06375) clears the binding, and a refused stub left the name undefined for the
-/// Stomach's retry (stomach.rs, Perl Stomach.pm:236-237 `invokeToken_undefined`), which raised the same Error until
-/// TooManyErrors. Installed, the name gives one Error and its `<ltx:ERROR/>`, as pdflatex gives one "Undefined control
-/// sequence" per use. Perl refuses its own locked names' stubs the same way (State.pm:509; `\let\section\nonexist`:
-/// 101 Errors and Fatal, KNOWN_PERL_ERRORS #841). OXIDIZED_DESIGN_DIVERGENCES #641; repro
-/// macro-state/locked_name_let_to_undefined_stub_loop; guard
-/// `perfect_kernel_batch68u::a_locked_name_let_to_an_undefined_one_errs_once`.
-fn past_the_lock(install: impl FnOnce()) {
-  let _unlocked = local_state_unlocked_guard(true);
-  install();
-}
-
-/// Undo [`generate_error_stub`]: `token` (and a stubbed `\ifX`'s `\Xtrue`/`\Xfalse`) is undefined
-/// again. A discarded [`crate::util::logger::DiagnosticsHold`] takes back its scope's errors and the
-/// stubs standing in for them, so the document's own later use of the command reports it.
-pub fn remove_error_stub(token: &Token) {
-  let cs = token.with_cs_name(ToString::to_string);
-  // A locked name's stub was local ([`stub_scope`]): undone only while it still stands — not after the group it was
-  // made in has ended, which gave the binding back — and undone there, so the binding of the enclosing groups stands.
-  let scope = stub_scope(&cs);
-  let local = matches!(scope, Scope::Local);
-  // (an `\ifX` its input left unclosed was stubbed as `<ltx:ERROR/>`, [`stubs_as_conditional`])
-  if let Some(name) = cs.strip_prefix("\\if")
-    && !is_error_stub(token)
-  {
-    for setter in [T_CS!(s!("\\{name}true")), T_CS!(s!("\\{name}false"))] {
-      assign_meaning(&setter, Stored::None, Some(Scope::Global));
-    }
-    if local && !x_equals(token, &T_CS!("\\iffalse")) {
-      return;
-    }
-  } else {
-    if local && !is_error_stub(token) {
-      return;
-    }
-    assign_value_sym(arena::pin(s!("{cs}:error@stub")), false, Some(scope));
-  }
-  assign_meaning(token, Stored::None, Some(scope));
-}
-
-/// Was `token` stubbed as `<ltx:ERROR/>` by [`generate_error_stub`]? Probe
-/// only: the flag key is interned when the stub is made, so an unknown name
-/// costs no arena entry (the `:locked` probe's discipline).
+/// Is `token` an undefined name whose Error was raised, which a scan that TeX's `expand` feeds discards (tex.web
+/// §370)? Not one that reads as a conditional, which expands.
 pub fn is_error_stub(token: &Token) -> bool {
-  // Spelled without a new string: the font identifier reader asks it of every font token (l3intarray's `\fontdimen`).
-  token
-    .with_cs_name(|c| arena::get_suffixed(c, ":error@stub"))
-    .is_some_and(lookup_bool_sym)
-}
-
-/// Install a `Constructor` for `token` whose sole effect at digestion time is to
-/// emit `<ltx:ERROR class='undefined'>content</ltx:ERROR>` (the Rust equivalent
-/// of Perl `Document::makeError`). It logs NOTHING — the caller is responsible
-/// for the `Error!`/`note_status`. Mirrors the make_error constructor that
-/// `generate_error_stub` installs for undefined *commands*, so undefined
-/// *environments* (`\begin{undefinedenv}`) leave the same visible
-/// `<ltx:ERROR>` marker as Perl instead of silently vanishing from the output.
-/// Like that stub, it installs past a lock (`past_the_lock`, below).
-pub fn install_undefined_error_constructor(token: Token, content: &str) {
-  let content = content.to_string();
-  let stub = Constructor {
-    cs: token,
-    replacement: Some(Rc::new(move |document, _args, _props| {
-      document.make_error("undefined", &content)
-    })),
-    ..Constructor::default()
-  };
-  let scope = token.with_cs_name(stub_scope);
-  past_the_lock(|| install_definition(stub, Some(scope)));
+  token.get_catcode().is_active_or_cs()
+    && !has_meaning(token)
+    && lookup_conditional(token).is_none()
+    && (reported_undefined(token).is_some() || lookup_bool("SUPPRESS_UNDEFINED_ERRORS"))
 }
 
 /// Does a provide-only load ([`ProvideOnlyGuard`](crate::definition::origin::ProvideOnlyGuard)) decline this definition
@@ -2565,6 +2494,15 @@ pub fn note_copy_provides_assignment(token: &Token) {
   let frame = &mut state.copy_provides_frames[at];
   frame.kept.push((key, binding));
   frame.kept_keys.insert(key);
+}
+
+/// The stand-in binding gives `token` over to the copy read after it: what the copy makes of it stands, as in TeX
+/// ([`note_copy_provides_assignment`]). For a state of the page the binding only guessed (`\if@twocolumn`), not a command.
+pub fn leave_to_copy(token: &Token) {
+  let key = meaning_key(token);
+  let mut state = state_mut!();
+  state.stand_in_meanings.remove(&key);
+  state.binding_lets.remove(&key);
 }
 
 /// Is `token` a name the stand-in binding's base class assigned (`State::stand_in_base_defaults`) that a file since
@@ -2777,9 +2715,7 @@ pub fn note_copy_provides_title_page(token: &Token, body: &Tokens) {
     return;
   }
   if token.with_cs_name(|name| name == "\\appendix") {
-    if let Some(copy) = state_mut!().copy_provides_copies.get_mut(id as usize - 1) {
-      copy.appendix = Some(body.clone());
-    }
+    note_refused_by_copy(token, body);
     return;
   }
   if !token.with_cs_name(|name| matches!(name, "\\maketitle" | "\\@maketitle")) {
@@ -2790,6 +2726,17 @@ pub fn note_copy_provides_title_page(token: &Token, body: &Tokens) {
     if token.with_cs_name(|name| name == "\\maketitle") {
       copy.maketitle = Some(body.clone());
     }
+  }
+}
+
+/// Keep the body of a `\newcommand` of the copy read now that LaTeXML's definition refuses ([`copy_own_body`]).
+pub fn note_refused_by_copy(token: &Token, body: &Tokens) {
+  let id = crate::definition::origin::copy_provides();
+  let key = meaning_key(token);
+  if id != 0
+    && let Some(copy) = state_mut!().copy_provides_copies.get_mut(id as usize - 1)
+  {
+    copy.refused.insert(key, body.clone());
   }
 }
 
@@ -4225,7 +4172,7 @@ pub const CLASS_HAS_CHAPTERS: &str = "\\chapter:class@has@chapters";
 ///   redefinition the kernel's lock refused (`\chapter:redefined`, state.rs `install_definition`, sect08.rs), or a
 ///   stand-in copy's definition its binding's owned name kept aside or declined (pasj00.cls's `\def\chapter`;
 ///   ws-rv9x6.cls:499 `\newcommand\chapter`, 2301.03442). A meaning that is undefined, `\relax`
-///   (`\let\chapter\@undefined`; `\csname chapter\endcsname`) or the undefined-error stub of a call is no definition;
+///   (`\let\chapter\@undefined`; `\csname chapter\endcsname`) is no definition;
 /// - (b) a compiled binding made the chapter counter (`\c@chapter` of LaTeXML's own origin: report, book, memoir…;
 ///   Perl's own probe, latex_constructs.pool.ltxml:690). A raw or copy `\newcounter{chapter}` alone is not;
 /// - (c) the class is unknown and OmniBus guesses it (`OmniBus:fallback`: the class loader's fallback, and subfiles,
@@ -4250,7 +4197,7 @@ pub fn class_chapter_sources() -> (bool, bool) {
     .iter()
     .any(|copy| copy.declined.contains(&key) || copy.overlay.get(&key).is_some_and(meaningful));
   let meaning = lookup_meaning(&chapter);
-  let defined = meaning.as_ref().is_some_and(meaningful) && !lookup_bool("\\chapter:error@stub");
+  let defined = meaning.as_ref().is_some_and(meaningful);
   // the kernel's own meaning (the pool's, or `\lx@kernel@chapter` / `\lx@kernel@chapter@counted` put back): a class's
   // same-bodied `\newcommand\chapter{\@startsection{chapter}…}` is the class's
   let kernels = defined
@@ -4319,6 +4266,29 @@ pub fn copy_own_definition(token: &Token) -> Option<Stored> {
     .and_then(|copy| copy.overlay.get(&key).cloned())
 }
 
+/// The body the latest stand-in copy that defines `token` gave it: of the definition kept for its own code only, or of a
+/// `\newcommand` refused beside LaTeXML's.
+pub fn copy_own_body(token: &Token) -> Option<Tokens> {
+  let key = meaning_key(token);
+  let state = state!();
+  let copy = state
+    .copy_provides_copies
+    .iter()
+    .rev()
+    .find(|copy| copy.declined.contains(&key) || copy.refused.contains_key(&key))?;
+  match copy
+    .overlay
+    .get(&key)
+    .filter(|_| copy.declined.contains(&key))
+  {
+    Some(Stored::Expandable(defn)) => match defn.get_expansion() {
+      Some(ExpansionBody::Tokens(body)) => Some(body.clone()),
+      _ => None,
+    },
+    _ => copy.refused.get(&key).cloned(),
+  }
+}
+
 /// The `\appendix` the latest stand-in copy that defines one gave it, for the binding's own to run (latexml_engine
 /// `copy_appendix`): the definition kept for the copy's own code, or the body of a `\newcommand\appendix` refused beside
 /// ours, which a class built on no standard class gives (ws-ijmpa.cls:898), if it takes no argument.
@@ -4328,14 +4298,14 @@ pub fn copy_own_appendix() -> Option<Stored> {
     .copy_provides_copies
     .iter()
     .rev()
-    .find(|copy| copy.declined.contains(&key) || copy.appendix.is_some())
+    .find(|copy| copy.declined.contains(&key) || copy.refused.contains_key(&key))
     .map(|copy| {
       let kept = copy
         .declined
         .contains(&key)
         .then(|| copy.overlay.get(&key).cloned())
         .flatten();
-      (kept, copy.appendix.clone())
+      (kept, copy.refused.get(&key).cloned())
     })?;
   kept.or_else(|| {
     body
@@ -4430,7 +4400,21 @@ fn definition_origin(meaning: &Stored) -> Option<crate::definition::origin::Defi
 /// `\AtEndOfClass` redefinition of `{abstract}` keeps the binding's). `tokens` unchanged when no copy is read or it is
 /// wrapped already.
 pub fn copy_provides_wrap(tokens: Tokens) -> Tokens {
-  let id = crate::definition::origin::copy_provides();
+  wrap_for_copy(crate::definition::origin::copy_provides(), tokens)
+}
+
+/// `tokens` in the scope of the latest copy that redefined `token` for its own code only ([`copy_provides_wrap`]), where
+/// `token` is the copy's; `None` where no copy did.
+pub fn in_scope_of_copy_defining(token: &Token, tokens: Tokens) -> Option<Tokens> {
+  let key = meaning_key(token);
+  let index = state!()
+    .copy_provides_copies
+    .iter()
+    .rposition(|copy| copy.declined.contains(&key))?;
+  Some(wrap_for_copy(index as u32 + 1, tokens))
+}
+
+fn wrap_for_copy(id: u32, tokens: Tokens) -> Tokens {
   let begin = T_CS!("\\lx@copy@provides@begin");
   if id == 0 || tokens.unlist_ref().first() == Some(&begin) {
     return tokens;
@@ -5846,7 +5830,7 @@ pub fn lookup_expandable(
   // Can only be a token or definition; we want defns!
   // is this the right logic here? don't expand unless digesting?
   Ok(
-    lookup_definition(token)?
+    definition_in_use(token)?
       .filter(|defn| (*defn).is_expandable() && (toplevel || !(*defn).is_protected())),
   )
 }
@@ -5858,23 +5842,20 @@ pub fn is_dont_expandable(token: &Token) -> bool {
   if token.get_catcode().is_active_or_cs() {
     let lookupname = meaning_key(token);
     if lookupname != pin!("") {
-      match state!().meaning.get(&lookupname) {
-        Some(entry) => {
-          if let Some(def) = entry.front() {
-            // the expandable variants are allowed
-            matches!(
-              def,
-              Stored::Expandable(_) | Stored::Conditional(_) | Stored::None
-            )
-          } else {
-            // undefined is allowed too (this is *really* subtle -- took some debugging of
-            // etoolbox) both an empty VDQ, a VDQ with an entry present but matching
-            // Stored::Noney, OR a completely missing VDQ are allowed "undefined" cases, each of
-            // which flagging as "true"
-            true
-          }
+      match state!()
+        .meaning
+        .get(&lookupname)
+        .and_then(|entry| entry.front())
+      {
+        // the expandable variants are allowed
+        Some(Stored::Expandable(_) | Stored::Conditional(_)) => true,
+        // undefined is allowed too (this is *really* subtle -- took some debugging of
+        // etoolbox), but for a name that prints its mark now: `\noexpand` leaves it plain, which l3fp's
+        // `\fp_to_tl:n{3+\undefinedzz}` needs (row CSNAMENOEXPUNDEF)
+        None | Some(Stored::None) => {
+          reported_undefined(token).is_none() || lookup_conditional(token).is_some()
         },
-        None => true,
+        _ => false,
       }
     } else {
       true
@@ -5884,6 +5865,9 @@ pub fn is_dont_expandable(token: &Token) -> bool {
   }
 }
 
+/// Which kind of conditional `token` is (`\if…`, `\else`, `\fi`, …), if it is one. Ask this or [`conditional_of`], not
+/// the token's stored meaning: an undefined `\ifX` whose Error was raised is an `\iffalse` without a meaning
+/// ([`generate_error_stub`]).
 pub fn lookup_conditional(token: &Token) -> Option<ConditionalType> {
   // `get_executable_name` previously built a fresh `String` + `arena::pin`
   // probe per call; `pin_cs_name` already returns a cached `SymStr`
@@ -5894,13 +5878,44 @@ pub fn lookup_conditional(token: &Token) -> Option<ConditionalType> {
     return None;
   }
   let lookup_sym = token.pin_cs_name();
-  state!().meaning.get(&lookup_sym).and_then(|entry| {
-    if let Some(Stored::Conditional(defn)) = entry.front() {
-      Some(defn.conditional_type)
-    } else {
-      None
-    }
-  })
+  match state!()
+    .meaning
+    .get(&lookup_sym)
+    .and_then(|entry| entry.front())
+  {
+    Some(Stored::Conditional(defn)) => Some(defn.conditional_type),
+    // an undefined name reported as a conditional ([`generate_error_stub`])
+    None | Some(Stored::None) if token.code == Catcode::CS => {
+      (report!().undefined_ifs.get_sym(lookup_sym) == Some(&true)).then_some(ConditionalType::If)
+    },
+    _ => None,
+  }
+}
+
+/// The conditional `token` is, as [`lookup_conditional`]: its own, or the `\iffalse` of a reported undefined `\ifX`.
+pub fn conditional_of(token: &Token) -> Option<Rc<Conditional>> {
+  match lookup_meaning(token) {
+    Some(Stored::Conditional(defn)) => Some(defn),
+    None | Some(Stored::None) => lookup_conditional(token).map(|_| false_switch()),
+    _ => None,
+  }
+}
+
+/// [`conditional_of`] for a use of `token` that names a conditional (`\unless`): the first use of an undefined name
+/// raises its Error, as anywhere.
+pub fn conditional_in_use(token: &Token) -> Result<Option<Rc<Conditional>>> {
+  if token.code.is_active_or_cs() && !has_meaning(token) {
+    generate_error_stub(token, StubSite::Input)?;
+  }
+  Ok(conditional_of(token))
+}
+
+/// The definition `token` runs: its own, or that of [`conditional_of`].
+pub fn definition_in_use(token: &Token) -> Result<Option<Rc<dyn Definition>>> {
+  Ok(
+    lookup_definition(token)?
+      .or_else(|| conditional_of(token).map(|defn| defn as Rc<dyn Definition>)),
+  )
 }
 
 pub fn unshift_value<T: Into<Stored>>(key: &str, values: Vec<T>) {
@@ -8568,6 +8583,13 @@ pub fn note_flow_register(cs: SymStr, value: i64, page: Option<i64>) {
 /// The length register `cs` is TeX's at `value` after all.
 pub fn note_exact_register(cs: SymStr, value: i64) {
   state_mut!().marked_registers.remove(&(cs, value));
+}
+
+/// A box was used that was set by a length of the flow's own page.
+pub fn note_flow_box_read() {
+  let reads = &mut state_mut!().length_reads;
+  reads.flow += 1;
+  reads.page = UNKNOWN_PAGE;
 }
 
 /// The register `cs` was read at `value`.

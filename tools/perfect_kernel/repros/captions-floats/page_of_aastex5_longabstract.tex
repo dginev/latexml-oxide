@@ -1,0 +1,18 @@
+% AASTeX 5's `longabstract` sets the text in two columns (aastex.cls 5.2:91, :331-342), unless a `preprint` or `manuscript` clears it
+% (:102-103).
+% witness: 1604.00887 (its aastex.cls 5.2 under this option)
+% oracle:  pdflatex 0 errors; \columnwidth 229.87749pt, \textwidth 469.75499pt, \normalsize 12pt
+% engines: rust MAIN1599: 0 errors, no panelcolumn; Perl has no such attribute
+% expect:  the column in em, 19.156, the figure* 2.044 of it
+% status:  RED (MAIN1599) -> GREEN (PAGECOPIES)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `panelcolumn="19.156" panelline="1"`
+% row:     has `panelcolumn="19.156" panelline="2.044"`
+\documentclass[longabstract]{aastex}
+\usepackage{graphicx}
+\begin{document}
+Words.
+\begin{figure}\includegraphics[width=\linewidth]{example-image}\caption{a}\end{figure}
+\begin{figure*}\includegraphics[width=\linewidth]{example-image}\caption{b}\end{figure*}
+\end{document}

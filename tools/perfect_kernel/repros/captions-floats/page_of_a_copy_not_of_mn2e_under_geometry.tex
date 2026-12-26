@@ -1,0 +1,26 @@
+% mn2e.cls sets no paper size and is built on no other class (\paperwidth is 0pt after it): what fullpage or geometry computes over it is not the
+% page of the letter paper the engine has.
+% witness: 1012.1551
+% oracle:  pdflatex 0 errors, a column of -84.27pt (fullpage over a \paperwidth of 0pt), as with the real class
+% engines: rust PAGECOPIESr1: 0 errors, 24.764; MAIN1604: no panelcolumn; Perl has no such attribute
+% expect:  no column stated
+% status:  RED (PAGECOPIESr1) -> GREEN (PAGECOPIESr2)
+% row:     errors 0
+% row:     warnings 0
+% row:     lacks `panelcolumn`
+\begin{filecontents*}[overwrite]{mn2e.cls}
+\NeedsTeXFormat{LaTeX2e}\ProvidesClass{mn2e}[2001/02/06 v2.2]
+\@twocolumntrue\twocolumn
+\renewcommand\normalsize{\@setfontsize\normalsize\@ixpt{11}}\normalsize
+\setlength\textwidth{42pc}\setlength\columnsep{2pc}
+\newcounter{figure}\newskip\abovecaptionskip\newskip\belowcaptionskip
+\def\fps@figure{tbp}\def\ftype@figure{1}\def\ext@figure{lof}\def\fnum@figure{Figure \thefigure}
+\newenvironment{figure}{\@float{figure}}{\end@float}\long\def\@makecaption#1#2{#1: #2\par}
+\pagenumbering{arabic}
+\end{filecontents*}
+\documentclass{mn2e}\usepackage{graphicx}
+\usepackage{fullpage}
+\begin{document}
+Words.
+\begin{figure}\resizebox{\columnwidth}{!}{\includegraphics{example-image}}\caption{a}\end{figure}
+\end{document}

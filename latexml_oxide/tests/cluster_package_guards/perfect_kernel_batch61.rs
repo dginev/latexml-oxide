@@ -2267,7 +2267,7 @@ See \doiurl{10.1214/09-AOS1} and \arxivurl{math.PR/0603300}.
     &xml,
     "table",
     &[],
-    "<table angle=\"90\" class=\"ltx_panels_gallery\" depth=\"0.0pt\" height=\"550.0pt\" inlist=\"lot\" innerdepth=\"36.0pt\" innerheight=\"6.8pt\" innerwidth=\"550.0pt\" panelcols=\"1\" width=\"42.8pt\" xml:id=\"S0.T1\" xtranslate=\"-253.6pt\" ytranslate=\"-253.6pt\"><tags><tag>Table 1</tag><tag role=\"autoref\">Table\u{a0}1</tag><tag role=\"refnum\">1</tag><tag role=\"typerefnum\">Table 1</tag></tags><toccaption><tag close=\" \">1</tag>Data</toccaption><caption><tag close=\": \">Table 1</tag>Data</caption><tabular class=\"ltx_figure_panel\" vattach=\"middle\"><tbody><tr><td align=\"left\">A<sup>a</sup></td></tr></tbody></tabular><break class=\"ltx_break\"/><p class=\"ltx_figure_panel\"><sup>a</sup>A note.</p></table>",
+    "<table angle=\"90\" class=\"ltx_panels_gallery\" depth=\"0.0pt\" height=\"550.0pt\" inlist=\"lot\" innerdepth=\"30.9pt\" innerheight=\"10.0pt\" innerwidth=\"550.0pt\" panelcols=\"1\" width=\"40.9pt\" xml:id=\"S0.T1\" xtranslate=\"-254.5pt\" ytranslate=\"-254.5pt\"><tags><tag>Table 1</tag><tag role=\"autoref\">Table\u{a0}1</tag><tag role=\"refnum\">1</tag><tag role=\"typerefnum\">Table 1</tag></tags><toccaption><tag close=\" \">1</tag>Data</toccaption><caption><tag close=\": \">Table 1</tag>Data</caption><tabular class=\"ltx_figure_panel\" vattach=\"middle\"><tbody><tr><td align=\"left\">A<sup>a</sup></td></tr></tbody></tabular><break class=\"ltx_break\"/><p class=\"ltx_figure_panel\"><sup>a</sup>A note.</p></table>",
   );
   assert_element(
     &xml,

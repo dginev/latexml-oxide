@@ -1,0 +1,25 @@
+% The class's own default size is 11pt (JHEP3.cls:91 `\newcommand\@ptsize{1}`, :210 `\input{size1\@ptsize.clo}`; JHEP.cls 12pt): the binding's article has
+% defined \@ptsize as 0, so the copy reads size10.clo and the body adopted from it is 10pt.
+% witness: 1106.6019, 0711.4551, 1005.0618, 0909.2970, 0708.0971, 1103.4170 (JHEP3), astro-ph9812130, hep-th0103183 (JHEP): 8 of 14; PoS (1906.04389, 0910.2149, 0711.0336 …): 12 of 12
+% shape of: 0711.4551
+% oracle:  pdflatex 0 errors; \columnwidth 430.2pt, \normalsize 10.95pt
+% engines: rust MAIN1468: 0 errors, no panelcolumn; a page adopted without its condition: 43.02, a tenth too wide; Perl has no such attribute
+% expect:  39.288 or no column, never 43.02
+% status:  GREEN (MAIN1599; no-regression control, GREEN on PAGECOPIES)
+% row:     errors 0
+% row:     warnings 0
+% row:     lacks `panelcolumn="43.02"`
+\begin{filecontents*}[overwrite]{JHEP3.cls}
+\NeedsTeXFormat{LaTeX2e}\ProvidesClass{JHEP3}[2005/09/26 v3.1.4]
+\newcommand\@ptsize{1}\setcounter{secnumdepth}{3}\DeclareOption*{}\ProcessOptions
+\input{size1\@ptsize.clo}\normalsize
+\setlength\textwidth{430.2pt}\pagenumbering{arabic}
+\newcounter{figure}\newskip\abovecaptionskip\newskip\belowcaptionskip
+\def\fps@figure{tbp}\def\ftype@figure{1}\def\ext@figure{lof}\def\fnum@figure{Figure \thefigure}
+\newenvironment{figure}{\@float{figure}}{\end@float}\long\def\@makecaption#1#2{#1: #2\par}
+\end{filecontents*}
+\documentclass{JHEP3}\usepackage{graphicx}
+\begin{document}
+Words.
+\begin{figure}\includegraphics[width=\linewidth]{example-image}\caption{a}\end{figure}
+\end{document}

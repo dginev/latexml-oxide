@@ -1,0 +1,9 @@
+% \def, \renewcommand, \DeclareRobustCommand after the use, \ifx against \relax, \@ifnextchar
+% row: errors 4
+% row: count 4 `<ERROR`
+% row: has `F R S N Y`
+\documentclass{article}
+\makeatletter\newcommand\tst{\@ifnextchar\foo{Y}{N}}\makeatother
+\begin{document}
+\foo\baz\qux\zap{} {\def\foo{F}\foo{} \renewcommand\baz{R}\baz{} \DeclareRobustCommand\qux{S}\qux{} \ifx\zap\relax R\else N\fi{} }\let\foo\relax\tst\foo.
+\end{document}

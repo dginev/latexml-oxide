@@ -226,7 +226,7 @@
         </Math></p>
     </para>
     <para xml:id="S2.p4">
-      <p><Math mode="inline" tex="x_{a\hskip 16.38895pt}" text="x _ (list@(a))" xml:id="S2.p4.m1">
+      <p><Math mode="inline" tex="x_{a\qquad}" text="x _ (list@(a))" xml:id="S2.p4.m1">
           <XMath>
             <XMApp>
               <XMTok role="SUBSCRIPTOP" scriptpos="post1"/>

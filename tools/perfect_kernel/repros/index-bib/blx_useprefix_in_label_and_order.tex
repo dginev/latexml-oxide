@@ -1,0 +1,27 @@
+% useprefix=true: the von part is in the label and in the sort key; false (the default) keeps it out of both.
+% shape of: 2402.16143, 2105.13151, 2510.22712
+% list: bes con ber wei
+% cites: See [vdBer01], [Bes02], [Wei03], [dlCW04]. End.
+% html: item 1 `No von`
+% html: item 1 `[Bes02]`
+% html: item 2 `Two parts`
+% html: item 2 `[dlCW04]`
+% html: item 3 `Von`
+% html: item 3 `[vdBer01]`
+% html: item 4 `Last`
+% html: item 4 `[Wei03]`
+% html: errors 0
+% oracle: pdflatex + biber, 0 `!` (list: the References in order; cites: the body; html: label and title of entry K).
+\begin{filecontents*}[overwrite]{blx_useprefix_in_label_and_order.bib}
+@article{ber, author={van der Berg, Jan}, title={Von}, journal={J}, year={2001}}
+@article{bes, author={Bessel, F.}, title={No von}, journal={J}, year={2002}}
+@article{wei, author={Weil, A.}, title={Last}, journal={J}, year={2003}}
+@article{con, author={de la Cruz, M. and Weil, A.}, title={Two parts}, journal={J}, year={2004}}
+\end{filecontents*}
+\documentclass{article}
+\usepackage[backend=biber,style=alphabetic,useprefix=true]{biblatex}
+\addbibresource{blx_useprefix_in_label_and_order.bib}
+\begin{document}
+See \cite{ber}, \cite{bes}, \cite{wei}, \cite{con}. End.
+\printbibliography
+\end{document}

@@ -259,7 +259,9 @@
 
   <!-- (latexml-oxide) the image widths of each row of single-image panels whose widest is 1.2 times its narrowest or
        more, as " id=width id=width": a stylesheet that shares a row out weighs its cells by them (2010.00654 Fig. 16).
-       All of a row or none, and none where every cell states `panelwidth`. -->
+       All of a row or none, and none where every cell states `panelwidth`. An image alone in its row states its width
+       where it is narrower than 320px (240pt, the narrowest print column): its share is no more than that part of the
+       line, which ar5iv.css would fill with it (the 48px licence badge of 2208.14345). -->
   <xsl:template name="panel_weights">
     <xsl:param name="nodes"/>
     <xsl:param name="panels"/>
@@ -272,7 +274,7 @@
         select="count(following-sibling::ltx:break[1]/following-sibling::*[contains(@class,'ltx_figure_panel')])"/>
       <xsl:variable name="others" select="count($rest) - f:max($later,$beyond)"/>
       <xsl:variable name="row" select=". | $rest[position() &lt;= $others]"/>
-      <xsl:if test="$others &gt; 0 and $row[not(number(@panelwidth) = number(@panelwidth))]
+      <xsl:if test="$row[not(number(@panelwidth) = number(@panelwidth))]
                     and not($row[count(descendant-or-self::ltx:graphics) != 1])">
         <xsl:variable name="widths_tree">
           <!-- (a function call is dear: only for a panel that is no image itself) -->
@@ -283,7 +285,8 @@
         </xsl:variable>
         <xsl:variable name="widths" select="exsl:node-set($widths_tree)/*"/>
         <xsl:variable name="narrowest" select="$widths[not($widths &lt; number(.))][1]"/>
-        <xsl:if test="not($widths[not(number(.) &gt; 0)]) and $widths &gt;= 1.2 * $narrowest">
+        <xsl:if test="not($widths[not(number(.) &gt; 0)])
+                      and ($others &gt; 0 and $widths &gt;= 1.2 * $narrowest or $others = 0 and $widths &lt; 320)">
           <xsl:for-each select="$widths"><xsl:value-of select="concat(' ',@id,'=',number(.))"/></xsl:for-each>
         </xsl:if>
       </xsl:if>

@@ -12,13 +12,21 @@ LoadDefinitions!({
   svjour_cls::svjour_definitions(&class)?;
   // The page a float's panels are set in rows against (the panel grid rule, `declare_panel_page`) under `twocolumn`
   // (svjour3.cls:42, :1414 `\columnsep{1.5cc}`), as pdflatex gives it: 495pt in two 238.964pt columns, where the
-  // registers' 345pt read as the column and twice it as the text (review rev79c2 finding 1). One column (347pt,
-  // `smallextended` 338pt, within 2% of the registers') is the registers' page.
-  if is_document_class("svjour3") && given_class_options().iter().any(|option| option == "twocolumn") {
-    declare_panel_page(238.96417, 495.0, true)?;
+  // registers' 345pt read as the column and twice it as the text (review rev79c2 finding 1). In one column 338pt under
+  // `smallextended`, else 347pt at 9.5pt (svglov3.clo:42-57, :92-104).
+  if is_document_class("svjour3") {
+    let given = |name: &str| given_class_options().iter().any(|option| option == name);
+    let (column, text, body) = if given("twocolumn") {
+      (238.96417, 495.0, 10.0)
+    } else if given("smallextended") {
+      (338.0, 338.0, 10.0)
+    } else {
+      (347.0, 347.0, 9.5)
+    };
+    declare_panel_page(column, text, given("twocolumn"))?;
+    declare_panel_body_size(body);
   }
-  // (no pdflatex oracle on a supported TeX Live: no line or width is stated from this page, FIGURE_MODEL.md §7 row 2b)
-  declare_page_unverified();
+  take_page_of_copy()?;
   // What editions of svjour3.cls papers ship add (run 347: 42 svjour3 papers), a copy without one leaving it to the
   // paper (`DefinitionOrigin::Fallback`):
   // - the economics edition's `\JEL{codes}` (6 copies, v3.2 and v3.3, 1402.2599's :314-317 "JEL Classification", its

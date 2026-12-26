@@ -485,6 +485,7 @@ LoadDefinitions!({
     }
     let_i(&halign, &svg_halign, None);
     let_i(&T_CS!("\\ignorespaces"), &T_CS!("\\lx@inpgf@ignorespaces"), None);
+    engine::latex_constructs::keep_text_size();
   });
 
   // Text leaving a picture (`\pgfinterruptpicture`, pgfcorescopes.code.tex:742-759: nodes, labels, `\pgftext`) gets

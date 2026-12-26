@@ -1,0 +1,24 @@
+% The class runs \normalsize before its options, and `draft` then makes it 12pt: the body is what \normalsize gives at \begin{document} (latex.ltx runs
+% it there), not the last size the class file set (`NOMINAL_FONT_SIZE` at the class's end, 10pt).
+% witness: 2208.13140, 2402.14148, 2609.33930, 2108.10255, 2604.17795 (all 5 agutexSI2019 papers measured; agutexSI2019.cls:134-140, :333, :3626-3632)
+% shape of: 2208.13140
+% oracle:  pdflatex 0 errors; \columnwidth 492pt, \normalsize 12pt
+% engines: rust MAIN1468: 0 errors, no panelcolumn; a page adopted without its condition: 49.2, a fifth too wide; Perl has no such attribute
+% expect:  41 (or no column), never 49.2
+% status:  GREEN (MAIN1599; no-regression control, GREEN on PAGECOPIES)
+% row:     errors 0
+% row:     warnings 0
+% row:     lacks `panelcolumn="49.2"`
+\begin{filecontents*}[overwrite]{agutexSI2019.cls}
+\NeedsTeXFormat{LaTeX2e}\ProvidesClass{agutexSI2019}[2019/01/14]
+\LoadClass{article}
+\newif\ifjdraft
+\renewcommand\normalsize{\ifjdraft\@setfontsize\normalsize\@xiipt{28pt}\else\@setfontsize\normalsize\@xpt\@xiipt\fi}\normalsize
+\setlength\textwidth{492pt}
+\DeclareOption{draft}{\jdrafttrue}\ProcessOptions
+\end{filecontents*}
+\documentclass[draft]{agutexSI2019}\usepackage[final]{graphicx}
+\begin{document}
+Words.
+\begin{figure}\includegraphics[width=\linewidth]{example-image}\caption{a}\end{figure}
+\end{document}
