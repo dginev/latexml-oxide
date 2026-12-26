@@ -61,8 +61,8 @@ LONG_TAIL:
     paper; 1
   - NESTEDGROUPROWS — [figures] `{\centering{\centering A\hfil B}}` sets both images on one line in TeX, two rows here; the
     same for a group that ends in `\vspace` or `\medskip`; no paper; 1
-  - OUTERALIGNLOST — [figures] `\centering {\centering A}\hfil B` stacks two images where TeX does too, but as one row
-    here: the end of the inner group drops the outer alignment; no paper; 1
+  - OUTERALIGNLOST — [figures] TeX stacks the two images of `\centering {\centering A}\hfil B`, we set one row: the end
+    of the inner group drops the outer alignment; no paper; 1
 
 ## Notes
 
