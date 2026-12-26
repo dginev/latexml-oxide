@@ -3,17 +3,18 @@
 % witness: none known (synthetic; the two packages and an `\hrule` are together in many papers)
 % oracle:  pdflatex 0 errors; "1 first step;", rule, "2 second step;", rule, "3 third step;", "Lines 1, 2, 3"; "Input: in", "Output: out", rule, "1 only step;"
 % engines: rust MAIN1549: as expected; ALGOPENr1: 0 errors, "2" has no text, "second step;" no number, "third step;" is 2, `\ref{b}` is 1
-% expect:  each step in the line of its number, the rule before it in that line, each label on its own line
+% expect:  each step in the line of its number, the rule on a row of its own above it, each label on its own line
 % status:  FIXED (RED on ALGOPENr1)
 % row:     errors 0
 % row:     warnings 0
-% row:     count 6 `<listingline`
+% row:     count 9 `<listingline`
 % row:     has `<listingline labels="LABEL:a" xml:id="alg1.1"><tags> <tag><text font="bold">1</text></tag> <tag role="refnum">1</tag> </tags>first step;</listingline>`
-% row:     has `<listingline labels="LABEL:b" xml:id="alg1.2"><tags> <tag><text font="bold">2</text></tag> <tag role="refnum">2</tag> </tags><rule height="1px" width="100%"/>second step;</listingline>`
-% row:     has `<listingline labels="LABEL:c" xml:id="alg1.3"><tags> <tag><text font="bold">3</text></tag> <tag role="refnum">3</tag> </tags><rule height="1px" width="100%"/>third step;</listingline>`
+% row:     has `<listingline><rule height="1px" width="100%"/></listingline>`
+% row:     has `<listingline labels="LABEL:b" xml:id="alg1.2"><tags> <tag><text font="bold">2</text></tag> <tag role="refnum">2</tag> </tags>second step;</listingline>`
+% row:     has `<listingline labels="LABEL:c" xml:id="alg1.3"><tags> <tag><text font="bold">3</text></tag> <tag role="refnum">3</tag> </tags>third step;</listingline>`
 % row:     has `<listingline><text font="bold">Input:</text> in</listingline>`
 % row:     has `<listingline><text font="bold">Output:</text> out</listingline>`
-% row:     has `<listingline labels="LABEL:d" xml:id="tab1.1"><tags> <tag><text font="bold">1</text></tag> <tag role="refnum">1</tag> </tags><rule height="1px" width="100%"/>only step;</listingline>`
+% row:     has `<listingline labels="LABEL:d" xml:id="tab1.1"><tags> <tag><text font="bold">1</text></tag> <tag role="refnum">1</tag> </tags>only step;</listingline>`
 \documentclass{article}
 \usepackage[linesnumbered,ruled]{algorithm2e}
 \usepackage{algpseudocode}

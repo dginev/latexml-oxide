@@ -151,7 +151,7 @@ pub use crate::{
   },
   math_common::{augment_delimiter_properties, private_name, symbolic_font_size},
   tex::def_autoload,
-  tex_box::{FramedOptions, framed_properties, smash_properties},
+  tex_box::{FramedOptions, framed_properties, is_indentation_bar, smash_properties},
   tex_registers::shorthand_def,
 };
 

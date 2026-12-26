@@ -1,0 +1,22 @@
+% The bar algorithm2e draws beside a nested block's lines is no text of the step: an `\hrule` before the step stands on a row above its number, bar and text.
+% witness: none known (synthetic; REV_SMALLFIX6 d01)
+% oracle:  pdflatex 0 errors; "1 for i do", "2 first step;", rule, "3 second step;", "4 third step;", "5 last;"; "See 4."
+% engines: rust MAIN1609: 0 errors, the rule and "second step;" in one row
+% expect:  the PDF's rows and numbers
+% status:  FIXED (RED on MAIN1609)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `first step;</listingline> <listingline><rule height="1px" width="100%"/></listingline> <listingline><tags> <tag><text font="bold">3</text></tag> </tags> <rule height="100%" width="1px"/> second step;</listingline>`
+% row:     has `<listingline labels="LABEL:t" xml:id="algorithm1.1"><tags> <tag><text font="bold">4</text></tag>`
+\documentclass{article}
+\usepackage[ruled,vlined,linesnumbered]{algorithm2e}
+\begin{document}
+\begin{algorithm}[H]\caption{T}
+\For{i}{first step\;
+\hrule
+second step\;
+third step \label{t}\;}
+last\;
+\end{algorithm}
+See \ref{t}.
+\end{document}

@@ -2666,7 +2666,13 @@ impl Document {
         })?;
       }
       if let Some(lastopen_node) = lastopen {
-        self.close_node_internal(&lastopen_node)?;
+        // Open text alone is no element to close: `close_node_internal` never meets it on its way up and runs the
+        // `after_close` of every element to the root, as Perl does (Document.pm:890, :1239-1249; KNOWN_PERL_ERRORS #1686).
+        if lastopen_node.get_type() == Some(NodeType::TextNode) {
+          self.close_text_internal()?;
+        } else {
+          self.close_node_internal(&lastopen_node)?;
+        }
       }
     }
     Ok(())
