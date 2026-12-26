@@ -1632,6 +1632,7 @@ pub(crate) fn load() -> Result<()> {
         },
       };
       let errors = hold.errors_raised();
+      let first = first_held_error(&hold);
       // (it missed the title block TeX runs, its fields read as set too)
       let astray = is_block && block.is_none();
       if errors > 0 || ran_away || astray {
@@ -1649,7 +1650,7 @@ pub(crate) fn load() -> Result<()> {
               "The \\maketitle body was not replayed: with its title fields in the frontmatter it left out \\@maketitle"
             )
           } else {
-            s!("The \\maketitle body was not replayed: with its title fields in the frontmatter it raised {errors} error(s)")
+            s!("The \\maketitle body was not replayed: with its title fields in the frontmatter it raised {errors} error(s){first}")
           }
         );
       } else {
@@ -5728,10 +5729,11 @@ fn replaying<T>(run: impl FnOnce() -> Result<T>) -> (Result<T>, Vec<Digested>) {
 /// Does the title-page deposit run the class's `\@maketitle` (ahead of the replay)? Not LaTeX's own (the kernel's
 /// marker alone: nothing to deposit, as `\@empty`), nor one left to the replay ([`maketitle_left_to_replay`]), nor one
 /// that would never end (`own_title_page_never_ends`).
-pub(crate) fn title_page_deposits() -> bool {
-  !maketitle_is_kernels()
-    && !maketitle_left_to_replay()
-    && !crate::frontmatter_stores::own_title_page_never_ends()
+pub(crate) fn title_page_deposits() -> bool { !maketitle_left_to_replay() && has_title_block() }
+
+/// Has the class an `\@maketitle` of its own to run, in the deposit or in the replay?
+fn has_title_block() -> bool {
+  !maketitle_is_kernels() && !crate::frontmatter_stores::own_title_page_never_ends()
 }
 
 /// Gives back the operand values set before the title-page deposit (`gullet::set_operand_values`).
@@ -5760,6 +5762,16 @@ pub(crate) fn title_page_deposit_tokens(inject: &[Token]) -> Tokens {
     return Tokens::default();
   }
   deposit_tokens(inject)
+}
+
+/// The class's `\@maketitle` as a deposit prints it, whichever run makes it: one left to the replay stays on the page
+/// when that replay is dropped, too (2605.17150). `inject`: as [`title_page_deposit_tokens`].
+pub(crate) fn title_page_block_tokens(inject: &[Token]) -> Tokens {
+  if has_title_block() {
+    deposit_tokens(inject)
+  } else {
+    Tokens::default()
+  }
 }
 
 /// The deposit a replay left `\@maketitle` to ([`maketitle_left_to_replay`]) makes after all when that replay is
@@ -6058,6 +6070,23 @@ pub(crate) fn title_page_probe_run(tokens: Tokens, isolated: bool) -> Result<Spe
   })
 }
 
+/// [`title_page_probe_run`], with what the class's title block printed in it where the run is the replay's and reached it.
+pub(crate) fn title_page_probe_run_and_block(
+  tokens: Tokens,
+  isolated: bool,
+) -> Result<(SpeculativeRun, Option<String>)> {
+  cited_title::take_block_run();
+  let run = title_page_probe_run(tokens, isolated)?;
+  let block = cited_title::take_block_run().map(|block| {
+    let mut text = String::new();
+    for printed in &block.boxes {
+      ink_text(printed, &mut text);
+    }
+    text
+  });
+  Ok((run, block))
+}
+
 /// [`title_page_probe_run`] isolated, no title page's: a run over budget is no part of the check's, so it notes none.
 /// What a few lines of a displaced store typeset (frontmatter_stores.rs `typeset_pieces`).
 pub(crate) fn speculative_text_run(tokens: Tokens) -> Result<SpeculativeRun> {
@@ -6298,6 +6327,21 @@ fn speculative_run_read(
   })
 }
 
+/// The first error `hold` keeps, on one line, for its report's Info (`: undefined:\foo …`); nothing without one. Without
+/// `Error:`, which a scan of the log counts (a package's own has it again: `Class foo Error: …`).
+fn first_held_error(hold: &util::logger::DiagnosticsHold) -> String {
+  let first = hold.held_errors().into_iter().next();
+  first.map_or_else(String::new, |error| {
+    let error = error
+      .trim_start_matches("Error:")
+      .replace("Error:", "error");
+    s!(
+      ": {}",
+      error.split_whitespace().collect::<Vec<_>>().join(" ")
+    )
+  })
+}
+
 /// Runs a title-page deposit (`tokens`, [`title_page_deposit_tokens`]) as `\lx@deposit@maketitle` keeps it: what it
 /// typesets onto `out` and what its `\insert`s set onto `inserts`, or nothing when it raises an error (the groups,
 /// conditionals and box lists it left open then closed). In the replay what it reports is handed back, not written: the
@@ -6346,6 +6390,7 @@ fn run_title_page_deposit(
     },
   };
   let errors = hold.errors_raised();
+  let first = first_held_error(&hold);
   let mut report = None;
   if errors > 0 || ran_away {
     hold.discard();
@@ -6359,7 +6404,7 @@ fn run_title_page_deposit(
         )
       } else {
         s!(
-          "The \\@maketitle deposit was dropped: with its title fields in the frontmatter it raised {errors} error(s)"
+          "The \\@maketitle deposit was dropped: with its title fields in the frontmatter it raised {errors} error(s){first}"
         )
       }
     );

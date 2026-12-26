@@ -1,0 +1,24 @@
+% mechanism: a copy of els-mrw.cls whose title page prints no copyright line has no `\articlecopyright` (its :140, :168)
+% witness: 2605.19019 (els-mrw-modified.cls), 2606.12098
+% oracle:  pdflatex 0 `!`: "T", "Ann Able", no copyright line
+% engines: rust MAIN1450 = 0 errors; MAIN1614 = `\articlecopyright` undefined
+% row:     errors 0
+% row:     has `<title>T of One</title>`
+% row:     lacks `role="copyright"`
+\begin{filecontents*}[overwrite]{els-mrw-modified.cls}
+\ProvidesClass{els-mrw-modified}
+\LoadClass{book}
+\def\@chaptertitle{}
+\newcommand\address[2][]{\gdef\@addr{#2}}
+\def\articletag#1{\gdef\@articletag{#1}}\articletag{}
+\renewcommand\chapter[1]{\gdef\@chaptertitle{#1}\gdef\@title{#1}}
+\end{filecontents*}
+\documentclass{els-mrw-modified}
+\begin{document}
+\chapter{T of One}
+\author{Ann Able}
+\address[1]{Univ A}
+\maketitle
+\section{One}
+Body.
+\end{document}

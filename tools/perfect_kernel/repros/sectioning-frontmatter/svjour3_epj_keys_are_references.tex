@@ -1,0 +1,20 @@
+% mechanism: svepjc3.clo:317-410's `\thanksref{K}` is a `\ref`: the `\label{K}` answers it, whatever the key looks like
+% witness: 2605.21941, 2605.20507, 1705.04339 (keys of letters), 2101.03855, 2111.07482 (`addr1` labels another institute)
+% oracle:  pdflatex (svjour3.cls + svepjc3.clo) 0 `!`: "Ann One^2, Bob Two^{a,1}, Cy Three^{1,2}", "a e-mail: b@b.edu"
+% engines: rust MAIN1614 = Ann One and Cy Three under Dept Alpha, Dept Beta on a creator with no name
+% row:     errors 0
+% row:     count 3 `<personname>`
+% row:     has `<personname>Ann One</personname> <contact name="Affiliation: " role="affiliation">Dept Beta </contact> </creator>`
+% row:     has `role="thanks">e-mail: b@b.edu</note> <contact name="Affiliation: " role="affiliation">Dept Alpha </contact> </creator>`
+% row:     has `<personname>Cy Three</personname> <contact name="Affiliation: " role="affiliation">Dept Alpha </contact> <contact`
+% row:     count 4 `<contact `
+\documentclass[twocolumn,epjc3]{svjour3}
+\begin{document}
+\title{T}
+\author{Ann One\thanksref{addr1} \and Bob Two\thanksref{e1,UC} \and Cy Three\thanksref{UC,addr1}}
+\thankstext{e1}{e-mail: b@b.edu}
+\institute{Dept Alpha \label{UC} \and Dept Beta \label{addr1}}
+\date{}
+\maketitle
+Text.
+\end{document}

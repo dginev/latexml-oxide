@@ -5923,7 +5923,15 @@ fn class_maketitle_replay_that_errors_is_dropped() {
   );
   let (stderr, xml) = convert(tex, false);
   assert_eq!(error_count(&stderr), 0, "{stderr}");
-  assert!(!stderr.contains("q_no_value"), "{stderr}");
+  // (the Info that tells of the dropped replay names its first error, and nothing else does)
+  let naming: Vec<&str> = stderr
+    .lines()
+    .filter(|line| line.contains("q_no_value"))
+    .collect();
+  assert!(
+    matches!(naming[..], [line] if line.trim_start().starts_with(r"Info:ignore:\maketitle ")),
+    "{naming:?}"
+  );
   let gaps = regex::Regex::new(r">\s+<").unwrap();
   let ids = regex::Regex::new(r#" xml:id="[^"]*""#).unwrap();
   let flat = gaps

@@ -1,0 +1,30 @@
+% mechanism: a class's `\newboolean{shortarticle}` declares `\shortarticletrue` too: the setter our binding makes is the
+%            class's, no name of ours that the paper's own file finds undefined (ifthen's `\setboolean` asks for it)
+% witness: 2605.03599, 2605.07504, 2605.23309, 2606.02411, 2606.13799 (pnasresearcharticle.sty:7)
+% oracle:  pdflatex 0 `!`: "Body. short"
+% engines: rust MAIN1552 = right; MAIN1553 to MAIN1614 = "Package ifthen Error: Boolean shortarticle undefined"
+% row:     errors 0
+% row:     warnings 1
+% row:     has `Body. short`
+\begin{filecontents*}[overwrite]{pnas-new.cls}
+\ProvidesClass{pnas-new}
+\LoadClass{article}
+\RequirePackage{ifthen}
+\newboolean{shortarticle}
+\newboolean{singlecolumn}
+\newboolean{displaywatermark}
+\newboolean{displaycopyright}
+\newcommand{\templatetype}[1]{\RequirePackage{#1}}
+\end{filecontents*}
+\begin{filecontents*}[overwrite]{pnasresearcharticle.sty}
+\ProvidesPackage{pnasresearcharticle}
+\setboolean{shortarticle}{true}
+\end{filecontents*}
+\documentclass[9pt]{pnas-new}
+\templatetype{pnasresearcharticle}
+\title{A Title}
+\author{Ann One}
+\begin{document}
+\maketitle
+Body. \ifthenelse{\boolean{shortarticle}}{short}{long}
+\end{document}

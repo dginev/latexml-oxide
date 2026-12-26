@@ -12621,8 +12621,9 @@ pub(crate) use sect05::{
   SpeculativeRun, assigned_parts_holding, class_author_reader_body, is_latex_maketitle,
   keep_class_author_reader, no_argument_delimiters, no_argument_value, own_maketitle,
   replay_class_begin_code, replays_class_maketitle, speculative_text_run, speculative_word_run,
-  tail_reads_ahead, title_page_deposit_tokens, title_page_deposits, title_page_mark,
-  title_page_print_tokens, title_page_probe_run, title_page_reading, title_page_replay_tokens,
+  tail_reads_ahead, title_page_block_tokens, title_page_deposit_tokens, title_page_deposits,
+  title_page_mark, title_page_print_tokens, title_page_probe_run, title_page_probe_run_and_block,
+  title_page_reading, title_page_replay_tokens,
 };
 pub use sect05::{
   declare_titlepage_keeps_columns, note_title_page_part, replay_class_environment_begin,

@@ -1,0 +1,29 @@
+% mechanism: which stores the title block prints is read where the class's `\maketitle` runs it, after its own tests of the
+%            fields: run alone the block prints a store the real one does not, and the store is lost
+% witness: none in the corpus (review of 2605.17150's cure); the shape of eptcs.cls:73-89, which prepares its block
+% oracle:  pdflatex 0 `!`: "Research Paper", "MS-7781" once
+% row:     errors 0
+% row:     warnings 0
+% row:     count 1 `Research Paper`
+% row:     count 1 `MS-7781`
+\begin{filecontents*}[overwrite]{blindkindcls.cls}
+\ProvidesClass{blindkindcls}
+\LoadClass{article}
+\def\articlekind#1{\gdef\@articlekind{\textbf{#1}}}\articlekind{}
+\def\msnumber#1{\gdef\@msnumber{#1}}\msnumber{}
+\newif\if@furniture\@furnituretrue
+\def\@maketitle{\newpage\null
+  {\noindent\@articlekind\par}{\LARGE\@title\par}\@author\par\if@furniture{\noindent\@msnumber\par}\fi}
+\def\maketitle{\par
+  \ifx\@author\@empty\def\@articlekind{Anonymous submission}\@furniturefalse\fi
+  \@maketitle}
+\end{filecontents*}
+\documentclass{blindkindcls}
+\articlekind{Research Paper}\msnumber{MS-7781}
+\title{A Title}
+\author{Ann One}
+\begin{document}
+\maketitle
+\section{S}
+Body.
+\end{document}

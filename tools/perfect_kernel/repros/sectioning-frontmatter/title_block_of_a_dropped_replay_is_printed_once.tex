@@ -1,0 +1,30 @@
+% mechanism: the replay of a class's `\maketitle` errs (its fields are read as empty) and is dropped; the `\@maketitle`
+%            it ran stays, so what that block prints is not handed to the authors as a note as well
+% witness: 2605.17150 (pas.cls `\articletitt{Research Paper}`)
+% oracle:  pdflatex 0 `!`: "Research Paper" once, over the title
+% engines: rust MAIN1609 = once; MAIN1614 = a second time, as a note of the last author
+% row:     errors 0
+% row:     count 1 `Research Paper`
+% row:     lacks `<note role="note">`
+\begin{filecontents*}[overwrite]{artkindcls.cls}
+\ProvidesClass{artkindcls}
+\LoadClass{article}
+\def\articlekind#1{\gdef\@articlekind{\textbf{#1}}}\articlekind{}
+\def\@maketitle{\newpage\null
+  {\noindent\sffamily\@articlekind\par}\vskip1em
+  {\LARGE\@title\par}\vskip1em
+  {\large\@author\par}\vskip1em}
+\def\@firstletter#1#2\relax{\typeout{#1}}
+\def\maketitle{\par
+  \twocolumn[\@maketitle]%
+  \expandafter\@firstletter\@author\relax}
+\end{filecontents*}
+\documentclass{artkindcls}
+\articlekind{Research Paper}
+\title{A Title}
+\author{Ann One}
+\begin{document}
+\maketitle
+\section{S}
+Body.
+\end{document}
