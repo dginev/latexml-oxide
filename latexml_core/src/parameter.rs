@@ -1600,8 +1600,8 @@ impl Drop for ArgumentTails {
 }
 
 /// Drop the undefined control sequences at the head of `tail`: the scan's
-/// look-ahead expanded them, which reported them and stubbed them as
-/// `<ltx:ERROR>` (`generate_error_stub`), and TeX discards an undefined control
+/// look-ahead expanded them, which reported them
+/// (`generate_error_stub`), and TeX discards an undefined control
 /// sequence it expands (tex.web §370) — it must not come back as text.
 /// `\hspace{6\@p@t}` with USG.cls's `\@p@t` missing (2605.25073). Spaces the
 /// look-ahead passed on the way go with them.

@@ -1,0 +1,12 @@
+% mechanism: an undefined `\ifX` in a name is a conditional to the readers of the frontmatter too: the name keeps its formula
+% witness: none in the corpus sample (review of the batch)
+% oracle: pdflatex: "Ann α Able", `! Undefined control sequence`
+% row: errors 1
+% row: warnings 0
+% row: has `<personname>Ann <Math`
+\documentclass{article}
+\title{On $x^2$ \ifanon\else by \emph{us}\fi}
+\author{\ifanon Anon\else Ann $\alpha$ Able\fi}
+\begin{document}
+\maketitle x.
+\end{document}

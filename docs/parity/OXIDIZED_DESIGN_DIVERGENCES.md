@@ -2143,8 +2143,8 @@ definition whose replacement text's first command (past its braces and the space
 kernel `\cite`, and that no running definition gives one, is not run (a skipped definition defines nothing, so this
 is repeated until none more is skipped): TeX's "Undefined control sequence" is a name with no meaning (tex.web §370), so
 a body beginning
-`\relax ##2`, `\protect\textit` or with a `\let…\relax` hook followed by a defined command runs, and an error stub an
-earlier use left counts as no meaning; the macro hands its arguments to the package's own citation code, which the lock
+`\relax ##2`, `\protect\textit` or with a `\let…\relax` hook followed by a defined command runs, and a name an
+earlier use reported as undefined has no meaning; the macro hands its arguments to the package's own citation code, which the lock
 does not run, and its first call would err where pdflatex raises none (tex.web §389 `macro_call`). jovcite.sty:1259-1260
 (as apacite.sty:259-261) `\def\citeauthoryear##1##2##3{\BCA{##1}{##2}}`, whose `\BCA` exists only per key in `\@@cite`
 (:1643-1667): every label was `Error:undefined:\BCA` with its year lost (2202.08103, 1609.04757); the name keeps the
@@ -4806,7 +4806,7 @@ appendix.sty:38) and titlesec's levels (titlesec_sty.rs, as titlesec.sty:1526). 
 (a) its own code assigned `\chapter`: a meaning other than the kernel's (a raw class's or a stand-in copy's definition, a
 `\let\chapter\part` after `\LoadClass{article}`), a redefinition the lock refused (`\chapter:redefined`), or a stand-in
 copy's definition its binding's owned name kept aside or declined (72a's copy overlay, `copy_provides_refuses_locked`;
-pasj00.cls:504 `\def\chapter`) — a meaning that is undefined, `\relax` or a call's undefined-error stub is none, and
+pasj00.cls:504 `\def\chapter`) — a meaning that is undefined or `\relax` is none, and
 settle's own removal of `\chapter` inside a copy's `\LoadClass` (tlp) runs outside the copy's provides-mode, so it is no
 copy assignment; (b) a compiled binding made `\c@chapter` (report, book, memoir…; Perl's own probe, pool:690) — a raw
 or copy `\newcounter{chapter}` alone is not chapters (WileyNJDv5.cls:5728, MRM.cls:2160, WileyNJD-v2.cls:2410:
@@ -7032,8 +7032,8 @@ logs an `Info` naming the undefined control sequence. A deposit or replay is kep
 non-space character or an image anywhere in it (`typesets_content`; a whatsit's string is its reversion, so KOMA's,
 boek's and rapport's emptied title pages, `\noindent\par\null`, read as text and left empty paragraphs). Both deposits
 also empty titling's `\thetitle`/`\theauthor`/`\thedate` (a body that uses them typed the title twice). A replay
-discarded for its errors takes back the error stubs standing in for them (`DiagnosticsHold::discard`,
-`state::remove_error_stub`: kept, the document's own later use of the command was an uncounted `<ERROR>`). The groups
+discarded for its errors takes back the tally of undefined names with them (`DiagnosticsHold::discard`:
+kept, the document's own later use of the command was an uncounted `<ERROR>`). The groups
 it leaves open stay open (RED `discarded_maketitle_replay_leaves_its_groups_open`, utexasthesis): closing them is a dead
 end — oegatb.cls:160-176 leaves `spacing` open on purpose for `\AtEndDocument{\EndTextFormat}`. Guards
 `perfect_kernel_batch59::{maketitle_replay_keeps_its_title_page_content, maketitle_replay_adds_nothing_the_frontmatter_has,
@@ -8202,7 +8202,7 @@ failed. booktabs' widths and spaces are unused and read untyped (`\cmidrule[lr]{
 \cmidrule[lr]{3-4}` for `(lr)`: 2605.27476, 0 → 14 errors in the first cut, 2605.25272;
 `\addlinespace[2pt plus 1pt]`), and the `\\[…]` of a tabular reads its length when it expands and
 drops the rest, which sat in `\lx@hidden@cr`'s argument. An undefined control sequence the scan
-met was reported and stubbed as it was expanded; TeX discards it (tex.web §370), so it is stripped
+met was reported as it was expanded; TeX discards it (tex.web §370), so it is stripped
 from the head of the tail (`is_error_stub`) and skipped by calc's post-scan: kept, it came back at
 every use as `<ERROR>` text, or with calc as "invalid at this point" (2605.25073, `\hspace{6\@p@t}`
 without USG.cls: 10 → 242 errors in the first cut; 2605.08378). `\setcounter`/`\addtocounter` of an
@@ -9200,11 +9200,9 @@ test the token in hand. The Rust
 `read_number`/`read_dimension` (gullet.rs, `scan_optional_signs`, `normal_integer_from`,
 `register_value_from`) follow TeX — one read per number instead of up to six, the l3fp loop of
 pgf-interference −11.9 % instructions — with two behaviours kept from Perl: a register read
-without a value consumed its tokens, so the next kind reads a fresh token; and an undefined
-control sequence, whose own read installs its error stub (`\iffoo` `\let` to `\iffalse`,
-State.pm:537-545), is put back once so it is read and expanded again, in `read_number` and `read_dimension` alike,
-and `read_factor` reads a digit run's end token again as Perl's `readFactor` does (Gullet.pm:876-880)
-(`gullet::became_expandable`; guards `perfect_kernel_batch59::{undefined_conditional_in_a_number_expands,
+without a value consumed its tokens, so the next kind reads a fresh token; and an undefined `\iffoo`
+that reads as `\iffalse` (State.pm:537-545) expands in the scan, at its first use as at the next ones
+(`gullet::read_x_token`, KNOWN_PERL_ERRORS #1689; guards `perfect_kernel_batch59::{undefined_conditional_in_a_number_expands,
 undefined_conditional_in_a_dimension_expands, undefined_conditional_after_digits_expands}`). One diagnostic differs:
 "Missing number" names the token TeX met (`\ca= &` in a cell: `Next token is T_ALIGN[&]`, Perl
 the cell-end macro its second read produced). The conditional skip's "conditional fell off end"
@@ -9446,7 +9444,7 @@ and a name whose expansion raises diagnostics would raise them at every target: 
 labelled node ties its labels to the held tag a reference to it would print (its own, else its nearest ancestor's, as
 CrossRef walks up; sect11.rs `tie_held_tags`, as the node closes), and once the document is built the held diagnostics
 of every tag a reference shows are raised (`replay_shown_deferred`, core_interface.rs `finish_document`): counted and
-capped like live ones, an undefined command once per document (LaTeXML's error stub; TeX raises it at each use), with
+capped like live ones, an undefined command once per document (the tally of undefined names; TeX raises it at each use), with
 the target's location. A target never `\autoref`'d raises nothing, as in TeX (biblatex-gost-examples 4 → 0).
 Residuals: held errors still count toward the error cap as they are raised (a document within a few errors of
 `MAX_ERRORS` can cross it in a name nothing prints); a once-per-document Info flag (font-encoding notes) set inside a
@@ -14578,7 +14576,7 @@ chapter). The user ruling supplies LaTeXML's chapter "at `\begin{document}`"; it
 than as the definition (main-session ruling: `\chapter` stays undefined after `\begin{document}`, only a call reads it),
 so that body-time tests (blindtext, hvfloat's test documents, the #179 witnesses) keep TeX's answer. Edge cases: a call
 in the preamble or in a begin-document hook meets the undefined name as TeX does (one `Error:undefined:\chapter`, the
-title as text) and its undefined-error stub is cleared at `\begin{document}` (`\chapter:error@stub`), so the body's calls
+title as text) and stays undefined after it (KNOWN_PERL_ERRORS #1689), so the body's calls
 read the stand-in (repro sectioning-frontmatter/chapter_in_the_preamble_errs_and_the_body_chapter_converts);
 `\csname chapter\endcsname` in the body (and `\expandafter\ifx\csname chapter\endcsname\relax`) makes `\chapter`
 `\relax`, as in TeX, and a later call sets its title as text without a diagnostic (the hypbmsec, splitidx, chemscheme,
@@ -19471,7 +19469,7 @@ except that the address it glued, or the fallback's address above, is declined; 
 flush's net (`observer/reading.rs` `HeldUndefined`, from `read_at_flush`, raised in `place.rs` `digest_front_matter`
 after the digest loop): each held `\cs` whose tally of undefined names (`LogState::undefined`) did not move during the
 flush and that no code of the flush assigned a meaning, even locally (a meaning recorder over the flush,
-`begin_meaning_recorder`, closed by its depth on every path out: `place.rs` `FlushMeanings`, `end_meaning_recorder_at`) is raised once through `generate_error_stub` — its Error and its stub, standing for the rest
+`begin_meaning_recorder`, closed by its depth on every path out: `place.rs` `FlushMeanings`, `end_meaning_recorder_at`) is raised once through `generate_error_stub`, one Error for the rest
 of the document as after Perl's first use; its `ERROR` markup only where a piece holds it. Known residual: a second use of the same undefined command in
 the block keeps no `ERROR` markup (`\author{Ann Able\foo \and Bob Baker\foo}`: Perl writes `Bob Baker<ERROR>\foo</ERROR>`),
 because only the first use has a rehearsal record to grow a piece over; the count is Perl's (1). Excluded: an IJCAI sectioned
@@ -27492,9 +27490,9 @@ tabular).
 ### 1269. An undefined `\ifX` its input never closes is TeX's undefined control sequence (IFSTUBRUNOFF)
 
 **Rule** (Perl stubs every undefined `\if…` name as `\let\ifX\iffalse`, "Defining it now as with \newif",
-State.pm:537-545; KNOWN_PERL_ERRORS #1422): `state::generate_error_stub` and the Stomach's twin
-(`stomach::invoke_token_undefined`) keep that reading only where `state::stubs_as_conditional` says the input it stands
-in closes it. Otherwise the name gets the `<ltx:ERROR/>` stub of any undefined control sequence: one Error, the text
+State.pm:537-545; KNOWN_PERL_ERRORS #1422): `state::generate_error_stub`, which hands a use of an undefined name
+what it reads and assigns nothing (KNOWN_PERL_ERRORS #1689), keeps that reading only where `state::stubs_as_conditional` says the input it stands
+in closes it. Otherwise the name reads as the `<ltx:ERROR/>` of any undefined control sequence: one Error, the text
 after it kept, as TeX reads it (tex.web §370; the skip of §494 `pass_text` counts only real conditionals, so TeX never
 skips for an undefined name).
 
@@ -27505,8 +27503,8 @@ skips for an undefined name).
   closes it; a level-1 `\or` does not. It stops where the skip stops, at its mouth's end. Nothing is consumed, nothing in
   the gullet is touched (progress, the cycle guard, pending comments, `eof_seen`), and a diagnostic raised in the dry
   run is dropped. It counts the name itself as a conditional (the skip meets it again as `\iffalse`). An undefined
-  `\if…` name is one with no meaning or one `state::is_error_stub` reports (stubbed as `<ltx:ERROR/>` and not `\def`ed
-  since), which TeX still reads as undefined (`undefined_if_closed_in_an_edef_beside_another.tex` P7, P8). For a name read from the input it counts
+  `\if…` name is one with no meaning, its Error raised or not (an exception: read live, a name reported as
+  closed counts as a conditional, `LogState::undefined_ifs`) (`undefined_if_closed_in_an_edef_beside_another.tex` P7, P8). For a name read from the input it counts
   every other undefined `\if…` name too: the skip would pass such a name and close on its `\fi`, so counting it errs
   toward "open", and an open reading runs no skip, so a `\newif` later in the text defines the name before it is read
   (`undefined_if_unclosed_but_for_a_later_newif.tex`). There an opener more can only turn

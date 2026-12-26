@@ -1,0 +1,9 @@
+% mechanism: the first use of an undefined `\ifX` stands under `\unless`: one Error, and the text is kept
+% witness: none in the corpus sample (review of the batch)
+% oracle: pdflatex: "Final text. two.", `! Undefined control sequence`
+% row: errors 1
+% row: has `Final text. two.`
+\documentclass{article}
+\begin{document}
+\unless\ifdraft Final text.\fi{} two.
+\end{document}

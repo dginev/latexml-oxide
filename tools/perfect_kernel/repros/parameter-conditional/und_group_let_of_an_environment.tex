@@ -1,0 +1,10 @@
+% tex.web §370: an undefined name stays undefined after its Error, nothing is assigned; an environment \let to it in a quote is back after the quote
+% engines: pdflatex 3 `!`, "a)" / "(b)"; MAIN1614 right after the quote (1 Error); 077bf96cc RED: {sm} lost
+% row: errors 2
+% row: has `(b)`
+% row: count 2 `<ERROR`
+\documentclass{article}
+\newenvironment{sm}{(}{)}
+\begin{document}
+\foo{} \begin{quote}\let\sm\foo \begin{sm}a\end{sm}\end{quote} \begin{sm}b\end{sm}
+\end{document}

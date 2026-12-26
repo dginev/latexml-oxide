@@ -3165,10 +3165,11 @@ const BODY_DEFINERS: [&str; 19] = [
 
 /// `Some(true)`/`Some(false)` for a token meaning `\iftrue`/`\iffalse` — a `\newif` switch's state.
 fn switch_state(t: &Token) -> Option<bool> {
-  match lookup_meaning(t) {
-    Some(Stored::Conditional(c)) if *c.get_cs() == T_CS!("\\iftrue") => Some(true),
-    Some(Stored::Conditional(c)) if *c.get_cs() == T_CS!("\\iffalse") => Some(false),
-    _ => None,
+  let switch = conditional_of(t)?;
+  if switch.cs == T_CS!("\\iftrue") {
+    Some(true)
+  } else {
+    (switch.cs == T_CS!("\\iffalse")).then_some(false)
   }
 }
 
@@ -4918,7 +4919,7 @@ fn furniture_takes_the_author(body: &[Token], author: usize) -> bool {
     !ends_conditional(t)
       && !inside_conditional(t)
       && !t.with_cs_name(|n| n == "\\unless")
-      && matches!(lookup_meaning(t), Some(Stored::Conditional(_)))
+      && lookup_conditional(t).is_some()
   };
   // A `\fi`, `\else` or `\or` with no conditional known to be open closes one opened by something not recognised
   // (`\def\ifauthfoot{\iffalse}` then `\ifauthfoot\lfoot{#1}\fi`): no unit author can be read from the body.

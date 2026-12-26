@@ -19,7 +19,7 @@ use latexml_core::{
   document::FIELD_FORMULA_START_PROPERTY,
   gullet::{mouth_depth, pushback_is_empty, pushback_len, with_pushback},
   keyvals::KeyVals,
-  state::{self, MeaningAssigned, if_stack_depth, lookup_definition},
+  state::{self, MeaningAssigned, if_stack_depth, lookup_conditional, lookup_definition},
   stomach::{field_position_encloses, field_token_encloses, token_stack_depth},
   token::{
     Catcode, FieldCover, FieldInvocation, TOKEN_EXPANDAFTER, Token, field_cover_pending,
@@ -30,7 +30,7 @@ use latexml_core::{
 
 use super::{
   events::BreakKind,
-  group_steps::{FieldFrames, GroupNotes, conditional_of},
+  group_steps::{FieldFrames, GroupNotes},
   rehearsal::footnote_counter,
 };
 use crate::base_utilities::clean_frontmatter_labels;
@@ -744,9 +744,9 @@ fn field_expansion(token: &Token, cover: FieldCover, expansion: &Tokens) {
     // (an `\else`, `\or` or `\fi` that closed none is an Error of its own, no part of a conditional: 2412.20920)
     let depth = if_stack_depth();
     let closed = depth < std::mem::replace(&mut notes.conditionals_open, depth);
-    if own && conditional_of(token).is_some_and(|kind| kind == ConditionalType::If || closed) {
+    if own && lookup_conditional(token).is_some_and(|kind| kind == ConditionalType::If || closed) {
       let ends = with_pushback(|input| input.last().is_none_or(|next| next.prov == 0));
-      let end = if ends == Some(true) && conditional_of(token) != Some(ConditionalType::Fi) {
+      let end = if ends == Some(true) && lookup_conditional(token) != Some(ConditionalType::Fi) {
         close_around(&notes.field, pos)
       } else {
         cover.end

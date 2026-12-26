@@ -1,0 +1,8 @@
+% tex.web §370: an undefined name stays undefined after its Error; \ifx, \ifdefined, \ifcsname, \csname=\relax, \@ifundefined, expl3, etoolbox say so
+% row: errors 1
+% row: has `UUUUUUU.`
+\documentclass{article}
+\usepackage{etoolbox}\ExplSyntaxOn\newcommand\tste{\cs_if_exist:NTF\foo{D}{U}\cs_if_exist:cTF{foo}{D}{U}}\ExplSyntaxOff\makeatletter\newcommand\tstl{\@ifundefined{foo}{U}{D}}\makeatother
+\begin{document}
+\foo{} \ifx\foo\undefined U\else D\fi\ifdefined\foo D\else U\fi\ifcsname foo\endcsname D\else U\fi{\expandafter\ifx\csname foo\endcsname\relax U\else D\fi}\tste\ifdef\foo{D}{U}.
+\end{document}

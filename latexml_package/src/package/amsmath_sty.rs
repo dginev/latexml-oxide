@@ -2799,7 +2799,7 @@ fn classify_undelimited_argument(
   // A robust wrapper's `\protect <cs>` ([`robust_wrapper_target`]) and an alias's one-token body (amsmath.sty:892
   // `\def\Hat{\hat}`) are what TeX's braced form expands to; a bounded chase, as an alias may name itself.
   for _ in 0..8 {
-    let Some(definition) = lookup_definition(&command)? else {
+    let Some(definition) = definition_in_use(&command)? else {
       return Ok(UndelimitedArgument::Braced);
     };
     if let Some(inner) = robust_wrapper_target(&*definition) {

@@ -1168,12 +1168,12 @@ Rules:
     quietly: 3 Errors). Guard `perfect_kernel_batchp2::a_tab_mark_that_ends_a_cell_is_the_macros` pins 4; 1
   - CSNAMENOEXPUNDEF (P3, RUST-ONLY) — [expansion] after `[\undefinedzz]`, `\csname a\noexpand\undefinedzz\endcsname`
     discards the stub silently (pdflatex "Missing \endcsname" + "Undefined control sequence" + "Extra \endcsname" per
-    use) and `\ifx\noexpand\undefinedzz\undefinedzz` is true (pdflatex false): the error stub is a defined
-    non-expandable constructor, which `\noexpand` leaves plain. Repro
-    `expansion-primitives/csname_noexpand_stub_second_use_red.tex` (pdflatex 7 `!`, ours 1 Error). Marking the stub in
-    `state.rs` `is_dont_expandable` fixes the repro but moves l3fp's `\fp_to_tl:n{1 \undefinedzz 2}` from "0" to "nan"
-    (pdflatex "12": TeX drops the undefined token, LaTeXML keeps it as its stub); options: mark the stub and accept the
-    l3fp move, mark it only inside a name read, or leave it; 1
+    use) and `\ifx\noexpand\undefinedzz\undefinedzz` is true (pdflatex false): `\noexpand` leaves a
+    name plain once its Error is raised (`state::is_dont_expandable`). Repro
+    `expansion-primitives/csname_noexpand_stub_second_use_red.tex` (pdflatex 7 `!`, ours 1 Error). Marking it
+    fixes the repro but moves l3fp's `\fp_to_tl:n{1 \undefinedzz 2}` from "0" to "nan" and `\fp_eval:n{3+\undefinedzz}` from
+    "3" to "0" (pdflatex "12", "3": TeX drops the undefined token, LaTeXML keeps it for its mark); options: mark it and
+    accept the l3fp move, mark it only inside a name read, or leave it; 1
   - LSTALIAS — [binding] `\lstalias` is a no-op: `\lstalias{mypy}{Python}` with `language=mypy` styles no keyword and
     warns nothing (pdflatex styles `def`, `return`); 1
   - STYLEALIGNAMP — [alignment] the required `InScriptStyle` arguments (`\overset`/`\underset`, the amsmath and

@@ -1,0 +1,14 @@
+% tex.web §370: an undefined name stays undefined after its Error, nothing is assigned; \par, \item and \textbf \let to it in a group are back after it
+% engines: pdflatex 4 `!`, "three" / "four five" / a list of two; MAIN1614 right after the group (1 Error); 077bf96cc RED: \par and \textbf dead for the document
+% row: errors 4
+% row: count 4 `<ERROR`
+% row: has `<text font="bold">five</text>`
+% row: count 2 `<item `
+% row: has `y three</p>`
+\documentclass{article}
+\begin{document}
+\mypar{} {\let\par\mypar one\par two\let\item\mypar\let\textbf\mypar\item x\textbf y} three
+
+four \textbf{five}
+\begin{itemize}\item six\item seven\end{itemize}
+\end{document}

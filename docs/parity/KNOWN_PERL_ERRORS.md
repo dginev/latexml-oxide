@@ -3192,7 +3192,7 @@ corpora 2605+2606 have `undefined:\IfFileExists` as their FIRST error.
 **Fixed in Rust** generally rather than by extending the list, which would only
 move the gap. `latexml_engine/src/latex_kernel.rs` registers a hook consulted at
 the two undefined-CS paths (`gullet::read_x_token`, `stomach::
-invoke_token_undefined`) *before* the error is raised: if the ambient kernel
+undefined_token_definition`) *before* the error is raised: if the ambient kernel
 dump defines the control sequence, load `LaTeX.pool` and retry the token; else
 take the ordinary bounded `Error:undefined` path. Fires at most once per
 session and never during `--init` dump-build. On the degraded no-dump branch of
@@ -15568,8 +15568,8 @@ and unreads the token; the stub goes through `installDefinition`, which ignores 
 undefined, its stub is refused, and each retry raises the same Error. Minimal trigger:
 `\documentclass{article}\let\section\nonexist\begin{document}\section{Intro} Text.\end{document}` — Perl 101 ×
 `Error:undefined:\section` and `Fatal:too_many_errors`; pdflatex one "Undefined control sequence" and "Intro Text.".
-Rust: the same before 68u (and more often, as more names are locked: `\cite`, `\maketitle`); the stub now installs past
-the lock (OXIDIZED_DESIGN_DIVERGENCES #641; witnesses 2006.07968, 1509.06375, 2311.14793, 2501.10505, 2510.26876).
+Rust: the same before 68u (and more often, as more names are locked: `\cite`, `\maketitle`); now a use of an undefined
+name assigns nothing (#1689), so no lock is asked (witnesses 2006.07968, 1509.06375, 2311.14793, 2501.10505, 2510.26876).
 Guard `perfect_kernel_batch68u::a_locked_name_let_to_an_undefined_one_errs_once`.
 
 **The Rust fix, moved from OXIDIZED_DESIGN_DIVERGENCES #641** ("The undefined-token error stub installs past a lock (Perl: refused, the token loops to TooManyErrors)", 2026-11-14):
@@ -15579,16 +15579,12 @@ State.pm:532-554 `generateErrorStub`, Stomach.pm:234-238 `invokeToken_undefined`
 `installDefinition`, which refuses a locked name (State.pm:502-517), so a locked binding a `\let` has cleared stays
 undefined and the retry raises the same Error until TooManyErrors (KNOWN_PERL_ERRORS #841).
 
-**Rust** (68u): the stub is the engine's recovery, not a source redefinition, so `generate_error_stub` (and the
-undefined-environment stub, `install_undefined_error_constructor`) install it with the state unlocked
-(state.rs `past_the_lock`): one Error per name and its `<ltx:ERROR/>`, as pdflatex gives one "Undefined control
+**Rust** (68u, STUBUNDEF): `generate_error_stub` raises the Error once per name and hands the use its `<ltx:ERROR/>`
+without defining the name (#1689), as pdflatex gives one "Undefined control
 sequence" per use, and the text after it is typeset. The lock itself is unchanged, so a later redefinition is still
-judged by it. The stub of a name that carries a lock is installed at LOCAL scope (state.rs `stub_scope`; round 3), every
-other name's globally as Perl's (State.pm:553): such a name is undefined only because a `\let` cleared its binding, and
-the stub ends where that clearing ends — `{\let\cite\undefined X\cite{a}} Y\cite{b}` typesets the second citation,
+judged by it. The name is undefined only because a `\let` cleared its binding, and is back where that clearing ends — `{\let\cite\undefined X\cite{a}} Y\cite{b}` typesets the second citation,
 as pdflatex does, and `\begingroup\let\section\nonexist\section{A}\endgroup\section{B}` keeps the section B; a
-top-level clearing keeps the stub for the rest of the document (one Error per name). A discarded diagnostics hold
-undoes such a stub only while it still stands (`remove_error_stub`). Witnesses (the rawclasses lever, study
+top-level clearing lasts for the rest of the document (one Error per name). Witnesses (the rawclasses lever, study
 agent_reports/2026-10-15_rc_rawcls_regressions.md R4): 2006.07968 (apa6, the document's `\let\cite\parencite` with
 `\parencite` undefined: 507 Errors and Fatal → 1, as pdflatex), 1509.06375 (pittetd.cls:313
 `\AtBeginDocument{\let\maketitle\HyOrg@maketitle}` before 67q's `\HyOrg@maketitle`), 2311.14793, 2501.10505, 2510.26876

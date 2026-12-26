@@ -1,0 +1,9 @@
+% tex.web §370: an undefined name stays undefined after its Error, nothing is assigned; the same for a \let to a name never used before
+% engines: pdflatex 1 `!`, "P."; MAIN1614 and 077bf96cc RED: a second mark for the P (review i02, g04)
+% row: errors 1
+% row: count 1 `<ERROR`
+% row: has `<p>P.</p>`
+\documentclass{article}
+\begin{document}
+\newcommand\pp{P}{\let\pp\neverused \pp} \pp.
+\end{document}

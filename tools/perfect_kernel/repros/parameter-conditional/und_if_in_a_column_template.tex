@@ -1,0 +1,15 @@
+% mechanism: a column template expands its tokens; a reported undefined \ifX expands as the \iffalse it reads as
+% witness: none
+% oracle: pdflatex, after its "Undefined control sequence" for the first use: two right-aligned columns
+% engines: base right, a batch in between made the columns of both branches
+% expect: one Error, no unrecognized template, both columns right-aligned
+% status: fixed
+% row: errors 1
+% row: warnings 0
+% row: count 4 `align="right"`
+% row: lacks `align="left"`
+\documentclass{article}
+\begin{document}
+\ifanon\else\fi
+\begin{tabular}{\ifanon l\else rr\fi}a&b\\c&d\end{tabular} end
+\end{document}

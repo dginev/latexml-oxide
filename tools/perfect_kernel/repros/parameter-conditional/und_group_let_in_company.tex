@@ -1,0 +1,28 @@
+% tex.web §370: an undefined name stays undefined after its Error, nothing is assigned; the same in a macro argument, a cell, a quote, a formula, a box, a footnote, a list and a figure
+% engines: pdflatex 11 `!`, the P after each group; MAIN1614 right (1 Error); 077bf96cc RED: every P lost (9 Errors)
+% row: errors 2
+% row: count 11 `<ERROR`
+% row: has `1P.`
+% row: has `2P.`
+% row: has `3P.`
+% row: has `5P.`
+% row: has `6P.`
+% row: has `7P.`
+% row: has `8P.`
+% row: has `text="4 * P"`
+\documentclass{article}
+\newcommand\pp{P}\newcommand\M[1]{{#1}}
+\begin{document}
+\foo{}
+\M{\let\pp\foo a\pp} 1\pp.
+
+\begin{tabular}{ll}\let\pp\foo b\pp & 2\pp.\end{tabular}
+
+\begin{quote}\let\pp\foo c\pp\end{quote} 3\pp.
+
+$\let\pp\foo d\pp$ $4\pp$.
+
+\mbox{\let\pp\foo e\pp} 5\pp.\footnote{\let\pp\foo f\pp} 6\pp.
+\begin{itemize}\let\pp\foo \item g\pp\end{itemize} 7\pp.
+\begin{figure}\let\pp\foo h\pp\caption{i\pp}\end{figure} 8\pp.
+\end{document}

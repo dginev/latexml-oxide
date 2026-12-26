@@ -2876,6 +2876,9 @@ pub fn expand_once_partial(token: Token) -> Result<bool> {
     Some(Stored::Token(_)) | Some(Stored::None) | None => None,
     Some(other) => other.to_definition(),
   });
+  // (a reported undefined `\ifX` expands as the `\iffalse` it reads as)
+  let defn =
+    defn.or_else(|| conditional_of(&token).map(|defn| defn as std::rc::Rc<dyn Definition>));
   match defn {
     Some(defn) if expands_now(&defn, false) => {
       invoke_expansion(token, &defn)?;
@@ -3200,7 +3203,14 @@ fn read_x_token_undefined(token: Token) -> Result<Option<Token>> {
       unread_one(token);
       return Ok(None);
     }
-    Ok(Some(generate_error_stub(&token, StubSite::Input)?))
+    // (Perl `readXToken` returns the token it stubbed, Gullet.pm; one that reads as a conditional expands here)
+    match generate_error_stub(&token, StubSite::Input)?.to_definition() {
+      Some(defn) if defn.is_expandable() => {
+        invoke_expansion(token, &defn)?;
+        Ok(None)
+      },
+      _ => Ok(Some(token)),
+    }
   } else {
     Ok(Some(token))
   }
@@ -3721,12 +3731,12 @@ pub fn read_balanced_with_close(
                 continue;
               }
               // cs SHOULD have defn by now; report early!
-              generate_error_stub(&token, StubSite::BalancedText)?;
-              // An `\ifX` its text closes is read again as the `\iffalse` it now is, as any conditional of the text
+              let stub = generate_error_stub(&token, StubSite::BalancedText)?;
+              // An `\ifX` its text closes is expanded as the `\iffalse` it reads as, as any conditional of the text
               // is: stored, it ran off from the macro's use, its `\else`/`\fi` expanded here as strays (2105.10246,
               // tudscrbook.cls:4887 `\edef…{…\ifGm@includemp includemp=true,\else …\fi…}`). OD #1269.
-              if lookup_conditional(&token).is_some() {
-                unread_one(token);
+              if let Some(defn) = stub.to_definition().filter(|defn| defn.is_expandable()) {
+                invoke_expansion(token, &defn)?;
                 continue;
               }
             }
@@ -4288,8 +4298,8 @@ pub fn read_cs_name() -> Result<Token> {
     }
     // tex.web §370: an undefined control sequence inside `\csname…\endcsname`
     // is reported by `expand` and DISCARDED — the name scan continues. The
-    // `read_x_token` above just stubbed it (`generate_error_stub`, error
-    // emitted), so without this check it read as a defined non-expandable
+    // `read_x_token` above just returned it (`generate_error_stub`, error
+    // emitted), so without this check it read as a non-expandable
     // token and took the §373 `back_error` path, ending the name early and
     // leaving the real `\endcsname` stray ("Extra \endcsname" ×1693 lines /
     // 65 manuals: babel's `\csname l@\beamer@torinoth@language\endcsname`
@@ -4614,12 +4624,9 @@ pub fn read_next_conditional_in(input: &mut SkipInput) -> Result<Option<(Token, 
 }
 
 /// An undefined name spelled `\if…`, which [`crate::state::generate_error_stub`] would make a conditional (Perl
-/// `generateErrorStub`, State.pm:537), as the dry skip counts it ([`read_next_conditional_in`]). A name
-/// [`crate::state::is_error_stub`] reports (stubbed as `<ltx:ERROR/>` and not `\def`ed since) counts too: to TeX it is
-/// still undefined (row IFSTUBRETIRED: a group-local `\def` clears that flag globally).
+/// `generateErrorStub`, State.pm:537), as the dry skip counts it ([`read_next_conditional_in`]), after its Error too.
 fn undefined_if_name(token: &Token) -> Option<ConditionalType> {
-  let undefined_if = token.with_cs_name(|cs| cs.starts_with("\\if"))
-    && (!has_meaning(token) || is_error_stub(token));
+  let undefined_if = token.with_cs_name(|cs| cs.starts_with("\\if")) && !has_meaning(token);
   undefined_if.then_some(ConditionalType::If)
 }
 
@@ -5505,34 +5512,25 @@ pub fn read_number() -> Result<Number> {
   // consumed its tokens, so the next kind is tried on a fresh token (as Perl's chain of reads).
   let (is_negative, mut hand) = scan_optional_signs()?;
   let s = if is_negative { -1 } else { 1 };
-  for attempt in 0..2 {
-    if let Some(token) = in_hand_or_read(hand.take())? {
-      match normal_integer_from(token)? {
-        Scanned::Value(Some(n)) => return Ok(if is_negative { n.negate() } else { n }),
-        Scanned::Value(None) => {},
-        Scanned::Declined(token) => hand = Some(token),
-      }
+  if let Some(token) = in_hand_or_read(hand.take())? {
+    match normal_integer_from(token)? {
+      Scanned::Value(Some(n)) => return Ok(if is_negative { n.negate() } else { n }),
+      Scanned::Value(None) => {},
+      Scanned::Declined(token) => hand = Some(token),
     }
-    if let Some(token) = in_hand_or_read(hand.take())? {
-      match register_value_from(token, RegisterType::Dimension, false)? {
-        Scanned::Value(Some(n)) => return Ok(Number::new(s * Dimension::from(n).value_of())),
-        Scanned::Value(None) => {},
-        Scanned::Declined(token) => hand = Some(token),
-      }
+  }
+  if let Some(token) = in_hand_or_read(hand.take())? {
+    match register_value_from(token, RegisterType::Dimension, false)? {
+      Scanned::Value(Some(n)) => return Ok(Number::new(s * Dimension::from(n).value_of())),
+      Scanned::Value(None) => {},
+      Scanned::Declined(token) => hand = Some(token),
     }
-    if let Some(token) = in_hand_or_read(hand.take())? {
-      match register_value_from(token, RegisterType::Glue, false)? {
-        Scanned::Value(Some(n)) => return Ok(Number::new(s * Glue::from(n).value_of())),
-        Scanned::Value(None) => {},
-        Scanned::Declined(token) => hand = Some(token),
-      }
-    }
-    match hand.take() {
-      Some(token) if attempt == 0 && became_expandable(&token)? => unread_one(token),
-      other => {
-        hand = other;
-        break;
-      },
+  }
+  if let Some(token) = in_hand_or_read(hand.take())? {
+    match register_value_from(token, RegisterType::Glue, false)? {
+      Scanned::Value(Some(n)) => return Ok(Number::new(s * Glue::from(n).value_of())),
+      Scanned::Value(None) => {},
+      Scanned::Declined(token) => hand = Some(token),
     }
   }
   {
@@ -5815,37 +5813,28 @@ pub fn read_dimension() -> Result<Dimension> {
   // tex.web §448 scan_dimen: the token after the signs is tested in hand for an internal
   // dimension, then glue (as `read_number`), and put back once for the factor.
   let (is_negative, mut hand) = scan_optional_signs()?;
-  for attempt in 0..2 {
-    if let Some(token) = in_hand_or_read(hand.take())? {
-      match register_value_from(token, RegisterType::Dimension, false)? {
-        Scanned::Value(Some(d)) => {
-          let d = Dimension::from(d);
-          return Ok(if is_negative { d.negate() } else { d });
-        },
-        Scanned::Value(None) => {},
-        Scanned::Declined(token) => hand = Some(token),
-      }
-    }
-    if let Some(token) = in_hand_or_read(hand.take())? {
-      match register_value_from(token, RegisterType::Glue, false)? {
-        Scanned::Value(Some(d)) => {
-          let d = Glue::from(d);
-          return Ok(Dimension::new(if is_negative {
-            d.negate().value_of()
-          } else {
-            d.value_of()
-          }));
-        },
-        Scanned::Value(None) => {},
-        Scanned::Declined(token) => hand = Some(token),
-      }
-    }
-    match hand.take() {
-      Some(token) if attempt == 0 && became_expandable(&token)? => unread_one(token),
-      other => {
-        hand = other;
-        break;
+  if let Some(token) = in_hand_or_read(hand.take())? {
+    match register_value_from(token, RegisterType::Dimension, false)? {
+      Scanned::Value(Some(d)) => {
+        let d = Dimension::from(d);
+        return Ok(if is_negative { d.negate() } else { d });
       },
+      Scanned::Value(None) => {},
+      Scanned::Declined(token) => hand = Some(token),
+    }
+  }
+  if let Some(token) = in_hand_or_read(hand.take())? {
+    match register_value_from(token, RegisterType::Glue, false)? {
+      Scanned::Value(Some(d)) => {
+        let d = Glue::from(d);
+        return Ok(Dimension::new(if is_negative {
+          d.negate().value_of()
+        } else {
+          d.value_of()
+        }));
+      },
+      Scanned::Value(None) => {},
+      Scanned::Declined(token) => hand = Some(token),
     }
   }
   if let Some(token) = hand {
@@ -6295,17 +6284,6 @@ fn scan_optional_signs() -> Result<(bool, Option<Token>)> {
   Ok((sign, None))
 }
 
-/// Whether a token in hand that every kind of quantity declined is now expandable: an
-/// undefined control sequence's own read installs its error stub (`\iffoo` `\let` to
-/// `\iffalse`, State.pm:537-545), which Perl's chain of reads expands on its next read. The
-/// scan puts it back once, so it is read (and expanded) again.
-fn became_expandable(token: &Token) -> Result<bool> {
-  Ok(
-    matches!(token.get_catcode(), Catcode::CS | Catcode::ACTIVE)
-      && lookup_definition(token)?.is_some_and(|defn| defn.is_expandable()),
-  )
-}
-
 /// The token in hand, or the next one read with expansion.
 fn in_hand_or_read(hand: Option<Token>) -> Result<Option<Token>> {
   match hand {
@@ -6353,25 +6331,13 @@ pub fn read_factor() -> Result<Option<f64>> {
   // scan_dimen tests the token that ended the digits (`cur_tok`) for the
   // decimal point without reading it again (tex.web §448, §452), then puts it
   // back once, a `\noexpand`'d token as its plain self (`unread_scanned`).
-  // An undefined control sequence ending the digits installed its error stub on that read;
-  // Perl's `readFactor` reads the end token again (Gullet.pm:876-880), which expands it.
-  let reread_stub = |token_opt: Option<Token>| -> Result<Option<Token>> {
-    match token_opt {
-      Some(token) if became_expandable(&token)? => {
-        unread_one(token);
-        read_x_token(None, false, None)
-      },
-      other => Ok(other),
-    }
-  };
-  let (mut factor, token_opt) = scan_digits(is_decimal_digit)?;
-  let mut token_opt = reread_stub(token_opt)?;
+  let (mut factor, mut token_opt) = scan_digits(is_decimal_digit)?;
   if let Some(ref token) = token_opt {
     let sym = token.get_sym();
     if sym == pin!(".") || sym == pin!(",") {
       let (fraction, end) = scan_digits(is_decimal_digit)?;
       factor = s!("{factor}.{fraction}");
-      token_opt = reread_stub(end)?;
+      token_opt = end;
     }
   }
 

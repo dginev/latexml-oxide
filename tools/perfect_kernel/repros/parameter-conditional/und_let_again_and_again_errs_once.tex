@@ -1,0 +1,13 @@
+% tex.web §370: an undefined name stays undefined after its Error, nothing is assigned; one Error per name for the document, however often a \let makes the name undefined again; every use prints its mark
+% engines: pdflatex 1101 `!` and a complete PDF; MAIN1614 1 Error, complete; 077bf96cc RED: 101 Errors and Fatal:TooManyErrors
+% row: errors 2
+% row: count 1101 `<ERROR`
+% row: has `Last words.`
+\documentclass{article}
+\newcommand\sep{, }
+\newcommand\names[1]{\begingroup\let\sep\mysep #1\endgroup}
+\begin{document}
+\mysep\par
+\newcount\n \loop\names{c\sep d}\par\advance\n1 \ifnum\n<1100 \repeat
+Last words.
+\end{document}

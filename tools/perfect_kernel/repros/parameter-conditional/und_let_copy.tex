@@ -1,0 +1,7 @@
+% tex.web §370: an undefined name stays undefined after its Error; a \let copy of it is undefined too (the flag must be on the definition, not under the name)
+% row: errors 1
+% row: has `B U. Z.`
+\documentclass{article}
+\begin{document}
+\foo{} B \let\baz\foo \ifx\baz\undefined U\else D\fi. \providecommand\baz{Z}\baz.
+\end{document}

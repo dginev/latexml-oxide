@@ -1,0 +1,7 @@
+% tex.web §370: an undefined name stays undefined after its Error; two undefined names are \ifx-equal, also when \undefined itself was used (1806.04937)
+% row: errors 3
+% row: has `SUU.`
+\documentclass{article}
+\begin{document}
+\foo\bax\undefined \ifx\foo\bax S\else N\fi\ifx\foo\undefined U\else D\fi\ifx\qux\undefined U\else D\fi.
+\end{document}

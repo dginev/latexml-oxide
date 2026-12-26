@@ -593,21 +593,6 @@ thread_static! {
   static HELD: RefCell<Option<Vec<(Level, String)>>> = RefCell::new(None);
 }
 
-thread_static! {
-  /// The control sequences an active [`DiagnosticsHold`]'s scope stubbed as undefined
-  /// ([`crate::state::generate_error_stub`]): the stub stands in for the error, so it goes with it.
-  static HELD_STUBS: RefCell<Option<Vec<crate::token::Token>>> = RefCell::new(None);
-}
-
-/// Record that `token` was just stubbed as undefined, when a [`DiagnosticsHold`] is active.
-pub fn note_held_stub(token: crate::token::Token) {
-  if let Ok(mut stubs) = HELD_STUBS.try_borrow_mut()
-    && let Some(stubs) = stubs.as_mut()
-  {
-    stubs.push(token);
-  }
-}
-
 /// Hold a formatted record when a [`DiagnosticsHold`] is active on this
 /// thread; `false` means "write it now".
 fn hold_record(level: Level, painted_message: &str) -> bool {
@@ -635,11 +620,10 @@ fn hold_record(level: Level, painted_message: &str) -> bool {
 /// * [`discard`](Self::discard) drops them AND restores the report counts —
 ///   and the runaway guards beside them — to the snapshot, so the log and the
 ///   status agree that nothing was raised (the whole-diagnostic rule of
-///   `set_ignore_diagnostics`). Only diagnostics are rolled back, with the
-///   error stubs that stand in for them (an undefined control sequence's
-///   `<ltx:ERROR/>` definition, installed globally: kept, it would turn the
-///   document's own later use of that command into an uncounted error). The
-///   scope's other side effects (a global assignment it made) stay.
+///   `set_ignore_diagnostics`). Only diagnostics are rolled back, the
+///   tally of undefined names too, so the document's own later use of an
+///   undefined command raises its Error. The scope's other side effects (a
+///   global assignment it made) stay.
 ///
 /// Holds nest (a commit writes into the enclosing hold). Dropping an
 /// unresolved hold commits it, so a panic or an early return cannot lose a
@@ -647,7 +631,6 @@ fn hold_record(level: Level, painted_message: &str) -> bool {
 #[must_use = "resolve the hold with commit() or discard()"]
 pub struct DiagnosticsHold {
   outer:       Option<Vec<(Level, String)>>,
-  outer_stubs: Option<Vec<crate::token::Token>>,
   // (the scope runs without the enclosing stashed Fatal, `stomach::stash_fatal`, and drops its own with a discard)
   outer_stash: Option<crate::common::error::Error>,
   snapshot:    crate::common::error::DiagnosticGates,
@@ -659,10 +642,8 @@ impl DiagnosticsHold {
   pub fn begin() -> Self {
     let snapshot = crate::common::error::save_diagnostic_gates();
     let outer = HELD.borrow_mut().replace(Vec::new());
-    let outer_stubs = HELD_STUBS.borrow_mut().replace(Vec::new());
     DiagnosticsHold {
       outer,
-      outer_stubs,
       outer_stash: crate::stomach::set_aside_stashed_fatal(),
       snapshot,
       resolved: false,
@@ -716,14 +697,6 @@ impl DiagnosticsHold {
     let records = held.take().unwrap_or_default();
     *held = self.outer.take();
     records
-  }
-
-  /// The scope's stubs; the enclosing hold's list is current again.
-  fn take_stubs(&mut self) -> Vec<crate::token::Token> {
-    let mut stubs = HELD_STUBS.borrow_mut();
-    let own = stubs.take().unwrap_or_default();
-    *stubs = self.outer_stubs.take();
-    own
   }
 
   /// The scope raised no diagnostic since [`begin`](Self::begin): nothing held, nothing counted (a suppressed
@@ -783,7 +756,7 @@ impl DiagnosticsHold {
   }
 
   /// Set the scope's diagnostics aside until their use ([`DeferredDiagnostics`]): records and counts are taken back as
-  /// [`discard`](Self::discard) takes them — the error stubs too, so a later use of the command raises its own error
+  /// [`discard`](Self::discard) takes them — a later use of an undefined command raises its own error
   /// — and kept to be replayed ([`replay_shown_deferred`]). A Fatal is never deferred: it is committed (`None`).
   pub fn defer(mut self) -> Option<DeferredDiagnostics> {
     let (counts, missing, undefined) = {
@@ -830,9 +803,6 @@ impl DiagnosticsHold {
       };
       (counts, missing, undefined)
     };
-    for stub in self.take_stubs() {
-      crate::state::remove_error_stub(&stub);
-    }
     let records = self.take_held();
     crate::stomach::restore_stashed_fatal(self.outer_stash.take(), false);
     crate::common::error::restore_diagnostic_gates(self.snapshot.clone());
@@ -845,10 +815,6 @@ impl DiagnosticsHold {
   }
 
   fn commit_records(&mut self) {
-    // An enclosing hold now answers for the scope's stubs.
-    for stub in self.take_stubs() {
-      note_held_stub(stub);
-    }
     crate::stomach::restore_stashed_fatal(self.outer_stash.take(), true);
     for (level, message) in self.take_held() {
       if !hold_record(level, &message) {
@@ -863,9 +829,6 @@ impl DiagnosticsHold {
   ///
   /// [`DiagnosticGates`]: crate::common::error::DiagnosticGates
   pub fn discard(mut self) -> usize {
-    for stub in self.take_stubs() {
-      crate::state::remove_error_stub(&stub);
-    }
     let dropped = self.take_held().len();
     crate::stomach::restore_stashed_fatal(self.outer_stash.take(), false);
     crate::common::error::restore_diagnostic_gates(self.snapshot.clone());
@@ -899,7 +862,7 @@ impl DeferredDiagnostics {
   /// Write the records as if raised now, through the accounting of a live diagnostic: an Error is dropped once the
   /// error cap or a resource Fatal has latched, counted, and checked against the cap (after any Fatal only counted:
   /// `note_error_cap` returns early on the mute); an undefined command is
-  /// reported once per document (`undefined` names already replayed, as its error stub makes it in LaTeXML). The
+  /// reported once per document (`undefined` names already replayed). The
   /// records keep the target's location.
   fn replay(mut self, undefined_seen: &mut rustc_hash::FxHashSet<String>) {
     use crate::common::error::{
@@ -1000,7 +963,7 @@ pub fn replay_shown_deferred() {
   let uses = std::mem::take(&mut *LABEL_USES.borrow_mut());
   let at_label = DEFERRED_AT_LABEL.borrow_mut().take().unwrap_or_default();
   let mut deferred = std::mem::take(&mut *DEFERRED.borrow_mut());
-  // A command the document already reported undefined (a later live use, once the deferral had taken its stub back)
+  // A command the document already reported undefined (a later live use)
   // is not reported again: once per document.
   let mut undefined_seen: rustc_hash::FxHashSet<String> = crate::common::error::REPORT
     .borrow()
@@ -1029,7 +992,6 @@ pub fn replay_shown_deferred() {
 pub(crate) fn shrink() {
   LOG_BUFFER.borrow_mut().take();
   HELD.borrow_mut().take();
-  HELD_STUBS.borrow_mut().take();
   *DEFERRED.borrow_mut() = Vec::new();
   DEFERRED_AT_LABEL.borrow_mut().take();
   *LABEL_USES.borrow_mut() = Vec::new();

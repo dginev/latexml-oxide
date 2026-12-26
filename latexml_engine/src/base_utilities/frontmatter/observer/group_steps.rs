@@ -4,8 +4,7 @@
 
 use latexml_core::{
   common::{numeric_ops::NumericOps, store::Stored},
-  definition::conditional::ConditionalType,
-  state::{get_frame_depth, lookup_definition, value_in_frame},
+  state::{get_frame_depth, lookup_conditional, value_in_frame},
   stomach::group_commands_at,
   token::{Token, field_prov_pos},
   tokens::Tokens,
@@ -50,7 +49,7 @@ impl FieldFrames {
     let read = |i: &usize| self.read_by_a_conditional(*i);
     let kept = (0..content.len()).filter(|i| !read(i)).map(|i| content[i]);
     let kept: Vec<Token> = kept.collect();
-    let whole = kept.iter().all(|t| conditional_of(t).is_none());
+    let whole = kept.iter().all(|t| lookup_conditional(t).is_none());
     whole.then(|| (Tokens::new(kept), (0..at).filter(read).count()))
   }
 
@@ -120,12 +119,4 @@ impl GroupNotes {
       self.frames.push((serial(frame), step));
     }
   }
-}
-
-/// A conditional's part `t` is, by its meaning now.
-pub fn conditional_of(t: &Token) -> Option<ConditionalType> {
-  lookup_definition(t)
-    .ok()
-    .flatten()
-    .and_then(|meaning| meaning.get_conditional_type())
 }
