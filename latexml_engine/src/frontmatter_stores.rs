@@ -443,21 +443,21 @@ fn reads_of(body: &[Token]) -> Vec<Token> { reads_of_branches(body, false) }
 /// The constant switch `t` is, with the branch it takes: an `\ifX` whose meaning is `\iftrue` or `\iffalse`, as
 /// `\newif` and kvoptions make them, `\iftrue`/`\iffalse` themselves included.
 fn constant_switch(t: &Token) -> Option<bool> {
-  match lookup_meaning(t) {
-    Some(Stored::Conditional(defn)) if defn.cs == T_CS!("\\iftrue") => Some(true),
-    Some(Stored::Conditional(defn)) if defn.cs == T_CS!("\\iffalse") => Some(false),
-    _ => None,
+  let defn = conditional_of(t)?;
+  if defn.cs == T_CS!("\\iftrue") {
+    Some(true)
+  } else {
+    (defn.cs == T_CS!("\\iffalse")).then_some(false)
   }
 }
 
 /// Is `t` a conditional — one that opens a `\fi` level, not `\else`, `\or`, `\fi` or the prefix `\unless`?
 fn opens_a_conditional(t: &Token) -> bool {
-  match lookup_meaning(t) {
-    Some(Stored::Conditional(defn)) => !["\\fi", "\\else", "\\or", "\\unless"]
+  conditional_of(t).is_some_and(|defn| {
+    !["\\fi", "\\else", "\\or", "\\unless"]
       .into_iter()
-      .any(|cs| defn.cs == T_CS!(cs)),
-    _ => false,
-  }
+      .any(|cs| defn.cs == T_CS!(cs))
+  })
 }
 
 /// The branch an `\if` or `\ifx` at `body[at]` takes when its operands are known without running code, and the index

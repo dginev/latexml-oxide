@@ -780,7 +780,7 @@ fn read_keyword_part() -> Result<Vec<Token>> {
     token.get_catcode().is_active_or_cs()
       && (*token == end
         || token.defined_as(&verb)
-        || matches!(lookup_meaning(token), Some(Stored::Conditional(_)))
+        || lookup_conditional(token).is_some()
         || native::runs(token, |_| true, |t| *t == cut || t.defined_as(&verb)))
   };
   let mut part = Vec::new();

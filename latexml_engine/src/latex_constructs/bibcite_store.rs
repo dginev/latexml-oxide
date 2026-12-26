@@ -235,7 +235,7 @@ fn active_as_in_document(label: &[Token]) -> Vec<Token> {
 fn typesettable(label: &[Token]) -> bool {
   label.iter().all(|t| {
     !t.get_catcode().is_active_or_cs()
-      || (has_meaning(t) && !is_error_stub(t) && crate::tex::unfired_autoload_package(t).is_none())
+      || (has_meaning(t) && crate::tex::unfired_autoload_package(t).is_none())
   })
 }
 

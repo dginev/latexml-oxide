@@ -819,7 +819,6 @@ use crate::{
   definition::{
     Definition, ExpansionBody,
     constructor::{Constructor, TexGroup},
-    expandable::Expandable,
     register::RegisterValue,
   },
   gullet,
@@ -5920,17 +5919,19 @@ pub fn invoke_token(input_token: &Token) -> Result<Vec<Digested>> {
     // API is identical. However, as the types are different, Rust
     // constrains us here, we need separate match arms for each
     // distinctly typed enum case.
-    let digestable_def = lookup_digestable_definition(&token);
-    match digestable_def {
-      None | Some(Stored::None) => {
-        result = invoke_token_undefined(&token)?;
+    let digestable_def = match lookup_digestable_definition(&token) {
+      None | Some(Stored::None) => undefined_token_definition(&token)?,
+      Some(Stored::Token(meaning)) if meaning.get_catcode() == Catcode::CS => {
+        undefined_token_definition(&token)?
       },
+      defined => defined,
+    };
+    match digestable_def {
+      None | Some(Stored::None) => {}, // (read again)
       Some(Stored::Token(meaning)) => {
         // Common case
         let cc = meaning.get_catcode();
-        if cc == Catcode::CS {
-          result = invoke_token_undefined(&token)?;
-        } else if cc.is_absorbable() {
+        if cc.is_absorbable() {
           let starts_paragraph = matches!(cc, Catcode::LETTER | Catcode::OTHER)
             && !lookup_bool_sym(crate::pin!("IN_MATH"));
           if starts_paragraph && back_input_for_new_graf(token) {
@@ -6069,7 +6070,11 @@ pub fn invoke_token(input_token: &Token) -> Result<Vec<Digested>> {
   Ok(result)
 }
 
-fn invoke_token_undefined(token: &Token) -> Result<Vec<Digested>> {
+/// What the undefined `token` is digested as ([`generate_error_stub`]), or `None`: the input holds what to read
+/// instead. Perl Stomach.pm:234-238 `invokeToken_undefined`.
+#[cold]
+#[inline(never)]
+fn undefined_token_definition(token: &Token) -> Result<Option<Stored>> {
   // The LaTeX format may not be loaded yet (a document may use a kernel CS
   // before `\documentclass` — real LaTeX has no "before the kernel"). If this
   // is a kernel CS, pull the format in and re-digest instead of stubbing it as
@@ -6077,100 +6082,25 @@ fn invoke_token_undefined(token: &Token) -> Result<Vec<Digested>> {
   // `binding::kernel_autoload`. Same retry shape as the `\ifsomething` arm below.
   if crate::binding::kernel_autoload::try_autoload(token) {
     gullet::unread_one(*token); // Retry, now that the kernel is in state.
-    return Ok(Vec::new());
+    return Ok(None);
   }
   // An environment the class redefined, whose begin defines this command for its body, but whose definition the
   // kernel's lock refused (`kernel_autoload::try_refused_environment_definition`).
   if crate::binding::kernel_autoload::try_refused_environment_definition(token) {
     gullet::unread_one(*token);
-    return Ok(Vec::new());
+    return Ok(None);
   }
   // a stand-in named for the undefined name (`kernel_autoload::undefined_fallback`, OXIDIZED_DESIGN #734)
   if let Some(stand_in) = crate::binding::kernel_autoload::undefined_fallback(token) {
     gullet::unread_one(stand_in);
-    return Ok(Vec::new());
+    return Ok(None);
   }
   // a family the ar5iv preload provides on first use (`kernel_autoload::provide_on_first_use`)
   if crate::binding::kernel_autoload::provide_on_first_use(token)? {
     gullet::unread_one(*token);
-    return Ok(Vec::new());
+    return Ok(None);
   }
-  let cs = token.with_cs_name(|cs| String::from(cs));
-  // Gate the undefined-CS summary tally and the Error! emission by
-  // SUPPRESS_UNDEFINED_ERRORS. During expl3-code.tex raw load we install
-  // the ERROR stub silently — forward references resolve when subsequent
-  // post-load fixups rebind the canonical CS (see expl3_sty.rs L161-167
-  // for \iow_wrap stubs that overwrite ERROR after the raw load). Mirrors
-  // the existing gate at state.rs::generate_error_stub L1018-L1030.
-  let suppressed = lookup_bool_sym(crate::pin!("SUPPRESS_UNDEFINED_ERRORS"));
-  if !suppressed {
-    note_status(LogStatus::Undefined, Some(&cs));
-  }
-
-  // To minimize chatter, go ahead and define it...
-  // (an `\ifX` its input leaves unclosed is the `<ltx:ERROR/>` below, `state::stubs_as_conditional`)
-  if stubs_as_conditional(token, &cs, StubSite::Input) {
-    // Apparently an \ifsomething ???
-    let name = cs.replace("\\if", "");
-    if !suppressed {
-      let message = s!("The token {} is not defined.", token.stringify());
-      Error!(
-        "undefined",
-        token,
-        &message,
-        "Defining it now as with \\newif"
-      );
-    }
-    // install stub definitions for new conditional
-    install_definition(
-      Expandable::new(
-        T_CS!(s!("\\{}true", name)),
-        None,
-        Tokens!(T_CS!("\\let"), T_CS!(&cs), T_CS!("\\iftrue")).into(),
-        None,
-      )?,
-      None,
-    );
-    install_definition(
-      Expandable::new(
-        T_CS!(s!("\\{}false", name)),
-        None,
-        Tokens!(T_CS!("\\let"), T_CS!(cs), T_CS!("\\iffalse")).into(),
-        None,
-      )?,
-      None,
-    );
-
-    let_i(token, &T_CS!("\\iffalse"), None);
-    gullet::unread_one(*token); // Retry
-    Ok(Vec::new())
-  } else {
-    if !suppressed {
-      let message = s!("The token {} is not defined.", token.stringify());
-      Error!(
-        "undefined",
-        token,
-        &message,
-        "Defining it now as <ltx:ERROR/>"
-      );
-    }
-    install_definition(
-      Constructor {
-        cs: *token,
-        paramlist: None,
-        replacement: Some(Rc::new(move |document, _args, _props| {
-          document.make_error("undefined", &cs)
-        })),
-        ..Constructor::default()
-      },
-      Some(Scope::Global),
-    );
-    // Perl: unread the token and return empty, so the outer loop re-reads
-    // and dispatches through the normal path (with the newly installed stub).
-    // This ensures gullet-level side effects (filtering, expansion) are applied.
-    gullet::unread_one(*token);
-    Ok(Vec::new())
-  }
+  generate_error_stub(token, StubSite::Input).map(Some)
 }
 
 fn invoke_token_simple(meaning: Token) -> Result<Option<Digested>> {

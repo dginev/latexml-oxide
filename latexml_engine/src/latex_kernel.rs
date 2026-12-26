@@ -23,7 +23,7 @@
 //!
 //! [`autoload_latex_kernel`] closes the gap generally: registered into
 //! `latexml_core::binding::kernel_autoload`, it is consulted at the two
-//! undefined-CS paths (gullet `read_x_token`, stomach `invoke_token_undefined`)
+//! undefined-CS paths (gullet `read_x_token`, stomach `undefined_token_definition`)
 //! *instead of* erroring, and answers "is this a LaTeX kernel command?" — if so
 //! the format loads and the token is retried. It subsumes the two Rust-only,
 //! witness-driven trigger accretions that used to sit in `tex.rs`'s list:

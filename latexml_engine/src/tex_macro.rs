@@ -228,6 +228,12 @@ LoadDefinitions!({
       undefined = false;
       defn = lookup_expandable(&xtok, None)?;
     }
+    // (an undefined name that reads as a conditional, or as its setter, is expanded once as that)
+    if undefined {
+      defn = generate_error_stub(&xtok, StubSite::ExpandedOnce)?
+        .to_definition()
+        .filter(|defn| defn.is_expandable());
+    }
     match defn {
       Some(defn) if !scan_stops_at_futurelet_peek(&defn) => {
         let invoked = {
@@ -250,7 +256,6 @@ LoadDefinitions!({
           // Undefined token is an error, as expansion is expected.
           // BUT The unknown token is NOT consumed, (see TeX B book, item 367)
           // since probably in a real TeX run it would have been defined.
-          generate_error_stub(&xtok, StubSite::ExpandedOnce)?;
           retract_scanned_brace(&xtok);
           skipped.push(xtok);
         } else {
@@ -383,8 +388,8 @@ pub(crate) fn the_toks() -> Result<Tokens> {
       },
       _ => {
         // the token is Undefined
-        if token.get_catcode() == Catcode::CS {
-          // but IS a cs \something
+        if token.get_catcode() == Catcode::CS && !is_error_stub(&token) {
+          // but IS a cs \something (one whose Error is raised already is below: TeX leaves it undefined, tex.web §370)
           Error!(
             "expected",
             "<register>",

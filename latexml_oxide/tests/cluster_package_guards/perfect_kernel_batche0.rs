@@ -2081,7 +2081,7 @@ const TOKEN_READS: &[(&str, usize)] = &[
   // registers a setter's class copy assigns — cccconf.cls:119-122, :165-168's `\email`; OD #647)
   // (REGTAILFM r1, 567 -> 572: `scoped_definition_of` reads the same class code's group braces and `\global`/`\gdef`/
   // `\xdef`, so a definition counts only where TeX keeps it in force at the read, tex.web §282, §1214)
-  ("frontmatter_stores", 572),
+  ("frontmatter_stores", 570),
   ("gretsi_cls.rs", 14),
   // (CR10a, 119 -> 128: the class's author body is read as tokens before it is digested, as `author_block_body` reads it —
   // a names block nested in another's spliced in (`unnested_name_blocks`, 1511.03982), the alias `\authorblockN`'s grades,
@@ -3506,12 +3506,13 @@ const KERNEL_TOKEN_SPELLINGS: &[(&str, usize)] = &[
   // does — comments, markers, braces by catcode, `marker_effect` —, TeX's own reading; its undefined `\if…` opener is
   // Perl's `generateErrorStub` spelling test, State.pm:537, the name the stub is made for)
   // (IFSTUBRUNOFF round 7, 164 -> 165: that opener test reads the name's meaning too, a name with the `<ltx:ERROR/>`
-  // stub being undefined to TeX, `is_error_stub`; rustfmt puts it on a line of its own, which the `meaning(` pattern
+  // stub being undefined to TeX; rustfmt puts it on a line of its own, which the `meaning(` pattern
   // counts; no spelling read was added)
   // (ENVTRK1, 165 -> 168: `delimiter_ahead`'s search counts the groups a url delimiter may not be found in, by the
   // tokens' catcodes, as `read_until` does; no spelling read was added)
   // (NUMBERMATHSYM, 168 -> 169: `register_value_from` reads a math symbol's number by meaning, `math_code_meaning`)
-  ("latexml_core/src/gullet.rs", 169),
+  // (STUBUNDEF, 169 -> 167: an undefined name has no stub to be read again, `became_expandable` is gone)
+  ("latexml_core/src/gullet.rs", 167),
   // (REGKERN: `\\begin` and `\\end` are compared by meaning, `defined_as`; the braces of their argument are read by catcode,
   // as TeX delimits an argument, tex.web §392)
   ("latexml_core/src/gullet/environment_end.rs", 4),
@@ -3567,7 +3568,11 @@ const KERNEL_TOKEN_SPELLINGS: &[(&str, usize)] = &[
   // (FATENG r2, 192 -> 193: `drop_heading_wrapper` looks up the heading's meaning and that of its `\\lx@kernel@` name;
   // `forget_refused_heading`, which looked up one, is gone)
   // (AUTHORLOCK r1, 193 -> 195: `is_format_meaning`, now one test for two callers; each call counts as a read)
-  ("latexml_core/src/state.rs", 195),
+  // (STUBUNDEF, 195 -> 197: an undefined name reads as its mark or as `\\iffalse` without a definition; `undefined_if_setter`
+  // tells `\\Xtrue` of a reported `\\ifX` by its name, as Perl makes it, State.pm:541-543)
+  // (STUBUNDEF 197 -> 199: `conditional_of`, the one place that reads whether a name without a meaning is a conditional;
+  // its callers' own reads fell)
+  ("latexml_core/src/state.rs", 199),
   // (HANDBACKBLOCK, 84 -> 85: a salvaged box is a paragraph end by the definition that built it, `\lx@normal@par`, as
   // `is_list_tail_transparent` reads it; no token is read)
   // (HANDBACKBLOCK round 1, 85 -> 86: the text a `$` opened in math is known the same way, by its definition,
@@ -3701,7 +3706,9 @@ const KERNEL_TOKEN_SPELLINGS: &[(&str, usize)] = &[
   // (FMBINDB, 0 -> 2: the meanings of `\@freelist` and of the boxes it lists, `lookup_meaning`, which the over-approximate
   // count takes for a spelling; none is read)
   ("latexml_engine/src/latex_constructs/replay_boxes.rs", 2),
-  ("latexml_engine/src/latex_constructs/sect01.rs", 9),
+  // (STUBUNDEF, 9 -> 11: `\\begin` clears a name that is `\\relax`, so that it prints its mark: `has_meaning`,
+  // `assign_meaning`; no spelling is read)
+  ("latexml_engine/src/latex_constructs/sect01.rs", 11),
   // (REGCDE -2: the walk's `\@preamblecmds` `\let` moved to core `preamble_commands`)
   ("latexml_engine/src/latex_constructs/sect02.rs", 7),
   ("latexml_engine/src/latex_constructs/sect04.rs", 4),
@@ -3719,7 +3726,7 @@ const KERNEL_TOKEN_SPELLINGS: &[(&str, usize)] = &[
   // (OLDTLKERNEL, 274 -> 275: `\@pkgextension`, which `\RequirePackage` reads)
   // (COVERCREATOR r1, 275 -> 279: `route_cover_setters` reads and sets the meanings of `\title` and `\author` as
   // `lookup_meaning`/`assign_meaning` do, which the over-approximate count takes for a spelling; none is read; r2, 279 -> 278)
-  ("latexml_engine/src/latex_constructs/sect05.rs", 278),
+  ("latexml_engine/src/latex_constructs/sect05.rs", 276),
   // (OVERFLOWWRAP, 12 -> 21: `obeyed_space_breaks` reads `\@xobeysp` by meaning, as TeX's line breaker does — catcodes,
   // `lookup_meaning`, and tex.web §440-445's digits and signs of a `\penalty`'s number — which the pattern counts)
   // (OVERFLOWWRAP r1, 21 -> 33: the same reader takes a box's group whole and reads a number as `scan_int` does — `'`,

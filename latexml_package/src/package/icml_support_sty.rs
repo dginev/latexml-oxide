@@ -591,8 +591,10 @@ fn legend_entries(notice: &Tokens) -> Result<Option<Vec<Token>>> {
 /// Whether `token` means what a legend given to each name cannot hold: a conditional, a prefix, a register (a
 /// `\chardef`'s character, `\#`, is text), or one of `names` ([`NOT_COPIED`]).
 fn not_copied(token: &Token, names: &[Token]) -> bool {
+  if lookup_conditional(token).is_some() {
+    return true;
+  }
   match lookup_meaning(token) {
-    Some(Stored::Conditional(_)) => true,
     Some(Stored::Register(register)) => !matches!(register.register_type, RegisterType::CharDef),
     Some(meaning) => meaning
       .to_definition()

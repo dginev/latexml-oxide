@@ -40,7 +40,7 @@
 //!
 //! # Call sites: two, deliberately not three
 //!
-//! `read_x_token`'s `Outcome::Undefined` arm and `invoke_token_undefined` are
+//! `read_x_token`'s `Outcome::Undefined` arm and `undefined_token_definition` are
 //! the paths a CS reaches when it is actually being *used*. `read_balanced`'s
 //! "cs SHOULD have defn by now; report early!" branch — the third
 //! `generate_error_stub` caller, inside token-list scanning — is left alone on

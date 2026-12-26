@@ -668,7 +668,7 @@ LoadDefinitions!({
   DefConditional!("\\ifincsname", { ::latexml_core::gullet::in_csname() });
 
   DefConditional!("\\unless Token", sub[(if_token)] {
-    if let Some(Stored::Conditional(defn)) = lookup_definition_stored(&if_token)?
+    if let Some(defn) = conditional_in_use(&if_token)?
       && defn.conditional_type == ConditionalType::If
         && let Some(ref test) = defn.test {
           // The inverted test is still the test (pdftex.web:11885): a `\fi` or `\else` met reading its arguments

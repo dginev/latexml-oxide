@@ -76,7 +76,6 @@ fn runs_before_the_value(head: &Token) -> bool {
       .ok()
       .flatten()
       .is_some_and(|defn| !defn.is_prefix())
-    && !is_error_stub(head)
     && (!head.defined_as(&TOKEN_RELAX) || *head == T_CS!("\\protect"))
 }
 

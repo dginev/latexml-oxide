@@ -1,0 +1,7 @@
+% tex.web §370: an undefined name stays undefined after its Error; a \def in a group changes nothing after it (row IFSTUBRETIRED)
+% row: errors 1
+% row: has `L U. P.`
+\documentclass{article}
+\begin{document}
+\foo{} {\def\foo{L}\foo} \ifx\foo\undefined U\else D\fi. \providecommand\foo{P}\foo.
+\end{document}

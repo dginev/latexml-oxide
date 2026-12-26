@@ -93,7 +93,7 @@ pub(super) fn numbered_by_refused_definition(
         told = false;
       } else {
         match meaning {
-          Some(Stored::Conditional(_)) => branched = true,
+          _ if lookup_conditional(&t).is_some() => branched = true,
           Some(Stored::Expandable(defn)) => match defn.get_expansion() {
             Some(ExpansionBody::Tokens(body)) if is_read(&defn, body) => {
               if depth == STEPS {
@@ -152,7 +152,10 @@ fn chooses(defn: &Expandable, steps: u8) -> bool {
       _ => None,
     })
   };
-  meanings.iter().any(|m| matches!(m, Stored::Conditional(_)))
+  body
+    .unlist_ref()
+    .iter()
+    .any(|t| lookup_conditional(t).is_some())
     && macros().any(|m| drops_argument(m))
     || steps > 0 && macros().any(|m| chooses(m, steps - 1))
 }

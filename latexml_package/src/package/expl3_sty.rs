@@ -194,7 +194,7 @@ LoadDefinitions!({
   // deprecated argument-spec letter (`x` = e-expanded, replaced by
   // `e` in modern expl3) that xparse-2018-04-12 expects but expl3
   // never auto-generates. Without this stub the CS is undefined →
-  // generate_error_stub installs an `<ltx:ERROR>` Constructor and
+  // an `<ltx:ERROR>` for the name, and
   // EVERY `\NewDocumentCommand` invocation leaks the error element
   // plus the unused message-body args into document text.
   //

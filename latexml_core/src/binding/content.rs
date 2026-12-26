@@ -7313,8 +7313,8 @@ pub fn if_condition(if_token: &Token) -> Result<Option<bool>> {
 /// input; an argument not given is Perl's undef.
 pub fn if_condition_args(if_token: &Token, args: Vec<ArgWrap>) -> Result<Option<bool>> {
   use crate::definition::conditional::ConditionalType;
-  if let Some(defn) = lookup_definition(if_token)?
-    && defn.get_conditional_type() == Some(ConditionalType::If)
+  if let Some(defn) = conditional_of(if_token)
+    && defn.conditional_type == ConditionalType::If
     && let Some(test) = defn.get_test()
   {
     return Ok(Some(test(args)?));
@@ -7337,8 +7337,8 @@ pub fn if_condition_args(if_token: &Token, args: Vec<ArgWrap>) -> Result<Option<
 /// This is only for simple conditionals taking no arguments.
 pub fn set_condition(if_token: &Token, value: bool, scope: Option<Scope>) {
   use crate::definition::conditional::ConditionalType;
-  if let Ok(Some(defn)) = lookup_definition(if_token)
-    && defn.get_conditional_type() == Some(ConditionalType::If)
+  if let Some(defn) = conditional_of(if_token)
+    && defn.conditional_type == ConditionalType::If
     && defn.get_parameters().is_none()
   {
     let target = if value {

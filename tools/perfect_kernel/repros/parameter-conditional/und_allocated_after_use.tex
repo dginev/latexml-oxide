@@ -1,0 +1,10 @@
+% tex.web §370: an undefined name stays undefined after its Error; the allocators and the definers of the kernel, xparse, amsmath and etoolbox define it
+% row: errors 6
+% row: count 6 `<ERROR`
+% row: has `3 Bx E S A R.`
+\documentclass{article}
+\usepackage{etoolbox}
+\begin{document}
+\fa\fb\fc\fd\fe\ff{}
+\newcount\fa \fa=3 \the\fa{} \NewDocumentCommand\fb{m}{B#1}\fb{x} \DeclareRobustCommand\fc{E}\fc{} \newsavebox\fd \sbox\fd{S}\usebox\fd{} \chardef\fe=65 \fe{} \newrobustcmd\ff{R}\ff.
+\end{document}

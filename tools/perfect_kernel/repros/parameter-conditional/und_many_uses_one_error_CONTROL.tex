@@ -1,0 +1,7 @@
+% an undefined command used 50 times, an undefined environment 5 times: one Error each, every use marked
+% row: errors 2
+% row: count 55 `<ERROR`
+\documentclass{article}
+\begin{document}
+\newcount\n \loop\foo\advance\n1 \ifnum\n<50 \repeat \begin{zar}a\end{zar}\begin{zar}a\end{zar}\begin{zar}a\end{zar}\begin{zar}a\end{zar}\begin{zar}a\end{zar}
+\end{document}

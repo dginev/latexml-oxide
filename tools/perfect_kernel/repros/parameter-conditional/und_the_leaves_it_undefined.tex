@@ -1,0 +1,8 @@
+% tex.web §370: an undefined name stays undefined after its Error; `\the` of it gives 0 and defines nothing either
+% engines: pdflatex 5 `!`, "ab0 cd. F."; MAIN1614 RED: a third mark for the F; 077bf96cc right
+% row: errors 2
+% row: has `b0 c<ERROR class="undefined">\foo</ERROR>d. F.`
+\documentclass{article}
+\begin{document}
+a\foo b\the\foo{} c\foo d. \providecommand\foo{F}\foo.
+\end{document}

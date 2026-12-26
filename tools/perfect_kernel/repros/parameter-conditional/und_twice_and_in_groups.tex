@@ -1,0 +1,11 @@
+% tex.web §370: an undefined name stays undefined after its Error; a local definition ends with its group and leaves it undefined, once and twice, and a class's title page and headings keep their one Error
+% row: errors 2
+% row: has `1 <ERROR class="undefined">\foo</ERROR> 23 U. F.`
+% row: count 5 `<ERROR`
+\documentclass{article}
+\title{T \foo}\author{A \bax}\date{}
+\begin{document}
+\maketitle
+\section{S \foo}
+\foo{} {\newcommand\foo{1}\foo} \foo{} {\newcommand\foo{2}\foo{\renewcommand\foo{3}\foo}} \ifx\foo\undefined U\else D\fi. \providecommand\foo{F}\foo.
+\end{document}

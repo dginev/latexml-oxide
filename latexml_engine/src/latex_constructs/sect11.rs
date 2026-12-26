@@ -3382,7 +3382,7 @@ fn label_macros_from_refused_cite() -> Vec<LabelMacro> {
   }
   // A definition runs unless its head (the first token TeX executes: past the body's braces and the space- or
   // `\relax`-meaning no-ops, `\protect`, that no running definition redefines) is a name with no meaning (TeX's
-  // "Undefined control sequence", tex.web §370; an error stub stands for none) that no running definition gives one. A
+  // "Undefined control sequence", tex.web §370) that no running definition gives one. A
   // skipped definition defines nothing, so skip until none more is skipped (a skipped one never comes back: its head
   // stays undefined).
   let mut running = vec![true; definitions.len()];
@@ -3400,7 +3400,7 @@ fn label_macros_from_refused_cite() -> Vec<LabelMacro> {
           t.group_step() == 0
             && !((t.defined_as(&T_SPACE!()) || t.defined_as(&T_CS!("\\relax"))) && !run_defines(t))
         });
-        !head.is_some_and(|head| (!has_meaning(head) || is_error_stub(head)) && !run_defines(head))
+        !head.is_some_and(|head| !has_meaning(head) && !run_defines(head))
       })
       .collect();
     if next == running {

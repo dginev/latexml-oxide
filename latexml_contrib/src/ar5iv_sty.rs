@@ -144,14 +144,7 @@ LoadDefinitions!({
   // its `{\path{doi:…}}` entries were undefined (2605.07373, 2605.08166, 2605.12003).
   // OXIDIZED_DESIGN #588; guard `perfect_kernel_batch67a`.
   DefPrimitive!("\\lx@arxiv@provide@hyper@urls", {
-    // a preamble use left an Error's stub, which is no definition of the paper's (the reviewer's S1)
-    let undefined = |cs: &str| {
-      let token = T_CS!(cs);
-      if is_error_stub(&token) {
-        remove_error_stub(&token);
-      }
-      !IsDefined!(&token)
-    };
+    let undefined = |cs: &str| !IsDefined!(&T_CS!(cs));
     let href = undefined("\\href");
     let url = undefined("\\url");
     if href || url {
