@@ -1297,3 +1297,9 @@ cite                 { font-style: normal; }
    popover, in the top layer) */
 @media screen{:where(:is(.ltx_figure, .ltx_table, .ltx_float)[style*="--ltx-panel-line:"]:is(.ltx_panels_matrix,:has(.ltx_tabular))) .ltx_note:hover>.ltx_note_outer>.ltx_note_content:not(:popover-open):where(:not(.ltx_note_content *)){position:fixed;bottom:0}}
 }
+/* (section 5.5) a table of images is a matrix in a float that states no line too: wider than the window, it scrolls in its
+   float, and a note's preview leaves the scroller as in rule 6 */
+@media screen{
+  :is(.ltx_figure, .ltx_table, .ltx_float):has(.ltx_tabular .ltx_graphics):not(:is(.ltx_figure, .ltx_table, .ltx_float) *, :has(.ltx_transformed_outer)){overflow-x:auto;overflow-y:hidden}
+  :where(:is(.ltx_figure, .ltx_table, .ltx_float):has(.ltx_tabular .ltx_graphics)) .ltx_note:hover>.ltx_note_outer>.ltx_note_content:not(:popover-open):where(:not(.ltx_note_content *)){position:fixed;bottom:0}
+}
