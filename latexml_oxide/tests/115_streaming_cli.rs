@@ -25,6 +25,50 @@ fn run(args: &[&str], dir: &Path) -> (String, i32, String) {
   )
 }
 
+/// A counter stepped before an unnumbered unit numbers it for the `\label` after it, also where streaming has released
+/// the unit's box (`Document::own_step`): `\ref` prints "1", not the unit's title.
+#[test]
+fn a_step_before_a_unit_numbers_it_when_the_unit_is_streamed() {
+  let workdir = tempfile::tempdir().expect("tempdir");
+  std::fs::write(
+    workdir.path().join("t.tex"),
+    r"\documentclass{article}\newcounter{foo}\usepackage{amsthm,tikz}\newtheorem*{rem}{Remark}
+\begin{document}\refstepcounter{foo}
+\begin{rem} Text.
+
+\index{abc}
+
+\tikz\draw(0,0)--(1,1);
+\end{rem}
+
+\label{a}
+After it, see \ref{a}.
+\end{document}
+",
+  )
+  .expect("t.tex");
+  for streaming in ["--streaming=false", "--streaming=true"] {
+    let (log, code, _) = run(
+      &[
+        "t.tex",
+        "--dest",
+        "t.xml",
+        "--nocomments",
+        "--timeout",
+        "0",
+        streaming,
+      ],
+      workdir.path(),
+    );
+    assert_eq!(code, 0, "{streaming}:\n{log}");
+    let xml = std::fs::read_to_string(workdir.path().join("t.xml")).unwrap();
+    assert!(
+      xml.contains(r#"<tag role="refnum">1</tag>"#),
+      "{streaming}:\n{xml}"
+    );
+  }
+}
+
 #[test]
 fn streaming_flag_is_byte_identical_and_fatal_contract_holds() {
   let workdir = tempfile::tempdir().expect("tempdir");

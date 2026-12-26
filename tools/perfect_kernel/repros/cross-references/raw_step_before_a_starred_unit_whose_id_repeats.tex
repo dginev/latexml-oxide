@@ -1,0 +1,21 @@
+% mechanism: a counter stepped before a starred heading numbers that unit, also where the parent section's number, and
+% so the unit's id, comes back later in the document
+% witness: none in the corpus sample (review of the batch)
+% oracle: pdflatex, 0 errors: "See 1." and "See 1, 2."
+% row: errors 0
+% row: warnings 0
+% row: count 3 `<tag role="refnum">1</tag>`
+% row: count 1 `<tag role="refnum">2</tag>`
+\documentclass{article}
+\newcounter{foo}
+\begin{document}
+\section{A}\refstepcounter{foo}\subsection*{X}
+Some text here.
+
+\label{a} See \ref{a}.
+\setcounter{section}{0}
+\section{B}\refstepcounter{foo}\subsection*{Y}
+Some text there.
+
+\label{b} See \ref{a}, \ref{b}.
+\end{document}

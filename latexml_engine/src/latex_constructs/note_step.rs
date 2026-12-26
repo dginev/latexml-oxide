@@ -49,6 +49,20 @@ fn past_the_table() -> bool {
   past
 }
 
+/// [`make_note_tags`] for a note with a text: its `refstep` is its begin's (`begin_object`), as the counter steps here
+/// after the text (Perl latex_constructs.pool.ltxml:444-457), so what the text steps or labels is newer than the note.
+pub(super) fn begun_note_tags(
+  counter: &str,
+  mark: Option<&Digested>,
+  tag: Option<Cow<Digested>>,
+) -> Result<SymHashMap<Stored>> {
+  let mut props = make_note_tags(counter, mark, tag)?;
+  if let Some(begun) = object_begun() {
+    props.insert(REFSTEP, Stored::Int(begun));
+  }
+  Ok(props)
+}
+
 /// Steps the counter of a page's notes for one of them, and labels it (latex.ltx:17649, :17675 `\stepcounter\@mpfn`).
 /// In [`one_mark`].
 pub(super) fn step_page_note() -> Result<SymHashMap<Stored>> {

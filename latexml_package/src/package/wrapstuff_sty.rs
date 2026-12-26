@@ -22,6 +22,9 @@ use crate::{
   prelude::*,
 };
 
+/// Whether the innermost open `{wrapstuff}` has a `type`, so that it is a float (local to the environment).
+const TYPED_BOX: &str = "wrapstuff_typed_box";
+
 #[rustfmt::skip]
 LoadDefinitions!({
   // wrapstuff.sty:2523 reads its options with `\ProcessKeyOptions`, which marks them processed: `\@curroptions` stays as it was.
@@ -49,8 +52,9 @@ LoadDefinitions!({
       }
       // Only a typed box is a captioned float (wrapstuff.sty:2399 `type`
       // feeds `\@captype`); an untyped one is a plain wrapped box.
+      // (in the environment's group: `after_digest` below has the whatsit of `\end`, not this one)
+      assign_value(TYPED_BOX, Stored::Bool(!ftype.is_empty()), None);
       if !ftype.is_empty() {
-        whatsit.set_property("isfloat", Stored::Bool(true));
         before_xfloat(&ftype, false)?;
       }
       if let Some(w) = width {
@@ -58,7 +62,7 @@ LoadDefinitions!({
       }
     },
     after_digest => sub[whatsit] {
-      if whatsit.get_property("isfloat").is_some() {
+      if lookup_bool(TYPED_BOX) {
         after_float(whatsit);
       }
       Ok(Vec::new())

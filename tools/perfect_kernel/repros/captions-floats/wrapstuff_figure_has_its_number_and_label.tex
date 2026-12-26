@@ -1,0 +1,19 @@
+% mechanism: a `{wrapstuff}` with a `type` (and a width, wrapstuff.sty:343) is that float: its caption's number, its id and its `\label` are the figure's
+% witness: 2601.13743 (both its figures)
+% requires: wrapstuff.sty
+% oracle: pdflatex, 0 errors: "Figure 1: C", "see 1"
+% row: errors 0
+% row: has `labels="LABEL:f"`
+% row: has `<figure`
+% row: has `xml:id="S0.F1"`
+% row: has `<tag role="refnum">1</tag>`
+% row: lacks `<document xmlns="http://dlmf.nist.gov/LaTeXML" labels=`
+\documentclass{article}
+\usepackage{wrapstuff}
+\begin{document}
+\begin{wrapstuff}[type=figure,r,width=3cm]
+X
+\caption{C}\label{f}
+\end{wrapstuff}
+Text, see \ref{f}.
+\end{document}

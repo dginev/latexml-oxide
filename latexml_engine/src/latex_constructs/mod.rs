@@ -1924,10 +1924,11 @@ pub(crate) fn take_note_series() -> Result<()> {
   note_script_mark::set_bare_script_marks()
 }
 
-/// A footnote's text is set under `\@currentcounter` the counter `\@mpfn` names (latex.ltx:17664 `\@footnotetext`,
-/// :16350 `\@mpfootnotetext`), which a `label` hook reads (zref-clever's `zc@type`); the note's `{<type>}` is read
-/// ahead and put back, as the note's own group is open but its arguments are not yet read.
-pub(crate) fn set_footnote_current_counter() -> Result<()> {
+/// A note begins, in its own group (`begin_object`). A footnote's text is set under `\@currentcounter` the counter
+/// `\@mpfn` names (latex.ltx:17664 `\@footnotetext`, :16350 `\@mpfootnotetext`), which a `label` hook reads
+/// (zref-clever's `zc@type`); the note's `{<type>}` is read ahead and put back, its arguments not yet read.
+pub(crate) fn begin_note_text() -> Result<()> {
+  begin_object();
   // (only a braced one, read with no side effect; a note type is a name, as Perl's `ToString($_[2])`,
   // latex_constructs.pool.ltxml:470)
   if !matches!(peek_token()?, Some(token) if token.get_catcode() == Catcode::BEGIN) {

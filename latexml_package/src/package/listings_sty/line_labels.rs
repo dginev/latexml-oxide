@@ -76,7 +76,7 @@ pub(super) fn define() -> Result<()> {
     let mut node = document.get_element();
     while let Some(line) = node {
       if document::get_node_qname(&line) == pin!("ltx:listingline") {
-        document.note_raw_refstep_object(*serial, &line);
+        document.adopt_step(*serial, StepKind::Raw, &line);
         break;
       }
       node = line.get_parent();
@@ -103,7 +103,8 @@ pub(super) fn define() -> Result<()> {
       ExplodeText!("lstnumber"),
     )])))?;
     let_i(&current, &number, None);
-    note_raw_refstep("lstnumber", &stored_map!("tags" => Stored::Digested(tags)));
+    note_raw_refstep("lstnumber", &stored_map!("tags" => Stored::Digested(tags),
+      "refstep" => Stored::Int(note_event())));
     match current_raw_refstep() {
       Some(step) => stored_map!("raw_refstep_serial" => Stored::Int(step.serial)),
       None => stored_map!(),

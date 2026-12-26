@@ -1030,7 +1030,7 @@ LoadDefinitions!({
   // line's step for a label after the line's group, `\While{c}{\label{x} …}`; 1602.05866)
   DefMacro!("\\algocf@printnl{}", "\\lx@refstep@global\\algocf@printnl@i{\\NlSty{#1}}");
   // The line is the object `\nl`'s step numbers (`\refstepcounter{AlgoLine}\gdef\@currentlabel{\theAlgoLine}`,
-  // algorithm2e.sty:1662-1667): it is recorded as the step's (`Document::note_raw_refstep_object`), so that a `\label`
+  // algorithm2e.sty:1662-1667): it is recorded as the step's (`Document::adopt_step`), so that a `\label`
   // after the number — in the line, or after its `\;` and at the start of a block until the next number — names the
   // line and gives it the step's reference forms (`Document::take_raw_refstep_number`), as `\ref` prints
   // `\theAlgoLine` in pdflatex. Perl's line has no refnum, and the label named the algorithm (2406.05437's `step1`: PDF
@@ -1062,7 +1062,7 @@ LoadDefinitions!({
       line.add_child(child)?;
     }
     if let Some(Stored::Int(serial)) = props.get("raw_refstep_serial") {
-      document.note_raw_refstep_object(*serial, &line);
+      document.adopt_step(*serial, StepKind::Raw, &line);
     }
     if let Some(sn) = savenode { document.set_node(&sn); }
   },

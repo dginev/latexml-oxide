@@ -3683,7 +3683,7 @@ const KERNEL_TOKEN_SPELLINGS: &[(&str, usize)] = &[
   // (FIGNUM 225 -> 224: `\@captype` read through one helper, `current_captype`)
   // (C1BYTEACTIVE r1, 224 -> 225: `active_character_latex_name` is latex.ltx's `\string#1` under `\escapechar=-1`,
   // whose result depends on the catcode: an active character names its control symbol, :1287-1297, :1343-1349)
-  // (ZREFCLEVER r1, 225 -> 227: `set_footnote_current_counter` reads the note's braced `{<type>}` ahead, its catcode
+  // (ZREFCLEVER r1, 225 -> 227: `begin_note_text` reads the note's braced `{<type>}` ahead, its catcode
   // telling a braced argument, and compares the type, a name as Perl's `ToString($_[2])` reads it, with `footnote`)
   // (FRACFOLD, 227 -> 228: the glue test of a box opens a whatsit whose definition is `\hbox`, a meaning)
   // (FRACFOLD r2, 228 -> 229: `sets_text` asks whether a digested box's text is empty, no token)
