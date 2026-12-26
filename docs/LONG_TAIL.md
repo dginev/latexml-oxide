@@ -1995,12 +1995,12 @@ Findings under the admission bar, one line each, folded from the pull requests' 
 - FONTCHARMETRIC: `\fontcharwd` gives cmex10 `A` 7.50002pt (pdflatex 8.75002pt), cmsy10 `A` 7.50002pt (7.98471pt), `cmr10 scaled 1200` 8.80824pt (9.00002pt); predates QA47RB.
 - PLAINFAMS: LaTeX documents start with plain's families 4-7: `\fontname\textfont5` gives cmsl10 (4 cmti10, 6 cmbx10, 7 cmtt10); pdflatex nullfont.
 - FONTCHARGUARD: fontchar_reads_font_identifier row A uses `\x`=cmr10, the current font, so a fallback passes too; use cmbx10.
-- QA47REB: a box environment in a begin hook (`\AtBeginEnvironment{thm}{\begin{minipage}{3cm}}` + its `\end` hook): 3 Errors, pdflatex 0, text kept, the box lost; base and Perl the same.
+- QA47REB: a box environment in the begin hook of an environment that is one constructor (`\AtBeginEnvironment{itemize}{\begin{minipage}{3cm}}` + its `\end` hook): Errors, pdflatex 0, text kept, the box lost; Perl the same. A theorem's is right (OXIDIZED_DESIGN_DIVERGENCES #1251).
 - QA47REB-SAMEPAGE: `\AtBeginEnvironment{onehalfspace}{\begin{samepage}}`: pdflatex 0 `!`, ours 1 Error and 1 Warning, base the same; a second QA47REB probe, its mechanism unchecked.
 - QA47REC: an environment opened in a begin hook (`environment_begin_hook_holds_an_environment`): since #1237 `\begin{itemize}\item` there gives 0 Errors (base, Perl 3) but its item stays empty.
 - NOPRELOADFORMAT: route test `has_latex_cue` (converter.rs `compile_route`): strip `\iffalse…\fi`, use `CLASS_IN_USE`, ignore a document's own `\def\include` (SALTA2.1 Q4; not re-checked).
 - QA47REU: an unclosed begin-hook `\begingroup` gets a Warning at `\end{document}` where pdflatex's `\@badend` errs (Perl the same; RED `environment_begin_hook_unbalanced_group_red`).
-- QA47RENEST: `environment_frame_under_hook_groups` (stomach.rs ~1506) searches from frame 1; a same-named outer frame could match once a `\par` closed the hook's groups (suspected, no repro).
+- QA47RENEST: `environment_frame_under_hook_groups` (stomach/environment_group.rs) searches outward; a same-named outer frame could match once a `\par` closed the hook's groups (suspected, no repro).
 - IEHREFXML: a marked `\href{mailto:}` e-mail is a plain e-mail contact in the XML, no `<ref href>` (`ieeetran_authorblocka_marked_href_emails_keep_links_red`); the HTML links it (2505.22454).
 - GLSSPANHREF: `ltx:glossaryref` with `href` gives `<a href><span href …>` (Perl LaTeXML-inline-xhtml.xsl:157-180 copies `href` onto the inner span/abbr); invalid HTML; Perl-origin, KPE candidate.
 - RESIZEOVERLAP: `\resizebox{0.6\textwidth}{!}{tabular}` scaled up overprints the line above under the default LaTeXML.css; under ar5iv.css no overlap (the table shown unscaled).

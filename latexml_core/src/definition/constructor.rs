@@ -12,7 +12,7 @@ use crate::{
   document::Document,
   parameter::Parameters,
   state::*,
-  stomach::digest_next_body,
+  stomach::digest_captured_body,
   token::*,
   tokens::Tokens,
   whatsit::Whatsit,
@@ -545,7 +545,7 @@ impl Constructor {
       let body_in_math = lookup_bool_sym(crate::pin!("IN_MATH"));
       // (the frames its body opens in: its own, on top, as its end finds them)
       let body_depth = get_frame_depth();
-      let captured = match digest_next_body(None) {
+      let captured = match digest_captured_body() {
         Ok(captured) => captured,
         Err(e) => {
           // (its body so far is its body: a list's items, a formula's atoms; no `\end` came, its trailer is the one

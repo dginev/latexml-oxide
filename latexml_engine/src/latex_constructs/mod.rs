@@ -5090,6 +5090,8 @@ pub fn define_new_theorem(
   let has_type_for_props = has_type;
 
   let mut options = ConstructorOptions {
+    // (`\X` too reverts as the environment)
+    alias: Some(s!("\\begin{{{thmset_for_env}}}")),
     mode: Some("internal_vertical".into()),
     scope: Some(Scope::Global),
     ..Default::default()
@@ -5343,8 +5345,7 @@ pub fn define_new_theorem(
     // `\X` and `\endX` are macros, as latex.ltx:17176-17194's `\@thm{X}{…}` and `\@endtheorem` (amsthm.sty:81-85,
     // ntheorem's alike), over the bare constructors: an expand-once capture of either holds the constructor, not the
     // name a wrapper over the capture would call again (OXIDIZED_DESIGN_DIVERGENCES #1251, as #232 for `\document`);
-    // and `\begin{X}`/`\end{X}` run them once the document or a package changed them (sect01.rs
-    // `theorem_runs_its_macros`).
+    // and `\begin{X}`/`\end{X}` run them (sect01.rs `theorem_runs_its_macros`).
     assign_value(
       &s!("lx@theorem@{thmset_for_env}"),
       true,
@@ -11763,6 +11764,16 @@ pub(crate) fn env_hook_tokens(name: &str, point: &str) -> Vec<Token> {
 /// it `\@currenvir`, the `begin` hook and `\name` — `\begin`'s path whenever
 /// no `\begin{name}` constructor is defined. `env` is the name as written.
 pub(crate) fn begin_environment_by_macro(name: &str, env: Tokens) -> Result<Vec<Token>> {
+  let start = T_CS!(format!("\\{name}"));
+  begin_environment_running(name, env, own_environment::BEGIN_RUNS, start)
+}
+
+fn begin_environment_running(
+  name: &str,
+  env: Tokens,
+  runs: &str,
+  start: Token,
+) -> Result<Vec<Token>> {
   // (the bibliography begins with its heading, before its group: sect05.rs `\lx@bibliography@ends@frontmatter`)
   let mut out = if name == "thebibliography" {
     vec![T_CS!("\\lx@bibliography@ends@frontmatter")]
@@ -11775,9 +11786,7 @@ pub(crate) fn begin_environment_by_macro(name: &str, env: Tokens) -> Result<Vec<
       .unwrap_or_default(),
   );
   out.extend(env_hook_tokens(name, "before"));
-  out.extend(own_environment::open(name, env, vec![T_CS!(format!(
-    "\\{name}"
-  ))])?);
+  out.extend(own_environment::open(name, env, runs, vec![start])?);
   Ok(out)
 }
 
@@ -11787,7 +11796,10 @@ pub(crate) fn begin_environment_by_macro(name: &str, env: Tokens) -> Result<Vec<
 /// shares with every path (`\if@ignore…\fi`) is the caller's.
 pub(crate) fn end_environment_by_macro(name: &str) -> Vec<Token> {
   let end = T_CS!(format!("\\end{name}"));
-  let end = is_defined_token(&end).then_some(end);
+  end_environment_running(name, is_defined_token(&end).then_some(end))
+}
+
+fn end_environment_running(name: &str, end: Option<Token>) -> Vec<Token> {
   let mut out = own_environment::close(name, end.into_iter().collect());
   out.extend(env_hook_tokens(name, "after"));
   if let Some(afterend) = lookup_tokens(&format!("@environment@{name}@afterend")) {

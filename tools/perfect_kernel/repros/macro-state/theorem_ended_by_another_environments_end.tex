@@ -1,0 +1,25 @@
+% `\end{Y}` over a theorem that `\begin{X}` opened: one message, `\@badend`'s, and the `\endgroup` ends the theorem's group
+%   whatever Y is, another theorem, an environment of ours or the document's own (latex.ltx:15386-15393).
+% witness: synthetic
+% oracle:  pdflatex 3 `!` (`\begin{thm} … ended by \end{lem}`, `\begin{y} … \end{quote}`, `\begin{thm} … \end{y}`); the
+%          text after each is upright
+% row:     errors 3
+% row:     warnings 0
+% row:     has `<text font="italic">One.</text></p> </para> </theorem>`
+% row:     has `<p>After one.</p>`
+% row:     has `<p>After three.</p>`
+\documentclass{article}
+\newtheorem{thm}{Theorem}
+\newtheorem{lem}{Lemma}
+\newenvironment{y}{\quote}{\endquote}
+\begin{document}
+\begin{thm} One. \end{lem}
+
+After one.
+
+\begin{y} Two. \end{quote}
+
+\begin{thm} Three. \end{y}
+
+After three.
+\end{document}

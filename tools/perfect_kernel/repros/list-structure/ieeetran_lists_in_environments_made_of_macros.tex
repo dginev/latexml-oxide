@@ -1,0 +1,28 @@
+% IEEEtran's `{itemize}`, `{enumerate}` and `{description}` in environments made of macros, a list, a cell; with their optional
+%   argument and with hooks: `\begin{X}` is `\begingroup\X` whatever command of ours `\begin{X}` is let to (latex.ltx:15346-15391).
+% witness: synthetic, after 2510.26552
+% oracle:  pdflatex 0 `!`; "1) p", "1) q", "References 1, 1, 1a.", bullets of the first level but for the inner "– in", "HrK"
+% row:     errors 0
+% row:     warnings 0
+% row:     count 7 `<tag>•</tag>`
+% row:     count 1 `<tag><text font="bold">–</text></tag>`
+% row:     count 1 `<tag>(a)</tag>`
+% row:     has `<ref labelref="LABEL:q"/>, <ref labelref="LABEL:in"/>`
+% row:     has `<enumerate xml:id="S0.I4">`
+% row:     has `<p>HrK</p>`
+\documentclass{IEEEtran}
+\usepackage{etoolbox}
+\newenvironment{foo}{\par}{}
+\begin{document}
+\begin{small}\begin{itemize}\item One\end{itemize}\begin{itemize}[\IEEEsetlabelwidth{Z}]\item Two
+\begin{itemize}\item in\end{itemize}\end{itemize}\end{small}
+\begin{foo}\begin{enumerate}\item\label{p} p\end{enumerate} Text
+\begin{enumerate}\item\label{q} q \begin{enumerate}\item\label{in} r\end{enumerate}\end{enumerate}
+\begin{description}\item[a] x\end{description}\begin{description}\item[b] y\end{description}
+\begin{LaTeXitemize}\item r\end{LaTeXitemize}\begin{LaTeXitemize}\item s\end{LaTeXitemize}\end{foo}
+\begin{tabular}{p{3cm}}\begin{foo}\begin{itemize}\item s\end{itemize}\begin{itemize}\item t\end{itemize}\end{foo}\end{tabular}
+
+References \ref{p}, \ref{q}, \ref{in}.
+\AtBeginEnvironment{itemize}{\def\H{H}}\AtEndEnvironment{itemize}{K}
+\begin{itemize}\item \H r\end{itemize}
+\end{document}

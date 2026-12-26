@@ -19847,8 +19847,8 @@ constructor (the `document` indirection of OXIDIZED_DESIGN_DIVERGENCES #232, ext
 cross-references/newtheorem_follows_a_redefined_start; guard
 `perfect_kernel_batch80a::newtheorem_follows_a_redefined_start`.
 Extended (OXIDIZED_DESIGN_DIVERGENCES #1251): `\X` and `\endX` are macros over the constructors, as in latex.ltx, for
-every theorem (thmtools', `\spnewtheorem`'s and a class's too), and `\begin{X}`/`\end{X}` run them once either is no
-longer the declaration's own. A wrapper over an expand-once capture of either (`\toks0\expandafter{\X
+every theorem (thmtools', `\spnewtheorem`'s and a class's too), and `\begin{X}`/`\end{X}` run them. A wrapper over an
+expand-once capture of either (`\toks0\expandafter{\X
 X}\xdef\X{\the\toks0} \let\oldX\X \def\X{\oldX PRE }`; pdflatex "XPRE Body.", Perl "Body.") runs where it had looped to
 a `PushbackLimit` Fatal, and an etoolbox patch or a command hook of `\endX` (`\apptocmd{\endX}{ END}`; pdflatex "Body."
 then "END" after the theorem, Perl "Body.") keeps its text (guards: the class-bindings rows

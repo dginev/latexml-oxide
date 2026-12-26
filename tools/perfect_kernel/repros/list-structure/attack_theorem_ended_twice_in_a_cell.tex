@@ -1,0 +1,17 @@
+% witness: neighbour of 2511.22419 (no census paper found with it in a cell)
+% oracle:  pdflatex 0 `!`: a table with the example in its first cell, then "Two."
+% engines: rust MAIN1505 7 Errors and an EMPTY document: every word is lost ("An alignment still open at the end of input")
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<p>One.</p>`
+% row:     has `>b</td>`
+% row:     has `Two.`
+\documentclass{article}
+\usepackage{amsthm,etoolbox}
+\newtheorem{ex}{Example}
+\theoremstyle{definition}
+\newtheorem{exa}{Example}
+\AtEndEnvironment{exa}{\endexa}
+\begin{document}
+\begin{tabular}{p{4cm}c} \begin{exa} One. \end{exa} & b \end{tabular} Two.
+\end{document}

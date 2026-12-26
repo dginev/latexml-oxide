@@ -1,0 +1,14 @@
+% `\endex` changed inside the theorem: `\end{ex}` runs the end hook, then `\endex`.
+% witness: synthetic (row THMHOOKORDER)
+% oracle:  pdflatex 0 `!`: "Example 1. A AEE PE" (latex.ltx:15386-15389: the `env/ex/end` hook precedes `\csname endex\endcsname`)
+% engines: rust MAIN1582 0 Errors, "A PE AEE"
+% row:     errors 0
+% row:     warnings 0
+% row:     has `A AEE PE</text>`
+\documentclass{article}
+\usepackage{etoolbox}
+\newtheorem{ex}{Example}
+\AtEndEnvironment{ex}{ AEE}
+\begin{document}
+\begin{ex} A\pretocmd{\endex}{ PE}{}{}\end{ex}
+\end{document}

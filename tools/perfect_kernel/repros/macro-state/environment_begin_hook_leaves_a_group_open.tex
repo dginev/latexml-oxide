@@ -1,7 +1,7 @@
 % A begin hook that leaves a group open, closed by the end hook (2001.02707: `\AtBeginEnvironment{thm}{\begin{samepage}}`
 %   `\AtEndEnvironment{thm}{\end{samepage}}`): in TeX the group nests in the theorem's and the theorem's list runs in
 %   it; `\end` runs `env/thm/end` before `\endthm` (latex.ltx:15386-15390), so the hook's group closes first. A
-%   DefEnvironment's mode is begun in its own frame under the hook's group (dialect.rs `def_environment`, stomach.rs
+%   DefEnvironment's mode is begun in its own frame under the hook's group (dialect.rs `def_environment`, environment_group.rs
 %   `environment_frame_under_hook_groups`); Perl Package.pm:1919-1925 begins it in the top frame, the hook's group, so
 %   the end hook's `\endgroup` is refused and `\end{thm}` ends the wrong frame (KNOWN_PERL_ERRORS #1409).
 % witness: 2001.02707 (31 errors on MAIN1233base, 0 on QA47RE, same XML); synthetic.

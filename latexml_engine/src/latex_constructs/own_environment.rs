@@ -10,23 +10,36 @@ use latexml_core::{
 
 use super::*;
 
+pub(super) const BEGIN_RUNS: &str = "\\lx@begin@runs";
+pub(super) const BEGIN_INDIRECTED: &str = "\\lx@env@indirected";
+
 pub(super) fn load() -> Result<()> {
   // What the `\begin{X}` and `\end{X}` of `def_macro_environment` run.
   DefMacro!(T_CS!(BEGIN_ENVIRONMENT), "{}{}", sub[(env, start)] {
     let env = env.owned_tokens().unwrap_or_default();
     let start = start.owned_tokens().unwrap_or_default();
-    Ok(Tokens::new(open(&env.to_string(), env, start.unlist())?))
+    let name = env.to_string();
+    Ok(Tokens::new(open(&name, env, BEGIN_RUNS, start.unlist())?))
   });
   DefMacro!(T_CS!(END_ENVIRONMENT), "{}{}", sub[(env, end)] {
     let end = end.owned_tokens().unwrap_or_default();
     Ok(Tokens::new(close(&env.to_string(), end.unlist())))
   });
+  // `\begin`'s own `\csname X\endcsname` comes next: the group is its (stomach/environment_group.rs).
+  DefPrimitive!("\\lx@begin@runs{}", sub[(env)] { begin_runs_command(&env.to_string()); });
+  // The same where `{X}` has a `\begin{X}` too: recorded inside the group, for `\end{X}` to run `\endX` (sect01.rs).
+  DefPrimitive!("\\lx@env@indirected{}", sub[(env)] {
+    let name = env.to_string();
+    assign_value(&s!("lx@env@indirected@{name}"), Stored::Bool(true), None);
+    begin_runs_command(&name);
+  });
   Ok(())
 }
 
-/// What `\begin{name}` runs in its group (latex.ltx:15349-15364): `\@currenvir`, the `begin` hooks and `start`. `env` is
-/// the name as written.
-pub(super) fn open(name: &str, env: Tokens, start: Vec<Token>) -> Result<Vec<Token>> {
+/// What `\begin{name}` runs in its group (latex.ltx:15349-15364): `\@currenvir`, the `begin` hooks and `start`, which
+/// `runs` announces ([`BEGIN_RUNS`], [`BEGIN_INDIRECTED`]). `env` is the name as written.
+pub(super) fn open(name: &str, env: Tokens, runs: &str, start: Vec<Token>) -> Result<Vec<Token>> {
+  let runs = Invocation!(T_CS!(runs), vec![Tokens::new(Explode!(name))]);
   let mut out = vec![T_CS!("\\begingroup")];
   // (etoolbox's private `@atbegin` store after `\@currenvir`, as its patch of `\begin` puts it, etoolbox.sty:1803-1814;
   // Perl's before, KNOWN_PERL_ERRORS #1405)
@@ -35,6 +48,7 @@ pub(super) fn open(name: &str, env: Tokens, start: Vec<Token>) -> Result<Vec<Tok
     out.extend(after.unlist());
   }
   out.extend(env_hook_tokens(name, "begin"));
+  out.extend(runs.unlist());
   out.extend(start);
   Ok(out)
 }
@@ -62,6 +76,18 @@ pub(super) fn close(name: &str, end: Vec<Token>) -> Vec<Token> {
   }
   out.push(T_CS!("\\endgroup"));
   out
+}
+
+/// Are `\begin{name}` and `\end{name}` copies of the commands `\Y` and `\endY` of an environment `{Y}` of ours
+/// (ieeetran_cls.rs, after IEEEtran.cls.ltxml:369-380)? `\Y` opens no group, so `\begin` and `\end` give it theirs.
+pub(super) fn begins_by_command(name: &str) -> bool {
+  let command = |own: String| {
+    native::command_meant(&T_CS!(own)).map(|(cs, _)| cs.with_cs_name(|cs| cs.replacen('\\', "", 1)))
+  };
+  command(s!("\\begin{{{name}}}")).is_some_and(|start| {
+    is_defined_token(&environment_start(&start))
+      && command(s!("\\end{{{name}}}")) == Some(s!("end{start}"))
+  })
 }
 
 /// Is `{name}` what LaTeX's `\begin{X}` makes it by running `\X` (latex.ltx:15346-15391)? Where `\X` is a copy of another

@@ -2,7 +2,7 @@
 %   `\AtEndEnvironment{thm}{\end{center}}`, the same with a `\begingroup` inside it, and `quote` around `itemize`): in
 %   TeX `\begin{center}` opens no group beyond `\begin`'s, nested in the theorem's, so the pair is balanced
 %   (latex.ltx:15346-15390). The theorem's mode is begun in its own frame under the hook environment's frame, whose mode
-%   stays in force on top (stomach.rs `environment_frame_under_hook_groups`, `begin_mode_under_hook_groups`; QA47RE).
+%   stays in force on top (environment_group.rs `environment_frame_under_hook_groups`, `begin_mode_under_hook_groups`; QA47RE).
 % witness: synthetic (QA47RE review probe u/v1).
 % status:  RED -> GREEN (QA47RE r1)
 % oracle:  pdflatex 0 errors; "Theorem 1 One. Lemma 1 Two in. [in] [out] Three. Theorem 2 Four. • Five out. After out."

@@ -1,0 +1,20 @@
+% mechanism: `\begin{IEEEproof}` runs `\IEEEproof`; IEEEtran's `\begin{itemize}` is `\let` to `\IEEEitemize`, a bare command
+% witness: 2510.26552 (IEEEtran, `{proof}`: two bullets of the next list became dashes)
+% oracle:  pdflatex 0 `!`; both lists are of the first level, "•" twice
+% engines: MAIN1631 right; THMPATHr0 (f508cd782) nests the second list in the first one's item
+% row: errors 0
+% row: count 2 `<itemize `
+% row: lacks `<itemize xml:id="S0.I1.i1.I1"`
+\documentclass{IEEEtran}
+\begin{document}
+\begin{IEEEproof}
+\begin{itemize}
+\item One
+\end{itemize}
+Text
+\begin{itemize}
+\item Two
+\end{itemize}
+\end{IEEEproof}
+After
+\end{document}

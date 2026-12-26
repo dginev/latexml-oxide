@@ -1,0 +1,45 @@
+% The groups a begin hook leaves open and its end hook closes, around theorems whose `\X` the document changed: `\begin{thm}`
+%   runs `\begingroup`, the hook and `\thm`, which opens no group, so the hook's group closes and the theorem goes on
+%   (latex.ltx:15346-15391, amsthm.sty:127-140).
+% witness: 2001.02707 (the hook); synthetic (`\begingroup`, `\bgroup`, a list environment)
+% oracle:  pdflatex 0 `!`: "Theorem 1 XPRE One in. [in][out]", "Lemma 1 XPRE Two in. [out]", "Corollary 1 XPRE Three.
+%          [in][out]", "Remark 1 Four. [out]", each ended by its mark, then "After out." upright
+% row:     errors 0
+% row:     warnings 0
+% row:     count 4 `<theorem `
+% row:     count 4 `∎`
+% row:     has `One in. [in]</text>[out]∎</p> </para> </theorem>`
+% row:     has `Two in. </text>[out]∎</p> </para> </theorem>`
+% row:     has `Three. [in]</text>[out]∎</p> </para> </theorem>`
+% row:     has `Four. </text>[out]∎</p> </para> </theorem>`
+% row:     has `<p>After out.</p>`
+\documentclass{article}
+\usepackage{amsthm,amssymb,etoolbox}
+\newtheorem{thm}{Theorem}
+\newtheorem{lem}{Lemma}
+\newtheorem{cor}{Corollary}
+\newtheorem{rem}{Remark}
+\newcommand\where{out}
+\apptocmd{\thm}{XPRE }{}{}
+\apptocmd{\lem}{XPRE }{}{}
+\apptocmd{\cor}{XPRE }{}{}
+\newenvironment{note}{\rem}{\endrem}
+\AtBeginEnvironment{thm}{\pushQED{\qed}\begingroup\renewcommand\where{in}}
+\AtEndEnvironment{thm}{[\where]\endgroup[\where]\popQED}
+\AtBeginEnvironment{lem}{\pushQED{\qed}\bgroup\renewcommand\where{in}}
+\AtEndEnvironment{lem}{\egroup[\where]\popQED}
+\AtBeginEnvironment{cor}{\pushQED{\qed}\begin{center}\renewcommand\where{in}}
+\AtEndEnvironment{cor}{[\where]\end{center}[\where]\popQED}
+\AtBeginEnvironment{note}{\pushQED{\qed}\begingroup\renewcommand\where{in}}
+\AtEndEnvironment{note}{\endgroup[\where]\popQED}
+\begin{document}
+\begin{thm} One \where. \end{thm}
+
+\begin{lem} Two \where. \end{lem}
+
+\begin{cor} Three. \end{cor}
+
+\begin{note} Four. \end{note}
+
+After \where.
+\end{document}

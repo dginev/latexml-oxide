@@ -1,0 +1,24 @@
+% witness: 2503.04438 (a remark inside a proof), 2405.02065
+% shape of: 2503.04438
+% oracle:  pdflatex 0 `!`: the text after the inner theorem still stands in the proof, the item and the box around it
+% engines: rust MAIN1505: Errors, and the structure is lost: the inner `\end{rmk}` ends the environment around it
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<p>After. ∎</p> </para> </proof>`
+% row:     has `<p>still</p> </para> </item>`
+% row:     has `<p>More.</p> </para> </inline-logical-block>`
+% row:     count 5 `<theorem `
+\documentclass{article}
+\usepackage{amsthm,amssymb,etoolbox}
+\theoremstyle{definition}
+\newtheorem{rmk}{Remark}
+\AtEndEnvironment{rmk}{\endrmk}
+\begin{document}
+\begin{proof} Before. \begin{rmk} One. \end{rmk} After. \end{proof}
+
+\begin{itemize}\item A \begin{rmk} Two. \end{rmk} still \item B\end{itemize}
+
+\begin{minipage}{5cm}\begin{rmk} Three. \end{rmk} More.\end{minipage}
+
+\begin{rmk} Outer. \begin{rmk} Four. \end{rmk} Tail. \end{rmk}
+\end{document}

@@ -1,0 +1,36 @@
+% `\end{thm}` over an environment its body left open: `\endthm` opens and closes no group, `\@checkend` errs, and the
+%   `\endgroup` is that of the inner `\begin`; a second `\end{thm}` ends the theorem (latex.ltx:15386-15393).
+% witness: synthetic (the review of THMPATH); `{\quote}{\endquote}` the same
+% oracle:  pdflatex 6 `!`: one for each `\end` over an open environment, one more at `\end{document}` (our Warning); "After" upright
+% engines: rust MAIN1631 4 Errors (none for `{y}`), THMPATHr0 0
+% row:     errors 5
+% row:     warnings 1
+% row:     count 4 `<itemize `
+% row:     has `<p>After one.</p>`
+% row:     has `<p>After two.</p>`
+% row:     has `<p>After three.</p>`
+% row:     has `<p>After four.</p>`
+% row:     has `Last.`
+\documentclass{article}
+\newtheorem{thm}{Theorem}
+\newenvironment{y}{\quote}{\endquote}
+\newenvironment{z}{\begin{thm}}{\end{thm}}
+\begin{document}
+\begin{thm} One. \begin{itemize}\item A. \end{thm} \end{thm}
+
+After one.
+
+\begin{thm} Two. \begin{center} B. \end{thm} \end{thm}
+
+After two.
+
+\begin{y} Three. \begin{itemize}\item C. \end{y} \end{y}
+
+After three.
+
+\begin{z} Four. \begin{itemize}\item D. \end{thm} \end{z}
+
+After four.
+
+\begin{thm} Five. \begin{itemize}\item E. \end{thm} Last.
+\end{document}

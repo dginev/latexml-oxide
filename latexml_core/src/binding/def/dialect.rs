@@ -1940,38 +1940,24 @@ pub fn def_environment(
   if let Some(ref mode) = mode {
     let bmode = mode.clone();
     let mode_end = T_CS!(end_name.as_str());
+    let env_name = name.clone();
     let mode_closure = before_digest_simple!({
       // A mode-less body is in TeX in the mode the environment was begun in: recorded beside its restricted
       // horizontal mode, for `\[`/`$$` (`display_bound_vertical`; setspace's `{onehalfspace}`, 2004.04426).
       let enclosing = modeless.then(display_bound_vertical);
-      if environment_frame_under_hook_groups(&mode_end, &bmode).is_some() {
-        begin_mode_under_hook_groups(&bmode, &mode_end)?;
-      } else {
-        begin_mode_opt(&bmode, true)?;
-      }
+      let frame = begin_mode_under_hook_groups(&bmode, &mode_end)?;
       if let Some(enclosing) = enclosing {
-        let frame = environment_frame_under_hook_groups(&mode_end, &bmode)
-          .filter(|&frame| is_value_bound("BOUND_MODE", Some(frame)))
-          .unwrap_or(0);
         bind_value_in_frame(DISPLAY_BOUND, frame, Stored::Bool(enclosing));
       }
-    });
-    before_digest_env.push(mode_closure);
-  }
-  let env_name = name.clone();
-  let env_end = T_CS!(end_name.as_str());
-  let env_mode = mode.clone().unwrap_or_default();
-  before_digest_env.push(before_digest_simple!({
-    // With the mode, in the environment's own frame: `\end{X}` checks it after the end hook closed the hook's group.
-    match environment_frame_under_hook_groups(&env_end, &env_mode) {
-      Some(frame) if is_value_bound("BOUND_MODE", Some(frame)) => bind_value_in_frame(
+      // With the mode: `\end{X}` checks it after the end hook closed the hook's group.
+      bind_value_in_frame(
         "current_environment",
         frame,
         Stored::String(arena::pin(&env_name)),
-      ),
-      _ => assign_value_sym(crate::pin!("current_environment"), env_name.clone(), None),
-    }
-  }));
+      );
+    });
+    before_digest_env.push(mode_closure);
+  }
 
   match options.font {
     Some(FontDirective::Asset(chosen_font)) => {
@@ -2027,6 +2013,8 @@ pub fn def_environment(
   let bare_sizer = options.sizer.clone();
   let bare_reversion = options.reversion.clone();
   let bare_alias = options.alias.clone();
+  // (an `\X` that reverts as `\begin{X}`, a theorem's, has its `\endX` revert as `\end{X}`)
+  let bare_end_reverts = bare_alias.is_some().then(|| end_name.clone());
 
   let push_frame_closure = Rc::new(|_document: &mut Document, _whatsit: &Whatsit| {
     push_frame();
@@ -2136,7 +2124,7 @@ pub fn def_environment(
         // `beginMode($mode, 1)` (noframe=1, no push) on the begin side:
         // bgroup pushes exactly one frame, beginMode writes MODE/BOUND_MODE
         // Local into that frame, endMode pops the frame and reverts.
-        end_mode(&emode)?;
+        end_mode_and_group(&emode)?;
         Ok(Vec::new())
       });
       after_digest_env.push(emode_closure);
@@ -2197,32 +2185,44 @@ pub fn def_environment(
   let bare_frame_shown_end = T_CS!(s!("\\end{}", &name));
   // (and any bare start as the document knows it, `\X`, whatever name the start was reached by)
   let bare_frame_shown = T_CS!(s!("\\{}", &name));
+  let bare_mode = mode.clone().unwrap_or_default();
   before_digest_bare.push(before_digest_simple!({
-    bgroup();
-    assign_frame_value_sym(crate::pin!("lx@env@bare@end"), bare_frame_end);
-    assign_frame_value_sym(crate::pin!("lx@env@bare@end@shown"), bare_frame_shown_end);
-    assign_frame_value_sym(crate::pin!("lx@env@bare@shown"), bare_frame_shown);
     let kind = environment_tex_group(&tex_group_key, tex_group);
+    // In the group `\begin` opened it begins its mode there, as `\begin{X}` does (`stomach::begin_group`); in another
+    // group, or with a TeX group of its own, in its own frame.
+    let begun = begin_group().filter(|end| {
+      kind == TexGroup::None && environment_frame_under_hook_groups(end, &bare_mode).is_some()
+    });
+    if begun.is_none() {
+      bgroup();
+    }
+    if declared_mode.enter_horizontal {
+      enter_horizontal();
+    }
+    if declared_mode.leave_horizontal {
+      leave_horizontal()?;
+    }
+    let frame = match &begun {
+      Some(end) => begin_mode_under_hook_groups(&bare_mode, end)?,
+      None => {
+        begin_mode_opt(&bare_mode, true)?;
+        0
+      },
+    };
+    for (key, token) in [
+      ("lx@env@bare@end", bare_frame_end),
+      ("lx@env@bare@end@shown", bare_frame_shown_end),
+      ("lx@env@bare@shown", bare_frame_shown),
+    ] {
+      bind_value_in_frame(key, frame, Stored::Token(token));
+    }
     if kind != TexGroup::None {
       assign_frame_value_sym(crate::pin!("lx@env@tex@group"), kind.as_str());
     }
+    if begun.is_some() {
+      begin_body_in_frame(frame);
+    }
   }));
-  if declared_mode.enter_horizontal {
-    before_digest_bare.push(before_digest_simple!({
-      enter_horizontal();
-    }));
-  }
-  if declared_mode.leave_horizontal {
-    before_digest_bare.push(before_digest_simple!({
-      leave_horizontal()?;
-    }));
-  }
-  if let Some(ref bmode) = mode {
-    let bmode = bmode.clone();
-    before_digest_bare.push(before_digest_simple!({
-      begin_mode_opt(&bmode, true)?;
-    }));
-  }
   // Perl Package.pm L1949-1969: bare `\name` runs the same user beforeDigest
   // hooks as `\begin{name}` (e.g. beforeFloat for `{figure}`). Order matters:
   // bgroup + mode have already been pushed; the user hooks come last, mirroring
@@ -2284,22 +2284,7 @@ pub fn def_environment(
       // `perfect_kernel_batch66t::bare_end_without_its_begin_keeps_the_box`.
       let own_end = end_name.clone();
       after_digest_end.push(Rc::new(move |_whatsit: &mut Whatsit| {
-        let owns_top_frame = [
-          "lx@env@ended@by@group",
-          "lx@env@bare@end",
-          "lx@env@begin@end",
-        ]
-        .iter()
-        .any(|key| is_value_bound(key, Some(0)));
-        if owns_top_frame {
-          end_mode(&emode)?;
-        } else {
-          Warn!(
-            "unexpected",
-            T_CS!(own_end.as_str()),
-            s!("{own_end} without an environment open: no environment frame to end")
-          );
-        }
+        end_command_environment(&emode, T_CS!(own_end.as_str()))?;
         Ok(Vec::new())
       }));
     },
@@ -2315,6 +2300,7 @@ pub fn def_environment(
     cs: end_cs,
     paramlist: None,
     replacement: None,
+    alias: bare_end_reverts,
     before_digest: before_digest_end_clone,
     after_digest: after_digest_end,
     ..Constructor::default()

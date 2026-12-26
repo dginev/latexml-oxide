@@ -1,0 +1,22 @@
+% witness: 2511.22419 (42 Errors), 2604.01863 (198), 2405.02065 (186), 2503.04438 (72), 2310.02051, 2409.08834,
+%          2301.10337, 2404.04776, 2508.18759, 2510.01944, 2408.13382 (`\AtEndEnvironment{X}{\popQED\endX}`)
+% oracle:  pdflatex 0 `!`: `\endX` is `\endtrivlist`: a second run does nothing, and the group is `\end`'s to close
+% (the end mark: row QEDSYMBOL)
+% engines: rust MAIN1505 6 Errors ("Can't close environment", "Attempt to end mode internal_vertical"); Perl 6
+% row:     errors 0
+% row:     warnings 0
+% row:     count 1 `One.`
+% row:     count 1 `Three.`
+% row:     has `Two.`
+\documentclass{article}
+\usepackage{amsthm,amssymb,etoolbox}
+\theoremstyle{definition}
+\newtheorem{definition}{Definition}
+\AtBeginEnvironment{definition}{\pushQED{\qed}\renewcommand{\qedsymbol}{$\lozenge$}}
+\AtEndEnvironment{definition}{\popQED\enddefinition}
+\newtheorem{lem}{Lemma}
+\begin{document}
+\begin{definition} One. \end{definition}
+Two.
+\begin{lem} Three. \endlem\end{lem}
+\end{document}

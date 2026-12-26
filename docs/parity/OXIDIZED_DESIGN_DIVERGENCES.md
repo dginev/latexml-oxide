@@ -27041,15 +27041,15 @@ empheq_box_error_is_located_in_the_file}`.
 
 **Rust behavior**: when a begin hook leaves plain groups open (2001.02707's `\AtBeginEnvironment{thm}{\begin{samepage}}`
 closed by `\AtEndEnvironment{thm}{\end{samepage}}`), a DefEnvironment's `\begin{X}` binds its mode and
-`current_environment` in the frame `\begin{X}` opened, below the hook's groups (dialect.rs `def_environment`, stomach.rs
-`environment_frame_under_hook_groups`, `begin_mode_under_hook_groups`, state.rs `bind_value_in_frame`). The body still
-runs inside the hook's groups; the end hook's `\endgroup` closes them as plain groups, and `\end{X}` ends X's own frame,
+`current_environment` in the frame `\begin{X}` opened, below the hook's groups (dialect.rs `def_environment`,
+stomach/environment_group.rs `environment_frame_under_hook_groups`, `begin_mode_under_hook_groups`, state.rs `bind_value_in_frame`; a command `\X`
+that `\begin` runs the same, #1251). The body still runs inside the hook's groups; the end hook's `\endgroup` closes them as plain groups, and `\end{X}` ends X's own frame,
 as latex.ltx:15346-15390 nests them (`env/X/end` runs before `\endX`). A hook's own text-mode environment
 (`\AtBeginEnvironment{thm}{\begin{center}}`) is stepped past the same way: in TeX its `\begin` opens no group beyond
 `\begin`'s, nested in X's; its mode stays in force on top. A math mode or an environment whose begin code opens a TeX
 group of its own (`\begin{X}:tex_group`, a box) keeps Perl's order: TeX opens that group inside the hook's too. A hook
-frame holding a math mode, a box or a bare `\X` is not stepped past (a `minipage` in a begin hook still errs: LONG_TAIL
-note QA47REB). Hook code is digested as the input it is in TeX (stomach.rs
+frame holding a math mode, a box or a bare `\X` is not stepped past (a `minipage` there still errs, but for a command
+`\X`, whose hook's environment holds it: LONG_TAIL note QA47REB). Hook code is digested as the input it is in TeX (stomach.rs
 `digest_hook_code`): a group it closes that was opened before it (the end hook's `\egroup` closing the begin hook's
 `\bgroup`) does not end its digestion, where Perl's `digest` (Stomach.pm:147-150) stops and drops the rest.
 **Perl behavior**: Package.pm:1919-1925 begins the mode after `@atbegin` in the top frame, the hook's group, so the
@@ -27150,11 +27150,24 @@ rows `item_tag_math_cascade_downstream`, `item_tag_makelabel_typerefnum` (the Wa
 `\lx@thm{X}` (a control sequence and its braced argument, as `\@thm{X}{…}`; it expands to the bare start constructor)
 and `\endX` to the bare end constructor `\lx@env@bare@end@X`. An expand-once capture of either holds the constructor.
 `\begin{X}` and `\end{X}` run them (LaTeX's `\begingroup\csname X\endcsname` … `\csname endX\endcsname\endgroup`,
-KNOWN_PERL_ERRORS #1187) once either is no longer the declaration's own body (nor a `\let` copy of it, nor a
-constructor of the environment); while both are, `\begin{X}` takes the constructor, which is what running them
-would do. So a wrapper over either (a capture or a saved copy), etoolbox's `\pretocmd`/`\apptocmd`/`\patchcmd`, and
-`\AddToHook{cmd/X/…}`/`{cmd/endX/…}` run as in TeX. An `\endX` changed inside the theorem, after `\begin{X}` took the
-constructor, is run by `\end{X}`: its call of the end constructor ends the theorem, or the built-in end follows it.
+KNOWN_PERL_ERRORS #1187), but for an `\X` let to `\begin{X}`'s constructor or to `\relax`. So a wrapper over either (a
+capture or a saved copy), etoolbox's `\pretocmd`/`\apptocmd`/`\patchcmd`, and `\AddToHook{cmd/X/…}`/`{cmd/endX/…}` run
+as in TeX, an `\endX` changed inside the theorem too.
+
+**Whose group** (`stomach/environment_group.rs`): a command `\X` begun in the group a macro `\begin` opened (a theorem's,
+a `\newenvironment`'s `\quote`, an `\itemize` typed in its body) begins its mode in that group, below what a begin hook
+left open, by the step a `\begin{X}` constructor takes (#1248); `\endX` ends the mode there and leaves the group to
+`\end`. A group that holds a mode takes no second one. So a hook's
+`\endgroup` closes the hook's group and the theorem goes on; the theorem's font lasts to `\end`'s `\endgroup`; and an
+end code that runs any theorem's `\endX` before `\end{X}` does (`\AtEndEnvironment{X}{\popQED\endX}`, 2511.22419,
+2608.07836) ends the theorem once, the second run silent. An `\X` with a TeX group or a math mode of its own, or begun in
+another group (a `\begin{Y}` constructor's, a `{`, no `\begin` at all), keeps a frame of its own. In a formula's `tex` a
+theorem reverts as `\begin{X} … \end{X}`.
+An `\endX` with a `\begin{Y}` of X's body still open ends nothing: `\end` compares the names (latex.ltx:15389) and errs
+(rows `macro-state/theorem_ended_over_an_open_environment`, `begin_hook_opens_and_a_patched_theorem_end_closes`).
+Where a binding lets `\begin{X}` and `\end{X}` to a command pair `\Y`, `\endY` (IEEEtran's lists), `\begin` and `\end` give
+it their group, hooks and name check too (sect01.rs, own_environment.rs `begins_by_command`; 2510.26552; row
+`list-structure/ieeetran_lists_in_environments_made_of_macros`).
 
 **Perl**: `defineNewTheorem` (latex_constructs.pool.ltxml:2889-2958) calls `DefEnvironmentI`, which installs `\X` and
 `\endX` as constructors (Package.pm:1967, :1988), and `\begin`/`\end` look up `\begin{X}`/`\end{X}` first. A capture

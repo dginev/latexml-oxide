@@ -1695,18 +1695,23 @@ LoadDefinitions!({
     let name = env.to_string();
     let depth = get_frame_depth();
     let mut frame = 0;
-    while frame < depth && is_value_bound("lx@env@bare@end", Some(frame)) {
+    while frame < depth
+      && is_value_bound("lx@env@bare@end", Some(frame))
+      && !is_value_bound("lx@env@begin@end", Some(frame))
+    {
       frame += 1;
     }
-    // TeX's own condition too: `\@currenvir` names another environment. A begin hook's `\begin{samepage}` above a
-    // theorem (2001.02707) is a plain group over the theorem's own frame (QA47RE).
-    let currenvir = Expand!(Tokens::new(vec![T_CS!("\\@currenvir")])).to_string();
     if frame < depth
-      && currenvir != name
       && is_value_bound("lx@env@begin@end", Some(frame))
       && let Some(Stored::Token(end)) = value_in_frame("lx@env@begin@end", frame)
       && end != T_CS!(s!("\\end{{{name}}}"))
     {
+      // TeX's own condition too: `\@currenvir` names another environment. A begin hook's `\begin{samepage}` above a
+      // theorem (2001.02707) is a plain group over the theorem's own frame (QA47RE).
+      let currenvir = Expand!(Tokens::new(vec![T_CS!("\\@currenvir")])).to_string();
+      if currenvir == name {
+        return Ok(Vec::new());
+      }
       // latex.ltx `\@badend`: "\begin{X} on input line N ended by \end{Y}".
       let open = end.to_string().replacen("\\end", "\\begin", 1);
       let line = match value_in_frame("groupInitiatorLocator", frame) {

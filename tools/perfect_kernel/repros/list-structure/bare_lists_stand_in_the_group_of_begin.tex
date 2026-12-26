@@ -1,0 +1,27 @@
+% `\itemize … \enditemize` typed in an environment made of macros opens no group: each is a level deeper than the one before
+%   it, up to `\end`'s `\endgroup` (latex.ltx:15346-15391, `\@itemdepth`); under a hook's `{center}` and after a `\trivlist` too.
+% witness: synthetic (the review of THMPATH)
+% oracle:  pdflatex 0 `!`: "• One", "– Two", "∗ Three", "• Four"; "– Six" and "– Eight"; "• Nine"
+% engines: rust THMPATHr0 "– Three", "• Six" with 2 Errors, "• Eight"
+% row:     errors 0
+% row:     warnings 0
+% row:     count 5 `<tag>•</tag>`
+% row:     count 3 `<tag><text font="bold">–</text></tag>`
+% row:     has `<p>Five</p> </para> </item> </itemize>`
+% row:     count 1 `<tag>*</tag>`
+\documentclass{article}
+\usepackage{etoolbox}
+\newenvironment{foo}{\par}{}
+\newenvironment{hooked}{\par}{}
+\newenvironment{triv}{\trivlist\item}{\endtrivlist}
+\AtBeginEnvironment{hooked}{\begin{center}}
+\AtEndEnvironment{hooked}{\end{center}}
+\begin{document}
+\begin{foo}\itemize\item One\enditemize\itemize\item Two\enditemize\itemize\item Three\enditemize\end{foo}
+\begin{itemize}\item Four\end{itemize}
+\begin{hooked}\itemize\item Five\enditemize
+between
+\itemize\item Six\enditemize\end{hooked}
+\begin{triv}\itemize\item Seven\enditemize\itemize\item Eight\enditemize\end{triv}
+\begin{itemize}\item Nine\end{itemize}
+\end{document}
