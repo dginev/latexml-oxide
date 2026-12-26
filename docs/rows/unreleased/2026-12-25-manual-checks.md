@@ -6,7 +6,7 @@ v0.8.2:
     no-ops, biblatex_sty.rs:3973-3982): with `skipbib=true` on the members (biber's `.bbl` since 2.18) their text is
     lost (2211.08945's Altarelli and Mele, erratum included), otherwise they stand as extra entries (2007.14701); the
     options `subentry`, `subentrycomp` give 10 Errors for undefined toggles (biblatex's examples 31, 32; 6 of 725
-    papers name them); 2
+    papers name them); `\defbibentryset` is undefined (1 Error) and its arguments are printed; 2
   - BLXBYSECTION — [binding] undefined: `\bibbysection`, `\bibbysegment`, `\DeclareSortTranslit`, `\translit`,
     `\assignrefcontext…`, `\printdelim` (7 papers, all inside a `\renewbibmacro` we do not run), and
     `\printbiblist{shorthand}` prints no list (1 paper, 2510.17778); 2
@@ -37,6 +37,9 @@ v0.8.2:
     digestion loop" (2212.12207, 2412.12807, 2110.10556, 2610.13704): the guard sees equal tokens and not that each comes
     from a later line, as the macro guard does (OD #538). It touches a safety fuse: needs a ruling; 2
 
+  - ENVMATHSTUB — [binding] our stub of `envmath.sty` has no `{EqSystem*}`: 1303.4635 ends in a Fatal (3 papers ship the
+    file). `mathenv.sty`, by the same author, is read raw; try that first; 1
+
 LONG_TAIL:
 
   - PURIFYBYTES — [kernel] `\text_purify:n {\'a}` gives undefined active bytes: expl3's `\c__text_purify_…_tl`
@@ -47,3 +50,10 @@ LONG_TAIL:
     (datatool's manual, example 044); 1
   - BLXREADING — [binding] style `reading` loses the abstracts and the entry headings (biblatex's example 80); no
     paper; 1
+
+## Notes
+
+  - FATALHARD: 2409.05228's cause is `\ignorespacesafterend`, a no-op here, not amsmath's internals; 1701.04526's is the
+    bodies of amsmath's displays, read with live catcodes.
+  - NATHBIND: 2511.15558 ends in its Fatal because our array cells ignore a redefined `\@arrayclassz`.
+  - CREFFLOATLABEL: a `\label` under another name behind `\caption`; the next token is then read as the literal `\label`.
