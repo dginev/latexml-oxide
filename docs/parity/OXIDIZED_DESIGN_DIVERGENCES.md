@@ -1591,10 +1591,8 @@ entry line silently missed them — `title` most of all:
   value it is handed lands in Perl's vestigial `ignoretitle` slot and is dropped;
 * `\bib@@pages` (Perl L670-674), which re-reads the raw field to normalize `-`.
 
-Escaping runs **before** `recase_title`: that pass splits on words and treats a
-`\…` escape as part of its word, so raw `AT&T` would recase to `AT&t` (three
-words) while raw `AT\&T` recases to `AT&T` (one). Every real `.bib` mixes both
-spellings and they must render identically.
+A title is recased **before** it is escaped, on the field as BibTeX has it: raw
+`AT&T` and `AT\&T` both become "At&t" under plain.bst, as bibtex(1) prints them.
 
 **Idempotency.** Most real `.bib` files already write `\&`, `\%`, `\_`. In the
 escaper a backslash consumes the next character as a pair and neither is
@@ -5326,8 +5324,8 @@ word after the first — including control-sequence NAMES, so `\AmS` becomes
 amsrefs.sty.ltxml never overrides it.
 **Rust behavior**: `amsrefs_sty.rs` sets `BibTeX_title_case = asis`. amsrefs
 typesets `\bib` titles verbatim (pdflatex prints "Using AMS-LaTeX and Other
-Tools Well", verified 2026-09-06); documents without amsrefs keep the BibTeX
-`.bib` default `capitalize1` (the value is set at amsrefs load, so a document
+Tools Well", verified 2026-09-06); a list made without amsrefs has its style's
+case (KNOWN_PERL_ERRORS #1692; the value is set at amsrefs load, so a document
 using both gets `asis` for its `.bib` too).
 **Goldens re-baselined**: `tests/structure/amsrefs_basic.xml` (titles "On
 Examples", "A Book" keep their case) and the `06_cluster_bibliography` amsrefs

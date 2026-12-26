@@ -1,0 +1,35 @@
+% a style that recases nothing it typesets: the titles are as entered, whatever case a part of one has in the label, or a whole one in a command's first argument that TeX drops (apacite's `\APACrefatitle{..}{..}`). A title it does not print (REVTeX's articles) is recased by BibTeX's own rule.
+% shape of: 22 of 242 papers whose style can be read; apacite.bst
+% list: a b c
+% cites: See [GRAPHS], [THE NE], [ON THI]. End.
+% html: item 1 `Graphs and Trees: A Survey`
+% html: item 2 `the Next STEP`
+% html: item 3 `On things: A part`
+% oracle: pdflatex + bibtex (twice), 0 `!`; .bbl: "Ann, A.. \second{GRAPHS AND TREES: A SURVEY}{Graphs and Trees: A Survey}. 2001."
+% expected: the `list` line is the References in order, `cites` the words of the body, `html: item N` the title of the Nth entry
+% status: GREEN since BIBTITLECASE (RED on MAIN1620): "Graphs and trees: a survey", "The next step", "On things: a part"
+\begin{filecontents*}[overwrite]{bst_title_case_as_entered.bst}
+ENTRY { author title year } {} { label }
+FUNCTION {head}
+{ newline$ "\bibitem[" title #6 text.prefix$ "u" change.case$ * "]{" * cite$ * "}" * write$ newline$ }
+FUNCTION {misc}
+{ head author write$ ". \second{" write$ title "u" change.case$ write$ "}{" write$ title write$ "}. " write$ year write$ "." write$ newline$ }
+FUNCTION {article} { head author write$ ". " write$ year write$ "." write$ newline$ }
+FUNCTION {default.type} { misc }
+READ
+FUNCTION {begin} { "\newcommand{\second}[2]{#2}\begin{thebibliography}{9}" write$ newline$ }
+EXECUTE {begin}
+ITERATE {call.type$}
+FUNCTION {end} { newline$ "\end{thebibliography}" write$ newline$ }
+EXECUTE {end}
+\end{filecontents*}
+\begin{filecontents*}[overwrite]{bst_title_case_as_entered.bib}
+@misc{a, author={Ann, A.}, title={Graphs and Trees: A Survey}, year={2001}}
+@misc{b, author={Bob, B.}, title={the Next STEP}, year={2002}}
+@article{c, author={Cat, C.}, title={On Things: A Part}, year={2003}}
+\end{filecontents*}
+\documentclass{article}
+\begin{document}
+See \cite{a}, \cite{b}, \cite{c}. End.
+\bibliographystyle{bst_title_case_as_entered}\bibliography{bst_title_case_as_entered}
+\end{document}

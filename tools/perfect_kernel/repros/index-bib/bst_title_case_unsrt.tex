@@ -1,0 +1,29 @@
+% a title has the case the style prints it in: unsrt.bst recases an article's (`change.case$` with "t": a capital after a colon and white space stays, the first letter as entered), and no book's; braces, accents, `@string`s and a line's end are the entry's own.
+% shape of: 2602.13840, 2503.01996 (a capital after a colon)
+% list: colon first tight book brace math
+% cites: See [1, 2, 3, 4, 5, 6]. End.
+% html: item 1 `Graphs and trees: A survey of methods`
+% html: item 2 `ngram models: the next step`
+% html: item 3 `Bert:pre-training`
+% html: item 4 `A Book Title: The Second Part`
+% html: item 5 `Large models: GPT and others: Étude no étude`
+% html: item 6 `Research & development in`
+% html: item 6 `: Où ALLONS`
+% oracle: pdflatex + bibtex (twice), 0 `!`; .bbl: "\newblock Graphs and trees: A survey of methods." "\newblock Bert:pre-training of deep models." "{\em A Book Title: The Second Part}" "Large models: {GPT} and others: {\'E}tude no {\'e}tude." "Research \& development in $l^2$ and {$H^1$}: Où {ALLONS}."
+% expected: the `list` line is the References in order, `cites` the words of the body, `html: item N` the title of the Nth entry
+% status: GREEN since BIBTITLECASE (RED on MAIN1620): items 1 "...trees: a survey", 2 "Ngram", 3 "BERT:", 4 "A book title: the second part", 5 "no Étude", 6 "où"
+\begin{filecontents*}[overwrite]{bst_title_case_unsrt.bib}
+@string{deep = "Deep Models"}
+@article{colon, author={Ann, A.}, title={Graphs and Trees: A Survey of Methods}, journal={J}, year={2001}}
+@article{first, author={Ann, A.}, title={ngram models: the Next Step}, journal={J}, year={2002}}
+@article{tight, author={Ann, A.}, title="BERT:Pre-training of " # deep, journal={J}, year={2003}}
+@book{book, author={Ann, A.}, title={A Book Title: The Second Part}, publisher={P}, year={2004}}
+@article{brace, author={Ann, A.}, title={Large Models: {GPT} and Others:
+   {\'E}tude No {\'E}tude}, journal={J}, year={2005}}
+@article{math, author={Ann, A.}, title={Research \& Development in $L^2$ and {$H^1$}: Où {ALLONS}}, journal={J}, year={2006}}
+\end{filecontents*}
+\documentclass{article}
+\begin{document}
+See \cite{colon,first,tight,book,brace,math}. End.
+\bibliographystyle{unsrt}\bibliography{bst_title_case_unsrt}
+\end{document}

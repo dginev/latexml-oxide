@@ -36,7 +36,9 @@ use crate::prelude::*;
 pub mod bst;
 mod field_bounds;
 mod identifier;
+mod title_case;
 use identifier::{identifier_data, identifier_in_markup, url_in_markup};
+pub use title_case::set_printed_titles;
 
 // Note: do NOT add `use std::collections::HashMap` here. The
 // `DefConstructor!(... literal-template)` proc-macro expansion
@@ -380,9 +382,9 @@ fn scan_bib_data(value: &str, read_once: bool) -> BibDataScan {
     },
     whole => whole,
   };
-  // Once per entry and value: `\bib@@title` escapes the raw title again after `\ProcessBibTeXEntry` did.
+  // Once per entry and value: `\bib@@title` escapes the title, recased, again after `\ProcessBibTeXEntry` did.
   let key = current_bib_key().unwrap_or_default();
-  let seen = s!("lx@bib@undisplayed {key} {value}");
+  let seen = s!("lx@bib@undisplayed {key} {}", value.to_ascii_lowercase());
   if scan.undisplayed && lookup_value(&seen).is_none() {
     assign_value(&seen, true, Scope::Global);
     Warn!(
@@ -1610,7 +1612,7 @@ fn starts_lowercase(word: &str) -> bool {
 pub enum TitleCaseMode {
   /// Leave the title alone.
   AsIs,
-  /// Downcase everything, then capitalise the first word only.
+  /// BibTeX's `change.case$` with "t", which Perl's name describes.
   Capitalize1,
   /// Downcase everything, then capitalise each word.
   Capitalize,
@@ -1642,10 +1644,8 @@ impl TitleCaseMode {
 /// ASCII is one of its word (`Über`, never `ÜBer`: 2606.01548, 2606.31678)
 /// and keeps its case, as in BibTeX's `change.case$`; Perl's `lc` changes it.
 ///
-/// `wb` (word-beginning) is 1 at the start of a word run; `wc` (word
-/// counter) increments at each word start. Together they let the
-/// `Capitalize1` mode capitalise the FIRST word and lowercase the
-/// rest, while `Capitalize` uppercases every word.
+/// `Capitalize1` is BibTeX's own rule (`title_case::title_case`): Perl's scan of words lowers the letter after a colon and
+/// raises the first one, and changes no letter of a first `BERT` (KNOWN_PERL_ERRORS #1692).
 pub fn recase_title(title: &str, mode: TitleCaseMode) -> String {
   recase_title_with(title, mode, |_| true)
 }
@@ -1665,6 +1665,9 @@ pub fn recase_title_with(
   mode: TitleCaseMode,
   recased_cs_defined: impl Fn(&str) -> bool,
 ) -> String {
+  if mode == TitleCaseMode::Capitalize1 {
+    return title_case::title_case(title, recased_cs_defined);
+  }
   // Re-case `word` with `f`, keeping each control word whose re-cased name
   // `recased_cs_defined` rejects.
   let recase_word = |word: &str, f: fn(&str) -> String| -> String {
@@ -1718,7 +1721,6 @@ pub fn recase_title_with(
   let mut cur = CharCursor::new(title);
   let mut out = String::with_capacity(title.len());
   let mut wb: bool = true;
-  let mut wc: u32 = 0;
 
   while let Some(c) = cur.peek() {
     // Whitespace run — copy verbatim, set word-beginning.
@@ -1745,14 +1747,11 @@ pub fn recase_title_with(
           _ => {},
         }
       }
-      if wb {
-        wc += 1;
-      }
       out.push_str(cur.slice_from(start));
       wb = false;
       continue;
     }
-    // Balanced `$...$` — copy verbatim, no word-counter bump.
+    // Balanced `$...$` — copy verbatim.
     if c == '$' {
       let start = cur.pos();
       cur.next();
@@ -1791,19 +1790,10 @@ pub fn recase_title_with(
       let recased = match mode {
         TitleCaseMode::AsIs => word.to_string(),
         TitleCaseMode::Uppercase => recase_word(word, str::to_ascii_uppercase),
-        _ if !wb
-          || (mode == TitleCaseMode::Capitalize1 && wc > 0)
-          || mode == TitleCaseMode::Lowercase =>
-        {
-          recase_word(word, str::to_ascii_lowercase)
-        },
-        TitleCaseMode::Capitalize | TitleCaseMode::Capitalize1 => ucfirst(word),
-        _ => word.to_string(),
+        _ if !wb || mode == TitleCaseMode::Lowercase => recase_word(word, str::to_ascii_lowercase),
+        _ => ucfirst(word),
       };
       out.push_str(&recased);
-      if wb {
-        wc += 1;
-      }
       wb = false;
       continue;
     }
@@ -2077,8 +2067,8 @@ LoadDefinitions!({
   // -------- Phase 3: title-case logic + default field handlers --------
 
   // \bib@@title{field}{tag}{ignoretitle}
-  // Perl L293-333: re-case the named field per the BibTeX_title_case
-  // state value, then emit `\bib@@field{tag}{}{<recased>}`. The
+  // Perl L293-333: re-case the named field as the list's style prints it, or per the BibTeX_title_case
+  // state value (`title_case::listed_title`), then emit `\bib@@field{tag}{}{<recased>}`. The
   // `ignoretitle` arg is unused (matches Perl — likely vestigial).
   DefMacro!("\\bib@@title{}{}{}", sub[args] {
     let field_name = if args[0].is_some() { args[0].to_string() } else { String::new() };
@@ -2099,18 +2089,14 @@ LoadDefinitions!({
     // title. Witnesses: 2605.01353, a `title` reading `{{A}}\&amp;{{AS}}`
     // (decode); `title = {AT&T dataset AT1G01010_v2}` (escape).
     //
-    // Escaping runs BEFORE `recase_title`, not after: `recase_title` splits on
-    // words and treats a `\…` escape as part of its word, so raw `AT&T` recases
-    // to `AT&t` (three words) while raw `AT\&T` recases to `AT&T` (one). Every
-    // real `.bib` mixes both spellings and they must render the same string, so
-    // the data becomes TeX first and the casing pass sees one consistent input.
+    // The case is changed first, as BibTeX does, on the field as entered: `AT&T` and `AT\&T` are recased alike.
     // Guard case: `barespecials` vs `preescaped` in `bib_field_specials.bib`.
-    let raw = escape_bib_data_specials(&undouble_escaped_ampersand(
-      &current_entry_raw_field(&field_name).unwrap_or_default(),
-    ));
-    let recased = recase_title_with(&raw, mode, |name| {
+    let entered = current_entry_raw_field(&field_name).unwrap_or_default();
+    let key = current_bib_key().unwrap_or_default();
+    let recased = title_case::listed_title(&entered, &key, mode, |name| {
       lookup_meaning(&T_CS!(&*format!("\\{name}"))).is_some()
     });
+    let recased = escape_bib_data_specials(&undouble_escaped_ampersand(&recased));
     // Emit `\bib@@field{tag}{}{<recased>}`. The empty `{}` slot
     // is the OptionalKeyVals arg (absent → no attributes).
     // Perl L333: Tokenize($recap) — catcode-aware, so TeX macros in
@@ -3734,17 +3720,16 @@ mod tests {
   }
 
   #[test]
-  fn recase_capitalize1_caps_first_only() {
-    // Perl `capitalize1` calls `ucfirst($word)` on the first word —
-    // which uppercases the leading char and leaves the rest of the
-    // word untouched (does NOT downcase). The docstring at
-    // BibTeX.pool.ltxml:286 ("downcase all, then Capitalize 1st word")
-    // mis-describes the implementation. Match Perl-actual, not docs.
-    // Subsequent words: `lc($word)` → full lowercase.
-    assert_eq!(
-      recase_title("ON THE THEORY OF NUMBERS", TitleCaseMode::Capitalize1),
-      "ON the theory of numbers"
-    );
+  fn recase_capitalize1_is_change_case_t() {
+    // bibtex(1), TeX Live 2025, unsrt.bst; Perl's scan gives "ON the theory", "graphs: a survey", "Ngram", "BERT".
+    for (entered, printed) in [
+      ("ON THE THEORY OF NUMBERS", "On the theory of numbers"),
+      ("Graphs and Trees: A Survey", "Graphs and trees: A survey"),
+      ("ngram models: the Next Step", "ngram models: the next step"),
+      ("BERT:Pre-training of Models", "Bert:pre-training of models"),
+    ] {
+      assert_eq!(recase_title(entered, TitleCaseMode::Capitalize1), printed);
+    }
   }
 
   #[test]
@@ -3773,14 +3758,10 @@ mod tests {
   #[test]
   fn recase_preserves_braced_groups() {
     // BibTeX convention: `{SomeName}` is opaque — the contents stay
-    // verbatim regardless of mode, but the group counts as a word.
-    // First word `THE`: `ucfirst` leaves it as `THE` (no downcasing
-    // of the rest — see `recase_capitalize1_caps_first_only`).
-    // `{LaTeX}` is the braced group (atomic word #2, kept verbatim).
-    // `BOOK` is subsequent word #3: lowercased to `book`.
+    // verbatim regardless of mode.
     assert_eq!(
       recase_title("THE {LaTeX} BOOK", TitleCaseMode::Capitalize1),
-      "THE {LaTeX} book"
+      "The {LaTeX} book"
     );
   }
 
@@ -3866,12 +3847,15 @@ mod tests {
 
   #[test]
   fn recase_preserves_math_groups() {
-    // `$...$` math: copied verbatim. wb stays false after.
-    // `PROOF` first word: ucfirst → `PROOF` (no rest-lowercase).
-    // `OF` → lowercased.
+    // `$...$` math: copied verbatim.
+    let title = "Proof Of $L^2$ {$L^2$}";
     assert_eq!(
-      recase_title("PROOF OF $\\pi^2/6$", TitleCaseMode::Capitalize1),
-      "PROOF of $\\pi^2/6$"
+      recase_title(title, TitleCaseMode::Lowercase),
+      "proof of $L^2$ {$L^2$}"
+    );
+    assert_eq!(
+      recase_title(title, TitleCaseMode::Capitalize1),
+      "Proof of $L^2$ {$L^2$}"
     );
   }
 

@@ -12,7 +12,8 @@ pub enum Part {
   Jr,
 }
 
-/// Where a part of a string came from: an entry's field, or a part of its `n`th name (from 1).
+/// Where a part of a string came from: the field of an entry, by its place in the list, or a part of its `n`th name
+/// (from 1).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Tag {
   pub entry: u32,
@@ -61,6 +62,13 @@ impl BstStr {
       }]
     };
     BstStr { bytes, spans }
+  }
+
+  /// A value handed on is a field of `entry`.
+  pub fn set_entry(&mut self, entry: u32) {
+    for span in &mut self.spans {
+      span.tag.entry = entry;
+    }
   }
 
   pub fn bytes(&self) -> &[u8] { &self.bytes }

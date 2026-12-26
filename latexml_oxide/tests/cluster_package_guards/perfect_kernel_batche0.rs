@@ -3627,6 +3627,8 @@ const KERNEL_TOKEN_SPELLINGS: &[(&str, usize)] = &[
   ("latexml_engine/src/bibtex/bst/string.rs", 7),
   ("latexml_engine/src/bibtex/field_bounds.rs", 2),
   ("latexml_engine/src/bibtex/identifier.rs", 9),
+  // (BIBTITLECASE, 0 -> 3: the text of a `.bib`'s title, no token yet: where a control word starts, and a `\$`)
+  ("latexml_engine/src/bibtex/title_case.rs", 3),
   ("latexml_engine/src/etex.rs", 15),
   // (AUTHBLKCOPY, 0 -> 7: which stores a raw file's `\author` and `\affil` write and read, by name as the file does, and
   // two reads of a meaning; no text of the document's is read)

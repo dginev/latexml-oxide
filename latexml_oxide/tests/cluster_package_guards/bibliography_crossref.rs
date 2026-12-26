@@ -112,7 +112,7 @@ fn crossref_child_sees_its_parent_and_skips_the_host_title() {
 </span>
 <span class="ltx_bibblock"><span class="ltx_text ltx_bib_title">One chapter</span>.
 </span>
-<span class="ltx_bibblock">See <span class="ltx_text ltx_bib_crossref"><cite class="ltx_cite"><a href="#bib.bib1" title="The whole volume" class="ltx_ref">The whole volume, Editor</a></cite></span>,
+<span class="ltx_bibblock">See <span class="ltx_text ltx_bib_crossref"><cite class="ltx_cite"><a href="#bib.bib1" title="The Whole Volume" class="ltx_ref">The Whole Volume, Editor</a></cite></span>,
 </span>
 <span class="ltx_bibblock"><span class="ltx_text ltx_bib_pages">pp. 1–10</span>.
 </span>

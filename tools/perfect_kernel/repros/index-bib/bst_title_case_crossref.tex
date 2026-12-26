@@ -1,0 +1,23 @@
+% a title from the `crossref` parent has the case each child's type prints it in; of a repeated key the first title counts; a cited work the `.bib` lacks stands before them.
+% shape of: 2511.10863 (`crossref`)
+% list: one two own parent
+% cites: See [?], [1], [2], [3]. End.
+% html: item 1 `The parent’s title: Its part`
+% html: item 2 `The Parent’s Title: Its Part`
+% html: item 3 `Own title: The last`
+% html: item 4 `The parent’s title: Its part`
+% oracle: pdflatex + bibtex (twice), 0 `!`; .bbl: "\newblock The parent's title: Its part." "{\em The Parent's Title: Its Part}" "\newblock Own title: The last."
+% expected: the `list` line is the References in order, `cites` the words of the body, `html: item N` the title of the Nth entry
+% status: GREEN since BIBTITLECASE (RED on MAIN1620): "title: its part" in all three, "Own title: the last"
+\begin{filecontents*}[overwrite]{bst_title_case_crossref.bib}
+@article{one, author={Ann, A.}, journal={J}, crossref={parent}}
+@book{two, author={Bob, B.}, publisher={P}, year={2002}, crossref={parent}}
+@article{two, author={Zed, Z.}, title={A Second Entry of One Key}, journal={J}, year={2020}}
+@article{own, author={Cat, C.}, title={Own Title: The Last}, journal={J}, year={2003}}
+@misc{parent, title={The Parent's Title: Its Part}, year={2001}}
+\end{filecontents*}
+\documentclass{article}
+\begin{document}
+See \cite{gone}, \cite{one}, \cite{two}, \cite{own}. End.
+\bibliographystyle{unsrt}\bibliography{bst_title_case_crossref}
+\end{document}
