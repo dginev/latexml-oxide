@@ -1537,7 +1537,7 @@ fn head_definition_body(body: &[Token], i: usize) -> Option<(usize, usize)> {
 
 /// The index past the optional arguments (`[…]`, each with its braced groups whole) from `body[k]` on, spaces
 /// skipped; `None` when one never closes.
-fn skip_optional_arguments(body: &[Token], mut k: usize) -> Option<usize> {
+pub(crate) fn skip_optional_arguments(body: &[Token], mut k: usize) -> Option<usize> {
   while body.get(k) == Some(&T_OTHER!("[")) {
     let mut depth = 0usize;
     let close = body[k + 1..].iter().position(|b| {
@@ -7924,7 +7924,7 @@ pub(crate) fn cs_in(t: &Token, set: &[&str]) -> bool {
 }
 
 /// The expansion of `t` when it is a parameterless macro with a token body.
-fn parameterless_body(t: &Token) -> Option<Tokens> {
+pub fn parameterless_body(t: &Token) -> Option<Tokens> {
   let Some(Stored::Expandable(defn)) = lookup_meaning(t) else {
     return None;
   };

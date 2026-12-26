@@ -1,0 +1,22 @@
+% A title block set in a float inside `\@maketitle` holds the title itself, which the frontmatter prints; it is no citation.
+% witness: 2202.02094 (anstrans.cls), 2411.01123 (`\begin{figure}[h]\maketitle`)
+% oracle:  pdflatex: the title once
+% engines: rust 0.8.0 the same; perl runs no class title page
+% expect:  the title once
+% status:  GREEN
+% row:     errors 0
+% row:     warnings 0
+% row:     count 1 `Fast Music on Small Machines`
+\begin{filecontents*}[overwrite]{procfl.sty}
+\ProvidesPackage{procfl}
+\def\maketitle{\par\begingroup\@maketitle\@thanks\endgroup\gdef\@title{}\gdef\@author{}}
+\def\@maketitle{\begin{figure*}[t]\centering{\Large\bf\@title\par}\begin{tabular}[t]{c}\@author\end{tabular}\end{figure*}}
+\end{filecontents*}
+\documentclass{article}
+\usepackage{procfl}
+\title{Fast Music on Small Machines}
+\author{Ann Able}
+\begin{document}
+\maketitle
+First paragraph.
+\end{document}

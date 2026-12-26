@@ -1,0 +1,23 @@
+% The class's `\maketitle` runs `\@maketitle` only for a cover page; here its other branch prints the title.
+% witness: no paper; the branch form of title_set_by_the_class_beside_a_relaxed_title_block.tex
+% oracle:  pdflatex: "Fast Music", "Ann Able", "Department of Tests"; no "Cover page"
+% engines: rust 0.8.0 as expected
+% expect:  one title, no cover page
+% status:  GREEN (TITLENOTES)
+% row:     errors 0
+% row:     warnings 0
+% row:     count 1 `Fast Music`
+% row:     count 1 `Department of Tests`
+\begin{filecontents*}[overwrite]{coverpage.cls}
+\ProvidesClass{coverpage}
+\LoadClass{article}
+\newif\ifcover
+\def\maketitle{\ifcover\@maketitle\else\begin{center}{\LARGE\@title\par}\@author\par Department of Tests\end{center}\fi}
+\def\@maketitle{\begin{center}Cover page \@title\end{center}}
+\end{filecontents*}
+\documentclass{coverpage}
+\title{Fast Music}\author{Ann Able}\date{May 5}
+\begin{document}
+\maketitle
+First paragraph.
+\end{document}

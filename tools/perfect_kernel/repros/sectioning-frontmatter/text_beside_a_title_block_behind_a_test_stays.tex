@@ -1,0 +1,27 @@
+% The class sets a line after its title block, which it runs only where an author is set. The frontmatter took the author, so the fields
+% are read as set: the block runs, and the line and its note stay.
+% witness: no paper; found in review
+% oracle:  pdflatex: "Printed in Testland, volume 7" with a footnote "Beside note"; no "Anonymous submission."
+% engines: rust 0.8.0 prints "Anonymous submission." and the block
+% expect:  what pdflatex prints
+% status:  GREEN (TITLENOTES)
+% row:     errors 0
+% row:     warnings 0
+% row:     count 1 `Fast Music`
+% row:     count 1 `Ann Able`
+% row:     count 1 `Department of Tests`
+% row:     count 1 `Printed in Testland, volume 7`
+% row:     count 1 `Beside note`
+% row:     lacks `Anonymous`
+\begin{filecontents*}[overwrite]{testedblock.cls}
+\ProvidesClass{testedblock}
+\LoadClass{article}
+\def\maketitle{\par\ifx\@author\@empty\noindent Anonymous submission.\else\@maketitle\fi\noindent Printed in Testland, volume 7\footnote{Beside note}.\par}
+\def\@maketitle{\begin{center}{\LARGE\@title\par}\@author\par Department of Tests\end{center}}
+\end{filecontents*}
+\documentclass{testedblock}
+\title{Fast Music}\author{Ann Able}\date{May 5}
+\begin{document}
+\maketitle
+First paragraph.
+\end{document}

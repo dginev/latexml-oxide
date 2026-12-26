@@ -1,0 +1,29 @@
+% The notice of log_2022.sty and log_2024.sty cites the title two macros deep, in a float type of their own, after `\@maketitle`.
+% witness: 2410.19193, 2309.09045
+% oracle:  pdflatex, at the foot: "B. Able et al., Fast Music on Small Machines. Proceedings of the Third Conf."
+% engines: rust 0.8.0 "B. Able et al., . Proceedings of"; perl runs no class title page
+% expect:  the long title in the notice, once in the title
+% status:  GREEN (TITLENOTES)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `B. Able et al., Fast Music on Small Machines.`
+% row:     count 2 `Fast Music on Small Machines`
+\begin{filecontents*}[overwrite]{procnote.sty}
+\ProvidesPackage{procnote}
+\renewcommand\title[2][]{\gdef\shorttitle{#1}\gdef\@title{#2}}
+\renewcommand\author[2][]{\gdef\shortauthor{#1}\gdef\@author{#2}}
+\renewcommand\maketitle{\par\begingroup\@maketitle\@thanks\@notice\endgroup\let\maketitle\relax}
+\renewcommand\@maketitle{\vbox{\centering{\LARGE\@title\par}{\bf\@author\par}}}
+\newcommand\@noticestring{\def\\{\unskip{} \ignorespaces}\shortauthor, \@title. \textit{Proceedings of the Third Conf.}, 2024.}
+\newcommand\ftype@noticebox{8}
+\newcommand\@notice{\enlargethispage{2\baselineskip}\@float{noticebox}[b]\footnotesize\@noticestring\end@float}
+\end{filecontents*}
+\documentclass{article}
+\makeatletter\def\@maketitle{}\makeatother
+\usepackage{procnote}
+\title[Fast]{Fast Music on Small Machines}
+\author[B. Able et al.]{Ben Able}
+\begin{document}
+\maketitle
+First paragraph.
+\end{document}

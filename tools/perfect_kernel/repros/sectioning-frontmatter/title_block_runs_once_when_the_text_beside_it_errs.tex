@@ -1,0 +1,28 @@
+% The class's `\maketitle` runs its title block, then text that errs once the author is the frontmatter's: that text goes, the block
+% stays as it ran. It is not run again, which would number its note and step its counters twice.
+% witness: no paper; found in review
+% oracle:  pdflatex: block note 1, "1 Intro", text note 2, "Printed in Testland"
+% engines: rust 0.8.0 keeps the department once, note 1, section 2
+% expect:  the block's note 1, section 2 (the block steps `section`), the text's note 2
+% status:  GREEN (TITLENOTES)
+% row:     errors 0
+% row:     warnings 1
+% row:     count 1 `Department of Tests`
+% row:     count 1 `Block note`
+% row:     count 1 `<note mark="1"`
+% row:     count 1 `<note mark="2"`
+% row:     lacks `mark="3"`
+% row:     has `<section inlist="toc" xml:id="S2">`
+\begin{filecontents*}[overwrite]{textbeside.cls}
+\ProvidesClass{textbeside}
+\LoadClass{article}
+\def\beside{\ifx\@author\@empty\errmessage{no author}\fi Printed in Testland}
+\def\maketitle{\par\begingroup\@maketitle\par\beside\endgroup}
+\def\@maketitle{\begin{center}{\LARGE\@title\par}\@author\par Department of Tests\footnote{Block note}\stepcounter{section}\end{center}\ClassWarning{textbeside}{Look here}}
+\end{filecontents*}
+\documentclass{textbeside}
+\title{Fast Music}\author{Ann Able}\date{May 5}
+\begin{document}
+\maketitle
+\section{Intro} First paragraph.\footnote{Text note}
+\end{document}

@@ -833,6 +833,10 @@ pub const INK_TAIL: char = '\u{5}';
 pub const INK_TAIL_END: char = '\u{6}';
 /// Where `\@title` begins ([`INK_AUTHOR`]).
 pub const INK_TITLE: char = '\u{7}';
+/// Where the class's `\@maketitle` begins ([`INK_AUTHOR`]).
+pub const INK_BLOCK: char = '\u{8}';
+/// Where the class's `\@maketitle` ends ([`INK_AUTHOR`]).
+pub const INK_BLOCK_END: char = '\u{e}';
 
 /// The mark [`ink_word_text`] sets at the edges of a whatsit that prints: no word ends there in the text it reads
 /// (`Jos\'e`, `\textbf{Ab}le`), but where a word does not continue across it, the pieces are words of their own

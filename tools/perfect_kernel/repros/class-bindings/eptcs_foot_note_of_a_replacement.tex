@@ -1,0 +1,32 @@
+% eptcs.cls v1.2 with `replacement`: the status says which paper this one revises, and names no event.
+% witness: no paper sets it without an `\event`; found in review
+% oracle:  pdflatex, at the foot: "This is a revision of a paper with the same title, / published in EPTCS 3, 2009, pp. 17-??."
+% engines: rust 0.8.0 prints it over the text; perl has no binding
+% expect:  one note, no page range
+% status:  GREEN (TITLENOTES)
+% row:     errors 0
+% row:     warnings 0
+% row:     count 1 `This is a revision of a paper with the same title,`
+% row:     has `published in EPTCS 3, 2009.`
+% row:     lacks `LABEL:`
+\begin{filecontents*}[overwrite]{eptcs.cls}
+\ProvidesClass{eptcs}[2009/6/12 v1.2 repro stand-in]
+\newif\ifcopyright\newif\ifreplacement\DeclareOption{copyright}{\copyrighttrue}\DeclareOption{replacement}{\replacementtrue}\ProcessOptions\relax
+\LoadClass{article}\RequirePackage{hyperref}
+\def\authorrunning{Please define authorrunning}
+\def\@maketitle{\noindent\raisebox{-22.8cm}[0pt][0pt]{\footnotesize\begin{tabular}{@{}l}\ifreplacement
+  This is a revision of a paper with the same title,\\ published in EPTCS \volume, \anno, pp.\ \firstpage--\pageref{LastPage}.
+  \else\event\\
+  EPTCS \volume, \anno, pp.\ \firstpage--\pageref{LastPage},
+  doi:\href{http://dx.doi.org/10.4204/EPTCS.\volume.\eid}{10.4204/EPTCS.\volume.\eid}\fi\end{tabular}}\null
+  \begin{center}{\LARGE\@title\par}{\large\begin{tabular}[t]{c}\@author\end{tabular}\par}\end{center}}
+\newcommand\institute[1]{\\{\scriptsize #1}}\newcommand\email[1]{\\{\footnotesize\ttfamily #1}}
+\end{filecontents*}
+\documentclass[replacement]{eptcs}
+\providecommand{\volume}{3}\providecommand{\anno}{2009}\providecommand{\firstpage}{17}\providecommand{\eid}{2}
+\title{A Title}
+\author{Ann Author \institute{Inst} \email{a@b.c}}
+\begin{document}
+\maketitle
+First paragraph.
+\end{document}

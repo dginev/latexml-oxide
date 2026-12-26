@@ -1374,13 +1374,15 @@ pub(crate) fn load() -> Result<()> {
   DefMacro!("\\lx@kernel@maketitle", "");
   DefMacro!("\\@maketitle", "\\lx@kernel@maketitle");
   // The title-page reading's marks (`title_page_reading`), each printing nothing: where `\@title` and `\@author`
-  // begin, where what a document appended to `\@author` begins and ends (read where they stand, by their definitions:
-  // [`title_page_mark`]); the `\and` family where `\@author` prints, and article.cls's stand-in running, noted as they
-  // are digested.
+  // begin, where what a document appended to `\@author` and the class's `\@maketitle` begin and end (read where they
+  // stand, by their definitions: [`title_page_mark`]); the `\and` family where `\@author` prints, and article.cls's
+  // stand-in and the class's `\@maketitle` running, noted as they are digested.
   DefConstructor!("\\lx@title@page@title", "");
   DefConstructor!("\\lx@title@page@author", "");
   DefConstructor!("\\lx@title@page@tail", "");
   DefConstructor!("\\lx@title@page@tail@end", "");
+  DefConstructor!("\\lx@title@page@block@begin", "");
+  DefConstructor!("\\lx@title@page@block@end", "");
   // (LaTeX's own `\@maketitle` and its marker, and the marks, kept as defined here: read by identity, not by name)
   let defined = |cs: &str| lookup_definition(&T_CS!(cs)).ok().flatten();
   KERNEL_TITLE_DEFS.set(Some(KernelTitleDefs {
@@ -1391,6 +1393,8 @@ pub(crate) fn load() -> Result<()> {
       (defined("\\lx@title@page@author"), INK_AUTHOR),
       (defined("\\lx@title@page@tail"), INK_TAIL),
       (defined("\\lx@title@page@tail@end"), INK_TAIL_END),
+      (defined("\\lx@title@page@block@begin"), INK_BLOCK),
+      (defined("\\lx@title@page@block@end"), INK_BLOCK_END),
     ],
   }));
   DefPrimitive!("\\lx@title@page@marks", {
@@ -1402,6 +1406,13 @@ pub(crate) fn load() -> Result<()> {
   DefPrimitive!("\\lx@title@page@stand@in", {
     title_page_reading::note_stand_in();
   });
+  DefPrimitive!("\\lx@title@page@block", {
+    title_page_reading::note_block();
+  });
+  DefPrimitive!("\\lx@title@page@beside", {
+    title_page_reading::note_beside_block();
+  });
+  DefMacro!("\\lx@title@page@field", sub[_args] { Ok(title_page_reading::title_read()) });
   // `\lx@captured@stores` nulls, inside the deposit group, every store K11
   // handed to the frontmatter at this `\maketitle` (`frontmatter_stores.rs`
   // redefines it once a raw class's stores are rerouted), so a kept
@@ -1528,6 +1539,7 @@ pub(crate) fn load() -> Result<()> {
   DefPrimitive!("\\lx@deposit@maketitle", {
     // (what the document gave the raw setters before this title page: the check's third source, read in this state)
     digest_raw_setter_calls()?;
+    note_title_block()?;
     // What the class's title page prints, decided by TeX: the speculative sentinel runs (frontmatter_stores.rs
     // `before_title_page_runs`), made in the state the deposit and the replay below meet.
     crate::frontmatter_stores::before_title_page_runs()?;
@@ -1555,7 +1567,7 @@ pub(crate) fn load() -> Result<()> {
     // relaxed (ukbill.cls:497 typesets `\textbf{\title}` where `\@title` was meant;
     // memoir's two-argument `\title` ate the deposit's braces — "Attempt to close
     // boxing group", immigration-bill), `\@maketitle` relaxed
-    // (no second deposit; one taking arguments stays live, `maketitle_left_to_replay`),
+    // (no second deposit) or left to it (`maketitle_left_to_replay`),
     // not re-entrant, kept only when it
     // typesets something. Argument-free bodies only (or a plain `[<options>]`): a `\maketitle#1` would
     // read the kernel's own continuation as its argument. A body that builds
@@ -1578,13 +1590,20 @@ pub(crate) fn load() -> Result<()> {
     // (an `\@maketitle` left to the replay, as it was before the replay: the class's `\maketitle` may relax it after
     // running it, iaus.cls:847 `\global\let\@maketitle\relax`)
     let left_to_replay = maketitle_left_to_replay();
+    // (and it is a deposit of its own there, whose material the replay hands back: `\lx@title@block`)
+    let is_block = left_to_replay && maketitle_parameters() == MaketitleParameters::None;
     if left_to_replay {
       Let!("\\lx@saved@maketitle", "\\@maketitle");
     }
-    let mut replay_erred = false;
-    if let Some(replay) = title_page_replay_tokens(&[]) {
-      AssignValue!("lx_depositing_class_maketitle" => true, Some(Scope::Global));
-      AssignValue!("lx_depositing_frontmatter_fields" => true, Some(Scope::Global));
+    let set = if is_block && replay_misses_block()? {
+      mouth::tokenize_internal(FIELDS_SET).unlist()
+    } else {
+      Vec::new()
+    };
+    cited_title::take_block_run();
+    let mut replay_dropped = false;
+    let mut block = None;
+    if let Some(replay) = title_page_replay_tokens(&set) {
       // The replay is speculative — the body runs with its fields emptied, a
       // state the class never faces — so its diagnostics are held and are the
       // document's only if the replay is kept. A replay that raises an error is
@@ -1596,18 +1615,12 @@ pub(crate) fn load() -> Result<()> {
       // (aaskaiid.sty too). Perl never replays (State.pm:502-517).
       let hold = util::logger::DiagnosticsHold::begin();
       let start = TitleRunStart::take();
-      // The class's code, read as the class's: a `\def` of a locked name it makes stays refused (state.rs
-      // `install_definition`), not a document override.
-      AssignValue!("lx_deposit_inserts" => Stored::VecDigested(Vec::new()), Some(Scope::Global));
-      let body = with_origin(DefinitionOrigin::File, || digest(replay));
-      let body_inserts = take_deposit_inserts();
-      // Reset before propagating an error, so a failed deposit does not disable
-      // every later one. A hard error still propagates on purpose (Fatal stays
+      // A hard error still propagates on purpose (Fatal stays
       // Fatal): only a resource Fatal of the conversion or a binding's own gets here — an undefined internal
       // is a soft `Error:undefined` inside the digest, a runaway limit is the replay's (`TitleRunStart`).
-      AssignValue!("lx_depositing_class_maketitle" => false, Some(Scope::Global));
-      AssignValue!("lx_depositing_frontmatter_fields" => false, Some(Scope::Global));
+      let (body, body_inserts) = replaying(|| digest(replay));
       let ran_away = start.ran_away(body.is_err())?;
+      block = cited_title::take_block_run();
       let body = match body {
         Ok(body) => body,
         Err(_) if ran_away => Digested::default(),
@@ -1617,16 +1630,22 @@ pub(crate) fn load() -> Result<()> {
         },
       };
       let errors = hold.errors_raised();
-      if errors > 0 || ran_away {
+      // (it missed the title block TeX runs, its fields read as set too)
+      let astray = is_block && block.is_none();
+      if errors > 0 || ran_away || astray {
         // Its errors go, with the stubs standing in for them. The groups an error left open stay: a class
         // may leave one open on purpose (oegatb.cls:160-176 `spacing`, closed by its `\AtEndDocument`).
         hold.discard();
-        replay_erred = true;
+        replay_dropped = true;
         Info!(
           "ignore",
           "\\maketitle",
           if ran_away {
             s!("The \\maketitle body was not replayed: with its title fields in the frontmatter it ran away")
+          } else if errors == 0 {
+            s!(
+              "The \\maketitle body was not replayed: with its title fields in the frontmatter it left out \\@maketitle"
+            )
           } else {
             s!("The \\maketitle body was not replayed: with its title fields in the frontmatter it raised {errors} error(s)")
           }
@@ -1645,10 +1664,16 @@ pub(crate) fn load() -> Result<()> {
         }
       }
     }
-    // (a deposit left to the replay is made after all when the replay was dropped for an error, which may have
-    // come before the class's `\maketitle` called it: `\@maketitle` as it was before the replay, given `{}` for its
-    // arguments. Not after a replay that typeset nothing: a class `\maketitle` that never calls it prints none of it.)
-    if left_to_replay && replay_erred {
+    // (of a replay that was dropped, the title block it ran stays; one it never reached is deposited after all:
+    // `\@maketitle` as it was before the replay, given `{}` for its arguments)
+    if let Some(block) = block {
+      if let Some(report) = block.report {
+        report.write();
+      }
+      if replay_dropped {
+        out.extend(block.boxes);
+      }
+    } else if left_to_replay && replay_dropped {
       run_title_page_deposit(
         title_page_fallback_deposit_tokens(),
         &mut out,
@@ -1669,6 +1694,21 @@ pub(crate) fn load() -> Result<()> {
     Ok(out)
   });
 
+  // The class's `\@maketitle` where its replayed `\maketitle` runs it (`cited_title::TITLE_BLOCK`).
+  DefPrimitive!("\\lx@title@block", {
+    let mut out = Vec::new();
+    let mut inserts = Vec::new();
+    let report =
+      cited_title::in_title_block(|block| run_title_page_deposit(block, &mut out, &mut inserts))?;
+    out.extend(inserts);
+    cited_title::note_block_run(&out, report);
+    Ok(out)
+  });
+  DefMacro!("\\lx@cited@title", sub[_args] { Ok(cited_title::cited_title()) });
+  // A field read as set, which prints nothing ([`FIELDS_SET`]).
+  DefMacro!("\\lx@held@field", "\\@empty");
+  // LaTeX's `\maketitle` called from the class's in the replay: its `\@maketitle` alone, the frontmatter being made.
+  DefMacro!("\\lx@replay@maketitle", "\\@maketitle");
   // LaTeX's `\maketitle` as a speculative run of the class's title page runs it (`title_page_print_tokens`): its
   // `\@maketitle`, in a group (article.cls:191-207), then the authors' notes
   // (`\lx@print@thanks`): article.cls's `\maketitle` runs `\@thanks` after it. Only the title-page check's run
@@ -5625,12 +5665,62 @@ fn parameters_of(cs: &Token) -> MaketitleParameters {
   MaketitleParameters::Braces(braces)
 }
 
-/// Is an `\@maketitle` that takes parameters left to the replay of the class's `\maketitle`, which calls it with the
-/// class's own arguments (iaus.cls:824-868 `\@maketitle{n}`, 0801.1806)? The replay then leaves it live (relaxed, its
-/// argument "n" was typeset) and the deposit does not run it first; the deposit runs it only where nothing replays
-/// it, or after a replay dropped for an error.
+/// Is the class's `\@maketitle` left to the replay of the class's `\maketitle`, which runs it as TeX does: after the
+/// definitions it makes first (eptcs.cls:73-89 `\providecommand{\publicationstatus}`), and with its arguments
+/// (iaus.cls:824-868 `\@maketitle{n}`, 0801.1806)? The deposit runs it only where no replay did.
 fn maketitle_left_to_replay() -> bool {
-  maketitle_parameters() != MaketitleParameters::None && replays_class_maketitle()
+  (maketitle_parameters() != MaketitleParameters::None || lookup_bool(TITLE_BLOCK_RUNS))
+    && replays_class_maketitle()
+}
+
+/// Does the class's own `\maketitle` run its `\@maketitle` at this `\maketitle`, as the title-page reading saw it
+/// ([`note_title_block`])? Its body may name it only to relax it (SCITEPRESS.sty, 2609.25685), or in the branch not
+/// taken, and may run it through another macro.
+const TITLE_BLOCK_RUNS: &str = "lx_title_block_runs";
+
+/// Does that `\@maketitle` print the title? Then a `\@title` beside it cites it; else it is the title itself, which the
+/// frontmatter prints (`\@settitle` emptied, the title set between rules by the `\maketitle`: 2607.12944).
+pub(super) const TITLE_BLOCK_PRINTS_TITLE: &str = "lx_title_block_prints_title";
+
+/// Notes [`TITLE_BLOCK_RUNS`] and [`TITLE_BLOCK_PRINTS_TITLE`] for the title-page runs of this `\maketitle`.
+fn note_title_block() -> Result<()> {
+  let block = if replays_class_maketitle() {
+    title_page_reading::title_page_reading()?.block
+  } else {
+    None
+  };
+  AssignValue!(TITLE_BLOCK_RUNS => block.is_some(), Some(Scope::Global));
+  AssignValue!(TITLE_BLOCK_PRINTS_TITLE => block == Some(true), Some(Scope::Global));
+  cited_title::note_title();
+  Ok(())
+}
+
+/// The fields read as set where one read empty turns the class's `\maketitle` from its `\@maketitle`
+/// (`\ifx\@author\@empty Anonymous\else\@maketitle\fi`): they print nothing, and are not `\@empty`.
+const FIELDS_SET: &str = r"\let\@author\lx@held@field\let\@date\lx@held@field\ifx\@title\@empty\let\@title\lx@held@field\fi";
+
+/// Does the replay miss the class's `\@maketitle`, its fields read empty? Tried, and undone.
+fn replay_misses_block() -> Result<bool> {
+  let Some(replay) = title_page_replay_tokens(&[]) else {
+    return Ok(false);
+  };
+  cited_title::take_block_run();
+  let (tried, _) = replaying(|| digest_speculatively(replay, |_| ()));
+  let missed = cited_title::take_block_run().is_none();
+  Ok(tried?.is_some_and(|run| run.undone && run.read.is_some()) && missed)
+}
+
+/// Runs the class's `\maketitle` with `run`, and gives what its `\insert`s set: its code read as the class's, so that a
+/// `\def` of a locked name it makes stays refused (state.rs `install_definition`), not a document override.
+fn replaying<T>(run: impl FnOnce() -> Result<T>) -> (Result<T>, Vec<Digested>) {
+  AssignValue!("lx_depositing_class_maketitle" => true, Some(Scope::Global));
+  AssignValue!("lx_depositing_frontmatter_fields" => true, Some(Scope::Global));
+  AssignValue!("lx_deposit_inserts" => Stored::VecDigested(Vec::new()), Some(Scope::Global));
+  let ran = with_origin(DefinitionOrigin::File, run);
+  let inserts = take_deposit_inserts();
+  AssignValue!("lx_depositing_class_maketitle" => false, Some(Scope::Global));
+  AssignValue!("lx_depositing_frontmatter_fields" => false, Some(Scope::Global));
+  (ran, inserts)
 }
 
 /// Does the title-page deposit run the class's `\@maketitle` (ahead of the replay)? Not LaTeX's own (the kernel's
@@ -5652,6 +5742,14 @@ impl Drop for OperandValues {
 /// carries them), the setters only setting the field a class body reads (`\lx@deposit@setters`).
 const TITLE_PAGE_FIELDS: &str = r"\let\@title\@empty\let\@author\@empty\let\@date\@empty\let\@thanks\@empty\let\thetitle\@empty\let\theauthor\@empty\let\thedate\@empty\lx@deposit@setters";
 
+/// What the title-page deposit, the replay and the block in the replay read before the class's code: the kernel's
+/// fields and the stores the frontmatter carries as empty, the labels it holds taken out of the class's macros.
+pub(super) fn fields_as_held() -> String {
+  s!(
+    r"{TITLE_PAGE_FIELDS}\let\and\relax\lx@captured@stores\lx@dropped@env@stores\lx@replay@records"
+  )
+}
+
 /// The title-page deposit (`\lx@deposit@maketitle`): the class's `\@maketitle`, unless empty, in a group with the
 /// kernel's fields and the stores the frontmatter carries read as empty. `inject`: definitions made just before
 /// `\@maketitle` runs — a speculative run's sentinel values (frontmatter_stores.rs `before_title_page_runs`).
@@ -5663,7 +5761,7 @@ pub(crate) fn title_page_deposit_tokens(inject: &[Token]) -> Tokens {
 }
 
 /// The deposit a replay left `\@maketitle` to ([`maketitle_left_to_replay`]) makes after all when that replay is
-/// dropped for an error: the `\@maketitle` saved before the replay (`\lx@saved@maketitle`), which a class's
+/// dropped without it: the `\@maketitle` saved before the replay (`\lx@saved@maketitle`), which a class's
 /// `\maketitle` may have relaxed after running it (iaus.cls:847), restored in the deposit's group.
 fn title_page_fallback_deposit_tokens() -> Tokens { deposit_tokens_of(&[], true) }
 
@@ -5689,12 +5787,7 @@ fn deposit_tokens_of(inject: &[Token], saved: bool) -> Tokens {
   if saved {
     tokens.extend([T_CS!("\\let"), T_CS!("\\@maketitle"), maketitle]);
   }
-  tokens.extend(
-    mouth::tokenize_internal(TeXString::assembled(s!(
-      r"{TITLE_PAGE_FIELDS}\let\and\relax\lx@captured@stores\lx@dropped@env@stores\lx@replay@records"
-    )))
-    .unlist(),
-  );
+  tokens.extend(mouth::tokenize_internal(TeXString::assembled(fields_as_held())).unlist());
   tokens.extend_from_slice(inject);
   tokens.push(T_CS!("\\@maketitle"));
   for _ in 0..braces {
@@ -5705,14 +5798,12 @@ fn deposit_tokens_of(inject: &[Token], saved: bool) -> Tokens {
 }
 
 /// The replay of the class's own refused `\maketitle` (`\lx@dropped@maketitle`, `\lx@deposit@maketitle`), in a group
-/// with the fields read as the deposit reads them, `\thanks` gobbled and `\@maketitle` relaxed (no second deposit;
-/// one left to the replay stays live, [`maketitle_left_to_replay`]),
-/// with the options the kernel `\maketitle` read for a `\maketitle[<options>]` body (`\lx@maketitle@withopt`). A call
-/// of the kernel's `\maketitle` from the body (`\let\@origmaketitle\maketitle` … `\def\maketitle{…\@origmaketitle}`)
-/// runs LaTeX's `\maketitle` there, whose `\@maketitle` the deposit already printed: its `\lx@maketitle@body` is
-/// empty too (a macro, which a `{titlepage}` in the body extends with its `\unwind@titlepage`), so the frontmatter is
-/// not made a second time (a second `\maketitle` superseding the first handed the
-/// class's keywords store on as a note beside the deposit's "Key words: lensing",
+/// with the fields read as the deposit reads them, `\thanks` gobbled and `\@maketitle` relaxed where the deposit ran
+/// it, or the title block where the body runs it ([`maketitle_left_to_replay`]), with the options the kernel `\maketitle` read for a `\maketitle[<options>]` body
+/// (`\lx@maketitle@withopt`). A call of the kernel's `\maketitle` from the body (`\let\@origmaketitle\maketitle` …
+/// `\def\maketitle{…\@origmaketitle}`) runs `\@maketitle` alone there (`\lx@replay@maketitle`): the
+/// frontmatter is not made a second time (a second `\maketitle` superseding the first handed the class's keywords
+/// store on as a note beside the deposit's "Key words: lensing",
 /// `perfect_kernel_batch77i::unset_store_reads_as_the_title_page_tests_it`, replayed since #906).
 /// `None` when it is not replayed: a body that takes arguments other than those options, one whose vocabulary is not
 /// defined here (`body_vocabulary_is_defined`), or while a replay runs (not re-entrant). `inject`: as
@@ -5721,15 +5812,21 @@ pub(crate) fn title_page_replay_tokens(inject: &[Token]) -> Option<Tokens> {
   if !replays_class_maketitle() {
     return None;
   }
-  let maketitle = if maketitle_left_to_replay() {
-    ""
+  let maketitle = if !maketitle_left_to_replay() {
+    r"\let\@maketitle\relax".to_string()
+  } else if maketitle_parameters() == MaketitleParameters::None {
+    cited_title::title_block()
   } else {
-    r"\let\@maketitle\relax"
+    String::new()
   };
-  let mut replay = mouth::tokenize_internal(TeXString::assembled(s!(
-    r"{{{TITLE_PAGE_FIELDS}\let\thanks\@gobble\let\and\relax{maketitle}\let\lx@maketitle@body\@empty\lx@captured@stores\lx@dropped@env@stores\lx@replay@records"
-  )))
-  .unlist();
+  let mut replay = vec![T_BEGIN!()];
+  replay.extend(
+    mouth::tokenize_internal(TeXString::assembled(s!(
+      r"{}{maketitle}\let\thanks\@gobble\let\lx@maketitle@body\lx@replay@maketitle",
+      fields_as_held()
+    )))
+    .unlist(),
+  );
   replay.extend_from_slice(inject);
   replay.push(T_CS!("\\lx@dropped@maketitle"));
   if let Some(Stored::Expandable(ref o)) = lookup_meaning(&T_CS!("\\lx@maketitle@opts"))
@@ -5830,7 +5927,7 @@ pub(crate) fn own_maketitle() -> bool {
 struct KernelTitleDefs {
   maketitle: Option<Rc<dyn Definition>>,
   marker:    Option<Rc<dyn Definition>>,
-  marks:     [(Option<Rc<dyn Definition>>, char); 4],
+  marks:     [(Option<Rc<dyn Definition>>, char); 6],
 }
 
 thread_local! {
@@ -6201,14 +6298,22 @@ fn speculative_run_read(
 
 /// Runs a title-page deposit (`tokens`, [`title_page_deposit_tokens`]) as `\lx@deposit@maketitle` keeps it: what it
 /// typesets onto `out` and what its `\insert`s set onto `inserts`, or nothing when it raises an error (the groups,
-/// conditionals and box lists it left open then closed).
+/// conditionals and box lists it left open then closed). In the replay what it reports is handed back, not written: the
+/// block stays whether the replay does or not.
 fn run_title_page_deposit(
   tokens: Tokens,
   out: &mut Vec<Digested>,
   inserts: &mut Vec<Digested>,
-) -> Result<()> {
+) -> Result<Option<util::logger::DeferredDiagnostics>> {
   // Both deposits null the title fields, so a `{titlepage}` either lays out
   // builds no `ltx:titlepage` (the `{titlepage}` constructor's `fields`).
+  // (`\lx@title@block`'s stands in the replay: its flag and inserts come back after it)
+  let in_replay = lookup_bool("lx_depositing_frontmatter_fields");
+  let outer_inserts = if in_replay {
+    take_deposit_inserts()
+  } else {
+    Vec::new()
+  };
   AssignValue!("lx_depositing_frontmatter_fields" => true, Some(Scope::Global));
   // Speculative like the class-body replay — it runs with the title fields emptied, outside the class's own
   // `\maketitle`, and Perl never runs it — so its diagnostics are held the same way, and a deposit that raises an
@@ -6220,8 +6325,11 @@ fn run_title_page_deposit(
   // (what an `\insert` in it sets, after it: tex_inserts.rs)
   AssignValue!("lx_deposit_inserts" => Stored::VecDigested(Vec::new()), Some(Scope::Global));
   let deposit = digest(tokens);
-  AssignValue!("lx_depositing_frontmatter_fields" => false, Some(Scope::Global));
+  AssignValue!("lx_depositing_frontmatter_fields" => in_replay, Some(Scope::Global));
   let mut deposit_inserts = take_deposit_inserts();
+  if in_replay {
+    AssignValue!("lx_deposit_inserts" => Stored::VecDigested(outer_inserts), Some(Scope::Global));
+  }
   // (a deposit dropped for its errors closes the groups and conditionals it left open, as a runaway's does: psta.cls
   // :1009's `\@maketitle#1` reads its `{}` as the language of `\selectlanguage`, whose garbled `\languagename` and
   // open group spoilt every later caption, 2605.25168)
@@ -6236,6 +6344,7 @@ fn run_title_page_deposit(
     },
   };
   let errors = hold.errors_raised();
+  let mut report = None;
   if errors > 0 || ran_away {
     hold.discard();
     deposit_inserts.clear();
@@ -6253,7 +6362,11 @@ fn run_title_page_deposit(
       }
     );
   } else {
-    hold.commit();
+    if in_replay {
+      report = hold.defer();
+    } else {
+      hold.commit();
+    }
     // (what its `\insert`s set is kept after it, an empty title page or not: a store it prints there is typeset,
     // `hand_untypeset_stores`)
     if typesets_content(&deposit) || deposit_inserts.iter().any(typesets_content) {
@@ -6264,7 +6377,7 @@ fn run_title_page_deposit(
     }
   }
   inserts.extend(deposit_inserts);
-  Ok(())
+  Ok(report)
 }
 
 /// Where a title-page run Perl never makes began (a locked class command's run, replay or deposit: the `\maketitle`

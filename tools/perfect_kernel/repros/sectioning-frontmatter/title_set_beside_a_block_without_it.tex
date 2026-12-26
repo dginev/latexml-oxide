@@ -1,0 +1,26 @@
+% The class's `\maketitle` sets the title between two rules and then runs a title block that prints none (`\@settitle` emptied): the
+% `\@title` there is the title itself, no citation of it, and the frontmatter prints it once.
+% witness: 2607.12944's shape, with a block of the style's own (its amsart form: title_set_beside_the_amsart_block)
+% oracle:  pdflatex: "Fast Music" once, "Ann Able" and "Department of Tests" once
+% engines: rust 0.8.0 as expected
+% expect:  one title; what the block prints stays
+% status:  GREEN (TITLENOTES)
+% row:     errors 0
+% row:     warnings 0
+% row:     count 1 `Fast Music`
+% row:     count 1 `Department of Tests`
+\begin{filecontents*}[overwrite]{ruledtitle.sty}
+\ProvidesPackage{ruledtitle}
+\def\@settitle{\begin{center}{\Large\bf\@title\par}\end{center}}
+\def\@maketitle{\@settitle\begin{center}Department of Tests\end{center}}
+\def\maketitle{\vbox{\hrule height 2pt\vskip 5pt{\centering\LARGE\sc\@title\par}\vskip 5pt\hrule height 2pt}%
+\def\@settitle{}{\@maketitle}}
+\end{filecontents*}
+\documentclass{article}
+\usepackage{ruledtitle}
+\title{Fast Music}
+\author{Ann Able}
+\begin{document}
+\maketitle
+First paragraph.
+\end{document}
