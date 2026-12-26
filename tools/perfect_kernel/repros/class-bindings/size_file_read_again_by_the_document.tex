@@ -1,0 +1,16 @@
+% witness: 1410.1699, 1301.3061 (papers that ship their size10.clo, size11.clo); raw classes that input it themselves
+% oracle:  pdflatex 0 errors: a document that inputs size11.clo itself gets its size commands: 13.6pt lines, `\small` 12pt
+% engines: rust MAIN1481 = the same
+% expect:  0 errors, 0 warnings; the class's scratch read must not count as the file's read
+% status:  GREEN (no-regression control: GREEN on MAIN1623B and with the size file read alone)
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     has `B=13.6pt`
+% row:     has `S=12.0pt`
+% row:     has `V=yes`
+\documentclass[11pt]{article}
+\makeatletter\input{size11.clo}\makeatother
+\begin{document}
+B=\the\baselineskip\ {\small S=\the\baselineskip} V=\expandafter\ifx\csname ver@size11.clo\endcsname\relax no\else yes\fi
+\end{document}

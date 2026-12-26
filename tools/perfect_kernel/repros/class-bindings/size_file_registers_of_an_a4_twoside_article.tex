@@ -1,0 +1,22 @@
+% witness: 1905.12531, 2208.14580 (a layout check that prints into the page)
+% shape of: 1905.12531 (icml2019.sty:225-235), 1806.09504 (icml2018.sty), 2107.14597
+% oracle:  pdflatex 0 errors: the numbers of the row (size11.clo at A4, two-sided); no "altered" line
+% engines: rust MAIN1481 = 550.0/0/0/0/0/0, "changed." printed
+% expect:  0 errors, 0 warnings; size11.clo's values
+% status:  RED (MAIN1623B) -> GREEN (PAGEREGS)
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     has `TH=595.80026pt FS=30.0pt HS=25.0pt HH=12.0pt TM=18.0pt MP=5.0pt TS=11.0pt FN=7.7pt`
+% row:     has `SK=10.0pt plus 4.0pt minus 2.0pt MD=5.5pt`
+% row:     lacks `changed.`
+\documentclass[11pt,a4paper,twoside]{article}
+\begin{document}
+TH=\the\textheight\ FS=\the\footskip\ HS=\the\headsep\ HH=\the\headheight\ TM=\the\topmargin\ MP=\the\marginparpush\ TS=\the\topskip\ FN=\the\footnotesep
+
+SK=\the\skip\footins\ MD=\the\maxdepth
+
+\ifdim\oddsidemargin=22pt\else oddsidemargin changed.\fi
+\ifdim\evensidemargin=70pt\else evensidemargin changed.\fi
+\ifdim\marginparwidth=103pt\else marginparwidth changed.\fi
+\end{document}

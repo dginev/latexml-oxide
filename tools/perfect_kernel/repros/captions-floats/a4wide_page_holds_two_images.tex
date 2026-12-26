@@ -1,0 +1,21 @@
+% mechanism: a4wide.sty's 5.875in line holds two 7cm images that article's 345pt does not: the rows of a float are set
+%   against the page a4wide.sty makes (`a4_sty::read_page_file`), and an image as wide as the text states its line.
+% witness: synthetic; 1003.5820's Figures 6 and 7, uncentred with `\hfill`, have two columns on MAIN1623B already
+% oracle:  pdflatex 0 errors: both images on one line of 424.58624pt
+% engines: rust MAIN1623B = panelcols="1", no panelcolumn
+% expect:  0 errors, 0 warnings; two columns of panels
+% status:  RED (MAIN1623B) -> GREEN (PAGEREGS)
+% requires: a4wide.sty
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<figure class="ltx_panels_gallery" inlist="lof" panelcols="2"`
+\documentclass[a4paper]{article}
+\usepackage{a4wide}
+\usepackage{graphicx}
+\begin{document}
+\begin{figure}\centering
+\includegraphics[width=7cm]{example-image-a}
+\includegraphics[width=7cm]{example-image-b}
+\caption{Two.}\end{figure}
+\end{document}

@@ -1,0 +1,21 @@
+% A copy the paper ships loads article with options of its own, which its binding had loaded without them
+%   (`copy_loads_class`): the size file is those options', and what the copy sets after it stands.
+% witness: synthetic (OXIDIZED_DESIGN_DIVERGENCES #731's route; aa's stand-in copy)
+% oracle:  pdflatex 0 errors: size12.clo two-sided, `\textheight` the copy's
+% engines: rust MAIN1623B = TH=700.0pt HS=0.0pt TS=10.0pt OD=0.0pt MW=0.0pt PI=20.0pt
+% expect:  0 errors, 0 warnings
+% status:  RED (MAIN1623B) -> GREEN (PAGEREGS)
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     has `TH=700.0pt HS=25.0pt TS=12.0pt OD=17.0pt MW=95.0pt`
+\begin{filecontents*}[overwrite]{aa.cls}
+\NeedsTeXFormat{LaTeX2e}\ProvidesClass{aa}[2007/01/01]
+\DeclareOption*{}\ProcessOptions
+\LoadClass[12pt,twoside]{article}
+\setlength\textheight{700pt}
+\end{filecontents*}
+\documentclass{aa}
+\begin{document}
+TH=\the\textheight\ HS=\the\headsep\ TS=\the\topskip\ OD=\the\oddsidemargin\ MW=\the\marginparwidth
+\end{document}

@@ -1,0 +1,17 @@
+% witness: census package:anysize (29 of 30k); fullpage in two columns
+% oracle:  pdflatex 0 errors: anysize.sty:59-64 and fullpage.sty:68-72 take `\headheight`, `\headsep` and `\footskip` (12, 25,
+%          30pt) off the paper's height
+% engines: rust MAIN1481 = 731.23584pt
+% expect:  0 errors, 0 warnings
+% status:  RED (MAIN1623B) -> GREEN (PAGEREGS)
+% requires: anysize.sty
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     has `TH=664.23584pt`
+\documentclass[a4paper]{article}
+\usepackage{anysize}
+\marginsize{2cm}{2cm}{2cm}{2cm}
+\begin{document}
+TH=\the\textheight
+\end{document}

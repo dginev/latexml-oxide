@@ -1,0 +1,17 @@
+% witness: 2311.06419 (`[a4paper]{article}`, `height=.2\textheight`), 1807.03800 (`\resizebox{.3\textwidth}{.20\textheight}`)
+% shape of: 1807.03800, astro-ph0406425, 2205.13720
+% oracle:  pdflatex 0 errors: `\textheight` 598pt; 59.8pt x 4/3 = 79.7pt of 345pt: 0.231
+% engines: rust MAIN1481 = 55pt high, no share stated (550pt is known not to be TeX's)
+% expect:  0 errors, 0 warnings; the share stated, the size TeX's
+% status:  RED (MAIN1623B) -> GREEN (PAGEREGS)
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     has `panelwidth="0.231"`
+% row:     has `options="height=119.59818pt,keepaspectratio=true"`
+\documentclass[a4paper]{article}
+\usepackage{graphicx}
+\begin{document}
+\begin{figure}\resizebox{!}{0.1\textheight}{\includegraphics{example-image-a}}\caption{Resized.}\end{figure}
+\includegraphics[height=0.2\textheight]{example-image-b}
+\end{document}

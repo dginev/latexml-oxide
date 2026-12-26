@@ -1,0 +1,15 @@
+% witness: census class:llncs (a4paper is a common option); the plan gives llncs article's page
+% oracle:  pdflatex 0 errors: llncs.cls:56 `\textheight` 19.3cm at every size and paper; :234-240 side margins 63pt,
+%          `\marginparwidth` 90pt, `\headsep` 16pt, `\footnotesep` 7.7pt
+% engines: rust MAIN1481 = TH=550.0pt (0.2 % off), the others 0.0pt; article's size file read alone: TH=598.0pt (9 % off), MW 57pt
+% expect:  0 errors, 0 warnings; llncs.cls's values over article's
+% status:  RED (MAIN1623B) -> GREEN (PAGEREGS)
+% requires: llncs.cls
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     has `TH=549.13828pt OD=63.0pt MW=90.0pt HS=16.0pt FN=7.7pt`
+\documentclass[a4paper]{llncs}
+\begin{document}
+TH=\the\textheight\ OD=\the\oddsidemargin\ MW=\the\marginparwidth\ HS=\the\headsep\ FN=\the\footnotesep
+\end{document}

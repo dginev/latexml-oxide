@@ -1,0 +1,15 @@
+% witness: synthetic (no extbook in the census); the size file is named from `\@ptsize`, which extbook counts otherwise than extarticle
+% oracle:  pdflatex 0 errors: extbook.cls:39-41 sets `\@ptsize` 0, 1, 2 for 10, 11, 12pt and :126-130 reads
+%          bk1\@ptsize.clo below 3, size\@ptsize.clo above; extarticle.cls:53-55 and extreport.cls:54-56 set 10, 11, 12
+% engines: rust MAIN1481 = PT=11, 0.0pt in the others (extbook_cls.rs:14 sets 11: `bk1\@ptsize.clo` would be bk111.clo)
+% expect:  0 errors, 0 warnings; bk11.clo's values, not book's bk10.clo (the base class is loaded without the size)
+% status:  RED (MAIN1623B) -> GREEN (PAGEREGS)
+% requires: extbook.cls
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     has `PT=1 MS=7.0pt HS=19.8738pt FS=27.46295pt TS=11.0pt TH=541.40024pt MW=116.0pt`
+\documentclass[11pt]{extbook}
+\begin{document}
+\makeatletter PT=\@ptsize\ MS=\the\marginparsep\ HS=\the\headsep\ FS=\the\footskip\ TS=\the\topskip\ TH=\the\textheight\ MW=\the\marginparwidth
+\end{document}

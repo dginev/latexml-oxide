@@ -283,8 +283,8 @@ raw mode.
 | Name | Kind | Support | Note |
 |---|---|---|---|
 | `a0size` | `.sty` | ported |  |
-| `a4` | `.sty` | ported |  |
-| `a4wide` | `.sty` | ported |  |
+| `a4` | `.sty` | ported, raw + overrides |  |
+| `a4wide` | `.sty` | ported, raw + overrides |  |
 | `aa_support` | `.sty` | ported |  |
 | `aaai` | `.sty` | contributed |  |
 | `aas2pp4` | `.sty` | beyond Perl | *alias of* `aaspp.sty` |

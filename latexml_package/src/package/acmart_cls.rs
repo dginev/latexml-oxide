@@ -978,6 +978,17 @@ yysep={,},notesep={, }}}
     let number = ["manuscript", "acmsmall", "acmlarge", "acmtog", "sigconf", "siggraph", "sigplan", "sigchi",
       "sigchi-a", "acmengage", "acmcp"].iter().position(|f| *f == format).unwrap_or(0);
     RawTeX!(&s!("\\def\\ACM@format{{{format}}}\\def\\ACM@format@nr{{{number}}}"));
+    // acmart.cls:165-170, :255-282: the size option, else the format's, is amsart's (`\@ptsize`, which a4.sty reads).
+    let size = match last_class_option(&["8pt", "9pt", "10pt", "11pt", "12pt"]) {
+      Some("8pt") => "8",
+      Some("9pt") => "9",
+      Some("10pt") => "0",
+      Some("11pt") => "1",
+      Some("12pt") => "2",
+      _ if matches!(format.as_str(), "acmsmall" | "acmlarge" | "sigplan" | "sigchi-a" | "acmengage") => "0",
+      _ => "9",
+    };
+    RawTeX!(&s!("\\def\\@ptsize{{{size}}}"));
     // acmart.cls:700-779: the format's page, after geometry has read the class options (`screen` is a geometry key
     // too, its 225mm x 180mm); amsart's head and foot (amsart.cls:228-229) count in its height.
     RawTeX!(r"\headheight=8pt \headsep=14pt \footskip=12pt\relax");
@@ -1015,15 +1026,12 @@ marginparsep=72pt,marginparwidth=170pt,columnsep=20pt,top=72pt,bottom=72pt,left=
     if let Some((column, text)) = declared {
       declare_panel_page(column, text, true)?;
       declare_panel_paper();
-      // (acmart.cls:165-170, :255-279: the size option, else the format's)
-      declare_panel_body_size(match last_class_option(&["8pt", "9pt", "10pt", "11pt", "12pt"]) {
-        Some("8pt") => 8.0,
-        Some("9pt") => 9.0,
-        Some("10pt") => 10.0,
-        Some("11pt") => 10.95,
-        Some("12pt") => 12.0,
-        _ if matches!(format.as_str(), "sigplan" | "acmengage") => 10.0,
-        _ => 9.0,
+      declare_panel_body_size(match size {
+        "8" => 8.0,
+        "9" => 9.0,
+        "1" => 10.95,
+        "2" => 12.0,
+        _ => 10.0,
       });
       declare_page_before_title(true);
       AddToMacro!("\\lx@maketitle@body", r"\lx@page@known");

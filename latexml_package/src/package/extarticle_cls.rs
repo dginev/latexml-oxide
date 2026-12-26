@@ -35,10 +35,6 @@ LoadDefinitions!({
     "20" => Some(20.74),
     size => size.parse().ok(),
   });
-  // The size file's `\parindent` (size8/9/14/17/20.clo, size1x.clo), the class's own size, not article's 10pt.
-  engine::latex_constructs::declare_extsizes_parindent("extarticle")?;
-  // Its page, the size file's for the class's size, not article's 10pt (`declare_extsizes_page`).
-  if is_document_class("extarticle") {
-    engine::latex_constructs::declare_extsizes_page("extarticle", "article")?;
-  }
+  // Its page, its size file's for the class's size, not article's 10pt.
+  engine::latex_constructs::declare_extsizes_page("extarticle", "article")?;
 });

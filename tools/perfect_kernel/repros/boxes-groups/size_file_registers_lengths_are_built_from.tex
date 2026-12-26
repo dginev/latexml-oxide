@@ -1,0 +1,21 @@
+% witness: 1702.04748 (`\setlength{\tpush}{2\headheight}\addtolength{\tpush}{\headsep}`), 2412.08273 (`\dimexpr\topskip-\height`)
+% shape of: 1702.04748, 2606.21799 (`-\topskip`), a full-width band of text, separation and margin column
+% oracle:  pdflatex 0 errors: the band is 390+10+44 = 444pt, the logo 12pt high, `\tpush` 49pt
+% engines: rust MAIN1481 = 390.0pt, a picture of height 0.0pt, 0.0pt
+% expect:  0 errors, 0 warnings
+% status:  RED (MAIN1623B) -> GREEN (PAGEREGS)
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<rule height="1.0pt" width="444.0pt"/>`
+% row:     has `options="height=12.0pt,keepaspectratio=true"`
+% row:     has `P=49.0pt`
+\documentclass[12pt]{article}
+\usepackage{graphicx}
+\newlength\band \setlength\band{\textwidth}\addtolength\band{\marginparsep}\addtolength\band{\marginparwidth}
+\newlength\tpush \setlength\tpush{2\headheight}\addtolength\tpush{\headsep}
+\begin{document}
+\noindent\rule{\band}{1pt}
+
+Logo \includegraphics[height=\headheight]{example-image-a} P=\the\tpush
+\end{document}

@@ -6204,8 +6204,8 @@ mod log_note_nesting {
     let skeleton = note_skeleton(&log);
     assert!(
       skeleton.contains(
-        "(Loading article_cls.rs)(Loading bigintcalc_sty.rs(Processing definitions bigintcalc.sty(Loading \
-         pdftexcmds_sty.rs(Loading infwarerr_sty.rs(Processing definitions infwarerr.sty))(Loading \
+        "(Loading article_cls.rs(Processing definitions size10.clo))(Loading bigintcalc_sty.rs(Processing \
+         definitions bigintcalc.sty(Loading pdftexcmds_sty.rs(Loading infwarerr_sty.rs(Processing definitions infwarerr.sty))(Loading \
          iftex_sty.rs)(Loading ltxcmds_sty.rs(Processing definitions ltxcmds.sty)))))"
       ),
       "{skeleton}\n{log}"

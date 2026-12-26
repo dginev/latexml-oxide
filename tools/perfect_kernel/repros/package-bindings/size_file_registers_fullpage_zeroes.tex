@@ -1,0 +1,16 @@
+% witness: 1809.05065, 2602.21072, 2011.13057 (fullpage over article)
+% oracle:  pdflatex 0 errors: fullpage.sty:56-67 under `plain` sets `\headheight`, `\headsep`, `\topmargin` and both side
+%          margins to 0pt, after the class's 12, 25, 21, 54 and 55pt
+% engines: rust MAIN1481 = 0.0pt (the kernel's); with article's size file under it, 12, 25, 21, 54, 55pt
+% expect:  0 errors, 0 warnings; 0.0pt, as today
+% status:  GREEN (PAGEREGS; no-regression: GREEN on MAIN1623B, red with the size file read alone)
+% requires: fullpage.sty
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     has `HH=0.0pt HS=0.0pt TM=0.0pt OD=0.0pt EV=0.0pt`
+\documentclass[11pt]{article}
+\usepackage{fullpage}
+\begin{document}
+HH=\the\headheight\ HS=\the\headsep\ TM=\the\topmargin\ OD=\the\oddsidemargin\ EV=\the\evensidemargin
+\end{document}

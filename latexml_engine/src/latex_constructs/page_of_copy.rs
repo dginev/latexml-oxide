@@ -62,7 +62,13 @@ pub fn copy_loads_class(class: &str, options: Vec<String>) -> Result<()> {
   set_length("\\textwidth", page.text, global)?;
   let body = Float::new_f64(standard_class_body_size(class));
   set_global(PANEL_BODY_SIZE, Stored::Float(body));
-  set_twocolumn_flag(page.twocolumn)
+  set_twocolumn_flag(page.twocolumn)?;
+  // (article.cls:111 `\ExecuteOptions{…,oneside,…}`, book.cls:119 `twoside`)
+  let sides = last_declared_option(&standard_class_options(class), &["oneside", "twoside"]);
+  let two = sides.map_or(class == "book", |sides| sides == "twoside");
+  let flag = if two { "true" } else { "false" };
+  raw_tex(&s!(r"\global\@twoside{flag}\global\@mparswitch{flag}"))?;
+  read_standard_size_file(class, true)
 }
 
 /// The class has loaded: its copy's page is the document's where the copy has a body size, its own `\normalsize`'s or the

@@ -1,0 +1,19 @@
+% witness: the `\let\oldnormalsize\normalsize` idiom at 12pt (float_line_no_column_in_em_of_an_extended_normalsize.tex)
+% oracle:  pdflatex 0 errors: a 12pt body; the picture is 87.7pt = 7.3 times 12pt wide
+% engines: rust MAIN1481 = the svg keeps its px size; with the size file's `\normalsize` run in the class,
+%          `width="8.48em"`: `\lx@nominal@fontsize` sets lx@class@set@normalsize globally, past the scratch group
+% expect:  0 errors, 0 warnings; the px size, as today
+% status:  GREEN (PAGEREGS; no-regression: GREEN on MAIN1623B, red with the size file read alone)
+% requires: tikz.sty
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     has `width="117.34"`
+% row:     lacks `font-size:1rem`
+\documentclass[12pt]{article}
+\usepackage{tikz}
+\let\oldnormalsize\normalsize
+\renewcommand\normalsize{\oldnormalsize\setlength\abovedisplayskip{3pt}}
+\begin{document}
+Text \begin{tikzpicture}\draw(0,0)--(2,1) node[right]{label};\end{tikzpicture}
+\end{document}

@@ -61,7 +61,11 @@ LoadDefinitions!({
   // llncs.cls:47-51: its size is article's, from the options it passed on (10pt without one).
   engine::latex_constructs::declare_class_normal_size(Some(standard_class_body_size("article")));
   // llncs.cls:55: the class's own text width, over the one article's size option gave (pdflatex 347.12354pt).
-  RawTeX!(r"\setlength{\textwidth}{12.2cm}");
+  // (:56, :234-240: its other lengths, at every size and on every paper)
+  RawTeX!(r"\setlength{\textwidth}{12.2cm}\setlength{\textheight}{19.3cm}
+\setlength\oddsidemargin{63\p@}\setlength\evensidemargin{63\p@}\setlength\marginparwidth{90\p@}\setlength\headsep{16\p@}
+\setlength\footnotesep{7.7\p@}\setlength\textfloatsep{8mm\@plus 2\p@\@minus 4\p@}
+\setlength\intextsep{8mm\@plus 2\p@\@minus 2\p@}");
   declare_panel_body_size(standard_class_body_size("article"));
   // Real llncs.cls L244 sets secnumdepth to 2, so subsubsections are NOT
   // numbered. Both the Perl llncs.cls.ltxml and this port previously omitted it

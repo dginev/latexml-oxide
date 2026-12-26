@@ -1,0 +1,14 @@
+% witness: 0801.3557 (cimento.cls:197), 2201.10767 (birkjour.cls:1601): a class computes from article's registers
+% shape of: 2106.11129 (`\dimexpr (\textheight - \topskip)/…`), a class with `\LoadClass[12pt,twocolumn]{article}`
+% oracle:  pdflatex 0 errors: `\textheight` is counted in lines of the stretched `\normalsize` (14.5pt x 1.5): 534pt, less 12pt; `\marginparwidth` 4pt
+% engines: rust MAIN1481 = TH=550.0pt, MW=0.0pt, TS=10.0pt
+% expect:  0 errors, 0 warnings
+% status:  RED (MAIN1623B) -> GREEN (PAGEREGS)
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     has `TH=522.0pt MW=4.0pt TS=12.0pt extra=14.0pt`
+\documentclass{sizefileregs}
+\begin{document}
+TH=\the\textheight\ MW=\the\marginparwidth\ TS=\the\topskip\ extra=\the\band
+\end{document}

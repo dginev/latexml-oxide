@@ -2,9 +2,6 @@ use crate::prelude::*;
 
 #[rustfmt::skip]
 LoadDefinitions!({
-  // (a4wide.sty sets `\textwidth` 5.875in/6.125in/6.375in by `\@ptsize`, which this binding does not: no line or width
-  // is stated from the page, FIGURE_MODEL.md §7 row 2b)
-  declare_page_unknown();
-  // Perl: a4wide.sty.ltxml
-  // Nothing to do here!
+  // Perl's a4wide.sty.ltxml sets nothing; a4wide.sty loads a4, then widens its page by `\@ptsize`.
+  a4_sty::read_page_file("a4wide")?;
 });

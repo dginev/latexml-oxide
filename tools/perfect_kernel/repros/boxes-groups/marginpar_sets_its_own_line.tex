@@ -1,13 +1,14 @@
 % mechanism: latex.ltx `\@xympar` sets the note in `\hsize\marginparwidth` with `\@parboxrestore`: its `\linewidth` is
-%   `\marginparwidth` (article.cls's 65pt at 10pt), in a list too. The kernel's `\marginparwidth` is 0pt
-%   (sect05.rs), at which the note keeps the line around it (sect09/marginpar.rs); a register the document or geometry
-%   sets is read (captions-floats/marginpar_measure_in_every_place).
+%   `\marginparwidth` (article.cls's 65pt at 10pt, from its size file: `size_file.rs`), in a list too.
 % witness: synthetic (QA14 K2 sibling sweep)
 % oracle:  pdflatex 0 errors; "M 65.0pt 65.0pt"
 % engines: rust INT081AA "M 345.0pt 345.0pt"; QA14K2 "M 319.99997pt 345.0pt" (the list's line)
 % expect:  0 errors; "M 65.0pt 65.0pt"
-% status:  RED (TUFTE1: "M 319.99997pt 345.0pt")
-% moves:   PAGEREGS (the class's `\marginparwidth` from its size file)
+% status:  RED (TUFTE1: "M 319.99997pt 345.0pt") -> GREEN (MAIN1623B; PAGEREGS reads the 65pt from the file)
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     has `M 65.0pt 65.0pt`
 \documentclass{article}
 \begin{document}
 \begin{itemize}\item text\marginpar{M \the\linewidth\space\the\hsize}\end{itemize}

@@ -1,0 +1,19 @@
+% witness: 2504.09978 (`[14pt, a4paper]{extarticle}`, images of `height = 0.9\textheight, width = 1\textwidth`)
+% oracle:  pdflatex 0 errors: extarticle.cls:139 reads size14.clo (17pt lines): 592pt, not size10.clo's 598pt which the
+%          article binding leaves under it
+% engines: rust MAIN1481 = TH=550.0pt, 0.0pt in the others, the picture 494.99664pt high
+% expect:  0 errors, 0 warnings; the class's own size, whatever article read before
+% status:  RED (MAIN1623B) -> GREEN (PAGEREGS)
+% requires: extarticle.cls size14.clo
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     has `TH=592.0pt HH=14.0pt TS=14.0pt MP=7.0pt`
+% row:     has `height=532.79639pt`
+\documentclass[14pt,a4paper]{extarticle}
+\usepackage{graphicx}
+\begin{document}
+TH=\the\textheight\ HH=\the\headheight\ TS=\the\topskip\ MP=\the\marginparpush
+
+\includegraphics[height=0.9\textheight,width=1\textwidth]{example-image-a}
+\end{document}
