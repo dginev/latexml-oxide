@@ -1,0 +1,19 @@
+% witness: 2208.13741, 2609.08098 (papers that use `\acksname`)
+% oracle:  pdflatex 0 `!`: "Funding / We thank X. / Thanks / We thank Y."
+% row: errors 0
+% row: count 1 `name="Funding"`
+% row: count 1 `name="Thanks"`
+% status:  FIXED
+\documentclass[sigconf]{acmart}
+\begin{document}
+\title{T}\author{A}\affiliation{\institution{I}\country{C}}\maketitle
+Body.
+\renewcommand\acksname{Funding}
+\begin{acks}
+We thank X.
+\end{acks}
+\renewcommand\acksname{Thanks}
+\begin{acks}
+We thank Y.
+\end{acks}
+\end{document}

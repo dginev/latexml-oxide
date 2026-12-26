@@ -1,4 +1,4 @@
-use crate::prelude::*;
+use crate::{acknowledgements::headed_by, prelude::*};
 
 #[rustfmt::skip]
 LoadDefinitions!({
@@ -188,12 +188,15 @@ LoadDefinitions!({
   // ltx:acknowledgements Tag (autoClose + inlist=toc) is global — set in
   // latex_constructs.rs (arXiv-fork 23771504 removed the binding-local copies).
   DefConstructor!("\\acknowledgments", "<ltx:acknowledgements name='#name'>",
-    properties => { Ok(stored_map!("name" => digest_in_group(T_CS!("\\acknowledgmentsname"))?)) });
+    properties => { headed_by(T_CS!("\\acknowledgmentsname")) });
   DefConstructor!("\\endacknowledgments", sub[document, _whatsit, _props] {
     engine::latex_constructs::end_acknowledgements(document, "acknowledgments")?;
   });
-  DefMacro!("\\acknowledgmentsname", "Acknowledgements");
-  Let!("\\acknowledgements", "\\acknowledgments");
+  DefMacro!("\\acknowledgmentsname", "Acknowledgments");
+  // quantumarticle.cls:1500 `\newenvironment{acknowledgements}{\section*{Acknowledgements}}{}`: a word of its own, not
+  // `\acknowledgments`'s (:820; 1810.05092 beside 2210.01098).
+  DefConstructor!("\\acknowledgements", "<ltx:acknowledgements name='#name'>",
+    properties => { headed_by(Tokenize!("Acknowledgements")) });
   Let!("\\endacknowledgements", "\\endacknowledgments");
   // quantumarticle.cls:1266-1279: at `\begin{document}` the class loads tikz when installed (`\IfFileExists`, :1266),
   // for its title-page logo; tikz brings graphicx (pgfcore.sty:10), which papers then use without loading it

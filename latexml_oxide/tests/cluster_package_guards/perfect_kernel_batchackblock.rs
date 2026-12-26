@@ -65,16 +65,16 @@ fn acks_holds_quote_list_and_display() {
   assert_eq!(
     acknowledgements(&xml),
     [
-      r#"<acknowledgements inlist="toc" name="Acknowledgements" xml:id="S1.acknowledgements1"> We thank Alice.<quote> <p>Quoted thanks.</p> </quote>And Bob. </acknowledgements>"#,
-      r#"<acknowledgements inlist="toc" name="Acknowledgements" xml:id="S1.acknowledgements2"> We thank:<itemize xml:id="S1.I1"> <item xml:id="S1.I1.i1"> <tags> <tag>•</tag> <tag role="autoref">item </tag> <tag role="typerefnum">1st item</tag> </tags> <para xml:id="S1.I1.i1.p1"> <p>Carol</p> </para> </item> </itemize>for help. </acknowledgements>"#,
-      r#"<acknowledgements inlist="toc" name="Acknowledgements" xml:id="S1.acknowledgements3"> We thank:<enumerate xml:id="S1.I2"> <item xml:id="S1.I2.i1"> <tags> <tag>(1)</tag> <tag role="autoref">item 1</tag> <tag role="refnum">1</tag> <tag role="typerefnum">item 1</tag> </tags> <para xml:id="S1.I2.i1.p1"> <p>Dan</p> </para> </item> </enumerate>for help. </acknowledgements>"#,
-      r#"<acknowledgements inlist="toc" name="Acknowledgements" xml:id="S1.acknowledgements4"> We thank:<description xml:id="S1.I3"> <item xml:id="S1.I3.ix1"> <tags> <tag><text font="bold">E: </text></tag> <tag role="autoref">item </tag> <tag role="typerefnum">item E</tag> </tags> <para xml:id="S1.I3.ix1.p1"> <p>Eve</p> </para> </item> </description>for help. </acknowledgements>"#,
-      r#"<acknowledgements inlist="toc" name="Acknowledgements" xml:id="S1.acknowledgements5"> We thank Fay, <equation xml:id="S1.Ex1"> <Math mode="display" tex="a+b=c" text="a + b = c" xml:id="S1.Ex1.m1"> <XMath> <XMApp> <XMTok meaning="equals" role="RELOP">=</XMTok> <XMApp> <XMTok meaning="plus" role="ADDOP">+</XMTok> <XMTok font="italic" role="UNKNOWN">a</XMTok> <XMTok font="italic" role="UNKNOWN">b</XMTok> </XMApp> <XMTok font="italic" role="UNKNOWN">c</XMTok> </XMApp> </XMath> </Math> </equation>and Gus. </acknowledgements>"#,
-      r#"<acknowledgements inlist="toc" name="Acknowledgements" xml:id="S1.acknowledgements6"> We thank Hal, <equation xml:id="S1.E1"> <tags> <tag>(1)</tag> <tag role="autoref">Equation 1</tag> <tag role="refnum">1</tag> </tags> <Math mode="display" tex="d=e" text="d = e" xml:id="S1.E1.m1"> <XMath> <XMApp> <XMTok meaning="equals" role="RELOP">=</XMTok> <XMTok font="italic" role="UNKNOWN">d</XMTok> <XMTok font="italic" role="UNKNOWN">e</XMTok> </XMApp> </XMath> </Math> </equation>and Ivy. </acknowledgements>"#,
-      r#"<acknowledgements inlist="toc" name="Acknowledgements" xml:id="S1.acknowledgements7"> We thank:<itemize xml:id="S1.I4"> <item xml:id="S1.I4.i1"> <tags> <tag>•</tag> <tag role="autoref">item </tag> <tag role="typerefnum">1st item</tag> </tags> <para xml:id="S1.I4.i1.p1"> <p>Jo</p> <quote> <p>inner</p> </quote> </para> </item> </itemize>done. </acknowledgements>"#,
-      r#"<acknowledgements inlist="toc" name="Acknowledgements" xml:id="S1.acknowledgements8"> <quote> <p>Quoted first.</p> </quote>Then text. </acknowledgements>"#,
-      r#"<acknowledgements inlist="toc" name="Acknowledgements" xml:id="S1.acknowledgements9"> Text first.<quote> <p>Quoted last.</p> </quote></acknowledgements>"#,
-      r#"<acknowledgements inlist="toc" name="Acknowledgements" xml:id="S1.acknowledgements10"> We thank Kim. We also thank Lee. </acknowledgements>"#,
+      r#"<acknowledgements inlist="toc" name="Acknowledgments" xml:id="S1.acknowledgements1"> We thank Alice.<quote> <p>Quoted thanks.</p> </quote>And Bob. </acknowledgements>"#,
+      r#"<acknowledgements inlist="toc" name="Acknowledgments" xml:id="S1.acknowledgements2"> We thank:<itemize xml:id="S1.I1"> <item xml:id="S1.I1.i1"> <tags> <tag>•</tag> <tag role="autoref">item </tag> <tag role="typerefnum">1st item</tag> </tags> <para xml:id="S1.I1.i1.p1"> <p>Carol</p> </para> </item> </itemize>for help. </acknowledgements>"#,
+      r#"<acknowledgements inlist="toc" name="Acknowledgments" xml:id="S1.acknowledgements3"> We thank:<enumerate xml:id="S1.I2"> <item xml:id="S1.I2.i1"> <tags> <tag>(1)</tag> <tag role="autoref">item 1</tag> <tag role="refnum">1</tag> <tag role="typerefnum">item 1</tag> </tags> <para xml:id="S1.I2.i1.p1"> <p>Dan</p> </para> </item> </enumerate>for help. </acknowledgements>"#,
+      r#"<acknowledgements inlist="toc" name="Acknowledgments" xml:id="S1.acknowledgements4"> We thank:<description xml:id="S1.I3"> <item xml:id="S1.I3.ix1"> <tags> <tag><text font="bold">E: </text></tag> <tag role="autoref">item </tag> <tag role="typerefnum">item E</tag> </tags> <para xml:id="S1.I3.ix1.p1"> <p>Eve</p> </para> </item> </description>for help. </acknowledgements>"#,
+      r#"<acknowledgements inlist="toc" name="Acknowledgments" xml:id="S1.acknowledgements5"> We thank Fay, <equation xml:id="S1.Ex1"> <Math mode="display" tex="a+b=c" text="a + b = c" xml:id="S1.Ex1.m1"> <XMath> <XMApp> <XMTok meaning="equals" role="RELOP">=</XMTok> <XMApp> <XMTok meaning="plus" role="ADDOP">+</XMTok> <XMTok font="italic" role="UNKNOWN">a</XMTok> <XMTok font="italic" role="UNKNOWN">b</XMTok> </XMApp> <XMTok font="italic" role="UNKNOWN">c</XMTok> </XMApp> </XMath> </Math> </equation>and Gus. </acknowledgements>"#,
+      r#"<acknowledgements inlist="toc" name="Acknowledgments" xml:id="S1.acknowledgements6"> We thank Hal, <equation xml:id="S1.E1"> <tags> <tag>(1)</tag> <tag role="autoref">Equation 1</tag> <tag role="refnum">1</tag> </tags> <Math mode="display" tex="d=e" text="d = e" xml:id="S1.E1.m1"> <XMath> <XMApp> <XMTok meaning="equals" role="RELOP">=</XMTok> <XMTok font="italic" role="UNKNOWN">d</XMTok> <XMTok font="italic" role="UNKNOWN">e</XMTok> </XMApp> </XMath> </Math> </equation>and Ivy. </acknowledgements>"#,
+      r#"<acknowledgements inlist="toc" name="Acknowledgments" xml:id="S1.acknowledgements7"> We thank:<itemize xml:id="S1.I4"> <item xml:id="S1.I4.i1"> <tags> <tag>•</tag> <tag role="autoref">item </tag> <tag role="typerefnum">1st item</tag> </tags> <para xml:id="S1.I4.i1.p1"> <p>Jo</p> <quote> <p>inner</p> </quote> </para> </item> </itemize>done. </acknowledgements>"#,
+      r#"<acknowledgements inlist="toc" name="Acknowledgments" xml:id="S1.acknowledgements8"> <quote> <p>Quoted first.</p> </quote>Then text. </acknowledgements>"#,
+      r#"<acknowledgements inlist="toc" name="Acknowledgments" xml:id="S1.acknowledgements9"> Text first.<quote> <p>Quoted last.</p> </quote></acknowledgements>"#,
+      r#"<acknowledgements inlist="toc" name="Acknowledgments" xml:id="S1.acknowledgements10"> We thank Kim. We also thank Lee. </acknowledgements>"#,
     ],
     "{xml}"
   );
@@ -89,25 +89,25 @@ fn acks_end_passes_after_a_unit_that_closed_it() {
     (
       "acks_end_after_section_star_warns",
       "section",
-      r#"<acknowledgements inlist="toc" name="Acknowledgements" xml:id="S1.acknowledgements1"> We thank the referees. </acknowledgements>"#,
+      r#"<acknowledgements inlist="toc" name="Acknowledgments" xml:id="S1.acknowledgements1"> We thank the referees. </acknowledgements>"#,
       r#"</acknowledgements> </section> <section xml:id="Sx1"> <title>Supplementary Material</title> <para xml:id="Sx1.p1"> <p>We provide replication code. After acks.</p> </para> </section> </document>"#,
     ),
     (
       "acks_end_after_paragraph_warns",
       "paragraph",
-      r#"<acknowledgements inlist="toc" name="Acknowledgements" xml:id="S1.acknowledgements1"> We thank the referees. </acknowledgements>"#,
+      r#"<acknowledgements inlist="toc" name="Acknowledgments" xml:id="S1.acknowledgements1"> We thank the referees. </acknowledgements>"#,
       r#"</acknowledgements> <paragraph inlist="toc" xml:id="S1.SS0.SSS0.Px1"> <title>Funding</title> <para xml:id="S1.SS0.SSS0.Px1.p1"> <p>Grant one. After acks.</p> </para> </paragraph> </section> </document>"#,
     ),
     (
       "acks_end_after_thebibliography_warns",
       "bibliography",
-      r#"<acknowledgements inlist="toc" name="Acknowledgements" xml:id="S1.acknowledgements1"> We thank the referees. </acknowledgements>"#,
+      r#"<acknowledgements inlist="toc" name="Acknowledgments" xml:id="S1.acknowledgements1"> We thank the referees. </acknowledgements>"#,
       r#"</acknowledgements> </section> <bibliography inlist="toc" xml:id="bib"> <title>References</title> <biblist> <bibitem key="a" xml:id="bib.bib1"> <tags> <tag role="number">1</tag> <tag role="refnum">[1]</tag> <tag role="key">a</tag> </tags> <bibblock> A. Author, Title.</bibblock> </bibitem> </biblist> </bibliography> <para xml:id="p1"> <p>After acks.</p> </para> </document>"#,
     ),
     (
       "acks_end_after_figure_warns",
       "figure",
-      r#"<acknowledgements inlist="toc" name="Acknowledgements" xml:id="S1.acknowledgements1"> We thank the referees and </acknowledgements>"#,
+      r#"<acknowledgements inlist="toc" name="Acknowledgments" xml:id="S1.acknowledgements1"> We thank the referees and </acknowledgements>"#,
       r#"</acknowledgements> <figure inlist="lof" placement="h" xml:id="S1.F1"> <tags> <tag>Figure 1</tag> <tag role="autoref">Figure 1</tag> <tag role="refnum">1</tag> <tag role="typerefnum">Figure 1</tag> </tags> <p align="center">FigBody</p> <toccaption class="ltx_centering"><tag close=" ">1</tag>Fig cap</toccaption> <caption class="ltx_centering"><tag close=": ">Figure 1</tag>Fig cap</caption> </figure> <para xml:id="S1.p2"> <p>the funders. After acks.</p> </para> </section> </document>"#,
     ),
   ] {
@@ -149,11 +149,11 @@ fn acknowledgements_bindings_keep_blocks_and_report_their_end() {
       "revtex_acknowledgments_bibliography_now_warns",
       Some(("acknowledgments", "bibliography")),
       vec![
-        r#"<acknowledgements inlist="toc" name="Acknowledgements" xml:id="S1.acknowledgements1"> We thank the referees. </acknowledgements>"#,
+        r#"<acknowledgements inlist="toc" name="Acknowledgments" xml:id="S1.acknowledgements1"> We thank the referees. </acknowledgements>"#,
       ],
     ),
     ("emulateapj_acknowledgments_quote_stays", None, vec![
-      r#"<acknowledgements inlist="toc" xml:id="S1.acknowledgements1">We thank Alice.<quote> <p>Quoted thanks.</p> </quote>And Bob too. </acknowledgements>"#,
+      r#"<acknowledgements aria:label="Acknowledgments" aria:role="group" inlist="toc" xml:id="S1.acknowledgements1">We thank Alice.<quote> <p>Quoted thanks.</p> </quote>And Bob too. </acknowledgements>"#,
     ]),
   ] {
     let (log, xml) = convert_with(&repro(name), None);

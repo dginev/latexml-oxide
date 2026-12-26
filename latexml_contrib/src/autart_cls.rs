@@ -4,7 +4,8 @@
 //! OmniBus misses class-defined helpers like {ack} environment and
 //! several elsart-style frontmatter macros.
 use latexml_package::{
-  names_line::take_names_separator, package::elsart_support_core_sty, prelude::*,
+  acknowledgements::headed_by, names_line::take_names_separator, package::elsart_support_core_sty,
+  prelude::*,
 };
 
 use crate::shipped_class::{class_option_given, shipped_class_text};
@@ -85,11 +86,15 @@ LoadDefinitions!({
   // Witness arXiv:2009.00150 (autart + `\let\proof\relax` + amsthm). The
   // lazy OmniBus stub still covers papers that DON'T load amsthm themselves.
 
+  // autart.cls:135 `\def\@keywordheading{{\it Key words: \ }}`
+  DefMacro!("\\lx@keywords@name", "Key words:\\lx@nobreakspace");
   // autart.cls L317-323: \def\ack{\section*{Acknowledgements}}
   // with \let\endack\par. Bind {ack}/{ack*} as structural
   // ltx:acknowledgements (post-processors map to canonical
   // role/styling).
-  DefEnvironment!("{ack}",  "<ltx:acknowledgements>#body</ltx:acknowledgements>",
+  // (autart.cls:321 `{ack*}` prints no heading)
+  DefEnvironment!("{ack}",  "<ltx:acknowledgements name='#name'>#body</ltx:acknowledgements>",
+    properties => { headed_by(Tokenize!("Acknowledgements")) },
     mode => "internal_vertical");
   DefEnvironment!("{ack*}", "<ltx:acknowledgements>#body</ltx:acknowledgements>",
     mode => "internal_vertical");

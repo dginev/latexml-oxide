@@ -10,6 +10,9 @@ use latexml_package::prelude::*;
 
 LoadDefinitions!({
   LoadClass!("OmniBus");
+  // jfm.cls:1170-1173 (2307.13384's copy; 1001.2915's :1033-1036): `{acknowledgements}` is a skip, without a heading,
+  // over the word OmniBus has for a class it did not read.
+  DefMacro!("\\acknowledgmentsname", "");
   // jfm.cls loads no amsmath (196 copies in a 1/20 arXiv sample): amsmath's commands for papers that use them unloaded,
   // its "Old form" error once the paper loads it; the paper's copy decides
   // (`amsmath_sty::require_amsmath_beyond_original`, KNOWN_PERL_ERRORS #993).

@@ -1,0 +1,20 @@
+% witness: 2211.02740 (its sagej.cls:457 "Acknowledgments"), 1807.11154 (13 of 14 copies: "Acknowledgements")
+% oracle:  pdflatex 0 `!` with the class below, 2211.02740's lines: "Acknowledgments / We thank X."
+% row: errors 0
+% row: has `name="Acknowledgments"`
+% status:  FIXED
+\begin{filecontents}[overwrite]{sagej.cls}
+\ProvidesClass{sagej}[2013/03/21 v1.00 stand-in]
+\LoadClass{article}
+\def\sagesf{\sffamily}\newenvironment{refsize}{\footnotesize}{}
+\newenvironment{acks}[1]%
+{\subsection*{\normalsize\sagesf\bfseries Acknowledgments}\begin{refsize}\noindent #1}%
+{\end{refsize}}
+\end{filecontents}
+\documentclass{sagej}
+\begin{document}
+Body.
+\begin{acks}
+We thank X.
+\end{acks}
+\end{document}

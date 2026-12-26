@@ -1,6 +1,6 @@
 use std::ops::Range;
 
-use crate::prelude::*;
+use crate::{acknowledgements::headed_by, prelude::*};
 
 pub mod numbering;
 pub mod theorems;
@@ -377,7 +377,7 @@ LoadDefinitions!({
   DefConstructor!("\\acknowledgements",
   "<ltx:acknowledgements name='#name'>",
   properties => {
-    Ok(stored_map!("name" => digest_in_group(T_CS!("\\ackname"))?))
+    headed_by(T_CS!("\\ackname"))
   });
   DefMacro!("\\acknowledgement", "\\acknowledgements");
   // Perl "</ltx:acknowledgements>"; the end passes when a sectional unit closed it (OD #1275).

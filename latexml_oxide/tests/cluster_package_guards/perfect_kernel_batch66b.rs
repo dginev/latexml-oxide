@@ -205,7 +205,7 @@ Text.
   );
   assert_eq!((error_count(&log), warning_count(&log)), (0, 0), "{log}");
   assert!(
-    xml.contains("<keywords name=\"Keywords:\u{a0}\">k1; k2\n</keywords>"),
+    xml.contains("<keywords name=\"Key words:\u{a0}\">k1; k2\n</keywords>"),
     "{xml}"
   );
   assert!(xml.contains("Text."), "{xml}");
@@ -236,7 +236,7 @@ Text.
   );
   assert_eq!((error_count(&log), warning_count(&log)), (0, 0), "{log}");
   assert!(
-    xml.contains("<keywords name=\"Keywords:\u{a0}\">k1; k2\n</keywords>"),
+    xml.contains("<keywords name=\"Key words:\u{a0}\">k1; k2\n</keywords>"),
     "{xml}"
   );
   assert!(xml.contains("Text."), "{xml}");

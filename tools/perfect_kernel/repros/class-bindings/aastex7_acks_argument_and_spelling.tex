@@ -1,0 +1,20 @@
+% witness: 2605.02837 (`{acknowledgements}`); aastex701.cls:7710, :7769: each spelling its own word, or the argument
+% oracle:  pdflatex 0 `!`: "OUR THANKS / We thank X. / ACKNOWLEDGEMENTS / We thank Y."
+% row: errors 0
+% row: count 1 `name="Our thanks"`
+% row: count 1 `name="Acknowledgements"`
+% row: lacks `[Our`
+% status:  FIXED
+\documentclass{aastex701}
+\begin{document}
+\title{T}
+\author{A}\affiliation{I}\email{a@b.c}
+\begin{abstract}Abs.\end{abstract}
+\section{S}Body.
+\begin{acknowledgments}[Our thanks]
+We thank X.
+\end{acknowledgments}
+\begin{acknowledgements}
+We thank Y.
+\end{acknowledgements}
+\end{document}

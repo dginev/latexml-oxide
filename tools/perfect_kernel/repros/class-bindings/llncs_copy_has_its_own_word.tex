@@ -1,0 +1,20 @@
+% witness: 1002.0172, 1006.2625 (148 of 200 llncs.cls copies of the census print "Acknowledgement.", 50 "Acknowledgments."); also 2412.05476
+% oracle:  pdflatex 0 `!`: "Acknowledgement. We thank X." (the class below: 5 lines standing in for version 2.13, its :77)
+% row: errors 0
+% row: has `Acknowledgement`
+% row: lacks `Acknowledgements`
+% row: lacks `Acknowledgments`
+% status:  FIXED
+\begin{filecontents}[overwrite]{llncs.cls}
+\NeedsTeXFormat{LaTeX2e}
+\ProvidesClass{llncs}[2002/01/28 v2.13 stand-in]
+\LoadClass{article}
+\def\institute#1{\gdef\@institute{#1}}
+\def\ackname{Acknowledgement.}
+\end{filecontents}
+\documentclass{llncs}
+\begin{document}
+\title{T}\author{A}\institute{I}\maketitle
+\section{S}Body.
+\subsubsection*{\ackname} We thank X.
+\end{document}

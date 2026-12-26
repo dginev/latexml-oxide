@@ -1,6 +1,7 @@
 use latexml_core::definition::origin::{DefinitionOrigin, OriginGuard};
 
 use crate::{
+  acknowledgements::{headed_by, headed_by_argument},
   engine::latex_constructs::{after_float, before_xfloat},
   package::{deluxetable_sty, revtex4_support_sty, subcaption_sty::subcaption_width_props},
   prelude::*,
@@ -8,6 +9,23 @@ use crate::{
 
 /// The value `aastex.cls`'s binding sets: whether the class is AASTeX 6 or later.
 pub const AASTEX_6_PLUS: &str = "lx@aastex@6@plus";
+
+/// The acknowledgements of the AASTeX versions that head them, `\section*{Acknowledgments}` (aastex63.cls:1204, :1218).
+/// `aastex7`: the word is the block's optional argument, each spelling's own name by default (aastex701.cls:7710-7751,
+/// :7769-7786; the class types it in lower case and prints capitals).
+pub fn define_headed_acknowledgements(aastex7: bool) -> Result<()> {
+  if aastex7 {
+    DefConstructor!("\\acknowledgments[Default:Acknowledgments]", "<ltx:acknowledgements name='#name'>",
+      properties => sub[args] { headed_by_argument(args) });
+    DefConstructor!("\\acknowledgements[Default:Acknowledgements]", "<ltx:acknowledgements name='#name'>",
+      properties => sub[args] { headed_by_argument(args) });
+  } else {
+    DefConstructor!("\\acknowledgments", "<ltx:acknowledgements name='#name'>",
+      properties => { headed_by(Tokenize!("Acknowledgments")) });
+    Let!("\\acknowledgements", "\\acknowledgments");
+  }
+  Ok(())
+}
 
 /// `\plotone` is `\epsscale` times `one` wide, each image of `\plottwo` times `two` (1403.0870, 0907.4759, 0806.3237,
 /// 0802.3559, 0906.2226); Perl: a whole `\textwidth` (aas_support.sty.ltxml:316-319). `scope` is what `\epsscale` sets the

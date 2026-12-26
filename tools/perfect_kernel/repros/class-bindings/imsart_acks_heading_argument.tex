@@ -1,0 +1,19 @@
+% witness: 2402.11396, 2112.05679, 2101.09605, 2405.12953 (the IMS template's line, 9 of 21 papers with `{acks}` or `{funding}`); also 2511.10625
+% oracle:  imsart.sty 2020+ (none in TeX Live; 2101.09605's copy): `\newenvironment{acks}[1][\acknowledgementsname]{\section*{#1}}`,
+%          so "Acknowledgments / We thank X."
+% row: errors 0
+% row: warnings 1
+% row: lacks `[Acknowledgments]`
+% row: count 2 `name="Acknowledgments"`
+% row: has `We thank Y.`
+% status:  FIXED
+\documentclass[aap]{imsart}
+\begin{document}
+\section{S}Body.
+\begin{acks}[Acknowledgments]
+We thank X.
+\end{acks}
+\begin{acks}
+We thank Y.
+\end{acks}
+\end{document}

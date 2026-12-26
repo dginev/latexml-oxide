@@ -113,7 +113,7 @@ fn routed_copy_supplies_only_declared_text_names() {
     &xml,
     "acknowledgements",
     &[],
-    "<acknowledgements inlist=\"toc\" xml:id=\"S1.acknowledgements1\">Thanks.\n</acknowledgements>",
+    "<acknowledgements aria:label=\"Acknowledgments\" aria:role=\"group\" inlist=\"toc\" xml:id=\"S1.acknowledgements1\">Thanks.\n</acknowledgements>",
   );
   assert_element(
     &xml,

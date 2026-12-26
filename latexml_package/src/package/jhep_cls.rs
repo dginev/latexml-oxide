@@ -1,6 +1,7 @@
 //! JHEP.cls — Journal of High Energy Physics document class
 //! Perl: JHEP.cls.ltxml — 314 lines (mostly journal abbreviation macros)
 use crate::{
+  acknowledgements::headed_by,
   engine::latex_constructs::{after_float, before_xfloat},
   package::wrapfig_sty::{note_wrap_float_box, set_wrap_float_in_place},
   prelude::*,
@@ -214,10 +215,7 @@ LoadDefinitions!({
   // — i18n via the user's current \acknowlname binding. Hardcoded
   // "Acknowledgments" was breaking non-English JHEP submissions.
   DefConstructor!("\\acknowledgments", "<ltx:acknowledgements name='#name'>",
-    properties => {
-      let name_toks = digest_in_group_if(T_CS!("\\acknowlname"))?;
-      stored_map!("name" => name_toks)
-    });
+    properties => { headed_by(T_CS!("\\acknowlname")) });
   // Perl "</ltx:acknowledgements>"; the end passes when a sectional unit closed it (OD #1275).
   DefConstructor!("\\endacknowledgments", sub[document, _whatsit, _props] {
     engine::latex_constructs::end_acknowledgements(document, "acknowledgments")?;

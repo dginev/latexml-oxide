@@ -177,9 +177,10 @@ LoadDefinitions!({
       merge_font(Font { language: Some(Cow::Owned(code.to_string())), ..Font::default() });
     }
     // Set \bbl@main@language so babel's AtBeginDocument
-    // \selectlanguage{\bbl@main@language} picks up the canonical name.
+    // \selectlanguage{\bbl@main@language} picks up the canonical name. Its letters are letters, as in babel's
+    // `\edef\bbl@main@language{…}`: an `.ldf` compares it with `\ifx` (french.ldf:631 `\FB@french`).
     def_macro(T_CS!("\\bbl@main@language"), None,
-      Tokens!(Explode!(lang.clone())),
+      Tokenize!(TeXString::assembled(lang.clone())),
       Some(ExpandableOptions { scope: Some(Scope::Global), ..ExpandableOptions::default() }))?;
     // babel.sty `\main@language` (TL 2025 :1140, 26.16 :1190) `\let\mainlocalename\bbl@main@language`;
     // our `.ldf` bindings never run it, and babel 26.16's begindocument/end info (:4492) reads it.

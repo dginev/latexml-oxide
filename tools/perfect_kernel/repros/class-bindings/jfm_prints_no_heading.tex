@@ -1,0 +1,17 @@
+% witness: 2307.13384, 1001.2915, 1911.02873 (8 of 64 jfm papers use the environment); also 1311.3650
+% oracle:  pdflatex 0 `!` with 2603.03489's jfm.cls (:1122 `\newenvironment{acknowledgments}{\par\vskip 10\p@…}{\par}`):
+%          "Body. / Acknowledgements- We thank X.", the paper's own bold word only
+% row: errors 0
+% row: has `<acknowledgements`
+% row: lacks `name="Acknowledg`
+% status:  FIXED
+\documentclass{jfm}
+\begin{document}
+\title{T}
+\author{A}
+\maketitle
+Body.
+\begin{acknowledgements}
+\textbf{Acknowledgements}- We thank X.
+\end{acknowledgements}
+\end{document}

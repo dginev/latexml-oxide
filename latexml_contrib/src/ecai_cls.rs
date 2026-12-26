@@ -6,9 +6,15 @@
 //! two connected by the shared label (like elsarticle). The rest of the class is
 //! print layout (margins, fonts, two-column, page styles) with no HTML meaning
 //! and is left to OmniBus/the kernel.
-use latexml_package::prelude::*;
+use latexml_package::{
+  acknowledgements::{headed_by, word_in_copy},
+  prelude::*,
+};
 
-use crate::and_by_meaning::and_runs;
+use crate::{
+  and_by_meaning::and_runs,
+  shipped_class::{class_code_contains, shipped_class_text},
+};
 
 LoadDefinitions!({
   LoadClass!("OmniBus");
@@ -97,8 +103,26 @@ LoadDefinitions!({
   // {ack} environment — acknowledgments block. Emit as structural
   // ltx:acknowledgements (vs flattening into a generic section).
   // Witness 2408.16081.
-  DefEnvironment!("{ack}", "<ltx:acknowledgements>#body</ltx:acknowledgements>",
-    mode => "internal_vertical");
+  // The older copies' word is `\def\acknowledgements{\section*{\bf ACKNOWLEDGEMENTS}}`'s, `\ack` a call of it
+  // (1606.03244, 1912.05029; 2301.05816 "Acknowledgements"): OmniBus's block of that name asks for it too.
+  let copy = shipped_class_text("ecai")?;
+  let older = copy
+    .as_deref()
+    .is_some_and(|text| class_code_contains(text, r"\def\acknowledgements{"));
+  let definition = if older {
+    r"\def\acknowledgements"
+  } else {
+    r"\newenvironment{ack}"
+  };
+  let ack = word_in_copy(copy, &[definition, r"\section*"], "Acknowledgements");
+  DefMacro!(T_CS!("\\acknowledgmentsname"), None, ack);
+  if older {
+    DefMacro!("\\ack", "\\acknowledgements");
+  } else {
+    DefEnvironment!("{ack}", "<ltx:acknowledgements name='#name'>#body</ltx:acknowledgements>",
+      properties => { headed_by(T_CS!("\\acknowledgmentsname")) },
+      mode => "internal_vertical");
+  }
   // \ecaisubmission — page-numbering toggle for submission mode. No-op
   // (ecai.cls L1100-ish flips internal `\if@ecai@subm` then issues
   // `\pagenumbering{arabic}\setcounter{page}{1}`). The visible effect

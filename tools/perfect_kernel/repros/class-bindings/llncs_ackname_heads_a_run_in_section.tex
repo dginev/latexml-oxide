@@ -1,0 +1,17 @@
+% witness: 2603.01274, 2412.05476 (53 of 587 llncs papers print `\ackname` themselves); also 2407.19998, 2403.10880
+% oracle:  pdflatex 0 `!`: "Acknowledgments. We thank X." (llncs.cls 2.24:81 `\def\ackname{Acknowledgments.}`)
+% row: errors 0
+% row: has `Acknowledgments`
+% row: lacks `Acknowledgements`
+% row: has `Disclosure of Interests.`
+% status:  FIXED
+\documentclass{llncs}
+\begin{document}
+\title{T}\author{A}\institute{I}\maketitle
+\begin{abstract}Abs.\end{abstract}
+\section{S}Body.
+\begin{credits}
+\subsubsection{\ackname} We thank X.
+\subsubsection{\discintname} None.
+\end{credits}
+\end{document}

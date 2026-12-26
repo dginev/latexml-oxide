@@ -55,7 +55,7 @@
 //! `fmmarks_achemso_replaced_altaffiliation_is_one_note`, `fmmarks_achemso_second_email_phone_fax_replace_the_first`);
 //! `perfect_kernel_batch65m::file_arguments_are_not_typeset` (the e-mail repro's affiliation is its author's).
 //! (OD #1065)
-use latexml_package::prelude::*;
+use latexml_package::{acknowledgements::headed_by, prelude::*};
 
 LoadDefinitions!({
   LoadClass!("OmniBus");
@@ -291,9 +291,12 @@ LoadDefinitions!({
   });
 
   // {acknowledgement} — ACS-spelt acknowledgement section.
+  // achemso.cls:1112-1118; papers renew the word (1505.01689).
+  DefMacro!("\\acknowledgementname", "Acknowledgement");
   DefEnvironment!(
     "{acknowledgement}",
-    "<ltx:acknowledgements>#body</ltx:acknowledgements>"
+    "<ltx:acknowledgements name='#name'>#body</ltx:acknowledgements>",
+    properties => { headed_by(T_CS!("\\acknowledgementname")) }
   );
 
   // achemso.cls extras commonly hit in ACS papers. The class L1087 sets

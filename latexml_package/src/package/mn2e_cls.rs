@@ -43,6 +43,8 @@ LoadDefinitions!({
   declare_mn_page()?;
   take_page_of_copy()?;
   RequirePackage!("mn2e_support");
+  // mn2e.cls's `\@keywords`, mnras.cls:1131 alike
+  DefMacro!("\\lx@keywords@name", "Key words:\\lx@nobreakspace");
   mn2e_support_sty::declare_notes_by_symbol()?;
   // mn2e.cls:1184, :1207 (0711.3034's copy): its bibliography heading, "REFERENCES" with or without `usenatbib`, as
   // mnras.cls (mnras_cls.rs).

@@ -1,0 +1,17 @@
+% witness: 1606.03244, 1912.05029 (`\def\ack{\acknowledgements}`); 2408.01054 has `\newenvironment{ack}`
+% oracle:  pdflatex 0 `!` with the class below, 1912.05029's lines: "ACKNOWLEDGEMENTS / We thank X."
+% row: errors 0
+% row: has `name="ACKNOWLEDGEMENTS"`
+% status:  FIXED
+\begin{filecontents}[overwrite]{ecai.cls}
+\ProvidesClass{ecai}[2012/01/01 stand-in]
+\LoadClass{article}
+\def\acknowledgements{\section*{\bf ACKNOWLEDGEMENTS}}
+\def\ack{\acknowledgements}
+\end{filecontents}
+\documentclass{ecai}
+\begin{document}
+Body.
+\ack
+We thank X.
+\end{document}

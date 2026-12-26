@@ -102,6 +102,14 @@ fn expl3_layer() -> bool {
 LoadDefinitions!({
   // The engine's theorem definer under a name no class redefines, for amsthm_sty.rs (amsthm.sty:77-92).
   Let!("\\lx@kernel@newtheorem", "\\newtheorem");
+  // An acknowledgement block whose class prints no heading (REVTeX `prl`, jfm) is still named for a reader who does not
+  // see the page, and in the table of contents (`Scan::named_handler`; REVTeX writes that entry, revtex4-2.cls:6584).
+  Tag!("ltx:acknowledgements", after_open => sub[document, node] {
+    if node.get_attribute("name").is_none() {
+      document.set_attribute(node, "aria:label", "Acknowledgments")?;
+      document.set_attribute(node, "aria:role", "group")?;
+    }
+  });
   // Pushed by `begin_itemize` onto a list environment's `afterGroup` with the depth it saved:
   // restores `\@listdepth` at the list's end (the `\endlist` half of latex.ltx:15913). A restore,
   // not a decrement: a binding list closed by the kernel `\endlist` (nih/denselists'

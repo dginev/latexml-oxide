@@ -96,7 +96,11 @@ fn acknowledgments_name_setter_is_not_read() {
   assert_eq!((error_count(&log), warning_count(&log)), (0, 0), "{log}");
   // Pinned wrong (row ACKBODYABSORB): pdflatex sets "Body." as body text after the acknowledgements, not inside them.
   assert_eq!(elements(&xml, "acknowledgements"), [(
-    vec!["inlist=toc".to_string()],
+    vec![
+      "label=Acknowledgments".to_string(),
+      "role=group".to_string(),
+      "inlist=toc".to_string()
+    ],
     "We thank X. Body.".to_string()
   )]);
   assert_eq!(elements(&xml, "abstract"), [(

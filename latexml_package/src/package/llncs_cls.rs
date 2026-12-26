@@ -1,4 +1,7 @@
-use crate::prelude::*;
+use crate::{
+  acknowledgements::{headed_by, word_of_class},
+  prelude::*,
+};
 
 /// This binding's frontmatter conventions (the observer's, OXIDIZED_DESIGN_DIVERGENCES #837), declared at its load
 /// (`declare_frontmatter_conventions`, user ruling 2026-10-28: each binding declares its own):
@@ -41,6 +44,10 @@ LoadDefinitions!({
   // llncs.cls:29-30 `\let\if@custvec\iftrue`, `orivec` false: the class's `\vec` (below) or the kernel's.
   RawTeX!(r"\let\if@custvec\iftrue");
   DeclareOption!("orivec", "\\let\\if@custvec\\iffalse");
+  // llncs.cls:43-45
+  RawTeX!(r"\let\switcht@@therlang\relax");
+  DeclareOption!("deutsch", "\\def\\switcht@@therlang{\\switcht@deutsch}");
+  DeclareOption!("francais", "\\def\\switcht@@therlang{\\switcht@francais}");
   for option in [
     "citeauthoryear", "oribibl",
   ].iter() {
@@ -368,14 +375,17 @@ LoadDefinitions!({
   DefMacro!("\\keywordname",        "\\textbf{Keywords}");
   // llncs.cls:906: the keywords' `\and` is the class's centred dot (upstream #2263; KNOWN_PERL_ERRORS #1272).
   // Witness 2307.04136.
-  DefMacro!("\\keywords{}",         "\\lx@add@keywords[name={\\keywordname:~}]{\\def\\and{{\\textperiodcentered} }#1}");
+  // The heading is read where the class prints it, at the call: keywords after `\maketitle` are kept to the end of the
+  // document, whose language may be another.
+  DefMacro!("\\keywords{}", "\\protected@edef\\lx@llncs@keywordname{\\keywordname}\\expandafter\\lx@llncs@keywords\\expandafter{\\lx@llncs@keywordname}{#1}");
+  DefMacro!("\\lx@llncs@keywords{}{}", "\\lx@add@keywords[name={#1:~}]{\\def\\and{{\\textperiodcentered} }#2}");
 
-  DefMacro!("\\ackname", "Acknowledgements");
+  // llncs.cls:81 "Acknowledgments.", 148 of 200 copies "Acknowledgement." (1002.0172, 1006.2625); papers print it too
+  // (`\subsubsection{\ackname}`, 2603.01274, 2412.05476). Without the run-in period, as `\abstractname` (below).
+  let ackname = word_of_class("llncs", &[r"\def\ackname"], "Acknowledgments")?;
+  DefMacro!(T_CS!("\\ackname"), None, ackname);
   DefConstructor!("\\acknowledgements", "<ltx:acknowledgements name='#name'>",
-    properties => sub[_args] {
-      let name = Stored::from(digest_in_group(T_CS!("\\ackname"))?);
-      Ok(stored_map!("name" => name))
-    });
+    properties => { headed_by(T_CS!("\\ackname")) });
   DefMacro!("\\acknowledgement", "\\acknowledgements");
   // Perl "</ltx:acknowledgements>"; the end passes when a sectional unit closed it (OD #1275).
   DefConstructor!("\\endacknowledgements", sub[document, _whatsit, _props] {
@@ -695,6 +705,13 @@ LoadDefinitions!({
 \def\listtablename{Tabellenverzeichnis}\def\noteaddname{Nachtrag}\def\notename{Anmerkung}\def\partname{Teil}%
 \def\proofname{Beweis}\def\propertyname{Eigenschaft}\def\questionname{Frage}\def\remarkname{Anmerkung}\def\seename{siehe}%
 \def\solutionname{L\"osung}\def\tablename{Tabelle}}"#);
+  // llncs.cls:900-905: the language options and babel's languages run them as the document begins.
+  RawTeX!(r"\AtBeginDocument{\@ifpackageloaded{babel}{%
+\@ifundefined{extrasenglish}{}{\addto\extrasenglish{\switcht@albion}}%
+\@ifundefined{extrasfrenchb}{}{\addto\extrasfrenchb{\switcht@francais}}%
+\@ifundefined{extrasgerman}{}{\addto\extrasgerman{\switcht@deutsch}}%
+\@ifundefined{extrasngerman}{}{\addto\extrasngerman{\switcht@deutsch}}%
+}{\switcht@@therlang}}");
 });
 
 /// The class's title marks declared through the title hook (`latex_constructs::TITLE_THEFOOTNOTE`), its `\@fnsymbol`

@@ -1,0 +1,13 @@
+% mechanism: elsart.cls's \ack prints its section heading
+% witness: 0805.3814 (elsart.cls:272 `\def\ack{\section*{Acknowledgements}%`)
+% oracle: the class file (not in TeX Live): "Acknowledgements"
+% engines: pdflatex
+% expect: green
+% row: errors 0
+% row: count 1 `name="Acknowledgements"`
+\documentclass{elsart}
+\begin{document}
+Text.
+\ack
+We thank them.
+\end{document}

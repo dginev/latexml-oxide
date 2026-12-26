@@ -4,7 +4,9 @@
 use latexml_core::definition::native;
 
 use super::elsarticle_cls::els_settle_note_labels;
-use crate::{engine::base_utilities::reading_author_fields, prelude::*};
+use crate::{
+  acknowledgements::headed_by, engine::base_utilities::reading_author_fields, prelude::*,
+};
 
 /// This binding's frontmatter conventions (the observer's, OXIDIZED_DESIGN_DIVERGENCES #837), declared at its load
 /// (`declare_frontmatter_conventions`, user ruling 2026-10-28: each binding declares its own): the kernel's reading,
@@ -177,8 +179,10 @@ LoadDefinitions!({
   def_macro_noop("\\theaddress")?;
   Let!("\\ESpagenumber", "\\arabic");
 
-  // Acknowledgements — Perl L123-125
-  DefConstructor!("\\ack", "<ltx:acknowledgements>");
+  // Acknowledgements — Perl L123-125, without the heading (elsart.cls `\def\ack{\section*{Acknowledgements}…`;
+  // KNOWN_PERL_ERRORS #1691)
+  DefConstructor!("\\ack", "<ltx:acknowledgements name='#name'>",
+    properties => { headed_by(Tokenize!("Acknowledgements")) });
   // Perl "</ltx:acknowledgements>"; the end passes when a sectional unit closed it (OD #1275).
   DefConstructor!("\\endack", sub[document, _whatsit, _props] {
     engine::latex_constructs::end_acknowledgements(document, "ack")?;

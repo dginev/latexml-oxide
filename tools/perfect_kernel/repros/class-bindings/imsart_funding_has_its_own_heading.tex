@@ -1,0 +1,23 @@
+% witness: 2402.11396, 2405.12953, 2501.06408 (`{funding}` was a dagger note)
+% oracle:  pdflatex 0 `!` with 2101.09605's imsart.cls and imsart.sty (:4543): "Funding / Money." twice, whatever the argument, and
+%          no heading over "We thank X."
+% row: errors 0
+% row: warnings 1
+% row: count 2 `name="Funding"`
+% row: lacks `Grants`
+% row: count 3 `<acknowledgements`
+% row: lacks `role="funding"`
+% status:  FIXED
+\documentclass[aap]{imsart}
+\begin{document}
+\section{S}Body.
+\begin{acks}[]
+We thank X.
+\end{acks}
+\begin{funding}
+Money.
+\end{funding}
+\begin{funding}[Grants]
+Money.
+\end{funding}
+\end{document}

@@ -10,6 +10,7 @@
 //! (FURN); Perl has no Wiley binding. witnesses, guards and detail:
 //! `docs/archive/OD_FRONTMATTER_RECORDS_2026-11-15.md`, #602. (OD #602)
 use latexml_package::{
+  acknowledgements::headed_by_argument,
   package::inst_support_sty::{answer_name_mark, keyed_author_address},
   prelude::*,
 };
@@ -742,7 +743,8 @@ fn wiley_njd_class_body(class: &str) -> Result<()> {
   // 1807.03475).
   DefEnvironment!(
     "{ack}[]",
-    "<ltx:acknowledgements ?#1(name='#1')()>#body</ltx:acknowledgements>",
+    "<ltx:acknowledgements name='#name'>#body</ltx:acknowledgements>",
+    properties => sub[args] { headed_by_argument(args) },
     mode => "internal_vertical"
   );
 

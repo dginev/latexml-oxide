@@ -1,6 +1,6 @@
 use latexml_core::definition::origin::{DefinitionOrigin, OriginGuard};
 
-use crate::prelude::*;
+use crate::{acknowledgements::headed_by, prelude::*};
 
 /// This binding's frontmatter conventions (the observer's, OXIDIZED_DESIGN_DIVERGENCES #837), declared at its load
 /// (`declare_frontmatter_conventions`, user ruling 2026-10-28: each binding declares its own):
@@ -303,14 +303,18 @@ LoadDefinitions!({
   //   properties => sub { (name => Digest(T_CS('\acknowledgmentsname'))); });
   // ltx:acknowledgements Tag (autoClose + inlist=toc) is global — set in
   // latex_constructs.rs (arXiv-fork 23771504 removed the binding-local copies).
+  // revtex4-2.cls:6578-6589 (4-1 :6557, 4.0 :5171): headed while `\acknowledgments@sw` is true, which `prl` makes false
+  // (`define_section_numbers`).
+  RawTeX!(r"\@booleantrue\acknowledgments@sw");
   DefConstructor!("\\acknowledgments", "<ltx:acknowledgements name='#name'>",
-    properties => { Ok(stored_map!("name" => digest_in_group(T_CS!("\\acknowledgmentsname"))?)) });
+    properties => { headed_by(mouth::tokenize_internal(r"\acknowledgments@sw{\acknowledgmentsname}{}")) });
   // A `\bibliography` in `{acknowledgments}` auto-closes the element; the end then passes with a Warning naming it
   // (OD #1275). Driver 2202.04803.
   DefConstructor!("\\endacknowledgments", sub[document, _whatsit, _props] {
     engine::latex_constructs::end_acknowledgements(document, "acknowledgments")?;
   });
-  DefMacro!("\\acknowledgmentsname", "Acknowledgements");
+  // revtex4-2.cls:7505; Perl "Acknowledgements" (KNOWN_PERL_ERRORS #1691)
+  DefMacro!("\\acknowledgmentsname", "Acknowledgments");
   Let!("\\acknowledgements", "\\acknowledgments");
   Let!("\\endacknowledgements", "\\endacknowledgments");
 
@@ -942,7 +946,8 @@ pub(crate) fn define_section_numbers(post: &str) -> Result<()> {
     tex.push_str(r"\@addtoreset{equation}{section}\def\theequation@prefix{\arabic{section}.}");
   }
   if society == "aps" && journal == "prl" {
-    tex.push_str(r"\c@secnumdepth=-\maxdimen");
+    // (aps4-2.rtx:570, :587; aps4-1.rtx:547; aps.rtx:502)
+    tex.push_str(r"\@booleanfalse\acknowledgments@sw\c@secnumdepth=-\maxdimen");
   }
   RawTeX!(&tex);
   Ok(())

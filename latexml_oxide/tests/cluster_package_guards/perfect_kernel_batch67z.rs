@@ -137,7 +137,7 @@ fn informs_class_commands() {
 fn autart_class_commands() {
   let xml = clean!("autart_class_commands.tex");
   assert!(
-    xml.contains(r#"<keywords name="Keywords: "> Control, Estimation, Filtering </keywords>"#),
+    xml.contains(r#"<keywords name="Key words: "> Control, Estimation, Filtering </keywords>"#),
     "{xml}"
   );
   assert!(
@@ -309,7 +309,7 @@ fn ejpecp_class_commands() {
   ] {
     assert!(xml.contains(&format!("<tag>{tag}</tag>")), "{tag}: {xml}");
   }
-  assert!(xml.contains(r#"<acknowledgements inlist="toc" xml:id="S1.acknowledgements1">We thank everyone.</acknowledgements>"#), "{xml}");
+  assert!(xml.contains(r#"<acknowledgements inlist="toc" name="Acknowledgments" xml:id="S1.acknowledgements1">We thank everyone.</acknowledgements>"#), "{xml}");
 }
 
 /// arxbj.cls (1106.2467's copy): the VTeX URL helpers, `\docsubty`, `{keyword}` with `\kwd`, `\eqntext`, the

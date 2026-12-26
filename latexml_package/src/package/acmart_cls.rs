@@ -3,6 +3,7 @@
 use latexml_core::definition::origin::{DefinitionOrigin, OriginGuard};
 
 use crate::{
+  acknowledgements::headed_by,
   engine::{
     base_utilities::{MARK_FROM_COUNTER, parts_author_names, place_teasers_after_head},
     latex_constructs::{after_float, before_xfloat},
@@ -408,21 +409,15 @@ yysep={,},notesep={, }}}
 
   //======================================================================
   // Acknowledgements
-  DefMacro!("\\acknowledgmentsname", "Acknowledgements");
+  // acmart.cls:393-397: the journal formats (`\if@ACM@journal`, set from the class options below) name the keywords
+  // "Additional Key Words and Phrases"; babel's languages rename them (:403-438).
+  DefMacro!("\\lx@keywords@name", "\\keywordsname:\\lx@nobreakspace");
   // acmart.cls:3570 the heading the class's `{acks}` prints, which papers reuse (`\section*{\acksname}`: 2208.13741,
-  // 2609.08098, 2609.26305); babel's languages rename it (:410-437).
+  // 2609.08098, 2609.26305); babel's languages rename it (:410-437). Perl L167-168 prints a macro of its own,
+  // "Acknowledgements" (KNOWN_PERL_ERRORS #1691).
   RawTeX!(r"\newcommand\acksname{Acknowledgments}");
-  // Perl L167-168 ships properties => sub { (name => Digest(T_CS('\acknowledgmentsname'))) }
-  // so a user `\renewcommand{\acknowledgmentsname}{Danksagung}` localizes the
-  // attribute. Rust previously hard-coded "Acknowledgements", ignoring any
-  // override. Use DigestIf! pattern (same as listings_sty:2060) to resolve
-  // dynamically. Inline `<ltx:acknowledgements name='#name'>` template
-  // matches the Perl form.
   DefConstructor!("\\acks", "<ltx:acknowledgements name='#name'>",
-    properties => {
-      let name_toks = digest_in_group_if(T_CS!("\\acknowledgmentsname"))?;
-      stored_map!("name" => name_toks)
-    });
+    properties => { headed_by(T_CS!("\\acksname")) });
   // Perl "</ltx:acknowledgements>"; the end passes when a sectional unit closed it (OD #1275).
   DefConstructor!("\\endacks", sub[document, _whatsit, _props] {
     engine::latex_constructs::end_acknowledgements(document, "acks")?;
@@ -923,6 +918,8 @@ yysep={,},notesep={, }}}
     // acmart.cls:123-130: `balance` defaults true, `pbalance` false.
     let (mut balance, mut pbalance) = (true, false);
     let mut acmthm = true;
+    // acmart.cls:171-175: each `language=` after an "english" the first one adds; babel's main one is the last.
+    let mut languages = String::new();
     for option in options.split(',') {
       let option: String = option.chars().filter(|c| !c.is_whitespace()).collect();
       let (key, value) = match option.split_once('=') {
@@ -940,6 +937,10 @@ yysep={,},notesep={, }}}
         "balance" => balance = flag(&value),
         "pbalance" => pbalance = flag(&value),
         "acmthm" => acmthm = flag(&value),
+        "language" => {
+          languages.push_str(if languages.is_empty() { "english" } else { "" });
+          languages.push_str(&s!(", {}", value.unwrap_or_default()));
+        },
         "format" => format = value.unwrap_or_else(|| String::from("manuscript")),
         "manuscript" | "acmsmall" | "acmlarge" | "acmtog" | "sigconf" | "siggraph" | "sigplan"
         | "sigchi" | "sigchi-a" | "acmengage" | "acmcp"
@@ -950,6 +951,7 @@ yysep={,},notesep={, }}}
         _ => {},
       }
     }
+    RawTeX!(&s!("\\def\\ACM@languages{{{languages}}}"));
     if anonymous {
       Digest!("\\@ACM@anonymoustrue")?;
     }
@@ -1042,6 +1044,19 @@ marginparsep=72pt,marginparwidth=170pt,columnsep=20pt,top=72pt,bottom=72pt,left=
 \or\@ACM@journaltrue\@ACM@journal@bibstrip@or@togtrue\or\@ACM@journalfalse\or\@ACM@journalfalse\or\@ACM@journalfalse
 \or\@ACM@journalfalse\or\@ACM@journalfalse\or\@ACM@journalfalse\@ACM@engagetrue\or\@ACM@journaltrue\fi
 \if@ACM@journal\@ACM@journal@bibstriptrue\@ACM@journal@bibstrip@or@togtrue\else\@ACM@journal@bibstripfalse\fi");
+  // acmart.cls:393-438: the words of the keywords and the acknowledgements, by format and by language (2305.15790,
+  // 2309.09944). The accents are typed as control words' arguments, the class file's UTF-8 letters.
+  RawTeX!(r#"\if@ACM@journal\renewcommand\keywordsname{Additional Key Words and Phrases}\else
+\renewcommand\keywordsname{Keywords}\fi
+\ifx\ACM@languages\@empty\else\RequirePackage[\ACM@languages]{babel}%
+\addto\captionsenglish{\if@ACM@journal\renewcommand\keywordsname{Additional Key Words and Phrases}\else
+ \renewcommand\keywordsname{Keywords}\fi\renewcommand\acksname{Acknowledgements}}%
+\addto\captionsfrench{\if@ACM@journal\renewcommand\keywordsname{Mots Cl\'es et Phrases Suppl\'ementaires}\else
+ \renewcommand\keywordsname{Mots cl\'es}\fi\renewcommand\acksname{Remerciements}}%
+\addto\captionsgerman{\if@ACM@journal\renewcommand\keywordsname{Zus\"atzliche Schlagw\"orter und Phrasen}\else
+ \renewcommand\keywordsname{Schlagw\"orter}\fi\renewcommand\acksname{Danksagungen}}%
+\addto\captionsspanish{\if@ACM@journal\renewcommand\keywordsname{Palabras y Frases Claves Adicionales}\else
+ \renewcommand\keywordsname{Palabras claves}\fi\renewcommand\acksname{Expresiones de gratitud}}\fi"#);
   // acmart.cls:952-984, after its `\RequirePackage{caption, float}` (:951): caption's settings by format, which every
   // caption type takes alike — figure, table, a float.sty or newfloat type (minted's `listing`: sigplan's "Listing
   // 1.", 1807.03757) and the class's own — over caption's AMS default ". " (caption-ams-smf.sto; acmart is amsart's,

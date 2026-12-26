@@ -5,7 +5,7 @@
 //! papers using \href, \hypersetup, \url, \justify, \crefrangelabelformat
 //! don't error out. Witness 2410.21443.
 use latexml_core::definition::origin::{DefinitionOrigin, OriginGuard};
-use latexml_package::prelude::*;
+use latexml_package::{acknowledgements::headed_by, prelude::*};
 
 LoadDefinitions!({
   // mdpi.cls:109-110, 120: the `submit` (the default) and `accept` statuses; a submitted manuscript's title page
@@ -653,7 +653,8 @@ LoadDefinitions!({
   // to the canonical role/styling (vs flattening to a generic section).
   DefConstructor!(
     "\\acknowledgments{}",
-    "<ltx:acknowledgements>#1</ltx:acknowledgements>"
+    "<ltx:acknowledgements name='#name'>#1</ltx:acknowledgements>",
+    properties => { headed_by(Tokenize!("Acknowledgments:")) }
   );
   // `\appendixtitles{yes|no}`: whether the appendix headings print a period after the letter.
   // (the copy's `\appendix` tests it for its subsections: "Appendix A.1.", 1911.07521)

@@ -1,0 +1,19 @@
+% witness: 2601.13302, 2605.02837, 2603.09457 (70 papers); 2306.08788 (aastex63.cls:1191 "Acknowledgments", 92 papers)
+% oracle:  pdflatex 0 `!`: "ACKNOWLEDGMENTS / We thank X." (aastex701.cls:7751 `\section*{#1}`, in capitals)
+% row: errors 0
+% row: has `name="Acknowledgments"`
+% row: has `name="Author contributions"`
+% status:  FIXED
+\documentclass{aastex701}
+\begin{document}
+\title{T}
+\author{A}\affiliation{I}\email{a@b.c}
+\begin{abstract}Abs.\end{abstract}
+\section{S}Body.
+\begin{acknowledgments}
+We thank X.
+\end{acknowledgments}
+\begin{contribution}
+All wrote.
+\end{contribution}
+\end{document}

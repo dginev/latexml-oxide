@@ -3,7 +3,7 @@
 //! Used by Journal of Physics, Classical and Quantum Gravity, etc.
 use latexml_core::definition::origin::{DefinitionOrigin, OriginGuard};
 
-use crate::prelude::*;
+use crate::{acknowledgements::headed_by, prelude::*};
 
 /// DEP-NEW (2026-05-19): data-drive helper for the 74 IOP-physics
 /// journal abbreviation macros that all expand to
@@ -549,9 +549,13 @@ LoadDefinitions!({
   DefMacro!("\\refs", "\\begin{thebibliography}{}");
   DefMacro!("\\endrefs", "\\end{thebibliography}");
 
-  // Acknowledgements — Perl L249-251
-  DefConstructor!("\\ack", "<ltx:acknowledgements>");
-  DefConstructor!("\\ackn", "<ltx:acknowledgements>");
+  // Acknowledgements — Perl L249-251, without the heading (KNOWN_PERL_ERRORS #1691). iopart.cls's `\ack` drops it under
+  // `\ifletter`, which no copy's `\letter` sets (ours does, for its own use): letters print it (physics0009060,
+  // hep-th0106173).
+  DefConstructor!("\\ack", "<ltx:acknowledgements name='#name'>",
+    properties => { headed_by(Tokenize!("Acknowledgments")) });
+  DefConstructor!("\\ackn", "<ltx:acknowledgements name='#name'>",
+    properties => { headed_by(Tokenize!("Acknowledgment")) });
   // ltx:acknowledgements Tag (autoClose + inlist=toc) is global — set in
   // latex_constructs.rs (arXiv-fork 23771504 removed the binding-local copies).
 

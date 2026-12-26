@@ -1,0 +1,15 @@
+% witness: 2602.02667 (`\def\acknowledgmentsname{{\hskip -22.27782pt}Acknowledgments}`); also 1309.2768, 1304.5202
+% oracle:  pdflatex 0 `!`: "ACKNOWLEDGMENTS"
+% row: errors 0
+% row: has `name="Acknowledgments"`
+% row: lacks `\hskip`
+% status:  FIXED
+\documentclass[aps,pra]{revtex4-2}
+\def\acknowledgmentsname{{\hskip -22.27782pt}Acknowledgments}
+\begin{document}
+\title{T}\author{A}\affiliation{I}\maketitle
+Body.
+\begin{acknowledgments}
+We thank X.
+\end{acknowledgments}
+\end{document}

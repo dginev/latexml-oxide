@@ -72,12 +72,12 @@ LoadDefinitions!({
   // (`\FBGlobalLayoutFrenchtrue`, beamer list tweaks) is French-typesetting
   // nuance already no-op'd by `\FrenchLayout`/`\FrenchLists` &c. below, so
   // only the boolean itself is needed. Witness 2110.10227 (ems-journal.sty,
-  // `[american,british,french]{babel}` — French is NOT main → false).
+  // `[american,british,french]{babel}` — French is NOT main → false). The old options are read as the
+  // same language (frenchb.ldf `\def\CurrentOption{french}`), though TeX Live 2025's babel makes English the main one of
+  // `[english,frenchb]`.
   RawTeX!(r"\def\FB@french{french}\def\FB@acadian{acadian}\newif\ifFB@mainlanguage@FR
-    \AtEndOfPackage{%
-      \ifx\bbl@main@language\FB@french \FB@mainlanguage@FRtrue
-      \else \ifx\bbl@main@language\FB@acadian \FB@mainlanguage@FRtrue \fi
-      \fi}");
+    \AtEndOfPackage{\@for\FB@alias:=french,frenchb,francais,acadian,canadien\do{%
+      \ifx\bbl@main@language\FB@alias \FB@mainlanguage@FRtrue \fi}}");
 
   // French superscript (Perl french.ldf.ltxml L24-26)
   DefConstructor!("\\up{}", "<ltx:sup>#1</ltx:sup>", enter_horizontal => true);
@@ -163,8 +163,9 @@ LoadDefinitions!({
   RawTeX!(r"\providecommand\Frlabelitemii{\FrenchLabelItem}");
   RawTeX!(r"\providecommand\Frlabelitemiii{\FrenchLabelItem}");
   RawTeX!(r"\providecommand\Frlabelitemiv{\FrenchLabelItem}");
+  // French as a second language leaves the class's labels (french.ldf:632-648, :1231: 2507.09747).
   at_begin_document(TokenizeInternal!(
-    r"\let\labelitemi\Frlabelitemi\let\labelitemii\Frlabelitemii\let\labelitemiii\Frlabelitemiii\let\labelitemiv\Frlabelitemiv"
+    r"\ifFB@mainlanguage@FR\let\labelitemi\Frlabelitemi\let\labelitemii\Frlabelitemii\let\labelitemiii\Frlabelitemiii\let\labelitemiv\Frlabelitemiv\fi"
   ))?;
   DefMacro!("\\at", "@");
   DefMacro!("\\boi", "\\textbackslash");

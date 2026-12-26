@@ -1,0 +1,20 @@
+% witness: physics0009060, hep-th0106173 (`\letter{…}`), 1011.0668 (`\ack`); also 1509.00381
+% oracle:  pdflatex 0 `!` with 1011.0668's iopart.cls (none in TeX Live): "Acknowledgments", "Acknowledgment"; its `\ack` asks
+%          `\ifletter`, but `\letter` (:148) never sets it (186 of 186 copies print the word)
+% row: errors 0
+% row: count 1 `name="Acknowledgments"`
+% row: count 1 `name="Acknowledgment"`
+% status:  FIXED
+\documentclass[12pt]{iopart}
+\begin{document}
+\letter{T}
+\author{A}
+\address{I}
+\begin{abstract}Abs.\end{abstract}
+Body.
+\ack
+We thank X.
+\ackn
+We thank Y.
+\section*{References}
+\end{document}
