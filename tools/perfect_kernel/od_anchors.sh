@@ -5,7 +5,7 @@
 # docs/math/OXIDIZED_DESIGN_MATH.md; every `OXIDIZED_DESIGN_MATH(.md) #N` to a `### N.` there; and every OD stub's target
 # exists: `→ KNOWN_PERL_ERRORS #M` a `## M.` in KNOWN_PERL_ERRORS.md, `→ OXIDIZED_DESIGN_MATH #M` a `### M.` in the math
 # doc, `→ #M` an OD entry that is no stub, `→ Bindings beyond Perl's tree` a row ending `| #N |` in the table under OD's
-# `## Bindings beyond Perl's tree`, `→ SYNC_STATUS` a "formerly OD #N" line in docs/SYNC_STATUS.md. An entry file
+# `## Bindings beyond Perl's tree`, `→ SYNC_STATUS` a "formerly OD #N" line in docs/SYNC_STATUS.md or its archive. An entry file
 # not yet folded into its registry, docs/parity/unreleased/OD-<N>.md or KPE-<N>.md (docs/release/RELEASING.md step 2),
 # counts as its registry's. Every catalog row `| #N |` has its `### N. → Bindings beyond Perl's tree` stub. OD numbers
 # are permanent anchors (cited from code): a moved entry leaves a stub. Exit 1 and list the misses when one does not
@@ -18,6 +18,7 @@ od=docs/parity/OXIDIZED_DESIGN_DIVERGENCES.md
 math=docs/math/OXIDIZED_DESIGN_MATH.md
 kpe=docs/parity/KNOWN_PERL_ERRORS.md
 sync=docs/SYNC_STATUS.md
+sync_old=docs/archive/SYNC_SESSIONS_2026-12.md # the frozen list of Rust error fixes
 shopt -s nullglob
 od_entries=(docs/parity/unreleased/OD-*.md)
 kpe_entries=(docs/parity/unreleased/KPE-*.md)
@@ -36,7 +37,7 @@ trap 'rm -rf "$tmp"' EXIT
 cat_head=$(grep -c "^## Bindings beyond Perl's tree" "$od" || true)
 awk '/^## Bindings beyond Perl.s tree/ { p = 1; next } p && /^#/ { exit }
   p && /^\|.*\| #[0-9]+ \|$/ { n = $0; sub(/ \|$/, "", n); sub(/.*#/, "", n); print n, NR }' "$od" > "$tmp/catalog"
-{ grep -oE 'formerly OD #[0-9]+' "$sync" | grep -oE '[0-9]+$' || true; } | sort -u > "$tmp/sync"
+{ grep -ohE 'formerly OD #[0-9]+' "$sync" "$sync_old" | grep -oE '[0-9]+$' || true; } | sort -u > "$tmp/sync"
 grep -HnE '^### [0-9]+\. ' "$od" ${od_entries[@]+"${od_entries[@]}"} > "$tmp/heads" || true
 git ls-files -z -- '*.rs' '*.md' | xargs -0 grep -noE \
   '(OXIDIZED_DESIGN(_DIVERGENCES|_MATH)?(\.md)?|DIVERGENCES(\.md)?|\<OD)[]`)]?[ ,]*#[0-9]+' 2>/dev/null > "$tmp/cites" || true

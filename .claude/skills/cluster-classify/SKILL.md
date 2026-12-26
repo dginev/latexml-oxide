@@ -188,7 +188,7 @@ cluster up in the branch's rows fragment (see "Output format").
 |------------------|---------|--------------|
 | Solid REAL_REGRESSION | Root-cause one witness; the fix usually halos across the cluster. Land as one focused commit. Re-sweep to measure halo. | rows fragment, `## Rows` |
 | Solid SHARED-FAILURE | Document; check whether it's a surpass-Perl candidate (`.agents/skills/latexml-surpass-perl/SKILL.md`). | rows fragment: `## Rows` for a surpass candidate that meets rule 8, else `## Notes` |
-| Solid PERL_REGRESSION | Record paper IDs; do NOT "fix" — these are Rust wins. | `memory/project_rust_supersedes_perl.md` |
+| Solid PERL_REGRESSION | Record paper IDs; do NOT "fix" — these are Rust wins. | `memory/project_settled_decisions.md` |
 | Heterogeneous | Sub-group by next-error class and re-classify, OR pick the largest REAL_REGRESSION sub-cluster and treat the rest as long-tail. | Re-enter step 1 on the sub-group |
 
 Writing the cluster up is part of the protocol: notes left in

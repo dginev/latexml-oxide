@@ -111,7 +111,7 @@ fn centered_noindent_note_beside_a_caption_in_an_hbox_minipage() {
 
 /// CAPINBLOCKPR: a box holding two numbered captions and a `\noindent` note keeps Perl's verdict and its Errors (five:
 /// both captions, both toccaptions and the para in the `ltx:block`): placing it would make one table holding both
-/// labels ("See Tables 2 and 2"), silently (row CAPTWOINBOX, docs/rows/unreleased/2026-12-09-capinblock.md; the Panel
+/// labels ("See Tables 2 and 2"), silently (row CAPTWOINBOX, docs/WORKLIST_v0_8_2.md; the Panel
 /// route's sibling is `two_captions_and_noindent_panels_in_a_tabular_cell_minipage`). Repro
 /// captions-floats/two_captions_and_a_noindent_note_in_an_hbox_minipage (RED).
 #[test]
