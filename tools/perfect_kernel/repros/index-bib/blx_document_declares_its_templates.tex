@@ -1,0 +1,34 @@
+% a document declares its own label template and its own order.
+% shape of: 2609.26258, 2607.19896, 2603.06413
+% list: nex new old
+% cites: See [Ab:1990], [ZeBe:2020], [Co:2020]. End.
+% html: item 1 `New too`
+% html: item 1 `[Co:2020]`
+% html: item 2 `New`
+% html: item 2 `[ZeBe:2020]`
+% html: item 3 `Old`
+% html: item 3 `[Ab:1990]`
+% html: errors 0
+% oracle: pdflatex + biber, 0 `!` (list: the References in order; cites: the body; html: label and title of entry K).
+\begin{filecontents*}[overwrite]{blx_document_declares_its_templates.bib}
+@article{old, author={Abel, A.}, title={Old}, journal={J}, year={1990}}
+@article{new, author={Zed, Z. and Bell, B.}, title={New}, journal={J}, year={2020}}
+@article{nex, author={Cole, C.}, title={New too}, journal={J}, year={2020}}
+\end{filecontents*}
+\documentclass{article}
+\usepackage[backend=biber,style=alphabetic,sorting=yearfirst]{biblatex}
+\DeclareLabelalphaTemplate{
+  \labelelement{\field[strwidth=2,strside=left]{labelname}}
+  \labelelement{\literal{:}}
+  \labelelement{\field[strwidth=4,strside=left]{year}}
+}
+\DeclareSortingTemplate{yearfirst}{
+  \sort{\field{presort}}
+  \sort[direction=descending]{\field{sortyear}\field{year}}
+  \sort{\field{sortname}\field{author}}
+}
+\addbibresource{blx_document_declares_its_templates.bib}
+\begin{document}
+See \cite{old}, \cite{new}, \cite{nex}. End.
+\printbibliography
+\end{document}

@@ -1,0 +1,23 @@
+% The names that tell two works apart are printed in a box, a cell, a list, a caption, a note and an argument alike.
+% list: b1 b2
+% cites (in the PDF): Box A. Bell (2020) (C. Bell 2020) see A. Bell (2020), A. Bell, 2020. A. Bell (2020) (C. Bell 2020, p. 3) A. Bell (2020) Cap C. Bell (2020) Note C. Bell (2020)
+% cites: 1 1 §1 1A Box A. Bell (2020) (C. Bell, 2020) see A. Bell (2020), A. Bell, 2020 1 1 footnote 1 Note C. Bell (2020). A. Bell (2020) (C. Bell, 2020, p. 3) • 1st item A. Bell (2020) Figure 1 1 Figure 1 x 1Cap C. Bell (2020) Figure 1Cap C. Bell (2020) 1 1
+% oracle: pdflatex + biber, 0 `!` (list: the References in order; cites: the body; html: label and title of entry K).
+\begin{filecontents*}[overwrite]{blx_names_in_company.bib}
+@article{b1, author={Bell, Alice}, title={First}, journal={J}, year={2020}}
+@article{b2, author={Bell, Carl}, title={Second}, journal={J}, year={2020}}
+
+\end{filecontents*}
+\documentclass{article}
+\usepackage[backend=biber,style=authoryear]{biblatex}
+\addbibresource{blx_names_in_company.bib}
+\begin{document}
+\newcommand\seen[1]{see #1}\section{A}\label{s1}
+Box \fbox{\textcite{b1}} \mbox{\parencite{b2}} \seen{\textcite{b1}}, \parbox{5cm}{\citeauthor{b1}, \citeyear{b1}}\footnote{Note \textcite{b2}}.
+
+\begin{tabular}{l}\textcite{b1}\\\parencite[p.~3]{b2}\end{tabular}
+\begin{itemize}\item \textcite{b1}\end{itemize}
+\begin{figure}[h]x\caption{Cap \textcite{b2}}\label{f1}\end{figure}\ref{s1} \ref{f1}
+
+\printbibliography
+\end{document}

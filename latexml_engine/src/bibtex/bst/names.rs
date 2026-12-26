@@ -39,15 +39,21 @@ fn scan_name(b: &[u8], mut i: usize) -> (usize, usize) {
   (b.len(), b.len())
 }
 
-/// `num.names$`.
-pub fn count(b: &[u8]) -> i32 {
-  let (mut i, mut n) = (0, 0);
-  while i < b.len() {
-    i = scan_name(b, i).1;
-    n += 1;
-  }
-  n
+/// The places of the names in `b`.
+pub fn items(b: &[u8]) -> impl Iterator<Item = Range<usize>> {
+  let mut next = 0;
+  std::iter::from_fn(move || {
+    let start = next;
+    (start < b.len()).then(|| {
+      let (end, after) = scan_name(b, start);
+      next = after;
+      start..end
+    })
+  })
 }
+
+/// `num.names$`.
+pub fn count(b: &[u8]) -> i32 { items(b).count() as i32 }
 
 /// A name's text without its separators and commas, and its tokens.
 struct Name {

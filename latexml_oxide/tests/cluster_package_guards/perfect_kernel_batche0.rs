@@ -3600,6 +3600,11 @@ const KERNEL_TOKEN_SPELLINGS: &[(&str, usize)] = &[
   // (FATENG2, 64 -> 66: a file name is characters: tex.web §526 skips blanks by catcode, tex.ch `more_name` tests `"`)
   ("latexml_engine/src/base_parameter_types.rs", 65),
   ("latexml_engine/src/base_xmath.rs", 13),
+  // (BLXBIBROUTE, 0 -> 5 in three files, two of them `bst/heads.rs`'s, 3 -> 1: biber's reading of a `.bib` field, and the
+  // calls of a style file no TeX runs, are characters; no token)
+  ("latexml_engine/src/biber/calls.rs", 3),
+  ("latexml_engine/src/biber/label.rs", 1),
+  ("latexml_engine/src/biber/text.rs", 1),
   // (BIBLENIENT, 9 -> 10: `display_closes` reads a `.bib` field's characters for a `\\` pair before any token exists)
   // (BIBFIELD, 10 -> 9, and its two modules: a `.bib` value's characters are read before any token exists, for the
   // braces BibTeX counts behind a `\\`; `read_markup` looks for the commands of `VERBATIM_ARG_COMMANDS`, the escaper's list)
@@ -3607,7 +3612,7 @@ const KERNEL_TOKEN_SPELLINGS: &[(&str, usize)] = &[
   // (BSTRUN1, 0 -> 12 in four files: the interpreter reads the bytes of a `.bst`, a `.bib` and a `.bbl`, as bibtex.web
   // does; no token)
   ("latexml_engine/src/bibtex/bst/database.rs", 1),
-  ("latexml_engine/src/bibtex/bst/heads.rs", 3),
+  ("latexml_engine/src/bibtex/bst/heads.rs", 1),
   ("latexml_engine/src/bibtex/bst/names.rs", 1),
   ("latexml_engine/src/bibtex/bst/string.rs", 7),
   ("latexml_engine/src/bibtex/field_bounds.rs", 2),

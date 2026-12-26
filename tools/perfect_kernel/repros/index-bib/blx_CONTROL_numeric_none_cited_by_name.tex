@@ -1,0 +1,24 @@
+% sorting=none where the citations come in the order of the names.
+% shape of: 2601.09047, 2603.13478
+% list: aaa bbb ccc
+% cites: See [1], [2], [3]. End.
+% html: item 1 `First`
+% html: item 1 `[1]`
+% html: item 2 `Second`
+% html: item 2 `[2]`
+% html: item 3 `Third`
+% html: item 3 `[3]`
+% html: errors 0
+% oracle: pdflatex + biber, 0 `!` (list: the References in order; cites: the body; html: label and title of entry K).
+\begin{filecontents*}[overwrite]{blx_CONTROL_numeric_none_cited_by_name.bib}
+@article{bbb, author={Bell, B.}, title={Second}, journal={J}, year={2002}}
+@article{aaa, author={Able, A.}, title={First}, journal={J}, year={2001}}
+@article{ccc, author={Cole, C.}, title={Third}, journal={J}, year={2003}}
+\end{filecontents*}
+\documentclass{article}
+\usepackage[backend=biber,style=numeric,sorting=none]{biblatex}
+\addbibresource{blx_CONTROL_numeric_none_cited_by_name.bib}
+\begin{document}
+See \cite{aaa}, \cite{bbb}, \cite{ccc}. End.
+\printbibliography
+\end{document}

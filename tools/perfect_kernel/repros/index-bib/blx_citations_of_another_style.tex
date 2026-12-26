@@ -1,0 +1,24 @@
+% style=authoryear with citestyle=alphabetic: the list is author-year in the order nyt, the citations print the labels. What is printed hangs on the options the two files set (labeldateparts; labelalpha), not on one name.
+% shape of: 2605.21024
+% list: sol two zed
+% cites (in the PDF): See [Zed01], [AZ10], [Abe20]. End.
+% html: item 1 `Alone`
+% html: item 1 `2020`
+% html: item 2 `Two`
+% html: item 2 `2010`
+% html: item 3 `Last`
+% html: item 3 `2001`
+% html: errors 0
+% oracle: pdflatex + biber, 0 `!` (list: the References in order; cites: the body; html: label and title of entry K).
+\begin{filecontents*}[overwrite]{blx_citations_of_another_style.bib}
+@article{zed, author={Zed, Z.}, title={Last}, journal={J}, year={2001}}
+@article{two, author={Abel, A. and Zed, Z.}, title={Two}, journal={J}, year={2010}}
+@article{sol, author={Abel, A.}, title={Alone}, journal={J}, year={2020}}
+\end{filecontents*}
+\documentclass{article}
+\usepackage[backend=biber,style=authoryear,citestyle=alphabetic]{biblatex}
+\addbibresource{blx_citations_of_another_style.bib}
+\begin{document}
+See \cite{zed}, \cite{two}, \cite{sol}. End.
+\printbibliography
+\end{document}

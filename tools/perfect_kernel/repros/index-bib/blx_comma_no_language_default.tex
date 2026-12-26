@@ -1,0 +1,18 @@
+% Without a word on it in a language's extras (serbian.lbx) there is no comma before "and" (biblatex.sty:6660).
+% list: k2 k1
+% cites: Seen Hall, Ives i Young, Bell, Cole i Dunn.
+% oracle: pdflatex + biber, 0 `!` (list: the References in order; cites: the body; html: label and title of entry K).
+\begin{filecontents*}[overwrite]{blx_comma_no_language_default.bib}
+@article{k1, author={Hall, Ann and Ives, Ben and Young, Dan}, title={First}, journal={J}, year={2020}}
+@article{k2, author={Bell, Ann and Cole, Ben and Dunn, Dan}, title={Second}, journal={J}, year={2020}}
+
+\end{filecontents*}
+\documentclass{article}
+\usepackage[serbian]{babel}
+\usepackage[backend=biber,style=authoryear]{biblatex}
+\addbibresource{blx_comma_no_language_default.bib}
+\begin{document}
+Seen \citeauthor{k1}, \citeauthor{k2}.
+
+\printbibliography
+\end{document}

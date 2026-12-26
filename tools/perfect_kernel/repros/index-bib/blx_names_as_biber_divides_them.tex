@@ -1,0 +1,33 @@
+% biber divides a name otherwise than BibTeX: after a comma the von part is only what begins the name in lower case, a tie is no word space, and names may be written by keys.
+% shape of: 2503.22872, 2602.09626, 2411.16601, 2604.01341, 2603.00348
+% list: tie vei col key bra hyp
+% cites: See [Bei25], [CV79], [HvdB12], [OT15], [Sal02], [AK13]. End.
+% html: item 1 `Tie`
+% html: item 1 `[AK13]`
+% html: item 2 `Inner da`
+% html: item 2 `[Bei25]`
+% html: item 3 `Inner de`
+% html: item 3 `[CV79]`
+% html: item 4 `Keys`
+% html: item 4 `[HvdB12]`
+% html: item 5 `Braced`
+% html: item 5 `[OT15]`
+% html: item 6 `Hyphen`
+% html: item 6 `[Sal02]`
+% html: errors 0
+% oracle: pdflatex + biber, 0 `!` (list: the References in order; cites: the body; html: label and title of entry K).
+\begin{filecontents*}[overwrite]{blx_names_as_biber_divides_them.bib}
+@article{vei, author={Beir{\~a}o da Veiga, L.}, title={Inner da}, journal={J}, year={2025}}
+@article{col, author={Colin de Verdi{\`e}re, Y. and Vey, J.}, title={Inner de}, journal={J}, year={1979}}
+@article{key, author={family=Hinton, given=Geoffrey and family=Berg, given=Jan, prefix=van den, useprefix=true}, title={Keys}, journal={J}, year={2012}}
+@article{bra, author={{Open Group} and {Tex Users}}, title={Braced}, journal={J}, year={2015}}
+@article{hyp, author={Saloff-Coste, L.}, title={Hyphen}, journal={J}, year={2002}}
+@article{tie, author={A.~Laurain and K.~Sturm}, title={Tie}, journal={J}, year={2013}}
+\end{filecontents*}
+\documentclass{article}
+\usepackage[backend=biber,style=alphabetic]{biblatex}
+\addbibresource{blx_names_as_biber_divides_them.bib}
+\begin{document}
+See \cite{vei}, \cite{col}, \cite{key}, \cite{bra}, \cite{hyp}, \cite{tie}. End.
+\printbibliography
+\end{document}

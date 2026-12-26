@@ -1,0 +1,36 @@
+% style=alphabetic (sorting=anyt): the list is in the order of the labels, letters for equal ones, three names spelled, `+` past them.
+% shape of: 2603.03174, 2608.08079, 2511.16401
+% list: tri oth fou sol one two zet
+% cites: See [Zed01], [ABC04], [BR22b], [BR22a], [Ame+21], [Ada+03], [Bak20]. End.
+% html: item 1 `Three names`
+% html: item 1 `[ABC04]`
+% html: item 2 `And others`
+% html: item 2 `[Ada+03]`
+% html: item 3 `Four names`
+% html: item 3 `[Ame+21]`
+% html: item 4 `Alone`
+% html: item 4 `[Bak20]`
+% html: item 5 `First of two`
+% html: item 5 `[BR22a]`
+% html: item 6 `Second of two`
+% html: item 6 `[BR22b]`
+% html: item 7 `Zeta`
+% html: item 7 `[Zed01]`
+% html: errors 0
+% oracle: pdflatex + biber, 0 `!` (list: the References in order; cites: the body; html: label and title of entry K).
+\begin{filecontents*}[overwrite]{blx_alphabetic_order_and_labels.bib}
+@article{zet, author={Zed, Z.}, title={Zeta}, journal={J}, year={2001}}
+@article{tri, author={Abel, A. and Bond, B. and Cole, C.}, title={Three names}, journal={J}, year={2004}}
+@article{two, author={Baker, B. and Reed, R.}, title={Second of two}, journal={J}, year={2022}}
+@article{one, author={Baker, B. and Rand, R.}, title={First of two}, journal={J}, year={2022}}
+@article{fou, author={Ames, A. and Bond, B. and Cole, C. and Dent, D.}, title={Four names}, journal={J}, year={2021}}
+@article{oth, author={Adams, A. and others}, title={And others}, journal={J}, year={2003}}
+@article{sol, author={Baker, B.}, title={Alone}, journal={J}, year={2020}}
+\end{filecontents*}
+\documentclass{article}
+\usepackage[backend=biber,style=alphabetic]{biblatex}
+\addbibresource{blx_alphabetic_order_and_labels.bib}
+\begin{document}
+See \cite{zet}, \cite{tri}, \cite{two}, \cite{one}, \cite{fou}, \cite{oth}, \cite{sol}. End.
+\printbibliography
+\end{document}

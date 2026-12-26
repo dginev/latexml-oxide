@@ -3889,18 +3889,17 @@ fn warnings(log: &str) -> usize {
 /// no brackets — the binding set a bare citation (`[1]`; "Missing Entry" with no `\printbibliography`, KNOWN_PERL_ERRORS
 /// #448). `\footfullcite`/`\footcite` set their citation in a footnote (`\mkbibfootnote`), `\footcitetext` in the
 /// marked one; a numeric `\footcite` is the bare label (numeric.cbx:77, no `\mkbibbrackets`). pdflatex + biber: "See see
-/// Bettina Just. Quantum Computing Compact. Berlin: Springer, 2022, p. 3.", two keys joined by ", ", the crossref'd
-/// parent of an `@incollection` named in it, three footnotes, no bibliography. Pinned here: the entries
+/// Bettina Just. Quantum Computing Compact. Berlin: Springer, 2022, p. 3.", two keys joined by ", ", an `@incollection`
+/// with its crossref'd parent's editor and publisher ("In: ed. by Ed Itor. Pub"), three footnotes, no bibliography. Pinned here: the entries
 /// (MakeBibliography's formatting, ruling 7b), from a bibliography the document never prints — one, `ltx_nodisplay`,
-/// out of the TOC; the copied entry's own citation (the crossref) filled; the `\footcite` label "4" where pdflatex
-/// prints 3 (biber's `mincrossrefs=2` leaves the parent `coll` out of the list, MakeBibliography lists it; KNOWN_PERL_ERRORS
-/// #448 residual). Repro index-bib/biblatex_fullcite_prints_the_entry.
+/// out of the TOC; the `\footcite` label "3" as in the PDF (biber's `mincrossrefs=2` leaves the parent `coll` out of
+/// the list). Repro index-bib/biblatex_fullcite_prints_the_entry.
 #[test]
 fn biblatex_fullcite_prints_the_entry() {
   let (x, log) =
     convert_and_post_contrib_logging("tests/cluster_regressions/biblatex_fullcite_family.tex");
   assert_eq!(warnings(&log), 0, "{log}");
-  let para = r##"<para fragid="S1.p1" xml:id="S1.p1"><p>See <cite class="ltx_citemacro_fullcite">see <text class="ltx_bib_author">Bettina Just</text><text class="ltx_bib_year"> (2022)</text> <text class="ltx_bib_title">Quantum Computing Compact</text>.  <text class="ltx_bib_publisher">Springer</text>, <text class="ltx_bib_place">Berlin</text>, p.~3</cite>. Also<note fragid="footnote1" mark="1" role="footnote" xml:id="footnote1"><tags><tag>1</tag><tag role="refnum">1</tag><tag role="typerefnum">footnote 1</tag></tags><cite class="ltx_citemacro_fullcite"><text class="ltx_bib_author">Jane Doe</text><text class="ltx_bib_year"> (2020)</text> <text class="ltx_bib_title">On Things</text>. <text class="ltx_bib_journal">J. Stuff</text> <text class="ltx_bib_volume">3</text></cite></note> and<note fragid="footnote2" mark="2" role="footnote" xml:id="footnote2"><tags><tag>2</tag><tag role="refnum">2</tag><tag role="typerefnum">footnote 2</tag></tags><cite class="ltx_cite_numeric ltx_citemacro_cite"><ref href="#bib.bib1" idref="bib.bib1" title="Quantum Computing Compact">4</ref></cite></note>. Both <cite class="ltx_citemacro_fullcite"><text class="ltx_bib_author">Bettina Just</text><text class="ltx_bib_year"> (2022)</text> <text class="ltx_bib_title">Quantum Computing Compact</text>.  <text class="ltx_bib_publisher">Springer</text>, <text class="ltx_bib_place">Berlin</text>, <text class="ltx_bib_author">Jane Doe</text><text class="ltx_bib_year"> (2020)</text> <text class="ltx_bib_title">On Things</text>. <text class="ltx_bib_journal">J. Stuff</text> <text class="ltx_bib_volume">3</text></cite>. Part <cite class="ltx_citemacro_fullcite"><text class="ltx_bib_author">Art Hor</text><text class="ltx_bib_year"> (2019)</text> <text class="ltx_bib_title">A Part</text>. See <text class="ltx_bib_crossref"><cite><ref href="#bib.bib3" idref="bib.bib3" title="Big Collection">Big Collection, Itor</ref></cite></text>, <text class="ltx_bib_pages">pp.~1–9</text></cite>. Marked<note fragid="footnote3" mark="3" role="footnote" xml:id="footnote3"><tags><tag>3</tag><tag role="refnum">3</tag><tag role="typerefnum">footnote 3</tag></tags><cite class="ltx_cite_numeric ltx_citemacro_cite"><ref href="#bib.bib2" idref="bib.bib2" title="On Things">1</ref></cite></note>.</p></para>"##
+  let para = r##"<para fragid="S1.p1" xml:id="S1.p1"><p>See <cite class="ltx_citemacro_fullcite">see <text class="ltx_bib_author">Bettina Just</text><text class="ltx_bib_year"> (2022)</text> <text class="ltx_bib_title">Quantum Computing Compact</text>.  <text class="ltx_bib_publisher">Springer</text>, <text class="ltx_bib_place">Berlin</text>, p.~3</cite>. Also<note fragid="footnote1" mark="1" role="footnote" xml:id="footnote1"><tags><tag>1</tag><tag role="refnum">1</tag><tag role="typerefnum">footnote 1</tag></tags><cite class="ltx_citemacro_fullcite"><text class="ltx_bib_author">Jane Doe</text><text class="ltx_bib_year"> (2020)</text> <text class="ltx_bib_title">On Things</text>. <text class="ltx_bib_journal">J. Stuff</text> <text class="ltx_bib_volume">3</text></cite></note> and<note fragid="footnote2" mark="2" role="footnote" xml:id="footnote2"><tags><tag>2</tag><tag role="refnum">2</tag><tag role="typerefnum">footnote 2</tag></tags><cite class="ltx_cite_numeric ltx_citemacro_cite"><ref href="#bib.bib1" idref="bib.bib1" title="Quantum Computing Compact">3</ref></cite></note>. Both <cite class="ltx_citemacro_fullcite"><text class="ltx_bib_author">Bettina Just</text><text class="ltx_bib_year"> (2022)</text> <text class="ltx_bib_title">Quantum Computing Compact</text>.  <text class="ltx_bib_publisher">Springer</text>, <text class="ltx_bib_place">Berlin</text>, <text class="ltx_bib_author">Jane Doe</text><text class="ltx_bib_year"> (2020)</text> <text class="ltx_bib_title">On Things</text>. <text class="ltx_bib_journal">J. Stuff</text> <text class="ltx_bib_volume">3</text></cite>. Part <cite class="ltx_citemacro_fullcite"><text class="ltx_bib_author">Art Hor</text><text class="ltx_bib_year"> (2019)</text> <text class="ltx_bib_title">A Part</text>.  <text class="ltx_bib_editor">Ed Itor (Ed.)</text>,  <text class="ltx_bib_publisher">Pub</text>, <text class="ltx_bib_pages">pp.~1–9</text></cite>. Marked<note fragid="footnote3" mark="3" role="footnote" xml:id="footnote3"><tags><tag>3</tag><tag role="refnum">3</tag><tag role="typerefnum">footnote 3</tag></tags><cite class="ltx_cite_numeric ltx_citemacro_cite"><ref href="#bib.bib2" idref="bib.bib2" title="On Things">1</ref></cite></note>.</p></para>"##
     .replace('~', "\u{a0}");
   latexml::util::test::assert_element(&x, "para", &["xml:id=\"S1.p1\""], &para);
   latexml::util::test::assert_element(
@@ -5761,11 +5760,16 @@ fn bib_field_shapes_in_a_biber_bbl_keep_their_errors() {
 
 /// The bibliography a `.bib` becomes is the list the document's BibTeX style makes: `tools/perfect_kernel/repros/index-bib/
 /// bst_*.tex`, each with the list and the citations pdflatex and bibtex print in its header (`% list:`, `% cites:`).
-/// Where BibTeX makes no list, one Warning and our own list. Tests share the files by their first letters, to run side by
-/// side. OXIDIZED_DESIGN_DIVERGENCES #116.
+/// Where BibTeX makes no list, one Warning and our own list. A biblatex document's list is biber's: `blx_*.tex`, whose
+/// `% html:` rows say what label and title each entry has. Tests share the files by their first letters, to run side by
+/// side. OXIDIZED_DESIGN_DIVERGENCES #116, #1590.
 fn lists_follow_their_style(initials: std::ops::RangeInclusive<char>) {
-  // (harvard.sty has no binding; multibib's citations share one list unit)
-  const OPEN: [&str; 2] = ["bst_harvard_package", "bst_multibib_two_styles"];
+  // (harvard.sty has no binding; multibib's citations, and a `.bib`'s refsections, share one list unit)
+  const OPEN: [&str; 3] = [
+    "bst_harvard_package",
+    "bst_multibib_two_styles",
+    "blx_two_refsections",
+  ];
   // (about an entry's text, in `perfect_kernel_batch78i`)
   const NO_LIST: [&str; 1] = ["bst_declared_biblatex_field_is_printed"];
   let dir = "../tools/perfect_kernel/repros/index-bib";
@@ -5776,6 +5780,7 @@ fn lists_follow_their_style(initials: std::ops::RangeInclusive<char>) {
     .filter(|name| {
       let initial = name
         .strip_prefix("bst_")
+        .or_else(|| name.strip_prefix("blx_"))
         .and_then(|rest| rest.chars().next());
       initial.is_some_and(|c| initials.contains(&c.to_ascii_lowercase()))
         && !OPEN.contains(&name.as_str())
@@ -5791,12 +5796,20 @@ fn lists_follow_their_style(initials: std::ops::RangeInclusive<char>) {
       let line = source.lines().find_map(|line| line.strip_prefix(field));
       line.map(|value| value.trim().to_string())
     };
-    let (Some(list), Some(cites)) = (header("% list:"), header("% cites:")) else {
+    let biblatex = name.starts_with("blx_");
+    let (list, cites) = (header("% list:"), header("% cites:"));
+    // (other `blx_` files are about a style's own code)
+    if biblatex && list.is_none() {
+      continue;
+    }
+    let (Some(list), true) = (list, biblatex || cites.is_some()) else {
       failures.push(format!("{name}: no `% list:` and `% cites:` lines"));
       continue;
     };
+    let cites = cites.unwrap_or_default();
     let requires = header("% requires:").unwrap_or_default();
-    let requires: Vec<&str> = requires.split_whitespace().collect();
+    let mut requires: Vec<&str> = requires.split_whitespace().collect();
+    requires.extend(biblatex.then_some("biblatex.def"));
     if !Requirements::packages(&requires).check(&name) {
       continue;
     }
@@ -5812,6 +5825,45 @@ fn lists_follow_their_style(initials: std::ops::RangeInclusive<char>) {
     let text = page_text(&xml);
     // (a cited key without an entry is "?" in TeX, its name here)
     let missing = cites.contains('?');
+    let entries: Vec<String> = latexml::util::test::xml_elements(&xml, "bibitem", &[])
+      .iter()
+      .map(|entry| {
+        let label = latexml::util::test::xml_elements(entry, "tag", &["role=\"refnum\""]);
+        let label = label
+          .first()
+          .map(|tag| latexml::util::test::markup_text(tag));
+        format!(
+          "[{}] {}",
+          label.unwrap_or_default(),
+          latexml::util::test::markup_text(entry)
+        )
+      })
+      .collect();
+    // `% html: item K `text``
+    let holds = |row: &str| {
+      let mut row = row.split('`');
+      let place: usize = row.next()?.trim().parse().ok()?;
+      Some(entries.get(place - 1)?.contains(row.next()?))
+    };
+    let rows = source
+      .lines()
+      .filter_map(|line| line.strip_prefix("% html: item "));
+    let wrong: Vec<&str> = rows.filter(|row| holds(row) != Some(true)).collect();
+    if !wrong.is_empty() {
+      failures.push(format!("{name}: {wrong:?} in {entries:#?}"));
+    }
+    // (no two works of a biblatex list share an author and year)
+    let labels = latexml::util::test::xml_elements(&xml, "tag", &["class=\"ltx_bib_author-year\""]);
+    let mut labels: Vec<_> = labels
+      .iter()
+      .map(|tag| latexml::util::test::markup_text(tag))
+      .collect();
+    let count = labels.len();
+    labels.sort();
+    labels.dedup();
+    if biblatex && labels.len() < count {
+      failures.push(format!("{name}: {count} works under the labels {labels:?}"));
+    }
     if keys != list || !(missing || text.contains(&cites)) || !(missing || warnings == 0) {
       failures.push(format!(
         "{name}: list {keys}, not {list}; text {text}, not {cites}; {warnings} warnings\n{log}"
@@ -5819,6 +5871,38 @@ fn lists_follow_their_style(initials: std::ops::RangeInclusive<char>) {
     }
   }
   assert!(failures.is_empty(), "{}", failures.join("\n"));
+}
+
+/// biber warns of a `crossref` that names no entry of the files, and lists the entry.
+#[test]
+fn biblatex_crossref_to_no_entry_warns() {
+  let (xml, log) =
+    convert_and_post_contrib_logging("tests/cluster_regressions/biblatex_crossref_to_no_entry.tex");
+  let warnings: Vec<&str> = log.lines().filter(|l| l.contains("Warning:")).collect();
+  assert_eq!(warnings.len(), 1, "{warnings:#?}");
+  assert!(
+    warnings[0].contains("The crossref 'nokey' of the entry 'w' is no entry: ignored"),
+    "{warnings:#?}"
+  );
+  assert_eq!(bibliography_keys(&xml).concat(), ["u", "v", "w"]);
+}
+
+/// biblatex decides how it cites, whatever a class's binding made natbib say before (2604.27106).
+#[test]
+fn biblatex_numeric_after_a_binding_that_loads_natbib() {
+  let (xml, log) = convert_and_post_contrib_logging(
+    "tests/cluster_regressions/biblatex_numeric_after_natbib_binding.tex",
+  );
+  // (tcolorbox, which the binding loads, is not read here)
+  let warnings = log.lines().filter(|line| line.contains("Warning:"));
+  let others: Vec<&str> = warnings
+    .filter(|line| !line.contains("missing_file:pgfcore"))
+    .collect();
+  assert_eq!(others, [] as [&str; 0]);
+  assert_eq!(latexml::util::test::error_count(&log), 0, "{log}");
+  assert_eq!(bibliography_keys(&xml).concat(), ["b", "a"]);
+  let text = page_text(&xml);
+  assert!(text.ends_with("See [1] and [2]."), "{text}");
 }
 
 /// natbib with a numeric style has no author and year to take from a `\bibitem{key}`: the citations are numbers, and

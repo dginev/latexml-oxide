@@ -1,0 +1,25 @@
+% \labelalphaothers is the document's: a raised plus after the label of a work with more names than are spelled.
+% shape of: 2607.08151, 2605.21024
+% list: two ano one
+% cites: See [Bel*20a], [Bel*20b], [Bel20]. End.
+% html: item 1 `Two`
+% html: item 1 `[Bel*20a]`
+% html: item 2 `Another`
+% html: item 2 `[Bel*20b]`
+% html: item 3 `One`
+% html: item 3 `[Bel20]`
+% html: errors 0
+% oracle: pdflatex + biber, 0 `!` (list: the References in order; cites: the body; html: label and title of entry K).
+\begin{filecontents*}[overwrite]{blx_label_others_mark.bib}
+@article{two, author={Bell, B. and Cole, C.}, title={Two}, journal={J}, year={2020}}
+@article{ano, author={Bell, B. and Dent, D.}, title={Another}, journal={J}, year={2020}}
+@article{one, author={Bell, B.}, title={One}, journal={J}, year={2020}}
+\end{filecontents*}
+\documentclass{article}
+\usepackage[backend=biber,style=alphabetic,maxalphanames=1]{biblatex}
+\renewcommand*{\labelalphaothers}{\textsuperscript{*}}
+\addbibresource{blx_label_others_mark.bib}
+\begin{document}
+See \cite{two}, \cite{ano}, \cite{one}. End.
+\printbibliography
+\end{document}

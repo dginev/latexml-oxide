@@ -91,21 +91,8 @@ pub(super) fn entry_fields() -> Result<()> {
     {
       return Ok(Tokens!());
     }
-    let last = languages.len() - 1;
-    let mut printed: Vec<Token> = Vec::new();
-    for (i, item) in languages.into_iter().enumerate() {
-      if i > 0 && i == last && item.to_string().trim() == "others" {
-        printed.push(T_SPACE!());
-        printed.extend(applied(vec![T_CS!("\\bibstring")], Tokens::new(Explode!("andothers"))).unlist());
-        break;
-      }
-      if i > 0 && i == last {
-        printed.push(T_SPACE!());
-        printed.extend(applied(vec![T_CS!("\\bibstring")], Tokens::new(Explode!("and"))).unlist());
-        printed.push(T_SPACE!());
-      } else if i > 0 {
-        printed.extend([T_OTHER!(","), T_SPACE!()]);
-      }
+    let mut printed = Vec::with_capacity(languages.len());
+    for item in languages {
       let name = item.to_string();
       let name = name.trim();
       let mut key = None;
@@ -115,18 +102,79 @@ pub(super) fn entry_fields() -> Result<()> {
         }
       }
       match key {
-        Some(key) => printed.extend(applied(vec![T_CS!("\\bibstring")], Tokens::new(Explode!(key))).unlist()),
-        None => printed.extend(item.unlist()),
+        Some(key) => printed.push(bibstring(&key)),
+        None => printed.push(item),
       }
     }
     let field = applied(vec![T_CS!("\\bib@@field")], Tokens::new(Explode!("ltx:bib-language")));
-    Ok(applied(field.unlist(), Tokens::new(printed)))
+    Ok(applied(field.unlist(), as_list(printed)?))
   });
+  // The names a citation prints, where biber found them (`biber::Listed`).
+  DefMacro!("\\bib@field@default@labelname{}", sub[(names)] {
+    let names = as_characters(names);
+    let names = split_tokens(names, vec![Tokens::new(ExplodeText!(" and ")).into()]);
+    let field = TokenizeInternal!(r"\bib@@field{ltx:bib-data}[role=labelname]");
+    Ok(applied(field.unlist(), as_list(names)?))
+  });
+  DefConstructor!("\\biblatex@andothers{}", "<ltx:text class='ltx_bib_etal'>#1</ltx:text>", mode => "text");
   Ok(())
 }
 
+/// Each letter a letter: under kotexutf an active `ã` would take the two after it for the rest of a Hangul syllable
+/// (2512.18230).
+pub(super) fn as_characters(text: Tokens) -> Tokens {
+  let is_letter = |token: &Token| token.with_str(|text| !text.is_ascii());
+  let character = |mut token: Token| {
+    if token.get_catcode() == Catcode::ACTIVE && is_letter(&token) {
+      token.code = Catcode::OTHER;
+    }
+    token
+  };
+  Tokens::new(text.unlist().into_iter().map(character).collect())
+}
+
+/// `\bibstring{<key>}`.
+fn bibstring(key: &str) -> Tokens {
+  applied(vec![T_CS!("\\bibstring")], Tokens::new(Explode!(key)))
+}
+
+/// The items as biblatex prints a list, in the document's language: "a, b, and c", "a, b, et al." where the last is
+/// `others` (biblatex.def:84-97, :1139-1171 `name:delim`, `name:andothers`; :757-775 for a list of texts).
+fn as_list(mut items: Vec<Tokens>) -> Result<Tokens> {
+  let last = items.pop().unwrap_or_default();
+  let serial = items.len() > 1 && has_serial_comma(&language()?);
+  let mut printed: Vec<Token> = Vec::new();
+  for item in items {
+    if !printed.is_empty() {
+      printed.extend([T_OTHER!(","), T_SPACE!()]);
+    }
+    printed.extend(item.unlist());
+  }
+  if printed.is_empty() {
+    return Ok(last);
+  }
+  printed.extend(serial.then_some(T_OTHER!(",")));
+  printed.push(T_SPACE!());
+  if last.to_string().trim() == "others" {
+    let others = applied(vec![T_CS!("\\biblatex@andothers")], bibstring("andothers"));
+    printed.extend(others.unlist());
+  } else {
+    printed.extend(bibstring("and").unlist());
+    printed.push(T_SPACE!());
+    printed.extend(last.unlist());
+  }
+  Ok(Tokens::new(printed))
+}
+
+/// Does the language print `\finalandcomma`? None does by default (biblatex.sty:6660); its extras or those it inherits
+/// say (english.lbx:11, british.lbx:8).
+fn has_serial_comma(language: &str) -> bool {
+  let own = |language: String| lookup_value(&s!("blx@lbx@{language}@serialcomma"));
+  inherited(language, "extras").find_map(own) == Some(Stored::Bool(true))
+}
+
 /// `<command>{<argument>}`.
-fn applied(mut command: Vec<Token>, argument: Tokens) -> Tokens {
+pub(super) fn applied(mut command: Vec<Token>, argument: Tokens) -> Tokens {
   command.push(T_BEGIN!());
   command.extend(argument.unlist());
   command.push(T_END!());
@@ -159,12 +207,16 @@ fn language() -> Result<String> {
   Ok("english".to_string())
 }
 
-/// The languages whose banks hold a string of `language`, in order: itself and those it inherits from (ngerman.lbx:7 `inherit`,
-/// american.lbx:6 `\InheritBibliographyStrings`). Each one's file is read when it is first asked for.
-fn banks(language: &str) -> impl Iterator<Item = String> {
-  std::iter::successors(Some(language.to_string()), |language| {
+/// The languages whose banks hold a string of `language`, in order: itself and those it inherits from.
+fn banks(language: &str) -> impl Iterator<Item = String> { inherited(language, "inherit") }
+
+/// `language` and those it takes its strings (`inherit`, also a key of the strings: ngerman.lbx:7) or its `extras` from:
+/// australian.lbx:26 and :4 name two.
+/// Each one's file is read when it is first asked for.
+fn inherited(language: &str, what: &'static str) -> impl Iterator<Item = String> {
+  std::iter::successors(Some(language.to_string()), move |language| {
     read_localisation_file(language);
-    lookup_tokens(&s!("blx@lbx@{language}@inherit")).map(|parent| parent.to_string())
+    lookup_tokens(&s!("blx@lbx@{language}@{what}")).map(|parent| parent.to_string())
   })
   .take(8)
 }
@@ -177,25 +229,38 @@ fn read_localisation_file(language: &str) {
   }
   assign_value(&lbx, true, Some(Scope::Global));
   let Some(text) = blx_style_file_text(language, "lbx") else {
+    // (it prints english strings)
+    assign_value(&s!("{lbx}@serialcomma"), true, Some(Scope::Global));
     return;
   };
-  for (call, _, argument, second) in toplevel_calls(&text, &[
+  if let Some((_, comma)) = text.split_once(r"\finalandcomma") {
+    let comma = comma.starts_with(r"{\addcomma}");
+    assign_value(&s!("{lbx}@serialcomma"), comma, Some(Scope::Global));
+  }
+  for call in toplevel_calls(&text, &[
+    "InheritBibliographyExtras",
     "InheritBibliographyStrings",
     "DeclareBibliographyStrings",
     "DeclareRedundantLanguages",
   ]) {
-    match call.as_str() {
-      "InheritBibliographyStrings" => {
+    let argument = call.group(0);
+    match call.name.as_str() {
+      "InheritBibliographyExtras" | "InheritBibliographyStrings" => {
+        let what = if call.name.ends_with("Extras") {
+          "extras"
+        } else {
+          "inherit"
+        };
         let parent = Tokens::new(Explode!(argument.trim()));
-        assign_value(&s!("{lbx}@inherit"), parent, Some(Scope::Global));
+        assign_value(&s!("{lbx}@{what}"), parent, Some(Scope::Global));
       },
       "DeclareRedundantLanguages" => {
         for name in argument.split(',') {
-          let value = Stored::from(second.clone().unwrap_or_default());
+          let value = Stored::from(call.group(1).to_string());
           assign_value(&s!("blx@rlm@{}", name.trim()), value, Some(Scope::Global));
         }
       },
-      _ => record_strings(&lbx, read(&argument), true),
+      _ => record_strings(&lbx, read(argument), true),
     }
   }
 }

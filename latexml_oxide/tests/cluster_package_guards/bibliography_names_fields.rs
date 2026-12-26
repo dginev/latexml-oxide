@@ -81,10 +81,10 @@ fn convert_split_html(tex: &str, files: &[(&str, &str)]) -> (String, String) {
 }
 
 /// The rendered entry of `bib_given_names.bib` with `authors` in its first
-/// bibblock (`title` as the style's reader cases it) and its label's classes: a `.bst`'s own `\bibitem`, or ours.
+/// bibblock (`title` as the style's reader cases it) and its label with its classes: a `.bst`'s own `\bibitem`, or ours.
 fn castro_bibitem(label: &str, authors: &str, title: &str) -> String {
   format!(
-    r#"<li id="bib.bib1" class="ltx_bibitem ltx_bib_book"><span class="{label}">[1]</span>
+    r#"<li id="bib.bib1" class="ltx_bibitem ltx_bib_book"><span class="{label}</span>
 <span class="ltx_bibblock"><span class="ltx_text ltx_bib_author">{authors}</span><span class="ltx_text ltx_bib_year"> (2003)</span>
 </span>
 <span class="ltx_bibblock"><span class="ltx_text ltx_bib_title">{title}</span>.
@@ -97,8 +97,10 @@ fn castro_bibitem(label: &str, authors: &str, title: &str) -> String {
 const FULL: &str = "Adam-Troy Castro and Toni Morrison";
 const INITIALS: &str = "A. Castro and T. Morrison";
 
-const BST: &str = "ltx_tag ltx_tag_bibitem";
-const BIBLATEX: &str = "ltx_tag ltx_bib_key ltx_role_refnum ltx_tag_bibitem";
+const BST: &str = r#"ltx_tag ltx_tag_bibitem">[1]"#;
+const BIBLATEX: &str = r#"ltx_tag ltx_bib_key ltx_role_refnum ltx_tag_bibitem">[1]"#;
+/// An alphabetic style's label, as biber makes it.
+const ALPHABETIC: &str = r#"ltx_tag ltx_bib_abbrv ltx_role_refnum ltx_tag_bibitem">[CM03]"#;
 
 fn assert_castro(label: &str, stderr: &str, html: &str, authors: &str, title: &str) {
   assert_eq!(error_count(stderr), 0, "{stderr}");
@@ -187,7 +189,7 @@ fn biblatex_giveninits_abbreviates_given_names() {
 /// initials or full names whatever `giveninits` says (apa.bbx:611-631
 /// `\namepartgiveni`; biblatex-cse.bbx:61-68 `\namepartgiven` although :37
 /// sets `giveninits`). pdflatex + biber: "A.-T. Castro and T. Morrison" (ieee,
-/// ieee-alphabetic), "Castro, A.-T., & Morrison, T." (apa), "Castro,
+/// ieee-alphabetic with the label "[CM03]"), "Castro, A.-T., & Morrison, T." (apa), "Castro,
 /// Adam-Troy and Morrison, Toni" (biblatex-cse). Witness
 /// biblatex-apa/biblatex-apa-test.
 #[test]
@@ -195,14 +197,14 @@ fn biblatex_style_decides_given_names() {
   let tex =
     include_str!("../../../tools/perfect_kernel/repros/index-bib/bib_given_names_style_format.tex");
   let files = [("bib_given_names.bib", GIVEN_BIB)];
-  for (style, authors) in [
-    ("ieee", INITIALS),
-    ("ieee-alphabetic", INITIALS),
-    ("biblatex-cse", FULL),
+  for (style, label, authors) in [
+    ("ieee", BIBLATEX, INITIALS),
+    ("ieee-alphabetic", ALPHABETIC, INITIALS),
+    ("biblatex-cse", BIBLATEX, FULL),
   ] {
     let tex = tex.replace("style=ieee", &format!("style={style}"));
     let (stderr, html) = convert_html(&tex, &files);
-    assert_castro(BIBLATEX, &stderr, &html, authors, "With Unclean Hands");
+    assert_castro(label, &stderr, &html, authors, "With Unclean Hands");
   }
   // The same rule without a style file, so it runs where biblatex-cse (2025)
   // is not installed (CI's TeX Live): an `author` format that prints
@@ -1069,7 +1071,7 @@ fn biblatex_inreference_keeps_its_editor_label_and_edition() {
   for (id, item) in [
     (
       "bib.bib1",
-      r##"<li id="bib.bib1" class="ltx_bibitem ltx_bib_incollection"><span class="ltx_tag ltx_bib_author-year ltx_role_refnum ltx_tag_bibitem">John J. Grabowski (Ed.) (2022)</span>
+      r##"<li id="bib.bib1" class="ltx_bibitem ltx_bib_incollection"><span class="ltx_tag ltx_bib_author-year ltx_role_refnum ltx_tag_bibitem">Grabowski (2022)</span>
 <span class="ltx_bibblock"><span class="ltx_text ltx_bib_title">Cleveland FreeNet</span>.
 </span>
 <span class="ltx_bibblock">In <span class="ltx_text ltx_bib_inbook">Encyclopedia of Cleveland History</span>,  <span class="ltx_text ltx_bib_editor">John J. Grabowski (Ed.)</span>,

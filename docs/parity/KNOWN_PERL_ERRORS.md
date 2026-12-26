@@ -10632,8 +10632,7 @@ style's `\RequireCitationStyle` chain (ieee → numeric-verb, phys/nature → nu
 there is the style's rendering (ruling 7b). `\mkbibfootnote` in a note's text sets
 `(…)` with biblatex's "Nested notes" warning (biblatex.sty:13227-13238; the toggle set where a note's text begins,
 `\lx@note@reset`, which setspace now appends to as well). Residuals: the toggle is set in every LaTeXML note (todonotes'
-`\todo`, aipproc `\source`), not only footnotes, and not in `\thanks`; MakeBibliography lists a crossref'd parent that biber's `mincrossrefs=2` leaves out, which can
-shift numbers; a plain citation into the hidden bibliography links to a hidden entry; the year put back into an
+`\todo`, aipproc `\source`), not only footnotes, and not in `\thanks`; a plain citation into the hidden bibliography links to a hidden entry; the year put back into an
 author-year full citation has no disambiguation suffix ("2022", biblatex "2022a"; as the numeric body, #67);
 an author-year style whose name lacks "authoryear"/"apa" (chicago-authordate, bath, ascelike, oxyear, unified, nwejm,
 philosophy-classic, gb7714-*ay, …) is not recognised as author-year (`blx_set_style` reads the name, as Perl's

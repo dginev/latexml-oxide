@@ -1,5 +1,10 @@
-use latexml_engine::bibtex::{BibEntry, register_entry, resolve_entry_type};
+use latexml_engine::{
+  biber::calls::{Call, calls, settings, without_comments},
+  bibtex::{BibEntry, register_entry, resolve_entry_type},
+};
 use latexml_package::{package::natbib_sty::DATE_PLACE_KEPT, prelude::*};
+
+use crate::biblatex_control::{say_file, say_options};
 
 mod page_notes;
 mod strings;
@@ -2203,6 +2208,17 @@ LoadDefinitions!({
       scope => Some(Scope::Global));
   }
 
+  // biblatex's citations begin as its default style's, `numeric`, whatever a class's binding set through natbib, which
+  // cannot stand beside biblatex (biblatex.sty:175; fairmeta.cls, 2604.27106).
+  for (key, value) in [
+    ("CITE_OPEN", "["),
+    ("CITE_CLOSE", "]"),
+    ("CITE_SEPARATOR", ","),
+  ] {
+    assign_value(key, Stored::Token(T_OTHER!(value)), Some(Scope::Global));
+  }
+  assign_value("CITE_STYLE", pin("numbers"), Some(Scope::Global));
+
   // Perl option processing: maxbibnames, style/citestyle keyvals, ignore
   // the rest. Perl wires these through DefKeyVal `code` callbacks; here we
   // register the keys for keyset parity and read the raw package-option
@@ -2234,16 +2250,21 @@ LoadDefinitions!({
     }
   }
   if let Some(opts) = lookup_vecdeque("opt@biblatex.sty") {
+    // (the last `style` or `citestyle` counts: 2605.21024)
+    let mut citestyle = None;
     for opt in opts.iter() {
       let opt_str = opt.to_string();
       let Some((k, v)) = blx_opt_kv(&opt_str) else {
         continue;
       };
       match k.as_str() {
-        "style" | "citestyle" => blx_set_style(&v),
+        "style" | "citestyle" => citestyle = Some(v),
         "refsection" => blx_record_refsection(&v),
         _ => {},
       }
+    }
+    if let Some(style) = citestyle {
+      blx_set_style(&style);
     }
   }
 
@@ -2593,20 +2614,9 @@ LoadDefinitions!({
   // each inner `\cite` renders independently. Witness 2404.11319.
   DefMacro!("\\citelist{}", "#1");
 
-  // \DeclareLabeldate — biblatex datacommands declaration. No-op stub.
-  // biblatex.sty:15020 `\newrobustcmd*{\DeclareLabeldate}[2][]` — the optional
-  // entrytype list (apa.bbx:337 `\DeclareLabeldate[constitution]{\field{date}}`).
-  def_macro_noop("\\DeclareLabeldate []{}")?;
-  // biblatex.sty:14952 `\DeclareExtradate{\scope{\field{…}}}` — the extradate
-  // (year-suffix) scoping; chicago-authordate.bbx declares one at load.
-  def_macro_noop("\\DeclareExtradate{}")?;
-  // biblatex.sty:15093 `\DeclareLabeltitle[types]{spec}` and :14853
-  // `\DeclareLabelalphaTemplate[types]{spec}` (biblatex-apa.bbx, ext-*.bbx).
-  def_macro_noop("\\DeclareLabeltitle []{}")?;
-  def_macro_noop("\\DeclareLabelalphaTemplate []{}")?;
-  // biblatex.sty:13988 `\DeclareNolabel{\nolabel{\regexp{…}}}` and the `\DeclareNoinit{\noinit{…}}` sibling: what
-  // biber strips from names before building labels and initials (22 and 2 papers; 1707.02797, 2012.04591).
-  def_macro_noop("\\DeclareNolabel{}")?;
+  // What biber is told: the order and the labels of the list (apa.bbx:337 `\DeclareLabeldate[constitution]{…}`;
+  // `\DeclareNolabel` 1707.02797, 2012.04591). `\DeclareNoinit`: what makes no initial of a name.
+  crate::biblatex_control::define_declarations()?;
   def_macro_noop("\\DeclareNoinit{}")?;
   // biblatex.sty:2694-2705 `\uspunctuation`/`\stdpunctuation` toggle the
   // punctuation-inside-quotes tracker; no quote tracker here → no-ops.
@@ -2621,7 +2631,6 @@ LoadDefinitions!({
   // that raw-loaded style files reach for (witness biblatex-abnt abnt.bbx:
   // abntexto-exemplo). \abx@classtype is read as `\ifcase\abx@classtype`
   // (abnt.bbx L1264), so it must be a number source, not a macro noop.
-  def_macro_noop("\\DeclareDatamodelFields[]{}")?;
   // biblatex.sty:16643 `\DeclareDatamodelConstraints[types]{\constraint…}`
   // (biblatex-cv.dbx:23/37): validation-only, its body (`\constraintfield`,
   // `\regexp{^…$}`) must never run in text.
@@ -2679,19 +2688,13 @@ LoadDefinitions!({
   // Declaration-only biber/data-model and setup hooks reached by raw-loaded
   // style chains (oxref.bbx, biblatex-sbl.def, chicago): they shape biber's
   // data model, which our config-driven bibliography
-  // never executes, so each swallows its body (biblatex.sty:14519
-  // `\DeclareDataInheritance[opt]{src}{tgt}{rules}` — `\inherit`/`\noinherit`
-  // live only inside its body; :14571 `\DeclareBiblistFilter{}{}` with
+  // never executes, so each swallows its body (biblatex.sty:14571 `\DeclareBiblistFilter{}{}` with
   // `\filter`/`\filteror` inside; :9379
   // `\defbibfilter{}{}` whose `\type`/`\keyword`/`\and`… are local to the
   // body). `\ifbibmacroundef` (:2412) is `\ifcsundef{abx@macro@#1}` and our
   // `\newbibmacro` records nothing, so the undefined branch is faithful.
   // Witnesses: biblatex-oxref oxnum/oxalph/oxyear/oxnotes-doc, biblatex-cse-doc,
   // biblatex-musuos. Guard: `perfect_kernel_batch54::biblatex_loads_bbx_before_cbx`.
-  def_macro_noop("\\DeclareDataInheritance[]{}{}{}")?;
-  // biblatex.sty:14093 `\DeclareDatafieldSet{name}{\member[…]…}` (a set for biber's maps), used by
-  // biblatex-sbl.def:551 (TL 2026).
-  def_macro_noop("\\DeclareDatafieldSet{}{}")?;
   // The biblatex.sty internal/public surface that raw STYLE files reach at
   // cite/bibliography time (the binding stands in for biblatex.sty; Perl
   // raw-loads it and never gets this far — it fails at biblatex.sty:7113
@@ -2717,7 +2720,6 @@ LoadDefinitions!({
   def_macro_noop("\\clearfield{}")?;
   def_macro_noop("\\DeclareCitePunctuationPosition{}{}")?;
   def_macro_noop("\\DeclareAutoPunctuation{}")?;
-  def_macro_noop("\\ResetDataInheritance")?;
   def_macro_noop("\\DefaultInheritance[]{}")?;
   def_macro_noop("\\except{}{}{}")?;
   def_discarded_hook("\\AtDataInput[] OptionalMatch:* {}")?;
@@ -3888,7 +3890,10 @@ LoadDefinitions!({
     // here rather than trust the producers.
     let mut seen: Vec<String> = Vec::new();
     let mut resources = Vec::new();
-    while let Some(res) = pop_value("biblatex_resources")? {
+    // In the order they were added: the first entry of a key counts (2512.12919).
+    let added = lookup_vecdeque("biblatex_resources").unwrap_or_default();
+    assign_value("biblatex_resources", Stored::VecDequeStored(Default::default()), Some(Scope::Global));
+    for res in added {
       let name = res.to_string();
       if seen.contains(&name) {
         continue;
@@ -4012,12 +4017,6 @@ LoadDefinitions!({
   // style-file sibling.
   def_macro_noop("\\DeclareSourcemap{}")?;
   def_macro_noop("\\DeclareStyleSourcemap{}")?;
-  // biblatex.sty:14133 `\newrobustcmd*{\DeclareDriverSourcemap}[2][]` — the
-  // driver-level sibling; cnltx.bbx:210 `\DeclareDriverSourcemap[datatype=bibtex]
-  // {\map{\step[…]}}`. Undefined, the `\map`/`\step` body leaked into the
-  // document (witnesses cnltx_en, endiagram_en, chemformula-manual). Guard:
-  // `perfect_kernel_batch54::bbx_declaration_bodies_are_absorbed`.
-  def_macro_noop("\\DeclareDriverSourcemap[]{}")?;
 
   // Perl L429-434: language API (no-ops)
   def_macro_noop("\\DeclareLanguageMapping{}{}")?;
@@ -4049,14 +4048,7 @@ LoadDefinitions!({
   def_macro_noop("\\DeclareNameInputHandler{}{}")?;
   def_macro_noop("\\DeclareListInputHandler{}{}")?;
   def_macro_noop("\\DeclareFieldInputHandler{}{}")?;
-  // `\DeclareSortingTemplate[<locale>]{<name>}{<spec>}` (biblatex.sty:14796 `[3][]`; blx-compat.def:320-324's
-  // deprecated `\DeclareSortingScheme` is the same): the `{<spec>}` read too, which the global `\sort` stub used to
-  // swallow (Perl L440-458 reads `[]{}`).
-  def_macro_noop("\\DeclareSortingScheme[]{}{}")?;
-  def_macro_noop("\\DeclareSortingTemplate[]{}{}")?;
-  def_macro_noop("\\DeclareSortingNamekeyScheme[]{}")?;
   def_macro_noop("\\namepart[]{}")?;
-  def_macro_noop("\\DeclareLabelalphaNameTemplate[]{}")?;
   // `\DeclareNameAlias[<entrytype>]{<alias>}[<entrytype>]{<format>}`
   // (biblatex.sty:4494-4505, :4545), recorded like a name format.
   DefPrimitive!("\\DeclareNameAlias[]{}[]{}", sub[(types, alias, _format_types, format)] {
@@ -4124,6 +4116,7 @@ LoadDefinitions!({
   // fiwi.bbx:328) is scoped to those entry types and not modelled (no TL
   // style sets `giveninits` per type).
   DefPrimitive!("\\ExecuteBibliographyOptions[]{}", sub[(types, options)] {
+    say_options(types.as_ref().map(|t| t.to_string()), &options.to_string());
     if blx_options_untyped(types.as_ref().map(|t| t.to_string()).as_deref()) {
       blx_execute_options(&options.to_string());
     }
@@ -4585,8 +4578,17 @@ LoadDefinitions!({
   // covered by these two.)
   DefMacro!(
     "\\lx@biblatex@refcontext[]",
-    "\\@ifnextchar\\bgroup{\\@gobble}{}"
+    "\\lx@biblatex@refcontext@sorting{#1}\\@ifnextchar\\bgroup{\\@gobble}{}"
   );
+  // (the order of the list printed there: 2602.01682, 2409.18166)
+  DefPrimitive!("\\lx@biblatex@refcontext@sorting{}", sub[(options)] {
+    let options = options.to_string();
+    if lookup_value("biblatex_printed_resources").is_none()
+      && let Some((_, sorting)) = settings(&options).find(|(key, _)| *key == "sorting")
+    {
+      say_options(None, &s!("sorting={sorting}"));
+    }
+  });
   Let!("\\refcontext", "\\lx@biblatex@refcontext");
   Let!("\\newrefcontext", "\\lx@biblatex@refcontext");
   // biblatex.sty:10428 `\DeclareRefcontext{<name>}{<options>}`: a named context's options, which the contexts above
@@ -4658,11 +4660,6 @@ LoadDefinitions!({
     Ok(Tokens::new(toks))
   });
   def_macro_noop("\\DeclareDelimAlias OptionalMatch:* {}[]{}")?;
-  def_macro_noop("\\DeclareLabelname OptionalMatch:* []{}")?;
-  def_macro_noop("\\DeclareNosort{}")?;
-  def_macro_noop("\\DeclareSortExclusion{}{}")?;
-  def_macro_noop("\\DeclareSortInclusion{}{}")?;
-  def_macro_noop("\\DeclareSortingNamekeyTemplate[]{}")?;
   def_macro_noop("\\DeclareUniquenameTemplate[]{}")?;
   DefMacro!("\\DeclareMultiCiteCommand{}[]{}{}", sub[(target, _wrapper, cite, _sep)] {
     if let Some(tok) = target.unlist().into_iter().find(|t| t.get_catcode() == Catcode::CS)
@@ -4947,10 +4944,10 @@ LoadDefinitions!({
   // Defined here, not in the BibTeX pool: under natbib/BibTeX such a field is data no `.bst` prints, and stays
   // `\bib@field@default@default`'s raw `bib-data` as in Perl (a `shorthand={\undefinedmacro TB}` raised
   // `Error:undefined`, pdflatex 0). Guard `06_cluster_bibliography::natbib_shorthand_field_is_raw_data`.
-  DefMacro!(
-    "\\bib@field@default@labelalpha",
-    "\\bib@@field{ltx:bib-data}[role=labelalpha]"
-  );
+  DefMacro!("\\bib@field@default@labelalpha{}", sub[(label)] {
+    let field = TokenizeInternal!(r"\bib@@field{ltx:bib-data}[role=labelalpha]");
+    Ok(strings::applied(field.unlist(), strings::as_characters(label)))
+  });
   DefMacro!(
     "\\bib@field@default@shorthand",
     "\\bib@@field{ltx:bib-data}[role=shorthand]"
@@ -5032,6 +5029,7 @@ LoadDefinitions!({
   // (oxnum.cbx:26); loading the cbx first made the bbx's `\newtoggle`
   // "already defined" (biblatex-oxref ×4). Guard:
   // `perfect_kernel_batch54::biblatex_loads_bbx_before_cbx`.
+  let mut chicago_options = Vec::new();
   let mut bibstyle: Option<String> = None;
   let mut citestyle_name: Option<String> = None;
   if let Some(opts) = lookup_vecdeque("opt@biblatex.sty") {
@@ -5085,6 +5083,7 @@ LoadDefinitions!({
     if citestyle_name.is_none() {
       citestyle_name = Some(style.to_string());
     }
+    chicago_options = crate::biblatex_control::wrapper_options("biblatex-chicago", style);
   }
   // biblatex.def's name formats (the binding stands in for the file): the
   // `author` list falls back to `default`, the `given-family` format
@@ -5106,16 +5105,25 @@ LoadDefinitions!({
   if let Some(s) = &bibstyle {
     blx_load_style_file(s, "bbx");
   }
+  let citestyle_name = citestyle_name.or_else(|| Some("numeric".to_string()));
   if let Some(s) = &citestyle_name {
     blx_load_style_file(s, "cbx");
     AssignValue!("biblatex@nonlabelstyle" => !blx_cite_style_labels(s), Some(Scope::Global));
     AssignValue!("biblatex@supercite@undeclared" => !blx_cite_style_declares(s, "\\supercite"), Some(Scope::Global));
+  }
+  say_file("biblatex", "cfg");
+  for options in chicago_options {
+    say_options(None, &options);
+  }
+  for opt in lookup_vecdeque("opt@biblatex-chicago.sty").iter().flatten() {
+    say_options(None, &opt.to_string());
   }
   // The package options apply AFTER the style's `\ExecuteBibliographyOptions`
   // defaults (biblatex.sty:16439-16446: `\RequireBibliographyStyle`, then
   // `\blx@processoptions`), so `[style=phys,giveninits=false]` spells names out.
   if let Some(opts) = lookup_vecdeque("opt@biblatex.sty") {
     for opt in opts.iter() {
+      say_options(None, &opt.to_string());
       blx_record_giveninits(&opt.to_string());
       blx_record_switch(&opt.to_string());
     }
@@ -5387,7 +5395,7 @@ pub fn load_variant(variant: &str) -> Result<()> {
 fn blx_variant_requested(variant: &str) -> bool { lookup_string("blx@variant") == variant }
 
 /// The source of a style file `name.ext` — a `.bbx`/`.cbx` written by `filecontents` lives in the virtual file store.
-fn blx_style_file_text(name: &str, ext: &'static str) -> Option<String> {
+pub(crate) fn blx_style_file_text(name: &str, ext: &'static str) -> Option<String> {
   let path = find_file(
     name,
     Some(FindFileOptions {
@@ -5429,14 +5437,11 @@ fn blx_cite_style_labels(style: &str) -> bool {
     let Some(text) = blx_style_file_text(&name, "cbx") else {
       return true;
     };
-    if let Some((_, _, parent, _)) = toplevel_calls(&text, &["RequireCitationStyle"])
-      .into_iter()
-      .next()
-    {
-      name = parent.trim().to_string();
+    if let Some(parent) = toplevel_calls(&text, &["RequireCitationStyle"]).first() {
+      name = parent.group(0).trim().to_string();
       continue;
     }
-    let code = tex_code_without_comments(&text);
+    let code = without_comments(&text);
     const CITE: &str = "\\DeclareCiteCommand{\\cite}";
     return code.find(CITE).is_some_and(|at| {
       let rest = &code[at + CITE.len()..];
@@ -5459,15 +5464,15 @@ fn blx_cite_style_declares(style: &str, cs: &str) -> bool {
     let calls = toplevel_calls(&text, &["DeclareCiteCommand", "RequireCitationStyle"]);
     if calls
       .iter()
-      .any(|(name, _, arg, _)| name == "DeclareCiteCommand" && arg.trim() == cs)
+      .any(|call| call.name == "DeclareCiteCommand" && call.group(0).trim() == cs)
     {
       return true;
     }
     match calls
-      .into_iter()
-      .find(|(name, ..)| name == "RequireCitationStyle")
+      .iter()
+      .find(|call| call.name == "RequireCitationStyle")
     {
-      Some((_, _, parent, _)) => name = parent.trim().to_string(),
+      Some(parent) => name = parent.group(0).trim().to_string(),
       None => return false,
     }
   }
@@ -5500,18 +5505,17 @@ fn blx_multicite_delim(style: &str) -> Option<&'static str> {
       "providecommand",
       "RequireCitationStyle",
     ]);
-    if let Some((_, _, _, body)) = calls
-      .iter()
-      .rev()
-      .find(|(cs, _, arg, _)| cs != "RequireCitationStyle" && arg.trim() == "\\multicitedelim")
-    {
-      return blx_delim_punct(body.as_deref().unwrap_or_default());
+    let defines = |call: &&Call| {
+      call.name != "RequireCitationStyle" && call.group(0).trim() == "\\multicitedelim"
+    };
+    if let Some(definition) = calls.iter().rev().find(defines) {
+      return blx_delim_punct(definition.group(1));
     }
     match calls
-      .into_iter()
-      .find(|(cs, ..)| cs == "RequireCitationStyle")
+      .iter()
+      .find(|call| call.name == "RequireCitationStyle")
     {
-      Some((_, _, parent, _)) => name = parent.trim().to_string(),
+      Some(parent) => name = parent.group(0).trim().to_string(),
       None => return Some(";"),
     }
   }
@@ -5529,128 +5533,24 @@ fn blx_read_native_style_options(name: &str) {
   let Some(text) = blx_style_file_text(name, "bbx") else {
     return;
   };
-  for (cs, types, arg, second) in toplevel_calls(&text, &[
+  for call in toplevel_calls(&text, &[
     "ExecuteBibliographyOptions",
     "RequireBibliographyStyle",
     "DefineBibliographyStrings",
   ]) {
-    if cs == "RequireBibliographyStyle" {
-      blx_load_style_file(&arg, "bbx");
-    } else if cs == "DefineBibliographyStrings" {
-      strings::define(arg.trim(), strings::read(&second.unwrap_or_default()));
-    } else if blx_options_untyped(types.as_deref()) {
-      blx_execute_options(&arg);
+    if call.name == "RequireBibliographyStyle" {
+      blx_load_style_file(call.group(0), "bbx");
+    } else if call.name == "DefineBibliographyStrings" {
+      strings::define(call.group(0).trim(), strings::read(call.group(1)));
+    } else if blx_options_untyped(call.options.as_deref()) {
+      blx_execute_options(call.group(0));
     }
   }
 }
 
-/// TeX source without its comments: `%` to the end of the line, not an escaped `\%`.
-fn tex_code_without_comments(text: &str) -> String {
-  text
-    .lines()
-    .map(|line| {
-      let mut end = line.len();
-      let mut chars = line.char_indices();
-      while let Some((i, c)) = chars.next() {
-        match c {
-          '\\' => {
-            chars.next();
-          },
-          '%' => {
-            end = i;
-            break;
-          },
-          _ => {},
-        }
-      }
-      &line[..end]
-    })
-    .collect::<Vec<_>>()
-    .join("\n")
-}
-
-/// The calls of the control sequences `names` at brace depth 0 of the TeX
-/// source `text`, in order: (name, optional `[…]` argument, `{…}` argument,
-/// the `{…}` group after it), a `*` after the name skipped (`\renewcommand*`).
-/// `%` starts a comment; `\{`, `\}` and `\%` are escapes.
-type TopLevelCall = (String, Option<String>, String, Option<String>);
-fn toplevel_calls(text: &str, names: &[&str]) -> Vec<TopLevelCall> {
-  let code = tex_code_without_comments(text);
-  let chars: Vec<char> = code.chars().collect();
-  // The balanced group opening at `chars[at]`, and the index after it.
-  let group = |at: usize| -> (String, usize) {
-    let mut depth = 0usize;
-    let mut i = at;
-    while i < chars.len() {
-      match chars[i] {
-        '\\' => i += 1,
-        '{' => depth += 1,
-        '}' => {
-          depth -= 1;
-          if depth == 0 {
-            return (chars[at + 1..i].iter().collect(), i + 1);
-          }
-        },
-        _ => {},
-      }
-      i += 1;
-    }
-    (chars[at + 1..].iter().collect(), chars.len())
-  };
-  let skip_space = |mut i: usize| {
-    while chars.get(i).is_some_and(|c| c.is_whitespace()) {
-      i += 1;
-    }
-    i
-  };
-  let mut calls = Vec::new();
-  let mut depth = 0usize;
-  let mut i = 0;
-  while i < chars.len() {
-    match chars[i] {
-      '\\' => {
-        let start = i + 1;
-        let mut end = start;
-        while chars
-          .get(end)
-          .is_some_and(|c| c.is_ascii_alphabetic() || *c == '@')
-        {
-          end += 1;
-        }
-        let name: String = chars[start..end].iter().collect();
-        i = end.max(start + 1);
-        if depth > 0 || !names.contains(&name.as_str()) {
-          continue;
-        }
-        let mut at = skip_space(i);
-        if chars.get(at) == Some(&'*') {
-          at = skip_space(at + 1);
-        }
-        let mut types = None;
-        if chars.get(at) == Some(&'[') {
-          let close = chars[at..]
-            .iter()
-            .position(|c| *c == ']')
-            .map_or(chars.len(), |p| at + p);
-          types = Some(chars[at + 1..close.min(chars.len())].iter().collect());
-          at = skip_space(close + 1);
-        }
-        if chars.get(at) == Some(&'{') {
-          let (arg, next) = group(at);
-          let after = skip_space(next);
-          let body = (chars.get(after) == Some(&'{')).then(|| group(after).0);
-          calls.push((name, types, arg, body));
-          i = next;
-        }
-        continue;
-      },
-      '{' => depth += 1,
-      '}' => depth = depth.saturating_sub(1),
-      _ => {},
-    }
-    i += 1;
-  }
-  calls
+/// The calls of the control sequences `names` at the top level of the TeX source `text`, in order.
+fn toplevel_calls(text: &str, names: &[&str]) -> Vec<Call> {
+  calls(&without_comments(text), |name| names.contains(&name))
 }
 
 /// standard.bbx:4-8 allocates the toggles every standard-derived style tests
@@ -5700,7 +5600,7 @@ fn blx_standard_bbx_toggles() {
 /// already models (numeric*, alphabetic*, authoryear*, authortitle*, verbose*,
 /// draft, debug, reading) are SKIPPED — their raw internals would fight the
 /// native cite/bibliography closures for no gain.
-fn blx_load_style_file(name: &str, ext: &str) {
+fn blx_load_style_file(name: &str, ext: &'static str) {
   const NATIVE_STYLES: &[&str] = &[
     "numeric",
     "numeric-comp",
@@ -5753,6 +5653,7 @@ fn blx_load_style_file(name: &str, ext: &str) {
   }
   assign_value(&guard, Stored::from(true), Some(Scope::Global));
   if NATIVE_STYLES.contains(&name) {
+    say_file(name, ext);
     if ext == "bbx" {
       blx_read_native_style_options(name);
       // Every built-in bibliography style but debug.bbx chains standard.bbx
