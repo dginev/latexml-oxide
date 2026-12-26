@@ -11396,13 +11396,16 @@ pub fn begin_bibliography_clean(whatsit: &mut Whatsit) -> Result<()> {
   };
   let title_opt = if hook_title.is_some() {
     hook_title
-  } else if let Some(bt) = bibtitle {
-    Some(Digest!(bt)?)
   } else {
-    match digest_in_group_if(T_CS!("\\refname"))? {
-      Some(v) => Some(v),
-      None => digest_in_group_if(T_CS!("\\bibname"))?,
-    }
+    heading_in_title::reading_a_title(|| {
+      if let Some(bt) = bibtitle {
+        return Ok(Some(Digest!(bt)?));
+      }
+      match digest_in_group_if(T_CS!("\\refname"))? {
+        Some(v) => Ok(Some(v)),
+        None => digest_in_group_if(T_CS!("\\bibname")),
+      }
+    })?
   };
   if let Some(title) = title_opt {
     if let Some(titlefont) = title.get_font()? {
@@ -12580,6 +12583,7 @@ pub(crate) mod copy_appendix;
 mod float_captions;
 pub use float_captions::*;
 mod heading_in_abstract;
+mod heading_in_title;
 mod heading_number;
 mod interrupted_bibliography;
 pub use interrupted_bibliography::bibliography_is_interrupted;

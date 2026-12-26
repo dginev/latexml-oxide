@@ -1,0 +1,18 @@
+% mechanism: an unstarred heading in `\refname` numbers the list, and the next section counts on
+% witness: 1209.4662
+% oracle: pdflatex, 0 `!`: "2 References", "3 After", "See 3."
+% row: errors 0
+% row: count 1 `<bibliography `
+% row: has `<title><tag close=" ">2</tag>References</title>`
+% row: has `<tag role="refnum">3</tag>`
+\documentclass{article}
+\begin{document}
+\section{One}
+Text \cite{a}.
+\renewcommand{\refname}{\vspace*{-1em}\section[Refs]{References}\vspace*{-1em}}
+\begin{thebibliography}{4}
+\bibitem{a} A. One.
+\end{thebibliography}
+\section{After}\label{s}
+See \ref{s}.
+\end{document}
