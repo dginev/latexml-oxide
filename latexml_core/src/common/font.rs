@@ -2190,6 +2190,13 @@ impl Font {
         lines.extend(rows.1);
         continue;
       }
+      // An environment that makes no box: its lines are the list's own, a `\baselineskip` from those above and below.
+      if bx.get_property_bool(JOINS_LIST)
+        && let Some(body) = bx.get_body()?
+      {
+        self.vertical_items(&body.unlist(), baseline, top, lines, maxwidth)?;
+        continue;
+      }
       // Perl: a horizontal sub-List WITH a width is formatted as a paragraph.
       if matches!(bx.data(), DigestedData::List(_))
         && bx
@@ -2768,6 +2775,9 @@ impl LineEnd {
       .map(|end| (end, word[1] != 0.0))
   }
 }
+
+/// The property of an environment whose body is no box: a `\trivlist`'s lines stand in the list around it.
+pub const JOINS_LIST: &str = "joins_list";
 
 /// The mark `\nointerlineskip` leaves on the box above it (or in a box of its own): a list records no `\prevdepth`.
 pub const NO_INTERLINE_SKIP: &str = "no_interline_skip";

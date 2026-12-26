@@ -33,7 +33,7 @@ fn verbatim_sty_tab_is_an_obeyed_space() {
   assert_eq!(
     verbatims(&xml),
     [
-      "<verbatim font=\"typewriter\">a b c\n lead\nx  y\n</verbatim>",
+      "<verbatim font=\"typewriter\">\na b c\n lead\nx  y\n</verbatim>",
       "<verbatim font=\"typewriter\">\na\u{2423}b\u{2423}c\n</verbatim>",
       "<verbatim font=\"typewriter\">p q\n r\n</verbatim>",
       "<verbatim font=\"typewriter\">p\u{2423}q\n\u{2423}r\n</verbatim>",
@@ -60,7 +60,7 @@ fn verbatim_sty_visible_space_stays_in_its_group() {
   assert_eq!(
     verbatims(&xml),
     [
-      "<verbatim font=\"typewriter\">a\u{2423}b\n</verbatim>",
+      "<verbatim font=\"typewriter\">\na\u{2423}b\n</verbatim>",
       "<verbatim font=\"typewriter\">\nc d\n</verbatim>",
       "<verbatim font=\"typewriter\">\ne f\n</verbatim>",
       "<verbatim font=\"typewriter\">\ng\u{2423}h\n</verbatim>",
@@ -159,7 +159,7 @@ fn moreverb_tab_follows_its_catcode() {
   );
   assert_eq!(
     verbatims(&xml),
-    ["<verbatim font=\"typewriter\">mn\n</verbatim>"],
+    ["<verbatim font=\"typewriter\">\nmn\n</verbatim>"],
     "{xml}"
   );
 }
@@ -184,7 +184,7 @@ fn copied_verbatim_star_shows_visible_spaces() {
   );
   assert_eq!(
     verbatims(&xml),
-    ["<verbatim font=\"typewriter\">d e f\n</verbatim>"],
+    ["<verbatim font=\"typewriter\">\nd e f\n</verbatim>"],
     "{xml}"
   );
 }
@@ -206,7 +206,7 @@ fn verbatim_sty_reload_keeps_its_wrappers() {
   assert_eq!(
     verbatims(&xml),
     [
-      "<verbatim font=\"typewriter\">a\u{2423}b\u{2423}c\n</verbatim>",
+      "<verbatim font=\"typewriter\">\na\u{2423}b\u{2423}c\n</verbatim>",
       "<verbatim font=\"typewriter\">\nd e\n</verbatim>",
     ],
     "{xml}"

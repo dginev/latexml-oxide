@@ -6835,7 +6835,7 @@ hello world
   assert_eq!(error_count(&stderr), 0, "{stderr}");
   assert_eq!(warning_count(&stderr), 0, "{stderr}");
   assert!(
-    xml.contains("<verbatim font=\"typewriter\">hello world\n</verbatim>"),
+    xml.contains("<verbatim font=\"typewriter\">\nhello world\n</verbatim>"),
     "{xml}"
   );
   if !check_requirements(&["verbatimbox.sty"]) {

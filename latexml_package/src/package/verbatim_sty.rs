@@ -58,7 +58,10 @@ LoadDefinitions!({
 
   // (a `\trivlist`: the line of an aligning environment ends before and after it, OXIDIZED_DESIGN_DIVERGENCES #1200)
   DefConstructor!("\\lx@verbatim@", "<ltx:verbatim font='#font'>",
-    before_digest => { Let!(T_CS!("\\par"), T_CR!()); },
+    leave_horizontal => true, // verbatim.sty:65 `\trivlist`: the paragraph before it ends
+    before_digest => { Let!("\\if@tempswa", "\\iffalse"); Let!("\\par", "\\lx@verbatim@par"); },
+    // (this binding reads a line's spaces as space tokens, which TeX's obeyed space, `\leavevmode …`, is not)
+    after_digest => { enter_horizontal(); },
     before_construct => sub[document, _whatsit] {
       document.maybe_close_element("ltx:p")?;
       note_aligned_line_end(document, "env")?; }
@@ -70,6 +73,11 @@ LoadDefinitions!({
   // `\aftergroup` tokens dropped — the trivlist a class's `\@verbatim` opens (verbatim.sty:64; oblivoir's
   // memucs-setspace.sty:588-591) stayed open (KNOWN_PERL_ERRORS #460, OXIDIZED_DESIGN #436).
   DefConstructor!("\\lx@end@verbatim@", "</ltx:verbatim>",
+    // verbatim.sty:88 `\endtrivlist`: the paragraph of the last line ends, by the primitive `\par` its lines end in (:81)
+    before_digest => {
+      Let!("\\par", "\\lx@normal@par");
+      leave_horizontal()?;
+    },
     after_construct => sub[document, _whatsit] { note_aligned_line_end(document, "env")?; });
 
   // Note: We need the internal T_CS!("\\foo*") to attach the star to the CS, however,

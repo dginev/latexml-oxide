@@ -156,7 +156,9 @@ after
   assert_eq!(error_count(&stderr), 0, "{stderr}");
   assert!(!xml.contains(r"\relax"), "{xml}");
   assert!(
-    xml.contains("<verbatim font=\"typewriter\">Hello \\textbf{world} 1\nsecond line\n</verbatim>"),
+    xml.contains(
+      "<verbatim font=\"typewriter\">\nHello \\textbf{world} 1\nsecond line\n</verbatim>"
+    ),
     "{xml}"
   );
   assert!(
