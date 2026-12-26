@@ -218,7 +218,7 @@ pub(crate) fn load() -> Result<()> {
   // (2201.11330's `\caption{…}\footnote{… seconds.\\ calls: …}` in {xltabular}) ended the row there, the table lost.
   before_digest => {
     take_note_series()?;
-    set_footnote_current_counter()?;
+    begin_note_text()?;
     neutralize_font();
     Let!("\\\\", "\\@normalcr");
     digest(Tokens!(T_CS!("\\lx@note@line")))?;
@@ -229,7 +229,7 @@ pub(crate) fn load() -> Result<()> {
     let note_type = arg2.map(type_name).unwrap_or_default();
     let number = given_footnote_number(&note_type, args[2].as_ref())?;
     let arg3 = footnote_tag(&note_type, args[2].as_ref(), &number)?;
-    let mut props = make_note_tags(&note_type, arg1, arg3)?;
+    let mut props = note_step::begun_note_tags(&note_type, arg1, arg3)?;
     footnote_pairing(&mut props, &note_type, args[2].as_ref(), &number)?;
     note_counted(&note_type, args[2].as_ref())?;
     drop_unknown_title_mark(&mut props);
@@ -284,7 +284,7 @@ pub(crate) fn load() -> Result<()> {
   sizer      => sub[_whatsit] { Ok(out_of_line_size()) },
   before_digest => {
     take_note_series()?;
-    set_footnote_current_counter()?;
+    begin_note_text()?;
     Let!("\\\\", "\\@normalcr"); // (`\@parboxrestore`, as `\lx@note`'s)
     digest(Tokens!(T_CS!("\\lx@note@line")))?;
     digest(Tokens!(T_CS!("\\lx@note@reset")))?;
@@ -301,7 +301,7 @@ pub(crate) fn load() -> Result<()> {
         note_step::one_mark(|| digest(T_CS!(s!("\\the{note_type}"))))?
       )
     };
-    let mut props = make_note_tags(&note_type, arg1, Some(arg3_ready))?;
+    let mut props = note_step::begun_note_tags(&note_type, arg1, Some(arg3_ready))?;
     footnote_pairing(&mut props, &note_type, arg3, &number)?;
     drop_unknown_title_mark(&mut props);
     props.insert("role", s!("{note_type}text").into());
@@ -321,7 +321,7 @@ pub(crate) fn load() -> Result<()> {
     take_note_series()?;
     neutralize_font();
     begin_mode("inline_internal_vertical")?;
-    set_footnote_current_counter()?;
+    begin_note_text()?;
     Let!("\\\\", "\\@normalcr"); // (`\@parboxrestore`, as `\lx@note`'s)
     digest(Tokens!(T_CS!("\\lx@note@line")))?;
     digest(Tokens!(T_CS!("\\lx@note@reset")))?;
@@ -332,7 +332,7 @@ pub(crate) fn load() -> Result<()> {
     let note_type = arg2.map(type_name).unwrap_or_default();
     let number = given_footnote_number(&note_type, args[2].as_ref())?;
     let arg3 = footnote_tag(&note_type, args[2].as_ref(), &number)?;
-    let mut props = make_note_tags(&note_type, arg1, arg3)?;
+    let mut props = note_step::begun_note_tags(&note_type, arg1, arg3)?;
     footnote_pairing(&mut props, &note_type, args[2].as_ref(), &number)?;
     props.insert("list", digest_text(Tokens!(T_CS!(s!("\\ext@{note_type}"))))?.into());
     props.insert("role", note_type.into());
@@ -348,7 +348,7 @@ pub(crate) fn load() -> Result<()> {
     take_note_series()?;
     neutralize_font();
     begin_mode("inline_internal_vertical")?;
-    set_footnote_current_counter()?;
+    begin_note_text()?;
     Let!("\\\\", "\\@normalcr"); // (`\@parboxrestore`, as `\lx@note`'s)
     digest(Tokens!(T_CS!("\\lx@note@line")))?;
     digest(Tokens!(T_CS!("\\lx@note@reset")))?;
@@ -365,7 +365,7 @@ pub(crate) fn load() -> Result<()> {
         note_step::one_mark(|| digest(T_CS!(s!("\\the{note_type}"))))?
       )
     };
-    let mut props = make_note_tags(&note_type, arg1, Some(arg3_ready))?;
+    let mut props = note_step::begun_note_tags(&note_type, arg1, Some(arg3_ready))?;
     footnote_pairing(&mut props, &note_type, arg3, &number)?;
     props.insert("role", s!("{note_type}text").into());
     Ok(props)

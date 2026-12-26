@@ -15989,7 +15989,7 @@ Document.pm:1098-1127 `floatToLabel`) climbs from the current node's last child 
 `labels`, and `\ref` prints that element's `refnum`; it numbers every eqnarray row without `\nonumber` and gives every
 `{equation}` amsmath's `\nonumber`.
 **Code.** `latexml_core/src/document.rs:7823 float_to_label_for`, `:7836 float_to_label_scoped`, `:7937
-take_raw_refstep_number`, `:7988 note_raw_refstep_object`, `:8006 release_earlier_label_holders`, `:8078
+take_raw_refstep_number`, `document/step_objects.rs adopt_step`, `document.rs:8006 release_earlier_label_holders`, `:8078
 merge_raw_refstep_tags`; `binding/counter/dialect.rs:785 current_raw_refstep`, `:1002 label_follows_an_undone_step`, `:722
 hold_raw_refstep_for_display`, `:754 leave_display_for_parbox`; `latex_constructs/mod.rs:2549 rearrange_eqnarray`, `:2856
 eqnarray_eqncr_numbering` (the rule's one statement), `:2976 eqnarray_next_number_tags`; `sect07.rs:58
@@ -16135,7 +16135,7 @@ prepare_latex_equation_counter`.
   `\refstepcounter{AlgoLine}\gdef\@currentlabel{\theAlgoLine}` (with hyperref `\stepcounter{AlgoLine}` and
   `\algocf@nl@sethref{\theAlgoLine}`), then `\algocf@printnl`, so a label names the line until the next number (`stmt\;
   \label{x}`, `\While{c}{\label{x} …}`). Perl's line carries only the printed number (algorithm2e.sty.ltxml:180-221).
-  `\algocf@printnl@i` records the line as its step's object (`note_raw_refstep_object`, `RAW_REFSTEP_MARK`), global as the
+  `\algocf@printnl@i` records the line as its step's object (`Document::adopt_step`, `RAW_REFSTEP_MARK`), global as the
   `\gdef` (`\lx@refstep@global`, `globalize_raw_refstep`), forgotten in the next algorithm's group (`\@algocf@init` steps
   `algocfline`, algorithm2e.sty:2560-2561; 2010.00626's `alg:F_cycle`, PDF 2); with hyperref `\algocf@nl@sethref` records
   `\lx@refstepcounter@label{AlgoLine}` when the number is `\theAlgoLine`; the line takes the forms

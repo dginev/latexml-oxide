@@ -74,7 +74,7 @@ pub use latexml_core::{
   },
   digested::{Digested, DigestedData},
   document::{
-    Document,
+    Document, StepKind,
     resource::*,
     tag::{TagOptionName, TagOptions},
   },

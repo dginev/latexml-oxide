@@ -1112,7 +1112,7 @@ pub(crate) fn load() -> Result<()> {
     titlepage_class_run(&name.to_string(), opt, arg)
   });
   DefMacro!("\\lx@cover@label", sub[_args] {
-    // (a note's text is set under the counter `\@mpfn` names, `set_footnote_current_counter`)
+    // (a note's text is set under the counter `\@mpfn` names, `begin_note_text`)
     let in_note = do_expand(T_CS!("\\@currentcounter"))? == do_expand(T_CS!("\\@mpfn"))?;
     Ok(Tokens!(T_CS!(if in_note { "\\lx@label" } else { "\\@gobble" })))
   });

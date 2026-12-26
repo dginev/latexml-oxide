@@ -3,7 +3,6 @@
 //! ([`Document::take_raw_refstep_number`]).
 
 use super::*;
-use crate::binding::counter::dialect::raw_refstep_began;
 
 /// On an item's `ltx:tags` whose `\item[…]` holds the step: how many reference forms stand there, the step's. Those the
 /// item adds after them name its label (`\item[\refstepcounter{equation}(\theequation)\label{a}]`, 1104.5472).
@@ -26,12 +25,11 @@ fn numbered(tags: &Node) -> bool {
 /// Whether the step numbers `unit`, a unit with a heading that no label names yet: it was made before the unit began
 /// (`\refstepcounter{supp}\section*{A. Proofs}\label{a}`, 2607.25933, 2102.13606) or right after the heading,
 /// with nothing below it yet (2605.02682). One made further down numbers something in the text.
-fn is_beside_heading(unit: &Node, serial: i64) -> bool {
+fn is_beside_heading(document: &Document, unit: &Node, serial: i64) -> bool {
   if unit.has_attribute("labels") {
     return false;
   }
-  let id = unit.get_attribute_ns("id", XML_NS);
-  if id.is_some_and(|id| raw_refstep_began(&id, serial)) {
+  if document.own_step(unit).is_some_and(|began| serial < began) {
     return true;
   }
   let heading = [pin!("ltx:title"), pin!("ltx:toctitle"), pin!("ltx:tags")];
@@ -69,7 +67,7 @@ impl Document {
       return None;
     }
     if can_contain_qsym(qname, pin!("ltx:title")) {
-      return is_beside_heading(target, serial).then_some(false);
+      return is_beside_heading(self, target, serial).then_some(false);
     }
     Some(!self.is_open_uncaptioned_float(target))
   }
@@ -77,14 +75,14 @@ impl Document {
   /// Whether the step's number is that of `target`, which has `own_tags`: an item or a note whatever it prints, as
   /// `\@currentlabel` is the later step's (2105.02599, math9607226 `\item[…]`), and an unnumbered theorem beside its
   /// heading (1405.4426). One labelled before keeps what that label names (2407.04428: item (ii), then a step's 4.1).
-  fn is_numbered_by_step(target: &Node, own_tags: &Node, serial: i64) -> bool {
+  fn is_numbered_by_step(&self, target: &Node, own_tags: &Node, serial: i64) -> bool {
     let qname = get_node_qname(target);
     if [pin!("ltx:item"), pin!("ltx:inline-item"), pin!("ltx:note")].contains(&qname) {
       return !target.has_attribute("labels");
     }
     can_contain_qsym(qname, pin!("ltx:title"))
       && !numbered(own_tags)
-      && is_beside_heading(target, serial)
+      && is_beside_heading(self, target, serial)
   }
 
   /// The step's reference forms (its `tags`) in the place of those in `own_tags`, where the step numbers `target`.
@@ -94,7 +92,7 @@ impl Document {
     mut own_tags: Node,
     step: &RawRefstep,
   ) -> Result<()> {
-    if !Self::is_numbered_by_step(target, &own_tags, step.serial) {
+    if !self.is_numbered_by_step(target, &own_tags, step.serial) {
       return Ok(());
     }
     for form in reference_forms(&own_tags) {

@@ -3750,6 +3750,9 @@ pub fn label_tags_properties(tags: Vec<Digested>) -> SymHashMap<Stored> {
   props
 }
 
+/// The serial of the counter step in scope at a label, on its whatsit.
+const LABEL_STEP: &str = "label_step";
+
 /// The counter step a label made now follows, on the label's whatsit, for the object it names ([`float_to_labelled`]).
 fn label_step_properties() -> Vec<(&'static str, Stored)> {
   let mut props = Vec::new();
@@ -3757,7 +3760,7 @@ fn label_step_properties() -> Vec<(&'static str, Stored)> {
     props.push(("after_undone_step", Stored::Bool(true)));
   }
   if let Some(step) = refstep_in_scope() {
-    props.push((REFSTEP, Stored::Int(step)));
+    props.push((LABEL_STEP, Stored::Int(step)));
   }
   // (the object `\lx@label` names after a raw step, `current_raw_refstep`; 2506.01072, 2505.20088)
   if let Some(step) = current_raw_refstep() {
@@ -3773,8 +3776,8 @@ fn label_step_properties() -> Vec<(&'static str, Stored)> {
 /// Goes to the object a label with these properties names: the float its caption's step numbered (2411.17966), else the
 /// one `Document::float_to_label_scoped` climbs to. Returns the node it left.
 fn float_to_labelled(document: &mut Document, props: &SymHashMap<Stored>) -> Option<Node> {
-  if let Some(Stored::Int(step)) = props.get(REFSTEP)
-    && let Some(object) = document.refstep_object(*step)
+  if let Some(Stored::Int(step)) = props.get(LABEL_STEP)
+    && let Some(object) = document.step_object(*step, StepKind::Caption)
   {
     let savenode = document.get_node().clone();
     document.set_node(&object);

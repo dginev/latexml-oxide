@@ -10,6 +10,7 @@
 
 use std::{collections::VecDeque, rc::Rc};
 
+pub use super::refstep::*;
 use crate::{
   BoxOps, Digested, DigestedData, RegisterValue,
   binding::{
@@ -592,19 +593,13 @@ pub fn record_refstep_props(counter: &str, props: &HashMap<Stored>) {
 const RAW_REFSTEP_TAGS: &str = "raw_refstep_tags";
 /// The counter of that step.
 const RAW_REFSTEP_COUNTER: &str = "raw_refstep_counter";
-/// Which step it is (a serial, one per raw step), told apart from another step's on the object one numbered
+/// Its serial, by which it is told apart from another step's on the object one numbered
 /// (`Document::take_raw_refstep_number`).
 const RAW_REFSTEP_SERIAL: &str = "raw_refstep_serial";
-/// With `:<id>`, the serial of the step in force when that unnumbered unit or item began ([`raw_refstep_began`]).
-const RAW_REFSTEP_BEGAN: &str = "raw_refstep_began";
 /// The step [`forget_raw_refstep`] forgot (a listing's start), for [`renote_forgotten_raw_refstep`].
 const RAW_REFSTEP_FORGOTTEN: &str = "raw_refstep_forgotten";
 /// The step an amsmath display's labels name ([`hold_raw_refstep_for_display`]): `Some` inside one.
 const RAW_REFSTEP_DISPLAY: &str = "raw_refstep_display";
-
-thread_local! {
-  static RAW_REFSTEP_SERIALS: std::cell::Cell<i64> = const { std::cell::Cell::new(0) };
-}
 
 /// A raw counter step a `\label` names ([`current_raw_refstep`]): the `tags` LaTeXML makes for every step and the
 /// step's serial.
@@ -618,26 +613,18 @@ pub struct RawRefstep {
   pub counter: String,
 }
 
-/// Whether the raw step `serial` was in force when the unnumbered unit or item `id` began: it numbers a `\label` there,
-/// however far down that stands (`Document::take_raw_refstep_number`).
-pub fn raw_refstep_began(id: &str, serial: i64) -> bool {
-  matches!(lookup_value(&s!("{RAW_REFSTEP_BEGAN}:{id}")), Some(Stored::Int(began)) if began == serial)
-}
-
 /// Records the step a raw `\refstepcounter` made on `counter` (its `props` from [`label_stepped_counter`]), whose
 /// number LaTeX's `\label` takes from `\@currentlabel` (latex.ltx:14963-14967), for the labels made after it
 /// ([`current_raw_refstep`]). Local, as LaTeX's `\@currentlabel` is (`\protected@edef`): a box's step stays in
 /// the box. Any other step forgets it ([`label_stepped_counter`]). Witnesses: 2506.01072 (`\newtcbtheorem`),
 /// 2505.20088 (`\newtcolorbox[auto counter]`), 2402.06608 (`[blend into=figures]`), 2609.20563 (`\newtcblisting`).
 pub fn note_raw_refstep(counter: &str, props: &HashMap<Stored>) {
-  if let Some(tags @ Stored::Digested(_)) = props.get("tags") {
-    let serial = RAW_REFSTEP_SERIALS.with(|c| {
-      c.set(c.get() + 1);
-      c.get()
-    });
+  if let (Some(tags @ Stored::Digested(_)), Some(Stored::Int(serial))) =
+    (props.get("tags"), props.get("refstep"))
+  {
     assign_value(RAW_REFSTEP_TAGS, tags.clone(), Some(Scope::Local));
     assign_value(RAW_REFSTEP_COUNTER, counter.to_string(), Some(Scope::Local));
-    assign_value(RAW_REFSTEP_SERIAL, Stored::Int(serial), Some(Scope::Local));
+    assign_value(RAW_REFSTEP_SERIAL, Stored::Int(*serial), Some(Scope::Local));
   }
 }
 
@@ -664,6 +651,7 @@ fn keeping_raw_refstep<T>(step: impl FnOnce() -> Result<T>) -> Result<T> {
 /// (`algline:mainloop`, PDF 8).
 pub fn globalize_raw_refstep() {
   if let Some((tags, counter, serial)) = recorded_raw_refstep() {
+    globalize_event(serial);
     assign_value(
       RAW_REFSTEP_TAGS,
       Stored::Digested(tags),
@@ -1076,45 +1064,6 @@ pub fn strip_counter_type_sentinel(ctype: &str) -> &str {
   ctype
 }
 
-/// The serial of the counter step in scope ([`label_stepped_counter`]; local).
-const CURRENT_REFSTEP_SERIAL: &str = "current_refstep_serial";
-/// The serial of the latest counter step made ([`label_stepped_counter`]; global).
-const LATEST_REFSTEP_SERIAL: &str = "latest_refstep_serial";
-
-/// Whether a `\label` made now follows a counter step a group has since undone: LaTeX's `\label` names
-/// `\@currentlabel` (latex.ltx:14963-14967), which reverts when the group of the step that set it closes, so a label
-/// after `\end{equation}` inside a theorem names the theorem, not the equation (math0107195, "Theorem 5.3"). Such a
-/// label never names the object that closed step numbered, however near it is (`Document::float_to_label_scoped`).
-pub fn label_follows_an_undone_step() -> bool {
-  match (
-    lookup_value(CURRENT_REFSTEP_SERIAL),
-    lookup_value(LATEST_REFSTEP_SERIAL),
-  ) {
-    (Some(Stored::Int(current)), Some(Stored::Int(latest))) => current != latest,
-    (None, Some(Stored::Int(_))) => true,
-    _ => false,
-  }
-}
-
-/// The serial of the counter step in scope, which a `\label` made now names (`\@currentlabel`, latex.ltx:14963): what
-/// tells a step made inside a frontmatter item from one made before it (`\lx@set@frontmatter@label`).
-pub fn refstep_in_scope() -> Option<i64> {
-  match lookup_value(CURRENT_REFSTEP_SERIAL) {
-    Some(Stored::Int(serial)) => Some(serial),
-    _ => None,
-  }
-}
-
-/// The latest counter step stays the one in scope although the group it was made in has closed: a wrapper group of
-/// LaTeXML's own (caption's `\captionof` set in a float, caption_sty.rs `\@captionof@`) around a step LaTeX makes in
-/// the current group (caption.sty:390-391 `\setcaptiontype*` then `\caption`), so a `\label` after it names the step's
-/// object (2402.05535 `\captionof{figure}{…}\fi\label{…}`).
-pub fn keep_latest_refstep_in_scope() {
-  if let Some(latest @ Stored::Int(_)) = lookup_value(LATEST_REFSTEP_SERIAL) {
-    assign_value(CURRENT_REFSTEP_SERIAL, latest, Some(Scope::Local));
-  }
-}
-
 /// Runs `digest_label` with `\the<ctr>` (`the_ctr`) as `\ensuremath{\the<ctr>}`.
 fn with_math_label<R>(
   ctr: &str,
@@ -1150,8 +1099,8 @@ fn with_math_label<R>(
 
 /// The labelling half of `\refstepcounter` (latex.ltx:14956-14967, after its `\stepcounter`):
 /// `\@currentlabel`, `\@currentID`, the tags and the counter's scope, for the counter `ctr` just
-/// stepped for `ctype`. Returns the `tags` and `id` properties. `raw`: a `\refstepcounter` no constructor takes, whose
-/// label only a `\ref` prints.
+/// stepped for `ctype`. Returns the `tags`, `id` and `refstep` (its serial) properties. `raw`: a `\refstepcounter` no
+/// constructor takes, whose label only a `\ref` prints.
 pub fn label_stepped_counter(ctype: &str, ctr: &str, raw: bool) -> Result<HashMap<Stored>> {
   let ctr = ctr.to_string();
   // A step is the current label's now (`note_raw_refstep` records it again for a raw one); global, as this port's
@@ -1268,24 +1217,7 @@ pub fn label_stepped_counter(ctype: &str, ctr: &str, raw: bool) -> Result<HashMa
       }),
     )?;
   }
-  // The step's serial: in scope (local, as LaTeX's `\@currentlabel` is, latex.ltx:14963) and the latest one made
-  // (global). A `\label` whose scope's step is not the latest comes after a step a group has since undone
-  // ([`label_follows_an_undone_step`]).
-  let serial = match lookup_value(LATEST_REFSTEP_SERIAL) {
-    Some(Stored::Int(serial)) => serial + 1,
-    _ => 1,
-  };
-  assign_value(
-    CURRENT_REFSTEP_SERIAL,
-    Stored::Int(serial),
-    Some(Scope::Local),
-  );
-  assign_value(
-    LATEST_REFSTEP_SERIAL,
-    Stored::Int(serial),
-    Some(Scope::Global),
-  );
-
+  let serial = note_refstep();
   let scope = arena::pin(format!("{ctr}:{refnum}"));
   let mut receiver = VecDeque::new();
   receiver.push_front(Stored::String(scope));
@@ -1298,7 +1230,8 @@ pub fn label_stepped_counter(ctype: &str, ctr: &str, raw: bool) -> Result<HashMa
 
   Ok(stored_map!(
     "tags" => Stored::Digested(tags),
-    "id" => Stored::String(arena::pin(id))
+    "id" => Stored::String(arena::pin(id)),
+    "refstep" => Stored::Int(serial)
   ))
 }
 
@@ -1451,7 +1384,7 @@ fn deactivate_counter_scope(ctr: SymStr) {
 
 /// For UN-numbered units.
 /// Like `RefStepCounter`, but only steps the "uncounter",
-/// and returns only the id;  This is useful for unnumbered cases
+/// and returns only the id (and the step's serial, `refstep`);  This is useful for unnumbered cases
 /// of objects that normally get both a refnum and id.
 pub fn ref_step_id(ctype: &str) -> Result<HashMap<Stored>> {
   let ctr = with_mapping("counter_for_type", ctype, |mapping| match mapping {
@@ -1491,11 +1424,7 @@ pub fn ref_step_id(ctype: &str) -> Result<HashMap<Stored>> {
   let the_ctr_id = s!("\\the{ctr}@ID");
   def_macro(T_CS!("\\@currentID"), None, T_CS!(&the_ctr_id), None)?;
   let id = clean_id(&digest_literal(T_CS!(the_ctr_id))?.to_string());
-  if let Some((_, _, serial)) = recorded_raw_refstep() {
-    let began = s!("{RAW_REFSTEP_BEGAN}:{id}");
-    assign_value(&began, Stored::Int(serial), Some(Scope::Global));
-  }
-  Ok(stored_map!("id" => id))
+  Ok(stored_map!("id" => id, "refstep" => Stored::Int(note_event())))
 }
 
 /// Recycle the last ID without incrementing (Perl: RefCurrentID)
