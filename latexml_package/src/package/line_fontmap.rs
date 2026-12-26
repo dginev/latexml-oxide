@@ -154,7 +154,7 @@ mod tests {
   fn every_tfm_populated_slot_is_mapped() {
     for (font, map) in [("line10", &LINE_SLOTS), ("lcircle10", &LCIRCLE_SLOTS)] {
       let Some(slots) = tfm_slots(font) else {
-        eprintln!("SKIP every_tfm_populated_slot_is_mapped: {font}.tfm / tftopl unavailable");
+        latexml_core::util::test_skip::skip_this(&format!("{font}.tfm / tftopl unavailable"));
         continue;
       };
       assert!(!slots.is_empty(), "{font}.tfm parsed to zero slots?");

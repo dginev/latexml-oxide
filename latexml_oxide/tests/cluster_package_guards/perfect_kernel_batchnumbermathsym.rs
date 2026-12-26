@@ -26,9 +26,9 @@ macro_rules! repro {
 fn fatal_count(log: &str) -> usize { log.lines().filter(|l| l.starts_with("Fatal:")).count() }
 
 /// The numbers are the latex dump's: without one, prints the visible SKIP line.
-fn has_dump(test: &str) -> bool {
+fn has_dump() -> bool {
   if !dump_available() {
-    eprintln!("SKIP {test}: no latex dump (the kernel symbols' numbers are the dump's)");
+    latexml::util::test::skip_this("no latex dump (the kernel symbols' numbers are the dump's)");
     return false;
   }
   true
@@ -43,7 +43,7 @@ fn first_text(xml: &str) -> String {
 /// (main 3990bda4699): `N:0∂,0α,0∑,0≤.`, 6 Warnings and 2 Errors `You can't use \partial after \the`.
 #[test]
 fn kernel_symbol_numbers_are_their_mathchardefs() {
-  if !has_dump("kernel_symbol_numbers_are_their_mathchardefs") {
+  if !has_dump() {
     return;
   }
   let (log, xml) = run(repro!("mathsym_number_is_its_mathchardef"));
@@ -58,7 +58,7 @@ fn kernel_symbol_numbers_are_their_mathchardefs() {
 /// space. Red (main): `\partial` defined as itself, Fatal:Stomach:MemoryBudget (1403.2526, 2406.19197 and five more).
 #[test]
 fn mathchar_number_partial_idiom_is_partial() {
-  if !has_dump("mathchar_number_partial_idiom_is_partial") {
+  if !has_dump() {
     return;
   }
   let (log, xml) = run(repro!("mathsym_mathchar_number_idiom"));
@@ -79,13 +79,11 @@ fn mathchar_number_partial_idiom_is_partial() {
 /// raw package's `\DeclareSymbolFont`s replace the kernel's `\sym<font>` families before the `\edef`. Red (main): Fatal.
 #[test]
 fn mathchar_number_partial_idiom_after_mathdesign() {
-  if !has_dump("mathchar_number_partial_idiom_after_mathdesign") {
+  if !has_dump() {
     return;
   }
   if !kpse_has("mathdesign.sty") {
-    eprintln!(
-      "SKIP mathchar_number_partial_idiom_after_mathdesign: no mathdesign.sty in this TeX tree"
-    );
+    latexml::util::test::skip_this("no mathdesign.sty in this TeX tree");
     return;
   }
   let (log, xml) = run(repro!("mathsym_mathchar_number_idiom_mathdesign"));
@@ -101,7 +99,7 @@ fn mathchar_number_partial_idiom_after_mathdesign() {
 /// `\hbox{$\mathchar\sim$}` and `$x\mathchar\frown y$` print ∼ and ⌢. Red (main): a Γ (`\mathchar0`) before each, 2 Warnings.
 #[test]
 fn mathchar_of_a_symbol_is_that_symbol() {
-  if !has_dump("mathchar_of_a_symbol_is_that_symbol") {
+  if !has_dump() {
     return;
   }
   let (log, xml) = run(repro!("mathsym_mathchar_of_symbol_in_hbox"));
@@ -116,7 +114,7 @@ fn mathchar_of_a_symbol_is_that_symbol() {
 /// `{\mathcode`l=\ell $l+1$}` prints ℓ+1, and the group restores l. Red (main): Γ before ℓ, 1 Warning.
 #[test]
 fn mathcode_set_to_a_symbol_prints_it() {
-  if !has_dump("mathcode_set_to_a_symbol_prints_it") {
+  if !has_dump() {
     return;
   }
   let (log, xml) = run(repro!("mathsym_mathcode_to_symbol"));
@@ -130,7 +128,7 @@ fn mathcode_set_to_a_symbol_prints_it() {
 /// `\mathchardef\myphi=\varphi` makes `\myphi` `\varphi`'s φ. Red (main): Γ before φ, 1 Warning.
 #[test]
 fn mathchardef_from_a_symbol_is_that_symbol() {
-  if !has_dump("mathchardef_from_a_symbol_is_that_symbol") {
+  if !has_dump() {
     return;
   }
   let (log, xml) = run(repro!("mathsym_mathchardef_from_symbol"));
@@ -144,7 +142,7 @@ fn mathchardef_from_a_symbol_is_that_symbol() {
 /// A `\let` copy of a symbol, the paper's or the kernel's `\le`, has its number. Red (main): `L:0∂,0≤.`, 2 Warnings.
 #[test]
 fn let_copy_of_a_symbol_has_its_number() {
-  if !has_dump("let_copy_of_a_symbol_has_its_number") {
+  if !has_dump() {
     return;
   }
   let (log, xml) = run(repro!("mathsym_number_follows_let_copy"));
@@ -156,7 +154,7 @@ fn let_copy_of_a_symbol_has_its_number() {
 /// no-regression guard (the brief's (7)): the number is the meaning's, not the name's.
 #[test]
 fn symbol_let_to_relax_has_no_number() {
-  if !has_dump("symbol_let_to_relax_has_no_number") {
+  if !has_dump() {
     return;
   }
   let (log, xml) = run(repro!("mathsym_number_dropped_by_relax"));
@@ -173,7 +171,7 @@ fn symbol_let_to_relax_has_no_number() {
 /// tests by `\ifx`). Red (main): `A:0∼,0α,0=,0∼,0∑.`, 5 Warnings.
 #[test]
 fn declared_kernel_font_symbol_has_its_number() {
-  if !has_dump("declared_kernel_font_symbol_has_its_number") {
+  if !has_dump() {
     return;
   }
   let (log, xml) = run(repro!("mathsym_declaremathsymbol_number"));
@@ -184,7 +182,7 @@ fn declared_kernel_font_symbol_has_its_number() {
 /// A symbol of a font the kernel does not declare (AMSa, family 4) has its number too (latex.ltx:13138).
 #[test]
 fn declared_other_font_symbol_has_its_number() {
-  if !has_dump("declared_other_font_symbol_has_its_number") {
+  if !has_dump() {
     return;
   }
   let (log, xml) = run(repro!("mathsym_declaremathsymbol_other_font_number"));
@@ -199,7 +197,7 @@ fn declared_other_font_symbol_has_its_number() {
 /// binding over the kernel symbols, not a raw one. Red (main): 4 Missing-number Warnings, Fatal:Timeout:Recursion.
 #[test]
 fn amsmath_operators_keep_their_numbers() {
-  if !has_dump("amsmath_operators_keep_their_numbers") {
+  if !has_dump() {
     return;
   }
   let (log, xml) = run(repro!("mathsym_amsmath_operator_number"));

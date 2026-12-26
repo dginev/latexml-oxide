@@ -16,6 +16,8 @@ pub mod private_files;
 /// "radix" may be a misnomer here. Primarily used to generate labels, or uniquifying suffixes to
 /// make ID's
 pub mod radix;
+/// the log of tests skipped on this machine
+pub mod test_skip;
 /// helpers for extracting structured data from replacement (and other) strings
 pub mod text;
 pub mod thread;

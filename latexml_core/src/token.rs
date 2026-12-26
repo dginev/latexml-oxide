@@ -406,13 +406,7 @@ pub const NOEXPAND_SEP: u8 = 1;
 /// active token (the only things `\noexpand` wraps; see `is_dont_expandable`).
 pub fn noexpand_family(shadowed: &Token) -> Token {
   let text = shadowed.with_str(|s| format!("{NOEXPAND_PREFIX}{}{s}", NOEXPAND_SEP as char));
-  Token {
-    text: arena::pin(text),
-    code: Catcode::CS,
-    prov: 0,
-    #[cfg(feature = "token-locators")]
-    loc: 0,
-  }
+  Token::from_sym(arena::pin(text), Catcode::CS)
 }
 
 // Note: given that we are pinning the strings in an arena,
@@ -422,123 +416,51 @@ pub fn noexpand_family(shadowed: &Token) -> Token {
 
 thread_static! {
   /// constant for a BEGIN "{" token
-  pub static TOKEN_BEGIN: Token = Token {
-    text: arena::pin_static("{"),
-    code: Catcode::BEGIN,
-    prov: 0,
-    #[cfg(feature = "token-locators")]
-    loc: 0,
-  };
+  pub static TOKEN_BEGIN: Token = Token::from_sym(arena::pin_static("{"), Catcode::BEGIN);
 }
 thread_static! {
   /// constant for an END "}" token
-  pub static TOKEN_END: Token = Token {
-    text: arena::pin_static("}"),
-    code: Catcode::END,
-    prov: 0,
-    #[cfg(feature = "token-locators")]
-    loc: 0,
-  };
+  pub static TOKEN_END: Token = Token::from_sym(arena::pin_static("}"), Catcode::END);
 }
 thread_static! {
   /// constant for a MATH "$" token
-  pub static TOKEN_MATH: Token = Token {
-    text: arena::pin_static("$"),
-    code: Catcode::MATH,
-    prov: 0,
-    #[cfg(feature = "token-locators")]
-    loc: 0,
-  };
+  pub static TOKEN_MATH: Token = Token::from_sym(arena::pin_static("$"), Catcode::MATH);
 }
 thread_static! {
   /// constant for an ALIGN "&" token
-  pub static TOKEN_ALIGN: Token = Token {
-    text: arena::pin_static("&"),
-    code: Catcode::ALIGN,
-    prov: 0,
-    #[cfg(feature = "token-locators")]
-    loc: 0,
-  };
+  pub static TOKEN_ALIGN: Token = Token::from_sym(arena::pin_static("&"), Catcode::ALIGN);
 }
 thread_static! {
   /// constant for a PARAM "#" token
-  pub static TOKEN_PARAM: Token = Token {
-    text: arena::pin_static("#"),
-    code: Catcode::PARAM,
-    prov: 0,
-    #[cfg(feature = "token-locators")]
-    loc: 0,
-  };
+  pub static TOKEN_PARAM: Token = Token::from_sym(arena::pin_static("#"), Catcode::PARAM);
 }
 thread_static! {
   /// constant for a SUPER "^" token
-  pub static TOKEN_SUPER: Token = Token {
-    text: arena::pin_static("^"),
-    code: Catcode::SUPER,
-    prov: 0,
-    #[cfg(feature = "token-locators")]
-    loc: 0,
-  };
+  pub static TOKEN_SUPER: Token = Token::from_sym(arena::pin_static("^"), Catcode::SUPER);
 }
 thread_static! {
   /// constant for a SUB "_" token
-  pub static TOKEN_SUB: Token = Token {
-    text: arena::pin_static("_"),
-    code: Catcode::SUB,
-    prov: 0,
-    #[cfg(feature = "token-locators")]
-    loc: 0,
-  };
+  pub static TOKEN_SUB: Token = Token::from_sym(arena::pin_static("_"), Catcode::SUB);
 }
 thread_static! {
   /// constant for a SPACE " " token
-  pub static TOKEN_SPACE: Token = Token {
-    text: arena::pin_static(" "),
-    code: Catcode::SPACE,
-    prov: 0,
-    #[cfg(feature = "token-locators")]
-    loc: 0,
-  };
+  pub static TOKEN_SPACE: Token = Token::from_sym(arena::pin_static(" "), Catcode::SPACE);
 }
 thread_static! {
   /// constant for a CR "\n" token
-  pub static TOKEN_CR: Token = Token {
-    text: arena::pin_static("\n"),
-    code: Catcode::SPACE,
-    prov: 0,
-    #[cfg(feature = "token-locators")]
-    loc: 0,
-  };
+  pub static TOKEN_CR: Token = Token::from_sym(arena::pin_static("\n"), Catcode::SPACE);
 }
 thread_static! {
   /// constant for T_CS("\relax")
-  pub static TOKEN_RELAX: Token = Token {
-    text: arena::pin_static("\\relax"),
-    code: Catcode::CS,
-    prov: 0,
-    #[cfg(feature = "token-locators")]
-    loc: 0,
-  };
+  pub static TOKEN_RELAX: Token = Token::from_sym(arena::pin_static("\\relax"), Catcode::CS);
 }
 thread_static! {
   /// constant for T_CS("\expandafter")
-  pub static TOKEN_EXPANDAFTER: Token = Token {
-    text: arena::pin_static("\\expandafter"),
-    code: Catcode::CS,
-    prov: 0,
-    #[cfg(feature = "token-locators")]
-    loc: 0,
-  };
+  pub static TOKEN_EXPANDAFTER: Token = Token::from_sym(arena::pin_static("\\expandafter"), Catcode::CS);
 }
 thread_static! {
   /// constant for T_CS("\endcsname")
-  pub static TOKEN_ENDCSNAME: Token = Token {
-    text: arena::pin_static("\\endcsname"),
-    code: Catcode::CS,
-    prov: 0,
-    #[cfg(feature = "token-locators")]
-    loc: 0,
-  };
+  pub static TOKEN_ENDCSNAME: Token = Token::from_sym(arena::pin_static("\\endcsname"), Catcode::CS);
 }
 
 /// Eagerly initialize this thread's pre-built per-thread token
@@ -623,9 +545,7 @@ macro_rules! T_SUB(() => { *$crate::token::TOKEN_SUB });
 #[macro_export]
 macro_rules! T_SPACE(() => { *$crate::token::TOKEN_SPACE };
 ($text:literal) => {
-  Token { text: $crate::pin!($text), code: Catcode::SPACE,
-      prov: 0, #[cfg(feature = "token-locators")] loc: 0
-    }
+  $crate::token::Token::from_sym($crate::pin!($text), $crate::token::Catcode::SPACE)
 });
 /// macro for a CR "\n" token
 #[macro_export]
@@ -634,57 +554,36 @@ macro_rules! T_CR(() => { *$crate::token::TOKEN_CR });
 #[macro_export]
 macro_rules! T_LETTER {
   ($text:literal) => {
-    Token {
-      text: $crate::pin!($text),
-      code: Catcode::LETTER,
-      prov: 0,
-      #[cfg(feature = "token-locators")]
-      loc: 0,
-    }
+    $crate::token::Token::from_sym($crate::pin!($text), $crate::token::Catcode::LETTER)
   };
   ($text:expr_2021) => {
-    Token {
-      text: $crate::common::arena::pin($text),
-      code: Catcode::LETTER,
-      prov: 0,
-      #[cfg(feature = "token-locators")]
-      loc: 0,
-    }
+    $crate::token::Token::from_sym(
+      $crate::common::arena::pin($text),
+      $crate::token::Catcode::LETTER,
+    )
   };
 }
 /// macro for an OTHER code token
 #[macro_export]
 macro_rules! T_OTHER {
   ($text:literal) => {
-    Token {
-      text: $crate::pin!($text),
-      code: Catcode::OTHER,
-      prov: 0,
-      #[cfg(feature = "token-locators")]
-      loc: 0,
-    }
+    $crate::token::Token::from_sym($crate::pin!($text), $crate::token::Catcode::OTHER)
   };
   ($text:expr_2021) => {
-    Token {
-      text: $crate::common::arena::pin($text),
-      code: Catcode::OTHER,
-      prov: 0,
-      #[cfg(feature = "token-locators")]
-      loc: 0,
-    }
+    $crate::token::Token::from_sym(
+      $crate::common::arena::pin($text),
+      $crate::token::Catcode::OTHER,
+    )
   };
 }
 /// T_OTHER from a single character
 #[macro_export]
 macro_rules! T_OTHER_CHAR {
   ($text:literal) => {
-    Token {
-      text: $crate::common::arena::pin_char($text),
-      code: Catcode::OTHER,
-      prov: 0,
-      #[cfg(feature = "token-locators")]
-      loc: 0,
-    }
+    $crate::token::Token::from_sym(
+      $crate::common::arena::pin_char($text),
+      $crate::token::Catcode::OTHER,
+    )
   };
 }
 /// macro for an ACTIVE char token
@@ -693,48 +592,33 @@ macro_rules! T_ACTIVE {
   ($c:expr_2021) => {{
     let mut tmp = [0u8; 4];
     let s = $c.encode_utf8(&mut tmp);
-    Token {
-      text: $crate::common::arena::pin(s),
-      code: Catcode::ACTIVE,
-      prov: 0,
-      #[cfg(feature = "token-locators")]
-      loc: 0,
-    }
+    $crate::token::Token::from_sym(
+      $crate::common::arena::pin(s),
+      $crate::token::Catcode::ACTIVE,
+    )
   }};
 }
 /// macro for a COMMENT content token
 #[macro_export]
 macro_rules! T_COMMENT {
   ($text:expr_2021) => {
-    Token {
-      text: $crate::common::arena::pin($text),
-      code: Catcode::COMMENT,
-      prov: 0,
-      #[cfg(feature = "token-locators")]
-      loc: 0,
-    }
+    $crate::token::Token::from_sym(
+      $crate::common::arena::pin($text),
+      $crate::token::Catcode::COMMENT,
+    )
   };
 }
 /// macro for a command sequence token
 #[macro_export]
 macro_rules! T_CS {
   ($text:literal) => {
-    $crate::token::Token {
-      text: $crate::pin!($text),
-      code: $crate::token::Catcode::CS,
-      prov: 0,
-      #[cfg(feature = "token-locators")]
-      loc: 0,
-    }
+    $crate::token::Token::from_sym($crate::pin!($text), $crate::token::Catcode::CS)
   };
   ($text:expr_2021) => {
-    $crate::token::Token {
-      text: $crate::common::arena::pin($text),
-      code: $crate::token::Catcode::CS,
-      prov: 0,
-      #[cfg(feature = "token-locators")]
-      loc: 0,
-    }
+    $crate::token::Token::from_sym(
+      $crate::common::arena::pin($text),
+      $crate::token::Catcode::CS,
+    )
   };
 }
 
@@ -746,13 +630,10 @@ macro_rules! T_RELAX(() => { $crate::token::TOKEN_RELAX.clone() });
 #[macro_export]
 macro_rules! T_MARKER {
   ($text:expr_2021) => {
-    Token {
-      text: $crate::common::arena::pin($text),
-      code: Catcode::MARKER,
-      prov: 0,
-      #[cfg(feature = "token-locators")]
-      loc: 0,
-    }
+    $crate::token::Token::from_sym(
+      $crate::common::arena::pin($text),
+      $crate::token::Catcode::MARKER,
+    )
   };
 }
 
@@ -760,13 +641,10 @@ macro_rules! T_MARKER {
 #[macro_export]
 macro_rules! T_ARG {
   ($text:expr_2021) => {
-    Token {
-      text: $crate::common::arena::pin($text.to_string()),
-      code: Catcode::ARG,
-      prov: 0,
-      #[cfg(feature = "token-locators")]
-      loc: 0,
-    }
+    $crate::token::Token::from_sym(
+      $crate::common::arena::pin($text.to_string()),
+      $crate::token::Catcode::ARG,
+    )
   };
 }
 
@@ -775,34 +653,16 @@ macro_rules! T_ARG {
 #[macro_export]
 macro_rules! Token {
   (sym $sym:expr_2021, $cc:expr_2021) => {
-    Token {
-      text: $sym,
-      code: $cc,
-      prov: 0,
-      #[cfg(feature = "token-locators")]
-      loc: 0,
-    }
+    $crate::token::Token::from_sym($sym, $cc)
   };
   ($text:expr_2021) => {
     Token!($text, Catcode::OTHER)
   };
   ($text:literal, $cc:expr_2021) => {
-    Token {
-      text: $crate::pin!($text),
-      code: $cc,
-      prov: 0,
-      #[cfg(feature = "token-locators")]
-      loc: 0,
-    }
+    $crate::token::Token::from_sym($crate::pin!($text), $cc)
   };
   ($text:expr_2021, $cc:expr_2021) => {
-    Token {
-      text: $crate::common::arena::pin($text),
-      code: $cc,
-      prov: 0,
-      #[cfg(feature = "token-locators")]
-      loc: 0,
-    }
+    $crate::token::Token::from_sym($crate::common::arena::pin($text), $cc)
   };
 }
 
@@ -813,13 +673,7 @@ macro_rules! CharToken {
     CharToken!($c, $crate::token::Catcode::OTHER)
   };
   ($c:expr_2021, $cc:expr_2021) => {
-    $crate::token::Token {
-      text: $crate::common::arena::pin_char($c),
-      code: $cc,
-      prov: 0,
-      #[cfg(feature = "token-locators")]
-      loc: 0,
-    }
+    $crate::token::Token::from_sym($crate::common::arena::pin_char($c), $cc)
   };
 }
 
@@ -854,7 +708,7 @@ macro_rules! ExplodeChars(($text:expr_2021) => (
 #[macro_export]
 macro_rules! ExplodeText(
   ($text:expr_2021) => ({
-  use $crate::token::{Catcode,Token};
+  use $crate::token::Token;
   $text.to_string().chars().map(|c|
     if c==' ' { T_SPACE!() }
     else {
@@ -869,7 +723,7 @@ macro_rules! ExplodeText(
 #[macro_export]
 macro_rules! SymExplodeText(
   ($sym:expr_2021) => ({
-  use $crate::token::{Catcode,Token};
+  use $crate::token::Token;
   let chars : Vec<char> = arena::with($sym, |text| text.chars().collect());
   chars.into_iter().map(|c|
     if c==' ' { T_SPACE!() }
@@ -885,15 +739,7 @@ macro_rules! SymExplodeText(
 // static UNTEX_LINELENGTH: usize = 78; // [CONSTANT]
 
 impl Default for Token {
-  fn default() -> Self {
-    Token {
-      text: arena::pin_static("EXPECTED_TOKEN"),
-      code: Catcode::OTHER,
-      prov: 0,
-      #[cfg(feature = "token-locators")]
-      loc: 0,
-    }
-  }
+  fn default() -> Self { Token::from_sym(arena::pin_static("EXPECTED_TOKEN"), Catcode::OTHER) }
 }
 
 ///======================================================================
@@ -1386,13 +1232,7 @@ impl Token {
       };
       Some((rest.to_string(), code))
     })?;
-    Some(Token {
-      text: arena::pin(name),
-      code,
-      prov: 0,
-      #[cfg(feature = "token-locators")]
-      loc: 0,
-    })
+    Some(Token::from_sym(arena::pin(name), code))
   }
 
   /// Return the character code of  character part of the token, or 256 if it is a control
@@ -1500,24 +1340,8 @@ impl Token {
     self
   }
 
-  pub fn as_other(&self) -> Token {
-    Token {
-      text: self.text,
-      code: Catcode::OTHER,
-      prov: 0,
-      #[cfg(feature = "token-locators")]
-      loc: 0,
-    }
-  }
-  pub fn as_cs(&self) -> Token {
-    Token {
-      text: self.text,
-      code: Catcode::CS,
-      prov: 0,
-      #[cfg(feature = "token-locators")]
-      loc: 0,
-    }
-  }
+  pub fn as_other(&self) -> Token { Token::from_sym(self.text, Catcode::OTHER) }
+  pub fn as_cs(&self) -> Token { Token::from_sym(self.text, Catcode::CS) }
 
   pub fn substitute_parameters(self, args: &[&Token]) -> Self {
     if self.code == Catcode::ARG {
@@ -1826,7 +1650,7 @@ mod tests {
     );
     #[cfg(feature = "token-locators")]
     assert_eq!(
-      std::mem::size_of::<Token>(),
+      size_of::<Token>(),
       12,
       "token-locators Token is 8 + a u32 origin handle"
     );
@@ -1895,14 +1719,14 @@ mod tests {
   #[cfg(feature = "token-locators")]
   #[test]
   fn token_origin_capture() {
-    super::clear_token_origins();
+    clear_token_origins();
     // "Hello" — five letters at 1-indexed columns 1..=5 on line 1.
     let toks = crate::mouth::tokenize("Hello");
     let got: Vec<(u32, u32)> = toks
       .unlist_ref()
       .iter()
       .map(|t| {
-        let o = super::get_token_origin(t.loc).expect("token carries an origin handle");
+        let o = get_token_origin(t.loc).expect("token carries an origin handle");
         (o.line, o.col)
       })
       .collect();

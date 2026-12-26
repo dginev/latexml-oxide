@@ -36,7 +36,7 @@ fn clean(tex: &str) -> String {
 #[test]
 fn ams_based_class_setauthors_runs_only_the_document_additions() {
   if !kpse_has("ijmart.cls") {
-    eprintln!("SKIP ijmart_setauthors: ijmart.cls is not in this TeX Live");
+    latexml::util::test::skip_this("ijmart_setauthors: ijmart.cls is not in this TeX Live");
     return;
   }
   let xml = clean(repro!("class-bindings", "ijmart_setauthors_class_own.tex"));

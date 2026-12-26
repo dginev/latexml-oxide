@@ -448,11 +448,11 @@ mod tests {
   /// The process's resident set, where it measures only this test: under nextest (one process per test). Under
   /// `cargo test` the binary's other converting tests run alongside and grow the same resident set, so the bound is
   /// skipped there (visibly); the thread-identity asserts still tell a reused worker from a worker per call.
-  fn rss_kb_if_alone(test: &str) -> Option<u64> {
+  fn rss_kb_if_alone() -> Option<u64> {
     if std::env::var_os("NEXTEST_EXECUTION_MODE").is_some_and(|mode| mode == "process-per-test") {
       latexml_core::watchdog::process_rss_kb()
     } else {
-      eprintln!("SKIP {test}: RSS bound checked only under nextest (one process per test)");
+      crate::util::test::skip_this("RSS bound checked only under nextest (one process per test)");
       None
     }
   }
@@ -643,7 +643,7 @@ mod tests {
       assert!(xml.contains("Hello"), "{xml}");
       threads.insert(thread);
       if call == 9 {
-        rss_after_warm_up = rss_kb_if_alone("sequential_calls_reuse_their_workers");
+        rss_after_warm_up = rss_kb_if_alone();
       }
     }
     assert!(
@@ -830,7 +830,7 @@ mod tests {
       assert!(err.contains("a panicking job"), "{err}");
     };
     (0..5).for_each(|_| panic_once());
-    let before = rss_kb_if_alone("panicking_calls_do_not_grow_the_host");
+    let before = rss_kb_if_alone();
     (5..50).for_each(|_| panic_once());
     if let (Some(before), Some(after)) = (before, latexml_core::watchdog::process_rss_kb()) {
       assert!(

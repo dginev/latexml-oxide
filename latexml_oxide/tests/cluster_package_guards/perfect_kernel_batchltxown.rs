@@ -29,10 +29,12 @@ fn skipped_copies(log: &str) -> Vec<&str> {
 
 /// Is the format's babel the TL 2025 one, whose switch.def is a proxy for babel.def (the loop a 3.9 copy runs into)?
 /// Prints the visible SKIP line when not.
-fn babel_in_the_format(test: &str) -> bool {
+fn babel_in_the_format() -> bool {
   let proxy = kpse_text("switch.def").is_some_and(|text| text.contains("\\input babel.def"));
   if !dump_available() || !proxy {
-    eprintln!("SKIP {test}: no latex dump, or this TeX Live's switch.def is not babel.def's proxy");
+    latexml::util::test::skip_this(
+      "no latex dump, or this TeX Live's switch.def is not babel.def's proxy",
+    );
     return false;
   }
   true
@@ -44,7 +46,7 @@ fn babel_in_the_format(test: &str) -> bool {
 /// tree's babel.sty, which reads no babel.def, one Warning, the copy's marker undefined.
 #[test]
 fn a_shipped_babel_3_9l_is_not_read() {
-  if !babel_in_the_format("a_shipped_babel_3_9l_is_not_read") {
+  if !babel_in_the_format() {
     return;
   }
   let (log, xml) = convert_files_with(
@@ -72,9 +74,7 @@ fn a_shipped_babel_3_9l_is_not_read() {
 #[test]
 fn shipped_expl3_xparse_l3keys2e_are_not_read() {
   if !dump_available() || !kpse_has("expl3.ltx") {
-    eprintln!(
-      "SKIP shipped_expl3_xparse_l3keys2e_are_not_read: no latex dump, or no expl3 in this format"
-    );
+    latexml::util::test::skip_this("no latex dump, or no expl3 in this format");
     return;
   }
   let (log, xml) = convert_files_with(
@@ -104,7 +104,7 @@ fn shipped_expl3_xparse_l3keys2e_are_not_read() {
 /// `format_module_path`; papers that ship TL's own babel.sty beside a fresh build).
 #[test]
 fn a_copy_identical_to_the_trees_is_read_silently() {
-  if !babel_in_the_format("a_copy_identical_to_the_trees_is_read_silently") {
+  if !babel_in_the_format() {
     return;
   }
   let tree = kpse_text("babel.sty").expect("the tree's babel.sty");

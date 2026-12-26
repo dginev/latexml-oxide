@@ -2188,9 +2188,9 @@ mod tests {
     ];
     let Ok(index) = std::env::var(ROW) else {
       let Ok(exe) = std::env::current_exe() else {
-        eprintln!(
-          "SKIP {NAME}: no current_exe (Linux reads it from /proc/self/exe); the rows are not run"
-        );
+        crate::util::test::skip_this(&format!(
+          "{NAME}: no current_exe (Linux reads it from /proc/self/exe); the rows are not run"
+        ));
         return;
       };
       for (index, ((row, ..), _)) in rows.iter().enumerate() {
@@ -2208,7 +2208,7 @@ mod tests {
           out.contains("1 passed"),
           "{row}: the child ran no test: {out}{err}"
         );
-        for skip in err.lines().filter(|line| line.starts_with("SKIP ")) {
+        for skip in err.lines().filter(|line| line.starts_with("Skip: ")) {
           eprintln!("{skip}");
         }
       }
@@ -2238,7 +2238,9 @@ mod tests {
     let main = find_main_tex(d.path(), true).unwrap();
     assert_eq!(main, d.path().join(pick), "{row}");
     let (Some(before), Some(after)) = (before, peak_kib()) else {
-      eprintln!("SKIP {row}: /proc/self/status gives no VmHWM; the peak RSS is not measured");
+      crate::util::test::skip_this(&format!(
+        "{row}: /proc/self/status gives no VmHWM; the peak RSS is not measured"
+      ));
       return;
     };
     let grown = after.saturating_sub(before);

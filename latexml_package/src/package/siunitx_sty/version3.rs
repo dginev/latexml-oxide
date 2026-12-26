@@ -347,12 +347,10 @@ mod tests {
   /// exponent was an Error and lost.
   #[test]
   fn a_name_the_hooks_only_use_is_looked_for() {
-    let Some(text) = tree_text("siunitx.sty") else {
+    let Some(text) = tree_text("siunitx.sty").filter(|text| missing_in(text).is_none()) else {
+      util::test_skip::skip_this("no siunitx.sty from 3.3 on");
       return;
     };
-    if missing_in(&text).is_some() {
-      return; // a release before 3.3
-    }
     let used = "\\__siunitx_number_output_exponent_auxiv:nnn";
     assert_eq!(
       missing_in(&text.replace(used, "\\__siunitx_number_output_exponent_new:nnn")),

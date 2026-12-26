@@ -7180,6 +7180,7 @@ mod token_limit_tests {
   #[test]
   fn token_limit_scales_with_cumulative_source_bytes() {
     if std::env::var_os("LATEXML_TOKEN_LIMIT").is_some() {
+      crate::util::test_skip::skip_this("LATEXML_TOKEN_LIMIT is set");
       return;
     }
     initialize_gullet();

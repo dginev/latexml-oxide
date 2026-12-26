@@ -57,7 +57,7 @@ fn lastbox_halign_is_a_box() {
 #[test]
 fn easytable_easybmat_lastbox_peel() {
   if !kpse_has("easytable.sty") || !kpse_has("easybmat.sty") {
-    eprintln!("SKIP: easytable.sty or easybmat.sty is not in this TeX Live");
+    latexml::util::test::skip_this("easytable.sty or easybmat.sty is not in this TeX Live");
     return;
   }
   let (log, xml) = convert(

@@ -81,9 +81,7 @@ fn enddocument_hook_scan_in_an_open_environment_reports_once() {
 #[test]
 fn ltxgrid_enddocument_patch_keeps_the_tabular() {
   if !kpse_has("ltxgrid.sty") {
-    eprintln!(
-      "SKIP ltxgrid_enddocument_patch_keeps_the_tabular: ltxgrid.sty is not in this TeX Live"
-    );
+    latexml::util::test::skip_this("ltxgrid.sty is not in this TeX Live");
     return;
   }
   let (log, xml) = convert_with(

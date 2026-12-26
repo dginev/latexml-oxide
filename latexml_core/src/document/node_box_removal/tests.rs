@@ -46,6 +46,7 @@ fn members(document: &Document, node: &Node) -> Vec<usize> {
 }
 
 /// The address of the node's list itself: another one means the list was copied.
+#[cfg(not(feature = "token-locators"))]
 fn list_address(document: &Document, node: &Node) -> usize {
   document.node_boxes[&node.to_hashable()].as_ptr() as usize
 }

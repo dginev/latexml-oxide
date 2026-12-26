@@ -9,6 +9,8 @@ use std::{
   process::Command,
 };
 
+use latexml::util::test::texlua_present;
+
 use super::perfect_kernel_batch46::{error_count, warning_count};
 
 macro_rules! repro {
@@ -21,13 +23,6 @@ macro_rules! repro {
       ".tex"
     ))
   };
-}
-
-fn texlua_present() -> bool {
-  Command::new("texlua")
-    .arg("--version")
-    .output()
-    .is_ok_and(|o| o.status.success())
 }
 
 /// Convert `source` (relative to `root`) to `dest` with `root` as the working directory; the ANSI-stripped stderr.

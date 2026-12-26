@@ -14,10 +14,13 @@
 
 use std::path::{Path, PathBuf};
 
-use latexml_core::common::relaxng::{
-  Pattern, Relaxng,
-  simplify::simplify_top,
-  tex::{Options as TexOptions, document_modules},
+use latexml_core::{
+  common::relaxng::{
+    Pattern, Relaxng,
+    simplify::simplify_top,
+    tex::{Options as TexOptions, document_modules},
+  },
+  util::test_skip::skip_this,
 };
 
 fn count_recursive(pat: &Pattern, predicate: &mut dyn FnMut(&Pattern) -> bool) -> usize {
@@ -52,26 +55,9 @@ fn count_kind(patterns: &[Pattern], mut predicate: impl FnMut(&Pattern) -> bool)
     .sum()
 }
 
-fn first_existing(candidates: &[&str]) -> Option<PathBuf> {
-  for c in candidates {
-    let p = Path::new(c);
-    if p.is_file() {
-      return Some(p.to_path_buf());
-    }
-  }
-  None
-}
-
 #[test]
 fn scan_latexml_rng_smokes() {
-  let candidates = [
-    "/home/deyan/git/my-LaTeXML/blib/lib/LaTeXML/resources/RelaxNG/LaTeXML.rng",
-    "/home/deyan/git/my-LaTeXML/lib/LaTeXML/resources/RelaxNG/LaTeXML.rng",
-  ];
-  let Some(rng_path) = first_existing(&candidates) else {
-    eprintln!("[skip] LaTeXML.rng not available on this host");
-    return;
-  };
+  let rng_path = Path::new(env!("CARGO_MANIFEST_DIR")).join("resources/RelaxNG/LaTeXML.rng");
   let dir = rng_path.parent().unwrap();
   let mut rng = Relaxng::new("LaTeXML");
   rng.with_latexml_defaults();
@@ -129,14 +115,7 @@ fn scan_latexml_rng_smokes() {
 
 #[test]
 fn simplify_latexml_rng_populates_state() {
-  let candidates = [
-    "/home/deyan/git/my-LaTeXML/blib/lib/LaTeXML/resources/RelaxNG/LaTeXML.rng",
-    "/home/deyan/git/my-LaTeXML/lib/LaTeXML/resources/RelaxNG/LaTeXML.rng",
-  ];
-  let Some(rng_path) = first_existing(&candidates) else {
-    eprintln!("[skip] LaTeXML.rng not available on this host");
-    return;
-  };
+  let rng_path = Path::new(env!("CARGO_MANIFEST_DIR")).join("resources/RelaxNG/LaTeXML.rng");
   let dir = rng_path.parent().unwrap();
   let mut rng = Relaxng::new("LaTeXML");
   rng.with_latexml_defaults();
@@ -194,14 +173,7 @@ fn simplify_latexml_rng_populates_state() {
 
 #[test]
 fn document_modules_emits_full_pipeline_for_latexml_rng() {
-  let candidates = [
-    "/home/deyan/git/my-LaTeXML/blib/lib/LaTeXML/resources/RelaxNG/LaTeXML.rng",
-    "/home/deyan/git/my-LaTeXML/lib/LaTeXML/resources/RelaxNG/LaTeXML.rng",
-  ];
-  let Some(rng_path) = first_existing(&candidates) else {
-    eprintln!("[skip] LaTeXML.rng not available on this host");
-    return;
-  };
+  let rng_path = Path::new(env!("CARGO_MANIFEST_DIR")).join("resources/RelaxNG/LaTeXML.rng");
   let dir = rng_path.parent().unwrap();
   let mut rng = Relaxng::new("LaTeXML");
   rng.with_latexml_defaults();
@@ -285,9 +257,8 @@ fn document_modules_emits_full_pipeline_for_latexml_rng() {
 /// reaches the emitted TeX (`\elementdef{m:math}` etc.).
 #[test]
 fn document_modules_emits_full_pipeline_for_mathml_core_rng() {
-  let candidates = ["/home/deyan/git/mathml-schema/rng/mathml4-core.rng"];
-  let Some(rng_path) = first_existing(&candidates) else {
-    eprintln!("[skip] mathml4-core.rng not available on this host");
+  let Some(rng_path) = std::env::var_os("LATEXML_MATHML_CORE_RNG").map(PathBuf::from) else {
+    skip_this("LATEXML_MATHML_CORE_RNG names no mathml4-core.rng (github.com/w3c/mathml-schema)");
     return;
   };
   let dir = rng_path.parent().unwrap();

@@ -124,9 +124,9 @@ fn a_shipped_current_longtable_sty_adds_no_paragraph() {
     .unwrap_or_default();
   let copy = std::fs::read_to_string(&path).unwrap_or_default();
   if !copy.contains(r"\if@noskipsec\mbox{}\par\fi") {
-    eprintln!(
-      "SKIP: no longtable.sty with `\\if@noskipsec\\mbox{{}}\\par\\fi` on this tree ({path:?})"
-    );
+    latexml::util::test::skip_this(&format!(
+      "no longtable.sty with `\\if@noskipsec\\mbox{{}}\\par\\fi` on this tree ({path:?})"
+    ));
     return;
   }
   // (the advisor's probe d2: a table after text, and one after a run-in `\paragraph`)
@@ -260,7 +260,9 @@ fn a_longtable_sty_outside_the_papers_search_is_not_its_copy() {
     .map(|out| String::from_utf8_lossy(&out.stdout).trim().to_string())
     .unwrap_or_default();
   if !std::path::Path::new(&found).starts_with(&texmf) {
-    eprintln!("SKIP: kpathsea does not search TEXMFHOME first on this tree ({found:?})");
+    latexml::util::test::skip_this(&format!(
+      "kpathsea does not search TEXMFHOME first on this tree ({found:?})"
+    ));
     return;
   }
   let output = std::process::Command::new(env!("CARGO_BIN_EXE_latexml_oxide"))

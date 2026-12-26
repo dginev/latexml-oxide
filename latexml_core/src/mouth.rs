@@ -1532,8 +1532,7 @@ impl Mouth {
         #[cfg(feature = "token-locators")]
         if let Some(mut token) = Mouth::dispatch_char(self, ch, cc) {
           let (line, col0) = self.last_token_start;
-          token.loc =
-            crate::token::push_token_origin(self.source_sym, line as u32, (col0 + 1) as u32);
+          token.loc = push_token_origin(self.source_sym, line as u32, (col0 + 1) as u32);
           return Some(token);
         } // Else, repeat till we get something or run out.
       }

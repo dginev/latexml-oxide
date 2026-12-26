@@ -2,6 +2,8 @@
 //! ships LuaTeX's libraries without the engine's font memory or typesetter; the `lua_bridge.rs` prelude mirrors
 //! `font` as one font, the current one (its characters answer `\iffontchar\font`), and makes every call that needs
 //! the engine a plain Lua error. OXIDIZED_DESIGN_DIVERGENCES #1081. Self-skip without a host `texlua`.
+use latexml::util::test::texlua_present;
+
 use super::perfect_kernel_batch46::{convert_with, error_count, warning_count};
 
 const LUATEX: Option<&str> = Some("[rawstyles,rawclasses,luatex]latexml.sty");
@@ -14,13 +16,6 @@ macro_rules! repro {
       ".tex"
     ))
   };
-}
-
-fn texlua_present() -> bool {
-  std::process::Command::new("texlua")
-    .arg("--version")
-    .output()
-    .is_ok_and(|o| o.status.success())
 }
 
 /// hologo's `\HOLOGO@IfCharExists` (hologo.sty:1298, its luatex branch `font.fonts[font.current()].characters[..]`)

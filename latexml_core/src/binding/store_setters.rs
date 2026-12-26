@@ -14,7 +14,7 @@ use std::{cell::Cell, rc::Rc};
 use crate::{
   common::{arena, error::Result, store::Stored},
   state::{Scope, assign_value, lookup_definition, lookup_definition_stored, lookup_value},
-  token::{Catcode, Token},
+  token::Catcode,
 };
 
 /// Setter name (no backslash) → the frontmatter API body for its kind, with

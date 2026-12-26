@@ -1068,7 +1068,7 @@ fn an_unwritable_place_is_a_warning() {
   let before = std::fs::read(&file).unwrap();
   mode(&file, 0o444);
   if std::fs::OpenOptions::new().write(true).open(&file).is_ok() {
-    eprintln!("SKIP: a read-only file is writable here (root)");
+    latexml_core::util::test_skip::skip_this("a read-only file is writable here (root)");
     return;
   }
   assert_eq!(run(&file), (1, false, 1));

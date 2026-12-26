@@ -1,9 +1,7 @@
 //! Guards for the second bindings batch of 2026-11-13 (issues #787, #773): one table-driven test per issue, each repro
 //! converted once in-process and checked whole, with exact Error/Warning counts.
 
-use latexml::util::test::{
-  assert_all_elements, convert_with, error_count, kpse_has, warning_count,
-};
+use latexml::util::test::{assert_all_elements, convert_with, error_count, warning_count};
 
 macro_rules! repro {
   ($dir:literal, $path:literal) => {
@@ -27,16 +25,13 @@ macro_rules! repro {
 /// Each row: its repro's Error count (Warnings 0) and every `<caption>` whole.
 #[test]
 fn caption_justification_and_skip() {
-  if ![
+  if !latexml::util::test::check_requirements(&[
     "caption.sty",
     "longtable.sty",
     "ragged2e.sty",
     "subcaption.sty",
     "listings.sty",
-  ]
-  .iter()
-  .all(|f| kpse_has(f))
-  {
+  ]) {
     return;
   }
   let rows: [(&str, usize, &[&str]); 9] = [

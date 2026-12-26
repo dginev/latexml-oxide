@@ -4,8 +4,6 @@
 //! Self-skips without a host `texlua` (CI trimmed-TL trap: a green run on
 //! such a host does not prove the bridge ran).
 
-use std::process::Command;
-
 const TEX: &str = "\\documentclass{article}\n\
     \\usepackage{luacode}\n\
     \\begin{document}\n\
@@ -20,12 +18,8 @@ const TEX: &str = "\\documentclass{article}\n\
 
 #[test]
 fn luacode_executes_via_texlua() {
-  if !Command::new("texlua")
-    .arg("--version")
-    .output()
-    .is_ok_and(|o| o.status.success())
-  {
-    return; // no texlua on this host
+  if !latexml::util::test::texlua_present() {
+    return;
   }
   let (stderr, xml) = super::convert(TEX, false);
   assert!(

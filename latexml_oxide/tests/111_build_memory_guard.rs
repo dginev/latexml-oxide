@@ -114,13 +114,8 @@ fn over_budget_build_degrades_gracefully_instead_of_being_killed() {
   // far is kept. Pre-fix the process was SIGKILLed and the file was 0 bytes —
   // reported against rc4 on a 131 MB source, after a 7-hour run.
   let Some((stderr, xml)) = build_cut else {
-    // Every ceiling was crossed during digestion instead. The invariants above
-    // still ran, so this is not a silent pass, but the salvage path went
-    // unexercised — worth knowing rather than pretending otherwise.
-    eprintln!(
-      "note: no ceiling in the swept range cut during Build on this profile; \
-       graceful-failure invariants were still checked"
-    );
+    // Every ceiling was crossed during digestion instead: the invariants above still ran, the salvage did not.
+    latexml::util::test::skip_this("in part: no ceiling in the swept range cut during Build");
     return;
   };
   assert!(

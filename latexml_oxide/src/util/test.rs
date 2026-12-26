@@ -4,6 +4,7 @@ use std::{
 };
 
 use glob::glob;
+pub use latexml_core::util::test_skip::{current_test_name, skip, skip_log_path, skip_this};
 use latexml_core::{Core, CoreOptions, common::BindingDispatcher, document::Document, s};
 
 use crate::core_interface::DigestionAPI;
@@ -11,8 +12,8 @@ use crate::core_interface::DigestionAPI;
 mod requirements;
 pub use requirements::{
   GoldenVariant, JING, RequirementTable, Requirements, VENDORED_FIXTURES_VAR,
-  check_all_requirements, check_requirements, check_table, current_test_name, doc_fixtures,
-  file_available, fixtures, loads, skip, skip_log_path, texlive_version, vendored_fixtures,
+  check_all_requirements, check_requirements, check_table, doc_fixtures, file_available, fixtures,
+  loads, texlive_version, texlua_present, vendored_fixtures,
 };
 
 // Process-once cached env vars (see WISDOM #56 — getenv hot-path race).

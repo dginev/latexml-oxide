@@ -431,9 +431,7 @@ fn cluster_discarded_phantom_forgets_its_ids() {
       r#"<XMTok meaning="0" role="NUMBER" xml:id="p1.m1.3">0</XMTok>"#,
     );
   } else {
-    eprintln!(
-      "SKIP cluster_discarded_phantom_forgets_its_ids (physics half): physics.sty is absent"
-    );
+    latexml::util::test::skip_this("the physics half: physics.sty is absent");
   }
   let (log, xml) = convert_with(
     include_str!(

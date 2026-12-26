@@ -120,7 +120,9 @@ fn bindings_define_names_documents_extend() {
     let xml = clean(repro!("package-bindings", "amsrefs_loads_ifoption.tex"));
     assert_element(&xml, "p", &[], r#"<p xml:id="p1.1">Initials off.</p>"#);
   } else {
-    eprintln!("SKIP amsrefs_loads_ifoption: amsrefs.sty or ifoption.sty is not in this TeX Live");
+    latexml::util::test::skip_this(
+      "amsrefs_loads_ifoption: amsrefs.sty or ifoption.sty is not in this TeX Live",
+    );
   }
 }
 

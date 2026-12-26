@@ -46,10 +46,10 @@ pub fn child_span(d: &Digested) -> Option<Locator> {
   #[cfg(feature = "token-locators")]
   {
     let reverted = d.revert().ok()?;
-    let origins: Vec<crate::token::TokenStart> = reverted
+    let origins: Vec<TokenStart> = reverted
       .unlist_ref()
       .iter()
-      .filter_map(|t| crate::token::get_token_origin(t.loc))
+      .filter_map(|t| get_token_origin(t.loc))
       .collect();
     // Prefer genuine (read-from-source) origins: a macro's structural body
     // literals carry an *inherited* origin (its call site) and must not widen
@@ -57,7 +57,7 @@ pub fn child_span(d: &Digested) -> Option<Locator> {
     // origins only when nothing genuine was recovered — that is the
     // origin-less expansion case (`\today`), where the invocation point is the
     // only source position there is. See docs/performance/SOURCE_PROVENANCE.md §3.1.3.
-    let span = |it: &mut dyn Iterator<Item = &crate::token::TokenStart>| {
+    let span = |it: &mut dyn Iterator<Item = &TokenStart>| {
       it.map(|o| {
         crate::common::arena::with(o.source, |s| Locator::new(s, o.line, o.col, o.line, o.col))
       })
@@ -584,19 +584,18 @@ impl Constructor {
       // Derive the span from the digested body and union it with any positional-
       // arg span, so the wrapper (e.g. `ltx:Math`) spans its content. §3.1.3.
       #[cfg(feature = "token-locators")]
-      if crate::state::source_map_enabled() {
-        if let Some(body_span) = post
+      if source_map_enabled()
+        && let Some(body_span) = post
           .iter()
           .filter_map(child_span)
           .reduce(|a, b| Locator::new_range(a, b).unwrap_or(a))
-        {
-          whatsit.locator = Some(match whatsit.locator {
-            Some(prev) if prev.from_line != 0 => {
-              Locator::new_range(prev, body_span).unwrap_or(body_span)
-            },
-            _ => body_span,
-          });
-        }
+      {
+        whatsit.locator = Some(match whatsit.locator {
+          Some(prev) if prev.from_line != 0 => {
+            Locator::new_range(prev, body_span).unwrap_or(body_span)
+          },
+          _ => body_span,
+        });
       }
       whatsit.set_body(std::mem::take(&mut post));
       if let Some(Stored::Digested(body)) = whatsit.properties.get_mut("body") {

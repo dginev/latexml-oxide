@@ -182,7 +182,7 @@ Again<note mark="2" role="footnote" xml:id="footnote2"><tags>
 fn footnote_series_rows() {
   for (name, package, tex, (errors, warnings), paragraph) in ROWS {
     if !kpse_has(package) {
-      eprintln!("SKIP {name}: {package} is not in this TeX Live");
+      latexml::util::test::skip_this(&format!("{name}: {package} is not in this TeX Live"));
       continue;
     }
     let (log, xml) = convert_files_with(tex, &[], Some("ar5iv.sty"));

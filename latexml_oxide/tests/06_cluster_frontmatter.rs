@@ -1568,9 +1568,7 @@ fn frontmatter_ragslab_marks_link_affiliations() {
     .iter()
     .find(|file| !latexml::util::test::kpse_has(file))
   {
-    eprintln!(
-      "SKIP frontmatter_ragslab_marks_link_affiliations: {missing} is not in this TeX Live"
-    );
+    latexml::util::test::skip_this(&format!("{missing} is not in this TeX Live"));
     return;
   }
   // (the paper's ragslab.sty, a whole third-party file less its comments, is local only)

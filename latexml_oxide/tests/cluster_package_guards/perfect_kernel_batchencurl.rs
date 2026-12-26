@@ -25,9 +25,7 @@ fn errors_with(log: &str, needle: &str) -> usize {
 #[test]
 fn href_german_shorthand_in_a_footnote_is_its_character() {
   if !kpse_has("ngermanb.ldf") {
-    eprintln!(
-      "SKIP href_german_shorthand_in_a_footnote_is_its_character: ngermanb.ldf (babel-german) is absent"
-    );
+    latexml::util::test::skip_this("ngermanb.ldf (babel-german) is absent");
     return;
   }
   let (log, xml) = convert_with(
@@ -52,7 +50,7 @@ fn href_german_shorthand_in_a_footnote_is_its_character() {
 #[test]
 fn url_readers_set_babel_safe_actives() {
   if !kpse_has("spanish.ldf") {
-    eprintln!("SKIP url_readers_set_babel_safe_actives: spanish.ldf (babel-spanish) is absent");
+    latexml::util::test::skip_this("spanish.ldf (babel-spanish) is absent");
     return;
   }
   let (log, xml) = convert_with(

@@ -73,7 +73,7 @@ system's), then
 `LATEXML_BROWSER_TESTS=1 LATEXML_FIREFOX=<its executable> cargo nextest run -p latexml -E 'test(/^browser_render/)'`.
 
 With [EPUBCheck](https://www.w3.org/publishing/epubcheck/) installed (`apt install epubcheck`), the EPUB tests
-also validate the `.epub` they write; without it they print `SKIP epubcheck …`, and
+also validate the `.epub` they write; without it they print `Skip: …`, and
 `LATEXML_EPUBCHECK_TESTS=1` turns that skip into a failure.
 
 ## Toolchains: stable and nightly

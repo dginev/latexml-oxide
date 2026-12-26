@@ -4026,9 +4026,11 @@ fn iffontchar_bounds_unicodefonttable_to_font_coverage() {
   // Debian-split host lmsans10 lives in /usr/share/texmf, which kpsewhich sees
   // but font_index (TEXMFDIST+TEXMFLOCAL) does not — so `\iffontchar` coverage
   // is empty and the row bound this test asserts does not apply.
-  if latexml_core::common::font::coverage::font_file_path("lmsans10-regular.otf").is_none()
-    || !check_requirements(&["unicodefonttable.sty"])
-  {
+  if latexml_core::common::font::coverage::font_file_path("lmsans10-regular.otf").is_none() {
+    latexml::util::test::skip_this("no lmsans10-regular.otf in the engine's font index");
+    return;
+  }
+  if !check_requirements(&["unicodefonttable.sty"]) {
     return;
   }
   let tex = "\\documentclass{article}\n\\usepackage{fontspec}\n\\setmainfont{Latin Modern Sans}\n\\usepackage{unicodefonttable}\n\\begin{document}\n\\displayfonttable[range-start=0000,range-end=00FF]{Latin Modern Sans}\n\\end{document}\n";

@@ -776,7 +776,7 @@ mod tests {
     drop(store);
     std::fs::set_permissions(&file, std::fs::Permissions::from_mode(0o444)).unwrap();
     if std::fs::OpenOptions::new().write(true).open(&file).is_ok() {
-      eprintln!("SKIP: a read-only file is writable here (root)");
+      latexml_core::util::test_skip::skip_this("a read-only file is writable here (root)");
       return;
     }
     let mut store = SqliteStore::open(Some(&file), SCHEMA, 1);

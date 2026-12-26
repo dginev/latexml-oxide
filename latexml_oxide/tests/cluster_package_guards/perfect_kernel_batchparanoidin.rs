@@ -723,11 +723,7 @@ fn batchparanoidin_lua_reads_stay_in_the_roots() {
   if skip_without_mwe(&["example-image-a.pdf"]) {
     return;
   }
-  if Command::new("texlua")
-    .arg("--version")
-    .output()
-    .map_or(true, |o| !o.status.success())
-  {
+  if !latexml::util::test::texlua_present() {
     return;
   }
   let root = tempfile::tempdir().unwrap();

@@ -4666,7 +4666,7 @@ endobj
         .map(|o| String::from_utf8_lossy(&o.stdout).into_owned())
     };
     if magick(&["-version"]).is_none() {
-      eprintln!("SKIP trim_and_viewport_crop_the_raster_into_its_own_file: no `{convert}`");
+      latexml_core::util::test_skip::skip_this(&format!("no `{convert}`"));
       return;
     }
     let tmp = TempDir::new("graphics_trim_crop");
@@ -4804,7 +4804,7 @@ endobj
     };
     for (program, probe) in [(convert, "-version"), (gs_program(), "--version")] {
       if run(program, &[probe]).is_none() {
-        eprintln!("SKIP a_vector_render_is_cropped_at_its_density: no `{program}`");
+        latexml_core::util::test_skip::skip_this(&format!("no `{program}`"));
         return;
       }
     }
@@ -4893,8 +4893,9 @@ endobj
       ),
     ];
     // A PDF is rasterized by mutool or pdftocairo; without either, only the ImageMagick/Ghostscript fallback is
-    // left, which the PDF rows do not exercise (on Windows CI it left them unconverted). Those rows then SKIP visibly,
-    // and fail where `LATEXML_SVG_TESTS` says the converters are installed (Linux CI); the EPS and PNG rows still run.
+    // left, which the PDF rows do not exercise (on Windows CI it left them unconverted). Those rows are then skipped
+    // visibly, and fail where `LATEXML_SVG_TESTS` says the converters are installed (Linux CI); the EPS and PNG rows
+    // still run.
     let pdf_rasterizer = ["mutool", "pdftocairo"].iter().any(|tool| {
       std::process::Command::new(tool)
         .arg("--version")
@@ -4906,8 +4907,8 @@ endobj
         std::env::var_os("LATEXML_SVG_TESTS").is_none(),
         "LATEXML_SVG_TESTS is set but neither mutool nor pdftocairo is on PATH"
       );
-      eprintln!(
-        "SKIP a_vector_render_is_cropped_at_its_density, PDF rows: neither mutool nor pdftocairo on PATH"
+      latexml_core::util::test_skip::skip_this(
+        "the PDF rows: neither mutool nor pdftocairo on PATH",
       );
     }
     let rows: Vec<_> = rows
@@ -6233,7 +6234,7 @@ endobj
         std::env::var_os("LATEXML_SVG_TESTS").is_none(),
         "LATEXML_SVG_TESTS is set but {tool} is not on PATH ({test})"
       );
-      eprintln!("SKIP {test} with {tool}: not on PATH");
+      latexml_core::util::test_skip::skip_this(&format!("{tool}: not on PATH"));
     }
     found
   }
@@ -6470,10 +6471,10 @@ endobj
       );
       assert_eq!(after.error, before.error, "{out}");
     } else {
-      eprintln!(
-        "SKIP small_raster_pdf's PNG output check: {} not on PATH (the SVG drop is still checked)",
+      latexml_core::util::test_skip::skip_this(&format!(
+        "the PNG output check: {} not on PATH (the SVG drop is still checked)",
         gs_program()
-      );
+      ));
     }
   }
 
@@ -6626,6 +6627,15 @@ endobj
     );
     let svg = std::fs::read_to_string(dir.join("cmyk_jpeg_pdftex.svg")).unwrap();
     assert!(!svg_has_cmyk_jpeg(&svg) && svg.contains("data:image/png;base64,"));
+    // The refusal below is of a CMYK JPEG in mutool's own render; mutool 1.25 writes the image as a PNG.
+    if !svg_has_cmyk_jpeg(&render(
+      "cmyk_jpeg_adobe",
+      Graphics::convert_image_svg_mutool,
+      "mutool",
+    )) {
+      latexml_core::util::test_skip::skip_this("in part: this mutool keeps no CMYK JPEG");
+      return;
+    }
     // A pdftocairo that fails, first on PATH.
     use std::os::unix::fs::PermissionsExt;
     let bin = tmp.join("bin");
@@ -6652,10 +6662,10 @@ endobj
     if raster {
       assert!(out.contains(r#" imagesrc="cmyk_jpeg_adobe.png" "#), "{out}");
     } else {
-      eprintln!(
-        "SKIP cmyk_jpeg_pdf's PNG output check: {} not on PATH",
+      latexml_core::util::test_skip::skip_this(&format!(
+        "the PNG output check: {} not on PATH",
         gs_program()
-      );
+      ));
     }
   }
 

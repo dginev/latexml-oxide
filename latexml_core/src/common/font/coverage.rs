@@ -521,6 +521,7 @@ mod tests {
   #[test]
   fn tfm_coverage_of_cmr10_is_the_128_slot_ot1_font() {
     let Some(path) = font_file_path("cmr10.tfm") else {
+      crate::util::test_skip::skip_this("no cmr10.tfm");
       return;
     }; // no TeX Live: self-skip
     let cov = coverage_for_file(&path).expect("cmr10.tfm parses");
@@ -532,6 +533,7 @@ mod tests {
   #[test]
   fn opentype_cmap_bounds_coverage_to_real_glyphs() {
     let Some(path) = resolve_fontspec_file("Latin Modern Sans") else {
+      crate::util::test_skip::skip_this("no Latin Modern Sans");
       return;
     };
     let cov = coverage_for_file(&path).expect("otf parses");
@@ -548,6 +550,7 @@ mod tests {
   #[test]
   fn name_table_reader_matches_whole_file_parse() {
     let Some(path) = font_file_path("lmsans10-regular.otf") else {
+      crate::util::test_skip::skip_this("no lmsans10-regular.otf");
       return;
     };
     let whole = std::fs::read(&path)
@@ -570,6 +573,7 @@ mod tests {
     if font_file_path("NewCMMath-Regular.otf").is_none()
       || font_file_path("texgyrepagella-regular.otf").is_none()
     {
+      crate::util::test_skip::skip_this("no NewCMMath or TeX Gyre Pagella");
       return;
     }
     let direct = resolve_fontspec_file("NewCMMath-Regular.otf");

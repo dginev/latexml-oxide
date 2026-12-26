@@ -59,7 +59,9 @@ pub(crate) const LNI_REQUIRES: &[&str] = &[
 pub(crate) fn lni_installed() -> bool {
   match LNI_REQUIRES.iter().find(|file| !kpse_has(file)) {
     Some(missing) => {
-      eprintln!("SKIP: {missing} (lni.cls or a package it requires) is not in this TeX Live");
+      latexml::util::test::skip_this(&format!(
+        "{missing} (lni.cls or a package it requires) is not in this TeX Live"
+      ));
       false
     },
     None => true,
@@ -80,7 +82,7 @@ fn lni_on_authblk() -> bool {
       .and_then(|out| std::fs::read_to_string(String::from_utf8_lossy(&out.stdout).trim()).ok())
       .is_some_and(|cls| cls.contains("\\RequirePackage{authblk}"));
   if !found {
-    eprintln!("SKIP: TeX Live's lni.cls is not v2.0's (built on authblk)");
+    latexml::util::test::skip_this("TeX Live's lni.cls is not v2.0's (built on authblk)");
   }
   found
 }

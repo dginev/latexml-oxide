@@ -5,7 +5,6 @@
 // grown, but this will be a start
 #[macro_use]
 extern crate latexml_core;
-use latexml_core::token::{Catcode, Token};
 
 #[test]
 fn unit_examples() {

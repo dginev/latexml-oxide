@@ -2,9 +2,12 @@
 //! `tex_tests!` fixture harness and the guard tests. A test whose requirement the host TeX tree does not meet is
 //! skipped VISIBLY: Perl's `Skip:` message on stderr and one `<test>\t<reason>` line in the skip log.
 
-use std::{io::Write, path::PathBuf};
+use std::path::PathBuf;
 
-use latexml_core::util::pathname;
+use latexml_core::util::{
+  pathname,
+  test_skip::{current_test_name, skip},
+};
 
 /// What a test needs from the host: Perl's `requires` value, in any of its three forms (a file, a list of files,
 /// or `{packages => …, texlive_min => N, env => VAR}`), plus programs on `PATH` (a Rust addition: `jing`).
@@ -154,6 +157,18 @@ pub fn check_all_requirements(sets: &[&[&str]]) -> bool {
   check_requirements(&files)
 }
 
+/// Whether `texlua` runs here (a distribution's stub may stand on PATH and fail); records the skip where it does not.
+pub fn texlua_present() -> bool {
+  let runs = std::process::Command::new("texlua")
+    .arg("--version")
+    .output()
+    .is_ok_and(|o| o.status.success());
+  if !runs {
+    super::skip_this("no texlua that runs");
+  }
+  runs
+}
+
 /// The jing program the schema guards validate with ([`super::rng_error_count`]).
 pub const JING: Requirements<'static> = Requirements::packages(&[]).programs(&["jing"]);
 
@@ -285,55 +300,6 @@ pub fn texlive_version() -> u32 {
     .unwrap_or(0)
 }
 
-/// Record a skipped test: Perl's `diag("Skip: …")` on stderr and one line in [`skip_log_path`]. The only writer of
-/// the skip log.
-pub fn skip(test: &str, reason: &str) {
-  eprintln!("Skip: {reason}");
-  let line = format!("{test}\t{reason}\n");
-  let path = skip_log_path();
-  // One `write_all` of one line on an O_APPEND file: nextest's concurrent test processes do not interleave.
-  let written = std::fs::OpenOptions::new()
-    .create(true)
-    .append(true)
-    .open(&path)
-    .and_then(|mut log| log.write_all(line.as_bytes()));
-  if let Err(err) = written {
-    eprintln!("Skip log {}: {err}", path.display());
-  }
-}
-
-/// `LATEXML_TEST_SKIP_LOG`, else `test-skips.log` in the cargo target directory of the running test binary
-/// (`<target>/<profile>/deps/<binary>`), else in the temporary directory.
-pub fn skip_log_path() -> PathBuf {
-  #[cfg(test)]
-  if let Some(path) = tests::LOG_OVERRIDE.with(|cell| cell.borrow().clone()) {
-    return path;
-  }
-  if let Some(path) = std::env::var_os("LATEXML_TEST_SKIP_LOG") {
-    return PathBuf::from(path);
-  }
-  std::env::current_exe()
-    .ok()
-    .and_then(|exe| {
-      let deps = exe.parent()?;
-      (deps.file_name()? == "deps").then(|| {
-        deps
-          .parent()?
-          .parent()
-          .map(|target| target.join("test-skips.log"))
-      })?
-    })
-    .unwrap_or_else(|| std::env::temp_dir().join("latexml-test-skips.log"))
-}
-
-/// The running `#[test]`'s path (`module::test`): libtest names each test's thread after it.
-pub fn current_test_name() -> String {
-  std::thread::current()
-    .name()
-    .unwrap_or("<unnamed test>")
-    .to_string()
-}
-
 /// The fixture harness's table: Perl's `requires => {name => …, '*' => …}`, a test's own key and `'*'` (every
 /// test of the directory).
 pub type RequirementTable = [(&'static str, Requirements<'static>)];
@@ -431,7 +397,7 @@ pub fn check_table(dirpath: &str, name: &str, table: Option<&RequirementTable>) 
 
 #[cfg(test)]
 mod tests {
-  use std::cell::RefCell;
+  use latexml_core::util::test_skip::with_skip_log;
 
   use super::*;
 
@@ -440,19 +406,10 @@ mod tests {
     let path =
       std::env::temp_dir().join(format!("latexml-req-test-{}-{tag}.log", std::process::id()));
     let _ = std::fs::remove_file(&path);
-    let ran = LOG_OVERRIDE.with(|cell| {
-      *cell.borrow_mut() = Some(path.clone());
-      let ran = run();
-      *cell.borrow_mut() = None;
-      ran
-    });
+    let ran = with_skip_log(path.clone(), run);
     let log = std::fs::read_to_string(&path).unwrap_or_default();
     let _ = std::fs::remove_file(&path);
     (ran, log)
-  }
-
-  thread_local! {
-    pub(super) static LOG_OVERRIDE: RefCell<Option<PathBuf>> = const { RefCell::new(None) };
   }
 
   #[test]

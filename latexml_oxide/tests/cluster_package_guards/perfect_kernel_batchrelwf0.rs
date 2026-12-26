@@ -53,16 +53,16 @@ fn notex_dump_skips_the_backend_load() {
   if !stderr.lines().any(|l| {
     l.contains("Info:kpathsea:backend unavailable") || l.contains("resolves no host files")
   }) {
-    eprintln!(
-      "SKIP notex_dump_skips_the_backend_load: the binary still resolves TeX files here\n{stderr}"
-    );
+    latexml::util::test::skip_this(&format!(
+      "the binary still resolves TeX files here\n{stderr}"
+    ));
     return;
   }
   // The plain dump's load, then the latex one's.
   if stderr.matches("Info:dump_reader:loaded Loaded").count() < 2 {
-    eprintln!(
-      "SKIP notex_dump_skips_the_backend_load: no latex format dump reachable (the no-dump branch)\n{stderr}"
-    );
+    latexml::util::test::skip_this(&format!(
+      "no latex format dump reachable (the no-dump branch)\n{stderr}"
+    ));
     return;
   }
   assert!(

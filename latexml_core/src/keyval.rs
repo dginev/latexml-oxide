@@ -15,7 +15,7 @@ use crate::{
   mouth::tokenize,
   parameter::Parameter,
   state,
-  token::{Catcode, Token},
+  token::Token,
   tokens::{TeXString, Tokens},
 };
 

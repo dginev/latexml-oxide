@@ -307,9 +307,7 @@ fn tpic_pen_persists_and_a_non_finite_number_is_zero() {
 #[test]
 fn a_tfm_with_fewer_than_seven_parameters_pads_zeros() {
   if !(kpse_has("t1-yv1r.tfm") && kpse_has("dice3d.tfm")) {
-    eprintln!(
-      "SKIP a_tfm_with_fewer_than_seven_parameters_pads_zeros: t1-yv1r.tfm (venturisadf) or dice3d.tfm is absent"
-    );
+    latexml::util::test::skip_this("t1-yv1r.tfm (venturisadf) or dice3d.tfm is absent");
     return;
   }
   let (log, xml) = convert(repro!("tfm_fewer_than_seven_parameters"), true);

@@ -131,7 +131,7 @@ fn settings_outside_the_call_stay_raw() {
     return;
   }
   if !latexml::util::test::kpse_text("datatool.sty").is_some_and(|t| t.contains("\\DTLread")) {
-    eprintln!("SKIP: datatool 3 reads its settings, this tree has an older one");
+    latexml::util::test::skip_this("datatool 3 reads its settings, this tree has an older one");
     return;
   }
   let xml = both_ways("settings");
