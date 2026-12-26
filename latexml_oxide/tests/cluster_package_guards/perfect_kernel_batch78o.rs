@@ -359,7 +359,7 @@ fn algorithm2e_noline_block_pops_its_indentation() {
     &[(
       "listing",
       "tab1.1",
-      r#"<listing class="ltx_lst_numbers_left" xml:id="tab1.1"><listingline xml:id="tab1.1.1"><text font="bold" xml:id="tab1.1.1.1">loop</text></listingline><listingline xml:id="tab1.1.2">  a;</listingline><listingline xml:id="tab1.1.3"><text font="bold" xml:id="tab1.1.3.1">end</text></listingline><listingline xml:id="tab1.1.4">b;</listingline><listingline xml:id="tab1.1.5"><text font="bold" xml:id="tab1.1.5.1">body</text></listingline><listingline xml:id="tab1.1.6">  c;</listingline><listingline xml:id="tab1.1.7">d;</listingline></listing>"#,
+      r#"<listing class="ltx_lst_numbers_left" xml:id="tab1.1"><listingline xml:id="tab1.1.1"><text font="bold" xml:id="tab1.1.1.1">loop</text></listingline><listingline cssstyle="--ltx-line-indent:1.5em" xml:id="tab1.1.2">  a;</listingline><listingline xml:id="tab1.1.3"><text font="bold" xml:id="tab1.1.3.1">end</text></listingline><listingline xml:id="tab1.1.4">b;</listingline><listingline xml:id="tab1.1.5"><text font="bold" xml:id="tab1.1.5.1">body</text></listingline><listingline cssstyle="--ltx-line-indent:1.5em" xml:id="tab1.1.6">  c;</listingline><listingline xml:id="tab1.1.7">d;</listingline></listing>"#,
     )],
   );
 }
@@ -386,7 +386,7 @@ f\;
     &[(
       "listing",
       "tab1.1",
-      r#"<listing class="ltx_lst_numbers_left" xml:id="tab1.1"><listingline xml:id="tab1.1.1"><text font="bold" xml:id="tab1.1.1.1">if</text> <emph font="italic" xml:id="tab1.1.1.2">c</emph> <text font="bold" xml:id="tab1.1.1.3">then</text></listingline><listingline xml:id="tab1.1.2">  a;</listingline><listingline xml:id="tab1.1.3"><text font="bold" xml:id="tab1.1.3.1">else</text></listingline><listingline xml:id="tab1.1.4">  b;</listingline><listingline xml:id="tab1.1.5"><text font="bold" xml:id="tab1.1.5.1">end</text></listingline><listingline xml:id="tab1.1.6">d;</listingline><listingline xml:id="tab1.1.7"><text font="bold" xml:id="tab1.1.7.1">while</text> <emph font="italic" xml:id="tab1.1.7.2">w</emph> <text font="bold" xml:id="tab1.1.7.3">do</text></listingline><listingline xml:id="tab1.1.8">  e;</listingline><listingline xml:id="tab1.1.9"><text font="bold" xml:id="tab1.1.9.1">end</text></listingline><listingline xml:id="tab1.1.10">f;</listingline></listing>"#,
+      r#"<listing class="ltx_lst_numbers_left" xml:id="tab1.1"><listingline xml:id="tab1.1.1"><text font="bold" xml:id="tab1.1.1.1">if</text> <emph font="italic" xml:id="tab1.1.1.2">c</emph> <text font="bold" xml:id="tab1.1.1.3">then</text></listingline><listingline cssstyle="--ltx-line-indent:1.5em" xml:id="tab1.1.2">  a;</listingline><listingline xml:id="tab1.1.3"><text font="bold" xml:id="tab1.1.3.1">else</text></listingline><listingline cssstyle="--ltx-line-indent:1.5em" xml:id="tab1.1.4">  b;</listingline><listingline xml:id="tab1.1.5"><text font="bold" xml:id="tab1.1.5.1">end</text></listingline><listingline xml:id="tab1.1.6">d;</listingline><listingline xml:id="tab1.1.7"><text font="bold" xml:id="tab1.1.7.1">while</text> <emph font="italic" xml:id="tab1.1.7.2">w</emph> <text font="bold" xml:id="tab1.1.7.3">do</text></listingline><listingline cssstyle="--ltx-line-indent:1.5em" xml:id="tab1.1.8">  e;</listingline><listingline xml:id="tab1.1.9"><text font="bold" xml:id="tab1.1.9.1">end</text></listingline><listingline xml:id="tab1.1.10">f;</listingline></listing>"#,
     )],
   );
 }

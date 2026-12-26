@@ -202,7 +202,7 @@ fn state_shared_leading(
 fn factor(value: f64) -> f64 { (value * 1000.0).round() / 1000.0 }
 
 /// Adds `style` to the element's: the label's is SVG's `style` attribute, written for it before.
-fn add_style(document: &mut Document, node: &mut Node, style: &str) -> Result<()> {
+pub(super) fn add_style(document: &mut Document, node: &mut Node, style: &str) -> Result<()> {
   if let Some(own) = node.get_attribute("style") {
     return document.set_attribute(node, "style", &s!("{own}{style};"));
   }

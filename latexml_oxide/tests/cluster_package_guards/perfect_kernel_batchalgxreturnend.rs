@@ -10,6 +10,22 @@ use super::perfect_kernel_batch57::assert_elements;
 const ONE_LEVEL: &str = "\u{2003}\u{2002}";
 const TWO_LEVELS: &str = "\u{2003}\u{2003}\u{2003}";
 
+/// The indentation the line of `body` states for the page (`--ltx-line-indent`), as an attribute; it may stand in the
+/// line's coloured text.
+fn stated(body: &str) -> &'static str {
+  let body = match body.split_once('>') {
+    Some((tag, inside)) if tag.starts_with("<text") => inside,
+    _ => body,
+  };
+  if body.starts_with(TWO_LEVELS) {
+    r#" cssstyle="--ltx-line-indent:3em""#
+  } else if body.starts_with(ONE_LEVEL) {
+    r#" cssstyle="--ltx-line-indent:1.5em""#
+  } else {
+    ""
+  }
+}
+
 /// The lines of the hidden-end listings: line 1 "while c do", line 2 "a" indented, in `code` (algpseudocodex's line
 /// box, or none), then "return b" on an untagged line of its own.
 fn while_return_lines(code: Option<&str>) -> String {
@@ -19,7 +35,7 @@ fn while_return_lines(code: Option<&str>) -> String {
   };
   [
     r#"<listingline xml:id="algx1.l1"><tags><tag><text fontsize="80%" xml:id="algx1.l1.1">1:</text></tag><tag role="refnum">1</tag></tags><text font="bold" xml:id="algx1.l1.2">while</text> c <text font="bold" xml:id="algx1.l1.3">do</text></listingline>"#,
-    r#"<listingline xml:id="algx1.l2"><tags><tag><text fontsize="80%" xml:id="algx1.l2.1">2:</text></tag><tag role="refnum">2</tag></tags>"#,
+    r#"<listingline cssstyle="--ltx-line-indent:1.5em" xml:id="algx1.l2"><tags><tag><text fontsize="80%" xml:id="algx1.l2.1">2:</text></tag><tag role="refnum">2</tag></tags>"#,
     &a,
     r#"</listingline><listingline xml:id="algx1.l2a"><text font="bold" xml:id="algx1.l2a.1">return</text> b</listingline>"#,
   ]
@@ -84,7 +100,8 @@ fn algpseudocode_noend_text_starts_its_own_line() {
 fn hidden_ends_leave_no_empty_line() {
   let line = |n: usize, labels: &str, text: &str| {
     format!(
-      r#"<listingline{labels} xml:id="algx1.l{n}"><tags><tag><text fontsize="80%" xml:id="algx1.l{n}.1">{n}:</text></tag><tag role="refnum">{n}</tag></tags>{text}</listingline>"#
+      r#"<listingline{}{labels} xml:id="algx1.l{n}"><tags><tag><text fontsize="80%" xml:id="algx1.l{n}.1">{n}:</text></tag><tag role="refnum">{n}</tag></tags>{text}</listingline>"#,
+      stated(text)
     )
   };
   let keyword = |n: usize, k: &str, c: &str, d: &str| {
@@ -125,7 +142,8 @@ fn numbered_line(alg: usize, n: usize, labels: &str, body: &str) -> String {
     format!(r#" labels="{labels}""#)
   };
   format!(
-    r#"<listingline{labels} xml:id="algx{alg}.l{n}"><tags><tag><text fontsize="80%" xml:id="algx{alg}.l{n}.1">{n}:</text></tag><tag role="refnum">{n}</tag></tags>{body}</listingline>"#
+    r#"<listingline{}{labels} xml:id="algx{alg}.l{n}"><tags><tag><text fontsize="80%" xml:id="algx{alg}.l{n}.1">{n}:</text></tag><tag role="refnum">{n}</tag></tags>{body}</listingline>"#,
+    stated(body)
   )
 }
 
@@ -150,7 +168,8 @@ fn a_label_on_an_unnumbered_line_names_the_last_numbered_one() {
   );
   let return_b = |alg: usize, n: &str, indent: &str| {
     format!(
-      r#"<listingline xml:id="algx{alg}.l{n}">{indent}<text font="bold" xml:id="algx{alg}.l{n}.1">return</text> b</listingline>"#
+      r#"<listingline{} xml:id="algx{alg}.l{n}">{indent}<text font="bold" xml:id="algx{alg}.l{n}.1">return</text> b</listingline>"#,
+      stated(indent)
     )
   };
   let first = [
@@ -367,7 +386,8 @@ fn a_hidden_end_holding_no_ink_leaves_no_line() {
   // hyperref adds each line's `autoref` tag; the code is algpseudocodex's line box.
   let line = |n: usize, body: &str| {
     format!(
-      r#"<listingline xml:id="algx1.l{n}"><tags><tag><text fontsize="80%" xml:id="algx1.l{n}.1">{n}:</text></tag><tag role="autoref">{n}<text xml:id="algx1.l{n}.2"/></tag><tag role="refnum">{n}</tag></tags>{body}</listingline>"#
+      r#"<listingline{} xml:id="algx1.l{n}"><tags><tag><text fontsize="80%" xml:id="algx1.l{n}.1">{n}:</text></tag><tag role="autoref">{n}<text xml:id="algx1.l{n}.2"/></tag><tag role="refnum">{n}</tag></tags>{body}</listingline>"#,
+      stated(body)
     )
   };
   let keywords = |n: usize, (k, c, d): (&str, &str, &str)| {

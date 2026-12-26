@@ -234,7 +234,7 @@ fn algorithm2e_line_label_names_the_line() {
     &xml,
     "listingline",
     &["labels=\"LABEL:l4\""],
-    "<listingline labels=\"LABEL:l4\" xml:id=\"algorithm1.2\"><tags>\
+    "<listingline cssstyle=\"--ltx-line-indent:1.5em\" labels=\"LABEL:l4\" xml:id=\"algorithm1.2\"><tags>\
      <tag><text font=\"bold\" xml:id=\"algorithm1.2.1\">4</text></tag><tag role=\"refnum\">4</tag></tags>\u{2002}\
      <rule height=\"100%\" width=\"1px\"/>\u{2003}then part;</listingline>",
   );

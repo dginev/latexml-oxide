@@ -17,6 +17,14 @@ static UNICODE_EM_SPACES: [(f64, char); 7] = [
   (1.000, '\u{2003}'), // em-quad, "mutton"
 ];
 
+/// The width in ems of a character [`dimension_to_spaces`] prints.
+pub(crate) fn em_space_width(c: char) -> Option<f64> {
+  UNICODE_EM_SPACES
+    .iter()
+    .find(|(_, space)| *space == c)
+    .map(|(width, _)| *width)
+}
+
 // Spacing widths with their canonical TeX command (Perl @spaces in
 // TeX_Glue.pool.ltxml L31-40). Used by `revert_skip` to recover the
 // original macro name from a digested `\hskip` length, so reversions

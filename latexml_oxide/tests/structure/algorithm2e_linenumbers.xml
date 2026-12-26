@@ -42,7 +42,7 @@
               <XMTok font="italic" role="UNKNOWN">n</XMTok>
             </XMath>
           </Math></emph> <text font="bold">do</text></listingline>
-      <listingline><tags>
+      <listingline cssstyle="--ltx-line-indent:1.5em"><tags>
           <tag><text font="bold">3</text></tag>
         </tags> <rule height="100%" width="1px"/> <Math mode="inline" tex="a\leftarrow a+i" text="a leftarrow a + i" xml:id="algorithm1.m4">
           <XMath>

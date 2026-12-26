@@ -236,13 +236,13 @@ fn algorithm2e_block_end_is_a_bold_short_keyword() {
   assert_eq!(
     lines[1..],
     [
-      "<listingline>\u{2002}<rule height=\"100%\" width=\"1px\"/>\u{2003}a;</listingline>",
+      "<listingline cssstyle=\"--ltx-line-indent:1.5em\">\u{2002}<rule height=\"100%\" width=\"1px\"/>\u{2003}a;</listingline>",
       "<listingline><text font=\"bold\">else</text></listingline>",
-      "<listingline>\u{2002}<rule height=\"100%\" width=\"1px\"/>\u{2003}b;</listingline>",
+      "<listingline cssstyle=\"--ltx-line-indent:1.5em\">\u{2002}<rule height=\"100%\" width=\"1px\"/>\u{2003}b;</listingline>",
       "<listingline><text font=\"bold\">end</text></listingline>",
       "<listingline><text font=\"bold\">for</text> <emph font=\"italic\">M</emph> <text \
        font=\"bold\">do</text></listingline>",
-      "<listingline>\u{2002}<rule height=\"100%\" width=\"1px\"/>\u{2003}c;</listingline>",
+      "<listingline cssstyle=\"--ltx-line-indent:1.5em\">\u{2002}<rule height=\"100%\" width=\"1px\"/>\u{2003}c;</listingline>",
       "<listingline><text font=\"bold\">end</text></listingline>",
     ],
     "{lines:#?}"
@@ -278,12 +278,12 @@ fn algorithm2e_block_end_noend_prints_none() {
   assert_eq!(listing_lines(&xml), [
     "<listingline><text font=\"bold\">if</text> <emph font=\"italic\">M</emph> <text \
        font=\"bold\">then</text></listingline>",
-    "<listingline>\u{2002}<rule height=\"100%\" width=\"1px\"/>\u{2003}a;</listingline>",
+    "<listingline cssstyle=\"--ltx-line-indent:1.5em\">\u{2002}<rule height=\"100%\" width=\"1px\"/>\u{2003}a;</listingline>",
     "<listingline><text font=\"bold\">else</text></listingline>",
-    "<listingline>\u{2002}<rule height=\"100%\" width=\"1px\"/>\u{2003}b;</listingline>",
+    "<listingline cssstyle=\"--ltx-line-indent:1.5em\">\u{2002}<rule height=\"100%\" width=\"1px\"/>\u{2003}b;</listingline>",
     "<listingline><text font=\"bold\">for</text> <emph font=\"italic\">M</emph> <text \
        font=\"bold\">do</text></listingline>",
-    "<listingline>\u{2002}<rule height=\"100%\" width=\"1px\"/>\u{2003}c;</listingline>",
+    "<listingline cssstyle=\"--ltx-line-indent:1.5em\">\u{2002}<rule height=\"100%\" width=\"1px\"/>\u{2003}c;</listingline>",
   ]);
 }
 
@@ -298,7 +298,7 @@ fn algorithm2e_block_side_comment_without_end_keyword_continues_the_line() {
   assert_eq!(listing_lines(&xml), [
     "<listingline><text font=\"bold\">loop</text> <emph font=\"italic\">M</emph> <text \
        font=\"bold\">do</text></listingline>",
-    "<listingline>\u{2002}<rule height=\"100%\" width=\"1px\"/>\u{2003}a;</listingline>",
+    "<listingline cssstyle=\"--ltx-line-indent:1.5em\">\u{2002}<rule height=\"100%\" width=\"1px\"/>\u{2003}a;</listingline>",
     "<listingline><text font=\"typewriter\">// </text><text font=\"typewriter\">after </text>b;</listingline>",
   ]);
 }
@@ -322,11 +322,11 @@ fn algorithm2e_v500_two_argument_block_prints_the_end_keyword_on_its_line() {
   assert_eq!((error_count(&log), warning_count(&log)), (0, 0), "{log}");
   assert_eq!(listing_lines(&xml), [
     "<listingline><text font=\"bold\">loop</text></listingline>",
-    "<listingline><rule height=\"100%\" width=\"1px\"/>\u{2003}a;</listingline>",
+    "<listingline cssstyle=\"--ltx-line-indent:1em\"><rule height=\"100%\" width=\"1px\"/>\u{2003}a;</listingline>",
     "<listingline><text font=\"bold\">end loop</text></listingline>",
     "<listingline>b;</listingline>",
     "<listingline><text font=\"bold\">body</text></listingline>",
-    "<listingline><rule height=\"100%\" width=\"1px\"/>\u{2003}c;</listingline>",
+    "<listingline cssstyle=\"--ltx-line-indent:1em\"><rule height=\"100%\" width=\"1px\"/>\u{2003}c;</listingline>",
     "<listingline>d;</listingline>",
   ]);
 }

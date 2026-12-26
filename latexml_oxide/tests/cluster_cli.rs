@@ -3363,6 +3363,8 @@ mod browser_harness {
   }
 }
 
+#[path = "browser/algorithms.rs"]
+mod browser_render_algorithms;
 #[path = "browser/box_tables.rs"]
 mod browser_render_box_tables;
 #[path = "browser/boxed_listings.rs"]

@@ -1,0 +1,31 @@
+% mechanism: algorithm2e's bars stand between the spaces of an indentation; a code listing's spaces are its own
+% witness: 2401.02602, 2407.03951, 2512.01016
+% oracle:  pdflatex, algorithm2e.sty `\algocf@push`; listings keeps a line's spaces as text
+% engines: rust MAIN1625 states nothing
+% expect:  1.5em a level, bars passed over; no statement on a listing's line or on a text line of an algorithm
+% status:  RED (MAIN1625)
+% row:     errors 0
+% row:     warnings 0
+% row:     count 2 `<listingline cssstyle="--ltx-line-indent:1.5em">`
+% row:     count 1 `<listingline cssstyle="--ltx-line-indent:3em">`
+% row:     count 3 `--ltx-line-indent`
+% row:     has `</tags>outer step;`
+\documentclass{article}
+\usepackage[ruled,vlined,linesnumbered]{algorithm2e}
+\usepackage{listings}
+\begin{document}
+\begin{algorithm}
+\caption{C}
+outer step\;
+\If{$a$}{
+inner step\;
+\For{$b$}{
+inmost step\;
+}
+}
+\end{algorithm}
+\begin{lstlisting}
+if a:
+    return b
+\end{lstlisting}
+\end{document}

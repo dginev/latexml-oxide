@@ -12,7 +12,7 @@ and filed upstream at `brucemiller/LaTeXML`.
 
 | Package | State |
 |---|---|
-| **algorithmicx / algpseudocode** (`ltx_float_algorithm`) | **CLOSED.** ar5iv-css #51 (`white-space:nowrap`). |
+| **algorithmicx / algpseudocode** (`ltx_float_algorithm`) | **CLOSED.** A long step wraps under its own start at any width (OD #1593, ar5iv-css #135, which replaced #51's `nowrap`). |
 | **algorithm2e** (`ltx_algorithm`) | `\lIf`/`\lElse` merge, line numbering, indentation, and ruled/boxed body frames all fixed. Open: `\Comment*[r]` inline comment position, ruled caption-at-top, `\ref`-to-line counter, markup unification. |
 
 ## Completed (landed; see the cited entries for mechanism — not restated here)
@@ -134,9 +134,7 @@ line (TikZ code-boxes + per-comment `\parbox`/minipage + `\rlap` markers):
 2. **`◁` end-marker on its own line** — it is emitted as a `width:0.0pt`
    `ltx_align_left ltx_inline-block` (an `\rlap` overlap) that does not overlap onto the
    statement's line the way the golden pairs `▷…◁`.
-3. **New scrollbars** — `nowrap` (the algorithm-listing fix) plus the flushed-right
-   comments make lines wide enough to trip the pre-existing `.ltx_float_algorithm
-   .ltx_listing { overflow-x:auto }`; the golden fits without scroll.
+3. **Scrollbars** — gone since steps wrap (OD #1593): a flushed remark that does not fit stands under its step.
 These need a focused `ar5iv.css` + algpseudocodex box-model pass (compact the comment
 minipage/`<p>`; make the `\rlap` `◁` truly overlap; contain width without scroll). Deep;
 group with the markup-unification work below.
@@ -155,7 +153,7 @@ bindings *borrow* its `<ltx:listing>/<ltx:listingline>/<ltx:tags>` elements (inh
 from Perl, stays).
 
 **Immediate driver (why the shared class, not a CSS discriminator).** The
-algorithm-layout rule (`white-space:nowrap`, so the pretty-printer's newlines between a
+algorithm-layout rule (collapsing whitespace, so the pretty-printer's newlines between a
 line's number tag and its statement do not become breaks) is keyed on the wrapper
 classes `.ltx_float_algorithm` / `.ltx_algorithm`. An algorithm authored OUTSIDE an
 `algorithm` float — e.g. the `breakablealgorithm` recipe (bare `center` around
@@ -181,7 +179,7 @@ markup producers** (the language variants `algcompatible`/`algmatlab`/`algpascal
 
 **Target (all algorithm floats):** a shared marker class on the float, leading
 line-number `<ltx:tags>`, so ONE `.ltx_algorithm` CSS rule + ONE rendering path serve
-every algorithm package and the ar5iv `#51` (nowrap) + gutter rules collapse to one.
+every algorithm package and the ar5iv `#135` (wrapping) + gutter rules collapse to one.
 
 **Steps (own branch):**
 1. **Tag position.** Make algorithm2e PREPEND the line-number `<ltx:tags>` into the
@@ -193,7 +191,7 @@ every algorithm package and the ar5iv `#51` (nowrap) + gutter rules collapse to 
    float pkg adds `ltx_algorithm` alongside `ltx_float_algorithm`), keeping
    Perl-faithful class names where possible; decide against the golden.
 3. **Consolidate CSS** in `ar5iv.css`: one `.ltx_algorithm` listing/listingline block
-   (nowrap; gutter-free once tags lead), replacing the dual selectors.
+   (wrapping; gutter-free once tags lead), replacing the dual selectors.
 4. **Guards.** Core-XML fixtures asserting BOTH producers emit the same
    listingline/tags shape (one algorithmicx case + one algorithm2e case, diffed).
 

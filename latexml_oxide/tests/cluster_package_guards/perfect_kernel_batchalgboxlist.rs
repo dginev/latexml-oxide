@@ -121,12 +121,12 @@ fn algorithmic_states_in_nested_minipages() {
     &[r#"xml:id="alg1.l1.2.1.1""#],
     &r#"<inline-block class="ltx_minipage" vattach="middle" width="345.0pt" xml:id="alg1.l1.2.1.1">
       <listing xml:id="alg1.l1.2.1.1.1">
-        <listingline xml:id="alg1.l2"><tags>
+        <listingline cssstyle="--ltx-line-indent:0.5em" xml:id="alg1.l2"><tags>
             <tag><text fontsize="80%" xml:id="alg1.l2.1">2:</text></tag>
             <tag role="refnum">2</tag>
           </tags> Inside one;
 </listingline>
-        <listingline xml:id="alg1.l3"><tags>
+        <listingline cssstyle="--ltx-line-indent:0.5em" xml:id="alg1.l3"><tags>
             <tag><text fontsize="80%" xml:id="alg1.l3.1">3:</text></tag>
             <tag role="refnum">3</tag>
           </tags> Inside two;

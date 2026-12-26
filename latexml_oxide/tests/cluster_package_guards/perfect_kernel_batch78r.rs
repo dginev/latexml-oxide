@@ -174,8 +174,8 @@ fn algorithm2e_indp_indm_indent_the_lines_between() {
     &["xml:id=\"algorithm1.3\""],
     "<listing class=\"ltx_lst_numbers_left\" framed=\"topbottom\" xml:id=\"algorithm1.3\">\
      <listingline xml:id=\"algorithm1.3.1\">first;</listingline>\
-     <listingline xml:id=\"algorithm1.3.2\">\u{2002}\u{2003}indented;</listingline>\
-     <listingline xml:id=\"algorithm1.3.3\">\u{2002}\u{2003}\u{2002}\u{2003}deeper;</listingline>\
+     <listingline cssstyle=\"--ltx-line-indent:1.5em\" xml:id=\"algorithm1.3.2\">\u{2002}\u{2003}indented;</listingline>\
+     <listingline cssstyle=\"--ltx-line-indent:3em\" xml:id=\"algorithm1.3.3\">\u{2002}\u{2003}\u{2002}\u{2003}deeper;</listingline>\
      <listingline xml:id=\"algorithm1.3.4\">back;</listingline></listing>",
   );
 }
@@ -209,7 +209,7 @@ fn algorithm2e_indm_before_the_input_keeps_the_body_at_the_margin() {
     ),
     (
       "tab1.1.5",
-      "<listingline xml:id=\"tab1.1.5\">\u{2002}<rule height=\"100%\" width=\"1px\"/>\u{2003}Wloop;</listingline>",
+      "<listingline cssstyle=\"--ltx-line-indent:1.5em\" xml:id=\"tab1.1.5\">\u{2002}<rule height=\"100%\" width=\"1px\"/>\u{2003}Wloop;</listingline>",
     ),
     (
       "tab1.1.6",
@@ -242,11 +242,16 @@ fn algorithm2e_indm_in_a_block_ends_with_the_block() {
     ("tab1.1.9", format!("{level}\u{2002}\u{2003}Ff;")),
     ("tab1.1.10", "Gg;".to_string()),
   ] {
+    // (a level is 1.5em, stated for the page)
+    let stated = match line.matches('\u{2003}').count() {
+      0 => String::new(),
+      levels => format!(" cssstyle=\"--ltx-line-indent:{}em\"", 1.5 * levels as f64),
+    };
     assert_element(
       &xml,
       "listingline",
       &[&format!("xml:id=\"{id}\"")],
-      &format!("<listingline xml:id=\"{id}\">{line}</listingline>"),
+      &format!("<listingline{stated} xml:id=\"{id}\">{line}</listingline>"),
     );
   }
 }
