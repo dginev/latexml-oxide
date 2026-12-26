@@ -1,0 +1,14 @@
+% witness: 2305.15790 (`language=english`, "ACKNOWLEDGEMENTS" in the PDF)
+% oracle:  pdflatex 0 `!`: "Acknowledgements": with any `language=` babel's `\captionsenglish` renames it (acmart.cls:410);
+%          without the option the word is "Acknowledgments" (:3570)
+% row: errors 0
+% row: has `name="Acknowledgements"`
+% status:  GREEN before the fix too (a control)
+\documentclass[acmsmall,language=english]{acmart}
+\begin{document}
+\title{T}\author{A}\affiliation{\institution{I}\country{C}}\maketitle
+Body.
+\begin{acks}
+We thank X.
+\end{acks}
+\end{document}

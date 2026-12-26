@@ -8,6 +8,7 @@
 //! `\address[A]`, `\thanksref`, `\arxiv`; Perl loses or garbles them. witnesses, guards and detail:
 //! `docs/archive/OD_FRONTMATTER_RECORDS_2026-11-15.md`, #466. (OD #466)
 use latexml_package::{
+  acknowledgements::{headed_by, headed_by_argument},
   names_line::take_names_separator,
   package::ims_support_sty::{self, vtex_keyword_markup},
   prelude::*,
@@ -88,22 +89,26 @@ LoadDefinitions!({
   // we may not fully replay. Define defensively. Witness 2406.17390.
   Let!("\\kwd@sep", "\\relax");
 
-  // {funding} env — IMS journal funding-statement frontmatter.
-  // Preserve as ltx:note (content-preservation directive). Witness
-  // 2406.15844 (+5 imsart papers). Use internal_vertical mode so the
+  // imsart.sty 2020+ (2101.09605's copy :4526-4543): `\newenvironment{acks}[1][\acknowledgementsname]{\section*{#1}}`,
+  // and `{funding}` runs it with `\fundingname`, whatever its argument is.
+  RawTeX!(r"\def\acknowledgementsname{Acknowledgments}\def\fundingname{Funding}");
+  // {funding} env — the IMS journals' funding statement, a block beside the acknowledgements (2406.15844, 2402.11396,
+  // +5 imsart papers). Use internal_vertical mode so the
   // body can contain paragraphs / lists without tripping
   // mode-mismatch errors.
-  DefEnvironment!("{funding}",
-    "<ltx:note role='funding'>#body</ltx:note>",
+  DefEnvironment!("{funding}[]",
+    "<ltx:acknowledgements name='#name'>#body</ltx:acknowledgements>",
+    properties => { headed_by(T_CS!("\\fundingname")) },
     mode => "internal_vertical");
   // {acknowledgement} / {acknowledgements} aliases for spelling variants.
   DefEnvironment!("{acknowledgement}",
     "<ltx:acknowledgements>#body</ltx:acknowledgements>",
     mode => "internal_vertical");
   // {acks} env — IMS-specific acknowledgements ("acks" shorthand).
-  // Witness 2406.15844, 2406.04191, 2406.02840 (3 imsart papers).
-  DefEnvironment!("{acks}",
-    "<ltx:acknowledgements>#body</ltx:acknowledgements>",
+  // Witness 2406.15844, 2406.04191, 2406.02840 (3 imsart papers); its heading 2402.11396, 2112.05679, 2405.12953.
+  DefEnvironment!("{acks}[Default:\\acknowledgementsname]",
+    "<ltx:acknowledgements name='#name'>#body</ltx:acknowledgements>",
+    properties => sub[args] { headed_by_argument(args) },
     mode => "internal_vertical");
   // IMS authors use \orcid for the ORCID identifier. Route it through the kernel
   // `\lx@add@orcid`, producing an `ltx:contact[role=orcid]` the XSLT renders as a

@@ -22,7 +22,7 @@ use latexml_core::definition::origin::{
   DefinitionOrigin, OriginGuard, ProvideOnlyGuard, provide_only, with_origin,
 };
 
-use crate::prelude::*;
+use crate::{acknowledgements::headed_by, prelude::*};
 
 /// Push the digested body of a `{keyword}`/`{keywords}` env directly into
 /// the `frontmatter` map under `ltx:classification[scheme=keywords]`, the
@@ -757,7 +757,7 @@ LoadDefinitions!({
   // Perl L226-235: acknowledgments
   DefConstructor!("\\acknowledgments", "<ltx:acknowledgements name='#name'>",
     properties => {
-      Ok(stored_map!("name" => digest_in_group(T_CS!("\\acknowledgmentsname"))?))
+      headed_by(T_CS!("\\acknowledgmentsname"))
     });
   // \endacknowledgments: `\begin{acknowledgments} … \bibliography{…} \end{acknowledgments}` auto-closes the
   // element at the bibliography; the end then passes with a Warning naming it (OD #1275). Driver 2202.04803.

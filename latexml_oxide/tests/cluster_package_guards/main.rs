@@ -437,6 +437,7 @@ mod perfect_kernel_batchabsname;
 mod perfect_kernel_batchackblock;
 /// ACKREDEF: an acknowledgements end whose begin a class redefined (opening nothing) passes, as revtex's `\par` end.
 mod perfect_kernel_batchackredef;
+mod perfect_kernel_batchacksword;
 /// ACLAP: one binding for the 1994-2000 ACL and COLING styles (aclap, colacl, eaclap, colap) and fullname.sty.
 mod perfect_kernel_batchaclap;
 mod perfect_kernel_batchacmteaser;

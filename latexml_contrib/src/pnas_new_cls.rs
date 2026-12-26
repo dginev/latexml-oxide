@@ -206,6 +206,7 @@ LoadDefinitions!({
   RawTeX!(
     r"\newcommand{\matmethods}[1]{\def\@matmethods{#1}}
 \newcommand{\acknow}[1]{\def\@acknow{#1}}
+\def\acknowledgmentsname{ACKNOWLEDGMENTS}
 \newcommand{\showmatmethods}{\@ifundefined{@matmethods}{}{\section*{Materials and Methods}\@matmethods}}
 \newcommand{\showacknow}{\@ifundefined{@acknow}{}{\begin{acknowledgements}\@acknow\end{acknowledgements}}}
 \newcommand\numberthis{\addtocounter{equation}{1}\tag{\theequation}}

@@ -489,8 +489,10 @@ impl Scan {
     let mut sp = self.collect_common(doc, node, tag, parent_id);
     let id = sp.id.clone();
     if let Some(ref id_str) = id {
+      // (a block without a printed heading has its name in `aria:label`)
       let name = node
         .get_attribute("name")
+        .or_else(|| node.get_attribute_ns("label", "http://www.w3.org/ns/wai-aria"))
         .unwrap_or_else(|| default_name.to_string());
       sp.push("primary", Value::Bool(true));
       sp.push("children", Value::List(Vec::new()));

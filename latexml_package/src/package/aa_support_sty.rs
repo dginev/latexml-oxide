@@ -2,6 +2,7 @@
 //! Perl: aa_support.sty.ltxml — 469 lines
 //! Shared by aa.cls and aa.sty
 use crate::{
+  acknowledgements::headed_by,
   prelude::*,
   shipped_class::{class_code_argument, class_code_contains, shipped_class_text},
 };
@@ -92,7 +93,8 @@ LoadDefinitions!({
   });
 
   // Keywords — Perl L95-96
-  DefMacro!("\\keywordname", "\\sffamily\\bfseries Key Words.");
+  // aa.cls's `\keywordname` (0802.0707's copy :243), `\aa@keywordname. ` (1301.4003's :489, :1156)
+  DefMacro!("\\keywordname", "\\sffamily\\bfseries Key words.");
   DefMacro!("\\keywords{}", "\\lx@add@keywords[name={\\keywordname}]{#1}");
 
   // Running title — Perl L99-104
@@ -166,18 +168,8 @@ LoadDefinitions!({
   // Acknowledgements — Perl L132-140
   //======================================================================
 
-  // Perl aa_support.sty.ltxml L132-138: \acknowledgements emits
-  // <ltx:acknowledgements name='#name'> where #name is the digested
-  // expansion of \acknowledgmentsname. Prior Rust port silently
-  // dropped the `name=` attribute — documents using the A&A binding
-  // and rendering the acknowledgement section in a tagset that
-  // surfaces a `@name` attribute would miss the heading.
   DefConstructor!("\\acknowledgements", "<ltx:acknowledgements name='#name'>",
-    properties => sub[_args] {
-      let name = digest_in_group(T_CS!("\\acknowledgmentsname"))
-        .map(|d| d.to_string()).unwrap_or_default();
-      Ok(stored_map!("name" => name))
-    });
+    properties => { headed_by(T_CS!("\\acknowledgmentsname")) });
   // Perl "</ltx:acknowledgements>"; the end passes when a sectional unit closed it (OD #1275).
   DefConstructor!("\\endacknowledgements", sub[document, _whatsit, _props] {
     engine::latex_constructs::end_acknowledgements(document, "acknowledgements")?;

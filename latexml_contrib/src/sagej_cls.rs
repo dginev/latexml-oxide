@@ -1,5 +1,8 @@
 //! Stub for sagej.cls (SAGE journals).
-use latexml_package::prelude::*;
+use latexml_package::{
+  acknowledgements::{headed_by, word_in_copy},
+  prelude::*,
+};
 
 use crate::shipped_class::{class_code_contains, class_option_given, shipped_class_text};
 
@@ -77,9 +80,15 @@ LoadDefinitions!({
   // :460-462 `{credit}` "Author contributions" (3 copies); 2406.06038's :458-461 `{conflict}` "Declaration of
   // conflicting interests"; 2204.02460's :584-586 `{das}` "Data Accessibility Statement"; 2101.10072's :464-466 `{sm}`
   // "Supplemental material" (78 copies; 2503.14633's "Supplemental Material"). `{sm}` 43 papers of the inventory,
-  // `{credit}` 3 (1412.4039, 1801.09386); `{acks}` keeps the kernel's acknowledgements heading.
+  // `{credit}` 3 (1412.4039, 1801.09386); `{acks}` "Acknowledgements" (2211.02740's copy "Acknowledgments").
   let shipped = shipped_class_text("sagej")?;
-  DefEnvironment!("{acks}", "<ltx:acknowledgements>#body</ltx:acknowledgements>",
+  let acks = word_in_copy(
+    shipped.clone(),
+    &[r"\newenvironment{acks}[1]", r"\subsection*"],
+    "Acknowledgements",
+  );
+  DefEnvironment!("{acks}", "<ltx:acknowledgements name='#name'>#body</ltx:acknowledgements>",
+    properties => { headed_by(acks.clone()) },
     mode => "internal_vertical");
   DefEnvironment!("{funding}", "<ltx:acknowledgements name='Funding'>#body</ltx:acknowledgements>",
     mode => "internal_vertical");

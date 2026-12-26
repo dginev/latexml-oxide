@@ -233,7 +233,7 @@ fn keywords_command_form_ends_at_first_section() {
   let (log, xml) = convert_repro!("keywords_command_form_ends_at_first_section.tex");
   assert_eq!((error_count(&log), warning_count(&log)), (0, 0), "{log}");
   assert!(
-    xml.contains(r#"<keywords name="Keywords: ">planets and satellites: interiors </keywords>"#),
+    xml.contains(r#"<keywords name="Key words: ">planets and satellites: interiors </keywords>"#),
     "{xml}"
   );
   let after = xml.split("</keywords>").nth(1).unwrap_or_default();

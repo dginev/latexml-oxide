@@ -1,0 +1,18 @@
+% witness: 0706.2675, 1805.02664, 2606.23684, 1211.0370 (types its own "{\it Acknowledgments}"): `prl` sets no heading
+%          (aps4-2.rtx:570) and an entry in the contents (revtex4-2.cls:6584)
+% oracle:  pdflatex twice 0 `!`: contents "One" and "Acknowledgments"; "Body. We thank X." without a heading
+% row: errors 0
+% row: has `aria:label="Acknowledgments"`
+% row: has `aria:role="group"`
+% row: lacks ` name="Acknowledg`
+% status:  FIXED
+\documentclass[aps,prl]{revtex4-2}
+\begin{document}
+\title{T}\author{A}\affiliation{I}\maketitle
+\tableofcontents
+\section{One}
+Body.
+\begin{acknowledgments}
+We thank X.
+\end{acknowledgments}
+\end{document}

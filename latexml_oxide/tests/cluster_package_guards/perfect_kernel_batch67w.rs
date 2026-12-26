@@ -112,7 +112,7 @@ fn wileynjdv5_box_environments() {
   );
   assert_eq!(xml.matches("<item ").count(), 1, "{xml}");
   assert!(
-    xml.contains(r##"<acknowledgements inlist="toc" xml:id="S1.SS0.SSS1.acknowledgements1">Thanks. </acknowledgements>"##),
+    xml.contains(r##"<acknowledgements aria:label="Acknowledgments" aria:role="group" inlist="toc" xml:id="S1.SS0.SSS1.acknowledgements1">Thanks. </acknowledgements>"##),
     "{xml}"
   );
   assert!(

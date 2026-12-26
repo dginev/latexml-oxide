@@ -1,4 +1,5 @@
 use crate::{
+  acknowledgements::headed_by,
   prelude::*,
   shipped_class::{class_code_contains, shipped_class_text},
 };
@@ -185,8 +186,11 @@ LoadDefinitions!({
   DefMacro!("\\copyrightholder{}", "\\lx@add@copyrightholder{#1}");
   DefMacro!("\\copyrightyear{}", "\\lx@add@copyrightyear{#1}");
 
+  // aipproc.cls:927-930; aip-6s.clo:383
+  DefMacro!("\\AIPacknowledgmentsheadtext", "ACKNOWLEDGMENTS");
   DefEnvironment!("{theacknowledgments}",
-    "<ltx:acknowledgements>#body</ltx:acknowledgements>");
+    "<ltx:acknowledgements name='#name'>#body</ltx:acknowledgements>",
+    properties => { headed_by(T_CS!("\\AIPacknowledgmentsheadtext")) });
 
   //======================================================================
   DefConstructor!("\\eqref Semiverbatim",

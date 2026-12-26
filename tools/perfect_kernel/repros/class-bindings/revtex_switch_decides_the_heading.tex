@@ -1,0 +1,15 @@
+% witness: 2407.10168 (`{acknowledgments}` of revtex4-2); the switch `\acknowledgments@sw` is what `prl` sets (aps4-2.rtx:570)
+% oracle:  pdflatex 0 `!`: "Body. We thank X.", no heading under pra once the switch is false
+% row: errors 0
+% row: has `<acknowledgements`
+% row: lacks `name="Acknowledg`
+% status:  FIXED
+\documentclass[aps,pra]{revtex4-2}
+\makeatletter\@booleanfalse\acknowledgments@sw\makeatother
+\begin{document}
+\title{T}\author{A}\affiliation{I}\maketitle
+Body.
+\begin{acknowledgments}
+We thank X.
+\end{acknowledgments}
+\end{document}

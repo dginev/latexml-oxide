@@ -1,0 +1,17 @@
+% witness: llncs.cls:900-905 (babel's languages run `\switcht@…`); 2603.01274 the heading
+% requires: ngerman.ldf
+% oracle:  pdflatex 0 `!`: "Zusammenfassung. Abs. / Schlüsselwörter: k one / Danksagung. We thank X."
+% row: errors 0
+% row: has `name="Zusammenfassung"`
+% row: has `name="Schlüsselwörter:`
+% row: has `Danksagung`
+% row: lacks `Acknowledg`
+% status:  FIXED
+\documentclass{llncs}
+\usepackage[ngerman]{babel}
+\begin{document}
+\title{T}\author{A}\institute{I}\maketitle
+\begin{abstract}Abs.\keywords{k one}\end{abstract}
+\section{S}Body.
+\subsubsection*{\ackname} We thank X.
+\end{document}

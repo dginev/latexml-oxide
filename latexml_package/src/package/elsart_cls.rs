@@ -55,6 +55,8 @@ LoadDefinitions!({
   ProcessOptions!();
   LoadClass!("article");
   RequirePackage!("elsart_support");
+  // elsart.cls:105 (0706.3521's copy) `\def\@keywordheading{{\it Key words: \ }}`
+  DefMacro!("\\lx@keywords@name", "Key words:\\lx@nobreakspace");
   // elsart.cls:28 (v2.18, 0708.4004's copy; v2.20:27 "Elsevier", 0712.3870's): `\@journal` is the publisher until
   // `\journal` sets it (elsart_support_core_sty.rs).
   RawTeX!(r"\def\@journal{Elsevier Science}");

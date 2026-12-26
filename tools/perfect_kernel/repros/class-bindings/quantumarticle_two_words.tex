@@ -1,0 +1,16 @@
+% witness: 1810.05092 (`{acknowledgements}`, right today), 2210.01098 (`\acknowledgments`, wrong today)
+% oracle:  pdflatex 1 `!` (the class sorts a LaTeX hook too late on TL 2025): "Acknowledgments / We thank X." and "Acknowledgements / We thank Y." (quantumarticle.cls:820, :1500)
+% row: errors 0
+% row: count 1 `name="Acknowledgments"`
+% row: count 1 `name="Acknowledgements"`
+% status:  FIXED
+\documentclass[a4paper,noarxiv]{quantumarticle}
+\begin{document}
+\title{T}\author{A}\affiliation{I}\maketitle
+Body.
+\acknowledgments{We thank X.}
+\section{Next}
+\begin{acknowledgements}
+We thank Y.
+\end{acknowledgements}
+\end{document}

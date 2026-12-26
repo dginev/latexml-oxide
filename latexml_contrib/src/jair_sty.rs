@@ -9,7 +9,7 @@
 //! Mirror jmlr2e_sty's approach: empty stubs so the inline-flow text
 //! survives (the surrounding `\\` line-breaks structure the authors
 //! visually even without explicit role markup).
-use latexml_package::prelude::*;
+use latexml_package::{acknowledgements::headed_by, prelude::*};
 
 LoadDefinitions!({
   // \name <text> — author-name marker (no arg in JAIR).
@@ -35,7 +35,8 @@ LoadDefinitions!({
   def_macro_noop("\\firstpageno{}")?;
   // {acks} env — JAIR acknowledgements wrapper. Mirror sagej's pattern.
   DefEnvironment!("{acks}",
-    "<ltx:acknowledgements>#body</ltx:acknowledgements>",
+    "<ltx:acknowledgements name='#name'>#body</ltx:acknowledgements>",
+    properties => { headed_by(Tokenize!("Acknowledgments")) },
     mode => "internal_vertical");
   // \@BBN — internal bibliography helper used by JAIR's bbl. No-op.
   def_macro_noop("\\@BBN")?;

@@ -1,5 +1,5 @@
 //! Stub for ejpecp.cls (Electronic Journal of Probability / Communications in Probability).
-use latexml_package::prelude::*;
+use latexml_package::{acknowledgements::headed_by_argument, prelude::*};
 
 LoadDefinitions!({
   LoadClass!("OmniBus");
@@ -106,7 +106,10 @@ LoadDefinitions!({
   );
 
   // Standard envs commonly used in probability papers.
-  DefEnvironment!("{acks}", "<ltx:acknowledgements>#body</ltx:acknowledgements>",
+  // ejpecp.cls:153-154 `\newenvironment{acks}[1][\acknowledgementsname]{\noindent\textbf{#1.}…}`
+  DefMacro!("\\acknowledgementsname", "Acknowledgments");
+  DefEnvironment!("{acks}[Default:\\acknowledgementsname]", "<ltx:acknowledgements name='#name'>#body</ltx:acknowledgements>",
+    properties => sub[args] { headed_by_argument(args) },
     mode => "internal_vertical");
   // ejpecp.cls:400-454 (TL 2025; every sampled copy numbers within sections, the older ones a subset): the class's
   // theorem set on `{theorem}`'s counter, numbered within sections, the statements in its `ejpecpbodyit` style (an

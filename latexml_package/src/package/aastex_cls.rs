@@ -229,6 +229,11 @@ LoadDefinitions!({
     aas_support_sty::define_edit_marks(requested.starts_with("aastex7"))?;
     aas_support_sty::define_plots_of_aastex6()?;
   }
+  // aastex63.cls:1226 (2306.08788's copy) and AASTeX 7 head the acknowledgements; 5.x, 6.0-6.2, 6.3.1 and emulateapj
+  // set a skip alone.
+  if is_version("aastex63") || requested.starts_with("aastex7") {
+    aas_support_sty::define_headed_acknowledgements(requested.starts_with("aastex7"))?;
+  }
   if let Some(text) = &class_copy {
     define_copys_plots(text)?;
   }

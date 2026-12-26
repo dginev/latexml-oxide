@@ -14,7 +14,7 @@
 //! contact_key`, `:73 symbol_key`; PR #866). Perl has no fcs or dgruyter author binding, the authors mangled.
 //! witnesses, guards and detail: `docs/archive/OD_FRONTMATTER_RECORDS_2026-11-15.md`, #905, shared with
 //! `dgruyter_sty.rs`. (OD #905)
-use latexml_package::prelude::*;
+use latexml_package::{acknowledgements::headed_by, prelude::*};
 
 LoadDefinitions!({
   LoadClass!("OmniBus");
@@ -61,7 +61,8 @@ LoadDefinitions!({
   // {acknowledgement} env — render as acknowledgements with
   // internal_vertical mode so multi-paragraph body is accepted.
   DefEnvironment!("{acknowledgement}",
-    "<ltx:acknowledgements>#body</ltx:acknowledgements>",
+    "<ltx:acknowledgements name='#name'>#body</ltx:acknowledgements>",
+    properties => { headed_by(Tokenize!("Acknowledgements")) },
     mode => "internal_vertical");
 
   // {compactenum} env — like enumerate but compact.

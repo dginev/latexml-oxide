@@ -256,7 +256,7 @@ fn elsart5_macmillan_key_starts_the_keywords() {
   let xml = clean!("class-bindings/elsart5_macmillan_key.tex");
   assert!(
     xml.contains(
-      r#"<keywords name="Keywords: ">quantum lattice model, DMRG </keywords> <classification name="PACS: " scheme="PACS">02.70.-c </classification>"#
+      r#"<keywords name="Key words: ">quantum lattice model, DMRG </keywords> <classification name="PACS: " scheme="PACS">02.70.-c </classification>"#
     ),
     "{xml}"
   );

@@ -1,4 +1,8 @@
-use crate::prelude::*;
+use crate::{
+  acknowledgements::{headed_by, word_in_copy},
+  prelude::*,
+  shipped_class::shipped_copy_text,
+};
 
 /// This binding's frontmatter conventions (the observer's, OXIDIZED_DESIGN_DIVERGENCES #837), declared at its load
 /// (`declare_frontmatter_conventions`, user ruling 2026-10-28: each binding declares its own):
@@ -59,17 +63,12 @@ LoadDefinitions!({
   DefMacro!("\\collaboration{}", "\\lx@add@pubnote[role=collaboration]{#1}");
   def_macro_noop("\\collaborationImg[]{}")?;
 
-  // Acknowledgements — Perl L56-60 emits `name='#name'` on
-  // <ltx:acknowledgements> with the name digested from
-  // \acknowledgmentsname. Rust was omitting the attribute, so
-  // downstream templates that need the title (e.g. HTML post-proc)
-  // had no name to pick up.
-  DefMacro!("\\acknowledgmentsname", "Acknowledgements");
+  // Acknowledgements — Perl L56-60, whose word is "Acknowledgements" (KNOWN_PERL_ERRORS #1691): the copies print
+  // `\newcommand\acknowledgments{\section*{Acknowledgments}}` (330 of 331; 2405.19409's "Acknowledgements").
+  DefMacro!(T_CS!("\\acknowledgmentsname"), None,
+    word_in_copy(shipped_copy_text("sty")?, &[r"\newcommand\acknowledgments", r"\section*"], "Acknowledgments"));
   DefConstructor!("\\acknowledgments", "<ltx:acknowledgements name='#name'>",
-    properties => sub[_args] {
-      Ok(stored_map!("name" =>
-        digest_in_group(T_CS!("\\acknowledgmentsname"))?))
-    });
+    properties => { headed_by(T_CS!("\\acknowledgmentsname")) });
   // Perl "</ltx:acknowledgements>"; the end passes when a sectional unit closed it (OD #1275).
   DefConstructor!("\\endacknowledgments", sub[document, _whatsit, _props] {
     engine::latex_constructs::end_acknowledgements(document, "acknowledgments")?;

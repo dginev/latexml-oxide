@@ -1,0 +1,12 @@
+% witness: 2507.09747 (acmart `language=french, …, language=english`)
+% requires: french.ldf
+% oracle:  pdflatex 0 `!`: "• one"; with French last, "— one" (french.ldf:632-648, :1231)
+% row: errors 0
+% row: has `<tag>•</tag>`
+% row: lacks `—`
+% status:  FIXED
+\documentclass{article}
+\usepackage[french,english]{babel}
+\begin{document}
+\begin{itemize}\item one\end{itemize}
+\end{document}

@@ -1,0 +1,18 @@
+% witness: 2305.15790 (the option `language=`); acmart.cls:425-430
+% requires: german.ldf
+% oracle:  pdflatex 0 `!`: "Zusätzliche Schlagwörter und Phrasen: k one", "Danksagungen"; the abstract has no heading in acmsmall
+% row: errors 0
+% row: has `name="Danksagungen"`
+% row: lacks `Acknowledg`
+% row: has `Zusätzliche Schlagwörter und Phrasen`
+% status:  FIXED
+\documentclass[acmsmall,language=english,language=german]{acmart}
+\begin{document}
+\title{T}\author{A}\affiliation{\institution{I}\country{C}}
+\keywords{k one}
+\maketitle
+Body.
+\begin{acks}
+We thank X.
+\end{acks}
+\end{document}

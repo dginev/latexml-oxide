@@ -1,0 +1,12 @@
+% witness: mnras.cls:1131 `{\bf Key words: }`; mn2e, elsart (0706.3521), autart (1105.0629) alike
+% oracle:  pdflatex 0 `!`: "Key words: k one"
+% row: errors 0
+% row: has `name="Key words:`
+% status:  FIXED
+\documentclass{mnras}
+\begin{document}
+\title[t]{T}\author[A]{A}\maketitle
+\begin{abstract}Abs.\end{abstract}
+\begin{keywords}k one\end{keywords}
+\section{S}Body.
+\end{document}

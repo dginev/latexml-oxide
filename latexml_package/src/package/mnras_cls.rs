@@ -62,6 +62,8 @@ LoadDefinitions!({
   RawTeX!(r"\def\@biblabel#1{}");
   // mnras.cls:1502-1523 (v3.0's :1492-1513), :736-737
   mn2e_support_sty::declare_notes_by_symbol()?;
+  // mnras.cls:1131 `{\bf Key words: }`
+  DefMacro!("\\lx@keywords@name", "Key words:\\lx@nobreakspace");
   // mnras.cls:1349-1354: with `usedcolumn`, the class's column types on dcolumn's `D` (mn2e_support loads dcolumn).
   if lookup_int("@usedcolumn") != 0 {
     RawTeX!(r"\newcolumntype{d}[1]{D{.}{.}{#1}}\newcolumntype{.}{D{.}{.}{-1}}\newcolumntype{,}{D{,}{,}{2}}");

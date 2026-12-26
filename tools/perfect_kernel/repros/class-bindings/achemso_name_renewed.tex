@@ -1,0 +1,15 @@
+% witness: 1505.01689, 2110.09149, 1708.07185 (`{acknowledgement}`, no heading today)
+% oracle:  pdflatex 0 `!`: "Thanks / We thank X.", without the \renewcommand "Acknowledgement" in the singular (achemso.cls:1118)
+% row: errors 0
+% row: warnings 1
+% row: has `name="Thanks"`
+% status:  FIXED
+\documentclass{achemso}
+\author{A}\affiliation{I}\email{a@b.c}\title{T}
+\renewcommand\acknowledgementname{Thanks}
+\begin{document}
+Body.
+\begin{acknowledgement}
+We thank X.
+\end{acknowledgement}
+\end{document}

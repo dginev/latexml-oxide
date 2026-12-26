@@ -3,6 +3,8 @@ use latexml_package::prelude::*;
 
 LoadDefinitions!({
   LoadClass!("OmniBus");
+  // agujournal2019.cls:1077-1079 (20 of 20 copies: 2108.04067), over the word OmniBus has for a class it did not read.
+  DefMacro!("\\acknowledgmentsname", "Acknowledgments");
   // agujournal2019.cls loads no amsmath (50 copies in a 1/20 arXiv sample): amsmath's commands for papers that use them
   // unloaded, its "Old form" error once the paper loads it; the paper's copy decides
   // (`amsmath_sty::require_amsmath_beyond_original`, KNOWN_PERL_ERRORS #993).

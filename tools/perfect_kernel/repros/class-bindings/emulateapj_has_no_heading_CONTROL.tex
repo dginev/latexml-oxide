@@ -1,0 +1,15 @@
+% witness: 1501.05343, 1903.08299 (aastex62), 1710.05440 (aastex61), 2008.13733 (aastex631: `%\section*{Acknowledgments}`)
+% oracle:  pdflatex 0 `!`: "S / Body. / We thank X." (emulateapj.cls:738 a `\vskip` only)
+% row: errors 0
+% row: has `<acknowledgements`
+% row: lacks `name="Ack`
+% status:  GREEN before the fix too (a control)
+\documentclass{emulateapj}
+\begin{document}
+\title{T}\author{A}\affil{I}
+\begin{abstract}Abs.\end{abstract}
+\section{S}Body.
+
+\acknowledgments
+We thank X.
+\end{document}

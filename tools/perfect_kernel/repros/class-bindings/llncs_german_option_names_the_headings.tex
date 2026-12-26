@@ -1,0 +1,14 @@
+% witness: 2603.01274 (its `\ackname` heading; the option is the class's own)
+% oracle:  pdflatex 0 `!`: "Zusammenfassung. Abs. / Schlüsselwörter: k one / Danksagung. We thank X."
+% row: errors 0
+% row: has `Danksagung`
+% row: has `name="Zusammenfassung"`
+% row: lacks `Acknowledg`
+% status:  FIXED
+\documentclass[deutsch]{llncs}
+\begin{document}
+\title{T}\author{A}\institute{I}\maketitle
+\begin{abstract}Abs.\keywords{k one}\end{abstract}
+\section{S}Body.
+\subsubsection*{\ackname} We thank X.
+\end{document}

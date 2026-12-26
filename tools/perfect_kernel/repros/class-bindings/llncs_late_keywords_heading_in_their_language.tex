@@ -1,0 +1,19 @@
+% mechanism: the keywords' heading is read where the class prints it, at the call; frontmatter after \maketitle is
+%   digested at the document's end, in the language of that place
+% witness: synthetic (0 of 690 llncs papers have the shape)
+% oracle: pdflatex 0 errors: "Keywords: alpha · beta"
+% engines: pdflatex
+% expect: green
+% requires: llncs.cls ngerman.ldf
+% row: errors 0
+% row: has `Keywords`
+% row: lacks `Schl`
+\documentclass{llncs}
+\usepackage[ngerman,english]{babel}
+\begin{document}
+\title{T}\author{A}\institute{I}\maketitle
+\begin{abstract}An. \keywords{alpha \and beta}\end{abstract}
+Text.
+\selectlanguage{ngerman}
+Ende.
+\end{document}

@@ -326,13 +326,13 @@ fn pnas_new_show_matmethods_acknow() {
     &xml,
     "section",
     &[r#"xml:id="Sx1""#],
-    r#"<section xml:id="Sx1"><title>Materials and Methods</title><para xml:id="Sx1.p1"><p xml:id="Sx1.p1.1">Methods text.</p></para><acknowledgements inlist="toc" name="Acknowledgements" xml:id="Sx1.acknowledgements1">Thanks.</acknowledgements></section>"#,
+    r#"<section xml:id="Sx1"><title>Materials and Methods</title><para xml:id="Sx1.p1"><p xml:id="Sx1.p1.1">Methods text.</p></para><acknowledgements inlist="toc" name="ACKNOWLEDGMENTS" xml:id="Sx1.acknowledgements1">Thanks.</acknowledgements></section>"#,
   );
   assert_element(
     &xml,
     "acknowledgements",
     &[r#"xml:id="Sx1.acknowledgements1""#],
-    r#"<acknowledgements inlist="toc" name="Acknowledgements" xml:id="Sx1.acknowledgements1">Thanks.</acknowledgements>"#,
+    r#"<acknowledgements inlist="toc" name="ACKNOWLEDGMENTS" xml:id="Sx1.acknowledgements1">Thanks.</acknowledgements>"#,
   );
   assert_eq!(xml.matches("<acknowledgements").count(), 1, "{xml}");
 }
