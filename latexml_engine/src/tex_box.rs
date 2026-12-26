@@ -3,6 +3,7 @@
 //! Core TeX Implementation for LaTeXML
 
 mod drawing_text;
+mod line_indentation;
 
 use std::cell::{Cell, RefCell};
 
@@ -1462,6 +1463,7 @@ LoadDefinitions!({
   });
   Tag!("ltx:listingline", after_close => sub[document, line] {
     give_rules_their_rows(document, line)?;
+    line_indentation::state_line_indentation(document, line)?;
   });
   // A picture TeX copied (`\usebox`, expl3's `\box_use:N`) repeats its svg ids: an outermost svg
   // root makes the ids under it unique, with their references (`Document::record_svg_ids`;

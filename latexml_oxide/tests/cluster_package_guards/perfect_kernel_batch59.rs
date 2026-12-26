@@ -1177,27 +1177,27 @@ fn algorithmic_line_break() {
       (
         "listingline",
         "algx1.l1",
-        r##"<listingline xml:id="algx1.l1"><tags><tag><text fontsize="80%">1:</text></tag><tag role="refnum">1</tag></tags> Taking step on<break/><Math mode="inline" tex="x+y" text="x + y" xml:id="algx1.l1.m1"><XMath><XMApp><XMTok meaning="plus" role="ADDOP">+</XMTok><XMTok font="italic" role="UNKNOWN">x</XMTok><XMTok font="italic" role="UNKNOWN">y</XMTok></XMApp></XMath></Math></listingline>"##,
+        r##"<listingline cssstyle="--ltx-line-indent:0.5em" xml:id="algx1.l1"><tags><tag><text fontsize="80%">1:</text></tag><tag role="refnum">1</tag></tags> Taking step on<break/><Math mode="inline" tex="x+y" text="x + y" xml:id="algx1.l1.m1"><XMath><XMApp><XMTok meaning="plus" role="ADDOP">+</XMTok><XMTok font="italic" role="UNKNOWN">x</XMTok><XMTok font="italic" role="UNKNOWN">y</XMTok></XMApp></XMath></Math></listingline>"##,
       ),
       (
         "listingline",
         "algx1.l2",
-        r##"<listingline xml:id="algx1.l2"><tags><tag><text fontsize="80%">2:</text></tag><tag role="refnum">2</tag></tags> Two<break/>lines</listingline>"##,
+        r##"<listingline cssstyle="--ltx-line-indent:0.5em" xml:id="algx1.l2"><tags><tag><text fontsize="80%">2:</text></tag><tag role="refnum">2</tag></tags> Two<break/>lines</listingline>"##,
       ),
       (
         "listingline",
         "algx1.l3",
-        r##"<listingline xml:id="algx1.l3"><tags><tag><text fontsize="80%">3:</text></tag><tag role="refnum">3</tag></tags> Spaced<break/>out</listingline>"##,
+        r##"<listingline cssstyle="--ltx-line-indent:0.5em" xml:id="algx1.l3"><tags><tag><text fontsize="80%">3:</text></tag><tag role="refnum">3</tag></tags> Spaced<break/>out</listingline>"##,
       ),
       (
         "listingline",
         "algx1.l4",
-        r##"<listingline xml:id="algx1.l4"><tags><tag><text fontsize="80%">4:</text></tag><tag role="refnum">4</tag></tags> Ends here<break/></listingline>"##,
+        r##"<listingline cssstyle="--ltx-line-indent:0.5em" xml:id="algx1.l4"><tags><tag><text fontsize="80%">4:</text></tag><tag role="refnum">4</tag></tags> Ends here<break/></listingline>"##,
       ),
       (
         "listingline",
         "algx1.l5",
-        r##"<listingline xml:id="algx1.l5"><tags><tag><text fontsize="80%">5:</text></tag><tag role="refnum">5</tag></tags> Next</listingline>"##,
+        r##"<listingline cssstyle="--ltx-line-indent:0.5em" xml:id="algx1.l5"><tags><tag><text fontsize="80%">5:</text></tag><tag role="refnum">5</tag></tags> Next</listingline>"##,
       ),
     ],
   );
@@ -1210,7 +1210,7 @@ fn algorithmic_line_break() {
     &[(
       "listingline",
       "algx1.l1",
-      r##"<listingline xml:id="algx1.l1"><tags><tag role="refnum">1</tag></tags> x</listingline>"##,
+      r##"<listingline cssstyle="--ltx-line-indent:0.5em" xml:id="algx1.l1"><tags><tag role="refnum">1</tag></tags> x</listingline>"##,
     )],
   );
   assert!(

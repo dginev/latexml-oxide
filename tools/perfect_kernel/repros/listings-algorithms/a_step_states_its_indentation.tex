@@ -1,0 +1,39 @@
+% mechanism: a line of an algorithm states how far its step is indented, for the page to hang a long step under itself
+% witness: 2003.11527, 2012.03618, 2212.04612 (algpseudocode), 2401.02602, 2407.03951, 2512.01016 (algorithm2e)
+% oracle:  pdflatex: algpseudocode's block is \algorithmicindent (1.5em) in, `\hskip\ALG@tlm` (algorithmicx.sty:198). A step
+%          too long for the line goes back to the list's margin there; algorithmic, algorithm2e and algpseudocodex hang it
+%          under its own start, and so does the page for all of them
+% engines: rust MAIN1625 states nothing; Perl neither (its lines never wrap)
+% expect:  1.5em a level of algpseudocode and algorithm2e, a \small algorithm in its own ems, nothing on an outer step
+% status:  RED (MAIN1625)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `</tags>outer step`
+% row:     has `<listingline cssstyle="--ltx-line-indent:1.5em" xml:id="alg1.l3">`
+% row:     has `<listingline cssstyle="--ltx-line-indent:3em" xml:id="alg1.l5">`
+% row:     has `<listingline xml:id="alg1.l7">`
+% row:     count 3 `--ltx-line-indent:1.5em" xml:id="alg1`
+% row:     count 1 `<listingline cssstyle="--ltx-line-indent:1.35em"`
+\documentclass{article}
+\usepackage{algorithm,algpseudocode}
+\begin{document}
+\begin{algorithm}
+\caption{C}
+\begin{algorithmic}[1]
+\State outer step
+\If{$a$}
+\State inner step
+\For{$b$}
+\State {\small inmost} step
+\EndFor
+\EndIf
+\Statex plain
+\end{algorithmic}
+\end{algorithm}
+{\small
+\begin{algorithmic}
+\If{$a$}
+\State small step
+\EndIf
+\end{algorithmic}}
+\end{document}

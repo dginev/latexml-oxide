@@ -529,6 +529,26 @@ dl.ltx_description.ltx_description_multiline > dd.ltx_item { grid-column:2; marg
 .ltx_listingline.ltx_listingline_paragraph { white-space:normal; }
 /* In a box set in a line (a tcolorbox, 2411.06018) the line is a span: still a row of its own. */
 span.ltx_listingline { display:block; }
+/* A long step of an algorithm goes on under its own start: past its number (`--gutter`), and as far in as the line
+   states. A flushed remark that does not fit beside its step stands under it. A step keeps room for some words, and
+   scrolls below that. A line of code keeps its length, and a drawn box the rows it was measured for. */
+.ltx_listing:not(.ltx_lstlisting, foreignObject *) .ltx_listingline {
+    --gutter:0em;
+    white-space:normal; display:flow-root; position:relative; min-width:6em; text-align:start;
+    padding-inline-start:calc(var(--gutter) + var(--ltx-line-indent, 0em));
+    text-indent:calc(-1 * var(--ltx-line-indent, 0em)); }
+.ltx_listing:not(.ltx_lstlisting, foreignObject *) .ltx_listingline > * { text-indent:0; }
+.ltx_listing:not(.ltx_lstlisting, foreignObject *) .ltx_listingline:has(> .ltx_tag),
+.ltx_lst_numbers_left:not(.ltx_lstlisting, foreignObject *):has(> .ltx_listingline > .ltx_tag) .ltx_listingline {
+    --gutter:2em; }
+.ltx_listing:not(.ltx_lstlisting, .ltx_lst_numbers_left, foreignObject *) .ltx_listingline > .ltx_tag {
+    display:inline-block; min-width:1.7em; margin-inline-start:calc(-1 * var(--gutter)); }
+/* A box as wide as the text leaves room for the step's number, or it stands below it (1606.01289). */
+.ltx_listing:not(.ltx_lstlisting, foreignObject *) .ltx_listingline > :is(.ltx_parbox, .ltx_minipage, .ltx_inline-block) {
+    max-width:calc(100% - 1em); }
+/* algorithm2e's bar beside a block runs along all rows of a step. */
+.ltx_listing:not(.ltx_lstlisting, foreignObject *) .ltx_listingline > .ltx_rule[style*="width:1px"][style*="height:100%"] {
+    position:absolute; top:0; bottom:0; height:auto !important; }
 .ltx_lst_space { white-space: pre; }
 /* listings' breaklines=true breaks a line longer than \linewidth (lstmisc.sty:1308-1326): at its spaces, else
    inside a word. */
@@ -540,6 +560,8 @@ span.ltx_listingline { display:block; }
     margin-left:-3em; width:2.5em;
     position:absolute;
     text-align:right; }
+.ltx_lst_numbers_left:not(.ltx_lstlisting, foreignObject *) .ltx_listingline > .ltx_tag {
+    inset-inline-start:0; margin-left:0; width:1.7em; }
 .ltx_lst_numbers_right .ltx_listingline .ltx_tag {
     user-select: none;
     background-color:transparent;

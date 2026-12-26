@@ -1745,7 +1745,7 @@ fn algorithmic_labelled_item_shows_its_label() {
   assert_eq!(
     listing.as_deref(),
     Some(
-      "<listing framed=\"topbottom\"><listingline xml:id=\"alg1.l0\"><tags><tag><text font=\"bold\">Input:</text></tag></tags>\u{2002}the data</listingline><listingline xml:id=\"alg1.l0a\"><tags><tag><text font=\"bold\">Ensure:</text></tag></tags>\u{2002}the model</listingline><listingline xml:id=\"alg1.l1\"><tags><tag><text fontsize=\"80%\">1:</text></tag><tag role=\"refnum\">1</tag></tags>\u{2002}x</listingline></listing>"
+      "<listing framed=\"topbottom\"><listingline cssstyle=\"--ltx-line-indent:0.5em\" xml:id=\"alg1.l0\"><tags><tag><text font=\"bold\">Input:</text></tag></tags>\u{2002}the data</listingline><listingline cssstyle=\"--ltx-line-indent:0.5em\" xml:id=\"alg1.l0a\"><tags><tag><text font=\"bold\">Ensure:</text></tag></tags>\u{2002}the model</listingline><listingline cssstyle=\"--ltx-line-indent:0.5em\" xml:id=\"alg1.l1\"><tags><tag><text fontsize=\"80%\">1:</text></tag><tag role=\"refnum\">1</tag></tags>\u{2002}x</listingline></listing>"
     ),
     "{xml}"
   );
@@ -1966,7 +1966,7 @@ fn algorithmic_empty_and_bracketed_item_labels() {
   assert_eq!(
     listing.as_deref(),
     Some(
-      "<listing><listingline xml:id=\"algx1.l0\"><tags><tag><text font=\"bold\">Require:</text></tag></tags>\u{2002}data</listingline><listingline xml:id=\"algx1.l1\"><tags><tag><text fontsize=\"80%\">1:</text></tag><tag role=\"refnum\">1</tag></tags>\u{2002}x</listingline><listingline xml:id=\"algx1.l1a\"><tags><tag>a]b</tag></tags>\u{2002} c</listingline><listingline xml:id=\"algx1.l1b\">\u{2002} blank</listingline><listingline xml:id=\"algx1.l2\"><tags><tag><text fontsize=\"80%\">2:</text></tag><tag role=\"refnum\">2</tag></tags>\u{2002}y</listingline></listing>"
+      "<listing><listingline cssstyle=\"--ltx-line-indent:0.5em\" xml:id=\"algx1.l0\"><tags><tag><text font=\"bold\">Require:</text></tag></tags>\u{2002}data</listingline><listingline cssstyle=\"--ltx-line-indent:0.5em\" xml:id=\"algx1.l1\"><tags><tag><text fontsize=\"80%\">1:</text></tag><tag role=\"refnum\">1</tag></tags>\u{2002}x</listingline><listingline cssstyle=\"--ltx-line-indent:0.5em\" xml:id=\"algx1.l1a\"><tags><tag>a]b</tag></tags>\u{2002} c</listingline><listingline cssstyle=\"--ltx-line-indent:0.5em\" xml:id=\"algx1.l1b\">\u{2002} blank</listingline><listingline cssstyle=\"--ltx-line-indent:0.5em\" xml:id=\"algx1.l2\"><tags><tag><text fontsize=\"80%\">2:</text></tag><tag role=\"refnum\">2</tag></tags>\u{2002}y</listingline></listing>"
     ),
     "{xml}"
   );
