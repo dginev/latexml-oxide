@@ -1,0 +1,14 @@
+% mechanism: as ignorespacesafterend_after_end: definitions an environment hands out by a redefined `\ignorespaces`,
+%   which `\end` runs only when `\if@ignore` is true.
+% witness: 2409.05228, 2210.11150
+% oracle:  pdflatex 0 `!`: "Val: 7."
+% engines: rust MAIN1612 1 error (`\val` undefined)
+% expect:  0 errors; `\val` is defined
+% status:  GREEN
+% row:     errors 0
+% row:     has `Val: 7.`
+\documentclass{article}
+\makeatletter\newenvironment{setdefs}{\gdef\ignorespaces{\global\let\ignorespaces\savedign\gdef\val{7}}}{\ignorespacesafterend}\let\savedign\ignorespaces\makeatother
+\begin{document}
+\begin{setdefs}\end{setdefs}Val: \val.
+\end{document}

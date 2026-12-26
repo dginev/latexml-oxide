@@ -560,11 +560,11 @@ LoadDefinitions!({
   // alone (:2415 undoes the `\refstepcounter`). The split is :2771-2773's
   // `#1(#2)#3@`; a caption with no `(` is all name.
   DefMacro!("\\lx@algocf@proccaption[]{}",
-    r"\@ifnextchar\label{\lx@algocf@proccaption@postlabel{#2}}{\lx@algocf@proccaption@{#2}}");
+    r"\lx@ifnext@label{\lx@algocf@proccaption@postlabel{#2}}{\lx@algocf@proccaption@{#2}}");
   // cleveref's `\label[type]{key}` after a procedure's caption: the optional type is read (`\lx@label@type`), the key
   // is the label — as `\@caption@postlabel` does (the mechanism of 2404.11739; OXIDIZED_DESIGN #552). Guard
   // `perfect_kernel_batch65m::cleveref_label_type_after_caption`.
-  DefMacro!("\\lx@algocf@proccaption@postlabel{} SkipMatch:\\label [] Semiverbatim", sub[(caption, ty, key)] {
+  DefMacro!("\\lx@algocf@proccaption@postlabel{} Token [] Semiverbatim", sub[(caption, _label, ty, key)] {
     let mut tokens = vec![T_CS!("\\lx@algocf@proccaption@"), T_BEGIN!()];
     tokens.extend(caption.unlist());
     tokens.extend(engine::latex_constructs::typed_label(T_CS!("\\label"), ty, key));

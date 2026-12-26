@@ -1,0 +1,14 @@
+% mechanism: as label_alias_after_a_caption, after caption's `\captionof`.
+% witness: synthetic
+% oracle:  pdflatex 0 `!`: "Figure 1: Cap", "Ref 1."
+% engines: rust MAIN1612 an empty label
+% expect:  the figure is labelled
+% status:  GREEN
+% row:     errors 0
+% row:     has `labels="LABEL:a"`
+% row:     lacks `labels="LABEL:"`
+\documentclass{article}
+\usepackage{caption}\let\X\label
+\begin{document}
+\begin{minipage}{5cm}F\captionof{figure}{Cap}\X{a}\end{minipage} Ref \ref{a}.
+\end{document}
