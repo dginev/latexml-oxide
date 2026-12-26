@@ -3,7 +3,7 @@
 %   italic ends there, latex.ltx:15386-15390), a `\bgroup` with code after the end hook's `\egroup`, two `\bgroup`s
 %   closed one at a time, `\begingroup` around `\begin{samepage}`, the kernel's `\AddToHook{env/itemize/…}` path with
 %   code after its `\endgroup`, and a list environment (`center`) around a theorem with its own hook. The
-%   environment's mode is begun in its own frame under the hook's groups (stomach.rs
+%   environment's mode is begun in its own frame under the hook's groups (environment_group.rs
 %   `environment_frame_under_hook_groups`), so each group closes as a plain group, and a hook's code is read as input
 %   after a group it closes (stomach.rs `digest_hook_code`; QA47RE).
 % witness: 2001.02707 (the samepage shape); synthetic.

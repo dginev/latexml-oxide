@@ -1,0 +1,29 @@
+% witness: math0409420, 1512.01475, 0812.3901 (`\let\endY\endX`)
+% shape of: 0812.3901, 1512.01475
+% oracle:  pdflatex 0 `!`: each statement in its own block, one mark for the proof, the text after it outside
+% engines: rust MAIN1505 right; must stay
+% row:     errors 0
+% row:     warnings 0
+% row:     count 5 `<theorem `
+% row:     count 1 `∎`
+% row:     has `<p>Aa.</p> </para> </theorem>`
+% row:     has `<p>Bb.</p> </para> </theorem>`
+% row:     has `<p>Dd.</p> </para> </theorem>`
+% row:     has `<p>out.</p> </para> </theorem>`
+% row:     has `<p>End.</p>`
+\documentclass{article}
+\usepackage{amsthm,amssymb,etoolbox}
+\theoremstyle{definition}
+\newtheorem{ex}{Example}
+\let\foo\ex \let\endfoo\endex
+\newenvironment{y}{\ex}{\endex}
+\newtheorem{rem}{Remark}
+\begin{document}
+\ex Aa. \endex Mid.
+
+\begin{foo} Bb. \end{foo} Mid.
+
+\begin{y} Cc. \begin{y} Dd. \end{y} out. \end{y} Mid.
+
+{\rem Ee. \endrem} Mid. \proof Pp. \endproof End.
+\end{document}

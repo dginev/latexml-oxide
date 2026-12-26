@@ -1,0 +1,27 @@
+% `\begin{\en}` with `\newcommand\en{thm}`: the group is the theorem's as with its name written out, its begin hook's
+%   `{center}` around it (latex.ltx:15346-15362 `\csname #1\endcsname`).
+% witness: synthetic (the review of THMPATH)
+% oracle:  pdflatex 0 `!`; two centred theorems, "• A", "• B"
+% engines: rust THMPATHr0 1 Error for each theorem
+% row:     errors 0
+% row:     warnings 0
+% row:     count 2 `<theorem `
+% row:     count 2 `<tag>•</tag>`
+% row:     has `<p>After two.</p>`
+\documentclass{IEEEtran}
+\usepackage{etoolbox}
+\newtheorem{thm}{Theorem}
+\AtBeginEnvironment{thm}{\begin{center}}
+\AtEndEnvironment{thm}{\end{center}}
+\newcommand\en{thm}
+\newcommand\li{itemize}
+\newenvironment{foo}{\par}{}
+\begin{document}
+\begin{\en} One. \end{\en}
+
+\begin{thm} Two. \end{thm}
+
+After two.
+
+\begin{foo}\begin{\li}\item A\end{\li}\begin{\li}\item B\end{\li}\end{foo}
+\end{document}

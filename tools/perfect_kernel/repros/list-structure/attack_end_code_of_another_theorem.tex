@@ -1,0 +1,21 @@
+% witness: 2608.07836 (6 Errors), 2501.12688 (10), 2408.13382 (10), 2508.18759 (16)
+% shape of: 2608.07836 (`\AtEndEnvironment{remark}{\popQED\endexample}`)
+% oracle:  pdflatex 0 `!`: "Remark 1. One.", its mark, "Two.": every theorem's `\endX` is `\endtrivlist\@endpefalse`
+%          (amsthm.sty:80), so another's ends it as well; the group stays for `\end`
+% engines: rust MAIN1505 2 Errors ("Can't close environment remark", "Attempt to end mode"); Perl 2
+% row:     errors 0
+% row:     warnings 0
+% row:     count 1 `<theorem `
+% row:     has `<p>One. ∎</p> </para> </theorem>`
+% row:     has `<p>Two.</p>`
+\documentclass{article}
+\usepackage{amsthm,amssymb,etoolbox}
+\theoremstyle{definition}
+\newtheorem{example}{Example}
+\newtheorem{remark}{Remark}
+\AtBeginEnvironment{remark}{\pushQED{\qed}}
+\AtEndEnvironment{remark}{\popQED\endexample}
+\begin{document}
+\begin{remark} One. \end{remark}
+Two.
+\end{document}

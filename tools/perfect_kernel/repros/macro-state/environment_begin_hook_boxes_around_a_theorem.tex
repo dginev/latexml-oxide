@@ -1,0 +1,28 @@
+% Boxes a begin hook opens around a theorem and its end hook closes: the theorem stands in the hook's environment, whose
+%   `\end` closes it, and no text goes with the box (latex.ltx:15346-15391).
+% witness: synthetic (a `{minipage}`; `\bgroup` below and above a `{center}`, which lost both theorems without a message)
+% oracle:  pdflatex 0 `!`: "Theorem 1. One." in 3cm, "Mid.", "Lemma 1. Two." centred, "x", "Last."
+% row:     errors 0
+% row:     warnings 0
+% row:     count 2 `<theorem `
+% row:     has `One.</text></p> </para> </theorem>`
+% row:     has `Two. </text>`
+% row:     has `<p>Mid.</p>`
+% row:     has `<p>Last.</p>`
+\documentclass{article}
+\usepackage{amsthm,etoolbox}
+\newtheorem{thm}{Theorem}
+\newtheorem{lem}{Lemma}
+\AtBeginEnvironment{thm}{\begin{minipage}{3cm}}
+\AtEndEnvironment{thm}{\end{minipage}}
+\AtBeginEnvironment{lem}{\bgroup\begin{center}\bgroup}
+\AtEndEnvironment{lem}{\egroup\end{center}\egroup x}
+\begin{document}
+\begin{thm} One. \end{thm}
+
+Mid.
+
+\begin{lem} Two. \end{lem}
+
+Last.
+\end{document}

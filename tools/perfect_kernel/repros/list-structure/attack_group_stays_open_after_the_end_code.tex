@@ -1,0 +1,19 @@
+% witness: none sets anything after the end code (20 census papers write it last); the rule all of them need
+% oracle:  pdflatex 0 `!`: "Tail." stands after the example, and "Two." is black: `\endex` closes no group, `\end` does
+%          (latex.ltx:15389 `\csname end#1\endcsname\@checkend{#1}\expandafter\endgroup`)
+% engines: rust MAIN1505 2 Errors, "Tail." inside the example and the rest of the document red
+% row:     errors 0
+% row:     warnings 0
+% row:     count 1 `color="#FF0000"`
+% row:     has `<p>One.</p> </para> </theorem>`
+% row:     has `Two.`
+\documentclass{article}
+\usepackage{amsthm,etoolbox,xcolor}
+\theoremstyle{definition}
+\newtheorem{ex}{Example}
+\AtEndEnvironment{ex}{\endex\color{red}Tail.}
+\begin{document}
+\begin{ex} One. \end{ex} Two.
+
+Three.
+\end{document}

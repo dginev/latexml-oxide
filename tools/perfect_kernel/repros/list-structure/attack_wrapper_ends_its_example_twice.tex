@@ -1,0 +1,19 @@
+% witness: 2301.10337 (`\AtEndEnvironment{example_contd}{\popQED\endexample}`)
+% shape of: 2301.10337
+% oracle:  pdflatex 0 `!`, no warning: the second `\endex` does nothing
+% engines: rust MAIN1505 right but for a Warning "\endex without an environment open": the group is `\begin`'s here
+%          already (a `\newenvironment` macro), so this is the reading every theorem should get
+% row:     errors 0
+% row:     warnings 0
+% row:     count 1 `<theorem `
+% row:     has `<p>One.</p> </para> </theorem>`
+\documentclass{article}
+\usepackage{amsthm,etoolbox}
+\theoremstyle{definition}
+\newtheorem{ex}{Example}
+\newenvironment{contd}{\ex}{\endex}
+\AtEndEnvironment{contd}{\endex}
+\begin{document}
+\begin{contd} One. \end{contd}
+Two.
+\end{document}

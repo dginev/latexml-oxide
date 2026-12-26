@@ -1,0 +1,27 @@
+% A begin hook opens an environment around a theorem and the theorem's patched `\endX` closes it: `\endthm` ends the theorem
+%   under the hook's `{center}`, which `\end{center}` then ends (latex.ltx:15346-15391). An `\endthm` typed over the
+%   body's own `{center}` ends nothing.
+% witness: synthetic (the review of THMPATH)
+% oracle:  pdflatex 0 `!`; two centred theorems, the second with a list and in a cell; a third holds a centred line
+% engines: rust MAIN1631 3 Errors (the typed `\endthm`), THMPATHr0 2 for each theorem
+% row:     errors 0
+% row:     warnings 0
+% row:     count 3 `<theorem `
+% row:     has `<p>Three.</p>`
+% row:     has `<p><text font="italic">End.</text></p>`
+% row:     has `<p align="center"><text font="italic">Four.</text></p>`
+\documentclass{article}
+\usepackage{etoolbox}
+\newtheorem{thm}{Theorem}
+\newtheorem{lem}{Lemma}
+\AtBeginEnvironment{thm}{\begin{center}}
+\apptocmd{\endthm}{\end{center}}{}{}
+\begin{document}
+\begin{thm} One. \end{thm}
+
+Three.
+
+\begin{tabular}{p{5cm}}\begin{thm} Two. \begin{itemize}\item A.\end{itemize} End. \end{thm}\end{tabular}
+
+\begin{lem}\begin{center} Four. \endlem\end{center}\end{lem}
+\end{document}

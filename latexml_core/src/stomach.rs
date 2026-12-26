@@ -10,10 +10,12 @@ use std::{
 use crate::{alignment::split_last_row, digested::DigestedData, pin};
 
 mod bib_field;
+mod environment_group;
 mod formula_text_font;
 pub mod time_budget;
 pub(crate) use bib_field::note_cut_bib_argument;
 pub use bib_field::{digest_bib_field, digest_bib_field_data, digesting_bib_field};
+pub use environment_group::*;
 pub use formula_text_font::*;
 
 /// Cached snapshot of `LXML_TRACE_BOUND_MODE` env var. Like the
@@ -879,6 +881,8 @@ pub struct Stomach {
   pub box_list:        Vec<Digested>,
   /// Where the paragraph being built on `box_list` began ([`ParagraphStart`]).
   paragraph_start:     Option<ParagraphStart>,
+  /// `\endX` ended X under the boxes X's begin hook left open: the body read now, X's, is over (environment_group.rs).
+  body_over:           bool,
   /// Windowed cycle detector over the accumulated digest list — the stomach
   /// analog of the gullet's expansion-stream guard. Catches box-accumulation
   /// runaways (a recursive macro/path that digests the same boxes forever, e.g.
@@ -1418,6 +1422,9 @@ fn close_environment_frame(closer: Token, semi_simple: bool) -> Result<bool> {
   if matches!(lookup_mode(), m if m == crate::pin!("math") || m == crate::pin!("display_math")) {
     return Ok(false);
   }
+  if !semi_simple && in_group_of_begin() {
+    return Ok(false);
+  }
   let (end, bare) = if is_value_bound("lx@env@bare@end", Some(0)) {
     (remove_value("lx@env@bare@end"), true)
   } else if semi_simple && is_value_bound("lx@env@begin@end", Some(0)) {
@@ -1524,16 +1531,19 @@ fn end_command_form_before_enclosing_end(end: &Token) -> Result<bool> {
   let Some(open) = open_environment_frame() else {
     return Ok(false);
   };
-  if open == 0
-    || !is_value_bound("lx@env@begin@end", Some(open))
-    || !matches!(value_in_frame("lx@env@begin@end", open), Some(Stored::Token(t)) if t == *end)
-  {
+  let marked = |key: &str| {
+    is_value_bound(key, Some(open))
+      && matches!(value_in_frame(key, open), Some(Stored::Token(t)) if t == *end)
+  };
+  // (a theorem's `\endY`, which `\end{Y}` runs after the hooks, over an X that is no Y)
+  let by_command = marked("lx@env@bare@end") && lookup_token("lx@env@bare@end") != Some(*end);
+  if open == 0 || !(marked("lx@env@begin@end") || by_command) {
     return Ok(false);
   }
   let current = lookup_string("current_environment");
   // `\end{Y}`'s hooks run before its `\endgroup`, so they are read here as input, in X's last item, then `\end{Y}`
   // again; once (Y's end constructor skips them), as a hook may end X itself (`{…\enditemize}`) or open another.
-  if !is_value_bound(END_HOOKS_RAN, Some(open)) {
+  if !by_command && !is_value_bound(END_HOOKS_RAN, Some(open)) {
     bind_value_in_frame(END_HOOKS_RAN, open, Stored::Bool(true));
     let mut input: Vec<Token> = environment_end_hooks(&current, None)
       .into_iter()
@@ -1649,103 +1659,10 @@ pub fn end_environment_over_plain_groups(name: &str, end: Token) -> Result<bool>
   }
   // `\end`'s `\endgroup`: the innermost group only.
   pop_stack_frame(true)?;
-  let own = frame - 1;
-  // X's element-closing work, run in its body as `end_mode`'s pop runs it.
-  if let Some(Stored::VecDequeStored(work)) = replace_value_in_frame(
-    "beforeAfterGroup",
-    own,
-    Stored::VecDequeStored(VecDeque::new()),
-  ) {
-    digest_before_after_group(work)?;
-  }
-  // X's mode and environment markers go; the rest of its frame is now a plain group's.
-  for key in [
-    "BOUND_MODE",
-    "MODE",
-    "IN_MATH",
-    "lx@env@begin@end",
-    "lx@env@tex@group",
-    "lx@until@terminal",
-    "lx@until@depth",
-    // (a second `\end{X}` over this group runs X's end hooks again, as `\@currenvir` still names X)
-    END_HOOKS_RAN,
-  ] {
-    unbind_value_in_frame(key, own);
-  }
-  replace_value_in_frame("groupNonBoxing", own, Stored::Bool(true));
-  stomach_mut!().boxing.pop();
+  // X ends; its frame is now a plain group's.
+  unbind_value_in_frame("lx@env@begin@end", frame - 1);
+  end_environment_in_open_group(frame - 1)?;
   Ok(true)
-}
-
-/// The stack frame (0 = innermost) `\begin{X}` opened — the one marked with its `end` — when a begin hook left plain
-/// groups or a text-mode environment open above it (2001.02707's `\AtBeginEnvironment{thm}{\begin{samepage}}`; a hook's
-/// `\begin{center}` opens no TeX group beyond `\begin`'s, nested in X's). `None` when X's frame is on top, when X's
-/// mode is a math mode or its begin code opened a TeX group (a box's), as TeX opens those inside the hook's groups, and
-/// when a frame above it holds a math mode, a box or a bare `\X` (not handled: row QA47REB).
-pub fn environment_frame_under_hook_groups(end: &Token, mode: &str) -> Option<usize> {
-  if bindable_mode(mode).is_some_and(|bound| bound.ends_with("math")) {
-    return None;
-  }
-  let depth = get_frame_depth();
-  for frame in 0..depth {
-    let tex_group = is_value_bound("lx@env@tex@group", Some(frame));
-    if is_value_bound("lx@env@begin@end", Some(frame)) {
-      let own =
-        matches!(value_in_frame("lx@env@begin@end", frame), Some(Stored::Token(t)) if &t == end);
-      if own {
-        return (frame > 0 && !tex_group).then_some(frame);
-      }
-      // A hook's own text-mode environment (`center`): stepped past, as TeX nests it in X's group.
-      let math = is_value_bound("IN_MATH", Some(frame))
-        && matches!(value_in_frame("IN_MATH", frame), Some(Stored::Bool(true)));
-      if tex_group || math {
-        return None;
-      }
-      continue;
-    }
-    if ["BOUND_MODE", "MODE", "IN_MATH", "lx@env@bare@end"]
-      .iter()
-      .any(|key| is_value_bound(key, Some(frame)))
-    {
-      return None;
-    }
-  }
-  None
-}
-
-/// [`begin_mode_opt`] for X under a begin hook's open groups ([`environment_frame_under_hook_groups`]): the mode is
-/// bound in the frame marked with `end`, X's own, so it ends with the environment and the hook's groups close as plain
-/// groups (in TeX a list environment's begin code opens no group); a hook environment's mode on top stays in force.
-/// The text font `set_mode_from` binds when a text mode is begun from math stays on top, beside a hook's own font.
-pub fn begin_mode_under_hook_groups(mode: &str, end: &Token) -> Result<()> {
-  const KEYS: [&str; 3] = ["BOUND_MODE", "MODE", "IN_MATH"];
-  let shadowed = KEYS.map(|key| {
-    is_value_bound(key, Some(0))
-      .then(|| value_in_frame(key, 0))
-      .flatten()
-  });
-  begin_mode_opt(mode, true)?;
-  // Found by its marker after `begin_mode_opt`, whose `leave_horizontal` may change the depth.
-  let Some(frame) = (1..get_frame_depth()).find(|&frame| {
-    is_value_bound("lx@env@begin@end", Some(frame))
-      && matches!(value_in_frame("lx@env@begin@end", frame), Some(Stored::Token(t)) if &t == end)
-  }) else {
-    return Ok(());
-  };
-  for (key, old) in KEYS.into_iter().zip(shadowed) {
-    if is_value_bound(key, Some(0))
-      && let Some(value) = value_in_frame(key, 0)
-    {
-      match old {
-        Some(old) => bind_value_in_frame(key, 0, old),
-        None => {
-          unbind_value_in_frame(key, 0);
-        },
-      }
-      bind_value_in_frame(key, frame, value);
-    }
-  }
-  Ok(())
 }
 
 pub fn bgroup() {
@@ -2283,6 +2200,8 @@ pub fn end_mode_opt(mode: &str, noframe: bool) -> Result<()> {
       if noframe {
         // No pop, but at least do beforeAfterGroup
         execute_before_after_group()?;
+      } else if in_group_of_begin() {
+        end_environment_in_open_group(0)?;
       } else if current_frame_locked() {
         // After `leave_horizontal_internal` the only frame left is the LOCKED
         // bottom frame — there is no mode-switch frame to pop, so
@@ -5365,10 +5284,11 @@ fn formula_ends_with_its_unit() -> bool {
   box_body || gullet::isolated_input_ends_here()
 }
 
-/// Whether `token` is a DefEnvironment's own end: the constructor `\end{X}` that pops the environment's frame.
+/// Whether `token` is a DefEnvironment's own end: the constructor `\end{X}` that pops the environment's frame, or the one
+/// a theorem's `\endX` expands to.
 fn is_environment_end(token: &Token) -> bool {
   token.get_catcode() == Catcode::CS
-    && token.with_str(|name| name.starts_with("\\end{"))
+    && token.with_str(|name| name.starts_with("\\end{") || name.starts_with("\\lx@env@bare@end@"))
     && with_meaning(token, |meaning| {
       matches!(meaning, Some(Stored::Constructor(_)))
     })
@@ -5378,20 +5298,28 @@ fn is_environment_end(token: &Token) -> bool {
 fn insert_missing_right(again: Token) { insert_missing_right_before(Tokens!(again)); }
 
 pub fn digest_next_body(terminal_opt: Option<Token>) -> Result<Vec<Digested>> {
-  digest_body(terminal_opt, false)
+  let level = stomach!().boxing.len();
+  digest_body(terminal_opt, false, level)
 }
 
 /// The body of a text-mode `{` opened in a paragraph. Perl digests it flat into the paragraph's list, after an open-brace
 /// box (TeX_Box.pool.ltxml:30-42); here it has a list of its own, continuing the paragraph (`ParagraphStart::in_group`).
-pub fn digest_group_body_in_paragraph() -> Result<Vec<Digested>> { digest_body(None, true) }
+pub fn digest_group_body_in_paragraph() -> Result<Vec<Digested>> {
+  let level = stomach!().boxing.len();
+  digest_body(None, true, level)
+}
 
-fn digest_body(terminal_opt: Option<Token>, in_paragraph: bool) -> Result<Vec<Digested>> {
+/// (`init_depth`: the boxing level the body ends below)
+fn digest_body(
+  terminal_opt: Option<Token>,
+  in_paragraph: bool,
+  init_depth: usize,
+) -> Result<Vec<Digested>> {
   let start_location = { gullet::get_locator() };
   // A box body digested for a binding in mid-scan runs outside the scan
   // (`gullet::NumberScan::suspend`).
   let _outside_scan = gullet::NumberScan::suspend();
 
-  let init_depth = { stomach!().boxing.len() };
   // Every bounded body records its terminal and depth on the current frame
   // (the caller's own `bounded => true` frame), for
   // `until_terminal_inside_group`; a terminal primitive that never calls it
@@ -5451,19 +5379,20 @@ fn digest_body(terminal_opt: Option<Token>, in_paragraph: bool) -> Result<Vec<Di
     // "Missing \right. inserted", `\right.` read first (`\begin{equation}\left( x \end{equation}`). Before, the end met
     // the `\left` group ("Attempt to end mode display_math") and the formula ran on through the document. Guard
     // `perfect_kernel_batch65d::environment_end_closes_an_open_left`.
-    if in_left_group() && is_environment_end(&token) {
+    let environment_end = is_environment_end(&token);
+    if environment_end && in_left_group() {
       insert_missing_right(token);
       continue;
     }
     // The same end met inside an inline formula (`\begin{center}Before $x} after.\end{center}`, 65d review a12): the
     // environment's `\endgroup` meets the math shift group, and §1064 `off_save` inserts the `$` — "Missing $ inserted",
     // the formula ended first ([`insert_dollar_sign`]). Before, the end popped the formula's frame as its own.
-    if is_environment_end(&token) && insert_dollar_sign(Tokens!(token))? {
+    if environment_end && insert_dollar_sign(Tokens!(token))? {
       continue;
     }
     // The end of the environment around a bare `\X` left open ends X first, as TeX's group does
     // ([`end_command_form_before_enclosing_end`]).
-    if is_environment_end(&token) && end_command_form_before_enclosing_end(&token)? {
+    if environment_end && end_command_form_before_enclosing_end(&token)? {
       continue;
     }
     // first, check for alignment case
@@ -5565,7 +5494,7 @@ fn digest_body(terminal_opt: Option<Token>, in_paragraph: bool) -> Result<Vec<Di
       ran_out = false;
       break;
     }
-    if init_depth > stomach!().boxing.len() {
+    if std::mem::take(&mut stomach_mut!().body_over) || init_depth > stomach!().boxing.len() {
       if *TRACE_TERMINAL && terminal_opt.is_some() {
         eprintln!(
           "[terminal] EXIT depth {} < init {} after {token:?}",
@@ -5580,7 +5509,11 @@ fn digest_body(terminal_opt: Option<Token>, in_paragraph: bool) -> Result<Vec<Di
       // a body that merely ran BEFORE an abandonment elsewhere (a `{quote}` around a runaway
       // `\abstract{…`, screenplay-pkg.tex:67) still ends on its own `\end`, its trailer the
       // closer.
-      ran_out = abandoned_frame_count() != abandoned_before;
+      // Nor is a last item with a body of its own the closer: a theorem begun in a hook's `\begin{center}`.
+      ran_out = abandoned_frame_count() != abandoned_before
+        || stomach!().box_list.last().is_some_and(|item| {
+          matches!(item.data(), DigestedData::List(_)) || item.get_property("body").is_some()
+        });
       break;
     }
     // Fragment yield (streaming pass 1): between top-level constructs, at a
