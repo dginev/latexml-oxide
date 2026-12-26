@@ -1,0 +1,22 @@
+% svepjCONF.clo: `\maketitle` turns the page two-column, which the binding's does not run; no column may be stated from the one-column page after it.
+% witness: 0912.3665, 1002.2077 (svjour.cls:434 `\twocolumn[\@maketitle]`), 1805.08173 (`\hugehead`)
+% oracle:  pdflatex 0 errors; \columnwidth 489pt before \maketitle, 233.11906pt after
+% engines: rust FRACFOLDr2: 0 errors, no panelcolumn; Perl has no such attribute
+% expect:  never 48.9 after the title
+% status:  GREEN (MAIN1599; no-regression control, GREEN on PAGECOPIES)
+% row:     errors 0
+% row:     warnings 0
+% row:     lacks `panelcolumn="48.9"`
+\begin{filecontents*}[overwrite]{svjour.cls}
+\NeedsTeXFormat{LaTeX2e}\ProvidesClass{svjour}[1997/11/17]
+\LoadClass{article}
+\renewcommand\normalsize{\@setfontsize\normalsize\@xpt\@xiipt}\normalsize
+\setlength\textwidth{489pt}\setlength\columnsep{8mm}
+\def\maketitle{\twocolumn[\@title]}
+\end{filecontents*}
+\documentclass[epjCONF]{svjour}\usepackage{graphicx}
+\begin{document}
+Words.
+\title{T}\author{A}\maketitle
+\begin{figure}\resizebox{\hsize}{!}{\includegraphics{example-image}}\caption{a}\end{figure}
+\end{document}

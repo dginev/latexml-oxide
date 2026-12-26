@@ -1,0 +1,28 @@
+% A shipped emulateapj5.sty over AASTeX 5 turns the page to two columns of a 10pt body, by its own flag, not \if@twocolumn: no column of the binding's
+% 469.755pt page, nor of its 18.55cm in one column, may be stated.
+% witness: 1111.4605 (26 figures), astro-ph0209586, astro-ph0304495, astro-ph0306318, astro-ph0201013, astro-ph0202081, astro-ph0105087, astro-ph0211341
+% shape of: astro-ph0209586 (emulateapj5.sty:113, :203-214, :264-265)
+% oracle:  pdflatex 0 errors; \columnwidth 251.80693pt, \normalsize 10pt: 25.181
+% engines: rust MAIN1468: 0 errors, no panelcolumn; without the withdrawal 43.983 (527.8pt of 12pt); Perl has no such attribute
+% expect:  25.181 or no column
+% status:  GREEN (MAIN1599; no-regression control, GREEN on PAGECOPIES)
+% row:     errors 0
+% row:     warnings 0
+% row:     lacks `panelcolumn="43.983"`
+% row:     lacks `panelcolumn="39.146"`
+\begin{filecontents*}[overwrite]{aastex.cls}
+\NeedsTeXFormat{LaTeX2e}\ProvidesClass{aastex}[2005/06/22 5.2/AAS markup document class]
+\LoadClass[12pt]{article}
+\setlength\textwidth{6.5in}
+\end{filecontents*}
+\begin{filecontents*}[overwrite]{emulateapj5.sty}
+\ProvidesPackage{emulateapj5}
+\renewcommand\normalsize{\@setfontsize\normalsize\@xpt\@xiipt}\normalsize
+\textwidth=18.55cm\columnsep=8.5mm
+\AtBeginDocument{\columnwidth=251.80693pt\hsize\columnwidth\linewidth\hsize}
+\end{filecontents*}
+\documentclass[12pt,preprint]{aastex}\usepackage{emulateapj5}\usepackage{graphicx}
+\begin{document}
+Words.
+\begin{figure}\includegraphics[width=\linewidth]{example-image}\caption{a}\end{figure}
+\end{document}

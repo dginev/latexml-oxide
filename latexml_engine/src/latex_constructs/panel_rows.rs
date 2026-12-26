@@ -183,6 +183,15 @@ pub(super) fn is_line_piece(node: &Node) -> bool {
     })
 }
 
+/// Whether `node` stands on a line of a paragraph that goes on: a thing `is_line_piece` knows, the glue between two, or
+/// a line's end that is no paragraph's (`\newline`, `\linebreak`). A `\par`, a centred `\\`, a caption, a display end it.
+pub(super) fn in_open_paragraph(node: &Node) -> bool {
+  is_line_piece(node)
+    || is_panel_glue(node)
+    || node.has_attribute(PANEL_NORMALCR)
+    || node.get_attribute(PANEL_SEPARATOR).as_deref() == Some("break")
+}
+
 /// A separator that is no glue (`note_panel_separator`).
 fn ends_a_line(separator: &Node) -> bool {
   separator

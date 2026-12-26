@@ -258,16 +258,16 @@ pub(crate) fn load() -> Result<()> {
     },
     alias => "\\raggedleft");
 
-  DefConstructor!("\\@add@centering", sub[document] {
-    apply_aligning_context(document, "center", "ltx_centering")?;
-  });
+  DefConstructor!("\\@add@centering", sub[document, _args, props] {
+    apply_aligning_context(document, "center", "ltx_centering", props.contains_key(PARAGRAPH_GOES_ON))?;
+  }, properties => { paragraph_goes_on() });
   // Note that \raggedright is essentially align left (undef align, just class)
-  DefConstructor!("\\@add@raggedright", sub[document] {
-    apply_aligning_context(document, "", "ltx_align_left")?;
-  });
-  DefConstructor!("\\@add@raggedleft", sub[document] {
-    apply_aligning_context(document, "", "ltx_align_right")?;
-  });
+  DefConstructor!("\\@add@raggedright", sub[document, _args, props] {
+    apply_aligning_context(document, "", "ltx_align_left", props.contains_key(PARAGRAPH_GOES_ON))?;
+  }, properties => { paragraph_goes_on() });
+  DefConstructor!("\\@add@raggedleft", sub[document, _args, props] {
+    apply_aligning_context(document, "", "ltx_align_right", props.contains_key(PARAGRAPH_GOES_ON))?;
+  }, properties => { paragraph_goes_on() });
   DefConstructor!("\\@add@flushright", sub[document] {
     let node_opt = lookup_value("ALIGNING_NODE");
     if let Some(Stored::Node(node)) = node_opt {

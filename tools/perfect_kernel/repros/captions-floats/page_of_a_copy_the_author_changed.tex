@@ -1,0 +1,21 @@
+% A copy whose author changed its page: the page is the copy's, not the binding's 505.89pt.
+% witness: 2607.11029 (an ieeeconf.cls of 516pt), 2210.02389, 1904.11494
+% oracle:  pdflatex 0 errors; \columnwidth 252pt, \normalsize 10pt
+% engines: rust FRACFOLDr2: 0 errors, no panelcolumn; Perl has no such attribute
+% expect:  the column in em, 25.2, never the binding's 24.572
+% status:  RED (MAIN1599) -> GREEN (PAGECOPIES)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `panelcolumn="25.2" panelline="1"`
+% row:     lacks `panelcolumn="24.572"`
+\begin{filecontents*}[overwrite]{ieeeconf.cls}
+\NeedsTeXFormat{LaTeX2e}\ProvidesClass{ieeeconf}[2016/4/23 revision V1.6b]
+\LoadClass{article}\@twocolumntrue
+\def\normalsize{\@setfontsize{\normalsize}{10}{12.00pt}}\normalsize
+\setlength\textwidth{516pt}\setlength\columnsep{1pc}
+\end{filecontents*}
+\documentclass[letterpaper,10pt,conference]{ieeeconf}\usepackage{graphicx}
+\begin{document}
+Words.
+\begin{figure}\resizebox{\hsize}{!}{\includegraphics{example-image}}\caption{a}\end{figure}
+\end{document}

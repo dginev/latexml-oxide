@@ -17,7 +17,6 @@ LoadDefinitions!({
   // fallback below and getting spuriously flagged.
   for option in [
     "10pt", "11pt", "12pt",
-    "manuscript", "longabstract",
     "tighten", "landscape",
     "aasms4", "aaspp4", "aas2pp4", "aj_pt4", "apjpt4", "astro",
     "flushrt", "anonymous",
@@ -29,7 +28,12 @@ LoadDefinitions!({
   // aastex631.cls:167-171 (2107.07519's copy): the `preprint`/`preprint2` options' flags, which papers set and test
   // (`\preprinttrue`: 2301.00027).
   RawTeX!(r"\newif\ifpreprint\newif\ifpreprinttwo");
-  DeclareOption!("preprint", "\\preprinttrue");
+  // (`longabstract`, but for a later `manuscript` or `preprint`, sets the text after the title in two columns: aastex.cls
+  // 5.2:90, :102-103, :331-342)
+  RawTeX!(r"\newif\iflong@abstract");
+  DeclareOption!("longabstract", "\\long@abstracttrue");
+  DeclareOption!("manuscript", "\\long@abstractfalse");
+  DeclareOption!("preprint", "\\preprinttrue\\long@abstractfalse");
   DeclareOption!("preprint2", "\\preprinttwotrue");
   // Number equations within sections
   DeclareOption!("eqsecnum", "\\AtEndOfClass{\\eqsecnum}");
@@ -179,9 +183,30 @@ LoadDefinitions!({
     if twocolumn {
       RawTeX!(r"\global\@twocolumntrue");
     }
-  }
-  if unverified {
-    declare_page_unverified();
+    columns_follow_the_flag();
+    // Its body, article's at the size it passes on (:117-135): 12pt, a `preprint`'s the size option's, else 11pt, a
+    // `preprint2`'s 10pt.
+    let given = || last_declared_class_option(&["10pt", "11pt", "12pt"]);
+    let size = match substyle {
+      Some("preprint" | "aaspp4" | "aj_pt4" | "apjpt4") => given().unwrap_or("11pt"),
+      Some("preprint2" | "aas2pp4") => given().unwrap_or("10pt"),
+      _ => "12pt",
+    };
+    declare_panel_body_size(match size {
+      "10pt" => 10.0,
+      "11pt" => 10.95,
+      _ => 12.0,
+    });
+    // (article's, where REVTeX's binding has none)
+    Let!("\\twocolumn", "\\lx@kernel@twocolumn");
+    RawTeX!(r"\AtBeginDocument{\iflong@abstract\twocolumn\fi}");
+    take_page_of_copy()?;
+    leave_flag_to_copy("\\iflong@abstract");
+  } else {
+    leave_papers_copy_unread();
+    if unverified {
+      declare_page_unverified();
+    }
   }
   // aastex7.cls:11484 / aastex701.cls:11416 `\usepackage[figuresright]{rotating}`, ahead of their own `\rotate`
   // (:12264 / :12196), which a deluxetable's `\rotate` (deluxetable_sty.rs) must stay; aastex631 and earlier do not load
@@ -202,6 +227,7 @@ LoadDefinitions!({
   // `\newcommand{\added}` or `\providecommand{\explain}` stands there.
   if aastex6_plus {
     aas_support_sty::define_edit_marks(requested.starts_with("aastex7"))?;
+    aas_support_sty::define_plots_of_aastex6()?;
   }
   if let Some(text) = &class_copy {
     define_copys_plots(text)?;

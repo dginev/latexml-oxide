@@ -1,0 +1,19 @@
+% \begin{document} runs the \normalsize the copy defines (latex.ltx:9497), also where the class itself never did.
+% witness: review of PAGECOPIES round 2, S1 (no paper known)
+% oracle:  pdflatex 0 errors; \columnwidth 345pt at \f@size 9
+% engines: rust PAGECOPIESr2: 34.5, article's 10pt; Perl has no such attribute
+% expect:  38.333
+% status:  RED (PAGECOPIESr2) -> GREEN (PAGECOPIESr3)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `panelcolumn="38.333" panelline="1"`
+\begin{filecontents*}[overwrite]{svjour3.cls}
+\NeedsTeXFormat{LaTeX2e}\ProvidesClass{svjour3}[2007/05/08 v3.2]
+\LoadClass{article}
+\renewcommand\normalsize{\@setfontsize\normalsize{9}{11}}
+\end{filecontents*}
+\documentclass{svjour3}\usepackage{graphicx}
+\begin{document}
+Words.
+\begin{figure}\includegraphics[width=\linewidth]{example-image}\caption{a}\end{figure}
+\end{document}

@@ -1,0 +1,26 @@
+% AASTeX 5.2's \plottwo (aastex.cls:1713-1721) closes \centering's group before the paragraph ends: a line of the first plot
+% alone would fall too short, and TeX sets one, too wide (up to about 1.45; plots_of_aastex52_as_wide_as_they_get).
+% witness: astro-ph0607224 Fig. 2 (its PDF page 9)
+% oracle:  pdflatex 0 errors; one line, Overfull \hbox (37.57564pt too wide)
+% engines: rust MAIN1604: each plot a whole \textwidth, no column; PAGECOPIESr2: a <break/>, two rows; Perl has no such attribute
+% expect:  one row of two plots, 0.54 of the column each
+% status:  RED (PAGECOPIESr2) -> GREEN (PAGECOPIESr3)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `panelcols="2" panelcolumn="39.146"`
+% row:     count 2 `panelwidth="0.54"`
+% row:     lacks `<break`
+\begin{filecontents*}[overwrite]{aastex.cls}
+\NeedsTeXFormat{LaTeX2e}\ProvidesClass{aastex}[2005/06/22 5.2/AAS markup document class]
+\LoadClass[12pt]{article}\RequirePackage{graphicx}
+\setlength\textwidth{6.5in}
+\def\eps@scaling{1.0}\newcommand\epsscale[1]{\gdef\eps@scaling{#1}}
+\newcommand\plottwo[2]{{%
+\centering\leavevmode\columnwidth=.45\columnwidth
+ \includegraphics[width={\eps@scaling\columnwidth}]{#1}\hfil\includegraphics[width={\eps@scaling\columnwidth}]{#2}}}
+\end{filecontents*}
+\documentclass{aastex}
+\begin{document}
+Words.
+\begin{figure}\epsscale{1.2}\plottwo{example-image-a}{example-image-b}\caption{a}\end{figure}
+\end{document}

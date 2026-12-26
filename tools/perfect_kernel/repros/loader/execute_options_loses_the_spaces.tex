@@ -1,0 +1,16 @@
+% \ExecuteOptions zaps the spaces of its list (latex.ltx:18609-18610 `\edef\@fortmp{\zap@space#1 \@empty}`), as \documentclass does: `11 pt` runs
+% the option `11pt`.
+% witness: 1710.06327 (`11 pt` as a class option; the same rule at the third place LaTeX applies it)
+% oracle:  pdflatex 0 errors, prints "Size eleven."
+% engines: rust MAIN1599: "Size none.", 0 errors
+% expect:  the option runs
+% status:  RED (MAIN1599) -> GREEN (PAGECOPIES)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `Size eleven.`
+\begin{filecontents*}[overwrite]{xoption.cls}
+\ProvidesClass{xoption}\newcommand\xsize{none}\DeclareOption{11pt}{\renewcommand\xsize{eleven}}
+\ExecuteOptions{11 pt}\ProcessOptions\LoadClass{article}
+\end{filecontents*}
+\documentclass{xoption}
+\begin{document}Size \xsize.\end{document}

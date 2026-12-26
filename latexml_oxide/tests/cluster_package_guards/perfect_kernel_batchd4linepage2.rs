@@ -59,17 +59,13 @@ fn a_page_that_is_not_texs_counts_the_floats_it_states_nothing_for() {
 }
 
 /// Each page the engine does not know is TeX's counts the float it states nothing for (the repros' `% row:`
-/// lines state the elements): an unknown mark the title does not clear, a spaced class option, a `{landscape}` (the
+/// lines state the elements): an unknown mark the title does not clear, a `{landscape}` (the
 /// float after it TeX's again), a graphic key the image sizer does not apply.
 #[test]
 fn a_page_the_engine_does_not_know_counts_its_floats() {
   if !check_requirements(&["example-image.pdf"]) {
     return;
   }
-  assert_eq!(
-    counted(repro!("float_line_not_with_a_spaced_class_option.tex")),
-    vec![inexact_line(1)]
-  );
   if check_requirements(&["acmart.cls"]) {
     assert_eq!(
       counted(repro!(

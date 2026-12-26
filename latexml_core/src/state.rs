@@ -548,8 +548,9 @@ pub struct CopyProvidesRecord {
   pub title_page:    Vec<Tokens>,
   /// The copy's own last `\maketitle` body, one of [`Self::title_page`] ([`copy_provides_maketitle`]).
   pub maketitle:     Option<Tokens>,
-  /// The body of the copy's own last `\appendix` ([`copy_own_appendix`]).
-  pub appendix:      Option<Tokens>,
+  /// The bodies of the copy's own `\newcommand`s refused beside LaTeXML's, and of its last `\appendix`
+  /// ([`copy_own_body`], [`copy_own_appendix`]).
+  pub refused:       rustc_hash::FxHashMap<SymStr, Tokens>,
   /// The classes the copy's own code loaded (`\LoadClass`, and the classes loaded inside it: [`ClassLoadFrame`]): the
   /// real class has the names they define ([`copy_provides_text_default_clashes`]).
   pub loads_classes: Vec<String>,
@@ -2567,6 +2568,15 @@ pub fn note_copy_provides_assignment(token: &Token) {
   frame.kept_keys.insert(key);
 }
 
+/// The stand-in binding gives `token` over to the copy read after it: what the copy makes of it stands, as in TeX
+/// ([`note_copy_provides_assignment`]). For a state of the page the binding only guessed (`\if@twocolumn`), not a command.
+pub fn leave_to_copy(token: &Token) {
+  let key = meaning_key(token);
+  let mut state = state_mut!();
+  state.stand_in_meanings.remove(&key);
+  state.binding_lets.remove(&key);
+}
+
 /// Is `token` a name the stand-in binding's base class assigned (`State::stand_in_base_defaults`) that a file since
 /// made `\relax` — a raw base class the copy loads: `\let\figurename\relax` before the copy's
 /// `\newcommand\figurename{Fig}`? LaTeX finds a `\relax` name undefined (`\newcommand`, `\@ifundefined`), so the copy's
@@ -2777,9 +2787,7 @@ pub fn note_copy_provides_title_page(token: &Token, body: &Tokens) {
     return;
   }
   if token.with_cs_name(|name| name == "\\appendix") {
-    if let Some(copy) = state_mut!().copy_provides_copies.get_mut(id as usize - 1) {
-      copy.appendix = Some(body.clone());
-    }
+    note_refused_by_copy(token, body);
     return;
   }
   if !token.with_cs_name(|name| matches!(name, "\\maketitle" | "\\@maketitle")) {
@@ -2790,6 +2798,17 @@ pub fn note_copy_provides_title_page(token: &Token, body: &Tokens) {
     if token.with_cs_name(|name| name == "\\maketitle") {
       copy.maketitle = Some(body.clone());
     }
+  }
+}
+
+/// Keep the body of a `\newcommand` of the copy read now that LaTeXML's definition refuses ([`copy_own_body`]).
+pub fn note_refused_by_copy(token: &Token, body: &Tokens) {
+  let id = crate::definition::origin::copy_provides();
+  let key = meaning_key(token);
+  if id != 0
+    && let Some(copy) = state_mut!().copy_provides_copies.get_mut(id as usize - 1)
+  {
+    copy.refused.insert(key, body.clone());
   }
 }
 
@@ -4319,6 +4338,29 @@ pub fn copy_own_definition(token: &Token) -> Option<Stored> {
     .and_then(|copy| copy.overlay.get(&key).cloned())
 }
 
+/// The body the latest stand-in copy that defines `token` gave it: of the definition kept for its own code only, or of a
+/// `\newcommand` refused beside LaTeXML's.
+pub fn copy_own_body(token: &Token) -> Option<Tokens> {
+  let key = meaning_key(token);
+  let state = state!();
+  let copy = state
+    .copy_provides_copies
+    .iter()
+    .rev()
+    .find(|copy| copy.declined.contains(&key) || copy.refused.contains_key(&key))?;
+  match copy
+    .overlay
+    .get(&key)
+    .filter(|_| copy.declined.contains(&key))
+  {
+    Some(Stored::Expandable(defn)) => match defn.get_expansion() {
+      Some(ExpansionBody::Tokens(body)) => Some(body.clone()),
+      _ => None,
+    },
+    _ => copy.refused.get(&key).cloned(),
+  }
+}
+
 /// The `\appendix` the latest stand-in copy that defines one gave it, for the binding's own to run (latexml_engine
 /// `copy_appendix`): the definition kept for the copy's own code, or the body of a `\newcommand\appendix` refused beside
 /// ours, which a class built on no standard class gives (ws-ijmpa.cls:898), if it takes no argument.
@@ -4328,14 +4370,14 @@ pub fn copy_own_appendix() -> Option<Stored> {
     .copy_provides_copies
     .iter()
     .rev()
-    .find(|copy| copy.declined.contains(&key) || copy.appendix.is_some())
+    .find(|copy| copy.declined.contains(&key) || copy.refused.contains_key(&key))
     .map(|copy| {
       let kept = copy
         .declined
         .contains(&key)
         .then(|| copy.overlay.get(&key).cloned())
         .flatten();
-      (kept, copy.appendix.clone())
+      (kept, copy.refused.get(&key).cloned())
     })?;
   kept.or_else(|| {
     body
@@ -4430,7 +4472,21 @@ fn definition_origin(meaning: &Stored) -> Option<crate::definition::origin::Defi
 /// `\AtEndOfClass` redefinition of `{abstract}` keeps the binding's). `tokens` unchanged when no copy is read or it is
 /// wrapped already.
 pub fn copy_provides_wrap(tokens: Tokens) -> Tokens {
-  let id = crate::definition::origin::copy_provides();
+  wrap_for_copy(crate::definition::origin::copy_provides(), tokens)
+}
+
+/// `tokens` in the scope of the latest copy that redefined `token` for its own code only ([`copy_provides_wrap`]), where
+/// `token` is the copy's; `None` where no copy did.
+pub fn in_scope_of_copy_defining(token: &Token, tokens: Tokens) -> Option<Tokens> {
+  let key = meaning_key(token);
+  let index = state!()
+    .copy_provides_copies
+    .iter()
+    .rposition(|copy| copy.declined.contains(&key))?;
+  Some(wrap_for_copy(index as u32 + 1, tokens))
+}
+
+fn wrap_for_copy(id: u32, tokens: Tokens) -> Tokens {
   let begin = T_CS!("\\lx@copy@provides@begin");
   if id == 0 || tokens.unlist_ref().first() == Some(&begin) {
     return tokens;

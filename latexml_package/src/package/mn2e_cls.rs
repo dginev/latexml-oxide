@@ -41,6 +41,7 @@ LoadDefinitions!({
   // mn2e.cls:623 (0707.4199's copy): paragraphs are numbered, "1.1.1.1".
   SetCounter!("secnumdepth", Number::new(4));
   declare_mn_page()?;
+  take_page_of_copy()?;
   RequirePackage!("mn2e_support");
   mn2e_support_sty::declare_notes_by_symbol()?;
   // mn2e.cls:1184, :1207 (0711.3034's copy): its bibliography heading, "REFERENCES" with or without `usenatbib`, as
@@ -250,8 +251,7 @@ pub(crate) fn declare_mn_page() -> Result<()> {
     Some("onecolumn" | "referee")
   );
   declare_panel_page((text - 24.0) / 2.0, text, twocolumn)?;
-  // (no pdflatex oracle on a supported TeX Live: no line or width is stated from this page, FIGURE_MODEL.md §7 row 2b;
-  // mnras's binding, which reuses mn's definitions, declares its own after it)
-  declare_page_unverified();
+  // (mn2e.cls:89, :57-60; no paper: the class sets none)
+  declare_panel_body_size(if referee { 12.0 } else { 9.0 });
   Ok(())
 }

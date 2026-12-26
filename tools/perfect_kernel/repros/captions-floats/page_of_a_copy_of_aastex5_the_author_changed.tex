@@ -1,0 +1,22 @@
+% The paper's copy of AASTeX 5 is read after the binding: its page is the copy's, here with another \textwidth.
+% witness: 1403.0870, 0804.0811 (copies as published); the review's edited copy
+% oracle:  pdflatex 0 errors; \columnwidth 505.89pt, 12pt
+% engines: rust PAGECOPIESr1: 0 errors, 39.146, the binding's page; Perl has no such attribute
+% expect:  42.157
+% status:  RED (PAGECOPIESr1) -> GREEN (PAGECOPIESr2)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `panelcolumn="42.157" panelline="1"`
+\begin{filecontents*}[overwrite]{aastex.cls}
+\NeedsTeXFormat{LaTeX2e}\ProvidesClass{aastex}[2005/06/22 5.2/AAS markup document class]
+\def\aas@ptsize{2}
+\DeclareOption{preprint2}{\def\aas@ptsize{0}\AtEndOfClass{\@twocolumntrue\setlength\columnsep{0.5in}}}
+\DeclareOption*{\PassOptionsToClass{\CurrentOption}{article}}\ProcessOptions
+\expandafter\PassOptionsToClass\expandafter{\expandafter1\aas@ptsize pt}{article}\LoadClass{article}
+\setlength\textwidth{7in}
+\end{filecontents*}
+\documentclass{aastex}\usepackage{graphicx}
+\begin{document}
+Words.
+\begin{figure}\includegraphics[width=\linewidth]{example-image}\caption{a}\end{figure}
+\end{document}

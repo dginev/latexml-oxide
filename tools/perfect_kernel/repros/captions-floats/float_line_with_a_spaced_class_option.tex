@@ -1,15 +1,15 @@
 % witness: row CLSOPTSPACE: LaTeX removes the spaces of a class option (latex.ltx:18717
-%          `\zap@space`), so `[11 pt]` is 11pt (360pt, 10.95pt em); the engine does not (345pt, 10pt): no line or
-%          absolute width is stated from that page (2112.08222's `[letterpaper,11 pt, onecolumn]{IEEEtran}`)
+%          `\zap@space`), so `[11 pt]` is 11pt (360pt, 10.95pt em); the engine read it as no size (345pt, 10pt)
+%          and stated no line nor absolute width from that page (2112.08222's `[letterpaper,11 pt, onecolumn]{IEEEtran}`)
 % oracle:  pdflatex 0 errors: TW = CW = LW 360.0pt, `\f@size` 10.95; 8cm = 0.632 of the line (ours 0.660)
-% engines: rust D4LINEPAGE2 r0 = `panelcolumn="34.5"`, `panelwidth="0.66"` (WRONG); r1 = F1 nothing, F2 line 1
-% expect:  0 errors, 0 warnings; F1 nothing, F2 line 1 without a column; `Info:figure:panelline 1`
-% status:  RED (D4LINEPAGE2 r0) -> GREEN (D4LINEPAGE2 r1)
+% engines: rust D4LINEPAGE2 r0 = `panelcolumn="34.5"`, `panelwidth="0.66"` (WRONG); r1 = F1 nothing, F2 line 1; PAGECOPIES = as `[11pt]`
+% expect:  0 errors, 0 warnings; F1 nothing, as `[11pt]` (an absolute width at 10.95pt), F2 its line and column; `Info:figure:panelline 1`
+% status:  RED (D4LINEPAGE2 r0) -> no line (D4LINEPAGE2 r1) -> GREEN (PAGECOPIES)
 % preload: ar5iv.sty
 % row:     errors 0
 % row:     warnings 0
 % row:     has `<figure inlist="lof" xml:id="S0.F1">`
-% row:     has `<figure class="ltx_panels_gallery" inlist="lof" panelcols="2" panelfill="0.9" panelline="1" xml:id="S0.F2">`
+% row:     has `<figure class="ltx_panels_gallery" inlist="lof" panelcols="2" panelcolumn="32.877" panelfill="0.9" panelline="1" xml:id="S0.F2">`
 \documentclass[11 pt]{article}
 \usepackage{graphicx}
 \begin{document}

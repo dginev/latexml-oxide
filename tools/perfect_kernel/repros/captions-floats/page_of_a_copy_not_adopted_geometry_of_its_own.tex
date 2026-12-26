@@ -1,0 +1,23 @@
+% A copy that sets its one-column page through geometry (sn-jnl.cls:252-270): our geometry keeps that width as the layout page and leaves \textwidth alone
+% (OXIDIZED_DESIGN #99), so a step that clears the layout and unknown marks and reads \textwidth states article's 345pt.
+% witness: 2502.15254, 2512.12779, 2410.11153, 2304.10747, 2603.03832 (one column, 10 of the 12 measured wrong), 2209.11450 (`iicol`: 52.44 for 25.09); 164 papers ship sn-jnl.cls
+% shape of: 2502.15254
+% oracle:  pdflatex 0 errors; \columnwidth 372pt, \normalsize 10pt
+% engines: rust MAIN1468: 0 errors, no panelcolumn; a page adopted without its condition: 34.5; Perl has no such attribute
+% expect:  37.2 or no column, never 34.5
+% status:  GREEN (MAIN1599; no-regression control, GREEN on PAGECOPIES)
+% row:     errors 0
+% row:     warnings 0
+% row:     lacks `panelcolumn="34.5"`
+\begin{filecontents*}[overwrite]{sn-jnl.cls}
+\NeedsTeXFormat{LaTeX2e}\ProvidesClass{sn-jnl}[2019/11/18 v0.1]
+\DeclareOption*{}\ProcessOptions
+\LoadClass{article}
+\renewcommand\normalsize{\@setfontsize\normalsize\@xpt\@xiipt}\normalsize
+\RequirePackage[a4paper,textwidth=372pt,textheight=552pt]{geometry}
+\end{filecontents*}
+\documentclass[pdflatex,sn-mathphys-num]{sn-jnl}\usepackage{graphicx}
+\begin{document}
+Words.
+\begin{figure}\includegraphics[width=\linewidth]{example-image}\caption{a}\end{figure}
+\end{document}

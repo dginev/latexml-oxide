@@ -1,0 +1,19 @@
+% AASTeX 5 is built on article (aastex.cls 5.2:136): \twocolumn is LaTeX's and halves the text (latex.ltx:20438-20465), where REVTeX's binding has none.
+% witness: 1111.5620 (its \twocolumn[]{} printed "[" and "]" as text)
+% oracle:  pdflatex 0 errors with a copy of the class; \columnwidth 469.75499pt, 229.87749pt, 469.75499pt at 12pt
+% engines: rust PAGECOPIESr1: 0 errors, 39.146 three times; Perl has no such attribute
+% expect:  39.146, 19.156, 39.146
+% status:  RED (PAGECOPIESr1) -> GREEN (PAGECOPIESr2)
+% row:     errors 0
+% row:     warnings 0
+% row:     count 2 `panelcolumn="39.146" panelline="1"`
+% row:     count 1 `panelcolumn="19.156" panelline="1"`
+\documentclass{aastex}\usepackage{graphicx}
+\begin{document}
+Words.
+\begin{figure}\includegraphics[width=\linewidth]{example-image}\caption{a}\end{figure}
+\twocolumn
+\begin{figure}\includegraphics[width=\linewidth]{example-image}\caption{b}\end{figure}
+\onecolumn
+\begin{figure}\includegraphics[width=\linewidth]{example-image}\caption{c}\end{figure}
+\end{document}

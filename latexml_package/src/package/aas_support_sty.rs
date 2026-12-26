@@ -9,6 +9,56 @@ use crate::{
 /// The value `aastex.cls`'s binding sets: whether the class is AASTeX 6 or later.
 pub const AASTEX_6_PLUS: &str = "lx@aastex@6@plus";
 
+/// `\plotone` is `\epsscale` times `one` wide, each image of `\plottwo` times `two` (1403.0870, 0907.4759, 0806.3237,
+/// 0802.3559, 0906.2226); Perl: a whole `\textwidth` (aas_support.sty.ltxml:316-319). `scope` is what `\epsscale` sets the
+/// scale with, expanded into the width, which the float reads again where it ends (`note_stated_widths`).
+///
+/// `grouped` tells whether the class sets the two plots in a group, unless the paper's own copy of it says so: its
+/// `\centering` is then gone where TeX breaks the paragraph, and two plots too wide for the line may stand in one all the
+/// same (`RowLine::can_end`; astro-ph0607224's 5.2; 5.0, 6 and emulateapj open none, and break).
+fn define_plots(scope: &str, one: &str, two: &str, grouped: bool) -> Result<()> {
+  raw_tex(&s!(
+    r"\def\eps@scaling{{1.0}}\def\epsscale#1{{{scope}\eps@scaling{{#1}}}}
+\def\lx@plot#1{{\expanded{{\noexpand\includegraphics[width={{\eps@scaling\noexpand\dimexpr\unexpanded{{#1}}\relax}}]}}}}
+\def\lx@plot@one{{\lx@plot{{{one}}}}}\def\lx@plot@two{{\lx@plot{{{two}}}}}"
+  ))?;
+  DefMacro!(
+    "\\plotone Semiverbatim",
+    "\\centering\\leavevmode\\lx@plot@one{#1}"
+  );
+  DefMacro!(
+    "\\plottwo Semiverbatim Semiverbatim",
+    "\\lx@plots@as@set{\\centering\\leavevmode\\lx@plot@two{#1}\\hfil\\lx@plot@two{#2}}"
+  );
+  DefMacro!("\\lx@plots@as@set{}", sub[(plots)] {
+    let grouped = copy_own_body(&T_CS!("\\plottwo")).map_or(grouped, |body| is_one_group(body.unlist_ref()));
+    let mut line = plots.unlist();
+    if grouped {
+      line.insert(0, T_BEGIN!());
+      line.push(T_END!());
+    }
+    Ok(Tokens::new(line))
+  });
+  Ok(())
+}
+
+/// Is `body` a brace group and nothing after it?
+fn is_one_group(body: &[Token]) -> bool {
+  let mut depth = 0;
+  let closes_at = body.iter().position(|token| {
+    depth += token.group_step();
+    depth == 0
+  });
+  closes_at.is_some_and(|at| at > 0 && at + 1 == body.len())
+}
+
+/// The plots of AASTeX 6 on (aastex631.cls:1669-1685, aastex701.cls:8176-8191) and of emulateapj.cls (:1038-1053), whose
+/// `\plottwo` opens no group: its `\centering` holds for the caption too, as `\plotone`'s does. Of the line, not
+/// the page: a one-column figure's plot is no 2.09 columns (1408.6903 Fig 3, astro-ph0609442 Fig 1).
+pub fn define_plots_of_aastex6() -> Result<()> {
+  define_plots(r"\def", r"0.85\linewidth", r"0.425\linewidth", false)
+}
+
 /// Whether `digested` holds a table float of its own — the `{table}` a deluxetable opens (`{longrotatetable}`).
 fn holds_table_float(digested: &Digested) -> bool {
   match digested.data() {
@@ -140,7 +190,12 @@ LoadDefinitions!({
   DefMacro!("\\slugcomment{}", "\\lx@add@pubnote[role=note,name={}]{#1}");
 
   // 2.1.5 Running Heads
-  DefMacro!("\\shorttitle{}", "\\lx@add@toctitle{#1}");
+  // (the class sets it to `\relax` until the paper names one, aastex.cls 5.2:694, which is no title: 2403.12512)
+  DefMacro!("\\shorttitle{}", sub[(title)] {
+    let sets_nothing = |token: &Token| x_equals(token, &T_RELAX!()) || x_equals(token, &T_SPACE!());
+    let title = if title.unlist_ref().iter().all(sets_nothing) { Tokens!() } else { title };
+    Ok(Tokens!(T_CS!("\\lx@add@toctitle"), T_BEGIN!(), title, T_END!()))
+  });
   // Perl `aas_support.sty.ltxml` L83: `DefMacro('\shortauthors{}', '')` — GOBBLE
   // (comment: "not useful?", "redundantly with an \author macro"). We previously
   // preserved it as `ltx:note[role=shortauthors]` (Rust-over-Perl), but (a) it
@@ -809,15 +864,8 @@ LoadDefinitions!({
 
   // 2.14 Electronic Art
   DefMacro!("\\figurenum{}", "\\def\\thefigure{#1}");
-  def_macro_noop("\\epsscale{}")?;
-  // The plots are set at the line (aastex701.cls:8178-8189, emulateapj.cls:1040-1051: `0.85\linewidth`, `0.425\linewidth`
-  // each, times `\epsscale`), here a whole line each (Perl's aas_support.sty.ltxml:317-319 `\textwidth`, the same width
-  // where the page is not declared): against a two-column class's declared page (`declare_panel_page`) a one-column
-  // figure's plot is the column, not 2.09 of it (emulateapj: 1408.6903 Fig 3, astro-ph0609442 Fig 1). The class's
-  // 0.85 and `\epsscale` stay unmodelled, as in Perl.
-  DefMacro!("\\plotone Semiverbatim", "\\includegraphics[width=\\linewidth]{#1}");
-  DefMacro!("\\plottwo Semiverbatim Semiverbatim",
-    "\\hbox{\\includegraphics[width=\\linewidth]{#1}\\includegraphics[width=\\linewidth]{#2}}");
+  // (AASTeX 5's, aastex.cls 5.2:1699-1725; AASTeX 6 on has its own, `define_plots_of_aastex6`)
+  define_plots(r"\gdef", r"\columnwidth", r".45\columnwidth", true)?;
   DefMacro!("\\plotfiddle Semiverbatim {}{}{}{}{}{}",
     "\\includegraphics[width=#4pt,height=#5pt]{#1}");
 

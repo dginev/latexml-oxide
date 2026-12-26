@@ -1,0 +1,20 @@
+% As page_of_a_copy_that_drops_the_size_option, for the columns, where the binding's base (revtex4) stands for the article the copy loads.
+% witness: review of PAGECOPIES round 2, S1 (no paper known)
+% oracle:  pdflatex 0 errors; \columnwidth 420pt at \f@size 10
+% engines: rust PAGECOPIESr2: 20, two columns; Perl has no such attribute
+% expect:  42
+% status:  RED (PAGECOPIESr2) -> GREEN (PAGECOPIESr3)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `panelcolumn="42" panelline="1"`
+\begin{filecontents*}[overwrite]{aastex.cls}
+\NeedsTeXFormat{LaTeX2e}\ProvidesClass{aastex}[2005/06/22 5.2/AAS markup document class]
+\DeclareOption{twocolumn}{}\DeclareOption*{\PassOptionsToClass{\CurrentOption}{article}}\ProcessOptions
+\LoadClass{article}
+\setlength\textwidth{420pt}\setlength\columnsep{20pt}
+\end{filecontents*}
+\documentclass[twocolumn]{aastex}\usepackage{graphicx}
+\begin{document}
+Words.
+\begin{figure}\includegraphics[width=\linewidth]{example-image}\caption{a}\end{figure}
+\end{document}

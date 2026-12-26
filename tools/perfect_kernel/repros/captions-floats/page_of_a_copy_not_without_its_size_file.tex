@@ -1,0 +1,22 @@
+% A shipped class whose size file the paper does not ship: its page is not set by the class, and no page of the binding's may stand for it.
+% witness: 1512.03991, 1710.02485, 1507.05063 (svjour3 without svglov3.clo), 1010.4288, 1911.02374, 2110.06597 (iopart without iopart12.clo): 15 of the 1,220 papers whose copy is read
+% shape of: 1507.05063
+% oracle:  pdflatex 0 errors; article's own \columnwidth 345pt, \normalsize 10pt
+% engines: rust MAIN1468: 0 errors, no panelcolumn; Perl has no such attribute
+% expect:  34.5 or no column, never the 347pt/9.5pt of the class's own size file
+% status:  GREEN (MAIN1599; no-regression control, GREEN on PAGECOPIES)
+% row:     errors 0
+% row:     warnings 0
+% row:     lacks `panelcolumn="36.526"`
+% row:     lacks `panelcolumn="33.8"`
+\begin{filecontents*}[overwrite]{svjour3.cls}
+\NeedsTeXFormat{LaTeX2e}\ProvidesClass{svjour3}[2007/05/08 v3.2]
+\DeclareOption*{}\ProcessOptions
+\LoadClass{article}
+\InputIfFileExists{svglov3-not-shipped.clo}{}{}
+\end{filecontents*}
+\documentclass[smallcondensed]{svjour3}\usepackage{graphicx}
+\begin{document}
+Words.
+\begin{figure}\includegraphics[width=\linewidth]{example-image}\caption{a}\end{figure}
+\end{document}

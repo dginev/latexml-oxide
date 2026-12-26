@@ -1,0 +1,28 @@
+% aastex.cls 5.2:1705-1722: \plotone is `\eps@scaling\columnwidth` wide, each image of \plottwo `\eps@scaling` times 0.45\columnwidth; the binding
+% dropped \epsscale and gave every image the whole line.
+% witness: 1403.0870 (.9, .9, 1, 1, .6 …), 0907.4759, 0806.3237; 88 of the 376 aastex papers set \epsscale to another number than 1, 33 use \plottwo
+% shape of: 1403.0870, 0802.3559 (one \epsscale before each figure), 0909.3044 (\plottwo)
+% oracle:  pdflatex 0 errors; \columnwidth 469.75499pt; image widths 281.85pt (0.6), then 211.39pt each (0.45)
+% engines: rust MAIN1468: 0 errors, panelwidth="1" on all three images; Perl: the whole \textwidth too (aas_support.sty.ltxml:316-318)
+% expect:  shares 0.6 and 0.45 of the 39.146em column
+% status:  RED (MAIN1599) -> GREEN (PAGECOPIES)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `panelcolumn="39.146" panelline="1"`
+% row:     has `panelwidth="0.6"`
+% row:     count 2 `panelwidth="0.45"`
+\begin{filecontents*}[overwrite]{aastex.cls}
+\NeedsTeXFormat{LaTeX2e}\ProvidesClass{aastex}[2005/06/22 5.2/AAS markup document class]
+\LoadClass[12pt]{article}\RequirePackage{graphicx}
+\setlength\textwidth{6.5in}
+\def\eps@scaling{1.0}\newcommand\epsscale[1]{\gdef\eps@scaling{#1}}
+\newcommand\plotone[1]{\centering\leavevmode\includegraphics[width={\eps@scaling\columnwidth}]{#1}}
+\newcommand\plottwo[2]{{\centering\leavevmode\columnwidth=.45\columnwidth
+ \includegraphics[width={\eps@scaling\columnwidth}]{#1}\hfil\includegraphics[width={\eps@scaling\columnwidth}]{#2}}}
+\end{filecontents*}
+\documentclass[12pt,preprint]{aastex}
+\begin{document}
+Words.
+\begin{figure}\epsscale{0.6}\plotone{example-image}\caption{a}\end{figure}
+\begin{figure}\epsscale{1.0}\plottwo{example-image-a}{example-image-b}\caption{b}\end{figure}
+\end{document}

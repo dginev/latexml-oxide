@@ -39,6 +39,9 @@ LoadDefinitions!({
   RequirePackage!("mn2e_support");
   // mn.sty's page, mn2e's (`declare_mn_page`).
   mn2e_cls::declare_mn_page()?;
+  // (no pdflatex oracle on a supported TeX Live: no line or width is stated from this page, FIGURE_MODEL.md §7 row 2b;
+  // mnras's binding, which reuses these definitions, declares its own after it)
+  declare_page_unverified();
 
   // And some stuff not in the later version...
   def_macro_noop("\\NewSymbolFont{}{}")?;

@@ -1,0 +1,29 @@
+% Two plots of AASTeX 5.2 (its \plottwo closes \centering's group before the paragraph ends): TeX breaks after the first where the line it leaves is
+% short by no more than \sloppy's \emergencystretch fills, or where an alignment is in force at the paragraph's end.
+% witness: astro-ph0607224 (one line), astro-ph0202318 Fig. 9, astro-ph0105087 (two)
+% oracle:  pdflatex 0 errors, 1 Overfull \hbox: the pair scaled by 1.2 in a plain figure is one line, the other three pairs two each
+% engines: rust MAIN1608: each plot a whole \textwidth; PAGECOPIESr3: every pair one row in a box that is wider than a phone
+% expect:  one row of two in Figs 1 and 2, two rows in Figs 3 to 5, and no box around any
+% status:  RED (PAGECOPIESr3) -> GREEN
+% row:     errors 0
+% row:     warnings 0
+% row:     count 3 `<break class="ltx_break"/>`
+% row:     lacks `inline-block`
+\begin{filecontents*}[overwrite]{aastex.cls}
+\NeedsTeXFormat{LaTeX2e}\ProvidesClass{aastex}[2005/06/22 5.2/AAS markup document class]
+\LoadClass[12pt]{article}\RequirePackage{graphicx}
+\setlength\textwidth{6.5in}
+\def\eps@scaling{1.0}\newcommand\epsscale[1]{\gdef\eps@scaling{#1}}
+\newcommand\plottwo[2]{{%
+\centering\leavevmode\columnwidth=.45\columnwidth
+ \includegraphics[width={\eps@scaling\columnwidth}]{#1}\hfil\includegraphics[width={\eps@scaling\columnwidth}]{#2}}}
+\end{filecontents*}
+\documentclass{aastex}
+\begin{document}
+Words.
+\begin{figure}\epsscale{1}\plottwo{example-image-a}{example-image-b}\caption{one}\end{figure}
+\begin{figure}\epsscale{1.2}\plottwo{example-image-a}{example-image-b}\caption{two}\end{figure}
+\begin{figure}\epsscale{1.6}\plottwo{example-image-a}{example-image-b}\caption{three}\end{figure}
+\begin{figure}\centering\epsscale{1.2}\plottwo{example-image-a}{example-image-b}\caption{four}\end{figure}
+\begin{figure}\begin{center}\epsscale{1.2}\plottwo{example-image-a}{example-image-b}\end{center}\caption{five}\end{figure}
+\end{document}

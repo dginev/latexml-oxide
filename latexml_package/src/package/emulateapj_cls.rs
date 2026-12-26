@@ -31,6 +31,7 @@ LoadDefinitions!({
   // read (1305.6912's, truncated: "ran out of input"). epsf is the class's (emulateapj.cls:206).
   RequirePackage!("epsf");
   emulateapj_sty::emulateapj_definitions()?;
+  aas_support_sty::define_plots_of_aastex6()?;
   // emulateapj's `\footnotemark[n]` and `\footnotetext[n]` print n itself (emulateapj.cls:558-571 `\@thefnmark{#1}`;
   // in the front matter `\altaffilmark{#1}`/`\altaffiltext{#1}`, :491-494), not the front-matter symbol of the REVTeX
   // class under it (revtex4.cls:5020-5022, the title block's marks the REVTeX binding declares): the title block's marks
@@ -234,8 +235,8 @@ LoadDefinitions!({
   // (astro-ph0506086, 1605.00665; guard `perfect_kernel_batchcolknown::a_revtex_page_not_tracked_states_no_column`).
   RawTeX!(r"\let\lx@eapj@endreferences\endreferences
 \def\endreferences{\lx@eapj@endreferences\iflx@page@twocolumn\lx@column@untracked\fi}");
-  // (a two-column page turns to one here unless `twocolappendix`, emulateapj.cls:751-754; ours stays: no column known)
-  RawTeX!(r"\@ifclasswith{emulateapj}{twocolappendix}{\let\lx@eapj@appendix@column\relax}{\let\lx@eapj@appendix@column\lx@column@untracked}
+  // (a two-column page turns to one here unless `twocolappendix`, emulateapj.cls:751-754: 1402.2686, 1210.1850)
+  RawTeX!(r"\@ifclasswith{emulateapj}{twocolappendix}{\let\lx@eapj@appendix@column\relax}{\let\lx@eapj@appendix@column\lx@panel@page@onecolumn}
 \def\appendix{\iflx@page@twocolumn\lx@eapj@appendix@column\fi\lx@begin@appendix\setcounter{section}{0}\setcounter{subsection}{0}\setcounter{equation}{0}%
   \setcounter{remember@figure@num}{\c@figure}\setcounter{remember@table@num}{\c@table}\def\thesection{\Alph{section}}%
   \if@number@appendix@floats\setcounter{figure}{0}\setcounter{table}{0}%

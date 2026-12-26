@@ -79,11 +79,18 @@ pub fn svjour_definitions(class: &str) -> Result<()> {
   // (svepj.clo:30 `\ExecuteOptions{final,twocolumn,10pt}`, :74 `\textwidth{180mm}`, :290 `\columnsep{4mm}`), the
   // journal option papers use (72 of 97 svjour papers in the census), as pdflatex gives it: 512pt in two 250.309pt
   // columns. The other journal styles' pages are not known here: their rows follow the registers.
+  // (no line or width is stated from a page not known, FIGURE_MODEL.md §7 row 2b: a copy's neither, as `epjCONF` and
+  // `webconf` turn to two columns in their own `\maketitle`, 0912.3665)
   if is_document_class("svjour") && given_class_options().iter().any(|option| option == "epj") {
     declare_panel_page(250.30945, 512.0, true)?;
+    declare_panel_body_size(10.0);
+    take_page_of_copy()?;
+    // svepj.clo:32-44 (as svepj_clo.rs): the copy's sets the title in one column, which its own `\maketitle` turns back
+    // (2006.16363, 1005.4568).
+    def_macro_noop("\\hugehead")?;
+  } else {
+    declare_page_unverified();
   }
-  // (no pdflatex oracle on a supported TeX Live: no line or width is stated from this page, FIGURE_MODEL.md §7 row 2b)
-  declare_page_unverified();
   RequireResource!("ltx-svjour.css");
   // svjour.cls:89-99 (0710.3184's), svjour2.cls:142-152, svjour3.cls:147-157 (every census copy, after the journal option
   // file) `\DeclareMathSymbol{\Gamma}{\mathalpha}{letters}{"00}`…: the capital Greek letters are the math italic's,

@@ -61,11 +61,14 @@ LoadDefinitions!({
   let referee = given_class_options().iter().any(|option| option == "referee");
   let v8_plus = shipped_class_text("aa")?.is_none_or(|text| class_code_contains(&text, "\\ifaa@referee"));
   let referee_twocolumn = referee && v8_plus && last_class_option(&["onecolumn", "twocolumn"]) == Some("twocolumn");
-  // (geometry's keys, v8 on :189-194 with its options' `184mm` and A4, :52-54, which a later `\geometry` adds to)
-  geometry_sty::set_page(
-    "a4paper,textheight=705pt,textwidth=184mm,hcentering,columnsep=4mm,headheight=12pt,headsep=12pt,footskip=20pt,\
-     marginpar=0in,marginparsep=0in",
-  )?;
+  // (geometry's keys, v8 on :189-194 with its options' `184mm` and A4, :52-54, which a later `\geometry` adds to; a copy
+  // loads geometry itself, v7 and older none)
+  if shipped_class_text("aa")?.is_none() {
+    geometry_sty::set_page(
+      "a4paper,textheight=705pt,textwidth=184mm,hcentering,columnsep=4mm,headheight=12pt,headsep=12pt,footskip=20pt,\
+       marginpar=0in,marginparsep=0in",
+    )?;
+  }
   if referee_twocolumn {
     declare_panel_page(190.63347, 392.64803, true)?;
   } else if referee {
@@ -73,7 +76,8 @@ LoadDefinitions!({
   } else {
     declare_panel_page(256.0748, 523.5307, last_class_option(&["onecolumn", "twocolumn"]) != Some("onecolumn"))?;
   }
-  // (no pdflatex oracle on a supported TeX Live: no line or width is stated from this page, FIGURE_MODEL.md §7 row 2b)
+  // (without a copy its version is not known, and v4 to v7 have other columns: no line or width is stated from this page,
+  // FIGURE_MODEL.md §7 row 2b)
   declare_page_unverified();
   // Its column flag, which longtable's check reads (OD #1197): v7.0 :57, :91, :1334-1345 `\if@referee\onecolumn…\else
   // \if@onecolumn\onecolumn\else\twocolumn`; v8.3 :75-82, :179, geometry's `twocolumn` (:193).
@@ -82,6 +86,7 @@ LoadDefinitions!({
   if referee_twocolumn {
     RawTeX!(r"\global\@twocolumntrue");
   }
+  take_page_of_copy()?;
   // (amsmath's packages loaded before aa_support's amsmath: `amsmath_sty::amsmath_loaded_beyond_original` below)
   let ams_not_loaded_before = amsmath_sty::amsmath_packages_not_loaded();
   RequirePackage!("aa_support");
