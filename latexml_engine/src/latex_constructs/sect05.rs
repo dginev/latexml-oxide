@@ -3934,7 +3934,11 @@ fn replay_dropped_class_code(
   let mut held: Vec<SymStr> = Vec::new();
   if result.is_ok() && hold.errors_raised() == 0 && unbalanced == 0 {
     for (key, meaning) in captured {
-      if keep_out.contains(&key) || (begin_code && is_font_state(key)) {
+      // (nor the state of a list it opens, discarded with the output: imsart.sty's `{proof}`, `\trivlist\item[…]`;
+      // 2606.00181)
+      if keep_out.contains(&key)
+        || (begin_code && (is_font_state(key) || sect06::is_list_state(key)))
+      {
         continue;
       }
       assign_internal(TableName::Meaning, key, meaning, Some(Scope::Local));

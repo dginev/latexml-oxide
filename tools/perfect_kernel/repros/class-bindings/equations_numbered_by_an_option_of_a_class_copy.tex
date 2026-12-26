@@ -1,0 +1,34 @@
+% mechanism: a class copy's `\theequation`, chosen by its own option, is the document's where the binding sets none
+% witness: 0811.0643, 1205.5627, 1410.0163 (`seceqn` of arxbj.cls, arximspdf.cls, arxstspdf.cls: arXiv's PDFs print
+%          "(1.1)", "(3.1)", ours "(1)")
+% oracle:  pdflatex (TL 2025) 0 `!`; "(1.1)", "(2.1)", "See 1.1, 2.1."
+% engines: 0.8.0 and MAIN1621 "(1)", "(2)"
+% status:  RED (MAIN1621) -> GREEN (SMALLFIX11)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<tag role="refnum">1.1</tag>`
+% row:     has `<tag role="refnum">2.1</tag>`
+% row:     has `xml:id="S2.E1"`
+\begin{filecontents*}[overwrite]{arximspdf.cls}
+\NeedsTeXFormat{LaTeX2e}
+\ProvidesClass{arximspdf}[2008/01/29 v]
+\def\eqn@numbering{0}
+\DeclareOption{seceqn}{\def\eqn@numbering{1}}
+\DeclareOption*{\PassOptionsToClass{\CurrentOption}{article}}
+\ProcessOptions
+\LoadClass{article}
+\ifcase\eqn@numbering
+  \renewcommand\theequation{\@arabic\c@equation}
+\or
+  \@addtoreset{equation}{section}
+  \renewcommand\theequation{\thesection.\@arabic\c@equation}
+\fi
+\end{filecontents*}
+\documentclass[seceqn]{arximspdf}
+\begin{document}
+\section{One}
+\begin{equation}x=1\label{a}\end{equation}
+\section{Two}
+\begin{equation}y=2\label{b}\end{equation}
+See \ref{a}, \ref{b}.
+\end{document}

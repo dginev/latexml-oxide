@@ -1,0 +1,31 @@
+% mechanism: a file's refused \begin{proof} code runs for its effects, its output discarded; the list it opens is
+%   discarded with it, so the \item that list binds is not kept: an \item of the proof is the binding's own list's
+% witness: 2606.00181 (imsart.sty:4575-4640: `\trivlist\item[\hskip\labelsep \bfseries #1\@addpunct{.}]`)
+% oracle: pdflatex 0 errors: two paragraphs after the head, then "Figure 1: Plane (a, b)."
+% engines: pdflatex
+% expect: green
+% requires: amsthm.sty
+% row: errors 0
+% row: lacks `<item`
+% row: has `First point.`
+% row: has `Second point.`
+% row: has `Plane`
+\begin{filecontents*}[overwrite]{zzproof.sty}
+\ProvidesPackage{zzproof}
+\RequirePackage{amsthm}
+\renewenvironment{proof}[1][\proofname]{\par\pushQED{\qed}\normalfont\topsep=\medskipamount\relax
+  \trivlist\item[\hskip\labelsep\bfseries #1\@addpunct{.}]\ignorespaces}{\popQED\endtrivlist\@endpefalse}
+\end{filecontents*}
+\documentclass{article}
+\usepackage{zzproof}
+\begin{document}
+\section{One}
+\begin{proof}
+\item First point.
+\item Second point.
+\end{proof}
+\begin{figure}
+F
+\caption{Plane $(a,b)$.}
+\end{figure}
+\end{document}

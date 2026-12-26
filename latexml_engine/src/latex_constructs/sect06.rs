@@ -43,6 +43,13 @@ const TRIVLIST_SAVED_MEANINGS: [&str; 5] = [
 ];
 const TRIVLIST_SAVED_REGISTERS: [&str; 1] = ["\\itemsep"];
 
+/// Is `key` a meaning an open list binds (`begin_itemize`)?
+pub(super) fn is_list_state(key: SymStr) -> bool {
+  TRIVLIST_SAVED_MEANINGS
+    .iter()
+    .any(|cs| meaning_key(&T_CS!(cs)) == key)
+}
+
 /// The group level the innermost open `\trivlist` began at.
 fn innermost_trivlist_group_level() -> Option<usize> {
   with_value(OPEN_TRIVLISTS, |v| match v {

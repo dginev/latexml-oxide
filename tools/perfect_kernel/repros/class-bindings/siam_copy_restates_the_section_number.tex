@@ -1,0 +1,26 @@
+% mechanism: a full class copy states \thesection as article does; the figures the SIAM binding numbers within the
+%   section keep that numbering (OXIDIZED_DESIGN_DIVERGENCES #731)
+% witness: 0711.0568, 2506.16182 (siamltex.cls:249, :524-525, :684)
+% oracle: pdflatex 0 errors: "Fig. 1.1", "Fig. 2.1"
+% engines: pdflatex
+% expect: green
+% row: errors 0
+% row: has `1.1</tag>`
+% row: has `2.1</tag>`
+% row: has `xml:id="S2.F1"`
+\begin{filecontents*}[overwrite]{siamltex.cls}
+\ProvidesClass{siamltex}
+\LoadClass{article}
+\renewcommand\thesection{\arabic{section}}
+\let\c@figure\relax
+\newcounter{figure}
+\renewcommand\thefigure{\@arabic\c@figure}
+\AtBeginDocument{\@addtoreset{figure}{section}\renewcommand\thefigure{\thesection.\@arabic\c@figure}}
+\end{filecontents*}
+\documentclass{siamltex}
+\begin{document}
+\section{One}
+\begin{figure} F \caption{G} \end{figure}
+\section{Two}
+\begin{figure} F \caption{H} \end{figure}
+\end{document}

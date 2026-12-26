@@ -1,0 +1,29 @@
+% mechanism: a class copy that declares article's counters again (a full class does) numbers them as TeX makes it; their
+%   ids stay LaTeXML's, within the section (OXIDIZED_DESIGN_DIVERGENCES #731 rule 13)
+% witness: 0705.1240 (aa.cls), 2110.15423
+% oracle: pdflatex 0 errors: Figure 1 in each section, Table 1
+% engines: pdflatex
+% expect: green
+% row: errors 0
+% row: has `xml:id="S1.F1"`
+% row: has `xml:id="S2.F1"`
+% row: has `xml:id="S2.T1"`
+% row: lacks `chapter`
+\begin{filecontents*}[overwrite]{WileyMSP-template.cls}
+\ProvidesClass{WileyMSP-template}
+\LoadClass{article}
+\newcounter{chapter}
+\let\c@figure\relax
+\newcounter{figure}
+\@addtoreset{figure}{section}
+\let\c@table\relax
+\newcounter{table}
+\end{filecontents*}
+\documentclass{WileyMSP-template}
+\begin{document}
+\section{One}
+\begin{figure} F \caption{G} \end{figure}
+\section{Two}
+\begin{figure} F \caption{H} \end{figure}
+\begin{table} T \caption{K} \end{table}
+\end{document}

@@ -1,0 +1,29 @@
+% mechanism: a counter's form is the stand-in binding's only where its own code set it; article's defaults, loaded by the
+%   binding, yield to the copy as article.cls's own do to the real class (OXIDIZED_DESIGN_DIVERGENCES #731)
+% witness: synthetic (a copy its author edited)
+% oracle: pdflatex 0 errors: equations (1.1), (2.1), figure 2.1, footnote mark a
+% engines: pdflatex
+% expect: green
+% requires: amsmath.sty
+% row: errors 0
+% row: has `<tag>(1.1)</tag>`
+% row: has `<tag>(2.1)</tag>`
+% row: has `>2.1</tag>`
+\begin{filecontents*}[overwrite]{WileyMSP-template.cls}
+\ProvidesClass{WileyMSP-template}
+\LoadClass{article}
+\usepackage{amsmath}
+\numberwithin{equation}{section}
+\@addtoreset{figure}{section}
+\renewcommand{\thefigure}{\thesection.\arabic{figure}}
+\renewcommand{\thefootnote}{\alph{footnote}}
+\end{filecontents*}
+\documentclass{WileyMSP-template}
+\begin{document}
+\section{One}
+\begin{equation} a=b \end{equation}
+\section{Two}
+\begin{equation} c=d \end{equation}
+\begin{figure} F \caption{G} \end{figure}
+Text\footnote{Note.}
+\end{document}
