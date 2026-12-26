@@ -2309,9 +2309,6 @@ pub(crate) fn digest_live_argument() -> Result<List> {
 
   list.retain(|tbox| !matches!(tbox.data(), DigestedData::Comment(_)));
   let mode = Some(if ismath { TexMode::Math } else { TexMode::Text });
-  Ok(List {
-    boxes: list,
-    mode,
-    ..List::default()
-  })
+  // (Perl's `List(@list)`: with the last box's font, by which a formula is measured with its spaces, `\hat{a+b}`)
+  Ok(List { mode, ..List::new(list) })
 }

@@ -1,7 +1,7 @@
 use crate::{package::amsmath_sty, prelude::*};
 
 LoadDefinitions!({
-  DefMath!("\\ring{}", "\u{030A}", operator_role => "OVERACCENT");
+  DefMath!("\\ring{}", "\u{030A}", operator_role => "OVERACCENT", mathcode => 0x7017);
 
   DefMacro!("\\lx@acc@size", "\\scriptstyle");
 

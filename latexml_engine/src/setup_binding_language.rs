@@ -2537,6 +2537,11 @@ macro_rules! defi_opts {
     -> {$kind, $( [ $key @ $val ] )*
       [ mathstyle @ Some($literal.to_string()) ] })
   };
+  // mathcode: Option<u16>, the code an accent's `\mathaccent` takes
+  (@munch ( $(,)? mathcode $(:)?$(=>)? $code:literal $($next:tt)*)
+    -> {$kind:ident, $([$key:ident @ $val:expr_2021])*}) => {
+    defi_opts!(@munch ($($next)*) -> {$kind, $([$key @ $val])* [mathcode @ Some($code)]})
+  };
   // drops: the argument numbers a binding macro drops by design (`ExpandableOptions::drops`), `drops => [2]`
   (@munch ( $(,)? drops $(:)?$(=>)? [ $($number:literal),* $(,)? ] $($next:tt)*)
     -> {$kind:ident, $([$key:ident @ $val:expr_2021])*}) => {

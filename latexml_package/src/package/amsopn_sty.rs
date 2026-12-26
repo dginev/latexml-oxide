@@ -175,9 +175,13 @@ LoadDefinitions!({
   DefMath!("\\varliminf", "\\underline{\\operatorname{lim}}",
     role => "LIMITOP", meaning => "limit-infimum");
   // (amsopn.sty:92-104 draws its own arrow, whatever a document makes of `\underrightarrow`)
-  DefMath!("\\varinjlim", "\\lx@math@underrightarrow{\\operatorname{lim}}",
+  DefMath!("\\lx@varlim@rightarrow{}", "\u{2192}", operator_role => "UNDERACCENT", operator_stretchy => true,
+    name => "underrightarrow", alias => "\\underrightarrow", sizer => font::accent::text_arrow_sizer(8 * UNITY / 10));
+  DefMath!("\\lx@varlim@leftarrow{}", "\u{2190}", operator_role => "UNDERACCENT", operator_stretchy => true,
+    name => "underleftarrow", alias => "\\underleftarrow", sizer => font::accent::text_arrow_sizer(8 * UNITY / 10));
+  DefMath!("\\varinjlim", "\\lx@varlim@rightarrow{\\operatorname{lim}}",
     role => "LIMITOP", meaning => "injective-limit");
-  DefMath!("\\varprojlim", "\\lx@math@underleftarrow{\\operatorname{lim}}",
+  DefMath!("\\varprojlim", "\\lx@varlim@leftarrow{\\operatorname{lim}}",
     role => "LIMITOP", meaning => "projective-limit");
 
   // amsopn.sty:92-97 `\varlim@{<style>}{<fill>\<style>}`, the builder of `\varinjlim`/`\varprojlim` (an
@@ -187,7 +191,7 @@ LoadDefinitions!({
   // amsmath's `\underarrow@` chooses it (amsmath_sty.rs). Perl's binding lacks it (KNOWN_PERL_ERRORS #696).
   RawTeX!(
     r"\def\varlim@#1#2{\lx@varlim@#2\relax}
-\def\lx@varlim@#1#2\relax{\ifx#1\leftarrowfill@\lx@math@underleftarrow{\operatorname{lim}}\else\lx@math@underrightarrow{\operatorname{lim}}\fi}"
+\def\lx@varlim@#1#2\relax{\ifx#1\leftarrowfill@\lx@varlim@leftarrow{\operatorname{lim}}\else\lx@varlim@rightarrow{\operatorname{lim}}\fi}"
   );
   // amsopn.sty:105-108, `\varliminf@`/`\varlimsup@{<style>}` (an `\operator@font lim` under or over a
   // rule), the builders of `\varliminf`/`\varlimsup` that papers call to define their own (`\renewcommand{\limsup}{

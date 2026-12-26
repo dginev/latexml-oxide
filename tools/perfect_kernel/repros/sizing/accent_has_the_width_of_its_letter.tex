@@ -1,0 +1,16 @@
+% mechanism: `\vec`, `\hat`, `\bar` were measured as the accent's glyph alone (`\vec`'s is →, 6.54pt); tex.web 738: the
+%   width is the letter's
+% witness: 1605.01569 (`\node … {$\vec{o}_{t-1}$}`), 1506.01233, 2410.06985; nucl-th0107029
+%   (`\settowidth{\mylen}{…\vec{p}…}`)
+% oracle:  pdflatex prints [5.71527pt] [15.58682pt] [15.58682pt] [10.79166pt] [15.58682pt]
+% engines: rust MAIN1625 = 0 errors, [6.5382pt] [6.5382pt] [5.55557pt] [5.00002pt] [6.5382pt]; perl = 0 errors, the same
+% expect:  0 errors; pdflatex's five widths
+% status:  GREEN
+% row:     errors 0
+% row:     has `[5.71527pt] [15.58682pt] [15.58682pt] [10.79166pt] [15.58682pt]`
+\documentclass{article}
+\newdimen\zz
+\def\t#1{\setbox0\hbox{$#1$}\zz=\wd0 [\the\zz] }
+\begin{document}
+\t{\vec x}\t{\vec{AB}}\t{\hat{AB}}\t{\bar M}\t{\overrightarrow{AB}}
+\end{document}

@@ -983,24 +983,25 @@ LoadDefinitions!({
   // LaTeX; Table 3.11. Math Mode Accents, p.50.
   // Are these all TeX (or LaTeX)?
   // Note that most of these should NOT be stretchy, by default!
+  // (the math codes: fontmath.ltx:410-422, plain.tex:939-950)
   DefMath!("\\hat Digested", "\u{005E}",
-    operator_role => "OVERACCENT", operator_stretchy => false);
+    operator_role => "OVERACCENT", mathcode => 0x705E, operator_stretchy => false);
   DefMath!("\\check Digested", "\u{02C7}",
-    operator_role => "OVERACCENT", operator_stretchy => false); // CARON
-  DefMath!("\\breve Digested", "\u{02D8}", operator_role => "OVERACCENT"); // BREVE
-  DefMath!("\\acute Digested", "\u{00B4}",  operator_role => "OVERACCENT"); // ACUTE ACCENT
-  DefMath!("\\grave Digested", "\u{0060}",  operator_role => "OVERACCENT"); // GRAVE ACCENT
+    operator_role => "OVERACCENT", mathcode => 0x7014, operator_stretchy => false); // CARON
+  DefMath!("\\breve Digested", "\u{02D8}", operator_role => "OVERACCENT", mathcode => 0x7015); // BREVE
+  DefMath!("\\acute Digested", "\u{00B4}",  operator_role => "OVERACCENT", mathcode => 0x7013); // ACUTE ACCENT
+  DefMath!("\\grave Digested", "\u{0060}",  operator_role => "OVERACCENT", mathcode => 0x7012); // GRAVE ACCENT
   DefMath!("\\tilde Digested", "\u{007E}",
-    operator_role => "OVERACCENT", operator_stretchy => false); // TILDE
+    operator_role => "OVERACCENT", mathcode => 0x707E, operator_stretchy => false); // TILDE
   DefMath!("\\bar Digested", "\u{00AF}",
-    operator_role => "OVERACCENT", operator_stretchy => false); // MACRON
+    operator_role => "OVERACCENT", mathcode => 0x7016, operator_stretchy => false); // MACRON
   DefMath!("\\vec Digested", "\u{2192}",
-    operator_role => "OVERACCENT", operator_stretchy => false); // RIGHTWARDS ARROW
-  DefMath!("\\dot Digested",      "\u{02D9}", operator_role => "OVERACCENT"); // DOT ABOVE
-  DefMath!("\\ddot Digested",     "\u{00A8}",  operator_role => "OVERACCENT"); // DIAERESIS
-  DefMath!("\\mathring Digested", "\u{030A}", operator_role => "OVERACCENT"); // COMBINING RING ABOVE
-  DefMath!("\\widehat Digested", "\u{005E}", operator_role => "OVERACCENT"); // CIRCUMFLEX ACCENT [plain? also amsfonts]
-  DefMath!("\\widetilde Digested", "\u{007E}", operator_role => "OVERACCENT"); // TILDE [plain? also amsfonts]
+    operator_role => "OVERACCENT", mathcode => 0x017E, operator_stretchy => false); // RIGHTWARDS ARROW
+  DefMath!("\\dot Digested",      "\u{02D9}", operator_role => "OVERACCENT", mathcode => 0x705F); // DOT ABOVE
+  DefMath!("\\ddot Digested",     "\u{00A8}",  operator_role => "OVERACCENT", mathcode => 0x707F); // DIAERESIS
+  DefMath!("\\mathring Digested", "\u{030A}", operator_role => "OVERACCENT", mathcode => 0x7017); // COMBINING RING ABOVE
+  DefMath!("\\widehat Digested", "\u{005E}", operator_role => "OVERACCENT", mathcode => 0x0362); // CIRCUMFLEX ACCENT [plain? also amsfonts]
+  DefMath!("\\widetilde Digested", "\u{007E}", operator_role => "OVERACCENT", mathcode => 0x0365); // TILDE [plain? also amsfonts]
   // Perl: math_common.pool.ltxml lines 535-536
   // overbrace/underbrace canonical defs are \lx@math@* in tex_math.rs
   Let!("\\overbrace", "\\lx@math@overbrace");

@@ -5,7 +5,7 @@
 use std::cell::Cell;
 
 use latexml_core::common::{
-  font::{delimiter, standard_metrics::STDMETRICS},
+  font::{accent, delimiter, standard_metrics::STDMETRICS},
   mathchar::{MathCharProps, decode_math_char},
 };
 
@@ -641,7 +641,17 @@ fn script_sizer(
       })
       .unwrap_or(32768.0);
     ws += scriptspace;
-    w = (ws - wp).max(0.0);
+    // (a subscript alone may stand wholly within the italic correction it removes)
+    if op == "SUBSCRIPT"
+      && let Some(Stored::Digested(base)) = base_opt
+    {
+      ws -= accent::subscript_closer_by(base)? as f64;
+    }
+    w = if prev_opt.is_some() {
+      (ws - wp).max(0.0)
+    } else {
+      ws
+    };
     if op == "SUPERSCRIPT" {
       let supshift = get_font_dimen(match mathstyle.as_str() {
         "display" => 13,
@@ -659,6 +669,35 @@ fn script_sizer(
     Dimension::new_f64(h),
     Dimension::new_f64(d),
   ))
+}
+
+/// amsmath.sty:744-749 `\dddot`, `\ddddot`: a thin space and `dots` full stops of the text font as the upper limit of
+/// the argument, in a box 1.4pt below its foot (`\ex@` is 1pt), so §751 adds 1.6pt of height; 3pt where the argument is
+/// the wider, since §715 `rebox` packs the box again, with no height below 0.
+pub fn dots_over_sizer(dots: i64) -> Option<definition::SizingClosure> {
+  Some(Rc::new(move |w: &Whatsit| {
+    let (width, height, depth) = match w.get_arg(1) {
+      Some(base) => {
+        let (width, height, depth, ..) = base.clone().get_size(None)?;
+        (width.value_of(), height.value_of(), depth.value_of())
+      },
+      None => (0, 0, 0),
+    };
+    let text = w.get_font()?.and_then(|font| font.text_style_size());
+    let dot = Font {
+      size: text,
+      ..Font::text_default()
+    }
+    .compute_string_size(".", SymHashMap::default());
+    let printed = (text.unwrap_or(10.0) * 65536.0 / 6.0) as i64 + dots * dot.0.value_of();
+    let sinks = if printed < width { 0 } else { 14 * UNITY / 10 };
+    let raised = 3 * UNITY - sinks;
+    Ok((
+      Dimension(width.max(printed)),
+      Dimension(height + raised),
+      Dimension(depth),
+    ))
+  }))
 }
 
 /// tex.web §1193 + §1064-1065 `off_save`: a math shift arriving while a group opened
@@ -1232,9 +1271,10 @@ LoadDefinitions!({
   // Perl: DefConstructor('\mathaccent Number Digested', ..., afterDigest => sub { ... })
   DefConstructor!("\\mathaccent Number Digested",
   "<ltx:XMApp><ltx:XMTok role='#accrole' name='#name' stretchy='#stretchy'>#glyph</ltx:XMTok><ltx:XMArg>#2</ltx:XMArg></ltx:XMApp>",
-  sizer => "#2",    // Close enough?
+  sizer => sub[whatsit] { accent::accent_size(whatsit) },
   after_digest => sub[whatsit] {
     let n = whatsit.get_arg(1).unwrap().value_of();
+    whatsit.set_property(accent::ACCENT_CODE, n);
     let props = decode_math_char(n as u16, None)?;
     if let Some(glyph) = props.glyph {
       let glyph_string = glyph.to_string();
@@ -1732,9 +1772,11 @@ LoadDefinitions!({
     enter_horizontal => true
   );
   DefMath!("\\lx@math@overrightarrow{}", "\u{2192}", operator_role => "OVERACCENT",
-    operator_stretchy => true, name => "overrightarrow", alias => "\\overrightarrow");
+    operator_stretchy => true, name => "overrightarrow", alias => "\\overrightarrow",
+    sizer => accent::text_arrow_sizer(UNITY));
   DefMath!("\\lx@math@overleftarrow{}", "\u{2190}", operator_role => "OVERACCENT",
-    operator_stretchy => true, name => "overleftarrow", alias => "\\overleftarrow");
+    operator_stretchy => true, name => "overleftarrow", alias => "\\overleftarrow",
+    sizer => accent::text_arrow_sizer(UNITY));
   DefMath!("\\lx@math@underrightarrow{}", "\u{2192}", operator_role => "UNDERACCENT",
     operator_stretchy => true, name => "underrightarrow", alias => "\\underrightarrow");
   DefMath!("\\lx@math@underleftarrow{}", "\u{2190}", operator_role => "UNDERACCENT",

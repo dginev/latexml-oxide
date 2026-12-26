@@ -1,0 +1,19 @@
+% mechanism: a node and an xymatrix entry are as wide as their text, accents too
+% witness: 2110.06048, 1905.03487, 2101.03845, 1508.07277, 1407.5477, 1909.11432
+% oracle:  pdflatex 0 errors, "ok" for every size (tolerance 0.15pt)
+% engines: rust MAIN1625 = 12.6, 17.6 and 46.6pt; Perl measures the accent's glyph, the same
+% expect:  0 errors; every size ok
+% status:  GREEN
+% row:     errors 0
+% row:     count 3 `: ok;`
+% row:     lacks `BAD`
+\documentclass{article}
+\usepackage{amsmath,tikz}\usepackage[all]{xy}
+\newdimen\zz
+\def\near#1#2{\zz=#1\relax\advance\zz-#2\relax\ifdim\zz<0pt \zz=-\zz\fi\ifdim\zz<.15pt ok\else BAD(\the#1)\fi}
+\def\t#1#2#3{\setbox0\hbox{#2}\par #1: \near{\wd0}{#3};}
+\begin{document}
+\t{node}{\tikz\node[draw]{$\widehat{\mathrm{FDP}}$};}{28.04pt}
+\t{over}{\tikz\node[draw]{$\overline{AB}\hat{C}$};}{30.52pt}
+\t{xy}{$\xymatrix{\overline{AB}\ar[r]&\widehat{CD}}$}{68.01pt}
+\end{document}

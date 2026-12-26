@@ -1065,8 +1065,18 @@ LoadDefinitions!({
     role => "ARROW", stretchy => true, alias => "\\rightarrow");
 
   //======================================================================
+  // amsmath.sty:110-113 (as amsfonts.sty:36 and exscale.sty:51): the large symbols follow the size of the formula, where
+  // the kernel's keep 10pt (omxcmex.fd), so an accent or a rule grows with `\Large` (`font::accent`).
+  RawTeX!(
+    r"\ifcsname OMX/cmex/m/n\endcsname\DeclareFontShape{OMX}{cmex}{m}{n}{<-8>cmex7<8>cmex8<9>cmex9<10->cmex10}{}\fi"
+  );
   // Section 4.10 Over and under arrows
   // Perl: amsmath.sty.ltxml lines 906-915
+  // amsmath.sty:985-988 `\ams@renewcommand`s the kernel's two: the arrow stands on the formula, 1pt higher than there.
+  DefMath!("\\lx@math@overrightarrow{}", "\u{2192}", operator_role => "OVERACCENT",
+    operator_stretchy => true, name => "overrightarrow", alias => "\\overrightarrow");
+  DefMath!("\\lx@math@overleftarrow{}", "\u{2190}", operator_role => "OVERACCENT",
+    operator_stretchy => true, name => "overleftarrow", alias => "\\overleftarrow");
   DefMath!("\\underrightarrow{}", "\u{2192}",
     operator_role => "UNDERACCENT", operator_stretchy => true);
   DefMath!("\\underleftarrow{}", "\u{2190}",
@@ -2701,11 +2711,17 @@ pub fn define_amsfonts_macro_accent(name: &str) -> Result<()> {
   define_macro_accent(name, r"\lx@undelimited@argument{amsfonts}", false)
 }
 
+/// Whether `name` is an accent of LaTeXML's own that neither package has made a macro yet.
+pub fn is_unwrapped_accent(name: &str) -> Result<bool> {
+  Ok(
+    lookup_definition(&T_CS!(format!("\\lx@ams@kernel@{name}")))?.is_none()
+      && lookup_definition(&T_CS!(format!("\\{name}")))?
+        .is_some_and(|definition| !definition.is_expandable()),
+  )
+}
+
 fn define_macro_accent(name: &str, reader: &str, robust: bool) -> Result<()> {
-  if lookup_definition(&T_CS!(format!("\\lx@ams@kernel@{name}")))?.is_some()
-    || !lookup_definition(&T_CS!(format!("\\{name}")))?
-      .is_some_and(|definition| !definition.is_expandable())
-  {
+  if !is_unwrapped_accent(name)? {
     return Ok(());
   }
   define_undelimited_argument()?;
@@ -4135,9 +4151,11 @@ pub fn define_ams_setstack_commands() -> Result<()> {
 
   // Section 4.5: Additional math accents (triple/quadruple dots)
   DefMath!("\\dddot{}", "\u{02D9}\u{02D9}\u{02D9}",
-    operator_role => "OVERACCENT", reversion => "\\dddot{#1}");
+    operator_role => "OVERACCENT", reversion => "\\dddot{#1}",
+    sizer => latexml_engine::tex_math::dots_over_sizer(3));
   DefMath!("\\ddddot{}", "\u{02D9}\u{02D9}\u{02D9}\u{02D9}",
-    operator_role => "OVERACCENT", reversion => "\\ddddot{#1}");
+    operator_role => "OVERACCENT", reversion => "\\ddddot{#1}",
+    sizer => latexml_engine::tex_math::dots_over_sizer(4));
 
   // Section 4.6: Root adjustment (no-ops — cosmetic only)
   def_macro_noop("\\leftroot{}")?;

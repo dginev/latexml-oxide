@@ -1,0 +1,26 @@
+% mechanism: `\overbrace` is `\downbracefill`, four 4.5pt pieces (fontmath.ltx:430-456), `\overrightarrow` an
+%   `\arrowfill@` of at least one arrow
+%   (amsmath.sty:971-1021): as wide as the wider of the argument and 18, 10 or 12.22pt
+% witness: 2010.00081 (\underbrace{..}_{..}), 1707.01601, 0903.2225 (\overrightarrow)
+% oracle:  pdflatex 0 errors, "ok" for every size (tolerance 0.15pt)
+% engines: rust MAIN1625 = braces 7.5pt, right arrows 6.54pt; Perl measures the accent's glyph, the same
+% expect:  0 errors; every size ok
+% status:  GREEN
+% row:     errors 0
+% row:     count 8 `: ok;`
+% row:     lacks `BAD`
+\documentclass{article}
+\usepackage{amsmath,amssymb}
+\newdimen\zz
+\def\near#1#2{\zz=#1\relax\advance\zz-#2\relax\ifdim\zz<0pt \zz=-\zz\fi\ifdim\zz<.15pt ok\else BAD(\the#1)\fi}
+\def\t#1#2#3{\setbox0\hbox{#2}\par #1: \near{\wd0}{#3};}
+\begin{document}
+\t{brace-x}{$\overbrace{x}$}{18pt}
+\t{brace-ab}{$\overbrace{a+b}$}{21.8pt}
+\t{under-n}{$\underbrace{a+b+c+d}_{n}$}{55.8pt}
+\t{arrow-x}{$\overrightarrow{x}$}{10pt}
+\t{arrow-i}{$\overrightarrow{i}$}{10pt}
+\t{left}{$\overleftarrow{AB}$}{15.59pt}
+\t{both}{$\overleftrightarrow{x}$}{12.22pt}
+\t{lim}{$\varinjlim$}{13.89pt}
+\end{document}

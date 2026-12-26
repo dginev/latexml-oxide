@@ -939,6 +939,9 @@ pub(crate) fn load() -> Result<()> {
     let paramlist = parse_parameters("Digested", &cs, true)?;
     let mut opts = MathPrimitiveOptions{
       operator_role: Some("OVERACCENT".to_string()),
+      // (its symbol font's family and the slot; the class counts nothing in a measured accent)
+      mathcode: symbol_font_family(&class_str)
+        .and_then(|family| u16::try_from((family << 8) | (code.value_of() & 255)).ok()),
       absorb_warning: report,
       ..Default::default()};
     if let Some(reference) = reference {
