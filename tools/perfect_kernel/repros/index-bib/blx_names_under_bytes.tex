@@ -1,0 +1,20 @@
+% The names biber finds are read as the document reads its bytes (kotexutf makes each byte above 127 a command).
+% shape of: 2512.18230
+% requires: kotexutf.sty
+% list: s1 s2 k1
+% cites (in the PDF): See (김 2020), (A. São 2021), (B. São 2021). End.
+% cites: See (김, 2020), (A. São, 2021), (B. São, 2021). End.
+% oracle: pdflatex + biber, 0 `!` (list: the References in order; cites: the body; html: label and title of entry K).
+\begin{filecontents*}[overwrite]{blx_names_under_bytes.bib}
+@article{s1, author={S{\~a}o, Ana}, title={First}, journal={J}, year={2021}}
+@article{s2, author={São, Bo}, title={Second}, journal={J}, year={2021}}
+@article{k1, author={김, Al}, title={Third}, journal={J}, year={2020}}
+\end{filecontents*}
+\documentclass{article}
+\usepackage{kotexutf}
+\usepackage[backend=biber,style=authoryear]{biblatex}
+\addbibresource{blx_names_under_bytes.bib}
+\begin{document}
+See \parencite{k1}, \parencite{s1}, \parencite{s2}. End.
+\printbibliography
+\end{document}

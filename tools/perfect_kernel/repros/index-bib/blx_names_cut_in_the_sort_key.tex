@@ -1,0 +1,27 @@
+% names past maxbibnames count in the order by `and others` only: a list cut after its first name sorts after every spelled second name, and then by year.
+% shape of: 2110.14831, 2004.07999, 2302.14784
+% list: one two cuu cut
+% cites: See [4], [3], [2], [1]. End.
+% html: item 1 `Alone`
+% html: item 1 `[1]`
+% html: item 2 `Two`
+% html: item 2 `[2]`
+% html: item 3 `Cut late`
+% html: item 3 `[3]`
+% html: item 4 `Cut early`
+% html: item 4 `[4]`
+% html: errors 0
+% oracle: pdflatex + biber, 0 `!` (list: the References in order; cites: the body; html: label and title of entry K).
+\begin{filecontents*}[overwrite]{blx_names_cut_in_the_sort_key.bib}
+@article{cut, author={Bell, B. and Abel, A. and Cole, C.}, title={Cut early}, journal={J}, year={2020}}
+@article{cuu, author={Bell, B. and Zed, Z. and Cole, C.}, title={Cut late}, journal={J}, year={2001}}
+@article{two, author={Bell, B. and Zed, Z.}, title={Two}, journal={J}, year={2022}}
+@article{one, author={Bell, B.}, title={Alone}, journal={J}, year={2023}}
+\end{filecontents*}
+\documentclass{article}
+\usepackage[backend=biber,style=numeric,sorting=nyt,maxbibnames=2,minbibnames=1]{biblatex}
+\addbibresource{blx_names_cut_in_the_sort_key.bib}
+\begin{document}
+See \cite{cut}, \cite{cuu}, \cite{two}, \cite{one}. End.
+\printbibliography
+\end{document}

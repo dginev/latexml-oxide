@@ -1,0 +1,27 @@
+% sorting=none with \nocite{*}: what is cited before the `*` keeps its place, everything else, also what is cited later, follows in the order of the database.
+% shape of: 2501.01058, 2411.07727, 2603.20477
+% list: mmm zzz aaa ccc
+% cites: See [1], [4]. End.
+% html: item 1 `Cited`
+% html: item 1 `[1]`
+% html: item 2 `First in the file`
+% html: item 2 `[2]`
+% html: item 3 `Third in the file`
+% html: item 3 `[3]`
+% html: item 4 `Cited late`
+% html: item 4 `[4]`
+% html: errors 0
+% oracle: pdflatex + biber, 0 `!` (list: the References in order; cites: the body; html: label and title of entry K).
+\begin{filecontents*}[overwrite]{blx_nocite_star_after_citations.bib}
+@article{zzz, author={Zed, Z.}, title={First in the file}, journal={J}, year={2001}}
+@article{mmm, author={Moss, M.}, title={Cited}, journal={J}, year={2002}}
+@article{aaa, author={Able, A.}, title={Third in the file}, journal={J}, year={2003}}
+@article{ccc, author={Cole, C.}, title={Cited late}, journal={J}, year={2004}}
+\end{filecontents*}
+\documentclass{article}
+\usepackage[backend=biber,style=numeric,sorting=none]{biblatex}
+\addbibresource{blx_nocite_star_after_citations.bib}
+\begin{document}
+See \cite{mmm},\nocite{*} \cite{ccc}. End.
+\printbibliography
+\end{document}

@@ -1,0 +1,27 @@
+% a `year` that is no date is text: in the label its last two characters, in the order after the numbers; `date` gives the year too.
+% shape of: 2609.02249, 2108.10297, 2608.09916
+% list: non dat num pre
+% cites: See [Belss], [Bel20], [Bel19], [Bel]. End.
+% html: item 1 `No year`
+% html: item 1 `[Bel]`
+% html: item 2 `Dated`
+% html: item 2 `[Bel19]`
+% html: item 3 `Numbered`
+% html: item 3 `[Bel20]`
+% html: item 4 `To appear`
+% html: item 4 `[Belss]`
+% html: errors 0
+% oracle: pdflatex + biber, 0 `!` (list: the References in order; cites: the body; html: label and title of entry K).
+\begin{filecontents*}[overwrite]{blx_year_is_no_date.bib}
+@article{pre, author={Bell, B.}, title={To appear}, journal={J}, year={in press}}
+@article{num, author={Bell, B.}, title={Numbered}, journal={J}, year={2020}}
+@online{dat, author={Bell, B.}, title={Dated}, date={2019-05-04}, url={http://a.org}}
+@misc{non, author={Bell, B.}, title={No year}}
+\end{filecontents*}
+\documentclass{article}
+\usepackage[backend=biber,style=alphabetic]{biblatex}
+\addbibresource{blx_year_is_no_date.bib}
+\begin{document}
+See \cite{pre}, \cite{num}, \cite{dat}, \cite{non}. End.
+\printbibliography
+\end{document}

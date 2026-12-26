@@ -1,0 +1,28 @@
+% style=authoryear: letters after equal years go by the order of the list, and two authors of one surname share no letters.
+% shape of: 2302.14784, 2201.07602, 2004.07999
+% list: abe lia lib liz
+% cites (in the PDF): See (A. Li 2020b), (A. Li 2020a), (Z. Li 2020), (Abel 1990). End.
+% html: item 1 `Old`
+% html: item 1 `1990`
+% html: item 2 `Alpha`
+% html: item 2 `2020a`
+% html: item 3 `Beta`
+% html: item 3 `2020b`
+% html: item 4 `Gamma`
+% html: item 4 `2020`
+% html: lacks `2020c`
+% html: errors 0
+% oracle: pdflatex + biber, 0 `!` (list: the References in order; cites: the body; html: label and title of entry K).
+\begin{filecontents*}[overwrite]{blx_authoryear_letters_and_names.bib}
+@article{lib, author={Li, Ann}, title={Beta}, journal={J}, year={2020}}
+@article{lia, author={Li, Ann}, title={Alpha}, journal={J}, year={2020}}
+@article{liz, author={Li, Zoe}, title={Gamma}, journal={J}, year={2020}}
+@article{abe, author={Abel, A.}, title={Old}, journal={J}, year={1990}}
+\end{filecontents*}
+\documentclass{article}
+\usepackage[backend=biber,style=authoryear]{biblatex}
+\addbibresource{blx_authoryear_letters_and_names.bib}
+\begin{document}
+See \parencite{lib}, \parencite{lia}, \parencite{liz}, \parencite{abe}. End.
+\printbibliography
+\end{document}

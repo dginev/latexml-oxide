@@ -1,0 +1,24 @@
+% natbib is not biblatex: the list and its order stay the `.bst`'s.
+% shape of: 2402.14969
+% list: abe bel zet
+% cites: See [3], [1], [2]. End.
+% html: item 1 `Alpha`
+% html: item 1 `[1]`
+% html: item 2 `Beta`
+% html: item 2 `[2]`
+% html: item 3 `Zeta`
+% html: item 3 `[3]`
+% html: errors 0
+% oracle: pdflatex + bibtex, 0 `!` (list: the References in order; cites: the body; html: label and title of entry K).
+\begin{filecontents*}[overwrite]{blx_CONTROL_natbib_plainnat.bib}
+@article{zet, author={Zed, Z.}, title={Zeta}, journal={J}, year={2001}}
+@article{abe, author={Abel, A.}, title={Alpha}, journal={J}, year={2021}}
+@article{bel, author={Bell, B.}, title={Beta}, journal={J}, year={2011}}
+\end{filecontents*}
+\documentclass{article}
+\usepackage[numbers]{natbib}
+\begin{document}
+See \cite{zet}, \cite{abe}, \cite{bel}. End.
+\bibliographystyle{plainnat}
+\bibliography{blx_CONTROL_natbib_plainnat}
+\end{document}

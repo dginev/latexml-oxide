@@ -1,0 +1,31 @@
+% sorting=none: the list is in the order of the citations, those of a caption, a footnote and a \nocite where they stand.
+% shape of: 2603.09495, 2601.09047, 2602.03754, 2605.17443, 2608.20819
+% list: zzz ccc bbb ddd aaa
+% html: item 1 `Cited first`
+% html: item 1 `[1]`
+% html: item 2 `In the caption`
+% html: item 2 `[2]`
+% html: item 3 `In the footnote`
+% html: item 3 `[3]`
+% html: item 4 `Silent`
+% html: item 4 `[4]`
+% html: item 5 `Cited last`
+% html: item 5 `[5]`
+% html: errors 0
+% oracle: pdflatex + biber, 0 `!` (list: the References in order; cites: the body; html: label and title of entry K).
+\begin{filecontents*}[overwrite]{blx_numeric_in_citation_order.bib}
+@article{aaa, author={Able, A.}, title={Cited last}, journal={J}, year={2001}}
+@article{bbb, author={Bell, B.}, title={In the footnote}, journal={J}, year={2002}}
+@article{ccc, author={Cole, C.}, title={In the caption}, journal={J}, year={2003}}
+@article{ddd, author={Dent, D.}, title={Silent}, journal={J}, year={2004}}
+@article{zzz, author={Zed, Z.}, title={Cited first}, journal={J}, year={2005}}
+\end{filecontents*}
+\documentclass{article}
+\usepackage[backend=biber,style=numeric-comp,sorting=none]{biblatex}
+\addbibresource{blx_numeric_in_citation_order.bib}
+\begin{document}
+See \cite{zzz}.
+\begin{figure}[t]Box\caption{Shown in \cite{ccc}.}\end{figure}
+Then\footnote{Compare \cite{bbb}.}\nocite{ddd} \cite{aaa} and \cite{zzz}. End.
+\printbibliography
+\end{document}

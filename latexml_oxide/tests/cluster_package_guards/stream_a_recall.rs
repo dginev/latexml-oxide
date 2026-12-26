@@ -411,14 +411,14 @@ fn refsection_reads_the_global_resources() {
     r##"<section class="ltx_bibliography" id="biba">
 <h2 class="ltx_title ltx_title_bibliography">References</h2>
 <ul class="ltx_biblist" id="biba.L1">
-<li class="ltx_bibitem ltx_bib_book" id="biba.bib2"><span class="ltx_tag ltx_bib_key ltx_role_refnum ltx_tag_bibitem">[1]</span>
+<li class="ltx_bibitem ltx_bib_book" id="biba.bib1"><span class="ltx_tag ltx_bib_key ltx_role_refnum ltx_tag_bibitem">[1]</span>
 <span class="ltx_bibblock"><span class="ltx_text ltx_bib_author">Gamma Global</span><span class="ltx_text ltx_bib_year"> (2001)</span>
 </span>
 <span class="ltx_bibblock"><span class="ltx_text ltx_bib_title">Globalentry</span>.
 </span>
 <span class="ltx_bibblock"> <span class="ltx_text ltx_bib_publisher">Pub</span>.
 </span></li>
-<li class="ltx_bibitem ltx_bib_book" id="biba.bib1"><span class="ltx_tag ltx_bib_key ltx_role_refnum ltx_tag_bibitem">[2]</span>
+<li class="ltx_bibitem ltx_bib_book" id="biba.bib2"><span class="ltx_tag ltx_bib_key ltx_role_refnum ltx_tag_bibitem">[2]</span>
 <span class="ltx_bibblock"><span class="ltx_text ltx_bib_author">Bravo Second</span><span class="ltx_text ltx_bib_year"> (2003)</span>
 </span>
 <span class="ltx_bibblock"><span class="ltx_text ltx_bib_title">Secondentry</span>.
@@ -634,7 +634,7 @@ fn bibliography_fields_are_separated() {
     &html,
     "li",
     &[r#"class="ltx_bibitem ltx_bib_website""#],
-    r##"<li class="ltx_bibitem ltx_bib_website" id="bib.bib1"><span class="ltx_tag ltx_bib_key ltx_role_refnum ltx_tag_bibitem">[3]</span>
+    r##"<li class="ltx_bibitem ltx_bib_website" id="bib.bib1"><span class="ltx_tag ltx_bib_key ltx_role_refnum ltx_tag_bibitem">[1]</span>
 <span class="ltx_bibblock"><span class="ltx_text ltx_bib_author">V. Jacobson</span><span class="ltx_text ltx_bib_year"> (1990)</span> <span class="ltx_text ltx_bib_title">Modified TCP Congestion Avoidance Algorithm</span> (Website)
 </span>
 <span class="ltx_bibblock">External Links: <span class="ltx_text ltx_bib_links"><a class="ltx_ref ltx_bib_external" href="https://example.org/tcp" title="">https://example.org/tcp</a></span>
@@ -656,7 +656,7 @@ fn bibliography_fields_are_separated() {
     &html,
     "li",
     &[r#"class="ltx_bibitem ltx_bib_misc""#],
-    r##"<li class="ltx_bibitem ltx_bib_misc" id="bib.bib3"><span class="ltx_tag ltx_bib_key ltx_role_refnum ltx_tag_bibitem">[1]</span>
+    r##"<li class="ltx_bibitem ltx_bib_misc" id="bib.bib3"><span class="ltx_tag ltx_bib_key ltx_role_refnum ltx_tag_bibitem">[3]</span>
 <span class="ltx_bibblock"><span class="ltx_text ltx_bib_author">Mike Author</span><span class="ltx_text ltx_bib_year"> (2003)</span>
 </span>
 <span class="ltx_bibblock"><span class="ltx_text ltx_bib_title">Misc Thing</span>.

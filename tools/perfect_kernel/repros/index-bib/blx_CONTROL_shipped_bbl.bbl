@@ -1,0 +1,152 @@
+% $ biblatex auxiliary file $
+% $ biblatex bbl format version 3.3 $
+% Do not modify the above lines!
+%
+% This is an auxiliary file used by the 'biblatex' package.
+% This file may safely be deleted. It will be recreated by
+% biber as required.
+%
+\begingroup
+\makeatletter
+\@ifundefined{ver@biblatex.sty}
+  {\@latex@error
+     {Missing 'biblatex' package}
+     {The bibliography requires the 'biblatex' package.}
+      \aftergroup\endinput}
+  {}
+\endgroup
+
+
+\refsection{0}
+  \datalist[entry]{anyt/global//global/global/global}
+    \entry{fou}{article}{}{}
+      \name{author}{4}{}{%
+        {{hash=79eeeadaf63a5db4c391927180459e06}{%
+           family={Ames},
+           familyi={A\bibinitperiod},
+           given={A.},
+           giveni={A\bibinitperiod}}}%
+        {{hash=afd590a03abdfebaf03482d4e6bdf3c4}{%
+           family={Bond},
+           familyi={B\bibinitperiod},
+           given={B.},
+           giveni={B\bibinitperiod}}}%
+        {{hash=16b6c03f62046f2adb92f150b989628f}{%
+           family={Cole},
+           familyi={C\bibinitperiod},
+           given={C.},
+           giveni={C\bibinitperiod}}}%
+        {{hash=b1745e64fb6005a8f0424d704d7c4217}{%
+           family={Dent},
+           familyi={D\bibinitperiod},
+           given={D.},
+           giveni={D\bibinitperiod}}}%
+      }
+      \strng{namehash}{edc35d669831df6f992122476cb09bad}
+      \strng{fullhash}{b546c8c1476bff1d47343e97757bb4ee}
+      \strng{fullhashraw}{b546c8c1476bff1d47343e97757bb4ee}
+      \strng{bibnamehash}{edc35d669831df6f992122476cb09bad}
+      \strng{authorbibnamehash}{edc35d669831df6f992122476cb09bad}
+      \strng{authornamehash}{edc35d669831df6f992122476cb09bad}
+      \strng{authorfullhash}{b546c8c1476bff1d47343e97757bb4ee}
+      \strng{authorfullhashraw}{b546c8c1476bff1d47343e97757bb4ee}
+      \field{labelalpha}{Ame+21}
+      \field{sortinit}{A}
+      \field{sortinithash}{2f401846e2029bad6b3ecc16d50031e2}
+      \field{labelnamesource}{author}
+      \field{labeltitlesource}{title}
+      \field{journaltitle}{J}
+      \field{title}{Four names}
+      \field{year}{2021}
+    \endentry
+    \entry{one}{article}{}{}
+      \name{author}{2}{}{%
+        {{hash=3b728c1909d37eed7836200658242ee4}{%
+           family={Baker},
+           familyi={B\bibinitperiod},
+           given={B.},
+           giveni={B\bibinitperiod}}}%
+        {{hash=bee44714e311c508452db6ca940bc6e2}{%
+           family={Rand},
+           familyi={R\bibinitperiod},
+           given={R.},
+           giveni={R\bibinitperiod}}}%
+      }
+      \strng{namehash}{2bd6970890f099d18c2a3bebd21ef3cd}
+      \strng{fullhash}{2bd6970890f099d18c2a3bebd21ef3cd}
+      \strng{fullhashraw}{2bd6970890f099d18c2a3bebd21ef3cd}
+      \strng{bibnamehash}{2bd6970890f099d18c2a3bebd21ef3cd}
+      \strng{authorbibnamehash}{2bd6970890f099d18c2a3bebd21ef3cd}
+      \strng{authornamehash}{2bd6970890f099d18c2a3bebd21ef3cd}
+      \strng{authorfullhash}{2bd6970890f099d18c2a3bebd21ef3cd}
+      \strng{authorfullhashraw}{2bd6970890f099d18c2a3bebd21ef3cd}
+      \field{labelalpha}{Bak+22}
+      \field{sortinit}{B}
+      \field{sortinithash}{d7095fff47cda75ca2589920aae98399}
+      \field{extraalpha}{1}
+      \field{labelnamesource}{author}
+      \field{labeltitlesource}{title}
+      \field{journaltitle}{J}
+      \field{title}{First of two}
+      \field{year}{2022}
+    \endentry
+    \entry{two}{article}{}{}
+      \name{author}{2}{}{%
+        {{hash=3b728c1909d37eed7836200658242ee4}{%
+           family={Baker},
+           familyi={B\bibinitperiod},
+           given={B.},
+           giveni={B\bibinitperiod}}}%
+        {{hash=39b4ef1b9dbf22ca0f081747291a9e1b}{%
+           family={Reed},
+           familyi={R\bibinitperiod},
+           given={R.},
+           giveni={R\bibinitperiod}}}%
+      }
+      \strng{namehash}{61ca6a6656bcb0a130edb97ff9bdd6b5}
+      \strng{fullhash}{61ca6a6656bcb0a130edb97ff9bdd6b5}
+      \strng{fullhashraw}{61ca6a6656bcb0a130edb97ff9bdd6b5}
+      \strng{bibnamehash}{61ca6a6656bcb0a130edb97ff9bdd6b5}
+      \strng{authorbibnamehash}{61ca6a6656bcb0a130edb97ff9bdd6b5}
+      \strng{authornamehash}{61ca6a6656bcb0a130edb97ff9bdd6b5}
+      \strng{authorfullhash}{61ca6a6656bcb0a130edb97ff9bdd6b5}
+      \strng{authorfullhashraw}{61ca6a6656bcb0a130edb97ff9bdd6b5}
+      \field{labelalpha}{Bak+22}
+      \field{sortinit}{B}
+      \field{sortinithash}{d7095fff47cda75ca2589920aae98399}
+      \field{extraalpha}{2}
+      \field{labelnamesource}{author}
+      \field{labeltitlesource}{title}
+      \field{journaltitle}{J}
+      \field{title}{Second of two}
+      \field{year}{2022}
+    \endentry
+    \entry{zet}{article}{}{}
+      \name{author}{1}{}{%
+        {{hash=9ae303d3c09efe20c3107b531e3cf218}{%
+           family={Zed},
+           familyi={Z\bibinitperiod},
+           given={Z.},
+           giveni={Z\bibinitperiod}}}%
+      }
+      \strng{namehash}{9ae303d3c09efe20c3107b531e3cf218}
+      \strng{fullhash}{9ae303d3c09efe20c3107b531e3cf218}
+      \strng{fullhashraw}{9ae303d3c09efe20c3107b531e3cf218}
+      \strng{bibnamehash}{9ae303d3c09efe20c3107b531e3cf218}
+      \strng{authorbibnamehash}{9ae303d3c09efe20c3107b531e3cf218}
+      \strng{authornamehash}{9ae303d3c09efe20c3107b531e3cf218}
+      \strng{authorfullhash}{9ae303d3c09efe20c3107b531e3cf218}
+      \strng{authorfullhashraw}{9ae303d3c09efe20c3107b531e3cf218}
+      \field{labelalpha}{Zed01}
+      \field{sortinit}{Z}
+      \field{sortinithash}{96892c0b0a36bb8557c40c49813d48b3}
+      \field{labelnamesource}{author}
+      \field{labeltitlesource}{title}
+      \field{journaltitle}{J}
+      \field{title}{Zeta}
+      \field{year}{2001}
+    \endentry
+  \enddatalist
+\endrefsection
+\endinput
+

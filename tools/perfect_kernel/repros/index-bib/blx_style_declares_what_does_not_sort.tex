@@ -1,0 +1,31 @@
+% style=apa says by \DeclareNosort that hyphens in names and a leading article in titles do not count.
+% shape of: 2110.14831, 2506.16202, 2609.04243
+% requires: apa.bbx
+% list: the ban ben hyp bed
+% cites (in the PDF): See (Ben-Michael, 2001), (Benkeser, 2002), (Benz, 2003), (“The Ant”, 2004), (“Badger”, 2005). End.
+% html: item 1 `The Ant`
+% html: item 1 `2004`
+% html: item 2 `Badger`
+% html: item 2 `2005`
+% html: item 3 `Between`
+% html: item 3 `2002`
+% html: item 4 `Hyphen`
+% html: item 4 `2001`
+% html: item 5 `After`
+% html: item 5 `2003`
+% html: errors 0
+% oracle: pdflatex + biber, 0 `!` (list: the References in order; cites: the body; html: label and title of entry K).
+\begin{filecontents*}[overwrite]{blx_style_declares_what_does_not_sort.bib}
+@article{hyp, author={Ben-Michael, E.}, title={Hyphen}, journal={J}, year={2001}}
+@article{ben, author={Benkeser, D.}, title={Between}, journal={J}, year={2002}}
+@article{bed, author={Benz, D.}, title={After}, journal={J}, year={2003}}
+@misc{the, title={The Ant}, year={2004}}
+@misc{ban, title={Badger}, year={2005}}
+\end{filecontents*}
+\documentclass{article}
+\usepackage[backend=biber,style=apa]{biblatex}
+\addbibresource{blx_style_declares_what_does_not_sort.bib}
+\begin{document}
+See \parencite{hyp}, \parencite{ben}, \parencite{bed}, \parencite{the}, \parencite{ban}. End.
+\printbibliography
+\end{document}

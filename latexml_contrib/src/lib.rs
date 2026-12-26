@@ -104,6 +104,7 @@ pub mod axessibility_sty;
 pub mod backref_sty;
 pub mod beilstein_cls;
 pub mod bibentry_sty;
+pub mod biblatex_control;
 pub mod biblatex_sty;
 pub mod bmcart_cls;
 pub mod bmvc2k_cls;

@@ -1,0 +1,23 @@
+% style=apa: only a first author prints more than the family name, and only where another first author has that name; "et al." never stands for one name.
+% shape of: 2604.16862, 2603.26116, 2604.18849
+% requires: apa.bbx
+% list: b1 b2 g1 h1 h2 r1 r2
+% cites (in the PDF): See (A. Bell, 2020; C. Bell, 2021), (Golino & Huang, 2019), (Huang & Golino, 2022; Huang & Wu, 2023), (Reid, Cole, & Dent, 2021), (Reid, Ede, et al., 2021). End.
+% cites: See (A. Bell, 2020; C. Bell, 2021), (Golino and Huang, 2019), (Huang and Golino, 2022; Huang and Wu, 2023), (Reid, Cole, and Dent, 2021), (Reid, Ede, et al., 2021). End.
+% oracle: pdflatex + biber, 0 `!` (list: the References in order; cites: the body; html: label and title of entry K).
+\begin{filecontents*}[overwrite]{blx_first_author_alone.bib}
+@article{b1, author={Bell, Alice}, title={First}, journal={J}, year={2020}}
+@article{b2, author={Bell, Carl}, title={Second}, journal={J}, year={2021}}
+@article{g1, author={Golino, Hudson and Huang, Xi}, title={Third}, journal={J}, year={2019}}
+@article{h1, author={Huang, Allen and Golino, Mary}, title={Fourth}, journal={J}, year={2022}}
+@article{h2, author={Huang, Allen and Wu, Bo}, title={Fifth}, journal={J}, year={2023}}
+@article{r1, author={Reid, A. and Cole, C. and Dent, D.}, title={Sixth}, journal={J}, year={2021}}
+@article{r2, author={Reid, A. and Ede, E. and Fox, F. and Gow, G.}, title={Seventh}, journal={J}, year={2021}}
+\end{filecontents*}
+\documentclass{article}
+\usepackage[backend=biber,style=apa]{biblatex}
+\addbibresource{blx_first_author_alone.bib}
+\begin{document}
+See \parencite{b1,b2}, \parencite{g1}, \parencite{h1,h2}, \parencite{r1}, \parencite{r2}. End.
+\printbibliography
+\end{document}

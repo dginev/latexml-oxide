@@ -11,6 +11,7 @@ use super::{
   run::Output,
   string::BstStr,
 };
+use crate::biber::calls::{argument_end, without_comments};
 
 pub(super) fn listing(
   output: &Output,
@@ -31,10 +32,10 @@ pub(super) fn listing(
   let mut tex = prelude.to_string();
   let mut keys: Vec<String> = Vec::new();
   for head in &heads {
-    let labels = strip_comments(&text[head.whole.start..head.key.start]);
+    let labels = without_comments(&text[head.whole.start..head.key.start]);
     tex.push_str(&crate::bibtex::escape_bib_data_specials(&labels));
     // (apacite.bst breaks the line inside the key's braces)
-    let key = strip_comments(&text[head.key.start + 1..head.key.end - 1]);
+    let key = without_comments(&text[head.key.start + 1..head.key.end - 1]);
     let key = key.trim();
     keys.push(key.replace(r"\%", "%"));
     tex.push('{');
@@ -195,41 +196,4 @@ fn skip_white(b: &[u8], mut i: usize) -> usize {
     }
   }
   i
-}
-
-/// The index after the `close` of the argument that opens at `i`.
-fn argument_end(b: &[u8], mut i: usize, close: u8) -> Option<usize> {
-  let mut level = 0usize;
-  i += 1;
-  while let Some(c) = b.get(i) {
-    match c {
-      b'\\' => i += 1,
-      c if *c == close && level == 0 => return Some(i + 1),
-      b'{' => level += 1,
-      b'}' => level = level.checked_sub(1)?,
-      _ => {},
-    }
-    i += 1;
-  }
-  None
-}
-
-/// `text` without its comments, each with its line's end and the next line's indent, as TeX reads it.
-fn strip_comments(text: &str) -> String {
-  let mut out = String::with_capacity(text.len());
-  let mut chars = text.chars().peekable();
-  while let Some(c) = chars.next() {
-    match c {
-      '\\' => {
-        out.push(c);
-        out.extend(chars.next());
-      },
-      '%' => {
-        chars.by_ref().find(|c| *c == '\n');
-        while chars.next_if(|c| matches!(c, ' ' | '\t')).is_some() {}
-      },
-      _ => out.push(c),
-    }
-  }
-  out
 }

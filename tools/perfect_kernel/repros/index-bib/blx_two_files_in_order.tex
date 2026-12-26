@@ -1,0 +1,21 @@
+% sorting=none with \nocite{*}: the works of the file added first come first.
+% shape of: 2512.12919
+% list: t1 t2 u1 u2
+% cites: See. End.
+% oracle: pdflatex + biber, 0 `!` (list: the References in order; cites: the body; html: label and title of entry K).
+\begin{filecontents*}[overwrite]{blx_two_files_in_order.bib}
+@article{t1, author={Mol, Ann}, title={One}, journal={J}, year={2020}}
+@article{t2, author={Abel, Bo}, title={Two}, journal={J}, year={2010}}
+\end{filecontents*}
+\begin{filecontents*}[overwrite]{blx_two_files_in_order_b.bib}
+@article{u1, author={Zed, Al}, title={Three}, journal={J}, year={2020}}
+@article{u2, author={Berg, Cy}, title={Four}, journal={J}, year={2011}}
+\end{filecontents*}
+\documentclass{article}
+\usepackage[backend=biber,style=numeric,sorting=none]{biblatex}
+\addbibresource{blx_two_files_in_order.bib}
+\addbibresource{blx_two_files_in_order_b.bib}
+\begin{document}
+\nocite{*}See. End.
+\printbibliography
+\end{document}

@@ -1,0 +1,30 @@
+% the fields biber sorts and labels by: sortkey (`key`), presort, sortname, shorthand.
+% shape of: 2603.06413, 2609.02249, 2512.07654, 2604.18433
+% list: key nor sho nam pre
+% cites: See [EGA], [Zed02], [Abe03], [Bel04], [Col05]. End.
+% html: item 1 `First by its key`
+% html: item 1 `[Zed02]`
+% html: item 2 `Plain`
+% html: item 2 `[Col05]`
+% html: item 3 `Known by a name`
+% html: item 3 `[EGA]`
+% html: item 4 `Late by sortname`
+% html: item 4 `[Bel04]`
+% html: item 5 `Last by presort`
+% html: item 5 `[Abe03]`
+% html: errors 0
+% oracle: pdflatex + biber, 0 `!` (list: the References in order; cites: the body; html: label and title of entry K).
+\begin{filecontents*}[overwrite]{blx_fields_that_steer_the_order.bib}
+@article{sho, author={Moss, M.}, title={Known by a name}, journal={J}, year={2001}, shorthand={EGA}}
+@article{key, author={Zed, Z.}, title={First by its key}, journal={J}, year={2002}, sortkey={Aa}}
+@article{pre, author={Abel, A.}, title={Last by presort}, journal={J}, year={2003}, presort={zz}}
+@article{nam, author={Bell, B.}, title={Late by sortname}, journal={J}, year={2004}, sortname={Young, Y.}}
+@article{nor, author={Cole, C.}, title={Plain}, journal={J}, year={2005}}
+\end{filecontents*}
+\documentclass{article}
+\usepackage[backend=biber,style=alphabetic,sorting=nyt]{biblatex}
+\addbibresource{blx_fields_that_steer_the_order.bib}
+\begin{document}
+See \cite{sho}, \cite{key}, \cite{pre}, \cite{nam}, \cite{nor}. End.
+\printbibliography
+\end{document}
