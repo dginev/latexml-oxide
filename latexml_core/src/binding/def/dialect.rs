@@ -1553,9 +1553,19 @@ pub fn environment_end_hooks(name: &str, end_hook: Option<&Tokens>) -> Vec<Token
   hooks
 }
 
+/// LaTeX's `\@ignorefalse` (latex.ltx:15251), which `\begin` and every inline formula run (:15354, :10577): the next
+/// `\end` keeps the spaces after it. No flag, no change (plain TeX).
+pub fn clear_ignore_flag() {
+  let ignore = T_CS!("\\if@ignore");
+  if x_equals(&ignore, &T_CS!("\\iftrue")) {
+    let_i(&ignore, &T_CS!("\\iffalse"), Some(Scope::Global));
+  }
+}
+
 /// `\begin`'s TeX record of the environment it opens, in its group: latex.ltx:15349-15351 `\def\@currenvir{#1}`
 /// `\edef\@currenvline{\on@line}`. Perl (Package.pm:1927, latex_constructs.pool.ltxml:186-188) leaves `\@currenvline`
-/// `\@empty`, so `\@badend` and a hook read no line (OXIDIZED_DESIGN_DIVERGENCES #1242).
+/// `\@empty`, so `\@badend` and a hook read no line (OXIDIZED_DESIGN_DIVERGENCES #1242). With it goes `\begin`'s
+/// `\@ignorefalse` (:15354, [`clear_ignore_flag`]): an `\ignorespacesafterend` before an environment is not for its `\end`.
 pub fn set_currenvir(body: Tokens) -> Result<()> {
   thread_local! {
     /// latex.ltx `\on@line`'s text before the number: " on input line ", letters and spaces.
@@ -1573,6 +1583,7 @@ pub fn set_currenvir(body: Tokens) -> Result<()> {
     Some(ExpansionBody::Tokens(body)),
     None,
   )?;
+  clear_ignore_flag();
   let on_line = T_CS!("\\on@line");
   // The kernel's `\on@line` (sect13.rs) is built here, as its `\edef` gives it (an `Expand` per `\begin`
   // cost +0.6 % on 1,200 environments).

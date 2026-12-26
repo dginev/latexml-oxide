@@ -871,11 +871,11 @@ LoadDefinitions!({
   DefPrimitive!("\\lx@caption@wrapper@done", {
     assign_value("lx@float@captionof", false, Some(Scope::Global));
   });
-  DefMacro!("\\@captionof{}[]{}", r"\@ifnextchar\label{\@captionof@postlabel{#1}{#2}{#3}}{\@captionof@{#1}{#2}{#3}}");
+  DefMacro!("\\@captionof{}[]{}", r"\lx@ifnext@label{\@captionof@postlabel{#1}{#2}{#3}}{\@captionof@{#1}{#2}{#3}}");
   // cleveref's `\label[type]{key}` after `\captionof`: the optional type is read and goes on as `\lx@label@type`, the
   // key is the label — as `\@caption@postlabel` does (the mechanism of 2404.11739; OXIDIZED_DESIGN #552). Guard
   // `perfect_kernel_batch65m::cleveref_label_type_after_caption`.
-  DefMacro!("\\@captionof@postlabel{}{}{} SkipMatch:\\label [] Semiverbatim", sub[(captype, short, caption, ty, key)] {
+  DefMacro!("\\@captionof@postlabel{}{}{} Token [] Semiverbatim", sub[(captype, short, caption, _label, ty, key)] {
     let mut tokens = vec![T_CS!("\\@captionof@")];
     for arg in [captype, short] {
       tokens.push(T_BEGIN!());

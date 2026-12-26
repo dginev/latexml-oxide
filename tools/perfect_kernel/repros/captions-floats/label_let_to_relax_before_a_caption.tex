@@ -1,0 +1,16 @@
+% mechanism: under `\let\label\relax` every `\relax` means `\label`: read as one after a caption, it took the text that
+%   follows as its key.
+% witness: synthetic (found in review)
+% oracle:  pdflatex 0 `!`: "Figure 1: Cap", "All of this group is kept"; "Figure 2: Cap", "Tail text"
+% engines: rust MAIN1612 kept the text and gave both figures an empty label
+% expect:  the text stays, no label
+% status:  GREEN
+% row:     errors 0
+% row:     has `All of this group`
+% row:     has `Tail text`
+% row:     lacks `labels=`
+\documentclass{article}
+\begin{document}
+\begin{figure}\let\label\relax F\caption{Cap}\relax{\bfseries All of this group} is kept\end{figure}
+\begin{figure}\let\label\relax F\caption{Cap}\relax Tail text\end{figure}
+\end{document}

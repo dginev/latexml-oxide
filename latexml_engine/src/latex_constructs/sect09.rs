@@ -69,9 +69,16 @@ pub(crate) fn load() -> Result<()> {
   // for a passing build.
   DefMacro!(
     "\\@caption{}[]{}",
-    r"\@ifnextchar\label{\@caption@postlabel{#1}{#2}{#3}}{\@caption@{#1}{#2}{#3}}",
+    r"\lx@ifnext@label{\@caption@postlabel{#1}{#2}{#3}}{\@caption@{#1}{#2}{#3}}",
     locked=>true
   );
+  // `\@ifnextchar\label`, for the captions that take a trailing `\label` in; under `\let\label\relax` a `\relax` that
+  // follows is no label, and what follows it stays.
+  DefMacro!(
+    "\\lx@ifnext@label",
+    r"\ifx\label\relax\expandafter\@secondoftwo\else\expandafter\lx@ifnext@this@label\fi"
+  );
+  DefMacro!("\\lx@ifnext@this@label", r"\@ifnextchar\label");
   // Check for trailing \label, move it into the caption
   // cleveref's `\label[type]{key}` (cleveref.sty `\label` takes an optional type) gives its `[type]` here too: read as
   // the key, `[` became the label and the key was typeset (2404.11739; OXIDIZED_DESIGN #552). The type goes on as
@@ -85,7 +92,7 @@ pub(crate) fn load() -> Result<()> {
   // OXIDIZED_DESIGN_DIVERGENCES #769). It is `\lx@caption@postlabel`, not `\label`, so the scan below for the
   // caption's own labels does not take the caption's text as its argument, where a stray `\fi` in it would close
   // that scan's `\ifx` (KNOWN_PERL_ERRORS #641); the toc copy drops it.
-  DefMacro!(r"\@caption@postlabel{}{}{} SkipMatch:\label [] Semiverbatim", sub[(captype, short, caption, ty, key)] {
+  DefMacro!(r"\@caption@postlabel{}{}{} Token [] Semiverbatim", sub[(captype, short, caption, _label, ty, key)] {
     let mut tokens = vec![T_CS!("\\lx@note@caption@label"), T_BEGIN!()];
     tokens.extend(key.clone().unlist());
     tokens.extend([T_END!(), T_CS!("\\@caption@")]);

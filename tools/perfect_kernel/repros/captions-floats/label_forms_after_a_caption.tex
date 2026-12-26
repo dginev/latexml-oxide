@@ -1,0 +1,16 @@
+% mechanism: `\label` after a caption: two labels, a macro around it, cleveref's `[type]`, longtable's.
+% witness: synthetic
+% oracle:  pdflatex 0 `!`
+% engines: rust MAIN1612 right
+% expect:  every label on its float
+% status:  GREEN (control)
+% row:     errors 0
+% row:     has `labels="LABEL:a LABEL:b"`
+% row:     has `labels="LABEL:fig:c"`
+% row:     has `labels="LABEL:d"`
+% row:     has `labels="LABEL:e"`
+\documentclass{article}
+\usepackage{longtable,cleveref}\newcommand\flab[1]{\label{fig:#1}}
+\begin{document}
+\begin{figure}F\caption{Cap}\label{a}\label{b}\end{figure}\begin{figure}F\caption{Cap}\flab{c}\end{figure}\begin{figure}F\caption{Cap}\label[table]{e}\end{figure}\begin{longtable}{l}\caption{Cap}\label{d}\\ x\\\end{longtable} \ref{a} \ref{b} \ref{fig:c} \ref{d} \ref{e}
+\end{document}

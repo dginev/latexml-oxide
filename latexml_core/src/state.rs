@@ -1595,8 +1595,12 @@ impl State {
           );
         }
         self.journal_touch(TableName::Stash, scope_name);
-        if let Some(Stored::Stash(stash)) =
-          self.stash.get_mut(&scope_name).as_mut().unwrap().get_mut(0)
+        if let Some(Stored::Stash(stash)) = self
+          .stash
+          .get_mut(&scope_name)
+          .as_mut()
+          .unwrap()
+          .front_mut()
         {
           stash.push((table_name, key, value.clone()));
         }

@@ -1,0 +1,15 @@
+% mechanism: as label_alias_after_a_caption, after the caption of algorithm2e's `algorithm` and `procedure`.
+% witness: synthetic
+% oracle:  pdflatex 0 `!`: "Algorithm 1: Cap", "Procedure P(x)"
+% engines: rust MAIN1612 empty labels
+% expect:  both labelled
+% status:  GREEN
+% row:     errors 0
+% row:     has `labels="LABEL:a"`
+% row:     has `labels="LABEL:p"`
+% row:     lacks `labels="LABEL:"`
+\documentclass{article}
+\usepackage[ruled]{algorithm2e}\let\X\label
+\begin{document}
+\begin{algorithm}x\caption{Cap}\X{a}\end{algorithm} \begin{procedure}x\caption{P(x)}\X{p}\end{procedure} Ref \ref{a} \ref{p}.
+\end{document}

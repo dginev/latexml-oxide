@@ -1,0 +1,16 @@
+% mechanism: `\begin` runs `\@ignorefalse` (latex.ltx:15354), so an `\ignorespacesafterend` in begin code or running
+%   text drops no space after an inner `\end`.
+% witness: synthetic
+% oracle:  pdflatex 0 `!`: "(b s t) C. D u v. (w x)"
+% engines: rust MAIN1612 right while `\ignorespacesafterend` was empty
+% expect:  the spaces after the inner `\end`s stand
+% status:  GREEN (control)
+% row:     errors 0
+% row:     has `>s</text> t`
+% row:     has `>u</text> v`
+% row:     has `>w</text> x`
+\documentclass{article}
+\newenvironment{rr}{\ignorespacesafterend(}{)}
+\begin{document}
+\begin{rr}b \begin{small}s\end{small} t\end{rr} C. \ignorespacesafterend D \begin{small}u\end{small} v. \begin{rr}\ignorespacesafterend\begin{small}w\end{small} x\end{rr}
+\end{document}

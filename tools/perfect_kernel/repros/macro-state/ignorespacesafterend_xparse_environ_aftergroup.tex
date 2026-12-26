@@ -1,0 +1,16 @@
+% mechanism: as ignorespacesafterend_after_end, from `\NewDocumentEnvironment`, environ's `\NewEnviron` and
+%   `\aftergroup`.
+% witness: synthetic
+% oracle:  pdflatex 0 `!`: "Aq(b)C. D[(e)]F. G(g)H."
+% engines: rust MAIN1612 the spaces stood
+% expect:  no space after the three `\end`s
+% status:  GREEN
+% row:     errors 0
+% row:     has `(b)C`
+% row:     has `(e)]F`
+% row:     has `(g)H`
+\documentclass{article}
+\usepackage{environ}\NewDocumentEnvironment{rr}{}{q}{\ignorespacesafterend}\NewEnviron{vv}{[\BODY]}[\ignorespacesafterend]\newenvironment{uu}{\aftergroup\ignorespacesafterend}{}
+\begin{document}
+A\begin{rr}(b)\end{rr} C. D\begin{vv}(e)\end{vv} F. G\begin{uu}(g)\end{uu} H.
+\end{document}

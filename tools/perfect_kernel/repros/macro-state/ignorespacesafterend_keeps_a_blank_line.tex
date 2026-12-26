@@ -1,0 +1,17 @@
+% mechanism: `\ignorespacesafterend` drops neither a blank line nor a control space after `\end`.
+% witness: synthetic
+% oracle:  pdflatex 0 `!`: "Aq(b)", new paragraph "C Dq(e) F"
+% engines: rust MAIN1612 right
+% expect:  two paragraphs
+% status:  GREEN (control)
+% row:     errors 0
+% row:     count 2 `<para`
+% row:     has `(b)</p> </para>`
+% row:     has `(e) F`
+\documentclass{article}
+\newenvironment{q}{\textbf{q}}{\ignorespacesafterend}
+\begin{document}
+A\begin{q}(b)\end{q}
+
+C D\begin{q}(e)\end{q}\ F
+\end{document}

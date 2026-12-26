@@ -1100,7 +1100,9 @@ pub(crate) fn load() -> Result<()> {
   // Perl: latex_constructs.pool.ltxml line 5802
   // \stop — closes the current input mouth (Plain TeX command)
   Let!("\\stop", "\\endinput");
-  def_macro_noop("\\ignorespacesafterend")?;
+  // latex.ltx:15254: the next `\end` ignores the spaces after it. Perl's is empty (latex_constructs.pool.ltxml:5758), and
+  // mpostinl.sty:543 hands its definitions out through a redefined `\ignorespaces` (2409.05228, 2210.11150).
+  Let!("\\ignorespacesafterend", "\\@ignoretrue");
 
   // \Gin@driver lives in `latex_constructs_rust_only.rs` (pure Rust
   // hotfix, not in any Perl latex_*.pool.ltxml).
