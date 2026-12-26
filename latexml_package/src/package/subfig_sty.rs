@@ -42,10 +42,12 @@ LoadDefinitions!({
   } else if !package_loaded("caption") {
     RequirePackage!("caption3");
   }
-  // subfig's caption-family keys (subfig.sty:163-167, 271-282).
-  for key in ["listofformat", "listofindent", "listofnumwidth", "farskip", "topadjust",
-              "captionskip", "nearskip"] {
-    DefKeyVal!("caption", key, "");
+  // subfig's caption-family keys, each with the value it has when named alone (subfig.sty:163-167, 271-282:
+  // `\usepackage[nearskip]{subfig}`, 2606.09277).
+  DefKeyVal!("caption", "listofformat", "");
+  for (key, default) in [("listofindent", "3.8em"), ("listofnumwidth", "2.5em"), ("farskip", "10pt"),
+                         ("topadjust", "0pt"), ("captionskip", "4pt"), ("nearskip", "5pt")] {
+    DefKeyVal!("caption", key, "", default);
   }
   // subfig.sty:208-225 `\ProcessPackageOptions` (run at :297): the package options, less the
   // `caption` and `config` keys (`\sf@split`, :188-195), are `\captionsetup[subfloat]` settings.

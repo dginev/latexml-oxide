@@ -1,0 +1,14 @@
+% mechanism: subfig's length keys have a value of their own when named alone (subfig.sty:163-167, 271-282).
+% witness: 2606.09277
+% oracle: pdflatex, 0 `!`
+% row: errors 0
+% row: warnings 0
+\documentclass{article}
+\usepackage{graphicx}
+\usepackage[nearskip,farskip,topadjust,captionskip,listofindent,listofnumwidth]{subfig}
+\begin{document}
+\begin{figure}
+\subfloat[One]{A}\subfloat[Two]{B}
+\caption{Both}
+\end{figure}
+\end{document}
