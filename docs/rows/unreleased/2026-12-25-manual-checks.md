@@ -77,5 +77,5 @@ LONG_TAIL:
   - CREFFLOATLABEL: a `\label` under another name behind `\caption`; the next token is then read as the literal `\label`.
   - AMSMATCOLSEP: `smallmatrix` and `aligned` too (10pt after each pair, and the space before `&=`): 2003.02320 Fig. 4's
     labels leave their boxes. In drawings of 1 of 3,000 papers.
-  - FMFIELDEND: branch `fmfieldend-saved`, reviews `REV_FMFIELDEND*`; worse there: macros without arguments (2609.00045,
+  - FMFIELDEND: branch `fmfieldend-saved`, reviews `REV_FMFIELDEND*`; worse: macros without arguments (2609.00045,
     1510.03162), names from a stored list (2311.11386), a link after an icon (2604.18394).
