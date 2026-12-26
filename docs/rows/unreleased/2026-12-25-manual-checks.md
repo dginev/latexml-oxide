@@ -37,11 +37,16 @@ v0.8.2:
     digestion loop" (2212.12207, 2412.12807, 2110.10556, 2610.13704): the guard sees equal tokens and not that each comes
     from a later line, as the macro guard does (OD #538). It touches a safety fuse: needs a ruling; 2
 
+  - ABSTRACTEARLY — [frontmatter] `{abstract}` in the preamble (acmart, ejpecp, cc) is digested where it stands, so a command
+    defined after it, before `\begin{document}`, is undefined there (1 Error, a mark); `\title` and `\author` wait for
+    `\maketitle`. About 90 of 141 papers with a use before the definition look like this; 2
   - ENVMATHSTUB — [binding] our stub of `envmath.sty` has no `{EqSystem*}`: 1303.4635 ends in a Fatal (3 papers ship the
     file). `mathenv.sty`, by the same author, is read raw; try that first; 1
 
 LONG_TAIL:
 
+  - LONGIFX — [expansion] `\ifx` of a `\long` macro and one that is not, with one text, says "same"; TeX compares the prefix too
+    (tex.web §507); 1
   - PURIFYBYTES — [kernel] `\text_purify:n {\'a}` gives undefined active bytes: expl3's `\c__text_purify_…_tl`
     constants (expl3-code.tex:38834-38880) are made at format time by the 8-bit `\codepoint_generate:nn`, and
     `latex_constructs_rust_only.rs:1505-1580` replaces only the generator; `\DTLifAllUpperCase` and
