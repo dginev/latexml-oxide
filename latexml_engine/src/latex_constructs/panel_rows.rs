@@ -111,6 +111,7 @@ pub(crate) fn hbox_line_property() -> SymHashMap<Stored> {
 /// `item`, a box register's, as the current list takes it (`\box`; `\copy` a copy of its own): an `\hbox` put on the
 /// vertical list of a float is a line of its own, one put in a paragraph is not (tex.web §1076 `box_end`; 2007.09077).
 pub(crate) fn as_listed(item: Digested, copy: bool) -> Digested {
+  note_box_used(&item);
   if !lookup_bool("lx@in@float") || !is_hbox(&item) || !mode_ends_with("vertical") {
     return item;
   }

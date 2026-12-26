@@ -168,9 +168,9 @@ impl SVG {
         let style = svg_attrs.entry("style".to_string()).or_default();
         style.insert_str(0, "max-width:100%;height:auto;");
       }
-      // (the class ar5iv.css scales a pgf picture's svg by, and pads in the dark: only where it is a sized thing, never
-      // a symbol a `{picture}` draws in a line or a formula)
-      if node.has_attribute("panelwidth") && !node.has_attribute("labels") {
+      // (the class ar5iv.css scales a pgf picture's svg by, and pads in the dark: only a drawing of a float, never a
+      // symbol a `{picture}` draws in a line or a formula)
+      if is_float_drawing(doc, node) && !node.has_attribute("labels") {
         let class = svg_attrs.entry("class".to_string()).or_default();
         *class = format!("ltx_picture {class}").trim_end().to_string();
       }
@@ -1113,6 +1113,44 @@ fn pictures_beside(doc: &PostDocument, node: &Node) -> Vec<Node> {
   .into_iter()
   .filter_map(beside)
   .collect()
+}
+
+/// Whether a float shows the picture as a drawing of its own (FIGURE_MODEL.md §3.3), its line known or not (1408.4134
+/// Fig. 1): not one in a caption, a table, a note, a formula or another picture, nor one in a paragraph with words of its own
+/// (the engine's `in_running_text` also looks into the boxes of the line).
+fn is_float_drawing(doc: &PostDocument, node: &Node) -> bool {
+  let names = |n: &Node, names: &[&str]| doc.get_qname(n).is_some_and(|q| names.contains(&&*q));
+  let holds_words = |line: &Node| {
+    line
+      .get_child_nodes()
+      .iter()
+      .any(|child| match child.get_type() {
+        Some(NodeType::TextNode) => !child.get_content().trim().is_empty(),
+        _ => names(child, &["ltx:Math", "ltx:ref", "ltx:cite", "ltx:bibref"]),
+      })
+  };
+  let mut in_line = true;
+  for outer in std::iter::successors(node.get_parent(), Node::get_parent) {
+    if names(&outer, &["ltx:figure", "ltx:table", "ltx:float"]) {
+      return true;
+    }
+    in_line = in_line
+      && names(&outer, &[
+        "ltx:p", "ltx:text", "ltx:emph", "ltx:sup", "ltx:sub",
+      ]);
+    let holds_no_drawing = names(&outer, &[
+      "ltx:caption",
+      "ltx:toccaption",
+      "ltx:tabular",
+      "ltx:note",
+      "ltx:Math",
+      "ltx:picture",
+    ]);
+    if holds_no_drawing || in_line && holds_words(&outer) {
+      return false;
+    }
+  }
+  false
 }
 
 /// Whether the picture is centered (`ltx_centering`: LaTeXML.css `display:block; margin:auto`).

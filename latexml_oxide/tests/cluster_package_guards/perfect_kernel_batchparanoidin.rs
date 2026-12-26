@@ -546,7 +546,7 @@ fn batchparanoidin_cwd_and_paranoid_input() {
       // (and the figures' "No graphic source found")
       assert_eq!((error_count(&log), warning_count(&log)), (5, 3), "{log}");
       assert!(
-        text.matches("ltx_missing_image").count() == 2
+        text.matches(r#"ltx_missing_image""#).count() == 2
           && !dest.with_file_name("fig.png").exists()
           && !dest.with_file_name("gfig.png").exists(),
         "{text}"

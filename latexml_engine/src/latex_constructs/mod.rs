@@ -7664,6 +7664,9 @@ pub const PICTURE_SIZE_DRAWN: &str = "picture_size_drawn";
 /// The state values of `begin_length_reads` and `hold_length_reads`.
 const LENGTH_READS_BEFORE: &str = "lx@length@reads@before";
 const LENGTH_READS_HELD: &str = "lx@length@reads@held";
+/// The page's lengths read (`LengthReads::flow`) before a scaled box, and with its content set, before its sizes are read.
+const PAGE_READS_BEFORE: &str = "lx@page@reads@before";
+const PAGE_READS_CONTENT: &str = "lx@page@reads@content";
 
 /// A construct's begin code (`before_digest`, in its group) counts the inexact lengths read before its arguments
 /// (`note_inexact_length_read`), or before the lengths a macro read for it (`hold_length_reads`).
@@ -7674,6 +7677,46 @@ pub fn begin_length_reads() {
   };
   assign_value(LENGTH_READS_HELD, Stored::None, Some(Scope::Local));
   assign_value(LENGTH_READS_BEFORE, Stored::Int(reads), Some(Scope::Local));
+  let page = Stored::Int(length_reads().flow as i64);
+  assign_value(PAGE_READS_BEFORE, page, Some(Scope::Local));
+  assign_value(PAGE_READS_CONTENT, Stored::None, Some(Scope::Global));
+}
+
+/// The property of a box register's box whose content read a length of the flow's own page.
+const PAGE_LENGTHS: &str = "page_lengths";
+
+/// `item` was set for a box register, its lengths read since `reads`.
+pub(crate) fn note_box_set(item: &Digested, reads: LengthReads) {
+  if length_reads().flow != reads.flow {
+    item.try_set_property(PAGE_LENGTHS, true);
+  }
+}
+
+/// The box of a register is used: what it read is read here (`\sbox\b{…\hspace{.2\textwidth}…}\resizebox{…}{!}{\usebox\b}`).
+pub(crate) fn note_box_used(item: &Digested) {
+  if item.get_property_bool(PAGE_LENGTHS) {
+    note_flow_box_read();
+  }
+}
+
+/// The sizes of a scaled box are read with its content set: what is read from here on is not its content's.
+pub fn end_content_length_reads() {
+  if !matches!(lookup_value(PAGE_READS_CONTENT), Some(Stored::Int(_))) {
+    let page = Stored::Int(length_reads().flow as i64);
+    // (global: the sizes are read in a group of their own)
+    assign_value(PAGE_READS_CONTENT, page, Some(Scope::Global));
+  }
+}
+
+/// Whether the content of the scaled box in progress read a length of the flow's own page where TeX has another
+/// (`\hspace{.2\textwidth}`, a register computed from it). Its mark is taken: a box around it sets its own.
+pub fn content_read_page_length() -> bool {
+  let read = match lookup_value(PAGE_READS_CONTENT) {
+    Some(Stored::Int(read)) => read,
+    _ => length_reads().flow as i64,
+  };
+  assign_value(PAGE_READS_CONTENT, Stored::None, Some(Scope::Global));
+  read != lookup_int(PAGE_READS_BEFORE)
 }
 
 /// A macro that reads lengths for the next box it makes begins.
@@ -9447,7 +9490,20 @@ fn is_figure_panel(node: &Node) -> bool {
     .is_some_and(|class| class.split_whitespace().any(|c| c == "ltx_figure_panel"))
 }
 
-/// The rows' markup; returns the widest row's fill where every panel states its width (`annotate_float_line`).
+/// The widest row's sum of the widths its panels state (`panelfill`, fractions of their line). A row none of whose panels
+/// states one fills nothing (the empty box a `\resizebox` round sub-floats leaves, words, a `tabular`: 1902.05392 S3.F3);
+/// one with some that do has no known sum, and it may be the widest: none.
+fn rows_fill(rows: impl Iterator<Item = Vec<Option<f64>>>) -> Option<f64> {
+  rows
+    .filter(|row| row.iter().any(Option::is_some))
+    .map(|row| row.into_iter().sum::<Option<f64>>())
+    .try_fold(None, |widest: Option<f64>, sum| {
+      Some(Some(widest.unwrap_or(0.0).max(sum?)))
+    })
+    .flatten()
+}
+
+/// The rows' markup; returns their fill (`rows_fill`, `annotate_float_line`).
 fn annotate_panel_rows(
   document: &mut Document,
   node: &mut Node,
@@ -9501,14 +9557,10 @@ fn annotate_panel_rows(
   };
   document.add_class(node, class)?;
   document.set_attribute(node, "panelcols", &cols.to_string())?;
-  // The widest row's sum of the widths its panels state (`panelfill`, fractions of the float's own line).
-  let stated = |width: f64| (width * 1000.0).round() / 1000.0;
-  Ok(widths.iter().flatten().all(Option::is_some).then(|| {
-    widths
-      .iter()
-      .map(|row| row.iter().flatten().map(|w| stated(*w)).sum::<f64>())
-      .fold(0.0, f64::max)
-  }))
+  let stated = |width: &Option<f64>| width.map(|width| (width * 1000.0).round() / 1000.0);
+  Ok(rows_fill(
+    widths.iter().map(|row| row.iter().map(stated).collect()),
+  ))
 }
 
 /// A sized float's line (FIGURE_MODEL.md rules 1, 7, 8, 14, 20, 27; OXIDIZED_DESIGN_DIVERGENCES #1190): `panelline`
@@ -9582,6 +9634,12 @@ fn annotate_float_line(
   let hsize = float_width_of(document.get_node_box(node).as_ref());
   let folds = scaled_boxes_fold(document, node, line_box);
   annotate_sized_things(document, node, line_box, hsize, folds, &mut withheld)?;
+  // (its fill from the widths its panels state by now)
+  if owns_a_flex_row(node)
+    && let Some(line_box) = line_box
+  {
+    complete_row_owner(document, node, line_box)?;
+  }
   if withheld > 0 {
     let count = lookup_int(PANEL_WITHHELD_COUNT);
     assign_value(
@@ -9686,7 +9744,7 @@ fn annotate_sized_things(
       withhold_panel_fractions(document, &child)?;
       // (a `\resizebox` of graphics and pictures states its width whatever they measure: its share stands alone)
       let stated = line_box
-        .filter(|b| b.line > 0.0 && !in_running_text(&child))
+        .filter(|b| b.line > 0.0 && !in_running_text(document, &child))
         .and_then(|b| {
           let scaled = ScaledBox::of(document, &child).filter(|s| s.stated().is_some())?;
           Some(scaled.width(document, &child, &b)? / b.line)
@@ -9711,9 +9769,12 @@ fn annotate_sized_things(
     }
     let thing = match kind {
       Kind::Inline | Kind::Other | Kind::Tabular => boxed,
-      Kind::Graphic | Kind::Picture => !in_running_text(&child),
+      Kind::Graphic | Kind::Picture => !in_running_text(document, &child),
+      // (one of a declared width states it whatever it holds, words or a tabular: rule 9; 2110.02178, 2102.02632 S5.F6)
       Kind::Float => {
-        boxed || panel_width_is_stated(document, &child, panel_width(document, &child), hsize)
+        boxed
+          || sub_float_states_its_width(document, &child)
+          || panel_width_is_stated(document, &child, panel_width(document, &child), hsize)
       },
     };
     if kind == Kind::Inline || matches!(kind, Kind::Graphic | Kind::Picture) && !thing {
@@ -9795,7 +9856,8 @@ fn sized_thing_width(document: &Document, node: &Node, b: &LineBox) -> Option<f6
 /// `\resizebox` states, `!` where a height or a ratio of lengths sets the scale, `?` where what sets it is not known.
 const SCALED_CONTENT_ATTRIBUTE: &str = "_contentwidth";
 const RESIZED_TO_ATTRIBUTE: &str = "_resizedto";
-/// What of the content's width is not TeX's (`note_inexact_length_read`): `content`, or its `glue` alone.
+/// What of the content's width is not TeX's (`note_inexact_length_read`): `content`, its `glue` alone, or what it reads
+/// of a `page` that is not TeX's (`content_read_page_length`): the glue, and a graphic's trim.
 const INEXACT_ATTRIBUTE: &str = "_inexact";
 
 /// How far apart, relative, a box's two scales may be to be one: past it (`\resizebox{4cm}{2cm}`) no one size states it.
@@ -9866,15 +9928,48 @@ impl ScaledBox {
   fn content_width(&self, document: &Document, b: &LineBox) -> Option<f64> {
     let glue = self.glue(document);
     let known = match self.inexact.as_deref() {
-      None => true,
+      // (images at their natural size and glue are TeX's on any page: `\resizebox{w}{!}{ \includegraphics{…} }`, 1406.3206)
+      None => glue == 0.0 || b.absolute || self.states_no_page_length(document),
+      Some("page") => b.absolute || glue == 0.0 && !self.crops().any(|(_, sized)| !sized),
       Some("glue") => glue == 0.0,
       Some(_) => false,
     };
-    if !known || glue != 0.0 && !b.absolute {
+    // (nor is an image's whose `trim` was not read: `trim=0 0 {2cm} 0`)
+    if !known || self.crops().any(|(lengths, sized)| lengths != 4 && !sized) {
       return None;
     }
     self.things.iter().try_fold(glue, |sum, thing| {
       Some(sum + Self::thing_width(document, thing, b)?)
+    })
+  }
+
+  /// Whether no length of the page is in its content: images at their natural size, scaled at most.
+  fn states_no_page_length(&self, document: &Document) -> bool {
+    self.things.iter().all(|thing| {
+      if is_transformed(thing) {
+        Self::of(document, thing)
+          .is_some_and(|inner| inner.resized.is_none() && inner.states_no_page_length(document))
+      } else {
+        document::get_node_qname(thing) == pin!("ltx:graphics")
+          && !["width", "height"].iter().any(|key| {
+            thing
+              .get_attribute("options")
+              .is_some_and(|options| options.contains(key))
+          })
+      }
+    })
+  }
+
+  /// The lengths of each `trim` and `viewport` of its graphics, and whether the graphic states a width all the same.
+  fn crops(&self) -> impl Iterator<Item = (usize, bool)> {
+    self.things.iter().filter_map(|thing| {
+      let options = thing.get_attribute("options")?;
+      let value = |name: &str| {
+        let mut pairs = options.split(',').filter_map(|o| o.split_once('='));
+        Some(pairs.find(|(key, _)| key.trim() == name)?.1.to_owned())
+      };
+      let crop = value("trim").or_else(|| value("viewport"))?;
+      Some((crop.split_whitespace().count(), value("width").is_some()))
     })
   }
 
@@ -10041,7 +10136,7 @@ fn fold_plan(document: &Document, node: &Node, b: &LineBox) -> Option<Vec<(Node,
   let holder = with(document::get_node_qname(node), |q| {
     q == "ltx:tabular" || PANEL_FLOATS.contains(&q)
   });
-  if holder || b.line <= 0.0 || in_running_text(node) {
+  if holder || b.line <= 0.0 || in_running_text(document, node) {
     return None;
   }
   let scaled = ScaledBox::of(document, node)?;
@@ -10226,17 +10321,9 @@ fn complete_row_owner(document: &mut Document, node: &mut Node, line_box: LineBo
     document.set_attribute(node, "panelline", &line)?;
   }
   if node.get_attribute("panelfill").is_none() {
-    let fill = panel_rows(node)
-      .iter()
-      .map(|row| {
-        row
-          .iter()
-          .map(|panel| panel.get_attribute("panelwidth")?.parse::<f64>().ok())
-          .sum::<Option<f64>>()
-      })
-      .collect::<Option<Vec<f64>>>()
-      .map(|sums| sums.into_iter().fold(0.0, f64::max));
-    if let Some(fill) = fill {
+    let stated = |panel: &Node| panel.get_attribute("panelwidth")?.parse::<f64>().ok();
+    let rows = panel_rows(node);
+    if let Some(fill) = rows_fill(rows.iter().map(|row| row.iter().map(stated).collect())) {
       document.set_attribute(node, "panelfill", &panel_fraction(fill))?;
     }
   }
@@ -10262,20 +10349,25 @@ fn sub_float_line(document: &Document, node: &Node, outer: LineBox) -> Option<Li
   })
 }
 
-/// A graphic in running text (FIGURE_MODEL.md rule 11): its paragraph (the `ltx:p`, or the outermost inline wrapper, it
-/// sits in) holds words or math beside it, outside any box, float or table of its own (`holds_words`).
-fn in_running_text(node: &Node) -> bool {
-  // (`\underline` and `\uline` write `ltx:text`, `\emph` `ltx:emph`, `\textsuperscript` `ltx:sup`; not `ltx:ref`,
-  // itself a word)
-  let is_text = |n: &Node| {
-    with(document::get_node_qname(n), |q| {
-      matches!(q, "ltx:text" | "ltx:emph" | "ltx:sup" | "ltx:sub")
-    })
-  };
+/// An inline wrapper: `\underline` and `\uline` write `ltx:text`, `\emph` `ltx:emph`, `\textsuperscript` `ltx:sup`; not
+/// `ltx:ref`, itself a word.
+fn is_text_wrapper(node: &Node) -> bool {
+  with(document::get_node_qname(node), |q| {
+    matches!(q, "ltx:text" | "ltx:emph" | "ltx:sup" | "ltx:sub")
+  })
+}
+
+/// A graphic in running text (FIGURE_MODEL.md rule 11): its line of the paragraph (the `ltx:p`, or the outermost inline
+/// wrapper, it sits in) holds words or math beside it, outside any box, float or table of its own (`holds_words`).
+fn in_running_text(document: &Document, node: &Node) -> bool {
   let mut paragraph = None;
+  let mut item = node.clone();
   let mut parent = node.get_parent();
   while let Some(element) = parent {
-    if is_text(&element) {
+    if is_text_wrapper(&element) {
+      if stands_apart(&element) {
+        item = element.clone();
+      }
       parent = element.get_parent();
       paragraph = Some(element);
     } else {
@@ -10285,28 +10377,103 @@ fn in_running_text(node: &Node) -> bool {
       break;
     }
   }
-  paragraph.is_some_and(|p| holds_words(&p))
+  paragraph.is_some_and(|p| {
+    let mut line = LineOf {
+      document,
+      item,
+      width: enclosing_line(document, node),
+      reached: false,
+      words: false,
+    };
+    line.read(&p);
+    line.words
+  })
+}
+
+/// The width (scaled points) of the line a node of a float stands on: its nearest panel's (`box_panel_width`) or float's.
+fn enclosing_line(document: &Document, node: &Node) -> Option<f64> {
+  let mut parent = node.get_parent();
+  while let Some(element) = parent {
+    if let Some(width) = box_panel_width(&element) {
+      return Some(width);
+    }
+    if with(document::get_node_qname(&element), |q| {
+      PANEL_FLOATS.contains(&q)
+    }) {
+      return Some(float_width_of(document.get_node_box(&element).as_ref()));
+    }
+    parent = element.get_parent();
+  }
+  None
+}
+
+/// The line of a paragraph an item stands on. It ends at a `\\` (`ltx:break`) and at an image as wide as it, which leaves
+/// words no place beside it (2001.11031 S5.F6, 2604.02144 S3.F3).
+struct LineOf<'a> {
+  document: &'a Document,
+  item:     Node,
+  width:    Option<f64>,
+  reached:  bool,
+  words:    bool,
+}
+
+impl LineOf<'_> {
+  /// Read the lines in `inline`; whether the item's line has ended.
+  fn read(&mut self, inline: &Node) -> bool {
+    inline.get_child_nodes().iter().any(|child| {
+      let here = *child == self.item;
+      self.reached |= here;
+      if document::get_node_qname(child) == pin!("ltx:break") || self.is_filled_by(child) {
+        self.words &= self.reached && !here;
+        return self.reached;
+      }
+      if here {
+        return false;
+      }
+      if is_text_wrapper(child) && !stands_apart(child) {
+        return self.read(child);
+      }
+      self.words |= is_word(child);
+      false
+    })
+  }
+
+  fn is_filled_by(&self, node: &Node) -> bool {
+    let image = with(document::get_node_qname(node), |q| {
+      matches!(q, "ltx:graphics" | "ltx:picture")
+    }) || is_transformed(node);
+    image
+      && self.width.is_some_and(|line| {
+        panel_width(self.document, node) * graphic_rounding(self.document, node) > 0.999 * line
+      })
+  }
 }
 
 /// Words or math in an element's running text: a text node not blank, an `ltx:Math`, a reference or a citation, outside
 /// a box of a declared width, a float, a table, a picture, a caption (each a text of its own) and a phantom (no text
 /// printed).
-fn holds_words(node: &Node) -> bool {
-  node.get_child_nodes().iter().any(|n| match n.get_type() {
-    Some(NodeType::TextNode) => !n.get_content().trim().is_empty(),
-    Some(NodeType::ElementNode) => with(document::get_node_qname(n), |q| match q {
+fn holds_words(node: &Node) -> bool { node.get_child_nodes().iter().any(is_word) }
+
+/// Whether `node` is or holds a word of the running text around it (`holds_words`).
+fn is_word(node: &Node) -> bool {
+  match node.get_type() {
+    Some(NodeType::TextNode) => !node.get_content().trim().is_empty(),
+    Some(NodeType::ElementNode) => with(document::get_node_qname(node), |q| match q {
       "ltx:Math" | "ltx:ref" | "ltx:cite" | "ltx:bibref" => true,
       "ltx:tabular" | "ltx:picture" | "ltx:caption" | "ltx:toccaption" => false,
       q if PANEL_FLOATS.contains(&q) => false,
-      _ => {
-        let phantom = n
-          .get_attribute("class")
-          .is_some_and(|class| class.split_whitespace().any(|c| c == "ltx_phantom"));
-        !phantom && box_panel_width(n).is_none() && holds_words(n)
-      },
+      _ => !stands_apart(node) && holds_words(node),
     }),
     _ => false,
-  })
+  }
+}
+
+/// A phantom, which prints nothing, or a box of a declared width, whose text is its own.
+fn stands_apart(node: &Node) -> bool {
+  let phantom = node
+    .get_attribute("class")
+    .is_some_and(|class| class.split_whitespace().any(|c| c == "ltx_phantom"));
+  phantom || box_panel_width(node).is_some()
 }
 
 /// The document's sized floats whose line is not exact (`annotate_float_line`) and its sized things that state no exact
@@ -10351,7 +10518,7 @@ fn sized_things(document: &Document, node: &Node) -> SizedThings {
     |sized, child| {
       let inner = with(document::get_node_qname(child), |q| match q {
         // (one in running text is inline: no sized thing, rule 11)
-        "ltx:graphics" | "ltx:picture" if in_running_text(child) => SizedThings {
+        "ltx:graphics" | "ltx:picture" if in_running_text(document, child) => SizedThings {
           any:        false,
           all_stated: true,
           measured:   true,

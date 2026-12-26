@@ -1,0 +1,36 @@
+% witness: 1406.3206 S2.F2, S2.F3 (spaces and line ends inside the braces); 1107.3402, 2106.06624, cond-mat0610815, 0705.3195,
+%          1012.2907 (`{!}{% ⏎ \includegraphics{…} ⏎ }`)
+% oracle:  pdflatex 0 errors; each image's `\wd` over its line: F1 0.490, F2 0.495, F3 twice 0.470, F5 twice 0.443
+% engines: rust MAIN1614 = an `xscale` transform round each; without the spaces (or on article's own page) they fold
+% expect:  images at their natural size and glue are TeX's on any page; an image of the page's line (F4) or of a stated
+%          width (F6) beside glue, and words (F7), keep the transform
+% status:  RED (MAIN1614) -> GREEN (FIGSWITCH)
+% preload: ar5iv.sty
+% requires: subfigure.sty geometry.sty example-image-a.pdf example-image-b.pdf
+% row:     errors 0
+% row:     warnings 0
+% row:     has `options="scale=0.5261" panelwidth="0.49" xml:id="S0.F1.g1"/>`
+% row:     has `options="scale=0.5315" panelwidth="0.495" xml:id="S0.F2.g1"/>`
+% row:     count 2 `options="scale=0.5051" panelwidth="0.47"`
+% row:     count 2 `options="scale=0.4759" panelwidth="0.443"`
+% row:     count 3 `xscale=`
+\documentclass{article}
+\usepackage{graphicx,subfigure}
+\usepackage[a5paper]{geometry}
+\begin{document}
+\begin{figure}\resizebox{0.5\linewidth}{!}{ \includegraphics{example-image-a} }\caption{Both.}\end{figure}
+\begin{figure}\resizebox{0.5\linewidth}{!}{%
+  \includegraphics{example-image-a}
+}\caption{After.}\end{figure}
+\begin{figure}\subfigure{
+  \resizebox{0.48\linewidth}{!}{
+    \includegraphics{example-image-a}
+  }}\subfigure{
+  \resizebox{0.48\linewidth}{!}{
+    \includegraphics{example-image-b}
+  }}\caption{Two.}\end{figure}
+\begin{figure}\scalebox{0.5}{ \includegraphics[width=\linewidth]{example-image-a} }\caption{Scaled.}\end{figure}
+\begin{figure}\resizebox{0.9\linewidth}{!}{ \includegraphics{example-image-a} \includegraphics{example-image-b} }\caption{Two in one.}\end{figure}
+\begin{figure}\resizebox{0.9\linewidth}{!}{\includegraphics[width=3cm]{example-image-a}\hspace{2cm}\includegraphics[width=3cm]{example-image-b}}\caption{Glue.}\end{figure}
+\begin{figure}\resizebox{0.5\linewidth}{!}{ \includegraphics{example-image-a} x}\caption{Words.}\end{figure}
+\end{document}

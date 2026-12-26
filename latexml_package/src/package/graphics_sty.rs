@@ -50,11 +50,14 @@ pub fn scaled_properties(
     // (scaled points, for a box of graphics that folds into their sizes: `fold_scaled_box`)
     ("contentwidth", Stored::from(s!("{}", w as i64))),
   ];
-  // (what of it is not TeX's: all of it, or the spaces of a font whose metrics are not the engine's)
+  // (what of it is not TeX's: all of it, the spaces of a font whose metrics are not the engine's, or a page's length)
+  let page_length = content_read_page_length();
   if !lengths_read_exactly() {
     properties.push(("inexact", Stored::from("content")));
   } else if !text_metrics_known() {
     properties.push(("inexact", Stored::from("glue")));
+  } else if page_length {
+    properties.push(("inexact", Stored::from("page")));
   }
   Ok(properties)
 }
@@ -384,6 +387,7 @@ LoadDefinitions!({
       if let Some(tok) = next {
         unread_one(tok);
       }
+      end_content_length_reads();
       let reads = inexact_length_reads();
       // graphics.sty:555-568 `\Gscale@box@dd`/`\Gscale@box@dddd` read the
       // lengths with `\setlength`, which calc redefines (calc.sty:86): with

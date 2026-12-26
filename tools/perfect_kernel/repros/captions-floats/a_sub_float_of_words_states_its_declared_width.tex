@@ -1,0 +1,37 @@
+% witness: 2102.02632 S5.F6 (a stray "." after the caption), 2110.02178 S2.F3, S4.F7 (a `tabular` in a sub-float)
+% oracle:  pdflatex 0 errors: each sub-float as wide as it declares; F1 .4 + .5, F2 .5 + .5, F3 .6 + .35
+% engines: rust MAIN1614 = no `panelwidth` on the sub-floats that hold words or a `tabular`, so no `panelfill` on their float
+% expect:  FIGURE_MODEL.md rule 9: beside an image it states its share; a float of words alone (T1) states nothing, as before
+% status:  RED (MAIN1614) -> GREEN (FIGSWITCH)
+% preload: ar5iv.sty
+% requires: subcaption.sty example-image-a.pdf
+% row:     errors 0
+% row:     warnings 0
+% row:     has `panelcols="2" panelcolumn="34.5" panelfill="0.9" panelline="1" xml:id="S0.F1">`
+% row:     has `panelwidth="0.5" xml:id="S0.F1.sf2">`
+% row:     has `panelcols="2" panelcolumn="34.5" panelfill="1" panelline="1" xml:id="S0.F2">`
+% row:     has `panelwidth="0.5" xml:id="S0.F2.sf1">`
+% row:     has `panelcols="2" panelcolumn="34.5" panelfill="0.95" panelline="1" xml:id="S0.F3">`
+% row:     has `panelwidth="0.35" xml:id="S0.F3.sf2">`
+% row:     lacks `panelwidth="0.45"`
+\documentclass{article}
+\usepackage{graphicx,subcaption}
+\newcommand\I{\includegraphics[width=\linewidth]{example-image-a}}
+\begin{document}
+\begin{figure}
+\begin{subfigure}{.4\linewidth}\I\caption{a}\end{subfigure}%
+\begin{subfigure}{.5\linewidth}\begin{tabular}{ll}A&table\end{tabular}\caption{b}\end{subfigure}
+\caption{A table beside an image.}\end{figure}
+\begin{figure}
+\begin{subfigure}{.5\linewidth}\I\caption{a}. \end{subfigure}%
+\begin{subfigure}{.5\linewidth}\I\caption{b}\end{subfigure}
+\caption{A stray point.}\end{figure}
+\begin{figure}
+\begin{subfigure}{.6\linewidth}\I\caption{a}\end{subfigure}%
+\begin{subfigure}{.35\linewidth}Some words, which are set on two or more lines of it.\caption{b}\end{subfigure}
+\caption{Words beside an image.}\end{figure}
+\begin{table}
+\begin{subtable}{.45\linewidth}\begin{tabular}{ll}A&table\end{tabular}\caption{a}\end{subtable}%
+\begin{subtable}{.45\linewidth}\begin{tabular}{ll}A&table\end{tabular}\caption{b}\end{subtable}
+\caption{Tables alone.}\end{table}
+\end{document}

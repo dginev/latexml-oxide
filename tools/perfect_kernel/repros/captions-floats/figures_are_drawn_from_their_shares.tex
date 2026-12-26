@@ -1,0 +1,30 @@
+% witness: FIGURE_MODEL.md §5; 2308.00113 S2.F2 (four panels, 3+1 on a phone), 2006.06676 S1.F1, 2102.02632 S3.F3, 1709.05725 S5.F17
+% oracle:  pdflatex 0 errors: 4 x .23 | .6 + .3 | 2 x 3 of .22 | .5 | a cell's .8 | .3 + .3, words beside each | .45 + a table | a wrap float's 1
+% engines: rust MAIN1614 with LaTeXML.css = px sizes: at 390 px 3+1 panels, images 176 px out of their floats
+% expect:  each image its share of its line in Chrome and Firefox (`browser_render_figures`)
+% status:  RED (MAIN1614) -> GREEN (FIGSWITCH)
+% preload: ar5iv.sty
+% requires: subcaption.sty wrapfig.sty float.sty example-image-a.png
+% row:     errors 0
+% row:     warnings 0
+\documentclass{article}
+\usepackage{graphicx,wrapfig,float,subcaption}
+\newcommand\I[1]{\includegraphics[width=#1\linewidth]{example-image-a.png}}
+\begin{document}
+Words.
+\begin{figure}\I{.23}\I{.23}\I{.23}\I{.23}\caption{Four.}\end{figure}
+\begin{figure}\I{.6}\I{.3}\caption{Two of two sizes.}\end{figure}
+\begin{figure}\begin{tabular}{lccc}
+Method&\I{.22}&\I{.22}&\I{.22}\\Another&\I{.22}&\I{.22}&\I{.22}\end{tabular}\caption{A matrix.}\end{figure}
+\begin{figure}\I{.5}\par Beside words \includegraphics[width=12cm]{example-image-a.png}\caption{An image with no share.}\end{figure}
+
+\begin{tabular}{p{.35\linewidth}p{.35\linewidth}}
+\begin{figure}[H]\I{.8}\caption{In a cell.}\end{figure}&Words.\end{tabular}
+
+\begin{figure}\subcaptionbox{a}{\I{.3}\small left}\subcaptionbox{b}{\I{.3}\small right}\caption{Words beside each.}\end{figure}
+\begin{figure}\begin{subfigure}{.45\linewidth}\I{1}\end{subfigure}
+\begin{subfigure}{.45\linewidth}\begin{tabular}{ll}Unbreakable&Unbreakable\end{tabular}\end{subfigure}\caption{A table.}\end{figure}
+\begin{wrapfigure}{r}{.4\linewidth}\I{1}\caption{A wrap float.}\end{wrapfigure}
+Words beside the float, which go on for more than a line of the page, so that they stand at its left, and then on for
+another line and one more, until the float has ended and they fill the page again, as they did before it began here.
+\end{document}

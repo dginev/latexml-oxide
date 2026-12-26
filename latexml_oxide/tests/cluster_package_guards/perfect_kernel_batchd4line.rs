@@ -357,6 +357,7 @@ fn an_exact_float_is_never_counted_and_a_tables_icons_size_nothing() {
       "inlist=lof",
       "panelcols=1",
       "panelcolumn=34.5",
+      "panelfill=0.4",
       "panelline=1"
     ],
   ]);

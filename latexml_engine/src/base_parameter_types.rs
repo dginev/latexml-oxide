@@ -777,7 +777,10 @@ LoadDefinitions!({
   // `\depth`/`\totalheight` measuring it (`after_box`,
   // `Parameters::read_arguments_and_digest`). Only a constructor whose last
   // argument is the box honours it; a macro reads it at once.
-  DefParameterType!(TempboxaDimension, sub[_inner, _extra] { read_dimension()? }, after_box => true);
+  DefParameterType!(TempboxaDimension, sub[_inner, _extra] {
+    end_content_length_reads();
+    read_dimension()?
+  }, after_box => true);
   // Read a MuDimension (math)
   DefParameterType!(MuDimension, sub[_inner, _extra] {
     read_mu_dimension()? });

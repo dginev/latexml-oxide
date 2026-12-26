@@ -1,0 +1,54 @@
+% witness: 1902.05392 S3.F3, S3.F4 (five sub-floats in a `\resizebox`, whose empty box is a row of its own), 2006.06676 (words
+%          above and below a row), 2207.05520 Ch7.F20 (an emptied `tabular`)
+% oracle:  pdflatex 0 errors: F1 one row of five; F2 .4 + .5 and .3 + .3 between a line of words and a table
+% engines: rust MAIN1614 = no `panelfill` on any of them; Perl 0.8.8 = no grid markup
+% expect:  the fullest row whose panels all state their widths; none where a row holds one that states none (F3, F4)
+% status:  RED (MAIN1614) -> GREEN (FIGSWITCH)
+% preload: ar5iv.sty
+% requires: subfig.sty example-image-a.pdf
+% row:     errors 0
+% row:     warnings 0
+% row:     has `panelcols="5" panelcolumn="34.5" panelfill="1.05" panelline="1" xml:id="S0.F1">`
+% row:     has `panelcols="2" panelcolumn="34.5" panelfill="0.9" panelline="1" xml:id="S0.F2">`
+% row:     has `panelcols="2" panelcolumn="34.5" panelline="1" xml:id="S0.F3">`
+% row:     has `panelcols="2" panelcolumn="34.5" panelline="1" xml:id="S0.F4">`
+% row:     has `panelcols="2" panelcolumn="34.5" panelfill="0.3" panelline="1" xml:id="S0.F5">`
+\documentclass{article}
+\usepackage{graphicx,subfig}
+\newcommand\I[1]{\includegraphics[width=#1\linewidth]{example-image-a}}
+\begin{document}
+\begin{figure}\centering
+\resizebox{\columnwidth}{!}{
+  \subfloat[][a]{\I{.21}} \hspace*{\fill}
+  \subfloat[][b]{\I{.21}} \hspace*{\fill}
+  \subfloat[][c]{\I{.21}} \hspace*{\fill}
+  \subfloat[][d]{\I{.21}} \hspace*{\fill}
+  \subfloat[][e]{\I{.21}}}
+\caption{Five in a scaled box.}\end{figure}
+\begin{figure}
+Words above the row.
+
+\I{.4}\I{.5}
+
+\I{.3}\I{.3}
+
+\begin{tabular}{l}A table.\end{tabular}
+\caption{A row between words and a table.}\end{figure}
+\begin{figure}
+\I{.4}\begin{tabular}{l}A table.\end{tabular}
+
+\I{.3}\I{.3}
+\caption{A row that holds a table.}\end{figure}
+\begin{figure}
+\I{.4}\scalebox{.5}{\I{.4}\fbox{x}}
+
+\I{.3}\I{.3}
+\caption{A row that holds a scaled box of words.}\end{figure}
+\begin{figure}
+Only words.
+
+\begin{tabular}{l}A table.\end{tabular}\begin{tabular}{l}A table.\end{tabular}
+
+\I{.3}
+\caption{No row of images.}\end{figure}
+\end{document}

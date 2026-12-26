@@ -106,6 +106,7 @@ pub(crate) fn is_space_flagged_box(whatsit: &Whatsit) -> bool {
 /// can't be unboxed"), the box goes back whole, as Perl does: LaTeXML is in math mode inside `$\emph{…}$`, where TeX is
 /// not.
 fn hlist_of(stuff: &Digested, copy: bool) -> Vec<Digested> {
+  crate::latex_constructs::note_box_used(stuff);
   if lookup_bool_sym(pin!("IN_MATH")) {
     return stuff.unlist();
   }
@@ -159,6 +160,7 @@ fn hlist_of(stuff: &Digested, copy: bool) -> Vec<Digested> {
 /// (OXIDIZED_DESIGN_DIVERGENCES #637; the shape needs R6, `\hbox` in vertical mode as a line, and a ruling: repro
 /// boxes-groups/box_primitives_unpack cases 8-9).
 fn vlist_of(stuff: &Digested, copy: bool) -> Vec<Digested> {
+  crate::latex_constructs::note_box_used(stuff);
   let is_vbox = |w: &Whatsit| {
     matches!(
       w.get_definition().get_cs_name().as_ref(),
@@ -1890,6 +1892,7 @@ LoadDefinitions!({
     // `\setbox0 = \hbox{…}` typesets the box, where the space after `=` was
     // taken as the operand and the box landed in the text (19 files under TL
     // tex/latex and tex/generic spell it so; Perl alike, KPE #254).
+    let reads = length_reads();
     let xtoken = read_box_operand()?;
     let mut rest = if let Some(xtoken) = xtoken {
         let _stored = crate::tex_glue::StoredBox::begin();
@@ -1898,6 +1901,7 @@ LoadDefinitions!({
     let stuff = if !rest.is_empty() {
       let item = rest.remove(0);
       crate::latex_constructs::as_stored(&item);
+      crate::latex_constructs::note_box_set(&item, reads);
       Stored::Digested(item)
     } else {
       Stored::None

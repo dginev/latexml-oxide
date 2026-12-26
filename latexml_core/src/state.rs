@@ -8585,6 +8585,13 @@ pub fn note_exact_register(cs: SymStr, value: i64) {
   state_mut!().marked_registers.remove(&(cs, value));
 }
 
+/// A box was used that was set by a length of the flow's own page.
+pub fn note_flow_box_read() {
+  let reads = &mut state_mut!().length_reads;
+  reads.flow += 1;
+  reads.page = UNKNOWN_PAGE;
+}
+
 /// The register `cs` was read at `value`.
 pub fn note_register_read(cs: SymStr, value: impl FnOnce() -> Option<i64>) {
   if state!().marked_registers.is_empty() {
