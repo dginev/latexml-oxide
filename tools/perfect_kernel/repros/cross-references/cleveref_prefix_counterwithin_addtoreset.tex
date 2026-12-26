@@ -10,7 +10,11 @@
 % status:  GREEN (CREFPREFIXbase) -> GREEN (pk/CREFPREFIX), a no-regression guard of the native prefix
 % row:     errors 0
 % row:     warnings 0
-% row:     has `<p>A[1,2] B[1,2,1] G[] W[] See <ref labelref="LABEL:a" show="creftype~creflabel"/>, <ref labelref="LABEL:b" show="creftype~creflabel"/>, <ref labelref="LABEL:g" show="creftype~creflabel"/>, <ref labelref="LABEL:w" show="creftype~creflabel"/>.</p>`
+% row:     has `<p>A[1,2]<anchor labels="LABEL:a" xml:id="S1.SS2.SSS1.p1.1"><tags> <tag role="creftype">alpha</tag> <tag role="creftypecap">Alpha</tag> <tag role="creftypeplural">alphas</tag> <tag role="creftypepluralcap">Alphas</tag> <tag role="refnum">1.2.1</tag> </tags></anchor>`
+% row:     has ` B[1,2,1]<anchor labels="LABEL:b" xml:id="S1.SS2.SSS1.p1.2"><tags> <tag role="creftype">beta</tag> <tag role="creftypecap">Beta</tag> <tag role="creftypeplural">betas</tag> <tag role="creftypepluralcap">Betas</tag> <tag role="refnum">1</tag> </tags></anchor>`
+% row:     has ` G[]<anchor labels="LABEL:g" xml:id="S1.SS2.SSS1.p1.3"><tags> <tag role="creftype">gamma</tag> <tag role="creftypecap">Gamma</tag> <tag role="creftypeplural">gammas</tag> <tag role="creftypepluralcap">Gammas</tag> <tag role="refnum">1</tag> </tags></anchor>`
+% row:     has ` W[]<anchor labels="LABEL:w" xml:id="S1.SS2.SSS1.p1.4"><tags> <tag role="creftype">alpha</tag> <tag role="creftypecap">Alpha</tag> <tag role="creftypeplural">alphas</tag> <tag role="creftypepluralcap">Alphas</tag> <tag role="refnum">2</tag> </tags></anchor>`
+% row:     has `</anchor> See <ref labelref="LABEL:a" show="creftype~creflabel"/>, <ref labelref="LABEL:b" show="creftype~creflabel"/>, <ref labelref="LABEL:g" show="creftype~creflabel"/>, <ref labelref="LABEL:w" show="creftype~creflabel"/>.</p>`
 % row:     has `<p>States: (macro:-&gt;1,2,\@nil |macro:-&gt;alpha|macro:-&gt;1,2|TF|OOOOC) (macro:-&gt;1,2,1,\@nil |macro:-&gt;beta|macro:-&gt;1,2,1|TF|OOOOOOC) (macro:-&gt;\@nil |macro:-&gt;gamma|macro:-&gt;|FF|C) (macro:-&gt;\@nil |macro:-&gt;alpha|macro:-&gt;|FF|C)</p>`
 \documentclass{article}
 \usepackage{chngcntr}

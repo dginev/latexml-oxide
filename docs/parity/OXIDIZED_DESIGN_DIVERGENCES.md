@@ -16022,7 +16022,7 @@ prepare_latex_equation_counter`.
   A saved kernel `\label` (`\AtBeginDocument{\let\originallabel\label}`, 2310.19138's `\labelrel`) labels at once. (8)
   `\eqno` on a display a raw step numbered joins its `ltx:tags`: `$$ \refstepcounter{foo}\label{x2} c=d \eqno(B) $$`
   shows "(B)", `\ref` 42. (9) Never inside an `ltx:Math` (`within_math`): it climbs to the display, which takes the step's
-  number (pdflatex 41, 43), or past an inline formula to the section (pdflatex 42, ours 7, Perl the same).
+  number (pdflatex 41, 43), or, past an inline formula, has an anchor before it (#1591).
   Residuals (decided main session 2026-10-21: the section fallback stays, no `ltx:g` schema change; `Labelled.attributes`
   on `ltx:g` and an `id` on `svg:g` remain the future path): a second raw step in one picture (`\put(0,0){\refstepcounter{foo}\label{p:a}…}
   \put(50,0){…\label{p:b}…}`) labels the section (pdflatex 42); an untagged `{multline*}` row's label (pdflatex `??`;
@@ -16032,8 +16032,7 @@ prepare_latex_equation_counter`.
   ours 7, pdflatex 42; leak2.tex d3); a label after an `\eqno` (`$$ \refstepcounter{foo} c=d \eqno(E) \label{x5}$$`: "(E)",
   pdflatex 43; eqno.tex x5); an object's own number wins (`\begin{equation} p=q \refstepcounter{foo}\label{e4}\end{equation}`
   pdflatex 42; `\begin{align} a&=b \refstepcounter{foo}\text{\begin{minipage}{2cm}\label{y7}x\end{minipage}}
-  \end{align}` pdflatex 48, ours 1; rev78g3 pb2.tex y7, cr.tex w2); a raw step in running text labels the section
-  (`ltx:para` holds no `ltx:tags`); cleveref's `\label[]` in an `equation` gives "condition 1" where pdflatex prints `??`;
+  \end{align}` pdflatex 48, ours 1; rev78g3 pb2.tex y7, cr.tex w2); cleveref's `\label[]` in an `equation` gives "condition 1" where pdflatex prints `??`;
   a box whose listing numbers its lines keeps the label on the first line. A/B (sel78d's 150 `tcb_label_ref` papers + 100
   random): 8 papers changed references, all 44 labels with pdflatex's `.aux` number; 2 gained numbers on unreferenced
   boxes; 0 Error/Fatal changes. Witnesses 2505.20088, 2311.09542, 2509.17784, 2602.03411, 2606.06976, 2402.06608 (`[blend
@@ -16042,13 +16041,14 @@ prepare_latex_equation_counter`.
   picture_step_label_takes_the_step_number, tcb_theorem_cref_names_the_box_type, listing_label_names_no_step_before_it,
   amsmath_row_label_names_the_display_step, unnumbered_display_label_takes_the_step_number,
   picture_second_step_label_climbs, amsmath_saved_kernel_label_names_the_cell_step, math_box_label_climbs_to_the_display}`.
-- **What a raw step numbers, and what a label never names (LABELWHERE).** A step made right before a starred heading, or
-  right after it, numbers the unit: a hidden `refnum`, the heading prints none (2607.25933, 2605.02682, 2607.15091). An
-  item takes the last step made in it or in its brackets, once, whatever its list prints (2106.03239, 2105.02599); an
+- **What a raw step numbers, and what a label never names (LABELWHERE).** A step made right before a starred heading
+  numbers the unit: a hidden `refnum`, the heading prints none (2607.25933, 2607.15091). An item takes the last step made
+  in its brackets, once, whatever its list prints (2105.02599); a step after a heading, a note or in an item has an anchor
+  (#1591; 2605.02682, 2106.03239); an
   itemize's `\item` and a list's start step nothing, so the step before stays in force until the list ends
   (math9607226; LaTeX's stays after it). An unnumbered
   theorem's label is its section's number, in post too (scan.rs `tag:name`; 1304.7952), ntheorem's its own unprinted
-  one (0911.2023). A closed `ltx:note` takes a raw step's label and number only (2404.10624, 2209.03441), an open
+  one (0911.2023). A closed `ltx:note` takes no label after it (2404.10624, 2209.03441), an open
   float without an id its own type's step
   only (1907.06904). `ltx:document` is never numbered. Code `document/step_number.rs`, `theorem_counter.rs`; rows
   `cross-references/raw_step_*`, `*_theorem_*`, guard `perfect_kernel_batchlabelwhere`.

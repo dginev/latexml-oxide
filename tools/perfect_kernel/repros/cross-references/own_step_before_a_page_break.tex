@@ -1,0 +1,28 @@
+% oracle:  pdflatex (TL 2025) 0 `!`; .aux: a R1, b R2, c R3, d R4, s 7
+% expect:  a page break, a mark or a rule after the label stands before the text that follows; before a heading the anchor is alone
+% status:  RED (LABELANCHORr0) -> GREEN (LABELANCHORr1)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<p>One.</p> </para> <pagination role="newpage"/> <para xml:id="S7.p2"> <p><anchor labels="LABEL:a" xml:id="S7.p2.1"><tags> <tag role="refnum">R1</tag> </tags></anchor>Two.</p> </para> <pagination role="newpage"/> <para xml:id="S7.p3"> <p><anchor labels="LABEL:b" xml:id="S7.p3.1"><tags> <tag role="refnum">R2</tag> </tags></anchor>Three.</p> </para> <note mark="0"`
+% row:     has `</note> <para xml:id="S7.p4"> <p><anchor labels="LABEL:c" xml:id="S7.p4.1"><tags> <tag role="refnum">R3</tag> </tags></anchor>Four.</p> </para> <para xml:id="S7.p5"> <p><anchor labels="LABEL:d" xml:id="S7.p5.1"><tags> <tag role="refnum">R4</tag> </tags></anchor></p> </para> <subsection`
+\documentclass{article}
+\newcounter{r}\renewcommand\ther{R\arabic{r}}
+\begin{document}
+\setcounter{section}{6}
+\section{Sec}\label{s}
+One.
+
+\refstepcounter{r}\label{a}\newpage Two.
+
+\refstepcounter{r}\label{b}\clearpage
+
+Three.
+
+\refstepcounter{r}\label{c}\footnotetext{Note.}
+
+Four.
+
+\refstepcounter{r}\label{d}
+\subsection{Sub}
+See \ref{a}, \ref{b}, \ref{c}, \ref{d}, \ref{s}.
+\end{document}

@@ -1,0 +1,29 @@
+% witness: 2501.16496 (eleven labels between paragraphs, the page 264 px longer), math9904034, 2608.05516
+% oracle:  pdflatex (TL 2025) 0 `!`; .aux: a R1, b R2, c R3, s 7
+% expect:  a label between two paragraphs begins none: its anchor comes first in the next one, which has its own class and the glue around the label
+% status:  RED (MAIN1619) -> GREEN (LABELANCHOR)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<anchor labels="LABEL:a" xml:id="S7.p2.1"><tags> <tag role="refnum">R1</tag> </tags></anchor>`
+% row:     has `<anchor labels="LABEL:b" xml:id="S7.p3.1"><tags> <tag role="refnum">R2</tag> </tags></anchor>`
+% row:     has `<anchor labels="LABEL:c" xml:id="S7.p3.2"><tags> <tag role="refnum">R3</tag> </tags></anchor>`
+% row:     has `labels="LABEL:s" xml:id="S7"> <tags> <tag>7</tag> <tag role="refnum">7</tag>`
+% row:     count 4 `<para`
+% row:     has `<para class="ltx_noindent" cssstyle="--ltx-skip-before:12.0pt" xml:id="S7.p2">`
+\documentclass{article}
+\newcounter{r}\renewcommand\ther{R\arabic{r}}
+\begin{document}
+\setcounter{section}{6}
+\section{Sec}\label{s}
+\parindent=0pt One text.\par\medskip
+\refstepcounter{r}\label{a}
+
+\medskip
+Two text.
+
+\refstepcounter{r}\label{b}\refstepcounter{r}\label{c}
+
+\noindent Three text.\par
+
+See \ref{a}, \ref{b}, \ref{c}, \ref{s}.
+\end{document}

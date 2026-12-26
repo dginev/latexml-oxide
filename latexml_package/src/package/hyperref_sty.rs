@@ -542,8 +542,7 @@ LoadDefinitions!({
   // `\label@hyperdef[#1]#2#3#4`: an optional label, first (a label name, read verbatim as
   // `\hyperref@@ii`'s — `sec_a` is no subscript); Perl's three `Semiverbatim`s
   // (hyperref.sty.ltxml:261) split `[lab]` into the category and name. The label is read and
-  // not recorded: `ltx:anchor` carries no `labels` (LaTeXML-inline.rnc `anchor_attributes`), so
-  // a `\ref` to it stays unresolved (KNOWN_PERL_ERRORS #335).
+  // not recorded, as in Perl, so a `\ref` to it stays unresolved (KNOWN_PERL_ERRORS #335).
   // The text is typeset as `\hypertarget`'s is (`target_and_text`), not read verbatim as Perl's (KNOWN_PERL_ERRORS #1662).
   DefMacro!("\\hyperdef OptionalSemiverbatim Semiverbatim Semiverbatim {}", sub[(label, category, name, text)] {
     let mut anchor = vec![T_CS!("\\lx@hyperdef")];
@@ -1969,7 +1968,7 @@ fn anchor_own_text(document: &mut Document, id: &str, text: Option<&Digested>) -
   // node, whose `ltx:p` is what must admit the anchor.
   let admits_anchor = document
     .get_element()
-    .is_some_and(|element| can_contain_qsym(get_node_qname(&element), pin!("ltx:anchor")));
+    .is_some_and(|element| admits_anchored_text(&element));
   if admits_anchor && is_horizontal_material(text) {
     let anchor =
       document.insert_element("ltx:anchor", vec![text], Some(string_map!("xml:id" => id)))?;
@@ -1982,6 +1981,13 @@ fn anchor_own_text(document: &mut Document, id: &str, text: Option<&Digested>) -
     document.absorb(text, None)?;
     localized_anchor(document, id)
   }
+}
+
+/// Whether an anchor around text may stand in `element`: not in a float (it holds a `ltx:caption`), where the anchor of
+/// a destination takes no room and a panel is no anchor's content.
+fn admits_anchored_text(element: &Node) -> bool {
+  let qname = get_node_qname(element);
+  can_contain_qsym(qname, pin!("ltx:anchor")) && !can_contain_qsym(qname, pin!("ltx:caption"))
 }
 
 /// An anchor holding a link (`ltx:ref`; `ltx:bibref`, a `ref` after CrossRef; `ltx:glossaryref`) or
@@ -2083,7 +2089,7 @@ fn localized_anchor(document: &mut Document, id: &str) -> CoreResult<()> {
   let parent_admits_anchor = |node: &Node| {
     node
       .get_parent()
-      .is_some_and(|parent| can_contain_qsym(get_node_qname(&parent), pin!("ltx:anchor")))
+      .is_some_and(|parent| admits_anchored_text(&parent))
   };
   let mut candidates: Vec<Node> = vec![document.get_node().clone()];
   let mut found: Option<Node> = None;

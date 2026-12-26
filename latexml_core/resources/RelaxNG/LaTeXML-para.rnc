@@ -154,7 +154,8 @@ figure_attributes =
 ## figure/table float is valid LaTeX (e.g. \begin{figure}…\begin{theorem}…). Both
 ## engines previously rejected it as schema-invalid; this is a monotonic (strictly
 ## more permissive) expansion that drains the figure_mixed_content ERROR_DEBT.
-figure_model = (tags? | figure | table | float | theorem | proof | Block.model | Caption.class)*
+## anchor added: a destination between the panels is no paragraph of its own.
+figure_model = (tags? | anchor | figure | table | float | theorem | proof | Block.model | Caption.class)*
 
 #======================================================================
 
@@ -177,7 +178,7 @@ table_attributes =
 
 ## Content model for \elementref{table}.
 ## (latexml-oxide) theorem|proof added — see figure_model note.
-table_model = (tags? | table | figure | float | theorem | proof | Block.model | Caption.class)*
+table_model = (tags? | anchor | table | figure | float | theorem | proof | Block.model | Caption.class)*
 
 #======================================================================
 
@@ -202,7 +203,7 @@ float_attributes =
 
 ## Content model for \elementref{float}.
 ## (latexml-oxide) theorem|proof added — see figure_model note.
-float_model = (tags? | float | figure | table | theorem | proof | Block.model | Caption.class)*
+float_model = (tags? | anchor | float | figure | table | theorem | proof | Block.model | Caption.class)*
 
 #======================================================================
 

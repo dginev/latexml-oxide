@@ -1,0 +1,25 @@
+% witness: shape of 2602.23413
+% oracle:  pdflatex (TL 2025) 0 `!`; .aux: a R1, b R2, f 1, g 2, s 7, t 1
+% expect:  an anchor, of a step or a `\hypertarget`, between two sub-figures leaves them one row; one after a table's caption joins no cell
+% status:  RED (MAIN1619) -> GREEN (LABELANCHOR)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<anchor labels="LABEL:a" xml:id="S7.F1.1"><tags> <tag role="autoref">R1</tag> <tag role="refnum">R1</tag> </tags></anchor>`
+% row:     has `<anchor labels="LABEL:b" xml:id="S7.T1.1"><tags> <tag role="autoref">R2</tag> <tag role="refnum">R2</tag> </tags></anchor>`
+% row:     has `labels="LABEL:f" panelcols="2" xml:id="S7.F1"> <tags> <tag>Figure 1</tag> <tag role="autoref">Figure 1</tag> <tag role="refnum">1</tag>`
+% row:     has `labels="LABEL:g" panelcols="2" xml:id="S7.F2"> <tags> <tag>Figure 2</tag> <tag role="autoref">Figure 2</tag> <tag role="refnum">2</tag>`
+% row:     has `labels="LABEL:s" xml:id="S7"> <tags> <tag>7</tag> <tag role="autoref">section 7</tag> <tag role="refnum">7</tag>`
+% row:     has `labels="LABEL:t" xml:id="S7.T1"> <tags> <tag>Table 1</tag> <tag role="autoref">Table 1</tag> <tag role="refnum">1</tag>`
+% row:     count 2 `panelcols="2"`
+\documentclass{article}
+\newcounter{r}\renewcommand\ther{R\arabic{r}}
+\usepackage{subcaption,hyperref}
+\begin{document}
+\setcounter{section}{6}
+\section{Sec}\label{s}
+\begin{figure}\begin{subfigure}{.45\textwidth}X\caption{A}\end{subfigure}\refstepcounter{r}\label{a}\begin{subfigure}{.45\textwidth}Y\caption{B}\end{subfigure}\caption{P}\label{f}\end{figure}
+\begin{figure}\begin{subfigure}{.45\textwidth}X\caption{A}\end{subfigure}\hypertarget{h}{}\begin{subfigure}{.45\textwidth}Y\caption{B}\end{subfigure}\caption{Q}\label{g}\end{figure}
+\begin{table}\caption{T}\label{t}\refstepcounter{r}\label{b}\begin{tabular}{l}x\end{tabular}\end{table}
+
+See \ref{a}, \ref{b}, \ref{f}, \ref{g}, \ref{t}, \ref{s}.
+\end{document}

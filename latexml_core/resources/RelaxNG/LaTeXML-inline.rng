@@ -226,13 +226,21 @@ Typically filled in by postprocessor.</a:documentation>
     </element>
   </define>
   <define name="anchor_attributes">
-    <a:documentation>Attributes for \elementref{anchor}.</a:documentation>
+    <a:documentation>Attributes for \elementref{anchor}.
+(latexml-oxide) labels and tags: the anchor a \cs{label} after an author's own \cs{refstepcounter} names.</a:documentation>
     <ref name="Common.attributes"/>
-    <ref name="ID.attributes"/>
+    <ref name="Labelled.attributes"/>
   </define>
   <define name="anchor_model">
     <a:documentation>Content model for \elementref{anchor}.</a:documentation>
-    <ref name="Inline.model"/>
+    <zeroOrMore>
+      <choice>
+        <optional>
+          <ref name="tags"/>
+        </optional>
+        <ref name="Inline.model"/>
+      </choice>
+    </zeroOrMore>
   </define>
   <!-- ====================================================================== -->
   <define name="cite">

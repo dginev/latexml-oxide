@@ -1414,6 +1414,24 @@ fn element<'a>(out: &'a str, open: &str, close: &str) -> &'a str {
     .unwrap_or("")
 }
 
+/// An anchor is a reference's target in every format, and prints no number: that of the author's step it stands for
+/// is its `ltx:tags` (0911.2674).
+#[test]
+fn an_anchor_is_a_target_without_its_number() {
+  let xml = r#"<?xml version="1.0" encoding="UTF-8"?>
+<document xmlns="http://dlmf.nist.gov/LaTeXML" xml:id="Document">
+  <para xml:id="p1"><p>(R1<anchor labels="LABEL:a" xml:id="p1.1"><tags>
+    <tag role="refnum">R1</tag>
+  </tags></anchor>). <anchor xml:id="t">Word</anchor>.</p></para>
+</document>"#;
+  let jats = transformed(xml, "LaTeXML-jats.xsl");
+  let text = r#"(R1<target id="p1.1"/>). <target id="t"/>Word."#;
+  assert!(jats.contains(text), "{jats}");
+  let tei = transformed(xml, "LaTeXML-tei.xsl");
+  let text = r#"(R1<anchor xml:id="p1.1"/>). <anchor xml:id="t"/>Word."#;
+  assert!(tei.contains(text), "{tei}");
+}
+
 /// The document's own notes (`ltx:document/ltx:note`: an author block's e-mail or affiliation line no name claims, a
 /// thanks — DG 2026-11-27, OXIDIZED_DESIGN_DIVERGENCES #1063) are the article's author notes, never body text: JATS's
 /// `<article-meta>/<author-notes>`, one `<fn>` of a paragraph each, TEI's `<fileDesc>/<notesStmt>`, one `<note>` of its

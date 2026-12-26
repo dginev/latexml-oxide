@@ -5,8 +5,10 @@ mod line_leading;
 pub use line_leading::{LINE_SIZE, LineLeading};
 mod node_box_removal;
 pub mod resource;
+mod step_anchor;
 mod step_number;
 mod step_objects;
+pub use step_anchor::{holds_only_anchors, is_empty_anchor, shown_text};
 pub use step_objects::StepKind;
 pub mod tag;
 
@@ -286,6 +288,9 @@ pub struct Document {
   pub fragment_ancestor_ids:     rustc_hash::FxHashSet<String>,
   /// The element built for each event a `\label` can name, by the event's serial ([`adopt_step`](Self::adopt_step)).
   step_objects:                  step_objects::StepObjects,
+  /// The anchors of labels made between paragraphs, each with the element it waits in
+  /// ([`anchor_step`](Self::anchor_step)): no part of the tree until the next paragraph begins there or the element ends.
+  waiting_anchors:               Vec<(Node, Node)>,
   /// The keys a `\label` has placed ([`release_earlier_label_holders`](Self::release_earlier_label_holders)).
   placed_labels:                 rustc_hash::FxHashSet<String>,
   /// Streaming pass 2 only: the recorded qname of the fragment's REAL parent
@@ -835,6 +840,7 @@ impl Document {
       spill_flat: false,
       fragment_ancestor_ids: rustc_hash::FxHashSet::default(),
       step_objects: HashMap::default(),
+      waiting_anchors: Vec::new(),
       placed_labels: rustc_hash::FxHashSet::default(),
       fragment_parent_qname: None,
       defer_root_after_open: false,
@@ -2051,6 +2057,9 @@ impl Document {
     // a TeX box's constructor opening its own element ([`FIELD_BOX_PROPERTY`]); not one auto-opened on the way
     let field_box = std::mem::take(&mut self.field_box_pending);
     let mut point = self.find_insertion_point(qname, None)?;
+    if !self.waiting_anchors.is_empty() {
+      self.anchors_before(&point, qname)?;
+    }
     // Perl Document.pm:792 `$attributes{_box} = $LaTeXML::BOX unless
     // $attributes{_box}`: an element opened at the insertion point is recorded
     // with the box being absorbed, ahead of the insertion point's own box
@@ -2090,6 +2099,9 @@ impl Document {
     }
     self.adopt_opened(&newnode);
     self.set_node(&newnode);
+    if !self.waiting_anchors.is_empty() {
+      self.anchors_into(&mut newnode)?;
+    }
 
     Ok(newnode)
   }
@@ -5644,7 +5656,8 @@ impl Document {
           && self
             .findnodes("descendant-or-self::ltx:bibliography", Some(&child))
             .is_empty()
-          // (`parent` is open: its heading stays until it closes)
+          // (`parent` is open: its heading stays until it closes, and the anchor of a step for the labels after it)
+          && !is_empty_anchor(&child)
           && !matches!(
             get_node_qname(&child),
             q if q == pin!("ltx:tags") || q == pin!("ltx:title") || q == pin!("ltx:toctitle")
@@ -6325,6 +6338,9 @@ impl Document {
     let mut live: rustc_hash::FxHashSet<usize> = rustc_hash::FxHashSet::default();
     if let Some(root) = self.document.get_root_element() {
       mark(&root, &mut live);
+    }
+    for (_, anchor) in &self.waiting_anchors {
+      mark(anchor, &mut live);
     }
     let t_mark = t_start.elapsed();
     let before = self.node_boxes.len();
@@ -7539,6 +7555,9 @@ impl Document {
   }
 
   pub fn after_close(&mut self, node: &mut Node) -> Result<()> {
+    if !self.waiting_anchors.is_empty() {
+      self.anchors_alone(node)?;
+    }
     // Should we set point to this node? (or to last child, or something ??
     let savenode = self.node.clone();
     let node_qname = get_node_qname(node);
@@ -8347,9 +8366,9 @@ impl Document {
   /// the step's either: its id does not survive the math's rendering, so the label climbs out of the math to where
   /// Perl's lands: a display, which takes the step's number when it has none
   /// ([`take_raw_refstep_number`](Self::take_raw_refstep_number): a `{gather*}` row, `\[…\]`) and keeps its own
-  /// otherwise (a numbered `{equation}`), or past an inline formula the enclosing unit, whose number `\ref` prints
-  /// (OXIDIZED_DESIGN_DIVERGENCES #813). Repro `cross-references/math_box_label_climbs_to_the_display.tex`.
-  pub fn float_to_label_for(&mut self, raw_step: Option<i64>) -> Option<Node> {
+  /// otherwise (a numbered `{equation}`), or past an inline formula the enclosing unit; the author's own step has
+  /// an anchor before the formula ([`anchor_step`](Self::anchor_step)) (OXIDIZED_DESIGN_DIVERGENCES #813). Repro `cross-references/math_box_label_climbs_to_the_display.tex`.
+  pub fn float_to_label_for(&mut self, raw_step: Option<&RawRefstep>) -> Option<Node> {
     self.float_to_label_scoped(raw_step, false, false)
   }
 
@@ -8367,7 +8386,7 @@ impl Document {
   /// (`\refstepcounter{table}\label{a}` before a hand-made one: 1901.06326, 1907.06904, 1608.07322).
   pub fn float_to_label_scoped(
     &mut self,
-    raw_step: Option<i64>,
+    raw_step: Option<&RawRefstep>,
     after_undone_step: bool,
     of_the_float: bool,
   ) -> Option<Node> {
@@ -8377,7 +8396,12 @@ impl Document {
     // the start of the next line or of a block (`stmt\; \label{x}`, `\While{c}{\label{x} …}`: pdflatex the line's
     // number). Its id is made only later (the `\lx@label` hook, sect11.rs). Witnesses 2406.05437 (`step1`, `step2`:
     // PDF 14, 17), 1602.05866 (`algline:mainloop`, PDF 8); OXIDIZED_DESIGN_DIVERGENCES #877.
-    if let Some(object) = raw_step.and_then(|serial| self.step_object(serial, StepKind::Raw)) {
+    // (an anchor is the step's own: a unit begun since takes a label itself)
+    if let Some(object) = raw_step.and_then(|step| {
+      self
+        .step_object(step.serial, StepKind::Raw)
+        .filter(|object| step.alone || !is_empty_anchor(object))
+    }) {
       let savenode = self.node.clone();
       self.set_node(&object);
       return Some(savenode);
@@ -8386,9 +8410,14 @@ impl Document {
       can_node_have_attribute(node, key)
         && (node.has_attribute_ns("id", XML_NS)
           || (of_the_float && self.is_open_uncaptioned_float(node)))
-        && (raw_step.is_some() || !self.is_closed_note(node))
+        && !self.is_closed_note(node)
+        // (a `\hypertarget`'s or a `\phantomsection`'s anchor steps nothing: 2605.06890)
+        && (get_node_qname(node) != pin!("ltx:anchor")
+          || raw_step.is_some_and(|step| {
+            self.step_object(step.serial, StepKind::Raw).as_ref() == Some(node)
+          }))
         && match raw_step {
-          Some(serial) => {
+          Some(RawRefstep { serial, .. }) => {
             node
               .get_attribute(RAW_REFSTEP_MARK)
               .is_none_or(|numbered| numbered == serial.to_string())
@@ -8466,7 +8495,7 @@ impl Document {
   /// found, current) takes the step's number: the `tags` LaTeXML makes for every step
   /// (`binding::counter::dialect::label_stepped_counter`), whose `refnum` is what `\ref` prints, as LaTeX's `\ref`
   /// prints the step's `\@currentlabel` (latex.ltx:14963-14967). Only an object with no number of its own (a box drawn
-  /// as a picture, a listing's line, a `\section*` beside the step: `may_take_step_number`), or whose number the step's
+  /// as a picture, a listing's line, a `\section*` after the step: `may_take_step_number`), or whose number the step's
   /// replaces for references (an item: `number_by_step`). The tag without a role, the number
   /// as the object prints it, is not kept: the box printed its number itself (tcolorbox's title "Theorem 1: …"). The
   /// object is marked with the step's `serial` (`_raw_refstep`, a bookkeeping attribute), so another step's label does

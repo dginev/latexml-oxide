@@ -1,0 +1,22 @@
+% witness: shape of 2506.01072; 2606.05464
+% oracle:  pdflatex (TL 2025) 0 `!`; .aux: a R1, b R2, c 1, d R3, s 7
+% expect:  a box with no number takes its first step's; a second step in its text has an anchor there, as in a numbered box
+% status:  RED (MAIN1619) -> GREEN (LABELANCHOR)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `labels="LABEL:a" width="477.38" xml:id="S7.p1.pic1"> <tags> <tag role="refnum">R1</tag>`
+% row:     has `<anchor labels="LABEL:b" xml:id="S7.p1.pic1.1"><tags> <tag role="refnum"><text color="#000000">R2</text></tag> </tags></anchor>`
+% row:     has `labels="LABEL:c" width="477.38" xml:id="S7.p2.pic1"> <tags> <tag role="refnum">1</tag>`
+% row:     has `<anchor labels="LABEL:d" xml:id="S7.p2.pic1.1"><tags> <tag role="refnum"><text color="#000000">R3</text></tag> </tags></anchor>`
+% row:     has `labels="LABEL:s" xml:id="S7"> <tags> <tag>7</tag> <tag role="refnum">7</tag>`
+\documentclass{article}
+\newcounter{r}\renewcommand\ther{R\arabic{r}}
+\usepackage[most]{tcolorbox}\newtcolorbox[auto counter]{bx}[1][]{title=B \thetcbcounter,#1}
+\begin{document}
+\setcounter{section}{6}
+\section{Sec}\label{s}
+\begin{tcolorbox}\refstepcounter{r}(\ther)\label{a} t \refstepcounter{r}(\ther)\label{b}\end{tcolorbox}
+\begin{bx}[label=c] t \refstepcounter{r}(\ther)\label{d}\end{bx}
+
+See \ref{a}, \ref{b}, \ref{c}, \ref{d}, \ref{s}.
+\end{document}

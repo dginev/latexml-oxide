@@ -1,0 +1,18 @@
+% oracle:  pdflatex (TL 2025) 0 `!`; .aux: a R1, b R2, s 7; "Next" is indented, "Flush" is not
+% expect:  the paragraph \noindent begins ends at \par with the label in it; the next one is indented
+% status:  RED (LABELANCHORr0) -> GREEN (LABELANCHORr1)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<para class="ltx_noindent" xml:id="S7.p2"> <p><anchor labels="LABEL:a" xml:id="S7.p2.1"><tags> <tag role="refnum">R1</tag> </tags></anchor></p> </para> <para xml:id="S7.p3"> <p>Next.</p> </para> <para class="ltx_noindent" xml:id="S7.p4"> <p><anchor labels="LABEL:b" xml:id="S7.p4.1"><tags> <tag role="refnum">R2</tag> </tags></anchor>Flush`
+\documentclass{article}
+\newcounter{r}\renewcommand\ther{R\arabic{r}}
+\begin{document}
+\setcounter{section}{6}
+\section{Sec}\label{s}
+One.
+
+\noindent\refstepcounter{r}\label{a}\par Next.
+
+\refstepcounter{r}\label{b}\par
+\noindent Flush \ref{a}, \ref{b}, \ref{s}.
+\end{document}

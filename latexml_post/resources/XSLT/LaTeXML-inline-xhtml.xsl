@@ -309,6 +309,9 @@
     </xsl:element>
   </xsl:template>
 
+  <!-- The number of the author's step the anchor stands for: only references show it. -->
+  <xsl:template match="ltx:anchor/ltx:tags"/>
+
   <!-- An anchor in a link (a caption's \hypertarget in its list-of-figures entry, a title's in the TOC, one in a
        \glslink or an \email): HTML has no <a> in <a>, so a span, keeping its id (OXIDIZED_DESIGN_DIVERGENCES #1245).
        Plain ancestor patterns, no predicate: an anchor holding a link is a point before it (hyperref binding). -->

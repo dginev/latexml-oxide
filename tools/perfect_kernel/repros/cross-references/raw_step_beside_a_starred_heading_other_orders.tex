@@ -1,15 +1,15 @@
 % witness: shape of: 2605.02682, 2607.15091, 2508.08560, 2607.05015
 % oracle:  pdflatex (TL 2025) 0 `!`; "See I, 1, II, A, B, B."
 % engines: rust MAIN1468 = 0 errors, "See Part I: Alpha, 1, Part II: Beta, Appendix A: Checks, Appendix B: Examples, Unnumbered"
-% expect:  0 errors; the step after the heading, or before a `\part*` with a contents line between, numbers the label the same way
-% status:  RED (MAIN1579) -> GREEN (LABELWHERE)
+% expect:  0 errors; the step before a `\part*`, with a contents line between, numbers the heading; one after a heading has its anchor below it
+% status:  RED (MAIN1579) -> GREEN (LABELWHERE), rows moved to the anchors by LABELANCHOR
 % row:     errors 0
 % row:     warnings 0
 % row:     has `labels="LABEL:part:I" xml:id="Ptx1"> <tags>`
 % row:     count 1 `<tag role="refnum">I</tag>`
 % row:     count 1 `<tag role="refnum">II</tag>`
-% row:     has `labels="LABEL:a" xml:id="Ax1"> <tags>`
-% row:     has `labels="LABEL:b" xml:id="Ax2"> <tags>`
+% row:     has `<anchor labels="LABEL:a" xml:id="Ax1.p1.1"><tags> <tag role="refnum">A</tag> <tag role="typerefnum">§A</tag> </tags></anchor>`
+% row:     has `<anchor labels="LABEL:b" xml:id="Ax2.p1.1"><tags> <tag role="refnum">B</tag> <tag role="typerefnum">§B</tag> </tags></anchor>`
 % row:     count 1 `<tag role="refnum">A</tag>`
 % row:     has `<tag role="refnum">B</tag>`
 % row:     has `<title>Appendix A: Checks</title>`

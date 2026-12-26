@@ -3905,7 +3905,7 @@ LoadDefinitions!({
   // box's phantom code (`with_tcb_phantom`): tcolorbox runs that code in the box before the listing
   // (tcolorbox.sty:1154-1161, :1925).
   DefPrimitive!("\\lx@lst@renote@raw@refstep", {
-    renote_forgotten_raw_refstep();
+    renote_forgotten_raw_refstep()?;
   });
 
   line_labels::define()?;

@@ -5,7 +5,9 @@
 % expect:  green today, stays green
 % status:  GREEN (MAIN1455), a control
 % row:     errors 0
-% row:     has `<p>Constant <ref labelref="LABEL:c"/>. Let <Math mode="inline" tex="\alpha_{1}+\alpha_{2}"`
+% row:     has `<p><anchor labels="LABEL:c" xml:id="p1.1"><tags> <tag role="refnum"><Math mode="inline" tex="c_{1}"`
+% row:     has `</anchor>Constant <ref labelref="LABEL:c"/>. Let <anchor labels="LABEL:a" xml:id="p1.2"><tags> <tag role="refnum"><Math mode="inline" tex="\alpha_{1}"`
+% row:     has `<anchor labels="LABEL:b" xml:id="p1.3"><tags> <tag role="refnum"><Math mode="inline" tex="\alpha_{2}"`
 % row:     has `labelref="LABEL:b"/>.</p>`
 \documentclass{article}
 \newcounter{B}\renewcommand{\theB}{$c_{\arabic{B}}$}

@@ -599,6 +599,8 @@ const RAW_REFSTEP_COUNTER: &str = "raw_refstep_counter";
 /// Its serial, by which it is told apart from another step's on the object one numbered
 /// (`Document::take_raw_refstep_number`).
 const RAW_REFSTEP_SERIAL: &str = "raw_refstep_serial";
+/// The latest event when it was recorded: a later one in scope began after the step ([`current_raw_refstep_now`]).
+const RAW_REFSTEP_AT: &str = "raw_refstep_at";
 /// The step [`forget_raw_refstep`] forgot (a listing's start), for [`renote_forgotten_raw_refstep`].
 const RAW_REFSTEP_FORGOTTEN: &str = "raw_refstep_forgotten";
 /// The step an amsmath display's labels name ([`hold_raw_refstep_for_display`]): `Some` inside one.
@@ -614,6 +616,8 @@ pub struct RawRefstep {
   pub serial:  i64,
   /// The counter stepped; empty where the step is read back ([`raw_refstep_of`], a display's).
   pub counter: String,
+  /// No unit with an id began since the step: its label names no element, and gets one (`Document::anchor_step`).
+  pub alone:   bool,
 }
 
 /// Records the step a raw `\refstepcounter` made on `counter` (its `props` from [`label_stepped_counter`]), whose
@@ -622,13 +626,19 @@ pub struct RawRefstep {
 /// the box. Any other step forgets it ([`label_stepped_counter`]). Witnesses: 2506.01072 (`\newtcbtheorem`),
 /// 2505.20088 (`\newtcolorbox[auto counter]`), 2402.06608 (`[blend into=figures]`), 2609.20563 (`\newtcblisting`).
 pub fn note_raw_refstep(counter: &str, props: &HashMap<Stored>) {
-  if let (Some(tags @ Stored::Digested(_)), Some(Stored::Int(serial))) =
+  if let (Some(Stored::Digested(tags)), Some(Stored::Int(serial))) =
     (props.get("tags"), props.get("refstep"))
   {
-    assign_value(RAW_REFSTEP_TAGS, tags.clone(), Some(Scope::Local));
-    assign_value(RAW_REFSTEP_COUNTER, counter.to_string(), Some(Scope::Local));
-    assign_value(RAW_REFSTEP_SERIAL, Stored::Int(*serial), Some(Scope::Local));
+    let at = event_in_scope().unwrap_or(*serial);
+    record_raw_refstep(tags.clone(), counter.to_string(), *serial, at, Scope::Local);
   }
+}
+
+fn record_raw_refstep(tags: Digested, counter: String, serial: i64, at: i64, scope: Scope) {
+  assign_value(RAW_REFSTEP_TAGS, Stored::Digested(tags), Some(scope));
+  assign_value(RAW_REFSTEP_COUNTER, counter, Some(scope));
+  assign_value(RAW_REFSTEP_SERIAL, Stored::Int(serial), Some(scope));
+  assign_value(RAW_REFSTEP_AT, Stored::Int(at), Some(scope));
 }
 
 /// Runs `step`, a counter step of LaTeXML's own where LaTeX steps nothing (a list's id, an itemize's `\item`): the raw
@@ -637,14 +647,19 @@ pub fn note_raw_refstep(counter: &str, props: &HashMap<Stored>) {
 fn keeping_raw_refstep<T>(step: impl FnOnce() -> Result<T>) -> Result<T> {
   let kept = current_raw_refstep_now();
   let stepped = step()?;
-  if let Some(RawRefstep { tags, serial, counter }) = kept {
-    let the_counter = Tokens!(T_CS!(s!("\\the{counter}")));
-    def_macro(T_CS!("\\@currentlabel"), None, the_counter, None)?;
-    assign_value(RAW_REFSTEP_TAGS, Stored::Digested(tags), Some(Scope::Local));
-    assign_value(RAW_REFSTEP_COUNTER, counter, Some(Scope::Local));
-    assign_value(RAW_REFSTEP_SERIAL, Stored::Int(serial), Some(Scope::Local));
+  if let Some(RawRefstep { tags, serial, counter, .. }) = kept {
+    raw_refstep_again(tags, counter, serial)?;
   }
   Ok(stepped)
+}
+
+/// The raw step `serial` is the current label's once more, whatever began since.
+fn raw_refstep_again(tags: Digested, counter: String, serial: i64) -> Result<()> {
+  let the_counter = Tokens!(T_CS!(s!("\\the{counter}")));
+  def_macro(T_CS!("\\@currentlabel"), None, the_counter, None)?;
+  let at = event_in_scope().unwrap_or(serial);
+  record_raw_refstep(tags, counter, serial, at, Scope::Local);
+  Ok(())
 }
 
 /// The raw step recorded now ([`note_raw_refstep`]) stays recorded after the group it was made in: a package that
@@ -655,13 +670,10 @@ fn keeping_raw_refstep<T>(step: impl FnOnce() -> Result<T>) -> Result<T> {
 pub fn globalize_raw_refstep() {
   if let Some((tags, counter, serial)) = recorded_raw_refstep() {
     globalize_event(serial);
-    assign_value(
-      RAW_REFSTEP_TAGS,
-      Stored::Digested(tags),
-      Some(Scope::Global),
-    );
-    assign_value(RAW_REFSTEP_COUNTER, counter, Some(Scope::Global));
-    assign_value(RAW_REFSTEP_SERIAL, Stored::Int(serial), Some(Scope::Global));
+    record_raw_refstep(tags, counter, serial, serial, Scope::Global);
+    // (algorithm2e.sty:1663 `\gdef\@currentlabel`)
+    let label = T_CS!("\\@currentlabel");
+    let_i(&label, &label, Some(Scope::Global));
   }
 }
 
@@ -683,29 +695,20 @@ fn recorded_raw_refstep() -> Option<(Digested, String, i64)> {
 /// then an `lstlisting` with `(*\label{ln1}*)`: pdflatex the line's 2; repro
 /// `cross-references/listing_label_names_no_step_before_it.tex`).
 pub fn forget_raw_refstep() {
-  let forgotten = recorded_raw_refstep();
-  assign_value(
-    RAW_REFSTEP_FORGOTTEN,
-    forgotten.is_some(),
-    Some(Scope::Local),
-  );
-  if let Some((tags, counter, serial)) = forgotten {
-    assign_value(
-      &s!("{RAW_REFSTEP_FORGOTTEN}_tags"),
-      Stored::Digested(tags),
-      Some(Scope::Local),
-    );
-    assign_value(
-      &s!("{RAW_REFSTEP_FORGOTTEN}_counter"),
-      counter,
-      Some(Scope::Local),
-    );
-    assign_value(
-      &s!("{RAW_REFSTEP_FORGOTTEN}_serial"),
-      Stored::Int(serial),
-      Some(Scope::Local),
-    );
-    assign_value(RAW_REFSTEP_TAGS, Stored::None, Some(Scope::Local));
+  move_raw_refstep("", RAW_REFSTEP_FORGOTTEN);
+  assign_value(RAW_REFSTEP_TAGS, Stored::None, Some(Scope::Local));
+}
+
+/// Copies the step recorded under the names with the prefix `from` to those with `to`, locally.
+fn move_raw_refstep(from: &str, to: &str) {
+  for name in [
+    RAW_REFSTEP_TAGS,
+    RAW_REFSTEP_COUNTER,
+    RAW_REFSTEP_SERIAL,
+    RAW_REFSTEP_AT,
+  ] {
+    let value = lookup_value(&s!("{from}{name}")).unwrap_or(Stored::None);
+    assign_value(&s!("{to}{name}"), value, Some(Scope::Local));
   }
 }
 
@@ -713,21 +716,19 @@ pub fn forget_raw_refstep() {
 /// listing box is, whose phantom code (its `label`) runs before the listing in the box (tcolorbox.sty:1154-1161,
 /// :1925) while this port runs it in the listing's first line (`listings_sty::with_tcb_phantom`): its label names
 /// the box's step (`\newtcblisting` with `auto counter`, 2609.20563).
-pub fn renote_forgotten_raw_refstep() {
-  if !matches!(
-    lookup_value(RAW_REFSTEP_FORGOTTEN),
-    Some(Stored::Bool(true))
+pub fn renote_forgotten_raw_refstep() -> Result<()> {
+  if matches!(
+    lookup_value(&s!("{RAW_REFSTEP_FORGOTTEN}{RAW_REFSTEP_TAGS}")),
+    Some(Stored::Digested(_))
   ) {
-    return;
-  }
-  if let Some(tags @ Stored::Digested(_)) = lookup_value(&s!("{RAW_REFSTEP_FORGOTTEN}_tags")) {
-    assign_value(RAW_REFSTEP_TAGS, tags, Some(Scope::Local));
-    let counter = lookup_string(&s!("{RAW_REFSTEP_FORGOTTEN}_counter"));
-    assign_value(RAW_REFSTEP_COUNTER, counter, Some(Scope::Local));
-    if let Some(serial) = lookup_value(&s!("{RAW_REFSTEP_FORGOTTEN}_serial")) {
-      assign_value(RAW_REFSTEP_SERIAL, serial, Some(Scope::Local));
+    move_raw_refstep(RAW_REFSTEP_FORGOTTEN, "");
+    if let Some((tags, counter, serial)) = recorded_raw_refstep() {
+      raw_refstep_again(tags, counter, serial)?;
     }
+    // (the box the step numbers has begun)
+    note_event();
   }
+  Ok(())
 }
 
 /// A label the display's own `\label` makes ([`mark_display_label`]) is pending until the kernel's `\label` takes it.
@@ -848,6 +849,7 @@ pub fn current_raw_refstep() -> Option<RawRefstep> {
     tags,
     serial,
     counter: String::new(),
+    alone: false,
   })
 }
 
@@ -865,12 +867,22 @@ pub fn raw_refstep_of(props: &HashMap<Stored>) -> Option<RawRefstep> {
     tags: tags.clone(),
     serial,
     counter: String::new(),
+    alone: matches!(props.get("raw_refstep_alone"), Some(Stored::Bool(true))),
   })
 }
 
-/// [`current_raw_refstep`] outside an amsmath display.
+/// [`current_raw_refstep`] outside an amsmath display: none where another counter step, or a float or note, is newer
+/// (`event_in_scope`; the label is that one's).
 fn current_raw_refstep_now() -> Option<RawRefstep> {
   let (tags, counter, serial) = recorded_raw_refstep()?;
+  let at = match lookup_value(RAW_REFSTEP_AT) {
+    Some(Stored::Int(at)) => at,
+    _ => serial,
+  };
+  let newer = |event: Option<i64>| event.is_some_and(|event| event > at);
+  if newer(object_begun()) || newer(refstep_in_scope()) {
+    return None;
+  }
   let the_counter = Tokens!(T_CS!(s!("\\the{}", counter)));
   let names_the_step = match lookup_meaning(&T_CS!("\\@currentlabel")) {
     Some(Stored::Expandable(label)) => {
@@ -878,7 +890,12 @@ fn current_raw_refstep_now() -> Option<RawRefstep> {
     },
     _ => false,
   };
-  names_the_step.then_some(RawRefstep { tags, serial, counter })
+  names_the_step.then(|| RawRefstep {
+    tags,
+    serial,
+    counter,
+    alone: !newer(event_in_scope()),
+  })
 }
 
 /// `\refstepcounter{<ctype>}` through what `\refstepcounter` means now
@@ -1106,10 +1123,9 @@ fn with_math_label<R>(
 /// constructor takes, whose label only a `\ref` prints.
 pub fn label_stepped_counter(ctype: &str, ctr: &str, raw: bool) -> Result<HashMap<Stored>> {
   let ctr = ctr.to_string();
-  // A step is the current label's now (`note_raw_refstep` records it again for a raw one); global, as this port's
-  // `\@currentlabel` is.
+  // A step is the current label's now (`note_raw_refstep` records it again for a raw one), in its group.
   if matches!(lookup_value(RAW_REFSTEP_TAGS), Some(Stored::Digested(_))) {
-    assign_value(RAW_REFSTEP_TAGS, Stored::None, Some(Scope::Global));
+    assign_value(RAW_REFSTEP_TAGS, Stored::None, Some(Scope::Local));
   }
   maybe_preempt_refnum(&ctr, false);
 
@@ -1129,12 +1145,13 @@ pub fn label_stepped_counter(ctype: &str, ctr: &str, raw: bool) -> Result<HashMa
 
   let the_ctr_cs = T_CS!(&the_ctr);
   let the_ctr_id_cs = T_CS!(&the_ctr_id);
+  // (local, as latex.ltx:14963 `\protected@edef`; Perl's is global, Package.pm:765: KNOWN_PERL_ERRORS #1038)
   def_macro(
     T_CS!("\\@currentlabel"),
     None,
     the_ctr_cs,
     Some(ExpandableOptions {
-      scope: Some(Scope::Global),
+      scope: Some(Scope::Local),
       ..ExpandableOptions::default()
     }),
   )?;

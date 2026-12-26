@@ -18022,7 +18022,9 @@ labelled the enclosing section, its `\ref` the section's number. Minimal trigger
 — pdflatex "1", Perl and the Rust port before 78g "2"; also `\newcounter{c}\begin{picture}(10,10)\put(0,0){\refstepcounter{c}
 \label{d}}\end{picture}`. Fixed in Rust (78g, OXIDIZED_DESIGN_DIVERGENCES #813): the label names the box, which takes the
 step's number; also an unnumbered display's (`\[ a=b \refstepcounter{equation}\label{e1} \]`, pdflatex 21; Perl the
-section's). Residuals (OD #813): a raw step in running text, a second step in one picture. An
+section's). A raw step no element took, in running text, a cell, a list, a float or a formula,
+has an `ltx:anchor` since LABELANCHOR (OXIDIZED_DESIGN_DIVERGENCES #1591); `\@currentlabel` is local to its group, as
+LaTeX's (Perl's is global, Package.pm:765). Residual: a second step in one picture outside its text. An
 unnumbered listing line's label names the line since LISTSHOW (`listing_line_labels_in_contexts.tex`; Perl the section's).
 Guards `perfect_kernel_batch78g`.
 

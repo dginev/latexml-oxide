@@ -204,12 +204,14 @@ Or, should caption be used for theorem and proof?</a:documentation>
 (latexml-oxide) theorem|proof added: a boxed/framed theorem or proof inside a
 figure/table float is valid LaTeX (e.g. \begin{figure}…\begin{theorem}…). Both
 engines previously rejected it as schema-invalid; this is a monotonic (strictly
-more permissive) expansion that drains the figure_mixed_content ERROR_DEBT.</a:documentation>
+more permissive) expansion that drains the figure_mixed_content ERROR_DEBT.
+anchor added: a destination between the panels is no paragraph of its own.</a:documentation>
     <zeroOrMore>
       <choice>
         <optional>
           <ref name="tags"/>
         </optional>
+        <ref name="anchor"/>
         <ref name="figure"/>
         <ref name="table"/>
         <ref name="float"/>
@@ -251,6 +253,7 @@ more permissive) expansion that drains the figure_mixed_content ERROR_DEBT.</a:d
         <optional>
           <ref name="tags"/>
         </optional>
+        <ref name="anchor"/>
         <ref name="table"/>
         <ref name="figure"/>
         <ref name="float"/>
@@ -297,6 +300,7 @@ more permissive) expansion that drains the figure_mixed_content ERROR_DEBT.</a:d
         <optional>
           <ref name="tags"/>
         </optional>
+        <ref name="anchor"/>
         <ref name="float"/>
         <ref name="figure"/>
         <ref name="table"/>

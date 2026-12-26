@@ -1,0 +1,32 @@
+% witness: 0906.3938 (figures 122 to 396 px higher with the anchor in a paragraph), 2602.23413, 2608.21098
+% oracle:  pdflatex (TL 2025) 0 `!`; .aux: a R1, b R2, c R3, d 2a, e 2b, f 1, g 3, h 1, s 7
+% expect:  an anchor stands directly in the float and is no panel (two images, one row); a step of the float's own type is the float's number
+% status:  RED (MAIN1619) -> GREEN (LABELANCHOR)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<anchor class="ltx_centering" labels="LABEL:a" xml:id="S7.F1.1"><tags> <tag role="refnum">R1</tag> </tags></anchor>`
+% row:     has `<anchor class="ltx_centering" labels="LABEL:b" xml:id="S7.F1.2"><tags> <tag role="refnum">R2</tag> </tags></anchor>`
+% row:     has `<anchor class="ltx_centering" labels="LABEL:c" xml:id="S7.F1.3"><tags> <tag role="refnum">R3</tag> </tags></anchor>`
+% row:     has `<anchor labels="LABEL:d" xml:id="S7.F3.1"><tags> <tag role="refnum">2a</tag> </tags></anchor>`
+% row:     has `<anchor labels="LABEL:e" xml:id="S7.F3.2"><tags> <tag role="refnum">2b</tag> </tags></anchor>`
+% row:     has `labels="LABEL:f" panelcols="2" panelcolumn="34.5" panelfill="0.6" panelline="1" xml:id="S7.F1"> <tags> <tag>Figure 1</tag> <tag role="refnum">1</tag>`
+% row:     has `labels="LABEL:g" panelcols="2" xml:id="S7.F3"> <tags> <tag>Figure 3</tag> <tag role="refnum">3</tag>`
+% row:     has `labels="LABEL:h" xml:id="S7.tab1"> <tags> <tag role="refnum">1</tag>`
+% row:     has `labels="LABEL:s" xml:id="S7"> <tags> <tag>7</tag> <tag role="refnum">7</tag>`
+% row:     count 1 `panelcols="2" panelcolumn="34.5"`
+\documentclass{article}
+\newcounter{r}\renewcommand\ther{R\arabic{r}}
+\usepackage{graphicx}
+\newcounter{sub}[figure]\renewcommand\thesub{\thefigure\alph{sub}}
+\begin{document}
+\setcounter{section}{6}
+\section{Sec}\label{s}
+\begin{figure}\centering \refstepcounter{r}\label{a}\includegraphics[width=.3\textwidth]{example-image}
+\refstepcounter{r}\label{b}\includegraphics[width=.3\textwidth]{example-image}
+\caption{Two}\label{f}\refstepcounter{r}\label{c}\end{figure}
+\begin{figure}\setcounter{figure}{2}\begin{minipage}{3cm}\refstepcounter{sub}(\thesub)\label{d}\end{minipage}
+\begin{minipage}{3cm}\refstepcounter{sub}(\thesub)\label{e}\end{minipage}\caption{P}\label{g}\end{figure}
+\begin{table}\refstepcounter{table}Table \thetable: x\label{h}\begin{tabular}{l}x\end{tabular}\end{table}
+
+See \ref{a}, \ref{b}, \ref{c}, \ref{d}, \ref{e}, \ref{f}, \ref{g}, \ref{h}, \ref{s}.
+\end{document}

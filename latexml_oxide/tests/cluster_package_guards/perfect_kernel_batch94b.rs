@@ -835,7 +835,8 @@ fn a_line_in_doubt_is_digested_once() {
     ],
     None,
     Some(
-      "( 2 ) Univ B1, City More text. ( 3 ) Lab C2, Place 4 Lab D 1 1 footnote 1 D note. Body 2, .",
+      // (the label's anchor holds its step's number, 2, which no page prints)
+      "( 2 ) Univ B1, City More text. ( 3 ) Lab C2 2 , Place 4 Lab D 1 1 footnote 1 D note. Body 2, .",
     ),
   );
   for streaming in [false, true] {

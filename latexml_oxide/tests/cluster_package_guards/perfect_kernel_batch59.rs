@@ -649,7 +649,7 @@ fn hypertarget_display_text_anchors_before_it() {
 
 /// 59m (review): a `\hypertarget` around a block in vertical mode — a figure's content, a numbered `equation`,
 /// an `align`, a display with `\text`, a `tabular` — keeps a visible destination, a bare anchor in the paragraph
-/// after the block. The parent check alone let the walk pass a refused `ltx:Math`/`ltx:rule` and wrap generated
+/// after the block (in a float beside it: a destination is no panel, OXIDIZED_DESIGN_DIVERGENCES #1591). The parent check alone let the walk pass a refused `ltx:Math`/`ltx:rule` and wrap generated
 /// text: a figure's `typerefnum` tag (the HTML lost the id), an equation's refnum tag, an `align`'s or a tabular's
 /// last cell, math `XMText` (where the math pass renamed the id: the link dangled). Refused anchor content is one
 /// unit; `ltx:tags` and `ltx:MathBranch` are never entered. Repro
@@ -663,7 +663,7 @@ fn hypertarget_block_text_keeps_a_visible_destination() {
     (
       "figure",
       "S0.F1",
-      r##"<figure class="ltx_panels_gallery" inlist="lof" panelcols="1" xml:id="S0.F1"><tags><tag>Figure 1</tag><tag role="autoref">Figure 1</tag><tag role="refnum">1</tag><tag role="typerefnum">Figure 1</tag></tags><rule class="ltx_figure_panel" height="28.5pt" panelwidth="0.082" width="28.5pt"/><break class="ltx_break"/><p class="ltx_figure_panel"><anchor xml:id="f"/></p><toccaption><tag close=" ">1</tag>C</toccaption><caption><tag close=": ">Figure 1</tag>C</caption></figure>"##,
+      r##"<figure inlist="lof" xml:id="S0.F1"><tags><tag>Figure 1</tag><tag role="autoref">Figure 1</tag><tag role="refnum">1</tag><tag role="typerefnum">Figure 1</tag></tags><rule height="28.5pt" width="28.5pt"/><anchor xml:id="f"/><toccaption><tag close=" ">1</tag>C</toccaption><caption><tag close=": ">Figure 1</tag>C</caption></figure>"##,
     ),
     (
       "para",

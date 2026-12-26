@@ -1,0 +1,28 @@
+% oracle:  pdflatex (TL 2025) 0 `!`; .aux: a R1, b R2, c R3, d R4, e R5, s 7
+% expect:  the number of an anchor is no text of its cell: rows with a label guess the headers the same rows without it do
+% status:  RED (LABELANCHORr0) -> GREEN (LABELANCHORr1)
+% row:     errors 0
+% row:     warnings 0
+% row:     lacks `<thead`
+% row:     count 3 `thead=`
+% row:     has `<td align="left"><anchor labels="LABEL:a" xml:id="S7.p1.1"><tags> <tag role="refnum">R1</tag> </tags></anchor>R1</td>`
+% row:     has `<td align="left" thead="row"><anchor labels="LABEL:c" xml:id="S7.p2.1"><tags> <tag role="refnum">R3</tag> </tags></anchor>(R3)</td>`
+\documentclass{article}
+\newcounter{r}\renewcommand\ther{R\arabic{r}}
+\begin{document}
+\setcounter{section}{6}
+\section{Sec}\label{s}
+\begin{tabular}{lll}
+R0 & fast & 1.5 \\
+\refstepcounter{r}\label{a}\ther & small & 2.5 \\
+\refstepcounter{r}\label{b}\ther & cheap & 3.5 \\
+\end{tabular}
+
+\begin{tabular}{lll}
+\refstepcounter{r}\label{c}(\ther) & $x$ & $y$ \\
+\refstepcounter{r}\label{d}(\ther) & $x$ & $z$ \\
+\refstepcounter{r}\label{e}(\ther) & $x$ & $y$ \\
+\end{tabular}
+
+See \ref{a}, \ref{b}, \ref{c}, \ref{d}, \ref{e}, \ref{s}.
+\end{document}

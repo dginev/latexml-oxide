@@ -753,6 +753,13 @@
     <xsl:apply-templates/> <!-- references are not allowed in mixed-citations -->
   </xsl:template>
 
+  <!-- A destination in the text: a \hypertarget's, or that of a label after the author's own step -->
+  <xsl:template match="ltx:anchor[@xml:id]">
+    <target id="{./@xml:id}"/>
+    <xsl:apply-templates/>
+  </xsl:template>
+  <xsl:template match="ltx:anchor/ltx:tags"/>
+
   <!-- ======================================================================
        Low-level stuff -->
 

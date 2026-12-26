@@ -1,0 +1,27 @@
+% witness: shapes of 2406.13599 (`\label[rule]`), 2601.13577; 1411.6363
+% oracle:  pdflatex (TL 2025) 0 `!`; .aux: a R1, b R2, c R3, d R4, e R5, f R5, s 7
+% expect:  a step in a link has its anchor in it; `\label[type]` joins the step's anchor, which carries the names of the counter
+% status:  RED (MAIN1619) -> GREEN (LABELANCHOR)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<anchor labels="LABEL:a" xml:id="S7.p1.1"><tags> <tag role="autoref">R1</tag> <tag role="creftype">rule</tag> <tag role="creftypecap">Rule</tag> <tag role="creftypeplural">rules</tag> <tag role="creftypepluralcap">Rules</tag> <tag role="refnum">R1</tag> </tags></anchor>`
+% row:     has `<anchor labels="LABEL:b" xml:id="S7.p1.2"><tags> <tag role="autoref">R2</tag> <tag role="creftype">rule</tag> <tag role="creftypecap">Rule</tag> <tag role="creftypeplural">rules</tag> <tag role="creftypepluralcap">Rules</tag> <tag role="refnum">R2</tag> </tags></anchor>`
+% row:     has `<anchor labels="LABEL:c" xml:id="S7.p1.3"><tags> <tag role="autoref">R3</tag> <tag role="creftype">rule</tag> <tag role="creftypecap">Rule</tag> <tag role="creftypeplural">rules</tag> <tag role="creftypepluralcap">Rules</tag> <tag role="refnum">R3</tag> </tags></anchor>`
+% row:     has `<anchor labels="LABEL:d" xml:id="S7.p1.4"><tags> <tag role="autoref">R4</tag> <tag role="creftype">rule</tag> <tag role="creftypecap">Rule</tag> <tag role="creftypeplural">rules</tag> <tag role="creftypepluralcap">Rules</tag> <tag role="refnum">R4</tag> </tags></anchor>`
+% row:     has `<anchor labels="LABEL:e LABEL:f" xml:id="S7.p2.1"><tags> <tag role="autoref">R5</tag> <tag role="creftype">law</tag> <tag role="creftypecap">Law</tag> <tag role="creftypeplural">laws</tag> <tag role="creftypepluralcap">Laws</tag> <tag role="refnum">R5</tag> </tags></anchor>`
+% row:     has `labels="LABEL:s" xml:id="S7"> <tags> <tag>7</tag> <tag role="autoref">section 7</tag> <tag role="creftype">section</tag> <tag role="creftypecap">Section</tag> <tag role="creftypeplural">sections</tag> <tag role="creftypepluralcap">Sections</tag> <tag role="refnum">7</tag>`
+\documentclass{article}
+\newcounter{r}\renewcommand\ther{R\arabic{r}}
+\usepackage{hyperref}\usepackage{cleveref}\crefname{r}{rule}{rules}\crefname{law}{law}{laws}
+\begin{document}
+\setcounter{section}{6}
+\section{Sec}\label{s}
+\hypertarget{one}{\refstepcounter{r}\ther\label{a}} and \href{http://example.org}{\refstepcounter{r}\ther\label{b}} and
+\refstepcounter{r}\phantomsection\label{c} and \refstepcounter{r}\hypertarget{two}{X}\label{d}.
+
+(\refstepcounter{r}\ther)\label{e}\label[law]{f}. Text.
+
+\cref{a}, \cref{f}, \autoref{b}, \nameref{e}
+
+See \ref{a}, \ref{b}, \ref{c}, \ref{d}, \ref{e}, \ref{f}, \ref{s}.
+\end{document}

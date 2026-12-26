@@ -1023,11 +1023,7 @@ fn owns_rows(document: &Document, node: &Node, line: &RowLine, open: &[OpenLine]
       .iter()
       .flatten()
       .map(|piece| &piece.node)
-      .filter(|node| {
-        !with(document::get_node_qname(node), |q| {
-          q == "ltx:note" || q == "ltx:indexmark"
-        })
-      })
+      .filter(|node| !is_a_mark(node))
   };
   // (a paragraph not opened is a line with more than its things: 1812.05002)
   let on_a_line = |piece: &Node| {

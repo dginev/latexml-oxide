@@ -79,12 +79,21 @@ impl Document {
       .is_some_and(|(_, object)| object.get_parent().is_some())
   }
 
-  /// The element [`adopt_step`](Self::adopt_step) recorded for a step of this kind, if it still stands.
+  /// The element [`adopt_step`](Self::adopt_step) recorded for a step of this kind, if it still stands or waits
+  /// for its place ([`anchor_step`](Self::anchor_step)).
   pub fn step_object(&self, serial: i64, kind: StepKind) -> Option<Node> {
     self
       .step_objects
       .get(&serial)
-      .filter(|(of, object)| *of == kind && object.get_parent().is_some())
+      .filter(|(of, object)| {
+        let waits = || {
+          self
+            .waiting_anchors
+            .iter()
+            .any(|(_, anchor)| anchor == object)
+        };
+        *of == kind && (object.get_parent().is_some() || waits())
+      })
       .map(|(_, object)| object.clone())
   }
 }
