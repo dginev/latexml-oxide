@@ -18,7 +18,8 @@ LoadDefinitions!({
   // - `\chapter[short]{title}`, `\chapter*{title}`; a `\footnote` typed after it (2502.18025) is the title's note.
   // - `\author[1,2]{…}` prints the letters of the `\address[n]`s it names (:257-267, :305-315): the number is the label;
   //   under names with no number, an address is theirs all.
-  // - `\@makechapterhead` (:144-172) prints the copyright line and `\articletag`'s under the addresses.
+  // - `\@makechapterhead` (:144-172) prints the copyright line and `\articletag`'s under the addresses; copies without
+  //   the first have no `\articlecopyright` (2605.19019, 2606.12098).
   RawTeX!(
     r"\def\chapter{\@ifstar{\lx@mrw@title}{\lx@mrw@title}}
 \newcommand\lx@mrw@title[2][]{\gdef\@chaptertitle{#2}%
@@ -34,7 +35,7 @@ LoadDefinitions!({
   {\lx@add@contact[role=affiliation,label={#1}]{#2}}{\lx@add@affiliation[annotate=run]{#2}}}
 \def\articletag#1{\lx@add@pubnote[role=articletag,name={}]{#1}}
 \let\lx@mrw@maketitle\maketitle
-\def\maketitle{\lx@add@date[role=copyright,name={}]{\articlecopyright}\lx@mrw@maketitle}"
+\def\maketitle{\ifdefined\articlecopyright\lx@add@date[role=copyright,name={}]{\articlecopyright}\fi\lx@mrw@maketitle}"
   );
   // (all else its `\maketitle` prints is the table of contents of the copies that have one: 2501.12713, 2502.18025)
   DefMacro!(

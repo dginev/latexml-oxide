@@ -3839,7 +3839,7 @@ fn route_and_hand_displaced() -> Result<Vec<Digested>> {
         .and_then(displaced_frame)
     })
     .collect();
-  let Some((printed, letters)) =
+  let Some(SentinelRuns { printed, letters, .. }) =
     framed_sentinel_runs(&stores, &frames, &title_page_print_tokens, true, false)?
   else {
     return Ok(Vec::new());
@@ -5095,6 +5095,16 @@ fn sentinels_printed(stores: &[Token], letters: &str, digits: &str) -> String {
     .join(",")
 }
 
+/// What the sentinel runs of some title-page code gave ([`sentinel_runs`]).
+struct SentinelRuns {
+  /// The stores it printed, as a comma-separated list of their names.
+  printed: String,
+  /// Those its title block printed, where it is the replay and reached it.
+  block:   Option<String>,
+  /// The first run's text, in its own case.
+  letters: String,
+}
+
 /// The stores the title-page code `build` makes (given the sentinel definitions to make before it runs) prints, each
 /// given its sentinel of each kind in two speculative runs ([`sentinels_printed`]; the second only when the first
 /// printed a letters sentinel), with the first run's text in its own case. `None` when a run cannot be made. A run that
@@ -5107,7 +5117,7 @@ fn sentinel_runs(
   build: &dyn Fn(&[Token]) -> Tokens,
   aborted_printed_nothing: bool,
   isolated: bool,
-) -> Result<Option<(String, String)>> {
+) -> Result<Option<SentinelRuns>> {
   framed_sentinel_runs(stores, &[], build, aborted_printed_nothing, isolated)
 }
 
@@ -5118,40 +5128,39 @@ fn framed_sentinel_runs(
   build: &dyn Fn(&[Token]) -> Tokens,
   aborted_printed_nothing: bool,
   isolated: bool,
-) -> Result<Option<(String, String)>> {
-  use crate::latex_constructs::{SpeculativeRun, title_page_probe_run};
-  let letters = match title_page_probe_run(
-    build(&sentinel_definitions(stores, Sentinel::Letters, frames)),
-    isolated,
-  )? {
-    SpeculativeRun::Printed(text) => text,
-    SpeculativeRun::Aborted if aborted_printed_nothing => {
-      return Ok(Some((String::new(), String::new())));
-    },
-    SpeculativeRun::Aborted | SpeculativeRun::Unavailable | SpeculativeRun::OverBudget(_) => {
-      return Ok(None);
-    },
+) -> Result<Option<SentinelRuns>> {
+  use crate::latex_constructs::{SpeculativeRun, title_page_probe_run_and_block};
+  let nothing = |letters: String, block: Option<String>| {
+    Ok(Some(SentinelRuns {
+      printed: String::new(),
+      block: block.map(|_| String::new()),
+      letters,
+    }))
+  };
+  let run = |kind: Sentinel| {
+    title_page_probe_run_and_block(build(&sentinel_definitions(stores, kind, frames)), isolated)
+  };
+  let (letters, block) = match run(Sentinel::Letters)? {
+    (SpeculativeRun::Printed(text), block) => (text, block),
+    (SpeculativeRun::Aborted, _) if aborted_printed_nothing => return nothing(String::new(), None),
+    _ => return Ok(None),
   };
   let lowered = letters.to_lowercase();
   if !lowered.contains("lxsentinel") {
-    return Ok(Some((String::new(), letters)));
+    return nothing(letters, block);
   }
-  let digits = match title_page_probe_run(
-    build(&sentinel_definitions(stores, Sentinel::Digits, frames)),
-    isolated,
-  )? {
-    SpeculativeRun::Printed(text) => text,
-    SpeculativeRun::Aborted if aborted_printed_nothing => {
-      return Ok(Some((String::new(), letters)));
-    },
-    SpeculativeRun::Aborted | SpeculativeRun::Unavailable | SpeculativeRun::OverBudget(_) => {
-      return Ok(None);
-    },
+  let (digits, block_digits) = match run(Sentinel::Digits)? {
+    (SpeculativeRun::Printed(text), block) => (text, block),
+    (SpeculativeRun::Aborted, _) if aborted_printed_nothing => return nothing(letters, None),
+    _ => return Ok(None),
   };
-  Ok(Some((
-    sentinels_printed(stores, &lowered, &digits),
+  Ok(Some(SentinelRuns {
+    printed: sentinels_printed(stores, &lowered, &digits),
+    block: block
+      .zip(block_digits)
+      .map(|(block, digits)| sentinels_printed(stores, &block.to_lowercase(), &digits)),
     letters,
-  )))
+  }))
 }
 
 /// How many `\and` entries [`note_and_numbering`] gives the store it tries: three, so the second and third entries' numbers
@@ -5485,9 +5494,9 @@ fn rerouted_names() -> Vec<String> {
 ///   document set (`offtable_candidates`) and the rerouted stores handed to the frontmatter as candidates
 ///   (`lx_sentinel_printed`): an off-table store is printed there (`hand_untypeset_stores`); a handed one was placed
 ///   by this `\maketitle` (#6b, `\lx@store@hand`);
-/// - the deposit and the replay, each as it will run (`title_page_deposit_tokens`, `title_page_replay_tokens`),
-///   the off-table candidates given sentinels (`lx_sentinel_deposit`, `lx_sentinel_replay`): a store either typesets,
-///   when it is kept, is not handed on a second time.
+/// - the replay and the title block, each as it will run (`title_page_replay_tokens`; the block in that run, else
+///   alone, `title_page_block_tokens`), the off-table candidates given sentinels (`lx_sentinel_replay`,
+///   `lx_sentinel_deposit`): a store either typesets, when it is kept, is not handed on a second time.
 ///
 /// Before them, the value of each rerouted store the document never set that is still undefined
 /// (`decide_unset_nulls`). When no run can be made (a journal is open, or it is over the read budget, TP3), or the
@@ -5546,7 +5555,7 @@ pub fn before_title_page_runs() -> Result<()> {
     }
   }
   use crate::latex_constructs::{
-    title_page_deposit_tokens, title_page_print_tokens, title_page_replay_tokens,
+    title_page_block_tokens, title_page_print_tokens, title_page_replay_tokens,
   };
   let no_run = || {
     Info!(
@@ -5555,7 +5564,7 @@ pub fn before_title_page_runs() -> Result<()> {
       "No speculative run of the class's title page could be made or kept (an assignment journal is open, the run could not be undone, or it was over the read budget): what it prints is read off its code"
     );
   };
-  let Some((mut printed, mut letters)) =
+  let Some(SentinelRuns { mut printed, mut letters, .. }) =
     sentinel_runs(&all, &title_page_print_tokens, true, false)?
   else {
     no_run();
@@ -5570,7 +5579,7 @@ pub fn before_title_page_runs() -> Result<()> {
       no_run();
       return Ok(());
     };
-    (printed, letters) = run;
+    (printed, letters) = (run.printed, run.letters);
   }
   // (the confirming check with the document's own values: one more run when a store found printed has a plain value)
   let printed = if printed.split(',').any(|name| {
@@ -5597,26 +5606,28 @@ pub fn before_title_page_runs() -> Result<()> {
     all.len()
   );
 
-  // (the deposit's and the replay's runs, over K11's off-table stores and the net's candidates; one that cannot be
-  // made or kept with the net's is made again without them, and the net decides nothing)
+  // (the replay's run and the title block's, over K11's off-table stores and the net's candidates; one that cannot be
+  // made or kept with the net's is made again without them, and the net decides nothing. A block left to the replay is
+  // read out of its run, after what the class's `\maketitle` prepares for it: run alone it may print another store)
   let typeset_runs = |stores: &[Token]| -> Result<Option<(String, String)>> {
-    let (mut deposit, mut replay) = (String::new(), String::new());
     if stores.is_empty() {
-      return Ok(Some((deposit, replay)));
+      return Ok(Some((String::new(), String::new())));
     }
-    match sentinel_runs(stores, &title_page_deposit_tokens, false, false)? {
-      Some((list, _)) => deposit = list,
-      None => return Ok(None),
-    }
+    let mut replay = String::new();
     if title_page_replay_tokens(&[]).is_some() {
-      let replay_tokens =
-        |defs: &[Token]| title_page_replay_tokens(defs).unwrap_or_else(|| Tokens::new(Vec::new()));
+      let replay_tokens = |defs: &[Token]| title_page_replay_tokens(defs).unwrap_or_default();
       match sentinel_runs(stores, &replay_tokens, false, false)? {
-        Some((list, _)) => replay = list,
+        Some(SentinelRuns {
+          printed, block: Some(block), ..
+        }) => {
+          return Ok(Some((block, printed)));
+        },
+        Some(run) => replay = run.printed,
         None => return Ok(None),
       }
     }
-    Ok(Some((deposit, replay)))
+    let deposit = sentinel_runs(stores, &title_page_block_tokens, false, false)?;
+    Ok(deposit.map(|run| (run.printed, replay)))
   };
   let (deposit, replay) = match typeset_runs(&off_and_net)? {
     Some(lists) => lists,
@@ -5666,7 +5677,7 @@ pub fn before_title_page_runs() -> Result<()> {
     // before, nothing printed it there (review rev98c S1))
     let mut net_begin = String::new();
     if net_begin_code_tokens(&[]).is_some()
-      && let Some((list, _)) = sentinel_runs(
+      && let Some(SentinelRuns { printed: list, .. }) = sentinel_runs(
         &net,
         &|defs: &[Token]| net_begin_code_tokens(defs).unwrap_or_default(),
         false,
