@@ -1,0 +1,85 @@
+% mechanism: verbatim.sty's `{verbatim}` is a `\trivlist` too (:65, :88), and each of its lines a paragraph (:71-81):
+%   text before, block and text after are lines of the box, as with the kernel's
+%   (`an_environment_ends_the_paragraph_before_it`)
+% witness: 2604.25130, 2602.11242, 2505.04880, 2604.05164 (a tcolorbox with text around a `{verbatim}`: too low)
+% oracle: pdflatex 0 errors; the rows state the height in lines of 12pt (`\topsep` 0: the spaces are not the subject;
+%   amsthm sets its own)
+% engines: pdflatex
+% expect: green (red on MAIN1625: 1 line for every box)
+% row: errors 0
+% row: has `verbatim 3;`
+% row: has `star 3;`
+% row: has `blank 4;`
+% row: has `proof is higher than a line;`
+% row: has `last 2;`
+% row: has `top 3;`
+% row: has `grouped 3;`
+% row: has `<p>Text</p> <verbatim font="typewriter"> y z`
+\documentclass{article}
+\usepackage{amsthm,verbatim}
+\makeatletter\newbox\B
+\newenvironment{MP}[1]{\gdef\N{#1}\setbox\B\hbox\bgroup\begin{minipage}{150pt}\topsep0pt\partopsep0pt}%
+  {\end{minipage}\egroup\lines}
+\newcommand\lines{\N\ \the\numexpr\dimexpr\ht\B+\dp\B\relax/\dimexpr12pt\relax\relax; }
+\makeatother
+\begin{document}
+\noindent \begin{MP}{verbatim}
+one
+\begin{verbatim}
+b
+c
+\end{verbatim}
+two
+\end{MP}
+\begin{MP}{star}
+one
+\begin{verbatim*}
+b
+c
+\end{verbatim*}
+two
+\end{MP}
+\begin{MP}{blank}
+one
+\begin{verbatim}
+b
+
+  c
+\end{verbatim}
+two
+\end{MP}
+{\renewcommand\lines{\N\ is \ifdim\dimexpr\ht\B+\dp\B>20pt higher than \fi a line; }%
+\begin{MP}{proof}
+one
+\begin{proof}b\end{proof}
+two
+\end{MP}}
+\begin{MP}{last}
+one
+\begin{verbatim}
+b
+c
+\end{verbatim}
+\end{MP}
+\begin{MP}{top}
+\begin{verbatim}
+b
+c
+\end{verbatim}
+two
+\end{MP}
+\begin{MP}{grouped}
+one
+{\small
+\begin{verbatim}
+b
+c
+\end{verbatim}
+}two
+\end{MP}
+
+Text
+\begin{verbatim}  y
+ z
+\end{verbatim}
+\end{document}

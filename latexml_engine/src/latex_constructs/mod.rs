@@ -3301,19 +3301,21 @@ fn before_digest_verbatim(starred: bool) -> Result<Vec<Digested>> {
     mouth::tokenize_internal(TeXString::assembled(name.into())),
     None,
   )?;
-  let mut stuff = Vec::new();
   if let Some(b) = lookup_tokens("@environment@verbatim@atbegin") {
-    stuff.push(digest(b.unlist())?);
+    push_box_list(digest(b.unlist())?);
   }
   // latex.ltx:15350-15352 `\UseHook{env/verbatim/begin}` after `\def\@currenvir`, before `\verbatim`'s `\dospecials` and
   // font: this constructor is no DefEnvironment, whose closure fires it (dialect.rs), so it fires it itself (QA47B).
   let begin_hook = env_hook_tokens(name, "begin");
   if !begin_hook.is_empty() {
-    stuff.push(digest(begin_hook)?);
+    push_box_list(digest(begin_hook)?);
   }
+  // `\@verbatim` begins with `\trivlist`, whose `\par` ends the paragraph before it (latex.ltx:15441, :15877): a frame
+  // measured text, code and text as one line (2604.25130, 2505.04880).
+  leave_horizontal()?;
   apply_dospecials();
   MergeFont!(family => "typewriter");
-  Ok(stuff)
+  Ok(Vec::new())
 }
 
 fn after_digest_verbatim(starred: bool, whatsit: &mut Whatsit) -> Result<()> {
@@ -3439,13 +3441,21 @@ fn after_digest_verbatim(starred: bool, whatsit: &mut Whatsit) -> Result<()> {
   lines.push(pin_static(end));
   let boxes = lines
     .into_iter()
-    .map(|line| {
+    .enumerate()
+    .map(|(i, line)| {
+      // What stands after `\begin{verbatim}` on its line, nothing as a rule, is no line of the text (latex.ltx:15447
+      // `\@tempswafalse\def\par{…}`).
+      let properties = if i == 0 && line == pin!("\n") {
+        stored_map!("isEmpty" => true)
+      } else {
+        SymHashMap::default()
+      };
       Tbox::new(
         line,
         font.clone(),
         loc,
         Token!(sym line, Catcode::OTHER).into(),
-        SymHashMap::default(),
+        properties,
       )
       .into()
     })

@@ -1133,11 +1133,24 @@ pub(crate) fn load() -> Result<()> {
     // ended before \@xverbatim was complete", 107 of run 336's papers since §392's check, 62h; Perl's stand-in,
     // latex_constructs.pool.ltxml:1713-1722, lacks it too: KNOWN_PERL_ERRORS #562).
     assign_catcode('\r', Catcode::ACTIVE, None);
-    Let!(&T_ACTIVE!('\r'), T_CS!("\\lx@verbatim@newline"));
+    Let!("\\if@tempswa", "\\iffalse");
+    Let!(&T_ACTIVE!('\r'), T_CS!("\\lx@verbatim@par"));
   });
-  // The verbatim text's newline, as `after_digest_verbatim` ends each line of `{verbatim}`.
+  // The verbatim text's newline, as `after_digest_verbatim` ends each line of `{verbatim}`: it ends the line's
+  // paragraph, so the lines are counted where the text is measured.
   DefPrimitive!("\\lx@verbatim@newline", {
-    Tbox::new(pin!("\n"), None, None, Tokens!(T_CS!("\\lx@verbatim@newline")), SymHashMap::default())
+    Tbox::new(pin!("\n"), None, None, Tokens!(T_CS!("\\lx@verbatim@newline")),
+      stored_map!("isBreak" => true, font::BREAK_ENDS_PARAGRAPH => true))
+  });
+  // The `\par` of a line of code (latex.ltx:15447-15452, alltt.sty:70-76, verbatim.sty:71-78): a blank line, whose
+  // `\null` leaves no element here, is a line; the rest of the `\begin` line, the first, is none. Its newline is kept
+  // all the same: HTML's `<pre>` drops the one it begins with.
+  DefMacro!(
+    "\\lx@verbatim@par",
+    r"\if@tempswa\leavevmode\lx@verbatim@null\else\@tempswatrue\fi\lx@verbatim@newline"
+  );
+  DefPrimitive!("\\lx@verbatim@null", {
+    Tbox::new(pin!(""), None, None, Tokens!(T_CS!("\\null")), SymHashMap::default())
   });
   DefConstructor!(r"\lx@end@verbatim", "</ltx:verbatim>",
     before_digest => { end_semiverbatim()?; });
@@ -1157,6 +1170,7 @@ pub(crate) fn load() -> Result<()> {
   // and also the usual environment capture.
   DefConstructor!(T_CS!("\\begin{verbatim}"), None,
     "<ltx:verbatim font='#font'>#body</ltx:verbatim>",
+    properties => { Ok(stored_map!(font::JOINS_LIST => true)) },
     before_digest => { before_digest_verbatim(false) }
     after_digest => sub[whatsit] { after_digest_verbatim(false, whatsit)?; },
     // (a `\trivlist`: the line of an aligning environment ends before and after it, OXIDIZED_DESIGN_DIVERGENCES #1200)
@@ -1167,6 +1181,7 @@ pub(crate) fn load() -> Result<()> {
   );
   DefConstructor!(T_CS!("\\begin{verbatim*}"), None,
     "<ltx:verbatim font='#font'>#body</ltx:verbatim>",
+    properties => { Ok(stored_map!(font::JOINS_LIST => true)) },
     before_digest => { before_digest_verbatim(true) }
     after_digest => sub[whatsit] { after_digest_verbatim(true, whatsit)?; },
     before_construct => sub[document, _whatsit] {

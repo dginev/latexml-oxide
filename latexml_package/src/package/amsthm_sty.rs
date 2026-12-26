@@ -291,6 +291,7 @@ LoadDefinitions!({
   // Proof environment
   DefConstructor!("\\@proof OptionalUndigested",
     "<ltx:proof class='#class'><ltx:title font='#titlefont' _force_font='true' class='#titleclass'>#title</ltx:title>#body",
+    leave_horizontal => true, // amsthm.sty:431 `\par`
     before_digest => {
       // amsthm.sty:434 `\proof` is a `\trivlist`: it runs `\@trivlist`'s additions and clears the list margins.
       run_trivlist_hook()?;
@@ -370,8 +371,10 @@ LoadDefinitions!({
       && !qed.is_empty() {
         boxes.push(digest(qed)?);
       }
-    replay_class_environment_end("proof")?;
-    Ok(boxes)
+    // amsthm.sty:439 `\popQED\endtrivlist`: the sign, then the end of its paragraph
+    boxes.into_iter().for_each(push_box_list);
+    leave_horizontal()?;
+    replay_class_environment_end("proof")
   },
   after_digest => { proof_hooks(&["postfoothook"]) });
 
