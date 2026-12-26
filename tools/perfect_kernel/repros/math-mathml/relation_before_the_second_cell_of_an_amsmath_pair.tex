@@ -1,0 +1,17 @@
+% witness: 2107.01775 (`F =&-\langle`), 2103.06092 (`u(t)=&-q^{-1}u`), 1612.04382 (S2.E10)
+% oracle:  pdflatex 0 errors; `$\displaystyle{}-x$`, what amsmath sets for the cell `-x` (amsmath.sty:1486, 2425), is
+%          4.44pt wider than `$\displaystyle-x$`, `{}\sin x` and `{}\left(x\right)` 1.67, `{}\frac ab`, `{}\neg x`, `{}x` 0
+% engines: rust=0 perl=0: MAIN1607 has 2.78pt after every one of these `=`; EDGESPACE's second round none, so `R =−x` touched
+% expect:  0 errors; the `=` keeps its space (`<mo>=</mo>`) before a sign with an operand, `\sin` and `\left(`, and has none
+%          (`rspace="0em"`) before `x`, a fraction, a `\sum` (its own space), `\bigl(`, `\neg`, and in an `array`
+% status:  GREEN (EDGESPACE); the space itself, on the sign, is row EMPTYORD
+% preload: ar5iv.sty
+\documentclass{article}
+\usepackage{amsmath}
+\begin{document}
+A $\begin{aligned}R=&-x\\R=&{}-x\\R=&\;-x\\-R=&x\\R=&-\end{aligned}$.
+
+B $\begin{aligned}R=&\sin x\\R=&\left(x\right)\\R=&\frac ab\\R=&\;\sum x\\R=&\bigl(x\bigr)\\R=&\neg x\end{aligned}$.
+
+C $\begin{array}{rl}R=&-x\end{array}$.
+\end{document}

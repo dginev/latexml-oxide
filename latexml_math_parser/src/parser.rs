@@ -38,6 +38,7 @@ use crate::{
   },
 };
 
+mod absorbed;
 mod budget;
 mod forest;
 mod nested;
@@ -2938,6 +2939,7 @@ impl MathParser {
           node.unlink();
         }
         let new_xml_tree = parse_tree.into_xmath(mathnode, &mut nodes, document)?;
+        absorbed::hand_on_space(&nodes, document);
         document.append_tree(mathnode, vec![new_xml_tree.clone()])?;
         // Resolve _xmkey references: match XMRef[@_xmkey] to elements with same _xmkey
         resolve_xmkeys(mathnode, document)?;

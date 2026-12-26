@@ -1,0 +1,23 @@
+% witness: 1308.5858, 2311.01812 (operators of several symbols), 1106.1903 (a sign in a shifted box), 2604.21795
+%          (`\mathbin{\;\big|\;}`), 1412.0193 (S4.Ex5, S5.Ex7), math9805118 (`\mathbin{\! \cdot \!}`), 0907.3938
+% oracle:  pdflatex 0 errors; the three `\;\circ\;` add 16.67pt to `$a\circ b\circ c\circ d$`, the three `\!\cdot\!` take 10.00,
+%          the three `\,\times\,` add 10.00; the three in the nested formula add 16.67
+%          C: 46.67pt, 47.78pt, 21.83pt
+% engines: rust=0 perl=0 (MAIN1607, right: each copy of the one `<XMTok>` drew its space); EDGESPACE's first round lost the
+%          left space of every operator after the first
+% expect:  0 errors; every operator with its space on both sides
+% status:  GREEN (EDGESPACE)
+% preload: ar5iv.sty
+\documentclass{article}
+\begin{document}
+A $a\mathbin{\;\circ\;}b\mathbin{\;\circ\;}c\mathbin{\;\circ\;}d$ and
+$a\mathbin{\!\cdot\!}b\mathbin{\!\cdot\!}c\mathbin{\!\cdot\!}d$ and
+$2\mathbin{\,\times\,}3\mathbin{\,\times\,}4\mathbin{\,\times\,}5$.
+
+B $x^{a\mathbin{\;\circ\;}b\mathbin{\;\circ\;}c\mathbin{\;\circ\;}d}$ and
+$(a\mathbin{\;\circ\;}b\mathbin{\;\circ\;}c)\mathbin{\;\circ\;}d$.
+
+C $R\mathbin{\;[\perp]\;}S\mathbin{\;[\perp]\;}T$ and
+$a\mathbin{\;{+}\!{+}\;}b\mathbin{\;{+}\!{+}\;}c$ and
+$a\mathrel{\raise1pt\hbox{$x=$}}b$.
+\end{document}

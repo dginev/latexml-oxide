@@ -12,7 +12,9 @@ v0.8.2:
   - BRACEDOPORD — [math] a braced operator alone (`{\cdot}`, `{+}`) is an Ord in TeX, without an operator's spaces: mhchem's
     `\,{\cdot}\,` stands 0.392em from its neighbours where TeX has 0.167em on each side; 1
   - NEGSCRIPT — [post] a `\!` after a script takes the space of an operator beside it, no more (2605.01755 `l_i\!\Bigl(`,
-    `x_i\!\!\!\!=y_i`); it belongs outside the script; 1
+    `x_i\!\!\!\!=y_i`); it belongs outside the script. One at the edge of a list is dropped too (`\!x`, `-\!x`), in
+    papers of 499 first/last: a display or an aligned cell 39/28, an array's cell 22/6, prose 11/12, a script 29/7, a
+    fraction 4/3, a radical 4/1, under a bar 6/3; mostly 1.67pt; 1
   - CDOTNORM — [post] `\|\cdot\|` sets the dot without space; the PDF has 0.222em on each side, as for any sign between
     two ordinary symbols (1312.0020, 2309.15953); 1
 

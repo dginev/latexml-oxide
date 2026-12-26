@@ -1,0 +1,19 @@
+% witness: 2012.03618, 2607.20214, 1906.10967 (a trailing `\quad`), 2107.07572 (text), 0705.0202, 2504.02071 (a space alone)
+% oracle:  pdflatex 0 errors
+% engines: rust=0 perl=0 (MAIN1607), right
+% expect:  0 errors; no second space where a fence, an absent operand's relation, a virtual PUNCT's `<mspace>`
+%          (MathParser.pm:476-487) or the text's own characters set it; a formula of space alone stays text; a negative space at
+%          an edge is dropped, as MathML Core has no negative `<mspace>` (row NEGSCRIPT)
+% status:  GREEN (the control of the four beside it)
+% preload: ar5iv.sty
+\documentclass{article}
+\usepackage{amsmath}
+\begin{document}
+A $(\,a,b\,)$ and $x=\ $.
+
+B $x\quad$ and $x=y\qquad$.
+
+C $\text{ if }x$.
+
+D$\ $D and $\!x\!$ and $a=\!-x$.
+\end{document}

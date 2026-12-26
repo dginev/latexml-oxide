@@ -1,0 +1,23 @@
+% witness: 2308.08976 (`$l\approx 7\,$\AA`), 2012.03618 (Algorithm 3: `then$\ left`), 0906.1035, 2111.09161, 1605.09570, 2107.10802, 2507.16680,
+%          2211.15594 (5.2.34: a trailing `\hskip` of 390pt sets the display left), 2207.02673, 2110.08070, hep-th0403066
+% oracle:  pdflatex 0 errors; the space has its width in every formula: `$\le700\,$` 27.22pt, without it 25.56pt; `$5\ $`
+%          8.33 and 5.00; `$\quad-1$` 22.78 and 12.78; `$-\,x$` 15.16 and 13.49
+% engines: rust=0 perl=0, both without the space (MAIN1607; MathML.pm:1220-1284 sets one between two items only)
+% expect:  0 errors, 1 warning (the last formula does not parse); an `<mspace>` beside the row, never in it, where a sign
+%          would turn infix; both sides of a lone operator and of a whole script; the sign's own space in `$-\,x$`
+% status:  GREEN (EDGESPACE)
+% preload: ar5iv.sty
+\documentclass{article}
+\begin{document}
+A $\le700\,$nW, $5\ $GeV, else$\ x$ and $x~$y.
+
+B $\ =\ $ and $\,\int f\,$.
+
+C $\,x_i^2\,$ and $\ {}^{A}X$.
+
+D $\quad-1$ and $-\,x$.
+
+E $\mbox{$\,x$}y$.
+\[x,\hskip4em\]
+F $\ \Gamma\vdash;;\vdash\ $.
+\end{document}
