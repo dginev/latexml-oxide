@@ -133,6 +133,27 @@ fn a_row_stays_and_what_does_not_shrink_scrolls_in_its_panel() {
   }
 }
 
+/// A figure states no line where its table has one image a row, or under a class whose page is not known: such a figure
+/// scrolls, not the page, and the note of its last cell stays in sight. On MAIN1622 at 390 px the page ran 106 px over the
+/// window (of 210 figures with a table of images, 154 ran out of their box there).
+#[test]
+fn a_table_of_images_scrolls_in_its_figure() {
+  let doc = r"\documentclass{article}\usepackage{graphicx}\begin{document}Words.
+\begin{figure}\centering\begin{tabular}{c}\includegraphics[height=9cm]{example-image-a}\\
+(a)\hspace{9cm}(b)\footnote{A note.}\end{tabular}\caption{One.}\end{figure}\end{document}";
+  let Some((stdout, windows)) = windows(doc) else {
+    return;
+  };
+  for (window, (_, page_overflow, floats, note, scrollers_on_paper)) in &windows {
+    let context = format!("{window}: {stdout}");
+    assert!(*page_overflow < 1.5, "{context}");
+    assert_eq!(panels_per_row(floats), [vec![1]], "{context}");
+    assert_eq!(floats[0].2, window.ends_with(" 390"), "{context}");
+    assert!(note.is_some_and(|seen| seen > 0.9), "{context}");
+    assert_eq!(*scrollers_on_paper, 0, "{context}");
+  }
+}
+
 /// A missing image keeps its share of the line and a shape of 4 to 3 (FIGURE_MODEL.md rule 26): its place in the row.
 #[test]
 fn a_missing_image_keeps_its_place() {

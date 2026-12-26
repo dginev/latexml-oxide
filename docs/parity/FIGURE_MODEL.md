@@ -317,6 +317,7 @@ A tabular of graphics shrinks because a replaced element with `max-width:100%` a
 (repro `figures_keep_their_rows_and_formulas`). Below that the float scrolls, not the page. The scroller is the
 float, not the `table` (which keeps its display type): the declarations ar5iv already uses on table floats
 (ar5iv.css:2746-2748). The 4rem floor is a theme default, kept apart from the gallery's 6rem.
+A table of images in a float that states no line (its images' widths are no known share) scrolls the same way.
 
 Measured at 375 px: a tabular matrix with labels and header words scrolls 97 / 108 px inside its float (ar5iv /
 LaTeXML; 168 / 179 px in Firefox, whose header words are wider), page overflow 0, fractions exact; 2 x 6 graphics

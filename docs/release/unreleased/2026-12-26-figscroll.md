@@ -1,0 +1,1 @@
+  - **A figure whose images stand in a table scrolls in its own box on a narrow screen**, not the page with it.
