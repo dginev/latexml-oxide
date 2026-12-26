@@ -43,6 +43,8 @@ v0.8.2:
   - ENVMATHSTUB — [binding] our stub of `envmath.sty` has no `{EqSystem*}`: 1303.4635 ends in a Fatal (3 papers ship the
     file). `mathenv.sty`, by the same author, is read raw; try that first; 1
   - QUANTUMTOCLESS — [binding] `quantumarticle.cls`:751 defines `\tocless`, our binding does not (1 Error, 9 papers); 1
+  - EPTCSTWOLINES — [frontmatter] EPTCS names on two lines before one `\institute` (`A, B,\\ C, D \institute{X}`, 2105.06332 = ar5iv
+    350): only the last line's authors get the affiliation. A line ending in a comma goes on (`read_cell`, eptcs_cls.rs); 1
   - VMRESERVE — [engine] mimalloc reserves address space in steps of 1 to 2 GB that depend on the threads' timing: 2.3 to
     6.2 GB for the same 520 MB in use (0907.1044), so a run under `ulimit -v` can end in a false `Fatal:oom`. Set the
     arena reserve when the program starts; `MIMALLOC_ARENA_RESERVE=262144` keeps it at 3.2 to 3.7 GB; 1
