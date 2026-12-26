@@ -70,3 +70,6 @@ LONG_TAIL:
     bodies of amsmath's displays, read with live catcodes.
   - NATHBIND: 2511.15558 ends in its Fatal because our array cells ignore a redefined `\@arrayclassz`.
   - CREFFLOATLABEL: a `\label` under another name behind `\caption`; the next token is then read as the literal `\label`.
+  - FMFIELDEND: built and reviewed twice (local branch `fmfieldend-saved`, reviews `REV_FMFIELDEND*_2026-12-25.md`). Two author
+    macros without arguments (2609.00045, 2609.25743, 1510.03162), names printed from a stored list (2311.11386) and a link
+    after an icon (2604.18394) got worse. Keep `field_cover_of`; store a call's expansion after `inherit_field_prov`.
