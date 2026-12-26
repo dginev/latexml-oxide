@@ -93,6 +93,7 @@ latexml_core/src/util/private_files.rs:1:.and_then(|parent| std::fs::metadata(pa
 latexml_core/src/util/private_files.rs:1:std::fs::metadata(&dir).unwrap().permissions().mode() & 0o777 & 0o022,  # own behalf: the permissions of its own temp and cache directories
 latexml_core/src/util/private_files.rs:1:std::fs::symlink_metadata(dir).map_err(|e| format!("cannot read {}: {e}", dir.display()))?;  # own behalf: the permissions of its own temp and cache directories
 latexml_core/src/util/private_files.rs:1:std::fs::symlink_metadata(path).is_ok_and(|meta| {  # own behalf: the permissions of its own temp and cache directories
+latexml_core/src/util/test_skip.rs:*:*  # tests only: the log of skipped tests is written, never read; no conversion calls it
 latexml_core/src/watchdog.rs:1:let _ = if path.is_dir() {  # own behalf: process memory (/proc, cgroup) and removing its own temp directories
 latexml_core/src/watchdog.rs:1:let meminfo = std::fs::read_to_string("/proc/meminfo").ok()?;  # own behalf: process memory (/proc, cgroup) and removing its own temp directories
 latexml_core/src/watchdog.rs:1:let v1 = || std::fs::read_to_string("/sys/fs/cgroup/memory/memory.limit_in_bytes").ok();  # own behalf: process memory (/proc, cgroup) and removing its own temp directories

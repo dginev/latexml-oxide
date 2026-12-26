@@ -111,6 +111,7 @@ mod tests {
     // (what the first parse of a process loads is not the formula's)
     finished_under(&[sum(2)], || {});
     if watchdog::process_rss_kb().is_none() {
+      latexml_core::util::test_skip::skip_this("this platform states no resident set size");
       return;
     }
     let xml = finished_under(&[sum(300), sum(2), sum(2)], || {
@@ -143,6 +144,7 @@ mod tests {
     let _engine = crate::util::preset::new_test_engine();
     initialize_report();
     if watchdog::process_rss_kb().is_none() {
+      latexml_core::util::test_skip::skip_this("this platform states no resident set size");
       return;
     }
     stomach::take_streaming_restart_signal();

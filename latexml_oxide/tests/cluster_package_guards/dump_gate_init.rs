@@ -161,7 +161,9 @@ fn latex_ltx_init_reads_a_glyphtounicode_that_inputs_another() {
     kpsewhich("glyphtounicode.tex"),
     kpsewhich("glyphtounicode-cmex.tex"),
   ) else {
-    eprintln!("SKIP: this TeX tree has no glyphtounicode.tex or glyphtounicode-cmex.tex");
+    latexml::util::test::skip_this(
+      "this TeX tree has no glyphtounicode.tex or glyphtounicode-cmex.tex",
+    );
     return;
   };
   let shadow = tempfile::tempdir().expect("create tempdir");
@@ -202,7 +204,7 @@ fn latex_ltx_init_stops_at_the_error_cap_and_writes_no_format() {
     .and_then(|path| std::fs::read_to_string(path).ok())
     .is_some_and(|ltx| ltx.contains("glyphtounicode"));
   if !reads_glyphs {
-    eprintln!("SKIP: this tree's latex.ltx reads no glyphtounicode.tex");
+    latexml::util::test::skip_this("this tree's latex.ltx reads no glyphtounicode.tex");
     return;
   }
   let shadow = tempfile::tempdir().expect("create tempdir");
@@ -647,6 +649,7 @@ fn convert_cli_beside(
 /// (62s11). Witnesses 2607.28725 (mnras + xparse), 2609.40175.
 #[test]
 fn a_dump_built_from_another_tree_is_not_used() {
+  let building = std::time::Instant::now();
   let (log, latex_dump) = run_init("latex.ltx");
   assert_eq!(init_error_count(&log), 0, "{log}");
   assert!(
@@ -657,6 +660,7 @@ fn a_dump_built_from_another_tree_is_not_used() {
   );
   let (log, plain_dump) = run_init("plain.tex");
   assert_eq!(init_error_count(&log), 0, "{log}");
+  let build_time = building.elapsed().as_secs();
   let year = latexml_engine::dump_paths::detect_ambient_texlive_year().unwrap_or(2000);
   let older = older_tree_dump(&latex_dump);
   let date_line = |dump: &str| {
@@ -695,16 +699,16 @@ fn a_dump_built_from_another_tree_is_not_used() {
     ("LATEXML_NO_EMBEDDED_DUMP", String::from("1")),
     ("LATEXML_FORMAT_CACHE", cache.path().display().to_string()),
   ];
-  // The builds run off the conversion's `--timeout` (`watchdog::off_the_clock`), here 10 s, which they outlast (about
-  // 25 s in the test profile on 16 cores; 30 s did not, so the guard must stay below the fastest build). Red
-  // (0.8.0-rc4, Windows): the watchdog killed a build that did (exit 124) and counted it towards marking it failed.
-  const TIMEOUT: u32 = 10;
+  // The builds run off the conversion's `--timeout` (`watchdog::off_the_clock`), which they outlast: it is a third of
+  // what the two builds above took on this machine. Red (0.8.0-rc4, Windows): the watchdog killed a build that did
+  // (exit 124) and counted it towards marking it failed.
+  let timeout = u32::try_from(build_time / 3).unwrap_or(u32::MAX).max(2);
   let started = std::time::Instant::now();
-  let (ok, stderr, xml) = convert_cli_beside(tex, &own_copy, TIMEOUT, &forced);
+  let (ok, stderr, xml) = convert_cli_beside(tex, &own_copy, timeout, &forced);
   assert!(ok, "the conversion exited non-zero:\n{stderr}");
   assert!(
-    started.elapsed().as_secs() >= u64::from(TIMEOUT),
-    "the builds no longer outlast the timeout: lower it"
+    started.elapsed().as_secs() >= u64::from(timeout),
+    "the builds did not outlast the timeout of {timeout} s (built in {build_time} s before)"
   );
   assert!(
     !stderr.contains("Mismatched LaTeX support files"),
@@ -982,8 +986,8 @@ fn a_dump_built_from_another_tree_is_not_used() {
 fn embedded_year_or_skip() -> Option<u32> {
   let year = latexml_engine::embedded_dumps::embedded_year(None);
   if year.is_none() {
-    eprintln!(
-      "SKIP: this build embeds no format dumps (run tools/make_formats.sh before building)"
+    latexml::util::test::skip_this(
+      "this build embeds no format dumps (run tools/make_formats.sh before building)",
     );
   }
   year
@@ -1015,7 +1019,7 @@ fn the_embedded_formats_are_not_offered_to_a_tree_that_has_its_own() {
     return;
   }
   if runtime_source_stamps("plain").is_none() || runtime_source_stamps("latex").is_none() {
-    eprintln!("SKIP: no TeX tree with plain.tex and latex.ltx here");
+    latexml::util::test::skip_this("no TeX tree with plain.tex and latex.ltx here");
     return;
   }
   for prefer in [

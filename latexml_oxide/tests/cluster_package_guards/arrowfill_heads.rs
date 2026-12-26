@@ -97,7 +97,7 @@ const ROWS: &[Row] = &[
 fn arrowfill_keeps_its_heads() {
   for (name, tex, packages, texts, tokens) in ROWS {
     if let Some(missing) = packages.iter().find(|p| !kpse_has(p)) {
-      eprintln!("SKIP {name}: {missing} is not in this TeX Live");
+      latexml::util::test::skip_this(&format!("{name}: {missing} is not in this TeX Live"));
       continue;
     }
     let (log, xml) = convert_with(tex, Some("ar5iv.sty"));

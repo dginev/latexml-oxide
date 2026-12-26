@@ -146,9 +146,9 @@ test-utils = ["dep:glob", "dep:roxmltree", "dep:similar"]
 extended-install = ["test-utils", "cortex"]
 # Source-map precision build (docs/performance/SOURCE_PROVENANCE.md §3.1.1): widen `Token`
 # with a per-token origin handle (8→12) so each token carries its exact source
-# start through expansion to digestion. OFF by default. Propagates to every
-# token-constructing crate so the cfg resolves consistently inside their
-# (cross-crate) token-macro expansions. The knob downstream consumers flip.
+# start through expansion to digestion. OFF by default. The field is latexml_core's alone
+# (`Token::from_sym` fills it); each crate passes the feature on, so that any of them can
+# turn it on. The knob downstream consumers flip.
 token-locators = [
   "latexml_core/token-locators",
   "latexml_engine/token-locators",

@@ -6124,7 +6124,7 @@ fn invoke_token_simple(meaning: Token) -> Result<Option<Digested>> {
     crate::token::get_token_origin(meaning.loc)
       .filter(|o| !o.inherited)
       .map(|o| {
-        crate::common::arena::with(o.source, |s| {
+        arena::with(o.source, |s| {
           crate::common::locator::Locator::new(s, o.line, o.col, o.line, o.col)
         })
       });
@@ -6447,6 +6447,7 @@ mod memory_cap_tests {
   fn a_reading_digests_under_math_parsings_limit() {
     let _ballast = std::hint::black_box(vec![1u8; 400 << 20]);
     let Some(rss_kb) = crate::watchdog::process_rss_kb() else {
+      crate::util::test_skip::skip_this("this platform states no resident set size");
       return;
     };
     initialize_report();

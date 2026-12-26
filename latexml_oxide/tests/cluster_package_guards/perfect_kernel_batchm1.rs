@@ -476,6 +476,7 @@ fn the_ijsra_abstract_is_semantic() {
     .expect("run kpsewhich");
   let dist = String::from_utf8_lossy(&dist.stdout).trim().to_string();
   let Ok(manual) = std::fs::read_to_string(format!("{dist}/doc/latex/ijsra/ijsra.tex")) else {
+    latexml::util::test::skip_this("no ijsra.tex manual (its half of the test)");
     return;
   };
   let (log, xml) = cli_conversion(&manual, false);

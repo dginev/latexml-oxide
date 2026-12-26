@@ -16,7 +16,7 @@ use crate::{
   document::Document,
   gullet, pin,
   state::{lookup_font, with_value},
-  token::{Catcode, Token},
+  token::Catcode,
   tokens::Tokens,
 };
 

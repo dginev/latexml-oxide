@@ -42,9 +42,7 @@ fn href_tilde_in_a_footnote_under_babel() {
 #[test]
 fn babel_shorthand_in_a_footnote_url() {
   if !kpse_has("slovak.ldf") {
-    eprintln!(
-      "SKIP babel_shorthand_in_a_footnote_url: slovak.ldf (babel-slovak) is not in this TeX Live"
-    );
+    latexml::util::test::skip_this("slovak.ldf (babel-slovak) is not in this TeX Live");
     return;
   }
   let (log, xml) = convert_with(

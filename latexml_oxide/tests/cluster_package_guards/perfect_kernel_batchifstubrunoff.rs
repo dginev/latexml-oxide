@@ -56,9 +56,7 @@ fn an_undefined_if_its_sub_file_leaves_open_is_an_undefined_control_sequence() {
 #[test]
 fn tudscrbook_geometry_names_closed_in_their_edef_text_leave_no_strays() {
   if !kpse_has("tudscrbook.cls") {
-    eprintln!(
-      "SKIP tudscrbook_geometry_names_closed_in_their_edef_text_leave_no_strays: tudscrbook.cls is not in this TeX Live"
-    );
+    latexml::util::test::skip_this("tudscrbook.cls is not in this TeX Live");
     return;
   }
   let (log, xml) = convert_with(

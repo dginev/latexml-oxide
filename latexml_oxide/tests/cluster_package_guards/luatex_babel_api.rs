@@ -10,8 +10,6 @@
 //! `attempt to index a nil value (field 'locale_props')` (abntexto,
 //! abntexto-uece, derivative, newpax). Self-skips without texlua.
 
-use std::process::Command;
-
 const TEX: &str = "\\documentclass{article}\n\
     \\usepackage[english]{babel}\n\
     \\makeatletter\n\
@@ -21,12 +19,8 @@ const TEX: &str = "\\documentclass{article}\n\
 
 #[test]
 fn babel_lua_api_layer_initializes() {
-  if !Command::new("texlua")
-    .arg("--version")
-    .output()
-    .is_ok_and(|o| o.status.success())
-  {
-    return; // no texlua on this host
+  if !latexml::util::test::texlua_present() {
+    return;
   }
   let (stderr, xml) = super::convert_with(TEX, Some("[luatex]latexml.sty"));
   assert!(

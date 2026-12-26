@@ -4994,7 +4994,7 @@ pub(in crate::base_utilities) fn insert_frontmatter_entry(
   // Recover the deferred content's span and stamp the element with it.
   #[cfg(feature = "token-locators")]
   if let Some(TagContent::Box(stuff)) = content.iter().find(|c| matches!(c, TagContent::Box(_))) {
-    document.set_current_box_locator(latexml_core::definition::constructor::child_span(stuff));
+    document.set_current_box_locator(definition::constructor::child_span(stuff));
   }
   // Perl: font => $stuff[0]->getFont, _force_font => 'true' when the tag
   // can have a font attribute and there is content.

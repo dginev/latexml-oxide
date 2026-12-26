@@ -1145,10 +1145,10 @@ mod whatsinout {
         std::env::var("LATEXML_EPUBCHECK_TESTS").is_err(),
         "LATEXML_EPUBCHECK_TESTS is set but epubcheck is not on PATH"
       );
-      eprintln!(
-        "SKIP epubcheck on {}: not on PATH (`apt install epubcheck`; LATEXML_EPUBCHECK_TESTS requires it)",
+      latexml::util::test::skip_this(&format!(
+        "epubcheck on {}: not on PATH (`apt install epubcheck`; LATEXML_EPUBCHECK_TESTS requires it)",
         epub.display()
-      );
+      ));
       return;
     }
     let json = epub.with_extension("epubcheck.json");
@@ -3325,11 +3325,11 @@ mod browser_harness {
          are not all available; run `npm ci` in {}",
         browser_dir().display()
       );
-      eprintln!(
-        "SKIP browser render ({issue}): node/playwright-core/chrome unavailable — \
+      latexml::util::test::skip_this(&format!(
+        "browser render ({issue}): node/playwright-core/chrome unavailable — \
          `npm ci` in {} and set LATEXML_BROWSER_TESTS to require it",
         browser_dir().display()
-      );
+      ));
       return None;
     }
     let workdir = tempfile::tempdir().expect("tempdir");
@@ -6169,9 +6169,7 @@ mod log_note_nesting {
   #[test]
   fn binding_load_note_encloses_what_it_loads() {
     if !latexml::util::test::kpse_has("bigintcalc.sty") {
-      eprintln!(
-        "SKIP binding_load_note_encloses_what_it_loads: bigintcalc.sty is not in this TeX Live"
-      );
+      latexml::util::test::skip_this("bigintcalc.sty is not in this TeX Live");
       return;
     }
     let bin = env!("CARGO_BIN_EXE_latexml_oxide");
@@ -6278,9 +6276,7 @@ mod log_note_nesting {
   fn definitions_note_says_at_other_only_where_it_is() {
     let xy = latexml::util::test::kpse_has("xy.tex");
     if !xy {
-      eprintln!(
-        "SKIP the xy row of definitions_note_says_at_other_only_where_it_is: xy.tex is not in this TeX Live"
-      );
+      latexml::util::test::skip_this("the xy row: xy.tex is not in this TeX Live");
     }
     let tex = format!(
       "\\documentclass{{article}}\n\\usepackage{{atnotea}}\n\\usepackage{{atnoteb}}\n{}\\begin{{document}}\n\
@@ -6408,7 +6404,7 @@ mod shared_figure_parallel_render {
         std::env::var_os("LATEXML_SVG_TESTS").is_none(),
         "LATEXML_SVG_TESTS is set but neither mutool nor pdftocairo is on PATH ({test})"
       );
-      eprintln!("SKIP {test}: neither mutool nor pdftocairo on PATH");
+      latexml::util::test::skip_this("neither mutool nor pdftocairo on PATH");
     }
     found
   }

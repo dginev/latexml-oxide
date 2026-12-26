@@ -173,13 +173,13 @@ pub(super) mod tests {
   };
 
   /// Whether Ghostscript runs; else a visible `SKIP`.
-  pub(in crate::graphics) fn ghostscript_or_skip(test: &str) -> bool {
+  pub(in crate::graphics) fn ghostscript_or_skip() -> bool {
     let runs = std::process::Command::new(gs_program())
       .arg("--version")
       .output()
       .is_ok_and(|out| out.status.success());
     if !runs {
-      eprintln!("SKIP {test}: no Ghostscript (`{}`)", gs_program());
+      latexml_core::util::test_skip::skip_this(&format!("no Ghostscript (`{}`)", gs_program()));
     }
     runs
   }
@@ -285,7 +285,7 @@ pub(super) mod tests {
   /// print it: whatever the file does to the page, however it ends, and whatever box its other comments name.
   #[test]
   fn a_postscript_figure_is_drawn_as_dvips_draws_it() {
-    if !ghostscript_or_skip("a_postscript_figure_is_drawn_as_dvips_draws_it") {
+    if !ghostscript_or_skip() {
       return;
     }
     const EPSF: &str = "%!PS-Adobe-3.0 EPSF-3.0\n%%BoundingBox: 50 150 150 200\n%%EndComments\n";
@@ -340,7 +340,7 @@ pub(super) mod tests {
   /// corner of it).
   #[test]
   fn an_orientation_comment_turns_nothing() {
-    if !ghostscript_or_skip("an_orientation_comment_turns_nothing") {
+    if !ghostscript_or_skip() {
       return;
     }
     let tmp = TempDir::new("post_landscape");
@@ -366,7 +366,7 @@ pub(super) mod tests {
   /// page: a window shows what the file draws there, also past its box, as latex and dvips print it.
   #[test]
   fn a_window_of_a_postscript_figure_shows_what_lies_in_it() {
-    if !ghostscript_or_skip("a_window_of_a_postscript_figure_shows_what_lies_in_it") {
+    if !ghostscript_or_skip() {
       return;
     }
     let tmp = TempDir::new("post_window");
@@ -438,7 +438,7 @@ pub(super) mod tests {
   /// density, its picture. (`red_tests/PLATFORM`: a host with neither showed no PDF figure.)
   #[test]
   fn a_pdf_page_is_drawn_by_ghostscript_alone() {
-    if !ghostscript_or_skip("a_pdf_page_is_drawn_by_ghostscript_alone") {
+    if !ghostscript_or_skip() {
       return;
     }
     let tmp = TempDir::new("pdf_by_gs");

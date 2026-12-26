@@ -22,9 +22,7 @@ const REPRO: &str = include_str!(
 fn meaning_of_a_robust_kernel_binding_is_the_wrapper_text() {
   let (log, xml) = super::convert(REPRO, true);
   if xml.contains("F: plain") {
-    eprintln!(
-      "SKIP meaning_of_a_robust_kernel_binding_is_the_wrapper_text: the format defines no `\\hat ` (not robust)"
-    );
+    latexml::util::test::skip_this("the format defines no `\\hat ` (not robust)");
     return;
   }
   assert_eq!((error_count(&log), warning_count(&log)), (0, 0), "{log}");
@@ -71,9 +69,7 @@ const HOOKS: &str = include_str!(
 fn etoolbox_hooks_a_robust_kernel_binding_as_tex() {
   let (log, xml) = super::convert(HOOKS, true);
   if xml.contains("F: plain") {
-    eprintln!(
-      "SKIP etoolbox_hooks_a_robust_kernel_binding_as_tex: the format defines no `\\sqrt ` (not robust)"
-    );
+    latexml::util::test::skip_this("the format defines no `\\sqrt ` (not robust)");
     return;
   }
   assert_eq!((error_count(&log), warning_count(&log)), (0, 0), "{log}");
@@ -127,9 +123,7 @@ const PATCHES: &str = include_str!(
 fn etoolbox_patches_a_hooked_robust_binding_as_tex() {
   let (log, xml) = super::convert(PATCHES, true);
   if xml.contains("F: plain") {
-    eprintln!(
-      "SKIP etoolbox_patches_a_hooked_robust_binding_as_tex: the format defines no `\\emph ` (not robust)"
-    );
+    latexml::util::test::skip_this("the format defines no `\\emph ` (not robust)");
     return;
   }
   assert_eq!((error_count(&log), warning_count(&log)), (0, 2), "{log}");

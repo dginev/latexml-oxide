@@ -1,10 +1,6 @@
 use std::fmt::Display;
 
-use crate::{
-  common::glue::Glue,
-  definition::register::RegisterType,
-  token::{Catcode, Token},
-};
+use crate::{common::glue::Glue, definition::register::RegisterType, token::Token};
 
 pub const UNITY: i64 = 65536;
 pub const UNITY_F64: f64 = 65536.0;

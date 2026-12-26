@@ -39,7 +39,7 @@ Two traps when reading a test run:
   streaming sweeps require every swept fixture to convert error-free. Judge a run by its `test result:` lines and exit
   code, **never** by grepping printed output for `Error:` — that heuristic belongs to
   *conversion* logs (below).
-- The `latexml_post` vector-SVG tests print a `SKIP …` line (seen only with nextest's
+- The `latexml_post` vector-SVG tests print a `Skip: …` line (seen only with nextest's
   `--success-output` or `--nocapture`) and pass where `mutool`/`pdftocairo` is absent, so a
   green local run does not by itself prove they ran. Linux CI installs both tools and sets
   `LATEXML_SVG_TESTS=1`, under which a missing tool fails them.

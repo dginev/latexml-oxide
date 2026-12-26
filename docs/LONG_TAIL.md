@@ -1976,7 +1976,6 @@ Findings under the admission bar, one line each, folded from the pull requests' 
 - FA5DELIMCALLERS: other `read_delimited_balanced` callers (base_parameter_types.rs:738, :767; nicematrix_sty.rs:1114) read past `\par` and `}` to the next `]`; only ltcmd's `o` stops.
 - FA4WIDTH: FA4's `\faicon`/`\faIconFromMacro` boxes are as wide as their name text (`\faStar` 26.42pt, pdflatex 9.28pt); the TFM slot width is the fix.
 - FA5FIXED: `\usepackage[fixed]{fontawesome5}` is ignored: `\faStar` keeps its glyph width (11.25pt) where pdflatex boxes it in `\makebox[1.5em][c]` (15pt), generic-helper.sty:49.
-- FA5SKIPLOG: the contrib test `icon_table_is_the_mapping` skips with `eprintln!` only (as pathname.rs:1612), never reaching `test-skips.log`; move the skip-log writer into latexml_core.
 - FA5DEFVER: the icon table and slots assume fontawesome5 5.15.4; on an older TL's mapping.def the test fails instead of skipping; gate on its `\ProvidesExplPackage` version.
 - FA5MATH: `$x\faStar$` keeps the icon (11.25pt) where pdflatex sets the slot's mathcode char (`+`, 7.78pt): an undocumented beyond-TeX choice, needs an OD line or a ruling (FAICONMATH).
 - FONTSIZEHUGE: `\Huge` is 29.86pt (Perl's size table) where article.cls gives 24.88pt (`\Huge M` 27.32pt vs 21.15pt), so text and icons under `\Huge` are about 1.2x wide.
@@ -2017,7 +2016,6 @@ Findings under the admission bar, one line each, folded from the pull requests' 
 - BOXEDNEST (Perl-origin, KPE candidate): `$\boxed{\boxed{x}}$` keeps one frame; Perl's one `enclose` the same.
 - FARHAIFORGE: a runtime `.rhai` binding can write `ltx_binding_resource` and keep a remote style sheet under `--nodefaultresources`; cortex_worker forbids runtime bindings (SAFETY.md).
 - FAHEADINGROLE (P2): an icon alone in `\title`/`\paragraph` collapses into the heading, so `h1`/`h3` gets `role="img"` and `aria-label`, hiding the heading from screen readers.
-- FAPORT-SKIPLOG: the contrib test `regular_table_is_the_tfms` skips by `eprintln!` without the fa5 TFMs, so CI's skip summary never lists it (`check_requirements` is in latexml_oxide only).
 - ITEMLABELSUBSCRIPT: `\item[a_b]` holds no command, keeps `\lx@make@tags` (`label_can_act`) and errs twice (pdflatex 4 `!`).
 - ITEMLABELSTRINGFORM: a `\string` formatter's typerefnum keeps `<ERROR>` (now a counted Warning); a fix changes its fonts. Repro `index-bib/item_tag_makelabel_typerefnum` (RED).
 - ITEMLABELFALLBACKSTEP: with no assignment journal (a kept title run) the copy still steps the counter: foo=2, pdflatex 1.

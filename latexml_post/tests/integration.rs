@@ -166,7 +166,7 @@ fn svg_converter_or_skip(test: &str) -> bool {
       std::env::var_os("LATEXML_SVG_TESTS").is_none(),
       "LATEXML_SVG_TESTS is set but neither mutool nor pdftocairo is on PATH ({test})"
     );
-    eprintln!("SKIP {test}: neither mutool nor pdftocairo on PATH");
+    latexml_core::util::test_skip::skip_this("neither mutool nor pdftocairo on PATH");
   }
   found
 }
@@ -345,7 +345,7 @@ fn test_xslt_cache_reuse_produces_identical_output() {
     .find(|p| std::path::Path::new(p).exists())
     .copied();
   let Some(stylesheet) = stylesheet else {
-    eprintln!("XSLT stylesheet not found in test cwd; skipping cache test");
+    latexml_core::util::test_skip::skip_this("no XSLT stylesheet beside the test's directory");
     return;
   };
 

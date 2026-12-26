@@ -99,7 +99,7 @@ pub(super) fn page_of(name: &str) -> Page { convert(work(name), "out/index.html"
 fn has_ghostscript() -> bool {
   let found = Command::new("gs").arg("--version").output().is_ok();
   if !found {
-    eprintln!("SKIP: no Ghostscript");
+    latexml::util::test::skip_this("no Ghostscript");
   }
   found
 }

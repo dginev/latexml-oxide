@@ -251,6 +251,13 @@ jobs:
           LINT_STRICT: "1"
         run: tools/lint.sh
 
+      # ar5iv-editor builds with `token-locators`, which no other job turns on: its conditional code broke unseen.
+      - name: clippy with token-locators
+        run: |
+          locked=()
+          if [ "${CARGO_LOCKED:-0}" = "1" ]; then locked=(--locked); fi
+          cargo clippy --profile ci --workspace --all-targets --features latexml/token-locators "${locked[@]}" -- -D warnings
+
       - name: cargo-deny (advisories + licenses + bans + sources)
         # The action's default arguments inject `--all-features`, so this audits
         # feature-gated trees too (e.g. the off-by-default `cortex` worker deps).

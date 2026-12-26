@@ -1708,10 +1708,14 @@ mod tests {
   }
 
   fn texlua_present() -> bool {
-    latexml_core::util::pathname::tex_tool_command("texlua")
+    let runs = latexml_core::util::pathname::tex_tool_command("texlua")
       .arg("--version")
       .output()
-      .is_ok_and(|o| o.status.success())
+      .is_ok_and(|o| o.status.success());
+    if !runs {
+      latexml_core::util::test_skip::skip_this("no texlua that runs");
+    }
+    runs
   }
 
   /// Chunk execution, persistent globals across calls, print vs sprint

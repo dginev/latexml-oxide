@@ -14,7 +14,7 @@ pub(super) fn draws_a_pdf_as_svg() -> bool {
       std::env::var_os("LATEXML_SVG_TESTS").is_none(),
       "LATEXML_SVG_TESTS is set but neither mutool nor pdftocairo is on PATH"
     );
-    eprintln!("SKIP: neither mutool nor pdftocairo on PATH");
+    latexml::util::test::skip_this("neither mutool nor pdftocairo on PATH");
   }
   any
 }

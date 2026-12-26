@@ -78,7 +78,7 @@ const ROWS: &[Row] = &[
 #[test]
 fn mhchem_formula_units_are_chemistry() {
   if !kpse_has("mhchem.sty") {
-    eprintln!("SKIP: mhchem.sty is not in this TeX Live");
+    latexml::util::test::skip_this("mhchem.sty is not in this TeX Live");
     return;
   }
   for (name, tex, maths) in ROWS {

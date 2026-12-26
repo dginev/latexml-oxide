@@ -14,7 +14,7 @@ use super::{
 #[test]
 fn mhchem_macro_math_shift_is_mhchems_own_output() {
   if !kpse_has("mhchem.sty") {
-    eprintln!("SKIP: mhchem.sty is not in this TeX Live");
+    latexml::util::test::skip_this("mhchem.sty is not in this TeX Live");
     return;
   }
   let (log, _, (html, post_log)) = convert_bytes_files_then(

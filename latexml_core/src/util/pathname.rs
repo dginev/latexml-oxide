@@ -1698,7 +1698,7 @@ mod tests {
   #[test]
   fn every_kpathsea_format_variable_is_a_search_path() {
     let Ok(out) = tex_tool_command("kpsewhich").arg("--help-formats").output() else {
-      eprintln!("SKIP every_kpathsea_format_variable_is_a_search_path: no kpsewhich");
+      crate::util::test_skip::skip_this("no kpsewhich");
       return;
     };
     let text = String::from_utf8_lossy(&out.stdout);
@@ -1961,6 +1961,7 @@ mod tests {
   #[cfg(feature = "kpathsea")]
   mod backend_selection {
     use super::*;
+    use crate::util::test_skip::skip_this;
 
     /// A real subprocess handle, or `None` where the host has no `kpsewhich`.
     fn subprocess() -> Option<Kpaths> { Kpaths::new_subprocess().ok() }
@@ -1988,7 +1989,7 @@ mod tests {
     #[test]
     fn failed_in_process_construction_falls_back_to_subprocess() {
       if subprocess().is_none() {
-        return; // no host kpsewhich — nothing to fall back to
+        return skip_this("no kpsewhich to fall back to");
       }
       let (kpse, backend, _) = choose_kpaths(
         None,
@@ -2004,7 +2005,7 @@ mod tests {
     #[test]
     fn miktex_banner_selects_subprocess_without_constructing_in_process() {
       if subprocess().is_none() {
-        return;
+        return skip_this("no kpsewhich to fall back to");
       }
       let (kpse, backend, _) = choose_kpaths(
         Some("MiKTeX 24.1"),
@@ -2021,9 +2022,11 @@ mod tests {
     /// the subprocess one.
     #[test]
     fn sentinel_miss_falls_back_to_subprocess() {
-      let Some(primary) = subprocess() else { return };
+      let Some(primary) = subprocess() else {
+        return skip_this("no kpsewhich to fall back to");
+      };
       if primary.is_in_process() {
-        return; // this branch only fires for an in-process primary
+        return skip_this("no subprocess backend here");
       }
       let (kpse, backend, _) = choose_kpaths(
         None,
@@ -2042,9 +2045,11 @@ mod tests {
     /// PATH). See the 2026-08-31 "2025-dump with TL2023 expl3" incident.
     #[test]
     fn ambient_tree_mismatch_falls_back_to_subprocess() {
-      let Some(primary) = subprocess() else { return };
+      let Some(primary) = subprocess() else {
+        return skip_this("no kpsewhich to fall back to");
+      };
       if primary.is_in_process() {
-        return; // this branch only fires for an in-process primary
+        return skip_this("no subprocess backend here");
       }
       let (kpse, backend, why) = choose_kpaths(
         None,
@@ -2078,7 +2083,7 @@ mod tests {
   fn selected_backend_resolves_host_files() {
     let cmr = kpsewhich(&["cmr10.tfm"]);
     if cmr.is_none() && kpsewhich(&["article.cls"]).is_none() {
-      return; // no TeX toolchain in this environment — nothing to assert
+      return crate::util::test_skip::skip_this("no TeX tree");
     }
     let in_process = KPSE
       .lock()

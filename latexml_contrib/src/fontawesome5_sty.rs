@@ -2013,7 +2013,7 @@ mod tests {
   fn regular_table_is_the_tfms() {
     use latexml_core::common::font::tfm;
     if tfm::tfm_for("fa5free0regular").is_none() {
-      eprintln!("SKIP regular_table_is_the_tfms: fa5free0regular.tfm is not in this TeX tree");
+      latexml_core::util::test_skip::skip_this("fa5free0regular.tfm is not in this TeX tree");
       return;
     }
     let mut expected: Vec<&str> = super::FA5_ICONS
@@ -2046,7 +2046,7 @@ mod tests {
   #[test]
   fn icon_table_is_the_mapping() {
     let Some(path) = latexml_core::util::pathname::kpsewhich(&["fontawesome5-mapping.def"]) else {
-      eprintln!("Skip: fontawesome5-mapping.def is not in this TeX tree");
+      latexml_core::util::test_skip::skip_this("no fontawesome5-mapping.def in this TeX tree");
       return;
     };
     let def = std::fs::read_to_string(path).expect("fontawesome5-mapping.def is readable");

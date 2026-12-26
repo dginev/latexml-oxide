@@ -693,9 +693,7 @@ mod tests {
     let (same, other) = (same.install(&a), other.install(&a));
     fs::set_permissions(dir.path(), fs::Permissions::from_mode(0o755)).unwrap();
     if !refused {
-      eprintln!(
-        "SKIP a_refused_install_stands_only_on_identical_bytes: renames are not refused (root)"
-      );
+      latexml_core::util::test_skip::skip_this("renames are not refused (root)");
       return;
     }
     assert!(same.is_ok(), "{same:?}");

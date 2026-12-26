@@ -96,7 +96,7 @@ fn batchharden397_expansion_recursion_through_an_argument_expansion_is_a_fatal()
 #[test]
 fn batchharden397_bigfoot_footnote_verb() {
   if !latexml::util::test::kpse_has("bigfoot.sty") {
-    eprintln!("SKIP: bigfoot.sty is not in this TeX Live");
+    latexml::util::test::skip_this("bigfoot.sty is not in this TeX Live");
     return;
   }
   let (log, xml) = super::perfect_kernel_batch46::convert(

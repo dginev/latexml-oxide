@@ -62,7 +62,7 @@ fn lstinline_runs_the_init_deinit_bracket() {
       .iter()
       .find(|p| tex.contains("realboxes") && !kpse_has(p))
     {
-      eprintln!("SKIP {name}: {missing} is not in this TeX Live");
+      latexml::util::test::skip_this(&format!("{name}: {missing} is not in this TeX Live"));
       continue;
     }
     let (stderr, xml) = convert_with(tex, Some("[rawstyles,rawclasses]latexml.sty"));
@@ -92,7 +92,7 @@ fn lstinline_runs_the_init_deinit_bracket() {
 #[test]
 fn realboxes_colorbox_and_fcolorbox_call_the_color_internals() {
   if let Some(missing) = RAW[..2].iter().find(|p| !kpse_has(p)) {
-    eprintln!("SKIP: {missing} is not in this TeX Live");
+    latexml::util::test::skip_this(&format!("{missing} is not in this TeX Live"));
     return;
   }
   let (stderr, xml) = convert_with(

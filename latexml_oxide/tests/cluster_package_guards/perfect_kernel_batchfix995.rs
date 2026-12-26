@@ -273,7 +273,7 @@ fn batchfix995_split_pages_share_the_generated_names() {
 #[test]
 fn batchfix995_split_pages_keep_converted_stems_apart() {
   if !ghostscript_present() {
-    eprintln!("SKIP batchfix995_split_pages_keep_converted_stems_apart: no Ghostscript");
+    latexml::util::test::skip_this("no Ghostscript");
     return;
   }
   let root = tempfile::tempdir().unwrap();
@@ -657,7 +657,7 @@ fn batchfix995_split_pages_reuse_a_converted_image() {
     .output()
     .is_ok_and(|o| o.status.success())
   {
-    eprintln!("SKIP batchfix995_split_pages_reuse_a_converted_image: no ImageMagick");
+    latexml::util::test::skip_this("no ImageMagick");
     return;
   }
   let root = tempfile::tempdir().unwrap();
@@ -859,9 +859,7 @@ fn imagemagick_present() -> bool {
 fn batchfix995_an_edited_image_keeps_its_name() {
   let (gs, im) = (ghostscript_present(), imagemagick_present());
   if !gs || !im {
-    eprintln!(
-      "SKIP part of batchfix995_an_edited_image_keeps_its_name: Ghostscript {gs}, ImageMagick {im}"
-    );
+    latexml::util::test::skip_this(&format!("in part: Ghostscript {gs}, ImageMagick {im}"));
   }
   let root = tempfile::tempdir().unwrap();
   let src = root.path().join("src");
@@ -1069,7 +1067,7 @@ fn batchfix995_a_read_only_cache_overwrites_no_image() {
   unusable_cache(|cache| {
     std::fs::set_permissions(cache, std::fs::Permissions::from_mode(0o444)).unwrap();
     if std::fs::OpenOptions::new().write(true).open(cache).is_ok() {
-      eprintln!("SKIP: a read-only file is writable here (root)");
+      latexml::util::test::skip_this("a read-only file is writable here (root)");
       return None;
     }
     Some(Box::new(|| {}))
@@ -1459,9 +1457,7 @@ fn batchfix995_a_rerun_beside_an_unusable_cache_is_idempotent() {
   let main = if eps {
     SPLIT.to_string()
   } else {
-    eprintln!(
-      "SKIP (the EPS part) batchfix995_a_rerun_beside_an_unusable_cache_is_idempotent: no Ghostscript"
-    );
+    latexml::util::test::skip_this("the EPS part: no Ghostscript");
     SPLIT
       .lines()
       .filter(|line| !line.contains("plot"))

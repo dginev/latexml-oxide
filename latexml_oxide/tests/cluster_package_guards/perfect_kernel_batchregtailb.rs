@@ -56,7 +56,7 @@ fn breqn_resets_script_catcodes_at_load() {
     .into_iter()
     .find(|f| !kpse_has(f))
   {
-    eprintln!("SKIP breqn_resets_script_catcodes_at_load: {missing} is not in this TeX Live");
+    latexml::util::test::skip_this(&format!("{missing} is not in this TeX Live"));
     return;
   }
   let (log, xml) = convert_with(

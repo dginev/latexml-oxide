@@ -9,8 +9,6 @@
 //! (field 'locale_props')` — chunks die mid-sequence, later chunks see
 //! missing state). Self-skips without a host texlua.
 
-use std::process::Command;
-
 const TEX: &str = "\\documentclass{article}\n\
     \\makeatletter\n\
     \\begin{document}\n\
@@ -22,12 +20,8 @@ const TEX: &str = "\\documentclass{article}\n\
 
 #[test]
 fn directlua_reads_and_writes_live_registers() {
-  if !Command::new("texlua")
-    .arg("--version")
-    .output()
-    .is_ok_and(|o| o.status.success())
-  {
-    return; // no texlua on this host
+  if !latexml::util::test::texlua_present() {
+    return;
   }
   let (stderr, xml) = super::convert(TEX, false);
   assert!(

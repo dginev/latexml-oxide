@@ -137,7 +137,7 @@ fn a_class_the_paper_ships_its_own_copy_of_states_no_page() {
     "{xml}"
   );
   let Some(tree) = kpsewhich("IEEEtran.cls") else {
-    eprintln!("SKIP: no IEEEtran.cls in the tree");
+    latexml::util::test::skip_this("no IEEEtran.cls in the tree");
     return;
   };
   let copy = std::fs::read_to_string(tree).expect("the tree's IEEEtran.cls");

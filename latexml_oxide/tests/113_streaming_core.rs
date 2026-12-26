@@ -469,7 +469,7 @@ fn unwritable_handoff_file_falls_back_to_the_string() {
 #[cfg_attr(not(unix), allow(clippy::needless_return))] // the skip is the whole body off Unix
 fn handoff_write_error_removes_the_partial_file() {
   if cfg!(not(target_os = "linux")) || !std::path::Path::new("/dev/full").exists() {
-    eprintln!("SKIP handoff_write_error_removes_the_partial_file: needs Linux's /dev/full");
+    latexml::util::test::skip_this("needs Linux's /dev/full");
     return;
   }
   #[cfg(unix)]

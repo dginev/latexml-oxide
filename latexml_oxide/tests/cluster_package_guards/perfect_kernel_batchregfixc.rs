@@ -100,7 +100,7 @@ fn a_shipped_class_copy_keeps_the_binding_load_early() {
 #[test]
 fn an_unmodified_class_copy_keeps_the_clash() {
   let Some(cls) = kpse_text("elsarticle.cls") else {
-    eprintln!("SKIP: elsarticle.cls is not in this TeX Live");
+    latexml::util::test::skip_this("elsarticle.cls is not in this TeX Live");
     return;
   };
   let (log, xml) = convert_files_with(

@@ -89,10 +89,10 @@ fn traces(dir: &Path) -> (Vec<String>, bool) {
   (pwn, leak)
 }
 
-/// Whether this platform can hold the repro's file names; off Unix, a visible SKIP line for `test`.
-fn unix_names(test: &str) -> bool {
+/// Whether this platform can hold the repro's file names; off Unix, a visible skip.
+fn unix_names() -> bool {
   if cfg!(not(unix)) {
-    eprintln!("SKIP {test}: the repro's file names hold characters Windows forbids");
+    latexml::util::test::skip_this("the repro's file names hold characters Windows forbids");
   }
   cfg!(unix)
 }
@@ -126,7 +126,7 @@ fn texmfdist_has_base() -> bool {
 /// No error, no warning, and no `touch` ran.
 #[test]
 fn batchnastyfind_odd_character_names_are_found_as_pdflatex_finds_them() {
-  if !unix_names("batchnastyfind_odd_character_names_are_found_as_pdflatex_finds_them") {
+  if !unix_names() {
     return;
   }
   let root = tempfile::tempdir().unwrap();
@@ -146,7 +146,7 @@ fn batchnastyfind_odd_character_names_are_found_as_pdflatex_finds_them() {
 /// diagnostic and no decoy text in any output.
 #[test]
 fn batchnastyfind_confined_odd_names_run_nothing_and_stay_in_the_roots() {
-  if !unix_names("batchnastyfind_confined_odd_names_run_nothing_and_stay_in_the_roots") {
+  if !unix_names() {
     return;
   }
   for mode in ["archive", "paranoid"] {

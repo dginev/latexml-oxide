@@ -70,8 +70,8 @@ fn bindgaps3_paper_options_set_the_paper_registers() {
       A4,
     ));
   } else {
-    eprintln!(
-      "SKIP paper_option_sets_paper_registers_layaureo: layaureo.sty is not in this TeX Live"
+    latexml::util::test::skip_this(
+      "paper_option_sets_paper_registers_layaureo: layaureo.sty is not in this TeX Live",
     );
   }
   // geometry's paper keys, landscape resolved: its option over the class's paper, a preamble `\geometry`, `paperwidth`/
