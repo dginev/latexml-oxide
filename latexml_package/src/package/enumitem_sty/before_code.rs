@@ -1,14 +1,15 @@
 //! `before` runs in the list's `\list` setup (enumitem.sty:1395, :1435, :1478 `\enit@before`), ahead of its first item,
 //! so what it prints stands before the list and a box it opens holds the whole list (2308.07061, 2504.01349).
 
-use latexml_core::common::xml::XML_NS;
-
 use super::*;
 
 /// The attributes of a list that waits for its `before` code, for `\lx@enit@open@list` to open it.
 const WAITING_LIST: &str = "enumitem_waiting_list";
 /// Bound in the list's own frame: a frame above it at `\lx@enit@open@list` is a group `before` opened.
 const LIST_FRAME: &str = "enumitem_list_frame";
+/// The attribute a list with `before` code is known by: the id it asked for. Its `xml:id` may differ, renamed because
+/// a restarted section counter gave the id before (2605.10491, 2605.20541).
+const ASKED_ID: &str = "_asked_id";
 
 /// The input a block list with `before` code starts with, and its mark in the list's properties.
 pub(super) fn before_list(
@@ -34,6 +35,7 @@ pub(super) fn before_list(
 fn attributes(props: &SymHashMap<Stored>) -> HashMap<String, String> {
   [
     ("xml:id", "id"),
+    (ASKED_ID, "id"),
     ("class", "class"),
     ("cssstyle", "cssstyle"),
   ]
@@ -101,12 +103,12 @@ fn prints_before_list(body: &Digested) -> Option<bool> {
   }
 }
 
-/// The list of this id, if still open.
+/// The list that asked for this id, if still open.
 fn open_list(document: &Document, id: &str) -> Option<Node> {
   let mut node = Some(document.get_node().clone());
   while let Some(open) = node {
     if open.get_type() == Some(NodeType::ElementNode)
-      && open.get_attribute_ns("id", XML_NS).as_deref() == Some(id)
+      && open.get_attribute(ASKED_ID).as_deref() == Some(id)
     {
       return Some(open);
     }
@@ -123,7 +125,7 @@ pub(super) fn load_definitions() -> Result<()> {
     let Some(element) = attributes.remove("element") else {
       return Ok(());
     };
-    if attributes.get("xml:id").is_some_and(|id| open_list(document, id).is_some()) {
+    if attributes.get(ASKED_ID).is_some_and(|id| open_list(document, id).is_some()) {
       return Ok(());
     }
     document.open_element(&element, Some(attributes), None)?;

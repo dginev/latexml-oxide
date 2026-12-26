@@ -1,0 +1,17 @@
+% mechanism: a list with `before` code is found again by the id it asked for, also when that id is taken (a section counter that starts again) and it was given another.
+% witness: 2605.10491, 2605.20541
+% oracle: pdflatex, 0 `!`
+% row: errors 0
+% row: has `<section inlist="toc" xml:id="S2">`
+% row: count 2 `</itemize>`
+\documentclass{article}
+\usepackage{enumitem}
+\begin{document}
+\section{One}
+\begin{itemize}[before=\small]\item first\end{itemize}
+\setcounter{section}{0}
+\section{One again}
+\begin{itemize}[before=\small]\item second\end{itemize}
+\section{Two}
+Text.
+\end{document}

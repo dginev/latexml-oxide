@@ -555,17 +555,47 @@ fn braced(text: &str) -> Option<(&str, &str)> {
   None
 }
 
-/// `text` without its comments (`%` to the end of the line). A line ends where TeX Live's TeX ends it, at a carriage
-/// return, a line feed or the pair: a copy saved with classic Mac line ends (23 of the census's 164 sn-jnl.cls:
-/// 2609.04047's, 2106.13602's), which pdflatex reads line by line (2609.04047's "Table A1"), was read here as one
-/// comment, and none of the code a binding looks for in it was found.
+/// `text` without its comments. A line ends where TeX Live's TeX ends it, at a carriage return, a line feed or the
+/// pair: a copy saved with classic Mac line ends (23 of the census's 164 sn-jnl.cls: 2609.04047's, 2106.13602's), which
+/// pdflatex reads line by line (2609.04047's "Table A1"), was read here as one comment, and none of the code a binding
+/// looks for in it was found.
+///
+/// A comment takes the line's end with it, and the next line's indent is skipped (tex.web §345-347, state N): left as a
+/// blank line it was a `\par` in code a binding runs (`\newgeometry{…⏎ % …⏎ …}`, neurips_2025.sty: 2605.01144). A line
+/// that is blank after it is a `\par`, and a control word before it ends there.
 pub fn class_code(text: &str) -> String {
-  text
+  let mut code = String::with_capacity(text.len());
+  let mut commented = true;
+  let lines = text
     .split("\r\n")
-    .flat_map(|chunk| chunk.split(['\n', '\r']))
-    .map(before_comment)
-    .collect::<Vec<_>>()
-    .join("\n")
+    .flat_map(|chunk| chunk.split(['\n', '\r']));
+  for line in lines {
+    let before = before_comment(line);
+    if !commented {
+      code.push('\n');
+      code.push_str(before);
+    } else if line.trim_ascii().is_empty() {
+      code.push_str(if code.is_empty() { "" } else { "\n\n" });
+    } else {
+      let kept = before.trim_ascii_start();
+      if kept.starts_with(is_name_letter) && ends_in_control_word(&code) {
+        code.push(' ');
+      }
+      code.push_str(kept);
+    }
+    commented = before.len() < line.len();
+  }
+  code
+}
+
+/// A letter of a class file's control words, `@` one.
+fn is_name_letter(c: char) -> bool { c.is_ascii_alphabetic() || c == '@' }
+
+/// Whether `code` ends in a control word (`\relax`, not `\\relax`).
+fn ends_in_control_word(code: &str) -> bool {
+  let before = code.trim_end_matches(is_name_letter);
+  let slashes = before.len() - before.trim_end_matches('\\').len();
+  before.len() < code.len() && slashes % 2 == 1
 }
 
 /// `line` before its comment: at a `%` no backslash escapes (`$^{\%}$`, a mark; `\\%`, a break and a comment).
@@ -678,7 +708,7 @@ pub fn read_raw(spec: &RawRead) -> Result<bool> {
 
 #[cfg(test)]
 mod tests {
-  use super::{class_code_contains, class_code_lets, class_text_loads};
+  use super::{class_code, class_code_contains, class_code_lets, class_text_loads};
 
   /// A copy with classic Mac line ends (2609.04047's sn-jnl.cls) is code line by line, as TeX reads it: a comment ends
   /// at its carriage return, and the code after it is found (batch 79b).
@@ -692,6 +722,26 @@ mod tests {
     ));
     assert!(class_code_contains(class, "\\def\\y{}"));
     assert!(!class_code_contains(class, "\\def\\x{}"));
+  }
+
+  /// A comment takes its line's end and the next line's indent (neurips_2025.sty's `\newgeometry`, 2605.01144), a blank
+  /// line stays a `\par`, and a control word before a comment does not grow into the next line's word.
+  #[test]
+  fn class_code_drops_a_comment_with_its_line_end() {
+    for (class, code) in [
+      (
+        "{\n    a=1,\n    % b=2,\n    c=3\n}",
+        "{\n    a=1,\n    c=3\n}",
+      ),
+      ("a%\n  b", "ab"),
+      ("\\relax%\n  b", "\\relax b"),
+      ("\\\\relax%\n  b", "\\\\relaxb"),
+      ("a% one\n\n  b", "a\n\n\n  b"),
+      ("a\\%\nb", "a\\%\nb"),
+      ("% one\n% two\na", "a"),
+    ] {
+      assert_eq!(class_code(class), code, "{class:?}");
+    }
   }
 
   /// MRM.cls's `\let\section\@abssection` (:1584) in the spellings TeX reads as the assignment; not commented out,

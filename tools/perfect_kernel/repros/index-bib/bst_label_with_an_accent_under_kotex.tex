@@ -1,0 +1,16 @@
+% The label a style writes is read as the document reads its bytes (kotexutf has readers of its own for the bytes above 127): no
+% letter after an accent is taken with it (as under CJKutf8: 2606.25868).
+% requires: kotexutf.sty
+% list: a b
+% cites: See [Ló20], [Wir21]. End.
+% oracle: pdflatex + bibtex (twice), 0 `!`
+\begin{filecontents*}[overwrite]{bst_label_with_an_accent_under_kotex.bib}
+@article{a, author={{López-Coto, Rubén}}, title={First}, journal={J}, year={2020}}
+@article{b, author={Wirén, Mats}, title={Second}, journal={J}, year={2021}}
+\end{filecontents*}
+\documentclass{article}
+\usepackage{kotexutf}
+\begin{document}
+See \cite{a}, \cite{b}. End.
+\bibliographystyle{alpha}\bibliography{bst_label_with_an_accent_under_kotex}
+\end{document}

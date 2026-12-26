@@ -1349,34 +1349,41 @@ fn split_top_level(tokens: &[Token], delim: &Token) -> Vec<Vec<Token>> {
 }
 
 /// Whether an `\author` body, read by [`blocks_as_printed`] and [`with_block_names`], calls a names block: the route
-/// (OXIDIZED_DESIGN_DIVERGENCES #995 P2-8a).
+/// (OXIDIZED_DESIGN_DIVERGENCES #995 P2-8a). One of the document's own is none when its definition runs no command:
+/// ieeeconf.cls has only `\authorblockN`, so 2606.04072's `\providecommand{\IEEEauthorblockN}[1]{#1}` prints its
+/// argument. Any other may run the class's (`\let\old\IEEEauthorblockN \def\IEEEauthorblockN#1{\old{#1}}`: 2609.00886,
+/// 2609.32321; an etoolbox patch; a `\csname`).
 fn calls_names_block(body: &Tokens) -> bool {
-  body.unlist_ref().contains(&T_CS!("\\IEEEauthorblockN"))
+  let names_block = T_CS!("\\IEEEauthorblockN");
+  body.unlist_ref().contains(&names_block)
+    && document_macro(&names_block)
+      .is_none_or(|own| own.unlist_ref().iter().any(Token::is_active_or_cs))
+}
+
+/// The definition's tokens of a macro of the document's own (`\newcommand`, `\def` in the document or its own files).
+fn document_macro(token: &Token) -> Option<Tokens> {
+  let defn = lookup_definition(token).ok().flatten()?;
+  if !defn.is_expandable() || defn.get_origin() != definition::origin::DefinitionOrigin::Document {
+    return None;
+  }
+  match defn.get_expansion() {
+    Some(ExpansionBody::Tokens(body)) => Some(body.clone()),
+    _ => None,
+  }
 }
 
 /// How many of the document's own macros [`holds_author_structure`] reads into from one call, and how many calls
 /// [`blocks_as_printed`] expands in one body, at most.
 const MEANING_READS: usize = 64;
 
-/// Whether `token`, a macro of the document's own (`\newcommand`, `\def` in the document or its own files), holds author
-/// structure by meaning — its definition, or a document macro it calls (recursively), spells a names block (a token
-/// meaning `\IEEEauthorblockN`: the class's, `\authorblockN`, a `\let` copy), an `\and`-family separator (`\and`,
-/// `\And`, `\AND`, or a token `\let` to one) or the grid's row break `\\` (or a `\let` copy). Read as the rehearsal reads a block's macros for `\let` copies of its
-/// separators (`rehearsal::let_copies_of_bound_commands`): the definitions' tokens, no expansion.
+/// Whether `token`, a macro of the document's own ([`document_macro`]), holds author structure by meaning — its
+/// definition, or a document macro it calls (recursively), spells a names block (a token meaning `\IEEEauthorblockN`:
+/// the class's, `\authorblockN`, a `\let` copy), an `\and`-family separator (`\and`, `\And`, `\AND`, or a token `\let`
+/// to one) or the grid's row break `\\` (or a `\let` copy). Read as the rehearsal reads a block's macros for `\let`
+/// copies of its separators (`rehearsal::let_copies_of_bound_commands`): the definitions' tokens, no expansion.
 fn holds_author_structure(token: &Token) -> bool {
   // (a copy means the command: `\authorblockN`, the kernel's `\And` and `\AND`, a document's `\let`)
   let structure = [T_CS!("\\IEEEauthorblockN"), T_CS!("\\and"), T_CS!("\\\\")];
-  let document_macro = |t: &Token| -> Option<Tokens> {
-    let defn = lookup_definition(t).ok().flatten()?;
-    if !defn.is_expandable() || defn.get_origin() != definition::origin::DefinitionOrigin::Document
-    {
-      return None;
-    }
-    match defn.get_expansion() {
-      Some(ExpansionBody::Tokens(body)) => Some(body.clone()),
-      _ => None,
-    }
-  };
   let Some(body) = document_macro(token) else {
     return false;
   };

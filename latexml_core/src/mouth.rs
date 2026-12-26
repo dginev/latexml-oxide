@@ -377,6 +377,49 @@ fn utf8_c1_byte_is_owned(ch: char) -> bool {
 /// 0x80..0xFF (`decode_bytes` "bytes" branch).
 fn is_byte_spelling(c: char) -> bool { ('\u{80}'..='\u{FF}').contains(&c) }
 
+/// The opposite of [`decode_byte_mouth_runs`], for text of ours read under the document's catcodes: a character in
+/// U+0080..U+00FF, which the byte mouth would take for a byte (`é`, U+00E9, begins a three-byte character: in a BibTeX
+/// style's label it took the next two tokens of `{{López-Coto, Rubén}}`, 2606.25868), spelled as its two bytes. Bytes
+/// that spell a character stay (also where the two were meant as two characters), and so do characters from U+0100 on,
+/// which are no bytes. A no-op unless the byte mouth is on, and where each byte is a character (`EIGHT_BIT_INPUT`: an
+/// 8-bit `\inputencoding` after CJK, 1911.09969, 2005.03361).
+fn spell_as_bytes(text: &str) -> std::borrow::Cow<'_, str> {
+  if text.is_ascii()
+    || !text.chars().any(is_byte_spelling)
+    || !lookup_bool_sym(crate::pin!("PDFTEX_BYTE_MOUTH"))
+    || lookup_bool_sym(crate::pin!("EIGHT_BIT_INPUT"))
+  {
+    return std::borrow::Cow::Borrowed(text);
+  }
+  let mut out = String::with_capacity(text.len() * 2);
+  let mut run: Vec<u8> = Vec::new();
+  let spell = |run: &mut Vec<u8>, out: &mut String| {
+    for chunk in run.utf8_chunks() {
+      out.extend(chunk.valid().bytes().map(char::from));
+      for &byte in chunk.invalid() {
+        let mut pair = [0; 2];
+        out.extend(
+          char::from(byte)
+            .encode_utf8(&mut pair)
+            .bytes()
+            .map(char::from),
+        );
+      }
+    }
+    run.clear();
+  };
+  for c in text.chars() {
+    if is_byte_spelling(c) {
+      run.push(c as u32 as u8);
+    } else {
+      spell(&mut run, &mut out);
+      out.push(c);
+    }
+  }
+  spell(&mut run, &mut out);
+  std::borrow::Cow::Owned(out)
+}
+
 /// Decode one maximal byte run SEQUENCE by sequence: every valid UTF-8
 /// sequence becomes its character, an invalid byte stays its Latin-1 image,
 /// and a trailing INCOMPLETE sequence stays as bytes — it is still being
@@ -612,6 +655,7 @@ impl Mouth {
   pub fn is_document_text(&self) -> bool { self.notes && !self.fordefinitions }
 
   pub fn new(text: &str, options: Option<MouthOptions>) -> Result<Self> {
+    let ours = options.is_none();
     let mut mouth = match options {
       None => Mouth {
         foodtype: FoodType::Literal,
@@ -634,7 +678,11 @@ impl Mouth {
         }
       },
     };
-    mouth.open(text)?;
+    if ours {
+      mouth.open(&spell_as_bytes(text))?;
+    } else {
+      mouth.open(text)?;
+    }
     Ok(mouth)
   }
 

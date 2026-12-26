@@ -1080,6 +1080,8 @@ const API_KEYS_OUTSIDE_PERLS: &[(&str, usize)] = &[
   ),
   // (PSTNODE, 0 -> 1: a DOM mark, no frontmatter key — where the last pst-node label at a point of a picture ends)
   ("const _labelsend package/pst_node_tex.rs", 1),
+  // (SMALLFIX9, 0 -> 1: a DOM mark, no frontmatter key — the id a list with `before` code asked for)
+  ("const _asked_id package/enumitem_sty/before_code.rs", 1),
   // (BOXEDIMG, 0 -> 1: a DOM mark, no frontmatter key — the points of the em a natural-size image is sized in)
   ("const _empoints package/graphicx_sty.rs", 1),
   // (BC1, raised with its reason: the author block's own creator the emitter writes, `BLOCK_CREATOR`, takes no place in its
@@ -2103,7 +2105,7 @@ const TOKEN_READS: &[(&str, usize)] = &[
   // the brief placed it (OD #1072); the resolver's note event is the principled reader, reported as open; +1,
   // IEEEROUTEb: a name piece's printed end, skipping spaces and `\par`, where its contacts go, 2106.02811; +1, REVIEEEB:
   // a routed address rebuilt by `printed_text_tokens`, its `\_` an underscore again, 1808.03708 — a writer, no decision)
-  ("ieeetran_cls.rs", 127),
+  ("ieeetran_cls.rs", 126),
   ("insert", 14),
   // (from `frontmatter (rest)`, 24 -> 23, at Z2r2: `\alignauthor`, out of the kernel's conventions into the binding's own table; no read)
   ("inst_support_sty.rs", 1),

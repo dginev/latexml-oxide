@@ -1,0 +1,12 @@
+% mechanism: `\let\>=\:` is the kernel's (latex.ltx:15677); amsmath.sty:155-178 never touches `\>`, so an author's own `\>`, defined before amsmath is loaded, stays.
+% witness: 2606.09904, 1906.10381
+% oracle: pdflatex, 0 `!`
+% row: errors 0
+% row: count 1 `<XMTok name="rangle" role="CLOSE" stretchy="true">⟩</XMTok>`
+\documentclass{article}
+\def\<{\left\langle}
+\def\>{\right\rangle}
+\usepackage{amsmath}
+\begin{document}
+Let $\<x\>$ be the mean. The rest of the text.
+\end{document}
