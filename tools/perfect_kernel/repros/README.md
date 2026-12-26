@@ -133,6 +133,7 @@ dead ends) — conclusions only, the play-by-play stays in the agent transcript.
 | `graphics-axodraw` | axodraw v1 Feynman diagrams (the native binding of its PostScript procedures) and the picture labels they place |
 | `graphics-tpic` | tpic `\special`s in a picture drawn as picture elements where a DVI driver draws them (eepic, xfig's `fig2dev -L eepic`; `tpic.rs`, OXIDIZED_DESIGN_DIVERGENCES #1313); the oracle is latex + dvips -R2 / dvisvgm, pdflatex draws none |
 | `math-parse` | the math parser: its grammar (signs, bigop operands, fences), cells' punctuation, math ligatures, unparsed-math reporting; green shapes live in `latexml_oxide/tests/parse/` (grouped golden pairs) |
+| `math-mathml` | the MathML of a formula whose XMath is right: spaces at the edges of a list, and beside a repeated operator (KNOWN_PERL_ERRORS #1684) |
 | `amstex` | AMS-TeX documents (`\input amstex`, `\documentstyle{amsppt}`) read under the LaTeX route: plain's `\end`, amstex.tex's own definitions (oracle: the `amstex` format) |
 | `class-bindings` | names a class (or a package it loads) defines that its binding must own: the K22 census of shipped class copies against run-336 first errors |
 | `package-bindings` | commands and internals a package's real `.sty` defines that its binding must own, because papers (or the raw code they load) call them: run-340 first-error "undefined" names |

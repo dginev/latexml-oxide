@@ -16,7 +16,7 @@ use latexml_core::common::{float::perl_g15, xml::name_is};
 use libxml::tree::Node;
 use rustc_hash::FxHashMap as HashMap;
 
-use super::{boxes, operator_dictionary, sizes};
+use super::{boxes, edges, operator_dictionary, sizes};
 use crate::document::{NodeData, PostDocument, XMBranch, element_children, element_children_iter};
 
 // Thread-local flag for invisible times emission.
@@ -935,12 +935,13 @@ fn pmml_apply_dispatch(
         let inner_role = base_children[0].get_attribute("role").unwrap_or_default();
         if inner_role == "UNDERACCENT" {
           // Combine into m:munderover: base_of_inner, under_accent, over_accent
+          let marks = HashMap::from_iter([
+            ("accent".to_string(), "true".to_string()),
+            ("accentunder".to_string(), "true".to_string()),
+          ]);
           return NodeData::Element {
             tag:        "m:munderover".to_string(),
-            attributes: Some(HashMap::from_iter([
-              ("accent".to_string(), "true".to_string()),
-              ("accentunder".to_string(), "true".to_string()),
-            ])),
+            attributes: Some(with_class_of_nucleus(doc, marks, rop, base)),
             children:   vec![
               pmml(doc, &base_children[1]), // the actual base
               pmml(doc, &base_children[0]), // the under-accent
@@ -949,12 +950,10 @@ fn pmml_apply_dispatch(
           };
         }
       }
+      let mark = HashMap::from_iter([("accent".to_string(), "true".to_string())]);
       NodeData::Element {
         tag:        "m:mover".to_string(),
-        attributes: Some(HashMap::from_iter([(
-          "accent".to_string(),
-          "true".to_string(),
-        )])),
+        attributes: Some(with_class_of_nucleus(doc, mark, rop, base)),
         children:   vec![pmml(doc, base), pmml(doc, op)],
       }
     },
@@ -965,12 +964,13 @@ fn pmml_apply_dispatch(
       if doc.is_qname(base, "ltx:XMApp") && base_children.len() == 2 {
         let inner_role = base_children[0].get_attribute("role").unwrap_or_default();
         if inner_role == "OVERACCENT" {
+          let marks = HashMap::from_iter([
+            ("accent".to_string(), "true".to_string()),
+            ("accentunder".to_string(), "true".to_string()),
+          ]);
           return NodeData::Element {
             tag:        "m:munderover".to_string(),
-            attributes: Some(HashMap::from_iter([
-              ("accent".to_string(), "true".to_string()),
-              ("accentunder".to_string(), "true".to_string()),
-            ])),
+            attributes: Some(with_class_of_nucleus(doc, marks, rop, base)),
             children:   vec![
               pmml(doc, &base_children[1]), // the actual base
               pmml(doc, op),                // the under-accent
@@ -979,12 +979,10 @@ fn pmml_apply_dispatch(
           };
         }
       }
+      let mark = HashMap::from_iter([("accentunder".to_string(), "true".to_string())]);
       NodeData::Element {
         tag:        "m:munder".to_string(),
-        attributes: Some(HashMap::from_iter([(
-          "accentunder".to_string(),
-          "true".to_string(),
-        )])),
+        attributes: Some(with_class_of_nucleus(doc, mark, rop, base)),
         children:   vec![pmml(doc, base), pmml(doc, op)],
       }
     },
@@ -1126,6 +1124,72 @@ fn pmml_apply_dispatch(
   }
 }
 
+/// amsmath's `\overset` and `\underset` take the class of what they mark (amsmath.sty:915-920, `\binrel@@`), noted as the
+/// item's role; a bar, a brace or an accent is an Ord (tex.web §1165). Their marks are both `OVERACCENT`s: an accent is a
+/// token of its nucleus's size, the other mark a formula in the smaller style of a limit.
+fn with_class_of_nucleus(
+  doc: &PostDocument,
+  mut attributes: HashMap<String, String>,
+  mark: &Node,
+  nucleus: &Node,
+) -> HashMap<String, String> {
+  // (`\varinjlim`, `\mathop{\underrightarrow{…}}`, has its class on the dual around it, which a script drops: 2607.14120)
+  let dual = nucleus
+    .get_parent()
+    .and_then(|item| item.get_parent())
+    .filter(|around| name_is(around, "XMDual"));
+  let role = dual
+    .and_then(|dual| dual.get_attribute("role"))
+    .or_else(|| {
+      (!is_accent_of(mark, nucleus))
+        .then(|| class_of_nucleus(doc, nucleus))
+        .flatten()
+    });
+  if let Some(role) = role {
+    attributes.insert("_role".to_string(), role);
+  }
+  attributes
+}
+
+/// Is `mark` an accent, a bar or a brace on `nucleus`: a token of the nucleus's size?
+fn is_accent_of(mark: &Node, nucleus: &Node) -> bool {
+  let size = |node: &Node| node.get_attribute("fontsize");
+  let mut core = nucleus.clone();
+  while name_is(&core, "XMApp")
+    && let Some(inner) = element_children(&core).into_iter().nth(1)
+  {
+    core = inner;
+  }
+  name_is(mark, "XMTok") && mark.has_attribute("name") && size(mark) == size(&core)
+}
+
+/// The role of the operator a nucleus is: under an `\overset` or `\underset` of its own, or beside a space, which puts it
+/// in a dual (`\overset{x}{=\quad}`, 1912.07718).
+fn class_of_nucleus(doc: &PostDocument, nucleus: &Node) -> Option<String> {
+  let drawn = doc.realize_xm_node_branch(nucleus, XMBranch::Presentation)?;
+  if let Some(role) = [nucleus, &drawn]
+    .iter()
+    .find_map(|node| node.get_attribute("role"))
+  {
+    return Some(role);
+  }
+  let children = element_children(&drawn);
+  let inner = if name_is(&drawn, "XMWrap") {
+    let mut items = children.iter().filter(|item| !name_is(item, "XMHint"));
+    items.next().filter(|_| items.next().is_none())
+  } else {
+    let marked =
+      |mark: &Node| is_embellishing_role(&mark.get_attribute("role").unwrap_or_default());
+    match children.as_slice() {
+      [mark, marked_item, ..] if marked(mark) && !is_accent_of(mark, marked_item) => {
+        Some(marked_item)
+      },
+      _ => None,
+    }
+  };
+  class_of_nucleus(doc, inner?)
+}
+
 /// Convert an XMTok to the appropriate Presentation MathML token.
 ///
 /// Port of `stylizeContent` + token converter.
@@ -1187,6 +1251,8 @@ fn is_core_k_glyph(text: &str, role: &str) -> bool {
 /// White_Space anywhere (Unicode, JS `\s`/`trim()`, Python, Rust), no line break (UAX #14 WJ),
 /// and no math meaning (unlike the invisible operators U+2061-2064). Issue 991.
 const INVISIBLE_OPERAND_TEXT: &str = "\u{2060}";
+/// The `_role` of an `absent` token's placeholder: an empty box's (`\mbox{}`) is TeX's Ord wherever it stands.
+const ABSENT: &str = "ABSENT";
 
 /// The placeholder for an operand that is not there (an `absent` token, an empty-symbol unit):
 /// `<m:mphantom><m:mi>&#x2060;</m:mi></m:mphantom>`, where Perl writes an empty `<m:mi/>`
@@ -1307,7 +1373,15 @@ fn pmml_token_inner(doc: &PostDocument, node: &Node, role_override: Option<&str>
   if meaning.as_deref() == Some("absent") {
     // "absent" is XMath's placeholder for a structurally missing operand: the LHS of an
     // `align` continuation cell `& = …`, a prefix relation, `\frac{a}{}`, `\sqrt{}`.
-    return invisible_operand();
+    let mut operand = invisible_operand();
+    // (the parser fills an application's operand; in an unparsed list it is the author's `{}`, an Ord: `\phantom{{}={}}`)
+    if node
+      .get_parent()
+      .is_some_and(|p| doc.is_qname(&p, "ltx:XMApp"))
+    {
+      set_node_attr(&mut operand, "_role", ABSENT);
+    }
+    return operand;
   }
 
   // Determine tag based on role
@@ -1893,6 +1967,8 @@ fn pmml_array_inner(doc: &PostDocument, node: &Node) -> NodeData {
 
   let mut nrows = 0;
   let mut ncols = 0;
+  // (the template of `aligned`, `alignedat` and `split`, a pair of columns)
+  let in_pairs = node.get_attribute("name").as_deref() == Some("aligned");
   for row_node in element_children(node) {
     let mut cols = Vec::new();
     let mut nc = 0;
@@ -1971,6 +2047,12 @@ fn pmml_array_inner(doc: &PostDocument, node: &Node) -> NodeData {
         filter_row(cell_children.iter().map(|c| pmml(doc, c)).collect())
       };
 
+      if in_pairs
+        && nc % 2 == 0
+        && let (Some(before), Some(first)) = (cols.last_mut(), cell_content.first())
+      {
+        edges::note_space_of_next_cell(before, first);
+      }
       cols.push(NodeData::Element {
         tag:        "m:mtd".to_string(),
         attributes: if td_attrs.is_empty() {
@@ -2108,7 +2190,16 @@ fn pmml_infix(doc: &PostDocument, op: &Node, args: &[Node]) -> NodeData {
     // operator renders normally, exactly as Perl's ternary does.
     [arg] => {
       let op_prefix = if name_is(op, "XMTok") {
-        in_box(op, || pmml_token_inner(doc, op, Some("OPERATOR")))
+        let mut prefix = in_box(op, || pmml_token_inner(doc, op, Some("OPERATOR")));
+        // (`\quad-1`: `pmml`, which Perl too goes round here, attaches it; a negative one would narrow the fence before
+        // the sign, or the sign, which alone in an `<mpadded>` is infix: row NEGSCRIPT)
+        attach_source_padding(op, &mut prefix);
+        for side in ["_lpadding", "_rpadding"] {
+          if get_node_attr_f64(&prefix, side) < 0.0 {
+            edges::take_edge_padding(&mut prefix, side);
+          }
+        }
+        prefix
       } else {
         pmml(doc, op)
       };
@@ -2116,28 +2207,26 @@ fn pmml_infix(doc: &PostDocument, op: &Node, args: &[Node]) -> NodeData {
     },
     // arg1 op arg2 op arg3 …
     [first, rest @ ..] => {
-      let op_mml = pmml(doc, op);
+      let mut op_mml = pmml(doc, op);
       let mut items = vec![pmml(doc, first)];
-      for arg in rest {
+      for (i, arg) in rest.iter().enumerate() {
         items.push(op_mml.clone());
         items.push(pmml(doc, arg));
+        if i == 0
+          && let NodeData::Element {
+            attributes: Some(attributes), ..
+          } = &mut op_mml
+        {
+          // One token stands for every operator; the space beside it is the first one's (`parser/absorbed.rs`). A space
+          // within it is every copy's (`\mathbin{\;[\perp]\;}`, 1308.5858).
+          for side in ["_lpadding", "_rpadding"] {
+            attributes.remove(side);
+          }
+        }
       }
       pmml_row(items)
     },
   }
-}
-
-/// True iff `node` is the XMath placeholder for a structurally-absent
-/// operand — an `<ltx:XMTok>` with `meaning="absent"`. The math
-/// parser inserts these as the left operand for prefix-relop rules
-/// (`Apply(=, absent, RHS)` for `& = ...` continuation rows) and as
-/// the right operand for postfix-relop rules. Used by `pmml_infix`
-/// to suppress materialization in Presentation MathML. Task #264.
-fn is_absent_operand(node: &Node) -> bool {
-  if !name_is(node, "XMTok") {
-    return false;
-  }
-  node.with_attribute(c"meaning", |v| v == "absent") == Some(true)
 }
 
 /// Big operator with possible limits.
@@ -2876,13 +2965,13 @@ pub fn font_to_mathvariant(font: &str) -> Option<&'static str> {
 const TEX_SPACING: [f64; 4] = [0.0, 0.167, 0.222, 0.2778];
 
 /// Spacing epsilon — ignore differences below this (em)
-const SPACING_EPSILON: f64 = 0.01;
+pub(super) const SPACING_EPSILON: f64 = 0.01;
 
 /// Don't complain if we can't adjust less than this (em) — Perl `$fudge`.
 const SPACING_FUDGE: f64 = 0.3;
 
 /// Map LaTeXML role to TeX atom type.
-fn role_to_atom_type(role: &str) -> &'static str {
+pub(super) fn role_to_atom_type(role: &str) -> &'static str {
   match role {
     "ATOM" | "UNKNOWN" | "ID" | "NUMBER" | "POSTFIX" | "FUNCTION" | "DIFFOP" | "SUPOP"
     | "ELIDEOP" => "Ord",
@@ -2974,7 +3063,7 @@ fn is_invisible_op(text: &str) -> bool {
 /// Format em value. Port of Perl `fmt_em` (MathML.pm L1285):
 /// `sprintf("%.3fem")` — trailing zeros are KEPT ("0.330em", "1.200em"),
 /// matching Perl byte-for-byte; zero (Perl false-y) → "0em". (audit F4)
-fn fmt_em(val: f64) -> String {
+pub(super) fn fmt_em(val: f64) -> String {
   if val == 0.0 {
     "0em".to_string()
   } else {
@@ -3001,7 +3090,7 @@ fn get_node_role(node: &NodeData) -> String {
   }
 }
 
-fn get_node_tag(node: &NodeData) -> &str {
+pub(super) fn get_node_tag(node: &NodeData) -> &str {
   match node {
     NodeData::Element { tag, .. } => tag,
     _ => "",
@@ -3085,21 +3174,21 @@ fn is_node_text_invisible_op(node: &NodeData) -> bool {
   ok && seen_any
 }
 
-fn set_node_attr(node: &mut NodeData, key: &str, value: &str) {
+pub(super) fn set_node_attr(node: &mut NodeData, key: &str, value: &str) {
   if let NodeData::Element { attributes, .. } = node {
     let attrs = attributes.get_or_insert_with(HashMap::default);
     attrs.insert(key.to_string(), value.to_string());
   }
 }
 
-fn get_node_attr(node: &NodeData, key: &str) -> Option<String> {
+pub(super) fn get_node_attr(node: &NodeData, key: &str) -> Option<String> {
   match node {
     NodeData::Element { attributes, .. } => attributes.as_ref().and_then(|a| a.get(key)).cloned(),
     _ => None,
   }
 }
 
-fn get_node_attr_f64(node: &NodeData, key: &str) -> f64 {
+pub(super) fn get_node_attr_f64(node: &NodeData, key: &str) -> f64 {
   match node {
     NodeData::Element { attributes, .. } => attributes
       .as_ref()
@@ -3129,10 +3218,13 @@ fn walk_type(tag: &str) -> WalkType {
   }
 }
 
+/// A row, by its tag or an inferred one (MathML Core §3.3.1), not a slot.
+pub(super) fn is_row(tag: &str) -> bool { walk_type(tag) == WalkType::Mrow }
+
 /// Resolve a child-index path from the walk root. The walk mutates only
 /// attributes and rewraps nodes in place (sibling indices stay stable), so
 /// queued paths never dangle.
-fn node_at<'a>(root: &'a NodeData, path: &[usize]) -> &'a NodeData {
+pub(super) fn node_at<'a>(root: &'a NodeData, path: &[usize]) -> &'a NodeData {
   let mut cur = root;
   for &i in path {
     match cur {
@@ -3143,7 +3235,7 @@ fn node_at<'a>(root: &'a NodeData, path: &[usize]) -> &'a NodeData {
   cur
 }
 
-fn node_at_mut<'a>(root: &'a mut NodeData, path: &[usize]) -> &'a mut NodeData {
+pub(super) fn node_at_mut<'a>(root: &'a mut NodeData, path: &[usize]) -> &'a mut NodeData {
   let mut cur = root;
   for &i in path {
     match cur {
@@ -3154,7 +3246,7 @@ fn node_at_mut<'a>(root: &'a mut NodeData, path: &[usize]) -> &'a mut NodeData {
   cur
 }
 
-fn child_path(path: &[usize], i: usize) -> Vec<usize> {
+pub(super) fn child_path(path: &[usize], i: usize) -> Vec<usize> {
   let mut p = path.to_vec();
   p.push(i);
   p
@@ -3162,7 +3254,7 @@ fn child_path(path: &[usize], i: usize) -> Vec<usize> {
 
 /// Descend through embellished operators (scripts) to the inner operator,
 /// for role/opdict-spacing reads (Perl adjust_pair L1225-1227).
-fn descend_embellishers(root: &NodeData, mut path: Vec<usize>) -> Vec<usize> {
+pub(super) fn descend_embellishers(root: &NodeData, mut path: Vec<usize>) -> Vec<usize> {
   loop {
     match node_at(root, &path) {
       NodeData::Element { tag, children, .. }
@@ -3178,141 +3270,209 @@ fn descend_embellishers(root: &NodeData, mut path: Vec<usize>) -> Vec<usize> {
 /// Walk the MathML tree and adjust spacing. Port of Perl `adjust_spacing` /
 /// `space_walk` (MathML.pm L1079-1133): resolves the difference between
 /// TeX's inter-atom spacing and MathML's operator-dictionary spacing.
-pub fn adjust_spacing(node: &mut NodeData) { space_walk(node, Vec::new()); }
+pub fn adjust_spacing(node: &mut NodeData) { list_walk(node, vec![Vec::new()]); }
+
+/// Walks the lists `path` holds: a row is one, and each slot of another element, which Perl's `space_walk` entered without
+/// looking at the item it holds.
+fn space_walk(root: &mut NodeData, path: Vec<usize>) {
+  let (wt, nch) = match node_at(root, &path) {
+    NodeData::Element { tag, children, .. } => (walk_type(tag), children.len()),
+    _ => return,
+  };
+  let nodes = (0..nch).map(|i| child_path(&path, i));
+  match wt {
+    WalkType::Atom => {},
+    WalkType::Other => nodes.for_each(|slot| list_walk(root, vec![slot])),
+    WalkType::Mrow => list_walk(root, nodes.collect()),
+  }
+}
 
 /// Port of Perl `space_walk`: pairs VISUALLY adjacent items by unwinding
 /// nested mrows into the pair stream, streaming script bases (TeX attaches
 /// scripts without affecting inter-atom spacing) while recursing on the
 /// scripts themselves, and carrying invisible operators between a pair as
-/// the preferred place to materialize an adjustment.
-fn space_walk(root: &mut NodeData, path: Vec<usize>) {
-  use std::collections::VecDeque;
-  let (wt, nch) = match node_at(root, &path) {
-    NodeData::Element { tag, children, .. } => (walk_type(tag), children.len()),
-    _ => return,
-  };
-  match wt {
-    WalkType::Atom => {},
-    WalkType::Other => {
-      for i in 0..nch {
-        space_walk(root, child_path(&path, i));
-      }
-    },
-    WalkType::Mrow => {
-      let mut queue: VecDeque<Vec<usize>> = (0..nch).map(|i| child_path(&path, i)).collect();
-      // The visually adjacent atoms, each with the invisible operator before it. The first is unwrapped like the
-      // others (Perl keeps its script whole, L1105-1108).
-      let mut items: Vec<(Option<Vec<usize>>, Vec<usize>)> = Vec::new();
-      while let Some(popped) = queue.pop_front() {
-        let mut next = popped;
-        // Save an invisible operator as the potential target for lspace
-        // (Perl L1111-1114).
-        let mut invisop: Option<Vec<usize>> = None;
-        {
-          let n = node_at(root, &next);
-          if get_node_tag(n) == "m:mo" && is_node_text_invisible_op(n) {
-            invisop = Some(next);
-            match queue.pop_front() {
-              Some(p) => next = p,
-              None => break,
-            }
-          }
-        }
-        enum Kind {
-          Mrow(usize),
-          Script(usize),
-          Plain,
-        }
-        let kind = match node_at(root, &next) {
-          NodeData::Element { tag, children, .. } => {
-            if tag == "m:mrow" {
-              Kind::Mrow(children.len())
-            } else if !children.is_empty() && is_script_tag(tag) {
-              // A CHILDLESS script element (malformed input) is treated as
-              // Plain — streaming its base would index children[0] (Perl's
-              // undef-shift exits silently).
-              Kind::Script(children.len())
-            } else {
-              Kind::Plain
-            }
-          },
-          _ => Kind::Plain,
-        };
-        match kind {
-          Kind::Mrow(n) => {
-            // Unwrap into the stream; the invisible op goes back in front.
-            hand_padding_to_edges(root, &next, n);
-            for i in (0..n).rev() {
-              queue.push_front(child_path(&next, i));
-            }
-            if let Some(iv) = invisop {
-              queue.push_front(iv);
-            }
-            continue;
-          },
-          Kind::Script(n) => {
-            // Stream the base; recurse on the scripts (Perl L1121-1128).
-            for i in 1..n {
-              space_walk(root, child_path(&next, i));
-            }
-            hand_padding_to_edges(root, &next, 1);
-            let base = child_path(&next, 0);
-            if matches!(node_at(root, &base), NodeData::Element { tag, children, .. } if tag == "m:mrow" && children.is_empty())
-            {
-              // An absent base is an Ord in TeX's list (`{}_5\times S`, hep-th0402149 `AdS$_3\times S^2$`).
-              items.push((invisop, base));
-              continue;
-            }
-            queue.push_front(base);
-            if let Some(iv) = invisop {
-              queue.push_front(iv);
-            }
-            continue;
-          },
-          Kind::Plain => {},
-        }
-        space_walk(root, next.clone());
-        items.push((invisop, next));
-      }
-      let (roles, classes) = tex_atom_types(root, &items);
-      let converted = |i: usize| roles[i] == "Bin" && classes[i] == "Ord";
-      // A Bin TeX made an Ord (`a+-b`'s `−`, `a+b+`) is tight where Core spaces it: a later child by its infix
-      // entry, as postfix `+`/`−` have none (§3.2.4.2); a first child is prefix, 0 already (issue 824).
-      for (i, (_, path)) in items.iter().enumerate().skip(1) {
-        let inner = descend_embellishers(root, path.clone());
-        let node = node_at(root, &inner);
-        if converted(i)
-          && get_node_tag(node) == "m:mo"
-          && get_node_attr_f64(node, "_lspace") + get_node_attr_f64(node, "_rspace")
-            > SPACING_EPSILON
-        {
-          let sign = node_at_mut(root, &inner);
-          for key in ["lspace", "rspace", "_lspace", "_rspace"] {
-            set_node_attr(sign, key, "0em");
-          }
+/// the preferred place to materialize an adjustment. `nodes` are the list's, siblings.
+pub(super) fn list_walk(root: &mut NodeData, nodes: Vec<Vec<usize>>) {
+  let depth = nodes.first().map_or(0, Vec::len);
+  let mut queue = std::collections::VecDeque::from(nodes);
+  // The visually adjacent atoms, each with the invisible operator before it. The first is unwrapped like the
+  // others (Perl keeps its script whole, L1105-1108).
+  let mut items: Vec<(Option<Vec<usize>>, Vec<usize>)> = Vec::new();
+  while let Some(popped) = queue.pop_front() {
+    let mut next = popped;
+    // Save an invisible operator as the potential target for lspace
+    // (Perl L1111-1114).
+    let mut invisop: Option<Vec<usize>> = None;
+    {
+      let n = node_at(root, &next);
+      if get_node_tag(n) == "m:mo" && is_node_text_invisible_op(n) {
+        invisop = Some(next);
+        match queue.pop_front() {
+          Some(p) => next = p,
+          None => break,
         }
       }
-      // The pairs of a converted atom or of an absent base (the one `mrow` left) read TeX's classes (`|⊥⟩`, 2405.12855,
-      // and `\|\cdot\|_1`: a bar is an Ord); the others the role table.
-      let absent = |i: usize| get_node_tag(node_at(root, &items[i].1)) == "m:mrow";
-      let by_class: Vec<bool> = (0..items.len())
-        .map(|i| converted(i) || absent(i))
-        .collect();
-      for (i, (invisop, next)) in items.iter().enumerate().skip(1) {
-        let prev = &items[i - 1].1;
-        let types = if by_class[i - 1] || by_class[i] {
-          &classes
+    }
+    enum Kind {
+      Mrow(usize),
+      Nucleus,
+      Script(usize),
+      Plain,
+    }
+    let kind = match node_at(root, &next) {
+      NodeData::Element { tag, children, .. } => {
+        if edges::is_noad_of_a_list(node_at(root, &next)) {
+          Kind::Nucleus
+        } else if tag == "m:mrow" {
+          Kind::Mrow(children.len())
+        } else if !children.is_empty() && is_script_tag(tag) {
+          // A CHILDLESS script element (malformed input) is treated as
+          // Plain — streaming its base would index children[0] (Perl's
+          // undef-shift exits silently).
+          Kind::Script(children.len())
         } else {
-          &roles
-        };
-        adjust_pair(root, prev, next, invisop.as_deref(), types[i - 1], types[i]);
+          Kind::Plain
+        }
+      },
+      _ => Kind::Plain,
+    };
+    match kind {
+      Kind::Mrow(n) => {
+        // Unwrap into the stream; the invisible op goes back in front.
+        hand_padding_to_edges(root, &next, n);
+        for i in (0..n).rev() {
+          queue.push_front(child_path(&next, i));
+        }
+        if let Some(iv) = invisop {
+          queue.push_front(iv);
+        }
+        continue;
+      },
+      Kind::Nucleus => {
+        edges::walk_nucleus(root, &next);
+        items.push((invisop, next));
+        continue;
+      },
+      Kind::Script(n) => {
+        // Stream the base; recurse on the scripts (Perl L1121-1128).
+        for i in 1..n {
+          list_walk(root, vec![child_path(&next, i)]);
+        }
+        edges::note_nucleus_edges(root, &next);
+        hand_padding_to_edges(root, &next, 1);
+        let base = child_path(&next, 0);
+        if matches!(node_at(root, &base), NodeData::Element { tag, children, .. } if tag == "m:mrow" && children.is_empty())
+        {
+          // An absent base is an Ord in TeX's list (`{}_5\times S`, hep-th0402149 `AdS$_3\times S^2$`).
+          items.push((invisop, base));
+          continue;
+        }
+        queue.push_front(base);
+        if let Some(iv) = invisop {
+          queue.push_front(iv);
+        }
+        continue;
+      },
+      Kind::Plain => {},
+    }
+    space_walk(root, next.clone());
+    items.push((invisop, next));
+  }
+  let absent_end = drop_absent_operands(root, &mut items);
+  let (Some((_, first)), Some((_, last))) = (items.first(), items.last()) else {
+    return;
+  };
+  let edge_padding = edges::edge_padding(root, first, last);
+  let nucleus_spaced = [first, last].map(|item| edges::has_noted_space(node_at(root, item)));
+  if items.len() > 1 {
+    space_pairs(root, &items);
+  }
+  edges::note_edges(root, [first, last], depth, edge_padding);
+  // (an `mspace` is glue, no noad)
+  let mut noads =
+    (0..items.len()).filter(|&i| get_node_tag(node_at(root, &items[i].1)) != "m:mspace");
+  let Some(first) = noads.next() else {
+    return;
+  };
+  let last = noads.next_back().unwrap_or(first);
+  let beside = [
+    first > 0 || edge_padding[0] > SPACING_EPSILON || nucleus_spaced[0],
+    !edges::stands_for_next_cell(root, &items[last].1, depth)
+      && (last + 1 < items.len()
+        || edge_padding[1] > SPACING_EPSILON
+        || absent_end
+        || nucleus_spaced[1]),
+  ];
+  edges::close_ends(root, [&items[first].1, &items[last].1], depth, beside);
+}
+
+/// An absent operand stands for the `{}` amsmath sets before an operator; after one TeX has no noad (`R=&`, `(a<)`), so it
+/// is no item, and what is written there is the operator's. Says whether one stood last.
+fn drop_absent_operands(
+  root: &mut NodeData,
+  items: &mut Vec<(Option<Vec<usize>>, Vec<usize>)>,
+) -> bool {
+  let mut last = false;
+  for i in (1..items.len()).rev() {
+    if get_node_role(node_at(root, &items[i].1)) != ABSENT
+      || (items.get(i + 1))
+        .is_some_and(|(_, next)| matches!(item_atom_type(root, next), "Bin" | "Rel"))
+    {
+      continue;
+    }
+    last |= i + 1 == items.len();
+    let (_, absent) = items.remove(i);
+    let width = edges::take_edge_padding(node_at_mut(root, &absent), "_rpadding");
+    if width != 0.0 {
+      let operator = node_at_mut(root, &items[i - 1].1);
+      let own = get_node_attr_f64(operator, "_rpadding");
+      set_node_attr(operator, "_rpadding", &fmt_em(own + width));
+    }
+  }
+  last
+}
+
+/// Sets the space between each two of a list's items.
+fn space_pairs(root: &mut NodeData, items: &[(Option<Vec<usize>>, Vec<usize>)]) {
+  let (roles, classes) = tex_atom_types(root, items);
+  let converted = |i: usize| roles[i] == "Bin" && classes[i] == "Ord";
+  // A Bin TeX made an Ord (`a+-b`'s `−`, `a+b+`) is tight where Core spaces it: a later child by its infix
+  // entry, as postfix `+`/`−` have none (§3.2.4.2); a first child is prefix, 0 already (issue 824).
+  for (i, (_, path)) in items.iter().enumerate().skip(1) {
+    let inner = descend_embellishers(root, path.clone());
+    let node = node_at(root, &inner);
+    if converted(i)
+      && get_node_tag(node) == "m:mo"
+      && get_node_attr_f64(node, "_lspace") + get_node_attr_f64(node, "_rspace") > SPACING_EPSILON
+    {
+      let sign = node_at_mut(root, &inner);
+      for key in ["lspace", "rspace", "_lspace", "_rspace"] {
+        set_node_attr(sign, key, "0em");
       }
-    },
+    }
+  }
+  // The pairs of a converted atom or of an absent base (the one `mrow` left) read TeX's classes (`|⊥⟩`, 2405.12855,
+  // and `\|\cdot\|_1`: a bar is an Ord); the others the role table.
+  let absent = |i: usize| {
+    let node = node_at(root, &items[i].1);
+    get_node_tag(node) == "m:mrow" && !edges::is_noad_of_a_list(node)
+  };
+  let by_class: Vec<bool> = (0..items.len())
+    .map(|i| converted(i) || absent(i))
+    .collect();
+  for (i, (invisop, next)) in items.iter().enumerate().skip(1) {
+    let prev = &items[i - 1].1;
+    let types = if by_class[i - 1] || by_class[i] {
+      &classes
+    } else {
+      &roles
+    };
+    adjust_pair(root, prev, next, invisop.as_deref(), types[i - 1], types[i]);
   }
 }
 
 /// A script element, whose base stands in its row; a prefix match like Perl's covers `msubsup` and `munderover`.
-fn is_script_tag(tag: &str) -> bool {
+pub(super) fn is_script_tag(tag: &str) -> bool {
   ["m:msup", "m:msub", "m:munder", "m:mover", "m:mmultiscripts"]
     .iter()
     .any(|script| tag.starts_with(script))
@@ -3371,18 +3531,25 @@ fn states_no_space(node: &NodeData) -> bool {
   get_node_attr(node, "_rpadding").is_some() && get_node_attr_f64(node, "_rpadding") == 0.0
 }
 
+/// An Ord in TeX (class 0) that the role table reads as an Op.
+pub(super) fn is_ord_glyph(node: &NodeData) -> bool {
+  matches!(get_node_text(node).as_str(), "∇" | "∀" | "∃" | "∄" | "¬")
+}
+
 /// The TeX atom type of a walk item, by its tag or its (embellished) operator's role (Perl adjust_pair L1229-1230).
 /// A Core-K glyph in a Bin role (`/` MULOP, also siunitx's `m/s`) is TeX's Ord (issue 789); a kept Rel or Punct (`\mathrel{/}`,
 /// `\mathpunct{/}`) spaces by its class over the forced zero (revMML2).
 fn item_atom_type(root: &NodeData, path: &[usize]) -> &'static str {
+  if edges::is_noad_of_a_list(node_at(root, path)) {
+    let role = get_node_attr(node_at(root, path), "_role");
+    return role_to_atom_type(role.as_deref().unwrap_or("ATOM"));
+  }
   let inner = descend_embellishers(root, path.to_vec());
   let node = node_at(root, &inner);
   let tag = get_node_tag(node);
   let role = get_node_attr(node, "_role").unwrap_or_else(|| "ATOM".to_string());
   // With a script, `∇_μ A`; the bare ones follow their role still (row MML729).
-  if is_script_base(root, path)
-    && matches!(get_node_text(node).as_str(), "∇" | "∀" | "∃" | "∄" | "¬")
-  {
+  if is_script_base(root, path) && is_ord_glyph(node) {
     return "Ord";
   }
   // Text that begins with its own space is spaced already: siunitx's `\,` of `15\,m`, its ` to ` (2603.08366). A plain
@@ -3573,24 +3740,17 @@ fn adjust_pair(
   } else if let own = [prev, next]
     .map(|item| node_at(root, item))
     .iter()
-    .any(|item| holds_operator(item) || is_invisible_operand(item))
+    .any(|item| {
+      holds_operator(item) && !edges::is_noad_of_a_list(item) || is_invisible_operand(item)
+    })
     && let space = target - default - if own { tex_space } else { 0.0 }
     && space > SPACING_EPSILON
   {
     // Neither side has an `lspace` or `rspace`: an `m:mspace`, after the scripts and rows that end with `prev`. (An
     // operator in a raised row sets the space of its class itself: `a\raisebox{1pt}{$=\phantom{x}$}b`; TeX has no
     // operand, so no pair, where ours stands for an absent one.)
-    let mut outer = prev;
-    while let Some((&index, around)) = outer.split_last()
-      && match node_at(root, around) {
-        NodeData::Element { tag, .. } if is_script_tag(tag) => index == 0,
-        NodeData::Element { tag, children, .. } => tag == "m:mrow" && index + 1 == children.len(),
-        _ => false,
-      }
-    {
-      outer = around;
-    }
-    set_node_attr(node_at_mut(root, outer), boxes::SPACE_AFTER, &fmt_em(space));
+    let outer = edges::outermost(root, prev, edges::SPACE_AFTER, 0);
+    set_node_attr(node_at_mut(root, outer), edges::SPACE_AFTER, &fmt_em(space));
   } else if (target - default).abs() > SPACING_FUDGE {
     Info!(
       "ignored",
@@ -3615,6 +3775,7 @@ fn clean_attrs(node: &mut NodeData, with_sizes: bool) {
       attrs.remove("_lpadding");
       attrs.remove("_rpadding");
       attrs.remove("_ignorable");
+      attrs.remove(edges::NEXT_CELL_SPACED);
       if with_sizes {
         sizes::clean(attrs);
       }

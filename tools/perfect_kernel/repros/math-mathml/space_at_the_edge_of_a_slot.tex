@@ -1,0 +1,24 @@
+% witness: 2110.08070 (`R^\lambda_{\,\,\,\,\mu\nu\sigma}`), hep-th0008096, 1610.08510 (scripts, `\substack`), 1512.02119
+%          (cases), 2502.03173 (matrix), 2409.07654, gr-qc0410018, 1704.04755 (fractions), 2603.01809, 2311.04492, 0912.1382
+%          (radicals)
+% oracle:  pdflatex 0 errors; `$\Gamma^\lambda_{\,\,\mu\sigma}$` 19.23pt, without the space 16.50pt;
+%          `$\begin{cases}0,&\quad x>0\end{cases}$` 10.00pt wider; `$\frac{\,K\ }{\,b}$` 14.31 and 9.61; `$\sqrt{\,-a\,}$` 24.73 and 21.40
+% engines: rust=0 perl=0, both without the space (MAIN1607)
+% expect:  0 errors; a slot (a script, a fraction's, a root's index) becomes an
+%          `<mrow>`, so the element keeps its number of children; in a cell or a radicand the `<mspace>` is a sibling, of the
+%          one `<mrow>` its items stand in
+% status:  GREEN (EDGESPACE)
+% preload: ar5iv.sty
+\documentclass{article}
+\usepackage{amsmath}
+\begin{document}
+A $\Gamma^\lambda_{\,\,\mu\sigma}$, $T_{\ i}$, $x^{a\,}$ and $e^{\,-x}$.
+
+B $\frac{\,K\ }{\,b}$, $\sqrt{\,-a\,}$ and $\sqrt[n\,]{a}$.
+
+C $\begin{cases}0,&\quad x>0\\1,&\quad\text{else}\end{cases}$ and $\begin{matrix}a\;&\ b\\c&d\end{matrix}$.
+
+D $\sum_{\substack{\ i\ \\j}}x$.
+
+E $\begin{matrix}\ -\Gamma\vdash;;\vdash\ \end{matrix}$.
+\end{document}

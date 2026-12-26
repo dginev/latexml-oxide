@@ -1,0 +1,23 @@
+% witness: 1701.03302 (S2.Ex15), 2407.20145, 1702.03358 (`R=&\;x`), 1804.03453 (S4.Ex3), 2210.05348 (a lone operator in a cell),
+%          2407.20145 (S2.E10.1: `~\displaystyle\sum`)
+% oracle:  pdflatex 0 errors; against `R&x`, `R=&x` is 10.56pt wider (the sign and the space on its left), `R=&\;x` 13.33;
+%          `$\sqrt{\,+\,}$` and `$\overline{\,+\,}$` are 3.33 wider than without the space, the cell `\;=\;` 5.56
+% engines: rust=0 perl=0 (MAIN1607): `=` with 0.278em on its right before `&`, and the author's `\;` lost; EDGESPACE's
+%          first round drew both, and the dictionary's space of an operator alone in a slot or a cell
+% expect:  0 errors; an operator has no space of its own towards the end of its list (tex.web §§760, 766): `rspace="0em"` after
+%          `R`, both sides 0 between two `<mspace>`s; `&=b` keeps its space (amsmath's `{}`), so does a formula that is `=`, and
+%          a style change ends no list
+% status:  GREEN (EDGESPACE)
+% preload: ar5iv.sty
+\documentclass{article}
+\usepackage{amsmath}
+\begin{document}
+A $\begin{aligned}R=&\;x\\R=\;&x\\R=&x\\&=b\end{aligned}$ and $(a=)$.
+
+B $\begin{array}{c}\;=\;\end{array}$ and $\begin{array}{c}\;\stackrel{x}{=}\end{array}$ and
+$\begin{array}{c}\quad\to\quad\end{array}$.
+
+C $\frac{\,+\,}{b}$, $\sqrt{\,+\,}$, $\overline{\,+\,}$ and $x,\ $.
+
+D $\ =\ $ and $R=\mbox{}$ and $~\displaystyle\sum_ac$.
+\end{document}

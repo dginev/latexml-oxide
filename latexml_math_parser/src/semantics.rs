@@ -2487,7 +2487,7 @@ pub fn infix_apply_nary(
     (is_explicit_mulop || before_differentials) && is_juxtaposed_product(&right, &ctxt);
   if let Some(XM::Apply(ref left_op, ref mut left_args, ref left_props, ref _m)) = left
     && let XM::Lexeme(left_op_lex, _xmeta) = &*left_op.0
-    && let Some(ref infix @ XM::Lexeme(ref infix_op_lex, _)) = infixop
+    && let Some(XM::Lexeme(ref infix_op_lex, _)) = infixop
   {
     let left_op_pieces: Vec<_> = left_op_lex.split(':').collect();
     let infix_op_pieces: Vec<_> = infix_op_lex.split(':').collect();
@@ -2498,7 +2498,9 @@ pub fn infix_apply_nary(
           // Perl's `ApplyNary` flattens only the same operator (`isSameExpr`, MathParser.pm:1506,
           // :1522-1539: meaning, value and mathstyle) — `a/b\div c` is ÷(/(a,b),c), never one
           // n-ary application that drops the ÷ (57cj.19 review).
-          && same_operator_token(&left_op.0, infix, &ctxt)
+          && matches!(
+            (lookup_lex_node(left_op_lex, ctxt.nodes), lookup_lex_node(infix_op_lex, ctxt.nodes)),
+            (Ok(kept), Ok(infix)) if same_operator(kept, infix, ctxt.document))
           // … and never into an application that carries an id (Perl ApplyNary, MathParser.pm:1507-1509;
           // a defensive mirror: parse-built applications carry none)
           && left_props.id.is_none()
@@ -2729,17 +2731,15 @@ fn is_invisible_times_operator(op: &XM, ctxt: &ActionContext) -> bool {
       && realized_value(op, ctxt).is_ok_and(|value| value == "\u{2062}")
 }
 
-/// Perl `isSameExpr` (MathParser.pm:1522-1539) for two operator lexemes already alike in role and
-/// meaning: the same value (`p_getValue`) and mathstyle, each read through `realizeXMNode`.
-fn same_operator_token(a: &XM, b: &XM, ctxt: &ActionContext) -> bool {
-  let mathstyle = |xm: &XM| match xm {
-    XM::Lexeme(lex, _) => lookup_lex_node(lex, ctxt.nodes)
-      .ok()
-      .and_then(|node| realize_xmnode(node, ctxt.document).get_attribute("mathstyle")),
-    _ => None,
-  };
-  matches!((realized_value(a, ctxt), realized_value(b, ctxt)), (Ok(x), Ok(y)) if x == y)
-    && mathstyle(a) == mathstyle(b)
+/// Perl `isSameExpr` (MathParser.pm:1522-1539) for two operators already alike in role and meaning:
+/// the same value (`p_getValue`) and mathstyle, each read through `realizeXMNode`.
+pub(crate) fn same_operator(
+  a: &libxml::tree::Node,
+  b: &libxml::tree::Node,
+  document: &Document,
+) -> bool {
+  let [a, b] = [a, b].map(|node| realize_xmnode(node, document));
+  p_get_value(&a) == p_get_value(&b) && a.get_attribute("mathstyle") == b.get_attribute("mathstyle")
 }
 
 /// The division `/` (Perl `MULOP:divide`), bare or as a token.

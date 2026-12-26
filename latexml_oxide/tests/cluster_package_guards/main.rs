@@ -603,6 +603,7 @@ mod perfect_kernel_batchebtitlesec;
 mod perfect_kernel_batchebverbcap;
 mod perfect_kernel_batchebvspace;
 mod perfect_kernel_batchecrcstub;
+mod perfect_kernel_batchedgespace;
 /// QBEZIERSEP: `\qbezier`/`\bezier`/`\cbezier` discard what stands between their pairs, as latex.ltx's delimited
 /// parameters do (`SkipToPair`), unless no whole pair follows.
 mod perfect_kernel_batcheepictpic;

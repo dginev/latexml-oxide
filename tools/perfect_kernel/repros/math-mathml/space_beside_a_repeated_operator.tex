@@ -1,0 +1,20 @@
+% witness: 2211.15594 (Ch5.S5.Ex20: 14.5em before each `+`), 1911.00899, 2108.10297, 2410.16226, 1309.3111 (S0.E32: a
+%          later `\,+\,`), hep-th0605053 (`dt\,\wedge\,dx_{3}\,\wedge\,dx_{4}`)
+% oracle:  pdflatex 0 errors; `$a+\,b+c+d$` 57.44pt, without the space 55.78pt; `$a\;+\;b\;+\;c$` 11.11pt wider than
+%          `$a+b+c$`, 2.78 for each `\;`; `$a+b+\,c$` 1.67 wider
+% engines: rust=0 perl=0 (MAIN1607): one `<XMTok>` stands for every `+` of a sum (MathParser.pm:1497-1517), and each copy
+%          drew its space; the space beside an operator the sum absorbed was lost
+% expect:  0 errors; each space once, where it is written
+% status:  GREEN (EDGESPACE)
+% preload: ar5iv.sty
+\documentclass{article}
+\usepackage{amsmath}
+\begin{document}
+A $a+\,b+c+d$.
+
+B $\begin{aligned}a&=b\\&\qquad+c+d+e\end{aligned}$.
+
+C $a\;+\;b\;+\;c$ and $a+b+\,c$.
+
+D $a\;\wedge\;{}^3b\;\wedge\;{}^3c$ and $a\,\wedge\,dx\,\wedge\,dy$.
+\end{document}

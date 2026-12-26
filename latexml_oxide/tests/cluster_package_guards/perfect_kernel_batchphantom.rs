@@ -295,8 +295,10 @@ fn wrapped_item_beside_a_phantom_keeps_its_role() {
     &html,
     "p4.m1",
     r"f\mathop{\vphantom{X}\sum}x",
-    "<mrow><mi>f</mi><mo>\u{2062}</mo><mrow><mrow><mpadded style=\"width:0pt;\" width=\"0pt\"><mphantom><mi>X</mi>\
-     </mphantom></mpadded><mo>∑</mo></mrow><mi>x</mi></mrow></mrow>",
+    // (the thin space an Op has on both sides, tex.web §766: 15.56pt over `fx`)
+    "<mrow><mi>f</mi><mo lspace=\"0.167em\">\u{2062}</mo><mrow><mrow><mpadded style=\"width:0pt;\" width=\"0pt\"><mphantom>\
+     <mi>X</mi></mphantom></mpadded><mo>∑</mo></mrow><mspace style=\"width:0.167em;\" width=\"0.167em\"></mspace>\
+     <mi>x</mi></mrow></mrow>",
   );
 }
 

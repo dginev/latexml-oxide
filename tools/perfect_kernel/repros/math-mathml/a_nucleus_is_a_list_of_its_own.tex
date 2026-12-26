@@ -1,0 +1,27 @@
+% witness: 1703.10942 (S1.p2.m16, `\overset{\sim}{\,\to\,}`), 1312.7692, 1912.07718, 2607.14120
+%          (`\varinjlim_n`); the lists under a mark: review of EDGESPACE
+% oracle:  pdflatex 0 errors; `$\overline{a=\;}b$` 13.33pt wider than `$\overline{a}b$`, `$a\overset{x}{\;=\;}b$` 14.35 than
+%          `$a\overset{x}{}b$`: tex.web §720 sets a nucleus as a list (`clean_box`), and `\overset` has the class of what it
+%          marks (amsmath.sty:915-920, `\binrel@@`), where an accent, a bar and a brace are Ords (§1165)
+% engines: rust=0 perl=0: MAIN1607 15.56 and 19.99; EDGESPACE's second round drew the list's space beside the bar, and
+%          `\overset`'s sign with no space of its class
+% expect:  0 errors; row A: the space and `rspace="0em"` under the mark, none beside it; row B: no `lspace` on the sign (its
+%          class space stays), row C: `lspace="0em" rspace="0em"`; row D: `lspace="0em"`, the list begins there;
+%          row E: the class stands on a dual (`=` beside a `\quad`, `\varinjlim`): 0.278em on both sides, 0.167em; under a
+%          bar, an Ord, none (17.78pt; the third round 22.75)
+% status:  GREEN (EDGESPACE)
+% preload: ar5iv.sty
+\documentclass{article}
+\usepackage{amsmath}
+\begin{document}
+A $\overline{a=\;}b$, $\underbrace{a\le\;}_{x}b$, $\widetilde{a=\;}\,b$ and $\operatorname{a=\;}b$.
+
+B $a\overset{x}{\;=\;}b$, $a\overset{\sim}{\,\to\,}b$, $a\underset{n}{=\;}b$, $a\mathrel{\dot{\,=\,}}b$ and
+$a\mathbin{\underline{\,+\,}}b$.
+
+C $a\overline{\;+\;}b$, $a\tilde{\,+\,}b$ and $a\underline{=\;}b$.
+
+D $\overset{x}{\;=\;}b$.
+
+E $a\overset{x}{=\quad}b$ and $\varinjlim_{n}X$ and $a\overset{x}{\overline{=\quad}}b$.
+\end{document}

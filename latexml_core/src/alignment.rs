@@ -1262,12 +1262,7 @@ impl BoxOps for Alignment {
           } else if !ismath && (!empty || has_boxes) && lpad < PADDED {
             classes.push("ltx_nopad_l".to_string());
           } else if lpad < SHOWN {
-            // In math mode, absorb named spacing (like \quad) as XMHint content
-            // even when below the 1.5em threshold. This preserves XMHint for
-            // the math parser to convert to lpadding.
-            if ismath && cell.lspaces.is_some() {
-              pre_absorb = cell.lspaces.take();
-            }
+            // do nothing — use CSS default padding
           } else {
             pre_absorb = cell.lspaces.take();
           }
@@ -1333,6 +1328,14 @@ impl BoxOps for Alignment {
           // Perl L367: absorb post-spacing (rspaces > 1.5em)
           if let Some(ref post) = post_absorb {
             document.absorb(post, None)?;
+          }
+          // (a math cell's own space at its end is content too, `x\;&=y` in an `aligned`; a LaTeX template
+          // (`suffix_at`) mixes its own `@{…}` and `\arraycolsep` with it, for which the page's column gap stands)
+          if wrap_xmarg
+            && cell.suffix_at.is_none()
+            && let Some(ref rsp) = cell.rspaces
+          {
+            document.absorb(rsp, None)?;
           }
           if wrap_xmarg {
             // Hacky!
