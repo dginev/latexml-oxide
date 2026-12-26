@@ -1,0 +1,34 @@
+% mechanism: a label's anchor that stands alone in a paragraph of a float is no panel of it (OXIDIZED_DESIGN_DIVERGENCES #1591)
+% witness: synthetic (review of LABELANCHOR r1: the image got a row of its own and the whole box's width)
+% oracle:  pdflatex (TL 2025) 0 `!`; .aux: k 1, l 2, m 3, n 4
+% engines: pdflatex
+% expect:  each image keeps 0.45 of the line, and no box a break
+% status:  RED (LABELANCHORr1) -> GREEN (LABELANCHORr3)
+% row:     errors 0
+% row:     warnings 0
+% row:     count 4 `<anchor labels="LABEL:`
+% row:     count 8 `panelwidth="0.45"`
+% row:     lacks `panelwidth="1"`
+% row:     lacks `panelcols="1"`
+% row:     lacks `<break`
+\documentclass{article}
+\usepackage{graphicx}
+\newcounter{lr}
+\newcommand{\st}[1]{\refstepcounter{lr}\label{#1}}
+\begin{document}
+\begin{figure}[h]
+\begin{minipage}{0.45\textwidth}\st{k}\includegraphics[width=\textwidth]{example-image-a}\caption{A}\end{minipage}
+\hfill
+\begin{minipage}{0.45\textwidth}\st{l}\includegraphics[width=\textwidth]{example-image-b}\caption{B}\end{minipage}
+\end{figure}
+\begin{figure}[h]
+\begin{minipage}{0.45\textwidth}\includegraphics[width=\textwidth]{example-image-a}\caption{C}
+
+\st{m}\end{minipage}
+\hfill
+\begin{minipage}{0.45\textwidth}\includegraphics[width=\textwidth]{example-image-b}\caption{D}
+
+\st{n}\end{minipage}
+\end{figure}
+See \ref{k}, \ref{l}, \ref{m}, \ref{n}.
+\end{document}

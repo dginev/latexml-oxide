@@ -1,0 +1,26 @@
+% witness: shapes of 0911.2674, 2106.03239; KNOWN_PERL_ERRORS #1038
+% oracle:  pdflatex (TL 2025) 0 `!`; .aux: a R1, b R2, c R3, d R4, e 8, f 8, s 7
+% expect:  a list, a figure, a note or an equation ends with its group: the label after it names the author's step again
+% status:  RED (MAIN1619) -> GREEN (LABELANCHOR)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<anchor labels="LABEL:a" xml:id="S7.p1.1"><tags> <tag role="refnum">R1</tag> </tags></anchor>`
+% row:     has `<anchor labels="LABEL:b" xml:id="S7.p3.1"><tags> <tag role="refnum">R2</tag> </tags></anchor>`
+% row:     has `<anchor labels="LABEL:c" xml:id="S7.p4.1"><tags> <tag role="refnum">R3</tag> </tags></anchor>`
+% row:     has `<anchor labels="LABEL:d" xml:id="S7.p5.1"><tags> <tag role="refnum">R4</tag> </tags></anchor>`
+% row:     has `labels="LABEL:e LABEL:f" xml:id="S8"> <tags> <tag>8</tag> <tag role="refnum">8</tag>`
+% row:     has `labels="LABEL:s" xml:id="S7"> <tags> <tag>7</tag> <tag role="refnum">7</tag>`
+\documentclass{article}
+\newcounter{r}\renewcommand\ther{R\arabic{r}}
+\newcommand\claim{\par\refstepcounter{r}\textbf{(\ther)} }
+\begin{document}
+\setcounter{section}{6}
+\section{Sec}\label{s}
+\claim x\footnote{n} y\label{a}
+\claim x\begin{figure}x\caption{y}\end{figure}\label{b} y
+\claim x\begin{itemize}\item x\end{itemize}\label{c} y
+\claim x\begin{equation}x\end{equation}\label{d} y
+\section{Next}\label{e} t\label{f}
+
+See \ref{a}, \ref{b}, \ref{c}, \ref{d}, \ref{e}, \ref{f}, \ref{s}.
+\end{document}

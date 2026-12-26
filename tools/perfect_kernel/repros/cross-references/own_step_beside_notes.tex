@@ -1,0 +1,23 @@
+% witness: shapes of cs0109010, 1609.05573, 2209.03441
+% oracle:  pdflatex (TL 2025) 0 `!`; .aux: a R1, b 1, c R2, d R1, e R3, f R4, g 3, h R4, s 7
+% expect:  a note names only the labels in it; a step in it has its anchor there, a step in the text is current again after it
+% status:  RED (MAIN1619) -> GREEN (LABELANCHOR)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<anchor labels="LABEL:a LABEL:d" xml:id="S7.p1.1"><tags> <tag role="refnum">R1</tag> </tags></anchor>`
+% row:     has `labels="LABEL:b" mark="1" role="footnote" xml:id="footnote1"><tags> <tag>1</tag> <tag role="refnum">1</tag>`
+% row:     has `<anchor labels="LABEL:c" xml:id="footnote1.1"><tags> <tag role="refnum">R2</tag> </tags></anchor>`
+% row:     has `<anchor labels="LABEL:e" xml:id="S7.p1.2"><tags> <tag role="refnum">R3</tag> </tags></anchor>`
+% row:     has `<anchor labels="LABEL:f LABEL:h" xml:id="S7.p1.3"><tags> <tag role="refnum">R4</tag> </tags></anchor>`
+% row:     has `labels="LABEL:g" mark="3" role="footnote" xml:id="footnote3"><tags> <tag>3</tag> <tag role="refnum">3</tag>`
+% row:     has `labels="LABEL:s" xml:id="S7"> <tags> <tag>7</tag> <tag role="refnum">7</tag>`
+\documentclass{article}
+\newcounter{r}\renewcommand\ther{R\arabic{r}}
+\begin{document}
+\setcounter{section}{6}
+\section{Sec}\label{s}
+\refstepcounter{r}(\ther)\label{a}\footnote{Foot \label{b} \refstepcounter{r}(\ther)\label{c}} x\label{d}.
+Text\footnote{t}\refstepcounter{r}\label{e}, \refstepcounter{r}\footnotemark\label{f}\footnotetext{\label{g} t}\label{h}
+
+See \ref{a}, \ref{b}, \ref{c}, \ref{d}, \ref{e}, \ref{f}, \ref{g}, \ref{h}, \ref{s}.
+\end{document}

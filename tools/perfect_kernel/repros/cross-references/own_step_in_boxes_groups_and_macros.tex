@@ -1,0 +1,34 @@
+% witness: shapes of 1004.0035 (a step in a group), 2604.02312 (`\the…` changed after the step), 2410.10703
+% oracle:  pdflatex (TL 2025) 0 `!`; .aux: a P-1, b Q1, c P-2, d R2, e R1, f R4, g R3, h R3, i R5, j R6, k 1, s 7
+% expect:  each step's label is on an `ltx:anchor` with the number made at the step; a step its group undid numbers no label after it
+% status:  RED (MAIN1619) -> GREEN (LABELANCHOR)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<anchor labels="LABEL:a" xml:id="S7.p1.1"><tags> <tag role="refnum">P-1</tag> </tags></anchor>`
+% row:     has `<anchor labels="LABEL:b" xml:id="S7.p1.2"><tags> <tag role="refnum">Q1</tag> </tags></anchor>`
+% row:     has `<anchor labels="LABEL:c" xml:id="S7.p1.3"><tags> <tag role="refnum">P-2</tag> </tags></anchor>`
+% row:     has `<anchor labels="LABEL:d" xml:id="S7.p2.1"><tags> <tag role="refnum">R2</tag> </tags></anchor>`
+% row:     has `<anchor labels="LABEL:e" xml:id="S7.p2.2"><tags> <tag role="refnum">R1</tag> </tags></anchor>`
+% row:     has `<anchor labels="LABEL:f" xml:id="S7.p3.1"><tags> <tag role="refnum">R4</tag> </tags></anchor>`
+% row:     has `<anchor labels="LABEL:g LABEL:h" xml:id="S7.p3.2"><tags> <tag role="refnum">R3</tag> </tags></anchor>`
+% row:     has `<anchor labels="LABEL:i" xml:id="S7.p4.1"><tags> <tag role="refnum"><text font="medium">R5</text></tag> </tags></anchor>`
+% row:     has `<anchor labels="LABEL:j" xml:id="S7.p4.2"><tags> <tag role="refnum"><text font="medium">R6</text></tag> </tags></anchor>`
+% row:     has `<anchor labels="LABEL:k" xml:id="S7.p4.3"><tags> <tag role="refnum">1</tag> <tag role="typerefnum">Figure 1</tag> </tags></anchor>`
+% row:     has `labels="LABEL:s" xml:id="S7"> <tags> <tag>7</tag> <tag role="refnum">7</tag>`
+\documentclass{article}
+\newcounter{r}\renewcommand\ther{R\arabic{r}}
+\makeatletter\newcounter{p}\def\p@p{P-}\makeatother\newcounter{q}\labelformat{q}{Q#1}
+\newcommand\rul[1]{\refstepcounter{r}\textbf{(\ther)}\label{#1}}
+\begin{document}
+\setcounter{section}{6}
+\section{Sec}\label{s}
+\refstepcounter{p}\label{a} one \refstepcounter{q}\label{b} two \refstepcounter{p}\renewcommand\thep{N}\label{c} three.
+
+\refstepcounter{r}(\ther) {\refstepcounter{r}\label{d}} \label{e} text.
+
+\refstepcounter{r}(\ther) \begin{tabular}{l}\refstepcounter{r}\label{f}x\\y\end{tabular}\label{g} text.
+
+The same step\label{h}. \fbox{\rul{i}} \parbox{4cm}{\rul{j} text} \begin{center}X \refstepcounter{figure}Figure \thefigure: Cap\label{k}\end{center}
+
+See \ref{a}, \ref{b}, \ref{c}, \ref{d}, \ref{e}, \ref{f}, \ref{g}, \ref{h}, \ref{k}, \ref{s}.
+\end{document}

@@ -1,0 +1,31 @@
+% witness: shapes of 2207.14744, 1803.04452, 2209.06323
+% oracle:  pdflatex (TL 2025) 0 `!`; .aux: a 1, b 1, c R1, e R2, f 1, g R3, h R4, s 7
+% expect:  a line keeps its number and its own labels; a step in it has an anchor; a listing's line without a number takes the step's
+% status:  RED (MAIN1619) -> GREEN (LABELANCHOR)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `labels="LABEL:a" xml:id="alg1"> <tags> <tag><text font="bold">Algorithm 1</text></tag> <tag role="refnum">1</tag>`
+% row:     has `labels="LABEL:b" xml:id="alg1.l1"><tags> <tag><text fontsize="80%">1:</text></tag> <tag role="refnum">1</tag>`
+% row:     has `<anchor labels="LABEL:c" xml:id="alg1.l2.1"><tags> <tag role="refnum">R1</tag> </tags></anchor>`
+% row:     has `<anchor labels="LABEL:e" xml:id="alg1.1"><tags> <tag role="refnum">R2</tag> </tags></anchor>`
+% row:     has `labels="LABEL:f" xml:id="lstnumberx1"><tags> <tag>1</tag> <tag role="refnum">1</tag>`
+% row:     has `<anchor labels="LABEL:g" xml:id="lstnumberx2.1"><tags> <tag role="refnum">R3</tag> </tags></anchor>`
+% row:     has `labels="LABEL:h" xml:id="lstnumberx3"><tags> <tag role="refnum">R4</tag>`
+% row:     has `labels="LABEL:s" xml:id="S7"> <tags> <tag>7</tag> <tag role="refnum">7</tag>`
+\documentclass{article}
+\newcounter{r}\renewcommand\ther{R\arabic{r}}
+\usepackage{algorithm,algpseudocode,listings}
+\begin{document}
+\setcounter{section}{6}
+\section{Sec}\label{s}
+\begin{algorithm}\caption{A}\label{a}\begin{algorithmic}[1]\State x\label{b} \State y \refstepcounter{r}(\ther)\label{c} \State z\end{algorithmic}\refstepcounter{r}(\ther)\label{e}\end{algorithm}
+\begin{lstlisting}[escapechar=!,numbers=left]
+a !\label{f}!
+b !\refstepcounter{r}\ther\label{g}!
+\end{lstlisting}
+\begin{lstlisting}[escapechar=!]
+b !\refstepcounter{r}\ther\label{h}!
+\end{lstlisting}
+
+See \ref{a}, \ref{b}, \ref{c}, \ref{e}, \ref{f}, \ref{g}, \ref{h}, \ref{s}.
+\end{document}

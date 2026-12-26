@@ -123,6 +123,7 @@ pub(super) fn insert_block_as(
   // the ws-procs961x669 binding net; repro captions-floats/an_hspace_star_opens_the_row_paragraph).
   // (read once what the content left open is closed: a bibliography takes the unit that heads it as it closes, sect11.rs)
   document.close_to_node(&container, true)?;
+  document.anchors_alone(&container)?;
   let mut nodes = box_content(&container);
   let mut node_tags = nodes
     .iter()
@@ -1048,7 +1049,7 @@ fn plan_placement(
               tail,
               nodes[..kept]
                 .iter()
-                .all(|n| n.get_content().trim().is_empty()),
+                .all(|n| document::shown_text(n).trim().is_empty()),
             )
             .is_some_and(|(_, home)| caption_hoist_is_safe(document, context, &home))
         });
@@ -1099,7 +1100,7 @@ fn plan_placement(
     .iter()
     .zip(&hoisted)
     .filter(|(_, h)| !**h)
-    .all(|(n, _)| n.get_content().trim().is_empty());
+    .all(|(n, _)| document::shown_text(n).trim().is_empty());
   // A caption the hoist did not vet climbs out of a picture's drawing (`ltx:picture`, the `ltx:g` of a `\put` or
   // `\makebox(w,h)`, which their constructors still close) only to its own float, alone
   // ([`picture_caption_hoist_is_safe`]), and the insertion point stays in the drawing, where Perl's ends

@@ -180,10 +180,11 @@ anchor =
 element anchor { anchor_attributes, anchor_model }
 
 ## Attributes for \elementref{anchor}.
-anchor_attributes = Common.attributes, ID.attributes
+## (latexml-oxide) labels and tags: the anchor a \cs{label} after an author's own \cs{refstepcounter} names.
+anchor_attributes = Common.attributes, Labelled.attributes
 
 ## Content model for \elementref{anchor}.
-anchor_model = Inline.model
+anchor_model = (tags? | Inline.model)*
 
 #======================================================================
 

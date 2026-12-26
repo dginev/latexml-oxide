@@ -1,0 +1,26 @@
+% witness: shapes of 2111.01666, 2205.02120, 1405.4426
+% oracle:  pdflatex (TL 2025) 0 `!`; .aux: a 1, b R1, c R2, d R3, e R4, f 1, g R4, s 7
+% expect:  a theorem keeps its labels and a step in it has an anchor; a proof takes no number of a step before it
+% status:  RED (MAIN1619) -> GREEN (LABELANCHOR)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `labels="LABEL:a" xml:id="Thmthm1"> <tags> <tag>Theorem 1</tag> <tag role="refnum">1</tag>`
+% row:     has `<anchor labels="LABEL:b" xml:id="Thmthm1.p1.1"><tags> <tag role="refnum"><text font="upright">R1</text></tag> </tags></anchor>`
+% row:     has `<anchor labels="LABEL:c" xml:id="Thmnotex1.p1.1"><tags> <tag role="refnum"><text font="upright">R2</text></tag> </tags></anchor>`
+% row:     has `<anchor labels="LABEL:d" xml:id="S7.p2.1"><tags> <tag role="refnum">R3</tag> </tags></anchor>`
+% row:     has `<anchor labels="LABEL:e LABEL:g" xml:id="S7.p2.2"><tags> <tag role="refnum">R4</tag> </tags></anchor>`
+% row:     has `labels="LABEL:f" xml:id="S7.E1"> <tags> <tag>(1)</tag> <tag role="refnum">1</tag>`
+% row:     has `labels="LABEL:s" xml:id="S7"> <tags> <tag>7</tag> <tag role="refnum">7</tag>`
+\documentclass{article}
+\newcounter{r}\renewcommand\ther{R\arabic{r}}
+\usepackage{amsthm}\newtheorem{thm}{Theorem}\newtheorem*{note}{Note}
+\begin{document}
+\setcounter{section}{6}
+\section{Sec}\label{s}
+\begin{thm}\label{a} \refstepcounter{r}(\ther)\label{b} t\end{thm}
+\begin{note}\refstepcounter{r}(\ther)\label{c} t\end{note}
+\refstepcounter{r}(\ther)\begin{proof}\label{d} \refstepcounter{r}(\ther)\label{e}
+\begin{equation}x\label{f}\end{equation} t\label{g}\end{proof}
+
+See \ref{a}, \ref{b}, \ref{c}, \ref{d}, \ref{e}, \ref{f}, \ref{g}, \ref{s}.
+\end{document}

@@ -1,0 +1,33 @@
+% mechanism: `\hypertarget` and `\phantomsection` set a destination and step nothing, so a label beside one names the unit it stands in
+%   (latex.ltx `\label` writes `\@currentlabel`; OXIDIZED_DESIGN_DIVERGENCES #1591)
+% witness: 2605.06890, 2307.07458 (7 of 6,000 papers)
+% oracle:  pdflatex 0 `!`; .aux: a 1, b 2, c 3, d 4, e 5, f 5, g 5
+% engines: pdflatex
+% expect:  no anchor takes a label
+% status:  green on the base, RED (LABELANCHORr0, r1: the anchor took it, and the reference had no number) -> GREEN (r3)
+% row:     errors 0
+% row:     has `labels="LABEL:a" xml:id="S1"`
+% row:     has `labels="LABEL:b" xml:id="S2"`
+% row:     has `labels="LABEL:c" xml:id="S3"`
+% row:     has `labels="LABEL:d"`
+% row:     has `labels="LABEL:e LABEL:f LABEL:g" xml:id="S5"`
+% row:     lacks `<anchor labels=`
+\documentclass{article}
+\usepackage{hyperref}
+\begin{document}
+\section{One}
+\hypertarget{a}{}\label{a}
+Text.
+\section{Two}
+\hypertarget{b}{}\label{b}
+
+More.
+\section{Three}\phantomsection\label{c}
+\hypertarget{d}{\section{Four}\label{d}}
+\section{Five}
+Words \hypertarget{e}{}\label{e} and \hypertarget{f}{shown}\label{f}.
+
+\phantomsection
+\label{g}
+See \ref{a}, \ref{b}, \ref{c}, \ref{d}, \ref{e}, \ref{f}, \ref{g}.
+\end{document}

@@ -12,13 +12,13 @@ sets. The compiled model is what the document builder consults (`latexml_core/sr
 OD entry changes the schema. Every change widens the schema: nothing is removed, and no element is added. A change
 edits all three forms, `.rnc` → `.rng` → `LaTeXML.model` (`tools/compileschema.sh`).
 
-**Counts.** There are 15 differences:
+**Counts.** There are 17 differences:
 
 | Kind | Count | Rows |
 |---|---|---|
-| Permissive nesting | 7 | S1–S6, S14 |
+| Permissive nesting | 8 | S1–S6, S14, S17 |
 | Changed model (a parent reference replaced by a wider one) | 1 | S7 |
-| New attribute: an existing attribute group on more elements | 4 | S8, S9, S13, S15 |
+| New attribute: an existing attribute group on more elements | 5 | S8, S9, S13, S15, S16 |
 | New attribute: a new attribute name | 3 groups, 7 names | S10–S12 |
 | New element | 0 | — |
 
@@ -41,6 +41,8 @@ edits all three forms, `.rnc` → `.rng` → `LaTeXML.model` (`tools/compilesche
 | S13 | `note_attributes` (`LaTeXML-meta.rnc:27`) | `Common.attributes, Labelled.attributes` | `+ IDREF.attributes` (adds `idref`) | existing group, one more element | OD #1059 | the copies of a frontmatter note several creators carry (`relocate::one_note`: `relocate_annotations`, the kernel's `relocate_footnote`, the Link step): each later copy's `idref` names the first's `xml:id` | A note copied onto several carriers names the copy it repeats, as `ltx:ref` names its target: one note, many places. |
 | S14 | `titlepage_model` (`LaTeXML-structure.rnc:592`) | `(FrontMatter.class \| SectionalFrontMatter.class \| Block.class)*` | `+ logical-block, figure, table, float` | nesting | OD #1146, #1149 | acmart's `teaserfigure`, moved into the continued titlepage `\maketitle`'s top-matter box prints it in (`acmart_cls.rs`, `wrap_as_continued_titlepage`); a float LaTeX prints in place in the title block before a late abstract (`\captionof`, `[H]`, egpubl's `\teaser`, the CVPR `\twocolumn[…]` teaser: `is_in_place_float`, OD #1149); a float written inside `\begin{titlepage}` (the builder keeps it there with the cover text after it: Perl's `autoClose` ends the titlepage at the float; a titlepage stranded after the body is unwrapped around its floats instead, hep-ph9605217); insertBlock's `ltx:logical-block` (TeX_Box.pool.ltxml:449-519, `block_insertion.rs`) for a box of paragraphs in a titlepage, its first candidate the titlepage admits as the body does, ahead of `ltx:figure` (a `center` holding a logo figure and the cover lines, 2204.08560), in place of OD #244's `<block>` demotion; a class's centred group around its teaser moved into the continued titlepage (the 2006 vgtc.cls, 1705.07640: `normalize_titlepage_layout_children` demotes a logical block only when a block holds all of it) | A title page admits the floats it prints, as a figure admits a table; frontmatter may then follow them (`document_model`), which no body figure allows. It admits the logical block Perl's insertBlock builds there, so a box on a cover is what it is in the body. Not offered upstream for now (DG 2026-11-23). |
 | S15 | `listingline_attributes` (`LaTeXML-block.rnc:188`) | `Common.attributes, Labelled.attributes` | `+ Backgroundable.attributes` (adds `backgroundcolor`, `framed`, `framecolor`) | existing group, one more element | no OD entry; the binding catalog's lstlinebgrd.sty row | lstlinebgrd's `linebackgroundcolor` (`listings_sty/colours.rs`), on each coloured line | Every element that sets a row or a block of text can have a background. |
+| S16 | `anchor_attributes`, `anchor_model` (`LaTeXML-inline.rnc`) | `Common.attributes, ID.attributes`; `Inline.model` | `Labelled.attributes` (adds `labels`, `inlist`); a leading `tags?` | existing group, one more element | OD #1591 | the label of an author's `\refstepcounter` that numbers no element (`document/step_anchor.rs`) | Every element a `\label` can name carries `Labelled.attributes` and `tags`. |
+| S17 | `figure_model`, `table_model`, `float_model` (`LaTeXML-para.rnc`) | as S2 | `+ anchor` | nesting | OD #1591 | as S16, and a bare `\hypertarget`, between the panels of a float | A float admits `anchor` directly: a destination takes no room, where a paragraph of its own is a panel. |
 
 ## The new attributes
 

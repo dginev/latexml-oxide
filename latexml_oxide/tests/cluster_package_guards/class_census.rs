@@ -713,7 +713,8 @@ fn nlctuserguide_entries_defined_in_run() {
   assert!(
     flat.contains(concat!(
       r#"<glossarydefinition inlist="index" key="MFUexcl">"#,
-      r#"<glossaryphrase key="MFUexcl" role="description">identifies an <glossaryref inlist="index" key="idx.exclusion">exclusion</glossaryref> command</glossaryphrase>"#,
+      // (glossaries' `\label{wrglossary.1}` after its own step: an anchor with the number 1, as in the .aux)
+      r#"<glossaryphrase key="MFUexcl" role="description">identifies an <glossaryref inlist="index" key="idx.exclusion"><anchor labels="LABEL:wrglossary.1" xml:id="id1"><tags><tag role="autoref">1</tag><tag role="refnum">1</tag></tags></anchor>exclusion</glossaryref> command</glossaryphrase>"#,
       r#"<glossaryphrase key="MFUexcl" role="name"><text font="typewriter">\MFUexcl</text></glossaryphrase>"#,
       // The sort phrase is its source string (batch 60i r2), not set in the font; nlctuserguide sorts with bib2gls
       // (`sort={custom}`, nlctuserguide.sty:3082-3085), whose order neither form gives (KNOWN_PERL_ERRORS #442).
@@ -727,8 +728,8 @@ fn nlctuserguide_entries_defined_in_run() {
   // and the binding re-wraps it after the package loads (glossaries_sty.rs).
   assert!(
     flat.contains(concat!(
-      r#"<p>Use <glossaryref font="typewriter" inlist="index" key="MFUexcl">\MFUexcl</glossaryref>"#,
-      r#" for an <glossaryref inlist="index" key="idx.exclusion">exclusion</glossaryref>.</p>"#
+      r#"<p>Use <glossaryref inlist="index" key="MFUexcl"><anchor labels="LABEL:wrglossary.2" xml:id="p1.1"><tags><tag role="autoref">2</tag><tag role="refnum">2</tag></tags></anchor><text font="typewriter">\MFUexcl</text></glossaryref>"#,
+      r#" for an <glossaryref inlist="index" key="idx.exclusion"><anchor labels="LABEL:wrglossary.3" xml:id="p1.2"><tags><tag role="autoref">3</tag><tag role="refnum">3</tag></tags></anchor>exclusion</glossaryref>.</p>"#
     )),
     "{flat}"
   );

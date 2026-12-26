@@ -378,7 +378,15 @@ LoadDefinitions!({
   // built from macros (`\label{\FloatPre t:\ltbcp}`, 1703.09144's table chapters) labelled every such table with the
   // macro names, so each `\ref{MCSt:WBS}` dangled. Perl takes `ToString` of the unexpanded key (longtable.sty.ltxml:135;
   // KNOWN_PERL_ERRORS #1179).
+  // (a label of the author's own step in a row, `\refstepcounter{r}\label{a}&…`, is the kernel's: the step's)
   DefPrimitive!("\\lx@longtable@label [] Semiverbatim", sub[(ty, label)] {
+    if current_raw_refstep().is_some_and(|step| step.alone) {
+      let mut tokens = engine::latex_constructs::label_type(ty);
+      tokens.extend([T_CS!("\\lx@label"), T_BEGIN!()]);
+      tokens.extend(label.unlist());
+      tokens.push(T_END!());
+      return Ok(digest(Tokens::new(tokens))?.unlist());
+    }
     let label = clean_label(&Expand!(label).to_string(), None).into_owned();
     let labels = match lookup_value("LONGTABLE_LABEL") {
       Some(Stored::String(previous)) => {

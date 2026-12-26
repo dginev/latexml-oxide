@@ -759,6 +759,13 @@
     <ref type="bibr" target="{@idref}"><xsl:apply-templates/></ref>
   </xsl:template>
 
+  <!-- A destination in the text: a \hypertarget's, or that of a label after the author's own step -->
+  <xsl:template match="ltx:anchor[@xml:id]">
+    <anchor xml:id="{./@xml:id}"/>
+    <xsl:apply-templates/>
+  </xsl:template>
+  <xsl:template match="ltx:anchor/ltx:tags"/>
+
   <xsl:template match="ltx:ref[@idref]">
     <ref target="{./@idref}">
       <xsl:apply-templates/>

@@ -1,0 +1,29 @@
+% witness: shapes of 1609.03070, 2305.18271 (constants `\kappa_1` numbered in formulas), 1004.0035
+% oracle:  pdflatex (TL 2025) 0 `!`; .aux: a R1, b R2, c R3, d 7, e R4, f 1, g 2, h R5, i 3a, s 7
+% expect:  a step in an inline formula has its anchor before the formula; a display with no number takes the step's, one with a number keeps it
+% status:  RED (MAIN1619) -> GREEN (LABELANCHOR)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<anchor labels="LABEL:a" xml:id="S7.p1.1"><tags> <tag role="refnum">R1</tag> </tags></anchor>`
+% row:     has `<anchor labels="LABEL:b" xml:id="S7.p1.2"><tags> <tag role="refnum">R2</tag> </tags></anchor>`
+% row:     has `<anchor labels="LABEL:c" xml:id="S7.p1.3"><tags> <tag role="refnum">R3</tag> </tags></anchor>`
+% row:     has `labels="LABEL:d LABEL:s" xml:id="S7"> <tags> <tag>7</tag> <tag role="refnum">7</tag>`
+% row:     has `labels="LABEL:e" xml:id="S7.Ex1"> <tags> <tag role="refnum">R4</tag>`
+% row:     has `labels="LABEL:f" xml:id="S7.E1"> <tags> <tag>(1)</tag> <tag role="refnum">1</tag>`
+% row:     has `<anchor labels="LABEL:g" xml:id="S7.p1.4"><tags> <tag role="refnum">2</tag> </tags></anchor>`
+% row:     has `<anchor labels="LABEL:h" xml:id="S7.p1.5"><tags> <tag role="refnum">R5</tag> </tags></anchor>`
+% row:     has `labels="LABEL:i" xml:id="S7.E3.1"> <tags> <tag>(3a)</tag> <tag role="refnum">3a</tag>`
+\documentclass{article}
+\newcounter{r}\renewcommand\ther{R\arabic{r}}
+\usepackage{amsmath}
+\newcommand\con[1]{\refstepcounter{r}c_{\arabic{r}}\label{#1}}
+\begin{document}
+\setcounter{section}{6}
+\section{Sec}\label{s}
+In $\con{a}+\con{b}$ and $\text{x \refstepcounter{r}\ther\label{c}}$, $y\label{d}$.
+\[ a \refstepcounter{r}\label{e} \] \begin{equation}b\label{f}\end{equation}
+\refstepcounter{equation}\[x\eqno(\theequation)\]\label{g}
+\begin{subequations}\refstepcounter{r}\label{h}\begin{equation}x\label{i}\end{equation}\end{subequations}
+
+See \ref{c}, \ref{d}, \ref{e}, \ref{f}, \ref{g}, \ref{h}, \ref{i}, \ref{s}.
+\end{document}

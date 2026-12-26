@@ -46,7 +46,15 @@ fn kernel_steps_pass_the_counter_name_in_letters() {
     (
       "cleveref_prefix_kernel_steps",
       repro!("cleveref_prefix_kernel_steps"),
-      &["S[]", "B[2]", "U[2,1]", "E[2].", "x", "F[2]. O[2,1]. R[]."][..],
+      // (the two user steps' numbers, 2.1.1 and 1, are their labels' anchors': no page prints them)
+      &[
+        "S[]",
+        "B[2]",
+        "U[2,1]",
+        "E[2].",
+        "x",
+        "F[2]. 2.1.1 O[2,1]. 1 R[].",
+      ][..],
     ),
     (
       "kernel_steps_pass_counter_names_in_letters",

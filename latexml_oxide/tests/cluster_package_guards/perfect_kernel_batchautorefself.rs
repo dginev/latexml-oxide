@@ -318,8 +318,8 @@ fn two_name_cycle_is_not_run() {
 
 /// The kernel's name-noun test through an alias: `\def\fooname{\barname}` with `\def\barname{\sf\barname}` is no name
 /// (`is_name_noun`), so `\refstepcounter{foo}`'s tags do not run it, and their held Error (`tag_forms`) stays silent:
-/// LaTeX never prints `\fooname`. pdflatex 0 errors, "See 1. Last words.". The counter makes no `ltx:tags` of its own;
-/// its label is the section's, whose tags are whole. Red (main cbb4cba440f and round 0): Fatal at `\refstepcounter{foo}`.
+/// LaTeX never prints `\fooname`. pdflatex 0 errors, "See 1. Last words.". The label's anchor has the
+/// counter's number and no name; the section's tags are whole. Red (main cbb4cba440f and round 0): Fatal at `\refstepcounter{foo}`.
 /// Repro cross-references/autoref_counter_name_through_alias.
 #[test]
 fn counter_name_through_alias_is_no_name() {
@@ -333,7 +333,7 @@ fn counter_name_through_alias_is_no_name() {
     "section",
     &["xml:id=\"S1\""],
     &nb(
-      r#"<section inlist="toc" labels="LABEL:f LABEL:s" xml:id="S1"><tags><tag>1</tag><tag role="autoref">section&#160;1<text xml:id="S1.1"/></tag><tag role="refnum">1</tag><tag role="typerefnum">§1</tag></tags><title><tag close=". ">1</tag>One</title><toctitle><tag close=" ">1</tag>One</toctitle><para xml:id="S1.p1"><p xml:id="S1.p1.1">Text one.</p></para></section>"#,
+      r#"<section inlist="toc" labels="LABEL:s" xml:id="S1"><tags><tag>1</tag><tag role="autoref">section&#160;1<text xml:id="S1.1"/></tag><tag role="refnum">1</tag><tag role="typerefnum">§1</tag></tags><title><tag close=". ">1</tag>One</title><toctitle><tag close=" ">1</tag>One</toctitle><para xml:id="S1.p1"><p xml:id="S1.p1.2">Text one.<anchor labels="LABEL:f" xml:id="S1.p1.1"><tags><tag role="autoref">&#160;1<text xml:id="S1.p1.1.1"/></tag><tag role="refnum">1</tag></tags></anchor></p></para></section>"#,
     ),
   );
   assert_element(

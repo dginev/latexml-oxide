@@ -1,0 +1,31 @@
+% witness: shapes of 1004.0582, 2605.04094 (a step in a longtable's row)
+% oracle:  pdflatex (TL 2025) 0 `!`; .aux: a R1, b R2, c R3, d 7, e R4, f R5, g R6, s 7, t 1, u 2
+% expect:  a numbered row's label is on an anchor in its cell; a table's label keeps the table
+% status:  RED (MAIN1619) -> GREEN (LABELANCHOR)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<anchor labels="LABEL:a" xml:id="S7.p1.1"><tags> <tag role="refnum">R1</tag> </tags></anchor>`
+% row:     has `<anchor labels="LABEL:b" xml:id="S7.p1.2"><tags> <tag role="refnum">R2</tag> </tags></anchor>`
+% row:     has `<anchor labels="LABEL:c" xml:id="S7.p1.3"><tags> <tag role="refnum">R3</tag> </tags></anchor>`
+% row:     has `labels="LABEL:d LABEL:s" xml:id="S7"> <tags> <tag>7</tag> <tag role="refnum">7</tag>`
+% row:     has `<anchor labels="LABEL:e" xml:id="S7.T1.1"><tags> <tag role="refnum">R4</tag> </tags></anchor>`
+% row:     has `<anchor labels="LABEL:f" xml:id="S7.T1.2"><tags> <tag role="refnum">R5</tag> </tags></anchor>`
+% row:     has `<anchor labels="LABEL:g" xml:id="S7.T2.1"><tags> <tag role="refnum">R6</tag> </tags></anchor>`
+% row:     has `labels="LABEL:t" xml:id="S7.T1"> <tags> <tag>Table 1</tag> <tag role="refnum">1</tag>`
+% row:     has `labels="LABEL:u" xml:id="S7.T2"> <tags> <tag>Table 2</tag> <tag role="refnum">2</tag>`
+\documentclass{article}
+\newcounter{r}\renewcommand\ther{R\arabic{r}}
+\usepackage{array,longtable}
+\newcolumntype{N}{>{\refstepcounter{r}\ther}c}
+\begin{document}
+\setcounter{section}{6}
+\section{Sec}\label{s}
+\begin{tabular}{p{2cm}Nl}\refstepcounter{r}\ther\label{a} & \label{b} & c\\ \multicolumn{3}{c}{\refstepcounter{r}\ther\label{c}}\\\end{tabular}\label{d}
+\begin{longtable}{ll}\caption{L}\label{t}\\
+\refstepcounter{r}\ther\label{e}&k\\
+\refstepcounter{r}\ther\label{f}&k\\
+\end{longtable}
+\begin{table}\begin{tabular}{l}\refstepcounter{r}\ther\label{g}\\\end{tabular}\caption{T}\label{u}\end{table}
+
+See \ref{a}, \ref{b}, \ref{c}, \ref{d}, \ref{e}, \ref{f}, \ref{g}, \ref{t}, \ref{u}, \ref{s}.
+\end{document}

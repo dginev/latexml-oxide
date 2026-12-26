@@ -1,0 +1,28 @@
+% witness: shapes of 2106.03239 (a step in an item), 2407.04428, 1104.5472
+% oracle:  pdflatex (TL 2025) 0 `!`; .aux: a R1, b 2, c R2, d R2, e 3, f R3, g 1, h R4, i R5, s 7
+% expect:  the item keeps its own labels; a step in it has an anchor, and one before the list or its first item stands before the list
+% status:  RED (MAIN1619) -> GREEN (LABELANCHOR)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<anchor labels="LABEL:a" xml:id="S7.I1.i1.p1.1"><tags> <tag role="refnum">R1</tag> </tags></anchor>`
+% row:     has `labels="LABEL:b" xml:id="S7.I1.i2"> <tags> <tag>2.</tag> <tag role="refnum">2</tag>`
+% row:     has `<anchor labels="LABEL:c LABEL:d" xml:id="S7.I1.i3.I1.i1.p1.1"><tags> <tag role="refnum">R2</tag> </tags></anchor>`
+% row:     has `labels="LABEL:e" xml:id="S7.I1.i3"> <tags> <tag>3.</tag> <tag role="refnum">3</tag>`
+% row:     has `<anchor labels="LABEL:f" xml:id="S7.I2.ix1.p1.1"><tags> <tag role="refnum">R3</tag> </tags></anchor>`
+% row:     has `labels="LABEL:g" xml:id="S7.I3.i1"> <tags> <tag>1.</tag> <tag role="refnum">1</tag>`
+% row:     has `<anchor labels="LABEL:h" xml:id="S7.p1.1"><tags> <tag role="refnum">R4</tag> </tags></anchor>`
+% row:     has `<anchor labels="LABEL:i" xml:id="S7.p1.2"><tags> <tag role="refnum">R5</tag> </tags></anchor>`
+% row:     has `labels="LABEL:s" xml:id="S7"> <tags> <tag>7</tag> <tag role="refnum">7</tag>`
+\documentclass{article}
+\newcounter{r}\renewcommand\ther{R\arabic{r}}
+\begin{document}
+\setcounter{section}{6}
+\section{Sec}\label{s}
+\begin{enumerate}\item A \refstepcounter{r}(\ther)\label{a} \item\label{b} B
+\item \begin{itemize}\item \refstepcounter{r}(\ther)\label{c} \item d\label{d}\end{itemize} x\label{e}\end{enumerate}
+\begin{description}\item[X] \refstepcounter{r}(\ther)\label{f} t\end{description}
+\refstepcounter{r}(\ther)\begin{enumerate}\item\label{g} z\end{enumerate}\label{h}
+\begin{itemize}\refstepcounter{r}\label{i}\item t\end{itemize}
+
+See \ref{a}, \ref{b}, \ref{c}, \ref{d}, \ref{e}, \ref{f}, \ref{g}, \ref{h}, \ref{i}, \ref{s}.
+\end{document}

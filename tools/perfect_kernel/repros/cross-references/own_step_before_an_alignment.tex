@@ -1,0 +1,34 @@
+% oracle:  pdflatex (TL 2025) 0 `!`; .aux: a R1, b R2, c R3, d R4, e R5, s 7
+% expect:  the label begins no paragraph, so an alignment switch after it sets the text that follows
+% status:  RED (LABELANCHORr0) -> GREEN (LABELANCHORr1)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<para align="center" xml:id="S7.p1"> <p><anchor labels="LABEL:a" xml:id="S7.p1.1"><tags> <tag role="refnum">R1</tag> </tags></anchor>Group</p>`
+% row:     has `<para class="ltx_align_right" xml:id="S7.p2"> <p><anchor labels="LABEL:b" xml:id="S7.p2.1"><tags> <tag role="refnum">R2</tag> </tags></anchor>Right</p>`
+% row:     has `<p align="center"><anchor labels="LABEL:c" xml:id="S7.1"><tags> <tag role="refnum">R3</tag> </tags></anchor>Mini</p> <p align="center">Two</p>`
+% row:     has `<p class="ltx_align_right"><anchor labels="LABEL:d" xml:id="S7.2"><tags> <tag role="refnum">R4</tag> </tags></anchor>Box</p> <p class="ltx_align_right">Two</p>`
+% row:     has `<para align="center" xml:id="S7.p6"> <p><anchor labels="LABEL:e" xml:id="S7.p6.1"><tags> <tag role="refnum">R5</tag> </tags></anchor>Bare.</p> </para> <para align="center" xml:id="S7.p7">`
+\documentclass{article}
+\newcounter{r}\renewcommand\ther{R\arabic{r}}
+\begin{document}
+\setcounter{section}{6}
+\section{Sec}\label{s}
+\refstepcounter{r}\label{a}
+{\centering Group\par}
+
+\refstepcounter{r}\label{b}
+{\raggedleft Right\par}
+
+\begin{minipage}{5cm}\refstepcounter{r}\label{c}\centering Mini\par Two\end{minipage}
+
+\parbox{5cm}{\refstepcounter{r}\label{d}\raggedleft Box\par Two}
+
+See \ref{a}, \ref{b}, \ref{c}, \ref{d}, \ref{e}, \ref{s}.
+
+\refstepcounter{r}\label{e}
+\centering
+
+Bare.
+
+Rest.
+\end{document}

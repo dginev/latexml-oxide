@@ -254,7 +254,7 @@ fn undecodable_math_symbol_warns_where_printed() {
     (
       repro!("undecodable_math_symbol_first_digested_in_a_discarded_hold.tex"),
       vec![neq],
-      1,
+      2, // (and one in the label's number, on its anchor)
       Some(printed_neq),
     ),
     (

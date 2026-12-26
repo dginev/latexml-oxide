@@ -48,7 +48,7 @@ pub(crate) fn load() -> Result<()> {
     {
       return Ok(());
     }
-    if let Some(savenode) = float_to_labelled(document, props) {
+    if let Some(savenode) = float_to_labelled(document, props)? {
       // (first the number: an object labelled before keeps the one that label names)
       if let Some(step) = raw_step {
         document.take_raw_refstep_number(&step)?;
@@ -3767,6 +3767,7 @@ fn label_step_properties() -> Vec<(&'static str, Stored)> {
     if current_captype().is_some_and(|captype| captype.trim() == step.counter) {
       props.push(("raw_refstep_of_float", Stored::Bool(true)));
     }
+    props.push(("raw_refstep_alone", Stored::Bool(step.alone)));
     props.push(("raw_refstep_tags", Stored::Digested(step.tags)));
     props.push(("raw_refstep_serial", Stored::Int(step.serial)));
   }
@@ -3774,21 +3775,22 @@ fn label_step_properties() -> Vec<(&'static str, Stored)> {
 }
 
 /// Goes to the object a label with these properties names: the float its caption's step numbered (2411.17966), else the
-/// one `Document::float_to_label_scoped` climbs to. Returns the node it left.
-fn float_to_labelled(document: &mut Document, props: &SymHashMap<Stored>) -> Option<Node> {
+/// one `Document::float_to_label_scoped` climbs to; the author's own step no element took gets an anchor first
+/// (`Document::anchor_step`). Returns the node it left.
+fn float_to_labelled(document: &mut Document, props: &SymHashMap<Stored>) -> Result<Option<Node>> {
   if let Some(Stored::Int(step)) = props.get(LABEL_STEP)
     && let Some(object) = document.step_object(*step, StepKind::Caption)
   {
     let savenode = document.get_node().clone();
     document.set_node(&object);
-    return Some(savenode);
+    return Ok(Some(savenode));
   }
   let is_set = |key: &str| matches!(props.get(key), Some(Stored::Bool(true)));
-  document.float_to_label_scoped(
-    raw_refstep_of(props).map(|step| step.serial),
-    is_set("after_undone_step"),
-    is_set("raw_refstep_of_float"),
-  )
+  let (step, of_the_float) = (raw_refstep_of(props), is_set("raw_refstep_of_float"));
+  if let Some(step) = step.as_ref().filter(|step| step.alone) {
+    document.anchor_step(step.serial, of_the_float)?;
+  }
+  Ok(document.float_to_label_scoped(step.as_ref(), is_set("after_undone_step"), of_the_float))
 }
 
 /// The object a label names (found as `\lx@label` finds it, `float_to_labelled`) takes a reference
@@ -3805,7 +3807,7 @@ pub fn label_tags_into_object(
     return Ok(());
   };
   let raw_step = raw_refstep_of(props);
-  let Some(savenode) = float_to_labelled(document, props) else {
+  let Some(savenode) = float_to_labelled(document, props)? else {
     return Ok(());
   };
   // (numbered first, as `\lx@label` numbers it: cleveref's `\label` gives the type before the label;

@@ -148,12 +148,13 @@ pub(super) fn paragraph_text_opens(tag: SymStr) -> Option<SymStr> {
   None
 }
 
-/// Figure material: what a figure shows beside its caption — graphics, pictures, tabulars — and the
+/// Figure material: what a figure shows beside its caption — graphics, pictures, tabulars, a label's anchor — and the
 /// wrappers a box body puts around them (`para`/`p`, a `\scalebox` inline block, a font `text`),
 /// with no prose: text nodes are whitespace only.
 fn is_figure_material(node: &Node) -> bool {
   match node.get_type() {
     Some(NodeType::TextNode) => node.get_content().trim().is_empty(),
+    Some(NodeType::ElementNode) if document::is_empty_anchor(node) => true,
     Some(NodeType::ElementNode) => with(document::get_node_qname(node), |q| match q {
       "ltx:graphics" | "ltx:picture" | "svg:svg" | "ltx:tabular" | "ltx:rule" | "ltx:break" => true,
       "ltx:para" | "ltx:p" | "ltx:block" | "ltx:inline-block" | "ltx:text" => {

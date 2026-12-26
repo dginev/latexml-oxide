@@ -52,7 +52,7 @@ use crate::{
     numeric_ops::NumericOps, object::Object,
   },
   digested::Digested,
-  document::{Document, get_node_qname, with_node_qname},
+  document::{Document, get_node_qname, is_empty_anchor, shown_text, with_node_qname},
   gullet::{self, ExpansionLevel},
   mouth::{Mouth, MouthOptions},
   state::*,
@@ -1887,7 +1887,7 @@ fn classify_alignment_rows(alignment: &mut Alignment) {
       col.content_length = Some(if col.content_class == Some(ColumnSpec::Graphics) {
         1000
       } else if col.cell.is_some() {
-        col.cell.as_ref().unwrap().get_content().chars().count()
+        shown_text(col.cell.as_ref().unwrap()).chars().count()
       } else {
         0
       });
@@ -2121,7 +2121,7 @@ fn collect_alignment_columns(alignment: &mut Alignment) -> Vec<Vec<&mut Cell>> {
 /// Return one of: i(nteger), t(ext), m(ath), ? (unknown) or '_' (empty) (or some combination)
 ///  or 'mx' for alternating text & math.
 fn classify_alignment_cell(xcell: &Node) -> ColumnSpec {
-  let content = xcell.get_content();
+  let content = shown_text(xcell);
   let mut inferred_classes: Vec<ColumnSpec> = Vec::new();
   // Perl L1123: /^[\s\d]+$/ — Perl \d is ASCII-only (0-9).
   // Also include mathematical double-struck digits (U+1D7D8-U+1D7E1, 𝟘-𝟡) since these
@@ -2148,7 +2148,7 @@ fn classify_alignment_cell(xcell: &Node) -> ColumnSpec {
             inferred_classes.push(ColumnSpec::Text);
           }
         },
-        Some(NodeType::ElementNode) => {
+        Some(NodeType::ElementNode) if !is_empty_anchor(&ch) => {
           with_node_qname(&ch, |chtag| match chtag {
             "ltx:text" => {
               // Perl L1136-1137: $class .= 't' unless $class eq 't'

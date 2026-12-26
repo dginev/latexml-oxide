@@ -23,27 +23,15 @@ fn numbered(tags: &Node) -> bool {
 }
 
 /// Whether the step numbers `unit`, a unit with a heading that no label names yet: it was made before the unit began
-/// (`\refstepcounter{supp}\section*{A. Proofs}\label{a}`, 2607.25933, 2102.13606) or right after the heading,
-/// with nothing below it yet (2605.02682). One made further down numbers something in the text.
+/// (`\refstepcounter{supp}\section*{A. Proofs}\label{a}`, 2607.25933, 2102.13606).
 fn is_beside_heading(document: &Document, unit: &Node, serial: i64) -> bool {
-  if unit.has_attribute("labels") {
-    return false;
-  }
-  if document.own_step(unit).is_some_and(|began| serial < began) {
-    return true;
-  }
-  let heading = [pin!("ltx:title"), pin!("ltx:toctitle"), pin!("ltx:tags")];
-  unit.get_child_nodes().iter().all(|child| {
-    let element = child.get_type() == Some(NodeType::ElementNode);
-    (element && heading.contains(&get_node_qname(child))) || child.get_content().trim().is_empty()
-  })
+  !unit.has_attribute("labels") && document.own_step(unit).is_some_and(|began| serial < began)
 }
 
 impl Document {
   /// A closed note, which no label after it names: LaTeX sets its `\@currentlabel` inside the note (latex.ltx
-  /// `\@footnotetext`; `Text\footnote{n} more.\label{a}`, 2404.10624, cs0109010; `\todo`, `\footnotemark[2]`), but
-  /// for the label of a raw step, whose number it takes (`\footnote{n}\addtocounter{footnote}{-1}
-  /// \refstepcounter{footnote}\label{a}`, 2209.03441; `\refstepcounter{footnote}\footnotetext{n}\label{a}`).
+  /// `\@footnotetext`; `Text\footnote{n} more.\label{a}`, 2404.10624, cs0109010; `\todo`, `\footnotemark[2]`;
+  /// `\footnote{n}\addtocounter{footnote}{-1}\refstepcounter{footnote}\label{a}`, 2209.03441, names the step).
   pub(super) fn is_closed_note(&self, node: &Node) -> bool {
     get_node_qname(node) == pin!("ltx:note") && !self.is_open_node(node)
   }
@@ -72,12 +60,12 @@ impl Document {
     Some(!self.is_open_uncaptioned_float(target))
   }
 
-  /// Whether the step's number is that of `target`, which has `own_tags`: an item or a note whatever it prints, as
+  /// Whether the step's number is that of `target`, which has `own_tags`: an item whatever it prints, as
   /// `\@currentlabel` is the later step's (2105.02599, math9607226 `\item[…]`), and an unnumbered theorem beside its
   /// heading (1405.4426). One labelled before keeps what that label names (2407.04428: item (ii), then a step's 4.1).
   fn is_numbered_by_step(&self, target: &Node, own_tags: &Node, serial: i64) -> bool {
     let qname = get_node_qname(target);
-    if [pin!("ltx:item"), pin!("ltx:inline-item"), pin!("ltx:note")].contains(&qname) {
+    if [pin!("ltx:item"), pin!("ltx:inline-item")].contains(&qname) {
       return !target.has_attribute("labels");
     }
     can_contain_qsym(qname, pin!("ltx:title"))

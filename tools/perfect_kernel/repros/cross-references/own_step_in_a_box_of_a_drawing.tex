@@ -1,0 +1,22 @@
+% mechanism: anchors wait in a box that a drawing holds: they are set before its content is placed, and their numbers are no text
+%   that keeps a bibliography or a caption in the drawing (OXIDIZED_DESIGN_DIVERGENCES #1591)
+% witness: synthetic (review of LABELANCHOR r1, p1/blk2.tex)
+% oracle:  pdflatex (TL 2025) 0 `!`; .aux: b 1, b2 2, c 3, c2 4
+% engines: pdflatex
+% expect:  each drawing takes its first step, the second has an anchor; the bibliography stands after the drawing, the figure's caption in its figure
+% status:  RED (LABELANCHORr0: 1 Error, 1 Warning) -> GREEN (LABELANCHORr1)
+% row:     errors 0
+% row:     warnings 0
+% row:     count 2 `<anchor labels="LABEL:`
+% row:     count 1 `<bibliography `
+\documentclass{article}
+\usepackage{graphicx,tikz}
+\newcounter{lr}
+\newcommand{\st}[1]{\refstepcounter{lr}\label{#1}}
+\begin{document}
+\begin{tikzpicture}\node[text width=6cm]{\begin{minipage}{6cm}\st{b}\st{b2}\includegraphics[width=1cm]{example-image}\begin{thebibliography}{9}\bibitem{q} Bib\end{thebibliography}\end{minipage}};\end{tikzpicture}
+
+After \ref{b}, \ref{b2}, \ref{c}, \ref{c2}.
+
+\begin{figure}\begin{picture}(100,100)\put(0,0){\begin{minipage}{3cm}\st{c}\st{c2}\includegraphics[width=1cm]{example-image}\caption{Cap}\end{minipage}}\end{picture}\end{figure}
+\end{document}

@@ -1266,6 +1266,15 @@ fn child_tag_nodes(node: &Node) -> Vec<Node> {
   result
 }
 
+/// The number of the author's step an anchor stands for: no text of the anchor or of a title around it.
+fn is_anchor_number(node: &Node) -> bool {
+  is_ltx(node)
+    && name_is(node, "tags")
+    && node
+      .get_parent()
+      .is_some_and(|parent| name_is(&parent, "anchor"))
+}
+
 /// Is `node` an `ltx:indexmark` — what Perl `Scan::cleanNode` removes?
 fn is_indexmark(node: &Node) -> bool {
   node.get_type() == Some(NodeType::ElementNode) && name_is(node, "indexmark") && is_ltx(node)
@@ -1328,7 +1337,7 @@ fn push_clean_text(node: &Node, text: &mut String) {
     Some(NodeType::TextNode) | Some(NodeType::CDataSectionNode) | Some(NodeType::EntityRefNode) => {
       text.push_str(&node.get_content());
     },
-    Some(NodeType::ElementNode) if !is_indexmark(node) => {
+    Some(NodeType::ElementNode) if !is_indexmark(node) && !is_anchor_number(node) => {
       let mut child = node.get_first_child();
       while let Some(c) = child {
         push_clean_text(&c, text);

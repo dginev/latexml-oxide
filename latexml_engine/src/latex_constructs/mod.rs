@@ -8232,6 +8232,18 @@ fn sets_text(bx: &Digested) -> bool {
   }
 }
 
+/// Whether an element of a float is none of its panels: a break, a caption, or what takes no room (a note, an index
+/// mark, the empty anchor of a label or a `\hypertarget`).
+pub fn takes_no_place(node: &Node) -> bool {
+  is_panel_break_name(document::get_node_qname(node)) || is_a_mark(node)
+}
+
+/// A note, an index mark or an empty anchor.
+pub fn is_a_mark(node: &Node) -> bool {
+  [pin!("ltx:note"), pin!("ltx:indexmark")].contains(&document::get_node_qname(node))
+    || document::holds_only_anchors(node)
+}
+
 /// Is `qname` a "panel break" element (Perl `figure_panel_break_names`,
 /// L3245-3251) — a break/caption/metadata child that flushes the current row
 /// rather than being a panel itself?
@@ -8300,8 +8312,7 @@ fn columns_hold_their_panels(start: &Node) -> bool {
       }
     } else if depth == 0
       && node.get_attribute(PANEL_SEPARATOR).is_none()
-      && !is_panel_break_name(document::get_node_qname(&node))
-      && document::get_node_qname(&node) != pin!("ltx:note")
+      && !takes_no_place(&node)
       && !holds_only_its_number(&node)
     {
       panels += 1;
@@ -8412,7 +8423,7 @@ fn break_after_standalone(document: &Document, child: &Node) -> Result<Option<No
     let mut next = Some(trailer.clone());
     while let Some(node) = next
       .as_ref()
-      .filter(|n| n.get_attribute(PANEL_SEPARATOR).is_some())
+      .filter(|n| n.get_attribute(PANEL_SEPARATOR).is_some() || document::holds_only_anchors(n))
     {
       next = node.get_next_sibling();
     }
@@ -8737,6 +8748,7 @@ pub(crate) fn settle_float_paragraph(document: &mut Document, para: &Node) -> Re
   };
   // The line's items: each box with its one float, and the breaks between them.
   let mut items: Vec<(Node, Option<Node>)> = Vec::new();
+  let mut anchors: Vec<Node> = Vec::new();
   for child in paragraph.get_child_nodes() {
     match child.get_type() {
       Some(NodeType::TextNode) if whitespace(&child) => {},
@@ -8744,6 +8756,10 @@ pub(crate) fn settle_float_paragraph(document: &mut Document, para: &Node) -> Re
         let qname = document::get_node_qname(&child);
         if with(qname, |q| q == "ltx:break") {
           items.push((child, None));
+          continue;
+        }
+        if document::is_empty_anchor(&child) {
+          anchors.push(child);
           continue;
         }
         if !with(qname, |q| {
@@ -8823,6 +8839,9 @@ pub(crate) fn settle_float_paragraph(document: &mut Document, para: &Node) -> Re
   if let Some(id) = para.get_attribute_ns("id", XML_NS) {
     identity.insert(0, ("xml:id".to_string(), id));
   }
+  for anchor in &mut anchors {
+    anchor.unlink();
+  }
   // The paragraph's content lives on in the floats: keep its box (`remove_node_keeping_box`).
   document.remove_node_keeping_box(para.clone());
   let mut settled = if boxes == 1 {
@@ -8839,6 +8858,17 @@ pub(crate) fn settle_float_paragraph(document: &mut Document, para: &Node) -> Re
     }
     if let Some(class) = class {
       document.add_class(settled, &class)?;
+    }
+    // (the destinations of the line stand where it begins)
+    let tags = |node: &Node| document::get_node_qname(node) == pin!("ltx:tags");
+    if let Some(mut first) = settled
+      .get_child_nodes()
+      .into_iter()
+      .find(|node| !tags(node))
+    {
+      for mut anchor in anchors {
+        first.add_prev_sibling(&mut anchor)?;
+      }
     }
   }
   Ok(())
@@ -9165,6 +9195,9 @@ fn arrange_rows(
     // space (2008.12750).
     if holds_only_its_number(&child) {
       document.set_attribute(&mut child, "cssstyle", "margin:0")?;
+      continue;
+    }
+    if document::holds_only_anchors(&child) {
       continue;
     }
     // (the first panel after a column marker begins a row)
@@ -10782,8 +10815,7 @@ fn states_its_width(panel: &Node) -> bool {
     match child.get_type() {
       Some(NodeType::TextNode) if !child.get_content().trim().is_empty() => return false,
       Some(NodeType::ElementNode) => {
-        let name = document::get_node_qname(&child);
-        if is_panel_break_name(name) || with(name, |q| matches!(q, "ltx:note" | "ltx:indexmark")) {
+        if takes_no_place(&child) {
           continue;
         }
         if !states_its_width(&child) {
@@ -10854,10 +10886,7 @@ fn tabular_panel_grid(document: &Document, node: &Node) -> Option<(usize, usize)
     node
       .get_child_elements()
       .into_iter()
-      .filter(|child| {
-        let qname = document::get_node_qname(child);
-        !is_panel_break_name(qname) && !with(qname, |q| matches!(q, "ltx:note" | "ltx:indexmark"))
-      })
+      .filter(|child| !takes_no_place(child))
       .collect()
   };
   let mut children = content(node);
@@ -11006,12 +11035,10 @@ fn merge_float(document: &mut Document, float: &mut Node, mut inner: Node) -> Re
   // the float, geometry and all (an `algorithm` of one minipage). Classes merge in both cases, as
   // `insert_block` merges them (divergence #125): an `algorithm` keeps `ltx_float_algorithm`
   // (2605.17037).
-  let beside_content = float.get_child_elements().iter().any(|child| {
-    let qname = document::get_node_qname(child);
-    child != &inner
-      && !is_panel_break_name(qname)
-      && !with(qname, |q| matches!(q, "ltx:note" | "ltx:indexmark"))
-  });
+  let beside_content = float
+    .get_child_elements()
+    .iter()
+    .any(|child| child != &inner && !takes_no_place(child));
   // A box of a declared width that holds two or more panels, beside another, is a column of the float's row with lines
   // of its own: its panels are no panels of that row (2007.15568; Perl dissolves it, latex_constructs.pool.ltxml:3444).
   let boxed = box_panel_width(&inner).is_some();
@@ -11105,10 +11132,7 @@ fn merge_float(document: &mut Document, float: &mut Node, mut inner: Node) -> Re
   let children: Vec<Node> = inner.get_child_nodes();
   for mut child in children {
     // decided before the move: libxml2 merges a moved text node into an adjacent one and frees it
-    let panel = inner_was_a_panel && child.is_element_node() && {
-      let qname = document::get_node_qname(&child);
-      !is_panel_break_name(qname) && !with(qname, |q| matches!(q, "ltx:note" | "ltx:indexmark"))
-    };
+    let panel = inner_was_a_panel && child.is_element_node() && !takes_no_place(&child);
     child.unlink_node();
     // (a box beside another ends its own lines, no row of the float: 1101.2977 Fig. 15)
     if beside_content && boxed && document::get_node_qname(&child) == pin!("ltx:break") {

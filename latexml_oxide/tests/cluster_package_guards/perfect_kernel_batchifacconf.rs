@@ -108,7 +108,8 @@ const ROWS: &[Row] = &[
       "Bob Baker",
       "address=Gammauniv",
     ]],
-    "† Betauniv Body text.",
+    // (the second † is the number of the class's `\refstepcounter`, on the label's anchor, which no page prints)
+    "† Betauniv † Body text.",
   ),
   (
     "an address before its authors",
@@ -163,7 +164,8 @@ fn ifacconf_address_goes_to_the_authors_of_its_label() {
   assert_eq!(after_creators(&xml), "Body text.", "{xml}");
 }
 
-/// A copy whose `\address` is not esl.dtx's keeps its own (a no-regression guard: the raw read's output, as on the base).
+/// A copy whose `\address` is not esl.dtx's keeps its own (a no-regression guard: the raw read's output, each label on an anchor
+/// with its step's mark).
 #[test]
 fn ifacconf_copy_with_another_address_stays_raw() {
   let copy = CLASS.replace(r"\proc@elem{address}{#2}%", r"\proc@elem{address}{At #2}%");
@@ -173,7 +175,7 @@ fn ifacconf_copy_with_another_address_stays_raw() {
   assert_eq!(creators(&xml), [["Ann Able"], ["Bob Baker"], ["Cyr Cole"]]);
   assert_eq!(
     after_creators(&xml),
-    "∗ At Alphauniv † At Betauniv Body text.",
+    "∗ At Alphauniv * † At Betauniv † Body text.",
     "{xml}"
   );
 }

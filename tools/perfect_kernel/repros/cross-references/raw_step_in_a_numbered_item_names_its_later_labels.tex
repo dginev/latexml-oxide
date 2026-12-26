@@ -4,11 +4,11 @@
 % engines: rust MAIN1579 = 0 errors, "1, 2, 2, • ‣ 2"
 % expect:  0 errors; an item's label after a step in it names that step, the item without one keeps its own number, and
 %          an itemize's `\item`, which steps nothing, leaves the step before the list in force
-% status:  RED (MAIN1579) -> GREEN (LABELWHERE)
+% status:  RED (MAIN1579) -> GREEN (LABELWHERE), rows moved to the anchors by LABELANCHOR
 % row:     errors 0
-% row:     has `<item labels="LABEL:c" xml:id="S2.I1.i1"> <tags> <tag>1.</tag> <tag role="refnum">7</tag>`
+% row:     has `<anchor labels="LABEL:c" xml:id="S2.I1.i1.p1.1"><tags> <tag role="refnum">7</tag> </tags></anchor>`
+% row:     has `<anchor labels="LABEL:e LABEL:f" xml:id="S2.I2.i1.p1.1"><tags> <tag role="refnum">8</tag> </tags></anchor>`
 % row:     has `<item labels="LABEL:d" xml:id="S2.I1.i2"> <tags> <tag>2.</tag> <tag role="refnum">2</tag>`
-% row:     count 2 `<tag role="refnum">8</tag>`
 \documentclass{article}
 \newcounter{case}\newcommand\case{\refstepcounter{case}(\thecase)}
 \begin{document}

@@ -4,7 +4,13 @@
 % expect: the label of a raw step right after a note prints the step's number, not the section's
 % row: errors 0
 % row: warnings 0
-% row: count 6 `<note labels=`
+% row: has `<anchor labels="LABEL:a" xml:id="S1.p1.1"><tags> <tag role="refnum">11</tag> <tag role="typerefnum">footnote 11</tag> </tags></anchor>`
+% row: has `<anchor labels="LABEL:b" xml:id="S1.p2.1"><tags> <tag role="refnum">12</tag> <tag role="typerefnum">footnote 12</tag> </tags></anchor>`
+% row: has `<anchor labels="LABEL:c" xml:id="S1.p3.1"><tags> <tag role="refnum">13</tag> <tag role="typerefnum">footnote 13</tag> </tags></anchor>`
+% row: has `<anchor labels="LABEL:d" xml:id="S1.p4.1"><tags> <tag role="refnum">15</tag> <tag role="typerefnum">footnote 15</tag> </tags></anchor>`
+% row: has `<anchor labels="LABEL:e" xml:id="S1.p5.1"><tags> <tag role="refnum">1</tag> </tags></anchor>`
+% row: has `<anchor labels="LABEL:f" xml:id="S1.p6.1"><tags> <tag role="refnum">17</tag> <tag role="typerefnum">footnote 17</tag> </tags></anchor>`
+% row: lacks `<note labels=`
 \documentclass{article}
 \newcounter{rem}
 \newcommand\footlabel[2]{\footnote{#2}\addtocounter{footnote}{-1}\refstepcounter{footnote}\label{#1}}
