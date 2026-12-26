@@ -649,7 +649,7 @@ vs. <picture cssstyle="font-size:10pt;--svg-text-size:10pt" fill="none" height="
           <g innerdepth="0.0pt" innerheight="6.8pt" innerwidth="7.8pt" transform="translate(0,0)">
             <text>O</text>
           </g>
-          <g innerdepth="0.0pt" innerheight="7.1pt" innerwidth="6.5pt" transform="translate(45.66,59.5)">
+          <g innerdepth="0.0pt" innerheight="7.1pt" innerwidth="4.8pt" transform="translate(45.66,59.5)">
             <Math mode="inline" tex="\vec{r}" text="vec@(r)" xml:id="S3.p1.pic1.m1">
               <XMath>
                 <XMApp>
@@ -659,7 +659,7 @@ vs. <picture cssstyle="font-size:10pt;--svg-text-size:10pt" fill="none" height="
               </XMath>
             </Math>
           </g>
-          <g innerdepth="0.0pt" innerheight="7.1pt" innerwidth="6.5pt" transform="translate(128.68,107.93)">
+          <g innerdepth="1.9pt" innerheight="7.1pt" innerwidth="5.0pt" transform="translate(128.68,107.93)">
             <Math mode="inline" tex="\vec{p}" text="vec@(p)" xml:id="S3.p1.pic1.m2">
               <XMath>
                 <XMApp>
@@ -682,7 +682,7 @@ vs. <picture cssstyle="font-size:10pt;--svg-text-size:10pt" fill="none" height="
               </XMath>
             </Math>
           </g>
-          <g innerdepth="0.0pt" innerheight="7.1pt" innerwidth="6.5pt" transform="translate(80.25,103.78)">
+          <g innerdepth="0.0pt" innerheight="9.7pt" innerwidth="6.8pt" transform="translate(80.25,103.78)">
             <Math mode="inline" tex="\vec{L}" text="vec@(L)" xml:id="S3.p1.pic1.m4">
               <XMath>
                 <XMApp>

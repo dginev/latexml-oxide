@@ -1,0 +1,36 @@
+% mechanism: the same accent declared by the document, saved, wrapped and redefined, and in a cell, an array, a box
+%   and a scaled box
+% witness: 2111.14400 (\hphantom), 1101.1920 (\makebox), 2408.02993 (\resizebox)
+% oracle:  pdflatex 0 errors, "ok" for every size (tolerance 0.15pt)
+% engines: rust MAIN1625 = all but none right, `\myhat x` 5.00pt wide; Perl measures the accent's glyph, the same
+% expect:  0 errors; every size ok
+% status:  GREEN
+% row:     errors 0
+% row:     count 14 `ok ok ok;`
+% row:     lacks `BAD`
+\documentclass{article}
+\usepackage{graphicx}
+\DeclareMathAccent{\myhat}{\mathord}{operators}{"5E}
+\let\savedhat\hat
+\newcommand\est[1]{\widehat{#1}}
+\renewcommand\bar[1]{\overline{#1}}
+\newsavebox\mybox
+\newdimen\zz
+\def\near#1#2{\zz=#1\relax\advance\zz-#2\relax\ifdim\zz<0pt \zz=-\zz\fi\ifdim\zz<.15pt ok\else BAD(\the#1)\fi}
+\def\t#1#2#3#4#5{\setbox0\hbox{#2}\par #1: \near{\wd0}{#3} \near{\ht0}{#4} \near{\dp0}{#5};}
+\begin{document}
+\t{own}{$\myhat x$}{5.72pt}{6.94pt}{0pt}
+\t{saved}{$\savedhat x$}{5.72pt}{6.94pt}{0pt}
+\t{wrapped}{$\est{AB}$}{15.59pt}{10.03pt}{0pt}
+\t{redefined}{$\bar x$}{5.72pt}{6.31pt}{0pt}
+\t{cell}{\begin{tabular}{@{}l}$\hat M$\end{tabular}}{16.79pt}{9.04pt}{4.04pt}
+\t{array}{$\begin{array}{c}\hat M\end{array}$}{20.79pt}{9.04pt}{4.04pt}
+\t{savebox}{\savebox\mybox{$\hat x$}\usebox\mybox}{5.72pt}{6.94pt}{0pt}
+\t{text}{$\hat{\mbox{ab}}$}{10.56pt}{9.58pt}{0pt}
+\t{frac}{$\hat{\frac{a}{b}}$}{6.74pt}{9.59pt}{3.45pt}
+\t{space}{$\hat{~}$}{3.33pt}{6.94pt}{0pt}
+\t{comma}{$\hat{,}$}{2.78pt}{6.94pt}{1.94pt}
+\t{paren}{$\hat{(a)}$}{13.06pt}{10.14pt}{2.5pt}
+\t{scaled}{\resizebox{!}{6.94pt}{$\hat x$}}{5.72pt}{6.94pt}{0pt}
+\t{phantom}{$\hphantom{\overline{ab}}$}{9.58pt}{0pt}{0pt}
+\end{document}

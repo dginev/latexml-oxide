@@ -95,6 +95,7 @@ pub struct MathPrimitiveOptions {
   pub absorb_warning:         Option<Stored>,
   /// The math code the symbol stands for, as the `\mathchardef` it displaces holds it (`\partial` is
   /// `\mathchar"140`, tex.web §1151): an integer where TeX scans one (tex.web §413), so `\number\partial` is 320.
+  /// An accent's: the code its `\mathaccent` takes (fontmath.ltx:410-422), which measures it (`font::accent`).
   pub mathcode:               Option<u16>,
 }
 impl PartialEq for MathPrimitiveOptions {
@@ -160,6 +161,14 @@ impl MathPrimitiveOptions {
     }
 
     h
+  }
+
+  /// Whether the command draws an accent over or under its argument.
+  pub fn is_accent(&self) -> bool {
+    matches!(
+      self.operator_role.as_deref(),
+      Some("OVERACCENT" | "UNDERACCENT")
+    )
   }
 
   /// Like `to_hash_stored` but applies per-invocation overrides without

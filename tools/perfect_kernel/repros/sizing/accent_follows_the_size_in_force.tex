@@ -1,0 +1,25 @@
+% mechanism: the accent is one of the size and style in force; the kernel's cmex keeps 10pt whatever the size
+%   (omxcmex.fd:52), so a line
+%   adds 2pt in \Large (amsmath's follows the size: accents_beside_packages.tex)
+% witness: 2305.13998 (\large), 1502.02887 (\small), 2608.22544 (8pt)
+% oracle:  pdflatex 0 errors, "ok" for every size (tolerance 0.15pt)
+% engines: rust MAIN1625 = `{\Large$\hat x$}` 5.56pt wide, the same as at 10pt; Perl measures the accent's glyph, the
+%   same
+% expect:  0 errors; every size ok
+% status:  GREEN
+% row:     errors 0
+% row:     count 7 `ok ok ok;`
+% row:     lacks `BAD`
+\documentclass{article}
+\newdimen\zz
+\def\near#1#2{\zz=#1\relax\advance\zz-#2\relax\ifdim\zz<0pt \zz=-\zz\fi\ifdim\zz<.15pt ok\else BAD(\the#1)\fi}
+\def\t#1#2#3#4#5{\setbox0\hbox{#2}\par #1: \near{\wd0}{#3} \near{\ht0}{#4} \near{\dp0}{#5};}
+\begin{document}
+\t{small}{{\small$\bar M$}}{9.91pt}{7.41pt}{0pt}
+\t{Large}{{\Large$\hat t$}}{5.09pt}{12.66pt}{0pt}
+\t{script}{$x_{\hat y}$}{10.52pt}{4.31pt}{2.86pt}
+\t{sscript}{$x_{u_{\hat z}}$}{15.07pt}{4.31pt}{2.56pt}
+\t{sup}{$x^{\hat y}$}{10.52pt}{8.49pt}{0pt}
+\t{frac}{$\frac{\hat y}{\bar x}$}{6.87pt}{9.31pt}{3.45pt}
+\t{Largeover}{{\Large$\overline{t}$}}{5.09pt}{10.86pt}{0pt}
+\end{document}

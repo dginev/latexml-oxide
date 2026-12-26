@@ -11,7 +11,7 @@ v0.8.1:
     `\hbox` stands straight in a script in about 1.6 % of papers. A size switch in the formula changes the box's font, `\text`, `\eqref`
     and `\emph` keep following the script; takes HBOXINSCRIPT and BOXSIZESWITCH; 4
   - GLYPHWIDTH — [engine] a measured math character takes the size of the first font table that holds its Unicode character: `\to` 5.0pt
-    for 10.0, `\cdots` 7.5 for 13.3, an accent without its letter (`\hat{AB}` 5.6 for 15.6); 62 of 264 commands; Perl alike; 3
+    for 10.0, `\cdots` 7.5 for 13.3; 62 of 264 commands; Perl alike; the accents are done (GLYPHACCENT); 3
   - TUFTE1 — [margin] issue 1027: geometry's `marginparwidth`, the measure and emptiness of `\marginpar`, chapters after a class's own
     `\frontmatter` or `\mainmatter` (1905.05241, 2505.15023, 2512.12049, 1510.08532); 3
   - TUFTE2 — [binding] issue 1027: tufte-book and tufte-handout: side notes, captions with an offset, `\thanks`, margin figures; after
@@ -27,8 +27,8 @@ v0.8.2:
   - METRICSLOT — [engine] the width of a character is looked up by its Unicode value, not by its slot in the font TeX uses; after
     GLYPHWIDTH; 3
   - MATRIXMEASURE — [engine] a node or box around `cases` measures 5.3pt wide for TeX's 24.5, around `pmatrix` 10.5 for 35.2; 2
-  - DOTSACCENTSIZE — [engine] `\ldots`, `\cdots`, `\vdots`, `\textbullet` all measure 7.0+2.0pt (TeX 1.06+0, 4.44+0, 15.06+0, 4.37+0);
-    `\hat` and `\tilde` add no height (1709.00744, math-ph0403035, 1212.2608, 1912.00500); 1
+  - DOTSACCENTSIZE — [engine] `\ldots`, `\cdots`, `\vdots`, `\textbullet` all measure 7.0+2.0pt (TeX 1.06+0, 4.44+0, 15.06+0, 4.37+0) (1709.00744,
+    math-ph0403035, 1212.2608, 1912.00500); 1
   - SUBSTACKSIZE — [engine] `\substack` and `smallmatrix` are 7pt at every text size (`base_xmath.rs` 0.7 × the default size): TeX 5pt in
     `\scriptsize`, 10pt in `\Large`; 3 of 2,451 papers; 1
   - SMALLFLOOR — [engine] third-level and label scripts in 7-8pt text are 3.3-4pt, TeX 5pt (1909.01257, 1910.07936); 1

@@ -3469,6 +3469,9 @@ const KERNEL_TOKEN_SPELLINGS: &[(&str, usize)] = &[
   ("latexml_core/src/common/font.rs", 3),
   // (LRDELIMFRAC, 0 -> 1: `delimiter_code`'s `'\\'` row is the backslash glyph's delimiter code, plain.tex's `\delcode`,
   // a character's, no token read; it goes when the codes are read from `\delcode`, row DELCODEREAD)
+  // (GLYPHACCENT, 0 -> 2: `extension_font` reads the meaning of the font shape `\OMX/cmex/m/n`, `with_meaning`, and the
+  // size list in it: NFSS keeps a shape's sizes as the name of one token, `\<->sfixed*cmex10`, so no meaning holds them)
+  ("latexml_core/src/common/font/accent.rs", 2),
   ("latexml_core/src/common/font/delimiter.rs", 1),
   ("latexml_core/src/common/font/standard_metrics.rs", 18),
   ("latexml_core/src/common/glue.rs", 1),

@@ -29,6 +29,7 @@ use crate::{
   state::*,
 };
 
+pub mod accent;
 mod alphabet_families;
 pub mod coverage;
 pub mod delimiter;

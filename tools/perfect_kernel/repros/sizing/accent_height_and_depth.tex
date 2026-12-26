@@ -1,0 +1,29 @@
+% mechanism: an accent stands on its letter: as wide as it, h(x)-min(h(x),x-height)+h(accent) high, d(x) deep (tex.web
+%   738-742),
+%   a wide one from its charlist (740); a line is 5 rules (734-735). `\mathaccent` measured the letter alone
+% witness: 2501.11192, 1802.06470, 2410.06985, 2603.14422
+% oracle:  pdflatex 0 errors, "ok" for every size (tolerance 0.15pt)
+% engines: rust MAIN1625 = `\hat x` 5.56/7.22/0, `\underline{x}` 5.00/5.68/0; Perl measures the accent's glyph, the same
+% expect:  0 errors; every size ok
+% status:  GREEN
+% row:     errors 0
+% row:     count 12 `ok ok ok;`
+% row:     lacks `BAD`
+\documentclass{article}
+\newdimen\zz
+\def\near#1#2{\zz=#1\relax\advance\zz-#2\relax\ifdim\zz<0pt \zz=-\zz\fi\ifdim\zz<.15pt ok\else BAD(\the#1)\fi}
+\def\t#1#2#3#4#5{\setbox0\hbox{#2}\par #1: \near{\wd0}{#3} \near{\ht0}{#4} \near{\dp0}{#5};}
+\begin{document}
+\t{hat-x}{$\hat x$}{5.72pt}{6.94pt}{0pt}
+\t{hat-y}{$\hat y$}{5.26pt}{6.94pt}{1.94pt}
+\t{bar-A}{$\bar A$}{7.5pt}{8.21pt}{0pt}
+\t{vec-B}{$\vec{\mathbf B}$}{8.18pt}{9.7pt}{0pt}
+\t{hat-hat}{$\hat{\hat x}$}{5.72pt}{9.58pt}{0pt}
+\t{ring}{$\mathring A$}{7.5pt}{9.47pt}{0pt}
+\t{widehat}{$\widehat{AB}$}{15.59pt}{10.03pt}{0pt}
+\t{over}{$\overline{y}$}{5.26pt}{6.31pt}{1.94pt}
+\t{under}{$\underline{x}$}{5.72pt}{4.31pt}{2pt}
+\t{raw}{$\mathaccent"705E A$}{7.5pt}{9.47pt}{0pt}
+\t{rawwide}{$\mathaccent"0362{AB}$}{15.59pt}{10.03pt}{0pt}
+\t{formula}{$\hat{a+b}$}{21.8pt}{9.58pt}{0.83pt}
+\end{document}

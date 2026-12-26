@@ -9,8 +9,14 @@ use crate::{
   BoxOps, Digested,
   binding::{counter::dialect::step_counter, def::traits::IntoDigestedResult},
   common::{
-    arena, arena::SymHashMap, def_parser::parse_parameters, error::*, font::Font, number::Number,
-    numeric_ops::NumericOps, object::Object,
+    arena,
+    arena::SymHashMap,
+    def_parser::parse_parameters,
+    error::*,
+    font::{Font, accent},
+    number::Number,
+    numeric_ops::NumericOps,
+    object::Object,
   },
   definition::{
     BeforeDigestClosure, ConditionalClosure, ConstructionClosure, DeclaredMode, Definition,
@@ -1130,6 +1136,7 @@ pub fn def_math_constructor(
       options.reversion = Some(Reversion::Tokens(Tokens::new(Explode!(presentation))));
     }
   }
+  let is_accent = options.is_accent();
   let presentation_for_sizer = presentation.clone();
   let presentation_for_replacement = presentation.clone();
   let compiled_replacement: Option<ReplacementClosure> = Some(if nargs == 0 {
@@ -1262,9 +1269,13 @@ pub fn def_math_constructor(
       },
     )
   });
-  let sizer: Option<SizingClosure> = Some(Rc::new(move |_| {
-    Ok(Font::math_default().compute_string_size(&presentation_for_sizer, SymHashMap::default()))
-  }));
+  let sizer: Option<SizingClosure> = Some(if is_accent {
+    Rc::new(accent::accent_size)
+  } else {
+    Rc::new(move |_| {
+      Ok(Font::math_default().compute_string_size(&presentation_for_sizer, SymHashMap::default()))
+    })
+  });
 
   // let mut prop_options = options.clone();
   let mut constructor = Constructor {
@@ -2602,11 +2613,11 @@ fn transfer_common_constructor_options(
   // (an accent's glyph, `accent`, which its token prints over or under its base: Rust only, for the readers of what a
   // digested mark prints — `\bar{\dag}` is no `\dag`, the frontmatter label keys, latexml_engine
   // `util_text::accent_combining_form`)
-  if matches!(
-    options.operator_role.as_deref(),
-    Some("OVERACCENT" | "UNDERACCENT")
-  ) {
+  if options.is_accent() {
     properties.insert("accent", Stored::from(presentation.to_string()));
+    if let Some(code) = options.mathcode {
+      properties.insert(accent::ACCENT_CODE, Stored::Int(i64::from(code)));
+    }
   }
   cons.alias = Some(options.alias.unwrap_or_else(|| cs_str.clone()));
   if let Some(sizer) = infer_sizer(options.sizer.as_ref(), options.reversion.as_ref()) {

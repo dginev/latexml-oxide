@@ -1,0 +1,33 @@
+% mechanism: amsmath's `\overrightarrow` stands 1pt higher than the kernel's (amsmath.sty:985), its `\dddot` is a
+%   limit (:744), it lets the
+%   large symbols follow the size (:110); amsfonts' `\widehat` over more than 2em is msbm's (amsfonts.sty:79-90)
+% witness: 2305.13998 (\Large with amsmath), 2203.05593, 1910.01808
+% oracle:  pdflatex 0 errors, "ok" for every size (tolerance 0.15pt)
+% engines: rust MAIN1625 = 5.00, 6.54, 10.00, 6.54, 8.33, 8.33, 8.33, 11.11, 5.56, 5.56, 5.56, 6.54, 5.56pt wide; Perl
+%   measures the accent's glyph, the same
+% expect:  0 errors; every size ok
+% status:  GREEN
+% row:     errors 0
+% row:     count 13 `ok ok ok;`
+% row:     lacks `BAD`
+\documentclass{article}
+\usepackage{amsmath,amsfonts}
+\newcommand\cba{ABC}
+\newdimen\zz
+\def\near#1#2{\zz=#1\relax\advance\zz-#2\relax\ifdim\zz<0pt \zz=-\zz\fi\ifdim\zz<.15pt ok\else BAD(\the#1)\fi}
+\def\t#1#2#3#4#5{\setbox0\hbox{#2}\par #1: \near{\wd0}{#3} \near{\ht0}{#4} \near{\dp0}{#5};}
+\begin{document}
+\t{Large}{{\Large$\overline{t}$}}{5.09pt}{11.74pt}{0pt}
+\t{arrow}{$\overrightarrow{x}$}{10pt}{7.97pt}{0pt}
+\t{both}{$\overleftrightarrow{x}$}{12.22pt}{7.97pt}{0pt}
+\t{under}{$\underrightarrow{y}$}{10pt}{4.31pt}{6.91pt}
+\t{dddot}{$\dddot x$}{10pt}{5.91pt}{0pt}
+\t{dddotdeep}{$\dddot y$}{10pt}{5.91pt}{1.94pt}
+\t{dddotwide}{$\dddot{ABC}$}{23.45pt}{9.83pt}{0pt}
+\t{ddddot}{$\ddddot x$}{12.78pt}{5.91pt}{0pt}
+\t{wide}{$\widehat{ABC}$}{23.45pt}{10.45pt}{0pt}
+\t{widetilde}{$\widetilde{x+y+z}$}{40.51pt}{10.2pt}{1.94pt}
+\t{narrow}{$\widehat{AB}$}{15.59pt}{10.03pt}{0pt}
+\t{limit}{$\varinjlim$}{13.89pt}{6.94pt}{4.17pt}
+\t{macro}{$\widehat\cba$}{23.45pt}{10.45pt}{0pt}
+\end{document}

@@ -1,0 +1,32 @@
+% mechanism: an accent on ONE character takes its scripts to the character (tex.web 742), whose italic correction a
+%   subscript removes (755);
+%   `\overline{V}_1` and an accent on two letters keep it
+% witness: 1907.08199 ($\hat{P}_{..}$), 1001.2906 ($\bar X_i$), 1909.07834 ($\dot K_x$), hep-ph9903458
+%   ($\bar{K}_0^{in}$)
+% oracle:  pdflatex 0 errors, "ok" for every size (tolerance 0.15pt)
+% engines: rust MAIN1625 = `\hat V_1` 10.04, `\bar Y_i` 8.33; Perl measures the accent's glyph, the same
+% expect:  0 errors; every size ok
+% status:  GREEN
+% row:     errors 0
+% row:     count 14 `: ok;`
+% row:     lacks `BAD`
+\documentclass{article}
+\newdimen\zz
+\def\near#1#2{\zz=#1\relax\advance\zz-#2\relax\ifdim\zz<0pt \zz=-\zz\fi\ifdim\zz<.15pt ok\else BAD(\the#1)\fi}
+\def\t#1#2#3{\setbox0\hbox{#2}\par #1: \near{\wd0}{#3};}
+\begin{document}
+\t{hat-V}{$\hat V_1$}{10.32pt}
+\t{tilde-T}{$\tilde T_1$}{10.33pt}
+\t{bar-Y}{$\bar Y_i$}{9.13pt}
+\t{W}{$\widetilde{W}_i$}{12.76pt}
+\t{P}{$\vec P_i$}{9.73pt}
+\t{sup}{$\hat V^1$}{12.54pt}
+\t{both}{$\hat V_1^2$}{12.54pt}
+\t{noscript}{$\hat V$}{8.06pt}
+\t{overline}{$\overline{V}_1$}{12.54pt}
+\t{group}{${\hat{V}}_1$}{10.32pt}
+\t{supsub}{$\hat V^1_1$}{12.54pt}
+\t{long}{$\hat V^2_{ijk}$}{17.3pt}
+\t{raw}{$\mathaccent"705E V_1$}{10.32pt}
+\t{two}{$\hat{VW}_1$}{23.38pt}
+\end{document}

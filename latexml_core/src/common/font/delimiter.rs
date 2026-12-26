@@ -33,7 +33,7 @@ pub fn design_scale(size_pt: f64, style: &str) -> f64 {
 fn design_pt(size: MathSize) -> f64 { [10.0, 7.0, 5.0][size.min(2)] }
 
 /// The font of family `fam` at math size `size` and its size in sp; `None` for a family LaTeX does not preset.
-fn family_font(fam: u32, size: MathSize, k: f64) -> Option<(std::rc::Rc<Tfm>, i64)> {
+pub(super) fn family_font(fam: u32, size: MathSize, k: f64) -> Option<(std::rc::Rc<Tfm>, i64)> {
   let pt = design_pt(size);
   let (name, at) = match fam {
     0 => (format!("cmr{pt}"), pt),

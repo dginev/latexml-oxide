@@ -1,0 +1,19 @@
+% mechanism: exscale.sty:51-56 lets the large symbols follow the size, so a line over `\Large` adds 2.88pt, not the
+%   kernel's 2pt
+% witness: none (the third package that declares `\OMX/cmex/m/n`, beside amsmath.sty:110 and amsfonts.sty:36)
+% oracle:  pdflatex 0 errors, "ok" for every size (tolerance 0.15pt)
+% engines: rust MAIN1625 = `{\Large$\overline{t}$}` 5.00/5.68/0; Perl measures the accent's glyph, the same
+% expect:  0 errors; every size ok
+% status:  GREEN
+% row:     errors 0
+% row:     count 2 `ok ok ok;`
+% row:     lacks `BAD`
+\documentclass{article}
+\usepackage{exscale}
+\newdimen\zz
+\def\near#1#2{\zz=#1\relax\advance\zz-#2\relax\ifdim\zz<0pt \zz=-\zz\fi\ifdim\zz<.15pt ok\else BAD(\the#1)\fi}
+\def\t#1#2#3#4#5{\setbox0\hbox{#2}\par #1: \near{\wd0}{#3} \near{\ht0}{#4} \near{\dp0}{#5};}
+\begin{document}
+\t{Large}{{\Large$\overline{t}$}}{5.09pt}{11.74pt}{0pt}
+\t{wide}{{\Large$\widehat{t}$}}{5.09pt}{13.06pt}{0pt}
+\end{document}

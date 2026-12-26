@@ -10,6 +10,10 @@ LoadDefinitions!({
   // LaTeX document preloading amsfonts gets the format here, as before.
   if !plain_tex_document() || lookup_bool("LaTeX.pool_loaded") {
     RawTeX!(r"\DeclareSymbolFont{AMSa}{U}{msa}{m}{n}\DeclareSymbolFont{AMSb}{U}{msb}{m}{n}");
+    // amsfonts.sty:36-41 (as amsmath.sty:110: the large symbols follow the size of the formula)
+    RawTeX!(
+      r"\ifcsname OMX/cmex/m/n\endcsname\DeclareFontShape{OMX}{cmex}{m}{n}{<-7.5>cmex7<7.5-8.5>cmex8<8.5-9.5>cmex9<9.5->cmex10}{}\fi"
+    );
     // amsfonts.sty:117-138: `\newsymbol\cs <font><class><hex><hex>`, the AMSTeX 1.x way of
     // declaring a symbol of msam (font 1) or msbm (font 2), obsolete in favour of
     // `\DeclareMathSymbol` and warned as such (run 340: ~300 papers; witnesses 1302.6049,
@@ -39,6 +43,15 @@ LoadDefinitions!({
   // amsmath accent: `\widehat\hat z`, which amsfonts does not nest) is read with its own arguments, with a Warning
   // (OXIDIZED_DESIGN_DIVERGENCES #721; `define_amsfonts_macro_accent`).
   if !package_loaded("stix") {
+    // (the kernel's accents, measured over a wide base as msbm's)
+    if amsmath_sty::is_unwrapped_accent("widehat")? {
+      DefMath!("\\widehat Digested", "\u{005E}", operator_role => "OVERACCENT", mathcode => 0x0362,
+        sizer => font::accent::amsfonts_wide_sizer(0x5B));
+    }
+    if amsmath_sty::is_unwrapped_accent("widetilde")? {
+      DefMath!("\\widetilde Digested", "\u{007E}", operator_role => "OVERACCENT", mathcode => 0x0365,
+        sizer => font::accent::amsfonts_wide_sizer(0x5D));
+    }
     amsmath_sty::define_amsfonts_macro_accent("widehat")?;
     amsmath_sty::define_amsfonts_macro_accent("widetilde")?;
   }
