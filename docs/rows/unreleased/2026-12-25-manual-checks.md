@@ -51,6 +51,9 @@ v0.8.2:
   - VMRESERVE — [engine] mimalloc reserves address space in steps of 1 to 2 GB that depend on the threads' timing: 2.3 to
     6.2 GB for the same 520 MB in use (0907.1044), so a run under `ulimit -v` can end in a false `Fatal:oom`. Set the
     arena reserve when the program starts; `MIMALLOC_ARENA_RESERVE=262144` keeps it at 3.2 to 3.7 GB; 1
+  - COPYDEFAULTPRINTED — [frontmatter] a class copy's default of a field other than title, author and date is shown
+    though the class's title page prints none (2606.10622: "© 0000, (copyright holder)"); one question for every
+    field, with `\ifx\@empty\X` read as live (`frontmatter/queue.rs hand_copy_frontmatter_defaults`); 2
 
 LONG_TAIL:
 
@@ -68,6 +71,12 @@ LONG_TAIL:
     same for a group that ends in `\vspace` or `\medskip`; no paper; 1
   - OUTERALIGNLOST — [figures] TeX stacks the two images of `\centering {\centering A}\hfil B`, we set one row: the end
     of the inner group drops the outer alignment; no paper; 1
+  - SUBDIRCLASS — [loader] `\documentclass{nmd/article}`: a class the paper ships in a folder of its own is taken for
+    the standard class of that name, its own file unread (1904.04628: 402 Errors); 1
+  - BYTETIE — [encoding] under CJKutf8 a capital with an accent, or `ß`, before `~`, `«` or `»` becomes one wrong
+    character (`Strauß~\cite{a}`; `document.rs` `byte_mouth_pending_tail`; 0 of 233 CJK papers); 1
+  - BIBINPUTENC — [bibliography] a `.bib` in the document's latin2, latin9 or cp1250 is read as latin1: `Łó` prints
+    `£ó` in the list, right in the label (2609.34248; 1 of 5,000 papers with inputenc); 1
 
 ## Notes
 
@@ -79,3 +88,4 @@ LONG_TAIL:
     labels leave their boxes. In drawings of 1 of 3,000 papers.
   - FMFIELDEND: branch `fmfieldend-saved`, reviews `REV_FMFIELDEND*`; worse: macros without arguments (2609.00045,
     1510.03162), names from a stored list (2311.11386), a link after an icon (2604.18394).
+  - COPYREQUIREPKG: 2606.02634 (87 Errors) too: its copy of llncs.cls loads tikz and five libraries.
