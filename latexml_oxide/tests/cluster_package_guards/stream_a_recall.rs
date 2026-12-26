@@ -385,7 +385,7 @@ fn each_bibliography_reads_its_own_files() {
     r##"<li class="ltx_bibitem ltx_bib_book" id="biba.bib1"><span class="ltx_tag ltx_tag_bibitem">[1]</span>
 <span class="ltx_bibblock"><span class="ltx_text ltx_bib_author">Donald Knuth</span><span class="ltx_text ltx_bib_year"> (1986)</span>
 </span>
-<span class="ltx_bibblock"><span class="ltx_text ltx_bib_title">Computers and typesetting</span>.
+<span class="ltx_bibblock"><span class="ltx_text ltx_bib_title">Computers and Typesetting</span>.
 </span>
 <span class="ltx_bibblock"> <span class="ltx_text ltx_bib_publisher">Addisonwesley</span>.
 </span>
@@ -461,7 +461,7 @@ fn a_citation_of_another_lists_item_is_missing_here() {
 <li id="bib.bib1" class="ltx_bibitem ltx_bib_book"><span class="ltx_tag ltx_tag_bibitem">[1]</span>
 <span class="ltx_bibblock"><span class="ltx_text ltx_bib_author">Donald Knuth</span><span class="ltx_text ltx_bib_year"> (1986)</span>
 </span>
-<span class="ltx_bibblock"><span class="ltx_text ltx_bib_title">Computers and typesetting</span>.
+<span class="ltx_bibblock"><span class="ltx_text ltx_bib_title">Computers and Typesetting</span>.
 </span>
 <span class="ltx_bibblock"> <span class="ltx_text ltx_bib_publisher">Addison-Wesley</span>.
 </span>
@@ -509,7 +509,7 @@ fn bib_title_recase_keeps_undefined_control_words() {
     r##"<li class="ltx_bibitem ltx_bib_misc" id="bib.bib1"><span class="ltx_tag ltx_tag_bibitem">[1]</span>
 <span class="ltx_bibblock"><span class="ltx_text ltx_bib_author">Keith Reckdahl</span><span class="ltx_text ltx_bib_year"> (2006)</span>
 </span>
-<span class="ltx_bibblock"><span class="ltx_text ltx_bib_title">Using imported graphics in <span class="ltx_text ltx_LaTeX_logo" style="letter-spacing:-0.2em; margin-right:0.1em;">L<span class="ltx_text" style="vertical-align:0.4ex;font-variant:small-caps;;">a</span>T<span class="ltx_text" style="vertical-align:-0.2ex;font-variant:small-caps;font-size:120%;">e</span>X 2<span class="ltx_text" style="vertical-align:-0.3ex;font-style:italic;">ε</span></span></span>.
+<span class="ltx_bibblock"><span class="ltx_text ltx_bib_title">Using Imported Graphics in <span class="ltx_text ltx_LaTeX_logo" style="letter-spacing:-0.2em; margin-right:0.1em;">L<span class="ltx_text" style="vertical-align:0.4ex;font-variant:small-caps;;">a</span>T<span class="ltx_text" style="vertical-align:-0.2ex;font-variant:small-caps;font-size:120%;">e</span>X 2<span class="ltx_text" style="vertical-align:-0.3ex;font-style:italic;">ε</span></span></span>.
 </span></li>"##,
   );
   assert_element(

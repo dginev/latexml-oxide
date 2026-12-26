@@ -58,7 +58,12 @@ pub(super) fn listing(
     .map(|e| String::from_utf8_lossy(e.key.bytes()).into_owned())
     .filter(|key| !listed.contains(&key.to_ascii_lowercase()))
     .collect();
-  Ok(Some(Listing { tex, keys, silent }))
+  Ok(Some(Listing {
+    tex,
+    keys,
+    silent,
+    titles: Vec::new(),
+  }))
 }
 
 /// The names `opening` (`\begin{`, `\end{`) stands before in `text`, and where it stands.

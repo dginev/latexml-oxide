@@ -11,6 +11,7 @@ mod string;
 mod style;
 #[cfg(test)]
 mod tests;
+mod titles;
 
 use latexml_core::binding::content::{FindFileOptions, find_file};
 use rustc_hash::FxHashSet as HashSet;
@@ -18,6 +19,7 @@ use rustc_hash::FxHashSet as HashSet;
 pub use self::{
   limits::{Budget, Limit, Limits},
   names::items,
+  string::{BstStr, Case, change_case},
   style::Style,
 };
 
@@ -31,7 +33,12 @@ pub struct Listing {
   pub keys:   Vec<String>,
   /// The works it read and lists not (IEEEtran's `@IEEEtranBSTCTL`).
   pub silent: Vec<String>,
+  /// The titles it prints.
+  pub titles: Titles,
 }
+
+/// The works whose title a style prints, and the title where that is in another case than it is entered in.
+pub type Titles = Vec<(String, Option<Vec<u8>>)>;
 
 /// The style `name` names, beside the document or in the TeX tree. The name may be in another case (2607.25635,
 /// 2603.05547), and carry a path (2512.06423) and the extension (2511.23185).
@@ -83,5 +90,11 @@ pub fn listing(
     budget.rerun()?;
   };
   let output = run::run(style, database, budget)?;
-  heads::listing(&output, sources, budget)
+  let Some(mut made) = heads::listing(&output, sources, budget)? else {
+    return Ok(None);
+  };
+  if let Some(title) = style.fields.iter().position(|name| name == "title") {
+    made.titles = titles::printed(&output, title as u32, budget)?;
+  }
+  Ok(Some(made))
 }

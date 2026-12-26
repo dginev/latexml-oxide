@@ -1460,14 +1460,9 @@ fn bib_field_markup_survives_into_the_bibliography() {
   // A wholly plain field survives intact — the markup handling cannot silently
   // restructure the 99% case.
   //
-  // `title` is asserted SENTENCE-CASED and `publisher` verbatim, which is the
-  // engine's `\bib@@title` re-casing (BibTeX.pool.ltxml L281-333) applying to
-  // one and not the other. The deleted string route re-cased nothing, so this
-  // needle used to read "Wholly Plain Title". Verified against same-host
-  // `latexmlc`: all eight rendered titles in this fixture are byte-identical
-  // between the engines.
+  // (plain.bst leaves a book's title as entered)
   assert!(
-    x.contains("Wholly plain title") && x.contains("Plain Publisher"),
+    x.contains("Wholly Plain Title") && x.contains("Plain Publisher"),
     "bib markup: a plain field was damaged:\n{x}"
   );
   // Block-level content closes the `ltx:text` wrapper and continues as a
@@ -1656,8 +1651,7 @@ fn bib_bare_ampersand_is_literal_data() {
 #[test]
 fn bib_bare_ampersand_leaves_live_markup_alone() {
   let x = convert_and_post_clean("tests/cluster_regressions/bib_bare_ampersand.tex");
-  // Lower-cased by `\bib@@title`'s `capitalize1` recasing, exactly as Perl
-  // recases it — the point here is the `&`, which survives.
+  // Lower-cased by plain.bst — the point here is the `&`, which survives.
   assert!(
     x.contains("ampere &amp; ohm"),
     "markup boundary: the ampersand in the boundary entry was lost:\n{x}"
@@ -1770,7 +1764,7 @@ fn bib_field_specials_are_data_not_tex() {
     &x,
     "bibitem",
     &[],
-    r##"<bibitem class="ltx_bib_article" key="preescaped" type="article" xml:id="bib.bib6" fragid="bib.bib6"><tags><tag>[1]</tag><tag role="refnum">1</tag><tag class="ltx_bib_author" role="authors">Bergström</tag><tag class="ltx_bib_year" role="year">2025</tag><tag class="ltx_bib_title" role="title">AT&amp;T dataset at1g01010_v2 at 95% with #3 replicates ^ caret</tag></tags><bibblock xml:space="preserve"><text class="ltx_bib_author">Nils Bergström</text><text class="ltx_bib_year"> (2025)</text></bibblock><bibblock xml:space="preserve"><text class="ltx_bib_title">AT&amp;T dataset at1g01010_v2 at 95% with #3 replicates ^ caret</text>.</bibblock><bibblock xml:space="preserve"><text class="ltx_bib_journal">J. Bibliographies</text>.</bibblock><bibblock class="ltx_bib_cited">Cited by: <ref idref="p1" show="typerefnum">p1</ref>.</bibblock></bibitem>"##,
+    r##"<bibitem class="ltx_bib_article" key="preescaped" type="article" xml:id="bib.bib6" fragid="bib.bib6"><tags><tag>[1]</tag><tag role="refnum">1</tag><tag class="ltx_bib_author" role="authors">Bergström</tag><tag class="ltx_bib_year" role="year">2025</tag><tag class="ltx_bib_title" role="title">At&amp;t dataset at1g01010_v2 at 95% with #3 replicates ^ caret</tag></tags><bibblock xml:space="preserve"><text class="ltx_bib_author">Nils Bergström</text><text class="ltx_bib_year"> (2025)</text></bibblock><bibblock xml:space="preserve"><text class="ltx_bib_title">At&amp;t dataset at1g01010_v2 at 95% with #3 replicates ^ caret</text>.</bibblock><bibblock xml:space="preserve"><text class="ltx_bib_journal">J. Bibliographies</text>.</bibblock><bibblock class="ltx_bib_cited">Cited by: <ref idref="p1" show="typerefnum">p1</ref>.</bibblock></bibitem>"##,
   );
   // All ten entries arrive — `Gilakjani` is the containment canary.
   for needle in [
@@ -1803,12 +1797,12 @@ fn bib_field_specials_are_data_not_tex() {
     block[s..e].to_string()
   };
   // 1. The five specials, bare, are literal text. `&` is XML-escaped on the way
-  //    out, which is the correct rendering of the character. `recase_title`
-  //    lowercases (capitalize1, Perl parity), hence `at1g01010`.
+  //    out, which is the correct rendering of the character. plain.bst
+  //    prints "At&t dataset at1g01010_v2".
   //    The trailing `^` is the one whose escape is NOT `\` + the character:
   //    `\^` is the circumflex accent, so a generic escape would have rendered
   //    the following letter accented ("ĉaret") instead of a caret.
-  let bare = "AT&amp;T dataset at1g01010_v2 at 95% with #3 replicates ^ caret";
+  let bare = "At&amp;t dataset at1g01010_v2 at 95% with #3 replicates ^ caret";
   assert_eq!(
     title_of("barespecials"),
     bare,
@@ -3497,7 +3491,7 @@ fn bib_entries_digest_in_the_default_font() {
     &x,
     "bibitem",
     &["key=\"a\""],
-    r##"<bibitem class="ltx_bib_book" fragid="bib.bib1" key="a" type="book" xml:id="bib.bib1"><tags><tag>[1]</tag><tag role="refnum">1</tag><tag class="ltx_bib_author" role="authors">Author</tag><tag class="ltx_bib_year" role="year">2000</tag><tag class="ltx_bib_title" role="title">First title</tag></tags><bibblock xml:space="preserve"><text class="ltx_bib_author">Alpha Author</text><text class="ltx_bib_year"> (2000)</text></bibblock><bibblock xml:space="preserve"><text class="ltx_bib_title">First title</text>.</bibblock><bibblock xml:space="preserve"> <text class="ltx_bib_publisher">P</text>.</bibblock><bibblock xml:space="preserve">Note: <text class="ltx_bib_note">visible, nested</text></bibblock></bibitem>"##,
+    r##"<bibitem class="ltx_bib_book" fragid="bib.bib1" key="a" type="book" xml:id="bib.bib1"><tags><tag>[1]</tag><tag role="refnum">1</tag><tag class="ltx_bib_author" role="authors">Author</tag><tag class="ltx_bib_year" role="year">2000</tag><tag class="ltx_bib_title" role="title">First Title</tag></tags><bibblock xml:space="preserve"><text class="ltx_bib_author">Alpha Author</text><text class="ltx_bib_year"> (2000)</text></bibblock><bibblock xml:space="preserve"><text class="ltx_bib_title">First Title</text>.</bibblock><bibblock xml:space="preserve"> <text class="ltx_bib_publisher">P</text>.</bibblock><bibblock xml:space="preserve">Note: <text class="ltx_bib_note">visible, nested</text></bibblock></bibitem>"##,
   );
   assert!(x.contains("key=\"b\""), "second entry lost:\n{x}");
 }
@@ -3516,7 +3510,7 @@ fn bib_entries_take_the_defaults_where_the_bibliography_stands() {
     &after,
     "bibitem",
     &["key=\"a\""],
-    r##"<bibitem class="ltx_bib_book" fragid="bib.bib1" key="a" type="book" xml:id="bib.bib1"><tags><tag><text font="sansserif">[1]</text></tag><tag role="refnum"><text font="sansserif">1</text></tag><tag class="ltx_bib_author" role="authors">Author</tag><tag class="ltx_bib_year" role="year">2001</tag><tag class="ltx_bib_title" role="title">Serif title</tag></tags><bibblock xml:space="preserve"><text class="ltx_bib_author">Alpha Author</text><text class="ltx_bib_year"> (2001)</text></bibblock><bibblock xml:space="preserve"><text class="ltx_bib_title">Serif title</text>.</bibblock><bibblock xml:space="preserve"> <text class="ltx_bib_publisher">P</text>.</bibblock><bibblock class="ltx_bib_cited">Cited by: <ref idref="p1" show="typerefnum">p1</ref>.</bibblock></bibitem>"##,
+    r##"<bibitem class="ltx_bib_book" fragid="bib.bib1" key="a" type="book" xml:id="bib.bib1"><tags><tag><text font="sansserif">[1]</text></tag><tag role="refnum"><text font="sansserif">1</text></tag><tag class="ltx_bib_author" role="authors">Author</tag><tag class="ltx_bib_year" role="year">2001</tag><tag class="ltx_bib_title" role="title">Serif Title</tag></tags><bibblock xml:space="preserve"><text class="ltx_bib_author">Alpha Author</text><text class="ltx_bib_year"> (2001)</text></bibblock><bibblock xml:space="preserve"><text class="ltx_bib_title">Serif Title</text>.</bibblock><bibblock xml:space="preserve"> <text class="ltx_bib_publisher">P</text>.</bibblock><bibblock class="ltx_bib_cited">Cited by: <ref idref="p1" show="typerefnum">p1</ref>.</bibblock></bibitem>"##,
   );
   // The sans document's title and publisher are sans, as the PDF. Its author names and year, which the post stage
   // builds (`ltx_bib_author`, `ltx_bib_year`), are not yet: SYNC_STATUS "Font-Selection Chain Residuals" 5, left out
@@ -3527,7 +3521,7 @@ fn bib_entries_take_the_defaults_where_the_bibliography_stands() {
     &sans,
     "text",
     &["class=\"ltx_bib_title\""],
-    r##"<text class="ltx_bib_title"><text font="sansserif">Sans title</text></text>"##,
+    r##"<text class="ltx_bib_title"><text font="sansserif">Sans Title</text></text>"##,
   );
   latexml::util::test::assert_element(
     &sans,
@@ -3554,7 +3548,7 @@ fn bib_field_trailing_control_space_survives_trimming() {
     &x,
     "bibitem",
     &["key=\"b\""],
-    r##"<bibitem class="ltx_bib_book" fragid="bib.bib2" key="b" type="book" xml:id="bib.bib2"><tags><tag>[2]</tag><tag role="refnum">2</tag><tag class="ltx_bib_author" role="authors">Writer</tag><tag class="ltx_bib_year" role="year">2000</tag><tag class="ltx_bib_title" role="title">Book title</tag></tags><bibblock xml:space="preserve"><text class="ltx_bib_author">Y Writer</text><text class="ltx_bib_year"> (2000)</text></bibblock><bibblock xml:space="preserve"><text class="ltx_bib_title">Book title</text>.</bibblock><bibblock xml:space="preserve"> <text class="ltx_bib_publisher">Pub</text>.</bibblock></bibitem>"##,
+    r##"<bibitem class="ltx_bib_book" fragid="bib.bib2" key="b" type="book" xml:id="bib.bib2"><tags><tag>[2]</tag><tag role="refnum">2</tag><tag class="ltx_bib_author" role="authors">Writer</tag><tag class="ltx_bib_year" role="year">2000</tag><tag class="ltx_bib_title" role="title">Book Title</tag></tags><bibblock xml:space="preserve"><text class="ltx_bib_author">Y Writer</text><text class="ltx_bib_year"> (2000)</text></bibblock><bibblock xml:space="preserve"><text class="ltx_bib_title">Book Title</text>.</bibblock><bibblock xml:space="preserve"> <text class="ltx_bib_publisher">Pub</text>.</bibblock></bibitem>"##,
   );
 }
 
@@ -3569,7 +3563,7 @@ fn filecontents_bib_feeds_the_bibliography() {
     &x,
     "bibitem",
     &["key=\"a\""],
-    r##"<bibitem class="ltx_bib_book" fragid="bib.bib1" key="a" type="book" xml:id="bib.bib1"><tags><tag>[1]</tag><tag role="refnum">1</tag><tag class="ltx_bib_author" role="authors">Author</tag><tag class="ltx_bib_year" role="year">2001</tag><tag class="ltx_bib_title" role="title">Written inline</tag></tags><bibblock xml:space="preserve"><text class="ltx_bib_author">Alpha Author</text><text class="ltx_bib_year"> (2001)</text></bibblock><bibblock xml:space="preserve"><text class="ltx_bib_title">Written inline</text>.</bibblock><bibblock xml:space="preserve"> <text class="ltx_bib_publisher">P</text>.</bibblock></bibitem>"##,
+    r##"<bibitem class="ltx_bib_book" fragid="bib.bib1" key="a" type="book" xml:id="bib.bib1"><tags><tag>[1]</tag><tag role="refnum">1</tag><tag class="ltx_bib_author" role="authors">Author</tag><tag class="ltx_bib_year" role="year">2001</tag><tag class="ltx_bib_title" role="title">Written Inline</tag></tags><bibblock xml:space="preserve"><text class="ltx_bib_author">Alpha Author</text><text class="ltx_bib_year"> (2001)</text></bibblock><bibblock xml:space="preserve"><text class="ltx_bib_title">Written Inline</text>.</bibblock><bibblock xml:space="preserve"> <text class="ltx_bib_publisher">P</text>.</bibblock></bibitem>"##,
   );
 }
 
@@ -3639,7 +3633,7 @@ fn abntex2cite_bibliography_runs_the_bib_session() {
 /// are the kernel's bibrefs. pdflatex+bibtex: "Veja (1) e (2): em 1994, Faria." / "1 FARIA, J.
 /// E. Direitos humanos. São Paulo: Malheiros, 1994." / "2 CENTRAL do Brasil. Roteiro de Marcos
 /// Bernstein. Riofilme, 1998. il., 21 cm. Disponível em: …". Pinned residuals: the kernel's
-/// "[1]" brackets, the title's case, the upper-case author. Witness: the abntex2cite manual
+/// "[1]" brackets, the upper-case author. Witness: the abntex2cite manual
 /// (recall 80.5 → 87.9 %). Whole `<bibitem>`s and `<para>`.
 #[test]
 fn abntex2cite_prints_its_fields_and_year_citations() {
@@ -3657,13 +3651,13 @@ fn abntex2cite_prints_its_fields_and_year_citations() {
     &x,
     "bibitem",
     &["key=\"zeta1998\""],
-    r##"<bibitem class="ltx_bib_book" fragid="bib.bib1" key="zeta1998" type="book" xml:id="bib.bib1"><tags><tag>2  </tag><tag role="refnum">2</tag><tag class="ltx_bib_year" role="year">1998</tag><tag class="ltx_bib_title" role="title">Central do brasil</tag></tags><bibblock xml:space="preserve"><text class="ltx_bib_year"> (1998)</text></bibblock><bibblock xml:space="preserve"><text class="ltx_bib_title">Central do brasil</text>.</bibblock><bibblock xml:space="preserve"> <text class="ltx_bib_publisher">Riofilme</text>.</bibblock><bibblock xml:space="preserve">Note: <text class="ltx_bib_note">Roteiro de Marcos Bernstein. il. 21 cm. Filme premiado em Berlim</text></bibblock><bibblock xml:space="preserve">Accessed: <text class="ltx_bib_accessed">10 mar. 2002</text></bibblock><bibblock xml:space="preserve">External Links: <text class="ltx_bib_links"><ref class="ltx_bib_external" href="http://www.example.org/filme">http://www.example.org/filme</ref></text></bibblock><bibblock class="ltx_bib_cited">Cited by: <ref idref="p1" show="typerefnum">p1</ref>.</bibblock></bibitem>"##,
+    r##"<bibitem class="ltx_bib_book" fragid="bib.bib1" key="zeta1998" type="book" xml:id="bib.bib1"><tags><tag>2  </tag><tag role="refnum">2</tag><tag class="ltx_bib_year" role="year">1998</tag><tag class="ltx_bib_title" role="title">CENTRAL do Brasil</tag></tags><bibblock xml:space="preserve"><text class="ltx_bib_year"> (1998)</text></bibblock><bibblock xml:space="preserve"><text class="ltx_bib_title">CENTRAL do Brasil</text>.</bibblock><bibblock xml:space="preserve"> <text class="ltx_bib_publisher">Riofilme</text>.</bibblock><bibblock xml:space="preserve">Note: <text class="ltx_bib_note">Roteiro de Marcos Bernstein. il. 21 cm. Filme premiado em Berlim</text></bibblock><bibblock xml:space="preserve">Accessed: <text class="ltx_bib_accessed">10 mar. 2002</text></bibblock><bibblock xml:space="preserve">External Links: <text class="ltx_bib_links"><ref class="ltx_bib_external" href="http://www.example.org/filme">http://www.example.org/filme</ref></text></bibblock><bibblock class="ltx_bib_cited">Cited by: <ref idref="p1" show="typerefnum">p1</ref>.</bibblock></bibitem>"##,
   );
   latexml::util::test::assert_element(
     &x,
     "para",
     &[],
-    r##"<para fragid="p1" xml:id="p1"><p>Veja <cite class="ltx_cite_numeric ltx_citemacro_cite">[<ref href="#bib.bib2" idref="bib.bib2" title="Direitos humanos">1</ref>]</cite> e <cite class="ltx_cite_numeric ltx_citemacro_cite">[<ref href="#bib.bib1" idref="bib.bib1" title="Central do brasil">2</ref>]</cite>: em <cite class="ltx_citemacro_citeyear"><ref href="#bib.bib2" idref="bib.bib2" title="Direitos humanos">1994</ref></cite>, <cite class="ltx_citemacro_citeauthor"><ref href="#bib.bib2" idref="bib.bib2" title="Direitos humanos">Faria</ref></cite>.</p></para>"##,
+    r##"<para fragid="p1" xml:id="p1"><p>Veja <cite class="ltx_cite_numeric ltx_citemacro_cite">[<ref href="#bib.bib2" idref="bib.bib2" title="Direitos humanos">1</ref>]</cite> e <cite class="ltx_cite_numeric ltx_citemacro_cite">[<ref href="#bib.bib1" idref="bib.bib1" title="CENTRAL do Brasil">2</ref>]</cite>: em <cite class="ltx_citemacro_citeyear"><ref href="#bib.bib2" idref="bib.bib2" title="Direitos humanos">1994</ref></cite>, <cite class="ltx_citemacro_citeauthor"><ref href="#bib.bib2" idref="bib.bib2" title="Direitos humanos">Faria</ref></cite>.</p></para>"##,
   );
 }
 
@@ -5816,15 +5810,6 @@ fn lists_follow_their_style(initials: std::ops::RangeInclusive<char>) {
     let (xml, log) = convert_and_post_contrib_logging(&path);
     let keys = bibliography_keys(&xml).concat().join(" ");
     let warnings = latexml::util::test::warning_count(&log);
-    if list.starts_with("(none") {
-      if warnings != 1 || keys.is_empty() || log.contains("Fatal:") || log.contains("Error:") {
-        failures.push(format!("{name}: {warnings} warnings, list {keys}\n{log}"));
-      }
-      continue;
-    }
-    let text = page_text(&xml);
-    // (a cited key without an entry is "?" in TeX, its name here)
-    let missing = cites.contains('?');
     let entries: Vec<String> = latexml::util::test::xml_elements(&xml, "bibitem", &[])
       .iter()
       .map(|entry| {
@@ -5852,6 +5837,15 @@ fn lists_follow_their_style(initials: std::ops::RangeInclusive<char>) {
     if !wrong.is_empty() {
       failures.push(format!("{name}: {wrong:?} in {entries:#?}"));
     }
+    if list.starts_with("(none") {
+      if warnings != 1 || keys.is_empty() || log.contains("Fatal:") || log.contains("Error:") {
+        failures.push(format!("{name}: {warnings} warnings, list {keys}\n{log}"));
+      }
+      continue;
+    }
+    let text = page_text(&xml);
+    // (a cited key without an entry is "?" in TeX, its name here)
+    let missing = cites.contains('?');
     // (no two works of a biblatex list share an author and year)
     let labels = latexml::util::test::xml_elements(&xml, "tag", &["class=\"ltx_bib_author-year\""]);
     let mut labels: Vec<_> = labels
@@ -5922,7 +5916,7 @@ fn numeric_labels_leave_the_names_to_the_bib() {
     .filter(|block| block.contains("ltx_bib_crossref"))
     .map(|block| page_text(&format!("<bibblock{block}")))
     .collect();
-  assert_eq!(see, ["See Proc of x, Ed,", "See Proc of x, Ed,"]);
+  assert_eq!(see, ["See Proc Of X, Ed,", "See Proc Of X, Ed,"]);
 }
 
 /// The text before the bibliography, its white space single spaces.

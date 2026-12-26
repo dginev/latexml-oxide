@@ -125,9 +125,9 @@ fn bst_full_name_template_spells_given_names_out() {
     include_str!("../../../tools/perfect_kernel/repros/index-bib/bib_given_names_plain.tex");
   let files = [("bib_given_names.bib", GIVEN_BIB)];
   let (stderr, html) = convert_html(tex, &files);
-  assert_castro(BST, &stderr, &html, FULL, "With unclean hands");
+  assert_castro(BST, &stderr, &html, FULL, "With Unclean Hands");
   let (stderr, html) = convert_split_html(tex, &files);
-  assert_castro(BST, &stderr, &html, FULL, "With unclean hands");
+  assert_castro(BST, &stderr, &html, FULL, "With Unclean Hands");
 }
 
 /// CONTROL: abbrv.bst:191 `{f.~}{vv~}{ll}{, jj}` asks for initials, which stay
@@ -138,7 +138,7 @@ fn bst_initials_template_abbreviates_given_names() {
   let tex =
     include_str!("../../../tools/perfect_kernel/repros/index-bib/bib_given_names_abbrv.tex");
   let (stderr, html) = convert_html(tex, &[("bib_given_names.bib", GIVEN_BIB)]);
-  assert_castro(BST, &stderr, &html, INITIALS, "With unclean hands");
+  assert_castro(BST, &stderr, &html, INITIALS, "With Unclean Hands");
 }
 
 /// biblatex spells given names out by default (`giveninits=false`), as

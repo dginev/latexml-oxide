@@ -378,3 +378,93 @@ ITERATE {call.type$}
     ])
   );
 }
+
+/// The titles a style prints, in its case where that is another: what it cuts or drops stays as entered, of two prints the
+/// one that holds more counts, then the last.
+#[test]
+fn titles_have_the_case_the_style_prints() {
+  let title = |body: &str, title: &str| {
+    let style = format!(
+      r#"{STYLE_START}FUNCTION {{item}} {{ "\bibitem{{" cite$ * "}}" * write$ newline$ {body} newline$ }} ITERATE {{item}}"#
+    );
+    let titles = listing_of(
+      &style,
+      format!("@misc{{a, title={{{title}}}}}").as_bytes(),
+      &["a"],
+    )
+    .titles;
+    let text = |(key, title): (_, Option<Vec<u8>>)| {
+      (key, title.map(|t| String::from_utf8(t).expect("UTF-8")))
+    };
+    titles.into_iter().map(text).collect::<Vec<_>>()
+  };
+  let of_a = |title: &str| vec![("a".to_string(), Some(title.to_string()))];
+  let lower = r#"title "l" change.case$ write$"#;
+  let upper = r#"title "u" change.case$ write$"#;
+  assert_eq!(title(lower, "Ab {Cd} Ö E"), of_a("ab {Cd} Ö e"));
+  assert_eq!(title("title write$", "Ab Cd"), [("a".to_string(), None)]);
+  assert_eq!(title(r#"title "l" change.case$ pop$"#, "Ab Cd"), []);
+  // (a part of it, its first letter apart, a part before the whole)
+  assert_eq!(
+    title(r#"title #3 #9 substring$ "u" change.case$ write$"#, "Ab cd"),
+    of_a("Ab CD")
+  );
+  let apart = r#"title #1 #1 substring$ title #2 #99 substring$ "u" change.case$ * write$"#;
+  assert_eq!(title(apart, "ab cd"), of_a("aB CD"));
+  let label = format!(r#"title #2 text.prefix$ "u" change.case$ write$ " " write$ {lower}"#);
+  assert_eq!(title(&label, "ab Cd"), of_a("ab cd"));
+  assert_eq!(title(&format!("{lower} {upper}"), "Ab Cd"), of_a("AB CD"));
+  // (a label's few letters are no print of it)
+  assert_eq!(
+    title(r#"title #2 text.prefix$ "u" change.case$ write$"#, "Ab Cd"),
+    []
+  );
+  // (another text of the title's letters is none of it)
+  assert_eq!(
+    title(r#"title purify$ "u" change.case$ write$"#, "a-bcd {\\oe}c"),
+    of_a("A-BCD {\\OE}C")
+  );
+}
+
+/// Two entries that take one title from their `crossref` parent, behind a cited work the `.bib` lacks: each has its own,
+/// as has each its field's text (`text.prefix$` cuts the `é`).
+#[test]
+fn a_crossref_title_is_the_entry_s_own() {
+  let style = r#"ENTRY {title}{}{}
+READ
+FUNCTION {head} { "\bibitem[" title #1 text.prefix$ * "]{" * cite$ * "}" * write$ newline$ }
+FUNCTION {low} { head title "l" change.case$ write$ newline$ }
+FUNCTION {up} { head title "u" change.case$ write$ newline$ }
+ITERATE {call.type$}"#;
+  let bib = "@low{a, crossref={p}}@up{b, crossref={p}}@misc{p, title={éa Bc}}";
+  let list = listing_of(style, bib.as_bytes(), &["gone", "a", "b"]);
+  assert_eq!(list.tex, "\\bibitem[é]{a}\n\n\\bibitem[é]{b}\n\n");
+  assert_eq!(list.titles, [
+    ("a".to_string(), Some("éa bc".into())),
+    ("b".to_string(), Some("éA BC".into()))
+  ]);
+}
+
+/// The titles handed over are bounded with the text TeX reads, and the copies of an inherited field with the `.bib`'s.
+#[test]
+fn titles_are_bounded() {
+  let long = "A".repeat(1_000);
+  let children: String = (0..40)
+    .map(|i| format!("@misc{{k{i}, crossref={{p}}}}"))
+    .collect();
+  let bib = format!("{children}@misc{{p, title={{{long}}}}}");
+  let list = |body: &str, limits| {
+    let style = format!(
+      r#"{STYLE_START}FUNCTION {{f}} {{ "\bibitem{{" cite$ * "}}" * write$ newline$ {body} }} ITERATE {{f}}"#
+    );
+    listing_within(&style, bib.as_bytes(), &["*"], limits)
+  };
+  let (lower, default) = (r#"title "l" change.case$ write$ newline$"#, Limits::default);
+  let whole = list(lower, default()).expect("the style ends");
+  assert_eq!(whole.expect("a list").titles.len(), 41);
+  let heads = Limits { heads: 20_000, ..default() };
+  assert_eq!(list("", heads.clone()).map(|list| list.is_some()), Ok(true));
+  assert_eq!(list(lower, heads), Err(Limit::Size));
+  let text = Limits { text: 20_000, ..default() };
+  assert_eq!(list("", text), Err(Limit::Size));
+}

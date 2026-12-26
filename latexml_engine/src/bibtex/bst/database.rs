@@ -98,8 +98,23 @@ pub fn read(
     reader.at = 0;
     reader.read_file()?;
   }
+  let mut entries = reader.list.finish();
+  // (an entry that took its `crossref`'s fields, or stands behind one that is not listed)
+  for (place, entry) in entries.iter_mut().enumerate() {
+    let place = place as u32;
+    for value in entry.fields.iter_mut().flatten() {
+      if value.spans().iter().all(|span| span.tag.entry == place) {
+        continue;
+      }
+      if Rc::strong_count(value) > 1 {
+        reader.held += value.size();
+        reader.budget.limits.check_text(reader.held)?;
+      }
+      Rc::make_mut(value).set_entry(place);
+    }
+  }
   Ok(Database {
-    entries:  reader.list.finish(),
+    entries,
     preamble: reader.preamble,
   })
 }

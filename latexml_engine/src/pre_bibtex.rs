@@ -107,6 +107,7 @@ pub fn clear_wanted_keys() {
   BIBER.set(None);
   WANTED_KEYS.with(|w| *w.borrow_mut() = None);
   KEYS_ARE_THE_LIST.set(false);
+  crate::bibtex::set_printed_titles(Vec::new());
 }
 
 /// The months' macros.

@@ -1,0 +1,22 @@
+% where no style runs, a title is recased by BibTeX's own rule, `change.case$` with "t", which most styles use, its formulas left alone (2604.20584); a bare control word keeps its name where the recased one is undefined (`\latexe`).
+% shape of: 2605.16192 (`aasjournal`, not in TeX Live)
+% list: (none: BibTeX writes no .bbl)
+% cites: See [?], [?], [?], [?]. End.
+% html: item 1 `Graphs and trees: A survey of methods`
+% html: item 2 `Bert:pre-training of models`
+% html: item 3 `ngram models: GPT, étude and œuvres in LaTeX`
+% html: item 4 `Decays of the Z boson`
+% oracle: bibtex: I couldn't open style file nosuchstyle.bst; under plain.bst its .bbl has "Graphs and trees: A survey of methods." "Bert:pre-training of models." "ngram models: {GPT}, {\'e}tude and \oe uvres in \latexe."
+% expected: the `list` line is the References in order, `cites` the words of the body, `html: item N` the title of the Nth entry
+% status: GREEN since BIBTITLECASE (RED on MAIN1620): "trees: a survey", "BERT:", "Ngram", "Étude"
+\begin{filecontents*}[overwrite]{bst_title_case_no_style.bib}
+@article{a, author={Ann, A.}, title={Graphs and Trees: A Survey of Methods}, journal={J}, year={2001}}
+@article{b, author={Bob, B.}, title={BERT:Pre-training of Models}, journal={J}, year={2002}}
+@article{c, author={Cat, C.}, title={ngram Models: {GPT}, {\'E}tude and \OE uvres in \LaTeXe}, journal={J}, year={2003}}
+@article{d, author={Dan, D.}, title={Decays of the $Z$ Boson}, journal={J}, year={2004}}
+\end{filecontents*}
+\documentclass{article}
+\begin{document}
+See \cite{a}, \cite{b}, \cite{c}, \cite{d}. End.
+\bibliographystyle{nosuchstyle}\bibliography{bst_title_case_no_style}
+\end{document}

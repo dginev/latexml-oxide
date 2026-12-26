@@ -233,10 +233,13 @@ fn biber_request(list: &BibListRequest) -> Option<latexml_engine::biber::Request
   latexml_contrib::biblatex_control::request(citations(list, cites))
 }
 
-/// The list the document's BibTeX style makes of the `.bib`s, and the TeX of its heads. `None`, with one Warning, when
+/// The list the document's BibTeX style makes of the `.bib`s. `None`, with one Warning, when
 /// there is no style to run or it passes a limit; without one where BibTeX makes no such list: biblatex's entries, and
 /// amsrefs', whose styles write `\bib`s.
-fn style_listing(list: &BibListRequest, sources: &[RawBibSource]) -> Option<(String, BibListing)> {
+fn style_listing(
+  list: &BibListRequest,
+  sources: &[RawBibSource],
+) -> Option<latexml_engine::bibtex::bst::Listing> {
   use latexml_core::state::package_loaded;
   use latexml_engine::{aux_record, bibtex::bst};
   let given = list.bibstyle.clone();
@@ -302,13 +305,7 @@ fn style_listing(list: &BibListRequest, sources: &[RawBibSource]) -> Option<(Str
   let made = bst::listing(&style, &data, &cites, &mut budget);
   budget.keep();
   match made {
-    Ok(made) => made.map(|made| {
-      (made.tex, BibListing {
-        keys:   made.keys,
-        silent: made.silent,
-        heads:  None,
-      })
-    }),
+    Ok(made) => made,
     Err(limit) => {
       bst::Budget::give_up();
       Warn!(
@@ -460,9 +457,14 @@ fn convert(request: &BibConversionRequest) -> Option<BibConversion> {
     let _record = latexml_engine::aux_record::BibliographyRead::new();
     let _bib_guard = BibSessionGuard { outer_n_bibliographies };
     let listing = request.list.as_ref().and_then(|list| {
-      let (tex, mut listing) = style_listing(list, &request.sources)?;
-      listing.heads = Some(convert_heads(&mut core, &tex, listing.keys.len())?);
-      Some(listing)
+      let made = style_listing(list, &request.sources)?;
+      let heads = Some(convert_heads(&mut core, &made.tex, made.keys.len())?);
+      latexml_engine::bibtex::set_printed_titles(made.titles);
+      Some(BibListing {
+        keys: made.keys,
+        silent: made.silent,
+        heads,
+      })
     });
     if let Some(listing) = &listing {
       latexml_engine::pre_bibtex::set_listed_keys(listing.keys.clone());

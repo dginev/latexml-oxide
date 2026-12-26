@@ -130,14 +130,14 @@ fn assert_crossref_cites(stderr: &str, html: &str) {
     html,
     "p",
     &[r#"class="ltx_p""#],
-    r##"<p class="ltx_p">Cite <cite class="ltx_cite ltx_cite_numeric ltx_citemacro_cite">[<a href="#bib.bib2" title="One chapter" class="ltx_ref">1</a>]</cite> and <cite class="ltx_cite ltx_cite_numeric ltx_citemacro_cite">[<a href="#bib.bib1" title="The whole volume" class="ltx_ref">2</a>]</cite>.</p>"##,
+    r##"<p class="ltx_p">Cite <cite class="ltx_cite ltx_cite_numeric ltx_citemacro_cite">[<a href="#bib.bib2" title="One chapter" class="ltx_ref">1</a>]</cite> and <cite class="ltx_cite ltx_cite_numeric ltx_citemacro_cite">[<a href="#bib.bib1" title="The Whole Volume" class="ltx_ref">2</a>]</cite>.</p>"##,
   );
   // (2) The bibliography's crossref bibref, `show="title, author"`.
   latexml::util::test::assert_element(
     html,
     "cite",
     &[r#"class="ltx_cite""#],
-    r##"<cite class="ltx_cite"><a href="#bib.bib1" title="The whole volume" class="ltx_ref">The whole volume, Editor</a></cite>"##,
+    r##"<cite class="ltx_cite"><a href="#bib.bib1" title="The Whole Volume" class="ltx_ref">The Whole Volume, Editor</a></cite>"##,
   );
 }
 

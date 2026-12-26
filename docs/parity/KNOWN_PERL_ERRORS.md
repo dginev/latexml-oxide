@@ -8095,8 +8095,8 @@ into `\latexe` and `\TeX` into `\tex`: undefined-macro errors. BibTeX's `change.
 same to an unbraced control word, so a document that pdflatex compiles clean either braces it or
 uses a style that keeps the title's case (unsrtdin). Trigger: `title = {Using Imported Graphics in
 \LaTeXe}` under `\bibliographystyle{unsrtdin}` — pdflatex "…in LaTeX2e", Perl
-`Error:undefined:\latexe`. Rust (batch 56jt, `bibtex.rs` `recase_title_with`): a control word is
-re-cased only when the re-cased command is defined (`\O` → `\o` still). 278 bibliography manuals:
+`Error:undefined:\latexe`. Rust: the title has the case the style prints (#1692), and a control word is
+re-cased only when the re-cased command is defined (`\O` → `\o` still; `bibtex/title_case.rs`). 278 bibliography manuals:
 817 → 802 errors (aomart, asmeconf, asmejour, erdc, memman, ndsu-thesis, nostarch, resphilosophica,
 seuthesix, uowthesis, lshort-german/l2kurz). Guards
 `stream_a_recall::bib_title_recase_keeps_undefined_control_words`,
