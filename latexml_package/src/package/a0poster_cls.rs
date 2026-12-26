@@ -27,6 +27,8 @@ LoadDefinitions!({
   Digest!("\\ExecuteOptions{landscape,a0b,final}")?;
   ProcessOptions!();
   LoadClass!("article");
+  // a0poster.cls:136-139: no head, and margins of 1in.
+  RawTeX!(r"\headheight\z@\headsep\z@\topmargin\z@\oddsidemargin\z@");
 
   RawTeX!(r"\ifanullb
   \setlength { \paperwidth }{ 119 cm }

@@ -1,0 +1,36 @@
+% mechanism: `\subfloat[\label{a}]{}` under `labelformat=empty` is an empty box, there for its label
+% witness: 2002.04361 (Figs. 3, 5, 11, 12, 15: a4wide's line held the drawing beside the empty box, at a quarter)
+% oracle:  pdflatex, 0 errors: the drawing alone on its line, "1a" and "1b" from the labels; the last figure's printed
+%          "(a)" is a panel beside its drawing
+% engines: rust MAIN1623B counts the empty sub-float as a panel (panelcols 2, the drawing `ltx_figure_panel`)
+% status:  RED (MAIN1623B)
+% row:     errors 0
+% row:     warnings 0
+% row:     count 1 `panelcols=`
+% row:     count 2 `<ref labelref="LABEL:b"/>`
+% row:     lacks `class="ltx_figure_panel" labels="LABEL:b"`
+% row:     lacks `class="ltx_figure_panel" labels="LABEL:d"`
+% row:     has `class="ltx_figure_panel" labels="LABEL:p"`
+\documentclass{article}
+\usepackage{graphicx}
+\usepackage[position=top]{subfig}
+\begin{document}
+\begin{figure}
+\captionsetup[subfigure]{labelformat=empty}\centering
+\subfloat[\label{a}]{}
+\subfloat[\label{b}]{}
+\includegraphics[width=300pt]{example-image-a}
+\caption{Two parts, \ref{a} and \ref{b}.}
+\end{figure}
+\begin{figure}
+\captionsetup[subfigure]{labelformat=empty}\centering
+\subfloat[\label{c}]{}\subfloat[\label{d}]{}
+\includegraphics[width=300pt]{example-image-b}
+\caption{The same on one line, \ref{c} and \ref{d}.}
+\end{figure}
+\begin{figure}\centering
+\subfloat[\label{p}]{}
+\subfloat[Words]{\includegraphics[width=100pt]{example-image-a}}
+\caption{A printed letter, \ref{p}.}
+\end{figure}
+\end{document}

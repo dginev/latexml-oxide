@@ -29,11 +29,11 @@ fn counted(tex: &str) -> Vec<String> {
 }
 
 /// On TeX's page every float states its line, so none is counted (red on main: 3 counted); on a page a binding does not
-/// reproduce (a4wide), a class declares none for (KOMA's two columns) or before acmart's `\maketitle` turns it
+/// reproduce (vmargin), a class declares none for (KOMA's two columns) or before acmart's `\maketitle` turns it
 /// two-column, the floats that state nothing are counted (no-regression rows the brief asks for).
 #[test]
 fn a_page_that_is_not_texs_counts_the_floats_it_states_nothing_for() {
-  if !check_requirements(&["example-image.pdf", "a4wide.sty", "scrartcl.cls"]) {
+  if !check_requirements(&["example-image.pdf", "vmargin.sty", "scrartcl.cls"]) {
     return;
   }
   assert_eq!(
@@ -66,7 +66,7 @@ fn a_page_the_engine_does_not_know_counts_its_floats() {
   if !check_requirements(&["example-image.pdf"]) {
     return;
   }
-  if check_requirements(&["acmart.cls"]) {
+  if check_requirements(&["acmart.cls", "vmargin.sty"]) {
     assert_eq!(
       counted(repro!(
         "float_line_unknown_page_stays_unknown_after_the_title.tex"

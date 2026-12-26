@@ -6845,19 +6845,11 @@ const COLUMNSEP_BEFORE_STANDARD_CLASS: &str = "lx@columnsep@before@standard@clas
 /// registers' 345pt read as the column and twice it as the text (`panel_page`; rev79c2: `figure*` `panelline` 2 for
 /// the PDF's 2.044). A class loading it (OmniBus, elsarticle, REVTeX) declares its own page. In one column it sets
 /// `\textwidth` from the options it was given, a loading class's own setting after it standing (llncs.cls:55), and as
-/// the document's class marks it stated (`PAGE_TEXTWIDTH_STATED`). In either it sets the size file's `\parindent`,
-/// and first the paper's registers (`declare_standard_class_paper`).
+/// the document's class marks it stated (`PAGE_TEXTWIDTH_STATED`). In either it sets first the paper's registers
+/// (`declare_standard_class_paper`), last the size file's (`read_size_file`; 1905.12531, 2208.14580, and geometry's
+/// `includemp`: 1011.0057, 1210.7431, 2107.08407, 2507.13341).
 pub fn declare_standard_class_page(class: &str) -> Result<()> {
   declare_standard_class_paper(class)?;
-  // (size10.clo and bk10.clo set the register's 550pt on letter paper)
-  let letter = Dimension!("11in").value_of();
-  if is_document_class(class)
-    && !lookup_bool("2.09_COMPATIBILITY")
-    && standard_class_ptsize(class) == 0
-    && lookup_dimension("\\paperheight").is_some_and(|h| h.value_of() == letter)
-  {
-    note_exact_register(pin!("\\textheight"), 550 * 65536);
-  }
   // article.cls:627 (report.cls, book.cls alike) `\setlength\columnsep{10\p@}`, which `\twocolumn` halves the text less,
   // also under a class that loads it (`\LoadClass[twocolumn]{article}`, extarticle); the separation before it stays
   // the one a two-column page kept at 345pt sets its rows by (`panel_page`).
@@ -6880,57 +6872,7 @@ pub fn declare_standard_class_page(class: &str) -> Result<()> {
       state_page_textwidth();
     }
   }
-  if is_document_class(class) && !lookup_bool("2.09_COMPATIBILITY") {
-    declare_size_file_marginpar(class)?;
-  }
-  declare_size_file_parindent(["10", "11", "12"][usize::from(standard_class_ptsize(class).min(2))])
-}
-
-/// The size file's margin column, `\marginparsep` and `\marginparwidth` (size10.clo:139-183; bk1x.clo's 7pt apart),
-/// which geometry's `includemp` takes from the text (1011.0057, 1210.7431, 2107.08407, 2507.13341).
-fn declare_size_file_marginpar(class: &str) -> Result<()> {
-  let sep = match (class, standard_class_ptsize(class)) {
-    ("book", _) => "7pt",
-    (_, 0) => "11pt",
-    _ => "10pt",
-  };
-  raw_tex(&s!(
-    r"\marginparsep\if@twocolumn10pt\else{sep}\fi
-\marginparwidth\paperwidth\advance\marginparwidth-\textwidth
-\if@twoside\marginparwidth.6\marginparwidth\else\marginparwidth.5\marginparwidth\advance\marginparwidth-.4in\fi
-\advance\marginparwidth-\marginparsep\advance\marginparwidth-.4in
-\ifdim\marginparwidth>2in\marginparwidth2in\fi\@settopoint\marginparwidth"
-  ))
-}
-
-/// The size file's `\parindent` for the size option of `points` (`8` to `20`): size10.clo:87-91 (size11/12.clo,
-/// bk1x.clo, extsizes' size8/9/14/17/20.clo:48-52 alike) gives 1em in two columns, else the one-column value, the em
-/// the size's `\normalsize` font's. plain.tex's 20pt (tex_paragraph.rs) is what Perl's classes, running no size file,
-/// keep.
-fn declare_size_file_parindent(points: &str) -> Result<()> {
-  let (size, one_column) = match points {
-    "8" => ("8", "12pt"),
-    "9" => ("9", "14pt"),
-    "11" => ("10.95", "17pt"),
-    "12" => ("12", "1.5em"),
-    "14" => ("14.4", "1.5em"),
-    "17" => ("17.28", "1.5em"),
-    "20" => ("20.74", "1.5em"),
-    _ => ("10", "15pt"),
-  };
-  raw_tex(&s!(
-    r"\begingroup\fontsize{{{size}}}{{0pt}}\selectfont
-\if@twocolumn\global\parindent1em\else\global\parindent{one_column}\fi\endgroup"
-  ))
-}
-
-/// An extsizes class (extarticle, extreport, extbook) sets its size file's `\parindent` (`declare_size_file_parindent`)
-/// after its base class: the size options are its own (extarticle.cls:51-58, 10pt by `\ExecuteOptions`, :80), never
-/// passed to the base class, whose size file is 10pt's.
-pub fn declare_extsizes_parindent(class: &str) -> Result<()> {
-  let sizes = ["8pt", "9pt", "10pt", "11pt", "12pt", "14pt", "17pt", "20pt"];
-  let size = last_declared_option(&standard_class_options(class), &sizes).unwrap_or("10pt");
-  declare_size_file_parindent(size.trim_end_matches("pt"))
+  read_standard_size_file(class, false)
 }
 
 /// An extsizes class (extarticle) sets its page as its size file does (size8.clo … size20.clo:61-78, size1x.clo
@@ -6938,14 +6880,20 @@ pub fn declare_extsizes_parindent(class: &str) -> Result<()> {
 /// passed), at most the size's one-column 330pt (8pt, 9pt), 345/360/390pt (10-12pt), 430pt (14pt) or 480pt (17pt, 20pt)
 /// — twice that in two columns, then 10pt apart — `\@settopoint`ed. pdflatex: `[12pt]` 390pt, `[17pt]` 469pt,
 /// `[twocolumn,12pt]` 469pt in two of 229.5pt on letter paper.
+/// Its size file's other registers are read over the base class's (`read_size_file`; 2504.09978's 14pt).
 pub fn declare_extsizes_page(class: &str, base: &str) -> Result<()> {
   let sizes = ["8pt", "9pt", "10pt", "11pt", "12pt", "14pt", "17pt", "20pt"];
-  let one_column = match last_declared_option(&standard_class_options(class), &sizes) {
-    Some("8pt" | "9pt") => 330.0,
-    Some("11pt") => 360.0,
-    Some("12pt") => 390.0,
-    Some("14pt") => 430.0,
-    Some("17pt" | "20pt") => 480.0,
+  let size = last_declared_option(&standard_class_options(class), &sizes).unwrap_or("10pt");
+  read_size_file(class, base, size.trim_end_matches("pt"), false)?;
+  if !is_document_class(class) {
+    return Ok(());
+  }
+  let one_column = match size {
+    "8pt" | "9pt" => 330.0,
+    "11pt" => 360.0,
+    "12pt" => 390.0,
+    "14pt" => 430.0,
+    "17pt" | "20pt" => 480.0,
     _ => 345.0,
   };
   let paper_width = standard_class_paper(base).0 as f64 / 65536.0;
@@ -9447,7 +9395,8 @@ pub(crate) struct PanelLayout {
 
 /// A sub-float holding nothing but its number (`ltx:tags`): `\subfloat{\label{…}}` (2208.08007's
 /// `\newcommand{\labelphantom}[1]{\subfloat{\label{#1}}}`, five or six before the one graphic that draws every
-/// panel). TeX sets it as an empty box (a `\label` is a `\write`), so it is no panel of its float.
+/// panel). TeX sets it as an empty box (a `\label` is a `\write`), so it is no panel of its float. Nor is one whose
+/// caption prints nothing (`labelformat=empty`, 2002.04361): its `ltx:toccaption` is for the list of figures.
 fn holds_only_its_number(node: &Node) -> bool {
   with(document::get_node_qname(node), |q| {
     PANEL_FLOATS.contains(&q)
@@ -9455,7 +9404,12 @@ fn holds_only_its_number(node: &Node) -> bool {
     .get_child_nodes()
     .iter()
     .all(|child| match child.get_type() {
-      Some(NodeType::ElementNode) => document::get_node_qname(child) == pin!("ltx:tags"),
+      Some(NodeType::ElementNode) => {
+        let name = document::get_node_qname(child);
+        name == pin!("ltx:tags")
+          || name == pin!("ltx:toccaption")
+          || (name == pin!("ltx:caption") && child.get_first_child().is_none())
+      },
       Some(NodeType::TextNode) => child.get_content().trim().is_empty(),
       _ => true,
     })
@@ -12839,6 +12793,8 @@ mod sect10;
 mod sect11;
 mod sect12;
 mod sect13;
+mod size_file;
+use size_file::{read_size_file, read_standard_size_file};
 mod sub_float_width;
 use sub_float_width::{
   body_width_guessed, holds_one_graphic_in_a_tabular, is_glue, own_paragraph_width,

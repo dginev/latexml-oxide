@@ -1,0 +1,22 @@
+% mechanism: a4wide.sty and a4.sty set the width for `\@ptsize` 0, 1 or 2 alone; acmart.cls:255-282 loads amsart at 9pt
+%   (`\@ptsize` 9) for sigconf, so the page stays acmart's.
+% witness: census class:acmart package:a4wide (1 of 30,000)
+% oracle:  pdflatex 0 errors: F1 LW = TW 506.295pt, CW 241.14749pt (2.100)
+% engines: rust MAIN1623B = no line stated; a4wide.sty at `\@ptsize` 0: 2.12
+% expect:  0 errors, 0 warnings; line 2.1
+% status:  RED (MAIN1623B) -> GREEN (PAGEREGS)
+% requires: acmart.cls a4wide.sty
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     has `panelline="2.1" xml:id="S0.F1"`
+\documentclass[sigconf]{acmart}
+\usepackage{graphicx}\usepackage{a4wide}
+\setcopyright{none}\settopmatter{printacmref=false}\renewcommand\footnotetextcopyrightpermission[1]{}
+\begin{document}
+\title{T}\author{A}\affiliation{\institution{I}\country{C}}
+\maketitle
+Some words.
+\begin{figure*}\centering\includegraphics[width=0.45\textwidth]{example-image}\hfill
+\includegraphics[width=0.45\textwidth]{example-image}\caption{After the title.}\end{figure*}
+\end{document}

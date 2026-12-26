@@ -2548,8 +2548,8 @@ TeX's page in all five registers, in its own group; one in a narrower box (a min
 (#885) and the shares floats state (#1329) read the same page. A class binding whose class loads geometry passes the class's
 own keys (`geometry_sty::set_page`). Witnesses: **2211.09760** Fig. 1 (ar5iv issue 293), a `\textwidth` image in a node
 under an arrow placed in cm; 2605.03152 S3.F2, two panels a row.
-Residual: fullpage's text height is computed with the kernel's head and foot registers, all 0 (Perl's pool), so it is the
-PDF's only under `empty` (650.43001pt for 620.43001pt under `plain` in a 10pt article).
+fullpage's head, foot and margins are set in one column too (fullpage.sty:56-76), and a4's and a4wide's page goes the same
+way (`a4_sty.rs`, their own files).
 Guards `perfect_kernel_batchfullpagewidth::{fullpage_options_set_the_text_width_in_svg_pictures,
 fullpage_sizes_a_graphic_in_a_tikzpicture, fullpage_after_geometry_sets_the_picture_page,
 a_later_geometry_command_sets_the_picture_page, fullpage_in_two_columns_keeps_the_column_widths}`.
@@ -20327,7 +20327,8 @@ a tabu cell, where TeX errs (TABUN, `tabu_vline_style_in_a_nested_tabular_red`);
 the paper's width less 2in, at most 345/360/390pt for 10/11/12pt, `\@settopoint`ed (size12.clo:101-126); under 2.09
 compatibility size1x.clo's 345/360/390pt and bk1x.clo:105's 4.5in/5in/5in (pdflatex 325.215pt, 361.34999pt).
 **Perl.** The kernel's `\textwidth` is 345pt (latex_constructs.pool.ltxml:1038) for every size, `\@ptsize` 0
-(article.cls.ltxml:51 "should depend on options..."). **Rust.** `declare_standard_class_page` sets `\textwidth` and
+(article.cls.ltxml:51 "should depend on options..."). **Rust.** `declare_standard_class_page` sets `\textwidth`, the size
+file read in a group the other registers (`latex_constructs/size_file.rs`, KNOWN_PERL_ERRORS #1693), and
 `standard_class_ptsize` gives `\@ptsize` from the options the class was given, `\opt@<class>.cls`, which a class's
 `\ProcessOptions` reads alone (latex.ltx `\@process@ptions`): the document's options for the document's class, the
 passed ones for a class another loads (elsarticle.cls:113, llncs.cls:47 `\PassOptionsToClass`, `\LoadClassWithOptions`;

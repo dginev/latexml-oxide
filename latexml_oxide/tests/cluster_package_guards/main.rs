@@ -1033,6 +1033,7 @@ mod perfect_kernel_batchp5c;
 /// in any of its spellings.
 mod perfect_kernel_batchp6b;
 mod perfect_kernel_batchp6e2;
+mod perfect_kernel_batchpageregs;
 mod perfect_kernel_batchpanic397;
 /// RG1: a `\par` in a text group opened mid-paragraph keeps the paragraph, as Perl's open-brace box.
 /// PARANOIDIN: a confined conversion (an archive input, `--paranoid-input`) reads only from its roots; OD #1183.

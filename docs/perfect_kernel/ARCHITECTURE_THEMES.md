@@ -314,7 +314,7 @@ start where (a) finds the most mass.
 **Whole classes (advisor, 2026-12-22).** The same claim at file scale: the standard-class bindings re-derive `size1X.clo`'s
 numbers in Rust (about 550 lines in `latex_constructs/mod.rs`), and article.cls:113 simply inputs the file. Verified: the
 real size file, read in a group with its page registers copied out, gives pdflatex's values at 10, 11 and 12pt and moves no
-XML. So v0.8.1 reads the file for the registers (row PAGEREGS); whether its definitions then stand (DOCPTSIZE, v0.8.2) is
+XML. So v0.8.1 reads the file for the registers (`latex_constructs/size_file.rs`); whether its definitions then stand (DOCPTSIZE, v0.8.2) is
 DG's to rule. Reading the whole class file over the binding costs a changed figure tag and 35 to 437 Info lines per paper,
 and stays a per-family question (K22).
 

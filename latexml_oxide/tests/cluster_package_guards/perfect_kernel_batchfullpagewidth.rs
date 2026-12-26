@@ -3,8 +3,7 @@
 //! OXIDIZED_DESIGN #99); the HTML flow keeps the class's width. One guard per path: the options' margins in a
 //! tikzpicture and a pgfpicture (the hooks); a graphic sized by `\textwidth` in a node, the svg's size (2211.09760 Fig.
 //! 1, ar5iv issue 293); the last page assignment sets the page (a load, `\geometry`, `\newgeometry`); two columns keep the
-//! column's widths under fullpage. Every expected value is pdflatex's (TL 2025),
-//! except the text height under `plain`, where the kernel's `\footskip` is 0 (Perl's pool) and only `empty` agrees.
+//! column's widths under fullpage. Every expected value is pdflatex's (TL 2025).
 
 use latexml::util::test::convert_with;
 
@@ -31,18 +30,18 @@ fn measures(xml: &str) -> Vec<String> {
 
 /// fullpage's margins by option, in order of `\ProcessOptions*` (`[cm,in]` is `in`): 469.75502pt for 1in on letter
 /// paper, 528.93675pt for 1.5cm, in a tikzpicture and a pgfpicture; 360pt outside them (11pt article's, OD #99). The
-/// height is checked where the kernel's head and foot registers do not enter it (`empty`). Red (MAIN1323): 360.0pt in
+/// height is less the class's `\footskip` but under `empty` (MAIN1623B: 650.43001pt under `plain`). Red (MAIN1323): 360.0pt in
 /// every row, 550.0pt high.
 #[test]
 fn fullpage_options_set_the_text_width_in_svg_pictures() {
   let tex = repro!("fullpage_text_width_in_svg_pictures.tex");
   for (options, tw, th) in [
-    ("", "469.75502pt", None),
-    ("[in]", "469.75502pt", None),
-    ("[cm]", "528.93675pt", None),
-    ("[cm,in]", "469.75502pt", None),
-    ("[empty]", "469.75502pt", Some("650.43001pt")),
-    ("[cm,empty]", "528.93675pt", Some("709.61174pt")),
+    ("", "469.75502pt", "620.43001pt"),
+    ("[in]", "469.75502pt", "620.43001pt"),
+    ("[cm]", "528.93675pt", "679.61174pt"),
+    ("[cm,in]", "469.75502pt", "620.43001pt"),
+    ("[empty]", "469.75502pt", "650.43001pt"),
+    ("[cm,empty]", "528.93675pt", "709.61174pt"),
   ] {
     let source = tex.replace(
       "\\usepackage{fullpage}",
@@ -54,14 +53,8 @@ fn fullpage_options_set_the_text_width_in_svg_pictures() {
       (0, 0),
       "{options}: {log}"
     );
-    let got: Vec<String> = measures(&xml)
-      .into_iter()
-      .filter(|m| th.is_some() || !m.starts_with("TH="))
-      .collect();
-    let picture = [format!("TW={tw}"), format!("LW={tw}")]
-      .into_iter()
-      .chain(th.map(|th| format!("TH={th}")))
-      .collect::<Vec<_>>();
+    let got = measures(&xml);
+    let picture = [format!("TW={tw}"), format!("LW={tw}"), format!("TH={th}")];
     let mut want = vec!["OUT=360.0pt".to_string()];
     want.extend(picture.iter().cloned());
     want.extend(picture);

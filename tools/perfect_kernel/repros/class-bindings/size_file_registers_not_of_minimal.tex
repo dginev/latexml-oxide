@@ -1,0 +1,13 @@
+% witness: census class:minimal; minimal_cls.rs loads the article binding, minimal.cls loads no class and no size file
+% oracle:  pdflatex 0 errors: every page register is the format's 0pt
+% engines: rust MAIN1481 = the same (by accident); article's size file read in the binding: 16.0pt 62.0pt 65.0pt
+% expect:  0 errors, 0 warnings; 0pt, as today
+% status:  GREEN (PAGEREGS; no-regression: GREEN on MAIN1623B, red with the size file read alone)
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     has `TM=0.0pt OD=0.0pt MW=0.0pt HS=0.0pt FN=0.0pt`
+\documentclass{minimal}
+\begin{document}
+TM=\the\topmargin\ OD=\the\oddsidemargin\ MW=\the\marginparwidth\ HS=\the\headsep\ FN=\the\footnotesep
+\end{document}

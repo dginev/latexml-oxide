@@ -1353,12 +1353,12 @@ fn footnote_anchor_name_is_defined() {
     (
       "note",
       "footnotex1",
-      r##"<note mark="0" role="footnotetext" xml:id="footnotex1"><inline-block vattach="bottom"><rule height="0.0pt" width="0.0pt"/><p><text fontsize="80%">Raw footnotetext in table.</text></p></inline-block></note>"##,
+      r##"<note mark="0" role="footnotetext" xml:id="footnotex1"><inline-block vattach="bottom"><rule height="6.7pt" width="0.0pt"/><p><text fontsize="80%">Raw footnotetext in table.</text></p></inline-block></note>"##,
     ),
     (
       "note",
       "footnotex2",
-      r##"<note mark="0" role="footnotetext" xml:id="footnotex2"><inline-block vattach="bottom"><rule height="0.0pt" width="0.0pt"/><p><text fontsize="80%">Saved raw.</text></p></inline-block></note>"##,
+      r##"<note mark="0" role="footnotetext" xml:id="footnotex2"><inline-block vattach="bottom"><rule height="6.7pt" width="0.0pt"/><p><text fontsize="80%">Saved raw.</text></p></inline-block></note>"##,
     ),
   ]);
   assert!(

@@ -1,0 +1,18 @@
+% witness: FRACFOLD review 1 (a_share_of_the_text_height_is_withheld.tex has letter paper only); amsart a4 behaves alike
+% oracle:  pdflatex 0 errors: IEEEtran's `\textheight` is 672pt on A4, not article's 598pt: the box is 0.356 of the column
+% engines: rust MAIN1481 = no share stated; with article's size file under the class, 0.316 stated (598pt is not in the
+%          list of inexact values, which holds 550pt alone)
+% expect:  0 errors, 0 warnings; no share while the height is not the class's
+% status:  GREEN (PAGEREGS; no-regression: GREEN on MAIN1623B, red with the size file read alone)
+% requires: IEEEtran.cls
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     has `panelcolumn="25.2"`
+% row:     lacks `panelwidth=`
+\documentclass[a4paper,conference]{IEEEtran}
+\usepackage{graphicx}
+\begin{document}
+Words.
+\begin{figure}\resizebox{!}{0.1\textheight}{\includegraphics{example-image-a}}\caption{Resized.}\end{figure}
+\end{document}
