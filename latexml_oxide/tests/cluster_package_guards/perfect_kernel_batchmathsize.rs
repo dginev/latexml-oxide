@@ -178,7 +178,7 @@ fn markup_in_a_sized_formula_keeps_its_size() {
     (
       "",
       "<msub><mi>x</mi><mtext class=\"ltx_mathvariant_italic\" mathsize=\"1.000em\" scriptlevel=\"+0\">\
-       <em class=\"ltx_emph ltx_font_italic\" style=\"font-size:70%;--ltx-font-scale:0.7;\">abc</em>\
+       <em id=\"S1.p1.m2.1.1.3.1nest\" class=\"ltx_emph ltx_font_italic\" style=\"font-size:70%;--ltx-font-scale:0.7;\">abc</em>\
        </mtext></msub>"
     ),
     (

@@ -75,7 +75,7 @@ pub fn get_xml_id(node: &Node) -> Option<String> {
 /// the reference-visible tail of the id (equal to the whole id for a top-level
 /// object), so we take the corresponding tail of the new id. IDs are ASCII, so
 /// byte and character offsets coincide.
-fn remap_fragid(id: &str, new_id: &str, fragid: &str) -> String {
+pub(crate) fn remap_fragid(id: &str, new_id: &str, fragid: &str) -> String {
   let offset = id.len().saturating_sub(fragid.len());
   new_id.get(offset..).unwrap_or(fragid).to_string()
 }
@@ -431,6 +431,17 @@ pub(crate) fn collect_split_pages(node: &Node, arms: &[SplitArm], out: &mut Vec<
   }
 }
 
+/// Interior-mutable reservation and clash-counter state for [`PostDocument::uniquify_id`] /
+/// [`PostDocument::uniquify_id_ref`] (`Post.pm:1460-1470`). Held in a `RefCell` on the
+/// thread-affine `PostDocument` so read-only converters (`pmml_text_aux`) can reserve unique
+/// `'nest'` IDs while building `NodeData` trees before `add_nodes` inserts them.
+#[derive(Default)]
+struct IdReserve {
+  reusable: HashMap<String, bool>,
+  reserve:  HashMap<String, bool>,
+  clashes:  HashMap<String, u32>,
+}
+
 /// Post-processing document: wraps an XML document with ID management,
 /// namespace tracking, XPath helpers, and a persistent cache.
 ///
@@ -456,12 +467,8 @@ pub struct PostDocument {
   pub namespace_uris:          HashMap<String, String>,
   /// ID cache: xml:id → node.
   idcache:                     HashMap<String, Node>,
-  /// IDs marked as reusable (will be removed later).
-  idcache_reusable:            HashMap<String, bool>,
-  /// IDs reserved but not yet recorded.
-  idcache_reserve:             HashMap<String, bool>,
-  /// Clash counters for uniquifyID.
-  idcache_clashes:             HashMap<String, u32>,
+  /// Reusable/reserved ID sets and clash counters for `uniquifyID`.
+  id_reserve:                  std::cell::RefCell<IdReserve>,
   /// Processing instructions from the document.
   pub processing_instructions: Vec<String>,
   /// Parent document (for split sub-documents).
@@ -621,9 +628,7 @@ impl PostDocument {
       namespaces,
       namespace_uris,
       idcache: HashMap::default(),
-      idcache_reusable: HashMap::default(),
-      idcache_reserve: HashMap::default(),
-      idcache_clashes: HashMap::default(),
+      id_reserve: std::cell::RefCell::default(),
       processing_instructions: Vec::new(),
       parent_document: None,
       split_from_id: None,
@@ -1306,8 +1311,9 @@ impl PostDocument {
   /// Port of `Post::Document::recordID`.
   pub fn record_id(&mut self, id: &str, node: Node) {
     self.idcache.insert(id.to_string(), node);
-    self.idcache_reserve.remove(id);
-    self.idcache_reusable.remove(id);
+    let reserve = self.id_reserve.get_mut();
+    reserve.reserve.remove(id);
+    reserve.reusable.remove(id);
   }
 
   /// Take `node`'s `xml:id` off it and out of the idcache, freeing the id for
@@ -1340,6 +1346,12 @@ impl PostDocument {
   ///
   /// Port of `Post::Document::uniquifyID`.
   pub fn uniquify_id(&mut self, baseid: &str, suffix: Option<&str>) -> String {
+    self.uniquify_id_ref(baseid, suffix)
+  }
+
+  /// Shared-reference twin of [`Self::uniquify_id`] for read-only builders (`pmml_text_aux`
+  /// cloning raw `ltx:` subtrees with suffix `'nest'`, Perl `Post/MathML.pm:1073`).
+  pub(crate) fn uniquify_id_ref(&self, baseid: &str, suffix: Option<&str>) -> String {
     let apply_suffix = |id: &str, sfx: Option<&str>| -> String {
       if let Some(s) = sfx {
         format!("{}{}", id, s)
@@ -1348,19 +1360,20 @@ impl PostDocument {
       }
     };
 
+    let mut reserve = self.id_reserve.borrow_mut();
     let mut id = apply_suffix(baseid, suffix);
     let cachekey = id.clone();
 
-    while (self.idcache.contains_key(&id) || self.idcache_reserve.contains_key(&id))
-      && !self.idcache_reusable.contains_key(&id)
+    while (self.idcache.contains_key(&id) || reserve.reserve.contains_key(&id))
+      && !reserve.reusable.contains_key(&id)
     {
-      let clash_count = self.idcache_clashes.entry(cachekey.clone()).or_insert(0);
+      let clash_count = reserve.clashes.entry(cachekey.clone()).or_insert(0);
       *clash_count += 1;
       id = apply_suffix(&format!("{}{}", baseid, radix_alpha(*clash_count)), suffix);
     }
 
-    self.idcache_reusable.remove(&id);
-    self.idcache_reserve.insert(id.clone(), true);
+    reserve.reusable.remove(&id);
+    reserve.reserve.insert(id.clone(), true);
     id
   }
 
@@ -1400,7 +1413,9 @@ impl PostDocument {
     let mut n = 1u32;
     let id = loop {
       let candidate = format!("{}{}{}", pid, prefix, n);
-      if !self.idcache.contains_key(&candidate) && !self.idcache_reserve.contains_key(&candidate) {
+      if !self.idcache.contains_key(&candidate)
+        && !self.id_reserve.get_mut().reserve.contains_key(&candidate)
+      {
         break candidate;
       }
       n += 1;
@@ -1410,7 +1425,7 @@ impl PostDocument {
     let node_copy = node.clone();
     self.idcache.insert(id.clone(), node_copy);
     if reusable {
-      self.idcache_reusable.insert(id.clone(), true);
+      self.id_reserve.get_mut().reusable.insert(id.clone(), true);
     }
 
     // If the parent has a fragid, create one here too
@@ -1501,7 +1516,13 @@ impl PostDocument {
                     continue;
                   }
                   if key == "xml:id" {
-                    let id = if self.idcache.contains_key(value.as_str()) {
+                    let id = if self.idcache.contains_key(value.as_str())
+                      && !self
+                        .id_reserve
+                        .get_mut()
+                        .reserve
+                        .contains_key(value.as_str())
+                    {
                       self.uniquify_id(value, None)
                     } else {
                       value.clone()
@@ -1764,7 +1785,7 @@ impl PostDocument {
           // NS-aware read — the bare form always returned None, so no id
           // was ever marked reusable and generate_node_id skipped reuse.
           if let Some(id) = get_xml_id(&idd) {
-            self.idcache_reusable.insert(id, true);
+            self.id_reserve.get_mut().reusable.insert(id, true);
           }
         }
       }

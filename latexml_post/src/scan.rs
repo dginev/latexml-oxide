@@ -5,12 +5,15 @@
 //! and records their IDs, labels, titles, and relationships in the ObjectDB.
 //! This data is used by later processors (CrossRef, MakeIndex, etc.).
 
-use latexml_core::common::xml::name_is;
-use libxml::tree::{Node, NodeType};
+use latexml_core::common::xml::{XML_NS, name_is};
+use libxml::{
+  readonly::RoNode,
+  tree::{Node, NodeType},
+};
 use rustc_hash::FxHashMap as HashMap;
 
 use crate::{
-  document::{PostDocument, is_ltx},
+  document::{LTX_NSURI, PostDocument, is_ltx},
   object_db::{Entry, ObjectDB, Value},
   processor::{ProcessResult, Processor},
 };
@@ -39,8 +42,6 @@ pub struct Scan {
   page_needs_index: bool,
   /// Whether the most recently scanned page contains an `ltx:bibliography`.
   page_needs_bib:   bool,
-  /// Whether the page being scanned holds an `ltx:anchor` in a formula; asked at its first formula.
-  anchor_in_math:   Option<bool>,
 }
 
 /// Collected properties for a scanned element, ready for DB registration.
@@ -67,7 +68,6 @@ impl Scan {
       db_status_due_at: 1,
       page_needs_index: false,
       page_needs_bib: false,
-      anchor_in_math: None,
     }
   }
 
@@ -146,17 +146,11 @@ impl Scan {
           self.register_scanned(&key, sp);
           self.add_as_child(id_str, parent_id);
         }
-        // No scan_children — XM* descendants are skipped, but the author's targets (`\hypertarget`; 2109.03678).
-        let holds_anchors = *self.anchor_in_math.get_or_insert_with(|| {
-          !doc
-            .findnodes("//ltx:anchor[@xml:id][ancestor::ltx:Math]")
-            .is_empty()
-        });
-        if holds_anchors {
-          for anchor in doc.findnodes_at("descendant::ltx:anchor[@xml:id]", Some(node)) {
-            self.anchor_handler(doc, &anchor, "ltx:anchor", id.as_deref().or(parent_id));
-          }
-        }
+        // No full scan_children — pure-math XM* descendants are skipped, but embedded text
+        // subtrees (`ltx:XMText[*]` — e.g. a labelled equation inside `\parbox` in `$…$`,
+        // `MTEXTIDDROP`) and bare targets (`\hypertarget`; 2109.03678) must be scanned.
+        let effective_parent = id.as_deref().or(parent_id);
+        self.scan_math_inner(doc, node, effective_parent);
       },
       "ltx:note" => self.note_handler(doc, node, tag, parent_id),
       "ltx:bibitem" => self.bibitem_handler(doc, node, parent_id),
@@ -191,6 +185,69 @@ impl Scan {
     let children = collect_element_children(node);
     for child in &children {
       self.scan(doc, child, parent_id);
+    }
+  }
+
+  /// Walk an `ltx:Math` subtree with read-only pointers (zero XPath, zero `Node` wrapping on
+  /// pure-math `XM*` nodes, strictly O(subtree) with no 10M XPath node-set ceiling).
+  ///
+  /// - `ltx:XMText` with at least one element child is handed to `scan_children` and not
+  ///   descended further here, so nested `ltx:XMText`, `ltx:anchor`, or `ltx:Math` inside it
+  ///   are scanned once through normal `dispatch`.
+  /// - `ltx:anchor` carrying `xml:id` outside `ltx:XMText` is handed to `anchor_handler` and
+  ///   not descended further (`anchor_handler` already scans its children).
+  /// - Nested `ltx:Math` is not crossed here.
+  fn scan_math_inner(&mut self, doc: &PostDocument, math_node: &Node, parent_id: Option<&str>) {
+    let start = math_node.as_readonly();
+    if start.is_null() {
+      return;
+    }
+    let mut cur = start.get_first_child();
+    while let Some(ro) = cur {
+      let mut descend = ro.get_type() == Some(NodeType::ElementNode);
+      if descend {
+        let kind = ro.with_name(|name| {
+          if name == "XMText" && is_ltx_ro(ro) {
+            if has_element_child_ro(ro) { 1u8 } else { 2u8 }
+          } else if name == "anchor" && is_ltx_ro(ro) && has_xml_id_ro(ro) {
+            3u8
+          } else if name == "Math" && is_ltx_ro(ro) {
+            4u8
+          } else {
+            0u8
+          }
+        });
+        match kind {
+          1 => {
+            let xmtext = doc.get_document().node_from_readonly(ro);
+            self.scan_children(doc, &xmtext, parent_id);
+            descend = false;
+          },
+          2 | 4 => {
+            descend = false;
+          },
+          3 => {
+            let anchor = doc.get_document().node_from_readonly(ro);
+            self.anchor_handler(doc, &anchor, "ltx:anchor", parent_id);
+            descend = false;
+          },
+          _ => {},
+        }
+      }
+      if descend && let Some(child) = ro.get_first_child() {
+        cur = Some(child);
+        continue;
+      }
+      let mut last = ro;
+      cur = loop {
+        if let Some(next) = last.get_next_sibling() {
+          break Some(next);
+        }
+        match last.get_parent() {
+          Some(parent) if parent != start => last = parent,
+          _ => break None,
+        }
+      };
     }
   }
 
@@ -1066,7 +1123,6 @@ impl Processor for Scan {
   fn process(&mut self, doc: PostDocument, _nodes: Vec<Node>) -> ProcessResult {
     self.page_needs_index = false;
     self.page_needs_bib = false;
-    self.anchor_in_math = None;
 
     let root = match doc.get_document_element() {
       Some(r) => r,
@@ -1273,6 +1329,23 @@ fn is_anchor_number(node: &Node) -> bool {
     && node
       .get_parent()
       .is_some_and(|parent| name_is(&parent, "anchor"))
+}
+
+fn is_ltx_ro(node: RoNode) -> bool { node.with_namespace_href(|href| href == Some(LTX_NSURI)) }
+
+fn has_element_child_ro(node: RoNode) -> bool {
+  let mut child = node.get_first_child();
+  while let Some(c) = child {
+    if c.get_type() == Some(NodeType::ElementNode) {
+      return true;
+    }
+    child = c.get_next_sibling();
+  }
+  false
+}
+
+fn has_xml_id_ro(node: RoNode) -> bool {
+  node.has_attribute_ns("id", XML_NS) || node.has_attribute_no_ns("xml:id")
 }
 
 /// Is `node` an `ltx:indexmark` — what Perl `Scan::cleanNode` removes?
@@ -1513,5 +1586,92 @@ mod tests {
         "xpath parity {name}"
       );
     }
+  }
+
+  /// A labelled equation inside `ltx:XMText` inside `ltx:Math` (e.g. `\parbox` in `$...$`)
+  /// must be scanned so `LABEL:*` resolves in CrossRef (`MTEXTIDDROP`).
+  #[test]
+  fn scan_registers_labelled_equation_inside_xmtext_in_math() {
+    let xml = r#"<document xmlns="http://dlmf.nist.gov/LaTeXML" xml:id="D1">
+      <para xml:id="p1"><p>
+        <Math xml:id="p1.m1"><XMath><XMText xml:id="p1.m1.1">
+          <equation xml:id="S0.E1" labels="LABEL:eq:inner">
+            <tags><tag>(1)</tag><tag role="refnum">1</tag></tags>
+            <Math xml:id="S0.E1.m1"><XMath><XMTok>c</XMTok></XMath></Math>
+          </equation>
+        </XMText></XMath></Math>
+      </p></para>
+    </document>"#;
+    let doc = PostDocument::new_from_string(xml, PostDocumentOptions::default()).expect("doc");
+    let mut scanner = Scan::new(ObjectDB::new());
+    let nodes = scanner.to_process(&doc);
+    let _ = scanner.process(doc, nodes).expect("scan");
+    let label_entry = scanner
+      .db
+      .lookup("LABEL:eq:inner")
+      .expect("LABEL:eq:inner must be registered");
+    assert_eq!(label_entry.get_string("id"), Some("S0.E1"));
+    let id_entry = scanner
+      .db
+      .lookup("ID:S0.E1")
+      .expect("ID:S0.E1 must be registered");
+    assert_eq!(id_entry.get_string("refnum"), Some("1"));
+  }
+
+  /// Nested `ltx:XMText[*]`, nested `ltx:Math` inside `ltx:XMText`, and bare `ltx:anchor` inside
+  /// `ltx:Math` must each be scanned once without double-visiting or missing inner targets.
+  #[test]
+  fn scan_nested_xmtext_and_math_visits_each_target_once() {
+    let xml = r#"<document xmlns="http://dlmf.nist.gov/LaTeXML" xml:id="D1">
+      <para xml:id="p1"><p>
+        <Math xml:id="p1.m1"><XMath>
+          <anchor xml:id="bare_a">A</anchor>
+          <XMText xml:id="p1.m1.t1">
+            <XMText xml:id="p1.m1.t2">
+              <equation xml:id="S0.E1" labels="LABEL:eq:nested">
+                <tags><tag>(1)</tag><tag role="refnum">1</tag></tags>
+                <Math xml:id="S0.E1.m1"><XMath>
+                  <XMText><anchor xml:id="deep_a">B</anchor></XMText>
+                </XMath></Math>
+              </equation>
+            </XMText>
+          </XMText>
+        </XMath></Math>
+      </p></para>
+    </document>"#;
+    let doc = PostDocument::new_from_string(xml, PostDocumentOptions::default()).expect("doc");
+    let mut scanner = Scan::new(ObjectDB::new());
+    let nodes = scanner.to_process(&doc);
+    let _ = scanner.process(doc, nodes).expect("scan");
+    assert_eq!(
+      scanner
+        .db
+        .lookup("LABEL:eq:nested")
+        .and_then(|e| e.get_string("id")),
+      Some("S0.E1")
+    );
+    assert_eq!(
+      scanner
+        .db
+        .lookup("ID:bare_a")
+        .and_then(|e| e.get_string("parent")),
+      Some("p1.m1")
+    );
+    assert_eq!(
+      scanner
+        .db
+        .lookup("ID:deep_a")
+        .and_then(|e| e.get_string("parent")),
+      Some("S0.E1.m1")
+    );
+    // `p1.m1.t2` was entered via `scan_children` once, not re-scanned from `p1.m1`'s inner walk;
+    // verify `D1`'s child list has no duplicate `S0.E1`.
+    let d1_children = scanner
+      .db
+      .lookup("ID:D1")
+      .map(Entry::get_children)
+      .unwrap_or_default();
+    let e1_count = d1_children.iter().filter(|id| *id == "S0.E1").count();
+    assert_eq!(e1_count, 1, "S0.E1 should be registered as child once");
   }
 }
