@@ -2201,10 +2201,12 @@ fn a_rhai_diagnostic_names_its_binding_file() {
     ),
     (
       "a syntax error: nothing loads",
-      "DefMacro(\"\\\\dgA\", \"A\");\nDefMacro(\"\\\\dgB\", |gullet| { \"x\" ;\n",
+      // No trailing newline after `;`: rhai <=1.27 reports EOF at the end of input and rhai 1.28+ at the previous
+      // token's end (`insertion_position`), which coincide at line 2 col 35.
+      "DefMacro(\"\\\\dgA\", \"A\");\nDefMacro(\"\\\\dgB\", |gullet| { \"x\" ;",
       "X Y",
       "Error:script:dg.sty.rhai Syntax error: Expecting '}' to terminate this block; the binding is not loaded",
-      "/dg.sty.rhai; line 3 col 1",
+      "/dg.sty.rhai; line 2 col 35",
       "\tat t.tex; line 1 col 45 - line 1 col 45",
       (1, 0, 0),
       "X Y",
