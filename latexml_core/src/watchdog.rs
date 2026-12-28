@@ -551,6 +551,13 @@ pub fn set_pre_exit_hook(hook: PreExitHook) {
   }
 }
 
+/// The verbatim `Fatal:` line the watchdog just printed to stderr, recorded immediately before
+/// invoking the pre-exit hook so the CLI's breach log matches stderr byte-for-byte.
+static LAST_BREACH_LINE: std::sync::OnceLock<String> = std::sync::OnceLock::new();
+
+/// The verbatim `Fatal:` line emitted by the watchdog on a timeout or RSS breach, if one fired.
+pub fn last_breach_line() -> Option<&'static str> { LAST_BREACH_LINE.get().map(String::as_str) }
+
 fn run_pre_exit_hook(code: i32) {
   if let Some(cell) = PRE_EXIT_HOOK.get()
     && let Ok(mut guard) = cell.lock()
@@ -763,7 +770,7 @@ pub fn remove_registered_paths() { remove_paths(std::mem::take(&mut *registry())
 /// interrupted the registry's holder: it gives up rather than wait for the lock. It claims the exit first, as the watchdog does: in a worker pool the sweep
 /// takes every job's trees, and the other threads must not hand on results built over them.
 pub fn try_remove_registered_paths() {
-  let _ = claim_exit(EXIT_OOM);
+  let _ = try_claim_exit(EXIT_OOM);
   try_kill_registered_children();
   let paths = match REMOVE_ON_EXIT.try_lock() {
     Ok(mut paths) => std::mem::take(&mut *paths),
@@ -909,12 +916,12 @@ static EXITING: AtomicI32 = AtomicI32::new(0);
 /// [`EXITING`] once the normal path has claimed the process's end ([`claim_normal_end`]).
 const NORMAL_END: i32 = -1;
 
-/// Claims the exit with `code` (the first claim stands); false once the normal path claimed the end.
-fn claim_exit(code: i32) -> bool {
-  match EXITING.compare_exchange(0, code, Ordering::AcqRel, Ordering::Acquire) {
-    Ok(_) => true,
-    Err(held) => held != NORMAL_END,
-  }
+/// Atomically claims the process's exit for `code` if no other exit (watchdog, signal, allocation
+/// failure, or normal end) has already claimed it. Returns `true` iff this caller won the claim.
+pub fn try_claim_exit(code: i32) -> bool {
+  EXITING
+    .compare_exchange(0, code, Ordering::AcqRel, Ordering::Acquire)
+    .is_ok()
 }
 
 /// Claims the process's end for the normal path before a single-run binary hands on its result: a breach after it
@@ -1249,17 +1256,17 @@ impl Watchdog {
         }),
       });
       if let Some(breach) = breach {
-        // Claimed first: a normal end claimed before it (the result being written) stands the breach down.
-        if cancelled.load(Ordering::Relaxed) || !claim_exit(EXIT_TIMEOUT) {
+        // Claimed first: a normal end or signal handler claimed before it stands the breach down.
+        if cancelled.load(Ordering::Relaxed) || !try_claim_exit(EXIT_TIMEOUT) {
           return;
         }
         // Unlocked: a thread stuck while holding the stderr lock must not hold up the exit.
-        write_stderr_unlocked(format_args!(
-          "Fatal:timeout:wallclock latexml-oxide: {breach} — exiting process\n"
-        ));
-        // Run the optional pre-exit hook (e.g. cortex_worker writing a
-        // structured Status:conversion:3 placeholder to its --output path)
-        // BEFORE exiting. The hook is invoked at most once per process.
+        let line = format!("Fatal:timeout:wallclock latexml-oxide: {breach} — exiting process");
+        write_stderr_unlocked(format_args!("{line}\n"));
+        let _ = LAST_BREACH_LINE.set(line);
+        // Run the optional pre-exit hook (e.g. CLI finalizing its mirrored --log, or cortex_worker
+        // writing a structured Status:conversion:3 placeholder to its --output path) BEFORE exiting.
+        // The hook is invoked at most once per process.
         run_pre_exit_hook(EXIT_TIMEOUT);
         kill_registered_children();
         remove_registered_paths();
@@ -1275,13 +1282,12 @@ impl Watchdog {
         && let Some(rss) = process_rss_kb()
         && rss > max_rss_kb
       {
-        if cancelled.load(Ordering::Relaxed) || !claim_exit(EXIT_OOM) {
+        if cancelled.load(Ordering::Relaxed) || !try_claim_exit(EXIT_OOM) {
           return;
         }
-        write_stderr_unlocked(format_args!(
-          "{}\n",
-          oom_rss_message(rss, max_rss_kb, memory_knob)
-        ));
+        let line = oom_rss_message(rss, max_rss_kb, memory_knob);
+        write_stderr_unlocked(format_args!("{line}\n"));
+        let _ = LAST_BREACH_LINE.set(line);
         run_pre_exit_hook(EXIT_OOM);
         kill_registered_children();
         remove_registered_paths();

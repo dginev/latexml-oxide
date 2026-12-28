@@ -141,17 +141,27 @@ fn download_prolog(fonts: &[String], defines_fshow: bool) -> Option<String> {
   Some(prolog)
 }
 
-/// A converted figure's temporary copy, removed when dropped — on every return and on panic unwinding (the canvas
-/// `catch_unwind`). A `panic = "abort"` build (`maxperf`) or a process killed by a timeout runs no drop and leaves the
-/// copy behind.
-pub(crate) struct FontCopy(PathBuf);
+/// A converted figure's temporary copy, removed when dropped (on every return and unwinding panic)
+/// and registered with `watchdog::remove_on_exit` so timeouts, OOM exits, aborting panics, and
+/// interrupt signals remove it as well.
+pub(crate) struct FontCopy {
+  path:     PathBuf,
+  _on_exit: latexml_core::watchdog::RemoveOnExit,
+}
 
 impl FontCopy {
-  pub(crate) fn path(&self) -> &Path { &self.0 }
+  fn create(path: PathBuf, bytes: &[u8]) -> Option<Self> {
+    let on_exit = latexml_core::watchdog::remove_on_exit(&path);
+    let copy = FontCopy { path, _on_exit: on_exit };
+    std::fs::write(&copy.path, bytes).ok()?;
+    Some(copy)
+  }
+
+  pub(crate) fn path(&self) -> &Path { &self.path }
 }
 
 impl Drop for FontCopy {
-  fn drop(&mut self) { let _ = std::fs::remove_file(&self.0); }
+  fn drop(&mut self) { let _ = std::fs::remove_file(&self.path); }
 }
 
 /// A copy of the PostScript file `source`, beside `dest`, holding the fonts its `%*Font:` comments ask dvips for —
@@ -198,18 +208,14 @@ pub(crate) fn with_downloaded_fonts(source: &str, dest: &str) -> Option<FontCopy
     .file_stem()
     .and_then(|s| s.to_str())
     .unwrap_or("figure");
-  let unique = std::time::SystemTime::now()
-    .duration_since(std::time::UNIX_EPOCH)
-    .map(|d| d.as_nanos())
-    .unwrap_or(0);
-  let copy = parent.join(format!(".{stem}.{unique}.fonts.eps"));
+  static NEXT_FONT_COPY: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+  let seq = NEXT_FONT_COPY.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+  let copy = parent.join(format!(".{stem}.{}-{seq}.fonts.eps", std::process::id()));
   let mut out = Vec::with_capacity(bytes.len() + prolog.len());
   out.extend_from_slice(&bytes[..insert_at]);
   out.extend_from_slice(prolog.as_bytes());
   out.extend_from_slice(&bytes[insert_at..]);
-  let copy = FontCopy(copy);
-  std::fs::write(copy.path(), out).ok()?;
-  Some(copy)
+  FontCopy::create(copy, &out)
 }
 
 #[cfg(test)]
@@ -289,5 +295,33 @@ mod tests {
     .unwrap();
     assert!(with_downloaded_fonts(source.to_str().unwrap(), dest.to_str().unwrap()).is_none());
     let _ = std::fs::remove_dir_all(&dir);
+  }
+
+  #[test]
+  fn font_copy_is_removed_by_watchdog_sweep() {
+    // Runs in a child process so `remove_registered_paths()` cannot race sibling tests in
+    // multi-threaded `cargo test`.
+    const CHILD: &str = "LATEXML_FONTCOPY_SWEEP_TEST_CHILD";
+    if std::env::var_os(CHILD).is_none() {
+      let name = "postscript_fonts::tests::font_copy_is_removed_by_watchdog_sweep";
+      let out = std::process::Command::new(std::env::current_exe().expect("test binary"))
+        .args(["--exact", name, "--test-threads=1"])
+        .env(CHILD, "1")
+        .output()
+        .expect("spawn test child");
+      let stdout = String::from_utf8_lossy(&out.stdout);
+      let stderr = String::from_utf8_lossy(&out.stderr);
+      assert!(out.status.success(), "{stdout}{stderr}");
+      assert!(stdout.contains("1 passed"), "{stdout}{stderr}");
+      return;
+    }
+    let dir = tempfile::tempdir().expect("tempdir");
+    let path = dir.path().join(".fig.1-0.fonts.eps");
+    let copy = FontCopy::create(path.clone(), b"%!PS\n").expect("create FontCopy");
+    assert!(path.is_file());
+    // Simulate a watchdog/signal/abort exit that skips `Drop`.
+    latexml_core::watchdog::remove_registered_paths();
+    assert!(!path.exists(), "FontCopy survived remove_registered_paths");
+    drop(copy);
   }
 }
