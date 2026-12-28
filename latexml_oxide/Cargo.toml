@@ -218,7 +218,7 @@ zmq = { version = "0.10", optional = true }
 # Replaces glibc malloc. glibc's per-arena mutex is a hard scaling bottleneck
 # for multi-process workloads like cortex_worker (arena contention via futex).
 # mimalloc gives each thread a private heap with lock-free fast paths.
-mimalloc = { version = "0.1", default-features = false }
+mimalloc = { version = "3.7", default-features = false }
 # `mi_collect` for the streaming pass-1 purge (core_interface) — returning
 # freed fragment memory to the OS between spills. "extended" exposes the
 # C API; harmless when another global allocator is active (empty-heap no-op).
