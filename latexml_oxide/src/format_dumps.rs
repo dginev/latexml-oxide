@@ -160,9 +160,11 @@ pub fn install_interrupt_handler() {
       let mut slot = IN_FLIGHT.lock().unwrap_or_else(PoisonError::into_inner);
       if let Some(build) = slot.take() {
         undo(build);
-        note(log::Level::Info, format_args!(
-          "\n[format_dumps] interrupted: the format build was cancelled; the next conversion builds it again"
-        ));
+        if latexml_core::util::logger::stderr_admits(log::Level::Info) {
+          latexml_core::watchdog::write_stderr_unlocked(format_args!(
+            "[format_dumps] interrupted: the format build was cancelled; the next conversion builds it again\n"
+          ));
+        }
       }
       latexml_core::util::logger::write_log_mirror_unlocked(format_args!(
         "Fatal:interrupt:signal latexml-oxide: interrupted by signal — exiting process\n\

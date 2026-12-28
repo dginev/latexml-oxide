@@ -111,17 +111,20 @@ static LOG_MIRROR_BYTES: AtomicU64 = AtomicU64::new(0);
 static LOG_MIRROR_CAP: AtomicU64 = AtomicU64::new(0);
 
 /// Mirror the captured log into `file`, emptying it whenever it would grow past `cap_bytes` (`0` =
-/// unbounded); `None` stops mirroring and releases the mirror's reference to the file.
+/// unbounded); `None` stops mirroring and releases the mirror's reference to the file. On Unix,
+/// `file` must be opened for appending (`O_APPEND`) so concurrent writes land at EOF and
+/// `ftruncate(0)` resets the write offset without needing `lseek(0)`.
 pub fn set_log_mirror(file: Option<Arc<File>>, cap_bytes: u64) {
-  LOG_MIRROR_CAP.store(cap_bytes, Ordering::Release);
-  LOG_MIRROR_BYTES.store(0, Ordering::Release);
-  LOG_MIRROR_AT_LINE_START.store(true, Ordering::Release);
   let has_file = file.is_some();
   let previous = {
     let mut slot = LOG_MIRROR.write().unwrap_or_else(PoisonError::into_inner);
-    std::mem::replace(&mut *slot, file)
+    LOG_MIRROR_CAP.store(cap_bytes, Ordering::Release);
+    LOG_MIRROR_BYTES.store(0, Ordering::Release);
+    LOG_MIRROR_AT_LINE_START.store(true, Ordering::Release);
+    let prev = std::mem::replace(&mut *slot, file);
+    LOG_MIRROR_ON.store(has_file, Ordering::Release);
+    prev
   };
-  LOG_MIRROR_ON.store(has_file, Ordering::Release);
   drop(previous);
 }
 
@@ -153,8 +156,16 @@ fn mirror_log_text(text: &str) {
     truncate_file(file);
     LOG_MIRROR_BYTES.store(len, Ordering::Release);
   }
+  // Mark mid-line *before* writing a partial line so a concurrent breach hook never glues `Fatal:`
+  // onto the tail of an in-flight progress note.
+  let ends_nl = text.ends_with('\n');
+  if !ends_nl {
+    LOG_MIRROR_AT_LINE_START.store(false, Ordering::Release);
+  }
   write_file(file, text.as_bytes());
-  LOG_MIRROR_AT_LINE_START.store(text.ends_with('\n'), Ordering::Release);
+  if ends_nl {
+    LOG_MIRROR_AT_LINE_START.store(true, Ordering::Release);
+  }
 }
 
 /// Append `args` directly to the active log mirror without allocating or blocking on a contested
@@ -189,8 +200,7 @@ pub fn write_log_mirror_unlocked(args: std::fmt::Arguments) {
     line.len = 1;
   }
   let _ = std::fmt::write(&mut line, args);
-  if line.len > 0 {
-    write_file_unlocked(file, &line.bytes[..line.len]);
+  if line.len > 0 && write_file_unlocked(file, &line.bytes[..line.len]) {
     LOG_MIRROR_AT_LINE_START.store(line.bytes[line.len - 1] == b'\n', Ordering::Release);
   }
 }
@@ -235,14 +245,25 @@ fn write_file(file: &File, bytes: &[u8]) {
 }
 
 #[cfg(unix)]
-fn write_file_unlocked(file: &File, bytes: &[u8]) { write_file(file, bytes); }
+fn write_file_unlocked(file: &File, bytes: &[u8]) -> bool {
+  write_file(file, bytes);
+  true
+}
 #[cfg(not(unix))]
-fn write_file_unlocked(file: &File, bytes: &[u8]) {
+fn write_file_unlocked(file: &File, bytes: &[u8]) -> bool {
   use std::io::{Seek, SeekFrom, Write};
-  if let Ok(_guard) = NON_UNIX_MIRROR_LOCK.try_lock() {
-    let _ = (&*file).seek(SeekFrom::End(0));
-    let _ = (&*file).write_all(bytes);
+  // Brief bounded spin-wait so a concurrent in-flight `write_file` on Windows does not drop the
+  // breach tail right before `exit_now` (nothing under `NON_UNIX_MIRROR_LOCK` allocates).
+  for attempt in 0..20 {
+    if let Ok(_guard) = NON_UNIX_MIRROR_LOCK.try_lock() {
+      let _ = (&*file).seek(SeekFrom::End(0));
+      return (&*file).write_all(bytes).is_ok();
+    }
+    if attempt < 19 {
+      std::thread::sleep(std::time::Duration::from_millis(1));
+    }
   }
+  false
 }
 
 /// Does stderr currently sit at the start of a line?

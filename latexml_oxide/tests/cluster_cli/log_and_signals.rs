@@ -36,7 +36,9 @@ fn concurrent_default_log_uses_alternate_name_while_locked() {
   let stderr = String::from_utf8_lossy(&out.stderr);
   assert!(out.status.success(), "stderr:\n{stderr}");
 
-  // Primary log must stay untouched.
+  // Release the lock before reading `primary_log` (Windows mandatory locks block reads from a
+  // second handle while held) and verify the primary log stayed untouched.
+  drop(held);
   assert_eq!(
     std::fs::read_to_string(&primary_log).unwrap(),
     sentinel,
@@ -63,8 +65,7 @@ fn concurrent_default_log_uses_alternate_name_while_locked() {
     "alternate log incomplete:\n{alt_text}"
   );
 
-  // Release the lock: a subsequent sequential run reuses `main.latexml.log`.
-  drop(held);
+  // With the lock released, a subsequent sequential run reuses `main.latexml.log`.
   let out2 = Command::new(env!("CARGO_BIN_EXE_latexml_oxide"))
     .args(["a/main.tex", "--dest=a/out2.xml", "--nocomments"])
     .current_dir(work.path())
@@ -79,6 +80,24 @@ fn concurrent_default_log_uses_alternate_name_while_locked() {
   assert!(
     replaced.trim_end().ends_with("Status:conversion:0"),
     "sequential run did not replace unlocked primary log:\n{replaced}"
+  );
+
+  // Non-regular log destination (`/dev/null` on Unix, `NUL` on Windows) must not fail `ftruncate`.
+  let null_dev = if cfg!(windows) { "NUL" } else { "/dev/null" };
+  let out_null = Command::new(env!("CARGO_BIN_EXE_latexml_oxide"))
+    .args([
+      "a/main.tex",
+      "--dest=a/out_null.xml",
+      "--nocomments",
+      &format!("--log={null_dev}"),
+    ])
+    .current_dir(work.path())
+    .output()
+    .expect("spawn latexml_oxide with null log");
+  assert!(
+    out_null.status.success(),
+    "--log={null_dev} failed:\n{}",
+    String::from_utf8_lossy(&out_null.stderr)
   );
 }
 

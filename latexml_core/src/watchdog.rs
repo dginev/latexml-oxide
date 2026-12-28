@@ -770,7 +770,7 @@ pub fn remove_registered_paths() { remove_paths(std::mem::take(&mut *registry())
 /// interrupted the registry's holder: it gives up rather than wait for the lock. It claims the exit first, as the watchdog does: in a worker pool the sweep
 /// takes every job's trees, and the other threads must not hand on results built over them.
 pub fn try_remove_registered_paths() {
-  let _ = claim_exit(EXIT_OOM);
+  let _ = try_claim_exit(EXIT_OOM);
   try_kill_registered_children();
   let paths = match REMOVE_ON_EXIT.try_lock() {
     Ok(mut paths) => std::mem::take(&mut *paths),
@@ -915,14 +915,6 @@ static EXITING: AtomicI32 = AtomicI32::new(0);
 
 /// [`EXITING`] once the normal path has claimed the process's end ([`claim_normal_end`]).
 const NORMAL_END: i32 = -1;
-
-/// Claims the exit with `code` (the first claim stands); false once the normal path claimed the end.
-fn claim_exit(code: i32) -> bool {
-  match EXITING.compare_exchange(0, code, Ordering::AcqRel, Ordering::Acquire) {
-    Ok(_) => true,
-    Err(held) => held != NORMAL_END,
-  }
-}
 
 /// Atomically claims the process's exit for `code` if no other exit (watchdog, signal, allocation
 /// failure, or normal end) has already claimed it. Returns `true` iff this caller won the claim.
@@ -1264,8 +1256,8 @@ impl Watchdog {
         }),
       });
       if let Some(breach) = breach {
-        // Claimed first: a normal end claimed before it (the result being written) stands the breach down.
-        if cancelled.load(Ordering::Relaxed) || !claim_exit(EXIT_TIMEOUT) {
+        // Claimed first: a normal end or signal handler claimed before it stands the breach down.
+        if cancelled.load(Ordering::Relaxed) || !try_claim_exit(EXIT_TIMEOUT) {
           return;
         }
         // Unlocked: a thread stuck while holding the stderr lock must not hold up the exit.
@@ -1290,7 +1282,7 @@ impl Watchdog {
         && let Some(rss) = process_rss_kb()
         && rss > max_rss_kb
       {
-        if cancelled.load(Ordering::Relaxed) || !claim_exit(EXIT_OOM) {
+        if cancelled.load(Ordering::Relaxed) || !try_claim_exit(EXIT_OOM) {
           return;
         }
         let line = oom_rss_message(rss, max_rss_kb, memory_knob);

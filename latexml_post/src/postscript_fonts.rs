@@ -152,8 +152,9 @@ pub(crate) struct FontCopy {
 impl FontCopy {
   fn create(path: PathBuf, bytes: &[u8]) -> Option<Self> {
     let on_exit = latexml_core::watchdog::remove_on_exit(&path);
-    std::fs::write(&path, bytes).ok()?;
-    Some(FontCopy { path, _on_exit: on_exit })
+    let copy = FontCopy { path, _on_exit: on_exit };
+    std::fs::write(&copy.path, bytes).ok()?;
+    Some(copy)
   }
 
   pub(crate) fn path(&self) -> &Path { &self.path }
@@ -298,6 +299,22 @@ mod tests {
 
   #[test]
   fn font_copy_is_removed_by_watchdog_sweep() {
+    // Runs in a child process so `remove_registered_paths()` cannot race sibling tests in
+    // multi-threaded `cargo test`.
+    const CHILD: &str = "LATEXML_FONTCOPY_SWEEP_TEST_CHILD";
+    if std::env::var_os(CHILD).is_none() {
+      let name = "postscript_fonts::tests::font_copy_is_removed_by_watchdog_sweep";
+      let out = std::process::Command::new(std::env::current_exe().expect("test binary"))
+        .args(["--exact", name, "--test-threads=1"])
+        .env(CHILD, "1")
+        .output()
+        .expect("spawn test child");
+      let stdout = String::from_utf8_lossy(&out.stdout);
+      let stderr = String::from_utf8_lossy(&out.stderr);
+      assert!(out.status.success(), "{stdout}{stderr}");
+      assert!(stdout.contains("1 passed"), "{stdout}{stderr}");
+      return;
+    }
     let dir = tempfile::tempdir().expect("tempdir");
     let path = dir.path().join(".fig.1-0.fonts.eps");
     let copy = FontCopy::create(path.clone(), b"%!PS\n").expect("create FontCopy");
