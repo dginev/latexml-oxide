@@ -440,17 +440,21 @@ impl BoxOps for Digested {
     use DigestedData::*;
     match *self.0 {
       TBox(ref b) => b
-        .borrow()
-        .get_property(key)
-        .map(|v| Cow::Owned(v.into_owned())),
+        .try_borrow()
+        .ok()
+        .and_then(|b| b.get_property(key).map(|v| Cow::Owned(v.into_owned()))),
       List(ref l) => l
-        .borrow()
-        .get_property(key)
-        .map(|v| Cow::Owned(v.into_owned())),
+        .try_borrow()
+        .ok()
+        .and_then(|l| l.get_property(key).map(|v| Cow::Owned(v.into_owned()))),
       Whatsit(ref w) => w
-        .borrow()
-        .get_property(key)
-        .map(|v| Cow::Owned(v.into_owned())),
+        .try_borrow()
+        .ok()
+        .and_then(|w| w.get_property(key).map(|v| Cow::Owned(v.into_owned()))),
+      Alignment(ref a) => a
+        .try_borrow()
+        .ok()
+        .and_then(|a| a.get_property(key).map(|v| Cow::Owned(v.into_owned()))),
       _ => None,
     }
   }
@@ -468,7 +472,6 @@ impl BoxOps for Digested {
     match *self.0 {
       TBox(ref b) => b.try_borrow().is_ok_and(|b| b.has_property(key)),
       List(ref l) => l.try_borrow().is_ok_and(|l| l.has_property(key)),
-      Comment(ref c) => c.has_property(key),
       Whatsit(ref w) => w.try_borrow().is_ok_and(|w| w.has_property(key)),
       Alignment(ref a) => a.try_borrow().is_ok_and(|a| a.has_property(key)),
       _ => false,
@@ -1297,5 +1300,33 @@ mod tests {
       "estimate must stay bounded regardless of nest depth (got {est})"
     );
     drain_nest(deep); // O(1)-stack teardown — see `drain_nest`.
+  }
+
+  #[test]
+  fn get_size_on_reentrant_borrowed_box_does_not_panic() {
+    let zero = (
+      Dimension::default(),
+      Dimension::default(),
+      Dimension::default(),
+      Dimension::default(),
+      Dimension::default(),
+      Dimension::default(),
+    );
+
+    let bx = tbox_with("a");
+    if let DigestedData::TBox(ref cell) = *bx.data() {
+      let _guard = cell.borrow_mut();
+      assert_eq!(bx.clone().get_size(None).unwrap(), zero);
+    } else {
+      panic!("expected TBox");
+    }
+
+    let list = list_of(vec![tbox_with("a")]);
+    if let DigestedData::List(ref cell) = *list.data() {
+      let _guard = cell.borrow_mut();
+      assert_eq!(list.clone().get_size(None).unwrap(), zero);
+    } else {
+      panic!("expected List");
+    }
   }
 }
