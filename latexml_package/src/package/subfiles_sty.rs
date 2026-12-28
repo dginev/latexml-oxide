@@ -58,7 +58,7 @@ LoadDefinitions!({
   // Fake \begin{document}/\end{document} for subfiles:
   // After the main document starts, nested \begin{document} opens/closes an internal_vertical
   // mode group, keeping the rest of the main file intact. Inside a `\subfile` called from the
-  // main preamble (`SUBFILES_PREAMBLE_ARMED`, OXIDIZED_DESIGN #1594, KNOWN_PERL_ERRORS #1702),
+  // main preamble (`preamble_armed()`, OXIDIZED_DESIGN #1594, KNOWN_PERL_ERRORS #1702),
   // we stay in preamble mode without entering `internal_vertical` so the main document's own
   // `\begin{document}` still runs afterwards.
   DefPrimitive!("\\lx@subfiles@fake@begindocument", {
@@ -70,14 +70,17 @@ LoadDefinitions!({
       "\\lx@subfiles@enddocument",
       Scope::Global
     );
-    let in_main_preamble = lookup_bool(SUBFILES_PREAMBLE_ARMED);
-    if !in_main_preamble {
+    let depth = lookup_int(SUBFILES_DEPTH);
+    let in_main_preamble = preamble_armed();
+    let in_outer_subpreamble = depth > 0 && lookup_bool(&saved_subpreamble_bd(depth));
+    if !in_main_preamble && !in_outer_subpreamble {
       assign_value("inPreamble", false, None);
     }
     assign_value("lx@subpreamble@begindocument", Stored::Bool(false), None);
     assign_value("lx@subpreamble@skipped", Stored::Bool(false), None);
-    close_subfile_preamble();
-    let depth = lookup_int(SUBFILES_DEPTH);
+    if !in_main_preamble && !in_outer_subpreamble {
+      close_subfile_preamble();
+    }
     if depth > 0 && !lookup_bool(&subfiles_grouped(depth)) {
       open_subfile_group(depth, -1);
     }
@@ -102,7 +105,7 @@ LoadDefinitions!({
         Scope::Global
       );
     }
-    if !lookup_bool(SUBFILES_PREAMBLE_ARMED) {
+    if !preamble_armed() {
       end_mode("internal_vertical")?;
     }
   });
@@ -152,11 +155,20 @@ LoadDefinitions!({
   DefPrimitive!("\\lx@subfiles@begingroup", {
     let depth = lookup_int(SUBFILES_DEPTH) + 1;
     AssignValue!(SUBFILES_DEPTH => depth, Some(Scope::Global));
-    if !lookup_bool(SUBFILES_MAIN_STARTED)
-      && lookup_bool("inPreamble")
-      && !lookup_bool(SUBFILES_PREAMBLE_ARMED)
-    {
-      AssignValue!(SUBFILES_PREAMBLE_ARMED => true, Some(Scope::Global));
+    // Save caller's sub-preamble flags per depth so nested `\subfile` loads (inside a subfile's
+    // preamble or a `\documentclass`-only subfile inside a subfile's body) never clobber them.
+    assign_value(
+      &saved_subpreamble_bd(depth),
+      Stored::Bool(lookup_bool("lx@subpreamble@begindocument")),
+      Some(Scope::Global),
+    );
+    assign_value(
+      &saved_subpreamble_skip(depth),
+      Stored::Bool(lookup_bool("lx@subpreamble@skipped")),
+      Some(Scope::Global),
+    );
+    if !lookup_bool(SUBFILES_MAIN_STARTED) && lookup_bool("inPreamble") && !preamble_armed() {
+      AssignValue!(SUBFILES_PREAMBLE_ARMED_DEPTH => depth, Some(Scope::Global));
       AssignValue!("subfiles_nesting" => 0i64, Some(Scope::Global));
       Let!(
         "\\lx@subfiles@saved@begindocument",
@@ -182,8 +194,8 @@ LoadDefinitions!({
   DefPrimitive!("\\lx@subfiles@endgroup", {
     let depth = lookup_int(SUBFILES_DEPTH);
     AssignValue!(SUBFILES_DEPTH => depth - 1, Some(Scope::Global));
-    if depth == 1 && lookup_bool(SUBFILES_PREAMBLE_ARMED) {
-      AssignValue!(SUBFILES_PREAMBLE_ARMED => false, Some(Scope::Global));
+    if lookup_int(SUBFILES_PREAMBLE_ARMED_DEPTH) == depth {
+      AssignValue!(SUBFILES_PREAMBLE_ARMED_DEPTH => 0i64, Some(Scope::Global));
       Let!(
         "\\begin{document}",
         "\\lx@subfiles@saved@begindocument",
@@ -194,17 +206,19 @@ LoadDefinitions!({
         "\\lx@subfiles@saved@enddocument",
         Scope::Global
       );
-      assign_value(
-        "lx@subpreamble@begindocument",
-        Stored::Bool(false),
-        Some(Scope::Global),
-      );
-      assign_value(
-        "lx@subpreamble@skipped",
-        Stored::Bool(false),
-        Some(Scope::Global),
-      );
     }
+    let prev_bd = lookup_bool(&saved_subpreamble_bd(depth));
+    let prev_skip = lookup_bool(&saved_subpreamble_skip(depth));
+    assign_value(
+      "lx@subpreamble@begindocument",
+      Stored::Bool(prev_bd),
+      Some(Scope::Global),
+    );
+    assign_value(
+      "lx@subpreamble@skipped",
+      Stored::Bool(prev_skip),
+      Some(Scope::Global),
+    );
     if lookup_bool(&subfiles_grouped(depth)) {
       assign_value(&subfiles_grouped(depth), false, Some(Scope::Global));
       unread(Tokens::new(vec![T_CS!("\\endgroup")]));
@@ -256,11 +270,17 @@ const SUBFILES_GROUP: &str = "lx@subfiles@group";
 const SUBFILES_MOUTH: &str = "lx@subfiles@mouth";
 /// Set once the main document's `@at@begin@document` has run `\lx@subfiles@setup`.
 const SUBFILES_MAIN_STARTED: &str = "lx@subfiles@main@started";
-/// True while a `\subfile` called from the main preamble has temporarily armed fake `\begin{document}` / `\end{document}`.
-const SUBFILES_PREAMBLE_ARMED: &str = "lx@subfiles@preamble@armed";
+/// Subfile depth at which preamble fake `\begin{document}` / `\end{document}` were armed (`0` when disarmed).
+const SUBFILES_PREAMBLE_ARMED_DEPTH: &str = "lx@subfiles@preamble@armed@depth";
+
+fn preamble_armed() -> bool { lookup_int(SUBFILES_PREAMBLE_ARMED_DEPTH) > 0 }
 
 /// Whether the subfile load at `depth` has its group open.
 fn subfiles_grouped(depth: i64) -> String { format!("lx@subfiles@grouped@{depth}") }
+
+/// Caller's saved `lx@subpreamble@begindocument` / `lx@subpreamble@skipped` flags at `depth`.
+fn saved_subpreamble_bd(depth: i64) -> String { format!("lx@subfiles@saved@subpre@bd@{depth}") }
+fn saved_subpreamble_skip(depth: i64) -> String { format!("lx@subfiles@saved@subpre@skip@{depth}") }
 
 /// Open the group of the subfile load at `depth`, whose own `\documentclass` is read at mouth depth `mouth` (none
 /// once its body has begun: -1).

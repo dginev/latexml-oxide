@@ -52,23 +52,39 @@ LoadDefinitions!({
       line = read_raw_line();
     }
     if found {
-      assign_value(NESTING, Number::new(lookup_int(NESTING) + 1), Some(Scope::Global));
+      let depth = lookup_int(NESTING) + 1;
+      assign_value(NESTING, Number::new(depth), Some(Scope::Global));
+      if depth == 1 {
+        Let!(
+          "\\lx@docmute@orig@enddocument",
+          "\\end{document}",
+          Scope::Global
+        );
+        Let!(
+          "\\end{document}",
+          "\\lx@docmute@enddocument",
+          Scope::Global
+        );
+      }
       note_progress(&s!("[docmute: skipped {nlines} preamble lines]"));
     }
     Ok(Vec::new())
   });
 
   // The included file's `\end{document}`: end the FILE, not the document.
-  // Mirrors docmute.sty's `\endinput` branch, including the nesting counter
-  // that tells an included file's end from the real one.
-  Let!("\\lx@docmute@orig@enddocument", T_CS!("\\end{document}"));
-  DefMacro!(T_CS!("\\end{document}"), None, sub[_args] {
-    let depth = lookup_int(NESTING);
-    if depth > 0 {
-      assign_value(NESTING, Number::new(depth - 1), Some(Scope::Global));
-      return Ok(Tokens!(T_CS!("\\endinput")));
+  // Mirrors docmute.sty's `\endinput` branch; `\end{document}` is swapped only while nested so
+  // the outer document keeps the kernel's `\lx@orig@enddocument` (OD #1594).
+  DefMacro!("\\lx@docmute@enddocument", sub[_args] {
+    let depth = lookup_int(NESTING) - 1;
+    assign_value(NESTING, Number::new(depth.max(0)), Some(Scope::Global));
+    if depth <= 0 {
+      Let!(
+        "\\end{document}",
+        "\\lx@docmute@orig@enddocument",
+        Scope::Global
+      );
     }
-    Ok(Tokens!(T_CS!("\\lx@docmute@orig@enddocument")))
+    Ok(Tokens!(T_CS!("\\endinput")))
   });
 
   // docmute's only option is a backwards-compatibility no-op.

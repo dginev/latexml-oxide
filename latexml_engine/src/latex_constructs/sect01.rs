@@ -200,6 +200,15 @@ fn end_environment_tokens(env: Tokens) -> Result<Tokens> {
   let after = lookup_tokens(&s!("@environment@{name}@afterend"));
   let use_hook = |point: &str| env_hook_tokens(&name, point);
   let t = T_CS!(s!("\\end{{{name}}}"));
+  // A package that replaces `\end{document}` itself (subfiles, standalone, docmute) has swapped out
+  // the kernel's `\lx@orig@enddocument` for a sub-document closer: dispatch directly before
+  // `env/document/end`/`after` hooks or any user/package `\enddocument` wrapper (OD #1594).
+  if name == "document"
+    && is_defined_token(&T_CS!("\\lx@orig@enddocument"))
+    && !x_equals(&t, &T_CS!("\\lx@orig@enddocument"))
+  {
+    return Ok(Tokens!(t));
+  }
   let mut out_tokens = Vec::new();
   // The `\end{document}` half of the indirection (see `\begin`): a
   // user-redefined `\enddocument` runs in place of the constructor (no
@@ -718,6 +727,16 @@ pub(crate) fn load() -> Result<()> {
     // :15356-15361), so the constructor path opens none; a RENEWED
     // `document` is a normal environment and gets its
     // `\begingroup`/`\endgroup` below.
+    // A package that replaces `\begin{document}` itself (subfiles, standalone) has swapped out the
+    // kernel's `\lx@begin@document` for a sub-document boundary: dispatch directly without firing
+    // `\@expl@@@initialize@all@@`, `env/document/*` hooks, `\lx@document@direct`, or any
+    // user/package `\document` wrapper (OD #1594).
+    if name == "document"
+      && is_defined_token(&T_CS!("\\lx@begin@document"))
+      && !x_equals(&T_CS!("\\begin{document}"), &T_CS!("\\lx@begin@document"))
+    {
+      return Ok(Tokens!(T_CS!("\\begin{document}")));
+    }
     // A sub-file's `\begin{document}` (subfiles, standalone: `lx@subpreamble@begindocument`) is its binding's, which
     // gobbles it in TeX: the main document's `\document`, which the body may have changed, never runs there.
     let user_document = name == "document"
