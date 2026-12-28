@@ -2,10 +2,7 @@ use std::collections::VecDeque;
 
 use latexml_core::{
   alignment::{TabStops, template::TemplateConfig},
-  common::{
-    error::{IgnoreDiagnosticsScope, emit_warn},
-    xml::is_descendant_or_self,
-  },
+  common::error::{IgnoreDiagnosticsScope, emit_warn},
   digested::DigestedData,
   parameter::{
     KEEP_STATED_LENGTHS, STATED_LENGTHS, STATED_LENGTHS_WITHHELD, WITHHOLD_STATED_LENGTHS,
@@ -27,7 +24,7 @@ use latexml_core::{
 ///**********************************************************************
 use crate::base_utilities::{
   FrontmatterAnchor, already_reported, begin_deposit_insert, begin_deposit_provenance,
-  end_deposit_insert, end_deposit_provenance, mark_preamble_residue, one_note, place_frontmatter,
+  end_deposit_insert, end_deposit_provenance, mark_preamble_residue, place_frontmatter,
   remove_frontmatter_marks, tag_forms,
 };
 use crate::{
@@ -96,8 +93,6 @@ fn split_trim_options(s: &str) -> Vec<String> {
   out
 }
 static SEMIVERBATIM_CHARS: [char; 4] = ['%', '\\', '{', '}'];
-static NOTE_TEXT_END: LazyLock<Regex> = LazyLock::new(|| Regex::new("^(\\w+?)text$").unwrap());
-static NOTE_MARK_END: LazyLock<Regex> = LazyLock::new(|| Regex::new("^(\\w+?)mark$").unwrap());
 
 /// Defensive sanitizer for section-type identifiers (the `{section}` arg of
 /// `\@@numbered@section` etc.). Some upstream paths — notably figure-block +
@@ -2094,241 +2089,11 @@ pub fn make_note_tags(
   }
 }
 
-/// Pair a note's mark and text: Perl's `relocateFootnote` (latex_constructs.pool.ltxml:498-510)
-/// matches their `mark`s exactly; here spaces are ignored, so a mark printed as set
-/// (`\tablenotemark{c, d}`, deluxetable_sty.rs `shown_mark`) pairs with the text given `c,d`. A
-/// counter's mark has no space, so a `\footnotemark`'s pairing is Perl's. A mark and a text that print no common
-/// mark, one of them in the title block — or neither printing a mark (`title_block_partner`) —, pair by the footnote
-/// counter value they stand for (`_fnvalue`, `footnote_pairing`): article's title block marks
-/// `\footnotemark[2]` "†" where a `\footnotetext[2]` after `\maketitle` prints "2" (2505.14146; pdflatex prints the
-/// two apart, the author pairs them), a class whose title marks are not known (siamltex: 1406.0089, 1503.07490);
-/// 2002.11721's sixth is "‖" on both sides since `\fnsymbol` reads `\@fnsymbol`. Either way a mark and a text on the
-/// two sides of a class's counter reset after `\maketitle` pair only as `same_count` admits. KNOWN_PERL_ERRORS #1060,
-/// OXIDIZED_DESIGN_DIVERGENCES #851.
-///
-/// A mark in a footnote's text looks for no text (latex.ltx:17632-17637), so a copied text's marks end: 2302.13206 1805.05002
-/// 2207.08597 2310.00924 1704.00438 2508.12977 2210.14006 1608.07006, and 2601.08727 (a mark of another text).
-pub fn relocate_footnote(document: &mut Document, node: &mut Node) -> Result<()> {
-  let role = node.get_attribute("role").unwrap_or_default();
-  if let Some(caps) = NOTE_TEXT_END.captures(&role) {
-    let notetype = caps.get(1).map_or("", |m| m.as_str());
-    let mut marknotes = footnote_partners(
-      document,
-      node,
-      notetype,
-      "mark",
-      &outside_footnotes(notetype),
-    );
-    // (the marks of one text in creators: one note, OD #1059 — `crate::base_utilities::one_note`)
-    for marknote in &mut marknotes {
-      relocate_footnote_aux(document, notetype, marknote, node)?;
-    }
-    let in_creators: Vec<Node> = marknotes
-      .into_iter()
-      .filter(|n| n.get_parent().is_some_and(|p| p.get_name() == "creator"))
-      .collect();
-    one_note(document, &in_creators)?;
-  } else if let Some(caps) = NOTE_MARK_END.captures(&role)
-    // (nor is the mark a name's request leaves where it printed, `\lx@frontmatter@namemark`: a body `\footnotetext[1]`
-    // is not its text — 1304.5040, 2210.05617, 1812.11634 lost theirs to the settle step, OD #1061)
-    && node.get_attribute("_namekeys").is_none()
-  {
-    let notetype = caps.get(1).map_or("", |m| m.as_str());
-    if document
-      .findnode(
-        &s!("self::ltx:note{}", outside_footnotes(notetype)),
-        Some(node),
-      )
-      .is_some()
-    {
-      for mut textnote in footnote_partners(document, node, notetype, "text", "") {
-        relocate_footnote_aux(document, notetype, node, &mut textnote)?;
-      }
-    }
-  }
-  Ok(())
-}
-
-/// At the document's end, each `\footnotetext` still without a mark goes to every mark of its number, wherever it stands: a
-/// title's too, not yet in the document when the text was built (astro-ph9608198). Not to one in a note of the same number,
-/// which prints it already; and a text inside a note only to marks inside that note.
-pub(crate) fn relocate_inner_footnotes(document: &mut Document) -> Result<()> {
-  for mut text in document.findnodes(
-    "//ltx:note[@role='footnotetext' or @role='endnotetext']",
-    None,
-  ) {
-    let role = text.get_attribute("role").unwrap_or_default();
-    let notetype = role.trim_end_matches("text");
-    let home = document.findnode("ancestor::ltx:note[1]", Some(&text));
-    let same_number = s!("ancestor::ltx:note[{}]", same_number(&text));
-    for mut marknote in footnote_partners(document, &text, notetype, "mark", "") {
-      let around = document.findnodes(&same_number, Some(&marknote));
-      if home
-        .as_ref()
-        .is_none_or(|home| is_descendant_or_self(&marknote, home))
-        && around
-          .iter()
-          .all(|note| *note != text && is_descendant_or_self(&text, note))
-      {
-        relocate_footnote_aux(document, notetype, &mut marknote, &mut text)?;
-      }
-    }
-  }
-  Ok(())
-}
-
-/// The XPath predicate of a note that stands in no footnote of its type.
-fn outside_footnotes(notetype: &str) -> String {
-  s!("[not(ancestor::ltx:note[@role='{notetype}' or @role='{notetype}text'])]")
-}
-
-/// The XPath test of a note printing `node`'s mark or standing for its counter value.
-fn same_number(node: &Node) -> String {
-  let mark = node
-    .get_attribute("mark")
-    .unwrap_or_default()
-    .replace(' ', "");
-  let value = node.get_attribute(FOOTNOTE_VALUE).unwrap_or_default();
-  s!("(@mark and translate(@mark,' ','')='{mark}') or @{FOOTNOTE_VALUE}='{value}'")
-}
-
-/// The notes of `notetype`'s `kind` ("mark" or "text") at `place` (an XPath predicate) that `node`, of the other kind, is
-/// one note with (`relocate_footnote`): those printing its mark, else those of its counter value.
-fn footnote_partners(
-  document: &mut Document,
-  node: &Node,
-  notetype: &str,
-  kind: &str,
-  place: &str,
-) -> Vec<Node> {
-  let candidates = s!(
-    ".//ltx:note[@role='{notetype}{kind}']{place}{}",
-    same_series(node)
-  );
-  let mut partners = Vec::new();
-  if let Some(mark) = node.get_attribute("mark") {
-    let key = mark.replace(' ', "");
-    // (a name's mark the frontmatter set after it, `_namemark`, or a request left, `_namekeys`, is no `\footnotemark`:
-    // a body `\footnotetext[2]` is not its text, 2208.09944; 1304.5040, 2210.05617, 1812.11634)
-    let by_mark =
-      s!("{candidates}[translate(@mark,' ','')='{key}'][not(@_namemark)][not(@_namekeys)]");
-    partners = document.findnodes(&by_mark, None);
-    partners.retain(|partner| same_count(document, node, partner, BY_MARK));
-  }
-  if partners.is_empty()
-    && let Some(value) = node.get_attribute(FOOTNOTE_VALUE)
-  {
-    let block = title_block_partner(document, node);
-    partners = document.findnodes(
-      &s!("{candidates}[@{FOOTNOTE_VALUE}='{value}']{block}"),
-      None,
-    );
-    partners.retain(|partner| same_count(document, node, partner, BY_VALUE));
-  }
-  partners
-}
-
-/// `relocate_footnote`'s partners of a note: those of its series (`NOTE_SERIES`), or of none — a manyfoot series' text
-/// is not the text of the main `\footnotemark` printing the same number (review probe hijack), nor is a class's sidenote,
-/// which printed its own mark (sect03.rs `\lx@footnotetext@classopt`).
-fn same_series(node: &Node) -> String {
-  match node.get_attribute("_fnseries") {
-    Some(series) => s!("[@_fnseries='{series}']"),
-    None => s!("[not(@_fnseries)]"),
-  }
-}
-
 /// A float set where it stands, not floated (`\lx@float@inplace`: `\captionof`'s wrapper, a class's title-page figure;
 /// the float a caption makes outside any float, sect09.rs): what LaTeX prints in place, which the title-page reading
 /// takes for cover (`is_in_place_float`, cover_order.rs; OXIDIZED_DESIGN_DIVERGENCES #1149). Internal, stripped from the
 /// output.
 pub const IN_PLACE_FLOAT: &str = "_inplace";
-
-/// The bookkeeping attribute holding the footnote counter value a note stands for (`footnote_pairing`).
-pub const FOOTNOTE_VALUE: &str = "_fnvalue";
-
-/// The bookkeeping attribute of a note given its number as such (`footnote_pairing`).
-pub const FOOTNOTE_GIVEN: &str = "_fngiven";
-
-/// The bookkeeping attribute of a note numbered from the footnote counter in a class that sets the counter back after
-/// its `\maketitle` (`footnote_pairing`).
-const FOOTNOTE_COUNTED: &str = "_fncounted";
-
-/// Whether the note is in the title block: in a creator, the document's title (not a section's: 1907.00457's
-/// `\section{Results\footnotemark}` and the `\footnotetext` after it are one body note) or the date.
-fn in_title_block(document: &mut Document, node: &Node) -> bool {
-  !document
-    .findnodes(
-      "ancestor::ltx:creator | ancestor::ltx:title[parent::ltx:document] | ancestor::ltx:date",
-      Some(node),
-    )
-    .is_empty()
-}
-
-/// `same_count`'s pairing by the printed mark.
-const BY_MARK: bool = false;
-/// `same_count`'s pairing by the counter value.
-const BY_VALUE: bool = true;
-
-/// Whether a mark and a text that print the same mark (`BY_MARK`) or stand for the same counter value (`BY_VALUE`) are
-/// one note (`relocate_footnote`), in a class that sets the footnote counter back to 0 after its `\maketitle`
-/// (article.cls:190, :223, report.cls:196, :229): two notes on the same side of the reset (both in the title block, or
-/// neither) count alike, as before; across it, a note numbered from the counter (`_fncounted`: no `[<n>]`,
-/// `[\value{footnote}]`, `[\arabic{footnote}]`) has its side's count. So a value pairs across the reset only between two
-/// notes that name it (`\footnotemark[2]` "†" and the body's `\footnotetext[2]` "2", 2505.14146), and a printed mark
-/// unless both are counted: article's "C†" for `\footnotemark[\value{footnote}]` after two `\thanks` is not the body's
-/// `\footnotetext[2]` "2 Body text two", and report's (title page) "B2" for a bare `\footnotemark` after a `\thanks` is
-/// not the body's bare `\footnotetext` "2", which answers the body's own mark (pdflatex; review probes rev78o2 art2,
-/// ttp3), while a title's bare `\footnotemark` "∗" and the body's `\footnotetext[1]` "∗" under `\fnsymbol` print one
-/// note (2507.05750, 1405.7962; astro-ph9712060's `[\thealtnum]` on both sides, a counter of its own).
-fn same_count(document: &mut Document, mark: &Node, text: &Node, by_value: bool) -> bool {
-  let counted = |node: &Node| node.get_attribute(FOOTNOTE_COUNTED).is_some();
-  let (mark_counted, text_counted) = (counted(mark), counted(text));
-  if !(mark_counted || text_counted)
-    || in_title_block(document, mark) == in_title_block(document, text)
-  {
-    return true;
-  }
-  !by_value && !(mark_counted && text_counted)
-}
-
-/// The notes a footnote mark or text pairs with by the counter value they stand for (`relocate_footnote`), as an XPath
-/// predicate on the partner: a title block's marks (article's `\@fnsymbol`, `declare_fnsymbol_title_block`) and the
-/// body's numbers are the two that print no common mark for the same note, so one of the two is in the title block —
-/// any note, when `node` is there, else one in a creator, the title or the date; and two notes that print no mark at all
-/// (`{\renewcommand\thefootnote{}\footnotemark\footnotetext{…}}`, 2606.03847) print the same, so they pair as a mark and
-/// its text printing the same mark do. A body text and a body mark of the same number that print different marks stay
-/// apart, as in pdflatex: `\footnotetext[1]{…}` under `\fnsymbol` ("∗ Equal contribution") is not the table's
-/// `\footnotemark` "1" (review probe rev78o f2).
-fn title_block_partner(document: &mut Document, node: &Node) -> &'static str {
-  if in_title_block(document, node) {
-    ""
-  } else if node
-    .get_attribute("mark")
-    .is_none_or(|mark| mark.trim().is_empty())
-  {
-    "[ancestor::ltx:creator or ancestor::ltx:title[parent::ltx:document] or ancestor::ltx:date or normalize-space(@mark)='']"
-  } else {
-    "[ancestor::ltx:creator or ancestor::ltx:title[parent::ltx:document] or ancestor::ltx:date]"
-  }
-}
-
-fn relocate_footnote_aux(
-  document: &mut Document,
-  notetype: &str,
-  marknote: &mut Node,
-  textnote: &mut Node,
-) -> Result<()> {
-  // (a footnote before the text's own marks are copied into it)
-  document.set_attribute(marknote, "role", notetype)?;
-  document.append_clone(marknote, textnote.get_child_nodes())?;
-  if let Some(labels) = textnote.get_attribute("labels") {
-    document.generate_id(marknote, "")?;
-    document.set_attribute(marknote, "labels", &labels)?;
-  }
-  document.safe_unlink(textnote.clone());
-  Ok(())
-}
 
 /// latex.ltx:9521-9522 `\gdef\do#1{\global\let#1\@notprerr}\@preamblecmds`, run by `\begin{document}` after its
 /// hooks: each listed command becomes `\@notprerr` (core `preamble_commands`, which reopens them for a body load).
@@ -12748,7 +12513,12 @@ mod bibcite_store;
 mod boxed_entries;
 pub(crate) mod copy_appendix;
 mod float_captions;
+mod footnote_relocation;
 pub use float_captions::*;
+pub(crate) use footnote_relocation::relocate_inner_footnotes;
+pub use footnote_relocation::{
+  FOOTNOTE_GIVEN, FOOTNOTE_VALUE, footnote_partner_checks, relocate_footnote,
+};
 mod heading_in_abstract;
 mod heading_in_title;
 mod heading_number;

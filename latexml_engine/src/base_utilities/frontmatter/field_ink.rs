@@ -192,6 +192,7 @@ fn give_back_note_texts(document: &mut Document, print: &[Node]) -> Result<Vec<N
         document.remove_node(tags);
       }
       note.set_attribute("role", "footnotetext")?;
+      document.record_note(&note);
       let value = note.get_attribute(FOOTNOTE_VALUE).unwrap_or_default();
       let mark = document.findnode(
         &s!("{TITLE_BLOCK}//ltx:note[@role='footnotemark'][@{FOOTNOTE_VALUE}='{value}']"),
@@ -200,6 +201,7 @@ fn give_back_note_texts(document: &mut Document, print: &[Node]) -> Result<Vec<N
       if let Some(mark) = mark {
         note.set_attribute("mark", &mark.get_attribute("mark").unwrap_or_default())?;
         note.remove_attribute("_fncounted")?; // (its number is now given, `same_count`)
+        document.record_note(&note);
         relocate_footnote(document, &mut note)?;
       }
       let text = note.get_content();
