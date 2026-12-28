@@ -1,0 +1,105 @@
+% `\raise`, `\lower`, `\moveleft` and `\moveright` keep a box's assigned `\wd`, `\ht`, `\dp`
+% and explicit `to`/`spread` dimensions, including in surrounding horizontal/vertical/math lists
+% and negative/zero dimensions (tex.web §653 `hpack`, §670 `vpack`).
+% oracle:  pdflatex 0 errors; the exact box dimensions printed in each paragraph below
+% engines: Perl matches pdflatex on `\raise`/`\lower`/`\raisebox` (`TeX_Kern.pool.ltxml:88` `getSize`)
+%          and sets `\moveleft`/`\moveright` in a 345pt paragraph (OD #1291, KPE #1439);
+%          Rust before RAISEWD dropped partially assigned dimensions in `raised_sizer` and `moved_sizer`
+%          because both called `compute_size` instead of `get_size` (e.g. `15.27782pt` instead of `50.0pt`).
+% expect:  0 errors, 0 warnings; every paragraph equals pdflatex.
+\documentclass{article}
+\begin{document}
+\setbox0=\hbox{abc}\wd0=50pt
+\setbox1=\hbox{\raise 5pt\box0}
+RWD:\the\wd1,\the\ht1,\the\dp1.
+
+\setbox0=\hbox{abc}\ht0=20pt\dp0=10pt
+\setbox1=\hbox{\raise 5pt\copy0}
+RHD:\the\wd1,\the\ht1,\the\dp1.
+
+\setbox1=\hbox{\lower 5pt\box0}
+LHD:\the\wd1,\the\ht1,\the\dp1.
+
+\setbox0=\hbox{abc}\wd0=50pt
+\setbox1=\vbox{\moveright 10pt\copy0}
+MRW:\the\wd1,\the\ht1,\the\dp1.
+
+\setbox1=\vbox{\moveleft 10pt\copy0}
+MLW:\the\wd1,\the\ht1,\the\dp1.
+
+\setbox1=\vbox{\moveleft 60pt\box0}
+ML0:\the\wd1,\the\ht1,\the\dp1.
+
+\setbox0=\hbox{abc}\ht0=20pt
+\setbox1=\vbox{\moveleft 5pt\box0}
+MLH:\the\wd1,\the\ht1,\the\dp1.
+
+\setbox0=\hbox{abc}\dp0=15pt
+\setbox1=\vbox{\moveright 5pt\box0}
+MRD:\the\wd1,\the\ht1,\the\dp1.
+
+\setbox0=\hbox{abc}\wd0=0pt
+\setbox1=\hbox{\raise 5pt\box0}
+RZ0:\the\wd1,\the\ht1,\the\dp1.
+
+\setbox0=\hbox{abc}\dimen0=\wd0\wd0=50pt
+\setbox1=\hbox{\raise 5pt\box0}
+RAM:\the\wd1,\the\ht1,\the\dp1.
+
+\setbox1=\hbox{\raise 5pt\hbox to 50pt{abc}}
+RTO:\the\wd1,\the\ht1,\the\dp1.
+
+\setbox1=\hbox{\raise 5pt\hbox spread 20pt{abc}}
+RSP:\the\wd1,\the\ht1,\the\dp1.
+
+\setbox1=\hbox{\raise 5pt\vbox to 30pt{\hbox{abc}}}
+RVT:\the\wd1,\the\ht1,\the\dp1.
+
+\setbox1=\hbox{\raise 5pt\vtop to 30pt{\hbox{abc}\hbox{def}}}
+RVP:\the\wd1,\the\ht1,\the\dp1.
+
+\setbox1=\vbox{\moveright 10pt\hbox to 50pt{abc}}
+MTO:\the\wd1,\the\ht1,\the\dp1.
+
+\setbox0=\hbox{abc}\wd0=-10pt
+\setbox1=\hbox{\raise 5pt\box0}
+RNW:\the\wd1,\the\ht1,\the\dp1.
+
+\setbox0=\hbox{abc}\ht0=-5pt\dp0=10pt
+\setbox1=\hbox{\raise 2pt\copy0}
+RNH1:\the\wd1,\the\ht1,\the\dp1.
+
+\setbox1=\hbox{\raise 8pt\box0}
+RNH2:\the\wd1,\the\ht1,\the\dp1.
+
+\setbox0=\hbox{abc}\dp0=-5pt
+\setbox1=\vbox{\moveright 10pt\box0}
+MND:\the\wd1,\the\ht1,\the\dp1.
+
+\setbox0=\hbox{abc}\wd0=50pt\ht0=20pt\dp0=10pt
+\setbox1=\hbox{x\raise 5pt\box0 y}
+HCTX:\the\wd1,\the\ht1,\the\dp1.
+
+\setbox0=\hbox{abc}\wd0=50pt\ht0=20pt\dp0=10pt
+\setbox1=\vbox{\hbox{x}\moveright 10pt\copy0}
+VCTX1:\the\wd1,\the\ht1,\the\dp1.
+
+\setbox1=\vbox{\hbox{x}\moveleft 100pt\box0}
+VCTX2:\the\wd1,\the\ht1,\the\dp1.
+
+\setbox0=\hbox{abc}\wd0=50pt\ht0=2pt\dp0=3pt
+\setbox1=\hbox{\raise 5pt\box0}
+\setbox2=\hbox{\lower 3pt\box1}
+NEST:\the\wd2,\the\ht2,\the\dp2.
+
+\setbox0=\hbox{abc}\wd0=50pt
+\setbox1=\hbox{\raisebox{5pt}{\copy0}}
+RB1:\the\wd1,\the\ht1,\the\dp1.
+
+\setbox1=\hbox{\raisebox{5pt}[12pt][4pt]{\box0}}
+RB2:\the\wd1,\the\ht1,\the\dp1.
+
+\setbox0=\hbox{abc}\wd0=50pt\ht0=20pt\dp0=10pt
+\setbox1=\hbox{$\raise 5pt\box0$}
+MATHR:\the\wd1,\the\ht1,\the\dp1.
+\end{document}

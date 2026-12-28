@@ -466,9 +466,11 @@ impl BoxOps for Digested {
   fn has_property(&self, key: &str) -> bool {
     use DigestedData::*;
     match *self.0 {
-      TBox(ref b) => b.borrow().has_property(key),
-      List(ref l) => l.borrow().has_property(key),
-      Whatsit(ref w) => w.borrow().has_property(key),
+      TBox(ref b) => b.try_borrow().is_ok_and(|b| b.has_property(key)),
+      List(ref l) => l.try_borrow().is_ok_and(|l| l.has_property(key)),
+      Comment(ref c) => c.has_property(key),
+      Whatsit(ref w) => w.try_borrow().is_ok_and(|w| w.has_property(key)),
+      Alignment(ref a) => a.try_borrow().is_ok_and(|a| a.has_property(key)),
       _ => false,
     }
   }

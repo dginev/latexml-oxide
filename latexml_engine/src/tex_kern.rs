@@ -304,6 +304,7 @@ fn construct_moved_box(
 
 /// The size a box moved by `sign` × its dimen contributes to its vertical list (tex.web §670 `vpack`: `width(p)+s`,
 /// the list at least 0pt wide; height and depth unmoved); set in a paragraph (Perl's path), the box's own size.
+/// Reads `content` through `get_size` so assigned `\wd`/`\ht`/`\dp` and explicit `to`/`spread` dimensions are kept.
 fn moved_sizer(whatsit: &Whatsit, sign: i64) -> Result<(Dimension, Dimension, Dimension)> {
   let vertical = whatsit.get_property("mode").is_some_and(
     |mode| matches!(&*mode, Stored::String(mode) if with(*mode, |m| m.ends_with("vertical"))),
@@ -315,7 +316,7 @@ fn moved_sizer(whatsit: &Whatsit, sign: i64) -> Result<(Dimension, Dimension, Di
   };
   match whatsit.get_arg(2) {
     Some(content) => {
-      let (w, h, d) = content.compute_size(Default::default())?;
+      let (w, h, d, ..) = content.clone().get_size(None)?;
       Ok((Dimension::new((w.value_of() + x).max(0)), h, d))
     },
     None => Ok((Dimension::new(0), Dimension::new(0), Dimension::new(0))),
@@ -336,8 +337,10 @@ pub fn raisebox_sizer(whatsit: &Whatsit) -> Result<(Dimension, Dimension, Dimens
 }
 
 /// Perl `raisedSizer` (TeX_Kern.pool.ltxml:86-92): the size of `content` raised
-/// by `y` sp, its height and depth shifted and floored at 0 (tex.web §1076:
+/// by `y` sp, its height and depth shifted and floored at 0 (tex.web §653, §1076:
 /// `\raise` shifts the box; the enclosing list sees the moved extent).
+/// Reads `content` through `get_size` (matching Perl `$box->getSize`) so assigned
+/// `\wd`/`\ht`/`\dp` and explicit `to`/`spread` dimensions are kept.
 /// `\raise`, `\lower` and `\raisebox` share it.
 pub fn raised_sizer(
   content: Option<&Digested>,
@@ -345,7 +348,7 @@ pub fn raised_sizer(
 ) -> Result<(Dimension, Dimension, Dimension)> {
   match content {
     Some(content) => {
-      let (w, h, d) = content.compute_size(Default::default())?;
+      let (w, h, d, ..) = content.clone().get_size(None)?;
       Ok((
         w,
         Dimension::new((h.value_of() + y).max(0)),

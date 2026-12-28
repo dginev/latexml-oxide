@@ -385,3 +385,49 @@ fn moveright_in_main_list_keeps_the_following_space() {
     .collect();
   assert_eq!(words, ["Para.", "cd more text here.", "A\nB"], "{xml}");
 }
+
+/// `\raise`, `\lower`, `\moveleft` and `\moveright` read their box through `get_size` so assigned `\wd`, `\ht`, `\dp`
+/// (including `0pt` and assignments after an earlier measurement) and explicit `to` specifications are kept in the
+/// shifted extent (tex.web §653 `hpack`, §670 `vpack`; Perl `raisedSizer` `TeX_Kern.pool.ltxml:88`; OD #1291 for
+/// `\moveleft`/`\moveright`). Repro boxes-groups/raise_move_assigned_dimensions.
+#[test]
+fn raise_and_move_keep_assigned_box_dimensions() {
+  let (log, xml) = convert_files_with(
+    repro!("raise_move_assigned_dimensions.tex"),
+    &[],
+    Some(PRELOAD),
+  );
+  assert_eq!((error_count(&log), warning_count(&log)), (0, 0), "{log}");
+  assert_eq!(
+    paragraphs(&xml),
+    [
+      "RWD:50.0pt,11.94444pt,0.0pt.",
+      "RHD:15.27782pt,25.0pt,5.0pt.",
+      "LHD:15.27782pt,15.0pt,15.0pt.",
+      "MRW:60.0pt,6.94444pt,0.0pt.",
+      "MLW:40.0pt,6.94444pt,0.0pt.",
+      "ML0:0.0pt,6.94444pt,0.0pt.",
+      "MLH:10.27782pt,20.0pt,0.0pt.",
+      "MRD:20.27782pt,6.94444pt,15.0pt.",
+      "RZ0:0.0pt,11.94444pt,0.0pt.",
+      "RAM:50.0pt,11.94444pt,0.0pt.",
+      "RTO:50.0pt,11.94444pt,0.0pt.",
+      "RSP:35.27782pt,11.94444pt,0.0pt.",
+      "RVT:15.27782pt,35.0pt,0.0pt.",
+      "RVP:15.27782pt,11.94444pt,18.05556pt.",
+      "MTO:60.0pt,6.94444pt,0.0pt.",
+      "RNW:-10.0pt,11.94444pt,0.0pt.",
+      "RNH1:15.27782pt,0.0pt,8.0pt.",
+      "RNH2:15.27782pt,3.0pt,2.0pt.",
+      "MND:25.27782pt,6.94444pt,-5.0pt.",
+      "HCTX:60.5556pt,25.0pt,5.0pt.",
+      "VCTX1:60.0pt,25.30554pt,10.0pt.",
+      "VCTX2:5.2778pt,25.30554pt,10.0pt.",
+      "NEST:50.0pt,4.0pt,3.0pt.",
+      "RB1:50.0pt,11.94444pt,0.0pt.",
+      "RB2:50.0pt,12.0pt,4.0pt.",
+      "MATHR:50.0pt,25.0pt,5.0pt.",
+    ],
+    "{xml}"
+  );
+}
