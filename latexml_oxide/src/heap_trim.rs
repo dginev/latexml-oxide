@@ -26,10 +26,7 @@ pub fn release_free_heap() {
 /// Purge mimalloc's free pages (skipped under `dhat-heap`).
 pub fn collect_rust_heap() {
   #[cfg(not(feature = "dhat-heap"))]
-  // SAFETY: `mi_collect(true)` only purges unused mimalloc pages; live allocations remain valid.
-  unsafe {
-    libmimalloc_sys::mi_collect(true);
-  }
+  mimalloc::collect(true);
 }
 
 /// glibc's heap in MB, (live, freed but retained): `mallinfo2`'s `uordblks` and `fordblks`, all arenas. libxml2

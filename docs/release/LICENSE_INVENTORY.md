@@ -206,7 +206,7 @@ original five signals despite being the largest native surface in the binary.
 | Native lib | Carrier crate | Crate declares | What actually links in | Notice |
 |---|---|---|---|---|
 | **libmarpa 8.6.2** | `libmarpa-asf-sys` 0.3.1 (crates.io; fork `dginev/marpa`) | from 0.3.1 `(MIT OR Apache-2.0) AND MIT AND LGPL-2.1-or-later AND LGPL-3.0-or-later` (0.3.0: `MIT OR Apache-2.0`); `deny.toml` allows the two LGPLs for this crate only (DG 2026-11-15) until marpa replaces those files with MIT code | `marpa.c`/`marpa_ami.c`/`marpa_codes.c` → **MIT** © 2018 Jeffrey Kegler; `marpa_avl.c`/`marpa_tavl.c` (Ben Pfaff's libavl) → **LGPL-3.0+** © FSF; `marpa_obs.c` (GNU obstack) → **LGPL-2.1+** © FSF, built with one modified file, `c/marpa_obs.c` (16 KiB chunks, a per-thread chunk cache), modification notice in its header | §3.3 |
-| **mimalloc** | `libmimalloc-sys` | `MIT` + crate-root `LICENSE.txt` © 2019 **Octavian Oncescu** (the wrapper author) | `c_src/mimalloc/**` → **MIT** © 2018-2025 **Microsoft Corporation, Daan Leijen** — a different holder than the harvested text | §3.4 |
+| **mimalloc 3.7.3** | `libmimalloc-sys` 3.7.3 (official Microsoft crate) | `MIT` (vendored `mimalloc/LICENSE` © 2018-2025 **Microsoft Corporation, Daan Leijen**) | `mimalloc/src/**` → **MIT** © 2018-2025 **Microsoft Corporation, Daan Leijen** | §3.4 |
 | **libkpathsea** | `kpathsea_sys` | `MIT OR Apache-2.0`, **no LICENSE file** | kpathsea C at `KPSE_REF` → **LGPL-2.1+** © Karl Berry, Olaf Weber et al. | §3.2 |
 | libxml2 / libxslt | `libxml` / `libxslt` | `MIT` (naming the wrapper, not Veillard) | system libxml2/libxslt/libexslt → **MIT** © Daniel Veillard — static in release | §3.1 |
 

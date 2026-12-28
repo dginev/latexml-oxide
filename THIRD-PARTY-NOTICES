@@ -315,16 +315,12 @@ See the relinking note in 3.5.
 3.4 mimalloc  (statically linked, vendored)
 -------------------------------------------
 
-The global memory allocator, vendored as C sources inside the `libmimalloc-sys`
-crate and compiled into the binary.
+The global memory allocator, vendored as C sources inside the official
+Microsoft `libmimalloc-sys` crate and compiled into the binary.
 
       Copyright (c) 2018-2025 Microsoft Corporation, Daan Leijen.
       Licensed under the MIT License.
       https://github.com/microsoft/mimalloc
-
-The `libmimalloc-sys` crate's own LICENSE.txt (MIT, Copyright 2019 Octavian
-Oncescu) covers the Rust wrapper; the notice above is the one required by the
-vendored mimalloc C sources that are actually linked in.
 
 3.5 Relinking the LGPL components (LGPL-2.1 §6 / LGPL-3.0 §4)
 -------------------------------------------------------------
