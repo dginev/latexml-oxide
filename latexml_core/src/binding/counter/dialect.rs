@@ -2194,23 +2194,33 @@ pub fn begin_itemize(
       }
     }
 
-    // AND reset this list's counter when the outer item is stepped
-    let mut cl_toks = if shared && outerusecounter == usecounter {
-      Vec::new()
-    } else {
-      vec![T_CS!(&listcounter)]
-    };
+    // AND reset this list's counter when the outer item is stepped (once per counter, as latex.ltx's \@addtoreset;
+    // Perl prepends every time, making repeated nested lists quadratic: KNOWN_PERL_ERRORS #1700).
     let cl_name = s!("\\cl@{outerusecounter}");
-    let existing = with_value(&cl_name, |v| match v {
-      Some(Stored::Tokens(tks)) => tks.clone().unlist(),
-      _ => Vec::new(),
-    });
-    cl_toks.extend(existing);
-    assign_value(
-      &cl_name,
-      Stored::Tokens(Tokens::new(cl_toks)),
-      Some(Scope::Global),
-    );
+    if shared && outerusecounter == usecounter {
+      if !has_value(&cl_name) {
+        assign_value(&cl_name, Stored::Tokens(Tokens!()), Some(Scope::Global));
+      }
+    } else {
+      let entry = T_CS!(&listcounter);
+      let updated = with_value(&cl_name, |v| match v {
+        Some(Stored::Tokens(tks)) if tks.unlist_ref().contains(&entry) => None,
+        Some(Stored::Tokens(tks)) => {
+          let mut cl_toks = Vec::with_capacity(tks.unlist_ref().len() + 1);
+          cl_toks.push(entry);
+          cl_toks.extend_from_slice(tks.unlist_ref());
+          Some(cl_toks)
+        },
+        _ => Some(vec![entry]),
+      });
+      if let Some(cl_toks) = updated {
+        assign_value(
+          &cl_name,
+          Stored::Tokens(Tokens::new(cl_toks)),
+          Some(Scope::Global),
+        );
+      }
+    }
   }
   // format the id of \item's relative to the id of this list.
   // Perl: Tokens(T_CS('\the' . $listcounter . '@ID'), T_OTHER('.i'),

@@ -1,0 +1,18 @@
+% mechanism: begin_itemize (`dialect.rs`) skips prepending `@itemizeii` to `\cl@enumi` once already present (latex.ltx `\@addtoreset`)
+% witness: row R NOTELISTS (KNOWN_PERL_ERRORS #1700)
+% oracle:  pdflatex 0 errors
+% status:  RED (MAIN1635) -> GREEN (NOTELISTS)
+% row:     errors 0
+% row:     count 1 `\@elt {foo}`
+% row:     count 1 `\@elt {@itemizeii}`
+\documentclass{article}
+\makeatletter\newcounter{foo}\newcommand\show@{\texttt{\let\@elt\relax\detokenize\expandafter{\cl@enumi}}}
+\begin{document}
+\begin{enumerate}\item a \begin{itemize}\item b\end{itemize}
+\begin{itemize}\item c\end{itemize}
+\begin{itemize}\item d\end{itemize}
+\end{enumerate}
+\@addtoreset{foo}{enumi}\begin{enumerate}\item e \begin{itemize}\item f\end{itemize}
+\end{enumerate}
+\show@
+\end{document}
