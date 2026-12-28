@@ -407,3 +407,131 @@ fn appendix_unit_in_a_list_item_block_is_an_appendix_section() {
               </section>"#,
   );
 }
+
+/// SUBFILEINPREAMBLE: a `\subfile` called in the main preamble whose subfile carries its own
+/// `\documentclass` and `\begin{document}`…`\end{document}` must not run the real `\begin{document}`
+/// / `\end{document}`, `\@expl@@@initialize@all@@`, or `env/document/*` hooks (OD #1594, KPE #1702;
+/// pdflatex keeps the main document and prints the definitions, with local body definitions scoped
+/// to the subfile group and trailing tokens after `\end{document}` skipped via `\endinput`). Also
+/// covers: `env/document/{begin,end}` firing once at the real boundaries, a nested `\subfile` inside
+/// a subfile's preamble (preserving `lx@subpreamble@begindocument` so a following `\AtBeginDocument`
+/// in the outer subfile preamble stays suppressed), a `\documentclass`-only nested `\subfile` inside
+/// a subfile's body (restoring `lx@subpreamble@begindocument` so a following `\AtBeginDocument` in
+/// the outer subfile body still runs), a nested preamble `\subfile` with no `\end{document}`, a
+/// package loaded in the subfile's preamble, and a subsequent body `\subfile`.
+#[test]
+fn subfile_in_main_preamble_keeps_main_document_and_definitions() {
+  let main_tex = r"\documentclass{article}
+\usepackage{subfiles}
+\newcounter{envdocbeg}\newcounter{envdocend}
+\AddToHook{env/document/begin}{\stepcounter{envdocbeg}}
+\AddToHook{env/document/end}{\stepcounter{envdocend}}
+\subfile{sections/pre_sub}
+\newcommand{\afterpre}{AFTER}
+\AtBeginDocument{\gdef\hookran{HOOKOK}}
+\begin{document}
+Main: \xcmd, \bodyglobal, \nestedglobal, \afterpre, \hookran, \bodyhook, beg=\arabic{envdocbeg}, end=\arabic{envdocend}. Local: \ifdefined\bodylocal YES\else NO\fi. Leak: \ifdefined\preleak YES\else NO\fi.
+\subfile{sections/body_sub}
+\end{document}
+";
+  let pre_sub = r"\documentclass[../main.tex]{subfiles}
+\usepackage{lxsfxp}
+\subfile{in_sub_pre}
+\AtBeginDocument{\gdef\preleak{LEAK}}
+\begin{document}
+\gdef\bodyglobal{BODYGLOBAL}
+\newcommand{\bodylocal}{BODYLOCAL}
+\subfile{nested_pre}
+\subfile{dc_only}
+\AtBeginDocument{\gdef\bodyhook{BODYHOOK}}
+\end{document}
+\undefinedTrailingAfterEndDocument
+";
+  let in_sub_pre = r"\documentclass[../main.tex]{subfiles}
+\begin{document}
+\end{document}
+";
+  let nested_pre = r"\documentclass[../main.tex]{subfiles}
+\begin{document}
+\gdef\nestedglobal{NESTEDGLOBAL}
+";
+  let dc_only = r"\documentclass[../main.tex]{subfiles}
+";
+  let body_sub = r"\documentclass[../main.tex]{subfiles}
+\begin{document}
+Body: \xcmd/\bodyglobal/\nestedglobal.
+\end{document}
+";
+  let (log, xml) = convert_files_with(
+    main_tex,
+    &[
+      ("sections/pre_sub.tex", pre_sub),
+      ("sections/in_sub_pre.tex", in_sub_pre),
+      ("sections/nested_pre.tex", nested_pre),
+      ("sections/dc_only.tex", dc_only),
+      ("sections/body_sub.tex", body_sub),
+      (
+        "sections/lxsfxp.sty",
+        repro!("loader/subfile_group/sections/lxsfxp.sty"),
+      ),
+    ],
+    Some(PRELOAD),
+  );
+  assert_eq!((error_count(&log), warning_count(&log)), (0, 0), "{log}");
+  assert_element(
+    &xml,
+    "para",
+    &["xml:id=\"p1\""],
+    r#"<para xml:id="p1">
+      <p xml:id="p1.1">Main: XCMDTEXT, BODYGLOBAL, NESTEDGLOBAL, AFTER, HOOKOK, BODYHOOK, beg=1, end=0. Local: NO. Leak: NO.</p>
+      <p xml:id="p1.2">Body: XCMDTEXT/BODYGLOBAL/NESTEDGLOBAL.</p>
+    </para>"#,
+  );
+}
+
+/// A preamble `\subfile` must not invoke user/package-wrapped `\document` or `\enddocument` macros
+/// (even when the subfile has no `\documentclass` or only `\enddocument` is wrapped), and the
+/// wrappers must still fire once on the real main document (OD #1594).
+#[test]
+fn preamble_subfile_ignores_wrapped_document_and_enddocument() {
+  let main_tex = r"\documentclass{article}
+\usepackage{subfiles}
+\let\origdoc\document
+\def\document{BEGWRAP\origdoc}
+\let\origenddoc\enddocument
+\def\enddocument{ENDWRAP\origenddoc}
+\subfile{sections/pre_wrap}
+\subfile{sections/pre_wrap_nodc}
+\begin{document}
+Main: \wcmd/\wnodc.
+\end{document}
+";
+  let pre_wrap = r"\documentclass[../main.tex]{subfiles}
+\begin{document}
+\gdef\wcmd{WRAPPEDOK}
+\end{document}
+";
+  let pre_wrap_nodc = r"\begin{document}
+\gdef\wnodc{NODCOK}
+\end{document}
+";
+  let (log, xml) = convert_files_with(
+    main_tex,
+    &[
+      ("sections/pre_wrap.tex", pre_wrap),
+      ("sections/pre_wrap_nodc.tex", pre_wrap_nodc),
+    ],
+    Some(PRELOAD),
+  );
+  assert_eq!((error_count(&log), warning_count(&log)), (0, 0), "{log}");
+  assert_element(
+    &xml,
+    "para",
+    &["xml:id=\"p1\""],
+    r#"<para xml:id="p1">
+      <p xml:id="p1.1">BEGWRAP</p>
+      <p xml:id="p1.2">Main: WRAPPEDOK/NODCOK.
+ENDWRAP</p>
+    </para>"#,
+  );
+}
