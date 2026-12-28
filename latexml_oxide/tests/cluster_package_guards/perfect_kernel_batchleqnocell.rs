@@ -168,7 +168,7 @@ fn leqno_untagged_rows_keep_the_tag_column() {
     table("S0.EGx12", &[&[&tag("(11)"), PADL, R, L, PADR], &[
       NOTAG, PADL, R, L, PADR,
     ]]),
-    table("", &[&[PADL, G, PADR]]),
+    table("S0.Ex4b.m2.1nest", &[&[PADL, G, PADR]]),
     // A group tag with no tagged row rowspans its rows (eqnumtd's first branch): rows under it gain no cell, as before.
     // pdflatex prints no tag here, and the rowspan of 3 stops short of the last row: row SUBEQGROUPTAG.
     table("S0.E12", &[

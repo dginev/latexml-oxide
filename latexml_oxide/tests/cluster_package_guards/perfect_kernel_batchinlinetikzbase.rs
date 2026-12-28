@@ -317,11 +317,12 @@ fn parbox_labelled_equation_in_inline_math_keeps_id_and_ref() {
     .root_element()
     .attribute("id")
     .expect("equation table must keep its suffixed id");
-  assert!(
-    table_id.ends_with("nest"),
-    "expected 'nest'-suffixed equation id, got {table_id:?}:\n{}",
-    tables[0]
-  );
+  let base_id = table_id.strip_suffix("nest").unwrap_or_else(|| {
+    panic!(
+      "expected 'nest'-suffixed equation id, got {table_id:?}:\n{}",
+      tables[0]
+    )
+  });
   assert!(
     tables[0].contains("alttext=\"c=d\"") && tables[0].contains("id=\"S0.E1.m1nest\""),
     "nested display math missing or dropped id:\n{}",
@@ -329,9 +330,26 @@ fn parbox_labelled_equation_in_inline_math_keeps_id_and_ref() {
   );
   let refs = xml_elements(html, "a", &["class=\"ltx_ref\""]);
   assert_eq!(refs.len(), 1, "expected resolved ref link:\n{html}");
+  // Perl parity: Scan registers the source `xml:id` while `cloneNode('nest')` writes `<id>nest`.
+  let expected_href = format!("href=\"#{base_id}\"");
   assert!(
-    refs[0].contains(">1<"),
-    "ref link did not print equation number 1:\n{}",
+    refs[0].contains(&expected_href) && refs[0].contains(">1<"),
+    "ref link did not resolve to {expected_href} / equation 1:\n{}",
     refs[0]
+  );
+
+  // Dual Presentation + Content MathML: each representation clones with its own unique `nest` id.
+  let (dual_log, dual_pages) =
+    super::glossary_refs_post::convert_html_pages(tex, &["--pmml", "--cmml"], &["t.html"]);
+  assert_eq!(
+    (error_count(&dual_log), warning_count(&dual_log)),
+    (0, 0),
+    "{dual_log}"
+  );
+  let dual_html = &dual_pages[0];
+  assert!(
+    dual_html.contains(&format!("id=\"{base_id}nest\""))
+      && dual_html.contains(&format!("id=\"{base_id}anest\"")),
+    "dual pmml+cmml must assign distinct nest ids across presentation and annotation-xml:\n{dual_html}"
   );
 }

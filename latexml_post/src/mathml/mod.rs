@@ -1686,4 +1686,52 @@ mod tests {
       )
     );
   }
+
+  /// When `uniquify_id_ref` reuses an id marked reusable by `preremove_nodes` (still present in
+  /// `idcache` until deferred unlink), `add_nodes` must honor the reservation instead of
+  /// re-uniquifying `xml:id` to `S0.E1nesta` and desyncing it from `fragid` / `idref`.
+  #[test]
+  fn pmml_text_aux_reused_id_survives_add_nodes_without_double_uniquify() {
+    use crate::document::PostDocumentOptions;
+
+    let xml = r#"<document xmlns="http://dlmf.nist.gov/LaTeXML" xml:id="D1">
+      <para xml:id="p1"><p>
+        <Math xml:id="p1.m1"><XMath><XMText>
+          <equation xml:id="S0.E1" fragid="S0.E1">
+            <ref idref="S0.E1">1</ref>
+          </equation>
+          <text xml:id="S0.E1nest"/>
+        </XMText></XMath></Math>
+      </p></para>
+    </document>"#;
+    let mut doc = PostDocument::new_from_string(xml, PostDocumentOptions::default()).expect("doc");
+    doc.add_namespace("m", "http://www.w3.org/1998/Math/MathML");
+    let xmath = doc.findnode("//ltx:XMath").expect("XMath");
+    doc.preremove_nodes(&[xmath]);
+
+    let eq = doc.findnode("//ltx:equation").expect("equation");
+    let built = pmml_text_aux(&doc, &eq, &TextAttrs::default());
+
+    let mut math = doc.findnode("//ltx:Math").expect("Math");
+    doc.add_nodes(&mut math, &built);
+
+    let inserted_eq = doc
+      .findnode("//m:mtext/ltx:equation")
+      .expect("inserted equation under m:mtext");
+    assert_eq!(
+      crate::document::get_xml_id(&inserted_eq).as_deref(),
+      Some("S0.E1nest")
+    );
+    assert_eq!(
+      inserted_eq.get_attribute("fragid").as_deref(),
+      Some("S0.E1nest")
+    );
+    let inserted_ref = doc
+      .findnode_at("descendant::ltx:ref", &inserted_eq)
+      .expect("inserted ref");
+    assert_eq!(
+      inserted_ref.get_attribute("idref").as_deref(),
+      Some("S0.E1nest")
+    );
+  }
 }

@@ -1516,7 +1516,13 @@ impl PostDocument {
                     continue;
                   }
                   if key == "xml:id" {
-                    let id = if self.idcache.contains_key(value.as_str()) {
+                    let id = if self.idcache.contains_key(value.as_str())
+                      && !self
+                        .id_reserve
+                        .get_mut()
+                        .reserve
+                        .contains_key(value.as_str())
+                    {
                       self.uniquify_id(value, None)
                     } else {
                       value.clone()
