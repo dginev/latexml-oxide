@@ -921,9 +921,9 @@ mod transformed_box_in_a_formula {
   }
 
   /// A kept box: its stated sizes, its CSS transform and its content, a formula alone.
-  fn kept(sizes: &str, transform: &str, tex: &str, content: &str) -> String {
+  fn kept(id: &str, sizes: &str, transform: &str, tex: &str, content: &str) -> String {
     format!(
-      r#" <div class="ltx_inline-block ltx_transformed_outer"{sizes}><span class="ltx_transformed_inner" style="transform:{transform} ;"> <p class="ltx_p"><math class="ltx_Math ltx_lone_formula" alttext="{tex}" display="inline">{content}</math></p> </span></div>"#
+      r#" <div class="ltx_inline-block ltx_transformed_outer"{sizes}><span class="ltx_transformed_inner" style="transform:{transform} ;"> <p class="ltx_p"><math id="{id}" class="ltx_Math ltx_lone_formula" alttext="{tex}" display="inline">{content}</math></p> </span></div>"#
     )
   }
 
@@ -937,16 +937,17 @@ mod transformed_box_in_a_formula {
   /// quarter states its size, one mirrored or turned half round takes its content's.
   #[test]
   fn a_turned_box_stands_as_an_atom_of_its_class() {
-    let relation = |sizes: &str, transform: &str, tex: &str, sign: &str| {
+    let relation = |id: &str, sizes: &str, transform: &str, tex: &str, sign: &str| {
       let sign = format!(r#"<mo lspace="0em" rspace="0em">{sign}</mo>"#);
       spaced(
         "0.278em",
-        &format!("<mtext>{}</mtext>", kept(sizes, transform, tex, &sign)),
+        &format!("<mtext>{}</mtext>", kept(id, sizes, transform, tex, &sign)),
       )
     };
     let quarter =
       r#" style="--ltx-box-width:0.580em;--ltx-box-height:0.640em;--ltx-box-depth:0.140em;""#;
     let pi = kept(
+      "S0.Ex1.m1.m1nest",
       "",
       "rotate(-180deg)",
       r"\Pi",
@@ -959,7 +960,7 @@ mod transformed_box_in_a_formula {
         "inline",
         &format!(
           "<mrow><mi>a</mi>{}<mi>B</mi></mrow>",
-          relation("", "scale(-1,1)", r"\in", "∈")
+          relation("p1.m1.m1nest", "", "scale(-1,1)", r"\in", "∈")
         ),
       ),
       math(
@@ -968,7 +969,7 @@ mod transformed_box_in_a_formula {
         "inline",
         &format!(
           "<mrow><mi>C</mi>{}<mi>D</mi></mrow>",
-          relation(quarter, "rotate(-90deg)", r"\subset", "⊂")
+          relation("p2.m1.m1nest", quarter, "rotate(-90deg)", r"\subset", "⊂")
         ),
       ),
       math(
@@ -1011,6 +1012,7 @@ mod transformed_box_in_a_formula {
   #[test]
   fn scaled_boxes_state_nested_sizes() {
     let mirrored = kept(
+      "p3.m1.m1nest",
       "",
       "scale(-1,1)",
       r"\in",

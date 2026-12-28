@@ -1127,7 +1127,7 @@ pub fn pmml_text_aux(doc: &PostDocument, node: &Node, attrs: &TextAttrs) -> Vec<
           // Perl `my ($ignore, %mmlattr) = …` — the raw subtree is carried over
           // verbatim below, so only the attributes are wanted here.
           let (_, mut attributes) = stylize_text_content(Some(node), &attrs, &node.get_content());
-          let mut cloned = rebuild_text_subtree_with_doc(node, true, Some(doc))
+          let mut cloned = clone_text_subtree_nested(node, doc)
             .unwrap_or_else(|| NodeData::Text("\u{00A0}".to_string()));
           // Text in it has the sizes the markup states, not the script's.
           let scale = if boxes::holds_text(&cloned) {
@@ -1298,6 +1298,41 @@ pub fn rebuild_text_subtree(node: &Node, convert_spaces: bool) -> Option<NodeDat
   rebuild_text_subtree_with_doc(node, convert_spaces, None)
 }
 
+/// Clone raw `ltx:` markup for the fallback arm of `pmml_text_aux` — port of Perl
+/// `$LaTeXML::Post::DOCUMENT->cloneNode($node, 'nest')` (`Post/MathML.pm:1073`,
+/// `Post.pm:1256-1281`), combined with nested `ltx:XMath` → `m:math` conversion
+/// (OXIDIZED_DESIGN #101) and `ltx:anchor` id preservation (`MATHANCHOR`, 2109.03678):
+///
+/// - Every non-`ltx:anchor` `xml:id` is uniquified with suffix `"nest"` via
+///   [`PostDocument::uniquify_id_ref`] and recorded in `idmap`; its `fragid` is remapped
+///   with [`crate::document::remap_fragid`].
+/// - `ltx:anchor` keeps its exact `xml:id` and `fragid` so `\hyperlink` targets in formulas
+///   remain reachable under the author's name.
+/// - Internal `idref` attributes pointing to any remapped id in `idmap` are updated to the new id.
+/// - `labels` and internal `_*` attributes are stripped from the clone.
+fn clone_text_subtree_nested(node: &Node, doc: &PostDocument) -> Option<NodeData> {
+  let mut idmap: HashMap<String, String> = HashMap::default();
+  let mut built = rebuild_text_subtree_inner(node, true, Some(doc), Some(&mut idmap))?;
+  if !idmap.is_empty() {
+    remap_cloned_idrefs(&mut built, &idmap);
+  }
+  Some(built)
+}
+
+fn remap_cloned_idrefs(data: &mut NodeData, idmap: &HashMap<String, String>) {
+  if let NodeData::Element { attributes, children, .. } = data {
+    if let Some(attrs) = attributes
+      && let Some(idref) = attrs.get("idref")
+      && let Some(new_id) = idmap.get(idref)
+    {
+      attrs.insert("idref".to_string(), new_id.clone());
+    }
+    for child in children {
+      remap_cloned_idrefs(child, idmap);
+    }
+  }
+}
+
 /// Same as `rebuild_text_subtree`, but consults the post-document's
 /// namespace map to resolve elements whose source `xmlns="…"` carries
 /// an empty prefix. `add_nodes` only emits elements whose tag is
@@ -1311,6 +1346,15 @@ pub fn rebuild_text_subtree_with_doc(
   node: &Node,
   convert_spaces: bool,
   doc: Option<&PostDocument>,
+) -> Option<NodeData> {
+  rebuild_text_subtree_inner(node, convert_spaces, doc, None)
+}
+
+fn rebuild_text_subtree_inner(
+  node: &Node,
+  convert_spaces: bool,
+  doc: Option<&PostDocument>,
+  mut nest_idmap: Option<&mut HashMap<String, String>>,
 ) -> Option<NodeData> {
   use libxml::tree::NodeType;
   match node.get_type() {
@@ -1367,39 +1411,58 @@ pub fn rebuild_text_subtree_with_doc(
           None => local,
         }
       };
-      // Copy attributes, skipping internal `_*`, `xml:id`, and `fragid`.
-      // Matches Perl convertXMTextContent (Post.pm L479-483); the
-      // `fragid → xml:id` remap requires the MathProcessor's IDSuffix
-      // which this helper does not receive — drop both here (but an
-      // anchor's, below) rather than forge a wrong id. NOTE: get_attributes() reports xml:id
-      // under its LOCAL name "id", so that spelling must be skipped
-      // too — it used to leak through as a plain id= duplicate. The
-      // namespace probe keeps a GENUINE plain `id` (the model grants
-      // one to `ltx:bib-identifier`/`ltx:bib-review`, carrying a
+      // Copy attributes, skipping internal `_*`, `xml:id`, and `fragid` (and `labels` when
+      // cloning via `cloneNode 'nest'`, Perl `Post.pm:1280-1281`). NOTE: get_attributes()
+      // reports xml:id under its LOCAL name "id", so that spelling must be skipped too — it
+      // used to leak through as a plain id= duplicate. The namespace probe keeps a GENUINE
+      // plain `id` (the model grants one to `ltx:bib-identifier`/`ltx:bib-review`, carrying a
       // DOI/ISSN) from being dropped along with it.
-      let has_xml_id = node
-        .get_attribute_ns("id", latexml_core::common::xml::XML_NS)
-        .is_some();
+      let xml_id = node.get_attribute_ns("id", latexml_core::common::xml::XML_NS);
+      let has_xml_id = xml_id.is_some();
+      let is_nest_clone = nest_idmap.is_some();
       let mut attrs: HashMap<String, String> = HashMap::default();
       for (k, v) in node.get_attributes() {
-        if k.starts_with('_') || k == "xml:id" || k == "fragid" || (k == "id" && has_xml_id) {
+        if k.starts_with('_')
+          || k == "xml:id"
+          || k == "fragid"
+          || (is_nest_clone && k == "labels")
+          || (k == "id" && has_xml_id)
+        {
           continue;
         }
         attrs.insert(k, v);
       }
       // A `\hypertarget` in the formula is a link's target (2109.03678): the shown copy keeps its name, `name` and `id`.
-      if tag == "ltx:anchor"
-        && let Some(id) = node.get_attribute_ns("id", latexml_core::common::xml::XML_NS)
-      {
-        if let Some(fragid) = node.get_attribute("fragid") {
+      if tag == "ltx:anchor" {
+        if let Some(id) = xml_id {
+          if let Some(fragid) = node.get_attribute("fragid") {
+            attrs.insert("fragid".to_string(), fragid);
+          }
+          attrs.insert("xml:id".to_string(), id);
+        }
+      } else if let (Some(d), Some(idmap)) = (doc, nest_idmap.as_deref_mut()) {
+        // Perl `Post/MathML.pm:1073` + `Post.pm:1256-1271`: uniquify `xml:id` with `'nest'` and
+        // remap `fragid` to match.
+        if let Some(id) = xml_id {
+          let new_id = d.uniquify_id_ref(&id, Some("nest"));
+          if let Some(fragid) = node.get_attribute("fragid") {
+            attrs.insert(
+              "fragid".to_string(),
+              crate::document::remap_fragid(&id, &new_id, &fragid),
+            );
+          }
+          attrs.insert("xml:id".to_string(), new_id.clone());
+          idmap.insert(id, new_id);
+        } else if let Some(fragid) = node.get_attribute("fragid") {
           attrs.insert("fragid".to_string(), fragid);
         }
-        attrs.insert("xml:id".to_string(), id);
       }
       let children: Vec<NodeData> = node
         .get_child_nodes()
         .iter()
-        .filter_map(|c| rebuild_text_subtree_with_doc(c, convert_spaces, doc))
+        .filter_map(|c| {
+          rebuild_text_subtree_inner(c, convert_spaces, doc, nest_idmap.as_deref_mut())
+        })
         .collect();
       Some(NodeData::Element {
         tag,
@@ -1541,5 +1604,86 @@ mod tests {
       NodeData::Text(s) => assert_eq!(s, "x"),
       _ => panic!("Expected passthrough"),
     }
+  }
+
+  /// Perl `pmml_text_aux` (`Post/MathML.pm:1073`, `Post.pm:1256-1281`): cloning raw `ltx:` markup
+  /// into `m:mtext` keeps `xml:id` suffixed with `nest` (uniquified on repeat), remaps `fragid`
+  /// and internal `idref`, strips `labels`, and leaves `ltx:anchor` ids untouched (`MATHANCHOR`).
+  #[test]
+  fn pmml_text_aux_clones_ids_with_nest_suffix_and_remaps_refs() {
+    use crate::document::PostDocumentOptions;
+
+    let xml = r#"<document xmlns="http://dlmf.nist.gov/LaTeXML" xml:id="D1">
+      <para xml:id="p1"><p>
+        <Math xml:id="p1.m1"><XMath><XMText>
+          <equation xml:id="S0.E1" fragid="S0.E1" labels="LABEL:eq:inner">
+            <ref idref="S0.E1">1</ref>
+            <anchor xml:id="myanchor" fragid="myanchor">A</anchor>
+          </equation>
+        </XMText></XMath></Math>
+      </p></para>
+    </document>"#;
+    let doc = PostDocument::new_from_string(xml, PostDocumentOptions::default()).expect("doc");
+    let eq = doc.findnode("//ltx:equation").expect("equation");
+
+    let first = pmml_text_aux(&doc, &eq, &TextAttrs::default());
+    let second = pmml_text_aux(&doc, &eq, &TextAttrs::default());
+
+    let extract = |nodes: &[NodeData]| {
+      let NodeData::Element { tag, children, .. } = &nodes[0] else {
+        panic!("expected m:mtext");
+      };
+      assert_eq!(tag, "m:mtext");
+      let NodeData::Element {
+        tag: eq_tag,
+        attributes: eq_attrs,
+        children: eq_children,
+      } = &children[0]
+      else {
+        panic!("expected ltx:equation");
+      };
+      assert_eq!(eq_tag, "ltx:equation");
+      let eq_attrs = eq_attrs.as_ref().expect("equation attributes");
+      let ref_idref = eq_children.iter().find_map(|c| match c {
+        NodeData::Element { tag, attributes, .. } if tag == "ltx:ref" => {
+          attributes.as_ref().and_then(|a| a.get("idref").cloned())
+        },
+        _ => None,
+      });
+      let anchor_id = eq_children.iter().find_map(|c| match c {
+        NodeData::Element { tag, attributes, .. } if tag == "ltx:anchor" => {
+          attributes.as_ref().and_then(|a| a.get("xml:id").cloned())
+        },
+        _ => None,
+      });
+      (
+        eq_attrs.get("xml:id").cloned(),
+        eq_attrs.get("fragid").cloned(),
+        eq_attrs.get("labels").cloned(),
+        ref_idref,
+        anchor_id,
+      )
+    };
+
+    assert_eq!(
+      extract(&first),
+      (
+        Some("S0.E1nest".to_string()),
+        Some("S0.E1nest".to_string()),
+        None,
+        Some("S0.E1nest".to_string()),
+        Some("myanchor".to_string()),
+      )
+    );
+    assert_eq!(
+      extract(&second),
+      (
+        Some("S0.E1anest".to_string()),
+        Some("S0.E1anest".to_string()),
+        None,
+        Some("S0.E1anest".to_string()),
+        Some("myanchor".to_string()),
+      )
+    );
   }
 }

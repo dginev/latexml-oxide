@@ -112,25 +112,26 @@ fn inline_tikz_in_formula_is_the_wrapped_picture() {
 }
 
 /// A LaTeX `picture` in a formula, whose svg the SVG pass makes after math (bare in its mtext, as Perl's): its label's
-/// formula is a whole `<math>` (MAIN1211: a bare `<msub>`).
+/// formula is a whole `<math>` (MAIN1211: a bare `<msub>`), keeping its `'nest'`-suffixed id (`MTEXTIDDROP`).
 #[test]
 fn picture_label_in_formula_is_a_math() {
   let html = html_clean(repro!("picture_env_label_math_in_formula.tex"));
   assert_eq!(picture_mtexts(&html), ["svg.[g.]"]);
   assert_eq!(label_contents(&html), [
-    "<span class=\"ltx_foreignobject_content\"><math alttext=\"x_{1}\" class=\"ltx_Math\" display=\"inline\"><msub><mi>x</mi><mn>1</mn></msub></math></span>",
+    "<span class=\"ltx_foreignobject_content\"><math alttext=\"x_{1}\" class=\"ltx_Math\" display=\"inline\" id=\"p1.m1.pic1.m1nest\"><msub><mi>x</mi><mn>1</mn></msub></math></span>",
   ]);
 }
 
-/// A display inside a `\parbox` in a formula keeps its math: the equation cell's `ltx:Math` holds the converted
-/// `m:math` (MAIN1211: a bare `m:math` in the equation, which its cell's template drops: y² lost).
+/// A display inside a `\parbox` in a formula keeps its math and its `'nest'`-suffixed id (`MTEXTIDDROP`): the
+/// equation cell's `ltx:Math` holds the converted `m:math` (MAIN1211: a bare `m:math` in the equation, which its
+/// cell's template drops: y² lost).
 #[test]
 fn parbox_display_in_formula_keeps_its_math() {
   let html = html_clean(repro!("parbox_display_in_formula_keeps_its_math.tex"));
   assert_eq!(
     xml_elements(&html, "span", &["class=\"ltx_eqn_cell ltx_align_center\""]),
     [
-      "<span class=\"ltx_eqn_cell ltx_align_center\"><math alttext=\"y^{2}\" class=\"ltx_Math\" display=\"block\"><msup><mi>y</mi><mn>2</mn></msup></math></span>"
+      "<span class=\"ltx_eqn_cell ltx_align_center\"><math alttext=\"y^{2}\" class=\"ltx_Math\" display=\"block\" id=\"S0.Ex2.m1nest\"><msup><mi>y</mi><mn>2</mn></msup></math></span>"
     ]
   );
 }
@@ -199,8 +200,8 @@ fn minipage_in_formula_gains_no_spaces() {
   let html = html_clean(repro!("minipage_in_formula_gains_no_spaces.tex"));
   assert_eq!(nbsp_only_texts_in_formulas(&html), 0, "{html}");
   assert_eq!(xml_elements(&html, "mtext", &["class=\"ltx_minipage\""]), [
-    "<mtext class=\"ltx_minipage\"><span class=\"ltx_inline-block ltx_minipage ltx_align_middle\" style=\"--ltx-box-width:28.5pt;\"><span class=\"ltx_p\">p</span><span class=\"ltx_p\">q</span></span></mtext>",
-    "<mtext class=\"ltx_minipage\"><span class=\"ltx_inline-block ltx_minipage ltx_align_middle ltx_framed ltx_framed_rectangle\" style=\"--ltx-box-width:28.5pt;\"><span class=\"ltx_p\">p</span><span class=\"ltx_p\">q</span></span></mtext>"
+    "<mtext class=\"ltx_minipage\"><span class=\"ltx_inline-block ltx_minipage ltx_align_middle\" id=\"p1.m1.1.1.3.1nest\" style=\"--ltx-box-width:28.5pt;\"><span class=\"ltx_p\" id=\"p1.m1.1.1.3.1.1nest\">p</span><span class=\"ltx_p\" id=\"p1.m1.1.1.3.1.2nest\">q</span></span></mtext>",
+    "<mtext class=\"ltx_minipage\"><span class=\"ltx_inline-block ltx_minipage ltx_align_middle ltx_framed ltx_framed_rectangle\" id=\"p1.m2.1.1.3.1nest\" style=\"--ltx-box-width:28.5pt;\"><span class=\"ltx_p\" id=\"p1.m2.1.1.3.1.1nest\">p</span><span class=\"ltx_p\" id=\"p1.m2.1.1.3.1.2nest\">q</span></span></mtext>"
   ]);
 }
 
@@ -292,4 +293,45 @@ fn picture_before_negative_space_in_formula_keeps_its_width() {
     "<mpadded style=\"width:0.089em;\" width=\"0.089em\"><mi>b</mi></mpadded>",
     "<mpadded style=\"width:1.051em;\" width=\"1.051em\"><mi>abc</mi></mpadded>"
   ]);
+}
+
+/// MTEXTIDDROP: a labelled equation inside a `\parbox` inside inline `$…$` keeps its suffixed
+/// `id` (`…nest`, Perl `Post/MathML.pm:1073` + `Post.pm:1256-1281`), its nested display math, and
+/// its `\ref{eq:inner}` target (scanned inside `ltx:XMText`, 0 warnings).
+#[test]
+fn parbox_labelled_equation_in_inline_math_keeps_id_and_ref() {
+  let tex = "\\documentclass{article}\n\\begin{document}\n\
+             Text $a=b\\quad\\parbox{6em}{\\begin{equation}\\label{eq:inner}c=d\\end{equation}}$ \
+             more. See \\ref{eq:inner}.\n\\end{document}\n";
+  let (log, pages) = super::glossary_refs_post::convert_html_pages(tex, &[], &["t.html"]);
+  assert_eq!((error_count(&log), warning_count(&log)), (0, 0), "{log}");
+  let html = &pages[0];
+  assert!(
+    !html.contains("ltx_missing_label"),
+    "ref lost its label target:\n{html}"
+  );
+  let tables = xml_elements(html, "table", &["class=\"ltx_equation ltx_eqn_table\""]);
+  assert_eq!(tables.len(), 1, "expected 1 equation table:\n{html}");
+  let table_doc = roxmltree::Document::parse(&tables[0]).expect("equation table");
+  let table_id = table_doc
+    .root_element()
+    .attribute("id")
+    .expect("equation table must keep its suffixed id");
+  assert!(
+    table_id.ends_with("nest"),
+    "expected 'nest'-suffixed equation id, got {table_id:?}:\n{}",
+    tables[0]
+  );
+  assert!(
+    tables[0].contains("alttext=\"c=d\"") && tables[0].contains("id=\"S0.E1.m1nest\""),
+    "nested display math missing or dropped id:\n{}",
+    tables[0]
+  );
+  let refs = xml_elements(html, "a", &["class=\"ltx_ref\""]);
+  assert_eq!(refs.len(), 1, "expected resolved ref link:\n{html}");
+  assert!(
+    refs[0].contains(">1<"),
+    "ref link did not print equation number 1:\n{}",
+    refs[0]
+  );
 }

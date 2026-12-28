@@ -19,28 +19,29 @@ use crate::{
 ///
 /// Port of `LaTeXML::Post::Scan`.
 pub struct Scan {
-  name:             String,
+  name:               String,
   /// Reference to the shared ObjectDB.
-  pub db:           ObjectDB,
+  pub db:             ObjectDB,
   /// Root document id for the current scan.
-  page_id:          Option<String>,
+  page_id:            Option<String>,
   /// Perl's `labelids`: fragment ids are taken from the element's first label (`--splitnaming=label*`).
-  label_ids:        bool,
+  label_ids:          bool,
   /// Object-count threshold at which the next `Scan: DBStatus:` line is due —
   /// the line logs when the count PASSES a power of two, not per page. A
   /// per-page line (Perl's verbosity-gated `NoteProgressDetailed`) wrote
   /// 115k+ near-identical lines on a book-scale split; exponential backoff
   /// keeps the growth curve visible in ~20 lines (user directive 2026-08-03).
-  db_status_due_at: usize,
+  db_status_due_at:   usize,
   /// Whether the most recently scanned page contains a MakeIndex / glossary /
   /// nomenclature placeholder (`make_index::PLACEHOLDERS`). Recorded during
   /// Scan's own DOM walk so the driver avoids two redundant full-page XPath
   /// queries per page on large splits.
-  page_needs_index: bool,
+  page_needs_index:   bool,
   /// Whether the most recently scanned page contains an `ltx:bibliography`.
-  page_needs_bib:   bool,
-  /// Whether the page being scanned holds an `ltx:anchor` in a formula; asked at its first formula.
-  anchor_in_math:   Option<bool>,
+  page_needs_bib:     bool,
+  /// Whether the page being scanned holds `(ltx:XMText[*], ltx:anchor[@xml:id])` inside a formula;
+  /// probed once at the first formula so pure-math pages pay zero per-formula XPath work.
+  math_inner_targets: Option<(bool, bool)>,
 }
 
 /// Collected properties for a scanned element, ready for DB registration.
@@ -67,7 +68,7 @@ impl Scan {
       db_status_due_at: 1,
       page_needs_index: false,
       page_needs_bib: false,
-      anchor_in_math: None,
+      math_inner_targets: None,
     }
   }
 
@@ -146,15 +147,32 @@ impl Scan {
           self.register_scanned(&key, sp);
           self.add_as_child(id_str, parent_id);
         }
-        // No scan_children — XM* descendants are skipped, but the author's targets (`\hypertarget`; 2109.03678).
-        let holds_anchors = *self.anchor_in_math.get_or_insert_with(|| {
-          !doc
-            .findnodes("//ltx:anchor[@xml:id][ancestor::ltx:Math]")
-            .is_empty()
+        // No full scan_children — pure-math XM* descendants are skipped, but embedded text
+        // subtrees (`ltx:XMText[*]` — e.g. a labelled equation inside `\parbox` in `$…$`,
+        // `MTEXTIDDROP`) and bare targets (`\hypertarget`; 2109.03678) must be scanned.
+        let (holds_xmtext, holds_anchors) = *self.math_inner_targets.get_or_insert_with(|| {
+          (
+            !doc
+              .findnodes("//ltx:XMText[*][ancestor::ltx:Math]")
+              .is_empty(),
+            !doc
+              .findnodes("//ltx:anchor[@xml:id][ancestor::ltx:Math]")
+              .is_empty(),
+          )
         });
+        let effective_parent = id.as_deref().or(parent_id);
+        if holds_xmtext {
+          for xmtext in doc.findnodes_at("descendant::ltx:XMText[*]", Some(node)) {
+            if nearest_math_ancestor_is(doc, &xmtext, node, false) {
+              self.scan_children(doc, &xmtext, effective_parent);
+            }
+          }
+        }
         if holds_anchors {
           for anchor in doc.findnodes_at("descendant::ltx:anchor[@xml:id]", Some(node)) {
-            self.anchor_handler(doc, &anchor, "ltx:anchor", id.as_deref().or(parent_id));
+            if nearest_math_ancestor_is(doc, &anchor, node, true) {
+              self.anchor_handler(doc, &anchor, "ltx:anchor", effective_parent);
+            }
           }
         }
       },
@@ -1066,7 +1084,7 @@ impl Processor for Scan {
   fn process(&mut self, doc: PostDocument, _nodes: Vec<Node>) -> ProcessResult {
     self.page_needs_index = false;
     self.page_needs_bib = false;
-    self.anchor_in_math = None;
+    self.math_inner_targets = None;
 
     let root = match doc.get_document_element() {
       Some(r) => r,
@@ -1273,6 +1291,30 @@ fn is_anchor_number(node: &Node) -> bool {
     && node
       .get_parent()
       .is_some_and(|parent| name_is(&parent, "anchor"))
+}
+
+/// Whether `descendant`'s nearest `ltx:Math` ancestor is `math_node` (and, when `stop_at_xmtext`
+/// is true, no `ltx:XMText` stands between them — used so anchors inside `ltx:XMText[*]` are
+/// scanned once via `scan_children` and not duplicated).
+fn nearest_math_ancestor_is(
+  doc: &PostDocument,
+  descendant: &Node,
+  math_node: &Node,
+  stop_at_xmtext: bool,
+) -> bool {
+  let mut cur = descendant.get_parent();
+  while let Some(p) = cur {
+    if let Some(qname) = doc.get_qname(&p) {
+      if stop_at_xmtext && qname == "ltx:XMText" {
+        return false;
+      }
+      if qname == "ltx:Math" {
+        return p == *math_node;
+      }
+    }
+    cur = p.get_parent();
+  }
+  false
 }
 
 /// Is `node` an `ltx:indexmark` — what Perl `Scan::cleanNode` removes?
@@ -1513,5 +1555,35 @@ mod tests {
         "xpath parity {name}"
       );
     }
+  }
+
+  /// A labelled equation inside `ltx:XMText` inside `ltx:Math` (e.g. `\parbox` in `$...$`)
+  /// must be scanned so `LABEL:*` resolves in CrossRef (`MTEXTIDDROP`).
+  #[test]
+  fn scan_registers_labelled_equation_inside_xmtext_in_math() {
+    let xml = r#"<document xmlns="http://dlmf.nist.gov/LaTeXML" xml:id="D1">
+      <para xml:id="p1"><p>
+        <Math xml:id="p1.m1"><XMath><XMText xml:id="p1.m1.1">
+          <equation xml:id="S0.E1" labels="LABEL:eq:inner">
+            <tags><tag>(1)</tag><tag role="refnum">1</tag></tags>
+            <Math xml:id="S0.E1.m1"><XMath><XMTok>c</XMTok></XMath></Math>
+          </equation>
+        </XMText></XMath></Math>
+      </p></para>
+    </document>"#;
+    let doc = PostDocument::new_from_string(xml, PostDocumentOptions::default()).expect("doc");
+    let mut scanner = Scan::new(ObjectDB::new());
+    let nodes = scanner.to_process(&doc);
+    let _ = scanner.process(doc, nodes).expect("scan");
+    let label_entry = scanner
+      .db
+      .lookup("LABEL:eq:inner")
+      .expect("LABEL:eq:inner must be registered");
+    assert_eq!(label_entry.get_string("id"), Some("S0.E1"));
+    let id_entry = scanner
+      .db
+      .lookup("ID:S0.E1")
+      .expect("ID:S0.E1 must be registered");
+    assert_eq!(id_entry.get_string("refnum"), Some("1"));
   }
 }
