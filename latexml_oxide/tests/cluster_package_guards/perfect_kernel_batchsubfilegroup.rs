@@ -407,3 +407,65 @@ fn appendix_unit_in_a_list_item_block_is_an_appendix_section() {
               </section>"#,
   );
 }
+
+/// SUBFILEINPREAMBLE: a `\subfile` called in the main preamble whose subfile carries its own
+/// `\documentclass` and `\begin{document}`…`\end{document}` must not run the real `\begin{document}`
+/// / `\end{document}` and empty the document (OD #1594, KPE #1702; pdflatex keeps the main document
+/// and prints the definitions, with local body definitions scoped to the subfile group and trailing
+/// tokens after `\end{document}` skipped via `\endinput`). Also covers a nested preamble `\subfile`
+/// with no `\end{document}`, a package loaded in the subfile's preamble, and a subsequent body
+/// `\subfile`. Red before the fix: `<document/>` (the subfile's `\end{document}` ends the job).
+#[test]
+fn subfile_in_main_preamble_keeps_main_document_and_definitions() {
+  let main_tex = r"\documentclass{article}
+\usepackage{subfiles}
+\subfile{sections/pre_sub}
+\newcommand{\afterpre}{AFTER}
+\AtBeginDocument{\gdef\hookran{HOOKOK}}
+\begin{document}
+Main: \xcmd, \bodyglobal, \nestedglobal, \afterpre, \hookran. Local: \ifdefined\bodylocal YES\else NO\fi.
+\subfile{sections/body_sub}
+\end{document}
+";
+  let pre_sub = r"\documentclass[../main.tex]{subfiles}
+\usepackage{lxsfxp}
+\begin{document}
+\gdef\bodyglobal{BODYGLOBAL}
+\newcommand{\bodylocal}{BODYLOCAL}
+\subfile{nested_pre}
+\end{document}
+\undefinedTrailingAfterEndDocument
+";
+  let nested_pre = r"\documentclass[../main.tex]{subfiles}
+\begin{document}
+\gdef\nestedglobal{NESTEDGLOBAL}
+";
+  let body_sub = r"\documentclass[../main.tex]{subfiles}
+\begin{document}
+Body: \xcmd/\bodyglobal/\nestedglobal.
+\end{document}
+";
+  let (log, xml) = convert_files_with(
+    main_tex,
+    &[
+      ("sections/pre_sub.tex", pre_sub),
+      ("sections/nested_pre.tex", nested_pre),
+      ("sections/body_sub.tex", body_sub),
+      (
+        "sections/lxsfxp.sty",
+        repro!("loader/subfile_group/sections/lxsfxp.sty"),
+      ),
+    ],
+    Some(PRELOAD),
+  );
+  assert_eq!((error_count(&log), warning_count(&log)), (0, 0), "{log}");
+  assert_element(
+    &xml,
+    "para",
+    &["xml:id=\"p1\""],
+    r#"<para xml:id="p1">
+      <p xml:id="p1.1">Main: XCMDTEXT, BODYGLOBAL, NESTEDGLOBAL, AFTER, HOOKOK. Local: NO.</p>
+      <p xml:id="p1.2">Body: XCMDTEXT/BODYGLOBAL/NESTEDGLOBAL.</p>
+    </para>"#,
+  );
+}
