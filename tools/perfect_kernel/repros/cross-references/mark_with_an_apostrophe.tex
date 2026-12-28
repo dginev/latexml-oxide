@@ -1,0 +1,12 @@
+% mechanism: relocate_footnote (`footnote_relocation.rs`) compares marks in Rust through Document's note index, so a mark holding `'` pairs cleanly instead of breaking an XPath literal
+% witness: row R NOTELISTS (KNOWN_PERL_ERRORS #1701)
+% oracle:  pdflatex 0 errors
+% status:  RED (MAIN1635) -> GREEN (NOTELISTS)
+% row:     errors 0
+% row:     has `Prime text.</note> end.`
+% row:     lacks `role="footnotetext"`
+\documentclass{article}
+\usepackage{textcomp}
+\begin{document}
+{\renewcommand\thefootnote{\textquotesingle}Prime\footnotemark{} end.\footnotetext{Prime text.}}
+\end{document}

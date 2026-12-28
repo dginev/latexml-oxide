@@ -4,6 +4,7 @@ pub mod id_index;
 mod line_leading;
 pub use line_leading::{LINE_SIZE, LineLeading};
 mod node_box_removal;
+pub mod notes;
 pub mod resource;
 mod step_anchor;
 mod step_number;
@@ -157,6 +158,8 @@ pub struct Document {
   pub node_boxes:                HashMap<usize, Digested>, // used to be _box attribute
   /// How often each box is in a node's long box list, for [`Document::remove_node_box`].
   node_box_tallies:              node_box_removal::NodeBoxTallies,
+  /// Per-document index of `ltx:note` elements for `relocate_footnote`.
+  notes:                         notes::NoteIndex,
   pub node_fonts:                HashMap<u64, Font>, // used to be _font attribute
   pub idstore:                   HashMap<String, Node>,
   /// While `prune_xmduals` runs: the elements carrying each `idref` value, so a collapsed dual's references are renamed
@@ -807,6 +810,7 @@ impl Document {
       node,
       node_boxes: HashMap::default(),
       node_box_tallies: Default::default(),
+      notes: notes::NoteIndex::default(),
       node_fonts,
       idstore: HashMap::default(),
       idref_index: None,
@@ -5132,6 +5136,9 @@ impl Document {
       node.set_attribute(key, value)?;
     }
     // ... TODO: continue (see Perl)
+    if notes::is_note_index_attr(key) && notes::is_ltx_note(node) {
+      self.record_note(node);
+    }
     Ok(())
   }
 
@@ -7515,6 +7522,9 @@ impl Document {
     }
 
     self.record_constructed_node(&newnode);
+    if tag == "note" && notes::is_ltx_note(&newnode) {
+      self.record_note(&newnode);
+    }
     Ok(newnode)
   }
 

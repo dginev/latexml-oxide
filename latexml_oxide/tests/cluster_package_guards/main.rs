@@ -942,6 +942,9 @@ mod perfect_kernel_batchnl1;
 mod perfect_kernel_batchnorooteasy;
 /// NOTCANCEL: math_common's `\not` rewrite moves its operand (Perl appendChild), so one pass rewrites every nested `\not`.
 mod perfect_kernel_batchnotcancel;
+/// NOTELISTS: nested lists enter `\cl@…` once (KPE #1700), and `relocate_footnote` pairs through `Document`'s note
+/// index instead of a whole-document walk per note (KPE #1701).
+mod perfect_kernel_batchnotelists;
 /// NULLDELIM: TeX's null delimiter prints nothing — the fence retry's empty token leaves the parsed tree (OXIDIZED_DESIGN_MATH #22).
 mod perfect_kernel_batchnulldelim;
 /// NUMBERMATHSYM: a math symbol keeps the `\mathchardef` number it displaces, read where TeX reads an integer (OD #1292).

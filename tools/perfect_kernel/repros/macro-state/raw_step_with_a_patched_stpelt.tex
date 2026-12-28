@@ -1,0 +1,16 @@
+% mechanism: begin_itemize (`dialect.rs`) adds each inner list counter to `\cl@enumi` once, so a raw `\stepcounter` runs a patched `\@stpelt` once
+% witness: row R NOTELISTS (KNOWN_PERL_ERRORS #1700)
+% oracle:  pdflatex 0 errors
+% status:  RED (MAIN1635) -> GREEN (NOTELISTS)
+% row:     errors 0
+% row:     count 1 `(@itemizeii)`
+% row:     has `<tag>3.</tag>`
+\documentclass{article}
+\makeatletter\let\old@stpelt\@stpelt
+\begin{document}
+\begin{enumerate}\item a \begin{itemize}\item b\end{itemize}
+\begin{itemize}\item c\end{itemize}
+\begin{itemize}\item d\end{itemize}
+{\def\@stpelt#1{(#1)\old@stpelt{#1}}\stepcounter{enumi}}\item e \begin{enumerate}\item f\end{enumerate}
+\end{enumerate}
+\end{document}
