@@ -218,15 +218,10 @@ zmq = { version = "0.10", optional = true }
 # Replaces glibc malloc. glibc's per-arena mutex is a hard scaling bottleneck
 # for multi-process workloads like cortex_worker (arena contention via futex).
 # mimalloc gives each thread a private heap with lock-free fast paths.
-mimalloc = { version = "0.1", default-features = false }
-# `mi_collect` for the streaming pass-1 purge (core_interface) — returning
-# freed fragment memory to the OS between spills. "extended" exposes the
-# C API; harmless when another global allocator is active (empty-heap no-op).
-# "v2" builds the bundled mimalloc 2.x (2.3.2 in libmimalloc-sys 0.1.49), not 3.3.2: upstream reports intermittent
-# heap corruption in 3.3.x (microsoft/mimalloc issues 1287 and 1430, fixed in later 3.x releases this crate does not
-# bundle yet), and a 1502.06095 conversion crashed with a corrupted 3.3.2 free list under load. v2 measured −0.2 to
-# −0.8 % instructions and −1 to −7 % peak RSS, byte-identical output (384 conversions; row R MIMALLOC3).
-libmimalloc-sys = { version = "0.1.49", default-features = false, features = ["extended", "v2"] }
+# Official Microsoft crate (3.7.x bundles mimalloc 3.7.3 with the 3.3.x heap-corruption
+# fixes microsoft/mimalloc#1287/#1430) and exposes safe `mimalloc::collect(true)` directly,
+# so no direct `libmimalloc-sys` dependency is needed (row R MIMALLOC3).
+mimalloc = { version = "3.7", default-features = false }
 # Heap-profiling allocator, enabled only under the `dhat-heap` feature (diagnostic).
 dhat = { version = "0.3", optional = true }
 # Alternative allocator for the persistent `cortex_worker` fleet (enable with

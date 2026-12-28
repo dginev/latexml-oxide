@@ -26,7 +26,7 @@ const UNSAFE_SITES: &[(&str, usize)] = &[
   ("latexml_oxide/bin/cortex_worker/exit_report.rs", 2),
   ("latexml_oxide/bin/cortex_worker.rs", 3),
   ("latexml_oxide/src/alloc_hook.rs", 5),
-  ("latexml_oxide/src/heap_trim.rs", 3),
+  ("latexml_oxide/src/heap_trim.rs", 2),
   ("latexml_oxide/src/lsp_server/unix.rs", 1),
   ("latexml_oxide/src/util/test.rs", 5),
   ("latexml_oxide/tests/112_fragment_yield.rs", 1),

@@ -177,7 +177,7 @@ The 39 shipped sites, each with its contract (a `// SAFETY:` comment at the site
 | `latexml_oxide/bin/cortex_worker/exit_report.rs` | 2 | `sigaction` installation; the handler's chain call, `signal`, `raise` | async-signal-safe; the handler table is written once at start-up | 6 |
 | `latexml_oxide/src/alloc_hook.rs` | 5 | `unsafe impl GlobalAlloc for HookedAlloc<A>`: the impl and its `alloc`, `alloc_zeroed`, `dealloc`, `realloc` | the binaries' global allocator: each method forwards to the wrapped allocator (mimalloc; jemalloc or dhat under their features) under the caller's contract and returns its pointer; a null result ends in the binary's allocation-failure hook (`watchdog::alloc_failed`). `GlobalAlloc` is an `unsafe trait` whose methods are `unsafe fn`, so no safe spelling exists; it replaces nightly's `set_alloc_error_hook` (DG D-34, the one approved new `unsafe impl`) | stays |
 | `latexml_oxide/bin/cortex_worker.rs` | 3 | `mmap(PROT_NONE)`, the wrapped allocator's `alloc` (`GLOBAL.inner()`, which returns null), `raise(SIGSEGV)` | debug-assertion builds only (the harness tests' fault injection); `rustix::mm::mmap_anonymous` is itself `unsafe`, `raise` is thread-directed (`tgkill`), which `rustix` 1.1 lacks | stays |
-| `latexml_oxide/src/heap_trim.rs` | 3 | `mallinfo2` (`c_heap_mb`), `mi_collect` (`collect_rust_heap`), `malloc_trim` (`release_free_heap`) | allocator queries and trims, the only shipped callers of these three (`tests/112_fragment_yield.rs` reads `mallinfo2` itself); live allocations stay valid. the `mimalloc` crate exposes no collect, and `mallinfo2`/`malloc_trim` have no safe wrapper in `libc` or `rustix` (the C heap is glibc's) | 2 |
+| `latexml_oxide/src/heap_trim.rs` | 2 | `mallinfo2` (`c_heap_mb`), `malloc_trim` (`release_free_heap`) | allocator queries and trims, the only shipped callers of these two (`tests/112_fragment_yield.rs` reads `mallinfo2` itself); live allocations stay valid. `mimalloc::collect` is safe since `mimalloc` 3.7, and `mallinfo2`/`malloc_trim` have no safe wrapper in `libc` or `rustix` (the C heap is glibc's) | 2 |
 | `latexml_oxide/src/lsp_server/unix.rs` | 1 | `fork` | category G | stays |
 | `latexml_post/src/graphics.rs` | 1 | `pre_exec(setsid, setpgid, prctl(PR_SET_PDEATHSIG), getppid, _exit)` | category E | stays |
 | `latexml_post/src/xslt.rs` | 2 | `xsltMaxDepth`: its `extern` declaration and the `Once`-guarded write | category F | 4 |
@@ -190,6 +190,9 @@ removes sites lowers its file's pin (the failure prints the table to paste); one
 raising a pin is an exception its commit argues.
 
 Major changes since the 2026-07-20 reconciliation (55 sites):
+- **2026-12-28 (mimalloc 3.7 upgrade, issue #937), 70 → 69 counting every `unsafe` keyword:** `mimalloc` 3.7 (official
+  Microsoft crate) exposes a safe `mimalloc::collect(true)`, removing the `unsafe { libmimalloc_sys::mi_collect(true) }`
+  call in `heap_trim.rs` (`3 → 2`) and the direct `libmimalloc-sys` dependency.
 - **2026-11-29 (DG D-34, stable Rust), 65 → 70 counting every `unsafe` keyword, no output change:** stable Rust has no
   `std::alloc::set_alloc_error_hook`, so both binaries' `#[global_allocator]` is `alloc_hook::HookedAlloc<mimalloc>`,
   which hands a null result to the hook each binary registers with `watchdog::set_alloc_failure_hook` (the same

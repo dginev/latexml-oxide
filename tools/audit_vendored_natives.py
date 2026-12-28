@@ -214,11 +214,11 @@ AUDITED = {
         "marpa_obs.c is LGPL-2.1+ (GNU obstack), its modified source shipped in the crate. "
         "Attributed in THIRD-PARTY-NOTICES 3.3; static LGPL link -> relink note 3.5."
     ),
-    "libmimalloc-sys": ("0.1.49", 
-        "Vendors mimalloc C. The crate-root LICENSE.txt is the wrapper author's "
-        "((c) Octavian Oncescu), so cargo-about emits an MIT text naming the WRONG "
-        "holder; the C that ships is (c) Microsoft Corporation, Daan Leijen. "
-        "Attributed in THIRD-PARTY-NOTICES 3.4."
+    "libmimalloc-sys": ("3.7.3",
+        "Official Microsoft mimalloc crate (github.com/microsoft/mimalloc). Vendors "
+        "mimalloc C 3.7.3 (MI_MALLOC_VERSION 30703) compiled via cc::Build from "
+        "mimalloc/src/static.c; MIT ((c) 2018-2025 Microsoft Corporation, Daan Leijen; "
+        "mimalloc/LICENSE). Attributed in THIRD-PARTY-NOTICES 3.4."
     ),
     "kpathsea_sys": ("0.2.3", 
         "Links libkpathsea (LGPL-2.1+), fetched at build time at KPSE_REF -- no "
