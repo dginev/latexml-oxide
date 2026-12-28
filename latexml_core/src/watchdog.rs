@@ -551,6 +551,13 @@ pub fn set_pre_exit_hook(hook: PreExitHook) {
   }
 }
 
+/// The verbatim `Fatal:` line the watchdog just printed to stderr, recorded immediately before
+/// invoking the pre-exit hook so the CLI's breach log matches stderr byte-for-byte.
+static LAST_BREACH_LINE: std::sync::OnceLock<String> = std::sync::OnceLock::new();
+
+/// The verbatim `Fatal:` line emitted by the watchdog on a timeout or RSS breach, if one fired.
+pub fn last_breach_line() -> Option<&'static str> { LAST_BREACH_LINE.get().map(String::as_str) }
+
 fn run_pre_exit_hook(code: i32) {
   if let Some(cell) = PRE_EXIT_HOOK.get()
     && let Ok(mut guard) = cell.lock()
@@ -917,6 +924,14 @@ fn claim_exit(code: i32) -> bool {
   }
 }
 
+/// Atomically claims the process's exit for `code` if no other exit (watchdog, signal, allocation
+/// failure, or normal end) has already claimed it. Returns `true` iff this caller won the claim.
+pub fn try_claim_exit(code: i32) -> bool {
+  EXITING
+    .compare_exchange(0, code, Ordering::AcqRel, Ordering::Acquire)
+    .is_ok()
+}
+
 /// Claims the process's end for the normal path before a single-run binary hands on its result: a breach after it
 /// stands down, where its pre-exit hook would overwrite the written result with its placeholder (cortex_worker
 /// `--standalone --output`). When a breach claimed first, parks ([`park_if_exiting`]) until its exit.
@@ -1254,12 +1269,12 @@ impl Watchdog {
           return;
         }
         // Unlocked: a thread stuck while holding the stderr lock must not hold up the exit.
-        write_stderr_unlocked(format_args!(
-          "Fatal:timeout:wallclock latexml-oxide: {breach} — exiting process\n"
-        ));
-        // Run the optional pre-exit hook (e.g. cortex_worker writing a
-        // structured Status:conversion:3 placeholder to its --output path)
-        // BEFORE exiting. The hook is invoked at most once per process.
+        let line = format!("Fatal:timeout:wallclock latexml-oxide: {breach} — exiting process");
+        write_stderr_unlocked(format_args!("{line}\n"));
+        let _ = LAST_BREACH_LINE.set(line);
+        // Run the optional pre-exit hook (e.g. CLI finalizing its mirrored --log, or cortex_worker
+        // writing a structured Status:conversion:3 placeholder to its --output path) BEFORE exiting.
+        // The hook is invoked at most once per process.
         run_pre_exit_hook(EXIT_TIMEOUT);
         kill_registered_children();
         remove_registered_paths();
@@ -1278,10 +1293,9 @@ impl Watchdog {
         if cancelled.load(Ordering::Relaxed) || !claim_exit(EXIT_OOM) {
           return;
         }
-        write_stderr_unlocked(format_args!(
-          "{}\n",
-          oom_rss_message(rss, max_rss_kb, memory_knob)
-        ));
+        let line = oom_rss_message(rss, max_rss_kb, memory_knob);
+        write_stderr_unlocked(format_args!("{line}\n"));
+        let _ = LAST_BREACH_LINE.set(line);
         run_pre_exit_hook(EXIT_OOM);
         kill_registered_children();
         remove_registered_paths();

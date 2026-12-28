@@ -34,7 +34,7 @@ use std::{
   io::{self, Read, Seek, SeekFrom, Write},
   path::{Path, PathBuf},
   sync::{
-    Mutex, OnceLock,
+    Arc, Mutex, OnceLock,
     atomic::{AtomicBool, AtomicI32, Ordering},
   },
   thread,
@@ -82,7 +82,7 @@ static CLAIM_OWNER: AtomicI32 = AtomicI32::new(0);
 struct Claim {
   file:     File,
   path:     PathBuf,
-  log_file: File,
+  log_file: Arc<File>,
   log_path: PathBuf,
 }
 
@@ -133,8 +133,12 @@ pub fn install_child(dir: &Path) -> io::Result<()> {
     .create(true)
     .open(&log_path)?;
   log_file.set_len(0)?;
+  let log_file = Arc::new(log_file);
   let claim = CLAIM.get_or_init(|| Claim { file, path, log_file, log_path });
-  latexml_core::util::logger::set_log_mirror(Some(&claim.log_file), LOG_MIRROR_CAP_BYTES);
+  latexml_core::util::logger::set_log_mirror(
+    Some(Arc::clone(&claim.log_file)),
+    LOG_MIRROR_CAP_BYTES,
+  );
   CLAIM_OWNER.store(pid as i32, Ordering::Release);
   CLAIM_ARMED.store(true, Ordering::Release);
   install_signal_recorders();

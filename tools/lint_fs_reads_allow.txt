@@ -145,11 +145,11 @@ latexml_oxide/bin/cortex_worker.rs:1:let file = File::open(&output_path)?;  # ow
 latexml_oxide/bin/cortex_worker.rs:3:let file = File::open(archive_path)?;  # own behalf: the job's input archive the dispatcher sent (unpacked by unpack_zip/unpack_tar, no link out)
 latexml_oxide/bin/cortex_worker/exit_report.rs:*:*  # own behalf: the worker's exit reports and their lock in its own harness directory; no document names a path here
 latexml_oxide/bin/genschema_oxide.rs:*:*  # the schema documentation generator, never a conversion
-latexml_oxide/bin/latexml_oxide.rs:1:&& Path::new(lp).is_file()  # own behalf: the operator's --log file (kept or replaced)
 latexml_oxide/bin/latexml_oxide.rs:1:.filter(|lp| !(is_archive_out && Path::new(lp).is_file()));  # own behalf: the operator's --log file (kept or replaced)
 latexml_oxide/bin/latexml_oxide.rs:1:if !is_archive_mode && !is_directory_mode && !from_stdin && Path::new(&source).is_file() {  # own behalf: the operator's input file, as named on the command line
 latexml_oxide/bin/latexml_oxide.rs:1:if Path::new(&source).is_file() && latexml::main_tex::is_pdf_magic(Path::new(&source)) {  # own behalf: the operator's input file, as named on the command line (its first five bytes)
 latexml_oxide/bin/latexml_oxide.rs:1:if let Ok(mut fh) = std::fs::OpenOptions::new()  # own behalf: the operator's LATEXML_TELEMETRY_OUT file, appended to
+latexml_oxide/bin/latexml_oxide.rs:1:let mut opts = std::fs::OpenOptions::new();  # own behalf: the operator's --log file, opened for live mirroring and locking
 latexml_oxide/bin/latexml_oxide.rs:1:std::fs::read_to_string("/etc/hostname").map(|s| s.trim().to_string())  # own behalf: the host name for telemetry
 latexml_oxide/bin/latexml_oxide.rs:1:std::fs::read_to_string("/proc/self/status")  # own behalf: the process's own memory status (/proc/self)
 latexml_oxide/bin/latexml_oxide.rs:1:std::fs::read_to_string(&source_for_post)  # own behalf: the operator's --whatsin=xml input file, as named on the command line

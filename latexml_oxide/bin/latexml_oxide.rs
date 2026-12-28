@@ -4,7 +4,15 @@
 #![allow(unknown_lints, clippy::large_unopt_stack_frames)]
 
 use std::{
-  alloc::Layout, cell::RefCell, error::Error, fs::File, io::prelude::*, path::Path, process, rc::Rc,
+  alloc::Layout,
+  cell::RefCell,
+  error::Error,
+  fs::File,
+  io::{BufWriter, Seek, SeekFrom, prelude::*},
+  path::Path,
+  process,
+  rc::Rc,
+  sync::Arc,
 };
 
 use clap::Parser;
@@ -581,6 +589,13 @@ fn custom_alloc_error_hook(layout: Layout) -> ! {
     layout.align(),
     site
   ));
+  latexml_core::util::logger::write_log_mirror_unlocked(format_args!(
+    "Fatal:oom:alloc_failed allocation of {} bytes (align {}) failed; {}. \
+     Exiting with code 137.\nStatus:conversion:3\n",
+    layout.size(),
+    layout.align(),
+    site
+  ));
   latexml_core::watchdog::try_remove_registered_paths();
   latexml_core::watchdog::exit_now(137);
 }
@@ -620,9 +635,16 @@ fn panic_reason(payload: &(dyn std::any::Any + Send)) -> &str {
     .unwrap_or("non-string panic payload")
 }
 
-/// The run's log path (`--log`, or the default `<stem>.latexml.log`) and, once the core is done, its log: a panic
-/// ends the run before the log is written (issue 1011: an aborted book left none).
-static PANIC_LOG: std::sync::Mutex<Option<(String, String)>> = std::sync::Mutex::new(None);
+struct PanicLog {
+  path:     String,
+  core_log: String,
+  file:     Option<Arc<File>>,
+}
+
+/// The run's log path (`--log`, or the default `<stem>.latexml.log`), once the core is done its
+/// log, and the already-open locked file handle when one was opened up front: a panic ends the run
+/// before the log is written (issue 1011: an aborted book left none).
+static PANIC_LOG: std::sync::Mutex<Option<PanicLog>> = std::sync::Mutex::new(None);
 
 std::thread_local! {
   /// The `Fatal:` line of this thread's last panic, for the conversion thread's catch in an unwinding build.
@@ -636,7 +658,10 @@ fn write_panic_log(line: &str) {
   if WRITTEN.swap(true, std::sync::atomic::Ordering::AcqRel) {
     return;
   }
-  let Some((path, core_log)) = PANIC_LOG.try_lock().ok().and_then(|mut armed| armed.take()) else {
+  latexml_core::util::logger::set_log_mirror(None, 0);
+  let Some(PanicLog { path, core_log, file }) =
+    PANIC_LOG.try_lock().ok().and_then(|mut armed| armed.take())
+  else {
     return;
   };
   let mut log = core_log;
@@ -648,7 +673,11 @@ fn write_panic_log(line: &str) {
   log.push('\n');
   log.push_str(&latexml_core::common::error::conversion_status_line(3));
   log.push('\n');
-  match std::fs::write(&path, log) {
+  let written = match file {
+    Some(file) => rewrite_open_file(&file, &[log.as_str()]),
+    None => std::fs::write(&path, log),
+  };
+  match written {
     Ok(()) => latexml_core::watchdog::write_stderr_unlocked(format_args!(
       "Log written to {}\n",
       name_text(&path)
@@ -1063,9 +1092,11 @@ fn real_main() -> Result<(), Box<dyn Error>> {
     latexml::lsp_server::run_lsp_server(cli.timeout, max_memory)?;
     process::exit(0);
   }
-  // A Ctrl+C during the first run's format build cancels the build rather than failing it (issue 988). After the
-  // server's dispatch: the LSP server keeps its own signals (its forked children are ended by SIGTERM).
+  // A Ctrl+C / SIGTERM cancels any in-flight format build (issue 988), finishes the mirrored log,
+  // kills registered children, and removes registered scratch paths (unpacked archives, spill dirs).
+  // After the server's dispatch: the LSP server keeps its own signals (its forked children are ended by SIGTERM).
   latexml::format_dumps::cancel_builds_on_interrupt();
+  latexml::format_dumps::install_interrupt_handler();
 
   // Ordered supplementary top-level sources joined onto the main output
   // (populated by CLI multi-file input below, or by directory auto-detection).
@@ -1115,13 +1146,46 @@ fn real_main() -> Result<(), Box<dyn Error>> {
   let is_archive_out = prepared.whatsout.is_archive();
   // Perl latexmlc:111-134 `$keep_log_file` (#2855): an archive packs its log, so an existing external log of that name
   // is kept; EPUB writes its log outside the container, never over an existing file (OXIDIZED_DESIGN_DIVERGENCES #1037).
-  let external_log: Option<String> = cli_log
+  let mut external_log: Option<String> = cli_log
     .clone()
     .filter(|lp| !(is_archive_out && Path::new(lp).is_file()));
+  // Open, exclusively lock, and mirror the external log up front (`LOGONBREACH`, `LOGFILE`):
+  // - On a watchdog timeout/RSS breach, allocation failure, or SIGINT/SIGTERM, the mirrored log
+  //   is already on disk and the exit hook appends the `Fatal:` line + `Status:conversion:3`.
+  // - When another live run holds the default log (`main.latexml.log`), this run picks an
+  //   alternate default name (`main.<pid>.latexml.log`) instead of truncating the live log.
+  let mut opened_log: Option<OpenedCliLog> = external_log
+    .as_deref()
+    .and_then(|lp| open_cli_log(lp, cli.log.is_none(), is_archive_out));
+  if let Some(ref opened) = opened_log {
+    if let Some(ref dbfile) = cli.dbfile
+      && let Err(message) = config::keep_database(dbfile, "the log (--log)", &opened.path)
+    {
+      refuse(&message);
+    }
+    external_log = Some(opened.path.clone());
+    latexml_core::util::logger::set_log_mirror(Some(Arc::clone(&opened.file)), 0);
+    latexml_core::watchdog::set_pre_exit_hook(Box::new(|code| {
+      let line = latexml_core::watchdog::last_breach_line().unwrap_or(
+        if code == latexml_core::watchdog::EXIT_TIMEOUT {
+          "Fatal:timeout:wallclock latexml-oxide: wall-clock timeout exceeded — exiting process"
+        } else {
+          "Fatal:oom:rss latexml-oxide: resident memory ceiling exceeded — exiting process"
+        },
+      );
+      latexml_core::util::logger::write_log_mirror_unlocked(format_args!(
+        "{line}\nStatus:conversion:3\n"
+      ));
+    }));
+  }
   if let Some(path) = &external_log
     && let Ok(mut armed) = PANIC_LOG.lock()
   {
-    *armed = Some((path.clone(), String::new()));
+    *armed = Some(PanicLog {
+      path:     path.clone(),
+      core_log: String::new(),
+      file:     opened_log.as_ref().map(|o| Arc::clone(&o.file)),
+    });
   }
 
   // Arm the watchdog before unpacking untrusted archives so zip/tar bombs
@@ -1156,9 +1220,12 @@ fn real_main() -> Result<(), Box<dyn Error>> {
   let source = if is_archive_mode {
     let (tempdir, on_exit, main_tex) = match unpack_archive(&source) {
       Ok(r) => r,
-      Err(failure) => {
-        fatal_before_conversion(external_log.as_deref(), &failure, &mut archive_tempdir)
-      },
+      Err(failure) => fatal_before_conversion(
+        external_log.as_deref(),
+        opened_log.take(),
+        &failure,
+        &mut archive_tempdir,
+      ),
     };
     // Read from the archive's entries: the extracted files carry the extraction's clock.
     let main_in_archive = Path::new(&main_tex)
@@ -1207,6 +1274,7 @@ fn real_main() -> Result<(), Box<dyn Error>> {
       },
       Err(e) => fatal_before_conversion(
         external_log.as_deref(),
+        opened_log.take(),
         &InputFailure::no_main_tex(&source, &e),
         &mut archive_tempdir,
       ),
@@ -1292,13 +1360,6 @@ fn real_main() -> Result<(), Box<dyn Error>> {
     .clone()
     .map(latexml_core::util::pathname::confine);
 
-  if let Some(ref lp) = cli_log
-    && !is_archive_out
-    && Path::new(lp).is_file()
-  {
-    let _ = std::fs::remove_file(lp);
-  }
-
   // Some arXiv source archives ship a PDF mis-named with a `.tex` extension
   // (e.g. 2301.04210.tex). Perl LaTeXML detects the `%PDF-` magic and bails
   // with a single Fatal; without this guard the binary catcode-tokenizes
@@ -1309,7 +1370,12 @@ fn real_main() -> Result<(), Box<dyn Error>> {
       object:   "not_tex_source".into(),
       message:  format!("PDF magic detected in source file '{source}'"),
     };
-    fatal_before_conversion(external_log.as_deref(), &failure, &mut archive_tempdir);
+    fatal_before_conversion(
+      external_log.as_deref(),
+      opened_log.take(),
+      &failure,
+      &mut archive_tempdir,
+    );
   }
 
   // Stash a copy of the resolved main-tex path for end-of-run telemetry,
@@ -1506,6 +1572,9 @@ fn real_main() -> Result<(), Box<dyn Error>> {
           } else {
             let mut streaming_opts = opts.clone();
             streaming_opts.streaming = Some(budget);
+            // Discard the aborted eager attempt's mirrored log so a breach during the streaming
+            // rerun holds only the rerun's log, never a mix of both attempts.
+            latexml_core::util::logger::reset_log_mirror();
             latexml_core::watchdog::reset_memory_fatal();
             latexml_core::stomach::set_streaming_restart_watermark(None);
             let mut restarted = Converter::from_config(streaming_opts.clone());
@@ -1620,9 +1689,9 @@ fn real_main() -> Result<(), Box<dyn Error>> {
     let _ = &source_for_post; // keep alive for post-processing
     phase_status_max = phase_status_max.max(response.status_code);
     if let Ok(mut armed) = PANIC_LOG.lock()
-      && let Some((_, core_log)) = armed.as_mut()
+      && let Some(panic_log) = armed.as_mut()
     {
-      core_log.clone_from(&response.log);
+      panic_log.core_log.clone_from(&response.log);
     }
     // Post-phase log (Graphics/MathML/XSLT) captured by
     // `run_post_processing_logged`; written after the core log into --log / the
@@ -1898,12 +1967,26 @@ fn real_main() -> Result<(), Box<dyn Error>> {
         name_text(log_path)
       );
     }
+    // Claim normal completion before turning off the log mirror and rewriting the final log:
+    // if the watchdog or a signal already claimed exit, park here so we never overwrite its
+    // breach log; otherwise any late breach stands down cleanly.
+    latexml_core::watchdog::claim_normal_end();
+    latexml_core::util::logger::set_log_mirror(None, 0);
     if let Ok(mut armed) = PANIC_LOG.lock() {
       armed.take();
     }
-    if let Some(ref log_path) = external_log
-      && !log_is_packed
-    {
+    if log_is_packed {
+      // The log was packed into the output `.zip`; remove the temporary external mirror file we
+      // created for breach durability (never touching any pre-existing external log).
+      if let Some(opened) = opened_log.take() {
+        let remove = opened.created_for_archive;
+        let path = opened.path;
+        drop(opened.file);
+        if remove {
+          let _ = std::fs::remove_file(&path);
+        }
+      }
+    } else if let Some(ref log_path) = external_log {
       // Write the core log and the post-phase log sequentially rather than
       // concatenating — both are already-allocated and large for real
       // articles, so a merged `format!` would allocate a third copy of their
@@ -1924,26 +2007,30 @@ fn real_main() -> Result<(), Box<dyn Error>> {
       let peak_line = latexml_core::watchdog::peak_memory_report()
         .map(|body| format!("\nInfo:memory:peak {body}"))
         .unwrap_or_default();
-      if post_log.is_empty() {
-        latexml_post::writer::write_output_segments(
-          &[
-            response.log.trim_end_matches('\n'),
-            &peak_line,
-            &status_line,
-          ],
-          Some(log_path),
-        )?;
+      let segments_no_post = [
+        response.log.trim_end_matches('\n'),
+        &peak_line,
+        &status_line,
+      ];
+      let segments_with_post = [
+        response.log.trim_end_matches('\n'),
+        "\n",
+        post_log.trim_end_matches('\n'),
+        &peak_line,
+        &status_line,
+      ];
+      let segments: &[&str] = if post_log.is_empty() {
+        &segments_no_post
       } else {
-        latexml_post::writer::write_output_segments(
-          &[
-            response.log.trim_end_matches('\n'),
-            "\n",
-            post_log.trim_end_matches('\n'),
-            &peak_line,
-            &status_line,
-          ],
-          Some(log_path),
-        )?;
+        &segments_with_post
+      };
+      if let Some(opened) = opened_log.take() {
+        rewrite_open_file(&opened.file, segments)?;
+        let total: usize = segments.iter().map(|s| s.len()).sum();
+        drop(opened);
+        latexml_core::Info!("writer", "wrote", "Wrote '{}' ({} bytes)", log_path, total);
+      } else {
+        latexml_post::writer::write_output_segments(segments, Some(log_path))?;
       }
       if latexml_core::util::logger::stderr_shows_info() {
         eprintln!("Log written to {}", name_text(log_path));
@@ -2229,6 +2316,132 @@ impl InputFailure {
   }
 }
 
+/// An external log file opened and locked up front for live mirroring (`LOGONBREACH`, `LOGFILE`).
+struct OpenedCliLog {
+  path:                String,
+  file:                Arc<File>,
+  /// `true` when created on disk for a zip/epub archive run whose external log did not pre-exist;
+  /// a zip run removes this file once the log is packed into the archive.
+  created_for_archive: bool,
+}
+
+/// Alternate default log name when another live process holds `base`:
+/// `<stem>.latexml.log` -> `<stem>.<pid>.latexml.log` (or `.<pid>-<attempt>.latexml.log`),
+/// `latexml.log` -> `latexml.<pid>.log`.
+fn alternate_default_log_name(base: &str, pid: u32, attempt: u32) -> String {
+  let suffix = if attempt == 0 {
+    format!("{pid}")
+  } else {
+    format!("{pid}-{attempt}")
+  };
+  if let Some(stem) = base.strip_suffix(".latexml.log") {
+    format!("{stem}.{suffix}.latexml.log")
+  } else if let Some(stem) = base.strip_suffix(".log") {
+    format!("{stem}.{suffix}.log")
+  } else {
+    format!("{base}.{suffix}")
+  }
+}
+
+/// Open `path` for mirroring without truncating first (truncation happens only after locking so a
+/// live run's log is never clobbered). Unix uses `O_APPEND` for atomic lock-free writes alongside
+/// `ftruncate(0)`; Windows uses `write(true)` so `set_len(0)` succeeds (`NON_UNIX_MIRROR_LOCK`
+/// serializes appends).
+fn open_log_for_mirror(path: &str, create_new: bool) -> std::io::Result<File> {
+  let mut opts = std::fs::OpenOptions::new();
+  if create_new {
+    opts.create_new(true);
+  } else {
+    opts.create(true);
+  }
+  #[cfg(unix)]
+  opts.append(true);
+  #[cfg(not(unix))]
+  opts.write(true);
+  opts.open(path)
+}
+
+/// Truncate an already-open locked log file and write `segments` verbatim from byte 0.
+fn rewrite_open_file(file: &File, segments: &[&str]) -> std::io::Result<()> {
+  file.set_len(0)?;
+  (&*file).seek(SeekFrom::Start(0))?;
+  let mut writer = BufWriter::new(file);
+  for seg in segments {
+    writer.write_all(seg.as_bytes())?;
+  }
+  writer.flush()
+}
+
+/// Open and exclusively lock the CLI log file up front (`LOGONBREACH`, `LOGFILE`).
+fn open_cli_log(base_path: &str, is_default: bool, is_archive_out: bool) -> Option<OpenedCliLog> {
+  let _ = latexml_post::writer::ensure_parent_dir(base_path);
+  if is_archive_out {
+    // Atomic create_new: never clobber a pre-existing external log (#2855, OD #1037).
+    let file = open_log_for_mirror(base_path, true).ok()?;
+    let _ = file.try_lock();
+    return Some(OpenedCliLog {
+      path:                base_path.to_string(),
+      file:                Arc::new(file),
+      created_for_archive: true,
+    });
+  }
+  if is_default {
+    if let Ok(file) = open_log_for_mirror(base_path, false) {
+      match file.try_lock() {
+        Ok(()) => {
+          let _ = file.set_len(0);
+          return Some(OpenedCliLog {
+            path:                base_path.to_string(),
+            file:                Arc::new(file),
+            created_for_archive: false,
+          });
+        },
+        Err(std::fs::TryLockError::WouldBlock) => {
+          drop(file);
+          let pid = process::id();
+          for attempt in 0..1024 {
+            let alt = alternate_default_log_name(base_path, pid, attempt);
+            let Ok(file) = open_log_for_mirror(&alt, false) else {
+              continue;
+            };
+            match file.try_lock() {
+              Ok(()) | Err(std::fs::TryLockError::Error(_)) => {
+                let _ = file.set_len(0);
+                return Some(OpenedCliLog {
+                  path:                alt,
+                  file:                Arc::new(file),
+                  created_for_archive: false,
+                });
+              },
+              Err(std::fs::TryLockError::WouldBlock) => continue,
+            }
+          }
+          return None;
+        },
+        Err(std::fs::TryLockError::Error(_)) => {
+          // Lockless filesystem fallback: proceed with the base log name.
+          let _ = file.set_len(0);
+          return Some(OpenedCliLog {
+            path:                base_path.to_string(),
+            file:                Arc::new(file),
+            created_for_archive: false,
+          });
+        },
+      }
+    }
+    return None;
+  }
+  // Explicit `--log=<path>`: always honor the exact path requested.
+  let file = open_log_for_mirror(base_path, false).ok()?;
+  let _ = file.try_lock();
+  let _ = file.set_len(0);
+  Some(OpenedCliLog {
+    path:                base_path.to_string(),
+    file:                Arc::new(file),
+    created_for_archive: false,
+  })
+}
+
 /// End a run whose input could not be opened as a conversion, as a Fatal conversion
 /// ends: the `Fatal:` line, the verdict and `Status:conversion:3` (Perl latexmlc's
 /// last lines), the log at `log_path` (`--log`, or the default `<stem>.latexml.log`), and
@@ -2238,6 +2451,7 @@ impl InputFailure {
 /// cortex_worker and Perl both record a Fatal.
 fn fatal_before_conversion(
   log_path: Option<&str>,
+  opened_log: Option<OpenedCliLog>,
   failure: &InputFailure,
   archive_tempdir: &mut Option<tempfile::TempDir>,
 ) -> ! {
@@ -2246,13 +2460,26 @@ fn fatal_before_conversion(
   let code = get_status_code().max(3);
   let verdict = latexml_core::common::error::conversion_verdict(code);
   let status = latexml_core::common::error::conversion_status_line(code);
+  latexml_core::watchdog::claim_normal_end();
+  latexml_core::util::logger::set_log_mirror(None, 0);
+  if let Ok(mut armed) = PANIC_LOG.lock() {
+    armed.take();
+  }
   if let Some(log_path) = log_path {
     let fatal = record_line(
       &format!("Fatal:{}:{}", failure.category, failure.object),
       &failure.message,
     );
     let log = format!("{fatal}\n{verdict}\n{status}\n");
-    if let Err(e) = std::fs::write(log_path, log) {
+    let written = match opened_log {
+      Some(opened) => {
+        let res = rewrite_open_file(&opened.file, &[log.as_str()]);
+        drop(opened);
+        res
+      },
+      None => std::fs::write(log_path, log),
+    };
+    if let Err(e) = written {
       eprintln!("Failed to write log '{}': {e}", name_text(log_path));
     }
   }
@@ -2389,10 +2616,11 @@ mod panic_sweep_tests {
     std::fs::write(&handoff, "<document/>").expect("handoff written");
     let _guard = latexml_core::watchdog::remove_on_exit(&handoff);
     let log = dir.path().join("paper.latexml.log");
-    *super::PANIC_LOG.lock().expect("unheld") = Some((
-      log.to_string_lossy().into_owned(),
-      "(Processing content paper.tex... )\n".to_owned(),
-    ));
+    *super::PANIC_LOG.lock().expect("unheld") = Some(super::PanicLog {
+      path:     log.to_string_lossy().into_owned(),
+      core_log: "(Processing content paper.tex... )\n".to_owned(),
+      file:     None,
+    });
     super::install_panic_hook(true);
     let joined = std::thread::spawn(|| panic!("post")).join();
     let _ = std::panic::take_hook();

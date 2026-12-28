@@ -2,7 +2,7 @@ use std::{
   cell::{Cell, RefCell},
   fs::File,
   sync::{
-    PoisonError, RwLock,
+    Arc, PoisonError, RwLock,
     atomic::{AtomicBool, AtomicU64, AtomicUsize, Ordering},
   },
 };
@@ -96,49 +96,55 @@ thread_static! {
 
 /// A file that receives a copy of every text appended to a bound [`LOG_BUFFER`]: the log of a
 /// conversion, kept on disk as it is written, for a process whose log buffer dies with it.
-/// `cortex_worker`'s harness children set it so the harness can return the partial log of a
-/// conversion the watchdog, an allocation failure or a signal ended. Process-global because those
-/// exits are taken from other threads than the converting one.
-static LOG_MIRROR: RwLock<Option<&'static File>> = RwLock::new(None);
+/// Both the CLI (`latexml_oxide`) and `cortex_worker`'s harness children set it so a conversion
+/// ended by the watchdog, an allocation failure, or a signal still leaves its log on disk.
+/// Process-global because those exits are taken from other threads than the converting one.
+static LOG_MIRROR: RwLock<Option<Arc<File>>> = RwLock::new(None);
 /// Whether [`LOG_MIRROR`] is set: the lock-free test every logged text takes first.
 static LOG_MIRROR_ON: AtomicBool = AtomicBool::new(false);
+/// Whether [`LOG_MIRROR`] currently sits at the start of a line (no trailing partial progress note).
+static LOG_MIRROR_AT_LINE_START: AtomicBool = AtomicBool::new(true);
 /// Bytes written to [`LOG_MIRROR`] since it was last emptied.
 static LOG_MIRROR_BYTES: AtomicU64 = AtomicU64::new(0);
 /// The size at which the mirror file is emptied and restarted, so it keeps the most recent text
-/// of a runaway log within this bound.
+/// of a runaway log within this bound (`0` = unbounded).
 static LOG_MIRROR_CAP: AtomicU64 = AtomicU64::new(0);
 
-/// Mirror the captured log into `file` (opened for appending), emptying it whenever it would grow
-/// past `cap_bytes`; `None` stops mirroring.
-pub fn set_log_mirror(file: Option<&'static File>, cap_bytes: u64) {
+/// Mirror the captured log into `file`, emptying it whenever it would grow past `cap_bytes` (`0` =
+/// unbounded); `None` stops mirroring and releases the mirror's reference to the file.
+pub fn set_log_mirror(file: Option<Arc<File>>, cap_bytes: u64) {
   LOG_MIRROR_CAP.store(cap_bytes, Ordering::Release);
   LOG_MIRROR_BYTES.store(0, Ordering::Release);
-  *LOG_MIRROR.write().unwrap_or_else(PoisonError::into_inner) = file;
-  LOG_MIRROR_ON.store(file.is_some(), Ordering::Release);
+  LOG_MIRROR_AT_LINE_START.store(true, Ordering::Release);
+  let has_file = file.is_some();
+  let previous = {
+    let mut slot = LOG_MIRROR.write().unwrap_or_else(PoisonError::into_inner);
+    std::mem::replace(&mut *slot, file)
+  };
+  LOG_MIRROR_ON.store(has_file, Ordering::Release);
+  drop(previous);
 }
 
-/// The log mirror's file, if one is set.
-fn log_mirror() -> Option<&'static File> {
-  if !LOG_MIRROR_ON.load(Ordering::Acquire) {
-    return None;
-  }
-  *LOG_MIRROR.read().unwrap_or_else(PoisonError::into_inner)
-}
-
-/// Empty the log mirror (a new conversion begins).
+/// Empty the log mirror (a new conversion or streaming rerun begins).
 pub fn reset_log_mirror() {
-  if let Some(file) = log_mirror() {
+  if !LOG_MIRROR_ON.load(Ordering::Acquire) {
+    return;
+  }
+  let guard = LOG_MIRROR.read().unwrap_or_else(PoisonError::into_inner);
+  if let Some(file) = guard.as_deref() {
     truncate_file(file);
     LOG_MIRROR_BYTES.store(0, Ordering::Release);
+    LOG_MIRROR_AT_LINE_START.store(true, Ordering::Release);
   }
 }
 
 /// Copy `text` (just appended to a bound log buffer) to the log mirror, if one is set.
 fn mirror_log_text(text: &str) {
-  if text.is_empty() {
+  if text.is_empty() || !LOG_MIRROR_ON.load(Ordering::Acquire) {
     return;
   }
-  let Some(file) = log_mirror() else {
+  let guard = LOG_MIRROR.read().unwrap_or_else(PoisonError::into_inner);
+  let Some(file) = guard.as_deref() else {
     return;
   };
   let len = text.len() as u64;
@@ -148,14 +154,63 @@ fn mirror_log_text(text: &str) {
     LOG_MIRROR_BYTES.store(len, Ordering::Release);
   }
   write_file(file, text.as_bytes());
+  LOG_MIRROR_AT_LINE_START.store(text.ends_with('\n'), Ordering::Release);
 }
 
-/// One `ftruncate(2)` to 0, a failure ignored: the mirror is best-effort and must never disturb
-/// the conversion.
+/// Append `args` directly to the active log mirror without allocating or blocking on a contested
+/// lock (stack-formatted up to 1 KiB). Opens a fresh line if the mirror's last write left it
+/// mid-line, so a trailing `Fatal:` always lands at column 0. Intended for watchdog pre-exit
+/// hooks, allocation-failure hooks, and interrupt handlers.
+pub fn write_log_mirror_unlocked(args: std::fmt::Arguments) {
+  if !LOG_MIRROR_ON.load(Ordering::Acquire) {
+    return;
+  }
+  let Ok(guard) = LOG_MIRROR.try_read() else {
+    return;
+  };
+  let Some(file) = guard.as_deref() else {
+    return;
+  };
+  struct StackLine {
+    bytes: [u8; 1024],
+    len:   usize,
+  }
+  impl std::fmt::Write for StackLine {
+    fn write_str(&mut self, text: &str) -> std::fmt::Result {
+      let take = text.len().min(self.bytes.len() - self.len);
+      self.bytes[self.len..self.len + take].copy_from_slice(&text.as_bytes()[..take]);
+      self.len += take;
+      Ok(())
+    }
+  }
+  let mut line = StackLine { bytes: [0; 1024], len: 0 };
+  if !LOG_MIRROR_AT_LINE_START.load(Ordering::Acquire) {
+    line.bytes[0] = b'\n';
+    line.len = 1;
+  }
+  let _ = std::fmt::write(&mut line, args);
+  if line.len > 0 {
+    write_file_unlocked(file, &line.bytes[..line.len]);
+    LOG_MIRROR_AT_LINE_START.store(line.bytes[line.len - 1] == b'\n', Ordering::Release);
+  }
+}
+
+/// Truncate the mirror to 0 bytes; a failure is ignored because the mirror is best-effort and must
+/// never disturb the conversion.
 #[cfg(unix)]
 fn truncate_file(file: &File) { let _ = rustix::fs::ftruncate(file, 0); }
 #[cfg(not(unix))]
-fn truncate_file(_file: &File) {}
+fn truncate_file(file: &File) {
+  use std::io::{Seek, SeekFrom};
+  let _guard = NON_UNIX_MIRROR_LOCK
+    .lock()
+    .unwrap_or_else(PoisonError::into_inner);
+  let _ = file.set_len(0);
+  let _ = (&*file).seek(SeekFrom::Start(0));
+}
+
+#[cfg(not(unix))]
+static NON_UNIX_MIRROR_LOCK: std::sync::Mutex<()> = std::sync::Mutex::new(());
 
 /// `write(2)` until `bytes` are written, retried on EINTR, given up on any other error or a
 /// zero-length write.
@@ -170,7 +225,25 @@ fn write_file(file: &File, mut bytes: &[u8]) {
   }
 }
 #[cfg(not(unix))]
-fn write_file(_file: &File, _bytes: &[u8]) {}
+fn write_file(file: &File, bytes: &[u8]) {
+  use std::io::{Seek, SeekFrom, Write};
+  let _guard = NON_UNIX_MIRROR_LOCK
+    .lock()
+    .unwrap_or_else(PoisonError::into_inner);
+  let _ = (&*file).seek(SeekFrom::End(0));
+  let _ = (&*file).write_all(bytes);
+}
+
+#[cfg(unix)]
+fn write_file_unlocked(file: &File, bytes: &[u8]) { write_file(file, bytes); }
+#[cfg(not(unix))]
+fn write_file_unlocked(file: &File, bytes: &[u8]) {
+  use std::io::{Seek, SeekFrom, Write};
+  if let Ok(_guard) = NON_UNIX_MIRROR_LOCK.try_lock() {
+    let _ = (&*file).seek(SeekFrom::End(0));
+    let _ = (&*file).write_all(bytes);
+  }
+}
 
 /// Does stderr currently sit at the start of a line?
 ///

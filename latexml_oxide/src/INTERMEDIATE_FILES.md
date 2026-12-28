@@ -2,9 +2,9 @@
 
 Besides the output you ask for (`--dest`, the images and stylesheets beside it, and the log), a conversion writes
 the files below. **Caches** are kept between runs and are always safe to delete. **Scratch** files are removed when
-a run ends, including on a timeout or a memory stop. A run that is killed or interrupted (Ctrl+C) can leave scratch
-behind; those files are dot-named or sit in the system temp directory, and are safe to delete. None of them is ever
-packed into a `.zip` or EPUB output.
+a run ends, including on a timeout, a memory stop, or an interrupt (Ctrl+C, SIGTERM). Only an uncatchable kill
+(SIGKILL) can leave scratch behind; those files are dot-named or sit in the system temp directory, and are safe to
+delete. None of them is ever packed into a `.zip` or EPUB output.
 
 `$TMPDIR` below is the system temp directory; `$XDG_CACHE_HOME` defaults to `~/.cache`. The variables that move or
 turn off a cache are described in [ENVIRONMENT.md](https://github.com/dginev/latexml-oxide/blob/main/docs/ENVIRONMENT.md).
@@ -31,11 +31,13 @@ turn off a cache are described in [ENVIRONMENT.md](https://github.com/dginev/lat
 | `latexml-post-handoff-<pid>.xml` | beside the destination, else `$TMPDIR` | The core result, handed to post-processing. |
 | `.latexml-post-pages-XXXXXX/` (`page-*.xml`, and for a parallel render `LaTeXML-render.db`, `render-manifest-<n>.json`) | beside the destination, else `$TMPDIR` | Post-processing: the pages of a split document, and the shared data of parallel render workers. |
 | `.<stem>.tmp.<pid>.<seq>.<ext>` | the destination directory | Every output file is written under this name, then renamed into place. |
-| `.<stem>.<pid>-<seq>.mutool_svg/`, `.<stem>.<n>.fonts.eps` | the destination directory | Converting a PDF, PostScript or EPS image. ImageMagick and Ghostscript also keep their own temporaries in `$TMPDIR`. |
+| `.<stem>.<pid>-<seq>.mutool_svg/`, `.<stem>.<pid>-<seq>.fonts.eps` | the destination directory | Converting a PDF, PostScript or EPS image. ImageMagick and Ghostscript also keep their own temporaries in `$TMPDIR`. |
 | `.tmpXXXXXX/` (`mimetype`, `META-INF/`, `OPS/`, …) | `$TMPDIR` | Assembling a `.zip` or EPUB destination. |
 
 The log, `<name>.latexml.log` (`latexml.log` for literal and standard input), is written to the current directory unless `--log`
-names another file; each run replaces it.
+names another file; it is mirrored on disk as the conversion runs so a timeout, memory breach, or signal still leaves a
+log. A sequential run replaces it; when another live run holds the default log, a concurrent run writes
+`<name>.<pid>.latexml.log` (`latexml.<pid>.log`) instead.
 
 ## Written by the document itself
 

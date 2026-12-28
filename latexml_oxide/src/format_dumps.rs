@@ -137,12 +137,24 @@ struct InFlight {
 /// and an interrupted build there counts as before.
 pub fn cancel_builds_on_interrupt() { CANCEL_ON_INTERRUPT.store(true, Ordering::Release); }
 
-/// Installs, once per process, the interrupt handler [`cancel_builds_on_interrupt`] asks for.
-fn install_interrupt_handler() {
+/// Installs, once per process, the CLI interrupt handler (Ctrl+C / SIGINT, and on Unix SIGTERM and
+/// SIGHUP; on Windows Ctrl+Break and closing the console). Undoes any in-flight format build
+/// (issue 988), finishes any active log mirror with a `Fatal:interrupt:signal` + `Status:conversion:3`
+/// tail, kills registered child processes, removes registered scratch paths (unpacked archives,
+/// staging directories, page-spill directories, font copies), and exits with status 130.
+///
+/// Safe to call up front from a CLI binary (`latexml_oxide`) so conversions clean up even when the
+/// format cache is already warm, and still called lazily if a caller only enabled
+/// [`cancel_builds_on_interrupt`].
+pub fn install_interrupt_handler() {
   static INSTALLED: Once = Once::new();
   INSTALLED.call_once(|| {
     // `try_`: a signal the process already ignores or handles stays so (ctrlc's `MultipleHandlers`).
     let installed = ctrlc::try_set_handler(|| {
+      if !latexml_core::watchdog::try_claim_exit(INTERRUPTED) {
+        latexml_core::watchdog::park_if_exiting();
+        return;
+      }
       // The record stays locked until the process ends, so the build cannot record an outcome after
       // its undo (`set_in_flight` waits).
       let mut slot = IN_FLIGHT.lock().unwrap_or_else(PoisonError::into_inner);
@@ -152,8 +164,14 @@ fn install_interrupt_handler() {
           "\n[format_dumps] interrupted: the format build was cancelled; the next conversion builds it again"
         ));
       }
-      // `_exit`: the build's thread still runs, and `exit` would run libxml2's destructor under it (#973). The
-      // note above is written (stderr is unbuffered) and the undo is on disk.
+      latexml_core::util::logger::write_log_mirror_unlocked(format_args!(
+        "Fatal:interrupt:signal latexml-oxide: interrupted by signal — exiting process\n\
+         Status:conversion:3\n"
+      ));
+      latexml_core::watchdog::kill_registered_children();
+      latexml_core::watchdog::remove_registered_paths();
+      // `_exit`: the converting thread still runs, and `exit` would run libxml2's destructor under it (#973).
+      // The note/log mirror are written unbuffered and all registered scratch paths are removed.
       latexml_core::watchdog::exit_now(INTERRUPTED);
     });
     if let Err(e @ ctrlc::Error::System(_)) = installed {

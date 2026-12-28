@@ -9,6 +9,8 @@
 mod deep_xml;
 #[path = "cluster_cli/late_failures.rs"]
 mod late_failures;
+#[path = "cluster_cli/log_and_signals.rs"]
+mod log_and_signals;
 #[path = "cluster_cli/own_file_cwd.rs"]
 mod own_file_cwd;
 #[path = "cluster_cli/resource_places.rs"]
