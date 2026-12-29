@@ -181,3 +181,18 @@ fn a_tight_table_keeps_its_column_gap() {
     4
   );
 }
+
+/// An unframed row-owning `@panelcols` `inline-block` holding `tabular` panels falls through to
+/// `LaTeXML-misc-xhtml.xsl`'s `box_content` so it keeps `ltx_flex_figure` alongside real `<table>`s.
+#[test]
+fn a_panel_minipage_holding_tables_keeps_its_flex_row() {
+  const SRC: &str = include_str!(
+    "../../../tools/perfect_kernel/repros/alignment/panel_minipage_holding_tables_keeps_flex_row.tex"
+  );
+  assert_eq!(tables(SRC), ["table", "table"]);
+  let html = html_of(SRC);
+  assert!(
+    html.contains("<div class=\"ltx_flex_figure\">"),
+    "expected ltx_flex_figure wrapper around panel tables:\n{html}"
+  );
+}
