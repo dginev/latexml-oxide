@@ -418,4 +418,30 @@ fn acmart_is_one_column_until_maketitle() {
       );
     }
   }
+  // Preamble `\geometry{margin=1in}` settles `\textwidth` (469.75502pt) for `{abstract}` and post-`\maketitle`
+  // body alike (222.8775pt column), and `\onecolumn` after `\maketitle` restores 469.75502pt (pdflatex).
+  let geo_xml = convert_clean(
+    r"\documentclass[sigconf]{acmart}
+\geometry{margin=1in}
+\newcommand\W[1]{[#1=\the\linewidth/\the\columnwidth/\the\textwidth]}
+\begin{document}
+\title{T}\author{A}
+\begin{abstract}Abstract \W{abs}\end{abstract}
+\maketitle
+Body \W{body}
+\onecolumn
+One \W{one}
+\end{document}
+",
+  );
+  for expected in [
+    "[abs=222.8775pt/222.8775pt/469.75502pt]",
+    "[body=222.8775pt/222.8775pt/469.75502pt]",
+    "[one=469.75502pt/469.75502pt/469.75502pt]",
+  ] {
+    assert!(
+      geo_xml.contains(expected),
+      "acmart[sigconf]+geometry expected {expected} in:\n{geo_xml}"
+    );
+  }
 }
