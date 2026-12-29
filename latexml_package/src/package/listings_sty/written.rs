@@ -1,8 +1,6 @@
 //! What `\lst@BeginWriteFile` writes: a listing's characters as `\lst@Append` gets them (lstmisc.sty:44-64), so without the
 //! invisible delimiters (forest-doc.sty:33, `moredelim=[is][\pstyle]{~}{~}`). Repro
 //! `listings-algorithms/lstwritefile_leaves_out_invisible_delimiters`.
-use std::sync::LazyLock;
-
 use rustc_hash::FxHashMap;
 
 use super::lst_delimiter_patterns;

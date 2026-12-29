@@ -1671,41 +1671,41 @@ fn lst_class_end_with(classname: &str, mut drop_close: bool) -> Vec<Token> {
 
 /// Main listing parser context
 struct LstContext {
-  listing:         String,
-  lines:           Lines,
+  listing:           String,
+  lines:             Lines,
   /// The columns each line loses ([`gobble`]).
-  gobble:          i64,
-  colnum:          i64,
-  mode:            String,
-  linestart:       Option<usize>,
-  emptyfrom:       Option<usize>,
-  lsttokens:       Vec<Token>,
+  gobble:            i64,
+  colnum:            i64,
+  mode:              String,
+  linestart:         Option<usize>,
+  emptyfrom:         Option<usize>,
+  lsttokens:         Vec<Token>,
   // Regexes for current scope
-  id_re:           Option<Regex>,
-  delim_re:        Option<Regex>,
+  id_re:             Option<Regex>,
+  delim_re:          Option<Regex>,
   /// The escapes that open where the reader is, then those of a comment and of a string: the same but for minted
   /// (`lst_process`).
-  escapes:         Vec<Escape>,
-  comment_escapes: Vec<Escape>,
-  string_escapes:  Vec<Escape>,
-  quoted_re:       Regex,
-  space_token:     Token,
-  case_sensitive:  bool,
+  escapes:           Vec<Escape>,
+  comment_escapes:   Vec<Escape>,
+  string_escapes:    Vec<Escape>,
+  quoted_re:         Regex,
+  space_token:       Token,
+  case_sensitive:    bool,
   // Perl: lsthk@SelectCharTable — literate substitution patterns (TODO: implement processing)
   #[allow(dead_code)]
-  literate:        Vec<(String, Tokens, bool)>,
-  #[allow(dead_code)]
-  literate_re:     Option<Regex>,
+  literate:          Vec<(String, Tokens, bool)>,
+  literate_re:       Option<Regex>,
+  literate_inner_re: Option<Regex>,
   /// The last character read leaves `\lst@ifletter` true or `\lst@lastother` one of `)].0123456789}`, so an `[m]`
   /// string delimiter read next opens no string (lstmisc.sty:117-125, `\lst@StringDM@m`).
-  m_blocked:       bool,
+  m_blocked:         bool,
   /// The invisible comments being read, and the token ranges their escapes print.
-  hiding:          usize,
-  kept:            Vec<std::ops::Range<usize>>,
+  hiding:            usize,
+  kept:              Vec<std::ops::Range<usize>>,
   /// An invisible comment opened on this line, so it is no empty line (`\lst@BeginInvisible`'s `\lst@TrackNewLines`).
-  flushed:         bool,
+  flushed:           bool,
   /// Per-listing compiled delimiter regex cache (avoids recompiling on every delimiter occurrence).
-  regex_cache:     FxHashMap<String, Option<Regex>>,
+  regex_cache:       FxHashMap<String, Option<Regex>>,
 }
 
 impl LstContext {
@@ -1834,6 +1834,7 @@ fn lst_process(mode: &str, text: &str) -> Tokens {
     case_sensitive,
     literate: build_literate_entries(),
     literate_re: build_literate_re(false),
+    literate_inner_re: build_literate_re(true),
     m_blocked: false,
     hiding: 0,
     kept: Vec::new(),
@@ -2125,15 +2126,16 @@ fn lst_process_internal(
     {
       let lit_re = if end_re.is_some() {
         // Inside a delimited context: only non-protected patterns
-        build_literate_re(true)
+        ctx.literate_inner_re.as_ref()
       } else {
-        ctx.literate_re.clone()
+        ctx.literate_re.as_ref()
       };
-      if let Some(ref re) = lit_re
+      if let Some(re) = lit_re
         && let Some(m) = re.find(&ctx.listing)
       {
         let matched = m.as_str().to_string();
-        ctx.listing = ctx.listing[m.end()..].to_string();
+        let end = m.end();
+        ctx.listing = ctx.listing[end..].to_string();
         ctx.colnum += matched.len() as i64;
         // Find the replacement tokens for this pattern
         let repl_key = s!("LST_LIT@{matched}");
