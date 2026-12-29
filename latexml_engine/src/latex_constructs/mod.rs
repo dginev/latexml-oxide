@@ -6884,8 +6884,8 @@ pub fn declare_abstract_across_page() {
 const TWOCOLUMN_AT_MAKETITLE: &str = "lx@twocolumn@at@maketitle";
 
 /// A class whose two-column format stays one-column until `\maketitle` (`acmart.cls:2464-2486`): keeps the class's
-/// two-column identity (`PANEL_PAGE_TWOCOLUMN_CLASS`, for `{teaserfigure}` and grid restore), sets `{abstract}` at
-/// the column width while still before `\maketitle`, and turns two-column in `\lx@page@known` at `\maketitle`.
+/// two-column identity (`PANEL_PAGE_TWOCOLUMN_CLASS`, for grid restore), marks `{teaserfigure}` across-column and
+/// sets `{abstract}` at the column width while still before `\maketitle`, and turns two-column in `\lx@page@known`.
 pub fn declare_twocolumn_at_maketitle() {
   assign_value(PANEL_PAGE_TWOCOLUMN_CLASS, true, Some(Scope::Global));
   assign_value(TWOCOLUMN_AT_MAKETITLE, true, Some(Scope::Global));
