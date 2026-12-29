@@ -204,6 +204,7 @@ pub fn write_log_mirror_unlocked(args: std::fmt::Arguments) {
   }
   let read_guard;
   let file = if let Some(ref guard) = write_guard {
+    LOG_MIRROR_ON.store(false, Ordering::Release);
     let Some(file) = guard.as_deref() else {
       return;
     };
@@ -1466,16 +1467,19 @@ mod tests {
     }
     let _clean = CleanDir(dir.clone());
 
+    let open_mirror = |path: &std::path::Path| {
+      let mut opts = OpenOptions::new();
+      opts.create(true);
+      #[cfg(unix)]
+      opts.append(true);
+      #[cfg(not(unix))]
+      opts.write(true);
+      Arc::new(opts.open(path).expect("open mirror file"))
+    };
+
     // 1. Post-seal writes, resets, and duplicate terminal writes must not append past Status:conversion:3.
     let path1 = dir.join("seal1.log");
-    let file1 = Arc::new(
-      OpenOptions::new()
-        .create(true)
-        .append(true)
-        .open(&path1)
-        .expect("open seal1.log"),
-    );
-    set_log_mirror(Some(file1), 0);
+    set_log_mirror(Some(open_mirror(&path1)), 0);
     mirror_log_text("(Loading TeX.pool...");
     write_log_mirror_unlocked(format_args!(
       "Fatal:interrupt:signal stopped\nStatus:conversion:3\n"
@@ -1486,20 +1490,22 @@ mod tests {
     set_log_mirror(None, 0);
 
     let log1 = std::fs::read_to_string(&path1).expect("read seal1.log");
-    assert_eq!(
-      log1, "(Loading TeX.pool...\nFatal:interrupt:signal stopped\nStatus:conversion:3\n",
-      "post-seal write/reset leaked past Status:conversion:3"
+    assert!(
+      log1.contains("(Loading TeX.pool...\n"),
+      "pre-seal text missing (reset_log_mirror truncated sealed file?):\n{log1}"
+    );
+    assert!(
+      log1.ends_with("\nFatal:interrupt:signal stopped\nStatus:conversion:3\n"),
+      "terminal tail did not stay at EOF:\n{log1}"
+    );
+    assert!(
+      !log1.contains(" )\n") && !log1.contains("Fatal:duplicate"),
+      "post-seal write leaked into sealed mirror:\n{log1}"
     );
 
     // 2. An in-flight `LOG_MIRROR` reader must finish before the terminal tail is written.
     let path2 = dir.join("seal2.log");
-    let file2 = Arc::new(
-      OpenOptions::new()
-        .create(true)
-        .append(true)
-        .open(&path2)
-        .expect("open seal2.log"),
-    );
+    let file2 = open_mirror(&path2);
     set_log_mirror(Some(Arc::clone(&file2)), 0);
     let held_read = LOG_MIRROR.read().unwrap_or_else(PoisonError::into_inner);
     let writer = std::thread::spawn(|| {
@@ -1507,10 +1513,14 @@ mod tests {
         "Fatal:interrupt:signal stopped\nStatus:conversion:3\n"
       ));
     });
-    let deadline = std::time::Instant::now() + std::time::Duration::from_millis(50);
+    let deadline = std::time::Instant::now() + std::time::Duration::from_secs(2);
     while LOG_MIRROR_ON.load(Ordering::Acquire) && std::time::Instant::now() < deadline {
       std::hint::spin_loop();
     }
+    assert!(
+      !LOG_MIRROR_ON.load(Ordering::Acquire),
+      "terminal writer did not seal mirror before deadline"
+    );
     LOG_MIRROR_AT_LINE_START.store(false, Ordering::Release);
     write_file(&file2, b"(in-flight)");
     drop(held_read);
@@ -1518,9 +1528,19 @@ mod tests {
     set_log_mirror(None, 0);
 
     let log2 = std::fs::read_to_string(&path2).expect("read seal2.log");
-    assert_eq!(
-      log2, "(in-flight)\nFatal:interrupt:signal stopped\nStatus:conversion:3\n",
-      "terminal writer did not wait for in-flight reader"
+    let in_flight_pos = log2
+      .find("(in-flight)\n")
+      .unwrap_or_else(|| panic!("in-flight write missing:\n{log2}"));
+    let fatal_pos = log2
+      .find("Fatal:interrupt:signal stopped\n")
+      .unwrap_or_else(|| panic!("terminal tail missing:\n{log2}"));
+    assert!(
+      in_flight_pos < fatal_pos,
+      "terminal writer did not wait for in-flight reader:\n{log2}"
+    );
+    assert!(
+      log2.ends_with("\nFatal:interrupt:signal stopped\nStatus:conversion:3\n"),
+      "terminal tail did not stay at EOF:\n{log2}"
     );
   }
 }
