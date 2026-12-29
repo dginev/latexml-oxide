@@ -488,9 +488,18 @@ impl Parameter {
   }
 
   #[inline]
+  fn enter_semiverbatim(&self) {
+    if self.semiverbatim_is_typeset() {
+      begin_semiverbatim_typeset(self.semiverbatim.as_deref());
+    } else {
+      begin_semiverbatim(self.semiverbatim.as_deref());
+    }
+  }
+
+  #[inline]
   pub fn setup_catcodes(&self) {
     if self.semiverbatim_read_setup() {
-      begin_semiverbatim(self.semiverbatim.as_deref());
+      self.enter_semiverbatim();
     }
   }
 
@@ -662,8 +671,8 @@ impl Parameter {
     if self.semiverbatim.is_some() {
       // Digest-time protection applies to ExpandedSemiverbatim too (its
       // read-time carve-out lives in semiverbatim_read_setup) — use the
-      // raw begin, not setup_catcodes.
-      begin_semiverbatim(self.semiverbatim.as_deref());
+      // raw enter, not setup_catcodes.
+      self.enter_semiverbatim();
       if value_arg.is_tokens() && !self.semiverbatim_expands_before_digest() {
         value_arg = value_arg
           .owned_tokens()

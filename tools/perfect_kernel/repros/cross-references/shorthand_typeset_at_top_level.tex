@@ -1,0 +1,16 @@
+% mechanism: a top-level `Semiverbatim:typeset` / `UrlSemiverbatim:typeset` argument (`revtex4-2` `\email`) keeps
+%   babel active shorthands live at tokenization time while still neutralizing `SPECIALS` (`_`).
+% witness: synthetic (follow-up to #1571, KPE #1646)
+% oracle:  pdflatex 0 `!`: "Jo Müller, a_b@b.de"
+% engines: rust MAIN1651 0 errors, literal `M"uller`; perl `M”uller`
+% expect:  0 errors; the umlaut and literal underscore both survive
+% status:  GREEN
+% row:     errors 0
+% row:     has `Jo Müller, a_b@b.de`
+% row:     lacks `M"uller`
+\documentclass{revtex4-2}
+\usepackage[ngerman]{babel}
+\begin{document}
+\title{T}\author{Jo M"uller}\email{Jo M"uller, a_b@b.de}\maketitle
+Text.
+\end{document}

@@ -8222,8 +8222,19 @@ pub fn current_frame_locked() -> bool { state!().undo.front().map(|f| f.locked).
 /// The characters a semiverbatim reading makes other when active: the shorthands. An active byte of an input encoding
 /// (0x80 up) keeps its meaning. Read as catcodes here, as tokens in [`Token::neutralize`].
 pub const SEMIVERBATIM_ACTIVES: std::ops::RangeInclusive<char> = '!'..='~';
-/// begins a semiverbatim frame, neutralizing the usual + requested characters
+/// begins a semiverbatim frame, neutralizing the usual + requested characters and babel shorthands.
 pub fn begin_semiverbatim(extraspecials: Option<&[char]>) {
+  begin_semiverbatim_mode(extraspecials, false);
+}
+
+/// Like [`begin_semiverbatim`], but keeps active characters (`SEMIVERBATIM_ACTIVES`) live so
+/// babel shorthands in typeset semiverbatim arguments (`Semiverbatim:typeset`) keep their meaning
+/// at tokenization time while `SPECIALS` and `extraspecials` are still neutralized.
+pub fn begin_semiverbatim_typeset(extraspecials: Option<&[char]>) {
+  begin_semiverbatim_mode(extraspecials, true);
+}
+
+fn begin_semiverbatim_mode(extraspecials: Option<&[char]>, keep_actives: bool) {
   // Is this a good/safe enough shorthand, or should we really be doing beginMode?
   push_frame();
   assign_value("MODE", "restricted_horizontal", None);
@@ -8252,9 +8263,11 @@ pub fn begin_semiverbatim(extraspecials: Option<&[char]>) {
   // `\futurelet` word scanner cannot assign and spun to PushbackLimit
   // (csbulletin `\nolinkurl{a-b}`; pdflatex/Perl clean). Guard:
   // `perfect_kernel_batch54::semiverbatim_inertizes_babel_shorthands`.
-  for ch in SEMIVERBATIM_ACTIVES {
-    if lookup_catcode(ch) == Some(Catcode::ACTIVE) {
-      assign_catcode(ch, Catcode::OTHER, Some(Scope::Local));
+  if !keep_actives {
+    for ch in SEMIVERBATIM_ACTIVES {
+      if lookup_catcode(ch) == Some(Catcode::ACTIVE) {
+        assign_catcode(ch, Catcode::OTHER, Some(Scope::Local));
+      }
     }
   }
   assign_mathcode('\'', 0x8000u16, Some(Scope::Local));
