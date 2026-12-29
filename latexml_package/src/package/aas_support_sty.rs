@@ -1484,7 +1484,7 @@ LoadDefinitions!({
   RequirePackage!("url");
   DefConstructor!("\\anchor Semiverbatim Semiverbatim:typeset", "<ltx:ref href='#1'>#2</ltx:ref>",
     enter_horizontal => true);
-  DefConstructor!("\\@@email Semiverbatim:typeset", "<ltx:ref href='mailto:#1'>#1</ltx:ref>",
+  DefConstructor!("\\@@email Semiverbatim", "<ltx:ref href='mailto:#1'>#1</ltx:ref>",
     enter_horizontal => true);
 
   // Misc

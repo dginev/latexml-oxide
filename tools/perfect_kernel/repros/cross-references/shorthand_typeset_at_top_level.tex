@@ -5,10 +5,12 @@
 % engines: rust MAIN1651 0 errors, literal `M"uller`; perl `M”uller`
 % expect:  0 errors; the umlaut and literal underscore both survive
 % status:  GREEN
+% requires: ngerman.ldf
 % row:     errors 0
 % row:     has `Jo Müller, a_b@b.de`
 % row:     lacks `M"uller`
 \documentclass{revtex4-2}
+\usepackage[T1]{fontenc}
 \usepackage[ngerman]{babel}
 \begin{document}
 \title{T}\author{Jo M"uller}\email{Jo M"uller, a_b@b.de}\maketitle

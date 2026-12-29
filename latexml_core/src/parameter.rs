@@ -436,7 +436,13 @@ impl Parameter {
 
   /// Whether a semiverbatim argument is typeset (`Semiverbatim:typeset`, a class's `\email{Jo M"uller, a@b.de}`): its
   /// shorthands keep their meaning, where a key's, an address's or a file name's are their characters.
-  fn semiverbatim_is_typeset(&self) -> bool { !self.extra.is_empty() }
+  fn semiverbatim_is_typeset(&self) -> bool {
+    !self.extra.is_empty()
+      && arena::with(self.spec, |s| {
+        s.split_once(':')
+          .is_some_and(|(_, ext)| ext.split('|').any(|part| part == "typeset"))
+      })
+  }
 
   /// A token of this semiverbatim argument, neutralized.
   fn neutralize(&self, token: Token, extraspecials: &[char]) -> Token {
@@ -677,14 +683,18 @@ impl Parameter {
         value_arg = value_arg
           .owned_tokens()
           .map_or_else(ArgWrap::default, |value| {
-            ArgWrap::Tokens(self.neutralize_all(value, &[]))
+            ArgWrap::Tokens(self.neutralize_keeping_definition_names(value, &[]))
           });
       } else if value_arg.is_tokens() {
         if let Some(value) = value_arg.owned_tokens() {
           let mouths = gullet::mouth_depth();
           let align_count = align_group_count();
           let conditionals = if_stack_snapshot();
-          let _shorthands = gullet::InertShorthands::begin(!self.semiverbatim_is_typeset());
+          let _shorthands = if self.semiverbatim_is_typeset() {
+            gullet::InertShorthands::preserve()
+          } else {
+            gullet::InertShorthands::begin(true)
+          };
           let neutralized = gullet::reading_from_mouth(Mouth::default(), || {
             gullet::unread_slice(value.unlist_ref());
             // Each token with whether it is neutralized: the name a definition primitive reads is
@@ -803,7 +813,7 @@ impl Parameter {
       post(&mut w)?; // maybe pass extras?
     }
 
-    // Pairs with the raw begin_semiverbatim at the top of digest().
+    // Pairs with the raw enter_semiverbatim at the top of digest().
     if self.semiverbatim.is_some() {
       end_semiverbatim()?;
     }
@@ -2012,5 +2022,37 @@ mod tests {
     b.novalue = true;
     let ps = Parameters::new(vec![a, b]);
     assert_eq!(ps.get_parameters().len(), 2);
+  }
+
+  #[test]
+  fn semiverbatim_is_typeset_matches_only_typeset_extra() {
+    let make = |name: &'static str, spec: &'static str, extra: Vec<Tokens>| Parameter {
+      name: arena::pin(name),
+      spec: arena::pin(spec),
+      extra,
+      semiverbatim: Some(Vec::new()),
+      ..Parameter::default()
+    };
+    let tok = |s: &str| vec![Tokens::new(vec![T_OTHER!(s)])];
+    let plain = make("Semiverbatim", "Semiverbatim", Vec::new());
+    let typeset = make("Semiverbatim", "Semiverbatim:typeset", tok("typeset"));
+    let url_typeset = make("UrlSemiverbatim", "UrlSemiverbatim:typeset", tok("typeset"));
+    let unexpanded_typeset = make(
+      "UnexpandedSemiverbatim",
+      "UnexpandedSemiverbatim:typeset",
+      tok("typeset"),
+    );
+    let other_extra = make("Semiverbatim", "Semiverbatim:default", tok("default"));
+
+    assert!(!plain.semiverbatim_is_typeset());
+    assert!(plain.semiverbatim_expands_before_digest());
+    assert!(typeset.semiverbatim_is_typeset());
+    assert!(typeset.semiverbatim_expands_before_digest());
+    assert!(url_typeset.semiverbatim_is_typeset());
+    assert!(url_typeset.semiverbatim_expands_before_digest());
+    assert!(unexpanded_typeset.semiverbatim_is_typeset());
+    assert!(!unexpanded_typeset.semiverbatim_expands_before_digest());
+    assert!(!other_extra.semiverbatim_is_typeset());
+    assert!(other_extra.semiverbatim_expands_before_digest());
   }
 }
