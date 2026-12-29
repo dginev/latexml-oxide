@@ -214,9 +214,11 @@ How each evades the automated gate:
 - **libmarpa** vendors a **tarball** (plus the loose modified `c/marpa_obs.c`), so its
   `COPYING`/`COPYING.LESSER` are invisible to cargo-about's file scan. From 0.3.1 the manifest's SPDX expression names
   the licenses (not which file has which; the crate's README lists that), so cargo-deny sees them.
-- **mimalloc** *does* ship a crate-root `LICENSE.txt` — which is what makes it
-  dangerous: cargo-about harvests it and emits a plausible MIT text naming the
-  **wrong holder**.
+- **mimalloc**: the pre-3.7 third-party wrapper (`libmimalloc-sys` 0.1.49) shipped a
+  crate-root `LICENSE.txt` naming only the wrapper author, causing cargo-about to emit
+  an MIT text with the **wrong holder**. Official Microsoft `libmimalloc-sys` 3.7.3
+  now ships `mimalloc/LICENSE` (© 2018-2025 Microsoft Corporation, Daan Leijen), so
+  cargo-about harvests the true holder directly.
 - **kpathsea** fetches source at build time; nothing to scan.
 - **libxml/libxslt** link via pkg-config + `rustc-link-lib`: no `links` key, no
   `cc::Build`, no sources.
