@@ -155,15 +155,15 @@ runtime-bindings section below.
 
 ## `unsafe` budget
 
-Reconciled **2026-11-29** (issue #937 Phases 1 and 3, Phase 2's first step, and D-34's allocator): the workspace contains
-**62 `unsafe {}` blocks + 0 `unsafe impl Send/Sync` + 1 `unsafe impl GlobalAlloc` with its 4 `unsafe fn` = 67 non-comment
-sites**, plus 3 the ratchet also counts (it counts every `unsafe` keyword in code): two `unsafe extern "C"` blocks
-(`latexml_post/src/xslt.rs`, `latexml_oxide/src/util/test.rs`) and one `#[unsafe(link_section)]` (`util/test.rs`) —
-**70 in all**: 39 in shipped code, 5 in the `test-utils`-gated `latexml_oxide/src/util/test.rs`, and 26 test-only (`latexml_oxide/tests/`,
-`latexml_post/src/test_env.rs`, `latexml_contrib/src/script_bindings/tests.rs`, the `#[cfg(test)]` code of
-`graphics_cache.rs`, `xslt.rs` and `runtime_bindings_reentrancy_model.rs`).
+Reconciled **2026-12-28** (issue #937 Phases 1 and 3, Phase 2's first step, D-34's allocator, and `mimalloc` 3.7): the
+workspace contains **61 `unsafe {}` blocks + 0 `unsafe impl Send/Sync` + 1 `unsafe impl GlobalAlloc` with its 4 `unsafe
+fn` = 66 non-comment sites**, plus 3 the ratchet also counts (it counts every `unsafe` keyword in code): two `unsafe
+extern "C"` blocks (`latexml_post/src/xslt.rs`, `latexml_oxide/src/util/test.rs`) and one `#[unsafe(link_section)]`
+(`util/test.rs`) — **69 in all**: 38 in shipped code, 5 in the `test-utils`-gated `latexml_oxide/src/util/test.rs`, and
+26 test-only (`latexml_oxide/tests/`, `latexml_post/src/test_env.rs`, `latexml_contrib/src/script_bindings/tests.rs`,
+the `#[cfg(test)]` code of `graphics_cache.rs`, `xslt.rs` and `runtime_bindings_reentrancy_model.rs`).
 
-The 39 shipped sites, each with its contract (a `// SAFETY:` comment at the site says it in context):
+The 38 shipped sites, each with its contract (a `// SAFETY:` comment at the site says it in context):
 
 | File | Sites | What | Contract / why no safe API | Phase |
 |---|---|---|---|---|
