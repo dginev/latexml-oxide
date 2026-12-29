@@ -146,6 +146,10 @@ fn each_class_declares_its_page() {
       false => template.to_string(),
     }
     .replace(r"\documentclass[twocolumn]{article}", class);
+    // acmart's two-column formats switch to two columns at `\maketitle` (acmart.cls:2464-2486, QA14K3).
+    if class.contains("{acmart}") {
+      tex = tex.replace("Text.\n", "\\title{T}\\author{A}\\maketitle\nText.\n");
+    }
     for (from, to) in ours.iter().zip(widths(*column, *text)) {
       tex = tex.replace(from, &to);
     }
@@ -378,6 +382,66 @@ fn an_aastex_plot_is_set_at_the_line() {
         "<graphics class=\"{class}ltx_figure_panel\" graphic=\"{name}\" options=\"width=208.47804pt,keepaspectratio=true\" \
          panelwidth=\"0.85\" xml:id=\"S0.F1.g{n}\"/>"
       ),
+    );
+  }
+}
+
+/// acmart's two-column formats (`sigconf`, `sigplan`, `acmtog`) stay one-column until `\maketitle`
+/// (`acmart.cls:2464-2486` `\twocolumn[\box\mktitle@bx]`), while `{abstract}` is printed in the column (`:2331`
+/// `\@mkabstract`), `{teaserfigure}` across the page (`:2238`), and `figure*` at `\textwidth` with `\columnwidth`
+/// keeping the column. Control: one-column `acmsmall`. Row QA14K3; repro
+/// class-bindings/acmart_one_column_until_maketitle.
+#[test]
+fn acmart_is_one_column_until_maketitle() {
+  let template = repro!("class-bindings/acmart_one_column_until_maketitle.tex");
+  for (fmt, col, text) in [
+    ("sigconf", "241.14749pt", "506.295pt"),
+    ("sigplan", "240.94499pt", "505.89pt"),
+    ("acmtog", "243.14749pt", "510.295pt"),
+    // One-column formats keep amsart's 360pt registers and never switch to two columns at `\maketitle`.
+    ("acmsmall", "360.0pt", "360.0pt"),
+  ] {
+    let tex = template.replace("[sigconf]", &format!("[{fmt}]"));
+    let xml = convert_clean(&tex);
+    for (label, lw, cw) in [
+      ("hook", text, text),
+      ("abs", col, col),
+      ("teaser", text, text),
+      ("before", text, text),
+      ("body", col, col),
+      ("figs", text, col),
+    ] {
+      let expected = format!("[{label}={lw}/{cw}/{text}]");
+      assert!(
+        xml.contains(&expected),
+        "acmart[{fmt}] expected {expected} in:\n{xml}"
+      );
+    }
+  }
+  // Preamble `\geometry{margin=1in}` settles `\textwidth` (469.75502pt) for `{abstract}` and post-`\maketitle`
+  // body alike (222.8775pt column), and `\onecolumn` after `\maketitle` restores 469.75502pt (pdflatex).
+  let geo_xml = convert_clean(
+    r"\documentclass[sigconf]{acmart}
+\geometry{margin=1in}
+\newcommand\W[1]{[#1=\the\linewidth/\the\columnwidth/\the\textwidth]}
+\begin{document}
+\title{T}\author{A}
+\begin{abstract}Abstract \W{abs}\end{abstract}
+\maketitle
+Body \W{body}
+\onecolumn
+One \W{one}
+\end{document}
+",
+  );
+  for expected in [
+    "[abs=222.8775pt/222.8775pt/469.75502pt]",
+    "[body=222.8775pt/222.8775pt/469.75502pt]",
+    "[one=469.75502pt/469.75502pt/469.75502pt]",
+  ] {
+    assert!(
+      geo_xml.contains(expected),
+      "acmart[sigconf]+geometry expected {expected} in:\n{geo_xml}"
     );
   }
 }

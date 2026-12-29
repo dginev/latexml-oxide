@@ -1021,10 +1021,11 @@ marginparsep=72pt,marginparwidth=170pt,columnsep=20pt,top=72pt,bottom=72pt,left=
       "acmtog" => Some((243.14749, 510.295)),
       _ => None,
     };
-    // (no line or width is stated from the page before `\maketitle` turns it two-column — TeX's is one 506.295pt column
-    // there in sigconf — nor from a one-column format's, which amsart's declaration is not, FIGURE_MODEL.md §7 row 2b)
+    // acmart's two-column formats begin one-column and switch at `\maketitle`'s `\twocolumn[\box\mktitle@bx]`
+    // (acmart.cls:2464-2486; QA14K3), while `{abstract}` prints after it (`:2331` `\@mkabstract`) in the column.
     if let Some((column, text)) = declared {
-      declare_panel_page(column, text, true)?;
+      declare_panel_page(column, text, false)?;
+      declare_twocolumn_at_maketitle();
       declare_panel_paper();
       declare_panel_body_size(match size {
         "8" => 8.0,

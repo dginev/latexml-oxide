@@ -6,8 +6,7 @@
 %          abs and body 241.14749/241.14749/506.295; figs 506.295/241.14749/506.295. sigplan: 505.89, column 240.94499
 % engines: rust MAIN1394: the column from the class on (hook, before 241.14749)
 % expect:  pdflatex's values
-% status:  RED (MAIN1394, MULTICOLGEOM: left open, row QA14K3 — switching the page at `\maketitle` moves the panel
-%          model's teaser line and the declared-page floats before it; no guard)
+% status:  GREEN (QA14K3; guard perfect_kernel_batch79f::acmart_is_one_column_until_maketitle)
 % preload: ar5iv.sty
 \documentclass[sigconf]{acmart}
 \newcommand\W[1]{\typeout{#1=\the\linewidth/\the\columnwidth/\the\textwidth}[#1=\the\linewidth/\the\columnwidth/\the\textwidth]}

@@ -23,6 +23,7 @@ pub fn take_page_of_copy() -> Result<()> {
   let paper = lookup_dimension("\\paperwidth").unwrap_or_default();
   set_global(PANEL_PAGE, Stored::None);
   set_global(PANEL_BODY_SIZE, Stored::None);
+  set_global(TWOCOLUMN_AT_MAKETITLE, false);
   set_global(PANEL_PAGE_UNVERIFIED, true);
   let before = VecDeque::from([Stored::Bool(two), Stored::Dimension(paper)]);
   set_global(COPY_PENDING, Stored::VecDequeStored(before));
