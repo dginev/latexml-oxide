@@ -527,28 +527,49 @@ impl Drop for OperandRead {
   fn drop(&mut self) { READING_OPERAND.set(self.0); }
 }
 
-thread_local! {
-  /// Whether the expansion under way is a key's ([`InertShorthands`]).
-  static INERT_SHORTHANDS: Cell<bool> = const { Cell::new(false) };
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum ShorthandExpansion {
+  Expand,
+  Inert,
+  Preserve,
 }
 
-/// RAII marker for the expansion of a key, address or file name: a shorthand is its character, as under babel's
-/// `\@safe@activestrue` (babel.sty:3629-3683), so `\label{\K}` with `\newcommand\K{eq<<0}` has the key `eq<<0`.
-pub struct InertShorthands(bool);
+thread_local! {
+  /// How an expanding read handles active ASCII shorthands ([`InertShorthands`]).
+  static INERT_SHORTHANDS: Cell<ShorthandExpansion> =
+    const { Cell::new(ShorthandExpansion::Expand) };
+}
+
+/// RAII marker for semiverbatim expansion: `begin(true)` makes shorthands `OTHER` characters (keys/URLs, babel's
+/// `\@safe@activestrue`, babel.sty:3629-3683), and `preserve()` leaves active shorthands unexpanded until digestion.
+pub struct InertShorthands(ShorthandExpansion);
 impl InertShorthands {
   /// Until dropped, an expanding read gives a shorthand as its character if `inert`, and expands it if not.
-  pub fn begin(inert: bool) -> Self { InertShorthands(INERT_SHORTHANDS.replace(inert)) }
+  pub fn begin(inert: bool) -> Self {
+    let mode = if inert {
+      ShorthandExpansion::Inert
+    } else {
+      ShorthandExpansion::Expand
+    };
+    InertShorthands(INERT_SHORTHANDS.replace(mode))
+  }
+  /// Until dropped, an expanding read keeps active ASCII shorthands unexpanded so they run during digestion.
+  pub fn preserve() -> Self {
+    InertShorthands(INERT_SHORTHANDS.replace(ShorthandExpansion::Preserve))
+  }
 }
 impl Drop for InertShorthands {
   fn drop(&mut self) { INERT_SHORTHANDS.set(self.0); }
 }
-/// `token`'s character, where it is a shorthand in a key's expansion.
+/// Override for an active shorthand during an expanding read, if any.
 #[inline]
 fn shorthand_in_a_key(token: &Token) -> Option<Token> {
-  if INERT_SHORTHANDS.get() {
-    token.inert_shorthand()
-  } else {
-    None
+  match INERT_SHORTHANDS.get() {
+    ShorthandExpansion::Expand => None,
+    ShorthandExpansion::Inert => token.inert_shorthand(),
+    ShorthandExpansion::Preserve => token
+      .inert_shorthand()
+      .and_then(|_| (token.neutralize_specials(&[]) == *token).then_some(*token)),
   }
 }
 

@@ -1,0 +1,20 @@
+% mechanism: a top-level constructor `Semiverbatim:typeset` argument (`aastex` `\anchor`) digests babel-czech's
+%   `"` and `\splithyphens` `-` shorthands in order with 0 errors, while `\@@email` keeps `mailto:` addresses inert.
+% witness: synthetic (follow-up to #1571, KPE #1646)
+% oracle:  pdflatex (article+hyperref): 0 `!`, `a-b` under `\splithyphens`
+% engines: rust MAIN1651 0 errors; non-executing pre-expansion erred on `\@SF`/`\cs@token`
+% expect:  0 errors; clean `a-b` link text and uncorrupted `mailto:a-b@c.de`
+% status:  GREEN
+% requires: czech.ldf
+% row:     errors 0
+% row:     has `A“ a_b`
+% row:     has `<ref href="https://example.org">a-b</ref>`
+% row:     has `<ref href="mailto:a-b@c.de">a-b@c.de</ref>`
+% row:     lacks `"'`
+% row:     lacks `\hbox`
+\documentclass{aastex}
+\usepackage[czech]{babel}
+\begin{document}
+\anchor{https://example.org}{"`A"' a_b}
+{\splithyphens \anchor{https://example.org}{a-b} \makeatletter\@@email{a-b@c.de}\makeatother}
+\end{document}
