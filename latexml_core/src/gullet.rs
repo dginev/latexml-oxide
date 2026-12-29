@@ -567,7 +567,9 @@ fn shorthand_in_a_key(token: &Token) -> Option<Token> {
   match INERT_SHORTHANDS.get() {
     ShorthandExpansion::Expand => None,
     ShorthandExpansion::Inert => token.inert_shorthand(),
-    ShorthandExpansion::Preserve => token.inert_shorthand().map(|_| *token),
+    ShorthandExpansion::Preserve => token
+      .inert_shorthand()
+      .and_then(|_| (token.neutralize_specials(&[]) == *token).then_some(*token)),
   }
 }
 

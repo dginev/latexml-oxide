@@ -9,10 +9,13 @@
 % row:     errors 0
 % row:     has `«hola» a_b`
 % row:     has `«adios»`
+% row:     has `Fig. 1`
 % row:     lacks `&lt;&lt;`
+% row:     lacks `Fig.~1`
 \documentclass{JHEP}
 \usepackage[spanish]{babel}
 \begin{document}
 \newcommand{\msg}{<<adios>>}%
-\href{https://example.org}{<<hola>> a_b} \href{https://example.org}{\msg}
+\newcommand{\myref}{Fig.~1}%
+\href{https://example.org}{<<hola>> a_b} \href{https://example.org}{\msg} \href{https://example.org}{\myref}
 \end{document}
