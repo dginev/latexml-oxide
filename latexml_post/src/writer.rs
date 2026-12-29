@@ -328,11 +328,12 @@ pub fn same_bytes(a: &Path, b: &Path) -> bool {
 }
 
 /// Whether a bundled resource's embedded `bytes` must be written to `dest`:
-/// when `dest` is missing, a different length, or holds different bytes (so upgrades refresh
-/// bundled CSS/JS automatically; OD #1165). Identical bytes are skipped without touching mtime;
-/// a directory still goes to [`write_atomic`] and its error.
+/// when `dest` is missing, a symlink, a different length, or holds different bytes (so upgrades
+/// refresh bundled CSS/JS automatically without following symlinks; OD #1165, OD #1183).
+/// Identical regular files are skipped without touching mtime; directories go to [`write_atomic`].
 pub fn needs_write(dest: &Path, bytes: &[u8]) -> bool {
-  let same_len = fs::metadata(dest).is_ok_and(|m| m.is_file() && m.len() == bytes.len() as u64);
+  let same_len =
+    fs::symlink_metadata(dest).is_ok_and(|m| m.is_file() && m.len() == bytes.len() as u64);
   !(same_len && fs::read(dest).is_ok_and(|existing| existing == bytes))
 }
 
@@ -862,6 +863,20 @@ mod tests {
     let as_dir = dir.path().join("dir.css");
     fs::create_dir(&as_dir).unwrap();
     assert!(needs_write(&as_dir, bundled));
+
+    // A symlink is never followed/trusted as an owned regular file (OD #1183):
+    // even when pointing to identical bytes, needs_write returns true so write_atomic
+    // atomically replaces the link with a regular file without touching the target.
+    #[cfg(unix)]
+    {
+      let link_same = dir.path().join("link_same.css");
+      std::os::unix::fs::symlink(&dest, &link_same).unwrap();
+      assert!(needs_write(&link_same, bundled));
+
+      let link_dangling = dir.path().join("link_dangling.css");
+      std::os::unix::fs::symlink(dir.path().join("nonexistent.css"), &link_dangling).unwrap();
+      assert!(needs_write(&link_dangling, bundled));
+    }
   }
 
   #[test]

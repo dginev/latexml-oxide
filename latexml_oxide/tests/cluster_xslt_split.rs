@@ -1345,6 +1345,7 @@ mod split_css_links {
         dir.path().to_string_lossy().into_owned(),
       );
       let css: Vec<String> = css.into_iter().map(str::to_string).collect();
+      let copies = latexml_post::xslt::resource_copy_count();
       latexml_core::common::error::initialize_report();
       let out_log = latexml::post::run_post_processing_logged(xml, &latexml::post::PostOptions {
         destination: Some(&dest),
@@ -1355,8 +1356,18 @@ mod split_css_links {
         ..super::xslt_failure_is_fatal::post_options("LaTeXML-html5.xsl")
       });
       latexml_core::common::error::initialize_report();
+      let copied = latexml_post::xslt::resource_copy_count() - copies;
       if out_log.status_code != 0 || out_log.log.contains("Warning:") {
         failed.push(format!("{row}: {}", out_log.log));
+      }
+      if before == Some(after) {
+        if copied != 0 {
+          failed.push(format!(
+            "{row}: expected 0 writes for identical bytes, got {copied}"
+          ));
+        }
+      } else if copied == 0 {
+        failed.push(format!("{row}: expected bundled write, got 0"));
       }
       let got = std::fs::read_to_string(out.join(file)).unwrap();
       if got != after {

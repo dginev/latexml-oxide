@@ -308,7 +308,7 @@ latexml_post/src/sqlite_store.rs:1:match std::fs::symlink_metadata(file).map(|me
 latexml_post/src/sqlite_store.rs:2:if !Path::new(&wal).exists() {  # own behalf: the render database in the destination
 latexml_post/src/stream_split.rs:1:let content = std::fs::read_to_string(file).map_err(|e| {  # own behalf: the split pages it spilled
 latexml_post/src/stream_split.rs:1:let reader = TextReader::from_file(source_path, OPTIONS)  # own behalf: the core XML the engine wrote, split as it streams
-latexml_post/src/writer.rs:1:let same_len = fs::metadata(dest).is_ok_and(|m| m.is_file() && m.len() == bytes.len() as u64);  # own behalf: the outputs it writes into the destination
+latexml_post/src/writer.rs:1:fs::symlink_metadata(dest).is_ok_and(|m| m.is_file() && m.len() == bytes.len() as u64);  # own behalf: the outputs it writes into the destination
 latexml_post/src/writer.rs:1:!(same_len && fs::read(dest).is_ok_and(|existing| existing == bytes))  # own behalf: the outputs it writes into the destination
 latexml_post/src/writer.rs:1:(Ok(ma), Ok(mb)) if ma.is_file() && mb.is_file() && ma.len() == mb.len() => {  # own behalf: the outputs it writes into the destination
 latexml_post/src/writer.rs:1:fs::copy(src, alias.path())?;  # own behalf: the outputs it writes into the destination

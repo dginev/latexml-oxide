@@ -342,12 +342,12 @@ fn an_empty_file_of_a_bundled_name_is_passed_over() {
       "LaTeXML-maybeMathjax.js",
       MATHJAX,
     ),
-    // (the destination's own sheet is kept)
+    // (a stale sheet in a separate destination is refreshed from the bundled copy, OD #1165)
     (
-      &[("src/LaTeXML.css", ""), ("out/LaTeXML.css", "/* own */")],
+      &[("src/LaTeXML.css", ""), ("out/LaTeXML.css", "/* stale */")],
       &[],
       "LaTeXML.css",
-      "/* own */",
+      LATEXML_CSS,
     ),
     (
       &[("src/LaTeXML.css", ""), ("path/LaTeXML.css", "/* path */")],
@@ -366,11 +366,11 @@ fn an_empty_file_of_a_bundled_name_is_passed_over() {
       &[
         ("src/my.css", IMPORT),
         ("src/LaTeXML.css", ""),
-        ("out/LaTeXML.css", "/* own */"),
+        ("out/LaTeXML.css", "/* stale */"),
       ],
       my_css,
       "LaTeXML.css",
-      "/* own */",
+      LATEXML_CSS,
     ),
     (
       &[("src/my.css", IMPORT)],

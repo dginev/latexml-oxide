@@ -24831,7 +24831,8 @@ installed source newer and refreshes `LaTeXML.css` in an existing output folder.
 different bytes, and skipped without touching mtime when `dest` already holds identical bytes — in every layout
 (`--dest`, `--split`, a `--sitedirectory` root) and for every bundled name (16 CSS, 2 JS, and release-only
 `ar5iv.css`). A user's file found on the search path (next to the `.tex`, in `.`, or on `--path`, including
-`dest == source`) still takes precedence via `find_resource_file` and is kept/copied unless empty (#1583).
+`dest == source` or `dest == .`) still takes precedence via `find_resource_file` and is kept/copied unless empty
+(#1583). Using `symlink_metadata` ensures symlinks at `dest` are never followed (OD #1183) and are atomically replaced.
 **Why**: DG 2026-12-29 (revised from 2026-11-25's never-overwrite rule after issue 1209 showed reused output folders
 silently keeping an older release's `LaTeXML.css` on upgrade). Byte comparison is asset-agnostic (works identically
 for CSS, JS, and future themes without mutating bytes), refreshes cleanly on upgrade like Perl, avoids mtime churn on
