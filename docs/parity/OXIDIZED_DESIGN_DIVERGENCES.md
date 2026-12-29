@@ -24821,24 +24821,24 @@ boundary table), `split_nav_relations::split_label_names_follow_perls_relative_s
 split_label_leaves_the_destination, split_label_names_collide_in_document_order,
 split_labelrelative_page_climbs_out_of_its_folder}`, `epub/split_label_collides_with_root`.
 
-### 1165. A bundled stylesheet or script already in the destination is kept if non-empty; no date comparison (AR5IVCSS, DG 2026-11-25)
+### 1165. Bundled stylesheets and scripts in a separate destination refresh by byte comparison; no date comparison (AR5IVCSS, updated 2026-12-29)
 
 **Perl behavior**: `copyResource` (XSLT.pm L117-118) copies a resource found on its search path with `pathname_copy`
-(Pathname.pm L266), which writes only when the destination is missing or OLDER than the source: a user's edited
-`LaTeXML.css` in the output folder survives until the next LaTeXML install makes the source newer, then is replaced.
-**Rust behavior**: the bundled resources are embedded, so they have no file date. `writer::needs_write`
-(`xslt.rs` `place_bundled`): the embedded bytes are written only where the destination is missing or an
-empty regular file (issue 312's truncated leftover); a non-empty file there — the user's own, an edited copy, or an
-older version's — is used as-is, in every layout (`--dest`, `--split`, a `--sitedirectory` root) and for every bundled
-name (16 CSS, 2 JS, and the release-only `ar5iv.css`). A user's file found on the search path (next to the `.tex`, on
-`--path`) is still copied over the destination's, unchanged from Perl except that the date is not compared and an empty
-file of a bundled name is passed over (#1583).
-**Why**: DG 2026-11-25. Comparing against the executable's date would replace a user's edit at the first run after an
-upgrade, and a zip unpacked west of UTC can date the binary hours ahead; keeping the file never loses a user's work.
-The cost: a reused output folder keeps an older version's `LaTeXML.css` until the user deletes it (USAGE, CHANGELOG
-"Upgrading from 0.7.6"). **Guards** `split_css_links::{css_already_in_place_is_used_as_is,
-css_in_a_separate_destination_is_used_as_is}`, `stale_css_overwrite::empty_css_in_dest_is_overwritten_with_bundled`,
-`tools/release_smoke.sh`.
+(Pathname.pm L266), which writes when the destination is missing or OLDER than the source: upgrading LaTeXML makes the
+installed source newer and refreshes `LaTeXML.css` in an existing output folder.
+**Rust behavior**: the bundled resources are embedded, so they have no file date. `writer::needs_write(dest, bytes)`
+(`xslt.rs` `place_bundled`): the embedded bytes are written whenever `dest` is missing, empty (#312), or holds
+different bytes, and skipped without touching mtime when `dest` already holds identical bytes — in every layout
+(`--dest`, `--split`, a `--sitedirectory` root) and for every bundled name (16 CSS, 2 JS, and release-only
+`ar5iv.css`). A user's file found on the search path (next to the `.tex`, in `.`, or on `--path`, including
+`dest == source`) still takes precedence via `find_resource_file` and is kept/copied unless empty (#1583).
+**Why**: DG 2026-12-29 (revised from 2026-11-25's never-overwrite rule after issue 1209 showed reused output folders
+silently keeping an older release's `LaTeXML.css` on upgrade). Byte comparison is asset-agnostic (works identically
+for CSS, JS, and future themes without mutating bytes), refreshes cleanly on upgrade like Perl, avoids mtime churn on
+repeat runs, and leaves `--path`, source-dir files, `--css`, and `--nodefaultresources` as the customization paths.
+**Guards** `writer::tests::needs_write_refreshes_stale_and_skips_identical`,
+`split_css_links::{css_already_in_place_is_used_as_is, css_in_a_separate_destination_is_refreshed_from_bundled}`,
+`stale_css_overwrite::empty_css_in_dest_is_overwritten_with_bundled`, `tools/release_smoke.sh`.
 
 ### 1166. A path a source names stays in its directory: a `00README` main file, a stylesheet and its `@import` copies (ARCHFIX)
 

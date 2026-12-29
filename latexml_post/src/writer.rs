@@ -327,11 +327,13 @@ pub fn same_bytes(a: &Path, b: &Path) -> bool {
   }
 }
 
-/// Whether a bundled resource's embedded bytes are written to `dest`: only where it is missing or an empty regular file
-/// (#312's truncated leftover). A non-empty file in place is used as-is, a user's or an older release's; a directory
-/// still goes to the write and its error.
-pub fn needs_write(dest: &Path) -> bool {
-  !fs::metadata(dest).is_ok_and(|m| m.is_file() && m.len() > 0)
+/// Whether a bundled resource's embedded `bytes` must be written to `dest`:
+/// when `dest` is missing, a different length, or holds different bytes (so upgrades refresh
+/// bundled CSS/JS automatically; OD #1165). Identical bytes are skipped without touching mtime;
+/// a directory still goes to [`write_atomic`] and its error.
+pub fn needs_write(dest: &Path, bytes: &[u8]) -> bool {
+  let same_len = fs::metadata(dest).is_ok_and(|m| m.is_file() && m.len() == bytes.len() as u64);
+  !(same_len && fs::read(dest).is_ok_and(|existing| existing == bytes))
 }
 
 /// Whether `a` and `b` name the same existing file (by canonical path). A copy onto itself
@@ -828,6 +830,38 @@ mod tests {
         dest.display()
       );
     }
+  }
+
+  #[test]
+  fn needs_write_refreshes_stale_and_skips_identical() {
+    let dir = tempfile::tempdir().expect("tempdir");
+    let dest = dir.path().join("LaTeXML.css");
+    let bundled = b"/* bundled v2 */ .ltx_p { margin: 0; }\n";
+
+    // Missing destination needs write.
+    assert!(needs_write(&dest, bundled));
+
+    // Empty leftover (#312) needs write.
+    fs::write(&dest, b"").unwrap();
+    assert!(needs_write(&dest, bundled));
+
+    // Stale content of a different length needs write.
+    fs::write(&dest, b"/* stale v1 */").unwrap();
+    assert!(needs_write(&dest, bundled));
+
+    // Stale content of the exact same length needs write.
+    let same_len_other = vec![b'x'; bundled.len()];
+    fs::write(&dest, &same_len_other).unwrap();
+    assert!(needs_write(&dest, bundled));
+
+    // Identical bytes skip write (no mtime churn on repeat runs).
+    fs::write(&dest, bundled).unwrap();
+    assert!(!needs_write(&dest, bundled));
+
+    // A directory still routes to write_atomic and its error.
+    let as_dir = dir.path().join("dir.css");
+    fs::create_dir(&as_dir).unwrap();
+    assert!(needs_write(&as_dir, bundled));
   }
 
   #[test]

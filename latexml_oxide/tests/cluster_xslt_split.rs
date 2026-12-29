@@ -1285,32 +1285,34 @@ mod split_css_links {
     }
   }
 
-  /// A stylesheet in a destination that is not the source directory (also a `--sitedirectory` root) is used as-is when
-  /// non-empty; only a missing or empty one (#312) is written from the embedded bytes. A user's file next to the source
-  /// is copied with its `@import`s. The bundled `ar5iv.css` rows run in release builds only.
+  /// A bundled stylesheet in a destination apart from the source directory (including a `--sitedirectory` root) is
+  /// refreshed from the embedded bytes whenever it is missing, empty (#312), or holds stale bytes (OD #1165), while an
+  /// identical copy is left untouched without rewriting. A user's file next to the source is still copied with its
+  /// `@import`s. The bundled `ar5iv.css` rows run in release builds only.
   #[test]
-  fn css_in_a_separate_destination_is_used_as_is() {
+  fn css_in_a_separate_destination_is_refreshed_from_bundled() {
     let _ = latexml_core::util::logger::init(log::LevelFilter::Warn);
     let xml = "<?xml version=\"1.0\"?><document xmlns=\"http://dlmf.nist.gov/LaTeXML\">\
                <resource src=\"LaTeXML.css\" type=\"text/css\"/><title>T</title><para><p>x</p></para></document>";
     let latexml_css = include_str!("../../latexml_post/resources/CSS/LaTeXML.css");
     let bundled = latexml_post::xslt::ar5iv_css_bundled().unwrap_or("");
-    let own = "/* my own */ body{color:red}\n";
+    let stale = "/* older release */ body{color:red}\n";
     let glowup = "@import url(\"./ar5iv/part.css\");\nbody{color:red}\n";
     let part = "p{margin:0}\n";
     // (layout, --css, the file, its bytes beforehand (None: absent), its bytes afterwards). Layouts: "dest"
     // `out/main.html` beside an empty source directory; "site" `site/p1/main.html` under `--sitedirectory=site`, so the
     // file is the site root's; "copy" `out/main.html` from `doc/`, which holds `ar5iv.css` (`glowup`).
     let rows = [
-      ("dest", None, "LaTeXML.css", Some(own), own),
+      ("dest", None, "LaTeXML.css", Some(stale), latexml_css),
+      ("dest", None, "LaTeXML.css", Some(latexml_css), latexml_css),
       ("dest", None, "LaTeXML.css", Some(""), latexml_css),
       ("dest", None, "LaTeXML.css", None, latexml_css),
-      ("site", None, "LaTeXML.css", Some(own), own),
+      ("site", None, "LaTeXML.css", Some(stale), latexml_css),
       ("copy", Some("ar5iv.css"), "ar5iv.css", None, glowup),
-      ("dest", Some("ar5iv.css"), "ar5iv.css", Some(own), own),
+      ("dest", Some("ar5iv.css"), "ar5iv.css", Some(stale), bundled),
       ("dest", Some("ar5iv.css"), "ar5iv.css", Some(""), bundled),
       ("dest", Some("ar5iv.css"), "ar5iv.css", None, bundled),
-      ("site", Some("ar5iv.css"), "ar5iv.css", Some(own), own),
+      ("site", Some("ar5iv.css"), "ar5iv.css", Some(stale), bundled),
     ];
     let mut failed = Vec::new();
     for (layout, css, file, before, after) in rows {

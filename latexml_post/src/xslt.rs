@@ -612,10 +612,10 @@ fn relative_to_destination(doc: &PostDocument, dest: String) -> String {
   }
 }
 
-/// Write the bundled `name` to `dest`, unless a non-empty file is already there (a user's own, or an older release's, is
-/// kept; OD #1165). False when the write failed (warned).
+/// Write the bundled `name` to `dest` unless `dest` already holds identical bytes (refreshes stale
+/// copies on upgrade without touching mtime on repeat runs; OD #1165). False when the write failed.
 fn place_bundled(name: &str, bytes: &[u8], dest: &Path) -> bool {
-  if !crate::writer::needs_write(dest) {
+  if !crate::writer::needs_write(dest, bytes) {
     return true;
   }
   if let Some(parent) = dest.parent() {

@@ -36,12 +36,13 @@ prebuilt release binaries and the CLI container image bundle `ar5iv.css`: `--css
 writes it beside the page in place of `LaTeXML.css` (most of its rules are layered, so `LaTeXML.css`, if kept,
 overrides them). A build from source and the cortex-worker image lack it; pass the path to a local copy instead.
 
-A stylesheet or script already in the destination is used as-is; only a missing or empty one is written from the
-bundled copy. A file of that name next to the `.tex`, else in the working directory, else on `--path`, is used instead of
-the bundled one and copied over the destination's, unless it is empty. So a reused output folder keeps the
-`LaTeXML.css`/`ar5iv.css` an older version wrote: delete the file to get the new one. With an archive as input or
-`--paranoid-input`, a name that leads out of the source's folder (`--css=../x.css`) is looked for from the working
-directory and `--path` only.
+A file of a bundled stylesheet or script name next to the `.tex`, else in the working directory, else on `--path`, is
+used instead of the bundled one and copied over the destination's, unless it is empty (and kept as-is when the
+destination is the same folder). Otherwise, in a separate destination directory, the bundled copy is written whenever
+the destination file is missing or its bytes differ from the binary's copy, so upgrading `latexml_oxide` refreshes
+`LaTeXML.css`/`ar5iv.css` automatically while identical copies are left untouched; customize via `--css`, `--path`, a
+file next to the `.tex`, or `--nodefaultresources`. With an archive as input or `--paranoid-input`, a name that leads
+out of the source's folder (`--css=../x.css`) is looked for from the working directory and `--path` only.
 
 ## Packages, classes and limits
 
