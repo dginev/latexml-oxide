@@ -502,9 +502,15 @@ pub(crate) fn load() -> Result<()> {
   DefPrimitive!("\\lx@column@turned", { note_twocolumn_grid(); });
   DefPrimitive!("\\lx@column@untracked", { note_column_untracked(); });
   // A binding's page is not TeX's from here on (`declare_page_unknown`: savetrees' tight margins); acmart's two-column
-  // page is from `\maketitle` on (`declare_page_before_title`).
+  // page is from `\maketitle` on (`declare_page_before_title`, `declare_twocolumn_at_maketitle`).
   DefPrimitive!("\\lx@page@unknown", { declare_page_unknown(); });
-  DefPrimitive!("\\lx@page@known", { declare_page_before_title(false); });
+  DefPrimitive!("\\lx@page@known", {
+    if lookup_bool(TWOCOLUMN_AT_MAKETITLE) {
+      assign_value(TWOCOLUMN_AT_MAKETITLE, false, Some(Scope::Global));
+      set_panel_page_twocolumn(true)?;
+    }
+    declare_page_before_title(false);
+  });
   // The line registers the page gives (`set_column_registers`), locally: what changepage's `\ch@ngetext` sets after
   // a changed `\textwidth` (changepage.sty:80-88), the column halved in two (OXIDIZED_DESIGN_DIVERGENCES #1329).
   DefPrimitive!("\\lx@column@registers", { set_column_registers(None)?; });

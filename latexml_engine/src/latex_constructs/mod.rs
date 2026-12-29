@@ -6249,10 +6249,12 @@ pub fn declare_margin_float() { assign_value(PANEL_MARGIN, true, Some(Scope::Loc
 
 /// A float its class sets across the page's columns, at the text width, though its rows are set at the column
 /// (acmart's `{teaserfigure}`: `\maketitle`'s `\hsize=\textwidth`, acmart.cls:2238): no relative chain where the text is
-/// wider than the column, so it states no line there and is counted (2309.09944's sigconf teaser).
+/// wider than the column (including two-column formats that switch at `\maketitle`), so it states no line there and is
+/// counted (2309.09944's sigconf teaser).
 pub fn declare_float_across_columns() {
   let text = panel_page(lookup_dimension("\\textwidth").map_or(0, |d| d.value_of())).0;
-  if !matches!(lookup_value(PANEL_COLUMN), Some(Stored::Dimension(column)) if column.value_of() == text)
+  if lookup_bool(PANEL_PAGE_TWOCOLUMN_CLASS)
+    || !matches!(lookup_value(PANEL_COLUMN), Some(Stored::Dimension(column)) if column.value_of() == text)
   {
     assign_value(PANEL_LINE_RELATIVE, false, Some(Scope::Local));
   }
@@ -6875,10 +6877,30 @@ pub fn declare_abstract_across_page() {
   assign_value(ABSTRACT_ACROSS_PAGE, true, Some(Scope::Global));
 }
 
-/// The abstract's registers in its group where its class sets it across the page (`declare_abstract_across_page`).
+/// The state value of a class whose two-column format stays one-column until `\maketitle` (`acmart.cls:2464-2486`
+/// `\twocolumn[\box\mktitle@bx]`), while its collected `{abstract}` prints in the column (`:2331` `\@mkabstract`).
+const TWOCOLUMN_AT_MAKETITLE: &str = "lx@twocolumn@at@maketitle";
+
+/// A class whose two-column format stays one-column until `\maketitle` (`acmart.cls:2464-2486`): keeps the class's
+/// two-column identity (`PANEL_PAGE_TWOCOLUMN_CLASS`, for `{teaserfigure}` and grid restore), sets `{abstract}` at
+/// the column width while still before `\maketitle`, and turns two-column in `\lx@page@known` at `\maketitle`.
+pub fn declare_twocolumn_at_maketitle() {
+  assign_value(PANEL_PAGE_TWOCOLUMN_CLASS, true, Some(Scope::Global));
+  assign_value(TWOCOLUMN_AT_MAKETITLE, true, Some(Scope::Global));
+}
+
+/// The abstract's registers in its group where its class sets it across the page (`declare_abstract_across_page`) or
+/// prints it in the column after `\maketitle` turns the page two-column (`declare_twocolumn_at_maketitle`).
 pub fn set_abstract_width() -> Result<()> {
   if lookup_bool(ABSTRACT_ACROSS_PAGE) {
     set_one_column_block_width()?;
+  } else if lookup_bool(TWOCOLUMN_AT_MAKETITLE) && !page_is_twocolumn() {
+    let text = lookup_dimension("\\textwidth").map_or(0, |d| d.value_of());
+    let sep = lookup_dimension("\\columnsep").map_or(0, |d| d.value_of());
+    let column: RegisterValue = Dimension::new((text - sep) / 2).into();
+    assign_register("\\columnwidth", column.clone(), None, Vec::new())?;
+    assign_register("\\hsize", column.clone(), None, Vec::new())?;
+    assign_register("\\linewidth", column, None, Vec::new())?;
   }
   Ok(())
 }
