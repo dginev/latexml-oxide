@@ -114,7 +114,10 @@ rect =
 element rect { rect_attributes, rect_model }
 
 ## Attributes for \elementref{rect}.
-rect_attributes = Common.attributes, Picture.attributes
+# `part` added by latexml-oxide (OXIDIZED_DESIGN #1595, SCHEMA_EXTENSIONS S18): `\oval` emits `part='#3'` and
+# `SVG::convertRect` reads it, but Perl's schema omitted the attribute so partial ovals rendered full.
+rect_attributes = Common.attributes, Picture.attributes,
+  attribute part { text }?
 
 ## Content model for \elementref{rect}.
 rect_model = empty

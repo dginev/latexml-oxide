@@ -252,10 +252,17 @@ positioning and other properties.</a:documentation>
       <ref name="rect_model"/>
     </element>
   </define>
+  <!--
+    `part` added by latexml-oxide (OXIDIZED_DESIGN #1595, SCHEMA_EXTENSIONS S18): `\oval` emits `part='#3'` and
+    `SVG::convertRect` reads it, but Perl's schema omitted the attribute so partial ovals rendered full.
+  -->
   <define name="rect_attributes">
     <a:documentation>Attributes for \elementref{rect}.</a:documentation>
     <ref name="Common.attributes"/>
     <ref name="Picture.attributes"/>
+    <optional>
+      <attribute name="part"/>
+    </optional>
   </define>
   <define name="rect_model">
     <a:documentation>Content model for \elementref{rect}.</a:documentation>

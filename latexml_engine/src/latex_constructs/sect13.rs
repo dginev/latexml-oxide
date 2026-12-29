@@ -709,9 +709,11 @@ pub(crate) fn load() -> Result<()> {
   );
 
   // \oval[radius](width,height)[part] — Perl: DefConstructor('\oval [Float] Pair []', …)
+  // `part` is kept on `ltx:rect` (SCHEMA_EXTENSIONS S18, OXIDIZED_DESIGN #1595, KNOWN_PERL_ERRORS #1703) so
+  // `latexml_post::svg` renders partial ovals (`[t]`, `[b]`, `[l]`, `[r]`, `[tl]`, …) as `<svg:path>`.
   DefConstructor!("\\oval [DefaultUnits] Pair []",
     "<ltx:rect x='#ox' y='#oy' width='#owidth' height='#oheight' rx='#radius'\
-      stroke='#color' fill='none' part='#3' stroke-width='#thick'/>",
+      stroke='#color' fill='none' ?#3(part='#3') stroke-width='#thick'/>",
     sizer => "#3",
     properties => sub[args] {
       let unit = unitlength_pt()?;

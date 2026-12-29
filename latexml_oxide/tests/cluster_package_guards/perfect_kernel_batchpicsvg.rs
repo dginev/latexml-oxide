@@ -5,7 +5,7 @@
 //! the `\put` point, bottom at its depth below); a `\vbox` of paragraphs wraps at its recorded `\hsize`, one holding
 //! an `\hbox` stays unbroken. Each guard converts its repro under `tools/perfect_kernel/repros/graphics-post/`
 //! (pdflatex: 0 errors) and asserts the picture's whole `svg`.
-use latexml::util::test::assert_element;
+use latexml::util::test::{assert_element, xml_elements};
 
 use super::{
   perfect_kernel_batch46::{convert_html_with, error_count, warning_count},
@@ -52,8 +52,8 @@ fn picture_is_drawn_in_one_basis() {
       r##"<text fill="black" id="p1.pic1.1" style="--ltx-fill-color:black;""##,
       r##" transform="scale(1.041667,-1.041667)" x="0" y="0">A</text></g>"##,
       r##"<g transform="translate(27.67,27.67)">"##,
-      r##"<rect fill="none" height="13.84" rx="6.92" stroke="#000000" stroke-width="0.4""##,
-      r##" style="--ltx-stroke-color:#000000;" width="27.67" x="-13.84" y="-6.92"></rect></g>"##,
+      r##"<path d="M -13.84 0 A 6.92 6.92 0 0 0 -6.92 6.92 L 6.91 6.92 A 6.92 6.92 0 0 0 13.83 0" fill="none" stroke="#000000" stroke-width="0.4""##,
+      r##" style="--ltx-stroke-color:#000000;"></path></g>"##,
       r##"<g transform="translate(207.56,27.67)">"##,
       r##"<circle cx="0" cy="0" fill="none" r="6.92" stroke="#000000" stroke-width="0.4""##,
       r##" style="--ltx-stroke-color:#000000;"></circle></g></g></svg>"##,
@@ -266,4 +266,64 @@ fn picture_vbox_holding_an_hbox_stays_unbroken() {
       r##"</span></span></foreignObject></g></g></g></svg>"##,
     ),
   );
+}
+
+/// Partial `\oval(w,h)[part]` keeps `part` on `ltx:rect` (SCHEMA_EXTENSIONS S18, OXIDIZED_DESIGN #1595) and renders as
+/// `<svg:path>` with Y-up outward arcs (KNOWN_PERL_ERRORS #1703), while full ovals (`\oval(w,h)` and `\oval(w,h)[]`)
+/// stay `<svg:rect>` and conflicting `[tb]` draws nothing. Row OVALPART.
+#[test]
+fn oval_partial_arcs_render_as_paths() {
+  let (stderr, html) = html_of(repro!("oval_partial_arcs.tex"));
+  clean(&stderr);
+  let svgs = xml_elements(&html, "svg", &[]);
+  assert_eq!(svgs.len(), 1, "expected 1 svg element: {html}");
+  let doc = roxmltree::Document::parse(&svgs[0]).expect("valid SVG XML");
+  let paths: Vec<(String, bool)> = doc
+    .descendants()
+    .filter(|n| n.has_tag_name("path"))
+    .map(|n| {
+      let has_rect_geom = ["x", "y", "width", "height", "rx", "ry", "part"]
+        .iter()
+        .any(|attr| n.has_attribute(*attr));
+      (
+        n.attribute("d").unwrap_or_default().to_string(),
+        has_rect_geom,
+      )
+    })
+    .collect();
+  assert!(
+    paths.iter().all(|(_, geom)| !geom),
+    "svg:path must not carry rect geometry or part attributes: {paths:?}"
+  );
+  let ds: Vec<&str> = paths.iter().map(|(d, _)| d.as_str()).collect();
+  assert_eq!(
+    ds,
+    [
+      // [t], [b], [l], [r] on (40,20): x∈[-27.67,27.68], y∈[-13.84,13.83], r=13.835
+      "M -27.67 0 A 13.84 13.84 0 0 0 -13.84 13.83 L 13.84 13.83 A 13.84 13.84 0 0 0 27.68 0",
+      "M 27.68 0 A 13.84 13.84 0 0 0 13.84 -13.84 L -13.84 -13.84 A 13.84 13.84 0 0 0 -27.67 0",
+      "M 0 -13.84 L -13.84 -13.84 A 13.84 13.84 0 0 0 -27.67 0 A 13.84 13.84 0 0 0 -13.84 13.83 L 0 13.83",
+      "M 0 13.83 L 13.84 13.83 A 13.84 13.84 0 0 0 27.68 0 A 13.84 13.84 0 0 0 13.84 -13.84 L 0 -13.84",
+      // [tl], [lt], [tr], [br], [bl] on (40,20)
+      "M -27.67 0 A 13.84 13.84 0 0 0 -13.84 13.83 L 0 13.83",
+      "M -27.67 0 A 13.84 13.84 0 0 0 -13.84 13.83 L 0 13.83",
+      "M 0 13.83 L 13.84 13.83 A 13.84 13.84 0 0 0 27.68 0",
+      "M 27.68 0 A 13.84 13.84 0 0 0 13.84 -13.84 L 0 -13.84",
+      "M 0 -13.84 L -13.84 -13.84 A 13.84 13.84 0 0 0 -27.67 0",
+      // tall (20,40)[t]
+      "M -13.84 0 L -13.84 13.84 A 13.84 13.84 0 0 0 0 27.68 A 13.84 13.84 0 0 0 13.83 13.84 L 13.83 0",
+      // circular (20,20)[t]
+      "M -13.84 0 A 13.84 13.84 0 0 0 0 13.83 A 13.84 13.84 0 0 0 13.83 0",
+      // explicit small radius [3](40,20)[t]: r=4.15
+      "M -27.67 0 L -27.67 9.68 A 4.15 4.15 0 0 0 -23.52 13.83 L 23.53 13.83 A 4.15 4.15 0 0 0 27.68 9.68 L 27.68 0",
+    ],
+    "{html}"
+  );
+  // Full ovals `(40,20)` and `(40,20)[]` stay `<svg:rect>` without `part`; `[tb]` emits neither rect nor path.
+  let rects: Vec<_> = doc
+    .descendants()
+    .filter(|n| n.has_tag_name("rect"))
+    .collect();
+  assert_eq!(rects.len(), 2, "expected 2 full oval rects: {html}");
+  assert!(rects.iter().all(|r| !r.has_attribute("part")), "{html}");
 }

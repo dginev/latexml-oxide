@@ -12,14 +12,14 @@ sets. The compiled model is what the document builder consults (`latexml_core/sr
 OD entry changes the schema. Every change widens the schema: nothing is removed, and no element is added. A change
 edits all three forms, `.rnc` → `.rng` → `LaTeXML.model` (`tools/compileschema.sh`).
 
-**Counts.** There are 17 differences:
+**Counts.** There are 18 differences:
 
 | Kind | Count | Rows |
 |---|---|---|
 | Permissive nesting | 8 | S1–S6, S14, S17 |
 | Changed model (a parent reference replaced by a wider one) | 1 | S7 |
 | New attribute: an existing attribute group on more elements | 5 | S8, S9, S13, S15, S16 |
-| New attribute: a new attribute name | 3 groups, 7 names | S10–S12 |
+| New attribute: a new attribute name | 4 groups, 8 names | S10–S12, S18 |
 | New element | 0 | — |
 
 ## The differences
@@ -43,6 +43,7 @@ edits all three forms, `.rnc` → `.rng` → `LaTeXML.model` (`tools/compilesche
 | S15 | `listingline_attributes` (`LaTeXML-block.rnc:188`) | `Common.attributes, Labelled.attributes` | `+ Backgroundable.attributes` (adds `backgroundcolor`, `framed`, `framecolor`) | existing group, one more element | no OD entry; the binding catalog's lstlinebgrd.sty row | lstlinebgrd's `linebackgroundcolor` (`listings_sty/colours.rs`), on each coloured line | Every element that sets a row or a block of text can have a background. |
 | S16 | `anchor_attributes`, `anchor_model` (`LaTeXML-inline.rnc`) | `Common.attributes, ID.attributes`; `Inline.model` | `Labelled.attributes` (adds `labels`, `inlist`); a leading `tags?` | existing group, one more element | OD #1591 | the label of an author's `\refstepcounter` that numbers no element (`document/step_anchor.rs`) | Every element a `\label` can name carries `Labelled.attributes` and `tags`. |
 | S17 | `figure_model`, `table_model`, `float_model` (`LaTeXML-para.rnc`) | as S2 | `+ anchor` | nesting | OD #1591 | as S16, and a bare `\hypertarget`, between the panels of a float | A float admits `anchor` directly: a destination takes no room, where a paragraph of its own is a panel. |
+| S18 | `rect_attributes` (`LaTeXML-picture.rnc:119`) | `Common.attributes, Picture.attributes` | `+ attribute part { text }?` | new attribute | OD #1595 | `\oval(w,h)[part]` (`sect13.rs:714`, matching Perl `latex_constructs.pool.ltxml:5018`) | Upstream oversight: Perl's `\oval` constructor already emits `part='#3'` and `SVG.pm:285` already reads `part`, but `LaTeXML-picture.rnc` omitted it so both engines stripped `part` and drew full ovals. |
 
 ## The new attributes
 
