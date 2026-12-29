@@ -98,3 +98,15 @@ pub(super) fn cited_title() -> Tokens {
     _ => Tokens::default(),
   }
 }
+
+#[cfg(test)]
+mod tests {
+  use super::*;
+
+  #[test]
+  fn reset_conversion_caches_clears_block_run() {
+    note_block_run(&[], None);
+    reset_conversion_caches();
+    assert!(take_block_run().is_none());
+  }
+}
