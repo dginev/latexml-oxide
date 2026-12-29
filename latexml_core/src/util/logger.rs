@@ -134,6 +134,9 @@ pub fn reset_log_mirror() {
     return;
   }
   let guard = LOG_MIRROR.read().unwrap_or_else(PoisonError::into_inner);
+  if !LOG_MIRROR_ON.load(Ordering::Acquire) {
+    return;
+  }
   if let Some(file) = guard.as_deref() {
     truncate_file(file);
     LOG_MIRROR_BYTES.store(0, Ordering::Release);
@@ -147,6 +150,9 @@ fn mirror_log_text(text: &str) {
     return;
   }
   let guard = LOG_MIRROR.read().unwrap_or_else(PoisonError::into_inner);
+  if !LOG_MIRROR_ON.load(Ordering::Acquire) {
+    return;
+  }
   let Some(file) = guard.as_deref() else {
     return;
   };
@@ -168,19 +174,50 @@ fn mirror_log_text(text: &str) {
   }
 }
 
-/// Append `args` directly to the active log mirror without allocating or blocking on a contested
-/// lock (stack-formatted up to 1 KiB). Opens a fresh line if the mirror's last write left it
-/// mid-line, so a trailing `Fatal:` always lands at column 0. Intended for watchdog pre-exit
-/// hooks, allocation-failure hooks, and interrupt handlers.
+/// Seal the active log mirror and append `args` directly to it without allocating or hanging on
+/// a contested lock (stack-formatted up to 1 KiB). Waits briefly for any in-flight mirror write
+/// to finish before emitting `args`, and blocks later writes or resets so a terminal
+/// `Fatal:`/`Status:conversion:3` stays the final lines of the file.
 pub fn write_log_mirror_unlocked(args: std::fmt::Arguments) {
-  if !LOG_MIRROR_ON.load(Ordering::Acquire) {
+  if !LOG_MIRROR_ON.swap(false, Ordering::AcqRel) {
     return;
   }
-  let Ok(guard) = LOG_MIRROR.try_read() else {
-    return;
-  };
-  let Some(file) = guard.as_deref() else {
-    return;
+  let mut write_guard = None;
+  for attempt in 0..50 {
+    match LOG_MIRROR.try_write() {
+      Ok(guard) => {
+        write_guard = Some(guard);
+        break;
+      },
+      Err(std::sync::TryLockError::Poisoned(err)) => {
+        write_guard = Some(err.into_inner());
+        break;
+      },
+      Err(std::sync::TryLockError::WouldBlock) => {
+        if attempt < 4 {
+          std::hint::spin_loop();
+        } else if attempt < 49 {
+          std::thread::sleep(std::time::Duration::from_millis(1));
+        }
+      },
+    }
+  }
+  let read_guard;
+  let file = if let Some(ref guard) = write_guard {
+    let Some(file) = guard.as_deref() else {
+      return;
+    };
+    file
+  } else {
+    read_guard = match LOG_MIRROR.try_read() {
+      Ok(guard) => guard,
+      Err(std::sync::TryLockError::Poisoned(err)) => err.into_inner(),
+      Err(std::sync::TryLockError::WouldBlock) => return,
+    };
+    let Some(file) = read_guard.as_deref() else {
+      return;
+    };
+    file
   };
   struct StackLine {
     bytes: [u8; 1024],
@@ -1408,6 +1445,82 @@ mod tests {
     assert!(
       after.is_empty(),
       "empty buffer is still empty after bind/flush with no log traffic"
+    );
+  }
+
+  /// A terminal `write_log_mirror_unlocked` call (signal/watchdog/OOM) must seal the mirror
+  /// against subsequent writes or resets and wait for any in-flight `mirror_log_text` read guard
+  /// to finish first, so `Status:conversion:3` stays the final line of the log file.
+  #[test]
+  fn write_log_mirror_unlocked_seals_mirror_against_concurrent_writes() {
+    use std::fs::OpenOptions;
+    let dir = std::env::temp_dir().join(format!("lx-log-mirror-seal-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    std::fs::create_dir_all(&dir).expect("create temp dir");
+    struct CleanDir(std::path::PathBuf);
+    impl Drop for CleanDir {
+      fn drop(&mut self) {
+        set_log_mirror(None, 0);
+        let _ = std::fs::remove_dir_all(&self.0);
+      }
+    }
+    let _clean = CleanDir(dir.clone());
+
+    // 1. Post-seal writes, resets, and duplicate terminal writes must not append past Status:conversion:3.
+    let path1 = dir.join("seal1.log");
+    let file1 = Arc::new(
+      OpenOptions::new()
+        .create(true)
+        .append(true)
+        .open(&path1)
+        .expect("open seal1.log"),
+    );
+    set_log_mirror(Some(file1), 0);
+    mirror_log_text("(Loading TeX.pool...");
+    write_log_mirror_unlocked(format_args!(
+      "Fatal:interrupt:signal stopped\nStatus:conversion:3\n"
+    ));
+    mirror_log_text(" )\n");
+    reset_log_mirror();
+    write_log_mirror_unlocked(format_args!("Fatal:duplicate\n"));
+    set_log_mirror(None, 0);
+
+    let log1 = std::fs::read_to_string(&path1).expect("read seal1.log");
+    assert_eq!(
+      log1, "(Loading TeX.pool...\nFatal:interrupt:signal stopped\nStatus:conversion:3\n",
+      "post-seal write/reset leaked past Status:conversion:3"
+    );
+
+    // 2. An in-flight `LOG_MIRROR` reader must finish before the terminal tail is written.
+    let path2 = dir.join("seal2.log");
+    let file2 = Arc::new(
+      OpenOptions::new()
+        .create(true)
+        .append(true)
+        .open(&path2)
+        .expect("open seal2.log"),
+    );
+    set_log_mirror(Some(Arc::clone(&file2)), 0);
+    let held_read = LOG_MIRROR.read().unwrap_or_else(PoisonError::into_inner);
+    let writer = std::thread::spawn(|| {
+      write_log_mirror_unlocked(format_args!(
+        "Fatal:interrupt:signal stopped\nStatus:conversion:3\n"
+      ));
+    });
+    let deadline = std::time::Instant::now() + std::time::Duration::from_millis(50);
+    while LOG_MIRROR_ON.load(Ordering::Acquire) && std::time::Instant::now() < deadline {
+      std::hint::spin_loop();
+    }
+    LOG_MIRROR_AT_LINE_START.store(false, Ordering::Release);
+    write_file(&file2, b"(in-flight)");
+    drop(held_read);
+    writer.join().expect("join terminal writer");
+    set_log_mirror(None, 0);
+
+    let log2 = std::fs::read_to_string(&path2).expect("read seal2.log");
+    assert_eq!(
+      log2, "(in-flight)\nFatal:interrupt:signal stopped\nStatus:conversion:3\n",
+      "terminal writer did not wait for in-flight reader"
     );
   }
 }
