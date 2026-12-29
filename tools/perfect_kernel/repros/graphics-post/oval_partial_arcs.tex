@@ -1,0 +1,33 @@
+% Partial `\oval(w,h)[part]` keeps `part` on `ltx:rect` (SCHEMA_EXTENSIONS S18, OXIDIZED_DESIGN #1595)
+% and renders as `<svg:path>` with Y-up outward arcs (KNOWN_PERL_ERRORS #1703), while full ovals
+% (`\oval(w,h)` and `\oval(w,h)[]`) remain `<svg:rect>`.
+% oracle:  pdflatex 0 errors; each partial oval draws only the selected half or quarter (latex.ltx:17020-17058,
+%          pict2e.sty:542-580).
+% engines: Perl and Rust before OVALPART drop `part` at schema validation (LaTeXML-picture.rnc omits it),
+%          drawing every partial oval as a full `<svg:rect>`.
+% expect:  0 errors, 0 warnings; all 8 partial specs, reversed `[lt]`, tall `(20,40)[t]`, circular `(20,20)[t]`,
+%          and explicit-radius `[3](40,20)[t]` emit `<svg:path>` without rect geometry attrs; `[tb]` draws
+%          nothing; `(40,20)` and `(40,20)[]` emit `<svg:rect>`.
+% preload: ar5iv.sty
+\documentclass{article}
+\usepackage{pict2e}
+\begin{document}
+\setlength{\unitlength}{1pt}
+\begin{picture}(240,160)
+\put(30,130){\oval(40,20)[t]}
+\put(90,130){\oval(40,20)[b]}
+\put(150,130){\oval(40,20)[l]}
+\put(210,130){\oval(40,20)[r]}
+\put(30,90){\oval(40,20)[tl]}
+\put(90,90){\oval(40,20)[lt]}
+\put(150,90){\oval(40,20)[tr]}
+\put(210,90){\oval(40,20)[br]}
+\put(30,50){\oval(40,20)[bl]}
+\put(90,50){\oval(20,40)[t]}
+\put(150,50){\oval(20,20)[t]}
+\put(210,50){\oval[3](40,20)[t]}
+\put(30,15){\oval(40,20)[tb]}
+\put(90,15){\oval(40,20)}
+\put(150,15){\oval(40,20)[]}
+\end{picture}
+\end{document}

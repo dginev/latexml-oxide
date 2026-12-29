@@ -365,27 +365,37 @@ impl SVG {
   }
 
   fn convert_rect(&self, doc: &PostDocument, node: &Node) -> Option<NodeData> {
-    let attrs = self.copy_valid_attrs(node);
-    if let Some(part) = node.get_attribute("part") {
-      // Partial rect (rounded corner subset) → path
+    let mut attrs = self.copy_valid_attrs(node);
+    if let Some(part) = node
+      .get_attribute("part")
+      .map(|s| s.trim().to_string())
+      .filter(|s| !s.is_empty())
+    {
+      // Partial oval (`\oval(w,h)[t|b|l|r|tl|tr|bl|br]`) → `<svg:path>` (OXIDIZED_DESIGN #1595).
       let dim =
         |name: &str| parse_dim(&self.user_length(&node.get_attribute(name).unwrap_or_default()));
       let (x, y, w, h, rx) = (dim("x"), dim("y"), dim("width"), dim("height"), dim("rx"));
-      let d = oval_path(&part, x, y, w, h, rx);
-      let mut path_attrs = attrs;
-      path_attrs.insert("d".to_string(), d);
-      Some(NodeData::Element {
-        tag:        "svg:path".to_string(),
-        attributes: Some(path_attrs),
-        children:   self.convert_children(doc, node),
-      })
-    } else {
-      Some(NodeData::Element {
-        tag:        "svg:rect".to_string(),
-        attributes: if attrs.is_empty() { None } else { Some(attrs) },
-        children:   self.convert_children(doc, node),
-      })
+      match oval_path(&part, x, y, w, h, rx) {
+        OvalPart::Path(d) => {
+          for geometry in ["x", "y", "width", "height", "rx", "ry"] {
+            attrs.remove(geometry);
+          }
+          attrs.insert("d".to_string(), d);
+          return Some(NodeData::Element {
+            tag:        "svg:path".to_string(),
+            attributes: Some(attrs),
+            children:   self.convert_children(doc, node),
+          });
+        },
+        OvalPart::Empty => return None,
+        OvalPart::Full => {},
+      }
     }
+    Some(NodeData::Element {
+      tag:        "svg:rect".to_string(),
+      attributes: if attrs.is_empty() { None } else { Some(attrs) },
+      children:   self.convert_children(doc, node),
+    })
   }
 
   fn convert_circle(&self, doc: &PostDocument, node: &Node) -> Option<NodeData> {
@@ -1522,50 +1532,157 @@ fn explode_coord(s: &str) -> Vec<f64> {
     .collect()
 }
 
-/// Generate an SVG path for a partial rounded rectangle.
+/// Result of resolving an `\oval(w,h)[part]` specification.
+#[derive(Debug, PartialEq, Eq)]
+enum OvalPart {
+  /// All four quadrants kept — keep as `<svg:rect>`.
+  Full,
+  /// Opposite sides suppressed (e.g. `[tb]`, `[lr]`) — draw nothing (matches `pict2e.sty:568-580`).
+  Empty,
+  /// One or two adjacent quadrants — draw as `<svg:path d="..."/>`.
+  Path(String),
+}
+
+/// Generate an SVG path for a partial rounded rectangle (`\oval(w,h)[part]`) in LaTeXML's Y-up
+/// picture coordinate system (`y` is the bottom edge, `y + h` is the top edge, outer group applies
+/// `scale(s, -s)`).
 ///
-/// Port of `ovalPath`.
-fn oval_path(part: &str, x: f64, y: f64, w: f64, h: f64, r: f64) -> String {
-  match part {
-    "t" => format!(
-      "M {} {} L {} {} A {} {} 0 0 1 {} {} L {} {} A {} {} 0 0 1 {} {} L {} {}",
-      x,
-      y - h / 2.0,
-      x,
-      y - r,
-      r,
-      r,
-      x + r,
-      y,
-      x + w - r,
-      y,
-      r,
-      r,
-      x + w,
-      y - r,
-      x + w,
-      y - h / 2.0
-    ),
-    "b" => format!(
-      "M {} {} L {} {} A {} {} 0 0 1 {} {} L {} {} A {} {} 0 0 1 {} {} L {} {}",
-      x + w,
-      y - h / 2.0,
-      x + w,
-      y - h + r,
-      r,
-      r,
-      x + w - r,
-      y - h,
-      x + r,
-      y - h,
-      r,
-      r,
-      x,
-      y - h + r,
-      x,
-      y - h / 2.0
-    ),
-    _ => format!("M {} {} L {} {}", x, y, x + w, y), // fallback
+/// Quadrant selection follows `latex.ltx:17021-17024` / `pict2e.sty:576-580` (`t` drops bottom,
+/// `b` drops top, `l` drops right, `r` drops left; unknown characters are ignored). Tracing
+/// clockwise in Y-up (`tl → tr → br → bl`, decreasing angle) uses SVG `sweep-flag = 0` so corner
+/// arcs bow outward. Replaces Perl's broken Y-down `ovalPath` (`SVG.pm:439-468`; OXIDIZED_DESIGN
+/// #1595, KNOWN_PERL_ERRORS #1703).
+fn oval_path(part: &str, x: f64, y: f64, w: f64, h: f64, r: f64) -> OvalPart {
+  let (mut keep_top, mut keep_bottom, mut keep_left, mut keep_right) = (true, true, true, true);
+  for ch in part.chars() {
+    match ch {
+      't' => keep_bottom = false,
+      'b' => keep_top = false,
+      'l' => keep_right = false,
+      'r' => keep_left = false,
+      _ => {},
+    }
+  }
+
+  let (x0, x1) = (x.min(x + w), x.max(x + w));
+  let (y0, y1) = (y.min(y + h), y.max(y + h));
+  let xm = (x0 + x1) * 0.5;
+  let ym = (y0 + y1) * 0.5;
+  let r = r.clamp(0.0, ((x1 - x0) * 0.5).min((y1 - y0) * 0.5));
+
+  struct Path {
+    buf: String,
+    cur: (f64, f64),
+  }
+  impl Path {
+    fn start(x: f64, y: f64) -> Self {
+      Self {
+        buf: format!("M {} {}", fmt_coord(x), fmt_coord(y)),
+        cur: (x, y),
+      }
+    }
+    fn line_to(&mut self, x: f64, y: f64) {
+      if (x - self.cur.0).abs() < 1e-6 && (y - self.cur.1).abs() < 1e-6 {
+        return;
+      }
+      self
+        .buf
+        .push_str(&format!(" L {} {}", fmt_coord(x), fmt_coord(y)));
+      self.cur = (x, y);
+    }
+    fn arc_to(&mut self, r: f64, x: f64, y: f64) {
+      if (x - self.cur.0).abs() < 1e-6 && (y - self.cur.1).abs() < 1e-6 {
+        return;
+      }
+      if r < 1e-6 {
+        self.line_to(x, y);
+        return;
+      }
+      let rs = fmt_coord(r);
+      self.buf.push_str(&format!(
+        " A {rs} {rs} 0 0 0 {} {}",
+        fmt_coord(x),
+        fmt_coord(y)
+      ));
+      self.cur = (x, y);
+    }
+  }
+
+  match (keep_top, keep_bottom, keep_left, keep_right) {
+    (true, true, true, true) => OvalPart::Full,
+    (false, false, ..) | (_, _, false, false) => OvalPart::Empty,
+    (true, false, true, true) => {
+      // [t]: top half (left midpoint → TL → top → TR → right midpoint)
+      let mut p = Path::start(x0, ym);
+      p.line_to(x0, y1 - r);
+      p.arc_to(r, x0 + r, y1);
+      p.line_to(x1 - r, y1);
+      p.arc_to(r, x1, y1 - r);
+      p.line_to(x1, ym);
+      OvalPart::Path(p.buf)
+    },
+    (false, true, true, true) => {
+      // [b]: bottom half (right midpoint → BR → bottom → BL → left midpoint)
+      let mut p = Path::start(x1, ym);
+      p.line_to(x1, y0 + r);
+      p.arc_to(r, x1 - r, y0);
+      p.line_to(x0 + r, y0);
+      p.arc_to(r, x0, y0 + r);
+      p.line_to(x0, ym);
+      OvalPart::Path(p.buf)
+    },
+    (true, true, true, false) => {
+      // [l]: left half (bottom midpoint → BL → left → TL → top midpoint)
+      let mut p = Path::start(xm, y0);
+      p.line_to(x0 + r, y0);
+      p.arc_to(r, x0, y0 + r);
+      p.line_to(x0, y1 - r);
+      p.arc_to(r, x0 + r, y1);
+      p.line_to(xm, y1);
+      OvalPart::Path(p.buf)
+    },
+    (true, true, false, true) => {
+      // [r]: right half (top midpoint → TR → right → BR → bottom midpoint)
+      let mut p = Path::start(xm, y1);
+      p.line_to(x1 - r, y1);
+      p.arc_to(r, x1, y1 - r);
+      p.line_to(x1, y0 + r);
+      p.arc_to(r, x1 - r, y0);
+      p.line_to(xm, y0);
+      OvalPart::Path(p.buf)
+    },
+    (true, false, true, false) => {
+      // [tl] / [lt]
+      let mut p = Path::start(x0, ym);
+      p.line_to(x0, y1 - r);
+      p.arc_to(r, x0 + r, y1);
+      p.line_to(xm, y1);
+      OvalPart::Path(p.buf)
+    },
+    (true, false, false, true) => {
+      // [tr] / [rt]
+      let mut p = Path::start(xm, y1);
+      p.line_to(x1 - r, y1);
+      p.arc_to(r, x1, y1 - r);
+      p.line_to(x1, ym);
+      OvalPart::Path(p.buf)
+    },
+    (false, true, false, true) => {
+      // [br] / [rb]
+      let mut p = Path::start(x1, ym);
+      p.line_to(x1, y0 + r);
+      p.arc_to(r, x1 - r, y0);
+      p.line_to(xm, y0);
+      OvalPart::Path(p.buf)
+    },
+    (false, true, true, false) => {
+      // [bl] / [lb]
+      let mut p = Path::start(xm, y0);
+      p.line_to(x0 + r, y0);
+      p.arc_to(r, x0, y0 + r);
+      p.line_to(x0, ym);
+      OvalPart::Path(p.buf)
+    },
   }
 }
 
@@ -1640,24 +1757,79 @@ mod tests {
   }
 
   #[test]
-  fn oval_path_top_starts_and_ends_at_half_height() {
-    // For the 't' branch the path begins at (x, y-h/2) and ends at (x+w, y-h/2).
-    let s = oval_path("t", 10.0, 20.0, 100.0, 40.0, 5.0);
-    assert!(s.starts_with("M 10 0 ")); // y - h/2 = 20 - 20 = 0
-    assert!(s.ends_with(" 110 0")); // x+w, y-h/2
+  fn oval_path_all_parts_use_y_up_outward_arcs() {
+    // Box x∈[10,110], y∈[20,60], midpoints (60, 20), (60, 60), (10, 40), (110, 40), r=5.
+    assert_eq!(
+      oval_path("t", 10.0, 20.0, 100.0, 40.0, 5.0),
+      OvalPart::Path(
+        "M 10 40 L 10 55 A 5 5 0 0 0 15 60 L 105 60 A 5 5 0 0 0 110 55 L 110 40".into()
+      )
+    );
+    assert_eq!(
+      oval_path("b", 10.0, 20.0, 100.0, 40.0, 5.0),
+      OvalPart::Path(
+        "M 110 40 L 110 25 A 5 5 0 0 0 105 20 L 15 20 A 5 5 0 0 0 10 25 L 10 40".into()
+      )
+    );
+    assert_eq!(
+      oval_path("l", 10.0, 20.0, 100.0, 40.0, 5.0),
+      OvalPart::Path("M 60 20 L 15 20 A 5 5 0 0 0 10 25 L 10 55 A 5 5 0 0 0 15 60 L 60 60".into())
+    );
+    assert_eq!(
+      oval_path("r", 10.0, 20.0, 100.0, 40.0, 5.0),
+      OvalPart::Path(
+        "M 60 60 L 105 60 A 5 5 0 0 0 110 55 L 110 25 A 5 5 0 0 0 105 20 L 60 20".into()
+      )
+    );
+    assert_eq!(
+      oval_path("tl", 10.0, 20.0, 100.0, 40.0, 5.0),
+      OvalPart::Path("M 10 40 L 10 55 A 5 5 0 0 0 15 60 L 60 60".into())
+    );
+    assert_eq!(
+      oval_path("lt", 10.0, 20.0, 100.0, 40.0, 5.0),
+      oval_path("tl", 10.0, 20.0, 100.0, 40.0, 5.0)
+    );
+    assert_eq!(
+      oval_path("tr", 10.0, 20.0, 100.0, 40.0, 5.0),
+      OvalPart::Path("M 60 60 L 105 60 A 5 5 0 0 0 110 55 L 110 40".into())
+    );
+    assert_eq!(
+      oval_path("rt", 10.0, 20.0, 100.0, 40.0, 5.0),
+      oval_path("tr", 10.0, 20.0, 100.0, 40.0, 5.0)
+    );
+    assert_eq!(
+      oval_path("br", 10.0, 20.0, 100.0, 40.0, 5.0),
+      OvalPart::Path("M 110 40 L 110 25 A 5 5 0 0 0 105 20 L 60 20".into())
+    );
+    assert_eq!(
+      oval_path("rb", 10.0, 20.0, 100.0, 40.0, 5.0),
+      oval_path("br", 10.0, 20.0, 100.0, 40.0, 5.0)
+    );
+    assert_eq!(
+      oval_path("bl", 10.0, 20.0, 100.0, 40.0, 5.0),
+      OvalPart::Path("M 60 20 L 15 20 A 5 5 0 0 0 10 25 L 10 40".into())
+    );
+    assert_eq!(
+      oval_path("lb", 10.0, 20.0, 100.0, 40.0, 5.0),
+      oval_path("bl", 10.0, 20.0, 100.0, 40.0, 5.0)
+    );
   }
 
   #[test]
-  fn oval_path_bottom_traces_reverse_direction() {
-    // For the 'b' branch the path begins at (x+w, y-h/2) and ends at (x, y-h/2).
-    let s = oval_path("b", 10.0, 20.0, 100.0, 40.0, 5.0);
-    assert!(s.starts_with("M 110 0 "));
-    assert!(s.ends_with(" 10 0"));
-  }
-
-  #[test]
-  fn oval_path_unknown_part_uses_simple_line_fallback() {
-    let s = oval_path("?", 0.0, 0.0, 50.0, 10.0, 2.0);
-    assert_eq!(s, "M 0 0 L 50 0");
+  fn oval_path_edge_cases_circle_zero_radius_full_and_empty() {
+    // Pure semicircle (r == h/2 == w/2): zero-length straight segments are elided.
+    assert_eq!(
+      oval_path("t", -10.0, -10.0, 20.0, 20.0, 10.0),
+      OvalPart::Path("M -10 0 A 10 10 0 0 0 0 10 A 10 10 0 0 0 10 0".into())
+    );
+    // Zero corner radius: straight segments only, no degenerate arcs.
+    assert_eq!(
+      oval_path("t", 0.0, 0.0, 40.0, 20.0, 0.0),
+      OvalPart::Path("M 0 10 L 0 20 L 40 20 L 40 10".into())
+    );
+    // Unrecognized part keeps all four quadrants (latex.ltx \@oval); conflicting drops all.
+    assert_eq!(oval_path("?", 0.0, 0.0, 50.0, 10.0, 2.0), OvalPart::Full);
+    assert_eq!(oval_path("tb", 0.0, 0.0, 50.0, 10.0, 2.0), OvalPart::Empty);
+    assert_eq!(oval_path("lr", 0.0, 0.0, 50.0, 10.0, 2.0), OvalPart::Empty);
   }
 }
