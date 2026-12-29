@@ -1,6 +1,8 @@
 //! The escapes to LaTeX (`escapechar`, `escapeinside`, `mathescape`; lstmisc.sty:310-352 `\lst@Escape`) and `texcl`'s
 //! comments: where one opens, where it closes, and where TeX running it ends the listing. The body's reader ([`EscapeScan`])
 //! and the listing's own share the rules. Repros `listings-algorithms/listing_{escape,wrapped}*` (2112.12398, 1007.3961).
+use rustc_hash::FxHashMap;
+
 use super::{
   line_numbers::lst_line_intervals, lst_comment_is_tex, lst_delimiter_opens,
   lst_delimiter_patterns, lst_get_boolean,
@@ -170,6 +172,7 @@ impl Tex {
 }
 
 /// A comment, string or other delimiter being read, in which only an escape opens (`\lst@ifmode`, listings.sty:1289-1296).
+#[derive(Clone)]
 struct Span {
   /// Its close, or in the group `quoted` what hides it; without one it lasts to its line's end or the listing's.
   close:       Option<Regex>,
@@ -183,6 +186,8 @@ pub(super) struct EscapeScan {
   escapes:      Vec<Escape>,
   /// The delimiters' opening strings; only `texcl` asks where a comment is.
   delimiters:   Option<Regex>,
+  /// Cached compiled close-span regexes keyed by delimiter opener within this listing.
+  spans:        FxHashMap<String, Option<Span>>,
   /// The lines shown; in the others nothing opens (`\lst@BeginDropInput`, listings.sty:1371-1381).
   shown:        Vec<(i64, i64)>,
   line:         i64,
@@ -208,6 +213,7 @@ impl EscapeScan {
       } else {
         Regex::new(&patterns.join("|")).ok()
       },
+      spans:        FxHashMap::default(),
       shown:        lst_line_intervals(),
       line:         0,
       span:         None,
@@ -312,7 +318,13 @@ impl EscapeScan {
       if lst_comment_is_tex(open) {
         return Some((found.start(), found.end(), Tex::Comment));
       }
-      self.span = Span::of(open);
+      self.span = if let Some(cached) = self.spans.get(open) {
+        cached.clone()
+      } else {
+        let span = Span::of(open);
+        self.spans.insert(open.to_string(), span.clone());
+        span
+      };
     }
   }
 

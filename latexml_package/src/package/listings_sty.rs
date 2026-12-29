@@ -1,5 +1,6 @@
 use base64::Engine as _;
 use latexml_core::common::error::{emit_error, emit_warn};
+use rustc_hash::FxHashMap;
 
 use crate::prelude::*;
 
@@ -965,12 +966,10 @@ fn lst_set_class_style(class: &str, style: Option<Tokens>, props: Vec<(&str, &st
     // (lstmisc.sty:667 `\lst@InstallFamily k{keywords}{keywordstyle}\bfseries{keywordstyle}`); a control
     // sequence is markup that runs, whatever its name ends in: `identifierstyle=\idstyle` (1907.13012) was taken
     // for a class `\ids` and never ran (KPE #1169).
-    if !stylestring.contains('\\') && Regex::new(r"style\d*$").unwrap().is_match(&stylestring) {
+    static STYLE_RE: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"style(\d*)$").unwrap());
+    if !stylestring.contains('\\') && STYLE_RE.is_match(&stylestring) {
       // If names a style, convert into indirect class reference
-      let classref = Regex::new(r"style(\d*)$")
-        .unwrap()
-        .replace(&stylestring, "s$1")
-        .to_string();
+      let classref = STYLE_RE.replace(&stylestring, "s$1").to_string();
       // remove explicit styling, both ends: an `end` left from an earlier markup style closed groups no `begin`
       // opened ("Attempt to close boxing group" after every token; KPE #1169)
       let begin_key = s!("{map_key}@{class}@begin");
@@ -1705,6 +1704,21 @@ struct LstContext {
   kept:            Vec<std::ops::Range<usize>>,
   /// An invisible comment opened on this line, so it is no empty line (`\lst@BeginInvisible`'s `\lst@TrackNewLines`).
   flushed:         bool,
+  /// Per-listing compiled delimiter regex cache (avoids recompiling on every delimiter occurrence).
+  regex_cache:     FxHashMap<String, Option<Regex>>,
+}
+
+impl LstContext {
+  fn cached_regex(&mut self, pattern: &str) -> Option<Regex> {
+    if let Some(cached) = self.regex_cache.get(pattern) {
+      return cached.clone();
+    }
+    let compiled = Regex::new(pattern).ok();
+    self
+      .regex_cache
+      .insert(pattern.to_string(), compiled.clone());
+    compiled
+  }
 }
 
 /// Perl: lstProcess — main entry point for processing listing text.
@@ -1800,6 +1814,7 @@ fn lst_process(mode: &str, text: &str) -> Tokens {
     }
   }
 
+  static BASE_QUOTED_RE: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"^\\\\").unwrap());
   let mut ctx = LstContext {
     listing: text,
     lines: Lines::new(named),
@@ -1814,7 +1829,7 @@ fn lst_process(mode: &str, text: &str) -> Tokens {
     escapes,
     comment_escapes,
     string_escapes,
-    quoted_re: Regex::new(r"^\\\\").unwrap(),
+    quoted_re: BASE_QUOTED_RE.clone(),
     space_token,
     case_sensitive,
     literate: build_literate_entries(),
@@ -1823,6 +1838,7 @@ fn lst_process(mode: &str, text: &str) -> Tokens {
     hiding: 0,
     kept: Vec::new(),
     flushed: false,
+    regex_cache: FxHashMap::default(),
   };
 
   // In the listing's group, before its styles apply; again here for a caller without the `\lst@Init` bracket
@@ -2185,9 +2201,13 @@ fn lst_process_internal(
 
       if lst_comment_is_tex(&open) {
         // Pygments finds a comment's end as code; listings runs it as TeX, where a `%` hides the line's end.
+        static LINE_END_RE: LazyLock<Regex> = LazyLock::new(|| Regex::new("(?m)$").unwrap());
         let close = if lst_get_boolean("lx@pygments") {
-          let close = Some(close_re_str.as_str()).filter(|close| *close != "__NEWLINE__");
-          Regex::new(close.unwrap_or("(?m)$")).ok()
+          if close_re_str == "__NEWLINE__" {
+            Some(LINE_END_RE.clone())
+          } else {
+            ctx.cached_regex(&close_re_str)
+          }
         } else {
           None
         };
@@ -2221,7 +2241,7 @@ fn lst_process_internal(
           } else {
             format!("^({close_re_str})")
           };
-          if let Ok(close_re) = Regex::new(&close_re_pattern) {
+          if let Some(close_re) = ctx.cached_regex(&close_re_pattern) {
             // Recurse with appropriate delimiter set
             let saved_delim = ctx.delim_re.clone();
             let saved_escapes = ctx.escapes.clone();
@@ -2249,7 +2269,7 @@ fn lst_process_internal(
               }
               ctx.delim_re = match lookup_value(&s!("LST_DELIM@{open}@open")) {
                 Some(Stored::String(open)) if is_nested => {
-                  Regex::new(&format!("^({})", to_string(open))).ok()
+                  ctx.cached_regex(&format!("^({})", to_string(open)))
                 },
                 _ => None,
               };
@@ -2269,7 +2289,7 @@ fn lst_process_internal(
                     .trim_end_matches(')'),
                   dq
                 );
-                if let Ok(re) = Regex::new(&new_quoted) {
+                if let Some(re) = ctx.cached_regex(&new_quoted) {
                   ctx.quoted_re = re;
                 }
               }
