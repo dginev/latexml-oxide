@@ -1,0 +1,34 @@
+% mechanism: WITHOUT amsmath `\overline` is TeX's primitive (tex.web 1151-1156): the field is the first unexpandable
+%   token of the operand, so the bar of `\overline\X` (`X_1`) is over the X alone, as here. The last two operands
+%   cannot start a field: TeX says `Missing { inserted` and lines the rest; we line nothing or one letter, silently.
+% witness: math-ph0109030 (its shape, had it not loaded amsmath)
+% oracle:  pdflatex 4 `!` (2 for each of the last two formulas), every word set
+% engines: rust MAIN1653 the same: a pin of today's reading, which row MATHFIELDSTART is to move (an Error each for
+%          `\overline\yifx` and `\overline\ystar`, their content kept under the bar)
+% expect:  as today
+% status:  GREEN
+% row:     errors 0
+% row:     warnings 0
+% row:     has `tex="\underline{S_{Y}}"`
+% row:     has `tex="\overline{S_{Y}}"`
+% row:     has `tex="\overline{\alpha}"`
+% row:     has `tex="\overline{x}"`
+% row:     has `tex="\overline{X}_{1}"`
+% row:     has `tex="\overline{}S_{Y,}"`
+% row:     has `tex="\overline{T}_{Y}"`
+% row:     has `The tail must survive.`
+\documentclass{article}
+\usepackage{ifthen}
+\makeatletter
+\newcommand{\quer}{\overline}
+\newcommand{\ymwirk}[1][]{\ifthenelse{\equal{#1}{}}{S_{Y}}{S_{Y,#1}}}
+\newcommand{\yifx}[1][]{\def\tmp{#1}\ifx\tmp\empty S_{Y}\else S_{Y,#1}\fi}
+\newcommand\X{X_1}
+\newcommand\ystar{\@ifstar{T^*}{T_Y}}
+\makeatother
+\begin{document}
+Under $\underline\ymwirk$, braced $\quer{\ymwirk}$, symbol $\overline\alpha$, letter $\overline x$, plain
+$\overline\X$, optional $\overline\yifx$, star $\overline\ystar$ and $b$.
+
+The tail must survive.
+\end{document}
