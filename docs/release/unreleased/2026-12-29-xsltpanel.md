@@ -1,3 +1,3 @@
-  - **Row-owning `@panelcols` boxes holding tables keep flex-panel layout**: Excluded unframed `@panelcols`
-    `ltx:inline-block` elements from the `LaTeXML-structure-xhtml.xsl` table-wrapper override so they route through
-    `LaTeXML-misc-xhtml.xsl`'s `box_content`, preserving `ltx_flex_figure` alongside real HTML `<table>`s.
+  - **A row of tables inside a box stands in a row**: two minipages of tables side by side in a `\parbox` or minipage
+    are a flex row whose tables each have a panel's cell and its share of the row, so they stand side by side as in the
+    PDF, and one above the other on a narrow screen (new rule in `LaTeXML.css`).

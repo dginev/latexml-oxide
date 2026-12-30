@@ -1233,6 +1233,14 @@ cite                 { font-style: normal; }
     stroke: var(--fn-stroke-color-to-dark-mode);
   }
 }
+/* latexml-oxide local delta: a box's row of tables (1603.07142 Table 1; a float of tables states no line, FIGURE_MODEL.md
+   rule 8): each panel has its share of the row TeX set and its table scrolls in it; on a narrow screen a line of its own. */
+:is(.ltx_block, .ltx_inline-block)[style*="--ltx-panel-cols:"] > .ltx_flex_figure > .ltx_flex_cell[style*="--ltx-panel-width:"]:has(> .ltx_tabular) {
+  flex:calc(1000*var(--ltx-panel-width)) 1 0; min-width:0; max-width:none; margin:0; overflow-x:auto; overflow-y:hidden; }
+:is(.ltx_block, .ltx_inline-block)[style*="--ltx-panel-cols:"] > .ltx_flex_figure > .ltx_flex_cell[style*="--ltx-panel-width:"] > .ltx_tabular {
+  margin:0 auto; max-width:100%; }
+@media (max-width:40rem) {
+  :is(.ltx_block, .ltx_inline-block)[style*="--ltx-panel-cols:"] > .ltx_flex_figure > .ltx_flex_cell[style*="--ltx-panel-width:"]:has(> .ltx_tabular) { flex-basis:100%; } }
 
 /* latexml-oxide local delta: a float that states its line is drawn from the numbers it states
    (docs/parity/FIGURE_MODEL.md section 5) */
