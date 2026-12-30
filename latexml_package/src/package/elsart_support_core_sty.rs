@@ -226,22 +226,9 @@ LoadDefinitions!({
   def_macro_noop("\\MARK{}")?;
   def_macro_noop("\\mpfootnotemark")?;
 
-  // Perl elsart_support_core.sty.ltxml L189:
-  //   DefMacro('\note{}', "<ltx:note>#1</ltx:note>");    # ?
-  // This is a *DefMacro* (token expansion), NOT a DefConstructor — so the
-  // body tokenises to LITERAL TEXT (`<`, `>` are catcode-OTHER): `\note{X}`
-  // expands to the characters `<ltx:note>` + X + `</ltx:note>`, NOT a real
-  // <ltx:note> element. Perl's own `# ?` flags it as questionable, but it is
-  // the ground truth and crucially is ERROR-FREE: a block argument such as
-  // `\note{\begin{remark}…\end{remark}}` (a `\newtheorem`-based environment)
-  // renders the remark as a normal <ltx:theorem> bracketed by stray literal
-  // text, with no content-model violation. Porting it as a DefConstructor
-  // (real <ltx:note>) instead made `ltx:theorem isn't allowed in <ltx:note>`
-  // — papers that wrap a theorem-like env in `\note{…}` (common with a
-  // user `\newcommand\note[1]{…}` that LaTeX/Perl *ignore* because elsart
-  // already defined `\note`) then failed. Match Perl: use DefMacro.
-  // Witness 2006.06087 (elsarticle, `\note{\begin{remark}…}`): 1 error → 0.
-  DefMacro!("\\note{}", "<ltx:note>#1</ltx:note>");
+  // No `\note`: elsarticle.cls and entics.cls define none (old elsart's is its bibliography's, elsart_support_sty.rs),
+  // so one a paper does not define is undefined, as in TeX, and a paper's own stands (2006.06087's `\newcommand\note`).
+  // Perl's `DefMacro('\note{}', "<ltx:note>#1</ltx:note>")` (elsart_support_core.sty.ltxml:222) prints the tags as text.
 
   // Float environment
   DefEnvironment!("{esmark}",  "#body");
