@@ -180,6 +180,7 @@ LoadDefinitions!({
     natbib_sty::natbib_merge_citations("\\thr@@", false)?;
   }
   revtex4_support_sty::define_section_numbers("4-1")?;
+  revtex4_support_sty::define_footnote_symbols("4-1")?;
   revtex4_support_sty::record_implicit_bibstyle("4-1");
   revtex4_support_sty::retire_option_handlers();
   revtex4_support_sty::define_float_repair()?;

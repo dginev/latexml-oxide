@@ -1,0 +1,19 @@
+% mechanism: `\fnsymbol` reads `\@fnsymbol`, which REVTeX's society file redefines: aps4-2.rtx:100-121 has fifteen symbols
+%   (`*` to `\mathparagraph\mathparagraph\mathparagraph`), the kernel nine (latex.ltx:10224-10235), so a tenth note read
+%   "Counter too large". `revtex4_support_sty::define_footnote_symbols` (the symbols as the kernel's `\TextOrMath` pairs).
+% witness: 2211.16418, 0708.4395 (revtex4), 0904.2801
+% oracle:  pdflatex 0 errors; marks ∗ † ‡ § ¶ ∗∗ †† ‡‡ §§ ¶¶ ∗∗∗
+% engines: rust 76ece9c07 = 2 Errors (Counter too large), marks from the sixth the kernel's (‖ ∗∗ †† ‡‡); perl = 0 errors
+% status:  GREEN (GLBFN)
+% requires: revtex4-2.cls
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<note mark="**" role="footnote" xml:id="footnote6">`
+% row:     has `<note mark="¶¶" role="footnote" xml:id="footnote10">`
+% row:     has `<note mark="***" role="footnote" xml:id="footnote11">`
+\documentclass[aps,prl,nofootinbib]{revtex4-2}
+\renewcommand{\thefootnote}{\fnsymbol{footnote}}
+\begin{document}
+\title{T}\author{A}\maketitle
+ W1\footnote{note 1} W2\footnote{note 2} W3\footnote{note 3} W4\footnote{note 4} W5\footnote{note 5} W6\footnote{note 6} W7\footnote{note 7} W8\footnote{note 8} W9\footnote{note 9} W10\footnote{note 10} W11\footnote{note 11}
+\end{document}

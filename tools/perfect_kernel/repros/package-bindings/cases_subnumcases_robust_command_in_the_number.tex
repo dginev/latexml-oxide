@@ -1,0 +1,32 @@
+% mechanism: `{subnumcases}` reads the parent's number from `\theequation` with `\protect` unexpandable, as cases.sty:166-169 sets it
+%   around its `\edef\themainequation{\theequation}`: a robust command stays in the number and runs when each row's tag is made, so
+%   it prints the row's own count (OD 1600).
+% shape of: a robust command in the equation number (synthetic)
+% oracle:  pdflatex (TeX Live 2025) 0 errors: "(1x) (2x) (3x) (1xa) (2xb) (5x)"
+% engines: rust MAIN1653 and Perl (cases.sty.ltxml:59, a plain `Expand`): "(4xa) (4xb)"
+% status:  RED (MAIN1653) -> GREEN (LOOPFN)
+% preload: ar5iv.sty
+% requires: cases.sty
+% row:     errors 0
+% row:     fatals 0
+% row:     warnings 0
+% row:     has `<tag>(3x)</tag>`
+% row:     has `<tag>(1xa)</tag>`
+% row:     has `<tag>(2xb)</tag>`
+% row:     has `<tag>(5x)</tag>`
+% row:     lacks `<tag>(4xa)</tag>`
+\documentclass{article}
+\usepackage{cases}
+\DeclareRobustCommand\myeq{\arabic{equation}}\renewcommand\theequation{\myeq x}
+\begin{document}
+\begin{equation}a=b\end{equation}
+\begin{numcases}{f(x)=}
+0 & $x<0$\\
+1 & $x\ge 0$
+\end{numcases}
+\begin{subnumcases}{g(x)=}
+0 & $x<0$\\
+1 & $x\ge 0$
+\end{subnumcases}
+\begin{equation}c=d\end{equation}
+\end{document}

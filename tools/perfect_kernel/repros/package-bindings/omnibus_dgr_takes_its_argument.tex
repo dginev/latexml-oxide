@@ -1,0 +1,12 @@
+% witness: 1603.02507 (the deferred `\dgr` of the OmniBus fallback class; sn-jnl's `\dgr{degree}`)
+% oracle:  none (the class does not exist); `\AtBeginDocument{\providecommand{\dgr}[1]{##1}}` in pdflatex: 1 `!`
+%          "You can't use `macro parameter character #' in horizontal mode", the hook keeps `##` as written
+% engines: rust MAIN1653 RED (E=1: `misdefined:#`, the degree lost)
+% status:  RED (MAIN1653) -> GREEN (HYPERNORM)
+% row:     errors 0
+% row:     warnings 1
+% row:     has `<p>APhDB.</p>`
+\documentclass{zzunknownclass}
+\begin{document}
+A\dgr{PhD}B.
+\end{document}

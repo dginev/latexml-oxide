@@ -1,0 +1,17 @@
+% A class's own outer macro (revtex4-2.cls:2022-2081, aastex701.cls:1819-1878 `\hyper@normalise@ltx`) opens a group and
+% calls hyperref's reader `\hyper@n@rmalise` (hyperref.sty:4632), which closes it.
+% oracle:  pdflatex 0 `!`: "Level 0. See http://a.b/c%d#e and http://a.b/f%g#h then 0 upright." (the text after it in cmr10)
+% engines: rust MAIN1653 RED (E=1: "undefined:\hyper@n@rmalise"; `\url` alone was green, it does not pass through the outer macro)
+% status:  RED (MAIN1653) -> GREEN (HYPERNORM)
+% row:     errors 0
+% row:     has `<p>Level 0. See <ref class="ltx_url" font="typewriter" href="http://a.b/c%d#e">http://a.b/c%d#e</ref> and <ref class="ltx_url" font="typewriter" href="http://a.b/f%g#h">http://a.b/f%g#h</ref> then 0 upright.</p>`
+\documentclass{article}
+\usepackage{hyperref}
+\makeatletter
+\def\zzz{0}
+\def\hyper@normalise{\begingroup\catcode`\%=12 \catcode`\#=12 \itshape\def\zzz{1}\hyper@n@rmalise}
+\def\mylink{\hyper@normalise\url@}
+\makeatother
+\begin{document}
+Level \zzz. See \url{http://a.b/c%d#e} and \mylink{http://a.b/f%g#h} then \zzz{} upright.
+\end{document}

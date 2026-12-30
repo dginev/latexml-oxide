@@ -3893,7 +3893,20 @@ LoadDefinitions!({
   // Without a `+`, and with a `\pgfmathparse` that is not ours, pgf's own body runs ([`parses_natively`]).
   RawTeX!(r"\def\lx@pgfmath@setlength#1#2{\pgfmathparse{#2}\lx@pgfmath@assignlength{#1}}");
   RawTeX!(r"\def\lx@pgfmath@assignlength#1{\ifpgfmathmathunitsdeclared#1\pgfmathresult mu\relax\else#1\pgfmathresult pt\relax\fi\ignorespaces}");
-  DefPrimitive!("\\pgfmathsetlength DefToken {}", sub[(register, tokens)] {
+  // pgf's quick path whole (pgfmathcalc.code.tex:34-38), for a #1 that is more than a register's name.
+  RawTeX!(r"\def\lx@pgfmath@setlength@quick#1#2{\begingroup\pgfmath@selectfont#1#2\unskip\expandafter\endgroup\expandafter#1\the#1\relax\ignorespaces}");
+  DefPrimitive!("\\pgfmathsetlength {}{}", sub[(name, tokens)] {
+    // #1 is an undelimited argument that pgf writes before the value (`#1\pgfmathresult pt\relax`): only one token
+    // naming a register without parameters is assigned natively; any other (`\dimen100`, `\global\len`) TeX reads.
+    let mut named = name.unlist_ref().iter().filter(|t| t.get_catcode() != Catcode::SPACE);
+    let register = match (named.next(), named.next()) {
+      (Some(token), None)
+        if !lookup_register_definition(token).is_some_and(|defn| defn.parameters.as_ref().is_some_and(|p| p.get_num_args() > 0)) =>
+      {
+        Some(*token)
+      },
+      _ => None,
+    };
     // EXPAND before testing the leading-'+' fast-path. pgf fast-paths a
     // '+'-prefixed (relative/glue) value through native glue reading, which CAN
     // read box dimension registers like `\wd<box>` that the pgfmath expression
@@ -3916,6 +3929,16 @@ LoadDefinitions!({
         .cloned()
         .collect();
 
+    let Some(register) = register else {
+      let body = if toks.first().is_some_and(|t| t.text == pin!("+")) {
+        T_CS!("\\lx@pgfmath@setlength@quick")
+      } else {
+        T_CS!("\\lx@pgfmath@setlength")
+      };
+      let value = written.unwrap_or_else(|| Tokens::new(toks));
+      unread(Tokens!(body, T_BEGIN!(), name, T_END!(), T_BEGIN!(), value, T_END!()));
+      return Ok(Vec::new());
+    };
     if toks.first().is_some_and(|t| t.text == pin!("+")) {
       // Starts with '+' → read as TeX reads the assignment, from the argument alone: pgf
       // assigns `#1#2\unskip` (pgfmathcalc.code.tex:30-38), so the scan ends with the

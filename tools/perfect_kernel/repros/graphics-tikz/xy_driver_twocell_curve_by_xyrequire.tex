@@ -1,0 +1,17 @@
+% xy2cell.tex reaches the curve feature through \xyrequire, which runs \xyoption by name: the driver's spline is
+%   installed for a feature file read after the driver (here in plain TeX, where the driver comes with \input xy).
+% witness: synthetic; 2305.08678 uses 2cell
+% oracle:  pdftex 0 errors, 1 page
+% engines: rust MAIN1653 164 rules, 0 paths; Perl: see KNOWN_PERL_ERRORS 1706
+% expect:  0 errors, 0 warnings; the driver's paths, no rule
+% status:  RED (MAIN1653) -> GREEN (XYDRIVER)
+% preload: none
+% requires: xy.tex
+% row:     errors 0
+% row:     warnings 0
+% row:     count 12 `<svg:path `
+% row:     lacks `<rule `
+\input xy
+\xyoption{matrix}\xyoption{arrow}\xyoption{2cell}\UseTwocells
+$$\xymatrix{A \rtwocell^f_g{\alpha} & B}$$
+\bye

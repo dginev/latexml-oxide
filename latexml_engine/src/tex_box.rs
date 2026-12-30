@@ -1985,7 +1985,6 @@ LoadDefinitions!({
   // to access state (font metrics, etc.) during dimension computation.
   DefRegister!("\\ht Number", Dimension::new(0),
   getter => sub[args] {
-    if args.is_empty() { return Some(RegisterValue::Dimension(Dimension::default())); }
     let n = args.remove(0).expect_number();
     let boxid = format!("box{}", n.value_of());
     let stuff = checkout_value(&boxid);
@@ -2011,7 +2010,6 @@ LoadDefinitions!({
 
   DefRegister!("\\wd Number", Dimension::default(),
   getter => sub[args] {
-    if args.is_empty() { return Some(RegisterValue::Dimension(Dimension::default())); }
     let n = args.remove(0).expect_number();
     let boxid = format!("box{}", n.value_of());
     let mut stuff = checkout_value(&boxid);
@@ -2044,7 +2042,6 @@ LoadDefinitions!({
 
   DefRegister!("\\dp Number", Dimension::new(0),
   getter => sub[args] {
-    if args.is_empty() { return Some(RegisterValue::Dimension(Dimension::default())); }
     let n = args.remove(0).expect_number();
     let boxid = format!("box{}", n.value_of());
     let stuff = checkout_value(&boxid);

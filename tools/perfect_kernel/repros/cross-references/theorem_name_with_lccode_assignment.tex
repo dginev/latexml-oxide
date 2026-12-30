@@ -1,0 +1,16 @@
+% witness: 1309.3899 1609.04190 1810.05693 2009.07066 2211.11280 2410.00694 2512.07870 (a theorem name reaching `\lccode`)
+% oracle:  pdflatex 0 errors: "Theorem 1 One."
+% engines: rust=1 Fatal, `Fatal:panic:caught` (MAIN1653: the name's reader asked the register for a value without its argument), "index out of bounds"; perl=0 E, `<tag>Theorem1</tag>`
+% expect:  no Fatal; the theorem is set once. (The tag reads "Theorem1" as Perl's: the space `\lx@@fnum@@` joins name and
+%          number with ends the number `` `\a ``, where LaTeX's `\ ` would not; not pinned here.)
+% status:  GREEN
+% row:     errors 0
+% row:     fatals 0
+% row:     count 1 `<theorem `
+% row:     has `<tag role="refnum">1</tag>`
+% row:     has `One.`
+\documentclass{article}
+\newtheorem{thm}{Theorem\lccode`\A=`\a }
+\begin{document}
+\begin{thm} One. \end{thm}
+\end{document}

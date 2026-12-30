@@ -1,0 +1,15 @@
+% witness: 2104.02038 2203.14693 2409.11409 2412.02126 2505.05646 2508.13656 2510.09272 2512.06756 (a theorem name reaching `\catcode`)
+% oracle:  pdflatex 0 errors: "Theorem 1 One."
+% engines: rust=1 Fatal, `Fatal:panic:caught` (MAIN1653: the name's reader asked the register for a value without its argument), "`Result::unwrap()` on an `Err` value: []"; perl not run
+% expect:  an assignment in a name is local to the tag's group: the name prints, numbered once
+% status:  GREEN
+% row:     errors 0
+% row:     fatals 0
+% row:     has `<tag>Theorem 1</tag>`
+% row:     has `<tag role="typerefnum">Theorem 1</tag>`
+% row:     has `<title class="ltx_runin"><tag><text font="bold">Theorem 1</text></tag></title>`
+\documentclass{article}
+\newtheorem{thm}{Theorem\catcode`\@=11 }
+\begin{document}
+\begin{thm} One. \end{thm}
+\end{document}

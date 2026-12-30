@@ -1,0 +1,27 @@
+% mechanism: a note's counter step reads `\thefootnote` to see whether its mark is past the table (note_step.rs `step_page_note`, for a class
+%   with a `\footnoterule` of its own); read plainly, a size command in it ran `\@setfontsize`'s `\let\@currsize` branch unexecuted and
+%   `\@currsize`, a raw class's `\normalsize`, expanded without end. LaTeX makes the mark under `\protected@xdef` (latex.ltx:17650,
+%   :17676): `\tiny` stays `\protect\tiny ` (size10.clo:81) and `\@setfontsize` skips the `\let` (latex.ltx:14104).
+% shape of: a page's note and a minipage's, each with a size command in its mark (1205.4738's class)
+% oracle:  pdflatex (TeX Live 2025) 0 errors: "Out 1 text. / In a box. / a Inner. / 1 Outer."
+% engines: rust MAIN1653: Fatal:Timeout:PushbackLimit (the page's note; the minipage's alone is clean)
+% status:  RED (MAIN1653) -> GREEN (LOOPFN)
+% preload: ar5iv.sty
+% requires: paper.cls
+% row:     errors 0
+% row:     fatals 0
+% row:     warnings 0
+% row:     has `Out<note mark="1" role="footnote" xml:id="footnote1"><tags> <tag><text fontsize="50%" xml:id="footnote1.1">1</text></tag>`
+% row:     has `</tags>Outer.</note> text.</p>`
+% row:     has `In<note mark="a" role="footnote" xml:id="footnotex1">`
+% row:     has `</tags>Inner.</note> box.</p>`
+\documentclass{paper}
+\renewcommand\thempfootnote{\tiny\alph{mpfootnote}}
+\renewcommand\thefootnote{\tiny\arabic{footnote}}
+\begin{document}
+Out\footnote{Outer.} text.
+
+\begin{minipage}{5cm}
+In\footnote{Inner.} box.
+\end{minipage}
+\end{document}

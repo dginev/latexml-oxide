@@ -1,0 +1,24 @@
+% Features read in the body get every driver definition their files replace: the same frames, curves, rotations,
+%   colours, polygons, graphs, 2-cells and knots draw the paths they draw with the features as package options.
+% witness: synthetic (the review's equivalence probe; 1905.12944 loads its features in the body)
+% oracle:  pdflatex 0 errors, 1 page
+% engines: rust MAIN1653 1566 paths and 91 rules; with the features as package options both give 81 paths, 0 rules
+% expect:  0 errors; 81 paths and no rule, the count the same features give as options of \usepackage{xy}
+% status:  RED (MAIN1653) -> GREEN (XYDRIVER)
+% preload: none
+% requires: xy.sty
+% row:     errors 0
+% row:     count 81 `<svg:path `
+% row:     lacks `<rule `
+\documentclass{article}
+\usepackage{xy}
+\begin{document}
+\xyoption{all}\xyoption{2cell}\xyoption{knot}\xyoption{arc}\xyoption{poly}\xyoption{line}\xyoption{rotate}\xyoption{color}\xyoption{frame}\xyoption{curve}\xyoption{graph}
+\UseTwocells
+\[\xymatrix{A \ar[r]^{f} \ar@{=>}[d] \ar@/^1pc/[dr] & B \ar@(ul,ur)[] \ar@{-->}[d]\\ C \ar@{^{(}->}[r] \ar@/_2pc/[r] & D \ar@{~>}[u]}\]
+\[\xy (0,0)*+{A}*\frm{-}; (15,0)*+{B}*\frm{.}; (30,0)*+{C}*\frm{--}; (45,0)*+{D}*\frm{o}; (60,0)*+{E}*\frm<4pt>{=}; (75,0)*+{F}*\frm{-,}; (90,0)*+{G}*\frm{.o};
+(0,-15)*+{H}*\frm[o]{.}; (15,-15)*+{I}*\frm{e}; (30,-15)*+{J}*\frm{\{}; (45,-15)*+{K}*\frm{^)}; (60,-15)*+{L}*\frm{oo}; (75,-15)*+{M}*\frm{ee};(90,-15)*+{N}*\frm{**} \endxy\]
+\[\xy (0,0)*{}="a";(20,0)*{}="b";(10,10)*{}="c"; "a";"b"**\crv{"c"}; "a";"b"**\crv~Lc{(10,-10)}; "a";"b"**[|(3)]\dir{-}; (40,0)*[@!45]{R};(50,0)*[*2]{S};(60,0)*[red]{T}; (70,0)*{};(90,0)*{}**[blue][|<2pt>]\dir{-};(100,0)*\cir<5pt>{};(110,0)*\cir<5pt>{l^r} \endxy\]
+\[\xy (0,0)*+{a}="a";(20,0)*+{b}="b";"a";"b"**\dir{-}?>*\dir{>};"a";"b"**\dir{}?(.5)*\dir{|};;(40,0)*{\xypolygon5{~:{(6,0):}}};(60,0)*{\xygraph{a:[r]b:[d]c}} \endxy\]
+\[\xymatrix{A \rtwocell^f_g{\alpha} & B}\quad \xy 0;/r1pc/:\vtwist\vcross\vcap \endxy\]
+\end{document}

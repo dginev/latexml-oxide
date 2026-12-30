@@ -434,23 +434,19 @@ LoadDefinitions!({
     etex_readexpr(RegisterType::MuGlue)?
   });
 
-  // These getters must stay TOTAL: pgfmath (pgfmath_code_tex.rs::pgfmath_register_lookup)
-  // looks up `\dimexpr` & friends as if they were 0-arg registers — `lookup_register(cs,
-  // vec![])` — so the parameter is never parsed and `args` is EMPTY. A bare `args.remove(0)`
-  // then panics ("removal index 0 should be < len 0"), crashing the worker (FATAL_101;
-  // ~8 papers in the large-scale canvas, e.g. 2302.02182 — `\dimexpr…` inside a pgf-calc
-  // coordinate). Degrade to the zero default instead of crashing.
+  // Asked without their expression (pgfmath's register lookup of `\dimexpr…` in a pgf-calc coordinate, 2302.02182)
+  // these have no value: `Register::lacks_arguments` answers before a getter runs.
   DefRegister!("\\numexpr NumExpr", Number::new(0), getter => sub[args] {
-    if args.is_empty() { Number::new(0) } else { args.remove(0).expect_number() }
+    args.remove(0).expect_number()
   });
   DefRegister!("\\dimexpr DimExpr", Dimension::new(0), getter => sub[args] {
-    if args.is_empty() { Dimension::new(0) } else { args.remove(0).expect_dimension() }
+    args.remove(0).expect_dimension()
   });
   DefRegister!("\\glueexpr GlueExpr", Glue::new(0), getter => sub[args] {
-    if args.is_empty() { Glue::new(0) } else { args.remove(0).expect_glue() }
+    args.remove(0).expect_glue()
   });
   DefRegister!("\\muexpr MuExpr", MuGlue::new(0), getter => sub[args] {
-    if args.is_empty() { MuGlue::new(0) } else { args.remove(0).expect_mu_glue() }
+    args.remove(0).expect_mu_glue()
   });
 
   // Parts of Glue — Perl L207-214

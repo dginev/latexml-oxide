@@ -1,0 +1,19 @@
+% hyperref.sty:237-242 `\Hy@AtBeginDocument` takes no parameters (it hands the code to `\Hy@LocalAppendToMacro`); a
+% patch that expands it once (etoolbox `\preto`) met a macro with one. Sibling of `hyper_normalise_patched_by_preto`.
+% oracle:  pdflatex 0 `!`: "Level 012."
+% engines: rust MAIN1653 RED (E=3: "Argument of \Hy@AtBeginDocument has an extra }", "undefined:\www")
+% status:  RED (MAIN1653) -> GREEN (HYPERNORM)
+% requires: etoolbox.sty
+% row:     errors 0
+% row:     has `<p>Level 012.</p>`
+\documentclass{article}
+\usepackage{etoolbox}
+\usepackage{hyperref}
+\makeatletter
+\preto\Hy@AtBeginDocument{\def\seen{1}}
+\def\zzz{0}
+\Hy@AtBeginDocument{\def\www{2}}
+\makeatother
+\begin{document}
+Level \zzz\seen\www.
+\end{document}

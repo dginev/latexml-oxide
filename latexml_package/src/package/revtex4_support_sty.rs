@@ -561,7 +561,9 @@ LoadDefinitions!({
   def_macro_identity("\\volumenumber{}")?;
   def_macro_identity("\\volumeyear{}")?;
   def_macro_identity("\\issuenumber{}")?;
-  DefMacro!("\\bibinfo{}{}", "#2");
+  // (`\bibinfo` is natbib's, natbib.sty:948-951, loaded above: each call resets the `\@tempa` that its `\@bibfield`
+  // leaves `\@firstofone`. Perl's `#2` stand-in, L314, left it so, and a `\bibfield` in a `\bibfield` read
+  // "Argument of \@tempa has an extra }": 1111.0976, 2201.10880.)
   DefMacro!("\\eprint{}", "eprint #1");
   def_macro_identity("\\eid{}")?;
   DefMacro!("\\startpage{}", "\\pageref{FirstPage}{#1}");
@@ -1017,6 +1019,48 @@ pub(crate) fn selected_journal(post: &str) -> Result<(String, String)> {
     .cloned()
     .unwrap_or_default();
   Ok((society, journal))
+}
+
+/// REVTeX's `\@fnsymbol` as the society file defines it: aps4-2.rtx:100-121 and aps.rtx:61-77 (fifteen), aps4-1.rtx:71-90
+/// (eight, then TeX errs: `\@ctrerr`), `\@alph` for aip, sor and aapm; as `\TextOrMath` pairs (latex.ltx:10224-10235).
+/// Witnesses 0708.4395, 0904.2801, 2211.16418 (eleven notes read "Counter too large" at the kernel's nine).
+pub(crate) fn define_footnote_symbols(post: &str) -> Result<()> {
+  // (a class built on this binding keeps the kernel's table: aastex_cls.rs)
+  if !["revtex4", "revtex4-1", "revtex4-2"]
+    .into_iter()
+    .any(is_document_class)
+  {
+    return Ok(());
+  }
+  let (society, _) = selected_journal(post)?;
+  let symbols = match (post, society.as_str()) {
+    ("4-1", "aps") => 8,
+    (_, "aps") => 15,
+    ("4-1" | "4-2", "aip" | "sor" | "aapm") => {
+      return raw_tex(r"\let\@fnsymbol@latex\@fnsymbol \let\@fnsymbol\@alph");
+    },
+    _ => return Ok(()),
+  };
+  const PAIRS: [(&str, &str); 5] = [
+    (r"\textasteriskcentered ", "*"),
+    (r"\textdagger ", r"\dagger "),
+    (r"\textdaggerdbl ", r"\ddagger "),
+    (r"\textsection ", r"\mathsection "),
+    (r"\textparagraph ", r"\mathparagraph "),
+  ];
+  let table: String = (0..symbols)
+    .map(|n| {
+      let ((text, math), times) = (PAIRS[n % 5], n / 5 + 1);
+      s!(
+        r"\or \TextOrMath{{{}}}{{{}}}",
+        text.repeat(times),
+        math.repeat(times)
+      )
+    })
+    .collect();
+  raw_tex(&s!(
+    r"\def\@fnsymbol#1{{\ifcase#1{table}\else \@ctrerr \fi}}"
+  ))
 }
 
 /// REVTeX 4.1/4.2's title marks (`post` "4-1" or "4-2"), after its options: the aip/sor letters (pdflatex

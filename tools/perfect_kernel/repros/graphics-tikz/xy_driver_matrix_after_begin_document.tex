@@ -1,0 +1,29 @@
+% The matrix feature read after the driver (`\xyoption{matrix}` in the body) is measured through the driver: its
+% `\lx@xy@matrixon`, run by `\xywithoption{matrix}`, wraps xymatrix.tex's `\prentry@@x` then and installs
+% `\xymatrix@measureit` (OD 1598). At driver load the wrapper saved an undefined `\prentry@@x`, which xymatrix.tex
+% replaced; raw TeX's own measuring gave the same sizes, so the first row is the red one.
+% witness: synthetic (the rows A, B, G of package-bindings/xymatrix_row_steps, late matrix as in 1710.06510)
+% oracle:  pdflatex 0 errors, "ok ok" on every line; height+depth in pt: A 7.33+79.17, B 7.33+42.33, G 3.42+40.25
+% engines: rust MAIN1653: 0 errors, sizes ok, `\prentry@@x` is xymatrix.tex's (`macro:->\edef \next@ …`); Perl: KNOWN_PERL_ERRORS 1706
+% expect:  0 errors, 0 warnings; each box within 0.1pt of TeX's height and depth (a wrong size prints itself)
+% status:  RED (MAIN1653) -> GREEN (XYDRIVER)
+% requires: xy.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     has `macro:-&gt;\lx@xy@notealignment \lx@xy@prentry@@x@save`
+% row:     has `<p>A ok ok</p>`
+% row:     has `<p>B ok ok</p>`
+% row:     has `<p>G ok ok</p>`
+\documentclass{article}
+\usepackage{xy}
+\newbox\B
+\def\near#1#2{\dimen0=#1\B \advance\dimen0 -#2pt \ifdim\dimen0<0pt \dimen0=-\dimen0\relax\fi \ifdim\dimen0<.1pt ok\else\the#1\B\fi}
+\newcommand\T[4]{\setbox\B\hbox{#4}\par#1 \near\ht{#2} \near\dp{#3}\par}
+\begin{document}
+\xyoption{matrix}\xyoption{frame}
+\makeatletter\texttt{\meaning\prentry@@x}\makeatother
+
+\T{A}{7.33}{79.17}{\xymatrix{A\\B\\C}}
+\T{B}{7.33}{42.33}{\xymatrix{A\\B}}
+\T{G}{3.42}{40.25}{\xymatrix{*[o]{A}\\*+[F]{B}}}
+\end{document}

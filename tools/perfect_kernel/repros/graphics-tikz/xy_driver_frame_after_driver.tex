@@ -1,0 +1,17 @@
+% Frames through the driver for a feature file read after the driver (here in plain TeX, where the driver comes with
+%   \input xy): xyframe.tex's \frmDrop@, \framed@@, \circled@ are the driver's again.
+% witness: synthetic (the frame family of the plain-TeX papers above)
+% oracle:  pdftex 0 errors, 1 page
+% engines: rust MAIN1653 32 rules, 0 paths; Perl: see KNOWN_PERL_ERRORS 1706
+% expect:  0 errors, 0 warnings; the driver's paths, no rule
+% status:  RED (MAIN1653) -> GREEN (XYDRIVER)
+% preload: none
+% requires: xy.tex
+% row:     errors 0
+% row:     warnings 0
+% row:     count 5 `<svg:path `
+% row:     lacks `<rule `
+\input xy
+\xyoption{frame}
+$$\xy (0,0)*+{A}*\frm{-}; (20,0)*+{B}*\frm{o}; (40,0)*+{C}*\frm{=}; (60,0)*+{D}*\frm{--}; (80,0)*+[F-:<3pt>]{E}\endxy$$
+\bye

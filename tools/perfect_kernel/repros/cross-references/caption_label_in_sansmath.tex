@@ -1,0 +1,20 @@
+% witness: 2608.11301 (`\fnum@table` with `\sansmath`; sansmath.sty:163 holds `\textfont`)
+% oracle:  pdflatex 0 errors: "Table 1: A table."
+% engines: rust=1 Fatal, `Fatal:panic:caught` (MAIN1653: the name's reader asked the register for a value without its argument), "removal index (is 0) should be < len (is 0)"; perl=1 E (`\sansmath` undefined: Perl has no
+%          binding and does not load the package raw)
+% expect:  sansmath.sty is read raw, 0 errors; the label is "Table 1", sans serif bold, in the tag and the caption
+% status:  GREEN
+% requires: sansmath.sty
+% row:     errors 0
+% row:     fatals 0
+% row:     has `<tag><text font="sansserif bold">Table 1</text></tag>`
+% row:     has `<tag role="typerefnum">Table 1</tag>`
+% row:     has `<caption><tag close=": "><text font="sansserif bold">Table 1</text></tag>A table.</caption>`
+\documentclass{article}
+\usepackage{sansmath}
+\makeatletter
+\renewcommand{\fnum@table}{\sffamily\sansmath\textbf{\tablename~\thetable}}
+\makeatother
+\begin{document}
+\begin{table} \caption{A table.} \begin{tabular}{l} x \end{tabular} \end{table}
+\end{document}

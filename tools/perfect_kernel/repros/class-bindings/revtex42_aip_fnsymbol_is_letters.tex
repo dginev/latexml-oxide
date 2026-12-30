@@ -1,0 +1,18 @@
+% mechanism: the aip, sor and aapm society files `\let\@fnsymbol\@alph` (aip4-2.rtx:222-223, aip4-1.rtx:145-146,
+%   sor4-2.rtx:185-186, aapm4-2.rtx:133-134): `\fnsymbol{footnote}` prints letters there.
+% witness: synthetic (the aps table's sibling; 2211.16418)
+% oracle:  pdflatex 0 errors; marks a b c d e f g h i j k
+% engines: rust 76ece9c07 = 2 Errors (Counter too large), symbols; perl not run
+% status:  GREEN (GLBFN)
+% requires: revtex4-2.cls
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<note mark="a" role="footnote" xml:id="footnote1">`
+% row:     has `<note mark="k" role="footnote" xml:id="footnote11">`
+% row:     lacks `mark="*"`
+\documentclass[aip,jcp,nofootinbib]{revtex4-2}
+\renewcommand{\thefootnote}{\fnsymbol{footnote}}
+\begin{document}
+\title{T}\author{A}\maketitle
+ W1\footnote{note 1} W2\footnote{note 2} W3\footnote{note 3} W4\footnote{note 4} W5\footnote{note 5} W6\footnote{note 6} W7\footnote{note 7} W8\footnote{note 8} W9\footnote{note 9} W10\footnote{note 10} W11\footnote{note 11}
+\end{document}

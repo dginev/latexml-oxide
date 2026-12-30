@@ -1,0 +1,26 @@
+% mechanism: a note's counter step looks whether `\thefootnote` is past the end of its table (note_step.rs `step_page_note`, where `page`
+%   resets `footnote` or the class has a `\footnoterule` of its own) by making the mark as LaTeX typesets it (`\@makefnmark`,
+%   latex.ltx:17639), in a run that is undone. A full expansion looped on a raw class's size command; one under `\protected@xdef`'s
+%   `\protect` never ran a robust or `\protect`ed mark, so no page ended and the mark was made past the table.
+% shape of: a size command in a mark of symbols: note ten, on a new page, starts the symbols again
+% oracle:  pdflatex (TeX Live 2025) 0 errors: page 1 "W1∗ … W9‡‡", page 2 "W10∗ W11†"
+% engines: rust MAIN1653: Fatal:Timeout:PushbackLimit; without `\tiny` MAIN1653 gives these marks
+% status:  RED (MAIN1653) -> GREEN (LOOPFN)
+% preload: ar5iv.sty
+% requires: paper.cls
+% row:     errors 0
+% row:     fatals 0
+% row:     warnings 0
+% row:     count 11 `role="footnote"`
+% row:     has `W9<note mark="‡‡" role="footnote" xml:id="footnote9">`
+% row:     has `W10<note mark="*" role="footnote" xml:id="footnote10">`
+% row:     has `W11<note mark="†" role="footnote" xml:id="footnote11">`
+% row:     has `<tag><text fontsize="50%" xml:id="footnote10.1">*</text></tag>`
+\documentclass{paper}
+\makeatletter\@addtoreset{footnote}{page}\makeatother
+\renewcommand\thefootnote{\tiny\fnsymbol{footnote}}
+\begin{document}
+ W1\footnote{N1.} W2\footnote{N2.} W3\footnote{N3.} W4\footnote{N4.} W5\footnote{N5.} W6\footnote{N6.} W7\footnote{N7.} W8\footnote{N8.} W9\footnote{N9.}
+\newpage
+ W10\footnote{N10.} W11\footnote{N11.}
+\end{document}

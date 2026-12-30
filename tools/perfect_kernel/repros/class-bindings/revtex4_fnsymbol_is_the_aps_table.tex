@@ -1,0 +1,17 @@
+% mechanism: REVTeX 4.0's aps.rtx:61-77 has the fifteen footnote symbols of aps4-2.rtx (its eleventh `*{*}*`); see
+%   revtex42_fnsymbol_is_the_aps_table.tex.
+% witness: 0708.4395, 0904.2801
+% oracle:  pdflatex 0 errors; marks ∗ † ‡ § ¶ ∗∗ †† ‡‡ §§ ¶¶ ∗∗∗
+% engines: rust 76ece9c07 = 2 Errors (Counter too large); perl not run
+% status:  GREEN (GLBFN)
+% requires: revtex4.cls
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<note mark="**" role="footnote" xml:id="footnote6">`
+% row:     has `<note mark="***" role="footnote" xml:id="footnote11">`
+\documentclass[aps,prl,nofootinbib]{revtex4}
+\renewcommand{\thefootnote}{\fnsymbol{footnote}}
+\begin{document}
+\title{T}\author{A}\maketitle
+ W1\footnote{note 1} W2\footnote{note 2} W3\footnote{note 3} W4\footnote{note 4} W5\footnote{note 5} W6\footnote{note 6} W7\footnote{note 7} W8\footnote{note 8} W9\footnote{note 9} W10\footnote{note 10} W11\footnote{note 11}
+\end{document}

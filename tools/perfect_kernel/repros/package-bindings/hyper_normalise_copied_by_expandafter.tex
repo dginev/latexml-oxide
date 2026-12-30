@@ -1,0 +1,16 @@
+% witness: 2309.17333 (sibling: the macro's text copied by `\expandafter\def\expandafter\x\expandafter{\hyper@normalise}`)
+% oracle:  pdflatex 0 `!`: "Level 0. See http://example.org/~u."
+% engines: rust MAIN1653 RED (E=1: "undefined:\zzz", the copy's `}` taken as the command); perl has no `\hyper@normalise`
+% status:  RED (MAIN1653) -> GREEN (HYPERNORM)
+% row:     errors 0
+% row:     has `<p>Level 0. See <ref class="ltx_url" font="typewriter" href="http://example.org/~u">http://example.org/~u</ref>.</p>`
+\documentclass{article}
+\usepackage{hyperref}
+\makeatletter
+\expandafter\def\expandafter\mynormalise\expandafter{\hyper@normalise}
+\def\zzz{0}
+\def\mylink{\mynormalise\url@}
+\makeatother
+\begin{document}
+Level \zzz. See \mylink{http://example.org/~u}.
+\end{document}

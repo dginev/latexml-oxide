@@ -1,0 +1,18 @@
+% witness: 2309.17333 (sibling of `hyper_normalise_patched_by_preto`: etoolbox.sty `\appto`, the command appended to a copy)
+% oracle:  pdflatex 0 `!`: "Level 0. See http://example.org/~u."
+% engines: rust MAIN1653 RED (E=3: "Expected opening '{'", "Argument of \url@ has an extra }"); perl has no `\hyper@normalise`
+% status:  RED (MAIN1653) -> GREEN (HYPERNORM)
+% requires: etoolbox.sty
+% row:     errors 0
+% row:     has `<p>Level 0. See <ref class="ltx_url" font="typewriter" href="http://example.org/~u">http://example.org/~u</ref>.</p>`
+\documentclass{article}
+\usepackage{etoolbox}
+\usepackage{hyperref}
+\makeatletter
+\let\mynormalise\hyper@normalise
+\appto\mynormalise{\url@}
+\def\zzz{0}
+\makeatother
+\begin{document}
+Level \zzz. See \mynormalise{http://example.org/~u}.
+\end{document}
