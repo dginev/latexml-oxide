@@ -1,0 +1,28 @@
+% mechanism: as verbatim_renewed_around_the_saved_verbatim, for `{verbatim*}` (latex.ltx:15439 `\@sxverbatim`,
+%   delimited by `\end{verbatim*}`), its wrapper two environments deep.
+% witness: synthetic (sibling of 1010.4891, 1102.1523 (cise-like.sty:52-72))
+% oracle:  pdflatex 0 errors: both lines with visible spaces, centred; "After the listing."
+% engines: rust MAIN1710 = 4 errors
+% expect:  0 errors; one verbatim of two lines in the minipage; the text after it
+% status:  RED (MAIN1710) -> GREEN (LOSTTEXT5)
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     count 1 `<verbatim `
+% row:     has `x = {1} % \foo</verbatim> </inline-block></p>`
+% row:     has `<p xml:id="p1.3">After the listing.</p>`
+\documentclass{article}
+\usepackage{xcolor}
+\makeatletter
+\expandafter\let\expandafter\old@sverbatim\csname verbatim*\endcsname
+\expandafter\let\expandafter\old@endsverbatim\csname endverbatim*\endcsname
+\renewenvironment{verbatim*}{\begin{center}\begin{minipage}{.9\linewidth}\small\old@sverbatim}{\old@endsverbatim\end{minipage}\end{center}}
+\makeatother
+\begin{document}
+Before.
+\begin{verbatim*}
+import numpy as np
+  x = {1} % \foo
+\end{verbatim*}
+After the listing.
+\end{document}

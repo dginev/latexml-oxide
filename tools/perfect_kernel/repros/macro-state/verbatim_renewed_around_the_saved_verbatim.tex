@@ -1,0 +1,30 @@
+% mechanism: latex.ltx:15438 `\@xverbatim#1\end{verbatim}`: the verbatim text ends at the characters `\end{verbatim}`,
+%   before the `\end` put back, so the end code of a `{verbatim}` renewed around the saved `\verbatim` closes the
+%   `minipage` and `lrbox` it opened. Ours ended the element with the current group (`\aftergroup`): the minipage's.
+% witness: 1010.4891, 1102.1523 (cise-like.sty:52-72)
+% oracle:  pdflatex 0 errors: the code in a yellow box, "After the listing."
+% engines: rust MAIN1532 = 0 errors (the wrapper not run), MAIN1533-MAIN1710 = 6 errors, the text after lost; Perl 0
+% expect:  0 errors; one verbatim holding the code alone, in its minipage; the text after it
+% status:  RED (MAIN1710) -> GREEN (LOSTTEXT5)
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     count 1 `<verbatim `
+% row:     has `<verbatim font="typewriter" fontsize="90%" xml:id="p1.1.1.1.1"> import numpy as np </verbatim> </inline-block>`
+% row:     has `After the listing.</p>`
+\documentclass{article}
+\usepackage{xcolor}
+\makeatletter
+\let\old@verbatim\verbatim
+\let\old@endverbatim\endverbatim
+\renewenvironment{verbatim}{%
+\begin{lrbox}{\@tempboxa}\begin{minipage}{.9\linewidth}\small\old@verbatim}
+{\old@endverbatim\end{minipage}\end{lrbox}\colorbox{yellow}{\usebox{\@tempboxa}}}
+\makeatother
+\begin{document}
+Before.
+\begin{verbatim}
+import numpy as np
+\end{verbatim}
+After the listing.
+\end{document}
