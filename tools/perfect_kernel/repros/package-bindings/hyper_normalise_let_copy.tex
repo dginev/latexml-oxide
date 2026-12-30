@@ -1,0 +1,17 @@
+% witness: 2309.17333 (sibling: a `\let` copy used after the original is redefined)
+% oracle:  pdflatex 0 `!`: "Level 0. See http://example.org/~u."
+% engines: rust MAIN1653 green (a no-regression row: the copy keeps working with the parameterless shape)
+% status:  GREEN (MAIN1653, HYPERNORM)
+% row:     errors 0
+% row:     has `<p>Level 0. See <ref class="ltx_url" font="typewriter" href="http://example.org/~u">http://example.org/~u</ref>.</p>`
+\documentclass{article}
+\usepackage{hyperref}
+\makeatletter
+\let\saved\hyper@normalise
+\def\hyper@normalise{\PackageError{x}{not this one}{}}
+\def\zzz{0}
+\def\mylink{\saved\url@}
+\makeatother
+\begin{document}
+Level \zzz. See \mylink{http://example.org/~u}.
+\end{document}
