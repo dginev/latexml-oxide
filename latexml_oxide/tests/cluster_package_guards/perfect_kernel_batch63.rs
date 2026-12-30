@@ -2951,7 +2951,7 @@ fn fcs_biography() {
   let tex = include_str!("../../../tools/perfect_kernel/repros/loader/fcs_biography.tex");
   assert_eq!(
     hf3_element(tex, "float", "biography"),
-    "<float class=\"biography\" xml:id=\"tab1\">\n    <tabular xml:id=\"tab1.1\">\n      <tr xml:id=\"tab1.1.1\">\n        <td xml:id=\"tab1.1.1.1\"><graphics graphic=\"photo/Aoran_Gan.jpg\" options=\"width=71.13188pt,keepaspectratio=true\" xml:id=\"g1\"/></td>\n        <td xml:id=\"tab1.1.1.2\"><inline-block xml:id=\"tab1.1.1.2.1\">\n            <p xml:id=\"tab1.1.1.2.1.1\">Aoran Gan is a PhD student.</p>\n          </inline-block></td>\n      </tr>\n    </tabular>\n  </float>"
+    "<float class=\"ltx_float_biography\" xml:id=\"tab1\">\n    <tabular xml:id=\"tab1.1\">\n      <tr xml:id=\"tab1.1.1\">\n        <td xml:id=\"tab1.1.1.1\"><graphics graphic=\"photo/Aoran_Gan.jpg\" options=\"width=71.13188pt,keepaspectratio=true\" xml:id=\"g1\"/></td>\n        <td xml:id=\"tab1.1.1.2\"><inline-block xml:id=\"tab1.1.1.2.1\">\n            <p xml:id=\"tab1.1.1.2.1.1\">Aoran Gan is a PhD student.</p>\n          </inline-block></td>\n      </tr>\n    </tabular>\n  </float>"
   );
   assert_eq!(
     hf3_element(tex, "p", "Competing"),

@@ -83,7 +83,7 @@ LoadDefinitions!({
   DefMacro!(T_CS!("\\end{biography}"), None, "\\end{lx@fcs@biography}");
   DefEnvironment!(
     "{lx@fcs@biography}{}",
-    "<ltx:float class='biography'>\
+    "<ltx:float class='ltx_float_biography'>\
       <ltx:tabular>\
         <ltx:tr>\
           <ltx:td>#1</ltx:td>\
