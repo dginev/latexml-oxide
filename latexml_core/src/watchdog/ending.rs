@@ -86,7 +86,7 @@ fn stop_printing(code: i32) -> ! {
   park(code)
 }
 
-/// A write to stderr under way: a claimed exit waits for it ([`ends_the_process`]).
+/// A write to stderr under way: a claimed exit waits for it, at most 100 ms, before it prints its own line.
 pub struct Printing(());
 
 /// Announces a write to stderr, or parks ([`park_before_printing`]). Announced first and asked second, as the claim is
@@ -168,7 +168,11 @@ mod tests {
       for worker in 0..4 {
         thread::spawn(move || {
           loop {
-            log::info!(target: "test:progress", "worker {worker} converts");
+            crate::common::error::emit_info(
+              "test",
+              "progress",
+              &format!("worker {worker} converts"),
+            );
             crate::util::logger::note_to_stderr("a progress note");
           }
         });
