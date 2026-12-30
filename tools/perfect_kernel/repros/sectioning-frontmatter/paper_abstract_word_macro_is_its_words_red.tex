@@ -1,0 +1,16 @@
+% A known debt (row ABSTRACTWORD): a paper's `\abstract` that is a word macro, not an abstract, is refused with the
+% other definitions of the name, so its words are dropped and its second use opens an abstract element.
+% witness: synthetic (review of LOSTTEXT6, `book_I_word`; under article, `\renewcommand`, the same on MAIN1653 already)
+% oracle:  pdflatex 0 errors: "Chapter 1 One / This is abstract nonsense ALPHA indeed. And abstract nonsense again. After BETA."
+% engines: rust MAIN1653 = pdflatex's sentence, no abstract element; LOSTTEXT6 = 0 errors, "abstract nonsense" dropped
+%          twice, an abstract element holding "again. After BETA."
+% expect:  0 errors, 0 warnings; the sentence as pdflatex prints it, no abstract element
+% status:  RED (LOSTTEXT6; row ABSTRACTWORD, for the store rule ABSTRACTSTORERULE). Today's counts pinned.
+% wanted:  count 0 `<abstract` ; has `<p>This is abstract nonsense ALPHA indeed. And abstract nonsense again. After BETA.</p>`
+% row:     errors 0
+% row:     warnings 0
+\documentclass{book}
+\newcommand\abstract{abstract nonsense}
+\begin{document}
+\chapter{One} This is \abstract{} ALPHA indeed. And \abstract\ again. After BETA.
+\end{document}
