@@ -167,16 +167,16 @@
 
 
   <!-- A line's tags hold only ltx:tag elements: their whitespace is the XML's indentation, which a line keeping its
-       spaces (white-space:pre or pre-wrap) shows as blank rows before the code (OXIDIZED_DESIGN_DIVERGENCES #1298). -->
-  <xsl:template match="ltx:listingline/ltx:tags/text()[not(normalize-space())]"/>
-
-  <!-- That whitespace was also the one separator between a line's number and its code: a line of a listing that keeps
+       spaces (white-space:pre or pre-wrap) shows as blank rows before the code (OXIDIZED_DESIGN_DIVERGENCES #1298);
+       the select below leaves it out. A template matching text()[…] would be tried on every text node of the
+       document, at a cost growing with its siblings (1407.5206, 1308.4031: curves of 27,000 dots past the time limit).
+       That whitespace was also the one separator between a line's number and its code: a line of a listing that keeps
        its source's spaces (one carrying its source as data) starts its code at the number; any other line with a shown
        number (algorithmic, algorithmicx, algorithm2e) keeps one space, as \labelsep in the PDF ("1: return x",
        2203.07814). -->
   <xsl:template match="ltx:listingline/ltx:tags">
     <xsl:param name="context"/>
-    <xsl:apply-templates>
+    <xsl:apply-templates select="node()[not(self::text()[not(normalize-space())])]">
       <xsl:with-param name="context" select="$context"/>
     </xsl:apply-templates>
     <xsl:if test="ltx:tag[not(@role)] and not(ancestor::ltx:listing[1][@data])">

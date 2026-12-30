@@ -1,0 +1,23 @@
+% witness: 1407.5206 (a curve of 27,672 dots in one parent), 0909.4994, 1705.01628, 1308.4031, 2601.13952, 1809.02461,
+%          0805.2494, math0111229: PiCTeX curves drawn dot by dot inside `\hbox{\beginpicture … \endpicture}`
+% oracle:  pdftex 0 errors, 1 page: a square, its diagonal and a circle
+% engines: rust MAIN1653 = 0 errors and this XML, but the XSLT step took time quadratic in the dots: a template
+%          `match="…/text()[not(normalize-space())]"` was tried on each whitespace node between them (this shape at
+%          22,238 dots: 6.8 s of user time to HTML, 1.6 s without it); XSLTTEXTPRED r0 = the same page; perl not run
+% expect:  0 errors; every dot a zero-width `text`, the source's line ends kept as whitespace between dots
+% status:  GREEN as XML on both; the guard of the cost is
+%          latexml_post's `no_template_match_ends_in_a_predicate_on_text_or_node`
+% requires: pictex.tex
+% row:     errors 0
+% row:     warnings 0
+% row:     count 1829 `>.</text>`
+% row:     has `<text fontsize="50%" width="0.0pt" yoffset="-0.3pt">.</text> <text fontsize="50%" width="0.0pt"`
+\input pictex
+A curve:
+$$\hbox{\beginpicture
+\setcoordinatesystem units <1cm,1cm>
+\setplotarea x from 0 to 3, y from 0 to 3
+\plot 0 0  3 0  3 3  0 3  0 0  3 3 /
+\circulararc 360 degrees from 1.5 0 center at 1.5 1.5
+\endpicture}$$
+\bye
