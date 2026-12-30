@@ -1,12 +1,8 @@
 use crate::prelude::*;
 LoadDefinitions!({
-  // Perl amsgen.sty.ltxml:19. amsgen.sty:27-38 saves a primitive only while `\meaning` gives its own name, else
-  // "Unable to properly define \@@atop; primitive \atop no longer primitive"; the kernel's `\over` family and
-  // `\overline` read so (tex_debugging.rs, KNOWN_PERL_ERRORS #985), but not every name a raw file saves: amsmath-iop.sty
-  // (0706.4029's) saves `\eqno` and `\leqno`, macros here, primitives in pdflatex (2 false errors with the check). So
-  // the plain `\let` stays; amsmath's `\binom` no longer reads `\@@atop` (amsmath_sty.rs). SYNC_STATUS 77q.
-  // amsgen.sty:33-34: a name that holds the primitive already is left alone, so a second load of amsmath (a class
-  // binding's, then the document's: 1106.4983) does not save amsmath's own `\overline` as its primitive: a loop.
+  // amsgen.sty:27-38, its `\meaning#2` half only (Perl amsgen.sty.ltxml:19 is a plain `\let`): a target that holds the
+  // primitive already is left alone, so a second load of amsmath cannot save amsmath's own `\overline` (1106.4983).
+  // The `\meaning#1` check and its Error stay out: `\eqno`, `\leqno` are macros here (amsmath-iop.sty, 0706.4029).
   DefMacro!(
     "\\@saveprimitive{}{}",
     r"\begingroup\escapechar`\\\relax\edef\@tempa{\string#1}\edef\@tempb{\meaning#2}\expandafter\endgroup\ifx\@tempa\@tempb\else\let#2#1\fi"

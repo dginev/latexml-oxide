@@ -1,0 +1,35 @@
+% mechanism: under amsmath `\overline` is a robust one-argument macro (amsmath.sty:398) and only `\@@overline` is the
+%   primitive; `\meaning\overline` printed the primitive's name, so amsgen.sty's real `\@saveprimitive` (:27-38), run
+%   again by a class's own copy after amsmath, saved the macro as its own primitive: an expansion loop
+% witness: 1106.4983 (the second amsmath load); asl.cls:327's copy (1005.4193, 1803.03483, 1111.1504) must stay clean
+% oracle:  pdflatex 0 `!`
+% expect:  0 errors, the lined formula and the fraction, the tail
+% status:  RED before the fix under amsmath's one-argument `\overline` (Fatal:Timeout:Recursion)
+% row:     errors 0
+% row:     has `tex="\overline{x}+{a\over b}"`
+% row:     has `Meaning: macro.`
+% row:     has `The tail must survive.`
+\documentclass{article}
+\usepackage{amsmath}
+\makeatletter
+\def\@saveprimitive#1#2{\begingroup\escapechar`\\\relax
+  \edef\@tempa{\string#1}\edef\@tempb{\meaning#1}%
+  \ifx\@tempa\@tempb \global\let#2#1%
+  \else
+    \edef\@tempb{\meaning#2}%
+    \ifx\@tempa\@tempb
+    \else
+      \@latex@error{Unable to properly define \string#2; primitive
+      \noexpand#1no longer primitive}\@eha
+    \fi
+  \fi
+  \endgroup}
+\@saveprimitive\overline\@@overline
+\@saveprimitive\over\@@over
+\edef\m{\meaning\overline}\edef\n{\string\overline}
+\makeatother
+\begin{document}
+Lined $\overline{x}+{a\over b}$. Meaning: \ifx\m\n primitive\else macro\fi.
+
+The tail must survive.
+\end{document}
