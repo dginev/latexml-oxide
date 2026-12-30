@@ -451,7 +451,8 @@ pub fn listings_read_raw_string(
         terminated = true;
         break;
       }
-      if !brace_delimited && !inmath {
+      // (counted only for the unmatched-`}` stop above, which keeps the count from going below 0)
+      if errs_as_lstinline && !brace_delimited && !inmath {
         match cc {
           Catcode::BEGIN => groups += 1,
           Catcode::END => groups -= 1,
