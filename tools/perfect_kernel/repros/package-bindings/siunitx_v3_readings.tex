@@ -11,13 +11,13 @@
 % row:     has `text="-12345.678"`
 % row:     has `text="1.2 * power@(10, 3)"`
 % row:     has `text="power@(10, 10)"`
-% row:     has `text="plus-or-minus@(1.234, 0.005)"`
-% row:     has `text="1.234 plus-or-minus 0.005"`
-% row:     has `text="(1.234 plus-or-minus 0.005) * power@(10, 6)"`
+% row:     has `text="uncertain@(1.234, 0.005)"`
+% row:     has `text="1.234 uncertain 0.005"`
+% row:     has `text="(1.234 uncertain 0.005) * power@(10, 6)"`
 % row:     has `text="absent &lt; 10"`
 % row:     has `text="1 + 2 * imaginary-unit"`
 % row:     has `text="5 * 100 * 2"`
-% row:     has `text="plus-or-minus@(1.23, 0.04) * power@(10, 5)"`
+% row:     has `text="uncertain@(1.23, 0.04) * power@(10, 5)"`
 % row:     has `text="kilogram * meter * power@(second, - 2)"`
 % row:     has `text="(kilogram * meter) / (power@(second, 2) * mole)"`
 % row:     has `text="joule / (mole * kelvin)"`
@@ -30,10 +30,10 @@
 % row:     has `text="E = 3 * kilojoule + x"`
 % row:     has `text="5 * m &lt; d"`
 % row:     has `text="t / ((1.2 * power@(10, 3)) * second)"`
-% row:     has `text="plus-or-minus@(1.23, 0.04) * meter"`
-% row:     has `text="(1.23 plus-or-minus 0.04) * meter"`
+% row:     has `text="uncertain@(1.23, 0.04) * meter"`
+% row:     has `text="(1.23 uncertain 0.04) * meter"`
 % row:     has `text="v = (3 * power@(10, 8)) * meter * power@(second, - 1)"`
-% row:     has `text="1.23 * meter plus-or-minus 0.04 * meter"`
+% row:     has `text="1.23 * meter uncertain 0.04 * meter"`
 % row:     has `text="list@(1, 2, 3)"`
 % row:     has `text="range@(1, 2)"`
 % row:     has `text="list@(1 * meter, 2 * meter, 3 * meter)"`
@@ -42,7 +42,7 @@
 % row:     has `text="45.5°"`
 % row:     has `text="12.3"`
 % row:     has `text="-1.2 * power@(10, 4)"`
-% row:     has `text="plus-or-minus@(3.4, 0.5)"`
+% row:     has `text="uncertain@(3.4, 0.5)"`
 \documentclass{article}
 \usepackage{siunitx}
 \begin{document}

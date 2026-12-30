@@ -56,12 +56,13 @@ pub(super) const NUMBERS: &str = r#"\ExplSyntaxOn
 \cs_new:Npn \lxs_pow:nn #1#2
   { \exp_not:N \lx@power { \exp_not:V \l__siunitx_number_exponent_base_tl } { \exp_not:N \lxs_num:nn { \str_if_eq:nnT
       {#1} { - } { - } #2 } { \__siunitx_number_output_exponent_auxiv:nnn { } {#1}{#2} } } }
-% `1.71E-8` (siunitx.sty:2809): the marker stands after the mantissa and its digits after the marker, no product
+% `1.71E-8` (siunitx.sty:2809): the marker, which means 10 (Perl siunitx.sty.ltxml:595), stands after the mantissa and the
+% exponent, a number, after the marker; no product
 \cs_new:Npn \lxs_after:n #1 { \exp_not:N \lx@wrap [ role=POSTFIX ] {#1} }
 \cs_set:Npn \__siunitx_number_output_exponent_auxiii:nnnnn #1#2#3#4#5
   {
-    \exp_not:V \l__siunitx_number_output_exp_marker_tl
-    \lxs_after:n { \__siunitx_number_output_exponent_auxiv:nnn { } {#1} {#2} }
+    \exp_not:N \lx@wrap [ meaning=10 ] { \exp_not:V \l__siunitx_number_output_exp_marker_tl }
+    \exp_not:N \lx@wrap [ role=NUMBER ] { \__siunitx_number_output_exponent_auxiv:nnn { } {#1} {#2} }
   }
 \cs_new:Npn \lxs_mean:nnn #1#2#3
   { \exp_not:n {#1} \tl_if_blank:nTF { #2#3 } { 1 } {#2} \tl_if_blank:nF {#3} { . #3 } }
@@ -103,9 +104,9 @@ pub(super) const NUMBERS: &str = r#"\ExplSyntaxOn
           {
             \bool_lazy_and:nnTF { \tl_if_blank_p:n {#7} } { \bool_lazy_or_p:nn { \l_lxs_bracket_bool } {
                 \bool_lazy_and_p:nn { \l_siunitx_number_bracket_ambiguous_bool } { \str_if_eq_p:nn {#4} { T } } } }
-              { \exp_not:N \lxs_infix:nnnn { \pm } { \exp_not:V \l__siunitx_number_bracket_open_tl } { \exp_not:V
+              { \exp_not:N \lxs_infix:nnnn { \exp_not:N \lxs_pm: } { \exp_not:V \l__siunitx_number_bracket_open_tl } { \exp_not:V
                   \l__siunitx_number_bracket_close_tl } }
-              { \exp_not:N \lxs_infix:nnnn { \pm } { } { } }
+              { \exp_not:N \lxs_infix:nnnn { \exp_not:N \lxs_pm: } { } { } }
               { {#6} { \lxs_described:nnn {#5}{#7} { \exp_not:N \lxs_num:nn { \lxs_abs:nn {#2}{#3} } {
                   \__siunitx_number_output_uncert_augment:nnnn {#2}{#3}{#2}{ } } } } }
           }
@@ -136,6 +137,8 @@ pub(super) const NUMBERS: &str = r#"\ExplSyntaxOn
   }
 \cs_generate_variant:Nn \lxs_described:nn { e }
 \cs_new_protected:Npn \lxs_mark: { }
+% a value and its uncertainty are `uncertain`, with ± or brackets (Perl siunitx.sty.ltxml:538, 548)
+\cs_new_protected:Npn \lxs_pm: { \lx@wrap [ role=ADDOP,meaning=uncertain ] { \pm } }
 \cs_new:Npn \lxs_asym:nnn #1#2#3 { \lxs_mark: { + \__siunitx_number_output_uncert_augment:nnnn {#1}{#3}{#1}{ } } { -
     \__siunitx_number_output_uncert_augment:nnnn {#2}{#3}{#2}{ } } }
 \cs_new_protected:Npn \lxs_ink:nn #1#2 { \tl_if_head_eq_meaning:nNTF {#2} \lxs_mark: { \lxs_scripts:nNnn {#1} #2 } {

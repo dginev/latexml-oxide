@@ -40,6 +40,7 @@ pub(super) const ANGLES: &str = r#"\ExplSyntaxOn
   {
     \tl_if_blank:nF {#1} { \siunitx_print_number:n {#1} }
     \group_begin:
+      \bool_set_true:N \l_lxs_arc_bool
       \siunitx_unit_options_apply:n {#2}
       \siunitx_unit_format:nN {#2} \l_lxs_n_tl
       \siunitx_print_unit:V \l_lxs_n_tl

@@ -76,7 +76,7 @@ pub(super) const QUANTITIES: &str = r#"\ExplSyntaxOn
 \cs_new_protected:Npn \lxs_repeat:nnnnnnnn #1#2#3#4#5#6#7#8
   {
     \str_if_eq:eeTF { \tl_head:n {#5} } { S }
-      { \lxs_math:n { \lxs_infix:nnnx { \pm } { } { }
+      { \lxs_math:n { \lxs_infix:nnnx { \lxs_pm: } { } { }
           { { \exp_not:N \siunitx_quantity_print:nV { \__siunitx_number_output:nnnnnnn {#1}{#2}{#3}{#4}{ }{#6}{#7}{ }
               } \exp_not:N \l__siunitx_quantity_unit_tl }
             { \exp_not:N \siunitx_quantity_print:nV { \exp_last_unbraced:Ne \lxs_split:w { \lxs_abs:on { \use_ii:nn #5
