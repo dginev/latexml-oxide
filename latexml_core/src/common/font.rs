@@ -2257,13 +2257,12 @@ impl Font {
       } else {
         VListItem::line(baseline, w, h, d)
       };
-      // Glue or a kern is on the list even when it is empty: after a box it takes that box's depth into the height
-      // (tex.web §670-§671 `x := x + d; d := 0`), and first it sets a top-attached box 0pt high (§1087: `\vtop{\kern0pt
-      // …}`, `\vspace{0pt}` atop a `[t]` minipage).
-      let listed_skip = is_skip && (top || !lines.is_empty());
+      // A leading skip or kern sets a top-attached box's height to 0pt even when it is empty (tex.web §1087):
+      // `\vtop{\kern0pt …}`, as `\vspace{0pt}` atop a `[t]` minipage, puts the reference point at the top.
+      let leading_skip = is_skip && lines.is_empty() && top;
       let own_skips = own_paragraph_skips(bx).map(|skips| skips.map(VListItem::skip));
       lines.extend(own_skips.map(|[above, _]| above));
-      if w != 0 || h != 0 || d != 0 || listed_skip {
+      if w != 0 || h != 0 || d != 0 || leading_skip {
         lines.push(item);
       }
       lines.extend(own_skips.map(|[_, below]| below));
