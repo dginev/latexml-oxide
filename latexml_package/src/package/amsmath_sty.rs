@@ -1145,10 +1145,10 @@ LoadDefinitions!({
 \@saveprimitive\abovewithdelims\@@abovewithdelims
 \@saveprimitive\overline\@@overline"
   );
-  // amsmath.sty:398 `\DeclareRobustCommand{\overline}[1]{\@@overline{#1}}`: the operand is one undelimited argument,
-  // unexpanded and braced again, so `\overline\X` lines all of `\X` (math-ph0109030: `\quer\ymwirk`, an operand
-  // that starts with `\ifthenelse`). Perl's kernel `\overline{}` reads so everywhere (TeX_Math.pool.ltxml:989).
-  DefMacro!("\\overline{}", r"\@@overline{#1}", robust => true);
+  // amsmath.sty:398 `\DeclareRobustCommand{\overline}[1]{\@@overline{#1}}`: one undelimited argument, unexpanded and
+  // braced again, so `\overline\X` lines all of `\X` (math-ph0109030: `\quer\ymwirk`, which starts with `\ifthenelse`),
+  // as Perl's kernel `\overline{}` everywhere (TeX_Math.pool.ltxml:989). Locked and protected as the kernel's is.
+  DefMacro!("\\overline{}", r"\@@overline{#1}", locked => true, protected => true);
   // amsmath.sty:949-950 `\std@minus`/`\std@equal` (the non-Umathcode branch), read by packages that build
   // extensible arrows on amsmath's internals (halloweenmath.sty:1233). Perl's amsmath.sty.ltxml omits them (SHARED).
   // Guard: `perfect_kernel_batch56::sweep46_single_name_gaps`.
