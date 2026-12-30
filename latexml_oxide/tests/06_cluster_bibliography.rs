@@ -5937,3 +5937,60 @@ fn lists_follow_their_style_n() { lists_follow_their_style('n'..='n'); }
 
 #[test]
 fn lists_follow_their_style_o_to_z() { lists_follow_their_style('o'..='z'); }
+
+/// Every class token the converter makes is `ltx_`-prefixed and one valid token (issues 1687, 1688): the
+/// bibliography's link schemes (`ltx_bib_doi`, Perl's bare `doi`) and an entry type with punctuation (`@my+type`), a
+/// picture's `\makebox`, an IEEE biography, the text `\cancel`s, float types named with a space, and an icon (Font
+/// Awesome's own `fa`, `fa-<name>` stay; a name that is no icon's, `Git Hub`, gives no token).
+#[test]
+fn every_class_token_is_prefixed_and_valid() {
+  if !check_requirements(&["IEEEtran.cls", "caption.sty", "float.sty", "cancel.sty"]) {
+    return;
+  }
+  let x = convert_and_post_contrib_clean("tests/cluster_regressions/class_tokens.tex");
+  let valid =
+    regex::Regex::new(r"^(ltx_[\p{L}\p{N}_.:-]+|fa[srb]?|fa-[a-z0-9-]+)$").expect("a regex");
+  let doc = roxmltree::Document::parse(&x).expect("XML");
+  let mut tokens: Vec<&str> = doc
+    .descendants()
+    .filter_map(|n| n.attribute("class"))
+    .flat_map(str::split_whitespace)
+    .collect();
+  let invalid: Vec<&&str> = tokens.iter().filter(|t| !valid.is_match(t)).collect();
+  assert!(invalid.is_empty(), "{invalid:?}\n{x}");
+  tokens.sort_unstable();
+  tokens.dedup();
+  assert_eq!(
+    tokens,
+    [
+      "fa",
+      "fa-github",
+      "ltx_bib_article",
+      "ltx_bib_author",
+      "ltx_bib_cited",
+      "ltx_bib_doi",
+      "ltx_bib_external",
+      "ltx_bib_isbn",
+      "ltx_bib_issn",
+      "ltx_bib_journal",
+      "ltx_bib_lccn",
+      "ltx_bib_links",
+      "ltx_bib_mr",
+      "ltx_bib_mytype",
+      "ltx_bib_title",
+      "ltx_bib_year",
+      "ltx_binding_resource",
+      "ltx_cancel_down",
+      "ltx_cancel_up",
+      "ltx_cite_numeric",
+      "ltx_citemacro_cite",
+      "ltx_float_MyScheme",
+      "ltx_float_SupplementaryFigure",
+      "ltx_float_biography",
+      "ltx_font_bold",
+      "ltx_makebox",
+      "ltx_ref_tag",
+    ],
+    "{x}"
+  );
+}

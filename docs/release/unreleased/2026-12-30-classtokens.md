@@ -1,0 +1,2 @@
+  - **HTML class names changed** (page CSS that selects an old name must follow): bibliography links `doi`, `issn`, `isbn`, `mr`, `lccn`, `pii`, `zbl` → `ltx_bib_<scheme>`; `makebox` → `ltx_makebox`; `biography` → `ltx_float_biography`; `downdiagonalstrike`, `updiagonalstrike` → `ltx_cancel_down`, `ltx_cancel_up`; a float or bibliography type of several words is one token (`ltx_float_SupplementaryFigure`).
+  - **`\stop` in a false `\ifnum` or `\ifdim` test no longer ends the document silently**: it is LaTeX's own macro again.
