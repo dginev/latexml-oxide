@@ -11,6 +11,8 @@ use crate::binding::def::dialect::{
 
 static TRAILING_PUNCT_RE: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"[\.,;]+$").unwrap());
 static NON_ALNUM_RE: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"[^a-zA-Z0-9]").unwrap());
+static NON_LETTER_DIGIT_RE: LazyLock<Regex> =
+  LazyLock::new(|| Regex::new(r"[^\p{L}\p{N}]").unwrap());
 
 //======================================================================
 // Cleaners
@@ -124,6 +126,15 @@ pub fn clean_class_name(key: &str) -> String {
   let decomposed: String = trimmed.nfd().collect();
   let cleaned = NON_ALNUM_RE.replace_all(&decomposed, "");
   cleaned.nfc().collect()
+}
+
+/// One class token `<prefix><name>` from a value that may hold author text: the name as Perl's `CleanClassName`
+/// (Package.pm:527-535) with Unicode letters and digits kept (NFC, marks dropped). `None` when nothing is left, so
+/// no bare `ltx_float_` is written. `Supplementary Figure` gives `ltx_float_SupplementaryFigure`.
+pub fn class_token(prefix: &str, name: &str) -> Option<String> {
+  let composed: String = name.trim().nfc().collect();
+  let cleaned = NON_LETTER_DIGIT_RE.replace_all(&composed, "");
+  (!cleaned.is_empty()).then(|| s!("{}{}", prefix, cleaned))
 }
 
 /// cleans a string down to characters acceptable for a bibliography key
@@ -253,6 +264,77 @@ mod tests {
     // non-class-safe chars.
     let out = clean_class_name("foo");
     assert!(out.contains("foo"), "got {out:?}");
+  }
+
+  #[test]
+  fn class_token_joins_the_words_of_a_name() {
+    let token = |name| class_token("ltx_float_", name);
+    assert_eq!(
+      token("Supplementary Figure").as_deref(),
+      Some("ltx_float_SupplementaryFigure")
+    );
+    assert_eq!(token("  My Scheme ").as_deref(), Some("ltx_float_MyScheme"));
+    assert_eq!(
+      class_token("ltx_bib_", "misc@misc").as_deref(),
+      Some("ltx_bib_miscmisc")
+    );
+    assert_eq!(
+      class_token("ltx_bib_", "my+type").as_deref(),
+      Some("ltx_bib_mytype")
+    );
+    assert_eq!(
+      class_token("ltx_", "rounded corners").as_deref(),
+      Some("ltx_roundedcorners")
+    );
+  }
+
+  #[test]
+  fn class_token_keeps_a_clean_name() {
+    for name in ["figure", "table", "algorithm", "doi", "Scheme2"] {
+      assert_eq!(
+        class_token("ltx_float_", name),
+        Some(format!("ltx_float_{name}"))
+      );
+    }
+  }
+
+  #[test]
+  fn class_token_keeps_letters_and_digits_of_any_script() {
+    assert_eq!(
+      class_token("ltx_float_", "Schéma").as_deref(),
+      Some("ltx_float_Schéma")
+    );
+    // a decomposed accent composes first: the letter is kept whole
+    assert_eq!(
+      class_token("ltx_float_", "Sche\u{301}ma").as_deref(),
+      Some("ltx_float_Schéma")
+    );
+    assert_eq!(
+      class_token("ltx_float_", "Схема 2").as_deref(),
+      Some("ltx_float_Схема2")
+    );
+    assert_eq!(
+      class_token("ltx_float_", "図１").as_deref(),
+      Some("ltx_float_図１")
+    );
+    // a mark with no composed form is dropped, its base letter kept
+    assert_eq!(
+      class_token("ltx_float_", "q\u{301}").as_deref(),
+      Some("ltx_float_q")
+    );
+  }
+
+  #[test]
+  fn class_token_of_no_letter_or_digit_is_none() {
+    for name in ["", "   ", "@", "+-*", "\u{301}", "_.:-", "±"] {
+      assert_eq!(class_token("ltx_float_", name), None, "{name:?}");
+    }
+  }
+
+  #[test]
+  fn clean_class_name_stays_ascii_only() {
+    // `class_token` is the Unicode rule; this one keeps Perl's reading for its callers
+    assert_eq!(clean_class_name("Schéma 2"), "Schema2");
   }
 
   #[test]
