@@ -2,14 +2,13 @@
 
 LONG_TAIL:
 
-  - PICTEXDOTSPACE — [pictex] a raw-read PiCTeX picture inside `\hbox{\beginpicture … \endpicture}` writes the source's
-    line ends as whitespace text between its dot boxes (about 13 spaces between two dots), where TeX's `\hbox` sets
-    them as interword glue beside zero-width boxes; outside an `\hbox` none is written. Origin not traced; the page
-    holds one space per dot more than it needs (1407.5206: 27,672 dots; repro
-    `graphics-tikz/pictex_dots_apart_by_whitespace_in_an_hbox.tex`); 8
+  - PICTEXDOTSPACE — [pictex] a raw-read PiCTeX picture inside `\hbox{\beginpicture … \endpicture}` has whitespace
+    text between its dot boxes (the repro: 1,766 runs between 1,829 dots; the 2026-12-30 study traces them to the
+    source's line ends and finds none without the `\hbox`). Whether TeX sets that glue, and where ours comes from, is
+    not traced (1407.5206: 27,672 dots; repro `graphics-tikz/pictex_dots_apart_by_whitespace_in_an_hbox.tex`); 8
   - PICTEXDOTS — [pictex] a PiCTeX curve is one zero-width `ltx:text` per dot, tens of thousands in one parent, not a
-    drawing: math0111229 takes 46 s of user time and 4.7 GB for a 32 MB page, 2601.13952 28 s and 2.6 GB for 41 MB,
-    with or without this change (their cost is before the XSLT step); 2
+    drawing: math0111229 takes 46 s of user time and 4.7 GB for a 32 MB page with or without this change (where, not
+    traced), 2601.13952 still 28 s and 2.6 GB for 41 MB; 2
 
 ## Notes
 
@@ -29,8 +28,8 @@ LONG_TAIL:
   row repro `graphics-tikz/pictex_dots_apart_by_whitespace_in_an_hbox.tex`.
 - User CPU to HTML, before → after (one run each, same host and hour): 1407.5206 19.3 → 4.1 s, 0909.4994 19.8 → 4.2,
   1705.01628 29.9 → 5.5, 1308.4031 49.2 → 14.2, 2601.13952 100.2 → 27.6, 1809.02461 46.2 → 6.1, 0805.2494 14.7 → 4.7,
-  math0111229 46.1 → 45.7 (not this cost). Under load the old figures grew several-fold (a sibling walk is a
-  cache-bound list walk), which is what took them past 180 s.
+  math0111229 46.1 → 45.7 (not this cost). All eight finished within 180 s on both sides in this run; the study's
+  runs of the old stylesheet under heavier load took several times longer and reached the limit.
 
 ## Closes
 

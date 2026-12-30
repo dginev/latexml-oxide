@@ -110,4 +110,5 @@ A pgf path of 300 `\pgfpathcurveto` segments. It covers the memory half of tkz-g
 
 - `pictex_dots_apart_by_whitespace_in_an_hbox.tex` (GREEN as XML; rows): a PiCTeX curve inside `\hbox{\beginpicture …}`
   is one zero-width `text` per dot with the source's line ends as whitespace between them (1407.5206, 1308.4031). The
-  XSLT's cost on that shape is guarded in `latexml_post`: `integration::no_template_match_ends_in_a_predicate_on_text_or_node`.
+  XSLT's cost on that shape is guarded in `latexml_post`:
+  `integration::no_template_match_ends_in_a_predicate_on_text_or_node`.
