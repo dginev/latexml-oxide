@@ -1512,8 +1512,8 @@ pub(crate) fn load() -> Result<()> {
 
   // (families 0-3; latex.ltx:12902 starts the count, which a dump has past them)
   // `\glb@settings` is empty after the dump too (Perl latex_constructs.pool.ltxml:2753): latex.ltx's (:12603-12618) runs
-  // `\mv@normal`, whose `\install@mathalphabet` is `\gdef\mathbf␣{\select@group…}` over our alphabets (old tcilatex's
-  // `\text@`: hep-th9712127, 2305.18749, 1209.3670). Guard `glb_settings_keeps_math_alphabets.tex`.
+  // `\math@fonts` and `\mv@normal` globally, over our symbols' glyphs and math alphabets (old tcilatex's `\text@`:
+  // hep-th9712127, 2305.18749, 1209.3670). Guards `glb_settings_keeps_math_{alphabets,symbols}.tex`.
   TeX!(
     r#"""
   \ifx\symoperators\@undefined\count18=-1 \fi

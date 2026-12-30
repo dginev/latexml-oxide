@@ -1,6 +1,7 @@
 % mechanism: Scientific Word's old tcilatex.tex ends its `\text@` in `\glb@settings` (the macros below are its own);
 %   `\text` in a tabular cell then ran latex.ltx's, which redefined the math alphabets globally
-%   (glb_settings_keeps_math_alphabets.tex). The second paragraph is the kernel's other caller, `\mathversion`.
+%   (glb_settings_keeps_math_alphabets.tex). The second paragraph asks that `\mathversion{bold}` still gives a bold
+%   `\mathbf` after it (ours is a primitive, `sect13.rs`, that does not call `\glb@settings`).
 % witness: hep-th9712127 (singular.tex:713-726), 2305.18749, hep-th9812147
 % oracle:  pdflatex 0 errors: C bold, E sans, G bold again after \mathversion
 % engines: rust 76ece9c07 = 15 Errors, C E G italic; perl = 0 errors
