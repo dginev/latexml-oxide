@@ -25,6 +25,15 @@ LONG_TAIL:
   - CONTACTREFDEPTH — [post] a contact's note that holds a link is set after the contact's own link only as a
     child of the contact; one inside a font run of the address stays inside the link (a link in a link). Hand XML
     only: `<contact role="email"><text font="italic">a@b.org<note>see <ref href="…">e</ref></note></text></contact>`; 1
+  - EQIDROWTBODY — [post] a tagged equation group with no row inside an unspanned equation table is written as a `tr`
+    with its id beside `tbody` siblings: a content-model error in the xhtml and epub formats (the html parser repairs
+    it); keep the `tbody` with the id and put the row inside. Hand XML only (no TeX input found); 1
+  - CONTACTNOTEORDER — [post] a contact's link-bearing note that is not its last node is written behind the later text
+    and notes (marks 3, 2, 4), `mailto:` is built from the first text node only (`ann[note]@b.org` → `mailto:ann`), and
+    such a note in a contact outside a creator loses its popover button: put the link around the nodes before the first
+    such note and write the rest after it in document order. Hand XML only; 1
+  - TBODYNEST — [post] an id'd or tagged equation group holding a group with rows writes a `tbody` in a `tbody`
+    (before this batch too). Hand XML only: nested `subequations` from TeX do not produce it; 1
   - ORCIDGUARDWARN — [frontmatter] the content check calls a word missing that the page prints inside a link in a
     superscript formula: `\author{A. Name$^{\href{https://orcid.org/0000-0002-4751-3925}{ID}}$}` (IEEEtran) warns
     "1 words … missing from the placed frontmatter: ID", also with `\textrm{ID}` (2201.07362); the check should
