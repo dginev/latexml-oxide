@@ -1,0 +1,15 @@
+% mechanism: latex.ltx:15346-15355 `\begin{X}` tests `\@ifundefined{X}` and, for an `\X` that is undefined or `\relax`,
+%   reports the environment and never runs `\X`: the name means after `\end{X}` what it meant before.
+% witness: synthetic (only `\endfoo` defined: `\foo` stays undefined)
+% oracle:  pdflatex 2 `!`: "Ain UNDEF"
+% engines: rust MAIN1653 the same
+% expect:  1 Error(s); the page's word after the environment is in UNDEF
+% status:  GREEN (MAIN1653; outside the rule)
+% preload: none
+% row:     errors 1
+% row:     count 1 `<ERROR class="undefined">{foo}</ERROR>`
+% row:     has `in UNDEF</p>`
+\documentclass{article}
+\begin{document}
+\def\endfoo{} A\begin{foo}in\end{foo} \ifx\foo\relax RELAX\else\ifx\foo\undefined UNDEF\else OTHER\fi\fi
+\end{document}
