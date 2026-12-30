@@ -824,6 +824,50 @@ pub fn tex_height_and_depth(bx: &Digested) -> Result<(Dimension, Dimension)> {
   if tex_h.is_some() || tex_d.is_some() {
     return Ok((tex_h.unwrap_or(h), tex_d.unwrap_or(d)));
   }
+  over_the_line(bx, (h, d), tex_height_and_depth)
+}
+
+/// How far `bx` draws above and below its base line. TeX sets what an `\hbox` holds from that line, whatever `\ht` and
+/// `\dp` say (tex.web §623), and what a `\vbox` holds from its height down (§629). PiCTeX's `\ht\!picbox=\!Ytop` is 0pt
+/// over and under a dotted line (cond-mat9712192). A drawing (pgf's, by specials) is as high as it says itself.
+pub fn drawn_height_and_depth(bx: &Digested) -> Result<(Dimension, Dimension)> {
+  let (_, h, d, ..) = bx.clone().get_size(None)?;
+  if let DigestedData::Whatsit(whatsit) = bx.data() {
+    let whatsit = whatsit.borrow();
+    let content = whatsit.get_arg(2);
+    if let (Some(content), Some(up)) = (
+      content,
+      stored_dimension(whatsit.get_property("y").as_deref()),
+    ) {
+      let ((h, d), zero) = (drawn_height_and_depth(content)?, Dimension::default());
+      return Ok((h.add(up).larger(zero), d.subtract(up).larger(zero)));
+    }
+    if let (Some(content), true) = (content, is_hbox(&whatsit)) {
+      return drawn_height_and_depth(content);
+    }
+    if let (Some(content), true) = (content, whatsit.get_property_bool("is_vbox")) {
+      let (_, list_h, list_d, ..) = content.clone().get_size(None)?;
+      return Ok((h, d.larger(list_h.add(list_d).subtract(h))));
+    }
+    if whatsit.has_property("height") {
+      return Ok((h, d));
+    }
+  }
+  if bx.get_property_string("mode").ends_with("vertical") {
+    return Ok((h, d));
+  }
+  let natural = at_natural_size(bx.clone());
+  let (_, h, d, ..) = natural.clone().get_size(None)?;
+  over_the_line(&natural, (h, d), drawn_height_and_depth)
+}
+
+/// The largest `measure` over the pieces of the line `bx` holds, where it is exactly as high and deep (`size`) as they
+/// are; else `size`.
+fn over_the_line(
+  bx: &Digested,
+  size: (Dimension, Dimension),
+  measure: fn(&Digested) -> Result<(Dimension, Dimension)>,
+) -> Result<(Dimension, Dimension)> {
   let pieces: Vec<Digested> = match bx.data() {
     DigestedData::List(_) => bx.unlist(),
     DigestedData::Whatsit(whatsit) => match bx.get_body()? {
@@ -832,21 +876,26 @@ pub fn tex_height_and_depth(bx: &Digested) -> Result<(Dimension, Dimension)> {
         .flat_map(|arg| arg.unlist())
         .collect(),
     },
-    _ => return Ok((h, d)),
+    _ => return Ok(size),
   };
-  let (mut ours, mut tex) = <((Dimension, Dimension), (Dimension, Dimension))>::default();
   // (as `compute_boxes_size` sizes a line: glue has no height, but a `\vphantom`, a space too, declares its own)
   let sized = |piece: &&Digested| {
     piece.has_property("height")
       || !(piece.get_property_bool("isSpace") || piece.has_property("isEmpty"))
   };
+  let (mut ours, mut measured) = <((Dimension, Dimension), (Dimension, Dimension))>::default();
   for piece in pieces.iter().filter(sized) {
     let (_, h, d, ..) = piece.clone().get_size(None)?;
     ours = (ours.0.larger(h), ours.1.larger(d));
-    let (h, d) = tex_height_and_depth(piece)?;
-    tex = (tex.0.larger(h), tex.1.larger(d));
   }
-  Ok(if ours == (h, d) { tex } else { (h, d) })
+  if ours != size {
+    return Ok(size);
+  }
+  for piece in pieces.iter().filter(sized) {
+    let (h, d) = measure(piece)?;
+    measured = (measured.0.larger(h), measured.1.larger(d));
+  }
+  Ok(measured)
 }
 
 /// Compute the properties required for a framed something.

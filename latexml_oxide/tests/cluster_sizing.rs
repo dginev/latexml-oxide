@@ -947,7 +947,7 @@ mod transformed_box_in_a_formula {
     let quarter =
       r#" style="--ltx-box-width:0.580em;--ltx-box-height:0.640em;--ltx-box-depth:0.140em;""#;
     let pi = kept(
-      "S0.Ex1.m1.m1nest",
+      "S0.Ex1.m1.m1",
       "",
       "rotate(-180deg)",
       r"\Pi",
@@ -960,7 +960,7 @@ mod transformed_box_in_a_formula {
         "inline",
         &format!(
           "<mrow><mi>a</mi>{}<mi>B</mi></mrow>",
-          relation("p1.m1.m1nest", "", "scale(-1,1)", r"\in", "∈")
+          relation("p1.m1.m1", "", "scale(-1,1)", r"\in", "∈")
         ),
       ),
       math(
@@ -969,7 +969,7 @@ mod transformed_box_in_a_formula {
         "inline",
         &format!(
           "<mrow><mi>C</mi>{}<mi>D</mi></mrow>",
-          relation("p2.m1.m1nest", quarter, "rotate(-90deg)", r"\subset", "⊂")
+          relation("p2.m1.m1", quarter, "rotate(-90deg)", r"\subset", "⊂")
         ),
       ),
       math(
@@ -1012,7 +1012,7 @@ mod transformed_box_in_a_formula {
   #[test]
   fn scaled_boxes_state_nested_sizes() {
     let mirrored = kept(
-      "p3.m1.m1nest",
+      "p3.m1.m1",
       "",
       "scale(-1,1)",
       r"\in",

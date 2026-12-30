@@ -118,7 +118,7 @@ fn picture_label_in_formula_is_a_math() {
   let html = html_clean(repro!("picture_env_label_math_in_formula.tex"));
   assert_eq!(picture_mtexts(&html), ["svg.[g.]"]);
   assert_eq!(label_contents(&html), [
-    "<span class=\"ltx_foreignobject_content\"><math alttext=\"x_{1}\" class=\"ltx_Math\" display=\"inline\" id=\"p1.m1.pic1.m1nest\"><msub><mi>x</mi><mn>1</mn></msub></math></span>",
+    "<span class=\"ltx_foreignobject_content\"><math alttext=\"x_{1}\" class=\"ltx_Math\" display=\"inline\" id=\"p1.m1.pic1.m1\"><msub><mi>x</mi><mn>1</mn></msub></math></span>",
   ]);
 }
 
@@ -131,7 +131,7 @@ fn parbox_display_in_formula_keeps_its_math() {
   assert_eq!(
     xml_elements(&html, "span", &["class=\"ltx_eqn_cell ltx_align_center\""]),
     [
-      "<span class=\"ltx_eqn_cell ltx_align_center\"><math alttext=\"y^{2}\" class=\"ltx_Math\" display=\"block\" id=\"S0.Ex2.m1nest\"><msup><mi>y</mi><mn>2</mn></msup></math></span>"
+      "<span class=\"ltx_eqn_cell ltx_align_center\"><math alttext=\"y^{2}\" class=\"ltx_Math\" display=\"block\" id=\"S0.Ex2.m1\"><msup><mi>y</mi><mn>2</mn></msup></math></span>"
     ]
   );
 }
@@ -200,8 +200,8 @@ fn minipage_in_formula_gains_no_spaces() {
   let html = html_clean(repro!("minipage_in_formula_gains_no_spaces.tex"));
   assert_eq!(nbsp_only_texts_in_formulas(&html), 0, "{html}");
   assert_eq!(xml_elements(&html, "mtext", &["class=\"ltx_minipage\""]), [
-    "<mtext class=\"ltx_minipage\"><span class=\"ltx_inline-block ltx_minipage ltx_align_middle\" id=\"p1.m1.1.1.3.1nest\" style=\"--ltx-box-width:28.5pt;\"><span class=\"ltx_p\" id=\"p1.m1.1.1.3.1.1nest\">p</span><span class=\"ltx_p\" id=\"p1.m1.1.1.3.1.2nest\">q</span></span></mtext>",
-    "<mtext class=\"ltx_minipage\"><span class=\"ltx_inline-block ltx_minipage ltx_align_middle ltx_framed ltx_framed_rectangle\" id=\"p1.m2.1.1.3.1nest\" style=\"--ltx-box-width:28.5pt;\"><span class=\"ltx_p\" id=\"p1.m2.1.1.3.1.1nest\">p</span><span class=\"ltx_p\" id=\"p1.m2.1.1.3.1.2nest\">q</span></span></mtext>"
+    "<mtext class=\"ltx_minipage\"><span class=\"ltx_inline-block ltx_minipage ltx_align_middle\" id=\"p1.m1.1.1.3.1\" style=\"--ltx-box-width:28.5pt;\"><span class=\"ltx_p\" id=\"p1.m1.1.1.3.1.1\">p</span><span class=\"ltx_p\" id=\"p1.m1.1.1.3.1.2\">q</span></span></mtext>",
+    "<mtext class=\"ltx_minipage\"><span class=\"ltx_inline-block ltx_minipage ltx_align_middle ltx_framed ltx_framed_rectangle\" id=\"p1.m2.1.1.3.1\" style=\"--ltx-box-width:28.5pt;\"><span class=\"ltx_p\" id=\"p1.m2.1.1.3.1.1\">p</span><span class=\"ltx_p\" id=\"p1.m2.1.1.3.1.2\">q</span></span></mtext>"
   ]);
 }
 
@@ -295,61 +295,69 @@ fn picture_before_negative_space_in_formula_keeps_its_width() {
   ]);
 }
 
-/// MTEXTIDDROP: a labelled equation inside a `\parbox` inside inline `$…$` keeps its suffixed
-/// `id` (`…nest`, Perl `Post/MathML.pm:1073` + `Post.pm:1256-1281`), its nested display math, and
-/// its `\ref{eq:inner}` target (scanned inside `ltx:XMText`, 0 warnings).
+/// MTEXTIDDROP: a labelled equation in a `\parbox` of an inline formula keeps its id, which its `\ref` links to
+/// (Perl's link is dead, KNOWN_PERL_ERRORS #1705); the copy beside it in the annotation of `--cmml` has its own.
 #[test]
 fn parbox_labelled_equation_in_inline_math_keeps_id_and_ref() {
   let tex = "\\documentclass{article}\n\\begin{document}\n\
              Text $a=b\\quad\\parbox{6em}{\\begin{equation}\\label{eq:inner}c=d\\end{equation}}$ \
              more. See \\ref{eq:inner}.\n\\end{document}\n";
+  for options in [&[][..], &["--pmml", "--cmml"]] {
+    let (log, pages) = super::glossary_refs_post::convert_html_pages(tex, options, &["t.html"]);
+    assert_eq!((error_count(&log), warning_count(&log)), (0, 0), "{log}");
+    let html = &pages[0];
+    let refs = xml_elements(html, "a", &["class=\"ltx_ref\""]);
+    assert_eq!(refs.len(), 1, "expected resolved ref link:\n{html}");
+    let target = (refs[0].split("href=\"#").nth(1)).and_then(|rest| rest.split('"').next());
+    let tables = xml_elements(html, "table", &["class=\"ltx_equation ltx_eqn_table\""]);
+    let ids: Vec<Option<String>> = (tables.iter())
+      .map(|table| {
+        roxmltree::Document::parse(table)
+          .ok()?
+          .root_element()
+          .attribute("id")
+          .map(String::from)
+      })
+      .collect();
+    assert!(refs[0].contains(">1<"), "{}", refs[0]);
+    assert_eq!(ids[0].as_deref(), target, "the link's target:\n{html}");
+    assert!(tables[0].contains("id=\"S0.E1.m1\""), "{}", tables[0]);
+    let copy = target.map(|id| format!("{id}nest"));
+    assert!(
+      ids[1..].iter().all(|id| *id == copy),
+      "each copy has an id of its own: {ids:?}\n{html}"
+    );
+  }
+}
+
+/// A bibliography entry cited in an aligned row is cited by the row, once: a page shows one half of the row's
+/// `ltx:MathFork` (KNOWN_PERL_ERRORS #1705), and every link of the page has its target, the index's too.
+#[test]
+fn a_citation_in_an_aligned_row_is_the_row_s() {
+  let tex = r"\documentclass{article}
+\usepackage{amsmath,makeidx}\makeindex
+\begin{filecontents}{t.bib}
+@article{k, author={A. Alpha}, title={Title}, journal={J}, year=2001}
+\end{filecontents}
+\begin{document}
+\section{S}
+\begin{align} a&=b\\ c&=\text{d \cite{k}\index{alpha}} \end{align}
+\bibliographystyle{unsrt}\bibliography{t}
+\printindex
+\end{document}
+";
   let (log, pages) = super::glossary_refs_post::convert_html_pages(tex, &[], &["t.html"]);
   assert_eq!((error_count(&log), warning_count(&log)), (0, 0), "{log}");
   let html = &pages[0];
-  assert!(
-    !html.contains("ltx_missing_label"),
-    "ref lost its label target:\n{html}"
-  );
-  let tables = xml_elements(html, "table", &["class=\"ltx_equation ltx_eqn_table\""]);
-  assert_eq!(tables.len(), 1, "expected 1 equation table:\n{html}");
-  let table_doc = roxmltree::Document::parse(&tables[0]).expect("equation table");
-  let table_id = table_doc
-    .root_element()
-    .attribute("id")
-    .expect("equation table must keep its suffixed id");
-  let base_id = table_id.strip_suffix("nest").unwrap_or_else(|| {
-    panic!(
-      "expected 'nest'-suffixed equation id, got {table_id:?}:\n{}",
-      tables[0]
-    )
-  });
-  assert!(
-    tables[0].contains("alttext=\"c=d\"") && tables[0].contains("id=\"S0.E1.m1nest\""),
-    "nested display math missing or dropped id:\n{}",
-    tables[0]
-  );
-  let refs = xml_elements(html, "a", &["class=\"ltx_ref\""]);
-  assert_eq!(refs.len(), 1, "expected resolved ref link:\n{html}");
-  // Perl parity: Scan registers the source `xml:id` while `cloneNode('nest')` writes `<id>nest`.
-  let expected_href = format!("href=\"#{base_id}\"");
-  assert!(
-    refs[0].contains(&expected_href) && refs[0].contains(">1<"),
-    "ref link did not resolve to {expected_href} / equation 1:\n{}",
-    refs[0]
-  );
-
-  // Dual Presentation + Content MathML: each representation clones with its own unique `nest` id.
-  let (dual_log, dual_pages) =
-    super::glossary_refs_post::convert_html_pages(tex, &["--pmml", "--cmml"], &["t.html"]);
-  assert_eq!(
-    (error_count(&dual_log), warning_count(&dual_log)),
-    (0, 0),
-    "{dual_log}"
-  );
-  let dual_html = &dual_pages[0];
-  assert!(
-    dual_html.contains(&format!("id=\"{base_id}nest\""))
-      && dual_html.contains(&format!("id=\"{base_id}anest\"")),
-    "dual pmml+cmml must assign distinct nest ids across presentation and annotation-xml:\n{dual_html}"
-  );
+  let cited_by = xml_elements(html, "span", &["class=\"ltx_bibblock ltx_bib_cited\""]);
+  assert_eq!(cited_by.len(), 1, "{html}");
+  assert_eq!(cited_by[0].matches("<a ").count(), 1, "{}", cited_by[0]);
+  assert!(html.contains("ltx_indexentry"), "{html}");
+  for link in html.split("href=\"#").skip(1) {
+    let target = link.split('"').next().unwrap_or_default();
+    assert!(
+      html.contains(&format!("id=\"{target}\"")),
+      "no {target}:\n{html}"
+    );
+  }
 }

@@ -246,6 +246,7 @@ impl NoteIndex {
 
   /// Remove a note from its current buckets once paired or unlinked, keeping buckets O(open notes).
   pub(crate) fn retire(&mut self, node: &Node) {
+    // (one that is not the last stays: the next `file` reads its role again)
     if self.unfiled.last() == Some(node) {
       self.unfiled.pop();
     }

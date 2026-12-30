@@ -105,20 +105,8 @@ LoadDefinitions!({
     assign_value("lx@subpreamble@begindocument", Stored::Bool(false), None);
     close_subfile_preamble();
     end_preamble_mode();
-    // (standalone.sty:1006 `\sa@atbegindocument`'s `\ignorespaces`: the spaces around a drawing widened its box, 2412.12317;
-    // past what our `\begin` puts after its command)
-    let mut direct = Vec::new();
-    if let Some(next) = read_token()? {
-      if next == T_CS!("\\lx@document@direct") {
-        direct.extend([next, T_BEGIN!()]);
-        direct.extend(read_arg(ExpansionLevel::Off)?.unlist());
-        direct.push(T_END!());
-      } else {
-        unread_one(next);
-      }
-    }
+    // (standalone.sty:1006 `\sa@atbegindocument`'s `\ignorespaces`: the spaces around a drawing widened its box, 2412.12317)
     skip_spaces()?;
-    unread_vec(direct);
   });
   // `<command>` with its `{<names>}` or `[<names>]` (tikz.code.tex:5559) at a sub-file's own level: what the library
   // defines goes to the outermost level. In its body too, where TeX has it from the other sub-files' preambles, read at

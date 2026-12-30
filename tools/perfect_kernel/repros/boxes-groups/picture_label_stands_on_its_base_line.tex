@@ -1,0 +1,30 @@
+% witness: cond-mat9712192 (PiCTeX's `\ht\!picbox=\!Ytop` is 0pt over and under a dotted line in a `\put`: falling lines rose)
+% oracle:  pdflatex 0 errors; measured in its page: A, C, E, I, K and S stand on the line, G 10pt above it, O 7pt below; each
+%          raised letter 15pt above its neighbour, the lowered one 15pt below
+% engines: tex.web §623 sets what an hbox holds from the base line, whatever its \ht and \dp say, §629 what a vbox holds
+%          from its height down; Perl states the assigned size (KNOWN_PERL_ERRORS #1704), as Rust did, of a raised box
+%          since RAISEWD
+% preload: none
+% row:     errors 0
+% row:     warnings 0
+% row:     count 6 `innerdepth="0.0pt" innerheight="21.8pt"`
+% row:     count 1 `innerdepth="0.0pt" innerheight="31.8pt"`
+% row:     count 1 `innerdepth="15.0pt" innerheight="6.8pt"`
+% row:     count 1 `innerdepth="18.8pt" innerheight="0.0pt"`
+\documentclass{article}
+\newbox\drawn
+\def\flat{\ht\drawn=0pt \dp\drawn=0pt }
+\begin{document}
+\setlength{\unitlength}{1pt}
+\begin{picture}(290,80)
+\put(0,40){\line(1,0){280}}
+\put(0,40){\setbox\drawn=\hbox{A\raise15pt\hbox{B}}\copy\drawn}
+\put(30,40){\setbox\drawn=\hbox{C\raise15pt\hbox{D}}\flat\copy\drawn}
+\put(60,40){\setbox\drawn=\hbox{E\raise15pt\hbox{F}}\flat\wd\drawn=0pt \lower0pt\copy\drawn}
+\put(90,40){\setbox\drawn=\hbox{G\raise15pt\hbox{H}}\flat\hbox{\raise10pt\copy\drawn}}
+\put(120,40){\setbox\drawn=\hbox{I\lower15pt\hbox{J}}\flat\copy\drawn}
+\put(150,40){\makebox(0,0)[bl]{\setbox\drawn=\hbox{K\raise15pt\hbox{L}}\flat\copy\drawn}}
+\put(180,40){\setbox\drawn=\vbox{\hbox{O}\hbox{P}}\ht\drawn=0pt \copy\drawn}
+\put(210,40){\raisebox{0pt}{\setbox\drawn=\hbox{S\raise15pt\hbox{T}}\flat\copy\drawn}}
+\end{picture}
+\end{document}

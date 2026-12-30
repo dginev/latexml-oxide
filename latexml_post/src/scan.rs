@@ -149,8 +149,10 @@ impl Scan {
         // No full scan_children — pure-math XM* descendants are skipped, but embedded text
         // subtrees (`ltx:XMText[*]` — e.g. a labelled equation inside `\parbox` in `$…$`,
         // `MTEXTIDDROP`) and bare targets (`\hypertarget`; 2109.03678) must be scanned.
-        let effective_parent = id.as_deref().or(parent_id);
-        self.scan_math_inner(doc, node, effective_parent);
+        // (of an aligned row's formula, held whole and in its cells, a page shows one: what is in it is in the row.
+        // Perl refers to both, KPE #1705)
+        let formula = id.as_deref().filter(|_| !in_math_fork(node));
+        self.scan_math_inner(doc, node, formula.or(parent_id));
       },
       "ltx:note" => self.note_handler(doc, node, tag, parent_id),
       "ltx:bibitem" => self.bibitem_handler(doc, node, parent_id),
@@ -188,15 +190,9 @@ impl Scan {
     }
   }
 
-  /// Walk an `ltx:Math` subtree with read-only pointers (zero XPath, zero `Node` wrapping on
-  /// pure-math `XM*` nodes, strictly O(subtree) with no 10M XPath node-set ceiling).
-  ///
-  /// - `ltx:XMText` with at least one element child is handed to `scan_children` and not
-  ///   descended further here, so nested `ltx:XMText`, `ltx:anchor`, or `ltx:Math` inside it
-  ///   are scanned once through normal `dispatch`.
-  /// - `ltx:anchor` carrying `xml:id` outside `ltx:XMText` is handed to `anchor_handler` and
-  ///   not descended further (`anchor_handler` already scans its children).
-  /// - Nested `ltx:Math` is not crossed here.
+  /// Scan what a formula holds that is not mathematics: an `ltx:XMText` with elements in it (`scan_children`) and an
+  /// `ltx:anchor` with an id. The walk over its `XM*` nodes is read-only and linear (no XPath, whose node sets end at
+  /// 10M), and stops at an inner `ltx:Math`, which has its own scan.
   fn scan_math_inner(&mut self, doc: &PostDocument, math_node: &Node, parent_id: Option<&str>) {
     let start = math_node.as_readonly();
     if start.is_null() {
@@ -1329,6 +1325,24 @@ fn is_anchor_number(node: &Node) -> bool {
     && node
       .get_parent()
       .is_some_and(|parent| name_is(&parent, "anchor"))
+}
+
+/// Is `math` a half of an `ltx:MathFork`: its whole formula, or one in a cell of its `ltx:MathBranch`?
+fn in_math_fork(math: &Node) -> bool {
+  let mut parent = math.get_parent();
+  while let Some(node) = parent.filter(is_ltx) {
+    if name_is(&node, "MathFork") {
+      return true;
+    }
+    if !["MathBranch", "tr", "td"]
+      .iter()
+      .any(|name| name_is(&node, name))
+    {
+      return false;
+    }
+    parent = node.get_parent();
+  }
+  false
 }
 
 fn is_ltx_ro(node: RoNode) -> bool { node.with_namespace_href(|href| href == Some(LTX_NSURI)) }
