@@ -189,21 +189,16 @@ fn mark_lone_formula(paragraph: &mut NodeData) {
     NodeData::Text(text) => !text.trim().is_empty(),
     _ => true,
   });
-  if let (Some(NodeData::Element { tag, children, .. }), None) = (inked.next(), inked.next())
+  // On the `ltx:Math` (not its `m:math`): the stylesheet writes a formula's class from there, after `ltx_Math`.
+  if let (Some(NodeData::Element { tag, attributes, .. }), None) = (inked.next(), inked.next())
     && tag == "ltx:Math"
   {
-    for math in children {
-      if let NodeData::Element { tag, attributes, .. } = math
-        && tag == "m:math"
-      {
-        let class = attributes
-          .get_or_insert_with(HashMap::default)
-          .entry("class".to_string())
-          .or_insert_with(|| "ltx_Math".to_string());
-        if !class.ends_with(LONE_FORMULA) {
-          *class = format!("{class} {LONE_FORMULA}");
-        }
-      }
+    let class = attributes
+      .get_or_insert_with(HashMap::default)
+      .entry("class".to_string())
+      .or_default();
+    if !class.split_whitespace().any(|token| token == LONE_FORMULA) {
+      *class = format!("{class} {LONE_FORMULA}").trim_start().to_string();
     }
   }
 }
@@ -302,5 +297,69 @@ fn space(width: String) -> NodeData {
     tag:        "m:mspace".to_string(),
     attributes: Some(HashMap::from_iter([("width".to_string(), width)])),
     children:   vec![],
+  }
+}
+
+#[cfg(test)]
+mod tests {
+  use super::*;
+
+  /// The lone formula's mark goes on the `ltx:Math` (the stylesheet writes the page's class from it, after
+  /// `ltx_Math`), after a class it has, once; a paragraph of more than the formula gets none.
+  #[test]
+  fn lone_formula_mark_is_on_the_ltx_math() {
+    let math = |class: Option<&str>| NodeData::Element {
+      tag:        "ltx:Math".to_string(),
+      attributes: class.map(|class| HashMap::from_iter([("class".to_string(), class.to_string())])),
+      children:   vec![NodeData::Element {
+        tag:        "m:math".to_string(),
+        attributes: None,
+        children:   Vec::new(),
+      }],
+    };
+    let marked = |children: Vec<NodeData>| {
+      let mut paragraph = NodeData::Element {
+        tag: "ltx:p".to_string(),
+        attributes: None,
+        children,
+      };
+      mark_lone_formula(&mut paragraph);
+      let NodeData::Element { children, .. } = paragraph else {
+        unreachable!()
+      };
+      children
+        .iter()
+        .filter_map(|child| match child {
+          NodeData::Element { tag, attributes, children } if tag == "ltx:Math" => {
+            let class = |attributes: &Option<HashMap<String, String>>| {
+              attributes
+                .as_ref()
+                .and_then(|attributes| attributes.get("class").cloned())
+            };
+            let NodeData::Element { attributes: inner, .. } = &children[0] else {
+              unreachable!()
+            };
+            Some((class(attributes), class(inner)))
+          },
+          _ => None,
+        })
+        .collect::<Vec<_>>()
+    };
+    let lone = |class: &str| vec![(Some(class.to_string()), None)];
+    assert_eq!(marked(vec![math(None)]), lone("ltx_lone_formula"));
+    assert_eq!(
+      marked(vec![
+        NodeData::Text(" ".to_string()),
+        math(Some("ltx_centering"))
+      ]),
+      lone("ltx_centering ltx_lone_formula")
+    );
+    assert_eq!(
+      marked(vec![math(Some("ltx_lone_formula"))]),
+      lone("ltx_lone_formula")
+    );
+    assert_eq!(marked(vec![math(None), NodeData::Text("x".to_string())]), [
+      (None, None)
+    ]);
   }
 }

@@ -4130,4 +4130,22 @@ mod html_validity {
       "{html}"
     );
   }
+
+  /// A formula with a class of its own (`\centering` in a caption) keeps `ltx_Math` before it; Perl's stylesheet
+  /// copied the `m:math`'s class over the one it had just written.
+  #[test]
+  fn a_formula_with_a_class_keeps_ltx_math() {
+    let html = html_of(
+      "\\documentclass{article}\n\\usepackage{subfig}\n\\begin{document}\n\\begin{figure}\n\
+       \\subfloat[\\centering $\\lambda = 10$.]{A}\n\\caption{\\centering $x$ is here}\n\\end{figure}\n$y=1$\n\
+       \\end{document}\n",
+      0,
+    );
+    assert_eq!(all(&html, r#"<math id="[^"]*" class="[^"]*""#), [
+      r#"<math id="S0.F1.sf1.m2" class="ltx_Math ltx_centering""#,
+      r#"<math id="S0.F1.m2" class="ltx_Math ltx_centering""#,
+      r#"<math id="p1.m1" class="ltx_Math""#,
+    ]);
+    assert_eq!(all(&html, "<math ").len(), 3, "{html}");
+  }
 }
