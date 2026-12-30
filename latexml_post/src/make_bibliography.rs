@@ -14,7 +14,10 @@
 //! 6. Format each entry into ltx:bibitem with ltx:tags + ltx:bibblock sections
 //! 7. Optionally split by initial letter
 
-use latexml_core::common::{cleaners::substr, xml::name_is};
+use latexml_core::common::{
+  cleaners::{class_token, substr},
+  xml::name_is,
+};
 use libxml::tree::Node;
 use rustc_hash::{FxHashMap as HashMap, FxHashSet as HashSet};
 
@@ -1469,14 +1472,18 @@ impl MakeBibliography {
       });
     }
 
+    let mut attributes = HashMap::from_iter([
+      ("xml:id".to_string(), id),
+      ("key".to_string(), cited_key.to_string()),
+      ("type".to_string(), entry.entry_type.clone()),
+    ]);
+    // The entry type is the author's (`@my+type`, a stray `misc@misc`): one clean token, or none.
+    if let Some(class) = class_token("ltx_bib_", entry.bib_type()) {
+      attributes.insert("class".to_string(), class);
+    }
     NodeData::Element {
       tag: "ltx:bibitem".to_string(),
-      attributes: Some(HashMap::from_iter([
-        ("xml:id".to_string(), id),
-        ("key".to_string(), cited_key.to_string()),
-        ("type".to_string(), entry.entry_type.clone()),
-        ("class".to_string(), format!("ltx_bib_{}", entry.bib_type())),
-      ])),
+      attributes: Some(attributes),
       children,
     }
   }
@@ -3800,6 +3807,11 @@ fn format_links(doc: &PostDocument, nodes: &[Node]) -> Vec<NodeData> {
       .into_iter()
       .map(NodeData::XmlNode)
       .collect();
+    // `ltx_bib_doi ltx_bib_external` (Perl MakeBibliography.pm:657, 660 writes the bare scheme `doi`).
+    let external = match class_token("ltx_bib_", &scheme) {
+      Some(scheme_class) => format!("{scheme_class} ltx_bib_external"),
+      None => "ltx_bib_external".to_string(),
+    };
     match tag.as_str() {
       "ltx:bib-identifier" | "ltx:bib-review" => {
         if let Some(href) = href {
@@ -3807,17 +3819,14 @@ fn format_links(doc: &PostDocument, nodes: &[Node]) -> Vec<NodeData> {
             tag: "ltx:ref".to_string(),
             attributes: Some(HashMap::from_iter([
               ("href".to_string(), href),
-              ("class".to_string(), format!("{} ltx_bib_external", scheme)),
+              ("class".to_string(), external.clone()),
             ])),
             children,
           });
         } else {
           links.push(NodeData::Element {
             tag: "ltx:text".to_string(),
-            attributes: Some(HashMap::from_iter([(
-              "class".to_string(),
-              format!("{} ltx_bib_external", scheme),
-            )])),
+            attributes: Some(HashMap::from_iter([("class".to_string(), external)])),
             children,
           });
         }

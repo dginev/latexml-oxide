@@ -827,7 +827,7 @@ fn bbl_format2_reads_as_its_bib() {
 </span>
 <span class="ltx_bibblock"><span class="ltx_text ltx_bib_journal">J. Old</span>, <span class="ltx_text ltx_bib_pages">pp. 1–10, 15</span>.
 </span>
-<span class="ltx_bibblock">External Links: <span class="ltx_text ltx_bib_links"><a href="https://dx.doi.org/10.1000/old%5F1" title="" class="ltx_ref doi ltx_bib_external">Document</a></span>
+<span class="ltx_bibblock">External Links: <span class="ltx_text ltx_bib_links"><a href="https://dx.doi.org/10.1000/old%5F1" title="" class="ltx_ref ltx_bib_doi ltx_bib_external">Document</a></span>
 </span>
 <span class="ltx_bibblock ltx_bib_cited">Cited by: <a href="#p1" title="" class="ltx_ref">p1</a>.
 </span></li>"##,
