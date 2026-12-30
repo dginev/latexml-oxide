@@ -1,0 +1,13 @@
+% witness: 1210.6893 (sibling option; datetime.sty:475 `\fmtcountsetoptions{fmtord=raise}`)
+% oracle:  pdflatex on TeX Live 2025 is NOT clean here: 1 `!` "Undefined control sequence \fmtord" (fmtcount.sty's own
+%          `\let#1\fc@textsuperscript` before its definition) and prints "21st" unraised; the row keeps what the option means
+% engines: rust MAIN1653 RED (E=4, text "21<sup>#1</sup>")
+% status:  RED (MAIN1653) -> GREEN (HYPERNORM)
+% row:     errors 0
+% row:     warnings 1
+% row:     has `<p>AWednesday 21<sup>st</sup> March, 2012B.</p>`
+\documentclass{article}
+\usepackage[raise]{datetime}
+\begin{document}
+A\formatdate{21}{3}{2012}B.
+\end{document}

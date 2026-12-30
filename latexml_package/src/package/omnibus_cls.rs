@@ -417,8 +417,9 @@ LoadDefinitions!({
   // rc=0 — Perl's OmniBus never defines `\dgr`). Defer to \AtBeginDocument
   // with \providecommand so a user preamble definition wins, while the
   // Springer `\author{… \dgr{…} …}` (expanded at \maketitle, after
-  // begin-document) still gets the 1-arg fallback. `##1` doubles for the hook.
-  RawTeX!(r"\AtBeginDocument{\providecommand{\dgr}[1]{##1}}");
+  // begin-document) still gets the 1-arg fallback. The hook keeps its code as written
+  // (latex.ltx `\AtBeginDocument`: no macro body around it), so one `#`.
+  RawTeX!(r"\AtBeginDocument{\providecommand{\dgr}[1]{#1}}");
   def_macro_identity("\\orgdiv{}")?;
   def_macro_identity("\\orgname{}")?;
   def_macro_identity("\\orgaddress{}")?;

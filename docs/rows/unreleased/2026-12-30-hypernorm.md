@@ -9,6 +9,11 @@ v0.8.2:
     `\edef\b{B\unexpanded\expandafter{\X}}\def\after{ok}` with `DefMacro!("\\X Token {}", …)`
     (`scratch_RCFR_IOS/r/v_hypernormalise.tex` on a pre-HYPERNORM binary); needs an audit of the DefMacros with a
     `Token` parameter that rely on taking `}`; weight M
+  - MULTICOLHASH — a `\multicolumn` cell holding `\def\x##1{…}` is right LaTeX (latex.ltx:16603-16605
+    `\def\@sharp{#3}` halves the `##`); we and Perl splice the cell in-line (`latexml_engine/src/tex_tables.rs:780`,
+    TeX_Tables.pool.ltxml:693-702) and keep `##`: 8 Errors, "X(#1,#2)Y" for pdflatex's "X(3,4)Y". Minimal input:
+    `\begin{tabular}{cc}\multicolumn{2}{c}{\def\emline##1##2{(##1,##2)}X\emline{3}{4}Y}\\a&b\end{tabular}`.
+    Witnesses hep-ph/9505259, hep-ph/9611416, hep-ph/9709421; weight S
 
 ## Notes
 
@@ -22,3 +27,7 @@ v0.8.2:
     (iosart2x.cls `\preto\hyper@normalise{…}`, a Fatal before) and a class's own outer macro
     both work. Guards: the `% row:` repros `package-bindings/hyper_normalise_*.tex`,
     `hy_atbegindocument_patched_by_preto.tex`.
+  - DATETIMEHASH — the datetime binding's `level`/`raise` option code and the OmniBus class's deferred `\dgr` are
+    written with one `#`: a raw `\DeclareOption` or `\AtBeginDocument` keeps its code as written (Errors and a printed
+    "31#1 August" before). Guards: `package-bindings/datetime_level_option.tex`,
+    `datetime_raise_option.tex`, `omnibus_dgr_takes_its_argument.tex`.
