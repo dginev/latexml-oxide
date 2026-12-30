@@ -776,31 +776,56 @@ fn keyword_part(setter: Tokens) -> Result<Tokens> {
 
 /// The text up to the next `\@keyword@cut`, unexpanded, as the class sets it in a box (elsarticle.cls:741-747): a size or
 /// a robust command in it runs when it is typeset (2604.22328, 2109.01744, 1211.3187, 2511.15592). What is expanded on
-/// the way is what may hold the cut: `\end`, a conditional, and a macro that runs a cut (1802.04963), as `\end{keyword}` does;
-/// and `\verb`, or a short form of it, which must read its text from the input itself (2509.12381).
+/// the way is what may hold the cut: `\end` (the kernel's by meaning: knowledge.sty:1680 wraps it, 2410.10643,
+/// 2603.16375), a conditional, and a macro that runs a cut (1802.04963), as `\end{keyword}` does; and `\verb`, or a short
+/// form of it, which reads its text from the input itself (2509.12381). No cut before the document's end: one Error.
 fn read_keyword_part() -> Result<Vec<Token>> {
   let cut = T_CS!("\\@keyword@cut");
   let end = T_CS!("\\end");
   let verb = T_CS!("\\verb");
+  let is_end = |token: &Token| native::own_name(token) == Some(end);
   let runs_here = |token: &Token| {
     token.get_catcode().is_active_or_cs()
       && (*token == end
+        || is_end(token)
         || token.defined_as(&verb)
         || lookup_conditional(token).is_some()
         || native::runs(token, |_| true, |t| *t == cut || t.defined_as(&verb)))
   };
   let mut part = Vec::new();
+  let mut closed = false;
   while let Some(token) = read_token()? {
     if token == cut {
+      closed = true;
       break;
     }
     if token.get_catcode() == Catcode::BEGIN {
       part.push(token);
       part.extend(read_balanced(ExpansionLevel::Off, false, false)?.unlist());
       part.push(T_END!());
-    } else if !(runs_here(&token) && expand_once_partial(token)?) {
+      continue;
+    }
+    if token.get_catcode() == Catcode::CS && is_end(&token) {
+      let name = read_arg(ExpansionLevel::Off)?;
+      let document = name.to_string() == "document";
+      unread_one(T_END!());
+      unread(name);
+      unread_one(T_BEGIN!());
+      if document {
+        unread_one(token);
+        break;
+      }
+    }
+    if !(runs_here(&token) && expand_once_partial(token)?) {
       part.push(token);
     }
+  }
+  if !closed {
+    Error!(
+      "expected",
+      "\\@keyword@cut",
+      "The keywords have no end before the document's; what follows them was read as keywords"
+    );
   }
   Ok(part)
 }
