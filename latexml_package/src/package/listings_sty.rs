@@ -403,10 +403,13 @@ fn tokenize_balanced(text: &str) -> Vec<Token> {
 /// Also returns whether the gullet counted the closing delimiter into the alignment ledger: a pre-tokenized `}` (an
 /// argument re-read, `\text{\lstinline{x}}`) keeps its END catcode and `read_token` counted it, a `}` read under the
 /// verbatim catcodes is OTHER and was not (see [`settle_verbatim_brace_ledger`]).
+///
+/// `errs_as_lstinline`: a missing delimiter ends the read with `\lstinline`'s errors (minted's reader keeps its own).
 pub fn listings_read_raw_string(
   until: Option<&Token>,
   saved_catcodes: &[(char, Catcode)],
-) -> (String, bool) {
+  errs_as_lstinline: bool,
+) -> Result<(String, bool)> {
   let mathescape = lst_get_boolean("mathescape");
   let mut inmath = false;
   let mut tokens: Vec<Token> = Vec::new();
@@ -421,8 +424,40 @@ pub fn listings_read_raw_string(
   let brace_delimited = until.is_some_and(|t| t.text == pin!("}"));
   let mut depth: usize = 0;
   let mut close_counted = false;
+  // A reader that never meets its delimiter ends where listings' does, with its error, and never silently at the
+  // input's end (witness 2409.07642): `\lst@InlineM` at the line's end (listings.sty:1960), `\lst@InlineJ`'s
+  // `\lst@temp##1#1` at a `\par` or an unmatched `}` (tex.web §395-396), else at the file's end (§338, fatal there).
+  let mut terminated = until.is_none() || !errs_as_lstinline;
+  let mut groups: usize = 0;
   while let Ok(Some(token)) = read_token() {
     if let Some(until_tok) = until {
+      let cc = token.get_catcode();
+      let stop = if inmath || !errs_as_lstinline {
+        None
+      } else if cc == Catcode::ACTIVE && token.text == pin!("\r") {
+        Some((false, "lstinline ended by EOL"))
+      } else if cc == Catcode::CS && token.text == pin!("\\par") {
+        Some((true, "Paragraph ended before \\lst@temp was complete"))
+      } else if cc == Catcode::END && !brace_delimited && groups == 0 {
+        Some((true, "Argument of \\lst@temp has an extra }"))
+      } else {
+        None
+      };
+      if let Some((reread, message)) = stop {
+        Error!("unexpected", "\\lstinline", message, "");
+        if reread {
+          unread_one(token);
+        }
+        terminated = true;
+        break;
+      }
+      if !brace_delimited && !inmath {
+        match cc {
+          Catcode::BEGIN => groups += 1,
+          Catcode::END => groups -= 1,
+          _ => {},
+        }
+      }
       // Perl `listings.sty.ltxml:291` matches by string only —
       // `last if $until and $token->getString eq $until->getString;`.
       // The verbatim catcode switch makes the `until` delimiter's
@@ -435,6 +470,7 @@ pub fn listings_read_raw_string(
           depth -= 1;
         } else {
           close_counted = token.get_catcode() == Catcode::END;
+          terminated = true;
           break;
         }
       } else if brace_delimited && !inmath && token.text == pin!("{") {
@@ -473,6 +509,14 @@ pub fn listings_read_raw_string(
       tokens.push(token);
     }
   }
+  if !terminated {
+    Error!(
+      "unexpected",
+      "\\lstinline",
+      "File ended while scanning use of \\lst@temp",
+      ""
+    );
+  }
   // Remove trailing spaces
   while tokens
     .last()
@@ -494,7 +538,7 @@ pub fn listings_read_raw_string(
     }
   }
   result.truncate(result.trim_end().len());
-  (result, close_counted)
+  Ok((result, close_counted))
 }
 
 /// Keeps a verbatim brace delimiter out of the alignment ledger. `read_token` counted the opening `{` into
@@ -3201,7 +3245,11 @@ LoadDefinitions!({
       if t.get_catcode() == Catcode::BEGIN {
         T_END!()
       } else {
-        short_inline::character_of(t).map_or(*t, |c| T_OTHER!(c))
+        // listings.sty:1951-1967: text still to be read ends at the delimiter's CHARACTER (`\lst@InlineM`, `\+k+`;
+        // `\lstMakeShortInline\|` puts the name before it); text that is tokens already ends at the delimiter TOKEN
+        // (`\lst@InlineJ`: `\newcommand{\vb}[1]{\lstinline\!#1\!}`, witness 2409.07642). Perl compares strings (:62, :308).
+        let character = short_inline::character_of(t).filter(|_| pushback_is_empty() || short_inline::is_made(t));
+        character.map_or(*t, |c| T_OTHER!(c))
       }
     });
     // Alignment-ledger transparency: the `{` delimiter's `}` is consumed by
@@ -3242,7 +3290,9 @@ LoadDefinitions!({
     for c in verbatim_chars {
       assign_catcode(c, Catcode::OTHER, Some(Scope::Local));
     }
-    let (body, close_counted) = listings_read_raw_string(until.as_ref(), &saved_catcodes);
+    // listings.sty:1960: the line's end is active and ends the listing, with an error.
+    assign_catcode('\r', Catcode::ACTIVE, Some(Scope::Local));
+    let (body, close_counted) = listings_read_raw_string(until.as_ref(), &saved_catcodes, true)?;
     pop_frame()?;
     settle_verbatim_brace_ledger(init.as_ref(), close_counted);
     let mut result = Vec::new();

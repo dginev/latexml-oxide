@@ -1,0 +1,18 @@
+% Silent: a document's own inline command delimits with a control symbol; the text is tokens already, so `\lst@InlineJ` ends at the
+% delimiter TOKEN (listings.sty:1951-1967) and a `!` in the text is text. We read up to the character and never met it.
+% witness: 2409.07642 (`\newcommand{\vb}[1]{\lstinline[…]\!#1\!}`)
+% oracle:  pdflatex 0 errors; "A dlnet!work B sigmoid C. The tail must survive."
+% engines: rust MAIN1653: 0 errors, the rest of the file one raw listing; Perl 0.8.8: 0 errors, text intact
+% expect:  two inline listings, the tail a paragraph
+% status:  RED (MAIN1653) -> GREEN (SMALLFIX15)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<text font="typewriter">!<text class="ltx_lst_identifier">work</text></text></text> B <text class="ltx_lst_identifier ltx_lstlisting" font="typewriter">sigmoid</text> C.</p>`
+% row:     has `<p>The tail must survive.</p>`
+\documentclass{article}\usepackage{listings}
+\newcommand{\vb}[1]{\lstinline[basicstyle=\ttfamily]\!#1\!}
+\begin{document}
+A \vb{dlnet!work} B \vb{sigmoid} C.
+
+The tail must survive.
+\end{document}
