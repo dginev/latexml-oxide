@@ -1,0 +1,29 @@
+% Just outside the rule, plain style: xy.tex read by `\input xy` records the catcodes it meets (xy.tex:38-47), here
+% `@` a letter under `\makeatletter`, and every option file restores those: 11 after `\xyoption{2cell}` although the
+% document had said `\makeatother`. Read with `@` other, the same lines leave it other.
+% witness: synthetic (0706.1907: a document's own `\input xy` is read under its `@`)
+% oracle:  pdflatex 0 errors: "Codes 12, 12, 11, 11, 11." then the diagram and "After the diagram must survive."
+% engines: rust MAIN1653 = the same (control)
+% expect:  0 errors, 0 warnings; the codes as pdflatex's
+% status:  CONTROL (green on MAIN1653: a no-regression row at the rule's edge)
+% requires: xy.tex
+% row:     errors 0
+% row:     warnings 0
+% row:     has `Codes 12, 12, 11, 11, 11.`
+% row:     count 1 `<picture`
+\documentclass{article}
+\makeatletter
+\input xy
+\xyoption{all}
+\makeatother
+\edef\catC{\the\catcode`\@}
+\xyoption{all}
+\edef\catD{\the\catcode`\@}
+\xyoption{2cell}
+\edef\catE{\the\catcode`\@}
+\AtBeginDocument{\edef\catF{\the\catcode`\@}}
+\begin{document}
+Codes \catC, \catD, \catE, \catF, \the\catcode`\@.
+
+$\xymatrix{X \ar[r] & Y}$ After the diagram must survive.
+\end{document}

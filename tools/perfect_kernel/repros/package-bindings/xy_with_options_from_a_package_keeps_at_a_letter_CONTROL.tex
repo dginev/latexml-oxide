@@ -1,0 +1,20 @@
+% Just outside the rule: `\RequirePackage[all]{xy}` from a package. The options run inside xy.sty, and LaTeX puts
+% the package's `@` back when xy.sty ends, so the package goes on with `@` a letter (`\lx@probe` is one name).
+% witness: synthetic (the boundary of 1012.0388's step)
+% oracle:  pdflatex 0 errors: "Codes 11, 11, 12." then the diagram, "letter" and "After the diagram must survive."
+% engines: rust MAIN1653 = the same (control)
+% expect:  0 errors, 0 warnings; the codes as pdflatex's
+% status:  CONTROL (green on MAIN1653: a no-regression row at the rule's edge)
+% requires: xy.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     has `Codes 11, 11, 12.`
+% row:     count 1 `<picture`
+% row:     has `letter After the diagram must survive.`
+\documentclass{article}
+\usepackage{xyoptall}
+\begin{document}
+Codes \catA, \catB, \the\catcode`\@.
+
+\diag{X}{Y} After the diagram must survive.
+\end{document}

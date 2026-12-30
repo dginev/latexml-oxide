@@ -82,8 +82,18 @@ LoadDefinitions!({
       "oztex", "pdf", "textures", "dvi",
     ];
     let unsupported = ["barr", "movie", "necula", "smart"];
+    // xy.tex:1998 `\xyendinput` ends every option file with `\xyuncatcodes`: the catcodes of xy.tex's own start, so
+    // `@` is other after `\xyoption`, in a package too, and its `\xymatrix@R=…` reads (1012.0388; KNOWN_PERL_ERRORS).
+    let uncatcodes = || -> Result<()> {
+      let _ = Digest!(Tokens!(T_CS!("\\xyuncatcodes")));
+      Ok(())
+    };
     if other_drivers.contains(&option_s.as_str()) {
       Info!("xy", "ignored", s!("Ignoring xy driver {} (using latexml)", option_s));
+      if !lookup_bool(&s!("loaded_xyoption_{}", option_s)) {
+        assign_value(&s!("loaded_xyoption_{}", option_s), true, Some(Scope::Global));
+        uncatcodes()?;
+      }
       return Ok(Tokens!());
     }
     if unsupported.contains(&option_s.as_str()) {
@@ -159,13 +169,14 @@ LoadDefinitions!({
           def_macro_noop("\\CompileMatrices")?;
         }
         mark_xy_feature_loaded(single)?;
+        uncatcodes()?;
         // The frame feature's driver support needs curves: under pdflatex the pdf driver's frame file does
         // `\xyrequire{curve}` (xypdf-fr.tex:60), so `\usepackage{xypic}` (xyv2.tex:154 `\xyrequire{frame}`)
         // has curved arrows `\ar@/^/[r]` and their `\crvi` (xycurve.tex:69, xyarrow.tex:517-519). Our latexml
         // driver supports frames in its place (xylatexml_tex.rs `\xyaddsupport{frame}`), so it requires curve
         // the same way. Witnesses 2604.10154, 1207.7025, 2004.14742.
         if single == "frame" {
-          return Ok(Tokens!(T_CS!("\\xyrequire"), T_BEGIN!(), Explode!("curve"), T_END!()));
+          return Ok(Tokens!(T_CS!("\\xyrequire"), T_BEGIN!(), Explode!("curve"), T_END!(), T_CS!("\\xyuncatcodes")));
         }
         return Ok(Tokens!());
       },
@@ -186,6 +197,7 @@ LoadDefinitions!({
         // See note above: neutralize `\CompileMatrices` after xymatrix.tex.
         def_macro_noop("\\CompileMatrices")?;
       }
+      uncatcodes()?;
       return Ok(Tokens!());
     }
     Ok(Tokens!(T_CS!("\\lx@xy@xyoption@orig"), T_BEGIN!(), option, T_END!()))

@@ -1,0 +1,5 @@
+\edef\catA{\the\catcode`\@}
+\RequirePackage[all]{xy}
+\edef\catB{\the\catcode`\@}
+\def\lx@probe{letter}
+\newcommand\diag[2]{$\xymatrix{#1 \ar[r] & #2}$ \lx@probe}
