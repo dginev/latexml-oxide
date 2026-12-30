@@ -105,3 +105,11 @@ A pgf path of 300 `\pgfpathcurveto` segments. It covers the memory half of tkz-g
 - `draw_opacity_bare_point.tex` (GREEN, PICLABELS): pgfmath's bare-point result (`draw opacity=0.` → `0.`) is written as
   a whole number in a pgf group's attributes (`\lxSVG@begingroup@`), which a browser otherwise drops (2211.09760 Fig. 1).
   Guard `perfect_kernel_batchpiclabels::tikz_bare_point_opacity_is_a_number`.
+
+## XSLTTEXTPRED (2026-12-30)
+
+- `pictex_dots_apart_by_whitespace_in_an_hbox.tex` (GREEN as XML; rows): a PiCTeX curve inside `\hbox{\beginpicture …}`
+  is one zero-width `text` per dot, 1,829 as in pdftex's `\showbox` (1407.5206, 1308.4031; the whitespace we write
+  between them is row PICTEXDOTSPACE and is not pinned). The
+  XSLT's cost on that shape is guarded in `latexml_post`:
+  `integration::no_template_match_ends_in_a_predicate_on_text_or_node`.

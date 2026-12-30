@@ -1503,3 +1503,132 @@ fn only_a_percent_font_size_gets_its_scale() {
     "{html}"
   );
 }
+
+/// The `match` patterns of a stylesheet's `xsl:template`s, each with its alternatives (`a | b`) apart.
+fn template_match_alternatives(xsl: &str) -> Vec<String> {
+  let mut found = Vec::new();
+  for element in xsl.split("<xsl:template").skip(1) {
+    // The start tag's attributes: up to its first `>` outside a quoted value.
+    let (mut quote, mut at, mut attribute) = (None, 0, None);
+    for (i, c) in element.char_indices() {
+      match (quote, c) {
+        (None, '>') => break,
+        (None, '"' | '\'') => {
+          quote = Some(c);
+          at = i + 1;
+          let name = element[..i].trim_end().trim_end_matches('=').trim_end();
+          attribute = name.rsplit(char::is_whitespace).next();
+        },
+        (Some(q), c) if q == c => {
+          quote = None;
+          if attribute == Some("match") {
+            found.extend(
+              split_outside_brackets(&element[at..i], '|')
+                .into_iter()
+                .map(str::to_string),
+            );
+          }
+        },
+        _ => {},
+      }
+    }
+  }
+  found
+}
+
+/// `text` cut at each `separator` that stands outside `[…]`, `(…)` and a quoted string.
+fn split_outside_brackets(text: &str, separator: char) -> Vec<&str> {
+  let (mut parts, mut depth, mut quote, mut start) = (Vec::new(), 0_i32, None, 0);
+  for (i, c) in text.char_indices() {
+    match (quote, c) {
+      (Some(q), c) if q == c => quote = None,
+      (Some(_), _) => {},
+      (None, '"' | '\'') => quote = Some(c),
+      (None, '[' | '(') => depth += 1,
+      (None, ']' | ')') => depth -= 1,
+      (None, c) if c == separator && depth == 0 => {
+        parts.push(&text[start..i]);
+        start = i + c.len_utf8();
+      },
+      _ => {},
+    }
+  }
+  parts.push(&text[start..]);
+  parts
+}
+
+/// Whether a pattern's last step is `text()` or `node()` with a predicate.
+fn ends_in_a_predicate_on_text_or_node(alternative: &str) -> bool {
+  let step = split_outside_brackets(alternative, '/')
+    .pop()
+    .unwrap_or_default()
+    .trim();
+  let step = step.strip_prefix("child::").unwrap_or(step).trim_start();
+  ["text()", "node()"].iter().any(|test| {
+    step
+      .strip_prefix(test)
+      .is_some_and(|rest| rest.trim_start().starts_with('['))
+  })
+}
+
+/// No template's `match` ends in a predicate on a `text()` or `node()` step: libxslt tries such a pattern on every
+/// text node, at a cost that grows with its siblings: 27,000 dots apart by whitespace in one parent took the XSLT
+/// past the time limit (1407.5206, 0909.4994, 1705.01628, 1308.4031). Test in the body or in the caller's `select`.
+#[test]
+fn no_template_match_ends_in_a_predicate_on_text_or_node() {
+  for (pattern, slow) in [
+    (
+      "ltx:listingline/ltx:tags/text()[not(normalize-space())]",
+      true,
+    ),
+    ("text() [normalize-space()]", true),
+    ("ltx:tags/node()[self::text()]", true),
+    ("ltx:tags/child::text()[1]", true),
+    ("ltx:tags/text()", false),
+    (
+      "ltx:cite[child::*[not(self::ltx:bibref)] or text()[normalize-space()]]",
+      false,
+    ),
+    ("ltx:tags[text()[normalize-space()]]/ltx:tag", false),
+    ("ltx:text[contains(@class,'text()[')]", false),
+    ("@*[namespace-uri() = '']", false),
+  ] {
+    assert_eq!(
+      ends_in_a_predicate_on_text_or_node(pattern),
+      slow,
+      "{pattern}"
+    );
+  }
+  let sample = "<xsl:template name=\"a>b\"\n  match = 'x/text()[1] | y[a|b]'>";
+  assert_eq!(template_match_alternatives(sample), [
+    "x/text()[1] ",
+    " y[a|b]"
+  ]);
+  let directory = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("resources/XSLT");
+  let (mut sheets, mut patterns, mut slow) = (0, 0, Vec::new());
+  for entry in std::fs::read_dir(&directory).expect("resources/XSLT") {
+    let path = entry.expect("directory entry").path();
+    if path.extension().is_some_and(|x| x == "xsl") {
+      sheets += 1;
+      let xsl = std::fs::read_to_string(&path).expect("a stylesheet");
+      for alternative in template_match_alternatives(&xsl) {
+        patterns += 1;
+        if ends_in_a_predicate_on_text_or_node(&alternative) {
+          slow.push(format!(
+            "{}: {}",
+            path.file_name().unwrap().to_string_lossy(),
+            alternative.trim()
+          ));
+        }
+      }
+    }
+  }
+  assert!(
+    sheets >= 20 && patterns >= 400,
+    "the scan read {sheets} stylesheets, {patterns} patterns"
+  );
+  assert!(
+    slow.is_empty(),
+    "match patterns ending in text()[…] or node()[…]: {slow:#?}"
+  );
+}
