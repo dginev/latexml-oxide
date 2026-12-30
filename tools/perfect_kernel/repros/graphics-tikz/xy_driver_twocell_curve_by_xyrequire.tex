@@ -6,8 +6,10 @@
 % expect:  0 errors, 0 warnings; the driver's paths, no rule
 % status:  RED (MAIN1653) -> GREEN (XYDRIVER)
 % preload: none
+% requires: xy.tex
 % row:     errors 0
 % row:     warnings 0
+% row:     count 12 `<svg:path `
 % row:     lacks `<rule `
 \input xy
 \xyoption{matrix}\xyoption{arrow}\xyoption{2cell}\UseTwocells
