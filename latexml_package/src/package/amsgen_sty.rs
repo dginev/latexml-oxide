@@ -5,7 +5,12 @@ LoadDefinitions!({
   // `\overline` read so (tex_debugging.rs, KNOWN_PERL_ERRORS #985), but not every name a raw file saves: amsmath-iop.sty
   // (0706.4029's) saves `\eqno` and `\leqno`, macros here, primitives in pdflatex (2 false errors with the check). So
   // the plain `\let` stays; amsmath's `\binom` no longer reads `\@@atop` (amsmath_sty.rs). SYNC_STATUS 77q.
-  DefMacro!("\\@saveprimitive{}{}", "\\let#2#1");
+  // amsgen.sty:33-34: a name that holds the primitive already is left alone, so a second load of amsmath (a class
+  // binding's, then the document's: 1106.4983) does not save amsmath's own `\overline` as its primitive: a loop.
+  DefMacro!(
+    "\\@saveprimitive{}{}",
+    r"\begingroup\escapechar`\\\relax\edef\@tempa{\string#1}\edef\@tempb{\meaning#2}\expandafter\endgroup\ifx\@tempa\@tempb\else\let#2#1\fi"
+  );
 
   Let!("\\@xp", "\\expandafter");
   Let!("\\@nx", "\\noexpand");
