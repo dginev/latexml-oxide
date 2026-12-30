@@ -40,7 +40,7 @@ fn assert_math(html: &str, id: &str, alttext: &str, display: &str, body: &str) {
     "math",
     &[&format!("id=\"{id}\"")],
     &format!(
-      "<math id=\"{id}\" class=\"ltx_math_unparsed\" alttext=\"{alttext}\" display=\"{display}\" \
+      "<math id=\"{id}\" class=\"ltx_Math ltx_math_unparsed\" alttext=\"{alttext}\" display=\"{display}\" \
        intent=\":literal\">{body}</math>"
     ),
   );
