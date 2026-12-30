@@ -169,24 +169,49 @@ fn split_braket_arg(
 }
 
 /// How many of `rest` belong to the construct `head` begins: an environment through its `\end{…}`, a `\tikz` through
-/// its path's `;` (tikz.code.tex `\tikz`; one of a group needs no more than the group's braces). 0 for any other token.
+/// its options and its path's `;` or group (tikz.code.tex:1767-1771 `\tikz` reads `[…]` with `\@ifnextchar[`, then a
+/// `{…}` or a path; without options a group needs no more than its braces; Perl cuts at the option's bar, KPE-NEXT).
+/// 0 for any other token.
 fn nested_construct_len(head: &Token, rest: &VecDeque<Token>) -> usize {
   if head.get_catcode() != Catcode::CS {
     return 0;
   }
   let environment = head.defined_as(&T_CS!("\\begin"));
-  if !environment
-    && (!is_defined("\\tikz")
-      || !head.defined_as(&T_CS!("\\tikz"))
-      || rest
-        .iter()
-        .find(|t| t.get_catcode() != Catcode::SPACE)
-        .is_none_or(|t| t.get_catcode() == Catcode::BEGIN))
-  {
+  if !environment && (!is_defined("\\tikz") || !head.defined_as(&T_CS!("\\tikz"))) {
     return 0;
   }
+  let spaces = |from: usize| {
+    from
+      + rest
+        .iter()
+        .skip(from)
+        .take_while(|t| t.get_catcode() == Catcode::SPACE)
+        .count()
+  };
+  // (the options `\tikz[|->]`: their bar is a key's text, never typeset)
+  let mut start = 0;
+  if !environment {
+    start = spaces(0);
+    if rest.get(start) == Some(&T_OTHER!("[")) {
+      let Some(close) = closing_bracket(rest, start) else {
+        return 0;
+      };
+      start = spaces(close + 1);
+      if rest
+        .get(start)
+        .is_some_and(|t| t.get_catcode() == Catcode::BEGIN)
+      {
+        return closing_brace(rest, start).map_or(0, |end| end + 1);
+      }
+    } else if rest
+      .get(start)
+      .is_none_or(|t| t.get_catcode() == Catcode::BEGIN)
+    {
+      return 0;
+    }
+  }
   let (mut depth, mut open, mut ended) = (0_i32, 1_i32, false);
-  for (index, t) in rest.iter().enumerate() {
+  for (index, t) in rest.iter().enumerate().skip(start) {
     match t.get_catcode() {
       Catcode::BEGIN => depth += 1,
       Catcode::END => {
@@ -208,6 +233,40 @@ fn nested_construct_len(head: &Token, rest: &VecDeque<Token>) -> usize {
     }
   }
   0
+}
+
+/// The index of the `]` that ends the option argument opened at `open`: the first outside braces, as TeX's delimited
+/// `[#1]` reads it; `None` when there is none.
+fn closing_bracket(rest: &VecDeque<Token>, open: usize) -> Option<usize> {
+  let mut depth = 0_i32;
+  for (index, t) in rest.iter().enumerate().skip(open + 1) {
+    match t.get_catcode() {
+      Catcode::BEGIN => depth += 1,
+      Catcode::END if depth == 0 => return None,
+      Catcode::END => depth -= 1,
+      Catcode::OTHER if depth == 0 && *t == T_OTHER!("]") => return Some(index),
+      _ => {},
+    }
+  }
+  None
+}
+
+/// The index of the `}` that closes the `{` at `open`; `None` when unclosed.
+fn closing_brace(rest: &VecDeque<Token>, open: usize) -> Option<usize> {
+  let mut depth = 0_i32;
+  for (index, t) in rest.iter().enumerate().skip(open) {
+    match t.get_catcode() {
+      Catcode::BEGIN => depth += 1,
+      Catcode::END => {
+        depth -= 1;
+        if depth == 0 {
+          return Some(index);
+        }
+      },
+      _ => {},
+    }
+  }
+  None
 }
 
 /// Whether `token` reads a delimiter next: TeX's `\left`/`\middle`/`\right` and plain's `\big` sizes, by meaning.
