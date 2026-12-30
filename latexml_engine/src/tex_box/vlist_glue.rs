@@ -31,16 +31,15 @@ fn part(amount: Option<i64>, fill: Option<FillCode>) -> (usize, i64) {
   (order, amount.unwrap_or(0))
 }
 
-/// How far the glue of `list` moves its drawn pieces when the list, `natural` high (down to its last base line), is
-/// set to `target`: the move of the first piece and of the last (both down; up is negative). TeX sets every glue of
-/// the highest order present by one ratio, `glue_set` (§673 stretching, §676 shrinking, at most all of a finite
-/// shrink); a piece is drawn if it is no space and has a size.
+/// How far the glue of `list`, `natural` high and set to `target`, moves its first drawn piece and its last (down;
+/// up is negative). TeX sets every glue of the highest order present by one ratio (§673, §676; KNOWN_PERL_ERRORS
+/// #1704); a piece is drawn if it is no space and has a size.
 pub(super) fn drawn_shift(
   list: &Digested,
   natural: Dimension,
   target: Dimension,
 ) -> Result<(Dimension, Dimension)> {
-  // (a glue digested on its own is a list of one)
+  // (a list digested inside the box, an argument's, counts by its items)
   let pieces: Vec<Digested> = list.unlist().iter().flat_map(Digested::unlist).collect();
   let glues: Vec<Option<Glue>> = pieces.iter().map(glue_of).collect();
   let excess = target.value_of() - natural.value_of();

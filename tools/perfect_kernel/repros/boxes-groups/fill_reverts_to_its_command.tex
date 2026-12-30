@@ -1,0 +1,15 @@
+% oracle:  pdflatex 0 errors
+% engines: a fill in a box's list is the \vskip of its glue (tex.web §1060) and reverts to the command written: a
+%          formula's `tex` named the glue instead (`\vskip 0.0pt plus 1.0fil`)
+% preload: none
+% row:     errors 0
+% row:     warnings 0
+% row:     has `tex="a\vbox{\vfil\hbox{vc}\vfil}b"`
+% row:     has `tex="\vbox{\vfil\hbox{e1}\vss\hbox{e2}}=\vtop{\vss\hbox{e3}}"`
+% row:     has `tex="x\vbox{\vfill\hbox{f}\vfilneg}"`
+% row:     lacks `\vskip`
+\documentclass{article}
+\begin{document}
+Math $a\vcenter{\vfil\hbox{vc}\vfil}b$ and $x\vcenter{\vfill\hbox{f}\vfilneg}$.
+\begin{equation}\vcenter{\vfil\hbox{e1}\vss\hbox{e2}}=\vtop{\vss\hbox{e3}}\end{equation}
+\end{document}

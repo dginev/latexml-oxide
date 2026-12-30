@@ -825,10 +825,9 @@ pub fn tex_height_and_depth(bx: &Digested) -> Result<(Dimension, Dimension)> {
   over_the_line(bx, (h, d), tex_height_and_depth)
 }
 
-/// How far `bx` draws above and below its base line. TeX sets what an `\hbox` holds from that line, whatever `\ht` and
-/// `\dp` say (tex.web §623), and what a `\vbox` holds from its height down, each glue as the box sets it (§629-§634:
-/// `\vss` on top lifts the contents over a box too low for them, `vlist_glue`). PiCTeX's `\ht\!picbox=\!Ytop` is 0pt
-/// over and under a dotted line (cond-mat9712192). A drawing (pgf's, by specials) is as high as it says itself.
+/// How far `bx` draws above and below its base line: an `\hbox` from that line whatever `\ht` and `\dp` say (tex.web
+/// §623), a `\vbox` from its height down, each glue as the box sets it (§629-§634, `vlist_glue`; KNOWN_PERL_ERRORS
+/// #1704). PiCTeX's `\ht\!picbox=\!Ytop` is 0pt over and under a dotted line (cond-mat9712192).
 pub fn drawn_height_and_depth(bx: &Digested) -> Result<(Dimension, Dimension)> {
   let (_, h, d, ..) = bx.clone().get_size(None)?;
   if let DigestedData::Whatsit(whatsit) = bx.data() {
