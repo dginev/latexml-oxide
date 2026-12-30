@@ -933,6 +933,9 @@ mod tests {
   /// their arguments as the engine's do (`\catcode`, `\lccode`, `\textfont`): no value, and nothing assigned.
   #[test]
   fn register_with_a_parameter_asked_without_arguments_has_no_value() {
+    let runs = Rc::new(std::cell::Cell::new(0));
+    let ran = Rc::clone(&runs);
+    let errors = || get_status(LogStatus::Error);
     let register = Register {
       cs: T_CS!("\\catcode"),
       parameters: Some(Parameters::new(
@@ -941,8 +944,9 @@ mod tests {
       getter: Some(Rc::new(|args| {
         Some(RegisterValue::Number(Number::new(args[0].value_of())))
       })),
-      setter: Some(Rc::new(|_value, _scope, args| {
+      setter: Some(Rc::new(move |_value, _scope, args| {
         let _ = args[0].value_of();
+        ran.set(ran.get() + 1);
         Ok(())
       })),
       ..Register::default()
@@ -958,12 +962,15 @@ mod tests {
         .set_value(RegisterValue::Number(Number::new(1)), None, seven())
         .is_ok()
     );
-    // (reported as an Error; the setter is not run)
+    assert_eq!(runs.get(), 1);
+    // Short of its argument: exactly one Error, and the setter is not run.
+    let before = errors();
     assert!(
       register
         .set_value(RegisterValue::Number(Number::new(1)), None, Vec::new())
         .is_ok()
     );
+    assert_eq!((errors() - before, runs.get()), (1, 1));
   }
 
   #[test]

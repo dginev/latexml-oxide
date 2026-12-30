@@ -5,7 +5,7 @@
 
 use latexml::util::test::{assert_element, convert_with, error_count, warning_count};
 
-use super::perfect_kernel_batch84b::text;
+use super::{perfect_kernel_batch46::convert_with_then, perfect_kernel_batch84b::text};
 
 macro_rules! repro {
   ($dir:literal, $name:literal) => {
@@ -52,6 +52,36 @@ fn pgfmath_a_register_with_arguments_errs() {
     2,
     "{log}"
   );
+}
+
+/// The engine's own registers that read an argument have no value without one and their getters, which index
+/// their arguments, are not run (`Register::lacks_arguments`; 1309.3899, 2104.02038, 2608.11301).
+#[test]
+fn an_engine_register_with_arguments_asked_without_them_has_no_value() {
+  let doc = "\\documentclass{article}\n\\begin{document}\nx\n\\end{document}\n";
+  let (log, _xml, values) = convert_with_then(doc, None, |_| {
+    [
+      "\\catcode",
+      "\\lccode",
+      "\\textfont",
+      "\\hyphenchar",
+      "\\gluestretch",
+      "\\fontcharht",
+    ]
+    .map(|cs| {
+      let register = latexml_core::state::lookup_register_definition(&latexml_core::T_CS!(cs));
+      (
+        cs,
+        register.is_some(),
+        latexml_core::state::lookup_register_quiet(cs),
+      )
+    })
+  });
+  assert_eq!((error_count(&log), warning_count(&log)), (0, 0), "{log}");
+  for (cs, is_register, value) in values {
+    assert!(is_register, "{cs}");
+    assert_eq!(value, None, "{cs}");
+  }
 }
 
 /// A nested `\ooalign` in node math (1901.06584) no longer panics: the outer one was reverted while absorbed, its
