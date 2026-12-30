@@ -18,7 +18,7 @@
 use std::{
   path::{Path, PathBuf},
   sync::{
-    Mutex, Once, OnceLock, PoisonError,
+    Mutex, OnceLock, PoisonError,
     atomic::{AtomicBool, Ordering},
   },
   time::{Duration, Instant},
@@ -28,6 +28,10 @@ use latexml_core::util::private_files::{
   private_dir, private_to_user, publish_read_only, trusted_dir, user_id,
 };
 use latexml_engine::dump_paths;
+
+pub use self::interrupt::install_interrupt_handler;
+
+mod interrupt;
 
 /// Marks, per format (`.failed.<kind>`), a cache directory where it could not be built, holding the
 /// reason: later processes take the fallback at once instead of building again. The mark lapses
@@ -103,10 +107,6 @@ struct CacheInUse {
   _inuse: Option<std::fs::File>,
 }
 
-/// The exit status of a process an interrupt ends while it builds a format: a shell's for Ctrl+C
-/// (128 + SIGINT).
-const INTERRUPTED: i32 = 130;
-
 /// Whether an interrupt cancels a build ([`cancel_builds_on_interrupt`]).
 static CANCEL_ON_INTERRUPT: AtomicBool = AtomicBool::new(false);
 
@@ -122,67 +122,10 @@ struct InFlight {
   partial:  PathBuf,
 }
 
-/// Makes an interrupt that ends this process while it builds a format dump a cancellation, not a
-/// failed build (issue 988): the build's attempt note goes back to what it held before the build,
-/// its partial dump is removed, and the process exits with status 130. The next process builds the
-/// format again, where an interrupted build used to count towards marking it failed (`.failed.<kind>`), so two
-/// interrupts left every conversion for a day on the engine's own definitions. The interrupts are
-/// Ctrl+C and, on Unix, SIGTERM and SIGHUP (on Windows, Ctrl+Break and closing the console). For a
-/// front end its user interrupts (the `latexml_oxide` CLI's conversions); an embedder that handles
-/// signals itself leaves it off. The handler is installed when the process starts its first build,
-/// so a process that builds nothing keeps its default interrupt. One that builds keeps the handler
-/// to its end: a later SIGTERM or SIGHUP ends it with status 130, not by the signal, since neither
-/// ctrlc nor a safe `signal`/`sigaction` can put the default action back. A process that ignores or
-/// handles any of these signals already (`nohup`, a shell's background job) keeps them as they are,
-/// and an interrupted build there counts as before.
+/// Makes an interrupt during a format build a cancellation, not a failed build (issue 988: two marked the format
+/// failed for a day): the handler ([`install_interrupt_handler`]) is installed at the first build at the latest. For a
+/// front end; an embedder that handles signals itself leaves it off, and an interrupted build there counts as before.
 pub fn cancel_builds_on_interrupt() { CANCEL_ON_INTERRUPT.store(true, Ordering::Release); }
-
-/// Installs, once per process, the CLI interrupt handler (Ctrl+C / SIGINT, and on Unix SIGTERM and
-/// SIGHUP; on Windows Ctrl+Break and closing the console). Undoes any in-flight format build
-/// (issue 988), finishes any active log mirror with a `Fatal:interrupt:signal` + `Status:conversion:3`
-/// tail, kills registered child processes, removes registered scratch paths (unpacked archives,
-/// staging directories, page-spill directories, font copies), and exits with status 130.
-///
-/// Safe to call up front from a CLI binary (`latexml_oxide`) so conversions clean up even when the
-/// format cache is already warm, and still called lazily if a caller only enabled
-/// [`cancel_builds_on_interrupt`].
-pub fn install_interrupt_handler() {
-  static INSTALLED: Once = Once::new();
-  INSTALLED.call_once(|| {
-    // `try_`: a signal the process already ignores or handles stays so (ctrlc's `MultipleHandlers`).
-    let installed = ctrlc::try_set_handler(|| {
-      if !latexml_core::watchdog::try_claim_exit(INTERRUPTED) {
-        latexml_core::watchdog::park_if_exiting();
-        return;
-      }
-      // The record stays locked until the process ends, so the build cannot record an outcome after
-      // its undo (`set_in_flight` waits).
-      let mut slot = IN_FLIGHT.lock().unwrap_or_else(PoisonError::into_inner);
-      if let Some(build) = slot.take() {
-        undo(build);
-        if latexml_core::util::logger::stderr_admits(log::Level::Info) {
-          latexml_core::watchdog::write_stderr_unlocked(format_args!(
-            "[format_dumps] interrupted: the format build was cancelled; the next conversion builds it again\n"
-          ));
-        }
-      }
-      latexml_core::util::logger::write_log_mirror_unlocked(format_args!(
-        "Fatal:interrupt:signal latexml-oxide: interrupted by signal — exiting process\n\
-         Status:conversion:3\n"
-      ));
-      latexml_core::watchdog::kill_registered_children();
-      latexml_core::watchdog::remove_registered_paths();
-      // `_exit`: the converting thread still runs, and `exit` would run libxml2's destructor under it (#973).
-      // The note/log mirror are written unbuffered and all registered scratch paths are removed.
-      latexml_core::watchdog::exit_now(INTERRUPTED);
-    });
-    if let Err(e @ ctrlc::Error::System(_)) = installed {
-      note(log::Level::Warn, format_args!(
-        "[format_dumps] cannot take the interrupt ({e}): a build interrupted now counts as one that failed"
-      ));
-    }
-  });
-}
 
 /// A line of `level` on stderr, as a logged record of it would print: `--quiet` hides an Info or Warning note,
 /// never an Error (OXIDIZED_DESIGN_DIVERGENCES #1158).

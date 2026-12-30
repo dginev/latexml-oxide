@@ -6,10 +6,9 @@ const HELLO_TEX: &str = "\\documentclass{article}\n\\begin{document}\nHello.\n\\
 const LOOP_TEX: &str = "\\documentclass{article}\n\\begin{document}\nHello.\n\\count255=0\n\
                         \\loop\\advance\\count255 by 1 \\ifnum\\count255>0 \\repeat\n\\end{document}\n";
 
-/// Two concurrent runs of inputs with the same stem in one directory must not
-/// clobber each other's default log: while a live run holds `main.latexml.log`,
-/// a second run writes an alternate default log (`main.<pid>.latexml.log`).
-/// Once the lock is released, a sequential run reuses `main.latexml.log`.
+/// Two concurrent runs of inputs with the same stem in one directory must not clobber each other's default log: while a
+/// live run holds `main.latexml.log`, a second one writes `main.<pid>.latexml.log`; a later run reuses
+/// `main.latexml.log`.
 #[test]
 fn concurrent_default_log_uses_alternate_name_while_locked() {
   let work = tempfile::tempdir().expect("tempdir");
@@ -99,6 +98,22 @@ fn concurrent_default_log_uses_alternate_name_while_locked() {
     "--log={null_dev} failed:\n{}",
     String::from_utf8_lossy(&out_null.stderr)
   );
+}
+
+/// The note about the written log is one line, naming the file and its size.
+#[test]
+fn the_written_log_is_noted_in_one_line() {
+  let work = tempfile::tempdir().expect("tempdir");
+  std::fs::write(work.path().join("hello.tex"), HELLO_TEX).unwrap();
+  let out = Command::new(env!("CARGO_BIN_EXE_latexml_oxide"))
+    .args(["hello.tex", "--dest=o.xml", "--log=x.log"])
+    .current_dir(work.path())
+    .output()
+    .expect("spawn latexml_oxide");
+  let stderr = String::from_utf8_lossy(&out.stderr);
+  let bytes = std::fs::metadata(work.path().join("x.log")).unwrap().len();
+  let line = format!("Info:writer:wrote Wrote 'x.log' ({bytes} bytes)");
+  assert!(stderr.lines().any(|l| l == line), "{line}\n{stderr}");
 }
 
 /// On a hard watchdog breach (wall-clock timeout exit 124, or RSS ceiling exit

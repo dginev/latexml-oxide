@@ -94,7 +94,8 @@ latexml_core/src/util/private_files.rs:1:std::fs::metadata(&dir).unwrap().permis
 latexml_core/src/util/private_files.rs:1:std::fs::symlink_metadata(dir).map_err(|e| format!("cannot read {}: {e}", dir.display()))?;  # own behalf: the permissions of its own temp and cache directories
 latexml_core/src/util/private_files.rs:1:std::fs::symlink_metadata(path).is_ok_and(|meta| {  # own behalf: the permissions of its own temp and cache directories
 latexml_core/src/util/test_skip.rs:*:*  # tests only: the log of skipped tests is written, never read; no conversion calls it
-latexml_core/src/watchdog.rs:1:let _ = if path.is_dir() {  # own behalf: process memory (/proc, cgroup) and removing its own temp directories
+latexml_core/src/watchdog.rs:1:let Ok(metadata) = path.symlink_metadata() else {  # own behalf: a registered scratch path, about to be removed
+latexml_core/src/watchdog.rs:1:let _ = if metadata.is_dir() {  # own behalf: a registered scratch path, about to be removed
 latexml_core/src/watchdog.rs:1:let meminfo = std::fs::read_to_string("/proc/meminfo").ok()?;  # own behalf: process memory (/proc, cgroup) and removing its own temp directories
 latexml_core/src/watchdog.rs:1:let v1 = || std::fs::read_to_string("/sys/fs/cgroup/memory/memory.limit_in_bytes").ok();  # own behalf: process memory (/proc, cgroup) and removing its own temp directories
 latexml_core/src/watchdog.rs:1:let v2 = std::fs::read_to_string("/sys/fs/cgroup/memory.max").ok();  # own behalf: process memory (/proc, cgroup) and removing its own temp directories
@@ -146,15 +147,14 @@ latexml_oxide/bin/cortex_worker.rs:3:let file = File::open(archive_path)?;  # ow
 latexml_oxide/bin/cortex_worker/exit_report.rs:*:*  # own behalf: the worker's exit reports and their lock in its own harness directory; no document names a path here
 latexml_oxide/bin/genschema_oxide.rs:*:*  # the schema documentation generator, never a conversion
 latexml_oxide/bin/latexml_oxide.rs:1:.filter(|lp| !(is_archive_out && Path::new(lp).is_file()));  # own behalf: the operator's --log file (kept or replaced)
-latexml_oxide/bin/latexml_oxide.rs:1:fn is_regular_file(file: &File) -> bool { file.metadata().is_ok_and(|m| m.is_file()) }  # own behalf: the operator's --log file, tested regular before locking and truncating
 latexml_oxide/bin/latexml_oxide.rs:1:if !is_archive_mode && !is_directory_mode && !from_stdin && Path::new(&source).is_file() {  # own behalf: the operator's input file, as named on the command line
 latexml_oxide/bin/latexml_oxide.rs:1:if Path::new(&source).is_file() && latexml::main_tex::is_pdf_magic(Path::new(&source)) {  # own behalf: the operator's input file, as named on the command line (its first five bytes)
 latexml_oxide/bin/latexml_oxide.rs:1:if let Ok(mut fh) = std::fs::OpenOptions::new()  # own behalf: the operator's LATEXML_TELEMETRY_OUT file, appended to
-latexml_oxide/bin/latexml_oxide.rs:1:let mut opts = std::fs::OpenOptions::new();  # own behalf: the operator's --log file, opened for live mirroring and locking
 latexml_oxide/bin/latexml_oxide.rs:1:std::fs::read_to_string("/etc/hostname").map(|s| s.trim().to_string())  # own behalf: the host name for telemetry
 latexml_oxide/bin/latexml_oxide.rs:1:std::fs::read_to_string("/proc/self/status")  # own behalf: the process's own memory status (/proc/self)
 latexml_oxide/bin/latexml_oxide.rs:1:std::fs::read_to_string(&source_for_post)  # own behalf: the operator's --whatsin=xml input file, as named on the command line
 latexml_oxide/bin/latexml_oxide.rs:3:let file = File::open(archive_path)?;  # own behalf: the operator's input archive (unpacked by unpack_zip/unpack_tar, no link out)
+latexml_oxide/bin/latexml_oxide/cli_log.rs:*:*  # own behalf: the operator's --log file (or the archive's log mirror), its type looked up, then opened, locked and written
 latexml_oxide/src/bib_session.rs:1:RawBibSource::Path(path) => std::fs::read(path).ok(),  # row 28: a .bib path the bibliography lookup returned (requested_as + pathname::find)
 latexml_oxide/src/bib_session.rs:1:RawBibSource::Path(path) => match std::fs::read(path) {  # row 28: a .bib path the bibliography lookup returned (requested_as + pathname::find)
 latexml_oxide/src/converter.rs:1:&& std::fs::metadata(candidate).is_ok_and(|m| m.is_file() && m.len() <= MAX_SOURCE_BYTES)  # row 35: the compile-route and figure pre-scan, read_allowed on the name opened (read_source_file, is_file)
@@ -167,6 +167,8 @@ latexml_oxide/src/core_interface.rs:1:let Ok(entries) = std::fs::read_dir(&path)
 latexml_oxide/src/core_interface.rs:1:let content = match std::fs::read_to_string(path) {  # row 38: load_latexml_file, whose one caller judges the name
 latexml_oxide/src/core_interface.rs:1:} else if Path::new(&latexml_path).exists() {  # row 38: the .latexml rules file, read_allowed then exists (load_source_latexml_rules)
 latexml_oxide/src/format_dumps.rs:*:*  # own behalf: the format dumps and their cache (--init, XDG_CACHE_HOME, the embedded dumps); reached from a conversion through converter.rs ensure_format_dumps, with no name a document gives
+latexml_oxide/src/format_dumps/interrupt.rs:1:assert_eq!(scratch.exists(), !taken, "{setup}: {stderr}");  # own behalf: a test's own file
+latexml_oxide/src/format_dumps/interrupt.rs:1:let status = std::fs::read_to_string("/proc/self/status").unwrap_or_default();  # own behalf: the signals the process ignores (/proc/self)
 latexml_oxide/src/lsp_server/diagnostics.rs:*:*  # own behalf: the language server's workspace (an editor's own files; it never confines, document.rs confinement: None)
 latexml_oxide/src/lsp_server/document.rs:*:*  # own behalf: the language server's workspace (an editor's own files; it never confines, document.rs confinement: None)
 latexml_oxide/src/lsp_server/generic.rs:*:*  # own behalf: the language server's workspace (an editor's own files; it never confines, document.rs confinement: None)

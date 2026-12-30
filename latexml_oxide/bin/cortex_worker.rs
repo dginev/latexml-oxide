@@ -1630,7 +1630,7 @@ fn run_harness(cli: &Cli) -> Result<(), Box<dyn Error>> {
     // Two glibc malloc arenas, not one per thread (glibc reads MALLOC_ARENA_MAX at its first allocation, so it
     // too is set before exec). Every thread that allocates through C (libxml2, libxslt, the graphics phase's up to
     // 22 workers) gets its own arena, 64-128 MiB of address space each, 1.8-2.7 GB at a graphics peak; on top of
-    // mimalloc 2.3.2's 1 GiB arena reservations (#970) that filled the 5632 MiB `RLIMIT_AS` at 0.3-0.6 GB resident,
+    // mimalloc 3.7.3's 1 GiB arena reservations (#970) that filled the 5632 MiB `RLIMIT_AS` at 0.3-0.6 GB resident,
     // a 1-byte Rust allocation then failing (`Fatal:oom:alloc_failed`) or libxslt's (`XSLT transformation failed:
     // Unknown error applying stylesheet`). Witnesses 2605.27150, 2606.00183, 2606.22978, 2606.21380 (oom),
     // 2605.04561, 2605.22454, 2606.19625 (XSLT), sandbox runs 409/410: VmPeak 2605.27150 4.84 -> 2.81 GB, and

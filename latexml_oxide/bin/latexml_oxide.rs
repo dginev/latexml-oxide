@@ -4,15 +4,8 @@
 #![allow(unknown_lints, clippy::large_unopt_stack_frames)]
 
 use std::{
-  alloc::Layout,
-  cell::RefCell,
-  error::Error,
-  fs::File,
-  io::{BufWriter, Seek, SeekFrom, prelude::*},
-  path::Path,
-  process,
-  rc::Rc,
-  sync::Arc,
+  alloc::Layout, cell::RefCell, error::Error, fs::File, io::prelude::*, path::Path, process,
+  rc::Rc, sync::Arc,
 };
 
 use clap::Parser;
@@ -32,6 +25,9 @@ use latexml_core::{
   },
   util::logger::{name_text, record_line},
 };
+
+#[path = "latexml_oxide/cli_log.rs"]
+mod cli_log;
 
 /// Per-process allocator: mimalloc avoids glibc's arena-mutex contention
 /// which dominates multi-process workloads (seen as 3.4x slowdown at 16 workers).
@@ -690,7 +686,7 @@ fn write_panic_log(line: &str) {
   log.push_str(&latexml_core::common::error::conversion_status_line(3));
   log.push('\n');
   let written = match file {
-    Some(file) => rewrite_open_file(&file, &[log.as_str()]),
+    Some(file) => cli_log::rewrite(&file, &[log.as_str()]),
     None => std::fs::write(&path, log),
   };
   match written {
@@ -1108,9 +1104,8 @@ fn real_main() -> Result<(), Box<dyn Error>> {
     latexml::lsp_server::run_lsp_server(cli.timeout, max_memory)?;
     process::exit(0);
   }
-  // A Ctrl+C / SIGTERM cancels any in-flight format build (issue 988), finishes the mirrored log,
-  // kills registered children, and removes registered scratch paths (unpacked archives, spill dirs).
-  // After the server's dispatch: the LSP server keeps its own signals (its forked children are ended by SIGTERM).
+  // Before the log is opened and anything is unpacked. After the server's dispatch: the LSP server keeps its own
+  // signals (its forked children are ended by SIGTERM).
   latexml::format_dumps::cancel_builds_on_interrupt();
   latexml::format_dumps::install_interrupt_handler();
 
@@ -1165,26 +1160,22 @@ fn real_main() -> Result<(), Box<dyn Error>> {
   let mut external_log: Option<String> = cli_log
     .clone()
     .filter(|lp| !(is_archive_out && Path::new(lp).is_file()));
-  // Open, exclusively lock, and mirror the external log up front (`LOGONBREACH`, `LOGFILE`):
-  // - On a watchdog timeout/RSS breach, allocation failure, or SIGINT/SIGTERM, the mirrored log
-  //   is already on disk and the exit hook appends the `Fatal:` line + `Status:conversion:3`.
-  // - When another live run holds the default log (`main.latexml.log`), this run picks an
-  //   alternate default name (`main.<pid>.latexml.log`) instead of truncating the live log.
-  let mut opened_log: Option<OpenedCliLog> = match external_log
-    .as_deref()
-    .map(|lp| open_cli_log(lp, cli.log.is_none(), is_archive_out, cli.dbfile.as_deref()))
-  {
-    Some(CliLogOpen::Opened(opened)) => Some(opened),
-    Some(CliLogOpen::KeptExisting) => {
-      // Another process created the archive's external log between our `is_file()` check and
-      // `create_new(true)`: treat it as an existing external log and never overwrite it.
-      external_log = None;
-      None
-    },
-    Some(CliLogOpen::Unavailable) | None => None,
+  // Opened up front, so that a timeout, a memory breach, a failed allocation or a signal leaves the log. An archive
+  // run mirrors under a name of its own: left at `external_log`, a stopped run's Fatal would be kept as the user's file.
+  let mut opened_log = if is_archive_out {
+    cli_log.as_ref().and_then(|_| {
+      let archive = config::archive_name(target.as_deref(), &source, is_epub);
+      cli_log::open_archive_mirror(&archive, cli.dbfile.as_deref())
+    })
+  } else {
+    external_log
+      .as_deref()
+      .and_then(|lp| cli_log::open(lp, cli.log.is_none(), cli.dbfile.as_deref()))
   };
   if let Some(ref opened) = opened_log {
-    external_log = Some(opened.path.clone());
+    if !opened.archive_mirror {
+      external_log = Some(opened.path.clone());
+    }
     latexml_core::util::logger::set_log_mirror(Some(Arc::clone(&opened.file)), 0);
     latexml_core::watchdog::set_pre_exit_hook(Box::new(|code| {
       let line = latexml_core::watchdog::last_breach_line().unwrap_or(
@@ -1199,7 +1190,10 @@ fn real_main() -> Result<(), Box<dyn Error>> {
       ));
     }));
   }
-  if let Some(path) = &external_log
+  if let Some(path) = opened_log
+    .as_ref()
+    .map(|o| &o.path)
+    .or(external_log.as_ref())
     && let Ok(mut armed) = PANIC_LOG.lock()
   {
     *armed = Some(PanicLog {
@@ -1982,11 +1976,7 @@ fn real_main() -> Result<(), Box<dyn Error>> {
       && let Some(ref log_path) = cli_log
       && external_log.is_none()
     {
-      // Plain stderr, under `--quiet` too: it reports output that was not produced.
-      eprintln!(
-        "Log not written: '{}' exists and is kept",
-        name_text(log_path)
-      );
+      note_log_kept(log_path);
     }
     // Claim normal completion before turning off the log mirror and rewriting the final log:
     // if the watchdog or a signal already claimed exit, park here so we never overwrite its
@@ -1996,30 +1986,11 @@ fn real_main() -> Result<(), Box<dyn Error>> {
     if let Ok(mut armed) = PANIC_LOG.lock() {
       armed.take();
     }
-    if log_is_packed {
-      // The log was packed into the output `.zip`; remove the temporary external mirror file we
-      // created for breach durability (never touching any pre-existing external log). On Unix,
-      // unlink *before* dropping `opened.file` so a concurrent run cannot acquire the flock on
-      // that path between unlock and unlink; on Windows, release the handle first so delete works.
-      if let Some(opened) = opened_log.take() {
-        let remove = opened.created_for_archive;
-        let path = opened.path;
-        #[cfg(unix)]
-        {
-          if remove {
-            let _ = std::fs::remove_file(&path);
-          }
-          drop(opened.file);
-        }
-        #[cfg(not(unix))]
-        {
-          drop(opened.file);
-          if remove {
-            let _ = std::fs::remove_file(&path);
-          }
-        }
-      }
-    } else if let Some(ref log_path) = external_log {
+    // An archive run's mirror has served: the log is in the archive, or is written beside it now.
+    if is_archive_out && let Some(mirror) = opened_log.take() {
+      mirror.remove();
+    }
+    if !log_is_packed && let Some(ref log_path) = external_log {
       // Write the core log and the post-phase log sequentially rather than
       // concatenating — both are already-allocated and large for real
       // articles, so a merged `format!` would allocate a third copy of their
@@ -2057,15 +2028,23 @@ fn real_main() -> Result<(), Box<dyn Error>> {
       } else {
         &segments_with_post
       };
+      let total: usize = segments.iter().map(|s| s.len()).sum();
+      let mut kept = false;
       if let Some(opened) = opened_log.take() {
-        rewrite_open_file(&opened.file, segments)?;
-        let total: usize = segments.iter().map(|s| s.len()).sum();
-        drop(opened);
-        latexml_core::Info!("writer", "wrote", "Wrote '{}' ({} bytes)", log_path, total);
+        cli_log::rewrite(&opened.file, segments)?;
+        latexml_core::Info!(
+          "writer",
+          "wrote",
+          format!("Wrote '{log_path}' ({total} bytes)")
+        );
+      } else if is_archive_out {
+        kept = !cli_log::write_new(log_path, segments)?;
       } else {
         latexml_post::writer::write_output_segments(segments, Some(log_path))?;
       }
-      if latexml_core::util::logger::stderr_shows_info() {
+      if kept {
+        note_log_kept(log_path);
+      } else if latexml_core::util::logger::stderr_shows_info() {
         eprintln!("Log written to {}", name_text(log_path));
       }
     }
@@ -2349,172 +2328,13 @@ impl InputFailure {
   }
 }
 
-/// An external log file opened and locked up front for live mirroring (`LOGONBREACH`, `LOGFILE`).
-struct OpenedCliLog {
-  path:                String,
-  file:                Arc<File>,
-  /// `true` when created on disk for a zip/epub archive run whose external log did not pre-exist;
-  /// a zip run removes this file once the log is packed into the archive.
-  created_for_archive: bool,
-}
-
-/// Alternate default log name when another live process holds `base`:
-/// `<stem>.latexml.log` -> `<stem>.<pid>.latexml.log` (or `.<pid>-<attempt>.latexml.log`),
-/// `latexml.log` -> `latexml.<pid>.log`.
-fn alternate_default_log_name(base: &str, pid: u32, attempt: u32) -> String {
-  let suffix = if attempt == 0 {
-    format!("{pid}")
-  } else {
-    format!("{pid}-{attempt}")
-  };
-  if let Some(stem) = base.strip_suffix(".latexml.log") {
-    format!("{stem}.{suffix}.latexml.log")
-  } else if let Some(stem) = base.strip_suffix(".log") {
-    format!("{stem}.{suffix}.log")
-  } else {
-    format!("{base}.{suffix}")
-  }
-}
-
-/// Open `path` for mirroring without truncating first (truncation happens only after locking so a
-/// live run's log is never clobbered). Unix uses `O_APPEND` for atomic lock-free writes alongside
-/// `ftruncate(0)`; Windows uses `write(true)` so `set_len(0)` succeeds (`NON_UNIX_MIRROR_LOCK`
-/// serializes appends).
-fn open_log_for_mirror(path: &str, create_new: bool) -> std::io::Result<File> {
-  let mut opts = std::fs::OpenOptions::new();
-  if create_new {
-    opts.create_new(true);
-  } else {
-    opts.create(true);
-  }
-  #[cfg(unix)]
-  opts.append(true);
-  #[cfg(not(unix))]
-  opts.write(true);
-  opts.open(path)
-}
-
-/// Truncate an already-open locked log file and write `segments` verbatim from byte 0.
-fn rewrite_open_file(file: &File, segments: &[&str]) -> std::io::Result<()> {
-  file.set_len(0)?;
-  (&*file).seek(SeekFrom::Start(0))?;
-  let mut writer = BufWriter::new(file);
-  for seg in segments {
-    writer.write_all(seg.as_bytes())?;
-  }
-  writer.flush()
-}
-
-/// Outcome of opening and locking the CLI log file up front (`LOGONBREACH`, `LOGFILE`).
-enum CliLogOpen {
-  /// Regular file opened and locked for live mirroring.
-  Opened(OpenedCliLog),
-  /// Archive output whose external log already existed (`ErrorKind::AlreadyExists`): keep untouched.
-  KeptExisting,
-  /// Non-regular file (e.g. `/dev/null`, FIFO, Windows `NUL`) or open failure: skip mirroring and
-  /// let the final `write_output_segments` handle it as a single write.
-  Unavailable,
-}
-
-/// Only mirror into regular files: `ftruncate(0)` / `seek(0)` on `/dev/null`, FIFOs, or Windows
-/// `NUL` fails with `EINVAL` / `ESPIPE` / `ERROR_INVALID_FUNCTION`.
-fn is_regular_file(file: &File) -> bool { file.metadata().is_ok_and(|m| m.is_file()) }
-
-/// Open and exclusively lock the CLI log file up front (`LOGONBREACH`, `LOGFILE`).
-fn open_cli_log(
-  base_path: &str,
-  is_default: bool,
-  is_archive_out: bool,
-  dbfile: Option<&str>,
-) -> CliLogOpen {
-  let _ = latexml_post::writer::ensure_parent_dir(base_path);
-  if is_archive_out {
-    // Atomic create_new: never clobber a pre-existing external log (#2855, OD #1037).
-    return match open_log_for_mirror(base_path, true) {
-      Ok(file) if is_regular_file(&file) => {
-        let _ = file.try_lock();
-        CliLogOpen::Opened(OpenedCliLog {
-          path:                base_path.to_string(),
-          file:                Arc::new(file),
-          created_for_archive: true,
-        })
-      },
-      Ok(_) => CliLogOpen::Unavailable,
-      Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists => CliLogOpen::KeptExisting,
-      Err(_) => CliLogOpen::Unavailable,
-    };
-  }
-  if is_default {
-    if let Ok(file) = open_log_for_mirror(base_path, false) {
-      if !is_regular_file(&file) {
-        return CliLogOpen::Unavailable;
-      }
-      match file.try_lock() {
-        Ok(()) => {
-          let _ = file.set_len(0);
-          return CliLogOpen::Opened(OpenedCliLog {
-            path:                base_path.to_string(),
-            file:                Arc::new(file),
-            created_for_archive: false,
-          });
-        },
-        Err(std::fs::TryLockError::WouldBlock) => {
-          drop(file);
-          let pid = process::id();
-          for attempt in 0..1024 {
-            let alt = alternate_default_log_name(base_path, pid, attempt);
-            // Never open or truncate a candidate that would collide with `--dbfile`.
-            if dbfile.is_some_and(|db| config::keep_database(db, "the log (--log)", &alt).is_err())
-            {
-              continue;
-            }
-            let Ok(file) = open_log_for_mirror(&alt, false) else {
-              continue;
-            };
-            if !is_regular_file(&file) {
-              continue;
-            }
-            match file.try_lock() {
-              Ok(()) | Err(std::fs::TryLockError::Error(_)) => {
-                let _ = file.set_len(0);
-                return CliLogOpen::Opened(OpenedCliLog {
-                  path:                alt,
-                  file:                Arc::new(file),
-                  created_for_archive: false,
-                });
-              },
-              Err(std::fs::TryLockError::WouldBlock) => continue,
-            }
-          }
-          return CliLogOpen::Unavailable;
-        },
-        Err(std::fs::TryLockError::Error(_)) => {
-          // Lockless filesystem fallback: proceed with the base log name.
-          let _ = file.set_len(0);
-          return CliLogOpen::Opened(OpenedCliLog {
-            path:                base_path.to_string(),
-            file:                Arc::new(file),
-            created_for_archive: false,
-          });
-        },
-      }
-    }
-    return CliLogOpen::Unavailable;
-  }
-  // Explicit `--log=<path>`: always honor the exact path requested (only mirroring regular files).
-  let Ok(file) = open_log_for_mirror(base_path, false) else {
-    return CliLogOpen::Unavailable;
-  };
-  if !is_regular_file(&file) {
-    return CliLogOpen::Unavailable;
-  }
-  let _ = file.try_lock();
-  let _ = file.set_len(0);
-  CliLogOpen::Opened(OpenedCliLog {
-    path:                base_path.to_string(),
-    file:                Arc::new(file),
-    created_for_archive: false,
-  })
+/// Says that an archive run's log was not written, a file of its name being kept: on plain stderr, under `--quiet` too,
+/// as it reports output that was not produced.
+fn note_log_kept(log_path: &str) {
+  eprintln!(
+    "Log not written: '{}' exists and is kept",
+    name_text(log_path)
+  );
 }
 
 /// End a run whose input could not be opened as a conversion, as a Fatal conversion
@@ -2526,10 +2346,12 @@ fn open_cli_log(
 /// cortex_worker and Perl both record a Fatal.
 fn fatal_before_conversion(
   log_path: Option<&str>,
-  opened_log: Option<OpenedCliLog>,
+  opened_log: Option<cli_log::OpenedLog>,
   failure: &InputFailure,
   archive_tempdir: &mut Option<tempfile::TempDir>,
 ) -> ! {
+  // (an unpacking that an exit's sweep cut short is no failure of the archive)
+  latexml_core::watchdog::park_if_exiting();
   // No `check_debuggable` here: Base never loaded, so every `--debug` feature would read undeclared.
   emit_fatal(&failure.category, &failure.object, &failure.message);
   let code = get_status_code().max(3);
@@ -2547,11 +2369,15 @@ fn fatal_before_conversion(
     );
     let log = format!("{fatal}\n{verdict}\n{status}\n");
     let written = match opened_log {
-      Some(opened) => {
-        let res = rewrite_open_file(&opened.file, &[log.as_str()]);
-        drop(opened);
-        res
+      Some(opened) if opened.archive_mirror => {
+        opened.remove();
+        cli_log::write_new(log_path, &[log.as_str()]).map(|written| {
+          if !written {
+            note_log_kept(log_path);
+          }
+        })
       },
+      Some(opened) => cli_log::rewrite(&opened.file, &[log.as_str()]),
       None => std::fs::write(log_path, log),
     };
     if let Err(e) = written {

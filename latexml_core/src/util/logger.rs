@@ -94,10 +94,8 @@ thread_static! {
   static LOG_BUFFER: RefCell<Option<String>> = RefCell::new(None);
 }
 
-/// A file that receives a copy of every text appended to a bound [`LOG_BUFFER`]: the log of a
-/// conversion, kept on disk as it is written, for a process whose log buffer dies with it.
-/// Both the CLI (`latexml_oxide`) and `cortex_worker`'s harness children set it so a conversion
-/// ended by the watchdog, an allocation failure, or a signal still leaves its log on disk.
+/// A file that receives a copy of every text appended to a bound [`LOG_BUFFER`], so that a conversion ended by the
+/// watchdog, an allocation failure or a signal leaves its log (the CLI and `cortex_worker`'s harness children set it).
 /// Process-global because those exits are taken from other threads than the converting one.
 static LOG_MIRROR: RwLock<Option<Arc<File>>> = RwLock::new(None);
 /// Whether [`LOG_MIRROR`] is set: the lock-free test every logged text takes first.
@@ -110,10 +108,9 @@ static LOG_MIRROR_BYTES: AtomicU64 = AtomicU64::new(0);
 /// of a runaway log within this bound (`0` = unbounded).
 static LOG_MIRROR_CAP: AtomicU64 = AtomicU64::new(0);
 
-/// Mirror the captured log into `file`, emptying it whenever it would grow past `cap_bytes` (`0` =
-/// unbounded); `None` stops mirroring and releases the mirror's reference to the file. On Unix,
-/// `file` must be opened for appending (`O_APPEND`) so concurrent writes land at EOF and
-/// `ftruncate(0)` resets the write offset without needing `lseek(0)`.
+/// Mirror the captured log into `file`, emptying it whenever it would grow past `cap_bytes` (`0` = unbounded); `None`
+/// stops mirroring and releases the file. On Unix `file` must be opened for appending (`O_APPEND`): writes then land at
+/// the end after `ftruncate(0)` too, with no `lseek`.
 pub fn set_log_mirror(file: Option<Arc<File>>, cap_bytes: u64) {
   let has_file = file.is_some();
   let previous = {
@@ -174,10 +171,9 @@ fn mirror_log_text(text: &str) {
   }
 }
 
-/// Seal the active log mirror and append `args` directly to it without allocating or hanging on
-/// a contested lock (stack-formatted up to 1 KiB). Waits briefly for any in-flight mirror write
-/// to finish before emitting `args`, and blocks later writes or resets so a terminal
-/// `Fatal:`/`Status:conversion:3` stays the final lines of the file.
+/// Seal the active log mirror and append `args` (at most 1 KiB) to it, without allocating or hanging on a contested
+/// lock: it waits briefly for a mirror write in flight, and later writes and resets do nothing, so that a closing
+/// `Fatal:`/`Status:conversion:3` stays the end of the file.
 pub fn write_log_mirror_unlocked(args: std::fmt::Arguments) {
   if !LOG_MIRROR_ON.swap(false, Ordering::AcqRel) {
     return;
