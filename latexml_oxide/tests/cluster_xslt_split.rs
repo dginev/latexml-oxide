@@ -3912,8 +3912,8 @@ mod anchor_in_a_link {
     assert_eq!(a_depth(&html), 1, "{html}");
     assert_unique_ids(&html);
     assert_has(&html, &[
-      r##"<p class="ltx_p">A <a name="x" id="x" class="ltx_anchor"></a><a href="#S1" title="1 One" class="ltx_ref"><span class="ltx_text ltx_ref_tag">1</span></a> B. See <a name="g" id="g" class="ltx_anchor"></a>the <a href="#glo.main.term"><span href="#glo.main.term" title="a term" class="ltx_glossaryref">term</span></a> here; <a name="c" id="c" class="ltx_anchor"></a>see <cite class="ltx_cite ltx_cite_numeric ltx_citemacro_cite">[<a href="#bib.bib1" title="" class="ltx_ref">1</a>]</cite> too."##,
-      r##"See <a href="#glo.main.term"><span href="#glo.main.term" title="a term" class="ltx_glossaryref">the <span id="w" class="ltx_anchor">word</span></span></a>."##,
+      r##"<p class="ltx_p">A <a name="x" id="x" class="ltx_anchor"></a><a href="#S1" title="1 One" class="ltx_ref"><span class="ltx_text ltx_ref_tag">1</span></a> B. See <a name="g" id="g" class="ltx_anchor"></a>the <a href="#glo.main.term"><span title="a term" class="ltx_glossaryref">term</span></a> here; <a name="c" id="c" class="ltx_anchor"></a>see <cite class="ltx_cite ltx_cite_numeric ltx_citemacro_cite">[<a href="#bib.bib1" title="" class="ltx_ref">1</a>]</cite> too."##,
+      r##"See <a href="#glo.main.term"><span title="a term" class="ltx_glossaryref">the <span id="w" class="ltx_anchor">word</span></span></a>."##,
       r##"<h2 class="ltx_title ltx_title_section"><span class="ltx_tag ltx_tag_section">2 </span>See <a name="sx" id="sx" class="ltx_anchor"></a><a href="#S1" title="1 One" class="ltx_ref"><span class="ltx_text ltx_ref_tag">1</span></a></h2>"##,
     ]);
   }
@@ -4147,5 +4147,23 @@ mod html_validity {
       r#"<math id="p1.m1" class="ltx_Math""#,
     ]);
     assert_eq!(all(&html, "<math ").len(), 3, "{html}");
+  }
+
+  /// The link of a glossary reference is on its `a` alone: the `abbr` (a short form) or `span` inside has no `href`
+  /// (Perl repeats it there). acronym's `\ac`, `\acl`; glossaries' `\gls` is `anchor_in_a_link`'s and issue 1208's.
+  #[test]
+  fn a_glossary_reference_s_inner_element_has_no_href() {
+    let html = html_of(
+      "\\documentclass{article}\n\\usepackage{hyperref}\n\\usepackage{acronym}\n\\begin{document}\n\
+       First \\ac{DNA} then \\ac{DNA} and \\acl{DNA}.\n\\begin{acronym}\n\
+       \\acro{DNA}{deoxyribonucleic acid}\n\\end{acronym}\n\\end{document}\n",
+      0,
+    );
+    let long = r##"<a href="#id1"><span title="deoxyribonucleic acid" class="ltx_glossaryref">"##;
+    let short = r##"<a href="#id1"><abbr title="deoxyribonucleic acid" class="ltx_glossaryref">"##;
+    assert_eq!(all(&html, r##"<a href="#id1">[^>]*>"##), [
+      long, short, short, long
+    ]);
+    assert_eq!(all(&html, r"<(abbr|span)[^>]* href="), [""; 0], "{html}");
   }
 }

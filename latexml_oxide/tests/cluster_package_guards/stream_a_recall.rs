@@ -94,7 +94,7 @@ fn glsaddall_lists_every_entry() {
     "div",
     &[r#"id="p1""#],
     r##"<div class="ltx_para" id="p1">
-<p class="ltx_p">Text about <a href="#glo.main.dex"><span class="ltx_glossaryref" href="#glo.main.dex" title="Agility and accuracy">Dexterity</span></a>.
+<p class="ltx_p">Text about <a href="#glo.main.dex"><span class="ltx_glossaryref" title="Agility and accuracy">Dexterity</span></a>.
 </p>
 </div>"##,
   );
@@ -134,7 +134,7 @@ fn glossaries_extra_lists_used_and_added_entries() {
     "div",
     &[r#"id="p1""#],
     r##"<div class="ltx_para" id="p1">
-<p class="ltx_p">Text about <a href="#glo.main.dex"><span class="ltx_glossaryref" href="#glo.main.dex" title="Agility and accuracy">Dexterity</span></a>. </p>
+<p class="ltx_p">Text about <a href="#glo.main.dex"><span class="ltx_glossaryref" title="Agility and accuracy">Dexterity</span></a>. </p>
 </div>"##,
   );
 }
@@ -173,7 +173,7 @@ fn preamble_glsadd_opens_no_paragraph() {
     r##"<section id="S1" class="ltx_section">
 <h2 class="ltx_title ltx_title_section"><span class="ltx_tag ltx_tag_section">1 </span>Intro</h2>
 <div id="S1.p1" class="ltx_para">
-<p class="ltx_p">Hello <a href="#glo.main.dex"><span href="#glo.main.dex" title="Agility" class="ltx_glossaryref">Dexterity</span></a>.</p>
+<p class="ltx_p">Hello <a href="#glo.main.dex"><span title="Agility" class="ltx_glossaryref">Dexterity</span></a>.</p>
 </div>
 <section id="glo.main" class="ltx_glossary ltx_list_main">
 <h2 class="ltx_title ltx_title_glossary">Glossary</h2>

@@ -166,7 +166,7 @@
     <xsl:element name="a" namespace="{$html_ns}">
       <xsl:attribute name="href"><xsl:value-of select="f:url(@href)"/></xsl:attribute>
       <xsl:apply-templates select="." mode="inner">
-        <xsl:with-param name="context" select="context"/>
+        <xsl:with-param name="context" select="$context"/>
       </xsl:apply-templates>
     </xsl:element>
   </xsl:template>
@@ -174,7 +174,7 @@
   <xsl:template match="ltx:glossaryref">
     <xsl:param name="context"/>
     <xsl:apply-templates select="." mode="inner">
-      <xsl:with-param name="context" select="context"/>
+      <xsl:with-param name="context" select="$context"/>
     </xsl:apply-templates>
   </xsl:template>
 
@@ -182,9 +182,7 @@
     <xsl:param name="context"/>
     <xsl:element name="{f:if(contains(@show,'short'),'abbr','span')}" namespace="{$html_ns}">
       <xsl:variable name="innercontext" select="'inline'"/><!-- override -->
-      <xsl:if test="@href">
-        <xsl:attribute name="href"><xsl:value-of select="f:url(@href)"/></xsl:attribute>
-      </xsl:if>
+      <!-- (latexml-oxide) no href here: the a around carries it, and abbr/span take none (Perl repeats it) -->
       <xsl:attribute name="title"><xsl:value-of select="@title"/></xsl:attribute>
       <xsl:call-template name="add_id"/>
       <xsl:call-template name="add_attributes"/>
