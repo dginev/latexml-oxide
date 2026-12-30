@@ -463,14 +463,35 @@
     </func:result>
   </func:function>
 
+  <!-- (latexml-oxide) The equations and intertext rows these equations/equationgroups set as rows of one table,
+       through nested equationgroups at any depth (only group children are walked, as f:showstag does: a display
+       nested in a cell's box is its own table). -->
+  <func:function name="f:grouprows">
+    <xsl:param name="nodes"/>
+    <xsl:variable name="inner" select="$nodes[self::ltx:equationgroup]/*[self::ltx:equation or self::ltx:equationgroup or self::ltx:p]"/>
+    <xsl:choose>
+      <xsl:when test="$inner">
+        <func:result select="$nodes[not(self::ltx:equationgroup)] | f:grouprows($inner)"/>
+      </xsl:when>
+      <xsl:otherwise>
+        <func:result select="$nodes[not(self::ltx:equationgroup)]"/>
+      </xsl:otherwise>
+    </xsl:choose>
+  </func:function>
+
+  <!-- (latexml-oxide) always a number, 0 for no equation: Perl's returned nothing for an empty set, so a group
+       holding text alone wrote colspan="NaN" (witness 1902.04813). -->
   <func:function name="f:maxcolumns">
     <xsl:param name="equations"/>
-    <xsl:for-each select="$equations">
-      <xsl:sort select="f:countcolumns(.)" data-type="number" order="descending"/>
-      <xsl:if test="position()=1">
-        <func:result><xsl:value-of select="f:countcolumns(.)"/></func:result>
-      </xsl:if>
-    </xsl:for-each>
+    <xsl:variable name="max">
+      <xsl:for-each select="$equations">
+        <xsl:sort select="f:countcolumns(.)" data-type="number" order="descending"/>
+        <xsl:if test="position()=1">
+          <xsl:value-of select="f:countcolumns(.)"/>
+        </xsl:if>
+      </xsl:for-each>
+    </xsl:variable>
+    <func:result select="number(concat('0',$max))"/>
   </func:function>
 
   <!-- These are the top-level templates for handling aligned equationgroups,
@@ -479,9 +500,20 @@
        and equations are set. -->
   <xsl:template match="ltx:equationgroup" mode="aligned">
     <xsl:param name="context"/>
-    <xsl:param name="ncolumns"
-               select="f:maxcolumns(ltx:equation | ltx:equationgroup/ltx:equation)"/>
+    <xsl:param name="rows" select="f:grouprows(.)"/>
+    <xsl:param name="ncolumns" select="f:maxcolumns($rows[self::ltx:equation])"/>
     <xsl:text>&#x0A;</xsl:text>
+    <xsl:choose>
+    <!-- (latexml-oxide) a group with no row (a subequations closed before its equations, or left empty) is the
+         target of its label and no table: an empty tbody is invalid (witnesses cond-mat/0101378, quant-ph/0007111).
+         Not through mode="unaligned", which prints the group's tag where TeX prints nothing. -->
+    <xsl:when test="not($rows)">
+      <xsl:element name="{f:blockelement($context,'div')}" namespace="{$html_ns}">
+        <xsl:call-template name="add_id"/>
+        <xsl:call-template name="add_attributes"/>
+      </xsl:element>
+    </xsl:when>
+    <xsl:otherwise>
     <xsl:element name="{f:blockelement($context,'table')}" namespace="{$html_ns}">
       <xsl:call-template name="add_id"/>
       <xsl:call-template name="add_attributes">
@@ -508,6 +540,8 @@
       </xsl:apply-templates>
       <xsl:text>&#x0A;</xsl:text>
     </xsl:element>
+    </xsl:otherwise>
+    </xsl:choose>
   </xsl:template>
 
   <!-- Top-level aligned single equation establishes a table into which the equations

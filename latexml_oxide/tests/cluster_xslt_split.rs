@@ -3993,3 +3993,92 @@ mod anchor_in_a_link {
     ]);
   }
 }
+
+mod html_validity {
+  //! Markup the stylesheets wrote that HTML does not allow, each Perl's own (OXIDIZED_DESIGN_DIVERGENCES: the entry
+  //! "HTML validity of the stylesheets' output"): `colspan="NaN"`, an empty `tbody`, `rowspan`/`colspan` on a span
+  //! cell, a `math` without `ltx_Math`, `href` on `abbr`/`span`, a link around a link, a class token twice. Each
+  //! input: pdflatex 0 errors.
+  use std::process::Command;
+
+  /// The HTML of `tex`, converted with 0 errors and `warnings` warnings.
+  fn html_of(tex: &str, warnings: usize) -> String {
+    let work = tempfile::tempdir().expect("tempdir");
+    std::fs::write(work.path().join("a.tex"), tex).unwrap();
+    let out = Command::new(env!("CARGO_BIN_EXE_latexml_oxide"))
+      .args(["a.tex", "--dest", "a.html"])
+      .current_dir(work.path())
+      .output()
+      .expect("spawn latexml_oxide");
+    let stderr = String::from_utf8_lossy(&out.stderr);
+    assert!(
+      out.status.success(),
+      "status {:?}:\n{stderr}",
+      out.status.code()
+    );
+    let count = |kind: &str| stderr.lines().filter(|line| line.starts_with(kind)).count();
+    assert_eq!(
+      (count("Error:"), count("Fatal:"), count("Warning:")),
+      (0, 0, warnings),
+      "{stderr}"
+    );
+    std::fs::read_to_string(work.path().join("a.html")).expect("read html")
+  }
+
+  /// Every match of `pattern` in `html`, in order.
+  fn all(html: &str, pattern: &str) -> Vec<String> {
+    regex::Regex::new(pattern)
+      .unwrap()
+      .find_iter(html)
+      .map(|m| m.as_str().to_string())
+      .collect()
+  }
+
+  /// The columns of a group's table are a number: 0 equation columns for a group holding text alone (its row spans
+  /// the 3 padding and number columns; witness 1902.04813), and counted through groups nested three deep (the two id
+  /// rows span the align's 2 + 3). Perl wrote `colspan="NaN"` for both.
+  #[test]
+  fn a_group_table_s_colspan_is_a_number() {
+    let html = html_of(
+      "\\documentclass{article}\n\\usepackage{amsmath}\n\\begin{document}\n\\begin{subequations}\n\
+       For any coupling $c$,\n\\begin{itemize}\\item the first \\begin{equation} a = b \\end{equation}\\end{itemize}\n\
+       \\end{subequations}\n\\begin{subequations}\\begin{subequations}\n\
+       \\begin{align} a &= b \\\\ c &= d \\end{align}\n\\end{subequations}\\end{subequations}\n\\end{document}\n",
+      0,
+    );
+    assert_eq!(all(&html, r#"<td[^>]* colspan="[^"]*">[^<]*"#), [
+      r#"<td class="ltx_eqn_cell ltx_align_left" style="white-space:normal;" colspan="3">For any coupling "#,
+      r#"<td class="ltx_eqn_cell" colspan="5">"#,
+      r#"<td class="ltx_eqn_cell" colspan="5">"#,
+    ]);
+  }
+
+  /// A group with no row (a `subequations` left empty) is the target of its label and no table, whose `tbody` would
+  /// be empty: an empty `div` with the group's id (witnesses cond-mat/0101378, quant-ph/0007111). One nested in a
+  /// group keeps its id row.
+  #[test]
+  fn a_group_with_no_row_is_an_anchor() {
+    let html = html_of(
+      "\\documentclass{article}\n\\usepackage{amsmath}\n\\begin{document}\n\\begin{subequations}\\label{g}\n\
+       \\end{subequations}\nAfter \\begin{equation} e=f\\label{x}\\end{equation}\n\\begin{subequations}\\label{o}\n\
+       \\begin{equation} a=b \\end{equation}\n\\begin{subequations}\\label{h}\n\\end{subequations}\n\
+       \\end{subequations}\nSee \\ref{g}, \\ref{x}, \\ref{o}, \\ref{h}.\n\\end{document}\n",
+      0,
+    );
+    assert_eq!(all(&html, r"<tbody[^>]*>\s*</tbody>"), [""; 0], "{html}");
+    assert_eq!(all(&html, r#"<[a-z]+ id="S0\.E(1|3\.2)"[^>]*>"#), [
+      r#"<div id="S0.E1" class="ltx_equationgroup">"#,
+      r#"<tr id="S0.E3.2" class="ltx_eqn_row">"#,
+    ]);
+    assert!(
+      html.contains(r#"<div id="S0.E1" class="ltx_equationgroup"></div>"#),
+      "{html}"
+    );
+    assert_eq!(all(&html, r##"<a href="#S0\.E[0-9.]*""##), [
+      r##"<a href="#S0.E1""##,
+      r##"<a href="#S0.E2""##,
+      r##"<a href="#S0.E3""##,
+      r##"<a href="#S0.E3.2""##,
+    ]);
+  }
+}
