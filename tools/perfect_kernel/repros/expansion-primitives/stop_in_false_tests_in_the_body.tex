@@ -1,0 +1,21 @@
+% mechanism: latex.ltx:15343 `\def\stop{\clearpage\deadcycles\z@\let\par\@@par\@@end}` is a macro whose expansion
+%   starts with `\clearpage`'s unexpandable tokens, so a number or dimension scan that meets `\stop` ends there and a
+%   false test skips it (tex.web §440, §500). Ours was `\let` to the expandable `\endinput` (sect13.rs), which the scan
+%   ran: the input ended silently. Perl's `\stop` is an expandable `closeMouth(1)` (latex_constructs.pool.ltxml:5757).
+% witness: synthetic (study RC_STOPINTERTEXT a15, a17; shape of math/0702695)
+% oracle:  pdflatex 0 `!`, "Hello world. / Second par. / Third words."; Perl 2 errors, "world." and the rest lost
+% engines: rust (MAIN1653) 0 errors, everything after "Hello" lost
+% expect:  0 errors, the three paragraphs whole
+% status:  GREEN (CLASSTOKENS rider)
+% row:     errors 0
+% row:     has `<p>Hello world.</p>`
+% row:     has `<p>Second par.</p>`
+% row:     has `<p>Third words.</p>`
+\documentclass{article}
+\begin{document}
+Hello \ifnum1<0\stop\fi world.
+
+Second \ifdim1pt<0pt\stop\fi par.
+
+Third \expandafter\ifx\stop\relax\fi words.
+\end{document}

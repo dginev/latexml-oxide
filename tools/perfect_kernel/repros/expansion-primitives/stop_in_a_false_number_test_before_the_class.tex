@@ -1,0 +1,17 @@
+% mechanism: latex.ltx:15343 `\def\stop{\clearpage\deadcycles\z@\let\par\@@par\@@end}` is a macro whose expansion
+%   starts with `\clearpage`'s unexpandable tokens, so a number or dimension scan that meets `\stop` ends there and a
+%   false test skips it (tex.web §440, §500). Ours was `\let` to the expandable `\endinput` (sect13.rs), which the scan
+%   ran: the input ended silently. Perl's `\stop` is an expandable `closeMouth(1)` (latex_constructs.pool.ltxml:5757).
+% witness: math/0702695 (`\ifnum\reporttype<0\stop\fi` before `\documentclass`: the whole paper was 39 bytes of XML)
+% oracle:  pdflatex 0 `!`, "Hello world."; Perl 1 error (`\stop` undefined before the class), text kept
+% engines: rust (MAIN1653) 0 errors, an empty document
+% expect:  0 errors, "Hello world."
+% status:  GREEN (CLASSTOKENS rider)
+% row:     errors 0
+% row:     has `<p>Hello world.</p>`
+\def\reporttype{1}
+\ifnum\reporttype<0\stop\fi
+\documentclass{article}
+\begin{document}
+Hello world.
+\end{document}
