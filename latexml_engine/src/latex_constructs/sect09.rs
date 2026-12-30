@@ -3,6 +3,8 @@
 //! Split verbatim from the single `LoadDefinitions!` body (2026-09-03); the
 //! definitions run in the original order from `super::load_definitions`.
 
+use latexml_core::common::cleaners::class_token;
+
 use super::*;
 use crate::latex_constructs_rust_only::{TOC_COPY_CAPTION_LABEL, TOC_COPY_OF_CAPTION};
 
@@ -577,28 +579,28 @@ pub(crate) fn load() -> Result<()> {
   // Since the float type arg isn't known at compile time, we use a properties
   // closure to call beforeFloat dynamically.
   DefEnvironment!("{@float}{}[]",
-    "<ltx:float xml:id='#id' inlist='#inlist' ?#2(placement='#2') class='ltx_float_#1'>\
+    "<ltx:float xml:id='#id' inlist='#inlist' ?#2(placement='#2') ?#floatclass(class='#floatclass')>\
     #tags#body\
     </ltx:float>",
     properties => sub[args] {
       let float_type = args.first().and_then(|a| a.as_ref())
         .map(|d| d.to_string()).unwrap_or_default();
       before_xfloat(&float_type, false)?;
-      Ok(stored_map!("layout" => "vertical"))
+      Ok(float_type_properties(&float_type))
     },
     // The begin code opens a TeX group of its own: `\@xfloat`'s `\color@vbox` (latex.ltx:17421, :17479).
     tex_group => { TexGroup::Box },
     after_digest  => sub[whatsit] { after_float(whatsit); },
     mode => "internal_vertical");
   DefEnvironment!("{@dblfloat}{}[]",
-    "<ltx:float xml:id='#id' inlist='#inlist' ?#2(placement='#2') class='ltx_float_#1'>\
+    "<ltx:float xml:id='#id' inlist='#inlist' ?#2(placement='#2') ?#floatclass(class='#floatclass')>\
     #tags#body\
     </ltx:float>",
     properties => sub[args] {
       let float_type = args.first().and_then(|a| a.as_ref())
         .map(|d| d.to_string()).unwrap_or_default();
       before_xfloat(&float_type, true)?;
-      Ok(stored_map!("layout" => "vertical"))
+      Ok(float_type_properties(&float_type))
     },
     // The begin code opens a TeX group of its own: `\@xfloat`'s `\color@vbox` (latex.ltx:17421, :17479).
     tex_group => { TexGroup::Box },
@@ -759,6 +761,16 @@ const SALVAGED_CAPTION: &str = "lx@salvaged@caption";
 const SALVAGED_CAPTION_TEXT: &str = "lx@salvaged@caption@text";
 
 /// The `\label` the caption's text began with, kept by the copy's mark (`\lx@toc@copy@caption`), which dropped it.
+/// `\@float{<type>}`'s properties: its layout and `ltx_float_<type>`, the type being the author's (`class_token`;
+/// Perl's template is `class='ltx_float_#1'`, latex_constructs.pool.ltxml:3199-3212).
+fn float_type_properties(float_type: &str) -> SymHashMap<Stored> {
+  let mut properties = stored_map!("layout" => "vertical");
+  if let Some(class) = class_token("ltx_float_", float_type) {
+    properties.insert("floatclass", class.into());
+  }
+  properties
+}
+
 fn caption_copy_label(boxes: &[Digested]) -> Option<Tokens> {
   boxes.iter().find_map(
     |item| match item.get_property(TOC_COPY_CAPTION_LABEL).as_deref() {

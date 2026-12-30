@@ -1,3 +1,5 @@
+use latexml_core::common::cleaners::class_token;
+
 use crate::{
   engine::latex_constructs::{after_float, before_float, set_float_line},
   prelude::*,
@@ -55,7 +57,7 @@ LoadDefinitions!({
     // The float-up marker heads each branch, as a leading one does not reach into a conditional (OD #1254).
     "?#isfigure(^^<ltx:figure xml:id='#id' inlist='#inlist' float='#float' ?#width(width='#width')>#tags#body</ltx:figure>)\
      (?#istable(^^<ltx:table xml:id='#id' inlist='#inlist' float='#float' ?#width(width='#width')>#tags#body</ltx:table>)\
-     (^^<ltx:float xml:id='#id' inlist='#inlist' float='#float' class='#class' ?#width(width='#width')>#tags#body</ltx:float>))",
+     (^^<ltx:float xml:id='#id' inlist='#inlist' float='#float' ?#class(class='#class') ?#width(width='#width')>#tags#body</ltx:float>))",
     mode => "internal_vertical",
     // The begin code opens a TeX group of its own: wrapfig.sty:58 `\vtop\bgroup`.
     tex_group => { TexGroup::Box },
@@ -64,7 +66,11 @@ LoadDefinitions!({
       match ftype.as_str() {
         "figure" => { whatsit.set_property("isfigure", Stored::Bool(true)); },
         "table" => { whatsit.set_property("istable", Stored::Bool(true)); },
-        _ => { whatsit.set_property("class", Stored::from(s!("ltx_float_{ftype}"))); },
+        _ => {
+          if let Some(class) = class_token("ltx_float_", &ftype) {
+            whatsit.set_property("class", Stored::from(class));
+          }
+        },
       }
       // The type's float begins here, once its argument is read (as wrapstuff_sty.rs `{wrapstuff}`).
       before_float(&ftype, None)?;

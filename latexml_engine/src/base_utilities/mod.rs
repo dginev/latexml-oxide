@@ -8,7 +8,7 @@ use std::char::{REPLACEMENT_CHARACTER, decode_utf16};
 use latexml_core::{
   common::{
     arena::SymHashMap,
-    cleaners::clean_label,
+    cleaners::{class_token, clean_label},
     xml::{content_nodes, element_nodes},
   },
   document::tag::{RawFrontmatter, TagAttrs, TagContent, TagData},
