@@ -18,10 +18,17 @@ v0.8.2:
   - LSTLANGCLASS — [html] `ltx_lst_language_<lang>` (`listings_sty.rs`) takes a minted lexer string verbatim
     (`problog.py:ProbLogLexer -x` gives two tokens): through `class_token`; schema audit; 1
   - STOPINNERMODE — [engine] `\@@end` (`sect13.rs` `end_the_job`) tells a vertical box by the frame's `INNER_BOX` sign, which a
-    `{minipage}`, a float and `\end` in a p-less table cell do not carry (`stomach.rs` `begin_mode_opt` frameless modes): a
-    `\stop` there still ends the job silently where TeX refuses it or recovers (10 `!`), and an `\hbox` in a `\vbox` ends it
-    after one Error where TeX goes on; plain TeX's `\end` (`tex_job.rs` `\lx@end@document`) ends in any mode; repro
-    `expansion-primitives/stop_in_a_table_cell_or_a_minipage_still_ends_the_job.tex`; 1
+    `{minipage}` and a float do not carry (`stomach.rs` `begin_mode_opt` frameless modes): a `\stop` there still ends the job
+    silently where TeX refuses it and goes on; in an `l` cell, an `\hbox` in a `\vbox` and a formula in a footnote it raises
+    TeX's Error and then ends the job, where TeX inserts the `}` or `$` and re-reads `\end` in the enclosing mode (`\footnote{B
+    $x+\stop y$ two.} Gamma`: pdflatex keeps every word); plain TeX's `\end` (`tex_job.rs` `\lx@end@document`) ends in any
+    mode; repro `expansion-primitives/stop_in_a_table_cell_or_a_minipage_still_ends_the_job.tex`; 1
+  - CANCELCSS — [css] no sheet selects `ltx_cancel_up` / `ltx_cancel_down`: a struck text shows the browser's level
+    line-through for `\cancel`, `\bcancel` and `\xcancel` alike (as before the rename; the math half is MENC); 1
+  - STOPINABSTRACT — [frontmatter] `\stop` inside `{abstract}` with no `\maketitle` gives an empty document on every build
+    (pdflatex prints the abstract up to it): the open abstract is dropped when the input ends in it; 1
+  - CAPTIONSTOPTWICE — [engine] a refused `\end` inside `\caption` is reported once per digestion of the caption (2 Errors);
+    LONG_TAIL weight; 0
 
 ## Notes
 
@@ -29,12 +36,11 @@ v0.8.2:
   `CleanClassName`) and a private Unicode one in `latex_constructs/mod.rs`; the latter should call `class_token`.
 - CLASSTOKENMARKS: `class_token` drops combining marks that NFC cannot compose (the audit schema's token alphabet is
   letters, digits, `_.:-`); keeping them needs the owner's ruling and a wider schema.
-- A `\stop` inside `{abstract}` gives an empty document (pdflatex prints the abstract up to it); so did the base's
-  `\endinput`: the open abstract is dropped when the input ends in it.
 - SCHEMADOCSCLASS: the schema-docs binding's `schema_*` classes (`latexmlman_sty.rs`, read by `schema_docs.rs` and its
   theme) are that generator's own vocabulary and never reach a conversion: recommended out of scope.
 - The audit validator's schema lists the `ltx_` tokens it knows: it has to learn `ltx_makebox`, `ltx_cancel_down` and
-  `ltx_cancel_up` (it accepts `ltx_bib_<scheme>` and `ltx_float_<type>` as families).
+  `ltx_cancel_up`, and the families `ltx_algpx_border_<colour>` and `ltx_algpx_<option>` (it accepts `ltx_bib_<scheme>` and
+  `ltx_float_<type>` as families).
 - algpseudocodex's box colour goes verbatim into `cssstyle` (`border: 3px solid red!50`), an xcolor expression CSS
   cannot read (repro `listings-algorithms/algpseudocodex_box_options_are_class_tokens.tex`).
 - `\stop` after a `\ClassError` in a class read raw: `\@@end` does nothing while definitions are read, so the class
