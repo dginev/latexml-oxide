@@ -3903,7 +3903,7 @@ LoadDefinitions!({
       (Some(token), None)
         if !lookup_register_definition(token).is_some_and(|defn| defn.parameters.as_ref().is_some_and(|p| p.get_num_args() > 0)) =>
       {
-        Some(token.clone())
+        Some(*token)
       },
       _ => None,
     };
