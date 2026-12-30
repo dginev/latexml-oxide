@@ -1,0 +1,34 @@
+% oracle:  pdflatex 0 errors; it prints the sizes of the rows below; the label's g hangs 3.1pt under its point
+% engines: tex.web §668-§671 `vpack`: glue or a kern after a box moves that box's depth into the height
+%          (`x := x + d; d := 0`), whatever its size. Rust left a glue of 0pt (`\vss`, `\vfil`, `\vskip 0pt`,
+%          `\kern 0pt`) off the measured list: `\vbox{\hbox{g}\vss}` was 4.31pt high and 1.94pt deep
+% preload: none
+% row:     errors 0
+% row:     warnings 0
+% row:     has `A:6.24998pt,0.0pt;`
+% row:     has `B:9.24998pt,0.0pt;`
+% row:     has `C:8.24998pt,0.0pt;`
+% row:     has `D:18.83331pt,1.94444pt;`
+% row:     has `E:6.24998pt,0.0pt;`
+% row:     has `F:6.24998pt,0.0pt;`
+% row:     has `G:20.0pt,0.0pt;`
+% row:     has `H:6.24998pt,0.0pt;`
+% row:     has `I:4.30554pt,1.94444pt;`
+% row:     count 1 `innerdepth="3.1pt" innerheight="3.1pt"`
+\documentclass{article}
+\begin{document}\parindent0pt
+\setbox0\vbox{\hbox{g}\vss}A:\the\ht0,\the\dp0;
+\setbox0\vbox{\hbox{g}\vskip 3pt}B:\the\ht0,\the\dp0;
+\setbox0\vbox{\hbox{g}\kern 2pt}C:\the\ht0,\the\dp0;
+\setbox0\vbox{\hbox{A}\hbox{g}}D:\the\ht0,\the\dp0;
+\setbox0\vbox{\hbox{g}\kern 0pt}E:\the\ht0,\the\dp0;
+\setbox0\vbox{\hbox{g}\vfil\penalty 3}F:\the\ht0,\the\dp0;
+\setbox0\vbox to 20pt{\hbox{g}\vss}G:\the\ht0,\the\dp0;
+\setbox0\hbox{\begin{minipage}[b]{2cm}mg\par\vspace{0pt}\end{minipage}}H:\the\ht0,\the\dp0;
+\setbox0\vbox{\vss\hbox{g}}I:\the\ht0,\the\dp0;
+
+\setlength{\unitlength}{1pt}
+\begin{picture}(40,30)
+\put(10,10){\vbox to 0pt{\vss\hbox{g}\vss}}
+\end{picture}
+\end{document}
