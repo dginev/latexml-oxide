@@ -13,8 +13,8 @@ mod bib_field;
 mod environment_group;
 mod formula_text_font;
 pub mod time_budget;
-pub(crate) use bib_field::note_cut_bib_argument;
 pub use bib_field::{digest_bib_field, digest_bib_field_data, digesting_bib_field};
+pub(crate) use bib_field::{note_cut_bib_argument, reset_cut_bib_arguments};
 pub use environment_group::*;
 pub use formula_text_font::*;
 
