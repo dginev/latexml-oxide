@@ -169,9 +169,8 @@ fn split_braket_arg(
 }
 
 /// How many of `rest` belong to the construct `head` begins: an environment through its `\end{…}`, a `\tikz` through
-/// its options and its path's `;` or group (tikz.code.tex:1767-1771 `\tikz` reads `[…]` with `\@ifnextchar[`, then a
-/// `{…}` or a path; without options a group needs no more than its braces; Perl cuts at the option's bar, KPE-NEXT).
-/// 0 for any other token.
+/// its `[…]` options and then its group or its path's `;` (tikz.code.tex:1767-1771; Perl cuts at the option's bar,
+/// KNOWN_PERL_ERRORS #1709). 0 for any other token.
 fn nested_construct_len(head: &Token, rest: &VecDeque<Token>) -> usize {
   if head.get_catcode() != Catcode::CS {
     return 0;
