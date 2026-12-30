@@ -3,7 +3,7 @@
 use latexml::util::test::convert_with;
 
 /// The line after `Fatal:Timeout:PushbackLimit` is the location line of other diagnostics, at the looping macro's
-/// line (14 papers of one loop could not be told apart by their logs: 1205.4738, 1012.3597, 2609.00188).
+/// line (papers of one loop could not be told apart by their logs: 1205.4738, 1012.3597, 2609.00188).
 #[test]
 fn pushback_limit_fatal_names_its_source_line() {
   let tex = r"\documentclass{article}

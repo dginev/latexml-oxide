@@ -72,11 +72,7 @@ pub(super) fn step_page_note() -> Result<SymHashMap<Stored>> {
   step_counter("footnote", false)?;
   let stepped = CounterValue!("footnote").value_of();
   let mut offset = lookup_int("lx@footnotes@restarted");
-  // read as LaTeX makes the mark, under `\protected@xdef` (latex.ltx:17650, :17676): a size command in `\thefootnote`
-  // stays `\protect\tiny ` (size10.clo:81) and `\@setfontsize` skips its `\let\@currsize` (latex.ltx:14104); read
-  // plainly, a raw class's `\@currsize` ran without end (paper.cls, journal.cls: 1205.4738, 1204.4714, 1409.0597)
-  with_unexpandable_protect(|| do_expand(T_CS!("\\thefootnote")))?;
-  if past_the_table() {
+  if mark_runs_past_the_table()? {
     end_page()?;
     if CounterValue!("footnote").value_of() < stepped {
       step_counter("footnote", false)?;
@@ -98,6 +94,25 @@ pub(super) fn step_page_note() -> Result<SymHashMap<Stored>> {
     )?;
   }
   label_stepped_counter("footnote", "footnote", false)
+}
+
+/// Does making the mark, as LaTeX typesets it (`\@makefnmark`'s `\hbox`, latex.ltx:17639), reach `\@ctrerr`? A discarded
+/// run: a robust or `\protect`ed mark is executed (jpp.cls), and a size command in it sets its `\@currsize`, which
+/// a full expansion under a raw class read without end (paper.cls, journal.cls: 1205.4738, 1204.4714, 1409.0597).
+fn mark_runs_past_the_table() -> Result<bool> {
+  let mark = TokenizeInternal!(r"\hbox{\thefootnote}");
+  match digest_speculatively(mark, |_| lookup_bool(PAST_THE_TABLE))? {
+    Some(run) if run.undone => Ok(run.read.unwrap_or(false)),
+    // (not undone: the flag is set for real, and is taken back here)
+    Some(run) => Ok(past_the_table() || run.read.unwrap_or(false)),
+    // inside another discarded run (journals do not nest), which undoes this one with its own
+    None => {
+      digest(TokenizeInternal!(
+        r"\begingroup\setbox\z@\hbox{\thefootnote}\endgroup"
+      ))?;
+      Ok(past_the_table())
+    },
+  }
 }
 
 /// Is `footnote` a counter that `page` resets (`\@addtoreset{footnote}{page}`)?
