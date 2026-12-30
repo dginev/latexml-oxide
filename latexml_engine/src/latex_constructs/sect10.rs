@@ -425,10 +425,10 @@ pub(crate) fn load() -> Result<()> {
   // Perl: latex_constructs.pool.ltxml lines 3792-3809
   DefPrimitive!("\\@array@bindings [] AlignmentTemplate", sub[(pos, template)] {
     array_bindings(pos.as_ref(), template)?;
-    // latex.ltx:16552 `\let\\\@arraycr` (array.sty:234): `\array`'s row end is what `\@arraycr` means NOW, so a package that
-    // re-let it first has its own run (polytable.sty:267 closes the entry's box first; 2603.29716, 2511.05739); not
-    // blkarray's, which has its own (blkarray.sty:1132). Perl binds the row end itself (latex_constructs.pool.ltxml:3758).
-    if !x_equals(&T_CS!("\\@classz"), &T_CS!("\\@tabclassz")) {
+    // latex.ltx:16552 `\let\\\@arraycr` (array.sty:234): the row end is what `\@arraycr` means NOW (polytable.sty:267 closes
+    // its entry box first; 2603.29716, 2511.05739), not for blkarray (blkarray.sty:1132); Perl binds ours (latex_constructs
+    // .pool.ltxml:3751). Not where it runs a copy of latex.ltx's own (:16583): see `runs_the_kernel_arraycr`.
+    if !x_equals(&T_CS!("\\@classz"), &T_CS!("\\@tabclassz")) && !runs_the_kernel_arraycr(&T_CS!("\\@arraycr"), 2) {
       Let!("\\\\", "\\@arraycr");
       Let!("\\tabularnewline", "\\\\");
     }
@@ -603,4 +603,32 @@ pub fn math_array_bindings(
   Let!("\\tabularnewline", "\\\\");
   Let!("\\lx@intercol", "\\lx@math@intercol");
   Ok(())
+}
+
+/// `cs` runs a copy of latex.ltx's own `\@arraycr` (:16583): a macro that opens with `${` (past `\relax`), itself or, to
+/// `depth` calls, a macro of its body. Only a real `\halign` pairs that `$` (see `\@arraycr` in `load`), so `array`
+/// keeps our row end under it; ours and array.sty's (`\relax\iffalse{\fi`, array.sty:251-254) open with none.
+fn runs_the_kernel_arraycr(cs: &Token, depth: usize) -> bool {
+  let Some(Stored::Expandable(defn)) = lookup_meaning(cs) else {
+    return false;
+  };
+  let Some(ExpansionBody::Tokens(body)) = defn.get_expansion() else {
+    return false;
+  };
+  let mut opening = body
+    .unlist_ref()
+    .iter()
+    .skip_while(|t| t.defined_as(&TOKEN_RELAX));
+  let opens = opening
+    .next()
+    .is_some_and(|t| t.get_catcode() == Catcode::MATH)
+    && opening
+      .next()
+      .is_some_and(|t| t.get_catcode() == Catcode::BEGIN);
+  opens
+    || (depth > 0
+      && body
+        .unlist_ref()
+        .iter()
+        .any(|t| t.get_catcode() == Catcode::CS && runs_the_kernel_arraycr(t, depth - 1)))
 }

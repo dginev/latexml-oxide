@@ -1,0 +1,23 @@
+% A document that carries latex.ltx's own `\@arraycr`/`\@xarraycr` (:16583-16585, the `${…}$` pair only a real
+% `\halign` can balance) keeps our alignment row end: `\array`'s `\let\\\@arraycr` is followed only for another meaning.
+% witness: synthetic (review of LOSTTEXT6, B1)
+% oracle:  pdflatex 0 errors: "Before.", rows "a1 b1 / a2 b2 / a3 b3 / a4 b4", "(c1 / c2) After."
+% engines: rust MAIN1653 = 0 errors, 6 rows; LOSTTEXT6 round 0 = 5 errors ("Attempt to close a group that switched to
+%          mode restricted_horizontal"), 2 rows, the text after "a2" lost
+% expect:  0 errors, 0 warnings; six rows, every cell, "After."
+% status:  GREEN (MAIN1653) -> RED (LOSTTEXT6 round 0) -> GREEN (LOSTTEXT6 round 1)
+% row:     errors 0
+% row:     warnings 0
+% row:     count 6 `<XMRow`
+% row:     count 2 `>4</XMTok>`
+% row:     count 3 `>2</XMTok>`
+% row:     has `After.</p>`
+\documentclass{article}
+\makeatletter
+\def\@arraycr{${\ifnum0=`}\fi\@ifstar\@xarraycr\@xarraycr}
+\def\@xarraycr{\@ifnextchar[\@argarraycr{\ifnum0=`{\fi}${}\cr}}
+\makeatother
+\begin{document}
+Before. \[\begin{array}{cc} a1 & b1 \\ a2 & b2 \\[2pt] a3 & b3 \\* a4 & b4 \end{array}\]
+$\left(\begin{array}{c} c1 \\ c2 \end{array}\right)$ After.
+\end{document}
