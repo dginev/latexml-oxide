@@ -38,7 +38,12 @@ pub fn run_caption_subtype_hook() -> Result<Vec<Digested>> {
 
 /// `\@nameuse{caption@subtypehook}`, for a macro entering the sub-type.
 fn caption_subtype_hook() -> Tokens {
+  // caption.sty:657 `\let\caption\caption@subcaption`: a sub-float's caption is caption's own, whatever the figure made
+  // of `\caption` (a figure that stores its caption: `\renewcommand{\caption}[2][]{\global\def\mdccap{#2}}`, 2008.07073).
   Tokens!(
+    T_CS!("\\let"),
+    T_CS!("\\caption"),
+    T_CS!("\\caption@subcaption"),
     T_CS!("\\@nameuse"),
     T_BEGIN!(),
     Explode!("caption@subtypehook"),
@@ -780,6 +785,7 @@ LoadDefinitions!({
     r"\lx@caption@where{}\lx@caption@fixposition\lx@donecaptiontrue\@ifundefined{@captype}{\maybe@@generic@caption}{\@ifstar{\@scaption}{\lx@caption@step\expandafter\@dblarg\expandafter{\expandafter\@caption\expandafter{\@captype}}}}"
   );
   Let!("\\caption", "\\caption@caption");
+  Let!("\\caption@subcaption", "\\caption@caption");
   // caption.sty:213-235: the starred caption is made through `\caption@setfloatcapt` too, and by the full
   // `\caption@make` with the label suppressed (`\ifcaption@star`, caption3.sty:1686-1715): the caption's fonts and
   // text format apply to its text (`\lx@format@scaption@@`), from `\normalsize` (caption.sty:226).
