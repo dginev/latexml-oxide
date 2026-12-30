@@ -30,12 +30,12 @@ fn live_links(html: &str, name: &str) -> Vec<String> {
     .collect()
 }
 
-/// Six shapes of a citation or `\ref` in the text of a formula (each file's header names its shape and the dead
+/// Seven shapes of a citation or `\ref` in the text of a formula (each file's header names its shape and the dead
 /// link GNF6 gave): the entry is cited by the row or by the outermost formula, once each, and every link is live,
 /// also with ids on the cells (`[ids]latexml.sty`, as every arXiv page is built), which the page does not write.
 #[test]
 fn in_formula_links_reach_the_page() {
-  let cases: [((&str, &str), &[&str]); 6] = [
+  let cases: [((&str, &str), &[&str]); 7] = [
     (repro!("cited_by_formula_in_text_of_aligned_row.tex"), &[
       "S0.E1",
     ]),
@@ -53,6 +53,10 @@ fn in_formula_links_reach_the_page() {
     (
       repro!("cited_by_formula_in_text_of_gather_and_table_cell.tex"),
       &["S0.E1.m1", "p1.m1"],
+    ),
+    (
+      repro!("cited_by_equation_in_parbox_in_text_of_formula.tex"),
+      &["p1.m1.1"],
     ),
   ];
   let legs: [&[&str]; 2] = [&[], &["--preload=[ids]latexml.sty"]];

@@ -1673,7 +1673,8 @@ mod tests {
         .db
         .lookup("ID:deep_a")
         .and_then(|e| e.get_string("parent")),
-      Some("S0.E1.m1")
+      // (not the formula `S0.E1.m1`: it stands in the text of another formula, `math_depth`)
+      Some("S0.E1")
     );
     // `p1.m1.t2` was entered via `scan_children` once, not re-scanned from `p1.m1`'s inner walk;
     // verify `D1`'s child list has no duplicate `S0.E1`.

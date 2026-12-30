@@ -418,7 +418,7 @@ fn signal_removes_unpacked_archive_and_leaves_log() {
 
 /// A signal ends a run whose own exit is stuck: a time breach's line to a stderr nobody reads never returns, and
 /// SIGTERM waited a minute for that exit and left with its code 124 (review of 2026-12-30, F1); it now waits the
-/// sweep's bound. (Sent before the breach it claims the exit itself and the run dies at once: a slow host stays green.)
+/// sweep's bound. (A loaded host breaches before the pipe is full and leaves by itself: the limit is then raised.)
 #[cfg(unix)]
 #[test]
 fn a_signal_ends_a_run_whose_breach_is_stuck() {
@@ -435,18 +435,22 @@ fn a_signal_ends_a_run_whose_breach_is_stuck() {
   let work = tempfile::tempdir().expect("tempdir");
   std::fs::write(work.path().join("typeout.tex"), TYPEOUT_TEX).unwrap();
   // (its stderr is a pipe this test holds and never reads: it fills, and every later write blocks)
-  let mut child = Command::new(env!("CARGO_BIN_EXE_latexml_oxide"))
-    .args(["typeout.tex", "--dest=out.xml", "--timeout=1"])
-    .current_dir(work.path())
-    .stdout(std::process::Stdio::null())
-    .stderr(std::process::Stdio::piped())
-    .spawn()
-    .expect("spawn latexml_oxide");
-  std::thread::sleep(Duration::from_secs(4));
-  assert!(
-    child.try_wait().unwrap().is_none(),
-    "the run is stuck on its stderr"
-  );
+  let stuck = [1u64, 5, 20].into_iter().find_map(|limit| {
+    let mut child = Command::new(env!("CARGO_BIN_EXE_latexml_oxide"))
+      .args([
+        "typeout.tex",
+        "--dest=out.xml",
+        &format!("--timeout={limit}"),
+      ])
+      .current_dir(work.path())
+      .stdout(std::process::Stdio::null())
+      .stderr(std::process::Stdio::piped())
+      .spawn()
+      .expect("spawn latexml_oxide");
+    std::thread::sleep(Duration::from_secs(limit + 3));
+    child.try_wait().unwrap().is_none().then_some(child)
+  });
+  let mut child = stuck.expect("the run is stuck on its stderr under one of the limits");
   let pid = Pid::from_raw(child.id() as i32).expect("valid child pid");
   kill_process(pid, Signal::TERM).expect("send signal");
   let sent = Instant::now();
