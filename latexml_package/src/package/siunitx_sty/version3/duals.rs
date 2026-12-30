@@ -46,7 +46,7 @@ pub(super) const DUALS: &str = r#"\ExplSyntaxOn
     \use:x
       {
         \exp_not:N \lx@dual [ revert_as=presentation ]
-          { \exp_not:N \lx@apply { \exp_not:N \lx@symbol [ meaning=plus-or-minus ] { } }
+          { \exp_not:N \lx@apply { \exp_not:N \lx@symbol [ meaning=uncertain ] { } }
               { \exp_not:N \lx@wrap { \exp_not:N \lx@xmref { \int_use:N \l_lxs_a_int } } \exp_not:N \lx@wrap {
                   \exp_not:N \lx@xmref { \int_use:c { c@@lx@xmarg } } } } }
           { \exp_not:N \lx@wrap { \exp_not:N \lx@xmarg { \int_use:N \l_lxs_a_int } { \exp_not:n {#1} }

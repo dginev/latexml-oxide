@@ -286,18 +286,6 @@ pub(super) const INPUT: &str = r#"\ExplSyntaxOn
       }
     \bool_lazy_and:nnTF { \l_tmpa_bool } { \l_tmpb_bool } { \prg_return_true: } { \prg_return_false: }
   }
-\cs_new_eq:NN \lxs_parse_finalise: \__siunitx_unit_parse_finalise:
-\cs_set_protected:Npn \__siunitx_unit_parse_finalise:
-  {
-    \prop_if_in:NxT \l__siunitx_unit_parsed_prop { prefix - \int_eval:n { \l__siunitx_unit_position_int + 1 } }
-      {
-        \msg_info:nn { siunitx } { lx-prefix-alone }
-        \lxs_parse_unit:Nn \q_nil { }
-        \__siunitx_unit_parse_finalise:n { \l__siunitx_unit_position_int }
-      }
-    \lxs_parse_finalise:
-  }
-\cs_generate_variant:Nn \prop_if_in:NnT { Nx }
 \cs_new_eq:NN \lxs_command_create: \siunitx_command_create:
 \cs_set_protected:Npn \siunitx_command_create:
   {
@@ -362,5 +350,114 @@ pub(super) const INPUT: &str = r#"\ExplSyntaxOn
         { \siunitx_quantity:nn {#2} {#4} }
         { \lxs_math:n { \lx@wrap { \siunitx_quantity:nn { } {#3} \siunitx_quantity:nn {#2} {#4} } } }
     \group_end:
+  }
+\ExplSyntaxOff"#;
+
+/// The unit forms version 2 read and version 3 refuses or mis-scans, each given version 2's reading in version 3's own data
+/// (siunitx.sty:6893-6915 the scripts of a literal unit).
+pub(super) const UNIT_FORMS: &str = r#"\ExplSyntaxOn
+\msg_new:nnn { siunitx } { lx-version-2-unit } { #1~is~read~as~siunitx~version~2~read~it. }
+% a script of a literal unit is the group after it, or one token with the groups it takes as arguments (`\text{n}_\text{eq}`);
+% what follows the script is looked at before it is taken: siunitx takes a group there for one token and reads on for ever
+% (`M_{\odot}{\rm pc}^{-3}`, `\s^{-1}{\mega\parsec}^{-1}`; 2110.11158, 1908.04790, 2210.03562, 2108.03853)
+\cs_set_protected:Npn \__siunitx_unit_format_literal_super:nn #1
+  { \__siunitx_unit_format_literal_add:n {#1} \lxs_script:Nw \lxs_super:n }
+\cs_set_protected:Npn \__siunitx_unit_format_literal_sub:nn #1
+  { \__siunitx_unit_format_literal_add:n {#1} \lxs_script:Nw \lxs_sub:n }
+\cs_new_protected:Npn \lxs_super:n #1 { \tl_put_right:Nn \l__siunitx_unit_formatted_tl { ^ {#1} } }
+\cs_new_protected:Npx \lxs_sub:n #1
+  {
+    \tl_put_right:Nx \exp_not:N \l__siunitx_unit_formatted_tl
+      { \c__siunitx_unit_math_subscript_tl { \exp_not:N \exp_not:V \exp_not:N \l_siunitx_unit_font_tl { \exp_not:N \exp_not:n {#1} } } }
+  }
+% #1 what stores the script, #2 the rest of the unit
+\cs_new_protected:Npn \lxs_script:Nw #1#2 \q_recursion_stop
+  {
+    \tl_if_head_is_group:nTF {#2} { \lxs_script_done:Nnw #1 }
+      { \tl_if_head_is_N_type:nTF {#2} { \lxs_script_token:NN #1 } { \lxs_script_space:Nw #1 } }
+    #2 \q_recursion_stop
+  }
+\use:x { \cs_new_protected:Npn \exp_not:N \lxs_script_space:Nw ##1 \c_space_tl } { \lxs_script:Nw #1 }
+\cs_new_protected:Npn \lxs_script_token:NN #1#2
+  {
+    \quark_if_recursion_tail_stop:N #2
+    \str_if_eq:nnTF {#2} { \protect } { \lxs_script_protected:NNN #1 #2 }
+      { \exp_args:Nx \lxs_script_groups:nNnw { \lxs_arguments:N #2 } #1 {#2} }
+  }
+\cs_new_protected:Npn \lxs_script_protected:NNN #1#2#3
+  { \exp_args:Nx \lxs_script_groups:nNnw { \lxs_arguments:N #3 } #1 { #2 #3 } }
+% how many groups #1 takes: its parameters; `\text` is no macro while siunitx reads a literal unit (siunitx.sty:6808)
+\cs_new:Npn \lxs_arguments:N #1 { \str_if_eq:nnTF {#1} { \text } { 1 } { \use:c { lx@six@arguments@of } #1 } }
+% #1 groups still to take, #2 what stores the script, #3 the script so far, #4 the rest
+\cs_new_protected:Npn \lxs_script_groups:nNnw #1#2#3#4 \q_recursion_stop
+  {
+    \bool_lazy_and:nnTF { \int_compare_p:nNn {#1} > { 0 } } { \tl_if_head_is_group_p:n {#4} }
+      { \lxs_script_group:nNnn {#1} #2 {#3} } { \lxs_script_done:Nnw #2 {#3} }
+    #4 \q_recursion_stop
+  }
+\cs_new_protected:Npn \lxs_script_group:nNnn #1#2#3#4
+  { \exp_args:Nx \lxs_script_groups:nNnw { \int_eval:n { #1 - 1 } } #2 { #3 {#4} } }
+\cs_new_protected:Npn \lxs_script_done:Nnw #1#2#3 \q_recursion_stop
+  {
+    #1 {#2}
+    \tl_if_head_is_group:nT {#3}
+      { \msg_info:nnn { siunitx } { lx-version-2-unit } { A~group~after~a~script~of~a~literal~unit } }
+    \__siunitx_unit_format_literal_auxv:nw { } #3 \q_recursion_stop
+  }
+\cs_set_eq:Nc \__siunitx_unit_literal_power:nn { lx@six@literal@power }
+% the parts of a parsed unit as version 2 read them. One that stands with no unit is dropped, a Warning by LaTeX (expl3's own
+% only reaches the terminal): a power or `\per` at the end (`\meter\cubic`, `\metre\per`; siunitx.sty:7100 `dangling-part`)
+\cs_new_protected:Npn \lxs_dropped:n #1
+  { \PackageWarning { siunitx } { The~#1~part~has~no~unit~and~is~dropped,~as~siunitx~version~2~read~it } }
+\cs_generate_variant:Nn \prop_if_in:NnT { Nx }
+\cs_generate_variant:Nn \prop_remove:Nn { Nx }
+\cs_generate_variant:Nn \prop_put:Nnn { Nxn }
+\cs_new_eq:NN \lxs_parse_finalise: \__siunitx_unit_parse_finalise:
+\cs_set_protected:Npn \__siunitx_unit_parse_finalise:
+  {
+    \prop_if_in:NxT \l__siunitx_unit_parsed_prop { prefix - \int_eval:n { \l__siunitx_unit_position_int + 1 } }
+      {
+        \msg_info:nn { siunitx } { lx-prefix-alone }
+        \lxs_parse_unit:Nn \q_nil { }
+        \__siunitx_unit_parse_finalise:n { \l__siunitx_unit_position_int }
+      }
+    \clist_map_inline:nn { per , power }
+      {
+        \prop_if_in:NxT \l__siunitx_unit_parsed_prop { ##1 - \int_eval:n { \l__siunitx_unit_position_int + 1 } }
+          {
+            \lxs_dropped:n {##1}
+            \prop_remove:Nx \l__siunitx_unit_parsed_prop { ##1 - \int_eval:n { \l__siunitx_unit_position_int + 1 } }
+          }
+      }
+    \lxs_parse_finalise:
+  }
+% a power written after a prefix and before its unit is that unit's (`\milli\squared\metre` is mm²); before any unit or
+% prefix it is dropped (`\squared\metre`; siunitx.sty:7005 `part-before-unit`)
+\cs_new_eq:NN \lxs_parse_power:nnN \__siunitx_unit_parse_power:nnN
+\cs_set_protected:Npn \__siunitx_unit_parse_power:nnN #1#2#3
+  {
+    \bool_lazy_or:nnTF {#3} { \int_compare_p:nNn { \l__siunitx_unit_position_int } > { 0 } }
+      { \lxs_parse_power:nnN {#1} {#2} #3 }
+      {
+        \prop_if_in:NnTF \l__siunitx_unit_parsed_prop { prefix-1 }
+          {
+            \msg_info:nnx { siunitx } { lx-version-2-unit } { The~power~\token_to_str:N #1 \c_space_tl before~its~unit }
+            \__siunitx_unit_parse_add:nnnn { power } { 1 } {#1} {#2}
+          }
+          { \lxs_dropped:n { power~(\token_to_str:N #1) } }
+      }
+  }
+% a power, qualifier, special or `\per` given twice is the later one (`\per\per\metre`, `\metre\squared\cubed`); a prefix given
+% twice is an Error in version 2 too (`\milli\kilo\metre`), and a unit or `\gram` cannot be (siunitx.sty:6966 `duplicate-part`)
+\cs_new_eq:NN \lxs_parse_add:nnnn \__siunitx_unit_parse_add:nnnn
+\cs_set_protected:Npn \__siunitx_unit_parse_add:nnnn #1#2#3#4
+  {
+    \str_case:nnTF {#1} { { power } { } { qualifier } { } { special } { } { per } { } }
+      {
+        \prop_if_in:NxT \l__siunitx_unit_parsed_prop { #1 - #2 }
+          { \msg_info:nnx { siunitx } { lx-version-2-unit } { The~second~#1~part~(\token_to_str:N #3)~of~a~unit } }
+        \prop_put:Nxn \l__siunitx_unit_parsed_prop { #1 - #2 } {#4}
+      }
+      { \lxs_parse_add:nnnn {#1} {#2} {#3} {#4} }
   }
 \ExplSyntaxOff"#;

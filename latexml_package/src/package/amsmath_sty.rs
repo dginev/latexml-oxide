@@ -1133,8 +1133,8 @@ LoadDefinitions!({
   //======================================================================
   // amsmath.sty:211-216 saves the six generalized-fraction primitives under
   // `\@@over` … `\@@abovewithdelims`, and :397 `\overline` under `\@@overline` (no witness of its own; the kernel's
-  // `\meaning` of them is the primitive, KNOWN_PERL_ERRORS #985) (`\@saveprimitive` = `\let#2#1`,
-  // amsgen.sty.ltxml:19) BEFORE its `\primfrac` wrappers; a document that
+  // `\meaning` of them is the primitive, KNOWN_PERL_ERRORS #985) (`\@saveprimitive`, amsgen_sty.rs)
+  // BEFORE its `\primfrac` wrappers; a document that
   // restores them (abntexto.tex:187 `\let\over=\@@over`) otherwise unsets
   // `\over`. Perl's amsmath.sty.ltxml omits the block (SHARED); the :227
   // `\renewcommand\over{\primfrac{over}}` warning wrappers stay unported, as
@@ -1145,6 +1145,10 @@ LoadDefinitions!({
 \@saveprimitive\abovewithdelims\@@abovewithdelims
 \@saveprimitive\overline\@@overline"
   );
+  // amsmath.sty:398 `\DeclareRobustCommand{\overline}[1]{\@@overline{#1}}`: one undelimited argument, unexpanded and
+  // braced again, so `\overline\X` lines all of `\X` (math-ph0109030: `\quer\ymwirk`, which starts with `\ifthenelse`),
+  // as Perl's kernel `\overline{}` everywhere (TeX_Math.pool.ltxml:989). Locked and protected as the kernel's is.
+  DefMacro!("\\overline{}", r"\@@overline{#1}", locked => true, protected => true);
   // amsmath.sty:949-950 `\std@minus`/`\std@equal` (the non-Umathcode branch), read by packages that build
   // extensible arrows on amsmath's internals (halloweenmath.sty:1233). Perl's amsmath.sty.ltxml omits them (SHARED).
   // Guard: `perfect_kernel_batch56::sweep46_single_name_gaps`.

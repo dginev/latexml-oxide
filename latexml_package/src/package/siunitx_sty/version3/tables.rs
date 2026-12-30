@@ -99,6 +99,19 @@ pub(super) const TABLES: &str = r#"\ExplSyntaxOn
 % words whose letters look like a number (`\scriptsize (FPR at 5)`, `\bfseries Buffer`, 2010.09470) are text in one piece
 \cs_set_protected:Npn \__siunitx_table_print:nnn #1#2#3
   {
+    \lxs_if_ignored:nTF {#2}
+      { \msg_info:nnn { siunitx } { lx-version-2-unit } { A~cell~whose~number~is~only~ignored~tokens } \l_lxs_cell_tl }
+      { \lxs_table_print:nnn {#1} {#2} {#3} }
+  }
+% a "number" of ignored tokens alone (`input-ignore`, the `\,` of `[km\,s$^{-1}$]`; 1704.01849) is none: the cell is text, as in version 2
+\prg_new_protected_conditional:Npnn \lxs_if_ignored:n #1 { TF }
+  {
+    \tl_set:Nn \l_lxs_n_tl {#1}
+    \tl_map_inline:Nn \l__siunitx_number_input_ignore_tl { \tl_remove_all:Nn \l_lxs_n_tl {##1} }
+    \tl_if_blank:VTF \l_lxs_n_tl { \prg_return_true: } { \prg_return_false: }
+  }
+\cs_new_protected:Npn \lxs_table_print:nnn #1#2#3
+  {
     \bool_set_false:N \l_lxs_words_bool
     \tl_if_empty:nF {#1} { \lxs_if_reads:nF {#2} { \bool_set_true:N \l_lxs_words_bool } }
     \bool_if:NF \l_lxs_words_bool { \lxs_before:n {#1} }

@@ -1,0 +1,23 @@
+% mechanism: what the one-argument `\overline` of amsmath.sty:398 must leave alone: `\underline` (latex.ltx:16369, a
+%   one-argument macro already), a braced operand, a symbol and a letter
+% witness: math-ph0109030 (`\quer{\gross{\beta}}`, the braced form beside its `\quer\ymwirk`)
+% oracle:  pdflatex 0 `!`
+% engines: rust MAIN1653 GREEN: a no-regression pin
+% expect:  0 errors, unchanged
+% status:  GREEN
+% row:     errors 0
+% row:     warnings 0
+% row:     has `tex="\underline{S_{Y}}"`
+% row:     has `tex="\overline{S_{Y}}"`
+% row:     has `tex="\overline{\alpha}"`
+% row:     has `tex="\overline{x}"`
+% row:     has `The tail must survive.`
+\documentclass{article}
+\usepackage{ifthen,amsmath}
+\newcommand{\quer}{\overline}
+\newcommand{\ymwirk}[1][]{\ifthenelse{\equal{#1}{}}{S_{Y}}{S_{Y,#1}}}
+\begin{document}
+Under $\underline\ymwirk$, braced $\quer{\ymwirk}$, symbol $\overline\alpha$, letter $\overline x$ and $b$.
+
+The tail must survive.
+\end{document}

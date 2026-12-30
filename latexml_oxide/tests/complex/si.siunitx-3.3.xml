@@ -22,7 +22,7 @@
               <XMApp>
                 <XMTok meaning="times" role="MULOP">⁢</XMTok>
                 <XMTok meaning="1.2" role="NUMBER">1.2</XMTok>
-                <XMTok class="ltx_unit" meaning="degree" role="ID">°</XMTok>
+                <XMTok class="ltx_unit" meaning="arcdegree" role="ID">°</XMTok>
               </XMApp>
               <XMApp>
                 <XMTok meaning="times" role="MULOP">⁢</XMTok>
@@ -333,13 +333,13 @@ Some text <break/><Math mode="inline" tex="4\text{\,}\mathrm{m}\text{\,}{\mathrm
                 </XMApp>
               </XMApp>
             </XMath>
-          </Math><break/><Math mode="inline" tex="123(3)\times{10}^{4}" text="plus-or-minus@(123, 3) * power@(10, 4)" xml:id="S1.SS1.p3.m2">
+          </Math><break/><Math mode="inline" tex="123(3)\times{10}^{4}" text="uncertain@(123, 3) * power@(10, 4)" xml:id="S1.SS1.p3.m2">
             <XMath>
               <XMApp>
                 <XMTok meaning="times" role="MULOP">×</XMTok>
                 <XMDual xml:id="S1.SS1.p3.m2.2">
                   <XMApp>
-                    <XMTok meaning="plus-or-minus"/>
+                    <XMTok meaning="uncertain"/>
                     <XMRef idref="S1.SS1.p3.m2.5"/>
                     <XMRef idref="S1.SS1.p3.m2.3"/>
                   </XMApp>
@@ -365,11 +365,11 @@ Some text <break/><Math mode="inline" tex="4\text{\,}\mathrm{m}\text{\,}{\mathrm
           </Math><break/></p>
       </para>
       <para xml:id="S1.SS1.p4">
-        <p><Math mode="inline" tex="123(2)" text="plus-or-minus@(123, 2)" xml:id="S1.SS1.p4.m1">
+        <p><Math mode="inline" tex="123(2)" text="uncertain@(123, 2)" xml:id="S1.SS1.p4.m1">
             <XMath>
               <XMDual>
                 <XMApp>
-                  <XMTok meaning="plus-or-minus"/>
+                  <XMTok meaning="uncertain"/>
                   <XMRef idref="S1.SS1.p4.m1.3"/>
                   <XMRef idref="S1.SS1.p4.m1.1"/>
                 </XMApp>
@@ -441,7 +441,7 @@ Some text <break/><Math mode="inline" tex="4\text{\,}\mathrm{m}\text{\,}{\mathrm
                 </XMApp>
               </XMApp>
             </XMath>
-          </Math><break/><Math mode="inline" tex="(123(1)+234(1)\mathrm{i})\times{10}^{3}" text="(plus-or-minus@(123, 1) + plus-or-minus@(234, 1) * imaginary-unit) * power@(10, 3)" xml:id="S1.SS1.p4.m5">
+          </Math><break/><Math mode="inline" tex="(123(1)+234(1)\mathrm{i})\times{10}^{3}" text="(uncertain@(123, 1) + uncertain@(234, 1) * imaginary-unit) * power@(10, 3)" xml:id="S1.SS1.p4.m5">
             <XMath>
               <XMApp>
                 <XMTok meaning="times" role="MULOP">×</XMTok>
@@ -457,7 +457,7 @@ Some text <break/><Math mode="inline" tex="4\text{\,}\mathrm{m}\text{\,}{\mathrm
                       <XMTok meaning="plus" role="ADDOP" xml:id="S1.SS1.p4.m5.4">+</XMTok>
                       <XMDual xml:id="S1.SS1.p4.m5.5">
                         <XMApp>
-                          <XMTok meaning="plus-or-minus"/>
+                          <XMTok meaning="uncertain"/>
                           <XMRef idref="S1.SS1.p4.m5.8"/>
                           <XMRef idref="S1.SS1.p4.m5.6"/>
                         </XMApp>
@@ -477,7 +477,7 @@ Some text <break/><Math mode="inline" tex="4\text{\,}\mathrm{m}\text{\,}{\mathrm
                         <XMTok meaning="times" role="MULOP">⁢</XMTok>
                         <XMDual xml:id="S1.SS1.p4.m5.11">
                           <XMApp>
-                            <XMTok meaning="plus-or-minus"/>
+                            <XMTok meaning="uncertain"/>
                             <XMRef idref="S1.SS1.p4.m5.14"/>
                             <XMRef idref="S1.SS1.p4.m5.12"/>
                           </XMApp>
@@ -626,11 +626,11 @@ Some text <break/><Math mode="inline" tex="4\text{\,}\mathrm{m}\text{\,}{\mathrm
           </Math><break/></p>
       </para>
       <para xml:id="S1.SS1.p6">
-        <p><Math mode="inline" tex="1.23(1)" text="plus-or-minus@(1.23, 0.01)" xml:id="S1.SS1.p6.m1">
+        <p><Math mode="inline" tex="1.23(1)" text="uncertain@(1.23, 0.01)" xml:id="S1.SS1.p6.m1">
             <XMath>
               <XMDual>
                 <XMApp>
-                  <XMTok meaning="plus-or-minus"/>
+                  <XMTok meaning="uncertain"/>
                   <XMRef idref="S1.SS1.p6.m1.3"/>
                   <XMRef idref="S1.SS1.p6.m1.1"/>
                 </XMApp>
@@ -647,11 +647,11 @@ Some text <break/><Math mode="inline" tex="4\text{\,}\mathrm{m}\text{\,}{\mathrm
                 </XMApp>
               </XMDual>
             </XMath>
-          </Math><break/><Math mode="inline" tex="1.23(1)" text="plus-or-minus@(1.23, 0.01)" xml:id="S1.SS1.p6.m2">
+          </Math><break/><Math mode="inline" tex="1.23(1)" text="uncertain@(1.23, 0.01)" xml:id="S1.SS1.p6.m2">
             <XMath>
               <XMDual>
                 <XMApp>
-                  <XMTok meaning="plus-or-minus"/>
+                  <XMTok meaning="uncertain"/>
                   <XMRef idref="S1.SS1.p6.m2.3"/>
                   <XMRef idref="S1.SS1.p6.m2.1"/>
                 </XMApp>
@@ -744,11 +744,11 @@ Some text <break/><Math mode="inline" tex="4\text{\,}\mathrm{m}\text{\,}{\mathrm
         </tags>
         <title><tag close=" ">1.2.4</tag>input-open-uncertainty, input-close-uncertainty, input-uncertainty-signs</title>
         <para xml:id="S1.SS2.SSS4.p1">
-          <p><Math mode="inline" tex="9.99(9)" text="plus-or-minus@(9.99, 0.09)" xml:id="S1.SS2.SSS4.p1.m1">
+          <p><Math mode="inline" tex="9.99(9)" text="uncertain@(9.99, 0.09)" xml:id="S1.SS2.SSS4.p1.m1">
               <XMath>
                 <XMDual>
                   <XMApp>
-                    <XMTok meaning="plus-or-minus"/>
+                    <XMTok meaning="uncertain"/>
                     <XMRef idref="S1.SS2.SSS4.p1.m1.3"/>
                     <XMRef idref="S1.SS2.SSS4.p1.m1.1"/>
                   </XMApp>
@@ -765,11 +765,11 @@ Some text <break/><Math mode="inline" tex="4\text{\,}\mathrm{m}\text{\,}{\mathrm
                   </XMApp>
                 </XMDual>
               </XMath>
-            </Math><break/><Math mode="inline" tex="9.99(9)" text="plus-or-minus@(9.99, 0.09)" xml:id="S1.SS2.SSS4.p1.m2">
+            </Math><break/><Math mode="inline" tex="9.99(9)" text="uncertain@(9.99, 0.09)" xml:id="S1.SS2.SSS4.p1.m2">
               <XMath>
                 <XMDual>
                   <XMApp>
-                    <XMTok meaning="plus-or-minus"/>
+                    <XMTok meaning="uncertain"/>
                     <XMRef idref="S1.SS2.SSS4.p1.m2.3"/>
                     <XMRef idref="S1.SS2.SSS4.p1.m2.1"/>
                   </XMApp>
@@ -786,11 +786,11 @@ Some text <break/><Math mode="inline" tex="4\text{\,}\mathrm{m}\text{\,}{\mathrm
                   </XMApp>
                 </XMDual>
               </XMath>
-            </Math><break/><Math mode="inline" tex="9.99(9)" text="plus-or-minus@(9.99, 0.09)" xml:id="S1.SS2.SSS4.p1.m3">
+            </Math><break/><Math mode="inline" tex="9.99(9)" text="uncertain@(9.99, 0.09)" xml:id="S1.SS2.SSS4.p1.m3">
               <XMath>
                 <XMDual>
                   <XMApp>
-                    <XMTok meaning="plus-or-minus"/>
+                    <XMTok meaning="uncertain"/>
                     <XMRef idref="S1.SS2.SSS4.p1.m3.3"/>
                     <XMRef idref="S1.SS2.SSS4.p1.m3.1"/>
                   </XMApp>
@@ -807,11 +807,11 @@ Some text <break/><Math mode="inline" tex="4\text{\,}\mathrm{m}\text{\,}{\mathrm
                   </XMApp>
                 </XMDual>
               </XMath>
-            </Math><break/><Math mode="inline" tex="123.0(45)" text="plus-or-minus@(123.0, 4.5)" xml:id="S1.SS2.SSS4.p1.m4">
+            </Math><break/><Math mode="inline" tex="123.0(45)" text="uncertain@(123.0, 4.5)" xml:id="S1.SS2.SSS4.p1.m4">
               <XMath>
                 <XMDual>
                   <XMApp>
-                    <XMTok meaning="plus-or-minus"/>
+                    <XMTok meaning="uncertain"/>
                     <XMRef idref="S1.SS2.SSS4.p1.m4.3"/>
                     <XMRef idref="S1.SS2.SSS4.p1.m4.1"/>
                   </XMApp>
@@ -828,11 +828,11 @@ Some text <break/><Math mode="inline" tex="4\text{\,}\mathrm{m}\text{\,}{\mathrm
                   </XMApp>
                 </XMDual>
               </XMath>
-            </Math><break/><Math mode="inline" tex="12.3(60)" text="plus-or-minus@(12.3, 6.0)" xml:id="S1.SS2.SSS4.p1.m5">
+            </Math><break/><Math mode="inline" tex="12.3(60)" text="uncertain@(12.3, 6.0)" xml:id="S1.SS2.SSS4.p1.m5">
               <XMath>
                 <XMDual>
                   <XMApp>
-                    <XMTok meaning="plus-or-minus"/>
+                    <XMTok meaning="uncertain"/>
                     <XMRef idref="S1.SS2.SSS4.p1.m5.3"/>
                     <XMRef idref="S1.SS2.SSS4.p1.m5.1"/>
                   </XMApp>
@@ -937,11 +937,11 @@ Some text <break/><Math mode="inline" tex="4\text{\,}\mathrm{m}\text{\,}{\mathrm
               <XMath>
                 <XMTok meaning="14.23" role="NUMBER">14.23</XMTok>
               </XMath>
-            </Math> <break/><Math mode="inline" tex="0.123\,45(9)" text="plus-or-minus@(0.12345, 0.00009)" xml:id="S1.SS3.SSS1.p1.m3">
+            </Math> <break/><Math mode="inline" tex="0.123\,45(9)" text="uncertain@(0.12345, 0.00009)" xml:id="S1.SS3.SSS1.p1.m3">
               <XMath>
                 <XMDual>
                   <XMApp>
-                    <XMTok meaning="plus-or-minus"/>
+                    <XMTok meaning="uncertain"/>
                     <XMRef idref="S1.SS3.SSS1.p1.m3.3"/>
                     <XMRef idref="S1.SS3.SSS1.p1.m3.1"/>
                   </XMApp>
@@ -966,11 +966,11 @@ Some text <break/><Math mode="inline" tex="4\text{\,}\mathrm{m}\text{\,}{\mathrm
               <XMath>
                 <XMTok meaning="14.230" role="NUMBER">14.230</XMTok>
               </XMath>
-            </Math> <break/><Math mode="inline" tex="0.123\,45(9)" text="plus-or-minus@(0.12345, 0.00009)" xml:id="S1.SS3.SSS1.p1.m6">
+            </Math> <break/><Math mode="inline" tex="0.123\,45(9)" text="uncertain@(0.12345, 0.00009)" xml:id="S1.SS3.SSS1.p1.m6">
               <XMath>
                 <XMDual>
                   <XMApp>
-                    <XMTok meaning="plus-or-minus"/>
+                    <XMTok meaning="uncertain"/>
                     <XMRef idref="S1.SS3.SSS1.p1.m6.3"/>
                     <XMRef idref="S1.SS3.SSS1.p1.m6.1"/>
                   </XMApp>
@@ -995,11 +995,11 @@ Some text <break/><Math mode="inline" tex="4\text{\,}\mathrm{m}\text{\,}{\mathrm
               <XMath>
                 <XMTok meaning="14.2" role="NUMBER">14.2</XMTok>
               </XMath>
-            </Math> <break/><Math mode="inline" tex="0.123\,45(9)" text="plus-or-minus@(0.12345, 0.00009)" xml:id="S1.SS3.SSS1.p1.m9">
+            </Math> <break/><Math mode="inline" tex="0.123\,45(9)" text="uncertain@(0.12345, 0.00009)" xml:id="S1.SS3.SSS1.p1.m9">
               <XMath>
                 <XMDual>
                   <XMApp>
-                    <XMTok meaning="plus-or-minus"/>
+                    <XMTok meaning="uncertain"/>
                     <XMRef idref="S1.SS3.SSS1.p1.m9.3"/>
                     <XMRef idref="S1.SS3.SSS1.p1.m9.1"/>
                   </XMApp>
@@ -1414,11 +1414,11 @@ Some text <break/><Math mode="inline" tex="4\text{\,}\mathrm{m}\text{\,}{\mathrm
         </tags>
         <title><tag close=" ">1.3.10</tag>omit-uncertainty</title>
         <para xml:id="S1.SS3.SSS10.p1">
-          <p><Math mode="inline" tex="0.01(2)" text="plus-or-minus@(0.01, 0.02)" xml:id="S1.SS3.SSS10.p1.m1">
+          <p><Math mode="inline" tex="0.01(2)" text="uncertain@(0.01, 0.02)" xml:id="S1.SS3.SSS10.p1.m1">
               <XMath>
                 <XMDual>
                   <XMApp>
-                    <XMTok meaning="plus-or-minus"/>
+                    <XMTok meaning="uncertain"/>
                     <XMRef idref="S1.SS3.SSS10.p1.m1.3"/>
                     <XMRef idref="S1.SS3.SSS10.p1.m1.1"/>
                   </XMApp>
@@ -1731,11 +1731,13 @@ Some text <break/><Math mode="inline" tex="4\text{\,}\mathrm{m}\text{\,}{\mathrm
                 <XMDual>
                   <XMTok meaning="1E2" role="NUMBER"/>
                   <XMApp>
-                    <XMApp role="POSTFIX">
-                      <XMTok meaning="2" role="POSTFIX">2</XMTok>
-                      <XMText>e</XMText>
-                    </XMApp>
+                    <XMTok meaning="times" role="MULOP">⁢</XMTok>
                     <XMTok meaning="1" role="NUMBER">1</XMTok>
+                    <XMApp xml:id="S1.SS4.SSS6.p1.m1.3">
+                      <XMTok meaning="power" role="MULOP">⁢</XMTok>
+                      <XMText meaning="10">e</XMText>
+                      <XMTok meaning="2" role="NUMBER">2</XMTok>
+                    </XMApp>
                   </XMApp>
                 </XMDual>
               </XMath>
@@ -1744,11 +1746,13 @@ Some text <break/><Math mode="inline" tex="4\text{\,}\mathrm{m}\text{\,}{\mathrm
                 <XMDual>
                   <XMTok meaning="1E2" role="NUMBER"/>
                   <XMApp>
-                    <XMApp role="POSTFIX">
-                      <XMTok meaning="2" role="POSTFIX">2</XMTok>
-                      <XMTok role="UNKNOWN">E</XMTok>
-                    </XMApp>
+                    <XMTok meaning="times" role="MULOP">⁢</XMTok>
                     <XMTok meaning="1" role="NUMBER">1</XMTok>
+                    <XMApp xml:id="S1.SS4.SSS6.p1.m2.3">
+                      <XMTok meaning="power" role="MULOP">⁢</XMTok>
+                      <XMTok meaning="10" role="UNKNOWN">E</XMTok>
+                      <XMTok meaning="2" role="NUMBER">2</XMTok>
+                    </XMApp>
                   </XMApp>
                 </XMDual>
               </XMath>
@@ -1763,11 +1767,11 @@ Some text <break/><Math mode="inline" tex="4\text{\,}\mathrm{m}\text{\,}{\mathrm
         </tags>
         <title><tag close=" ">1.4.7</tag>separate-uncertainty,uncertainty-separator,output-open-uncertainty,output-close-uncertainty</title>
         <para xml:id="S1.SS4.SSS7.p1">
-          <p><Math mode="inline" tex="1.234(5)" text="plus-or-minus@(1.234, 0.005)" xml:id="S1.SS4.SSS7.p1.m1">
+          <p><Math mode="inline" tex="1.234(5)" text="uncertain@(1.234, 0.005)" xml:id="S1.SS4.SSS7.p1.m1">
               <XMath>
                 <XMDual>
                   <XMApp>
-                    <XMTok meaning="plus-or-minus"/>
+                    <XMTok meaning="uncertain"/>
                     <XMRef idref="S1.SS4.SSS7.p1.m1.3"/>
                     <XMRef idref="S1.SS4.SSS7.p1.m1.1"/>
                   </XMApp>
@@ -1784,11 +1788,11 @@ Some text <break/><Math mode="inline" tex="4\text{\,}\mathrm{m}\text{\,}{\mathrm
                   </XMApp>
                 </XMDual>
               </XMath>
-            </Math> <break/><Math mode="inline" tex="1.234(5)" text="plus-or-minus@(1.234, 0.005)" xml:id="S1.SS4.SSS7.p1.m2">
+            </Math> <break/><Math mode="inline" tex="1.234(5)" text="uncertain@(1.234, 0.005)" xml:id="S1.SS4.SSS7.p1.m2">
               <XMath>
                 <XMDual>
                   <XMApp>
-                    <XMTok meaning="plus-or-minus"/>
+                    <XMTok meaning="uncertain"/>
                     <XMRef idref="S1.SS4.SSS7.p1.m2.3"/>
                     <XMRef idref="S1.SS4.SSS7.p1.m2.1"/>
                   </XMApp>
@@ -1805,28 +1809,28 @@ Some text <break/><Math mode="inline" tex="4\text{\,}\mathrm{m}\text{\,}{\mathrm
                   </XMApp>
                 </XMDual>
               </XMath>
-            </Math> <break/><Math mode="inline" tex="1.234\pm 0.005" text="1.234 plus-or-minus 0.005" xml:id="S1.SS4.SSS7.p1.m3">
+            </Math> <break/><Math mode="inline" tex="1.234\pm 0.005" text="1.234 uncertain 0.005" xml:id="S1.SS4.SSS7.p1.m3">
               <XMath>
                 <XMApp>
-                  <XMTok meaning="plus-or-minus" name="pm" role="ADDOP">±</XMTok>
+                  <XMTok meaning="uncertain" name="pm" role="ADDOP">±</XMTok>
                   <XMTok meaning="1.234" role="NUMBER">1.234</XMTok>
                   <XMTok meaning="0.005" role="NUMBER">0.005</XMTok>
                 </XMApp>
               </XMath>
-            </Math> <break/><Math mode="inline" tex="1.234\pm 0.005" text="1.234 plus-or-minus 0.005" xml:id="S1.SS4.SSS7.p1.m4">
+            </Math> <break/><Math mode="inline" tex="1.234\pm 0.005" text="1.234 uncertain 0.005" xml:id="S1.SS4.SSS7.p1.m4">
               <XMath>
                 <XMApp>
-                  <XMTok meaning="plus-or-minus" name="pm" role="ADDOP">±</XMTok>
+                  <XMTok meaning="uncertain" name="pm" role="ADDOP">±</XMTok>
                   <XMTok meaning="1.234" role="NUMBER">1.234</XMTok>
                   <XMTok meaning="0.005" role="NUMBER">0.005</XMTok>
                 </XMApp>
               </XMath>
             </Math> <break/>
-<Math mode="inline" tex="1.234\,[5]" text="plus-or-minus@(1.234, 0.005)" xml:id="S1.SS4.SSS7.p1.m5">
+<Math mode="inline" tex="1.234\,[5]" text="uncertain@(1.234, 0.005)" xml:id="S1.SS4.SSS7.p1.m5">
               <XMath>
                 <XMDual>
                   <XMApp>
-                    <XMTok meaning="plus-or-minus"/>
+                    <XMTok meaning="uncertain"/>
                     <XMRef idref="S1.SS4.SSS7.p1.m5.3"/>
                     <XMRef idref="S1.SS4.SSS7.p1.m5.1"/>
                   </XMApp>
@@ -1844,11 +1848,11 @@ Some text <break/><Math mode="inline" tex="4\text{\,}\mathrm{m}\text{\,}{\mathrm
                 </XMDual>
               </XMath>
             </Math><break/>
-<Math mode="inline" tex="8.2(13)" text="plus-or-minus@(8.2, 1.3)" xml:id="S1.SS4.SSS7.p1.m6">
+<Math mode="inline" tex="8.2(13)" text="uncertain@(8.2, 1.3)" xml:id="S1.SS4.SSS7.p1.m6">
               <XMath>
                 <XMDual>
                   <XMApp>
-                    <XMTok meaning="plus-or-minus"/>
+                    <XMTok meaning="uncertain"/>
                     <XMRef idref="S1.SS4.SSS7.p1.m6.3"/>
                     <XMRef idref="S1.SS4.SSS7.p1.m6.1"/>
                   </XMApp>
@@ -1865,11 +1869,11 @@ Some text <break/><Math mode="inline" tex="4\text{\,}\mathrm{m}\text{\,}{\mathrm
                   </XMApp>
                 </XMDual>
               </XMath>
-            </Math> <break/><Math mode="inline" tex="8.2(13)" text="plus-or-minus@(8.2, 1.3)" xml:id="S1.SS4.SSS7.p1.m7">
+            </Math> <break/><Math mode="inline" tex="8.2(13)" text="uncertain@(8.2, 1.3)" xml:id="S1.SS4.SSS7.p1.m7">
               <XMath>
                 <XMDual>
                   <XMApp>
-                    <XMTok meaning="plus-or-minus"/>
+                    <XMTok meaning="uncertain"/>
                     <XMRef idref="S1.SS4.SSS7.p1.m7.3"/>
                     <XMRef idref="S1.SS4.SSS7.p1.m7.1"/>
                   </XMApp>
@@ -1886,18 +1890,18 @@ Some text <break/><Math mode="inline" tex="4\text{\,}\mathrm{m}\text{\,}{\mathrm
                   </XMApp>
                 </XMDual>
               </XMath>
-            </Math> <break/><Math mode="inline" tex="8.2\pm 1.3" text="8.2 plus-or-minus 1.3" xml:id="S1.SS4.SSS7.p1.m8">
+            </Math> <break/><Math mode="inline" tex="8.2\pm 1.3" text="8.2 uncertain 1.3" xml:id="S1.SS4.SSS7.p1.m8">
               <XMath>
                 <XMApp>
-                  <XMTok meaning="plus-or-minus" name="pm" role="ADDOP">±</XMTok>
+                  <XMTok meaning="uncertain" name="pm" role="ADDOP">±</XMTok>
                   <XMTok meaning="8.2" role="NUMBER">8.2</XMTok>
                   <XMTok meaning="1.3" role="NUMBER">1.3</XMTok>
                 </XMApp>
               </XMath>
-            </Math><break/><Math mode="inline" tex="8.2\pm 1.3" text="8.2 plus-or-minus 1.3" xml:id="S1.SS4.SSS7.p1.m9">
+            </Math><break/><Math mode="inline" tex="8.2\pm 1.3" text="8.2 uncertain 1.3" xml:id="S1.SS4.SSS7.p1.m9">
               <XMath>
                 <XMApp>
-                  <XMTok meaning="plus-or-minus" name="pm" role="ADDOP">±</XMTok>
+                  <XMTok meaning="uncertain" name="pm" role="ADDOP">±</XMTok>
                   <XMTok meaning="8.2" role="NUMBER">8.2</XMTok>
                   <XMTok meaning="1.3" role="NUMBER">1.3</XMTok>
                 </XMApp>
@@ -1905,13 +1909,13 @@ Some text <break/><Math mode="inline" tex="4\text{\,}\mathrm{m}\text{\,}{\mathrm
             </Math> <break/></p>
         </para>
         <para xml:id="S1.SS4.SSS7.p2">
-          <p><Math mode="inline" tex="1.234(5)\times\pi" text="plus-or-minus@(1.234, 0.005) * pi" xml:id="S1.SS4.SSS7.p2.m1">
+          <p><Math mode="inline" tex="1.234(5)\times\pi" text="uncertain@(1.234, 0.005) * pi" xml:id="S1.SS4.SSS7.p2.m1">
               <XMath>
                 <XMApp>
                   <XMTok meaning="times" role="MULOP">×</XMTok>
                   <XMDual xml:id="S1.SS4.SSS7.p2.m1.2">
                     <XMApp>
-                      <XMTok meaning="plus-or-minus"/>
+                      <XMTok meaning="uncertain"/>
                       <XMRef idref="S1.SS4.SSS7.p2.m1.5"/>
                       <XMRef idref="S1.SS4.SSS7.p2.m1.3"/>
                     </XMApp>
@@ -1930,12 +1934,12 @@ Some text <break/><Math mode="inline" tex="4\text{\,}\mathrm{m}\text{\,}{\mathrm
                   <XMTok font="italic" name="pi" role="UNKNOWN">π</XMTok>
                 </XMApp>
               </XMath>
-            </Math> <break/><Math mode="inline" tex="1.234\pm 0.005\times\pi" text="(1.234 plus-or-minus 0.005) * pi" xml:id="S1.SS4.SSS7.p2.m2">
+            </Math> <break/><Math mode="inline" tex="1.234\pm 0.005\times\pi" text="(1.234 uncertain 0.005) * pi" xml:id="S1.SS4.SSS7.p2.m2">
               <XMath>
                 <XMApp>
                   <XMTok meaning="times" role="MULOP">×</XMTok>
                   <XMApp xml:id="S1.SS4.SSS7.p2.m2.2">
-                    <XMTok meaning="plus-or-minus" name="pm" role="ADDOP">±</XMTok>
+                    <XMTok meaning="uncertain" name="pm" role="ADDOP">±</XMTok>
                     <XMTok meaning="1.234" role="NUMBER">1.234</XMTok>
                     <XMTok meaning="0.005" role="NUMBER">0.005</XMTok>
                   </XMApp>
@@ -1945,11 +1949,11 @@ Some text <break/><Math mode="inline" tex="4\text{\,}\mathrm{m}\text{\,}{\mathrm
             </Math> <break/></p>
         </para>
         <para xml:id="S1.SS4.SSS7.p3">
-          <p><Math mode="inline" tex="1.200(1)" text="plus-or-minus@(1.200, 0.001)" xml:id="S1.SS4.SSS7.p3.m1">
+          <p><Math mode="inline" tex="1.200(1)" text="uncertain@(1.200, 0.001)" xml:id="S1.SS4.SSS7.p3.m1">
               <XMath>
                 <XMDual>
                   <XMApp>
-                    <XMTok meaning="plus-or-minus"/>
+                    <XMTok meaning="uncertain"/>
                     <XMRef idref="S1.SS4.SSS7.p3.m1.3"/>
                     <XMRef idref="S1.SS4.SSS7.p3.m1.1"/>
                   </XMApp>
@@ -1966,10 +1970,10 @@ Some text <break/><Math mode="inline" tex="4\text{\,}\mathrm{m}\text{\,}{\mathrm
                   </XMApp>
                 </XMDual>
               </XMath>
-            </Math><break/><Math mode="inline" tex="1.200\pm 0.001" text="1.200 plus-or-minus 0.001" xml:id="S1.SS4.SSS7.p3.m2">
+            </Math><break/><Math mode="inline" tex="1.200\pm 0.001" text="1.200 uncertain 0.001" xml:id="S1.SS4.SSS7.p3.m2">
               <XMath>
                 <XMApp>
-                  <XMTok meaning="plus-or-minus" name="pm" role="ADDOP">±</XMTok>
+                  <XMTok meaning="uncertain" name="pm" role="ADDOP">±</XMTok>
                   <XMTok meaning="1.200" role="NUMBER">1.200</XMTok>
                   <XMTok meaning="0.001" role="NUMBER">0.001</XMTok>
                 </XMApp>
@@ -2194,7 +2198,7 @@ Some text <break/><Math mode="inline" tex="4\text{\,}\mathrm{m}\text{\,}{\mathrm
                   <XMTok meaning="3" role="NUMBER">3</XMTok>
                 </XMApp>
               </XMath>
-            </Math> <break/><Math mode="inline" tex="1\times{10}^{4}\times 2(3)\times 3/4" text="1 * power@(10, 4) * plus-or-minus@(2, 3) * (3 / 4)" xml:id="S1.SS5.SSS1.p1.m2">
+            </Math> <break/><Math mode="inline" tex="1\times{10}^{4}\times 2(3)\times 3/4" text="1 * power@(10, 4) * uncertain@(2, 3) * (3 / 4)" xml:id="S1.SS5.SSS1.p1.m2">
               <XMath>
                 <XMApp>
                   <XMTok meaning="times" role="MULOP">×</XMTok>
@@ -2209,7 +2213,7 @@ Some text <break/><Math mode="inline" tex="4\text{\,}\mathrm{m}\text{\,}{\mathrm
                   </XMApp>
                   <XMDual xml:id="S1.SS5.SSS1.p1.m2.6">
                     <XMApp>
-                      <XMTok meaning="plus-or-minus"/>
+                      <XMTok meaning="uncertain"/>
                       <XMRef idref="S1.SS5.SSS1.p1.m2.9"/>
                       <XMRef idref="S1.SS5.SSS1.p1.m2.7"/>
                     </XMApp>
@@ -2608,7 +2612,7 @@ Some text <break/><Math mode="inline" tex="4\text{\,}\mathrm{m}\text{\,}{\mathrm
                   <XMApp>
                     <XMTok meaning="times" role="MULOP">⁢</XMTok>
                     <XMTok meaning="2.67" role="NUMBER">2.67</XMTok>
-                    <XMTok class="ltx_unit" meaning="degree" role="ID">°</XMTok>
+                    <XMTok class="ltx_unit" meaning="arcdegree" role="ID">°</XMTok>
                   </XMApp>
                 </XMDual>
               </XMath>
@@ -2619,7 +2623,7 @@ Some text <break/><Math mode="inline" tex="4\text{\,}\mathrm{m}\text{\,}{\mathrm
                   <XMApp>
                     <XMTok meaning="times" role="MULOP">⁢</XMTok>
                     <XMTok meaning="2.67" role="NUMBER">2.67</XMTok>
-                    <XMTok class="ltx_unit" meaning="degree" role="ID">°</XMTok>
+                    <XMTok class="ltx_unit" meaning="arcdegree" role="ID">°</XMTok>
                   </XMApp>
                 </XMDual>
               </XMath>
@@ -2643,7 +2647,7 @@ Some text <break/><Math mode="inline" tex="4\text{\,}\mathrm{m}\text{\,}{\mathrm
                     <XMApp>
                       <XMTok meaning="times" role="MULOP">⁢</XMTok>
                       <XMTok meaning="6" role="NUMBER">6</XMTok>
-                      <XMTok class="ltx_unit" meaning="degree" role="ID">°</XMTok>
+                      <XMTok class="ltx_unit" meaning="arcdegree" role="ID">°</XMTok>
                     </XMApp>
                     <XMApp>
                       <XMTok meaning="times" role="MULOP">⁢</XMTok>
@@ -2667,7 +2671,7 @@ Some text <break/><Math mode="inline" tex="4\text{\,}\mathrm{m}\text{\,}{\mathrm
                     <XMApp>
                       <XMTok meaning="times" role="MULOP">⁢</XMTok>
                       <XMTok meaning="6" role="NUMBER">6</XMTok>
-                      <XMTok class="ltx_unit" meaning="degree" role="ID">°</XMTok>
+                      <XMTok class="ltx_unit" meaning="arcdegree" role="ID">°</XMTok>
                     </XMApp>
                     <XMApp>
                       <XMTok meaning="times" role="MULOP">⁢</XMTok>
@@ -2702,7 +2706,7 @@ Some text <break/><Math mode="inline" tex="4\text{\,}\mathrm{m}\text{\,}{\mathrm
                     <XMApp>
                       <XMTok meaning="times" role="MULOP">⁢</XMTok>
                       <XMTok meaning="1" role="NUMBER">1</XMTok>
-                      <XMTok class="ltx_unit" meaning="degree" role="ID">°</XMTok>
+                      <XMTok class="ltx_unit" meaning="arcdegree" role="ID">°</XMTok>
                     </XMApp>
                   </XMApp>
                 </XMDual>
@@ -2746,7 +2750,7 @@ Some text <break/><Math mode="inline" tex="4\text{\,}\mathrm{m}\text{\,}{\mathrm
                     <XMApp>
                       <XMTok meaning="times" role="MULOP">⁢</XMTok>
                       <XMTok meaning="1" role="NUMBER">1</XMTok>
-                      <XMTok class="ltx_unit" meaning="degree" role="ID">°</XMTok>
+                      <XMTok class="ltx_unit" meaning="arcdegree" role="ID">°</XMTok>
                     </XMApp>
                   </XMApp>
                 </XMDual>
@@ -2762,7 +2766,7 @@ Some text <break/><Math mode="inline" tex="4\text{\,}\mathrm{m}\text{\,}{\mathrm
                       <XMApp>
                         <XMTok meaning="times" role="MULOP">⁢</XMTok>
                         <XMTok meaning="0" role="NUMBER">0</XMTok>
-                        <XMTok class="ltx_unit" meaning="degree" role="ID">°</XMTok>
+                        <XMTok class="ltx_unit" meaning="arcdegree" role="ID">°</XMTok>
                       </XMApp>
                     </XMApp>
                     <XMApp>
@@ -2784,7 +2788,7 @@ Some text <break/><Math mode="inline" tex="4\text{\,}\mathrm{m}\text{\,}{\mathrm
                       <XMApp>
                         <XMTok meaning="times" role="MULOP">⁢</XMTok>
                         <XMTok meaning="0" role="NUMBER">0</XMTok>
-                        <XMTok class="ltx_unit" meaning="degree" role="ID">°</XMTok>
+                        <XMTok class="ltx_unit" meaning="arcdegree" role="ID">°</XMTok>
                       </XMApp>
                     </XMApp>
                     <XMApp>
@@ -2809,7 +2813,7 @@ Some text <break/><Math mode="inline" tex="4\text{\,}\mathrm{m}\text{\,}{\mathrm
                       <XMApp>
                         <XMTok meaning="times" role="MULOP">⁢</XMTok>
                         <XMTok meaning="1" role="NUMBER">1</XMTok>
-                        <XMTok class="ltx_unit" meaning="degree" role="ID">°</XMTok>
+                        <XMTok class="ltx_unit" meaning="arcdegree" role="ID">°</XMTok>
                       </XMApp>
                     </XMApp>
                     <XMApp>
@@ -2870,7 +2874,7 @@ Some text <break/><Math mode="inline" tex="4\text{\,}\mathrm{m}\text{\,}{\mathrm
                       <XMApp>
                         <XMTok meaning="times" role="MULOP">⁢</XMTok>
                         <XMTok meaning="1" role="NUMBER">1</XMTok>
-                        <XMTok class="ltx_unit" meaning="degree" role="ID">°</XMTok>
+                        <XMTok class="ltx_unit" meaning="arcdegree" role="ID">°</XMTok>
                       </XMApp>
                     </XMApp>
                     <XMApp>
@@ -2925,7 +2929,7 @@ Some text <break/><Math mode="inline" tex="4\text{\,}\mathrm{m}\text{\,}{\mathrm
                   <XMApp>
                     <XMTok meaning="times" role="MULOP">⁢</XMTok>
                     <XMTok meaning="45.697" role="NUMBER">45.697</XMTok>
-                    <XMTok class="ltx_unit" meaning="degree" role="ID">°</XMTok>
+                    <XMTok class="ltx_unit" meaning="arcdegree" role="ID">°</XMTok>
                   </XMApp>
                 </XMDual>
               </XMath>
@@ -2936,7 +2940,7 @@ Some text <break/><Math mode="inline" tex="4\text{\,}\mathrm{m}\text{\,}{\mathrm
                   <XMApp>
                     <XMTok meaning="times" role="MULOP">⁢</XMTok>
                     <XMTok color="#0000FF" meaning="45.697" role="NUMBER">45.697</XMTok>
-                    <XMTok class="ltx_unit" color="#0000FF" meaning="degree" role="ID">°</XMTok>
+                    <XMTok class="ltx_unit" color="#0000FF" meaning="arcdegree" role="ID">°</XMTok>
                   </XMApp>
                 </XMDual>
               </XMath>
@@ -2958,7 +2962,7 @@ Some text <break/><Math mode="inline" tex="4\text{\,}\mathrm{m}\text{\,}{\mathrm
                   <XMApp>
                     <XMTok meaning="times" role="MULOP">⁢</XMTok>
                     <XMTok meaning="45.697" role="NUMBER">45.697</XMTok>
-                    <XMTok class="ltx_unit" meaning="degree" role="ID">°</XMTok>
+                    <XMTok class="ltx_unit" meaning="arcdegree" role="ID">°</XMTok>
                   </XMApp>
                 </XMDual>
               </XMath>
@@ -2971,7 +2975,7 @@ Some text <break/><Math mode="inline" tex="4\text{\,}\mathrm{m}\text{\,}{\mathrm
                     <XMApp>
                       <XMTok meaning="times" role="MULOP">⁢</XMTok>
                       <XMTok meaning="6" role="NUMBER">6</XMTok>
-                      <XMTok class="ltx_unit" meaning="degree" role="ID">°</XMTok>
+                      <XMTok class="ltx_unit" meaning="arcdegree" role="ID">°</XMTok>
                     </XMApp>
                     <XMApp>
                       <XMTok meaning="times" role="MULOP">⁢</XMTok>
@@ -2995,7 +2999,7 @@ Some text <break/><Math mode="inline" tex="4\text{\,}\mathrm{m}\text{\,}{\mathrm
                     <XMTok role="PERIOD">.</XMTok>
                     <XMApp xml:id="S1.SS8.SSS4.p1.m3.2">
                       <XMTok meaning="times" role="MULOP">⁢</XMTok>
-                      <XMTok class="ltx_unit" meaning="degree" role="ID">°</XMTok>
+                      <XMTok class="ltx_unit" meaning="arcdegree" role="ID">°</XMTok>
                       <XMTok meaning="697" role="NUMBER">697</XMTok>
                     </XMApp>
                   </XMWrap>
@@ -3011,7 +3015,7 @@ Some text <break/><Math mode="inline" tex="4\text{\,}\mathrm{m}\text{\,}{\mathrm
                       <XMApp>
                         <XMTok meaning="times" role="MULOP">⁢</XMTok>
                         <XMTok meaning="6" role="NUMBER">6</XMTok>
-                        <XMTok class="ltx_unit" meaning="degree" role="ID">°</XMTok>
+                        <XMTok class="ltx_unit" meaning="arcdegree" role="ID">°</XMTok>
                       </XMApp>
                       <XMApp>
                         <XMTok meaning="times" role="MULOP">⁢</XMTok>
@@ -3039,7 +3043,7 @@ Some text <break/><Math mode="inline" tex="4\text{\,}\mathrm{m}\text{\,}{\mathrm
                       <XMApp>
                         <XMTok meaning="times" role="MULOP">⁢</XMTok>
                         <XMTok color="#0000FF" meaning="6" role="NUMBER">6</XMTok>
-                        <XMTok class="ltx_unit" color="#0000FF" meaning="degree" role="ID">°</XMTok>
+                        <XMTok class="ltx_unit" color="#0000FF" meaning="arcdegree" role="ID">°</XMTok>
                       </XMApp>
                       <XMApp>
                         <XMTok meaning="times" role="MULOP">⁢</XMTok>
@@ -3603,9 +3607,9 @@ Some text <break/><Math mode="inline" tex="4\text{\,}\mathrm{m}\text{\,}{\mathrm
           <tr>
             <td align="left" border="t">angstrom</td>
             <td align="left" border="t"><verbatim font="typewriter">\</verbatim><text font="typewriter">angstrom</text></td>
-            <td align="left" border="t"><Math mode="inline" tex="\mathrm{\text{Å}}" text="angstrom" xml:id="S2.T5.m1">
+            <td align="left" border="t"><Math mode="inline" tex="\mathrm{Å}" text="angstrom" xml:id="S2.T5.m1">
                 <XMath>
-                  <XMText class="ltx_unit" meaning="angstrom" role="ID">Å</XMText>
+                  <XMTok class="ltx_unit" meaning="angstrom" role="ID">Å</XMTok>
                 </XMath>
               </Math></td>
           </tr>
@@ -6233,7 +6237,7 @@ Some text <break/><Math mode="inline" tex="4\text{\,}\mathrm{m}\text{\,}{\mathrm
         </tags>
         <title><tag close=" ">2.2.3</tag>multi-part-units</title>
         <para xml:id="S2.SS2.SSS3.p1">
-          <p><Math mode="inline" tex="(12.3\pm 0.4)\text{\,}\mathrm{kg}" text="(12.3 plus-or-minus 0.4) * kilogram" xml:id="S2.SS2.SSS3.p1.m1">
+          <p><Math mode="inline" tex="(12.3\pm 0.4)\text{\,}\mathrm{kg}" text="(12.3 uncertain 0.4) * kilogram" xml:id="S2.SS2.SSS3.p1.m1">
               <XMath>
                 <XMApp>
                   <XMText meaning="times" role="MULOP" xml:id="S2.SS2.SSS3.p1.m1.1"> </XMText>
@@ -6246,7 +6250,7 @@ Some text <break/><Math mode="inline" tex="4\text{\,}\mathrm{m}\text{\,}{\mathrm
                     <XMWrap>
                       <XMTok role="OPEN" stretchy="false">(</XMTok>
                       <XMApp xml:id="S2.SS2.SSS3.p1.m1.3">
-                        <XMTok meaning="plus-or-minus" name="pm" role="ADDOP" xml:id="S2.SS2.SSS3.p1.m1.4">±</XMTok>
+                        <XMTok meaning="uncertain" name="pm" role="ADDOP" xml:id="S2.SS2.SSS3.p1.m1.4">±</XMTok>
                         <XMTok meaning="12.3" role="NUMBER" xml:id="S2.SS2.SSS3.p1.m1.5">12.3</XMTok>
                         <XMTok meaning="0.4" role="NUMBER" xml:id="S2.SS2.SSS3.p1.m1.6">0.4</XMTok>
                       </XMApp>
@@ -6256,7 +6260,7 @@ Some text <break/><Math mode="inline" tex="4\text{\,}\mathrm{m}\text{\,}{\mathrm
                   <XMTok class="ltx_unit" meaning="kilogram" role="ID">kg</XMTok>
                 </XMApp>
               </XMath>
-            </Math> <break/><Math mode="inline" tex="(12.3\pm 0.4)\text{\,}\mathrm{kg}" text="(12.3 plus-or-minus 0.4) * kilogram" xml:id="S2.SS2.SSS3.p1.m2">
+            </Math> <break/><Math mode="inline" tex="(12.3\pm 0.4)\text{\,}\mathrm{kg}" text="(12.3 uncertain 0.4) * kilogram" xml:id="S2.SS2.SSS3.p1.m2">
               <XMath>
                 <XMApp>
                   <XMText meaning="times" role="MULOP" xml:id="S2.SS2.SSS3.p1.m2.1"> </XMText>
@@ -6269,7 +6273,7 @@ Some text <break/><Math mode="inline" tex="4\text{\,}\mathrm{m}\text{\,}{\mathrm
                     <XMWrap>
                       <XMTok role="OPEN" stretchy="false">(</XMTok>
                       <XMApp xml:id="S2.SS2.SSS3.p1.m2.3">
-                        <XMTok meaning="plus-or-minus" name="pm" role="ADDOP" xml:id="S2.SS2.SSS3.p1.m2.4">±</XMTok>
+                        <XMTok meaning="uncertain" name="pm" role="ADDOP" xml:id="S2.SS2.SSS3.p1.m2.4">±</XMTok>
                         <XMTok meaning="12.3" role="NUMBER" xml:id="S2.SS2.SSS3.p1.m2.5">12.3</XMTok>
                         <XMTok meaning="0.4" role="NUMBER" xml:id="S2.SS2.SSS3.p1.m2.6">0.4</XMTok>
                       </XMApp>
@@ -6279,10 +6283,10 @@ Some text <break/><Math mode="inline" tex="4\text{\,}\mathrm{m}\text{\,}{\mathrm
                   <XMTok class="ltx_unit" meaning="kilogram" role="ID">kg</XMTok>
                 </XMApp>
               </XMath>
-            </Math> <break/><Math mode="inline" tex="12.3\text{\,}\mathrm{kg}\pm 0.4\text{\,}\mathrm{kg}" text="12.3 * kilogram plus-or-minus 0.4 * kilogram" xml:id="S2.SS2.SSS3.p1.m3">
+            </Math> <break/><Math mode="inline" tex="12.3\text{\,}\mathrm{kg}\pm 0.4\text{\,}\mathrm{kg}" text="12.3 * kilogram uncertain 0.4 * kilogram" xml:id="S2.SS2.SSS3.p1.m3">
               <XMath>
                 <XMApp>
-                  <XMTok meaning="plus-or-minus" name="pm" role="ADDOP">±</XMTok>
+                  <XMTok meaning="uncertain" name="pm" role="ADDOP">±</XMTok>
                   <XMApp xml:id="S2.SS2.SSS3.p1.m3.2">
                     <XMText meaning="times" role="MULOP" xml:id="S2.SS2.SSS3.p1.m3.3"> </XMText>
                     <XMTok meaning="12.3" role="NUMBER">12.3</XMTok>
@@ -6295,12 +6299,12 @@ Some text <break/><Math mode="inline" tex="4\text{\,}\mathrm{m}\text{\,}{\mathrm
                   </XMApp>
                 </XMApp>
               </XMath>
-            </Math><break/><Math mode="inline" tex="12.3\pm 0.4\text{\,}\mathrm{kg}" text="(12.3 plus-or-minus 0.4) * kilogram" xml:id="S2.SS2.SSS3.p1.m4">
+            </Math><break/><Math mode="inline" tex="12.3\pm 0.4\text{\,}\mathrm{kg}" text="(12.3 uncertain 0.4) * kilogram" xml:id="S2.SS2.SSS3.p1.m4">
               <XMath>
                 <XMApp>
                   <XMText meaning="times" role="MULOP" xml:id="S2.SS2.SSS3.p1.m4.1"> </XMText>
                   <XMApp xml:id="S2.SS2.SSS3.p1.m4.2">
-                    <XMTok meaning="plus-or-minus" name="pm" role="ADDOP">±</XMTok>
+                    <XMTok meaning="uncertain" name="pm" role="ADDOP">±</XMTok>
                     <XMTok meaning="12.3" role="NUMBER">12.3</XMTok>
                     <XMTok meaning="0.4" role="NUMBER">0.4</XMTok>
                   </XMApp>
@@ -6310,12 +6314,12 @@ Some text <break/><Math mode="inline" tex="4\text{\,}\mathrm{m}\text{\,}{\mathrm
             </Math><break/></p>
         </para>
         <para xml:id="S2.SS2.SSS3.p2">
-          <p><Math mode="inline" tex="1.234\pm 0.005\times{10}^{-4}" text="(1.234 plus-or-minus 0.005) * power@(10, -4)" xml:id="S2.SS2.SSS3.p2.m1">
+          <p><Math mode="inline" tex="1.234\pm 0.005\times{10}^{-4}" text="(1.234 uncertain 0.005) * power@(10, -4)" xml:id="S2.SS2.SSS3.p2.m1">
               <XMath>
                 <XMApp>
                   <XMTok meaning="times" role="MULOP">×</XMTok>
                   <XMApp xml:id="S2.SS2.SSS3.p2.m1.2">
-                    <XMTok meaning="plus-or-minus" name="pm" role="ADDOP">±</XMTok>
+                    <XMTok meaning="uncertain" name="pm" role="ADDOP">±</XMTok>
                     <XMTok meaning="1.234" role="NUMBER">1.234</XMTok>
                     <XMTok meaning="0.005" role="NUMBER">0.005</XMTok>
                   </XMApp>
@@ -6332,7 +6336,7 @@ Some text <break/><Math mode="inline" tex="4\text{\,}\mathrm{m}\text{\,}{\mathrm
                   </XMApp>
                 </XMApp>
               </XMath>
-            </Math> <break/><Math mode="inline" tex="(1.234\pm 0.005)\times{10}^{-4}\text{\,}\mathrm{m}" text="((1.234 plus-or-minus 0.005) * power@(10, -4)) * meter" xml:id="S2.SS2.SSS3.p2.m2">
+            </Math> <break/><Math mode="inline" tex="(1.234\pm 0.005)\times{10}^{-4}\text{\,}\mathrm{m}" text="((1.234 uncertain 0.005) * power@(10, -4)) * meter" xml:id="S2.SS2.SSS3.p2.m2">
               <XMath>
                 <XMApp>
                   <XMText meaning="times" role="MULOP" xml:id="S2.SS2.SSS3.p2.m2.1"> </XMText>
@@ -6347,7 +6351,7 @@ Some text <break/><Math mode="inline" tex="4\text{\,}\mathrm{m}\text{\,}{\mathrm
                       <XMWrap>
                         <XMTok role="OPEN" stretchy="false">(</XMTok>
                         <XMApp xml:id="S2.SS2.SSS3.p2.m2.5">
-                          <XMTok meaning="plus-or-minus" name="pm" role="ADDOP" xml:id="S2.SS2.SSS3.p2.m2.6">±</XMTok>
+                          <XMTok meaning="uncertain" name="pm" role="ADDOP" xml:id="S2.SS2.SSS3.p2.m2.6">±</XMTok>
                           <XMTok meaning="1.234" role="NUMBER" xml:id="S2.SS2.SSS3.p2.m2.7">1.234</XMTok>
                           <XMTok meaning="0.005" role="NUMBER" xml:id="S2.SS2.SSS3.p2.m2.8">0.005</XMTok>
                         </XMApp>
@@ -7195,11 +7199,11 @@ Some text <break/><Math mode="inline" tex="4\text{\,}\mathrm{m}\text{\,}{\mathrm
                 </Math></td>
             </tr>
             <tr>
-              <td align="left"><Math mode="inline" tex="-88.8(9)" text="plus-or-minus@(-88.8, 0.9)" xml:id="S3.T14.m5">
+              <td align="left"><Math mode="inline" tex="-88.8(9)" text="uncertain@(-88.8, 0.9)" xml:id="S3.T14.m5">
                   <XMath>
                     <XMDual>
                       <XMApp>
-                        <XMTok meaning="plus-or-minus"/>
+                        <XMTok meaning="uncertain"/>
                         <XMRef idref="S3.T14.m5.3"/>
                         <XMRef idref="S3.T14.m5.1"/>
                       </XMApp>
@@ -7223,11 +7227,11 @@ Some text <break/><Math mode="inline" tex="4\text{\,}\mathrm{m}\text{\,}{\mathrm
                     </XMDual>
                   </XMath>
                 </Math></td>
-              <td align="left"><Math mode="inline" tex="-88.8(9)" text="plus-or-minus@(-88.8, 0.9)" xml:id="S3.T14.m6">
+              <td align="left"><Math mode="inline" tex="-88.8(9)" text="uncertain@(-88.8, 0.9)" xml:id="S3.T14.m6">
                   <XMath>
                     <XMDual>
                       <XMApp>
-                        <XMTok meaning="plus-or-minus"/>
+                        <XMTok meaning="uncertain"/>
                         <XMRef idref="S3.T14.m6.3"/>
                         <XMRef idref="S3.T14.m6.1"/>
                       </XMApp>
@@ -7440,11 +7444,11 @@ uncertainty</title>
                     <XMTok meaning="2.3" role="NUMBER">2.3</XMTok>
                   </XMath>
                 </Math></td>
-              <td align="left" border="t"><Math mode="inline" tex="2.3(5)" text="plus-or-minus@(2.3, 0.5)" xml:id="S3.T16.m3">
+              <td align="left" border="t"><Math mode="inline" tex="2.3(5)" text="uncertain@(2.3, 0.5)" xml:id="S3.T16.m3">
                   <XMath>
                     <XMDual>
                       <XMApp>
-                        <XMTok meaning="plus-or-minus"/>
+                        <XMTok meaning="uncertain"/>
                         <XMRef idref="S3.T16.m3.3"/>
                         <XMRef idref="S3.T16.m3.1"/>
                       </XMApp>
@@ -7462,10 +7466,10 @@ uncertainty</title>
                     </XMDual>
                   </XMath>
                 </Math></td>
-              <td align="left" border="t"><Math mode="inline" tex="2.3\pm 0.5" text="2.3 plus-or-minus 0.5" xml:id="S3.T16.m4">
+              <td align="left" border="t"><Math mode="inline" tex="2.3\pm 0.5" text="2.3 uncertain 0.5" xml:id="S3.T16.m4">
                   <XMath>
                     <XMApp>
-                      <XMTok meaning="plus-or-minus" name="pm" role="ADDOP">±</XMTok>
+                      <XMTok meaning="uncertain" name="pm" role="ADDOP">±</XMTok>
                       <XMTok meaning="2.3" role="NUMBER">2.3</XMTok>
                       <XMTok meaning="0.5" role="NUMBER">0.5</XMTok>
                     </XMApp>
@@ -7501,11 +7505,11 @@ uncertainty</title>
                     <XMTok meaning="34.23" role="NUMBER">34.23</XMTok>
                   </XMath>
                 </Math></td>
-              <td align="left"><Math mode="inline" tex="34.23(4)" text="plus-or-minus@(34.23, 0.04)" xml:id="S3.T16.m9">
+              <td align="left"><Math mode="inline" tex="34.23(4)" text="uncertain@(34.23, 0.04)" xml:id="S3.T16.m9">
                   <XMath>
                     <XMDual>
                       <XMApp>
-                        <XMTok meaning="plus-or-minus"/>
+                        <XMTok meaning="uncertain"/>
                         <XMRef idref="S3.T16.m9.3"/>
                         <XMRef idref="S3.T16.m9.1"/>
                       </XMApp>
@@ -7523,10 +7527,10 @@ uncertainty</title>
                     </XMDual>
                   </XMath>
                 </Math></td>
-              <td align="left"><Math mode="inline" tex="34.23\pm 0.04" text="34.23 plus-or-minus 0.04" xml:id="S3.T16.m10">
+              <td align="left"><Math mode="inline" tex="34.23\pm 0.04" text="34.23 uncertain 0.04" xml:id="S3.T16.m10">
                   <XMath>
                     <XMApp>
-                      <XMTok meaning="plus-or-minus" name="pm" role="ADDOP">±</XMTok>
+                      <XMTok meaning="uncertain" name="pm" role="ADDOP">±</XMTok>
                       <XMTok meaning="34.23" role="NUMBER">34.23</XMTok>
                       <XMTok meaning="0.04" role="NUMBER">0.04</XMTok>
                     </XMApp>
@@ -7554,11 +7558,11 @@ uncertainty</title>
                     <XMTok meaning="56.78" role="NUMBER">56.78</XMTok>
                   </XMath>
                 </Math></td>
-              <td align="left"><Math mode="inline" tex="56.78(3)" text="plus-or-minus@(56.78, 0.03)" xml:id="S3.T16.m15">
+              <td align="left"><Math mode="inline" tex="56.78(3)" text="uncertain@(56.78, 0.03)" xml:id="S3.T16.m15">
                   <XMath>
                     <XMDual>
                       <XMApp>
-                        <XMTok meaning="plus-or-minus"/>
+                        <XMTok meaning="uncertain"/>
                         <XMRef idref="S3.T16.m15.3"/>
                         <XMRef idref="S3.T16.m15.1"/>
                       </XMApp>
@@ -7576,10 +7580,10 @@ uncertainty</title>
                     </XMDual>
                   </XMath>
                 </Math></td>
-              <td align="left"><Math mode="inline" tex="56.78\pm 0.03" text="56.78 plus-or-minus 0.03" xml:id="S3.T16.m16">
+              <td align="left"><Math mode="inline" tex="56.78\pm 0.03" text="56.78 uncertain 0.03" xml:id="S3.T16.m16">
                   <XMath>
                     <XMApp>
-                      <XMTok meaning="plus-or-minus" name="pm" role="ADDOP">±</XMTok>
+                      <XMTok meaning="uncertain" name="pm" role="ADDOP">±</XMTok>
                       <XMTok meaning="56.78" role="NUMBER">56.78</XMTok>
                       <XMTok meaning="0.03" role="NUMBER">0.03</XMTok>
                     </XMApp>
@@ -7621,11 +7625,11 @@ uncertainty</title>
                     <XMTok meaning="3.76" role="NUMBER">3.76</XMTok>
                   </XMath>
                 </Math></td>
-              <td align="left" border="bb"><Math mode="inline" tex="3.76(2)" text="plus-or-minus@(3.76, 0.02)" xml:id="S3.T16.m21">
+              <td align="left" border="bb"><Math mode="inline" tex="3.76(2)" text="uncertain@(3.76, 0.02)" xml:id="S3.T16.m21">
                   <XMath>
                     <XMDual>
                       <XMApp>
-                        <XMTok meaning="plus-or-minus"/>
+                        <XMTok meaning="uncertain"/>
                         <XMRef idref="S3.T16.m21.3"/>
                         <XMRef idref="S3.T16.m21.1"/>
                       </XMApp>
@@ -7643,10 +7647,10 @@ uncertainty</title>
                     </XMDual>
                   </XMath>
                 </Math></td>
-              <td align="left" border="bb"><Math mode="inline" tex="3.76\pm 0.02" text="3.76 plus-or-minus 0.02" xml:id="S3.T16.m22">
+              <td align="left" border="bb"><Math mode="inline" tex="3.76\pm 0.02" text="3.76 uncertain 0.02" xml:id="S3.T16.m22">
                   <XMath>
                     <XMApp>
-                      <XMTok meaning="plus-or-minus" name="pm" role="ADDOP">±</XMTok>
+                      <XMTok meaning="uncertain" name="pm" role="ADDOP">±</XMTok>
                       <XMTok meaning="3.76" role="NUMBER">3.76</XMTok>
                       <XMTok meaning="0.02" role="NUMBER">0.02</XMTok>
                     </XMApp>
@@ -7825,11 +7829,11 @@ uncertainty</title>
                     <XMTok meaning="2.3" role="NUMBER">2.3</XMTok>
                   </XMath>
                 </Math></td>
-              <td align="left" border="t"><Math mode="inline" tex="2.3(5)" text="plus-or-minus@(2.3, 0.5)" xml:id="S3.T18.m3">
+              <td align="left" border="t"><Math mode="inline" tex="2.3(5)" text="uncertain@(2.3, 0.5)" xml:id="S3.T18.m3">
                   <XMath>
                     <XMDual>
                       <XMApp>
-                        <XMTok meaning="plus-or-minus"/>
+                        <XMTok meaning="uncertain"/>
                         <XMRef idref="S3.T18.m3.3"/>
                         <XMRef idref="S3.T18.m3.1"/>
                       </XMApp>
@@ -7877,11 +7881,11 @@ uncertainty</title>
                     <XMTok meaning="34.23" role="NUMBER">34.23</XMTok>
                   </XMath>
                 </Math></td>
-              <td align="left"><Math mode="inline" tex="34.23(4)" text="plus-or-minus@(34.23, 0.04)" xml:id="S3.T18.m8">
+              <td align="left"><Math mode="inline" tex="34.23(4)" text="uncertain@(34.23, 0.04)" xml:id="S3.T18.m8">
                   <XMath>
                     <XMDual>
                       <XMApp>
-                        <XMTok meaning="plus-or-minus"/>
+                        <XMTok meaning="uncertain"/>
                         <XMRef idref="S3.T18.m8.3"/>
                         <XMRef idref="S3.T18.m8.1"/>
                       </XMApp>
@@ -7921,11 +7925,11 @@ uncertainty</title>
                     <XMTok meaning="56.78" role="NUMBER">56.78</XMTok>
                   </XMath>
                 </Math></td>
-              <td align="left"><Math mode="inline" tex="56.78(3)" text="plus-or-minus@(56.78, 0.03)" xml:id="S3.T18.m13">
+              <td align="left"><Math mode="inline" tex="56.78(3)" text="uncertain@(56.78, 0.03)" xml:id="S3.T18.m13">
                   <XMath>
                     <XMDual>
                       <XMApp>
-                        <XMTok meaning="plus-or-minus"/>
+                        <XMTok meaning="uncertain"/>
                         <XMRef idref="S3.T18.m13.3"/>
                         <XMRef idref="S3.T18.m13.1"/>
                       </XMApp>
@@ -7979,11 +7983,11 @@ uncertainty</title>
                     <XMTok meaning="3.76" role="NUMBER">3.76</XMTok>
                   </XMath>
                 </Math></td>
-              <td align="left" border="bb"><Math mode="inline" tex="3.76(2)" text="plus-or-minus@(3.76, 0.02)" xml:id="S3.T18.m18">
+              <td align="left" border="bb"><Math mode="inline" tex="3.76(2)" text="uncertain@(3.76, 0.02)" xml:id="S3.T18.m18">
                   <XMath>
                     <XMDual>
                       <XMApp>
-                        <XMTok meaning="plus-or-minus"/>
+                        <XMTok meaning="uncertain"/>
                         <XMRef idref="S3.T18.m18.3"/>
                         <XMRef idref="S3.T18.m18.1"/>
                       </XMApp>
@@ -8179,19 +8183,19 @@ uncertainty</title>
           </thead>
           <tbody>
             <tr>
-              <td align="left" border="t"><Math mode="inline" tex="1.2\pm 0.1" text="1.2 plus-or-minus 0.1" xml:id="S3.T21.m1">
+              <td align="left" border="t"><Math mode="inline" tex="1.2\pm 0.1" text="1.2 uncertain 0.1" xml:id="S3.T21.m1">
                   <XMath>
                     <XMApp>
-                      <XMTok meaning="plus-or-minus" name="pm" role="ADDOP">±</XMTok>
+                      <XMTok meaning="uncertain" name="pm" role="ADDOP">±</XMTok>
                       <XMTok meaning="1.2" role="NUMBER">1.2</XMTok>
                       <XMTok meaning="0.1" role="NUMBER">0.1</XMTok>
                     </XMApp>
                   </XMath>
                 </Math></td>
-              <td align="left" border="t"><Math mode="inline" tex="1.2\pm 0.3" text="1.2 plus-or-minus 0.3" xml:id="S3.T21.m2">
+              <td align="left" border="t"><Math mode="inline" tex="1.2\pm 0.3" text="1.2 uncertain 0.3" xml:id="S3.T21.m2">
                   <XMath>
                     <XMApp>
-                      <XMTok meaning="plus-or-minus" name="pm" role="ADDOP">±</XMTok>
+                      <XMTok meaning="uncertain" name="pm" role="ADDOP">±</XMTok>
                       <XMTok meaning="1.2" role="NUMBER">1.2</XMTok>
                       <XMTok meaning="0.3" role="NUMBER">0.3</XMTok>
                     </XMApp>
@@ -8199,19 +8203,19 @@ uncertainty</title>
                 </Math></td>
             </tr>
             <tr>
-              <td align="left" border="bb"><Math mode="inline" tex="1.234\pm 0.005" text="1.234 plus-or-minus 0.005" xml:id="S3.T21.m3">
+              <td align="left" border="bb"><Math mode="inline" tex="1.234\pm 0.005" text="1.234 uncertain 0.005" xml:id="S3.T21.m3">
                   <XMath>
                     <XMApp>
-                      <XMTok meaning="plus-or-minus" name="pm" role="ADDOP">±</XMTok>
+                      <XMTok meaning="uncertain" name="pm" role="ADDOP">±</XMTok>
                       <XMTok meaning="1.234" role="NUMBER">1.234</XMTok>
                       <XMTok meaning="0.005" role="NUMBER">0.005</XMTok>
                     </XMApp>
                   </XMath>
                 </Math></td>
-              <td align="left" border="bb"><Math mode="inline" tex="1.234\pm 0.005" text="1.234 plus-or-minus 0.005" xml:id="S3.T21.m4">
+              <td align="left" border="bb"><Math mode="inline" tex="1.234\pm 0.005" text="1.234 uncertain 0.005" xml:id="S3.T21.m4">
                   <XMath>
                     <XMApp>
-                      <XMTok meaning="plus-or-minus" name="pm" role="ADDOP">±</XMTok>
+                      <XMTok meaning="uncertain" name="pm" role="ADDOP">±</XMTok>
                       <XMTok meaning="1.234" role="NUMBER">1.234</XMTok>
                       <XMTok meaning="0.005" role="NUMBER">0.005</XMTok>
                     </XMApp>

@@ -320,8 +320,10 @@ LoadDefinitions!({
               || (kernel_closure && EXPANDABLE_PRIMITIVE_NAMES_FOR_MEANING.is_match(name))
           };
           // (LaTeX's own `\underline` is a robust macro, latex.ltx:16369, and only its `\@@underline` copy, :16368, is
-          // the primitive: the name itself keeps its macro meaning)
+          // the primitive: the name itself keeps its macro meaning; so does a binding's redefinition of a stand-in,
+          // amsmath's one-argument `\overline`, amsmath.sty:398)
           if expandable.origin.is_latexml_owned()
+            && !expandable.origin.is_binding_made()
             && KERNEL_PRIMITIVE_STANDINS_FOR_MEANING.is_match(&cs)
             && !(cs == "\\underline" && cs_token == "\\underline")
           {
