@@ -1,0 +1,26 @@
+% mechanism: an unframed row-owning `@panelcols` `ltx:inline-block` holding `ltx:tabular` panels goes through
+%   `box_content` / `build_subfigure` (not the table-holder template of `LaTeXML-structure-xhtml.xsl`): a
+%   `div.ltx_flex_figure` whose tables are real `<table>`s, each in the `ltx_flex_cell` a panel has.
+% witness: synthetic (post-0.8.1-rc2 audit C5, follow-up to OD #1568); 1603.07142 Table 1 for the cells
+% oracle:  pdflatex 0 `!`: two tabulars side by side beside "Label:" inside a figure
+% engines: rust MAIN1653 0 errors, no `ltx_flex_figure`; b6cce72f1 the tables in the row without cells
+% expect:  0 errors; guard `perfect_kernel_batchspantable::a_panel_minipage_holding_tables_keeps_its_flex_row`
+% status:  GREEN
+% row:     errors 0
+% row:     has `panelcols="2"`
+\documentclass{article}
+\begin{document}
+\begin{figure}
+\centering
+Label:
+\begin{minipage}{0.48\textwidth}
+  \begin{minipage}{0.45\textwidth}
+    \begin{tabular}{cc}a & b\\ c & d\end{tabular}
+  \end{minipage}\hfill
+  \begin{minipage}{0.45\textwidth}
+    \begin{tabular}{cc}e & f\\ g & h\end{tabular}
+  \end{minipage}
+\end{minipage}
+\caption{Outer figure}
+\end{figure}
+\end{document}

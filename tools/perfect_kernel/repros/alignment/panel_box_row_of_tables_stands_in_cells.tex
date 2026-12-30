@@ -1,0 +1,39 @@
+% mechanism: in a row of a box (`build_subfigure` from `box_content`) a panel that is a box of a declared width stands in
+%   no cell; a `tabular` that took its minipage's class is no box, so it has the `ltx_flex_cell` every other panel has,
+%   with its share of the row (`--ltx-panel-width`), and LaTeXML.css sets the cells of such a row side by side.
+% witness: 1603.07142 Table 1 (two minipages of 0.485 and 0.52 of a \parbox in a \makebox[0pt]: the row is overfull)
+% oracle:  pdflatex 0 `!`: the two tables side by side, "General" left of "Galactic", the caption under both
+% engines: rust b6cce72f1: the tables directly in `div.ltx_flex_figure`, one above the other in Chrome and Firefox
+% expect:  0 errors; each `<table>` in its own `div.ltx_flex_cell.ltx_flex_size_2`, both in one `div.ltx_flex_figure`
+%   (guard `perfect_kernel_batchspantable::a_box_row_of_tables_stands_in_cells`, which reads the page)
+% status:  GREEN
+% row:     errors 0
+% row:     count 1 `panelcols="2"`
+% row:     count 1 `panelwidth="0.485"`
+% row:     count 1 `panelwidth="0.52"`
+% row:     lacks `<break`
+\documentclass{article}
+\begin{document}
+\begin{table}
+\centering
+\makebox[0pt][c]{\parbox{1.05\textwidth}{%
+\begin{minipage}{0.485\hsize}\centering\scriptsize
+\begin{tabular}{|p{1.1cm}p{3.6cm}|}\hline
+\multicolumn{2}{|c|}{\textbf{General}}\\ \hline
+\textit{Uniform} & A position independent single vector field.\\
+\textit{Grid} & A periodic grid with trilinear interpolation.\\ \hline
+\end{tabular}
+\end{minipage}
+\hfill
+\begin{minipage}{0.52\hsize}\centering\scriptsize
+\begin{tabular}{|p{1.1cm}p{4cm}|}\hline
+\multicolumn{2}{|c|}{\textbf{Galactic}}\\ \hline
+\textit{Toroidal} & A toroidal halo field model.\\
+\textit{Spiral} & An axisymmetric or bisymmetric spiral.\\ \hline
+\end{tabular}
+\end{minipage}
+\hfill
+\caption{Two tables side by side.}
+}}
+\end{table}
+\end{document}

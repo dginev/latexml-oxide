@@ -1,0 +1,26 @@
+% mechanism: as `panel_box_rows_of_tables_are_seen.tex`, where the engine itself ends the row: three panels of 0.33, 0.33
+%   and 0.36 of the box pass its width, so the third stands in a second row, after a break.
+% witness: synthetic
+% oracle:  pdflatex 0 `!`: T1 left of T2, T3 under T1
+% engines: rust 7c3109cb2: the cells of T1 and T2 0 px wide under LaTeXML.css and ar5iv.css, in Chrome and Firefox
+% expect:  0 errors; every cell wider than 0, every table seen, T3 below T1 and T2
+%   (guard `browser_render_box_tables::rows_of_tables_in_a_box_are_seen`, which measures the page)
+% status:  GREEN
+% row:     errors 0
+% row:     count 2 `panelwidth="0.33"`
+% row:     count 1 `panelwidth="0.36"`
+% row:     count 1 `<break`
+\documentclass{article}
+\begin{document}
+Text before.
+\begin{table}
+\centering
+\makebox[0pt][c]{\parbox{1.05\textwidth}{%
+\begin{minipage}{0.33\hsize}\centering \begin{tabular}{|l|l|}\hline T1 & bb\\ \hline ccc & d\\ \hline\end{tabular}\end{minipage}
+\hfill
+\begin{minipage}{0.33\hsize}\centering \begin{tabular}{|l|l|}\hline T2 & bb\\ \hline ccc & d\\ \hline\end{tabular}\end{minipage}
+\hfill
+\begin{minipage}{0.36\hsize}\centering \begin{tabular}{|l|l|}\hline T3 & bb\\ \hline ccc & d\\ \hline\end{tabular}\end{minipage}}}
+\caption{Cap}
+\end{table}
+\end{document}

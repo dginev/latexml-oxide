@@ -1,0 +1,26 @@
+% mechanism: a table panel's cell in a box's row is at most as wide as the box (`max-width:100%` on a basis of
+%   `min-content`, LaTeXML.css "a box's row of tables"): a table wider than the whole box scrolls in its cell, on a line of
+%   its own, and neither the box nor the page grows sideways.
+% witness: synthetic; siblings `panel_box_tables_too_wide_stand_whole.tex`, `panel_box_rows_of_tables_are_seen.tex`
+% oracle:  pdflatex 0 `!`, no Overfull: T1 (50 columns) left of T2; a browser's cells are wider than TeX's, so T1 is wider
+%   than the box there
+% engines: rust 26e63587e: T1 scrolls in a cell of its share (0.86), T2 beside it; a no-regression guard of the scroll
+% expect:  0 errors; T1 scrolls in a cell no wider than the box, T2 whole, the page no wider than the window
+%   (guard `browser_render_box_tables::a_table_wider_than_its_box_scrolls_in_its_cell`, which measures the page)
+% status:  GREEN
+% row:     errors 0
+% row:     count 1 `panelcols="2"`
+% row:     count 1 `panelwidth="0.86"`
+% row:     count 1 `panelwidth="0.13"`
+\documentclass{article}
+\begin{document}
+Text before.
+\begin{table}
+\centering
+\makebox[0pt][c]{\parbox{1.05\textwidth}{%
+\begin{minipage}{0.86\hsize}\centering {\setlength\tabcolsep{0.4pt}\begin{tabular}{|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|}\hline T1 & 1 & 2 & 3 & 4 & 5 & 6 & 7 & 8 & 9 & 0 & 1 & 2 & 3 & 4 & 5 & 6 & 7 & 8 & 9 & 0 & 1 & 2 & 3 & 4 & 5 & 6 & 7 & 8 & 9 & 0 & 1 & 2 & 3 & 4 & 5 & 6 & 7 & 8 & 9 & 0 & 1 & 2 & 3 & 4 & 5 & 6 & 7 & 8 & 9\\ \hline x & 6 & 7 & 8 & 9 & 0 & 1 & 2 & 3 & 4 & 5 & 6 & 7 & 8 & 9 & 0 & 1 & 2 & 3 & 4 & 5 & 6 & 7 & 8 & 9 & 0 & 1 & 2 & 3 & 4 & 5 & 6 & 7 & 8 & 9 & 0 & 1 & 2 & 3 & 4 & 5 & 6 & 7 & 8 & 9 & 0 & 1 & 2 & 3 & 4\\ \hline\end{tabular}}\end{minipage}
+\hfill
+\begin{minipage}{0.13\hsize}\centering {\setlength\tabcolsep{1pt}\begin{tabular}{|c|c|}\hline T2 & 1\\ \hline x & 6\\ \hline\end{tabular}}\end{minipage}}}
+\caption{Cap}
+\end{table}
+\end{document}

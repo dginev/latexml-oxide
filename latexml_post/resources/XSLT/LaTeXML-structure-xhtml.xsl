@@ -114,10 +114,11 @@
   <!-- The elements of inline content, where they hold a table. In block context they are a div, and a child on the way to
        the table keeps that context, so that the table is a real one, whose cells span; else they are what their own
        templates write (OXIDIZED_DESIGN_DIVERGENCES #1568). The sheets of those (inline, block, misc, para) are imported before
-       this one, so it takes precedence: their other forms, the \phantom and the scaled box, are left out here. -->
+       this one, so it takes precedence: their other forms — the \phantom, the scaled box, and unframed row-owning
+       @panelcols boxes (a div with its rows, `box_content` in LaTeXML-misc-xhtml.xsl) — are left out here. -->
   <xsl:template match="ltx:p[descendant::ltx:tabular]
                        | ltx:text[descendant::ltx:tabular][not(contains(@class,'ltx_phantom'))]
-                       | ltx:inline-block[descendant::ltx:tabular][not(@angle | @xtranslate | @ytranslate | @xscale | @yscale)]
+                       | ltx:inline-block[descendant::ltx:tabular][not(@angle | @xtranslate | @ytranslate | @xscale | @yscale)][not(@panelcols and not(@framed))]
                        | ltx:inline-logical-block[descendant::ltx:tabular]
                        | ltx:inline-sectional-block[descendant::ltx:tabular]">
     <xsl:param name="context"/>
