@@ -7,7 +7,7 @@ LoadDefinitions!({
   }
   // footmisc.sty:66-153, 189-190, 460: every switch the package declares, its default and the options that set it (values
   // only: nothing of ours reads them). LyX's preamble tests `\ifFN@multiplefootnote` around an unclosed `\renewcommand*`:
-  // undefined, the whole paper was lost (witnesses 2601.03876, 2610.15926). Perl defines none (KNOWN_PERL_ERRORS KPE-NEXT).
+  // undefined, the whole paper was lost (witnesses 2601.03876, 2610.15926). Perl defines none (KNOWN_PERL_ERRORS #1707).
   RawTeX!(r"\newif\ifFN@para \newif\ifFN@sidefn \newif\ifFN@perpage \newif\ifFN@fixskip
 \newif\ifFN@abovefloats \FN@abovefloatstrue \newif\ifFN@hangfoot \newif\ifFN@stablefootnote
 \newif\ifFN@multiplefootnote \newif\ifFN@setspace \newif\if@tempswb");
