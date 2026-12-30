@@ -15,6 +15,8 @@
 % row:     has `<contact name="URL: " role="url"><text font="typewriter">http://four.org</text></contact>`
 % row:     has `<contact name="Email: " role="email"><text font="typewriter">five@x.org</text></contact>`
 % row:     has `<contact name="Email: " role="email"><text font="typewriter">six@x.org</text></contact>`
+% row:     has `<contact name="URL: " role="url"><text font="typewriter">www.g.org, g@x.org</text></contact>`
+% row:     lacks `www.g.org@x.org`
 \documentclass{elsarticle}
 \begin{document}
 \begin{frontmatter}\title{T}
@@ -24,6 +26,7 @@
 \author[a]{D. Four}\ead[label=u1]{http://four.org}
 \author[a]{E. Five}\ead[email]{five@x.org}
 \author[a]{F. Six}\ead[]{six@x.org}
+\author[a]{G. Seven}\ead[url]{www.g.org, g@x.org}
 \address[a]{Place}
 \end{frontmatter}
 \section{A}

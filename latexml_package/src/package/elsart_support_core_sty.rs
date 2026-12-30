@@ -268,11 +268,12 @@ const STM_COUNTRY: usize = 5;
 
 /// The contact `\ead[kind]{address}` adds: the optional argument is a switch, never a role (elsarticle.cls:204 and
 /// cas-common.sty:308-310 send any `[…]` to the URL list; old elsart.cls knows `email` and `url`): absent, empty or
-/// `email` is an e-mail, anything else (`[label=e1]`) a URL unless the address is an e-mail's (`[label1]{x@y}`, 1703.00398).
+/// `email` is an e-mail, `url` a URL as written (cas-sc-template's `[url]{www.cvr.cc, cvr@sayahna.org}`, 2306.13794),
+/// anything else (`[label=e1]`) a URL unless the address is an e-mail's (`[label1]{x@y}`, 1703.00398).
 pub fn ead_contact(kind: Option<&Tokens>, address: Tokens) -> Result<Tokens> {
   let kind = kind.map(ToString::to_string).unwrap_or_default();
   let text = address.to_string();
-  let is_mail = text.contains('@') && !text.contains("://");
+  let is_mail = kind.trim() != "url" && text.contains('@') && !text.contains("://");
   let mut call = if is_mail || matches!(kind.trim(), "" | "email") {
     TokenizeInternal!(r"\lx@add@contact[role=email]").unlist()
   } else {
