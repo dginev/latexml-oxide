@@ -28,8 +28,8 @@ thread_local! {
 const OPEN_TRIVLISTS: &str = "open_trivlists";
 /// Bound in the frame of a verbatim that `\@verbatim` opened ([`VERBATIM_ENDED`]: how many of them their reader ended
 /// before their group did).
-const VERBATIM_OPEN: &str = "lx@verbatim@open";
-const VERBATIM_ENDED: &str = "lx@verbatim@ended";
+const VERBATIM_OPEN: &str = "lx@open@verbatim";
+const VERBATIM_ENDED: &str = "lx@ended@verbatim";
 /// What `begin_itemize` binds: the values that decide where the next list nests, the meanings it lets (`\item`,
 /// `\par`, `\@listctr`) and the `\itemsep` it sets.
 const TRIVLIST_SAVED_VALUES: [&str; 4] = [
