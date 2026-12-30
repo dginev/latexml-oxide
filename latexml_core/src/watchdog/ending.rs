@@ -69,6 +69,13 @@ pub(super) fn park_if_exiting() {
   }
 }
 
+/// [`super::await_claimed_exit`]: the sweep's bound is the longest a claimed exit that makes progress goes on.
+pub(super) fn await_claimed_exit() {
+  if EXITING.load(Ordering::SeqCst) > 0 && part() != Part::Ends {
+    thread::sleep(SWEEP_BOUND);
+  }
+}
+
 /// Parks a thread about to log a line once another thread has claimed the exit. The logger calls it before it takes
 /// any lock; the thread that ends the process goes on, as its pre-exit hook writes the log's last lines.
 pub fn park_before_printing() {

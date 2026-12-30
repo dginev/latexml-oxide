@@ -90,7 +90,9 @@ fn is_users(path: &str, user_log: &str) -> bool {
       return true;
     }
   }
+  // (two spellings of one existing file, as on a file system that ignores letter case)
   pathname::resolved(user_log) == pathname::resolved_directory_of(path)
+    || pathname::same_file(path, user_log)
 }
 
 /// Writes `segments` as the whole of an opened log.

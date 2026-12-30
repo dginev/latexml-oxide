@@ -51,8 +51,9 @@ fn stop(signal: i32) -> ! {
        Status:conversion:3\n"
     ));
   } else if !watchdog::take_over_normal_end(code) {
-    // (another exit is under way: it ends the process)
-    watchdog::park_if_exiting();
+    // Another exit is under way and ends the process; one that is stuck (its line to a stderr nobody reads) does not
+    // outlast the signal.
+    watchdog::await_claimed_exit();
   }
   watchdog::kill_registered_children();
   watchdog::remove_registered_paths();

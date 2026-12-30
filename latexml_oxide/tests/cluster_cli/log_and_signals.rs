@@ -118,7 +118,8 @@ fn the_written_log_is_noted_in_one_line() {
 
 /// An archive run mirrors its log in `<archive>.latexml.log` unless that name is the user's: the file `--log` names
 /// (review of 2026-12-30, S1: `MINE` was emptied and removed, for `.zip` and EPUB alike), under another spelling or
-/// through a link too, a link, or a file with a second name. The user's bytes stay, and no file of ours is left.
+/// through a link too, a link, or a file with a second name (`--log` naming it, or not). The user's bytes stay, and
+/// no file of ours is left.
 #[test]
 fn an_archive_run_keeps_the_users_log_of_the_mirrors_name() {
   for (dest, log) in [
@@ -129,6 +130,8 @@ fn an_archive_run_keeps_the_users_log_of_the_mirrors_name() {
     ("p.zip", "link.log"),
     #[cfg(unix)]
     ("p.zip", "second-name.log"),
+    #[cfg(unix)]
+    ("p.zip", "hard-link.log"),
   ] {
     let work = tempfile::tempdir().expect("tempdir");
     let at = |name: &str| work.path().join(name);
@@ -143,6 +146,7 @@ fn an_archive_run_keeps_the_users_log_of_the_mirrors_name() {
         std::fs::write(at("other.log"), "OTHER\n").unwrap();
         std::fs::hard_link(&mirror, at(log)).unwrap();
       },
+      "hard-link.log" => std::fs::hard_link(&mirror, at(log)).unwrap(),
       _ => {},
     }
     // (`second-name.log` is the mirror's file under a name `--log` does not give: the run logs to `other.log`)
@@ -172,6 +176,19 @@ fn an_archive_run_keeps_the_users_log_of_the_mirrors_name() {
       assert_eq!(std::fs::read_to_string(at(log)).unwrap(), "MINE\n");
       assert_eq!(std::fs::read_to_string(at("other.log")).unwrap(), "OTHER\n");
     }
+    let mut left: Vec<String> = std::fs::read_dir(work.path())
+      .unwrap()
+      .map(|entry| entry.unwrap().file_name().to_string_lossy().into_owned())
+      .filter(|name| {
+        !["link.log", "second-name.log", "hard-link.log", "other.log"].contains(&name.as_str())
+      })
+      .collect();
+    left.sort();
+    assert_eq!(
+      left,
+      ["hello.tex", dest, &format!("{dest}.latexml.log"), "sub"],
+      "{dest} --log={log}: nothing else is left\n{stderr}"
+    );
   }
 }
 
@@ -398,4 +415,53 @@ fn signal_removes_unpacked_archive_and_leaves_log() {
       "{sig_name}: log did not end in Status:conversion:3:\n{log}"
     );
   }
+}
+
+/// A signal ends a run whose own exit is stuck: a time breach's line, written to a stderr nobody reads, never returns,
+/// and SIGTERM then waited the full minute for that exit and left with its code 124 (review of 2026-12-30, F1). The
+/// signal now waits the sweep's bound and ends the run as a signal does. (Sent before the breach, it claims the exit
+/// itself and the run dies by it at once: slower hosts keep the test green.)
+#[cfg(unix)]
+#[test]
+fn a_signal_ends_a_run_whose_breach_is_stuck() {
+  use std::{
+    os::unix::process::ExitStatusExt,
+    time::{Duration, Instant},
+  };
+
+  use rustix::process::{Pid, Signal, kill_process};
+
+  const TYPEOUT_TEX: &str = "\\documentclass{article}\n\\begin{document}\nHello.\n\\count255=0\n\
+                             \\loop\\advance\\count255 by 1 \\typeout{line \\the\\count255}\\ifnum\\count255>0 \
+                             \\repeat\n\\end{document}\n";
+  let work = tempfile::tempdir().expect("tempdir");
+  std::fs::write(work.path().join("typeout.tex"), TYPEOUT_TEX).unwrap();
+  // (its stderr is a pipe this test holds and never reads: it fills, and every later write blocks)
+  let mut child = Command::new(env!("CARGO_BIN_EXE_latexml_oxide"))
+    .args(["typeout.tex", "--dest=out.xml", "--timeout=1"])
+    .current_dir(work.path())
+    .stdout(std::process::Stdio::null())
+    .stderr(std::process::Stdio::piped())
+    .spawn()
+    .expect("spawn latexml_oxide");
+  std::thread::sleep(Duration::from_secs(4));
+  assert!(
+    child.try_wait().unwrap().is_none(),
+    "the run is stuck on its stderr"
+  );
+  let pid = Pid::from_raw(child.id() as i32).expect("valid child pid");
+  kill_process(pid, Signal::TERM).expect("send signal");
+  let sent = Instant::now();
+  let status = loop {
+    if let Some(status) = child.try_wait().unwrap() {
+      break status;
+    }
+    if sent.elapsed() > Duration::from_secs(30) {
+      child.kill().expect("kill");
+      let _ = child.wait();
+      panic!("SIGTERM did not end the run within 30 s");
+    }
+    std::thread::sleep(Duration::from_millis(50));
+  };
+  assert_eq!(status.signal(), Some(15), "ended by the signal: {status:?}");
 }

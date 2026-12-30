@@ -981,6 +981,10 @@ pub fn take_over_normal_end(code: i32) -> bool {
 /// thread that claimed the exit never parks; the others park at their next log line too ([`park_before_printing`]).
 pub fn park_if_exiting() { ending::park_if_exiting() }
 
+/// Waits for the exit another thread has claimed, for a signal that arrives during it: the exit ends the process, and
+/// where it has not within the sweep's bound (its thread is stuck) this returns, and the signal ends the run.
+pub fn await_claimed_exit() { ending::await_claimed_exit() }
+
 /// The memory breach's line. The fleet classifies on its `Fatal:oom:rss` prefix; the advice names the flag that set
 /// the ceiling (`cortex_worker` has no `--max-memory`, row R CORTEXRSS), or none.
 fn oom_rss_message(rss_kb: u64, max_rss_kb: u64, memory_knob: Option<&str>) -> String {
