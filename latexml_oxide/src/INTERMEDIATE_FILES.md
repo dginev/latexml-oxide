@@ -3,8 +3,8 @@
 Besides the output you ask for (`--dest`, the images and stylesheets beside it, and the log), a conversion writes
 the files below. **Caches** are kept between runs and are always safe to delete. **Scratch** files are removed when
 a run ends, including on a timeout, a memory stop, or an interrupt (Ctrl+C, and on Unix SIGTERM and SIGHUP; the run
-then ends by that signal). What ends a run without its cleanup can leave scratch behind: SIGKILL, SIGQUIT, a crash or
-an abort. So can SIGTERM or Ctrl+C outside Linux when the run was started ignoring one of the three signals (`nohup`).
+then ends by that signal). What ends a run without its cleanup can leave scratch behind: SIGKILL, SIGQUIT, SIGABRT or a
+crash. So can SIGTERM or Ctrl+C outside Linux when the run was started ignoring one of the three signals (`nohup`).
 Those files are dot-named or sit in the system temp directory, and are safe to delete. None of them is ever packed into a `.zip` or EPUB output.
 
 `$TMPDIR` below is the system temp directory; `$XDG_CACHE_HOME` defaults to `~/.cache`. The variables that move or
@@ -39,7 +39,7 @@ The log, `<name>.latexml.log` (`latexml.log` for literal and standard input), is
 names another file; it is mirrored on disk as the conversion runs so a timeout, memory breach, or signal still leaves a
 log. A sequential run replaces it; when another live run holds the default log, a concurrent run writes
 `<name>.<pid>.latexml.log` (`latexml.<pid>.log`) instead. A log whose last line is not `Status:conversion:<n>` is of a
-run that ended without its cleanup: take it for a Fatal.
+run that still goes on, or that ended without its cleanup (SIGKILL, SIGABRT): take the latter for a Fatal.
 
 A run to a `.zip` or EPUB keeps that mirror as `<archive>.latexml.log` beside the archive (`paper.zip.latexml.log`) and
 removes it at its end. A run that was stopped leaves it there, and the next run to the same archive removes it.

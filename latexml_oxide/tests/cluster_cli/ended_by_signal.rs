@@ -45,26 +45,35 @@ fn wait_for(limit: Duration, mut done: impl FnMut() -> bool) -> bool {
   false
 }
 
-/// How `child` ended within `limit`; `None` (and it is killed) when it did not.
-fn ended(child: &mut Child, limit: Duration) -> Option<ExitStatus> {
+/// How `run` ended within `limit`; `None` when it did not.
+fn ended(run: &mut Run, limit: Duration) -> Option<ExitStatus> {
   let mut status = None;
   wait_for(limit, || {
-    status = child.try_wait().expect("wait for the child");
+    status = run.0.try_wait().expect("wait for the run");
     status.is_some()
   });
-  if status.is_none() {
-    let _ = child.kill();
-    let _ = child.wait();
-  }
   status
 }
 
-fn send(child: &Child, signal: Signal) {
-  kill_process(Pid::from_raw(child.id() as i32).expect("a pid"), signal).expect("send the signal");
+/// A run that ends with its test: one a failed assertion leaves would go on, a blocked write with no `--timeout` for good.
+struct Run(Child);
+
+impl Run {
+  fn start(command: &mut Command) -> Self {
+    let command = command.stdout(Stdio::null()).stderr(Stdio::null());
+    Run(command.spawn().expect("spawn the run"))
+  }
 }
 
-fn quiet(command: &mut Command) -> &mut Command {
-  command.stdout(Stdio::null()).stderr(Stdio::null())
+impl Drop for Run {
+  fn drop(&mut self) {
+    let _ = self.0.kill();
+    let _ = self.0.wait();
+  }
+}
+
+fn send(run: &Run, signal: Signal) {
+  kill_process(Pid::from_raw(run.0.id() as i32).expect("a pid"), signal).expect("send the signal");
 }
 
 /// The names in `dir` that `wanted` accepts.
@@ -98,11 +107,11 @@ fn each_signal_ends_the_run_by_itself() {
     let work = tempfile::tempdir().expect("tempdir");
     std::fs::write(work.path().join("loop.tex"), LOOP_TEX).unwrap();
     let log = work.path().join("loop.latexml.log");
-    let mut child = quiet(&mut Command::new(BIN))
-      .args(["loop.tex", "--dest=o.xml", "--timeout=60"])
-      .current_dir(work.path())
-      .spawn()
-      .expect("spawn latexml_oxide");
+    let mut child = Run::start(
+      Command::new(BIN)
+        .args(["loop.tex", "--dest=o.xml", "--timeout=60"])
+        .current_dir(work.path()),
+    );
     assert!(wait_for(Duration::from_secs(30), || log.is_file()));
     send(&child, signal);
     let status = ended(&mut child, Duration::from_secs(20)).expect("the signal ends the run");
@@ -122,17 +131,17 @@ fn one_interrupt_stops_a_shell_loop() {
   std::fs::write(work.path().join("loop.tex"), LOOP_TEX).unwrap();
   let script = "for i in 1 2 3; do echo run >> started; \
                 \"$0\" loop.tex --dest=o.xml --timeout=4 --log=$i.log; done";
-  let mut shell = quiet(&mut Command::new("bash"))
-    .args(["-c", script, BIN])
-    .current_dir(work.path())
-    .process_group(0)
-    .spawn()
-    .expect("spawn bash");
+  let mut shell = Run::start(
+    Command::new("bash")
+      .args(["-c", script, BIN])
+      .current_dir(work.path())
+      .process_group(0),
+  );
   assert!(wait_for(Duration::from_secs(30), || work
     .path()
     .join("1.log")
     .is_file()));
-  let group = Pid::from_raw(shell.id() as i32).expect("a pid");
+  let group = Pid::from_raw(shell.0.id() as i32).expect("a pid");
   kill_process_group(group, Signal::INT).expect("interrupt the group");
   let status = ended(&mut shell, Duration::from_secs(40)).expect("the loop ends");
   let started = std::fs::read_to_string(work.path().join("started")).unwrap();
@@ -148,18 +157,18 @@ fn a_signal_ignored_at_the_start_stays_ignored() {
   let work = tempfile::tempdir().expect("tempdir");
   std::fs::write(work.path().join("loop.tex"), LOOP_TEX).unwrap();
   let log = work.path().join("loop.latexml.log");
-  let mut child = quiet(&mut Command::new("sh"))
-    .args(["-c", "trap '' INT HUP; exec \"$0\" \"$@\"", BIN])
-    .args(["loop.tex", "--dest=o.xml", "--timeout=60"])
-    .current_dir(work.path())
-    .spawn()
-    .expect("spawn sh");
+  let mut child = Run::start(
+    Command::new("sh")
+      .args(["-c", "trap '' INT HUP; exec \"$0\" \"$@\"", BIN])
+      .args(["loop.tex", "--dest=o.xml", "--timeout=60"])
+      .current_dir(work.path()),
+  );
   assert!(wait_for(Duration::from_secs(30), || log.is_file()));
   send(&child, Signal::INT);
   send(&child, Signal::HUP);
   std::thread::sleep(Duration::from_millis(500));
   assert!(
-    child.try_wait().unwrap().is_none(),
+    child.0.try_wait().unwrap().is_none(),
     "an ignored signal ended the run"
   );
   send(&child, Signal::TERM);
@@ -187,11 +196,11 @@ fn a_named_pipe_takes_the_log_whole() {
     let pipe = pipe.clone();
     std::thread::spawn(move || std::fs::read_to_string(pipe).expect("read the pipe"))
   };
-  let mut child = quiet(&mut Command::new(BIN))
-    .args(["hello.tex", "--dest=o.xml", "--timeout=60", "--log=pipe"])
-    .current_dir(work.path())
-    .spawn()
-    .expect("spawn latexml_oxide");
+  let mut child = Run::start(
+    Command::new(BIN)
+      .args(["hello.tex", "--dest=o.xml", "--timeout=60", "--log=pipe"])
+      .current_dir(work.path()),
+  );
   let status = ended(&mut child, Duration::from_secs(60)).expect("the run ends");
   assert!(status.success(), "{status}");
   let log = reader.join().expect("the reader");
@@ -207,11 +216,11 @@ fn a_signal_ends_a_blocked_last_write() {
   let work = tempfile::tempdir().expect("tempdir");
   std::fs::write(work.path().join("hello.tex"), HELLO_TEX).unwrap();
   make_pipe(&work.path().join("pipe"));
-  let mut child = quiet(&mut Command::new(BIN))
-    .args(["hello.tex", "--dest=o.xml", "--timeout=0", "--log=pipe"])
-    .current_dir(work.path())
-    .spawn()
-    .expect("spawn latexml_oxide");
+  let mut child = Run::start(
+    Command::new(BIN)
+      .args(["hello.tex", "--dest=o.xml", "--timeout=0", "--log=pipe"])
+      .current_dir(work.path()),
+  );
   let output = work.path().join("o.xml");
   assert!(wait_for(Duration::from_secs(60), || output.is_file()));
   std::thread::sleep(Duration::from_millis(300));
@@ -245,11 +254,11 @@ fn a_stopped_archive_run_leaves_no_false_log() {
       let dest = format!("--dest={archive}");
 
       std::fs::write(&source, LOOP_TEX).unwrap();
-      let mut child = quiet(&mut Command::new(BIN))
-        .args(["paper.tex", &dest, "--timeout=60"])
-        .current_dir(work.path())
-        .spawn()
-        .expect("spawn latexml_oxide");
+      let mut child = Run::start(
+        Command::new(BIN)
+          .args(["paper.tex", &dest, "--timeout=60"])
+          .current_dir(work.path()),
+      );
       let _ = wait_for(Duration::from_secs(10), || logs().len() > kept.len());
       send(&child, Signal::TERM);
       ended(&mut child, Duration::from_secs(20)).expect("the signal ends the run");
@@ -257,11 +266,12 @@ fn a_stopped_archive_run_leaves_no_false_log() {
       assert_stopped_log(&work.path().join(&mirror));
 
       std::fs::write(&source, HELLO_TEX).unwrap();
-      let done = quiet(&mut Command::new(BIN))
-        .args(["paper.tex", &dest])
-        .current_dir(work.path())
-        .status()
-        .expect("run latexml_oxide");
+      let mut good = Run::start(
+        Command::new(BIN)
+          .args(["paper.tex", &dest])
+          .current_dir(work.path()),
+      );
+      let done = ended(&mut good, Duration::from_secs(60)).expect("the run ends");
       assert!(done.success(), "{done}");
       // An EPUB writes its log outside the container, never over a file (OXIDIZED_DESIGN_DIVERGENCES #1037).
       let users_log = std::fs::read_to_string(&users).ok();
@@ -302,12 +312,12 @@ fn no_moment_of_the_unpacking_leaves_a_tree() {
   for moment in 0..20 {
     let tmp = work.path().join(format!("tmp{moment}"));
     std::fs::create_dir(&tmp).unwrap();
-    let mut child = quiet(&mut Command::new(BIN))
-      .args(["many.zip", "--dest=o.xml", "--timeout=60"])
-      .env("TMPDIR", &tmp)
-      .current_dir(work.path())
-      .spawn()
-      .expect("spawn latexml_oxide");
+    let mut child = Run::start(
+      Command::new(BIN)
+        .args(["many.zip", "--dest=o.xml", "--timeout=60"])
+        .env("TMPDIR", &tmp)
+        .current_dir(work.path()),
+    );
     assert!(wait_for(Duration::from_secs(30), || {
       std::fs::read_dir(&tmp).unwrap().next().is_some()
     }));
