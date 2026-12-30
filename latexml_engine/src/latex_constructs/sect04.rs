@@ -402,7 +402,7 @@ pub(crate) fn load() -> Result<()> {
         let point = document.find_insertion_point(&target, None)?;
         document.set_node(&point);
       }
-      let id = props.get("id").unwrap().to_string();
+      let id = prop_string!(props, "id");
       // Mirror the same schema sanitization as \@@numbered@section above.
       // Cluster A: strip trailing CS (e.g. \par) from stype.
       let stype_str = type_name(stype);
