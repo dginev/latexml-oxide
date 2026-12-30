@@ -52,17 +52,11 @@ LoadDefinitions!({
     \define@key{lx@EmphEq}{box}{}\define@key{lx@EmphEq}{innerbox}{}%
     \define@key{lx@EmphEq}{outerbox}{}\define@key{lx@EmphEq}{marginbox}{}%
     \def\lx@empheq@setkeys#1{\def\lx@empheq@left{}\def\lx@empheq@right{}\global\lx@empheq@halves\z@
-      \gdef\lx@empheq@envs{}\setkeys{lx@EmphEq}{#1}}%
+      \lx@empheq@no@envs\setkeys{lx@EmphEq}{#1}}%
     \def\lx@empheq@rightbox{\ifx\lx@empheq@right\@empty\else
       \lx@empheq@box{\let\lx@empheq@TeX@right\right\let\right\lx@empheq@half@right
         \let\lx@empheq@TeX@end\end\let\end\lx@empheq@half@end\lx@empheq@right}%
       \lx@empheq@check@halves\fi}%
-    \def\lx@empheq@envs{}%
-    \def\lx@empheq@close@env{\ifx\@currenvir\lx@empheq@outer\else\expandafter\lx@empheq@end@env\fi}%
-    \def\lx@empheq@end@env{\xdef\lx@empheq@envs{{\@currenvir}\lx@empheq@envs}%
-      \expandafter\end\expandafter{\@currenvir}\lx@empheq@close@halves}%
-    \def\lx@empheq@pop@env{\expandafter\lx@empheq@pop@env@\lx@empheq@envs\@nil}%
-    \def\lx@empheq@pop@env@#1#2\@nil{\gdef\lx@empheq@envs{#2}}%
     \def\lx@empheq@go#1#2#3{\if\relax\detokenize{#1}\relax\expandafter\@firstoftwo\else\expandafter\@secondoftwo\fi
       {\csname lx@empheq@AmS@#2\endcsname#3}{\csname lx@empheq@AmS@#2\endcsname#3\lx@empheq@lead{#1}}}%
     \def\lx@empheq@resume{\expandafter\lx@empheq@lead@next\expandafter{\lx@empheq@left}}%
@@ -113,17 +107,25 @@ LoadDefinitions!({
     if in_left_group() {
       add_open_halves(1)?;
       unread(Tokens!(T_CS!("\\right"), T_OTHER!("."), T_CS!("\\lx@empheq@close@halves")));
-    } else if open_environments()?.len() < MAX_OPEN_ENVIRONMENTS {
-      unread(Tokens!(T_CS!("\\lx@empheq@close@env")));
+    } else if open_environments().len() < MAX_OPEN_ENVIRONMENTS
+      && !x_equals(&T_CS!("\\@currenvir"), &T_CS!("\\lx@empheq@outer"))
+    {
+      let name = Expand!(Tokens!(T_CS!("\\@currenvir")));
+      push_value(OPEN_ENVIRONMENTS, name.to_string())?;
+      unread(Tokens!(T_CS!("\\end"), T_BEGIN!(), name, T_END!(), T_CS!("\\lx@empheq@close@halves")));
     }
   });
+  DefPrimitive!("\\lx@empheq@no@envs", sub[_args] {
+    assign_value(OPEN_ENVIRONMENTS, Stored::VecDequeStored(VecDeque::new()), Some(Scope::Global));
+  });
   // An environment `left=` leaves open (`\left\{\begin{aligned}`, its one cell the display's box) is ended in its box
-  // too (`\lx@empheq@close@env`); its `\end{X}` in `right=`'s box, outside any environment begun there, is that end.
+  // too (above), the innermost first; its `\end{X}` in `right=`'s box, outside any environment begun there, is that end.
   // 2503.05276, 2509.13634, 2508.20394, 2601.06903, 2502.20029.
   DefMacro!("\\lx@empheq@half@end{}", sub[(name)] {
     let outside = x_equals(&T_CS!("\\@currenvir"), &T_CS!("\\lx@empheq@outer"));
-    Ok(if outside && open_environments()?.first().is_some_and(|open| *open == name.to_string()) {
-      Tokens!(T_CS!("\\lx@empheq@pop@env"))
+    Ok(if outside && open_environments().first().is_some_and(|open| *open == name.to_string()) {
+      shift_value(OPEN_ENVIRONMENTS)?;
+      Tokens!()
     } else {
       Tokens!(T_CS!("\\lx@empheq@TeX@end"), T_BEGIN!(), name, T_END!())
     })
@@ -142,7 +144,7 @@ LoadDefinitions!({
       Error!("expected", "\\right", "Missing \\right. inserted",
         "`left=` opens a \\left that `right=` does not close");
     }
-    if let Some(open) = open_environments()?.first() {
+    if let Some(open) = open_environments().first() {
       Error!("expected", s!("\\end{{{open}}}"), s!("Missing \\end{{{open}}}"),
         "`left=` opens an environment that `right=` does not close");
     }
@@ -253,19 +255,15 @@ fn open_halves() -> i64 {
 /// A bound on the environments `left=` may leave open: an `\end` that fails to close one must not loop.
 const MAX_OPEN_ENVIRONMENTS: usize = 16;
 
-/// The environments of `left=` that wait for their `\end` in `right=`, innermost first (`\lx@empheq@envs`).
-fn open_environments() -> Result<Vec<String>> {
-  let mut names = Vec::new();
-  let mut name: Option<String> = None;
-  for token in Expand!(Tokens!(T_CS!("\\lx@empheq@envs"))).unlist() {
-    match (token.get_catcode(), &mut name) {
-      (Catcode::BEGIN, None) => name = Some(String::new()),
-      (Catcode::END, Some(_)) => names.extend(name.take()),
-      (_, Some(name)) => name.push_str(&token.to_string()),
-      _ => {},
-    }
+/// The environments of `left=` that wait for their `\end` in `right=`, in the order they were ended in `left=`'s box:
+/// innermost first, as `right=` ends them. A global list in State (Perl's `PushValue`/`ShiftValue`).
+const OPEN_ENVIRONMENTS: &str = "lx@empheq@open@environments";
+
+fn open_environments() -> Vec<String> {
+  match lookup_value(OPEN_ENVIRONMENTS) {
+    Some(Stored::VecDequeStored(names)) => names.iter().map(ToString::to_string).collect(),
+    _ => Vec::new(),
   }
-  Ok(names)
 }
 
 fn add_open_halves(n: i64) -> Result<()> {
