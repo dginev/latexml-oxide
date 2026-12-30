@@ -1,0 +1,24 @@
+% mechanism: `{subnumcases}` reads the parent's number from `\theequation`; cases.sty:166-169 makes `\protect` unexpandable around its
+%   `\edef\themainequation{\theequation}`. Read plainly, a raw class's size command in `\theequation` expanded without end
+%   (`\@setfontsize`'s `\let\@currsize`, then `\@currsize` = the class's `\normalsize`): the footnote marks' loop at another reader.
+% shape of: 1205.4738's class with the size command in the equation number (synthetic)
+% oracle:  pdflatex (TeX Live 2025) 0 errors: "(1a) (1b)"
+% engines: rust MAIN1653: Fatal:Timeout:PushbackLimit; Perl cases.sty.ltxml:59 `Expand(T_CS('\theequation'))`: not run
+% status:  RED (MAIN1653) -> GREEN (LOOPFN)
+% preload: ar5iv.sty
+% requires: paper.cls cases.sty
+% row:     errors 0
+% row:     fatals 0
+% row:     warnings 0
+% row:     has `<tag>(<text fontsize="50%" xml:id="equation1.1.1">1a)</text></tag>`
+% row:     has `<tag>(<text fontsize="50%" xml:id="equation1.2.1">1b)</text></tag>`
+\documentclass{paper}
+\usepackage{cases}
+\renewcommand\theequation{\tiny\arabic{equation}}
+\begin{document}
+\begin{subnumcases}{f(x)=}
+1 & $x>0$\\
+0 & else
+\end{subnumcases}
+Text.
+\end{document}

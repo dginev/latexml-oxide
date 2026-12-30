@@ -1,0 +1,23 @@
+% mechanism: a note's counter step reads `\thefootnote` to see whether its mark is past the table (note_step.rs `step_page_note`, for a class
+%   with a `\footnoterule` of its own); read plainly, a size command in it ran `\@setfontsize`'s `\let\@currsize` branch unexecuted and
+%   `\@currsize`, a raw class's `\normalsize`, expanded without end. LaTeX makes the mark under `\protected@xdef` (latex.ltx:17650,
+%   :17676): `\tiny` stays `\protect\tiny ` (size10.clo:81) and `\@setfontsize` skips the `\let` (latex.ltx:14104).
+% shape of: the marks past the end of their table are still found under the protected read: note ten starts the symbols again
+% oracle:  pdflatex (TeX Live 2025): 4 errors, "Counter too large" for notes ten and eleven (one page; ours ends a page there)
+% engines: rust MAIN1653: Fatal:Timeout:PushbackLimit; without `\tiny` MAIN1653 gives these marks
+% status:  RED (MAIN1653) -> GREEN (LOOPFN)
+% preload: ar5iv.sty
+% requires: paper.cls
+% row:     errors 0
+% row:     fatals 0
+% row:     warnings 0
+% row:     count 11 `role="footnote"`
+% row:     has `W9<note mark="‡‡" role="footnote" xml:id="footnote9">`
+% row:     has `W10<note mark="*" role="footnote" xml:id="footnote10">`
+% row:     has `W11<note mark="†" role="footnote" xml:id="footnote11">`
+\documentclass{paper}
+\makeatletter\@addtoreset{footnote}{page}\makeatother
+\renewcommand\thefootnote{\tiny\fnsymbol{footnote}}
+\begin{document}
+ W1\footnote{N1.} W2\footnote{N2.} W3\footnote{N3.} W4\footnote{N4.} W5\footnote{N5.} W6\footnote{N6.} W7\footnote{N7.} W8\footnote{N8.} W9\footnote{N9.} W10\footnote{N10.} W11\footnote{N11.}
+\end{document}

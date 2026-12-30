@@ -815,6 +815,8 @@ mod perfect_kernel_batchlogo1;
 /// slashed (OD #1100).
 mod perfect_kernel_batchloop423c1;
 mod perfect_kernel_batchloopfix;
+/// LOOPFN: the pushback limit's Fatal names its source line.
+mod perfect_kernel_batchloopfn;
 /// LOOPFUSE: which Fatal, and which command's Error, a token list that expands without end stops with; OD #1517.
 mod perfect_kernel_batchloopfuse;
 /// LOSTF (OD ruling 13): three frontmatter content regressions — fcs's corresponding mark, vmsta's name parts, the pazh/astl

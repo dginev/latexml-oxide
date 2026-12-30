@@ -72,7 +72,10 @@ pub(super) fn step_page_note() -> Result<SymHashMap<Stored>> {
   step_counter("footnote", false)?;
   let stepped = CounterValue!("footnote").value_of();
   let mut offset = lookup_int("lx@footnotes@restarted");
-  do_expand(T_CS!("\\thefootnote"))?;
+  // read as LaTeX makes the mark, under `\protected@xdef` (latex.ltx:17650, :17676): a size command in `\thefootnote`
+  // stays `\protect\tiny ` (size10.clo:81) and `\@setfontsize` skips its `\let\@currsize` (latex.ltx:14104); read
+  // plainly, a raw class's `\@currsize` ran without end (paper.cls, journal.cls: 1205.4738, 1204.4714, 1409.0597)
+  with_unexpandable_protect(|| do_expand(T_CS!("\\thefootnote")))?;
   if past_the_table() {
     end_page()?;
     if CounterValue!("footnote").value_of() < stepped {

@@ -2165,9 +2165,14 @@ fn pushback_limit_fatal(limit: usize) -> Result<CheckedRead> {
       .take(48)
       .map(|t| format!("{t:?}"))
       .collect();
-    eprintln!("[debug-fatal] pushback head: {}", head.join(" "));
+    // (on a line of its own: the progress line it follows is not ended)
+    eprintln!("\n[debug-fatal] pushback head: {}", head.join(" "));
   }
-  let msg = s!("Pushback limit of {} exceeded, infinite loop?", limit);
+  let msg = s!(
+    "Pushback limit of {} exceeded, infinite loop?{}",
+    limit,
+    location_line()
+  );
   Fatal!(Timeout, PushbackLimit, msg);
 }
 
