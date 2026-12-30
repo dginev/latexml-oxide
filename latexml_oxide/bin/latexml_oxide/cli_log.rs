@@ -55,10 +55,9 @@ pub(super) fn open(path: &str, is_default: bool, dbfile: Option<&str>) -> Option
     })
 }
 
-/// Opens the mirror of a run that writes `archive`: `<archive>.latexml.log` beside it. It is removed at the run's end
-/// (the log is then in the archive, or in the user's file, OXIDIZED_DESIGN_DIVERGENCES #1037), and with it one a
-/// stopped run left. `None`, and the run has no mirror, where the file of that name is the user's ([`is_users`]) or
-/// another live run writes the same archive.
+/// Opens the mirror of a run that writes `archive`, `<archive>.latexml.log` beside it: removed at the run's end (the
+/// log is then in the archive or the user's file, OXIDIZED_DESIGN_DIVERGENCES #1037), and with it one a stopped run
+/// left. `None`, no mirror, where that file is the user's ([`is_users`]) or another live run writes the same archive.
 pub(super) fn open_archive_mirror(
   archive: &str,
   user_log: &str,

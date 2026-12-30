@@ -127,10 +127,9 @@ const SWEEP_QUIET: u32 = 5;
 #[cfg(test)]
 static SWEEP_PASSES: AtomicUsize = AtomicUsize::new(0);
 
-/// Removes every registered path, directories with their contents: for the exits that skip destructors. In an exit that
-/// has been claimed the other threads still run until each parks (at its next log line, registration or archive entry),
-/// and one makes or registers a path meanwhile: the sweep repeats, and ends only after `SWEEP_QUIET` rounds in which a
-/// pass found nothing and the registry gave nothing new. At `SWEEP_BOUND` a last pass takes what was collected.
+/// Removes every registered path, directories with their contents: for the exits that skip destructors. In a claimed
+/// exit the other threads run until each parks, and one makes or registers a path meanwhile: the sweep repeats until
+/// `SWEEP_QUIET` rounds found nothing and the registry gave nothing new; at `SWEEP_BOUND` a last pass takes the rest.
 pub fn remove_registered_paths() {
   let mut paths = std::mem::take(&mut *registry());
   if EXITING.load(Ordering::Acquire) <= 0 {
@@ -164,8 +163,7 @@ mod tests {
 
   /// Once an exit is claimed, the line that names its reason is the last the process prints: the other threads, here
   /// four that log records and notes without pause, park at their next line while the sweep still runs (a render
-  /// worker's `Fatal:oom:rss` was followed by three progress lines, and its parent quoted those). Run here, it is the
-  /// child.
+  /// worker's `Fatal:oom:rss` was followed by three progress lines its parent quoted). Run here, it is the child.
   #[test]
   fn the_line_that_names_a_claimed_exit_is_the_last_printed() {
     const CHILD: &str = "LATEXML_WATCHDOG_LAST_LINE_CHILD";
@@ -226,10 +224,9 @@ mod tests {
     );
   }
 
-  /// A path registered while the sweep waits after its last pass is removed too: the sweep ends only when the registry
-  /// gave nothing new (S3 of the 2026-12-30 review: an empty page-spill directory left beside the output in 7 of 228
-  /// stopped runs). The child registers its second tree after the pass that would have been the last; it reruns up to
-  /// three times, as a loaded host may hold that thread back past the sweep.
+  /// A path registered while the sweep waits after its last pass is removed too (S3 of the 2026-12-30 review: an empty
+  /// page-spill directory left beside the output in 7 of 228 stopped runs). The child registers its second tree after
+  /// the pass that would have been the last; it reruns up to three times, as a loaded host may hold that thread back.
   #[test]
   fn a_claimed_exit_sweeps_what_is_registered_after_a_pass() {
     const CHILD: &str = "LATEXML_WATCHDOG_LATE_PATH_CHILD";

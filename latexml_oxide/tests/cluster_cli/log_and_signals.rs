@@ -118,8 +118,7 @@ fn the_written_log_is_noted_in_one_line() {
 
 /// An archive run mirrors its log in `<archive>.latexml.log` unless that name is the user's: the file `--log` names
 /// (review of 2026-12-30, S1: `MINE` was emptied and removed, for `.zip` and EPUB alike), under another spelling or
-/// through a link too, a link, or a file with a second name (`--log` naming it, or not). The user's bytes stay, and
-/// no file of ours is left.
+/// through a link too, a link, or a file with a second name (named by `--log` or not). The bytes stay, nothing is left.
 #[test]
 fn an_archive_run_keeps_the_users_log_of_the_mirrors_name() {
   for (dest, log) in [
@@ -417,10 +416,9 @@ fn signal_removes_unpacked_archive_and_leaves_log() {
   }
 }
 
-/// A signal ends a run whose own exit is stuck: a time breach's line, written to a stderr nobody reads, never returns,
-/// and SIGTERM then waited the full minute for that exit and left with its code 124 (review of 2026-12-30, F1). The
-/// signal now waits the sweep's bound and ends the run as a signal does. (Sent before the breach, it claims the exit
-/// itself and the run dies by it at once: slower hosts keep the test green.)
+/// A signal ends a run whose own exit is stuck: a time breach's line to a stderr nobody reads never returns, and
+/// SIGTERM waited a minute for that exit and left with its code 124 (review of 2026-12-30, F1); it now waits the
+/// sweep's bound. (Sent before the breach it claims the exit itself and the run dies at once: a slow host stays green.)
 #[cfg(unix)]
 #[test]
 fn a_signal_ends_a_run_whose_breach_is_stuck() {
