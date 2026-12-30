@@ -1108,13 +1108,9 @@ pub(crate) fn load() -> Result<()> {
   Let!("\\color@vbox", "\\relax");
   Let!("\\color@endbox", "\\relax");
 
-  // latex.ltx:15343, a macro whose first unexpandable token is `\clearpage`'s: a number scan that meets it stops there
-  // (`\ifnum\reporttype<0\stop\fi`, math/0702695). Perl's is expandable and cuts the input at once
-  // (latex_constructs.pool.ltxml:5757), as an `\endinput` here did, silently.
-  DefMacro!(
-    "\\stop",
-    "\\clearpage\\deadcycles\\z@\\let\\par\\@@par\\@@end"
-  );
+  // Perl: latex_constructs.pool.ltxml line 5802
+  // \stop — closes the current input mouth (Plain TeX command)
+  Let!("\\stop", "\\endinput");
   // latex.ltx:15254: the next `\end` ignores the spaces after it. Perl's is empty (latex_constructs.pool.ltxml:5758), and
   // mpostinl.sty:543 hands its definitions out through a redefined `\ignorespaces` (2409.05228, 2210.11150).
   Let!("\\ignorespacesafterend", "\\@ignoretrue");
