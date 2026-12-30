@@ -630,5 +630,5 @@ fn runs_the_kernel_arraycr(cs: &Token, depth: usize) -> bool {
       && body
         .unlist_ref()
         .iter()
-        .any(|t| t.get_catcode() == Catcode::CS && runs_the_kernel_arraycr(t, depth - 1)))
+        .any(|t| runs_the_kernel_arraycr(t, depth - 1)))
 }

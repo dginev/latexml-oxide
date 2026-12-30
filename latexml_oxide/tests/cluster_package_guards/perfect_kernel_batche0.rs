@@ -3764,7 +3764,9 @@ const KERNEL_TOKEN_SPELLINGS: &[(&str, usize)] = &[
   // (FATENG, 64 -> 65: `\@star@or@long` reads its star, as `\@ifstar` in sect13.rs does)
   ("latexml_engine/src/latex_constructs/sect08.rs", 64),
   ("latexml_engine/src/latex_constructs/sect09.rs", 1),
-  ("latexml_engine/src/latex_constructs/sect10.rs", 3),
+  // (LOSTTEXT6 r1, 3 -> 6: `runs_the_kernel_arraycr` reads `\@arraycr` by meaning, `lookup_meaning`, and the `${` its
+  // body opens with by catcode, as TeX reads a math shift and a brace; no token spelling is read)
+  ("latexml_engine/src/latex_constructs/sect10.rs", 6),
   // (JOVCITEBCA r2, 28 -> 29: `label_macros_from_refused_cite`'s head test, `has_meaning`; a definedness test reads the
   // meaning, as TeX does, tex.web §370)
   // (OLDTLKERNEL, 29 -> 30: whether the kernel has `\UseHookWithArguments`)
