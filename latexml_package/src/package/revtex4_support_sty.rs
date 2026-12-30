@@ -1339,10 +1339,10 @@ pub(crate) fn group_or_marked_affiliation(content: Tokens, annotate: &str) -> Re
   Ok(Invocation!(cs, vec![attr, Some(content)]))
 }
 
-/// The footnote a front-matter footnote part joins (`\lx@revtex@fn@target`): `title`, `join` (the author last given), or
-/// `affil:<n>` (the n-th affiliation, each its own footnote).
 /// The property of an `\\acknowledgments` met inside an open bibliography, which it ends.
 const ENDS_BIBLIOGRAPHY: &str = "ends_bibliography";
+/// The footnote a front-matter footnote part joins (`\lx@revtex@fn@target`): `title`, `join` (the author last given), or
+/// `affil:<n>` (the n-th affiliation, each its own footnote).
 const FN_TARGET: &str = "lx_revtex_fn_target";
 
 fn set_footnote_target(target: &str) {

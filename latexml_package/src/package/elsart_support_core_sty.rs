@@ -225,9 +225,9 @@ LoadDefinitions!({
   def_macro_noop("\\MARK{}")?;
   def_macro_noop("\\mpfootnotemark")?;
 
-  // No `\note`: elsarticle.cls and entics.cls define none (old elsart's is its bibliography's, elsart_support_sty.rs),
-  // so one a paper does not define is undefined, as in TeX, and a paper's own stands (2006.06087's `\newcommand\note`).
-  // Perl's `DefMacro('\note{}', "<ltx:note>#1</ltx:note>")` (elsart_support_core.sty.ltxml:222) prints the tags as text.
+  // No `\note`: elsarticle.cls has none, entics.cls's is its `{note}` theorem (:504; old elsart's is its bibliography's,
+  // elsart_support_sty.rs), so one a paper does not define is undefined, as in TeX, and a paper's own stands (2006.06087's
+  // `\newcommand\note`). Perl's `DefMacro('\note{}', "<ltx:note>#1</ltx:note>")` (…core.sty.ltxml:222) prints the tags.
 
   // Float environment
   DefEnvironment!("{esmark}",  "#body");
@@ -266,12 +266,14 @@ const STM_POSTAL_CODE: usize = 3;
 const STM_STATE: usize = 4;
 const STM_COUNTRY: usize = 5;
 
-/// The contact `\ead[kind]{address}` adds: the optional argument is a switch, never a role of its own. elsarticle.cls:204
-/// and cas-common.sty:308-310 send any `[…]` to the URL list, old elsart.cls (`\newcommand\ead[1][email]`) knows `email`
-/// and `url`: absent, empty or `email` is an e-mail, anything else (`[label=e1]`, imsart's form) a URL.
+/// The contact `\ead[kind]{address}` adds: the optional argument is a switch, never a role (elsarticle.cls:204 and
+/// cas-common.sty:308-310 send any `[…]` to the URL list; old elsart.cls knows `email` and `url`): absent, empty or
+/// `email` is an e-mail, anything else (`[label=e1]`) a URL unless the address is an e-mail's (`[label1]{x@y}`, 1703.00398).
 pub fn ead_contact(kind: Option<&Tokens>, address: Tokens) -> Result<Tokens> {
   let kind = kind.map(ToString::to_string).unwrap_or_default();
-  let mut call = if matches!(kind.trim(), "" | "email") {
+  let text = address.to_string();
+  let is_mail = text.contains('@') && !text.contains("://");
+  let mut call = if is_mail || matches!(kind.trim(), "" | "email") {
     TokenizeInternal!(r"\lx@add@contact[role=email]").unlist()
   } else {
     TokenizeInternal!(r"\lx@add@contact[role=url]").unlist()

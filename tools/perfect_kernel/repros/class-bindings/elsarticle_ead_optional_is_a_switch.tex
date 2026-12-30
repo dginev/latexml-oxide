@@ -1,18 +1,17 @@
-% witness: none named (`\ead[label=e1]{…}`, imsart's form under elsarticle; guards of `\ead`: 1601.03650)
+% witness: 1703.00398 (`\ead[label1]{x@y}`); `\ead[label=e1]{…}` is imsart's form under elsarticle; guards of `\ead`: 1601.03650
 % oracle:  pdflatex 0 errors; elsarticle.cls:204, :222-231: any `[…]` sends the address to the "URL:" list
 %          ("Email address: one@x.org (A. One)", "URL: http://two.org (B. Two), three@x.org (C. Three), …")
 % engines: rust MAIN1653 = 0 errors, `<contact role="label=e1">`, `role="label=u1"`; Perl 0.8.8 Fatal (bad name)
-% expect:  0 errors; no role holding `=`; `[label=u1]` a URL as `[url]`; absent, empty or `email` an e-mail. The URL
-%          contact whose text is an e-mail address is re-read as an e-mail by the frontmatter emitter, with its Warning
-%          (as `\ead[url]{three@x.org}` on MAIN1653; row EADLABELEMAIL)
+% expect:  0 errors; no role holding `=`; `[label=u1]` a URL as `[url]`; absent, empty or `email` an e-mail, and so
+%          is a labelled address with `@` and no scheme (typewriter kept, no Warning; the PDF's "URL:" list: row EADURLLIST)
 % status:  RED (MAIN1653) -> GREEN (BINDSMALL)
 % requires: elsarticle.cls
 % row:     errors 0
-% row:     warnings 1
+% row:     warnings 0
 % row:     lacks `label=`
 % row:     has `<contact name="Email: " role="email"><text font="typewriter">one@x.org</text></contact>`
 % row:     has `<contact name="URL: " role="url"><text font="typewriter">http://two.org</text></contact>`
-% row:     has `<contact name="Email: " role="email">three@x.org</contact>`
+% row:     has `<contact name="Email: " role="email"><text font="typewriter">three@x.org</text></contact>`
 % row:     has `<contact name="URL: " role="url"><text font="typewriter">http://four.org</text></contact>`
 % row:     has `<contact name="Email: " role="email"><text font="typewriter">five@x.org</text></contact>`
 % row:     has `<contact name="Email: " role="email"><text font="typewriter">six@x.org</text></contact>`
