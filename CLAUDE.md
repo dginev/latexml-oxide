@@ -312,8 +312,8 @@ kept it; check Core.
 
 Known residual: **`<m:menclose>` is still emitted** for `\cancel` / `\boxed`.
 Core removed it and there is no mechanical replacement, so it is a rendering +
-golden change needing its own branch — tracked as the line **MENC** in `SYNC_STATUS.md` row R,
-deferred by user directive 2026-07-30. Don't "fix" it incidentally.
+golden change needing its own branch — tracked as the row **MENC** of `docs/WORKLIST_v0_8_2.md` (issue #1661;
+v0.8.2 by DG 2026-12-30, deferred before). Don't "fix" it incidentally.
 
 ## Practical guidance
 
