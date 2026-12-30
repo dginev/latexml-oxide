@@ -204,18 +204,6 @@ LoadDefinitions!({
     Info!("xy", "error", msg.to_string());
   });
 
-  // Perl L59: defers \xyoption{latexml} to \AtBeginDocument.
-  // The @ catcode fix (removing assign_catcode('@', OTHER) before xy.tex) means
-  // xyline.tex's \xydef@ definitions now work correctly. The early
-  // xylatexml_tex::load_definitions() call was removed because it triggers
-  // \xyprovide{latexml} and \newdriver{...} from xylatexml_tex's raw_tex block,
-  // which sets up xy's driver mechanism incorrectly (our Rust override for
-  // \xyoption{latexml} never sets \csname xylatexml loaded\endcsname, so
-  // \xywithoption{latexml}{...} defers \selectdriver@{latexml} indefinitely,
-  // causing massive token expansion during ProcessOptions). Fix: keep only
-  // \AtBeginDocument for the full initialization, matching the Perl flow.
-  at_begin_document(TokenizeInternal!(r"\xyoption{latexml}"))?;
-
   // xy font primitives: do NOT pre-define these as empty macros!
   // xy.tex's \xyfont@ mechanism checks \ifx#1\undefined and only loads the font
   // if it's undefined. Pre-defining them as empty macros makes the check fail,
@@ -348,6 +336,11 @@ LoadDefinitions!({
   //======================================================================
   // Step 6
   ProcessOptions!();
+
+  // The driver is selected at the end of the xy load, as xy.sty:84-86 selects pdf (OD 1598): Perl waits for
+  // `\AtBeginDocument` (xy.tex.ltxml:59), which plain TeX and AMS-TeX never run (1407.2385, math0701443). A feature
+  // read later gets the driver through its `\xywithoption` hooks (xylatexml_tex.rs), not xy's `\selectdriver@`.
+  Digest!(TokenizeInternal!(r"\xyoption{latexml}"))?;
 
   //======================================================================
   // Step 7: Defensive stub for `\xymatrix` when bare `\usepackage{xy}`

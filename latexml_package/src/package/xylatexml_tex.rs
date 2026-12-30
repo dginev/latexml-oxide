@@ -338,6 +338,67 @@ fn xy_offset_curve(mut curve: [(f64, f64); 4], offset: f64) -> String {
   path
 }
 
+/// The driver's definitions that belong to a feature file of xy, by the `\xyoption` that reads the file.
+#[rustfmt::skip]
+const FEATURE_OVERRIDES: &[(&str, &[&str])] = &[
+  ("curve", &["\\xysplinespecialcases@", "\\splineset@@", "\\buildcircle@"]),
+  ("frame", &[
+    "\\frmDrop@", "\\framed@@", "\\blacked@@", "\\circled@", "\\ellipsed@", "\\frame@fill@@", "\\frame@emph@@",
+    "\\lbraced", "\\rbraced", "\\ubraced", "\\dbraced",
+    "\\lparenthesized", "\\rparenthesized", "\\uparenthesized", "\\dparenthesized",
+    "\\frm{.}", "\\frm{o-}", "\\frm{--}", "\\frm{.o}", "\\frm{-o}", "\\frm{.e}", "\\frm{-e}",
+  ]),
+  ("tips", &["\\SelectTips", "\\UseTips", "\\NoTips"]),
+  ("line", &[
+    "\\xypolyline@Special", "\\xypolyfill@Special", "\\xypolyeofill@Special", "\\xypolydot@Special",
+    "\\xypolydash@Special", "\\xy@polystyle@@", "\\xylinewidth@", "\\xylinewidth@i", "\\xylinewidth@@",
+    "\\xyshape@thicker@", "\\xyshape@thinner@",
+  ]),
+  ("rotate", &["\\xyRotate@@", "\\xyscale@@", "\\doSpecialRotate@@"]),
+  ("color", &["\\xycolor@", "\\xylocalColor@"]),
+  ("crayon", &[]),
+  ("matrix", &["\\xymatrix@measureit"]),
+];
+
+/// `\lx@xy@<feature>on`: the driver's definitions of the feature's names, global as xy's own are (xy.tex:32-33).
+fn install_feature(feature: &str) -> Result<()> {
+  let names = FEATURE_OVERRIDES
+    .iter()
+    .find(|(name, _)| *name == feature)
+    .map_or(&[][..], |(_, names)| *names);
+  for name in names {
+    let_i(
+      &T_CS!(*name),
+      &T_CS!(s!("\\lx@xy@drv@{}", &name[1..])),
+      Some(Scope::Global),
+    );
+  }
+  match feature {
+    // Perl L61-62
+    "color" => {
+      Digest!(T_CS!("\\xystandardcolors@"))?;
+    },
+    "crayon" => {
+      Digest!(T_CS!("\\installCrayolaColors@"))?;
+    },
+    // (xymatrix.tex's `\prentry@@x`, wrapped once)
+    "matrix" if !x_equals(&T_CS!("\\prentry@@x"), &T_CS!("\\lx@xy@prentry@@x")) => {
+      let_i(
+        &T_CS!("\\lx@xy@prentry@@x@save"),
+        &T_CS!("\\prentry@@x"),
+        Some(Scope::Global),
+      );
+      let_i(
+        &T_CS!("\\prentry@@x"),
+        &T_CS!("\\lx@xy@prentry@@x"),
+        Some(Scope::Global),
+      );
+    },
+    _ => {},
+  }
+  Ok(())
+}
+
 #[rustfmt::skip]
 LoadDefinitions!({
   RequirePackage!("color");
@@ -512,10 +573,8 @@ LoadDefinitions!({
 
   // Perl L1057-1058: Matrix extension. Perl hooks `\prentry@@norm`, which an entry `*[o]{A}` does not run
   // (xymatrix.tex:137): a matrix of such entries alone was measured as the one before it (KNOWN_PERL_ERRORS #1580).
-  ::latexml_core::stomach::raw_tex(concat!(
-    r"\let\lx@xy@prentry@@x@save\prentry@@x",
-    r"\def\prentry@@x{\lx@xy@notealignment\lx@xy@prentry@@x@save}",
-  ))?;
+  // (installed by `\lx@xy@matrixon`, once xymatrix.tex has defined the `\prentry@@x` it wraps)
+  ::latexml_core::stomach::raw_tex(r"\def\lx@xy@prentry@@x{\lx@xy@notealignment\lx@xy@prentry@@x@save}")?;
 
 
   // Line pattern management (Perl L82-90)
@@ -1600,14 +1659,6 @@ LoadDefinitions!({
     }
   );
 
-  // Enable features — messages (Perl L55-70)
-  // Most are no-ops; \coloron and \crayonon trigger their setup macros (Perl L61-62)
-  def_macro_noop("\\lx@xy@latexmlon")?;
-  def_macro_noop("\\lx@xy@curveon")?;
-  def_macro_noop("\\lx@xy@frameon")?;
-  def_macro_noop("\\lx@xy@tipson")?;
-  def_macro_noop("\\lx@xy@lineon")?;
-
   // Perl L950-957: line styles extension stubs
   // Use our definitions, NOT the raw TeX stubs
   Let!("\\xy@polystyle@@", "\\xy@polystyle@");
@@ -1623,10 +1674,24 @@ LoadDefinitions!({
   DefMacro!("\\xypolyeofill@Special", "\\lx@xy@stroke@off\\lx@xy@fill@on\\lx@xy@poly");
   DefMacro!("\\xypolydot@Special", "\\lx@xy@stroke@on\\lx@xy@dotpat\\lx@xy@fill@off\\lx@xy@poly");
   DefMacro!("\\xypolydash@Special", "\\lx@xy@stroke@on\\lx@xy@dashpat\\lx@xy@fill@off\\lx@xy@poly");
-  def_macro_noop("\\lx@xy@rotateon")?;
-  DefMacro!("\\lx@xy@coloron", "\\xystandardcolors@");
-  DefMacro!("\\lx@xy@crayonon", "\\installCrayolaColors@");
-  def_macro_noop("\\lx@xy@matrixon")?;
+
+  // Enable features (Perl L55-70, no-ops there but for color and crayon). A feature file read after the driver
+  // defines its names again (`\xydef@`, xy.tex:32), so each `\lx@xy@<feature>on` puts the driver's back, and is run
+  // through `\xywithoption` whenever the feature is or becomes loaded (as xypdf.tex:518 does; OD 1598).
+  for (_, names) in FEATURE_OVERRIDES {
+    for name in *names {
+      let_i(&T_CS!(s!("\\lx@xy@drv@{}", &name[1..])), &T_CS!(*name), Some(Scope::Global));
+    }
+  }
+  DefPrimitive!("\\lx@xy@curveon", { install_feature("curve")?; });
+  DefPrimitive!("\\lx@xy@frameon", { install_feature("frame")?; });
+  DefPrimitive!("\\lx@xy@tipson", { install_feature("tips")?; });
+  DefPrimitive!("\\lx@xy@lineon", { install_feature("line")?; });
+  DefPrimitive!("\\lx@xy@rotateon", { install_feature("rotate")?; });
+  DefPrimitive!("\\lx@xy@coloron", { install_feature("color")?; });
+  DefPrimitive!("\\lx@xy@crayonon", { install_feature("crayon")?; });
+  DefPrimitive!("\\lx@xy@matrixon", { install_feature("matrix")?; });
+  def_macro_noop("\\lx@xy@latexmlon")?;
   def_macro_noop("\\lx@xy@arrowon")?;
   def_macro_noop("\\lx@xy@graphon")?;
   def_macro_noop("\\lx@xy@arcon")?;
@@ -1634,4 +1699,9 @@ LoadDefinitions!({
   def_macro_noop("\\lx@xy@knoton")?;
   def_macro_noop("\\lx@xy@tileon")?;
   def_macro_noop("\\lx@xy@webon")?;
+  let hooks: String = FEATURE_OVERRIDES.iter()
+    .map(|(feature, _)| s!("\\xywithoption{{{feature}}}{{\\lx@xy@{feature}on}}"))
+    .collect();
+  // (tokenized whole: `\lx@xy@coloron` ends in `\xyuncatcodes`, under which the next `@` is no letter)
+  Digest!(TokenizeInternal!(TeXString::assembled(hooks)))?;
 });

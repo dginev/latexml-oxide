@@ -1,0 +1,17 @@
+% Plain TeX: the xy driver is selected at the end of \input xy and the curve feature, read after it, gets the
+%   driver's spline through \xywithoption; the curve is one path of the driver (OD 1598), not xycurve.tex's dots, one
+%   rule each in nested groups.
+% witness: math0701443 (plain TeX, `\input xy \xyoption{all}`)
+% oracle:  pdftex 0 errors, 1 page
+% engines: rust MAIN1653 HTML Fatal:post:convert, XML 0 paths, 965 rules; Perl: see KNOWN_PERL_ERRORS 1706
+% expect:  0 errors, 0 warnings; the driver's paths, no rule
+% status:  RED (MAIN1653) -> GREEN (XYDRIVER)
+% preload: none
+% row:     errors 0
+% row:     warnings 0
+% row:     count 1 `<svg:path `
+% row:     lacks `<rule `
+\input xy
+\xyoption{matrix}\xyoption{arrow}\xyoption{curve}
+$$\xy\xymatrix{ A \ar@{-}@/^4pc/[dddddd] \\ B \\ C \\ D \\ E \\ F \\ G}\endxy$$
+\bye

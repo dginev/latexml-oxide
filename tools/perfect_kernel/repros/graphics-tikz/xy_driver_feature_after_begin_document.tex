@@ -1,0 +1,19 @@
+% \xyoption{all} after \begin{document}: xycurve.tex defines \splineset@@ again after the driver; its \xywithoption
+%   hook puts the driver's back; the curve is one path of the driver (OD 1598), not xycurve.tex's dots, one rule each
+%   in nested groups.
+% witness: 1905.12944 (`\usepackage{xy}`, `\xyoption{all}` after `\begin{document}`)
+% oracle:  pdflatex 0 errors, 1 page
+% engines: rust MAIN1653 HTML Fatal:post:convert, XML 965 paths (each dot through the driver's point); Perl: see KNOWN_PERL_ERRORS 1706
+% expect:  0 errors, 0 warnings; the driver's paths, no rule
+% status:  RED (MAIN1653) -> GREEN (XYDRIVER)
+% preload: none
+% row:     errors 0
+% row:     warnings 0
+% row:     count 1 `<svg:path `
+% row:     lacks `<rule `
+\documentclass{article}
+\usepackage{xy}
+\begin{document}
+\xyoption{all}
+$$\xymatrix{ A \ar@{-}@/^4pc/[dddddd] \\ B \\ C \\ D \\ E \\ F \\ G}$$
+\end{document}
