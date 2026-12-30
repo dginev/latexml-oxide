@@ -116,6 +116,114 @@ fn the_written_log_is_noted_in_one_line() {
   assert!(stderr.lines().any(|l| l == line), "{line}\n{stderr}");
 }
 
+/// An archive run mirrors its log in `<archive>.latexml.log` unless that name is the user's: the file `--log` names
+/// (review of 2026-12-30, S1: `MINE` was emptied and removed, for `.zip` and EPUB alike), under another spelling or
+/// through a link too, a link, or a file with a second name. The user's bytes stay, and no file of ours is left.
+#[test]
+fn an_archive_run_keeps_the_users_log_of_the_mirrors_name() {
+  for (dest, log) in [
+    ("p.zip", "p.zip.latexml.log"),
+    ("p.epub", "p.epub.latexml.log"),
+    ("p.zip", "./sub/../p.zip.latexml.log"),
+    #[cfg(unix)]
+    ("p.zip", "link.log"),
+    #[cfg(unix)]
+    ("p.zip", "second-name.log"),
+  ] {
+    let work = tempfile::tempdir().expect("tempdir");
+    let at = |name: &str| work.path().join(name);
+    std::fs::write(at("hello.tex"), HELLO_TEX).unwrap();
+    std::fs::create_dir(at("sub")).unwrap();
+    let mirror = at(&format!("{dest}.latexml.log"));
+    std::fs::write(&mirror, "MINE\n").unwrap();
+    #[cfg(unix)]
+    match log {
+      "link.log" => std::os::unix::fs::symlink(&mirror, at(log)).unwrap(),
+      "second-name.log" => {
+        std::fs::write(at("other.log"), "OTHER\n").unwrap();
+        std::fs::hard_link(&mirror, at(log)).unwrap();
+      },
+      _ => {},
+    }
+    // (`second-name.log` is the mirror's file under a name `--log` does not give: the run logs to `other.log`)
+    let named = if log == "second-name.log" {
+      "other.log"
+    } else {
+      log
+    };
+    let out = Command::new(env!("CARGO_BIN_EXE_latexml_oxide"))
+      .args([
+        "hello.tex",
+        &format!("--dest={dest}"),
+        &format!("--log={named}"),
+      ])
+      .current_dir(work.path())
+      .output()
+      .expect("spawn latexml_oxide");
+    let stderr = String::from_utf8_lossy(&out.stderr);
+    assert_eq!(out.status.code(), Some(0), "{dest} {log}:\n{stderr}");
+    assert!(at(dest).is_file(), "{dest} {log}: the archive\n{stderr}");
+    assert_eq!(
+      std::fs::read_to_string(&mirror).ok().as_deref(),
+      Some("MINE\n"),
+      "{dest} --log={log}: the user's file of the mirror's name\n{stderr}"
+    );
+    if log == "second-name.log" {
+      assert_eq!(std::fs::read_to_string(at(log)).unwrap(), "MINE\n");
+      assert_eq!(std::fs::read_to_string(at("other.log")).unwrap(), "OTHER\n");
+    }
+  }
+}
+
+/// An archive that cannot be read, converted to a `.zip` or an EPUB while the user's log exists: the log is kept, and
+/// the run's mirror `<archive>.latexml.log` is removed as at every normal end (review of 2026-12-30, N1: it was left,
+/// empty). Without the user's log the Fatal is written there, and the mirror goes as well.
+#[test]
+fn a_bad_archive_leaves_no_mirror_of_an_archive_run() {
+  for dest in ["p.zip", "p.epub"] {
+    for kept in [true, false] {
+      let work = tempfile::tempdir().expect("tempdir");
+      let at = |name: &str| work.path().join(name);
+      std::fs::write(at("bad.zip"), "x\n").unwrap();
+      if kept {
+        std::fs::write(at("bad.latexml.log"), "MINE\n").unwrap();
+      }
+      let out = Command::new(env!("CARGO_BIN_EXE_latexml_oxide"))
+        .args(["bad.zip", &format!("--dest={dest}")])
+        .current_dir(work.path())
+        .output()
+        .expect("spawn latexml_oxide");
+      let stderr = String::from_utf8_lossy(&out.stderr);
+      assert_eq!(out.status.code(), Some(1), "{dest}:\n{stderr}");
+      assert_eq!(
+        stderr.lines().filter(|l| l.starts_with("Fatal:")).count(),
+        1,
+        "{dest}: one Fatal\n{stderr}"
+      );
+      let log = std::fs::read_to_string(at("bad.latexml.log")).unwrap();
+      if kept {
+        assert_eq!(log, "MINE\n", "{dest}: the user's log is kept");
+      } else {
+        assert_eq!(
+          log.trim_end().lines().last(),
+          Some("Status:conversion:3"),
+          "{dest}: the Fatal's log\n{log}"
+        );
+      }
+      let mut left: Vec<String> = std::fs::read_dir(work.path())
+        .unwrap()
+        .map(|entry| entry.unwrap().file_name().to_string_lossy().into_owned())
+        .collect();
+      left.sort();
+      assert_eq!(
+        left,
+        ["bad.latexml.log", "bad.zip"],
+        "{dest} (kept: {kept}): nothing else is left\n{stderr}"
+      );
+    }
+  }
+}
+
 /// On a hard watchdog breach (wall-clock timeout exit 124, or RSS ceiling exit
 /// 137 on Linux), `--log` is already mirrored on disk and ends with the breach's
 /// `Fatal:` line and `Status:conversion:3`.

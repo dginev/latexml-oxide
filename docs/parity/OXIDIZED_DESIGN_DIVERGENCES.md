@@ -20711,7 +20711,9 @@ Perl. An EPUB writes its log outside the container (epubcheck would flag a log m
 the log's name already exists it is kept and the log not written ("Log not written: '<log>' exists and is kept" on
 stderr; DG 2026-11-14). A conversion that fails before it starts writes its Fatal log under the same rule. While either
 runs, the log is mirrored in `<archive>.latexml.log` beside the archive, never in the user's file: a stopped run leaves
-it there, and the next run to that archive removes it (`cluster_cli::ended_by_signal`).
+it there, and the next run to that archive removes it (`cluster_cli::ended_by_signal`). Where that name is the user's
+log (`--log` or the default one), a link or a file with a second name, the run has no mirror
+(`cluster_cli::log_and_signals::an_archive_run_keeps_the_users_log_of_the_mirrors_name`).
 `cortex_worker` packs its own `cortex.log` and is unchanged. **Guard**: `cluster_cli::archive_output_keeps_an_existing_log`.
 
 ### 1038. A listing `frame=` naming no side draws no frame (UPS1, upstream #2820)

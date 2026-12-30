@@ -1162,10 +1162,11 @@ fn real_main() -> Result<(), Box<dyn Error>> {
     .filter(|lp| !(is_archive_out && Path::new(lp).is_file()));
   // Opened up front, so that a timeout, a memory breach, a failed allocation or a signal leaves the log. An archive
   // run mirrors under a name of its own: left at `external_log`, a stopped run's Fatal would be kept as the user's file.
+  // It has no mirror where that name is the user's log.
   let mut opened_log = if is_archive_out {
-    cli_log.as_ref().and_then(|_| {
+    cli_log.as_ref().and_then(|log| {
       let archive = config::archive_name(target.as_deref(), &source, is_epub);
-      cli_log::open_archive_mirror(&archive, cli.dbfile.as_deref())
+      cli_log::open_archive_mirror(&archive, log, cli.dbfile.as_deref())
     })
   } else {
     external_log
@@ -2362,6 +2363,16 @@ fn fatal_before_conversion(
   if let Ok(mut armed) = PANIC_LOG.lock() {
     armed.take();
   }
+  // An archive run's mirror goes, whether or not a log is written outside the archive (the user's own is kept).
+  let mirrored = opened_log.as_ref().is_some_and(|o| o.archive_mirror);
+  let opened_log = opened_log.and_then(|opened| {
+    if opened.archive_mirror {
+      opened.remove();
+      None
+    } else {
+      Some(opened)
+    }
+  });
   if let Some(log_path) = log_path {
     let fatal = record_line(
       &format!("Fatal:{}:{}", failure.category, failure.object),
@@ -2369,15 +2380,12 @@ fn fatal_before_conversion(
     );
     let log = format!("{fatal}\n{verdict}\n{status}\n");
     let written = match opened_log {
-      Some(opened) if opened.archive_mirror => {
-        opened.remove();
-        cli_log::write_new(log_path, &[log.as_str()]).map(|written| {
-          if !written {
-            note_log_kept(log_path);
-          }
-        })
-      },
       Some(opened) => cli_log::rewrite(&opened.file, &[log.as_str()]),
+      None if mirrored => cli_log::write_new(log_path, &[log.as_str()]).map(|written| {
+        if !written {
+          note_log_kept(log_path);
+        }
+      }),
       None => std::fs::write(log_path, log),
     };
     if let Err(e) = written {

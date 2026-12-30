@@ -341,6 +341,8 @@ pub fn set_stderr_at_line_start(at_line_start: bool) {
 /// Perl `print STDERR _freshline(\*STDERR), $text`: a direct STDERR write at any verbosity, on a fresh line. One write
 /// under the (reentrant) stderr lock, so a capture buffer shared by a test's threads never splits a line.
 pub fn stderr_fresh_line(text: &str) {
+  // (parked here once another thread has claimed the exit: that one's line is the process's last)
+  let _printing = crate::watchdog::printing();
   let _stderr = std::io::stderr().lock();
   let lead = if STDERR_AT_LINE_START.load(Ordering::Acquire) {
     ""
@@ -543,6 +545,7 @@ impl log::Log for LatexmlLogger {
 
   fn log(&self, record: &Record) {
     if self.enabled(record.metadata()) {
+      crate::watchdog::park_before_printing();
       let record_target = record.target();
       let details = record.args().to_string();
       if record_target == "note" {
@@ -570,6 +573,7 @@ impl log::Log for LatexmlLogger {
         // `$VERBOSITY >= 0`). Write and publish the cursor state under ONE stderr
         // lock, so a concurrent diagnostic record cannot observe a stale flag.
         if stderr_admits(record.level()) {
+          let _printing = crate::watchdog::printing();
           let _stderr = std::io::stderr().lock();
           stderr_echo(&note);
           // A note carries no trailing newline of its own unless its text ends
@@ -651,6 +655,7 @@ impl log::Log for LatexmlLogger {
 /// STDERR echo (gated). The tail of [`LatexmlLogger::log`], shared with
 /// [`DiagnosticsHold::commit`], which writes records it held back.
 fn write_record(level: Level, painted_message: String) {
+  crate::watchdog::park_before_printing();
   crate::common::error::print_deferred_notes();
   // Capture to log buffer if active (strip ANSI for clean log text).
   // A diagnostic record (Info/Warning/Error/Fatal) must start on a fresh

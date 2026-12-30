@@ -55,14 +55,17 @@ pub(super) fn open(path: &str, is_default: bool, dbfile: Option<&str>) -> Option
     })
 }
 
-/// Opens the mirror of a run that writes `archive`: `<archive>.latexml.log` beside it, a name only we write. It is
-/// removed at the run's end (the log is then in the archive, or in the user's file, OXIDIZED_DESIGN_DIVERGENCES #1037),
-/// and with it one a stopped run left. `None` while another live run writes the same archive.
-pub(super) fn open_archive_mirror(archive: &str, dbfile: Option<&str>) -> Option<OpenedLog> {
+/// Opens the mirror of a run that writes `archive`: `<archive>.latexml.log` beside it. It is removed at the run's end
+/// (the log is then in the archive, or in the user's file, OXIDIZED_DESIGN_DIVERGENCES #1037), and with it one a
+/// stopped run left. `None`, and the run has no mirror, where the file of that name is the user's ([`is_users`]) or
+/// another live run writes the same archive.
+pub(super) fn open_archive_mirror(
+  archive: &str,
+  user_log: &str,
+  dbfile: Option<&str>,
+) -> Option<OpenedLog> {
   let path = format!("{archive}.latexml.log");
-  // (no link is followed: what is emptied and removed is the file of that name)
-  let is_link = std::fs::symlink_metadata(&path).is_ok_and(|m| m.is_symlink());
-  if is_link || !keeps_database(dbfile, &path) {
+  if is_users(&path, user_log) || !keeps_database(dbfile, &path) {
     return None;
   }
   let _ = latexml_post::writer::ensure_parent_dir(&path);
@@ -71,6 +74,23 @@ pub(super) fn open_archive_mirror(archive: &str, dbfile: Option<&str>) -> Option
     archive_mirror: true,
     ..OpenedLog::emptied(&path, file)
   })
+}
+
+/// Whether the mirror's name `path` is the user's to keep, so neither emptied nor removed: the file `user_log` names
+/// (`--log` or the default log, however spelled and through links, there or not yet), a link (none is followed), or
+/// on Unix a file that has a second name (emptied under one, it is empty under the other).
+fn is_users(path: &str, user_log: &str) -> bool {
+  use latexml_core::util::pathname;
+  if let Ok(found) = std::fs::symlink_metadata(path) {
+    #[cfg(unix)]
+    let shared = std::os::unix::fs::MetadataExt::nlink(&found) > 1;
+    #[cfg(not(unix))]
+    let shared = false;
+    if found.is_symlink() || shared {
+      return true;
+    }
+  }
+  pathname::resolved(user_log) == pathname::resolved_directory_of(path)
 }
 
 /// Writes `segments` as the whole of an opened log.

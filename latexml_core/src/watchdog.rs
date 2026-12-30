@@ -56,6 +56,7 @@
 //! `GetProcessMemoryInfo`. So the memory ceiling is both computed *and* checked
 //! on every supported OS; other targets fall back to `None` (time guard only).
 
+mod ending;
 use std::{
   cell::{Cell, RefCell},
   sync::{
@@ -65,6 +66,8 @@ use std::{
   thread,
   time::{Duration, Instant},
 };
+
+pub use ending::{Printing, park_before_printing, printing, remove_registered_paths};
 
 /// Current resident set size of this process in KiB, or `None` if it can't be
 /// determined. Linux reads `VmRSS` from `/proc/self/status`; macOS asks
@@ -765,28 +768,6 @@ pub fn try_kill_registered_children() {
   }
 }
 
-/// How long an exit's sweep goes on while files come back, and the empty passes in a row that end it.
-const SWEEP_BOUND: Duration = Duration::from_secs(2);
-const SWEEP_QUIET: u32 = 5;
-
-/// Removes every registered path, directories with their contents: for the exits that skip destructors. In an exit that
-/// has been claimed the other threads still run, and one unpacking an archive makes a directory again until it parks
-/// ([`park_if_exiting`]): the sweep then repeats until nothing comes back.
-pub fn remove_registered_paths() {
-  let mut paths = std::mem::take(&mut *registry());
-  if EXITING.load(Ordering::Acquire) <= 0 {
-    remove_paths(&paths);
-    return;
-  }
-  let deadline = Instant::now() + SWEEP_BOUND;
-  let mut quiet = 0;
-  while quiet < SWEEP_QUIET && Instant::now() < deadline {
-    quiet = if remove_paths(&paths) { 0 } else { quiet + 1 };
-    thread::sleep(Duration::from_millis(5));
-    paths.append(&mut registry());
-  }
-}
-
 /// [`remove_registered_paths`] (after [`try_kill_registered_children`]) for an allocation-failure hook, which may have
 /// interrupted the registry's holder: it gives up rather than wait for the lock. It claims the exit first, as the watchdog does: in a worker pool the sweep
 /// takes every job's trees, and the other threads must not hand on results built over them.
@@ -956,21 +937,26 @@ const INTERRUPT_GRACE: Duration = Duration::from_secs(1);
 
 /// Atomically claims the process's exit for `code` if no other exit (watchdog, signal, allocation
 /// failure, or normal end) has already claimed it. Returns `true` iff this caller won the claim.
-pub fn try_claim_exit(code: i32) -> bool {
-  EXITING
-    .compare_exchange(0, code, Ordering::AcqRel, Ordering::Acquire)
-    .is_ok()
+pub fn try_claim_exit(code: i32) -> bool { claim_exit_from(0, code) }
+
+/// The claim itself, from no claim or from the normal end's: its thread is from now the one that ends the process.
+fn claim_exit_from(claimed: i32, code: i32) -> bool {
+  let won = EXITING
+    .compare_exchange(claimed, code, Ordering::SeqCst, Ordering::SeqCst)
+    .is_ok();
+  if won {
+    ending::ends_the_process();
+  }
+  won
 }
 
 /// Claims the process's end for the normal path before a single-run binary hands on its result: a breach after it
 /// stands down, as its pre-exit hook would overwrite that result (cortex_worker `--standalone --output`), and ends only
 /// a last write that blocks (`LAST_WRITE_GRACE`). Parks where a breach claimed first ([`park_if_exiting`]).
 pub fn claim_normal_end() {
-  if EXITING
-    .compare_exchange(0, NORMAL_END, Ordering::AcqRel, Ordering::Acquire)
-    .is_err()
-  {
-    park_if_exiting();
+  match EXITING.compare_exchange(0, NORMAL_END, Ordering::SeqCst, Ordering::SeqCst) {
+    Ok(_) => ending::hands_on(),
+    Err(_) => park_if_exiting(),
   }
 }
 
@@ -978,10 +964,7 @@ pub fn claim_normal_end() {
 /// write may finish within `INTERRUPT_GRACE`, its thread then parking instead of exiting. `false` where the normal
 /// path has not claimed it.
 pub fn take_over_normal_end(code: i32) -> bool {
-  if EXITING
-    .compare_exchange(NORMAL_END, code, Ordering::AcqRel, Ordering::Acquire)
-    .is_err()
-  {
+  if !claim_exit_from(NORMAL_END, code) {
     return false;
   }
   let deadline = Instant::now() + INTERRUPT_GRACE;
@@ -994,18 +977,9 @@ pub fn take_over_normal_end(code: i32) -> bool {
 /// Parks the calling thread once the watchdog has begun to exit, until that exit ends the process. Called before every
 /// exit and result hand-off a timed-out run could race (the binaries' final exits, cortex_worker's results). Bounded: if
 /// the exit has not come within a minute (a pre-exit hook that blocked, or a sweep slower than that, which it then cuts
-/// short) the thread exits itself, with the claimed code, through [`exit_now`]: the watchdog thread still runs.
-pub fn park_if_exiting() {
-  let code = EXITING.load(Ordering::Acquire);
-  if code > 0 {
-    PARKED.store(true, Ordering::Release);
-    let deadline = Instant::now() + Duration::from_secs(60);
-    while let Some(left) = deadline.checked_duration_since(Instant::now()) {
-      thread::park_timeout(left);
-    }
-    exit_now(code);
-  }
-}
+/// short) the thread exits itself, with the claimed code, through [`exit_now`]: the watchdog thread still runs. The
+/// thread that claimed the exit never parks; the others park at their next log line too ([`park_before_printing`]).
+pub fn park_if_exiting() { ending::park_if_exiting() }
 
 /// The memory breach's line. The fleet classifies on its `Fatal:oom:rss` prefix; the advice names the flag that set
 /// the ceiling (`cortex_worker` has no `--max-memory`, row R CORTEXRSS), or none.
@@ -1324,15 +1298,7 @@ impl Watchdog {
             sleep_one_poll(poll_interval, cooperative_ns);
             continue;
           }
-          if EXITING
-            .compare_exchange(
-              NORMAL_END,
-              EXIT_TIMEOUT,
-              Ordering::AcqRel,
-              Ordering::Acquire,
-            )
-            .is_err()
-          {
+          if !claim_exit_from(NORMAL_END, EXIT_TIMEOUT) {
             return;
           }
         }

@@ -229,7 +229,7 @@ fn a_signal_ends_a_blocked_last_write() {
   assert_eq!(status.signal(), Some(Signal::TERM.as_raw()), "{status}");
 }
 
-/// A stopped archive run leaves its log under `<archive>.latexml.log`, a name only we write, and the next run to that
+/// A stopped archive run leaves its log under `<archive>.latexml.log`, the mirror's own name, and the next run to that
 /// archive takes it away: `paper.latexml.log`, the user's, never holds a Fatal beside a good archive.
 #[test]
 fn a_stopped_archive_run_leaves_no_false_log() {

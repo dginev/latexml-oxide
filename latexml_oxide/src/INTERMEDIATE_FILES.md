@@ -42,7 +42,9 @@ log. A sequential run replaces it; when another live run holds the default log, 
 run that still goes on, or that ended without its cleanup (SIGKILL, SIGABRT): take the latter for a Fatal.
 
 A run to a `.zip` or EPUB keeps that mirror as `<archive>.latexml.log` beside the archive (`paper.zip.latexml.log`) and
-removes it at its end. A run that was stopped leaves it there, and the next run to the same archive removes it.
+removes it at its end, also where its input could not be read. A run that was stopped leaves it there, and the next run
+to the same archive removes it. Where that name is the user's (the file `--log` names, a link, a file with a second
+name) the run keeps no mirror, and the file is left as it is.
 
 ## Written by the document itself
 
