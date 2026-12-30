@@ -1,0 +1,19 @@
+% witness: synthetic (RC_WIDTHOFGROUP h1): a global side effect in the measured text
+% oracle:  pdflatex (TL 2025) 0 `!`, "counter is 1."
+% engines: rust MAIN1575 1; MAIN1576..MAIN1653 3 (the width re-read twice, each typesetting the text)
+% expect:  the text of \widthof is typeset once (calc.sty:124-137): counter is 1
+% status:  RED (MAIN1653) -> GREEN (STATEDLENSCAN)
+% preload: ar5iv.sty
+% requires: calc.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     has `counter is 1.`
+\documentclass{article}
+\usepackage{calc}
+\newcounter{foo}
+\begin{document}
+\begin{figure}
+\makebox[\widthof{\stepcounter{foo}x}][l]{y} counter is \thefoo.
+\caption{Cap.}
+\end{figure}
+\end{document}

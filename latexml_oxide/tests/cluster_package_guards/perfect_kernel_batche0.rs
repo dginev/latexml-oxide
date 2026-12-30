@@ -3701,7 +3701,9 @@ const KERNEL_TOKEN_SPELLINGS: &[(&str, usize)] = &[
   // (FRACFOLD r2, 228 -> 229: `sets_text` asks whether a digested box's text is empty, no token)
   // (FLOATCAPS, 229 -> 226: the captions' numbers moved to float_captions.rs)
   // (PANELS, 226 -> 225: the measure of a sub-float's body moved to sub_float_width.rs)
-  ("latexml_engine/src/latex_constructs/mod.rs", 225),
+  // (STATEDLENSCAN, 225 -> 230: `scan_stated_length` reads a stated length's expression as TeX's scanner does, a brace
+  // group, its end and a space told by catcode; the operators are the calc binding's declaration, none named here)
+  ("latexml_engine/src/latex_constructs/mod.rs", 230),
   // (FATENG: `\@ctrerr`'s meaning put aside and back, `\footnoterule`'s compared, `footnote` found in `\cl@page`)
   // (REGKERN: a script is told by meaning, `\\sp` is a `^`; the rest are `\\@thefnmark`, the `$`s of a definition and of
   // its expansion, by catcode, and `\\ensuremath` put before a mark)

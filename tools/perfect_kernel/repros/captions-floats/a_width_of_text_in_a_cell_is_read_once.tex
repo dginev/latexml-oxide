@@ -1,0 +1,27 @@
+% witness: synthetic, for 2108.01744 and 2501.05340 (RC_WIDTHOFGROUP g1): an xparse command with an optional argument inside \widthof
+% oracle:  pdflatex (TL 2025) 0 `!`, three rows; Perl 0.8.8 0 errors, three rows
+% engines: rust MAIN1575 clean; MAIN1576..MAIN1653 1 Error (Extra alignment tab), rows A and B in one row
+% expect:  0 errors, 0 warnings, three rows: the width \makebox states is read once (latex.ltx:16099-16102, calc.sty:124-137)
+% status:  RED (MAIN1653) -> GREEN (STATEDLENSCAN)
+% preload: ar5iv.sty
+% requires: calc.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     count 3 `<tr`
+% row:     lacks `<break`
+% row:     has `After the table these words must survive.`
+\documentclass{article}
+\usepackage{calc}
+\NewDocumentCommand\val{O{}m}{#2}
+\begin{document}
+Before.
+\begin{table}
+\begin{tabular}{lc}
+C & T \\\hline
+A & \makebox[\widthof{\val{150}}][r]{x} \\
+B & z \\
+\end{tabular}
+\caption{Cap.}
+\end{table}
+After the table these words must survive.
+\end{document}

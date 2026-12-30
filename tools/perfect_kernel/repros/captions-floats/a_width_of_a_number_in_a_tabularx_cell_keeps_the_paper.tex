@@ -1,0 +1,29 @@
+% witness: 2501.05340 reduced (RC_LOSTTEXT main_min/w1), 2108.01744
+% oracle:  pdflatex (TL 2025) 0 `!`, three rows and the sentence; Perl 0.8.8 0 errors, all text
+% engines: rust MAIN1575 clean; MAIN1576..MAIN1653 0 errors, 2 warnings, everything after the cell dropped
+% expect:  0 errors, 0 warnings, three rows, the sentence, the right-aligned box holds 5.50
+% status:  RED (MAIN1653) -> GREEN (STATEDLENSCAN)
+% preload: ar5iv.sty
+% requires: calc.sty siunitx.sty tabularx.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     count 3 `<tr`
+% row:     has `After the table these words must survive.`
+% row:     count 1 `<text align="right"`
+% row:     has `5.50`
+\documentclass{article}
+\usepackage{calc}
+\usepackage{siunitx}
+\usepackage{tabularx}
+\begin{document}
+Each run was repeated \num{5} times.
+\begin{table}
+\begin{tabularx}{\linewidth}{lX}
+C & T \\\hline
+A & \makebox[\widthof{\num{150.55}}][r]{\num{5.50}} \\
+B & \num{150.55} \\
+\end{tabularx}
+\caption{Cap.}
+\end{table}
+After the table these words must survive.
+\end{document}

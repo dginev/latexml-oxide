@@ -1,0 +1,27 @@
+% witness: synthetic (RC_WIDTHOFGROUP p21), for 2501.05340
+% oracle:  pdflatex (TL 2025) 0 `!`
+% engines: rust MAIN1575 clean; MAIN1653 2 warnings, the sentence dropped
+% expect:  0 errors, 0 warnings, three rows, the sentence
+% status:  RED (MAIN1653) -> GREEN (STATEDLENSCAN)
+% preload: ar5iv.sty
+% requires: calc.sty siunitx.sty tabularx.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     count 3 `<tr`
+% row:     has `After the table these words must survive.`
+\documentclass{article}
+\usepackage{calc}
+\usepackage{siunitx}
+\usepackage{tabularx}
+\begin{document}
+Each run was repeated \num{5} times.
+\begin{table}
+\begin{tabularx}{\linewidth}{lX}
+C & T \\\hline
+A & \makebox[\widthof{\num{1}}][r]{x} \\
+B & z \\
+\end{tabularx}
+\caption{Cap.}
+\end{table}
+After the table these words must survive.
+\end{document}
