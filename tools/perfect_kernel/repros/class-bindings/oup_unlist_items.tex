@@ -1,0 +1,27 @@
+% witness: issue 1682 (OUP `{unlist}`); no arXiv witness named
+% oracle:  oup-authoring-template.cls:2098-2106 (`\begin{list}{}{…}`); pdflatex prints three items, "x three" the third
+%          (the class's skeleton raises frontmatter errors of its own on this input; the list body is read from the PDF)
+% engines: rust MAIN1653 = 0 errors, one <item> holding all three, `class="unlist"`; Perl has no binding
+% expect:  0 errors; three items, the third labelled x, the second holding its second paragraph
+% status:  RED (MAIN1653) -> GREEN (BINDSMALL)
+% requires: oup-authoring-template.cls
+% row:     errors 0
+% row:     warnings 0
+% row:     count 3 `<item `
+% row:     has `<tag>x</tag>`
+% row:     has `<p>two</p> </para> <para xml:id="S1.I1.i2.p2"> <p>second paragraph of two</p> </para> </item>`
+% row:     lacks `unlist`
+\documentclass{oup-authoring-template}
+\begin{document}
+\title{T}\author{A}
+\maketitle
+\section{S}
+\begin{unlist}
+\item one
+\item two
+
+second paragraph of two
+\item[x] three
+\end{unlist}
+After.
+\end{document}
