@@ -1,20 +1,24 @@
-% mechanism: `\BoxedString[<TikZ options>]` (algpseudocodex.sty) carries its options as classes; one that is not a
-%   style the binding knows was written `ltx_<option>` verbatim (`ltx_rounded corners`, two tokens) and the colour as
-%   `ltx_border_<colour>` (`ltx_border_red!50`). Each is one token through `class_token` (letters and digits).
+% mechanism: `\BoxedString[<TikZ options>]` (algpseudocodex.sty) carries its options as classes. An option the binding
+%   has no style for and the colour are the author's text: each is one token of the binding's own family through
+%   `class_token` (`ltx_algpx_<option>`, `ltx_algpx_border_<colour>`), so neither splits (`rounded corners`, `red!50`)
+%   nor names another construct's class (a colour `t` is not the table rule `ltx_border_t`).
 % witness: synthetic (schema audit: bare `corners`, `width`, `total`)
-% oracle:  pdflatex 0 `!`, "x ← boxed"
-% engines: rust (MAIN1653) 0 errors, `class="ltx_framed ltx_algpx_boxed ltx_rounded corners ltx_border_red!50"`;
-%          perl has no binding
-% expect:  0 errors, `ltx_roundedcorners`, `ltx_border_red50`, `ltx_very_thick`
+% oracle:  pdflatex 0 `!`, "x ← boxed", "y ← tee"
+% engines: rust (MAIN1653) 0 errors, `class="ltx_framed ltx_algpx_boxed ltx_rounded corners ltx_border_red!50"`,
+%          `ltx_border_t`; perl has no binding
+% expect:  0 errors, `ltx_algpx_roundedcorners`, `ltx_algpx_border_red50`, `ltx_very_thick`, `ltx_algpx_border_t`
 % status:  GREEN (CLASSTOKENS)
 % row:     errors 0
-% row:     has `ltx_algpx_boxed ltx_roundedcorners ltx_border_red50 ltx_very_thick"`
-% row:     lacks `ltx_rounded corners`
+% row:     has `ltx_algpx_boxed ltx_algpx_roundedcorners ltx_algpx_border_red50 ltx_very_thick"`
+% row:     has `ltx_algpx_boxed ltx_algpx_border_t"`
+% row:     lacks `ltx_rounded`
+% row:     lacks `ltx_border_`
 \documentclass{article}
-\usepackage{xcolor}
+\usepackage{xcolor}\colorlet{t}{blue}
 \usepackage{algorithm,algpseudocodex}
 \begin{document}
 \begin{algorithmic}
 \State $x \gets$ \BoxedString[rounded corners, draw=red!50, very thick]{boxed}
+\State $y \gets$ \BoxedString[draw=t]{tee}
 \end{algorithmic}
 \end{document}

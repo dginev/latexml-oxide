@@ -53,8 +53,8 @@ fn parse_box_options(raw: &str) -> (String, String) {
       let v = v.trim();
       if k == "draw" {
         color = v.to_string();
-        // a colour may be an expression (`red!50`): one clean token, or none
-        classes.extend(class_token("ltx_border_", v));
+        // a colour may be an expression (`red!50`): one clean token, or none; not `ltx_border_<side>`, a table rule's
+        classes.extend(class_token("ltx_algpx_border_", v));
       }
     } else {
       match part {
@@ -82,8 +82,8 @@ fn parse_box_options(raw: &str) -> (String, String) {
           width = "0.5px".to_string();
           classes.push("ltx_thin".to_string());
         },
-        // any other TikZ option of the author's (`rounded corners`): one clean token, or none
-        other => classes.extend(class_token("ltx_", other)),
+        // any other TikZ option of the author's (`rounded corners`): one clean token of the binding's family, or none
+        other => classes.extend(class_token("ltx_algpx_", other)),
       }
     }
   }
