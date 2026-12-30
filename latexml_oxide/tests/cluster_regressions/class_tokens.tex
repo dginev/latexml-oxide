@@ -1,7 +1,7 @@
 % Driver for `class_tokens.bib`: every class token the converter makes is `ltx_`-prefixed and one valid token (the
-% bibliography's link schemes and entry types, a picture's `\makebox`, an IEEE biography, a text `\cancel`, float types
-% named with a space, an icon). Guard `06_cluster_bibliography::every_class_token_is_prefixed_and_valid`.
-\documentclass{IEEEtran}
+% bibliography's link schemes and entry types, a picture's `\makebox`, a text `\cancel`, float types named with a
+% space, an icon). Guard `06_cluster_bibliography::every_class_token_is_prefixed_and_valid`.
+\documentclass{article}
 \usepackage{caption,float,cancel,fontawesome}
 \DeclareCaptionType[fileext=ext]{Supplementary Figure}
 \newfloat{My Scheme}{htbp}{los}
@@ -18,10 +18,4 @@ X
 \begin{My Scheme}Y\caption{S}\end{My Scheme}
 \bibliographystyle{plain}
 \bibliography{class_tokens}
-\begin{IEEEbiography}{Ann Author}
-received the B.Sc.
-\end{IEEEbiography}
-\begin{IEEEbiographynophoto}{Bob Other}
-received.
-\end{IEEEbiographynophoto}
 \end{document}

@@ -5938,30 +5938,46 @@ fn lists_follow_their_style_n() { lists_follow_their_style('n'..='n'); }
 #[test]
 fn lists_follow_their_style_o_to_z() { lists_follow_their_style('o'..='z'); }
 
-/// Every class token the converter makes is `ltx_`-prefixed and one valid token (issues 1687, 1688): the
-/// bibliography's link schemes (`ltx_bib_doi`, Perl's bare `doi`) and an entry type with punctuation (`@my+type`), a
-/// picture's `\makebox`, an IEEE biography, the text `\cancel`s, float types named with a space, and an icon (Font
-/// Awesome's own `fa`, `fa-<name>` stay; a name that is no icon's, `Git Hub`, gives no token).
-#[test]
-fn every_class_token_is_prefixed_and_valid() {
-  if !check_requirements(&["IEEEtran.cls", "caption.sty", "float.sty", "cancel.sty"]) {
-    return;
-  }
-  let x = convert_and_post_contrib_clean("tests/cluster_regressions/class_tokens.tex");
+/// The class tokens of a converted and post-processed document, sorted, each once; every one `ltx_`-prefixed and valid
+/// (Font Awesome's own `fa`, `fa-<name>` stay).
+fn class_tokens(x: &str) -> Vec<String> {
   let valid =
     regex::Regex::new(r"^(ltx_[\p{L}\p{N}_.:-]+|fa[srb]?|fa-[a-z0-9-]+)$").expect("a regex");
-  let doc = roxmltree::Document::parse(&x).expect("XML");
-  let mut tokens: Vec<&str> = doc
+  let doc = roxmltree::Document::parse(x).expect("XML");
+  let mut tokens: Vec<String> = doc
     .descendants()
     .filter_map(|n| n.attribute("class"))
     .flat_map(str::split_whitespace)
+    .map(str::to_string)
     .collect();
-  let invalid: Vec<&&str> = tokens.iter().filter(|t| !valid.is_match(t)).collect();
+  let invalid: Vec<&String> = tokens.iter().filter(|t| !valid.is_match(t)).collect();
   assert!(invalid.is_empty(), "{invalid:?}\n{x}");
   tokens.sort_unstable();
   tokens.dedup();
+  tokens
+}
+
+/// Every class token the converter makes is `ltx_`-prefixed and one valid token (issues 1687, 1688): link schemes
+/// (`ltx_bib_doi`), an entry type `@my+type`, a picture's `\makebox`, the text `\cancel`s, float types named with a
+/// space, an icon. The one Warning is the name that is no icon's (`Git Hub`), which gives no token.
+#[test]
+fn every_class_token_is_prefixed_and_valid() {
+  if !check_requirements(&["caption.sty", "float.sty", "cancel.sty"]) {
+    return;
+  }
+  let (x, log) = convert_and_post_contrib_logging("tests/cluster_regressions/class_tokens.tex");
+  assert_eq!(warnings(&log), 1, "{log}");
+  // (`\cancel` rises, `\bcancel` falls, `\xcancel` both: cancel.sty:10-12, the MathML notation's directions)
+  for (word, class) in [
+    ("struck", "ltx_cancel_up"),
+    ("back", "ltx_cancel_down"),
+    ("ex", "ltx_cancel_up ltx_cancel_down"),
+  ] {
+    let del = format!(r#"<del class="{class}"><text>{word}</text></del>"#);
+    assert!(x.contains(&del), "{del}\n{x}");
+  }
   assert_eq!(
-    tokens,
+    class_tokens(&x),
     [
       "fa",
       "fa-github",
@@ -5986,11 +6002,30 @@ fn every_class_token_is_prefixed_and_valid() {
       "ltx_citemacro_cite",
       "ltx_float_MyScheme",
       "ltx_float_SupplementaryFigure",
-      "ltx_float_biography",
-      "ltx_font_bold",
       "ltx_makebox",
       "ltx_ref_tag",
     ],
+    "{x}"
+  );
+}
+
+/// An IEEE biography, with or without a photo, is a float of class `ltx_float_biography` (Perl's bare `biography`).
+#[test]
+fn a_biography_float_is_class_ltx_float_biography() {
+  if !check_requirements(&["IEEEtran.cls"]) {
+    return;
+  }
+  let (x, log) =
+    convert_and_post_contrib_logging("tests/cluster_regressions/class_tokens_biography.tex");
+  assert_eq!(warnings(&log), 0, "{log}");
+  assert_eq!(
+    x.matches(r#"<float class="ltx_float_biography""#).count(),
+    2,
+    "{x}"
+  );
+  assert_eq!(
+    class_tokens(&x),
+    ["ltx_float_biography", "ltx_font_bold"],
     "{x}"
   );
 }
