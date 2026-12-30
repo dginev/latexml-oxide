@@ -13,6 +13,34 @@ use crate::{
   text_box_args::{follow_nfss_text_size, text_box_properties},
 };
 
+/// TeX's `\end` by mode (tex.web §1045, §1054 `its_all_over`): the job ends in the main vertical list only. In a
+/// paragraph `\par` comes first (§1094); a vertical box or insert refuses it (§1051 `privileged`), one Error, the text
+/// goes on; a formula or an `\hbox` is closed with an Error (§1047, §1095) and the job then ends. OD #1605.
+fn end_the_job() -> Result<()> {
+  leave_horizontal()?;
+  let mode = lookup_mode();
+  // (the body's own list is `internal_vertical` too: the frame's `INNER_BOX` tells a box, tex.web §211)
+  if mode == pin!("internal_vertical") && lookup_bool_sym(pin!("INNER_BOX")) {
+    Error!(
+      "unexpected",
+      "\\end",
+      "You can't use `\\end' in internal vertical mode"
+    );
+    return Ok(());
+  }
+  if mode == pin!("math") || mode == pin!("display_math") {
+    Error!("expected", "$", "Missing $ inserted (`\\end' in a formula)");
+  } else if mode == pin!("restricted_horizontal") {
+    Error!(
+      "expected",
+      "}",
+      "Missing } inserted (`\\end' in a horizontal box)"
+    );
+  }
+  flush();
+  Ok(())
+}
+
 /// `\unitlength` in pt, to the sp: Perl's `picScale` multiplies the register
 /// (latex_constructs.pool.ltxml:4896-4921).
 fn unitlength_pt() -> Result<f64> { Ok(unitlength_sp()? as f64 / UNITY_F64) }
@@ -1110,7 +1138,7 @@ pub(crate) fn load() -> Result<()> {
 
   // latex.ltx:15343, a macro whose first unexpandable token is `\clearpage`'s: a number scan that meets it stops there
   // (`\ifnum\reporttype<0\stop\fi`, math/0702695). Perl's is expandable and cuts the input at once
-  // (latex_constructs.pool.ltxml:5757), as an `\endinput` here did, silently.
+  // (latex_constructs.pool.ltxml:5757, KNOWN_PERL_ERRORS #1710), as an `\endinput` here did, silently. OD #1605.
   DefMacro!(
     "\\stop",
     "\\clearpage\\deadcycles\\z@\\let\\par\\@@par\\@@end"
@@ -2372,7 +2400,7 @@ pub(crate) fn load() -> Result<()> {
   // \@@end — saved TeX \end primitive
   DefPrimitive!("\\@@end", {
     if !lookup_bool_sym(pin!("INTERPRETING_DEFINITIONS")) {
-      flush();
+      end_the_job()?;
     }
   });
 

@@ -1,0 +1,16 @@
+% mechanism: in an `\hbox` TeX closes the box first, "Missing } inserted" (tex.web §1094-1095 `head_for_vmode`:
+%   `off_save` in restricted horizontal mode, met at `\clearpage`'s `\vfil`), and the job then ends in the main
+%   vertical list: one Error, the box up to `\stop` kept, nothing after it.
+% witness: synthetic (review REV_CLASSTOKENS S5)
+% oracle:  pdflatex 1 `!` ("Missing } inserted"), "Alpha one. Beta two."; Perl 0 errors, the same words
+% engines: rust (CLASSTOKENSr0) 0 errors, the same words
+% expect:  1 error, "Beta two." kept, no "Gamma", no "Delta"
+% status:  GREEN (CLASSTOKENS)
+% row:     errors 1
+% row:     has `Beta two.`
+% row:     lacks `Gamma`
+% row:     lacks `Delta`
+\documentclass{article}
+\begin{document}
+Alpha one. \mbox{Beta two.\stop Gamma three.} Delta four.
+\end{document}

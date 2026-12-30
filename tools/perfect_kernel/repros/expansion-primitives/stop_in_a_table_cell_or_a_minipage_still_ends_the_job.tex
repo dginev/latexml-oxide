@@ -1,0 +1,19 @@
+% mechanism: residue of `\@@end` by mode (row STOPINNERMODE). A `{minipage}` and a float are vertical boxes to TeX,
+%   which refuses `\end` there (tex.web §1051) and goes on; here an environment's mode carries no box sign
+%   (`INNER_BOX`, stomach.rs `begin_mode_opt`), so the job ends silently. In an `l` cell TeX's `off_save` recovery
+%   closes the alignment piece by piece and keeps every word; here the job ends in the cell.
+% witness: synthetic (review REV_CLASSTOKENS S5, probe s5)
+% oracle:  pdflatex 10 `!` (1 for the minipage, 9 for the cell), every word
+% engines: rust (CLASSTOKENS) ends at the minipage's `\stop`, 0 errors, "Gamma three." and all after it lost
+% expect:  1 error for the minipage and its words kept; the cell's words kept
+% status:  RED (STOPINNERMODE; no rows)
+\documentclass{article}
+\begin{document}
+Alpha one.
+
+\begin{minipage}{5cm}Beta two.\stop Gamma three.\end{minipage}
+
+\begin{tabular}{ll}Delta four & Epsilon\stop five\\ Zeta & six\end{tabular}
+
+Eta seven.
+\end{document}

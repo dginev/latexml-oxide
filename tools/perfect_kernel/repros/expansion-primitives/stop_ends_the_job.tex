@@ -1,15 +1,13 @@
-% mechanism: latex.ltx:15343 `\def\stop{\clearpage\deadcycles\z@\let\par\@@par\@@end}` ends the job at once, so
-%   nothing after it is typeset. Ours `\let` it to `\endinput` (sect13.rs, a Rust-only divergence), which reads the
-%   rest of the line first (tex.web §362), so "more" was typeset; it is latex.ltx's macro now. Perl's `\stop` closes
-%   the mouth at once, `closeMouth(1)` (latex_constructs.pool.ltxml:5757), "before" alone. Met by EOFPUTBACK's ring
-%   probe (`\def\y#1\stop\stop` run off the end puts its `\stop` back).
-% witness: synthetic (found writing EOFPUTBACK)
+% mechanism: latex.ltx:15343 `\def\stop{\clearpage\deadcycles\z@\let\par\@@par\@@end}` ends the job at once, in the
+%   middle of a line and of a paragraph (tex.web §1094: `\par` first, then §1054), so nothing after it is typeset. An
+%   `\endinput` would read the rest of the line first (tex.web §362).
+% witness: synthetic
 % oracle:  pdflatex 0 `!`, "before"; Perl 0 errors, "before "
-% engines: rust=0 errors, "before more" (EOFBIND-rel, EOFPUTBACK and MAIN1653)
+% engines: rust (MAIN1653) 0 errors, "before more"
 % expect:  0 errors, "before"
-% status:  GREEN (CLASSTOKENS rider)
+% status:  GREEN (CLASSTOKENS)
 % row:     errors 0
-% row:     has `>before </p>`
+% row:     has `<p>before</p>`
 % row:     lacks `more`
 \documentclass{article}
 \begin{document}
