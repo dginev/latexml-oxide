@@ -5,9 +5,7 @@ description: >
   landed resolution on a fresh per-ticket branch. Classifies the issue type, then
   — for the common case of a TeX source + its conversion — builds a red/green TDD
   reproducer, writes the approach to a scratch TICKET_APPROACH.md, implements to
-  green, and opens the PR. Pairs with canvas-triage, min-repro, perl-port. Invoke
-  for "resolve issue #N", "work on the bug report", "fix this feature request",
-  "handle issue X", "/resolve-issue".
+  green, and opens the PR. Pairs with canvas-triage, min-repro, perl-port.
 ---
 
 The repo is public; issues now arrive from real users. This skill is the outer

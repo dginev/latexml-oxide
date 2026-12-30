@@ -4,9 +4,7 @@ description: >
   Measure latexml-oxide conversion performance correctly, pick the right build
   profile, and avoid re-litigating settled optimization questions. Use when
   benchmarking, comparing against Perl, choosing a profile, diagnosing a slow/OOM
-  conversion, or when tempted to optimize startup/codegen. Invoke for "is this
-  slower?", "benchmark X", "which profile", "optimize startup", "profile this
-  paper", "/perf-check".
+  conversion, or when tempted to optimize startup/codegen.
 ---
 
 ## Build profiles — use the right one (Cargo.toml)

@@ -139,8 +139,7 @@ For the rare intentional divergence read `.agents/skills/latexml-surpass-perl/SK
 the dump-vs-NODUMP branch `.agents/skills/latexml-dump-debug/SKILL.md` (those two are not in
 `.claude/skills/`); `perf-check` covers measurement, `next-release` shipping.
 
-**Every subagent runs on Opus 5.6 at high effort** (user directive 2026-12-21,
-superseding Opus 5.5 of 2026-09-30). The project
+**Every subagent runs on Opus 5.6 at high effort** (user directive 2026-12-21). The project
 definitions in `.claude/agents/` pin this (`model: claude-opus-5-6`, `effort: high`), including an override of the built-in
 `general-purpose`: `root-causer` (read-only root-causing of one failure),
 `reviewer` (read-only pre-commit review of the diff), `log-scanner` (log tallying),
