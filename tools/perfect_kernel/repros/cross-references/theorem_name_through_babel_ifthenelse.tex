@@ -1,0 +1,19 @@
+% witness: 1309.3899 (babel redefines `\ifthenelse` at `\begin{document}`, babel.sty:3816-3833; its body reaches `\lccode`)
+% oracle:  pdflatex 0 errors: "Theorem 1 One." (babel warns: no Cyrillic font encoding)
+% engines: rust=1 Fatal, `Fatal:panic:caught` (MAIN1653: the name's reader asked the register for a value without its argument), "index out of bounds"; perl=0 E, `<tag>Theorem 1</tag>`
+% expect:  the name is followed through package code that holds `\lccode`; the theorem is "Theorem 1"
+% status:  GREEN
+% requires: russianb.ldf ifthen.sty
+% row:     errors 0
+% row:     fatals 0
+% row:     warnings 1
+% row:     has `<tag>Theorem 1</tag>`
+% row:     has `<title class="ltx_runin"><tag><text font="bold">Theorem 1</text></tag></title>`
+\documentclass{article}
+\usepackage[russian]{babel}
+\usepackage{ifthen}
+\newcounter{lang}
+\newtheorem{theorem}{\ifthenelse{\value{lang}=0}{Theorem}{Satz}}
+\begin{document}
+\begin{theorem} One. \end{theorem}
+\end{document}

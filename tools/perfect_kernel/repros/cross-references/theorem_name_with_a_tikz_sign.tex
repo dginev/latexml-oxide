@@ -1,0 +1,18 @@
+% witness: 2104.02038 (`\newtheorem*{warning}{\sign\ Warning}`, `\sign` a `\tikz` drawing; pgf code holds `\catcode`)
+% oracle:  pdflatex 0 errors: a triangle, "Warning. Mind the gap."
+% engines: rust=1 Fatal, `Fatal:panic:caught` (MAIN1653: the name's reader asked the register for a value without its argument), "`Result::unwrap()` on an `Err` value: []"; perl=0 E
+% expect:  the sign is drawn and the name reads "Warning" in the tag, the reference name and the title
+% status:  GREEN
+% requires: tikz.sty
+% row:     errors 0
+% row:     fatals 0
+% row:     count 3 `<svg:path d="M 0 0 L 39.37 0 L 19.69 31.5 Z" style="fill:none"/>`
+% row:     count 2 `</picture> Warning</tag>`
+% row:     has `Mind the gap.`
+\documentclass{article}
+\usepackage{amsthm,tikz}
+\newcommand{\sign}{\tikz{\draw (0,0)--(1,0)--(0.5,0.8)--cycle;}}
+\newtheorem*{warning}{\sign\ Warning}
+\begin{document}
+\begin{warning} Mind the gap. \end{warning}
+\end{document}

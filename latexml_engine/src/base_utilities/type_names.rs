@@ -87,8 +87,13 @@ fn read_name(
     if let Some(ExpansionBody::Tokens(body)) = defn.get_expansion() {
       read_name(body.unlist_ref(), numbers, seen, effects);
     } else if defn.is_register() {
-      // (`\the\nt`: a token list runs; an assignment here ends with the tag's group)
-      if let Some(RegisterValue::Tokens(list)) = lookup_register_quiet(&token.to_string()) {
+      // (`\the\nt`: a token list runs; an assignment here ends with the tag's group. A register that reads an argument
+      // holds no list of its own to follow, `\lccode`\A=`\a`, `\catcode`, `\textfont`: 1309.3899, 2104.02038, 2608.11301)
+      if defn
+        .get_parameters()
+        .is_none_or(|parameters| parameters.get_num_args() == 0)
+        && let Some(RegisterValue::Tokens(list)) = lookup_register_quiet(&token.to_string())
+      {
         read_name(list.unlist_ref(), numbers, seen, effects);
       }
     } else {

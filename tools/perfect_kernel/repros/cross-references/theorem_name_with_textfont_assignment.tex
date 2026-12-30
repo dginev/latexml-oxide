@@ -1,0 +1,14 @@
+% witness: 2608.11301 (a label reaching `\textfont`)
+% oracle:  pdflatex 0 errors: "Theorem 1 One."
+% engines: rust=1 Fatal, `Fatal:panic:caught` (MAIN1653: the name's reader asked the register for a value without its argument), "removal index (is 0) should be < len (is 0)"; perl not run
+% expect:  an assignment in a name is local to the tag's group: the name prints, numbered once
+% status:  GREEN
+% row:     errors 0
+% row:     fatals 0
+% row:     has `<tag>Theorem 1</tag>`
+% row:     has `<title class="ltx_runin"><tag><text font="bold">Theorem 1</text></tag></title>`
+\documentclass{article}
+\newtheorem{thm}{Theorem\textfont1=\textfont1 }
+\begin{document}
+\begin{thm} One. \end{thm}
+\end{document}
