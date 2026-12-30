@@ -12,8 +12,6 @@ use super::*;
 
 pub(super) const BEGIN_RUNS: &str = "\\lx@begin@runs";
 pub(super) const BEGIN_INDIRECTED: &str = "\\lx@env@indirected";
-/// The environment a binding's own `\begin{X}` opens next, in this group: ours, whatever the document made of `\X`.
-const BEGINS_NATIVE: &str = "lx@begin@native";
 
 pub(super) fn load() -> Result<()> {
   // What the `\begin{X}` and `\end{X}` of `def_macro_environment` run.
@@ -34,11 +32,6 @@ pub(super) fn load() -> Result<()> {
     let name = env.to_string();
     assign_value(&s!("lx@env@indirected@{name}"), Stored::Bool(true), None);
     begin_runs_command(&name);
-  });
-  // A binding that writes `\begin{X}…\end{X}` itself means our `{X}` (caption's `\captionof`, which in LaTeX opens no
-  // float: under apa6's `man` mode endfloat's `\figure` read the rest of the file as its body, 2512.16489).
-  DefPrimitive!("\\lx@begin@native{}", sub[(env)] {
-    assign_value(BEGINS_NATIVE, env.to_string(), None);
   });
   Ok(())
 }
@@ -102,9 +95,7 @@ pub(super) fn begins_by_command(name: &str) -> bool {
 /// (a vector, latex.ltx's `{eqnarray}` again) leaves `\begin{X}` ours. Witnesses: OXIDIZED_DESIGN_DIVERGENCES #1589.
 pub(super) fn document_environment_runs(name: &str) -> bool {
   // (a theorem's declaration is written over our commands: sect01.rs `theorem_runs_its_macros` tells its changes)
-  if is_theorem(name)
-    || (is_value_bound(BEGINS_NATIVE, None) && lookup_string(BEGINS_NATIVE) == name)
-  {
+  if is_theorem(name) {
     return false;
   }
   let start = T_CS!(s!("\\{name}"));

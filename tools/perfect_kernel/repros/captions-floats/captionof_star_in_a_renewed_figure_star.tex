@@ -1,0 +1,28 @@
+% mechanism: as captionof_in_a_renewed_figure_keeps_its_number, for `\captionof*` (no group of its own) inside a
+%   renewed `{figure*}`: the hosted `{figure*}` ends by its own control sequence, the outer one by its `\endfigure*`.
+% witness: synthetic (review of LOSTTEXT5, B1)
+% oracle:  pdflatex 0 errors: "Left picture. Star cap. Right. Figure 1: Main cap." "After 1."
+% engines: rust MAIN1711 = 0 errors, LOSTTEXT5 (40fc323f3) = 1 error ("opened a TeX group of its own")
+% expect:  0 errors; the starred caption unnumbered, the main caption "Figure 1" with its label
+% status:  RED (LOSTTEXT5 40fc323f3) -> GREEN (LOSTTEXT5 r1)
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<figure class="ltx_panels_gallery" inlist="lof" labels="LABEL:m" panelcols="1" xml:id="S0.F1">`
+% row:     has `<caption>Star cap.</caption>`
+% row:     has `<caption class="ltx_centering"><tag close=": ">Figure 1</tag>Main cap.</caption>`
+\documentclass[twocolumn]{article}
+\usepackage{caption}
+\expandafter\let\expandafter\oldfigures\csname figure*\endcsname
+\expandafter\let\expandafter\oldendfigures\csname endfigure*\endcsname
+\renewenvironment{figure*}[1][]{\oldfigures[#1]\centering}{\oldendfigures}
+\begin{document}
+Before.
+\begin{figure*}
+Left picture.
+\captionof*{figure}{Star cap.}
+Right.
+\caption{Main cap.}\label{m}
+\end{figure*}
+After \ref{m}.
+\end{document}
