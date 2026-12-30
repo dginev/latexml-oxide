@@ -30,6 +30,7 @@
 //! (`cluster_package_guards`) `algpseudocodex_produces_clean_comments_and_boxes`, `statex_continues_the_open_line_box`.
 //! (OD #214)
 
+use latexml_core::common::cleaners::class_token;
 use latexml_package::{
   package::algorithmicx_sty::{close_algorithmicx_line, resume_line_before_empty_hidden_end},
   prelude::*,
@@ -52,7 +53,8 @@ fn parse_box_options(raw: &str) -> (String, String) {
       let v = v.trim();
       if k == "draw" {
         color = v.to_string();
-        classes.push(format!("ltx_border_{v}"));
+        // a colour may be an expression (`red!50`): one clean token, or none
+        classes.extend(class_token("ltx_border_", v));
       }
     } else {
       match part {
@@ -80,11 +82,8 @@ fn parse_box_options(raw: &str) -> (String, String) {
           width = "0.5px".to_string();
           classes.push("ltx_thin".to_string());
         },
-        other => {
-          if !other.is_empty() {
-            classes.push(format!("ltx_{other}"));
-          }
-        },
+        // any other TikZ option of the author's (`rounded corners`): one clean token, or none
+        other => classes.extend(class_token("ltx_", other)),
       }
     }
   }

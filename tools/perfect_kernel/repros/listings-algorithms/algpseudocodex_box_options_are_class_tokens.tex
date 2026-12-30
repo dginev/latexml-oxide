@@ -1,0 +1,20 @@
+% mechanism: `\BoxedString[<TikZ options>]` (algpseudocodex.sty) carries its options as classes; one that is not a
+%   style the binding knows was written `ltx_<option>` verbatim (`ltx_rounded corners`, two tokens) and the colour as
+%   `ltx_border_<colour>` (`ltx_border_red!50`). Each is one token through `class_token` (letters and digits).
+% witness: synthetic (schema audit: bare `corners`, `width`, `total`)
+% oracle:  pdflatex 0 `!`, "x ← boxed"
+% engines: rust (MAIN1653) 0 errors, `class="ltx_framed ltx_algpx_boxed ltx_rounded corners ltx_border_red!50"`;
+%          perl has no binding
+% expect:  0 errors, `ltx_roundedcorners`, `ltx_border_red50`, `ltx_very_thick`
+% status:  GREEN (CLASSTOKENS)
+% row:     errors 0
+% row:     has `ltx_algpx_boxed ltx_roundedcorners ltx_border_red50 ltx_very_thick"`
+% row:     lacks `ltx_rounded corners`
+\documentclass{article}
+\usepackage{xcolor}
+\usepackage{algorithm,algpseudocodex}
+\begin{document}
+\begin{algorithmic}
+\State $x \gets$ \BoxedString[rounded corners, draw=red!50, very thick]{boxed}
+\end{algorithmic}
+\end{document}

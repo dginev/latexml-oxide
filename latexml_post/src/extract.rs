@@ -215,7 +215,7 @@ pub fn get_math(doc: &PostDocument) -> Option<Node> {
 ///   class (`ltx_page_main`, `ltx_page_content`, `ltx_document`, `ltx_para`, `ltx_header`), and no
 ///   inline `style` attribute.
 /// * If the resulting node is a `<p>` whose every child is inline- compatible (local-name contains
-///   `math` / `text` / `span`), rename it to `<span class="text">` so it stays inline-embeddable.
+///   `math` / `text` / `span`), rename it to `<span class="ltx_text">` so it stays inline-embeddable.
 /// * Copy RDFa attributes (`prefix`, `property`, `content`, `resource`, `about`, `typeof`, `rel`,
 ///   `rev`, `datatype`) from the document root onto the extracted node so the snippet retains its
 ///   semantic annotations.
@@ -253,12 +253,12 @@ pub fn get_embeddable(doc: &PostDocument) -> Option<Node> {
     }
   }
 
-  // `<p>` with all-inline children → rename to `<span class="text">`.
+  // `<p>` with all-inline children → rename to `<span class="ltx_text">`.
   if name_is(&embeddable, "p") {
     let children = embeddable.get_child_nodes();
     if !children.is_empty() && children.iter().all(|c| is_inline_child(&c.get_name())) {
       let _ = embeddable.set_name("span");
-      let _ = embeddable.set_attribute("class", "text");
+      let _ = embeddable.set_attribute("class", "ltx_text");
     }
   }
 
@@ -306,7 +306,7 @@ mod tests {
     let d = doc(xml);
     let node = get_embeddable(&d).expect("some node");
     assert_eq!(node.get_name(), "span");
-    assert_eq!(node.get_attribute("class").as_deref(), Some("text"));
+    assert_eq!(node.get_attribute("class").as_deref(), Some("ltx_text"));
   }
 
   #[test]
@@ -361,7 +361,7 @@ mod tests {
   fn get_math_falls_through_to_embeddable_when_no_math_at_all() {
     // No math + no math-img → fall through to get_embeddable. The
     // embeddable result for a single-text-child <p> is the promoted
-    // <span class="text">.
+    // <span class="ltx_text">.
     let xml = r#"<html><body><div class="ltx_document"><p>just prose</p></div></body></html>"#;
     let d = doc(xml);
     let node = get_math(&d).expect("some node");
@@ -432,7 +432,7 @@ mod tests {
     let d = doc(xml);
     let frag = serialize_whatsout(&d, Whatsout::Fragment).unwrap();
     // Fragment unwraps ltx_document and promotes the lone-text <p>
-    // to <span class="text"> — the result should NOT carry the
+    // to <span class="ltx_text"> — the result should NOT carry the
     // <html>/<body> wrapper.
     assert!(
       !frag.contains("<html>"),
