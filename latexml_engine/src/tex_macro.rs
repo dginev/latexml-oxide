@@ -284,7 +284,11 @@ LoadDefinitions!({
     // (`\everyeof{\noexpand}`; `read_token_across_input_ends`).
     if let Some(token) = read_token_across_input_ends()? {
       let cc = token.get_catcode();
-      if matches!(cc, Catcode::CS | Catcode::ACTIVE) && is_dont_expandable(&token) {
+      // LaTeX's `\par` is a macro (`crate::tex_logic::is_latex_par_macro`): `\noexpand\par` is `\relax` for one read, so
+      // `\ifcat\noexpand#1\relax` on a `\par` neither ends the paragraph nor reads on (tex.web §358).
+      if matches!(cc, Catcode::CS | Catcode::ACTIVE)
+        && (is_dont_expandable(&token) || crate::tex_logic::is_latex_par_macro(&token))
+      {
         vec![T_CS!("\\dont_expand"), token]
       } else {
         // `\noexpand{`: the brace was read (counted) and re-enters via our

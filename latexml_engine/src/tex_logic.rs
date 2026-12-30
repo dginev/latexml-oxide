@@ -3,6 +3,15 @@
 //! Core TeX Implementation for LaTeXML
 
 use crate::prelude::*;
+
+/// Whether `token` is the kernel's paragraph end where LaTeX makes it the macro `\para_end:` (latex.ltx:9134-9136: `\par`,
+/// `\@@par`, `\endgraf` and their `\let` copies): TeX expands it, so `\if`, `\ifcat` and `\noexpand` treat it as a macro.
+pub(crate) fn is_latex_par_macro(token: &Token) -> bool {
+  token.get_catcode() == Catcode::CS
+    && x_equals(token, &T_CS!("\\lx@normal@par"))
+    && has_meaning(&T_CS!("\\para_end:"))
+}
+
 LoadDefinitions!({
   //%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
   // Logic Family of primitive control sequences
@@ -32,11 +41,8 @@ LoadDefinitions!({
     match token_opt {
       // LaTeX's `\par` is the macro `\para_end:` since 2021-06 (latex.ltx:9088-9108, :9134), ours a primitive: the test reads
       // what `get_x_token` (tex.web §506) finds, `\scan_stop:` and then `\tex_par:D` or `\tex_unskip:D`, so the paragraph end
-      // stays to be run; in a box the macro is `\scan_stop:` alone. Witness 2406.02505 (`\if`, a blank line, the file's end).
-      Some(t) if t.get_catcode() == Catcode::CS
-        && x_equals(&t, &T_CS!("\\lx@normal@par"))
-        && has_meaning(&T_CS!("\\para_end:")) =>
-      {
+      // stays to be run; in a box the macro is `\scan_stop:` alone. A `\noexpand`ed one comes marked. Witness 2406.02505.
+      Some(t) if is_latex_par_macro(&t) => {
         if !mode_ends_with("restricted_horizontal") {
           unread_one(t);
         }
