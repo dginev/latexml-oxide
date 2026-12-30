@@ -142,21 +142,27 @@ impl Definition for Primitive {
     // LaTeXML::Core::Definition::startProfiling($profiled, 'digest') if $profiled;
     // print STDERR '{' . $self->tracingCSName . "}\n" if $tracing;
     let mut invoked_boxes: Vec<Digested> = self.execute_before_digest()?;
-    let args = self.read_arguments()?;
+    // An optional argument that abandoned the call (tex.web §392; `gullet::read_optional_delimited`): the primitive does
+    // nothing, and its `after_digest` still pairs its `before_digest`.
+    let args = match self.paramlist {
+      None => Some(Vec::new()),
+      Some(ref params) => params.read_primitive_arguments(Some(self))?,
+    };
     // print STDERR $self->tracingArgs(@args) . "\n" if $tracing && @args;
-    match self.replacement {
-      Some(PrimitiveBody::Closure(ref closure)) => invoked_boxes.extend(closure(args)?),
-      Some(PrimitiveBody::String(symbol)) => {
+    match (args, &self.replacement) {
+      (None, _) => {},
+      (Some(args), Some(PrimitiveBody::Closure(closure))) => invoked_boxes.extend(closure(args)?),
+      (Some(args), Some(PrimitiveBody::String(symbol))) => {
         // Perl L73: $stomach->enterHorizontal if defined $replacement (def_primitive also puts it
         // in the prologue, ahead of a bounded group; here it finds horizontal mode already)
         crate::stomach::enter_horizontal();
         let box_tokens = self.box_reversion(&args)?;
         let box_props = SymHashMap::default();
         invoked_boxes.push(Digested::from(Tbox::new(
-          symbol, None, None, box_tokens, box_props,
+          *symbol, None, None, box_tokens, box_props,
         )));
       },
-      None => {
+      (Some(args), None) => {
         // Perl L74-76: an undef replacement is an empty box (`isEmpty`) reverting as a string's
         // does, so a font switch (`\rm`) shows in `tex=` and `\mark{x}` keeps its argument.
         let box_tokens = self.box_reversion(&args)?;

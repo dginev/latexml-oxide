@@ -36,11 +36,19 @@ use crate::{
 pub struct Localized {
   dual_branch:       Vec<&'static str>,
   if_frames:         Vec<Option<Rc<RefCell<IfFrame>>>>,
-  current_token:     Vec<Token>,
+  current_token:     Vec<Invocation>,
   align_group_count: Vec<i32>, // was $LaTeXML::ALIGN_STATE
   reading_alignment: Vec<Digested>,
   build_template:    Vec<Template>,
   unlocked:          Vec<bool>,
+}
+
+/// One token being expanded or digested ([`local_current_token`]).
+#[derive(Debug)]
+struct Invocation {
+  token:     Token,
+  /// see [`abandon_current_call`]
+  abandoned: bool,
 }
 
 macro_rules! locals {
@@ -81,11 +89,31 @@ pub fn expire_ifframe() { locals_mut!().if_frames.pop(); }
 /// the fragment-yield seam predicate requires exactly that.
 pub fn open_conditional_count() -> usize { locals!().if_frames.len() }
 /// localizes a new current token. see `Stomach::invoke_token`
-pub fn local_current_token(token: Token) { locals_mut!().current_token.push(token); }
+pub fn local_current_token(token: Token) {
+  locals_mut!()
+    .current_token
+    .push(Invocation { token, abandoned: false });
+}
 /// expires the most recent (localized) current token.
 pub fn expire_current_token() { locals_mut!().current_token.pop(); }
 /// gets the (localized) current token
-pub fn get_current_token() -> Option<Token> { locals!().current_token.last().cloned() }
+pub fn get_current_token() -> Option<Token> {
+  locals!().current_token.last().map(|call| call.token)
+}
+/// The call of the current token is abandoned (tex.web §392 "Report a runaway argument and abort"): the mark is on its
+/// own invocation and goes with it ([`expire_current_token`]).
+pub fn abandon_current_call() {
+  if let Some(call) = locals_mut!().current_token.last_mut() {
+    call.abandoned = true;
+  }
+}
+/// Whether [`abandon_current_call`] marked the innermost open invocation.
+pub fn current_call_abandoned() -> bool {
+  locals!()
+    .current_token
+    .last()
+    .is_some_and(|call| call.abandoned)
+}
 
 /// sets the (localized) flag for "dual branch"
 pub fn set_dual_branch(mode: &'static str) { locals_mut!().dual_branch.push(mode); }

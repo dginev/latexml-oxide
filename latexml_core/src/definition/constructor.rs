@@ -431,8 +431,15 @@ impl Constructor {
     let mut withheld = false;
     let mut args: Vec<Option<Digested>> = Vec::new();
     let nargs = self.get_num_args();
+    let mut abandoned_at = None;
     if let Some(params) = self.get_parameters()
-      && let Err(e) = params.read_arguments_and_digest(self, &mut stated, &mut withheld, &mut args)
+      && let Err(e) = params.read_arguments_and_digest(
+        self,
+        &mut stated,
+        &mut withheld,
+        &mut args,
+        &mut abandoned_at,
+      )
     {
       // In its last argument: the whatsit takes what that argument digested (an earlier one leaves later ones unread,
       // and its text joins as it is).
@@ -479,6 +486,18 @@ impl Constructor {
         crate::stomach::clear_pending_list_closers(mark);
       }
       return Err(e);
+    }
+    // An optional argument abandoned the call (tex.web §392-396; `gullet::read_optional_delimited`): nothing of it is typeset.
+    // One whose begin code ran is completed with empty arguments instead, so that its end code closes what was opened.
+    if let Some(at) = abandoned_at {
+      if self.before_digest.is_empty() && !self.capture_body && begun_depth == outer_depth {
+        return Ok(result);
+      }
+      if let Some(params) = self.get_parameters() {
+        params
+          .complete_abandoned_arguments(self, at, &mut args)
+          .inspect_err(|_| crate::stomach::clear_pending_list_closers(mark))?;
+      }
     }
     // info!($self->tracingArgs(@args) . "\n" if $tracing && @args;
     args.truncate(nargs);
