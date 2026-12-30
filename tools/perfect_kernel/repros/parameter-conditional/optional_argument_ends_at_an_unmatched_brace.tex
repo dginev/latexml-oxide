@@ -1,0 +1,73 @@
+% The `[` of an optional argument is met and the group around the call closes before any `]`. LaTeX reads the argument as a
+% macro's `[#1]` (latex.ltx `\def\@makebox[#1]`, `\@sect`, `\@newline`, `\@xfootnote`, `\@rule`, `\@rsbox`, `\@no@lnbk`,
+% `\@othm`; graphics.sty `\Gscale@box`): TeX ends it at the `}` (tex.web §392-396), abandons the call and reads on. Ours
+% read to the next `]`, paragraphs later, and typeset the text between as the argument.
+% witness: 2304.05394 (siunitx `S` cells split `\scalebox{1.0}[1.0]`: the `[` in one group, its `]` in the next)
+% oracle:  pdflatex 33 `!` (two per call, one "Missing $" for the `\sqrt`); each call prints nothing, the text after the `}` and
+%          both last paragraphs are printed
+% engines: rust MAIN1711 5 Errors, 17 Warnings, the text from `\mbox{MSB\scalebox` to "b racket." gone; perl: the same reading
+%          at top level (KNOWN_PERL_ERRORS #1718), bounded inside an argument it had grabbed
+% expect:  33 errors; no word of an abandoned argument; every other word, the last two paragraphs their own
+% status:  RED (MAIN1711) -> GREEN (CTORARGBRACE)
+% requires: graphicx.sty
+% row:     errors 33
+% row:     warnings 2
+% row:     has `>MKB]MKC MKD</p>`
+% row:     has `>FRB]FRC FRD</p>`
+% row:     has `>RUB]1pt1pt RUD</p>`
+% row:     has `>RAB]RAC RAD</p>`
+% row:     has `>LBB] LBD</p>`
+% row:     has `>NLB] NLD</p>`
+% row:     has `>SCB]SCC SCD</p>`
+% row:     has `FNB]FNC FND</p>`
+% row:     has `>SEB]SEC SED</p>`
+% row:     has `>NTB]NTC NTD</p>`
+% row:     has `MBC</p>`
+% row:     has `MSC</p>`
+% row:     has `MQC</p>`
+% row:     has `BFC</p>`
+% row:     has `SNC</p>`
+% row:     has `GRC</p>`
+% row:     lacks `<section`
+% row:     has `<p>SENTONE two.</p> </para>`
+% row:     has `<p>SENTTWO with [h] and ] bracket.</p> </para>`
+% row:     lacks `OPTA`
+\documentclass{article}
+\usepackage{graphicx}
+\begin{document}
+MKA {\makebox[OPTA} MKB]{MKC} MKD
+
+FRA {\framebox[OPTA} FRB]{FRC} FRD
+
+RUA {\rule[OPTA} RUB]{1pt}{1pt} RUD
+
+RAA {\raisebox{1pt}[OPTA} RAB]{RAC} RAD
+
+LBA {\linebreak[OPTA} LBB] LBD
+
+NLA {\\[OPTA} NLB] NLD
+
+SCA {\scalebox{1.0}[OPTA} SCB]{SCC} SCD
+
+FNA {\footnote[OPTA} FNB]{FNC} FND
+
+SEA {\section[OPTA} SEB]{SEC} SED
+
+NTA {\newtheorem{foo}[OPTA} NTB]{NTC} NTD
+
+MBA \mbox{MBB\makebox[} MBC
+
+MSA \mbox{MSB\scalebox{1.0}[} MSC
+
+MQA \mbox{MQB$\sqrt[$} MQC
+
+BFA {\bf BFB\makebox[} BFC
+
+SNA {\section[OPTA {SNB}} SNC
+
+GRA {\bf GRB \\ [OPTA} GRC
+
+SENTONE two.
+
+SENTTWO with [h] and ] bracket.
+\end{document}

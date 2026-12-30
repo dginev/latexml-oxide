@@ -1,0 +1,22 @@
+% The kernel's `\newtheorem` environment, its note's group closing before the `]` (latex.ltx `\def\@ythm#1#2[#3]`): as
+% `optional_argument_ends_at_an_unmatched_brace_of_an_environment`, without amsthm.
+% witness: 2304.05394 (siunitx `S` cells split `\scalebox{1.0}[1.0]`: the `[` in one group, its `]` in the next)
+% oracle:  pdflatex 3 `!` (tex.web §395-396's two, "Extra }, or forgotten \endgroup"); "THA THB] THC THD", both last paragraphs
+% engines: rust MAIN1711 2 Errors, 1 Warning (other messages), `OPTA` typeset as the theorem's note
+% expect:  3 errors; every word but `OPTA`
+% status:  RED (MAIN1711) -> GREEN (CTORARGBRACE)
+% row:     errors 3
+% row:     warnings 1
+% row:     has `THB] THC`
+% row:     has `<p>SENTONE two.</p> </para>`
+% row:     has `<p>SENTTWO with [h] and ] bracket.</p> </para>`
+% row:     lacks `OPTA`
+\documentclass{article}
+\newtheorem{thm}{Theorem}
+\begin{document}
+THA {\begin{thm}[OPTA} THB] THC\end{thm} THD
+
+SENTONE two.
+
+SENTTWO with [h] and ] bracket.
+\end{document}

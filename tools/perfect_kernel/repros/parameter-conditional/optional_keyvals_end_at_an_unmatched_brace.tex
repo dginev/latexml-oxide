@@ -1,0 +1,22 @@
+% Key-value optional arguments (`\rotatebox[`, `\lstinline[`, enumitem's `{enumerate}[`; graphicx.sty:226 `\Grot@box@kv[#1]`,
+% listings.sty:1941, enumitem's `\enit@enumerate@i`) whose group closes before the `]`. The `OptionalKeyVals` reader does not
+% pass through `read_optional_delimited`: it still reads to the `]`. Stage 2 (row CTORARGBRACE2).
+% witness: 2304.05394 (siunitx `S` cells split `\scalebox{1.0}[1.0]`: the `[` in one group, its `]` in the next)
+% oracle:  pdflatex 26 `!` ("Paragraph ended before \Grot@box@kv was complete", `\\lstinline`, `\\enumerate`); "ROA ROB]0ROC ROD
+%          LIA LIB]-LIC- LID ENA ENB] ENC END" and both last paragraphs
+% engines: rust MAIN1711 and CTORARGBRACE 0 Errors, 4 Warnings (unknown key 'OPTA} ROB'), `ROB`, `LIB`, `ENB` not in the text
+% expect:  TeX's two errors per call; every word but `OPTA`
+% status:  RED (open)
+\documentclass{article}
+\usepackage{graphicx,listings,enumitem}
+\begin{document}
+ROA {\rotatebox[OPTA} ROB]{0}{ROC} ROD
+
+LIA {\lstinline[OPTA} LIB]|LIC| LID
+
+ENA {\begin{enumerate}[OPTA} ENB]\item ENC\end{enumerate} END
+
+SENTONE two.
+
+SENTTWO with [h] and ] bracket.
+\end{document}

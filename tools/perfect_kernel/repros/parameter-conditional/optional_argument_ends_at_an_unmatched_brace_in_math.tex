@@ -1,0 +1,25 @@
+% `\sqrt[` and `\xrightarrow[` whose group closes before the `]` (latex.ltx `\def\@sqrt[#1]`; amsmath.sty:1012 through
+% `\newcommand`'s `\@xargdef`): abandoned at the `}`, and the `\par` TeX inserts there ends the formula.
+% witness: 2304.05394 (siunitx `S` cells split `\scalebox{1.0}[1.0]`: the `[` in one group, its `]` in the next)
+% oracle:  pdflatex 8 `!` (the two of tex.web §395-396 and two "Missing $ inserted" per formula); both last paragraphs
+% engines: rust MAIN1711 2 Errors, 1 Warning (other messages), the radical's index read to the `]`
+% expect:  8 errors; both last paragraphs their own
+% status:  RED (MAIN1711) -> GREEN (CTORARGBRACE)
+% requires: amsmath.sty
+% row:     errors 8
+% row:     has `SQB]SQC`
+% row:     has `XRB]XRC`
+% row:     has `<p>SENTONE two.</p> </para>`
+% row:     has `<p>SENTTWO with [h] and ] bracket.</p> </para>`
+% row:     lacks `OPTA`
+\documentclass{article}
+\usepackage{amsmath}
+\begin{document}
+SQA {$\sqrt[OPTA} SQB]{SQC}$ SQD
+
+XRA {$\xrightarrow[OPTA} XRB]{XRC}$ XRD
+
+SENTONE two.
+
+SENTTWO with [h] and ] bracket.
+\end{document}

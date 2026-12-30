@@ -1,0 +1,36 @@
+% siunitx splits an `S` cell's tokens: `\scalebox{1.0}[1.0]` arrives with its `[` in one group and the `]` in a later one. The
+% optional argument read to the next `]` in the document, the `[h]` of a later float, and the text between was lost.
+% witness: 2304.05394
+% oracle:  pdflatex 18 `!` ("Argument of \Gscale@box has an extra }", "Paragraph ended before \Gscale@box was complete" for each
+%          of the two cells, then others); the table, "Text after the table.", the figure and "Last paragraph." are printed
+% engines: rust MAIN1711 10 Errors, 3 Warnings, the text ends inside the table; perl 0 Errors, complete
+% expect:  6 errors (TeX's two and one "Extra }" per cell); the whole text
+% status:  RED (MAIN1711) -> GREEN (CTORARGBRACE)
+% requires: siunitx.sty booktabs.sty amsart.cls graphicx.sty
+% row:     errors 6
+% row:     has `Text after the table.`
+% row:     has `Figure body.`
+% row:     has `<p>Last paragraph.</p> </para>`
+\documentclass{amsart}
+\usepackage{graphicx,siunitx,booktabs}
+\newcommand{\minus}{\scalebox{1.0}[1.0]{$-$}}
+\begin{document}
+\begin{table}[h]
+\begin{tabular}{SS} \toprule
+ {$A$} & {$\theta$}\\ \midrule
+ -3  & $\minus\frac{\sqrt{3}}{2}$ \\
+ -2  & $\minus\frac{\sqrt{2}}{2}$ \\ \midrule
+ 1  & $\frac{1}{2}$ \\ \bottomrule
+\end{tabular}
+\caption{A table}
+\end{table}
+Text after the table.
+\begin{figure}[h]
+\begin{center}
+Figure body.
+\end{center}
+\caption{A figure}
+\end{figure}
+
+Last paragraph.
+\end{document}
