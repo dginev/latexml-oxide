@@ -39,12 +39,14 @@ LoadDefinitions!({
   DefParameterType!(ExpandedIfToken, sub[_inner, _extra] {
     let token_opt = read_x_token(Some(false), true, None)?;
     match token_opt {
-      // LaTeX's `\par` is the macro `\para_end:` since 2021-06 (latex.ltx:9088-9108, :9134), ours a primitive: the test reads
-      // what `get_x_token` (tex.web §506) finds, `\scan_stop:` and then `\tex_par:D` or `\tex_unskip:D`, so the paragraph end
-      // stays to be run; in a box the macro is `\scan_stop:` alone. A `\noexpand`ed one comes marked. Witness 2406.02505.
+      // LaTeX's `\par` is the macro `\para_end:` (latex.ltx:9088-9108), ours a primitive: the test reads what `get_x_token`
+      // (tex.web §506) finds, `\scan_stop:` and then `\tex_unskip:D` in a paragraph (its end stays to be run), nothing more
+      // in an `\hbox`, `\tex_par:D` elsewhere. A `\noexpand`ed one comes marked and is no match. Witness 2406.02505.
       Some(t) if is_latex_par_macro(&t) => {
-        if !mode_ends_with("restricted_horizontal") {
+        if lookup_mode() == pin!("horizontal") {
           unread_one(t);
+        } else if !mode_ends_with("restricted_horizontal") {
+          unread_one(T_CS!("\\relax"));
         }
         T_CS!("\\relax")
       },
