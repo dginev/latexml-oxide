@@ -1004,7 +1004,8 @@
   <xsl:template match="ltx:contact[@role='orcid']" mode="inner">
     <xsl:param name="context"/>
     <xsl:choose>
-      <xsl:when test="ltx:ref"> <!--Already formatted as link?-->
+      <!-- (latexml-oxide) at any depth, as email and url: ours sits in a sup (2201.07362, 2302.01163, 2208.08888) -->
+      <xsl:when test=".//ltx:ref"> <!--Already formatted as link?-->
         <xsl:apply-templates/>
       </xsl:when>
       <xsl:otherwise>

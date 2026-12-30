@@ -4166,4 +4166,32 @@ mod html_validity {
     ]);
     assert_eq!(all(&html, r"<(abbr|span)[^>]* href="), [""; 0], "{html}");
   }
+
+  /// An ORCID link in a superscript (`$^{\href{https://orcid.org/…}{ID}}$` after a name; witnesses 2201.07362,
+  /// 2302.01163, 2208.08888) is the contact's one link: no second `a` around the `sup`, made from the contact's text.
+  /// The one warning is the frontmatter content check's (the math "ID"), not this path's.
+  #[test]
+  fn an_orcid_link_in_a_superscript_is_the_only_link() {
+    let html = html_of(
+      "\\documentclass[journal]{IEEEtran}\n\\usepackage{hyperref}\n\\begin{document}\n\\title{A Title}\n\
+       \\author{Kiarash Aryankia$^{\\href{https://orcid.org/0000-0002-4751-3925}{ID}}$, \
+       \\IEEEmembership{Student Member, IEEE} and Rastko Selmic}\n\\maketitle\nText.\n\\end{document}\n",
+      1,
+    );
+    assert_eq!(
+      all(
+        &html,
+        r#"<span class="ltx_contact ltx_role_orcid">(<[^>]*>){2}"#
+      ),
+      [concat!(
+        r#"<span class="ltx_contact ltx_role_orcid"><sup class="ltx_sup">"#,
+        r#"<a href="https://orcid.org/0000-0002-4751-3925" title="ORCID 0000-0002-4751-3925" "#,
+        r#"class="ltx_ref ltx_orcid ltx_font_italic" style="font-size:70%;--ltx-font-scale:0.7;">"#
+      )]
+    );
+    assert_eq!(all(&html, r#"href="https://orcid\.org/[^"]*""#), [
+      r#"href="https://orcid.org/0000-0002-4751-3925""#
+    ]);
+    assert_eq!(all(&html, r"<a [^>]*>(<sup[^>]*>)+<a "), [""; 0], "{html}");
+  }
 }
