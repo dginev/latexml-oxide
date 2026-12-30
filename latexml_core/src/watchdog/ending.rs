@@ -69,7 +69,8 @@ pub(super) fn park_if_exiting() {
   }
 }
 
-/// [`super::await_claimed_exit`]: the sweep's bound is the longest a claimed exit that makes progress goes on.
+/// [`super::await_claimed_exit`]: the sweep's bound, after which a claimed exit is taken to be stuck (one that
+/// still makes progress then ends by the signal).
 pub(super) fn await_claimed_exit() {
   if EXITING.load(Ordering::SeqCst) > 0 && part() != Part::Ends {
     thread::sleep(SWEEP_BOUND);

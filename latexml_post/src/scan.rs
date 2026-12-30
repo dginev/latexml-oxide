@@ -152,11 +152,9 @@ impl Scan {
           self.register_scanned(&key, sp);
           self.add_as_child(id_str, parent_id);
         }
-        // No full scan_children — pure-math XM* descendants are skipped, but embedded text
-        // subtrees (`ltx:XMText[*]` — e.g. a labelled equation inside `\parbox` in `$…$`,
-        // `MTEXTIDDROP`) and bare targets (`\hypertarget`; 2109.03678) must be scanned.
-        // What a formula holds refers from the formula, unless a page has no element of that id: inside a fork (the
-        // row is the element; Perl refers from both halves and from the cells, KPE #1705) and inside another formula.
+        // Pure-math XM* descendants are skipped; text subtrees (`ltx:XMText[*]`, `MTEXTIDDROP`) and bare targets
+        // (`\hypertarget`; 2109.03678) are scanned. They refer from the formula, unless a page has no element of that
+        // id: inside a fork (the row is the element, KPE #1705) and inside another formula.
         let outermost = self.fork_depth == 0 && self.math_depth == 0;
         let formula = id.as_deref().filter(|_| outermost);
         self.math_depth += 1;
