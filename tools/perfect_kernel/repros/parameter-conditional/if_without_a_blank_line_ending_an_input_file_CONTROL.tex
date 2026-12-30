@@ -1,0 +1,19 @@
+% No-regression pin: a lone `\if` that ends an `\input` file with NO blank line after it reads its operands past the file's end, in
+% TeX too; they differ, and the skip takes the rest of the main file (pdflatex: fatal).
+% shape of: 2406.02505 (the same file without its last blank line)
+% oracle:  pdflatex 3 `!`, fatal: "Incomplete \if; all text was ignored after line 15", no PDF
+% engines: rust MAIN1653: 1 error (expected:\fi \if), the text ends at "Inside the file."
+% expect:  1 error; the tail lost, as TeX
+% status:  CONTROL
+% folder:  if_par_files
+% row:     errors 1
+% row:     has `Inside the file.`
+% row:     lacks `the tail is lost`
+\documentclass{article}
+\begin{document}
+Before.
+\input{if_par_files/lone_if_no_blank_line}
+After the file: the tail is lost.
+
+Second paragraph.
+\end{document}

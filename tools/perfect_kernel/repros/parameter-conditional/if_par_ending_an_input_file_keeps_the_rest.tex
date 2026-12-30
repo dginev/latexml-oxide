@@ -1,0 +1,32 @@
+% An `\input` file ends in a lone `\if` and a blank line. LaTeX's `\par` is the macro `\para_end:` since 2021-06 (latex.ltx:9088,
+% :9134): `\if` reads `\scan_stop:` and `\tex_par:D` from it, is true, and nothing is skipped. Ours compared the primitive `\par`
+% with the first token after the file, was false, and the skip took the rest of the main file.
+% witness: 2406.02505 (sec2_model_duc.tex:465, the three later sections lost)
+% oracle:  pdflatex 0 errors; "Before. Inside the file. After the file: the tail must survive. Inside the file. Primitive tail. Outer
+%          file. Inside the file. Outer tail. Nested tail. Last paragraph." (log: "\end occurred when \if on line 3 was incomplete")
+% engines: rust MAIN1653: 1 error (expected:\fi \if), the text ends at the first "Inside the file."; Perl 0.8.8: 1 error, text kept
+% expect:  0 errors, 1 warning (the conditionals open at the document's end); every sentence
+% status:  RED (MAIN1653) -> GREEN (SMALLFIX15)
+% folder:  if_par_files
+% row:     errors 0
+% row:     warnings 1
+% row:     has `After the file: the tail must survive.`
+% row:     has `Primitive tail.`
+% row:     has `Outer tail.`
+% row:     has `Nested tail.`
+% row:     has `<p>Last paragraph.</p>`
+% row:     count 3 `Inside the file.`
+\documentclass{article}
+\begin{document}
+Before.
+\input{if_par_files/lone_if}
+After the file: the tail must survive.
+
+\input if_par_files/lone_if 
+Primitive tail.
+
+\input{if_par_files/outer}
+Nested tail.
+
+Last paragraph.
+\end{document}

@@ -1,0 +1,30 @@
+% No-regression pin beside `if_par_ending_an_input_file_keeps_the_rest`: conditionals that end an `\input` file and do not move. A
+% lone `\iffalse` is skipped to the file's end with TeX's one error ("Incomplete \iffalse; all text was ignored after line 3",
+% tex.web §336) and the main file is read; `\iffalse … \else kept-else` and `\iftrue kept` stay open, as in TeX.
+% shape of: 2406.02505
+% oracle:  pdflatex 1 error (the `\iffalse`); "Before. Inside H. After H. Inside M. kept-else After M. Inside N. kept After N. Last paragraph."
+% engines: rust MAIN1653: 1 error, 1 warning, the same text
+% expect:  1 error, 1 warning; every sentence
+% status:  CONTROL
+% folder:  if_par_files
+% row:     errors 1
+% row:     warnings 1
+% row:     has `After H.`
+% row:     has `kept-else After M.`
+% row:     has `kept`
+% row:     has `After N.`
+% row:     has `<p>Last paragraph.</p>`
+\documentclass{article}
+\begin{document}
+Before.
+\input{if_par_files/lone_iffalse}
+After H.
+
+\input{if_par_files/iffalse_else}
+After M.
+
+\input{if_par_files/iftrue}
+After N.
+
+Last paragraph.
+\end{document}
