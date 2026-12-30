@@ -1,0 +1,22 @@
+% The other side of keeping the binding's `\abstract` under a class without one: a paper's `{abstract}` that prints
+% in place is refused too, so its text is the abstract element and its own layout (a centred quote) is not used.
+% witness: synthetic (the keep's cost, measured)
+% oracle:  pdflatex 0 errors: "Summary / The abstract printed in place. / Body text."
+% engines: rust MAIN1653 = the paper's quote under its heading "Summary", no abstract element; LOSTTEXT6 = the abstract
+%          element, the paper's heading word not printed (as under article, where the class has the name)
+% expect:  0 errors, 0 warnings; one abstract holding the sentence
+% status:  RED (MAIN1653) -> GREEN (LOSTTEXT6)
+% row:     errors 0
+% row:     warnings 0
+% row:     count 1 `<abstract`
+% row:     count 1 `The abstract printed in place.`
+% row:     has `<p>Body text.</p>`
+\documentclass{book}
+\newenvironment{abstract}{\begin{center}\textbf{Summary}\end{center}\begin{quote}}{\end{quote}}
+\begin{document}
+\begin{abstract}
+The abstract printed in place.
+\end{abstract}
+
+Body text.
+\end{document}

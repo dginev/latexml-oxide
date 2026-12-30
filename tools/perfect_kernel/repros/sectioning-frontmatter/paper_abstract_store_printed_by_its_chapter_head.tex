@@ -1,0 +1,29 @@
+% A class without an abstract (book) leaves `\abstract` to the paper, which stores it for its own heading chain:
+% `\maketitle` -> `\chapter` -> `\@makechapterhead` prints `\@abstract`. Our `\maketitle` and `\chapter` are the
+% binding's, so the store has no reader: the binding's `\abstract` is kept (`binding::additions` `KEPT`).
+% witness: 0709.2138, 0712.1690, 0712.4290, 0710.0459, nlin0404004, 0709.4079, cond-mat0005511, cond-mat0605497,
+%          physics0205015, 0809.1698 (ICCSsty.tex under book)
+% oracle:  pdflatex 0 errors: "A Title / An Author / The abstract text must survive. / Body text."
+% engines: rust MAIN1653 = 0 errors, no abstract, the sentence absent (since the names LaTeXML adds yield); perl keeps it
+% expect:  0 errors, 0 warnings; one abstract holding the sentence
+% status:  RED (MAIN1653) -> GREEN (LOSTTEXT6)
+% row:     errors 0
+% row:     warnings 0
+% row:     count 1 `<abstract`
+% row:     has `<p>The abstract text must survive.</p>`
+% row:     has `<p>Body text.</p>`
+\documentclass{book}
+\makeatletter
+\gdef\@abstract{}
+\long\def\abstract#1{\gdef\@abstract{#1}}
+\def\maketitle{\chapter{\@title}}
+\def\@makechapterhead#1{{\Huge #1\par}\@author\par
+  \ifx\@abstract\@empty\else{\small\@abstract\par}\fi}
+\makeatother
+\title{A Title}
+\author{An Author}
+\abstract{The abstract text must survive.}
+\begin{document}
+\maketitle
+Body text.
+\end{document}

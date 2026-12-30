@@ -16,8 +16,12 @@ use crate::{
 };
 
 /// The additions that do not yield, also as an environment, each with its reason: the document's own definition prints
-/// what ours says, or drops it.
+/// what ours says, drops it, or stores it for a printer of the document's that we refuse (`\\maketitle`, a heading).
 const KEPT: &[(&str, &str)] = &[
+  (
+    "abstract",
+    "a class without one (book) leaves a paper's `\\abstract#1` to store for its own `\\maketitle` or `\\chapter`, which we refuse; ours is the abstract element (0709.2138, 2508.21620)",
+  ),
   (
     "keywords",
     "templates have authors paste a `\\keywords` that sets a paragraph; ours is the keywords element (1301.2734, 1112.1489)",
