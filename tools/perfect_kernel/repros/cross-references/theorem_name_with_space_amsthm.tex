@@ -1,0 +1,29 @@
+% witness: issue 1677 (a theorem name with a space); no arXiv witness named
+% oracle:  pdflatex 0 errors: Main Theorem 1, My Thm 2, AB 1.1, Unnumbered; Refs 1, 2, 1.1
+% engines: rust MAIN1653 = 0 errors, 4 warnings: "Main Theorem 0", id S1.1, the \label lost; Perl 0.8.8 right
+%          (latex_constructs.pool.ltxml:2903-2907 keeps `counter_for_type`)
+% expect:  0 errors, 0 warnings; each theorem steps its renamed counter (`main theorem` -> `main.theorem`) and keeps its label
+% status:  RED (MAIN1653) -> GREEN (BINDSMALL)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<theorem class="ltx_theorem_maintheorem" inlist="thm theorem:maintheorem" labels="LABEL:m" xml:id="Thmmaintheorem1">`
+% row:     has `<tag>Main Theorem 1</tag>`
+% row:     has `<theorem class="ltx_theorem_mythm" inlist="thm theorem:mythm" labels="LABEL:my" xml:id="Thmmaintheorem2">`
+% row:     has `<tag>My Thm 2</tag>`
+% row:     has `<theorem class="ltx_theorem_ab" inlist="thm theorem:ab" labels="LABEL:ab" xml:id="S1.Thmab1">`
+% row:     has `<tag>AB 1.1</tag>`
+% row:     has `<tag>Unnumbered</tag>`
+\documentclass{article}
+\usepackage{amsthm}
+\newtheorem{main theorem}{Main Theorem}
+\newtheorem{my thm}[main theorem]{My Thm}
+\newtheorem{a b}{AB}[section]
+\newtheorem*{un num}{Unnumbered}
+\begin{document}
+\section{One}
+\begin{main theorem}\label{m}Body.\end{main theorem}
+\begin{my thm}\label{my}Body.\end{my thm}
+\begin{a b}\label{ab}Body.\end{a b}
+\begin{un num}Body.\end{un num}
+Refs \ref{m}, \ref{my}, \ref{ab}.
+\end{document}
