@@ -425,6 +425,13 @@ pub(crate) fn load() -> Result<()> {
   // Perl: latex_constructs.pool.ltxml lines 3792-3809
   DefPrimitive!("\\@array@bindings [] AlignmentTemplate", sub[(pos, template)] {
     array_bindings(pos.as_ref(), template)?;
+    // latex.ltx:16552 `\let\\\@arraycr` (array.sty:234): `\array`'s row end is what `\@arraycr` means NOW, so a package that
+    // re-let it first has its own run (polytable.sty:267 closes the entry's box first; 2603.29716, 2511.05739); not
+    // blkarray's, which has its own (blkarray.sty:1132). Perl binds the row end itself (latex_constructs.pool.ltxml:3758).
+    if !x_equals(&T_CS!("\\@classz"), &T_CS!("\\@tabclassz")) {
+      Let!("\\\\", "\\@arraycr");
+      Let!("\\tabularnewline", "\\\\");
+    }
   });
 
   // latex.ltx:16550 `\array` `\let\@classz\@arrayclassz` (math cells).

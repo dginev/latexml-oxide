@@ -1,0 +1,25 @@
+% `\array` ends its set-up with `\let\\\@arraycr` (latex.ltx:16552; array.sty:234), so a package that re-let
+% `\@arraycr` first has its own row end run: polytable's `pmboxed` (polytable.sty:267 `\let\@arraycr\PT@resetandcr`,
+% :535 `\PT@resetcolumn\PT@cr`) closes the entry's `\hbox\bgroup … $` before the row ends.
+% witness: 2603.29716, 2511.05739 (lhs2TeX `hscode` blocks in display math)
+% oracle:  pdflatex 0 errors: "Before the block. / a / e / After the block must survive."
+% engines: rust MAIN1653 = 8 errors (first "Missing $ inserted"), the array never ends, the tail sentence set as math
+%          letters; perl has no raw polytable
+% expect:  0 errors, 0 warnings; two rows, the tail sentence a paragraph
+% status:  RED (MAIN1653) -> GREEN (LOSTTEXT6)
+% requires: polytable.sty lazylist.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     count 2 `<XMRow`
+% row:     has `After the block must survive.</p>`
+\documentclass{article}
+\usepackage{polytable}
+\begin{document}
+Before the block.
+\[\begin{pmboxed}
+  \column{A}{l}
+  \>[A] a \\
+  \>[A] e
+\end{pmboxed}\]
+After the block must survive.
+\end{document}
