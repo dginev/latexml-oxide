@@ -1,0 +1,20 @@
+% mechanism: `left=` begins an environment of the document's own whose start opens `\left\{\begin{aligned}`: the
+%   binding ends `{aligned}` and the `\left` itself, then `\end{sys}` ends them again. Row EMPHEQWRAPENV: end only
+%   what `left=` itself began.
+% witness: synthetic (review of LOSTTEXT5, S1)
+% oracle:  pdflatex 0 errors: "S = { a=3 (1) b=4 (2)" "After."
+% engines: rust MAIN1711 = 12 errors, the display and the text after lost; LOSTTEXT5 r1 = 18 errors, the text kept
+% expect:  0 errors; two numbered rows; the text after
+% status:  RED
+% preload: ar5iv.sty
+% wanted:  errors 0
+% wanted:  count 2 `<tag>(`
+% wanted:  has `After.</p>`
+\documentclass{article}
+\usepackage{amsmath,empheq}
+\newenvironment{sys}{\left\{\begin{aligned}}{\end{aligned}\right.}
+\begin{document}
+Before.
+\begin{empheq}[left={S=\begin{sys}},right={\end{sys}}]{align} a&=3\\ b&=4\end{empheq}
+After.
+\end{document}
