@@ -20,7 +20,7 @@ LoadDefinitions!({
   // `\begin{document}`: a package it loads stays whole, as it did before the group (OXIDIZED_DESIGN_DIVERGENCES #1288).
   // Also handles a subfile loaded from the main preamble (`inPreamble` already true; OXIDIZED_DESIGN #1594).
   DefPrimitive!(
-    "\\documentclass PackageOptions SkipSpaces Semiverbatim []",
+    "\\lx@subfiles@documentclass PackageOptions SkipSpaces Semiverbatim []",
     {
       let depth = lookup_int(SUBFILES_DEPTH);
       // (the subfile's own: not one a file it `\input`s names, which reads one mouth deeper)
@@ -51,6 +51,7 @@ LoadDefinitions!({
       }
     }
   );
+  Let!("\\documentclass", "\\lx@subfiles@documentclass");
   DefPrimitive!("\\lx@subfile@preamble@end", {
     end_subfile_preamble();
   });
@@ -194,6 +195,9 @@ LoadDefinitions!({
     }
     // (the subfile's file is read in the mouth its `\input` opens next)
     open_subfile_group(depth, mouth_depth() as i64 + 1);
+    // subfiles.sty:128 `\subfiles@handleSubDocument`: in the group the file's `\documentclass` is subfiles' own,
+    // whichever package (standalone, docmute) put its own in place since.
+    Let!("\\documentclass", "\\lx@subfiles@documentclass");
   });
   // Its `\endgroup` (subfiles.sty:131), which pops the innermost group, as an environment the subfile left open; none
   // when the subfile ended in its preamble.

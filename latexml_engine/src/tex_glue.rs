@@ -121,14 +121,15 @@ fn fill_glue(cs: Token) -> Result<Vec<Digested>> {
   )])
 }
 
-/// `\vfil`, `\vfill`, `\vss`, `\vfilneg`: a `\vskip` whose glue is `0pt` but for its stretch (tex.web §1060). Nothing to
-/// print; in a float it ends a row of panels as any `\vskip` does (2605.00442 Figs 13, 14; 2206.03625 Fig. 5).
-fn vertical_fill() -> Result<Vec<Digested>> {
-  if !lookup_bool("lx@in@float") {
+/// `\vfil`, `\vfill`, `\vss`, `\vfilneg`: a `\vskip` of the glue `glue`, `0pt` but for its stretch (tex.web §1060).
+/// Nothing to print. In a float it ends a row of panels as any `\vskip` does (2605.00442 Figs 13, 14; 2206.03625
+/// Fig. 5); in a box's own list the box sets it (`tex_box::vlist_glue`); the page's is the page builder's, dropped.
+fn vertical_fill(glue: &str) -> Result<Vec<Digested>> {
+  if !(lookup_bool("lx@in@float") || mode_ends_with("internal_vertical")) {
     return Ok(Vec::new());
   }
   Ok(vec![digest(Invocation!(T_CS!("\\vskip"), vec![Some(
-    Tokens!(Explode!("0pt"))
+    Tokens!(Explode!(glue))
   )]))?])
 }
 
@@ -330,10 +331,10 @@ LoadDefinitions!({
   // list.
 
   // Perl: all have leaveHorizontal => 1 and make no box
-  DefPrimitive!("\\vfil", { vertical_fill() }, leave_horizontal => true);
-  DefPrimitive!("\\vfill", { vertical_fill() }, leave_horizontal => true);
-  DefPrimitive!("\\vss", { vertical_fill() }, leave_horizontal => true);
-  DefPrimitive!("\\vfilneg", { vertical_fill() }, leave_horizontal => true);
+  DefPrimitive!("\\vfil", { vertical_fill("0pt plus 1fil") }, leave_horizontal => true);
+  DefPrimitive!("\\vfill", { vertical_fill("0pt plus 1fill") }, leave_horizontal => true);
+  DefPrimitive!("\\vss", { vertical_fill("0pt plus 1fil minus 1fil") }, leave_horizontal => true);
+  DefPrimitive!("\\vfilneg", { vertical_fill("0pt plus -1fil") }, leave_horizontal => true);
 
   //======================================================================
   // Lastskip

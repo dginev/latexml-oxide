@@ -1,0 +1,31 @@
+% oracle:  pdflatex 0 errors; "Main. SFBODY. SFBODY. Fin 2. B1 EE[e3]" (B: how often the hook before \begin{document} ran)
+% engines: subfiles.sty:126-131 `\subfiles@subfile` puts its own \documentclass in place for the file it reads
+%          (`\subfiles@handleSubDocument`, in a group), whichever package renewed \documentclass since, and that one
+%          changes \begin and \end themselves (:33-58): no hook of theirs runs. Rust took standalone's \documentclass,
+%          whose boundary runs the hooks: "Fin 4." and "EE[e5]"
+% preload: none
+% row:     errors 0
+% row:     warnings 0
+% row:     has `SFBODY. SFBODY. Fin 2. B1 EE[e3]`
+% row:     count 1 `EE`
+% row:     count 0 `AF`
+\documentclass{article}
+\begin{filecontents*}{lxstandaloneapart.tex}
+\documentclass[main]{subfiles}
+\begin{document}
+SFBODY\stepcounter{e}.
+\end{document}
+\end{filecontents*}
+\usepackage{etoolbox}\usepackage{standalone}\usepackage{subfiles}
+\newcounter{b}
+\AddToHook{env/document/before}{\stepcounter{b}}
+\AddToHook{env/document/end}{EE}
+\AddToHook{env/document/after}{AF }
+\newcounter{e}
+\AtEndEnvironment{document}{\stepcounter{e}[e\arabic{e}]}
+\begin{document}
+Main.
+\subfile{lxstandaloneapart}
+\subfile{lxstandaloneapart}
+Fin \arabic{e}. B\arabic{b}
+\end{document}

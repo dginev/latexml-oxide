@@ -4,6 +4,7 @@
 
 mod drawing_text;
 mod line_indentation;
+mod vlist_glue;
 
 use std::cell::{Cell, RefCell};
 
@@ -24,26 +25,11 @@ use crate::{prelude::*, tex_tables::row_boxes, text_box_args::font_command_as_bo
 /// `d := x + d - h`, the packed box's height and depth less the first item's height): `\vtop to 30pt{\hbox{A}}` is
 /// 6.83pt high and 23.17pt deep (Perl set the height, OXIDIZED_DESIGN_DIVERGENCES #420).
 fn set_specified_height(whatsit: &mut Whatsit, top: bool) {
-  let spec = whatsit.get_arg(1);
-  let to = match GetKeyVal!(spec, "to") {
-    Some(ArgWrap::Dimension(h)) => Some(*h),
-    _ => None,
-  };
-  let spread = match GetKeyVal!(spec, "spread") {
-    Some(ArgWrap::Dimension(s)) => Some(*s),
-    _ => None,
-  };
-  if to.is_none() && spread.is_none() {
+  let Some(height) = assigned_height(whatsit) else {
     return;
-  }
-  // `\vbox to` needs no measuring; a `spread` box its natural height, a `\vtop` its packed depth.
-  let (packed_height, packed_depth) = if top || to.is_none() {
-    packed_size(whatsit.get_arg(2))
-  } else {
-    Default::default()
   };
-  let height = to.unwrap_or_else(|| packed_height.add(spread.unwrap_or_default()));
   if top {
+    let (_, packed_depth) = packed_size(whatsit.get_arg(2));
     let first = match whatsit.get_height() {
       Some(RegisterValue::Dimension(h)) => h,
       _ => Dimension::default(),
@@ -51,6 +37,18 @@ fn set_specified_height(whatsit: &mut Whatsit, top: bool) {
     whatsit.set_depth(height.add(packed_depth).subtract(first));
   } else {
     whatsit.set_height(height);
+  }
+}
+
+/// The height `vpack` sets a `\vbox` or `\vtop` to (tex.web §672): `to <h>`, or `spread <s>` over its natural one.
+fn assigned_height(whatsit: &Whatsit) -> Option<Dimension> {
+  let spec = whatsit.get_arg(1);
+  if let Some(ArgWrap::Dimension(to)) = GetKeyVal!(spec, "to") {
+    return Some(*to);
+  }
+  match GetKeyVal!(spec, "spread") {
+    Some(ArgWrap::Dimension(spread)) => Some(packed_size(whatsit.get_arg(2)).0.add(*spread)),
+    _ => None,
   }
 }
 
@@ -828,7 +826,8 @@ pub fn tex_height_and_depth(bx: &Digested) -> Result<(Dimension, Dimension)> {
 }
 
 /// How far `bx` draws above and below its base line. TeX sets what an `\hbox` holds from that line, whatever `\ht` and
-/// `\dp` say (tex.web §623), and what a `\vbox` holds from its height down (§629). PiCTeX's `\ht\!picbox=\!Ytop` is 0pt
+/// `\dp` say (tex.web §623), and what a `\vbox` holds from its height down, each glue as the box sets it (§629-§634:
+/// `\vss` on top lifts the contents over a box too low for them, `vlist_glue`). PiCTeX's `\ht\!picbox=\!Ytop` is 0pt
 /// over and under a dotted line (cond-mat9712192). A drawing (pgf's, by specials) is as high as it says itself.
 pub fn drawn_height_and_depth(bx: &Digested) -> Result<(Dimension, Dimension)> {
   let (_, h, d, ..) = bx.clone().get_size(None)?;
@@ -847,7 +846,15 @@ pub fn drawn_height_and_depth(bx: &Digested) -> Result<(Dimension, Dimension)> {
     }
     if let (Some(content), true) = (content, whatsit.get_property_bool("is_vbox")) {
       let (_, list_h, list_d, ..) = content.clone().get_size(None)?;
-      return Ok((h, d.larger(list_h.add(list_d).subtract(h))));
+      let (first, last) = match assigned_height(&whatsit) {
+        Some(target) => vlist_glue::drawn_shift(content, packed_size(Some(content)).0, target)?,
+        None => Default::default(),
+      };
+      let below = list_h.add(list_d).add(last).subtract(h);
+      return Ok((
+        h.subtract(first).larger(Dimension::default()),
+        d.larger(below),
+      ));
     }
     if whatsit.has_property("height") {
       return Ok((h, d));
