@@ -1019,6 +1019,52 @@ pub(crate) fn selected_journal(post: &str) -> Result<(String, String)> {
   Ok((society, journal))
 }
 
+/// REVTeX's `\@fnsymbol`, which `\fnsymbol` reads, as the society file the class loads defines it (`post` as in
+/// [`selected_journal`]): APS's five symbols once, twice and three times, aps4-2.rtx:100-121 and REVTeX 4.0's
+/// aps.rtx:61-77 (0708.4395, 0904.2801, 2211.16418: eleven notes read "Counter too large" at the kernel's nine); the
+/// footnote letters of aip, sor and aapm (aip4-2.rtx:222-223, aip4-1.rtx:145-146, sor4-2.rtx:185-186,
+/// aapm4-2.rtx:133-134). aps4-1.rtx:71-90 has `\else` for `\or` after its eighth symbol: TeX errs at each later mark,
+/// as `\@ctrerr` does here. The files set the symbols in `\ensuremath`; here they are the kernel's `\TextOrMath` pairs
+/// (latex.ltx:10224-10235), text in text, as the title block reads its marks.
+pub(crate) fn define_footnote_symbols(post: &str) -> Result<()> {
+  // (a class built on this binding keeps the kernel's table: aastex_cls.rs)
+  if !["revtex4", "revtex4-1", "revtex4-2"]
+    .into_iter()
+    .any(is_document_class)
+  {
+    return Ok(());
+  }
+  let (society, _) = selected_journal(post)?;
+  let symbols = match (post, society.as_str()) {
+    ("4-1", "aps") => 8,
+    (_, "aps") => 15,
+    ("4-1" | "4-2", "aip" | "sor" | "aapm") => {
+      return raw_tex(r"\let\@fnsymbol@latex\@fnsymbol \let\@fnsymbol\@alph");
+    },
+    _ => return Ok(()),
+  };
+  const PAIRS: [(&str, &str); 5] = [
+    (r"\textasteriskcentered ", "*"),
+    (r"\textdagger ", r"\dagger "),
+    (r"\textdaggerdbl ", r"\ddagger "),
+    (r"\textsection ", r"\mathsection "),
+    (r"\textparagraph ", r"\mathparagraph "),
+  ];
+  let table: String = (0..symbols)
+    .map(|n| {
+      let ((text, math), times) = (PAIRS[n % 5], n / 5 + 1);
+      s!(
+        r"\or \TextOrMath{{{}}}{{{}}}",
+        text.repeat(times),
+        math.repeat(times)
+      )
+    })
+    .collect();
+  raw_tex(&s!(
+    r"\def\@fnsymbol#1{{\ifcase#1{table}\else \@ctrerr \fi}}"
+  ))
+}
+
 /// REVTeX 4.1/4.2's title marks (`post` "4-1" or "4-2"), after its options: the aip/sor letters (pdflatex
 /// `[altaffilsymbol,aip]` "Ann Able1, a)": the option does not undo them) and the title hook, the minipage letters or
 /// none in the two-column grid (`twocolumn`, `reprint`, `lengthcheck`; 1807.01940 and 2301.00155 print no mark for a
