@@ -217,16 +217,20 @@ const PRINTS: &[&str] = &[
 
 #[cfg(test)]
 mod tests {
-  use latexml_core::state::{State, StateOptions, set_state};
+  use latexml_core::{
+    definition::origin::{DefinitionOrigin, OriginGuard},
+    state::{State, StateOptions, set_state},
+  };
 
   use super::*;
 
   fn define() -> Result<()> {
+    let _ours = OriginGuard::new(DefinitionOrigin::Pool);
     DefPrimitive!("\\quad", {});
     DefPrimitive!("\\lx@acts", {});
     DefMath!("\\alpha", "\u{3b1}");
-    DefConstructor!("\\textbf{}", "<ltx:text font='bold'>#1</ltx:text>");
-    DefConstructor!("\\lx@builds{}", "<ltx:text>#1</ltx:text>");
+    DefConstructor!("\\textbf", "<ltx:text font='bold'/>");
+    DefConstructor!("\\lx@builds", "<ltx:text/>");
     DefMacro!("\\thmname", "Theorem");
     DefRegister!("\\lx@toks", Tokens!());
     Ok(())
