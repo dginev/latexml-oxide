@@ -561,7 +561,9 @@ LoadDefinitions!({
   def_macro_identity("\\volumenumber{}")?;
   def_macro_identity("\\volumeyear{}")?;
   def_macro_identity("\\issuenumber{}")?;
-  DefMacro!("\\bibinfo{}{}", "#2");
+  // (`\bibinfo` is natbib's, natbib.sty:948-951, loaded above: each call resets the `\@tempa` that its `\@bibfield`
+  // leaves `\@firstofone`. Perl's `#2` stand-in, L314, left it so, and a `\bibfield` in a `\bibfield` read
+  // "Argument of \@tempa has an extra }": 1111.0976, 2201.10880.)
   DefMacro!("\\eprint{}", "eprint #1");
   def_macro_identity("\\eid{}")?;
   DefMacro!("\\startpage{}", "\\pageref{FirstPage}{#1}");
