@@ -1,0 +1,16 @@
+% witness: none from arXiv (the shape of `latexml_post` `scan::tests::scan_nested_xmtext_and_math_visits_each_target_once`)
+% oracle:  pdflatex -no-shell-escape 0 errors, prints the citation as [1]
+% engines: rust d0e705080 0 errors, the entry's "Cited by" links to #p1.m1.1 and #S0.E1.m1, no element of the page (its
+%          ids there ended in `nest`); perl not run
+% expect:  0 errors, 0 warnings; the entry is cited by the box in the formula's text, an element of the page, once
+%          (guard perfect_kernel_batchgnflink::in_formula_links_reach_the_page)
+% status:  RED (d0e705080) -> GREEN
+\documentclass{article}
+\usepackage{amsmath}
+\begin{filecontents}[overwrite]{t.bib}
+@article{m, author={B. Beta}, title={Titel}, journal={J}, year=2002}
+\end{filecontents}
+\begin{document}
+See $x \parbox{5cm}{\begin{equation}\label{eq:n} y=\text{as in \cite{m}} \end{equation}}$ and more.
+\bibliographystyle{plain}\bibliography{t}
+\end{document}

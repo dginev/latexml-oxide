@@ -3140,7 +3140,7 @@ mod picture_svg_on_the_live_dom {
     );
     let expected = concat!(
       r##"<mpadded style="width:0em;" width="0em"><mtext>"##,
-      r##"<svg style="margin-right:-1.00px;margin-top:-1.00px;" fill="none" height="1.00" overflow="visible" stroke="none" version="1.1" width="1.00" id="p1.m1.1nest">"##,
+      r##"<svg style="margin-right:-1.00px;margin-top:-1.00px;" fill="none" height="1.00" overflow="visible" stroke="none" version="1.1" width="1.00" id="p1.m1.1">"##,
       r##"<g transform="translate(0,1.00) scale(0.96,-0.96)"><g transform="translate(0,6.92)">"##,
       r##"<path style="--ltx-stroke-color:#000000;" d="M 0,0 27.67,0" stroke="#000000" stroke-width="0.4"></path>"##,
       r##"</g></g></svg></mtext></mpadded>"##,

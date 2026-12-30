@@ -2194,7 +2194,7 @@ pub fn begin_itemize(
       }
     }
 
-    // AND reset this list's counter when the outer item is stepped (once per counter, as latex.ltx's \@addtoreset;
+    // AND reset this list's counter when the outer item is stepped (once per counter: `\newcounter` puts it there;
     // Perl prepends every time, making repeated nested lists quadratic: KNOWN_PERL_ERRORS #1700).
     let cl_name = s!("\\cl@{outerusecounter}");
     if shared && outerusecounter == usecounter {
@@ -2392,7 +2392,7 @@ fn rewrite_leading_glue(
 }
 
 /// Whether `whatsit` is a `\hbox` (by its definition, the meaning `\hbox` has).
-fn is_hbox(whatsit: &Whatsit) -> bool {
+pub fn is_hbox(whatsit: &Whatsit) -> bool {
   lookup_definition(&T_CS!("\\hbox"))
     .ok()
     .flatten()

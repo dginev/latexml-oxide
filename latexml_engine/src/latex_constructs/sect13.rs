@@ -9,7 +9,7 @@ use super::*;
 use crate::{
   base_parameter_types::default_units,
   base_utilities::{shown_arguments, unitlength_sp},
-  tex_box::tex_height_and_depth,
+  tex_box::{drawn_height_and_depth, tex_height_and_depth},
   text_box_args::{follow_nfss_text_size, text_box_properties},
 };
 
@@ -463,9 +463,10 @@ pub(crate) fn load() -> Result<()> {
       let tx = px_value(x * unit);
       let ty = px_value(y * unit);
       let transform_str = format!("translate({},{})", fmt_px(tx), fmt_px(ty));
-      // Perl: $box->getSize to extract inner dimensions
+      // Perl's `$box->getSize`, but the height and depth it draws: the label is placed by them (KPE #1704).
       let (iw, ih, id) = if let Some(body) = args[1].as_ref() {
-        let (w, h, d, _, _, _) = body.clone().get_size(None)?;
+        let (w, ..) = body.clone().get_size(None)?;
+        let (h, d) = drawn_height_and_depth(body)?;
         // Perl: $w = undef if $w && ($w->ptValue == 0)
         let w_opt = if w.value_of() == 0 { None } else { Some(w) };
         (w_opt, Some(h), Some(d))
@@ -900,11 +901,10 @@ pub(crate) fn load() -> Result<()> {
         }
         document.insert_element("ltx:rect", Vec::new(), Some(rect_attrs))?;
       }
-      // Content <g>: Perl `innerwidth='#width' innerheight='#height'
-      // innerdepth='#depth'`, the Dimensions rendered as attributes (0.1pt), as
-      // the rect's `#fwidth`/`#fheight` are.
+      // Content <g>: Perl `innerwidth='#width' innerheight='#height' innerdepth='#depth'`, the Dimensions rendered as
+      // attributes (0.1pt), as the rect's `#fwidth`/`#fheight` are; the height and depth drawn (KPE #1704).
       let mut g_attrs = map!("class" => "makebox".to_string());
-      for (attr, key) in [("innerwidth", "width"), ("innerheight", "height"), ("innerdepth", "depth")] {
+      for (attr, key) in [("innerwidth", "width"), ("innerheight", "innerheight"), ("innerdepth", "innerdepth")] {
         if let Some(v) = props.get(key) {
           let vs = v.to_attribute();
           if !vs.is_empty() {
@@ -939,8 +939,8 @@ pub(crate) fn load() -> Result<()> {
       };
       let ht = Dimension::new(h.value_of() + d.value_of()); // total height = h + d
       // The box TeX places: `\smash{(g)}` has neither height nor depth (1105.5066, 1605.04742, hep-th9411112).
-      let (tex_h, tex_d) = match args[4].as_ref() {
-        Some(body) => tex_height_and_depth(body)?,
+      let ((tex_h, tex_d), (drawn_h, drawn_d)) = match args[4].as_ref() {
+        Some(body) => (tex_height_and_depth(body)?, drawn_height_and_depth(body)?),
         None => Default::default(),
       };
       let tex_ht = tex_h.add(tex_d);
@@ -1007,6 +1007,8 @@ pub(crate) fn load() -> Result<()> {
         "width" => Stored::Dimension(w),
         "height" => Stored::Dimension(h),
         "depth" => Stored::Dimension(d),
+        "innerheight" => Stored::Dimension(drawn_h),
+        "innerdepth" => Stored::Dimension(drawn_d),
         "fwidth" => Stored::Dimension(fw),
         "fheight" => Stored::Dimension(fh),
         "xshift" => Stored::String(pin(fmt_px(xs_px))),
@@ -1085,7 +1087,8 @@ pub(crate) fn load() -> Result<()> {
       let raise = args[0].as_ref().and_then(|raise| raise.get_dimension()).unwrap_or_default();
       let mut stated = stored_map!("raise" => fmt_px(px_value(raise.value_of() as f64 / UNITY_F64)));
       if let Some(content) = args[3].as_ref() {
-        let (width, height, depth, ..) = content.clone().get_size(None)?;
+        let (width, ..) = content.clone().get_size(None)?;
+        let (height, depth) = drawn_height_and_depth(content)?;
         for (key, size) in [("innerwidth", width), ("innerheight", height), ("innerdepth", depth)] {
           stated.insert(key, Stored::Dimension(size));
         }

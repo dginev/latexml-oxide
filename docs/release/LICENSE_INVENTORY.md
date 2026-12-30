@@ -224,7 +224,8 @@ How each evades the automated gate:
   `cc::Build`, no sources.
 
 Not in this class: `stacker`, `psm` — own small C/asm shims, own copyright, covered
-by their manifests.
+by their manifests; `signal-hook` (`MIT OR Apache-2.0`, Unix only), whose own C shim is behind a feature we do not
+enable.
 
 Re-verify: `python3 tools/audit_vendored_natives.py --verbose` (F4).
 

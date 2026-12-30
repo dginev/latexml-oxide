@@ -20,7 +20,7 @@ LoadDefinitions!({
   // `\begin{document}`: a package it loads stays whole, as it did before the group (OXIDIZED_DESIGN_DIVERGENCES #1288).
   // Also handles a subfile loaded from the main preamble (`inPreamble` already true; OXIDIZED_DESIGN #1594).
   DefPrimitive!(
-    "\\documentclass PackageOptions SkipSpaces Semiverbatim []",
+    "\\lx@subfiles@documentclass PackageOptions SkipSpaces Semiverbatim []",
     {
       let depth = lookup_int(SUBFILES_DEPTH);
       // (the subfile's own: not one a file it `\input`s names, which reads one mouth deeper)
@@ -51,16 +51,14 @@ LoadDefinitions!({
       }
     }
   );
+  Let!("\\documentclass", "\\lx@subfiles@documentclass");
   DefPrimitive!("\\lx@subfile@preamble@end", {
     end_subfile_preamble();
   });
 
-  // Fake \begin{document}/\end{document} for subfiles:
-  // After the main document starts, nested \begin{document} opens/closes an internal_vertical
-  // mode group, keeping the rest of the main file intact. Inside a `\subfile` called from the
-  // main preamble (`preamble_armed()`, OXIDIZED_DESIGN #1594, KNOWN_PERL_ERRORS #1702),
-  // we stay in preamble mode without entering `internal_vertical` so the main document's own
-  // `\begin{document}` still runs afterwards.
+  // A sub-file's \begin{document} and \end{document} hold a group in `internal_vertical`; those of a `\subfile` in
+  // the main preamble (`preamble_armed()`, OXIDIZED_DESIGN #1594, KNOWN_PERL_ERRORS #1702) stay in the preamble, and
+  // the main document's own \begin{document} runs after it.
   DefPrimitive!("\\lx@subfiles@fake@begindocument", {
     let nesting = lookup_int("subfiles_nesting") + 1;
     AssignValue!("subfiles_nesting" => nesting, Some(Scope::Global));
@@ -93,6 +91,17 @@ LoadDefinitions!({
   DefMacro!(
     "\\lx@subfiles@enddocument",
     "\\lx@subfiles@fake@enddocument\\endinput\\ignorespaces"
+  );
+  // subfiles.sty:33-58 changes `\begin` and `\end` themselves: no hook of theirs runs at these two (OD #1594).
+  Let!(
+    "\\lx@bypass@begin@document",
+    "\\lx@subfiles@fake@begindocument",
+    Scope::Global
+  );
+  Let!(
+    "\\lx@bypass@end@document",
+    "\\lx@subfiles@enddocument",
+    Scope::Global
   );
   DefPrimitive!("\\lx@subfiles@fake@enddocument", {
     let nesting = lookup_int("subfiles_nesting") - 1;
@@ -148,10 +157,8 @@ LoadDefinitions!({
   // subfiles.sty:132
   DefMacro!("\\subfix{}", "\\import@path#1");
   // `\subfiles@subfile`'s `\begingroup` (subfiles.sty:127), opened at the subfile's start; a subfile `\documentclass`
-  // closes it for its preamble and its `\begin{document}` reopens it. When called in the main preamble before
-  // `\lx@subfiles@setup` has run (`!SUBFILES_MAIN_STARTED`), temporarily arm the fake `\begin{document}` /
-  // `\end{document}` for the duration of this subfile load so the subfile cannot run the real document boundaries and
-  // terminate the job (OXIDIZED_DESIGN #1594, KNOWN_PERL_ERRORS #1702).
+  // closes it for its preamble and its `\begin{document}` reopens it. In the main preamble, before
+  // `\lx@subfiles@setup`, it arms the sub-file's boundaries for this load (OXIDIZED_DESIGN #1594).
   DefPrimitive!("\\lx@subfiles@begingroup", {
     let depth = lookup_int(SUBFILES_DEPTH) + 1;
     AssignValue!(SUBFILES_DEPTH => depth, Some(Scope::Global));
@@ -188,6 +195,9 @@ LoadDefinitions!({
     }
     // (the subfile's file is read in the mouth its `\input` opens next)
     open_subfile_group(depth, mouth_depth() as i64 + 1);
+    // subfiles.sty:128 `\subfiles@handleSubDocument`: in the group the file's `\documentclass` is subfiles' own,
+    // whichever package (standalone, docmute) put its own in place since.
+    Let!("\\documentclass", "\\lx@subfiles@documentclass");
   });
   // Its `\endgroup` (subfiles.sty:131), which pops the innermost group, as an environment the subfile left open; none
   // when the subfile ended in its preamble.

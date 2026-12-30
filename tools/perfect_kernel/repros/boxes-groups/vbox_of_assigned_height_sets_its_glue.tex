@@ -1,0 +1,38 @@
+% oracle:  pdflatex 0 errors; measured in its page (mutool): A, C, E, F, I, L, M, N and R stand on the line, B 12pt above it;
+%          D hangs 3.4pt under it, H 2.3pt, J 4.8pt, G, O and P 6.8pt
+% engines: tex.web §668-§679 `vpack` sets a \vbox of assigned height by one ratio for the glue of the highest order in
+%          it, §629-§634 `vlist_out` moves each glue by it: shrink on top lifts the contents over the box's top. Rust drew
+%          every such box from its height down (as with no glue); before that it stated the assigned size, as Perl does
+%          (KNOWN_PERL_ERRORS #1704)
+% preload: none
+% row:     errors 0
+% row:     warnings 0
+% row:     count 9 `innerdepth="0.0pt" innerheight="6.8pt"`
+% row:     count 1 `innerdepth="0.0pt" innerheight="18.8pt"`
+% row:     count 1 `innerdepth="3.4pt" innerheight="3.4pt"`
+% row:     count 1 `innerdepth="2.3pt" innerheight="4.6pt"`
+% row:     count 1 `innerdepth="4.8pt" innerheight="2.0pt"`
+% row:     count 3 `innerdepth="6.8pt" innerheight="0.0pt"`
+\documentclass{article}
+\newcommand\lab[1]{\vbox to 0pt{\vss\hbox{#1}}}
+\begin{document}\parindent0pt
+\setlength{\unitlength}{1pt}
+\begin{picture}(330,90)
+\put(0,40){\line(1,0){330}}\put(-20,40){Z}
+\put(0,40){\vbox to 0pt{\vss\hbox{A}}}
+\put(18,40){\vbox to 0pt{\vss\hbox{B}\hbox{C}}}
+\put(36,40){\vbox to 0pt{\vss\hbox{D}\vss}}
+\put(54,40){\vbox to 5pt{\vss\hbox{E}}}
+\put(72,40){\vbox to 0pt{\vskip 0pt minus 1fil\hbox{F}}}
+\put(90,40){\vbox to 0pt{\vfil\hbox{G}}}
+\put(108,40){\vbox to 0pt{\vss\vss\hbox{H}\vss}}
+\put(126,40){\vbox to 0pt{\vskip 0pt minus 1fill\hbox{I}\vss}}
+\put(144,40){\vbox to 0pt{\vskip 0pt minus 2pt\hbox{J}}}
+\put(180,40){\vbox spread -3pt{\vss\hbox{L}}}
+\put(198,40){\hbox{\vbox to 0pt{\vss\hbox{M}}}}
+\put(216,40){\lab{N}}
+\put(234,40){\vbox to 0pt{\hbox{O}\vss}}
+\put(252,40){\vbox to 0pt{\hbox{P}}}
+\put(288,40){\vbox to 0pt{\vfill\vss\hbox{R}}}
+\end{picture}
+\end{document}

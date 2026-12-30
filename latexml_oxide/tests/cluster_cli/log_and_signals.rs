@@ -6,10 +6,9 @@ const HELLO_TEX: &str = "\\documentclass{article}\n\\begin{document}\nHello.\n\\
 const LOOP_TEX: &str = "\\documentclass{article}\n\\begin{document}\nHello.\n\\count255=0\n\
                         \\loop\\advance\\count255 by 1 \\ifnum\\count255>0 \\repeat\n\\end{document}\n";
 
-/// Two concurrent runs of inputs with the same stem in one directory must not
-/// clobber each other's default log: while a live run holds `main.latexml.log`,
-/// a second run writes an alternate default log (`main.<pid>.latexml.log`).
-/// Once the lock is released, a sequential run reuses `main.latexml.log`.
+/// Two concurrent runs of inputs with the same stem in one directory must not clobber each other's default log: while a
+/// live run holds `main.latexml.log`, a second one writes `main.<pid>.latexml.log`; a later run reuses
+/// `main.latexml.log`.
 #[test]
 fn concurrent_default_log_uses_alternate_name_while_locked() {
   let work = tempfile::tempdir().expect("tempdir");
@@ -99,6 +98,146 @@ fn concurrent_default_log_uses_alternate_name_while_locked() {
     "--log={null_dev} failed:\n{}",
     String::from_utf8_lossy(&out_null.stderr)
   );
+}
+
+/// The note about the written log is one line, naming the file and its size.
+#[test]
+fn the_written_log_is_noted_in_one_line() {
+  let work = tempfile::tempdir().expect("tempdir");
+  std::fs::write(work.path().join("hello.tex"), HELLO_TEX).unwrap();
+  let out = Command::new(env!("CARGO_BIN_EXE_latexml_oxide"))
+    .args(["hello.tex", "--dest=o.xml", "--log=x.log"])
+    .current_dir(work.path())
+    .output()
+    .expect("spawn latexml_oxide");
+  let stderr = String::from_utf8_lossy(&out.stderr);
+  let bytes = std::fs::metadata(work.path().join("x.log")).unwrap().len();
+  let line = format!("Info:writer:wrote Wrote 'x.log' ({bytes} bytes)");
+  assert!(stderr.lines().any(|l| l == line), "{line}\n{stderr}");
+}
+
+/// An archive run mirrors its log in `<archive>.latexml.log` unless that name is the user's: the file `--log` names
+/// (review of 2026-12-30, S1: `MINE` was emptied and removed, for `.zip` and EPUB alike), under another spelling or
+/// through a link too, a link, or a file with a second name (named by `--log` or not). The bytes stay, nothing is left.
+#[test]
+fn an_archive_run_keeps_the_users_log_of_the_mirrors_name() {
+  for (dest, log) in [
+    ("p.zip", "p.zip.latexml.log"),
+    ("p.epub", "p.epub.latexml.log"),
+    ("p.zip", "./sub/../p.zip.latexml.log"),
+    #[cfg(unix)]
+    ("p.zip", "link.log"),
+    #[cfg(unix)]
+    ("p.zip", "second-name.log"),
+    #[cfg(unix)]
+    ("p.zip", "hard-link.log"),
+  ] {
+    let work = tempfile::tempdir().expect("tempdir");
+    let at = |name: &str| work.path().join(name);
+    std::fs::write(at("hello.tex"), HELLO_TEX).unwrap();
+    std::fs::create_dir(at("sub")).unwrap();
+    let mirror = at(&format!("{dest}.latexml.log"));
+    std::fs::write(&mirror, "MINE\n").unwrap();
+    #[cfg(unix)]
+    match log {
+      "link.log" => std::os::unix::fs::symlink(&mirror, at(log)).unwrap(),
+      "second-name.log" => {
+        std::fs::write(at("other.log"), "OTHER\n").unwrap();
+        std::fs::hard_link(&mirror, at(log)).unwrap();
+      },
+      "hard-link.log" => std::fs::hard_link(&mirror, at(log)).unwrap(),
+      _ => {},
+    }
+    // (`second-name.log` is the mirror's file under a name `--log` does not give: the run logs to `other.log`)
+    let named = if log == "second-name.log" {
+      "other.log"
+    } else {
+      log
+    };
+    let out = Command::new(env!("CARGO_BIN_EXE_latexml_oxide"))
+      .args([
+        "hello.tex",
+        &format!("--dest={dest}"),
+        &format!("--log={named}"),
+      ])
+      .current_dir(work.path())
+      .output()
+      .expect("spawn latexml_oxide");
+    let stderr = String::from_utf8_lossy(&out.stderr);
+    assert_eq!(out.status.code(), Some(0), "{dest} {log}:\n{stderr}");
+    assert!(at(dest).is_file(), "{dest} {log}: the archive\n{stderr}");
+    assert_eq!(
+      std::fs::read_to_string(&mirror).ok().as_deref(),
+      Some("MINE\n"),
+      "{dest} --log={log}: the user's file of the mirror's name\n{stderr}"
+    );
+    if log == "second-name.log" {
+      assert_eq!(std::fs::read_to_string(at(log)).unwrap(), "MINE\n");
+      assert_eq!(std::fs::read_to_string(at("other.log")).unwrap(), "OTHER\n");
+    }
+    let mut left: Vec<String> = std::fs::read_dir(work.path())
+      .unwrap()
+      .map(|entry| entry.unwrap().file_name().to_string_lossy().into_owned())
+      .filter(|name| {
+        !["link.log", "second-name.log", "hard-link.log", "other.log"].contains(&name.as_str())
+      })
+      .collect();
+    left.sort();
+    assert_eq!(
+      left,
+      ["hello.tex", dest, &format!("{dest}.latexml.log"), "sub"],
+      "{dest} --log={log}: nothing else is left\n{stderr}"
+    );
+  }
+}
+
+/// An archive that cannot be read, converted to a `.zip` or an EPUB while the user's log exists: the log is kept, and
+/// the run's mirror `<archive>.latexml.log` is removed as at every normal end (review of 2026-12-30, N1: it was left,
+/// empty). Without the user's log the Fatal is written there, and the mirror goes as well.
+#[test]
+fn a_bad_archive_leaves_no_mirror_of_an_archive_run() {
+  for dest in ["p.zip", "p.epub"] {
+    for kept in [true, false] {
+      let work = tempfile::tempdir().expect("tempdir");
+      let at = |name: &str| work.path().join(name);
+      std::fs::write(at("bad.zip"), "x\n").unwrap();
+      if kept {
+        std::fs::write(at("bad.latexml.log"), "MINE\n").unwrap();
+      }
+      let out = Command::new(env!("CARGO_BIN_EXE_latexml_oxide"))
+        .args(["bad.zip", &format!("--dest={dest}")])
+        .current_dir(work.path())
+        .output()
+        .expect("spawn latexml_oxide");
+      let stderr = String::from_utf8_lossy(&out.stderr);
+      assert_eq!(out.status.code(), Some(1), "{dest}:\n{stderr}");
+      assert_eq!(
+        stderr.lines().filter(|l| l.starts_with("Fatal:")).count(),
+        1,
+        "{dest}: one Fatal\n{stderr}"
+      );
+      let log = std::fs::read_to_string(at("bad.latexml.log")).unwrap();
+      if kept {
+        assert_eq!(log, "MINE\n", "{dest}: the user's log is kept");
+      } else {
+        assert_eq!(
+          log.trim_end().lines().last(),
+          Some("Status:conversion:3"),
+          "{dest}: the Fatal's log\n{log}"
+        );
+      }
+      let mut left: Vec<String> = std::fs::read_dir(work.path())
+        .unwrap()
+        .map(|entry| entry.unwrap().file_name().to_string_lossy().into_owned())
+        .collect();
+      left.sort();
+      assert_eq!(
+        left,
+        ["bad.latexml.log", "bad.zip"],
+        "{dest} (kept: {kept}): nothing else is left\n{stderr}"
+      );
+    }
+  }
 }
 
 /// On a hard watchdog breach (wall-clock timeout exit 124, or RSS ceiling exit
@@ -275,4 +414,56 @@ fn signal_removes_unpacked_archive_and_leaves_log() {
       "{sig_name}: log did not end in Status:conversion:3:\n{log}"
     );
   }
+}
+
+/// A signal ends a run whose own exit is stuck: a time breach's line to a stderr nobody reads never returns, and
+/// SIGTERM waited a minute for that exit and left with its code 124 (review of 2026-12-30, F1); it now waits the
+/// sweep's bound. (A loaded host breaches before the pipe is full and leaves by itself: the limit is then raised.)
+#[cfg(unix)]
+#[test]
+fn a_signal_ends_a_run_whose_breach_is_stuck() {
+  use std::{
+    os::unix::process::ExitStatusExt,
+    time::{Duration, Instant},
+  };
+
+  use rustix::process::{Pid, Signal, kill_process};
+
+  const TYPEOUT_TEX: &str = "\\documentclass{article}\n\\begin{document}\nHello.\n\\count255=0\n\
+                             \\loop\\advance\\count255 by 1 \\typeout{line \\the\\count255}\\ifnum\\count255>0 \
+                             \\repeat\n\\end{document}\n";
+  let work = tempfile::tempdir().expect("tempdir");
+  std::fs::write(work.path().join("typeout.tex"), TYPEOUT_TEX).unwrap();
+  // (its stderr is a pipe this test holds and never reads: it fills, and every later write blocks)
+  let stuck = [1u64, 5, 20].into_iter().find_map(|limit| {
+    let mut child = Command::new(env!("CARGO_BIN_EXE_latexml_oxide"))
+      .args([
+        "typeout.tex",
+        "--dest=out.xml",
+        &format!("--timeout={limit}"),
+      ])
+      .current_dir(work.path())
+      .stdout(std::process::Stdio::null())
+      .stderr(std::process::Stdio::piped())
+      .spawn()
+      .expect("spawn latexml_oxide");
+    std::thread::sleep(Duration::from_secs(limit + 3));
+    child.try_wait().unwrap().is_none().then_some(child)
+  });
+  let mut child = stuck.expect("the run is stuck on its stderr under one of the limits");
+  let pid = Pid::from_raw(child.id() as i32).expect("valid child pid");
+  kill_process(pid, Signal::TERM).expect("send signal");
+  let sent = Instant::now();
+  let status = loop {
+    if let Some(status) = child.try_wait().unwrap() {
+      break status;
+    }
+    if sent.elapsed() > Duration::from_secs(30) {
+      child.kill().expect("kill");
+      let _ = child.wait();
+      panic!("SIGTERM did not end the run within 30 s");
+    }
+    std::thread::sleep(Duration::from_millis(50));
+  };
+  assert_eq!(status.signal(), Some(15), "ended by the signal: {status:?}");
 }

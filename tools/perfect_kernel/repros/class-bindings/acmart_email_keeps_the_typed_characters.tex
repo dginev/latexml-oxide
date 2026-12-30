@@ -1,0 +1,24 @@
+% oracle:  pdflatex 0 errors; the address line prints m"uller@b.de
+% requires: french.ldf ngerman.ldf
+% engines: acmart.cls:2800-2886 prints an address with \nolinkurl, whose characters are the typed ones: a babel
+%          shorthand is none there. Rust TYPESETACT read it as typeset text ("http :" in french)
+% preload: none
+% row:     errors 0
+% row:     warnings 0
+% row:     has `m"uller@b.de`
+% row:     has `http://b.fr/x`
+% row:     lacks `müller@b.de`
+\documentclass[sigconf,nonacm]{acmart}
+\usepackage[french,ngerman]{babel}
+\begin{document}
+\title{T}
+\author{Ann Lee}
+\email{m"uller@b.de}
+\affiliation{\institution{I}\city{C}\country{D}}
+\selectlanguage{french}
+\author{Bob Roe}
+\email{http://b.fr/x}
+\affiliation{\institution{I}\city{C}\country{D}}
+\maketitle
+Text.
+\end{document}

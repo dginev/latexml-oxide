@@ -1,0 +1,32 @@
+% oracle:  pdflatex 0 errors; "Main. BF Body. EE[e1]AF BF Body. EE[e2]AF Fin 2. EE[e3] WRAPPED"
+% engines: standalone.sty:603, :986 renews \document and \enddocument only: \begin's and \end's hooks run
+%          (latex.ltx:15346, :15382-15393), the main document's changed \enddocument does not. Rust SUBFILEINPREAMBLE
+%          ran none of them; before it the changed \enddocument ran, and what followed the first file was lost
+% preload: none
+% row:     errors 0
+% row:     warnings 0
+% row:     has `BF Body. EE[e1]AF`
+% row:     has `BF Body. EE[e2]AF`
+% row:     has `Fin 2. EE[e3] WRAPPED`
+% row:     count 1 `WRAPPED`
+\documentclass{article}
+\begin{filecontents*}{lxhooksub.tex}
+\documentclass{standalone}
+\begin{document}
+Body.
+\end{document}
+\end{filecontents*}
+\usepackage{etoolbox,standalone}
+\newcounter{e}
+\let\ownend\enddocument
+\def\enddocument{ WRAPPED \ownend}
+\begin{document}
+Main.
+\AddToHook{env/document/before}{BF }
+\AddToHook{env/document/end}{EE}
+\AddToHook{env/document/after}{AF }
+\AtEndEnvironment{document}{\stepcounter{e}[e\arabic{e}]}
+\input{lxhooksub}
+\input{lxhooksub}
+Fin \arabic{e}.
+\end{document}

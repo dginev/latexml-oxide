@@ -42,6 +42,10 @@ pub struct Scan {
   page_needs_index: bool,
   /// Whether the most recently scanned page contains an `ltx:bibliography`.
   page_needs_bib:   bool,
+  /// How many `ltx:MathFork`s and `ltx:Math`s the scan stands in. A page shows one half of a fork (which one is the
+  /// stylesheet's choice) and gives a formula in the text of a formula no id: what is in them refers from outside them.
+  fork_depth:       usize,
+  math_depth:       usize,
 }
 
 /// Collected properties for a scanned element, ready for DB registration.
@@ -68,6 +72,8 @@ impl Scan {
       db_status_due_at: 1,
       page_needs_index: false,
       page_needs_bib: false,
+      fork_depth: 0,
+      math_depth: 0,
     }
   }
 
@@ -146,11 +152,19 @@ impl Scan {
           self.register_scanned(&key, sp);
           self.add_as_child(id_str, parent_id);
         }
-        // No full scan_children — pure-math XM* descendants are skipped, but embedded text
-        // subtrees (`ltx:XMText[*]` — e.g. a labelled equation inside `\parbox` in `$…$`,
-        // `MTEXTIDDROP`) and bare targets (`\hypertarget`; 2109.03678) must be scanned.
-        let effective_parent = id.as_deref().or(parent_id);
-        self.scan_math_inner(doc, node, effective_parent);
+        // Pure-math XM* descendants are skipped; text subtrees (`ltx:XMText[*]`, `MTEXTIDDROP`) and bare targets
+        // (`\hypertarget`; 2109.03678) are scanned. They refer from the formula, unless a page has no element of that
+        // id: inside a fork (the row is the element, KPE #1705) and inside another formula.
+        let outermost = self.fork_depth == 0 && self.math_depth == 0;
+        let formula = id.as_deref().filter(|_| outermost);
+        self.math_depth += 1;
+        self.scan_math_inner(doc, node, formula.or(parent_id));
+        self.math_depth -= 1;
+      },
+      "ltx:MathFork" => {
+        self.fork_depth += 1;
+        self.default_handler(doc, node, tag, parent_id);
+        self.fork_depth -= 1;
       },
       "ltx:note" => self.note_handler(doc, node, tag, parent_id),
       "ltx:bibitem" => self.bibitem_handler(doc, node, parent_id),
@@ -188,15 +202,9 @@ impl Scan {
     }
   }
 
-  /// Walk an `ltx:Math` subtree with read-only pointers (zero XPath, zero `Node` wrapping on
-  /// pure-math `XM*` nodes, strictly O(subtree) with no 10M XPath node-set ceiling).
-  ///
-  /// - `ltx:XMText` with at least one element child is handed to `scan_children` and not
-  ///   descended further here, so nested `ltx:XMText`, `ltx:anchor`, or `ltx:Math` inside it
-  ///   are scanned once through normal `dispatch`.
-  /// - `ltx:anchor` carrying `xml:id` outside `ltx:XMText` is handed to `anchor_handler` and
-  ///   not descended further (`anchor_handler` already scans its children).
-  /// - Nested `ltx:Math` is not crossed here.
+  /// Scan what a formula holds that is not mathematics: an `ltx:XMText` with elements in it (`scan_children`) and an
+  /// `ltx:anchor` with an id. The walk over its `XM*` nodes is read-only and linear (no XPath, whose node sets end at
+  /// 10M), and stops at an inner `ltx:Math`, which has its own scan.
   fn scan_math_inner(&mut self, doc: &PostDocument, math_node: &Node, parent_id: Option<&str>) {
     let start = math_node.as_readonly();
     if start.is_null() {
@@ -454,8 +462,9 @@ impl Scan {
       // structural children, and adding tens of thousands of table cells here
       // turns Scan into quadratic duplicate checking.
     }
-    let effective_id = id.as_deref().or(parent_id);
-    self.scan_children(doc, node, effective_id);
+    // (a cell of a fork's branch has an id and the page's cell has none: `fork_depth`)
+    let own = id.as_deref().filter(|_| self.fork_depth == 0);
+    self.scan_children(doc, node, own.or(parent_id));
   }
 
   /// Port of Perl `Scan::cleanNode` (`Scan.pm` L206-214) for an object stored
@@ -1662,7 +1671,8 @@ mod tests {
         .db
         .lookup("ID:deep_a")
         .and_then(|e| e.get_string("parent")),
-      Some("S0.E1.m1")
+      // (not the formula `S0.E1.m1`: it stands in the text of another formula, `math_depth`)
+      Some("S0.E1")
     );
     // `p1.m1.t2` was entered via `scan_children` once, not re-scanned from `p1.m1`'s inner walk;
     // verify `D1`'s child list has no duplicate `S0.E1`.

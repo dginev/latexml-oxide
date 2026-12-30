@@ -229,6 +229,11 @@ fn process_math_node(
     None => return Ok(()), // Nothing to convert
   };
 
+  // Perl Post.pm:373-374 "XMath will be removed (LATER!), but mark its ids as reusable", ahead of the conversion.
+  if !keep_xmath {
+    doc.preremove_nodes(&[xmath.clone()]);
+  }
+
   // Convert
   let mut conversion = processor
     .convert_node(doc, &xmath)
@@ -282,8 +287,6 @@ fn process_math_node(
   }
 
   if !keep_xmath {
-    // Mark XMath IDs as reusable (it will be removed)
-    doc.preremove_nodes(&[xmath.clone()]);
     // Defer the actual unlink to a final pass. Parallel-format
     // chains (the CorTeX canvas configures both pmml + cmml) need
     // the XMath subtree to survive across processors so each

@@ -20709,7 +20709,11 @@ glue_of`, `:112 register_value_of_spec`; `latexml_core/src/common/number.rs:52 f
 LaTeXML.pm:621-629, t/932_zip.t), and an EPUB packs it into the container as `OPS/<log>`. **Rust.** The `.zip` is as
 Perl. An EPUB writes its log outside the container (epubcheck would flag a log member under `OPS/`), and when a file of
 the log's name already exists it is kept and the log not written ("Log not written: '<log>' exists and is kept" on
-stderr; DG 2026-11-14). A conversion that fails before it starts writes its Fatal log under the same rule.
+stderr; DG 2026-11-14). A conversion that fails before it starts writes its Fatal log under the same rule. While either
+runs, the log is mirrored in `<archive>.latexml.log` beside the archive, never in the user's file: a stopped run leaves
+it there, and the next run to that archive removes it (`cluster_cli::ended_by_signal`). Where that name is the user's
+log (`--log` or the default one), a link or a file with a second name, the run has no mirror
+(`cluster_cli::log_and_signals::an_archive_run_keeps_the_users_log_of_the_mirrors_name`).
 `cortex_worker` packs its own `cortex.log` and is unchanged. **Guard**: `cluster_cli::archive_output_keeps_an_existing_log`.
 
 ### 1038. A listing `frame=` naming no side draws no frame (UPS1, upstream #2820)
@@ -24262,19 +24266,20 @@ amsbook_backmatter_closes_the_appendix_and_part, svmono_backmatter_closes_the_la
   and every conversion then loads the format from the engine's definitions for a day (`FAILED_LAPSE`). An interrupt
   was such a death, so two Ctrl+C during a first run left the user in that degraded mode. The CLI now asks
   (`format_dumps::cancel_builds_on_interrupt`) that an interrupt during a build undo it: the attempt note goes back
-  to what it held before the build and the partial dump is removed, then the process exits with status 130. The
-  interrupts are Ctrl+C, SIGTERM and SIGHUP on Unix, and Ctrl+C, Ctrl+Break and closing the console on Windows (the
-  `ctrlc` crate, `termination`). The handler is installed when the first build starts, so a process that builds
-  nothing keeps its default interrupt; a process that already ignores or handles one of these signals (`nohup`, a
-  shell's background job) keeps them (`ctrlc::try_set_handler`). The handler is installed before the build writes
-  anything; the record is set and the attempt note written under one lock, and the finished dump is published
+  to what it held before the build and the partial dump is removed, then the process ends by that signal
+  (`format_dumps::install_interrupt_handler`, `signal-hook`; on Windows, for Ctrl+C, Ctrl+Break and closing the console,
+  with status 130, `ctrlc`). The signals are SIGINT, SIGTERM and SIGHUP. `latexml_oxide` takes them at its start and
+  cleans up any run they stop (its log, child processes and scratch files, `docs/INTERMEDIATE_FILES.md`),
+  `latexmlmath_oxide` when its first build starts. A signal the process was started ignoring (`nohup`, a script's
+  background job) stays ignored; where the system does not say which those are (outside Linux), one ignored leaves all
+  three alone. Perl dies with a Fatal and status 1 on SIGINT and SIGTERM (Core.pm:299-303), so a shell loop goes on to
+  its next conversion; bash stops it only when the program died of SIGINT. The handler is installed before the build
+  writes anything; the record is set and the attempt note written under one lock, and the finished dump is published
   (`format_dumps::publish`, its rename) and the record cleared under it too, so an interrupt in either window waits
   and then undoes both or nothing (before, it could undo ahead of the note, or put the old note back beside a
   published dump). The handler keeps the record locked until the process ends, so the build cannot record an outcome
-  after the undo, and ends it with `watchdog::exit_now` (`_exit`): the build's thread still runs, and `exit` would run
-  libxml2's destructor under it (#973). The handler stays installed after the build, so a later SIGTERM or SIGHUP
-  ends the process with status 130 rather than by the signal: ctrlc 3.5 cannot uninstall it, and restoring the
-  default action needs an `unsafe` `sigaction`. Under `--quiet` its notes (Info and Warnings) are not printed
+  after the undo, and ends it by the signal's default action, which runs no exit handler: the build's thread still
+  runs, and `exit` would run libxml2's destructor under it (#973). Under `--quiet` its notes (Info and Warnings) are not printed
   (#1158). Embedders (`cortex_worker`, and the CLI's own `--server` LSP mode, whose forked children are ended by
   SIGTERM) keep their own signal handling and count an interrupted build as before. The DEGRADED banner
   (`dump_paths::warn_degraded_no_dump`) now says why no dump was built (once the format is marked failed, that names
@@ -24286,9 +24291,9 @@ amsbook_backmatter_closes_the_appendix_and_part, svmono_backmatter_closes_the_la
   the terminal, scrolling away why the run had no dump.
 
 **Guards**: `format_dumps::tests::{an_interrupted_build_is_undone, a_published_build_is_not_undone}`;
-`dump_gate_init::nodump_latex_branch_converts_healthily` (no run of more than two blank lines). The interrupt itself
-is not tested, as its timing would make the test flaky; it was checked by hand (Ctrl+C during a first run's build
-leaves no `.attempts`, `.failed` or `.partial` file, and exits with status 130).
+`cluster_cli::ended_by_signal`; `dump_gate_init::nodump_latex_branch_converts_healthily` (no run of more than two blank
+lines). An interrupt during a build is not tested, as its timing would make the test flaky; it was checked by hand
+(Ctrl+C during a first run's build leaves no `.attempts`, `.failed` or `.partial` file, and ends it by SIGINT).
 
 ### 1149. A float LaTeX prints in place inside the title block joins the continued title page (TITLEFIG)
 

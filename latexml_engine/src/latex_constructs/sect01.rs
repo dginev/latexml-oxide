@@ -189,6 +189,28 @@ fn begun_by_latex_begin(name: &str) -> Result<bool> {
   Ok(ours != name && current == name)
 }
 
+/// Whose `\begin{document}` or `\end{document}` is in place: the kernel's, or a sub-file package's (OD #1594).
+#[derive(PartialEq)]
+enum DocumentBoundary {
+  Kernel,
+  /// The package renewed `\document`/`\enddocument` (standalone, docmute): `\begin` and `\end` still run their hooks.
+  Subfile,
+  /// The package changed `\begin` and `\end` themselves (subfiles.sty): nothing of theirs runs.
+  Bypass,
+}
+
+/// Which boundary `boundary` now is; `bypass` is the name a binding lets to one that stands for `\begin`/`\end` too.
+fn document_boundary(boundary: &str, kernel: &str, bypass: &str) -> DocumentBoundary {
+  let (boundary, kernel) = (T_CS!(boundary), T_CS!(kernel));
+  if !is_defined_token(&kernel) || x_equals(&boundary, &kernel) {
+    DocumentBoundary::Kernel
+  } else if x_equals(&boundary, &T_CS!(bypass)) {
+    DocumentBoundary::Bypass
+  } else {
+    DocumentBoundary::Subfile
+  }
+}
+
 /// What `\end{<env>}` expands to, typesetting (latex.ltx:15382-15393 `\end `).
 fn end_environment_tokens(env: Tokens) -> Result<Tokens> {
   let name = Expand!(env).to_string();
@@ -200,15 +222,16 @@ fn end_environment_tokens(env: Tokens) -> Result<Tokens> {
   let after = lookup_tokens(&s!("@environment@{name}@afterend"));
   let use_hook = |point: &str| env_hook_tokens(&name, point);
   let t = T_CS!(s!("\\end{{{name}}}"));
-  // A package that replaces `\end{document}` itself (subfiles, standalone, docmute) has swapped out
-  // the kernel's `\lx@orig@enddocument` for a sub-document closer: dispatch directly before
-  // `env/document/end`/`after` hooks or any user/package `\enddocument` wrapper (OD #1594).
-  if name == "document"
-    && is_defined_token(&T_CS!("\\lx@orig@enddocument"))
-    && !x_equals(&t, &T_CS!("\\lx@orig@enddocument"))
-  {
-    return Ok(Tokens!(t));
-  }
+  // (a sub-file's end is no `\enddocument` of the main document's, which may be wrapped)
+  let ends_document = name == "document"
+    && match document_boundary(
+      "\\end{document}",
+      "\\lx@orig@enddocument",
+      "\\lx@bypass@end@document",
+    ) {
+      DocumentBoundary::Bypass => return Ok(Tokens!(t)),
+      boundary => boundary == DocumentBoundary::Kernel,
+    };
   let mut out_tokens = Vec::new();
   // The `\end{document}` half of the indirection (see `\begin`): a
   // user-redefined `\enddocument` runs in place of the constructor (no
@@ -222,8 +245,8 @@ fn end_environment_tokens(env: Tokens) -> Result<Tokens> {
   // standalone.cls wraps both; its begin wrapper is a bare capture of the constructor and skipped, so its end wrapper
   // (`\endstandalone`, closing a minipage the skipped begin never opened) is skipped too, unless a document's wrapper
   // over it runs both.
-  let indirected = name == "document" && lookup_bool("document:indirected");
-  let user_enddocument = name == "document"
+  let indirected = ends_document && lookup_bool("document:indirected");
+  let user_enddocument = ends_document
     && is_user_document_macro(&T_CS!("\\enddocument"), &T_CS!("\\lx@orig@enddocument"))
     && (indirected || !lookup_bool("document:wrapped"));
   let orig_end = x_equals(&T_CS!("\\enddocument"), &T_CS!("\\lx@orig@enddocument"));
@@ -727,19 +750,18 @@ pub(crate) fn load() -> Result<()> {
     // :15356-15361), so the constructor path opens none; a RENEWED
     // `document` is a normal environment and gets its
     // `\begingroup`/`\endgroup` below.
-    // A package that replaces `\begin{document}` itself (subfiles, standalone) has swapped out the
-    // kernel's `\lx@begin@document` for a sub-document boundary: dispatch directly without firing
-    // `\@expl@@@initialize@all@@`, `env/document/*` hooks, `\lx@document@direct`, or any
-    // user/package `\document` wrapper (OD #1594).
-    if name == "document"
-      && is_defined_token(&T_CS!("\\lx@begin@document"))
-      && !x_equals(&T_CS!("\\begin{document}"), &T_CS!("\\lx@begin@document"))
-    {
-      return Ok(Tokens!(T_CS!("\\begin{document}")));
-    }
-    // A sub-file's `\begin{document}` (subfiles, standalone: `lx@subpreamble@begindocument`) is its binding's, which
-    // gobbles it in TeX: the main document's `\document`, which the body may have changed, never runs there.
-    let user_document = name == "document"
+    // A sub-file's `\begin{document}` is its binding's, which gobbles it in TeX: the main document's `\document`,
+    // which the body may have changed, never runs there, nor what the kernel does before it.
+    let begins_document = name == "document"
+      && match document_boundary(
+        "\\begin{document}",
+        "\\lx@begin@document",
+        "\\lx@bypass@begin@document",
+      ) {
+        DocumentBoundary::Bypass => return Ok(Tokens!(T_CS!(begin_name))),
+        boundary => boundary == DocumentBoundary::Kernel,
+      };
+    let user_document = begins_document
       && !lookup_bool("lx@subpreamble@begindocument")
       && is_user_document_macro(&T_CS!("\\document"), &T_CS!("\\lx@orig@document"));
     if user_document {
@@ -788,7 +810,7 @@ pub(crate) fn load() -> Result<()> {
     if is_defined(&begin_name) {
       let mut tks = before_opt.map(Tokens::unlist).unwrap_or_default();
       tks.extend(use_hook("before"));
-      if name == "document" {
+      if begins_document {
         // latex.ltx:15362 `\UseHook{env/document/begin}` precedes `\document`
         // (so every `begindocument` hook). The constructor is not a
         // DefEnvironment, whose own closure fires `begin` (dialect.rs), so the
@@ -805,7 +827,7 @@ pub(crate) fn load() -> Result<()> {
       if name == "titlepage" && changed_from_declaration(&T_CS!("\\titlepage"), &Tokens::default(), &[&begin_name]) {
         tks.push(T_CS!("\\titlepage"));
       }
-      if name == "document" {
+      if begins_document {
         // Inside the constructor's own group: this document opened none. `\document` is read now, before the
         // constructor's walk lets it to `\@notprerr` (a nested document meets that, which is no wrapper either).
         let document = T_CS!("\\document");
