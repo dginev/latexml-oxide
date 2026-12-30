@@ -71,7 +71,7 @@ fn overpic_image_is_drawn_under_its_labels() {
       r##"<svg class="ltx_picture" fill="none" height="132.84" id="S0.F1.pic1" overflow="visible" stroke="none""##,
       r##" style="--ltx-panel-width:0.58;font-size:10pt;--svg-text-size:10pt" version="1.1""##,
       r##" viewBox="0 0 265.67 132.84" width="265.67"><g transform="translate(0,132.84) scale(0.96,-0.96)">"##,
-      r##"<g transform="translate(0,0)"><g class="makebox" transform="translate(0,0)">"##,
+      r##"<g transform="translate(0,0)"><g class="ltx_makebox" transform="translate(0,0)">"##,
       r##"<g transform="translate(0,138.37) scale(1.041667,-1.041667)">"##,
       r##"<foreignObject height="132.84" overflow="visible" width="265.67">"##,
       r##"<span class="ltx_foreignobject_container"><span class="ltx_foreignobject_content">"##,
@@ -105,7 +105,7 @@ fn overpic_percent_and_abs_place_labels_alike() {
     concat!(
       r##"<svg fill="none" height="132.84" id="p1.pic1" overflow="visible" stroke="none" style="font-size:10pt;--svg-text-size:10pt" version="1.1""##,
       r##" viewBox="0 0 265.67 132.84" width="265.67"><g transform="translate(0,132.84) scale(0.96,-0.96)">"##,
-      r##"<g transform="translate(0,0)"><g class="makebox" transform="translate(0,0)">"##,
+      r##"<g transform="translate(0,0)"><g class="ltx_makebox" transform="translate(0,0)">"##,
       r##"<g transform="translate(0,138.37) scale(1.041667,-1.041667)">"##,
       r##"<foreignObject height="132.84" overflow="visible" width="265.67">"##,
       r##"<span class="ltx_foreignobject_container"><span class="ltx_foreignobject_content">"##,
@@ -119,7 +119,7 @@ fn overpic_percent_and_abs_place_labels_alike() {
     concat!(
       r##"<svg fill="none" height="132.84" id="p2.pic1" overflow="visible" stroke="none" style="font-size:10pt;--svg-text-size:10pt" version="1.1""##,
       r##" viewBox="0 0 265.67 132.84" width="265.67"><g transform="translate(0,132.84) scale(0.96,-0.96)">"##,
-      r##"<g transform="translate(0,0)"><g class="makebox" transform="translate(0,0)">"##,
+      r##"<g transform="translate(0,0)"><g class="ltx_makebox" transform="translate(0,0)">"##,
       r##"<g transform="translate(0,138.37) scale(1.041667,-1.041667)">"##,
       r##"<foreignObject height="132.84" overflow="visible" width="265.67">"##,
       r##"<span class="ltx_foreignobject_container"><span class="ltx_foreignobject_content">"##,
@@ -150,7 +150,7 @@ fn picture_label_colour_fills_its_text() {
     concat!(
       r##"<svg fill="none" height="132.84" id="p1.pic1" overflow="visible" stroke="none" style="font-size:10pt;--svg-text-size:10pt" version="1.1""##,
       r##" viewBox="0 0 265.67 132.84" width="265.67"><g transform="translate(0,132.84) scale(0.96,-0.96)">"##,
-      r##"<g transform="translate(0,0)"><g class="makebox" transform="translate(0,0)">"##,
+      r##"<g transform="translate(0,0)"><g class="ltx_makebox" transform="translate(0,0)">"##,
       r##"<g transform="translate(0,138.37) scale(1.041667,-1.041667)">"##,
       r##"<foreignObject height="132.84" overflow="visible" width="265.67">"##,
       r##"<span class="ltx_foreignobject_container"><span class="ltx_foreignobject_content">"##,
@@ -255,7 +255,7 @@ fn overpic_package_option_and_setoverpic_set_the_mode() {
       concat!(
         r##"<svg fill="none" height="132.84" id="p1.pic1" overflow="visible" stroke="none" style="font-size:10pt;--svg-text-size:10pt" version="1.1""##,
         r##" viewBox="0 0 265.67 132.84" width="265.67"><g transform="translate(0,132.84) scale(0.96,-0.96)">"##,
-        r##"<g transform="translate(0,0)"><g class="makebox" transform="translate(0,0)">"##,
+        r##"<g transform="translate(0,0)"><g class="ltx_makebox" transform="translate(0,0)">"##,
         r##"<g transform="translate(0,138.37) scale(1.041667,-1.041667)">"##,
         r##"<foreignObject height="132.84" overflow="visible" width="265.67">"##,
         r##"<span class="ltx_foreignobject_container"><span class="ltx_foreignobject_content">"##,
@@ -269,7 +269,7 @@ fn overpic_package_option_and_setoverpic_set_the_mode() {
       concat!(
         r##"<svg fill="none" height="132.84" id="p2.pic1" overflow="visible" stroke="none" style="font-size:10pt;--svg-text-size:10pt" version="1.1""##,
         r##" viewBox="0 0 265.67 132.84" width="265.67"><g transform="translate(0,132.84) scale(0.96,-0.96)">"##,
-        r##"<g transform="translate(0,0)"><g class="makebox" transform="translate(0,0)">"##,
+        r##"<g transform="translate(0,0)"><g class="ltx_makebox" transform="translate(0,0)">"##,
         r##"<g transform="translate(0,138.37) scale(1.041667,-1.041667)">"##,
         r##"<foreignObject height="132.84" overflow="visible" width="265.67">"##,
         r##"<span class="ltx_foreignobject_container"><span class="ltx_foreignobject_content">"##,

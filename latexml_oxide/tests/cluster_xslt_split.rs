@@ -2974,7 +2974,7 @@ mod picture_svg_on_the_live_dom {
       r##"<g transform="translate(0,0)">"##,
       r##"<path style="--ltx-stroke-color:#000000;" d="M 0,0 69.19,0" stroke="#000000" stroke-width="0.4"></path>"##,
       r##"</g></g></g>"##,
-      r##"<g transform="translate(138.37,69.19)"><g class="makebox" transform="translate(-71.3,-4.73)">"##,
+      r##"<g transform="translate(138.37,69.19)"><g class="ltx_makebox" transform="translate(-71.3,-4.73)">"##,
       r##"<text style="--ltx-fill-color:black;" fill="black" transform="scale(1.041667,-1.041667)" x="0" y="0">VISIBLETEXTLABEL</text>"##,
       r##"</g></g></g></svg>"##,
     );
