@@ -118,3 +118,57 @@ fn a_thin_rule_is_drawn_and_a_strut_is_not() {
     }
   }
 }
+
+const TABLE_ROWS: &str = include_str!(
+  "../../../tools/perfect_kernel/repros/alignment/panel_box_rows_of_tables_are_seen.tex"
+);
+const TABLE_ROWS_ENGINE_BREAK: &str = include_str!(
+  "../../../tools/perfect_kernel/repros/alignment/panel_box_table_rows_engine_break.tex"
+);
+
+/// The table panels of `doc`, in order, as each engine sets them: every cell has a width and every table is seen whole.
+fn seen_table_panels(doc: &str, names: &[&str]) -> Vec<(String, Vec<(f64, f64)>)> {
+  let measured =
+    super::browser_harness::render_and_measure("XSLTPANELFIX", doc, "measure_box_table_rows.js");
+  let Some(stdout) = measured else {
+    return Vec::new();
+  };
+  let engines: serde_json::Value = serde_json::from_str(stdout.trim()).expect("parse the measures");
+  let mut pages = Vec::new();
+  for (engine, panels) in engines.as_object().expect("an object") {
+    let panels = panels.as_array().expect("panels");
+    let texts: Vec<&str> = panels.iter().filter_map(|p| p["text"].as_str()).collect();
+    assert_eq!(texts, names, "{engine}: {stdout}");
+    let mut places = Vec::new();
+    for panel in panels {
+      let px = |key: &str| panel[key].as_f64().expect(key);
+      assert!(px("cell_width") > 20.0, "{engine}, a cell: {stdout}");
+      assert!(
+        px("seen_width") > 20.0 && px("seen_height") > 20.0,
+        "{engine}, a table: {stdout}"
+      );
+      places.push((px("left"), px("top")));
+    }
+    pages.push((engine.clone(), places));
+  }
+  pages
+}
+
+/// Two rows of table panels in a box are two rows of tables: from a flex basis of 0 the cells of both rows shared the
+/// line of the row break and were 0 px wide, so no table was seen (the shape of 1603.07142 Table 1 with a second row;
+/// the same where the engine ends the row itself, 0.33 + 0.33 + 0.36 of the box).
+#[test]
+fn rows_of_tables_in_a_box_are_seen() {
+  for (engine, at) in seen_table_panels(TABLE_ROWS, &["T1", "T2", "T3", "T4"]) {
+    let same_row = |a: usize, b: usize| (at[a].1 - at[b].1).abs() < 2.0 && at[a].0 < at[b].0;
+    assert!(same_row(0, 1) && same_row(2, 3), "{engine}: {at:?}");
+    assert!(at[2].1 > at[0].1 + 20.0, "{engine}, the second row: {at:?}");
+  }
+  for (engine, at) in seen_table_panels(TABLE_ROWS_ENGINE_BREAK, &["T1", "T2", "T3"]) {
+    assert!(
+      (at[0].1 - at[1].1).abs() < 2.0 && at[0].0 < at[1].0,
+      "{engine}: {at:?}"
+    );
+    assert!(at[2].1 > at[0].1 + 20.0, "{engine}, the second row: {at:?}");
+  }
+}
