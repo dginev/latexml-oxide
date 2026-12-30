@@ -587,39 +587,42 @@
     <xsl:if test="@class">
       <xsl:value-of select="concat(' ',@class)"/> <!--Whatever strings that were given! -->
     </xsl:if>
-    <xsl:choose>
-      <xsl:when test="not(@font)"/>
-      <xsl:when test="contains(@class,'ltx_font_')">
-        <xsl:value-of select="f:new-tokens(f:class-pref('ltx_font_',@font),@class)"/>
-      </xsl:when>
-      <xsl:otherwise>
-        <xsl:value-of select="concat(' ',f:class-pref('ltx_font_',@font))"/>
-      </xsl:otherwise>
-    </xsl:choose>
+    <xsl:if test="@font">
+      <xsl:choose>
+        <xsl:when test="contains(@class,'ltx_font_')">
+          <xsl:value-of select="f:new-tokens(f:class-pref('ltx_font_',@font),@class)"/>
+        </xsl:when>
+        <xsl:otherwise>
+          <xsl:value-of select="concat(' ',f:class-pref('ltx_font_',@font))"/>
+        </xsl:otherwise>
+      </xsl:choose>
+    </xsl:if>
     <xsl:if test="@role">
       <xsl:value-of select="concat(' ',f:class-pref('ltx_role_',@role))"/>
     </xsl:if>
     <xsl:if test="@lists">
       <xsl:value-of select="concat(' ',f:class-pref('ltx_list_',@lists))"/>
     </xsl:if>
-    <xsl:choose>
-      <xsl:when test="not(@align)"/>
-      <xsl:when test="contains(@class,'ltx_align_')">
-        <xsl:value-of select="f:new-tokens(f:class-pref('ltx_align_',@align),@class)"/>
-      </xsl:when>
-      <xsl:otherwise>
-        <xsl:value-of select="concat(' ',f:class-pref('ltx_align_',@align))"/>
-      </xsl:otherwise>
-    </xsl:choose>
-    <xsl:choose>
-      <xsl:when test="not(@vattach)"/>
-      <xsl:when test="contains(@class,'ltx_align_')">
-        <xsl:value-of select="f:new-tokens(f:class-pref('ltx_align_',@vattach),@class)"/>
-      </xsl:when>
-      <xsl:otherwise>
-        <xsl:value-of select="concat(' ',f:class-pref('ltx_align_',@vattach))"/>
-      </xsl:otherwise>
-    </xsl:choose>
+    <xsl:if test="@align">
+      <xsl:choose>
+        <xsl:when test="contains(@class,'ltx_align_')">
+          <xsl:value-of select="f:new-tokens(f:class-pref('ltx_align_',@align),@class)"/>
+        </xsl:when>
+        <xsl:otherwise>
+          <xsl:value-of select="concat(' ',f:class-pref('ltx_align_',@align))"/>
+        </xsl:otherwise>
+      </xsl:choose>
+    </xsl:if>
+    <xsl:if test="@vattach">
+      <xsl:choose>
+        <xsl:when test="contains(@class,'ltx_align_')">
+          <xsl:value-of select="f:new-tokens(f:class-pref('ltx_align_',@vattach),@class)"/>
+        </xsl:when>
+        <xsl:otherwise>
+          <xsl:value-of select="concat(' ',f:class-pref('ltx_align_',@vattach))"/>
+        </xsl:otherwise>
+      </xsl:choose>
+    </xsl:if>
     <xsl:if test="@float">
       <xsl:value-of select="concat(' ',f:class-pref('ltx_align_float',@float))"/>
     </xsl:if>
