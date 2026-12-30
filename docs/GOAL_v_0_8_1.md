@@ -18,9 +18,16 @@ disagrees with DG's rulings, `CLAUDE.md`, [`parity/FIDELITY_CHARTER.md`](parity/
 1. **Full arXiv run** on `main` `871a28e0b`, started 2026-12-26 (DG), compared paper by paper with the run of 2026-11-30.
 2. **Patch its regressions**: Fatals first, then lost text, then Errors. Finish the open branches beside it. No fleet
    change during the run except for a fault that breaks it.
+   **Validity defects from the schema audit** (issue #1658, 2026-12-30) are patched in the same step, sorted by this
+   page's own rule: (1) what loses content, panics or reports a wrong status; (2) shared mechanisms by reach — classes
+   without the `ltx_` prefix, block elements in inline parents, C1 control characters, spans on equation cells; (3) the
+   MathML Core points, table attributes and `mathvariant` (DG 2026-12-30: in v0.8.1; `menclose` in v0.8.2). The other
+   issues are rows of the v0.8.2 list, each naming its issue. A fix is checked red/green from the issue's TeX file,
+   then its page with the audit's validator, then in Chrome and Firefox where markup or CSS moves.
 3. **2027-01-03: last day for a change to a shared mechanism** (DG 2026-12-25). What is not merged waits for v0.8.2.
 4. **Second fleet update**, then a rerun of the papers with an Error or Fatal and of those that lost text.
-5. **0.8.1-rc3, about 2027-01-06**; the date moves if the run shows something serious. Its checks start 2026-12-30:
+5. **0.8.1-rc3, about 2027-01-06**; the date moves if the run shows something serious or the audit's shared
+   mechanisms need it (DG 2026-12-30). Its checks start 2026-12-30:
    the bar below, plus the all-years comparison on older TeX Lives, the TeX Live manuals census and a recount of Fatals.
 6. **0.8.1 final, about 2027-01-23**: rc3 with reviewed small fixes only.
 
