@@ -7,13 +7,26 @@ v0.8.2:
     brace and the surrounding group are lost.
     Perl's `Token` reads the same way, so a design question, not a port fault. Minimal input:
     `\edef\b{B\unexpanded\expandafter{\X}}\def\after{ok}` with `DefMacro!("\\X Token {}", …)`
-    (`scratch_RCFR_IOS/r/v_hypernormalise.tex` on a pre-HYPERNORM binary); needs an audit of the DefMacros with a
+    (red before HYPERNORM); needs an audit of the DefMacros with a
     `Token` parameter that rely on taking `}`; weight M
   - MULTICOLHASH — a `\multicolumn` cell holding `\def\x##1{…}` is right LaTeX (latex.ltx:16603-16605
     `\def\@sharp{#3}` halves the `##`); we and Perl splice the cell in-line (`latexml_engine/src/tex_tables.rs:780`,
     TeX_Tables.pool.ltxml:693-702) and keep `##`: 8 Errors, "X(#1,#2)Y" for pdflatex's "X(3,4)Y". Minimal input:
     `\begin{tabular}{cc}\multicolumn{2}{c}{\def\emline##1##2{(##1,##2)}X\emline{3}{4}Y}\\a&b\end{tabular}`.
     Witnesses hep-ph/9505259, hep-ph/9611416, hep-ph/9709421; weight S
+  - HYPERURLDISPATCH — `\url`, `\href`, `\nolinkurl` read their address directly and take parameters, where hyperref's
+    are parameterless dispatchers through `\hyper@normalise`: a document's own `\hyper@normalise` does not reach them
+    and a `\preto\url` would meet HYPERNORM's fault. Minimal input: `\let\old\hyper@normalise
+    \def\hyper@normalise#1#2{\old#1{#2/tail}}` then `\url{http://a.b/d~e}`: pdflatex links `http://a.b/d~e/tail`,
+    we link `http://a.b/d~e`. No witness paper; weight S
+  - HYPERACTIVEOUTER — a class's own outer `\hyper@normalise` that gives an active character a meaning before
+    `\hyper@n@rmalise` (`\catcode`\|=\active \def|{PIPE}`): the address reader sets its own catcodes
+    (`latexml_engine/src/hyper_url.rs`), so `a|b` stays where pdflatex prints "aPIPEb". No witness paper; weight S
+  - HYLATEHOOK — `\Hy@AtBeginDocument{…}` after `\begin{document}` is silent where pdflatex errs once
+    (`Undefined control sequence \Hy@AtBeginDocumentHook`); weight S
+  - BLOCKARRAYGATHERED — `blockarray`/`block` inside `gathered` inside `equation*`: 8 Errors
+    (`unexpected:\@end@gathered` in a `\vcenter`), seen once the class loads (2112.09933); not root-caused; weight S
+  - IOSCOLOR — `Can't find color named '['`: 45 Errors in 2309.17333 once its class loads; not root-caused; weight S
 
 ## Notes
 
