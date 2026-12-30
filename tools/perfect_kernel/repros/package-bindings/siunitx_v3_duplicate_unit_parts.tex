@@ -1,0 +1,18 @@
+% mechanism: a part of a unit given twice is the later one, as siunitx version 2 read it (siunitx.sty:6972 `duplicate-part` keeps the first);
+%   `sticky-per` keeps its own Error, which version 2 has too
+% witness: synthetic (the message class of 8 papers)
+% oracle:  siunitx-v2.sty ([=v2]) prints "m3", "m3", "m_b", "m−1", 0 errors, and "Duplicate \per" for the last; the tree's version 3 has
+%   "Duplicate power part" and prints the first: no version-3 expectation is pinned
+% engines: rust MAIN1653: 4 errors, the first part printed
+% status:  GREEN (SIUV2)
+% requires: siunitx.sty+layer
+% row:     errors 1
+% row:     warnings 0
+% row:     count 2 `text="power@(meter, 3)"`
+% row:     has `text="meter-b"`
+% row:     count 2 `text="power@(meter, - 1)"`
+\documentclass{article}
+\usepackage{siunitx}
+\begin{document}
+A \si{\metre\squared\cubed} B \si{\square\cubic\metre} C \si{\metre\of{a}\of{b}} D \si{\per\per\metre} E \si[sticky-per]{\per\per\metre}.
+\end{document}
