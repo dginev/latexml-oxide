@@ -125,9 +125,31 @@ const TABLE_ROWS: &str = include_str!(
 const TABLE_ROWS_ENGINE_BREAK: &str = include_str!(
   "../../../tools/perfect_kernel/repros/alignment/panel_box_table_rows_engine_break.tex"
 );
+const TABLES_TOO_WIDE: &str = include_str!(
+  "../../../tools/perfect_kernel/repros/alignment/panel_box_tables_too_wide_stand_whole.tex"
+);
+const TABLE_WIDER_THAN_BOX: &str = include_str!(
+  "../../../tools/perfect_kernel/repros/alignment/panel_box_table_wider_than_its_box_scrolls.tex"
+);
 
-/// The table panels of `doc`, in order, as each engine sets them: every cell has a width and every table is seen whole.
-fn seen_table_panels(doc: &str, names: &[&str]) -> Vec<(String, Vec<(f64, f64)>)> {
+/// One table panel of a box's row as an engine sets it, in px.
+#[derive(Debug)]
+struct Panel {
+  left:        f64,
+  top:         f64,
+  /// The cell's width, and the width of the box whose row the cell stands in.
+  cell_width:  f64,
+  box_width:   f64,
+  /// The table's own width, and the part of it inside its cell.
+  table_width: f64,
+  seen_width:  f64,
+  /// What the cell scrolls away, and how far the page passes the window.
+  cut:         f64,
+  page_over:   f64,
+}
+
+/// The table panels of `doc`, in order, as each engine sets them: every cell has a width and every table is seen.
+fn seen_table_panels(doc: &str, names: &[&str]) -> Vec<(String, Vec<Panel>)> {
   let measured =
     super::browser_harness::render_and_measure("XSLTPANELFIX", doc, "measure_box_table_rows.js");
   let Some(stdout) = measured else {
@@ -147,11 +169,25 @@ fn seen_table_panels(doc: &str, names: &[&str]) -> Vec<(String, Vec<(f64, f64)>)
         px("seen_width") > 20.0 && px("seen_height") > 20.0,
         "{engine}, a table: {stdout}"
       );
-      places.push((px("left"), px("top")));
+      places.push(Panel {
+        left:        px("left"),
+        top:         px("top"),
+        cell_width:  px("cell_width"),
+        box_width:   px("box_width"),
+        table_width: px("table_width"),
+        seen_width:  px("seen_width"),
+        cut:         px("cut"),
+        page_over:   px("page_over"),
+      });
     }
     pages.push((engine.clone(), places));
   }
   pages
+}
+
+/// No cell scrolls any of its table away: the table's seen width is its own.
+fn whole(panel: &Panel) -> bool {
+  panel.cut < 1.0 && (panel.seen_width - panel.table_width).abs() < 1.0
 }
 
 /// Two rows of table panels in a box are two rows of tables: from a flex basis of 0 the cells of both rows shared the
@@ -160,15 +196,59 @@ fn seen_table_panels(doc: &str, names: &[&str]) -> Vec<(String, Vec<(f64, f64)>)
 #[test]
 fn rows_of_tables_in_a_box_are_seen() {
   for (engine, at) in seen_table_panels(TABLE_ROWS, &["T1", "T2", "T3", "T4"]) {
-    let same_row = |a: usize, b: usize| (at[a].1 - at[b].1).abs() < 2.0 && at[a].0 < at[b].0;
+    let same_row =
+      |a: usize, b: usize| (at[a].top - at[b].top).abs() < 2.0 && at[a].left < at[b].left;
     assert!(same_row(0, 1) && same_row(2, 3), "{engine}: {at:?}");
-    assert!(at[2].1 > at[0].1 + 20.0, "{engine}, the second row: {at:?}");
+    assert!(
+      at[2].top > at[0].top + 20.0,
+      "{engine}, the second row: {at:?}"
+    );
+    assert!(at.iter().all(whole), "{engine}, whole: {at:?}");
   }
   for (engine, at) in seen_table_panels(TABLE_ROWS_ENGINE_BREAK, &["T1", "T2", "T3"]) {
     assert!(
-      (at[0].1 - at[1].1).abs() < 2.0 && at[0].0 < at[1].0,
+      (at[0].top - at[1].top).abs() < 2.0 && at[0].left < at[1].left,
       "{engine}: {at:?}"
     );
-    assert!(at[2].1 > at[0].1 + 20.0, "{engine}, the second row: {at:?}");
+    assert!(
+      at[2].top > at[0].top + 20.0,
+      "{engine}, the second row: {at:?}"
+    );
+    assert!(at.iter().all(whole), "{engine}, whole: {at:?}");
+  }
+}
+
+/// Two tables that do not fit one line of their box stand one above the other, each whole: in a row each cell scrolled
+/// its table's last column away (1509.02847 Table I, "Avg"; 1811.04248 Tables I and II).
+#[test]
+fn tables_too_wide_for_their_row_stand_whole() {
+  for (engine, at) in seen_table_panels(TABLES_TOO_WIDE, &["T1", "T2"]) {
+    assert!(at.iter().all(whole), "{engine}, whole: {at:?}");
+    assert!(
+      at[1].top > at[0].top + 20.0,
+      "{engine}, T2 under T1: {at:?}"
+    );
+    assert!(
+      at[0].table_width + at[1].table_width > at[0].box_width,
+      "{engine}, the probe no longer tests this (the tables fit one line): {at:?}"
+    );
+  }
+}
+
+/// A table wider than its whole box scrolls in its cell, which is no wider than the box; the page does not grow.
+#[test]
+fn a_table_wider_than_its_box_scrolls_in_its_cell() {
+  for (engine, at) in seen_table_panels(TABLE_WIDER_THAN_BOX, &["T1", "T2"]) {
+    assert!(
+      at[0].table_width > at[0].box_width,
+      "{engine}, the probe: {at:?}"
+    );
+    assert!(at[0].cut >= 1.0, "{engine}, T1 scrolls: {at:?}");
+    assert!(
+      at[0].cell_width <= at[0].box_width + 1.0,
+      "{engine}, the cell in its box: {at:?}"
+    );
+    assert!(whole(&at[1]), "{engine}, T2 whole: {at:?}");
+    assert!(at[0].page_over < 1.0, "{engine}, the page: {at:?}");
   }
 }

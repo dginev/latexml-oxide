@@ -14,13 +14,20 @@ v0.8.2:
 ## Notes
 
 - XSLTPANEL (follow-up to OD #1568, FIGURE_MODEL.md §7 row 4): a row of a box whose panels are tables. The tables are
-  real `<table>`s, each in a panel's `ltx_flex_cell` with `--ltx-panel-width`; `LaTeXML.css` gives such a cell its share
-  of the row from a flex basis of 1px (from 0 the cells shared the line of a row break and were 0 px wide) and a line
-  of its own below 40rem. Guards `perfect_kernel_batchspantable::a_box_row_of_tables_stands_in_cells`,
-  `a_panel_minipage_holding_tables_keeps_its_flex_row`, `browser_render_box_tables::rows_of_tables_in_a_box_are_seen`;
+  real `<table>`s, each in a panel's `ltx_flex_cell` with `--ltx-panel-width`; `LaTeXML.css` gives such a cell the
+  flex basis `min-content` (the table's own floor, not its minipage's width), TeX's share as its grow factor and at
+  most the box's width: the tables stand in a row where each fits whole and share what is left of it, else they wrap
+  and stand whole (1509.02847 Table I, 1811.04248 Tables I and II: from a basis of 1px each cell scrolled its last
+  column away); only a table wider than the whole box scrolls. From a basis of 0 the cells shared the line of a row
+  break and were 0 px wide. Below 40rem each cell has a line of its own. Guards
+  `perfect_kernel_batchspantable::a_box_row_of_tables_stands_in_cells`,
+  `a_panel_minipage_holding_tables_keeps_its_flex_row`, `browser_render_box_tables::rows_of_tables_in_a_box_are_seen`,
+  `tables_too_wide_for_their_row_stand_whole`, `a_table_wider_than_its_box_scrolls_in_its_cell`;
   repros `alignment/panel_box_row_of_tables_stands_in_cells.tex`, `panel_box_rows_of_tables_are_seen.tex`,
-  `panel_box_table_rows_engine_break.tex`, `panel_minipage_holding_tables_keeps_flex_row.tex`. ar5iv-css needs the
-  same rule: without it the cells stand one above the other there, as the tables did.
+  `panel_box_table_rows_engine_break.tex`, `panel_box_tables_too_wide_stand_whole.tex`,
+  `panel_box_table_wider_than_its_box_scrolls.tex`, `panel_minipage_holding_tables_keeps_flex_row.tex`. ar5iv-css
+  needs the same rule: without it the cells stand one above the other there, as the tables did. Under ar5iv.css a panel table
+  fills its cell (that sheet's own `width:100%`), so a table on a line of its own is as wide as its box.
 - The float model's own share rule (`LaTeXML.css`, "a row whose fill is not stated", basis 0) keeps its rows apart: its
   cells have the panel gap as padding, so a row break never shares their line.
 - A float of tables whose own panels are tables (no box) keeps today's cells, which wrap when the tables with their

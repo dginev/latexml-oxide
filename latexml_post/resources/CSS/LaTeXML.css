@@ -1234,12 +1234,13 @@ cite                 { font-style: normal; }
   }
 }
 /* latexml-oxide local delta: a box's row of tables (1603.07142 Table 1; a float of tables states no line, FIGURE_MODEL.md
-   rule 8): each panel has its share of the row TeX set and its table scrolls in it; on a narrow screen a line of its own.
-   The basis is 1px, not 0: cells of no basis fit on the line of a row break (basis 100%), which then leaves them no width. */
+   rule 8): the tables stand in a row where each fits whole, and share what is left of it as TeX's shares; else they wrap
+   and stand whole (1509.02847, 1811.04248). Only a table wider than the whole box scrolls. A basis of 0 hides the cells. */
 :is(.ltx_block, .ltx_inline-block)[style*="--ltx-panel-cols:"] > .ltx_flex_figure > .ltx_flex_cell[style*="--ltx-panel-width:"]:has(> .ltx_tabular) {
-  flex:calc(1000*var(--ltx-panel-width)) 1 1px; min-width:0; max-width:none; margin:0; overflow-x:auto; overflow-y:hidden; }
+  flex:calc(1000*var(--ltx-panel-width)) 1 min-content; min-width:0; max-width:100%; margin:0; overflow-x:auto; overflow-y:hidden; }
+/* (the table's stated width, its minipage's, is no floor: whether the row fits is asked of what the table holds) */
 :is(.ltx_block, .ltx_inline-block)[style*="--ltx-panel-cols:"] > .ltx_flex_figure > .ltx_flex_cell[style*="--ltx-panel-width:"] > .ltx_tabular {
-  margin:0 auto; max-width:100%; }
+  margin:0 auto; max-width:100%; width:auto!important; min-width:min(100%, var(--ltx-box-width, 0px)); }
 @media (max-width:40rem) {
   :is(.ltx_block, .ltx_inline-block)[style*="--ltx-panel-cols:"] > .ltx_flex_figure > .ltx_flex_cell[style*="--ltx-panel-width:"]:has(> .ltx_tabular) { flex-basis:100%; } }
 

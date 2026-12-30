@@ -1,5 +1,5 @@
 % mechanism: a box's rows are one wrapping flex row with a break (`ltx_flex_break`, basis 100%) between TeX's rows; a table
-%   panel's cell takes its share of the row from a basis of 1px. From a basis of 0 the cells of both rows and the break
+%   panel's cell takes its share of the row from a basis of `min-content`. From a basis of 0 the cells of both rows and the break
 %   fit one flex line, the break takes all of it and the cells are 0 px wide: the tables are not seen.
 % witness: synthetic (the shape of 1603.07142 Table 1 with a second row); sibling `panel_box_table_rows_engine_break.tex`
 % oracle:  pdflatex 0 `!` (two Overfull \hbox, the rows are 1.005 of the box): T1 left of T2, T3 under T1, T4 under T2
