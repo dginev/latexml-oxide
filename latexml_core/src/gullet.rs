@@ -5300,6 +5300,37 @@ pub fn braced_length_evaluator() -> Option<BracedLengthFn> {
   }
 }
 
+/// What the braced operands of a length operator hold: a text TeX typesets and measures (calc's `\widthof`,
+/// calc.sty:124-137), or lengths (`\maxof`, `\ratio`).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum LengthOperand {
+  Text,
+  Lengths,
+}
+
+thread_local! {
+  static LENGTH_OPERATORS: RefCell<Vec<(Token, LengthOperand)>> =
+    const { RefCell::new(Vec::new()) };
+}
+
+/// Declare the operators the braced-length evaluator reads ([`set_braced_length_fn`]), each with what its operands hold.
+pub fn set_length_operators(operators: Vec<(Token, LengthOperand)>) {
+  LENGTH_OPERATORS.with(|c| *c.borrow_mut() = operators);
+}
+
+/// What the operands of the length operator `tok` hold, when the current document loaded calc: a second reading of a
+/// stated length enters `Lengths` and never a `Text`, which TeX typesets once.
+pub fn length_operand(tok: &Token) -> Option<LengthOperand> {
+  if !calc_expressions_active() {
+    return None;
+  }
+  LENGTH_OPERATORS.with(|c| {
+    c.borrow()
+      .iter()
+      .find_map(|(operator, operand)| (operator == tok).then_some(*operand))
+  })
+}
+
 /// Take everything still unread in the CURRENT mouth — its pushback, then the
 /// rest of its source — as raw tokens, leaving it exhausted. The enclosing
 /// input is untouched. This is how a braced argument hands back what followed

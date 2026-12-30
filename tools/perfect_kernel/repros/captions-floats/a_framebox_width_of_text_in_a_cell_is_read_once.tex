@@ -1,0 +1,26 @@
+% witness: synthetic (RC_WIDTHOFGROUP p09): \framebox, latex.ltx:16196 \@iframebox
+% oracle:  pdflatex (TL 2025) 0 `!`
+% engines: rust MAIN1575 clean; MAIN1653 1 warning (open groups), rows A and B in one row
+% expect:  0 errors, 0 warnings, three rows
+% status:  RED (MAIN1653) -> GREEN (STATEDLENSCAN)
+% preload: ar5iv.sty
+% requires: calc.sty siunitx.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     count 3 `<tr`
+% row:     has `After the table these words must survive.`
+\documentclass{article}
+\usepackage{calc}
+\usepackage{siunitx}
+\begin{document}
+Each run was repeated \num{5} times.
+\begin{table}
+\begin{tabular}{lc}
+C & T \\\hline
+A & \framebox[\widthof{\num{1}}][r]{x} \\
+B & z \\
+\end{tabular}
+\caption{Cap.}
+\end{table}
+After the table these words must survive.
+\end{document}

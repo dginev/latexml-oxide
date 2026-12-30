@@ -1,0 +1,27 @@
+% witness: synthetic (review REV_STATEDLENSCAN finding 1, `r/lb_mixed_narrowgeo.tex`): a `\makebox[\widthof{x}+.93\linewidth]` on a line narrower than ours
+% oracle:  pdflatex (TL 2025) 0 `!`; (a) and (b) on one line; (c), (d) and (e) on the next; "counter is 1."
+% engines: rust MAIN1575, MAIN1653 three columns, 3 breaks; STATEDLENSCANr0 two columns, a break between (d) and (e)
+% expect:  the box is narrower than the real line: no line box, the small panel stands beside it
+% status:  RED (STATEDLENSCANr0) -> GREEN (STATEDLENSCANr1)
+% preload: ar5iv.sty
+% requires: calc.sty graphicx.sty geometry.sty subcaption.sty example-image-a.pdf
+% row:     errors 0
+% row:     warnings 0
+% row:     count 1 `panelcols="3"`
+% row:     count 3 `<break`
+% row:     has `counter is 1.`
+\documentclass{article}
+\usepackage[margin=2in]{geometry}
+\usepackage{calc,graphicx,subcaption}
+\newcounter{cc}
+\begin{document}
+\begin{figure}
+\makebox[\widthof{x}+.45\linewidth][c]{\subcaptionbox{A}{\includegraphics[width=2cm]{example-image-a}}}%
+\makebox[\widthof{x}+.45\linewidth][c]{\subcaptionbox{B}{\includegraphics[width=2cm]{example-image-a}}}
+
+\makebox[\widthof{\stepcounter{cc}x}+.93\linewidth][c]{\subcaptionbox{C}{\includegraphics[width=2cm]{example-image-a}}\subcaptionbox{D}{\includegraphics[width=2cm]{example-image-a}}}
+\subcaptionbox{E}{\includegraphics[width=4pt]{example-image-a}}
+\caption{Cap.}
+\end{figure}
+The counter is \thecc.
+\end{document}

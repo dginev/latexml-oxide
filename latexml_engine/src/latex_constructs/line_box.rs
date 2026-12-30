@@ -32,10 +32,20 @@ pub(super) fn note_line_box(whatsit: &Whatsit) {
     _ => registers,
   };
   let width = |registers| evaluate_stated_length(&tokens, registers, false);
-  if let (Ok(Some(stated)), Ok(Some(width))) = (width(registers), width(real))
-    && (stated as f64 - given).abs() <= STATED_LENGTH_TOLERANCE
-    && width as f64 + STATED_LENGTH_TOLERANCE >= real[3] as f64
-  {
+  let wide = match (width(registers), width(real)) {
+    (Ok(Some(stated)), Ok(Some(width))) => {
+      (stated as f64 - given).abs() <= STATED_LENGTH_TOLERANCE
+        && width as f64 + STATED_LENGTH_TOLERANCE >= real[3] as f64
+    },
+    // (a text is measured once, calc.sty:124-137: the box's own width, the same on every line; 2108.01744, 2501.05340)
+    (Err(Unevaluable::Text), _) => given + STATED_LENGTH_TOLERANCE >= real[3] as f64,
+    // (with a part of the line, `[\widthof{x}+.93\linewidth]`: the text's part, and the rest on the real line)
+    (Err(Unevaluable::TextAnd(ours)), Err(Unevaluable::TextAnd(rest))) => {
+      given + (rest - ours) as f64 + STATED_LENGTH_TOLERANCE >= real[3] as f64
+    },
+    _ => false,
+  };
+  if wide {
     assign_value(
       &line_box(&current_frame_id().to_string()),
       true,

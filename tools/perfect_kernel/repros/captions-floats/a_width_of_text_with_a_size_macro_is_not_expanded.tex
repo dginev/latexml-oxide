@@ -1,0 +1,21 @@
+% witness: synthetic (RC_FLOATMEASURELOOP q3), for 2607.20734: a 2.09-style \def\scriptsize{\@setsize\scriptsize…} (acl.sty:291) in \widthof
+% oracle:  pdflatex (TL 2025) 0 `!`; Perl 0.8.8 0 errors
+% engines: rust MAIN1575 and MAIN1653 Fatal:timeout
+% expect:  no Fatal, 0 errors, 0 warnings
+% status:  RED (MAIN1653) -> GREEN (STATEDLENSCAN)
+% preload: ar5iv.sty
+% requires: calc.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     fatals 0
+% row:     has `>98.0</text> and 82.0`
+% row:     has `A caption.`
+\documentclass{article}
+\usepackage{calc}
+\makeatletter\def\scriptsize{\@setsize\scriptsize{8pt}\viipt\@viipt}\makeatother
+\begin{document}
+\begin{table}
+\makebox[\widthof{99.0{\scriptsize(-99.9)}}][c]{98.0} and 82.0{\scriptsize(-16.3)}
+\caption{A caption.}
+\end{table}
+\end{document}

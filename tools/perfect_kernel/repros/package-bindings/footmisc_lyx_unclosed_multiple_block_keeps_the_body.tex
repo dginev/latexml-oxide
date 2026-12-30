@@ -1,0 +1,32 @@
+% LyX writes footmisc's own `\@footnotemark` under `\ifFN@multiplefootnote` with no closing brace and no `\fi` of its own. footmisc
+% declares the switch (footmisc.sty:152, false without `multiple`), so TeX skips to the inner `\fi` and the rest is harmless; our
+% binding left it undefined, the `\renewcommand*` ran and its open brace read the whole document.
+% witness: 2601.03876 (Main.tex:96-116), 2610.15926 (main.tex:70)
+% oracle:  pdflatex 0 errors; "The body must survive1 here." and the note
+% engines: rust MAIN1653: 2 errors (undefined:\ifFN@multiplefootnote, expected:}), no body; Perl defines no footmisc switch
+% expect:  0 errors; the sentence and its footnote
+% status:  RED (MAIN1653) -> GREEN (SMALLFIX15)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<p>The body must survive<note mark="1" role="footnote" xml:id="footnote1">`
+% row:     has `A note.</note> here.</p>`
+\documentclass{article}
+\usepackage[hang,flushmargin]{footmisc}
+\makeatletter
+\ifFN@multiplefootnote%
+\renewcommand*\@footnotemark{%
+\leavevmode
+\ifhmode\edef\@x@sf{\the\spacefactor}\FN@mf@check\nobreak\fi
+\@makefnmark
+\ifFN@pp@towrite
+\FN@pp@writetemp
+\FN@pp@towritefalse
+\fi
+\FN@mf@prepare
+\ifhmode\spacefactor\@x@sf\fi
+\relax%
+%
+\makeatother
+\begin{document}
+The body must survive\footnote{A note.} here.
+\end{document}

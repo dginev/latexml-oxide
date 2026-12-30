@@ -1,0 +1,36 @@
+% `\if\par` where no paragraph is being set: `\para_end:` (latex.ltx:9088-9108) is `\scan_stop:` and `\tex_par:D` there, the two
+% operands of the test, and nothing stays in the input: a formula goes on in one piece, a vertical list gets no paragraph. In an
+% `l` cell (an `\hbox`) the macro is `\scan_stop:` alone and the next token is compared; in a `p` cell the paragraph ends.
+% shape of: 2406.02505 (the review of its fix)
+% oracle:  pdflatex 0 errors; "G aaagT b same line g." "K" "aaakT b" "same line k." "aa vT" "aa wT" "M amF c same line m."
+%          "Cell TL-F Cell" "TP-T"
+% engines: rust SMALLFIX15r0: 2 errors ("Missing $ inserted"), the formula of G cut after `a`, `\par` in K's; MAIN1653: gF, kF, vF,
+%          wF, TP-F
+% expect:  0 errors; pdflatex's answers, each formula whole
+% status:  RED (SMALLFIX15r0) -> GREEN (SMALLFIX15r1)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `tex="aaagTb"`
+% row:     has `tex="aaakTb"`
+% row:     has `tex="amFc"`
+% row:     count 3 `<Math `
+% row:     has `<p>aa vT</p>`
+% row:     has `<p>aa wT</p>`
+% row:     has `>Cell TL-F</td>`
+% row:     has `<p>Cell</p> <p>TP-T</p>`
+% row:     count 8 `<p>`
+\documentclass{article}
+\makeatletter
+\begin{document}
+G $a \if\par aa gT\else gF\fi b$ same line g.
+
+K \[a \if\par aa kT\else kF\fi b\] same line k.
+
+\vbox{\if\par aa vT\else vF\fi}
+
+\if\par aa wT\else wF\fi
+
+M $a \if b\par mT\else mF\fi c$ same line m.
+
+\begin{tabular}{lp{3cm}}Cell \if\par aa TL-T\else TL-F\fi & Cell \if\par TP-T\else TP-F\fi\\\end{tabular}
+\end{document}

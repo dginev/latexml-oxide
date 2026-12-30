@@ -1,0 +1,24 @@
+% witness: synthetic (review REV_STATEDLENSCAN finding 2, `q/t5_gap.tex`): `\setlength\gap{\widthof{…}}`, then `\hspace{\gap}` between panels
+% oracle:  pdflatex (TL 2025) 0 `!`; three images in one row, "counter is 1."
+% engines: rust MAIN1575, MAIN1653 the panel widths, the text typeset five times (counter 5); STATEDLENSCANr0 no panel widths
+% expect:  a register alone is what its `\setlength` measured: the glue's given width stands at both geometries
+% status:  RED (STATEDLENSCANr0) -> GREEN (STATEDLENSCANr1)
+% preload: ar5iv.sty
+% requires: calc.sty graphicx.sty geometry.sty example-image-a.pdf
+% row:     errors 0
+% row:     warnings 0
+% row:     count 3 `panelwidth="0.31"`
+% row:     count 1 `panelcols="3"`
+% row:     has `counter is 1.`
+\documentclass{article}
+\usepackage[margin=1in]{geometry}
+\usepackage{calc,graphicx}
+\newlength\gap
+\newcounter{cc}
+\begin{document}
+\setlength\gap{\widthof{\stepcounter{cc}xxxx}}
+\begin{figure}
+\includegraphics[width=.31\linewidth]{example-image-a}\hspace{\gap}\includegraphics[width=.31\linewidth]{example-image-a}\hspace{\gap}\includegraphics[width=.31\linewidth]{example-image-a}
+\caption{Cap.}\end{figure}
+The counter is \thecc.
+\end{document}

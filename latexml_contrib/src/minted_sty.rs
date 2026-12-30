@@ -985,7 +985,7 @@ LoadDefinitions!({
           assign_catcode(c, Catcode::OTHER, Some(Scope::Local));
         }
         assign_value("LST@mathescape", Stored::Tokens(Tokenize!("false")), None);
-        let (body, close_counted) = listings_read_raw_string(until.as_ref(), &saved);
+        let (body, close_counted) = listings_read_raw_string(until.as_ref(), &saved, false)?;
         pop_frame()?;
         // The `{` delimiter's count, as \lx@lstinline (the `{…}` output below re-counts as a pair).
         settle_verbatim_brace_ledger(init.as_ref(), close_counted);
