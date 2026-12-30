@@ -760,7 +760,6 @@ const SALVAGED_CAPTION: &str = "lx@salvaged@caption";
 /// The entry's text it is made from, which `\lx@caption@salvaged@text` gives.
 const SALVAGED_CAPTION_TEXT: &str = "lx@salvaged@caption@text";
 
-/// The `\label` the caption's text began with, kept by the copy's mark (`\lx@toc@copy@caption`), which dropped it.
 /// `\@float{<type>}`'s properties: its layout and `ltx_float_<type>`, the type being the author's (`class_token`;
 /// Perl's template is `class='ltx_float_#1'`, latex_constructs.pool.ltxml:3199-3212).
 fn float_type_properties(float_type: &str) -> SymHashMap<Stored> {
@@ -771,6 +770,7 @@ fn float_type_properties(float_type: &str) -> SymHashMap<Stored> {
   properties
 }
 
+/// The `\label` the caption's text began with, kept by the copy's mark (`\lx@toc@copy@caption`), which dropped it.
 fn caption_copy_label(boxes: &[Digested]) -> Option<Tokens> {
   boxes.iter().find_map(
     |item| match item.get_property(TOC_COPY_CAPTION_LABEL).as_deref() {
