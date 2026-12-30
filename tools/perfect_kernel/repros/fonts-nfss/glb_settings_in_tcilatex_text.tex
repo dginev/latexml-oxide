@@ -1,0 +1,36 @@
+% mechanism: Scientific Word's old tcilatex.tex ends its `\text@` in `\glb@settings` (the macros below are its own);
+%   `\text` in a tabular cell then ran latex.ltx's, which redefined the math alphabets globally
+%   (glb_settings_keeps_math_alphabets.tex). The second paragraph is the kernel's other caller, `\mathversion`.
+% witness: hep-th9712127 (singular.tex:713-726), 2305.18749, hep-th9812147
+% oracle:  pdflatex 0 errors: C bold, E sans, G bold again after \mathversion
+% engines: rust 76ece9c07 = 15 Errors, C E G italic; perl = 0 errors
+% status:  GREEN (GLBFN)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<XMTok font="bold" role="UNKNOWN">C</XMTok>`
+% row:     has `<XMTok font="sansserif" role="UNKNOWN">E</XMTok>`
+% row:     has `<XMTok font="bold" role="UNKNOWN">G</XMTok>`
+\documentclass{article}
+\makeatletter
+\newif\iffirstchoice@ \firstchoice@true
+\def\RIfM@{\relax\protect\ifmmode}
+\def\text{\RIfM@\expandafter\text@\else\expandafter\mbox\fi}
+\let\nfss@text\text
+\def\text@#1{\mathchoice
+   {\textdef@\displaystyle\f@size{#1}}%
+   {\textdef@\textstyle\tf@size{\firstchoice@false #1}}%
+   {\textdef@\textstyle\sf@size{\firstchoice@false #1}}%
+   {\textdef@\textstyle \ssf@size{\firstchoice@false #1}}%
+   \glb@settings}
+\def\textdef@#1#2#3{\hbox{{%
+                    \everymath{#1}%
+                    \let\f@size#2\selectfont
+                    #3}}}
+\makeatother
+\begin{document}
+\begin{tabular}{l} $x\text{ if }k$ \end{tabular}
+
+Then $\mathbf{C}$ and $\mathsf{E}$.
+
+{\mathversion{bold}$a$} Then $\mathbf{G}$.
+\end{document}

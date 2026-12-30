@@ -1,0 +1,24 @@
+% mechanism: latex.ltx's `\glb@settings` (:12603-12618) runs `\mv@normal`, whose `\install@mathalphabet` is `\gdef` of
+%   the inner `\mathbf␣`, `\mathsf␣`, `\mathit␣`, `\mathtt␣` to `\select@group…`: our alphabets live there. Perl empties
+%   it after the dump (latex_constructs.pool.ltxml:2753). The names are locked, so the `\gdef` only lands where the
+%   state is unlocked: in an alignment's cells (array, tabular).
+% witness: hep-th9712127, 2305.18749, 1209.3670, 2412.02537, hep-ph9808376, hep-th9812147, math9902115
+% oracle:  pdflatex 0 errors: C bold, D text italic, E sans, F typewriter
+% engines: rust 76ece9c07 = 16 Errors ("Can be used only in preamble"), all four italic; perl = 0 errors, as pdflatex
+% status:  GREEN (GLBFN)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<XMTok font="bold" role="UNKNOWN">C</XMTok>`
+% row:     has `<XMTok font="italic" role="UNKNOWN">D</XMTok>`
+% row:     has `<XMTok font="sansserif" role="UNKNOWN">E</XMTok>`
+% row:     has `<XMTok font="typewriter" role="UNKNOWN">F</XMTok>`
+\documentclass{article}
+\makeatletter
+\def\mytext#1{\hbox{#1}\glb@settings}
+\makeatother
+\begin{document}
+\begin{equation}
+Z=\left\{\begin{array}{l} 1\mytext{ if } k\\ 0\mytext{ else}\end{array}\right.
+\end{equation}
+Then $\mathbf{C}$ and $\mathit{D}$ and $\mathsf{E}$ and $\mathtt{F}$.
+\end{document}

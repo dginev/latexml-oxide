@@ -1511,6 +1511,9 @@ pub(crate) fn load() -> Result<()> {
   // kernel's own copy, from the dump, a `\let` only without it (2510.20194, 2610.06276).
 
   // (families 0-3; latex.ltx:12902 starts the count, which a dump has past them)
+  // `\glb@settings` is empty after the dump too (Perl latex_constructs.pool.ltxml:2753): latex.ltx's (:12603-12618) runs
+  // `\mv@normal`, whose `\install@mathalphabet` is `\gdef\mathbf␣{\select@group…}` over our alphabets (old tcilatex's
+  // `\text@`: hep-th9712127, 2305.18749, 1209.3670). Guard `glb_settings_keeps_math_alphabets.tex`.
   TeX!(
     r#"""
   \ifx\symoperators\@undefined\count18=-1 \fi
@@ -1518,6 +1521,7 @@ pub(crate) fn load() -> Result<()> {
   \DeclareSymbolFont{letters}     {OML}{cmm} {m}{it}
   \DeclareSymbolFont{symbols}     {OMS}{cmsy}{m}{n}
   \DeclareSymbolFont{largesymbols}{OMX}{cmex}{m}{n}
+  \def\glb@settings{}%
   """#
   );
   // Perl: latex_constructs.pool.ltxml L2750-2754 — picture font stubs. `\OMX` stays a stub (no
