@@ -945,6 +945,10 @@ LoadDefinitions!({
     if hosted.is_some() {
       out.push(T_CS!("\\lx@caption@hosted"));
     }
+    // (the float is the binding's own: `\lx@begin@native`, own_environment.rs)
+    out.extend([T_CS!("\\lx@begin@native"), T_BEGIN!()]);
+    out.extend(ExplodeText!(hosted.as_deref().unwrap_or(name.trim())));
+    out.push(T_END!());
     out.push(T_CS!("\\begin"));
     out.push(T_BEGIN!());
     out.extend(wrapper.iter().cloned());
@@ -996,13 +1000,16 @@ LoadDefinitions!({
       env.push(T_OTHER!("*"));
       env
     };
-    out.extend([T_CS!("\\begin"), T_BEGIN!()]);
+    // (the float is the binding's own, as above; the name is cleared after it, this form having no group)
+    out.extend([T_CS!("\\lx@begin@native"), T_BEGIN!()]);
+    out.extend(env.iter().cloned());
+    out.extend([T_END!(), T_CS!("\\begin"), T_BEGIN!()]);
     out.extend(env.iter().cloned());
     out.extend([T_END!(), T_CS!("\\lx@float@inplace"), T_CS!("\\@scaption"), T_BEGIN!()]);
     out.extend(text.unlist());
     out.extend([T_END!(), T_CS!("\\end"), T_BEGIN!()]);
     out.extend(env);
-    out.push(T_END!());
+    out.extend([T_END!(), T_CS!("\\lx@begin@native"), T_BEGIN!(), T_END!()]);
     if host.is_some() {
       out.extend([T_CS!("\\lx@caption@wrapper@done"), T_CS!("\\endgroup")]);
     }
