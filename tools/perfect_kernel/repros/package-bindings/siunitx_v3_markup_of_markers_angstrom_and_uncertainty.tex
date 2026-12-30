@@ -1,15 +1,23 @@
-% mechanism: the markup of Perl's binding under the raw load: the exponent after a marker is a number and the marker means 10
-%   (siunitx.sty.ltxml:595), `\angstrom` is a unit token (:1009), a value with its
+% mechanism: the markup of Perl's binding under the raw load: the exponent after a marker is a number, the marker means 10 and
+%   an invisible `power` stands between them, an invisible `times` before them (siunitx.sty.ltxml:589-597), `\angstrom` is a
+%   unit token (:1009), under a prefix a name with no meaning of its own, a value with its
 %   uncertainty is `uncertain` (:538, :548), the degree of an angle an `arcdegree` (:137)
 % witness: synthetic (LaTeXML t/complex/si.tex:291, :512)
 % oracle:  Perl LaTeXML: `uncertain@(1.23, 0.04)` with and without `separate-uncertainty`, `arcdegree`; pdflatex 0 errors
-% engines: rust MAIN1653: the exponent `2` an XMTok role="POSTFIX" (an `mo`), Å an XMText, `plus-or-minus`, `degree`
+% engines: rust MAIN1653: the exponent `2` an XMTok role="POSTFIX" (an `mo`), Å an XMText, `plus-or-minus`, `degree`;
+%   SIUV2 round 0: `times` between marker and exponent, none after the mantissa
 % status:  GREEN (SIUV2)
 % requires: siunitx.sty+layer
 % row:     errors 0
 % row:     warnings 0
 % row:     has `<XMTok font="italic" meaning="10" role="UNKNOWN">e</XMTok>`
 % row:     lacks `role="POSTFIX">2</XMTok>`
+% row:     has `<XMTok meaning="power" role="MULOP">⁢</XMTok> <XMTok font="italic" meaning="10" role="UNKNOWN">e</XMTok> <XMTok meaning="2" role="NUMBER">2</XMTok>`
+% row:     count 2 `<XMTok meaning="power" role="MULOP">⁢</XMTok>`
+% row:     lacks `<XMTok meaning="times" role="MULOP">⁢</XMTok> <XMTok font="italic" meaning="10"`
+% row:     has `<XMTok meaning="times" role="MULOP">⁢</XMTok> <XMTok meaning="1.71" role="NUMBER">1.71</XMTok>`
+% row:     has `<XMTok name="angstrom" role="UNKNOWN">Å</XMTok>`
+% row:     lacks `<XMTok meaning="angstrom" role="UNKNOWN">`
 % row:     has `text="angstrom"`
 % row:     lacks `<XMText class="ltx_unit"`
 % row:     has `text="1 * microangstrom"`
