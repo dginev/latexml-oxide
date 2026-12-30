@@ -31,7 +31,8 @@ fn live_links(html: &str, name: &str) -> Vec<String> {
 }
 
 /// Six shapes of a citation or `\ref` in the text of a formula (each file's header names its shape and the dead
-/// link GNF6 gave): the entry is cited by the row or by the outermost formula, once each, and every link is live.
+/// link GNF6 gave): the entry is cited by the row or by the outermost formula, once each, and every link is live,
+/// also with ids on the cells (`[ids]latexml.sty`, as every arXiv page is built), which the page does not write.
 #[test]
 fn in_formula_links_reach_the_page() {
   let cases: [((&str, &str), &[&str]); 6] = [
@@ -54,12 +55,15 @@ fn in_formula_links_reach_the_page() {
       &["S0.E1.m1", "p1.m1"],
     ),
   ];
-  for ((name, tex), referrers) in cases {
-    let (log, pages) = super::glossary_refs_post::convert_html_pages(tex, &[], &["t.html"]);
+  let legs: [&[&str]; 2] = [&[], &["--preload=[ids]latexml.sty"]];
+  for (((name, tex), referrers), args) in
+    cases.iter().flat_map(|case| legs.map(|args| (*case, args)))
+  {
+    let (log, pages) = super::glossary_refs_post::convert_html_pages(tex, args, &["t.html"]);
     assert_eq!(
       (error_count(&log), warning_count(&log)),
       (0, 0),
-      "{name}: {log}"
+      "{name} {args:?}: {log}"
     );
     let html = &pages[0];
     live_links(html, name);
@@ -68,7 +72,7 @@ fn in_formula_links_reach_the_page() {
     let targets: Vec<&str> = (cited_by[0].split("href=\"#").skip(1))
       .map(|link| link.split('"').next().unwrap_or_default())
       .collect();
-    assert_eq!(targets, referrers, "{name}: {}", cited_by[0]);
+    assert_eq!(targets, *referrers, "{name} {args:?}: {}", cited_by[0]);
   }
 }
 
