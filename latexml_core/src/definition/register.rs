@@ -933,7 +933,7 @@ mod tests {
   /// their arguments as the engine's do (`\catcode`, `\lccode`, `\textfont`): no value, and nothing assigned.
   #[test]
   fn register_with_a_parameter_asked_without_arguments_has_no_value() {
-    let runs = Rc::new(std::cell::Cell::new(0));
+    let runs = Rc::new(Cell::new(0));
     let ran = Rc::clone(&runs);
     let errors = || get_status(LogStatus::Error);
     let register = Register {
