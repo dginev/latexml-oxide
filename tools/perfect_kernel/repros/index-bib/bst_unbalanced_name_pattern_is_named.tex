@@ -1,0 +1,27 @@
+% witness: none from arXiv (a style whose format.name$ pattern lacks a brace)
+% oracle:  pdflatex -no-shell-escape 0 errors; bibtex 0.99d: `Warning--"{ff}{ll{}" isn't a brace-balanced string for
+%          entry a`, the entry printed as "Al. Titel" (bibtex.web 402 braces_unbalanced_complaint)
+% engines: rust GNF6 0 errors, the line reads `Info:bibliography:bst "{}" isn't a brace-balanced string`, the pattern
+%          on a line below; perl runs no .bst
+% expect:  0 errors, 0 warnings; the Info line names the pattern (guard
+%          perfect_kernel_batchgnflink::an_unbalanced_name_pattern_is_named_in_its_line, which reads the log)
+% status:  RED (GNF6) -> GREEN
+\documentclass{article}
+\begin{filecontents}[overwrite]{ub.bst}
+ENTRY {author title}{}{}
+READ
+FUNCTION {item} { "\bibitem{" cite$ * "}" * write$ newline$
+  author #1 "{ff}{ll{}" format.name$ ". " * title * write$ newline$ }
+FUNCTION {open} { "\begin{thebibliography}{1}" write$ newline$ }
+FUNCTION {close} { "\end{thebibliography}" write$ newline$ }
+EXECUTE {open}
+ITERATE {item}
+EXECUTE {close}
+\end{filecontents}
+\begin{filecontents}[overwrite]{ub.bib}
+@misc{a, author={Al Zed}, title={Titel}}
+\end{filecontents}
+\begin{document}
+See \cite{a}.
+\bibliographystyle{ub}\bibliography{ub}
+\end{document}

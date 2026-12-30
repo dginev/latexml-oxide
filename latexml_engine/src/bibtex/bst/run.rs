@@ -135,8 +135,10 @@ pub fn run(style: &Style, entries: Database, budget: &mut Budget) -> Result<Outp
     Info!(
       "bibliography",
       "bst",
-      "\"{}\" isn't a brace-balanced string",
-      String::from_utf8_lossy(pattern.bytes())
+      format!(
+        "\"{}\" isn't a brace-balanced string",
+        String::from_utf8_lossy(pattern.bytes())
+      )
     );
   }
   Ok(Output {

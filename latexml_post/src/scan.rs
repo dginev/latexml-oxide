@@ -42,6 +42,10 @@ pub struct Scan {
   page_needs_index: bool,
   /// Whether the most recently scanned page contains an `ltx:bibliography`.
   page_needs_bib:   bool,
+  /// How many `ltx:MathFork`s and `ltx:Math`s the scan stands in. A page shows one half of a fork (which one is the
+  /// stylesheet's choice) and gives a formula in the text of a formula no id: what is in them refers from outside them.
+  fork_depth:       usize,
+  math_depth:       usize,
 }
 
 /// Collected properties for a scanned element, ready for DB registration.
@@ -68,6 +72,8 @@ impl Scan {
       db_status_due_at: 1,
       page_needs_index: false,
       page_needs_bib: false,
+      fork_depth: 0,
+      math_depth: 0,
     }
   }
 
@@ -149,10 +155,18 @@ impl Scan {
         // No full scan_children — pure-math XM* descendants are skipped, but embedded text
         // subtrees (`ltx:XMText[*]` — e.g. a labelled equation inside `\parbox` in `$…$`,
         // `MTEXTIDDROP`) and bare targets (`\hypertarget`; 2109.03678) must be scanned.
-        // (of an aligned row's formula, held whole and in its cells, a page shows one: what is in it is in the row.
-        // Perl refers to both, KPE #1705)
-        let formula = id.as_deref().filter(|_| !in_math_fork(node));
+        // What a formula holds refers from the formula, unless a page has no element of that id: inside a fork (the
+        // row is the element; Perl refers from both halves and from the cells, KPE #1705) and inside another formula.
+        let outermost = self.fork_depth == 0 && self.math_depth == 0;
+        let formula = id.as_deref().filter(|_| outermost);
+        self.math_depth += 1;
         self.scan_math_inner(doc, node, formula.or(parent_id));
+        self.math_depth -= 1;
+      },
+      "ltx:MathFork" => {
+        self.fork_depth += 1;
+        self.default_handler(doc, node, tag, parent_id);
+        self.fork_depth -= 1;
       },
       "ltx:note" => self.note_handler(doc, node, tag, parent_id),
       "ltx:bibitem" => self.bibitem_handler(doc, node, parent_id),
@@ -450,8 +464,9 @@ impl Scan {
       // structural children, and adding tens of thousands of table cells here
       // turns Scan into quadratic duplicate checking.
     }
-    let effective_id = id.as_deref().or(parent_id);
-    self.scan_children(doc, node, effective_id);
+    // (a cell of a fork's branch has an id and the page's cell has none: `fork_depth`)
+    let own = id.as_deref().filter(|_| self.fork_depth == 0);
+    self.scan_children(doc, node, own.or(parent_id));
   }
 
   /// Port of Perl `Scan::cleanNode` (`Scan.pm` L206-214) for an object stored
@@ -1325,24 +1340,6 @@ fn is_anchor_number(node: &Node) -> bool {
     && node
       .get_parent()
       .is_some_and(|parent| name_is(&parent, "anchor"))
-}
-
-/// Is `math` a half of an `ltx:MathFork`: its whole formula, or one in a cell of its `ltx:MathBranch`?
-fn in_math_fork(math: &Node) -> bool {
-  let mut parent = math.get_parent();
-  while let Some(node) = parent.filter(is_ltx) {
-    if name_is(&node, "MathFork") {
-      return true;
-    }
-    if !["MathBranch", "tr", "td"]
-      .iter()
-      .any(|name| name_is(&node, name))
-    {
-      return false;
-    }
-    parent = node.get_parent();
-  }
-  false
 }
 
 fn is_ltx_ro(node: RoNode) -> bool { node.with_namespace_href(|href| href == Some(LTX_NSURI)) }
