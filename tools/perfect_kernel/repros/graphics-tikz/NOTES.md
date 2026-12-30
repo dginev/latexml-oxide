@@ -109,6 +109,7 @@ A pgf path of 300 `\pgfpathcurveto` segments. It covers the memory half of tkz-g
 ## XSLTTEXTPRED (2026-12-30)
 
 - `pictex_dots_apart_by_whitespace_in_an_hbox.tex` (GREEN as XML; rows): a PiCTeX curve inside `\hbox{\beginpicture …}`
-  is one zero-width `text` per dot with the source's line ends as whitespace between them (1407.5206, 1308.4031). The
+  is one zero-width `text` per dot, 1,829 as in pdftex's `\showbox` (1407.5206, 1308.4031; the whitespace we write
+  between them is row PICTEXDOTSPACE and is not pinned). The
   XSLT's cost on that shape is guarded in `latexml_post`:
   `integration::no_template_match_ends_in_a_predicate_on_text_or_node`.

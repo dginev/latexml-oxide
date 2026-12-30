@@ -4,14 +4,14 @@
 % engines: rust MAIN1653 = 0 errors and this XML, but the XSLT step took time quadratic in the dots: a template
 %          `match="…/text()[not(normalize-space())]"` was tried on each whitespace node between them (this shape at
 %          22,238 dots: 6.8 s of user time to HTML, 1.6 s without it); XSLTTEXTPRED r0 = the same page; perl not run
-% expect:  0 errors; every dot a zero-width `text`, the source's line ends kept as whitespace between dots
+% expect:  0 errors; every dot a zero-width `text`: 1,829 of them, pdftex's own `\showbox` count (TeX sets no glue
+%          between them; ours writes whitespace there today, row PICTEXDOTSPACE, which no row here pins)
 % status:  GREEN as XML on both; the guard of the cost is
 %          latexml_post's `no_template_match_ends_in_a_predicate_on_text_or_node`
 % requires: pictex.tex
 % row:     errors 0
 % row:     warnings 0
 % row:     count 1829 `>.</text>`
-% row:     has `<text fontsize="50%" width="0.0pt" yoffset="-0.3pt">.</text> <text fontsize="50%" width="0.0pt"`
 \input pictex
 A curve:
 $$\hbox{\beginpicture
