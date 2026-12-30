@@ -570,7 +570,7 @@ fn wrapped_filecontents_prints_the_code_and_its_result() {
     "figure",
     &[r#"id="tab1""#],
     r#"<figure id="tab1" class="ltx_float ltx_lstlisting">
-<div class="ltx_listing ltx_lstlisting ltx_listing"><div class="ltx_listing_data"><a href="data:text/plain;base64,RGVsdGEgXGVtcGh7RWNob30=" download="democode">⬇</a></div>
+<div class="ltx_listing ltx_lstlisting"><div class="ltx_listing_data"><a href="data:text/plain;base64,RGVsdGEgXGVtcGh7RWNob30=" download="democode">⬇</a></div>
 <div id="lstnumberx1" class="ltx_listingline"><span class="ltx_text ltx_lst_identifier">Delta</span><span class="ltx_text ltx_lst_space"> </span>\<span class="ltx_text ltx_lst_identifier">emph</span>{<span class="ltx_text ltx_lst_identifier">Echo</span>}
 </div>
 </div>
@@ -598,7 +598,7 @@ fn wrapped_filecontents_prints_the_code_and_its_result() {
     "figure",
     &[r#"id="tab2""#],
     r#"<figure id="tab2" class="ltx_float ltx_lstlisting">
-<div class="ltx_listing ltx_lstlisting ltx_listing"><div class="ltx_listing_data"><a href="data:text/plain;base64,Rm94dHJvdCBcdGV4dGJme0dvbGZ9" download="democode">⬇</a></div>
+<div class="ltx_listing ltx_lstlisting"><div class="ltx_listing_data"><a href="data:text/plain;base64,Rm94dHJvdCBcdGV4dGJme0dvbGZ9" download="democode">⬇</a></div>
 <div id="lstnumberx2" class="ltx_listingline"><span class="ltx_text ltx_lst_identifier">Foxtrot</span><span class="ltx_text ltx_lst_space"> </span>\<span class="ltx_text ltx_lst_identifier">textbf</span>{<span class="ltx_text ltx_lst_identifier">Golf</span>}
 </div>
 </div>

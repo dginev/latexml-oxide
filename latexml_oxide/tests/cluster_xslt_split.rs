@@ -3188,7 +3188,7 @@ mod picture_svg_on_the_live_dom {
         r#"{zero_block}<br class="ltx_break ltx_centering"><svg class="ltx_picture ltx_centering" {alone}"#
       ),
       format!(
-        r#"{zero_block}<br class="ltx_break ltx_break"><p class="ltx_p ltx_align_center">x<svg {alone}</p>"#
+        r#"{zero_block}<br class="ltx_break"><p class="ltx_p ltx_align_center">x<svg {alone}</p>"#
       ),
     ]);
   }
@@ -4193,5 +4193,39 @@ mod html_validity {
       r#"href="https://orcid.org/0000-0002-4751-3925""#
     ]);
     assert_eq!(all(&html, r"<a [^>]*>(<sup[^>]*>)+<a "), [""; 0], "{html}");
+  }
+
+  /// No class on the page names a token twice: a listing (`ltx_listing`), `\centerline` in `{center}`
+  /// (`ltx_align_center`; math/0510448, 2309.00005), a break between the pieces of a float (`ltx_break`;
+  /// astro-ph/0106027) and IEEEtran's bold biography name (`ltx_font_bold`). Perl repeats each.
+  #[test]
+  fn no_class_repeats_a_token() {
+    let html = html_of(
+      "\\documentclass{IEEEtran}\n\\usepackage{listings,graphicx}\n\\begin{document}\n\\section{A}\n\
+       \\begin{lstlisting}\nint x;\n\\end{lstlisting}\n\\begin{center}\n\
+       \\centerline{\\parbox{2.5in}{David\\\\Dept}}\n\\end{center}\n\\begin{figure}\n\\caption{Spectra}\n\
+       \\rule{2cm}{1cm}\n\n\\null\n\\vskip -1.0in\n\\end{figure}\n\
+       \\begin{IEEEbiographynophoto}{\\textbf{Ann Other}}\nreceived.\n\\end{IEEEbiographynophoto}\n\
+       \\end{document}\n",
+      0,
+    );
+    let repeated: Vec<String> = all(&html, r#" class="[^"]*""#)
+      .into_iter()
+      .filter(|class| {
+        let tokens: Vec<&str> = class[8..class.len() - 1].split_whitespace().collect();
+        tokens
+          .iter()
+          .any(|token| tokens.iter().filter(|other| other == &token).count() > 1)
+      })
+      .collect();
+    assert_eq!(repeated, [""; 0], "{html}");
+    for once in [
+      r#"<div class="ltx_listing ltx_lstlisting">"#,
+      r#"<p class="ltx_p ltx_align_center">"#,
+      r#"<br class="ltx_break">"#,
+      r#"<span class="ltx_text ltx_font_bold">Ann Other</span>"#,
+    ] {
+      assert_eq!(html.matches(once).count(), 1, "{once}\n{html}");
+    }
   }
 }

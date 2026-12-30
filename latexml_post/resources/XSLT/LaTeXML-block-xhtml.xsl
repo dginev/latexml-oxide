@@ -141,12 +141,6 @@
     </xsl:element>
   </xsl:template>
 
-  <xsl:template match="ltx:listing" mode="classes">
-    <xsl:param name="context"/>
-    <xsl:apply-templates select="." mode="base-classes"/>
-    <xsl:text> ltx_listing</xsl:text>
-  </xsl:template>
-
   <xsl:template match="ltx:listing[@data]" mode="begin">
     <xsl:param name="context"/>
     <xsl:element name="{f:blockelement($context,'div')}" namespace="{$html_ns}">
