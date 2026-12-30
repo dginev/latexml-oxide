@@ -3820,7 +3820,9 @@ const KERNEL_TOKEN_SPELLINGS: &[(&str, usize)] = &[
   ("latexml_engine/src/tex_fonts.rs", 11),
   ("latexml_engine/src/tex_inserts.rs", 4),
   ("latexml_engine/src/tex_job.rs", 2),
-  ("latexml_engine/src/tex_logic.rs", 5),
+  // (SMALLFIX15, 5 -> 7: `is_latex_par_macro` tells LaTeX's `\par` by meaning, `x_equals` with `\lx@normal@par` and
+  // `has_meaning` of `\para_end:`; the over-approximate count takes both for spellings)
+  ("latexml_engine/src/tex_logic.rs", 7),
   // (EOFPUTBACK fix 1, 15 -> 12: `\let`'s and `\expandafter`'s end-of-input `\relax`, `gullet::token_or_relax`)
   // (NUMBERMATHSYM, 12 -> 13: `\the` of a math symbol reads its number by meaning, `math_code_meaning`)
   ("latexml_engine/src/tex_macro.rs", 13),
