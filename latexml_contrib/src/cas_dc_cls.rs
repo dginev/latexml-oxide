@@ -248,13 +248,12 @@ LoadDefinitions!({
   });
   // \ead[type]{address} — author email/url, preserve as contact. The address is read verbatim, as cas-common.sty
   // prints it, stringified (`\ttfamily \tl_to_str:n`, :362; the `[url]` form through `\url`, :338): 2410.07921's
-  // `arash_khajooei@…`, its `_` an error. The type is `email` by default, as elsarticle's, through the same contact
-  // API (elsart_support_core_sty.rs; an empty `role` before), in the typewriter type cas-common.sty sets it in; the
+  // `arash_khajooei@…`, its `_` an error. An e-mail, or a URL under any non-empty `[…]` (cas-common.sty:308-310), as
+  // elsarticle's (`elsart_support_core_sty::ead_contact`), in the typewriter type cas-common.sty sets it in; the
   // HTML link is made of the address text inside it (LaTeXML-structure-xhtml.xsl `contact-address`).
-  DefMacro!(
-    "\\ead Optional:email Semiverbatim",
-    "\\lx@add@contact[role=#1]{\\lx@address@urlfont{#2}}"
-  );
+  DefMacro!("\\ead [] Semiverbatim", sub[(kind, address)] {
+    elsart_support_core_sty::ead_contact(kind.as_ref(), address)
+  });
   // \sep — author/affil separator that cas-common defines.
   DefMacro!("\\sep", ",");
 

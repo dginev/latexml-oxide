@@ -1,0 +1,31 @@
+% witness: none named (`\ead[label=e1]{…}` under cas-dc; guard of its `\ead`: 2410.07921)
+% oracle:  pdflatex; cas-common.sty:308-310: a non-empty `[…]` sends the address to the URL list, an empty one is an e-mail
+% engines: rust MAIN1653 = 0 errors, `<contact role="label=e1">`, and `\ead[]{…}` a `role="contact"` without its type
+% expect:  0 errors; no role holding `=`; `[label=u1]` a URL as `[url]`; absent or empty an e-mail (the Warning: as
+%          class-bindings/elsarticle_ead_optional_is_a_switch)
+% status:  RED (MAIN1653) -> GREEN (BINDSMALL)
+% requires: cas-dc.cls
+% row:     errors 0
+% row:     warnings 1
+% row:     lacks `label=`
+% row:     lacks `role="contact"`
+% row:     has `<contact name="Email: " role="email"><text font="typewriter">one@x.org</text></contact>`
+% row:     has `<contact name="URL: " role="url"><text font="typewriter">http://two.org</text></contact>`
+% row:     has `<contact name="Email: " role="email">three@x.org</contact>`
+% row:     has `<contact name="URL: " role="url"><text font="typewriter">http://four.org</text></contact>`
+% row:     has `<contact name="Email: " role="email"><text font="typewriter">six@x.org</text></contact>`
+\documentclass{cas-dc}
+\begin{document}
+\shorttitle{T}\shortauthors{A}
+\title[mode=title]{T}
+\author[1]{A. One}\ead{one@x.org}
+\author[1]{B. Two}\ead[url]{http://two.org}
+\author[1]{C. Three}\ead[label=e1]{three@x.org}
+\author[1]{D. Four}\ead[label=u1]{http://four.org}
+\author[1]{F. Six}\ead[]{six@x.org}
+\affiliation[1]{organization={Place}}
+\begin{abstract}Abstract.\end{abstract}
+\maketitle
+\section{A}
+Text.
+\end{document}

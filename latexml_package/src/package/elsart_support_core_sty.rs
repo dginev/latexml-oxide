@@ -59,11 +59,10 @@ LoadDefinitions!({
   DefMacro!("\\corauthref{}", "\\lx@request@frontmatter@annotation[corauth]{#1}");
   DefMacro!("\\corauth OptionalSemiverbatim {}",
     "\\lx@add@contact[label={corauth:#1},role=correspondent]{#2}");
-  // \ead[label]{email} provides email address for the preceding \author (no marks used), set in typewriter type
-  // (elsarticle.cls:215-219 `{\ttfamily\expandafter\strip@prefix\meaning\@@tmp}`, :232-235 a `[url]`'s;
+  // \ead[kind]{address} gives the preceding \author (no marks used) an address ([`ead_contact`]), set in typewriter
+  // type (elsarticle.cls:215-219 `{\ttfamily\expandafter\strip@prefix\meaning\@@tmp}`, :232-235 a `[url]`'s;
   // 1601.03650 `vuongbv_56@…`)
-  DefMacro!("\\ead Optional:email Semiverbatim:typeset",
-    "\\lx@add@contact[role=#1]{\\lx@address@urlfont{#2}}");
+  DefMacro!("\\ead [] Semiverbatim:typeset", sub[(kind, address)] { ead_contact(kind.as_ref(), address) });
   // \affiliation[label]{text-OR-keyvals} !!  (Perl PR #2767)
   DefMacro!("\\affiliation OptionalSemiverbatim {}",
     "\\lx@els@record@place{#1}\\lx@els@shared{\\lx@add@contact[label={#1},role=affiliation]}\
@@ -266,6 +265,22 @@ const STM_CITY: usize = 2;
 const STM_POSTAL_CODE: usize = 3;
 const STM_STATE: usize = 4;
 const STM_COUNTRY: usize = 5;
+
+/// The contact `\ead[kind]{address}` adds: the optional argument is a switch, never a role of its own. elsarticle.cls:204
+/// and cas-common.sty:308-310 send any `[…]` to the URL list, old elsart.cls (`\newcommand\ead[1][email]`) knows `email`
+/// and `url`: absent, empty or `email` is an e-mail, anything else (`[label=e1]`, imsart's form) a URL.
+pub fn ead_contact(kind: Option<&Tokens>, address: Tokens) -> Result<Tokens> {
+  let kind = kind.map(ToString::to_string).unwrap_or_default();
+  let mut call = if matches!(kind.trim(), "" | "email") {
+    TokenizeInternal!(r"\lx@add@contact[role=email]").unlist()
+  } else {
+    TokenizeInternal!(r"\lx@add@contact[role=url]").unlist()
+  };
+  call.push(T_BEGIN!());
+  call.extend(Invocation!(T_CS!("\\lx@address@urlfont"), vec![Some(address)]).unlist());
+  call.push(T_END!());
+  Ok(Tokens::new(call))
+}
 
 /// `\affiliation`'s argument printed as elsarticle.cls:387-440 and cas-common.sty:1118-1160 print their
 /// `stm/affiliation` keys (the value commands at elsarticle.cls:330-356, cas-common.sty:1061-1090): `organization`

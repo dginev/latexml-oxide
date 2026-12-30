@@ -1,0 +1,32 @@
+% witness: none named (`\ead[label=e1]{…}`, imsart's form under elsarticle; guards of `\ead`: 1601.03650)
+% oracle:  pdflatex 0 errors; elsarticle.cls:204, :222-231: any `[…]` sends the address to the "URL:" list
+%          ("Email address: one@x.org (A. One)", "URL: http://two.org (B. Two), three@x.org (C. Three), …")
+% engines: rust MAIN1653 = 0 errors, `<contact role="label=e1">`, `role="label=u1"`; Perl 0.8.8 Fatal (bad name)
+% expect:  0 errors; no role holding `=`; `[label=u1]` a URL as `[url]`; absent, empty or `email` an e-mail. The URL
+%          contact whose text is an e-mail address is re-read as an e-mail by the frontmatter emitter, with its Warning
+%          (as `\ead[url]{three@x.org}` on MAIN1653; row EADLABELEMAIL)
+% status:  RED (MAIN1653) -> GREEN (BINDSMALL)
+% requires: elsarticle.cls
+% row:     errors 0
+% row:     warnings 1
+% row:     lacks `label=`
+% row:     has `<contact name="Email: " role="email"><text font="typewriter">one@x.org</text></contact>`
+% row:     has `<contact name="URL: " role="url"><text font="typewriter">http://two.org</text></contact>`
+% row:     has `<contact name="Email: " role="email">three@x.org</contact>`
+% row:     has `<contact name="URL: " role="url"><text font="typewriter">http://four.org</text></contact>`
+% row:     has `<contact name="Email: " role="email"><text font="typewriter">five@x.org</text></contact>`
+% row:     has `<contact name="Email: " role="email"><text font="typewriter">six@x.org</text></contact>`
+\documentclass{elsarticle}
+\begin{document}
+\begin{frontmatter}\title{T}
+\author[a]{A. One}\ead{one@x.org}
+\author[a]{B. Two}\ead[url]{http://two.org}
+\author[a]{C. Three}\ead[label=e1]{three@x.org}
+\author[a]{D. Four}\ead[label=u1]{http://four.org}
+\author[a]{E. Five}\ead[email]{five@x.org}
+\author[a]{F. Six}\ead[]{six@x.org}
+\address[a]{Place}
+\end{frontmatter}
+\section{A}
+Text.
+\end{document}
