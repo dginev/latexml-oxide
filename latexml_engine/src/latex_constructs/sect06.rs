@@ -1169,8 +1169,11 @@ pub(crate) fn load() -> Result<()> {
   // latex.ltx:15438-15439 `\@xverbatim`, `\@sxverbatim`: the text ends at the characters `\end{verbatim}`, before the
   // `\end` they put back, so a `{verbatim}` renewed around the saved `\verbatim` closes what it opened after the
   // text (`\begin{minipage}…\old@verbatim`, cise-like.sty:52-72: 1010.4891, 1102.1523).
+  // Not where the input ran out: a reader that missed its delimiter runs before the text it put back (Gullet.pm:686-688),
+  // which stays the verbatim's (`\newenvironment{code}{\verbatim}{\endverbatim}`, TeX's runaway).
   DefPrimitive!("\\lx@end@verbatim@here", sub[_args] {
-    if is_value_bound(VERBATIM_OPEN, Some(0)) {
+    let ran_out = at_end_of_all_input() && !has_more_input();
+    if !ran_out && is_value_bound(VERBATIM_OPEN, Some(0)) {
       assign_value(VERBATIM_ENDED, Stored::Int(lookup_int(VERBATIM_ENDED) + 1), Some(Scope::Global));
       unread(Tokens!(T_CS!("\\lx@end@@verbatim")));
     }

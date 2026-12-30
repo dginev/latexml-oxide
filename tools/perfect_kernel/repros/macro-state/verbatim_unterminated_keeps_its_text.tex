@@ -1,0 +1,22 @@
+% mechanism: `\@xverbatim` ends the verbatim where its delimiter `\end{verbatim}` was read. A reader that missed it
+%   (the input ran out) runs before the text it put back (Perl Gullet.pm:686-688): that text stays the verbatim's.
+% witness: synthetic (review of LOSTTEXT5, B3)
+% oracle:  pdflatex 3 errors (latex.ltx:15438 is delimited by `\end{verbatim}`: TeX's runaway); invalid input
+% engines: rust MAIN1711 = 1 error, the text in the verbatim; LOSTTEXT5 (40fc323f3) = 1 error, an empty verbatim and
+%   the code set as paragraphs, `\`, `{`, `}` as other characters
+% expect:  1 error (the missing delimiter); the rest read as code, in the verbatim
+% status:  CONTROL; RED (LOSTTEXT5 40fc323f3) -> GREEN (LOSTTEXT5 r1)
+% preload: ar5iv.sty
+% row:     errors 1
+% row:     warnings 0
+% row:     count 1 `<verbatim `
+% row:     has `<verbatim font="typewriter" xml:id="p2.1"> one \end{code} After. \e</verbatim>`
+\documentclass{article}
+\newenvironment{code}{\verbatim}{\endverbatim}
+\begin{document}
+Before.
+\begin{code}
+one
+\end{code}
+After.
+\end{document}
