@@ -3609,7 +3609,7 @@ Some text <break/><Math mode="inline" tex="4\text{\,}\mathrm{m}\text{\,}{\mathrm
             <td align="left" border="t"><verbatim font="typewriter">\</verbatim><text font="typewriter">angstrom</text></td>
             <td align="left" border="t"><Math mode="inline" tex="\mathrm{Å}" text="angstrom" xml:id="S2.T5.m1">
                 <XMath>
-                  <XMTok class="ltx_unit" meaning="angstrom" name="angstrom" role="ID">Å</XMTok>
+                  <XMTok class="ltx_unit" meaning="angstrom" role="ID">Å</XMTok>
                 </XMath>
               </Math></td>
           </tr>

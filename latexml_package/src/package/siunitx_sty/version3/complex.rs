@@ -44,22 +44,34 @@ pub(super) const COMPLEX: &str = r#"\ExplSyntaxOn
     \lxs_exp:nT {#7}
       {
         \tl_set:Nx \l__siunitx_complex_tmp_tl
-          { \exp_not:N \lxs_infix:nnnn
-              { \exp_not:N \lxs_times:n { \tl_if_empty:NT \l__siunitx_number_output_exp_marker_tl { \exp_not:V \l__siunitx_number_exponent_product_tl } } }
-              { } { } { { \exp_not:V \l__siunitx_complex_tmp_tl } { \lxs_power:nn {#6}{#7} } } }
+          {
+            \tl_if_empty:NTF \l__siunitx_number_output_exp_marker_tl
+              { \exp_not:N \lxs_infix:nnnn { \exp_not:N \lxs_times:n { \exp_not:V \l__siunitx_number_exponent_product_tl } }
+                  { } { } { { \exp_not:V \l__siunitx_complex_tmp_tl } { \lxs_pow:nn {#6}{#7} } } }
+              { \exp_not:N \lxs_marked:nnn { \exp_not:V \l__siunitx_complex_tmp_tl } { \str_if_eq:nnT {#6} { - } { - } #7 }
+                  { \__siunitx_number_output_exponent_auxiii:nnnnn {#6}{#7}{ }{ }{ } } }
+          }
       }
   }
-% the power of ten alone, `E3` too
-\cs_new:Npn \lxs_power:nn #1#2
+% `(1+2i)E3`: #1 the number, #2 the exponent, #3 the marker with it. The power of ten is content of the product's own dual:
+% one of its own would merge into the marker's ink (compactXMDual), leaving a symbol named 10
+\cs_new_protected:Npn \lxs_marked:nnn #1#2#3
   {
-    \tl_if_empty:NTF \l__siunitx_number_output_exp_marker_tl { \lxs_pow:nn {#1}{#2} }
-      { \exp_not:N \lxs_marked:nn { \str_if_eq:nnT {#1} { - } { - } #2 } { \__siunitx_number_output_exponent_auxiii:nnnnn {#1}{#2}{ }{ }{ } } }
-  }
-\cs_new_protected:Npn \lxs_marked:nn #1#2
-  {
-    \lx@dual [ revert_as=presentation ]
-      { \lx@apply { \lx@symbol [ meaning=power ] { } } { \lx@symbol [ role=NUMBER,meaning=10 ] { } \lx@symbol [ role=NUMBER,meaning={#1} ] { } } }
-      { \lx@wrap {#2} }
+    \int_gincr:c { c@@lx@xmarg } \int_set_eq:Nc \l_lxs_a_int { c@@lx@xmarg } \int_gincr:c { c@@lx@xmarg }
+    \use:x
+      {
+        \exp_not:N \lx@dual [ revert_as=presentation ]
+          { \exp_not:N \lx@apply { \exp_not:N \lx@wrap { \exp_not:N \lx@xmref { \int_use:N \l_lxs_a_int } } }
+              { \exp_not:N \lx@wrap { \exp_not:N \lx@xmref { \int_use:c { c@@lx@xmarg } } }
+                \exp_not:N \lx@apply { \exp_not:N \lx@symbol [ meaning=power ] { } }
+                  { \exp_not:N \lx@symbol [ role=NUMBER,meaning=10 ] { } \exp_not:N \lx@symbol [ role=NUMBER,meaning={#2} ] { } } } }
+          { \exp_not:N \lx@wrap
+              {
+                \exp_not:N \lx@xmarg { \int_use:c { c@@lx@xmarg } } { \exp_not:n {#1} }
+                \exp_not:N \lx@xmarg { \int_use:N \l_lxs_a_int } { \exp_not:N \lx@InvisibleTimes }
+                \exp_not:N \lx@wrap { \exp_not:n {#3} }
+              } }
+      }
   }
 % sign, integer, decimals, uncertainty: the imaginary part with its root
 \cs_new:Npn \lxs_imag:nnnn #1#2#3#4

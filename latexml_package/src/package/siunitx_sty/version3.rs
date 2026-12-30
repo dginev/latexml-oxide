@@ -139,7 +139,7 @@ LoadDefinitions!({
   DefMath!("\\lx@six@celsius", None, "\u{00B0}C", role => "UNKNOWN", name => "", meaning => "celsius", reversion => "\u{00B0}C");
   DefMath!("\\lx@six@percent", None, "%", role => "UNKNOWN", name => "", meaning => "percent", reversion => "\\%");
   DefMath!("\\lx@six@degree", None, "\u{00B0}", role => "UNKNOWN", name => "", meaning => "degree", reversion => "\u{00B0}");
-  DefMath!("\\lx@six@angstrom", None, "\u{00C5}", role => "UNKNOWN", name => "angstrom", reversion => "\u{00C5}");
+  DefMath!("\\lx@six@angstrom", None, "\u{00C5}", role => "UNKNOWN", name => "", meaning => "angstrom", reversion => "\u{00C5}");
   DefMath!("\\lx@six@arcmin", None, "\u{2032}", role => "UNKNOWN", name => "", meaning => "arcminute", reversion => "\u{2032}");
   DefMath!("\\lx@six@arcsec", None, "\u{2033}", role => "UNKNOWN", name => "", meaning => "arcsecond", reversion => "\u{2033}");
   // Between an exponent marker and its exponent (Perl siunitx.sty.ltxml:595).
