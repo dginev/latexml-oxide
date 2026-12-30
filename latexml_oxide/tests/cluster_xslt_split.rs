@@ -4081,4 +4081,53 @@ mod html_validity {
       r##"<a href="#S0.E3.2""##,
     ]);
   }
+
+  /// The cells of an equation table in a note are spans, which take no `colspan`/`rowspan`: a colspan is the classes
+  /// `ltx_colspan ltx_colspan_N` there (the tabular template's), a rowspan nothing; the same displays outside the note
+  /// keep the attributes on their `td`s. In order: the lone equation in a group of aligned ones, the align's id row,
+  /// `\intertext`, a short row's padding, `\lefteqn`'s cell.
+  #[test]
+  fn a_span_cell_of_an_equation_table_has_no_span_attribute() {
+    let html = html_of(
+      "\\documentclass{article}\n\\usepackage{amsmath}\n\
+       \\newcommand\\displays{\\begin{subequations}\\begin{equation} a=b \\end{equation}\n\
+       \\begin{align} a&=b & c&=d\\\\ \\intertext{and} e&=f \\end{align}\\end{subequations}\n\
+       \\begin{eqnarray} \\lefteqn{a+b+c}\\\\ &=&b \\end{eqnarray}\n\
+       \\begin{gather} a=b\\\\ c=d \\end{gather}}\n\
+       \\begin{document}\nText\\footnote{Note \\displays done.}\n\\displays\n\\end{document}\n",
+      0,
+    );
+    assert_eq!(
+      all(&html, r"<span[^>]*(rowspan|colspan)="),
+      [""; 0],
+      "{html}"
+    );
+    assert_eq!(all(&html, r"<span[^>]*ltx_colspan[^>]*>"), [
+      r#"<span class="ltx_eqn_cell ltx_align_center ltx_colspan ltx_colspan_4">"#,
+      r#"<span class="ltx_eqn_cell ltx_colspan ltx_colspan_7">"#,
+      r#"<span class="ltx_eqn_cell ltx_align_left ltx_colspan ltx_colspan_7" style="white-space:normal;">"#,
+      r#"<span class="ltx_eqn_cell ltx_eqn_center_padright ltx_colspan ltx_colspan_3">"#,
+      r#"<span class="ltx_td ltx_align_left ltx_eqn_cell ltx_colspan ltx_colspan_3">"#,
+    ]);
+    assert_eq!(all(&html, r"<td[^>]*colspan=[^>]*>"), [
+      r#"<td class="ltx_eqn_cell ltx_align_center" colspan="4">"#,
+      r#"<td class="ltx_eqn_cell" colspan="7">"#,
+      r#"<td class="ltx_eqn_cell ltx_align_left" style="white-space:normal;" colspan="7">"#,
+      r#"<td class="ltx_eqn_cell ltx_eqn_center_padright" colspan="3">"#,
+      r#"<td colspan="3" class="ltx_td ltx_align_left ltx_eqn_cell">"#,
+    ]);
+    let number = r#"class="ltx_eqn_cell ltx_eqn_eqno ltx_align_middle ltx_align_right">"#;
+    assert_eq!(
+      html.matches(&format!("<span {number}")).count(),
+      7,
+      "{html}"
+    );
+    assert_eq!(
+      html
+        .matches(&format!(r#"<td rowspan="1" {number}"#))
+        .count(),
+      7,
+      "{html}"
+    );
+  }
 }

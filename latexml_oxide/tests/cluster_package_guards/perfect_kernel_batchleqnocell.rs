@@ -153,10 +153,11 @@ fn leqno_untagged_rows_keep_the_tag_column() {
       &[&tag("(8a)"), PADL, R, L, PADR],
       &[NOTAG, PADL, R, L, PADR],
     ]),
-    // The minipage's (span form).
-    table("S0.EGx9", &[&[&tag("(9)"), PADL, R, L, PADR], &[
-      NOTAG, PADL, R, L, PADR,
-    ]]),
+    // The minipage's (span form: a span cell takes no rowspan).
+    table("S0.EGx9", &[
+      &[&tag("(9)").replace(" rowspan=1", ""), PADL, R, L, PADR],
+      &[NOTAG, PADL, R, L, PADR],
+    ]),
     // No tag shown: no tag column.
     table("S0.EGx10", &[&[PADL, R, L, PADR], &[PADL, R, L, PADR]]),
     table("S0.E10", &[

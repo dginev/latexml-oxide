@@ -892,9 +892,9 @@ span.ltx_eqn_table { display:block; max-width:100%; }
    cell (\intertext, a constraint) is a block across the display (splitting its column grid), not a cell of the first
    column. OXIDIZED_DESIGN_DIVERGENCES #1135. */
 span.ltx_eqn_table .ltx_eqn_cell { padding:1px; }
-span.ltx_eqn_table > span:not([class]):has(> .ltx_eqn_row > .ltx_eqn_cell[colspan]:only-child),
-span.ltx_eqn_table > span:not([class]) > .ltx_eqn_row:has(> .ltx_eqn_cell[colspan]:only-child),
-span.ltx_eqn_table > span:not([class]) > .ltx_eqn_row > .ltx_eqn_cell[colspan]:only-child { display:block; }
+span.ltx_eqn_table > span:not([class]):has(> .ltx_eqn_row > .ltx_eqn_cell:is([colspan], .ltx_colspan):only-child),
+span.ltx_eqn_table > span:not([class]) > .ltx_eqn_row:has(> .ltx_eqn_cell:is([colspan], .ltx_colspan):only-child),
+span.ltx_eqn_table > span:not([class]) > .ltx_eqn_row > .ltx_eqn_cell:is([colspan], .ltx_colspan):only-child { display:block; }
 /* latexml-oxide local delta (not in vanilla LaTeXML.css; issue #431): vanilla's
    `.ltx_verbatim { white-space:nowrap }` (kept above) overrides the UA `pre`
    rule, so a plain {verbatim} <pre> collapses to ONE line, and fancyvrb's
