@@ -195,12 +195,20 @@
     <xsl:param name="have"/>
     <xsl:variable name="token" select="substring-before(concat($tokens,' '),' ')"/>
     <xsl:variable name="rest" select="substring-after($tokens,' ')"/>
+    <!-- (a tab or newline between $have's tokens, kept by a character reference, separates them as a space does) -->
     <xsl:variable name="kept"
-                  select="f:if($token = '' or contains(concat(' ',$have,' '),concat(' ',$token,' ')),'',concat(' ',$token))"/>
+                  select="f:if($token = '' or contains(concat(' ',translate($have,'&#x9;&#xA;&#xD;','   '),' '),concat(' ',$token,' ')),'',concat(' ',$token))"/>
     <xsl:choose>
       <xsl:when test="$rest = ''"><func:result select="$kept"/></xsl:when>
       <xsl:otherwise><func:result select="concat($kept,f:new-tokens($rest,$have))"/></xsl:otherwise>
     </xsl:choose>
+  </func:function>
+
+  <!-- (latexml-oxide) The links that are a contact's own: not those of a note inside it (the note's text is not the
+       contact's address), so such a contact still gets its link. -->
+  <func:function name="f:contact-refs">
+    <xsl:param name="contact"/>
+    <func:result select="$contact//ltx:ref[ancestor::*[self::ltx:note or self::ltx:contact][1][self::ltx:contact]]"/>
   </func:function>
 
   <func:function name="f:subst">

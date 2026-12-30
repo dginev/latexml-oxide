@@ -366,7 +366,7 @@
 
   <xsl:template match="ltx:equationgroup|ltx:equation" mode="constraints">
     <xsl:param name="context"/>
-    <xsl:apply-templates select="ltx:constraint[not(@hidden='true')]">
+    <xsl:apply-templates select="f:shown-constraints(.)">
       <xsl:with-param name="context" select="$context"/>
     </xsl:apply-templates>
   </xsl:template>
@@ -457,18 +457,32 @@
     </func:result>
   </func:function>
 
-  <!-- (latexml-oxide) The equations and intertext rows these equations/equationgroups set as rows of one table,
-       through nested equationgroups at any depth (only group children are walked, as f:showstag does: a display
-       nested in a cell's box is its own table). -->
+  <!-- (latexml-oxide) What a group's table sets: its equations, groups and text (f:rowkids) and its shown
+       constraints (f:shown-constraints). The templates that write them and f:grouprows select through these two,
+       so "a group with nothing to write" cannot drift from what the table writes. -->
+  <func:function name="f:rowkids">
+    <xsl:param name="groups"/>
+    <func:result select="$groups/ltx:equationgroup | $groups/ltx:equation | $groups/ltx:p"/>
+  </func:function>
+
+  <func:function name="f:shown-constraints">
+    <xsl:param name="nodes"/>
+    <func:result select="$nodes/ltx:constraint[not(@hidden='true')]"/>
+  </func:function>
+
+  <!-- (latexml-oxide) Everything these equations/equationgroups set as rows of one table, through nested
+       equationgroups at any depth (only group children are walked, as f:showstag does: a display nested in a
+       cell's box is its own table). Empty: the group writes no row. -->
   <func:function name="f:grouprows">
     <xsl:param name="nodes"/>
-    <xsl:variable name="inner" select="$nodes[self::ltx:equationgroup]/*[self::ltx:equation or self::ltx:equationgroup or self::ltx:p]"/>
+    <xsl:variable name="groups" select="$nodes[self::ltx:equationgroup]"/>
     <xsl:choose>
-      <xsl:when test="$inner">
-        <func:result select="$nodes[not(self::ltx:equationgroup)] | f:grouprows($inner)"/>
+      <xsl:when test="$groups">
+        <func:result select="$nodes[not(self::ltx:equationgroup)] | f:shown-constraints($groups)
+                             | f:grouprows(f:rowkids($groups))"/>
       </xsl:when>
       <xsl:otherwise>
-        <func:result select="$nodes[not(self::ltx:equationgroup)]"/>
+        <func:result select="$nodes"/>
       </xsl:otherwise>
     </xsl:choose>
   </func:function>
@@ -500,11 +514,14 @@
     <xsl:choose>
     <!-- (latexml-oxide) a group with no row (a subequations closed before its equations, or left empty) is the
          target of its label and no table: an empty tbody is invalid (witnesses cond-mat/0101378, quant-ph/0007111).
-         Not through mode="unaligned", which prints the group's tag where TeX prints nothing. -->
+         The groups nested in it are anchors inside it, so every id below it is on the page. -->
     <xsl:when test="not($rows)">
       <xsl:element name="{f:blockelement($context,'div')}" namespace="{$html_ns}">
         <xsl:call-template name="add_id"/>
         <xsl:call-template name="add_attributes"/>
+        <xsl:apply-templates select="ltx:equationgroup" mode="aligned">
+          <xsl:with-param name="context" select="$context"/>
+        </xsl:apply-templates>
       </xsl:element>
     </xsl:when>
     <xsl:otherwise>
@@ -834,8 +851,10 @@
                   select="$padtag and not(ltx:tags and ltx:equation
                                           and not(descendant::ltx:equationgroup/ltx:tags | descendant::ltx:equation/ltx:tags))"/>
     <xsl:choose>
-      <!-- IF we can't wrap with tbody, or don't need to (have no id & all children will wrap)-->
-      <xsl:when test="$spanned or (not(child::ltx:tags) and not(parent::ltx:equationgroup and @fragid))">
+      <!-- IF we can't wrap with tbody, or don't need to (have no id & all children will wrap)
+           (latexml-oxide) or the tbody would be empty (no row, no id row of a nested group): its id on the dummy row -->
+      <xsl:when test="$spanned or (not(child::ltx:tags) and not(parent::ltx:equationgroup and @fragid))
+                      or not(f:grouprows(.) or .//ltx:equationgroup[@fragid])">
         <!-- but without tbody, if id hasn't been handled (by html:table), add dummy row -->
         <xsl:if test="@fragid and parent::ltx:equationgroup">
           <xsl:element name="{f:blockelement($context,'tr')}" namespace="{$html_ns}">
@@ -888,7 +907,7 @@
       <xsl:with-param name="context" select="$context"/>
       <xsl:with-param name="spanned" select="$spanned"/>
     </xsl:apply-templates>
-    <xsl:apply-templates select="ltx:equationgroup | ltx:equation | ltx:p" mode="inalignment">
+    <xsl:apply-templates select="f:rowkids(.)" mode="inalignment">
       <xsl:with-param name="padtag" select="$padtag"/>
       <xsl:with-param name="ncolumns" select="$ncolumns"/>
       <xsl:with-param name="context" select="$context"/>
@@ -1100,7 +1119,7 @@
     <xsl:param name="ncolumns"/>
     <xsl:param name="eqpos"
                select="f:if(ancestor-or-self::*[contains(@class,'ltx_fleqn')],'left','center')"/>
-    <xsl:if test="ltx:constraint[not(@hidden='true')]">
+    <xsl:if test="f:shown-constraints(.)">
       <xsl:text>&#x0A;</xsl:text>
       <xsl:element name="{f:blockelement($context,'tr')}" namespace="{$html_ns}">
           <xsl:attribute name="class">ltx_eqn_row</xsl:attribute>

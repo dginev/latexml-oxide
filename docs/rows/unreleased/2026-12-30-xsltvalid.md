@@ -11,17 +11,40 @@ LONG_TAIL:
   - CLASSDUPGENERAL — [post] a class token is de-duplicated at its three known sources (`ltx:break`'s own class,
     `@font`, `@align`/`@vattach` against `@class`), not for every element in `add_attribute`: that general form cost
     4-9 % of the XSLT step on a listings-heavy page (1811.00890) against the 1 % bar. Not covered: `@role`, `@lists`,
-    `@float`, `@framed` tokens repeated in `@class`, `extra_classes`, a `mode="classes"` override; none seen; 1
-  - EQGROUPANCHORCLASS — [post] the anchor of an equation group with no row is `<div id class="ltx_equationgroup">`,
-    a shape the page validator's schema does not know yet ("Bad value ltx_equationgroup for attribute class on
-    element div"); the schema learns it, or the anchor takes another class (cond-mat/0101378); 1
+    `@float`, `@framed` tokens repeated in `@class`, `extra_classes`, a `mode="classes"` override, an element whose
+    class already holds its own `ltx_<name>` (only `ltx:break` is handled; hand XML `<listing class="ltx_listing">`);
+    none seen; 1
+  - EQGROUPANCHORCLASS — [validator] schema to learn: the anchor of an equation group with no row. Shapes, in block
+    context `<div id="S0.E4" class="ltx_equationgroup">` holding nothing or only such `div`s, one per nested group
+    (`<div id="S0.E4.1" class="ltx_equationgroup"></div>`, any depth); in inline context (a note, a caption) the
+    same with `span`. `id` is absent when the group has none; other tokens of the group's own class may follow
+    (cond-mat/0101378; today "Bad value ltx_equationgroup for attribute class on element div"); 1
+  - AR5IVCSS-COLSPAN — [ar5iv-css] before a fleet or ar5iv run on a build with XSLTVALID, ar5iv.css needs
+    `LaTeXML.css`'s three `span.ltx_eqn_table … :is([colspan], .ltx_colspan)` selectors: under the pinned 0.9.15 an
+    `\intertext` or id row of a display in a note or `\parbox` wraps in the first column (no text lost); 1
+  - CONTACTREFDEPTH — [post] a contact's note that holds a link is set after the contact's own link only as a
+    child of the contact; one inside a font run of the address stays inside the link (a link in a link). Hand XML
+    only: `<contact role="email"><text font="italic">a@b.org<note>see <ref href="…">e</ref></note></text></contact>`; 1
+  - ORCIDGUARDWARN — [frontmatter] the content check calls a word missing that the page prints inside a link in a
+    superscript formula: `\author{A. Name$^{\href{https://orcid.org/0000-0002-4751-3925}{ID}}$}` (IEEEtran) warns
+    "1 words … missing from the placed frontmatter: ID", also with `\textrm{ID}` (2201.07362); the check should
+    count a formula's text; 1
+  - ORCIDSUPLOST — [frontmatter] `\textsuperscript{\href{https://orcid.org/…}{ID}}` in an IEEEtran author: the
+    contact's link is not in a `sup`, though the PDF raises it; 1
+  - EMPTYALIGNNUM — [amsmath] `\begin{subequations}\label{o}\begin{align}\end{align}\end{subequations}`: pdflatex
+    prints an empty row numbered (2a); we write no row and no number; 1
+  - NESTEDSUBEQNUM — [amsmath] after a `subequations` nested in a `subequations` pdflatex's next number repeats the
+    outer one (the inner `\end` overwrites `parentequation`: 3, 3b, then 3 again); we count on (4); 1
 
 ## Notes
 
 - XSLTVALID item 1: `f:maxcolumns` returns a number (0 for no equation) and counts through `ltx:equationgroup`s at
   any depth (`f:grouprows`); an `ltx:equationgroup` with no row is an empty `div` carrying its id (1902.04813,
-  cond-mat/0101378, quant-ph/0007111). Guards `cluster_xslt_split::html_validity::a_group_table_s_colspan_is_a_number`,
-  `a_group_with_no_row_is_an_anchor`.
+  cond-mat/0101378, quant-ph/0007111). "No row" is what the table's own selects find (`f:rowkids`,
+  `f:shown-constraints`): a group holding only a shown constraint keeps its table. Every id below a group is on the
+  page: the groups nested in an anchor are anchors inside it, and a tagged group with no row inside a table is an
+  id row, not an empty `tbody`. Guards `cluster_xslt_split::html_validity::a_group_table_s_colspan_is_a_number`,
+  `a_group_with_no_row_is_an_anchor`, `a_group_with_only_a_constraint_keeps_its_table`.
 - Item 2: `rowspan`/`colspan` only on a `td`; a span cell gets `ltx_colspan ltx_colspan_N` and no rowspan mark;
   `LaTeXML.css`'s three `span.ltx_eqn_table` selectors read `:is([colspan], .ltx_colspan)` (ar5iv-css needs the same
   edit). Guard `a_span_cell_of_an_equation_table_has_no_span_attribute`. The constraint row's writer has the same
@@ -33,7 +56,10 @@ LONG_TAIL:
   `a_glossary_reference_s_inner_element_has_no_href`, `anchor_in_a_link::anchor_holding_a_link_is_a_point`,
   `perfect_kernel_batchissue1208`, `stream_a_recall` (moved).
 - Item 5: an ORCID contact whose link is below a `sup` gets no second link (2201.07362, 2302.01163, 2208.08888).
-  Guard `an_orcid_link_in_a_superscript_is_the_only_link`.
+  A link in a contact's note is not the contact's own (`f:contact-refs`): an email, url or orcid contact with such
+  a note keeps its link, the note set after it. Guards `an_orcid_link_in_a_superscript_is_the_only_link`,
+  `a_link_in_a_contact_s_note_is_not_the_contact_s_link`.
 - Item 6: `ltx:listing`'s `mode="classes"` override is gone; `base-classes` skips a font or alignment token the
-  element's class has, `ltx:break` its own name's; `merge_class` joins by token. Guards `no_class_repeats_a_token`,
+  element's class has (tokens split at a tab or newline too), `ltx:break` its own name's; `merge_class` joins by
+  token. Guards `no_class_repeats_a_token`, `a_tab_separates_class_tokens`,
   `latexml_post` `merge_class_repeats_no_token`.

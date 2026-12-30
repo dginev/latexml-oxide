@@ -983,10 +983,12 @@
     </xsl:choose>
   </xsl:template>
 
+  <!-- (latexml-oxide) A contact with no link of its own (f:contact-refs) gets one around its text; a note of it
+       that holds a link is set after that link, not inside it (a link in a link is invalid). -->
   <xsl:template match="ltx:contact[@role='email']" mode="inner">
     <xsl:param name="context"/>
     <xsl:choose>
-      <xsl:when test=".//ltx:ref"> <!--Already formatted as link?-->
+      <xsl:when test="f:contact-refs(.)"> <!--Already formatted as link?-->
         <xsl:apply-templates/>
       </xsl:when>
       <xsl:otherwise>
@@ -995,8 +997,9 @@
             <xsl:text>mailto:</xsl:text>
             <xsl:call-template name="contact-address"/>
           </xsl:attribute>
-          <xsl:apply-templates/>
+          <xsl:apply-templates select="node()[not(self::ltx:note[.//ltx:ref])]"/>
         </xsl:element>
+        <xsl:apply-templates select="ltx:note[.//ltx:ref]"/>
       </xsl:otherwise>
     </xsl:choose>
   </xsl:template>
@@ -1005,7 +1008,7 @@
     <xsl:param name="context"/>
     <xsl:choose>
       <!-- (latexml-oxide) at any depth, as email and url: ours sits in a sup (2201.07362, 2302.01163, 2208.08888) -->
-      <xsl:when test=".//ltx:ref"> <!--Already formatted as link?-->
+      <xsl:when test="f:contact-refs(.)"> <!--Already formatted as link?-->
         <xsl:apply-templates/>
       </xsl:when>
       <xsl:otherwise>
@@ -1014,8 +1017,9 @@
             <xsl:text>https://orcid.org/</xsl:text>
             <xsl:call-template name="contact-address"/>
           </xsl:attribute>
-          <xsl:apply-templates/>
+          <xsl:apply-templates select="node()[not(self::ltx:note[.//ltx:ref])]"/>
         </xsl:element>
+        <xsl:apply-templates select="ltx:note[.//ltx:ref]"/>
       </xsl:otherwise>
     </xsl:choose>
   </xsl:template>
@@ -1023,14 +1027,15 @@
   <xsl:template match="ltx:contact[@role='url']" mode="inner">
     <xsl:param name="context"/>
     <xsl:choose>
-      <xsl:when test=".//ltx:ref"> <!--Already formatted as link?-->
+      <xsl:when test="f:contact-refs(.)"> <!--Already formatted as link?-->
         <xsl:apply-templates/>
       </xsl:when>
       <xsl:otherwise>
         <xsl:element name="a" namespace="{$html_ns}">
           <xsl:attribute name="href"><xsl:call-template name="contact-address"/></xsl:attribute>
-          <xsl:apply-templates/>
+          <xsl:apply-templates select="node()[not(self::ltx:note[.//ltx:ref])]"/>
         </xsl:element>
+        <xsl:apply-templates select="ltx:note[.//ltx:ref]"/>
       </xsl:otherwise>
     </xsl:choose>
   </xsl:template>
