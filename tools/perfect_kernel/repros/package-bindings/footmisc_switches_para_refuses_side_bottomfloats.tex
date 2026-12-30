@@ -1,0 +1,22 @@
+% footmisc declares ten switches (footmisc.sty:66-153, 189) and its options set them; a preamble may test any of them. Ours had
+% `\ifFN@robust` alone. This file: `para` then `side`, which footmisc refuses with its package error, and `bottomfloats`.
+% shape of: 2601.03876, 2610.15926 (`\ifFN@multiplefootnote` in a LyX preamble)
+% oracle:  pdflatex 1 errors; "robust=F para=T sidefn=F perpage=F fixskip=T abovefloats=T hangfoot=F stablefootnote=F multiplefootnote=F setspace=F End."
+% engines: rust MAIN1653: 18 or 19 errors (each undefined switch, its `\else` and `\fi`); Perl defines no footmisc switch
+% expect:  1 errors; the same values
+% status:  RED (MAIN1653) -> GREEN (SMALLFIX15)
+% row:     errors 1
+% row:     warnings 0
+% row:     has `robust=F para=T sidefn=F perpage=F fixskip=T abovefloats=T hangfoot=F stablefootnote=F multiplefootnote=F setspace=F End.`
+% row:     has `A note.</note> survives.</p>`
+\documentclass{article}
+\usepackage[para,side,bottomfloats]{footmisc}
+\makeatletter
+\def\sw#1{\csname ifFN@#1\endcsname #1=T\else #1=F\fi\ }
+\makeatother
+\begin{document}
+\sw{robust}\sw{para}\sw{sidefn}\sw{perpage}\sw{fixskip}\sw{abovefloats}\sw{hangfoot}\sw{stablefootnote}\sw{multiplefootnote}\sw{setspace}
+End.
+
+The tail\footnote{A note.} survives.
+\end{document}
