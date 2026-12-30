@@ -447,11 +447,17 @@ pub(super) const UNIT_FORMS: &str = r#"\ExplSyntaxOn
           { \lxs_dropped:n { power~(\token_to_str:N #1) } }
       }
   }
-% a part given twice is the later one (`\per\per\metre`, `\metre\squared\cubed`; siunitx.sty:6972 `duplicate-part` keeps the first)
+% a power, qualifier, special or `\per` given twice is the later one (`\per\per\metre`, `\metre\squared\cubed`); a prefix given
+% twice is an Error in version 2 too (`\milli\kilo\metre`), and a unit or `\gram` cannot be (siunitx.sty:6966 `duplicate-part`)
+\cs_new_eq:NN \lxs_parse_add:nnnn \__siunitx_unit_parse_add:nnnn
 \cs_set_protected:Npn \__siunitx_unit_parse_add:nnnn #1#2#3#4
   {
-    \prop_if_in:NxT \l__siunitx_unit_parsed_prop { #1 - #2 }
-      { \msg_info:nnx { siunitx } { lx-version-2-unit } { The~second~#1~part~(\token_to_str:N #3)~of~a~unit } }
-    \prop_put:Nxn \l__siunitx_unit_parsed_prop { #1 - #2 } {#4}
+    \str_case:nnTF {#1} { { power } { } { qualifier } { } { special } { } { per } { } }
+      {
+        \prop_if_in:NxT \l__siunitx_unit_parsed_prop { #1 - #2 }
+          { \msg_info:nnx { siunitx } { lx-version-2-unit } { The~second~#1~part~(\token_to_str:N #3)~of~a~unit } }
+        \prop_put:Nxn \l__siunitx_unit_parsed_prop { #1 - #2 } {#4}
+      }
+      { \lxs_parse_add:nnnn {#1} {#2} {#3} {#4} }
   }
 \ExplSyntaxOff"#;
