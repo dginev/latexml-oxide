@@ -428,7 +428,7 @@ pub(crate) fn load() -> Result<()> {
     // latex.ltx:16552 `\let\\\@arraycr` (array.sty:234): the row end is what `\@arraycr` means NOW (polytable.sty:267 closes
     // its entry box first; 2603.29716, 2511.05739), not for blkarray (blkarray.sty:1132); Perl binds ours (latex_constructs
     // .pool.ltxml:3751). Not where it runs a copy of latex.ltx's own (:16583): see `runs_the_kernel_arraycr`.
-    if !x_equals(&T_CS!("\\@classz"), &T_CS!("\\@tabclassz")) && !runs_the_kernel_arraycr(&T_CS!("\\@arraycr"), 2) {
+    if !x_equals(&T_CS!("\\@classz"), &T_CS!("\\@tabclassz")) && !runs_the_kernel_arraycr(&T_CS!("\\@arraycr")) {
       Let!("\\\\", "\\@arraycr");
       Let!("\\tabularnewline", "\\\\");
     }
@@ -605,30 +605,54 @@ pub fn math_array_bindings(
   Ok(())
 }
 
-/// `cs` runs a copy of latex.ltx's own `\@arraycr` (:16583): a macro that opens with `${` (past `\relax`), itself or, to
-/// `depth` calls, a macro of its body. Only a real `\halign` pairs that `$` (see `\@arraycr` in `load`), so `array`
-/// keeps our row end under it; ours and array.sty's (`\relax\iffalse{\fi`, array.sty:251-254) open with none.
-fn runs_the_kernel_arraycr(cs: &Token, depth: usize) -> bool {
-  let Some(Stored::Expandable(defn)) = lookup_meaning(cs) else {
-    return false;
-  };
-  let Some(ExpansionBody::Tokens(body)) = defn.get_expansion() else {
-    return false;
-  };
-  let mut opening = body
-    .unlist_ref()
-    .iter()
-    .skip_while(|t| t.defined_as(&TOKEN_RELAX));
-  let opens = opening
-    .next()
-    .is_some_and(|t| t.get_catcode() == Catcode::MATH)
-    && opening
-      .next()
-      .is_some_and(|t| t.get_catcode() == Catcode::BEGIN);
-  opens
-    || (depth > 0
-      && body
-        .unlist_ref()
-        .iter()
-        .any(|t| runs_the_kernel_arraycr(t, depth - 1)))
+/// Expanding `cs` reaches the opener of latex.ltx's `\@arraycr`, `${\ifnum0=`}\fi` (:16583-16584), whose `$` and `{` its own
+/// `\@xarraycr` closes and ours (`load`) does not: `array` keeps our row end there. Not array.sty's opener (:251-254,
+/// `\tbl_count_missing_cells:n {@arraycr} \iffalse{\fi`, `\relax\iffalse{\fi` before 2024), nor a closed `${x}$`.
+fn runs_the_kernel_arraycr(cs: &Token) -> bool {
+  let mut seen = rustc_hash::FxHashSet::default();
+  let mut queue = VecDeque::from([*cs]);
+  seen.insert(*cs);
+  while let Some(cs) = queue.pop_front() {
+    let Some(Stored::Expandable(defn)) = lookup_meaning(&cs) else {
+      continue;
+    };
+    let Some(ExpansionBody::Tokens(body)) = defn.get_expansion() else {
+      continue;
+    };
+    let body = body.unlist_ref();
+    if (1..body.len()).any(|at| {
+      body[at - 1].get_catcode() == Catcode::MATH && brace_closes_in_a_conditional(&body[at..])
+    }) {
+      return true;
+    }
+    for t in body.iter().filter(|t| t.is_active_or_cs()) {
+      if seen.len() < KERNEL_ARRAYCR_REACH && seen.insert(*t) {
+        queue.push_back(*t);
+      }
+    }
+  }
+  false
+}
+
+/// How many macros [`runs_the_kernel_arraycr`] reads, nearest first: array.sty's row end calls 28 and nath's 30, while
+/// polytable's reaches 981 through its queues. Past the bound the re-let is followed, as TeX does.
+const KERNEL_ARRAYCR_REACH: usize = 128;
+
+/// `tokens` opens with a `{` whose `}` stands in a conditional opened after it (`{\ifnum0=`}\fi`): the group stays open.
+fn brace_closes_in_a_conditional(tokens: &[Token]) -> bool {
+  let (mut braces, mut conditionals) = (0_usize, 0_isize);
+  for t in tokens {
+    match t.get_catcode() {
+      Catcode::BEGIN => braces += 1,
+      Catcode::END if braces <= 1 => return braces == 1 && conditionals > 0,
+      Catcode::END => braces -= 1,
+      _ if braces == 0 => return false,
+      _ => match lookup_conditional(t) {
+        Some(ConditionalType::If) => conditionals += 1,
+        Some(ConditionalType::Fi) => conditionals -= 1,
+        _ => {},
+      },
+    }
+  }
+  false
 }

@@ -1,0 +1,30 @@
+% Just outside the kernel-copy rule: a re-let `\@arraycr` that sets a closed formula `${Q}$` (in a box, as the first
+% thing of a macro, or in a branch never taken) opens no group another macro closes, so `\array` follows it.
+% witness: synthetic (LOSTTEXT6 round 2: any adjacent `${` taken for the kernel's stopped following these)
+% oracle:  pdflatex 0 errors: "aQ / b", "cQ / d", "eQ / f", "After must survive."
+% engines: rust MAIN1711 = 0 errors, no Q; LOSTTEXT6 round 1 = Q after a and e, none after c
+% expect:  0 errors, 0 warnings; six rows, a Q after a, c and e
+% status:  RED (MAIN1711, LOSTTEXT6 round 1) -> GREEN (LOSTTEXT6 round 2)
+% row:     errors 0
+% row:     warnings 0
+% row:     count 6 `<XMRow`
+% row:     has `text="Array[[a * Q], [b]]"`
+% row:     has `text="Array[[c * [Q]], [d]]"`
+% row:     has `text="Array[[e * Q], [f]]"`
+% row:     has `After must survive.</p>`
+\documentclass{article}
+\makeatletter
+\let\origcr\@arraycr
+\newcommand\boxed@q{\def\@arraycr{\mbox{${Q}$}\origcr}}
+\def\openq{${}\mbox{Q}{}$}
+\newcommand\first@q{\def\@arraycr{\openq\origcr}}
+\def\warnq{\@latex@error{bad ${x}$ here}\@ehc}
+\newcommand\never@q{\def\@arraycr{Q\ifnum1=2 \warnq\fi\origcr}}
+\let\boxedq\boxed@q \let\firstq\first@q \let\neverq\never@q
+\makeatother
+\begin{document}
+{\boxedq \[\begin{array}{l} a \\[2pt] b \end{array}\]}
+{\firstq \[\begin{array}{l} c \\[2pt] d \end{array}\]}
+{\neverq \[\begin{array}{l} e \\[2pt] f \end{array}\]}
+After must survive.
+\end{document}

@@ -1,0 +1,28 @@
+% A row end that reaches latex.ltx's opener `${\ifnum0=`}\fi` (:16583-16584) after other tokens, five calls down, or
+% after a closed formula runs the kernel's `\@arraycr` all the same: our alignment row end stays, as for the bare copy.
+% witness: synthetic (review of LOSTTEXT6 round 1, F2)
+% oracle:  pdflatex 0 errors: "a / b / c", "d / e / f", "gx / h", "After must survive." (its own "x" is the wrapper's)
+% engines: rust MAIN1711 = 0 errors, 8 rows (no x); LOSTTEXT6 round 1 = errors ("Attempt to close a group that switched
+%          to mode restricted_horizontal"), the text after the first array lost
+% expect:  0 errors, 0 warnings; eight rows, every cell, the last line
+% status:  GREEN (MAIN1711) -> RED (LOSTTEXT6 round 1) -> GREEN (LOSTTEXT6 round 2)
+% row:     errors 0
+% row:     warnings 0
+% row:     count 8 `<XMRow`
+% row:     count 1 `>c</XMTok>`
+% row:     count 1 `>f</XMTok>`
+% row:     count 1 `>h</XMTok>`
+% row:     has `After must survive.</p>`
+\documentclass{article}
+\makeatletter
+\def\kerncopy{${\ifnum0=`}\fi\@ifstar\@xarraycr\@xarraycr}
+\newcommand\late{\def\@arraycr{\global\advance\count255 1 ${\ifnum0=`}\fi\@ifstar\@xarraycr\@xarraycr}}
+\newcommand\deep{\def\da{\kerncopy}\def\db{\da}\def\dc{\db}\def\dd{\dc}\def\@arraycr{\dd}}
+\newcommand\formula{\def\@arraycr{\mbox{${x}$}\kerncopy}}
+\makeatother
+\begin{document}
+{\late \[\begin{array}{l} a \\[2pt] b \\* c \end{array}\]}
+{\deep \[\begin{array}{l} d \\[2pt] e \\* f \end{array}\]}
+{\formula \[\begin{array}{l} g \\[2pt] h \end{array}\]}
+After must survive.
+\end{document}
