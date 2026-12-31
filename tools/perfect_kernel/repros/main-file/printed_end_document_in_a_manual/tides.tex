@@ -1,0 +1,10 @@
+% witness: none in the corpus; the review's probe m1 (a guide that prints \end{document} by \string before it lists a \documentclass line)
+% layout:  an archive of this folder: aguide.tex (a manual, first by the alphabet), tides.tex (the paper)
+% oracle:  pdflatex tides.tex 0 errors: "CHOSE-MAIN"; pdflatex aguide.tex 0 errors, 1 page that prints the three \end{document} and the class line
+% engines: MAIN1728 tides.tex, 0 errors; the batch's first round aguide.tex, 0 errors
+% expect:  tides.tex picked: an \end{document} printed by \string in an argument, by \verb with any delimiter or by \lstinline does not end the manual's scan
+% status:  GREEN (RED on the batch's first round)
+\documentclass{article}
+\begin{document}
+CHOSE-MAIN
+\end{document}

@@ -67,6 +67,8 @@ fn reads(path: &Path, dir: &Path, confined: bool) -> Reads {
         provided.insert(stem(&named[1]));
       }
       if depth < INPUT_DEPTH && !ended {
+        // (a manual's `\texttt{\string\end{document}}` or `\verb|\end{document}|` ends nothing)
+        ended = depth == 0 && ends_document(&line, &flow);
         let mut at = 0;
         for (start, read_in) in read_ins_at(&line) {
           flow.pass(line.get(at..start).unwrap_or_default());
@@ -90,11 +92,6 @@ fn reads(path: &Path, dir: &Path, confined: bool) -> Reads {
         }
         flow.pass(line.get(at..).unwrap_or_default());
       }
-      // (a manual's `\verb|\end{document}|` ends nothing)
-      ended |= depth == 0
-        && RE_END_DOCUMENT
-          .captures_iter(&line)
-          .any(|end| end.get(1).is_none());
       ControlFlow::Continue(())
     });
   }
@@ -181,6 +178,29 @@ impl Flow {
       }
     }
   }
+}
+
+/// Does `line`, which TeX comes to as `flow` stands, hold the file's `\end{document}`: one outside every brace, not
+/// printed by a `\string`, a `\verb` or a `\lstinline`? One in a `verbatim` is not in `line` ([`split_unread`]).
+fn ends_document(line: &str, flow: &Flow) -> bool {
+  RE_END_DOCUMENT.find_iter(line).any(|end| {
+    let before = &line[..end.start()];
+    let mut flow = flow.clone();
+    flow.pass(before);
+    let printed = RE_PRINTS.captures_iter(before).any(|prints| {
+      // (a `\string` stands right before it)
+      let Some(open) = prints.get(1) else {
+        return true;
+      };
+      let close = if open.as_str() == "{" {
+        "}"
+      } else {
+        open.as_str()
+      };
+      !before[open.end()..].contains(close)
+    });
+    flow.braces == 0 && !printed
+  })
 }
 
 /// `line` without its first comment, which ends at a `\r` (Mac line ends, as `RE_STRIP_COMMENT`); `\%` is a percent
@@ -423,7 +443,11 @@ static RE_UNREAD: LazyLock<Regex> = LazyLock::new(|| {
 });
 static RE_FI: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"\\fi(?:[^A-Za-z@]|$)").unwrap());
 static RE_END_DOCUMENT: LazyLock<Regex> =
-  LazyLock::new(|| Regex::new(r"(\\verb\*?[^A-Za-z\s])?\\end\s*\{document\}").unwrap());
+  LazyLock::new(|| Regex::new(r"\\end\s*\{document\}").unwrap());
+/// What prints the code after it: a `\string` (the next token), a `\verb` or `\lstinline` (to its delimiter, group 1).
+static RE_PRINTS: LazyLock<Regex> = LazyLock::new(|| {
+  Regex::new(r"\\string\s*$|\\(?:verb\*?|lstinline\s*(?:\[[^\]]*\])?\s*)([^A-Za-z\s])").unwrap()
+});
 static RE_NOT_MISSING: LazyLock<Regex> = LazyLock::new(|| {
   Regex::new(r"\\(?:IfFileExists\s*|begin\s*\{filecontents\*?\}\s*(?:\[[^\]]*\])?\s*)\{([^{}]*)\}")
     .unwrap()
@@ -582,6 +606,37 @@ mod tests {
       (
         format!("It ends with \\verb|\\end{{document}}|.\n{listing}"),
         true,
+      ),
+      // (printed in other ways: `\string` in an argument, another delimiter, `\lstinline`, a `verbatim`; m1)
+      (
+        format!("It ends with \\texttt{{\\string\\end{{document}}}}.\n{listing}"),
+        true,
+      ),
+      (
+        format!(
+          "\\verb+\\begin{{document}} \\end{{document}}+ and \\string\\end{{document}}\n{listing}"
+        ),
+        true,
+      ),
+      (
+        format!(
+          "\\lstinline[language=TeX]!\\end{{document}}! or \\lstinline{{\\end{{document}}}}\n{listing}"
+        ),
+        true,
+      ),
+      (
+        format!("\\begin{{verbatim}}\n\\end{{document}}\n\\end{{verbatim}}\n{listing}"),
+        true,
+      ),
+      // (the lax side: an end inside an open group is not taken for the file's, so the file is judged as before)
+      (
+        "{\\em open\n\\end{document}\n\\documentclass{article}\n".to_string(),
+        true,
+      ),
+      // (the file's own end after a closed `\verb` and a closed group ends it)
+      (
+        "\\verb|x| {\\small y} \\end{document}\n\\documentclass{article}\n".to_string(),
+        false,
       ),
     ] {
       let text = format!("\\documentclass{{article}}\n\\begin{{document}}\nText.\n{body}");
