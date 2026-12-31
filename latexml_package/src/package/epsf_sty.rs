@@ -79,7 +79,11 @@ LoadDefinitions!({
   // says so in `\ifepsfbbfound`, which old epsfig copies read before they draw by `\epsfsetgraph` (:463; physics0205053,
   // physics0210025, cond-mat0304290). Perl's `\epsfgetbb` does nothing (KNOWN_PERL_ERRORS #1740).
   DefPrimitive!("\\epsfgetbb Semiverbatim", sub[(file)] {
-    let candidates = util::image::image_candidates(Expand!(file).to_string().trim());
+    let file = Expand!(file).to_string();
+    let candidates = util::image::image_candidates(file.trim());
+    if candidates.is_empty() {
+      Error!("missing_file", file.trim(), s!("Could not open file {}, ignoring it", file.trim()));
+    }
     if let Some((llx, lly, urx, ury)) =
       util::image::postscript_boxes_of_candidates(&candidates).and_then(|boxes| boxes.bounding_box)
     {

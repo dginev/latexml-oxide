@@ -1,0 +1,14 @@
+% shape of: physics0205053's epsfig1.sty, its graphic missing
+% oracle:  latex: "! Could not open file epsf_getbb_none.eps, ignoring it.", then epsf's size code trips on the unset corners; "ab"
+% engines: rust MAIN1736 = 0 Errors, the missing file unsaid; Perl = the same
+% expect:  1 Error naming the file
+% status:  RED (MAIN1736) -> GREEN (SINGLES11)
+% requires: epsf.tex
+% row:     errors 1
+% row:     warnings 0
+% row:     has `ab`
+\documentclass{article}
+\input epsf
+\begin{document}
+a\epsfgetbb{epsf_getbb_none.eps}b
+\end{document}
