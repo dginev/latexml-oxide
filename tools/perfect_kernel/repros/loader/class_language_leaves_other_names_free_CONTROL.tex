@@ -1,0 +1,15 @@
+% mechanism: control of class_language_file_keeps_its_commands: french.ldf uses `\xspace` but neither defines it nor loads xspace.sty
+%   (our french_ldf.rs does), and nothing the class reads has `\address` or `{keyword}`: they stay the document's.
+% witness: none (synthetic; the cause is that of class_reads_a_language_file_by_a_computed_name)
+% oracle:  pdflatex 0 `!`: "ADDR(Rome) KW:k:KW aXSb"
+% engines: rust MAIN1749 as pdflatex; MAIN080 "a b" for "aXSb"
+% expect:  0 errors; the document's three definitions
+% requires: french.ldf
+% status:  GREEN (no-regression control: MAIN1749 and LOADFILES)
+% row:     errors 0
+% row:     has `<p>ADDR(Rome) KW:k:KW aXSb</p>`
+\documentclass{lxldffrench}
+\newcommand{\address}[1]{ADDR(#1)}\newenvironment{keyword}{KW:}{:KW}\providecommand{\xspace}{XS}
+\begin{document}
+\address{Rome} \begin{keyword}k\end{keyword} a\xspace b
+\end{document}

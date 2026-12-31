@@ -65,9 +65,9 @@ pub fn is_addition(cs: &Token) -> bool {
     return false;
   }
   let has = if layer == DefinitionOrigin::Plain {
-    tex_has(&name, mentions_unread, defines_unread)
+    tex_has(&name, [mentions_unread, defines_unread, defines_now_unread])
   } else {
-    tex_has(&name, mentions, defines)
+    tex_has(&name, [mentions, defines, defines_now])
   };
   match has {
     Some(has) if has || !class_loading() => !has,
@@ -100,22 +100,24 @@ pub fn tex_defines(cs: &Token) -> bool {
   match addition_layer(cs) {
     Some(layer) => {
       (layer == DefinitionOrigin::Plain && is_format_name(&T_CS!(s!("\\lx@dropped@{name}"))))
-        || tex_has(&name, surely_defines, surely_defines) == Some(true)
+        || tex_has(&name, [surely_defines; 3]) == Some(true)
     },
-    None => is_format_name(cs) && tex_has(&name, surely_frees, surely_frees) != Some(true),
+    None => is_format_name(cs) && tex_has(&name, [surely_frees; 3]) != Some(true),
   }
 }
 
-/// The code TeX has read for a document of `class`: the class's files (`None` where the class's is not found) and those
-/// of the packages the document asked for, of which the first `asked` are among them. Each is read here once, when a
-/// question gets to it.
+/// The code TeX has read for a document of `class`: the class's files (`None` where the class's is not found) and the
+/// others asked for, by the document (`ASKED`) and while the class loaded (`READ_FOR_CLASS`). Each is read here once,
+/// when a question gets to it.
 #[derive(Default)]
 struct CodeRead {
-  class:    String,
-  files:    Option<Files>,
-  asked:    usize,
-  packages: Files,
-  seen:     HashSet<String>,
+  class:          String,
+  files:          Option<Files>,
+  packages:       Files,
+  seen:           HashSet<String>,
+  read_for_class: Files,
+  /// the paths of `read_for_class`, which the document may ask for too
+  seen_for_class: HashSet<String>,
 }
 
 /// The code of files, and the paths of those not read yet, each with whether TeX always reads it ([`Code::always`]).
@@ -125,6 +127,10 @@ struct Files {
   /// how many of them have the files they read among the others
   followed: usize,
   waiting:  Vec<(String, bool)>,
+  /// how many of those asked for are among them
+  asked:    usize,
+  /// they are asked for file by file (`READ_FOR_CLASS`): what one our engine reads itself reads is too
+  each:     bool,
   /// the macros a file is read by (`\LoadClass{\@revtex@cls}`), their values taken from the files read
   computed: Vec<Computed>,
   /// a base class is read by a name the code does not spell out (`\LoadClass{#1}`): not all the code is known
@@ -153,6 +159,8 @@ struct Code {
 thread_local! {
   static CODE_READ: RefCell<Option<CodeRead>> = const { RefCell::new(None) };
   static ASKED: RefCell<Vec<String>> = const { RefCell::new(Vec::new()) };
+  /// the files raw files have asked for while a class loaded
+  static READ_FOR_CLASS: RefCell<Vec<String>> = const { RefCell::new(Vec::new()) };
   /// the classes a paper's class has loaded so far
   static BASES: RefCell<Vec<String>> = const { RefCell::new(Vec::new()) };
 }
@@ -161,6 +169,7 @@ thread_local! {
 pub fn reset_code_read() {
   CODE_READ.with(|read| *read.borrow_mut() = None);
   ASKED.with(|asked| asked.borrow_mut().clear());
+  READ_FOR_CLASS.with(|asked| asked.borrow_mut().clear());
   BASES.with(|bases| bases.borrow_mut().clear());
 }
 
@@ -186,21 +195,33 @@ pub fn note_package_asked(file: &str) {
   if class_loading() || current_origin() == DefinitionOrigin::Borrowed {
     return;
   }
-  ASKED.with(|asked| {
-    let mut asked = asked.borrow_mut();
-    if !asked.iter().any(|known| known == file) {
-      asked.push(file.to_string());
-    }
-  });
+  ASKED.with(|asked| push_new(asked, file));
+}
+
+/// A raw file asks for `file` while a class loads, by whatever command and however the name is made: babel reads
+/// `\CurrentOption.ldf` (babel.sty:4131), so the class's text does not show it (2004.06080, 1602.06136). Not a binding's
+/// own request (french_ldf.rs's xspace), which TeX does not make; a base class is `note_base_class`'s.
+pub fn note_read_for_class(file: &str) {
+  if class_loading() && current_origin() == DefinitionOrigin::File && !file.ends_with(".cls") {
+    READ_FOR_CLASS.with(|read| push_new(read, file));
+  }
+}
+
+fn push_new(files: &RefCell<Vec<String>>, file: &str) {
+  let mut files = files.borrow_mut();
+  if !files.iter().any(|known| known == file) {
+    files.push(file.to_string());
+  }
 }
 
 /// A question of a file's code and a name.
 type Ask = fn(&Code, &memmem::Finder) -> bool;
 
-/// Is `of_class` true of a file of the document's class, or `of_package` of one of the packages the document asked for, and a
-/// name of `name` ([`declared_as`])? `None` where there is no class, its file is not found, or none has the name and a base
-/// class is not known ([`Files::all_known`]). While a paper's class loads, the question is of its loaded classes.
-fn tex_has(name: &str, of_class: Ask, of_package: Ask) -> Option<bool> {
+/// Is `of_class` true of a file of the document's class, `of_package` of one of the packages the document asked for, or
+/// `of_read` of another file read for the class, and a name of `name` ([`declared_as`])? `None` where there is no class,
+/// its file is not found, or none has the name and a base class is not known ([`Files::all_known`]). While a paper's class
+/// loads, the question is of its loaded classes.
+fn tex_has(name: &str, [of_class, of_package, of_read]: [Ask; 3]) -> Option<bool> {
   let loading = class_loading();
   let class = if loading {
     String::new()
@@ -214,6 +235,7 @@ fn tex_has(name: &str, of_class: Ask, of_package: Ask) -> Option<bool> {
     let mut read = read.borrow_mut();
     if read.as_ref().is_none_or(|read| read.class != class) {
       let mut new = CodeRead::default();
+      new.read_for_class.each = true;
       new.files = if loading {
         Some(Files::default())
       } else {
@@ -229,7 +251,12 @@ fn tex_has(name: &str, of_class: Ask, of_package: Ask) -> Option<bool> {
       *read = Some(new);
     }
     let CodeRead {
-      files, asked, packages, seen, ..
+      files,
+      packages,
+      seen,
+      read_for_class,
+      seen_for_class,
+      ..
     } = read.as_mut()?;
     let names = declared_as(name);
     let names: Vec<memmem::Finder> = names.iter().map(memmem::Finder::new).collect();
@@ -240,24 +267,34 @@ fn tex_has(name: &str, of_class: Ask, of_package: Ask) -> Option<bool> {
     }
     let known = files.all_known();
     (if loading { &BASES } else { &ASKED }).with(|all| {
-      let all = all.borrow();
       // (a file only the author has is the document's own: its definitions are)
-      let new = all[*asked..]
-        .iter()
-        .filter_map(|file| pathname::kpsewhich(&[file.as_str()]));
-      packages.waiting.extend(
-        new
-          .filter(|path| seen.insert(path.clone()))
-          .map(|path| (path, true)),
-      );
-      *asked = all.len();
+      packages.queue(&all.borrow(), |file| {
+        pathname::kpsewhich(&[file]).filter(|path| seen.insert(path.clone()))
+      });
     });
-    let has = packages.any(seen, |code| has(code, of_package));
-    (has || known).then_some(has)
+    let mut has_it = packages.any(seen, |code| has(code, of_package));
+    if !has_it && !loading {
+      READ_FOR_CLASS.with(|all| {
+        read_for_class.queue(&all.borrow(), |file| {
+          pathname_of(file)
+            .filter(|path| !seen.contains(path) && seen_for_class.insert(path.clone()))
+        });
+      });
+      has_it = read_for_class.any(seen_for_class, |code| has(code, of_read));
+    }
+    (has_it || known).then_some(has_it)
   })
 }
 
 impl Files {
+  /// Queue the paths `find` has for the files `asked` for since the last call, as ones TeX always reads.
+  fn queue(&mut self, asked: &[String], find: impl FnMut(&str) -> Option<String>) {
+    let new = asked[self.asked..].iter().map(String::as_str);
+    let paths = new.filter_map(find).map(|path| (path, true));
+    self.waiting.extend(paths);
+    self.asked = asked.len();
+  }
+
   /// Does the code of one of these files, or of a file they read, `have` it? Reads on until one does.
   fn any(&mut self, seen: &mut HashSet<String>, have: impl Fn(&Code) -> bool) -> bool {
     if self.read.iter().any(&have) {
@@ -276,6 +313,9 @@ impl Files {
         }
       } else if let Some(code) = self.read.get(self.followed) {
         self.followed += 1;
+        if self.each && code.raw {
+          continue;
+        }
         let reads = files_read(&code.text);
         let found = reads
           .files
@@ -410,11 +450,23 @@ fn defines(code: &Code, name: &memmem::Finder) -> bool {
   definitions(&code.text, name).any(|(_, _, frees)| !frees)
 }
 
+/// Does `code` define `name` as TeX reads it, a conditional or not: not in the body of a macro, a hook or a caption, which
+/// runs later or never (french.ldf:1072 `\AddToHookNext{env/document/before}{\providecommand*{\xspace}…}`)?
+fn defines_now(code: &Code, name: &memmem::Finder) -> bool {
+  definitions(&code.text, name).any(|(at, _, frees)| {
+    !frees && open_at(&code.text, at).is_some_and(|open| open.iter().all(Open::runs_now))
+  })
+}
+
 /// The same questions of a plain TeX name, which yields to every file: one our engine has read has made its definitions,
 /// and what else it says of the name (a use, a definition in a macro or for `\begin{document}`) leaves it free.
 fn mentions_unread(code: &Code, name: &memmem::Finder) -> bool { !code.raw && mentions(code, name) }
 
 fn defines_unread(code: &Code, name: &memmem::Finder) -> bool { !code.raw && defines(code, name) }
+
+fn defines_now_unread(code: &Code, name: &memmem::Finder) -> bool {
+  !code.raw && defines_now(code, name)
+}
 
 /// Does `code` define `name` where TeX surely reads the definition?
 fn surely_defines(code: &Code, name: &memmem::Finder) -> bool { surely(code, name, false) }
@@ -425,16 +477,21 @@ fn surely_frees(code: &Code, name: &memmem::Finder) -> bool { surely(code, name,
 fn surely(code: &Code, name: &memmem::Finder, frees: bool) -> bool {
   code.always
     && definitions(&code.text, name).any(|(at, _, does)| {
-      let mut structure = Structure::new(&code.text);
-      while structure.seek().is_some_and(|next| next < at) {
-        structure.step();
-      }
-      does == frees && structure.open.is_empty() && !structure.at_a_name()
+      does == frees && open_at(&code.text, at).is_some_and(|open| open.is_empty())
     })
 }
 
-/// Where `code` defines `name`: `\def\name`, `\newcommand*{\name}`, `\expandafter\let\csname name`, or, by its bare name,
-/// `\newcounter{name}`, `\newboolean{name}`, `\newenvironment{name}`, `\@namedef{name}` (no `\DeclareOption{name}`);
+/// What is open at the command at `at` of `code`; `None` where that is the name another command defines.
+fn open_at(code: &[u8], at: usize) -> Option<Vec<Open<'_>>> {
+  let mut structure = Structure::new(code);
+  while structure.seek().is_some_and(|next| next < at) {
+    structure.step();
+  }
+  (!structure.at_a_name()).then_some(structure.open)
+}
+
+/// Where `code` defines `name`: `\def\name`, `\newcommand*{\name}`, `\expandafter\let\csname name`, babel's
+/// `\adddialect\name` (ngermanb.ldf:56), or, by its bare name, `\newcounter{name}`, `\newboolean{name}`, `\newenvironment{name}`, `\@namedef{name}` (no `\DeclareOption{name}`);
 /// with where the name is and whether that leaves it free, as `\let\name\relax` does.
 fn definitions<'a>(
   code: &'a [u8],
@@ -442,7 +499,7 @@ fn definitions<'a>(
 ) -> impl Iterator<Item = (usize, usize, bool)> + 'a {
   static DEFINER: LazyLock<Regex> = LazyLock::new(|| {
     Regex::new(concat!(
-      r"(?-u)\\(?:[a-zA-Z@]*def|@?[dD]efine[a-zA-Z@]*|let|(?:[nN]ew|[rR]enew|[pP]rovide|Declare)[a-zA-Z@]*)",
+      r"(?-u)\\(?:[a-zA-Z@]*def|@?[dD]efine[a-zA-Z@]*|let|(?:[nN]ew|[rR]enew|[pP]rovide|Declare)[a-zA-Z@]*|add(?:dialect|language))",
       r"\s*\*?\s*\{?\s*(?:\\csname\s*|\\)$",
       r"|\\(?:[a-zA-Z@]*(?:namedef|[eE]nvironment)|newcounter|newboolean|newtheorem)\s*\*?\s*\{\s*$"
     ))
@@ -543,19 +600,35 @@ impl Open<'_> {
   /// May the code in it not run: a conditional's branch, an option's code, a macro's body? A hook's runs (revtex4-2.cls:7604
   /// `\appdef\rtx@require@packages{…}`).
   fn may_not_run(&self) -> bool {
-    static BRANCH: LazyLock<Regex> = LazyLock::new(|| {
-      Regex::new(r"(?-u)^(?:[a-zA-Z@]*@|Input)?(?i:if)|^Declare[a-zA-Z@]*(?:Option|Keys)")
-        .expect("a valid pattern")
+    static OPTION: LazyLock<Regex> = LazyLock::new(|| {
+      Regex::new(r"(?-u)^Declare[a-zA-Z@]*(?:Option|Keys)").expect("a valid pattern")
     });
+    match self {
+      Open::Conditional(_) => true,
+      Open::Group(_, command) => self.runs_now() || self.is_body() || OPTION.is_match(command),
+    }
+  }
+
+  /// Is it a macro's body, or the name or the parameters before one?
+  fn is_body(&self) -> bool {
     static DEFINER: LazyLock<Regex> = LazyLock::new(|| {
       Regex::new(r"(?-u)^(?:[egx]?def|(?:re)?new(?:command|environment)|providecommand|DeclareRobustCommand|define@key)$")
         .expect("a valid pattern")
     });
+    let Open::Group(before, command) = self else {
+      return false;
+    };
+    DEFINER.is_match(before) || DEFINER.is_match(command)
+  }
+
+  /// Does the code in it run as TeX reads it, if it does: a conditional's branch, in braces too (`\@ifundefined{…}{…}{…}`)?
+  fn runs_now(&self) -> bool {
+    static BRANCH: LazyLock<Regex> = LazyLock::new(|| {
+      Regex::new(r"(?-u)^(?:[a-zA-Z@]*@|Input)?(?i:if)").expect("a valid pattern")
+    });
     match self {
-      Open::Conditional(_) => true,
-      Open::Group(before, command) => {
-        BRANCH.is_match(command) || DEFINER.is_match(before) || DEFINER.is_match(command)
-      },
+      Open::Conditional(skipped) => !skipped,
+      Open::Group(_, command) => BRANCH.is_match(command) && !self.is_body(),
     }
   }
 
@@ -1039,28 +1112,52 @@ mod tests {
   }
 
   /// A definition is TeX's surely where the file's top level makes it: not in an option's code, a conditional, a macro's body
-  /// or argument (amsart.cls:982 `\@tempa{…\newdimen\mathindent…}`), nor a `\let` to nothing.
+  /// or argument (amsart.cls:982 `\@tempa{…\newdimen\mathindent…}`), nor a `\let` to nothing. One in a conditional is
+  /// made as the file is read, if at all; one in a hook's or a caption's code is not (russianb.ldf:221).
   #[test]
   fn a_mention_is_no_definition() {
     for (text, has) in [
-      (r"\newcommand{\X}[1]{a}", [true, true, true, false]),
-      (r"\long\def \X#1{a}", [true, true, true, false]),
+      (r"\newcommand{\X}[1]{a}", [true, true, true, true, false]),
+      (r"\long\def \X#1{a}", [true, true, true, true, false]),
       (r"\expandafter\let\csname X\endcsname\a", [
-        true, true, true, false,
+        true, true, true, true, false,
       ]),
-      (r"\newif\ifa \newcounter{X}", [true, true, true, false]),
-      (r"\DeclareOption{a}{\def\X{b}}", [true, true, false, false]),
-      (r"\ifa\def\X{b}\fi", [true, true, false, false]),
-      (r"\newcommand*{\a}{\let\X\b}", [true, true, false, false]),
-      (r"\@tempa{\newdimen\X}", [true, true, false, false]),
-      (r"\let\X=\relax", [true, false, false, true]),
-      (r"\global\let\X\@undefined \a", [true, false, false, true]),
-      (r"\let\a\@undefined \X", [true, false, false, false]),
-      (r"\DeclareOption{X}{}", [true, false, false, false]),
-      (r"\a{\X}", [true, false, false, false]),
-      (r"\def\a@def{\X}", [true, true, false, false]),
-      (r"\newenvironment{X*}{}{}", [false; 4]),
-      (r"\def\Xa{}\csname X+\endcsname X \X@", [false; 4]),
+      (r"\newif\ifa \newcounter{X}", [
+        true, true, true, true, false,
+      ]),
+      (r"\adddialect\X0 \addlanguage\a", [
+        true, true, true, true, false,
+      ]),
+      (r"\adddialect\a\X", [true, false, false, false, false]),
+      (r"\DeclareOption{a}{\def\X{b}}", [
+        true, true, false, false, false,
+      ]),
+      (r"\ifa\def\X{b}\fi", [true, true, true, false, false]),
+      (r"\@ifundefined{a}{\ifa\else\def\X{b}\fi}{}", [
+        true, true, true, false, false,
+      ]),
+      (r"\iffalse\def\X{b}\fi", [true, true, false, false, false]),
+      (r"\def\@ifa{\def\X{b}}", [true, true, false, false, false]),
+      (r"\AtBeginDocument{\providecommand{\X}{b}}", [
+        true, true, false, false, false,
+      ]),
+      (r"\addto\captionsa{\ifa\def\X{b}\fi}", [
+        true, true, false, false, false,
+      ]),
+      (r"\newcommand*{\a}{\let\X\b}", [
+        true, true, false, false, false,
+      ]),
+      (r"\@tempa{\newdimen\X}", [true, true, false, false, false]),
+      (r"\let\X=\relax", [true, false, false, false, true]),
+      (r"\global\let\X\@undefined \a", [
+        true, false, false, false, true,
+      ]),
+      (r"\let\a\@undefined \X", [true, false, false, false, false]),
+      (r"\DeclareOption{X}{}", [true, false, false, false, false]),
+      (r"\a{\X}", [true, false, false, false, false]),
+      (r"\def\a@def{\X}", [true, true, false, false, false]),
+      (r"\newenvironment{X*}{}{}", [false; 5]),
+      (r"\def\Xa{}\csname X+\endcsname X \X@", [false; 5]),
     ] {
       let code = Code {
         path:   String::new(),
@@ -1069,7 +1166,7 @@ mod tests {
         raw:    false,
       };
       let name = memmem::Finder::new("X");
-      let asks: [Ask; 4] = [mentions, defines, surely_defines, surely_frees];
+      let asks: [Ask; 5] = [mentions, defines, defines_now, surely_defines, surely_frees];
       assert_eq!(asks.map(|ask| ask(&code, &name)), has, "{text}");
     }
   }
