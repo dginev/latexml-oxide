@@ -390,6 +390,9 @@ LoadDefinitions!({
   DefConstructor!("\\lx@deluxe@tablenotetext{}{}",
     "<ltx:note role='footnotetext' mark='#mark'>#2</ltx:note>",
     mode => "internal_vertical", sizer => sub[_whatsit] { Ok(out_of_line_size()) },
+    // The note is set after the table under `\@parboxrestore` (latex.ltx:16288; aastex.cls 5.x:1153-1157,
+    // emulateapj.cls:1319, :1424-1427), so its `\\` breaks a line of the note, not a row (astro-ph0010174, 0708.0835).
+    before_digest => { Let!("\\\\", "\\@normalcr"); },
     properties => sub[args] {
       let mark = args[0].as_ref().map(shown_mark).unwrap_or_default();
       Ok(stored_map!("mark" => Stored::String(pin(&mark))))

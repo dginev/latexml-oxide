@@ -51,6 +51,7 @@ pub mod processor;
 pub mod radix;
 
 // Concrete post-processors (alphabetical)
+mod bundled_history;
 pub mod collector;
 pub mod crossref;
 pub mod external_documents;

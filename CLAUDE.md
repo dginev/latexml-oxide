@@ -111,6 +111,9 @@ two mission targets. **[`docs/README.md`](docs/README.md)** is the single index:
 multi-level, themed table of contents saying what each doc is for and when to read
 it. Read it when you need to find or place a doc.
 
+**[`docs/MASTER_PLAN.md`](docs/MASTER_PLAN.md) is the plan** for v0.8.1 and v0.8.2: the contract, the schedule, the order
+of work over the rows, and the themes of v0.8.2 in the order they are taken.
+
 **[`docs/SYNC_STATUS.md`](docs/SYNC_STATUS.md) is the start-here worklist** for both
 targets (ranked rows — take the top unblocked one). Labels there have gone
 stale before: verify a status against its named guard test or `gh issue view` before
@@ -302,7 +305,7 @@ single-char `<mi>` (`\mathrm{d}`) says `normal` and an italic one says nothing (
 MathML.pm:717-719). Known residual: non-`normal` values Perl emits too — on
 `<mn>`/`<mo>`, and on any token whose text Plane 1 cannot carry (`\mathbf{\infty}`), the bold
 kept under `--hackplane1`, every token under `--noplane1`. They give way to CSS (DG 2026-12-23: "move away
-from using mathvariant in favour of CSS"; row VALCORE, v0.8.2). The spec (W3C CR snapshot and Editor's Draft) is kept locally, uncommitted, in
+from using mathvariant in favour of CSS"; row VALCORE, v0.8.1). The spec (W3C CR snapshot and Editor's Draft) is kept locally, uncommitted, in
 `background/mathml-core/`.
 
 Do **not** reason from "MathML 3 defines an element for exactly this purpose" —

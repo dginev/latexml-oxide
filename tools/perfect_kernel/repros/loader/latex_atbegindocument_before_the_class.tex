@@ -1,0 +1,14 @@
+% mechanism: our plain base (latexml_engine/src/tex.rs) defined a no-op `\AtBeginDocument`, which plain.tex, Perl's
+%   TeX.pool and TeX leave undefined; before `\documentclass` that stub took the call the LaTeX kernel should have.
+% witness: none (the LaTeX route of the same stub)
+% oracle:  pdflatex 0 errors; prints "HOOKTEXT Body alpha omega."
+% engines: rust MAIN1717 0 errors, "HOOKTEXT" dropped silently
+% expect:  0 errors, 0 warnings; the hook's text opens the body
+% preload: none
+% row:     has `<p>HOOKTEXT Body alpha omega.</p>`
+% status:  GREEN (RED on MAIN1717)
+\AtBeginDocument{HOOKTEXT }
+\documentclass{article}
+\begin{document}
+Body alpha omega.
+\end{document}

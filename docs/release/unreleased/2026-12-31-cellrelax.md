@@ -1,0 +1,1 @@
+  - **A macro at the end of a table cell no longer ends the cell's group, and a table note's `\\` breaks the note**: with the array package a cell and an `@{…}` end with `\relax` as array.sty's do (`\diagbox &`, `@{\extracolsep}`), and `\\` inside `\tablenotetext{..}{..}` is a line break of the note, not a row end of the table.

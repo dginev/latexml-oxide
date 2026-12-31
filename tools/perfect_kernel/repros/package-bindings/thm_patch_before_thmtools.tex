@@ -1,0 +1,18 @@
+% mechanism: `\usepackage{thm-patch}` before thmtools loads the thmtools binding (see thm_autoref_before_amsthm_and_thmtools)
+% witness: 2611.12358 2609.21615 (the same loop through thm-autoref)
+% oracle:  pdflatex 0 errors: "1 One / Theorem 1.1. A statement."
+% engines: rust MAIN1716: the time limit; rust 0.8.0: 56 errors
+% status:  RED (MAIN1716) -> GREEN (SINGLES3)
+% row:     errors 0
+% row:     count 1 `<theorem `
+% row:     has `<tag>Theorem 1.1</tag>`
+% row:     has `<p><text font="italic">A statement.</text></p>`
+\documentclass{article}
+\usepackage{amsthm}
+\usepackage{thm-patch}
+\usepackage{thmtools}
+\newtheorem{theorem}{Theorem}[section]
+\begin{document}
+\section{One}
+\begin{theorem}\label{t} A statement. \end{theorem}
+\end{document}

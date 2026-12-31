@@ -1,0 +1,21 @@
+% mechanism: control of array_cell_end_relax_two_argument_macro: `p{}` and `m{}` columns (array.sty:106-112 `\insert@pcolumn`)
+% oracle:  pdflatex 0 `!`, 1 page
+% engines: rust MAIN1725 0 E, the same XML before and after
+% expect:  0 errors, 0 warnings; rows "a b c", "x y z"
+% status:  GREEN before and after (CELLRELAX control)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<p>a</p> </inline-block></td> <td align="left" vattach="middle"><inline-block vattach="middle" width="56.9pt"> <p>b</p> </inline-block></td> <td align="center">c</td> </tr>`
+% row:     has `<p>y</p> </inline-block></td> <td align="center">z</td> </tr>`
+% row:     has `</tabular> </para> <para xml:id="p2"> <p>Tail words survive.</p>`
+\documentclass{article}
+\usepackage{array}
+\newcommand\two[2]{\mbox{#1}\mbox{#2}}
+\begin{document}
+\begin{tabular}{p{2cm}m{2cm}c}
+a\two & b\two & c \\
+x & y & z \\
+\end{tabular}
+
+Tail words survive.
+\end{document}

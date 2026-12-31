@@ -1,0 +1,19 @@
+% mechanism: `\usepackage{thm-listof,thm-kv}` before thmtools: each name loads the thmtools binding (the second a no-op)
+% witness: 2611.12358 2609.21615 (the same loop through thm-autoref)
+% oracle:  pdflatex 0 errors: "List of Theorems / 1 Theorem (Named) / Theorem 1 (Named). A statement. Tail."
+% engines: rust MAIN1716: Fatal (infinite expansion loop)
+% status:  RED (MAIN1716) -> GREEN (SINGLES3)
+% row:     errors 0
+% row:     has `<title>List of Theorems</title>`
+% row:     has `<text font="bold"> </text>(Named)<text font="bold">.</text></title>`
+% row:     has `<p>Tail.</p>`
+\documentclass{article}
+\usepackage{amsthm}
+\usepackage{thm-listof,thm-kv}
+\usepackage{thmtools}
+\declaretheorem[name=Theorem]{theorem}
+\begin{document}
+\listoftheorems[ignoreall,show={theorem}]
+\begin{theorem}[Named] A statement. \end{theorem}
+Tail.
+\end{document}

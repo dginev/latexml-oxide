@@ -1,0 +1,17 @@
+% mechanism: our plain base (latexml_engine/src/tex.rs) defined a no-op `\AtBeginDocument`, which plain.tex, Perl's
+%   TeX.pool and TeX leave undefined; generic files tell LaTeX from plain by that name (babel.def:43, hyphen.cfg:44).
+% witness: none (a sibling route to babel.def from a plain document: a language file by `\input`)
+% oracle:  pdftex (plain, TL 2025) 1 error: undefined `\bbl@opt@layout` at txtbabel.def:40; a Spanish date
+% engines: rust MAIN1717 15 errors (first: undefined `\bbl@trace`)
+% expect:  exactly TeX's one error, 0 warnings
+% requires: spanish.sty spanish.ldf
+% preload: ar5iv.sty
+% row:     errors 1
+% row:     has `ody alpha`
+% row:     has ` omega.</text></p>`
+% row:     lacks `bbl@`
+% status:  GREEN (RED on MAIN1717)
+\input spanish.sty
+\selectlanguage{spanish}
+Body alpha \today\ omega.
+\bye

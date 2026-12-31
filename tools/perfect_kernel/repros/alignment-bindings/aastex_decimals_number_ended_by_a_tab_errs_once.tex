@@ -1,0 +1,26 @@
+% mechanism: a number in a `D` cell with no space before its `&`, after `\decimals`: `\zdoit#1 ` reads past the tab and
+%          pdflatex errs; here the number ends at the tab (the alignment's own column end, read by meaning), one Error a cell
+% witness: 1712.01997 2308.10484 (the sibling: a number with no space before the row end, which ours reads)
+% oracle:  pdflatex 101 errors: NOT valid input, ours errs once for each such cell
+% engines: rust MAIN1716: 11 errors (group cascade)
+% status:  RED (MAIN1716) -> GREEN (SINGLES3)
+% requires: aastex701.cls
+% row:     errors 2
+% row:     count 3 `<tr>`
+% row:     has `<tr> <td align="left" border="t">G115</td> <td align="right" border="t" class="ltx_norightpad"><Math mode="inline" tex="9" text="9"`
+% row:     has `<tr> <td align="left" border="b">G117</td> <td align="right" border="b" class="ltx_norightpad"><Math mode="inline" tex="10" text="10"`
+% row:     count 2 `class="ltx_noleftpad">.<Math mode="inline" tex="5" text="5"`
+% row:     has `class="ltx_noleftpad">.<Math mode="inline" tex="58" text="58"`
+\documentclass[twocolumn]{aastex701}
+\begin{document}
+\begin{deluxetable*}{lDD}
+\tablecaption{Flux densities.}
+\tablehead{\colhead{ID} &\multicolumn2c{RA} &\multicolumn2c{Flux}}
+\decimals
+\startdata
+G115 & 9.58& 438.5 \\
+G117 &10.03&185.5\\
+\enddata
+\end{deluxetable*}
+Tail words survive.
+\end{document}

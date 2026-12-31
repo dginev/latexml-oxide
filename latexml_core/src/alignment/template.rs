@@ -234,6 +234,9 @@ fn group_cell(col: &mut Cell) {
   if boxed {
     after.insert(close, T_CS!("\\lx@alignment@cell@endgraf"));
   }
+  // array.sty:101, :110 `\relax`: what a macro at the cell's end takes for a missing argument (`\diagbox &`: 2206.09548,
+  // 2303.09381, 1711.06680), not the `\endgroup`
+  after.insert(close, T_CS!("\\relax"));
   col.before = Some(Tokens::new(before));
   col.after = Some(Tokens::new(after));
 }

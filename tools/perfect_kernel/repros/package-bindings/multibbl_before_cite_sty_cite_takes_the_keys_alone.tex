@@ -1,0 +1,26 @@
+% mechanism: cite.sty AFTER multibbl redefines `\@citex` and `\nocite` (cite.sty:307, :332), one argument each; the
+%          cite binding defines neither, so the multibbl binding compares cite at its load with cite now. cite.sty
+%          BEFORE multibbl keeps the list argument (1408.1718, through scicite.sty)
+% witness: 1408.1718 (the other order, a control); no paper has this order: the rule is the packages'
+% oracle:  pdflatex 0 errors: "See [1] x1 and more. Tail words survive. / Title A"
+% engines: rust MAIN1716: 4 errors
+% status:  RED (MAIN1716) -> GREEN (SINGLES3)
+% requires: multibbl.sty
+% row:     errors 0
+% row:     count 1 `<Math `
+% row:     has `</Math> and more. Tail words survive.</p>`
+% row:     has `<title>Title A</title>`
+\begin{filecontents*}[overwrite]{mbc-a.bbl}
+\begin{thebibliography}{2}
+\bibitem{ka} A. Author. Alpha entry.
+\bibitem{kb} B. Author. Beta entry.
+\end{thebibliography}
+\end{filecontents*}
+\documentclass{article}
+\usepackage{multibbl}
+\usepackage{cite}
+\newbibliography{mbc-a}
+\begin{document}
+See \cite{ka} $x_1$ and more. Tail words survive.\nocite{kb}
+\bibliography{mbc-a}{file}{Title A}
+\end{document}

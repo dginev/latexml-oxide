@@ -1,0 +1,20 @@
+% mechanism: control of tablenotetext_cr_row_after_the_note: `\footnote{First \\ second}` in a cell (`\lx@note`, which lets `\\` itself)
+% oracle:  pdflatex 0 `!`, 1 page
+% engines: rust MAIN1725 0 E, the same XML before and after
+% expect:  0 errors, 0 warnings; the footnote with one break; row "x | y"
+% status:  GREEN before and after (CELLRELAX control)
+% requires: emulateapj.cls
+% row:     errors 0
+% row:     warnings 0
+% row:     has `</tags>First <break/>second</note></td> <td align="center">y</td> </tr> </tbody>`
+% row:     has `<p>Tail words survive.</p>`
+\documentclass{emulateapj}
+\begin{document}
+\begin{table}
+\begin{tabular}{cc}
+one & two \\
+x\footnote{First \\ second} & y\\
+\end{tabular}
+\end{table}
+Tail words survive.
+\end{document}

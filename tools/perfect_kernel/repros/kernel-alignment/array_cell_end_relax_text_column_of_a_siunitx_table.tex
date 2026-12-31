@@ -1,0 +1,25 @@
+% mechanism: with the array package a cell ends `<{...} \relax \d@llarend` (array.sty:97-103 `\insert@column`), so a macro at the cell's end that
+%   reads its missing arguments from the template takes `\textonly@unskip` and `\relax`; ours had the cell group's `\endgroup` there.
+% shape:   the `l` column of an `lS` table
+% witness: shape of 2206.09548
+% oracle:  pdflatex 0 `!`, 1 page
+% engines: rust MAIN1725 1 E; release 0.8.0 0 E
+% expect:  0 errors, 0 warnings; rows "a | 1.5", "x | 2.25"
+% status:  GREEN (CELLRELAX)
+% requires: siunitx.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<td align="left" thead="row">a</td> <td align="left"><Math mode="inline" tex="1.5"`
+% row:     has `<td align="left" thead="row">x</td> <td align="left"><Math mode="inline" tex="2.25"`
+% row:     has `</tabular> </para> <para xml:id="p2"> <p>Tail words survive.</p>`
+\documentclass{article}
+\usepackage{siunitx}
+\newcommand\two[2]{\mbox{#1}\mbox{#2}}
+\begin{document}
+\begin{tabular}{lS}
+a\two & 1.5 \\
+x & 2.25 \\
+\end{tabular}
+
+Tail words survive.
+\end{document}

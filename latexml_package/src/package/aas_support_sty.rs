@@ -1,4 +1,7 @@
-use latexml_core::definition::origin::{DefinitionOrigin, OriginGuard};
+use latexml_core::{
+  definition::origin::{DefinitionOrigin, OriginGuard},
+  gullet::is_column_end,
+};
 
 use crate::{
   acknowledgements::{headed_by, headed_by_argument},
@@ -1020,7 +1023,13 @@ LoadDefinitions!({
   // the environment's `\begin`.
   Let!("\\aas@@set@deluxetable@template", "\\set@deluxetable@template");
   DefMacro!("\\set@deluxetable@template",
-    "\\global\\deluxedecimalsfalse\\let\\decimals\\deluxedecimals\\aas@@set@deluxetable@template");
+    "\\global\\deluxedecimalsfalse\\global\\lx@aas@headfalse\\let\\decimals\\deluxedecimals\\aas@@set@deluxetable@template");
+  // The head's rows are never read for decimals: `\zdoit` is `\relax` until the head's end runs `\savedecimals`
+  // (aastex701.cls:12108-12111, aastex63.cls:5426-5429 `\\\ifdeluxedecimals\savedecimals\fi\hline`), so a head row
+  // that ends in `&` over a `D` column is an empty cell (2102.05079).
+  RawTeX!(r"\newif\iflx@aas@head
+\let\aas@@startdata\startdata
+\def\startdata{\global\lx@aas@headtrue\aas@@startdata\noalign{\global\lx@aas@headfalse}}");
   def_macro_noop("\\colnumbers")?;
   DefMacro!("\\deluxedecimalcolnumbers", "\\deluxedecimalstrue\\colnumbersontrue");
   Let!("\\decimalcolnumbers", "\\deluxedecimalcolnumbers");
@@ -1047,8 +1056,8 @@ LoadDefinitions!({
   fn build_d_columns() {
     with_building_template(|template| {
       template.add_column(Cell {
-        before: Some(Tokens!(T_CS!("\\hfill"), T_CS!("\\ifdeluxedecimals"), T_CS!("\\expandafter"),
-          T_CS!("\\aas@start@D@column"), T_CS!("\\fi"))),
+        before: Some(TokenizeInternal!(
+          r"\hfill\ifdeluxedecimals\iflx@aas@head\else\expandafter\expandafter\expandafter\aas@start@D@column\fi\fi")),
         after: Some(Tokens!(T_CS!("\\aas@end@D@column"))),
         ..Cell::default()
       });
@@ -1081,6 +1090,12 @@ LoadDefinitions!({
   // The word is read unexpanded, as `\zdoit#1 ` takes it (a `\substack` in it: 2102.12609, 2004.13722; aastex7.cls's
   // `\bf0.\bf038`, 2511.07554), and no further: the rest is the cell's ordinary text. TeX reads on over a row end
   // written without a space before it; ours ends the word there, as the collcell scan does (1712.01997, 2308.10484).
+  /// Whether the next token starts a column template's end (`\lx@column@trimright`, `\aas@end@D@column`), by meaning.
+  fn next_is_template_end() -> Result<bool> {
+    let Some(token) = read_token()? else { return Ok(false) };
+    unread_one(token);
+    Ok(token.defined_as(&T_CS!("\\lx@column@trimright")) || token.defined_as(&T_CS!("\\aas@end@D@column")))
+  }
   DefMacro!("\\aas@start@D@column", sub[_args] {
     let stops = ["\\aas@end@D@column", "\\lx@column@trimright", "\\lx@alignment@newline", "\\tabularnewline",
       "\\enddata", "\\end"].map(|cs| T_CS!(cs));
@@ -1106,6 +1121,21 @@ LoadDefinitions!({
       }
     }
     let [integer, fraction] = parts;
+    // A cell that an alignment tab ends with no space before it, an empty cell's too: the alignment has put the column's
+    // end back already (the template's end stopped the read), where `\zdoit#1 ` reads on and pdflatex errs or never ends
+    // (`\nodata` is the class's empty cell). That end is passed on between the parts, so the row keeps its cells.
+    let mut ended: Vec<Token> = Vec::new();
+    let mut by_tab = false;
+    if next_is_template_end()? {
+      Error!("unexpected", "&", "A cell of a `D` column after \\decimals ends without a space (an empty cell is \\nodata)");
+      while let Some(token) = read_token()? {
+        ended.push(token);
+        if let Some((_, kind, _)) = is_column_end(&token) {
+          by_tab = kind == "align";
+          break;
+        }
+      }
+    }
     let math = |part: Vec<Token>, out: &mut Vec<Token>| {
       if !part.is_empty() {
         out.extend([T_BEGIN!(), T_CS!("\\let"), T_ACTIVE!('$'), T_CS!("\\relax"), T_CS!("\\savedollar")]);
@@ -1115,12 +1145,24 @@ LoadDefinitions!({
     };
     let mut out: Vec<Token> = Vec::new();
     math(integer, &mut out);
+    if !ended.is_empty() && !by_tab {
+      // (a row end: the pair's second column has no cell)
+      if !fraction.is_empty() {
+        out.push(T_OTHER!("."));
+        math(fraction, &mut out);
+      }
+      out.extend(ended);
+      return Ok(Tokens::new(out));
+    }
     out.extend(TokenizeInternal!("\\lx@add@cssclass{ltx_norightpad}").unlist());
-    out.push(T_ALIGN!());
+    if by_tab { out.extend(ended) } else { out.push(T_ALIGN!()) }
     out.extend(TokenizeInternal!("\\lx@add@cssclass{ltx_noleftpad}").unlist());
     if !fraction.is_empty() {
       out.push(T_OTHER!("."));
       math(fraction, &mut out);
+    }
+    if by_tab {
+      out.push(T_ALIGN!());
     }
     Ok(Tokens::new(out))
   });

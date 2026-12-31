@@ -1,0 +1,29 @@
+% mechanism: a paragraph between two entries is the open entry's text; `\item[$\alpha$]` is an entry whose label is
+%          math, its text holding `\emph` and `\ac`
+% witness: 2207.00849 2209.02052 (the two shapes together)
+% oracle:  pdflatex 0 errors: "ANF A-Normal Form / CPS Continuation Passing Style (a compiler term) / Symbols /
+%          α the angle / β1 the first coefficient, see A-Normal Form (ANF)"
+% engines: rust MAIN1716: 11 errors; rust 0.8.0: 8
+% status:  RED (never green) -> GREEN (SINGLES3)
+% requires: acronym.sty
+% row:     errors 0
+% row:     count 4 `<glossaryentry `
+% row:     has `role="definition">Continuation Passing Style (a compiler term) <text font="bold">Symbols</text></glossaryphrase> </glossaryentry>`
+% row:     count 2 `role="label"><Math mode="inline"`
+% row:     has `</Math></glossaryphrase> <glossaryphrase key="the angle" role="definition">the angle</glossaryphrase> </glossaryentry>`
+% row:     has `role="definition">the <emph font="italic">first</emph> coefficient, see <glossaryref inlist="acronym" key="ANF" show="long"/> (<glossaryref inlist="acronym" key="ANF" show="short"/>)</glossaryphrase> </glossaryentry> </glossarylist> </glossary>`
+% row:     has `<p>Tail words survive.</p>`
+\documentclass{article}
+\usepackage{acronym}
+\begin{document}
+\section*{Abbreviations}
+\begin{acronym}[ANF]\itemsep-2pt
+\acro{ANF}{A-Normal Form}
+\acro{CPS}{Continuation Passing Style\acroextra{ (a compiler term)}}
+
+\textbf{Symbols}
+\item[$\alpha$] the angle
+\item[$\beta_1$] the \emph{first} coefficient, see \ac{ANF}
+\end{acronym}
+Tail words survive.
+\end{document}
