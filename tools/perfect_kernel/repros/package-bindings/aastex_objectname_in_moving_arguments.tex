@@ -1,0 +1,28 @@
+% mechanism: the undigested id travels with its command through a section title, a figure caption (and its toc
+%          copy), a tabular cell and a `deluxetable` caption and cell: the name alone each time, the id an attribute
+% witness: 1807.09315 (its ids are in the text; these are the contexts of the census papers)
+% oracle:  pdflatex 0 `!` (aastex701): "1. ON ANDROMEDA / Figure 1. About Triangulum / Crab Two / Table 1 About
+%          Pinwheel / Sombrero Whirlpool" (`\protect` in the title: without it aastex701 itself overflows)
+% engines: rust MAIN1721: "(catalog …)" after each of the eight names
+% status:  RED (MAIN1721) -> GREEN (SINGLES5)
+% preload: ar5iv.sty
+% requires: aastex701.cls
+% row:     errors 0
+% row:     lacks `(catalog`
+% row:     count 1 `data:catalog="M 31"`
+% row:     count 2 `data:catalog="M 33"`
+% row:     count 2 `data:catalog="M 101"`
+% row:     has `<title><tag close=" ">1</tag>On <text class="ltx_ast_objectname" data:catalog="M 31" xml:id="S1.2">Andromeda</text></title>`
+% row:     has `<caption><tag close=": ">Figure 1</tag>About <text class="ltx_ast_objectname" data:catalog="M 33" xml:id="S1.F1.3">Triangulum</text></caption>`
+% row:     has `<text class="ltx_ast_objectname" data:catalog="M 1" xml:id="S1.tab1.1.1.1.1">Crab</text></td>`
+% row:     has `data:catalog="M 2" xml:id="S1.tab1.1.1.2.1">Two</text></td>`
+% row:     has `<text class="ltx_ast_objectname" data:catalog="M 104" xml:id="S1.T1.4.2.1.1">Sombrero</text></td>`
+% row:     has `<text class="ltx_ast_objectname" data:catalog="M 51" xml:id="S1.T1.4.2.2.1">Whirlpool</text></td>`
+\documentclass{aastex701}
+\begin{document}
+\section{On \protect\objectname[M 31]{Andromeda}}
+\begin{figure}\caption{About \objectname[M 33]{Triangulum}}\end{figure}
+\begin{table}\begin{tabular}{ll}\objectname[M 1]{Crab} & \object[M 2]{Two}\\ a & b\end{tabular}\end{table}
+\begin{deluxetable}{ll}\tablecaption{About \objectname[M 101]{Pinwheel}}\tablehead{\colhead{A}&\colhead{B}}
+\startdata \objectname[M 104]{Sombrero} & \object[M 51]{Whirlpool}\\ \enddata\end{deluxetable}
+\end{document}

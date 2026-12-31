@@ -1,0 +1,19 @@
+% mechanism: `\acrodefplural{K}[short]{long}` is written the same way (acronym.sty:375-384): its short plural is
+%          handed on in braces
+% witness: none (the sibling of 1403.3425's `\acrodef`)
+% oracle:  pdflatex (TeX Live 2025): 4 `!` on the second pass, as for `\acrodef`; the paper-year reading "VMES"
+% engines: rust MAIN1721: 0 Errors, "]Versa module Eurocards" in the text, the short plural empty and the long "vmes"
+% status:  RED (MAIN1721) -> GREEN (SINGLES5)
+% requires: acronym.sty
+% row:     errors 0
+% row:     lacks `]Versa`
+% row:     has `<glossaryphrase key="VMES" role="short-plural">VMES</glossaryphrase>`
+% row:     has `<glossaryphrase key="Versa module Eurocards" role="long-plural">Versa module Eurocards</glossaryphrase>`
+% row:     has `Tail words survive.</p>`
+\documentclass{article}
+\usepackage{acronym}
+\acrodef{VME}{Versa module Eurocard}
+\acrodefplural{VME}[\MakeUppercase{vmes}]{Versa module Eurocards}
+\begin{document}
+First \acp{VME}, then \acp{VME}. Tail words survive.
+\end{document}

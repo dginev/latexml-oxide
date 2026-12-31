@@ -1,0 +1,37 @@
+% mechanism: the forms of `\objectname`/`\object` (one constructor): no option and an empty one give no attribute and
+%          no "(catalog )"; a tie, a dash pair, brackets in braces, math, `_`, `\&`, `\%`, a macro and an undefined
+%          command in the id are kept as written, none digested; an id from a user macro's parameter is substituted;
+%          the name is typeset (its math kept); in a formula the source form reverts with `[id]` only where the
+%          option holds something (`\object{m}` and `[]` bare, `[ ]` and `[id_1]` kept)
+% witness: 1807.09315; forms from the census: `HD~27962`, `1E 1841--045`, `[]` (astro-ph0106339), a macro
+%          (astro-ph0412016), `\object[#4]{#2}` in a `\newcommand` (1608.04390)
+% oracle:  pdflatex 0 `!` (aastex701): "Vega, Deneb, Altair; Andromeda, HD 27962, Kes 73; N5, Alpha Cen; HD 1234,
+%          NGC_1, Seven; Star one. F m + k + j + n x."
+% engines: rust MAIN1721: 1 Error (`\undefinedcat`), "(catalog …)" after every name, the bare forms "(catalog )"
+% status:  RED (MAIN1721) -> GREEN (SINGLES5)
+% preload: ar5iv.sty
+% requires: aastex701.cls
+% row:     errors 0
+% row:     lacks `(catalog`
+% row:     has `<p xml:id="p1.1"><text class="ltx_ast_objectname" xml:id="p1.1.1">Vega</text>, <text class="ltx_ast_objectname" xml:id="p1.1.2">Deneb</text>, <text class="ltx_ast_objectname" xml:id="p1.1.3">Altair</text>;</p>`
+% row:     has `<text class="ltx_ast_objectname" data:catalog="M 31" xml:id="p2.1.1">Andromeda</text>, <text class="ltx_ast_objectname" data:catalog="HD~27962" xml:id="p2.1.2">HD 27962</text>, <text class="ltx_ast_objectname" data:catalog="1E 1841--045" xml:id="p2.1.3">Kes 73</text>;`
+% row:     has `<text class="ltx_ast_objectname" data:catalog="{NGC [1]} 5" xml:id="p3.1.1">N5</text>, <text class="ltx_ast_objectname" data:catalog="$\alpha$ Cen_A ~ \&amp; 50\% x^2" xml:id="p3.1.2">Alpha Cen</text>;`
+% row:     has `<text class="ltx_ast_objectname" data:catalog="\cat~1234" xml:id="p4.1.1">HD 1234</text>, <text class="ltx_ast_objectname" data:catalog="NGC 1" xml:id="p4.1.2">NGC<sub xml:id="p4.1.2.1">1</sub></text>, <text class="ltx_ast_objectname" data:catalog="\undefinedcat 7" xml:id="p4.1.3">Seven</text>;`
+% row:     has `<text class="ltx_ast_objectname" data:catalog="HD 1b" xml:id="p5.1.1">Star one</text>.</p>`
+% row:     has `<Math mode="inline" tex="\objectname{m}+\objectname{k}+\objectname[ ]{j}+\objectname[id_1]{n}" text="[] * m + [] * k + [] * j + [] * n" xml:id="p6.m1">`
+\documentclass{aastex701}
+\newcommand\cat{HD}
+\newcommand\obj[4]{\object[#4]{#2}}
+\begin{document}
+\objectname{Vega}, \object{Deneb}, \objectname[]{Altair};
+
+\objectname[M 31]{Andromeda}, \object[HD~27962]{HD 27962}, \objectname[1E 1841--045]{Kes 73};
+
+\objectname[{NGC [1]} 5]{N5}, \objectname[$\alpha$ Cen_A ~ \& 50\% x^2]{Alpha Cen};
+
+\objectname[\cat~1234]{HD 1234}, \objectname[NGC 1]{NGC$_1$}, \objectname[\undefinedcat 7]{Seven};
+
+\obj{HD 1}{Star one}{x}{HD 1b}.
+
+F $\object{m}+\objectname[]{k}+\objectname[ ]{j}+\objectname[id_1]{n}$ x.
+\end{document}

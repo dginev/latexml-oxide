@@ -1,0 +1,28 @@
+% mechanism: the forms SINGLES5 leaves as they were: `\newacro` written by hand (acronym.sty:224-229, its text as
+%          typed) and `\acro` in the list with a case-changing short form, a robust `\textsc`, brackets inside braces,
+%          no option, an empty option
+% witness: none (the unchanged neighbours of 1403.3425's `\acrodef`)
+% oracle:  pdflatex 0 `!`: "Versa module Eurocard (VME)", "central unit (cpu)", "graphics unit (G[P]U)",
+%          "random memory (RAM)", "list entry (LE)"; the empty option prints an empty short form in TeX
+% engines: rust MAIN1721 and SINGLES5 the same
+% status:  CONTROL (no-regression; unchanged by SINGLES5)
+% requires: acronym.sty
+% row:     errors 0
+% row:     has `<glossaryphrase key="VME" role="short">VME</glossaryphrase>`
+% row:     has `<glossaryphrase key="cpu" role="short"><text font="smallcaps">cpu</text></glossaryphrase>`
+% row:     has `<glossaryphrase key="G[P]U" role="short">G[P]U</glossaryphrase>`
+% row:     has `<glossaryphrase key="RAM" role="short">RAM</glossaryphrase>`
+% row:     has `<glossaryphrase key="LE" role="short">LE</glossaryphrase>`
+% row:     has `Tail words survive.</p>`
+\documentclass{article}
+\usepackage{acronym}
+\newacro{VME}[\MakeUppercase{vme}]{Versa module Eurocard}
+\acrodef{CPU}[\textsc{cpu}]{central unit}
+\acrodef{GPU}[G{[P]}U]{graphics unit}
+\acrodef{RAM}{random memory}
+\begin{document}
+First \ac{VME}, \ac{CPU}, \ac{GPU}, \ac{RAM}, \ac{LE}. Tail words survive.
+\begin{acronym}
+\acro{LE}[\MakeUppercase{le}]{list entry}
+\end{acronym}
+\end{document}

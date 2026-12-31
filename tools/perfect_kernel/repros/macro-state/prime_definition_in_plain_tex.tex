@@ -1,0 +1,12 @@
+% mechanism: plain TeX's `'` is `^\bgroup\prim@s` too (plain.tex:718-723): the document's `\def\prime` is its meaning
+% witness: none (the plain side of 2407.08438's mechanism)
+% oracle:  pdftex 0 `!`: "a^T b^T c^TT"
+% engines: rust MAIN1721: the prime in all three
+% status:  RED (MAIN1721) -> GREEN (SINGLES5)
+% row:     errors 0
+% row:     has `tex="a^{T}"`
+% row:     has `tex="b^{T}"`
+% row:     has `tex="c^{TT}"`
+\def\prime{T}
+$a'$ $b^\prime$ $c''$
+\bye

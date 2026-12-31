@@ -1,0 +1,14 @@
+% mechanism: emulateapj shares the constructor (emulateapj.cls :1033-1036, the same `\def\@objectname[#1]#2{#2}`)
+% witness: 1807.09315's shape under the other class family
+% oracle:  pdflatex 0 `!` (emulateapj): "Star CX 86 and Virgo A end."
+% engines: rust MAIN1721: a display opened by the id's `\[`, "(catalog M 87)"
+% status:  RED (MAIN1721) -> GREEN (SINGLES5)
+% preload: ar5iv.sty
+% requires: emulateapj.cls
+% row:     errors 0
+% row:     has `<p xml:id="p1.1">Star <text class="ltx_ast_objectname" data:catalog="\[VTB2004\] CX 86" xml:id="p1.1.1">CX 86</text> and <text class="ltx_ast_objectname" data:catalog="M 87" xml:id="p1.1.2">Virgo A</text> end.</p>`
+% row:     lacks `<equation`
+\documentclass{emulateapj}
+\begin{document}
+Star \objectname[\[VTB2004\] CX 86]{CX 86} and \object[M 87]{Virgo A} end.
+\end{document}

@@ -1,0 +1,16 @@
+% mechanism: a document's `\DeclareMathSymbol{\prime}` and `\mathchardef\prime` are its prime (refused, the second
+%          left `\prime` with no output: every prime of the document vanished)
+% witness: none (siblings of 2407.08438's `\def`; the vanishing prime in a package is row MATHCHARDEFLOCKED)
+% oracle:  pdflatex 0 `!`: "A† B‡" (cmsy "79 and "7A)
+% engines: rust MAIN1721: `A′` and `tex="B"` (no prime at all); Perl the same
+% status:  RED (MAIN1721) -> GREEN (SINGLES5)
+% row:     errors 0
+% row:     has `<XMTok font="italic" role="UNKNOWN">A</XMTok> <XMTok fontsize="70%" name="prime" role="ID">†</XMTok>`
+% row:     has `tex="B^{\mathchar 634\relax}"`
+% row:     has `<XMTok font="italic" role="UNKNOWN">B</XMTok> <XMTok fontsize="70%"`
+% row:     lacks `′`
+\documentclass{article}
+\DeclareMathSymbol{\prime}{\mathord}{symbols}{"79}
+\begin{document}
+$A'$ {\mathchardef\prime="027A $B'$}
+\end{document}

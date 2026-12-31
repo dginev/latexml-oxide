@@ -1,0 +1,14 @@
+% mechanism: a kapproc paper that ships no class has the author-index commands from the binding: `\anxx` and
+%          `\startauthorindex` print nothing, `\anx{Name*}` the name up to its first `*` (2004 :2729-2779); `\,` in an
+%          index name is not typeset
+% witness: astro-ph0309439 (`\anxx{Dynamical Dark Energy}`), astro-ph0501572 (`\anxx{Brandl\, Bernhard R.}`)
+% oracle:  not run (the class is not in TeX Live); kapproc.cls 2004 :2729-2747 read
+% engines: rust MAIN1721: 3 Errors (`\startauthorindex`, `\anxx`, `\anx` undefined), the index name in the text
+% expect:  0 errors; "Silent. Shown Jane Roe here." (perfect_kernel_batchkapproc::author_index_without_a_shipped_class)
+% status:  RED (MAIN1721) -> GREEN (SINGLES5)
+\documentclass{kapproc}
+\begin{document}
+\articletitle{Title}
+\startauthorindex\anxx{Brandl\, Bernhard R.}Silent. Shown \anx{Jane Roe*} here.
+Math $a\,b$ end.
+\end{document}

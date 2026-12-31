@@ -14553,6 +14553,10 @@ binding loads lettersp in the class's order where the copy does (2408.07575, 250
 now takes, so OmniBus no longer loads): the binding autoloads natbib's, as Perl's OmniBus does. Guards
 `perfect_kernel_batch72a::*`; repros `tools/perfect_kernel/repros/stand-in-copies/`.
 
+The kapproc binding owns the author-index commands `\startauthorindex`, `\anx`, `\anxx` (kapproc.cls 2004 :2729-2779), so the
+2004 copy's `\startauthorindex`, run twice, never leaves a `\,` that calls itself (astro-ph0501138, a Fatal; pdflatex
+dies on the same code under LaTeX2e). Guard `perfect_kernel_batchkapproc::author_index_commands_are_the_bindings`.
+
 ### 732. → #731 (article, report and book assign their classes' names in their own load; what a base class defines is told by its load frame)
 
 ### 733. → #731 (A raw file's own repeat load of natbib after a binding's early load is the load TeX sees)

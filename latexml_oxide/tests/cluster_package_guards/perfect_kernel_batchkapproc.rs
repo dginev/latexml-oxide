@@ -2,9 +2,10 @@
 //! astro-ph0209066, q-bio0310016, astro-ph0612071, cond-mat0307735, astro-ph0409327). One guard per path of the
 //! binding: the title block (`\articletitle` as the document title, the class's fonts), the chapter bibliography and
 //! the named `.bbl`, the table rules and notes, the lettered captions' numbering, `\sidebyside`'s panels,
-//! `\chapappendix`'s lettering, the 2001 version's macros beside a document's own, and a shipped copy read after the
-//! binding. Each converts its repro (pdflatex-checked against the shipped class) and asserts zero Errors and Warnings
-//! and the whole element.
+//! `\chapappendix`'s lettering, the 2001 version's macros beside a document's own, a shipped copy read after the
+//! binding, and the author-index commands (astro-ph0501138, astro-ph0309439, astro-ph0501572). Each converts its repro
+//! (pdflatex-checked against the shipped class; `kapproc_authorindex_no_class` ships none: "oracle: not run") and
+//! asserts zero Errors and Warnings and the whole element.
 
 use latexml::util::test::{convert_files_with, convert_with, error_count, warning_count};
 
@@ -308,4 +309,81 @@ fn ion_and_enumerate_labels_are_the_class() {
     "1 1 item 1",
     "2 2 item 2"
   ]);
+}
+
+/// The first `<p …>…</p>` of `xml`, its formulas reduced to their `tex=`.
+fn first_paragraph(xml: &str) -> String {
+  let at = xml.find("<p ").expect("a paragraph");
+  let p = &xml[at..at + xml[at..].find("</p>").expect("closed paragraph")];
+  let mut out = String::new();
+  let mut rest = &p[p.find('>').expect("open tag") + 1..];
+  while let Some(math) = rest.find("<Math ") {
+    out.push_str(&rest[..math]);
+    let tex = math + rest[math..].find("tex=\"").expect("tex") + 5;
+    let end = tex + rest[tex..].find('"').expect("closed tex");
+    out.push_str(&format!("${}$", &rest[tex..end]));
+    rest = &rest[end + rest[end..].find("</Math>").expect("closed formula") + 7..];
+  }
+  out.push_str(rest);
+  out.split_whitespace().collect::<Vec<_>>().join(" ")
+}
+
+/// The author index is the binding's (2004 :2729-2779): a shipped copy's `\startauthorindex`, run twice, makes `\,` call
+/// itself in math (astro-ph0501138: Fatal PushbackLimit); ours never arms it. `\anx{Name*}` prints the name up to its
+/// first `*`, `\anxx` nothing, the copy's own `\copyonly` stays; with one `\anx` (the control) the text is pdflatex's.
+#[test]
+fn author_index_commands_are_the_bindings() {
+  for (tex, want) in [
+    (
+      repro!("authorindex/kapproc_authorindex_shipped_loop.tex"),
+      r"Silent. Shown Jane Roe here. COPYONLY. Math $\sim 2.5\,{L}_{\odot}$ end.",
+    ),
+    (
+      repro!("authorindex/kapproc_authorindex_shipped_single.tex"),
+      r"Shown Jane Roe here and $a\,b$.",
+    ),
+  ] {
+    let (log, xml) = convert_files_with(
+      tex,
+      &[("kapproc.cls", repro!("authorindex/kapproc.cls"))],
+      Some(PRELOAD),
+    );
+    assert_eq!((error_count(&log), warning_count(&log)), (0, 0), "{log}");
+    assert_eq!(log.matches("Fatal:").count(), 0, "{log}");
+    assert_eq!(texts(&xml, "<title>", "</title>"), ["Title"]);
+    assert_eq!(first_paragraph(&xml), want, "{xml}");
+  }
+}
+
+/// With no shipped class the three commands are defined (astro-ph0309439, astro-ph0501572: `\anxx` undefined, its
+/// index name left in the text): the silent ones print nothing, `\,` in an index name included.
+#[test]
+fn author_index_without_a_shipped_class() {
+  let xml = convert_clean(repro!("kapproc_authorindex_no_class.tex"));
+  assert_eq!(
+    first_paragraph(&xml),
+    r"Silent. Shown Jane Roe here. Math $a\,b$ end.",
+    "{xml}"
+  );
+}
+
+/// The class sets an index name in a group (2004 :2733-2742 `\authorastsplit`): a declaration in it ends with the
+/// name, with a shipped copy beside the document and with none.
+#[test]
+fn author_index_name_is_set_in_a_group() {
+  let tex = repro!("authorindex/kapproc_authorindex_declaration_in_the_name.tex");
+  let want = r#"<p xml:id="p1.1">A <text font="italic" xml:id="p1.1.1">Jane Roe</text> upright. B Ann Lee.</p>"#;
+  let (log, shipped) = convert_files_with(
+    tex,
+    &[("kapproc.cls", repro!("authorindex/kapproc.cls"))],
+    Some(PRELOAD),
+  );
+  assert_eq!((error_count(&log), warning_count(&log)), (0, 0), "{log}");
+  for xml in [shipped, convert_clean(tex)] {
+    let at = xml.find("<p ").expect("a paragraph");
+    assert_eq!(
+      &xml[at..at + xml[at..].find("</p>").expect("closed paragraph") + 4],
+      want
+    );
+  }
 }
