@@ -1,0 +1,13 @@
+% A plain document whose `\newcommand` loads the LaTeX pool: the control symbol let before it, used before and after.
+% oracle: pdftex errs at `\newcommand` alone and prints "x before x x"
+% 0.8.0: 0 errors; before the fix: an undefined `\x@protect`, then a Fatal
+% engines: pdftex
+% row: errors 0
+% row: warnings 0
+% row: count 2 `tex="\mathstrut x"`
+% row: has `</Math> before <Math`
+\let\<\mathstrut
+$\<x$ before
+\newcommand\foo{x}
+$\<x$ \foo
+\bye

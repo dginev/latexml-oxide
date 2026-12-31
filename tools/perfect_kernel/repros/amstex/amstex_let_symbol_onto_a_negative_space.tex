@@ -1,0 +1,15 @@
+% AMS-TeX's format has no `\protect`: a control symbol let to `\negthickspace` (amstex.tex:316, a plain macro) is it.
+% witness: hep-th9311040
+% oracle: pdftex 0 `!`, prints the integral and f(t1) over it
+% 0.8.0: 0 errors; before the fix: an undefined `\x@protect`, then a Fatal
+% engines: pdftex
+% requires: amstex.tex
+% row: errors 0
+% row: warnings 0
+% row: has `tex="\int_{[0,\xi]_{p}}\negthickspace\negthickspace f(t_{1})\,\Omega\,."`
+% row: has `rpadding="-5.6pt"`
+% row: lacks `protect`
+\input amstex
+\let\<\negthickspace
+$$\int_{[0,\xi]_p} \<\< f(t_1)\,\Omega\,. $$
+\bye

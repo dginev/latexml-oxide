@@ -1,0 +1,12 @@
+% Plain TeX has no `\protect`: a control symbol let to `\underbar` or `\mathstrut` (plain.tex:584, :1034) is it.
+% oracle: pdftex 0 `!`, prints an underlined "ab", "x after"
+% 0.8.0: 0 errors; before the fix: an undefined `\x@protect`, then a Fatal
+% engines: pdftex
+% row: errors 0
+% row: warnings 0
+% row: has `<text class="ltx_underline">ab</text>`
+% row: has `tex="\mathstrut x"`
+% row: has `</Math> after</p>`
+\let\|\underbar \let\<\mathstrut
+\|{ab} $\<x$ after
+\bye

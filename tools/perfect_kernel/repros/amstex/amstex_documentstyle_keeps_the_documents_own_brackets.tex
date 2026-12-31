@@ -1,0 +1,19 @@
+% As amstex_loaded_after_the_documents_own_brackets, where `\documentstyle` makes the document LaTeX's and the
+% LaTeX pool has a `\[` of its own: only the document's is kept.
+% oracle: pdftex 0 `!`, prints "(6) [a, b] = 0 after"
+% 0.8.0 and before the fix: 1 error, an `ltx:equation` inside the formula
+% preload: ar5iv.sty
+% engines: pdftex
+% requires: amstex.tex amsppt.sty
+% row: errors 0
+% row: warnings 0
+% row: count 1 `<equation`
+% row: has `tex="\left[a,b\right]=0" text="closed-interval@(a, b) = 0"`
+\def\[{\left [}
+\def\]{\right ]}
+\input amstex
+\documentstyle{amsppt}
+\document
+$$\[ a, b\]=0 \tag 6 $$
+after
+\enddocument
