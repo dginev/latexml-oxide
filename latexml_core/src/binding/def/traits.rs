@@ -215,8 +215,8 @@ impl IntoOption<Option<SizingClosure>> for &str {
       // literal string, get its size with the current font?
       let sized_data = String::from(self);
       Some(Rc::new(move |w| {
-        let font = match *w.get_property("font").unwrap() {
-          Stored::Font(ref font) => font.clone(),
+        let font = match w.get_property("font").as_deref() {
+          Some(Stored::Font(font)) => font.clone(),
           _ => lookup_font().unwrap(),
         };
         let options = sizer_options_from_whatsit(w);
