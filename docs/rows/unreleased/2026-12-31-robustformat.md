@@ -21,7 +21,7 @@ v0.8.2:
   - PLAINPROTECTBODY — as in Perl (TeX_Math.pool.ltxml:989-991, math_common.pool.ltxml:543-544, :655): the bodies of
     `\underline`, `\overline`, `\overrightarrow`, `\overleftarrow` and `\hphantom` begin with `\protect`, so in a plain
     document whose own `\protect` is `\noexpand` they err (3 Errors, on 0.8.0 too; pdftex clean). `\underbar`, which
-    runs `\underline`, errs with them since OD 1636 (0 → 2 Errors), and the rest of its paragraph goes into a formula.
+    runs `\underline`, errs with them since OD 1636 (0 → 3 Errors), and the rest of its paragraph goes into a formula.
     No paper known (18 plain papers naming `\protect` read, none moves). Minimal input: `\def\protect{\noexpand} \underbar{a} after
     more words \bye`; 1
   - ALIGNPLAINAUTO — `\align a&=b\\ c&=d\endalign` in a plain document without `\input amstex` loads the amsmath binding
