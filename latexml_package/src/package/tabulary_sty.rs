@@ -65,6 +65,17 @@ LoadDefinitions!({
 
   // stub in for macros that try to redefine it.
   DefMacro!("\\TY@tabular", "\\relax");
+  // tabulary.sty:96-104, which sphinxlatextables.sty:229-231 takes apart by its `\def\multicolumn`: text to patch, never
+  // run here (2208.14314). Perl's binding has none (KNOWN_PERL_ERRORS #1741).
+  RawTeX!(r"\def\TY@tab{%
+  \setbox\z@\hbox\bgroup
+  \let\[$\let\]$%
+  \let\equation$\let\endequation$%
+    \col@sep\tabcolsep
+    \let\d@llarbegin\begingroup\let\d@llarend\endgroup
+    \let\@mkpream\TY@mkpream
+      \def\multicolumn##1##2##3{\multispan##1\relax}%
+    \CT@start\TY@tabarray}");
 
   // tabulary.sty L57-58 documents \tymin / \tymax as the min/max
   // column-width dimens used by the algorithm. Papers configure them
