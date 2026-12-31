@@ -1003,7 +1003,7 @@ Stuff, More Stuff
         </equation>
       </equationgroup>
     </para>
-    <float class="biography" xml:id="S2.tab1">
+    <float class="ltx_float_biography" xml:id="S2.tab1">
       <tabular>
         <tr>
           <td>Picture of Me</td>

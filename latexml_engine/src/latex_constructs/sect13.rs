@@ -13,6 +13,34 @@ use crate::{
   text_box_args::{follow_nfss_text_size, text_box_properties},
 };
 
+/// TeX's `\end` by mode (tex.web §1045, §1054 `its_all_over`): the job ends in the main vertical list only. In a
+/// paragraph `\par` comes first (§1094); a vertical box or insert refuses it (§1051 `privileged`), one Error, the text
+/// goes on; a formula or an `\hbox` is closed with an Error (§1047, §1095) and the job then ends. OD #1605.
+fn end_the_job() -> Result<()> {
+  leave_horizontal()?;
+  let mode = lookup_mode();
+  // (the body's own list is `internal_vertical` too: the frame's `INNER_BOX` tells a box, tex.web §211)
+  if mode == pin!("internal_vertical") && lookup_bool_sym(pin!("INNER_BOX")) {
+    Error!(
+      "unexpected",
+      "\\end",
+      "You can't use `\\end' in internal vertical mode"
+    );
+    return Ok(());
+  }
+  if mode == pin!("math") || mode == pin!("display_math") {
+    Error!("expected", "$", "Missing $ inserted (`\\end' in a formula)");
+  } else if mode == pin!("restricted_horizontal") {
+    Error!(
+      "expected",
+      "}",
+      "Missing } inserted (`\\end' in a horizontal box)"
+    );
+  }
+  flush();
+  Ok(())
+}
+
 /// `\unitlength` in pt, to the sp: Perl's `picScale` multiplies the register
 /// (latex_constructs.pool.ltxml:4896-4921).
 fn unitlength_pt() -> Result<f64> { Ok(unitlength_sp()? as f64 / UNITY_F64) }
@@ -866,7 +894,7 @@ pub(crate) fn load() -> Result<()> {
 
   // Box commands for picture mode
   // Perl: \pic@makebox@ Undigested RequiredKeyVals Pair []{} — the master box constructor
-  // Creates optional <rect> for frame + <g class="makebox"> for content with positioning.
+  // Creates optional <rect> for frame + <g class="ltx_makebox"> for content with positioning.
   // Properties compute inner dimensions from $box->getSize and position from [pos] arg.
   //
   // The Perl macros are:
@@ -903,7 +931,7 @@ pub(crate) fn load() -> Result<()> {
       }
       // Content <g>: Perl `innerwidth='#width' innerheight='#height' innerdepth='#depth'`, the Dimensions rendered as
       // attributes (0.1pt), as the rect's `#fwidth`/`#fheight` are; the height and depth drawn (KPE #1704).
-      let mut g_attrs = map!("class" => "makebox".to_string());
+      let mut g_attrs = map!("class" => "ltx_makebox".to_string());
       for (attr, key) in [("innerwidth", "width"), ("innerheight", "innerheight"), ("innerdepth", "innerdepth")] {
         if let Some(v) = props.get(key) {
           let vs = v.to_attribute();
@@ -1108,9 +1136,13 @@ pub(crate) fn load() -> Result<()> {
   Let!("\\color@vbox", "\\relax");
   Let!("\\color@endbox", "\\relax");
 
-  // Perl: latex_constructs.pool.ltxml line 5802
-  // \stop — closes the current input mouth (Plain TeX command)
-  Let!("\\stop", "\\endinput");
+  // latex.ltx:15343, a macro whose first unexpandable token is `\clearpage`'s: a number scan that meets it stops there
+  // (`\ifnum\reporttype<0\stop\fi`, math/0702695). Perl's is expandable and cuts the input at once
+  // (latex_constructs.pool.ltxml:5757, KNOWN_PERL_ERRORS #1710), as an `\endinput` here did, silently. OD #1605.
+  DefMacro!(
+    "\\stop",
+    "\\clearpage\\deadcycles\\z@\\let\\par\\@@par\\@@end"
+  );
   // latex.ltx:15254: the next `\end` ignores the spaces after it. Perl's is empty (latex_constructs.pool.ltxml:5758), and
   // mpostinl.sty:543 hands its definitions out through a redefined `\ignorespaces` (2409.05228, 2210.11150).
   Let!("\\ignorespacesafterend", "\\@ignoretrue");
@@ -2368,7 +2400,7 @@ pub(crate) fn load() -> Result<()> {
   // \@@end — saved TeX \end primitive
   DefPrimitive!("\\@@end", {
     if !lookup_bool_sym(pin!("INTERPRETING_DEFINITIONS")) {
-      flush();
+      end_the_job()?;
     }
   });
 

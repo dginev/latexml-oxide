@@ -3,22 +3,22 @@
 % engines: rust MAIN1468 (as Perl) moves the third, fourth, eighth to eleventh, thirteenth, fourteenth and sixteenth label off TeX's place
 % expect:  a \makebox in a picture places a \smash, or a \raisebox with [h][d], by the height and depth TeX gives its box; a \smash's stated size stays the ink's, a \raisebox's is TeX's
 % row:     errors 0
-% row:     has `transform="translate(0,1.38)"> <g class="makebox" innerdepth="2.5pt" innerheight="7.5pt" innerwidth="12.8pt" transform="translate(0,0)">`
-% row:     has `transform="translate(0,2.77)"> <g class="makebox" innerdepth="0.0pt" innerheight="0.0pt" innerwidth="12.8pt" transform="translate(0,0)"> <g innerdepth="2.5pt" innerheight="7.5pt" innerwidth="12.8pt" transform="translate(0,0)"> <text>(g)</text>`
-% row:     has `transform="translate(0,4.15)"> <g class="makebox" innerdepth="2.5pt" innerheight="7.5pt" innerwidth="12.8pt" transform="translate(0,0)">`
-% row:     has `transform="translate(0,5.53)"> <g class="makebox" innerdepth="2.5pt" innerheight="7.5pt" innerwidth="12.8pt" transform="translate(-8.84,0)">`
-% row:     has `transform="translate(0,6.92)"> <g class="makebox" innerdepth="2.5pt" innerheight="7.5pt" innerwidth="12.8pt" transform="translate(-17.68,0)">`
-% row:     has `transform="translate(0,8.3)"> <g class="makebox" innerdepth="2.9pt" innerheight="4.3pt" innerwidth="10.4pt" transform="translate(0,0)">`
-% row:     has `transform="translate(0,9.69)"> <g class="makebox" innerdepth="2.9pt" innerheight="4.3pt" innerwidth="10.4pt" transform="translate(0,0)">`
+% row:     has `transform="translate(0,1.38)"> <g class="ltx_makebox" innerdepth="2.5pt" innerheight="7.5pt" innerwidth="12.8pt" transform="translate(0,0)">`
+% row:     has `transform="translate(0,2.77)"> <g class="ltx_makebox" innerdepth="0.0pt" innerheight="0.0pt" innerwidth="12.8pt" transform="translate(0,0)"> <g innerdepth="2.5pt" innerheight="7.5pt" innerwidth="12.8pt" transform="translate(0,0)"> <text>(g)</text>`
+% row:     has `transform="translate(0,4.15)"> <g class="ltx_makebox" innerdepth="2.5pt" innerheight="7.5pt" innerwidth="12.8pt" transform="translate(0,0)">`
+% row:     has `transform="translate(0,5.53)"> <g class="ltx_makebox" innerdepth="2.5pt" innerheight="7.5pt" innerwidth="12.8pt" transform="translate(-8.84,0)">`
+% row:     has `transform="translate(0,6.92)"> <g class="ltx_makebox" innerdepth="2.5pt" innerheight="7.5pt" innerwidth="12.8pt" transform="translate(-17.68,0)">`
+% row:     has `transform="translate(0,8.3)"> <g class="ltx_makebox" innerdepth="2.9pt" innerheight="4.3pt" innerwidth="10.4pt" transform="translate(0,0)">`
+% row:     has `transform="translate(0,9.69)"> <g class="ltx_makebox" innerdepth="2.9pt" innerheight="4.3pt" innerwidth="10.4pt" transform="translate(0,0)">`
 % row:     count 1 `,-5.96)">`
 % row:     count 1 `,1.73)">`
-% row:     has `transform="translate(0,15.22)"> <g class="makebox" innerdepth="3.6pt" innerheight="8.4pt" innerwidth="12.8pt" transform="translate(0,4.98)">`
-% row:     has `transform="translate(0,16.6)"> <g class="makebox" innerdepth="2.5pt" innerheight="7.5pt" innerwidth="21.4pt" transform="translate(0,2.69)">`
-% row:     has `transform="translate(0,17.99)"> <g class="makebox" innerdepth="0.0pt" innerheight="0.0pt" innerwidth="12.8pt" transform="translate(0,0)"> <g innerdepth="2.5pt" innerheight="7.5pt" innerwidth="12.8pt" transform="translate(0,2.77)"> <text>(g)</text>`
-% row:     has `transform="translate(0,19.37)"> <g class="makebox" innerdepth="1.0pt" innerheight="3.0pt" innerwidth="12.8pt" transform="translate(0,-4.15)"> <g innerdepth="2.5pt" innerheight="7.5pt" innerwidth="12.8pt" transform="translate(0,0)"> <text>(g)</text>`
-% row:     has `transform="translate(0,20.76)"> <g class="makebox" innerdepth="2.5pt" innerheight="7.5pt" innerwidth="12.8pt" transform="translate(0,3.46)">`
-% row:     has `transform="translate(0,22.14)"> <g class="makebox" innerdepth="2.5pt" innerheight="7.5pt" innerwidth="14.7pt" transform="translate(0,0)">`
-% row:     has `transform="translate(0,23.52)"> <g class="makebox" innerdepth="2.5pt" innerheight="7.5pt" innerwidth="12.8pt" transform="translate(0,2.69)">`
+% row:     has `transform="translate(0,15.22)"> <g class="ltx_makebox" innerdepth="3.6pt" innerheight="8.4pt" innerwidth="12.8pt" transform="translate(0,4.98)">`
+% row:     has `transform="translate(0,16.6)"> <g class="ltx_makebox" innerdepth="2.5pt" innerheight="7.5pt" innerwidth="21.4pt" transform="translate(0,2.69)">`
+% row:     has `transform="translate(0,17.99)"> <g class="ltx_makebox" innerdepth="0.0pt" innerheight="0.0pt" innerwidth="12.8pt" transform="translate(0,0)"> <g innerdepth="2.5pt" innerheight="7.5pt" innerwidth="12.8pt" transform="translate(0,2.77)"> <text>(g)</text>`
+% row:     has `transform="translate(0,19.37)"> <g class="ltx_makebox" innerdepth="1.0pt" innerheight="3.0pt" innerwidth="12.8pt" transform="translate(0,-4.15)"> <g innerdepth="2.5pt" innerheight="7.5pt" innerwidth="12.8pt" transform="translate(0,0)"> <text>(g)</text>`
+% row:     has `transform="translate(0,20.76)"> <g class="ltx_makebox" innerdepth="2.5pt" innerheight="7.5pt" innerwidth="12.8pt" transform="translate(0,3.46)">`
+% row:     has `transform="translate(0,22.14)"> <g class="ltx_makebox" innerdepth="2.5pt" innerheight="7.5pt" innerwidth="14.7pt" transform="translate(0,0)">`
+% row:     has `transform="translate(0,23.52)"> <g class="ltx_makebox" innerdepth="2.5pt" innerheight="7.5pt" innerwidth="12.8pt" transform="translate(0,2.69)">`
 \documentclass{article}
 \usepackage{amsmath}
 \begin{document}

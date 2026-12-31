@@ -1,0 +1,29 @@
+% mechanism: TeX's `\end` ends the job in the main vertical list only (tex.web §1045, §1054 `its_all_over`); in a
+%   vertical box or an insert `privileged` (§1051) refuses it, "You can't use `\end' in internal vertical mode", and the
+%   text goes on. latex.ltx:15343's `\stop` ends in `\@@end`, so a `\stop` in a footnote, a `\vbox` or a `\parbox` is
+%   one Error each and loses nothing; the one in the body's paragraph then ends the job (§1094: `\par` first).
+% witness: synthetic (review REV_CLASSTOKENS S5, probes s4, s1)
+% oracle:  pdflatex 3 `!` (the refusal, three times), every word but "Eta seven."; Perl ends the input at the first
+%          `\stop` in any mode, 0 errors (latex_constructs.pool.ltxml:5757, :5783)
+% engines: rust (CLASSTOKENSr0) 0 errors, ends inside the footnote: "Gamma three." and all after it lost
+% expect:  3 errors, the words of the three boxes kept, "Eta seven." absent
+% status:  GREEN (CLASSTOKENS)
+% row:     errors 3
+% row:     has `Gamma three.</note>`
+% row:     has `<p>four.</p>`
+% row:     has `<p>five.</p>`
+% row:     has `eight.</p>`
+% row:     has `<p>Zeta six.</p>`
+% row:     lacks `Eta seven.`
+\documentclass{article}
+\begin{document}
+Alpha one.\footnote{Beta two.\stop Gamma three.}
+
+\vbox{Delta\stop{} four.}
+
+Theta \parbox{5cm}{Epsilon\stop{} five.} eight.
+
+Zeta six.\stop Eta seven.
+
+Iota nine.
+\end{document}

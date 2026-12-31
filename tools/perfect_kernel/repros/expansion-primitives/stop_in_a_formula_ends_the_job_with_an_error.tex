@@ -1,0 +1,18 @@
+% mechanism: in a formula TeX closes the math first, "Missing $ inserted" (tex.web §1046-1047 `insert_dollar_sign`:
+%   `mmode+par_end` for `\clearpage`'s `\par`, `mmode+stop` for `\end`), and the job then ends in the main vertical
+%   list: one Error, the formula up to `\stop` kept, nothing after it.
+% witness: synthetic (review REV_CLASSTOKENS S5, probe s12)
+% oracle:  pdflatex 1 `!` ("Missing $ inserted"), "Alpha one. x+"; Perl 0 errors, the same words
+% engines: rust (CLASSTOKENSr0) 0 errors, the same words
+% expect:  1 error, "Alpha one." and the formula, no "Gamma", no "Delta"
+% status:  GREEN (CLASSTOKENS)
+% row:     errors 1
+% row:     has `Alpha one.`
+% row:     lacks `Gamma`
+% row:     lacks `Delta`
+\documentclass{article}
+\begin{document}
+Alpha one. $x+\stop y$ Gamma three.
+
+Delta four.
+\end{document}

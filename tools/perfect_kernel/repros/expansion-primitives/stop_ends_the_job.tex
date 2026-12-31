@@ -1,0 +1,15 @@
+% mechanism: latex.ltx:15343 `\def\stop{\clearpage\deadcycles\z@\let\par\@@par\@@end}` ends the job at once, in the
+%   middle of a line and of a paragraph (tex.web §1094: `\par` first, then §1054), so nothing after it is typeset. An
+%   `\endinput` would read the rest of the line first (tex.web §362).
+% witness: synthetic
+% oracle:  pdflatex 0 `!`, "before"; Perl 0 errors, "before "
+% engines: rust (MAIN1653) 0 errors, "before more"
+% expect:  0 errors, "before"
+% status:  GREEN (CLASSTOKENS)
+% row:     errors 0
+% row:     has `<p>before</p>`
+% row:     lacks `more`
+\documentclass{article}
+\begin{document}
+before \stop more
+\end{document}

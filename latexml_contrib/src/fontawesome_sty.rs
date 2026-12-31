@@ -30,7 +30,13 @@ LoadDefinitions!({
     "<ltx:text class='#class' aria:role='img' aria:label='#label' ?#glyph()(_force_font='true')>#glyph</ltx:text>",
     properties => sub[args] {
       let name = args[1].as_ref().map(|a| a.to_string()).unwrap_or_default();
-      Ok(fa_icon_properties(&name, &s!("fa fa-{}", name.trim())))
+      // fontawesome.sty:32-33 prints `\csname faicon@<name>\endcsname`: the icons are `[a-z0-9-]+`, any other name
+      // prints nothing there and has no Font Awesome class, so it gets no `fa-<name>` token (`Git Hub`).
+      let name = name.trim();
+      let is_icon_name = !name.is_empty()
+        && name.chars().all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '-');
+      let classes = if is_icon_name { s!("fa fa-{name}") } else { s!("fa") };
+      Ok(fa_icon_properties(name, &classes))
     });
   DefPrimitive!("\\lx@fontawesome@warn@unmapped", { fa_warn_unmapped()?; });
   after_end_document_hooks(TokenizeInternal!(r"\lx@fontawesome@warn@unmapped"))?;

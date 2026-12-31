@@ -80,7 +80,7 @@ fn wileynjd_v2_class_commands() {
   );
   assert!(
     xml.contains(
-      r##"<float class="biography" xml:id="S1.tab1"> <tabular xml:id="S1.tab1.1"> <tr xml:id="S1.tab1.1.1"> <td xml:id="S1.tab1.1.1.1"><inline-block xml:id="S1.tab1.1.1.1.1"> <p xml:id="S1.tab1.1.1.1.1.1"><text font="bold" xml:id="S1.tab1.1.1.1.1.1.1">Ann Author</text> is a professor.</p> </inline-block></td> </tr> </tabular> </float>"##
+      r##"<float class="ltx_float_biography" xml:id="S1.tab1"> <tabular xml:id="S1.tab1.1"> <tr xml:id="S1.tab1.1.1"> <td xml:id="S1.tab1.1.1.1"><inline-block xml:id="S1.tab1.1.1.1.1"> <p xml:id="S1.tab1.1.1.1.1.1"><text font="bold" xml:id="S1.tab1.1.1.1.1.1.1">Ann Author</text> is a professor.</p> </inline-block></td> </tr> </tabular> </float>"##
     ),
     "{xml}"
   );

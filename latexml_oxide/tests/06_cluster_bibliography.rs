@@ -951,7 +951,7 @@ fn amsrefs_inline_bibliography_is_not_dropped() {
     &x,
     "bibitem",
     &[r#"key="Bartnik""#],
-    r##"<bibitem class="ltx_bib_article" fragid="bib.bib3" key="Bartnik" type="article" xml:id="bib.bib3"><tags><tag class="ltx_bib_number" role="number">3</tag><tag class="ltx_bib_author" role="authors">Bartnik</tag><tag class="ltx_bib_year" role="year">1986</tag><tag class="ltx_bib_title" role="title">The mass of an asymptotically flat manifold</tag><tag class="ltx_bib_key" close="]" open="[" role="refnum">3</tag></tags><bibblock xml:space="preserve"><text class="ltx_bib_author">R. Bartnik</text><text class="ltx_bib_year"> (1986)</text></bibblock><bibblock xml:space="preserve"><text class="ltx_bib_title">The mass of an asymptotically flat manifold</text>.</bibblock><bibblock xml:space="preserve"><text class="ltx_bib_journal">Comm. Pure Appl. Math.</text>, <text class="ltx_bib_pages">pp. 661–693</text>.</bibblock><bibblock xml:space="preserve">External Links: <text class="ltx_bib_links"><ref class="ltx_bib_external" href="https://doi.org/10.1002/cpa.3160390505">Link</ref>,<text class=" ltx_bib_external">Review <ref class="ltx_mathreviews" href="http://www.ams.org/mathscinet-getitem?mr=849427">MathReviews</ref></text></text></bibblock><bibblock class="ltx_bib_cited">Cited by: <ref idref="p1" show="typerefnum">p1</ref>.</bibblock></bibitem>"##,
+    r##"<bibitem class="ltx_bib_article" fragid="bib.bib3" key="Bartnik" type="article" xml:id="bib.bib3"><tags><tag class="ltx_bib_number" role="number">3</tag><tag class="ltx_bib_author" role="authors">Bartnik</tag><tag class="ltx_bib_year" role="year">1986</tag><tag class="ltx_bib_title" role="title">The mass of an asymptotically flat manifold</tag><tag class="ltx_bib_key" close="]" open="[" role="refnum">3</tag></tags><bibblock xml:space="preserve"><text class="ltx_bib_author">R. Bartnik</text><text class="ltx_bib_year"> (1986)</text></bibblock><bibblock xml:space="preserve"><text class="ltx_bib_title">The mass of an asymptotically flat manifold</text>.</bibblock><bibblock xml:space="preserve"><text class="ltx_bib_journal">Comm. Pure Appl. Math.</text>, <text class="ltx_bib_pages">pp. 661–693</text>.</bibblock><bibblock xml:space="preserve">External Links: <text class="ltx_bib_links"><ref class="ltx_bib_external" href="https://doi.org/10.1002/cpa.3160390505">Link</ref>,<text class="ltx_bib_external">Review <ref class="ltx_mathreviews" href="http://www.ams.org/mathscinet-getitem?mr=849427">MathReviews</ref></text></text></bibblock><bibblock class="ltx_bib_cited">Cited by: <ref idref="p1" show="typerefnum">p1</ref>.</bibblock></bibitem>"##,
   );
   // Both entries, with their content, are present. amsrefs titles keep their
   // case ("On Examples"; OXIDIZED_DESIGN #201 — Perl sentence-cased them).
@@ -2224,7 +2224,7 @@ fn bib_mathscinet_package_supplies_its_transliteration_glyphs() {
     &x,
     "bibitem",
     &[],
-    r##"<bibitem class="ltx_bib_article" key="dbarrev" type="article" xml:id="bib.bib1" fragid="bib.bib1"><tags><tag>[1]</tag><tag role="refnum">1</tag><tag class="ltx_bib_author" role="authors">Author</tag><tag class="ltx_bib_year" role="year">2025</tag><tag class="ltx_bib_title" role="title">A mathscinet glyph macro in a reviewer name</tag></tags><bibblock xml:space="preserve"><text class="ltx_bib_author">E. Author</text><text class="ltx_bib_year"> (2025)</text></bibblock><bibblock xml:space="preserve"><text class="ltx_bib_title">A mathscinet glyph macro in a reviewer name</text>.</bibblock><bibblock xml:space="preserve"><text class="ltx_bib_journal">J. Reviews</text>.</bibblock><bibblock xml:space="preserve">External Links: <text class="ltx_bib_links"><ref class="mr ltx_bib_external" href="https://www.ams.org/mathscinet-getitem?mr=MR4567890">MathReview (Dragomir Ž. Đoković)</ref></text></bibblock><bibblock class="ltx_bib_cited">Cited by: <ref idref="p1" show="typerefnum">p1</ref>.</bibblock></bibitem>"##,
+    r##"<bibitem class="ltx_bib_article" key="dbarrev" type="article" xml:id="bib.bib1" fragid="bib.bib1"><tags><tag>[1]</tag><tag role="refnum">1</tag><tag class="ltx_bib_author" role="authors">Author</tag><tag class="ltx_bib_year" role="year">2025</tag><tag class="ltx_bib_title" role="title">A mathscinet glyph macro in a reviewer name</tag></tags><bibblock xml:space="preserve"><text class="ltx_bib_author">E. Author</text><text class="ltx_bib_year"> (2025)</text></bibblock><bibblock xml:space="preserve"><text class="ltx_bib_title">A mathscinet glyph macro in a reviewer name</text>.</bibblock><bibblock xml:space="preserve"><text class="ltx_bib_journal">J. Reviews</text>.</bibblock><bibblock xml:space="preserve">External Links: <text class="ltx_bib_links"><ref class="ltx_bib_mr ltx_bib_external" href="https://www.ams.org/mathscinet-getitem?mr=MR4567890">MathReview (Dragomir Ž. Đoković)</ref></text></bibblock><bibblock class="ltx_bib_cited">Cited by: <ref idref="p1" show="typerefnum">p1</ref>.</bibblock></bibitem>"##,
   );
 }
 
@@ -4343,13 +4343,13 @@ fn bib_mathscinet_fields_without_preamble() {
     &x,
     "bibitem",
     &["key=\"arsenev\""],
-    r#"<bibitem class="ltx_bib_article" fragid="bib.bib1" key="arsenev" type="article" xml:id="bib.bib1"><tags><tag>[1]</tag><tag role="refnum">1</tag><tag class="ltx_bib_author" role="authors">Ivanov</tag><tag class="ltx_bib_year" role="year">1990</tag><tag class="ltx_bib_title" role="title">On a boundary problem</tag></tags><bibblock xml:space="preserve"><text class="ltx_bib_author">Ivan Ivanov</text><text class="ltx_bib_year"> (1990)</text></bibblock><bibblock xml:space="preserve"><text class="ltx_bib_title">On a boundary problem</text>.</bibblock><bibblock xml:space="preserve"><text class="ltx_bib_journal">Differ. Uravn.</text></bibblock><bibblock xml:space="preserve">External Links: <text class="ltx_bib_links"><ref class="mr ltx_bib_external" href="https://www.ams.org/mathscinet-getitem?mr=1234567">MathReview (Nguyễn Quôc Tháng)</ref></text></bibblock><bibblock class="ltx_bib_cited">Cited by: <ref idref="p1" show="typerefnum">p1</ref>.</bibblock></bibitem>"#,
+    r#"<bibitem class="ltx_bib_article" fragid="bib.bib1" key="arsenev" type="article" xml:id="bib.bib1"><tags><tag>[1]</tag><tag role="refnum">1</tag><tag class="ltx_bib_author" role="authors">Ivanov</tag><tag class="ltx_bib_year" role="year">1990</tag><tag class="ltx_bib_title" role="title">On a boundary problem</tag></tags><bibblock xml:space="preserve"><text class="ltx_bib_author">Ivan Ivanov</text><text class="ltx_bib_year"> (1990)</text></bibblock><bibblock xml:space="preserve"><text class="ltx_bib_title">On a boundary problem</text>.</bibblock><bibblock xml:space="preserve"><text class="ltx_bib_journal">Differ. Uravn.</text></bibblock><bibblock xml:space="preserve">External Links: <text class="ltx_bib_links"><ref class="ltx_bib_mr ltx_bib_external" href="https://www.ams.org/mathscinet-getitem?mr=1234567">MathReview (Nguyễn Quôc Tháng)</ref></text></bibblock><bibblock class="ltx_bib_cited">Cited by: <ref idref="p1" show="typerefnum">p1</ref>.</bibblock></bibitem>"#,
   );
   latexml::util::test::assert_element(
     &x,
     "bibitem",
     &["key=\"second\""],
-    r#"<bibitem class="ltx_bib_article" fragid="bib.bib2" key="second" type="article" xml:id="bib.bib2"><tags><tag>[2]</tag><tag role="refnum">2</tag><tag class="ltx_bib_author" role="authors">Petrov</tag><tag class="ltx_bib_year" role="year">1991</tag><tag class="ltx_bib_title" role="title">Another problem</tag></tags><bibblock xml:space="preserve"><text class="ltx_bib_author">Petr Petrov</text><text class="ltx_bib_year"> (1991)</text></bibblock><bibblock xml:space="preserve"><text class="ltx_bib_title">Another problem</text>.</bibblock><bibblock xml:space="preserve"><text class="ltx_bib_journal">Mat. Sb.</text></bibblock><bibblock xml:space="preserve">External Links: <text class="ltx_bib_links"><ref class="mr ltx_bib_external" href="https://www.ams.org/mathscinet-getitem?mr=7654321">MathReview (A. A. Arsenʹev)</ref></text></bibblock><bibblock class="ltx_bib_cited">Cited by: <ref idref="p1" show="typerefnum">p1</ref>.</bibblock></bibitem>"#,
+    r#"<bibitem class="ltx_bib_article" fragid="bib.bib2" key="second" type="article" xml:id="bib.bib2"><tags><tag>[2]</tag><tag role="refnum">2</tag><tag class="ltx_bib_author" role="authors">Petrov</tag><tag class="ltx_bib_year" role="year">1991</tag><tag class="ltx_bib_title" role="title">Another problem</tag></tags><bibblock xml:space="preserve"><text class="ltx_bib_author">Petr Petrov</text><text class="ltx_bib_year"> (1991)</text></bibblock><bibblock xml:space="preserve"><text class="ltx_bib_title">Another problem</text>.</bibblock><bibblock xml:space="preserve"><text class="ltx_bib_journal">Mat. Sb.</text></bibblock><bibblock xml:space="preserve">External Links: <text class="ltx_bib_links"><ref class="ltx_bib_mr ltx_bib_external" href="https://www.ams.org/mathscinet-getitem?mr=7654321">MathReview (A. A. Arsenʹev)</ref></text></bibblock><bibblock class="ltx_bib_cited">Cited by: <ref idref="p1" show="typerefnum">p1</ref>.</bibblock></bibitem>"#,
   );
 }
 
@@ -4425,7 +4425,7 @@ fn bib_url_escapes_leave_the_href() {
     [
       r#"class="ltx_bib_external" href="https://example.org/a_b%20c#frag&amp;q=1~x">https://example.org/a\_b\%20c\#frag\&amp;q=1\~x"#,
       r#"class="ltx_bib_external" href="https://example.org/a_b%20c">https://example.org/a_b%20c"#,
-      r#"class="doi ltx_bib_external" href="https://dx.doi.org/10.1162/tacl%5Fa%5F00276">Document"#,
+      r#"class="ltx_bib_doi ltx_bib_external" href="https://dx.doi.org/10.1162/tacl%5Fa%5F00276">Document"#,
     ],
     "{x}"
   );
@@ -5937,3 +5937,95 @@ fn lists_follow_their_style_n() { lists_follow_their_style('n'..='n'); }
 
 #[test]
 fn lists_follow_their_style_o_to_z() { lists_follow_their_style('o'..='z'); }
+
+/// The class tokens of a converted and post-processed document, sorted, each once; every one `ltx_`-prefixed and valid
+/// (Font Awesome's own `fa`, `fa-<name>` stay).
+fn class_tokens(x: &str) -> Vec<String> {
+  let valid =
+    regex::Regex::new(r"^(ltx_[\p{L}\p{N}_.:-]+|fa[srb]?|fa-[a-z0-9-]+)$").expect("a regex");
+  let doc = roxmltree::Document::parse(x).expect("XML");
+  let mut tokens: Vec<String> = doc
+    .descendants()
+    .filter_map(|n| n.attribute("class"))
+    .flat_map(str::split_whitespace)
+    .map(str::to_string)
+    .collect();
+  let invalid: Vec<&String> = tokens.iter().filter(|t| !valid.is_match(t)).collect();
+  assert!(invalid.is_empty(), "{invalid:?}\n{x}");
+  tokens.sort_unstable();
+  tokens.dedup();
+  tokens
+}
+
+/// Every class token the converter makes is `ltx_`-prefixed and one valid token (issues 1687, 1688): link schemes
+/// (`ltx_bib_doi`), an entry type `@my+type`, a picture's `\makebox`, the text `\cancel`s, float types named with a
+/// space, an icon. The one Warning is the name that is no icon's (`Git Hub`), which gives no token.
+#[test]
+fn every_class_token_is_prefixed_and_valid() {
+  if !check_requirements(&["caption.sty", "float.sty", "cancel.sty"]) {
+    return;
+  }
+  let (x, log) = convert_and_post_contrib_logging("tests/cluster_regressions/class_tokens.tex");
+  assert_eq!(warnings(&log), 1, "{log}");
+  // (`\cancel` rises, `\bcancel` falls, `\xcancel` both: cancel.sty:10-12, the MathML notation's directions)
+  for (word, class) in [
+    ("struck", "ltx_cancel_up"),
+    ("back", "ltx_cancel_down"),
+    ("ex", "ltx_cancel_up ltx_cancel_down"),
+  ] {
+    let del = format!(r#"<del class="{class}"><text>{word}</text></del>"#);
+    assert!(x.contains(&del), "{del}\n{x}");
+  }
+  assert_eq!(
+    class_tokens(&x),
+    [
+      "fa",
+      "fa-github",
+      "ltx_bib_article",
+      "ltx_bib_author",
+      "ltx_bib_cited",
+      "ltx_bib_doi",
+      "ltx_bib_external",
+      "ltx_bib_isbn",
+      "ltx_bib_issn",
+      "ltx_bib_journal",
+      "ltx_bib_lccn",
+      "ltx_bib_links",
+      "ltx_bib_mr",
+      "ltx_bib_mytype",
+      "ltx_bib_title",
+      "ltx_bib_year",
+      "ltx_binding_resource",
+      "ltx_cancel_down",
+      "ltx_cancel_up",
+      "ltx_cite_numeric",
+      "ltx_citemacro_cite",
+      "ltx_float_MyScheme",
+      "ltx_float_SupplementaryFigure",
+      "ltx_makebox",
+      "ltx_ref_tag",
+    ],
+    "{x}"
+  );
+}
+
+/// An IEEE biography, with or without a photo, is a float of class `ltx_float_biography` (Perl's bare `biography`).
+#[test]
+fn a_biography_float_is_class_ltx_float_biography() {
+  if !check_requirements(&["IEEEtran.cls"]) {
+    return;
+  }
+  let (x, log) =
+    convert_and_post_contrib_logging("tests/cluster_regressions/class_tokens_biography.tex");
+  assert_eq!(warnings(&log), 0, "{log}");
+  assert_eq!(
+    x.matches(r#"<float class="ltx_float_biography""#).count(),
+    2,
+    "{x}"
+  );
+  assert_eq!(
+    class_tokens(&x),
+    ["ltx_float_biography", "ltx_font_bold"],
+    "{x}"
+  );
+}
