@@ -338,7 +338,9 @@ pub trait Definition: Object {
   /// Whether this macro peeks at the next token the way latex.ltx's
   /// `\@ifnextchar` does (1756-1760): by `\futurelet`, behind an unexpandable
   /// `\let`. A number scan (tex.web §445) ends at such a macro instead of
-  /// expanding it (see `gullet::expands_now`). A binding closure that makes an
+  /// expanding it (see `gullet::expands_now`), and so does an alignment's
+  /// cell-head peek: a binding whose TeX original is headed by `\noalign` peeks
+  /// with `\lx@noalign@ifnextchar`. A binding closure that makes an
   /// assignment as it expands carries it too when its TeX original reaches an
   /// unexpandable token (`\begingroup`, `\let`, `\relax`) before it acts:
   /// etoolbox's `\newrobustcmd` and `\patchcmd`, amsthm's `\pushQED`.
