@@ -12,13 +12,16 @@ use super::*;
 struct Reads {
   /// The files it opens, by their canonical path.
   files:   FxHashSet<PathBuf>,
-  /// An `\input` whose file the source, the TeX tree and our bindings all lack: the conversion stops there. Or it `\include`s several
-  /// files and has none of them: another document's frame (1303.0639's header.tex, 19 chapters nowhere).
+  /// An `\input` whose file the source, the TeX tree and our bindings all lack: the conversion stops there. Or it
+  /// `\include`s several files and has none of them: another document's frame (1303.0639's header.tex, 19 chapters
+  /// nowhere).
   missing: bool,
   /// It prints a `\documentclass` line inside its own document: a manual showing how a document is written.
   manual:  bool,
   /// The files, itself among them, with a `\begin{document}` in the lines TeX runs.
   openers: FxHashSet<PathBuf>,
+  /// Its own lines that TeX runs hold a `\documentclass`: read in after another's, TeX stops there.
+  classed: bool,
 }
 
 /// The files the candidate `path` reads in, to its `\end{document}`, those they read too, [`FOLLOW_CAP`] at most. Text
@@ -59,6 +62,7 @@ fn reads(path: &Path, dir: &Path, confined: bool) -> Reads {
       if RE_BEGIN_DOCUMENT.is_match(&line) {
         found.openers.insert(key.clone());
       }
+      found.classed |= depth == 0 && RE_DOCCLASS.is_match(&line);
       for named in RE_NOT_MISSING.captures_iter(&line) {
         provided.insert(stem(&named[1]));
       }
@@ -101,10 +105,22 @@ fn reads(path: &Path, dir: &Path, confined: bool) -> Reads {
   found
 }
 
-/// Where TeX stands in a file's own lines: how many braces and how many conditionals are open. Only with none open does
-/// it certainly read an `\input`: one in a `\def` body or a macro's argument, or between `\if…` and `\fi`, it may never
-/// come to (tex.web §366, §494; 1911.01251's `\def\MAKEINDEX{…\input gnuindex.sty…}`, 2011.12177's `\ifsupp \else
-/// \input{appendix} \fi`). A count that drifts (an unbalanced file) leaves every later `\input` uncertain.
+impl Reads {
+  /// Is `reader`, whose reads these are, a wrapper of `file`: its only `\begin{document}` lines are those of
+  /// `documents`, candidates under their own class line, `file` among them? TeX stops at the second `\documentclass`
+  /// (latex.ltx `\@twoclasseserror`; 2112.13942's guidelines file reading main.tex, 2307.13586).
+  fn wraps(&self, reader: &PathBuf, file: &PathBuf, documents: impl Fn(&PathBuf) -> bool) -> bool {
+    self.openers.contains(file)
+      && self
+        .openers
+        .iter()
+        .all(|opener| opener != reader && documents(opener))
+  }
+}
+
+/// Where TeX stands in a file's own lines: the braces and conditionals open. Only with none open does it certainly
+/// read an `\input` (tex.web §366, §494; 1911.01251's `\def\MAKEINDEX{…\input gnuindex.sty…}`, 2011.12177's `\ifsupp
+/// \else \input{appendix} \fi`). A count that drifts (an unbalanced file) leaves every later `\input` uncertain.
 #[derive(Debug, Default)]
 struct Flow {
   braces:       i32,
@@ -164,7 +180,8 @@ impl Flow {
   }
 }
 
-/// `line` without its first comment, which ends at a `\r` (Mac line ends, as `RE_STRIP_COMMENT`); `\%` is a percent sign.
+/// `line` without its first comment, which ends at a `\r` (Mac line ends, as `RE_STRIP_COMMENT`); `\%` is a percent
+/// sign.
 fn strip_comment(line: &str) -> std::borrow::Cow<'_, str> {
   match comment_of(line) {
     Some(comment) => format!("{}{}", &line[..comment.start], &line[comment.end..]).into(),
@@ -296,9 +313,7 @@ fn keep_unless(candidates: &mut Vec<PathBuf>, loses: impl Fn(&PathBuf) -> bool) 
 
 /// A candidate another one reads in is a part of it, whatever its `\documentclass` says: main_5.tex's appendix_1.tex
 /// (1902.03515, its class line in `\iffalse`), a `\subfile` chapter (1906.09200, 1906.08355, 2307.07324, 1502.05436).
-/// Two that read each other decide nothing. A reader whose only `\begin{document}` lines are other candidates' is
-/// their wrapper, not their document: it loses, as TeX stops at the second `\documentclass` (latex.ltx
-/// `\@twoclasseserror`; 2112.13942's guidelines file reading main.tex, 2307.13586).
+/// Two that read each other decide nothing; a wrapper has no parts and loses ([`Reads::wraps`]).
 pub(super) fn drop_parts(candidates: &mut Vec<PathBuf>, dir: &Path, confined: bool) {
   if candidates.len() < 2 {
     return;
@@ -307,12 +322,13 @@ pub(super) fn drop_parts(candidates: &mut Vec<PathBuf>, dir: &Path, confined: bo
     .iter()
     .map(|file| (canonical_key(file), reads(file, dir, confined)))
     .collect();
+  // (does `reader` wrap `file`?)
   let wraps = |reader: &PathBuf, reads: &Reads, file: &PathBuf| {
-    reads.openers.contains(file)
-      && reads
-        .openers
+    reads.wraps(reader, file, |opener| {
+      read
         .iter()
-        .all(|opener| opener != reader && read.iter().any(|(candidate, _)| candidate == opener))
+        .any(|(candidate, own)| candidate == opener && own.classed)
+    })
   };
   keep_unless(candidates, |file| {
     let key = canonical_key(file);
@@ -592,6 +608,11 @@ mod tests {
       "frame.tex",
       "\\begin{document}\n\\subfile{chapter}\n\\end{document}\n",
     );
+    let guarded = write(
+      "guarded.tex",
+      "\\iffalse\n\\documentclass{article}\n\\fi\n\\begin{document}\nText.\n\\end{document}\n",
+    );
+    let reader = write("reader.tex", "\\documentclass{article}\n\\input{guarded}\n");
     let driver = write(
       "driver.tex",
       "\\documentclass{book}\n\\begin{document}\n\\subfile{chapter}\n\\end{document}\n",
@@ -603,6 +624,7 @@ mod tests {
       (vec![&book, &chapter], vec![&book]),
       (vec![&driver, &chapter], vec![&driver]),
       (vec![&wrapper, &second], vec![&wrapper, &second]),
+      (vec![&guarded, &reader], vec![&reader]),
     ] {
       let mut left: Vec<PathBuf> = candidates.iter().map(|file| file.to_path_buf()).collect();
       drop_parts(&mut left, d.path(), true);

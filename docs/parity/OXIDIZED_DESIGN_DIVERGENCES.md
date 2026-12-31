@@ -28757,9 +28757,15 @@ batchmainpickfollow_a_main_decided_past_the_name_cap_logs_no_info}`, cortex_work
 `archive_tests::the_worker_picks_the_main_file_by_the_shared_chooser`.
 
 **Further tie-breaks** (`main_tex/ties.rs`, OWNFILE): of the tied candidates one that another reads in is its part (before the `.bbl`
-filter; 1902.03515, 1906.09200); a `.bbl` that is a BibTeX style is none (2405.21016); after the `\begin{document}` cut, one whose
-`\input` is nowhere, or that has none of its several `\include`s, loses (2104.11299, 1303.0639; an `\input` in a `comment` or verbatim environment is none, 2309.17245), then a supplement by
-name or title (2502.08012), `SI` or `SM` only added to another candidate's name (2404.11442); a class's manual, which prints a `\documentclass` line, loses before the alphabet (1212.6165). Guard
+filter; 1902.03515, 1906.09200), unless the reader has no `\begin{document}` but other candidates' own: it is their wrapper and
+loses (2112.13942); a `.bbl` that is a BibTeX style is none (2405.21016); after the `\begin{document}` cut, one whose
+`\input` is nowhere, or that has none of its several `\include`s, loses (2104.11299, 1303.0639; an `\input` in a `comment` or verbatim environment is none, 2309.17245).
+Nowhere is where the conversion would not find it: a name is also looked up in another letter case, by the converter's own
+`pathname::in_another_case` (2212.01042), in the TeX tree and among the bindings (`\input psfig`, astro-ph0002132), and it counts
+only where TeX certainly reads it, outside every brace and conditional of its file (1911.01251, 2011.12177). Then a supplement by
+name or title (2502.08012; a title's note or an appendix it only mentions says nothing: 2103.11207, astro-ph9901175), `SI` or `SM`
+only added to another candidate's name (2404.11442); a class's manual, which prints a `\documentclass` line inside its document,
+loses before the alphabet (1212.6165; a second document after `\end{document}` is none, astro-ph9906310). Guard
 `main_tex::ties::tests::each_archive_picks_its_main_file` over the folders of `repros/main-file/`.
 
 ### 1307. `\usepackage{hepunits}` without a 2.0-only option reads hepunits 1.1.1 beside TL's 2.0.0 (HEPUNITS)

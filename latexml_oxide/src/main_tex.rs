@@ -944,10 +944,9 @@ const KPSE_TEX_SUFFIXES: [&str; 9] = [
   ".tex", ".sty", ".cls", ".fd", ".aux", ".bbl", ".def", ".clo", ".ldf",
 ];
 
-/// The file the conversion opens for `\input{name}` from the folders `bases`: `name` when it ends in a suffix of
-/// [`KPSE_TEX_SUFFIXES`], else `name.tex` before `name`, the first that is a file; when none is, the first whose name is a
-/// file's in another letter case (`pathname::find`'s second pass, Perl Pathname.pm:376-392; kpathsea's
-/// `texmf_casefold_search`: 2212.01042's `\input{evaluation}` beside Evaluation.tex). `confined`, one that opens inside `dir`.
+/// The file the conversion opens for `\input{name}` from `bases`: `name` when it ends in a suffix of
+/// [`KPSE_TEX_SUFFIXES`], else `name.tex` before `name`; the first that is a file, else the first that is one in
+/// another letter case (`pathname::find`'s second pass; 2212.01042). `confined`, one that opens inside `dir`.
 fn tex_input(bases: &[PathBuf], name: &str, dir: &Path, confined: bool) -> Option<PathBuf> {
   if name.is_empty() {
     return None;
@@ -2672,8 +2671,9 @@ mod tests {
     }
   }
 
-  // The conversion reads `\input{intro}` from Intro.tex (`pathname::find`'s second pass), so the chooser does: the exact
-  // name first, then another letter case of the file's name, in each folder in turn; confined, no link out (2212.01042).
+  // The conversion reads `\input{intro}` from Intro.tex (`pathname::find`'s second pass), so the chooser does: the
+  // exact name first, then another letter case of the file's name, folder by folder; confined, no link out
+  // (2212.01042).
   #[test]
   fn an_input_is_found_in_another_letter_case() {
     let root = tempdir().unwrap();
@@ -2742,7 +2742,7 @@ mod tests {
     assert!(follow_inputs(&tides, d.path(), true, true).opens);
     let mut candidates = vec![d.path().join("extra.tex"), tides.clone()];
     ties::drop_parts(&mut candidates, d.path(), true);
-    assert_eq!(candidates, [tides.clone()]);
+    assert_eq!(candidates, std::slice::from_ref(&tides));
     assert_eq!(find_main_tex(d.path(), true).unwrap(), tides);
   }
 
