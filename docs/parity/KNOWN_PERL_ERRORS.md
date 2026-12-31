@@ -19400,7 +19400,9 @@ parameter reads the `[` and lets nothing.
 
 Fixed in Rust (79x): sect13.rs `let_peeked_token` lets `\@let@token` to the peeked token in both native peeks. Repro
 macro-state/ifnextchar_leaves_the_next_token_in_let_token; guard
-`perfect_kernel_batch79x::ifnextchar_leaves_the_next_token_in_let_token`.
+`perfect_kernel_batch79x::ifnextchar_leaves_the_next_token_in_let_token`. The optional argument: expandable.rs
+`let_optional_peek` (a column end or a conditional is left as `\relax`); repro
+kernel-alignment/optional_argument_macro_leaves_the_token_peeked.
 
 ## 1166. A listings markup style has no group of its own
 

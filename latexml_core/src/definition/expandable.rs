@@ -392,16 +392,14 @@ pub fn require_balanced(cs: Token, expansion: &Tokens) -> Result<()> {
   Ok(())
 }
 
-/// What an optional argument's peek (`\futurelet\@let@token`, latex.ltx:1756-1761) leaves of the `next` token, assigned
-/// only where the meaning changes. A column end becomes `\relax`: read in a cell, `\@let@token` would end it (tex.web
-/// §342), and what LaTeX lets after it (`\begin{x}` + `&`, hyperref's `\subequations`: 2312.10816) ours may not.
+/// What an optional argument's peek (`\futurelet\@let@token`, latex.ltx:1756-1761) leaves of the `next` token, assigned only
+/// where the meaning changes. A column end or a conditional becomes `\relax`: LaTeX's next let, which ours may lack, hides it
+/// before it ends a cell (tex.web §342; `\subequations` + `&`, 2312.10816) or a branch that is skipped (§494).
 pub fn let_optional_peek(next: &Token) {
-  let left = if is_column_end(next).is_some() {
-    T_CS!("\\relax")
-  } else {
-    *next
-  };
-  let meaning = lookup_meaning(&left).unwrap_or(Stored::None);
+  let mut meaning = lookup_meaning(next).unwrap_or(Stored::None);
+  if matches!(meaning, Stored::Conditional(_)) || is_column_end(next).is_some() {
+    meaning = lookup_meaning(&T_CS!("\\relax")).unwrap_or(Stored::None);
+  }
   let peeked = T_CS!("\\@let@token");
   // (not `let_i`, for speed: no lock or robust copy is concerned, and `meaning` is already the last of any `\let` chain)
   if with_meaning(&peeked, |old| *old.unwrap_or(&Stored::None) != meaning) {
