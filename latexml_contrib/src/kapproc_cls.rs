@@ -61,9 +61,8 @@ LoadDefinitions!({
 "
   );
   // The author index (2004 :2729-2779, 2001 .sty :2520-2546, 1996 :2483-2510): `\anx{Name*}` prints the name up to
-  // its first `*` in a group (`\authorastsplit`), `\anxx` and `\startauthorindex` print nothing (astro-ph0309439,
-  // astro-ph0501572). Ours, so a shipped 2004 copy's never arm its self-calling `\,` under `\documentstyle`
-  // (astro-ph0501138).
+  // its first `*` in a group, `\anxx` and `\startauthorindex` print nothing (astro-ph0309439, astro-ph0501572).
+  // Ours, so a shipped 2004 copy's never arm its self-calling `\,` under `\documentstyle` (astro-ph0501138).
   RawTeX!(
     r"\def\startauthorindex{}
 \def\kap@name#1*#2\@nil{{#1}}

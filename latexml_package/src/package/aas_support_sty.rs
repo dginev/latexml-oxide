@@ -1358,7 +1358,25 @@ LoadDefinitions!({
   DefMacro!("\\objectname OptionalSemiverbatim", "\\lx@aas@objectname{#1}");
   DefConstructor!("\\lx@aas@objectname Undigested {}",
     "<ltx:text class='ltx_ast_objectname' ?#catalog(data:catalog='#catalog')>#2</ltx:text>",
-    alias => "\\objectname", reversion => "\\objectname[#1]{#2}",
+    alias => "\\objectname",
+    // `[id]` only where there is one: the macro face hands a missing option over as `{}`.
+    reversion => sub[_whatsit, args] {
+      let mut tokens = vec![T_CS!("\\objectname")];
+      if let Some(id) = args.first().and_then(Option::as_ref) {
+        let id = id.revert()?.unlist();
+        if !id.is_empty() {
+          tokens.push(T_OTHER!("["));
+          tokens.extend(id);
+          tokens.push(T_OTHER!("]"));
+        }
+      }
+      tokens.push(T_BEGIN!());
+      if let Some(name) = args.get(1).and_then(Option::as_ref) {
+        tokens.extend(name.revert()?.unlist());
+      }
+      tokens.push(T_END!());
+      Ok(Tokens::new(tokens))
+    },
     properties => sub[args] {
       let id = match args.first() {
         Some(Some(id)) => id.revert()?.untex(),
