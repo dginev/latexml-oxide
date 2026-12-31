@@ -83,11 +83,9 @@ fn assert_links_resolve(html: &str) {
   }
 }
 
-/// With ids on, as the ar5iv preload sets them, each entry cited from one caption or heading has one "Cited by" item,
-/// at an id of the page: the section's rendered title (base: also the dead `#S1.2` of its `ltx:toctitle`), the float
-/// of a citation only in the short caption (base: the dead `#S1.F3.1`), the caption's own span (base: also the dead
-/// span of the `ltx:toccaption`; for Table 2, under `\captionsetup{font=…}`, also the table). Figure 1's plain
-/// caption is unchanged.
+/// With ids on (the ar5iv preload), an entry cited from one caption or heading has one "Cited by" item, at an id of
+/// the page: the rendered title or caption span, or the float for a citation only in the short caption (base: also
+/// or only the dead id of the toc copy, e.g. `#S1.2`, `#S1.F3.1`). Figure 1's plain caption is unchanged.
 #[test]
 fn a_toc_copy_notes_no_referrer() {
   if !check_requirements(&["caption.sty"]) {

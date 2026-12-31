@@ -1453,10 +1453,9 @@ fn has_ltx_element_child(node: &Node, local: &str) -> bool {
   false
 }
 
-/// The place a reference notes as its referrer: `parent_id`, except in a toc copy (`ltx:toccaption`,
-/// `ltx:toctitle`), which latex.ltx writes to the contents file and the page does not render. There a reference its
-/// rendered twin (`same`, in the owner's `ltx:caption` / `ltx:title`) repeats notes none; one only in the copy
-/// notes the copy's owner. Perl notes both copies (KNOWN_PERL_ERRORS 1734; 2609.36371, 2605.26503, 1608.06578).
+/// A reference's referrer: `parent_id`, except in a toc copy (`ltx:toccaption`, `ltx:toctitle`), which the page does
+/// not render: none there when the rendered twin (`same`) repeats it, else the copy's owner (OD 1629; Perl notes
+/// both copies, KNOWN_PERL_ERRORS 1734; 2609.36371, 2605.26503, 1608.06578).
 fn referrer_place(
   node: &Node,
   parent_id: Option<&str>,
