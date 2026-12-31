@@ -1,4 +1,4 @@
-% witness: none named (`\ead[label=e1]{…}` under cas-dc; guard of its `\ead`: 2410.07921)
+% witness: 2306.13794 (`\ead[url]{www.cvr.cc, cvr@sayahna.org}`, the cas-sc template's line); guard of `\ead`: 2410.07921
 % oracle:  pdflatex; cas-common.sty:308-310: a non-empty `[…]` sends the address to the URL list, an empty one is an e-mail
 % engines: rust MAIN1653 = 0 errors, `<contact role="label=e1">`, and `\ead[]{…}` a `role="contact"` without its type
 % expect:  0 errors; no role holding `=`; `[label=u1]` a URL as `[url]`; absent or empty an e-mail, and a labelled
@@ -16,6 +16,9 @@
 % row:     has `<contact name="Email: " role="email"><text font="typewriter">six@x.org</text></contact>`
 % row:     has `<contact name="URL: " role="url"><text font="typewriter">www.g.org, g@x.org</text></contact>`
 % row:     lacks `www.g.org@x.org`
+% row:     has `<contact name="URL: " role="url"><text font="typewriter">www.h.org, h@x.org</text></contact>`
+% row:     lacks `www.h.org@x.org`
+% row:     has `<contact name="Email: " role="email"><text font="typewriter">k@x.org</text></contact>`
 \documentclass{cas-dc}
 \begin{document}
 \shorttitle{T}\shortauthors{A}
@@ -26,6 +29,8 @@
 \author[1]{D. Four}\ead[label=u1]{http://four.org}
 \author[1]{F. Six}\ead[]{six@x.org}
 \author[1]{G. Seven}\ead[url]{www.g.org, g@x.org}
+\author[1]{H. Eight}\ead[URL]{www.h.org, h@x.org}
+\author[1]{K. Nine}\ead[url]{k@x.org}
 \affiliation[1]{organization={Place}}
 \begin{abstract}Abstract.\end{abstract}
 \maketitle
