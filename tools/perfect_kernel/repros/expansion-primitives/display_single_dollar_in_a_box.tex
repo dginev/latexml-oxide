@@ -1,0 +1,25 @@
+% mechanism: tex.web §1193-1197 `after_math`: a `$` meeting a display's own math shift group finishes the display
+%   (`fin_mlist`), then reads one token expanded; not a math shift: "Display math should end with $$", the token put back.
+% witness: cond-mat0304477 (a caption's `($$x=0.15; $y$=0, 0.02)`), quant-ph0007032 (`$10 \; \mu$m$$ below`)
+% oracle:  pdflatex 3 `!`, one per box
+% engines: rust (MAIN1720) 6 Errors, 2 of them "Attempt to end mode internal_vertical": each display ran to its box's end and
+%   past it
+% expect:  3 Errors; each display ends in its box, the box's words text
+% status:  GREEN (KRN28)
+% row:     errors 3
+% row:     count 3 `<equation `
+% row:     has `<p>b text</p>`
+% row:     has `</equation>f text</note>`
+% row:     has `<p>h text</p>`
+% row:     has `<p>After words with <Math mode="inline" tex="z"`
+\documentclass{article}
+\begin{document}
+Before words.
+\begin{minipage}{5cm} in mini $$a$ b text \end{minipage}
+
+Foot\footnote{note $$e$ f text}
+
+\begin{itemize}\item item $$g$ h text \end{itemize}
+
+After words with $z$ here.
+\end{document}

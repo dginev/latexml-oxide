@@ -1,0 +1,24 @@
+% mechanism: tex.web §1193-1197 `after_math`: a `$` meeting a display's own math shift group finishes the display
+%   (`fin_mlist`), then reads one token expanded; not a math shift: "Display math should end with $$", the token put back.
+% witness: the shape of 2304.12827 without amsmath (with it: row DISPLAYAMSBRACKET; main.tex:2037 `\[d' \eeqdef d|_1,\] that is…`: program.sty's active `|` reads to the line's end)
+% oracle:  pdflatex 2 `!` ("Display math should end with $$.", "Missing $ inserted."): text and math swapped to the
+%   paragraph's end, the next paragraphs as typed
+% engines: rust (MAIN1720) 12 Errors, the document one display
+% expect:  2 Errors (the two unparsed-math Warnings are the swapped words); the later paragraphs text
+% status:  GREEN (KRN28)
+% row:     errors 2
+% row:     warnings 2
+% row:     count 1 `<equation `
+% row:     has `<p>After words with <Math mode="inline" tex="z"`
+% row:     has `<p>Final paragraph <Math mode="inline" tex="w"`
+\documentclass{article}
+\begin{document}
+Before words.
+\def\eat#1.{}
+\[d' = d \eat x,\] that is. the subterm of $d$ at
+position~$1$. Then $d' = D(1,1)$, $p = \{1, 2\}$, and more.
+
+After words with $z$ here.
+
+Final paragraph $w$ end.
+\end{document}

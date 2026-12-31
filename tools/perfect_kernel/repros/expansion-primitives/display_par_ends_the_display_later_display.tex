@@ -1,0 +1,20 @@
+% mechanism: tex.web §1046-1047 `insert_dollar_sign`: a `\par` in display math inserts the `$` that ends it ("Missing $
+%   inserted", then "Display math should end with $$"); ours ends only an inline formula there (stomach.rs
+%   `insert_dollar_sign`), so a display opened by a stray `$$` runs to the next `$`.
+% witness: synthetic (KRN28 v1; v4 is the same with `$$a$$ b$$`: MAIN1720 6 Errors, KRN28 2, pdflatex 2)
+% oracle:  pdflatex 3 `!`: display "a", text "b", an empty display, two paragraphs, the display "L = M", the rest as typed
+% engines: rust (MAIN1720) 1 Error, one equation "ab", all else as typed; rust (KRN28) 3 Errors, "Second para" in a display,
+%   "q" text, "text." inline math, from "Third para." on as typed — WORSE than MAIN1720 for that paragraph
+% expect:  3 Errors; "Second para" text; the display "L = M"
+% status:  RED (row DISPLAYPAREND)
+\documentclass{article}
+\begin{document}
+Before words.
+$$a$ b$$
+
+Second para $q$ text.
+
+Third para.
+$$ L = M $$
+Tail.
+\end{document}

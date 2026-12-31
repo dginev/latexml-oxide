@@ -3,8 +3,9 @@
 %   amsmath's `{equation*}` is `$$…$$` (amsmath.sty:2794 `\mathdisplay`, `\dollardollar@begin`), and a primitive `$$`
 %   stays one (tex.web §1197); likewise fleqn.clo's `\[` (fleqn.clo:9-17) opens a group inside its `\hbox{$`, so a
 %   `$` there errs too (rc_struct3 control E_dollar_text_fleqn_clo)
-% engines: rust 67int18b = 4, perl = 4
-% expect:  4 errors "Missing $ closing display math" (two per display)
+% engines: rust 67int18b = 4, perl = 4; rust KRN28 = 4: the `$$` display ends at its first `$` as TeX's (OD 1625)
+% expect:  4 errors: 2 "Missing $ closing display math" in `{equation*}` (ignored, the environment's display), 1 for the
+%   `$$` display (ended there: "a", text "with", inline "b"), 1 "Missing $ inserted" at the end
 % status:  CONTROL
 \documentclass{article}
 \usepackage{amsmath}

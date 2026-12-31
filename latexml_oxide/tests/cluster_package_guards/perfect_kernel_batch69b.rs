@@ -138,13 +138,11 @@ fn display_closing_dollar_from_a_macro() {
   );
 }
 
-/// expansion-primitives/display_closing_dollar_read_in_the_enclosing_mode — a RED residual, pinned: `$$y=2$\ifmmode$\fi G`
-/// (pdflatex 1 error "Display math should end with $$.", G read again after the display). tex.web §1194 pops the
-/// display's nest before §1197 reads the token after the closing `$`, so `\ifmmode` is false there. 69b r2 read it
-/// under the enclosing mode but kept Perl's "Ignoring" recovery (the display left open), which cascaded on arXiv
-/// 2207.12569 (6 -> 101 errors); int19 reverted to the display-mode read until the enclosing-mode read and §1197's
-/// recovery (finish the display, `back_error`) land together (SYNC_STATUS int19 row, KNOWN_PERL_ERRORS #899; review 69b
-/// E3, arXiv 2110.14271). Today: no message, the content as pdflatex's — the display "y = 2", then "G more text.".
+/// expansion-primitives/display_closing_dollar_read_in_the_enclosing_mode: `$$y=2$\ifmmode$\fi G` (pdflatex 1 error
+/// "Display math should end with $$.", G read again after the display). tex.web §1194 pops the display's nest before
+/// §1197 reads the token after the closing `$`, so `\ifmmode` is false there: 1 Error, the display "y = 2", then
+/// "G more text." (KRN28, OD 1625; before it 0 Errors, the token read in display mode; the read alone cascaded on arXiv
+/// 2207.12569, 6 -> 101 errors, review 69b E3, arXiv 2110.14271; KNOWN_PERL_ERRORS #899).
 #[test]
 fn display_closing_dollar_enclosing_mode_residual() {
   let (stderr, xml) = convert_with(
@@ -153,7 +151,12 @@ fn display_closing_dollar_enclosing_mode_residual() {
     ),
     None,
   );
-  assert_eq!(error_count(&stderr), 0, "{stderr}");
+  assert_eq!(error_count(&stderr), 1, "{stderr}");
+  assert_eq!(
+    stderr.matches("Missing $ closing display math").count(),
+    1,
+    "{stderr}"
+  );
   assert_eq!(warning_count(&stderr), 0, "{stderr}");
   assert_element(
     &xml,

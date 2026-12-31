@@ -1,0 +1,19 @@
+% mechanism: tex.web §1193-1197 `after_math`: a `$` meeting a display's own math shift group finishes the display
+%   (`fin_mlist`), then reads one token expanded; not a math shift: "Display math should end with $$", the token put back.
+% witness: synthetic (PLAN_KRN28 c41)
+% oracle:  pdflatex 1 `!`: two displays, "a" and "b = c"
+% engines: rust (MAIN1720) 9 Errors: the later `$$ b = c $$` read as text between two displays
+% expect:  1 Error; two equations
+% status:  GREEN (KRN28)
+% row:     errors 1
+% row:     count 2 `<equation `
+% row:     has `tex="b=c"`
+% row:     has `<p>Middle <Math mode="inline" tex="q"`
+\documentclass{article}
+\begin{document}
+Before words.
+$$a$ following $x$ text.
+
+$$ b = c $$
+Middle $q$ text.
+\end{document}

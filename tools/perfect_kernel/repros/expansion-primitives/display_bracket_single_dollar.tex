@@ -1,0 +1,23 @@
+% mechanism: tex.web §1193-1197 `after_math`: a `$` meeting a display's own math shift group finishes the display
+%   (`fin_mlist`), then reads one token expanded; not a math shift: "Display math should end with $$", the token put back.
+% witness: synthetic (PLAN_KRN28 c03, c04)
+% oracle:  pdflatex 5 `!` (2 + 3): `\[a$ b\]` is the display "a", text "b", and `\]` errs ("Bad math environment
+%   delimiter"); `\[ a $b$ c \]` is the display "a", text "b", inline "c"
+% engines: rust (MAIN1720) 3 Errors, each display whole ("ab", "abc")
+% expect:  5 Errors; the displays "a"; "b" text
+% status:  GREEN (KRN28)
+% row:     errors 5
+% row:     count 2 `<equation `
+% row:     count 2 `tex="a"`
+% row:     has `</equation> <p>b</p>`
+% row:     has `<p>b<Math mode="inline" tex="c$$"`
+\documentclass{article}
+\begin{document}
+First.
+\[a$ b\]
+
+Second.
+\[ a $b$ c \]
+
+After words.
+\end{document}
