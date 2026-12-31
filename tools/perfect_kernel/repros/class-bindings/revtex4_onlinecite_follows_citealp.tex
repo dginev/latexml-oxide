@@ -1,0 +1,17 @@
+% mechanism: REVTeX 4.0's `\onlinecite` runs `\citealp` (revtex4.cls:5544-5547), so a paper's own `\citealp` shows in it;
+%            4-1's and 4-2's is a `\let` (revtex_citealp_over_onlinecite)
+% oracle:  pdflatex 0 errors: "One X1 two X1 end."
+% engines: rust MAIN1751 the same
+% status:  GREEN (no-regression: control of revtex_citealp_over_onlinecite)
+% row: errors 0
+% row: has `One X<cite`
+% row: has `two X<cite`
+\documentclass[aps,prl]{revtex4}
+\let\oldalp\citealp
+\renewcommand{\citealp}[1]{X\oldalp{#1}}
+\begin{document}
+One \onlinecite{k} two \citealp{k} end.
+\begin{thebibliography}{9}
+\bibitem[Doe(2001)]{k} Doe J. 2001, Journal.
+\end{thebibliography}
+\end{document}
