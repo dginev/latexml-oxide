@@ -7,12 +7,12 @@ v0.8.2:
     pdflatex and the same line in the document only the first (0.8.0: 1). `babel_sty.rs` makes `\l@nosuchlanguage`
     itself, which no file defines, so `\@ifundefined` calls it free. Fix: that name counts as babel's. No paper seen; 1
   - GERMANBENGLISH — [bindings] `[english,germanb]{babel}`, from a class or the document, prints the English date and
-    "Abstract" where pdflatex prints "31. Dezember 2026" and "Zusammenfassung" (0.8.0 the same): `babel_sty.rs` selects
-    `germanb`, whose `\captions…` and `\date…` `german_sty.rs` does not make, where germanb.ldf sets `\CurrentOption`
-    to `german`. 1010.4065 loads it; 1
+    "Abstract" where pdflatex prints "31. Dezember 2026" and "Zusammenfassung" (0.8.0 the same): `german_sty.rs` aliases
+    `\l@germanb` only, not `\captionsgermanb` and `\dategermanb`, which germanb.ldf:54-59 lets to German's at
+    `\begin{document}`. 1010.4065 loads it; 1
   - BABELCLASSOPTIONMAIN — [bindings] `\documentclass[english,acadian]{article}\usepackage{babel}` (`swissgerman` alike) stays
     English, `\foreignlanguage` right; pdflatex prints French ("Résumé"; 0.8.0 the same). Under `ngerman` and `frenchb` it is right;
-    the same options given to `\usepackage` too. Site: the empty `\opt@babel.sty` branch of `babel_sty.rs`; 1
+    the same options given to `\usepackage` too. Site to check: `babel_sty.rs` where `\opt@babel.sty` is empty; 1
 
 LONG_TAIL:
 
