@@ -12,7 +12,7 @@ use super::*;
 struct Reads {
   /// The files it opens, by their canonical path.
   files:   FxHashSet<PathBuf>,
-  /// An `\input` whose file neither the source nor the TeX tree has: pdflatex stops there. Or it `\include`s several
+  /// An `\input` whose file the source, the TeX tree and our bindings all lack: the conversion stops there. Or it `\include`s several
   /// files and has none of them: another document's frame (1303.0639's header.tex, 19 chapters nowhere).
   missing: bool,
   /// It prints a `\documentclass` line after its own `\begin{document}`: a manual showing how a document is written.
@@ -77,7 +77,7 @@ fn reads(path: &Path, dir: &Path, confined: bool) -> Reads {
   }
   found.missing = asked
     .iter()
-    .any(|name| !provided.contains(&stem(name)) && !in_the_tex_tree(name))
+    .any(|name| !provided.contains(&stem(name)) && !conversion_finds(name))
     || (chapters == 0 && absent_chapters > 1);
   found
 }
@@ -135,12 +135,41 @@ fn stops_when_missing(line: &str, name: &str) -> bool {
 
 fn stem(name: &str) -> String { name.trim().trim_end_matches(".tex").to_string() }
 
-/// Does the TeX tree have `name` (`\input epsf`, `\input{glyphtounicode}`)? Asked for a bare name only: kpathsea finds
-/// another from the process's directory.
-fn in_the_tex_tree(name: &str) -> bool {
+/// Does the conversion read `name` with no file of the paper's? The TeX tree has it (`\input epsf`,
+/// `\input{glyphtounicode}`), or a binding answers it ([`a_binding_answers`]). Asked for a bare name only: kpathsea
+/// finds another from the process's directory.
+fn conversion_finds(name: &str) -> bool {
   !name.starts_with(['/', '.', '~'])
-    && latexml_core::util::pathname::kpsewhich(&[&format!("{name}.tex"), name])
+    && (latexml_core::util::pathname::kpsewhich(&[&format!("{name}.tex"), name])
       .is_some_and(|path| Path::new(&path).is_absolute())
+      || a_binding_answers(name))
+}
+
+/// Is `name` a file the converter's bindings answer, as its `\input` asks them (Perl `Input`, Package.pm:2277-2297):
+/// the file itself, or for a name with no folder and no extension but `.tex`, its `.tex` or `.sty`? `\input psfig` and
+/// `\input{tcilatex}` name files TeX Live lacks (astro-ph0002132, astro-ph9809260).
+fn a_binding_answers(name: &str) -> bool {
+  use latexml_core::state::binding_entry_matches_nocase as answers;
+  if name.contains('/') {
+    return false;
+  }
+  let stem = name.strip_suffix(".tex").unwrap_or(name);
+  let files = [format!("{stem}.tex"), format!("{stem}.sty")];
+  let files = if stem.contains('.') {
+    &[name.to_string()][..]
+  } else {
+    &files[..]
+  };
+  [
+    latexml_package::binding_names(),
+    latexml_contrib::binding_names(),
+  ]
+  .iter()
+  .any(|bound| {
+    bound
+      .iter()
+      .any(|(bound, extension)| files.iter().any(|file| answers(file, bound, extension)))
+  })
 }
 
 /// `candidates` without those `loses` names, or all of them where it names all.
@@ -291,7 +320,7 @@ mod tests {
         }
       }
     }
-    assert!(archives >= 9, "the folders of main-file");
+    assert!(archives >= 18, "the folders of main-file");
     assert!(wrong.is_empty(), "not the main file: {wrong:#?}");
   }
 
@@ -319,6 +348,27 @@ mod tests {
       let split = split_unread(line, &mut unread);
       assert_eq!(split, (run.to_string(), printed.to_string()), "{line}");
       assert_eq!(unread.as_deref(), open, "{line}");
+    }
+  }
+
+  /// The names the conversion reads with no file of the paper's: the TeX tree's, and those a binding answers as
+  /// `\input` asks (its `.tex`, its `.sty`, the file named), in any letter case; not one in a folder.
+  #[test]
+  fn a_bound_name_is_not_missing() {
+    for (name, bound, found) in [
+      ("psfig", true, true),
+      ("psfig.tex", true, true),
+      ("psfig.sty", true, true),
+      ("PSFIG", true, true),
+      ("tcilatex", true, true),
+      ("tcilatex.tex", true, true),
+      ("styles/psfig", false, false),
+      ("./psfig", false, false),
+      ("psfig.bib", false, false),
+      ("preamble_nowhere", false, false),
+    ] {
+      assert_eq!(a_binding_answers(name), bound, "{name}");
+      assert_eq!(conversion_finds(name), found, "{name}");
     }
   }
 

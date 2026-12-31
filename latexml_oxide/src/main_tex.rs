@@ -932,9 +932,10 @@ const KPSE_TEX_SUFFIXES: [&str; 9] = [
   ".tex", ".sty", ".cls", ".fd", ".aux", ".bbl", ".def", ".clo", ".ldf",
 ];
 
-/// The file pdflatex opens for `\input{name}` from the folders `bases`: `name` when it ends in a suffix of
-/// [`KPSE_TEX_SUFFIXES`], else `name.tex` before `name`, the first that is a file; `confined`, one that opens inside
-/// `dir`.
+/// The file the conversion opens for `\input{name}` from the folders `bases`: `name` when it ends in a suffix of
+/// [`KPSE_TEX_SUFFIXES`], else `name.tex` before `name`, the first that is a file; when none is, the first whose name is a
+/// file's in another letter case (`pathname::find`'s second pass, Perl Pathname.pm:376-392; kpathsea's
+/// `texmf_casefold_search`: 2212.01042's `\input{evaluation}` beside Evaluation.tex). `confined`, one that opens inside `dir`.
 fn tex_input(bases: &[PathBuf], name: &str, dir: &Path, confined: bool) -> Option<PathBuf> {
   if name.is_empty() {
     return None;
@@ -947,10 +948,19 @@ fn tex_input(bases: &[PathBuf], name: &str, dir: &Path, confined: bool) -> Optio
   } else {
     &[format!("{name}.tex"), name.to_string()]
   };
-  bases
-    .iter()
-    .flat_map(|base| names.iter().map(move |name| base.join(name)))
+  let inputs = || {
+    bases
+      .iter()
+      .flat_map(|base| names.iter().map(move |name| base.join(name)))
+  };
+  inputs()
     .find(|input| opens_in(input, dir, confined) && input.is_file())
+    .or_else(|| {
+      inputs()
+        .filter_map(|input| latexml_core::util::pathname::in_another_case(input.to_str()?))
+        .map(PathBuf::from)
+        .find(|input| opens_in(input, dir, confined))
+    })
 }
 
 /// The text of the first non-commented `\title{…}` / `\icmltitle{…}` in the
@@ -2635,5 +2645,79 @@ mod tests {
         "{readme}: {body}"
       );
     }
+  }
+
+  // The conversion reads `\input{intro}` from Intro.tex (`pathname::find`'s second pass), so the chooser does: the exact
+  // name first, then another letter case of the file's name, in each folder in turn; confined, no link out (2212.01042).
+  #[test]
+  fn an_input_is_found_in_another_letter_case() {
+    let root = tempdir().unwrap();
+    let src = root.path().join("src");
+    std::fs::create_dir_all(src.join("fig")).unwrap();
+    write(&src, "Intro.tex", "I.\n");
+    write(&src.join("fig"), "sliding_2.tex", "S.\n");
+    write(&src, "Tail", "T.\n");
+    write(root.path(), "outside.tex", "O.\n");
+    let bases = [src.clone()];
+    let found = |name: &str, confined: bool| tex_input(&bases, name, &src, confined);
+    assert_eq!(found("intro", true), Some(src.join("Intro.tex")));
+    assert_eq!(found("INTRO.tex", true), Some(src.join("Intro.tex")));
+    assert_eq!(
+      found("fig/Sliding_2.tex", true),
+      Some(src.join("fig/sliding_2.tex"))
+    );
+    assert_eq!(
+      found("fig/Sliding_2", true),
+      Some(src.join("fig/sliding_2.tex"))
+    );
+    assert_eq!(found("tail", true), Some(src.join("Tail")));
+    assert_eq!(found("outro", true), None);
+    // The folder nearer the reading file answers first, in any letter case, before the candidate's own.
+    let nested = [src.join("fig"), src.clone()];
+    write(&src, "sliding_2.tex", "Top.\n");
+    assert_eq!(
+      tex_input(&nested, "sliding_2", &src, true),
+      Some(src.join("fig/sliding_2.tex"))
+    );
+    assert_eq!(
+      tex_input(&nested, "Intro", &src, true),
+      Some(src.join("Intro.tex"))
+    );
+    #[cfg(unix)]
+    {
+      std::os::unix::fs::symlink(root.path().join("outside.tex"), src.join("Linked.tex")).unwrap();
+      assert_eq!(found("linked", true), None);
+      assert_eq!(found("linked", false), Some(src.join("Linked.tex")));
+    }
+    // The exact name wins over its twin in another letter case (a file system that tells them apart).
+    write(&src, "intro.tex", "i.\n");
+    if std::fs::read_to_string(src.join("Intro.tex")).unwrap() == "I.\n" {
+      assert_eq!(found("intro", true), Some(src.join("intro.tex")));
+      assert_eq!(found("Intro", true), Some(src.join("Intro.tex")));
+    }
+  }
+
+  // The lookup's two other users: a `\begin{document}` in a file read under another letter case opens the candidate's
+  // document, and a candidate read in under another letter case is a part of its reader.
+  #[test]
+  fn another_letter_case_is_followed_and_makes_a_part() {
+    let d = tempdir().unwrap();
+    write(
+      d.path(),
+      "tides.tex",
+      "\\documentclass{article}\n\\input{Body}\nPaper.\n\\input{EXTRA}\n\\end{document}\n",
+    );
+    write(d.path(), "body.tex", "\\begin{document}\n");
+    write(
+      d.path(),
+      "extra.tex",
+      "\\iffalse\n\\documentclass{article}\n\\begin{document}\n\\fi\nMore.\n",
+    );
+    let tides = d.path().join("tides.tex");
+    assert!(follow_inputs(&tides, d.path(), true, true).opens);
+    let mut candidates = vec![d.path().join("extra.tex"), tides.clone()];
+    ties::drop_parts(&mut candidates, d.path(), true);
+    assert_eq!(candidates, [tides.clone()]);
+    assert_eq!(find_main_tex(d.path(), true).unwrap(), tides);
   }
 }

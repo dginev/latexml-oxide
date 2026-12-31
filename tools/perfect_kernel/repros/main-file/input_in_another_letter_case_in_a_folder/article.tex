@@ -1,0 +1,11 @@
+% witness: 2411.16864 (nine names in another letter case), 2104.02527
+% layout:  an archive of this folder: article.tex (the paper, \input{sections/Intro}), sections/intro.tex, bibtobbl.tex (a stub)
+% oracle:  pdflatex article.tex 0 errors, the log shows "(./sections/intro.tex)": "CHOSE-MAIN" then "CHOSE-PART"
+% engines: rust 0.8.0 article.tex; MAIN1721 bibtobbl.tex, 0 errors; perl article.tex
+% expect:  article.tex picked: the file's name is matched in any letter case, in the folder as written
+% status:  GREEN (RED on MAIN1721)
+\documentclass{article}
+\begin{document}
+CHOSE-MAIN
+\input{sections/Intro}
+\end{document}
