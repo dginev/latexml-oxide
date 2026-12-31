@@ -806,14 +806,15 @@ mod tests {
     let folder = std::env::temp_dir().join(format!("lx_additions_base_{}", std::process::id()));
     std::fs::create_dir_all(&folder).unwrap();
     for (name, text) in [
-      ("base.cls", "BASE"),
-      ("other.cls", "OTHER"),
-      ("loader.tex", "LOADER \\LoadClass{\\b}"),
-      ("chain.cls", "CHAIN \\def\\c{#1}\\LoadClass{\\c}"),
+      ("base", "BASE"),
+      ("other", "OTHER"),
+      ("chain", "CHAIN \\def\\c{#1}\\LoadClass{\\c}"),
     ] {
-      std::fs::write(folder.join(name), text).unwrap();
+      std::fs::write(folder.join(format!("{name}.cls")), text).unwrap();
     }
+    std::fs::write(folder.join("loader.tex"), "LOADER \\LoadClass{\\b}").unwrap();
     for (code, bases, known) in [
+      ("", "", true),
       (r"\LoadClass{%/base}", "BASE", true),
       (r"\def\b{%/base}\LoadClass{\b}", "BASE", true),
       (
