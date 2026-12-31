@@ -1,5 +1,12 @@
 ## Rows
 
+v0.8.1:
+
+  - TITLEPAGENEWCMDRAWCLASS — [frontmatter] `\newcommand{\@maketitle}` of a class read raw with no binding is refused as
+    "already defined" though no file defined it: every author and affiliation lost, 0 Errors, no Warning (hep-ph0503292,
+    `cjpsuppl.cls:199`); inside `\maketitle` over ucthesis, boek, rapport3 and slides a regression against 0.8.0. Fix:
+    `title_page_reading::no_title_block_here` also where no class binding serves the class (batch READERLET); 2
+
 v0.8.2:
 
   - TITLEPAGEIFUNDEFINED — [frontmatter] two tests of the name still find our `\@maketitle` under `report`, where LaTeX
@@ -8,7 +15,18 @@ v0.8.2:
     `\@ifundefined{@maketitle}` as the class loads (the kernel's predefinition stands). No paper seen; 1
   - TITLEPAGENEWCMDTWICE — [frontmatter] a `\maketitle` run twice whose body `\newcommand`s `\@maketitle` in a group:
     pdflatex prints both pages whole; ours prints a labelled store's line ("Dissertation Committee: …") for the first
-    only, as with `\def\@maketitle` (0.8.0 too, for `\def`). No paper seen; 1
+    only, and nothing of a second page set in `{titlepage}`, as with `\def\@maketitle` (0.8.0 too). No paper seen; 1
+  - TITLEPAGEDEPOSITNOTRUN — [frontmatter] a class's `\@maketitle` that LaTeX's title-page `\maketitle` never runs
+    (report.cls:175-207) is printed: `\LoadClass{report}\def\@supervisor{Prof. Carol}\newcommand\@maketitle{Supervised
+    by \@supervisor}` with LaTeX's `\maketitle` (pdflatex 0 errors, no such line); `\def` since 0.8.0, `\newcommand`
+    with OD 1631. Fix: the deposit (`has_title_block`, sect05.rs) asks what `own_maketitle()` asks. No paper seen (54 read); 1
+  - TITLEPAGEREPLAYTWICE — [frontmatter] a class's own `\@maketitle` page and then LaTeX's saved `\maketitle` prints the
+    own page twice over `report` (once in 0.8.0): `\let\oldmaketitle\maketitle\renewcommand\maketitle{\def\@maketitle{…}
+    \@maketitle\oldmaketitle}`. Fix: `\lx@replay@maketitle` (sect05.rs) runs nothing where LaTeX has no block; 1
+  - TITLEPAGETITLING — [frontmatter] `titling_sty.rs:99` always defines `\@maketitle`; titling.sty only without the
+    title page (`:116`, `:166`), so a class's `\newcommand\@maketitle` over `report` with titling is lost (0.8.0 kept it); 1
+  - CLASSFLAGDEFINED — [expansion] a flag that a class's `\maketitle` sets (`\def\flagx{IN}`) reads as defined before
+    `\maketitle` runs: `\ifx\flagx\undefined` is false (0.8.0 too; cause not traced); 1
 
 ## Notes
 
