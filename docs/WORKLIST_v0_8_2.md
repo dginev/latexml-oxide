@@ -1840,8 +1840,8 @@ Title, authors, affiliations, marks and notes, abstract, keywords, dates, MSC, t
     suspected, no witness; the other `is_document_class` readers (llncs, revtex4*, aastex, svjour/svjour3, iopart, ieeeconf,
     the two-column check) to `serves_document_class` in their own batch with an A/B; one `\fnsymbol` ∥ vs `\@fnsymbol` ‖
     table (1612.04529's 6th mark); `note_document_class_binding` (`ledger.rs:566`) duplicating `stand_in_copy_request`
-    (`content.rs:2646`); REDs `dmtcs_body_footnotes_roman_after_maketitle_red`,
-    `raw_class_own_maketitle_fnsymbol_marks_red`; 1803.08102's perpage `\c@pchk@footnote` warnings now reached; 3
+    (`content.rs:2646`); RED
+    `raw_class_own_maketitle_fnsymbol_marks_red` (dmtcs is cured: `dmtcs_body_footnotes_roman_after_maketitle`); 1803.08102's perpage `\c@pchk@footnote` warnings now reached; 3
   - I783P — #783's post-merge author lines (revI783, revI783F; pre-existing unless noted): aistats address rows — Eve East's "Univ E" unclassed while Ann's "Univ A" is classed (77o), a shared one-column aistats address unclassed while two-column ones are; REDs `author_lines_783_center_first_line_red`, `author_lines_783_list_by_order_email_red`, `author_lines_783_declined_email_red`, `author_lines_783_ieee_authorblock_red` (IEEEtran `\IEEEauthorblockA` lines behind the pop-up); 0708.2995's author block shows the Fax line before the e-mail and drops the word "email:"; math0111266's second author "Moreno-Frías, M.A." stays a contact line, not a creator, and "F.J." loses its final dot (base the same); `cluster_cli::browser_render_author_lines` is opt-in (SKIP unless node + playwright-core + Chrome; `LATEXML_BROWSER_TESTS`), so CI enforces only its CSS-string and XML halves; 3
   - UNCW — wordless `\thanks` notes rendered (keyed by their place, as a picture's note), after measuring their real reach (UNC: lexically ≤ ~1,500 arXiv, most expanding to words); 3
   - FMPOST1 — [frontmatter] ASTERISKGLYPH (out of the shared-note campaign's scope, DG 2026-11-16): `Ann Able*\thanks{X}`
@@ -2629,6 +2629,15 @@ Citations (natbib, biblatex, amsrefs, .bst), bibliography lists, labels and `\re
     site, `$` and environment frames (stage 2 of `do_endv`). RED repro
     `alignment_open_at_end_of_input_drops_its_text_red.tex`; an `equation` left open drops its tail with no
     warning; needs an OD; `RC_ALIGN1709`, `ADV_OFFSAVE` stage 2; 5
+  - BEGINGROUPINBOX — [digestion] a `\begingroup` left open in the `\centerline` of a figure stays open: TeX closes it at the
+    box's `}` (tex.web §1064-1065, `off_save`); ours, 0.8.0 and Perl keep it past `\end{figure}`, so
+    `\centerline{X \begingroup\def\x{LEAK} b}` leaves `\x` defined. With xy under `[german]{babel}` (`\ar (10,0)="id"`, its `"`
+    active) it is a Fatal (0907.5283). Closing the `\begingroup` alone does not cure that one. `ADV_OFFSAVE` stage 1; 3
+  - ENVTABULARROWCOLORS — [binding] a paper that wraps the environment (`\let\oldtabular\tabular` …
+    `\renewenvironment{tabular}{\rowcolors{1}{a}{b}\oldtabular}{\endoldtabular}`) gets no stripes and no message; pdflatex
+    stripes its tables. No paper read; 1
+  - ROWCOLORMIDCELL — [diagnostics] `a&\rowcolor{c}b\\` is an Error in pdflatex ("Misplaced \noalign"); ours colours the row
+    in silence; 1
   - PCOLACCENTS — [alignment] a `p`, `X` or `\multirow` cell in a `tabular` on a `tabbing` line keeps tabbing's `` \` ``,
     `\'`, `\=`, `\-` (latex.ltx:16755 `\@startpbox` restores them): `\begin{tabular}{p{30mm}l}caf\'{e} L\={a}o & b\end{tabular}`
     there is 2 Errors and "cafe L ao", with one column 0 Errors and "cafe"; m cells too. Left out of SINGLES7:
@@ -6349,3 +6358,313 @@ Math parsing, MathML output and math spacing: parked (DG) except the named excep
   - ABSTRACTSTOREPRINT — [frontmatter] a class whose `\@maketitle` prints its own abstract store (AEA.cls:667, :704)
     prints the default text "Your abstract here, please." beside the abstract the binding read; the same in 0.8.0
     (1905.02956, 1 census paper); 1
+  - AATABLEFOOT — aa's `\tablefoot{…}` is an unnumbered "Notes." block under the
+    table (aa.cls:1784-1793; v9.3 :1724-1733, 2605.00988's copy), each `\tablefoottext` after its "(a)" mark; ours is a
+    numbered `\footnote` with those notes nested in it (OD 1327) that steps the footnote counter (`aa_support_sty.rs`,
+    Perl's `aa_support.sty.ltxml:228-230`), so
+    the body's notes after a table count too high, and under `\fnsymbol` the tenth errs. 369 census papers; the markup
+    needs a ruling. Witnesses 1712.04796, 2605.00988; 2
+  - ECAIAUTHORFOOTNOTE — ecai.cls:415-425 renews `\footnote[mark]` inside `\author` to print the mark as given; the
+    binding (`latexml_contrib/src/ecai_cls.rs`) has no footnote handling, and the note is text in the creator. Witness
+    2306.12654; 1
+  - ELSARTFRONTMATTERGROUP — elsart's `{frontmatter}` opens no group here (`elsart_support_core_sty.rs`, Perl's
+    `elsart_support_core.sty.ltxml:28-29`), so a `\renewcommand\thefootnote` inside it stays in force and the body's
+    notes are `*`, `†` where the PDF has 1, 2. Witness astro-ph0412126; the bare `\frontmatter` form's witnesses to
+    re-convert: 1111.1604, 2007.04268, 1309.1731; 1
+  - EVERYDISPLAYREADER — prbplug.sty:424-426 puts a macro delimited by `$$` in `\everydisplay` and makes `\equation` a
+    list with no display math; our locked `{equation}` fires `\everydisplay`, and the macro reads to the paragraph's
+    end ("Paragraph ended before \@displaysetup was complete"). Witness cond-mat0204316; 2
+  - MISSINGSIZEFILES — a raw class whose size file no current TeX tree has (siam10.clo of CMSLATEX.cls, aps10.sty of
+    reviewtex.sty) leaves latex.ltx's placeholder `\normalsize`; pdflatex stops on the same file. Shipping stand-ins
+    needs a ruling. Witnesses cond-mat0012229, 1203.6123; 1
+  - SOURCEBOOKFRONTMATTERCHAPTER — sourcebook.cls:459-460 steps the chapter counter in `\@makechapterhead`, after
+    `\frontmatter` too; our locked `\chapter` never runs the class's head, so the resets on `chapter` are missed.
+    Witness hep-ex0106056; 1
+  - MNSTYFNSYMBOLCOPY — an mn.sty read through a stub mn.cls is taken as the mn binding's stand-in copy, whose
+    `\@fnsymbol` (mn.sty:1630-1633) is kept to the copy's own code while its `\thefootnote` is the document's: the
+    marks come from LaTeX's table of nine, "Counter too large" past it. Needs a ruling on stand-in copies. Witness
+    1104.5093; 1
+  - IOPARTNOTESYMBOLS — iopart.cls:297-310 prints every note mark as `\fnsymbol{footnote}`, whatever `\thefootnote` is,
+    from its own table († ‡ § ‖ ¶ + * ♯ ††); the binding prints LaTeX's `\thefootnote` (1, 2, or * † under `\fnsymbol`),
+    as Perl's. The numbers agree, the glyphs do not; in a minipage the class repeats one symbol. All papers with notes
+    of the class's 345 in the census change; 1
+  - MNAPPENDIXFIRSTSECTION — [bindings] mn, mn2e, mnras: with no `\section` before `\appendix`, the appendix's first `\section`
+    does not go back to numbers (mn2e.cls:606-615): `X\footnote{a}\appendix\section{Q}Y\footnote{b}` ⋆ †, pdflatex ⋆ 1.
+    `\lx@begin@appendix` takes `\section` without the class's wrapper (`declare_notes_by_symbol`); no paper seen; 1
+  - BIBUNITSTYLE — [bindings] a bibunits unit's list takes one global style: `\bibliographystyle{unsrt}`, unit,
+    `\bibliographystyle{alpha}`, unit gives unsrt for both where bu1.aux, bu2.aux have unsrt and alpha (`aux_record.rs`
+    `note_style`); no paper seen; 2
+  - BIBUNITMAINLIST — [bindings] with units and a main `\bibliography`, the main list repeats the units' entries (3 for
+    pdflatex's 1); no paper seen; 1
+  - DMTCSOWNMAKETITLE — [bindings] a document's own `\renewcommand\maketitle` under dmtcs-episciences still turns the notes to
+    (i) (`\lx@maketitle@body` runs all the same); no paper seen; 1
+  - MNSECTSTY — [bindings] sectsty over an mn copy replaces its `\section`, so the notes stay ⋆ † ‡; ours number them; 1
+  - DISPLAYAMSBRACKET — amsmath's `\[` is `{equation*}` around a real `$$` (amsmath.sty `\mathdisplay`), here an
+    environment's display with no `DISPLAY_FORMULA` mark: a single `$` ends TeX's display and leaves the environment's
+    group open, ours ignores it; a `\[` whose `\]` is lost reads the rest of the document as one display. Cases (amsmath
+    loaded; pdflatex `!` / ours): `\[a$ b\]` 4 / 1; `\[ a $b$ c \]` 2 / 2; `\def\eat#1{}` + `\[ a = b,\eat\] that is,
+    words $c$ more.` 3 / 6; `\[ a = b$ following text.` 2 / 5; `\[ a = b $$ following text.` 1 / 0. Sketch: `\[` marks
+    the environment's frame with its own flag (as `\lx@display@in@hbox` in fleqn_sty.rs) and `\lx@dollar@default` ends
+    that environment at a single `$`; an author's `{equation*}` carries no flag. Nine formula
+    shapes in 25 contexts (paragraph, lists, note, caption, heading, boxes, cells, `\bibitem`, title, four classes): of
+    the 23 cells that still lose words after KRN28 (77 before), 13 are this shape, 7 table cells (DISPLAYPCELL and
+    `l` cells), 2 `\title`, 1 DISPLAYBIBITEM. `{equation}a+b$ text` loses the rest of the document too. RED repro
+    `expansion-primitives/display_environment_single_dollar_red`. Deferred: in 378,710 logs (every 8th paper) no author's
+    lone `$` ends a display environment, and the rule would cut three valid equations (1309.7763, 2008.09561, 2505.00001:
+    `$…$` in an `\hbox` display); it needs the number kept and the author's `\end` owed.
+  - PROGRAMSTYBAR — program.sty makes `|` active in math (a variable name up to the next `|`), so `$d|_p$` reads to the
+    line's end and the formulas after it cascade: `\usepackage{amsmath,program}` + `$d|_p$ …` + `\[a(d,p) \le
+    b(d|_p).\]` 7 Errors, pdflatex 9 (it errs too: "Variable name ended by end of line"). Witness 2304.12827 (233
+    Errors, 232 after KRN28; not a display rule). First check arXiv's own log for the paper.
+  - DISPLAYSTOPEND — the other commands of tex.web §1046 (`mmode+stop`, `vskip`, `hrule`, `un_vbox`, `valign`) do not
+    insert the `$` that ends a formula; `\par`, an environment's end, an input's end and a display opener do (KRN28).
+    `$$ a = b \vskip 3pt c $$` 0 Errors, the display whole (pdflatex 4); `\input amstex` + `\document $$ a=b
+    \enddocument` 1 Error "Closing tag ltx:document whose open descendents do not auto-close" (pdftex 2: the pair), the
+    fourth Error of `perfect_kernel_batch66e::amstex_tag_argument_errors`. LaTeX's `\end{document}` is reached through
+    its `\par`.
+  - DISPLAYBIBEND — `\begin{thebibliography}` met in an open formula nests `<bibliography>` in `<XMath>`: it builds its
+    section without `\@startsection`, and no test by meaning tells it from `\begin{minipage}`, which a display may hold.
+    `$$ a = b ⏎⏎ c = d $$` + `\begin{thebibliography}…` 6 Errors, pdflatex 7, main 0 before KRN28 (the blank line did
+    not end the display). RED repro `expansion-primitives/display_stray_at_a_bibliography`.
+  - DISPLAYBIBITEM — a `$$` left open in a `\bibitem` is not ended by the next `\bibitem`: the items up to the next blank
+    line become math (`\bibitem{a} One $$a+b text` + `\bibitem{b} …`: 5 Errors, 7 before KRN28; pdflatex keeps them).
+  - DISPLAYBIBFIELD — in a biber entry a display with a lone `$` inside `\emph{…}` or `\footnote{…}` of a value (`$$a+b$ in
+    $x$ and $$c$ more` in a note) breaks the entry's end: 10 to 14 Errors, "Attempt to end mode restricted_horizontal",
+    the text after the bibliography lost from its next display on; before KRN28 too; pdflatex 2 to 3, all printed.
+  - DISPLAYENVINBOX — `\end{align}` or `\end{eqnarray}` over an open `$$` or `\[` in `center`, a list item or a theorem
+    loses the paragraph after it (4 to 6 Errors; before KRN28 too; pdflatex keeps the words); `$$a+b\endequation mid`,
+    also through a `\let`, is not ended (2 Errors, "mid" lost; pdflatex 0).
+  - CAPTIONINFORMULA — a `\caption` met in an open formula is digested in it, the formula ending only at `\end{figure}`:
+    `\begin{figure} $ a = b` + `\caption{C}\end{figure}` has the figure and the caption right (1 Error, pdflatex 1) and
+    `\lx@tag`, `\lx@@caption`, `\@@toccaption` in the formula's `tex`, as on main. TeX's `\@caption` runs `\par` first.
+  - DISPLAYENVHEAD — a heading in an open environment's display (`\begin{equation} a = b + c + d` + `\section{Next}`,
+    amsmath's `\[` too) ends it with 0 Errors and loses its last box, the "d" (pdflatex 3): `\@startsection`'s old
+    `end_mode`, kept where `insert_dollar_sign` does not reach (sect04.rs). As on main; `$`, `$$` and kernel `\[` are
+    cured (KRN28).
+  - DISPLAYENVPAR — a blank line in a display TeX ends there and ours keeps, 0 Errors, as on main: `{displaymath}`
+    (pdflatex 3), `$$` in a `p{}` cell (4), plain `\eqalign`/`\matrix`/`\pmatrix` with a blank row (pdftex 8).
+    `\displaylines` with a blank row loses its first row (`$$\displaylines{a=b\cr ⏎⏎ c=d\cr}$$`: pdftex 7, ours 5, no
+    `a=b` in the XML).
+  - DISPLAYPCELL — a `$$` display in a `p{}` cell carries no `DISPLAY_FORMULA` mark (unmarked inside alignments), so a
+    single `$` there is still ignored: `\begin{tabular}{p{4cm}} cell $$c$ d text \end{tabular}` 2 Errors, pdflatex 1.
+    RED repro `expansion-primitives/display_single_dollar_in_a_p_cell`.
+  - INLINEPFEND — an open `$` in an environment whose end code is a macro around a binding's end command (amsart's
+    `{pf}`, `\newenvironment{pf}{\proof}{\endproof}`): `\begin{pf} one $ a = b \end{pf} Next words.` keeps the QED and the words
+    after it in the formula and the proof (1 Error, as on main; pdflatex 2, the proof closed). Looking into the macro
+    cut formulas at a `\\` where the end code is `\\` (refused in review; control row
+    `formula_line_break_in_an_environment_ending_with_one_kept`).
+  - FOLDEDTEXTAMSPPT — amsppt's `\foldedtext\foldedwidth{…}{…}` is undefined, so a valid `$` in its text errs "Missing $
+    closing display math." (math0309133, math0403255, math0611396: 60 Errors); a binding row of its own.
+  - INDEXTWOARG — a two-argument `\index{symbols}{rho@$\rho$}` inside `\[…\]` reads its second argument as a display
+    group, each `$` an Error (math0612850, 76 of 83 Errors). Cross-reference: KRN-33 (`\phantom{$$}`, hep-th0005133).
+  - OVERLAYCOPYOPTIONS — [bindings] a copy read after its binding loses the options it gives its base:
+    `\LoadClass[twocolumn]{elsart}` in `elsart9.cls` is a repeat of a loaded class, `\if@twocolumn` false, no Warning (0.8.0
+    the same). Fix: hand them to the binding as `\PassOptionsToClass` before the route loads it; 1
+  - OVERLAYBASETEXT — [bindings] a binding that reads the paper's text to choose a meaning (`shipped_class_text`, about 45
+    files) gets the overlay's text on the copy route, not the base's: under `\LoadClass{elsart}` + restated `\address`, `\d` stays
+    the dot-under accent where every shipped `elsart.cls` makes it the differential (`elsart_support_sty.rs:50-68`;
+    `$\int x\d x$`; 0.8.0 the same). Repro `loader/overlay_of_elsart_keeps_its_differential_red`. Fix: a text that loads the bound
+    class stands for the shipped base's own text. No paper seen; 1
+  - OVERLAYREWORDS — [bindings] a two-line wrapper that rewords its base (`\LoadClass{elsart}\renewcommand\Elproofname{Beweis}`
+    + a new `ack` heading) is a copy by "half of its own names" and the binding's words stay, no Error (0.8.0 the same).
+    Repro `loader/overlay_rewording_its_base_red`. Fix to weigh: a copy only where a restated body calls a name nobody
+    defines. No paper seen; 1
+  - AMSPPTPROTECTEMPTY — `\let\protect\empty` (label.def's shape) under `\documentstyle{amsppt}` with `\_` or `\$`: a
+    Fatal (on 0.8.0 too), pdftex clean: the LaTeX pool's robust wrappers run the document's `\protect` and call
+    themselves. Cure: when the AMS pool arrives on a loaded LaTeX pool, every wrapper `\X` is let back to its `\X␣`, as
+    `amstex.rs` does for `\-`. Minimal input: `\input amstex \documentstyle{amsppt} \let\protect\empty \document a\_b
+    \$5 after \enddocument`; 2
+  - AMSLATEXNAMESLATE — as in Perl: an AMS pool that arrives after the document's own definitions (`\input amstex` below
+    them) replaces those of names only LaTeX's amsmath has, `\eqref`, `\And`, `\substack`, `\genfrac`, `\lvert`,
+    `\square`, `\mathbb`, … (pdftex keeps them; `\[` and `\]` are kept). No paper known (47 of the census read). Minimal
+    input: `\def\eqref#1{(#1)} \input amstex \eqref{a} \bye`; 1
+  - AMSPPTOWNBRACKETS — the `\documentstyle{amsppt}` twin of the kept `\[`: `\def\[{\left [}\def\]{\right ]}` above
+    `\input amstex \documentstyle{amsppt}` gives way to the amsmath binding's `\[` (1 Error, an equation in the formula;
+    0.8.0 too; pdftex clean), the LaTeX pool having a `\[` of its own there. Cure: keep a `\[` whose definition is the
+    document's (`get_origin()`) in `amstex.rs`, tried and green. No paper known; 1
+  - NEGTHICKTEXT — as in Perl (latex_constructs.pool.ltxml:2472): `\negthickspace` in text prints a U+2004 space where
+    TeX kerns back (amstex.tex:316, latex.ltx's `\tmspace`); `\negmedspace` prints nothing. Minimal input:
+    `a\negthickspace b`; site `sect07.rs` `define_negative_tmspaces`; 1
+  - PLAINPROTECTBODY — as in Perl (TeX_Math.pool.ltxml:989-991, math_common.pool.ltxml:543-544, :655): the bodies of
+    `\underline`, `\overline`, `\overrightarrow`, `\overleftarrow` and `\hphantom` begin with `\protect`, so in a plain
+    document whose own `\protect` is `\noexpand` they err (3 Errors, on 0.8.0 too; pdftex clean). `\underbar`, which
+    runs `\underline`, errs with them since OD 1636 (0 → 3 Errors), and the rest of its paragraph goes into a formula.
+    No paper known (18 plain papers naming `\protect` read, none moves). Minimal input: `\def\protect{\noexpand} \underbar{a} after
+    more words \bye`; 1
+  - ALIGNPLAINAUTO — `\align a&=b\\ c&=d\endalign` in a plain document without `\input amstex` loads the amsmath binding
+    but no LaTeX pool: 8 Errors (`\@equationgroup@numbering` undefined; 0.8.0 the same). pdftex errs too, `\align` being
+    undefined there; 1
+  - BOXEDINTEXTAMSTEX — `\boxed{y}` in the text of an AMS-TeX document warns that `\fboxsep` is not a register (0.8.0
+    too; the frame is kept), and in a box inside a formula, `$x\hbox{\boxed{c}}$`, the frame is lost, in LaTeX too;
+    pdftex frames both. Site `amsmath_sty.rs` `\boxed@text`; 1
+  - CLASSNOTEROLE — [frontmatter] a class's own "* Corresponding author" note, alone in the emptied author cell of its title
+    block, stands as a footnote below the title block, not on the creator it marks (Science China classes, 104 papers;
+    2309.07117). Fix: a title-block note after `\@author` handed to `write_role_notes` (`frontmatter/insert.rs`), its creator
+    found by the e-mail in it; 1
+  - CLASSNOTEEMAILHELD — [frontmatter] the same note reads "(email: )", or is a bare "Email:" (2506.11521, 2303.11117), as
+    the deposit holds `\@authoremail` empty; the e-mail is the creator's contact. As 0.8.0. A note of such a store alone
+    (`\footnote{\@address}`) is a mark with no text (no paper seen). Fix: the label goes with the
+    held store, or the note reads the store; 1
+  - CLASSCONTRIBUTIONSHELD — [frontmatter] SCIS2025.cls:266, SCIS2019.cls:240 `\dag\@contributions` in that note is lost
+    (`Warning:frontmatter:unclaimed_store`; pdflatex prints it, 0.8.0 lost it): the class's refused `\author` never sets
+    its `\@onlyoneauthor`, so its title block takes the one-author branch; with it set, the sentence is there. Witness
+    2303.11117. Fix: what the refused `\author` sets beside `\@author` is replayed (`frontmatter_stores.rs`); 1
+  - MAKETITLEBODYNOTE — [frontmatter] a `\maketitle` that sets a note itself, beside its `\@maketitle` or with none, loses it:
+    the replay gobbles `\thanks` and its copies there (`\let\footnote\thanks … \@author\footnote{…}\@thanks`; pdflatex
+    prints it, 0.8.0 lost it), as does one whose `\@maketitle` takes an argument. Fix: a live `\thanks` in the whole replay,
+    its doubles measured first (`title_cited_*`). Lost there too, the cause not found: `\footnote[0]{Communicated by …}`
+    (amsa.cls:100, 1810.05437), `\footnotetext[0]` (ijimai_article.cls:239, 2412.10710); 1
+  - BLOCKTHANKSTWICE — [frontmatter] a `\thanks` written out in the title block is a queued entry, not typeset there: with a
+    store of the document in it (`\thanks{\@fund}`) the store is handed on again, and a block measured in a box first
+    queues it twice; its text is read past the block, so a macro local to it is undefined (1 Error). pdflatex prints one;
+    0.8.0 the same but for the measured one. No paper seen. Fix: set it in place, as a copy of it is; 1
+  - STORETWICENOTE — [frontmatter] a class macro that stores a field and forwards it (`\def\TTL#1{\gdef\@TTL{#1}\title{#1}}`, epl2.cls,
+    gsp.cls), with a note in it: the note is written twice, from the frontmatter and from the title block that prints the store
+    (pdflatex once). A class that copies `\thanks` inside its `\@maketitle`, or not at all, did so before too. No paper seen.
+    Fix: a store that equals a claimed field sets no note of its own in the block; 1
+  - EMPTYFORMULAMARK — [notes] a `\thefootnote` that is an empty formula (`\ensuremath{\ifcase\value{footnote}\or *\fi}` at 0) is
+    written `mark="$$"` and shown on the page (2312.11547); pdflatex prints no mark. Fix: an empty formula is no mark; 1
+  - ITEMEMPTYLABELHEADING — [document] a heading as the first thing in `\item[]` of a list that ends is "isn't allowed in
+    <ltx:item>" (1 Error, content and order kept); after a labelled `\item` it is an inline sectional block, 0 Errors.
+    Witnesses 1802.01334 (1), 2505.09041 (5), 2303.11450 (1), 2205.05054 (4); 0.8.0 the same, pdflatex 0; 1
+  - ITEMAFTERLISTCLOSED — [document] in a list never ended, an `\item` after a heading is "isn't allowed in
+    <ltx:section>", 1 Error each: the heading closed the list. pdflatex 0. New with LISTEND for a class's `\list` (0
+    before), as before for the kernel's bare `\itemize`; an ended list is right. `\itemize \item a \section{B} \item c`. None
+    of 11,264 papers with such lists. Fix: close only when no `\item` of the same list follows; 1
+  - ROSTERVBOX — [bindings] `U \vbox{\roster\item k} W`: W starts a paragraph of its own where TeX goes on in the line. Fix:
+    `\lx@amsppt@roster@group@ends` leaves horizontal mode only for a roster opened in the box's own list. No paper seen; 1
+  - FOOTNOTEPARAGRAPH — [document] a `\paragraph{…}` in a `\footnote` is 1 Error, content kept (0.8.0 the same, pdflatex 0). No
+    paper seen; 1
+  - IFPROTECTEDMACRO — [expansion] `\if` and `\ifcat` do not expand a `\protected` macro (TeX does, tex.web §506; Perl does
+    not, TeX_Logic.pool.ltxml:42-50): `\protected\def\p{C}\if\p C` is false, and since UNICHARPROTECT so is `\if ℂC` with `ℂ`
+    declared as `C`. `ExpandedIfToken` (`tex_logic.rs`) reading with `Some(true)` cures it, but first every `\protected` body of
+    ours must begin as LaTeX's: `\if\relax#1\relax` on `{\itshape see}` then prints "itsee" (`\not@math@alphabet` begins with
+    `\relax`, latex.ltx:14076), `\if#1\empty` on `\textbf{x}` takes the other branch (`\hmode@bgroup`, :9914), and `\url` and
+    `\enquote` err after `\if#1\relax`. No paper seen in 440; 2
+  - LISTCOPYLT — [bindings] `\lx@longtable@caption@nostar[]{}` (`longtable_sty.rs`) and `\lstlisting@makecaption[]{}`
+    (`listings_sty.rs`) hand an empty `[short]` on for none, so `\caption{Using \mm}` in a longtable, whose write errs in pdflatex, is as silent
+    as `\caption[]{…}`, whose text is not written. Fix: tell the two apart (`\@dblarg`, as the kernel's `\caption`); 1
+  - CAPSTANDINS — [kernel] a caption that ends in a robust command of two arguments, `\caption{One \ts}` with
+    `\ts` = `(#1,#2)` under hyperref: pdflatex 0 errors, "One (,)"; ours 2, the visible text "One": `\lx@format@caption@@`
+    (`sect09.rs`) puts one `\lx@empty`, `complete_list_copy` one for each argument lacked. Synthetic; 1
+  - LISTCOPYCOND — [kernel] an `\addcontentsline` that writes only under a condition (`\ifshow…\fi`, or only for `toc`): the
+    copy's last macro errs twice where pdflatex, writing nothing, has none; only running the command would tell. Synthetic; 2
+  - LISTCOPYFRAGILE — [kernel] a fragile command that is a constructor of ours (`\footnote`, `\footnotetext`, `\bm`,
+    `\boldsymbol`, `\makecell`), last in a `[short]` and without its argument, errs in pdflatex's write; ours is silent, as 0.8.0,
+    the words kept (`\section{A \bm}`: 2 Warnings, one for each reading). Synthetic; 1
+  - LISTCOPYSTEP — [kernel] a list copy that is digested runs a global step again: `\section{Task \ex} Then \ex{}` with
+    `\ex` = `\stepcounter{q}Q\arabic{q}#1` ends in Q3 where TeX has Q2 (0.8.0 the same; also `\section{Task \ex{}}`, before
+    LISTCOPY too). Fix: a copy keeps none of the global steps of its reading. Synthetic; 2
+  - TOCFOOTNOTE — [post] a contents entry made from a title with a `\footnote` shows the mark and the note's text:
+    `\tableofcontents\section{Foot\footnote{note text} of ()}` under hyperref gives "1 Foot11 1 note text of ()" (0.8.0 the
+    same; no `<toctitle>` where it equals the title, Perl latex_constructs.pool.ltxml:639-640). Fix: strip notes there; 1
+  - LISTCOPYTITLE — [bindings] `\begin{lstlisting}[title={A \ro}]` with a robust `\ro` of one argument: pdflatex 0 errors, ours
+    2, 0.8.0 the same. Synthetic; 1
+  - MAKETITLERELAX — [frontmatter] under a class whose `\maketitle` is `\relax` after its first use, a supplement that sets
+    `\title` and `\author` again REPLACES the paper's title and authors, silently (0.8.0 the same); 2511.13049. Site
+    `\lx@maketitle@cleanup` (`sect05.rs`); `HOSTILE_CLASSGAPS`; take it first; 2
+  - AUTHORVALUES — [frontmatter] an author item made again after its counter moved on gives a wrong or lost name, note,
+    affiliation or link, silently (`\newcount\c … \nm{\the\c} \and \advance\c by1`; 0.8.0 the same, Perl right). Cure:
+    replay the register values each item was read with, for every item or none, only when the block assigned to a register;
+    never `\c@footnote`. 0.13 % of papers change a count in `\author`, none seen wrong; `HOSTILE_AUTHORLOOP`; 3
+  - EMPTYBODYLABEL — [frontmatter] an empty macro reads as "no body" (`frontmatter_stores.rs` `parameterless_body`, four
+    sites, and its copy in `sect06.rs`): an emptied keywords or received-date label prints the default; `HOSTILE_CLASSGAPS`; 1
+  - AUTHORRECORD — [frontmatter] a class whose `\@author` is a two-argument record (REVTeX's derivatives without a header)
+    loses its affiliations when read raw; `RC_AUOPR`; hard; 3
+  - LIPICSONEWORDNAMES — [frontmatter] one-word, small-letter and long names joined by " and " under lipics are one creator;
+    `HOSTILE_AUTHORPARTS`; 1
+  - ESPCRCMARKJR — [frontmatter] under espcrc2 an address letter before "Jr." or "(deceased)" stands in the name;
+    `HOSTILE_AUTHORPARTS`; 1
+  - STACKCOMPANY — [frontmatter] a company or a university without an institution word in a `\shortstack` under an author is
+    a name; `HOSTILE_AUTHORPARTS`; 1
+  - CLASSCOPYLOADS — [loader] a shipped copy of elsarticle, IEEEtran, acmart, jmlr, llncs, revtex4-2 or aastex that ADDS a
+    package is not followed (0.8.0 and Perl the same): 2408.14312 12 Errors, 2606.02634 87, 2209.07509, 2412.14970, 2511.03011,
+    2604.13031, 2403.05206, 2507.01293, 2201.07349; `HOSTILE_OPTIONSPASSED`, `HOSTILE_BINDGAPS`; 3
+  - REVTEXNATBIBCLASH — [bindings] `[authoryear]{natbib}` after revtex4-2: LaTeX reports an option clash and stays numeric,
+    ours applies the option; `HOSTILE_OPTIONSPASSED`; 1
+  - ICMLPR — [bindings] icml2026's option `[pr]` redefines `\twocolumn` (icml2026.sty:830-832); ours does not (2609.28654,
+    2602.20159); `HOSTILE_CLASSGAPS`; 1
+  - EPTCSWRAP — [bindings] eptcs with a wrapped `\maketitle` puts the names on the copyright line (1404.6602);
+    `HOSTILE_CLASSGAPS`; 1
+  - QUASITABLE — [bindings] `{quasitable}` in `{multicols}` under the old REVTeX (hep-lat9810034); `HOSTILE_CLASSGAPS`; 1
+  - MEMOIRENUM — [bindings] an `{enumerate}[(i)]` under memoir without the enumerate package prints `[(i)]`;
+    `HOSTILE_BINDGAPS`; 1
+  - BLXUNPRINTED — [bibliography] a field of a biblatex `.bbl` that the driver does not print (`publisher` of an article, a
+    name past the printed count) is shown or errs; 3 papers; `HOSTILE_BIBCUT` 7; 2
+  - NATBIBSHORTCUT — [bibliography] an accent cut in natbib's short label or year is an Error though the citation never
+    prints it (28 of 80 cells); plan in `HOSTILE_BIBCUT` 4-6; 2
+  - BYTESREADTWICE — [encoding] beside CJK, CJKutf8 or kotex a run of U+0080-U+00FF that is valid UTF-8 is joined, finished
+    letters and ties too: `4 \AA~thick` prints "4 Šthick", `\og été\fg{}` loses its quote, silently (0.8.0 the same;
+    2504.17034, 2507.03948). Only raw input bytes may be joined (`Document::open_text_internal`, `Tokens::fmt`);
+    `HOSTILE_CJKBYTES`; 3
+  - PATCHCMDHASH — [bindings] `\patchcmd` takes a search text that holds `##`; etoolbox refuses it (etoolbox.sty:1249-1262),
+    and our `\ifpatchable` says no: `\def\A{\def\inn##1{x##1}\inn}\patchcmd{\A}{x##1}{w##1}{ok}{fail}` is "fail" in LaTeX, "ok"
+    here (0.8.0 the same). Two lines in `etoolbox_sty.rs`; run 2509.11321 with them, whose patch acts today;
+    `REV_RESCANBODY`; 1
+  - CLASSSTRETCH — [sizing] a class's own line stretch (REVTeX preprint and 12pt, elsarticle `review`, IEEEtran draft, JHEP
+    and PoS 1.1) is always 1 here; `HOSTILE_BASELINERESET`; 2
+  - ROWCOLORSCOLUMN — [tables] `\rowcolors` over `\columncolor` shows the column's colour, colortbl the row's (Perl as ours);
+    `HOSTILE_OPTIONSPASSED`; 1
+  - COLNUMBER — [tables] `\col@number` is not set by `{multicols}` and `\onecolumn` as latex.ltx and multicol.sty do;
+    `HOSTILE_CLASSGAPS`; 1
+  - CAPTIONKERNELNAMES — [bindings] `[caption=false]{subfig}` and floatrow load caption3 alone, but every caption.sty command
+    exists here, so a paper's own `\phantomcaption`, `\captionof` or `\nextfloat` is dropped with an Info and its words are
+    lost (0.8.0 the same; 0 of 1,204 papers); `HOSTILE_PHANTOMSUBFIG` 13; 2
+  - EQNOWNEND — [math] a display that a document's own `\endequation` closes by `$$` while `\end{equation}` is ours: the
+    number stands where the kernel puts it (the kapproc papers number only labelled equations); `PLAN_LOOPS`; 2
+  - MPSVIRTUALFONTS — [graphics] a MetaPost figure whose labels are in a virtual font shows none of them (0905.3137,
+    0909.0252, 1404.4757); `HOSTILE_GFXKEYS`; 2
+  - EPSFIGKEYS — [graphics] `\psfig` and `\epsfig` never reach the walk of the size keys, so a doubled or scaled size differs
+    from graphicx's; `HOSTILE_GFXKEYS`; 1
+  - ZREFCLEVERLISTING — [refs] zref-clever before 2024 names a listing by a `\zlabel` in listings' `PreInit` hook
+    (zref-clever.sty 2023:5659), which we do not run: "See ??." for "See listing 1."; TeX Live 2022, 2023;
+    `RC_OLDTLGUARDS2` A10; 1
+  - AUTHORMARKNOAUTHBLK — [frontmatter] `\author[1]{Ann Able}\author[2]{Bob Baker}` without authblk keeps only Bob Baker,
+    with no Error; pdflatex prints both names and 1 error (Perl as ours); `RC_OLDTLGUARDS2`; 2
+  - SUBFLOATINDRAWING — a sub-float that shows something, in a drawing: `\matrix{\node{\begin{subfigure}{2cm}A\caption{One}
+    \end{subfigure}};\\};` (also `\subfloat`, `\subcaptionbox`, a node with `\\` and `align`) puts the cells' `svg:g` in an
+    `ltx:block`, 2-3 Errors and nothing drawn; in a plain node, a groupplot node, a `ylabel` or a `\put` the panel leaves
+    the drawing, which stays empty (0 Errors, 0.8.0 alike; Perl 2 Errors on the matrix). A shown sub-float belongs inside
+    its own cell. `\subcaption` in a `text width` node: `\ref` prints 1 for 1a. Phantoms in a node or a cell are done
+    (`captions-floats/phantom_subcaptions_in_the_cells_of_a_tikz_matrix`); 3
+  - PICTUREBODYREFNUM — a counter stepped in a TikZ picture's body, outside a node, has an empty number: in
+    `\begin{tikzpicture}\phantomsubcaption\label{a}\node{X};\end{tikzpicture}` the panel has no `refnum` and `\ref{a}`
+    prints 1 for 1a (also `\subcaptionlistentry`, `\captionlistentry`, a pgfplots `axis`, a `scope`, and
+    `\refstepcounter{equation}\label{e}`), 0 Errors, 0.8.0 alike. The tags are digested under pgf's `\nullfont`, which drops
+    text; not that alone (`{\nullfont\phantomsubcaption…}` outside a picture is right). Witness 2404.12080 Fig. 3; 2
+  - PHANTOMNOFLOAT — two phantoms in a drawing in a `center` or `\marginpar` with `\captionsetup{type=figure}`: the first label
+    goes to the picture, the second to the document without a number (pdflatex 1a, 1b); 1
+  - PHANTOMSINSUBFIGURE — several `\phantomsubcaption\label`s in one `{subfigure}`: every label names the panel's last
+    number ("1c, 1c, 1c"; pdflatex 1a, 1b, 1c; 0.8.0 alike), the residual of KNOWN_PERL_ERRORS #386. Witnesses 1910.12692,
+    2307.12991, 2608.26734 (12c three times), 2605.28276; 2
+  - CAPTION3OWNNAMES — `[caption=false]{subfig}` and floatrow load caption3 only, but every command of caption.sty exists
+    here: a document's own `\phantomcaption`, `\captionof` or `\nextfloat` is refused with an Info, its words are lost and
+    the figure numbers shift (Figure 3 for 1; pdflatex keeps the document's; 0.8.0 alike; in none of 1204 papers read). `\captionwidth` and
+    `\captionindent` are not caption.sty's at all; 2
+  - STALELETOTHERS — [expansion] after a tab mark a list peeked, the first primed cell of an environment whose own binding
+    reads its options still ends early: `tabulary`, `tabu`, `xltabular` (14 Errors, the text after lost), `supertabular`,
+    `blockarray`, `pNiceMatrix`, physics' `\mqty`, `IEEEeqnarray`, `IEEEeqnarraybox`, and `align` first in a theorem (2-4
+    Errors each); pdflatex 0, 0.8.0 0. No paper seen. Fix: `\lx@let@tabarray@peek` or a `\let` in each, after
+    `\meaning\@let@token` in pdflatex; 1
+  - TESTOPTLETDEFINERS — [expansion] optional readers LaTeX lets and ours does not: etoolbox's `\newrobustcmd`, an active
+    character's `\newcommand"[1][]`, a direct `\@xargdef`, an xargs macro with a second optional argument, mathtools'
+    `\newcases` and `\newgathered` (2-3 Errors each before `align` with a prime; pdflatex 0, 0.8.0 0). No paper seen.
+    Fix: give each its `\@protected@testopt` call (`TestoptCall`), and `end_declarator_read` to the last two; 1
+  - PEEKCONDITIONAL — [expansion] a macro that looks with `\@ifnextchar` just before `\if…`, `\else` or `\fi` leaves that token in
+    `\@let@token` (sect13.rs `let_peeked_token`), and a branch skipped later that names it (`\futurelet\@let@token\chk` in
+    `\ifdraft…\fi`) ends early or never: 1 Error, the text after lost; pdflatex 0, 0.8.0 the same. No paper seen. Fix: the
+    clause of `let_optional_peek`, or the lets our `\textbf` and `\section` lack (STALELETCOMMANDS); 1
+  - BABELNOLANGTWICE — [diagnostics] a class that asks babel, as the main language, for one that does not exist
+    (`\RequirePackage[english,nosuchlanguage]{babel}`) gets "Unknown option" and then "You haven't defined the language";
+    pdflatex and the same line in the document only the first (0.8.0: 1). `babel_sty.rs` makes `\l@nosuchlanguage`
+    itself, which no file defines, so `\@ifundefined` calls it free. Fix: that name counts as babel's. No paper seen; 1
+  - GERMANBENGLISH — [bindings] `[english,germanb]{babel}`, from a class or the document, prints the English date and
+    "Abstract" where pdflatex prints "31. Dezember 2026" and "Zusammenfassung" (0.8.0 the same): `german_sty.rs` aliases
+    `\l@germanb` only, not `\captionsgermanb` and `\dategermanb`, which germanb.ldf:54-59 lets to German's at
+    `\begin{document}`. 1010.4065 loads it; 1
+  - BABELCLASSOPTIONMAIN — [bindings] `\documentclass[english,acadian]{article}\usepackage{babel}` (`swissgerman` alike) stays
+    English, `\foreignlanguage` right; pdflatex prints French ("Résumé"; 0.8.0 the same). Under `ngerman` and `frenchb` it is right;
+    the same options given to `\usepackage` too. Site to check: `babel_sty.rs` where `\opt@babel.sty` is empty; 1
+  - HERMESRESUME — [content] `hermes-journal.cls`'s own `\maketitle` prints `\resume{…}`, `\motscles{…}` and `\keywords{…}`; ours
+    keeps the English `\abstract{…}` only, so the French abstract and both keyword lines are lost (0.8.0 the same). The kept one is
+    named "Résumé" for the PDF's "ABSTRACT.". Witnesses 1602.06136, 2004.06080; 2
