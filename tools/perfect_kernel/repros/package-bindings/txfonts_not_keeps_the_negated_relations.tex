@@ -1,0 +1,24 @@
+% mechanism: under txfonts' one-argument `\not` (`txfonts_not_takes_one_argument.tex`) the kernel's negation atom
+%            still stands before the argument, so each negated relation is the one token it was
+% witness: none (the control of 1709.02440's fix)
+% oracle:  pdflatex 0 `!`
+% engines: rust MAIN1713: the same XMath (a no-regression guard; `tex=` of `\not{\in}` loses its braces)
+% expect:  0 errors; one token per negated relation, with its meaning
+% status:  GREEN (MAIN1713 and pk/SINGLES4)
+% requires: txfonts.sty
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     has `text="a not-equals b"`
+% row:     has `text="a not-element-of b"`
+% row:     has `text="a not-less-than b"`
+% row:     has `text="a not-element-of c"`
+% row:     has `text="a not-equivalent-to b"`
+% row:     has `text="a not-subset-of b"`
+% row:     has `text="a not-Rightarrow b"`
+% row:     has `<XMTok font="italic" name="not-A" role="UNKNOWN">A̸</XMTok>`
+\documentclass{article}
+\usepackage{amsmath}\usepackage{txfonts}
+\begin{document}
+$a\not=b$, $a\not\in b$, $a\not<b$, $a\not{\in}c$, $a\not\equiv b$, $a\not\subset b$, $a\not\Rightarrow b$, $\not A$.
+\end{document}

@@ -13445,7 +13445,9 @@ undefined (229 papers; 1410.0933, 1906.02657, 2210.09120, 2201.03303, 2207.01386
 are empheq's keys (empheq.sty:785-838) — `left` opens the environment's first cell, `right` closes its last, the
 `box=`/`innerbox=` options are styling and dropped; `overload`/`overload2` redefine equation, gather, align, flalign,
 multline, alignat and their starred forms as empheq.sty:961-1066 does, an optional `[…]` (after alignat's count), each
-keeping its lock; and
+keeping its lock; the option is a `[` that is the very next token (empheq.sty:968, :1013; mhsetup.sty:125-137; spaces
+skipped only under mathtools' `allowspaces`), and `\[` reads one only under `overload2` (:1038, :1056; 2205.00836,
+2210.00839, 2409.00939; repros package-bindings/empheq_overload_bracket_*, empheq_overload*_display_brackets_*); and
 `\empheq<delim>`/`\empheqbig<delim>` for the sixteen delimiters of empheq.sty:868-883 are the delimiter grown to the
 display (`\left\lbrace\right.`, the phantom and kerns presentational). A constructor environment (`\begin{equation}`)
 keeps its own end, so takes no `right`. Timing: empheq.sty:961 makes the `overload` redefinitions `\AtBeginDocument`;
@@ -26464,12 +26466,17 @@ Guard rows `captions-floats/redefined_endtable_runs_at_end_of_table_red.tex`, `�
 
 ### 1211. A text symbol expands to one unexpandable token while typesetting, as `\DeclareTextSymbol` leaves it
 
-**Rule**: `\OE \oe \AE \ae \O \o \L \l \ss \dh \DH \dj \DJ \ng \NG \th \TH` expand to `\@current@cmd \X \X␣` (sect08.rs
-`def_text_symbol`, latex.ltx:9832-9870): `\X␣` alone while typesetting, `\X` under `\protected@edef`, LaTeX's math
-warning (:9893; none after `\documentstyle`, latex209.def:200). **Perl behavior**: `\protect \X␣`
-(latex_constructs.pool.ltxml:2763-2782), so `\edef\x{\if\OE D T\else F\fi}` is "D T" (pdflatex "F"). **Why**:
-stringstrings fails; witness 2505.05078 loses an initial and `\getaword` loops to a Fatal. `\AA`/`\aa`
-(latex.ltx:564-565) and `\i`/`\j` unchanged. Guard `unicode-catcodes/text_symbol_is_one_token_while_typesetting`.
+**Rule**: `\OE \oe \AE \ae \O \o \L \l \ss \dh \DH \dj \DJ \ng \NG \th \TH` expand to `\@current@cmd \X <glyph>`
+(sect08.rs `def_text_symbol`, latex.ltx:9832-9870): the glyph alone while typesetting, `\X` under `\protected@edef`,
+LaTeX's math warning (:9893; none after `\documentstyle`, latex209.def:200). The glyph's name is private
+(`private_name`: `\X` and two spaces, where LaTeX has `\<enc>\X`), not `\X␣`, which `\DeclareRobustCommand\X` writes
+(latex.ltx:1386-1420): a copy saved with `\let` or `\edef` keeps the glyph, and `tex=` reverts as `\X` (Perl: `\X␣`,
+`tex="x\o "`) (1903.03431, 2105.14863, 2312.07145, 2311.18431; guards
+`unicode-catcodes/{text_symbol_glyph_survives_a_redeclaration,babel_language_file_redeclares_a_text_symbol}`). **Perl
+behavior**: `\protect \X␣` (latex_constructs.pool.ltxml:2763-2782), so `\edef\x{\if\OE D T\else F\fi}` is "D T"
+(pdflatex "F"). **Why**: stringstrings fails; witness 2505.05078 loses an initial and `\getaword` loops to a Fatal.
+`\AA`/`\aa` (latex.ltx:564-565) and `\i`/`\j` unchanged. Guard
+`unicode-catcodes/text_symbol_is_one_token_while_typesetting`.
 
 ### 1212. `\nofiles` sets `\@fileswfalse`; the in-memory `.aux` still opens (RUN423SINGLES-C)
 

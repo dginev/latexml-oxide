@@ -1,0 +1,63 @@
+% mechanism: in utf8 Arabic text (`arabtex_utf8_script_characters_are_typed.tex`) a `_` or `^` stays the character it
+%            is: math reads it as a script in every form (`$…$`, `\(…\)`, `\[…\]`, `$$…$$`, `equation`, `displaymath`,
+%            in `RLtext` and `arabtext`, after a `\setcode{utf8}` inside the environment), and whatever looks at the
+%            token first still sees it: the prime (`A'^2`), a `_`-delimited macro, an xparse `e{_^}` embellishment
+% witness: 2106.07540 (its environment shape, with math added)
+% oracle:  pdflatex 0 `!`
+% engines: rust MAIN1713: 2 errors (the `_` of `x_y` and of `y_z`); re-catcoding the text instead would lose the subscripts
+% expect:  0 errors; two formulas with their scripts, `x_y` as typed
+% status:  RED (MAIN1713) -> GREEN (pk/SINGLES4)
+% requires: arabtex.sty
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     has `tex="a_{b}" text="a _ b"`
+% row:     has `tex="c^{d}" text="c ^ d"`
+% row:     has `tex="e_{f}" text="e _ f"`
+% row:     has `</Math> من x_y</p>`
+% row:     has `tex="g_{h}^{i}" text="(g _ h) ^ i"`
+% row:     has `tex="j_{k}^{l}" text="(j _ k) ^ l"`
+% row:     has `tex="m_{n}^{o}" text="(m _ n) ^ o"`
+% row:     has `tex="p_{q}^{r}" text="(p _ q) ^ r"`
+% row:     has `tex="s_{t}^{u}" text="(s _ t) ^ u"`
+% row:     has `tex="v_{w}^{z}" text="(v _ w) ^ z"`
+% row:     count 6 `mode="display"`
+% row:     has `<p xml:id="p5.2">ثم y_z</p>`
+% row:     has `tex="A^{\prime 2}"`
+% row:     has `tex="B_{C}"`
+% row:     has `tex="[D|E]"`
+% row:     has `tex="F^{\prime 2}"`
+\documentclass{article}
+\usepackage[utf8]{inputenc}
+\def\idx#1_#2.{#1_{#2}}
+\NewDocumentCommand\emb{e{_^}}{[#1|#2]}
+\usepackage{arabtex}
+\usepackage{utf8}
+\begin{document}
+\setcode{utf8}
+Word
+\begin{RLtext}
+في $a_b$ و \(c^d\) و \textbf{$e_f$} من x_y
+\end{RLtext}
+\begin{RLtext}
+في \[g_h^i\] و $$j_k^l$$ و
+\begin{equation}m_n^o\end{equation}
+و
+\begin{displaymath}p_q^r\end{displaymath}
+من
+\end{RLtext}
+\begin{arabtext}
+في
+\begin{equation}s_t^u\end{equation}
+من
+\end{arabtext}
+\begin{arabtext}
+\setcode{utf8}
+في \[v_w^z\] ثم y_z
+\end{arabtext}
+\begin{RLtext}
+في $A'^2$ و $\idx B_C.$ و $\emb_D^E$ من
+\end{RLtext}
+\RL{في $F'^2$ من}
+tail.
+\end{document}

@@ -278,7 +278,7 @@ raw mode.
 | `ws-procs9x6` | `.cls` | contributed | *alias of* `ws-rv9x6.cls` |
 | `ws-rv9x6` | `.cls` | contributed |  |
 
-## Packages (729)
+## Packages (733)
 
 | Name | Kind | Support | Note |
 |---|---|---|---|
@@ -928,6 +928,10 @@ raw mode.
 | `theapa` | `.sty` | contributed |  |
 | `theorem` | `.sty` | ported |  |
 | `theoremref` | `.sty` | contributed, raw + overrides |  |
+| `thm-autoref` | `.sty` | beyond Perl | *alias of* `thm-patch.sty` |
+| `thm-kv` | `.sty` | beyond Perl | *alias of* `thm-patch.sty` |
+| `thm-listof` | `.sty` | beyond Perl | *alias of* `thm-patch.sty` |
+| `thm-patch` | `.sty` | beyond Perl |  |
 | `thm-restate` | `.sty` | ported |  |
 | `thmtools` | `.sty` | ported |  |
 | `threeparttable` | `.sty` | ported |  |

@@ -1,0 +1,25 @@
+% mechanism: thm-autoref before hyperref, cleveref and thmtools, theorems by `\declaretheorem` alone (no `\newtheorem`,
+%          so no loop): the raw thm-autoref.sty:44-45 hooks called thm-kv's `\thmt@shortoptarg`, which the binding lacks
+% witness: 2611.12358 2609.21615 (the same binding)
+% oracle:  pdflatex 0 errors: "Theorem 1.1 … Lemma 1.2 … See Theorem 1.1 and Lemma 1.2, theorem 1.1 and lemma 1.2. Tail."
+% engines: rust MAIN1716 and 0.8.0: 1 error (undefined `\thmt@shortoptarg`)
+% status:  RED (MAIN1716) -> GREEN (SINGLES3)
+% row:     errors 0
+% row:     has `<tag>Theorem 1.1</tag>`
+% row:     has `<tag>Lemma 1.2</tag>`
+% row:     has `<tag role="autoref">Lemma 1.2<`
+% row:     has `. Tail.</p>`
+\documentclass{article}
+\usepackage{amsthm}
+\usepackage{thm-autoref}
+\usepackage{hyperref}
+\usepackage{cleveref}
+\usepackage{thmtools}
+\declaretheorem[name=Theorem,numberwithin=section]{theorem}
+\declaretheorem[name=Lemma,sibling=theorem]{lemma}
+\begin{document}
+\section{One}
+\begin{theorem}\label{t} A statement. \end{theorem}
+\begin{lemma}\label{l} A lemma. \end{lemma}
+See \autoref{t} and \autoref{l}, \cref{t} and \cref{l}. Tail.
+\end{document}

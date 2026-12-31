@@ -1,0 +1,26 @@
+% mechanism: what follows `\acro{K}{long}` up to the next `\acro`, `\item` or the list's end is that item's text
+%          (acronym.sty:253-257: `\acro` is the list's `\item`): it goes into the entry's `definition` phrase
+% witness: 2209.02052 (ten `\acro { IDS } Intrusion Detection Systems` lines: an unbraced long form is its first
+%          letter, the rest the item's text)
+% oracle:  pdflatex 0 errors: "IDS Intrusion Detection Systems, as used in cars. / ADS Anomaly Detection Systems /
+%          CANbus Controller Area Network / A second line of text."
+% engines: rust MAIN1716 and 0.8.0: 3 errors; Perl 3 errors (KNOWN_PERL_ERRORS #1723)
+% status:  RED (never green) -> GREEN (SINGLES3)
+% requires: acronym.sty
+% row:     errors 0
+% row:     count 3 `<glossaryentry `
+% row:     has `<glossaryphrase key="Intrusion Detection Systems, as used in cars" role="definition">Intrusion Detection Systems, as used in cars.</glossaryphrase> </glossaryentry>`
+% row:     has `<glossaryphrase key="A" role="long">A</glossaryphrase> <glossaryphrase key="Anomaly Detection Systems" role="definition">Anomaly Detection Systems</glossaryphrase> </glossaryentry>`
+% row:     has `role="definition">Controller Area Network<break/>A second line of text.</glossaryphrase> </glossaryentry> </glossarylist> </glossary>`
+% row:     has `<p>Tail words survive.</p>`
+\documentclass{article}
+\usepackage{acronym}
+\begin{document}
+We use \ac{IDS} here.
+\begin{acronym}[LONGEST]
+\acro{IDS}{Intrusion Detection Systems}, as used in cars.
+\acro { ADS }        Anomaly Detection Systems
+\acro{CAN}[CANbus]{Controller Area Network}\\ A second line of text.
+\end{acronym}
+Tail words survive.
+\end{document}

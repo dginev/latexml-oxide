@@ -1,0 +1,25 @@
+% mechanism: under empheq's `overload` an AMS display takes `[…]` as its option only when `[` is the very next token
+%   (empheq.sty:968, :1013 `\MaybeMHPrecedingSpacesOff`; mhsetup.sty:125-137); mathtools' `allowspaces` (mathtools.sty:97-101),
+%   passed on by empheq, skips spaces and line ends before the option.
+% shape of: synthetic
+% oracle:  pdflatex 0 `!`: "K = a = b (1)", "c = d (2)", "J = e = f (3)"
+% engines: rust MAIN1718: the same (a control: GREEN on the base too)
+% expect:  the rows
+% row:     errors 0
+% row:     count 1 `tex="\displaystyle K={}a=b"`
+% row:     count 1 `tex="J={}e=f"`
+% row:     lacks `[left`
+% row:     has `Tail words [ok] here.`
+% status:  GREEN (EMPHEQOVLSPACE), GREEN (MAIN1718): a control
+\documentclass{article}
+\usepackage{amsmath}
+\usepackage[overload,allowspaces]{empheq}
+\begin{document}
+Head words.
+\begin{align}
+[left={K={}}] a&=b\\ c&=d
+\end{align}
+\begin{equation} [left={J={}}] e=f
+\end{equation}
+Tail words [ok] here.
+\end{document}

@@ -1,0 +1,32 @@
+% mechanism: under empheq's `overload` an AMS display takes `[…]` as its option only when `[` is the very next token
+%   (empheq.sty:968, :1013 `\MaybeMHPrecedingSpacesOff`; mhsetup.sty:125-137); an option written after a line end or a space is
+%   formula text, as pdflatex sets it; written directly, or after a `%` that ends the line, it is the option.
+% shape of: synthetic
+% oracle:  pdflatex 0 `!`: "[left = L]a = b (1)", "c = d (2)", "[left = M, right = R]e = f (3)", "K = g = h (4)", "J = i = j (5)"
+% engines: rust MAIN1718: the first two read as options (`L` and `M … R` set beside the display)
+% expect:  the rows
+% row:     errors 0
+% row:     count 1 `tex="\displaystyle[left=L]a=b"`
+% row:     count 1 `tex="\displaystyle[left=M,right=R]e=f"`
+% row:     count 1 `tex="\displaystyle K={}g=h"`
+% row:     count 1 `tex="\displaystyle J={}i=j"`
+% row:     has `Tail words [ok] here.`
+% status:  GREEN (EMPHEQOVLSPACE); RED (MAIN1718)
+\documentclass{article}
+\usepackage{amsmath}
+\usepackage[overload]{empheq}
+\begin{document}
+Head words.
+\begin{align}
+[left=L] a&=b\\ c&=d
+\end{align}
+\begin{gather} [left=M,right=R]
+ e=f
+\end{gather}
+\begin{align}[left={K={}}] g&=h
+\end{align}
+\begin{align}%
+[left={J={}}] i&=j
+\end{align}
+Tail words [ok] here.
+\end{document}

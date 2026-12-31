@@ -1810,7 +1810,7 @@ pub(crate) fn load() -> Result<()> {
     //                     ->getExpansion->unlist;
     // — reads the RAW expansion body, NOT further expanded. Critical when
     // the pair members (\ae, \oe, ...) are macros: deep-expanding would
-    // unfold each to `\@current@cmd \ae \ae<space>` (sect08.rs `def_text_symbol`),
+    // unfold each to `\@current@cmd \ae <glyph>` (sect08.rs `def_text_symbol`),
     // shifting pair indices and mis-registering the case mapping.
     let listed: Vec<Token> = match lookup_definition_stored(&T_CS!("\\@uclclist"))? {
       Some(Stored::Expandable(exp)) => match exp.get_expansion() {
