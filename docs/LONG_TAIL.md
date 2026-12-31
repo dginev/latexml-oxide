@@ -5201,3 +5201,12 @@ Findings under the admission bar, one line each, folded from the pull requests' 
 - A table cell of no size is empty when no text, image, frame, line or sized box is found in it (`holds_ink`, `alignment/normalize.rs`). Perl's content predicate `isSkippable` in its place keeps 543 more blank rows on 120 census papers: dead end.
 - Checked over about 1,700 small files (what a cell can hold, by column form, by place of the row, by environment), against pdflatex and the base: no cell worse.
 - llncs `\url`, `\URL`, `\faicon` and `\attachfile` alone in a `@{}l@{}` row were kept already (probed).
+- BEGINDOCLETTOKEN: `\begin{document}` re-lets `\@let@token` only through some packages' begin-document code.
+- Dead end: letting the peeked token in the `\@star@or@long` closure sees the command being defined (`\let\amp=& \renewcommand\amp{\&}`: 8 Errors); row `kernel-alignment/definer_star_read_lets_nothing_over_the_command_CONTROL`.
+- RAWCLASSTITLE has a further witness, 1905.02956: AEA.cls's page is now printed, with its "Your abstract here, please.", as with `\def\@maketitle` before.
+- A class that `\newcommand`s `\@maketitle` before its `\LoadClass{article}` keeps its own page (article.cls:236 replaces it), as with `\def` before. No paper seen.
+- TITLEPAGEDEPOSITNOTRUN: also a raw class whose `\maketitle` does not run its `\@maketitle`; its words are printed, with `\def` before and now with `\newcommand`.
+- TITLEPAGEIFUNDEFINED: also in a class no binding serves: `\@ifundefined{@maketitle}{\newcommand…}{}` loses the class's line, as before.
+- A `\marginpar` on a `tabbing` line is invalid (pdflatex "Not in outer par mode", 7 errors); ours sets the note, 0 Errors.
+- `\thanks`, a deluxetable's note and a longtable's caption restore `\\` alone, not the accents.
+- `\def\r*{\def\w#1{(#1)}}` in a body: pdflatex 2 errors, the `#1` kept; ours silent, the `#1` lost. Under amsmath a `##1` in an `\@ifstar`'s starred branch meets it now.

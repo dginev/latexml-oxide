@@ -81,8 +81,7 @@ order. A row is deleted by the pull request that solves it; a task that will not
   then a brief. Regressions, Fatals and lost text first. Some wait for a ruling by DG, named in their rows.
 - **D. To study first.** Classes of the last full run that nobody has explained, one row per report, and the guard
   failures on TeX Live 2022-2024. A read-only study each; what it finds becomes rows of B or C, or of v0.8.2.
-- **E. Older rows nobody holds.** Taken when a slot is free and nothing of B or C can start; the large ones (PERF,
-  IMGINTENT, VCENTER) move to v0.8.2 with whatever has not landed.
+- **E. Older rows nobody holds.** None left: all 22 moved to v0.8.2 with their texts (DG 2026-12-31).
 - **F. Held by another session.** Not started here.
 - **G. The release.** ARXIV (the full run on the rc3 head) and REL, after the cut-off of §2.1.
 - **H. Last.** FIGADJUSTKEYS and SUBFILESCLASSMAIN, only if rc3 has room (DG 2026-12-30).

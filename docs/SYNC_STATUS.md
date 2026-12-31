@@ -90,17 +90,6 @@ Rust error fixes to [`archive/SYNC_SESSIONS_2026-12.md`](archive/SYNC_SESSIONS_2
   *B. Regressions and Fatals, in this order: a writer takes the next one whose files are free; a row names its brief, or
   says "brief to write":*
 
-  - STALELET — [expansion] a stale column end in `\@let@token` ends an alignment's cell at the first primed formula:
-    gastex.sty's top-level `\@ifnextchar&` (:313-318) leaves `&` there, and our definers do not let over it as LaTeX's
-    do: 39 papers, 584 Errors since 0.8.0 (math0410050), Rust-only. Cure: `\newcommand`, `\renewcommand`,
-    `\providecommand`, `\DeclareRobustCommand`, `\newenvironment` and `\renewenvironment` leave `\@let@token` as `{`
-    once their arguments are read (latex.ltx:1229-1261): one local let in `declared_prefix()` (`sect08.rs`); emulated:
-    39 of 39 papers at 0 Errors, 185 others byte-identical. NOT "every optional read lets the peeked token": refused in
-    review (`\citep` and `\cref` do not peek in LaTeX; it broke `\protected@edef` over `\title`), parked on
-    `pk/READERLET-parked`. Minimal input (pdflatex 0 errors, ours 3): `\usepackage{amsmath}\makeatletter
-    \def\gas@gobble#1{}\def\gasset#1{\gas@set#1,&}\def\gas@set#1=#2,{\@ifnextchar&{\gas@gobble}{\gas@set}}
-    \gasset{Nw=5,Nh=5}\makeatother\begin{document}\section{One}\begin{align*} v'(t) &= T'_a \end{align*}`;
-    `RC3_READERLET`, `BRIEF_READERLET`; 2
   - GROUPDEPTHLIMIT — [digestion] no bound on open groups: a loop that only opens groups (`\begingroup`, `\begin{env}`) dies
     of memory after 5-11 s at 5-6.6 GB, where TeX stops at 255 (tex.web §274). Fatal at 10,000 open groups (DG 2026-12-30,
     queue 130; OD 1622) in `state.rs::push_frame`, raised through the stomach's stash; deepest valid file 250 frames. In
@@ -310,86 +299,6 @@ Rust error fixes to [`archive/SYNC_SESSIONS_2026-12.md`](archive/SYNC_SESSIONS_2
     `sectioning_frontmatter` (2022, 2023), `aastex6_author_subsubsubsection` (2022-2024),
     `streaming_matches_eager_on_complex` (2024); two entries of the known list pass again; 3
 
-  *E. Older rows nobody holds:*
-
-  - AUMK — answered marks hidden on both sides: the kernel `\author` whose own lines answer its names' marks (`kernel_author_lines_answered_marks_hidden_red`, as Perl), its authblk sibling (`authblk_author_line_answers_one_mark_red`), authblk's own `\author[1]`/`\affil[1]` generated marks dropped (`authblk_labelled_marks_dropped_red`, as Perl) (P4b2b, revP4b2b); llncs `\inst` names whose marks a macro prints hide the institute's marks too (`llncs_inst_names_macro_marked_institute_marks_hidden_red`; P4b4a: 1803.02579, 2201.04974, and CL166's seven: 0807.2091, hep-th0502229, 2412.12966, 0706.0112, 0803.2400, 0808.1862, 2508.08560's name marks); 3
-  - PERF — the perf + RAM pass, remaining levers (task 346) — DG 2026-11-12: after the merge (each bundle's cost bar ≤ +0.5 % blocks slowdowns); RAM witness 2605.17422 (4.04 GB peak RSS; Fatal:oom at the fleet worker's address-space limit in runs 368 and 375); 5
-  - AR5IV — ar5iv tracker: every open issue (146 on 2026-12-30) has a row or a verdict; a close only after the
-    reporter's complaint is checked in the rendered page (the strict check); detail `perfect_kernel/OPEN_ROWS.md` § AR5IV; 3
-  - IMGINTENT — image sizing keeps the source's width intent (issue #721): the batches left and their state are in
-    `parity/FIGURE_MODEL.md` §7 (LINE-PAGE on `pk/D4LINEPAGE`, FRACTION-FOLD, FRACTION-INLINE, then ROWS, PANELS, CSS,
-    ALIGN, ROTATE); too large to finish before rc3: what does not land moves to v0.8.2 with this row; 5
-  - WINSTORE — (DG 2026-11-18, issue 775) the Windows binary ships unsigned: SignPath Foundation declined our free-signing application (re-apply once in heavy mainstream use) and paid signing is out (DG 2026-11-16). Plan: a Microsoft Store MSIX package (Microsoft signs it at certification; registration is free) with a `windows.appExecutionAlias` so `latexml_oxide` runs from any terminal, built in `release.yml` from the same executable as the Releases zip; the publisher (arXiv or DG) is decided with the Store account; the code signing policy then names the signed channel. Still open on the issue: whether the reporter saw SmartScreen, Smart App Control or a Defender detection — post-v0.8.0 (0.8.x); 3
-  - HEALTHYAB — a standing healthy-paper A/B before each bundle merge or fleet swap: a fixed, holdout-free sample
-    stratified over all arXiv years (~10k, `kit/pop.py`), base vs candidate on the error-free rate, content kept,
-    semantic markup and byte identity. The 2605/2606 sandbox reruns cover only 2026 idioms and a batch's own A/B only
-    its construct; the v0.8.0 regressions sat in older idioms (1990s AMS-TeX, amsppt copies, sig-alternate, easytable)
-    and only the full run caught them; 3
-  - CORTEXEAGER — (DG 2026-11-25: keep for now) `cortex_worker` converts eager-first and reruns under streaming only
-    on a memory stop at the restart watermark, where the CLI streams from the start when the source projects over the
-    fuse (`resolve_streaming`, `projected_source_bytes` in `streaming_restart.rs`): the eager pass costs 46 s, 37 %, on
-    NLCT (CORTEXRSS round 1). With it: the worker's box-cap and fuse Fatals say "raise that ceiling" where its watchdog
-    line names `--max-rss-mb` (record the flag's name beside `MEMORY_CEILING_MIB`, `stomach.rs`; CORTEXRSS review); 3
-  - RENDERCMP — the HTML-against-PDF comparer flags falsely on 43 % of 206 papers (word detectors, small figure shots,
-    flattened-EPS pairing): fix those, then five whitelist candidates for DG; tool in the kit (`kit/rendercmp/`),
-    history in the reports `2026-11-26_RC{1,2,3}_*`; 3
-  - WINPDFFALLBACK — on Windows with ImageMagick and Ghostscript but neither mutool nor pdftocairo, a PDF over the SVG
-    threshold is left unconverted (no `imagesrc`): the `magick`/`gs` fallback after `convert_pdf_via_pdftocairo`
-    (`latexml_post/src/graphics.rs`) is the only path left, and no test exercises it there. Windows CI
-    46148119295 showed it in `a_vector_render_is_cropped_at_its_density`, whose PDF rows now SKIP visibly without a PDF
-    rasterizer; a Windows run with the fallback's own log is the first step; 1
-  - MATHNEWLINE — [math] `\\` inside inline `$…$` is dropped silently, joining the neighbours into one row (pdflatex
-    breaks the line); SHARED with Perl; ar5iv issue 458 (2302.09133 Algorithm 1, one 4,070 px line); 2
-  - ARSCSSMINFONT — [css] a `\tiny` table is `font-size:50%` (article's; A&A's is 8pt, aa.cls:481, 1611.02036, and 46
-    bound classes differ: DOCPTSIZE) and unreadable on screen. The engine half is done: every relative size is also
-    `--ltx-font-scale` (OD #1333). Left: a minimum font size below 0.7em, measured on real pages, in ar5iv.css only
-    (DG 2026-12-11: "0.7em maybe too large"; 0.6rem measured with ar5iv-css 0.9.8), DG's word on the floor, the
-    ar5iv-css release and the bump of `tools/ar5iv-css.pin` (0.9.14); ar5iv issue 163; 1
-  - OVERPICNEGPUT — [binding] an overpic `\put` at negative y followed by `\vspace` reserves no space below the picture, so the
-    labels overprint the caption (1611.08097 S5.F2 Domain/Basis/Signal rows, S7.F3 "heat kernel"). Minimal:
-    `\begin{overpic}[width=\linewidth]{x}\put(0,-9){Basis}\end{overpic}\vspace{10mm}\caption{c}`. ar5iv issue 361. (Merges
-    PUTBELOWSPACE.); 2
-  - LISTINGFONTSIZE — [css] a listing whose source sets a small font (`\scriptsize`, 70 %) renders at about 8 px on ar5iv:
-    ar5iv.css `.ltx_listing .ltx_listingline{font-size:.7rem}` compounds the 70 % on the inner `ltx_text` spans (2203.07814
-    "Example Input/Output"; ar5iv issue 268); 1
-  - MINTEDESCAPEUNKNOWNLANG — [binding] in a minted language listings has no definition for (a Pygments lexer listings
-    lacks: `pasp`, `coq`), no comment is known, so `mathescape`'s `$…$` in a comment prints as code: 2308.02944's
-    `#query digit(0, 4). % $\mathbb{P}($digit(1, 4)$)$` (5 formulas MAIN1353 drew with listings' reading, which made
-    2402.14485's Coq `Commute $0 -=> … $0)` math and an Error). Fix shape: comment delimiters for the Pygments lexers
-    arXiv uses, or the frozencache's `\PYG{c…}` spans; 2
-  - PUENCERA — [binding] a document's `\i`, `\H`, `\ae`… defined before `\usepackage{hyperref}` survives, where hyperref's
-    puenc.def redeclares it as a PU text command (`\def\i2{\frac{i}{2}}` then `Luc\'\i a`: ours "Luc\́frac{i}{2}a", pdflatex
-    "Lucía"); Perl the same. Era-dependent: hyperref loads puenc.def only under `unicode=true` from 6.80f (2010-02-21,
-    ChangeLog.txt:1092) until 2021-02-04 (:390, unicode true by default), so the redeclaration is right only for 2021+
-    hyperref or an explicit `unicode` / `pdfencoding=unicode|auto`. DG 2026-12-20: gate on the paper's era
-    (`state::source_date_epoch`, cf. util/msc.rs): 2021+ or an explicit option applies it, an unknown date keeps the
-    document's definition; v0.8.2 if the gate does not fit v0.8.1. Witnesses 1709.02761 (2017,
-    `\renewcommand{\H}{\ensuremath{\mathrm{H}}}` before hyperref: an ungated fix gains 2 Errors), 2102.02847 (Feb 2021, era
-    ambiguous; 1 Error). Code (ungated) on branch `parked/REGTAILST-M2`; 3
-  - BOXPLACE — [document] where a box stands is not how its text is aligned; floatrow's wrap width; 2
-  - VCENTER — [math] `\vcenter` is a `\vbox` (Perl alike; 1 % of papers use it themselves): diagrams in equations stand half their height too
-    high, fences around them come out twice too tall, hand-made relations fall apart; 5
-  - TIMEDIGEST — [reliability] a time limit reached while reading leaves an empty page, where Perl keeps what it has
-    read; needs a ruling; 2
-  - FIGUNEQUALROW — [figures] a box or `\mbox` of images of unequal sizes, or in rows of unequal counts, owns no row until
-    both stylesheets read `--ltx-panel-width`: LaTeXML.css does (:1258-1284), ar5iv.css waits for its release and the
-    bump of `tools/ar5iv-css.pin` (0.9.14; FIGURE_MODEL.md §5.3, §7 batch 5). Then drop `Rows::keep_their_scale`
-    (`latex_constructs/panel_rows.rs:939`) and the two inline styles of `base-styling`; 1106.0319 Figs 3-12, 1310.5623
-    Fig. 4; 1
-  - FIGSCALEDROW — [figures] a line of scaled or turned boxes (`\resizebox{w}{!}{\rotatebox{90}{…}}`) stays a paragraph
-    (`line_pieces`, `panel_rows.rs:615`, :658): one that does not fold keeps its transform, whose offsets a `max-width`
-    on a cell's image breaks. LaTeXML.css exempts images under `.ltx_transformed_inner` (:218); the row can be made once
-    ar5iv.css does too (its release and the pin's bump) (1207.2455 Fig. 3). So does a lone
-    `\resizebox{\hsize}{!}{A B C}` in a float with no exact line, which does not fold (2602.19755 Figs 3, 4, aa.cls); 1
-  - TEXTCMDOVERGLYPH — [expansion] a document's own `\ProvideTextCommand{\DJ}{OT1}{[own DJ]}` or
-    `\DeclareTextCommand{\th}{OT1}{[own th]}` loses to the built-in glyph: pdflatex prints "[own DJ]oković, [own th]orn",
-    ours "Đoković, þorn" with 0 errors, as Perl (`text_command_may_define`, sect08.rs, keeps a defined `\DJ`). Seen in the
-    shapes of 2501.00574, 2503.02787, 1910.04982; 1
-  - PSFILEORIGIN — [picture] a `psfile=` special inside a picture is not placed as dvips' special.pro places it: size 0
-    as TeX, moved by `hoffset + llx*hscale`, `voffset + lly*vscale` (bp), with `angle=` the rotated box's corner
-    (`\lx@special@graphics`, `tex_file_io.rs`); outside a picture nothing changes (OD #1282's sentence narrows to running
-    text; was PICCAPSPILL); 1
-
   *F. Held by another session (do not start; ask DG before taking one over):*
 
   - HSSBOX — [digestion] a box narrower than its content records its alignment and that it overflows; takes RULEBOX, both
@@ -423,17 +332,10 @@ Rust error fixes to [`archive/SYNC_SESSIONS_2026-12.md`](archive/SYNC_SESSIONS_2
     Errors and a Fatal, never good; the one known paper, 0 of 47 census papers; Perl raises an Error by design). LAST
     in this list (DG 2026-12-30); to v0.8.2 with its plan if rc3 has no room; two questions for DG open (a missing
     main file; the main file's title); `PLAN_SUBFILESCLASSMAIN`; 3
-  - CELLGROUPREST — [alignment] 13 papers still end a cell group badly after CELLRELAX and TABLENOTECR, each unchanged
-    by both (same XML before and after): 1204.0028 (6 Errors), 1404.6546 (Fatal; 50 Errors on 0.8.0), 2104.14025 (67;
-    a siunitx `S` table whose frame is `\lx@hidden@cr`), 2302.00761 (Fatal; 4 Errors on 0.8.0), 2601.00820 (Fatal; `S`
-    table), 2603.14649 (19), astro-ph0403463 (Fatal), 0902.3958 (375), 1102.2782 (Fatal), 2402.09595 (Fatal, 1001),
-    2211.11139 (13), 2304.01357 (21), 2305.17753 (18). All but the two marked are 0 Errors on 0.8.0 (astro-ph0403463: 1),
-    and ten have fewer words than there (2402.09595: 15,351 for 176,008). Second mechanisms, not root-caused;
-    `PLAN_CELLGROUP3` §4 (its 2102.05079 and 2601.13302 are clean on main); 3
-  - TITLEPAGENEWCMDRAWCLASS — [frontmatter] `\newcommand{\@maketitle}` of a class read raw with no binding is refused as
-    "already defined" though no file defined it: every author and affiliation lost, 0 Errors, no Warning (hep-ph0503292,
-    `cjpsuppl.cls:199`); inside `\maketitle` over ucthesis, boek, rapport3 and slides a regression against 0.8.0. Fix:
-    `title_page_reading::no_title_block_here` also where no class binding serves the class (batch READERLET); 2
+  - CELLGROUPREST — [alignment] what remains of the 13 papers after SINGLES7: 0902.3958, 1102.2782 and 2402.09595 go with
+    the LETPEEK batch (0 Errors on its build), 2104.14025 and 2601.00820 with SINGLES1 (MDWTABSICOL); 1204.0028 (6 Errors,
+    more words than 0.8.0: deluxetable commands typed in a `longtable`) looks like the author's error, pdflatex not run.
+    The three singles are the rows below; study `RC3_CELLGROUPREST`; 1
   - FMNOTELABEL — [frontmatter] a `\label` inside an author's footnote drops the note (Paoluzzi and Zimmermann's
     shared note in the study's `a01`); 2 papers; the emitting branch of `frontmatter_api.rs:1551-1557` shows how the
     label is registered; `RC3_FMNOTEDROP` F1; 1
@@ -463,6 +365,22 @@ Rust error fixes to [`archive/SYNC_SESSIONS_2026-12.md`](archive/SYNC_SESSIONS_2
   - SINGLES9 — [binding] natbib's `\ifNAT@par` starts true (a document's own citation command loses its parentheses),
     a paper's patch of llncs' `\tableofcontents` and that class's "Table of Contents", `pst-key`; `llncs_cls.rs` after
     SINGLES1; `BRIEF_SINGLES9`; 3
+  - STALELETTESTOPT — [expansion] a user macro with an optional argument leaves `\@let@token` stale: a tab mark a list
+    peeked before `\newcommand\BM[1][]` … `\BM` `\begin{align} a'` ends the cell (2 Errors; pdflatex 0, 0.8.0 0), as LaTeX's
+    `\@testopt` re-lets it. Witness 1611.08231 (4 Errors; 0 with `\@testopt` written out). Fix: let the peeked token where a
+    `Parameter::testopt` is read (`expandable.rs`), only where the meaning changes; opt-in, so nothing that peeks nothing in
+    LaTeX (`\ref`, `\title`, natbib) is touched, which is where LETPEEK's rule for every reader failed; 1
+  - STALELETRESIDUAL — [expansion] the same before the first primed cell of `tabular`, `tabular*`, `array`, `pmatrix`,
+    `cases`, `aligned` (4 Errors) and `tabularx` (11, the text after it lost), whose `[pos]` peek re-lets in LaTeX, where no
+    definer stands between or it stands in a group; pdflatex 0, 0.8.0 0. No paper seen. Fix: the same declaration on the
+    `[pos]` parameter; 1
+  - NEWTABLEBREAK — [binding] astro-ph0403463 (Fatal, the 100-Error cap): `\newcommand\newtablebreak{\cr\ptable@@split}`
+    calls an emulateapj5 internal we lack; after the `\cr` 99 "Extra alignment tab '&'" and 2,128 words lost (0.8.0: 1
+    Error); 2
+  - QTYBIDHOUR — [binding] 1404.6546 (Fatal, the cap; 50 Errors on 0.8.0): the paper's `\qty\bidhour` meets siunitx's
+    `\qty` ("Invalid number '_{…}'"), then math ends out of order; 2
+  - TABULARNOTCLOSED — [alignment] 2302.00761 (Fatal, the cap): the `tabular` of `jf_1.tex:370-387` does not close and
+    every later table nests in it; 0.8.0 kept 4 words of the paper, main 14,046. Smallest input not found; 2
 
 ---
 

@@ -491,6 +491,8 @@ Fatal salvage, the severity and count of Errors and Warnings, time budgets, diff
     Proposed: per-paragraph count, document ceiling 1,000, same-message cap keyed on position; an OD entry; answers
     FA5ERRCAP and ERRCAP395; needs DG's ruling and SALVAGEFLOOR first (1302.1281 keeps less at end of input than at
     the Fatal); `ADV10_FAILURE` step 2; 5
+  - TIMEDIGEST — [reliability] a time limit reached while reading leaves an empty page, where Perl keeps what it has
+    read; needs a ruling; 2
 
 ## 5. Kernel: expansion and digestion
 
@@ -1115,10 +1117,6 @@ TeX and LaTeX kernel semantics: expansion, catcodes and characters, registers, g
     The decline's paint test reads `backgroundcolor` on the elements up the climb, but `\colorbox`'s colour is merged
     from the font after the decision. Fix: decline also when the box's material carries a background colour (read from
     the box's font), or carry one colour region to the float; 3
-  - BOXACCENTS — [kernel] `minipage`, `\parbox` and the `tcolorbox` environment do not put the kernel's accents back
-    (`\@parboxrestore`, latex.ltx:16277 `\let\'\@acci` …), so inside `tabbing` `\begin{minipage}{3cm}m\'a \=o \`e\end{minipage}`
-    gives 9 Errors and the `\parbox` form 5, letters lost (pdflatex 0, "má ō è"); after `\def\'#1{P#1}` they print `Pa`,
-    pdflatex `á`. Fix: the three lets where those boxes open, now that `\@acci` … are our accents; 2
   - CYCLEPERSISTREST — (CYCLEPERSIST 2026-11-27: the stomach's box-cycle Fatal comes only after a hold — 50,000 boxes for an
     exact repeat, 2,000,000 tokens when only register values move; OD #538; witnesses 0805.0686, 0808.1477, 1812.11491, math0609583,
     2210.07754) four leftovers, no paper known (its papers are NULLPAR, v0.8.1):
@@ -1309,6 +1307,10 @@ TeX and LaTeX kernel semantics: expansion, catcodes and characters, registers, g
   - PARBOXRESTOREPAR — [digestion] `\@parboxrestore`'s `\let\par\@@par` in `\parbox`/minipage is not made, so a
     redefined `\par` reaches the box (file `a36`); `PLAN_PICTUREPAR`; 1
   - FOOTNOTEPARJOINED — [digestion] `\footnote{a\par b}` joins its two paragraphs (file `a40`); `PLAN_PICTUREPAR`; 1
+  - TEXTCMDOVERGLYPH — [expansion] a document's own `\ProvideTextCommand{\DJ}{OT1}{[own DJ]}` or
+    `\DeclareTextCommand{\th}{OT1}{[own th]}` loses to the built-in glyph: pdflatex prints "[own DJ]oković, [own th]orn",
+    ours "Đoković, þorn" with 0 errors, as Perl (`text_command_may_define`, sect08.rs, keeps a defined `\DJ`). Seen in the
+    shapes of 2501.00574, 2503.02787, 1910.04982; 1
 
 ## 6. Frontmatter
 
@@ -2045,6 +2047,10 @@ Title, authors, affiliations, marks and notes, abstract, keywords, dates, MSC, t
     accumulating store inside `\opening` (crckapb.sty:1216-1222, :1267) and sets the names in a box (:1340); the unclaimed-
     store check runs only where a title page is made (`title_page_check.rs:470-475`). First a root cause (the refused
     `\chapter` or the box), then the check at `\end{document}` for a document with no title page; `ADV10_FRONT` probe 2; 3
+  - AUMK — answered marks hidden on both sides: the kernel `\author` whose own lines answer its names' marks (`kernel_author_lines_answered_marks_hidden_red`, as Perl), its authblk sibling (`authblk_author_line_answers_one_mark_red`), authblk's own `\author[1]`/`\affil[1]` generated marks dropped (`authblk_labelled_marks_dropped_red`, as Perl) (P4b2b, revP4b2b); llncs `\inst` names whose marks a macro prints hide the institute's marks too (`llncs_inst_names_macro_marked_institute_marks_hidden_red`; P4b4a: 1803.02579, 2201.04974, and CL166's seven: 0807.2091, hep-th0502229, 2412.12966, 0706.0112, 0803.2400, 0808.1862, 2508.08560's name marks); 3
+  - TITLEPAGENEWCMDSLIDES — [frontmatter] a class over `slides` whose `\maketitle` `\newcommand`s `\@maketitle` still
+    loses its page (0.8.0 kept it; `Warning:frontmatter:unclaimed_store`): slides.cls defines no `\@maketitle` at all,
+    and its binding records nothing. Fix: a record of `slides_cls.rs` that `no_title_block_here` reads. No paper seen; 1
 
 ## 7. Bibliography and cross-references
 
@@ -2627,6 +2633,11 @@ Citations (natbib, biblatex, amsrefs, .bst), bibliography lists, labels and `\re
     site, `$` and environment frames (stage 2 of `do_endv`). RED repro
     `alignment_open_at_end_of_input_drops_its_text_red.tex`; an `equation` left open drops its tail with no
     warning; needs an OD; `RC_ALIGN1709`, `ADV_OFFSAVE` stage 2; 5
+  - PCOLACCENTS — [alignment] a `p`, `X` or `\multirow` cell in a `tabular` on a `tabbing` line keeps tabbing's `` \` ``,
+    `\'`, `\=`, `\-` (latex.ltx:16755 `\@startpbox` restores them): `\begin{tabular}{p{30mm}l}caf\'{e} L\={a}o & b\end{tabular}`
+    there is 2 Errors and "cafe L ao", with one column 0 Errors and "cafe"; m cells too. Left out of SINGLES7:
+    `tex_tables.rs` was held by three open batches. Fix: a primitive over `sect12::restore_accents_in_parbox` called by
+    `\lx@restore@interline`. Repro `kernel-alignment/tabbing_p_column_accents_red`; no paper known; 1
 
 ## 9. Structure, notes and lists
 
@@ -4149,6 +4160,15 @@ One package or class binding each: missing commands, options, copies shipped wit
     pdfpages binding loads etoolbox since #1519 (as pdfpages.sty of TeX Live 2025), so a paper's own
     `\newcommand{\undef}` is refused and etoolbox's `\undef` runs in an `align` cell (1709.02346, 1709.00744);
     TeX Live 2025 fails too; a facet of TLY; `RC_ALIGN1709`; 1
+  - PUENCERA — [binding] a document's `\i`, `\H`, `\ae`… defined before `\usepackage{hyperref}` survives, where hyperref's
+    puenc.def redeclares it as a PU text command (`\def\i2{\frac{i}{2}}` then `Luc\'\i a`: ours "Luc\́frac{i}{2}a", pdflatex
+    "Lucía"); Perl the same. Era-dependent: hyperref loads puenc.def only under `unicode=true` from 6.80f (2010-02-21,
+    ChangeLog.txt:1092) until 2021-02-04 (:390, unicode true by default), so the redeclaration is right only for 2021+
+    hyperref or an explicit `unicode` / `pdfencoding=unicode|auto`. DG 2026-12-20: gate on the paper's era
+    (`state::source_date_epoch`, cf. util/msc.rs): 2021+ or an explicit option applies it, an unknown date keeps the
+    document's definition; v0.8.2 if the gate does not fit v0.8.1. Witnesses 1709.02761 (2017,
+    `\renewcommand{\H}{\ensuremath{\mathrm{H}}}` before hyperref: an ungated fix gains 2 Errors), 2102.02847 (Feb 2021, era
+    ambiguous; 1 Error). Code (ungated) on branch `parked/REGTAILST-M2`; 3
 
 ## 11. Figures, graphics and pictures
 
@@ -4438,6 +4458,32 @@ Floats and captions, sub-figures, the figure model (panel and column shares), `\
     under a renewed wrapper that ran twice; light; 1
   - TFFRAME — `\pstree{\Tf}{…}`: the root's frame is not drawn (the node is an empty zero-width text); the tree's other
     nodes and lines are. The row `pstnode_input_twice_tree_tf` pins today's form; 1
+  - IMGINTENT — image sizing keeps the source's width intent (issue #721): the batches left and their state are in
+    `parity/FIGURE_MODEL.md` §7 (LINE-PAGE on `pk/D4LINEPAGE`, FRACTION-FOLD, FRACTION-INLINE, then ROWS, PANELS, CSS,
+    ALIGN, ROTATE); too large to finish before rc3: what does not land moves to v0.8.2 with this row; 5
+  - WINPDFFALLBACK — on Windows with ImageMagick and Ghostscript but neither mutool nor pdftocairo, a PDF over the SVG
+    threshold is left unconverted (no `imagesrc`): the `magick`/`gs` fallback after `convert_pdf_via_pdftocairo`
+    (`latexml_post/src/graphics.rs`) is the only path left, and no test exercises it there. Windows CI
+    46148119295 showed it in `a_vector_render_is_cropped_at_its_density`, whose PDF rows now SKIP visibly without a PDF
+    rasterizer; a Windows run with the fallback's own log is the first step; 1
+  - OVERPICNEGPUT — [binding] an overpic `\put` at negative y followed by `\vspace` reserves no space below the picture, so the
+    labels overprint the caption (1611.08097 S5.F2 Domain/Basis/Signal rows, S7.F3 "heat kernel"). Minimal:
+    `\begin{overpic}[width=\linewidth]{x}\put(0,-9){Basis}\end{overpic}\vspace{10mm}\caption{c}`. ar5iv issue 361. (Merges
+    PUTBELOWSPACE.); 2
+  - FIGUNEQUALROW — [figures] a box or `\mbox` of images of unequal sizes, or in rows of unequal counts, owns no row until
+    both stylesheets read `--ltx-panel-width`: LaTeXML.css does (:1258-1284), ar5iv.css waits for its release and the
+    bump of `tools/ar5iv-css.pin` (0.9.14; FIGURE_MODEL.md §5.3, §7 batch 5). Then drop `Rows::keep_their_scale`
+    (`latex_constructs/panel_rows.rs:939`) and the two inline styles of `base-styling`; 1106.0319 Figs 3-12, 1310.5623
+    Fig. 4; 1
+  - FIGSCALEDROW — [figures] a line of scaled or turned boxes (`\resizebox{w}{!}{\rotatebox{90}{…}}`) stays a paragraph
+    (`line_pieces`, `panel_rows.rs:615`, :658): one that does not fold keeps its transform, whose offsets a `max-width`
+    on a cell's image breaks. LaTeXML.css exempts images under `.ltx_transformed_inner` (:218); the row can be made once
+    ar5iv.css does too (its release and the pin's bump) (1207.2455 Fig. 3). So does a lone
+    `\resizebox{\hsize}{!}{A B C}` in a float with no exact line, which does not fold (2602.19755 Figs 3, 4, aa.cls); 1
+  - PSFILEORIGIN — [picture] a `psfile=` special inside a picture is not placed as dvips' special.pro places it: size 0
+    as TeX, moved by `hoffset + llx*hscale`, `voffset + lly*vscale` (bp), with `angle=` the rotated box's corner
+    (`\lx@special@graphics`, `tex_file_io.rs`); outside a picture nothing changes (OD #1282's sentence narrows to running
+    text; was PICCAPSPILL); 1
 
 ## 12. Listings and verbatim
 
@@ -4499,6 +4545,11 @@ listings, minted, fancyvrb, verbatim readers, the line structure of algorithm pa
     whoever read it. Debt repro `macro-state/verbatim_own_reader_in_a_wrapper_DEBT`; synthetic; 3
   - VERBRUNAWAYINPUT — an unterminated `\verbatim` inside an `\input` file drops the rest of that file and keeps only
     the parent's rest in the verbatim; pdflatex rejects the input; old; light; 1
+  - MINTEDESCAPEUNKNOWNLANG — [binding] in a minted language listings has no definition for (a Pygments lexer listings
+    lacks: `pasp`, `coq`), no comment is known, so `mathescape`'s `$…$` in a comment prints as code: 2308.02944's
+    `#query digit(0, 4). % $\mathbb{P}($digit(1, 4)$)$` (5 formulas MAIN1353 drew with listings' reading, which made
+    2402.14485's Coq `Commute $0 -=> … $0)` math and an Error). Fix shape: comment delimiters for the Pygments lexers
+    arXiv uses, or the frozencache's `\PYG{c…}` spans; 2
 
 ## 13. Layout, boxes and fonts
 
@@ -4620,6 +4671,13 @@ Box sizes and placement, font selection and metrics, size files, lengths, page g
     `aaspp4` alike, whose height is article's (astro-ph9712060: `height=.9\textheight` 495pt before PAGEREGS, 475pt now); 2
   - COLORBOXSETBOX — `\setbox1=\hbox{\colorbox{red}{x}}` measures without `\fboxsep`; 1
   - VBOXRULEWIDTH — `\vbox{\hrule width 30pt \hbox{x}}` measures the text, not the rule; 1
+  - BOXPLACE — [document] where a box stands is not how its text is aligned; floatrow's wrap width; 2
+  - VCENTER — [math] `\vcenter` is a `\vbox` (Perl alike; 1 % of papers use it themselves): diagrams in equations stand half their height too
+    high, fences around them come out twice too tall, hand-made relations fall apart; 5
+  - TIPATHENENC — [fonts] tipa loaded before an encoding file loses its starred and stacked accents in running text, silently:
+    `\usepackage{tipa}\usepackage[T2A,T1]{fontenc}` (T5 and babel's vietnamese too; LGR loses only `\=`) prints `*́a` for
+    `\textipa{\'*a}`; pdflatex right. `[T1]{fontenc}` after tipa is fine. By reading: `\DeclareTextAccent` (`sect08.rs`
+    :538-546) sets the accent back to the native one, tipa's wrapper gone. On main too; no paper known; 1
 
 ## 14. Post-processing, HTML and CSS
 
@@ -5017,6 +5075,14 @@ Post-processing, XSLT, split pages, HTML markup, the rules of LaTeXML.css and ar
   - FIGCSSREST — [css] ar5iv.css: a 4 mm icon in a `p`/`m`/`X` column fills the column; labels over images misplaced
     (1906.04707 S5.F10); a caption formula leaves one panel alone on a phone (1506.05333 S2.F1); an image wider
     than its panel is squeezed (1902.01922 S2.F1); a matrix's `min-width` holds in print; 3
+  - ARSCSSMINFONT — [css] a `\tiny` table is `font-size:50%` (article's; A&A's is 8pt, aa.cls:481, 1611.02036, and 46
+    bound classes differ: DOCPTSIZE) and unreadable on screen. The engine half is done: every relative size is also
+    `--ltx-font-scale` (OD #1333). Left: a minimum font size below 0.7em, measured on real pages, in ar5iv.css only
+    (DG 2026-12-11: "0.7em maybe too large"; 0.6rem measured with ar5iv-css 0.9.8), DG's word on the floor, the
+    ar5iv-css release and the bump of `tools/ar5iv-css.pin` (0.9.14); ar5iv issue 163; 1
+  - LISTINGFONTSIZE — [css] a listing whose source sets a small font (`\scriptsize`, 70 %) renders at about 8 px on ar5iv:
+    ar5iv.css `.ltx_listing .ltx_listingline{font-size:.7rem}` compounds the 70 % on the inner `ltx_text` spans (2203.07814
+    "Example Input/Output"; ar5iv issue 268); 1
 
 ## 15. Input, loader and command line
 
@@ -5437,6 +5503,12 @@ Instruction-count and memory levers with byte-identical output.
     string per append (`document.rs:4026,4033` -> `xmlNodeAddContentLen`). One paragraph of 8,000 / 16,000 / 32,000 plain
     words costs 1.69 / 2.84 / 6.20 G instructions on main (growth ratio 2.9; linear is 2). No paper known. A Rust-side
     buffer for the open text node, flushed when it closes, byte-identical; `ADV10_PERF` fact 9; 2
+  - PERF — the perf + RAM pass, remaining levers (task 346) — DG 2026-11-12: after the merge (each bundle's cost bar ≤ +0.5 % blocks slowdowns); RAM witness 2605.17422 (4.04 GB peak RSS; Fatal:oom at the fleet worker's address-space limit in runs 368 and 375); 5
+  - CORTEXEAGER — (DG 2026-11-25: keep for now) `cortex_worker` converts eager-first and reruns under streaming only
+    on a memory stop at the restart watermark, where the CLI streams from the start when the source projects over the
+    fuse (`resolve_streaming`, `projected_source_bytes` in `streaming_restart.rs`): the eager pass costs 46 s, 37 %, on
+    NLCT (CORTEXRSS round 1). With it: the worker's box-cap and fuse Fatals say "raise that ceiling" where its watchdog
+    line names `--max-rss-mb` (record the flag's name beside `MEMORY_CEILING_MIB`, `stomach.rs`; CORTEXRSS review); 3
 
 ## 17. Tests and docs
 
@@ -5499,6 +5571,14 @@ Guards and the test harness, the repro suite, the OD and KNOWN_PERL_ERRORS regis
   - GUARDC — the guards as table rows with one shared helper set (`cluster_package_guards` 177k lines, ~32 per test; `convert_clean` ×48, `convert_counted` ×32): −40..−60k lines and CI time (the visible skip done in #826: `util::test::Requirements`, one `skip()`; `2026-11-13_REPO0_report.md`); 3
   - ABSBRACEDPERL — [KPE candidate] Perl hits a deep-recursion Fatal on `\abstract{\section*{A} text}`; record in
     KNOWN_PERL_ERRORS if confirmed on a current Perl; 0
+  - HEALTHYAB — a standing healthy-paper A/B before each bundle merge or fleet swap: a fixed, holdout-free sample
+    stratified over all arXiv years (~10k, `kit/pop.py`), base vs candidate on the error-free rate, content kept,
+    semantic markup and byte identity. The 2605/2606 sandbox reruns cover only 2026 idioms and a batch's own A/B only
+    its construct; the v0.8.0 regressions sat in older idioms (1990s AMS-TeX, amsppt copies, sig-alternate, easytable)
+    and only the full run caught them; 3
+  - RENDERCMP — the HTML-against-PDF comparer flags falsely on 43 % of 206 papers (word detectors, small figure shots,
+    flattened-EPS pairing): fix those, then five whitelist candidates for DG; tool in the kit (`kit/rendercmp/`),
+    history in the reports `2026-11-26_RC{1,2,3}_*`; 3
 
 ## 18. Release and infrastructure
 
@@ -5613,6 +5693,9 @@ CI, dependencies and licences, toolchain, TeX Live distribution, upstream and BM
     written before a second thread unless a library host resolves before `init_kpathsea()`), `fork`, `pre_exec`. Known trade-off,
     kept (Gemini R4, 2026-11-25): the cortex worker's signal handler relies on `OnceLock::get` being one acquire load
     (`exit_report.rs:212`), and a replacement needs a new `unsafe`; its "re-check on a toolchain bump" has no trigger; 5
+  - AR5IV — ar5iv tracker: every open issue (146 on 2026-12-30) has a row or a verdict; a close only after the
+    reporter's complaint is checked in the rendered page (the strict check); detail `perfect_kernel/OPEN_ROWS.md` § AR5IV; 3
+  - WINSTORE — (DG 2026-11-18, issue 775) the Windows binary ships unsigned: SignPath Foundation declined our free-signing application (re-apply once in heavy mainstream use) and paid signing is out (DG 2026-11-16). Plan: a Microsoft Store MSIX package (Microsoft signs it at certification; registration is free) with a `windows.appExecutionAlias` so `latexml_oxide` runs from any terminal, built in `release.yml` from the same executable as the Releases zip; the publisher (arXiv or DG) is decided with the Store account; the code signing policy then names the signed channel. Still open on the issue: whether the reporter saw SmartScreen, Smart App Control or a Defender detection — post-v0.8.0 (0.8.x); 3
 
 ## 19. Math (parked)
 
@@ -5835,6 +5918,8 @@ Math parsing, MathML output and math spacing: parked (DG) except the named excep
     at stand in math; 1
   - UPPERCASEMATHFIELD — [math] `\MakeUppercase{g $\overline\X$}` gives `\overline{X}_{1}`; pdflatex leaves the math
     alone and lines X_1 (file `u1.tex` item g of `REV_OVLAMS`); 1
+  - MATHNEWLINE — [math] `\\` inside inline `$…$` is dropped silently, joining the neighbours into one row (pdflatex
+    breaks the line); SHARED with Perl; ar5iv issue 458 (2302.09133 Algorithm 1, one 4,070 px line); 2
 
 ## Unsorted (rows folded since the last theme pass)
 
@@ -6239,3 +6324,8 @@ Math parsing, MathML output and math spacing: parked (DG) except the named excep
   - TABULARNEWLINEINCASES — `\tabularnewline` inside amsmath `cases` is `Error:unexpected:& Extra alignment tab`
     (pdflatex clean; before and after LETPEEK): `\[ f = \begin{cases} a & \text{if $Z$} \tabularnewline c &
     \text{otherwise} \end{cases} \]`. Witness 2512.04755 appendix.tex:3669. Weight low.
+  - STALELETCOMMANDS — [expansion] the same before `align` with a prime where one kernel command that peeks stands
+    between: `\section`, `\section*`, `\cite`, `\footnote`, `\item`, `\\` in text, `\emph`, `\textbf`, `\hspace*`,
+    `\vspace`, a theorem with `[n]` (pdflatex 0, ours 2 Errors each). No paper seen. Fix: declare each after
+    `\meaning\@let@token` in pdflatex; never `\ref`, `\title`, `\textcolor`, natbib, cleveref, which peek nothing. With no
+    peek between, `align`, `split`, `gather`, `eqnarray`, `\matrix` and `\halign` err in pdflatex too; 1
