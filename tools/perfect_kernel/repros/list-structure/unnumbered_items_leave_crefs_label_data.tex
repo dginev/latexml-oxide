@@ -1,0 +1,26 @@
+% cleveref wraps \refstepcounter and keeps the last step's counter for \label (\cref@currentlabel): an itemize's or a
+% description's \item steps none (latex.ltx:16024 \if@nmbrlist), so the section's stays. Ours put LaTeXML's id counters,
+% names cleveref does not know, there.
+% requires: cleveref.sty
+% witness: none (the review of ITEMIDCOUNTER, c1_clev; cleveref is read raw)
+% oracle:  pdflatex "In [[section][1][]1]. Of [[section][1][]1]."
+% engines: 999bdaaa0 "In [[@itemi][1][]]. Of [[@desci][1][]]."
+% status:  GREEN (ITEMIDCOUNTER)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<p>In [[section][1][]1].</p>`
+% row:     has `<p>Of [[section][1][]1].</p>`
+\documentclass{article}
+\usepackage{cleveref}
+\makeatletter
+\newcommand\seen{[\cref@currentlabel]}
+\makeatother
+\begin{document}
+\section{One}
+\begin{itemize}
+\item In \seen.
+\end{itemize}
+\begin{description}
+\item[x] Of \seen.
+\end{description}
+\end{document}

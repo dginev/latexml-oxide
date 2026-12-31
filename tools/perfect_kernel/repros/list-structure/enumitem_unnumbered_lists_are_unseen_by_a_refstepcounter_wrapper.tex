@@ -1,6 +1,6 @@
-% enumitem's \newlist makes a counter for every list (enumitem.sty:1724), yet an itemize's or description's \item never
-% steps it (\@nmbrlistfalse), so a wrapper of \refstepcounter sees the enumerate-type list's steps only. Ours passed it
-% myi, mydi and @itemi too: the test is whether the list numbers its items, not whether the counter exists.
+% enumitem's \newlist makes a counter for an enumerate-type list only (enumitem.sty:1721-1724), and an itemize's or
+% description's \item steps none (\@nmbrlistfalse), not even a counter of its list's name the document made (myi here):
+% a wrapper of \refstepcounter sees the enumerate-type list's steps only. Ours passed it myi, mydi and @itemi too.
 % requires: enumitem.sty
 % witness: none (synthesized)
 % oracle:  pdflatex "Seen: [myei][myei]."
@@ -14,6 +14,7 @@
 \let\oldr\refstepcounter
 \def\seen{}
 \renewcommand\refstepcounter[1]{\oldr{#1}\xdef\seen{\seen[#1]}}
+\newcounter{myi}
 \newlist{my}{itemize}{2}\setlist[my]{label=--}
 \newlist{myd}{description}{2}
 \newlist{mye}{enumerate}{2}\setlist[mye]{label=(\alph*)}

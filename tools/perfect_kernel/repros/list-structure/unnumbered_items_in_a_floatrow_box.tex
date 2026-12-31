@@ -1,5 +1,5 @@
 % An itemize, a description or a \list without \usecounter steps no counter in LaTeX (latex.ltx:16024 \if@nmbrlist), so
-% floatrow's measuring pass, whose \refstepcounter tests that \c@<name> exists (floatrow.sty:546-548), says nothing of
+% floatrow's measuring pass, whose \refstepcounter tests that \c@<name> exists (floatrow.sty:543-545), says nothing of
 % its items; ours sent LaTeXML's id counters @itemi, @desci through it: "No counter '@itemi' defined". The enumerate
 % around an itemize still steps through floatrow (its items 1, 2; the next list's 1).
 % requires: floatrow.sty
