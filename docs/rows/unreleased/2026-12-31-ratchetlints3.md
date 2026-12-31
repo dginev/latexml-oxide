@@ -22,6 +22,8 @@
   `class_token` strips non-alphanumerics, so moving a site to it is not mechanical.
 - The literal-string sizer (`binding/def/traits.rs:214`) measures its text as a box of the default font; Perl sizes
   the string with the whatsit's font (`Whatsit.pm:261-264`).
+- `lint_class_tokens.sh` does not see: a helper whose name ends in an exempt word (`do_replace("ltx_x_", v)`), and an
+  XSLT text node split from its `xsl:value-of` by a line break, or followed by `xsl:copy-of` / `xsl:apply-templates`.
 
 ## Closes
 
