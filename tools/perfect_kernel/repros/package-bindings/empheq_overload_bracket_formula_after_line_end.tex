@@ -1,0 +1,25 @@
+% mechanism: under empheq's `overload` an AMS display takes `[…]` as its option only when `[` is the very next token
+%   (empheq.sty:968, :1013 `\MaybeMHPrecedingSpacesOff`; mhsetup.sty:125-137); after a line end the bracket is the formula's. Read
+%   as the option, it ran to the next `]` in the text, a `\par` on the way (xkeyval loaded by adjustbox).
+% shape of: 2205.00836 (:3612-:3662)
+% oracle:  pdflatex 0 `!`: "[t0,∞) ∋ t ↦ f(t)", then both sentences
+% engines: rust MAIN1718: 7 Errors (`Paragraph ended before \XKV@@ifcmd was complete`), the text up to `]` lost
+% expect:  the rows
+% row:     errors 0
+% row:     count 1 `tex="[t_{0},\infty)\ni t\mapsto f(t)"`
+% row:     has `Middle words after the display.`
+% row:     has `Closing words with a bracket [Corollary 5.5] kept.`
+% status:  GREEN (EMPHEQOVLSPACE); RED (MAIN1718)
+\documentclass{article}
+\usepackage{amsmath}
+\usepackage[export]{adjustbox}
+\usepackage[overload]{empheq}
+\begin{document}
+Before the display.
+\begin{equation}
+    [t_0,\infty)\ni t\mapsto f(t)  \nonumber
+\end{equation}
+Middle words after the display.
+
+Closing words with a bracket [Corollary 5.5] kept.
+\end{document}

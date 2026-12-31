@@ -1,0 +1,27 @@
+% mechanism: under empheq's `overload` an AMS display takes `[…]` as its option only when `[` is the very next token
+%   (empheq.sty:968, :1013 `\MaybeMHPrecedingSpacesOff`; mhsetup.sty:125-137); `\[` under `overload` alone is amsmath's own
+%   `equation*` (empheq.sty:1038-1039) and reads no option at all, direct or not; `\begin{equation*}[…]` does.
+% shape of: synthetic
+% oracle:  pdflatex 0 `!`: "[a,b) ∋ t", "[left = L]x = 1", "[c,d) ∋ u", "W = w = 4"
+% engines: rust MAIN1718: 0 Errors, 4 Warnings, everything after the first display lost
+% expect:  the rows
+% row:     errors 0
+% row:     count 1 `tex="[a,b)\ni t"`
+% row:     count 1 `tex="[left=L]x=1"`
+% row:     count 1 `tex="[c,d)\ni u"`
+% row:     count 1 `tex="W={}w=4"`
+% row:     has `Middle words.`
+% row:     has `Tail words [ok] here.`
+% status:  GREEN (EMPHEQOVLSPACE); RED (MAIN1718)
+\documentclass{article}
+\usepackage{amsmath}
+\usepackage[overload]{empheq}
+\begin{document}
+Head words.
+\[[a,b) \ni t\]
+Middle words.
+\[[left=L] x=1\]
+\[ [c,d) \ni u \]
+\begin{equation*}[left={W={}}] w=4 \end{equation*}
+Tail words [ok] here.
+\end{document}

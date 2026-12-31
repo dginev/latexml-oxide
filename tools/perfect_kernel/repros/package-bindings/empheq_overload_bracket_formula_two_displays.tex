@@ -1,0 +1,29 @@
+% mechanism: under empheq's `overload` an AMS display takes `[…]` as its option only when `[` is the very next token
+%   (empheq.sty:968, :1013 `\MaybeMHPrecedingSpacesOff`; mhsetup.sty:125-137); after a line end the bracket is the formula's. With
+%   no `\par` before the next `]` the loss was silent: both displays and the text between them.
+% shape of: 2205.00836, 2210.00839 (main.tex:2859), 2409.00939 (:1640, :1921)
+% oracle:  pdflatex 0 `!`: "[t0,∞) ∋ t ↦ f(t)", "[a,b) = c (1)", "d = e (2)", all three sentences
+% engines: rust MAIN1718: 0 Errors, 4 Warnings (`unknown KeyVals key`), one equation holding `kept.`
+% expect:  the rows
+% row:     errors 0
+% row:     count 1 `tex="[t_{0},\infty)\ni t\mapsto f(t)"`
+% row:     count 1 `tex="\displaystyle[a,b)=c"`
+% row:     count 1 `tex="\displaystyle d=e"`
+% row:     has `Middle words after the display.`
+% row:     has `Closing words with a bracket [Corollary 5.5] kept.`
+% status:  GREEN (EMPHEQOVLSPACE); RED (MAIN1718)
+\documentclass{article}
+\usepackage{amsmath}
+\usepackage[overload]{empheq}
+\begin{document}
+Before the display.
+\begin{equation}
+    [t_0,\infty)\ni t\mapsto f(t)  \nonumber
+\end{equation}
+Middle words after the display.
+\begin{align}
+    [a,b) &= c \\
+    d &= e
+\end{align}
+Closing words with a bracket [Corollary 5.5] kept.
+\end{document}

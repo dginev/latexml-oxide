@@ -13445,7 +13445,9 @@ undefined (229 papers; 1410.0933, 1906.02657, 2210.09120, 2201.03303, 2207.01386
 are empheq's keys (empheq.sty:785-838) — `left` opens the environment's first cell, `right` closes its last, the
 `box=`/`innerbox=` options are styling and dropped; `overload`/`overload2` redefine equation, gather, align, flalign,
 multline, alignat and their starred forms as empheq.sty:961-1066 does, an optional `[…]` (after alignat's count), each
-keeping its lock; and
+keeping its lock; the option is a `[` that is the very next token (empheq.sty:968, :1013; mhsetup.sty:125-137; spaces
+skipped only under mathtools' `allowspaces`), and `\[` reads one only under `overload2` (:1038, :1056; 2205.00836,
+2210.00839, 2409.00939; repros package-bindings/empheq_overload_bracket_*, empheq_overload*_display_brackets_*); and
 `\empheq<delim>`/`\empheqbig<delim>` for the sixteen delimiters of empheq.sty:868-883 are the delimiter grown to the
 display (`\left\lbrace\right.`, the phantom and kerns presentational). A constructor environment (`\begin{equation}`)
 keeps its own end, so takes no `right`. Timing: empheq.sty:961 makes the `overload` redefinitions `\AtBeginDocument`;

@@ -1,0 +1,31 @@
+% mechanism: under empheq's `overload` an AMS display takes `[…]` as its option only when `[` is the very next token
+%   (empheq.sty:968, :1013 `\MaybeMHPrecedingSpacesOff`; mhsetup.sty:125-137); `alignat` looks for it after `{n}` (:1013-1033): a
+%   bracket after a space or a line end there is the formula's; spaces before `{n}` are skipped as for any argument, and a direct
+%   option after it is read.
+% shape of: synthetic (2205.00836)
+% oracle:  pdflatex 0 `!`: "[a,b) = c d = e (1)", "[g,h)", "[p,q)u = v (2)", "w = z (3)", "K = r = s t = u (4)"
+% engines: rust MAIN1718: 3 Errors, the tail lost
+% expect:  the rows
+% row:     errors 0
+% row:     count 1 `tex="\displaystyle[a,b)=c"`
+% row:     count 1 `tex="\displaystyle[g,h)"`
+% row:     count 1 `tex="\displaystyle[p,q)u=v"`
+% row:     count 1 `tex="\displaystyle K={}r=s"`
+% row:     has `Tail words [ok] here.`
+% status:  GREEN (EMPHEQOVLSPACE); RED (MAIN1718)
+\documentclass{article}
+\usepackage{amsmath}
+\usepackage[overload]{empheq}
+\begin{document}
+\begin{alignat}{2}
+  [a,b) &= c &\quad d&=e
+\end{alignat}
+\begin{gather*} [g,h) \end{gather*}
+\begin{alignat}
+{2}
+[p,q) u&=v\\ w&=z
+\end{alignat}
+\begin{alignat} {2}[left={K={}}] r&=s & t&=u
+\end{alignat}
+Tail words [ok] here.
+\end{document}
