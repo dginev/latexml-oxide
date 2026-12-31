@@ -1,0 +1,14 @@
+% witness: synthetic: the everyday \begin{aligned} & x'
+% oracle:  pdflatex 0 errors
+% engines: MAIN080, MAIN1742 0 errors; 2 where aligned leaves the tab it looks at
+% expect:  as pdflatex: aligned's look ends with \let\@let@token\relax (amsmath.sty:1503-1508 \alignsafe@testopt)
+% status:  GREEN (no-regression control of TESTOPTLET)
+% row:     errors 0
+% row:     has `Tail words.`
+\documentclass{article}
+\usepackage{mathtools}
+\begin{document}
+\[\begin{aligned} & x' \\ & y' \end{aligned}\]
+\[\begin{alignedat}{2} & x' \\ & y' \end{alignedat}\]
+Tail words.
+\end{document}

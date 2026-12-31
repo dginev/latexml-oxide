@@ -646,27 +646,27 @@ LoadDefinitions!({
   //======================================================================
 
   DefMacro!("\\csname matrix*\\endcsname MHOptional",
-    "\\lx@ams@matrix{name=matrix,datameaning=matrix,alignment=#1}");
+    "\\let\\@let@token\\bgroup\\lx@ams@matrix{name=matrix,datameaning=matrix,alignment=#1}");
   DefMacro!("\\csname endmatrix*\\endcsname", "\\lx@end@ams@matrix");
 
   DefMacro!("\\csname pmatrix*\\endcsname MHOptional",
-    "\\lx@ams@matrix{name=pmatrix,datameaning=matrix,alignment=#1,left=\\lx@left(,right=\\lx@right)}");
+    "\\let\\@let@token\\bgroup\\lx@ams@matrix{name=pmatrix,datameaning=matrix,alignment=#1,left=\\lx@left(,right=\\lx@right)}");
   DefMacro!("\\csname endpmatrix*\\endcsname", "\\lx@end@ams@matrix");
 
   DefMacro!("\\csname bmatrix*\\endcsname MHOptional",
-    "\\lx@ams@matrix{name=bmatrix,datameaning=matrix,alignment=#1,left=\\lx@left[,right=\\lx@right]}");
+    "\\let\\@let@token\\bgroup\\lx@ams@matrix{name=bmatrix,datameaning=matrix,alignment=#1,left=\\lx@left[,right=\\lx@right]}");
   DefMacro!("\\csname endbmatrix*\\endcsname", "\\lx@end@ams@matrix");
 
   DefMacro!("\\csname Bmatrix*\\endcsname MHOptional",
-    "\\lx@ams@matrix{name=Bmatrix,datameaning=matrix,alignment=#1,left=\\lx@left\\lbrace,right=\\lx@right\\rbrace}");
+    "\\let\\@let@token\\bgroup\\lx@ams@matrix{name=Bmatrix,datameaning=matrix,alignment=#1,left=\\lx@left\\lbrace,right=\\lx@right\\rbrace}");
   DefMacro!("\\csname endBmatrix*\\endcsname", "\\lx@end@ams@matrix");
 
   DefMacro!("\\csname vmatrix*\\endcsname MHOptional",
-    "\\lx@ams@matrix{name=vmatrix,delimitermeaning=determinant,datameaning=matrix,alignment=#1,left=\\lx@left|,right=\\lx@right|}");
+    "\\let\\@let@token\\bgroup\\lx@ams@matrix{name=vmatrix,delimitermeaning=determinant,datameaning=matrix,alignment=#1,left=\\lx@left|,right=\\lx@right|}");
   DefMacro!("\\csname endvmatrix*\\endcsname", "\\lx@end@ams@matrix");
 
   DefMacro!("\\csname Vmatrix*\\endcsname MHOptional",
-    "\\lx@ams@matrix{name=Vmatrix,delimitermeaning=norm,datameaning=matrix,alignment=#1,left=\\lx@left\\lVert,right=\\lx@right\\rVert}");
+    "\\let\\@let@token\\bgroup\\lx@ams@matrix{name=Vmatrix,delimitermeaning=norm,datameaning=matrix,alignment=#1,left=\\lx@left\\lVert,right=\\lx@right\\rVert}");
   DefMacro!("\\csname endVmatrix*\\endcsname", "\\lx@end@ams@matrix");
 
   // Perl L502-538: Starred small matrices — \@smallmatrix@star@tmp reads alignment

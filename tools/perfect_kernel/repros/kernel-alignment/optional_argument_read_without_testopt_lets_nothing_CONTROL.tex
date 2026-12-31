@@ -1,0 +1,24 @@
+% witness: synthetic: a macro that tests its own option after another macro read one
+% oracle:  pdflatex 0 errors; prints the text of the row
+% engines: MAIN080, MAIN1742 as pdflatex; ", p. 3" lost where every optional argument lets the token
+% expect:  as pdflatex: neither xargs's reader of a later option (xargs.sty:20-25) nor the internal \\cs of a \newcommand, which reads a plain [#1], looks by \futurelet
+% status:  GREEN (no-regression control of TESTOPTLET)
+% row:     errors 0
+% row:     has `(see &lt;x&gt;, p. 3) and (see &lt;y&gt;).`
+% row:     has `(see &lt;i&gt;, p. 4) and (see &lt;j&gt;).`
+\documentclass{article}
+\usepackage[T1]{fontenc}
+\usepackage{xargs}
+\makeatletter
+\newcommandx\rx[2][2=]{<#1#2>}
+\newcommand\rn[1][]{<#1>}
+\def\seex{\@ifnextchar[{\seex@}{\seex@[]}}
+\def\seex@[#1]#2{(see \rx{#2}{}\ifx\@let@token[, #1\fi)}
+\def\seen{\@ifnextchar[{\seen@}{\seen@[]}}
+\def\seen@[#1]#2{(see \csname\string\rn\endcsname[#2]\ifx\@let@token[, #1\fi)}
+\makeatother
+\begin{document}
+A \seex[p. 3]{x} and \seex{y}.
+
+B \seen[p. 4]{i} and \seen{j}.
+\end{document}

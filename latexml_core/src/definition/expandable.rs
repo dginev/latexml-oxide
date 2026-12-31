@@ -8,6 +8,7 @@ use crate::{
   definition::{
     BeforeDigestClosure, Definition, DigestionClosure, ExpansionBody, argument::ArgWrap,
   },
+  gullet::{ScannerStatus, in_csname, is_column_end, read_non_space, scanner_status, unread_one},
   state::*,
 };
 
@@ -327,7 +328,7 @@ impl Definition for Expandable {
     };
     // A call that does not match its `\def` (tex.web §398) or whose argument ran off a file's end (§392)
     // expands to nothing.
-    let Some(args) = self.read_call_arguments(parms)? else {
+    let Some(args) = self.read_call_arguments(parms, once_only)? else {
       return Ok(());
     };
     if !self.has_cc_arg {
@@ -391,6 +392,30 @@ pub fn require_balanced(cs: Token, expansion: &Tokens) -> Result<()> {
   Ok(())
 }
 
+/// What an optional argument's peek (`\futurelet\@let@token`, latex.ltx:1756-1761) leaves of the `next` token, assigned only
+/// where the meaning changes. A column end or a conditional becomes `\relax`: LaTeX's next let, which ours may lack, hides it
+/// before it ends a cell (tex.web §342; `\subequations` + `&`, 2312.10816) or a branch that is skipped (§494).
+pub fn let_optional_peek(next: &Token) {
+  let mut meaning = lookup_meaning(next).unwrap_or(Stored::None);
+  if matches!(meaning, Stored::Conditional(_)) || is_column_end(next).is_some() {
+    meaning = lookup_meaning(&T_RELAX!()).unwrap_or(Stored::None);
+  }
+  let peeked = T_CS!("\\@let@token");
+  // (not `let_i`, for speed: no lock or robust copy is concerned, and `meaning` is already the last of any `\let` chain)
+  if with_meaning(&peeked, |old| *old.unwrap_or(&Stored::None) != meaning) {
+    assign_internal(TableName::Meaning, peeked.text, meaning, Some(Scope::Local));
+  }
+}
+
+/// [`let_optional_peek`] of the next token past spaces, which stays in the input.
+pub fn let_next_token_peeked() -> Result<()> {
+  if let Some(next) = read_non_space()? {
+    let_optional_peek(&next);
+    unread_one(next);
+  }
+  Ok(())
+}
+
 impl Expandable {
   /// Can a watch that is on see this call at all ([`crate::definition::origin::call_watch`])? [`Self::watched_call`] says
   /// what it observes, on a cold path.
@@ -419,12 +444,23 @@ impl Expandable {
   }
 
   /// The first parameter of a macro latex.ltx defines by `\@protected@testopt`, and that call.
+  #[inline]
   fn testopt_parameter(&self) -> Option<(&Parameter, &TestoptCall)> {
     if !self.peeks_by_futurelet {
       return None;
     }
     let param = self.paramlist.as_ref()?.get_parameters().first()?;
     Some((param, param.testopt_call.as_deref()?))
+  }
+
+  /// Does this call run the peek of a macro latex.ltx defines by `\@protected@testopt` (:1249-1261; 1611.08231)? Only
+  /// where TeX executes it: not while a text is scanned (`\edef`, `\write`) nor in a `\csname`. Not xargs's own reading
+  /// (`\@protected@testopt@xargs`, xargs.sty:20-25).
+  #[inline(never)]
+  fn runs_testopt_peek(&self) -> bool {
+    self.testopt_parameter().is_some_and(|(_, call)| {
+      call.peeks && scanner_status() == ScannerStatus::Normal && !in_csname()
+    })
   }
 
   fn testopt_body(&self, param: &Parameter, call: &TestoptCall) -> Tokens {
@@ -593,7 +629,7 @@ impl Expandable {
         // Harder to emulate \tracingmacros here.
         let args = if let Some(ref parms) = self.paramlist {
           // An argument that ran off a file's end abandons the call.
-          match self.read_call_arguments(parms)? {
+          match self.read_call_arguments(parms, once_only)? {
             Some(args) => args,
             None => return Ok(Tokens!()),
           }
@@ -621,7 +657,7 @@ impl Expandable {
             // A call that does not match its `\def` (tex.web §398): reported,
             // and the macro is ignored; so is one whose argument ran off a
             // file's end (§392).
-            match self.read_call_arguments(parms)? {
+            match self.read_call_arguments(parms, once_only)? {
               Some(args) => args,
               None => return Ok(Tokens!()),
             }
@@ -651,7 +687,7 @@ impl Expandable {
       None => {
         // we always need to read the arguments, for e.g. things like \@gobble
         if let Some(ref parms) = self.paramlist {
-          let args = self.read_call_arguments(parms)?;
+          let args = self.read_call_arguments(parms, once_only)?;
           if CAPTURE {
             *captured = args;
           }
@@ -837,8 +873,17 @@ impl Expandable {
   /// non-`\long` macro whose argument held a `\par`, "Paragraph ended before
   /// \foo was complete", §396: [`crate::gullet::abandon_runaway_call`]).
   /// Guards: `scanner_status::*`.
-  fn read_call_arguments(&self, parms: &Parameters) -> Result<Option<Vec<ArgWrap>>> {
+  fn read_call_arguments(
+    &self,
+    parms: &Parameters,
+    once_only: bool,
+  ) -> Result<Option<Vec<ArgWrap>>> {
     let cs = get_current_token().unwrap_or(self.cs);
+    if self.peeks_by_futurelet && !once_only && self.runs_testopt_peek() {
+      return crate::gullet::read_call_arguments_of(cs, self.is_long, self.checks_par, || {
+        parms.read_testopt_arguments(Some(self))
+      });
+    }
     crate::gullet::read_call_arguments_of(cs, self.is_long, self.checks_par, || {
       parms.read_macro_arguments(Some(self))
     })

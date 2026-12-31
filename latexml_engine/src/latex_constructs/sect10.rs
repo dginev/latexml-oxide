@@ -3,7 +3,10 @@
 //! Split verbatim from the single `LoadDefinitions!` body (2026-09-03); the
 //! definitions run in the original order from `super::load_definitions`.
 
-use latexml_core::alignment::{TabOp, pop_tabs, push_tabs, run_tab_op};
+use latexml_core::{
+  alignment::{TabOp, pop_tabs, push_tabs, run_tab_op},
+  definition::expandable::let_optional_peek,
+};
 
 use super::*;
 
@@ -239,6 +242,12 @@ pub(crate) fn load() -> Result<()> {
   def_macro_noop("\\@tabular@column@before")?;
   def_macro_noop("\\@tabular@column@after")?;
 
+  // latex.ltx:16563 `\@tabarray{\m@th\@ifnextchar[\@array{\@array[c]}}` leaves `\@let@token` as the `[` of a position,
+  // or the `{` of the template, in the table's own box: a tab mark peeked before the table is gone at its first cell.
+  DefPrimitive!("\\lx@let@tabarray@peek{}", sub[(pos)] {
+    let_optional_peek(&if pos.is_empty() { T_BEGIN!() } else { T_OTHER!("[") });
+  });
+
   // The Core alignment support is in LaTeXML::Core::Alignment and in TeX.ltxml
   // In LaTeX kernel (latex.ltx:16541), \tabular is a parameterless macro that delegates
   // to \@tabular. When expl3 or packages patch \tabular via \tl_put_left:Nn \tabular
@@ -259,7 +268,7 @@ pub(crate) fn load() -> Result<()> {
   DefMacro!("\\@tabular", r"\lx@tabular@eatmath$\lx@@tabular@args", locked => true);
   DefPrimitive!("\\lx@tabular@eatmath Token", sub[(_math_shift)] { Ok(Vec::new()) });
   DefMacro!("\\lx@@tabular@args[]{}",
-    r"\@tabular@bindings{#2}[vattach=#1]\@@tabular[#1]{#2}\lx@begin@alignment\@tabular@before",
+    r"\@tabular@bindings{#2}[vattach=#1]\@@tabular[#1]{#2}\lx@let@tabarray@peek{#1}\lx@begin@alignment\@tabular@before",
     locked => true);
   // The delegator stays LOCKED like Perl's `\tabular[]{}` (latex_constructs
   // .pool.ltxml:3666-3671, both entry points locked): a class that `\def`s BOTH
@@ -321,7 +330,7 @@ pub(crate) fn load() -> Result<()> {
 
   DefMacro!(
     "\\csname tabular*\\endcsname{Dimension}[]{}",
-    r"\@tabular@bindings{#3}[width=#1,vattach=#2]\@@tabular@{#1}[#2]{#3}\lx@begin@alignment"
+    r"\@tabular@bindings{#3}[width=#1,vattach=#2]\@@tabular@{#1}[#2]{#3}\lx@let@tabarray@peek{#2}\lx@begin@alignment"
   );
   DefMacro!(
     "\\csname endtabular*\\endcsname",
@@ -463,7 +472,7 @@ pub(crate) fn load() -> Result<()> {
   // (tex.web §785) stops there, before `\ifmmode` is asked, which the cell's template is yet to make true (1911.00268).
   DefMacro!(
     "\\array[]{}",
-    r"\let\@classz\@arrayclassz\lx@array@text@open{#1}\@array@bindings[#1]{#2}\@@array[#1]{#2}\lx@begin@alignment"
+    r"\let\@classz\@arrayclassz\lx@let@tabarray@peek{#1}\lx@array@text@open{#1}\@array@bindings[#1]{#2}\@@array[#1]{#2}\lx@begin@alignment"
   );
   DefMacro!(
     "\\endarray",
