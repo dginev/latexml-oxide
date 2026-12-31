@@ -1,0 +1,18 @@
+% The same step in a class, with the `all` option (xyall.tex, whose `\xyrequire`d files each end with `\xyuncatcodes`).
+% witness: 1012.0388 (the shape in a class file)
+% oracle:  pdflatex 0 errors: "Codes 11, 12, 12." then the diagram and "After the diagram must survive."
+% engines: rust MAIN1653 = errors (`\Addop@@` undefined), codes "11, 11, 12"
+% expect:  0 errors, 0 warnings; the codes as pdflatex's, one picture, the tail sentence
+% status:  RED (MAIN1653) -> GREEN (LOSTTEXT6)
+% requires: xy.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     has `Codes 11, 12, 12.`
+% row:     count 1 `<picture`
+% row:     has `After the diagram must survive.`
+\documentclass{xyoptcatcls}
+\begin{document}
+Codes \catA, \catB, \the\catcode`\@.
+
+\diag{X}{Y} After the diagram must survive.
+\end{document}

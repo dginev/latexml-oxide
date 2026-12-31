@@ -1,0 +1,22 @@
+% The other side of the kernel-copy test: array.sty's `\@arraycr` (array.sty:251-254) opens with `\relax\iffalse{\fi`, no
+% math shift, so a document's copy of it is followed like any re-let and runs cleanly with our `\@xarraycr`.
+% witness: synthetic (review of LOSTTEXT6, `kcopy2`)
+% oracle:  pdflatex 0 errors: rows "a1 b1 / a2 b2 / a3 b3 / a4 b4", "(c1 / c2) After."
+% engines: rust MAIN1653 = LOSTTEXT6 round 0 = round 1: 0 errors, 6 rows
+% expect:  0 errors, 0 warnings; six rows, "After."
+% status:  GREEN (every build: a no-regression row at the edge of the kernel-copy test)
+% requires: array.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     count 6 `<XMRow`
+% row:     count 2 `>4</XMTok>`
+% row:     has `After.</p>`
+\documentclass{article}
+\usepackage{array}
+\makeatletter
+\def\@arraycr{\relax\iffalse{\fi\ifnum 0=`}\fi\@ifstar\@xarraycr\@xarraycr}
+\makeatother
+\begin{document}
+Before. \[\begin{array}{cc} a1 & b1 \\ a2 & b2 \\[2pt] a3 & b3 \\* a4 & b4 \end{array}\]
+$\left(\begin{array}{c} c1 \\ c2 \end{array}\right)$ After.
+\end{document}

@@ -1,0 +1,16 @@
+% A known debt (row ABSTRACTNEVER): a paper's `\abstract#1` stores its text and nothing ever prints the store; the
+% binding's `\abstract`, kept under the class, emits it as the abstract.
+% witness: synthetic (review of LOSTTEXT6, `book_D_store_never`; under article the same on MAIN1653 already)
+% oracle:  pdflatex 0 errors: "Chapter 1 One / After BETA." (the stored words are not on the page)
+% engines: rust MAIN1653 = no abstract element, the words absent; LOSTTEXT6 = 0 errors, an abstract element holding
+%          "ALPHA body words."
+% expect:  0 errors, 0 warnings; no abstract element, "ALPHA body words." nowhere
+% status:  RED (LOSTTEXT6; row ABSTRACTNEVER, for the store rule ABSTRACTSTORERULE). Today's counts pinned.
+% wanted:  count 0 `<abstract` ; lacks `ALPHA body words.`
+% row:     errors 0
+% row:     warnings 0
+\documentclass{book}
+\makeatletter\long\def\abstract#1{\gdef\@abstract{#1}}\makeatother
+\begin{document}
+\abstract{ALPHA body words.}\chapter{One} After BETA.
+\end{document}

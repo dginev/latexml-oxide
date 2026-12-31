@@ -1,0 +1,20 @@
+% The same rule without a package: `\\` in an `array` is what `\@arraycr` means when `\array` runs (latex.ltx:16552).
+% Here it closes the box each entry opened (`\egroup\box0`) and then ends the row.
+% witness: synthetic (polytable's mechanism in four lines; 2603.29716)
+% oracle:  pdflatex 0 errors: "Before. a e After must survive."
+% engines: rust MAIN1653 = 8 errors, everything after "Before." lost; perl errs too (KNOWN_PERL_ERRORS)
+% expect:  0 errors, 0 warnings; two rows, the tail sentence a paragraph
+% status:  RED (MAIN1653) -> GREEN (LOSTTEXT6)
+% requires: array.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     count 2 `<XMRow`
+% row:     has `After must survive.</p>`
+\documentclass{article}
+\usepackage{array}
+\makeatletter
+\begin{document}
+Before.
+\[\let\PTcr\@arraycr \def\\{\egroup\box0 \PTcr}\let\@arraycr\\ \array{@{}l@{}} \setbox0\hbox\bgroup$a$ \\ \setbox0\hbox\bgroup$e$\egroup\box0 \endarray\]
+After must survive.
+\end{document}

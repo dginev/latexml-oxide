@@ -1,0 +1,13 @@
+% A known debt (row NATHARRAYDELIM): under nath (read raw; brackets and parentheses are its active, self-sizing
+% delimiters) a bracket or a parenthesis in an `array` cell loses the array and the text after it.
+% witness: synthetic (review of LOSTTEXT6 round 1, `n2/q1`-`q4`)
+% requires: nath.sty
+% oracle:  pdflatex 0 errors: "Before.", rows "a1 b1 / [2pt]a3 b3", "After."
+% engines: rust MAIN1711 = LOSTTEXT6 = 22 errors, 0 rows, the text ends at "Before."
+% expect:  0 errors; two rows, "[2pt]" before a3, "After."
+% status:  RED (MAIN1711; row NATHARRAYDELIM)
+% wanted:  errors 0 ; count 2 `<XMRow` ; has `After.</p>`
+\documentclass{article}\usepackage{nath}
+\begin{document}
+Before. \[\begin{array}{cc} a1 & b1 \\ {}[2pt] a3 & b3 \end{array}\] After.
+\end{document}

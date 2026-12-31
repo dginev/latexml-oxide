@@ -1,0 +1,27 @@
+% In the preamble under `\makeatletter`, `\xyoption` ends with `@` other as well (xy.tex:1998): pdflatex prints 12
+% right after it, before the document's `\makeatother`.
+% witness: synthetic (1012.0388's step at document level)
+% oracle:  pdflatex 0 errors: "Codes 11, 12, 12, 12, 12." then the diagram and "After the diagram must survive."
+% engines: rust MAIN1653 = 0 errors, codes "11, 11, 12, 12, 12"
+% expect:  0 errors, 0 warnings; the codes as pdflatex's
+% status:  RED (MAIN1653) -> GREEN (LOSTTEXT6)
+% requires: xy.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     has `Codes 11, 12, 12, 12, 12.`
+% row:     count 1 `<picture`
+\documentclass{article}
+\usepackage{xy}
+\makeatletter
+\edef\catA{\the\catcode`\@}
+\xyoption{matrix}
+\edef\catB{\the\catcode`\@}
+\makeatother
+\edef\catC{\the\catcode`\@}
+\xyoption{arrow}
+\edef\catD{\the\catcode`\@}
+\begin{document}
+Codes \catA, \catB, \catC, \catD, \the\catcode`\@.
+
+$\xymatrix@R=3mm{X \ar@{|->}[r] & Y}$ After the diagram must survive.
+\end{document}
