@@ -1,0 +1,29 @@
+% mechanism: a journal's class loads `elsart`, which TeX Live lacks and our binding answers, and restates its commands with the
+%   real class's internals: "it loads it" made it a class of its own, read raw over a binding without those internals.
+% witness: cond-mat0605226 (elsart5.cls:63, :446-457; 27 Errors, 6 of its 8 contacts lost), 39 more of the run
+% shape of: cond-mat0605226
+% oracle:  0.8.0 (the binding alone, as on Perl's route: address kept, the class's own commands undefined); pdflatex
+%          0 `!` beside a paper's elsart.cls, which TeX Live lacks
+% engines: rust MAIN1737 3 errors (\real@refstepcounter, \beg@elem, \proc@elem), no address; MAIN080 1 (\journalnote)
+% expect:  0 errors: a copy of elsart by its names, read after the binding; the address and the class's own command
+% status:  GREEN (RED on MAIN1737)
+% row:     errors 0
+% row:     has `<contact name="Address: " role="address">Institute of Somewhere, Lausanne</contact>`
+% row:     has `<emph font="italic">Kept.</emph>`
+\begin{filecontents*}[overwrite]{elsart9.cls}
+\ProvidesClass{elsart9}[2006/01/01 a journal's overlay of elsart]
+\LoadClass[twocolumn]{elsart}
+\def\address{\@ifnextchar[{\address@optarg}{\address@optarg[]}}
+\def\address@optarg[#1]#2{\real@refstepcounter{address}\beg@elem\proc@elem{address}{#2}\noindent#2\par}
+\def\collab#1{\beg@elem\proc@elem{collab}{#1}}
+\newcommand\journalnote[1]{\emph{#1}}
+\end{filecontents*}
+\documentclass{elsart9}
+\begin{document}
+\begin{frontmatter}
+\title{A title}
+\author{A. Author}
+\address{Institute of Somewhere, Lausanne}
+\end{frontmatter}
+Body text. \journalnote{Kept.}
+\end{document}

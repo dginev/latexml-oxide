@@ -1,0 +1,31 @@
+% mechanism: overlay_of_a_base_its_binding_reads_CONTROL.tex for a binding that reads "the file asked for" itself (aistats_sty.rs,
+%   `InputDefinitions!(&request, noltxml => true)`): the paper's own `aistats.sty` is read, so its overlay stays a file of its own.
+% witness: synthetic (review of batch OVERLAYBASE)
+% oracle:  pdflatex 0 `!`, "By the base. By the overlay."
+% engines: rust MAIN1737 0 errors; the names test alone 2 (\aistatsauthor and \onlyinthebase undefined)
+% expect:  0 errors, the commands of both files
+% status:  GREEN
+% row:     errors 0
+% row:     has `By the base. By the overlay.`
+\begin{filecontents*}[overwrite]{aistats.sty}
+\ProvidesPackage{aistats}[2020 AISTATS]
+\newcommand\aistatstitle[1]{{\centering\Large\bfseries #1\par}}
+\newcommand\aistatsauthor[1]{{\centering #1\par}}
+\newcommand\aistatsaddress[1]{{\centering #1\par}}
+\newcommand\onlyinthebase{By the base.}
+\end{filecontents*}
+\begin{filecontents*}[overwrite]{aistats_arxiv.sty}
+\ProvidesPackage{aistats_arxiv}
+\RequirePackage{aistats}
+\renewcommand\aistatstitle[1]{{\centering\Large\itshape #1\par}}
+\renewcommand\aistatsaddress[1]{{\centering\itshape #1\par}}
+\newcommand\onlyintheoverlay{By the overlay.}
+\end{filecontents*}
+\documentclass{article}
+\usepackage{aistats_arxiv}
+\begin{document}
+\aistatstitle{A title}
+\aistatsauthor{A. Author}
+\aistatsaddress{Lausanne}
+\onlyinthebase{} \onlyintheoverlay
+\end{document}

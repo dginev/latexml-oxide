@@ -23661,6 +23661,7 @@ builds: fsmfart.cls:365-372's `\@tempa` gobbled an `\ifx` and left `\else`/`\fi`
 with a load of its own kind, run at its read or deferred — `\AtEndOfPackage{\RequirePackage{csquotes}…}`,
 `\AtEndOfClass{\LoadClass{smfart}…}`, `\RequirePackageWithOptions`, a macro the preamble calls — is that file's
 extension, never routed: read raw as itself, its load reading the binding (#731 rule 12, `loads_itself`; AALONGEXT;
+unless TeX Live lacks that file and the names make the wrapper a copy of it, #1560;
 before it such a wrapper was read after the binding's file, `loads_file`); otherwise it is read as the file only when it
 defines enough of that file's names (`reads_as_the_file`) — only the names each defines are evidence of a
 copy, never what it loads, and the two share a quarter of the smaller set; a file that defines none itself counts those

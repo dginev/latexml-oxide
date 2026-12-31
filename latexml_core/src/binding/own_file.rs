@@ -145,7 +145,7 @@ pub(super) fn stood_in_file(request: &str, binding: &str, ext: &str) -> Option<S
     .and_then(|stem| stem.strip_suffix('.'))
     .unwrap_or(request);
   let text = papers_copy_requested(&s!("{request}.{ext}")).and_then(|path| source_text(&path))?;
-  let loaded = shipped_files_loaded(&text);
+  let loaded = shipped_files_loaded(&text, None);
   let texts = || std::iter::once(&text).chain(loaded.iter().map(|file| &file.text));
   let modules = binding_modules_of(&bound);
   let bases = |module: &'static BindingDefinitions| {
@@ -371,13 +371,16 @@ fn tree_file(file: &str) -> Option<String> {
 /// The text of TeX Live's file of the name `file`, not of one of the paper's (confined by `kpsewhich`), each byte a character.
 pub fn tree_text(file: &str) -> Option<String> { source_text(&tree_file(file)?) }
 
-/// Is `text`, the file `name`, a copy of `binding`.`binding_ext`, and why? In this order: it loads the bound file (no
-/// copy); half of its code lines are TeX Live's bound file's, where there is one; it is the bound file of a year
-/// ([`is_of_a_year`]); by the names it defines ([`shares_names`]). Cuts and witnesses: OD #1560.
+/// Is `text`, the file `name`, a copy of `binding`.`binding_ext`, and why? In this order: it loads the bound file
+/// ([`loads_its_base`]); half of its code lines are TeX Live's bound file's, where there is one; it is the bound file of a
+/// year ([`is_of_a_year`]); by the names it defines ([`shares_names`]). Cuts and witnesses: OD #1560.
 fn is_a_copy(name: &str, text: &str, binding: &str, binding_ext: &str) -> (bool, String) {
   let bound = s!("{binding}.{binding_ext}");
   if loads_itself(text, binding, binding_ext) || inputs(text, &bound) {
-    return (false, "it loads it".to_string());
+    return loads_its_base(text, &bound).map_or_else(
+      || (false, "it loads it".to_string()),
+      |(copy, why)| (copy, s!("it loads it, and {why}")),
+    );
   }
   if let Some(original) = tree_text(&bound) {
     let (shared, lines) = shared_lines(text, &original);
@@ -389,15 +392,31 @@ fn is_a_copy(name: &str, text: &str, binding: &str, binding_ext: &str) -> (bool,
   if is_of_a_year(pathname::file_name(name).as_str(), binding) {
     return (true, "a year of it".to_string());
   }
+  copy_by_names(text, &bound, None)
+}
+
+/// Is `text`, which loads `bound`, a copy of it, and why? By its names, as the binding answers the load without the real file's
+/// internals (cond-mat0605226, cond-mat0605515). `None`, the load decides: TeX Live has it, or the binding reads the paper's own
+/// (iccv.sty under 2208.04766's myiccv.sty) or defines no name.
+pub(super) fn loads_its_base(text: &str, bound: &str) -> Option<(bool, String)> {
+  (tree_file(bound).is_none()
+    && !binding_module_is(bound, |module| module.answers_copy || module.reads_request)
+    && !compared_names(bound, &standard_names()).is_empty())
+  .then(|| copy_by_names(text, bound, Some(bound)))
+}
+
+/// Do the names `text` defines, or where it defines none those of the shipped files it loads (but the base `but`: not its
+/// own), make it a copy of `bound`, and why ([`shares_names`])?
+fn copy_by_names(text: &str, bound: &str, but: Option<&str>) -> (bool, String) {
   let standard = standard_names();
-  let theirs = compared_names(&bound, &standard);
+  let theirs = compared_names(bound, &standard);
   let own = own_names(text, &standard);
   if !own.is_empty() || theirs.is_empty() {
     return shares_names(&own, &theirs, "its");
   }
   // (a file that defines nothing is what the shipped files it loads are: imsart2.cls, 1509.07566, all in imsart2.sty;
   // aipproc2.cls, hep-ph9906224, whose aipproc2.sty is a copy of aipproc.sty; none for 2106.15861's mydiagrams.sty)
-  let loaded = shipped_files_loaded(text);
+  let loaded = shipped_files_loaded(text, but);
   let names: HashSet<String> = loaded
     .iter()
     .flat_map(|file| own_names(&file.text, &standard))
@@ -410,9 +429,9 @@ fn is_a_copy(name: &str, text: &str, binding: &str, binding_ext: &str) -> (bool,
   }
   let (copy, why) = shares_names(&names, &theirs, "its files'");
   if !copy
-    && let Some(file) = loaded
-      .iter()
-      .find(|file| !own_names(&file.text, &standard).is_empty() && file.is_a_copy_of(binding))
+    && let Some(file) = loaded.iter().find(|file| {
+      !own_names(&file.text, &standard).is_empty() && file.is_a_copy_of(file_stem(bound))
+    })
   {
     return (true, s!("it loads {}.{}, a copy too", file.name, file.ext));
   }
@@ -495,8 +514,8 @@ impl Loaded {
   }
 }
 
-/// The files the paper ships that `text` loads or reads in, and those they load, each once.
-fn shipped_files_loaded(text: &str) -> Vec<Loaded> {
+/// The files the paper ships that `text` loads or reads in, and those they load, each once; `but` and its loads left out.
+fn shipped_files_loaded(text: &str, but: Option<&str>) -> Vec<Loaded> {
   static LOADS: LazyLock<Regex> = LazyLock::new(|| {
     Regex::new(concat!(
       r"\\(?:(LoadClass|RequirePackage|usepackage)(?:WithOptions)?\s*(?:\[[^\]]*\]\s*)?\{([^{}]*)\}",
@@ -535,6 +554,7 @@ fn shipped_files_loaded(text: &str) -> Vec<Loaded> {
       };
       for file in files {
         if let Some((name, ext)) = file.rsplit_once('.')
+          && but.is_none_or(|but| !file.eq_ignore_ascii_case(but))
           && let Some(path) = papers_own_copy(&file)
           && seen.insert(path.clone())
           && let Some(text) = source_text(&path)

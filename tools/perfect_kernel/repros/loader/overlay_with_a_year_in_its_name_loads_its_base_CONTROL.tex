@@ -1,0 +1,38 @@
+% mechanism: `elsart41.cls` loads `elsart`: a year's file of a class restates it and does not load it, so "a year of it" (1941) is no
+%   verdict on a file that loads its base; by its names it is a class of its own, its options reaching the base.
+% witness: cond-mat0506242, 0712.0952, cond-mat0509231 (elsart41.cls, 44 papers of the run, all without Errors)
+% shape of: 0712.0952
+% oracle:  0.8.0 (the binding alone, as on Perl's route: address kept, the class's own commands undefined); pdflatex
+%          0 `!` beside a paper's elsart.cls, which TeX Live lacks
+% engines: rust MAIN1737 0 errors, `two=yes`; read after the binding instead: `two=no`; MAIN080 2 (\showstate, \sheetl)
+% expect:  0 errors; `two=yes`
+% status:  GREEN (GREEN on MAIN1737)
+% row:     errors 0
+% row:     has `<contact name="Address: " role="address">Institute of Somewhere, Lausanne</contact>`
+% row:     has `two=yes l`
+\begin{filecontents*}[overwrite]{elsart41.cls}
+\ProvidesClass{elsart41}[2004/01/01 a two-column elsart]
+\LoadClass[twocolumn]{elsart}
+\newcommand\sheeta{a}
+\newcommand\sheetb{b}
+\newcommand\sheetc{c}
+\newcommand\sheetd{d}
+\newcommand\sheete{e}
+\newcommand\sheetf{f}
+\newcommand\sheetg{g}
+\newcommand\sheeth{h}
+\newcommand\sheeti{i}
+\newcommand\sheetj{j}
+\newcommand\sheetk{k}
+\newcommand\sheetl{l}
+\newcommand\showstate{two=\if@twocolumn yes\else no\fi}
+\end{filecontents*}
+\documentclass{elsart41}
+\begin{document}
+\begin{frontmatter}
+\title{A title}
+\author{A. Author}
+\address{Institute of Somewhere, Lausanne}
+\end{frontmatter}
+\showstate{} \sheetl
+\end{document}

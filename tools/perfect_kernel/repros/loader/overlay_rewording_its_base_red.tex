@@ -1,0 +1,28 @@
+% mechanism: an open gap of the rule in overlay_restating_a_class_tex_live_lacks.tex: a two-line wrapper that only rewords its base is a
+%   copy by "half of its own names", and the binding's words stay ("3 of its 3 names are among the binding's"), with no Error.
+% witness: synthetic (review of batch OVERLAYBASE); no paper of the full run has the shape
+% oracle:  pdflatex 0 `!`, "Beweis Klar. Danksagung Wir danken."
+% engines: rust MAIN1737 as pdflatex; MAIN080 and the fix of 2026-12-31 "Proof. Klar. Wir danken."
+% expect:  0 errors, "Beweis" and the heading "Danksagung"
+% status:  RED (row OVERLAYREWORDS)
+\begin{filecontents*}[overwrite]{elsart.cls}
+\ProvidesClass{elsart}
+\LoadClass{article}
+\newenvironment{frontmatter}{}{}
+\newcommand\address[1]{\par #1\par}
+\newenvironment{ack}{\section*{Acknowledgements}}{}
+\newcommand\Elproofname{Proof}
+\newenvironment{pf}{\par\textbf{\Elproofname}\ }{\par}
+\end{filecontents*}
+\begin{filecontents*}[overwrite]{elsartde.cls}
+\ProvidesClass{elsartde}
+\LoadClass{elsart}
+\renewenvironment{ack}{\section*{Danksagung}}{}
+\renewcommand\Elproofname{Beweis}
+\end{filecontents*}
+\documentclass{elsartde}
+\begin{document}
+\begin{frontmatter}\title{A title}\author{A. Author}\address{Lausanne}\end{frontmatter}
+\begin{pf}Klar.\end{pf}
+\begin{ack}Wir danken.\end{ack}
+\end{document}

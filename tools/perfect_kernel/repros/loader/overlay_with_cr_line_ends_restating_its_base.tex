@@ -1,0 +1,20 @@
+% mechanism: as overlay_restating_a_class_tex_live_lacks.tex, the class's lines ended by CR alone, as papers of 2004-2007 ship them; side
+%   file elsartcr.cls
+% witness: 1503.08678 (elsart3-1.cls's line ends)
+% oracle:  0.8.0 (the binding alone, as on Perl's route: address kept, the class's own commands undefined); pdflatex
+%          0 `!` beside a paper's elsart.cls, which TeX Live lacks
+% engines: rust MAIN1737 3 errors, no address; MAIN080 1 (\journalnote)
+% expect:  0 errors: the address and the class's own command
+% status:  GREEN (RED on MAIN1737)
+% row:     errors 0
+% row:     has `<contact name="Address: " role="address">Institute of Somewhere, Lausanne</contact>`
+% row:     has `<emph font="italic">Kept.</emph>`
+\documentclass{elsartcr}
+\begin{document}
+\begin{frontmatter}
+\title{A title}
+\author{A. Author}
+\address{Institute of Somewhere, Lausanne}
+\end{frontmatter}
+Body text. \journalnote{Kept.}
+\end{document}

@@ -1,0 +1,31 @@
+% mechanism: the control of overlay_restating_a_class_tex_live_lacks.tex: a class on `elsart` that adds an option and a command is no
+%   copy of it by its names and stays read as itself, its options reaching the base.
+% witness: physics0702182 (elsart3.cls, 4 of its 37 names)
+% shape of: physics0702182
+% oracle:  0.8.0 (the binding alone, as on Perl's route: address kept, the class's own commands undefined); pdflatex
+%          0 `!` beside a paper's elsart.cls, which TeX Live lacks
+% engines: rust MAIN1737 0 errors, `two=yes`; MAIN080 3 (\journalnote, \showstate, \reviewstate)
+% expect:  0 errors; the class's option, its command and its `\refname`
+% status:  GREEN (GREEN on MAIN1737)
+% row:     errors 0
+% row:     has `<contact name="Address: " role="address">Institute of Somewhere, Lausanne</contact>`
+% row:     has `<emph font="italic">Kept.</emph> Cited works two=yes review=yes`
+\begin{filecontents*}[overwrite]{elsart8.cls}
+\ProvidesClass{elsart8}[2006/01/01 an overlay that only adds]
+\def\reviewstate{no}
+\DeclareOption{review}{\def\reviewstate{yes}}
+\ProcessOptions\relax
+\LoadClass[twocolumn]{elsart}
+\newcommand\journalnote[1]{\emph{#1}}
+\def\refname{Cited works}
+\newcommand\showstate{two=\if@twocolumn yes\else no\fi}
+\end{filecontents*}
+\documentclass[review]{elsart8}
+\begin{document}
+\begin{frontmatter}
+\title{A title}
+\author{A. Author}
+\address{Institute of Somewhere, Lausanne}
+\end{frontmatter}
+Body text. \journalnote{Kept.} \refname{} \showstate{} review=\reviewstate
+\end{document}

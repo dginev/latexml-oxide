@@ -1,0 +1,37 @@
+% mechanism: a class on a shipped `elsart.cls` that sets LaTeX's own names only: the names of the base it loads are not its own
+%   (`own_file.rs` `is_a_copy` asks the shipped files a nameless file loads), so it stays read as itself, `\refname` its own.
+% witness: none seen; the sibling of cond-mat0605226's shipped base
+% oracle:  0.8.0 (the binding alone, as on Perl's route: address kept, the class's own commands undefined); pdflatex
+%          0 `!` (the elsart.cls here is a stub)
+% engines: rust MAIN1737 0 errors, "Cited works"; MAIN080 0 errors, "References"
+% expect:  0 errors; "Cited works"
+% status:  GREEN (GREEN on MAIN1737)
+% row:     errors 0
+% row:     has `<contact name="Address: " role="address">Institute of Somewhere, Lausanne</contact>`
+% row:     has `Cited works.`
+\begin{filecontents*}[overwrite]{elsart.cls}
+\ProvidesClass{elsart}[2001/01/05 2.18]
+\DeclareOption*{\PassOptionsToClass{\CurrentOption}{article}}
+\ProcessOptions
+\LoadClass{article}
+\newenvironment{frontmatter}{}{}
+\def\real@refstepcounter#1{\stepcounter{#1}}
+\newcounter{address}
+\def\beg@elem{\par}
+\def\proc@elem#1#2{#2}
+\newcommand\address[1]{\beg@elem\proc@elem{address}{#1}}
+\end{filecontents*}
+\begin{filecontents*}[overwrite]{elsart8.cls}
+\ProvidesClass{elsart8}[2006/01/01 an overlay of LaTeX's names]
+\LoadClass{elsart}
+\def\refname{Cited works}
+\end{filecontents*}
+\documentclass{elsart8}
+\begin{document}
+\begin{frontmatter}
+\title{A title}
+\author{A. Author}
+\address{Institute of Somewhere, Lausanne}
+\end{frontmatter}
+\refname.
+\end{document}

@@ -1,0 +1,32 @@
+% mechanism: the elsart binding reads the paper's text to see whether `\d` is the differential; on the copy route that text is the
+%   overlay's, which has no `\def\d`, so `\d` stays the dot-under accent though the shipped base defines it.
+% witness: synthetic (review of batch OVERLAYBASE); every shipped elsart.cls looked at (37) defines `\d` so
+% oracle:  pdflatex 0 `!`, "x dx" (the elsart.cls here is a stub)
+% engines: rust MAIN1737 the differential; MAIN080 and the fix of 2026-12-31 an x with a dot under it, the "d" lost
+% expect:  0 errors, the differential d
+% status:  RED (row OVERLAYBASETEXT)
+\begin{filecontents*}[overwrite]{elsart.cls}
+\ProvidesClass{elsart}[2001/01/05 2.18]
+\DeclareOption*{\PassOptionsToClass{\CurrentOption}{article}}
+\ProcessOptions
+\LoadClass{article}
+\newenvironment{frontmatter}{}{}
+\def\real@refstepcounter#1{\stepcounter{#1}}
+\newcounter{address}
+\def\beg@elem{\par}
+\def\proc@elem#1#2{#2}
+\newcommand\address[1]{\beg@elem\proc@elem{address}{#1}}
+\def\d{\,\mathrm{d}}
+\end{filecontents*}
+\begin{filecontents*}[overwrite]{elsart9.cls}
+\ProvidesClass{elsart9}
+\LoadClass{elsart}
+\def\address{\@ifnextchar[{\address@optarg}{\address@optarg[]}}
+\def\address@optarg[#1]#2{\real@refstepcounter{address}\beg@elem\proc@elem{address}{#2}\noindent#2\par}
+\def\collab#1{\beg@elem\proc@elem{collab}{#1}}
+\end{filecontents*}
+\documentclass{elsart9}
+\begin{document}
+\begin{frontmatter}\title{A title}\author{A. Author}\address{Institute of Somewhere, Lausanne}\end{frontmatter}
+$\int x\d x$
+\end{document}
