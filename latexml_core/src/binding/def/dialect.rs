@@ -1350,7 +1350,7 @@ fn def_robust_cs(cs: Token, locked: bool, scope: Option<Scope>) -> Result<Token>
 
 /// latex.ltx:1458-1481 `\MakeRobust`: what `cs` means goes under `\cs␣` (over latex.ltx's own, which the format dump may
 /// hold there) and `cs` is its robust wrapper. For a command that plain TeX has too, and LaTeX declares robust; nothing
-/// where [`has_robust_wrapper`] says no.
+/// where `has_robust_wrapper` says no.
 pub fn make_robust(cs: Token) -> Result<()> {
   if has_robust_wrapper(true)
     && let Some(meaning) = lookup_meaning(&cs)

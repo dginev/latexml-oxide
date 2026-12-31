@@ -10,18 +10,6 @@ use crate::{plain_constructs::tmspace_width, prelude::*, text_box_args::text_box
 
 #[rustfmt::skip]
 LoadDefinitions!({
-  // amstex.tex has no `\[` or `\]`, and Perl's amsmath binding defines none: the document's own, made before the pool
-  // arrived (`\def\[{\left [}`, then `\TagsOnRight`: nlin0010018), outlive the amsmath load below.
-  let latex_loaded = lookup_bool("LaTeX.pool_loaded");
-  let mut own_brackets = Vec::new();
-  for cs in [T_CS!("\\["), T_CS!("\\]")] {
-    let own = |defn: Rc<dyn Definition>| !defn.get_origin().is_latexml_owned();
-    if let Some(meaning) = lookup_meaning(&cs)
-      && (!latex_loaded || lookup_definition(&cs)?.is_some_and(own))
-    {
-      own_brackets.push((cs, meaning));
-    }
-  }
   // On the LaTeX route the LaTeX pool loads before amsmath, as the arXiv preload has it, so it cannot overwrite
   // amstex.tex:512-552's matrix family (math0312174; Perl loads none, AmSTeX.pool.ltxml:217-222). OD #1179.
   if !plain_tex_document() && !lookup_bool("LaTeX.pool_loaded") {
@@ -324,15 +312,22 @@ LoadDefinitions!({
   // We need amsmath etc., but they shouldn't define LaTeX-style envs
   // here — the AmSTeX pattern is `\foo … \endfoo`. The amsmath et al.
   // bindings work in either context, so we load them (Perl L220-225).
+  // amstex.tex has no `\[` or `\]`, and Perl's amsmath binding defines none: a plain document's own, made before the
+  // pool arrived (`\def\[{\left [}`, then `\TagsOnRight`: nlin0010018), outlive this load.
+  let no_latex = !lookup_bool("LaTeX.pool_loaded");
+  if no_latex {
+    RawTeX!(r"\let\lx@amstex@own@open\[\let\lx@amstex@own@close\]");
+  }
   RequirePackage!("amsmath");
-  for (cs, meaning) in own_brackets {
-    assign_meaning(&cs, meaning, Some(Scope::Global));
+  if no_latex {
+    RawTeX!(r"\ifcsname lx@amstex@own@open\endcsname\global\let\[\lx@amstex@own@open\fi
+\ifcsname lx@amstex@own@close\endcsname\global\let\]\lx@amstex@own@close\fi");
   }
   // amstex.tex:308-315 has plain macros here, and `\-` is TeX's primitive: a robust one of LaTeX's runs a document's own
   // `\protect` (label.def's `\let\protect\empty`, 0902.2281) and loops.
   crate::plain_constructs::define_plain_tmspaces()?;
   // amstex.tex:312-314, where no LaTeX pool has them (sect07.rs).
-  if !lookup_bool("LaTeX.pool_loaded") {
+  if no_latex {
     DefConstructor!("\\medspace",
       "?#isMath(<ltx:XMHint name='medspace' width='#width'/>)(\u{2005})",
       properties => { Ok(stored_map!("isSpace" => true, "isKern" => !lookup_bool_sym(pin!("IN_MATH")),

@@ -11,6 +11,10 @@ v0.8.2:
     them) replaces those of names only LaTeX's amsmath has, `\eqref`, `\And`, `\substack`, `\genfrac`, `\lvert`,
     `\square`, `\mathbb`, … (pdftex keeps them; `\[` and `\]` are kept). No paper known (47 of the census read). Minimal
     input: `\def\eqref#1{(#1)} \input amstex \eqref{a} \bye`; 1
+  - AMSPPTOWNBRACKETS — the `\documentstyle{amsppt}` twin of the kept `\[`: `\def\[{\left [}\def\]{\right ]}` above
+    `\input amstex \documentstyle{amsppt}` gives way to the amsmath binding's `\[` (1 Error, an equation in the formula;
+    0.8.0 too; pdftex clean), the LaTeX pool having a `\[` of its own there. Cure: keep a `\[` whose definition is the
+    document's (`get_origin()`) in `amstex.rs`, tried and green. No paper known; 1
   - NEGTHICKTEXT — as in Perl (latex_constructs.pool.ltxml:2472): `\negthickspace` in text prints a U+2004 space where
     TeX kerns back (amstex.tex:316, latex.ltx's `\tmspace`); `\negmedspace` prints nothing. Minimal input:
     `a\negthickspace b`; site `sect07.rs` `define_negative_tmspaces`; 1
