@@ -1,0 +1,14 @@
+% mechanism: a class with literal loaders only keeps its answer (OD 1571): `\bibname` is the kernel pool's alone under
+%   article, whose `\input{size1\@ptsize.clo}` (article.cls:113) is a computed name of no class and leaves the code known.
+% witness: 2110.12805, 1909.12641 (`\bibname` defined under article)
+% oracle:  pdflatex 0 `!`: "Own bibname."
+% engines: rust MAIN1728 and LOADCLASSCOMPUTED 0 errors "Own bibname." (a no-regression control); MAIN080 "Bibliography."
+% expect:  0 errors; the document's definition is used
+% status:  CONTROL
+% row:     errors 0
+% row:     has `<p>Own bibname.</p>`
+\documentclass{article}
+\newcommand{\bibname}{Own bibname}
+\begin{document}
+\bibname.
+\end{document}

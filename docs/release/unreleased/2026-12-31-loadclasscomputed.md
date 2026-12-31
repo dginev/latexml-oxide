@@ -1,0 +1,1 @@
+  - **A class that names its base class through a macro no longer hides the base class's names**: under emulateapj, tufte-handout and a paper's own class of that shape (`\LoadClass{\@revtex@cls}`), `\@ifundefined{description}` answers "defined" again, so `mdwlist`'s `description*` converts without an Error.
