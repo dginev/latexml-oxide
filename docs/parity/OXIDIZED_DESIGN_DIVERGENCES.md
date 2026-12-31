@@ -29886,8 +29886,8 @@ is bound, to each `{bib@entry}`'s key (gullet.rs `BIB_FIELD_DATA`), and an argum
 `}` ends before it, the argument empty or what was read, with `Warning:malformed:}` naming the macro and the entry.
 A macro cut a second time at the same `}` calls itself without end and is abandoned as in TeX (2608.21316). The same `}` is
 one met again while the input behind it is still unread, not one at the same source position: all of a label's tokens share
-one (1803.00599 `D{\'}Avanzo … O{\'}Brien`); a macro that puts back more than it reads is stopped after 10,000 cuts, or 10
-groups deep.
+one (1803.00599 `D{\'}Avanzo … O{\'}Brien`); a macro that puts back more than it reads is stopped after 10,000 cuts, or at a
+cut more than 10 groups below the first cut.
 Perl's readArg takes the `}` (Gullet.pm:732) and the field's group then holds every later field (2604.15902
 `\killpunct}`). It does not raise tex.web §395's Error and insert a `\par` (OD #1219), which split the entry and, in a
 math field, let the `\par` escape it (2606.09704: 32 Errors and broken `ltx:bibentry` structure → 0, 46 entries sorted
