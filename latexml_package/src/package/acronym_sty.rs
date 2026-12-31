@@ -23,9 +23,11 @@ thread_local! {
 /// A definition written in the list (`\acrodef`, `\acroplural`, …) is no text of the open entry: it is constructed
 /// from the list, where it floats out to the glossary as before any entry, and the entry's text goes on after it.
 fn leave_open_entry(document: &mut Document) -> Result<()> {
+  // Every use writes the point, so a node an aborted conversion left on this thread is never returned to.
+  ENTRY_POINT.set(None);
   if document.is_closeable("ltx:glossaryphrase").is_some() {
     let point = document.float_to_element("ltx:glossaryentry", false)?;
-    ENTRY_POINT.with_borrow_mut(|saved| *saved = point);
+    ENTRY_POINT.set(point);
   }
   Ok(())
 }
