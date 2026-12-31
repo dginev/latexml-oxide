@@ -1,0 +1,16 @@
+% witness: synthetic; the class: the definer's \@let@token taken from its star read, which sees the command being defined
+% oracle:  pdflatex 0 errors, "Tail words &."
+% engines: MAIN080, MAIN1735 as pdflatex; the peeked token let in \@star@or@long 8 errors (\amp, still the tab, ended the cells)
+% expect:  as pdflatex: LaTeX's last peek comes after the command's name (latex.ltx:1237-1261)
+% status:  GREEN (no-regression control of READERLET)
+% row:     errors 0
+% row:     count 1 `tex="a^{\prime}"`
+% row:     has `Tail words &amp;.`
+\documentclass{article}
+\let\amp=&
+\renewcommand\amp{\&}
+\begin{document}
+\begin{tabular}{cc} $a'$ & $b'_1$ \\ $c'$ & $d'$ \end{tabular}
+\[ \begin{array}{cc} a' & b' \\ c' & d' \end{array} \]
+Tail words \amp.
+\end{document}

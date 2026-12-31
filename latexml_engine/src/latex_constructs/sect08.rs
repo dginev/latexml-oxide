@@ -112,7 +112,7 @@ pub(crate) fn load() -> Result<()> {
 
   DefPrimitive!("\\new@command LaTeXDefToken [Number][]{}",
   sub[(cs_token,nargs,opt,body)] {
-    let (star, protected) = declared_prefix()?;
+    let (star, protected) = end_declarator_read(opt.is_some())?;
     let nargs = nargs.value_of();
     // `\@argdef`/`\@xargdef` ask what `\@ifdefinable` means now (latex.ltx:1243-1246): `\@rc@ifdefinable` in the
     // `\renew@command` idiom packages copy (frankenstein's moredefs.sty `\def@command`, abbrevs.sty: 1012.3628).
@@ -185,7 +185,7 @@ pub(crate) fn load() -> Result<()> {
 
   DefPrimitive!("\\renew@command DefToken [Number][]{}",
   sub[(cs, nargs_num, opt, body)] {
-    let (star, protected) = declared_prefix()?;
+    let (star, protected) = end_declarator_read(opt.is_some())?;
     // (latex.ltx:1287-1292 errs when the name it reads is undefined. For a control sequence Perl tests nothing, nor
     // do we; an active character's name is its control symbol: `\renewcommand<8E>` errs, `\renewcommand~` does not.)
     if let Some(name) = active_character_latex_name(&cs) && !is_defined_token(&name) {
@@ -196,7 +196,7 @@ pub(crate) fn load() -> Result<()> {
   });
   // What the document's own `\@ifdefinable` runs when it grants the name: `\cs{<n>}{<1, with a default>}{<default>}{<body>}`.
   DefPrimitive!("\\lx@define@command DefToken {}{}{}{}", sub[(cs, nargs, has_default, default, body)] {
-    let (star, protected) = declared_prefix()?;
+    let (star, protected) = end_declarator_read(!has_default.is_empty())?;
     let nargs = nargs.to_string().parse().unwrap_or(0);
     let opt = (!has_default.is_empty()).then_some(default);
     define_command(&cs, nargs, opt, &body, star, protected)
@@ -234,7 +234,7 @@ pub(crate) fn load() -> Result<()> {
 
   DefPrimitive!("\\provide@command DefToken [Number][]{}",
   sub[(cs, nargs, opt, body)] {
-    let (star, protected) = declared_prefix()?;
+    let (star, protected) = end_declarator_read(opt.is_some())?;
     // Use `is_definable_latex` (honors the `:autoload` flag) rather than the bare
     // `IsDefinable!`, for the same reason as `\newcommand`/`\newenvironment`: an
     // autoload TRIGGER (e.g. `\align`→amsmath from `def_autoload`) appears defined
@@ -272,7 +272,7 @@ pub(crate) fn load() -> Result<()> {
   // Crazy; define \cs in terms of \cs[space] !!!
   DefPrimitive!("\\declare@robustcommand DefToken [Number][]{}",
   sub[(cs,nargs,opt,body)] {
-    let (star, _) = declared_prefix()?;
+    let (star, _) = end_declarator_read(opt.is_some())?;
     restore_kernel_ifdefinable();
     let nargs = nargs.value_of();
     // (the inner `\cs␣` is `\@protected@testopt\cs␣\\cs␣{<default>}`, :1412-1428)
@@ -1592,7 +1592,7 @@ pub(crate) fn load() -> Result<()> {
 
   DefPrimitive!("\\new@environment {}[Number][]{}{}",
   sub[(name, nargs, opt, begin, end)] {
-    let (star, protected) = declared_prefix()?;
+    let (star, protected) = end_declarator_read(opt.is_some())?;
     let name = { Expand!(name).to_string() };
     let name_cs = T_CS!(format!("\\{name}"));
     // Use `is_definable_latex_without_compatibility` (not a bare `IsDefined!`) so an autoload TRIGGER
@@ -1648,7 +1648,7 @@ pub(crate) fn load() -> Result<()> {
   });
   // As `\lx@define@command`, for an environment's begin code: `{<name>}{<n>}{<1, with a default>}{<default>}{<begin>}`.
   DefPrimitive!("\\lx@define@environment {}{}{}{}{}", sub[(name, nargs, has_default, default, begin)] {
-    let (star, protected) = declared_prefix()?;
+    let (star, protected) = end_declarator_read(!has_default.is_empty())?;
     let nargs = nargs.to_string().parse().unwrap_or(0);
     let opt = (!has_default.is_empty()).then_some(default);
     define_environment_begin(&name.to_string(), nargs, opt, begin, star, protected)?;
@@ -1668,7 +1668,7 @@ pub(crate) fn load() -> Result<()> {
   // (`record_redefined_default`; smfart.cls:1194 `[1][\proofname]`, thuthesis.cls:4052 `[1][\thu@proof@name]`).
   DefPrimitive!("\\renew@environment {}[Number][]{}{}",
   sub[(name, nargs, opt, begin, end)] {
-    let (star, protected) = declared_prefix()?;
+    let (star, protected) = end_declarator_read(opt.is_some())?;
     let name = Expand!(name).to_string();
     let held = environment_lock_holds_against(&name, || opt.as_ref().is_some_and(|d| !d.is_empty()))
       && !document_redefines_guess(&T_CS!(s!("\\begin{{{name}}}")));
@@ -2403,8 +2403,25 @@ fn ask_own_ifdefinable_environment(
   Tokens::new(ask)
 }
 
-/// The prefix `\@star@or@long` left in `\l@ngrel@x` for the definition a declarator makes (latex.ltx:1229-1233,
-/// `\@yargd@f` :1274-1282): is it the starred form's (none), and does it hold `\protected`?
+/// Ends a declarator's reading of its star and options, whose last peek leaves `\@let@token` as the `{` before the body,
+/// or the `[` of a default (latex.ltx:1235-1261, 1310-1335, 1756-1771 `\futurelet`, a local assignment; cs0412048,
+/// 0709.2962; a body of one token without braces is not told apart), and gives the prefix (`declared_prefix`).
+fn end_declarator_read(default_given: bool) -> Result<(bool, bool)> {
+  let peeked = T_CS!("\\@let@token");
+  let last = if default_given {
+    T_OTHER!("[")
+  } else {
+    T_BEGIN!()
+  };
+  // (a paper makes thousands of definitions, 1511.01113: let only where it changes the meaning)
+  if !x_equals(&peeked, &last) {
+    let_i(&peeked, &last, Some(Scope::Local));
+  }
+  declared_prefix()
+}
+
+/// The prefix a declarator left in `\l@ngrel@x` (latex.ltx:1229-1233, :1274-1282): is it the starred form's (none), does
+/// it hold `\protected`?
 fn declared_prefix() -> Result<(bool, bool)> {
   let prefix = T_CS!("\\l@ngrel@x");
   if x_equals(&prefix, &T_CS!("\\long")) {

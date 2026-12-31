@@ -148,12 +148,16 @@ thread_local! {
   static TITLE_READ: Cell<bool> = const { Cell::new(false) };
 }
 
-/// Is `cs`, by meaning, our own `\@maketitle` (or article.cls's page a title-page run puts at its marker) under a
-/// standard class set with its title page, where LaTeX has none (report.cls:175-207) and `\newcommand` takes the name
-/// (OD 1631)? osudissert96-mods.sty:749 `\renewcommand\maketitle{\newcommand\@maketitle{…}\@maketitle}`, 1608.01385.
+/// Is `cs`, by meaning, our own `\@maketitle` (or article.cls's page a title-page run puts at its marker) where LaTeX
+/// has none and `\newcommand` takes the name (OD 1631): a standard class with its title page (report.cls:175-207;
+/// osudissert96-mods.sty:749, 1608.01385), or no class binding, whose raw files defined none (cjpsuppl.cls:199, hep-ph0503292)?
 pub(crate) fn no_title_block_here(cs: &Token) -> bool {
-  (is_latex_maketitle(cs) || cs.defined_as(&T_CS!("\\lx@kernel@maketitle")))
-    && lookup_bool(&class_titlepage_key(&lookup_string(DOCUMENT_CLASS_BINDING)))
+  (is_latex_maketitle(cs) || cs.defined_as(&T_CS!("\\lx@kernel@maketitle"))) && {
+    let class = lookup_string(DOCUMENT_CLASS_BINDING);
+    // (before the `\documentclass` the class to come may define it)
+    lookup_bool(&class_titlepage_key(&class))
+      || (class.is_empty() && !lookup_string("lx@document@class").is_empty())
+  }
 }
 
 /// `\lx@title@page@family`: the `\and` family's meanings, at `\@author`'s first print in the run.

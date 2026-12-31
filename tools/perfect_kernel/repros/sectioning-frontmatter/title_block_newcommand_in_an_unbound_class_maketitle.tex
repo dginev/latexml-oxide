@@ -1,0 +1,24 @@
+% mechanism: the `\maketitle` of a self-contained class read raw with no binding `\newcommand`s `\@maketitle` and runs it
+% witness: synthetic (neighbour of hep-ph0503292 and 1608.01385)
+% oracle:  pdflatex 0 `!`: the page prints "Presented in Partial Fulfillment by Ann Author" and "Dissertation Committee: Prof. Carol Member"
+% engines: rust MAIN080 kept both lines as text; MAIN1735 lost both lines (Warning frontmatter:unclaimed_store)
+% status:  RED (MAIN1735) -> GREEN (READERLET)
+% row:     errors 0
+% row:     warnings 0
+% row:     count 1 `Presented in Partial Fulfillment by`
+% row:     count 1 `<pubnote name="Dissertation Committee: ">Prof. Carol Member</pubnote>`
+\begin{filecontents}[overwrite]{tbselfmt.cls}
+\NeedsTeXFormat{LaTeX2e}\ProvidesClass{tbselfmt}
+\input{size10.clo}\setlength\textwidth{345pt}\setlength\textheight{550pt}
+\def\member#1{\gdef\@member{#1}}\def\@member{}
+\newcommand\maketitle{\newcommand\@maketitle{\begin{center}{\Large \@title\par}Presented in Partial Fulfillment by \@author\par Dissertation Committee: \@member\par Date: \@date\end{center}}\@maketitle}
+\end{filecontents}
+\documentclass{tbselfmt}
+\title{A Thesis Title}
+\author{Ann Author}
+\date{May 2020}
+\member{Prof. Carol Member}
+\begin{document}
+\maketitle
+Body text.
+\end{document}

@@ -1,0 +1,16 @@
+% witness: synthetic; the class: a definer in a group inside the peek idiom (gastex.sty:488)
+% oracle:  pdflatex 0 errors, "See [a], [b], [c] here."
+% engines: MAIN080, MAIN1735 as pdflatex
+% expect:  as pdflatex: the definer's let of \@let@token is local, so the group's end gives the list its tab back
+% status:  GREEN (no-regression control of READERLET)
+% row:     errors 0
+% row:     has `See [a], [b], [c] here.`
+\documentclass{article}
+\makeatletter
+\def\refs#1{\refs@#1&}
+\def\refs@#1{\@ifnextchar&{\refs@@{#1}}{\refs@@{#1}}}
+\def\refs@@#1{[{\newcommand{\zz}{#1}\zz}]\ifx\@let@token&\expandafter\@gobble\else, \expandafter\refs@\fi}
+\makeatother
+\begin{document}
+See \refs{abc} here.
+\end{document}

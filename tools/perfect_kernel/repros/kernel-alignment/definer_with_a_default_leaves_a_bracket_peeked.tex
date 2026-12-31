@@ -1,0 +1,20 @@
+% witness: synthetic (review of READERLET, S3): a macro that tests its own optional argument after a definer ran
+% oracle:  pdflatex 0 errors, "with default zebra; (giraffe)." and "NEDEF(z)env."
+% engines: MAIN1735 as pdflatex; READERLET round 0 "NODEFAULT; (giraffe)."
+% expect:  as pdflatex: with `[n][d]` the last peek of \newcommand and \newenvironment sees the `[` (latex.ltx:1239-1241)
+% status:  GREEN (READERLET; RED on its round 0)
+% row:     errors 0
+% row:     has `with default zebra; (giraffe).`
+% row:     has `NEDEF(z)env.`
+\documentclass{article}
+\makeatletter
+\def\df{\@ifnextchar[{\df@}{\df@[]}}
+\def\df@[#1]#2{\newcommand#2[1][#1]{(##1)}\ifx\@let@token[ with default #1\else NODEFAULT\fi}
+\def\de{\@ifnextchar[{\de@}{\de@[]}}
+\def\de@[#1]#2{\newenvironment{#2}[1][#1]{(##1)}{}\ifx\@let@token[NEDEF\else NONE\fi}
+\makeatother
+\begin{document}
+\df[zebra]\Q; \Q[giraffe].
+
+\de[z]{pf}\begin{pf}env\end{pf}.
+\end{document}

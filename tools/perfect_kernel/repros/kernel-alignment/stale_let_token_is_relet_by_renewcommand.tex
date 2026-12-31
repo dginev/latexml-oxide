@@ -1,0 +1,21 @@
+% witness: 1607.01097 (old gastex.sty)
+% oracle:  pdflatex 0 errors; 24 without the definer (amsmath's align peeks nothing before its first cell)
+% engines: MAIN080 0 errors; MAIN1735 4 (Stray alignment "&")
+% expect:  as pdflatex: \renewcommand's last peek (latex.ltx:1286-1291, \@testopt) leaves \@let@token as `{`, no longer the list's tab
+% status:  RED (MAIN1735) -> GREEN (READERLET)
+% row:     errors 0
+% row:     has `a^{\prime}`
+% row:     has `Tail words.`
+\documentclass{article}
+\usepackage{amsmath}
+\makeatletter
+% a setting list ended by a peeked tab mark
+\def\setkeyslist#1{\setkeyslist@#1&}
+\def\setkeyslist@#1{\@ifnextchar&{\@gobble}{\setkeyslist@}}
+\setkeyslist{n}
+\makeatother
+\renewcommand{\labelitemi}{x}
+\begin{document}
+\begin{align*} a' &= b' \\ c' &= d' \end{align*}
+Tail words.
+\end{document}
