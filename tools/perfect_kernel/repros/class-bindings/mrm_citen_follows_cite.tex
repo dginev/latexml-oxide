@@ -1,0 +1,30 @@
+% mechanism: MRM.cls's `\citen` runs the public `\cite` (:3199-3204), so a paper's own `\cite` shows in it; the class is not
+%            in TeX Live, here a cut copy with its lines
+% witness: 2409.04353, 2509.13644 (the class's body)
+% oracle:  pdflatex 0 errors: "One ^1X two 1X end." (the second on the line; LaTeXML raises it, row MRMCITENRAISED)
+% engines: rust MAIN1751 the same words
+% status:  GREEN (no-regression: control of ws_cite_over_refcite)
+% row: errors 0
+% row: has `</sup></cite>X two <cite`
+% row: has `</sup></cite>X end.`
+\begin{filecontents*}[overwrite]{MRM.cls}
+\ProvidesClass{MRM}
+\LoadClass{article}
+\RequirePackage[numbers,super]{natbib}
+\newcommand*{\citen}{}
+\DeclareRobustCommand*{\citen}[1]{%
+\begingroup
+\setcitestyle{numbers}%
+\cite{#1}%
+\endgroup
+}
+\end{filecontents*}
+\documentclass{MRM}
+\let\oldcite\cite
+\renewcommand{\cite}[1]{\oldcite{#1}X}
+\begin{document}
+One \cite{k} two \citen{k} end.
+\begin{thebibliography}{9}
+\bibitem[Doe(2001)]{k} Doe J. 2001, Journal.
+\end{thebibliography}
+\end{document}

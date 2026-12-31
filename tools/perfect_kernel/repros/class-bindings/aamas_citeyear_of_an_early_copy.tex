@@ -1,0 +1,21 @@
+% mechanism: an early aamas.cls is acmart's code of before v1.48, `\let\citeyear\citeyearpar` too (2002.02513's :441):
+%            a paper that ships one keeps the brackets, here a cut copy
+% witness: 2002.02513, 1806.08479, 2002.04354
+% oracle:  pdflatex 0 errors: "One [2001] end."
+% engines: rust MAIN1751 the same
+% status:  GREEN (no-regression: control of acmart_shortcite_reads_its_note)
+% row: errors 0
+% row: count 1 `<cite class="ltx_citemacro_citeyearpar">[<bibref bibrefs="k"`
+\begin{filecontents*}[overwrite]{aamas.cls}
+\ProvidesClass{aamas}[2016/12/03 v1.25 cut copy]
+\LoadClass{article}
+\RequirePackage[square]{natbib}
+\let\citeyear\citeyearpar
+\end{filecontents*}
+\documentclass{aamas}
+\begin{document}
+One \citeyear{k} end.
+\begin{thebibliography}{9}
+\bibitem[Doe(2001)]{k} Doe J. 2001, Journal.
+\end{thebibliography}
+\end{document}

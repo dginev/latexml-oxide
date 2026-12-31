@@ -861,6 +861,16 @@ LoadDefinitions!({
     r"\def\width{\wd\@tempboxa}\def\height{\ht\@tempboxa}\def\depth{\dp\@tempboxa}\let\totalheight\@ovri\totalheight\height\advance\totalheight\depth"
   );
 
+  // The kernel's citation code itself (`\cite␣`), under a name no package or paper redefines, for a binding whose command
+  // has code of its own in TeX: a copy of `\cite` runs whatever `\cite␣` is by then (natbib's, a paper's).
+  Let!("\\lx@latex@cite", "\\cite ");
+  // A class's citation command with code of its own, for its binding: natbib's code where natbib is loaded, whose labels
+  // the kernel's would bracket twice, else the kernel's; never `\cite`, which a paper may point back at the command.
+  DefMacro!(
+    "\\lx@class@cite",
+    r"\ifdefined\lx@natbib@cite\expandafter\lx@natbib@cite\else\expandafter\lx@latex@cite\fi"
+  );
+
   // LaTeXML aliases for the file-loaded predicates.
   Let!("\\ltx@ifpackageloaded", r"\@ifpackageloaded");
   Let!("\\ltx@ifclassloaded", r"\@ifclassloaded");

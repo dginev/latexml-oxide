@@ -1,0 +1,18 @@
+% mechanism: `\onlinecite` has code of its own (revtex4-2.cls:7069, a `\let`); LaTeXML's called the public name, so a paper's
+%            `\def\citealp{\onlinecite}` looped
+% oracle:  pdflatex 0 errors: "One 1 two 1 end."
+% engines: rust MAIN1751 a Fatal, an empty page
+% status:  FIXED (LOOPCITE)
+% row: errors 0
+% row: has `One <cite class="ltx_citemacro_citep"><bibref bibrefs="k" class="ltx_cite_sort ltx_cite_compress" separator="," show="Number" yyseparator=","/></cite>`
+% row: has `two <cite class="ltx_citemacro_citep"><bibref bibrefs="k" class="ltx_cite_sort ltx_cite_compress" separator="," show="Number" yyseparator=","/></cite>`
+% row: count 1 ` end.`
+\documentclass[aps,prb]{revtex4-2}
+\usepackage{natbib}
+\def\citealp{\onlinecite}
+\begin{document}
+One \onlinecite{k} two \citealp{k} end.
+\begin{thebibliography}{9}
+\bibitem[Doe(2001)]{k} Doe J. 2001, Journal.
+\end{thebibliography}
+\end{document}

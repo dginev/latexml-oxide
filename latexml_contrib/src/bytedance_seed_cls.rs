@@ -76,5 +76,5 @@ LoadDefinitions!({
   DefMacro!("\\beginappendix", "\\appendix");
   DefMacro!("\\seedblue{}", "{\\color[HTML]{2E5AA8}\\textbf{#1}}");
   DefMacro!("\\nm{}", "#1");
-  DefMacro!("\\citeas{}", "\\cite{#1}");
+  Let!("\\citeas", "\\cite");
 });

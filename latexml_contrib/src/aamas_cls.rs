@@ -23,9 +23,17 @@ LoadDefinitions!({
     })?;
     return Ok(());
   }
-  let defines_doi =
-    shipped.is_none_or(|text| crate::shipped_class::class_code_contains(&text, "\\def\\doi#1"));
+  let defines_doi = shipped
+    .as_deref()
+    .is_none_or(|text| crate::shipped_class::class_code_contains(text, "\\def\\doi#1"));
   LoadClass!("acmart");
+  // (`acmart_cls` asks its own copy only: 1806.08479, 2002.02513 and 2002.04354 ship an early aamas.cls, :441)
+  if shipped
+    .as_deref()
+    .is_some_and(|text| crate::shipped_class::class_code_lets(text, "\\citeyear", "\\citeyearpar"))
+  {
+    Let!("\\citeyear", "\\citeyearpar");
+  }
   // aamas.cls 2026 (2602.10598's copy :1435-1436, 65 of the 69 copies papers ship): `\doi{SUFFIX}` sets the paper's
   // DOI under the IFAAMAS prefix, `10.65109/SUFFIX`, which the ACM reference line prints (:1903, :2492; `\acmDOI` stays
   // unchanged, the template says). A preamble `\doi` with a suffix is the paper's DOI note (65 papers: 2602.03799,

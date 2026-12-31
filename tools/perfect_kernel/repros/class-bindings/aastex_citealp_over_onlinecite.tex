@@ -1,0 +1,16 @@
+% mechanism: aastex701.cls:6448 has `\let\onlinecite\rev@citealp`, as REVTeX 4.1 (revtex_citealp_over_onlinecite), so a
+%            paper's `\citealp` made of `\onlinecite` ends; LaTeXML loads its `revtex4` for every AAS class
+% oracle:  pdflatex 0 errors: "One Doe 2001 two Doe 2001 end."
+% status:  RED (MAIN1751: Fatal, the page empty) -> GREEN (LOOPCITE)
+% requires: aastex701.cls
+% row: errors 0
+% row: fatals 0
+% row: count 2 `<cite`
+\documentclass{aastex701}
+\def\citealp{\onlinecite}
+\begin{document}
+One \onlinecite{Kone} two \citealp{Kone} end.
+\begin{thebibliography}{9}
+\bibitem[Doe(2001)]{Kone} Doe J. 2001, Journal.
+\end{thebibliography}
+\end{document}

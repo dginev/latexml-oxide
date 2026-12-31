@@ -1,0 +1,25 @@
+% mechanism: until v1.48 acmart had `\let\citeyear\citeyearpar` (the manual: "before version 1.48 the command \citeyear put
+%            the year in parentheses"), until v1.26 `\def\shortcite#1{\citeyear{#1}}`: a paper that ships such a copy
+%            keeps its forms, here a cut copy of v1.25 (:384-388)
+% witness: 1607.01569 (v1.25; "Procaccia and Wang [2014]")
+% oracle:  pdflatex 0 errors: "One [2001] two [2001] end."
+% engines: rust MAIN1751 the same (every copy read so)
+% status:  GREEN (no-regression: control of acmart_shortcite_reads_its_note)
+% row: errors 0
+% row: count 2 `<cite class="ltx_citemacro_citeyearpar">[<bibref bibrefs="k"`
+\begin{filecontents*}[overwrite]{acmart.cls}
+\ProvidesClass{acmart}[2016/12/03 v1.25 cut copy]
+\LoadClass{article}
+\RequirePackage[square]{natbib}
+\renewcommand\citestyle[1]{}
+\let\citeyear\citeyearpar
+\def\shortcite#1{\citeyear{#1}}
+\end{filecontents*}
+\documentclass{acmart}
+\citestyle{acmauthoryear}
+\begin{document}
+One \citeyear{k} two \shortcite{k} end.
+\begin{thebibliography}{9}
+\bibitem[Doe(2001)]{k} Doe J. 2001, Journal.
+\end{thebibliography}
+\end{document}

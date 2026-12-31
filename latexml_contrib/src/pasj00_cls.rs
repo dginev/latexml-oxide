@@ -68,7 +68,7 @@ pub(crate) fn pasj_class(name: &str) -> Result<()> {
 ///   composes the same relations), and the solar symbols `\Sol`, `\solar`, `\MO`, `\LO`, `\RO` (pasj00.cls:2303,
 ///   3433-3444) with `\odot`, the glyph the class's `\@solar` takes in script styles;
 /// - `\authorcite` and `\yearcite` (pasj00.cls:1636-1637, pasj01.cls:1704-1705, pasj02.cls:1695-1696), the class's
-///   author-only and year-only citations: natbib's `\citeauthor` and `\citeyear`, which OmniBus autoloads.
+///   author-only and year-only citations: natbib's code for `\citeauthor` and `\citeyear`, which loads natbib.
 ///
 /// Without them astro-ph0108490, astro-ph0201077 and astro-ph0204110 had an undefined-macro error per command, their
 /// figures were the error's text, and each `\authorcite{M31_Makishima}` printed its key with an Error per `_`
@@ -92,9 +92,12 @@ fn pasj_unshipped_macros() -> Result<()> {
 \DeclareRobustCommand*\RO{\relax\ifmmode\@math@sub@solar{R}\else\@text@sub@solar{R}\fi}
 \def\@math@sub@solar#1{{{#1}_{\solar}}}
 \def\@text@sub@solar#1{\ifvmode\leavevmode\fi\hbox{$\m@th{#1}_{\solar}$}}
-\DeclareRobustCommand\authorcite{\citeauthor}
-\DeclareRobustCommand\yearcite{\citeyear}"
+\DeclareRobustCommand\authorcite{\lx@natbib@citeauthor}
+\DeclareRobustCommand\yearcite{\lx@natbib@citeyear}"
   );
+  // (natbib's code itself: a paper's `\renewcommand{\citeauthor}[1]{\authorcite{#1}}` ends, as over the class's own)
+  def_autoload("\\lx@natbib@citeauthor", "natbib")?;
+  def_autoload("\\lx@natbib@citeyear", "natbib")?;
   Ok(())
 }
 
