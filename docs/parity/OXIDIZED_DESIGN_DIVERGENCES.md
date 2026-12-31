@@ -20022,7 +20022,7 @@ Perl's xcolor binding defines `\rownum` as a macro returning the current alignme
 (colortbl.sty:269-275, `\c@rownum` the same register; xcolor.sty's `[table]` loads colortbl and defines no `\rownum`),
 stepped only by `\rowcolors`' row hook (colortbl.sty:261), so outside `\rowcolors` it reads 0 (`a0 c0`, pdflatex). Since
 GA1c the colortbl binding ports colortbl.sty:269-275 as written and Perl's macro is kept as `\lx@xcolor@rownum`, which
-`\rownum` is let to only where no `\rownum` exists (`latexml_package/src/package/xcolor_sty.rs:1604-1631`): one count in
+`\rownum` is let to only where no `\rownum` exists (`latexml_package/src/package/xcolor_sty.rs:1511-1538`): one count in
 every load order of xcolor `[table]`, colortbl and tabularray (whose `\c@rownum`, tabularray.sty:185, is the same name),
 so tabularray's per-cell `\c@rownum` is a register and its cells print as pdflatex (2601.01074, 2409.12172: 55 and 154
 `expected:register` Warnings under GA1b). A divergence from Perl, faithful to TeX (review revGA1c). Residual (RED): after

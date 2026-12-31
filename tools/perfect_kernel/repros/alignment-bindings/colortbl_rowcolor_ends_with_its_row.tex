@@ -1,0 +1,38 @@
+% witness: 2209.12045, 1208.1514, 1407.8033, 1708.04585, 1801.10304, 1911.01143, 1911.10742, 2206.10043, 2308.08192
+% oracle:  pdflatex 0 errors: a1 b1, a6, c2 d2 and e1 f1 on their row's colour, a4 and b5 on their own, e2 on its column's
+% engines: rust MAIN1751 and 0.8.0 = 0 errors, every word after the first `\rowcolor` painted; Perl
+%          ends a colour with its row (and errs at the `\rowcolor` before a `\multicolumn`)
+% expect:  0 errors; each row, cell and column its own colour, the text after them none (colortbl.sty:118)
+% status:  RED (MAIN1751) -> GREEN (COLORTBLROWS)
+% row:     errors 0
+% row:     has `<tabular class="ltx_guessed_headers" vattach="middle"> <tbody> <tr backgroundcolor="#80FF80"> <td align="left" thead="row" vattach="top"><inline-block backgroundcolor="#80FF80" vattach="top" width="56.9pt"> <p>a1</p> </inline-block></td> <td align="left"><text backgroundcolor="#80FF80">b1</text></td> </tr> <tr> <td align="left" thead="row" vattach="top"><inline-block vattach="top" width="56.9pt"> <p>a2</p> </inline-block></td> <td align="left">b2</td> </tr> <tr> <td align="left" colspan="2" thead="row" vattach="top">a3</td> </tr> <tr> <td align="left" backgroundcolor="#FFE699" border="t" thead="row" vattach="top"><inline-block vattach="top" width="56.9pt"> <p><text backgroundcolor="#FFE699">a4</text></p> </inline-block></td> <td align="left" border="t">b4</td> </tr> <tr> <td align="left" thead="row" vattach="top"><inline-block vattach="top" width="56.9pt"> <p>a5</p> </inline-block></td> <td align="left" backgroundcolor="#CCE6FF"><text backgroundcolor="#CCE6FF">b5</text></td> </tr> <tr backgroundcolor="#CCE6FF"> <td align="left" colspan="2" thead="row" vattach="top"><text backgroundcolor="#CCE6FF">a6</text></td> </tr> <tr> <td align="left" thead="row" vattach="top"><inline-block vattach="top" width="56.9pt"> <p>a7</p> </inline-block></td> <td align="left">b7</td> </tr> </tbody> </tabular>`
+% row:     has `<tabular vattach="middle"> <tbody> <tr> <td align="left">c1</td> <td align="left">d1</td> </tr> <tr backgroundcolor="#FFE699"> <td align="left"><text backgroundcolor="#FFE699">c2</text></td> <td align="left"><text backgroundcolor="#FFE699">d2</text></td> </tr> </tbody> </tabular>`
+% row:     has `<tabular vattach="middle"> <tbody> <tr backgroundcolor="#CCE6FF"> <td align="left"><text backgroundcolor="#CCE6FF">e1</text></td> <td align="left"><text backgroundcolor="#CCE6FF">f1</text></td> </tr> <tr> <td align="left" backgroundcolor="#80FF80"><text backgroundcolor="#80FF80">e2</text></td> <td align="left">f2</td> </tr> </tbody> </tabular>`
+% row:     has `<para xml:id="p4"> <p>After the tables.</p> </para>`
+\documentclass{article}
+\usepackage{colortbl}
+\definecolor{sky}{rgb}{0.8,0.9,1}\definecolor{sand}{rgb}{1,0.9,0.6}\definecolor{leaf}{rgb}{0.5,1,0.5}
+\begin{document}
+\begin{tabular}{p{2cm}l}
+\rowcolor{leaf}a1 & b1 \\
+a2 & b2 \\
+\multicolumn{2}{l}{a3} \\
+\hline
+\cellcolor{sand}a4 & b4 \\
+a5 & \cellcolor{sky}b5 \\
+\rowcolor{sky}[2pt]\multicolumn{2}{l}{a6} \\
+a7 & b7
+\end{tabular}
+
+\begin{tabular}{ll}
+c1 & d1 \\
+\rowcolor[rgb]{1,0.9,0.6}c2 & d2
+\end{tabular}
+
+\begin{tabular}{>{\columncolor{leaf}}ll}
+\rowcolor{sky}e1 & f1 \\
+e2 & f2 \\
+\end{tabular}
+
+After the tables.
+\end{document}

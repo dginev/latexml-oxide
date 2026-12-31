@@ -1,0 +1,30 @@
+% witness: synthetic
+% oracle:  pdflatex 0 errors: a2 and a7 unpainted; a4 keeps a3's `\rowcolor`, as no row end resets it under
+%          `\hiderowcolors` (colortbl.sty:248-258); a5 and a6 striped; a new `\rowcolors` stripes again (:239)
+% engines: rust MAIN1751 = 3 errors (`\rowcolors`, `\hiderowcolors`, `\showrowcolors` undefined)
+% expect:  0 errors; as pdflatex
+% status:  RED (MAIN1751) -> GREEN (COLORTBLROWS)
+% row:     errors 0
+% row:     has `<tabular vattach="middle"> <tbody> <tr backgroundcolor="#CCE6FF"> <td align="left"><text backgroundcolor="#CCE6FF">a1</text></td> <td align="left"><text backgroundcolor="#CCE6FF">b1</text></td> </tr> <tr> <td align="left">a2</td> <td align="left">b2</td> </tr> <tr backgroundcolor="#80FF80"> <td align="left"><text backgroundcolor="#80FF80">a3</text></td> <td align="left"><text backgroundcolor="#80FF80">b3</text></td> </tr> <tr backgroundcolor="#80FF80"> <td align="left"><text backgroundcolor="#80FF80">a4</text></td> <td align="left"><text backgroundcolor="#80FF80">b4</text></td> </tr> <tr backgroundcolor="#CCE6FF"> <td align="left"><text backgroundcolor="#CCE6FF">a5</text></td> <td align="left"><text backgroundcolor="#CCE6FF">b5</text></td> </tr> <tr backgroundcolor="#FFE699"> <td align="left"><text backgroundcolor="#FFE699">a6</text></td> <td align="left"><text backgroundcolor="#FFE699">b6</text></td> </tr> <tr> <td align="left">a7</td> <td align="left">b7</td> </tr> </tbody> </tabular>`
+% row:     has `<tabular vattach="middle"> <tbody> <tr backgroundcolor="#CCE6FF"> <td align="left"><text backgroundcolor="#CCE6FF">c1</text></td> <td align="left"><text backgroundcolor="#CCE6FF">d1</text></td> </tr> <tr backgroundcolor="#FFE699"> <td align="left"><text backgroundcolor="#FFE699">c2</text></td> <td align="left"><text backgroundcolor="#FFE699">d2</text></td> </tr> </tbody> </tabular>`
+\documentclass{article}
+\usepackage{colortbl}
+\definecolor{sky}{rgb}{0.8,0.9,1}\definecolor{sand}{rgb}{1,0.9,0.6}\definecolor{leaf}{rgb}{0.5,1,0.5}
+\begin{document}
+{\rowcolors{1}{sky}{sand}
+\begin{tabular}{ll}
+a1 & b1 \\
+\hiderowcolors a2 & b2 \\
+\rowcolor{leaf}a3 & b3 \\
+a4 & b4 \\
+\showrowcolors a5 & b5 \\
+a6 & b6 \\
+\hiderowcolors a7 & b7 \\
+\end{tabular}}
+
+{\rowcolors{1}{sky}{sand}
+\begin{tabular}{ll}
+c1 & d1 \\
+c2 & d2 \\
+\end{tabular}}
+\end{document}

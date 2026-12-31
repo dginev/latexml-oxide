@@ -1,0 +1,24 @@
+% witness: 2110.06084 (a `\rowcolor` in an array)
+% oracle:  pdflatex 0 errors: a b, c, then e f and g on their stripes, t1 and t2 on that of g; an `array` is a `\@tabarray`
+%          table (latex.ltx:16550), so colortbl colours it as a tabular
+% engines: rust MAIN1751 = 1 error (`\rowcolors`); c and d keep a's colour
+% expect:  0 errors; as pdflatex
+% status:  RED (MAIN1751) -> GREEN (COLORTBLROWS)
+% row:     errors 0
+% row:     has `<XMath> <XMArray role="ARRAY" vattach="middle"> <XMRow backgroundcolor="#80FF80"> <XMCell align="center"> <XMTok backgroundcolor="#80FF80" font="italic" role="UNKNOWN">a</XMTok> </XMCell> <XMCell align="center"> <XMTok backgroundcolor="#80FF80" font="italic" role="UNKNOWN">b</XMTok> </XMCell> </XMRow> <XMRow> <XMCell align="center" backgroundcolor="#FFE699"> <XMTok backgroundcolor="#FFE699" font="italic" role="UNKNOWN">c</XMTok> </XMCell> <XMCell align="center"> <XMTok font="italic" role="UNKNOWN">d</XMTok> </XMCell> </XMRow> </XMArray> </XMath>`
+% row:     has `<XMath> <XMArray role="ARRAY" vattach="middle"> <XMRow backgroundcolor="#CCE6FF"> <XMCell align="center"> <XMTok backgroundcolor="#CCE6FF" font="italic" role="UNKNOWN">e</XMTok> </XMCell> <XMCell align="center"> <XMTok backgroundcolor="#CCE6FF" font="italic" role="UNKNOWN">f</XMTok> </XMCell> </XMRow> <XMRow backgroundcolor="#FFE699"> <XMCell align="center"> <XMTok backgroundcolor="#FFE699" font="italic" role="UNKNOWN">g</XMTok> </XMCell> <XMCell align="center"> <XMArray vattach="middle"> <XMRow backgroundcolor="#FFE699"> <XMCell align="left"> <XMText>t1</XMText> </XMCell> </XMRow> <XMRow backgroundcolor="#FFE699"> <XMCell align="left"> <XMText>t2</XMText> </XMCell> </XMRow> </XMArray> </XMCell> </XMRow> </XMArray> </XMath>`
+\documentclass{article}
+\usepackage{colortbl}
+\definecolor{sky}{rgb}{0.8,0.9,1}\definecolor{sand}{rgb}{1,0.9,0.6}\definecolor{leaf}{rgb}{0.5,1,0.5}
+\begin{document}
+$\begin{array}{>{\columncolor{sand}}cc}
+\rowcolor{leaf}a & b \\
+c & d \\
+\end{array}$
+
+{\rowcolors{1}{sky}{sand}
+$\begin{array}{cc}
+e & f \\
+g & \begin{tabular}{l}t1 \\ t2 \\ \end{tabular} \\
+\end{array}$}
+\end{document}
