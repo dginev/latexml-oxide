@@ -2,7 +2,12 @@
 
 - `\RenewCommandCopy\subsection\S` and `\LetLtxMacro\subsection\S` still open false headings (0.8.0 and pdflatex print
   the sign): both define, and the lock refuses it. No paper known.
-- `\let\subsection\S \renewcommand\subsection{\S~}`: a false heading, the lock's (0.8.0 "§3."). No paper known.
+- After `\let\subsection\S`, a redefinition without a parameter that reaches no `\@startsection` still puts the heading
+  back, a false one (0.8.0 right): `\renewcommand\subsection{\S~}`, `\DeclareRobustCommand\subsection{Sub.~}`, a package's
+  `\let\old\paragraph \renewcommand\paragraph{\old\,}`. Fix: the lock takes it when the name is already given away. No paper
+  known.
+- `\DeclareRobustCommand\S{…}` by the document or a raw package, then `\let\paragraph\S`: a false heading, 0.8.0 too (the
+  target is not LaTeXML's own). No paper known.
 - `\let` of `\LaTeX`, `\footnote`, `\title` or `\maketitle` to `\S`, `\P` or `\textbf` is refused (0.8.0 took it). No
   paper known; the refusal keeps 1712.07561's `\let\footnote\thanks` notes.
 
