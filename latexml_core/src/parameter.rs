@@ -140,6 +140,8 @@ pub struct TestoptCall {
   pub kernel:   Token,
   /// `\cs`, `\csname\string\cs\endcsname`, which the definer defined
   pub internal: Token,
+  /// Does our reading leave the token peeked in `\@let@token`, as LaTeX's `\@testopt` does? xargs's head has its own.
+  pub peeks:    bool,
 }
 
 impl TestoptCall {
@@ -149,6 +151,7 @@ impl TestoptCall {
       head: crate::T_CS!("\\@protected@testopt"),
       kernel: crate::T_CS!("\\lx@kernel@protected@testopt"),
       internal,
+      peeks: true,
     }
   }
 }

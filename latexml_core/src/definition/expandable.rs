@@ -461,9 +461,7 @@ impl Expandable {
   #[inline(never)]
   fn runs_testopt_peek(&self) -> bool {
     self.testopt_parameter().is_some_and(|(_, call)| {
-      call.head == T_CS!("\\@protected@testopt")
-        && scanner_status() == ScannerStatus::Normal
-        && !in_csname()
+      call.peeks && scanner_status() == ScannerStatus::Normal && !in_csname()
     })
   }
 

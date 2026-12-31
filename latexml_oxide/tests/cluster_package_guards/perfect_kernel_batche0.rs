@@ -3483,7 +3483,8 @@ const KERNEL_TOKEN_SPELLINGS: &[(&str, usize)] = &[
   ("latexml_core/src/definition/argument.rs", 4),
   ("latexml_core/src/definition/conditional.rs", 9),
   ("latexml_core/src/definition/constructor.rs", 2),
-  ("latexml_core/src/definition/expandable.rs", 49),
+  // TESTOPTLET +2: `let_optional_peek` reads the peeked token's meaning and `\@let@token`'s; no spelling is read.
+  ("latexml_core/src/definition/expandable.rs", 51),
   // NUMBERMATHSYM +2: `math_code_meaning` reads a token's meaning (`with_meaning`); no spelling is read.
   ("latexml_core/src/definition/math_primitive.rs", 3),
   // LOOPENG 10: the private name `\lx@native@\X`, and expl3's `\tex_<name>:D`, which tells TeX's own primitives.
