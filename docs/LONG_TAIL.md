@@ -3825,12 +3825,12 @@ Rules:
     papers that use them: 0705.0608, 1312.5696, 1807.01378, 1902.04999, 1908.01030, 2110.15173, 2407.08218; 3
   - LRBOXPARSPACE — [digestion] a `\par` in an `lrbox` body leaves a space the PDF does not have (file `a11`);
     synthetic only; `PLAN_PICTUREPAR`; 1
-  - SIUNITXUSERCOL — [binding] `\siunitx_cell_begin:w` as the cell reader of a user's own column template (siunitx's
-    documented interface) is not served under mdwtab; no paper uses it (files `a11`, `a12`); `PLAN_SINGLES1`; 1
-  - ARTICLESTY209SIZE — [io] a 2.09 `X.sty` that inputs `article.sty` keeps 10pt whatever the size option (the class
-    is loaded before the style; files `d02`, `d05`, `d11`); `PLAN_SINGLES1`; 1
-  - LLNCSURLPROVIDE — [binding] llncs defines `\url` at load, so an author's own `\url` loses (files `llncs_g08`,
-    `g09`), and a one-letter link (`llncs_g01`); `PLAN_SINGLES1`; 1
+  - SIUNITXUSERCOL — [binding] siunitx's documented user column, `\newcolumntype{Q}{>{\siunitx_cell_begin:w}c
+    <{\siunitx_cell_end:}}`, is 7 Errors (10 under mdwtab), pdflatex 0: `\siunitx_cell_begin:w` is a delimited macro in
+    `siunitx_sty/version3/tables.rs`. No census paper uses it; 2
+  - ARTICLESTY209SIZE — [loader] a 2.09 `X.sty` that inputs `article.sty` keeps 10pt under `[12pt]`: the class is loaded
+    before the style (`tex_job.rs`, the `.sty` branch), so the style's `\LoadClass{article}` reads no option; no text
+    lost, 0.8.0 too; 2
   - BLXCSQUOTESTITLE — [binding] a biblatex article title with csquotes: pdflatex 2 errors, ours lenient;
     `PLAN_BLXFIELDTAIL`; 1
   - BLXJOURNALTITLETAIL — [binding] a `journaltitle` with a redeclared plain format keeps a false Error once the
@@ -3907,6 +3907,8 @@ Rules:
   - LATEUSECOUNTER — a `\usecounter` after the setup argument, `\begin{list}{(\thebar)}{}\usecounter{bar}\item x`,
     prints "(0) x": numbering is fixed when the list starts (`\lx@trivlist@setup`, sect06.rs), TeX tests `\if@nmbrlist` at each
     `\item` ("(1) x"); 0.8.0 alike; no paper looked for; 1
+  - CLASSURLMATH — [binding] `\url{http://e.org/$\sim$me}` in llncs and svmult without url.sty shows and links the dollar
+    signs, where pdflatex prints "∼me" (llncs before SINGLES1 too; 0 of 196 papers have a `$` there); 1
 
 ## Notes (no weight; SYNC_STATUS rule 8)
 
@@ -5201,3 +5203,14 @@ Findings under the admission bar, one line each, folded from the pull requests' 
 - A table cell of no size is empty when no text, image, frame, line or sized box is found in it (`holds_ink`, `alignment/normalize.rs`). Perl's content predicate `isSkippable` in its place keeps 543 more blank rows on 120 census papers: dead end.
 - Checked over about 1,700 small files (what a cell can hold, by column form, by place of the row, by environment), against pdflatex and the base: no cell worse.
 - llncs `\url`, `\URL`, `\faicon` and `\attachfile` alone in a `@{}l@{}` row were kept already (probed).
+- BEGINDOCLETTOKEN: `\begin{document}` re-lets `\@let@token` only through some packages' begin-document code.
+- Dead end: letting the peeked token in the `\@star@or@long` closure sees the command being defined (`\let\amp=& \renewcommand\amp{\&}`: 8 Errors); row `kernel-alignment/definer_star_read_lets_nothing_over_the_command_CONTROL`.
+- RAWCLASSTITLE has a further witness, 1905.02956: AEA.cls's page is now printed, with its "Your abstract here, please.", as with `\def\@maketitle` before.
+- A class that `\newcommand`s `\@maketitle` before its `\LoadClass{article}` keeps its own page (article.cls:236 replaces it), as with `\def` before. No paper seen.
+- TITLEPAGEDEPOSITNOTRUN: also a raw class whose `\maketitle` does not run its `\@maketitle`; its words are printed, with `\def` before and now with `\newcommand`.
+- TITLEPAGEIFUNDEFINED: also in a class no binding serves: `\@ifundefined{@maketitle}{\newcommand…}{}` loses the class's line, as before.
+- A `\marginpar` on a `tabbing` line is invalid (pdflatex "Not in outer par mode", 7 errors); ours sets the note, 0 Errors.
+- `\thanks`, a deluxetable's note and a longtable's caption restore `\\` alone, not the accents.
+- `\def\r*{\def\w#1{(#1)}}` in a body: pdflatex 2 errors, the `#1` kept; ours silent, the `#1` lost. Under amsmath a `##1` in an `\@ifstar`'s starred branch meets it now.
+- A heading in a title without a `\titleformat` (`\section{A \subsection{B}}`) under titlesec is no "Nested titles" Error: the title is LaTeXML's own there. Its `ltx:toctitle` still begins the heading, formatted or not.
+- Under the ar5iv preload `\urlstyle` is defined (OD 588), so spbasic's `\doi` takes url.sty's branch in svmult too.

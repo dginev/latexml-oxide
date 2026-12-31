@@ -92,7 +92,7 @@ Predictions:
 
 Text that still states a superseded rule and is brought to this document when it lands:
 `docs/parity/FIDELITY_CHARTER.md:62-66` and `:72-75`, OXIDIZED_DESIGN_DIVERGENCES #887, the doc comment M:8073-8076,
-the row IMGINTENT of `docs/SYNC_STATUS.md`.
+the row IMGINTENT of `docs/WORKLIST_v0_8_2.md`.
 
 ## 2. Concepts and invariants
 
