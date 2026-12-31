@@ -2,6 +2,7 @@
 //! whatever TeX writes around it.
 
 use super::*;
+use crate::frontmatter_stores::layout;
 
 /// An identifier field's value (`doi`, `isbn`, `issn`, `lccn`, `pii`, `crossref`: the `Semiverbatim` handlers) as
 /// the identifier itself: TeX's escapes and grouping braces are not part of it. BibTeX counts every brace, escaped or
@@ -38,42 +39,23 @@ pub(super) fn identifier_in_markup(value: String) -> Result<String> {
   if holds_no_word(&value) {
     return Ok(without_resolver(&value));
   }
-  let Some(markup) = read_markup(&value)? else {
+  let Some(read) = read_markup(&value)? else {
     return Ok(value);
   };
-  let identifier = match markup {
+  let identifier = match read.address {
     // the identifier itself, an address after it: `10.1007/BFb0075584 (\url{…})`
-    (Some(_), text) if text.starts_with(|c: char| c.is_ascii_digit()) => text
+    Some(_) if read.text.starts_with(|c: char| c.is_ascii_digit()) => read
+      .text
       .split_whitespace()
       .next()
       .unwrap_or_default()
       .to_string(),
-    (Some(address), _) => identifier_data(&address),
+    Some(address) => identifier_data(&address),
     // a font or box command around the bare identifier (`\texttt{10.1093/…}`, `\mbox{https://doi.org/…}`: 2606.14559)
-    (None, text) if opens_with_command(&value) => {
-      static DOI: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"10\.\d{4,9}/").unwrap());
-      let start = DOI
-        .find(&value)
-        .map(|doi| doi.start())
-        .or_else(|| address_start(&value));
-      written_from(&value, start)?.unwrap_or(text)
-    },
-    _ => return Ok(value),
+    None if opens_with_command(&value) && !read.lossy => read.text,
+    None => return Ok(value),
   };
   Ok(without_resolver(&identifier))
-}
-
-/// What `value` writes from `start` on, where that is one word: the identifier or address there, read without the commands
-/// before it. A class's own `\small` sets lengths too, and what it assigns them is not the value's text (ifacconf.cls:162;
-/// 2512.17680).
-fn written_from(value: &str, start: Option<usize>) -> Result<Option<String>> {
-  let Some(start) = start else {
-    return Ok(None);
-  };
-  Ok(match read_markup(&value[start..])? {
-    Some((None, tail)) if !tail.contains(char::is_whitespace) => Some(tail),
-    _ => None,
-  })
 }
 
 /// The DOI behind the resolver's address or the label an author writes before it (`https://doi.org/10.…`,
@@ -89,7 +71,8 @@ fn without_resolver(identifier: &str) -> String {
 }
 
 /// A `url` field's address: `\url{X}`, `\href{X}{Y}`, `\verb+X+` or a font command around it taken off
-/// ([`identifier_in_markup`]), any other value kept to the character (`Verbatim`).
+/// ([`identifier_in_markup`]). The address is taken only where the reading loses nothing (no word beside it, no
+/// command of unknown print in it); any other value is kept to the character (`Verbatim`), as TeX prints it.
 pub(super) fn url_in_markup(value: String) -> Result<String> {
   if let Some(typed) = verb_argument(&value) {
     let address = without_parentheses(typed.trim());
@@ -103,12 +86,9 @@ pub(super) fn url_in_markup(value: String) -> Result<String> {
     return Ok(value);
   }
   Ok(match read_markup(&value)? {
-    Some((Some(address), _)) => address,
-    Some((None, text)) => match address_start(&value) {
-      None if is_address(&text) => text,
-      start => written_from(&value, start)?.unwrap_or(value),
-    },
-    None => value,
+    Some(Reading { address: Some(address), .. }) => address,
+    Some(read) if !read.lossy && !read.beside && is_address(&read.text) => read.text,
+    _ => value,
   })
 }
 
@@ -138,13 +118,9 @@ fn without_parentheses(text: &str) -> &str {
 
 /// Whether `text` is an address and nothing beside it.
 fn is_address(text: &str) -> bool {
-  address_start(text) == Some(0) && !text.contains(char::is_whitespace)
-}
-
-/// Where the first web address of `text` starts.
-fn address_start(text: &str) -> Option<usize> {
-  static SCHEME: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"(?i)(?:https?|ftp)://").unwrap());
-  SCHEME.find(text).map(|scheme| scheme.start())
+  static ADDRESS: LazyLock<Regex> =
+    LazyLock::new(|| Regex::new(r"(?i)^(?:https?|ftp)://\S+$").unwrap());
+  ADDRESS.is_match(text)
 }
 
 /// (`{\tt X}` too: BibTeX counts the braces, the command is the value's first all the same)
@@ -159,10 +135,23 @@ fn holds_no_word(value: &str) -> bool {
   pairs.all(|rest| !rest.starts_with(|c: char| c.is_ascii_alphabetic()))
 }
 
-/// `value` read as TeX, its macros expanded one level at a time up to the first command that reads an address
-/// ([`VERBATIM_ARG_COMMANDS`]): that address, and the characters read before it, without groups and commands. `None` at
+/// What [`read_markup`] finds in a field's value.
+#[derive(Default)]
+struct Reading {
+  /// the argument of the first command that reads an address ([`VERBATIM_ARG_COMMANDS`])
+  address: Option<String>,
+  /// the characters before it, as they would be typeset
+  text:    String,
+  /// a command stood in the text whose print is not known here
+  lossy:   bool,
+  /// something stands beside the text: a command's own print before it, or what follows the group it began in
+  /// (`\texttt{http://a.org}.`)
+  beside:  bool,
+}
+
+/// `value` read as TeX, its macros expanded one level at a time up to the first command that reads an address. `None` at
 /// a `\verb`, whose argument is characters TeX prints: the value stays as it is spelled.
-fn read_markup(value: &str) -> Result<Option<(Option<String>, String)>> {
+fn read_markup(value: &str) -> Result<Option<Reading>> {
   let tokens = tokenize_bib_field(TeXString::assembled(value.to_string()));
   // (an address inside an author's `\ifx…\else…\fi`: the conditional is put back closed)
   let _mark = StomachMark::take();
@@ -172,40 +161,150 @@ fn read_markup(value: &str) -> Result<Option<(Option<String>, String)>> {
   let_i(&T_CS!("\\protect"), &T_CS!("\\@empty"), None);
   let read = reading_from_mouth(Mouth::default(), || {
     unread(tokens);
-    let mut address = None;
-    let mut text = String::new();
-    let mut verb = false;
+    let mut read = Reading::default();
+    let (mut math, mut verb, mut closed) = (false, false, false);
+    // the open groups, and those the text began in
+    let (mut depth, mut start) = (0i32, 0i32);
     while let Some(token) = read_token()? {
+      let begun = !read.text.trim().is_empty();
       let name = token.with_cs_name(|cs| cs.strip_prefix('\\').map(str::to_string));
-      match (token.get_catcode(), name) {
-        (Catcode::BEGIN | Catcode::END, _) => {},
+      let printed = match (token.get_catcode(), name) {
         (Catcode::CS, Some(name)) if VERBATIM_ARG_COMMANDS.contains(&name.as_str()) => {
-          address = read_address()?;
+          read.address = read_address()?;
           break;
         },
-        // an escaped character (`\_`) is the character; `\@setfontsize` is a command
-        (Catcode::CS, Some(symbol))
-          if symbol.chars().count() == 1 && !symbol.starts_with(char::is_alphabetic) =>
-        {
-          text.push_str(&symbol)
+        (Catcode::CS, _) if token.defined_as(&T_CS!("\\verb")) => {
+          verb = true;
+          break;
         },
-        (Catcode::CS, _) => {
-          if token.defined_as(&T_CS!("\\verb")) {
-            verb = true;
-            break;
-          }
-          if !expand_unexecuted(token)? {
+        (Catcode::MATH, _) => {
+          math = !math;
+          continue;
+        },
+        (Catcode::SPACE, _) if math => continue,
+        (Catcode::SUPER | Catcode::SUB, _) if math => None,
+        (Catcode::CS, Some(symbol)) if symbol.chars().all(|c| !c.is_alphabetic() && c != '@') => {
+          printed_by_symbol(&symbol)?
+        },
+        (Catcode::BEGIN | Catcode::END | Catcode::CS, _) if group_step(&token) != 0 => {
+          depth += group_step(&token);
+          closed |= begun && depth < start;
+          continue;
+        },
+        (Catcode::CS, _) => match printed_by(&token)? {
+          Some(printed) => Some(printed),
+          None if prints_nothing(&token)? || expand_unexecuted(token)? => continue,
+          None if token.reads_next_unexpanded() => {
+            read.lossy |= begun;
             skip_assigned_name(&token)?;
-          }
+            continue;
+          },
+          None if begun => None,
+          None => {
+            // (`\mbox{X}`: the argument is read on as text; `\LaTeX` has none)
+            read.beside |= lookup_definition(&token)?
+              .and_then(|command| command.get_parameters().map(Parameters::get_num_args))
+              .unwrap_or(0)
+              == 0;
+            continue;
+          },
         },
-        _ => text.push_str(&token.to_string()),
+        _ => Some(token.to_string()),
+      };
+      match printed {
+        Some(printed) => {
+          if !begun {
+            start = depth;
+          }
+          read.beside |= closed && !printed.trim().is_empty();
+          read.text.push_str(&printed);
+        },
+        None => read.lossy = true,
       }
     }
     while read_token()?.is_some() {}
-    Ok((!verb).then(|| (address, text.trim().to_string())))
+    read.lossy |= math;
+    read.text = read.text.trim().to_string();
+    Ok((!verb).then_some(read))
   });
   pop_frame()?;
   read
+}
+
+/// The text of a control symbol: an escaped character, a tilde or circumflex on nothing, a permission to break the line.
+/// None of them is expanded: the kernel's robust `\-` calls itself where `\protect` is not LaTeX's own.
+fn printed_by_symbol(symbol: &str) -> Result<Option<String>> {
+  Ok(match symbol {
+    "_" | "#" | "%" | "&" | "$" | "{" | "}" => Some(symbol.to_string()),
+    "-" | "/" => Some(String::new()),
+    "~" | "^" => {
+      let under = read_arg(ExpansionLevel::Off)?.to_string();
+      under.trim().is_empty().then(|| symbol.to_string())
+    },
+    _ => None,
+  })
+}
+
+/// The text a command prints by itself, where that is known: a `\char`, a text symbol (`\textunderscore`), and the `\sim`
+/// written for a raised tilde.
+fn printed_by(token: &Token) -> Result<Option<String>> {
+  if token.defined_as(&T_CS!("\\char")) {
+    let code = u8::try_from(read_number()?.value_of()).ok();
+    return Ok(
+      code
+        .filter(u8::is_ascii_graphic)
+        .map(|code| char::from(code).to_string()),
+    );
+  }
+  if token.defined_as(&T_CS!("\\sim")) {
+    return Ok(Some("~".to_string()));
+  }
+  Ok(with_meaning(token, |meaning| match meaning {
+    Some(Stored::Primitive(symbol)) => match symbol.replacement {
+      Some(PrimitiveBody::String(text)) => Some(with(text, str::to_string)),
+      _ => None,
+    },
+    _ => None,
+  }))
+}
+
+/// Whether `token` prints nothing, its operands read: a permission to break the line, a colour, a font or a size.
+fn prints_nothing(token: &Token) -> Result<bool> {
+  const OPERANDS: [(&str, usize); 11] = [
+    ("\\allowbreak", 0),
+    ("\\linebreak", 0),
+    ("\\nolinebreak", 0),
+    ("\\color", 1),
+    ("\\pagecolor", 1),
+    ("\\fontsize", 2),
+    ("\\fontfamily", 1),
+    ("\\fontseries", 1),
+    ("\\fontshape", 1),
+    ("\\fontencoding", 1),
+    ("\\usefont", 4),
+  ];
+  let silent = OPERANDS
+    .iter()
+    .find(|(name, _)| token.defined_as(&T_CS!(*name)));
+  if let Some((_, operands)) = silent {
+    read_optional(None)?;
+    for _ in 0..*operands {
+      read_arg(ExpansionLevel::Off)?;
+    }
+  }
+  Ok(silent.is_some() || layout(token))
+}
+
+/// 1 where `token` opens a group, -1 where it closes one, 0 for any other.
+fn group_step(token: &Token) -> i32 {
+  let is = |name: &str| token.defined_as(&T_CS!(name));
+  match token.get_catcode() {
+    Catcode::BEGIN => 1,
+    Catcode::END => -1,
+    _ if is("\\bgroup") || is("\\begingroup") => 1,
+    _ if is("\\egroup") || is("\\endgroup") => -1,
+    _ => 0,
+  }
 }
 
 /// [`expand_once_partial`] of a token [`read_markup`] read. A command with an optional argument waits under its `\protect`
@@ -224,9 +323,6 @@ fn expand_unexecuted(token: Token) -> Result<bool> {
 /// Reads the operands of an assignment `token` makes as TeX reads them, unexpanded (tex.web §1215, §1218, §1221): what a
 /// `\let` or a `\def` names there is no call of it.
 fn skip_assigned_name(token: &Token) -> Result<()> {
-  if !token.reads_next_unexpanded() {
-    return Ok(());
-  }
   let is = |name: &str| token.defined_as(&T_CS!(name));
   read_non_space()?;
   if is("\\let") {

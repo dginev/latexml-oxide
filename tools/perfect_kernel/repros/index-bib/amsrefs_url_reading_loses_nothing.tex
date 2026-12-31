@@ -1,0 +1,44 @@
+% An address is taken out of a field's markup only where reading it loses nothing: a command that prints a character is
+% that character, a permission to break the line is nothing; words beside the address, a second address, a command whose
+% print is not known here: the field stays as it is spelled. An address made by the document's macro is taken whole.
+% witness: synthetic; 2009.01334, 2202.01947, 2308.10686 ship the `\textrm{…:} http://…` field in their `.bib`
+% oracle:  pdflatex 0 `!`: a url is printed as it is spelled, commands included
+% engines: rust MAIN1751 every url as spelled (a dead link), the DOIs 10.1000/ab, 10.1002/10971::AID-X3, 10.1000/lo-ng;
+%          0.8.0 the urls alike, the DOIs 10.1000/a_b, \mbox{10.1002/1097\textless1::AID-X\textgreater3}, 10.1000/long
+% expect:  0 errors; no link to another address than the one written
+% status:  RED (MAIN1751) -> GREEN (BIBCUT)
+% row:     errors 0
+% row:     warnings 0
+% row:     count 1 `<bib-url href="http://a.org/~user/x_y~z">Link</bib-url>`
+% row:     count 1 `<bib-url href="http://a.org/~sim">Link</bib-url>`
+% row:     count 1 `<bib-url href="http://a.org/long/path/b">Link</bib-url>`
+% row:     count 1 `<bib-url href="http://web.archive.org/web/http://a.org/old">Link</bib-url>`
+% row:     count 1 `<bib-url href="\textrmPoverty Alleviation website: http://a.org/words">Link</bib-url>`
+% row:     count 1 `<bib-url href="\texttthttp://a.org/one;\texttthttp://a.org/two">Link</bib-url>`
+% row:     count 1 `<bib-url href="\tt http://a.org/\hspace0ptb">Link</bib-url>`
+% row:     count 1 `<bib-url href="\tt http://a.org/caf\'e">Link</bib-url>`
+% row:     count 1 `<bib-url href="\tt http://a.org/a$^2$">Link</bib-url>`
+% row:     count 1 `<bib-url href="\LaTeX http://a.org/logo">Link</bib-url>`
+% row:     count 1 `id="10.1000/a_b" scheme="doi"`
+% row:     count 1 `id="10.1002/1097&lt;1::AID-X&gt;3" scheme="doi"`
+% row:     count 1 `id="10.1000/long" scheme="doi"`
+\documentclass{amsart}
+\usepackage{amsrefs}
+\newcommand\wb[1]{http://web.archive.org/web/#1}
+\begin{document}
+\begin{bibdiv}\begin{biblist}
+\bib{A}{webpage}{title={Characters}, url={{\tt http://a.org/\textasciitilde user/x\textunderscore y\char126z}}}
+\bib{B}{webpage}{title={Formula}, url={{\tt http://a.org/$\sim$sim}}}
+\bib{C}{webpage}{title={Breaks}, url={{\tt http://a.org/lo\-ng/pa\/th/\allowbreak\linebreak[0]b}}}
+\bib{D}{webpage}{title={Address in an address}, url={\wb{http://a.org/old}}}
+\bib{E}{webpage}{title={Words}, url={\textrm{Poverty Alleviation website:} http://a.org/words}}
+\bib{F}{webpage}{title={Two}, url={\texttt{http://a.org/one};\texttt{http://a.org/two}}}
+\bib{G}{webpage}{title={Space}, url={{\tt http://a.org/\hspace{0pt}b}}}
+\bib{H}{webpage}{title={Accent}, url={{\tt http://a.org/caf\'e}}}
+\bib{I}{webpage}{title={Script}, url={{\tt http://a.org/a$^2$}}}
+\bib{J}{webpage}{title={Logo}, url={\LaTeX{} http://a.org/logo}}
+\bib{K}{article}{title={Underscore}, doi={\texttt{10.1000/a\textunderscore b}}}
+\bib{L}{article}{title={Angles}, doi={\mbox{10.1002/1097\textless1::AID-X\textgreater3}}}
+\bib{M}{article}{title={Hyphen}, doi={\texttt{10.1000/lo\-ng}}}
+\end{biblist}\end{bibdiv}
+\end{document}
