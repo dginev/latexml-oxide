@@ -650,11 +650,17 @@ LoadDefinitions!({
   // xcolor twin, and its body is the `\hbox`'s: restricted horizontal, not Perl's
   // `internal_vertical`, which split the paragraph around it (KPE #336, #293).
   // `\fboxsep` pads it as `\fbox` (color.sty `\color@b@x` draws `\fbox`'s frame; Perl #2820).
+  // Its size is the text's (Perl states none here, color.sty.ltxml:108, but in xcolor.sty.ltxml:881) and the frame's.
   DefConstructor!("\\fcolorbox[] Undigested Undigested Undigested",
     "<ltx:text framed='rectangle' framecolor='#framecolor' cssstyle='#cssstyle' _noautoclose='1'>#text</ltx:text>",
     mode => "restricted_horizontal", enter_horizontal => true,
+    sizer => "#text",
     properties => sub[_args] {
-      Ok(framed_properties(FramedOptions { margin: Some(s!("\\fboxsep")), ..FramedOptions::default() }))
+      Ok(framed_properties(FramedOptions {
+        margin: Some(s!("\\fboxsep")),
+        rule: Some(s!("\\fboxrule")),
+        ..FramedOptions::default()
+      }))
     },
     after_digest => sub[whatsit] {
       let model_str = whatsit.get_arg(1).map(|m| m.to_string());
