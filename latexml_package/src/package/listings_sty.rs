@@ -379,21 +379,39 @@ fn lst_define_environment(name: &str, read: ExpansionBody, scope: Option<Scope>)
   command.extend([T_END!(), T_CS!("\\csname")]);
   command.extend(ExplodeText!(&reader));
   command.push(T_CS!("\\endcsname"));
-  for (cs, body) in [(s!("\\{name}"), command), (s!("\\end{name}"), Vec::new())] {
+  let define = |cs: Token, body: Vec<Token>| {
     def_macro(
-      T_CS!(cs),
+      cs,
       None,
       ExpansionBody::Tokens(Tokens::new(body)),
       options(),
-    )?;
-  }
-  for own in [s!("\\begin{{{name}}}"), s!("\\end{{{name}}}")] {
-    let cs = T_CS!(&own);
-    if has_meaning(&cs) && !is_name_locked(&own) {
-      assign_meaning(&cs, Stored::None, scope);
+    )
+  };
+  let start = T_CS!(s!("\\{name}"));
+  define(start, command.clone())?;
+  define(T_CS!(s!("\\end{name}")), Vec::new())?;
+  let (own_begin, own_end) = (T_CS!(s!("\\begin{{{name}}}")), T_CS!(s!("\\end{{{name}}}")));
+  let defined = lookup_definition(&start)?;
+  let expansion = defined.as_deref().and_then(|d| d.get_expansion());
+  if matches!(expansion, Some(ExpansionBody::Tokens(body)) if *body.unlist_ref() == command) {
+    for own in [own_begin, own_end] {
+      if has_meaning(&own) {
+        assign_meaning(&own, Stored::None, scope);
+      }
     }
+    return Ok(());
   }
-  Ok(())
+  // LaTeXML's lock keeps `\name` (the kernel's `\abstract`, which the paper undefined): `\begin{name}` reads the listing.
+  let mut begin = vec![
+    T_CS!("\\begingroup"),
+    T_CS!("\\lx@setcurrenvir"),
+    T_BEGIN!(),
+  ];
+  begin.extend(ExplodeText!(name));
+  begin.push(T_END!());
+  begin.extend(command);
+  define(own_begin, begin)?;
+  define(own_end, vec![T_CS!("\\endgroup")])
 }
 
 /// The name an Error about the arguments of `{name}` gives: `\begin{name}`'s, or in an environment of another name `\name`'s.

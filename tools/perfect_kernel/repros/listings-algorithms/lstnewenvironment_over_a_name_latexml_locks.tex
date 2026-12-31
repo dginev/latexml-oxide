@@ -1,0 +1,23 @@
+% mechanism: `\lstnewenvironment{abstract}` after the paper undefined `\abstract`: LaTeXML's lock keeps its own `\abstract`, so
+%   the environment is LaTeXML's `\begin{abstract}`, as before `\foo` was a command
+% witness: none (REV_LSTCOMMAND S1)
+% oracle:  pdflatex 0 errors: "Before.", the listing "int a_b;", "After."
+% engines: rust MAIN080 and MAIN1751 right; LSTCOMMANDr0 no listing, `<abstract name="Abstract"><p>int a`, 1 error for its `_`
+% status:  GREEN (LSTCOMMAND's second commit)
+% row:     errors 0
+% row:     warnings 0
+% row:     count 1 `data="aW50IGFfYjs="`
+% row:     lacks `<abstract`
+% row:     has `<p>Before.</p>`
+% row:     has `<p>After.</p>`
+\documentclass{article}
+\usepackage{listings}
+\let\abstract\relax\let\endabstract\relax
+\lstnewenvironment{abstract}{}{}
+\begin{document}
+Before.
+\begin{abstract}
+int a_b;
+\end{abstract}
+After.
+\end{document}
