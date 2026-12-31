@@ -1,0 +1,25 @@
+% A macro in a label's full-author part that comes back to the `}` which cut it, alone (a) or by turns with another (b),
+% is abandoned at its second cut, as TeX abandons a call at an extra `}`; the next entry stands.
+% witness: synthetic (2608.21316's mhchem loop runs so in a `.bib` field)
+% oracle:  pdflatex (TL 2025, -no-shell-escape, twice): 0 `!`: no citation prints a full-author part
+% engines: rust MAIN1751 the same; 0.8.0 Fatal
+% expect:  4 errors (two per abandoned call), 3 warnings, both entries and the last one
+% status:  GREEN on MAIN1751 and on BIBCUT
+% preload: ar5iv.sty
+% row:     errors 4
+% row:     warnings 3
+% row:     has `<bibitem key="c" xml:id="bib.bib3">`
+% row:     has `LAST.`
+\documentclass{article}
+\usepackage{natbib}
+\protected\def\again#1{x\again}
+\protected\def\tick#1{{\tock}}
+\protected\def\tock#1{{\tick}}
+\begin{document}
+See \citet{a}.
+\begin{thebibliography}{1}
+\bibitem[A(2001)A{\again}b]{a} One.
+\bibitem[B(2002)B{\tick}b]{b} Two.
+\bibitem[C(2003)C]{c} LAST.
+\end{thebibliography}
+\end{document}

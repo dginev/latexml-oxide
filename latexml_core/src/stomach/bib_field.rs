@@ -2,7 +2,7 @@
 //! found open there (OXIDIZED_DESIGN_DIVERGENCES #1335).
 
 use super::*;
-use crate::Locator;
+use crate::gullet::{InputMark, input_unread_since};
 
 /// [`digest`] bibliography entry `key`'s data under the `.bib` field leniency ([`gullet::BIB_FIELD_DATA`],
 /// OXIDIZED_DESIGN_DIVERGENCES #1335), bound in the current group and taken back after it — also when the data leaves a
@@ -35,20 +35,48 @@ pub const BIB_ENTRY: &str = "lx@bib@entry";
 thread_local! {
   /// How many `.bib` fields are being digested ([`digest_bib_field`]).
   static FIELDS: Cell<usize> = const { Cell::new(0) };
-  /// The calls whose argument scan met the end of the innermost one's group, with the place ([`note_cut_bib_argument`]).
-  static CUTS: RefCell<Vec<(Option<Token>, Locator)>> = const { RefCell::new(Vec::new()) };
+  /// The argument scans the innermost field's or data's groups cut short ([`note_cut_bib_argument`]).
+  static CUTS: RefCell<Cuts> = const { RefCell::new(Cuts::NONE) };
 }
 
+/// The cut calls of one field or data: how many, the first one's group depth, and those still running, each marked
+/// behind the `}` that cut it.
+#[derive(Default)]
+struct Cuts {
+  count: usize,
+  depth: usize,
+  open:  Vec<(Option<Token>, InputMark)>,
+}
+impl Cuts {
+  const NONE: Self = Cuts {
+    count: 0,
+    depth: 0,
+    open:  Vec::new(),
+  };
+}
+
+/// How many calls one field or data may cut, and how many groups deeper than the first: a macro that puts back more than
+/// it reads (`\def\X{{\'}abc\X}`) meets a new `}` every round, one that also eats the `}` a deeper one.
+const MAX_CUTS: usize = 10_000;
+const MAX_CUT_DEPTH: usize = 10;
+
 /// Forgets the cut calls a conversion left behind (an unwind past [`digest_bib_field`]): `reset_conversion_state`.
-pub(crate) fn reset_cut_bib_arguments() { CUTS.with_borrow_mut(Vec::clear); }
+pub(crate) fn reset_cut_bib_arguments() { CUTS.take(); }
 
 /// A macro in the `.bib` field being digested runs on an argument its group's `}` cut short: an Error of its body is
-/// the broken field's (`{\a}`, `\csname\string#1\endcsname`: 2608.20753). Whether `call` is new at this place: one cut
-/// there before goes round without end (mhchem's loop over `\ce${…}`: 2608.21316).
-pub(crate) fn note_cut_bib_argument(call: Option<Token>, place: Locator) -> bool {
+/// the broken field's (`{\a}`, `\csname\string#1\endcsname`: 2608.20753). Whether the cut makes progress: `call`, cut
+/// again while the input `behind` an earlier cut of it is unread, goes round without end (mhchem's `\ce${…}`: 2608.21316).
+pub(crate) fn note_cut_bib_argument(call: Option<Token>, behind: InputMark) -> bool {
   CUTS.with_borrow_mut(|cuts| {
-    let new = !cuts.contains(&(call, place));
-    cuts.push((call, place));
+    if cuts.count == 0 {
+      cuts.depth = get_frame_depth();
+    }
+    cuts.count += 1;
+    cuts.open.retain(|(_, mark)| input_unread_since(mark));
+    let new = cuts.count <= MAX_CUTS
+      && get_frame_depth() <= cuts.depth + MAX_CUT_DEPTH
+      && !cuts.open.iter().any(|(open, _)| *open == call);
+    cuts.open.push((call, behind));
     new
   })
 }
@@ -85,7 +113,7 @@ pub fn digest_bib_field(source: Mouth, field: &str) -> Result<Vec<Digested>> {
   let unwound = pop_frames_to(depth);
   mark.restore();
   restore_align_group_count(align);
-  if !CUTS.replace(outer_cuts).is_empty() || open {
+  if CUTS.replace(outer_cuts).count > 0 || open {
     hold.commit_errors_as_warnings();
   } else {
     hold.commit();
@@ -108,14 +136,24 @@ pub fn digest_bib_field(source: Mouth, field: &str) -> Result<Vec<Digested>> {
 #[cfg(test)]
 mod tests {
   use super::*;
+  use crate::gullet::input_mark;
 
+  /// The same call cut twice with nothing read between is one `}` met again; a cut once the input went on is a new one.
   #[test]
   fn reset_conversion_state_forgets_cut_bib_arguments() {
-    assert!(note_cut_bib_argument(None, Locator::default()));
-    assert!(!note_cut_bib_argument(None, Locator::default()));
+    let cut = || note_cut_bib_argument(None, input_mark());
+    gullet::reading_from_mouth(Mouth::default(), || {
+      gullet::unread(Tokens::new(vec![T_LETTER!("a"), T_LETTER!("b")]));
+      assert!(cut());
+      assert!(!cut());
+      gullet::read_token()?;
+      assert!(cut());
+      Ok(())
+    })
+    .unwrap();
     crate::reset_conversion_state();
-    assert!(CUTS.with_borrow(Vec::is_empty));
-    assert!(note_cut_bib_argument(None, Locator::default()));
+    assert!(CUTS.with_borrow(|cuts| cuts.count == 0 && cuts.open.is_empty()));
+    assert!(cut());
     CUTS.take();
   }
 }
