@@ -21,13 +21,21 @@ v0.8.2:
     once array.sty is loaded (`\d@llarbegin` defined), not to templates that are array.sty's: columns built by
     cases.sty, IEEEtrantools, numprint, tabu and nicematrix get the group and its `\relax` whenever array.sty happens
     to be loaded, and blkarray's own `!{}` (`blkarray_sty.rs`) has no `\relax`. No paper seen; 1
-  - ATEXPRMACROARGS — [alignment] `@{\two}` or `!{\two}` with a two-argument `\two` under array.sty: pdflatex errs (101
-    `!`: the macro takes `\relax` and `\d@llarend`), ours is 0 Errors after CELLRELAX (1 before). Minimal:
-    `\begin{tabular}{l@{\two}c!{\two}r} a & b & c\\ \end{tabular}`. Invalid input, no guard; 1
-  - WCOLUMNENDMACRO — [alignment] a macro at the end of a `w{c}{1cm}` cell reads `\textonly@unskip \d@llarend` in TeX
-    (array.sty:463-474: the `\relax` follows the box's end) and errs there (pdflatex 2 `!`); ours hands it `\relax`: 0
-    Errors after CELLRELAX, 1 before. Minimal: `\begin{tabular}{w{c}{1cm}c} a\two & b \\ \end{tabular}`. Invalid
-    input, no guard; 1
+  - ATEXPRMACROARGS — [alignment] `@{\two}` or `!{\two}` with a two-argument `\two` that boxes its arguments, under
+    array.sty: pdflatex errs (101 `!`: the macro takes `\relax` and `\d@llarend`), ours is 0 Errors after CELLRELAX (1
+    before). Minimal: `\newcommand\two[2]{\mbox{#1}\mbox{#2}}` … `\begin{tabular}{l@{\two}c!{\two}r} a & b & c\\
+    \end{tabular}`. With a `\two` that does not box (`[#1|#2]`) the table is valid and ours now matches the PDF; 1
+  - WCOLUMNENDMACRO — [alignment] a boxing two-argument macro at the end of a `w{c}{1cm}` cell reads `\textonly@unskip
+    \d@llarend` in TeX (array.sty:463-474: the `\relax` follows the box's end) and errs there (pdflatex 2 `!`); ours
+    hands it `\relax`: 0 Errors after CELLRELAX, 1 before. Minimal: `\newcommand\two[2]{\mbox{#1}\mbox{#2}}` …
+    `\begin{tabular}{w{c}{1cm}c} a\two & b \\ \end{tabular}`. With a `\two` that does not box the table is valid; 1
+  - DIAGBOXLASTCELL — [alignment] `x & y & \diagbox \\ \hline` (array + diagbox, the macro in a row's LAST cell
+    with no arguments): pdflatex 0 errors (the macro takes `\\` and `\hline` as its arguments, set in its inner
+    tabular); ours 1 Error "\noalign cannot be used here" (`tex_tables.rs`), on 0.8.0, before and after CELLRELAX. No
+    paper seen; 1
+  - RELAXDIGESTCOST — [performance] a `\relax` digested in a cell costs about 2,950 instructions (measured through
+    CELLRELAX's per-cell token); a no-op token should cost a fraction of that. Find where the cell list pays for it
+    before another per-cell token (`pcol_prefix_argument_takes_relax`) doubles the cost; 1
 
 ## Notes
 
@@ -37,7 +45,9 @@ v0.8.2:
 - `array_cell_end_relax_ifnextchar_macro_under_a_prefix` was red on 0.8.0 too (5 Errors).
 - `kernel-alignment/pcol_prefix_argument_takes_relax` (the `\relax` after a p column's `>{…}`, array.sty:108) stays RED:
   another token of the same template, not in this batch.
-- Measured: one more `\relax` per array.sty cell is +0.10 % (2505.08199) and +0.12 % (2001.07709) instructions:u.
+- Measured: one more `\relax` per array.sty cell is +0.10 % (2505.08199) and +0.12 % (2001.07709) instructions:u; on
+  documents that are only tables (30,000 cells, synthetic) +0.70 % and +1.72 %, above the 0.5 % limit: row
+  RELAXDIGESTCOST.
 
 ## Closes
 
