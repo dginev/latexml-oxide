@@ -1,14 +1,16 @@
 #!/usr/bin/env python3
-"""lint_thread_locals.py — every `thread_local!` cell says how long its value lives (a shrink-only ratchet).
+"""lint_thread_locals.py — every per-thread cell says how long its value lives (a shrink-only ratchet).
 
 A persistent worker converts its papers on one thread, so a cell that outlives a conversion is either meant to, or
-it leaks one paper's state into the next. Each `static` of a `thread_local!` carries one tag, on the line above it
-(below its doc comment, among its attributes):
+it leaks one paper's state into the next. A cell is a `static` of a `thread_local!` or of the project's
+`thread_static!`, or the `fn` of a `thread_root!` (latexml_core/src/aux_macros.rs; a root is named, by its callers and
+by its reset, as that function: `state_root`). Each carries one tag, on the line above it (below its doc comment,
+among its attributes):
 
     // tl: conversion(<reset_fn>)   reset between conversions by the named function
     // tl: process                  never reset: an interner-like cache, a compiled regex, a serial, an installed fn
     // tl: guard                    scoped to a call: restored by a Drop impl, or set anew at the operation's entry
-    // tl: test                     only in `#[cfg(test)]` code or a `tests/` file
+    // tl: test                     only inside the braces of a `#[cfg(test)]` item, or in a `tests/` file
 
 It FAILS on
   UNTAGGED    a cell with no tag that tools/lint_thread_locals_baseline.txt (`<file>\\t<CELL>`) does not list
@@ -22,12 +24,15 @@ It FAILS on
 over every `.rs` file of the eight crates (cells) and their `src`/`bin` (functions).
 
 `reset_thread_engine` is not a root: the persistent worker never runs it, so a cell it alone clears (an arena-keyed
-memo, valid as long as the interner) is `process`. The call graph is by name: a `reset_*` of the same name in another module satisfies OFF-PATH, a cell declared inside
-a `macro_rules!` body is seen once, and the lint proves that `f` names the cell, not that it clears it. The tag is
-its author's claim; review still reads it.
+memo, valid as long as the interner) is `process`. What it cannot see: the call graph is by name, so a `reset_*`
+of the same name in another module satisfies OFF-PATH; it proves that `f` names the cell, not that it clears it; a
+cell declared inside a `macro_rules!` body is seen once (the `SLOT` of the two wrappers), so a cell declared through
+any OTHER wrapper macro that takes its name as `$name:ident` is unseen (add the macro to CELL_MACROS); and the bracket
+form `thread_local![…]` is unseen. The tag is its author's claim; review still reads it.
 
 Usage: python3 -I tools/lint_thread_locals.py [--bless | --list]     Env: LINT_ROOT (default: the repository).
-  --bless  rewrite the baseline to the untagged cells of the tree
+  --bless  rewrite the baseline to the untagged cells of the tree: for the first seeding, and for a merge whose
+           `git diff` of the baseline is read by hand. The routine is by hand: delete a STALE line, tag a new cell.
   --list   print every cell: file, line, name, tag, and the reset-path functions that name it
 """
 import collections
@@ -53,6 +58,13 @@ LEXEME = re.compile(
     r"""//[^\n]*|/\*.*?\*/|(?<![A-Za-z0-9_])b?r(\#*)".*?"\1|"(?:\\.|[^"\\])*"|'(?:\\(?:u\{[0-9a-fA-F_]+\}|x[0-9a-fA-F]{2}|.)|[^'\\\n])'""",
     re.S)
 BLANK = re.compile(r"[^\n]")
+VISIBILITY = r"\b(pub(?:\s*\([^)]*\))?\s+)?"
+# not the lifetime in `&'static std::thread::LocalKey<…>`
+STATIC = re.compile(VISIBILITY + r"(?<!')static\s+(?:mut\s+)?([A-Za-z_][A-Za-z0-9_]*)\s*:(?!:)")
+# The macros that declare a per-thread cell, and how each names it. `thread_static!` and `thread_root!` are the
+# project's wrappers (latexml_core/src/aux_macros.rs): the first's cell is its `static NAME`, the second's its `fn name`.
+CELL_MACROS = [("thread_local", STATIC), ("thread_static", STATIC),
+               ("thread_root", re.compile(VISIBILITY + r"fn\s+([A-Za-z_][A-Za-z0-9_]*)\s*\(\s*\)\s*->"))]
 
 
 def strip(text):
@@ -68,6 +80,7 @@ class File:
             self.text = handle.read()
         self._stripped = None
         self._fns = None
+        self._tests = None
 
     @property
     def stripped(self):
@@ -104,35 +117,49 @@ class File:
                     self._fns[match.group(1)].append(text[start:self.close_of(start) + 1])
         return self._fns
 
+    def test_spans(self):
+        """The (start, end) of each braced item under a `#[cfg(test)]` (a module, a function, a cell block)."""
+        if self._tests is None:
+            self._tests = []
+            text = self.stripped
+            for attribute in re.finditer(r"#\[cfg\(test\)\]", text):
+                opening = re.compile(r"[{;]").search(text, attribute.end())
+                if opening and opening.group(0) == "{":
+                    self._tests.append((opening.start(), self.close_of(opening.start())))
+        return self._tests
+
     def cells(self):
-        """(line, name, public, tags, bad tag lines, in test code) for each `static` of a `thread_local!`."""
-        if "thread_local!" not in self.text:
+        """(line, name, public, tags, bad tag lines, in test code) for each cell: a `static` of a `thread_local!` or
+        of the project's `thread_static!`, and the `fn` of a `thread_root!` (aux_macros.rs), whose callers and reset
+        name the cell by that function."""
+        if not any(macro + "!" in self.text for macro, _ in CELL_MACROS):
             return
         text, lines = self.stripped, self.text.split("\n")
-        for block in re.finditer(r"\bthread_local!\s*([{(])", text):
-            opener = block.group(1)
-            start = block.end() - 1
-            end = self.close_of(start, opener, "}" if opener == "{" else ")")
-            body = text[start:end]
-            for static in re.finditer(r"\b(pub(?:\s*\([^)]*\))?\s+)?static\s+(?:mut\s+)?([A-Za-z_][A-Za-z0-9_]*)\s*:", body):
-                before = body[:static.start()]
-                if before.count("{") - before.count("}") != (1 if opener == "{" else 0):
-                    continue
-                offset = start + static.start()
-                line = text.count("\n", 0, offset) + 1
-                tags, bad, above = [], [], line - 2
-                while above >= 0:
-                    candidate = lines[above]
-                    tagged = TAG.match(candidate)
-                    if tagged:
-                        value = TAG_VALUE.match(tagged.group(1))
-                        (tags if value else bad).append(value or candidate.strip())
-                    elif not re.match(r"^\s*(///|#\[|#!\[)", candidate):
-                        break
-                    above -= 1
-                in_test = ("/tests/" in self.rel or self.rel.endswith("tests.rs") or "/benches/" in self.rel
-                           or "#[cfg(test)]" in self.text[:offset])
-                yield line, static.group(2), bool(static.group(1)), tags, bad, in_test
+        for macro, declaration in CELL_MACROS:
+            for block in re.finditer(r"\b" + macro + r"!\s*([{(])", text):
+                opener = block.group(1)
+                start = block.end() - 1
+                end = self.close_of(start, opener, "}" if opener == "{" else ")")
+                body = text[start:end]
+                for static in declaration.finditer(body):
+                    before = body[:static.start()]
+                    if before.count("{") - before.count("}") != (1 if opener == "{" else 0):
+                        continue
+                    offset = start + static.start()
+                    line = text.count("\n", 0, offset) + 1
+                    tags, bad, above = [], [], line - 2
+                    while above >= 0:
+                        candidate = lines[above]
+                        tagged = TAG.match(candidate)
+                        if tagged:
+                            value = TAG_VALUE.match(tagged.group(1))
+                            (tags if value else bad).append(value or candidate.strip())
+                        elif not re.match(r"^\s*(///|#\[|#!\[)", candidate):
+                            break
+                        above -= 1
+                    in_test = ("/tests/" in self.rel or self.rel.endswith("tests.rs") or "/benches/" in self.rel
+                               or any(a < offset < b for a, b in self.test_spans()))
+                    yield line, static.group(2), bool(static.group(1)), tags, bad, in_test
 
 
 def rust_files():
@@ -230,7 +257,7 @@ def main():
                 continue
             counts[kind] += 1
             if kind == "test" and not in_test:
-                problems.append(f"BAD-TAG {where}: `test` on a cell outside #[cfg(test)] code and tests/")
+                problems.append(f"BAD-TAG {where}: `test` on a cell outside the braces of a #[cfg(test)] item and outside tests/")
             elif kind == "process":
                 named = resetters(entry, cell, public)
                 if named:
@@ -258,7 +285,7 @@ def main():
             print("ERROR: the baseline is a symbolic link; --bless writes a regular file only.")
             return 2
         with open(BASELINE, "w", encoding="utf-8") as handle:
-            handle.write("# tools/lint_thread_locals_baseline.txt — the thread_local! cells not yet tagged `// tl: …`\n")
+            handle.write("# tools/lint_thread_locals_baseline.txt — the per-thread cells not yet tagged `// tl: …`\n")
             handle.write("# (tools/lint_thread_locals.py). `<file>\\t<CELL>`; it only shrinks: tag a cell, delete its line.\n")
             handle.writelines(key + "\n" for key in keys)
         print(f"Blessed {os.path.relpath(BASELINE, ROOT)} ({len(keys)} entries).")
@@ -277,7 +304,8 @@ def main():
             problems.append("STALE baseline entry (the cell is gone or tagged: delete the line): " + key.replace("\t", ": "))
     if problems:
         print("\n".join(problems))
-        print("ERROR: a thread_local! cell without a truthful lifetime tag (the four tags: tools/lint_thread_locals.py's header).")
+        print("ERROR: a per-thread cell (thread_local!, thread_static!, thread_root!) without a truthful lifetime tag (the "
+              "four tags: tools/lint_thread_locals.py's header). Tag the new cell; delete a STALE line by hand (no --bless).")
         return 1
     total = sum(counts.values()) + len(keys)
     print(f"OK: {total} thread_local! cells ({counts['conversion']} conversion, {counts['process']} process, "

@@ -12,9 +12,11 @@ fail=0
 tree() {
   local dir="$TMP_ROOT/$1"
   mkdir -p "$dir/latexml_core/src" "$dir/tools"
-  printf '%s\n' "$2" > "$dir/latexml_core/src/planted.rs"
+  mkdir -p "$(dirname "$dir/latexml_core/src/$PLANT")"
+  printf '%s\n' "$2" > "$dir/latexml_core/src/$PLANT"
   if [ $# -ge 3 ]; then printf '%s\n' "$3" > "$dir/tools/lint_prop_unwrap_baseline.txt"; fi
 }
+PLANT=planted.rs
 # expect <name> <exit status> <word the output must hold>
 expect() {
   local out status=0
@@ -61,6 +63,30 @@ tree clean 'fn f(props: &M, w: &W, tags: &T) -> Option<()> {
   let all = props.len();
 }'
 expect clean 0 'OK: no property-map unwrap outside the baseline (0 baselined).'
+
+# test code is not scanned: a `#[cfg(test)]` module (a brace in a string inside it), a tests.rs, a tests/ directory
+tree test_module 'fn f(props: &M) -> Option<()> { props.get("id")?; None }
+#[cfg(test)]
+mod tests {
+  fn t(w: &W) { let s = "}"; w.get_property("font").unwrap(); }
+}'
+expect test_module 0 'OK: no property-map unwrap outside the baseline (0 baselined).'
+
+# production code after the test module closes is scanned again
+tree after_test_module '#[cfg(test)]
+mod tests {
+  fn t(w: &W) { w.get_property("font").unwrap(); }
+}
+fn f(w: &W) { w.get_property("font").unwrap(); }'
+expect after_test_module 1 'UNLISTED latexml_core/src/planted.rs:5: .get_property("font").unwrap()'
+
+PLANT=sub/tests.rs
+tree tests_file 'fn t(w: &W) { w.get_property("font").unwrap(); }'
+expect tests_file 0 'OK: no property-map unwrap outside the baseline (0 baselined).'
+PLANT=tests/planted.rs
+tree tests_dir 'fn t(w: &W) { w.get_property("font").unwrap(); }'
+expect tests_dir 0 'OK: no property-map unwrap outside the baseline (0 baselined).'
+PLANT=planted.rs
 
 LISTED=$'latexml_core/src/planted.rs\tprops.get("id").unwrap()  # a test reason'
 tree listed 'fn f(props: &M) { let id = props.get("id").unwrap(); }' "$LISTED"

@@ -31,6 +31,7 @@ latexml_package/src/package/report_cls.rs	RequireResource!(type => "text/css", c
 latexml_package/src/package/ulem_sty.rs	"?#isMath(<ltx:XMWrap class='ltx_ulem_#2'>#3</ltx:XMWrap>)(<ltx:text class='ltx_ulem_#2'>#3</ltx:text>)",
 latexml_package/src/package/url_sty.rs	let ltx_cmd = s!("ltx_{}", LEADING_BACKSLASH_RE.replace(&cmd.to_string(),""));
 latexml_post/resources/XSLT/LaTeXML-block-xhtml.xsl	<func:result select="f:if($context = 'inline',concat(' ltx_colspan ltx_colspan_',$n),'')"/>
+latexml_post/resources/XSLT/LaTeXML-block-xhtml.xsl	<xsl:attribute name="class">ltx_tag ltx_tag_<xsl:value-of select="local-name(../..)"/>
 latexml_post/resources/XSLT/LaTeXML-block-xhtml.xsl	<xsl:value-of select="concat('ltx_eqn_cell ltx_align_',$eqpos)"/>
 latexml_post/resources/XSLT/LaTeXML-block-xhtml.xsl	<xsl:value-of select="concat('ltx_eqn_cell ltx_eqn_',$eqpos,'_padleft')"/></xsl:attribute>
 latexml_post/resources/XSLT/LaTeXML-block-xhtml.xsl	<xsl:value-of select="concat('ltx_eqn_cell ltx_eqn_',$eqpos,'_padright')"/>
@@ -39,6 +40,7 @@ latexml_post/resources/XSLT/LaTeXML-block-xhtml.xsl	<xsl:value-of select="concat
 latexml_post/resources/XSLT/LaTeXML-block-xhtml.xsl	<xsl:value-of select="concat('ltx_tag_',local-name(../..))"/>
 latexml_post/resources/XSLT/LaTeXML-block-xhtml.xsl	select="concat('ltx_eqn_cell',f:if(@colspan,f:eqn-colspan-class($context,@colspan),''))"/>  # a static class, then f:eqn-colspan-class inside f:if
 latexml_post/resources/XSLT/LaTeXML-common.xsl	<xsl:value-of select="concat('ltx_',local-name(.))"/>
+latexml_post/resources/XSLT/LaTeXML-para-xhtml.xsl	<xsl:attribute name="class">ltx_flex_cell ltx_flex_size_<xsl:value-of select="$panel_count_keyword"/></xsl:attribute>
 latexml_post/resources/XSLT/LaTeXML-structure-xhtml.xsl	<xsl:value-of select="concat('ltx_title_',local-name(..))"/>
 latexml_post/src/crossref.rs	format!("ltx_glossary_{show}"),
 latexml_post/src/crossref.rs	format!("ltx_tocentry_{}{}", type_name, self_class),

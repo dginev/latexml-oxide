@@ -165,6 +165,79 @@ pub fn reset_x() {}
 pub fn reset_y() {}"
 expect tag_not_adjacent 1 'UNTAGGED latexml_core/src/cells.rs:4: X'
 
+# the project's wrappers (aux_macros.rs): `thread_static!` declares a static, `thread_root!` a function
+tree wrapper_untagged "thread_static! {
+  /// A doc comment.
+  static X: RefCell<Vec<&'static std::thread::LocalKey<u8>>> = RefCell::new(Vec::new());
+}
+$RESET_X"
+expect wrapper_untagged 1 'UNTAGGED latexml_core/src/cells.rs:3: X'
+
+tree root_untagged "thread_root! {
+pub fn x_root() -> RefCell<Vec<u8>> = RefCell::default();
+}
+$RESET_X"
+expect root_untagged 1 'UNTAGGED latexml_core/src/cells.rs:2: x_root'
+
+tree wrapper_baselined "thread_static! {
+  static X: RefCell<u8> = RefCell::new(0);
+}
+thread_root! {
+fn x_root() -> RefCell<u8> = RefCell::default();
+}
+$RESET_X" $'latexml_core/src/cells.rs\tX\nlatexml_core/src/cells.rs\tx_root'
+expect wrapper_baselined 0 '(0 conversion, 0 process, 0 guard, 0 test; 2 baselined, untagged).'
+
+# a root is reset through its function: the reset path names `y_root`
+tree wrapper_tagged 'thread_static! {
+  // tl: conversion(reset_x)
+  pub static X: RefCell<u8> = RefCell::new(0);
+}
+thread_root! {
+// tl: conversion(reset_y)
+fn y_root() -> RefCell<u8> = RefCell::default();
+}
+pub fn reset_x() { *X.borrow_mut() = 0; }
+pub fn reset_y() { *y_root().borrow_mut() = 0; }'
+expect wrapper_tagged 0 'OK: 2 thread_local! cells (2 conversion, 0 process, 0 guard, 0 test; 0 baselined, untagged).'
+
+tree wrapper_not_reset 'thread_static! {
+  // tl: conversion(reset_y)
+  static X: RefCell<u8> = RefCell::new(0);
+}
+pub fn reset_x() { *X.borrow_mut() = 0; }
+pub fn reset_y() {}'
+expect wrapper_not_reset 1 'NOT-RESET latexml_core/src/cells.rs:3: X: no `fn reset_y`'
+
+tree root_not_reset 'thread_root! {
+// tl: conversion(reset_x)
+fn y_root() -> RefCell<u8> = RefCell::default();
+}
+pub fn reset_x() {}
+pub fn reset_y() { *y_root().borrow_mut() = 0; }'
+expect root_not_reset 1 'NOT-RESET latexml_core/src/cells.rs:3: y_root: no `fn reset_x`'
+
+# production code after a closed `#[cfg(test)]` module is not test code
+tree test_after_test_module "#[cfg(test)]
+mod tests {}
+thread_local! {
+  // tl: test
+  static X: Cell<u8> = const { Cell::new(0) };
+}
+pub fn reset_x() {}
+pub fn reset_y() {}"
+expect test_after_test_module 1 'BAD-TAG latexml_core/src/cells.rs:5: X: `test` on a cell outside'
+
+# `#[cfg(test)]` on the block itself is test code
+tree test_on_block "#[cfg(test)]
+thread_local! {
+  // tl: test
+  static X: Cell<u8> = const { Cell::new(0) };
+}
+pub fn reset_x() {}
+pub fn reset_y() {}"
+expect test_on_block 0 '(0 conversion, 0 process, 0 guard, 1 test; 0 baselined, untagged).'
+
 tree no_root "$RESET_X"
 rm "$TMP_ROOT/no_root/latexml_contrib/src/lib.rs"
 expect no_root 1 'NO-ROOT latexml_contrib:reset_conversion_state'

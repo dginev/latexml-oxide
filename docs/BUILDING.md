@@ -141,13 +141,16 @@ before pushing.
 
 Three of its steps are source ratchets, each with a baseline in `tools/` that only shrinks (an entry that no longer
 matches fails too) and a header that gives its rule and what it cannot see. `lint_thread_locals.py`: every `static`
-of a `thread_local!` carries, on the line above it, `// tl: conversion(<reset_fn>)` (reset between conversions by
-that function, which must name the cell and be reached from the conversion-start resets), `// tl: process` (never
-reset), `// tl: guard` (scoped to a call) or `// tl: test`. `lint_class_tokens.sh`: an `ltx_` class token with a
+of a `thread_local!` or `thread_static!`, and the `fn` of a `thread_root!`, carries, on the line above it,
+`// tl: conversion(<reset_fn>)` (reset between conversions by that function, which must name the cell and be reached
+from the conversion-start resets), `// tl: process` (never reset), `// tl: guard` (scoped to a call) or `// tl: test`
+(inside a `#[cfg(test)]` item). `lint_class_tokens.sh`: an `ltx_` class token with a
 variable part comes from `cleaners::class_token` in Rust and `f:class-pref` in XSLT, never from `format!` or
-`concat()`. `lint_prop_unwrap.py`: a whatsit property is read with a `prop_*!` macro, `if let` or `?`, never
-unwrapped or indexed. A new cell, token or unwrap fails the step; fix the code rather than adding a baseline line,
-except for a false positive, listed with a trailing `  # <reason>`.
+`concat()`. `lint_prop_unwrap.py`: a whatsit property is read with `if let` or `?`, never unwrapped or indexed
+(test code is not scanned). A new cell, token or unwrap fails the step; fix the code rather than adding a baseline
+line, except for a false positive, listed with a trailing `  # <reason>`. A STALE line is deleted by hand; `--bless`
+is for the first seeding and for a merge read by hand. After a rebase a NEW line is the other branch's cell, token or
+unwrap: read it, then fix or tag it.
 
 This workspace is heavy for rust-analyzer (large proc-macro bodies); the checked-in `.vscode/settings.json`
 ships a stability profile that keeps the IDE responsive.

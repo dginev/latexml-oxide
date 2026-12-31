@@ -654,37 +654,65 @@ mod tests {
     assert_eq!(a, b);
   }
 
-  /// A state whose current font is the text default, for the sizing fallbacks.
-  fn state_with_font() {
-    use crate::state::{State, StateOptions, assign_value, set_state};
-    set_state(State::new(StateOptions::default()));
-    assign_value("font", Stored::Font(Rc::new(Font::text_default())), None);
+  fn tbox(text: &str) -> Digested {
+    Digested::from(crate::Tbox {
+      text: arena::pin(text),
+      ..crate::Tbox::default()
+    })
   }
 
+  /// Two lines centred on the math axis: the one size here that the sizing font decides (a box's width is its own
+  /// font's), so the test tells the current font from a hard-coded default.
   #[test]
   fn sizing_a_whatsit_without_a_font_property_uses_the_current_font() {
-    state_with_font();
-    let w = Whatsit::default();
+    use crate::state::{State, StateOptions, assign_font, set_state};
+    set_state(State::new(StateOptions::default()));
+    let default = Rc::new(Font::text_default());
+    assign_font(default.clone(), None);
+    let earlier = lookup_font().expect("a current font");
+    let larger = Rc::new(Font {
+      size: default.size.map(|size| size * 2.0),
+      ..Font::text_default()
+    });
+    let lines = || vec![tbox("x"), tbox("y")];
+    let options = || {
+      let mut options = HashMap::default();
+      options.insert("mode", Stored::from("vertical"));
+      options.insert("vattach", Stored::from("middle"));
+      options
+    };
+    let mut w = Whatsit::default();
+    w.set_args(lines().into_iter().map(Some).collect());
     assert!(w.get_property("font").is_none());
-    let size = w.compute_size(HashMap::default()).unwrap();
-    let zero = Dimension::default();
-    assert_eq!(
-      size,
-      (zero, zero, zero),
-      "no body, no arguments: an empty box"
-    );
+    // the current font, set as ordinary code sets it
+    assign_font(larger.clone(), None);
+    let size = w.compute_size(options()).unwrap();
+    assign_font(earlier, None);
+    let sized_with = |font: &Rc<Font>| font.compute_boxes_size(&lines(), options()).unwrap();
+    assert_eq!(size, sized_with(&larger), "the current font sizes it");
+    assert_ne!(size.1, sized_with(&default).1, "not the default font");
   }
 
+  /// No panic, and the size the property would give. The literal is a box of its own (default) font, so this
+  /// sizer's result does not depend on the font it looks up: the test cannot tell which font the fallback took.
   #[test]
-  fn a_literal_string_sizer_without_a_font_property_uses_the_current_font() {
-    use crate::binding::def::traits::IntoOption;
-    state_with_font();
+  fn a_literal_string_sizer_without_a_font_property_does_not_panic() {
+    use crate::{
+      binding::def::traits::IntoOption,
+      state::{State, StateOptions, assign_font, set_state},
+    };
+    set_state(State::new(StateOptions::default()));
+    assign_font(Rc::new(Font::text_default()), None);
     let sizer: Option<crate::definition::SizingClosure> = "x".into_option();
     let sizer = sizer.expect("a literal string gives a sizer");
     let mut with_font = Whatsit::default();
     with_font.set_font(Rc::new(Font::text_default()));
     let expected = sizer(&with_font).unwrap();
-    // the same size as with the property set to the current font, instead of a panic
+    assert_ne!(
+      expected.0,
+      Dimension::default(),
+      "a non-empty string has a width"
+    );
     assert_eq!(sizer(&Whatsit::default()).unwrap(), expected);
   }
 

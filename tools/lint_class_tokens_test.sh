@@ -56,6 +56,27 @@ expect xslt_concat 1 "NEW latexml_post/resources/XSLT/planted.xsl: <xsl:value-of
 tree xslt_avt "$XSL" '    <span class="ltx_x_{@kind}"/>'
 expect xslt_avt 1 'NEW latexml_post/resources/XSLT/planted.xsl: <span class="ltx_x_{@kind}"/>'
 
+# the text-node form: a value written after the literal inside an attribute
+tree xslt_text_node "$XSL" '    <xsl:attribute name="class">ltx_tag ltx_x_<xsl:value-of select="$v"/></xsl:attribute>'
+expect xslt_text_node 1 'NEW latexml_post/resources/XSLT/planted.xsl: <xsl:attribute name="class">ltx_tag ltx_x_<xsl:value-of'
+
+# a reason holding the letter `t` and a backslash is stripped whole (no `\t` in a sed bracket)
+tree reason_with_t "$RS" '  let class = format!("ltx_x_{v}");' \
+  $'latexml_core/src/planted.rs\tlet class = format!("ltx_x_{v}");  # not a class: a path\\tail'
+expect reason_with_t 0 '(1 baselined, 1 of them false positives with a reason)'
+
+# reads of a prefix build nothing
+tree prefix_reads "$RS" 'fn f(v: &str) -> bool {
+  let a = v.ends_with("ltx_x_") || v.find("ltx_x_").is_some() || v.rfind("ltx_y_").is_some();
+  let b = v.replace("ltx_x_", "");
+  v.strip_suffix("ltx_x_").is_some()
+}'
+expect prefix_reads 0 'OK: no new hand-built ltx_ class token (0 baselined'
+
+# the message names the route for a false positive
+tree false_positive_route "$RS" '  let class = v == "ltx_x_";'
+expect false_positive_route 1 '# <reason>'
+
 tree clean_rust "$RS" 'fn f(v: &str) {
   let a = "ltx_title";
   let b = class_token("ltx_x_", v);

@@ -10,10 +10,11 @@
 #   A (Rust)  `ltx_<name>` directly followed by a hole: `{…}` (format!/s!), `#1` / `#prop` or `&fn` (a constructor
 #             template)
 #   B (Rust)  a literal ending in a prefix, `ltx_<name>_"`, that is not the first argument of `class_token(` or of a
-#             test (`starts_with(`, `strip_prefix(`, `contains(`, `trim_start_matches(`)
+#             read of a prefix (`starts_with(`, `ends_with(`, `strip_prefix(`, `strip_suffix(`, `contains(`, `find(`,
+#             `rfind(`, `replace(`, `trim_start_matches(`)
 #   X (XSLT)  `'ltx_<name>',` followed by a value (in a `concat(`), unless the literal is `f:class-pref(`'s first
 #             argument or the value is a call of `f:class-pref(`, `f:new-tokens(` or `f:eqn-colspan-class(`; and an
-#             attribute value template `class="ltx_<name>{…}"`
+#             attribute value template `class="ltx_<name>{…}"`; and the text-node form `ltx_<name><xsl:value-of …/>`
 # in latexml_{core,engine,package,contrib,post,math_parser}/src, latexml_oxide/{src,bin} and
 # latexml_post/resources/XSLT/*.xsl. `#[cfg(test)] mod … { … }` blocks, `tests.rs`, `tests/` directories and `//`
 # comment lines are not scanned.
@@ -24,12 +25,16 @@
 #
 # It matches spellings, so it does not see: a token assembled without `ltx_` in the same literal
 # (`format!("{prefix}{name}")`), `concat()`/`join`/`push_str` of a value after a static class, a helper call broken
-# over two lines (pattern B then lists it), or a class that does not start with `ltx_`. Nor does it say that a
+# over two lines (pattern B then lists it), or a class that does not start with `ltx_`. In XSLT two rarer forms
+# pass: `concat(&quot;ltx_x_&quot;,$v)` and `<xsl:text>ltx_x_</xsl:text><xsl:value-of …/>`. Nor does it say that a
 # `class_token` call is right.
 #
 # Usage:
 #   tools/lint_class_tokens.sh           # check; exit 1 on a new line or a stale entry
-#   tools/lint_class_tokens.sh --bless   # rewrite the baseline to the tree (reasons kept)
+#   tools/lint_class_tokens.sh --bless   # rewrite the baseline to the tree (reasons kept): for the first seeding,
+#                                        # and for a merge whose `git diff` of the baseline is read by hand. The
+#                                        # routine is by hand: delete a STALE line, fix a NEW one (or list it with
+#                                        # its reason, when it is a false positive).
 # Env: LINT_ROOT (default: the repository).
 
 set -euo pipefail
@@ -65,7 +70,7 @@ current() {
             hit = line ~ /ltx_[A-Za-z0-9_-]*([{][^}]*[}]|#[A-Za-z0-9]|&[A-Za-z])/
             if (!hit) {
               rest = line
-              gsub(/(class_token|starts_with|strip_prefix|contains|trim_start_matches)\([ \t]*&?"ltx_[A-Za-z0-9_-]*_"/, "", rest)
+              gsub(/(class_token|starts_with|ends_with|strip_prefix|strip_suffix|contains|rfind|find|replace|trim_start_matches)\([ \t]*&?"ltx_[A-Za-z0-9_-]*_"/, "", rest)
               hit = rest ~ /ltx_[A-Za-z0-9_-]*_"/
             }
             if (hit) printf "%s\t%s\n", F, line
@@ -81,7 +86,8 @@ current() {
             rest = line
             gsub(/f:class-pref\([ \t]*\047ltx_[A-Za-z0-9_]*\047[ \t]*,/, "", rest)
             gsub(/\047[ \t]*,[ \t]*f:(class-pref|new-tokens|eqn-colspan-class)\(/, "", rest)
-            if (rest ~ /ltx_[A-Za-z0-9_]*\047[ \t]*,[ \t]*[^\047 \t]/ || rest ~ /="[^"]*ltx_[A-Za-z0-9_]*[{]/)
+            if (rest ~ /ltx_[A-Za-z0-9_]*\047[ \t]*,[ \t]*[^\047 \t]/ || rest ~ /="[^"]*ltx_[A-Za-z0-9_]*[{]/ ||
+                rest ~ /ltx_[A-Za-z0-9_]*<xsl:value-of/)
               printf "%s\t%s\n", F, line
           }
         ' "$f"
@@ -90,8 +96,12 @@ current() {
   } | sort
 }
 
-# the baseline without comments and reasons, sorted
-listed() { { grep -vE '^[[:space:]]*(#|$)' "$BASELINE" || true; } | sed -E 's/  # [^\t]*$//' | sort; }
+# the baseline without comments and reasons, sorted (awk, not sed: `\t` in a sed bracket is GNU only)
+listed() {
+  awk '!/^[ \t]*(#|$)/ { at = match($0, /  # [^\t]*$/); print (at ? substr($0, 1, at - 1) : $0) }' "$BASELINE" | sort
+}
+# "<file>\t<line>" as "  <word> <file>: <line>"
+show() { awk -v W="$1" '{ sub(/\t/, ": "); print "  " W " " $0 }'; }
 
 now=$(current)
 
@@ -130,14 +140,16 @@ stale=$(comm -23 <(listed) <(printf '%s\n' "$now") | sed '/^$/d')
 status=0
 if [[ -n "$added" ]]; then
   echo "ERROR: a class token built by hand from a value (NEW, not in $BASELINE):"
-  printf '%s\n' "$added" | sed 's/\t/: /; s/^/  NEW /'
+  printf '%s\n' "$added" | show NEW
   echo "Use latexml_core::common::cleaners::class_token(prefix, name) in Rust, f:class-pref(prefix, string) in XSLT:"
-  echo "a raw value can hold a space (two classes) or be empty (a bare prefix)."
+  echo "a raw value can hold a space (two classes) or be empty (a bare prefix). A line that builds no class (a false"
+  echo "positive) is listed in $BASELINE as \`<file><TAB><the line, trimmed>  # <reason>\`."
   status=1
 fi
 if [[ -n "$stale" ]]; then
-  echo "ERROR: STALE baseline entry (the line is gone or changed): delete it, or run tools/lint_class_tokens.sh --bless"
-  printf '%s\n' "$stale" | sed 's/\t/: /; s/^/  STALE /'
+  echo "ERROR: STALE baseline entry (the line is gone or changed): delete the line from $BASELINE by hand"
+  echo "(a changed line shows as STALE and NEW: fix the NEW one; --bless would admit it unread)."
+  printf '%s\n' "$stale" | show STALE
   status=1
 fi
 [ "$status" -eq 0 ] || exit 1

@@ -1,4 +1,4 @@
-# tools/lint_thread_locals_baseline.txt — the thread_local! cells not yet tagged `// tl: …`
+# tools/lint_thread_locals_baseline.txt — the per-thread cells not yet tagged `// tl: …`
 # (tools/lint_thread_locals.py). `<file>\t<CELL>`; it only shrinks: tag a cell, delete its line.
 latexml_contrib/src/aaai_sty.rs	AAAI_DOTTED
 latexml_contrib/src/aaai_sty.rs	AAAI_FIRST_NOTES
@@ -52,18 +52,26 @@ latexml_core/src/binding/load_once.rs	ANSWERED
 latexml_core/src/binding/load_once.rs	REPEAT
 latexml_core/src/binding/load_once.rs	REQUESTS
 latexml_core/src/binding/store_setters.rs	RAW_CLASS_READS
+latexml_core/src/common/arena.rs	ASCII_CHAR_SYM
 latexml_core/src/common/arena.rs	BUFFER_LEN
 latexml_core/src/common/arena.rs	CACHED
 latexml_core/src/common/arena.rs	CACHED
+latexml_core/src/common/arena.rs	PINNED_SITES
+latexml_core/src/common/arena.rs	SUFFIXED_KEY
+latexml_core/src/common/arena.rs	arena_root
+latexml_core/src/common/arena.rs	overflow_root
 latexml_core/src/common/error.rs	CONSECUTIVE_ERROR_COUNT
+latexml_core/src/common/error.rs	DEFERRED_NOTES
 latexml_core/src/common/error.rs	DEMOTE_FATALS
 latexml_core/src/common/error.rs	FATALS_LOGGED
 latexml_core/src/common/error.rs	FATAL_MUTE
 latexml_core/src/common/error.rs	IGNORED_RECORDS
 latexml_core/src/common/error.rs	IGNORE_DIAGNOSTICS
+latexml_core/src/common/error.rs	LAST_ERROR_KEY
 latexml_core/src/common/error.rs	LAST_RESOURCE_FATAL
 latexml_core/src/common/error.rs	MACRO_DIAG_DEPTH
 latexml_core/src/common/error.rs	MUTED_ERRORS
+latexml_core/src/common/error.rs	REPORT
 latexml_core/src/common/error.rs	RESOURCE_FATAL_SEEN
 latexml_core/src/common/error.rs	SESSION_RECORDS
 latexml_core/src/common/error.rs	SILENCE_PROGRESS_NOTES
@@ -77,6 +85,8 @@ latexml_core/src/common/font/coverage.rs	FAMILY_INDEX
 latexml_core/src/common/font/coverage.rs	FONT_INDEX
 latexml_core/src/common/font/delimiter.rs	MATHSY
 latexml_core/src/common/font/tfm.rs	TFM_CACHE
+latexml_core/src/common/local_assignments.rs	LOCALIZED_VARS
+latexml_core/src/common/model.rs	MODEL
 latexml_core/src/cycle_guard.rs	VALUE_SALT
 latexml_core/src/definition/conditional.rs	PREDICTED_CLOSED
 latexml_core/src/definition/expandable.rs	NATIVE_CALL
@@ -101,9 +111,11 @@ latexml_core/src/document/node_box_removal/tests.rs	LOOKED
 latexml_core/src/dump_reader.rs	CURRENT_LOAD_CTX
 latexml_core/src/dump_reader.rs	DEFERRED_ALIASES
 latexml_core/src/gullet.rs	BRACED_LENGTH_FN
+latexml_core/src/gullet.rs	COLUMN_ENDS
 latexml_core/src/gullet.rs	CSNAME_DEPTH
 latexml_core/src/gullet.rs	CS_NAME_BUFFER
 latexml_core/src/gullet.rs	DEBUG_RECENT_TOKENS
+latexml_core/src/gullet.rs	DEFERRED_COMMANDS
 latexml_core/src/gullet.rs	EXPAND_DEPTH
 latexml_core/src/gullet.rs	EXPAND_DEPTH_LIMIT
 latexml_core/src/gullet.rs	INERT_SHORTHANDS
@@ -111,9 +123,11 @@ latexml_core/src/gullet.rs	INTERNAL_DIMENSION_FN
 latexml_core/src/gullet.rs	LENGTH_OPERATORS
 latexml_core/src/gullet.rs	MOUTH_CLOSED_ERRORS
 latexml_core/src/gullet.rs	NUMBER_SCAN_DEPTH
+latexml_core/src/gullet.rs	OPERAND_VALUES
 latexml_core/src/gullet.rs	PAR_ENDS_ARGUMENT
 latexml_core/src/gullet.rs	READING_OPERAND
 latexml_core/src/gullet.rs	SPECULATIVE_DIGESTIONS
+latexml_core/src/gullet.rs	gullet_root
 latexml_core/src/keyvals.rs	SEEN_MISSING
 latexml_core/src/ligature.rs	SCRIPT_LIGATURES
 latexml_core/src/parameter.rs	ARGUMENT_TAILS
@@ -137,6 +151,9 @@ latexml_core/src/state.rs	STATE_IN_USE
 latexml_core/src/state.rs	STORE_CALLS
 latexml_core/src/state.rs	WATCH
 latexml_core/src/state.rs	WRITES_WATCHED
+latexml_core/src/state.rs	state_root
+latexml_core/src/state.rs	std_state_root
+latexml_core/src/state.rs	sty_state_root
 latexml_core/src/stomach.rs	ABANDONED_FRAMES
 latexml_core/src/stomach.rs	ARG_DIGEST_DEPTH
 latexml_core/src/stomach.rs	CONVERSION_DEADLINE
@@ -166,6 +183,7 @@ latexml_core/src/stomach.rs	SPILL_WATERMARK_OVERRIDE
 latexml_core/src/stomach.rs	STASHED_FATAL
 latexml_core/src/stomach.rs	STREAMING_RESTART_SIGNAL
 latexml_core/src/stomach.rs	STREAMING_RESTART_WATERMARK
+latexml_core/src/stomach.rs	stomach_root
 latexml_core/src/stomach/bib_field.rs	CUTS
 latexml_core/src/stomach/bib_field.rs	FIELDS
 latexml_core/src/stomach/time_budget.rs	BUDGET
@@ -179,11 +197,28 @@ latexml_core/src/token.rs	FIELD_LEDGER_SETTLED
 latexml_core/src/token.rs	FIELD_NOTES_HOOK
 latexml_core/src/token.rs	FIELD_STAMPED_BOXES
 latexml_core/src/token.rs	NOEXPAND_FAMILY_MEMO
+latexml_core/src/token.rs	TOKEN_ALIGN
+latexml_core/src/token.rs	TOKEN_BEGIN
+latexml_core/src/token.rs	TOKEN_CR
+latexml_core/src/token.rs	TOKEN_END
+latexml_core/src/token.rs	TOKEN_ENDCSNAME
+latexml_core/src/token.rs	TOKEN_EXPANDAFTER
+latexml_core/src/token.rs	TOKEN_MATH
 latexml_core/src/token.rs	TOKEN_ORIGINS
+latexml_core/src/token.rs	TOKEN_PARAM
+latexml_core/src/token.rs	TOKEN_RELAX
+latexml_core/src/token.rs	TOKEN_SPACE
+latexml_core/src/token.rs	TOKEN_SUB
+latexml_core/src/token.rs	TOKEN_SUPER
 latexml_core/src/util/image.rs	IMAGE_DIMENSIONS_MEMO
 latexml_core/src/util/image.rs	PDF_PAGE_BOX_MEMO
 latexml_core/src/util/image.rs	PDF_PAGE_COUNT_MEMO
+latexml_core/src/util/logger.rs	DEFERRED
+latexml_core/src/util/logger.rs	DEFERRED_AT_LABEL
 latexml_core/src/util/logger.rs	EMPTY_HELD_TAGS
+latexml_core/src/util/logger.rs	HELD
+latexml_core/src/util/logger.rs	LABEL_USES
+latexml_core/src/util/logger.rs	LOG_BUFFER
 latexml_core/src/util/pathname.rs	CACHE
 latexml_core/src/util/pathname.rs	KPSE_MEMO
 latexml_core/src/util/pathname/confinement.rs	ACTIVE
