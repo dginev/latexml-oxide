@@ -1,0 +1,16 @@
+% mechanism: book.sty is `\@obsoletefile{book.cls}{book.sty}\LoadClass{book}`; in LaTeX 2.09 mode `\@obsoletefile` gives
+%   the class the options of the file that inputs it (latex209.def:161-165): book.cls takes 12pt and twoside, and the ones
+%   it does not know are packages (:124-126).
+% witness: 0909.4399
+% oracle:  pdflatex 0 errors, 0 warnings: "Size 2, twoside, graphics loaded."
+% engines: rust MAIN1735: 1 warning, "Size 0, twoside, no graphics."
+% expect:  the oracle's words
+% status:  RED (MAIN1735) -> GREEN (SINGLES1)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `Size 2, twoside, graphics loaded.`
+\documentstyle[epsfig,12pt,twoside]{obsoletebook209}
+\begin{document}
+\makeatletter
+Size \@ptsize, \if@twoside two\else one\fi side, \ifx\includegraphics\undefined no graphics\else graphics loaded\fi.
+\end{document}

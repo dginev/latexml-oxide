@@ -445,7 +445,7 @@ LoadDefinitions!({
   // emulateapj), so the trap would fire on binding code pdflatex never runs (astro-ph9606143, astro-ph9701025,
   // cond-mat9906271, astro-ph9809336, astro-ph9806372) — it lands once binding internals use a kernel-internal
   // ensure-math (SYNC row). OXIDIZED_DESIGN_DIVERGENCES #725.
-  // Not applied, the native engine standing for them: the missing-file and obsolete-file fallbacks (:140-168, the
+  // Not applied, the native engine standing for them: the missing-file fallback (:140-160, the
   // `.sty`-as-class branches below), the byte catcodes
   // (:214-228), `\verb`, the font-selection redefinitions (`\rm`…`\em`, `\@setfontsize`, the symbol fonts and math
   // alphabets, `\DeclareOldFontCommand`, :273-335), tracefnt (:273), the marks and the output-routine resets. Perl's
@@ -481,8 +481,18 @@ with \string\documentclass\space rather than \string\documentstyle}}%
 \def\viiipt{\edef\f@size{\@viiipt}\rm}\def\ixpt{\edef\f@size{\@ixpt}\rm}\def\xpt{\edef\f@size{\@xpt}\rm}
 \def\xipt{\edef\f@size{\@xipt}\rm}\def\xiipt{\edef\f@size{\@xiipt}\rm}\def\xivpt{\edef\f@size{\@xivpt}\rm}
 \def\xviipt{\edef\f@size{\@xviipt}\rm}\def\xxpt{\edef\f@size{\@xxpt}\rm}\def\xxvpt{\edef\f@size{\@xxvpt}\rm}
+\let\@obsoletefile\lx@latex@ix@obsoletefile
 \RequirePackage{latexsym}"
   );
+
+  // latex209.def:161-165 `\@obsoletefile{book.cls}{book.sty}`, which book.sty runs before its `\LoadClass{book}`: the
+  // options of the file that inputs it are the class's (0909.4399, a class file with `\input book.sty`).
+  DefPrimitive!("\\lx@latex@ix@obsoletefile{}{}", sub[(class, _obsolete)] {
+    let file = class.to_string();
+    if let Some((name, ext)) = file.trim().rsplit_once('.') {
+      pass_options(name, ext, calling_file_options()?)?;
+    }
+  });
 
   // OXIDIZED_DESIGN #179: the "has chapters" step at the 2.09 class's end.
   DefPrimitive!("\\lx@latex@ix@settle@chapters", {
