@@ -40,6 +40,14 @@ fn formats(xml: &str) -> (String, String) {
   )
 }
 
+/// The dates and classifications of `xml`, whole.
+fn stated(xml: &str) -> Vec<&str> {
+  let lines = xml.lines().map(str::trim);
+  lines
+    .filter(|line| line.starts_with("<date") || line.starts_with("<classification"))
+    .collect()
+}
+
 /// jasatex.cls (1009.5642) lists the sources REVTeX 4 shares with it, bioeng.cls (q-bio0509014) says it is revtex4.cls.
 /// Read raw, each erred (`\AU@opr`), repeated the names in a third creator and lost every affiliation.
 #[test]
@@ -136,6 +144,46 @@ fn a_copy_sets_the_citations_and_numbers_its_original_does_not() {
       expected,
       "{declared} {own_lines}{preamble}"
     );
+  }
+}
+
+/// amsart.cls:690, :711's placeholder copyright and codes, which it prints for no paper without a `\publname`, are not the paper's
+/// (0907.1858, 1806.05309, 1608.04963; declared amsart: 0706.3729); a journal's own copyright, or the document's, is.
+#[test]
+fn a_copys_placeholders_are_not_the_papers() {
+  let header = "%%\n%% This is file `amsart.cls',\n%% generated with the docstrip utility.\n";
+  let journal = "\\def\\publname{JOURNAL OF COPIES}\n\\copyrightinfo{2010}{The Copy Society}\n";
+  let codes = "\\copyrightinfo{2011}{Ann Able}\\PII{S 12}\n";
+  for (declared, own_lines, document, expected) in [
+    ("kepcopy", "", "", vec![]),
+    ("amsart", "", "", vec![]),
+    ("kepcopy", journal, "", vec![
+      "<date name=\"©\" role=\"copyright\">2010, The Copy Society</date>",
+    ]),
+    ("kepcopy", "", codes, vec![
+      "<date name=\"©\" role=\"copyright\">2011, Ann Able</date>",
+      "<classification name=\"Classification:\u{a0}\" scheme=\"PII\">S 12</classification>",
+    ]),
+  ] {
+    // (one of the codes changed, as 0907.1858's kepart2010.cls has it)
+    let class = renamed("amsart", declared, header);
+    let (code, end) = (
+      "\\PII{S \\ISSN(XX)0000-0}",
+      "\\if@compatibility \\else\\endinput\\fi",
+    );
+    assert!(
+      class.contains(code) && class.contains(end),
+      "amsart's lines"
+    );
+    let class = class
+      .replace(code, "\\PII{S XXXX-XXXX(XX)0000-0}")
+      .replace(end, &format!("{own_lines}{end}"));
+    let tex = format!(
+      "\\documentclass{{kepcopy}}\n\\begin{{document}}\n\\title{{A title}}\\author{{Ann Able}}\n{document}\\maketitle\n\\section{{One}}\nBody.\n\\end{{document}}\n"
+    );
+    let (log, xml) = convert_files_with(&tex, &[("kepcopy.cls", &class)], Some("ar5iv.sty"));
+    assert_eq!(error_count(&log), 0, "{declared} {own_lines}: {log}");
+    assert_eq!(stated(&xml), expected, "{declared} {own_lines}{document}");
   }
 }
 

@@ -569,6 +569,21 @@ pub fn begin_document_code(code: &str) -> String {
     .join("\n")
 }
 
+/// The calls `\name{…}…` in `code` with nothing but braced arguments, each the name, the arguments and the whole call.
+pub fn braced_calls(code: &str) -> impl Iterator<Item = (&str, Vec<&str>, &str)> {
+  static CALL: LazyLock<Regex> =
+    LazyLock::new(|| Regex::new(r"(\\[A-Za-z@]+)((?:\s*\{[^{}]*\})+)").expect("a valid pattern"));
+  CALL.captures_iter(code).filter_map(|call| {
+    let (name, args) = (call.get(1)?.as_str(), call.get(2)?.as_str());
+    let args = args.split('}').filter_map(|arg| arg.split_once('{'));
+    Some((
+      name,
+      args.map(|(_, arg)| arg).collect(),
+      call.get(0)?.as_str(),
+    ))
+  })
+}
+
 /// Is `text`, the file `name`, a copy of `binding`.`binding_ext`, and why? In this order: it loads the bound file
 /// ([`loads_its_base`]); half of its code lines are TeX Live's bound file's, where there is one; it is the bound file of a
 /// year ([`is_of_a_year`]); by the names it defines ([`shares_names`]). Cuts and witnesses: OD #1560.

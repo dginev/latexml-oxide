@@ -791,7 +791,8 @@ pub fn copy_title_page_prints(store: &Token) -> Option<bool> {
             work.push((id, callee.clone()));
           }
         },
-        None if cs == T_CS!("\\maketitle") || cs == T_CS!("\\@maketitle") => return Some(true),
+        // (not `\maketitle`, which only its own code names: amsart.cls:624 `\do\maketitle`, 0907.1858)
+        None if cs == T_CS!("\\@maketitle") => return Some(true),
         _ => {},
       }
     }
@@ -6479,6 +6480,55 @@ fn read_tokens_to_the_end() -> Result<()> {
   Ok(())
 }
 
+/// Of the front matter a class's copy queued as it was read, beside the kernel's fields (`hand_copy_frontmatter_defaults`), only what the
+/// class states itself and prints is the page's: not amsart.cls:690, :711's placeholders, in a copy of it (0907.1858, 1806.05309,
+/// 1608.04963, 0706.3729), but a journal's own `\copyrightinfo` (OXIDIZED_DESIGN_DIVERGENCES #1560).
+fn drop_class_placeholders() {
+  let Some(Stored::FrontmatterRaw(mut defaults)) = remove_value("frontmatter_copy_defaults") else {
+    return;
+  };
+  let mut copies = None;
+  defaults.retain(|(tag, attributes, command)| {
+    let role = attributes.get("role").map_or("", String::as_str);
+    if !(tag == "ltx:classification" || (tag == "ltx:date" && !matches!(role, "" | "creation"))) {
+      return true;
+    }
+    let words = own_file::unspaced(&command.to_string());
+    let copies = copies.get_or_insert_with(own_file::copies_and_originals);
+    let stated = copies.iter().any(|(code, original)| {
+      own_file::braced_calls(code).any(|(setter, arguments, call)| {
+        arguments.iter().any(|argument| !argument.trim().is_empty())
+          && arguments
+            .iter()
+            .all(|argument| words.contains(&own_file::unspaced(argument)))
+          && !original
+            .as_ref()
+            .is_some_and(|original| original.contains(&own_file::unspaced(call)))
+          && copy_own_body(&T_CS!(setter)).is_some_and(|body| {
+            let body = body.unlist_ref();
+            let mut stores = body.iter().zip(data_positions(body));
+            stores.any(|(t, written)| written && copy_title_page_prints(t) == Some(true))
+          })
+      })
+    });
+    if !stated {
+      Info!(
+        "frontmatter",
+        tag,
+        s!(
+          "The class's default {tag} is a placeholder, or not printed by its title page: not shown"
+        )
+      );
+    }
+    stated
+  });
+  assign_value(
+    "frontmatter_copy_defaults",
+    Stored::FrontmatterRaw(defaults),
+    Some(Scope::Global),
+  );
+}
+
 /// The net's notes ([`hand_net_stores`]) of the stores `handed`, digested.
 fn net_note_calls(handed: Vec<SymStr>) -> Result<Vec<Digested>> {
   let mut calls: Vec<Token> = Vec::new();
@@ -9724,6 +9774,7 @@ LoadDefinitions!({
   DefMacro!("\\lx@copy@hook@formats", sub[_args] { copy_hook_formats() });
   DefPrimitive!("\\lx@store@defaults", sub[_args] {
     verify_title_page_labels()?;
+    drop_class_placeholders();
     hand_copy_frontmatter_defaults();
     // (the displaced setters' calls the title page prints, the authors' contacts before any store makes a creator of
     // its own: [`route_and_hand_displaced`])
