@@ -352,9 +352,9 @@ pub fn held(dest: &Path, bytes: &[u8]) -> Held {
     Ok(meta) if meta.file_type().is_symlink() => {
       let target = latexml_core::util::pathname::read_allowed(&dest.to_string_lossy())
         && fs::metadata(dest).is_ok_and(|target| target.is_file() && target.len() > 0);
-      match fs::read(dest)
-        .ok()
-        .filter(|_| target)
+      match target
+        .then(|| fs::read(dest).ok())
+        .flatten()
         .map(|existing| held_bytes(&existing, bytes))
       {
         Some(kept @ (Held::Users | Held::Current)) => kept,
@@ -961,6 +961,25 @@ mod tests {
         let to_locked = dir.path().join("to_locked.css");
         symlink(&locked, &to_locked).unwrap();
         assert_eq!(held(&to_locked, bundled), Held::Nothing);
+      }
+      // A link to a FIFO is not opened (a read would wait for a writer): the judging runs beside a 30 s limit.
+      let pipe = dir.path().join("pipe");
+      if std::process::Command::new("mkfifo")
+        .arg(&pipe)
+        .status()
+        .is_ok_and(|made| made.success())
+      {
+        let to_pipe = dir.path().join("to_pipe.css");
+        symlink(&pipe, &to_pipe).unwrap();
+        let (done, judged) = std::sync::mpsc::channel();
+        std::thread::spawn(move || done.send(held(&to_pipe, bundled)));
+        assert_eq!(
+          judged.recv_timeout(std::time::Duration::from_secs(30)),
+          Ok(Held::Nothing),
+          "a link to a FIFO"
+        );
+      } else {
+        eprintln!("Skip: no mkfifo, the FIFO row of `held` did not run");
       }
     }
   }

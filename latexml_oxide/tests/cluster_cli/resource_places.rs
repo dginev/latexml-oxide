@@ -627,6 +627,51 @@ fn an_identical_copy_is_not_rewritten_and_a_link_is_judged_by_its_target() {
   }
 }
 
+/// A link under a bundled name that leads to a FIFO is replaced without being opened (a read would wait for a writer
+/// for ever): the conversion ends within its own 60 s limit and the FIFO stays one (OD #1165).
+#[cfg(unix)]
+#[test]
+fn a_link_to_a_fifo_is_replaced_and_not_read() {
+  use std::os::unix::fs::FileTypeExt;
+  let layout = Layout::new(&[("src/d.tex", HELLO), ("out/.keep", "")]);
+  let pipe = layout.at("pipe");
+  if !Command::new("mkfifo")
+    .arg(&pipe)
+    .status()
+    .is_ok_and(|made| made.success())
+  {
+    eprintln!("Skip: no mkfifo");
+    return;
+  }
+  let link = layout.at("out/LaTeXML.css");
+  std::os::unix::fs::symlink(&pipe, &link).unwrap();
+  let mut child = Command::new(env!("CARGO_BIN_EXE_latexml_oxide"))
+    .args(["--dest=../out/d.html", "d.tex"])
+    .current_dir(layout.at("src"))
+    .stderr(std::process::Stdio::null())
+    .spawn()
+    .expect("spawn latexml_oxide");
+  let started = std::time::Instant::now();
+  let ended = loop {
+    match child.try_wait().unwrap() {
+      Some(status) => break Some(status),
+      None if started.elapsed().as_secs() >= 60 => break None,
+      None => std::thread::sleep(std::time::Duration::from_millis(100)),
+    }
+  };
+  if ended.is_none() {
+    child.kill().unwrap();
+    child.wait().unwrap();
+  }
+  assert!(
+    ended.is_some_and(|status| status.success()),
+    "the conversion waited on the FIFO or failed: {ended:?}"
+  );
+  assert!(fs::symlink_metadata(&link).unwrap().is_file());
+  assert_eq!(layout.read("out/LaTeXML.css").as_deref(), Some(LATEXML_CSS));
+  assert!(fs::symlink_metadata(&pipe).unwrap().file_type().is_fifo());
+}
+
 /// A site or a destination named through a symbolic link: the page links the site's own sheet, whichever of the two
 /// spellings `--sitedirectory` and `--dest` use; a folder of the site that is itself a link keeps its name, as a
 /// browser reads `../` as text.

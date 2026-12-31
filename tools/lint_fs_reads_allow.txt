@@ -313,7 +313,7 @@ latexml_post/src/stream_split.rs:1:let reader = TextReader::from_file(source_pat
 latexml_post/src/writer.rs:1:Ok(meta) if meta.is_file() && meta.len() > 0 => {  # own behalf: the outputs it writes into the destination
 latexml_post/src/writer.rs:1:fs::read(dest).map_or(Held::Users, |existing| held_bytes(&existing, bytes))  # own behalf: the outputs it writes into the destination
 latexml_post/src/writer.rs:1:&& fs::metadata(dest).is_ok_and(|target| target.is_file() && target.len() > 0);  # own behalf: a link under a bundled name in the destination, judged by pathname::read_allowed on the line before; its target's bytes are compared (writer::held), never copied
-latexml_post/src/writer.rs:1:match fs::read(dest)  # own behalf: a link under a bundled name in the destination, judged by pathname::read_allowed on the line before; its target's bytes are compared (writer::held), never copied
+latexml_post/src/writer.rs:1:.then(|| fs::read(dest).ok())  # own behalf: a link under a bundled name in the destination, judged by pathname::read_allowed on the line before; its target's bytes are compared (writer::held), never copied
 latexml_post/src/writer.rs:1:(Ok(ma), Ok(mb)) if ma.is_file() && mb.is_file() && ma.len() == mb.len() => {  # own behalf: the outputs it writes into the destination
 latexml_post/src/writer.rs:1:fs::copy(src, alias.path())?;  # own behalf: the outputs it writes into the destination
 latexml_post/src/writer.rs:1:fs::copy(src, staged.path())?;  # own behalf: the outputs it writes into the destination
