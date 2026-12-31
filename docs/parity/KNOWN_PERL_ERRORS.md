@@ -9779,8 +9779,9 @@ Trigger: `\begin{table}\setbox0\vbox{\def\refstepcounter#1{\advance\csname c@#1\
 \end{table}` — Perl: "Table 2"; pdflatex: "Table 1". kaytannollista-latexia numbers its tables 2.3, 2.6, 2.9 for 2.1,
 2.2, 2.3.
 
-Rust (58h): float, equation, item, theorem and section steps go through `\refstepcounter`'s current meaning
-(`ref_step_counter_planned`, `RefStepCounter!`): with the kernel meaning directly; otherwise `\refstepcounter{<counter>}`
+Rust (58h): float, equation, numbered item, theorem and section steps go through `\refstepcounter`'s current meaning
+(`ref_step_counter_planned`, `RefStepCounter!`; the `\item` of a list that numbers nothing steps LaTeXML's id counter
+directly, as Perl): with the kernel meaning directly; otherwise `\refstepcounter{<counter>}`
 is digested — the counter, as LaTeX passes it — with the type whose tags to make left for the kernel's label (a
 shared-counter theorem's own type), and the props it records are taken, else the counter's value as it stands is
 labelled. As caption does (caption.sty:551-570), its prepare hook runs first and a continued float's first step

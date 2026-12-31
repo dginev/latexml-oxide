@@ -1,0 +1,37 @@
+% A resumed itemize inside a floatrow box: no "No counter '@itemi' defined" for it, the inline itemize or the
+% description beside it. LaTeXML's id counter now steps in floatrow's measuring pass for good, and a resumed list does
+% not reset it, so its item ids (and a reference's hover title, "5th item") skip numbers: i5, i6, then i7, each unique.
+% requires: floatrow.sty enumitem.sty
+% witness: none (synthesized)
+% oracle:  pdflatex 0 errors
+% engines: 0.8.0 0 errors, 999bdaaa0 5 errors; both ids i3, i4, then i5.
+% status:  GREEN (ITEMIDCOUNTER)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<itemize class="ltx_centering" xml:id="S0.I5"> <item xml:id="S0.I5.i5">`
+% row:     has `</item> <item xml:id="S0.I5.i6">`
+% row:     has `<inline-itemize xml:id="S0.I6"> <inline-item xml:id="S0.I6.i1">`
+% row:     has `<description class="ltx_centering" xml:id="S0.I7"> <item xml:id="S0.I7.i1">`
+% row:     has `<itemize xml:id="S0.I8"> <item xml:id="S0.I8.i7">`
+\documentclass{article}
+\usepackage{floatrow}
+\usepackage[inline]{enumitem}
+\begin{document}
+\begin{itemize}[series=s]
+\item a
+\item b
+\end{itemize}
+\begin{figure}
+\ffigbox{\begin{itemize}[resume=s]
+\item c
+\item d
+\end{itemize} and \begin{itemize*}\item x\item y\end{itemize*}
+\begin{description}
+\item bare
+\item[T] t
+\end{description}}{\caption{C}}
+\end{figure}
+\begin{itemize}[resume=s]
+\item e
+\end{itemize}
+\end{document}
