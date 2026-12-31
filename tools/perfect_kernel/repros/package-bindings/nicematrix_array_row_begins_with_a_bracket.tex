@@ -1,0 +1,29 @@
+% mechanism: as nicematrix_tabular_row_begins_with_a_bracket.tex, for the array family (`{NiceArray}`, its delimited
+%   forms and `{NiceArrayWithDelims}`), whose `\\` read `[ & a[t-1]` as a length and so took the cell's end;
+%   `{NiceMatrix}` runs amsmath's `\\`, which skips no space already
+% witness: 2409.16875 (a bNiceArray in an align, each row `[ & … & ] \\`: 78 errors, three quarters of the paper lost)
+% oracle:  pdflatex 0 errors, three rows, AFTER printed
+% engines: rust d580f9340 = 13 errors, AFTER lost; Perl: no binding
+% expect:  0 errors; each row whole
+% status:  RED (d580f9340) -> GREEN (SINGLES12)
+% row:     errors 0
+% row:     has `text="v = delimited-[]@(Array[[[, a@(delimited-[]@(t - 1)), ]], [[, b@(delimited-[]@(t - 1)), ]], [[, c@(delimited-[]@(t - 1)), ]]])"`
+% row:     has `text="Array[[x, a], [delimited-[]@(y), b]]"`
+% row:     has `text="matrix@(Array[[x, a], [delimited-[]@(y), b]])"`
+% row:     has `AFTER`
+\documentclass{article}
+\usepackage{amsmath,nicematrix}
+\begin{document}
+\begin{align}
+ v &= \begin{bNiceArray}{c@{}c@{}c}
+   [ & a[t-1] & ] \\
+   [ & b[t-1] & ] \\
+   [ & c[t-1] & ]
+ \end{bNiceArray}
+\end{align}
+$\begin{NiceArray}{cc} x & a \\
+ [y] & b \end{NiceArray}$,
+$\begin{pNiceMatrix} x & a \\
+ [y] & b \end{pNiceMatrix}$
+AFTER
+\end{document}
