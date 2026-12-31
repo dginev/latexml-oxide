@@ -273,12 +273,13 @@ pub(crate) fn load() -> Result<()> {
   // and the command declared is `\csname baselinestretch{2} \endcsname`, whose body is the next argument:
   // cond-mat0605013, 0707.2513, 0812.1125, physics0310057)
   DefPrimitive!("\\declare@robustcommand {}", sub[(name)] {
-    let mut parts = name.unlist_ref().iter().skip_while(|t| t.get_catcode() == Catcode::SPACE);
-    let defines = parts.next().is_some_and(|t| t.get_catcode() == Catcode::CS)
-      && parts.any(|t| t.get_catcode() == Catcode::BEGIN);
+    // (an active character goes another way, :1391)
+    let mut parts = name.unlist_ref().iter().skip_while(|t| t.defined_as(&T_SPACE!()));
+    let defines = parts.next().is_some_and(|t| t.is_active_or_cs() && active_character_latex_name(t).is_none())
+      && parts.any(|t| t.group_step() > 0);
     let mut declaration;
     if defines {
-      let inner = T_CS!(s!("{} ", name.to_string().trim_start()));
+      let inner = T_CS!(s!("{name} "));
       declaration = vec![T_CS!("\\edef")];
       declaration.extend(name.unlist());
       declaration.extend([T_CS!("\\renew@command"), inner]);

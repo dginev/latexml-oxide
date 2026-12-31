@@ -14,4 +14,4 @@ v0.8.2:
     amsart). The document's line height is right either way; no paper seen; 2
   - SLIDESPRECLASSSTRETCH — [bindings] slides.cls:207 ends a stretch set before the class; ours keeps it; no paper seen; 1
   - DRCUNDEFINEDNAME — [kernel] `\DeclareRobustCommand{\x{2}}` with `\x` undefined: LaTeX also prints "2" where it stands
-    (latex.ltx:1386 `\ifx\@undefined#1`), ours does not; no paper seen; 1
+    (latex.ltx:1387 `\ifx\@undefined#1`), ours does not; no paper seen; 1
