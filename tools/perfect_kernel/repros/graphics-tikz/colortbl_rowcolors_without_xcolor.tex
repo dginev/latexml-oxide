@@ -4,7 +4,9 @@
 % engines: rust GA1c 1 error `undefined:\rowcolors` (the colortbl binding has no `\rowcolors`: the xcolor binding owns
 %          it), cells "b0.0", "d0.0", "f0"; Perl colortbl.sty.ltxml has none either
 % expect:  0 errors; the cells as pdflatex
-% status:  RED (a second mechanism: colortbl's own `\rowcolors`)
+% status:  RED (GA1c, MAIN1751) -> GREEN (COLORTBLROWS)
+% row:     errors 0
+% row:     has `<tabular vattach="middle"> <tbody> <tr> <td align="left">a</td> <td align="left">b1.1</td> </tr> <tr> <td align="left">c</td> <td align="left">d2.2</td> </tr> <tr backgroundcolor="#CCCCCC"> <td align="left"><text backgroundcolor="#CCCCCC">e</text></td> <td align="left"><text backgroundcolor="#CCCCCC">f3</text></td> </tr> </tbody> </tabular>`
 \documentclass{article}
 \usepackage{colortbl}
 \begin{document}
