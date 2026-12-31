@@ -1,0 +1,19 @@
+% witness: control of LETPEEK (a \@ifstar in running text re-lets \@let@token before the alignment)
+% oracle:  pdflatex 0 errors
+% engines: MAIN1720 0; LETPEEK 0, byte-identical
+% expect:  unchanged
+% status:  GREEN (control)
+% row:     errors 0
+% row:     has `tex="\displaystyle v^{\prime}=w^{\prime}"`
+\documentclass{article}
+\usepackage{amsmath,array}
+\makeatletter
+\def\setamp{\@ifnextchar&{\@gobble}{}&}
+\def\st{\@ifstar{a}{b}}
+\makeatother
+\setamp
+\begin{document}
+Before. \st*
+\begin{align*} v' &= w' \end{align*}
+Tail words.
+\end{document}

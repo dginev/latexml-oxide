@@ -1,0 +1,25 @@
+% witness: cs0609109, 0709.2962 (the same gastex marker; a primed multline* row, then align*)
+% oracle:  pdflatex 0 errors; "Middle text." and "After text here." are paragraphs
+% engines: MAIN1720 3 errors; 0.8.0 0; LETPEEK 0
+% expect:  as pdflatex
+% status:  GREEN (LETPEEK; was RED)
+% row:     errors 0
+% row:     has `<p>Middle text.</p>`
+% row:     has `<p>After text here.</p>`
+% row:     has `=T^{\prime}_{a}+c`
+\documentclass{article}
+\usepackage{amsmath}
+\makeatletter
+\def\gas@gobble#1{}
+\def\gasset#1{\gas@set#1,&}
+\def\gas@set#1=#2,{\@ifnextchar&{\gas@gobble}{\gas@set}}
+\gasset{Nw=5,Nh=5}
+\makeatother
+\begin{document}
+\section{One}
+Before text.
+\begin{multline*} v(t) = a + b \\ = T'_a + c \end{multline*}
+Middle text.
+\begin{align*} v &= a\\ w &= T'_a + c \end{align*}
+After text here.
+\end{document}

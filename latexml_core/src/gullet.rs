@@ -2917,15 +2917,12 @@ pub fn expand_once_partial(token: Token) -> Result<bool> {
 /// The alignment's cell-head peek, tex.web §785 `align_peek` and §791 (e-TeX `get_x_or_protected`): expand until
 /// the first token that is not expandable — or protected, as `read_x_token(Some(true), false, Some(false))` stops —
 /// and stop as well, unexpanded, at an expandable definition that peeks by `\futurelet`
-/// ([`Definition::peeks_by_futurelet`]: the kernel's `\@ifnextchar` family and every `\newcommand` optional
-/// argument, [`Parameter::testopt`]). latex.ltx:1756-1761 `\@ifnextchar` opens with an unexpandable `\let`, so TeX
-/// starts the cell there: the peek and the arguments are read inside the cell, where a `&` gives the v-part first
-/// (§342) and the `\futurelet` dies with the cell group. Expanded in the peek, our closure read the raw `&` and left
-/// it in `\@let@token` for the whole alignment (2608.11927), and a `\newcommand\dg[3][]` read the cell's `&` before
-/// the cell existed (diagbox.sty:212, 2406.11917). A binding whose TeX original is headed by `\noalign` peeks with
-/// the unflagged `\lx@noalign@ifnextchar` (booktabs' `\cmidrule`, booktabs.sty:136).
-///
-/// [`Parameter::testopt`]: crate::parameter::Parameter::testopt
+/// ([`Definition::peeks_by_futurelet`]: the `\@ifnextchar` family, a `\newcommand` optional argument). latex.ltx's
+/// `\@ifnextchar` (1756-1761) opens with an unexpandable `\let`, so TeX starts the cell there: the peek and the
+/// arguments are read in the cell, where a `&` gives the v-part first (§342) and the `\futurelet` dies with the cell.
+/// Expanded here, the closure left the raw `&` in `\@let@token` for the whole alignment (2608.11927), and
+/// `\newcommand\dg[3][]` read the cell's `&` (diagbox.sty:212, 2406.11917). A binding whose TeX original is headed
+/// by `\noalign` peeks with the unflagged `\lx@noalign@ifnextchar` (booktabs' `\cmidrule`, booktabs.sty:136).
 pub fn read_x_token_cell_head() -> Result<Option<Token>> {
   read_x_token_cell_head_stopping_at(|_| false)
 }
@@ -5124,6 +5121,7 @@ fn read_optional_delimited(
     // token-locators origin handle), so this is the catcode-and-symbol match
     // the delimiters need.
     Some(t) => {
+      let_token_peeked_by_reader(Some(&t));
       if t == open {
         // Optional-content EOF degrades to empty (prior behavior): the
         // Missing-argument discipline belongs to REQUIRED Until params.
@@ -5150,6 +5148,76 @@ fn read_optional_delimited(
       }
     },
   }
+}
+
+/// latex.ltx:1756-1771 `\@ifnextchar` peeks by `\futurelet\@let@token\@ifnch`: the first non-space token is left
+/// `\let` to `\@let@token`, locally, matched or not, and the branch may test it (tikz-timing.sty:1156-1170,
+/// 2409.18120; Perl lets nothing, KPE #1165). Guard `perfect_kernel_batch79x`.
+pub fn let_peeked_token(next: Option<&Token>) {
+  if let Some(next) = next
+    && !let_token_is(next)
+  {
+    let_i(&T_CS!("\\@let@token"), next, None);
+  }
+}
+
+/// Whether `\@let@token` already means the character token `next` (the usual `{` or `[`): letting it again changes
+/// nothing, in any group, and every optional read would pay for a `\let`.
+fn let_token_is(next: &Token) -> bool {
+  !next.get_catcode().is_active_or_cs()
+    && with_meaning(
+      &T_CS!("\\@let@token"),
+      |meaning| matches!(meaning, Some(Stored::Token(token)) if token == next),
+    )
+}
+
+/// [`let_peeked_token`] for a binding's read that stands for LaTeX's `\@ifstar`/`\@testopt`/`\@dblarg` peek (`[`,
+/// `OptionalMatch`): an earlier peek's value is replaced as in TeX (gastex.sty:313-318 leaves `&`: math0410050,
+/// 1607.01097). Not at a row head, where TeX peeks in a group (`\noalign{…}`, `{\ifnum0=`}\fi…`); and a tab mark
+/// before the first cell (`\begin{aligned}` + `&`, 1106.2597) becomes `\relax`, as amsmath.sty:1503-1507 lets it.
+pub fn let_token_peeked_by_reader(next: Option<&Token>) {
+  let Some(next) = next else { return };
+  if let_token_is(next) || (has_reading_alignment() && align_group_count() >= 500_000) {
+    return;
+  }
+  // The meaning is written as it stands: a binding's read is no TeX assignment (no `\afterassignment` token is due).
+  let meaning = if is_column_end(next).is_some() {
+    lookup_meaning(&TOKEN_RELAX)
+  } else if next.get_catcode().is_active_or_cs() {
+    lookup_meaning(next)
+  } else {
+    Some(Stored::Token(*next))
+  };
+  assign_meaning(
+    &T_CS!("\\@let@token"),
+    meaning.unwrap_or(Stored::None),
+    None,
+  );
+}
+
+/// [`let_token_peeked_by_reader`] after an `OptionalMatch` read found no match (LaTeX's `\@ifstar`): the first
+/// non-space token ahead, which the reader's miss put back, is let; past spaces it is read and put back again.
+pub fn let_next_non_space() -> Result<()> {
+  let ahead = gullet!()
+    .runtime
+    .as_ref()
+    .and_then(|runtime| runtime.pushback.last().copied());
+  if let Some(ahead) = ahead
+    && ahead.get_catcode() != Catcode::SPACE
+  {
+    let_token_peeked_by_reader(Some(&ahead));
+    return Ok(());
+  }
+  let mut read = Vec::new();
+  while let Some(token) = read_token()? {
+    read.push(token);
+    if token.get_catcode() != Catcode::SPACE {
+      let_token_peeked_by_reader(Some(&token));
+      break;
+    }
+  }
+  unread_vec(read);
+  Ok(())
 }
 
 /// `<filler> = <optional spaces> | <filler>\relax<optional spaces>`

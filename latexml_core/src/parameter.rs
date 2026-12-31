@@ -545,6 +545,15 @@ impl Parameter {
 
     let closure = &self.reader;
     let value_from_reader: ArgWrap = closure(inner, &self.extra)?;
+    // LaTeX reads a star with `\@ifstar`, whose peek leaves the token it met in `\@let@token` (latex.ltx:1775).
+    if self.optional && self.name_kind_of().0 {
+      match &value_from_reader {
+        ArgWrap::Tokens(matched) => {
+          gullet::let_token_peeked_by_reader(matched.unlist_ref().first())
+        },
+        _ => gullet::let_next_non_space()?,
+      }
+    }
     // Direct enum destructure: was `is_tokens() then owned_tokens()`
     // which matched twice (once for the is_tokens check, again for
     // the owned_tokens dispatch over all ArgWrap variants). This

@@ -1,0 +1,15 @@
+% witness: 1106.2597 (\begin{aligned} with no `[`, its first row opening with `&`, primes in the row)
+% oracle:  pdflatex 0 errors: aligned's optional is read by \alignsafe@testopt, which resets
+%          \let\@let@token\relax after its peek has met the `&` (amsmath.sty:1503-1507)
+% engines: MAIN1723 0; LETPEEK 0, byte-identical: the `[` read lets \relax, not a tab mark
+%          (gullet::let_token_peeked_by_reader); letting the `&` ended a column at the row's first prime
+% expect:  unchanged: two rows, the primes whole
+% status:  GREEN (control: red when the optional read leaves the `&` in \@let@token)
+% row:     errors 0
+% row:     has `tex="\displaystyle\int t^{\prime}\int t^{\prime\prime}"`
+% row:     has `tex="\displaystyle=s^{\prime}"`
+\documentclass{article}
+\usepackage{amsmath}
+\begin{document}
+\begin{equation}\begin{aligned} &\int t' \int t'' \\ &= s' \end{aligned}\end{equation}
+\end{document}

@@ -173,13 +173,13 @@ pub(super) fn load_peeks() -> Result<()> {
   // `\futurelet\@let@token\@ifnch`, so the next token is left in
   // `\@let@token` for the branch to test ([`let_peeked_token`]).
   DefMacro!("\\@ifnextchar DefToken {}{}", sub[(token, t_if, t_else)] {
-    ifnextchar_expansion(&token, t_if, t_else)
+    ifnextchar_expansion(&token, t_if, t_else, let_peeked_token)
   }, peeks_by_futurelet => true);
   // The same peek, unflagged, for a binding whose TeX original is headed by `\noalign` and peeks inside it
   // (booktabs.sty:136 `\noalign{\ifnum0=`}\fi…\@ifnextchar[`): the cell-head peek expands it and no cell starts
-  // (`gullet::read_x_token_cell_head`). Not for document macros: theirs is `Misplaced \noalign` in TeX.
+  // (`gullet::read_x_token_cell_head`) nor is `\@let@token` let there. Not for document macros (`Misplaced \noalign`).
   DefMacro!("\\lx@noalign@ifnextchar DefToken {}{}", sub[(token, t_if, t_else)] {
-    ifnextchar_expansion(&token, t_if, t_else)
+    ifnextchar_expansion(&token, t_if, t_else, let_token_peeked_by_reader)
   });
   Let!("\\kernel@ifnextchar", "\\@ifnextchar");
 
@@ -2676,10 +2676,15 @@ pub(crate) fn load() -> Result<()> {
 }
 
 /// The expansion of `\@ifnextchar<token>{<if>}{<else>}` (latex.ltx:1756-1761): the branch chosen by the next
-/// non-space token, which stays in the input and in `\@let@token`.
-fn ifnextchar_expansion(token: &Token, t_if: Tokens, t_else: Tokens) -> Result<Tokens> {
+/// non-space token, which stays in the input and, by `let_token`, in `\@let@token`.
+fn ifnextchar_expansion(
+  token: &Token,
+  t_if: Tokens,
+  t_else: Tokens,
+  let_token: fn(Option<&Token>),
+) -> Result<Tokens> {
   let next = read_non_space()?;
-  let_peeked_token(next.as_ref());
+  let_token(next.as_ref());
   let next_test = match next {
     Some(ref n) => XEquals!(token, n),
     None => XEquals!(token, &*TOKEN_END),
@@ -2701,18 +2706,6 @@ fn ifnextchar_expansion(token: &Token, t_if: Tokens, t_else: Tokens) -> Result<T
     result.push(t_next);
   }
   Ok(Tokens::new(result))
-}
-
-/// latex.ltx:1756-1771 `\@ifnextchar` peeks by `\futurelet\@let@token\@ifnch` (`\@xifnch` peeks again past a
-/// space): the first token after the spaces is left `\let` to `\@let@token` (a local assignment), which the branch taken
-/// may test. tikz-timing.sty:1156-1170 `\tikztimingtable@checkrow` takes `\@ifnextchar\end`'s false branch and asks
-/// `\ifx\@let@token\extracode`; without it each `\extracode` was read as a table row up to the end of the file
-/// (2409.18120). Perl's closure (latex_constructs.pool.ltxml:5636-5642) sets nothing: KPE #1165. Guard
-/// `perfect_kernel_batch79x::ifnextchar_leaves_the_next_token_in_let_token`.
-fn let_peeked_token(next: Option<&Token>) {
-  if let Some(next) = next {
-    let_i(&T_CS!("\\@let@token"), next, None);
-  }
 }
 
 /// The `(x, y)` of a `Pair` argument of a picture constructor; `(0, 0)` when

@@ -1,0 +1,20 @@
+% witness: review of LETPEEK (RC2_AMP h4: only a tabular stands between the "&" peek and the primed align*)
+% oracle:  pdflatex 12 `!` (Misplaced alignment tab character &…): the tabular's own \@ifnextchar[ re-lets
+%          \@let@token inside its group only, and \prim@s then names a token that means "&" (tex.web §342)
+% engines: MAIN1720 2 errors, every word kept; LETPEEK the same: TeX errs, so do we
+% expect:  errors, as TeX; "Tail words." kept
+% status:  GREEN (the errors are the expectation)
+% row:     errors 2
+% row:     warnings 2
+% row:     has `Tail words.`
+\documentclass{article}
+\usepackage{amsmath,array}
+\makeatletter
+\def\setamp{\@ifnextchar&{\@gobble}{}&}
+\makeatother
+\begin{document}
+\setamp
+\begin{tabular}{l} t \end{tabular}
+\begin{align*} v' &= w' \end{align*}
+Tail words.
+\end{document}

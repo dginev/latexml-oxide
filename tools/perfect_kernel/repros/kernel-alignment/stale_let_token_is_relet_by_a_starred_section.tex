@@ -1,0 +1,22 @@
+% witness: review sibling of math0410050 (only \item[x] in a list, \footnote and \section* stand between)
+% oracle:  pdflatex 0 errors; one row v' = w'
+% engines: MAIN1720 2 errors; 0.8.0 0; LETPEEK 0 (\section*'s star read re-lets \@let@token; the list's and the
+%          footnote's lets are group-local, in TeX too)
+% expect:  as pdflatex
+% status:  GREEN (LETPEEK; was RED)
+% row:     errors 0
+% row:     count 1 `<equation `
+% row:     has `tex="\displaystyle v^{\prime}=w^{\prime}"`
+% row:     has `<p>Tail words.</p>`
+\documentclass{article}
+\usepackage{amsmath,array}
+\makeatletter
+\def\setamp{\@ifnextchar&{\@gobble}{}&}
+\makeatother
+\setamp
+\begin{document}
+\begin{itemize}\item[x] one\end{itemize} Text\footnote{f}.
+\section*{S}
+\begin{align*} v' &= w' \end{align*}
+Tail words.
+\end{document}

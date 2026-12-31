@@ -1,0 +1,26 @@
+% witness: math0410050, 1607.01097, 1208.0713, 0911.0019 (gastex.sty:313-318 `\gas@set#1,&` ends at \@ifnextchar&, run
+%          at package load :466-472: \@let@token is "&" from then on)
+% oracle:  pdflatex 0 errors: \section's \@ifstar / \@dblarg re-let \@let@token (latex.ltx:1756-1775) before the
+%          first prime (\prim@s names it, latex.ltx:15685-15687)
+% engines: MAIN1720 5 errors (tex="\displaystyle v^{\prime$&}(t)"): our \section read its star and `[` with the
+%          parameter readers, which let nothing; 0.8.0 0; Perl 0; LETPEEK 0
+% expect:  as pdflatex
+% status:  GREEN (LETPEEK; was RED)
+% row:     errors 0
+% row:     has `tex="\displaystyle v^{\prime}(t)"`
+% row:     has `tex="g^{\prime}"`
+% row:     has `tex="h^{\prime}_{b}"`
+% row:     count 4 `<td `
+\documentclass{article}
+\usepackage{amsmath}
+\makeatletter
+\def\gas@gobble#1{}
+\def\gasset#1{\gas@set#1,&}
+\def\gas@set#1=#2,{\@ifnextchar&{\gas@gobble}{\gas@set}}
+\gasset{Nw=5,Nh=5}
+\makeatother
+\begin{document}
+\section{One}
+\begin{align*} v'(t) &= T'_a \end{align*}
+\begin{tabular}{ll} $g'$ & $h'_b$ \end{tabular}
+\end{document}

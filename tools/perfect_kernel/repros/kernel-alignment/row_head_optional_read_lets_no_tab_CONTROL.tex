@@ -1,0 +1,19 @@
+% witness: review of LETPEEK (booktabs rules read their `[` at a row head; the next row opens with an empty cell)
+% oracle:  pdflatex 0 errors: booktabs peeks inside \noalign{\ifnum0=`}\fi…} (booktabs.sty:136), so its
+%          \@let@token = "&" is discarded with that group
+% engines: MAIN1720 0; LETPEEK 0, byte-identical: a reader lets nothing while the alignment has no cell open
+%          (gullet::let_token_peeked_by_reader); letting there would end a column at each prime of the table
+% expect:  unchanged: 4 rows, each an empty cell and two filled ones, the primes in column 3
+% status:  GREEN (control)
+% row:     errors 0
+% row:     count 4 `<tr>`
+% row:     count 8 `<td align="left"`
+% row:     has `tex="b^{\prime}"`
+% row:     has `tex="d^{\prime}"`
+% row:     has `tex="f^{\prime}"`
+% row:     has `tex="h^{\prime}"`
+\documentclass{article}
+\usepackage{booktabs}
+\begin{document}
+\begin{tabular}{lll} \toprule & a & $b'$ \\ \midrule & c & $d'$ \\ \addlinespace & e & $f'$ \\ \cmidrule{2-3} & g & $h'$ \\ \bottomrule \end{tabular}
+\end{document}
