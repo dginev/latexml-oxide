@@ -15,6 +15,7 @@ pub(super) fn set_marginpar_measure() -> Result<()> {
   }
   assign_register("\\parindent", Dimension::new(0).into(), None, Vec::new())?;
   Let!("\\\\", "\\@normalcr");
+  sect12::restore_accents_in_parbox();
   Ok(())
 }
 

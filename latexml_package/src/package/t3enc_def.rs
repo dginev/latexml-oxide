@@ -263,14 +263,23 @@ LoadDefinitions!({
     return Ok(());
   }
 
-  // In T3 text the kernel accents are t3enc.def's (latex.ltx's text commands dispatch on `\cf@encoding`; ours are
-  // native and take the encoding's command only here), and `\|` is tipa.sty's diacritic shorthand (`\|[{t}` t̪), once
-  // tipa.sty has declared it: elsewhere, and in math, they are what they were. The command stays an expandable macro
-  // that expands to the native one (a `\csname` or `\edef` sees what it saw before, OXIDIZED_DESIGN #170); the T3 one
-  // is reached through a protected step, as LaTeX's dispatcher is robust.
-  for name in T3_ACCENTS {
-    let cs = T_CS!(name);
-    let native = T_CS!(s!("\\lx@tipa@native@{}", &name[1..]));
+  // In T3 text the kernel accents are t3enc.def's, and `\|` is tipa.sty's diacritic shorthand (`\|[{t}` t̪) once tipa.sty
+  // has declared it; elsewhere, and in math, they are what they were (OXIDIZED_DESIGN #781). The command stays an
+  // expandable macro over the native one (a `\csname` or `\edef` sees what it saw, #170), T3's behind a protected step.
+  let saved_copies = [
+    ("\\'", "\\@acci"),
+    ("\\`", "\\@accii"),
+    ("\\=", "\\@acciii"),
+  ];
+  // The saved copies of latex.ltx:14197, which every box and note restores (:16277), are dispatchers too: each follows
+  // T3 as its command does, over what it was itself.
+  for (name, target) in T3_ACCENTS
+    .map(|name| (name, name))
+    .into_iter()
+    .chain(saved_copies)
+  {
+    let cs = T_CS!(target);
+    let native = T_CS!(s!("\\lx@tipa@native@{}", &target[1..]));
     let t3 = T_CS!(s!("\\T3{name}"));
     let t3_step = T_CS!(s!("\\lx@tipa@T3@{}", &name[1..]));
     Let!(native, cs);

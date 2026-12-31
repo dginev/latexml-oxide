@@ -1011,7 +1011,9 @@ TeX and LaTeX kernel semantics: expansion, catcodes and characters, registers, g
     (`nfss_selected_font`, sect13.rs). Reach: chess LSB/LSF/LSI 588/120/37 papers, IL2 92, mTT 61, LO1 41, LS1 32; 2
   - TEXTCMDREDEF — [kernel] `\DeclareTextCommand` leaves a class's `\def\d`, `\def\c` or `\def\b` in place where
     latex.ltx:9848 redefines it (`text_command_may_define`, sect08.rs; `\DeclareTextAccent` does redefine): after
-    `\def\d#1{D#1}\def\c#1{C#1}` and `[T5]{fontenc}`, `\d a \c c` prints `ạ ç` in pdflatex, `Da Cc` here; T2A alike; 2
+    `\def\d#1{D#1}\def\c#1{C#1}` and `[T5]{fontenc}`, `\d a \c c` prints `ạ ç` in pdflatex, `Da Cc` here; T2A alike.
+    So does the kernel's own accent (TEXTCMDACCENT): `\DeclareTextCommand{\=}{T1}[1]{<#1>}` prints `ā` for `<a>`, and
+    `bia\l o\=czerwony` under `[MeX]{polski}` `białoc̄zerwony` for `biało-czerwony` (0907.3132 loads polski, not run); 2
   - LSTCAP — [expansion] a loop cap's false positive on a listing (2305.15486); 1
   - MATCHLEADS — [expansion] 2604.13452 `\DeclareMathOperator*{\\argmax}`, 1408.1718 two-argument `\bibliographystyle`; 1
   - IMG-CVPRSUPP — [engine] after CVPR's `\maketitlesupplementary` an image of `width=\textwidth` states 2.095 of its line,

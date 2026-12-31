@@ -572,7 +572,7 @@ trio), its `\@parboxrestore` is `Tokens()`, a `p` cell sets `\hsize` alone (TeX_
 
 - **minipage, `\parbox`, `\@parboxrestore`** (ex-#42): the minipage binding also assigns `\linewidth`; the `\parbox` raw
   macro appends `\linewidth\hsize`; `\@parboxrestore`/`\@arrayparboxrestore` are ported from latex.ltx (minus the
-  `\if`-lets and accent `\let`s LaTeXML manages) — relevant on the no-dump path, the dump captures the kernel's.
+  `\if`-lets LaTeXML manages) — relevant on the no-dump path, the dump captures the kernel's.
   tcolorbox wraps every box's content in `\minipage` (`tcb@lrbox`) and sizes a nested box `width=\linewidth`: stale, an
   inner box overflowed its parent (2605.02240, `innercode` in `responsebox`). Probe `nested.tex`: pdflatex OUTER
   `hsize=linewidth=313.70206pt`, INNER `282.40411pt`, ours both to the sp; Perl `linewidth=345pt` at both. Golden
@@ -15614,7 +15614,7 @@ U+0334, `\ipabar` the stroke overlay U+0335 over a character run (over another c
 `\textbard` đ, `\textbarg` ǥ, `\textcrtwo` ƻ, `\textcrinvglotstop` ƾ, the kerned `\textdzlig` ʣ, `\textdctzlig` ʥ,
 `\texttctclig` ʨ). In T3 text, outside math, the
 kernel accents and `\|` take T3's command (an expandable macro to the native accent elsewhere; a protected step to
-T3's).
+T3's); so do `\@acci`, `\@accii`, `\@acciii`, which boxes and notes restore, each over what it was itself.
 `tone_sty.rs` reads tone.sty raw and writes `\tone`/`\stone` as the Chao tone letters ˥˦˧˨˩ (U+02E5-02E9) and `\rtone`
 as the left-stem ones (U+A712-A716): `\tone{51}` ˥˩; a level outside 1-5 keeps tone.sty's boxes, which print nothing,
 with a Warning (witnesses 2601.19932, 2602.10003). t3enc.def or tone.sty read a second time (`\input{t3enc.def}` after

@@ -46,15 +46,17 @@ LoadDefinitions!({
   // draws itself full-outer-width, overflowing the parent frame (arXiv
   // 2605.02240 innercode-in-responsebox; probe: pdflatex INNER
   // hsize=linewidth=282.40pt vs stub 313.70/345.0). Ported from latex.ltx
-  // \@arrayparboxrestore, minus the pieces LaTeXML manages itself or does
-  // not model: `\let\if@nobreak\iffalse \let\if@noskipsec\iffalse` (if-lets),
-  // `\let\-\@dischyph` and the accent lets `\'\@acci \`\@accii \=\@acciii`
-  // (the saved accents: latex_constructs/sect08.rs). See
-  // OXIDIZED_DESIGN.
+  // \@arrayparboxrestore, minus the pieces LaTeXML manages itself:
+  // `\let\if@nobreak\iffalse \let\if@noskipsec\iffalse` (if-lets). The saved
+  // accents and hyphen are ours (latex_constructs/sect08.rs, sect12.rs), and the
+  // bindings' own boxes restore them by `sect12::restore_accents_in_parbox`.
+  // See OXIDIZED_DESIGN.
   TeX!(
     r"
     \def\@arrayparboxrestore{%
       \let\par\@@par
+      \let\-\@dischyph
+      \let\'\@acci\let\`\@accii\let\=\@acciii
       \parindent\z@ \parskip\z@skip
       \everypar{}%
       \linewidth\hsize

@@ -1,0 +1,19 @@
+% sibling of 2211.11139: the same line of latex.ltx restores \- (:16276 `\let\-\@dischyph`), tabbing's \@tabminus
+% oracle:  pdflatex 0 !; 'third column' and 'third again' at the second stop
+% engines: rust=0 E, perl=0 E: each \- in the box moves the margin back a stop, so 'third column' starts at the left
+% expect:  0 errors; the lines after the box start in the third column
+% status:  RED (MAIN1733) -> GREEN (SINGLES7)
+% row:     errors 0
+% row:     has `>one hyphen ab.</p>`
+% row:     has `<td align="left" class="ltx_nopad_l ltx_nopad_r ltx_wrap">third column</td>`
+% row:     has `<td align="left" class="ltx_nopad_l ltx_nopad_r ltx_wrap">third again</td>`
+\documentclass{article}
+\begin{document}
+\begin{tabbing}
+\hspace{10mm} \= \hspace{10mm} \= \kill
+A \+\+\\
+\parbox[t]{40mm}{one hy\-phen a\-b.}\\
+third column\\
+third again\\
+\end{tabbing}
+\end{document}

@@ -1,0 +1,23 @@
+% witnesses 2211.11139, 2304.01357, 2305.17753 (`\tabfill`, a \parbox to the end of the tabbing line, with k\`{u}\v{s} in it)
+% also 1302.3399, 2310.06994, 2509.09493 (the same first Error, other boxes)
+% oracle:  pdflatex 0 !; '(L1) one kùš six.' and '(L2) second line.' (latex.ltx:16277 \@arrayparboxrestore)
+% engines: rust=4 E (the line cut at the accent), perl=0 E but 'kuš' (KNOWN_PERL_ERRORS 1736)
+% expect:  0 errors; the accent on the u, both lines whole
+% status:  RED (MAIN1733) -> GREEN (SINGLES7)
+% row:     errors 0
+% row:     has `>one kùš six.</p>`
+% row:     has `>second line.</p>`
+% row:     count 2 `class="ltx_parbox"`
+\documentclass{article}
+\makeatletter
+\newcommand\tabfill[1]{\dimen@\linewidth \advance\dimen@\@totalleftmargin
+  \advance\dimen@-\dimen\@curtab \parbox[t]\dimen@{#1\ifhmode\strut\fi}}
+\makeatother
+\begin{document}
+\begin{tabbing}
+\hspace{17mm} \= \kill
+(L1)\> \tabfill{one k\`{u}\v{s} six.}\\
+(L2)\> \tabfill{second line.}\\
+\end{tabbing}
+After the tabbing.
+\end{document}

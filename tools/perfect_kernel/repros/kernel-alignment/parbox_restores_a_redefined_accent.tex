@@ -1,0 +1,16 @@
+% shape of: the document's own \=, \', \- outside a tabbing; \@arrayparboxrestore (latex.ltx:16276-16277) sets the kernel's
+% in a \parbox, a note and a \marginpar
+% oracle:  pdflatex 0 !; 'EQ HY AC', then 'ō xy é' in the box, the note and the margin
+% engines: rust=0 E, perl=0 E: 'EQo xHYy ACe' in all three
+% expect:  0 errors; the document's commands outside the boxes, the accents inside
+% status:  RED (MAIN1733) -> GREEN (SINGLES7)
+% row:     errors 0
+% row:     has `>EQ HY AC <inline-block`
+% row:     has `>ō xy é</p>`
+% row:     has `</tags>ō xy é</note>`
+% row:     has `>ō xz é</p>`
+\documentclass{article}
+\renewcommand{\=}{EQ}\renewcommand{\-}{HY}\renewcommand{\'}{AC}
+\begin{document}
+\= \- \' \parbox{4cm}{\={o} x\-y \'{e}} f\footnote{\={o} x\-y \'{e}} m\marginpar{\={o} x\-z \'{e}}
+\end{document}

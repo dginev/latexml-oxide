@@ -1,0 +1,14 @@
+% sibling of 2211.11139: a p cell runs \@arrayparboxrestore too (latex.ltx:16755 \@startpbox), as an m, b or X cell does
+% oracle:  pdflatex 0 !; '(L1) café Lāo kùs. b'
+% engines: rust=2 E, 'cafe L ao k us.' (with one column, 0 E and 'cafe'); perl=1 E, 'cafe L ao kus.'
+% expect:  0 errors; the accents set
+% status:  RED (SINGLES7): the cell's restore is \lx@restore@interline (latexml_engine/src/tex_tables.rs), which other open
+% batches held; it wants the call the boxes make, `sect12::restore_accents_in_parbox`
+\documentclass{article}
+\begin{document}
+\begin{tabbing}
+\hspace{17mm} \= \kill
+(L1)\> \begin{tabular}{p{30mm}l}caf\'{e} L\={a}o k\`{u}s. & b\end{tabular}\\
+(L2)\> second line.\\
+\end{tabbing}
+\end{document}

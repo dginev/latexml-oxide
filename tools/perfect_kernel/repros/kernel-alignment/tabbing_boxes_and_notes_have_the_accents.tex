@@ -1,0 +1,25 @@
+% shape of: 2211.11139, for \' and \= too, in every box and note a tabbing line can hold; a tabbing inside such a box saves the
+% accents again (its \a'e), and \`, \' are its own tab commands
+% oracle:  pdflatex 0 !; the text of the rows below (latex.ltx:16277 through \@iiiparbox, \@iiiminipage, \@footnotetext)
+% engines: rust=12 E (lines cut or glued), perl=10 E (the accents dropped, 'cafe Lao kus')
+% expect:  0 errors; every accent set, each box and note whole, the right field of (L5) a cell of its own
+% status:  RED (MAIN1733) -> GREEN (SINGLES7)
+% row:     errors 0
+% row:     has `>café Lāo kùs.</p>`
+% row:     has `>mini é ā ù</p>`
+% row:     has `</tags>note é ā ù</note>`
+% row:     has `>text é ā ù</note>`
+% row:     has `>x é</td>`
+% row:     has `>right</td>`
+% row:     has `>(C5)</td>`
+\documentclass{article}
+\begin{document}
+\begin{tabbing}
+\hspace{17mm} \= \hspace{50mm} \= \kill
+(L1)\> \parbox[t]{40mm}{caf\'{e} L\={a}o k\`{u}s.}\\
+(L2)\> \begin{minipage}[t]{40mm}mini \'{e} \={a} \`{u}\end{minipage}\\
+(L3)\> word\footnote{note \'{e} \={a} \`{u}}\\
+(L4)\> word\footnotemark\footnotetext{text \'{e} \={a} \`{u}}\\
+(L5)\> \parbox[t]{40mm}{\begin{tabbing}in \= ner\\ \> x \a'e\`right\end{tabbing}} \`(C5)\\
+\end{tabbing}
+\end{document}

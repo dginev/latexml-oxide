@@ -1,0 +1,26 @@
+% witness 2603.14649 (preamble.tex:955-974): align made again, its \\ an \@ifstar{…}{…} in the cell; the peek after `\\ `
+% stops at the space (amsgen.sty:63 on :54-62), so the & of the next row is not read inside the macro
+% oracle:  pdflatex 0 !; a=b (1), =c (2)
+% engines: rust=14 E (one row), perl=0 E
+% expect:  0 errors; two numbered equations
+% status:  RED (MAIN1733) -> GREEN (SINGLES7)
+% row:     errors 0
+% row:     count 2 `<equation xml:id=`
+% row:     has `<tag>(1)</tag>`
+% row:     has `<tag>(2)</tag>`
+% row:     has `tex="\displaystyle a=b"`
+% row:     has `tex="\displaystyle=c"`
+\documentclass{article}
+\usepackage{amsmath}
+\makeatletter
+\let\oldalign\align \let\endoldalign\endalign
+\renewenvironment{align}{\begingroup
+  \let\oldhalign\halign
+  \def\halign{\let\oldbreak\\\def\nonnumberbreak{\nonumber\oldbreak*}%
+    \def\\{\@ifstar{\nonnumberbreak}{\oldbreak}}\oldhalign}%
+  \oldalign}{\endoldalign\endgroup}
+\makeatother
+\begin{document}
+\begin{align} a &= b \\ &= c\end{align}
+After.
+\end{document}

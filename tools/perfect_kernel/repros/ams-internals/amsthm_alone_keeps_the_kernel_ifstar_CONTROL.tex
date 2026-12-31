@@ -1,0 +1,17 @@
+% control of amsgen_ifstar_skips_no_space: amsthm.sty loads no amsgen (our binding does, `require_ams_package_beyond_original`;
+% llncs and xy the same), so the kernel's \@ifstar skips the space (latex.ltx:1775)
+% oracle:  pdflatex 0 !; 'a: 1[A]. b: 2[A]. c: [A]. d: 4[B]. e: 5[B]'
+% engines: rust=0 E, perl=0 E (green before SINGLES7: a no-regression row)
+% expect:  0 errors; pdflatex's text
+% status:  GREEN
+% row:     errors 0
+% row:     has `>a: 1[A]. b: 2[A]. c: [A]. d: 4[B]. e: 5[B]</p>`
+\documentclass{article}
+\usepackage{amsthm}
+\makeatletter
+\newcommand\x[1]{#1\@ifstar{[A]}{[B]}}
+\newcommand\?{\@ifstar{[A]}{[B]}}
+\makeatother
+\begin{document}
+a: \x{1}*. b: \x{2} *. c: \? *. d: {\x{4}}. e: \x{5}
+\end{document}
