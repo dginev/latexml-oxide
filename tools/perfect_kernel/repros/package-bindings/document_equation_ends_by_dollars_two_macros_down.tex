@@ -1,0 +1,24 @@
+% mechanism: as `document_equation_ends_by_dollars_math0001176`, the end's `$$` behind two macros and a `\let` of `$`,
+%          or written `\]` (latex.ltx's `$$`), and the environment made by `\renewenvironment`
+% oracle:  pdflatex 0 `!`: (1), "Mid.", a display, "End."
+% expect:  two equations, every word outside them (the second's number is ours, as on 0.8.0: row EQNOWNEND)
+% status:  RED (MAIN1751: Fatal PushbackLimit, an empty page; clean on 0.8.0) -> GREEN (LOOPEQ)
+% guard: the rows below
+% row:     errors 0
+% row:     count 2 `<equation `
+% row:     count 1 `<tag>(1)</tag>`
+% row:     has `<p>Before.`
+% row:     has `<p>Mid.`
+% row:     has `<p>End.</p>`
+\documentclass{article}
+\makeatletter
+\let\w@eqn\equation \let\w@dollar=$
+\renewenvironment{equation}{\small\w@eqn}{\w@fin\global\@ignoretrue}
+\def\w@fin{\eqno\hbox{\@eqnnum}\w@dd}
+\def\w@dd{\w@dollar\w@dollar}
+\makeatother
+\begin{document}
+Before. \begin{equation} a=b \end{equation} Mid.
+\renewenvironment{equation}{\csname w@eqn\endcsname}{\]}
+\begin{equation} c=d \end{equation} End.
+\end{document}

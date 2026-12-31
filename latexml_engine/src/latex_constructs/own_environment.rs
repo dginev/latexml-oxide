@@ -5,7 +5,10 @@
 use latexml_core::{
   binding::def::macro_environment::{BEGIN_ENVIRONMENT, END_ENVIRONMENT},
   common::arena::SymStr,
-  definition::native::{self, adds_to_native, runs},
+  definition::{
+    expandable::Expandable,
+    native::{self, adds_to_native, meets, runs},
+  },
 };
 
 use super::*;
@@ -102,6 +105,9 @@ pub(super) fn document_environment_runs(name: &str) -> bool {
   let end = T_CS!(s!("\\end{name}"));
   let own_begin = T_CS!(s!("\\begin{{{name}}}"));
   let own_end = T_CS!(s!("\\end{{{name}}}"));
+  if tex_ends_our_display(&start, &end, &own_begin) {
+    return false;
+  }
   // (a class's `\begin{X}` may be another environment of ours: IEEEtran.cls.ltxml:359-370, `{IEEEitemize}`)
   let names =
     |cs: Token, own: Token, command: Token| [cs, command, native::own_name(&own).unwrap_or(cs)];
@@ -122,25 +128,70 @@ fn copies_another(cs: &Token, ours: &[Token]) -> bool {
     && native::command_meant(cs).is_some_and(|(command, _)| !ours.contains(&command))
 }
 
+/// Does the document's `\X`, for a display `{X}` of ours, open one of our displays that `\endX` ends as TeX does, by `$$`
+/// (latex.ltx:15739)? Ours ends by its own command only: in it `$$` runs `\end{X}`, so `\endX` again, without end
+/// (math0001176, math0205305, math0410058, math0601531, math0611499, math9912101).
+fn tex_ends_our_display(start: &Token, end: &Token, own_begin: &Token) -> bool {
+  // (`{displaymath}` is `\[`, latex.ltx:15734: `$$` does end it; amsmath's `\[` is `{equation*}`, which it does not)
+  let dollars_end = |name: &str| name == "displaymath" && !package_loaded("amsmath");
+  let opens = |t: &Token| begins_display(t).is_some_and(|name| !dollars_end(&name));
+  let reaches = |cs: &Token, is: &dyn Fn(&Token) -> bool| is(cs) || runs(cs, from_file, is);
+  let states_the_end = states_display_end(end, &[]) || meets(end, from_file, states_display_end);
+  states_the_end
+    && opens_display(own_begin)
+    && reaches(start, &opens)
+    && !reaches(start, &ends_display)
+    && !reaches(end, &ends_display)
+}
+
+/// Is `t`, with what follows it, TeX's own end of a display: `$$`, `\]`, or the name latex.ltx keeps for `$$`?
+fn states_display_end(t: &Token, rest: &[Token]) -> bool {
+  let shift = |t: &Token| {
+    t.get_catcode() == Catcode::MATH
+      || t
+        .meaning_name()
+        .is_some_and(|meant| meant.get_catcode() == Catcode::MATH)
+  };
+  (shift(t) && rest.first().is_some_and(shift))
+    || t.defined_as(&T_CS!("\\]"))
+    || t.defined_as(&T_CS!("\\dollardollar@end"))
+}
+
+/// Is `defn` the document's or a raw file's?
+fn from_file(defn: &Expandable) -> bool { !defn.origin.is_latexml_owned() }
+
 /// Does `start`, the document's `\name`, run a display environment of ours that is not `{name}`, by a `\let`, by `\Y` or
 /// by `\begin{Y}`?
 fn runs_another_display(start: &Token, name: &str) -> bool {
-  let other = |t: &Token| {
-    native::own_name(t).is_some_and(|cs| {
-      let environment = cs.with_cs_name(|cs| {
-        cs.strip_prefix("\\begin{")
-          .and_then(|cs| cs.strip_suffix('}'))
-          .or_else(|| cs.strip_prefix('\\'))
-          .map(ToString::to_string)
-      });
-      environment.is_some_and(|other| {
-        other != name
-          && (is_defined(&s!("\\end{{{other}}}")) || is_defined(&s!("\\end{other}")))
-          && opens_display(&cs)
-      })
+  let other = |t: &Token| begins_display(t).is_some_and(|other| other != name);
+  other(start) || runs(start, from_file, other)
+}
+
+/// The display environment `{Y}` of ours whose `\Y` or `\begin{Y}` is what `t` means.
+fn begins_display(t: &Token) -> Option<String> {
+  let own = native::own_name(t)?;
+  environment_of(&own, "\\begin{", "\\").filter(|_| opens_display(&own))
+}
+
+/// Does `t` mean the `\endY` or `\end{Y}` of a display environment `{Y}` of ours?
+fn ends_display(t: &Token) -> bool {
+  native::own_name(t)
+    .and_then(|own| environment_of(&own, "\\end{", "\\end"))
+    .is_some_and(|name| {
+      // (amsmath's `{gather}` has a `\gather` only)
+      opens_display(&T_CS!(s!("\\begin{{{name}}}"))) || opens_display(&T_CS!(s!("\\{name}")))
     })
-  };
-  other(start) || runs(start, |defn| !defn.origin.is_latexml_owned(), other)
+}
+
+/// The `Y` of our command `own`, named `braced` + `Y}` or `bare` + `Y`, where `{Y}` is an environment.
+fn environment_of(own: &Token, braced: &str, bare: &str) -> Option<String> {
+  let name = own.with_cs_name(|cs| {
+    cs.strip_prefix(braced)
+      .and_then(|cs| cs.strip_suffix('}'))
+      .or_else(|| cs.strip_prefix(bare))
+      .map(ToString::to_string)
+  })?;
+  (is_defined(&s!("\\end{{{name}}}")) || is_defined(&s!("\\end{name}"))).then_some(name)
 }
 
 /// Does our command `cs` open a display: a constructor in display mode (`{equation}`, `{multline}`), or a group of

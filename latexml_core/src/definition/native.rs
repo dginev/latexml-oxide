@@ -25,6 +25,16 @@ pub fn runs(
   through: impl Fn(&Expandable) -> bool,
   native: impl Fn(&Token) -> bool,
 ) -> bool {
+  meets(cs, through, |t, _| t.is_active_or_cs() && native(t))
+}
+
+/// Does `stops` accept a token of the macro `cs`, or of the macros it runs that `through` accepts? It is given a character
+/// (a `$`) as it stands or the command that is run, and the tokens after it.
+pub fn meets(
+  cs: &Token,
+  through: impl Fn(&Expandable) -> bool,
+  stops: impl Fn(&Token, &[Token]) -> bool,
+) -> bool {
   let mut seen: FxHashSet<SymStr> = FxHashSet::default();
   let mut pending = VecDeque::from([*cs]);
   while let Some(current) = pending.pop_front() {
@@ -39,11 +49,15 @@ pub fn runs(
     };
     let body = body.unlist_ref();
     for (i, t) in body.iter().enumerate() {
+      let rest = &body[i + 1..];
       if !t.is_active_or_cs() {
+        if stops(t, rest) {
+          return true;
+        }
         continue;
       }
-      let t = &named_command(t, &body[i + 1..]).unwrap_or(*t);
-      if native(t) {
+      let t = &named_command(t, rest).unwrap_or(*t);
+      if stops(t, rest) {
         return true;
       }
       if seen.len() < RUNS_LIMIT && seen.insert(t.get_cs_name()) {
