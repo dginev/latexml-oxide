@@ -1,0 +1,23 @@
+% witness: issue 1677 (a theorem name with a space); no arXiv witness named
+% oracle:  pdflatex 0 errors: Main Theorem 1, Side 2; Refs 1, 2
+% engines: rust MAIN1653 = 0 errors, 3 (one "shares no counter") warnings: "Main Theorem 0", id S1.1, the \label lost; Perl 0.8.8 right
+%          (latex_constructs.pool.ltxml:2903-2907 keeps `counter_for_type`)
+% expect:  0 errors, 0 warnings; each theorem steps its renamed counter (`main theorem` -> `main.theorem`) and keeps its label
+% status:  RED (MAIN1653) -> GREEN (BINDSMALL)
+% requires: thmtools.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<theorem class="ltx_theorem_maintheorem" inlist="thm theorem:maintheorem" labels="LABEL:m" xml:id="Thmmaintheorem1">`
+% row:     has `<tag>Main Theorem 1</tag>`
+% row:     has `<theorem class="ltx_theorem_sidethm" inlist="thm theorem:sidethm" labels="LABEL:s" xml:id="Thmmaintheorem2">`
+% row:     has `<tag>Side 2</tag>`
+\documentclass{article}
+\usepackage{amsthm,thmtools}
+\declaretheorem[name=Main Theorem]{main theorem}
+\declaretheorem[name=Side,sibling=main theorem]{side thm}
+\begin{document}
+\section{One}
+\begin{main theorem}\label{m}Body.\end{main theorem}
+\begin{side thm}\label{s}Body.\end{side thm}
+Refs \ref{m}, \ref{s}.
+\end{document}

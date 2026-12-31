@@ -1,0 +1,24 @@
+% witness: 0804.0527 (`\acknowledgments{…}` after the last `\bibitem`, before `\end{thebibliography}`; revtex4)
+% oracle:  pdflatex 0 errors: the heading "Acknowledgments" and both paragraphs, then the references
+%          (revtex4-2.cls:6578-6589: the environment begins with `\section*{\acknowledgmentsname}`)
+% engines: rust MAIN1653 = 0 errors, the acknowledgements in the section, before the bibliography (byte-identical on BINDSMALL); Perl 0.8.8 the same
+% expect:  0 errors; unchanged: the acknowledgements where they stand, one bibliography after them
+% status:  CONTROL
+% requires: revtex4-2.cls
+% row:     errors 0
+% row:     warnings 0
+% row:     count 1 `<bibliography `
+% row:     has `<acknowledgements inlist="toc" name="Acknowledgments" xml:id="S1.acknowledgements1">We thank the package`
+% row:     has `</acknowledgements> </section> <bibliography inlist="toc" xml:id="bib">`
+\documentclass[prd]{revtex4-2}
+\begin{document}
+\section{Intro}
+Text \cite{a,b}.
+\acknowledgments{We thank the package \cite{a}.
+
+Second paragraph of thanks.}
+\begin{thebibliography}{}
+\bibitem{a} A. Author, J. \textbf{1}, 2 (2005).
+\bibitem{b} B. Author, J. \textbf{2}, 3 (2006).
+\end{thebibliography}
+\end{document}

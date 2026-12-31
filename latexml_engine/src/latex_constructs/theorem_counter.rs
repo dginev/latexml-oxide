@@ -67,7 +67,13 @@ pub(super) fn allocate_theorem_counter(
   // {Proposition}[section]` over a binding's `[theorem]` one, as tac's binding once declared it) and
   // "Remark 0" (1205.2947, 1307.5990: arxbj's `\newtheorem{rem}{Remark}` over elsart_support's `[thm]` one). Guards
   // `perfect_kernel_batch77v::{newtheorem_over_shared_counter_theorem, elsart_support_theorem_tag_zero}`.
-  assign_mapping::<Stored>("counter_for_type", thmset, None);
+  // A name with a space keeps the mapping to its renamed counter (`main theorem` → `main.theorem`, Perl
+  // latex_constructs.pool.ltxml:2903-2907; repro `cross-references/theorem_name_with_space`).
+  assign_mapping(
+    "counter_for_type",
+    thmset,
+    (counter != thmset).then(|| counter.to_string()),
+  );
   if alias {
     // (`new_counter` ends the alias where `\c@` is free)
     let_i(&T_CS!(&c_counter), &T_RELAX!(), Some(Scope::Global));

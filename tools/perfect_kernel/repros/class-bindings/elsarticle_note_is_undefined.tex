@@ -1,0 +1,17 @@
+% witness: issue 1685 (elsarticle `\note{…}` prints `<ltx:note>` as text); 2006.06087 defines its own `\note`
+% oracle:  pdflatex 1 error (`! Undefined control sequence`), prints "TextA note."; elsarticle.cls defines no `\note`
+% engines: rust MAIN1653 = 0 errors, `Text&lt;ltx:note&gt;A note&lt;/ltx:note&gt;.`; Perl 0.8.8 the same leak
+%          (elsart_support_core.sty.ltxml:222)
+% expect:  1 error (undefined `\note`), the text kept, no tag printed as text
+% status:  RED (MAIN1653) -> GREEN (BINDSMALL)
+% requires: elsarticle.cls
+% row:     errors 1
+% row:     warnings 0
+% row:     has `<p>Text<ERROR class="undefined">\note</ERROR>A note.</p>`
+% row:     lacks `ltx:note`
+\documentclass{elsarticle}
+\begin{document}
+\begin{frontmatter}\title{T}\author{A}\end{frontmatter}
+\section{A}
+Text\note{A note}.
+\end{document}

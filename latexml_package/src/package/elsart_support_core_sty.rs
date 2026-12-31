@@ -59,11 +59,10 @@ LoadDefinitions!({
   DefMacro!("\\corauthref{}", "\\lx@request@frontmatter@annotation[corauth]{#1}");
   DefMacro!("\\corauth OptionalSemiverbatim {}",
     "\\lx@add@contact[label={corauth:#1},role=correspondent]{#2}");
-  // \ead[label]{email} provides email address for the preceding \author (no marks used), set in typewriter type
-  // (elsarticle.cls:215-219 `{\ttfamily\expandafter\strip@prefix\meaning\@@tmp}`, :232-235 a `[url]`'s;
+  // \ead[kind]{address} gives the preceding \author (no marks used) an address ([`ead_contact`]), set in typewriter
+  // type (elsarticle.cls:215-219 `{\ttfamily\expandafter\strip@prefix\meaning\@@tmp}`, :232-235 a `[url]`'s;
   // 1601.03650 `vuongbv_56@…`)
-  DefMacro!("\\ead Optional:email Semiverbatim:typeset",
-    "\\lx@add@contact[role=#1]{\\lx@address@urlfont{#2}}");
+  DefMacro!("\\ead [] Semiverbatim:typeset", sub[(kind, address)] { ead_contact(kind.as_ref(), address) });
   // \affiliation[label]{text-OR-keyvals} !!  (Perl PR #2767)
   DefMacro!("\\affiliation OptionalSemiverbatim {}",
     "\\lx@els@record@place{#1}\\lx@els@shared{\\lx@add@contact[label={#1},role=affiliation]}\
@@ -226,22 +225,9 @@ LoadDefinitions!({
   def_macro_noop("\\MARK{}")?;
   def_macro_noop("\\mpfootnotemark")?;
 
-  // Perl elsart_support_core.sty.ltxml L189:
-  //   DefMacro('\note{}', "<ltx:note>#1</ltx:note>");    # ?
-  // This is a *DefMacro* (token expansion), NOT a DefConstructor — so the
-  // body tokenises to LITERAL TEXT (`<`, `>` are catcode-OTHER): `\note{X}`
-  // expands to the characters `<ltx:note>` + X + `</ltx:note>`, NOT a real
-  // <ltx:note> element. Perl's own `# ?` flags it as questionable, but it is
-  // the ground truth and crucially is ERROR-FREE: a block argument such as
-  // `\note{\begin{remark}…\end{remark}}` (a `\newtheorem`-based environment)
-  // renders the remark as a normal <ltx:theorem> bracketed by stray literal
-  // text, with no content-model violation. Porting it as a DefConstructor
-  // (real <ltx:note>) instead made `ltx:theorem isn't allowed in <ltx:note>`
-  // — papers that wrap a theorem-like env in `\note{…}` (common with a
-  // user `\newcommand\note[1]{…}` that LaTeX/Perl *ignore* because elsart
-  // already defined `\note`) then failed. Match Perl: use DefMacro.
-  // Witness 2006.06087 (elsarticle, `\note{\begin{remark}…}`): 1 error → 0.
-  DefMacro!("\\note{}", "<ltx:note>#1</ltx:note>");
+  // No `\note`: elsarticle.cls has none, entics.cls's is its `{note}` theorem (:504; old elsart's is its bibliography's,
+  // elsart_support_sty.rs), so one a paper does not define is undefined, as in TeX, and a paper's own stands (2006.06087's
+  // `\newcommand\note`). Perl's `DefMacro('\note{}', "<ltx:note>#1</ltx:note>")` (…core.sty.ltxml:222) prints the tags.
 
   // Float environment
   DefEnvironment!("{esmark}",  "#body");
@@ -279,6 +265,25 @@ const STM_CITY: usize = 2;
 const STM_POSTAL_CODE: usize = 3;
 const STM_STATE: usize = 4;
 const STM_COUNTRY: usize = 5;
+
+/// The contact `\ead[kind]{address}` adds: the optional argument is a switch, never a role (elsarticle.cls:204 and
+/// cas-common.sty:308-310 send any `[…]` to the URL list): absent, empty or `email` is an e-mail; anything else a URL
+/// as written (`[url]{www.cvr.cc, cvr@sayahna.org}`, 2306.13794) unless it is ONE e-mail address (`[label1]{x@y}`, 1703.00398).
+pub fn ead_contact(kind: Option<&Tokens>, address: Tokens) -> Result<Tokens> {
+  let kind = kind.map(ToString::to_string).unwrap_or_default();
+  let text = address.to_string();
+  let one_address = !text.trim().contains([',', ';', ' ', '\t', '\n']);
+  let is_mail = one_address && text.contains('@') && !text.contains("://");
+  let mut call = if is_mail || matches!(kind.trim(), "" | "email") {
+    TokenizeInternal!(r"\lx@add@contact[role=email]").unlist()
+  } else {
+    TokenizeInternal!(r"\lx@add@contact[role=url]").unlist()
+  };
+  call.push(T_BEGIN!());
+  call.extend(Invocation!(T_CS!("\\lx@address@urlfont"), vec![Some(address)]).unlist());
+  call.push(T_END!());
+  Ok(Tokens::new(call))
+}
 
 /// `\affiliation`'s argument printed as elsarticle.cls:387-440 and cas-common.sty:1118-1160 print their
 /// `stm/affiliation` keys (the value commands at elsarticle.cls:330-356, cas-common.sty:1061-1090): `organization`
@@ -774,31 +779,56 @@ fn keyword_part(setter: Tokens) -> Result<Tokens> {
 
 /// The text up to the next `\@keyword@cut`, unexpanded, as the class sets it in a box (elsarticle.cls:741-747): a size or
 /// a robust command in it runs when it is typeset (2604.22328, 2109.01744, 1211.3187, 2511.15592). What is expanded on
-/// the way is what may hold the cut: `\end`, a conditional, and a macro that runs a cut (1802.04963), as `\end{keyword}` does;
-/// and `\verb`, or a short form of it, which must read its text from the input itself (2509.12381).
+/// the way is what may hold the cut: `\end` (the kernel's by meaning: knowledge.sty:1680 wraps it, 2410.10643,
+/// 2603.16375), a conditional, and a macro that runs a cut (1802.04963), as `\end{keyword}` does; and `\verb`, or a short
+/// form of it, which reads its text from the input itself (2509.12381). No cut before the document's end: one Error.
 fn read_keyword_part() -> Result<Vec<Token>> {
   let cut = T_CS!("\\@keyword@cut");
   let end = T_CS!("\\end");
   let verb = T_CS!("\\verb");
+  let is_end = |token: &Token| native::own_name(token) == Some(end);
   let runs_here = |token: &Token| {
     token.get_catcode().is_active_or_cs()
       && (*token == end
+        || is_end(token)
         || token.defined_as(&verb)
         || lookup_conditional(token).is_some()
         || native::runs(token, |_| true, |t| *t == cut || t.defined_as(&verb)))
   };
   let mut part = Vec::new();
+  let mut closed = false;
   while let Some(token) = read_token()? {
     if token == cut {
+      closed = true;
       break;
     }
     if token.get_catcode() == Catcode::BEGIN {
       part.push(token);
       part.extend(read_balanced(ExpansionLevel::Off, false, false)?.unlist());
       part.push(T_END!());
-    } else if !(runs_here(&token) && expand_once_partial(token)?) {
+      continue;
+    }
+    if token.get_catcode() == Catcode::CS && is_end(&token) {
+      let name = read_arg(ExpansionLevel::Off)?;
+      let document = name.to_string() == "document";
+      unread_one(T_END!());
+      unread(name);
+      unread_one(T_BEGIN!());
+      if document {
+        unread_one(token);
+        break;
+      }
+    }
+    if !(runs_here(&token) && expand_once_partial(token)?) {
       part.push(token);
     }
+  }
+  if !closed {
+    Error!(
+      "expected",
+      "\\@keyword@cut",
+      "The keywords have no end before the document's; what follows them was read as keywords"
+    );
   }
   Ok(part)
 }

@@ -203,11 +203,14 @@ LoadDefinitions!({
   DefMacro!("\\state{}", "#1");
   DefMacro!("\\country{}", "#1");
 
-  // Environments (oup-authoring-template.cls:2098, 2303)
-  DefEnvironment!(
-    "{unlist}",
-    "<ltx:itemize class='unlist'>#body</ltx:itemize>"
+  // {unlist} is the class's own unlabelled hanging list (oup-authoring-template.cls:2098-2106), so each `\item` is an
+  // item and `\item[x]` keeps its label. Repro class-bindings/oup_unlist_items.
+  RawTeX!(
+    r"\newenvironment{unlist}{\begin{list}{}{\setlength{\labelwidth}{\z@}\setlength{\labelsep}{\z@}%
+  \setlength{\topsep}{\medskipamount}\setlength{\itemsep}{3\p@}\setlength{\leftmargin}{2em}%
+  \setlength{\itemindent}{-2em}}}{\end{list}}"
   );
+  // (oup-authoring-template.cls:2303)
   DefEnvironment!(
     "{biography}{}{}",
     "<ltx:note role='biography'>#1 #2#body</ltx:note>",

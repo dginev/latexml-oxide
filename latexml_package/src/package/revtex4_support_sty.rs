@@ -306,8 +306,25 @@ LoadDefinitions!({
   // revtex4-2.cls:6578-6589 (4-1 :6557, 4.0 :5171): headed while `\acknowledgments@sw` is true, which `prl` makes false
   // (`define_section_numbers`).
   RawTeX!(r"\@booleantrue\acknowledgments@sw");
+  // Its `\section*` inside an open `{thebibliography}` ends the bibliography as any heading there does (sect11.rs
+  // `\lx@bibliography@sectioned`, OD #653; the schema admits the element in it, so the close is said): 0804.0527.
+  // Repros index-bib/revtex_acknowledgments_{after,between}_bibitems.
   DefConstructor!("\\acknowledgments", "<ltx:acknowledgements name='#name'>",
-    properties => { headed_by(mouth::tokenize_internal(r"\acknowledgments@sw{\acknowledgmentsname}{}")) });
+    properties => {
+      let in_bibliography = x_equals(&T_CS!("\\if@lx@inbibliography"), &T_CS!("\\iftrue"));
+      Digest!("\\lx@bibliography@unlonely")?;
+      Digest!("\\lx@bibliography@sectioned")?;
+      let mut props = headed_by(mouth::tokenize_internal(r"\acknowledgments@sw{\acknowledgmentsname}{}"))?;
+      if in_bibliography {
+        props.insert(ENDS_BIBLIOGRAPHY, Stored::from(true));
+      }
+      Ok(props)
+    },
+    before_construct => sub[doc, whatsit] {
+      if whatsit.get_property_bool(ENDS_BIBLIOGRAPHY) {
+        doc.maybe_close_element("ltx:bibliography")?;
+      }
+    });
   // A `\bibliography` in `{acknowledgments}` auto-closes the element; the end then passes with a Warning naming it
   // (OD #1275). Driver 2202.04803.
   DefConstructor!("\\endacknowledgments", sub[document, _whatsit, _props] {
@@ -1322,6 +1339,8 @@ pub(crate) fn group_or_marked_affiliation(content: Tokens, annotate: &str) -> Re
   Ok(Invocation!(cs, vec![attr, Some(content)]))
 }
 
+/// The property of an `\\acknowledgments` met inside an open bibliography, which it ends.
+const ENDS_BIBLIOGRAPHY: &str = "ends_bibliography";
 /// The footnote a front-matter footnote part joins (`\lx@revtex@fn@target`): `title`, `join` (the author last given), or
 /// `affil:<n>` (the n-th affiliation, each its own footnote).
 const FN_TARGET: &str = "lx_revtex_fn_target";
