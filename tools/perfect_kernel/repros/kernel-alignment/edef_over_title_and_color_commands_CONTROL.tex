@@ -1,0 +1,19 @@
+% witness: synthetic (the second review's m3); the class: an optional read that lets the peeked token where LaTeX's command peeks nothing
+% oracle:  pdflatex 0 errors; title "My Saved Title", author "A. Saved", "Body boxed red."
+% engines: MAIN080, MAIN1735 as pdflatex; the parked rule "every optional read lets" broke the \protected@edef
+% expect:  as pdflatex
+% status:  GREEN (no-regression control of READERLET)
+% row:     errors 0
+% row:     has `<title>My Saved Title</title>`
+% row:     has `<personname>A. Saved</personname>`
+\documentclass{article}
+\usepackage{xcolor}
+\makeatletter
+\protected@edef\savedtitle{\title{My Saved Title}\author{A. Saved}}
+\protected@edef\savedbox{\colorbox{yellow}{boxed} \textcolor{red}{red}}
+\makeatother
+\savedtitle
+\begin{document}
+\maketitle
+Body \savedbox.
+\end{document}

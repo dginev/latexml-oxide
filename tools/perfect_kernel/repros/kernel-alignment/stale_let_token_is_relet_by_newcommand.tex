@@ -1,0 +1,20 @@
+% witness: cs0412048, 0810.4998, math0410050 (39 papers with an old gastex.sty, whose \gasset ends in \@ifnextchar&, v2.7 :377-382)
+% oracle:  pdflatex 0 errors, two rows of two primed cells
+% engines: MAIN080 0 errors; MAIN1735 4 (Stray alignment "&"); Perl 0.8.8 0
+% expect:  as pdflatex: \newcommand's last peek (latex.ltx:1229-1261, \@testopt) leaves \@let@token as `{`, no longer the list's tab
+% status:  RED (MAIN1735) -> GREEN (READERLET)
+% row:     errors 0
+% row:     count 1 `tex="a^{\prime}"`
+% row:     has `Tail words.`
+\documentclass{article}
+\makeatletter
+% a setting list ended by a peeked tab mark
+\def\setkeyslist#1{\setkeyslist@#1&}
+\def\setkeyslist@#1{\@ifnextchar&{\@gobble}{\setkeyslist@}}
+\setkeyslist{n}
+\makeatother
+\newcommand{\R}{R}
+\begin{document}
+\begin{tabular}{cc} $a'$ & $b'_1$ \\ $c'$ & $d'$ \end{tabular}
+Tail words.
+\end{document}
