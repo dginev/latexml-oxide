@@ -18,7 +18,7 @@ LONG_TAIL:
 ## Notes
 
 - `\loop\begingroup\iftrue\repeat` ends in `Fatal:Timeout:GroupLimit` with the text before it, where the cycle guard's
-  `Fatal:Timeout:Recursion` kept nothing; `\def\y{\begingroup a\par\y}` likewise, for the box guard's
+  `Fatal:Timeout:Recursion` kept nothing (read whole; streamed, it kept the text too); `\def\y{\begingroup a\par\y}` likewise, for the box guard's
   `Fatal:Stomach:Recursion`, with its 10,000 paragraphs.
 - BRACEDEPTH200 (LONG_TAIL) stays: 250 nested `{` are still `Fatal:Stomach:Recursion` at `MAXSTACK`. So does OOMSELFCALL:
   its loop opens no groups.
