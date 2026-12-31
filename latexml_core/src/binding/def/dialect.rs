@@ -348,6 +348,9 @@ pub fn def_macro<T: Into<Option<ExpansionBody>>>(
   // (`state::install_definition`; 2306.10719). The wrapper takes the definition's scope, as `defRobustCS` does
   // (Package.pm:1148).
   let (robust, locked) = (has_robust_wrapper(options.robust), options.locked);
+  // Without its wrapper it is `\protected`: TeX looks for `\omit` at a cell's head by expansion (tex.web §785, §791), and
+  // `\boxed`'s `\ifmmode` ran before the cell's `$`; amstex.tex's `\dots` stops there by `\relax` (:72, :1083).
+  options.protected |= options.robust && !robust;
   let defcs = if robust { robust_inner_name(&cs) } else { cs };
   install_definition(
     Expandable::new(defcs, paramlist, expansion_opt, Some(options))?,
@@ -1324,8 +1327,8 @@ fn def_switch_alias(cs: Token, locked: bool, scope: Option<Scope>) -> Result<Tok
 }
 
 /// Does a definition declared `robust` get its wrapper? Not in a plain TeX or AMS-TeX document, until its LaTeX pool is
-/// entered: those formats have no `\protect`, and a `\let\<\negthickspace` ran an undefined `\x@protect` without end
-/// (hep-th9311040, nlin0010018; OD #1636).
+/// entered: no `\protect` there, and a `\let\<\negthickspace` ran an undefined `\x@protect` without end
+/// (hep-th9311040, nlin0010018; OD #1636). A macro ([`def_macro`]) is `\protected` there instead.
 fn has_robust_wrapper(robust: bool) -> bool {
   robust && (!plain_tex_document() || lookup_bool("latex_bootstrap.pool_loaded"))
 }

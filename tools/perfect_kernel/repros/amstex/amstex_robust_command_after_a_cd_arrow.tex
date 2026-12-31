@@ -1,0 +1,15 @@
+% As amstex_robust_command_heads_a_matrix_cell, in `\CD`: at a row's head and after an arrow, which ends its cell.
+% oracle: pdftex 0 `!`, boxed A, B and D
+% 0.8.0 the same; a bare `\ifmmode` body ran in the look for `\omit`: no box, `\fboxsep` warnings
+% engines: pdftex
+% requires: amstex.tex
+% row: errors 0
+% row: warnings 0
+% row: count 3 `enclose="box"`
+% row: has `<XMTok enclose="box" font="italic" role="UNKNOWN">A</XMTok>`
+% row: has `<XMTok enclose="box" font="italic" role="UNKNOWN">B</XMTok>`
+% row: has `<XMTok enclose="box" font="italic" role="UNKNOWN">D</XMTok>`
+\input amstex
+$$\CD \boxed{A}@>f>>\boxed{B}\\ @VVV @VVV\\ C@>>g>\boxed{D}\endCD$$
+after
+\bye

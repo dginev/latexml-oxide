@@ -1,0 +1,21 @@
+% As amstex_robust_command_heads_a_matrix_cell, in the displays with columns of their own: `\align`, `\cases`,
+% `\split`, `\gather`.
+% oracle: pdftex 0 `!`, boxed c = d, c, q and s, "··· + e", "··· + y"
+% 0.8.0 the same; a bare `\ifmmode` body ran in the look for `\omit`: no box, `…`, `\fboxsep` warnings
+% engines: pdftex
+% requires: amstex.tex
+% row: errors 0
+% row: warnings 0
+% row: count 2 `tex="\displaystyle\boxed{c=d}"`
+% row: count 2 `<XMApp enclose="box"`
+% row: count 2 `tex="\displaystyle\dots+e"`
+% row: count 3 `<XMTok enclose="box"`
+% row: count 3 `>⋯</XMTok>`
+% row: lacks `…`
+\input amstex
+$$\align a&=b\\ &\boxed{c=d}\\ &\dots+e\endalign$$
+$$\cases \boxed{c}&x\\ \dots+y&z\endcases$$
+$$\split a&=b\\ &\boxed{q}\endsplit$$
+$$\gather \boxed{s}\\ r\endgather$$
+after
+\bye
