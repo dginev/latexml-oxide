@@ -48,31 +48,47 @@ LoadDefinitions!({
   );
   DefMacro!("\\defaultbibliographystyle{}", "\\gdef\\bu@bibstyle{#1}");
 
-  // Perl: \bibliographyunit[\section] — intercepts sectional command to start bib units
-  DefPrimitive!("\\bibliographyunit [DefToken]", sub[args] {
-    let unit_arg = args.into_iter().next().unwrap();
-    if unit_arg.is_some() {
-      let unit_tok = unit_arg.expected_token();
-      let unit_cs = unit_tok.to_string();
-      let unit_cs_tok = T_CS!(unit_cs.clone());
-      Let!(T_CS!("\\old@bibunit"), unit_cs_tok.clone());
-      Let!(unit_cs_tok, T_CS!("\\@bibunit"));
-      // Map sectional unit to backmatter element
-      let bme = match unit_cs.as_str() {
-        "\\part" => Some("ltx:chapter"),
-        "\\chapter" => Some("ltx:section"),
-        "\\section" => Some("ltx:subsection"),
-        "\\subsection" => Some("ltx:subsubsection"),
-        "\\subsubsection" => Some("ltx:paragraph"),
-        "\\paragraph" => Some("ltx:subparagraph"),
-        _ => None,
-      };
-      if let Some(bme_val) = bme {
-        AssignMapping!("BACKMATTER_ELEMENT", "ltx:bibliography" => bme_val);
-      }
-    } else {
-      end_bibunit();
+  // bibunits.sty:304-322: `\@endbibunit` gives the last call's command its meaning back before the next call takes its
+  // own; without it a second `[\section]` copies `\@bibunit` into `\old@bibunit`, which calls itself for ever (1407.6163,
+  // KNOWN_PERL_ERRORS #1738).
+  RawTeX!(
+    r"\let\old@bibunit\@gobble
+\def\@endbibunit{}
+\def\bibliographyunit{\@endbibunit
+  \@ifnextchar[{\@bibliographyunit}{\global\let\old@bibunit\@gobble
+    \global\let\bibliography\std@bibliography\global\let\bibliographystyle\std@bibliographystyle
+    \lx@endbibunit\gdef\@endbibunit{}}}
+\def\@bibliographyunit[#1]{\global\let\bibliography\bu@bibliography\global\let\bibliographystyle\bu@bibliographystyle
+  \global\let\old@bibunit#1\global\let#1\@bibunit
+  \gdef\@endbibunit{\global\let#1\old@bibunit}\lx@bibunits@element#1}
+\let\std@bibliographystyle\bibliographystyle
+\AtBeginDocument{\ifx\bibliography\bu@bibliography\else\let\std@bibliography\bibliography\fi}
+\def\bu@bibliography{\@ifstar\defaultbibliography\@bu@bibliography}
+\def\bu@bibliographystyle{\@ifstar\defaultbibliographystyle\@bu@bibliographystyle}
+\def\@bu@bibliographystyle#1{\defaultbibliographystyle{#1}\std@bibliographystyle{#1}}"
+  );
+  // (:206-245: while the units run, `\bibliography{…}` names their default files too, `\bibliography*{…}` only theirs)
+  DefMacro!(
+    "\\@bu@bibliography Semiverbatim",
+    "\\defaultbibliography{#1}\\std@bibliography{#1}"
+  );
+  // (Perl: the unit's bibliography is one level below the sectioning command)
+  DefPrimitive!("\\lx@bibunits@element DefToken", sub[(unit)] {
+    let element = match unit.to_string().as_str() {
+      "\\part" => Some("ltx:chapter"),
+      "\\chapter" => Some("ltx:section"),
+      "\\section" => Some("ltx:subsection"),
+      "\\subsection" => Some("ltx:subsubsection"),
+      "\\subsubsection" => Some("ltx:paragraph"),
+      "\\paragraph" => Some("ltx:subparagraph"),
+      _ => None,
+    };
+    if let Some(element) = element {
+      AssignMapping!("BACKMATTER_ELEMENT", "ltx:bibliography" => element);
     }
+  });
+  DefPrimitive!("\\lx@endbibunit", {
+    end_bibunit();
   });
   DefMacro!("\\@bibunit", "\\lx@startbibunit\\old@bibunit");
 
@@ -161,6 +177,8 @@ LoadDefinitions!({
     assign_value("ORIG_BIBUNIT", orig, None);
   }
   DefMacro!("\\bibliography", "\\lx@reset@bibunit\\bu@orig@bibliography");
+  // (:211, there at `\begin{document}` only: units begun in the preamble leave TeX without end at a `\bibliography`)
+  Let!("\\std@bibliography", "\\bibliography");
   DefPrimitive!("\\lx@reset@bibunit", {
     if let Some(orig) = lookup_value("ORIG_BIBUNIT") {
       assign_mapping("BACKMATTER_ELEMENT", "ltx:bibliography", Some(orig));

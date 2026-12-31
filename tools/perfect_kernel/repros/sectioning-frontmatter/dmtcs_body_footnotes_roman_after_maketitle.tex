@@ -1,0 +1,20 @@
+% mechanism: dmtcs-episciences marks its notes in symbols (dmtcs-episciences.cls:290) until its `\maketitle` sets the body's
+%   in roman, after the reset (:316-317); its binding kept the kernel's arabic `\thefootnote`
+% witness: 1601.03710, 1810.10099 (the class)
+% oracle:  pdflatex (TL 2025, the class reduced to :290 and :304-317) 0 `!`: "Before∗", "Ann One†", "Body(i)"
+% engines: rust INT081EP, OMNT, MAIN1737 0 errors, 0 warnings, both notes marked "1"
+% expect:  0 errors; the first note "∗" (`*`), the thanks "†", the body's "(i)"
+% status:  GREEN (SINGLES10)
+% row:     errors 0
+% row:     has `<note mark="*" role="footnote"`
+% row:     has `mark="†" role="thanks"`
+% row:     has `<note mark="(i)" role="footnote"`
+% row:     lacks `mark="1"`
+\documentclass[nohyperref]{dmtcs-episciences}
+\title{T}
+\author{Ann One\thanks{Univ A.}}
+\begin{document}
+Before\footnote{First note.}.
+\maketitle
+Body\footnote{Body note.}.
+\end{document}

@@ -1,0 +1,21 @@
+% mechanism: `\bibliographyunit` with no argument ends the units: the sectioning command has its own meaning again, `\cite`
+%   its own list, also after a group (bibunits.sty:307-314, all `\global`)
+% witness: synthetic (1407.6163's mechanism)
+% oracle:  pdflatex 0 `!`: x1 in bu1.aux, x2 in the main .aux, `\@bibunitauxcnt` 1
+% engines: rust MAIN1737: the second section opens a unit too, x2 in bu2
+% expect:  0 errors; x1 in list bu1, x2 in the main list
+% status:  GREEN (SINGLES10)
+% row:     errors 0
+% row:     has `<bibref bibrefs="x1" inlist="bu1"`
+% row:     lacks `inlist="bu2"`
+% row:     count 2 `<section `
+\documentclass{article}
+\usepackage{bibunits}
+\begin{document}
+\bibliographyunit[\section]
+\section{One}
+Text \cite{x1}.
+{\bibliographyunit}
+\section{Two}
+Text \cite{x2}.
+\end{document}

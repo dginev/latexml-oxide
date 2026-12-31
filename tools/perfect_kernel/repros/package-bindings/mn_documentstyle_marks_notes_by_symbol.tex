@@ -1,0 +1,22 @@
+% mechanism: `\documentstyle{mn}` reads mn.sty, whose notes are symbols throughout (its :1628-1633; no `\fixfootnotes`), where
+%   mn2e.cls's first `\section` numbers them
+% witness: astro-ph0408404 (57 of 58 census papers of the class are `\documentstyle`)
+% oracle:  pdflatex 0 `!` with 1104.5093's mn.sty beside it: ⋆ for the `\thanks`, then † ‡ §
+% engines: rust MAIN1737 and perl 1, 2, 3 and a `\thanks` without its mark
+% expect:  0 errors; ⋆, then † ‡ §
+% status:  GREEN (SINGLES10)
+% row:     errors 0
+% row:     has `mark="⋆" role="thanks"`
+% row:     has `<note mark="†" role="footnote"`
+% row:     has `<note mark="‡" role="footnote"`
+% row:     has `<note mark="§" role="footnote"`
+\documentstyle{mn}
+\title{T}\author{A. Author\thanks{Univ A.}}
+\begin{document}
+\maketitle
+Z.\footnote{Note 0.}
+\section{One}
+A.\footnote{Note 1.}
+\section{Two}
+B.\footnote{Note 2.}
+\end{document}

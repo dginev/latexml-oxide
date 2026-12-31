@@ -1,0 +1,24 @@
+% mechanism: `\bibliographyunit` first gives the last call's command its meaning back (bibunits.sty:304-322
+%   `\@endbibunit`); without that a second `[\section]` saves `\@bibunit` as the old meaning, and it calls itself for ever
+% witness: 1407.6163
+% oracle:  pdflatex 0 `!`, 2 pages
+% engines: rust MAIN1737, 0.8.0 and perl run into the time limit (KNOWN_PERL_ERRORS #1738)
+% expect:  0 errors; two chapters, each with its section
+% status:  GREEN (SINGLES10)
+% row:     errors 0
+% row:     count 2 `<chapter `
+% row:     count 2 `<section `
+% row:     has `<p>Text two.</p>`
+\documentclass{report}
+\usepackage[sectionbib]{bibunits}
+\begin{document}
+\bibliographyunit[\section]
+\bibliographyunit[\chapter]
+\chapter{Introduction}
+\section{General remarks}
+Text one.
+\bibliographyunit[\section]
+\chapter{Science}
+\section{Second}
+Text two.
+\end{document}
