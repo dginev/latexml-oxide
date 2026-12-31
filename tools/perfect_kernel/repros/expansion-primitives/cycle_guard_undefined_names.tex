@@ -1,0 +1,10 @@
+% witness: 2509.22524 (gloss-korean.ldf:664-668), reduced: a loop over two undefined names, no register read
+% oracle:  pdflatex 100 "! Undefined control sequence.", then "That makes 100 errors; please try again.": no PDF
+% engines: rust MAIN080 = Fatal:Stomach:Recursion, a window of 2 boxes; rust MAIN1730 = Fatal:Timeout:MemoryBudget at the 8 GB limit, 60 s
+% expect:  Fatal:Stomach:Recursion "Infinite digestion loop: a window of 2 box(es) repeated 100+ times …"
+% status:  RED (MAIN1730) -> GREEN (UNDEFSTUBID, one stub per undefined name)
+\documentclass{article}
+\def\x{\undefinedA\undefinedB\x}\x
+\begin{document}
+Text.
+\end{document}

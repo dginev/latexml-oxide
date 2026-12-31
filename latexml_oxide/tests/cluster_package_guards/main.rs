@@ -1341,6 +1341,7 @@ mod perfect_kernel_batchtufte2;
 mod perfect_kernel_batchtwocolpage;
 mod perfect_kernel_batchtxwd;
 mod perfect_kernel_batchunc;
+mod perfect_kernel_batchundefstubid;
 /// UPS1: the upstream LaTeXML master commits since #2833 (frames padded as TeX draws them, #2820).
 mod perfect_kernel_batchups1;
 /// URLDOIPROVB: under the ar5iv preload, a url.sty command's runaway where only the preload supplied url.sty is a

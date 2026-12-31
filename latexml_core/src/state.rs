@@ -2280,16 +2280,26 @@ pub fn generate_error_stub(token: &Token, site: StubSite) -> Result<Stored> {
     // Apparently an \ifsomething ???
     Stored::Conditional(false_switch())
   } else {
-    let content = reported.unwrap_or(cs);
-    let mark = Constructor {
-      cs: *token,
-      replacement: Some(Rc::new(move |document, _args, _props| {
-        document.make_error("undefined", &content)
-      })),
-      ..Constructor::default()
-    };
-    //TODO: sizer => "X"),
-    mark.into()
+    let key = stub_key(token);
+    let kept = report!().error_stubs.get(&key).cloned();
+    kept
+      .unwrap_or_else(|| {
+        let content = reported.unwrap_or(cs);
+        let mark = Rc::new(Constructor {
+          cs: *token,
+          replacement: Some(Rc::new(move |document, _args, _props| {
+            document.make_error("undefined", &content)
+          })),
+          ..Constructor::default()
+        });
+        //TODO: sizer => "X"),
+        // (a silent name's is not kept: its Error, once raised, may name the environment `{X}`)
+        if !silent {
+          report_mut!().error_stubs.insert(key, Rc::clone(&mark));
+        }
+        mark
+      })
+      .into()
   })
 }
 
