@@ -1,0 +1,23 @@
+% mechanism: with the array package a cell ends `<{...} \relax \d@llarend` (array.sty:97-103 `\insert@column`), so a macro at the cell's end that
+%   reads its missing arguments from the template takes `\textonly@unskip` and `\relax`; ours had the cell group's `\endgroup` there.
+% shape:   `>{\bfseries}l`, `a\opt &` (`\@ifnextchar[`, then two dropped arguments); `b` and `y` are not bold
+% witness: shape of 2206.09548
+% oracle:  pdflatex 0 `!`, 1 page
+% engines: rust MAIN1725 5 E, `b` and `y` bold (release 0.8.0 the same)
+% expect:  0 errors, 0 warnings; rows "a() | b", "x | y", only the first column bold
+% status:  GREEN (CELLRELAX)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<tr> <td align="left" thead="row"><text font="bold">a()</text></td> <td align="center">b</td> </tr> <tr> <td align="left" thead="row"><text font="bold">x</text></td> <td align="center">y</td> </tr>`
+% row:     has `</tabular> </para> <para xml:id="p2"> <p>Tail words survive.</p>`
+\documentclass{article}
+\usepackage{array}
+\makeatletter\newcommand\opt{\@ifnextchar[{\@opt}{\@opt[]}}\def\@opt[#1]#2#3{(#1)}\makeatother
+\begin{document}
+\begin{tabular}{>{\bfseries}lc}
+a\opt & b \\*
+x & y \\
+\end{tabular}
+
+Tail words survive.
+\end{document}

@@ -82,10 +82,19 @@ LoadDefinitions!({
     });
   });
 
-  // Like @{}, but should NOT suppress intercolumn space
+  // Like @{}, but should NOT suppress intercolumn space. array.sty:422 `\@classv` ends both with `\relax`, which a
+  // macro ending the expression takes for its argument (`@{\extracolsep}`, `\extracolsep{}`'s argument: 2609.12935,
+  // 2312.07662); the kernel's `@{}` (latex.ltx:16700) has none.
   DefColumnType!("!{}", sub[(filler)] {
     with_building_template(|template| {
-      template.add_between_column(filler.unlist());
+      template.add_between_column(Tokens!(filler, T_CS!("\\relax")).unlist());
+    });
+  });
+  DefColumnType!("@{}", sub[(filler)] {
+    with_building_template(|template| {
+      template.disable_intercolumn();
+      template.add_between_column(Tokens!(filler, T_CS!("\\relax")).unlist());
+      template.disable_intercolumn();
     });
   });
 
