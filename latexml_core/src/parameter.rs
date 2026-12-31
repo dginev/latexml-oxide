@@ -898,10 +898,7 @@ pub struct Parameters(Vec<Parameter>);
 /// Whose arguments [`Parameters::read_parameter_list`] reads: which mark ends the call.
 #[derive(Clone, Copy)]
 enum CallOf {
-  Macro {
-    /// Its optional arguments are peeked for as LaTeX does ([`let_next_token_peeked`]).
-    peeks: bool,
-  },
+  Macro,
   Primitive,
   /// A register, a conditional, a re-parse: none does.
   Other,
@@ -1025,7 +1022,7 @@ impl Parameters {
   pub fn read_arguments(&self, fordefn: Option<&dyn Definition>) -> Result<Vec<ArgWrap>> {
     Ok(
       self
-        .read_parameter_list(fordefn, CallOf::Other)?
+        .read_parameter_list::<false>(fordefn, CallOf::Other)?
         .unwrap_or_default(),
     )
   }
@@ -1036,7 +1033,7 @@ impl Parameters {
     &self,
     fordefn: Option<&dyn Definition>,
   ) -> Result<Option<Vec<ArgWrap>>> {
-    self.read_parameter_list(fordefn, CallOf::Primitive)
+    self.read_parameter_list::<false>(fordefn, CallOf::Primitive)
   }
 
   /// `read_arguments` for a macro call: `None` when the call does not match its
@@ -1055,21 +1052,27 @@ impl Parameters {
   /// and abort" abandons the call and drops the arguments read so far; the
   /// caller that set the `matching` status consumes the mark
   /// (`Expandable::read_call_arguments`). Guards: `scanner_status::*`.
-  ///
-  /// `peeks`: each `[…]` is looked for by LaTeX's `\futurelet`, twoopt's second one too (twoopt.sty:92-98).
   pub fn read_macro_arguments(
     &self,
     fordefn: Option<&dyn Definition>,
-    peeks: bool,
   ) -> Result<Option<Vec<ArgWrap>>> {
-    self.read_parameter_list(fordefn, CallOf::Macro { peeks })
+    self.read_parameter_list::<false>(fordefn, CallOf::Macro)
+  }
+
+  /// [`Self::read_macro_arguments`] of a macro that looks for each `[…]` by LaTeX's `\futurelet`
+  /// ([`let_next_token_peeked`]), twoopt's second one too (twoopt.sty:92-98).
+  pub fn read_testopt_arguments(
+    &self,
+    fordefn: Option<&dyn Definition>,
+  ) -> Result<Option<Vec<ArgWrap>>> {
+    self.read_parameter_list::<true>(fordefn, CallOf::Macro)
   }
 
   /// The parameter loop of [`Self::read_macro_arguments`],
   /// [`Self::read_primitive_arguments`] and [`Self::read_arguments`]. Only a
   /// call stops at a runaway argument: a nested re-parse of an argument
-  /// already read (`reparse_argument`) must deliver its values.
-  fn read_parameter_list(
+  /// already read (`reparse_argument`) must deliver its values. `PEEKS` is a constant for speed: few calls peek.
+  fn read_parameter_list<const PEEKS: bool>(
     &self,
     fordefn: Option<&dyn Definition>,
     call: CallOf,
@@ -1080,7 +1083,7 @@ impl Parameters {
     let traced = TRACE_ARGS.is_some() && fordefn.is_some_and(traced_definition);
     let tails = self.may_defer_tails().then(ArgumentTails::open);
     for parameter in &self.0 {
-      if matches!(call, CallOf::Macro { peeks: true }) && parameter.name == pin!("Optional") {
+      if PEEKS && parameter.name == pin!("Optional") {
         let_next_token_peeked()?;
         if gullet::argument_runaway() {
           return Ok(None);
@@ -1099,7 +1102,7 @@ impl Parameters {
         // digestion won't execute." );
       }
       let abandoned = match call {
-        CallOf::Macro { .. } => gullet::argument_runaway(),
+        CallOf::Macro => gullet::argument_runaway(),
         CallOf::Primitive => current_call_abandoned(),
         CallOf::Other => false,
       };

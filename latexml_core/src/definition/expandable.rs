@@ -446,6 +446,7 @@ impl Expandable {
   }
 
   /// The first parameter of a macro latex.ltx defines by `\@protected@testopt`, and that call.
+  #[inline]
   fn testopt_parameter(&self) -> Option<(&Parameter, &TestoptCall)> {
     if !self.peeks_by_futurelet {
       return None;
@@ -457,7 +458,7 @@ impl Expandable {
   /// Does this call run the peek of a macro latex.ltx defines by `\@protected@testopt` (:1249-1261; 1611.08231)? Only
   /// where TeX executes it: not while a text is scanned (`\edef`, `\write`) nor in a `\csname`. Not xargs's own reading
   /// (`\@protected@testopt@xargs`, xargs.sty:20-25).
-  #[inline]
+  #[inline(never)]
   fn runs_testopt_peek(&self) -> bool {
     self.testopt_parameter().is_some_and(|(_, call)| {
       call.head == T_CS!("\\@protected@testopt")
@@ -881,10 +882,14 @@ impl Expandable {
     parms: &Parameters,
     once_only: bool,
   ) -> Result<Option<Vec<ArgWrap>>> {
-    let peeks = !once_only && self.runs_testopt_peek();
     let cs = get_current_token().unwrap_or(self.cs);
+    if self.peeks_by_futurelet && !once_only && self.runs_testopt_peek() {
+      return crate::gullet::read_call_arguments_of(cs, self.is_long, self.checks_par, || {
+        parms.read_testopt_arguments(Some(self))
+      });
+    }
     crate::gullet::read_call_arguments_of(cs, self.is_long, self.checks_par, || {
-      parms.read_macro_arguments(Some(self), peeks)
+      parms.read_macro_arguments(Some(self))
     })
   }
 
