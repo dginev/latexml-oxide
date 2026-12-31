@@ -1,0 +1,16 @@
+% mechanism: as declared_character_is_protected_in_edef, where the unit's body is the character alone: the loop grew no
+%   list, so it ran without end, an Error or a Fatal
+% witness: 2112.05804's class (U+2126 for \ohm)
+% oracle:  pdflatex 0 `!`: "Text 5 Ω."
+% engines: rust MAIN1742 no end (killed after 40 s, no XML)
+% status:  GREEN
+% requires: siunitx.sty+layer
+% row:     errors 0
+% row:     has `meaning="ohm"`
+% row:     has `>Ω</XMTok>`
+\documentclass{article}
+\usepackage{siunitx}
+\DeclareUnicodeCharacter{2126}{\ohm}
+\begin{document}
+Text \qty{5}{\ohm}.
+\end{document}

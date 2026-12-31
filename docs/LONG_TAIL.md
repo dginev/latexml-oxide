@@ -4559,7 +4559,7 @@ Findings under the admission bar, one line each, folded from the pull requests' 
 - subcaption defines a sub-type's environment for each `\DeclareCaptionSubType`, not for every type caption knows (`\subcaption@DeclareType`); no witness.
 - A listing's id in a class with chapters follows its number: `LST2` is `Ch2.LST1`.
 - `\begin{align} \intertext{Hi} a &= b \label{x}` numbers `a = b` 2 (TeX: 1): the first `\crcr` is no row after the preamble's `\cr` (tex.web §785); `digest_alignment_body` starts with `lastwascr` false. No witness.
-- A declared character is `\lx@utfviii@defined<char>\u8:<char>` (`sect08.rs`, utf8.def:55-112), not `\ifincsname…\else\expandafter…\fi`: same output, +0.35 % instead of +1.7 % on a Cyrillic page.
+- A declared character is the `\protected` `\lx@utfviii@defined<char>\u8:<char>` (`sect08.rs`, utf8.def:55-112), not `\ifincsname…\else\expandafter…\fi`: same output, +0.35 % instead of +1.7 % on a Cyrillic page.
 - Under `[latin1]`, `\DeclareUnicodeCharacter{00E9}{NO}` changes the byte E9 (pdflatex prints é: utf8.def:207-221 defines only `\u8:…`); `sect08.rs`. Synthetic.
 - A `\label` key with a declared `\ensuremath` character runs the replacement: `LABEL:sec:$\mathbb{C}$` and a Warning per use; TeX keeps the character. References resolve. Synthetic.
 - No defect: an author's `$` straight in `\mathllap`, `\mathrlap`, `\mathclap` or `\cramped` (`$a\mathllap{u $y$ v}b$`) is invalid in TeX for each of the four; in an `\mbox` there it is clean.

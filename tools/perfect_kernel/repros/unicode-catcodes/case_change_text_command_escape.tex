@@ -9,12 +9,10 @@
 % oracle:  pdflatex 0 errors: "A ΄Α B [Α] [Α]"
 % engines: rust (56js) = 1 error "T_OTHER[T] cannot be a definition's name", "A Α B [Α] [Α]";
 %          perl = textalpha.sty not interpreted, "A  B"
-% expect:  0 errors, 0 warnings; <p>A Α B [Α] [Α]</p>. Residual: pdfTeX keeps the literal `ά`
-%          (its UTF-8 lead octet is `\protected`, utf8.def:180) and case-maps the code point to
-%          U+0386, whose LICR keeps the tonos ("΄Α"); we still case its LICR, whose tonos textalpha
-%          drops. The code-point path needs l3text's Greek-locale rules (expl3-code.tex:37019-,
-%          accents dropped under babel-greek) first (SYNC_STATUS).
-% status:  RED (56jw) -> GREEN (56jw)
+% expect:  0 errors, 0 warnings; <p>A ΄Α B [Α] [Α]</p>: the literal `ά` is kept (`\protected`, utf8.def:180) and
+%          case-mapped to U+0386, whose LICR keeps the tonos; under babel-greek it is dropped
+%          (`case_change_declared_greek_by_language`)
+% status:  RED (56jw) -> GREEN (56jw; the literal, UNICHARPROTECT)
 \documentclass{article}
 \usepackage[LGR,T1]{fontenc}
 \usepackage{textalpha}

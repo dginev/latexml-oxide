@@ -1,0 +1,17 @@
+% mechanism: as declared_character_is_protected_in_edef, for a Latin-1 character after [utf8]{inputenc}: the typed `°` is
+%   no active character there, the one siunitx makes (\codepoint_generate:nn) is
+% witness: 2112.05804
+% oracle:  pdflatex 0 `!`: "Text 5 ° and 20 °C."
+% engines: rust MAIN1742 Fatal:Timeout:Recursion (token list limit), no text
+% status:  GREEN
+% requires: siunitx.sty+layer
+% row:     errors 0
+% row:     has `meaning="degree"`
+% row:     has `meaning="degreeCelsius"`
+\documentclass{article}
+\usepackage{siunitx}
+\usepackage[utf8]{inputenc}
+\DeclareUnicodeCharacter{00B0}{\degree}
+\begin{document}
+Text \qty{5}{\degree} and \qty{20}{\degreeCelsius}.
+\end{document}

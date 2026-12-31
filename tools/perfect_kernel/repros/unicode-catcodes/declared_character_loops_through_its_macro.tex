@@ -1,0 +1,17 @@
+% mechanism: as declared_character_is_protected_in_edef, without a package: a macro holding a character declared to
+%   that macro, in a \protected@edef, keeps the character
+% witness: 2112.05631 (reduced: no siunitx)
+% oracle:  pdflatex 0 `!`: "Text kept."
+% engines: rust MAIN1742 Fatal:Timeout:Recursion (infinite expansion loop)
+% status:  GREEN
+% row:     errors 0
+% row:     has `<p>Text kept.</p>`
+\documentclass{article}
+\newcommand\mydeg{[°]}
+\DeclareUnicodeCharacter{00B0}{\mydeg}
+\begin{document}
+\makeatletter
+\protected@edef\b{\mydeg}\def\w{[°]}
+\makeatother
+Text \ifx\b\w kept\else expanded\fi.
+\end{document}
