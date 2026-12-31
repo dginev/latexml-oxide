@@ -1,0 +1,25 @@
+% mechanism: a class read raw with no binding `\newcommand`s `\@maketitle` as it loads; no file defined one, and LaTeX's kernel has none
+% witness: hep-ph0503292 (cjpsuppl.cls:199); hep-ph0402063, hep-ph9911205 (czjphyse.cls), 1905.02956 (AEA.cls:704)
+% oracle:  pdflatex 0 `!`: the page prints the title, "Kai Example" and "Institute of Physics, Basel"
+% engines: rust MAIN080 and MAIN1735 lost the author and the institute (0 Errors, 0 Warnings; Info "Ignoring redefinition (\newcommand)"); the `\def` twin kept them
+% status:  RED (MAIN080, MAIN1735) -> GREEN (READERLET)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<title>Ultraperipheral Things</title>`
+% row:     count 1 `<text font="smallcaps">Kai Example</text>`
+% row:     count 1 `<text font="slanted" fontsize="90%">Institute of Physics, Basel</text>`
+\begin{filecontents}[overwrite]{tbunbound.cls}
+\NeedsTeXFormat{LaTeX2e}\ProvidesClass{tbunbound}
+\input{size10.clo}\setlength\textwidth{345pt}\setlength\textheight{550pt}
+\def\authori#1{\def\@authori{#1}}\def\addressi#1{\def\@addressi{#1}}
+\newcommand{\@maketitle}{\null{\centering{\bfseries\@title\par}{\scshape\@authori\par}{\small\slshape\@addressi\par}}}
+\newcommand{\maketitle}{\par\begingroup\@maketitle\endgroup}
+\end{filecontents}
+\documentclass{tbunbound}
+\title{Ultraperipheral Things}
+\authori{Kai Example}
+\addressi{Institute of Physics, Basel}
+\begin{document}
+\maketitle
+Body text.
+\end{document}
