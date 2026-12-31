@@ -1,0 +1,37 @@
+% mechanism: at \begin{document}, under mdwtab, siunitx declares each letter of `table-column-type` with
+%   `\newcolumntype`, around its own reader (siunitx.sty:9346-9371), over the binding's number column.
+% witness: 2608.04189
+% oracle:  pdflatex 0 errors, 0 warnings; "Avg. cores", "14.65", "1 955 769"; "3.1 kg", "n/a", "2.7 kg", "2.5"
+% engines: rust MAIN1735: 17 errors, the cells' numbers run into the next cells
+% requires: siunitx.sty+layer
+% expect:  the cells' numbers, those of a second letter, a prefixed column and a `\multicolumn` too; siunitx's own column is
+%          not recorded for the images' preamble
+% status:  RED (MAIN1735) -> GREEN (SINGLES1)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `>Avg. cores</td>`
+% row:     has `text="14.65"`
+% row:     has `text="1955769"`
+% row:     has `text="3.1"`
+% row:     has `>n/a</td>`
+% row:     has `text="2.7"`
+% row:     has `text="2.5"`
+% row:     count 2 ` kg</text></td>`
+% row:     lacks `siunitx_cell`
+% row:     has `Text after the tables.`
+\documentclass{article}
+\usepackage{mdwtab}
+\usepackage{siunitx}
+\sisetup{table-column-type=SN}
+\begin{document}
+\begin{tabular}{l S[table-format=2.2] N[table-format=7.0]}
+Method & {Avg. cores} & {Test cost} \\
+Cvxpy & 14.65 & 1955769 \\
+Other & 3.5 & 12 \\
+\end{tabular}
+\begin{tabular}{l >{\bfseries}S[round-mode=places,round-precision=1]<{\,kg} S}
+A & 3.14159 & \multicolumn{1}{c}{n/a} \\
+B & 2.71828 & \multicolumn{1}{S[table-format=1.1]}{2.5}
+\end{tabular}
+Text after the tables.
+\end{document}

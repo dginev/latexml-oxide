@@ -403,6 +403,9 @@ LoadDefinitions!({
     body.extend(mouth::tokenize_internal(TeXString::assembled(s!(
       "\\gdef\\thetitle{{\\csname the{sec}\\endcsname}}"
     ))).unlist());
+    // titlesec.sty:272-275: a heading met while a title is set is an Error, and none is begun.
+    body.extend([T_CS!("\\let"), T_CS!("\\@startsection"), T_CS!("\\lx@titlesec@nested"),
+      T_CS!("\\let"), T_CS!("\\lx@startsection"), T_CS!("\\lx@titlesec@nested")]);
     // titlesec runs `<format>` once, before the label, setting label and title inside it
     // (titlesec.sty:740-795 `\ttlh@display`/`\ttlh@hang`/`\ttlh@runin`, :797-818 `\ttlhx@block`);
     // the kernel's `\lx@format@title@@` applies `\format@title@font@<sec>` to the title again
@@ -429,20 +432,28 @@ LoadDefinitions!({
     // :1003), so a font the label sets stays in it; `display` and `frame` set it on a line of its
     // own above the title (:752, the separator a `\vspace`; :837-846), the others
     // `\hspace{sep}` before the title. Ungrouped, a display label's `\Large` sized the title and
-    // ran into it ("Chapter 1Introducción", unamth-template tesis).
+    // ran into it ("Chapter 1Introducción", unamth-template tesis). `hang` sets the separator in the label's group
+    // (:773), so a label that is a macro reads it there (`\titlespacing`, a format short of arguments; 2501.04703).
     let label_at = body.len();
     if matches!(shape_str.as_str(), "display" | "frame") {
       body.extend([T_CS!("\\lx@titleline"), T_BEGIN!(), T_BEGIN!()]);
       body.extend(label.iter().copied());
       body.extend([T_END!(), T_END!()]);
     } else {
+      let hang = matches!(shape_str.as_str(), "" | "hang");
       body.push(T_BEGIN!());
       body.extend(label.iter().copied());
-      body.push(T_END!());
-      body.push(T_CS!("\\hspace"));
-      body.push(T_BEGIN!());
+      if hang {
+        body.push(T_CS!("\\ttl@strut"));
+      } else {
+        body.push(T_END!());
+      }
+      body.extend([T_CS!("\\ttl@calc"), T_CS!("\\hspace"), T_BEGIN!()]);
       body.extend(sep.unlist());
       body.push(T_END!());
+      if hang {
+        body.push(T_END!());
+      }
     }
     let label_end = body.len();
     // The before-code takes the title as its argument, `#4{#8}` (:754, :777, :792, :814, :857,
@@ -567,6 +578,12 @@ LoadDefinitions!({
   // (titlesecMod.sty:1464, 1501.02633, 1505.02642; mytitlesec.sty, 1801.07174, 2007.08085; titlesecfix.sty, 2002.06448).
   Let!("\\ttl@case", "\\@firstofone");
   Let!("\\ttl@passexplicit", "\\ttl@case");
+  // :1172 `\ttl@strut` as `nostruts` has it, a strut being no text; :204 `\ttl@calc`, `\hspace` or `\vspace` by a length.
+  def_macro_noop("\\ttl@strut")?;
+  DefMacro!("\\ttl@calc{}{}", "#1{#2}");
+  // :244-245, and what stands in for `\@startsection` in a title: the heading's title stays as text.
+  DefMacro!("\\ttl@nest@error", "\\PackageError{titlesec}{Nested titles}{Titles must not be nested}");
+  DefMacro!("\\lx@titlesec@nested{}{}{}{}{}{} OptionalMatch:* []", "\\ttl@nest@error");
 
   DefMacro!("\\filright",  "\\raggedright");
   DefMacro!("\\filcenter", "\\centering");

@@ -1,0 +1,23 @@
+% mechanism: with one argument missing the before-code is `\section`: `\section{<title>}` in the title itself, which
+%   titlesec stops with "Nested titles" (titlesec.sty:272-275).
+% oracle:  pdflatex 7 errors, two of them "Nested titles", all the text ("1section[Motivation]Motivation")
+% engines: rust 0.8.0 and MAIN1735: a Fatal (the heading recursed), no text
+% expect:  one "Nested titles" per title, no Fatal, the titles and the text
+% status:  RED (MAIN1735) -> GREEN (SINGLES1)
+% row:     errors 2
+% row:     warnings 1
+% row:     has `<title font="bold" fontsize="144%">1Motivation</title>`
+% row:     has `<title font="bold" fontsize="144%">Starred</title>`
+% row:     has `First paragraph.`
+% row:     has `Second paragraph.`
+% row:     count 2 `<section `
+\documentclass{article}
+\usepackage{titlesec}
+\titleformat{\section}{\Large\bfseries}{\thesection}
+\titlespacing{\section}{0pt}{1ex}{1ex}
+\begin{document}
+\section{Motivation}
+First paragraph.
+\section*{Starred}
+Second paragraph.
+\end{document}

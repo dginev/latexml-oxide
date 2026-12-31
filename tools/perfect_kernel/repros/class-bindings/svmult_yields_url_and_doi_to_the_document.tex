@@ -1,0 +1,22 @@
+% mechanism: svmult.cls:73 defines `\url` at \begin{document} and only where it is undefined, and `\urlstyle` never: the
+%   author's `\url` stands, and spbasic.bst's `\doi` takes its branch without url.sty.
+% oracle:  pdflatex 0 errors with 2601.05400's svmult.cls: "[https://example.org/abc]", "DOI 10.1007/s10994"
+% engines: rust MAIN1735: the brackets lost, a link to "10.1007/s10994"
+% expect:  both as text
+% status:  RED (MAIN1735) -> GREEN (SINGLES1)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `See [https://example.org/abc] for data `
+% row:     has `DOI 10.1007/s10994.`
+% row:     lacks `href=`
+\documentclass{svmult}
+\providecommand{\url}[1]{[#1]}
+\begin{document}
+See \url{https://example.org/abc} for data \cite{a}.
+\begin{thebibliography}{1}
+\expandafter\ifx\csname urlstyle\endcsname\relax
+  \providecommand{\doi}[1]{DOI~\discretionary{}{}{}#1}\else
+  \providecommand{\doi}{DOI~\discretionary{}{}{}\begingroup \urlstyle{rm}\Url}\fi
+\bibitem{a} A. Author: Title. \doi{10.1007/s10994}.
+\end{thebibliography}
+\end{document}

@@ -1,0 +1,20 @@
+% mechanism: `hang` sets the separator in the label's group, `1em` of the label's font (titlesec.sty:773); `block` after it,
+%   in the title's (:810-812).
+% oracle:  pdflatex 0 errors; the gap of "1" is 1em of \Huge, that of "1.1" 1em of the title's size
+% engines: rust MAIN1735: both gaps after the label's group
+% expect:  the first gap in the label's text, the second outside it
+% status:  RED (MAIN1735) -> GREEN (SINGLES1)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<title><text fontsize="298%">1 </text>Motivation</title>`
+% row:     has `<title><text fontsize="298%">1.1</text> Sub one</title>`
+\documentclass{article}
+\usepackage{titlesec}
+\titleformat{\section}{\normalsize}{\Huge\thesection}{1em}{}
+\titleformat{\subsection}[block]{\normalsize}{\Huge\thesubsection}{1em}{}
+\begin{document}
+\section{Motivation}
+First paragraph.
+\subsection{Sub one}
+Second paragraph.
+\end{document}
