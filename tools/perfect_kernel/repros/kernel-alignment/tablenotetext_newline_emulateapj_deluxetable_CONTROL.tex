@@ -1,0 +1,22 @@
+% mechanism: control of tablenotetext_cr_row_after_the_note: `\newline` in a kept note
+% oracle:  pdflatex 0 `!`, 1 page
+% engines: rust MAIN1725 0 E, the same XML before and after
+% expect:  0 errors, 0 warnings; the note at its mark with its break; row "three | four"
+% status:  GREEN before and after (CELLRELAX control)
+% requires: emulateapj.cls
+% row:     errors 0
+% row:     warnings 0
+% row:     has `one<note mark="a" role="footnote">First <break/>second</note></td>`
+% row:     has `<tr> <td align="center" border="b">three</td> <td align="center" border="b">four</td> </tr>`
+% row:     has `<p>Tail words survive.</p>`
+\documentclass{emulateapj}
+\begin{document}
+\begin{deluxetable}{cc}
+\tablehead{\colhead{A} & \colhead{B}}
+\startdata
+one\tablenotemark{a} & two \\
+\tablenotetext{a}{First \newline second} three & four \\
+\enddata
+\end{deluxetable}
+Tail words survive.
+\end{document}

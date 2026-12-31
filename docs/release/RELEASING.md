@@ -652,6 +652,10 @@ settings.
     git push origin X.Y.Z
     ```
 
+   BEFORE `git tag`, run `python3 -I tools/bundled_hashes.py --check --before X.Y.Z` (`release-prepare.yml` does too):
+   when it fails, an earlier tag's bundled stylesheet is in no list (OD #1165); run `python3 -I
+   tools/bundled_hashes.py`, commit `latexml_post/src/bundled_history.rs` through a PR and tag that.
+
 5. **Watch the workflow.** `Release` on the Actions tab. `prepare` comes first, then `dumps`
    (the one embedded TeX Live year), `notices` (assembles THIRD-PARTY-NOTICES
    once, handed to every leg) and `texlive-compat` (the TeX Live gate, below). Beside each other then:

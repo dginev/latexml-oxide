@@ -23433,6 +23433,8 @@ comment, each body ending with its `(OD #N)`.
 | mathpartir.sty | `mathpartir_sty.rs` | a rule with a side of no tokens is its other side alone, one atom without a line (Perl: no binding) | — |
 | circledsteps.sty | `circledsteps_sty.rs` | `\CircledParamOpts` is a bordered text round its content; the rest is the package's own (Perl: no binding; a picture) | — |
 | kbordermatrix.sty | `kbordermatrix_sty.rs` | `\kbordermatrix` is one alignment, its data rows fenced, with the settings of the paper's copy (Perl: no binding) | — |
+| kao.sty (a paper's own; kaobook, kaohandt) | `kao_sty.rs` | the copy is read raw; `\caption` is a plain macro when kao's figure and table hooks copy it, as in the papers' years (OD #1626; Perl: no binding, the file not read) | — |
+| marginfix.sty | `marginfix_sty.rs` | the package is read raw; `\marginskip`, `\clearmargin`, `\softclearmargin` do nothing, as no page is built to empty their list (Perl: no binding, the file not read) | — |
 
 ### 1103. natbib's repeat-load Option clash only where TeX sees the loads (REGFIXC)
 
@@ -24835,24 +24837,16 @@ boundary table), `split_nav_relations::split_label_names_follow_perls_relative_s
 split_label_leaves_the_destination, split_label_names_collide_in_document_order,
 split_labelrelative_page_climbs_out_of_its_folder}`, `epub/split_label_collides_with_root`.
 
-### 1165. A bundled stylesheet or script already in the destination is kept if non-empty; no date comparison (AR5IVCSS, DG 2026-11-25)
+### 1165. A bundled stylesheet or script on disk: a release's copy is refreshed, a user's file is kept and reported; no date comparison (AR5IVCSS, CSSHASH)
 
-**Perl behavior**: `copyResource` (XSLT.pm L117-118) copies a resource found on its search path with `pathname_copy`
-(Pathname.pm L266), which writes only when the destination is missing or OLDER than the source: a user's edited
-`LaTeXML.css` in the output folder survives until the next LaTeXML install makes the source newer, then is replaced.
-**Rust behavior**: the bundled resources are embedded, so they have no file date. `writer::needs_write`
-(`xslt.rs` `place_bundled`): the embedded bytes are written only where the destination is missing or an
-empty regular file (issue 312's truncated leftover); a non-empty file there — the user's own, an edited copy, or an
-older version's — is used as-is, in every layout (`--dest`, `--split`, a `--sitedirectory` root) and for every bundled
-name (16 CSS, 2 JS, and the release-only `ar5iv.css`). A user's file found on the search path (next to the `.tex`, on
-`--path`) is still copied over the destination's, unchanged from Perl except that the date is not compared and an empty
-file of a bundled name is passed over (#1583).
-**Why**: DG 2026-11-25. Comparing against the executable's date would replace a user's edit at the first run after an
-upgrade, and a zip unpacked west of UTC can date the binary hours ahead; keeping the file never loses a user's work.
-The cost: a reused output folder keeps an older version's `LaTeXML.css` until the user deletes it (USAGE, CHANGELOG
-"Upgrading from 0.7.6"). **Guards** `split_css_links::{css_already_in_place_is_used_as_is,
-css_in_a_separate_destination_is_used_as_is}`, `stale_css_overwrite::empty_css_in_dest_is_overwritten_with_bundled`,
-`tools/release_smoke.sh`.
+**Perl**: `copyResource` (XSLT.pm L117-118, `pathname_copy` Pathname.pm L266) writes when the destination is missing or
+older than the installed source. **Rust**: the bundled files are embedded and have no date, so a file of a bundled name
+is judged by its bytes (`writer::held`; a symbolic link by the file it leads to, never written through, OD #1183): this
+binary's are left alone; missing, empty (#312) or a release tag's copy (`bundled_history`, from
+`tools/bundled_hashes.py`) gets this binary's; any other is the user's, kept, with one `Info:resource:` line per file
+and run. Only the destination is written; `find_resource_file` passes over our own copies on the search path (#1583).
+**Why**: DG 2026-12-30. **Guards** `writer::tests::held_tells_an_earlier_release_from_a_users_file`,
+`resource_places::a_bundled_name_already_on_disk_is_ours_or_the_users`, row CSSREFRESH's.
 
 ### 1166. A path a source names stays in its directory: a `00README` main file, a stylesheet and its `@import` copies (ARCHFIX)
 

@@ -1,0 +1,32 @@
+% mechanism: with the array package a cell ends `<{...} \relax \d@llarend` (array.sty:97-103 `\insert@column`), so a macro at the cell's end that
+%   reads its missing arguments from the template takes `\textonly@unskip` and `\relax`; ours had the cell group's `\endgroup` there.
+% shape:   `b{}`, a `\newcolumntype` under `*{2}{}`, a math `array`, a nested tabular with `!{:}`; empty cells stay empty
+% witness: shape of 2206.09548
+% oracle:  pdflatex 0 `!`, 1 page
+% engines: rust MAIN1725 8 E; release 0.8.0 0 E
+% expect:  0 errors, 0 warnings; rows "a b c d", " e  f" (b, c, e italic; the empty cells empty); the array "x | y", " | z"; the nested "in : | ner"
+% status:  GREEN (CELLRELAX)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<p>a</p> </inline-block></td> <td align="left"><text font="italic">b</text></td> <td align="left"><text font="italic">c</text></td> <td align="center" class="ltx_nopad_r">d</td> </tr>`
+% row:     has `<tr> <td align="left" vattach="bottom"/> <td align="left"><text font="italic">e</text></td> <td/> <td align="center" class="ltx_nopad_r">f</td> </tr>`
+% row:     has `<XMRow> <XMCell border="r"/> <XMCell align="center"> <XMTok font="italic" role="UNKNOWN">z</XMTok> </XMCell> </XMRow>`
+% row:     has `<tr> <td align="left" class="ltx_nopad_l">in :</td> <td align="center" class="ltx_nopad_r">ner</td> </tr>`
+% row:     has `<p>Tail words survive.</p>`
+\documentclass{article}\usepackage{array}
+\newcommand\two[2]{\mbox{#1}\mbox{#2}}
+\newcolumntype{L}{>{\itshape}l}
+\begin{document}
+\begin{tabular}{b{2cm}*{2}{L}w{c}{1cm}@{}}
+a\two & b\two & c\two & d \\
+ & e & & f \\
+\end{tabular}
+
+$\begin{array}{c|c} x\two & y \\ & z \end{array}$
+
+\begin{tabular}{|l|}
+\begin{tabular}{@{}l!{:}c@{}} in\two & ner \\ \end{tabular} \\
+\end{tabular}
+
+Tail words survive.
+\end{document}

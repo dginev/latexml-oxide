@@ -1,0 +1,23 @@
+% mechanism: control of array_cell_end_relax_two_argument_macro: the same macro ending a `\multicolumn{1}{c|}`, then `\\[2pt]` and `\hline`
+% oracle:  pdflatex 0 `!`, 1 page
+% engines: rust MAIN1725 0 E, the same XML before and after
+% expect:  0 errors, 0 warnings; rows "b | a", "x | y", a rule, "u | v"
+% status:  GREEN before and after (CELLRELAX control)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<td align="center" border="r" thead="column row">b</td> <td align="center" thead="column">a</td>`
+% row:     has `<tr> <td align="left" border="t" thead="row">u</td> <td align="center" border="t">v</td> </tr>`
+% row:     has `</tabular> </para> <para xml:id="p2"> <p>Tail words survive.</p>`
+\documentclass{article}
+\usepackage{array}
+\newcommand\two[2]{\mbox{#1}\mbox{#2}}
+\begin{document}
+\begin{tabular}{lc}
+\multicolumn{1}{c|}{b\two} & a \\
+x & y \\[2pt]
+\hline
+u & v \\
+\end{tabular}
+
+Tail words survive.
+\end{document}

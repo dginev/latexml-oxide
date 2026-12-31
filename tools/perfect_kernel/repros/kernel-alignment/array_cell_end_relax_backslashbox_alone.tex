@@ -1,0 +1,24 @@
+% mechanism: with the array package a cell ends `<{...} \relax \d@llarend` (array.sty:97-103 `\insert@column`), so a macro at the cell's end that
+%   reads its missing arguments from the template takes `\textonly@unskip` and `\relax`; ours had the cell group's `\endgroup` there.
+% shape:   `\backslashbox &` in `|c|c||c|`
+% witness: 1711.06680
+% oracle:  pdflatex 0 `!`, 1 page
+% engines: rust MAIN1725 6 E; release 0.8.0 0 E
+% expect:  0 errors, 0 warnings; the empty box, x, y; row "x | y | z"
+% status:  GREEN (CELLRELAX)
+% requires: diagbox.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<tr> <td align="center" border="l r">x</td> <td align="center" border="rr">y</td> <td align="center" border="r">z</td> </tr>`
+% row:     has `</tabular> </para> <para xml:id="p2"> <p>Tail words survive.</p>`
+\documentclass{article}
+\usepackage{diagbox}
+\begin{document}
+\begin{tabular}{|c|c||c|}
+\hline
+\backslashbox & $x$ & $y$ \\
+x & y & z \\
+\end{tabular}
+
+Tail words survive.
+\end{document}
