@@ -1,0 +1,17 @@
+% mechanism: a `\newlist` name that expands to nothing defines no list: TeX stops at `\newenvironment{}`
+% witness: none (the edge of 2305.03559's expanded name)
+% oracle:  pdflatex 20 `!`, no page (invalid input: it errs on purpose)
+% engines: rust MAIN1713: 0 errors and a stray word "document" in the text
+% expect:  1 error at the `\newlist`; the body text alone
+% status:  RED (MAIN1713) -> GREEN (pk/SINGLES4)
+% row:     errors 1
+% row:     warnings 0
+% row:     has `<p>Body text.</p>`
+% row:     lacks `document</p>`
+\documentclass{article}
+\usepackage{enumitem}
+\def\nil{}
+\newlist{\nil}{enumerate}{1}
+\begin{document}
+Body text.
+\end{document}

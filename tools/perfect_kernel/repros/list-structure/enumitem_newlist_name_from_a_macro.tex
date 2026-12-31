@@ -1,0 +1,21 @@
+% mechanism: `\newlist`'s name is a `\csname` and `\edef` operand (enumitem.sty:1735-1765), so a macro in it is expanded,
+%            as `\setlist`'s names are (:1678)
+% witness: 2305.03559, 2311.18431 (clevethm.sty:324-333)
+% oracle:  pdflatex 0 `!`; "(i) one (ii) two"
+% engines: rust MAIN1713 and 0.8.0: 2 errors ("'enumassumption' is neither a list nor a level"), no list; Perl's
+%          enumitem.sty.ltxml:183 stringifies the name unexpanded (KNOWN_PERL_ERRORS #1721)
+% expect:  0 errors; the list with its two labels
+% status:  RED (MAIN1713) -> GREEN (pk/SINGLES4)
+% row:     errors 0
+% row:     warnings 0
+% row:     count 1 `<enumerate xml:id="S0.I1">`
+% row:     count 1 `<tag>(i)</tag>`
+% row:     count 1 `<tag>(ii)</tag>`
+\documentclass{article}
+\usepackage{enumitem}
+\def\thmlabel{assumption}
+\newlist{enum\thmlabel}{enumerate}{2}
+\setlist[enum\thmlabel, 1]{label=(\roman*)}
+\begin{document}
+\begin{enumassumption}\item one \item two\end{enumassumption}
+\end{document}

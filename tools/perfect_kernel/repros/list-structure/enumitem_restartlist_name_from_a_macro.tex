@@ -1,0 +1,19 @@
+% mechanism: `\restartlist`'s name is a `\csname` operand (enumitem.sty:421-426), so a macro in it is expanded
+% witness: none (sibling reader of 2305.03559's list name)
+% oracle:  pdflatex 0 `!`; "(1) one (2) two Mid. (3) three (1) again"
+% engines: rust MAIN1713: 2 errors (the `\newlist` name); with `\newlist` alone cured, "(4) again"
+% expect:  0 errors; the resumed list restarts at (1)
+% status:  RED (MAIN1713) -> GREEN (pk/SINGLES4)
+% row:     errors 0
+% row:     warnings 0
+% row:     count 2 `<tag>(1)</tag>`
+% row:     count 1 `<tag>(3)</tag>`
+% row:     lacks `<tag>(4)</tag>`
+\documentclass{article}
+\usepackage{enumitem}
+\def\thmlabel{assumption}
+\newlist{enum\thmlabel}{enumerate}{2}
+\setlist[enum\thmlabel]{label=(\arabic*),resume}
+\begin{document}
+\begin{enumassumption}\item one \item two\end{enumassumption} Mid. \begin{enumassumption}\item three\end{enumassumption} \restartlist{enum\thmlabel} \begin{enumassumption}\item again\end{enumassumption}
+\end{document}
