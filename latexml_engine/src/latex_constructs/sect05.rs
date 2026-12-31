@@ -1064,7 +1064,7 @@ pub(crate) fn load() -> Result<()> {
   // Single logical line (here and below): a `\` + newline in a raw string is
   // a literal backslash + end-of-line = a spurious CONTROL-SPACE `\ ` in the
   // body (see the \maketitle note above; driver 1708.07027).
-  DefMacro!("\\title[]{}",
+  DefMacro!("\\title PeeksNothing []{}",
     // The frontmatter copy is taken from the STORED macro (`\expandafter…
     // {\@title}`), not the raw `#2`: a `\def` inside the argument writes
     // `##` (latex.ltx:17214 `\gdef\@title{#1}` halves it once), and an
@@ -1310,7 +1310,7 @@ pub(crate) fn load() -> Result<()> {
     }
     inert_frontmatter()?;
   });
-  DefMacro!("\\author[]{}",
+  DefMacro!("\\author PeeksNothing []{}",
     r"\lx@sealed@class@call{author}{#1}{#2}{\lx@replay@class@setter{author}{#1}{#2}\lx@author@flush\def\@shortauthor{#1}\def\@author{#2}\lx@author@before\lx@author@box\lx@author@keys@from\expandafter\lx@add@authors@adaptive\expandafter{\@author}\lx@author@keys{#1}\lx@field@mark\def\@author{author}\expandafter\lx@author@after\expandafter{\@author}\lx@author@handed\lx@author@trailing}",
     locked => true);
   // Kernel fallback for `\inst{n}`, the superscript affiliation mark. Perl

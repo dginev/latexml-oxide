@@ -625,9 +625,9 @@ pub(crate) fn load() -> Result<()> {
   // {`u}{V}` (gloss-latin.ldf:41-50; babel-latin latin.ldf:110-123) typeset
   // "a-x-classic]‘uV" eight times before the text (RUST-ONLY; Perl runs the
   // dumped kernel definition). No box, as the kernel's macros leave none.
-  DefPrimitive!("\\DeclareUppercaseMapping[]{}{}", {}, locked => true);
-  DefPrimitive!("\\DeclareLowercaseMapping[]{}{}", {}, locked => true);
-  DefPrimitive!("\\DeclareTitlecaseMapping[]{}{}", {}, locked => true);
+  DefPrimitive!("\\DeclareUppercaseMapping PeeksNothing []{}{}", {}, locked => true);
+  DefPrimitive!("\\DeclareLowercaseMapping PeeksNothing []{}{}", {}, locked => true);
+  DefPrimitive!("\\DeclareTitlecaseMapping PeeksNothing []{}{}", {}, locked => true);
 
   // Robust as latex.ltx:10490 declares it (Perl latex_constructs.pool.ltxml:2637
   // a plain macro); see the NFSS switches in sect13.
@@ -2047,7 +2047,7 @@ pub(crate) fn load() -> Result<()> {
 
   // Perl: latex_constructs.pool.ltxml \counterwithin; the `[format]` (default `\arabic`) is latex.ltx's
   // `\NewDocumentCommand \counterwithin {sO{\arabic}mm}` (tcolorbox 6.10's `number within`, tcolorbox.sty:2410).
-  DefPrimitive!("\\counterwithin OptionalMatch:* []{}{}", sub[(star, format, ctr, within)] {
+  DefPrimitive!("\\counterwithin PeeksNothing OptionalMatch:* []{}{}", sub[(star, format, ctr, within)] {
     let ctr_str = Expand!(ctr).to_string();
     let within_str = Expand!(within).to_string();
     add_to_counter_reset(&ctr_str, &within_str)?;
@@ -2080,7 +2080,7 @@ pub(crate) fn load() -> Result<()> {
   });
 
   // Perl: latex_constructs.pool.ltxml \counterwithout (latex.ltx `{sO{\arabic}mm}`, as \counterwithin)
-  DefPrimitive!("\\counterwithout OptionalMatch:* []{}{}", sub[(star, format, ctr, within)] {
+  DefPrimitive!("\\counterwithout PeeksNothing OptionalMatch:* []{}{}", sub[(star, format, ctr, within)] {
     let ctr_str = Expand!(ctr).to_string();
     let within_str = Expand!(within).to_string();
     remove_from_counter_reset(&ctr_str, &within_str)?;

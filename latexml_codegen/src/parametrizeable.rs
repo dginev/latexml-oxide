@@ -21,7 +21,12 @@ pub fn compile_prototype_for(input: DeriveInput) -> TokenStream {
           params
             .get_parameters()
             .iter()
-            .filter(|p| !arena::with(p.name, |name| name.starts_with("Skip")))
+            // The types that give no argument: the `Skip…` readers and the `PeeksNothing` declaration.
+            .filter(|p| {
+              !arena::with(p.name, |name| {
+                name.starts_with("Skip") || name == "PeeksNothing"
+              })
+            })
             .map(|p| {
               if let Some(ref inner_p) = p.inner {
                 if let Some(first_inner) = inner_p.get_parameters().first() {

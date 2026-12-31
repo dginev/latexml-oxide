@@ -26,7 +26,7 @@ pub(in crate::base_utilities) fn load() -> Result<()> {
   // Some shorthands?
 
   DefMacro!(
-    "\\lx@add@title[]{}",
+    "\\lx@add@title PeeksNothing []{}",
     "\\lx@clear@frontmatter{ltx:title}\\lx@add@frontmatter{ltx:title}[#1]{#2}"
   );
   DefMacro!(
@@ -45,7 +45,7 @@ pub(in crate::base_utilities) fn load() -> Result<()> {
   // `\author{On behalf of the KM3NeT Consortium}`, 1201.5050) is the reading's collaboration of the authors before it
   // (`frames_the_names`). Perl: both the personname's text.
   DefMacro!("\\lx@add@creator [] {}", sub[(attr, name)] { creator_call(attr, name) });
-  DefMacro!("\\lx@add@author[]{}", sub[(attr, name)] { creator_call(attr, name) });
+  DefMacro!("\\lx@add@author PeeksNothing []{}", sub[(attr, name)] { creator_call(attr, name) });
   // Author content is digested at `\author` time, before a class's title
   // box can define `\inst` (bfhsciposter.cls:445,476 sets it to a
   // superscript inside its title box; beamerbasetitle.sty:262
@@ -112,7 +112,7 @@ pub(in crate::base_utilities) fn load() -> Result<()> {
   );
 
   DefMacro!(
-    "\\lx@add@date[]{}",
+    "\\lx@add@date PeeksNothing []{}",
     "\\lx@clear@frontmatter{ltx:date}[role=created,#1]\\lx@add@frontmatter{ltx:date}[role=created,#1]{#2}"
   ); // no duplicates w/same role
   DefMacro!("\\lx@copyright@holder", "");

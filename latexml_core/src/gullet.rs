@@ -2914,9 +2914,9 @@ pub fn expand_once_partial(token: Token) -> Result<bool> {
   }
 }
 
-/// The alignment's cell-head peek (tex.web §785 `align_peek`, §791): expand to the first unexpandable or protected
+/// The alignment's cell-head peek (tex.web §785 `align_peek`, §791, §342): expand to the first unexpandable or protected
 /// token, and stop, unexpanded, at a definition that peeks by `\futurelet` ([`Definition::peeks_by_futurelet`]), as
-/// TeX stops at `\@ifnextchar`'s `\let` (latex.ltx:1756; OD #1627; 2608.11927, diagbox.sty:212, 2406.11917).
+/// TeX stops at `\@ifnextchar`'s `\let` (latex.ltx:1756-1761; OD #1627; 2608.11927, diagbox.sty:212, 2406.11917).
 pub fn read_x_token_cell_head() -> Result<Option<Token>> {
   read_x_token_cell_head_stopping_at(|_| false)
 }
@@ -5169,10 +5169,13 @@ fn let_token_is(next: &Token) -> bool {
 pub fn let_token_is_column_end() -> bool { is_column_end(&T_CS!("\\@let@token")).is_some() }
 
 /// A binding's `[`/`OptionalMatch` read re-lets a `\@let@token` that means a column end, as LaTeX's `\@ifstar`/
-/// `\@testopt` would (math0410050, 1607.01097); not at a row head (TeX peeks in a group there), and a tab mark is
-/// let as `\relax` (amsmath.sty:1503-1507, 1106.2597). Any other value stays: `\ref` peeks nothing (OD #1627).
+/// `\@testopt` would (math0410050, 1607.01097; gastex.sty:313-318); not at a row head (TeX peeks in a group there), a
+/// tab mark as `\relax` (amsmath.sty:1503-1507, 1106.2597), never for a `PeeksNothing` definition (`\ref`; OD #1627).
 pub fn let_token_peeked_by_reader(next: Option<&Token>) {
   if !let_token_is_column_end() || (has_reading_alignment() && align_group_count() >= 500_000) {
+    return;
+  }
+  if current_call_peeks_nothing() {
     return;
   }
   let Some(next) = next else { return };
@@ -5184,6 +5187,18 @@ pub fn let_token_peeked_by_reader(next: Option<&Token>) {
     next
   });
   assign_meaning(&T_CS!("\\@let@token"), meant.unwrap_or(Stored::None), None);
+}
+
+/// Whether the command now reading its arguments is declared `PeeksNothing` (first in its prototype): its TeX
+/// original has no `\@ifnextchar`/`\@ifstar` (xparse's `\ref`, color.sty:104 `\textcolor#1#`), so `\@let@token` stays.
+fn current_call_peeks_nothing() -> bool {
+  get_current_token()
+    .and_then(|cs| lookup_definition(&cs).ok().flatten())
+    .is_some_and(|defn| {
+      defn
+        .get_parameters()
+        .is_some_and(crate::parameter::Parameters::peeks_nothing)
+    })
 }
 
 /// [`let_token_peeked_by_reader`] after an `OptionalMatch` read found no match (LaTeX's `\@ifstar`): the first

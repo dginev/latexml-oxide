@@ -1,0 +1,26 @@
+% witness: synthetic (the second review's k9); the class: a binding's star or `[` read where LaTeX's command peeks nothing,
+%          with a tab mark or \cr the document itself peeked into \@let@token (the list idiom of gastex.sty:488, adtrees.sty:842)
+% oracle:  pdflatex 0 errors, every command prints TAB (xcolor.sty:809-823 \textcolor, \colorbox, \fcolorbox: #1#; :811 \pagecolor peeks in a group; mathcolor.ltx:21 xparse)
+% engines: MAIN1728 as pdflatex; LETPEEK round 1 NOTAB for textcolor; Perl lets nothing
+% expect:  as pdflatex: a definition declared PeeksNothing leaves \@let@token alone (OD 1627)
+% status:  GREEN (LETPEEK round 2; RED on round 1)
+% requires: xcolor.sty
+% row:     errors 0
+% row:     has `textcolor:TAB`
+% row:     has `textcoloropt:TAB`
+% row:     has `colorbox:TAB`
+% row:     has `fcolorbox:TAB`
+% row:     has `pagecolor:TAB`
+% row:     has `mathcolor:TAB`
+\documentclass{article}
+\usepackage{xcolor}
+\makeatletter
+\def\chk#1{#1:\ifx\@let@token&TAB\else NOTAB\fi; \let\@let@token=&}
+\makeatother
+\begin{document}
+\makeatletter
+\let\@let@token=&
+\textcolor{red}{r}\chk{textcolor}\textcolor[rgb]{1,0,0}{r}\chk{textcoloropt}\colorbox{red}{c}\chk{colorbox}%
+\fcolorbox{red}{blue}{c}\chk{fcolorbox}\pagecolor{white}\chk{pagecolor}$\mathcolor{red}{x}$\chk{mathcolor}
+\makeatother
+\end{document}

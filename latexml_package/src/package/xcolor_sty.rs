@@ -701,7 +701,7 @@ LoadDefinitions!({
   // LaTeX's by the driver's color stack: a `\left` in one call and its
   // `\right` outside one leave the text after `\right` in the new color.
   DefMacro!(
-    "\\mathcolor[]{}{}",
+    "\\mathcolor PeeksNothing []{}{}",
     "\\lx@mathcolor@push\\color[#1]{#2}#3\\lx@mathcolor@pop"
   );
   DefPrimitive!("\\lx@mathcolor@push", {
@@ -1124,7 +1124,7 @@ LoadDefinitions!({
   });
 
   // \pagecolor[model]{spec}
-  DefPrimitive!("\\pagecolor[]{}", sub[(model_opt, spec)] {
+  DefPrimitive!("\\pagecolor PeeksNothing []{}", sub[(model_opt, spec)] {
     let model_str = model_opt.and_then(|m| xc_expand(m).ok()).map(|t| t.to_string());
     let spec_str = xc_expand(spec)?.to_string();
     let color = parse_xcolor(model_str.as_deref(), &spec_str, None);
@@ -1398,7 +1398,7 @@ LoadDefinitions!({
   // takes its own `[model]` after the frame's spec, else the frame's (`\@ifxempty{#3}{\color#1}
   // {\color#3}`; xcolor.dtx `\fcolorbox[gray]{0.5}[wave]{580}{test}`). Perl's `[]{}{} Undigested`
   // (xcolor.sty.ltxml:878) read `[` as the background colour.
-  DefConstructor!("\\fcolorbox[] Undigested [] Undigested Undigested",
+  DefConstructor!("\\fcolorbox PeeksNothing [] Undigested [] Undigested Undigested",
     "<ltx:text framed='rectangle' framecolor='#framecolor' cssstyle='#cssstyle' _noautoclose='1'>#text</ltx:text>",
     mode => "restricted_horizontal", enter_horizontal => true,
     properties => sub[_args] {

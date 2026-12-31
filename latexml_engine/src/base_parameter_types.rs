@@ -639,6 +639,11 @@ LoadDefinitions!({
     skip_spaces()?;
   }, novalue => true);
 
+  // Reads nothing: first in a prototype, it declares that the command's TeX original peeks at no next token (no
+  // `\@ifnextchar`, `\@ifstar`, `\@testopt`), so our `[`/star read leaves `\@let@token` as the document set it
+  // (`gullet::let_token_peeked_by_reader`, OD #1627).
+  DefParameterType!(PeeksNothing, sub[_inner, _extra] {}, novalue => true);
+
   DefParameterType!(Skip1Space, sub[_inner, _extra] {
     skip_one_space(false)?;
   }, novalue => true);

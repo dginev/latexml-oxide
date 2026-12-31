@@ -1,0 +1,36 @@
+% witness: synthetic (the second review's k7 and k9); the class: a binding's star or `[` read where LaTeX's command peeks nothing,
+%          with a tab mark or \cr the document itself peeked into \@let@token (the list idiom of gastex.sty:488, adtrees.sty:842)
+% oracle:  pdflatex 0 errors, every command prints TAB (latex.ltx:14919-14921 \ref, \pageref: xparse s; :17212-17214 \title, \author, \date: no optional; :18901 \AtBeginDocument and :10182 \counterwithin: xparse)
+% engines: MAIN1728 as pdflatex; LETPEEK round 1 NOTAB for ref, pageref, title, author, date; Perl lets nothing
+% expect:  as pdflatex: a definition declared PeeksNothing leaves \@let@token alone (OD 1627)
+% status:  GREEN (LETPEEK round 2; RED on round 1)
+% row:     errors 0
+% row:     has `ref:TAB`
+% row:     has `refstar:TAB`
+% row:     has `pageref:TAB`
+% row:     has `title:TAB`
+% row:     has `author:TAB`
+% row:     has `date:TAB`
+% row:     has `AtBeginDocument:TAB`
+% row:     has `AtEndDocument:TAB`
+% row:     has `counterwithin:TAB`
+% row:     has `counterwithout:TAB`
+\documentclass{article}
+\makeatletter
+\def\chk#1{#1:\ifx\@let@token&TAB\else NOTAB\fi; \let\@let@token=&}
+\def\pchk#1{\expandafter\xdef\csname r@@#1\endcsname{#1:\ifx\@let@token&TAB\else NOTAB\fi; }\let\@let@token=&}
+\let\@let@token=&
+\title{T}\pchk{title}\author{A}\pchk{author}\date{D}\pchk{date}%
+\AtBeginDocument{}\pchk{AtBeginDocument}\AtEndDocument{}\pchk{AtEndDocument}%
+\counterwithin{equation}{section}\pchk{counterwithin}\counterwithout{equation}{section}\pchk{counterwithout}%
+\makeatother
+\begin{document}
+\section{One}\label{a}
+\makeatletter
+\csname r@@title\endcsname \csname r@@author\endcsname \csname r@@date\endcsname
+\csname r@@AtBeginDocument\endcsname \csname r@@AtEndDocument\endcsname
+\csname r@@counterwithin\endcsname \csname r@@counterwithout\endcsname
+\let\@let@token=&
+\ref{a}\chk{ref}\ref*{a}\chk{refstar}\pageref{a}\chk{pageref}
+\makeatother
+\end{document}

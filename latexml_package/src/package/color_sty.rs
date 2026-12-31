@@ -588,7 +588,7 @@ LoadDefinitions!({
 
   // \pagecolor[model]{spec}
   // Perl: returns Box(undef,undef,undef, Invocation(\pagecolor, $model, $spec))
-  DefPrimitive!("\\pagecolor[]{}", sub[(model_opt, spec)] {
+  DefPrimitive!("\\pagecolor PeeksNothing []{}", sub[(model_opt, spec)] {
     let model_str = model_opt.and_then(|m| do_expand(m).ok()).map(|t| t.to_string());
     let spec_str = do_expand(spec)?.to_string();
     let color = parse_color(model_str.as_deref(), &spec_str);
@@ -627,7 +627,7 @@ LoadDefinitions!({
   // group, so `\everypar` material stays uncoloured and a leading `\hbox` is in
   // horizontal mode (Perl color.sty.ltxml has no `\leavevmode`).
   DefMacro!(
-    "\\textcolor[]{}{}",
+    "\\textcolor PeeksNothing []{}{}",
     "\\leavevmode{\\ifx.#1.\\color{#2}\\else\\color[#1]{#2}\\fi#3}"
   );
 
@@ -636,7 +636,7 @@ LoadDefinitions!({
   // bare `\hbox`, which does not, and the space after it was dropped; arXiv
   // 2605.21713 appendix_a.tex:186).
   DefMacro!(
-    "\\colorbox[]{}{}",
+    "\\colorbox PeeksNothing []{}{}",
     "\\leavevmode\\hbox{\\ifx.#1.\\pagecolor{#2}\\else\\pagecolor[#1]{#2}\\fi#3}"
   );
   // color.sty:158 (xcolor.sty:821) `\color@box{[model]}{spec}`, the internal realboxes' `\Colorbox` calls
@@ -650,7 +650,7 @@ LoadDefinitions!({
   // xcolor twin, and its body is the `\hbox`'s: restricted horizontal, not Perl's
   // `internal_vertical`, which split the paragraph around it (KPE #336, #293).
   // `\fboxsep` pads it as `\fbox` (color.sty `\color@b@x` draws `\fbox`'s frame; Perl #2820).
-  DefConstructor!("\\fcolorbox[] Undigested Undigested Undigested",
+  DefConstructor!("\\fcolorbox PeeksNothing [] Undigested Undigested Undigested",
     "<ltx:text framed='rectangle' framecolor='#framecolor' cssstyle='#cssstyle' _noautoclose='1'>#text</ltx:text>",
     mode => "restricted_horizontal", enter_horizontal => true,
     properties => sub[_args] {

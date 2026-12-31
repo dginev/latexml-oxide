@@ -44,10 +44,10 @@ pub(crate) fn load() -> Result<()> {
   // bindings' `AtBeginDocument()` helper (prelude.rs:28), which fires just
   // before the L3 `begindocument` hook (below).
   // Guard: `perfect_kernel_batch56::atbegindocument_joins_the_l3_begindocument_hook`.
-  DefMacro!("\\AtBeginDocument[]{}", sub[(label, rules)] {
+  DefMacro!("\\AtBeginDocument PeeksNothing []{}", sub[(label, rules)] {
     at_document_hook("begindocument", "@at@begin@document", label, rules)
   });
-  DefMacro!("\\AtEndDocument[]{}", sub[(label, rules)] {
+  DefMacro!("\\AtEndDocument PeeksNothing []{}", sub[(label, rules)] {
     at_document_hook("enddocument", "@at@end@document", label, rules)
   });
 

@@ -962,6 +962,15 @@ impl Parameters {
   pub fn new(params: Vec<Parameter>) -> Self { Parameters(params) }
   pub fn get_num_args(&self) -> usize { self.0.iter().filter(|&p| !p.novalue).count() }
   pub fn get_parameters(&self) -> &[Parameter] { &self.0 }
+
+  /// The prototype opens with `PeeksNothing`: the command's TeX original reads its optional or star, if it has one,
+  /// without `\futurelet` (`gullet::let_token_peeked_by_reader`).
+  pub fn peeks_nothing(&self) -> bool {
+    self
+      .0
+      .first()
+      .is_some_and(|first| first.name == pin!("PeeksNothing"))
+  }
   pub fn take_parameters(self) -> Vec<Parameter> { self.0 }
   /// The first parameter's [`Parameter::testopt_call`], where it is an optional one ([`Parameter::testopt`]).
   pub fn with_testopt_call(mut self, call: TestoptCall) -> Self {
