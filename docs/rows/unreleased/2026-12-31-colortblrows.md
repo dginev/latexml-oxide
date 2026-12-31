@@ -8,7 +8,8 @@ v0.8.2:
     `\rowcolors{1}{red}{blue}` before two 2-row tables starts the second blue in TeX, red here. xcolor's `table` the
     same, 0.8.0 too; 1
   - STRIPEOVERCOL — [tables] `\rowcolors` over `\columncolor`: the cell shows the column's colour where TeX shows the
-    stripe (Perl the same); a `\rowcolor` over `\columncolor` is right; 1
+    stripe (Perl the same), also in the colortbl manual's own example (its row 13, a `\multicolumn` with a
+    `\columncolor`); a `\rowcolor` over `\columncolor` is right; 1
   - MATRIXSTRIPE — [tables] amsmath's `pmatrix`, its siblings and `cases` are `\array`s in TeX, so a `\rowcolors` in
     force stripes them; ours leaves them plain (0.8.0 too); an `array` is striped; 1
   - ROWCOLORSRULES — [tables] `\rowcolors*[\hline]{3}{…}{…}` rules only the striped rows (colortbl.sty:252-257), ours
