@@ -1,0 +1,49 @@
+% mechanism: `frontmatter_stores.rs` `without_class_operators`: a store of the class's that holds a command only its title page binds (`\SP@opr`)
+%   is handed on without the command: the words are the document's; the names it repeats (`\AU@opr`) are not
+% witness: 1207.5618 (jasatex.cls:4141-4172, REVTeX's operators)
+% shape of: 1207.5618
+% oracle:  pdflatex 0 `!`, "Funded by Board of Holland under contract seventeen."
+% engines: rust MAIN1749 2 errors (`\AU@opr`, `\SP@opr`); CLASSCOPYr0 0 errors, the sponsor lost
+% expect:  0 errors, the sponsor a note, no name twice; the affiliations are lost, and warned of (row CLASSCOPYRECORD)
+% status:  GREEN (RED on MAIN1749 and CLASSCOPYr0)
+% row:     errors 0
+% row:     warnings 2
+% row:     count 3 `<creator `
+% row:     count 1 `Ann Able`
+% row:     has `Board of Holland contract seventeen</note>`
+\begin{filecontents*}[overwrite]{revcuw.cls}
+\ProvidesClass{revcuw}
+\LoadClass{article}
+\def\appe@#1#2{\toks@ii{#2}\edef#1{\the\toks@\the\toks@ii}}\newtoks\toks@ii
+\def\@author@cleared{{}{}} \let\@author\@author@cleared
+\let\AU@grp\@empty \let\@AAC@list\@empty \let\@affil\@empty
+\def\move@AU{\ifx\@author\@author@cleared\else
+  \toks@\expandafter{\AU@grp}\expandafter\appe@\expandafter\AU@grp\expandafter{\expandafter\AU@opr\@author}\fi
+  \let\@author\@author@cleared}
+\def\move@AUAF{\ifx\@affil\@empty\else
+  \toks@\expandafter{\@AAC@list}\expandafter\appe@\expandafter\@AAC@list\expandafter{\expandafter\AF@opr\expandafter{\@affil}}%
+  \toks@\expandafter{\@AAC@list}\expandafter\appe@\expandafter\@AAC@list\expandafter{\AU@grp}%
+  \let\AU@grp\@empty\let\@affil\@empty\fi}
+\renewcommand\author[1]{\move@AU\move@AUAF\def\@author{{#1}{}}}
+\newcommand\affiliation[1]{\move@AU\def\@affil{#1}}
+\def\@author@present#1#2{\textbf{#1}#2, }
+\def\titleblock@produce{\begingroup
+  {\Large\@title\par}%
+  \begingroup \let\AU@opr\@author@present \let\AF@opr\textit \let\SP@opr\SP@show \@AAC@list\par\@sponsors \csname par\endcsname \endgroup
+  \endgroup}
+\let\@sponsors\@empty
+\newcommand\sponsor[2]{\g@addto@macro\@sponsors{\SP@opr{#1}{#2}}}
+\def\SP@show#1#2{Funded by \textbf{#1} under #2.\par}
+\renewcommand\maketitle{\move@AU\move@AUAF \titleblock@produce}
+\end{filecontents*}
+\documentclass{revcuw}
+\begin{document}
+\title{A title}
+\author{Ann Able}
+\affiliation{Univ One, Town}
+\author{Bob Baker}
+\affiliation{Univ Two, City}
+\sponsor{Board of Holland}{contract seventeen}
+\maketitle
+Body.
+\end{document}

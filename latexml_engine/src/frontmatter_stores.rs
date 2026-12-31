@@ -6265,34 +6265,79 @@ pub fn hand_net_begin_code_stores() -> Result<()> {
   Ok(())
 }
 
-/// Does `value` hold a command undefined here that the class's code gives a meaning only while it prints the store
-/// (REVTeX's `\let\AU@opr\@author@present`: 1207.5618)? A command no class binds is the author's mistake, and errs.
-fn holds_a_class_operator(value: &Tokens) -> bool {
-  let undefined: Vec<&Token> = value
+/// `value` without the commands undefined here that the class's code gives a meaning only while it prints the store
+/// (REVTeX's `\let\AU@opr\@author@present`: 1207.5618), each call's arguments a line of their own, none for a call that prints
+/// only the authors' names. A command no class binds is the author's mistake, and errs.
+fn without_class_operators(value: Tokens) -> Tokens {
+  let undefined: Vec<Token> = value
     .unlist_ref()
     .iter()
     .filter(|t| !prints_a_character(t) && !has_meaning_key(meaning_key(t)))
+    .copied()
     .collect();
   if undefined.is_empty() {
-    return false;
+    return value;
   }
-  let binds_one = |body: &[Token]| {
-    let written = data_positions(body);
-    body
-      .iter()
-      .zip(written)
-      .any(|(t, written)| written && undefined.contains(&t))
-  };
-  current_meanings_where(
+  let mut operators: Vec<Token> = Vec::new();
+  for (_, reader) in current_meanings_where(
     |stored| matches!(stored, Stored::Expandable(d) if d.get_origin() == DefinitionOrigin::File),
-  )
-  .iter()
-  .any(|(_, reader)| match reader {
-    Stored::Expandable(d) => {
-      matches!(d.get_expansion(), Some(ExpansionBody::Tokens(body)) if binds_one(body.unlist_ref()))
-    },
-    _ => false,
-  })
+  ) {
+    if let Stored::Expandable(d) = reader
+      && let Some(ExpansionBody::Tokens(body)) = d.get_expansion()
+    {
+      let body = body.unlist_ref();
+      let written = body.iter().zip(data_positions(body));
+      operators.extend(
+        written
+          .filter(|(t, written)| *written && undefined.contains(t))
+          .map(|(t, _)| *t),
+      );
+    }
+  }
+  if operators.is_empty() {
+    return value;
+  }
+  let mut lines: Vec<Vec<Token>> = vec![Vec::new()];
+  let mut depth = 0;
+  for t in value.unlist_ref() {
+    if operators.contains(t) {
+      match (depth, lines.last_mut()) {
+        (1.., Some(line)) => line.push(T_SPACE!()),
+        _ => lines.push(Vec::new()),
+      }
+      continue;
+    }
+    let Some(words) = lines.last_mut() else {
+      continue;
+    };
+    // (its arguments apart)
+    if depth == 0
+      && t.get_catcode() == Catcode::BEGIN
+      && words
+        .last()
+        .is_some_and(|last| last.get_catcode() == Catcode::END)
+    {
+      words.push(T_SPACE!());
+    }
+    depth += t.group_step();
+    words.push(*t);
+  }
+  let mut said: Vec<Token> = Vec::with_capacity(value.len());
+  let creators = creator_name_words();
+  for line in lines.into_iter().map(Tokens::new) {
+    // (the authors queued, or digested already)
+    let named = queued_author_name_prints(&line)
+      || creators
+        .chunks(1)
+        .any(|name| repeats_creator_names(&line, name));
+    if !named {
+      if !said.is_empty() {
+        said.push(T_CS!("\\\\"));
+      }
+      said.extend(line.unlist());
+    }
+  }
+  Tokens::new(said)
 }
 
 /// natbib's commands that set how a citation prints (natbib.sty:289-343).
@@ -6536,12 +6581,12 @@ fn net_note_calls(handed: Vec<SymStr>) -> Result<Vec<Digested>> {
   for (key, class_text) in handed.into_iter().zip(class_text) {
     let name = with(key, ToString::to_string);
     let cs = T_CS!(&name);
-    let Some(value) = net_value(&cs) else {
+    let Some(value) = net_value(&cs)
+      .map(without_class_operators)
+      .filter(|value| !value.is_empty())
+    else {
       continue;
     };
-    if holds_a_class_operator(&value) {
-      continue;
-    }
     let bare = name.trim_start_matches('\\');
     assign_value(
       &s!("lx_net_class_text_{bare}"),
