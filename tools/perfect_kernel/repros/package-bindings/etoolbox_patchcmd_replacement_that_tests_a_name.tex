@@ -1,0 +1,25 @@
+% mechanism: as etoolbox_patchcmd_of_a_body_that_tests_a_name, the rebuild: a replacement holding `\@ifundefined` was stored as
+%          LaTeXML's own `\lx@ifundefined`, which knows names LaTeX lacks (plain TeX's `\headline`), and the next patch missed it
+% witness: none in the census (RESCANBODY); the rebuild of the text `\patchcmd` patched
+% oracle:  pdflatex 0 `!`: "ok UND z / ok ok DEF z"
+% engines: rust MAIN1751: "ok DEF z / ok fail UND z"; 0.8.0: "ok DEF z / ok ok DEF z" (its `\@ifundefined` knew `\headline` everywhere)
+% expect:  0 errors; the patched macro asks as LaTeX does, and is patched again
+% status:  RED (MAIN1751) -> GREEN (RESCANBODY)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<p>ok UND z</p>`
+% row:     has `<p>ok ok DEF z</p>`
+\documentclass{article}
+\usepackage{etoolbox}
+\makeatletter
+\def\once{a z}
+\patchcmd{\once}{a}{\@ifundefined{headline}{UND}{DEF}}{\def\saida{ok}}{\def\saida{fail}}
+\def\twice{a z}
+\patchcmd{\twice}{a}{\@ifundefined{h}{UND}{DEF}}{\def\saidb{ok}}{\def\saidb{fail}}
+\patchcmd{\twice}{\@ifundefined{h}}{\@ifundefined{section}}{\def\saidc{ok}}{\def\saidc{fail}}
+\makeatother
+\begin{document}
+\saida\ \once
+
+\saidb\ \saidc\ \twice
+\end{document}

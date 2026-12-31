@@ -2506,8 +2506,9 @@ all. Other accented `MRREVIEWER`s **are** in cited entries (`BM93`
 occurs — only the tally moved. The guard fixture, not the paper, is what pins
 this.*
 
-**The rule.** All three mouth entry points — `mouth::tokenize`,
-`mouth::tokenize_internal`, `mouth::tokenize_bib_literal` — and therefore
+**The rule.** All mouth entry points — `mouth::tokenize`,
+`mouth::tokenize_internal`, `mouth::reread_at_letter`,
+`mouth::tokenize_bib_literal` — and therefore
 `Tokenize!`/`TokenizeInternal!`/`bib_tex_tokens` take `impl Into<TeXString>`
 (`latexml_core::tokens`). Its value, like `CharCursor`'s in [[#70]], is what it
 withholds — there is `From<&'static str>` and nothing else:

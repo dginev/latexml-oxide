@@ -1,0 +1,20 @@
+% mechanism: LaTeXML's bindings ask `\lx@ifundefined`, which knows the names only LaTeXML has: that stays in their own
+%          source (`\autopageref`'s word under elsarticle), and a macro that holds it is patched as any other
+% oracle:  pdflatex 0 `!`: "ok w [page 1]" (`\lx@ifundefined` defined below for pdflatex)
+% engines: rust MAIN1751 as expected
+% expect:  0 errors; the patch acts and the page reference keeps its word
+% status:  CONTROL, GREEN (MAIN1751): must stay green
+% requires: elsarticle.cls
+% row:     errors 0
+% row:     has `<p>ok w [page`
+\documentclass{elsarticle}
+\usepackage{hyperref,etoolbox}
+\makeatletter
+\providecommand\lx@ifundefined{\@ifundefined}
+\def\ours{\lx@ifundefined{h}{Q}{y}}
+\patchcmd{\ours}{Q}{w}{\def\said{ok}}{\def\said{fail}}
+\makeatother
+\begin{document}
+\section{A}\label{a}
+\said\ \ours\ [\autopageref{a}]
+\end{document}

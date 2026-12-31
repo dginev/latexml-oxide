@@ -2014,19 +2014,27 @@ pub fn tokenize_bib_literal(text: impl Into<TeXString>) -> Tokens {
 /// Same swap-and-restore discipline as [`tokenize`], but with `@` a letter, so
 /// internal control sequences (`\@ifnextchar`, `\@currentlabel`, …) tokenize as
 /// single names. This is the right choice for a macro body a binding writes
-/// itself, and the wrong one for text that came from the document.
+/// itself, and the wrong one for text that came from the document: that is [`reread_at_letter`]'s.
 ///
 /// Takes an `impl Into<`[`TeXString`]`>` for the same reason as [`tokenize`].
 pub fn tokenize_internal(text: impl Into<TeXString>) -> Tokens {
-  let text = text.into();
+  tokenize_style(&kernel_tests(text.into().as_str()))
+}
+
+/// Tokens of the document written out as text (a macro's body, an argument) and read again with `@` a letter, as TeX
+/// reads them: [`tokenize_internal`] without LaTeXML's own `\lx@ifundefined` for `\@ifundefined` ([`kernel_tests`]).
+pub fn reread_at_letter(text: impl Into<TeXString>) -> Tokens {
+  tokenize_style(text.into().as_str())
+}
+
+/// `text` read under the style-file catcode table.
+fn tokenize_style(text: &str) -> Tokens {
   // special case! empty input is empty Tokens
   if text.is_empty() {
     return NO_TOKENS;
   }
   use_sty_state();
-  let result = Mouth::new(&kernel_tests(text.as_str()), None)
-    .unwrap()
-    .read_tokens();
+  let result = Mouth::new(text, None).unwrap().read_tokens();
   use_main_state();
   result
 }
