@@ -5179,7 +5179,9 @@ pub fn let_token_peeked_by_reader(next: Option<&Token>) {
   if let_token_is(next) || (has_reading_alignment() && align_group_count() >= 500_000) {
     return;
   }
-  // The meaning is written as it stands: a binding's read is no TeX assignment (no `\afterassignment` token is due).
+  // The meaning is written as it stands: a binding's read is no TeX assignment (no `\afterassignment` token is due),
+  // and the write is LaTeX's own `\futurelet`'s, not the calling token's (the frontmatter rehearsal's meaning log).
+  let _kernels = local_current_token_guard(T_CS!("\\futurelet"));
   let meant = lookup_meaning(if is_column_end(next).is_some() {
     &TOKEN_RELAX
   } else {
