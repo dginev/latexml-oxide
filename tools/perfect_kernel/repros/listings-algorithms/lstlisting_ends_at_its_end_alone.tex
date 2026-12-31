@@ -1,0 +1,26 @@
+% mechanism: `\begin{name}` ends at `\end{name}` alone (listings.sty:2211-2213); `\endname` in the code is code. We cut the
+%          listing there, and at `\endnameblock`, and the rest of it became text
+% witness: none (attack on LSTCOMMAND, `q23`, `p44b`)
+% oracle:  pdflatex 0 errors: both listings whole, "After."
+% engines: rust MAIN1751: 0 errors, 0 warnings, "y z" as text; Perl 0.8.8: whole
+% status:  RED (MAIN1751) -> GREEN (LSTCOMMAND)
+% row:     errors 0
+% row:     warnings 0
+% row:     count 2 `<listing `
+% row:     has `data="eCBcZW5kY29kZWJsb2NrIHkKeg=="`
+% row:     has `data="eCBcZW5kbHN0bGlzdGluZyB5Cno="`
+% row:     has `<p>After.</p>`
+\documentclass{article}
+\usepackage{listings}
+\lstnewenvironment{code}{}{}
+\begin{document}
+\begin{code}
+x \endcodeblock y
+z
+\end{code}
+\begin{lstlisting}
+x \endlstlisting y
+z
+\end{lstlisting}
+After.
+\end{document}

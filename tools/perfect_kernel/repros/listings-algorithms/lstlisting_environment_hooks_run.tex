@@ -1,0 +1,26 @@
+% mechanism: LaTeX's `\begin{lstlisting}` runs the environment's hooks round `\lstlisting`; our own `\begin{lstlisting}` ran
+%          the `before` and `after` ones only
+% witness: none seen to depend on it (143 papers of the census hook `lstlisting`)
+% oracle:  pdflatex 0 errors: each listing numbered 1; "EE" after the first
+% engines: rust MAIN1751 and 0.8.0: 0 errors, no numbers, no "EE"; Perl 0.8.8 the same
+% status:  RED (MAIN1751) -> GREEN (LSTCOMMAND)
+% row:     errors 0
+% row:     warnings 0
+% row:     count 2 `<listingline `
+% row:     count 2 `<tags> <tag>1</tag>`
+% row:     has `EE`
+\documentclass{article}
+\usepackage{listings}
+\usepackage{etoolbox}
+\lstnewenvironment{foo}[1][]{\lstset{#1}}{}
+\AtBeginEnvironment{lstlisting}{\lstset{numbers=left}}
+\AtEndEnvironment{lstlisting}{EE}
+\AtBeginEnvironment{foo}{\lstset{numbers=left}}
+\begin{document}
+\begin{lstlisting}
+int a_b;
+\end{lstlisting}
+\begin{foo}
+int c_d;
+\end{foo}
+\end{document}

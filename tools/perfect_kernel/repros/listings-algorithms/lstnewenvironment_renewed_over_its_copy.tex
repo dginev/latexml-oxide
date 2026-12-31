@@ -1,0 +1,29 @@
+% mechanism: `\lstnewenvironment{foo}` defines the commands `\foo` and `\endfoo` (listings.sty:2199-2207) and nothing else, so
+%          LaTeX's `\begin{foo}` runs what the document makes of `\foo`; our own `\begin{foo}` ran instead, with no word said
+% witness: none (attack on LSTCOMMAND, `q01`, `q08_opt`)
+% oracle:  pdflatex 0 errors: "PREWORD", "Listing 1: Cap foo", line numbers, "See 1.", no end word (listings.sty:2218)
+% engines: rust MAIN1751: 0 errors, "PREWORD", caption, numbers and label lost; Perl 0.8.8 the same
+% status:  RED (MAIN1751) -> GREEN (LSTCOMMAND)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `PREWORD`
+% row:     has `inlist="lol" labels="LABEL:lf"`
+% row:     has `Cap foo`
+% row:     has `See <ref labelref="LABEL:lf"/>.`
+% row:     count 1 `data="aW50IGFfYjs="`
+% row:     count 1 `data="aW50IGNfZDs="`
+% row:     lacks `ENDWORD`
+\documentclass{article}
+\usepackage{listings}
+\lstnewenvironment{foo}[1][]{\lstset{#1}}{}
+\let\oldfoo\foo \let\endoldfoo\endfoo
+\renewenvironment{foo}{PREWORD\oldfoo[numbers=left,caption={Cap foo},label=lf]}{ENDWORD\endoldfoo}
+\begin{document}
+\begin{foo}
+int a_b;
+\end{foo}
+See \ref{lf}.
+\oldfoo
+int c_d;
+\endfoo
+\end{document}

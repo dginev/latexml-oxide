@@ -1,0 +1,29 @@
+% mechanism: `\lstlisting` in an environment of another name ends at the text `\endlstlisting` (listings.sty:2211-2217)
+% witness: none (attack on LSTCOMMAND, `p03`, `a9`)
+% oracle:  pdflatex 0 errors: "int a_b;", "Mid.", an item with the numbered line "int c_d;", "next", "After."
+% engines: rust MAIN1751: 3 errors, no listing line; Perl 0.8.8: `\lstlisting` undefined
+% status:  RED (MAIN1751) -> GREEN (LSTCOMMAND)
+% row:     errors 0
+% row:     warnings 0
+% row:     count 2 `<listing `
+% row:     has `data="aW50IGFfYjs="`
+% row:     has `data="aW50IGNfZDs="`
+% row:     has `<p>Mid.</p>`
+% row:     has `<p>After.</p>`
+\documentclass{article}
+\usepackage{listings}
+\newcommand{\numbered}{\begingroup\lstlisting[numbers=left]}
+\begin{document}
+\lstlisting
+int a_b;
+\endlstlisting
+Mid.
+\begin{itemize}
+\item It
+\numbered
+int c_d;
+\endlstlisting\endgroup
+\item next
+\end{itemize}
+After.
+\end{document}

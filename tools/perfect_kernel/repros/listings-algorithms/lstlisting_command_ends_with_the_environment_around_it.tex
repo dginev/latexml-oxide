@@ -1,0 +1,34 @@
+% mechanism: our leniency (OXIDIZED_DESIGN_DIVERGENCES 1643): `\lstlisting` run by another environment ends at its `\end` too
+% witness: none by name (the shape 87092a3ee supports for tcolorbox listings, codebox.sty:347)
+% oracle:  pdflatex "Emergency stop", no PDF: listings reads on for `\endlstlisting`
+% engines: rust MAIN1751: 5 errors, no listing line; Perl 0.8.8: `\lstlisting` undefined
+% expect:  each body a listing, the words around it kept
+% status:  RED (MAIN1751) -> GREEN (LSTCOMMAND)
+% row:     errors 0
+% row:     warnings 0
+% row:     count 3 `<listing `
+% row:     has `data="aW50IGFfYjs="`
+% row:     has `data="aW50IGNfZDs="`
+% row:     has `data="aW50IGVfZjs="`
+% row:     has `<p>Mid. `
+% row:     has `<p>After.</p>`
+\documentclass{article}
+\usepackage{listings}
+\newenvironment{code}[1][]{\lstset{#1}\lstlisting}{\endlstlisting}
+\let\orig\lstlisting \let\endorig\endlstlisting
+\newenvironment{centred}{\begin{center}\orig}{\endorig\end{center}}
+\begin{document}
+\begin{code}[numbers=left]
+int a_b;
+\end{code}
+Mid.
+\parbox{6cm}{\begin{code}^^J
+int c_d;^^J
+\end{code}}
+
+\renewenvironment{lstlisting}{\begin{center}\orig}{\endorig\end{center}}
+\begin{lstlisting}
+int e_f;
+\end{lstlisting}
+After.
+\end{document}
