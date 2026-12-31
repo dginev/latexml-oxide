@@ -69,9 +69,12 @@ mod authblk_copy;
 use std::collections::VecDeque;
 
 use latexml_core::{
-  binding::store_setters::{
-    DISPLACED_ONLY_SETTERS, STORE_SETTERS, defined_by_a_binding, defined_by_a_raw_file,
-    in_a_raw_class_read,
+  binding::{
+    own_file,
+    store_setters::{
+      DISPLACED_ONLY_SETTERS, STORE_SETTERS, defined_by_a_binding, defined_by_a_raw_file,
+      in_a_raw_class_read,
+    },
   },
   definition::origin::{DefinitionOrigin, with_origin},
   document::tag::TagContent,
@@ -6020,6 +6023,14 @@ pub fn reset_net_hooks_before() {
 /// contents they left as its raw default (`lx_net_toks_default_<name>`): a class default for the net
 /// (`net_value_changed`), as a class's `\AtBeginDocument{\setjournal{…}}` filling `\jtoks` is (review rev98c S2).
 pub fn note_document_hooks(before: bool) {
+  // (first of what the document's beginning runs, as a class's hook: its reader may err, so it is a call)
+  if before && !copies_provided().is_empty() {
+    push_value(
+      "@at@begin@document@rawparam",
+      Tokens!(T_CS!("\\lx@copy@hook@formats")),
+    )
+    .ok();
+  }
   if !lookup_bool("lx_net_raw_loaded") {
     return;
   }
@@ -6281,6 +6292,191 @@ fn holds_a_class_operator(value: &Tokens) -> bool {
     },
     _ => false,
   })
+}
+
+/// natbib's commands that set how a citation prints (natbib.sty:289-343).
+const CITATION_FORMATS: &[&str] = &["\\bibpunct", "\\setcitestyle", "\\citestyle"];
+
+/// Does running `code` reach a format ([`copy_hook_formats`]), in it or in a macro of the paper's files it names?
+fn reaches_a_format(code: &[Token]) -> bool {
+  let mut seen: FxHashSet<SymStr> = FxHashSet::default();
+  let mut waiting: Vec<Tokens> = vec![Tokens::new(code.to_vec())];
+  while let Some(code) = waiting.pop() {
+    for t in code.unlist_ref() {
+      if cs_in(t, CITATION_FORMATS) || is_number_form(t) {
+        return true;
+      }
+      if t.get_catcode() == Catcode::CS && seen.insert(t.get_cs_name()) {
+        waiting.extend(file_body(t));
+      }
+    }
+  }
+  false
+}
+
+/// Is `t` a counter's `\the<ctr>` or `\p@<ctr>`, no list's (its label's, 1706.04363)?
+fn is_number_form(t: &Token) -> bool {
+  t.get_catcode() == Catcode::CS
+    && t
+      .with_cs_name(|name| {
+        name
+          .strip_prefix("\\the")
+          .or_else(|| name.strip_prefix("\\p@"))
+          .map(ToString::to_string)
+      })
+      .is_some_and(|ctr| {
+        has_meaning(&T_CS!(s!("\\c@{ctr}"))) && !has_meaning(&T_CS!(s!("\\label{ctr}")))
+      })
+}
+
+/// The formats of citations and numbers that the paper's copies of TeX Live's files set in their document hooks, which are not run
+/// (`state::copy_provides_defers`), where the original does not: jasatex.cls:6240's superscripts (1207.5618; OXIDIZED_DESIGN_DIVERGENCES #1560).
+fn copy_hook_formats() -> Result<Tokens> {
+  let mut formats = Vec::new();
+  for (code, original) in own_file::copies_and_originals() {
+    let Some(original) = original else {
+      continue;
+    };
+    let copy = own_file::unspaced(&code);
+    let hooks =
+      mouth::tokenize_internal(TeXString::assembled(own_file::begin_document_code(&code)));
+    if reaches_a_format(hooks.unlist_ref()) {
+      formats.extend(formats_set_by(hooks, |line| {
+        own_file::states_itself(&copy, &original, &own_file::unspaced(line))
+      })?);
+    }
+  }
+  Ok(Tokens::new(formats))
+}
+
+/// The next tokens as TeX reads an argument, braces kept: a group or one token.
+fn next_argument() -> Result<Vec<Token>> {
+  gullet::skip_spaces()?;
+  Ok(match read_token()? {
+    Some(t) if t.get_catcode() == Catcode::BEGIN => {
+      let mut group = vec![t];
+      group.extend(read_balanced(ExpansionLevel::Off, false, false)?.unlist());
+      group.push(T_END!());
+      group
+    },
+    Some(t) => vec![t],
+    None => Vec::new(),
+  })
+}
+
+/// The groups that follow, up to anything else.
+fn next_groups() -> Result<Vec<Token>> {
+  let mut groups = Vec::new();
+  loop {
+    let next = next_argument()?;
+    if next
+      .first()
+      .is_none_or(|t| t.get_catcode() != Catcode::BEGIN)
+    {
+      unread_vec(next);
+      return Ok(groups);
+    }
+    groups.extend(next);
+  }
+}
+
+/// The formats `code` sets on a line that is its `own`: the code is read, its conditionals and the macros on the way to a format
+/// expanded, and nothing else of it run.
+fn formats_set_by(code: Tokens, own: impl Fn(&str) -> bool) -> Result<Vec<Token>> {
+  // (a loop none of whose assignments is made never ends)
+  const MOST_STEPS: usize = 20_000;
+  reading_from_mouth(Mouth::default(), || {
+    unread(code);
+    let mut formats = Vec::new();
+    for _ in 0..MOST_STEPS {
+      let Some(t) = read_token()? else {
+        return Ok(formats);
+      };
+      if t.get_catcode() != Catcode::CS {
+        continue;
+      }
+      if cs_in(&t, CITATION_FORMATS) {
+        let mut call = vec![t];
+        let note = next_argument()?;
+        if note.first() == Some(&T_OTHER!("[")) {
+          call.extend(note);
+          while let Some(t) = read_token()? {
+            call.push(t);
+            if t == T_OTHER!("]") {
+              break;
+            }
+          }
+        } else {
+          unread_vec(note);
+        }
+        call.extend(next_groups()?);
+        let call = Tokens::new(call);
+        if has_meaning(&t) && own(&call.to_string()) {
+          formats.extend(call.unlist());
+        }
+      } else if writes_next(&t) {
+        let name = next_argument()?;
+        let name = name
+          .iter()
+          .find(|t| t.get_catcode() == Catcode::CS)
+          .copied();
+        if t == T_CS!("\\newif") {
+          continue;
+        }
+        if t == T_CS!("\\let") {
+          if next_argument()?.first() == Some(&T_OTHER!("=")) {
+            next_argument()?;
+          }
+          continue;
+        }
+        let mut parameters = 0;
+        let body = loop {
+          let next = next_argument()?;
+          match next.first() {
+            Some(t) if t.get_catcode() == Catcode::BEGIN => break next,
+            Some(t) if *t == T_OTHER!("*") => {},
+            Some(_) => parameters += 1,
+            None => break next,
+          }
+        };
+        if let Some(name) = name
+          && parameters == 0
+          && !body.is_empty()
+          && t != T_CS!("\\g@addto@macro")
+          && is_number_form(&name)
+          && own(&s!("{name}{}", Tokens::new(body.clone())))
+        {
+          formats.extend([T_CS!("\\def"), name]);
+          formats.extend(body);
+        }
+      } else if conditional_of(&t).is_some() || cs_in(&t, &["\\expandafter", "\\csname"]) {
+        expand_once_partial(t)?;
+      } else if let Some(Stored::Expandable(defn)) = lookup_meaning(&t) {
+        let mut arguments = Vec::new();
+        for _ in 0..defn
+          .get_parameters()
+          .map_or(0, |p| p.get_parameters().len())
+        {
+          arguments.extend(next_argument()?);
+        }
+        arguments.extend(next_groups()?);
+        if reaches_a_format(&arguments)
+          || file_body(&t).is_some_and(|body| reaches_a_format(body.unlist_ref()))
+        {
+          unread_vec(arguments);
+          expand_once_partial(t)?;
+        }
+      }
+    }
+    read_tokens_to_the_end()?;
+    Ok(Vec::new())
+  })
+}
+
+/// Reads what is left of the mouth in force.
+fn read_tokens_to_the_end() -> Result<()> {
+  while read_token()?.is_some() {}
+  Ok(())
 }
 
 /// The net's notes ([`hand_net_stores`]) of the stores `handed`, digested.
@@ -9525,6 +9721,7 @@ LoadDefinitions!({
     release_unprinted_store_entries();
     hand_untypeset_stores()
   });
+  DefMacro!("\\lx@copy@hook@formats", sub[_args] { copy_hook_formats() });
   DefPrimitive!("\\lx@store@defaults", sub[_args] {
     verify_title_page_labels()?;
     hand_copy_frontmatter_defaults();

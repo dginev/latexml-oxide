@@ -13,6 +13,7 @@ use crate::{
   },
   definition::origin::DefinitionOrigin,
   state::*,
+  tokens::Tokens,
   util::pathname,
 };
 
@@ -487,6 +488,86 @@ fn tree_file(file: &str) -> Option<String> {
 
 /// The text of TeX Live's file of the name `file`, not of one of the paper's (confined by `kpsewhich`), each byte a character.
 pub fn tree_text(file: &str) -> Option<String> { source_text(&tree_file(file)?) }
+
+/// The code of TeX Live's file `binding` of the type of the paper's `file`, without its white space.
+pub fn original_code(binding: &str, file: &str) -> Option<String> {
+  let (_, ext) = file.rsplit_once('.')?;
+  tree_text(&s!("{binding}.{ext}"))
+    .map(|text| unspaced(&source_code_lines(&text).collect::<String>()))
+}
+
+/// `code` without its white space, to be compared as [`original_code`].
+pub fn unspaced(code: &str) -> String { code.split_whitespace().collect() }
+
+/// Does the copy `code` state `line` on a line of its own, more often than its original does (both, and `line`, [`unspaced`])?
+/// revtex4.cls:6059 has an arabic `\thesection` too, for its option `secnumarabic`.
+pub fn states_itself(code: &str, original: &str, line: &str) -> bool {
+  code.matches(line).count() > original.matches(line).count()
+}
+
+/// Does the copy `code` define `name` as `body` where its original does not ([`states_itself`])? So does one whose
+/// definition the original's code has in no such form.
+pub fn gives_form(code: &str, original: &str, name: &str, body: &Tokens) -> bool {
+  let body = unspaced(&body.to_string());
+  let forms = [s!("{name}{{{body}}}"), s!("{name}}}{{{body}}}")];
+  forms.iter().any(|form| states_itself(code, original, form))
+    || !forms.iter().any(|form| original.contains(form))
+}
+
+/// The code of the paper's `file`, read after `binding`, and its original's ([`original_code`]).
+pub fn copy_and_original(file: &str, binding: &str) -> Option<(String, Option<String>)> {
+  let path = raw_read_paths()
+    .into_iter()
+    .find(|path| path.rsplit(['/', '\\']).next() == Some(file))?;
+  let code = source_code_lines(&source_text(&path)?)
+    .collect::<Vec<_>>()
+    .join("\n");
+  Some((code, original_code(binding, file)))
+}
+
+/// [`copy_and_original`] of each of the paper's files read as a copy.
+pub fn copies_and_originals() -> Vec<(String, Option<String>)> {
+  let copies = copies_provided();
+  copies
+    .iter()
+    .filter_map(|(file, binding)| copy_and_original(file, binding))
+    .collect()
+}
+
+/// The code `code`, a file's, gives to the document's beginning in no definition or option of its own.
+pub fn begin_document_code(code: &str) -> String {
+  static HOOKS: LazyLock<Regex> = LazyLock::new(|| {
+    Regex::new(
+      r"\\AtBeginDocument\s*\{|\\AddToHook\s*\{begindocument(?:/before|/end)?\}\s*\{|\\@begindocumenthook\s*\{",
+    )
+    .expect("a valid pattern")
+  });
+  // (the braces open at each byte's end; `\{` opens none)
+  let mut depth = 0_i64;
+  let mut escaped = false;
+  let depths: Vec<i64> = code
+    .bytes()
+    .map(|byte| {
+      match byte {
+        _ if escaped => {},
+        b'{' => depth += 1,
+        b'}' => depth -= 1,
+        _ => {},
+      }
+      escaped = byte == b'\\' && !escaped;
+      depth
+    })
+    .collect();
+  HOOKS
+    .find_iter(code)
+    .filter(|hook| depths[hook.start()] == 0)
+    .filter_map(|hook| {
+      let end = (hook.end()..code.len()).find(|&at| depths[at] == 0)?;
+      code.get(hook.end()..end)
+    })
+    .collect::<Vec<_>>()
+    .join("\n")
+}
 
 /// Is `text`, the file `name`, a copy of `binding`.`binding_ext`, and why? In this order: it loads the bound file
 /// ([`loads_its_base`]); half of its code lines are TeX Live's bound file's, where there is one; it is the bound file of a

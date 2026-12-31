@@ -22,6 +22,24 @@ fn front_matter(xml: &str) -> String {
   lines.replace(['\u{a0}', '\u{2003}'], " ")
 }
 
+/// How the first citation of `xml` prints (what stands before its `<bibref`) and the number of its first subsection in a reference.
+fn formats(xml: &str) -> (String, String) {
+  let between = |from: &str, start: &str, end: &str| {
+    let after = xml
+      .split_once(from)
+      .expect(from)
+      .1
+      .split_once(start)
+      .expect(start)
+      .1;
+    after.split_once(end).expect(end).0.to_string()
+  };
+  (
+    between("<cite", ">", "<bibref"),
+    between("<subsection", "role=\"refnum\">", "<"),
+  )
+}
+
 /// jasatex.cls (1009.5642) lists the sources REVTeX 4 shares with it, bioeng.cls (q-bio0509014) says it is revtex4.cls.
 /// Read raw, each erred (`\AU@opr`), repeated the names in a third creator and lost every affiliation.
 #[test]
@@ -43,7 +61,10 @@ Words.
 \pacs{43.60.Sx}
 \maketitle
 \section{One}
+See \cite{fo} and \ref{s}.
+\subsection{Two}\label{s}
 Body.
+\begin{thebibliography}{9}\bibitem{fo} L. Foldy (1945).\end{thebibliography}
 \end{document}
 ";
   let front = concat!(
@@ -69,6 +90,52 @@ Body.
       "{header}{log}"
     );
     assert_eq!(front_matter(&xml), front, "{header}");
+    assert_eq!(formats(&xml), ("[".into(), "I\u{2009}A".into()), "{header}");
+  }
+}
+
+/// jasatex.cls:6232-6243 sets superscript citations in its document hook, `:5142` a point in the reference to a subsection (1207.5618):
+/// a copy's own lines win over the binding, under its own name or the original's; the document's own come after them.
+#[test]
+fn a_copy_sets_the_citations_and_numbers_its_original_does_not() {
+  if !check_requirements(&["revtex4.cls"]) {
+    return;
+  }
+  let hook = "\\appdef\\class@documenthook{\\@ifxundefined\\nosuch{\\bibpunct{\\unskip}{}{,}{s}{}{,}}{\\bibpunct{<}{>}{;}{n}{,}{,}}}\n";
+  // (the arabic `\thesection` stands in the original too, for an option of it: revtex4.cls:6059)
+  let numbers =
+    "\\AtBeginDocument{\\def\\thesection{\\arabic{section}}\\def\\p@subsection{\\thesection-}}\n";
+  let round = "\\AtBeginDocument{\\setcitestyle{numbers,round}}\n";
+  let sup = "<sup xml:id=\"S1.p1.1.1\">";
+  for (declared, own_lines, preamble, expected) in [
+    ("jasacopy", hook, "", (sup, "I.A")),
+    ("revtex4", hook, "", (sup, "I.A")),
+    ("jasacopy", hook, round, ("(", "I.A")),
+    ("jasacopy", numbers, "", ("[", "1-A")),
+  ] {
+    let header = "%%\n%% This is file `revtex4.cls',\n%% generated with the docstrip utility.\n";
+    let class = renamed("revtex4", declared, header);
+    let (point, thin) = (
+      "{\\thesection.}",
+      "\\def\\p@subsection     {\\thesection\\,}",
+    );
+    assert!(class.contains(thin), "revtex4's reference to a subsection");
+    let class = class
+      .replace(thin, &format!("\\def\\p@subsection     {point}"))
+      .replace("\n\\endinput", &format!("\n{own_lines}\\endinput"));
+    let tex = format!(
+      "\\documentclass{{jasacopy}}\n{preamble}\\begin{{document}}\n\\title{{A title}}\\author{{Ann Able}}\\maketitle\n\\section{{One}}\n\
+       See \\cite{{fo}} and \\ref{{s}}.\n\\subsection{{Two}}\\label{{s}}\nBody.\n\
+       \\begin{{thebibliography}}{{9}}\\bibitem{{fo}} L. Foldy (1945).\\end{{thebibliography}}\n\\end{{document}}\n"
+    );
+    let (log, xml) = convert_files_with(&tex, &[("jasacopy.cls", &class)], Some("ar5iv.sty"));
+    assert_eq!(error_count(&log), 0, "{declared} {own_lines}: {log}");
+    let (cite, number) = formats(&xml);
+    assert_eq!(
+      (cite.as_str(), number.as_str()),
+      expected,
+      "{declared} {own_lines}{preamble}"
+    );
   }
 }
 
