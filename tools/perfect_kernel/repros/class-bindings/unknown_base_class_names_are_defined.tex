@@ -1,0 +1,17 @@
+% mechanism: the class beside it loads its base class through a macro's argument (`\def\lx@load#1{\LoadClass{#1}}`, as
+%   ctexbook.cls and standalone.cls do): no file spells the base out, so the class's code is not all known and no pool name
+%   counts as ours alone (binding/additions.rs `Files::all_known`), as for a class whose file is not found.
+% witness: ctexart.cls, standalone.cls:547-550, scrarticle.cls:85, subfiles.cls:40 (TeX Live); no paper
+% oracle:  pdflatex 0 `!`: "description DEF; quote DEF; refname DEF; tableofcontents DEF; lx@nosuch@name UNDEF;"
+% engines: rust MAIN080 as pdflatex; MAIN1728 UNDEF five times, 0 errors
+% expect:  0 errors; the four names article defines are defined
+% status:  RED (MAIN1728) -> GREEN (LOADCLASSCOMPUTED)
+% row:     errors 0
+% row:     has `description DEF; quote DEF; refname DEF; tableofcontents DEF; lx@nosuch@name UNDEF;`
+\documentclass{lxunknownbase}
+\makeatletter
+\newcommand\isdef[1]{#1 \@ifundefined{#1}{UNDEF}{DEF}; }
+\makeatother
+\begin{document}
+\isdef{description}\isdef{quote}\isdef{refname}\isdef{tableofcontents}\isdef{lx@nosuch@name}
+\end{document}

@@ -1,0 +1,34 @@
+% mechanism: with emulateapj's base class followed (emulateapj.cls:165 `\LoadClass[…]{\@revtex@cls}`), revtex's names are
+%   no longer ours alone under it; a paper's `\renewcommand` of ten of them still takes, with no Error, as under revtex4-1.
+% witness: none (0 of 40 emulateapj papers sampled define a name that changes standing)
+% oracle:  pdflatex 0 `!`: "TOC-HERE", "(1) first", "Fig. 1.— A figure.", "I. ONE"
+% engines: rust MAIN080, MAIN1728 and LOADCLASSCOMPUTED 0 errors, the same text (a no-regression control)
+% expect:  0 errors; the document's names are used
+% status:  CONTROL
+% requires: emulateapj.cls
+% row:     errors 0
+% row:     has `<p>TOC-HERE</p>`
+% row:     has `<tag>(1)</tag>`
+% row:     has `<tag>Fig. 1</tag>`
+% row:     has `<tag>Tab. 1</tag>`
+% row:     has `<title>My References</title>`
+% row:     has `<tag>I</tag>`
+\documentclass{emulateapj}
+\renewcommand\refname{My References}
+\renewcommand\figurename{Fig.}
+\renewcommand\tablename{Tab.}
+\renewcommand\abstractname{Summary}
+\renewcommand\appendixname{Annex}
+\renewcommand\acknowledgmentsname{Thanks}
+\renewcommand\labelenumi{(\theenumi)}
+\renewcommand\thesection{\Roman{section}}
+\renewcommand\thefootnote{\alph{footnote}}
+\renewcommand\tableofcontents{TOC-HERE}
+\begin{document}
+\tableofcontents
+\section{One}
+\begin{enumerate}\item first\end{enumerate}
+\begin{figure}\caption{A figure.}\end{figure}
+\begin{table}\caption{A table.}\end{table}
+\begin{thebibliography}{1}\bibitem[A(2000)]{a} Ref A.\end{thebibliography}
+\end{document}

@@ -50,8 +50,8 @@ pub fn is_kept(cs: &Token) -> bool {
 
 /// Is `cs` a name only LaTeXML defines, by its present meaning ([`addition_layer`])? Of plain TeX's names, those LaTeX
 /// lacks (`\headline`, `\tabs`, `\tenrm`; not `\d`, `\matrix`). Of the pool's and the class binding's, those the class's
-/// files do not name and the document's packages do not define; none of these while a class loads or where its file is not
-/// found. While a paper's class loads, a plain name its base class defines is no addition either (article's `\bf`).
+/// files do not name and the document's packages do not define; none of these while a class loads, where its file is not
+/// found or where a base class of it is not known (`\LoadClass{#1}`, ctexart.cls). While a paper's class loads, a plain name its base class defines is no addition either (article's `\bf`).
 pub fn is_addition(cs: &Token) -> bool {
   let Some(layer) = addition_layer(cs) else {
     return false;
@@ -125,6 +125,19 @@ struct Files {
   /// how many of them have the files they read among the others
   followed: usize,
   waiting:  Vec<(String, bool)>,
+  /// the macros a file is read by (`\LoadClass{\@revtex@cls}`), their values taken from the files read
+  computed: Vec<Computed>,
+  /// a base class is read by a name the code does not spell out (`\LoadClass{#1}`): not all the code is known
+  unknown:  bool,
+}
+
+/// A macro naming a file to read: the file's kind, how many of the files read its values are taken from, and whether
+/// one of them gives it a value.
+struct Computed {
+  name:     String,
+  ext:      &'static str,
+  searched: usize,
+  valued:   bool,
 }
 
 /// A file's code.
@@ -185,8 +198,8 @@ pub fn note_package_asked(file: &str) {
 type Ask = fn(&Code, &memmem::Finder) -> bool;
 
 /// Is `of_class` true of a file of the document's class, or `of_package` of one of the packages the document asked for, and a
-/// name of `name` ([`declared_as`])? `None` where there is no class or its file is not found. While a paper's class loads, the
-/// question is of the classes it has loaded, as `of_package` asks it.
+/// name of `name` ([`declared_as`])? `None` where there is no class, its file is not found, or none has the name and a base
+/// class is not known ([`Files::all_known`]). While a paper's class loads, the question is of its loaded classes.
 fn tex_has(name: &str, of_class: Ask, of_package: Ask) -> Option<bool> {
   let loading = class_loading();
   let class = if loading {
@@ -221,9 +234,11 @@ fn tex_has(name: &str, of_class: Ask, of_package: Ask) -> Option<bool> {
     let names = declared_as(name);
     let names: Vec<memmem::Finder> = names.iter().map(memmem::Finder::new).collect();
     let has = |code: &Code, ask: Ask| names.iter().any(|name| ask(code, name));
-    if files.as_mut()?.any(seen, |code| has(code, of_class)) {
+    let files = files.as_mut()?;
+    if files.any(seen, |code| has(code, of_class)) {
       return Some(true);
     }
+    let known = files.all_known();
     (if loading { &BASES } else { &ASKED }).with(|all| {
       let all = all.borrow();
       // (a file only the author has is the document's own: its definitions are)
@@ -237,7 +252,8 @@ fn tex_has(name: &str, of_class: Ask, of_package: Ask) -> Option<bool> {
       );
       *asked = all.len();
     });
-    Some(packages.any(seen, |code| has(code, of_package)))
+    let has = packages.any(seen, |code| has(code, of_package));
+    (has || known).then_some(has)
   })
 }
 
@@ -260,7 +276,9 @@ impl Files {
         }
       } else if let Some(code) = self.read.get(self.followed) {
         self.followed += 1;
-        let found = files_read(&code.text)
+        let reads = files_read(&code.text);
+        let found = reads
+          .files
           .into_iter()
           .map(|(path, runs)| (path, code.always && runs));
         let beside = files_beside(&code.path, &code.text)
@@ -271,11 +289,78 @@ impl Files {
             .chain(beside)
             .filter(|(path, _)| seen.insert(path.clone())),
         );
-      } else {
+        self.unknown |= reads.unknown;
+        for (name, ext) in reads.computed {
+          if !self
+            .computed
+            .iter()
+            .any(|known| known.name == name && known.ext == ext)
+          {
+            self.computed.push(Computed {
+              name,
+              ext,
+              searched: 0,
+              valued: false,
+            });
+          }
+        }
+      } else if !self.follow_computed(seen) {
         return false;
       }
     }
   }
+
+  /// Queue the file of every value the files read since the last call give a computed name, as one TeX may read: a base
+  /// class, a package whose load is recorded. A value that is no literal name of a class file leaves the code unknown
+  /// (cweb.cls:365 `\def\CwebBaseClass{#1}`, hcletter.cls:106). Is a file queued?
+  fn follow_computed(&mut self, seen: &mut HashSet<String>) -> bool {
+    let waiting = self.waiting.len();
+    for computed in &mut self.computed {
+      if computed.searched == self.read.len() {
+        continue;
+      }
+      let name = memmem::Finder::new(&computed.name);
+      for code in &self.read[computed.searched..] {
+        for value in values(&code.text, &name) {
+          computed.valued = true;
+          let file = value.map(|value| s!("{value}{}", computed.ext));
+          let path = file
+            .filter(|file| computed.ext == ".cls" || load_recorded(file))
+            .and_then(|file| pathname_of(&file));
+          match path {
+            Some(path) if seen.insert(path.clone()) => self.waiting.push((path, false)),
+            Some(_) => {},
+            None => self.unknown |= computed.ext == ".cls",
+          }
+        }
+      }
+      computed.searched = self.read.len();
+    }
+    self.waiting.len() > waiting
+  }
+
+  /// Is every base class among the files, once all are read ([`Files::any`] found none that has it)? Not where a
+  /// `\LoadClass` has a name no file read spells out (tufte-common.def:250 has, by tufte-handout.cls:7).
+  fn all_known(&self) -> bool {
+    let valued = |computed: &Computed| computed.valued || computed.ext != ".cls";
+    !self.unknown && self.computed.iter().all(valued)
+  }
+}
+
+/// The values `code` gives the macro `name` where it defines it ([`definitions`]): a literal name (`\def\name{article}`),
+/// or `None` for any other (`\def\name{#1}`, `\edef\name{\@currname}`, `\let`); not where it frees it.
+fn values(code: &[u8], name: &memmem::Finder) -> Vec<Option<String>> {
+  static VALUE: LazyLock<Regex> = LazyLock::new(|| {
+    Regex::new(r"(?-u)^(?:\s*\\endcsname)?\s*\}?\s*\{\s*([^{}\\#\s,]+)\s*\}")
+      .expect("a valid pattern")
+  });
+  let after = name.needle().len();
+  let defined = definitions(code, name).filter(|(_, _, frees)| !frees);
+  let value = |at: usize| {
+    let value = VALUE.captures(&code[at + after..])?.get(1)?;
+    Some(String::from_utf8_lossy(value.as_bytes()).into_owned())
+  };
+  defined.map(|(_, at, _)| value(at)).collect()
 }
 
 /// `name` and what declares it: an environment its two halves and our `\begin{name}`, a counter `\c@name`, `\thename`,
@@ -322,7 +407,7 @@ fn mentions(code: &Code, name: &memmem::Finder) -> bool {
 
 /// Does `code` define `name` ([`definitions`])?
 fn defines(code: &Code, name: &memmem::Finder) -> bool {
-  definitions(&code.text, name).any(|(_, frees)| !frees)
+  definitions(&code.text, name).any(|(_, _, frees)| !frees)
 }
 
 /// The same questions of a plain TeX name, which yields to every file: one our engine has read has made its definitions,
@@ -339,7 +424,7 @@ fn surely_frees(code: &Code, name: &memmem::Finder) -> bool { surely(code, name,
 
 fn surely(code: &Code, name: &memmem::Finder, frees: bool) -> bool {
   code.always
-    && definitions(&code.text, name).any(|(at, does)| {
+    && definitions(&code.text, name).any(|(at, _, does)| {
       let mut structure = Structure::new(&code.text);
       while structure.seek().is_some_and(|next| next < at) {
         structure.step();
@@ -350,11 +435,11 @@ fn surely(code: &Code, name: &memmem::Finder, frees: bool) -> bool {
 
 /// Where `code` defines `name`: `\def\name`, `\newcommand*{\name}`, `\expandafter\let\csname name`, or, by its bare name,
 /// `\newcounter{name}`, `\newboolean{name}`, `\newenvironment{name}`, `\@namedef{name}` (no `\DeclareOption{name}`);
-/// and whether that leaves it free, as `\let\name\relax` does.
+/// with where the name is and whether that leaves it free, as `\let\name\relax` does.
 fn definitions<'a>(
   code: &'a [u8],
   name: &'a memmem::Finder,
-) -> impl Iterator<Item = (usize, bool)> + 'a {
+) -> impl Iterator<Item = (usize, usize, bool)> + 'a {
   static DEFINER: LazyLock<Regex> = LazyLock::new(|| {
     Regex::new(concat!(
       r"(?-u)\\(?:[a-zA-Z@]*def|@?[dD]efine[a-zA-Z@]*|let|(?:[nN]ew|[rR]enew|[pP]rovide|Declare)[a-zA-Z@]*)",
@@ -372,6 +457,7 @@ fn definitions<'a>(
     let definer = DEFINER.find(&code[from..at])?;
     Some((
       from + definer.start(),
+      at,
       FREE.is_match(&code[at + name.needle().len()..]),
     ))
   })
@@ -445,10 +531,12 @@ fn files_beside(path: &str, code: &[u8]) -> Vec<String> {
 }
 
 /// A group or a conditional open in a file's code.
+#[derive(Clone, Copy)]
 enum Open<'a> {
   /// a brace, with the two commands before it: `\def\name{`, `\DeclareOption{name}{`
   Group(&'a [u8], &'a [u8]),
-  Conditional,
+  /// with whether it is the branch of a literal `\iffalse`, which TeX skips
+  Conditional(bool),
 }
 
 impl Open<'_> {
@@ -464,15 +552,34 @@ impl Open<'_> {
         .expect("a valid pattern")
     });
     match self {
-      Open::Conditional => true,
+      Open::Conditional(_) => true,
       Open::Group(before, command) => {
         BRANCH.is_match(command) || DEFINER.is_match(before) || DEFINER.is_match(command)
       },
     }
   }
+
+  /// Is it the text a message command prints or `\DoNotIndex` lists (combine.cls:214, koma-script-source-doc.cls), not the
+  /// body of a macro so named (`\def\a@error#1{…}`)?
+  fn is_text(&self) -> bool {
+    static MESSAGE: LazyLock<Regex> = LazyLock::new(|| {
+      Regex::new(
+        r"(?-u)(?:(?i:error|warning|info|no@?line|message)|Note|typeout|wlog)$|^DoNotIndex$",
+      )
+      .expect("a valid pattern")
+    });
+    static DEFINER: LazyLock<Regex> = LazyLock::new(|| {
+      Regex::new(r"(?-u)(?i:def)$|^(?i:new|renew|provide|declare)").expect("a valid pattern")
+    });
+    let Open::Group(before, command) = self else {
+      return false;
+    };
+    MESSAGE.is_match(command) && !DEFINER.is_match(before)
+  }
 }
 
 /// The groups and the conditionals open at a place of a file's code, found by stepping over its braces and commands.
+#[derive(Clone)]
 struct Structure<'a> {
   code:    &'a [u8],
   at:      usize,
@@ -516,6 +623,67 @@ impl<'a> Structure<'a> {
         .all(|c| *c == b'=' || c.is_ascii_whitespace())
   }
 
+  /// Is the name here, another's ([`Structure::at_a_name`]), the one a `\let` copies?
+  fn copied(&self) -> bool { self.names == 1 && self.before == b"let" }
+
+  /// The command the one here is the first argument of, in braces or not, after a `*` or not.
+  fn argument_of(&self) -> &'a [u8] {
+    let between = &self.code[self.end..self.at];
+    if !between
+      .iter()
+      .all(|c| *c == b'*' || c.is_ascii_whitespace())
+    {
+      return b"";
+    }
+    match (self.code[..self.end].last(), self.open.last()) {
+      (Some(b'}'), _) => b"",
+      (Some(b'{'), Some(Open::Group(_, command))) if self.command.is_empty() => command,
+      _ => self.command,
+    }
+  }
+
+  /// Is the code here in a literal `\iffalse`'s branch that its own `\else` or `\fi` ends further on? TeX skips it,
+  /// braces or not (tex.web §494); no other conditional is evaluated, and a branch a `}` or the file's end cuts is none.
+  fn skipped(&self) -> bool {
+    let dead = |open: &Open| matches!(open, Open::Conditional(true));
+    let Some(level) = self.open.iter().position(dead) else {
+      return false;
+    };
+    let mut ahead = self.clone();
+    while ahead.seek().is_some() {
+      let word = ahead.step();
+      match ahead.open.get(level) {
+        None => return word == b"fi",
+        Some(open) if !dead(open) => return true,
+        _ => {},
+      }
+    }
+    false
+  }
+
+  /// Is the command here not run with an argument: `\string`'s, `\meaning`'s or `\show`'s own, the name a `\newcommand`
+  /// defines, in a message's text ([`Open::is_text`]) or in a skipped branch ([`Structure::skipped`])? A `\noexpand` or a
+  /// `\protect` only puts the run off.
+  fn only_named(&self) -> bool {
+    static NAMER: LazyLock<Regex> = LazyLock::new(|| {
+      Regex::new(
+        r"(?-u)^(?:string|meaning|show|(?i:new|renew|provide|declare)[a-zA-Z@]*(?i:command|cmd))$",
+      )
+      .expect("a valid pattern")
+    });
+    NAMER.is_match(self.argument_of()) || self.open.iter().any(Open::is_text) || self.skipped()
+  }
+
+  /// The `\iffalse` branch nearest here ends: at its `\else`, or at a `\fi` inside a group it opened.
+  fn end_branch(&mut self) {
+    let mut conditionals = self.open.iter_mut().rev();
+    if let Some(Open::Conditional(skipped)) =
+      conditionals.find(|open| matches!(open, Open::Conditional(_)))
+    {
+      *skipped = false;
+    }
+  }
+
   /// Step over the brace or the command here; the command's name, where it is no other's argument.
   fn step(&mut self) -> &'a [u8] {
     let here = self.code[self.at];
@@ -551,12 +719,16 @@ impl<'a> Structure<'a> {
         match word {
           b"let" => self.names = 2,
           b"newif" | b"def" | b"edef" | b"gdef" | b"xdef" => self.names = 1,
-          b"fi" if matches!(self.open.last(), Some(Open::Conditional)) => {
+          b"fi" if matches!(self.open.last(), Some(Open::Conditional(_))) => {
             self.open.pop();
           },
+          b"fi" | b"else" => self.end_branch(),
           // (`\ifthenelse{…}{…}{…}` has its branches in braces)
           _ if word.starts_with(b"if") && !rest.trim_ascii_start().starts_with(b"{") => {
-            self.open.push(Open::Conditional);
+            // (`\expandafter\let\csname ifa\endcsname\iffalse` opens none)
+            self.open.push(Open::Conditional(
+              word == b"iffalse" && self.before != b"endcsname",
+            ));
           },
           _ => {},
         }
@@ -566,9 +738,21 @@ impl<'a> Structure<'a> {
   }
 }
 
+/// How a file's code names what it reads.
+#[derive(PartialEq, Eq, PartialOrd, Ord)]
+enum Named {
+  /// by the names themselves: `{a,b}`
+  Files(String),
+  /// by a macro: `{\@revtex@cls}`
+  Macro(String),
+  /// in no way read here: `\LoadClass{#1}`, `\expandafter\LoadClass\expandafter{\name}`
+  Unknown,
+}
+
 /// Where `code` names the files it reads, in order, each with the extension of its kind and the names: `\LoadClass{article}`,
-/// `\RequirePackage[…]{a,b}`, `\input size10.clo` (not a computed name).
-fn reads(code: &[u8]) -> Vec<(usize, &'static str, String)> {
+/// `\RequirePackage[…]{a,b}`, `\input size10.clo` (not a computed name), or the macro a class or a package is named by
+/// (emulateapj.cls:165 `\LoadClass[…]{\@revtex@cls}`). Every other `\LoadClass` is one of an unknown class.
+fn reads(code: &[u8]) -> Vec<(usize, &'static str, Named)> {
   const READERS: [(&str, &str); 7] = [
     ("\\LoadClass", ".cls"),
     ("\\RequirePackage", ".sty"),
@@ -579,24 +763,48 @@ fn reads(code: &[u8]) -> Vec<(usize, &'static str, String)> {
     ("\\InputIfFileExists", ""),
   ];
   static LOADED: LazyLock<Regex> = LazyLock::new(|| {
-    Regex::new(r"(?-u)^(?:WithOptions)?\s*(?:\[[^\]]*\]\s*)?\{([^{}\\#]*)\}")
-      .expect("a valid pattern")
+    Regex::new(
+      r"(?-u)^(?:WithOptions)?\s*(?:\[[^\]]*\]\s*)?\{(?:([^{}\\#]*)|\s*\\([a-zA-Z@]+)\s*)\}",
+    )
+    .expect("a valid pattern")
   });
   static INPUT: LazyLock<Regex> = LazyLock::new(|| {
     Regex::new(r"(?-u)^(?:\s*\{([^{}\\#]*)\}|\s+([^\s{}\\#]+))").expect("a valid pattern")
   });
   let mut found = Vec::new();
   for (reader, ext) in READERS {
-    let names = if ext.is_empty() { &INPUT } else { &LOADED };
     // (a literal is searched for many bytes at a time)
     for at in memmem::find_iter(code, reader) {
-      let read = names.captures(&code[at + reader.len()..]);
-      if let Some(names) = read.and_then(|names| names.iter().skip(1).flatten().next()) {
-        found.push((
-          at,
-          ext,
-          String::from_utf8_lossy(names.as_bytes()).into_owned(),
-        ));
+      let rest = &code[at + reader.len()..];
+      let text =
+        |names: regex::bytes::Match| String::from_utf8_lossy(names.as_bytes()).into_owned();
+      let named = if ext.is_empty() {
+        let read = INPUT.captures(rest);
+        read.and_then(|names| {
+          names
+            .iter()
+            .skip(1)
+            .flatten()
+            .next()
+            .map(text)
+            .map(Named::Files)
+        })
+      } else {
+        match LOADED.captures(rest) {
+          Some(read) => read
+            .get(1)
+            .map(text)
+            .map(Named::Files)
+            .or_else(|| read.get(2).map(text).map(Named::Macro)),
+          None => {
+            let rest = rest.strip_prefix(b"WithOptions").unwrap_or(rest);
+            let reader = ext == ".cls" && !rest.first().is_some_and(|c| in_a_name(*c));
+            reader.then_some(Named::Unknown)
+          },
+        }
+      };
+      if let Some(named) = named {
+        found.push((at, ext, named));
       }
     }
   }
@@ -604,27 +812,46 @@ fn reads(code: &[u8]) -> Vec<(usize, &'static str, String)> {
   found
 }
 
-/// The paths of the files `code` reads ([`reads`]): a base class, and an `\input` or a package where it runs whatever the
-/// options ([`Open::may_not_run`]: IEEEtran.cls:474's newtxmath does not) or where that package is loaded here; each with
-/// whether TeX surely reads it.
-fn files_read(code: &[u8]) -> Vec<(String, bool)> {
-  let mut files = Vec::new();
+/// What a file's code reads: the paths of its files, each with whether TeX surely reads it, the macros it names a class
+/// or a package by with the kind of file, and whether it loads a class named in no way read here.
+#[derive(Default)]
+struct Reads {
+  files:    Vec<(String, bool)>,
+  computed: Vec<(String, &'static str)>,
+  unknown:  bool,
+}
+
+/// The files `code` reads ([`reads`]): a base class, and an `\input` or a package where it runs whatever the
+/// options ([`Open::may_not_run`]: IEEEtran.cls:474's newtxmath does not) or where that package is loaded here. A
+/// `\LoadClass` defined or only named ([`Structure::only_named`]) is no load (bgteubner.cls:103); its copy loads what
+/// is not known (jmlrbook.cls:277).
+fn files_read(code: &[u8]) -> Reads {
+  let mut read = Reads::default();
   let mut structure = Structure::new(code);
-  for (start, ext, names) in reads(code) {
+  for (start, ext, named) in reads(code) {
     while structure.seek().is_some_and(|at| at < start) {
       structure.step();
     }
+    if ext == ".cls" && structure.only_named() {
+      continue;
+    }
     let runs = structure.runs();
-    for name in names.split(',') {
-      let file = s!("{}{ext}", name.trim());
-      if (runs || ext == ".cls" || (ext == ".sty" && load_recorded(&file)))
-        && let Some(path) = pathname_of(&file)
-      {
-        files.push((path, runs));
-      }
+    match named {
+      Named::Files(names) => {
+        for name in names.split(',') {
+          let file = s!("{}{ext}", name.trim());
+          if (runs || ext == ".cls" || (ext == ".sty" && load_recorded(&file)))
+            && let Some(path) = pathname_of(&file)
+          {
+            read.files.push((path, runs));
+          }
+        }
+      },
+      Named::Macro(name) => read.computed.push((name, ext)),
+      Named::Unknown => read.unknown |= !structure.at_a_name() || structure.copied(),
     }
   }
-  files
+  read
 }
 
 #[cfg(all(test, unix))]
@@ -633,7 +860,10 @@ mod tests {
   use crate::util::pathname::{InputConfinement, confine};
 
   /// The names of the files read for a class `code` in `folder`, whose `%` is that folder.
-  fn read_from(folder: &Path, code: &str) -> Vec<String> {
+  fn read_from(folder: &Path, code: &str) -> Vec<String> { all_read_from(folder, code).0 }
+
+  /// The same, and whether every base class is among them.
+  fn all_read_from(folder: &Path, code: &str) -> (Vec<String>, bool) {
     let class = folder.join("class").to_string_lossy().into_owned();
     std::fs::write(&class, code.replace('%', &folder.to_string_lossy())).unwrap();
     let mut files = Files {
@@ -641,7 +871,7 @@ mod tests {
       ..Files::default()
     };
     assert!(!files.any(&mut HashSet::default(), |_| false));
-    files
+    let names = files
       .read
       .iter()
       .map(|code| {
@@ -651,7 +881,161 @@ mod tests {
           .unwrap()
           .to_string()
       })
-      .collect()
+      .collect();
+    (names, files.all_known())
+  }
+
+  /// A base class named by a macro is read for every literal value the files read give the macro, whichever file has
+  /// the `\LoadClass` (tufte-common.def:250); any other value, no value, and a `\LoadClass` not followed by its name
+  /// leave the code not all known. A package or an `\input` by a computed name does not (article.cls:113).
+  #[test]
+  fn a_base_class_named_by_a_macro_is_read_or_unknown() {
+    let folder = std::env::temp_dir().join(format!("lx_additions_base_{}", std::process::id()));
+    std::fs::create_dir_all(&folder).unwrap();
+    for (name, text) in [
+      ("base", "BASE"),
+      ("other", "OTHER"),
+      ("chain", "CHAIN \\def\\c{#1}\\LoadClass{\\c}"),
+    ] {
+      std::fs::write(folder.join(format!("{name}.cls")), text).unwrap();
+    }
+    std::fs::write(folder.join("loader.tex"), "LOADER \\LoadClass{\\b}").unwrap();
+    for (code, bases, known) in [
+      ("", "", true),
+      (r"\LoadClass{%/base}", "BASE", true),
+      (r"\def\b{%/base}\LoadClass{\b}", "BASE", true),
+      (
+        r"\newcommand{\b}{%/base} \LoadClassWithOptions [a] { \b }",
+        "BASE",
+        true,
+      ),
+      (
+        r"\ifx\a\b\def\b{%/base}\else\gdef\b{%/other}\fi\LoadClass[x,y]{\b}",
+        "BASE OTHER",
+        true,
+      ),
+      (
+        r"\DeclareOption{o}{\renewcommand*\b{%/other}}\LoadClass{\b}\providecommand\b{%/base}",
+        "BASE OTHER",
+        true,
+      ),
+      (r"\def\b{%/base}\input{%/loader.tex}", "BASE", true),
+      (
+        r"\@namedef{b}{%/base}\LoadClass{\b}\let\b\@undefined",
+        "BASE",
+        true,
+      ),
+      (r"\LoadClass{\b}", "", false),
+      (r"\def\bb{%/base}\LoadClass{\b}", "", false),
+      (
+        r"\def\b{%/base}\define@key{k}{base}{\def\b{#1}}\LoadClass{\b}",
+        "BASE",
+        false,
+      ),
+      (r"\edef\b{\a}\LoadClass{\b}", "", false),
+      (r"\newcommand\b[1]{%/base}\LoadClass{\b}", "", false),
+      (r"\let\b\a \LoadClass{\b}", "", false),
+      (r"\def\b{%/nofile}\LoadClass{\b}", "", false),
+      (
+        r"\def\b{%/base}\expandafter\LoadClassWithOptions\expandafter{\b}",
+        "",
+        false,
+      ),
+      (r"\def\b{[a]{%/base}}\expandafter\LoadClass\b", "", false),
+      (r"\def\a#1{\LoadClass{#1}}", "", false),
+      (r"\LoadClass{%/ba\b}", "", false),
+      (r"\LoadClass{\csname b\endcsname}", "", false),
+      (r"\LoadClass{%/chain}", "CHAIN", false),
+      (
+        r"\let\LoadClass\a \def\LoadClass{} \LoadClassic \LoadClass{%/base}",
+        "BASE",
+        true,
+      ),
+      (
+        r"\let\a\LoadClass \a{%/other}\LoadClass{%/base}",
+        "BASE",
+        false,
+      ),
+      (
+        r"\def\b{%/other.cls}\input{\b}\@input{\b}\LoadClass{%/base}",
+        "BASE",
+        true,
+      ),
+      (
+        r"\input{%/size1\b.clo}\RequirePackage{\b}\usepackage{a\b}\@input{\b}\LoadClass{%/base}",
+        "BASE",
+        true,
+      ),
+      // the command only named: no load (combine.cls:214, scrfontsizes.sty:96, koma-script-source-doc.cls)
+      (
+        r"\LoadClass{%/base}\def\m{\ClassError{x}{do not \LoadClass twice}{}}",
+        "BASE",
+        true,
+      ),
+      (
+        r"\@latex@error{\noexpand\LoadClass in a package}{Use \LoadClass in a class.}\LoadClass{%/base}",
+        "BASE",
+        true,
+      ),
+      (
+        r"\typeout{\string\LoadClass, or {\tt\LoadClassWithOptions\space} first}\LoadClass{%/base}",
+        "BASE",
+        true,
+      ),
+      (
+        r"\DoNotIndex{\LoadClass,\LoadClassWithOptions}\LoadClass{%/base}",
+        "BASE",
+        true,
+      ),
+      (
+        r"\edef\a{\string\LoadClass}\meaning \LoadClass \show\LoadClassWithOptions \LoadClass{%/base}",
+        "BASE",
+        true,
+      ),
+      (
+        r"\renewcommand{\LoadClass}[2][]{}\providecommand*\LoadClassWithOptions[1]{}",
+        "",
+        true,
+      ),
+      (
+        r"\iffalse \LoadClass{\b}\fi \LoadClass{%/base}",
+        "BASE",
+        true,
+      ),
+      (
+        r"\iffalse\LoadClass{%/other}\def\a{\LoadClass\b}\else\LoadClass{%/base}\fi",
+        "BASE",
+        true,
+      ),
+      (
+        r"\iffalse\ifx\a\b\else\LoadClass{\b}\fi\LoadClass{#1}\fi\LoadClass{%/base}",
+        "BASE",
+        true,
+      ),
+      // … and the command run, or not surely named
+      (r"\iffalse\else\LoadClass{\b}\fi", "", false),
+      (r"\iftrue\LoadClass{\b}\fi", "", false),
+      (r"{\iffalse\LoadClass{\b}}\LoadClass{%/base}", "BASE", false),
+      (r"\iffalse\LoadClass{\b}", "", false),
+      (r"\def\a@error#1{\LoadClass{#1}}", "", false),
+      (r"\newcommand{\a}[1]{}\LoadClass{\b}", "", false),
+      (r"\edef\a{\noexpand\LoadClass\b}\a", "", false),
+      (
+        r"\expandafter\let\csname ifa\endcsname\iffalse \LoadClass{\b}\ifa{}\else\fi",
+        "",
+        false,
+      ),
+    ] {
+      let (read, all) = all_read_from(&folder, &format!("CLASS\n{code}"));
+      let mut read: Vec<&str> = read
+        .iter()
+        .map(String::as_str)
+        .filter(|name| *name != "CLASS" && *name != "LOADER")
+        .collect();
+      read.sort_unstable();
+      assert_eq!((read.join(" ").as_str(), all), (bases, known), "{code}");
+    }
+    std::fs::remove_dir_all(&folder).unwrap();
   }
 
   /// A definition is TeX's surely where the file's top level makes it: not in an option's code, a conditional, a macro's body

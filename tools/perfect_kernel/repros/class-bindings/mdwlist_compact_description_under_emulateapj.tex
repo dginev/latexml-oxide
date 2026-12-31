@@ -1,0 +1,22 @@
+% mechanism: emulateapj.cls:153-167 loads `\@revtex@cls` (revtex4-1 or revtex4), which the scan for names only LaTeXML has
+%   did not follow; `{description}` counted as ours alone, so mdwlist.sty:117 `\makecompactlist{description*}{description}`
+%   took its `\@ifundefined` branch, the undefined `\me@err` (mdwlist.sty:104).
+% witness: 1106.5509, 2108.13418 (openjournal.cls, the same two lines); 28 + 10 papers of the 39 with this Error
+% oracle:  pdflatex 0 `!`: "Before. Key: value one. Other: value two. After."
+% engines: rust MAIN080 0 errors; MAIN1728 1 Error `undefined:\me@err`; perl 1 Error of another kind (no mdwlist binding)
+% expect:  0 errors; one description of two items
+% status:  RED (MAIN1728) -> GREEN (LOADCLASSCOMPUTED)
+% requires: emulateapj.cls mdwlist.sty
+% row:     errors 0
+% row:     count 1 `<description `
+% row:     count 2 `<item `
+% row:     has `<tag><text font="bold">Key</text></tag>`
+% row:     has `<p>value two.</p>`
+% row:     lacks `<ERROR`
+\documentclass{emulateapj}
+\usepackage{mdwlist}
+\begin{document}
+Before.
+\begin{description*}\item[Key] value one.\item[Other] value two.\end{description*}
+After.
+\end{document}

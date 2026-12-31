@@ -1,0 +1,23 @@
+% mechanism: tufte-handout.cls:7 defines `\@tufte@class` (article) and tufte-common.def:250 loads it: the macro's values are
+%   taken from every file read for the class, not only the one with the `\LoadClass` (binding/additions.rs
+%   `Files::follow_computed`). Before, `{description}` counted as ours alone and mdwlist.sty:117 ran `\me@err`.
+% witness: 1512.05471
+% oracle:  pdflatex 0 `!`: "Before. Key value one. Other value two. After."
+% engines: rust MAIN080 0 errors; MAIN1728 1 Error `undefined:\me@err`; both 1 Warning (bibentry's own, tufte-common.def)
+% expect:  0 errors; one description of two items
+% status:  RED (MAIN1728) -> GREEN (LOADCLASSCOMPUTED)
+% requires: tufte-handout.cls mdwlist.sty
+% row:     errors 0
+% (the Warning is bibentry's own, as in pdflatex's log: "You have used \nobibliography* without a following \bibliography";
+%   tufte-common.def issues the command, and a `\bibliography` would need a database the row does not have)
+% row:     warnings 1
+% row:     count 1 `<description `
+% row:     count 2 `<item `
+% row:     lacks `<ERROR`
+\documentclass{tufte-handout}
+\usepackage{mdwlist}
+\begin{document}
+Before.
+\begin{description*}\item[Key] value one.\item[Other] value two.\end{description*}
+After.
+\end{document}
