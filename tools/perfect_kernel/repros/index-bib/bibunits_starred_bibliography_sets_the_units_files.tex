@@ -1,0 +1,25 @@
+% mechanism: `\bibliographyunit[…]` makes `\bibliography*{…}` and `\bibliographystyle*{…}` set the units' files and style, and
+%   print nothing (bibunits.sty:213-243, :316-318); the manual's way to set them for `{bibunit}`s (bibunits.pdf p. 3)
+% witness: synthetic (the manual's own idiom)
+% oracle:  pdflatex 0 `!`: bu1.aux has `\bibstyle{alpha}`, `\bibdata{db}`; no "db", no "alpha", no list on the page
+% engines: rust MAIN1737: a list of the file "*", the words "db" and "alpha" in the text; perl the same
+% expect:  0 errors; one bibliography, of db
+% status:  GREEN (SINGLES10)
+% row:     errors 0
+% row:     count 1 `<bibliography `
+% row:     has `files="db"`
+% row:     has `bibstyle="alpha"`
+% row:     lacks `<p>db`
+% row:     lacks `<p>alpha`
+\documentclass{article}
+\usepackage{bibunits}
+\begin{document}
+\bibliographyunit[\section]
+\bibliography*{db}
+\bibliographystyle*{alpha}
+\bibliographyunit
+\begin{bibunit}
+Text \cite{x1}.
+\putbib
+\end{bibunit}
+\end{document}
