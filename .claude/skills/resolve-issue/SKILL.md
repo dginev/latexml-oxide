@@ -68,7 +68,7 @@ post-processing bug and will never catch it.
 |---|---|---|
 | **Core XML** (mouth/gullet/stomach/document, i.e. the `<ltx:…>` before post) | `.tex`+`.xml` sibling pair under a wired dir (`tests/structure/`, `tests/math/`, …), discovered by `tex_tests!`/`GlobTeXTests` (`latexml_codegen/src/testable.rs`) | golden `.xml` = the **intended** core output; compare is **exact line-by-line** (`util/test.rs`) + a 0-error gate |
 | **Post-processing** (Scan, CrossRef/TOC, MathML, Split, Bibliography) | hand-written `.rs`: `convert_and_post()` (see `tests/06_cluster_regressions.rs`) or the `90_latexmlpost.rs` `<name>.xml`→`<name>-post.xml` pattern | assert on the post XML (structure/substring) |
-| **Whole pipeline / HTML / a CLI flag** (`--stylesheet`, `--split`, …) | drive the **binary** via `Command::new(env!("CARGO_BIN_EXE_latexml_oxide"))` (the `07/08/09_xslt_*` pattern) — the in-process `Converter` stops at Core XML — or `post::run_post_processing` for the library path | assert on the final HTML / stderr |
+| **Whole pipeline / HTML / a CLI flag** (`--stylesheet`, `--split`, …) | drive the **binary** via `Command::new(env!("CARGO_BIN_EXE_latexml_oxide"))` (the `cluster_xslt_split.rs` pattern) — the in-process `Converter` stops at Core XML — or `post::run_post_processing` for the library path | assert on the final HTML / stderr |
 
 **Red-first, not bless-first.** `LATEXML_BLESS=1 cargo test <name>` (or
 `tools/maketests.sh <name>`) writes the golden **from the current — buggy —

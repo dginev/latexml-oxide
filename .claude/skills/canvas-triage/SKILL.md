@@ -75,9 +75,10 @@ source context: `tools/first_error.sh <paper.log>`.
 `latexml paper.tex` (the same-host Perl on PATH) → read the `Conversion complete: … N errors`
 line. This is the parity ground truth.
 
-**3 — Or run the automated verdict:** `tools/parity_check.sh <arxiv_id>` emits
-BOTH-CLEAN / OUT-OF-SCOPE / REAL_REGRESSION / PERL_REGRESSION / Perl-capped /
-Perl-timeout (reads `SANDBOX_DIR`, `TIMEOUT_SECS=180`).
+**3 — Or run the automated verdict:** `tools/parity_check.sh <arxiv_id>` prints
+`BOTH CLEAN` / `OUT-OF-SCOPE` / `REAL REGRESSION` / `PERL_REGRESSION`, or
+`OUT-OF-SCOPE?` with `Perl-capped` or `Perl-timeout` (reads `SANDBOX_DIR` and
+`TIMEOUT_SECS`, default 90; it asks for 180 before a timeout is classified).
 
 **4 — Classify:**
 

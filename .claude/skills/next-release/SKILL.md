@@ -9,8 +9,7 @@ description: >
   the correct gates. Encodes the hard-won sequencing and traps so a release is
   a checklist, not a re-derivation. Pairs with docs/release/RELEASING.md and
   docs/release/CRATES_IO_PUBLISH.md (the authoritative procedure + trap ledger).
-  Invoke for "cut a release", "ship X.Y.Z", "release 0.7.6", "promote the rc",
-  "publish to crates.io", "/next-release".
+  User-invoked only: `/next-release`.
 ---
 
 # Cutting a latexml-oxide release

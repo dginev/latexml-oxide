@@ -69,7 +69,7 @@ Shape (hybrid: scout inline, then pipeline):
      `TIMEOUT_SECS=180 tools/parity_check.sh -`, and return a schema
      object `{cluster, size, verdicts: [{id, verdict}]}` — raw
      parity_check verdicts only, no interpretation.
-   - **Verdict stage** (inherit effort): interpret the sample against
+   - **Verdict stage** (`effort: 'high'`): interpret the sample against
      the statistical table below, explicitly checking the
      misclassification traps (Perl-capped, Perl-timeout, staleness,
      heterogeneous split). Returns
@@ -102,7 +102,7 @@ awk -F'\t' 'NR>1 && $7 != "ok" {print $1}' "$RESULTS" \
 # Extract first-error class per failing paper. Strip ANSI before
 # matching (logs from older binaries / cortex zips carry \x1b[31m),
 # and use [a-zA-Z_] not [a-z] (categories can be uppercase/underscore).
-# See skill `canvas-triage` § "Signal integrity" for why this matters.
+# See skill `canvas-triage` golden rule 4 for why this matters.
 while IFS= read -r id; do
   log="$LOG_DIR/$id.log"
   [[ -f "$log" ]] || continue
@@ -156,14 +156,18 @@ shuf -n8 /tmp/cluster_underscore.txt \
   | TIMEOUT_SECS=180 tools/parity_check.sh -
 ```
 
-For each sampled paper, parity_check.sh emits one of:
+For each sampled paper, parity_check.sh prints one of these (some
+verdicts are spelled with a space, so search for the exact text):
 
 - `BOTH CLEAN` — the sweep was stale; paper now passes.
-- `REAL_REGRESSION` — Rust > Perl. Investigate.
+- `REAL REGRESSION` — Rust > Perl. Investigate. (`REAL_REGRESSION`
+  in the rest of this skill.)
 - `OUT-OF-SCOPE` — Rust == Perl. SHARED-FAILURE, no Rust bug.
 - `PERL_REGRESSION` — Rust < Perl. Rust wins; don't "fix".
-- `OUT-OF-SCOPE? (Perl-capped)` — Perl=101, can't compare.
-- `OUT-OF-SCOPE? (Perl-timeout)` — Perl needs >180s; grep partial.
+- `OUT-OF-SCOPE? (Perl-capped …)` — Perl hit its 101 cap and Rust has
+  at least as many, can't compare.
+- `OUT-OF-SCOPE? (Perl-timeout, …)` — Perl did not finish and Rust has
+  more errors than its partial count.
 
 **Statistical interpretation.** A random sample of 8 from a
 homogeneous cluster gives strong signal:
@@ -216,13 +220,14 @@ its legitimacy:
    before scoping the fix.
 2. **Perl-capped papers look like REAL_REGRESSION at first
    glance.** Perl=101 is the MAX_ERRORS cap, not the true count.
-   Parity_check.sh flags this as "OUT-OF-SCOPE? (Perl-capped)"
-   — respect that, don't reclassify.
+   With Rust at or above it, parity_check.sh prints
+   "OUT-OF-SCOPE? (Perl-capped …)" — respect that, don't reclassify.
+   With Rust below it, it prints "PERL_REGRESSION (…; PERL_CAPPED)".
 3. **Perl-timeout papers are NOT errors.** Some papers take Perl
-   45 minutes legitimately. On timeout, grep the partial Perl
-   log for `Error:[a-z]+:`. If zero, Perl was clean so far —
-   treat as suspected REAL_REGRESSION; if non-zero, Perl is also
-   failing.
+   45 minutes legitimately. The script deletes both logs, so read its
+   tag: `PERL_TIMEOUT_OK` means Perl was clean so far — treat as
+   suspected REAL_REGRESSION; `PERL_TIMEOUT(partial=N)` means Perl is
+   also failing.
 4. **Sweep staleness.** Between the sweep and the
    classification, the binary may have been rebuilt and some
    papers now pass. Re-run sampled papers individually before
