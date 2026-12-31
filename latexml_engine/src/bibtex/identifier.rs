@@ -162,68 +162,63 @@ fn read_markup(value: &str) -> Result<Option<Reading>> {
   let read = reading_from_mouth(Mouth::default(), || {
     unread(tokens);
     let mut read = Reading::default();
-    let (mut math, mut verb, mut closed) = (false, false, false);
+    let (mut verb, mut closed) = (false, false);
     // the open groups, and those the text began in
     let (mut depth, mut start) = (0i32, 0i32);
     while let Some(token) = read_token()? {
       let begun = !read.text.trim().is_empty();
+      let step = group_step(&token);
+      if step != 0 {
+        depth += step;
+        closed |= begun && depth < start;
+        continue;
+      }
       let name = token.with_cs_name(|cs| cs.strip_prefix('\\').map(str::to_string));
       let printed = match (token.get_catcode(), name) {
         (Catcode::CS, Some(name)) if VERBATIM_ARG_COMMANDS.contains(&name.as_str()) => {
           read.address = read_address()?;
           break;
         },
-        (Catcode::CS, _) if token.defined_as(&T_CS!("\\verb")) => {
-          verb = true;
-          break;
-        },
-        (Catcode::MATH, _) => {
-          math = !math;
-          continue;
-        },
-        (Catcode::SPACE, _) if math => continue,
-        (Catcode::SUPER | Catcode::SUB, _) if math => None,
-        (Catcode::CS, Some(symbol)) if symbol.chars().all(|c| !c.is_alphabetic() && c != '@') => {
-          printed_by_symbol(&symbol)?
-        },
-        (Catcode::BEGIN | Catcode::END | Catcode::CS, _) if group_step(&token) != 0 => {
-          depth += group_step(&token);
-          closed |= begun && depth < start;
-          continue;
-        },
-        (Catcode::CS, _) => match printed_by(&token)? {
-          Some(printed) => Some(printed),
-          None if prints_nothing(&token)? || expand_unexecuted(token)? => continue,
-          None if token.reads_next_unexpanded() => {
-            read.lossy |= begun;
-            skip_assigned_name(&token)?;
+        (Catcode::CS, Some(name)) => {
+          if token.defined_as(&T_CS!("\\verb")) {
+            verb = true;
+            break;
+          }
+          if name.chars().all(|c| !c.is_alphabetic() && c != '@') {
+            printed_by_symbol(&name)?
+          } else if let Some(printed) = printed_by(&token)? {
+            Some(printed)
+          } else if prints_nothing(&token)? || expand_unexecuted(token)? {
             continue;
-          },
-          None if begun => None,
-          None => {
+          } else if token.reads_next_unexpanded() {
+            skip_assigned_name(&token)?;
+            read.lossy |= begun;
+            continue;
+          } else if begun {
+            None
+          } else {
             // (`\mbox{X}`: the argument is read on as text; `\LaTeX` has none)
             read.beside |= lookup_definition(&token)?
               .and_then(|command| command.get_parameters().map(Parameters::get_num_args))
               .unwrap_or(0)
               == 0;
             continue;
-          },
+          }
         },
+        (Catcode::MATH, _) => raised_tilde()?,
         _ => Some(token.to_string()),
       };
-      match printed {
-        Some(printed) => {
-          if !begun {
-            start = depth;
-          }
-          read.beside |= closed && !printed.trim().is_empty();
-          read.text.push_str(&printed);
-        },
-        None => read.lossy = true,
+      let Some(printed) = printed else {
+        read.lossy = true;
+        continue;
+      };
+      if !begun {
+        start = depth;
       }
+      read.beside |= closed && !printed.trim().is_empty();
+      read.text.push_str(&printed);
     }
     while read_token()?.is_some() {}
-    read.lossy |= math;
     read.text = read.text.trim().to_string();
     Ok((!verb).then_some(read))
   });
@@ -245,8 +240,16 @@ fn printed_by_symbol(symbol: &str) -> Result<Option<String>> {
   })
 }
 
-/// The text a command prints by itself, where that is known: a `\char`, a text symbol (`\textunderscore`), and the `\sim`
-/// written for a raised tilde.
+/// The rest of the formula a `$` opened, where it is the `\sim` written for a tilde.
+fn raised_tilde() -> Result<Option<String>> {
+  let formula = read_until(&Tokens!(T_MATH!()))?.unwrap_or_default();
+  Ok(match formula.unlist_ref().as_slice() {
+    [symbol] if symbol.defined_as(&T_CS!("\\sim")) => Some("~".to_string()),
+    _ => None,
+  })
+}
+
+/// The text a command prints by itself, where that is known: a `\char`, a text symbol (`\textunderscore`).
 fn printed_by(token: &Token) -> Result<Option<String>> {
   if token.defined_as(&T_CS!("\\char")) {
     let code = u8::try_from(read_number()?.value_of()).ok();
@@ -255,9 +258,6 @@ fn printed_by(token: &Token) -> Result<Option<String>> {
         .filter(u8::is_ascii_graphic)
         .map(|code| char::from(code).to_string()),
     );
-  }
-  if token.defined_as(&T_CS!("\\sim")) {
-    return Ok(Some("~".to_string()));
   }
   Ok(with_meaning(token, |meaning| match meaning {
     Some(Stored::Primitive(symbol)) => match symbol.replacement {
@@ -270,41 +270,35 @@ fn printed_by(token: &Token) -> Result<Option<String>> {
 
 /// Whether `token` prints nothing, its operands read: a permission to break the line, a colour, a font or a size.
 fn prints_nothing(token: &Token) -> Result<bool> {
-  const OPERANDS: [(&str, usize); 11] = [
-    ("\\allowbreak", 0),
-    ("\\linebreak", 0),
-    ("\\nolinebreak", 0),
-    ("\\color", 1),
-    ("\\pagecolor", 1),
-    ("\\fontsize", 2),
-    ("\\fontfamily", 1),
-    ("\\fontseries", 1),
-    ("\\fontshape", 1),
-    ("\\fontencoding", 1),
-    ("\\usefont", 4),
-  ];
-  let silent = OPERANDS
-    .iter()
-    .find(|(name, _)| token.defined_as(&T_CS!(*name)));
-  if let Some((_, operands)) = silent {
-    read_optional(None)?;
-    for _ in 0..*operands {
-      read_arg(ExpansionLevel::Off)?;
-    }
+  let is = |name: &str| token.defined_as(&T_CS!(name));
+  let operands = if is("\\usefont") {
+    4
+  } else if is("\\fontsize") {
+    2
+  } else if is("\\color")
+    || is("\\pagecolor")
+    || is("\\fontfamily")
+    || is("\\fontseries")
+    || is("\\fontshape")
+    || is("\\fontencoding")
+  {
+    1
+  } else if is("\\allowbreak") || is("\\linebreak") || is("\\nolinebreak") {
+    0
+  } else {
+    return Ok(layout(token));
+  };
+  read_optional(None)?;
+  for _ in 0..operands {
+    read_arg(ExpansionLevel::Off)?;
   }
-  Ok(silent.is_some() || layout(token))
+  Ok(true)
 }
 
-/// 1 where `token` opens a group, -1 where it closes one, 0 for any other.
+/// 1 where `token` opens a group, -1 where it closes one, by its meaning (`{` is `\bgroup`), 0 for any other.
 fn group_step(token: &Token) -> i32 {
-  let is = |name: &str| token.defined_as(&T_CS!(name));
-  match token.get_catcode() {
-    Catcode::BEGIN => 1,
-    Catcode::END => -1,
-    _ if is("\\bgroup") || is("\\begingroup") => 1,
-    _ if is("\\egroup") || is("\\endgroup") => -1,
-    _ => 0,
-  }
+  let is = |name: &str| x_equals(token, &T_CS!(name));
+  i32::from(is("\\bgroup") || is("\\begingroup")) - i32::from(is("\\egroup") || is("\\endgroup"))
 }
 
 /// [`expand_once_partial`] of a token [`read_markup`] read. A command with an optional argument waits under its `\protect`
