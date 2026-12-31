@@ -308,12 +308,127 @@ fn answering_binding(name: &str, ext: &str) -> Option<String> {
     })
 }
 
-/// What the file `name`.`ext` the paper ships, answered by a binding of a similar name ([`answering_binding`]), is.
+/// What the file `name`.`ext` the paper ships is: what the binding of a similar name ([`answering_binding`]) makes of it,
+/// and where that is no copy, a copy of a class its header names ([`header_route`]).
 pub(super) fn undeclared_route(name: &str, ext: &str) -> Option<DeclaredFile> {
-  matches!(ext, "sty" | "cls")
+  let by_name = matches!(ext, "sty" | "cls")
     .then(|| answering_binding(name, ext))
     .flatten()
-    .and_then(|binding| route(name, ext, &binding, ext))
+    .and_then(|binding| route(name, ext, &binding, ext));
+  if ext != "cls" || matches!(by_name, Some(DeclaredFile::Copy(..))) {
+    return by_name;
+  }
+  header_route(name).or(by_name)
+}
+
+/// The shipped class `name` as a copy of a bound class its header names, the one that has most of its lines (1009.5642's
+/// jasatex.cls, q-bio0509014's bioeng.cls, 1605.04053's articlestyle.cls); `None` where it is no copy of it, or sets a
+/// title page of its own ([`own_title_page`]), whose words that class's binding would not print.
+fn header_route(name: &str) -> Option<DeclaredFile> {
+  let text = source_text(&shipped_request(name, "cls")?)?;
+  let (class, original) = header_classes(&text)
+    .into_iter()
+    .map(|class| {
+      let original = tree_text(&s!("{class}.cls"));
+      (class, original)
+    })
+    // (the first of equals)
+    .rev()
+    .max_by_key(|(_, original)| {
+      original
+        .as_ref()
+        .map_or(0, |original| shared_lines(&text, original).0)
+    })?;
+  if own_title_page(&text, original.as_deref()) {
+    return None;
+  }
+  route(name, "cls", &class, "cls").filter(|route| matches!(route, DeclaredFile::Copy(..)))
+}
+
+/// Does the class `text` set another title page than `original`: has a line of its `\maketitle` or `\…@maketitle` that is not
+/// the original's (0905.0819's m-elsarticle.cls)? Where TeX Live has no original: does it save one of them to define it again?
+fn own_title_page(text: &str, original: Option<&str>) -> bool {
+  static SETS: LazyLock<Regex> = LazyLock::new(|| {
+    Regex::new(
+      r"\\(?:[egx]?def|(?:new|renew|provide)command\*?|let)\s*\{?\s*\\(?:[A-Za-z@]*@)?maketitle(?:[^A-Za-z@]|$)",
+    )
+    .expect("a valid pattern")
+  });
+  static SAVES: LazyLock<Regex> = LazyLock::new(|| {
+    Regex::new(r"\\let\s*\\[A-Za-z@]+\s*=?\s*\\@?maketitle(?:[^A-Za-z@]|$)")
+      .expect("a valid pattern")
+  });
+  static CLEARS: LazyLock<Regex> = LazyLock::new(|| {
+    Regex::new(
+      r"\\let\s*\\(?:[A-Za-z@]*@)?maketitle\s*=?\s*\\(?:relax|@empty|undefined|@undefined)(?:[^A-Za-z@]|$)",
+    )
+    .expect("a valid pattern")
+  });
+  let Some(original) = original else {
+    return code_lines(text).any(|line| SAVES.is_match(line));
+  };
+  let original: HashSet<&str> = code_lines(original).collect();
+  // (the braces open in the definition being read, and whether its body is still to come)
+  let (mut open, mut awaited) = (0_i64, false);
+  code_lines(text).any(|line| {
+    let sets = SETS.is_match(line) && !CLEARS.is_match(line);
+    if open == 0 && !awaited && !sets {
+      return false;
+    }
+    awaited = (sets || awaited) && !line.contains('{') && !line.starts_with("\\let");
+    let mut escaped = false;
+    for c in line.chars() {
+      open += match c {
+        '{' if !escaped => 1,
+        '}' if !escaped => -1,
+        _ => 0,
+      };
+      escaped = c == '\\' && !escaped;
+    }
+    open = open.max(0);
+    !original.contains(line)
+  })
+}
+
+/// The sources REVTeX 4 shares among its versions, and the classes made of them: jasatex.cls lists them beside its own.
+const REVTEX_SOURCES: &[(&str, &[&str])] = &[
+  ("ltxutil", &["revtex4", "revtex4-1", "revtex4-2"]),
+  ("ltxgrid", &["revtex4", "revtex4-1", "revtex4-2"]),
+  ("ltxfront", &["revtex4-1", "revtex4-2"]),
+];
+
+/// The bound classes the docstrip header of the class `text`, its comment lines before any code, says it was made as
+/// ("This is file `revtex4.cls'") or of (`revtex4.dtx  (with options: `class-pre')`, [`REVTEX_SOURCES`]).
+fn header_classes(text: &str) -> Vec<String> {
+  static MADE: LazyLock<Regex> = LazyLock::new(|| {
+    Regex::new(
+      r"^%+\s*(?:This is file\s+[`'\x22]*([^\s`'\x22]+)\.cls\b|(\S+)\.dtx\s+\(with options:)",
+    )
+    .expect("a valid pattern")
+  });
+  let mut classes: Vec<String> = Vec::new();
+  let header = text
+    .split(['\n', '\r'])
+    .map(str::trim)
+    .take_while(|line| line.is_empty() || line.starts_with('%'));
+  for made in header.filter_map(|line| MADE.captures(line)) {
+    let Some(source) = made.get(1).or_else(|| made.get(2)) else {
+      continue;
+    };
+    let source = source.as_str();
+    let versions = REVTEX_SOURCES
+      .iter()
+      .filter(|(shared, _)| shared.eq_ignore_ascii_case(source))
+      .flat_map(|(_, classes)| classes.iter().copied());
+    for class in std::iter::once(source).chain(versions) {
+      if let Some(class) = registered_binding(class, "cls")
+        && !classes.contains(&class)
+      {
+        classes.push(class);
+      }
+    }
+  }
+  classes
 }
 
 /// Is `name`.sty, which the paper ships and `\documentstyle{name}` asks for, a file of its own beside the binding of a
@@ -329,10 +444,9 @@ pub fn style_is_its_own(name: &str) -> bool {
     .is_some_and(|route| matches!(route, DeclaredFile::Extension(_)))
 }
 
-/// The shipped `name`.`ext` as `binding`.`binding_ext` answers it: a copy, read after the binding and providing what that
-/// lacks (OXIDIZED_DESIGN_DIVERGENCES #731), or a file of its own, read raw ([`is_a_copy`]).
-fn route(name: &str, ext: &str, binding: &str, binding_ext: &str) -> Option<DeclaredFile> {
-  let path = find_file(
+/// The file `name`.`ext` the paper ships.
+fn shipped_request(name: &str, ext: &str) -> Option<String> {
+  find_file(
     name,
     Some(FindFileOptions {
       ext_type: Some(ext.to_string().into()),
@@ -341,7 +455,13 @@ fn route(name: &str, ext: &str, binding: &str, binding_ext: &str) -> Option<Decl
       ..FindFileOptions::default()
     }),
   )
-  .filter(|path| shipped_with_paper(path))?;
+  .filter(|path| shipped_with_paper(path))
+}
+
+/// The shipped `name`.`ext` as `binding`.`binding_ext` answers it: a copy, read after the binding and providing what that
+/// lacks (OXIDIZED_DESIGN_DIVERGENCES #731), or a file of its own, read raw ([`is_a_copy`]).
+fn route(name: &str, ext: &str, binding: &str, binding_ext: &str) -> Option<DeclaredFile> {
+  let path = shipped_request(name, ext)?;
   // (a file TeX Live has under this very name is that file: caption3.sty, revsymb4-2.sty)
   if tree_file(&s!("{}.{ext}", pathname::file_name(name))).is_some() {
     return None;
