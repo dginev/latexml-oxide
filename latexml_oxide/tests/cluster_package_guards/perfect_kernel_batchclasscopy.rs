@@ -115,11 +115,13 @@ fn a_copy_sets_the_citations_and_numbers_its_original_does_not() {
     "\\AtBeginDocument{\\def\\thesection{\\arabic{section}}\\def\\p@subsection{\\thesection-}}\n";
   let round = "\\AtBeginDocument{\\setcitestyle{numbers,round}}\n";
   let sup = "<sup xml:id=\"S1.p1.1.1\">";
-  for (declared, own_lines, preamble, expected) in [
-    ("jasacopy", hook, "", (sup, "I.A")),
-    ("revtex4", hook, "", (sup, "I.A")),
-    ("jasacopy", hook, round, ("(", "I.A")),
-    ("jasacopy", numbers, "", ("[", "1-A")),
+  // (the original's option empties `\p@subsection` in its `\AtEndOfClass` code, after the copy's own line)
+  for (declared, options, own_lines, preamble, expected) in [
+    ("jasacopy", "", hook, "", (sup, "I.A")),
+    ("revtex4", "", hook, "", (sup, "I.A")),
+    ("jasacopy", "", hook, round, ("(", "I.A")),
+    ("jasacopy", "", numbers, "", ("[", "1-A")),
+    ("jasacopy", "[secnumarabic]", "", "", ("[", "1.1")),
   ] {
     let header = "%%\n%% This is file `revtex4.cls',\n%% generated with the docstrip utility.\n";
     let class = renamed("revtex4", declared, header);
@@ -132,7 +134,7 @@ fn a_copy_sets_the_citations_and_numbers_its_original_does_not() {
       .replace(thin, &format!("\\def\\p@subsection     {point}"))
       .replace("\n\\endinput", &format!("\n{own_lines}\\endinput"));
     let tex = format!(
-      "\\documentclass{{jasacopy}}\n{preamble}\\begin{{document}}\n\\title{{A title}}\\author{{Ann Able}}\\maketitle\n\\section{{One}}\n\
+      "\\documentclass{options}{{jasacopy}}\n{preamble}\\begin{{document}}\n\\title{{A title}}\\author{{Ann Able}}\\maketitle\n\\section{{One}}\n\
        See \\cite{{fo}} and \\ref{{s}}.\n\\subsection{{Two}}\\label{{s}}\nBody.\n\
        \\begin{{thebibliography}}{{9}}\\bibitem{{fo}} L. Foldy (1945).\\end{{thebibliography}}\n\\end{{document}}\n"
     );

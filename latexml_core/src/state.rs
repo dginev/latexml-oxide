@@ -3301,9 +3301,9 @@ fn copy_text_names_stand(frame: &mut CopyProvidesFrame) {
   }
 }
 
-/// The forms of a number (`\the<ctr>`) and of a reference to it (`\p@<ctr>`) that the copy gives and TeX Live's original
-/// does not stand, as in TeX (jasatex.cls:5142, 1207.5618), and so does all it makes of one that stands (OXIDIZED_DESIGN_DIVERGENCES
-/// #1560); a list's number stays with its label ([`binding_owns_of_counter`]).
+/// The forms of a number (`\the<ctr>`) and of a reference to it (`\p@<ctr>`) that the copy states and TeX Live's original
+/// does not stand, as in TeX (jasatex.cls:5142, 1207.5618; OXIDIZED_DESIGN_DIVERGENCES #1560), with all it makes of one that stands
+/// (its `\AtEndOfClass` code, a frame of its own), but a list's ([`is_number_form`]).
 fn copy_number_forms_stand(frame: &mut CopyProvidesFrame) {
   use crate::binding::own_file::{copy_and_original, gives_form, unspaced};
   let Some((file, binding, given)) = state!()
@@ -3315,46 +3315,38 @@ fn copy_number_forms_stand(frame: &mut CopyProvidesFrame) {
   };
   let mut texts: Option<Option<(String, String)>> = None;
   let mut standing = Vec::new();
-  for (key, kept) in &frame.kept {
-    let copys = meaning_by_key(*key);
+  for (key, _) in &frame.kept {
     let name = arena::to_string(*key);
-    if same_meaning(&copys, kept)
-      || name.starts_with("\\cl@")
-      || !counter_part(&name).is_some_and(|ctr| !has_meaning(&T_CS!(s!("\\label{ctr}"))))
-    {
+    if !is_number_form(&T_CS!(&name)) {
       continue;
     }
-    let mut own = || {
-      let Stored::Expandable(defn) = &copys else {
-        return false;
-      };
-      let empty = Tokens::default();
-      let body = match defn.get_expansion() {
-        Some(ExpansionBody::Tokens(body)) => body,
-        None => &empty,
-        _ => return false,
-      };
+    let Stored::Expandable(copys) = meaning_by_key(*key) else {
+      continue;
+    };
+    let empty = Tokens::default();
+    let body = match copys.get_expansion() {
+      Some(ExpansionBody::Tokens(body)) => body,
+      None => &empty,
+      _ => continue,
+    };
+    let mut stated = || {
       let texts = texts.get_or_insert_with(|| {
         let (code, original) = copy_and_original(&file, &binding)?;
         Some((unspaced(&code), original?))
       });
-      defn.get_parameters().is_none()
+      copys.get_parameters().is_none()
         && texts
           .as_ref()
           .is_some_and(|(code, original)| gives_form(code, original, &name, body))
     };
-    if given.contains(key) || own() {
+    if given.contains(key) || stated() {
       standing.push(*key);
     }
   }
-  if standing.is_empty() {
-    return;
-  }
   frame.kept.retain(|(key, _)| !standing.contains(key));
-  if let Some(copy) = state_mut!()
-    .copy_provides_copies
-    .get_mut(frame.id as usize - 1)
-  {
+  let mut state = state_mut!();
+  let copy = state.copy_provides_copies.get_mut(frame.id as usize - 1);
+  if let Some(copy) = copy {
     copy.overlay.retain(|key, _| !standing.contains(key));
   }
   for key in standing {
@@ -3362,6 +3354,15 @@ fn copy_number_forms_stand(frame: &mut CopyProvidesFrame) {
     frame.assigned.insert(key);
   }
 }
+
+/// Is `token` the form of a counter's number, or of a reference to it ([`counter_part`]), not of a list's, which stands in its
+/// label (1706.04363)?
+pub fn is_number_form(token: &Token) -> bool {
+  counter_part(&arena::to_string(token.get_cs_name())).is_some_and(|ctr| !numbered_in_a_label(&ctr))
+}
+
+/// Has the counter `ctr` a label of its own (`\label<ctr>`, latex.ltx's `enumerate`)?
+fn numbered_in_a_label(ctr: &str) -> bool { has_meaning(&T_CS!(s!("\\label{ctr}"))) }
 
 /// The files of the stand-in copies read so far, each with the binding it was read after ([`new_copy_provides_record`]).
 pub fn copies_provided() -> Vec<(String, String)> {
@@ -3966,7 +3967,7 @@ fn text_body_refusal(body: &[Token], seen: &mut Vec<SymStr>) -> Option<Token> {
 /// 2026-10-21), so it is the binding's with it, its base class's too: mn2e.cls:801-802 states `\theenumi` and
 /// `\labelenumi` together, and one without the other printed "(i)." (1706.04363).
 fn binding_owns_of_counter(token: &Token, ctr: &str) -> bool {
-  if has_meaning(&T_CS!(s!("\\label{ctr}"))) {
+  if numbered_in_a_label(ctr) {
     stand_in_binding_assigned(token)
   } else {
     binding_owns(token)

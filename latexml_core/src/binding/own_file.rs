@@ -11,9 +11,13 @@ use crate::{
     author_files::{FORMER_TEX_LIVE, LATEXML_OWN, STANDARD_CLASSES, stands_in_for_an_author_file},
     content::*,
   },
-  definition::origin::DefinitionOrigin,
+  common::{arena, error::Result, object::Object, store::Stored},
+  definition::{Definition, ExpansionBody, origin::DefinitionOrigin},
+  gullet::{self, ExpansionLevel},
+  mouth::{self, Mouth},
   state::*,
-  tokens::Tokens,
+  token::Token,
+  tokens::{TeXString, Tokens},
   util::pathname,
 };
 
@@ -505,13 +509,12 @@ pub fn states_itself(code: &str, original: &str, line: &str) -> bool {
   code.matches(line).count() > original.matches(line).count()
 }
 
-/// Does the copy `code` define `name` as `body` where its original does not ([`states_itself`])? So does one whose
-/// definition the original's code has in no such form.
+/// Does the copy `code` define `name` as `body` on a line of its own ([`states_itself`])?
 pub fn gives_form(code: &str, original: &str, name: &str, body: &Tokens) -> bool {
   let body = unspaced(&body.to_string());
-  let forms = [s!("{name}{{{body}}}"), s!("{name}}}{{{body}}}")];
-  forms.iter().any(|form| states_itself(code, original, form))
-    || !forms.iter().any(|form| original.contains(form))
+  [s!("{name}{{{body}}}"), s!("{name}}}{{{body}}}")]
+    .iter()
+    .any(|form| states_itself(code, original, form))
 }
 
 /// The code of the paper's `file`, read after `binding`, and its original's ([`original_code`]).
@@ -543,18 +546,15 @@ pub fn begin_document_code(code: &str) -> String {
     .expect("a valid pattern")
   });
   // (the braces open at each byte's end; `\{` opens none)
+  let braces = code
+    .replace(r"\\", "  ")
+    .replace(r"\{", "  ")
+    .replace(r"\}", "  ");
   let mut depth = 0_i64;
-  let mut escaped = false;
-  let depths: Vec<i64> = code
+  let depths: Vec<i64> = braces
     .bytes()
     .map(|byte| {
-      match byte {
-        _ if escaped => {},
-        b'{' => depth += 1,
-        b'}' => depth -= 1,
-        _ => {},
-      }
-      escaped = byte == b'\\' && !escaped;
+      depth += i64::from(byte == b'{') - i64::from(byte == b'}');
       depth
     })
     .collect();
@@ -567,6 +567,124 @@ pub fn begin_document_code(code: &str) -> String {
     })
     .collect::<Vec<_>>()
     .join("\n")
+}
+
+/// Does `t` set how a citation prints (natbib.sty:289-343)?
+fn sets_citations(t: &Token) -> bool {
+  t.defined_as(&T_CS!("\\bibpunct"))
+    || t.defined_as(&T_CS!("\\setcitestyle"))
+    || t.defined_as(&T_CS!("\\citestyle"))
+}
+
+/// Does running `code` reach a format of a citation or a number, in it or in a raw file's macro it names?
+fn reaches_a_format(code: &Tokens) -> bool {
+  let mut seen = HashSet::default();
+  let mut waiting = vec![code.clone()];
+  while let Some(code) = waiting.pop() {
+    for t in code.unlist_ref() {
+      if sets_citations(t) || is_number_form(t) {
+        return true;
+      }
+      if seen.insert(meaning_key(t))
+        && let Ok(Some(Stored::Expandable(defn))) = lookup_definition_stored(t)
+        && defn.get_origin() == DefinitionOrigin::File
+        && let Some(ExpansionBody::Tokens(body)) = defn.get_expansion()
+      {
+        waiting.push(body.clone());
+      }
+    }
+  }
+  false
+}
+
+/// The formats of citations and numbers that the paper's copies set in their document hooks, which are not run
+/// ([`copy_provides_defers`]), on lines of their own: jasatex.cls:6240's superscripts (1207.5618; OXIDIZED_DESIGN_DIVERGENCES #1560).
+pub fn copy_hook_formats() -> Result<Tokens> {
+  let mut formats = Vec::new();
+  for (code, original) in copies_and_originals() {
+    let Some(original) = original else {
+      continue;
+    };
+    let hooks = mouth::tokenize_internal(TeXString::assembled(begin_document_code(&code)));
+    if reaches_a_format(&hooks) {
+      formats.extend(formats_set_by(hooks, &unspaced(&code), &original)?);
+    }
+  }
+  Ok(Tokens::new(formats))
+}
+
+/// The formats `hooks`, code of the copy `code`, set on lines of its own: each command reads its arguments as TeX's does, the
+/// conditionals and the macros on the way to a format are expanded, and nothing else is run.
+fn formats_set_by(hooks: Tokens, code: &str, original: &str) -> Result<Vec<Token>> {
+  // (a loop whose assignments are not made never ends)
+  const MOST_STEPS: usize = 20_000;
+  gullet::reading_from_mouth(Mouth::default(), || {
+    gullet::unread(hooks);
+    let mut formats = Vec::new();
+    for _ in 0..MOST_STEPS {
+      let Some(t) = gullet::read_token()? else {
+        return Ok(formats);
+      };
+      if lookup_conditional(&t).is_some()
+        || t.defined_as(&T_CS!("\\expandafter"))
+        || t.defined_as(&T_CS!("\\csname"))
+      {
+        gullet::expand_once_partial(t)?;
+        continue;
+      }
+      let Some(defn) = lookup_definition(&t)? else {
+        continue;
+      };
+      let mut arguments: Vec<Option<Tokens>> = Vec::new();
+      let mut read = Vec::new();
+      if let Some(parameters) = defn.get_parameters() {
+        for argument in parameters.read_arguments(None)? {
+          arguments.push(argument.is_some().then(|| argument.revert()).transpose()?);
+        }
+        read = parameters.revert_arguments(arguments.clone())?;
+      }
+      if sets_citations(&t) {
+        let call = Tokens::new([vec![t], read].concat());
+        if states_itself(code, original, &unspaced(&call.to_string())) {
+          formats.extend(call.unlist());
+        }
+      } else if lookup_expandable(&t, None)?.is_some() {
+        // (and the groups after it, which `\@firstoftwo` in its body may read)
+        gullet::skip_spaces()?;
+        while gullet::if_next(T_BEGIN!())? {
+          read.push(T_BEGIN!());
+          read.extend(gullet::read_arg(ExpansionLevel::Off)?.unlist());
+          read.push(T_END!());
+        }
+        let read = Tokens::new(read);
+        if reaches_a_format(&read) || reaches_a_format(&Tokens::new(vec![t])) {
+          gullet::unread(read);
+          gullet::expand_once_partial(t)?;
+        }
+      } else if t.defined_as(&T_CS!("\\let")) {
+        gullet::skip_spaces()?;
+        if gullet::if_next(T_OTHER!("="))? {
+          gullet::read_token()?;
+        }
+        gullet::read_arg(ExpansionLevel::Off)?;
+      } else if !t.defined_as(&T_CS!("\\g@addto@macro"))
+        && let Some(Some(body)) = arguments.pop()
+        && let Some(name) = read.iter().find(|t| is_number_form(t))
+        && gives_form(code, original, &arena::to_string(name.get_cs_name()), &body)
+      {
+        formats.extend([T_CS!("\\def"), *name, T_BEGIN!()]);
+        formats.extend(body.unlist());
+        formats.push(T_END!());
+      }
+    }
+    while gullet::read_token()?.is_some() {}
+    Info!(
+      "ignore",
+      "\\AtBeginDocument",
+      "A class copy's document hook was not read to its end: the formats it sets later are not applied"
+    );
+    Ok(formats)
+  })
 }
 
 /// The calls `\name{…}…` in `code` with nothing but braced arguments, each the name, the arguments and the whole call.
