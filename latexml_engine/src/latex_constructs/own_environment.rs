@@ -134,8 +134,7 @@ fn copies_another(cs: &Token, ours: &[Token]) -> bool {
 /// (math0001176, math0205305, math0410058, math0601531, math0611499, math9912101).
 fn tex_ends_our_display(start: &Token, end: &Token, own_begin: &Token) -> bool {
   // (`{displaymath}` is `\[`, latex.ltx:15734: `$$` does end it, but not where `\]` ends another, amsmath's `{equation*}`)
-  let bracket = T_CS!("\\]");
-  let dollars_end = |name: &str| name == "displaymath" && !runs(&bracket, |_| true, ends_display);
+  let dollars_end = |name: &str| name == "displaymath" && !bracket_ends_ours();
   let opens = |t: &Token| begins_display(t).is_some_and(|name| !dollars_end(&name));
   let reaches = |cs: &Token, is: &dyn Fn(&Token) -> bool| is(cs) || runs(cs, from_file, is);
   // (a cleared `\endX` leaves the end to a `$$` in the text)
@@ -148,11 +147,15 @@ fn tex_ends_our_display(start: &Token, end: &Token, own_begin: &Token) -> bool {
     && !reaches(end, &ends_display)
 }
 
-/// Is `t`, with what follows it, TeX's own end of a display, `$$` or `\]`?
+/// Is `t`, with what follows it, TeX's own end of a display, `$$` or LaTeX's `\]`?
 fn states_display_end(t: &Token, rest: &[Token]) -> bool {
   let shift = |t: &Token| t.defined_as(&T_MATH!());
-  (shift(t) && rest.first().is_some_and(shift)) || t.defined_as(&T_CS!("\\]"))
+  (shift(t) && rest.first().is_some_and(shift))
+    || (t.defined_as(&T_CS!("\\]")) && !bracket_ends_ours())
 }
+
+/// Does `\]` end another display of ours, as amsmath's `\end{equation*}` (amsmath.sty:2951)?
+fn bracket_ends_ours() -> bool { runs(&T_CS!("\\]"), |_| true, ends_display) }
 
 /// Is `defn` TeX's text: the document's, a raw file's, or latex.ltx's (`\dollardollar@end`, its name for `$$` since 2024)?
 fn in_tex(defn: &Expandable) -> bool {

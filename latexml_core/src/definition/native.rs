@@ -68,10 +68,9 @@ pub fn meets(
   false
 }
 
-/// The command that `cs`, with what follows it, names by text: `\begin{X}` and `\end{X}`, `\csname X\endcsname` (a saved
-/// `\csname oldalign*\endcsname`; environ.sty's `\csname env@X@process\endcsname`), and the `\X` of a
-/// `\NewDocumentEnvironment`, whose code is `\environment X code`; its end's is `\environment X end aux `, which the same
-/// name without the space runs, a command only `\begin{X}` defines (latex.ltx:1990-1995, :2072-2103).
+/// The command `cs`, with what follows it, names by text: `\begin{X}`, `\end{X}`, `\csname X\endcsname` (environ.sty's
+/// `\csname env@X@process\endcsname`), the `\X` of a `\NewDocumentEnvironment`, whose code is `\environment X code`, its
+/// end's `\environment X end aux ` (run by the name without the space: latex.ltx:1990-1995, :2072-2103).
 fn named_command(cs: &Token, rest: &[Token]) -> Option<Token> {
   if cs.defined_as(&T_CS!("\\csname")) {
     let end = rest
