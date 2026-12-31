@@ -1,0 +1,27 @@
+% mechanism: a verbatim the document reads with its own delimited reader (a copy of `\@xverbatim` ending at
+%   `\end{mycode}`), begun inside a wrapper: nothing ends the element before the `\end{quote}` of the end code.
+%   Row VERBOWNREADER; a general form lets `\end` close a verbatim open in the current frame, whoever read it.
+% witness: synthetic (review of LOSTTEXT5, S2)
+% oracle:  pdflatex 0 errors: "Before." the code "two" in a quote, "After."
+% engines: rust MAIN1711 = LOSTTEXT5 = 3 errors, "After." lost; Perl 4 errors
+% expect:  0 errors; one verbatim holding "two" in its quote; the text after
+% status:  RED
+% preload: ar5iv.sty
+% wanted:  errors 0
+% wanted:  count 1 `<verbatim `
+% wanted:  has `After.</p>`
+\documentclass{article}
+\makeatletter
+\newenvironment{mycode}{\begin{quote}\@verbatim\@vobeyspaces\@mycode}{\end{quote}}
+\begingroup \catcode `|=0 \catcode `[= 1
+\catcode`]=2 \catcode `\{=12 \catcode `\}=12
+\catcode`\\=12 |gdef|@mycode#1\end{mycode}[#1|end[mycode]]
+|endgroup
+\makeatother
+\begin{document}
+Before.
+\begin{mycode}
+two
+\end{mycode}
+After.
+\end{document}

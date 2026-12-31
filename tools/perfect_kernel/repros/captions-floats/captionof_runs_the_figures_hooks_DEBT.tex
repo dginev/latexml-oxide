@@ -1,0 +1,23 @@
+% mechanism: `\captionof{figure}` opens no environment in LaTeX (caption.sty:391 sets the type alone), so no
+%   environment hook runs; ours hosts the caption in `{figure}`, whose constructor fires its begin and end hooks.
+%   Row CAPTIONOFHOOKS.
+% witness: synthetic (review of LOSTTEXT5, N2)
+% oracle:  pdflatex 0 errors: "Before. Pic. Figure 1: Free cap. Star. After.", no "HOOKINK" or "ENDINK"
+% engines: rust MAIN1711 = LOSTTEXT5 = 0 errors, "HOOKINK" and "ENDINK" printed; silent
+% expect:  0 errors; neither hook text
+% status:  RED
+% preload: ar5iv.sty
+% wanted:  errors 0
+% wanted:  lacks `HOOKINK`
+% wanted:  lacks `ENDINK`
+\documentclass{article}
+\usepackage{caption,etoolbox}
+\AtBeginEnvironment{figure}{HOOKINK }
+\AtEndEnvironment{figure}{ENDINK }
+\begin{document}
+Before.
+\begin{center}Pic.
+\captionof{figure}{Free cap.}\end{center}
+\captionof*{figure}{Star.}
+After.
+\end{document}

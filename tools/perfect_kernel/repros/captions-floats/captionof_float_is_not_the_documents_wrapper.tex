@@ -1,0 +1,31 @@
+% mechanism: as captionof_under_apa6_man_keeps_the_rest: a document's `{figure}` renewed around the saved `\figure`
+%   is not run by `\captionof`, which opens no float in LaTeX.
+% witness: synthetic (sibling of 2512.16489)
+% oracle:  pdflatex 0 errors: "Picture here. Figure 1: First caption." with no "WRAPPED"
+% engines: rust MAIN1710 = 0 errors, "WRAPPED" printed in the hosted figure, its caption centred
+% expect:  0 errors; no "WRAPPED"; the three captions
+% status:  RED (MAIN1710) -> GREEN (LOSTTEXT5)
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     lacks `WRAPPED`
+% row:     has `<caption><tag close=": ">Figure 1</tag>First caption.</caption>`
+% row:     has `<caption>Starred caption.</caption>`
+\documentclass{article}
+\usepackage{caption}
+\makeatletter\let\old@figure\figure\let\old@endfigure\endfigure\renewenvironment{figure}[1][]{\old@figure[#1]\centering WRAPPED }{\old@endfigure}\makeatother
+\begin{document}
+Before the float.
+\begin{center}
+Picture here.
+\captionof{figure}{First caption.}\label{fig:a}
+\end{center}
+\begin{minipage}{\linewidth}
+\captionof{table}[Short]{Second caption.}\label{tab:a}
+Table here.
+\end{minipage}
+\begin{center}
+\captionof*{figure}{Starred caption.}
+\end{center}
+After, see \ref{fig:a} and \ref{tab:a}.
+\end{document}

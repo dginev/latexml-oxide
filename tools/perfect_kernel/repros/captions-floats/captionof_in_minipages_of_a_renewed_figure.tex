@@ -1,0 +1,32 @@
+% mechanism: as captionof_in_a_renewed_figure_keeps_its_number, the hosted float inside a minipage of the renewed
+%   `{figure}`, once as a figure and once as a table: each keeps its own number, list and label.
+% witness: synthetic (review of LOSTTEXT5, B1)
+% oracle:  pdflatex 0 errors: "Figure 1: Left cap." "Table 1: Right cap." "After 1 and 1."
+% engines: rust MAIN1711 = 0 errors, LOSTTEXT5 (40fc323f3) = 1 error, the first panel `fig1` with no number or label
+% expect:  0 errors; two numbered panels, both labels on their panels
+% status:  RED (LOSTTEXT5 40fc323f3) -> GREEN (LOSTTEXT5 r1)
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     has `inlist="lof" labels="LABEL:l" panelwidth="0.4" vattach="middle" width="138.0pt" xml:id="S0.F1"> <tags> <tag>Figure 1</tag>`
+% row:     has `inlist="lot" labels="LABEL:r" panelwidth="0.4" vattach="middle" width="138.0pt" xml:id="S0.T1"> <tags> <tag>Table 1</tag>`
+% row:     has `<tag close=": ">Figure 1</tag>Left cap.</caption>`
+% row:     has `<tag close=": ">Table 1</tag>Right cap.</caption>`
+\documentclass{article}
+\usepackage{caption}
+\let\oldfigure\figure \let\oldendfigure\endfigure
+\renewenvironment{figure}[1][]{\oldfigure[#1]\centering\small}{\oldendfigure}
+\begin{document}
+Before.
+\begin{figure}
+\begin{minipage}{.4\linewidth}
+Left picture.
+\captionof{figure}{Left cap.}\label{l}
+\end{minipage}
+\begin{minipage}{.4\linewidth}
+Right table.
+\captionof{table}{Right cap.}\label{r}
+\end{minipage}
+\end{figure}
+After \ref{l} and \ref{r}.
+\end{document}

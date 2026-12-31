@@ -1,0 +1,40 @@
+% mechanism: as verbatim_renewed_around_the_saved_verbatim, used three times (the second after text, the third in an
+%   `itemize`): each verbatim is ended once, by its reader, and the group's end does not end the next one.
+% witness: 1010.4891, 1102.1523 (cise-like.sty:52-72) (each paper has several listings)
+% oracle:  pdflatex 0 errors: three boxed listings, "Between the listings.", "In a list:", "After the listing."
+% engines: rust MAIN1710 = 6 errors, everything after the first listing lost
+% expect:  0 errors; three verbatims of two lines each; the text between and after
+% status:  RED (MAIN1710) -> GREEN (LOSTTEXT5)
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     count 3 `<verbatim `
+% row:     count 3 `x = {1} % \foo </verbatim> </inline-block>`
+% row:     has `Between the listings.`
+% row:     has `<p xml:id="p1.2">After the listing.</p>`
+\documentclass{article}
+\usepackage{xcolor}
+\makeatletter
+\let\old@verbatim\verbatim \let\old@endverbatim\endverbatim
+\renewenvironment{verbatim}{\begin{lrbox}{\@tempboxa}\begin{minipage}{.9\linewidth}\small\old@verbatim}
+{\old@endverbatim\end{minipage}\end{lrbox}\colorbox{yellow}{\usebox{\@tempboxa}}}
+\makeatother
+\begin{document}
+Before.
+\begin{verbatim}
+import numpy as np
+  x = {1} % \foo
+\end{verbatim}
+Between the listings.
+\begin{verbatim}
+import numpy as np
+  x = {1} % \foo
+\end{verbatim}
+\begin{itemize}\item In a list:
+\begin{verbatim}
+import numpy as np
+  x = {1} % \foo
+\end{verbatim}
+\end{itemize}
+After the listing.
+\end{document}

@@ -1,0 +1,21 @@
+% mechanism: `left=` opens an `aligned` that `right=` never closes: TeX's error (the `\right.` meets the alignment).
+%   One Error names it; the display and the text after it stay.
+% witness: synthetic (boundary of 2503.05276)
+% oracle:  pdflatex 28 errors (Missing } inserted, \begin{aligned} ended by \end{empheq}, …)
+% engines: rust MAIN1710 = 8 errors; LOSTTEXT5 = 1
+% expect:  1 error (`expected:\end{aligned}`); the text after the display
+% status:  CONTROL
+% requires: empheq.sty
+% preload: ar5iv.sty
+% row:     errors 1
+% row:     warnings 2
+% row:     has `After the display, see (<ref labelref="LABEL:a"/>).`
+\documentclass{article}
+\usepackage{amsmath}\usepackage{empheq}
+\begin{document}
+Before.
+\begin{empheq}[left={D=\left\{\begin{aligned}}, right={\right.}]{align}
+ x &= 1 \label{a} \\ y &= 2
+\end{empheq}
+After the display, see \eqref{a}.
+\end{document}

@@ -1,0 +1,26 @@
+% mechanism: as verbatim_renewed_around_the_saved_verbatim, with no group opened: what the end code sets after the
+%   saved `\endverbatim` (a rule) stands after the verbatim text, not in it.
+% witness: synthetic (sibling of 1010.4891, 1102.1523 (cise-like.sty:52-72))
+% oracle:  pdflatex 0 errors: rule, the two lines, rule, "After the listing."
+% engines: rust MAIN1710 = 0 errors, the closing rule inside the verbatim element
+% expect:  0 errors; the second rule after `</verbatim>`
+% status:  RED (MAIN1710) -> GREEN (LOSTTEXT5)
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     has `x = {1} % \foo </verbatim> <rule height="1px" width="100%"/>`
+% row:     has `After the listing.</p>`
+\documentclass{article}
+\usepackage{xcolor}
+\makeatletter
+\let\old@verbatim\verbatim \let\old@endverbatim\endverbatim
+\renewenvironment{verbatim}{\par\medskip\hrule\old@verbatim}{\old@endverbatim\hrule\medskip}
+\makeatother
+\begin{document}
+Before.
+\begin{verbatim}
+import numpy as np
+  x = {1} % \foo
+\end{verbatim}
+After the listing.
+\end{document}

@@ -1,0 +1,29 @@
+% mechanism: caption.sty:657 `\let\caption\caption@subcaption` in `\caption@subtypehook`: a sub-float's caption is
+%   caption's own, whatever the figure made of `\caption`. Our `\subfloat` wrote a `\caption` that the figure's storing
+%   macro took.
+% witness: 2008.07073 (`\renewcommand{\caption}[2][]{\global\def\mdccap{#2}}` in a wrapped figure)
+% oracle:  pdflatex 0 errors: "(a) First sub caption must survive. (b) Second sub caption. Figure 1: Main caption."
+% engines: rust MAIN080-MAIN1710 = 0 errors, both sub captions absent; Perl kept
+% expect:  0 errors; both sub captions and the main one
+% status:  RED (MAIN1710) -> GREEN (LOSTTEXT5)
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<toccaption><tag close=" ">a</tag>First sub caption must survive.</toccaption>`
+% row:     has `<toccaption><tag close=" ">b</tag>Second sub caption.</toccaption>`
+% row:     count 1 `<caption><tag close=": ">Figure 1</tag>Main caption.</caption>`
+\documentclass{article}
+\usepackage{graphicx}
+\usepackage{caption}
+\usepackage{subcaption}
+\begin{document}
+\begin{figure}
+\let\oldcaption\caption
+\renewcommand{\caption}[2][]{\global\def\mdccap{#2}}
+\subfloat[First sub caption must survive.]{\rule{2cm}{1cm}}
+\quad
+\subfloat[Second sub caption.\label{fig:b}]{\rule{2cm}{1cm}}
+\caption{Main caption.}
+\oldcaption{\mdccap}
+\end{figure}
+\end{document}
