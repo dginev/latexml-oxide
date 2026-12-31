@@ -159,6 +159,21 @@ pub(super) const TABLES: &str = r#"\ExplSyntaxOn
   }
 \tl_map_inline:Nn \l__siunitx_column_type_tl
   { \cs_if_exist:cF { NC@rewrite@ #1 } { \cs_set_eq:cc { NC@rewrite@ #1 } { lx@six@number@column } } }
+% under mdwtab siunitx declares them at \begin{document} by \newcolumntype, around its own reader (siunitx.sty:9346-9371):
+% it finds no letter there, and the binding declares each after it, without a warning, as siunitx does (2608.04189)
+\tl_new:N \l_lxs_column_type_tl
+\AddToHook { begindocument / before }
+  {
+    \@ifpackageloaded { mdwtab }
+      { \tl_set_eq:NN \l_lxs_column_type_tl \l__siunitx_column_type_tl \tl_clear:N \l__siunitx_column_type_tl }
+      { }
+  }
+\cs_new_protected:Npn \lxs_mdwtab_columns:
+  {
+    \tl_if_empty:NT \l__siunitx_column_type_tl { \tl_set_eq:NN \l__siunitx_column_type_tl \l_lxs_column_type_tl }
+    \tl_map_inline:Nn \l__siunitx_column_type_tl { \cs_set_eq:cc { NC@rewrite@ ##1 } { lx@six@number@column } }
+  }
+\AtBeginDocument { \@ifpackageloaded { mdwtab } { \lxs_mdwtab_columns: } { } }
 \cs_if_exist:cF { NC@rewrite@s } { \cs_set_eq:cc { NC@rewrite@s } { lx@six@unit@column } }
 % a column of units (version 2's): its unit names stand still while the cell is read
 \cs_set_protected:cpn { lx@si@column@parse }
