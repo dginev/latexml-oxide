@@ -15614,7 +15614,7 @@ U+0334, `\ipabar` the stroke overlay U+0335 over a character run (over another c
 `\textbard` đ, `\textbarg` ǥ, `\textcrtwo` ƻ, `\textcrinvglotstop` ƾ, the kerned `\textdzlig` ʣ, `\textdctzlig` ʥ,
 `\texttctclig` ʨ). In T3 text, outside math, the
 kernel accents and `\|` take T3's command (an expandable macro to the native accent elsewhere; a protected step to
-T3's).
+T3's); so do `\@acci`, `\@accii`, `\@acciii`, which boxes and notes restore, each over what it was itself.
 `tone_sty.rs` reads tone.sty raw and writes `\tone`/`\stone` as the Chao tone letters ˥˦˧˨˩ (U+02E5-02E9) and `\rtone`
 as the left-stem ones (U+A712-A716): `\tone{51}` ˥˩; a level outside 1-5 keeps tone.sty's boxes, which print nothing,
 with a Warning (witnesses 2601.19932, 2602.10003). t3enc.def or tone.sty read a second time (`\input{t3enc.def}` after
