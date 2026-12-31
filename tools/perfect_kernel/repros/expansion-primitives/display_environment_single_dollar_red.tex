@@ -1,0 +1,14 @@
+% mechanism: tex.web §1193-1197 `after_math`: a `$` in a display environment ends the display as in `$$` (KRN28, OD 1625);
+%   the environment's own `$$` comes later, with the text after the formula set between them
+% witness: synthetic (KRN28 context grid: 13 of 25 contexts, all with amsmath's `\[`, which is `\begin{equation*}`)
+% oracle:  pdflatex 2 `!`: "Display math should end with $$" and "\begin{equation*} ended by \end{document}"; all words set
+% engines: rust 5 Errors: the `$` is ignored as in Perl, the rest of the document is in the formula
+% expect:  the display "a+b", then the words as text
+% status:  RED (DISPLAYAMSBRACKET)
+\documentclass{article}
+\usepackage{amsmath}
+\begin{document}
+WPRE one \[a+b$ WAFT two $u$ WEND six
+
+WNXT four $v$ WLST five
+\end{document}

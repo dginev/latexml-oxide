@@ -13,7 +13,7 @@ mod bib_field;
 mod environment_group;
 mod formula_text_font;
 pub mod time_budget;
-pub use bib_field::{digest_bib_field, digest_bib_field_data, digesting_bib_field};
+pub use bib_field::{BIB_ENTRY, digest_bib_field, digest_bib_field_data, digesting_bib_field};
 pub(crate) use bib_field::{note_cut_bib_argument, reset_cut_bib_arguments};
 pub use environment_group::*;
 pub use formula_text_font::*;
@@ -4734,11 +4734,13 @@ pub fn formula_reachable(flag: &str) -> bool {
 
 /// tex.web §1193 `cur_group=math_shift_group` for a `$$`/`\[` display: its own frame is on top ([`DISPLAY_FORMULA`],
 /// its value the body's boxing level), no group open (math0612850, math0309133), no constructor argument (math0110279,
-/// 2207.12569). Rule: cond-mat0304477, quant-ph0007032, 2110.14271; not reached: alg-geom9411003, 1212.6151. OD 1625.
+/// 2207.12569). Rule: cond-mat0304477, quant-ph0007032, 2110.14271; not reached: alg-geom9411003, 1212.6151, and a
+/// bibliography entry ([`BIB_ENTRY`]). OD 1625.
 pub fn display_ends_at_shift() -> bool {
   is_value_bound("BOUND_MODE", Some(0))
     && is_value_bound(DISPLAY_FORMULA, Some(0))
     && get_boxing_level() as i64 <= lookup_int(DISPLAY_FORMULA)
+    && !lookup_bool(BIB_ENTRY)
 }
 
 /// The inserted ender of the formula `insert_dollar_sign` ends now: an inline formula a math shift reaches
@@ -4828,18 +4830,30 @@ fn ends_open_formula(token: &Token) -> bool {
   if mode != crate::pin!("math") && mode != crate::pin!("display_math") {
     return false;
   }
-  let display = Some(crate::pin!("display_math"));
-  let opens_display_environment = with_meaning(token, |meaning| match meaning {
-    Some(Stored::Constructor(d)) => {
-      Some(d.salvage_end.is_some() && d.declared_mode.and_then(|declared| declared.mode) == display)
-    },
-    _ => None,
-  });
-  opens_display_environment.is_some_and(|opens| {
+  opens_display_environment(token).is_some_and(|opens| {
     opens
       || token.defined_as(&T_CS!("\\lx@begin@display@math"))
       || is_end_code_around_formula(token)
   })
+}
+
+/// Whether the constructor `token` is an environment's `\begin{X}` declared in `display_math`; `None` if no constructor.
+fn opens_display_environment(token: &Token) -> Option<bool> {
+  let display = Some(crate::pin!("display_math"));
+  with_meaning(token, |meaning| match meaning {
+    Some(Stored::Constructor(d)) => {
+      Some(d.salvage_end.is_some() && d.declared_mode.and_then(|declared| declared.mode) == display)
+    },
+    _ => None,
+  })
+}
+
+/// Whether `token` ends a display environment ([`ended_environment`]) and is met in a display: `\endX` holds its own `$$`,
+/// which ends whatever display is open (`$$a+b\]` under amsmath, whose `\]` is `\end{equation*}`): no `$` is missing.
+fn ends_display_itself(token: &Token) -> bool {
+  lookup_mode() == crate::pin!("display_math")
+    && ended_environment(token)
+      .is_some_and(|name| opens_display_environment(&T_CS!(s!("\\begin{{{name}}}"))) == Some(true))
 }
 
 /// Whether the constructor `token` is what `\end{X}` runs (latex.ltx:15384 `\csname end#1\endcsname`) for the
@@ -5385,15 +5399,26 @@ fn formula_ends_with_its_unit() -> bool {
   box_body || gullet::isolated_input_ends_here()
 }
 
-/// Whether `token` is a DefEnvironment's own end: the constructor `\end{X}` that pops the environment's frame, or the one
-/// a theorem's `\endX` expands to.
-fn is_environment_end(token: &Token) -> bool {
-  token.get_catcode() == Catcode::CS
-    && token.with_str(|name| name.starts_with("\\end{") || name.starts_with("\\lx@env@bare@end@"))
-    && with_meaning(token, |meaning| {
-      matches!(meaning, Some(Stored::Constructor(_)))
-    })
+/// The `X` of the DefEnvironment whose own end `token` is: the constructor `\end{X}` that pops the environment's frame, or
+/// the one a theorem's `\endX` expands to.
+fn ended_environment(token: &Token) -> Option<String> {
+  let ended = |name: &str| {
+    ["\\end{", "\\lx@env@bare@end@"]
+      .iter()
+      .find_map(|end| name.strip_prefix(end))
+      .map(|rest| rest.strip_suffix('}').unwrap_or(rest).to_string())
+  };
+  let name = (token.get_catcode() == Catcode::CS)
+    .then(|| token.with_str(ended))
+    .flatten()?;
+  with_meaning(token, |meaning| {
+    matches!(meaning, Some(Stored::Constructor(_)))
+  })
+  .then_some(name)
 }
+
+/// Whether `token` is a DefEnvironment's own end ([`ended_environment`]).
+fn is_environment_end(token: &Token) -> bool { ended_environment(token).is_some() }
 
 /// [`insert_missing_right_before`] the one token `again`.
 fn insert_missing_right(again: Token) { insert_missing_right_before(Tokens!(again)); }
@@ -5490,7 +5515,9 @@ fn digest_body(
     // The same end met inside an open formula (`\begin{center}Before $x} after.\end{center}`, 65d review a12), a
     // binding's `\endX`, and a display opener: the formula ends first, "Missing $ inserted" (tex.web §1064, §1046,
     // §1193; latex.ltx's `\[` there is `\@badmath`, ours would nest an equation in the formula). OD 1625.
-    if (environment_end || ends_open_formula(&token)) && insert_dollar_sign(Tokens!(token))? {
+    if (environment_end && !ends_display_itself(&token) || ends_open_formula(&token))
+      && insert_dollar_sign(Tokens!(token))?
+    {
       continue;
     }
     // The end of the environment around a bare `\X` left open ends X first, as TeX's group does

@@ -371,19 +371,9 @@ fn scan_bib_data(value: &str, read_once: bool) -> BibDataScan {
   // A `.bib`'s field only (`BIB_FIELD_DATA`): a biber `.bbl` is document text pdflatex reads, and keeps TeX's reading.
   let lenient = lookup_value(BIB_FIELD_DATA).is_some();
   let scan = |value: &str| {
-    let read =
-      |value: &str, demote: &[usize]| scan_bib_data_specials(value, demote, lenient, read_once);
-    let measured = read(value, &[]);
-    if !measured.lone_display_end {
-      return read(value, &demote_unmatched_dollars(&measured.toggles));
-    }
-    // (after a display a lone `$` ended, OD 1625, a count of `$` says nothing: take the first reading that leaves no
-    // formula open. A biber title's `$$$\backslash$Lambda $$ Lattices` took the entry's year into one)
-    demotions_after_a_lone_end(&measured.toggles)
-      .iter()
-      .map(|demote| read(value, demote))
-      .find(|reading| !read(&reading.text, &[]).open)
-      .unwrap_or(measured)
+    let demote =
+      demote_unmatched_dollars(&scan_bib_data_specials(value, &[], lenient, read_once).toggles);
+    scan_bib_data_specials(value, &demote, lenient, read_once)
   };
   let scan = match scan(value) {
     broken if broken.unbalanced => BibDataScan {
@@ -477,15 +467,6 @@ fn demote_unmatched_dollars(toggles: &[bool]) -> Vec<usize> {
   demote
 }
 
-/// What to try for a value in which a lone `$` ends a display, as [`demote_unmatched_dollars`] ranks them: no `$` is
-/// data; the currency signs; the last `$`; both; the last `$$`.
-fn demotions_after_a_lone_end(toggles: &[bool]) -> [Vec<usize>; 5] {
-  let currency: Vec<usize> = (0..toggles.len()).filter(|&i| toggles[i]).collect();
-  let last = toggles.len() - 1;
-  let both = currency.iter().copied().chain([last]).collect();
-  [vec![], currency, vec![last], both, vec![last - 1, last]]
-}
-
 /// The shared scanner behind [`escape_bib_data_specials`].
 ///
 /// Toggles whose ordinal is in `demote` are emitted as the literal `\$` and do
@@ -509,8 +490,6 @@ fn scan_bib_data_specials(
   // Whether the currently-open math span was opened by a `$$` pair, so that
   // only such a span is closed by a pair (TeX's own rule).
   let mut math_is_display = false;
-  let mut display_depth = 0;
-  let mut lone_display_end = false;
   while let Some(c) = chars.next() {
     match c {
       '\\' => {
@@ -543,10 +522,7 @@ fn scan_bib_data_specials(
             let n = chars.next().unwrap_or('\\');
             out.push(n);
             match n {
-              '(' | '[' => {
-                math_is_display &= in_math;
-                in_math = true;
-              },
+              '(' | '[' => in_math = true,
               ')' | ']' => in_math = false,
               _ => {},
             }
@@ -557,15 +533,6 @@ fn scan_bib_data_specials(
           },
           None => {},
         }
-      },
-      // (in a box of a display, `$$a \mbox{ if $x$ } b$$`, a `$` is that box's own: it ends no display)
-      '$' if in_math && math_is_display && depth > display_depth => {
-        out.push_str(if demote.contains(&toggles.len()) {
-          "\\$"
-        } else {
-          "$"
-        });
-        toggles.push(chars.peek().is_some_and(char::is_ascii_digit));
       },
       '$' => {
         // Display-ness is decided when math OPENS, exactly as TeX decides it:
@@ -632,9 +599,6 @@ fn scan_bib_data_specials(
         if if doubled { live == 2 } else { live == 1 } {
           if !in_math {
             math_is_display = doubled;
-            display_depth = depth;
-          } else if math_is_display && !doubled {
-            lone_display_end = true;
           }
           in_math = !in_math;
         }
@@ -666,8 +630,6 @@ fn scan_bib_data_specials(
   BibDataScan {
     text: out,
     toggles,
-    lone_display_end,
-    open: in_math,
     undisplayed,
     unbalanced,
   }
@@ -675,17 +637,13 @@ fn scan_bib_data_specials(
 
 /// What [`scan_bib_data_specials`] made of a value.
 struct BibDataScan {
-  text:             String,
+  text:        String,
   /// Per `$` toggle in order, whether an ASCII digit follows it at once.
-  toggles:          Vec<bool>,
-  /// A single `$` ended a display (tex.web §1197).
-  lone_display_end: bool,
-  /// The value ends inside a formula.
-  open:             bool,
+  toggles:     Vec<bool>,
   /// A `$$` was read as an empty formula ([`display_closes`]).
-  undisplayed:      bool,
+  undisplayed: bool,
   /// The value's braces did not balance for TeX, or it ended in a single `\`; `text` is mended.
-  unbalanced:       bool,
+  unbalanced:  bool,
 }
 
 /// Copy `\verb`'s argument through untouched: a `*` or none, then all from one character to its next (latex.ltx
@@ -3154,6 +3112,7 @@ LoadDefinitions!({
   after_digest_begin => sub[whatsit] {
     let key_arg = whatsit.get_arg(2).map(|a| a.to_string()).unwrap_or_default();
     set_current_entry(&key_arg);
+    assign_value(BIB_ENTRY, true, None);
     // An entry of a `.bib` (`{bibtex@bibliography}`), not of a biber `.bbl`: its fields are data (OD 1335).
     if lookup_value(BIB_FIELD_DATA).is_some() {
       assign_value(BIB_FIELD_DATA, key_arg.clone(), None);
@@ -3693,47 +3652,6 @@ mod tests {
       escape_bib_data_specials("$x$ and a stray $ here"),
       r"$x$ and a stray \$ here"
     );
-  }
-
-  /// A lone `$` ends a display (tex.web §1197): the first demotion that leaves no formula open is taken. A title is
-  /// escaped twice, and the second pass changes nothing.
-  #[test]
-  fn escape_specials_lone_display_end_leaves_no_formula_open() {
-    for (value, escaped) in [
-      (
-        r"T $$$\backslash$Lambda $$ Lattices",
-        r"T $$$\backslash$Lambda $\$ Lattices",
-      ),
-      (r"$$3$\backslash$times 3$$", r"$$3$\backslash$times 3$\$"),
-      ("$$a$ b$ c", r"$$a$ b\$ c"),
-      ("$$a$ b $$ c", r"$$a$ b \$\$ c"),
-      ("$$a$ at $5 and $y$", r"$$a$ at \$5 and $y$"),
-      (
-        r"$$a \mbox{ if $x$ } b$ c$ d_e",
-        r"$$a \mbox{ if $x$ } b$ c\$ d\_e",
-      ),
-    ] {
-      assert_eq!(escape_bib_data_specials(value), escaped);
-      assert_eq!(escape_bib_data_specials(escaped), escaped);
-    }
-  }
-
-  /// A formula in a box of a display is that box's own, and ends no display; nor does one in a `\[…\]` after a `$$`.
-  #[test]
-  fn escape_specials_balanced_displays_are_left_alone() {
-    for whole in [
-      r"$$a \mbox{ if $x$ } b$$",
-      r"$$a \mbox{ if $x$ } b$$ and $y$",
-      r"$$a \mbox{ if $x_1$ and $5$ } b$$ c\_d",
-      r"$$a$$ \[ b \mbox{ if $x$ } c\] and $y$",
-      r"$$a$$ \(b \mbox{ if $x$ }\)",
-      "$$a$ b",
-      "$$a$$ b $c$",
-      "$x$$y$",
-      "$$ Lattices",
-    ] {
-      assert_eq!(escape_bib_data_specials(whole), whole);
-    }
   }
 
   /// Demoting must not strand the `_`/`^` rule: text after the demoted `$` is

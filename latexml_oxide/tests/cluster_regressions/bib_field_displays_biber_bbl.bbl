@@ -70,9 +70,50 @@
       \field{sortinit}{D}
       \field{labelnamesource}{author}
       \field{labeltitlesource}{title}
-      \field{title}{Four}
-      \field{note}{Last}
+      \field{title}{$$$\backslash$Lambda $$ Lattices and \emph{$K$-theory}}
       \field{year}{1974}
+    \endentry
+    \entry{ke}{book}{}{}
+      \name{author}{1}{}{%
+        {{hash=ke}{%
+           family={Epsilon},
+           familyi={E\bibinitperiod}}}%
+      }
+      \field{labelalpha}{ke}
+      \field{sortinit}{E}
+      \field{labelnamesource}{author}
+      \field{labeltitlesource}{title}
+      \field{title}{Five}
+      \field{note}{$$\begin{array}{ll} a & $if $ \end{array}$$ and $y$ Tail}
+      \field{year}{1975}
+    \endentry
+    \entry{kf}{book}{}{}
+      \name{author}{1}{}{%
+        {{hash=kf}{%
+           family={Zeta},
+           familyi={Z\bibinitperiod}}}%
+      }
+      \field{labelalpha}{kf}
+      \field{sortinit}{Z}
+      \field{labelnamesource}{author}
+      \field{labeltitlesource}{title}
+      \field{title}{Six}
+      \field{note}{$$\alpha$$2$ rings Tail}
+      \field{year}{1976}
+    \endentry
+    \entry{kg}{book}{}{}
+      \name{author}{1}{}{%
+        {{hash=kg}{%
+           family={Eta},
+           familyi={E\bibinitperiod}}}%
+      }
+      \field{labelalpha}{kg}
+      \field{sortinit}{E}
+      \field{labelnamesource}{author}
+      \field{labeltitlesource}{title}
+      \field{title}{Seven}
+      \field{note}{Last}
+      \field{year}{1977}
     \endentry
   \enddatalist
 \endrefsection

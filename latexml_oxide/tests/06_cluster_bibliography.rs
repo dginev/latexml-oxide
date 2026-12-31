@@ -5746,37 +5746,23 @@ fn bib_field_shapes_in_thebibliography_keep_their_errors() {
 }
 
 /// A biber `.bbl`'s entries reach `{bib@entry}` through biblatex's `\ProcessBibTeXEntry` (biblatex_sty.rs), but the
-/// `.bbl` is document text pdflatex reads and prints (6 `!` lines on this one): 2 Errors at `G{\"}unther`, 1 at the lone
-/// `$` that ends the title's display (OD 1625), whose last `$` is then text, so the entry keeps its year. The field rule
-/// (OXIDIZED_DESIGN_DIVERGENCES #1335) holds inside `{bibtex@bibliography}` only.
+/// `.bbl` is document text pdflatex reads and prints (6 `!` lines on this one): its `$$` title and `G{\"}unther` keep
+/// TeX's 4 errors. The field rule (OXIDIZED_DESIGN_DIVERGENCES #1335) holds inside `{bibtex@bibliography}` only.
 #[test]
 fn bib_field_shapes_in_a_biber_bbl_keep_their_errors() {
-  let source = "tests/cluster_regressions/bib_field_data_biber_bbl.tex";
-  let (xml, _) = cluster::convert_to_xml_contrib_logging_expecting(source, 3);
-  let entry = xml.split("</bib-title>").collect::<Vec<_>>();
-  assert_eq!(entry.len(), 2, "{xml}");
-  assert!(
-    entry[0].ends_with("Lattices</p>\n          </inline-block>"),
-    "{xml}"
-  );
-  assert!(
-    entry[1].contains(r#"<bib-date role="publication">1974</bib-date>"#),
-    "{xml}"
-  );
+  convert_and_post_contrib_expecting("tests/cluster_regressions/bib_field_data_biber_bbl.tex", 4);
 }
 
-/// A biber field's displays: a formula in a box of a display is that box's own (two valid entries), and one a lone `$`
-/// ends leaves nothing open (1 Error; pdflatex 4 `!`). Each entry keeps its year, and the next one is whole.
+/// A biber entry whose displays hold formulas in a box or an `{array}`, or end in a lone `$`, keeps its year, and the
+/// next entry is whole: its `$` are read by count, as `escape_bib_data_specials` pairs them (OD 1625, `BIB_ENTRY`).
 #[test]
 fn displays_in_a_biber_bbl_leave_the_entry_whole() {
   let source = "tests/cluster_regressions/bib_field_displays_biber_bbl.tex";
-  let (xml, _) = cluster::convert_to_xml_contrib_logging_expecting(source, 1);
-  for year in 1971..=1974 {
+  let (xml, _) = cluster::convert_to_xml_contrib_logging_expecting(source, 7);
+  for year in 1971..=1977 {
     let date = format!(r#"<bib-date role="publication">{year}</bib-date>"#);
     assert_eq!(xml.matches(&date).count(), 1, "{xml}");
   }
-  let boxed = r#"tex="a\mbox{ if $x$ }b""#;
-  assert_eq!(xml.matches(boxed).count(), 2, "{xml}");
 }
 
 /// The bibliography a `.bib` becomes is the list the document's BibTeX style makes: `tools/perfect_kernel/repros/index-bib/

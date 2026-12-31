@@ -1,0 +1,18 @@
+% mechanism: latex.ltx `\end{X}` runs `\endX`, whose own `$$` ends whatever display is open; only the name mismatches
+%   (`\@checkend`). amsmath's `\]` is `\end{equation*}`, so `$$ a \]` is such an end.
+% witness: synthetic (KRN28 context grid)
+% oracle:  pdflatex 4 `!`: per display "\begin{document} ended by \end{…}" and "Extra \endgroup"; both displays are set, the
+%   text after them is text
+% expect:  one Error a display, no "Missing $"
+% status:  GREEN (KRN28; as before it)
+% row:     errors 2
+% row:     warnings 0
+% row:     has `<p>WAFT two <Math mode="inline" tex="u"`
+% row:     has `<p>WNXT four <Math mode="inline" tex="v"`
+\documentclass{article}
+\usepackage{amsmath}
+\begin{document}
+WPRE one $$a+b\] WAFT two $u$ WEND six
+
+WPRE three $$c+d\end{equation*} WNXT four $v$ WLST five
+\end{document}
