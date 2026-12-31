@@ -24,8 +24,9 @@ LONG_TAIL:
 
 - CLASSCOPY: 35,942 census papers ship 1,858 class files with no binding by name or declaration (581 more by one or the other);
   the headers of 41 name a class we bind, and 18 of them (4 jasatex.cls) are now read as that class: none of their pages is
-  worse. Header options (`classes.dtx (with options: `article')`) are no candidate: 39 journal classes made from
-  article.cls that way carry their own title page.
+  worse. Header options (`classes.dtx (with options:
+  `article')`) are no candidate: of 36 such files that share half their lines with article, report or book, 35 set a title page of
+  their own.
 - No line test where TeX Live lacks the named class (elsart, jfm, siamltex, lipics): its names decide (OD 1560), and an edit inside
   its `\@maketitle` goes unseen (matrix: 4 cells lose the class's own line).
 - The words "Acknowledgments" and "List of Figures" that leave the jasatex pages are the heading of `<acknowledgements name=…>`
