@@ -1,5 +1,7 @@
 use std::collections::VecDeque;
 
+use rustc_hash::FxHashSet;
+
 use super::{
   Alignment,
   cell::Cell,
@@ -18,7 +20,9 @@ use crate::{
   },
   digested::{Digested, DigestedData},
   list::List,
+  parameter::Parameters,
   state::lookup_font,
+  whatsit::Whatsit,
 };
 
 /// Normalize an alignment before construction
@@ -126,7 +130,10 @@ pub fn normalize_cell_sizes(alignment: &mut Alignment) -> Result<()> {
         // Perl L457-462: ((fullw_small AND ch_cd_small) OR isrule) AND !preserved — a preserved box anywhere in the
         // cell: a `\label` makes no box (KNOWN_PERL_ERRORS #1144), so a cell holding one in its math (amsmath's
         // `{gather}` row `c \\ \label{ga}`) is 0 wide, where Perl's was its key text's width and so not empty.
-        let empty = ((fullw.value_of() < 1 && (ch.value_of() < 1 && cd.value_of() < 1)) || isrule)
+        // Perl's size test decides alone, but a box of no size may print (a `(0,0)` picture, `\vbox to 0pt`):
+        // OXIDIZED_DESIGN_DIVERGENCES #1634; 2611.31775's `\fcolorbox` rows.
+        let sizeless = fullw.value_of() < 1 && ch.value_of() < 1 && cd.value_of() < 1;
+        let empty = ((sizeless && !holds_ink(boxes)?) || isrule)
           && preserved_boxes(Some(boxes)).is_empty()
           && !holds_preserved_box(boxes);
         let skippable = empty || boxes.is_skippable();
@@ -1115,6 +1122,86 @@ pub fn holds_preserved_box(boxes: &Digested) -> bool {
     },
     _ => false,
   }
+}
+
+/// Does `boxes` print anything at any depth ([`whatsit_content`]): text, a line drawn, or a box with a size of its own
+/// and no content to look into (a rule, an image, a `\url`)? What `isSkippable` (Alignment.pm:505-507) skips does not.
+fn holds_ink(boxes: &Digested) -> Result<bool> {
+  const INKLESS: [&str; 4] = ["isEmpty", "isSpace", "alignmentSkippable", "invisible"];
+  let mut seen = FxHashSet::default();
+  let mut open = vec![boxes.clone()];
+  while let Some(item) = open.pop() {
+    // (an `\hbox` holds its content both as an argument and as a property)
+    if !seen.insert(item.as_ptr()) || INKLESS.iter().any(|key| item.get_property_bool(key)) {
+      continue;
+    }
+    match item.data() {
+      DigestedData::TBox(tbox) => {
+        if !tbox.borrow().get_string()?.trim().is_empty() {
+          return Ok(true);
+        }
+      },
+      DigestedData::List(list) => open.extend(list.borrow().boxes.iter().cloned()),
+      // (a table being normalized is borrowed: the one around the cell is not its content)
+      DigestedData::Alignment(table) => {
+        if let Ok(table) = table.try_borrow() {
+          let cells = table.rows.iter().flat_map(Row::get_columns);
+          open.extend(cells.filter_map(|cell| cell.boxes.clone()));
+        }
+      },
+      DigestedData::Whatsit(whatsit) => {
+        // (a constructor of an empty template makes nothing: pgf's drawing state)
+        if whatsit.borrow().get_definition().replacement_template() == Some("") {
+          continue;
+        }
+        let content = whatsit_content(&whatsit.borrow());
+        if content.is_empty() {
+          // (a line of a `{picture}` has the thickness of its pen, and no size)
+          let (width, height, depth, ..) = item.clone().get_size(None)?;
+          let sized = width.value_of() > 0 && height.value_of() + depth.value_of() > 0;
+          if sized || whatsit.borrow().has_property("thick") {
+            return Ok(true);
+          }
+        }
+        open.extend(content);
+      },
+      _ => {},
+    }
+  }
+  Ok(false)
+}
+
+/// The digested material a whatsit may print: a paragraph cell's body; else its properties (`\fcolorbox`'s `text`) and
+/// its arguments, but the data (semiverbatim: an anchor's name, a URL) and the settings (an optional argument, a braced
+/// quantity: `\makebox`'s `[l]`, `\scalebox`'s `{Float}`).
+fn whatsit_content(whatsit: &Whatsit) -> Vec<Digested> {
+  if let Some(Stored::Digested(body)) = whatsit.get_property("paragraph_cell_body").as_deref() {
+    return vec![body.clone()];
+  }
+  let definition = whatsit.get_definition();
+  let parameters = definition
+    .get_parameters()
+    .map_or(&[][..], Parameters::get_parameters);
+  let mut parameters = parameters.iter().filter(|parameter| !parameter.novalue);
+  let mut content = Vec::new();
+  for arg in whatsit.get_args() {
+    let prints = parameters.next().is_none_or(|parameter| {
+      !parameter.optional && parameter.semiverbatim.is_none() && parameter.inner.is_none()
+    });
+    content.extend(arg.iter().filter(|_| prints).cloned());
+  }
+  for (_, property) in whatsit.get_properties() {
+    match property {
+      Stored::Digested(inner) => content.push(inner.clone()),
+      Stored::VecDigested(inner) => content.extend(inner.iter().cloned()),
+      _ => {},
+    }
+  }
+  content.retain(|inner| {
+    use DigestedData::{Alignment, List, TBox, Whatsit};
+    matches!(inner.data(), TBox(_) | List(_) | Whatsit(_) | Alignment(_))
+  });
+  content
 }
 
 fn preserved_boxes(boxes_opt: Option<&Digested>) -> Vec<Digested> {

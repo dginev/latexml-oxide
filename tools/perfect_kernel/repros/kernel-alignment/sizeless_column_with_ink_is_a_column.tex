@@ -1,0 +1,17 @@
+% witness: synthetic (study RC3_ROWPRUNE, R7)
+% oracle:  pdflatex prints the second column of both tables
+% engines: rust before ROWINK has one column in both; Perl keeps the first and loses the second (KNOWN_PERL_ERRORS #1742)
+% expect:  both tables have two columns
+% row:     errors 0
+% row:     count 8 `<td`
+% row:     has `<td align="left" class="ltx_nopad_l ltx_nopad_r"><text backgroundcolor="#FFFFFF" cssstyle="padding:0.0pt" framecolor="#000000" framed="rectangle">two</text></td>`
+% row:     has `<td align="left" class="ltx_nopad_l ltx_nopad_r"><inline-block vattach="bottom"> <p width="0.0pt">four</p> </inline-block></td>`
+\documentclass{article}
+\usepackage{xcolor}
+\begin{document}
+\newcommand\vz[1]{\vbox to 0pt{\hbox to 0pt{#1\hss}\vss}}
+\fboxsep=0pt
+\begin{tabular}{l@{}l@{}}A&\fcolorbox{black}{white}{one}\\ B&\fcolorbox{black}{white}{two}\end{tabular}
+
+\begin{tabular}{l@{}l@{}}C&\vz{three}\\ D&\vz{four}\end{tabular}
+\end{document}
