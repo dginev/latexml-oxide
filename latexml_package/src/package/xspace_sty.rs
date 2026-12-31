@@ -43,7 +43,7 @@ LoadDefinitions!({
       // CS tokens: \/, \ , \xspace, \space, \@sptoken, \@xobeysp
       if cc == Catcode::CS {
         return t.with_str(|s| matches!(s,
-          "\\/"|"\\ "|"\\xspace"|"\\space"|"\\@sptoken"|"\\@xobeysp"|"\\lx@number@end"
+          "\\/"|"\\ "|"\\xspace"|"\\space"|"\\@sptoken"|"\\@xobeysp"
         ));
       }
       // Punctuation and special characters

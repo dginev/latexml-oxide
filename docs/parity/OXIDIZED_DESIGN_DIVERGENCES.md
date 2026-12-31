@@ -26557,7 +26557,7 @@ captions, headings; `\unskip` follows it in headings and caption.sty's captions,
 drop a last glue (§816). titlesec's titles take it after the format (all shapes but `hang`, `runin`), the before-code's
 title (all but `runin`) and the after-code (titlesec.sty:748-816), `\ttl@strut` after a label where titlesec sets it;
 the number forms take three after `\the<ctr>`, as `\ref`'s `\@empty\@empty\@empty\null` (latex.ltx:14910), the first an
-exception of `\xspace`'s (`\lx@number@end`) under hyperref (its `\Hy@xspace@end`) and in cleveref's formats, but a
+exception of `\xspace`'s under hyperref (its `\Hy@xspace@end`, our `\lx@ref@end`) and in cleveref's formats, but a
 `\bibitem`'s, which a `\cite` prints in a box (:17771). A caption's list copy (`\lx@toc@copy@text`) is only written (latex.ltx:17403, a
 `\protected@write`): a last macro the write expands reads its `}` there (TeX's error, kept), a robust-by-body one with
 parameters too; one it leaves — robust (no parameters, body opening with `\protect`), `\protected` or unexpandable,
