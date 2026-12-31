@@ -1,7 +1,7 @@
 # latexml-oxide documentation
 
 The index of the project's docs, grouped by theme. Users start with the first table; contributors resuming work start
-with [`SYNC_STATUS.md`](SYNC_STATUS.md).
+with [`MASTER_PLAN.md`](MASTER_PLAN.md) (the plan and the order of work), then [`SYNC_STATUS.md`](SYNC_STATUS.md) (the rows).
 
 > **What this project is.** latexml-oxide is a faithful Perl→Rust translation of
 > [LaTeXML](https://github.com/brucemiller/latexml). Two co-equal targets drive the work: **(1) faithful parity** with
@@ -31,7 +31,7 @@ The live worklists and the ship contract.
 
 | Doc | What it is |
 |-----|------------|
-| [`GOAL_v_0_8_1.md`](GOAL_v_0_8_1.md) | The contract for v0.8.1: the plan to rc3 and the final release, what "solved" means, the release bar, the method and the standards. Read it before taking a task. |
+| [`MASTER_PLAN.md`](MASTER_PLAN.md) | **The master plan for v0.8.1 and v0.8.2**: the schedule to rc3 and the final release, the order of the v0.8.1 work by row id, the decided head and the themes of v0.8.2, what "solved" means, the release bar, the method and the standards, and the map of every other list. Read it first. |
 | [`SYNC_STATUS.md`](SYNC_STATUS.md) | **The actionable worklist**: every open v0.8.1 task, one row each, then standing policies and stable reference. Start here. |
 | [`WORKLIST_v0_8_2.md`](WORKLIST_v0_8_2.md) | The ranked v0.8.2 worklist, untouched until v0.8.1 ships; same row format and ids. |
 | [`LONG_TAIL.md`](LONG_TAIL.md) | The arXiv long tail, v0.8.2 and later (DG 2026-11-23): every task affecting fewer than 200 arXiv papers, or synthetic-only, moved out of SYNC_STATUS; same bullet format and ids. |

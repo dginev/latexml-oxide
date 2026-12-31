@@ -3,7 +3,7 @@
 **What this is (DG 2026-11-23).** Work specific to the long tail of arXiv articles: every task here affects fewer than
 200 arXiv articles (of ~2.8M) by its own evidence — a census count, a short witness list — or is synthetic-only (a
 minimal repro, no corpus witness). It is out of scope for v0.8.0 and v0.8.1, whose work is
-[`SYNC_STATUS.md`](SYNC_STATUS.md) row R ([`GOAL_v_0_8_1.md`](GOAL_v_0_8_1.md)).
+[`SYNC_STATUS.md`](SYNC_STATUS.md) row R ([`MASTER_PLAN.md`](MASTER_PLAN.md)).
 
 Rules:
 
@@ -1197,9 +1197,6 @@ Rules:
   - ARABTEXRAW — arabtex without utf8 (`\setcode{arabtex}` transliteration, 8-bit scanners) still prints xnsh glyph
     slots in visual order; with ARABTEXTRANSUTF8 (`\transtrue`/`\arabfalse` and ASCII inside `\RL` under utf8,
     2212.06468) it needs a transliteration-to-Unicode table; 5
-  - ACKENDPAR — [binding] after an early-closed aa/svjour3 acks, the text after `\end{acknowledgements}` joins the
-    unit's last `<p>` ("Inner text.\n\nAfter acks."); pdflatex starts a new paragraph (aa.cls:945 `\endtrivlist`).
-    acmart's `\specialcomment` end matches pdflatex. Synthetic only; 1
   - AMSTHMEMBEDPATCH-END — [expansion] the xpatch recipe that numbers every display
     (`\xpatchcmd{\[}{$$}{\begin{equation}}` + `\xpatchcmd{\]}{\dollardollar@end}{\end{equation}}`) leaves
     `\[ a+b \]` unnumbered with 0 Errors ("CLOSE FAILED"), where pdflatex prints "(1)": our `\]` is
@@ -1410,17 +1407,6 @@ Rules:
     run-423 papers; cond-mat0310185:205-225); the binding defines `{indented}` as `DefEnvironment!("{indented}",
     "#body")` (iopart_support_sty.rs:266) and, separately, the macros `\indented`/`\endindented` as
     `\itemize`/`\enditemize` (:557-558); not rooted; 1
-  - BINDGAPS4 — [binding] package internals that papers' preambles name and the bindings leave undefined (Errors only;
-    run-423 counts; Perl the same for wrapfig and footmisc): `\c@WF@wrappedlines` (wrapfig.sty:33 `\newcount`; the idiom
-    `\ifnum\c@WF@wrappedlines>1 … \fi\WFclear`, 41 papers, all 2609-2611: 2611.12956, 2609.32791, 2610.24453,
-    2609.34221; wrapfig_sty.rs, `\WFclear` at :99); `\ifFN@multiplefootnote`, `\FN@mf@prepare`, `\FN@mf@check`,
-    `\ifFN@pp@towrite` (footmisc.sty:152, :232; LyX's `\ifFN@multiplefootnote\renewcommand*\@footnotemark{…}\fi`, 35:
-    2102.09531, 1411.4285, 1902.11279, 2601.03876; footmisc_sty.rs, `\ifFN@robust` at :22 the model);
-    `\tfn@tablefootnoteprintout` (tablefootnote.sty:296 `\newcommand{…}{\relax}`, called after a framed table, 29:
-    1902.08695, 2602.14632, 2109.01623; tablefootnote_sty.rs); `\if@IEEEprevauthorblockincol` (IEEEtran.cls:4617
-    `\newif`; a shipped iaria.cls over IEEEtran, 28: 2410.12804, 2607.00558, 2508.16856; ieeetran_cls.rs). Fix: each
-    binding defines the name as its package does (the counter 0, as we wrap no lines; the footmisc conditional false
-    unless `multiple`; the hook `\relax`; the IEEEtran conditional false), a guard per name with its idiom; 1
   - EACLAPCOLAPUNVERIFIED — [binding] eaclap.sty and colap.sty are bound as aclap.sty (no copy in the census; the papers
     read use the same acl.bst labels and `\cite`/`\shortcite`/`\newcite`): check the binding against an arXiv PDF of one
     eaclap and one colap paper (cmp-lg9502017, cmp-lg9608014); census: 4 of 35,942 papers name eaclap or colap (0 in its
@@ -2458,9 +2444,6 @@ Rules:
     ours 2 Errors, the package loaded, the word dropped (Perl 2 Errors, loaded). Re-review XYREGR HYXSPACEEND r3 u_body; 1
   - CITELABELERRCOUNT — [kernel] a bad `\bibitem` label (`[K\c]`, no hyperref) errs once at `\bibitem`; TeX errs at each
     `\cite` (two cites: pdflatex 4 `!`, ours 2). Re-review XYREGR HYXSPACEEND r3 m11; 1
-  - SUBFILESCLASSMAIN — [binding] a sub-file compiled alone (`\documentclass[main.tex]{subfiles}`) does not read the main file's
-    preamble (subfiles_cls.rs uses OmniBus): hyperref in the main file, `[K\c]` cited: pdflatex 0 `!` "[K¸]", ours 2 Errors "K".
-    Check OD #179 first. Re-review XYREGR HYXSPACEEND r3 m13; 1
   - CCICONS2026 — [fonts] TeX Live 2026's ccicons (rev 81610, installed by the Windows release runner; the local
     trees have v1.6, rev 77682) sets a license's icons with no `\kern0.1em` between them and loads no xkeyval; ours then
     prints them side by side. Check that spacing against pdflatex once a local tree has it; the guard
@@ -2510,10 +2493,6 @@ Rules:
     pdflatex prints the class's mark: repro `class-bindings/amsthm_inlined/copy_proof_is_the_bindings.tex`
     (proofcopy.cls `\providecommand{\qedsymbol}{QED}`; guard `copy_proof_is_the_bindings` pins ∎). The real classes
     (asl, nyjm, univzil, icmart, ap-jnmp) go through `\qed`. Synthetic; 1
-  - RULEBOX — [layout] a `\hbox to W{\hfil\vrule\vbox to H{\hrule width w\vfil\hrule}\vrule\hfil}` box (amsthm.sty:422's
-    `\openbox`) renders as stray strokes where pdflatex draws □: the running-height `\vrule`s become .4pt dots and the
-    `\vbox to` height is lost (`<inline-block>` of two 1px rules). Pre-existing; repro: an `article` with that box in
-    text. Any class or document drawing its own box; 1
   - AMSTHMTEXTSQUARE — [binding] a routed class whose amsthm copy lacks `\textsquare` (asl.cls; amsthm.sty:427 has it):
     the document's `\newcommand{\textsquare}{TS}` is refused by the routed binding's `Let!(\textsquare, \qed)` where
     pdflatex prints "TS": `\documentclass{asl}` + that `\newcommand` + `\textsquare`. Synthetic; 1
@@ -2880,10 +2859,10 @@ Rules:
     computed: `[margin=1in]{geometry}` + `\newgeometry{left=1in,right=1in}` is 556.48pt in TeX, the binding keeps
     650.43pt; a lone `top=2in` computes from the preamble's bottom margin (578.16pt, TeX 555.03pt), so `\newgeometry`
     keeps geometry's vertical flags where geometry.sty resets them. Computing the vertical ratio would state both; 0
-  - GEOMRESTORECOLS — [binding] a `\newgeometry` that changes the columns withholds the page but leaves the class's
+  - GEOMNEWCOLS — [binding] a `\newgeometry` that changes the columns withholds the page but leaves the class's
     two columns in the registers: elsarticle `[5p]` + `\newgeometry{margin=1in}` has `\linewidth` 217.48pt where TeX
     has one column of 452.97pt; revtex4-1/4-2 `[twocolumn]` with geometry is one column in TeX (505.89pt), two in
-    ours (243.94pt). Restoring geometry's load-time column flag as `\Gm@restore@org` does would state them; 0
+    ours (243.94pt). Restoring geometry's load-time column flag as `\Gm@restore@org` does would state them; 1
   - EPSFGETBB — [binding] epsf_sty.rs makes `\epsfgetbb` a no-op and defines no `\epsfllx`/`\epsflly`/`\epsfurx`/
     `\epsfury` nor a user-callable `\epsfsetsize`, which epsf.tex (:316-368, :512) and its manual document ("use
     \epsfgetbb{file}; the corners are saved in \epsfllx …"). Repro: `\input epsf \epsfgetbb{t.eps}
@@ -3287,8 +3266,6 @@ Rules:
   - UNDERLINEWRAP — [kernel] `\underline` added to or saved and called again errs "Argument of \underline has an extra }"; pdflatex
     clean; 1
   - ENUMRESUMEGROUP — [package] enumitem's `resume` goes on from a list inside a closed group: "3." where pdflatex prints "1."; 1
-  - AMSBODY — [kernel] amsmath's displays read their body before they run it, so an author macro that opens or ends one inside the
-    body is met too late (`pfqc`, `amsbody`, `cdq3`, `mdig2` in the REDPREP tests); 5
   - UNDERLINEWD — [math] a tikz-cd node with `\underline{(…)^{2g}}` is measured too narrow (2206.07470 S4.Ex4), and an
     underlined `\xymatrix` entry loses its size (math/0606318); 1
   - SCALERELNOTE — [boxes] two `\scalerel*` digits in a footnote draw at 0×0 (1911.08251); 1
@@ -3651,6 +3628,276 @@ Rules:
   - THMHOOKTCB — [binding] `\AtBeginEnvironment{thm}{\begin{tcolorbox}}` with its end hook: 1 Error, pdflatex 0; 1
   - THMOPENATEOF — [engine] a file that stops inside a theorem gives no message, pdflatex 2 `!`; 1
   - EMPTYSIZESTREAM — [engine] 2510.26552 streamed and not differ by empty `fontsize="207%"` texts in table cells; 1
+  - KEEPXMATHLINKS — with `--keepXMath` a `\ref` to an equation, item or row label in a box of a formula links to an id the
+    page lacks (`$a\quad\parbox{6em}{\begin{equation}\label{e}c\end{equation}}$ \ref{e}` gives `#p1.m1.3`); S
+  - CMMLPGFIDS — `--pmml --cmml` (and `--cmml`) repeats the pgf ids of a drawing in a formula, once per copy
+    (`$\tikz{\shade[ball color=red](0,0)circle(.3);}$`: `pgfsh2` twice); S
+  - TOCCAPTIONCITE — a citation in a formula of a caption is "Cited by" the formula of the caption's list-of-figures copy,
+    which no page shows (`\caption{C $x_{\text{\cite{m}}}$}`: `#S0.F1.m1`; so on main before #1643); XS
+  - DOCMUTEBEFORE — `env/document/before` does not run at a docmute file's `\begin{document}` (`docmute_sty.rs` skips the line); XS
+  - WEBOFCMAIL — webofc prints an address's babel shorthand as typed, the binding typesets it; reading it as typed makes the
+    frontmatter content check warn twice; XS
+  - MAILLIGATURE — a class's e-mail address is typeset with ligatures and groups: acmart `\email{g--h@c.de}` prints
+    `g–h@c.de` (the PDF `g--h@c.de`), `{e,f}@c.de` loses its braces, `~{}` prints `˜`; bmvc2k the same dash; XS
+  - MAILSHORTHANDWARN — acmart under `[french,ngerman]{babel}` with shorthands in `\email{…}`: the text is right, but the
+    frontmatter content check warns twice; XS
+  - ENUMRESUMETHEOREM — enumitem's `[resume]` goes on from a list inside a theorem; S
+  - STREAMNOTE — with `--streaming` a late `\footnotetext` can stand apart from a mark already written out; S
+  - FOTALLBOX — a picture label whose box is taller than its text (`\ht` raised) is centred in it by the stylesheet, where TeX
+    sets it from the top; XS
+  - LOGSHARED — runs that share one explicit `--log` mirror into it together, as the lock's answer is not asked; their final
+    logs could mix; XS
+  - REFTITLEITEM — the link title of an item in an aligned row reads "item 1In 1 A", without a separator; XS
+  - PREVGRAFSET — in a paragraph `\prevgraf=5 \the\prevgraf` gives 0 (tex.web §422), and a `\par` that ends an empty
+    paragraph overwrites the value set; S
+  - OOMTWOFATALS — an allocation failure during a claimed exit prints a second Fatal: `--max-memory=300` under
+    `ulimit -v 1300000` on a doubling `\edef` gave `Fatal:oom:rss` then `Fatal:oom:alloc_failed` on stderr (1 run of 12; the
+    log holds the first only). Both allocation hooks should wait (bounded) for a claim another thread holds before they
+    print; touches `cortex_worker.rs`; S
+  - STDERRSTUCK — a timed-out run whose stderr is a pipe nobody reads never ends, and its log lacks the Fatal (also before
+    this branch): the watchdog's `write_stderr_unlocked` blocks in `write(2)` ahead of the log hook and the sweep, and no
+    thread is parked to end it. Bound that write (poll the descriptor for at most `PRINT_GRACE`) or close the log first.
+    A signal does end such a run (`a_signal_ends_a_run_whose_breach_is_stuck`); S
+  - OOMLINEFIRST — both allocation hooks print their Fatal line before they claim the exit (`latexml_oxide.rs`
+    `try_remove_registered_paths`), so a logging thread can print between the two; claim first. By reading, not seen in 11
+    runs; XS
+  - MIRRORSTALE — by design an archive run removes a file named `<archive>.latexml.log` that is neither the `--log` file,
+    a link, nor a file with a second name, as a stopped run's mirror: `echo MINE > p.zip.latexml.log; latexml_oxide
+    paper.tex --dest=p.zip --log=other.log` loses MINE. To keep a user's old log there, remove only a file that begins
+    as our log does; XS
+  - PICTEXDOTSPACE — [pictex] a raw-read PiCTeX picture inside `\hbox{\beginpicture … \endpicture}` has whitespace
+    text between its dot boxes, a space between the spans in HTML; pdftex's `\showbox` has no glue among the repro's
+    1,829 dots (1407.5206; repro `graphics-tikz/pictex_dots_apart_by_whitespace_in_an_hbox.tex`); 1
+  - GLBFN-d — revtex4-1's APS table (aps4-1.rtx:71-90, `\else` for `\or`) prints junk past its eighth mark in the PDF, with 23 TeX errors a
+    note; ours is one "Counter too large" a note and Perl's marks. A class built on the REVTeX binding (aastex) keeps the kernel's table; 1
+  - GLBFN-e — the shared title notes of REVTeX take their marks from the kernel's nine (`frontmatter/shared_notes.rs`), not the society's
+    table: a sixth shared note reads `‖` where the PDF has `∗∗` (not probed against a paper); 1
+  - GLBFN-a — the REVTeX table is chosen by the document class's name: a class that loads REVTeX itself (a wrapper
+    `\LoadClass{revtex4-2}`; emulateapj on revtex4-1; aastex 6.x and 7.x, whose own tables differ) keeps the kernel's nine; 1
+  - GLBFN-b — past revtex4-1's eighth mark each note is one Error and takes the kernel's mark, which repeats an earlier one
+    (note 9 reads as note 8, note 10 as note 6); the PDF prints the rest of the table at once, with 23 TeX errors a note; 1
+  - GLBFN-c — `\the\every@math@size` is not run by `\glb@settings` (Perl's empty one neither), nor on a size change; its users are
+    amsgen, exscale, mathpazo, mathptmx, eulervm, ccfonts, subdepth, delimset; 1
+  - MATHSIZEGROUP (before this change too) — after `{\mathversion{bold}\large $a$}` the sizes `\tf@size, \sf@size, \ssf@size` and
+    `\glb@currsize` read `12, 8, 6, [12]`; pdflatex restores `10, 7, 5, [10]` (latex.ltx:12629-12637 `\restglb@settings`); 1
+  - HUGESIZE (before this change too) — `{\Huge\f@size}` in article reads `29.8` (`fontsize="298%"`); pdflatex `24.88`; 1
+  - REVTEXTABLENOTEMARK (before this change too) — `\footnotemark[6]` in a REVTeX table float prints `f` in the PDF, `6` here; 1
+  - LOOPFNSIZE2 — two papers keep `Fatal:Timeout:PushbackLimit` (2010.09712 at `independence.tex; line 112`,
+    2012.04603 at `_main.tex; line 176`): the reader is our `\MakeLowercase` / `\MakeUppercase` on a raw size command
+    that is not robust (aistats2021.sty:442-443 `\def\LARGE{\@setsize\LARGE…}`; titlesec's `\MakeUppercase` format over
+    `\small{\texttt{…}}`). Minimal: `\def\LARGE{\@setfontsize\LARGE\@xviipt{20pt}}` +
+    `{\Large \MakeLowercase{\LARGE\texttt{Independence:}} Fast Rank Tests\par}`. Today's pdflatex never ends on it either
+    (the 2022+ case changer expands the size command); the pre-2022 kernel's `\protected@edef` changer is clean, and so
+    is `\DeclareRobustCommand\LARGE`. Needs a legacy-TeX-Live ruling before a fix. Evidence
+    `scratch_REVLOOPFN/t6/{lc,uc,parauc,lcrob}.tex`.
+  - LOOPFNREADERS — other full expansions of a user-settable number text that are not read under `\protect` =
+    `\@unexpandable@protect`; no failing input found, so not changed: `tcolorbox_sty.rs` `\lx@tcb@measure@ours`
+    (`Expand!(\thetcolorboxnumber)`, a message's text only). `{numcases}` without sub-numbering is clean
+    (`\documentclass{paper}\usepackage{cases}\renewcommand\theequation{\tiny\arabic{equation}}`, 0 errors before and after).
+  - LOOPFNMPMARK — under a raw class a note's mark loses the size its number text sets, where the mark is not the page
+    counter's own: a minipage note (`\documentclass{paper}\renewcommand\thempfootnote{\tiny\alph{mpfootnote}}` + a
+    `\footnote` in a `{minipage}`: `<tag>a</tag>`, where the article binding gives `<text fontsize="50%">a</text>`) and an
+    explicit number (`\renewcommand\thefootnote{\tiny\arabic{footnote}}` + `\footnotemark[7]`: `<tag>7</tag>`). Markup
+    only, no text lost; older than this batch.
+  - LOOPFNMARKRUNS — a note's mark is made once per tag we emit, so a mark with a side effect runs it five times per
+    note where LaTeX makes the mark twice: a robust mark with `\stepcounter{seen}` on 11 notes prints `Seen 22` in
+    pdflatex and `Seen 55` here. Older than LOOPFN (the look past the table adds none: it is undone). Open.
+  - LOOPFNMARKGROUP — `\renewcommand\thefootnote{\fnsymbol{footnote}\egroup\bgroup}`: pdflatex is clean, we raise
+    "Attempt to close a group that switched to mode restricted_horizontal" per tag. Synthetic; lowest priority.
+  - FNUMSPACE — a theorem or caption name ending in an unterminated number or register index loses the space before its
+    number: `\lx@@fnum@@` joins name and number with a space token, which the number scan takes, where LaTeX's
+    `\@begintheorem` writes `\ `. `\newtheorem{thm}{Theorem\count1=5}`: ours and Perl `Theorem1`, pdflatex "Theorem 1".
+    Older than this batch, Perl parity; the separator is in every tag, so a batch of its own with a comparison. Open.
+  - COUNT255 — `\the\count255` in the body prints 255 where pdflatex prints 92 (the value, not its reader); Perl
+    parity; low. Open.
+  - PGFSETLENMACRO — `\def\L{\mylen}\pgfmathsetlength{\L}{4pt}`: pdflatex sets `\mylen` to 4pt; ours and Perl warn
+    "not a register" and leave it, because one token that is no register still takes the native path
+    (`pgfmath_code_tex.rs`, the single-token test); an undefined name warns where TeX errs. Fix: native only for a
+    register without parameters. Older than this batch. Open.
+  - PGFSETLENTYPE — the native path ignores the register's type: a `\newcount` name receives a dimension (`4.0pt` for
+    pdflatex's 4) and a `\newmuskip` prints `3.0pt` for `3.0mu`. Fix: native only for dimension and glue registers.
+    Older than this batch. Open.
+  - LSTINLINEBRACES — [binding] `\lstinline{u{v}w}` in the text: pdflatex 1 error ("Too many }'s"), prints `u{vw`; ours
+    balances the braces, 0 errors (listings_sty.rs `listings_read_raw_string`, the choice recorded there); 1
+  - LSTINARGESCAPES — [binding] listings' manual, section 5.1: in an argument the characters `\{}%` and repeated spaces
+    are written escaped, `\fbox{\lstinline!\\\{\}\%!}` prints `\{}%` and `\footnote{\lstinline!protected\ \ spaces!}`
+    two spaces; ours prints the escapes as written (`\\\{\}\%`, `protected\ \ spaces`), 0 errors, before and after this
+    batch (`listings_read_raw_string`, the control sequences set as text). Braces go the same way:
+    `\footnote{\lstinline|e{3}|}` prints `e3` in pdflatex (the braces are tokens already), `e{3}` in ours; 1
+  - LSTINLINETEXATTR — [binding] the `tex=` reversion of `$\text{\lstinline!h_1!}$` shows the internal
+    `\@listingGroup{ltx_lst_identifier}…` where the source wrote `\lstinline!h_1!` (before this batch too); 1
+  - LSTSHORTINARG — [binding] `\lstMakeShortInline\|` then `\emph{|u v|}`: pdflatex is fatal ("File ended while scanning
+    use of \lst@temp"); ours sets the listing, 0 errors (`short_inline::is_made` keeps the character there); 1
+  - FOOTMISCMULTIPLE — [binding] footmisc's `multiple` joins adjacent marks with `\multfootsep` (footmisc.sty:384-409:
+    `a\footnote{x}\footnote{y}` prints "1,2"); ours sets them unjoined ("12"); `para`, `side`, `hang`, `bottom`, `stable`
+    set their switches only; 1
+  - IFNUMNOREL — [kernel] an `\ifnum` or `\ifdim` with no relation is false and takes the token; TeX inserts `=`
+    (tex.web §503, "Missing = inserted for \ifnum") and reads on, so an `\input` file ending in `\ifnum` and a blank line
+    keeps the main file in pdflatex (3 `!`, all text) and loses it with us (2 errors; the file `Inside.`, a blank line,
+    `\ifnum`, a blank line; RED repro `parameter-conditional/ifnum_missing_number_inserts_equals_red`);
+    Perl the same (`TeX_Logic.pool.ltxml:62-74`); 1
+  - IFPARLIST — [kernel] in every `\list`/`\trivlist` environment (itemize, center, quote, flushleft, verse, abstract
+    probed; theorem-like, proof, quotation by reading) LaTeX's `\par` is `\@setpar`'s macro
+    (`\if@newlist … \else{\@@par}\fi`, latex.ltx:9031), so `\begin{itemize}\item Text \if\par T\else F\fi\end{itemize}`
+    prints F in pdflatex; ours keeps the primitive there and prints T since OD #1603 (F before it, by the old
+    comparison); 1
+  - IFPARROLLBACK — [kernel] under `\RequirePackage[2020-02-02]{latexrelease}` `\par` is TeX's primitive again and the
+    `\input` file ending in `\if` and a blank line is fatal in pdflatex; ours keeps `\para_end:` defined and reads the
+    test as true (0 errors, text kept; 1 error and the tail lost before); 1
+  - IFPARFOOTNOTE — [kernel] `\footnote{Note \if\par aa T\else F\fi{} next.}`: a true `\if\par` ends the paragraph in
+    pdflatex ("Note" / "aa T next."); ours keeps one line. At the start of a `p{}` cell pdflatex prints `mT`, ours `aa mT`; 1
+  - IFPARPRIMITIVE — [kernel] `\tex_par:D` has `\par`'s meaning in our dump, so `\if:w\tex_par:D aa T\else: F\fi:` is T
+    with a paragraph end (pdflatex: F) and `\exp_not:N\tex_par:D` in text does not end the paragraph (OD #1603); 1
+  - IFPAROBEYLINES — [kernel] under `\obeylines` the active `^^M` is `\let` to `\par`: `\if^^M aa T\else F\fi` is T with a
+    paragraph end in pdflatex, F in ours (the test asks for a control sequence); before this batch too; 1
+  - NOEXPANDSHOW — [kernel] `\expandafter\show\noexpand\par` logs `> \special_relax^^A\par=\relax` where pdflatex logs
+    `> \par=\relax.`; 1
+  - LSTGROWTH — an `lstlisting` of 2,000 → 4,000 lines costs 3.4x the time and 0.9 → 1.7 GB: something superlinear, not
+    located; 2
+  - BEGINRELAXINSIDE — inside `\begin{foo}…\end{foo}` of an `\foo` that is `\relax`, `\ifx\foo\relax` is false (the name is
+    undefined there, to print the mark `{foo}`); TeX keeps it `\relax`; XS
+  - EQNSPANGRID — [post] in the span form of an equation table (a display in a note or a caption) the number cell
+    does not span its equation's rows and an `\intertext` or id row is a block, not a cell across the columns: CSS
+    tables have no spanning; a grid (`grid-column: span N` from the `ltx_colspan_N` class XSLTVALID writes) would
+    give both. Needs the page looked at in both browsers; 2
+  - ROWSPAN1TD — [post] every numbered row's `td` says `rowspan="1"` (Perl's `eqnumtd`), valid and inert; dropping
+    it moves every equation table's bytes and `LaTeXML.css`'s `:not([rowspan]:not([rowspan="1"]))`; 1
+  - CLASSDUPGENERAL — [post] a class token is de-duplicated at its three known sources (`ltx:break`'s own class,
+    `@font`, `@align`/`@vattach` against `@class`), not for every element in `add_attribute`: that general form cost
+    4-9 % of the XSLT step on a listings-heavy page (1811.00890) against the 1 % bar. Not covered: `@role`, `@lists`,
+    `@float`, `@framed` tokens repeated in `@class`, `extra_classes`, a `mode="classes"` override, an element whose
+    class already holds its own `ltx_<name>` (only `ltx:break` is handled; hand XML `<listing class="ltx_listing">`);
+    none seen; 1
+  - EQGROUPANCHORCLASS — [validator] schema to learn: the anchor of an equation group with no row. Shapes, in block
+    context `<div id="S0.E4" class="ltx_equationgroup">` holding nothing or only such `div`s, one per nested group
+    (`<div id="S0.E4.1" class="ltx_equationgroup"></div>`, any depth); in inline context (a note, a caption) the
+    same with `span`. `id` is absent when the group has none; other tokens of the group's own class may follow
+    (cond-mat/0101378; today "Bad value ltx_equationgroup for attribute class on element div"); 1
+  - AR5IVCSS-COLSPAN — [ar5iv-css] before a fleet or ar5iv run on a build with XSLTVALID, ar5iv.css needs
+    `LaTeXML.css`'s three `span.ltx_eqn_table … :is([colspan], .ltx_colspan)` selectors: under the pinned 0.9.15 an
+    `\intertext` or id row of a display in a note or `\parbox` wraps in the first column (no text lost); 1
+  - CONTACTREFDEPTH — [post] a contact's note that holds a link is set after the contact's own link only as a
+    child of the contact; one inside a font run of the address stays inside the link (a link in a link). Hand XML
+    only: `<contact role="email"><text font="italic">a@b.org<note>see <ref href="…">e</ref></note></text></contact>`; 1
+  - EQIDROWTBODY — [post] a tagged equation group with no row inside an unspanned equation table is written as a `tr`
+    with its id beside `tbody` siblings: a content-model error in the xhtml and epub formats (the html parser repairs
+    it); keep the `tbody` with the id and put the row inside. Hand XML only (no TeX input found); 1
+  - CONTACTNOTEORDER — [post] a contact's link-bearing note that is not its last node is written behind the later text
+    and notes (marks 3, 2, 4), `mailto:` is built from the first text node only (`ann[note]@b.org` → `mailto:ann`), and
+    such a note in a contact outside a creator loses its popover button: put the link around the nodes before the first
+    such note and write the rest after it in document order. Hand XML only; 1
+  - TBODYNEST — [post] an id'd or tagged equation group holding a group with rows writes a `tbody` in a `tbody`
+    (before this batch too). Hand XML only: nested `subequations` from TeX do not produce it; 1
+  - ORCIDGUARDWARN — [frontmatter] the content check calls a word missing that the page prints inside a link in a
+    superscript formula: `\author{A. Name$^{\href{https://orcid.org/0000-0002-4751-3925}{ID}}$}` (IEEEtran) warns
+    "1 words … missing from the placed frontmatter: ID", also with `\textrm{ID}` (2201.07362); the check should
+    count a formula's text; 1
+  - ORCIDSUPLOST — [frontmatter] `\textsuperscript{\href{https://orcid.org/…}{ID}}` in an IEEEtran author: the
+    contact's link is not in a `sup`, though the PDF raises it; 1
+  - EMPTYALIGNNUM — [amsmath] `\begin{subequations}\label{o}\begin{align}\end{align}\end{subequations}`: pdflatex
+    prints an empty row numbered (2a); we write no row and no number; 1
+  - NESTEDSUBEQNUM — [amsmath] after a `subequations` nested in a `subequations` pdflatex's next number repeats the
+    outer one (the inner `\end` overwrites `parentequation`: 3, 3b, then 3 again); we count on (4); 1
+  - FCOLUMNRAW — `\usepackage{fcolumn}` (read raw) and a plain `array` give 20 errors ("Missing $ inserted", `ltx:tr` in
+    `XMath`; 45 with a second array); pdflatex clean. Minimal: that line + `\[\begin{array}{cc} a&b \\ c&d \end{array}\]`. No paper seen; 1
+  - ENVMATH — envmath's `System` and `MultiLine*` give 4 errors (`{MultiLine*}` and `align*` undefined, a stray `&`); pdflatex
+    clean. Minimal: `\usepackage{envmath}` + `\begin{System} x&=1 \\ y&=2 \end{System}`,
+    `\begin{MultiLine*} a = b \\ +c \end{MultiLine*}`. No paper seen; 1
+  - ELSARTNOTEBIB — old elsart's `\note{…}` is an `ltx:note` (`elsart_support_sty.rs`); in elsart.cls v2.18 `\note` is
+    `\item[]` of the bibliography, with no argument, and `\begin{note}` is its `\newtheorem{note}{Note}` (ours: an
+    `ltx:note` that swallows the body's first letter); needs witnesses (`class-bindings/elsart_note_stays_a_note_CONTROL`); XS
+  - ACKINBIB-OTHERS — acknowledgements written inside `{thebibliography}` end the bibliography only under REVTeX;
+    acmart, quantumarticle, achemso and jmlr also begin theirs with a `\section*` (26 other bindings not surveyed: their
+    classes are not on the host); XS
+  - KEYWORDNOEND — elsarticle `\begin{keyword}` with no `\end{keyword}` (`…\begin{keyword}Category theory.\end{abstract}
+    \end{frontmatter}\section{I}Body`): the reader stops at `\end{document}` with one Error, the body still lost (as before);
+    a stop at the `\end` of an environment the keywords did not open would keep it; XS
+  - ACKBEFOREBIBITEM — REVTeX `\acknowledgments` before the first `\bibitem` of `{thebibliography}` (pdflatex errs once)
+    leaves an empty titled bibliography before the acknowledgements; XS
+  - TEXTSYMMEANING — `\edef\Kept{\O}` then `\DeclareRobustCommand{\O}{…}` and `\expandafter\meaning\Kept`: ours prints
+    `macro:->\protect \O ` (`robust_wrapper_text`, tex_debugging.rs, reads the private name as `\O`), pdflatex `\char"1F`. The glyph
+    itself is typeset right; `\hbar`'s private name has the same property. The private name is reachable by `\csname`:
+    `\ifcsname L\space\space\endcsname` is true and `\csname L\space\space\endcsname` prints the glyph (pdflatex: false, nothing);
+    1
+  - EASYTABLESEM — [binding] easytable's `{TAB}` and easybmat's `{BMAT}` rebuild their table from the cells they take
+    off an `\halign`, so the output is boxes in lines, as TeX's, and no `<tabular>`: no rows or columns for a screen
+    reader, columns that wander (main kept one table, its cells run together and rules through them, twice). A binding
+    that reads `{columns}{rows}` and the body as an `array` gives the table and its rules. All seven of 35,942 census
+    papers that use them: 0705.0608, 1312.5696, 1807.01378, 1902.04999, 1908.01030, 2110.15173, 2407.08218; 3
+  - LRBOXPARSPACE — [digestion] a `\par` in an `lrbox` body leaves a space the PDF does not have (file `a11`);
+    synthetic only; `PLAN_PICTUREPAR`; 1
+  - SIUNITXUSERCOL — [binding] `\siunitx_cell_begin:w` as the cell reader of a user's own column template (siunitx's
+    documented interface) is not served under mdwtab; no paper uses it (files `a11`, `a12`); `PLAN_SINGLES1`; 1
+  - ARTICLESTY209SIZE — [io] a 2.09 `X.sty` that inputs `article.sty` keeps 10pt whatever the size option (the class
+    is loaded before the style; files `d02`, `d05`, `d11`); `PLAN_SINGLES1`; 1
+  - LLNCSURLPROVIDE — [binding] llncs defines `\url` at load, so an author's own `\url` loses (files `llncs_g08`,
+    `g09`), and a one-letter link (`llncs_g01`); `PLAN_SINGLES1`; 1
+  - BLXCSQUOTESTITLE — [binding] a biblatex article title with csquotes: pdflatex 2 errors, ours lenient;
+    `PLAN_BLXFIELDTAIL`; 1
+  - BLXJOURNALTITLETAIL — [binding] a `journaltitle` with a redeclared plain format keeps a false Error once the
+    field tail is in; `PLAN_BLXFIELDTAIL`; 1
+  - SPLITLASTROWCOPY — [perf] `split_last_row` (`alignment/halign.rs` ~:269-296) copies the rows before the last at
+    each `\lastbox`: quadratic on an N-row peel (file `c/s23`); `PLAN_PARSCAN`; 1
+  - PGFMATHLOOP16K — [perf] a pgfmath loop shows an unexplained 9x step at N = 16,000 (file `s17`); `PLAN_PARSCAN`; 1
+  - EQGROUPAFTERTEXT — [math] `\begin{subequations}` with text directly before it in the paragraph, or with a list,
+    float, section or theorem as the first thing in the group, keeps today's split group; `PLAN_EQNARRAYEMPTY`; 1
+  - EQNARRAYPARSILENT — [diagnostics] a blank line inside an `eqnarray`: pdflatex 12-16 errors, ours 0 (files
+    `e07`-`e10`); `PLAN_EQNARRAYEMPTY`; 1
+  - FOOTMARKNOBRACKET — [diagnostics] `A\footnotemark[\end{document}` at the file's end: 0 Errors and a complete
+    document where pdflatex stops (file `h/h6`); `PLAN_FOOTMARKSCAN`; 1
+  - FOOTMARKUNDEFPAIR — [xref] `\footnotemark[\undefinedcs]`: mark and text get different marks (file `n33c`);
+    `PLAN_FOOTMARKSCAN`; 1
+  - EXPANDTHETOKS — [expansion] `Expand!` re-expands the result of `\the\toks@`, where TeX's `\edef` does not
+    (tex.web §367; `gullet.rs` ~:3722-3740); `RC_EOFRUNAWAY`; 1
+  - AATABLEFOOTMARKLONG — [binding] the aa binding's `\tablefootmark` is `\long` where aa.cls's is not
+    (`aa_support_sty.rs:349`), so an unclosed one reads the rest of the document; `RC_EOFRUNAWAY`; 1
+  - FOLDEDTEXTAMSPPT — [binding] amsppt's `\foldedtext\foldedwidth{…}{…}` has no binding: a `$` inside its box is
+    read in the wrong mode (3 of 13 sampled papers with the display-`$` message, 60 Errors); `PLAN_KRN28`; 1
+  - DISPLAYPAREND — [math] a `\par` does not end a display (`stomach.rs` `insert_dollar_sign`), so the odd-`$` shape
+    `$$a$ b$$` runs on; blank lines inside `$$…$$` make the rule risky; RED repros with KRN28; `PLAN_KRN28`; 3
+  - AMSREFSBIBSTAR — [binding] amsrefs `\bib*{key}{type}{…}` with `xref=`: the `*` is read as the key (Perl alike;
+    0 census papers; file `a10`); `PLAN_CASCADE2`; 1
+  - NESTEDMOUTHRUNAWAY — [expansion] a delimited argument meeting the end of a nested mouth is quiet and empty, so a
+    line scanner re-asks for ever (`\scantokens{\begin{Verbatim} think}` loops on 0.8.0 too; TeX errs, tex.web
+    §338-339); `RC_LOOPG`; 3
+  - BRACEDEPTH200 — [digestion] 250 nested `{` (valid TeX) is `Fatal:Stomach:Recursion` at `MAXSTACK` 200, here and
+    in Perl; `PLAN_GROUPDEPTHLIMIT`; 1
+  - OOMSELFCALL — [digestion] an undefined command followed by a self-call ends in `Fatal:oom`, not at the Error cap
+    (file `b13`); with GROUPDEPTHLIMIT; `PLAN_CASCADE2`; 1
+  - FONTIDENT9410 — [binding] hep-th9410188: 4 `expected:font identifier` Errors that 0.8.0 did not have; cause not
+    traced; `PLAN_CASCADE2`; 1
+  - CYCLELONGPERIOD — [digestion] a real loop with a 303-token period (`lp_arg300`) runs to the time limit once the
+    gullet guard's `need(w)` is right, as `lp_arg220` does already; `PLAN_CYCLEGUARDW2`; 1
+  - LSTESCAPETYPEDCR — [binding] a typed `^^M` inside a listings escape loses the next word (file `a09`);
+    `PLAN_LSTESCAPE`; 1
+  - LSTESCAPEEOLERR — [diagnostics] an escape left open at the line's end is clean here where listings errs (files
+    `a13`, `a32`); `PLAN_LSTESCAPE`; 1
+  - PROOFROWOUTSIDE — [binding] in proof.sty's `\infer`, `\\` outside an alignment splits a premise; it should split
+    only where it is the alignment's; `PLAN_SINGLES2`; 1
+  - AMSTEXINLINEPRIME — [math] three papers that paste amstex.tex into the document get primes the math parser does
+    not read once a document's own `\prime` wins (Warnings, glyphs kept); `PLAN_SINGLES5`; 1
+  - LFONTS209 — [io] LaTeX 2.09's size-and-font names (`\twlrm`, `\sevrm`, `\elvrm`, `\egtrm`, `\ninrm`) are
+    undefined under `\documentstyle`, as in LaTeX 2e (its rawfonts.sty has them); arXiv ran 2.09 itself. 86 reports
+    in the corpus, about 60 papers (funct-an9405004, funct-an9302003); 1
+  - VERBATIMHUGE — [digestion] 20,000 lines of `{alltt}` or verbatim.sty end in a Fatal (0.8.0 too); 1
+  - MINIMALTEXTWIDTH — [binding] minimal.cls's `\textwidth` (6.5in) is not set by its binding; 1
+  - DUMPGATELOCAL — [io] the three `dump_gate_init` tests skip in a local build that embeds no dumps; 1
+  - RAISEBOXBESIDE — [digestion] in a picture, text after a `\raisebox`, or a `\raisebox` in a `\parbox` or minipage,
+    is printed over it (`pre\raisebox{5pt}{up}post`); no paper seen; 1
+  - RPUTRAISEBOX — [binding] pspicture's `\rput{\raisebox…}` still draws its text in a 1pt box; no paper seen; 1
+  - ABSTRACTTWICE — [frontmatter] `\begin{abstract}` inside `\abstract{}` prints a second, empty heading
+    (2506.15211); 1
+  - METALINETWO — [frontmatter] ragslab.sty's `\metadata` lines are pubnotes with the label in `name=`, fairmeta's
+    family's are notes with the label in front (`\lx@metadata@line`): one of the two (2610.22523); 1
+  - CENTERCOPY — [binding] `\newenvironment{C}{\center}{\endcenter}` (also `\flushright`) sets no centred line of its
+    own (Perl the same); 1
+  - BARELISTLEVEL — [binding] two bare `\itemize … \enditemize`, one in the other, print "•" twice (TeX "•", "–");
+    `\renewcommand\itemize{\list{+}{}}` prints "•" for "+"; 1
+  - FILSPACE — [expansion] the optional space after `fil` in a glue specification (tex.web §453) is kept as text,
+    unless HSSBOX takes it; 1
+  - PHYZZXNOTE — [binding] notes set with `\insert\footins` by phyzzx are printed in the line (hep-ph9205211); 1
+  - LETROBUSTADD — [expansion] `{\let\emph\textbf \g@addto@macro\emph{?}}` then `\emph{b}`: italic "?" where TeX is
+    bold; mechanism not derived; `RC_AUDIT_C6C8C9`; 1
 
 ## Notes (no weight; SYNC_STATUS rule 8)
 
@@ -4800,3 +5047,83 @@ Findings under the admission bar, one line each, folded from the pull requests' 
 - A page package goes through `a4_sty::read_page_file`: its own file, on TeX's page, at the class's line distance.
 - geometry's `lines=` and `heightrounded` still count 12pt lines at 11 and 12pt (12 of the 832 option lists of its manual): the body's `\baselineskip` is DOCPTSIZE's.
 - A page's text is checked to end with its root's closing tag (1508.06294: 17 of 58 MB written, exit 0).
+- NOTELISTS: `Document::record_note` / `retire_note` / `notes_by_mark` / `notes_by_value` / `pending_footnote_texts` live in `latexml_core/src/document/notes.rs`; `relocate_footnote` and `relocate_inner_footnotes` moved out of `latex_constructs/mod.rs` into `latexml_engine/src/latex_constructs/footnote_relocation.rs`.
+- XSLTPANEL (follow-up to OD #1568, FIGURE_MODEL.md §7 row 4): a row of a box whose panels are tables. The tables are real `<table>`s, each in a panel's `ltx_flex_cell` with `--ltx-panel-width`; `LaTeXML.css` gives such a cell the flex basis `min-content` (the table's own floor, not its minipage's width), TeX's share as its grow factor and at most the box's width: the tables stand in a row where each fits whole and share what is left of it, else they wrap and stand whole (1509.02847 Table I, 1811.04248 Tables I and II: from a basis of 1px each cell scrolled its last column away); only a table wider than the whole box scrolls. From a basis of 0 the cells shared the line of a row break and were 0 px wide. Below 40rem each cell has a line of its own. Guards `perfect_kernel_batchspantable::a_box_row_of_tables_stands_in_cells`, `a_panel_minipage_holding_tables_keeps_its_flex_row`, `browser_render_box_tables::rows_of_tables_in_a_box_are_seen`, `tables_too_wide_for_their_row_stand_whole`, `a_table_wider_than_its_box_scrolls_in_its_cell`; repros `alignment/panel_box_row_of_tables_stands_in_cells.tex`, `panel_box_rows_of_tables_are_seen.tex`, `panel_box_table_rows_engine_break.tex`, `panel_box_tables_too_wide_stand_whole.tex`, `panel_box_table_wider_than_its_box_scrolls.tex`, `panel_minipage_holding_tables_keeps_flex_row.tex`. ar5iv-css carries the same rule from 0.9.15, in its own layer, where it also keeps a panel table at its own width (that sheet gives a minipage in a cell `width:100%`). Under 0.9.14 the new cells are drawn worse than the old tables (stretched, and cut off on a phone), so `tools/ar5iv-css.pin` moves to 0.9.15 with this change.
+- The float model's own share rule (`LaTeXML.css`, "a row whose fill is not stated", basis 0) keeps its rows apart: its cells have the panel gap as padding, so a row break never shares their line.
+- A float of tables whose own panels are tables (no box) keeps today's cells, which wrap when the tables with their margins fill the line (batch TABLES).
+- `\vfil`, `\vfill`, `\vss`, `\vfilneg` in a box's own vertical list and in a float are the `\vskip` whatsit of their glue (tex.web §1060), reverting to the command written: `\unskip` removes it, `\lastbox` is void after it, `\lastnodetype` reads 11, and a `\vtop` that begins with one is 0pt high (§1087). On the page they are still dropped.
+- What stands in a formula refers from an element every page holds: inside an `ltx:MathFork` from the row (the page shows one half, its cells without ids), inside a formula in a formula's text from the outermost one (`Scan::fork_depth`, `math_depth`; guard `perfect_kernel_batchgnflink::in_formula_links_reach_the_page`). A paragraph of a `\parbox` in an aligned row is cited by the row, no longer by the paragraph.
+- A picture label is measured as drawn (`drawn_height_and_depth`, KNOWN_PERL_ERRORS #1704): `kit/letters.cjs` prints where a page's letters stand, to compare with `mutool draw -F stext` of the PDF.
+- A claimed exit (`watchdog/ending.rs`): the thread that claimed it ends the process; every other thread parks at its next log line (`park_before_printing`, `printing`), so the line naming the reason is the process's last. A failed allocation or a panic during that exit still prints its own line (not changed here).
+- `a_claimed_exit_sweeps_what_is_registered_after_a_pass` needs its thread to register within one 5 ms gap (three tries); if it flakes, let the sweep wait on a second counter rather than raise the tries.
+- mimalloc 3.7.3 (MIMALLOC3) against 2.3.2, peak resident memory, one run each: with `MIMALLOC_ARENA_RESERVE=262144` 0.3 to 8.4 % higher on 9 papers; at the default reserve level on 3 papers (0 to +1 %) and 1 to 7 % lower on 3. It is mimalloc 3's use of huge pages: `MIMALLOC_ALLOW_THP=0` closes most of the gap and costs 4-5 % CPU, so it stays on.
+- XSLTTEXTPRED: no `xsl:template` `match` ends in a predicate on a `text()` or `node()` step (libxslt tries it on every text node, quadratic in siblings); guard `integration::no_template_match_ends_in_a_predicate_on_text_or_node`.
+- XSLTTEXTPRED: the seven XSLT-step papers of the 2026-12-30 study take 3-7x less user CPU (1407.5206, 1308.4031 re-run in review); the time limit under fleet load was not re-run.
+- PICTEXDRAW: also math0111229 (46 s user, 4.7 GB, 32 MB page; not helped by XSLTTEXTPRED), 2601.13952 (28 s, 2.6 GB).
+- Same-file check around Perl `latex_constructs.pool.ltxml:2753` (L2713-2793): every other name there is defined in the constructs phase (`latex_constructs/sect08.rs`); `latex_base.pool.ltxml:799`'s neighbours are base-only in Perl too (the dump replaces them).
+- `define_footnote_symbols` reads the selection as `selected_journal` does; the letters are `\let\@fnsymbol\@alph` at aip4-2.rtx:222-223, aip4-1.rtx:145-146, sor4-2.rtx:185-186, aapm4-2.rtx:133-134.
+- `hyperref_sty.rs` internals whose parameter text differs from hyperref.sty's, not changed: `\hyper@@link{}{}{}` (sty: none, `\@ifnextchar[`), `\Hurl Semiverbatim` (sty: none, `\begingroup\Url`), `\Hy@raisedlink` = `\@empty` (sty: `#1`).
+- Cost of the look past the table: about 17 µs of user time per note for a plain mark and 53 µs for a boxed one, paid only where a page can restart the notes (a page reset, or a `\footnoterule` of the document's own); under 0.1 % on the witness papers, 7 % on a document of 3,000 notes and nothing else. Not measured in instructions.
+- The reader was `note_step.rs` `step_page_note` (#1555): its look at `\thefootnote` for a mark past the table, taken only where the class has a `\footnoterule` of its own or `page` resets `footnote`. It now makes the mark as LaTeX typesets it (`\@makefnmark`, latex.ltx:17639) in a run that is undone (`digest_speculatively`), so a robust or `\protect`ed mark is seen too and a size command sets its `\@currsize`. Repros `boxes-groups/footnote_mark_size_command_*.tex`, `footnote_mark_robust_*.tex`, `footnote_mark_small_framebox_under_a_raw_class.tex`, `package-bindings/cases_subnumcases_*_in_the_number.tex`.
+- `Fatal:Timeout:PushbackLimit` carries the `at <file>; line …` line of other diagnostics; its `LATEXML_DEBUG_FATAL` head starts a line of its own.
+- The other loop Fatals (`Timeout:Recursion`, `TokenLimit`, "Token list limit", the Stomach's digestion loop) still print no source line.
+- `\pgfmathsetlength` assigns natively only a single token that is not a register with parameters; any other first argument (`\dimen100`, `\global\len`, `\csname len\endcsname`) goes to pgf's own body, read as TeX reads it; OD #1602 (`graphics-tikz/pgfmath_setlength_register_with_an_index`).
+- #1703, #1704, #1705 (untraced symptoms of the schema audit) get a comment when work passes nearby; no row until a cause is known.
+- #1706: RDFa on `math`/`svg` and author-named classes are intended (DG 2026-12-30), so the schema widens; split and `--nopmml` output are open.
+- The audit's fixes are checked with its own validator on the issue's page, then on two or three witness papers.
+- OVLAMS: under amsmath `\overline` is amsmath.sty:398's one-argument macro, `\@@overline{#1}` (`amsmath_sty.rs`, after the `\@saveprimitive\overline\@@overline` block; locked and protected as the kernel's `\overline`, whose lock guard `perfect_kernel_batch64zb::robust_and_ltcmd_values_take_uses_without_an_argument` it keeps), so an unbraced operand macro is lined whole and never read by the primitive's field reader; Perl's kernel `\overline{}` reads so everywhere. Reached by amsmath, mathtools, the AMS classes (`ams_core`) and REVTeX's `amsmath` option. Without amsmath the kernel reading (tex.web §1151-1156) stands. Guards (`guard_rows`): `math-parse/overline_of_an_unbraced_macro_under_amsmath.tex`, `overline_operand_macros_under_amsmath.tex`, `overline_of_a_macro_in_contexts_under_amsmath.tex`; pins `overline_controls_under_amsmath.tex`, `overline_of_an_unbraced_macro_without_amsmath.tex`. Witness math-ph0109030.
+- Unsupported shapes, one line each: `\si{\kilo\squared}` (a prefix alone with a power: prints `k²`, version 2 not checked); `\si{m^\frac{1}{2}s}` (version 2 itself errs); `\si[sticky-per]{\per\per\metre}` keeps "Duplicate \per" (version 2 errs too).
+- `\si{\milli\kilo\metre}` keeps siunitx's "Duplicate prefix part" (`millimeter`); version 2 errs too ("Prefix with no unit", `m km`).
+- The role of an angle's symbols stays `ID` with `class="ltx_unit"` (Perl: `UNKNOWN`).
+- A `\lstinline` whose text runs over the end of its line now raises listings' "lstinline ended by EOL" (pdflatex: the same error, the listing ends there); it was read to the delimiter on a later line with no message.
+- STATEDLENSCAN. TeX reads a stated length once (latex.ltx:16099-16102 `\@imakebox`; calc.sty:124-137 typesets the text of `\widthof` once, in a box it discards; Perl never reads a width again). The panel rule's second reading (`evaluate_stated_length`, `latex_constructs/mod.rs`) now scans the expression only (`stated_length_reads`): a brace group is passed over as written, an operator's lengths (`\maxof`, `\minof`, `\ratio`) are entered, and a text an operator measures (`\widthof`, `\heightof`, `\depthof`, `\totalheightof`) is neither expanded nor typeset: the length is `Unevaluable::Text`. calc's binding declares both kinds (`gullet::set_length_operators`); the engine names no package's command. The reading puts back the alignment's brace count and the open conditionals (`mark_align_group_count`, `StomachMark`); a scan that fails evaluates nothing. A wrap float whose width is a text's still states one (`own_width_stated`).
+- What stands for a length that is not evaluated again: a text's natural width is no line's, so for a text ALONE (also a register alone that a `\setlength` measured one into) the width the glue or box was given is its width at both geometries (`Unevaluable::Text`); for a text and more (`\widthof{xx}+.1\linewidth`, `Unevaluable::TextAnd`) the scan keeps the expression with each text at 0pt, and the width on the real line is (given − that rest on our line) + the rest on the real one. Exact for sums, differences, parentheses and multiples by a number or `\real`; not under `\maxof`/`\minof` or with a `\ratio` (row STATEDLENREPLAY). `note_line_box` judges by the same two values.
+- Before: the scan x-expanded the text without running it. xparse's argument grabber left the brace count above 0, so the cell's `\\` was a line break and, in a `p{}` or `X` cell, everything to `\end{document}` was dropped with a Warning only (2108.01744, 2501.05340); macros that end only when executed looped (1707.05350: the shipped mhchem's `\futurelet` loop; 2607.20734: acl.sty's `\def\scriptsize{\@setsize…}`; 1410.6759 ended after about 168 s with `Fatal:Document:Malformed`, no root element, not a time-limit Fatal); and the text was typeset twice more, its counters stepped three times.
+- Guards (`guard_rows`, `captions-floats/`): `a_width_of_text_in_a_cell_is_read_once.tex`, `a_width_of_a_number_in_a_tabularx_cell_keeps_the_paper.tex`, `a_width_of_text_in_a_paragraph_cell_keeps_the_paper.tex`, `a_width_of_text_in_a_tabularx_cell_keeps_the_paper.tex`, `a_framebox_width_of_text_in_a_cell_is_read_once.tex`, `a_width_of_text_in_an_array_cell_is_read_once.tex`, `a_width_of_text_steps_its_counter_once.tex`, `a_width_of_text_its_macros_must_run_is_not_expanded.tex`, `a_width_of_text_with_a_size_macro_is_not_expanded.tex`, `a_width_of_text_under_an_operator_a_macro_or_a_sum_is_read_once.tex`, `a_wrap_floats_width_of_text_is_read_once.tex`, `a_makebox_as_wide_as_a_text_wider_than_the_line_leaves_no_room.tex` (no-regression: the rule's text arm); what stands for the length: `a_glue_as_wide_as_a_text_keeps_the_floats_panel_widths.tex`, `a_glue_register_set_to_a_texts_width_keeps_the_floats_panel_widths.tex`, `boxes_as_wide_as_a_text_keep_the_floats_rows.tex`, `a_glue_of_a_texts_width_and_a_part_of_the_line_scales_its_part.tex`, `a_makebox_of_a_texts_width_and_a_part_of_the_line_is_judged_on_the_real_line.tex`, `a_box_of_a_texts_width_and_a_part_of_the_line_through_a_frame_a_register_or_an_operator.tex`.
+- The two loop repros end on the base binary after 7 s and 1.7 s with an open-conditional Warning (0.1 s after); the papers repeat them many times.
+- Cured with it: the silent loss of the text after a `\makebox[\widthof{…}]` in a float's table cell (a regression of the panel rule's line boxes), and three papers' Fatals or loops in a measured text (1410.6759, 1707.05350, 2607.20734).
+- CLEANCLASSNAMEUNIFY: two functions are named `clean_class_name`, `cleaners.rs` (ASCII, for `make_index.rs` and rhai `CleanClassName`) and a private Unicode one in `latex_constructs/mod.rs`; the latter should call `class_token`.
+- CLASSTOKENMARKS: `class_token` drops combining marks that NFC cannot compose (the audit schema's token alphabet is letters, digits, `_.:-`); keeping them needs the owner's ruling and a wider schema.
+- SCHEMADOCSCLASS: the schema-docs binding's `schema_*` classes (`latexmlman_sty.rs`, read by `schema_docs.rs` and its theme) are that generator's own vocabulary and never reach a conversion: recommended out of scope.
+- The audit validator's schema lists the `ltx_` tokens it knows: it has to learn `ltx_makebox`, `ltx_cancel_down` and `ltx_cancel_up`, and the families `ltx_algpx_border_<colour>` and `ltx_algpx_<option>` (it accepts `ltx_bib_<scheme>` and `ltx_float_<type>` as families).
+- algpseudocodex's box colour goes verbatim into `cssstyle` (`border: 3px solid red!50`), an xcolor expression CSS cannot read (repro `listings-algorithms/algpseudocodex_box_options_are_class_tokens.tex`).
+- `\stop` after a `\ClassError` in a class read raw: `\@@end` does nothing while definitions are read, so the class reads on (the Error is reported; pdflatex ends the job with no page), where the old `\endinput` cut the file.
+- A reference form of a label is a copy that holds no `id` (tags_refnums.rs `kept_in_copy_below`): a constructor reads its id with `prop_string!`, never by unwrapping, and leaves the copy's element without an `xml:id`.
+- Not valid input, for the record: `\Set{{a|b} | x>0}` (pdflatex 2 `!`: braket.sty's math-active bar splits inside braces too, the binding keeps a braced bar) and `\Set{\sqrt[|a|]{x} | x>0}` (2 `!`, "Extra \middle").
+- XSLTVALID item 1: `f:maxcolumns` returns a number (0 for no equation) and counts through `ltx:equationgroup`s at any depth (`f:grouprows`); an `ltx:equationgroup` with no row is an empty `div` carrying its id (1902.04813, cond-mat/0101378, quant-ph/0007111). "No row" is what the table's own selects find (`f:rowkids`, `f:shown-constraints`): a group holding only a shown constraint keeps its table. Every id below a group is on the page: the groups nested in an anchor are anchors inside it, and a tagged group with no row inside a table is an id row, not an empty `tbody`. Guards `cluster_xslt_split::html_validity::a_group_table_s_colspan_is_a_number`, `a_group_with_no_row_is_an_anchor`, `a_group_with_only_a_constraint_keeps_its_table`.
+- Item 2: `rowspan`/`colspan` only on a `td`; a span cell gets `ltx_colspan ltx_colspan_N` and no rowspan mark; `LaTeXML.css`'s three `span.ltx_eqn_table` selectors read `:is([colspan], .ltx_colspan)` (ar5iv-css needs the same edit). Guard `a_span_cell_of_an_equation_table_has_no_span_attribute`. The constraint row's writer has the same change and no LaTeX input that reaches it in a note.
+- Item 3: the `m:math`'s class is not copied over the `ltx:Math`'s; `ltx_lone_formula` is set on the `ltx:Math`. An unparsed formula's page class is now `ltx_Math ltx_math_unparsed`. Guards `a_formula_with_a_class_keeps_ltx_math`, `latexml_post` `lone_formula_mark_is_on_the_ltx_math`.
+- Item 4: no `href` on a glossary reference's inner `abbr`/`span`. Guards `a_glossary_reference_s_inner_element_has_no_href`, `anchor_in_a_link::anchor_holding_a_link_is_a_point`, `perfect_kernel_batchissue1208`, `stream_a_recall` (moved).
+- Item 5: an ORCID contact whose link is below a `sup` gets no second link (2201.07362, 2302.01163, 2208.08888). A link in a contact's note is not the contact's own (`f:contact-refs`): an email, url or orcid contact with such a note keeps its link, the note set after it. Guards `an_orcid_link_in_a_superscript_is_the_only_link`, `a_link_in_a_contact_s_note_is_not_the_contact_s_link`.
+- Item 6: `ltx:listing`'s `mode="classes"` override is gone; `base-classes` skips a font or alignment token the element's class has (tokens split at a tab or newline too), `ltx:break` its own name's; `merge_class` joins by token. Guards `no_class_repeats_a_token`, `a_tab_separates_class_tokens`, `latexml_post` `merge_class_repeats_no_token`.
+- `binding/additions.rs` `KEPT` rule: an addition is kept where the binding's definition is the element's printer and a paper's own can only store for a printer we refuse. Under the standard classes `\abstract` (book) is the only frontmatter name that is an addition: `\title`, `\author`, `\date`, `\thanks` are LaTeX's, the others undefined there.
+- A stored abstract printed by the paper's chapter head is set with the state at the paper's printer, as in TeX: a macro redefined, a `\newif` flipped or a size given between `\abstract{…}` and `\maketitle` reads as pdflatex prints it, and a `\def` or flag set in the text does not leak. Only the printer's own size (`\small`) is not applied (CHAPTERHEADSTORE).
+- An `\@arraycr` that is a full copy of latex.ltx's `\@tabularcr`, its `\noalign{\vskip #1}` included, is followed since the batch and gives one empty row after `\\[2pt]` (7 rows for pdflatex's 6; 0 errors, no text lost). No paper seen.
+- An optional argument left open at the end of an `\input` file now ends there, as in TeX: "File ended while scanning use of" and its text dropped (tex.web §338), or "Paragraph ended before" at a `\par` before the end, the text from the `\par` on kept. It read on into the parent file to the first `]`.
+- A theorem's `counter_for_type` entry is cleared by a declaration with its own counter only when the counter bears the theorem's name; a renamed counter (`main theorem` → `main.theorem`) keeps it, as Perl.
+- REVTeX's `\acknowledgments` runs the kernel's heading-in-bibliography rule (OD #653) and closes the bibliography itself: the schema admits `ltx:acknowledgements` there, so nothing else would.
+- The elsarticle keyword reader knows `\end` by meaning (`native::own_name`), and stops at `\end{document}` or the end of input with `Error:expected:\@keyword@cut`.
+- A binding that means OUR environment `{X}` writes its two control sequences `\begin{X}` and `\end{X}` as single tokens (caption_sty.rs `own_environment`; the constructors Perl's caption.sty.ltxml:124-127 reaches, without `\begin`'s before/after hooks, as TeX), not `\begin{X}…\end{X}`: the environment is then ours whatever the document made of `\X`, and its end is its own. `\captionof` and `\captionof*` do.
+- The definitional-idiom matrix (`kit/defmatrix.py`) for `env:verbatim`, `\caption`, `\captionof`, `\subfloat`, `env:aligned`, `env:split`: no cell equal to pdflatex on the base differs on this batch.
+- A binding that must run at every `\input` says so with `<file>_unmarks_itself` (pgfutil-common.tex, witness 2102.05545): the once-only rule of PSTNODETWICE leaves it reloading (two `(Loading pgfutil-common.tex` after a package's own `\input pgfutil-common.tex`).
+- `\input xylatexml.tex`, `\input diagrams.tex` (no such file in TeX Live) and `\input tcblistingscore.code.tex` (48 `!` in latex) twice from a package are not valid TeX input; ours 0 Errors, one binding run each since PSTNODETWICE.
+- `\@ifdefinable` in the declarators (`current_ifdefinable`, sect08.rs): the kernel's test is the one `\@@ifdefinable` means (latex209.def's replacement included, which sets both); `\@rc@ifdefinable` grants and is consumed by `\new@command`, `\new@environment`, `\renew@environment`, `\renew@command`, `\provide@command`, `\declare@robustcommand` and `\newtheorem` (of a fresh name too); any other meaning is the document's macro, run with the name and `\lx@define@command` / `\lx@define@environment` (gzt.cls:21-28 records names so). For an environment the macro is asked about the begin code alone: the end code is defined after it, whatever it answers (`\lx@define@environment@end`; latex.ltx:1324-1331), and `\renew@environment` sets `\<name>` to `\relax` before asking (:1320), so a refusal there leaves the environment undefined, as in LaTeX (1 Error at its `\begin`; pdflatex 2 `!`). A kernel refusal is unchanged (row NEWENVREFUSEDEND). `\renewenvironment{quote}` over the binding's environment is unchanged (the binding's `{quote}` stays, with or without the grant). A locked environment (`abstract`, `thebibliography`) is not put to a document's own macro at all, where LaTeX asks it.
+- makecmds.sty's `\makecommand` over a defined command was the same silent loss (`\makecommand\foo[1]{NEW #1}` printed the old `\foo`); it takes the same cure, as do isov2.cls `\make@command` and glossaries-extra-bib2gls.sty:151.
+- babel catalan's `\l.l` prints as `l`, a raised `.`, `l` in three `ltx:text` (no word is split); not changed here.
+- AMSTEXPRIMEHAT: `h'^2` in an AMS-TeX document is an error in AMS-TeX (amstex.tex:300); ours stays silent by ruling (DG 2026-12-30: a deliberate leniency, no Error); files `a02`, `a08`, `p2c` of `PLAN_SINGLES2`.
+- Horizon: one binding language for Perl, compiled Rust and rhai.
+- Horizon: fully idiomatic Rust, the parity ties broken (DG's call).
+- CT1b: a row of the 2026-11 list with no text beyond its id.
+- CT1d: a row of the 2026-11 list with no text beyond its id.
+- DATELEG left the `\@date` store / date macros undone (DATEMACRO); no detail was recorded.
+- DATELEG left AUTHORNLABEL undone; no detail was recorded beyond the id.
+- INVDAG S3 named an authblk ink residual (AUTHBLKINK); no detail was recorded.
+- Idea, not scheduled (DG 2026-11-16): auto-enrich URL markup that links to a DOI (`doi:` text, `https://doi.org/…`) into the DOI link a binding's `\doi` would make; witness 2606.22730 (imsart over OmniBus, whose body `\renewcommand{\doi}` keeps the text unlinked, as pdflatex prints it).
+- Not a defect: a preamble `\renewcommand{\caption}` under caption.sty is undone at `\begin{document}` in TeX and here (caption.sty:258-269), so only a redefinition in the body reaches a sub-float.
+- As TeX: a curved xy arrow that bulges past its matrix lies outside the box in the PDF too; our `viewBox` with `overflow="visible"` draws it whole. Reopen only for a `table` float or another scrolling container, where it would be cut.
+- As TeX: `\newenvironment{code}{\verbatim}{\endverbatim}` never ends in pdflatex (latex.ltx:15438 is delimited by `\end{verbatim}`; 3 errors); ours 1 Error and the rest read as code.
+- siunitx version 2, not fixed on purpose (unrealistic input): `\si{a_\protect\mathrm{x}{y}}` has an empty subscript (`\lxs_script_protected:NNN` counts the arguments of the wrong name); `\si{m_\rtwo{a}{b}c}` gives subscript `ab` (version 2 `a`, then `bc`).
+- Deferred as invalid input: a zref-clever copy with an empty date (`\ProvidesExplPackage{zref-clever}{}{0.5.1}{…}`) gives 3 `!` in pdflatex, ours 1 Error from `\@ifpackagelater` and keeps the names.
+- Parked design: pdfTeX reads a multi-byte character as several undelimited arguments (octets); we have no faithful continuation token (empty breaks `\csname u8:#1#2#3\endcsname`, an `\lx@` token leaks into `\meaning`); bxjs is handled by OD 1497; reopen only with a non-bxjs witness.
+- Residuals of closed rows, pointers only: R1's clusters and witnesses, equation layout (#334), cropping (#337).
+- Rulings pending (2026-11): `\obeylines` `^^M`, `{framed}` items, biblatex anchors, R7 port-or-drop.
