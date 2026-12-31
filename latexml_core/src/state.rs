@@ -1940,26 +1940,59 @@ pub fn keep_refused_heading(token: &Token, definition: &Stored, scope: Option<Sc
 }
 
 /// A refused definition that is a plain `\@startsection` call replaces the wrapper a class's binding set round the heading
-/// (mn2e.cls:609 `\fixfootnotes`), so the kernel's heading (`\lx@kernel@<cs>`, sect04.rs) comes back.
+/// (mn2e.cls:609 `\fixfootnotes`), so the kernel's heading (`\lx@kernel@<cs>`, sect04.rs) comes back. Any refused
+/// definition replaces what a `\let` put there ([`gives_heading_away`]): `\let\subsection\S \renewcommand\subsection[1]{…}`.
 fn drop_heading_wrapper(token: &Token, refused: &Stored, scope: Option<Scope>) {
-  // (none for a native body, `\lx@kernel@chapter@counted`, which wraps nothing)
-  let is_plain = |meaning: Option<&Stored>| match meaning {
-    Some(Stored::Expandable(m)) => match m.get_expansion() {
+  let wrapper_dropped = is_plain_heading(refused) == Some(true)
+    && lookup_meaning(token).is_some_and(|meaning| is_plain_heading(&meaning) == Some(false));
+  if (wrapper_dropped || is_own_robust(token))
+    && let Some(kernels) = kernel_heading(token)
+  {
+    set_heading(token, kernels, scope);
+  }
+}
+
+/// Whether a macro's body opens with `\@startsection`; `None` for another meaning or a native body
+/// (`\lx@kernel@chapter@counted`), which wraps nothing.
+fn is_plain_heading(meaning: &Stored) -> Option<bool> {
+  match meaning {
+    Stored::Expandable(m) => match m.get_expansion() {
       Some(ExpansionBody::Tokens(body)) => {
         Some(body.unlist_ref().first() == Some(&crate::T_CS!("\\@startsection")))
       },
       _ => None,
     },
     _ => None,
-  };
-  if is_plain(Some(refused)) == Some(true)
-    && is_plain(lookup_meaning(token).as_ref()) == Some(false)
-    && let Some(kernels) = lookup_meaning(&crate::T_CS!(
-      token.with_cs_name(|cs| s!("\\lx@kernel@{}", cs.trim_start_matches('\\')))
-    ))
-  {
-    assign_meaning(token, kernels, scope);
   }
+}
+
+/// The kernel's heading named `token`, kept as `\lx@kernel@<cs>` (sect04.rs).
+fn kernel_heading(token: &Token) -> Option<Stored> {
+  let name = token.with_cs_name(|cs| s!("\\lx@kernel@{}", cs.trim_start_matches('\\')));
+  lookup_meaning(&crate::T_CS!(name)).filter(|kernels| is_plain_heading(kernels) == Some(true))
+}
+
+/// Whether `token` runs a robust command of LaTeXML's own (`\S`), told by the inner `\X␣` it calls: the wrapper of a
+/// document's copy, `\let\para\S`, is the document's.
+fn is_own_robust(token: &Token) -> bool {
+  robust_inner(token)
+    .and_then(|inner| lookup_meaning(&inner))
+    .and_then(|body| definition_origin(&body))
+    .is_some_and(|origin| origin.is_latexml_owned())
+}
+
+/// Whether a `\let` of `token` to the robust `target` gives a locked heading away, `\let\subsection\S`: it takes, as Perl's
+/// does (Package.pm:383-390). A robust command of the document's own may be its heading, so the lock refuses that one
+/// (OXIDIZED_DESIGN #568). Witnesses math0103224, math0102183, math0104140, math0201114, 1707.09176, 1811.08199, 2102.07848.
+fn gives_heading_away(token: &Token, target: &Token) -> bool {
+  token.with_cs_name(is_name_locked)
+    && !lock_waits_for_class()
+    && kernel_heading(token).is_some()
+    && is_own_robust(target)
+}
+
+fn set_heading(token: &Token, heading: Stored, scope: Option<Scope>) {
+  state_mut!().assign_internal(TableName::Meaning, token.get_cs_name(), heading, scope);
 }
 
 /// `token` as the heading `\@startsection{<type>}{<level>}{}{}{}{<last>}`, `binding` with its sixth argument set.
@@ -1987,12 +2020,7 @@ fn set_heading_last_argument(
   body.push(crate::T_END!());
   let mut heading = binding.clone();
   heading.expansion = Some(ExpansionBody::Tokens(Tokens::new(body)));
-  state_mut!().assign_internal(
-    TableName::Meaning,
-    token.get_cs_name(),
-    Stored::Expandable(Rc::new(heading)),
-    scope,
-  );
+  set_heading(token, Stored::Expandable(Rc::new(heading)), scope);
 }
 
 /// A shorthand for installing definitions
@@ -9035,10 +9063,13 @@ pub fn let_i(token1: &Token, token2: &Token, scope: Option<Scope>) {
   // `\DeclareRobustCommand`) would otherwise replace the logo with its typeset boxes (enumitem, colorspace and mathador
   // manuals); its `\let\TeX=\fveTeX` (:10-11, a `\def`) takes the plain path and replaces `\TeX`, as in Perl. Guard
   // `perfect_kernel_batch66b::robust_let_over_a_locked_constructor_keeps_it`.
+  //
+  // Not over a locked heading either, when the command is LaTeXML's own ([`gives_heading_away`]).
   if let Stored::Expandable(ref defn) = meaning
     && let Some(token2_space) = robust_wrapper_body(defn, token2)
     && !token1.with_str(|s| body_mentions(&token2_space, &s!("{s} ")))
     && !token1.with_str(|s| is_name_locked(&s!("{s} ")))
+    && !gives_heading_away(token1, token2)
   {
     let token1_space = crate::T_CS!(token1.with_str(|s| s!("{s} ")));
     // (1) Copy `\<token2><space>` body to `\<token1><space>`

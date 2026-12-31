@@ -12577,7 +12577,9 @@ every locked binding took the plain path, which leaves plain `:locked` to `\let`
 `robust_let_over_a_locked_constructor_keeps_it`, repro `macro-state/robust_let_over_locked_constructor`). Perl's `Let`
 (Package.pm:383-390) checks no lock and takes bera's logo, as pdflatex does; a `\let` to a non-robust meaning takes the
 plain path here too (bera.sty:10-11 `\def\fveTeX`, `\let\TeX=\fveTeX`, replaces `\TeX`), so the outcome follows the target's
-kind — 65int8f's behaviour, kept. Residual: the refused wrapper records `:redefined@nargs` 0 (state.rs, the dropped
+kind — 65int8f's behaviour, kept. A locked heading let to a robust command of LaTeXML's own (`\let\paragraph=\S`,
+1707.09176) takes the plain path as well, since no such command is a heading (repros
+`macro-state/heading_let_*`). Residual: the refused wrapper records `:redefined@nargs` 0 (state.rs, the dropped
 definition) even when the copied body takes arguments, so a class's `\let\abstract\myabs` (robust, `[1]`) is not read as a
 stored-argument setter. Only the kernel
 `\cite` is a locked robust macro today. The robust constructor path (`def_constructor`) records the lock under

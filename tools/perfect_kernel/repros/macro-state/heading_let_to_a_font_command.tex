@@ -1,0 +1,19 @@
+% mechanism: as heading_let_to_a_kernel_sign, for a command that takes an argument
+% witness: 2102.07848 (`\let\paragraph\textbf`)
+% oracle:  pdflatex 0 errors: "See Bold text.", "A b c" below, "Bold words go on.", the bold words bold
+% engines: 0.8.0 = right; rust MAIN1749 = 1 error, a paragraph in the note, false headings
+% expect:  0 errors; bold text, no heading
+% status:  RED (MAIN1749) -> GREEN (LETROBUST)
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<p xml:id="p1.1">See <text font="bold" xml:id="p1.1.1">Bold</text> text.<note `
+% row:     has `</tags>A <text font="bold" xml:id="footnote1.1">b</text> c</note>`
+% row:     has `<text font="bold" xml:id="p1.1.2">Bold words</text> go on.</p>`
+% row:     lacks `<paragraph`
+% row:     lacks `<subsubsection`
+\documentclass{article}
+\let\paragraph\textbf \let\subsubsection\textbf
+\begin{document}
+See \paragraph{Bold} text.\footnote{A \paragraph{b} c} \subsubsection{Bold words} go on.
+\end{document}

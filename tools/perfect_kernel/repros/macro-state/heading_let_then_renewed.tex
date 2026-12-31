@@ -1,0 +1,22 @@
+% mechanism: a redefinition the lock refuses puts the heading back over the `\let`, in its own scope
+% witness: none known (review shape)
+% oracle:  pdflatex 0 errors: "A §1." "Two" bold, "Text." "B §2." "1.1 Three"
+% engines: 0.8.0 = "§Two Text."; rust MAIN1749 = "Two" a heading, but "1" and "2" false ones
+% expect:  0 errors; the subsections "Two" and "Three"; the signs before and after the group
+% status:  RED (MAIN1749, silent) -> GREEN (LETROBUST)
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<p xml:id="S1.p1.1">A §1.</p>`
+% row:     has `<p xml:id="S1.SS1.p1.1">Text. B §2.</p>`
+% row:     count 1 `<title><tag close=" ">1.1</tag>Two</title>`
+% row:     count 1 `<title><tag close=" ">1.2</tag>Three</title>`
+% row:     count 2 `<subsection `
+\documentclass{article}
+\let\oldsub\subsection
+\let\subsection\S
+\begin{document}
+\section{One}
+A \subsection 1. {\renewcommand\subsection[1]{\par\textbf{#1}\par}\subsection{Two} Text.} B \subsection 2.
+\oldsub{Three}
+\end{document}
