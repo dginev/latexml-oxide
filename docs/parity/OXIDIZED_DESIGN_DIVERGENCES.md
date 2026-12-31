@@ -26560,10 +26560,11 @@ dropped; a `\par`-led delimiter stops at the second `}` (TeX loops); §395's `in
 `\lx@empty` (captions, headings) or `\lx@box@text@end` (boxes, lines: unexpandable, KPE 1633) stands for the token TeX sets
 after the argument (latex.ltx:16085-16087, :16253, :17259, :17310; plain.tex:576-578; caption3.sty:1706-1707): `\parbox`, `\makebox`/`\framebox`, `\raisebox`, `\leftline`, `\centerline`,
 captions, headings; `\unskip` follows it in headings and caption.sty's captions, whose `\@@par`/`\@finalstrut` (:16396)
-drop a last glue (§816). A caption's list copy (`\lx@toc@copy@text`) is only written (latex.ltx:17403, a
-`\protected@write`): a last macro the write expands reads its `}` there (TeX's error, kept), a robust-by-body one with
-parameters too; one it leaves — robust (no parameters, body opening with `\protect`), `\protected` or unexpandable,
-`\caption\textbf{…}` — takes `\lx@empty\unskip` (2605.24621). Where TeX errs
+drop a last glue (§816). The list copy of a caption or a heading is only written (latex.ltx:17351-17362, :17403, a
+`\protected@write`; `complete_list_copy`): a last macro the write expands reads its `}` there (TeX's error, kept; the
+write is simulated to tell); one it leaves — robust, `\protected`, unexpandable, or looking for an option (:1249) —
+takes `\lx@empty` for each argument it lacks, then `\unskip` (2605.24621), and prints nothing if one is a key or a
+length; so does any where nothing is written (`\nofiles`, an emptied `\addcontentsline`, `[]`, `list=no`). Where TeX errs
 (run-in headings, :17268-17270, :17313; no-width boxes; a kernel `\caption\textbf{…}`, whose `\textbf` takes `\sbox`'s
 `\color@endgroup`; a `\listoftables` reading such a copy) the text is kept, no error (row BOX395). In a `.bib` field
 the argument ends before the `}` with a Warning (OD 1335). **Perl**: KPE #1384. **Witness**: 1012.2852, astro-ph0107461, 2605.24621.

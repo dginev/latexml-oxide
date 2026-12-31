@@ -1,0 +1,17 @@
+% mechanism: `\@fileswfalse` stops no contents line (`\addcontentsline` never asks `\if@filesw`, latex.ltx:17351-17362), and
+%   a document's own float type `subject` is no sub-type of a type `ject`: both write, so the bare macro errs in both
+% witness: none (review of LISTCOPY)
+% oracle:  pdflatex 4 `!` ("Argument of \pl has an extra }", "Paragraph ended before \pl was complete", for each)
+% engines: rust MAIN1748 = 4 errors; 0 in an early build of LISTCOPY
+% status:  GREEN (MAIN1748), CONTROL
+% requires: subcaption.sty float.sty
+% row:     errors 4
+\documentclass{article}
+\usepackage{subcaption,float}
+\newfloat{subject}{h}{los}\floatname{subject}{Subject}
+\newcommand{\pl}[1]{(#1)}
+\makeatletter\@fileswfalse\makeatother
+\begin{document}
+\section{Using \pl} A.
+\begin{subject}x\caption{A \pl}\end{subject}
+\end{document}

@@ -19,7 +19,10 @@ pub(crate) fn load() -> Result<()> {
   //======================================================================
   // latex.ltx:9539-9545 `\nofiles` is `\@fileswfalse` (Perl: a no-op): no `.aux` is written, so `\lx@bibitem` expands
   // no label for it (witness astro-ph0207376); its other resets are not ported (OXIDIZED_DESIGN_DIVERGENCES #1212).
-  DefMacro!("\\nofiles", "\\@fileswfalse");
+  DefMacro!("\\nofiles", "\\@fileswfalse\\lx@nothing@written");
+  DefPrimitive!("\\lx@nothing@written", {
+    assign_value(crate::latex_constructs_rust_only::NOTHING_WRITTEN, true, Some(Scope::Local));
+  });
 
   // Perl: DefPrimitive('\listfiles', undef) — no-op. Required so the
   // autoload trigger for `\listfiles` (engine/tex.rs) gets overridden
