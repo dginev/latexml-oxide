@@ -1,0 +1,17 @@
+% mechanism: a second `\input pst-node.tex` met while definitions are read ran pst-node's binding again, which then saved its own `\fnode@ii`
+%   wrapper as the raw one: "Infinite digestion loop" at the first frame node. A binding runs once per document (Perl `loadLTXML`,
+%   Package.pm:2326-2328); only a raw file is read again (`content.rs` `input()`, the binding route).
+%   Here pst-tree.tex inputs pst-node.tex before the package is asked for, and the looping command is pst-tree's
+%   `\Tf` (pst-tree.tex:824 `\def\Tf@i{\Toval@ii{\fnode@ii()}}`).
+% oracle:  latex 0 `!`; A, a tree of a frame root over x and y, B
+% expect:  0 errors; x and y kept, B after the tree
+% status:  RED (MAIN1712: Fatal, infinite digestion loop) -> GREEN (PSTNODETWICEr0)
+% requires: pst-tree.sty pst-node.sty
+% row:     errors 0
+% row:     has `<p>A <text width="0.0pt"> </text><text width="0.0pt" yoffset="-56.9pt"><text width="0.0pt" yoffset="-2.2pt">x</text> <text width="0.0pt" yoffset="-1.2pt">y</text></text> B</p>`
+\documentclass{article}
+\usepackage{pst-tree}
+\usepackage{pst-node}
+\begin{document}
+A \pstree{\Tf}{\Tr{x}\Tr{y}} B
+\end{document}

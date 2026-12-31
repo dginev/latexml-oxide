@@ -5219,6 +5219,36 @@ fn content_tex_reinput_during_definitions_rereads() {
   assert!(xml.contains("«") || xml.contains("guillemets"), "{xml}");
 }
 
+/// A bound `.tex` is not read again: its binding runs once per document (Perl `loadLTXML`, Package.pm:2326-2328).
+/// pst-tree.tex inputs pst-node.tex, then pst-node.sty does; the second run of pst-node's binding saved its own
+/// `\fnode@ii` wrapper and `\fnode` never ended (1211.4706, 1212.1021, 1302.5734, 1608.04872).
+#[test]
+fn bound_tex_reinput_during_definitions_runs_its_binding_once() {
+  if !check_requirements(&["pst-tree.sty", "pst-node.sty"]) {
+    return;
+  }
+  let tex = r"\documentclass{article}
+\usepackage{pst-tree}
+\usepackage{pst-node}
+\begin{document}
+A
+\begin{pspicture}(-2,0)(2,2)
+\fnode(1,1){a}
+\rput(1,1){$W$}
+\end{pspicture}
+B
+\end{document}
+";
+  let (stderr, xml) = convert(tex, true);
+  assert_eq!(error_count(&stderr), 0, "{stderr}");
+  assert_eq!(
+    stderr.matches("(Loading pst-node.tex").count(),
+    1,
+    "{stderr}"
+  );
+  assert_eq!(xml.matches("<rect ").count(), 1, "{xml}");
+}
+
 /// pdfmanagement's l3pdffile/l3pdfdict user surface (`\pdffile_embed_file:nnn`
 /// pdfmanagement.ltx:3389, `\pdfdict_put:nnn`) builds PDF/A associated-file
 /// objects nothing reads back (tagpdf's ex-AF-file.tex:29-32) — absorbed.
