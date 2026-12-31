@@ -115,13 +115,11 @@ pub(super) fn url_in_markup(value: String) -> Result<String> {
 /// The X of a value that is one `\verb<c>X<c>` and nothing more, as GAP's citation has its address (1703.09276,
 /// 1502.02314). `\verb http://x.org/h` (0810.0820) has no such delimiter: TeX's would be the `h`.
 fn verb_argument(value: &str) -> Option<&str> {
-  let rest = value.trim().strip_prefix(r"\verb")?;
-  let rest = rest.strip_prefix('*').unwrap_or(rest);
-  let delimiter = rest
-    .chars()
-    .next()
-    .filter(|c| !c.is_alphabetic() && !c.is_whitespace() && *c != '*')?;
-  let typed = rest.strip_prefix(delimiter)?.strip_suffix(delimiter)?;
+  static VERB: LazyLock<Regex> =
+    LazyLock::new(|| Regex::new(r"(?s)^\\verb\*?([^\pL\s*])(.*)$").unwrap());
+  let parts = VERB.captures(value.trim())?;
+  let delimiter = parts.get(1)?.as_str();
+  let typed = parts.get(2)?.as_str().strip_suffix(delimiter)?;
   (!typed.contains(delimiter)).then_some(typed)
 }
 
@@ -191,11 +189,11 @@ fn read_markup(value: &str) -> Result<Option<(Option<String>, String)>> {
         {
           text.push_str(&symbol)
         },
-        (Catcode::CS, _) if token.defined_as(&T_CS!("\\verb")) => {
-          verb = true;
-          break;
-        },
         (Catcode::CS, _) => {
+          if token.defined_as(&T_CS!("\\verb")) {
+            verb = true;
+            break;
+          }
           if !expand_unexecuted(token)? {
             skip_assigned_name(&token)?;
           }
@@ -229,17 +227,18 @@ fn skip_assigned_name(token: &Token) -> Result<()> {
   if !token.reads_next_unexpanded() {
     return Ok(());
   }
+  let is = |name: &str| token.defined_as(&T_CS!(name));
   read_non_space()?;
-  if token.defined_as(&T_CS!("\\let")) {
-    if read_non_space()? == Some(T_OTHER!("=")) && read_token()? == Some(T_SPACE!()) {
+  if is("\\let") {
+    skip_spaces()?;
+    if if_next(T_OTHER!("="))? {
       read_token()?;
+      skip_one_space(false)?;
     }
-  } else if token.defined_as(&T_CS!("\\futurelet")) {
     read_token()?;
-  } else if ["\\def", "\\edef", "\\gdef", "\\xdef"]
-    .iter()
-    .any(|definer| token.defined_as(&T_CS!(*definer)))
-  {
+  } else if is("\\futurelet") {
+    read_token()?;
+  } else if is("\\def") || is("\\edef") || is("\\gdef") || is("\\xdef") {
     read_until_brace()?;
     read_arg(ExpansionLevel::Off)?;
   }
