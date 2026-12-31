@@ -68,7 +68,7 @@ jobs:
         with:
           fetch-depth: 0
 
-      # The list is regenerated after every tag (docs/release/RELEASING.md step 4); a tag whose files it lacks stops here.
+      # An earlier tag's bundled file that is neither listed nor this tree's own stops here (docs/release/RELEASING.md step 4).
       - name: check the list of earlier bundled stylesheets
         env:
           TAG: ${{ inputs.tag }}
