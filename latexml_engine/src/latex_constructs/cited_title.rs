@@ -27,7 +27,7 @@ pub(super) fn title_block() -> String {
     ""
   };
   s!(
-    r"\let\lx@own@maketitle\@maketitle\let\lx@own@thanks\thanks\let\@maketitle\lx@title@block{cited}"
+    r"\let\lx@own@maketitle\@maketitle\let\lx@own@thanks\thanks\let\lx@own@footnote\footnote\let\@maketitle\lx@title@block{cited}"
   )
 }
 
@@ -36,7 +36,7 @@ pub(super) fn title_block() -> String {
 /// They are the frontmatter's then, not the `\@thanks` the class prints next (iis.cls, 1304.7352).
 fn block_deposit() -> String {
   s!(
-    r"\let\lx@own@title\@title\let\lx@own@author\@author\let\lx@own@date\@date{}\let\thanks\lx@own@thanks\lx@own@maketitle\let\thanks\@gobble\global\let\@thanks\@empty\let\@title\lx@own@title\let\@author\lx@own@author\let\@date\lx@own@date",
+    r"\let\lx@own@title\@title\let\lx@own@author\@author\let\lx@own@date\@date{}\let\thanks\lx@own@thanks\lx@own@maketitle\let\thanks\lx@replay@thanks\global\let\@thanks\@empty\let\@title\lx@own@title\let\@author\lx@own@author\let\@date\lx@own@date",
     fields_as_held()
   )
 }
@@ -48,6 +48,17 @@ pub(super) fn in_title_block<T>(run: impl FnOnce(Tokens) -> Result<T>) -> Result
   let ran = run(block);
   AssignValue!(IN_TITLE_BLOCK => false, Some(Scope::Global));
   ran
+}
+
+/// `\lx@replay@thanks`, `\thanks` in the replay beside the title block: nothing. In the block, a copy the class's
+/// `\maketitle` made of it (`\let\footnote\thanks`, SCIS2025.cls:190, 2309.07117) sets the note in place, as the copy a
+/// class makes there does, whose `\let` the lock on `\footnote` refuses (qjmam.cls:160, 1712.07561).
+pub(super) fn replay_thanks() -> Token {
+  if lookup_bool(IN_TITLE_BLOCK) {
+    T_CS!("\\lx@own@footnote")
+  } else {
+    T_CS!("\\@gobble")
+  }
 }
 
 /// What the title block typeset where the replay ran it, with what it reported: the title page keeps both, the text

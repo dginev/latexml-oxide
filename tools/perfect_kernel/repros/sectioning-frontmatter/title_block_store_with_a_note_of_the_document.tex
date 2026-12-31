@@ -1,0 +1,25 @@
+% The document's own `\footnote`, in an argument the class stores and prints in its title block, after its `\maketitle` made `\footnote` a
+% copy of `\thanks`.
+% witness: 2611.16778 (poms1_V1.cls:971 `\AUTHOR{Ye Shi\footnote{Corresponding author. …}}`)
+% oracle:  pdflatex, at the foot: "The authors are listed in alphabetical order."
+% engines: rust 0.8.0 keeps it as a footnote; perl runs no class title page
+% expect:  the note once, at the name it marks, no words unclaimed
+% status:  GREEN (CLASSTHANKSREPLAY)
+% row:     errors 0
+% row:     warnings 0
+% row:     count 1 `The authors are listed in alphabetical order.`
+% row:     count 1 `Ann Able`
+\begin{filecontents*}[overwrite]{opsproc.cls}
+\ProvidesClass{opsproc}
+\LoadClass{article}
+\def\AUTHOR#1{\gdef\@AUTHOR{#1}}
+\def\maketitle{\par\begingroup\let\footnote\thanks\@maketitle\@thanks\endgroup}
+\def\@maketitle{\begin{center}{\LARGE\@title\par}\@AUTHOR\par\end{center}}
+\end{filecontents*}
+\documentclass{opsproc}
+\title{Fast Music}
+\AUTHOR{Ann Able\footnote{The authors are listed in alphabetical order.}}
+\begin{document}
+\maketitle
+First paragraph.
+\end{document}
