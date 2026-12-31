@@ -46,6 +46,9 @@ Rules:
 - BINDINGS OUTRANK RAW: if a Rust binding exists (`latexml_package/src/package`,
   `latexml_contrib/src`), the fix lives in the binding's faithful semantics;
   otherwise it lives in the kernel/engine so the raw code runs.
+- REGRESSION TRIAGE (DG 2026-12-31): `git blame -w -C` the lines that changed the outcome, as they stood before the change
+  (`git log -S'<token>' -- <file>` where blame stops at a move), and find the pull request that wrote them (`(#N)` in the
+  subject; `gh pr view N --json title,body`). Run its tests and witnesses; the fix plan serves its reason and the new one.
 - CLASSIFY every root by running Perl on the same host (`/usr/local/bin/latexml`,
   verbose, never `--quiet`): RUST-ONLY (Perl clean), SHARED (Perl fails identically),
   PERL-ORIGIN (inherited Perl binding bug, cite the `.ltxml` line).

@@ -46,6 +46,9 @@ Your review is the writer's next brief: make every finding something a fix round
   keep and numbering calls follow `docs/parity/FIDELITY_CHARTER.md`.
 - Generalization: no package/class special case outside that package's own binding, no
   rule keyed to one witness's text.
+- Lines the diff changes or removes were written for a reason: `git blame -w -C` them on the base, find their pull request
+  (`(#N)` in the subject), and run its repros and one or two of its witness papers on both builds. A reason the diff no
+  longer serves is a finding, with that pull request named (DG 2026-12-31).
 - rust-libxml hazards on any DOM surgery: `rename_node` recreates the node (old handle
   dead), `unwrap_nodes`/`replace_node` splice children up, adjacent text nodes passed to
   `add_next_sibling` are merged and one is freed; iterate snapshots.
