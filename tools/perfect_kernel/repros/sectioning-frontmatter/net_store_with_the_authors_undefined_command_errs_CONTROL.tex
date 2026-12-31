@@ -1,0 +1,28 @@
+% mechanism: the store `\@sponsors` holds `\SP@opr`, which the class binds as it prints, and `\Watre`, the author's own misspelling: the
+%   words are placed and the misspelling errs, as in TeX
+% oracle:  pdflatex 1 `!` (`\Watre` undefined), "Funded by Board of Holland under contract seventeen."
+% expect:  1 error, as pdflatex; the sponsor's words kept
+% status:  GREEN (GREEN on MAIN1749: control of net_store_of_class_operators_is_no_note)
+% row:     errors 1
+% row:     warnings 1
+% row:     has `Board of Holland`
+% row:     has `contract seventeen`
+\begin{filecontents*}[overwrite]{netcot.cls}
+\ProvidesClass{netcot}
+\LoadClass{article}
+\let\@sponsors\@empty
+\newcommand\sponsor[2]{\g@addto@macro\@sponsors{\SP@opr{#1}{#2}}}
+\renewcommand\maketitle{\begingroup
+  {\Large\@title\par}\@author\par
+  \def\SP@opr##1##2{Funded by \textbf{##1} under ##2.\par}%
+  \@sponsors
+  \endgroup}
+\end{filecontents*}
+\documentclass{netcot}
+\begin{document}
+\title{A title}
+\author{Ann Able}
+\sponsor{\Watre Board of Holland}{contract seventeen}
+\maketitle
+Body.
+\end{document}

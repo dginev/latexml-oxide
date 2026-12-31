@@ -6253,6 +6253,50 @@ pub fn hand_net_begin_code_stores() -> Result<()> {
   Ok(())
 }
 
+/// Does `value` hold a command undefined here that the class's code gives a meaning only while it prints the store
+/// (REVTeX's `\let\AU@opr\@author@present`: 1207.5618)? A command no class binds is the author's mistake, and errs.
+fn holds_a_class_operator(value: &Tokens) -> bool {
+  let undefined: Vec<&Token> = value
+    .unlist_ref()
+    .iter()
+    .filter(|t| t.get_catcode() == Catcode::CS && lookup_meaning(t).is_none())
+    .collect();
+  let binds = |t: &Token| {
+    [
+      "\\let",
+      "\\def",
+      "\\edef",
+      "\\gdef",
+      "\\xdef",
+      "\\newcommand",
+      "\\renewcommand",
+    ]
+    .iter()
+    .any(|cs| x_equals(t, &T_CS!(*cs)))
+  };
+  // (`\let\X`, `\newcommand{\X}`)
+  let bound_in = |body: &[Token]| {
+    body.iter().enumerate().any(|(at, t)| {
+      undefined.contains(&t)
+        && body[..at]
+          .iter()
+          .rfind(|before| before.get_catcode() != Catcode::BEGIN)
+          .is_some_and(binds)
+    })
+  };
+  !undefined.is_empty()
+    && current_meanings_where(
+      |stored| matches!(stored, Stored::Expandable(d) if d.get_origin() == DefinitionOrigin::File),
+    )
+    .iter()
+    .any(|(_, reader)| match reader {
+      Stored::Expandable(d) => {
+        matches!(d.get_expansion(), Some(ExpansionBody::Tokens(body)) if bound_in(body.unlist_ref()))
+      },
+      _ => false,
+    })
+}
+
 /// The net's notes ([`hand_net_stores`]) of the stores `handed`, digested.
 fn net_note_calls(handed: Vec<SymStr>) -> Result<Vec<Digested>> {
   let mut calls: Vec<Token> = Vec::new();
@@ -6263,6 +6307,9 @@ fn net_note_calls(handed: Vec<SymStr>) -> Result<Vec<Digested>> {
     let Some(value) = net_value(&cs) else {
       continue;
     };
+    if holds_a_class_operator(&value) {
+      continue;
+    }
     let bare = name.trim_start_matches('\\');
     assign_value(
       &s!("lx_net_class_text_{bare}"),
