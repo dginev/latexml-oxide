@@ -1,7 +1,6 @@
-//! colortab.tex (Timothy Van Zandt): colours behind the cells of a table. No Perl binding; line numbers are v1.0's.
-//! TeX measures the rows and lays rules under them, by the preamble `\coloralign` keeps or LaTeX's `\@preamble` (:53-108);
-//! here a colour row gives each column the background colortbl's `\cellcolor` gives a cell, in the rows it is for.
-//! The file is not read raw: all it holds is this user layer. Witnesses math0310457, 2001.03239.
+//! colortab.tex v1.0 (Timothy Van Zandt; no Perl binding, not read raw: it is all user layer). TeX lays rules under the
+//! rows by their `\@preamble` (:53-108); here a colour row gives each column the background `\cellcolor` gives a cell, in
+//! the rows it is for. Witnesses math0310457, 2001.03239.
 use std::collections::VecDeque;
 
 use latexml_core::common::color::{BLACK, Color};
