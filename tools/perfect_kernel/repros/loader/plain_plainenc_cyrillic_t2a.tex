@@ -1,0 +1,17 @@
+% mechanism: our plain base (latexml_engine/src/tex.rs) defined a no-op `\AtBeginDocument`, which plain.tex, Perl's
+%   TeX.pool and TeX leave undefined; generic files tell LaTeX from plain by that name (babel.def:43, hyphen.cfg:44).
+% witness: 1403.2253 (cp1251 bytes, written here as `^^xx`)
+% oracle:  pdftex (plain, TL 2025) 1 error: undefined `\bbl@opt@layout` at txtbabel.def:40; the word's six letters are
+%   not in cmr10 (6 `Missing character`), so the page shows "Body alpha omega."
+% engines: rust MAIN1717 34 errors, the text replaced by names of control sequences
+% expect:  exactly TeX's one error, 0 warnings; the word decoded through cp1251 (the text the source means)
+% requires: plainenc.tex
+% preload: ar5iv.sty
+% row:     errors 1
+% row:     has `Body alpha Привет omega.`
+% status:  GREEN (RED on MAIN1717)
+\input plainenc
+\fontencoding{T2A}
+\inputencoding{cp1251}
+Body alpha ^^cf^^f0^^e8^^e2^^e5^^f2 omega.
+\bye
