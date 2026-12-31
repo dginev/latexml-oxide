@@ -864,3 +864,19 @@ A local `\advance` after `\span\omit` in a math `array` cell is undone at the ne
 its columns. pst-node's `\psspan n` (pst-node.tex:1235-1238, a local count-down of `\@multicnt`) then spans past the
 row end for n > 2 in an array: 2503.06763's 60 "Extra alignment tab" errors. Row SPANMATHLOCAL; fix site the column
 loop of tex_tables.rs (the `"span"` branch, `spanning`), not yet root-caused below it.
+
+## array_cell_end_relax_* and array_at_*_relax_* (CELLRELAX, GREEN)
+tex.web §342 hands a macro at a cell's end the column's v-part token by token. array.sty:97-103 `\insert@column` (and
+:106-112 for p/m/b) ends it `\textonly@unskip <{…} \relax` before `\d@llarend`, and :422 `\@classv` ends an `@{…}`/`!{…}`
+with `\relax`; ours had the cell group's `\endgroup` (and the next column's `\begingroup`) there, so `\diagbox &`
+(diagbox.sty:212, two arguments) or `@{\extracolsep}` took it: "Attempt to close non-boxing group". `group_cell`
+(`alignment/template.rs`) puts `\relax` before the `\endgroup`, `array_sty.rs` ends `@{}` and `!{}` with one. The kernel's
+tabular (latex.ltx:16664-16700) has neither and is unchanged. Witnesses 2206.09548, 2303.09381, 1711.06680, 2609.12935,
+2312.07662.
+
+## tablenotetext_cr_* (TABLENOTECR, GREEN)
+`\tablenotetext{a}{x \\ y}` typed inside a table: the classes set the note after the table under `\@parboxrestore`
+(latex.ltx:16288; emulateapj.cls:1319, :1424-1427), so its `\\` is `\@normalcr`. Ours digests the note in the cell, where
+`\\` ended the table's row inside the note's frame. `\lx@deluxe@tablenotetext` (`deluxetable_sty.rs`) lets `\\` be
+`\@normalcr` in its own frame; the `\\` after the note ends the row (`tablenotetext_cr_row_after_the_note`). Witnesses
+astro-ph0010174, 0708.0835.
