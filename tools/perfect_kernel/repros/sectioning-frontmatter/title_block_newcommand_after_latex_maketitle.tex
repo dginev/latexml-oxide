@@ -1,0 +1,23 @@
+% mechanism: the class's `\maketitle` runs LaTeX's first (`\@origmaketitle`), then `\newcommand`s `\@maketitle`: in the replay the name is `\lx@title@block` over no block of the class's
+% witness: synthetic (neighbour of 1608.01385)
+% oracle:  pdflatex 0 `!`: the title page prints "Presented in Partial Fulfillment …" and "Dissertation Committee: …"
+% engines: rust MAIN080 kept; MAIN1728 lost the page
+% status:  RED (MAIN1728) -> GREEN (TITLEPAGENEWCMD)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<p align="center">Presented in Partial Fulfillment by</p>`
+% row:     has `<pubnote name="Dissertation Committee: ">Prof. Carol Member</pubnote>`
+\begin{filecontents}[overwrite]{tbafterlatex.cls}
+\LoadClass{report}
+\def\member#1{\def\@member{#1}}\def\@member{}
+\let\@origmaketitle\maketitle
+\renewcommand\maketitle{\@origmaketitle\newcommand\@maketitle{\begin{center}{\Large \@title \par}Presented in Partial Fulfillment by \@author\par Dissertation Committee: \@member\end{center}}\@maketitle\let\maketitle\relax}
+\end{filecontents}
+\documentclass{tbafterlatex}
+\title{A Thesis Title}
+\author{Ann Author}
+\member{Prof. Carol Member}
+\begin{document}
+\maketitle
+Body text.
+\end{document}

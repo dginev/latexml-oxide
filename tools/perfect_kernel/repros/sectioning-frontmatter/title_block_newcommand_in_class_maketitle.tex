@@ -1,0 +1,49 @@
+% mechanism: the class's `\maketitle` body `\newcommand`s `\@maketitle` and runs it, over report[titlepage], which defines none (report.cls:175-225)
+% witness: 1608.01385 (osudissert96-mods.sty:749-826); hep-lat0212009, 0906.0964, 0912.2937, 1308.2182, 1502.00578, 1608.08618, 1705.09269, 2108.00330, 2112.02992, 2508.19274, 2603.20906
+% oracle:  pdflatex 0 `!`: the title page prints "Presented in Partial Fulfillment …" and "Dissertation Committee: …"
+% engines: rust MAIN080 kept; MAIN1728 lost the page (0 Errors, Warning frontmatter:unclaimed_store): `\new@command` refused the reading's wrapper; Perl loses it (5 Errors, KNOWN_PERL_ERRORS 1739)
+% status:  RED (MAIN1728) -> GREEN (TITLEPAGENEWCMD)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `Presented in Partial Fulfillment of the Requirements for`
+% row:     has `<p><text fontsize="120%">Dissertation Committee:</text></p> <p>Prof. Bob Advisor, Advisor</p> <p>Prof. Carol Member</p> <p>Prof. Dan Member</p>`
+% row:     has `Graduate Program in Physics`
+\begin{filecontents}[overwrite]{tbnewcmd.cls}
+\LoadClass[12pt,titlepage]{report}
+\gdef\@author{}\gdef\@title{}
+\def\authordegrees#1{\def\@authordegrees{#1}}\def\@authordegrees{}
+\def\degree#1{\def\@degree{#1}}\def\@degree{Doctor of Philosophy}
+\def\committee#1{\def\@committee{#1}}\def\@committee{Dissertation}
+\def\unit#1{\def\@unit{#1}}\def\@unit{Department of Engineering}
+\def\@advisorname{}
+\def\advisorname#1{\edef\@advisorname{\@advisorname \vskip .75em #1}}
+\def\@member{}
+\def\member#1{\edef\@member{\@member \vskip .75em #1}}
+\renewcommand\maketitle{\newcommand\@maketitle{\begin{titlepage}\null\vfil
+  \begin{center}{\Large \@title \par}\vskip 40pt
+  {\large Presented in Partial Fulfillment of the Requirements for \\
+   the Degree \@degree{} in the \\ Graduate School of Some University}
+  \vskip 20pt {\large By}\vskip 20pt
+  {\large \begin{tabular}[t]{c}\@author , \@authordegrees\end{tabular}\par}
+  \vskip 15pt
+  {\large \begin{tabular}[t]{c}Graduate Program in \@unit\end{tabular}\par}
+  \end{center}\par\vskip 45pt
+  \centerline{\begin{minipage}[t]{3.0in}
+    {\large \@committee{} Committee:}\centering\vskip 3pt
+    \@advisorname, Advisor \@member
+  \end{minipage}}\vfil\null\end{titlepage}\setcounter{footnote}{0}\let\thanks\relax}
+  \@maketitle\gdef\@thanks{}\let\maketitle\relax}
+\end{filecontents}
+\documentclass{tbnewcmd}
+\title{A Thesis Title}
+\author{Ann Author}
+\advisorname{Prof.~Bob Advisor}
+\degree{Doctor of Philosophy}
+\member{Prof.~Carol Member}
+\member{Prof.~Dan Member}
+\authordegrees{M.S.}
+\unit{Physics}
+\begin{document}
+\maketitle
+Body text.
+\end{document}

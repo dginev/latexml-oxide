@@ -1,0 +1,24 @@
+% mechanism: the class's `\maketitle` body `\newcommand`s `\@maketitle` over article without its title page, which defines one (article.cls:205)
+% witness: synthetic (neighbour of 1608.01385)
+% oracle:  pdflatex 1 `!` (LaTeX Error: Command \@maketitle already defined), article's own page printed: no "Partial Fulfillment"
+% engines: rust MAIN1728 refuses as Perl does (Info "Ignoring redefinition (\newcommand)"), the `\member` words counted by Warning frontmatter:unclaimed_store; MAIN080 printed the class's page
+% status:  GREEN (no-regression control)
+% row:     errors 0
+% row:     warnings 1
+% row:     has `<title>A Thesis Title</title>`
+% row:     lacks `Partial Fulfillment`
+\begin{filecontents}[overwrite]{tbarticle.cls}
+\LoadClass{article}
+\def\member#1{\def\@member{#1}}\def\@member{}
+\renewcommand\maketitle{\newcommand\@maketitle{\begin{center}{\Large \@title \par}Presented in Partial Fulfillment by \@author\par Dissertation Committee: \@member\end{center}}
+  \@maketitle\let\maketitle\relax}
+\end{filecontents}
+\documentclass{tbarticle}
+
+\title{A Thesis Title}
+\author{Ann Author}
+\member{Prof. Carol Member}
+\begin{document}
+\maketitle
+Body text.
+\end{document}

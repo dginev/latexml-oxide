@@ -148,6 +148,26 @@ thread_local! {
   static TITLE_READ: Cell<bool> = const { Cell::new(false) };
 }
 
+/// Is `cs`, by meaning, a title block LaTeX does not have here, which `\newcommand` takes (OD 1631): our own
+/// `\@maketitle` under a standard class set with its title page (report.cls:175-225), or a title-page run's stand-in
+/// around none? osudissert96-mods.sty:749 `\renewcommand\maketitle{\newcommand\@maketitle{…}\@maketitle}`, 1608.01385.
+pub(crate) fn no_title_block_here(cs: &Token) -> bool {
+  let meaning = |cs: &Token| lookup_definition(cs).ok().flatten();
+  let same = |cs: &Token, other: &str| match (meaning(cs), meaning(&T_CS!(other))) {
+    (Some(a), Some(b)) => Rc::ptr_eq(&a, &b),
+    _ => false,
+  };
+  // (the kernel's, or the stand-in a title-page run put at its marker, under a class whose title page defines none)
+  let latex_has_none = |cs: &Token| {
+    (is_latex_maketitle(cs) || same(cs, "\\lx@kernel@maketitle"))
+      && lookup_bool(&class_titlepage_key(&lookup_string(DOCUMENT_CLASS_BINDING)))
+  };
+  let own = T_CS!("\\lx@own@maketitle");
+  same(cs, "\\lx@title@page@free")
+    || latex_has_none(cs)
+    || (same(cs, "\\lx@title@block") && (is_definable(&own) || latex_has_none(&own)))
+}
+
 /// `\lx@title@page@family`: the `\and` family's meanings, at `\@author`'s first print in the run.
 pub(super) fn note_family() {
   FAMILY.with_borrow_mut(|family| {
@@ -239,6 +259,9 @@ pub(crate) fn title_page_reading() -> Result<Rc<TitlePageReading>> {
     inject.extend(marks);
   }
   inject.extend(title_mark()?);
+  // (LaTeX has no `\@maketitle` here: the wrapper below is free for the class's `\newcommand`, [`no_title_block_here`])
+  let found = T_CS!("\\@maketitle");
+  let free = is_definable(&found) || no_title_block_here(&found);
   // (last, as it takes the `\@maketitle` in force: one the class's `\maketitle` defines for itself is its own code)
   // (its end is marked where it takes no argument, which would be the mark)
   inject.extend(
@@ -249,6 +272,9 @@ pub(crate) fn title_page_reading() -> Result<Rc<TitlePageReading>> {
     })
     .unlist(),
   );
+  if free {
+    inject.extend(mouth::tokenize_internal(r"\let\lx@title@page@free\@maketitle").unlist());
+  }
   // (the class's own `\thanks` kept aside before the run sets the net's in its place)
   let mut tokens = mouth::tokenize_internal(r"{\let\lx@check@thanks\thanks").unlist();
   // (and the Infos building the run gives — a `\maketitle` body not replayable — are the deposit's, which gives them)

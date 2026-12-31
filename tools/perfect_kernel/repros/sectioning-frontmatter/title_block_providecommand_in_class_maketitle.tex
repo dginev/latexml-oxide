@@ -1,0 +1,24 @@
+% mechanism: the class's `\maketitle` body `\providecommand`s `\@maketitle` over report: none is defined there, so it defines
+% witness: synthetic (neighbour of 1608.01385)
+% oracle:  pdflatex 0 `!`: the title page prints "Presented in Partial Fulfillment …" and "Dissertation Committee: …"
+% engines: rust MAIN080 kept; MAIN1728 lost the page
+% status:  RED (MAIN1728) -> GREEN (TITLEPAGENEWCMD)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<p align="center">Presented in Partial Fulfillment by</p>`
+% row:     has `<pubnote name="Dissertation Committee: ">Prof. Carol Member</pubnote>`
+\begin{filecontents}[overwrite]{tbprovide.cls}
+\LoadClass{report}
+\def\member#1{\def\@member{#1}}\def\@member{}
+\renewcommand\maketitle{\providecommand\@maketitle{\begin{center}{\Large \@title \par}Presented in Partial Fulfillment by \@author\par Dissertation Committee: \@member\end{center}}
+  \@maketitle\let\maketitle\relax}
+\end{filecontents}
+\documentclass{tbprovide}
+
+\title{A Thesis Title}
+\author{Ann Author}
+\member{Prof. Carol Member}
+\begin{document}
+\maketitle
+Body text.
+\end{document}
