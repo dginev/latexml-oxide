@@ -312,39 +312,52 @@ fn amstex_display_tag_in_an_halign_cell_reads_to_the_display_end() {
 /// that closes a group opened before the `\tag` raises "Argument of \tag has an extra }", is backed up behind an
 /// inserted `\par` and the scan goes on (§395), so the `\par` raises the runaway error too: pdftex reports both on
 /// `{$$ a=b\tag 1}$$ x $$`, then "Missing $ inserted" and "Display math should end with $$" for the `\par` in the
-/// display; ours ignores a `\par` in math (as Perl), so the `}` ends the display with "Extra }, or forgotten $": 3
-/// errors for pdftex's 4. TeX drops the call, so the tag is dropped; `a=b` and `x` survive, each in its display.
-/// The `\par` in the first display's `tex="a=b\par"` is the one §395's recovery inserted before the `}`, not the
-/// author's; it is harmless (a `\par` in math is ignored, as in Perl).
+/// display (§1046-1047, §1197); ours the same 4 (KRN28, OD 1625). TeX drops the call, so the tag is dropped; `a=b`
+/// and `x` survive, each in its display. In `$$ c=d\tag 2\par$$` the `\par` ends the display the same way and the
+/// `$$` after it opens one that `\enddocument` meets: pdftex's second pair there (5 `!`), ours one "malformed" Error
+/// (row DISPLAYSTOPEND: `mmode+stop` is not read as §1046), 4 in all.
 #[test]
 fn amstex_tag_argument_errors() {
   let (log, xml) = convert_counted(
     "\\input amstex\n\\input amsppt.sty\n\\document\n{$$ a=b\\tag 1}$$ x $$\n\\enddocument\n",
   );
-  assert_eq!((error_count(&log), warning_count(&log)), (3, 0), "{log}");
-  let first = log
-    .find("Argument of \\tag has an extra }")
-    .unwrap_or_else(|| panic!("{log}"));
-  let second = log
-    .find("Paragraph ended before \\tag was complete")
-    .unwrap_or_else(|| panic!("{log}"));
-  let third = log
-    .find("Extra }, or forgotten $")
-    .unwrap_or_else(|| panic!("{log}"));
-  assert!(first < second && second < third, "{log}");
+  assert_eq!((error_count(&log), warning_count(&log)), (4, 0), "{log}");
+  let at = |message: &str| {
+    log
+      .find(message)
+      .unwrap_or_else(|| panic!("{message}: {log}"))
+  };
+  let order = [
+    at("Argument of \\tag has an extra }"),
+    at("Paragraph ended before \\tag was complete"),
+    at("Missing $ inserted"),
+    at("Missing $ closing display math."),
+  ];
+  assert!(order.is_sorted(), "{log}");
   assert!(!xml.contains("<tags>"), "{xml}");
   assert_eq!(
     element(&xml, "<equation xml:id=\"id1.1\">", "</equation>"),
-    "<equation xml:id=\"id1.1\">\n<Math mode=\"display\" tex=\"a=b\\par\" text=\"a = b\" xml:id=\"id1.1.1\">\n\
+    "<equation xml:id=\"id1.1\">\n<Math mode=\"display\" tex=\"a=b\" text=\"a = b\" xml:id=\"id1.1.1\">\n\
      <XMath xml:id=\"id1.1.1.1\">\n<XMApp xml:id=\"id1.1.1.1.1\">\n\
      <XMTok meaning=\"equals\" role=\"RELOP\">=</XMTok>\n<XMTok font=\"italic\" role=\"UNKNOWN\">a</XMTok>\n\
      <XMTok font=\"italic\" role=\"UNKNOWN\">b</XMTok>\n</XMApp>\n</XMath>\n</Math>\n</equation>",
     "{xml}"
   );
+  let second = xml.find("tex=\"x\"").unwrap_or_else(|| panic!("{xml}"));
+  let start = xml[..second]
+    .rfind("<equation ")
+    .unwrap_or_else(|| panic!("{xml}"));
+  let id = xml[start..]
+    .split('"')
+    .nth(1)
+    .unwrap_or_default()
+    .to_string();
   assert_eq!(
-    element(&xml, "<equation xml:id=\"id1.2\">", "</equation>"),
-    "<equation xml:id=\"id1.2\">\n<Math mode=\"display\" tex=\"x\" text=\"x\" xml:id=\"id1.2.1\">\n\
-     <XMath xml:id=\"id1.2.1.1\">\n<XMTok font=\"italic\" role=\"UNKNOWN\">x</XMTok>\n</XMath>\n</Math>\n</equation>",
+    element(&xml, &format!("<equation xml:id=\"{id}\">"), "</equation>"),
+    format!(
+      "<equation xml:id=\"{id}\">\n<Math mode=\"display\" tex=\"x\" text=\"x\" xml:id=\"{id}.1\">\n\
+       <XMath xml:id=\"{id}.1.1\">\n<XMTok font=\"italic\" role=\"UNKNOWN\">x</XMTok>\n</XMath>\n</Math>\n</equation>"
+    ),
     "{xml}"
   );
   assert_eq!(xml.matches("<equation ").count(), 2, "{xml}");
@@ -353,14 +366,22 @@ fn amstex_tag_argument_errors() {
     "\\input amstex\n\\input amsppt.sty\n\\document\n$$ c=d\\tag{2\\par$$\n\\enddocument\n",
   ] {
     let (log, xml) = convert_counted(tex);
-    assert_eq!((error_count(&log), warning_count(&log)), (1, 0), "{log}");
-    assert!(
-      log.contains("Paragraph ended before \\tag was complete"),
-      "{log}"
-    );
+    assert_eq!((error_count(&log), warning_count(&log)), (4, 0), "{log}");
+    let at = |message: &str| {
+      log
+        .find(message)
+        .unwrap_or_else(|| panic!("{message}: {log}"))
+    };
+    let order = [
+      at("Paragraph ended before \\tag was complete"),
+      at("Missing $ inserted"),
+      at("Missing $ closing display math."),
+      at("Closing tag \"ltx:document\" whose open descendents do not auto-close"),
+    ];
+    assert!(order.is_sorted(), "{log}");
     assert!(!xml.contains("<tags>"), "{xml}");
     assert!(
-      xml.contains("<Math mode=\"display\" tex=\"c=d\\par\" text=\"c = d\""),
+      xml.contains("<Math mode=\"display\" tex=\"c=d\" text=\"c = d\""),
       "{xml}"
     );
   }
