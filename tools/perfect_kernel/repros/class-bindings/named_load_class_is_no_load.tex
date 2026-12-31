@@ -1,0 +1,18 @@
+% mechanism: the class beside it loads article by its name and only names `\LoadClass` elsewhere: in an `\iffalse` branch
+%   TeX skips, in a message's text, after `\string` and `\meaning`. None of these runs the command with a class as its
+%   argument, so the class's code is all known (binding/additions.rs `Structure::only_named`) and `\bibname` is ours alone.
+% witness: combine.cls:214, scrfontsizes.sty:96, koma-script-source-doc.cls (`\DoNotIndex`) (TeX Live); no paper
+% oracle:  pdflatex 0 `!`: "description DEF; lx@nosuch@name UNDEF; Own bibname."
+% engines: rust MAIN1728 as pdflatex; LOADCLASSCOMPUTED round 0 "Bibliography." (the class counted as not known)
+% expect:  0 errors; article's name is defined and the document's own `\bibname` is used
+% status:  RED (LOADCLASSCOMPUTED round 0) -> GREEN (round 1); MAIN1728 green
+% row:     errors 0
+% row:     has `description DEF; lx@nosuch@name UNDEF; Own bibname.`
+\documentclass{lxnamedload}
+\makeatletter
+\newcommand\isdef[1]{#1 \@ifundefined{#1}{UNDEF}{DEF}; }
+\makeatother
+\newcommand{\bibname}{Own bibname}
+\begin{document}
+\isdef{description}\isdef{lx@nosuch@name}\bibname.
+\end{document}

@@ -531,10 +531,12 @@ fn files_beside(path: &str, code: &[u8]) -> Vec<String> {
 }
 
 /// A group or a conditional open in a file's code.
+#[derive(Clone, Copy)]
 enum Open<'a> {
   /// a brace, with the two commands before it: `\def\name{`, `\DeclareOption{name}{`
   Group(&'a [u8], &'a [u8]),
-  Conditional,
+  /// with whether it is the branch of a literal `\iffalse`, which TeX skips
+  Conditional(bool),
 }
 
 impl Open<'_> {
@@ -550,15 +552,34 @@ impl Open<'_> {
         .expect("a valid pattern")
     });
     match self {
-      Open::Conditional => true,
+      Open::Conditional(_) => true,
       Open::Group(before, command) => {
         BRANCH.is_match(command) || DEFINER.is_match(before) || DEFINER.is_match(command)
       },
     }
   }
+
+  /// Is it the text a message command prints or `\DoNotIndex` lists (combine.cls:214, koma-script-source-doc.cls), not the
+  /// body of a macro so named (`\def\a@error#1{…}`)?
+  fn is_text(&self) -> bool {
+    static MESSAGE: LazyLock<Regex> = LazyLock::new(|| {
+      Regex::new(
+        r"(?-u)(?:(?i:error|warning|info|no@?line|message)|Note|typeout|wlog)$|^DoNotIndex$",
+      )
+      .expect("a valid pattern")
+    });
+    static DEFINER: LazyLock<Regex> = LazyLock::new(|| {
+      Regex::new(r"(?-u)(?i:def)$|^(?i:new|renew|provide|declare)").expect("a valid pattern")
+    });
+    let Open::Group(before, command) = self else {
+      return false;
+    };
+    MESSAGE.is_match(command) && !DEFINER.is_match(before)
+  }
 }
 
 /// The groups and the conditionals open at a place of a file's code, found by stepping over its braces and commands.
+#[derive(Clone)]
 struct Structure<'a> {
   code:    &'a [u8],
   at:      usize,
@@ -605,6 +626,64 @@ impl<'a> Structure<'a> {
   /// Is the name here, another's ([`Structure::at_a_name`]), the one a `\let` copies?
   fn copied(&self) -> bool { self.names == 1 && self.before == b"let" }
 
+  /// The command the one here is the first argument of, in braces or not, after a `*` or not.
+  fn argument_of(&self) -> &'a [u8] {
+    let between = &self.code[self.end..self.at];
+    if !between
+      .iter()
+      .all(|c| *c == b'*' || c.is_ascii_whitespace())
+    {
+      return b"";
+    }
+    match (self.code[..self.end].last(), self.open.last()) {
+      (Some(b'}'), _) => b"",
+      (Some(b'{'), Some(Open::Group(_, command))) if self.command.is_empty() => command,
+      _ => self.command,
+    }
+  }
+
+  /// Is the code here in a literal `\iffalse`'s branch that its own `\else` or `\fi` ends further on? TeX skips it,
+  /// braces or not (tex.web §494); no other conditional is evaluated, and a branch a `}` or the file's end cuts is none.
+  fn skipped(&self) -> bool {
+    let dead = |open: &Open| matches!(open, Open::Conditional(true));
+    let Some(level) = self.open.iter().position(dead) else {
+      return false;
+    };
+    let mut ahead = self.clone();
+    while ahead.seek().is_some() {
+      let word = ahead.step();
+      match ahead.open.get(level) {
+        None => return word == b"fi",
+        Some(open) if !dead(open) => return true,
+        _ => {},
+      }
+    }
+    false
+  }
+
+  /// Is the command here not run with an argument: `\string`'s, `\meaning`'s or `\show`'s own, the name a `\newcommand`
+  /// defines, in a message's text ([`Open::is_text`]) or in a skipped branch ([`Structure::skipped`])? A `\noexpand` or a
+  /// `\protect` only puts the run off.
+  fn only_named(&self) -> bool {
+    static NAMER: LazyLock<Regex> = LazyLock::new(|| {
+      Regex::new(
+        r"(?-u)^(?:string|meaning|show|(?i:new|renew|provide|declare)[a-zA-Z@]*(?i:command|cmd))$",
+      )
+      .expect("a valid pattern")
+    });
+    NAMER.is_match(self.argument_of()) || self.open.iter().any(Open::is_text) || self.skipped()
+  }
+
+  /// The `\iffalse` branch nearest here ends: at its `\else`, or at a `\fi` inside a group it opened.
+  fn end_branch(&mut self) {
+    let mut conditionals = self.open.iter_mut().rev();
+    if let Some(Open::Conditional(skipped)) =
+      conditionals.find(|open| matches!(open, Open::Conditional(_)))
+    {
+      *skipped = false;
+    }
+  }
+
   /// Step over the brace or the command here; the command's name, where it is no other's argument.
   fn step(&mut self) -> &'a [u8] {
     let here = self.code[self.at];
@@ -640,12 +719,16 @@ impl<'a> Structure<'a> {
         match word {
           b"let" => self.names = 2,
           b"newif" | b"def" | b"edef" | b"gdef" | b"xdef" => self.names = 1,
-          b"fi" if matches!(self.open.last(), Some(Open::Conditional)) => {
+          b"fi" if matches!(self.open.last(), Some(Open::Conditional(_))) => {
             self.open.pop();
           },
+          b"fi" | b"else" => self.end_branch(),
           // (`\ifthenelse{…}{…}{…}` has its branches in braces)
           _ if word.starts_with(b"if") && !rest.trim_ascii_start().starts_with(b"{") => {
-            self.open.push(Open::Conditional);
+            // (`\expandafter\let\csname ifa\endcsname\iffalse` opens none)
+            self.open.push(Open::Conditional(
+              word == b"iffalse" && self.before != b"endcsname",
+            ));
           },
           _ => {},
         }
@@ -740,13 +823,17 @@ struct Reads {
 
 /// The files `code` reads ([`reads`]): a base class, and an `\input` or a package where it runs whatever the
 /// options ([`Open::may_not_run`]: IEEEtran.cls:474's newtxmath does not) or where that package is loaded here. A
-/// `\LoadClass` being defined is no load (bgteubner.cls:103); its copy loads what is not known (jmlrbook.cls:277).
+/// `\LoadClass` defined or only named ([`Structure::only_named`]) is no load (bgteubner.cls:103); its copy loads what
+/// is not known (jmlrbook.cls:277).
 fn files_read(code: &[u8]) -> Reads {
   let mut read = Reads::default();
   let mut structure = Structure::new(code);
   for (start, ext, named) in reads(code) {
     while structure.seek().is_some_and(|at| at < start) {
       structure.step();
+    }
+    if ext == ".cls" && structure.only_named() {
+      continue;
     }
     let runs = structure.runs();
     match named {
@@ -878,6 +965,65 @@ mod tests {
         r"\input{%/size1\b.clo}\RequirePackage{\b}\usepackage{a\b}\@input{\b}\LoadClass{%/base}",
         "BASE",
         true,
+      ),
+      // the command only named: no load (combine.cls:214, scrfontsizes.sty:96, koma-script-source-doc.cls)
+      (
+        r"\LoadClass{%/base}\def\m{\ClassError{x}{do not \LoadClass twice}{}}",
+        "BASE",
+        true,
+      ),
+      (
+        r"\@latex@error{\noexpand\LoadClass in a package}{Use \LoadClass in a class.}\LoadClass{%/base}",
+        "BASE",
+        true,
+      ),
+      (
+        r"\typeout{\string\LoadClass, or {\tt\LoadClassWithOptions\space} first}\LoadClass{%/base}",
+        "BASE",
+        true,
+      ),
+      (
+        r"\DoNotIndex{\LoadClass,\LoadClassWithOptions}\LoadClass{%/base}",
+        "BASE",
+        true,
+      ),
+      (
+        r"\edef\a{\string\LoadClass}\meaning \LoadClass \show\LoadClassWithOptions \LoadClass{%/base}",
+        "BASE",
+        true,
+      ),
+      (
+        r"\renewcommand{\LoadClass}[2][]{}\providecommand*\LoadClassWithOptions[1]{}",
+        "",
+        true,
+      ),
+      (
+        r"\iffalse \LoadClass{\b}\fi \LoadClass{%/base}",
+        "BASE",
+        true,
+      ),
+      (
+        r"\iffalse\LoadClass{%/other}\def\a{\LoadClass\b}\else\LoadClass{%/base}\fi",
+        "BASE",
+        true,
+      ),
+      (
+        r"\iffalse\ifx\a\b\else\LoadClass{\b}\fi\LoadClass{#1}\fi\LoadClass{%/base}",
+        "BASE",
+        true,
+      ),
+      // … and the command run, or not surely named
+      (r"\iffalse\else\LoadClass{\b}\fi", "", false),
+      (r"\iftrue\LoadClass{\b}\fi", "", false),
+      (r"{\iffalse\LoadClass{\b}}\LoadClass{%/base}", "BASE", false),
+      (r"\iffalse\LoadClass{\b}", "", false),
+      (r"\def\a@error#1{\LoadClass{#1}}", "", false),
+      (r"\newcommand{\a}[1]{}\LoadClass{\b}", "", false),
+      (r"\edef\a{\noexpand\LoadClass\b}\a", "", false),
+      (
+        r"\expandafter\let\csname ifa\endcsname\iffalse \LoadClass{\b}\ifa{}\else\fi",
+        "",
+        false,
       ),
     ] {
       let (read, all) = all_read_from(&folder, &format!("CLASS\n{code}"));
