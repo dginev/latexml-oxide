@@ -1,0 +1,21 @@
+% mechanism: the class's `\maketitle` body asks `\@ifundefined{@maketitle}` before it defines the name, over report, which defines none: the title-page reading leaves the name free there, as the replay does (`\@ifdefinable`, `\NewDocumentCommand`, `\newrobustcmd` ask the same)
+% witness: synthetic (neighbour of 1608.01385)
+% oracle:  pdflatex 0 `!`: the title page prints "Presented in Partial Fulfillment …" and "Dissertation Committee: …"
+% engines: rust MAIN080 kept; MAIN1728 lost the page
+% status:  RED (MAIN1728) -> GREEN (TITLEPAGENEWCMD)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<p align="center">Presented in Partial Fulfillment by</p> <p align="center">Dissertation Committee: Prof. Carol Member</p>`
+\begin{filecontents}[overwrite]{tbtested.cls}
+\LoadClass{report}
+\def\member#1{\def\@member{#1}}\def\@member{}
+\renewcommand\maketitle{\@ifundefined{@maketitle}{\newcommand\@maketitle{\begin{center}{\Large \@title \par}Presented in Partial Fulfillment by \@author\par Dissertation Committee: \@member\end{center}}}{}\@maketitle\let\maketitle\relax}
+\end{filecontents}
+\documentclass{tbtested}
+\title{A Thesis Title}
+\author{Ann Author}
+\member{Prof. Carol Member}
+\begin{document}
+\maketitle
+Body text.
+\end{document}
