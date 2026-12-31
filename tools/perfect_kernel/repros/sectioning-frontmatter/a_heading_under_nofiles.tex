@@ -1,5 +1,5 @@
 % witness: none (attack on LISTCOPY)
-% oracle:  pdflatex 0 `!`: `\nofiles` writes nothing (latex.ltx:17351-17362 `\if@filesw`)
+% oracle:  pdflatex 0 `!`: `\nofiles` writes nothing: it redefines `\protected@write` (latex.ltx:9539-9545)
 % engines: rust MAIN1748 = 4 errors, `<toctitle>` "Using "
 % expect:  0 errors; no `<toctitle>`; the `[short]` whole
 % status:  RED (MAIN1748) -> GREEN (LISTCOPY)

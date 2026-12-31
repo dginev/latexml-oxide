@@ -54,6 +54,10 @@ struct ShortCommand {
 
 /// The most arguments a macro takes.
 const MACRO_ARGUMENTS: usize = 9;
+/// How many names of one command are followed ([`lookup_aliased_definition`]).
+const ALIAS_STEPS: usize = 9;
+/// Set by `\nofiles`, in the group it stands in: `\protected@write` writes nothing (latex.ltx:9539-9545).
+pub(crate) const NOTHING_WRITTEN: &str = "lx@nothing@written";
 /// The tokens the write of a copy may read, over twice its own, before it counts as endless.
 const WRITE_READS: usize = 4000;
 /// The value that says a simulated write ends in the `\par` of an extra `}`.
@@ -206,7 +210,7 @@ fn short_last_command(copy: &[Token]) -> Result<Option<ShortCommand>> {
 /// The definition a call of `cs` runs, through the macros that are another name for one command (natbib's `\cite`).
 fn lookup_aliased_definition(cs: &Token) -> Result<Option<Rc<dyn Definition>>> {
   let mut found = lookup_run_definition(cs)?;
-  for _ in 0..MACRO_ARGUMENTS {
+  for _ in 0..ALIAS_STEPS {
     let Some(defn) = &found else {
       break;
     };
@@ -288,10 +292,10 @@ fn hands_on_argument(cs: &str, n: usize) -> Result<bool> {
 }
 
 /// Whether the document writes the text of its contents and list entries now: neither under `\nofiles` nor where a class
-/// or the author emptied the command that writes it (latex.ltx:17351-17362).
+/// or the author emptied the command that writes it. `\if@filesw` alone stops no such write (latex.ltx:17351-17362).
 fn list_text_is_written() -> Result<bool> {
   Ok(
-    !x_equals(&T_CS!("\\if@filesw"), &T_CS!("\\iffalse"))
+    !lookup_bool(NOTHING_WRITTEN)
       && hands_on_argument("\\addcontentsline", 3)?
       && hands_on_argument("\\addtocontents", 2)?,
   )
@@ -339,8 +343,15 @@ fn caption_has_entry(empty_short: bool) -> Result<bool> {
       .find(|value| !value.is_empty())
   };
   let own = setting(&s!("{captype}_"));
-  let listed = if captype.starts_with("sub") && lookup_definition(&T_CS!("\\subcaption"))?.is_some()
-  {
+  // (a type of the document's own may begin so too: `\newfloat{subject}`)
+  let is_sub_type = match captype.strip_prefix("sub") {
+    Some(of) => {
+      lookup_definition(&T_CS!("\\subcaption"))?.is_some()
+        && lookup_definition(&T_CS!(s!("\\c@{of}")))?.is_some()
+    },
+    None => false,
+  };
+  let listed = if is_sub_type {
     own
       .or_else(|| setting("sub_"))
       .unwrap_or_else(|| "0".into())
