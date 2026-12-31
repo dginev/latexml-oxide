@@ -948,6 +948,7 @@ const KPSE_TEX_SUFFIXES: [&str; 9] = [
 /// [`KPSE_TEX_SUFFIXES`], else `name.tex` before `name`; the first that is a file, else the first that is one in
 /// another letter case (`pathname::find`'s second pass; 2212.01042). `confined`, one that opens inside `dir`.
 fn tex_input(bases: &[PathBuf], name: &str, dir: &Path, confined: bool) -> Option<PathBuf> {
+  use latexml_core::util::pathname;
   if name.is_empty() {
     return None;
   }
@@ -967,8 +968,12 @@ fn tex_input(bases: &[PathBuf], name: &str, dir: &Path, confined: bool) -> Optio
   inputs()
     .find(|input| opens_in(input, dir, confined) && input.is_file())
     .or_else(|| {
+      // (a name that leaves the source by its spelling lists no folder: `\input{/etc/Hostname}`)
       inputs()
-        .filter_map(|input| latexml_core::util::pathname::in_another_case(input.to_str()?))
+        .filter(|input| {
+          !confined || pathname::named_inside(&input.to_string_lossy(), &dir.to_string_lossy())
+        })
+        .filter_map(|input| pathname::in_another_case(input.to_str()?))
         .map(PathBuf::from)
         .find(|input| opens_in(input, dir, confined))
     })
@@ -2684,6 +2689,10 @@ mod tests {
     write(&src.join("fig"), "sliding_2.tex", "S.\n");
     write(&src, "Tail", "T.\n");
     write(root.path(), "outside.tex", "O.\n");
+    // (every file is written before the first lookup: the folder index is then read once, whatever the time stamps)
+    write(&src, "sliding_2.tex", "Top.\n");
+    #[cfg(unix)]
+    std::os::unix::fs::symlink(root.path().join("outside.tex"), src.join("Linked.tex")).unwrap();
     let bases = [src.clone()];
     let found = |name: &str, confined: bool| tex_input(&bases, name, &src, confined);
     assert_eq!(found("intro", true), Some(src.join("Intro.tex")));
@@ -2700,7 +2709,6 @@ mod tests {
     assert_eq!(found("outro", true), None);
     // The folder nearer the reading file answers first, in any letter case, before the candidate's own.
     let nested = [src.join("fig"), src.clone()];
-    write(&src, "sliding_2.tex", "Top.\n");
     assert_eq!(
       tex_input(&nested, "sliding_2", &src, true),
       Some(src.join("fig/sliding_2.tex"))
@@ -2711,10 +2719,12 @@ mod tests {
     );
     #[cfg(unix)]
     {
-      std::os::unix::fs::symlink(root.path().join("outside.tex"), src.join("Linked.tex")).unwrap();
       assert_eq!(found("linked", true), None);
       assert_eq!(found("linked", false), Some(src.join("Linked.tex")));
     }
+    // A name that leaves the source by its spelling is none, confined, and its folder is not listed.
+    assert_eq!(found("../Outside", true), None);
+    assert_eq!(found("../Outside", false), Some(src.join("../outside.tex")));
     // The exact name wins over its twin in another letter case (a file system that tells them apart).
     write(&src, "intro.tex", "i.\n");
     if std::fs::read_to_string(src.join("Intro.tex")).unwrap() == "I.\n" {
