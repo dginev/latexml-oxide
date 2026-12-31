@@ -1,7 +1,7 @@
-% mechanism: in utf8 Arabic text (`arabtex_utf8_script_characters_are_typed.tex`) a `_` or `^` is decided by the mode it
-%            is set in, so every math form keeps its scripts: `$…$`, `\(…\)`, `\[…\]`, `$$…$$`, `equation`, `displaymath`,
-%            in `RLtext` and `arabtext`, and after a `\setcode{utf8}` inside the environment; the braced argument of a
-%            control sequence (`\textbf{$e_f$}`) is left as written
+% mechanism: in utf8 Arabic text (`arabtex_utf8_script_characters_are_typed.tex`) a `_` or `^` stays the character it
+%            is: math reads it as a script in every form (`$…$`, `\(…\)`, `\[…\]`, `$$…$$`, `equation`, `displaymath`,
+%            in `RLtext` and `arabtext`, after a `\setcode{utf8}` inside the environment), and whatever looks at the
+%            token first still sees it: the prime (`A'^2`), a `_`-delimited macro, an xparse `e{_^}` embellishment
 % witness: 2106.07540 (its environment shape, with math added)
 % oracle:  pdflatex 0 `!`
 % engines: rust MAIN1713: 1 error (the `_` of `x_y`); re-catcoding the text instead would lose the subscripts
@@ -23,8 +23,14 @@
 % row:     has `tex="v_{w}^{z}" text="(v _ w) ^ z"`
 % row:     count 6 `mode="display"`
 % row:     has `<p xml:id="p5.2">ثم y_z</p>`
+% row:     has `tex="A^{\prime 2}"`
+% row:     has `tex="B_{C}"`
+% row:     has `tex="[D|E]"`
+% row:     has `tex="F^{\prime 2}"`
 \documentclass{article}
 \usepackage[utf8]{inputenc}
+\def\idx#1_#2.{#1_{#2}}
+\NewDocumentCommand\emb{e{_^}}{[#1|#2]}
 \usepackage{arabtex}
 \usepackage{utf8}
 \begin{document}
@@ -49,5 +55,9 @@ Word
 \setcode{utf8}
 في \[v_w^z\] ثم y_z
 \end{arabtext}
+\begin{RLtext}
+في $A'^2$ و $\idx B_C.$ و $\emb_D^E$ من
+\end{RLtext}
+\RL{في $F'^2$ من}
 tail.
 \end{document}

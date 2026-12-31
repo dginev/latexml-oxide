@@ -5,33 +5,17 @@ use latexml_package::prelude::*;
 
 /// The argument as `\test@special` reads it (apatch.sty:1105-1126): an active character ≥ U+0080 by its code point
 /// (utfcode.sty:20-38 reads `` `#1 ``, never LAE's `\dal`), a `<` of any catcode a Roman insertion (arabtex.sty:490).
-/// A `_` or `^` is decided when it is set (`\lx@arabtex@sb`, 2106.07540); a control sequence's own group is kept.
 fn utf_text(tokens: Tokens) -> Tokens {
-  let (mut after_cs, mut cs_group) = (false, 0_usize);
   Tokens::new(
     tokens
       .unlist()
       .into_iter()
-      .map(|t| {
-        let catcode = t.get_catcode();
-        // Inside `\cs{…}` (a label, a key, a file name) a script character is left alone.
-        if cs_group > 0 || (after_cs && catcode == Catcode::BEGIN) {
-          match catcode {
-            Catcode::BEGIN => cs_group += 1,
-            Catcode::END => cs_group -= 1,
-            _ => {},
-          }
-        }
-        after_cs = catcode == Catcode::CS;
-        match catcode {
-          Catcode::ACTIVE | Catcode::OTHER if t.get_charcode() == u32::from('<') => {
-            T_CS!("\\lx@arabtex@LR")
-          },
-          Catcode::ACTIVE if t.get_charcode() >= 0x80 => t.as_other(),
-          Catcode::SUB if cs_group == 0 => T_CS!("\\lx@arabtex@sb"),
-          Catcode::SUPER if cs_group == 0 => T_CS!("\\lx@arabtex@sp"),
-          _ => t,
-        }
+      .map(|t| match t.get_catcode() {
+        Catcode::ACTIVE | Catcode::OTHER if t.get_charcode() == u32::from('<') => {
+          T_CS!("\\lx@arabtex@LR")
+        },
+        Catcode::ACTIVE if t.get_charcode() >= 0x80 => t.as_other(),
+        _ => t,
       })
       .collect(),
   )
@@ -91,6 +75,23 @@ LoadDefinitions!({
   \expandafter\def\csname#1\endcsname{\let\end\lx@arabtex@end\aftergroup\a@endx\csname lx@arabtex@alatex@#1\endcsname}}
 \lx@arabtex@alatex@end{arabtext}\lx@arabtex@alatex@end{RLtext}\lx@arabtex@alatex@end{arabtex}"
   );
+  // The scanner deposits an ASCII byte itself (utfcode.sty:64, :74-75 `\utf@asci`): TeX never reads a `_` or `^` of the
+  // Arabic text as a script, so in text it is the character typed, with no Error (2106.07540). `\lx@arabtex@roman`
+  // ends that where the package hands the text back to LaTeX (`\unarab@codes`: abidir.sty:21, acmd.sty:304, :310).
+  DefPrimitive!("\\lx@arabtex@@typed", {
+    assign_value(
+      latexml_engine::tex_math::WRITTEN_COPY,
+      true,
+      Some(Scope::Local),
+    );
+  });
+  DefPrimitive!("\\lx@arabtex@roman", {
+    assign_value(
+      latexml_engine::tex_math::WRITTEN_COPY,
+      false,
+      Some(Scope::Local),
+    );
+  });
   DefMacro!("\\lx@arabtex@chars{}", sub[(text)] { Ok(utf_text(text)) });
   DefMacro!("\\lx@arabtex@env", {
     Ok(utf_text(Tokens::new(read_text_body()?)))
@@ -108,18 +109,24 @@ LoadDefinitions!({
   // the line scanned so far put out first where that code is utf8's (2312.08032).
   // `\<` keeps `<` in math and its `\unskip` (arabtex.sty:514, :535); `\\` and `\|` break lines (:302); `\RL`
   // in math is a box (abidir.sty:76-78 `\ifinner`). Run once, should `\document` run again.
-  // `\lx@arabtex@sb`/`sp`: in math the script character itself, in text the character typed (TeX: a filled box).
   RawTeX!(
     r"\def\lx@arabtex@ifutf{\ifx\a@scan\utfc@scan\expandafter\@firstoftwo\else\expandafter\@secondoftwo\fi}
 \def\lx@arabtex@check{\iftrans\lx@arabtex@notrans\else\ifarab\else\lx@arabtex@notrans\fi\fi}
 \def\lx@arabtex@RL#1{\lx@arabtex@check
-  \ifmmode\hbox{\lx@arabtex@chars{#1}}\else\leavevmode{\lx@arabtex@chars{#1}}\fi}
-\def\lx@arabtex@ins#1>{\lx@arabtex@check\leavevmode{\lx@arabtex@chars{#1}\unskip}}
-\protected\def\lx@arabtex@sb{\ifmmode\expandafter_\else\textunderscore\fi}
-\protected\def\lx@arabtex@sp{\ifmmode\expandafter^\else\textasciicircum\fi}
+  \ifmmode\hbox{\lx@arabtex@typed\lx@arabtex@chars{#1}}%
+  \else\leavevmode{\lx@arabtex@typed\lx@arabtex@chars{#1}}\fi}
+\def\lx@arabtex@ins#1>{\lx@arabtex@check\leavevmode{\lx@arabtex@typed\lx@arabtex@chars{#1}\unskip}}
 \def\lx@arabtex@LR{\ifmmode<\else\expandafter\lx@arabtex@@LR\fi}
-\def\lx@arabtex@@LR#1>{{\rm#1}}
-\def\lx@arabtex@text{\lx@arabtex@check\par\let\\\newline\let\|\newline
+\def\lx@arabtex@@LR#1>{{\rm\lx@arabtex@roman#1}}
+\def\lx@arabtex@typed{\lx@arabtex@@typed\let\LR\lx@arabtex@LRarg\let\L\lx@arabtex@LRarg
+  \lx@arabtex@latex@arg{footnote}\lx@arabtex@latex@arg{marginpar}}
+\def\lx@arabtex@LRarg#1{{\lx@arabtex@roman#1}}
+\def\lx@arabtex@latex@arg#1{\expandafter\ifx\csname lx@arabtex@latex@#1\endcsname\relax
+  \expandafter\let\csname lx@arabtex@latex@#1\expandafter\endcsname\csname#1\endcsname
+  \expandafter\def\csname lx@arabtex@roman@#1\endcsname##1##{\lx@arabtex@@latex@arg{#1}{##1}}%
+  \expandafter\let\csname#1\expandafter\endcsname\csname lx@arabtex@roman@#1\endcsname\fi}
+\def\lx@arabtex@@latex@arg#1#2#3{\csname lx@arabtex@latex@#1\endcsname#2{\lx@arabtex@roman#3}}
+\def\lx@arabtex@text{\lx@arabtex@check\par\lx@arabtex@typed\let\\\newline\let\|\newline
   \let\endarabtext\par\let\endRLtext\par\let\endarabtex\par\lx@arabtex@env}
 \def\lx@arabtex@install{\ifx\lx@arabtex@a@RL\@undefined\expandafter\lx@arabtex@@install\fi}
 \def\lx@arabtex@@install{%
@@ -128,7 +135,8 @@ LoadDefinitions!({
   \global\let\lx@arabtex@a@ins\a@ins
   \gdef\a@ins{\lx@arabtex@ifutf{\ifmmode\expandafter\lx@arabtex@a@ins\else\expandafter\lx@arabtex@ins\fi}%
     \lx@arabtex@a@ins}%
-  \gdef\a@c@setcode##1{\unarab@codes\setcode{##1}\lx@arabtex@ifutf{\a@@par\lx@arabtex@text}\arab@tail}%
+  \gdef\a@c@setcode##1{\unarab@codes\setcode{##1}%
+    \lx@arabtex@ifutf{\a@@par\lx@arabtex@text}{\lx@arabtex@roman\arab@tail}}%
   \lx@arabtex@env@utf{arabtext}\lx@arabtex@env@utf{RLtext}\lx@arabtex@env@utf{arabtex}}
 \def\lx@arabtex@env@utf#1{%
   \expandafter\global\expandafter\let\csname lx@arabtex@raw@#1\expandafter\endcsname\csname#1\endcsname
