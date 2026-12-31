@@ -799,6 +799,16 @@ fn ender_reversion(whatsit: &Whatsit, shift: Tokens) -> Tokens {
   }
 }
 
+// tex.web §1193 `cur_group=math_shift_group`: a `$` (or a `\par`, §1046-1047) meets a `$$`/`\[` display's own frame
+// (`DISPLAY_FORMULA`, its value the body's boxing level): no group open (math0612850, math0309133), no constructor
+// argument (math0110279, 2207.12569). Rule: cond-mat0304477, quant-ph0007032, 2110.14271; not reached: alg-geom9411003
+// (open amstex `\cfrac` frames), 1212.6151 (pictex in `$$`). Guards: the rows of `expansion-primitives/display_*`.
+pub(crate) fn display_ends_at_shift() -> bool {
+  is_value_bound("BOUND_MODE", Some(0))
+    && is_value_bound(DISPLAY_FORMULA, Some(0))
+    && get_boxing_level() as i64 <= lookup_int(DISPLAY_FORMULA)
+}
+
 /// The deferred twin fires when the group that swallowed the math shift
 /// ends. If the math frame is now on top, the mode ends; if not, the next
 /// frame decides: a REAL TeX group (`{`, `\bgroup`, `\begingroup`) is one
@@ -898,16 +908,6 @@ LoadDefinitions!({
     let shift = token.defined_as(&T_MATH!());
     unread_one(token);
     Ok(shift)
-  }
-
-  // tex.web §1193 `cur_group=math_shift_group`: a `$` meets a `$$`/`\[` display's own frame (`DISPLAY_FORMULA`, its value
-  // the body's boxing level): no group open (math0612850, math0309133), no constructor argument (math0110279, 2207.12569).
-  // Rule: cond-mat0304477, quant-ph0007032, 2110.14271; not reached: 2304.12827 (amsmath's `\[`), alg-geom9411003 (open
-  // amstex `\cfrac` frames). Guards: the rows of `expansion-primitives/display_*`.
-  fn display_ends_at_shift() -> bool {
-    is_value_bound("BOUND_MODE", Some(0))
-      && is_value_bound(DISPLAY_FORMULA, Some(0))
-      && get_boxing_level() as i64 <= lookup_int(DISPLAY_FORMULA)
   }
 
   // Decide whether we're going into or out of math, inline or display.

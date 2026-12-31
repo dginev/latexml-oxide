@@ -1,0 +1,25 @@
+% mechanism: tex.web §1046-1047 `insert_dollar_sign`: a `\par` in display math inserts the `$` that ends it ("Missing $
+%   inserted", then "Display math should end with $$" at the `\par` read after it, §1197). Ours: the `\par`
+%   constructor's `before_digest` (tex_paragraph.rs), where the display's own frame is on top (`display_ends_at_shift`).
+% witness: synthetic (PLAN_KRN28R1 par4)
+% oracle:  pdflatex 3 `!` (the pair, then "Bad math environment delimiter" at the stray `\]`): the display "a = b",
+%   text "c = d", both paragraphs as typed
+% engines: rust (MAIN1720, KRN28 round 0) 0 Errors, one equation "a=b c=d"
+% expect:  3 Errors; one equation "a=b"; "c = d" text
+% status:  GREEN (KRN28 round 1)
+% row:     errors 3
+% row:     count 1 `<equation `
+% row:     has `tex="a=b"`
+% row:     has `<p>c = d</p>`
+% row:     has `<p>After words with <Math mode="inline" tex="z"`
+\documentclass{article}
+\begin{document}
+Before words.
+\[ a = b
+
+c = d \]
+
+After words with $z$ here.
+
+Final paragraph $w$ end.
+\end{document}

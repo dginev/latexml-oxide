@@ -246,6 +246,19 @@ LoadDefinitions!({
         assign_value("lx@par@void", true, None);
         return Ok(Vec::new());
       }
+      // tex.web §1046-1047 in a `$$`/`\[` display whose own frame is on top: "Missing $ inserted", then the `$` (which
+      // ends the display, tex_math.rs `\lx@dollar@default`) and this `\par` are read again. OD 1625.
+      if lookup_mode() == pin!("display_math") && crate::tex_math::display_ends_at_shift() {
+        Error!(
+          "expected",
+          "$",
+          "Missing $ inserted",
+          s!("I've inserted an end-math symbol before {}, which display math cannot hold.", again)
+        );
+        unread(Tokens::new(vec![T_MATH!(), again]));
+        assign_value("lx@par@void", true, None);
+        return Ok(Vec::new());
+      }
       // Perl: combine any digested horizontal material into a horizontal List
       let bound = lookup_string_sym_from_sym(pin!("BOUND_MODE"));
       let in_paragraph = lookup_mode() == pin!("horizontal") && with(bound, |bound| bound.ends_with("vertical"));

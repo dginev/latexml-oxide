@@ -1,6 +1,6 @@
 % mechanism: tex.web §1193-1197 `after_math`: a `$` meeting a display's own math shift group finishes the display
 %   (`fin_mlist`), then reads one token expanded; not a math shift: "Display math should end with $$", the token put back.
-% witness: the shape of 2304.12827 without amsmath (with it: row DISPLAYAMSBRACKET; main.tex:2037 `\[d' \eeqdef d|_1,\] that is…`: program.sty's active `|` reads to the line's end)
+% witness: synthetic (a `\]` eaten by a delimited macro; with amsmath: row DISPLAYAMSBRACKET)
 % oracle:  pdflatex 2 `!` ("Display math should end with $$.", "Missing $ inserted."): text and math swapped to the
 %   paragraph's end, the next paragraphs as typed
 % engines: rust (MAIN1720) 12 Errors, the document one display

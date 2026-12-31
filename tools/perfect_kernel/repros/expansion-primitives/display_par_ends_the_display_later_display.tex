@@ -1,12 +1,18 @@
 % mechanism: tex.web §1046-1047 `insert_dollar_sign`: a `\par` in display math inserts the `$` that ends it ("Missing $
-%   inserted", then "Display math should end with $$"); ours ends only an inline formula there (stomach.rs
-%   `insert_dollar_sign`), so a display opened by a stray `$$` runs to the next `$`.
-% witness: synthetic (KRN28 v1; v4 is the same with `$$a$$ b$$`: MAIN1720 6 Errors, KRN28 2, pdflatex 2)
+%   inserted", then "Display math should end with $$" at the `\par` read after it, §1197). Ours: the `\par`
+%   constructor's `before_digest` (tex_paragraph.rs), where the display's own frame is on top (`display_ends_at_shift`).
+% witness: synthetic (KRN28 v1; v4 is the same with `$$a$$ b$$`: MAIN1720 6 Errors, pdflatex 2)
 % oracle:  pdflatex 3 `!`: display "a", text "b", an empty display, two paragraphs, the display "L = M", the rest as typed
-% engines: rust (MAIN1720) 1 Error, one equation "ab", all else as typed; rust (KRN28) 3 Errors, "Second para" in a display,
-%   "q" text, "text." inline math, from "Third para." on as typed — WORSE than MAIN1720 for that paragraph
-% expect:  3 Errors; "Second para" text; the display "L = M"
-% status:  RED (row DISPLAYPAREND)
+% engines: rust (MAIN1720) 1 Error, one equation "ab", all else as typed; rust (KRN28 round 0) 3 Errors, "Second para"
+%   in a display, "q" text, "text." inline math
+% expect:  3 Errors; "Second para" text; the display "L = M" after "Third para."
+% status:  GREEN (KRN28 round 1)
+% row:     errors 3
+% row:     count 2 `<equation `
+% row:     has `<p>Second para <Math mode="inline" tex="q"`
+% row:     has `<p>Third para.</p> <equation`
+% row:     has `tex="L=M"`
+% row:     has `<p>Tail.</p>`
 \documentclass{article}
 \begin{document}
 Before words.

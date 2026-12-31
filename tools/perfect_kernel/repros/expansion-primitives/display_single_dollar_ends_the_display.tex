@@ -1,7 +1,7 @@
 % mechanism: tex.web §1193-1197 `after_math`: a `$` meeting a display's own math shift group finishes the display
 %   (`fin_mlist`), then reads one token expanded; not a math shift: "Display math should end with $$", the token put back.
-% witness: synthetic (PLAN_KRN28 c02); the shape of 2304.12827 and alg-geom9411003, which the rule does not reach yet
-%   (row DISPLAYAMSBRACKET)
+% witness: synthetic (PLAN_KRN28 c02); the shape of alg-geom9411003, which the rule does not reach (open amstex
+%   `\cfrac` frames)
 % oracle:  pdflatex 1 `!` ("Display math should end with $$."): the display "a", then every word as text
 % engines: rust (MAIN1720) 7 Errors, the rest of the document one equation; Perl the same recovery
 %   (TeX_Math.pool.ltxml:49-60, KNOWN_PERL_ERRORS #899)
