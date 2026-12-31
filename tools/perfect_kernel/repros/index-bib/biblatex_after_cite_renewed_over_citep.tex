@@ -1,0 +1,28 @@
+% mechanism: biblatex's `\cite` is its own (blx-natbib.def makes `\citep` its `\parencite`); LaTeXML's stand-in called the
+%            `\cite` it found at the load, here `\citep`, which is by then biblatex's: a loop
+% witness: 2303.12875 (its own `\renewcommand`); 2107.10731, 1906.08707, 2503.13570, 2307.04493, 2503.19136 (the icml
+%          styles', by `\usepackagewithoutnatbib`)
+% oracle:  pdflatex and biber, 0 errors: "One [1] two [1] end."
+% engines: rust MAIN1751 a Fatal, an empty page; 0.8.0 "One Doe, 2001 two (Doe, 2001) end."
+% status:  FIXED (LOOPCITE)
+% row: errors 0
+% row: has `One <cite class="ltx_citemacro_cite">[<bibref bibrefs="k" separator="," yyseparator=","/>]</cite>`
+% row: has `two <cite class="ltx_citemacro_cite">[<bibref bibrefs="k" separator="," yyseparator=","/>]</cite>`
+% row: count 1 ` end.`
+\begin{filecontents*}[overwrite]{biblatex_after_cite_renewed_over_citep.bib}
+@article{k,author={Doe, Jane},title={Title},journal={Journal},year={2001}}
+\end{filecontents*}
+\documentclass{article}
+\usepackage{natbib}
+\renewcommand{\cite}[1]{\citep{#1}}
+\makeatletter
+\expandafter\let\csname ver@natbib.sty\endcsname\relax
+\@for\n:=citet,citep,citealt,citealp,Citet,Citep,Citealt,Citealp,citefullauthor,citetext,defcitealias,bibfont,bibsep,%
+bibhang,citeauthor,citeyear,citeyearpar,citetalias,citepalias,citenum,citename,Citeauthor\do{\expandafter\let\csname\n\endcsname\relax}
+\makeatother
+\usepackage[backend=biber,natbib=true]{biblatex}
+\addbibresource{biblatex_after_cite_renewed_over_citep.bib}
+\begin{document}
+One \cite{k} two \citep{k} end.
+\printbibliography
+\end{document}

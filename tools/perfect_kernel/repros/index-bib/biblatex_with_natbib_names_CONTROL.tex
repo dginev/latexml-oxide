@@ -1,0 +1,18 @@
+% mechanism: control of biblatex_after_cite_renewed_over_citep: nothing redefines `\cite`
+% oracle:  pdflatex and biber, 0 errors: "One [1] two [1] end."
+% engines: rust MAIN1751 the same
+% status:  GREEN (no-regression)
+% row: errors 0
+% row: has `One <cite class="ltx_citemacro_cite">[<bibref bibrefs="k" separator="," yyseparator=","/>]</cite>`
+% row: has `two <cite class="ltx_citemacro_cite">[<bibref bibrefs="k" separator="," yyseparator=","/>]</cite>`
+% row: count 1 ` end.`
+\begin{filecontents*}[overwrite]{biblatex_with_natbib_names_CONTROL.bib}
+@article{k,author={Doe, Jane},title={Title},journal={Journal},year={2001}}
+\end{filecontents*}
+\documentclass{article}
+\usepackage[backend=biber,natbib=true]{biblatex}
+\addbibresource{biblatex_with_natbib_names_CONTROL.bib}
+\begin{document}
+One \cite{k} two \citep{k} end.
+\printbibliography
+\end{document}

@@ -2313,15 +2313,10 @@ LoadDefinitions!({
   // one with a prenote and a multicite list set the bracketed labels with
   // their notes (blx_cite_label, blx_multicite_labels).
   //
-  // Save the core \cite FIRST: \cite itself is redefined below, and the
-  // fallback must reach the original, not recurse into our closure.
-  // IDEMPOTENT: the versioned-package fallback (\RequirePackage{myBiblatex} ->
-  // biblatex) probes by running the binding and then loads it again
-  // (content.rs find_file_fallback + input_definitions reloadable), so this init
-  // can execute twice. A bare `\let` on the 2nd pass would save biblatex's OWN
-  // \cite closure, and \cite -> \blx@saved@cite -> \cite loops to the TokenLimit
-  // (witness 2605.03965; Perl never loads biblatex on this name, so no loop).
-  RawTeX!(r"\@ifundefined{blx@saved@cite}{\let\blx@saved@cite\cite}{}");
+  // biblatex.sty defines its own `\cite` and calls no earlier one, so this is the kernel's code, never `\cite` as it stands
+  // at the load: an icml style's or a paper's over `\citep` (2107.10731, 1906.08707, 2503.13570, 2307.04493, 2503.19136,
+  // 2303.12875), or our own at a second load of this binding (`\RequirePackage{myBiblatex}`, 2605.03965).
+  Let!("\\blx@saved@cite", "\\lx@latex@cite");
 
   // -- Parenthetical commands: (prenote Author, Year, postnote) ---------
   DefMacro!("\\parencite OptionalMatch:* [][] Semiverbatim", sub[args] {

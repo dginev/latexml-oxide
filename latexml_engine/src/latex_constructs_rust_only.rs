@@ -560,6 +560,10 @@ LoadDefinitions!({
     r"\def\width{\wd\@tempboxa}\def\height{\ht\@tempboxa}\def\depth{\dp\@tempboxa}\let\totalheight\@ovri\totalheight\height\advance\totalheight\depth"
   );
 
+  // The kernel's citation code itself (`\cite␣`), under a name no package or paper redefines, for a binding whose command
+  // has code of its own in TeX: a copy of `\cite` runs whatever `\cite␣` is by then (natbib's, a paper's).
+  Let!("\\lx@latex@cite", "\\cite ");
+
   // LaTeXML aliases for the file-loaded predicates.
   Let!("\\ltx@ifpackageloaded", r"\@ifpackageloaded");
   Let!("\\ltx@ifclassloaded", r"\@ifclassloaded");
