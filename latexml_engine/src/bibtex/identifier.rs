@@ -38,7 +38,10 @@ pub(super) fn identifier_in_markup(value: String) -> Result<String> {
   if holds_no_word(&value) {
     return Ok(without_resolver(&value));
   }
-  let identifier = match read_markup(&value)? {
+  let Some(markup) = read_markup(&value)? else {
+    return Ok(value);
+  };
+  let identifier = match markup {
     // the identifier itself, an address after it: `10.1007/BFb0075584 (\url{…})`
     (Some(_), text) if text.starts_with(|c: char| c.is_ascii_digit()) => text
       .split_whitespace()
@@ -47,10 +50,30 @@ pub(super) fn identifier_in_markup(value: String) -> Result<String> {
       .to_string(),
     (Some(address), _) => identifier_data(&address),
     // a font or box command around the bare identifier (`\texttt{10.1093/…}`, `\mbox{https://doi.org/…}`: 2606.14559)
-    (None, text) if opens_with_command(&value) => text,
+    (None, text) if opens_with_command(&value) => {
+      static DOI: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"10\.\d{4,9}/").unwrap());
+      let start = DOI
+        .find(&value)
+        .map(|doi| doi.start())
+        .or_else(|| address_start(&value));
+      written_from(&value, start)?.unwrap_or(text)
+    },
     _ => return Ok(value),
   };
   Ok(without_resolver(&identifier))
+}
+
+/// What `value` writes from `start` on, where that is one word: the identifier or address there, read without the commands
+/// before it. A class's own `\small` sets lengths too, and what it assigns them is not the value's text (ifacconf.cls:162;
+/// 2512.17680).
+fn written_from(value: &str, start: Option<usize>) -> Result<Option<String>> {
+  let Some(start) = start else {
+    return Ok(None);
+  };
+  Ok(match read_markup(&value[start..])? {
+    Some((None, tail)) if !tail.contains(char::is_whitespace) => Some(tail),
+    _ => None,
+  })
 }
 
 /// The DOI behind the resolver's address or the label an author writes before it (`https://doi.org/10.…`,
@@ -65,16 +88,73 @@ fn without_resolver(identifier: &str) -> String {
   RESOLVER.replace(identifier, "$1").into_owned()
 }
 
-/// A `url` field's address: `\url{X}` or `\href{X}{Y}` around it taken off ([`identifier_in_markup`]), any other value
-/// kept to the character (`Verbatim`).
+/// A `url` field's address: `\url{X}`, `\href{X}{Y}`, `\verb+X+` or a font command around it taken off
+/// ([`identifier_in_markup`]), any other value kept to the character (`Verbatim`).
 pub(super) fn url_in_markup(value: String) -> Result<String> {
+  if let Some(typed) = verb_argument(&value) {
+    let address = without_parentheses(typed.trim());
+    return Ok(if is_address(address) {
+      address.to_string()
+    } else {
+      value
+    });
+  }
   if holds_no_word(&value) || !opens_with_command(&value) {
     return Ok(value);
   }
-  Ok(read_markup(&value)?.0.unwrap_or(value))
+  Ok(match read_markup(&value)? {
+    Some((Some(address), _)) => address,
+    Some((None, text)) => match address_start(&value) {
+      None if is_address(&text) => text,
+      start => written_from(&value, start)?.unwrap_or(value),
+    },
+    None => value,
+  })
 }
 
-fn opens_with_command(value: &str) -> bool { value.trim_start().starts_with('\\') }
+/// The X of a value that is one `\verb<c>X<c>` and nothing more, as GAP's citation has its address (1703.09276,
+/// 1502.02314). `\verb http://x.org/h` (0810.0820) has no such delimiter: TeX's would be the `h`.
+fn verb_argument(value: &str) -> Option<&str> {
+  let rest = value.trim().strip_prefix(r"\verb")?;
+  let rest = rest.strip_prefix('*').unwrap_or(rest);
+  let delimiter = rest
+    .chars()
+    .next()
+    .filter(|c| !c.is_alphabetic() && !c.is_whitespace() && *c != '*')?;
+  let typed = rest.strip_prefix(delimiter)?.strip_suffix(delimiter)?;
+  (!typed.contains(delimiter)).then_some(typed)
+}
+
+/// `text` without the one pair of parentheses around the whole of it, where it has one.
+fn without_parentheses(text: &str) -> &str {
+  let Some(inner) = text.strip_prefix('(').and_then(|t| t.strip_suffix(')')) else {
+    return text;
+  };
+  let mut depth = 0i32;
+  let closes_within = inner.chars().any(|c| {
+    depth += i32::from(c == '(') - i32::from(c == ')');
+    depth < 0
+  });
+  if closes_within { text } else { inner.trim() }
+}
+
+/// Whether `text` is an address and nothing beside it.
+fn is_address(text: &str) -> bool {
+  address_start(text) == Some(0) && !text.contains(char::is_whitespace)
+}
+
+/// Where the first web address of `text` starts.
+fn address_start(text: &str) -> Option<usize> {
+  static SCHEME: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"(?i)(?:https?|ftp)://").unwrap());
+  SCHEME.find(text).map(|scheme| scheme.start())
+}
+
+/// (`{\tt X}` too: BibTeX counts the braces, the command is the value's first all the same)
+fn opens_with_command(value: &str) -> bool {
+  value
+    .trim_start_matches(|c: char| c == '{' || c.is_whitespace())
+    .starts_with('\\')
+}
 
 fn holds_no_word(value: &str) -> bool {
   let mut pairs = value.split('\\').skip(1);
@@ -82,15 +162,21 @@ fn holds_no_word(value: &str) -> bool {
 }
 
 /// `value` read as TeX, its macros expanded one level at a time up to the first command that reads an address
-/// ([`VERBATIM_ARG_COMMANDS`]): that address, and the characters read before it, without groups and commands.
-fn read_markup(value: &str) -> Result<(Option<String>, String)> {
+/// ([`VERBATIM_ARG_COMMANDS`]): that address, and the characters read before it, without groups and commands. `None` at
+/// a `\verb`, whose argument is characters TeX prints: the value stays as it is spelled.
+fn read_markup(value: &str) -> Result<Option<(Option<String>, String)>> {
   let tokens = tokenize_bib_field(TeXString::assembled(value.to_string()));
   // (an address inside an author's `\ifx…\else…\fi`: the conditional is put back closed)
   let _mark = StomachMark::take();
-  reading_from_mouth(Mouth::default(), || {
+  // Nothing read here is executed: `\protect` says so, as in LaTeX's `\protected@edef`, and a size command stops at the
+  // kernel's guard (latex.ltx:14103 `\@setfontsize`), where its `\@currsize` named it again without end (2512.17680).
+  push_frame();
+  let_i(&T_CS!("\\protect"), &T_CS!("\\@empty"), None);
+  let read = reading_from_mouth(Mouth::default(), || {
     unread(tokens);
     let mut address = None;
     let mut text = String::new();
+    let mut verb = false;
     while let Some(token) = read_token()? {
       let name = token.with_cs_name(|cs| cs.strip_prefix('\\').map(str::to_string));
       match (token.get_catcode(), name) {
@@ -99,19 +185,65 @@ fn read_markup(value: &str) -> Result<(Option<String>, String)> {
           address = read_address()?;
           break;
         },
-        // an escaped character (`\_`) is the character
-        (Catcode::CS, Some(symbol)) if !symbol.starts_with(char::is_alphabetic) => {
+        // an escaped character (`\_`) is the character; `\@setfontsize` is a command
+        (Catcode::CS, Some(symbol))
+          if symbol.chars().count() == 1 && !symbol.starts_with(char::is_alphabetic) =>
+        {
           text.push_str(&symbol)
         },
+        (Catcode::CS, _) if token.defined_as(&T_CS!("\\verb")) => {
+          verb = true;
+          break;
+        },
         (Catcode::CS, _) => {
-          expand_once_partial(token)?;
+          if !expand_unexecuted(token)? {
+            skip_assigned_name(&token)?;
+          }
         },
         _ => text.push_str(&token.to_string()),
       }
     }
     while read_token()?.is_some() {}
-    Ok((address, text.trim().to_string()))
-  })
+    Ok((!verb).then(|| (address, text.trim().to_string())))
+  });
+  pop_frame()?;
+  read
+}
+
+/// [`expand_once_partial`] of a token [`read_markup`] read. A command with an optional argument waits under its `\protect`
+/// (LaTeX's `\@protected@testopt`); an author's own around an address is wanted open, and is expanded as if typeset.
+fn expand_unexecuted(token: Token) -> Result<bool> {
+  if expand_once_partial(token)? {
+    return Ok(true);
+  }
+  let protect = T_CS!("\\protect");
+  let_i(&protect, &T_CS!("\\@typeset@protect"), None);
+  let expanded = expand_once_partial(token);
+  let_i(&protect, &T_CS!("\\@empty"), None);
+  expanded
+}
+
+/// Reads the operands of an assignment `token` makes as TeX reads them, unexpanded (tex.web §1215, §1218, §1221): what a
+/// `\let` or a `\def` names there is no call of it.
+fn skip_assigned_name(token: &Token) -> Result<()> {
+  if !token.reads_next_unexpanded() {
+    return Ok(());
+  }
+  read_non_space()?;
+  if token.defined_as(&T_CS!("\\let")) {
+    if read_non_space()? == Some(T_OTHER!("=")) && read_token()? == Some(T_SPACE!()) {
+      read_token()?;
+    }
+  } else if token.defined_as(&T_CS!("\\futurelet")) {
+    read_token()?;
+  } else if ["\\def", "\\edef", "\\gdef", "\\xdef"]
+    .iter()
+    .any(|definer| token.defined_as(&T_CS!(*definer)))
+  {
+    read_until_brace()?;
+    read_arg(ExpansionLevel::Off)?;
+  }
+  Ok(())
 }
 
 /// The address after a [`VERBATIM_ARG_COMMANDS`] command: `{X}` after hyperref's `[options]`, or url.sty's `|X|`.
