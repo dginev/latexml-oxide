@@ -6272,7 +6272,7 @@ fn without_class_operators(value: Tokens) -> Tokens {
   let undefined: Vec<Token> = value
     .unlist_ref()
     .iter()
-    .filter(|t| !prints_a_character(t) && !has_meaning_key(meaning_key(t)))
+    .filter(|t| t.is_active_or_cs() && !prints_a_character(t) && !has_meaning_key(meaning_key(t)))
     .copied()
     .collect();
   if undefined.is_empty() {
