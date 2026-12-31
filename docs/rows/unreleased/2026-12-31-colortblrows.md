@@ -3,7 +3,7 @@
 v0.8.2:
 
   - ROWNUMRUNSON — [tables] colortbl's count `\rownum` runs on from one table to the next under one `\rowcolors`, and
-    past hidden rows (a `\cmidrule`, tabularx's trial settings, a deluxetable's head), one more per table (colortbl.sty:234,
+    past hidden rows (a `\cmidrule`, tabularx's trial settings, a deluxetable's head, a `\substack`), one more per table (colortbl.sty:234,
     :261); ours, as Perl's, counts each table from 1, so a second table's stripes can be swapped:
     `\rowcolors{1}{red}{blue}` before two 2-row tables starts the second blue in TeX, red here. xcolor's `table` the
     same, 0.8.0 too; 1
