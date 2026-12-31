@@ -1255,17 +1255,18 @@ static RE_SUPP_SHORT_NAME: LazyLock<Regex> =
 // Supplement `\title` text ("Supplementary Information for …", "SUPPLEMENTAL
 // MATERIALS", "Supporting Information", "Supplemental Materials for:").
 static RE_SUPP_TITLE: LazyLock<Regex> = LazyLock::new(|| {
-  Regex::new(r"(?i)(supplement|supporting\s+information|supplemental|appendix)").unwrap()
+  Regex::new(r"(?i)(supplement|supporting\s+information|supplemental|appendix|appendices)").unwrap()
 });
 // A note on a title: what follows is not the title.
 static RE_TITLE_NOTE: LazyLock<Regex> =
   LazyLock::new(|| Regex::new(r"\\(?:footnote|thanks)(?:[^A-Za-z@]|$)").unwrap());
-// An appendix a title's subject comes with (`with`, `and`, `including`, or credited by `by` after the subject), and a
-// journal's "Supplement Series".
+// An appendix a title's subject comes with (`with`, `including`; `and` only before an article, "Tables and Appendix"
+// being a supplement's; credited by `by` after a `(`, `,` or `.`), and a journal's "Supplement Series".
 static RE_SUPP_MENTION: LazyLock<Regex> = LazyLock::new(|| {
   Regex::new(concat!(
-    r"(?i)\b(?:with|and|including)\s+(?:(?:an?|the|its)\s+(?:[a-z-]+\s+)?)?append(?:ix|ices)\b",
-    r"|\S\s*\bappendix\s+by\b",
+    r"(?i)\b(?:with|including)\s+(?:(?:an?|the|its)\s+(?:[a-z-]+\s+)?)?append(?:ix|ices)\b",
+    r"|\band\s+(?:an?|the|its)\s+(?:[a-z-]+\s+)?append(?:ix|ices)\b",
+    r"|[(,.]\s*appendix\s+by\b",
     r"|\bsupplement\s+series\b",
   ))
   .unwrap()
@@ -2782,6 +2783,12 @@ mod tests {
         false,
       ),
       ("Tides with an appendix: Supplementary Material", true),
+      // (a supplement's own title, the reviewer's probes: "and" with no article, a colon before "Appendix by")
+      ("Additional Derivations and Appendix to Tides", true),
+      ("Tables and Appendix", true),
+      ("Tides: Appendix by B. Author", true),
+      ("Proofs and Appendices for Tides", true),
+      ("Tides and its technical appendices", false),
       ("Tides", false),
     ] {
       assert_eq!(title_announces_supplement(title), supplement, "{title}");
