@@ -1,0 +1,16 @@
+% shape of: 2603.14649, in text: under amsmath a star after a space is no star (amsgen.sty:63 on :54-62, one \futurelet)
+% oracle:  pdflatex 0 !; 'a: 1[A]. b: 2[B] *. c: [B] *. d: 4[B]. e: 5[B]'
+% engines: rust=0 E, perl=0 E: 'b: 2[A]. c: [A].', the star taken (KNOWN_PERL_ERRORS 1737)
+% expect:  0 errors; pdflatex's text
+% status:  RED (MAIN1733) -> GREEN (SINGLES7)
+% row:     errors 0
+% row:     has `>a: 1[A]. b: 2[B] *. c: [B] *. d: 4[B]. e: 5[B]</p>`
+\documentclass{article}
+\usepackage{amsmath}
+\makeatletter
+\newcommand\x[1]{#1\@ifstar{[A]}{[B]}}
+\newcommand\?{\@ifstar{[A]}{[B]}}
+\makeatother
+\begin{document}
+a: \x{1}*. b: \x{2} *. c: \? *. d: {\x{4}}. e: \x{5}
+\end{document}

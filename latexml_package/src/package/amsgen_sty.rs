@@ -53,7 +53,17 @@ LoadDefinitions!({
     \reserved@b
   }"
   );
-  // \@ifstar already in LaTeX.pool
+  // amsgen.sty:63, on `\new@ifnextchar`: no space is skipped before the star, and the `&` after a `\\ ` is not read
+  // (2603.14649's `align`, whose `\\` is an `\@ifstar`). Perl keeps the kernel's (KNOWN_PERL_ERRORS 1737), as we do
+  // where only a binding loads amsgen (amsthm, llncs, xy: `amsmath_sty::require_ams_package_beyond_original`).
+  if !is_defined("\\lx@kernel@ifstar") {
+    Let!("\\lx@kernel@ifstar", "\\@ifstar");
+  }
+  TeX!(
+    r"
+  \def\lx@amsgen@ifstar#1#2{\new@ifnextchar *{\def\reserved@a*{#1}\reserved@a}{#2}}
+  \def\@ifstar{\ltx@ifpackageloaded{amsgen}\lx@amsgen@ifstar\lx@kernel@ifstar}"
+  );
   DefRegister!("\\ex@" => Dimension::from_str("1pt")?);
   // Just fake it...
   // Hmm.... how should we detect whether there"\s already punctuation?

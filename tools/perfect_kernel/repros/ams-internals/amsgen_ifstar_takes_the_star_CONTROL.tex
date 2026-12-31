@@ -1,0 +1,23 @@
+% control of amsgen_ifstar_leaves_the_next_cell: `\\*` with no space before the star is starred, its row unnumbered
+% oracle:  pdflatex 0 !; a=b, c=d (1)
+% engines: rust=0 E, perl=0 E but both rows numbered (green before SINGLES7: a no-regression row)
+% expect:  0 errors; one number, on the second row
+% status:  GREEN
+% row:     errors 0
+% row:     count 1 `<tag role="refnum">`
+% row:     has `tex="\displaystyle a=b"`
+% row:     has `tex="\displaystyle c=d"`
+\documentclass{article}
+\usepackage{amsmath}
+\makeatletter
+\let\oldalign\align \let\endoldalign\endalign
+\renewenvironment{align}{\begingroup
+  \let\oldhalign\halign
+  \def\halign{\let\oldbreak\\\def\nonnumberbreak{\nonumber\oldbreak*}%
+    \def\\{\@ifstar{\nonnumberbreak}{\oldbreak}}\oldhalign}%
+  \oldalign}{\endoldalign\endgroup}
+\makeatother
+\begin{document}
+\begin{align} a &= b \\* c &= d\end{align}
+After.
+\end{document}
