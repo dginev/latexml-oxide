@@ -1,0 +1,35 @@
+% mechanism: `\fcolorbox` is its text with `\fboxsep` and `\fboxrule` around it (xcolor.sty:824-844,
+%   color.sty:160-170), as `\fbox`; ours measured the padding alone, 0pt at `\fboxsep=0pt`, so a table's row of it went
+%   as an empty one and a `\resizebox` blew it up
+% witness: none (RC3_BODYLOSS probe q4)
+% oracle:  pdflatex 39.57782pt, 33.57782pt, 36.77783pt as below; `\resizebox` scales by 2.978
+% engines: rust d580f9340 = 6.0pt, 0.0pt, 0.0pt, scale 23.7, the row "INNER one" lost;
+%          Perl = the text's width in xcolor.sty.ltxml:881, 0pt in color.sty.ltxml:108
+% expect:  pdflatex's sizes, the row kept
+% status:  RED (d580f9340) -> GREEN (SINGLES12)
+% row:     has `F:39.57782pt,10.2333pt,3.4ptB:39.57782pt,10.2333pt,3.4pt`
+% row:     has `F:33.57782pt,7.2333pt,0.4pt`
+% row:     has `F:36.77783pt,8.83331pt,2.0pt<text backgroundcolor="#FFFFFF" cssstyle="padding:0.0pt;border-width:2.0pt" framecolor="#FF0000" framed="rectangle">THICK</text>`
+% row:     has `xscale="2.97795582925158"`
+% row:     has `<inline-block class="ltx_parbox" vattach="middle" width="39.6pt"> <p>NARROW</p>`
+% row:     has `<td align="left" class="ltx_nopad_l ltx_nopad_r"><text backgroundcolor="#FFFFFF" cssstyle="padding:0.0pt" framecolor="#000000" framed="rectangle">INNER one</text></td>`
+% row:     has `<td align="right" thead="column"><text backgroundcolor="#FFFFFF" cssstyle="padding:3.0pt" framecolor="#FF0000" framed="rectangle">ONE</text></td>`
+% row:     has `<p><text backgroundcolor="#FFFFFF" cssstyle="padding:3.0pt" framecolor="#FF0000" framed="rectangle">TWO</text></p>`
+\documentclass{article}
+\usepackage{xcolor,graphicx}
+\begin{document}
+\newcommand\w[1]{\setbox0\hbox{#1}\the\wd0,\the\ht0,\the\dp0}
+F:\w{\fcolorbox{red}{white}{INNER}} B:\w{\fbox{INNER}}
+
+{\fboxsep=0pt F:\w{\fcolorbox{red}{white}{INNER}}}
+
+{\fboxsep=0pt\fboxrule=2pt F:\w{\fcolorbox{red}{white}{INNER}} \fcolorbox{red}{white}{THICK}}
+
+\resizebox{5cm}{!}{\fcolorbox{red}{white}{SCALED}}
+
+\setbox0\hbox{\fcolorbox{red}{white}{INNER}}\parbox{\wd0}{NARROW}
+
+\begin{tabular}{@{}l@{}}A\\\setlength{\fboxsep}{0pt}\fcolorbox{black}{white}{INNER one}\\ B\end{tabular}
+
+\begin{tabular}{lrlp{2cm}}a & \fcolorbox{red}{white}{ONE} & b & \fcolorbox{red}{white}{TWO}\\ c & 2 & d & 3\end{tabular}
+\end{document}

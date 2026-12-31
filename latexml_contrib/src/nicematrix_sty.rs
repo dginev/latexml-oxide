@@ -29,7 +29,9 @@
 //! Fixes"). (OD #145)
 use std::cell::{Cell as StdCell, RefCell};
 
-use latexml_package::{package::color_sty::parse_color, prelude::*};
+use latexml_package::{
+  engine::tex_tables::alignment_newline_then, package::color_sty::parse_color, prelude::*,
+};
 
 /// A rectangle of cells to fill, in nicematrix's 1-based MAIN-matrix
 /// coordinates (the `first-row`/`first-col` label line is excluded). `r2`/`c2`
@@ -93,7 +95,7 @@ const BODY_COMMANDS: &[&str] = &[
 const TABULAR: &str = "nicematrix_tabular";
 
 /// Lets the [`BODY_COMMANDS`] in the environment that begins, in its group, and `\Body` where it is free (:1642).
-fn enter_body(tabular: bool) {
+fn enter_body(tabular: bool) -> Result<()> {
   assign_value(TABULAR, tabular, None);
   for name in BODY_COMMANDS {
     let_i(
@@ -106,6 +108,14 @@ fn enter_body(tabular: bool) {
   if !is_defined("\\Body") {
     let_i(&body, &T_CS!("\\lx@nicematrix@body@Body"), None);
   }
+  // `\@ifnextchar` is amsmath's `\new@ifnextchar` there (:1679), which skips no space: a row, a nested table's too, may
+  // begin with `[` or `*` (2409.16875). The kernel's row end keeps its name, by which cell scanners know it.
+  let row_end = T_CS!("\\lx@alignment@newline");
+  DefMacro!(row_end, None, { alignment_newline_then(false, &[])? });
+  for name in ["\\@tabularcr", "\\@arraycr"] {
+    let_i(&T_CS!(name), &row_end, None);
+  }
+  Ok(())
 }
 
 /// The key `renew-matrix`, of `\NiceMatrixOptions` and of the package (nicematrix.sty:1107, :9588): amsmath's delimited
@@ -608,7 +618,7 @@ LoadDefinitions!({
   DefMacro!(
     T_CS!("\\endNiceTabular*"),
     None,
-    "\\endtabular*\\lx@nicematrix@materializenodes"
+    "\\csname endtabular*\\endcsname\\lx@nicematrix@materializenodes"
   );
   DefMacro!("\\NiceTabularX{} OptionalBalanced {} OptionalBalancedNoSkip", sub[(width, opts, pream, post)] {
     let mut starter = vec![T_CS!("\\tabularx"), T_BEGIN!()];
@@ -734,10 +744,10 @@ LoadDefinitions!({
   DefMacro!("\\lx@nicematrix@body@rowcolors OptionalBalanced {}{}", "", locked => true);
   DefMacro!("\\lx@nicematrix@body@rowlistcolors OptionalBalanced {} OptionalBalanced", "", locked => true);
   DefPrimitive!("\\lx@nicematrix@enterbody", {
-    enter_body(false);
+    enter_body(false)?;
   });
   DefPrimitive!("\\lx@nicematrix@entertabular", {
-    enter_body(true);
+    enter_body(true)?;
   });
   for hpos in ["l", "c", "r"] {
     def_macro_noop(&s!("\\lx@nicematrix@column@{hpos}"))?;
