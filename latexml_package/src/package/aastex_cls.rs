@@ -81,6 +81,8 @@ LoadDefinitions!({
   // 5.x:1076-1093, aastex63.cls:1117), so the REVTeX class's (`revtex4_support_sty::define_section_numbers`) are not set.
   assign_value("lx@revtex@sections@by@class", true, Some(Scope::Global));
   LoadClass!("revtex4");
+  // (aastex701.cls:6448 as REVTeX 4.1, which it copies: a `\let`, not 4.0's call of the public `\citealp`)
+  Let!("\\onlinecite", "\\rev@citealp");
   // Every AAS class cites author-year over REVTeX's numbers, right after its natbib load (aastex.cls 5.2:140-142,
   // aastex631.cls:333-334, emulateapj.cls:194-195): `\ifNAT@numbers` false, so a `.bbl`'s `\natexlab` letter prints
   // (1310.1926, 2510.16668).
