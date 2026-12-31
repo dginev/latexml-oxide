@@ -1,0 +1,22 @@
+% witness: 1611.08231 (z3.tex:395 \newcommand*\BM[1][])
+% oracle:  pdflatex 0 errors
+% engines: MAIN080 0 errors; MAIN1742 4 (Script, Stray alignment "&")
+% expect:  as pdflatex: a macro with an optional argument peeks by \@testopt (latex.ltx:1249-1261), which leaves the token it saw in \@let@token
+% status:  RED (MAIN1742) -> GREEN (TESTOPTLET)
+% row:     errors 0
+% row:     has `a^{\prime}`
+% row:     has `Tail words.`
+\documentclass{article}
+\usepackage{amsmath}
+\makeatletter
+% a setting list ended by a peeked tab mark
+\def\lst#1{\lst@#1&}
+\def\lst@#1{\@ifnextchar&{\@gobble}{\lst@}}
+\newcommand*\BM[1][]{B#1}
+\newcommand\stale{\lst{n}}
+\makeatother
+\begin{document}
+\stale \BM x
+\begin{align*} a' &= b' \\ c' &= d' \end{align*}
+Tail words.
+\end{document}

@@ -26,6 +26,7 @@
 //! Witnesses 2411.17873 and 2412.00464 (amsmath's own `\ext@arrow 0359\rightarrowfill@…`), 1308.1071 (extpfeil's
 //! `\xmapsto`), 2606.01903 (extpfeil's `\xtwoheadleftarrow`: same-host Perl 0.8.8, ar5iv profile, 258 errors with
 //! `MAX_ERRORS` lifted, `Fatal:too_many_errors` at 102 under the cap of 100; here 0). (OD #81)
+use latexml_core::definition::expandable::let_optional_peek;
 use latexml_engine::text_box_args::{follow_nfss_text_size, text_box_properties};
 
 use crate::prelude::*;
@@ -453,14 +454,18 @@ pub const MH_NOSPACE: &str = "lx@mt@nospace";
 
 /// An optional argument of the commands mathtools declares under `\MaybeMHPrecedingSpacesOff` (mathtools.sty:676,
 /// :1044, :1790, :1891-1893; mhsetup.sty:129 `\MH_nospace_ifnextchar:Nnn`): with mathtools, `\begin{aligned} [x]` starts
-/// with a bracket (2407.17820, 1811.06324); amsmath's own `aligned` skips the space.
+/// with a bracket (2407.17820, 1811.06324); amsmath's own `aligned` skips the space. The peek leaves the token it saw.
 pub fn read_mh_optional() -> Result<Option<Tokens>> {
-  if lookup_bool(MH_NOSPACE)
-    && let Some(next) = read_token()?
-  {
-    let space = next.get_catcode() == Catcode::SPACE;
+  let keeps_spaces = lookup_bool(MH_NOSPACE);
+  let next = if keeps_spaces {
+    read_token()?
+  } else {
+    read_non_space()?
+  };
+  if let Some(next) = next {
+    let_optional_peek(&next);
     unread_one(next);
-    if space {
+    if keeps_spaces && next.get_catcode() == Catcode::SPACE {
       return Ok(None);
     }
   }
@@ -745,38 +750,40 @@ LoadDefinitions!({
   DefMacro!("\\lx@ams@old@form DefToken {}{}", sub[(cs, environment, plain)] {
     Ok(if old_form_ends_as_environment(&cs) { environment } else { plain })
   });
+  // The matrices and `{cases}` open an `\array{…}` (amsmath.sty:1073-1075, :1121-1126), whose peek (latex.ltx:16563)
+  // leaves its `{` in `\@let@token`: a tab mark peeked before them is gone at the first cell.
   DefMacro!(
     "\\matrix",
     r"\lx@ams@matrix@check\matrix
-{\lx@ams@matrix{name=matrix,datameaning=matrix}}
+{\let\@let@token\bgroup\lx@ams@matrix{name=matrix,datameaning=matrix}}
 {\matrix@error\matrix\lx@ams@old@form\matrix{\lx@ams@matrix{name=matrix,datameaning=matrix}}{\lx@gen@plain@matrix{name=matrix,datameaning=matrix}}}"
   );
   DefMacro!("\\endmatrix", "\\lx@end@ams@matrix");
   DefMacro!(
     "\\pmatrix",
     r"\lx@ams@matrix@check\pmatrix
-{\lx@ams@matrix{name=pmatrix,datameaning=matrix,left=\lx@left(,right=\lx@right)}}
+{\let\@let@token\bgroup\lx@ams@matrix{name=pmatrix,datameaning=matrix,left=\lx@left(,right=\lx@right)}}
 {\matrix@error\pmatrix\lx@ams@old@form\pmatrix{\lx@ams@matrix{name=pmatrix,datameaning=matrix,left=\lx@left(,right=\lx@right)}}{\lx@gen@plain@matrix{name=pmatrix,datameaning=matrix,left=\lx@left(,right=\lx@right)}}}"
   );
   DefMacro!("\\endpmatrix", "\\lx@end@ams@matrix");
   DefMacro!(
     "\\bmatrix",
-    "\\lx@ams@matrix{name=bmatrix,datameaning=matrix,left=\\lx@left[,right=\\lx@right]}"
+    "\\let\\@let@token\\bgroup\\lx@ams@matrix{name=bmatrix,datameaning=matrix,left=\\lx@left[,right=\\lx@right]}"
   );
   DefMacro!("\\endbmatrix", "\\lx@end@ams@matrix");
   DefMacro!(
     "\\Bmatrix",
-    "\\lx@ams@matrix{name=Bmatrix,datameaning=matrix,left=\\lx@left\\lbrace,right=\\lx@right\\rbrace}"
+    "\\let\\@let@token\\bgroup\\lx@ams@matrix{name=Bmatrix,datameaning=matrix,left=\\lx@left\\lbrace,right=\\lx@right\\rbrace}"
   );
   DefMacro!("\\endBmatrix", "\\lx@end@ams@matrix");
   DefMacro!(
     "\\vmatrix",
-    "\\lx@ams@matrix{name=vmatrix,delimitermeaning=determinant,datameaning=matrix,left=\\lx@left|,right=\\lx@right|}"
+    "\\let\\@let@token\\bgroup\\lx@ams@matrix{name=vmatrix,delimitermeaning=determinant,datameaning=matrix,left=\\lx@left|,right=\\lx@right|}"
   );
   DefMacro!("\\endvmatrix", "\\lx@end@ams@matrix");
   DefMacro!(
     "\\Vmatrix",
-    "\\lx@ams@matrix{name=Vmatrix,delimitermeaning=norm,datameaning=matrix,left=\\lx@left\\lVert,right=\\lx@right\\rVert}"
+    "\\let\\@let@token\\bgroup\\lx@ams@matrix{name=Vmatrix,delimitermeaning=norm,datameaning=matrix,left=\\lx@left\\lVert,right=\\lx@right\\rVert}"
   );
   DefMacro!("\\endVmatrix", "\\lx@end@ams@matrix");
   // Perl has a typo: "atameaning" instead of "datameaning". Match Perl to avoid XMDual wrapping. The class (ours,
@@ -802,7 +809,7 @@ LoadDefinitions!({
   DefMacro!(
     "\\cases",
     r"\lx@ams@matrix@check\cases
-{\lx@ams@cases{name=cases,meaning=cases,left=\lx@left\lbrace}}
+{\let\@let@token\bgroup\lx@ams@cases{name=cases,meaning=cases,left=\lx@left\lbrace}}
 {\matrix@error\cases\lx@ams@old@form\cases{\lx@ams@cases{name=cases,meaning=cases,left=\lx@left\lbrace}}{\lx@gen@plain@cases{meaning=cases,left=\lx@left\lbrace,conditionmode=text,style=\textstyle}}}"
   );
   DefMacro!("\\endcases", "\\lx@end@ams@cases");
@@ -2211,6 +2218,8 @@ LoadDefinitions!({
     // Perl: local $LaTeXML::ALIGN_STATE = 1000000; — disable alignment check
     local_align_group_count(1000000);
     let opt = read_mh_optional()?; // [t]/[b]/[c], or a bracket group the formula starts with
+    // amsmath.sty:1503-1508 `\alignsafe@testopt` ends its peek with `\let\@let@token\relax`
+    let_optional_peek(&T_CS!("\\relax"));
     expire_align_group_count();
     unread(ams_start_box(opt, vec![
       T_CS!("\\lx@hidden@bgroup"),
@@ -2238,6 +2247,7 @@ LoadDefinitions!({
   DefPrimitive!("\\lx@ams@alignedat", {
     local_align_group_count(1000000);
     let opt = read_optional(None)?;
+    let_optional_peek(&T_CS!("\\relax"));
     expire_align_group_count();
     let _nargs = read_arg(ExpansionLevel::Off)?; // consume mandatory {n}
     unread(ams_start_box(opt, vec![

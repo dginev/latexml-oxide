@@ -22,6 +22,7 @@ use crate::{
     BeforeDigestClosure, Definition, DigestionClosure,
     argument::ArgWrap,
     constructor::Constructor,
+    expandable::let_next_token_peeked,
     register::{RegisterType, RegisterValue},
   },
   gullet,
@@ -897,7 +898,10 @@ pub struct Parameters(Vec<Parameter>);
 /// Whose arguments [`Parameters::read_parameter_list`] reads: which mark ends the call.
 #[derive(Clone, Copy)]
 enum CallOf {
-  Macro,
+  Macro {
+    /// Its optional arguments are peeked for as LaTeX does ([`let_next_token_peeked`]).
+    peeks: bool,
+  },
   Primitive,
   /// A register, a conditional, a re-parse: none does.
   Other,
@@ -1051,11 +1055,14 @@ impl Parameters {
   /// and abort" abandons the call and drops the arguments read so far; the
   /// caller that set the `matching` status consumes the mark
   /// (`Expandable::read_call_arguments`). Guards: `scanner_status::*`.
+  ///
+  /// `peeks`: each `[…]` is looked for by LaTeX's `\futurelet`, twoopt's second one too (twoopt.sty:92-98).
   pub fn read_macro_arguments(
     &self,
     fordefn: Option<&dyn Definition>,
+    peeks: bool,
   ) -> Result<Option<Vec<ArgWrap>>> {
-    self.read_parameter_list(fordefn, CallOf::Macro)
+    self.read_parameter_list(fordefn, CallOf::Macro { peeks })
   }
 
   /// The parameter loop of [`Self::read_macro_arguments`],
@@ -1073,6 +1080,12 @@ impl Parameters {
     let traced = TRACE_ARGS.is_some() && fordefn.is_some_and(traced_definition);
     let tails = self.may_defer_tails().then(ArgumentTails::open);
     for parameter in &self.0 {
+      if matches!(call, CallOf::Macro { peeks: true }) && parameter.name == pin!("Optional") {
+        let_next_token_peeked()?;
+        if gullet::argument_runaway() {
+          return Ok(None);
+        }
+      }
       let values = parameter.read(fordefn)?;
       if traced && let Some(d) = fordefn {
         trace_argument(d, parameter, &values);
@@ -1086,7 +1099,7 @@ impl Parameters {
         // digestion won't execute." );
       }
       let abandoned = match call {
-        CallOf::Macro => gullet::argument_runaway(),
+        CallOf::Macro { .. } => gullet::argument_runaway(),
         CallOf::Primitive => current_call_abandoned(),
         CallOf::Other => false,
       };

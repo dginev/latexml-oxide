@@ -12,7 +12,7 @@ LoadDefinitions!({
   // read, so a `\verb` in a cell's pre-read argument is whole (2404.06128, 2309.04295).
   DefMacro!(
     "\\tabularx{}[]{}",
-    "\\let\\verb\\TX@verb\\let\\NC@rewrite@X\\lx@tabularx@X\\@tabular@bindings{#3}[vattach=#2,width=#1]\\@@tabularx{#1}[#2]{#3}\\lx@begin@alignment"
+    "\\let\\verb\\TX@verb\\let\\NC@rewrite@X\\lx@tabularx@X\\@tabular@bindings{#3}[vattach=#2,width=#1]\\@@tabularx{#1}[#2]{#3}\\lx@let@tabarray@peek{#2}\\lx@begin@alignment"
   );
   DefMacro!("\\TX@verb", { braced_verb_group()? });
   DefMacro!("\\endtabularx", "\\lx@end@alignment\\@end@tabularx");
