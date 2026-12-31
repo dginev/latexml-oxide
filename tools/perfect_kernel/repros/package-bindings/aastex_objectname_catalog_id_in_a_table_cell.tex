@@ -1,0 +1,30 @@
+% mechanism: the catalog id is read with `&`, `$`, `_`, `#`, `~`, `^` as characters and never digested: in a tabular or
+%          `deluxetable` cell (where AASTeX makes `&` active, aastex701.cls :8849, :11707) an id holding `&` or `\\`
+%          is one id in one cell, in text and in a formula; a `%` in it starts a comment, as in TeX
+% witness: none (review probe; the cells of 1807.09315's class)
+% oracle:  pdflatex 0 `!` (aastex701): "a TabObj c / d RowObj m / Table 1. Cap / A B / Sombrero Whirlpool / g h /
+%          After RunObj. P Pct x."
+% engines: rust MAIN1721: 0 Errors, "(catalog TAB&1)"; SINGLES5r0: 18 Errors, the column template's `\lx@column@…`
+%          in `data:catalog`
+% status:  RED (SINGLES5r0) -> GREEN (SINGLES5r1)
+% preload: ar5iv.sty
+% requires: aastex701.cls
+% row:     errors 0
+% row:     lacks `lx@`
+% row:     lacks `(catalog`
+% row:     count 7 `class="ltx_ast_objectname"`
+% row:     has `<td align="center" thead="column" xml:id="tab1.1.1.2"><text class="ltx_ast_objectname" data:catalog="TAB&amp;1" xml:id="tab1.1.1.2.1">TabObj</text></td> <td align="center" thead="column" xml:id="tab1.1.1.3">c</td>`
+% row:     has `<td align="center" xml:id="tab1.1.2.2"><text class="ltx_ast_objectname" data:catalog="R\\S &amp; T" xml:id="tab1.1.2.2.1">RowObj</text></td>`
+% row:     has `<Math mode="inline" tex="\objectname[MA&amp;2]{m}" text="[] * m" xml:id="m1">`
+% row:     has `<XMText class="ltx_ast_objectname" data:catalog="MA&amp;2" xml:id="m1.1.1.2"/>`
+% row:     has `<td align="left" border="t" xml:id="S0.T1.2.2.1"><text class="ltx_ast_objectname" data:catalog="DLX&amp;4" xml:id="S0.T1.2.2.1.1">Sombrero</text></td> <td align="left" border="t" xml:id="S0.T1.2.2.2"><text class="ltx_ast_objectname" data:catalog="M$5$_1 &amp; ^2~#3" xml:id="S0.T1.2.2.2.1">Whirlpool</text></td>`
+% row:     has `<p xml:id="p1.1">After <text class="ltx_ast_objectname" data:catalog="RUN&amp;2" xml:id="p1.1.1">RunObj</text>. P <text class="ltx_ast_objectname" data:catalog="50A" xml:id="p1.1.2">Pct</text> x.</p>`
+\documentclass{aastex701}
+\begin{document}
+\title{T}\author{A. B.}\affiliation{Here}
+\begin{table}\begin{tabular}{ccc}a & \object[TAB&1]{TabObj} & c\\ d & \objectname[R\\S & T]{RowObj} & $\object[MA&2]{m}$\\\end{tabular}\end{table}
+\begin{deluxetable}{ll}\tablecaption{Cap}\tablehead{\colhead{A}&\colhead{B}}
+\startdata \objectname[DLX&4]{Sombrero} & \object[M$5$_1 & ^2~#3]{Whirlpool}\\ g & h\\ \enddata\end{deluxetable}
+After \object[RUN&2]{RunObj}. P \objectname[50% CX]{Lost}
+  A]{Pct} x.
+\end{document}

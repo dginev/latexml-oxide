@@ -1353,10 +1353,12 @@ LoadDefinitions!({
 
   // 2.17.1 Celestial Objects and Data Sets
   // The class prints the name alone and discards the catalog id (aastex701.cls :8171-8174 `\def\@objectname[#1]#2{#2}`,
-  // every version since 5.x; emulateapj.cls :1033-1036): the id is data, kept as written and never digested
-  // (`\objectname[\[VTB2004\] CX 86]{CX 86}`, 1807.09315; OXIDIZED_DESIGN_DIVERGENCES #1623).
-  DefConstructor!("\\objectname OptionalUndigested {}",
+  // since 5.x; emulateapj.cls :1033-1036): the id is data, never digested (`\objectname[\[VTB2004\] CX 86]{CX 86}`,
+  // 1807.09315; OD #1623), read as Perl reads it: a `&` in a table cell (active there, :8849) is a character of it.
+  DefMacro!("\\objectname OptionalSemiverbatim", "\\lx@aas@objectname{#1}");
+  DefConstructor!("\\lx@aas@objectname Undigested {}",
     "<ltx:text class='ltx_ast_objectname' ?#catalog(data:catalog='#catalog')>#2</ltx:text>",
+    alias => "\\objectname", reversion => "\\objectname[#1]{#2}",
     properties => sub[args] {
       let id = match args.first() {
         Some(Some(id)) => id.revert()?.untex(),
