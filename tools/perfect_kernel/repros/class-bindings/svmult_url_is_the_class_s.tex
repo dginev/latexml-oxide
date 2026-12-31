@@ -1,0 +1,23 @@
+% mechanism: svmult.cls:73 `\AtBeginDocument{\@ifundefined{url}{\def\url#1{#1}}{}…`: the class loads no url.sty; its `\url`
+%   sets one argument, spaces and `\_` as they stand, and a lone token is that argument.
+% witness: 2601.05400 (`{\url https…}`), 0812.2829 (`\_`)
+% oracle:  pdflatex 0 errors with 2601.05400's svmult.cls beside it: "https://example.org/RESEARCH/a.zip.", the quote,
+%          "pen proposal.pdf" with an underscore, "title of subordinate document"
+% engines: rust MAIN1735: 2 errors, the url runs into the quote; `pen\_proposal`; "titleofsubordinatedocument". Perl loads
+%          url.sty too (KNOWN_PERL_ERRORS 1744)
+% preload: ar5iv.sty
+% expect:  the lone token's words as text, the braced addresses as links
+% status:  RED (MAIN1735) -> GREEN (SINGLES1)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `are at https://example.org/RESEARCH/a.zip.</p>`
+% row:     has `This work was partially supported.</p> </quote>`
+% row:     has `<ref href="http://pen.example.org/pen_proposal.pdf">http://pen.example.org/pen_proposal.pdf</ref>`
+% row:     has `>http://www.example.org/title of subordinate document</ref>`
+% row:     count 2 `<ref `
+\documentclass{svmult}
+\begin{document}
+Code and data are at {\url https://example.org/RESEARCH/a.zip}.
+\begin{quote}This work was partially supported.\end{quote}
+A \url{http://pen.example.org/pen\_proposal.pdf} B \url{http://www.example.org/title of subordinate document} C
+\end{document}

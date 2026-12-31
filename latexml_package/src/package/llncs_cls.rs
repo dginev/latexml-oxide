@@ -404,12 +404,7 @@ LoadDefinitions!({
   // llncs.cls:899 `\def\url#1{#1}`: the URL is text and starts the paragraph (OXIDIZED_DESIGN_DIVERGENCES #1079).
   // Read in order, so that LaTeX's `\@for` in it ends; one that sets characters alone is a link, as Perl's, and one
   // that builds anything else (`\url{\makecell{… \\ …}}`, 1904.10270) is that text (KNOWN_PERL_ERRORS #1520).
-  DefConstructor!("\\url UnexpandedSemiverbatim", "?#link(<ltx:ref href='#1'>#1</ltx:ref>)(#1)",
-    enter_horizontal => true,
-    properties => sub[args] {
-      let link = args.first().and_then(Option::as_ref).is_none_or(sets_characters_alone);
-      Ok(stored_map!("link" => link))
-    });
+  define_text_url("\\url UnexpandedSemiverbatim")?;
   // llncs.cls:909-911 (v2.21+): the class's begin-document hook defines `\doi`, a link when
   // hyperref is loaded and the bare URL otherwise; splncs04.bst writes `\doi{…}` into the
   // .bbl (2609.04690). The class's link is `\href{URL}{\url{URL}}`, the URL linked to itself:
@@ -920,6 +915,20 @@ fn take_institutes(body: &Tokens) -> (Tokens, Vec<Token>) {
     at += 1;
   }
   (Tokens::new(names), institutes)
+}
+
+/// The reader of a class's `\def\url#1{#1}` under the prototype given (llncs.cls:899; svmult.cls:73): a link where the
+/// argument sets characters alone, else its text.
+pub(crate) fn define_text_url(proto: &str) -> Result<()> {
+  let (cs, params) = parse_prototype(proto, true)?;
+  DefConstructor!(cs, params, "?#link(<ltx:ref href='#1'>#1</ltx:ref>)(#1)",
+  alias => "\\url",
+  enter_horizontal => true,
+  properties => sub[args] {
+    let link = args.first().and_then(Option::as_ref).is_none_or(sets_characters_alone);
+    Ok(stored_map!("link" => link))
+  });
+  Ok(())
 }
 
 /// Whether digested material is character boxes alone, however grouped.

@@ -22486,7 +22486,7 @@ vertical-mode space rule), so `\object{M31} is a galaxy.` (aa) gives `M31</text>
 paragraph declares `enterHorizontal`, Perl's own idiom (`\emph`, latex_constructs.pool.ltxml:419; aas_support's
 `\objectname`, the same construct as aa's `\object`); one that boxes (`\hbox`-like) or is vertical does not, and the kernel
 does not enter automatically (that changes Perl's digestion and cannot see an imperative body). **Given it**: aa_support
-`\object` (Perl :357; aa.cls `\def\object##1{##1}`), llncs `\url` (Perl :68; llncs.cls:899), ams_support `\@ams@url`
+`\object` (Perl :357; aa.cls `\def\object##1{##1}`), llncs `\url` (Perl :68; llncs.cls:899) and svmult's (svmult.cls:73), ams_support `\@ams@url`
 (Perl :282), amsppt `\cite` (Perl :328; amsppt.sty:847 `\rom{[…]}`) and `\@bibitem@field`, html `\hyperrefdef`
 (Perl :45), latexml `\lxWithClass`, revtex4_support `\text` (`\REV@text` is `\mbox` in text, as amstext's `\text`),
 fancybox `\shadowbox`/`\doublebox`/`\ovalbox`/`\Ovalbox` (content in an `\hbox`, fancybox.sty:60, :128, :146; the
