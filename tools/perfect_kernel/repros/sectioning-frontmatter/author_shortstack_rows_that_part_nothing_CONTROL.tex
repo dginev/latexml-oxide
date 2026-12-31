@@ -1,0 +1,23 @@
+% mechanism: a stack's row end parts two names only: a name broken over two rows, an alias under a name, an image over a
+%   name and an affiliation of two rows stay one, as they do where the row end is no gap
+% witness: synthetic (HOSTILE_AUTHORPARTS b/namebreak, aliasname, img, affstack)
+% oracle:  pdflatex 0 errors: four authors, the last over its two-row affiliation
+% engines: rust MAIN080, MAIN1751 and STACKGAP alike
+% status:  GREEN (no-regression control)
+% preload: ar5iv.sty
+% requires: example-image.pdf
+% row:     errors 0
+% row:     warnings 0
+% row:     count 4 `<creator `
+% row:     count 1 `<contact `
+% row:     count 1 `<graphics `
+\documentclass{article}
+\usepackage{graphicx}
+\begin{document}
+\title{T}
+\author{\shortstack{Ann \\ Able} \and \shortstack{Bob Baker \\ (Alias Name)} \and
+  \shortstack{\includegraphics[width=1cm]{example-image} \\ Cy Cole} \and
+  Dan Dole \\ \shortstack{Acme University \\ Berlin, Germany}}
+\maketitle
+Body.
+\end{document}

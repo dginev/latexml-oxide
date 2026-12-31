@@ -1,0 +1,25 @@
+% mechanism: a stack of a name over its affiliation and its e-mail is one author with these contacts: the row end is a
+%   gap to the author reader, and what stands after it is read by its words
+% witness: synthetic (HOSTILE_AUTHORPARTS b/aff2mailand); silent on the base but for the warnings
+% oracle:  pdflatex 0 errors: two stacks of three rows
+% engines: rust MAIN080 as expected here; MAIN1751 the names "Ann Able Acme University", "Cy Cole Beta University", 2 warnings
+% status:  RED (MAIN1751) -> GREEN (STACKGAP)
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     count 2 `<creator `
+% row:     count 4 `<contact `
+% row:     has `<personname>Ann Able</personname>`
+% row:     has `<personname>Cy Cole</personname>`
+% row:     has `>Acme University</contact>`
+% row:     has `>Beta University</contact>`
+% row:     has `ann@x.org`
+% row:     has `cy@x.org`
+\documentclass{article}
+\begin{document}
+\title{T}
+\author{\shortstack{Ann Able \\ Acme University \\ \texttt{ann@x.org}} \and
+  \shortstack{Cy Cole \\ Beta University \\ \texttt{cy@x.org}}}
+\maketitle
+Body.
+\end{document}

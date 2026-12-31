@@ -1427,6 +1427,15 @@ impl Walker {
       "\\lx@newline" | "\\lx@parboxnewline" | "\\@normalcr" => {
         self.event(Event::new(EventKind::Break), d, nest)
       },
+      // A `\shortstack`'s row end (latex.ltx `\@stackcr`) parts what stands on its two rows and says no more: a gap, as
+      // `\quad` between two names, its star no mark (2311.04534, 2512.14019, 2609.36324, 2611.12950). As a Break it would
+      // make the second name the first one's affiliation.
+      "\\@shortstack@cr" => self.atoms.push(Atom::Space {
+        width: 1.0,
+        fill:  false,
+        span:  box_span(d),
+        word:  None,
+      }),
       // A stray alignment tab (article's `\author` line is LaTeX's `\begin{tabular}[t]{c}`, so pdflatex reads it as a
       // column end): the `&` constructor errs only when it is built into the document (tex_tables.rs), so the
       // rehearsal holds nothing for it; it separates as a column. (Its definition is the alignment-tab catcode's,

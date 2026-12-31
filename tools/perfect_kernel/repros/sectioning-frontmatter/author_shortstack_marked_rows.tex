@@ -1,0 +1,22 @@
+% mechanism: marked names over the affiliations their marks ask for, all rows of one `\shortstack`: the row end parts a
+%   name from the mark that opens the next row
+% witness: synthetic (HOSTILE_AUTHORPARTS b/marksin); silent on the base
+% oracle:  pdflatex 0 errors: three rows, "Ann Able1, Bob Baker2", "1Acme University", "2Beta University"
+% engines: rust MAIN080 as expected here; MAIN1751 three creators, the third "Acme University"
+% status:  RED (MAIN1751) -> GREEN (STACKGAP)
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     count 2 `<creator `
+% row:     count 2 `<contact `
+% row:     has `<personname>Ann Able</personname>`
+% row:     has `<personname>Bob Baker</personname>`
+% row:     has `>Acme University</contact>`
+% row:     has `>Beta University</contact>`
+\documentclass{article}
+\begin{document}
+\title{T}
+\author{\shortstack{Ann Able$^{1}$, Bob Baker$^{2}$ \\ $^{1}$Acme University \\ $^{2}$Beta University}}
+\maketitle
+Body.
+\end{document}

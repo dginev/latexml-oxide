@@ -1,11 +1,12 @@
-% Precision control for the detector's two-lines rule: a name over its institution, kept in one personname by a
-% `\shortstack` no splitter reads — `Ann Able` over `IST Austria`, a mixed-case line holding an acronym, names no
-% person, so it is not two names (`flag_merged_creators`, `holds_mixed_case_acronym`).
-% witness: 2504.20039 (`Vage Egiazarian <break/>IST Austria`, flagged by 107b's first build)
+% A name over its institution in a `\shortstack`, where the institution holds no institution word: `IST Austria` names no
+% person, and is read as one. (Until STACKGAP the stack's row end was not read, both lines stood in one personname, and
+% this was the precision control of `flag_merged_creators`'s two-lines rule, `holds_mixed_case_acronym`.)
+% witness: 2504.20039 (`Vage Egiazarian <break/>IST Austria`, flagged by 107b's first build; its own page reads right)
 % oracle:  pdflatex 0 errors: "Ann Able", "IST Austria" stacked
-% engines: rust int138a = one creator holding both lines, 0 errors; Perl one creator
-% expect:  0 errors, 0 warnings; one creator (its institution inside the personname: a reading gap, not a merge)
-% status:  GREEN (int138a, 107b)
+% engines: rust MAIN080 and MAIN1751 one creator holding both lines (MAIN080 with spaces around the `\\`: two); STACKGAP two
+%          creators; Perl one creator
+% expect:  0 errors, 0 warnings; one creator "Ann Able", its affiliation "IST Austria"
+% status:  RED (row STACKORGNAME)
 % preload: ar5iv.sty
 \documentclass{article}
 \begin{document}
