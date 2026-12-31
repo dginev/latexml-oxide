@@ -1,0 +1,18 @@
+% shape of: cond-mat0605013 (its line after the class)
+% oracle:  pdflatex 0 errors: B=18.0pt. S=[1.5]; the figure holds "Pic"
+% engines: rust MAIN1753 and 0.8.0 = B=0.0pt, and 1.5 printed at each size change
+% expect:  as pdflatex
+% status:  RED (MAIN1753) -> GREEN (BASELINERESET)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `B=18.0pt. S=[1.5].`
+% row:     count 1 `1.5`
+% row:     has `>Pic</`
+\documentclass{article}
+\DeclareRobustCommand{\baselinestretch{1.5}}
+
+\begin{document}
+B=\the\baselineskip. S=[\baselinestretch].
+\begin{figure}Pic\caption{C}\end{figure}
+B {\small s} E
+\end{document}

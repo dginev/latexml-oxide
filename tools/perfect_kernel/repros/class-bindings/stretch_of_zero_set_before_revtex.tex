@@ -1,0 +1,15 @@
+% witness: 2303.17692
+% oracle:  pdflatex 0 errors: S=[1]. (revtex4-2.cls:6680; the class reads no size1x.clo)
+% engines: rust MAIN1753 = 1 Error (size10.clo's `\divide\@tempdima\baselineskip` by 0) and B=0.0pt; 0.8.0 0 errors, B=0.0pt
+% expect:  0 errors; 1 and not empty, which `\ifdim\baselinestretch pt>1pt` (prabib.sty) needs
+% status:  RED (MAIN1753) -> GREEN (BASELINERESET)
+% requires: revtex4-2.cls
+% row:     errors 0
+% row:     warnings 0
+% row:     has `S=[1]. narrow.`
+% row:     lacks `B=0.0pt`
+\renewcommand{\baselinestretch}{0}
+\documentclass{revtex4-2}
+\begin{document}
+S=[\baselinestretch]. \ifdim\baselinestretch pt>1pt wide\else narrow\fi. B=\the\baselineskip.
+\end{document}

@@ -269,8 +269,28 @@ pub(crate) fn load() -> Result<()> {
     }
   });
 
+  // (latex.ltx:1385-1395, :1412-1429: with `{\baselinestretch{2}}` for the name, `\edef#1{…}` is `\edef\baselinestretch{2}`,
+  // and the command declared is `\csname baselinestretch{2} \endcsname`, whose body is the next argument:
+  // cond-mat0605013, 0707.2513, 0812.1125, physics0310057)
+  DefPrimitive!("\\declare@robustcommand {}", sub[(name)] {
+    let mut parts = name.unlist_ref().iter().skip_while(|t| t.get_catcode() == Catcode::SPACE);
+    let defines = parts.next().is_some_and(|t| t.get_catcode() == Catcode::CS)
+      && parts.any(|t| t.get_catcode() == Catcode::BEGIN);
+    let mut declaration;
+    if defines {
+      let inner = T_CS!(s!("{} ", name.to_string().trim_start()));
+      declaration = vec![T_CS!("\\edef")];
+      declaration.extend(name.unlist());
+      declaration.extend([T_CS!("\\renew@command"), inner]);
+    } else {
+      declaration = vec![T_CS!("\\lx@declare@robustcommand"), T_BEGIN!()];
+      declaration.extend(name.unlist());
+      declaration.push(T_END!());
+    }
+    unread(Tokens::new(declaration));
+  });
   // Crazy; define \cs in terms of \cs[space] !!!
-  DefPrimitive!("\\declare@robustcommand DefToken [Number][]{}",
+  DefPrimitive!("\\lx@declare@robustcommand DefToken [Number][]{}",
   sub[(cs,nargs,opt,body)] {
     let (star, _) = end_declarator_read(opt.is_some())?;
     restore_kernel_ifdefinable();

@@ -1,0 +1,12 @@
+% witness: synthetic; lxstretchbefore.cls sets 1.5, then `\LoadClass{article}`
+% oracle:  pdflatex 0 errors: B=12.0pt. S=[]. (article.cls:116 ends it)
+% engines: rust MAIN1753 and 0.8.0 = B=18.0pt. S=[1.5].
+% expect:  as pdflatex; its size file is read at 1.5 (size_file_registers_a_wrapper_class_computes_from.tex)
+% status:  RED (MAIN1753) -> GREEN (BASELINERESET)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `B=12.0pt. S=[].`
+\documentclass{lxstretchbefore}
+\begin{document}
+B=\the\baselineskip. S=[\baselinestretch].
+\end{document}

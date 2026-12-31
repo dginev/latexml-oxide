@@ -66,7 +66,12 @@ pub(super) fn read_size_file(class: &str, base: &str, points: &str, global: bool
 }
 
 /// [`read_size_file`] for article, report or book, given the options it was (`standard_class_ptsize`).
+/// Loaded by the document or a raw class (cimento.cls, 0801.3557), the class ends a line stretch after this file
+/// (article.cls:116); a binding standing on it has it end before: REVTeX reads no size file and sets 1 (2303.17692).
 pub(super) fn read_standard_size_file(class: &str, global: bool) -> Result<()> {
+  if !global && lookup_string(DOCUMENT_CLASS_BINDING) != class {
+    raw_tex(r"\def\baselinestretch{1}")?;
+  }
   let points = ["10", "11", "12"][usize::from(standard_class_ptsize(class).min(2))];
   if !read_size_file(class, class, points, global)? {
     raw_tex(WITHOUT_FILE)?;

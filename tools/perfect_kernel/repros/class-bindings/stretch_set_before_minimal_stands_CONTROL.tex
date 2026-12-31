@@ -1,0 +1,13 @@
+% witness: synthetic; minimal.cls sets no stretch and loads no class
+% oracle:  pdflatex 0 errors: B=24.0pt. S=[2].
+% engines: rust MAIN1753 and 0.8.0 = the same
+% expect:  as pdflatex, though our binding loads article's
+% status:  GREEN (MAIN1753, BASELINERESET): CONTROL
+% row:     errors 0
+% row:     warnings 0
+% row:     has `B=24.0pt. S=[2].`
+\renewcommand{\baselinestretch}{2}
+\documentclass{minimal}
+\begin{document}
+B=\the\baselineskip. S=[\baselinestretch].
+\end{document}

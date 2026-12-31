@@ -21,6 +21,7 @@ LoadDefinitions!({
     Digest!("\\PassOptionsToClass{\\CurrentOption}{article}")?;
   });
   ProcessOptions!();
+  RawTeX!(r"\let\lx@extsizes@stretch\baselinestretch");
   LoadClass!("article");
   // extsizes' copy of article.cls's title block (`declare_fnsymbol_title_block`), when extarticle is the document's class.
   engine::latex_constructs::declare_fnsymbol_title_block("extarticle", Some(false))?;
@@ -35,6 +36,14 @@ LoadDefinitions!({
     "20" => Some(20.74),
     size => size.parse().ok(),
   });
+  // (not under another binding, it reads its size file at the stretch in force, and ends that after it: extarticle.cls:143)
+  let own_class = lookup_string(engine::latex_constructs::DOCUMENT_CLASS_BINDING) == "extarticle";
+  if own_class {
+    RawTeX!(r"\let\baselinestretch\lx@extsizes@stretch\normalsize");
+  }
   // Its page, its size file's for the class's size, not article's 10pt.
   engine::latex_constructs::declare_extsizes_page("extarticle", "article")?;
+  if own_class {
+    RawTeX!(r"\def\baselinestretch{}");
+  }
 });

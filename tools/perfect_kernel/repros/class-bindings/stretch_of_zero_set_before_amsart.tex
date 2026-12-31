@@ -1,0 +1,13 @@
+% shape of: 2303.17692 (another class that has no size file of its own)
+% oracle:  pdflatex 0 errors: B=12.0pt. (amsart.cls:227)
+% engines: rust MAIN1753 = 1 Error (a division by 0 in size10.clo, which amsart does not read) and B=0.0pt
+% expect:  as pdflatex
+% status:  RED (MAIN1753) -> GREEN (BASELINERESET)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `B=12.0pt.`
+\renewcommand{\baselinestretch}{0}
+\documentclass{amsart}
+\begin{document}
+B=\the\baselineskip.
+\end{document}

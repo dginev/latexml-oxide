@@ -1,0 +1,12 @@
+% witness: synthetic; lxstretchafter.cls does `\LoadClass{article}`, then sets 1.5
+% oracle:  pdflatex 0 errors: B=18.0pt.
+% engines: rust MAIN1753 and 0.8.0 = the same
+% expect:  as pdflatex
+% status:  GREEN (MAIN1753, BASELINERESET): CONTROL
+% row:     errors 0
+% row:     warnings 0
+% row:     has `B=18.0pt.`
+\documentclass{lxstretchafter}
+\begin{document}
+B=\the\baselineskip.
+\end{document}
