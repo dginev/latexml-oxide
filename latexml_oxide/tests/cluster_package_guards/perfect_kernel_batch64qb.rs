@@ -36,11 +36,12 @@ fn paspconf_revtex3_frontmatter() {
     "<Math mode=\"inline\" tex=\"30\\arcdeg\" text=\"30 * °\" xml:id=\"abstract1.m1\"><XMath xml:id=\"abstract1.m1.1\"><XMApp xml:id=\"abstract1.m1.1.1\"><XMTok meaning=\"times\" role=\"MULOP\">⁢</XMTok><XMTok meaning=\"30\" role=\"NUMBER\">30</XMTok><XMTok role=\"UNKNOWN\">°</XMTok></XMApp></XMath></Math>",
   );
   // RevTeX 3's `\reference` takes no key (paspconf.sty:188): each entry is whole, a math `\O` included.
+  // (`tex="\O"`: the glyph reverts by the symbol's own name since TEXTSYMNAME; Perl's robust inner writes `\O␣`)
   assert_element(
     &xml,
     "biblist",
     &[],
-    "<biblist><bibitem xml:id=\"bib.bib1\"><tags><tag role=\"number\">1</tag><tag role=\"refnum\">(1)</tag></tags><bibblock>Kent, S. M. 1988, AJ, 96, 1570</bibblock></bibitem><bibitem xml:id=\"bib.bib2\"><tags><tag role=\"number\">2</tag><tag role=\"refnum\">(2)</tag></tags><bibblock><Math mode=\"inline\" tex=\"\\O \" text=\"Ø\" xml:id=\"bib.bib2.m1\"><XMath xml:id=\"bib.bib2.m1.1\"><XMTok font=\"italic\" role=\"UNKNOWN\">Ø</XMTok></XMath></Math>stensen, R. et al. 1996, A&amp;A, 309, 59</bibblock></bibitem></biblist>",
+    "<biblist><bibitem xml:id=\"bib.bib1\"><tags><tag role=\"number\">1</tag><tag role=\"refnum\">(1)</tag></tags><bibblock>Kent, S. M. 1988, AJ, 96, 1570</bibblock></bibitem><bibitem xml:id=\"bib.bib2\"><tags><tag role=\"number\">2</tag><tag role=\"refnum\">(2)</tag></tags><bibblock><Math mode=\"inline\" tex=\"\\O\" text=\"Ø\" xml:id=\"bib.bib2.m1\"><XMath xml:id=\"bib.bib2.m1.1\"><XMTok font=\"italic\" role=\"UNKNOWN\">Ø</XMTok></XMath></Math>stensen, R. et al. 1996, A&amp;A, 309, 59</bibblock></bibitem></biblist>",
   );
   assert_element(
     &xml,

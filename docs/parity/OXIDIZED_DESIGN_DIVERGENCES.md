@@ -26462,12 +26462,17 @@ Guard rows `captions-floats/redefined_endtable_runs_at_end_of_table_red.tex`, `�
 
 ### 1211. A text symbol expands to one unexpandable token while typesetting, as `\DeclareTextSymbol` leaves it
 
-**Rule**: `\OE \oe \AE \ae \O \o \L \l \ss \dh \DH \dj \DJ \ng \NG \th \TH` expand to `\@current@cmd \X \X␣` (sect08.rs
-`def_text_symbol`, latex.ltx:9832-9870): `\X␣` alone while typesetting, `\X` under `\protected@edef`, LaTeX's math
-warning (:9893; none after `\documentstyle`, latex209.def:200). **Perl behavior**: `\protect \X␣`
-(latex_constructs.pool.ltxml:2763-2782), so `\edef\x{\if\OE D T\else F\fi}` is "D T" (pdflatex "F"). **Why**:
-stringstrings fails; witness 2505.05078 loses an initial and `\getaword` loops to a Fatal. `\AA`/`\aa`
-(latex.ltx:564-565) and `\i`/`\j` unchanged. Guard `unicode-catcodes/text_symbol_is_one_token_while_typesetting`.
+**Rule**: `\OE \oe \AE \ae \O \o \L \l \ss \dh \DH \dj \DJ \ng \NG \th \TH` expand to `\@current@cmd \X <glyph>`
+(sect08.rs `def_text_symbol`, latex.ltx:9832-9870): the glyph alone while typesetting, `\X` under `\protected@edef`,
+LaTeX's math warning (:9893; none after `\documentstyle`, latex209.def:200). The glyph's name is private
+(`private_name`: `\X` and two spaces, where LaTeX has `\<enc>\X`), not `\X␣`, which `\DeclareRobustCommand\X` writes
+(latex.ltx:1386-1420): a copy saved with `\let` or `\edef` keeps the glyph, and `tex=` reverts as `\X` (Perl: `\X␣`,
+`tex="x\o "`) (1903.03431, 2105.14863, 2312.07145, 2311.18431; guards
+`unicode-catcodes/{text_symbol_glyph_survives_a_redeclaration,babel_language_file_redeclares_a_text_symbol}`). **Perl
+behavior**: `\protect \X␣` (latex_constructs.pool.ltxml:2763-2782), so `\edef\x{\if\OE D T\else F\fi}` is "D T"
+(pdflatex "F"). **Why**: stringstrings fails; witness 2505.05078 loses an initial and `\getaword` loops to a Fatal.
+`\AA`/`\aa` (latex.ltx:564-565) and `\i`/`\j` unchanged. Guard
+`unicode-catcodes/text_symbol_is_one_token_while_typesetting`.
 
 ### 1212. `\nofiles` sets `\@fileswfalse`; the in-memory `.aux` still opens (RUN423SINGLES-C)
 

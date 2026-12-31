@@ -114,6 +114,19 @@ pub(crate) fn load() -> Result<()> {
   sub[(cs_token,nargs,opt,body)] {
     let (star, protected) = declared_prefix()?;
     let nargs = nargs.value_of();
+    // `\@argdef`/`\@xargdef` ask what `\@ifdefinable` means now (latex.ltx:1243-1246): `\@rc@ifdefinable` in the
+    // `\renew@command` idiom packages copy (frankenstein's moredefs.sty `\def@command`, abbrevs.sty: 1012.3628).
+    match current_ifdefinable() {
+      Definability::Kernel => {},
+      Definability::Granted => return define_command(&cs_token, nargs, opt, &body, star, protected),
+      Definability::Own => {
+        let mut ask = vec![T_CS!("\\@ifdefinable"), cs_token, T_BEGIN!(), T_CS!("\\lx@define@command"), cs_token];
+        ask.extend(braced_declaration([Tokens::new(ExplodeText!(nargs.to_string()))], opt, [body]));
+        ask.push(T_END!());
+        unread(Tokens::new(ask));
+        return Ok(vec![]);
+      },
+    }
     let (definable, plain_origin) = is_definable_latex(&cs_token)?;
     // (a stand-in's copy declares a text default LaTeXML predefined, which the real class defines itself:
     // `state::copy_provides_text_default_yields`)
@@ -176,9 +189,15 @@ pub(crate) fn load() -> Result<()> {
     if let Some(name) = active_character_latex_name(&cs) && !is_defined_token(&name) {
       Error!("latex", "undefined", s!("Command {} undefined", cs.to_string()));
     }
-    let nargs = nargs_num.value_of();
-    let macro_args = optional_command_args(&cs, nargs, opt, &body, star)?;
-    DefMacro!(cs, macro_args, body, protected => { protected }, tex_declared => { star && nargs > 0 });
+    restore_kernel_ifdefinable();
+    define_command(&cs, nargs_num.value_of(), opt, &body, star, protected)
+  });
+  // What the document's own `\@ifdefinable` runs when it grants the name: `\cs{<n>}{<1, with a default>}{<default>}{<body>}`.
+  DefPrimitive!("\\lx@define@command DefToken {}{}{}{}", sub[(cs, nargs, has_default, default, body)] {
+    let (star, protected) = declared_prefix()?;
+    let nargs = nargs.to_string().parse().unwrap_or(0);
+    let opt = (!has_default.is_empty()).then_some(default);
+    define_command(&cs, nargs, opt, &body, star, protected)
   });
 
   // low-level implementation of both \newcommand and \renewcommand depends on \@argdef
@@ -233,6 +252,10 @@ pub(crate) fn load() -> Result<()> {
         is_definable_latex(&cs)?.0 || copy_provides_environment_yields(&cs) || signature_routed_mark_yields(&cs)
       },
     };
+    // (latex.ltx:1343-1349 ends in `\new@command`, which uses up a grant, or in `\renew@command\reserved@a`)
+    if current_ifdefinable() == Definability::Own && !definable {
+      restore_kernel_ifdefinable();
+    }
     // (one that would loop under 2.09 compatibility is dropped silently, as LaTeX keeps a defined command silently)
     if !locked_guess && definable && compatibility_redefinition_loops(&cs, &body).is_none() {
       let nargs = nargs.value_of();
@@ -245,6 +268,7 @@ pub(crate) fn load() -> Result<()> {
   DefPrimitive!("\\declare@robustcommand DefToken [Number][]{}",
   sub[(cs,nargs,opt,body)] {
     let (star, _) = declared_prefix()?;
+    restore_kernel_ifdefinable();
     let nargs = nargs.value_of();
     // (the inner `\cs␣` is `\@protected@testopt\cs␣\\cs␣{<default>}`, :1412-1428)
     let cs_args = if cs.get_catcode() == Catcode::CS {
@@ -1579,8 +1603,19 @@ pub(crate) fn load() -> Result<()> {
     // `\documentstyle` a defined environment is refused too (row NEWENVCOMPAT; guard
     // `perfect_kernel_batchnewenvcompat::compat_newenvironment_over_defined_is_refused`).
     let (definable, _plain_origin) = is_definable_latex_without_compatibility(&name_cs)?;
+    // (`\@newenv` defines the begin code by `\new@command`, latex.ltx:1324-1331: the current `\@ifdefinable` decides)
+    let verdict = current_ifdefinable();
+    if verdict == Definability::Own {
+      // (`\@ifundefined{#1}{\let\<name>\end<name>}`, :1325-1328: the macro is handed a name that means `\relax`)
+      if !IsDefined!(&name_cs) {
+        let end_cs = T_CS!(s!("\\end{name}"));
+        Let!(name_cs, if IsDefined!(&end_cs) { end_cs } else { T_CS!("\\relax") });
+      }
+      unread(ask_own_ifdefinable_environment(&name, nargs.value_of(), opt, begin, end));
+      return Ok(Vec::new());
+    }
     // (a paper's longtable copy keeps its own `{longtable}`: `state::copy_provides_environment_yields`)
-    let definable = definable || copy_provides_environment_yields(&name_cs);
+    let definable = verdict == Definability::Granted || definable || copy_provides_environment_yields(&name_cs);
     if !definable {
       let is_locked = environment_lock_holds_against(&name, || opt.as_ref().is_some_and(|d| !d.is_empty()));
       if !is_locked {
@@ -1602,15 +1637,22 @@ pub(crate) fn load() -> Result<()> {
         record_dropped_environment_stores(&name, &[&begin, &end])?;
       }
     } else {
-      // TODO: can we convince DefMacro! this is not a second mutable borrow of state::
-      let nargs = nargs.value_of();
-      let converted_args = optional_command_args(&name_cs, nargs, opt, &begin, star)?;
-      let end_name_cs = T_CS!(s!("\\end{}",name));
-      // (latex.ltx:1324-1331 `\@newenv`: starred, the begin macro is not `\long`; the end macro takes the prefix too)
-      DefMacro!(name_cs, converted_args, begin, protected => { protected }, tex_declared => { star && nargs > 0 });
-      DefMacro!(end_name_cs, None, end, protected => { protected });
-      yield_guessed_environment(&name);
+      define_environment(&name, nargs.value_of(), opt, begin, end, star, protected)?;
     }
+    Ok(Vec::new())
+  });
+  // As `\lx@define@command`, for an environment's begin code: `{<name>}{<n>}{<1, with a default>}{<default>}{<begin>}`.
+  DefPrimitive!("\\lx@define@environment {}{}{}{}{}", sub[(name, nargs, has_default, default, begin)] {
+    let (star, protected) = declared_prefix()?;
+    let nargs = nargs.to_string().parse().unwrap_or(0);
+    let opt = (!has_default.is_empty()).then_some(default);
+    define_environment_begin(&name.to_string(), nargs, opt, begin, star, protected)?;
+    Ok(Vec::new())
+  });
+  // The end code, which `\@newenv` defines after the question, whatever the answer (latex.ltx:1331): `{<name>}{<end>}`.
+  DefPrimitive!("\\lx@define@environment@end {}{}", sub[(name, end)] {
+    let (_star, protected) = declared_prefix()?;
+    define_environment_end(&name.to_string(), end, protected)?;
     Ok(Vec::new())
   });
 
@@ -1628,6 +1670,8 @@ pub(crate) fn load() -> Result<()> {
     // Before the class declaration the definitions go through, the bindings back at it (`state::lock_waits_for_class`):
     // the end half is kept aside with the begin half, whatever its own lock (`\endabstract`'s holds against files only).
     let is_locked = held && !lock_waits_for_class();
+    // (`\renew@environment` ends in `\new@environment`, latex.ltx:1316-1322: the current `\@ifdefinable` is asked)
+    let verdict = current_ifdefinable();
     if !is_locked {
       let name_cs = T_CS!(s!("\\{}",name));
       let end_name_cs = T_CS!(s!("\\end{}",name));
@@ -1635,6 +1679,12 @@ pub(crate) fn load() -> Result<()> {
         keep_binding_aside_before_class(&end_name_cs, None, None);
       }
       let nargs = nargs.value_of();
+      if verdict == Definability::Own {
+        // (:1320-1321 `\let\<name>\relax`, so a refusal leaves no begin code)
+        Let!(name_cs, T_CS!("\\relax"));
+        unread(ask_own_ifdefinable_environment(&name, nargs, opt, begin, end));
+        return Ok(Vec::new());
+      }
       let converted_args = optional_command_args(&name_cs, nargs, opt, &begin, star)?;
 
       DefMacro!(name_cs, converted_args, begin, protected => { protected }, tex_declared => { star && nargs > 0 });
@@ -1748,8 +1798,11 @@ pub(crate) fn load() -> Result<()> {
       && !lookup_bool(GUESSING_NEWTHEOREM);
     let name = Expand!(thmset.clone()).to_string();
     let declared_key = s!("lx@newtheorem@document@{name}");
+    // (asked for every name, so a grant is used up by a fresh one too: latex.ltx:17177-17192)
+    let verdict = current_ifdefinable();
     if document_world
       && has_value(&declared_key)
+      && verdict != Definability::Granted
       && !is_definable_latex(&T_CS!(s!("\\{name}")))?.0
     {
       let mut refusal = vec![T_CS!("\\expandafter"), T_CS!("\\@ifdefinable"), T_CS!("\\csname")];
@@ -2208,6 +2261,143 @@ pub(crate) fn load() -> Result<()> {
   Ok(())
 }
 
+/// What `\@ifdefinable` means where a declaration asks it (latex.ltx:1243-1246, :1296-1309).
+#[derive(PartialEq)]
+enum Definability {
+  /// The kernel's test (`\@@ifdefinable`): ours, `is_definable_latex` and the caller's own yields.
+  Kernel,
+  /// `\@rc@ifdefinable`: any name is definable, and `\@ifdefinable` is the kernel's again (set here).
+  Granted,
+  /// A macro of the document's: the caller hands it the name and the definition.
+  Own,
+}
+
+fn current_ifdefinable() -> Definability {
+  let asked = T_CS!("\\@ifdefinable");
+  if x_equals(&asked, &T_CS!("\\@@ifdefinable")) {
+    Definability::Kernel
+  } else if x_equals(&asked, &T_CS!("\\@rc@ifdefinable")) {
+    Let!("\\@ifdefinable", "\\@@ifdefinable");
+    Definability::Granted
+  } else {
+    Definability::Own
+  }
+}
+
+/// `\renew@command` and `\declare@robustcommand` define by `\new@command` under `\@rc@ifdefinable` (latex.ltx:1294,
+/// :1402, :1425), which leaves `\@ifdefinable` the kernel's, whatever it meant before.
+fn restore_kernel_ifdefinable() {
+  if !x_equals(&T_CS!("\\@ifdefinable"), &T_CS!("\\@@ifdefinable")) {
+    Let!("\\@ifdefinable", "\\@@ifdefinable");
+  }
+}
+
+/// The arguments of a declaration as braced groups, for `\lx@define@command` and `\lx@define@environment`: the
+/// leading ones, `{1}{<default>}` or `{}{}`, then the bodies.
+fn braced_declaration<const N: usize, const M: usize>(
+  leading: [Tokens; N],
+  opt: Option<Tokens>,
+  bodies: [Tokens; M],
+) -> Vec<Token> {
+  let flag = if opt.is_some() {
+    Tokens!(T_OTHER!("1"))
+  } else {
+    Tokens!()
+  };
+  let groups = leading
+    .into_iter()
+    .chain([flag, opt.unwrap_or_default()])
+    .chain(bodies);
+  groups
+    .flat_map(|group| {
+      let mut braced = vec![T_BEGIN!()];
+      braced.extend(group.unlist());
+      braced.push(T_END!());
+      braced
+    })
+    .collect()
+}
+
+/// Defines `\cs` as `\renew@command` does, with no question asked.
+fn define_command(
+  cs: &Token,
+  nargs: i64,
+  opt: Option<Tokens>,
+  body: &Tokens,
+  star: bool,
+  protected: bool,
+) -> Result<Vec<Digested>> {
+  let macro_args = optional_command_args(cs, nargs, opt, body, star)?;
+  let tex_declared = star && nargs > 0;
+  DefMacro!(*cs, macro_args, body.clone(), protected => { protected }, tex_declared => { tex_declared });
+  Ok(vec![])
+}
+
+/// `\@newenv`'s two definitions (latex.ltx:1324-1331): starred, the begin macro is not `\long`; the end macro takes
+/// the prefix too.
+fn define_environment(
+  name: &str,
+  nargs: i64,
+  opt: Option<Tokens>,
+  begin: Tokens,
+  end: Tokens,
+  star: bool,
+  protected: bool,
+) -> Result<()> {
+  define_environment_begin(name, nargs, opt, begin, star, protected)?;
+  define_environment_end(name, end, protected)
+}
+
+fn define_environment_begin(
+  name: &str,
+  nargs: i64,
+  opt: Option<Tokens>,
+  begin: Tokens,
+  star: bool,
+  protected: bool,
+) -> Result<()> {
+  let name_cs = T_CS!(s!("\\{name}"));
+  let converted_args = optional_command_args(&name_cs, nargs, opt, &begin, star)?;
+  let tex_declared = star && nargs > 0;
+  DefMacro!(name_cs, converted_args, begin, protected => { protected }, tex_declared => { tex_declared });
+  Ok(())
+}
+
+fn define_environment_end(name: &str, end: Tokens, protected: bool) -> Result<()> {
+  DefMacro!(T_CS!(s!("\\end{name}")), None, end, protected => { protected });
+  yield_guessed_environment(name);
+  Ok(())
+}
+
+/// `\@newenv` under a document's own `\@ifdefinable` (latex.ltx:1324-1331): the macro is asked about the begin code
+/// alone; the end code is defined after it, whatever it answers (0 `!` in pdflatex).
+fn ask_own_ifdefinable_environment(
+  name: &str,
+  nargs: i64,
+  opt: Option<Tokens>,
+  begin: Tokens,
+  end: Tokens,
+) -> Tokens {
+  let braced_name = || Tokens::new(ExplodeText!(name));
+  let mut ask = vec![
+    T_CS!("\\@ifdefinable"),
+    T_CS!(s!("\\{name}")),
+    T_BEGIN!(),
+    T_CS!("\\lx@define@environment"),
+  ];
+  ask.extend(braced_declaration(
+    [braced_name(), Tokens::new(ExplodeText!(nargs.to_string()))],
+    opt,
+    [begin],
+  ));
+  ask.extend([T_END!(), T_CS!("\\lx@define@environment@end"), T_BEGIN!()]);
+  ask.extend(braced_name().unlist());
+  ask.extend([T_END!(), T_BEGIN!()]);
+  ask.extend(end.unlist());
+  ask.push(T_END!());
+  Tokens::new(ask)
+}
+
 /// The prefix `\@star@or@long` left in `\l@ngrel@x` for the definition a declarator makes (latex.ltx:1229-1233,
 /// `\@yargd@f` :1274-1282): is it the starred form's (none), and does it hold `\protected`?
 fn declared_prefix() -> Result<(bool, bool)> {
@@ -2386,12 +2576,13 @@ fn def_text_command_dispatcher(cs: &Token, protected: bool) -> Result<()> {
   )
 }
 
-/// `\cs` as latex.ltx's `\DeclareTextSymbol` defines it (`\@dec@text@cmd`, :9832-9852): `\@current@cmd \cs \cs␣`, one
-/// unexpandable `\cs␣` while typesetting (:9865-9870), so an `\if` against it is false (stringstrings' `\substring`,
-/// 2505.05078). Perl's robust `\protect \cs␣` is two tokens. OXIDIZED_DESIGN_DIVERGENCES #1211.
+/// `\cs` as latex.ltx's `\DeclareTextSymbol` defines it (`\@dec@text@cmd`, :9832-9852): `\@current@cmd \cs <glyph>`, one
+/// unexpandable token while typesetting (:9865-9870; stringstrings' `\if`, 2505.05078; OXIDIZED_DESIGN_DIVERGENCES #1211).
+/// The glyph has a private name as LaTeX's `\<enc>\cs`: `\DeclareRobustCommand\cs` writes `\cs␣` (1903.03431, 2105.14863, 2312.07145).
 fn def_text_symbol(name: &str, glyph: char) -> Result<()> {
-  let (cs, inner) = (T_CS!(name), T_CS!(s!("{name} ")));
-  def_primitive(inner, None, Some(glyph.into()), PrimitiveOptions::default())?;
+  let cs = T_CS!(name);
+  def_primitive(cs, None, Some(glyph.into()), PrimitiveOptions::default())?;
+  let inner = private_name(&cs)?;
   def_macro(
     cs,
     None,

@@ -1,0 +1,31 @@
+% mechanism: `\@argdef`/`\@xargdef` ask the CURRENT `\@ifdefinable` (latex.ltx:1243-1246); `\let\@ifdefinable\@rc@ifdefinable\new@command` is
+%   `\renew@command`'s idiom (:1287-1295), which grants any name and puts the kernel's test back (:1307-1309). Packages copy it (frankenstein's
+%   moredefs.sty `\def@command`, abbrevs.sty, makecmds.sty, isov2.cls). Our `\new@command` decided in Rust and dropped the definition with an Info.
+% witness: 1012.3628 (abbrevs.sty `\newabbrev`: every abbreviation undefined)
+% oracle:  pdflatex 0 `!`: "NEW arg. Tail OLD. / [d:x][o:y] kernel. / OLD kernel; Q kernel; R kernel."
+%   (`\provide@command`, :1343-1349, and `\declare@robustcommand`, :1402, use the grant up too)
+% engines: rust base 5130251c1 0 errors, "OLDarg Tail OLD."; 0.8.0 and perl "NEW arg. Tail OLD."
+% expect:  0 errors
+% status:  RED (base 5130251c1) -> GREEN (NEWCOMMANDIFDEFINABLE)
+% row:     errors 0
+% row:     has `>NEW arg. Tail OLD.</p>`
+% row:     has `>[d:x][o:y] kernel.</p>`
+% row:     has `>OLD kernel; Q kernel; R kernel.</p>`
+\documentclass{article}
+\makeatletter
+\newcommand\defcommand{\@star@or@long\def@command}
+\newcommand\def@command{\let\@ifdefinable\@rc@ifdefinable\new@command}
+\newcommand\restored{\ifx\@ifdefinable\@@ifdefinable kernel\else other\fi}
+\makeatother
+\newcommand\foo{OLD}
+\newcommand\baz{OLD}
+\begin{document}
+\begingroup\defcommand\foo[1]{NEW #1.}\foo{arg}\endgroup{} Tail \foo.
+
+\defcommand*\baz[2][d]{[#1:#2]}\baz{x}\baz[o]{y} \restored.
+
+\makeatletter
+\let\@ifdefinable\@rc@ifdefinable\providecommand\foo{P}\foo{} \restored;
+\let\@ifdefinable\@rc@ifdefinable\providecommand\qux{Q}\qux{} \restored;
+\let\@ifdefinable\@rc@ifdefinable\DeclareRobustCommand\foo{R}\foo{} \restored.
+\end{document}

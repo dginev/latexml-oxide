@@ -1,0 +1,30 @@
+% mechanism: a document's own two-argument `\@ifdefinable` (gzt.cls:21-28 records each declared name this way) is asked by `\newcommand` and
+%   `\newenvironment` (latex.ltx:1243-1246, :1324-1331): it sees the name, and the definition is made only if it runs its second argument.
+%   Ours hands it the name and `\lx@define@command` / `\lx@define@environment` with the declaration's arguments.
+% witness: synthetic (gzt.cls `\startcustomization`)
+% oracle:  pdflatex 0 `!`: "[d:x][o:y] KEPT <z> (new a b new) / \foo\keep\fresh\env"
+% engines: rust base 5130251c1 0 errors, "OLDxOLD[o]y KEPT <z> (old ab old)" and no name recorded
+% expect:  0 errors
+% status:  RED (base 5130251c1) -> GREEN (NEWCOMMANDIFDEFINABLE)
+% row:     errors 0
+% row:     has `>[d:x][o:y] KEPT ¡z¿ (new a b new)</p>`
+% row:     has `>\foo\keep\fresh\env</text>`
+\documentclass{article}
+\makeatletter
+\let\kernel@ifdefinable\@ifdefinable
+\def\asked{}
+\newcommand\startown{\def\@ifdefinable##1##2{\edef\asked{\asked\string##1}\ifx##1\keep\else##2\fi}}
+\newcommand\stopown{\let\@ifdefinable\kernel@ifdefinable}
+\makeatother
+\newcommand\foo{OLD}
+\newcommand\keep{KEPT}
+\newenvironment{env}{(old }{ old)}
+\begin{document}
+\startown
+\newcommand\foo[2][d]{[#1:#2]}\newcommand\keep{LOST}\newcommand*\fresh[1]{<#1>}%
+\newenvironment{env}[1]{(new #1 }{ new)}%
+\stopown
+\foo{x}\foo[o]{y} \keep{} \fresh{z} \begin{env}{a}b\end{env}
+
+\texttt{\asked}
+\end{document}

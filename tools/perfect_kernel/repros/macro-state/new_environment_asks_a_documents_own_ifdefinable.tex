@@ -1,0 +1,32 @@
+% mechanism: `\@newenv` asks `\@ifdefinable` about the begin code alone and defines the end code after it (latex.ltx:1324-1331): under a
+%   document's own macro that refuses `\keepenv`, the old begin code stays and the new end code is written, with no error. `\renew@environment`
+%   asks the same macro (:1316-1322). Ours hands it `\lx@define@environment`, and runs `\lx@define@environment@end` after the question.
+% witness: synthetic (sibling of `newcommand_asks_a_documents_own_ifdefinable`; gzt.cls `\startcustomization`)
+% oracle:  pdflatex 0 `!`: "(keptbegin k newend) (new e a b new) (new o a b new) (fresh f fresh) [d r ren] [o r ren] / \keepenv\env\fresh\ren"
+% engines: rust base 5130251c1 0 errors, "(keptbegin k oldend) (olde ab old) (olde [o]ab old) …" and `\ren` not asked
+% expect:  0 errors
+% status:  RED (base 5130251c1) -> GREEN (NEWCOMMANDIFDEFINABLE)
+% row:     errors 0
+% row:     has `>(keptbegin k newend) (new e a b new) (new o a b new) (fresh f fresh) [d r ren] [o r ren]</p>`
+% row:     has `>\keepenv\env\fresh\ren</text>`
+\documentclass{article}
+\makeatletter
+\def\asked{}
+\newcommand\startown{\def\@ifdefinable##1##2{\xdef\asked{\asked\string##1}\ifx##1\keepenv\else##2\fi}}
+\newcommand\stopown{\let\@ifdefinable\@@ifdefinable}
+\makeatother
+\newenvironment{keepenv}{(keptbegin }{ oldend)}
+\newenvironment{env}{(olde }{ old)}
+\newenvironment{ren}{(oldr }{ old)}
+\begin{document}
+\startown
+\newenvironment{keepenv}[1]{(LOST }{ newend)}%
+\newenvironment*{env}[2][e]{(new #1 #2 }{ new)}%
+\newenvironment{fresh}{(fresh }{ fresh)}%
+\renewenvironment{ren}[1][d]{[#1 }{ ren]}%
+\stopown
+\begin{keepenv}k\end{keepenv} \begin{env}{a}b\end{env} \begin{env}[o]{a}b\end{env} \begin{fresh}f\end{fresh}
+\begin{ren}r\end{ren} \begin{ren}[o]r\end{ren}
+
+\texttt{\asked}
+\end{document}

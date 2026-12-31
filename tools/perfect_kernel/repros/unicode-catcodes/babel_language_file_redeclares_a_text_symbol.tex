@@ -1,0 +1,19 @@
+% mechanism: a babel language file re-declares a text symbol robustly over a saved copy (ukraineb.ldf:346-347 and russianb.ldf `\th`,
+%   catalan.ldf `\l`/`\L` for `\l.l`): the copy must keep the glyph (`text_symbol_glyph_survives_a_redeclaration`).
+% requires: russianb.ldf ukraineb.ldf catalan.ldf t2aenc.def
+% witness: synthetic (babel russian, ukrainian, catalan)
+% oracle:  pdflatex 0 `!`: "Density þorn and Þ end. / Skłodowska i col·lecció, SKŁODOWSKA."
+% engines: rust base 5130251c1 runs to the time limit; 0.8.0 0 errors
+% expect:  0 errors
+% status:  RED (base 5130251c1) -> GREEN (TEXTSYMNAME)
+% row:     errors 0
+% row:     has `>Density þorn and Þ end.</p>`
+% row:     has `<text xml:lang="ca">Skłodowska i col<text yoffset="3.3pt">.</text>lecció, SKŁODOWSKA.</text>`
+\documentclass{article}
+\usepackage[T2A,T1]{fontenc}
+\usepackage[russian,ukrainian,catalan,english]{babel}
+\begin{document}
+Density \th orn and \TH{} end.
+
+\selectlanguage{catalan}Sk\l odowska i co\l.lecci\'o, \MakeUppercase{Sk\l odowska}.
+\end{document}
