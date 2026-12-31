@@ -1,0 +1,22 @@
+% witness: none (the study's x2own and x3list: a bare `\itemize` of a class's `\list`, never ended)
+% oracle:  pdflatex 0 errors ("(\end occurred inside a group" is not said: `\list` opens no group): "1 A T * a * b", "1.1 B V", "2 C W",
+%          "References [1] X"
+% engines: rust MAIN080 the subsection, section 2 and the references outside the list; MAIN1742 all three inside its last item, no Error;
+%          Perl 0.8.8 = 5 Errors
+% expect:  the first heading closes the list, as it closes the kernel's `{itemize}` left open; the warning of the open group stays
+% status:  RED (MAIN1742) -> GREEN (LISTEND)
+% row:     errors 0
+% row:     warnings 1
+% row:     has `<p>b</p> </para> </item> </itemize> </para> <subsection inlist="toc" xml:id="S1.SS1">`
+% row:     has `</subsection> </section> <section inlist="toc" xml:id="S2">`
+% row:     has `</section> <bibliography `
+\documentclass{article}
+\makeatletter
+\def\itemize{\list{*}{\leftmargin1em}}\def\enditemize{\endlist}
+\makeatother
+\begin{document}
+\section{A} T \itemize \item a \item b
+\subsection{B} V
+\section{C} W
+\begin{thebibliography}{9}\bibitem{a} X\end{thebibliography}
+\end{document}

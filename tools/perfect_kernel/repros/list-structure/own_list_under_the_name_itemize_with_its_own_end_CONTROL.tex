@@ -1,0 +1,15 @@
+% witness: the twin of own_list_under_the_name_itemize_ends_with_enditemize.tex: the class ends its list itself
+% oracle:  pdflatex 0 errors: "T * a U", section 1
+% engines: rust MAIN1742 0 E, the list closed at its `\end`
+% expect:  as there
+% status:  CONTROL: GREEN on MAIN1742 and LISTEND
+% row:     errors 0
+% row:     has `<p>a</p> </para> </item> </itemize> <p>U</p> </para> <section inlist="toc" xml:id="S1">`
+\documentclass{article}
+\makeatletter
+\def\itemize{\list{*}{\leftmargin1em}}\def\enditemize{\endlist}
+\makeatother
+\begin{document}
+T \begin{itemize}\item a\end{itemize} U
+\section{B} W
+\end{document}
