@@ -1,0 +1,25 @@
+% witness: physics0205053, physics0210025, cond-mat0304290
+% shape of: their epsfig1.sty (v1.13), whose `\epsfig` calls `\epsfgetbb`, tests `\ifepsfbbfound`, then calls `\epsfsetgraph`
+% oracle:  latex 0 errors: "found 10/20/110.5/70", "end 0/0/100/50", two graphics, the second 113.8pt wide
+% engines: rust MAIN1736 = 9 Errors (undefined), no graphic; Perl = `\epsfgetbb` does nothing (epsf.sty.ltxml:68)
+% expect:  0 errors; the corners of the file's %%BoundingBox (an `(atend)` one too) global, `\epsfsetgraph` draws by them
+% status:  RED (MAIN1736) -> GREEN (SINGLES11)
+% requires: epsf.tex
+% row:     errors 0
+% row:     warnings 0
+% row:     has `found 10/20/110.5/70.`
+% row:     has `end 0/0/100/50.`
+% row:     has `none.`
+% row:     count 2 `<graphics `
+% row:     has `<graphics candidates="epsf_getbb_corners.eps" graphic="epsf_getbb_corners.eps" options="bb=10 20 110.5 70, clip,width=113.8pt"`
+\documentclass{article}
+\input epsf
+\begin{document}
+{\epsfgetbb{epsf_getbb_corners.eps}}\ifepsfbbfound found \epsfllx/\epsflly/\epsfurx/\epsfury. \epsfsetgraph{epsf_getbb_corners.eps}\fi
+
+{\epsfclipon\epsfxsize=4cm\epsfsetgraph{epsf_getbb_corners.eps}}
+
+\epsfgetbb{epsfsize_hook.eps}end \epsfllx/\epsflly/\epsfurx/\epsfury.
+
+\global\epsfbbfoundfalse\epsfgetbb{no_bounding_box.eps}\ifepsfbbfound\else none.\fi
+\end{document}
