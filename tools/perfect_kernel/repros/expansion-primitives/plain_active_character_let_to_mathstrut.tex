@@ -1,0 +1,11 @@
+% As plain_let_symbols_onto_underbar_and_mathstrut, for an active character.
+% oracle: pdftex 0 `!`, prints "x after"
+% 0.8.0: 0 errors; before the fix: an undefined `\x@protect`, then a Fatal
+% engines: pdftex
+% row: errors 0
+% row: warnings 0
+% row: has `tex="\mathstrut x"`
+% row: has `</Math> after</p>`
+\catcode`\|=13 \let|\mathstrut
+$|x$ after
+\bye

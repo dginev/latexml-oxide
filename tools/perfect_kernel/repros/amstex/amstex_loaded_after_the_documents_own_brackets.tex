@@ -1,0 +1,18 @@
+% amstex.tex defines no `\[` or `\]`: the document's own, made before the format arrives, are kept.
+% witness: nlin0010018 (`\TagsOnRight` loads the pool there)
+% oracle: pdftex 0 `!`, prints "(6) [a, b] = 0 after"
+% 0.8.0: 1 error, an `ltx:equation` inside the formula; before the fix: an undefined `\x@protect`, then a Fatal
+% engines: pdftex
+% requires: amstex.tex
+% row: errors 0
+% row: warnings 0
+% row: count 1 `<equation`
+% row: has `tex="\left[a,b\right]=0" text="closed-interval@(a, b) = 0"`
+% row: has `<tag role="refnum">6</tag>`
+% row: has `<p>after</p>`
+\def\[{\left [}
+\def\]{\right ]}
+\input amstex
+$$\[ a, b\]=0 \tag 6 $$
+after
+\bye

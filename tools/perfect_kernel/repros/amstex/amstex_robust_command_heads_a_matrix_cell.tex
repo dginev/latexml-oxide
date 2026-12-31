@@ -1,0 +1,19 @@
+% A cell's head is expanded for `\omit` before the template's `$` (tex.web §785, §791): `\boxed` and `\dots` wait for
+% it, `\dots` by the `\relax` of `\RIfM@` (amstex.tex:72, :1083).
+% oracle: pdftex 0 `!`, boxed a and c, "..." alone and "···" before the +
+% 0.8.0 the same; a bare `\ifmmode` body ran in the look for `\omit`: no box, `…`, `\fboxsep` warnings
+% engines: pdftex
+% requires: amstex.tex
+% row: errors 0
+% row: warnings 0
+% row: count 2 `enclose="box"`
+% row: has `<XMTok enclose="box" font="italic" role="UNKNOWN">a</XMTok>`
+% row: has `<XMTok enclose="box" font="italic" role="UNKNOWN">c</XMTok>`
+% row: count 2 `>⋯</XMTok>`
+% row: count 1 `<XMTok name="dots" role="ID">…</XMTok>`
+% row: has `tex="\begin{pmatrix}\dots+x&amp;y\end{pmatrix}"`
+\input amstex
+$$\matrix \boxed{a}&\dots\\ \dots+b&\boxed{c}\endmatrix$$
+$$\pmatrix \dots+x&y\endpmatrix$$
+after
+\bye

@@ -1,0 +1,17 @@
+% As amstex_let_symbols_onto_dots_and_boxed, the control symbols at a cell's head.
+% oracle: pdftex 0 `!`, boxed a and c, "··· + b"
+% 0.8.0 the same; before the fix: an undefined `\x@protect` and a Fatal, then no box and `…`
+% engines: pdftex
+% requires: amstex.tex
+% row: errors 0
+% row: warnings 0
+% row: count 2 `enclose="box"`
+% row: has `<XMTok enclose="box" font="italic" role="UNKNOWN">a</XMTok>`
+% row: has `<XMTok enclose="box" font="italic" role="UNKNOWN">c</XMTok>`
+% row: count 1 `<XMTok name="dots" role="ID">⋯</XMTok>`
+% row: lacks `…`
+\input amstex
+\let\<\boxed \let\>\dots
+$$\matrix \<{a}&\>+b\\ x&\<{c}\endmatrix$$
+after
+\bye

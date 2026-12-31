@@ -1,0 +1,16 @@
+% LaTeX control for amstex_robust_command_heads_a_matrix_cell: the robust wrapper's `\protect` ends the look for `\omit`.
+% oracle: pdflatex 0 `!`, boxed a and c = d, "··· + b", "··· + e"
+% green on every build
+% row: errors 0
+% row: warnings 0
+% row: count 3 `enclose="box"`
+% row: count 3 `>⋯</XMTok>`
+% row: lacks `…`
+% row: has `</equationgroup>`
+\documentclass{article}
+\usepackage{amsmath}
+\begin{document}
+$\begin{matrix}\boxed{a}&\dots+b\\ \underbar{v}&\mathstrut y\end{matrix}$
+\begin{align} a&=b\\ &\boxed{c=d}\\ &\dots+e\end{align}
+after
+\end{document}

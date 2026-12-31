@@ -1,0 +1,15 @@
+% As amstex_let_symbol_onto_a_negative_space, for a macro and a constructor of the
+% amsmath binding (amstex.tex:1083, :1638).
+% oracle: pdftex 0 `!`, prints "a...b x after"
+% 0.8.0: 0 errors; before the fix: an undefined `\x@protect`, then a Fatal
+% engines: pdftex
+% requires: amstex.tex
+% row: errors 0
+% row: warnings 0
+% row: has `tex="a\dots b\boxed{x}"`
+% row: has `<XMTok enclose="box" font="italic" role="UNKNOWN">x</XMTok>`
+% row: has `<p>after</p>`
+\input amstex
+\let\<\dots \let\>\boxed
+$$a\<b \>{x}$$ after
+\bye

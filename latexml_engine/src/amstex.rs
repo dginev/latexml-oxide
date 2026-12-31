@@ -6,7 +6,7 @@
 //! mode": defines `\documentstyle` (preventing TeX.pool's LaTeX-mode
 //! anticipation), front-matter glue, AmSTeX math primitives, and a
 //! pile of style-toggle no-ops.
-use crate::{prelude::*, text_box_args::text_box_properties};
+use crate::{plain_constructs::tmspace_width, prelude::*, text_box_args::text_box_properties};
 
 #[rustfmt::skip]
 LoadDefinitions!({
@@ -312,10 +312,33 @@ LoadDefinitions!({
   // We need amsmath etc., but they shouldn't define LaTeX-style envs
   // here — the AmSTeX pattern is `\foo … \endfoo`. The amsmath et al.
   // bindings work in either context, so we load them (Perl L220-225).
+  // amstex.tex has no `\[` or `\]`, and Perl's amsmath binding defines none: a plain document's own, made before the
+  // pool arrived (`\def\[{\left [}`, then `\TagsOnRight`: nlin0010018), outlive this load.
+  let no_latex = !lookup_bool("LaTeX.pool_loaded");
+  if no_latex {
+    RawTeX!(r"\let\lx@amstex@own@open\[\let\lx@amstex@own@close\]");
+  }
   RequirePackage!("amsmath");
+  if no_latex {
+    RawTeX!(r"\ifcsname lx@amstex@own@open\endcsname\global\let\[\lx@amstex@own@open\fi
+\ifcsname lx@amstex@own@close\endcsname\global\let\]\lx@amstex@own@close\fi");
+  }
   // amstex.tex:308-315 has plain macros here, and `\-` is TeX's primitive: a robust one of LaTeX's runs a document's own
   // `\protect` (label.def's `\let\protect\empty`, 0902.2281) and loops.
   crate::plain_constructs::define_plain_tmspaces()?;
+  // amstex.tex:312-314, where no LaTeX pool has them (sect07.rs).
+  if no_latex {
+    DefConstructor!("\\medspace",
+      "?#isMath(<ltx:XMHint name='medspace' width='#width'/>)(\u{2005})",
+      properties => { Ok(stored_map!("isSpace" => true, "isKern" => !lookup_bool_sym(pin!("IN_MATH")),
+        "width" => tmspace_width("\\medmuskip", false, "0.2222em")?)) },
+      enter_horizontal => true);
+    DefConstructor!("\\thickspace",
+      "?#isMath(<ltx:XMHint name='thickspace' width='#width'/>)(\u{2004})",
+      properties => { Ok(stored_map!("isSpace" => true, "isKern" => !lookup_bool_sym(pin!("IN_MATH")),
+        "width" => tmspace_width("\\thickmuskip", false, "0.2777em")?)) },
+      enter_horizontal => true);
+  }
   RawTeX!(r"\ifcsname - \endcsname\global\expandafter\let\expandafter\-\csname - \endcsname\fi");
   // amstex.tex:590 `\TagsOnLeft`, after amsmath's binding, whose `reqno` default clears `ltx_leqno` (amsmath_sty.rs).
   Digest!("\\TagsOnLeft")?;

@@ -1,0 +1,15 @@
+% Control for amstex_robust_command_heads_a_matrix_cell: the document's own definitions win there too.
+% oracle: pdftex 0 `!`, "[a]" and "... + b"
+% green on every build
+% engines: pdftex
+% requires: amstex.tex
+% row: errors 0
+% row: warnings 0
+% row: lacks `enclose="box"`
+% row: has `tex="\begin{matrix}[a]&amp;\ldots+b\end{matrix}"`
+% row: lacks `⋯`
+\input amstex
+\def\boxed#1{[#1]}\def\dots{\ldots}
+$$\matrix \boxed{a}&\dots+b\endmatrix$$
+after
+\bye

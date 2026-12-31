@@ -347,7 +347,10 @@ pub fn def_macro<T: Into<Option<ExpansionBody>>>(
   // `\DeclareRobustCommand\mathit[1]{…}` of a locked binding defines a command, not a value
   // (`state::install_definition`; 2306.10719). The wrapper takes the definition's scope, as `defRobustCS` does
   // (Package.pm:1148).
-  let (robust, locked) = (options.robust, options.locked);
+  let (robust, locked) = (has_robust_wrapper(options.robust), options.locked);
+  // Without its wrapper it is `\protected`: TeX looks for `\omit` at a cell's head by expansion (tex.web §785, §791), and
+  // `\boxed`'s `\ifmmode` ran before the cell's `$`; amstex.tex's `\dots` stops there by `\relax` (:72, :1083).
+  options.protected |= options.robust && !robust;
   let defcs = if robust { robust_inner_name(&cs) } else { cs };
   install_definition(
     Expandable::new(defcs, paramlist, expansion_opt, Some(options))?,
@@ -703,7 +706,7 @@ pub fn def_primitive(
   }
   //  Not sure robust entirely makes sense for Primitives, other than LaTeXML vs LaTeX mismatch
   let mut alias = options.alias;
-  let defcs = if options.robust {
+  let defcs = if has_robust_wrapper(options.robust) {
     def_robust_cs(cs, options.locked, scope)?
   } else if size_switch {
     if alias.is_none() {
@@ -749,7 +752,7 @@ pub fn def_math_dual(
     cs.with_str(|csname| (s!("{csname}@content"), s!("{csname}@presentation")));
   let cont_cs = T_CS!(cont_cs_str);
   let pres_cs = T_CS!(pres_cs_str);
-  let defcs = if options.robust {
+  let defcs = if has_robust_wrapper(options.robust) {
     def_robust_cs(cs, options.locked, options.scope)?
   } else {
     cs
@@ -921,7 +924,7 @@ pub fn def_math_wrapped(
     cs.with_str(|csname| (s!("{csname}@wrapper"), s!("{csname}@presentation")));
   let wrap_cs = T_CS!(wrap_cs_str);
   let pres_cs = T_CS!(pres_cs_str);
-  let defcs = if options.robust {
+  let defcs = if has_robust_wrapper(options.robust) {
     def_robust_cs(cs, options.locked, options.scope)?
   } else {
     cs
@@ -1107,7 +1110,7 @@ pub fn def_math_constructor(
   // } else {
   //   None
   // };
-  let defcs = if options.robust {
+  let defcs = if has_robust_wrapper(options.robust) {
     def_robust_cs(cs, options.locked, options.scope)?
   } else {
     cs
@@ -1323,6 +1326,13 @@ fn def_switch_alias(cs: Token, locked: bool, scope: Option<Scope>) -> Result<Tok
   Ok(inner)
 }
 
+/// Does a definition declared `robust` get its wrapper? Not in a plain TeX or AMS-TeX document, until its LaTeX pool is
+/// entered: no `\protect` there, and a `\let\<\negthickspace` ran an undefined `\x@protect` without end
+/// (hep-th9311040, nlin0010018; OD #1636). A macro ([`def_macro`]) is `\protected` there instead.
+fn has_robust_wrapper(robust: bool) -> bool {
+  robust && (!plain_tex_document() || lookup_bool("latex_bootstrap.pool_loaded"))
+}
+
 /// Makes `cs` the robust wrapper ([`robust_expansion`]) of `\cs␣`, whose name it returns for the definition proper (Perl
 /// `defRobustCS`, Package.pm:1143-1149). `locked` locks the wrapper: a constructor locks only the name it is made under.
 fn def_robust_cs(cs: Token, locked: bool, scope: Option<Scope>) -> Result<Token> {
@@ -1342,9 +1352,12 @@ fn def_robust_cs(cs: Token, locked: bool, scope: Option<Scope>) -> Result<Token>
 }
 
 /// latex.ltx:1458-1481 `\MakeRobust`: what `cs` means goes under `\cs␣` (over latex.ltx's own, which the format dump may
-/// hold there) and `cs` is its robust wrapper. For a command that plain TeX has too, and LaTeX declares robust.
+/// hold there) and `cs` is its robust wrapper. For a command that plain TeX has too, and LaTeX declares robust; nothing
+/// where `has_robust_wrapper` says no.
 pub fn make_robust(cs: Token) -> Result<()> {
-  if let Some(meaning) = lookup_meaning(&cs) {
+  if has_robust_wrapper(true)
+    && let Some(meaning) = lookup_meaning(&cs)
+  {
     let scope = Some(Scope::Global);
     let inner = def_robust_cs(cs, false, scope)?;
     assign_meaning(&inner, meaning, scope);
@@ -1375,7 +1388,7 @@ pub fn def_constructor(
   // TODO: This won't work, as we can only invoke method calls on paramlist in runtime
   //*latexml_codegen::constructable::NARGS = $paramlist.get_num_args();
   let scope = options.scope;
-  let cs = if options.robust {
+  let cs = if has_robust_wrapper(options.robust) {
     // Perl Package.pm L1480-1481:
     //   alias => (defined $options{alias} ? coerceCS($options{alias})
     //             : ($options{robust} ? $cs : undef)),

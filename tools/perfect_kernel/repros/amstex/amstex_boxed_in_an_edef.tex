@@ -1,0 +1,15 @@
+% `\boxed` in an `\edef` made in text and used in a formula (amstex.tex:1638 has no mode test).
+% oracle: pdftex 0 `!`, boxed q and r
+% 0.8.0 and before the fix: no box, `\fboxsep` warnings
+% engines: pdftex
+% requires: amstex.tex
+% row: errors 0
+% row: warnings 0
+% row: count 2 `enclose="box"`
+% row: has `<XMTok enclose="box" font="italic" role="UNKNOWN">q</XMTok>`
+% row: has `tex="\boxed{q}+r"`
+\input amstex
+\edef\x{\boxed{q}}
+$$\x+r$$ $$\matrix \x&1\endmatrix$$
+after
+\bye

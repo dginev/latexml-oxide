@@ -1,0 +1,13 @@
+% amstex.tex:312-315 defines `\medspace`, `\negmedspace` and `\thickspace`.
+% oracle: pdftex 0 `!`, prints "a b cd after"
+% 0.8.0 and before the fix: 2 undefined commands
+% engines: pdftex
+% requires: amstex.tex
+% row: errors 0
+% row: warnings 0
+% row: has `tex="a\medspace b\thickspace c\negmedspace d"`
+% row: has `rpadding="2.2pt">a</XMTok>`
+% row: has `rpadding="2.8pt">b</XMTok>`
+\input amstex
+$a\medspace b\thickspace c\negmedspace d$ after
+\bye

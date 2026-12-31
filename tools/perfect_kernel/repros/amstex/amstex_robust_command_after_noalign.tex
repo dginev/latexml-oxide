@@ -1,0 +1,15 @@
+% As amstex_robust_command_heads_an_align_cell, after `\noalign`: the look for `\omit` starts again (tex.web §785).
+% oracle: pdftex 0 `!`, boxed c, "··· + f"
+% 0.8.0 the same; a bare `\ifmmode` body ran in the look for `\omit`: no box, `…`, `\fboxsep` warnings
+% engines: pdftex
+% requires: amstex.tex
+% row: errors 0
+% row: warnings 0
+% row: count 2 `<XMTok enclose="box"`
+% row: count 1 `tex="\displaystyle\boxed{c}=d"`
+% row: count 2 `>⋯</XMTok>`
+% row: lacks `…`
+\input amstex
+$$\align a&=b\\ \noalign{\vskip3pt} \boxed{c}&=d\\ \noalign{\vskip3pt} &\dots+f\endalign$$
+after
+\bye

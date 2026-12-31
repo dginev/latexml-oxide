@@ -1,0 +1,15 @@
+% An AMS-TeX document whose `\newcommand` loads the LaTeX pool: `\protected@edef` keeps the commands made before it.
+% oracle: none: `\newcommand` is no AMS-TeX
+% 0.8.0 the same; a bare body froze its text branch: no box
+% engines: pdftex
+% requires: amstex.tex
+% row: errors 0
+% row: warnings 0
+% row: count 1 `enclose="box"`
+% row: has `tex="\boxed{q}\dots r"`
+\input amstex
+\newcommand\foo{x}
+\makeatletter
+\protected@edef\x{$\boxed{q}\dots r$}\x
+after
+\bye
