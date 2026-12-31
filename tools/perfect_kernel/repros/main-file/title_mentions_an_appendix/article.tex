@@ -1,0 +1,12 @@
+% witness: 2103.11207 (title "… (with an appendix by David E. Rohrlich)"; the appendix's file was converted), astro-ph9901175 (a title footnote: "to appear in the Astrophysical Journal Supplement Series")
+% layout:  an archive of this folder: article.tex (the paper), remarks.tex (a second document)
+% oracle:  pdflatex article.tex 0 errors: "CHOSE-MAIN"
+% engines: rust 0.8.0 article.tex; MAIN1721 remarks.tex, 0 errors; perl article.tex
+% expect:  article.tex picked: a title that mentions an appendix announces no supplement
+% status:  GREEN (RED on MAIN1721)
+\documentclass{article}
+\begin{document}
+\title{Tides (with an appendix by B. Author)}
+\maketitle
+CHOSE-MAIN
+\end{document}

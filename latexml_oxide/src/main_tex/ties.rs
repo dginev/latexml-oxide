@@ -12,16 +12,22 @@ use super::*;
 struct Reads {
   /// The files it opens, by their canonical path.
   files:   FxHashSet<PathBuf>,
-  /// An `\input` whose file neither the source nor the TeX tree has: pdflatex stops there. Or it `\include`s several
-  /// files and has none of them: another document's frame (1303.0639's header.tex, 19 chapters nowhere).
+  /// An `\input` whose file the source, the TeX tree and our bindings all lack: the conversion stops there. Or it
+  /// `\include`s several files and has none of them: another document's frame (1303.0639's header.tex, 19 chapters
+  /// nowhere).
   missing: bool,
-  /// It prints a `\documentclass` line after its own `\begin{document}`: a manual showing how a document is written.
+  /// It prints a `\documentclass` line inside its own document: a manual showing how a document is written.
   manual:  bool,
+  /// The files, itself among them, with a `\begin{document}` in the lines TeX runs.
+  openers: FxHashSet<PathBuf>,
+  /// Its own lines that TeX runs hold a `\documentclass`: read in after another's, TeX stops there.
+  classed: bool,
 }
 
 /// The files the candidate `path` reads in, to its `\end{document}`, those they read too, [`FOLLOW_CAP`] at most. Text
 /// TeX does not run (`\iffalse`, [`split_unread`]) names none; a name the file tests for (`\IfFileExists`) or writes
-/// (`filecontents`) is not missing, nor one holding a control sequence or a parameter.
+/// (`filecontents`) is not missing, nor one holding a control sequence or a parameter, nor one TeX may not come to
+/// read ([`Flow`]).
 fn reads(path: &Path, dir: &Path, confined: bool) -> Reads {
   let root = path.parent().unwrap_or(dir);
   let mut found = Reads::default();
@@ -29,16 +35,18 @@ fn reads(path: &Path, dir: &Path, confined: bool) -> Reads {
   let mut asked: Vec<String> = Vec::new();
   let (mut chapters, mut absent_chapters) = (0, 0);
   let mut seen: FxHashSet<PathBuf> = FxHashSet::default();
-  let mut pending = vec![(path.to_path_buf(), root.to_path_buf(), 0)];
-  while let Some((file, base, depth)) = pending.pop() {
-    if !seen.insert(canonical_key(&file)) || seen.len() > FOLLOW_CAP {
+  let mut pending = vec![(path.to_path_buf(), root.to_path_buf(), 0, true)];
+  while let Some((file, base, depth, run)) = pending.pop() {
+    let key = canonical_key(&file);
+    if !seen.insert(key.clone()) || seen.len() > FOLLOW_CAP {
       continue;
     }
     let (mut skipped, mut opened, mut ended) = (false, false, false);
     let mut unread: Option<String> = None;
+    let mut flow = Flow::default();
     scan_lines(&file, u64::MAX, |_, line| {
       if unread.is_none() {
-        let line = RE_STRIP_COMMENT.replacen(line, 1, "");
+        let line = strip_comment(line);
         if skipped || RE_IFFALSE.is_match(&line) {
           skipped = !RE_FI.is_match(&line);
           return ControlFlow::Continue(());
@@ -47,14 +55,26 @@ fn reads(path: &Path, dir: &Path, confined: bool) -> Reads {
       let (line, printed) = split_unread(line, &mut unread);
       if depth == 0 {
         let has = |sign: &Regex| sign.is_match(&line) || sign.is_match(&printed);
-        found.manual |= opened && has(&RE_DOCCLASS);
+        // (TeX stops at the first `\end{document}`: a second document after it is no printed source; astro-ph9906310)
+        found.manual |= opened && !ended && has(&RE_DOCCLASS);
         opened |= has(&RE_BEGIN_DOCUMENT);
       }
+      if RE_BEGIN_DOCUMENT.is_match(&line) {
+        found.openers.insert(key.clone());
+      }
+      found.classed |= depth == 0 && RE_DOCCLASS.is_match(&line);
       for named in RE_NOT_MISSING.captures_iter(&line) {
         provided.insert(stem(&named[1]));
       }
       if depth < INPUT_DEPTH && !ended {
-        for read_in in read_ins(&line) {
+        // (a manual's `\texttt{\string\end{document}}` or `\verb|\end{document}|` ends nothing)
+        ended = depth == 0 && ends_document(&line, &flow);
+        let mut at = 0;
+        for (start, read_in) in read_ins_at(&line) {
+          flow.pass(line.get(at..start).unwrap_or_default());
+          at = at.max(start);
+          // (TeX certainly reads this one: the file is read, and here no brace and no conditional is open)
+          let certain = run && flow.is_open();
           let (bases, name, from) = read_in.lookup(&base, root);
           if name.is_empty() || name.contains(['\\', '#', '$', '&', '{', '}', '~']) {
             continue;
@@ -63,23 +83,153 @@ fn reads(path: &Path, dir: &Path, confined: bool) -> Reads {
             Some(input) => {
               chapters += usize::from(RE_INCLUDE.is_match(&line));
               found.files.insert(canonical_key(&input));
-              pending.push((input, from, depth + 1));
+              pending.push((input, from, depth + 1, certain));
             },
+            None if !certain => {},
             None if stops_when_missing(&line, &name) => asked.push(name),
             None => absent_chapters += usize::from(RE_INCLUDE.is_match(&line)),
           }
         }
+        flow.pass(line.get(at..).unwrap_or_default());
       }
-      // (a manual prints `\end{document}` too: what follows it still tells one)
-      ended |= depth == 0 && RE_END_DOCUMENT.is_match(&line);
       ControlFlow::Continue(())
     });
   }
   found.missing = asked
     .iter()
-    .any(|name| !provided.contains(&stem(name)) && !in_the_tex_tree(name))
+    .any(|name| !provided.contains(&stem(name)) && !conversion_finds(name))
     || (chapters == 0 && absent_chapters > 1);
   found
+}
+
+impl Reads {
+  /// Is `reader`, whose reads these are, a wrapper of `file`: its only `\begin{document}` lines are those of
+  /// `documents`, candidates under their own class line, `file` among them? TeX stops at the second `\documentclass`
+  /// (latex.ltx `\@twoclasseserror`; 2112.13942's guidelines file reading main.tex, 2307.13586).
+  fn wraps(&self, reader: &PathBuf, file: &PathBuf, documents: impl Fn(&PathBuf) -> bool) -> bool {
+    self.openers.contains(file)
+      && self
+        .openers
+        .iter()
+        .all(|opener| opener != reader && documents(opener))
+  }
+}
+
+/// Where TeX stands in a file's own lines: the braces and conditionals open. Only with none open does it certainly
+/// read an `\input` (tex.web §366, §494; 1911.01251's `\def\MAKEINDEX{…\input gnuindex.sty…}`, 2011.12177's `\ifsupp
+/// \else \input{appendix} \fi`). Neither count goes below 0: a `\fi` or `}` met at top level leaves TeX there in any
+/// file that compiles, so one miscounted (`\verb|\fi|`) does not make every later `\input` uncertain.
+#[derive(Clone, Debug, Default)]
+struct Flow {
+  braces:       i32,
+  conditionals: i32,
+  /// The control words still to come that a `\newif`, `\def`, `\newcommand` or `\let` names: no conditionals met.
+  named:        u8,
+}
+
+impl Flow {
+  fn is_open(&self) -> bool { self.braces == 0 && self.conditionals == 0 }
+
+  /// TeX passes `text`, comments stripped.
+  fn pass(&mut self, text: &str) {
+    let bytes = text.as_bytes();
+    let mut at = 0;
+    while at < bytes.len() {
+      let byte = bytes[at];
+      at += 1;
+      if byte != b'\\' {
+        match byte {
+          b'{' => self.braces += 1,
+          b'}' => self.braces = (self.braces - 1).max(0),
+          _ => {},
+        }
+        // (`\newcommand*\ifoo`: the star stands before the name)
+        if !byte.is_ascii_whitespace() && !matches!(byte, b'=' | b'*') {
+          self.named = 0;
+        }
+        continue;
+      }
+      let letters = bytes[at..]
+        .iter()
+        .take_while(|byte| byte.is_ascii_alphabetic() || **byte == b'@')
+        .count();
+      if letters == 0 {
+        // `\{`, `\}`, `\\`: a control symbol, no brace
+        at += 1;
+        continue;
+      }
+      let word = &text[at..at + letters];
+      at += letters;
+      if self.named > 0 {
+        self.named -= 1;
+        continue;
+      }
+      let braced = text[at..].trim_start().starts_with('{');
+      match word {
+        "newif" | "def" | "gdef" | "edef" | "xdef" => self.named = 1,
+        "newcommand" | "renewcommand" | "providecommand" | "DeclareRobustCommand" => self.named = 1,
+        "let" | "futurelet" => self.named = 2,
+        "fi" if self.braces == 0 => self.conditionals = (self.conditionals - 1).max(0),
+        // (`\iff` is the kernel's symbol; `\ifthenelse{…}`, `\iftoggle{…}` take arguments and need no `\fi`)
+        _ if word.starts_with("if") && word != "iff" && !braced && self.braces == 0 => {
+          self.conditionals += 1;
+        },
+        _ => {},
+      }
+    }
+  }
+}
+
+/// Does `line`, which TeX comes to as `flow` stands, hold the file's `\end{document}`: one outside every brace, not
+/// printed by a `\string`, a `\verb` or a `\lstinline`? One in a `verbatim` is not in `line` ([`split_unread`]).
+fn ends_document(line: &str, flow: &Flow) -> bool {
+  RE_END_DOCUMENT.find_iter(line).any(|end| {
+    let before = &line[..end.start()];
+    let mut flow = flow.clone();
+    flow.pass(before);
+    let printed = RE_PRINTS.captures_iter(before).any(|prints| {
+      // (a `\string` stands right before it)
+      let Some(open) = prints.get(1) else {
+        return true;
+      };
+      let close = if open.as_str() == "{" {
+        "}"
+      } else {
+        open.as_str()
+      };
+      !before[open.end()..].contains(close)
+    });
+    flow.braces == 0 && !printed
+  })
+}
+
+/// `line` without its first comment, which ends at a `\r` (Mac line ends, as `RE_STRIP_COMMENT`); `\%` is a percent
+/// sign.
+fn strip_comment(line: &str) -> std::borrow::Cow<'_, str> {
+  match comment_of(line) {
+    Some(comment) => format!("{}{}", &line[..comment.start], &line[comment.end..]).into(),
+    None => line.into(),
+  }
+}
+
+/// The first comment of `text`: from a `%` no backslash escapes to the next `\r` or the end.
+fn comment_of(text: &str) -> Option<std::ops::Range<usize>> {
+  let bytes = text.as_bytes();
+  let start = (0..bytes.len()).find(|&at| {
+    bytes[at] == b'%'
+      && bytes[..at]
+        .iter()
+        .rev()
+        .take_while(|byte| **byte == b'\\')
+        .count()
+        % 2
+        == 0
+  })?;
+  let end = bytes[start..]
+    .iter()
+    .position(|byte| *byte == b'\r')
+    .map_or(bytes.len(), |cr| start + cr);
+  Some(start..end)
 }
 
 /// The part of `line` TeX runs, comments aside, and the part it prints as it stands (`verbatim`); what a `comment`
@@ -96,14 +246,14 @@ fn split_unread(line: &str, unread: &mut Option<String>) -> (String, String) {
         None => (rest, None),
       };
       if name != "comment" {
-        printed.push_str(&RE_STRIP_COMMENT.replacen(held, 1, ""));
+        printed.push_str(&strip_comment(held));
       }
       let Some(after) = after else { break };
       *unread = None;
       rest = after;
       continue;
     }
-    let comment = RE_STRIP_COMMENT.find(rest).map(|comment| comment.range());
+    let comment = comment_of(rest);
     let begin = RE_UNREAD.captures_iter(rest).find_map(|begin| {
       let whole = begin.get(0)?;
       let hidden = comment
@@ -112,10 +262,10 @@ fn split_unread(line: &str, unread: &mut Option<String>) -> (String, String) {
       (begin.get(1).is_none() && !hidden).then(|| (whole.range(), begin[2].to_string()))
     });
     let Some((at, name)) = begin else {
-      run.push_str(&RE_STRIP_COMMENT.replacen(rest, 1, ""));
+      run.push_str(&strip_comment(rest));
       break;
     };
-    run.push_str(&RE_STRIP_COMMENT.replacen(&rest[..at.start], 1, ""));
+    run.push_str(&strip_comment(&rest[..at.start]));
     *unread = Some(name);
     rest = &rest[at.end..];
   }
@@ -135,12 +285,41 @@ fn stops_when_missing(line: &str, name: &str) -> bool {
 
 fn stem(name: &str) -> String { name.trim().trim_end_matches(".tex").to_string() }
 
-/// Does the TeX tree have `name` (`\input epsf`, `\input{glyphtounicode}`)? Asked for a bare name only: kpathsea finds
-/// another from the process's directory.
-fn in_the_tex_tree(name: &str) -> bool {
+/// Does the conversion read `name` with no file of the paper's? The TeX tree has it (`\input epsf`,
+/// `\input{glyphtounicode}`), or a binding answers it ([`a_binding_answers`]). Asked for a bare name only: kpathsea
+/// finds another from the process's directory.
+fn conversion_finds(name: &str) -> bool {
   !name.starts_with(['/', '.', '~'])
-    && latexml_core::util::pathname::kpsewhich(&[&format!("{name}.tex"), name])
+    && (latexml_core::util::pathname::kpsewhich(&[&format!("{name}.tex"), name])
       .is_some_and(|path| Path::new(&path).is_absolute())
+      || a_binding_answers(name))
+}
+
+/// Is `name` a file the converter's bindings answer, as its `\input` asks them (Perl `Input`, Package.pm:2277-2297):
+/// the file itself, or for a name with no folder and no extension but `.tex`, its `.tex` or `.sty`? `\input psfig` and
+/// `\input{tcilatex}` name files TeX Live lacks (astro-ph0002132, astro-ph9809260).
+fn a_binding_answers(name: &str) -> bool {
+  use latexml_core::state::binding_entry_matches_nocase as answers;
+  if name.contains('/') {
+    return false;
+  }
+  let stem = name.strip_suffix(".tex").unwrap_or(name);
+  let files = [format!("{stem}.tex"), format!("{stem}.sty")];
+  let files = if stem.contains('.') {
+    &[name.to_string()][..]
+  } else {
+    &files[..]
+  };
+  [
+    latexml_package::binding_names(),
+    latexml_contrib::binding_names(),
+  ]
+  .iter()
+  .any(|bound| {
+    bound
+      .iter()
+      .any(|(bound, extension)| files.iter().any(|file| answers(file, bound, extension)))
+  })
 }
 
 /// `candidates` without those `loses` names, or all of them where it names all.
@@ -157,23 +336,35 @@ fn keep_unless(candidates: &mut Vec<PathBuf>, loses: impl Fn(&PathBuf) -> bool) 
 
 /// A candidate another one reads in is a part of it, whatever its `\documentclass` says: main_5.tex's appendix_1.tex
 /// (1902.03515, its class line in `\iffalse`), a `\subfile` chapter (1906.09200, 1906.08355, 2307.07324, 1502.05436).
-/// Two that read each other decide nothing.
+/// Two that read each other decide nothing; a wrapper has no parts and loses ([`Reads::wraps`]).
 pub(super) fn drop_parts(candidates: &mut Vec<PathBuf>, dir: &Path, confined: bool) {
   if candidates.len() < 2 {
     return;
   }
-  let read: Vec<(PathBuf, FxHashSet<PathBuf>)> = candidates
+  let read: Vec<(PathBuf, Reads)> = candidates
     .iter()
-    .map(|file| (canonical_key(file), reads(file, dir, confined).files))
+    .map(|file| (canonical_key(file), reads(file, dir, confined)))
     .collect();
+  // (does `reader` wrap `file`?)
+  let wraps = |reader: &PathBuf, reads: &Reads, file: &PathBuf| {
+    reads.wraps(reader, file, |opener| {
+      read
+        .iter()
+        .any(|(candidate, own)| candidate == opener && own.classed)
+    })
+  };
   keep_unless(candidates, |file| {
     let key = canonical_key(file);
     let own = read
       .iter()
       .find(|(other, _)| *other == key)
-      .map(|(_, files)| files);
-    read.iter().any(|(other, files)| {
-      *other != key && files.contains(&key) && !own.is_some_and(|own| own.contains(other))
+      .map(|(_, reads)| reads);
+    read.iter().any(|(other, reads)| {
+      *other != key
+        && (own.is_some_and(|own| wraps(&key, own, other))
+          || reads.files.contains(&key)
+            && !own.is_some_and(|own| own.files.contains(other))
+            && !wraps(other, reads, &key))
     })
   });
 }
@@ -253,6 +444,10 @@ static RE_UNREAD: LazyLock<Regex> = LazyLock::new(|| {
 static RE_FI: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"\\fi(?:[^A-Za-z@]|$)").unwrap());
 static RE_END_DOCUMENT: LazyLock<Regex> =
   LazyLock::new(|| Regex::new(r"\\end\s*\{document\}").unwrap());
+/// What prints the code after it: a `\string` (the next token), a `\verb` or `\lstinline` (to its delimiter, group 1).
+static RE_PRINTS: LazyLock<Regex> = LazyLock::new(|| {
+  Regex::new(r"\\string\s*$|\\(?:verb\*?|lstinline\s*(?:\[[^\]]*\])?\s*)([^A-Za-z\s])").unwrap()
+});
 static RE_NOT_MISSING: LazyLock<Regex> = LazyLock::new(|| {
   Regex::new(r"\\(?:IfFileExists\s*|begin\s*\{filecontents\*?\}\s*(?:\[[^\]]*\])?\s*)\{([^{}]*)\}")
     .unwrap()
@@ -291,7 +486,7 @@ mod tests {
         }
       }
     }
-    assert!(archives >= 9, "the folders of main-file");
+    assert!(archives >= 28, "the folders of main-file");
     assert!(wrong.is_empty(), "not the main file: {wrong:#?}");
   }
 
@@ -319,6 +514,186 @@ mod tests {
       let split = split_unread(line, &mut unread);
       assert_eq!(split, (run.to_string(), printed.to_string()), "{line}");
       assert_eq!(unread.as_deref(), open, "{line}");
+    }
+  }
+
+  /// The names the conversion reads with no file of the paper's: the TeX tree's, and those a binding answers as
+  /// `\input` asks (its `.tex`, its `.sty`, the file named), in any letter case; not one in a folder.
+  #[test]
+  fn a_bound_name_is_not_missing() {
+    for (name, bound, found) in [
+      ("psfig", true, true),
+      ("psfig.tex", true, true),
+      ("psfig.sty", true, true),
+      ("PSFIG", true, true),
+      ("tcilatex", true, true),
+      ("tcilatex.tex", true, true),
+      ("styles/psfig", false, false),
+      ("./psfig", false, false),
+      ("psfig.bib", false, false),
+      ("preamble_nowhere", false, false),
+    ] {
+      assert_eq!(a_binding_answers(name), bound, "{name}");
+      assert_eq!(conversion_finds(name), found, "{name}");
+    }
+  }
+
+  /// Where an `\input` is certainly read: outside every brace and conditional of its file. A name a `\newif`, `\def` or
+  /// `\let` defines opens none, nor `\iff`, nor a command taking its test as an argument; `\%` is no comment.
+  #[test]
+  fn an_input_is_certain_outside_braces_and_conditionals() {
+    for (text, braces, conditionals) in [
+      (r"\input{a} \include{b}", 0, 0),
+      (r"\def\MAKEINDEX{\makeatletter", 1, 0),
+      (r"\newcommand{\x}[1]{\ifx#1\relax\fi}", 0, 0),
+      (r"\ifsupp \else", 0, 1),
+      (r"\ifsupp \else \input{appendix} \fi", 0, 0),
+      (r"\newif\ifsupp \supptrue", 0, 0),
+      (r"\def\ifoo{1} \let\ifa=\ifb \let\ifc\iftrue", 0, 0),
+      (r"\ifthenelse{\boolean{preprint}}{", 1, 0),
+      (r"\iftoggle {long}{a}{b} $a \iff b$", 0, 0),
+      (r"\expandafter\ifx\csname a\endcsname\relax", 0, 1),
+      (r"\ifnum1=1 \ifdefined\x", 0, 2),
+      (r"100\% \{ sure \} {\em x", 1, 0),
+      // (neither count goes below 0: TeX is at top level after a `}` or `\fi` it met there)
+      (r"} \fi", 0, 0),
+      (r"\fi", 0, 0),
+      (r"\verb|\fi| \csname ifdraft\endcsname x\fi }", 0, 0),
+      (r"\newcommand\ifoo[1]{#1} \renewcommand*\ifoo{x}", 0, 0),
+      (r"\providecommand \ifa{} \DeclareRobustCommand\ifb{}", 0, 0),
+      (r"\newcommand{\ifoo}{x} \ifoo", 0, 1),
+      (r"\ifdef\foo{a}{b}", 0, 1),
+    ] {
+      let mut flow = Flow::default();
+      flow.pass(&strip_comment(text));
+      assert_eq!(
+        (flow.braces, flow.conditionals),
+        (braces, conditionals),
+        "{text}"
+      );
+      assert_eq!(flow.is_open(), braces == 0 && conditionals == 0, "{text}");
+    }
+    for (line, stripped) in [
+      (r"a % b", "a "),
+      (r"100\% {x} % y", r"100\% {x} "),
+      (r"a \\% b", r"a \\"),
+      ("a % b\r\\input{c} % d", "a \r\\input{c} % d"),
+      ("a", "a"),
+    ] {
+      assert_eq!(strip_comment(line), stripped, "{line}");
+    }
+  }
+
+  /// A manual prints a class line inside its document, be it after a `\verb|\end{document}|`; a second document after
+  /// the file's own `\end{document}` is not printed source (astro-ph9906310, 2009.10129, astro-ph9608199).
+  #[test]
+  fn a_second_document_is_no_manual() {
+    let d = tempfile::tempdir().unwrap();
+    let file = d.path().join("doc.tex");
+    let listing = "\\begin{verbatim}\n\\documentclass{own}\n\\end{verbatim}\n\\end{document}\n";
+    for (body, manual) in [
+      (
+        "\\end{document}\n\\documentclass{article}\n\\begin{document}\nT\n\\end{document}\n"
+          .to_string(),
+        false,
+      ),
+      (
+        "\\end{document}\n\\documentstyle{article}\n".to_string(),
+        false,
+      ),
+      ("\\end{document}\n".to_string(), false),
+      (listing.to_string(), true),
+      (
+        format!("It ends with \\verb|\\end{{document}}|.\n{listing}"),
+        true,
+      ),
+      // (printed in other ways: `\string` in an argument, another delimiter, `\lstinline`, a `verbatim`; m1)
+      (
+        format!("It ends with \\texttt{{\\string\\end{{document}}}}.\n{listing}"),
+        true,
+      ),
+      (
+        format!(
+          "\\verb+\\begin{{document}} \\end{{document}}+ and \\string\\end{{document}}\n{listing}"
+        ),
+        true,
+      ),
+      (
+        format!(
+          "\\lstinline[language=TeX]!\\end{{document}}! or \\lstinline{{\\end{{document}}}}\n{listing}"
+        ),
+        true,
+      ),
+      (
+        format!("\\begin{{verbatim}}\n\\end{{document}}\n\\end{{verbatim}}\n{listing}"),
+        true,
+      ),
+      // (the lax side: an end inside an open group is not taken for the file's, so the file is judged as before)
+      (
+        "{\\em open\n\\end{document}\n\\documentclass{article}\n".to_string(),
+        true,
+      ),
+      // (the file's own end after a closed `\verb` and a closed group ends it)
+      (
+        "\\verb|x| {\\small y} \\end{document}\n\\documentclass{article}\n".to_string(),
+        false,
+      ),
+    ] {
+      let text = format!("\\documentclass{{article}}\n\\begin{{document}}\nText.\n{body}");
+      std::fs::write(&file, &text).unwrap();
+      assert_eq!(reads(&file, d.path(), true).manual, manual, "{text}");
+    }
+  }
+
+  /// A wrapper is a reader with no `\begin{document}` but other candidates' own: it loses and they are no parts. A
+  /// reader whose document a file of its own opens (a frame of `\subfile` chapters) keeps its parts.
+  #[test]
+  fn a_wrapper_is_no_document() {
+    let d = tempfile::tempdir().unwrap();
+    let write = |name: &str, body: &str| {
+      let file = d.path().join(name);
+      std::fs::write(&file, body).unwrap();
+      file
+    };
+    let document = "\\documentclass{article}\n\\begin{document}\nText.\n\\end{document}\n";
+    let paper = write("paper.tex", document);
+    let second = write("second.tex", document);
+    let wrapper = write("wrapper.tex", "\\documentclass{article}\n\\input{paper}\n");
+    let both = write(
+      "both.tex",
+      "\\documentclass{article}\n\\input{paper}\n\\input{second}\n",
+    );
+    let chapter = write(
+      "chapter.tex",
+      "\\documentclass[book]{subfiles}\n\\begin{document}\nChapter.\n\\end{document}\n",
+    );
+    let book = write("book.tex", "\\documentclass{book}\n\\input{frame}\n");
+    write(
+      "frame.tex",
+      "\\begin{document}\n\\subfile{chapter}\n\\end{document}\n",
+    );
+    let guarded = write(
+      "guarded.tex",
+      "\\iffalse\n\\documentclass{article}\n\\fi\n\\begin{document}\nText.\n\\end{document}\n",
+    );
+    let reader = write("reader.tex", "\\documentclass{article}\n\\input{guarded}\n");
+    let driver = write(
+      "driver.tex",
+      "\\documentclass{book}\n\\begin{document}\n\\subfile{chapter}\n\\end{document}\n",
+    );
+    for (candidates, kept) in [
+      (vec![&paper, &wrapper], vec![&paper]),
+      (vec![&wrapper, &paper, &second], vec![&paper, &second]),
+      (vec![&both, &paper, &second], vec![&paper, &second]),
+      (vec![&book, &chapter], vec![&book]),
+      (vec![&driver, &chapter], vec![&driver]),
+      (vec![&wrapper, &second], vec![&wrapper, &second]),
+      (vec![&guarded, &reader], vec![&reader]),
+    ] {
+      let mut left: Vec<PathBuf> = candidates.iter().map(|file| file.to_path_buf()).collect();
+      drop_parts(&mut left, d.path(), true);
+      let kept: Vec<PathBuf> = kept.iter().map(|file| file.to_path_buf()).collect();
+      assert_eq!(left, kept, "{candidates:?}");
     }
   }
 

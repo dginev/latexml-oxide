@@ -1256,8 +1256,9 @@ pub fn find(pathname: &str, options: PathnameFindOptions) -> Option<String> {
   None
 }
 
-/// The file that `path` names in any letter case ([`nocase_dir_cache::lookup`]).
-fn in_another_case(path: &str) -> Option<String> {
+/// The file that `path` names in any letter case (`nocase_dir_cache::lookup`): its name only, in the folder as
+/// written.
+pub fn in_another_case(path: &str) -> Option<String> {
   let path = Path::new(path);
   let dir = match path.parent() {
     Some(dir) if !dir.as_os_str().is_empty() => dir,

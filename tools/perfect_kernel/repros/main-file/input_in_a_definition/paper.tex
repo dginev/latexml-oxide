@@ -1,0 +1,12 @@
+% witness: 1911.01251 (the shipped tcilatex.tex defines \def\MAKEINDEX{…\input gnuindex.sty…}; a 193-byte main.tex was converted), 1512.04069, 2110.09954, 1803.01374
+% layout:  an archive of this folder: paper.tex (the paper, \input{macros}), macros.tex (an \input in a \def body, in a
+%          macro's argument and in an environment's definition; none is run), remarks.tex (a second document)
+% oracle:  pdflatex paper.tex 0 errors: "CHOSE-MAIN"
+% engines: rust 0.8.0 paper.tex; MAIN1721 remarks.tex, 0 errors; perl paper.tex
+% expect:  paper.tex picked: an \input inside braces is not certainly run, so its absent file is not missing
+% status:  GREEN (RED on MAIN1721)
+\documentclass{article}
+\input{macros}
+\begin{document}
+CHOSE-MAIN 100\% {\em sure}
+\end{document}

@@ -1,0 +1,12 @@
+% witness: none in the corpus; the review's probes t3, t5, t2 (a supplement titled "Additional Derivations and Appendix to Tides", "Tables and Appendix", "Tides: Appendix by B. Author" beside its paper)
+% layout:  an archive of this folder: aextra.tex (the supplement, first by the alphabet), tides.tex (the paper)
+% oracle:  pdflatex tides.tex 0 errors: "CHOSE-MAIN"; pdflatex aextra.tex 0 errors
+% engines: MAIN1728 tides.tex, 0 errors; the batch's first round aextra.tex, 0 errors
+% expect:  tides.tex picked: "X and Appendix to Y" is a supplement's title; only "and an|the|its appendix" is an appendix the paper comes with
+% status:  GREEN (RED on the batch's first round)
+\documentclass{article}
+\title{Tides}
+\begin{document}
+\maketitle
+CHOSE-MAIN
+\end{document}

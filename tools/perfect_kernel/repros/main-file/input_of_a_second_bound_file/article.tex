@@ -1,0 +1,11 @@
+% witness: astro-ph9809260 (\input{tcilatex}, Scientific Word's macros, not shipped)
+% layout:  an archive of this folder: article.tex (the paper, \input{tcilatex}), tables.tex (a second document)
+% oracle:  TeX Live has no tcilatex.tex ("File `tcilatex.tex' not found")
+% engines: rust 0.8.0 article.tex; MAIN1721 tables.tex, 0 errors; perl article.tex, 0 errors (its tcilatex binding)
+% expect:  article.tex picked: the binding of tcilatex.tex answers the name
+% status:  GREEN (RED on MAIN1721)
+\documentclass{article}
+\input{tcilatex}
+\begin{document}
+CHOSE-MAIN
+\end{document}

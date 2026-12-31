@@ -1,0 +1,19 @@
+% witness: 2011.12177 (main.tex: \ifsupp \else \input{appendix} \fi with \supptrue; supp.tex was converted), 2301.11934 (\ifthenelse{\boolean{preprint}}{\input{si/si_content.tex}}{})
+% layout:  an archive of this folder: paper.tex (the paper: an \input in a branch TeX skips, one in a branch of a part
+%          it reads), body.tex, remarks.tex (a second document)
+% oracle:  pdflatex paper.tex 0 errors: "CHOSE-MAIN" then "CHOSE-PART"
+% engines: rust 0.8.0 paper.tex; MAIN1721 remarks.tex, 0 errors; perl paper.tex
+% expect:  paper.tex picked: an \input between \if… and \fi is not certainly run, so its absent file is not missing
+% status:  GREEN (RED on MAIN1721)
+\documentclass{article}
+\usepackage{ifthen}
+\newif\ifsupp \supptrue
+\newboolean{preprint}
+\begin{document}
+CHOSE-MAIN
+\ifsupp \else \input{appendix} \fi
+\ifthenelse{\boolean{preprint}}{\input{si/si_content.tex}}{}
+\ifsupp
+\input{body}
+\fi
+\end{document}

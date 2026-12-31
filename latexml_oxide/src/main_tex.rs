@@ -693,19 +693,23 @@ fn is_supplement(path: &Path) -> bool {
     || says_supplement(path)
 }
 
-/// Does the file's name (`supplement`, `supporting`, `appendix`) or `\title` say that it is a supplement?
+/// Does the file's name (`supplement`, `supporting`, `appendix`) or `\title` say that it is a supplement? A title says
+/// so by what it is, not by what it mentions ([`title_announces_supplement`]).
 fn says_supplement(path: &Path) -> bool {
   if let Some(stem) = path.file_stem().and_then(|s| s.to_str())
     && RE_SUPP_NAME.is_match(stem)
   {
     return true;
   }
-  if let Some(title) = first_title(path)
-    && RE_SUPP_TITLE.is_match(&title)
-  {
-    return true;
-  }
-  false
+  first_title(path).is_some_and(|title| title_announces_supplement(&title))
+}
+
+/// Is `title` a supplement's? Its own words decide, not a `\footnote` or `\thanks` on it; and the word must be the
+/// title's subject, not something the paper comes with ("with an appendix by …", "and an appendix on …": 2103.11207)
+/// nor a journal's name ("Supplement Series": astro-ph9901175).
+fn title_announces_supplement(title: &str) -> bool {
+  let own = RE_TITLE_NOTE.split(title).next().unwrap_or_default();
+  RE_SUPP_TITLE.is_match(&RE_SUPP_MENTION.replace_all(own, " "))
 }
 
 /// True when the file defines a `\documentclass`/`\documentstyle` (i.e. is a
@@ -876,6 +880,14 @@ impl ReadIn {
 
 /// The files `line` reads in, in the order it reads them.
 fn read_ins(line: &str) -> Vec<ReadIn> {
+  read_ins_at(line)
+    .into_iter()
+    .map(|(_, read_in)| read_in)
+    .collect()
+}
+
+/// [`read_ins`], each with the place in `line` where its command starts.
+fn read_ins_at(line: &str) -> Vec<(usize, ReadIn)> {
   let mut found: Vec<(usize, ReadIn)> = Vec::new();
   for cap in RE_READ_IN.captures_iter(line) {
     let name = match cap.get(2) {
@@ -905,7 +917,7 @@ fn read_ins(line: &str) -> Vec<ReadIn> {
     ));
   }
   found.sort_by_key(|(start, _)| *start);
-  found.into_iter().map(|(_, read_in)| read_in).collect()
+  found
 }
 
 /// A braced name as `\@firstofone` reads it: a leading group loses its braces (`{body}.sec` is `body.sec`).
@@ -932,10 +944,11 @@ const KPSE_TEX_SUFFIXES: [&str; 9] = [
   ".tex", ".sty", ".cls", ".fd", ".aux", ".bbl", ".def", ".clo", ".ldf",
 ];
 
-/// The file pdflatex opens for `\input{name}` from the folders `bases`: `name` when it ends in a suffix of
-/// [`KPSE_TEX_SUFFIXES`], else `name.tex` before `name`, the first that is a file; `confined`, one that opens inside
-/// `dir`.
+/// The file the conversion opens for `\input{name}` from `bases`: `name` when it ends in a suffix of
+/// [`KPSE_TEX_SUFFIXES`], else `name.tex` before `name`; the first that is a file, else the first that is one in
+/// another letter case (`pathname::find`'s second pass; 2212.01042). `confined`, one that opens inside `dir`.
 fn tex_input(bases: &[PathBuf], name: &str, dir: &Path, confined: bool) -> Option<PathBuf> {
+  use latexml_core::util::pathname;
   if name.is_empty() {
     return None;
   }
@@ -947,10 +960,23 @@ fn tex_input(bases: &[PathBuf], name: &str, dir: &Path, confined: bool) -> Optio
   } else {
     &[format!("{name}.tex"), name.to_string()]
   };
-  bases
-    .iter()
-    .flat_map(|base| names.iter().map(move |name| base.join(name)))
+  let inputs = || {
+    bases
+      .iter()
+      .flat_map(|base| names.iter().map(move |name| base.join(name)))
+  };
+  inputs()
     .find(|input| opens_in(input, dir, confined) && input.is_file())
+    .or_else(|| {
+      // (a name that leaves the source by its spelling lists no folder: `\input{/etc/Hostname}`)
+      inputs()
+        .filter(|input| {
+          !confined || pathname::named_inside(&input.to_string_lossy(), &dir.to_string_lossy())
+        })
+        .filter_map(|input| pathname::in_another_case(input.to_str()?))
+        .map(PathBuf::from)
+        .find(|input| opens_in(input, dir, confined))
+    })
 }
 
 /// The text of the first non-commented `\title{…}` / `\icmltitle{…}` in the
@@ -1234,7 +1260,21 @@ static RE_SUPP_SHORT_NAME: LazyLock<Regex> =
 // Supplement `\title` text ("Supplementary Information for …", "SUPPLEMENTAL
 // MATERIALS", "Supporting Information", "Supplemental Materials for:").
 static RE_SUPP_TITLE: LazyLock<Regex> = LazyLock::new(|| {
-  Regex::new(r"(?i)(supplement|supporting\s+information|supplemental|appendix)").unwrap()
+  Regex::new(r"(?i)(supplement|supporting\s+information|supplemental|appendix|appendices)").unwrap()
+});
+// A note on a title: what follows is not the title.
+static RE_TITLE_NOTE: LazyLock<Regex> =
+  LazyLock::new(|| Regex::new(r"\\(?:footnote|thanks)(?:[^A-Za-z@]|$)").unwrap());
+// An appendix a title's subject comes with (`with`, `including`; `and` only before an article, "Tables and Appendix"
+// being a supplement's; credited by `by` after a `(`, `,` or `.`), and a journal's "Supplement Series".
+static RE_SUPP_MENTION: LazyLock<Regex> = LazyLock::new(|| {
+  Regex::new(concat!(
+    r"(?i)\b(?:with|including)\s+(?:(?:an?|the|its)\s+(?:[a-z-]+\s+)?)?append(?:ix|ices)\b",
+    r"|\band\s+(?:an?|the|its)\s+(?:[a-z-]+\s+)?append(?:ix|ices)\b",
+    r"|[(,.]\s*appendix\s+by\b",
+    r"|\bsupplement\s+series\b",
+  ))
+  .unwrap()
 });
 // First braced argument of a `\title`/`\icmltitle` (comments already stripped).
 static RE_TITLE_ARG: LazyLock<Regex> =
@@ -2634,6 +2674,131 @@ mod tests {
         2 * warnings,
         "{readme}: {body}"
       );
+    }
+  }
+
+  // The conversion reads `\input{intro}` from Intro.tex (`pathname::find`'s second pass), so the chooser does: the
+  // exact name first, then another letter case of the file's name, folder by folder; confined, no link out
+  // (2212.01042).
+  #[test]
+  fn an_input_is_found_in_another_letter_case() {
+    let root = tempdir().unwrap();
+    let src = root.path().join("src");
+    std::fs::create_dir_all(src.join("fig")).unwrap();
+    write(&src, "Intro.tex", "I.\n");
+    write(&src.join("fig"), "sliding_2.tex", "S.\n");
+    write(&src, "Tail", "T.\n");
+    write(root.path(), "outside.tex", "O.\n");
+    // (every file is written before the first lookup: the folder index is then read once, whatever the time stamps)
+    write(&src, "sliding_2.tex", "Top.\n");
+    #[cfg(unix)]
+    std::os::unix::fs::symlink(root.path().join("outside.tex"), src.join("Linked.tex")).unwrap();
+    let bases = [src.clone()];
+    // (a file is told by what it holds: macOS finds `intro.tex` itself, by the name asked)
+    let text = |p: PathBuf| std::fs::read_to_string(p).unwrap();
+    let path = |name: &str, confined: bool| tex_input(&bases, name, &src, confined);
+    let found = |name: &str, confined: bool| path(name, confined).map(text);
+    assert_eq!(found("intro", true), Some("I.\n".into()));
+    assert_eq!(found("INTRO.tex", true), Some("I.\n".into()));
+    assert_eq!(found("fig/Sliding_2.tex", true), Some("S.\n".into()));
+    assert_eq!(found("fig/Sliding_2", true), Some("S.\n".into()));
+    assert_eq!(found("tail", true), Some("T.\n".into()));
+    assert_eq!(found("outro", true), None);
+    // The folder nearer the reading file answers first, in any letter case, before the candidate's own.
+    let nested = [src.join("fig"), src.clone()];
+    assert_eq!(
+      tex_input(&nested, "sliding_2", &src, true).map(text),
+      Some("S.\n".into())
+    );
+    assert_eq!(
+      tex_input(&nested, "Intro", &src, true).map(text),
+      Some("I.\n".into())
+    );
+    #[cfg(unix)]
+    {
+      assert_eq!(found("linked", true), None);
+      assert_eq!(found("linked", false), Some("O.\n".into()));
+    }
+    // A name that leaves the source by its spelling is none, confined, and its folder is not listed.
+    assert_eq!(found("../Outside", true), None);
+    assert_eq!(found("../Outside", false), Some("O.\n".into()));
+    // The exact name wins over its twin in another letter case (a file system that tells them apart).
+    write(&src, "intro.tex", "i.\n");
+    if std::fs::read_to_string(src.join("Intro.tex")).unwrap() == "I.\n" {
+      assert_eq!(path("intro", true), Some(src.join("intro.tex")));
+      assert_eq!(path("Intro", true), Some(src.join("Intro.tex")));
+    }
+  }
+
+  // The lookup's two other users: a `\begin{document}` in a file read under another letter case opens the candidate's
+  // document, and a candidate read in under another letter case is a part of its reader.
+  #[test]
+  fn another_letter_case_is_followed_and_makes_a_part() {
+    let d = tempdir().unwrap();
+    write(
+      d.path(),
+      "tides.tex",
+      "\\documentclass{article}\n\\input{Body}\nPaper.\n\\input{EXTRA}\n\\end{document}\n",
+    );
+    write(d.path(), "body.tex", "\\begin{document}\n");
+    write(
+      d.path(),
+      "extra.tex",
+      "\\iffalse\n\\documentclass{article}\n\\begin{document}\n\\fi\nMore.\n",
+    );
+    let tides = d.path().join("tides.tex");
+    assert!(follow_inputs(&tides, d.path(), true, true).opens);
+    let mut candidates = vec![d.path().join("extra.tex"), tides.clone()];
+    ties::drop_parts(&mut candidates, d.path(), true);
+    assert_eq!(candidates, std::slice::from_ref(&tides));
+    assert_eq!(find_main_tex(d.path(), true).unwrap(), tides);
+  }
+
+  // A title announces a supplement by what it is: a note on it and an appendix the paper comes with say nothing
+  // (2103.11207, astro-ph9901175); a cut title that still begins the word does (2206.07260), as before.
+  #[test]
+  fn a_title_announces_a_supplement_by_what_it_is() {
+    for (title, supplement) in [
+      ("Tides: Supplementary Material", true),
+      (
+        "Supplementary Material \\\\ Exact Statistics of Tides",
+        true,
+      ),
+      (
+        "Tides in a long title cut at its end \\\\ \\large{Supplementary M",
+        true,
+      ),
+      ("Supporting Information for Tides", true),
+      ("SUPPLEMENTAL MATERIALS", true),
+      ("Online Appendix to Tides", true),
+      ("Appendix: Tides", true),
+      ("Appendix by B. Author to Tides", true),
+      ("Tides and their Supplement", true),
+      ("Tides (with an appendix by B. Author)", false),
+      ("Tides, with an Appendix by B. Author", false),
+      ("Tides with appendices on moons", false),
+      ("Tides, including a technical appendix", false),
+      ("Tides and an appendix on moons", false),
+      ("Tides. Appendix by B. Author", false),
+      (
+        "Tides\\footnote{To appear in the Journal Supplement Series",
+        false,
+      ),
+      ("Tides\\thanks{See the supplementary material", false),
+      (
+        "A Catalog for the Astrophysical Journal Supplement Series",
+        false,
+      ),
+      ("Tides with an appendix: Supplementary Material", true),
+      // (a supplement's own title, the reviewer's probes: "and" with no article, a colon before "Appendix by")
+      ("Additional Derivations and Appendix to Tides", true),
+      ("Tables and Appendix", true),
+      ("Tides: Appendix by B. Author", true),
+      ("Proofs and Appendices for Tides", true),
+      ("Tides and its technical appendices", false),
+      ("Tides", false),
+    ] {
+      assert_eq!(title_announces_supplement(title), supplement, "{title}");
     }
   }
 }

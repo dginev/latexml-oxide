@@ -1,0 +1,11 @@
+% witness: 2112.13942 (EGauthorGuidelines-sgp2022-sub.tex is a class line and \input{main.tex}; a guidelines template was converted), 2307.13586
+% layout:  an archive of this folder: main.tex (the paper), guide-sub.tex (a \documentclass and \input{main.tex}, no
+%          \begin{document}), guide-fin.tex (a template document)
+% oracle:  pdflatex main.tex 0 errors: "CHOSE-MAIN"; guide-sub.tex: "LaTeX Error: Two \documentclass or \documentstyle commands"
+% engines: rust 0.8.0 main.tex; MAIN1721 guide-fin.tex, 0 errors; perl main.tex
+% expect:  main.tex picked: a document is no part of a reader that opens none of its own; that reader loses
+% status:  GREEN (RED on MAIN1721)
+\documentclass{article}
+\begin{document}
+CHOSE-MAIN
+\end{document}

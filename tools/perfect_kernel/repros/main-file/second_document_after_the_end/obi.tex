@@ -1,0 +1,14 @@
+% witness: astro-ph9906310 (obi.tex: \end{document} at line 1456, a table's \documentstyle at 1464; obi_table2.tex was converted), 2009.10129, astro-ph9608199
+% layout:  an archive of this folder: obi.tex (the paper, a second document after its \end{document}), obi_table2.tex
+% oracle:  pdflatex obi.tex 0 errors, 1 page: "CHOSE-MAIN" (TeX stops reading at the first \end{document})
+% engines: rust 0.8.0 obi.tex; MAIN1721 obi_table2.tex, 0 errors; perl obi.tex
+% expect:  obi.tex picked: a \documentclass after the file's \end{document} is no manual's printed source
+% status:  GREEN (RED on MAIN1721)
+\documentclass{article}
+\begin{document}
+CHOSE-MAIN
+\end{document}
+\documentclass{article}
+\begin{document}
+Table 1
+\end{document}

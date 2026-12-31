@@ -28762,11 +28762,22 @@ content_tests_read_a_bounded_stream}`,
 batchmainpickfollow_a_main_decided_past_the_name_cap_logs_no_info}`, cortex_worker's
 `archive_tests::the_worker_picks_the_main_file_by_the_shared_chooser`.
 
-**Further tie-breaks** (`main_tex/ties.rs`, OWNFILE): of the tied candidates one that another reads in is its part (before the `.bbl`
-filter; 1902.03515, 1906.09200); a `.bbl` that is a BibTeX style is none (2405.21016); after the `\begin{document}` cut, one whose
-`\input` is nowhere, or that has none of its several `\include`s, loses (2104.11299, 1303.0639; an `\input` in a `comment` or verbatim environment is none, 2309.17245), then a supplement by
-name or title (2502.08012), `SI` or `SM` only added to another candidate's name (2404.11442); a class's manual, which prints a `\documentclass` line, loses before the alphabet (1212.6165). Guard
+**Further tie-breaks** (`main_tex/ties.rs`, OWNFILE), in this order; guard
 `main_tex::ties::tests::each_archive_picks_its_main_file` over the folders of `repros/main-file/`.
+- *Parts*: a candidate another reads in is its part (before the `.bbl` filter; 1902.03515, 1906.09200). A `.bbl` that is a
+  BibTeX style is none (2405.21016).
+- *Wrapper*: a reader with no `\begin{document}` but other candidates' own is their wrapper and loses (2112.13942).
+- *Missing*: after the `\begin{document}` cut, one whose `\input` is nowhere, or that has none of its several `\include`s,
+  loses (2104.11299, 1303.0639; an `\input` in a `comment` or verbatim environment is none, 2309.17245). Nowhere is where
+  the conversion would not find it: not in another letter case (`pathname::in_another_case`; 2212.01042), not in the TeX
+  tree, not among the bindings (`\input psfig`, astro-ph0002132). It counts only where TeX certainly reads it, outside
+  every brace and conditional of its file (1911.01251, 2011.12177); neither count goes below 0.
+- *Supplement*: by name or title (2502.08012), `SI` or `SM` only added to another candidate's name (2404.11442). A
+  title's note, an appendix the paper comes with ("with", "including", "and an") and "Supplement Series" say nothing
+  (2103.11207, astro-ph9901175).
+- *Manual*: a class's manual, which prints a `\documentclass` line inside its document, loses before the alphabet
+  (1212.6165). The document ends at the file's own `\end{document}`, one outside every brace and not printed (`\string`,
+  `\verb`, `\lstinline`, `verbatim`); a second document after it is none (astro-ph9906310).
 
 ### 1307. `\usepackage{hepunits}` without a 2.0-only option reads hepunits 1.1.1 beside TL's 2.0.0 (HEPUNITS)
 

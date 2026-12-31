@@ -1,0 +1,11 @@
+% witness: astro-ph0002132 (paper.tex reads \input psfig; tables.tex was converted), astro-ph0504018
+% layout:  an archive of this folder: paper.tex (the paper, \input psfig), tables.tex (a second document)
+% oracle:  TeX Live has no psfig.tex or psfig.sty ("I can't find file `psfig'"); arXiv's tree of the paper's year had it
+% engines: rust 0.8.0 paper.tex; MAIN1721 tables.tex, 0 errors; perl paper.tex, 0 errors (its psfig binding)
+% expect:  paper.tex picked: a name one of our bindings answers is not missing
+% status:  GREEN (RED on MAIN1721)
+\documentclass{article}
+\input psfig
+\begin{document}
+CHOSE-MAIN
+\end{document}

@@ -1,0 +1,11 @@
+% witness: 2212.01042 (main.tex reads \input{evaluation}, the file is Evaluation.tex; bibtobbl.tex, a bibliography stub, was converted), 2309.04716, 2412.13589
+% layout:  an archive of this folder: article.tex (the paper, \input{Intro}), intro.tex (its part), bibtobbl.tex (a stub)
+% oracle:  pdflatex article.tex 0 errors, the log shows "(./intro.tex)": "CHOSE-MAIN" then "CHOSE-PART"
+% engines: rust 0.8.0 article.tex; MAIN1721 bibtobbl.tex, 0 errors, an empty page; perl article.tex
+% expect:  article.tex picked: a name the conversion finds in another letter case is not missing
+% status:  GREEN (RED on MAIN1721)
+\documentclass{article}
+\begin{document}
+CHOSE-MAIN
+\input{Intro}
+\end{document}
