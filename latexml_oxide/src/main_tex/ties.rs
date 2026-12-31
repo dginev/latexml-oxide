@@ -120,12 +120,13 @@ impl Reads {
 
 /// Where TeX stands in a file's own lines: the braces and conditionals open. Only with none open does it certainly
 /// read an `\input` (tex.web §366, §494; 1911.01251's `\def\MAKEINDEX{…\input gnuindex.sty…}`, 2011.12177's `\ifsupp
-/// \else \input{appendix} \fi`). A count that drifts (an unbalanced file) leaves every later `\input` uncertain.
-#[derive(Debug, Default)]
+/// \else \input{appendix} \fi`). Neither count goes below 0: a `\fi` or `}` met at top level leaves TeX there in any
+/// file that compiles, so one miscounted (`\verb|\fi|`) does not make every later `\input` uncertain.
+#[derive(Clone, Debug, Default)]
 struct Flow {
   braces:       i32,
   conditionals: i32,
-  /// The control words still to come that a `\newif`, `\def` or `\let` names, which are no conditionals met.
+  /// The control words still to come that a `\newif`, `\def`, `\newcommand` or `\let` names: no conditionals met.
   named:        u8,
 }
 
@@ -142,10 +143,11 @@ impl Flow {
       if byte != b'\\' {
         match byte {
           b'{' => self.braces += 1,
-          b'}' => self.braces -= 1,
+          b'}' => self.braces = (self.braces - 1).max(0),
           _ => {},
         }
-        if !byte.is_ascii_whitespace() && byte != b'=' {
+        // (`\newcommand*\ifoo`: the star stands before the name)
+        if !byte.is_ascii_whitespace() && !matches!(byte, b'=' | b'*') {
           self.named = 0;
         }
         continue;
@@ -168,8 +170,9 @@ impl Flow {
       let braced = text[at..].trim_start().starts_with('{');
       match word {
         "newif" | "def" | "gdef" | "edef" | "xdef" => self.named = 1,
+        "newcommand" | "renewcommand" | "providecommand" | "DeclareRobustCommand" => self.named = 1,
         "let" | "futurelet" => self.named = 2,
-        "fi" if self.braces == 0 => self.conditionals -= 1,
+        "fi" if self.braces == 0 => self.conditionals = (self.conditionals - 1).max(0),
         // (`\iff` is the kernel's symbol; `\ifthenelse{…}`, `\iftoggle{…}` take arguments and need no `\fi`)
         _ if word.starts_with("if") && word != "iff" && !braced && self.braces == 0 => {
           self.conditionals += 1;
@@ -528,8 +531,14 @@ mod tests {
       (r"\expandafter\ifx\csname a\endcsname\relax", 0, 1),
       (r"\ifnum1=1 \ifdefined\x", 0, 2),
       (r"100\% \{ sure \} {\em x", 1, 0),
-      (r"} \fi", -1, 0),
-      (r"\fi", 0, -1),
+      // (neither count goes below 0: TeX is at top level after a `}` or `\fi` it met there)
+      (r"} \fi", 0, 0),
+      (r"\fi", 0, 0),
+      (r"\verb|\fi| \csname ifdraft\endcsname x\fi }", 0, 0),
+      (r"\newcommand\ifoo[1]{#1} \renewcommand*\ifoo{x}", 0, 0),
+      (r"\providecommand \ifa{} \DeclareRobustCommand\ifb{}", 0, 0),
+      (r"\newcommand{\ifoo}{x} \ifoo", 0, 1),
+      (r"\ifdef\foo{a}{b}", 0, 1),
     ] {
       let mut flow = Flow::default();
       flow.pass(&strip_comment(text));

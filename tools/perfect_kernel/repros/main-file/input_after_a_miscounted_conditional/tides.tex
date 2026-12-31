@@ -1,0 +1,10 @@
+% witness: none in the corpus; the review's probes s01, s03, s04, s13 (a count of conditionals that drifted left every later \input uncertain)
+% layout:  an archive of this folder: acand.tex (first by the alphabet; it reads nowhere.tex, which is nowhere), tides.tex (the paper)
+% oracle:  pdflatex tides.tex 0 errors: "CHOSE-MAIN"; pdflatex acand.tex stops: "File `nowhere.tex' not found"
+% engines: MAIN1728 tides.tex, 0 errors; the batch's first round acand.tex, 1 error
+% expect:  tides.tex picked: a \fi the scan met at top level (\verb|\fi|, \csname ifdraft\endcsname, the inner \fi of an \iffalse) and a \newcommand\ifoo leave the later \input certain, so acand.tex is incomplete
+% status:  GREEN (RED on the batch's first round)
+\documentclass{article}
+\begin{document}
+CHOSE-MAIN
+\end{document}
