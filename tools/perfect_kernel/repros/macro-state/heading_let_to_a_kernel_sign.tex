@@ -1,0 +1,17 @@
+% mechanism: a `\let` of a locked heading to a robust command of LaTeXML's own takes, as Perl's `Let` does (Package.pm:383-390)
+% witness: math0103224, math0102183 (`\cite[\paragraph 2]{k}`), math0104140, math0201114, 1707.09176, 1811.08199
+% oracle:  pdflatex 0 errors: "See [?, §3], §4.1 §5"
+% engines: 0.8.0 = right; rust MAIN1749 = 2 errors, three false paragraphs, no sign
+% expect:  0 errors; the sign in the citation, the text and the note; no heading
+% status:  RED (MAIN1749) -> GREEN (LETROBUST)
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<p xml:id="p1.1">See <cite class="ltx_citemacro_cite">[<bibref bibrefs="k" separator="," yyseparator=","/>, §3]</cite>, §4.<note mark="1" role="footnote" xml:id="footnote1"><tags>`
+% row:     has `</tags>In §5.</note></p>`
+% row:     lacks `<paragraph`
+\documentclass{article}
+\let\paragraph=\S
+\begin{document}
+See \cite[\paragraph 3]{k}, \paragraph 4.\footnote{In \paragraph 5.}
+\end{document}

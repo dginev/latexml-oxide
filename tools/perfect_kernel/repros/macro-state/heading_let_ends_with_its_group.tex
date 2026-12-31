@@ -1,0 +1,28 @@
+% mechanism: the heading a `\let` gave away comes back where TeX brings it back: from a saved copy, at the end of a group
+% witness: the shape of 1707.09176, saved and restored
+% oracle:  pdflatex 0 errors: "See §3." "1.1 Two" "Para ¶7, §8." "Out §9." "2 Three"
+% engines: 0.8.0 = right; rust MAIN1749 = 0 errors, four false headings, no sign, the last section 3
+% expect:  0 errors; two sections, one subsection; the four signs
+% status:  RED (MAIN1749, silent) -> GREEN (LETROBUST)
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<p xml:id="S1.p1.1">See §3.</p>`
+% row:     has `<p xml:id="S1.SS1.p1.1">Para ¶7, §8. Out §9.</p>`
+% row:     count 2 `<section `
+% row:     count 1 `<subsection `
+% row:     count 1 `<title><tag close=" ">1.1</tag>Two</title>`
+% row:     count 1 `<title><tag close=" ">2</tag>Three</title>`
+% row:     lacks `<paragraph`
+\documentclass{article}
+\let\oldsub\subsection
+\let\subsection\S
+\begin{document}
+\section{One}
+See \subsection 3.
+\let\subsection\oldsub
+\subsection{Two}
+{\let\section\P \global\let\paragraph\S Para \section 7, \paragraph 8.} Out \paragraph 9.
+\section{Three}
+Text.
+\end{document}

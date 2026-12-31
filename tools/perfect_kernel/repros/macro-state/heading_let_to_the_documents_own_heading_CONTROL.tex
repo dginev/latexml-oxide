@@ -1,0 +1,26 @@
+% mechanism: the lock keeps refusing a robust command of the document's own, which may be its heading or its title
+% witness: none known (review shapes); the lock against bera's logo is robust_let_over_locked_constructor
+% oracle:  pdflatex 0 errors: "A title", "Ann", "1. First words", "Body text, see 1."
+% engines: 0.8.0 and rust MAIN1749 = the same
+% expect:  0 errors; the title; a section "1 First words" with its label
+% status:  CONTROL (GREEN on MAIN1749 and LETROBUST)
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     count 1 `<title>A title</title>`
+% row:     has `<section inlist="toc" labels="LABEL:a" xml:id="S1">`
+% row:     count 1 `<title><tag close=" ">1</tag>First words</title>`
+% row:     has `<p xml:id="S1.p1.1">Body text, see <ref labelref="LABEL:a"/>.</p>`
+\documentclass{article}
+\makeatletter
+\DeclareRobustCommand\mytitle[1]{\gdef\@title{#1}}
+\makeatother
+\let\title\mytitle
+\DeclareRobustCommand\mysection[1]{\par\bigskip\refstepcounter{section}\noindent{\bfseries\thesection. #1}\par}
+\let\section\mysection
+\title{A title}\author{Ann}
+\begin{document}
+\maketitle
+\section{First words}\label{a}
+Body text, see \ref{a}.
+\end{document}
