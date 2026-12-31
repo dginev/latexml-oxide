@@ -1,0 +1,113 @@
+#!/usr/bin/env python3
+"""lint_prop_unwrap.py — no `unwrap`/`expect`/index on a whatsit's property map (a shrink-only ratchet).
+
+A property is author- and binding-supplied data: a constructor that unwraps one panics the conversion when a
+binding did not store it. Read a property with a `prop_*!` macro, `if let`, or `?`.
+
+It FAILS on (whole files, since rustfmt breaks these chains over lines):
+  P1  `.get_property(…)` / `.get_property_mut(…)` followed by `.unwrap()` or `.expect(`
+  P2  `.get(…)` / `.get_mut(…)` / `.remove(…)` on a receiver named `*prop`, `*props`, `*properties` or
+      `get_properties[_mut]()`, followed by `.unwrap()` or `.expect(`
+  P3  an index `props["…"]` / `properties[key]`
+(P1 and P2 also through `.cloned()`, `.clone()`, `.copied()`, `.as_ref()`, `.as_deref()`, `.borrow()`), in
+latexml_{core,engine,package,contrib,post,math_parser}/src and latexml_oxide/{src,bin}, unless
+tools/lint_prop_unwrap_baseline.txt lists `<file>\t<the match, blanks squeezed>  # <reason>`. A baseline entry
+that no longer matches fails too, so the file only shrinks (a second copy of a listed match needs a second line). `//` comment lines are not scanned.
+
+It matches spellings, so it does not see: a map bound to another name, the `Option` unwrapped in a later
+statement, `unwrap_or_else(|| panic!())`, a key that holds a call, or `prop_digested!` on a string property.
+
+Usage: python3 -I tools/lint_prop_unwrap.py [--bless]     Env: LINT_ROOT (default: the repository).
+"""
+import collections
+import os
+import re
+import sys
+
+ROOT = os.environ.get("LINT_ROOT") or os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
+BASELINE = os.path.join(ROOT, "tools", "lint_prop_unwrap_baseline.txt")
+DIRS = [c + "/src" for c in ("latexml_core", "latexml_engine", "latexml_package", "latexml_contrib", "latexml_post",
+                             "latexml_math_parser", "latexml_oxide")] + ["latexml_oxide/bin"]
+TAIL = r"\s*(?:\.\s*(?:cloned|clone|copied|as_ref|as_deref|borrow)\(\)\s*)*\.\s*(?:unwrap\(\)|expect\()"
+MAP = r"\b(?:[A-Za-z_]*props?|[A-Za-z_]*properties|get_properties(?:_mut)?\(\))"
+PATTERNS = [
+    re.compile(r"\.\s*get_property(?:_mut)?\(\s*[^()]*\)" + TAIL),
+    re.compile(MAP + r"\s*\.\s*(?:get|get_mut|remove)\(\s*[^()]*\)" + TAIL),
+    re.compile(r"\b(?:[A-Za-z_]*props?|[A-Za-z_]*properties)\s*\[\s*&?(?:\"[^\"]+\"|[a-z_]+)\s*\]"),
+]
+
+
+def current():
+    found = []
+    for d in DIRS:
+        for dirpath, dirnames, filenames in os.walk(os.path.join(ROOT, d)):
+            dirnames.sort()
+            for name in sorted(filenames):
+                if not name.endswith(".rs"):
+                    continue
+                path = os.path.join(dirpath, name)
+                with open(path, encoding="utf-8", errors="replace") as handle:
+                    text = handle.read()
+                rel = os.path.relpath(path, ROOT)
+                seen = set()
+                for pattern in PATTERNS:
+                    for match in pattern.finditer(text):
+                        line_start = text.rfind("\n", 0, match.start()) + 1
+                        if text[line_start:match.start()].lstrip().startswith("//") or match.start() in seen:
+                            continue
+                        seen.add(match.start())
+                        line = text.count("\n", 0, match.start()) + 1
+                        found.append((rel + "\t" + "".join(match.group(0).split()), line))
+    return found
+
+
+def read_baseline():
+    entries, counts = {}, collections.Counter()
+    if os.path.exists(BASELINE):
+        with open(BASELINE, encoding="utf-8") as handle:
+            for raw in handle:
+                raw = raw.rstrip("\n")
+                if not raw.strip() or raw.startswith("#"):
+                    continue
+                key, _, reason = raw.partition("  # ")
+                entries[key] = reason
+                counts[key] += 1
+    return entries, counts
+
+
+def main():
+    found = current()
+    keys = sorted(key for key, _ in found)
+    have = collections.Counter(keys)
+    baseline, want = read_baseline()
+    if "--bless" in sys.argv[1:]:
+        with open(BASELINE, "w", encoding="utf-8") as handle:
+            handle.write("# tools/lint_prop_unwrap_baseline.txt — the property unwraps tools/lint_prop_unwrap.py admits.\n")
+            handle.write("# `<file>\\t<the match, blanks removed>  # <reason>`; it only shrinks (a stale entry fails).\n")
+            for key in keys:
+                handle.write(key + "  # " + (baseline.get(key) or "TODO: reason, or remove the unwrap") + "\n")
+        print(f"Blessed {os.path.relpath(BASELINE, ROOT)} ({len(keys)} entries).")
+        return 0
+    bad = False
+    for key, line in found:
+        if have[key] > want[key]:
+            path, text = key.split("\t", 1)
+            print(f"UNLISTED {path}:{line}: {text}" + (f" (listed {want[key]}, found {have[key]})" if want[key] else ""))
+            bad = True
+    for key, reason in sorted(baseline.items()):
+        if have[key] < want[key]:
+            print("STALE baseline entry (the unwrap is gone: delete the line): " + key.replace("\t", ": "))
+            bad = True
+        elif not reason.strip():
+            print('MALFORMED baseline entry (no "  # <reason>"): ' + key.replace("\t", ": "))
+            bad = True
+    if bad:
+        print("ERROR: an unwrap, expect or index on a property map. A property a binding did not store panics the")
+        print("conversion: read it with a prop_*! macro, `if let` or `?` (tools/lint_prop_unwrap.py's header).")
+        return 1
+    print(f"OK: no property-map unwrap outside the baseline ({len(keys)} baselined).")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

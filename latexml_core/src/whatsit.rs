@@ -305,8 +305,8 @@ impl fmt::Debug for Whatsit {
         pieces.push(String::new());
       }
     }
-    if self.properties.contains_key("body") {
-      pieces.push(self.properties.get("body").unwrap().to_string());
+    if let Some(body) = self.properties.get("body") {
+      pieces.push(body.to_string());
       if let Some(trailer) = self.properties.get("trailer") {
         pieces.push(trailer.to_string());
       }
@@ -569,8 +569,9 @@ impl BoxOps for Whatsit {
               boxes.extend(arg.unlist());
             }
           }
-          let font = match *self.get_property("font").unwrap() {
-            Stored::Font(ref sf) => sf.clone(),
+          // Constructor.pm:105 always records `font`; a whatsit built without it takes the current font.
+          let font = match self.get_property("font").as_deref() {
+            Some(Stored::Font(sf)) => sf.clone(),
             _ => lookup_font().unwrap(),
           };
           font.compute_boxes_size(&boxes, options)
@@ -651,6 +652,50 @@ mod tests {
     let a = Whatsit::default();
     let b = Whatsit::default();
     assert_eq!(a, b);
+  }
+
+  /// A state whose current font is the text default, for the sizing fallbacks.
+  fn state_with_font() {
+    use crate::state::{State, StateOptions, assign_value, set_state};
+    set_state(State::new(StateOptions::default()));
+    assign_value("font", Stored::Font(Rc::new(Font::text_default())), None);
+  }
+
+  #[test]
+  fn sizing_a_whatsit_without_a_font_property_uses_the_current_font() {
+    state_with_font();
+    let w = Whatsit::default();
+    assert!(w.get_property("font").is_none());
+    let size = w.compute_size(HashMap::default()).unwrap();
+    let zero = Dimension::default();
+    assert_eq!(
+      size,
+      (zero, zero, zero),
+      "no body, no arguments: an empty box"
+    );
+  }
+
+  #[test]
+  fn a_literal_string_sizer_without_a_font_property_uses_the_current_font() {
+    use crate::binding::def::traits::IntoOption;
+    state_with_font();
+    let sizer: Option<crate::definition::SizingClosure> = "x".into_option();
+    let sizer = sizer.expect("a literal string gives a sizer");
+    let mut with_font = Whatsit::default();
+    with_font.set_font(Rc::new(Font::text_default()));
+    let expected = sizer(&with_font).unwrap();
+    // the same size as with the property set to the current font, instead of a panic
+    assert_eq!(sizer(&Whatsit::default()).unwrap(), expected);
+  }
+
+  #[test]
+  fn debug_prints_a_body_and_its_trailer() {
+    let mut w = Whatsit::default();
+    w.properties.insert("body", Stored::Int(7));
+    w.properties.insert("trailer", Stored::Int(8));
+    let shown = format!("{w:?}");
+    assert!(shown.ends_with(",7,8]"), "{shown}");
+    assert!(format!("{:?}", Whatsit::default()).ends_with("]"));
   }
 
   #[test]

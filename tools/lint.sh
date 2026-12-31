@@ -143,6 +143,19 @@ run "file-system reads judged or own behalf" \
   "judge the name with pathname::read_allowed, or list the line in tools/lint_fs_reads_allow.txt with its reason" -- \
   tools/lint_fs_reads.sh
 
+# 1c''. Three shrink-only ratchets, each with a baseline beside it (the worklist) and a self-test below (1i): a
+#     thread_local! cell says how long it lives, an `ltx_` class token with a variable part is made by one helper, a
+#     property is never unwrapped. A baseline entry that no longer matches fails, so the baselines only shrink.
+run "thread_local! cells carry a lifetime tag" \
+  "tag the cell \`// tl: conversion(<reset_fn>)\`, \`// tl: process\`, \`// tl: guard\` or \`// tl: test\` on the line above its static (tools/lint_thread_locals.py's header); a STALE line is deleted from tools/lint_thread_locals_baseline.txt" -- \
+  python3 -I tools/lint_thread_locals.py
+run "class tokens made by one helper" \
+  "use cleaners::class_token(prefix, name) in Rust, f:class-pref(prefix, string) in XSLT; a false positive is listed in tools/lint_class_tokens_baseline.txt with a trailing \`  # <reason>\`" -- \
+  tools/lint_class_tokens.sh
+run "no unwrap on a property map" \
+  "read the property with a prop_*! macro, \`if let\` or \`?\`; a map that is not a whatsit's is listed in tools/lint_prop_unwrap_baseline.txt with its reason" -- \
+  python3 -I tools/lint_prop_unwrap.py
+
 # 1d. The entry-number allocator sees open PR heads (offline: a fake gh, a scratch repo).
 run "next_entry_numbers.sh self-test" \
   "fix tools/perfect_kernel/next_entry_numbers.sh (its self-test lists the failing check)" -- \
@@ -173,6 +186,18 @@ run "release_dumps.sh self-test" \
 run "release scripts and workflow links self-test" \
   "fix the script the failing check names, or the workflow (python3 -I tools/check_workflows.py -v lists every link)" -- \
   tools/release_scripts_test.sh
+
+# 1i. The three ratchets of 1c'' fire: each planted violation fails with its word, each clean variant passes, a stale
+#     baseline entry fails (offline scratch trees through LINT_ROOT).
+run "lint_thread_locals.py self-test" \
+  "fix tools/lint_thread_locals.py (its self-test names the failing case)" -- \
+  tools/lint_thread_locals_test.sh
+run "lint_class_tokens.sh self-test" \
+  "fix tools/lint_class_tokens.sh (its self-test names the failing case)" -- \
+  tools/lint_class_tokens_test.sh
+run "lint_prop_unwrap.py self-test" \
+  "fix tools/lint_prop_unwrap.py (its self-test names the failing case)" -- \
+  tools/lint_prop_unwrap_test.sh
 
 # 2. Formatting must already be applied (check, don't rewrite). Nightly rustfmt: rustfmt.toml's options are
 #    nightly-only, the one tool besides miri the stable build leaves on nightly (rust-toolchain.toml).
