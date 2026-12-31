@@ -37,12 +37,15 @@ writes it beside the page in place of `LaTeXML.css` (most of its rules are layer
 overrides them). A build from source and the cortex-worker image lack it; pass the path to a local copy instead.
 
 A file of a bundled stylesheet or script name next to the `.tex`, else in the working directory, else on `--path`, is
-used instead of the bundled one and copied over the destination's, unless it is empty (and kept as-is when the
-destination is one of those folders). Otherwise, in a separate destination directory, the bundled copy is written
-whenever the destination file is missing or its bytes differ from the binary's copy, so upgrading `latexml_oxide`
-refreshes `LaTeXML.css`/`ar5iv.css` automatically while identical copies are left untouched; customize via `--css`,
-`--path`, a file next to the `.tex`, or `--nodefaultresources`. With an archive as input or `--paranoid-input`, a name
-that leads out of the source's folder (`--css=../x.css`) is looked for from the working directory and `--path` only.
+yours when its bytes are neither this version's copy nor an earlier release's: it is used instead of the bundled one
+and copied over the destination's, and so is such a file already in the destination, which is kept. Each one is
+reported by an `Info:resource:` line; delete it to get the bundled copy. A copy an earlier release wrote is not yours:
+the destination gets this version's (a reused output folder is refreshed), and only the destination is ever written,
+so an old copy in a source folder that is not the destination stays. An identical copy is not written again. Customize
+via `--css`, `--path`, a file next to the `.tex`, or `--nodefaultresources`. An `ar5iv.css` an earlier release wrote
+is not recognized and is kept as yours: delete it once after upgrading. With an archive as input or
+`--paranoid-input`, a name that leads out of the source's folder (`--css=../x.css`) is looked for from the working
+directory and `--path` only.
 
 ## Packages, classes and limits
 

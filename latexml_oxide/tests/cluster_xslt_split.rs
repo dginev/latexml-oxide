@@ -1221,7 +1221,7 @@ mod split_css_links {
   }
 
   /// A stylesheet already in place in the destination, which is also the source directory (#312's same-file
-  /// branch), is used as-is under every spelling, our own older copy included (Perl `copyResource`, XSLT.pm:117-118);
+  /// branch), is used as-is under every spelling, an `ar5iv.css` of an unknown older release included (XSLT.pm:117-118);
   /// only an empty leftover is rewritten from the embedded bytes. `ar5iv.css` rows hold in every build: without the
   /// bundled copy an empty one stays empty.
   #[test]
@@ -1285,34 +1285,44 @@ mod split_css_links {
     }
   }
 
-  /// A bundled stylesheet in a destination apart from the source directory (including a `--sitedirectory` root) is
-  /// refreshed from the embedded bytes whenever it is missing, empty (#312), or holds stale bytes (OD #1165), while an
-  /// identical copy is left untouched without rewriting. A user's file next to the source is still copied with its
-  /// `@import`s. The bundled `ar5iv.css` rows run in release builds only.
+  /// A bundled stylesheet in a destination apart from the source directory (also a `--sitedirectory` root): a user's
+  /// own is kept and reported by one Info; a missing or empty one (#312) and an earlier release's copy (OD #1165) are
+  /// written from the embedded bytes; an identical one is not written again. A user's file next to the source is
+  /// copied with its `@import`s. The bundled `ar5iv.css` rows run in release builds only; no earlier `ar5iv.css` is
+  /// known, so an old one is the user's.
   #[test]
-  fn css_in_a_separate_destination_is_refreshed_from_bundled() {
+  fn css_in_a_separate_destination_is_kept_or_refreshed() {
     let _ = latexml_core::util::logger::init(log::LevelFilter::Warn);
     let xml = "<?xml version=\"1.0\"?><document xmlns=\"http://dlmf.nist.gov/LaTeXML\">\
                <resource src=\"LaTeXML.css\" type=\"text/css\"/><title>T</title><para><p>x</p></para></document>";
     let latexml_css = include_str!("../../latexml_post/resources/CSS/LaTeXML.css");
     let bundled = latexml_post::xslt::ar5iv_css_bundled().unwrap_or("");
-    let stale = "/* older release */ body{color:red}\n";
+    let own = "/* my own */ body{color:red}\n";
+    // (0.8.0's `ltx-ulem.css`, in the list of earlier copies, which is one for all names)
+    let old = "\n.ltx_ulem_uline     { border-bottom:1px solid  black; }\n.ltx_ulem_uuline    { border-bottom:3px \
+               double black; }\n.ltx_ulem_dashuline { border-bottom:1px dashed black; }\n.ltx_ulem_dotuline  { \
+               border-bottom:1px dotted black; }\n.ltx_ulem_uwave     { border-bottom:3px groove black; } \
+               /*!?!!?!*/\n.ltx_ulem_sout      { text-decoration:line-through; }\n.ltx_ulem_xout      { \
+               text-decoration:line-through; } /*Should be multiple slashes! How??*/\n";
     let glowup = "@import url(\"./ar5iv/part.css\");\nbody{color:red}\n";
     let part = "p{margin:0}\n";
     // (layout, --css, the file, its bytes beforehand (None: absent), its bytes afterwards). Layouts: "dest"
     // `out/main.html` beside an empty source directory; "site" `site/p1/main.html` under `--sitedirectory=site`, so the
     // file is the site root's; "copy" `out/main.html` from `doc/`, which holds `ar5iv.css` (`glowup`).
     let rows = [
-      ("dest", None, "LaTeXML.css", Some(stale), latexml_css),
+      ("dest", None, "LaTeXML.css", Some(own), own),
+      ("dest", None, "LaTeXML.css", Some(old), latexml_css),
       ("dest", None, "LaTeXML.css", Some(latexml_css), latexml_css),
       ("dest", None, "LaTeXML.css", Some(""), latexml_css),
       ("dest", None, "LaTeXML.css", None, latexml_css),
-      ("site", None, "LaTeXML.css", Some(stale), latexml_css),
+      ("site", None, "LaTeXML.css", Some(own), own),
+      ("site", None, "LaTeXML.css", Some(old), latexml_css),
+      ("site", None, "LaTeXML.css", Some(latexml_css), latexml_css),
       ("copy", Some("ar5iv.css"), "ar5iv.css", None, glowup),
-      ("dest", Some("ar5iv.css"), "ar5iv.css", Some(stale), bundled),
+      ("dest", Some("ar5iv.css"), "ar5iv.css", Some(own), own),
       ("dest", Some("ar5iv.css"), "ar5iv.css", Some(""), bundled),
       ("dest", Some("ar5iv.css"), "ar5iv.css", None, bundled),
-      ("site", Some("ar5iv.css"), "ar5iv.css", Some(stale), bundled),
+      ("site", Some("ar5iv.css"), "ar5iv.css", Some(own), own),
     ];
     let mut failed = Vec::new();
     for (layout, css, file, before, after) in rows {
@@ -1360,14 +1370,15 @@ mod split_css_links {
       if out_log.status_code != 0 || out_log.log.contains("Warning:") {
         failed.push(format!("{row}: {}", out_log.log));
       }
-      if before == Some(after) {
-        if copied != 0 {
-          failed.push(format!(
-            "{row}: expected 0 writes for identical bytes, got {copied}"
-          ));
-        }
-      } else if copied == 0 {
-        failed.push(format!("{row}: expected bundled write, got 0"));
+      // (the page's other sheets are written in every row; the row's own file only where its bytes change)
+      let others = if css.is_empty() { 0 } else { 1 };
+      let written = usize::from(before != Some(after)) + others;
+      if copied != written {
+        failed.push(format!("{row}: {copied} files written, expected {written}"));
+      }
+      let infos = out_log.log.matches("Info:resource:").count();
+      if infos != usize::from(before == Some(own)) {
+        failed.push(format!("{row}: {infos} Info lines: {}", out_log.log));
       }
       let got = std::fs::read_to_string(out.join(file)).unwrap();
       if got != after {

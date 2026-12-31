@@ -327,14 +327,38 @@ pub fn same_bytes(a: &Path, b: &Path) -> bool {
   }
 }
 
-/// Whether a bundled resource's embedded `bytes` must be written to `dest`:
-/// when `dest` is missing, a symlink, a different length, or holds different bytes (so upgrades
-/// refresh bundled CSS/JS automatically without following symlinks; OD #1165, OD #1183).
-/// Identical regular files are skipped without touching mtime; directories go to [`write_atomic`].
-pub fn needs_write(dest: &Path, bytes: &[u8]) -> bool {
-  let same_len =
-    fs::symlink_metadata(dest).is_ok_and(|m| m.is_file() && m.len() == bytes.len() as u64);
-  !(same_len && fs::read(dest).is_ok_and(|existing| existing == bytes))
+/// What a file of a bundled resource's name holds, against `bytes`, this binary's copy (OD #1165).
+#[derive(Debug, PartialEq, Eq, Clone, Copy)]
+pub enum Held {
+  /// Missing, an empty regular file (#312), a symbolic link (never followed, OD #1183) or a directory: written.
+  Nothing,
+  /// This binary's bytes: left alone, no write and no new date.
+  Current,
+  /// An earlier release's copy ([`crate::bundled_history::known_earlier`]): ours and unedited, so replaced.
+  Earlier,
+  /// Anything else, or unreadable: the user's own file, kept.
+  Users,
+}
+
+/// [`Held`] for the file at `dest`, a destination; hashed only when its bytes differ from `bytes`.
+pub fn held(dest: &Path, bytes: &[u8]) -> Held {
+  match fs::symlink_metadata(dest) {
+    Ok(meta) if meta.is_file() && meta.len() > 0 => {
+      fs::read(dest).map_or(Held::Users, |existing| held_bytes(&existing, bytes))
+    },
+    _ => Held::Nothing,
+  }
+}
+
+/// [`Held`] for a non-empty file's bytes.
+pub fn held_bytes(existing: &[u8], bytes: &[u8]) -> Held {
+  if existing == bytes {
+    Held::Current
+  } else if crate::bundled_history::known_earlier(existing) {
+    Held::Earlier
+  } else {
+    Held::Users
+  }
 }
 
 /// Whether `a` and `b` name the same existing file (by canonical path). A copy onto itself
@@ -833,49 +857,78 @@ mod tests {
     }
   }
 
+  /// OD #1165: what a destination's file of a bundled name holds. 0.8.0's `LaTeXML.css` is known by its digest alone.
   #[test]
-  fn needs_write_refreshes_stale_and_skips_identical() {
+  fn held_tells_an_earlier_release_from_a_users_file() {
+    use crate::bundled_history::{EARLIER, known_earlier};
+    assert!(
+      EARLIER.windows(2).all(|pair| pair[0] < pair[1]),
+      "sorted, unique"
+    );
+    assert!(EARLIER.iter().all(|d| {
+      d.len() == 64
+        && d
+          .bytes()
+          .all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b))
+    }));
+    let of_0_8_0 = "acffbd5fa020fce08c069b55254342aae93dc3641afa7f816b231cb1b9a54c93";
+    assert!(EARLIER.binary_search(&of_0_8_0).is_ok());
+    let bundled = include_bytes!("../resources/CSS/LaTeXML.css");
+    assert!(
+      !known_earlier(bundled),
+      "this tree's copy is current, not earlier"
+    );
+    // (0.8.0's `ltx-ulem.css`, the shortest sheet an earlier release shipped that this one changed)
+    let ulem_0_8_0 = "\n.ltx_ulem_uline     { border-bottom:1px solid  black; }\n.ltx_ulem_uuline    { border-bottom:3px \
+                      double black; }\n.ltx_ulem_dashuline { border-bottom:1px dashed black; }\n.ltx_ulem_dotuline  { \
+                      border-bottom:1px dotted black; }\n.ltx_ulem_uwave     { border-bottom:3px groove black; } \
+                      /*!?!!?!*/\n.ltx_ulem_sout      { text-decoration:line-through; }\n.ltx_ulem_xout      { \
+                      text-decoration:line-through; } /*Should be multiple slashes! How??*/\n";
+    assert!(known_earlier(ulem_0_8_0.as_bytes()));
+    assert!(!known_earlier(b"/* mine */"));
+
     let dir = tempfile::tempdir().expect("tempdir");
     let dest = dir.path().join("LaTeXML.css");
-    let bundled = b"/* bundled v2 */ .ltx_p { margin: 0; }\n";
-
-    // Missing destination needs write.
-    assert!(needs_write(&dest, bundled));
-
-    // Empty leftover (#312) needs write.
+    assert_eq!(held(&dest, bundled), Held::Nothing, "missing");
     fs::write(&dest, b"").unwrap();
-    assert!(needs_write(&dest, bundled));
-
-    // Stale content of a different length needs write.
-    fs::write(&dest, b"/* stale v1 */").unwrap();
-    assert!(needs_write(&dest, bundled));
-
-    // Stale content of the exact same length needs write.
-    let same_len_other = vec![b'x'; bundled.len()];
-    fs::write(&dest, &same_len_other).unwrap();
-    assert!(needs_write(&dest, bundled));
-
-    // Identical bytes skip write (no mtime churn on repeat runs).
+    assert_eq!(held(&dest, bundled), Held::Nothing, "empty (#312)");
+    fs::write(&dest, b"/* mine */").unwrap();
+    assert_eq!(held(&dest, bundled), Held::Users);
+    fs::write(&dest, vec![b'x'; bundled.len()]).unwrap();
+    assert_eq!(
+      held(&dest, bundled),
+      Held::Users,
+      "same length, other bytes"
+    );
     fs::write(&dest, bundled).unwrap();
-    assert!(!needs_write(&dest, bundled));
-
-    // A directory still routes to write_atomic and its error.
+    assert_eq!(held(&dest, bundled), Held::Current);
+    fs::write(&dest, ulem_0_8_0).unwrap();
+    assert_eq!(held(&dest, bundled), Held::Earlier);
+    fs::write(&dest, bundled).unwrap();
     let as_dir = dir.path().join("dir.css");
     fs::create_dir(&as_dir).unwrap();
-    assert!(needs_write(&as_dir, bundled));
-
-    // A symlink is never followed/trusted as an owned regular file (OD #1183):
-    // even when pointing to identical bytes, needs_write returns true so write_atomic
-    // atomically replaces the link with a regular file without touching the target.
+    assert_eq!(
+      held(&as_dir, bundled),
+      Held::Nothing,
+      "a directory goes to the write and its error"
+    );
+    // A symbolic link is never followed (OD #1183): the write replaces the link, not its target.
     #[cfg(unix)]
     {
-      let link_same = dir.path().join("link_same.css");
-      std::os::unix::fs::symlink(&dest, &link_same).unwrap();
-      assert!(needs_write(&link_same, bundled));
-
-      let link_dangling = dir.path().join("link_dangling.css");
-      std::os::unix::fs::symlink(dir.path().join("nonexistent.css"), &link_dangling).unwrap();
-      assert!(needs_write(&link_dangling, bundled));
+      let link = dir.path().join("link.css");
+      std::os::unix::fs::symlink(&dest, &link).unwrap();
+      assert_eq!(held(&link, bundled), Held::Nothing);
+      let dangling = dir.path().join("dangling.css");
+      std::os::unix::fs::symlink(dir.path().join("nonexistent.css"), &dangling).unwrap();
+      assert_eq!(held(&dangling, bundled), Held::Nothing);
+      // An unreadable file is not ours to replace.
+      use std::os::unix::fs::PermissionsExt;
+      let locked = dir.path().join("locked.css");
+      fs::write(&locked, b"/* mine */").unwrap();
+      fs::set_permissions(&locked, fs::Permissions::from_mode(0o000)).unwrap();
+      if fs::read(&locked).is_err() {
+        assert_eq!(held(&locked, bundled), Held::Users);
+      }
     }
   }
 

@@ -1,3 +1,3 @@
-  - **Bundled stylesheets and scripts refresh automatically on upgrade (OD #1165)**: `place_bundled` now compares
-    existing destination bytes against the binary's embedded copy, refreshing stale `LaTeXML.css`/`ar5iv.css`/JS files
-    in separate output directories while skipping identical copies; custom files next to `.tex` or on `--path` still win.
+  - **A reused output folder gets the new `LaTeXML.css` (OD #1165)**: a bundled stylesheet or script that an earlier
+    release wrote is replaced in the destination by this version's; a file you edited is kept and named in an `Info`
+    line. Source folders are never written. An old `ar5iv.css` is still kept: delete it once after upgrading.

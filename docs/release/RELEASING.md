@@ -652,6 +652,9 @@ settings.
     git push origin X.Y.Z
     ```
 
+   After the tag (an RC's too), run `python3 -I tools/bundled_hashes.py` and commit
+   `latexml_post/src/bundled_history.rs` through a PR: the list of earlier bundled stylesheets (OD #1165).
+
 5. **Watch the workflow.** `Release` on the Actions tab. `prepare` comes first, then `dumps`
    (the one embedded TeX Live year), `notices` (assembles THIRD-PARTY-NOTICES
    once, handed to every leg) and `texlive-compat` (the TeX Live gate, below). Beside each other then:

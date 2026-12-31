@@ -351,6 +351,8 @@ pub struct XSLT {
   /// (~35 `statx` a page) and the copy are made once per conversion (Nasser's 71,476-page document, #777
   /// FAQ).
   copied:             RefCell<HashSet<ResourceKey>>,
+  /// The destinations whose user's own file of a bundled name was reported ([`note_kept`]).
+  kept:               RefCell<HashSet<PathBuf>>,
 }
 
 /// A placed resource: (source, type, destination, `@import`s followed).
@@ -404,6 +406,7 @@ impl XSLT {
       searchpaths,
       standin_attribute,
       copied: RefCell::default(),
+      kept: RefCell::default(),
     })
   }
 
@@ -519,6 +522,9 @@ impl XSLT {
 
     match find_resource_file(src, info, &search_paths) {
       Some((path, found_under)) => {
+        if bundled_by_name(src).is_some() {
+          note_kept(&self.kept, src, Path::new(&path), Path::new(&dest));
+        }
         if crate::writer::is_destination(Path::new(&path), Path::new(&dest)) {
           // The search-path match IS the destination: it is used as-is (Perl skips the copy, XSLT.pm:118).
         } else {
@@ -539,6 +545,7 @@ impl XSLT {
               dest:         root,
               source:       &found_under,
               search_paths: &search_paths,
+              kept:         &self.kept,
             },
             seen,
           );
@@ -547,7 +554,7 @@ impl XSLT {
       None => {
         // Not on disk — try the embedded table: CSS/JS assets baked into the binary.
         if let Some(bytes) = embedded_resources::bundled(src, basename) {
-          placed = place_bundled(basename, bytes, Path::new(&dest));
+          placed = place_bundled(basename, bytes, Path::new(&dest), &self.kept);
         } else if src == embedded_resources::AR5IV_CSS_NAME {
           // The bare name only: a path the user wrote that is missing gets the plain message below.
           Warn!(
@@ -612,11 +619,42 @@ fn relative_to_destination(doc: &PostDocument, dest: String) -> String {
   }
 }
 
-/// Write the bundled `name` to `dest` unless `dest` already holds identical bytes (refreshes stale
-/// copies on upgrade without touching mtime on repeat runs; OD #1165). False when the write failed.
-fn place_bundled(name: &str, bytes: &[u8], dest: &Path) -> bool {
-  if !crate::writer::needs_write(dest, bytes) {
-    return true;
+/// One Info a run for `file`, the user's own under the bundled `name`, used for `dest` in place of the binary's (OD #1165).
+fn note_kept(kept: &RefCell<HashSet<PathBuf>>, name: &str, file: &Path, dest: &Path) {
+  if kept.borrow_mut().insert(dest.to_path_buf()) {
+    Info!(
+      "resource",
+      name,
+      "{} is not a bundled {} of this or an earlier release and is used as it is; delete it to get the bundled one (or \
+       see --css, --path and --nodefaultresources)",
+      file.display(),
+      name
+    );
+  }
+}
+
+/// Whether `path`, found under a bundled name, holds this binary's `bytes` or an earlier release's: ours, not the user's.
+fn is_ours(path: &Path, bytes: &[u8]) -> bool {
+  use crate::writer::Held;
+  fs::read(path).is_ok_and(|existing| {
+    matches!(
+      crate::writer::held_bytes(&existing, bytes),
+      Held::Current | Held::Earlier
+    )
+  })
+}
+
+/// Write the bundled `name` to `dest` where it is missing, empty or an earlier release's copy; identical bytes are left
+/// alone and a user's file is kept, with an Info (OD #1165). False when the write failed (warned).
+fn place_bundled(name: &str, bytes: &[u8], dest: &Path, kept: &RefCell<HashSet<PathBuf>>) -> bool {
+  use crate::writer::Held;
+  match crate::writer::held(dest, bytes) {
+    Held::Current => return true,
+    Held::Users => {
+      note_kept(kept, name, dest, dest);
+      return true;
+    },
+    Held::Nothing | Held::Earlier => {},
   }
   if let Some(parent) = dest.parent() {
     let _ = fs::create_dir_all(parent);
@@ -638,11 +676,13 @@ fn place_bundled(name: &str, bytes: &[u8], dest: &Path) -> bool {
 }
 
 /// The directories a stylesheet's `@import` copies stay in: `dest`, the one it was copied under, and `source`, the
-/// one [`find_resource_file`] found it under; `search_paths` are where a bundled sheet it imports is looked for.
+/// one [`find_resource_file`] found it under; `search_paths` are where a bundled sheet it imports is looked for, and
+/// `kept` the user's files already reported.
 struct Roots<'a> {
   dest:         &'a str,
   source:       &'a str,
   search_paths: &'a [&'a str],
+  kept:         &'a RefCell<HashSet<PathBuf>>,
 }
 
 /// Extract the targets of CSS `@import` rules from stylesheet source.
@@ -680,8 +720,8 @@ fn parse_css_imports(css: &str) -> Vec<String> {
 /// the absolute source path) guards against import cycles and redundant copies. Returns false when an import target
 /// was missing or could not be copied (each warned), so the caller retries it on the next page.
 ///
-/// A bundled sheet imported by its bare name, missing or empty beside the importing one, is found as the page's own link
-/// to it is ([`find_resource_file`], then the embedded table).
+/// A bundled sheet imported by its bare name, missing, empty or a release's own copy beside the importing one, is found
+/// as the page's own link to it is ([`find_resource_file`], then the embedded table, OD #1165).
 fn copy_css_imports(src: &Path, dest: &Path, roots: &Roots, seen: &mut HashSet<PathBuf>) -> bool {
   let content = match fs::read_to_string(src) {
     Ok(c) => c,
@@ -738,13 +778,14 @@ fn copy_css_imports(src: &Path, dest: &Path, roots: &Roots, seen: &mut HashSet<P
     }
     let name = t.strip_prefix("./").unwrap_or(t);
     let (mut import_src, mut source) = (import_src, roots.source.to_string());
-    if let Some(bytes) = bundled_by_name(name)
-      && fs::metadata(&import_src).map_or(true, |m| m.len() == 0)
+    let bundled = bundled_by_name(name);
+    if let Some(bytes) = bundled
+      && (fs::metadata(&import_src).map_or(true, |m| m.len() == 0) || is_ours(&import_src, bytes))
     {
       let Some((path, found_under)) =
         find_resource_file(name, Some(&RESOURCE_CSS), roots.search_paths)
       else {
-        placed &= place_bundled(name, bytes, &import_dest);
+        placed &= place_bundled(name, bytes, &import_dest, roots.kept);
         continue;
       };
       (import_src, source) = (PathBuf::from(pathname::absolute(&path)), found_under);
@@ -759,6 +800,9 @@ fn copy_css_imports(src: &Path, dest: &Path, roots: &Roots, seen: &mut HashSet<P
       );
       placed = false;
       continue;
+    }
+    if bundled.is_some() {
+      note_kept(roots.kept, name, &import_src, &import_dest);
     }
     if !crate::writer::is_destination(&import_src, &import_dest) {
       if let Some(parent) = import_dest.parent() {
@@ -1477,7 +1521,8 @@ fn bundled_by_name(src: &str) -> Option<&'static [u8]> {
 /// Disk-only lookup for a CSS/JS/icon resource, in Perl's order (Pathname.pm:321-341 `candidate_pathnames`): each of
 /// `search_paths`, the source's folder first, then the working directory, for the name as given and then under
 /// `info.subdir`. Embedded (compile-time-bundled) assets are the caller's fallback, so a file on disk wins, but an
-/// empty file under a bundled resource's bare name is none (OXIDIZED_DESIGN_DIVERGENCES #1583).
+/// empty file under a bundled resource's bare name is none (OXIDIZED_DESIGN_DIVERGENCES #1583), nor is one that holds
+/// this binary's copy or an earlier release's (#1165): only a user's own file is found.
 ///
 /// Returns the file and the directory it was found under (the working directory or the search path), which its
 /// `@import`s are read from; a file named outside both is its own directory's. A file found under one that resolves
@@ -1525,7 +1570,8 @@ fn find_resource_file(
   // A confined conversion never looks outside its roots (OXIDIZED_DESIGN_DIVERGENCES #1183): a name that points out
   // of them (absolute, or with a `..` part), or through a link in a root that leads out, and is found nowhere inside
   // is refused when it names a file, else missing.
-  let bundled = bundled_by_name(src).is_some();
+  let ours = bundled_by_name(src);
+  let bundled = ours.is_some();
   let points_out = pathname::is_absolute(src) || src.split(['/', '\\']).any(|part| part == "..");
   let readable = |path: &str| {
     if pathname::read_allowed(path) {
@@ -1555,6 +1601,7 @@ fn find_resource_file(
         }
         if readable(&path)
           && let Some(found) = found_under(&path, place)
+          && !ours.is_some_and(|bytes| is_ours(Path::new(&found.0), bytes))
         {
           return Some(found);
         }
@@ -1716,6 +1763,7 @@ mod css_copy_containment_tests {
         dest:         &out.to_string_lossy(),
         source:       &src.to_string_lossy(),
         search_paths: &[],
+        kept:         &Default::default(),
       };
       let before = get_status(LogStatus::Warning);
       copy_css_imports(

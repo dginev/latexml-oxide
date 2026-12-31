@@ -31,6 +31,11 @@ impl Layout {
 
   /// `binary` run in the folder `cwd`, unpacking archives in `tmp`: its Warning, Error and Fatal lines.
   fn run_as(&self, binary: &Path, cwd: &str, args: &[&str]) -> Vec<String> {
+    self.lines(binary, cwd, args, &["Warning:", "Error:", "Fatal:"])
+  }
+
+  /// The lines of that run's log that start with one of `levels`.
+  fn lines(&self, binary: &Path, cwd: &str, args: &[&str], levels: &[&str]) -> Vec<String> {
     let tmp = self.at("tmp");
     fs::create_dir_all(&tmp).unwrap();
     let mut command = Command::new(binary);
@@ -44,11 +49,7 @@ impl Layout {
       .expect("spawn latexml_oxide");
     String::from_utf8_lossy(&run.stderr)
       .lines()
-      .filter(|line| {
-        ["Warning:", "Error:", "Fatal:"]
-          .iter()
-          .any(|level| line.starts_with(level))
-      })
+      .filter(|line| levels.iter().any(|level| line.starts_with(level)))
       .map(str::to_string)
       .collect()
   }
@@ -342,12 +343,12 @@ fn an_empty_file_of_a_bundled_name_is_passed_over() {
       "LaTeXML-maybeMathjax.js",
       MATHJAX,
     ),
-    // (a stale sheet in a separate destination is refreshed from the bundled copy, OD #1165)
+    // (the destination's own sheet is kept)
     (
-      &[("src/LaTeXML.css", ""), ("out/LaTeXML.css", "/* stale */")],
+      &[("src/LaTeXML.css", ""), ("out/LaTeXML.css", "/* own */")],
       &[],
       "LaTeXML.css",
-      LATEXML_CSS,
+      "/* own */",
     ),
     (
       &[("src/LaTeXML.css", ""), ("path/LaTeXML.css", "/* path */")],
@@ -366,11 +367,11 @@ fn an_empty_file_of_a_bundled_name_is_passed_over() {
       &[
         ("src/my.css", IMPORT),
         ("src/LaTeXML.css", ""),
-        ("out/LaTeXML.css", "/* stale */"),
+        ("out/LaTeXML.css", "/* own */"),
       ],
       my_css,
       "LaTeXML.css",
-      LATEXML_CSS,
+      "/* own */",
     ),
     (
       &[("src/my.css", IMPORT)],
@@ -417,6 +418,183 @@ fn an_empty_file_of_a_bundled_name_is_passed_over() {
       "{files:?} {args:?}"
     );
   }
+}
+
+/// 0.8.0's `ltx-ulem.css`: the shortest sheet an earlier release shipped that this one changed. The list of earlier
+/// copies is one for all names, so it stands for an old copy under any bundled name.
+const OLD: &str = "\n.ltx_ulem_uline     { border-bottom:1px solid  black; }\n.ltx_ulem_uuline    { \
+                   border-bottom:3px double black; }\n.ltx_ulem_dashuline { border-bottom:1px dashed black; \
+                   }\n.ltx_ulem_dotuline  { border-bottom:1px dotted black; }\n.ltx_ulem_uwave     { \
+                   border-bottom:3px groove black; } /*!?!!?!*/\n.ltx_ulem_sout      { \
+                   text-decoration:line-through; }\n.ltx_ulem_xout      { text-decoration:line-through; } /*Should \
+                   be multiple slashes! How??*/\n";
+
+/// A file of a bundled name already on disk (OXIDIZED_DESIGN_DIVERGENCES #1165): an earlier release's copy is ours, so the
+/// destination gets this binary's and a source folder apart from it keeps its file; any other bytes are the user's,
+/// used as before and reported by one Info. For the page's own sheet, a sheet another one imports, and a script.
+#[test]
+fn a_bundled_name_already_on_disk_is_ours_or_the_users() {
+  const MINE: &str = "/* MINE */ body{color:red}\n";
+  const BLUE: &str = include_str!("../../../latexml_post/resources/CSS/LaTeXML-blue.css");
+  const MATHJAX: &str =
+    include_str!("../../../latexml_post/resources/javascript/LaTeXML-maybeMathjax.js");
+  const SECTIONS: &str = "\\documentclass{article}\n\\begin{document}\n\\section{A}a\n\\section{B}b\n\\section{C}c\n\\end{document}\n";
+  // (the bundled name, this binary's bytes, the options that make the page ask for it, further source files)
+  type Subject<'a> = (&'a str, &'a str, &'a [&'a str], &'a [(&'a str, &'a str)]);
+  let subjects: &[Subject] = &[
+    ("LaTeXML.css", LATEXML_CSS, &[], &[]),
+    (
+      "LaTeXML.css",
+      LATEXML_CSS,
+      &["--split", "--splitat=section"],
+      &[],
+    ),
+    ("LaTeXML-blue.css", BLUE, &["--css=my.css"], &[(
+      "src/my.css",
+      "@import \"LaTeXML-blue.css\";\n",
+    )]),
+    // (asked for by the page and imported as well: still one Info)
+    ("ltx-article.css", ARTICLE_CSS, &["--css=my.css"], &[(
+      "src/my.css",
+      "@import \"ltx-article.css\";\n",
+    )]),
+    (
+      "LaTeXML-maybeMathjax.js",
+      MATHJAX,
+      &["--javascript=LaTeXML-maybeMathjax.js"],
+      &[],
+    ),
+  ];
+  // (the layout, where the file is, its bytes, the working directory, the destination folder, the destination's bytes
+  // afterwards (None: this binary's), Info lines)
+  type Row<'a> = (
+    &'a str,
+    &'a str,
+    &'a str,
+    &'a str,
+    &'a str,
+    Option<&'a str>,
+    usize,
+  );
+  let rows: &[Row] = &[
+    ("a", "out", MINE, "cwd", "out", Some(MINE), 1),
+    ("b", "out", OLD, "cwd", "out", None, 0),
+    ("c", "src", OLD, "cwd", "src", None, 0),
+    ("d", "src", OLD, "cwd", "out", None, 0),
+    ("e", "src", MINE, "cwd", "out", Some(MINE), 1),
+    ("f", "src", MINE, "cwd", "src", Some(MINE), 1),
+    ("g", "out", OLD, "out", "out", None, 0),
+    // Beyond the seven: an edit found from inside the destination, an old copy on `--path` under one of the user's,
+    // and this binary's own copy beside the source.
+    ("g-mine", "out", MINE, "out", "out", Some(MINE), 1),
+    ("path", "path", OLD, "cwd", "out", None, 0),
+    ("current", "src", "", "cwd", "out", None, 0),
+  ];
+  let binary = Path::new(env!("CARGO_BIN_EXE_latexml_oxide"));
+  let mut failed = Vec::new();
+  for (name, bundled, options, more) in subjects {
+    for &(layout, at, bytes, cwd, dest, after, infos) in rows {
+      let row = format!("{layout} {name} {options:?}");
+      let bytes = if layout == "current" { *bundled } else { bytes };
+      let file = format!("{at}/{name}");
+      let tex = if options.contains(&"--split") {
+        SECTIONS
+      } else {
+        HELLO
+      };
+      let layout = Layout::new(&[&[("src/d.tex", tex), (file.as_str(), bytes)], *more].concat());
+      for folder in ["cwd", "out", "path"] {
+        fs::create_dir_all(layout.at(folder)).unwrap();
+      }
+      let before: Vec<(PathBuf, Vec<u8>)> = ["src", "path"]
+        .iter()
+        .filter(|folder| **folder != dest)
+        .flat_map(|folder| fs::read_dir(layout.at(folder)).unwrap())
+        .map(|entry| entry.unwrap().path())
+        .map(|path| (path.clone(), fs::read(&path).unwrap()))
+        .collect();
+      let own = [
+        format!("--dest={}", layout.at(&format!("{dest}/d.html")).display()),
+        format!("--path={}", layout.at("path").display()),
+        layout.at("src/d.tex").to_string_lossy().into_owned(),
+      ];
+      let args = [&own.each_ref().map(String::as_str)[..], *options].concat();
+      let log = layout.lines(binary, cwd, &args, &[
+        "Info:resource:",
+        "Warning:",
+        "Error:",
+        "Fatal:",
+      ]);
+      let told: Vec<&String> = log
+        .iter()
+        .filter(|line| line.starts_with("Info:"))
+        .collect();
+      if told.len() != infos || log.len() != infos || told.iter().any(|line| !line.contains(*name))
+      {
+        failed.push(format!("{row}: {infos} Info expected: {log:#?}"));
+      }
+      if layout.read(&format!("{dest}/{name}")).as_deref() != Some(after.unwrap_or(*bundled)) {
+        failed.push(format!("{row}: the destination's {name}"));
+      }
+      // (a source folder that is not the destination is never written)
+      for (path, bytes) in before {
+        if fs::read(&path).ok().as_ref() != Some(&bytes) {
+          failed.push(format!("{row}: {} was changed", path.display()));
+        }
+      }
+    }
+  }
+  assert!(failed.is_empty(), "{failed:#?}");
+}
+
+/// A second run into the same folder writes no stylesheet again (its date stays), and a symbolic link under a bundled
+/// name in the destination is replaced by this binary's file, its target untouched (never followed, OD #1183).
+#[cfg(unix)]
+#[test]
+fn an_identical_copy_is_not_rewritten_and_a_link_is_replaced() {
+  let layout = Layout::new(&[("src/d.tex", HELLO), ("out/keep/mine.css", "/* MINE */\n")]);
+  let args = ["--dest=../out/d.html", "d.tex"];
+  layout.converts("src", &args);
+  let sheets = ["LaTeXML.css", "ltx-article.css"];
+  let dates = |layout: &Layout| -> Vec<std::time::SystemTime> {
+    sheets
+      .iter()
+      .map(|sheet| {
+        fs::metadata(layout.at(&format!("out/{sheet}")))
+          .unwrap()
+          .modified()
+          .unwrap()
+      })
+      .collect()
+  };
+  let first = dates(&layout);
+  // (a file system with coarse dates would hide a rewrite)
+  for sheet in sheets {
+    let file = fs::File::options()
+      .write(true)
+      .open(layout.at(&format!("out/{sheet}")))
+      .unwrap();
+    file
+      .set_modified(
+        std::time::SystemTime::UNIX_EPOCH + std::time::Duration::from_secs(1_000_000_000),
+      )
+      .unwrap();
+  }
+  let aged = dates(&layout);
+  assert_ne!(first, aged);
+  layout.converts("src", &args);
+  assert_eq!(dates(&layout), aged, "an identical sheet was written again");
+
+  fs::remove_file(layout.at("out/LaTeXML.css")).unwrap();
+  std::os::unix::fs::symlink(layout.at("out/keep/mine.css"), layout.at("out/LaTeXML.css")).unwrap();
+  layout.converts("src", &args);
+  let meta = fs::symlink_metadata(layout.at("out/LaTeXML.css")).unwrap();
+  assert!(meta.is_file(), "the link was kept");
+  assert_eq!(layout.read("out/LaTeXML.css").as_deref(), Some(LATEXML_CSS));
+  assert_eq!(
+    layout.read("out/keep/mine.css").as_deref(),
+    Some("/* MINE */\n")
+  );
 }
 
 /// A site or a destination named through a symbolic link: the page links the site's own sheet, whichever of the two
