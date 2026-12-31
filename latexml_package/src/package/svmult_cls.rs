@@ -164,18 +164,10 @@ LoadDefinitions!({
     }
   }
   // svmult.cls:73 `\AtBeginDocument{\@ifundefined{url}{\def\url#1{#1}}{}…`: the class loads no url.sty (Perl's binding
-  // does, KNOWN_PERL_ERRORS 1744). One unbraced token is its own text (`{\url https://…}`, 2601.05400; the template's
-  // `\url{…/title of subordinate document}` keeps its spaces; `\_` is an underscore, 0812.2829).
-  llncs_cls::define_text_url("\\lx@svmult@url@link UnexpandedSemiverbatim")?;
-  DefMacro!("\\lx@svmult@url@text{}", "#1");
-  DefMacro!("\\lx@svmult@url", sub[_args] {
-    let next = read_non_space()?;
-    if let Some(next) = next {
-      unread_one(next);
-    }
-    let braced = next.is_some_and(|next| next.get_catcode() == Catcode::BEGIN);
-    Ok(Tokens!(T_CS!(if braced { "\\lx@svmult@url@link" } else { "\\lx@svmult@url@text" })))
-  });
+  // does, KNOWN_PERL_ERRORS 1744): the template's `\url{…/title of subordinate document}` keeps its spaces, `\_` is an
+  // underscore (0812.2829).
+  llncs_cls::define_class_url()?;
+  DefMacro!("\\lx@svmult@url{}", "\\lx@class@url{#1}", protected => true, short => true);
   RawTeX!(r"\AtBeginDocument{\@ifundefined{url}{\let\url\lx@svmult@url}{}}");
   // svmult.cls v1.0:939/942 (CR line ends), svmultln.cls:1810/1813: `\newtoks\tocauthor`, `\newtoks\toctitle`, the
   // table-of-contents forms of the author and title — token registers, as in llncs (llncs_cls.rs), so

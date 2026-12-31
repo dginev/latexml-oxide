@@ -1,0 +1,18 @@
+% shape of: synthetic (review of SINGLES1, B1): a raw `%` in the class's `\url`, without url.sty or hyperref
+% mechanism: llncs.cls:899 `\def\url#1{#1}` is not \long: the comment hides the brace, and the call ends at the blank line
+% oracle:  pdflatex 2 errors ("Paragraph ended before \url was complete"), "See", "Next paragraph, see", "Third paragraph."
+% engines: rust MAIN1735 1 error and a Fatal, "See" alone
+% expect:  2 errors, no Fatal; the paragraphs after each call
+% status:  RED (MAIN1735) -> GREEN (SINGLES1)
+% row:     errors 2
+% row:     fatals 0
+% row:     has `Next paragraph, see`
+% row:     has `Third paragraph.`
+\documentclass{llncs}
+\begin{document}
+See \url{http://e.org/%7Ex/doc.html} for data.
+
+Next paragraph, see \url{http://e.org/a.pdf for more.
+
+Third paragraph.
+\end{document}
