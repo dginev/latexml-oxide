@@ -160,6 +160,7 @@ thread_local! {
   static CODE_READ: RefCell<Option<CodeRead>> = const { RefCell::new(None) };
   static ASKED: RefCell<Vec<String>> = const { RefCell::new(Vec::new()) };
   /// the files raw files have asked for while a class loaded
+  // tl: conversion(reset_code_read)
   static READ_FOR_CLASS: RefCell<Vec<String>> = const { RefCell::new(Vec::new()) };
   /// the classes a paper's class has loaded so far
   static BASES: RefCell<Vec<String>> = const { RefCell::new(Vec::new()) };

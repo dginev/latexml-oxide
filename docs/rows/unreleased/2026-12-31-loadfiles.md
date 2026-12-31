@@ -38,7 +38,7 @@ LONG_TAIL:
 
 - LOADFILES, its language part (`\CurrentOption` is CURROPTION's) — a file a raw file asks for while a class loads joins the code
   read for the class, with the packages' question narrowed to what TeX defines as it reads (`additions.rs`
-  `note_read_for_class`, `defines_now`; OD 1571). 34 papers from 1 Error to 0, eleven of them with their French headings back
+  `note_read_for_class`, `defines_now`; OD 1571). 34 papers from 1 Error to 0, ten of them with their French headings back
   (0705.2938, 2004.06080). Guards: the rows of `loader/class_reads_a_language_file_by_a_computed_name`,
   `class_reads_a_language_file_through_another`, `class_hook_reads_a_language_file`,
   `class_language_file_keeps_its_commands`, `class_loads_packages_by_its_own_command`; control
