@@ -268,20 +268,22 @@ LoadDefinitions!({
   // tipa.sty has declared it: elsewhere, and in math, they are what they were. The command stays an expandable macro
   // that expands to the native one (a `\csname` or `\edef` sees what it saw before, OXIDIZED_DESIGN #170); the T3 one
   // is reached through a protected step, as LaTeX's dispatcher is robust.
-  for name in T3_ACCENTS {
-    let cs = T_CS!(name);
-    let native = T_CS!(s!("\\lx@tipa@native@{}", &name[1..]));
+  // The saved copies of latex.ltx:14197, which every box and note restores (:16277), are dispatchers too: each follows
+  // T3 as its command does, over what it was itself.
+  let saved_copies = [
+    ("\\'", "\\@acci"),
+    ("\\`", "\\@accii"),
+    ("\\=", "\\@acciii"),
+  ];
+  for (name, target) in T3_ACCENTS
+    .map(|name| (name, name))
+    .into_iter()
+    .chain(saved_copies)
+  {
+    let cs = T_CS!(target);
+    let native = T_CS!(s!("\\lx@tipa@native@{}", &target[1..]));
     let t3 = T_CS!(s!("\\T3{name}"));
     let t3_step = T_CS!(s!("\\lx@tipa@T3@{}", &name[1..]));
-    // latex.ltx:14197's saved copies, which every box and note restores (:16277), are dispatchers too: they follow T3
-    // with their command, unless it was redefined since they were saved.
-    let saved = match name {
-      "\\'" => Some(T_CS!("\\@acci")),
-      "\\`" => Some(T_CS!("\\@accii")),
-      "\\=" => Some(T_CS!("\\@acciii")),
-      _ => None,
-    }
-    .filter(|saved| x_equals(saved, &cs));
     Let!(native, cs);
     DefMacro!(t3_step, "", sub[_args] { Tokens!(t3) }, protected => true);
     DefMacro!(cs, "", sub[_args] {
@@ -291,8 +293,5 @@ LoadDefinitions!({
         Tokens!(native)
       }
     });
-    if let Some(saved) = saved {
-      Let!(saved, cs);
-    }
   }
 });
