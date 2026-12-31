@@ -1,0 +1,22 @@
+% witness: synthetic, the box in the drawing (shape of 2002.00813)
+% oracle:  pdflatex (TL 2025) 0 `!`; "See 1a, 1b, 1."
+% engines: rust MAIN1748 = 0 errors, "1, 1, 1"
+% status:  RED (MAIN1748) -> GREEN (PHANTOMSUBFIG)
+% requires: tikz.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     has `LABEL:a" xml:id="S0.F1.sf1"`
+% row:     has `LABEL:b" xml:id="S0.F1.sf2"`
+% row:     has `<tag role="refnum">1b</tag> </tags> </figure> <picture `
+% row:     has `labels="LABEL:m" `
+% row:     has `class="ltx_minipage"`
+\documentclass{article}
+\usepackage{tikz,subcaption}
+\usetikzlibrary{matrix}
+\begin{document}
+\begin{figure}
+\begin{tikzpicture}\matrix[matrix of nodes,nodes={text width=2cm}]{One\phantomsubcaption\label{a}&\parbox{1cm}{Two\phantomsubcaption\label{b}}\\};\end{tikzpicture}
+\caption{Main}\label{m}
+\end{figure}
+See \ref{a}, \ref{b}, \ref{m}.
+\end{document}

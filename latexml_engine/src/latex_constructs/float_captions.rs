@@ -274,6 +274,139 @@ pub(super) fn makes_its_subfloat(props: &SymHashMap<Stored>) -> bool {
       .is_some_and(|id| id.to_string() != lookup_string(BOX_CAPTION_ID))
 }
 
+/// The mark of the sub-float a phantom sub-caption made in the box that is its sub-float, until the box takes it
+/// ([`take_phantom_panel`]).
+pub(crate) const PHANTOM_PANEL: &str = "_phantompanel";
+/// The mark of the capture of a box that takes its caption ([`BOX_CAPTION_ID`]), while its content is built.
+pub(crate) const CAPTION_CAPTURE: &str = "_captioncapture";
+
+/// A `\phantomsubcaption`, or a sub-type's `\phantomcaption`, with no sub-float around it: the number its labels name,
+/// on a sub-float that shows nothing (2008.12750), as `\subfloat{\label{…}}` makes.
+pub(super) fn place_phantom_subcaption(
+  document: &mut Document,
+  props: &SymHashMap<Stored>,
+) -> Result<()> {
+  let (Some(_), Some(_), Some(captype)) = (
+    props.get("own_subcaption"),
+    props.get("float_id"),
+    props.get("captype"),
+  ) else {
+    return Ok(());
+  };
+  let float_tag = caption_float_element(&captype.to_string());
+  let resume = document.get_node().clone();
+  let of_a_box = !makes_its_subfloat(props);
+  let own_box = box_that_is_a_panel(document).filter(|_| of_a_box);
+  // Out of a drawing, whose boxes hold `svg:g`, or a line of text: before it, so a link shows the panels (1701.04375,
+  // 1905.01216, 2002.00813, 2608.26734). In a box that is its sub-float: first, where a float's number stands.
+  let place = place_in_its_float(document, box_holds_its_main_float(props))
+    .filter(|(_, float, drawn)| {
+      (*drawn || of_a_box && own_box.is_none())
+        && (float.has_attribute(CAPTION_CAPTURE) || document::can_contain(float, float_tag))
+    })
+    .map(|(holder, float, _)| (float, Some(holder), false))
+    .or_else(|| own_box.map(|own_box| (own_box.clone(), own_box.get_first_child(), true)));
+  if let Some((parent, next, marked)) = place {
+    document.set_node(&parent);
+    let mut panel = open_caption_float(document, float_tag, props)?;
+    if marked {
+      panel.set_attribute(PHANTOM_PANEL, "true")?;
+    }
+    document.close_element(float_tag)?;
+    document.set_node(&resume);
+    if let Some(mut next) = next {
+      panel.unlink();
+      next.add_prev_sibling(&mut panel)?;
+    }
+  } else if caption_can_float(document, float_tag) {
+    let save = document.float_to_element(float_tag, true)?;
+    open_caption_float(document, float_tag, props)?;
+    document.close_element(float_tag)?;
+    if let Some(save) = save {
+      document.set_node(&save);
+    }
+  }
+  Ok(())
+}
+
+/// The float around the insertion point, its child there, and whether a drawing (`svg:*`, a LaTeX picture's
+/// `ltx:picture` and `ltx:g`) is between. With `of_box` that float is the box being built, still a capture.
+fn place_in_its_float(document: &Document, of_box: bool) -> Option<(Node, Node, bool)> {
+  let mut node = document.get_element()?;
+  let mut drawn = false;
+  loop {
+    drawn |= with(document::get_node_qname(&node), |q| {
+      q.starts_with("svg:") || q == "ltx:picture" || q == "ltx:g"
+    });
+    let parent = node
+      .get_parent()
+      .filter(|parent| parent.get_type() == Some(NodeType::ElementNode))?;
+    if is_panel_float(&parent) || of_box && parent.has_attribute(CAPTION_CAPTURE) {
+      return Some((node, parent, drawn));
+    }
+    node = parent;
+  }
+}
+
+/// Whether the box being built has the caption of the float this sub-caption is a part of, and so becomes that float (a
+/// minipage around the drawing and its `\caption`).
+fn box_holds_its_main_float(props: &SymHashMap<Stored>) -> bool {
+  let own_id = props
+    .get("float_id")
+    .map(|id| id.to_string())
+    .unwrap_or_default();
+  own_id
+    .rsplit_once('.')
+    .is_some_and(|(main_id, _)| main_id == lookup_string(BOX_CAPTION_ID))
+}
+
+/// The capture of the box being built, where it stands by itself in a float or a table's cell: no line of text or frame
+/// around it.
+fn box_that_is_a_panel(document: &Document) -> Option<Node> {
+  let is_capture = |node: &Node| {
+    node.get_type() == Some(NodeType::ElementNode)
+      && document::get_node_qname(node) == pin!("ltx:_CaptureBlock_")
+  };
+  let own_box = std::iter::successors(document.get_element(), Node::get_parent)
+    .find(|node| is_capture(node) && !node.has_attribute(ALIGNING_CAPTURE))?;
+  std::iter::successors(own_box.get_parent(), Node::get_parent)
+    .find(|node| !is_capture(node))
+    .filter(|context| {
+      is_panel_float(context) || document::get_node_qname(context) == pin!("ltx:td")
+    })
+    .map(|_| own_box)
+}
+
+fn is_panel_float(node: &Node) -> bool {
+  node.get_type() == Some(NodeType::ElementNode)
+    && with(document::get_node_qname(node), |q| {
+      PANEL_FLOATS.contains(&q)
+    })
+}
+
+/// The panel of the phantom sub-caption just built in a box: the figure the box became, which takes that one's number, id
+/// and labels (the box is the sub-float, as with a `\subcaption`: subcaption.sty:240-252), else its empty sub-float.
+pub(crate) fn take_phantom_panel(document: &mut Document) -> Result<Option<Node>> {
+  let Some(float) =
+    std::iter::successors(document.get_element(), Node::get_parent).find(is_panel_float)
+  else {
+    return Ok(None);
+  };
+  let marked = s!("descendant::*[@{PHANTOM_PANEL}]");
+  let Some(mut phantom) = document.findnodes(&marked, Some(&float)).into_iter().next() else {
+    return Ok(None);
+  };
+  phantom.remove_attribute(PHANTOM_PANEL)?;
+  match phantom.get_parent() {
+    Some(mut panel) if panel != float && is_panel_float(&panel) => {
+      merge_float(document, &mut panel, phantom)?;
+      Ok(Some(panel))
+    },
+    // (the box's figure took it as it closed, `collapse_float`)
+    _ => Ok(Some(phantom)),
+  }
+}
+
 /// Opens the float of a caption no float holds: its element, id, list, tags and the step its labels name.
 pub(super) fn open_caption_float(
   document: &mut Document,
@@ -332,7 +465,10 @@ fn fill_bare_subfloats(
       runs.push(Vec::new());
     } else if ends_a_run(&child) {
       runs.push(Vec::new());
-    } else if let Some(run) = runs.last_mut() {
+    } else if !holds_only_its_number(&child)
+      && let Some(run) = runs.last_mut()
+    {
+      // (a panel that shows nothing is the float's, not the content of the caption after it)
       run.push(child);
     }
   }
@@ -604,6 +740,10 @@ pub fn end_caption_box(whatsit: &mut Whatsit) -> Result<()> {
       if let Some(pending) = remove_value(&s!("{captype}_{part}")) {
         whatsit.set_property(&s!("caption_{part}"), pending);
       }
+    }
+    // (a sub-caption's box is a panel with a number, kept apart from its float: `collapse_float`)
+    if is_subtype(&captype) {
+      whatsit.set_property("panel_number", true);
     }
     whatsit.set_property("caption_type", Stored::String(pin(&captype)));
   }

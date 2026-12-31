@@ -1,0 +1,26 @@
+% witness: synthetic (subcaption.sty:252 in a minipage, a \parbox, a cell)
+% oracle:  pdflatex (TL 2025) 0 `!`; "See 1a, 1b, 1c, 1."
+% engines: rust MAIN1748, MAIN080 = 0 errors, "1, 1, 1, 1"
+% status:  RED (MAIN1748) -> GREEN (PHANTOMSUBFIG)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<figure class="ltx_figure_panel ltx_minipage" cssstyle="margin:0" labels="LABEL:a"`
+% row:     has `<figure class="ltx_figure_panel ltx_parbox" cssstyle="margin:0" labels="LABEL:b"`
+% row:     has `</tags> <p>One, and on.</p> </figure>`
+% row:     has `</tags> <p>Three</p> </figure>`
+% row:     has `labels="LABEL:c" xml:id="S0.F1.sf3"`
+% row:     count 4 `<figure `
+% row:     count 1 `<caption>`
+% row:     has `labels="LABEL:m" `
+\documentclass{article}
+\usepackage{subcaption}
+\begin{document}
+\begin{figure}
+\begin{minipage}{4cm}One\phantomsubcaption\label{a}, and on.\end{minipage}%
+\parbox{4cm}{\phantomsubcaption\label{b}Two}
+
+\begin{tabular}{c}\begin{minipage}{4cm}Three\phantomsubcaption\label{c}\end{minipage}\end{tabular}
+\caption{Main}\label{m}
+\end{figure}
+See \ref{a}, \ref{b}, \ref{c}, \ref{m}.
+\end{document}

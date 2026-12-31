@@ -1,0 +1,26 @@
+% witness: 2608.26734 (nodes with `align=center` over a groupplot)
+% oracle:  pdflatex (TL 2025) 0 `!`; "See 1a, 1b, 1."; the second figure, one line per node, is its twin
+% engines: rust MAIN1748 = 2 errors in the first figure, 0 in the second; MAIN080 = 0
+% status:  RED (MAIN1748) -> GREEN (PHANTOMSUBFIG)
+% requires: tikz.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<tag role="refnum">1a</tag> </tags> </figure> <picture `
+% row:     has `<tag role="refnum">2a</tag> </tags> </figure> <picture `
+% row:     has `LABEL:a" xml:id="S0.F1.sf1"`
+% row:     has `LABEL:b" xml:id="S0.F2.sf1"`
+% row:     lacks `<block`
+\documentclass{article}
+\usepackage{tikz,subcaption}
+\usetikzlibrary{matrix}
+\begin{document}
+\begin{figure}
+\begin{tikzpicture}\node[align=center]{\phantomsubcaption\label{a}Static\\Tree};\end{tikzpicture}
+\caption{Main}
+\end{figure}
+\begin{figure}
+\begin{tikzpicture}\node[align=center]{\phantomsubcaption\label{b}Static};\end{tikzpicture}
+\caption{Next}
+\end{figure}
+See \ref{a}, \ref{b}.
+\end{document}

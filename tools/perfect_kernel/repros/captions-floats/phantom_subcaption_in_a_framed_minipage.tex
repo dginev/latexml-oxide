@@ -1,0 +1,21 @@
+% witness: synthetic (the minipage in a frame is no panel by itself)
+% oracle:  pdflatex (TL 2025) 0 `!`; "See 1a, 1b, 1."
+% engines: rust MAIN1748, MAIN080 = 0 errors, "1, 1, 1"
+% status:  RED (MAIN1748) -> GREEN (PHANTOMSUBFIG)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<tag role="refnum">1a</tag>`
+% row:     has `<tag role="refnum">1b</tag> </tags> </figure> <inline-block `
+% row:     count 2 `framed="rectangle"`
+% row:     count 1 `<caption>`
+% row:     count 3 `<figure `
+% row:     has `panelcols="2"`
+\documentclass{article}
+\usepackage{subcaption}
+\begin{document}
+\begin{figure}
+\fbox{\begin{minipage}{4cm}One\phantomsubcaption\label{a}\end{minipage}}\fbox{\begin{minipage}{4cm}Two\phantomsubcaption\label{b}\end{minipage}}
+\caption{Main}\label{m}
+\end{figure}
+See \ref{a}, \ref{b}, \ref{m}.
+\end{document}

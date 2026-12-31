@@ -126,6 +126,7 @@ R4: \thehk.
 }
 
 /// What the hook typesets is kept where it runs (pdflatex: "INKA" in the sub-float, "INKC" in the minipage).
+/// The minipage is the phantom sub-caption's sub-float (pdflatex: a label there is 1b).
 #[test]
 fn subtype_hook_material_is_kept() {
   let xml = convert(
@@ -156,7 +157,13 @@ fn subtype_hook_material_is_kept() {
         <toccaption><tag close=" ">a</tag>a</toccaption>
         <caption><tag close=" "><text fontsize="90%">(a)</text></tag><text fontsize="90%">a</text></caption>
       </figure>
-      <p class="ltx_figure_panel ltx_minipage" panelwidth="0.4" vattach="middle" width="138.0pt">INKC</p>
+      <figure class="ltx_figure_panel ltx_minipage" cssstyle="margin:0" panelwidth="0.4" vattach="middle" width="138.0pt" xml:id="S0.F1.sf2">
+        <tags>
+          <tag><text fontsize="90%">(b)</text></tag>
+          <tag role="refnum">1b</tag>
+        </tags>
+        <p>INKC</p>
+      </figure>
       <toccaption><tag close=" ">1</tag>F</toccaption>
       <caption><tag close=": ">Figure 1</tag>F</caption>
     </figure>"#,
