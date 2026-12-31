@@ -407,12 +407,19 @@ LoadDefinitions!({
   RawTeX!(
     r"\long\def\lx@acro@written#1#2{\protected@edef\lx@acro@args{#2}\expandafter#1\lx@acro@args}"
   );
+  // The written short form is read back as a braced argument, not up to the first `]`: today's expandable
+  // `\MakeUppercase` leaves `[]` in it, where the robust one of the paper's year passed whole (1403.3425,
+  // `\acrodef{VME}[\allcaps{vme}]{…}`; OXIDIZED_DESIGN_DIVERGENCES #1624).
   DefMacro!(
     "\\acrodef{}[]{}",
-    "\\lx@acro@written\\newacro{{#1}[#2]{#3}}"
+    "\\lx@acro@written\\lx@acro@newacro{{#1}{#2}{#3}}"
   );
   DefMacro!(
     "\\newacro ExpandedPartially []{}",
+    "\\lx@acro@newacro{#1}{#2}{#3}"
+  );
+  DefMacro!(
+    "\\lx@acro@newacro{}{}{}",
     "\\lx@acro@define{\\lx@acro@@def{#1}{\\if\\relax\\detokenize{#2}\\relax#1\\else#2\\fi}{#3}}"
   );
   DefMacro!(
@@ -481,10 +488,14 @@ LoadDefinitions!({
   );
   DefMacro!(
     "\\acrodefplural{}[]{}",
-    "\\lx@acro@written\\newacroplural{{#1}[#2]{#3}}"
+    "\\lx@acro@written\\lx@acro@newacroplural{{#1}{#2}{#3}}"
   );
   DefMacro!(
     "\\newacroplural ExpandedPartially []{}",
+    "\\lx@acro@newacroplural{#1}{#2}{#3}"
+  );
+  DefMacro!(
+    "\\lx@acro@newacroplural{}{}{}",
     "\\if\\relax\\detokenize{#2}\\relax\\lx@acro@define{\\lx@acro@phrase{#1}{long-plural}{#3}}\\else\\lx@acro@plural{#1}{#2}{#3}\\fi"
   );
 

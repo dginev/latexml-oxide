@@ -1,0 +1,27 @@
+% mechanism: `\acrodef` expands its text as the package's `.aux` write does (acronym.sty:231-237) and hands the short
+%          form on in braces, not in `[…]`: today's expandable `\MakeUppercase` leaves `[]` in it (latex.ltx
+%          `\MakeUppercase␣␣␣[]{…}`), which ended the option early; the robust one of the paper's year passed whole.
+%          A user macro in the short form is expanded where it is written, as before
+% witness: 1403.3425 (`\acrodef{VME}[\allcaps{vme}]{…}`, 23 acronyms: 46 Errors)
+% oracle:  pdflatex (TeX Live 2025), second pass: 15 `!` and "]Versa module Eurocard"; the paper's year (arXiv's
+%          build) and MAIN080 print "Versa module Eurocard (VME), then VME", "central unit (cpu)", "(NOW)"
+% engines: rust MAIN1721: 4 Errors, "]Versa module Eurocard ]central unit" in the text, the short forms empty
+% status:  RED (MAIN1721) -> GREEN (SINGLES5)
+% requires: acronym.sty
+% row:     errors 0
+% row:     lacks `]Versa`
+% row:     has `<glossaryphrase key="VME" role="label">VME</glossaryphrase> <glossaryphrase key="VME" role="short">VME</glossaryphrase> <glossaryphrase key="Versa module Eurocard" role="long">Versa module Eurocard</glossaryphrase>`
+% row:     has `<glossaryphrase key="cpu" role="short">cpu</glossaryphrase> <glossaryphrase key="central unit" role="long">central unit</glossaryphrase>`
+% row:     has `<glossaryphrase key="NOW" role="short">NOW</glossaryphrase> <glossaryphrase key="a user macro" role="long">a user macro</glossaryphrase>`
+% row:     has `Tail words survive.</p>`
+\documentclass{article}
+\usepackage{acronym}
+\newcommand{\allcaps}[1]{\MakeUppercase{#1}}
+\acrodef{VME}[\allcaps{vme}]{Versa module Eurocard}
+\acrodef{CPU}[\MakeLowercase{CPU}]{central unit}
+\newcommand{\shortform}{NOW}
+\acrodef{UM}[\shortform]{a user macro}
+\renewcommand{\shortform}{LATER}
+\begin{document}
+First \ac{VME}, then \ac{VME}. Also \ac{CPU}, \ac{CPU}. And \ac{UM}, \ac{UM}. Tail words survive.
+\end{document}
