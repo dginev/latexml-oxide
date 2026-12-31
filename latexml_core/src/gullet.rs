@@ -2914,15 +2914,9 @@ pub fn expand_once_partial(token: Token) -> Result<bool> {
   }
 }
 
-/// The alignment's cell-head peek, tex.web §785 `align_peek` and §791 (e-TeX `get_x_or_protected`): expand until
-/// the first token that is not expandable — or protected, as `read_x_token(Some(true), false, Some(false))` stops —
-/// and stop as well, unexpanded, at an expandable definition that peeks by `\futurelet`
-/// ([`Definition::peeks_by_futurelet`]: the `\@ifnextchar` family, a `\newcommand` optional argument). latex.ltx's
-/// `\@ifnextchar` (1756-1761) opens with an unexpandable `\let`, so TeX starts the cell there: the peek and the
-/// arguments are read in the cell, where a `&` gives the v-part first (§342) and the `\futurelet` dies with the cell.
-/// Expanded here, the closure left the raw `&` in `\@let@token` for the whole alignment (2608.11927), and
-/// `\newcommand\dg[3][]` read the cell's `&` (diagbox.sty:212, 2406.11917). A binding whose TeX original is headed
-/// by `\noalign` peeks with the unflagged `\lx@noalign@ifnextchar` (booktabs' `\cmidrule`, booktabs.sty:136).
+/// The alignment's cell-head peek (tex.web §785 `align_peek`, §791): expand to the first unexpandable or protected
+/// token, and stop, unexpanded, at a definition that peeks by `\futurelet` ([`Definition::peeks_by_futurelet`]), as
+/// TeX stops at `\@ifnextchar`'s `\let` (latex.ltx:1756; OD #1627; 2608.11927, diagbox.sty:212, 2406.11917).
 pub fn read_x_token_cell_head() -> Result<Option<Token>> {
   read_x_token_cell_head_stopping_at(|_| false)
 }
@@ -5170,17 +5164,19 @@ fn let_token_is(next: &Token) -> bool {
   )
 }
 
-/// [`let_peeked_token`] for a binding's read that stands for LaTeX's `\@ifstar`/`\@testopt`/`\@dblarg` peek (`[`,
-/// `OptionalMatch`): an earlier peek's value is replaced as in TeX (gastex.sty:313-318 leaves `&`: math0410050,
-/// 1607.01097). Not at a row head, where TeX peeks in a group (`\noalign{…}`, `{\ifnum0=`}\fi…`); and a tab mark
-/// before the first cell (`\begin{aligned}` + `&`, 1106.2597) becomes `\relax`, as amsmath.sty:1503-1507 lets it.
+/// Whether `\@let@token` now means a column end (a tab mark, a row end): the one stale value a binding's `[` or
+/// star read replaces ([`let_token_peeked_by_reader`]), since a later `\prim@s` would end a cell with it (OD #1627).
+pub fn let_token_is_column_end() -> bool { is_column_end(&T_CS!("\\@let@token")).is_some() }
+
+/// A binding's `[`/`OptionalMatch` read re-lets a `\@let@token` that means a column end, as LaTeX's `\@ifstar`/
+/// `\@testopt` would (math0410050, 1607.01097); not at a row head (TeX peeks in a group there), and a tab mark is
+/// let as `\relax` (amsmath.sty:1503-1507, 1106.2597). Any other value stays: `\ref` peeks nothing (OD #1627).
 pub fn let_token_peeked_by_reader(next: Option<&Token>) {
-  let Some(next) = next else { return };
-  if let_token_is(next) || (has_reading_alignment() && align_group_count() >= 500_000) {
+  if !let_token_is_column_end() || (has_reading_alignment() && align_group_count() >= 500_000) {
     return;
   }
-  // The meaning is written as it stands: a binding's read is no TeX assignment (no `\afterassignment` token is due),
-  // and the write is LaTeX's own `\futurelet`'s, not the calling token's (the frontmatter rehearsal's meaning log).
+  let Some(next) = next else { return };
+  // Written as LaTeX's own `\futurelet`, not as the calling token's assignment (the frontmatter meaning log).
   let _kernels = local_current_token_guard(T_CS!("\\futurelet"));
   let meant = lookup_meaning(if is_column_end(next).is_some() {
     &TOKEN_RELAX

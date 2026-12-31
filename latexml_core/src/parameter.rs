@@ -545,8 +545,8 @@ impl Parameter {
 
     let closure = &self.reader;
     let value_from_reader: ArgWrap = closure(inner, &self.extra)?;
-    // LaTeX reads a star with `\@ifstar`, whose peek leaves the token it met in `\@let@token` (latex.ltx:1775).
-    if self.optional && self.name_kind_of().0 {
+    // LaTeX reads a star with `\@ifstar` (latex.ltx:1775), whose peek replaces a stale column end in `\@let@token`.
+    if self.optional && self.name_kind_of().0 && gullet::let_token_is_column_end() {
       match &value_from_reader {
         ArgWrap::Tokens(matched) => {
           gullet::let_token_peeked_by_reader(matched.unlist_ref().first())

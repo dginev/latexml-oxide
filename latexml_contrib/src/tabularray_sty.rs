@@ -3124,19 +3124,9 @@ LoadDefinitions!({
   // tabularray.sty:6104-6111 `\TblrNote{<tag>}`: the tag, superscript, overlapping to the right
   // (manual: 1 error).
   DefMacro!("\\TblrNote{}", "\\textsuperscript{#1}");
-  // tabularray.sty:1603-1656 `\NewTblrTableCommand<cmd>[<n>][<default>]{<body>}` (`m O{0} o m`,
-  // alias `\NewTableCommand`, :1644): a command a table's cells use to set its specification —
-  // `\NewTblrTableCommand\myhline{\hline[0.1em,red5]}` (manual). It means its body only inside
-  // a table (`\__tblr_enable_table_commands:`, :1646-1650, at the table's start, :3516): kept as
-  // `\lx@tblr@tc@<cmd>`, listed in `\lx@tblr@table@commands`, and let to the command there
-  // (`\lx@tblr@env`); undefined, `\myhline` was an error. The meaning is expandable as the row-start
-  // scan needs: tabularray executes a table command when it extracts it from the body (:1640-1660),
-  // before any cell is typeset, which that scan models. An optional argument is read by the unflagged
-  // `\lx@noalign@ifnextchar` (`\lx@tblr@tc@opt`), not by `\@ifnextchar` or a `\newcommand` one, at which the
-  // scan stops as TeX's `align_peek` does at their `\let` (68z, `gullet::read_x_token_cell_head`).
-  // tabularray's own `\pagebreak`/`\nopagebreak` (:3129-3137, `[1][4]`) set a row's page break, which
-  // has no place here: the kernel's started a cell, and the `\hline` after it came mid-row (4 errors
-  // in the manual).
+  // tabularray.sty:1603-1656 `\NewTblrTableCommand<cmd>[<n>][<default>]{<body>}` (alias `\NewTableCommand`, :1644):
+  // kept as `\lx@tblr@tc@<cmd>` and let to the command inside a table only (:1646-1650, :3516); expandable, its
+  // optional read by the unflagged `\lx@noalign@ifnextchar`, so the row-start scan runs it before any cell (68z).
   RawTeX!(
     r"\def\lx@tblr@table@commands{}
 \def\lx@tblr@tc@opt#1[#2]{#1{#2}}

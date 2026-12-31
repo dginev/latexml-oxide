@@ -19402,7 +19402,8 @@ Perl's readers let nothing either: `\section`, `\newcommand`, `\cite[`, `\item[`
 `OptionalMatch:*` and `[]`, where LaTeX's `\@ifstar`/`\@testopt`/`\@dblarg` re-let `\@let@token`. Unseen in Perl,
 whose prime is a closure; with the raw `\prim@s` (latex.ltx:15685-15687 names `\@let@token`) a `&` left by an earlier
 peek (gastex.sty:313-318) ended a column at the first prime of any later alignment. Rust (LETPEEK):
-`gullet::let_token_peeked_by_reader` in the `[` optional read and `OptionalMatch`. Repros
+`gullet::let_token_peeked_by_reader` in the `[` optional read and `OptionalMatch` replaces that one stale value, a
+column end, and leaves any other (OXIDIZED_DESIGN_DIVERGENCES #1627). Repros
 kernel-alignment/stale_let_token_*.
 
 ## 1166. A listings markup style has no group of its own

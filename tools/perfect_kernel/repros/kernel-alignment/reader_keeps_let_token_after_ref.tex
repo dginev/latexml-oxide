@@ -1,0 +1,20 @@
+% witness: synthetic (the review's s04); the class: a binding's star or `[` read where LaTeX's command peeks nothing
+% oracle:  pdflatex 0 errors, "A (see 1, p. 3) and B (see 1)."
+% engines: MAIN1723 as pdflatex; LETPEEK round 0 "(see )" twice, ", p. 3" lost: the binding's read re-let \@let@token
+%          (to `{`), so the document's own \ifx\@let@token[ was false; Perl lets nothing
+% expect:  as pdflatex: the reader re-lets \@let@token only over a stale column end (OD 1627)
+% status:  GREEN (LETPEEK round 1; RED on round 0)
+% row:     errors 0
+% row:     count 1 `, p. 3)`
+% row:     count 2 `(see <ref labelref="LABEL:x"/>`
+\documentclass{article}
+\usepackage{amsmath}
+\makeatletter
+% a document macro that peeks once and tests the peeked token after a cross-reference
+\def\see{\@ifnextchar[{\see@}{\see@[]}}
+\def\see@[#1]#2{(see \ref{#2}\ifx\@let@token[, #1\fi)}
+\makeatother
+\begin{document}
+\section{S}\label{x}
+A \see[p. 3]{x} and B \see{x}.
+\end{document}

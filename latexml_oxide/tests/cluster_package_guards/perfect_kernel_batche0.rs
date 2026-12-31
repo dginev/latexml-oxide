@@ -3517,8 +3517,8 @@ const KERNEL_TOKEN_SPELLINGS: &[(&str, usize)] = &[
   // tokens' catcodes, as `read_until` does; no spelling read was added)
   // (NUMBERMATHSYM, 168 -> 169: `register_value_from` reads a math symbol's number by meaning, `math_code_meaning`)
   // (STUBUNDEF, 169 -> 167: an undefined name has no stub to be read again, `became_expandable` is gone)
-  // (LETPEEK, 167 -> 172: `let_token_is` and `let_token_peeked_by_reader` read and write `\@let@token`'s meaning, and
-  // `let_next_non_space` skips space tokens by catcode, as latex.ltx's `\@xifnch` does; no spelling read was added)
+  // (LETPEEK, 167 -> 172: `\@let@token` named to read and write its meaning, `\futurelet` as a current-token label for
+  // the meaning log (not a read), and two catcode tests for a space token, as latex.ltx's `\@xifnch` skips them)
   ("latexml_core/src/gullet.rs", 172),
   // (REGKERN: `\\begin` and `\\end` are compared by meaning, `defined_as`; the braces of their argument are read by catcode,
   // as TeX delimits an argument, tex.web §392)
