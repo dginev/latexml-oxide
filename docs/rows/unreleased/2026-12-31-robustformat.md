@@ -12,8 +12,13 @@ v0.8.2:
     `\square`, `\mathbb`, … (pdftex keeps them; `\[` and `\]` are kept). No paper known (47 of the census read). Minimal
     input: `\def\eqref#1{(#1)} \input amstex \eqref{a} \bye`; 1
   - NEGTHICKTEXT — as in Perl (latex_constructs.pool.ltxml:2472): `\negthickspace` in text prints a U+2004 space where
-    TeX kerns back (amstex.tex:316, latex.ltx's `\tmspace`); `\negmedspace` prints nothing. Minimal input: `a\negthickspace
-    b`; site `sect07.rs` `define_negative_tmspaces`; 1
+    TeX kerns back (amstex.tex:316, latex.ltx's `\tmspace`); `\negmedspace` prints nothing. Minimal input:
+    `a\negthickspace b`; site `sect07.rs` `define_negative_tmspaces`; 1
+  - PLAINPROTECTBODY — as in Perl (TeX_Math.pool.ltxml:989-991, math_common.pool.ltxml:543-544, :655): the bodies of
+    `\underline`, `\overline`, `\overrightarrow`, `\overleftarrow` and `\hphantom` begin with `\protect`, so in a plain
+    document whose own `\protect` is `\noexpand` they err (3 Errors, on 0.8.0 too; pdftex clean), and `\underbar`,
+    which runs `\underline`, with them. No paper known (7 of 71 plain papers define `\protect`, none moves). Minimal
+    input: `\let\protect\noexpand \underline{ab} after \bye`; 1
 
 ## Notes
 
