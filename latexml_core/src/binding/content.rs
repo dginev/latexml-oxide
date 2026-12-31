@@ -2629,7 +2629,8 @@ pub fn input(request: &str, options: InputOptions) -> Result<()> {
     // (`\MakeUppercase{\'u}` → ϒ) and the uppercase hiatus lost its dialytika
     // (ΑΥΛΟΣ; greek-fontenc test-tuenc-greek, lualatex ΑΫΛΟΣ). A file read RAW
     // before is therefore read again; a binding stands for the whole package
-    // and stays once-only (the re-read never reaches the binding
+    // and runs once per document, however often its file is `\input` (Perl
+    // `loadLTXML`, Package.pm:2326-2328; the re-read never reaches the binding
     // dispatch, `reread` not `noltxml`: no `\@currname` directory
     // resolution). Guard: `greek_text::input_rereads_a_raw_definitions_file`.
     let reread_raw = |filename: &str| {
@@ -2657,8 +2658,10 @@ pub fn input(request: &str, options: InputOptions) -> Result<()> {
       let reread = reread_raw(&clean_req);
       return input_definitions(stem, InputDefinitionOptions {
         extension: Some(Cow::Owned(ext.to_string())),
-        // A content `.tex` re-reads every time (see below).
-        reloadable: ext == "tex" || reread,
+        // A raw `.tex` is read again every time (see below); one whose binding has run is not, or pst-coil.tex's
+        // second `\input pst-node.tex` ran pst-node's binding again, which then saved its own `\fnode@ii` wrapper:
+        // "Infinite digestion loop" at the first `\fnode` (1211.4706, 1212.1021, 1302.5734, 1608.04872).
+        reloadable: (ext == "tex" && !lookup_bool(&s!("{clean_req}_loaded"))) || reread,
         reread,
         ..InputDefinitionOptions::default()
       });

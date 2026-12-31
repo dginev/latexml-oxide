@@ -1,0 +1,23 @@
+% mechanism: a second `\input pst-node.tex` met while definitions are read ran pst-node's binding again, which then saved its own `\fnode@ii`
+%   wrapper as the raw one: "Infinite digestion loop" at the first frame node. A binding runs once per document (Perl `loadLTXML`,
+%   Package.pm:2326-2328); only a raw file is read again (`content.rs` `input()`, the binding route).
+%   Here pst-coil.tex:21 tests `\PSTnodeLoaded`, a name nothing defines, so it always inputs pst-node.tex again (pst-circ.tex:25 and
+%   pst-3dplot.tex:26 alike) and relies on that file's own guard (pst-node.tex:16-17).
+% oracle:  latex 0 `!`; A, a frame of 10pt about (1,1) with W in it, B
+% expect:  0 errors; the frame `cnode_fnode_and_dotnode_draw_their_outline` has, W, B after the picture
+% status:  RED (MAIN1712: Fatal, infinite digestion loop) -> GREEN (PSTNODETWICEr0)
+% requires: pst-node.sty pst-coil.sty
+% row:     errors 0
+% row:     has `<g transform="translate(39.37,39.37)"> <rect fill="none" height="13.84" stroke="black" stroke-width="0.8" width="13.84" x="-6.92" y="-6.92"/> </g>`
+% row:     has `<Math mode="inline" tex="W" text="W" xml:id="p1.pic1.m1">`
+% row:     has `</picture> B</p>`
+\documentclass{article}
+\usepackage{pstricks,pst-node,pst-coil}
+\begin{document}
+A
+\begin{pspicture}(-2,0)(2,2)
+\fnode(1,1){a}
+\rput(1,1){$W$}
+\end{pspicture}
+B
+\end{document}

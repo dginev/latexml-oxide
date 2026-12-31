@@ -1,0 +1,21 @@
+% mechanism: a second `\input pst-node.tex` met while definitions are read ran pst-node's binding again, which then saved its own `\fnode@ii`
+%   wrapper as the raw one: "Infinite digestion loop" at the first frame node. A binding runs once per document (Perl `loadLTXML`,
+%   Package.pm:2326-2328); only a raw file is read again (`content.rs` `input()`, the binding route).
+%   Here pstricks-add.tex inputs pst-node.tex after pst-sigsys.sty required pst-node (witness 1608.04872).
+% oracle:  latex 0 `!`; A, a framed block holding U, B
+% expect:  0 errors; the block's frame at its place, U in it, B after the picture
+% status:  RED (MAIN1712: Fatal, infinite digestion loop) -> GREEN (PSTNODETWICEr0)
+% requires: pst-sigsys.sty pstricks-add.sty pst-node.sty
+% row:     errors 0
+% row:     has `<g transform="translate(-59.06,39.37)"> <rect fill="none" height="13.84" stroke="black" stroke-width="0.8" width="13.84" x="-6.92" y="-6.92"/> </g>`
+% row:     has `<Math mode="inline" tex="U" text="U" xml:id="p1.pic1.m1">`
+% row:     has `</picture> B</p>`
+\documentclass{article}
+\usepackage{pst-sigsys,pstricks-add}
+\begin{document}
+A
+\begin{pspicture}(-4,0)(4,2)
+\psfblock(-1.5,1){u1}{$U$}
+\end{pspicture}
+B
+\end{document}
