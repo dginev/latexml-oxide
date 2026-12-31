@@ -8,6 +8,8 @@
 % status:  RED (MAIN1728) -> GREEN (LOADCLASSCOMPUTED)
 % requires: tufte-handout.cls mdwlist.sty
 % row:     errors 0
+% (the Warning is bibentry's own, as in pdflatex's log: "You have used \nobibliography* without a following \bibliography";
+%   tufte-common.def issues the command, and a `\bibliography` would need a database the row does not have)
 % row:     warnings 1
 % row:     count 1 `<description `
 % row:     count 2 `<item `
