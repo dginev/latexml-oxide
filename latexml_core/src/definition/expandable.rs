@@ -398,7 +398,7 @@ pub fn require_balanced(cs: Token, expansion: &Tokens) -> Result<()> {
 pub fn let_optional_peek(next: &Token) {
   let mut meaning = lookup_meaning(next).unwrap_or(Stored::None);
   if matches!(meaning, Stored::Conditional(_)) || is_column_end(next).is_some() {
-    meaning = lookup_meaning(&T_CS!("\\relax")).unwrap_or(Stored::None);
+    meaning = lookup_meaning(&T_RELAX!()).unwrap_or(Stored::None);
   }
   let peeked = T_CS!("\\@let@token");
   // (not `let_i`, for speed: no lock or robust copy is concerned, and `meaning` is already the last of any `\let` chain)
