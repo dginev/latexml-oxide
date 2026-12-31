@@ -4843,8 +4843,8 @@ fn ends_open_formula(token: &Token) -> bool {
 }
 
 /// Whether the constructor `token` is what `\end{X}` runs (latex.ltx:15384 `\csname end#1\endcsname`) for the
-/// environment X begun before the open formula: `\endX` itself (amsthm's `\endproof`), or the whole body of `\endX`
-/// (amsart's `{pf}`), and no math ender. It closes X's element, as TeX's `\par` there (§1046) does after the formula.
+/// environment X begun before the open formula: `\endX` itself (amsthm's `\endproof`), no math ender. A macro `\endX`
+/// is not looked into: its one command may be `\\`, legal in a formula (1602.01187; row INLINEPFEND).
 fn is_end_code_around_formula(token: &Token) -> bool {
   let Some(formula) = (0..get_frame_depth()).find(|n| is_value_bound("BOUND_MODE", Some(*n)))
   else {
@@ -4853,13 +4853,7 @@ fn is_end_code_around_formula(token: &Token) -> bool {
   if open_environment_frame().is_none_or(|environment| environment <= formula) {
     return false;
   }
-  let end = T_CS!(s!("\\end{}", lookup_string("current_environment")));
-  let runs = *token == end
-    || with_meaning(&end, |meaning| {
-      matches!(meaning, Some(Stored::Expandable(d))
-        if d.plain_expansion().is_some_and(|body| body.unlist_ref().as_slice() == [*token]))
-    });
-  runs
+  *token == T_CS!(s!("\\end{}", lookup_string("current_environment")))
     && !token.defined_as(&T_CS!("\\lx@end@display@math"))
     && !token.defined_as(&T_CS!("\\lx@end@inline@math"))
 }
