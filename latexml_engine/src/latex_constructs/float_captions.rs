@@ -351,13 +351,13 @@ fn place_in_its_float(document: &Document, of_box: bool) -> Option<(Node, Node, 
 /// Whether the box being built has the caption of the float this sub-caption is a part of, and so becomes that float (a
 /// minipage around the drawing and its `\caption`).
 fn box_holds_its_main_float(props: &SymHashMap<Stored>) -> bool {
-  let of_box = lookup_string(BOX_CAPTION_ID);
-  !of_box.is_empty()
-    && props.get("float_id").is_some_and(|id| {
-      id.to_string()
-        .strip_prefix(&of_box)
-        .is_some_and(|rest| rest.starts_with('.'))
-    })
+  let own_id = props
+    .get("float_id")
+    .map(|id| id.to_string())
+    .unwrap_or_default();
+  own_id
+    .rsplit_once('.')
+    .is_some_and(|(main_id, _)| main_id == lookup_string(BOX_CAPTION_ID))
 }
 
 /// The capture of the box being built, where it stands by itself in a float or a table's cell: no line of text or frame
