@@ -9779,8 +9779,9 @@ Trigger: `\begin{table}\setbox0\vbox{\def\refstepcounter#1{\advance\csname c@#1\
 \end{table}` — Perl: "Table 2"; pdflatex: "Table 1". kaytannollista-latexia numbers its tables 2.3, 2.6, 2.9 for 2.1,
 2.2, 2.3.
 
-Rust (58h): float, equation, item, theorem and section steps go through `\refstepcounter`'s current meaning
-(`ref_step_counter_planned`, `RefStepCounter!`): with the kernel meaning directly; otherwise `\refstepcounter{<counter>}`
+Rust (58h): float, equation, numbered item, theorem and section steps go through `\refstepcounter`'s current meaning
+(`ref_step_counter_planned`, `RefStepCounter!`; the `\item` of a list that numbers nothing steps LaTeXML's id counter
+directly, as Perl): with the kernel meaning directly; otherwise `\refstepcounter{<counter>}`
 is digested — the counter, as LaTeX passes it — with the type whose tags to make left for the kernel's label (a
 shared-counter theorem's own type), and the props it records are taken, else the counter's value as it stands is
 labelled. As caption does (caption.sty:551-570), its prepare hook runs first and a continued float's first step
@@ -13802,7 +13803,7 @@ the row carries the class. Completes #547's open `\lefteqn{x=} & …` residual (
 
 ## 625. An alignment cell holding only an `\index` or an anchor is dropped; an eqnarray row drops what its math floated up
 
-- Alignment.pm:464-477 counts a cell empty when its content measures under 1pt (and holds no `alignmentPreserve`
+- Alignment.pm:464-477 counts a cell empty when its content measures under 1sp (and holds no `alignmentPreserve`
   box, which only `\label` sets, latex_constructs.pool.ltxml:3792), and skippable when empty; `beAbsorbed`
   (Alignment.pm:370) absorbs only cells that are not skippable. A cell whose only content is an `\index` or a
   `\hypertarget{…}{}` anchor (in an eqnarray, inside the template's math) measures 0pt, so the indexmark and the
@@ -16034,12 +16035,12 @@ plain in Perl's aa_support.sty.ltxml:247) is robust, so the look-ahead stops at 
 kernel-alignment/cell_head_peek_stops_at_futurelet, alignment-bindings/diagbox_empty_before_tab; guard
 `perfect_kernel_batch68z::a_cell_head_newcommand_optional_macro_reads_its_arguments_in_the_cell`.
 
-Residual (RED, Perl and Rust alike): a user macro headed by `\@ifnextchar`/`\@ifstar` (`\def\nx{\@ifnextchar[{\nxa}
-{\nxa[d]}}`, `\def\st{\@ifstar\sta\sta}`) and a binding macro with an optional first parameter that is not a
-`\newcommand` one still expand in the look-ahead, so `\nx[x] & b1` reads the `&` as `\nxa`'s argument ("<x|" then
-"> b1"; pdflatex "<x|>" then "b1"). The look-ahead stops only at `Parameter::testopt`: the binding closures that peek
-by `\futurelet` include booktabs' `\cmidrule`, which TeX heads by `\noalign`, so the general fix (stop at every
-peeking closure) needs an opt-out for those. Repro kernel-alignment/cell_head_ifnextchar_user_macro_reads_the_tab.
+The same in Perl for a user macro headed by `\@ifnextchar`/`\@ifstar` (`\def\nx{\@ifnextchar[{\nxa}{\nxa[d]}}`,
+`\def\st{\@ifstar\sta\sta}`): `\nx[x] & b1` reads the `&` as `\nxa`'s argument ("<x|" then "> b1"; pdflatex "<x|>"
+then "b1"). Rust (LETPEEK): the look-ahead stops at every expandable definition that peeks by `\futurelet`
+(`Definition::peeks_by_futurelet`), and a binding that TeX heads by `\noalign` (booktabs' `\cmidrule`,
+booktabs.sty:136-139; tabularray's table commands; blkarray's `\BAnoalign`) peeks with the unflagged `\lx@noalign@ifnextchar`
+(OXIDIZED_DESIGN_DIVERGENCES 1627). Repro kernel-alignment/cell_head_ifnextchar_user_macro_reads_the_tab (GREEN).
 
 Faithfully, a `\newcommand` optional-argument macro that expands to `\multicolumn`, `\hline` or `\omit` no longer
 works at a cell head: `\newcommand\mc[2][c]{\multicolumn{2}{#1}{#2}}`, `\newcommand\HL[1][]{\hline}` err "Misplaced

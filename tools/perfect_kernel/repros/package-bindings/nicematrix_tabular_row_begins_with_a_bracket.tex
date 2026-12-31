@@ -1,0 +1,37 @@
+% mechanism: the body of every nicematrix environment lets `\@ifnextchar` to amsmath's `\new@ifnextchar`
+%   (nicematrix.sty:1679), which skips no space: `\\` takes `*` and `[` only right after it (array.sty:251-258), in a
+%   table nested in a cell too; after the environment `\\` skips spaces again
+% witness: 2409.16875 (the array family, nicematrix_array_row_begins_with_a_bracket.tex)
+% oracle:  pdflatex 0 errors: rows "x a" / "[y] b" / "*z c" / "[w] d" / "u e" / "[2pt] f", and so on
+% engines: rust d580f9340 = 0 errors, 14 warnings, every `[…]` a length and gone; Perl: no binding
+% expect:  0 errors; each `[…]` after a space is the row's first cell, `\\*[2pt]` a length
+% status:  RED (d580f9340) -> GREEN (SINGLES12)
+% row:     errors 0
+% row:     count 3 `>[y]<`
+% row:     count 3 `>[w]<`
+% row:     has `>*z<`
+% row:     has `>[2pt]<`
+% row:     has `>[q]<`
+% row:     has `<td align="center">n</td> <td align="center">b</td>`
+% row:     lacks `*AFTER`
+\documentclass{article}
+\usepackage{array,nicematrix}
+\begin{document}
+\begin{NiceTabular}{cc} x & a \\
+ [y] & b \\ *z & c \\*
+ [w] & d \\*[2pt] u & e \\ [2pt] & f \end{NiceTabular}
+
+\begin{NiceTabular*}{5cm}{cc} x & a \\
+ [y] & b \\*
+ [w] & d \\[2pt] u & e \end{NiceTabular*}AFTER
+
+\begin{NiceTabularX}{5cm}{cX} x & a \\
+ [y] & b \\*
+ [w] & d \\[2pt] u & e \end{NiceTabularX}
+
+\begin{NiceTabular}{cc} \begin{tabular}{c} p \\
+ [q] \end{tabular} & a \end{NiceTabular}
+
+\begin{tabular}{cc} m & a \\
+ [2pt] n & b \end{tabular}
+\end{document}

@@ -132,7 +132,9 @@ pub(crate) fn load() -> Result<()> {
     // `state::copy_provides_text_default_yields`)
     // (or the environment its binding lets it keep: `state::copy_provides_environment_yields`)
     // (or a signature-routed class's own mark: `state::SignatureRoutedRead`)
+    // (or a `\@maketitle` LaTeX does not have under the class: `title_page_reading::no_title_block_here`)
     let definable = definable
+      || title_page_reading::no_title_block_here(&cs_token)
       || copy_provides_text_default_yields(&cs_token)
       || copy_provides_environment_yields(&cs_token)
       || signature_routed_mark_yields(&cs_token);
@@ -249,7 +251,10 @@ pub(crate) fn load() -> Result<()> {
     let definable = match active_character_latex_name(&cs) {
       Some(name) => !is_defined_token(&name),
       None => {
-        is_definable_latex(&cs)?.0 || copy_provides_environment_yields(&cs) || signature_routed_mark_yields(&cs)
+        is_definable_latex(&cs)?.0
+          || title_page_reading::no_title_block_here(&cs)
+          || copy_provides_environment_yields(&cs)
+          || signature_routed_mark_yields(&cs)
       },
     };
     // (latex.ltx:1343-1349 ends in `\new@command`, which uses up a grant, or in `\renew@command\reserved@a`)

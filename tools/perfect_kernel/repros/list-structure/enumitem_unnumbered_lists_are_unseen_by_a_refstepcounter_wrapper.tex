@@ -1,0 +1,39 @@
+% enumitem's \newlist makes a counter for an enumerate-type list only (enumitem.sty:1721-1724), and an itemize's or
+% description's \item steps none (\@nmbrlistfalse), not even a counter of its list's name the document made (myi here):
+% a wrapper of \refstepcounter sees the enumerate-type list's steps only. Ours passed it myi, mydi and @itemi too.
+% requires: enumitem.sty
+% witness: none (synthesized)
+% oracle:  pdflatex "Seen: [myei][myei]."
+% engines: 0.8.0 and 999bdaaa0 "Seen: [myi][myi][mydi][myei][myei][@itemi]."
+% status:  GREEN (ITEMIDCOUNTER)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<p>Seen: [myei][myei].</p>`
+\documentclass{article}
+\usepackage{enumitem}
+\let\oldr\refstepcounter
+\def\seen{}
+\renewcommand\refstepcounter[1]{\oldr{#1}\xdef\seen{\seen[#1]}}
+\newcounter{myi}
+\newlist{my}{itemize}{2}\setlist[my]{label=--}
+\newlist{myd}{description}{2}
+\newlist{mye}{enumerate}{2}\setlist[mye]{label=(\alph*)}
+\begin{document}
+\begin{my}
+\item one
+\item two
+\end{my}
+\begin{myd}
+\item three
+\item[x] four
+\end{myd}
+\begin{mye}
+\item five
+\item six
+\end{mye}
+\begin{itemize}[label=$\star$]
+\item seven
+\end{itemize}
+
+Seen: \seen.
+\end{document}

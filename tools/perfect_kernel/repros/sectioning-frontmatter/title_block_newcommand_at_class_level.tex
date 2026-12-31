@@ -1,0 +1,49 @@
+% mechanism: the class `\newcommand`s `\@maketitle` as it loads, after report[titlepage], which defines none: LaTeX's own, as we define it under every class, is no definition there
+% witness: synthetic (neighbour of 1608.01385)
+% oracle:  pdflatex 0 `!`: the title page prints "Presented in Partial Fulfillment …" and "Dissertation Committee: …"
+% engines: rust MAIN080 and MAIN1728 lost the page (Info "Ignoring redefinition (\newcommand)")
+% status:  RED (MAIN080, MAIN1728) -> GREEN (TITLEPAGENEWCMD)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `Presented in Partial Fulfillment of the Requirements for`
+% row:     has `<p><text fontsize="120%">Dissertation Committee:</text></p> <p>Prof. Bob Advisor, Advisor</p> <p>Prof. Carol Member</p> <p>Prof. Dan Member</p>`
+% row:     has `Graduate Program in Physics`
+\begin{filecontents}[overwrite]{tbnewcmdload.cls}
+\LoadClass[12pt,titlepage]{report}
+\gdef\@author{}\gdef\@title{}
+\def\authordegrees#1{\def\@authordegrees{#1}}\def\@authordegrees{}
+\def\degree#1{\def\@degree{#1}}\def\@degree{Doctor of Philosophy}
+\def\committee#1{\def\@committee{#1}}\def\@committee{Dissertation}
+\def\unit#1{\def\@unit{#1}}\def\@unit{Department of Engineering}
+\def\@advisorname{}
+\def\advisorname#1{\edef\@advisorname{\@advisorname \vskip .75em #1}}
+\def\@member{}
+\def\member#1{\edef\@member{\@member \vskip .75em #1}}
+\newcommand\@maketitle{\begin{titlepage}\null\vfil
+  \begin{center}{\Large \@title \par}\vskip 40pt
+  {\large Presented in Partial Fulfillment of the Requirements for \\
+   the Degree \@degree{} in the \\ Graduate School of Some University}
+  \vskip 20pt {\large By}\vskip 20pt
+  {\large \begin{tabular}[t]{c}\@author , \@authordegrees\end{tabular}\par}
+  \vskip 15pt
+  {\large \begin{tabular}[t]{c}Graduate Program in \@unit\end{tabular}\par}
+  \end{center}\par\vskip 45pt
+  \centerline{\begin{minipage}[t]{3.0in}
+    {\large \@committee{} Committee:}\centering\vskip 3pt
+    \@advisorname, Advisor \@member
+  \end{minipage}}\vfil\null\end{titlepage}}
+\renewcommand\maketitle{\@maketitle\let\maketitle\relax}
+\end{filecontents}
+\documentclass{tbnewcmdload}
+\title{A Thesis Title}
+\author{Ann Author}
+\advisorname{Prof.~Bob Advisor}
+\degree{Doctor of Philosophy}
+\member{Prof.~Carol Member}
+\member{Prof.~Dan Member}
+\authordegrees{M.S.}
+\unit{Physics}
+\begin{document}
+\maketitle
+Body text.
+\end{document}

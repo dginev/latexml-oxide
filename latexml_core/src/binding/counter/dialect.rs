@@ -904,7 +904,7 @@ pub fn ref_step_counter_by_meaning(ctype: &str) -> Result<HashMap<Stored>> {
   ref_step_counter_planned(ctype, Vec::new(), false)
 }
 
-/// A counter step as LaTeX's caption, equation, item and section steps are: `\refstepcounter`
+/// A counter step as LaTeX's caption, equation, numbered item and section steps are: `\refstepcounter`
 /// with its current meaning (latex.ltx:17391-17399 `\refstepcounter\@captype`, :15737-15738), so a
 /// rebinding applies — floatrow measures each floatbox under `\FR@loc@`, whose `\refstepcounter`
 /// is a local `\advance` undone with the box (floatrow.sty:543-556); cleveref's (and hyperref's, on a
@@ -1865,11 +1865,13 @@ pub fn ref_step_item_counter(tag_opt: Option<&Tokens>) -> Result<HashMap<Stored>
     props
   } else {
     let numbers = lookup_bool(LIST_NUMBERS_ITEMS);
-    let step = || ref_step_counter_by_meaning(&counter);
+    // Without `\@nmbrlisttrue` LaTeX's `\item` steps no counter (latex.ltx:16024), so LaTeXML's step for the item's id
+    // is direct, as Perl's: no rebinding of `\refstepcounter` sees `@itemi`, a name LaTeX does not have (floatrow's
+    // `\FR@loc@refcnt` raised "No counter '@itemi' defined": 1511.06435, 1810.12683, 2111.00184, 2112.04031).
     let props = if numbers {
-      step()?
+      ref_step_counter_by_meaning(&counter)?
     } else {
-      keeping_raw_refstep(step)?
+      keeping_raw_refstep(|| ref_step_counter(&counter, false))?
     };
     // The item set `\@currentlabel` (latex.ltx `\refstepcounter` in `\@item`) when its list is numbered; an itemize's
     // and a description's never step (`LIST_NUMBERS_ITEMS`; enumitem's `label=` is their `\the@itemi`: a TikZ bullet

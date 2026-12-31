@@ -20235,7 +20235,7 @@ measured width);
 a numbered display and a display opening the box measure without TeX's centring shift; `\hfill` sizes as an interword space.
 Also `varwidth_colour_at_its_start_keeps_the_given_width_red` (a leading `\color` keeps the line at the given width in
 TeX), `varwidth_inline_box_beside_text_measures_the_line_red` (an inline minipage and the text after it are one line), and
-`colour_boxes_measure_their_frame_red` (`\fcolorbox` measures 0pt, `\colorbox` without `\fboxsep`; not varwidth's).
+`colour_boxes_measure_their_frame_red` (`\colorbox` measures without `\fboxsep`; not varwidth's).
 
 ### 1015. "Is this package loaded" is `\ver@<file>`, one answer on every load path (GA2)
 
@@ -23359,6 +23359,7 @@ comment, each body ending with its `(OD #N)`.
 | minted.sty | `minted_sty.rs` | minted honours `escapeinside`, so a `\label` inside code registers on its line | #127 |
 | multibbl.sty | `multibbl_sty.rs` | `\cite`, `\nocite`, `\bibliography` and `\bibliographystyle` name their list first; the list is its `<list>.bbl`, or its files | — |
 | nccmath.sty | `nccmath_sty.rs` | the package is read as it is; `\eqs` and `\eqs*` are eqnarray and eqnarray* as a command | — |
+| colortab.sty, colortab.tex | `colortab_sty.rs`, `colortab_tex.rs` | the user layer: a colour row gives each column's cells their background | — |
 | nicematrix.sty | `nicematrix_sty.rs` | nicematrix `\begin{<x>NiceMatrix}` renders as a real math array with `\CodeBefore` cell colors | #145 |
 | tabto.sty | `tabto_sty.rs` | `\tabto` (tabto-ltx) approximated as `\hfill` — right-justified algorithm comments flush inline | #151 |
 | minted.sty | `minted_sty.rs` | `minted` renders Pygments syntax colors from the cache a paper ships, in either minted 2 or minted 3 layout, under its `cachedir` and the style in force | #157 |

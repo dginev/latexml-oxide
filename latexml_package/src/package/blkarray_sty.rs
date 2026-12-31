@@ -177,9 +177,11 @@ LoadDefinitions!({
     }
   });
   // :1005-1012 `\BAnoalign{material}`/`\BAnoalign*{material}`: material between rows, which the star also lets
-  // the current block's delimiters span (1912.05110 `\BAnoalign{\vskip -7ex}`).
+  // the current block's delimiters span (1912.05110 `\BAnoalign{\vskip -7ex}`). TeX's peeks for the star inside its
+  // `\noalign{\ifnum0=`}\fi…\@ifstar`, so no cell starts: the unflagged peek (`\lx@noalign@ifnextchar`, LaTeX.pool).
   RawTeX!(
-    r"\def\BAnoalign{\@ifstar\lx@BA@noalign\lx@BA@noalign}\long\def\lx@BA@noalign#1{\noalign{#1}}"
+    r"\def\BAnoalign{\lx@noalign@ifnextchar*\lx@BA@noalign@star\lx@BA@noalign}\def\lx@BA@noalign@star*{\lx@BA@noalign}
+      \long\def\lx@BA@noalign#1{\noalign{#1}}"
   );
   // blkarray.sty:2057-2068: `\BAhline` rules every column (`\BAhhline{*{\BA@col@max}{-}}`), as `\hline` does;
   // `\BAhline\BAhline` is one row of double rules (`\BAhhline{*{\BA@col@max}{=}}`, its `\futurelet` test). The rules

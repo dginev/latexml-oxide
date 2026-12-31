@@ -1,0 +1,22 @@
+% witness: tabularray manual (\NewTblrTableCommand with an optional argument at a row head)
+% oracle:  pdflatex 0 errors
+% engines: MAIN1720 0; LETPEEK 0, byte-identical (the table command peeks with \lx@noalign@ifnextchar; with
+%          \@ifnextchar it is "\noalign cannot be used here" twice)
+% expect:  unchanged: 4 rows of 3 cells
+% status:  GREEN (control: red when the table command peeks with the flagged closure)
+% requires: tabularray.sty
+% row:     errors 0
+% row:     count 4 `<tr>`
+% row:     count 12 `<td `
+\documentclass{article}
+\usepackage{xcolor,tabularray}
+\NewTblrTableCommand\myhline[1][red]{\hline[#1]}
+\NewTblrTableCommand\plain{\hline}
+\begin{document}
+\begin{tblr}{ccc}
+\myhline a&b&c\\
+\myhline[blue] \plain d&e&f\\
+\pagebreak[2] \nopagebreak g&h&i\\
+\hline[2pt] \cline[red]{1-2} j&k&l\\
+\end{tblr}
+\end{document}

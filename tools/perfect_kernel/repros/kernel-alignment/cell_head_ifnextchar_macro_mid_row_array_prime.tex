@@ -1,0 +1,16 @@
+% witness: 2608.11927 (\def\reduc{\@ifnextchar(…} alone in an array's middle cell, a prime in the last)
+% oracle:  pdflatex 0 errors; one row "a → b'"
+% engines: MAIN1720 1 error (Stray alignment "&"; tex= ends b^{\prime\lx@intercol…); 0.8.0 0; LETPEEK 0
+% expect:  as pdflatex
+% status:  GREEN (LETPEEK; was RED)
+% row:     errors 0
+% row:     has `tex="\begin{array}[]{rcl}a&amp;\mathrel{\to}&amp;b^{\prime}\end{array}"`
+% row:     count 3 `<XMCell `
+\documentclass{article}
+\makeatletter
+\def\reduc{\@ifnextchar({\mathrel{\leftarrow}}{\mathrel{\to}}}
+\makeatother
+\begin{document}
+\[ \begin{array}{rcl} a &\reduc& b' \end{array} \]
+Tail.
+\end{document}

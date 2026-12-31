@@ -138,6 +138,8 @@ pub mod clefval_sty;
 pub mod cmcal_sty;
 pub mod collcell_sty;
 pub mod colm2025_conference_sty;
+pub mod colortab_sty;
+pub mod colortab_tex;
 pub mod colt2024_cls;
 pub mod combine_cls;
 pub mod commath_sty;
@@ -530,6 +532,8 @@ pub const BINDINGS: &[(&str, &str, BindingLoader)] = &[
   ("centernot", "sty", centernot_sty::load_definitions),
   ("chngpage", "sty", chngpage_sty::load_definitions),
   ("collcell", "sty", collcell_sty::load_definitions),
+  ("colortab", "sty", colortab_sty::load_definitions),
+  ("colortab", "tex", colortab_tex::load_definitions),
   ("commath", "sty", commath_sty::load_definitions),
   // No Perl binding (issue #347): cprotect's file round-trip is replaced by
   // `\scantokens`. See cprotect_sty.rs.

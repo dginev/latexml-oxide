@@ -176,9 +176,6 @@ The `latexml_validator` crate (VAL*), the schema model, and every row whose defe
     `<title>` directly in `<body>`; `--format=jats` is CLIFORMATS; 5
   - EPUBR — EPUB residuals (#840, issue 807; Perl the same): a document without sections has no navigation document, which epubcheck rejects (`epub/no_sections_no_nav_red`); CI does not run epubcheck yet; 1
   - XMAPPNS — namespace-less math elements in core's live DOM: PERFK's round-trip inventory found 12,054 elements (XMApp, presumably from the math parser) in 31/50 papers that land in the ltx namespace only via the serialize→reparse, so an `ltx:XMApp` query on the live DOM misses them (latent; root-cause first; I802R's no-namespace XMTok RED `math-parse/unparsed_script_token_outside_ltx_namespace_red` is the same family); 3
-  - GLSIDSPACE — #1690: a glossary entry's id keeps its key's spaces (`id="glo.main.computational graph"`), which HTML forbids in
-    an id; the `href`s percent-encode the space (`#glo.main.trainable%20variable`), so browsers still resolve them. Witness
-    2307.12187 (glossaries keys with spaces). Check Perl before choosing a fix (id normalisation vs key mapping); 1
   - MAKEBOXPICOUTSIDE — [schema] the picture-mode `\makebox(60,20)[l]{…}` outside a picture leaves the `ltx:picture` it
     opens open, so the text after it nests inside the picture (Perl drops that text); the LINEOUTSIDEPICTURE family and
     the same fix (close the zero-size picture at once where the insertion point holds text). Synthetic; 3
@@ -4136,8 +4133,9 @@ One package or class binding each: missing commands, options, copies shipped wit
     only if CASCADE2 leaves it; `PLAN_CASCADE2`; 1
   - ARYDSHLNFIRSTLAST — [binding] arydshln's `\firsthdashline` and `\lasthdashline` are undefined in our binding;
     `PLAN_CELLHEADPEEK`; 1
-  - AASDATASETCATALOG — [binding] `\dataset[id]{name}` of aastex has `\objectname`'s template and still prints the
-    id; give it SINGLES5's reading (name only, the id as data); `PLAN_SINGLES5`; 1
+  - AASDATASETCATALOG — the older classes' `\dataset[id]{name}` (`aas_support_sty.rs`, beside `\objectname`) still
+    prints "name (catalog id)" and digests the id; aastex701's own `\dataset` (a link) is right. Same treatment as
+    AASOBJECTCATALOG wanted; 1
   - BUSSPROOFS — [binding] `bussproofs.sty` is read raw: premises, rule and conclusion stand beside each other instead
     of over each other when their widths differ, `\doubleLine` is two half lines in a row (2205.00680 App. A.6; 37
     of 30,000 papers). `\AxiomC` … `\QuinaryInfC` build the tree `proof_sty.rs`' `\infer` makes; red file
@@ -5827,8 +5825,9 @@ Math parsing, MathML output and math spacing: parked (DG) except the named excep
   - EQGROUPEMPTYLEFT — [math] an `ltx:equationgroup` with no child node at all and no labels stays in the document
     (an empty `eqnarray`, `align`/`gather` holding only `\\`); remove it at the end of `rearrange_eqnarray` and
     its amsmath twins, never a group holding only an `\intertext` or a label; `PLAN_EQNARRAYEMPTY`; 1
-  - MATHCHARDEFLOCKED — [math] a refused `\mathchardef\prime` in a package leaves `\prime` with no output: every prime
-    vanishes (Perl alike; file `a21`); `PLAN_SINGLES5`; 1
+  - MATHCHARDEFLOCKED — a `\mathchardef\prime="0279` in a PACKAGE or class is refused by the lock and leaves `\prime`
+    with no output: every prime of the document vanishes (`tex="A"`), Perl alike. The document's own is its prime
+    since SINGLES5. Minimal: a package holding that line, then `$A'$`. Witness hep-ex0603022 (`psmath_old.sty:136`); 1
   - SMASHHEIGHT — [math] `\smash{\bar X}` keeps its height, 8.21 for 0pt; 1
   - BRACEEMPTY — [math] `\overbrace{\hspace{14mm}}` in a node: the MathML drops the space, a tiny brace stands in a
     right-sized box (1510.03434 Figure 11, 3 of 825 papers); 1
@@ -5847,3 +5846,396 @@ Math parsing, MathML output and math spacing: parked (DG) except the named excep
     empty definition, so the first declaration stays: `\newtheorem{lem}[thm]{Lemma}\newtheorem{thm}{Satz}\newtheorem{cor}{C}[section]`
     under a macro that records and grants: pdflatex asks `\lem \thm \cor` and prints "Satz 1", ours asks `\thm` and prints
     "Theorem 1"; 3
+  - EMPHEQKEYVALERR — [diagnostics] where TeX itself reads a formula's bracket as the option
+    (`\usepackage[overload]{empheq}`, `\begin{equation}[a,b) \ni t`, and `\[[a,b)\ni t\]` under `overload2`) pdflatex
+    stops with `! Package keyval Error: a undefined.`; ours warns (`unknown KeyVals key 'a'`) and loses the text up to
+    the next `]` with 0 Errors. An Error is due where keyval errs, in our keyval reader generally; small
+  - EMPHEQOLDMULTLINE — [binding] `\usepackage[overload,oldmultline]{empheq}` without `overload2` leaves `multline`
+    amsmath's own (empheq.sty:1044-1066); ours overloads it always (`empheq_sty.rs` `OVERLOADED`), so a direct
+    `\begin{multline}[…]` reads an option there. No paper known; small
+  - EMPHEQAMSENV — [binding] the manual's originals `\begin{AmSalign}` … `\end{AmSalign}` (empheq.pdf §2.2.2) are not
+    defined: `Error:undefined:{AmSalign}` and the rows set as text. No paper looked for; small
+  - EMPHEQCLOSEBRACKET — [binding] under `overload`, `\[` is re-pointed to `equation*` and `\]` is not
+    (empheq.sty:1039 redeclares both): `\renewcommand{\[}{\begin{equation}}\renewcommand{\]}{\end{equation}}` before
+    `\usepackage[overload]{empheq}`, then `\[ a=b \] Mid. \[ [c,d] \]`, gives 2 Errors (formulas right; pdflatex 0).
+    No paper known among those that declare `overload`; small
+  - EMPHEQUSEREQSTAR — [binding] a document's own `\renewenvironment{equation*}` after `\usepackage[overload]{empheq}`
+    is ignored for `\[ \]` and `\begin{equation*}` (pdflatex uses it); same on main; small
+  - EMPHEQBRACKETLATE — [binding] `\renewcommand{\[}{\begin{equation}}` in the preamble after empheq: pdflatex is
+    unnumbered (empheq overrides at `\begin{document}`), ours numbered; same on main (OD #646's timing); small
+  - EMPHEQLETBRACKET — [binding] `\let\oldbl\[` before empheq, then `\oldbl [c,d] \oldbr`: pdflatex prints `[c,d]`,
+    ours reads it as the option and loses it with 2 Warnings; same on main; small
+  - PLAINLANGBINDING — `\input german.sty`, `\input ngermanb.sty` or `\input francais.sty` in a plain TeX document: the
+    language binding runs without the LaTeX format (7-20 Errors: `\providecommand`, `\bbl@main@language` undefined) and
+    `"a` stays unconverted, where pdftex prints the umlaut with 0 errors; Rust-vs-Perl not classified; weight: low
+  - PLAINBABELDEFAT — a bare `\input babel.def` or `\input plain.def` with `@` of catcode 12: TeX leaves the file at
+    babel.def:35-36 (`\ifx\ldf@quit\@undefined` reads as `\ifx\ldf @`), 0 errors, nothing loaded; our binding reads the
+    whole file with `@` a letter and raises TeX's `\bbl@opt@layout` Error (1 Error, the text unaffected); weight: low
+  - PLAINSTUBNAMES — `\languagename` (`tex_hyphenation.rs`), `\@ifundefined`, `\OptionNotUsed`, `\@addtofilelist` and
+    `\@unknownoptionerror` are defined in our plain base, where plain.tex, Perl's TeX.pool and TeX leave them
+    undefined; babel.def:701, :1187 and german.sty:47 probe the first two; no paper seen to depend on it; weight: low
+  - PLAINLANGATTR — `\input spanish.sty` in a plain document puts `xml:lang` after the paragraph's first letter and
+    drops it on a `\noindent` paragraph (pre-existing, exposed by the rows of this batch); weight: low
+  - AMSPPTLATEXNAMES — a `\documentstyle{amsppt}` document is not routed as plain and has the LaTeX format's
+    `\AtBeginDocument`, so a file that probes the name says LaTeX where pdftex says plain (pre-existing); weight: low
+  - MINILTXURLTT — `\input miniltx \input url.sty` then `\url{…}` in a plain document gives 1 Error (undefined
+    `\ttfamily`) where pdftex is clean (pre-existing, same on main); weight: low
+  - AR5IVCSSHISTORY — an `ar5iv.css` an earlier release wrote into a reused output folder is kept as the user's own
+    (with the `Info:resource:` line) instead of being refreshed: `tools/bundled_hashes.py` reads the release tags, and
+    no tag holds the bundled `ar5iv.css` (its bytes are fetched at release time from the ar5iv-css release pinned in
+    `tools/ar5iv-css.pin`, behind a banner `latexml_post/build.rs` writes). Cure: a second input to the script, the
+    banner + file of each pinned ar5iv-css release (needs the network or a vendored list of digests).
+  - CSSCRLF — an earlier release's copy that the user's tools re-encoded (CRLF line ends, a byte order mark) is in no
+    list and is kept as the user's, with the Info (our own Windows builds write LF, `.gitattributes` `eol=lf`). Probes:
+    0.8.0's `LaTeXML.css` through `sed 's/$/\r/'`, or behind `\xef\xbb\xbf`, in the destination: kept, 1 Info.
+  - CSSDEVBUILD — a sheet written by a build between two tags (the fleet, an ar5iv resync folder) is in no list: once
+    that sheet changes again the old copy is kept as the user's, with the Info. The list holds release tags only.
+  - CSSDESTOVERWRITE — pre-existing, the same before this batch: a user's file found on the search path, or named by
+    `--css=<path>`, overwrites a different file of that name in the destination without a message (Perl copies only
+    when the source is newer). Probes: `--css=/abs/mine.css` over a different `out/mine.css`; a user's
+    `LaTeXML-blue.css` next to the `.tex` over a different one in the destination.
+  - CSSLINKOUTWARN — pre-existing Warning beside the new Info: with the destination the source folder and
+    `LaTeXML.css` there a link to the user's sheet outside it, the log says `Warning:unexpected … resolves outside …;
+    not used` and then the Info that the same file "is used as it is" (the link is kept; the status reads 1 warning).
+  - CSSHUGE — a very large file under a bundled name in the destination is read whole to be judged (`writer::held`,
+    the regular-file arm and the link arm): a sparse 3 GB `LaTeXML.css` costs 3 s and 3.3 GB, a 20 GB one ends in
+    `Fatal:oom:alloc_failed`, where the release before this change kept the file and converted. Cure: a size bound
+    before either read (no release's bundled file is near 1 MB; a larger file is the user's, kept with the Info).
+  - CSSLISTLAG — between a commit that changes a bundled sheet and the next regeneration of the digest list (forced
+    before a tag by `bundled_hashes.py --check`), a build from main does not know the latest release's own copy and
+    keeps it as the user's, with the Info. Release binaries are not affected. Cure: regenerate the list in the pull
+    request that changes a sheet (a line in RELEASING, or the check at pull-request time, which needs the tags).
+  - CSSLINKUNREADABLE — an unconfined link under a bundled name whose target the conversion cannot read (mode 000) is
+    replaced by this binary's file with no message; the confined case says so with one Info. The target is untouched.
+  - AASNOTEINTABLE — [diagnostics] under aastex701 a `\tablenotetext` typed inside a `tabular` or among a
+    deluxetable's data errs in pdflatex with or without `\\` ("Missing \endgroup inserted", 101 `!`: aastex701.cls:11967
+    sets it as a `\vskip…\vrule` block); ours keeps the note silently, before and after TABLENOTECR. Minimal:
+    `\documentclass{aastex701}` … `\begin{tabular}{cc} a & b \\ \tablenotetext{a}{x} c & d \\ \end{tabular}`. Open
+    question: silent (content kept) or an Error where pdflatex errs; 1
+  - CELLGROUPKEY — [alignment] `group_cell` (`alignment/template.rs`) is applied to every `Template::add_column` caller
+    once array.sty is loaded (`\d@llarbegin` defined), not to templates that are array.sty's: columns built by
+    cases.sty, IEEEtrantools, numprint, tabu and nicematrix get the group and its `\relax` whenever array.sty happens
+    to be loaded, and blkarray's own `!{}` (`blkarray_sty.rs`) has no `\relax`. No paper seen; 1
+  - ATEXPRMACROARGS — [alignment] `@{\two}` or `!{\two}` with a two-argument `\two` that boxes its arguments, under
+    array.sty: pdflatex errs (101 `!`: the macro takes `\relax` and `\d@llarend`), ours is 0 Errors after CELLRELAX (1
+    before). Minimal: `\newcommand\two[2]{\mbox{#1}\mbox{#2}}` … `\begin{tabular}{l@{\two}c!{\two}r} a & b & c\\
+    \end{tabular}`. With a `\two` that does not box (`[#1|#2]`) the table is valid and ours now matches the PDF; 1
+  - WCOLUMNENDMACRO — [alignment] a boxing two-argument macro at the end of a `w{c}{1cm}` cell reads `\textonly@unskip
+    \d@llarend` in TeX (array.sty:463-474: the `\relax` follows the box's end) and errs there (pdflatex 2 `!`); ours
+    hands it `\relax`: 0 Errors after CELLRELAX, 1 before. Minimal: `\newcommand\two[2]{\mbox{#1}\mbox{#2}}` …
+    `\begin{tabular}{w{c}{1cm}c} a\two & b \\ \end{tabular}`. With a `\two` that does not box the table is valid; 1
+  - DIAGBOXLASTCELL — [alignment] `x & y & \diagbox \\ \hline` (array + diagbox, the macro in a row's LAST cell
+    with no arguments): pdflatex 0 errors (the macro takes `\\` and `\hline` as its arguments, set in its inner
+    tabular); ours 1 Error "\noalign cannot be used here" (`tex_tables.rs`), on 0.8.0, before and after CELLRELAX. No
+    paper seen; 1
+  - RELAXDIGESTCOST — [performance] a `\relax` digested in a cell costs about 2,950 instructions (measured through
+    CELLRELAX's per-cell token); a no-op token should cost a fraction of that. Find where the cell list pays for it
+    before another per-cell token (`pcol_prefix_argument_takes_relax`) doubles the cost; 1
+  - STARCAPTIONKOMA — `\caption*{X}` in a figure under a KOMA class with the caption package gives a caption `[` and mangled
+    panel text. Without kao.sty that is TeX today (pdflatex on TeX Live 2025 prints "X]X": tocbasic.sty:1463-1468 passes
+    `[{#2}]` to `\caption*`, which takes no optional argument). Under a paper's kao.sty it is a gap against the oracle: the
+    paper-year build (pdflatex on the 2023 tree) prints the clean unnumbered caption, ours the mangled one (scrbook +
+    kao.sty, one `\caption*` figure and one plain; `REV_KAOCAPTION` probe `q8_starred`). Under `book` both are clean.
+    2608.11246 has one use, in a longtable (another path); no witness of the figure shape. A lead, not looked into.
+  - AMSTEXINLINEPRIME — a document that pastes amstex.tex into its own text defines
+    `\def\prime{{\null\prime@\null}}`, which now wins as in TeX: every prime glyph is kept, as `{\null ′ \null}`, which
+    the math parser does not read as a prime (more `unparsed_math` Warnings; math parsing is parked). Witnesses
+    math0112286, math0303323, math0512251; the same code in a separate file our amstex binding answers is untouched; 3
+  - PRIMEATBEGINDOCUMENT — `\AtBeginDocument{\def\prime{T}}` in the preamble is refused (hook code runs under the
+    files' lock, as for `\text` and `\tag`, OD 1589) where pdflatex prints T; no paper seen; 1
+  - AASAMPINBRACES — in an AASTeX table cell a `&` inside a braced argument (`\textbf{\object[IN&1]{X}}`,
+    `\textbf{a&b}`'s shape) still ends the cell: the class makes `&` active in its tables (aastex701.cls :8849), so
+    pdflatex is clean; ours 8 Errors before SINGLES5 and 7 after (the id read by `\textbf` first); no paper seen; 1
+  - ACRODEFEMPTYSHORT — `\acrodef{GPU}[]{graphics unit}`: TeX prints an empty short form ("graphics unit ()"), ours
+    the key ("GPU"), before and after SINGLES5 (`\if\relax\detokenize{#2}\relax` in `\newacro`); no paper seen; 1
+  - MAINFILEWRAPPER — [io] a `\pdfoutput=1` cover or an `\includepdf` wrapper wins the pdf tie-break, and a body holding
+    only `\nocite`/`\bibliography` is a document like any other (shared with Perl; 1803.07519, 1710.11487, 1802.06274,
+    1805.05206, 1010.3330); the rule "a body that prints nothing loses" waits for the owner's ruling; 2
+  - MAINFILESEVERAL — [io] several numbered top-level documents (a cover, the paper, an erratum) are arXiv's joined PDF;
+    ours converts the first only (2202.08381); belongs with issue 1680; 3
+  - MAINFILE17 — [io] main-file picks no rule covers yet: the pdf marker picks a secondary document, an extensionless
+    `\includegraphics` of a shipped pdf being no marker (shared with Perl; 2305.01922, 1908.05205, 2201.10413); a cover
+    letter wins the alphabet (1901.08771); a paper titled "Appendix: …" loses to a class template (2006.06500);
+    `arxiv.tex` reading a large `main.tex` (2406.14703); 2
+  - MAINFILELAXINPUT — [io] an absent `\input` TeX reads inside a group is not counted, so the broken candidate stays
+    and converts with 1-2 Errors where a whole document stands beside it: `\resizebox{\textwidth}{!}{\input{nowhere}}`,
+    `\AtBeginDocument{\input{nowhere}}`, `\newcommand{\readit}{\input{nowhere}}` then `\readit`, `{\input{nowhere}}`
+    (synthetic; no paper found). Counting plain groups is rejected: "no control word precedes" cannot tell a plain
+    group from a second argument (`\parbox{3cm}{\input{x}}`), and would not cover the `\resizebox` shape; 3
+  - MAINFILEIFDEF — [io] etoolbox's `\ifdef\foo{a}{b}` (no `\fi`) reads as an open conditional, so an absent
+    `\input{nowhere}` after it is not counted and the broken candidate stays with 1 Error (synthetic; no paper found); 3
+  - UNKNOWNBASEOWNNAME — [bindings] under a class whose base class the scan cannot name, no pool name is LaTeXML's
+    alone, so a document's own `\newcommand` of a name our binding has is refused silently, as on 0.8.0. Confirmed under
+    standalone, ctexart, scrarticle, tudscrartcl, powersem and tudscrdoc: `\documentclass{standalone}` + `\newcommand{\bibname}{Own bibname}`
+    … `\bibname.` prints "Bibliography." (pdflatex "Own bibname.", 0 `!`; before LOADCLASSCOMPUTED "Own bibname.").
+    Unaffected: scrartcl, scrbook, scrreprt, scrreport, ctexbook, memoir, and every `\renewcommand`. About 84 of TeX Live
+    2025's 655 `tex/latex` classes are of the kind. Fix: resolve "not known" from the base classes actually loaded at run
+    time (`note_base_class`). No paper seen: 0 of 62 converted change; 1
+  - LOADCLASSNOTALOAD — [bindings] a `\LoadClass` that is only named, where the scan does not see it, still makes a
+    literal-base class "not known" (the cost of UNKNOWNBASEOWNNAME): in the text of a command not named like a message
+    command (a class's own `\lx@complain{do not \LoadClass twice}`, `\detokenize{\LoadClass}`), and in a branch another
+    conditional than a literal `\iffalse` skips (`\iftrue\else\LoadClass{\lx@nobase}\fi`). A `\noexpand\LoadClass` or
+    `\protect\LoadClass` outside a message stays a load on purpose (the macro built runs it). No TeX Live class and no
+    paper seen; 1
+  - LOADCLASSREADASNAMED — [bindings] the reverse: a literal `\LoadClass{article}` that TeX runs is taken as only named
+    after `\ifx…\iffalse` or `\unless\iffalse`, or as the argument of a macro named like a message command
+    (`\def\onwarning#1{#1}\onwarning{\LoadClass{article}}`), so article's names count as LaTeXML's alone and mdwlist
+    under such a class gives 1 Error (`undefined:\me@err`; pdflatex 0 `!`, 0 Errors before LOADCLASSCOMPUTED). Fix:
+    `files_read` lets `only_named()` silence a load by a macro or of no known name, never a literal one. None in the
+    5,174 class files of papers that load a class, nor in TeX Live 2025; 1
+  - CTEXARTCHAPTERNAME — [bindings] `\documentclass[fontset=none]{ctexart}` + `\newcommand{\chaptername}{Own}` …
+    `\chaptername.` prints "Chapter." (pdflatex "Own.", 0 `!`); before and after LOADCLASSCOMPUTED alike. No paper seen; 1
+  - LOADCLASSLITERALMISSING — [bindings] a literal `\LoadClass{name}` whose file is neither installed nor shipped is
+    skipped and the class's code still counts as all known (`files_read`); a macro's value of that kind (hcletter.cls:106
+    `scrlettr`) leaves it unknown. No paper seen; 1
+  - BAMULTICOLUMNTEX — [markup] blkarray's `\BAmulticolumn{2}{c}{n}` puts `\lx@intercol\hfil n\hfil\lx@intercol` into
+    `tex=` (pdflatex 0 errors; before and after LETPEEK); 1
+  - TITLEPAGEIFUNDEFINED — [frontmatter] two tests of the name still find our `\@maketitle` under `report`, where LaTeX
+    has none, and the class's page is lost (0.8.0 lost both too): `\ifx\@maketitle\@undefined` or `\ifdefined` in the
+    class's `\maketitle` (the replay makes the name `\relax`, not undefined: `title_page_replay_tokens`, sect05.rs), and
+    `\@ifundefined{@maketitle}` as the class loads (the kernel's predefinition stands). No paper seen; 1
+  - TITLEPAGENEWCMDTWICE — [frontmatter] a `\maketitle` run twice whose body `\newcommand`s `\@maketitle` in a group:
+    pdflatex prints both pages whole; ours prints a labelled store's line ("Dissertation Committee: …") for the first
+    only, and nothing of a second page set in `{titlepage}`, as with `\def\@maketitle` (0.8.0 too). No paper seen; 1
+  - TITLEPAGEDEPOSITNOTRUN — [frontmatter] a class's `\@maketitle` that LaTeX's title-page `\maketitle` never runs
+    (report.cls:175-207) is printed: `\LoadClass{report}\def\@supervisor{Prof. Carol}\newcommand\@maketitle{Supervised
+    by \@supervisor}` with LaTeX's `\maketitle` (pdflatex 0 errors, no such line); `\def` since 0.8.0, `\newcommand`
+    with OD 1631. Fix: the deposit (`has_title_block`, sect05.rs) asks what `own_maketitle()` asks. No paper seen (54 read); 1
+  - TITLEPAGEREPLAYTWICE — [frontmatter] a class's own `\@maketitle` page and then LaTeX's saved `\maketitle` prints the
+    own page twice over `report` (once in 0.8.0): `\let\oldmaketitle\maketitle\renewcommand\maketitle{\def\@maketitle{…}
+    \@maketitle\oldmaketitle}`. Fix: `\lx@replay@maketitle` (sect05.rs) runs nothing where LaTeX has no block; 1
+  - TITLEPAGETITLING — [frontmatter] `titling_sty.rs:99` always defines `\@maketitle`; titling.sty only without the
+    title page (`:116`, `:166`), so a class's `\newcommand\@maketitle` over `report` with titling is lost (0.8.0 kept it); 1
+  - CLASSFLAGDEFINED — [expansion] a flag that a class's `\maketitle` sets (`\def\flagx{IN}`) reads as defined before
+    `\maketitle` runs: `\ifx\flagx\undefined` is false (0.8.0 too; cause not traced); 1
+  - GULLETFORLISTFALSEPOSITIVE — [diagnostics] `\@for` over a macro list of 20,000 items ends in
+    `Fatal:Timeout:Recursion`, a window of 2 tokens (0.8.0 too); pdflatex is clean; 1
+  - WARNINGFLOODCAP — [diagnostics] nothing bounds repeated Warnings (2509.22524's loop: 764,431, a 154 MB log, before
+    UNDEFSTUBID). Perl has `MAX_WARNINGS`, unset by default (`Common/Error.pm:378-391`, `Fatal('too_many_warnings')`); 1
+  - NATBIBOPENHOOK — [binding] a paper prepends to natbib's `\NAT@@open` ("Knuth's (1984)"): undefined in ours, one
+    Error each in 2611.19505 and 2611.21904, no text lost; the hook runs once per author in natbib and once per citation in
+    ours, so a patched hook needs a citation written key by key; `HOSTILE_SINGLES9` A holds the plan; 3
+  - PRO12ADRESSTWICE — [frontmatter] pro12's `\adress` runs twice and its notes are dropped, 4 papers;
+    `RC3_FMNOTEDROP` F3 (medium to hard, shared emitter); 2
+  - REPLAYDROPNOTES — [frontmatter] a replayed `\maketitle` whose result is discarded takes the title page's notes
+    with it, 13 papers; `RC3_FMNOTEDROP` F4 (hard); 3
+  - EMAILHREFTAIL — [bindings] `\email{{\tt a}\href{mailto:a}}` (REVTeX 4-1: 1105.2533, 1212.3250, 1403.7538) and
+    svjour3's `\email\href{mailto:x}{x}` (2504.21506; `sv_support_sty.rs:207-214` takes `\href` alone as the address):
+    2 to 4 Errors, pdflatex 0 `!`; `RC2_PROBEL` C1, C3; 1
+  - BBLFIELDTAILHREF — [bibliography] a field of a biblatex `.bbl` that ends in `\href{u}` with its text missing: TeX
+    takes the format's `\isdot` or the unit's end as the text and prints nothing (biblatex.sty:4618-4630,
+    biblatex.def:567), ours is an Error; 12 papers; needs DG's word on what the page shows; `RC2_PROBEL`; 1
+  - CITEKEYCARETS — [input] `^^` notation in a `\cite` key swallows the rest of the paper: the key is read with `^` as
+    "other", so `^^%` is not reduced and its `%` starts a comment (math9902024; Perl `Core/State.pm:587-598` the same,
+    a KNOWN_PERL_ERRORS entry is due); `RC3_UNDEF153` D2; 1
+  - AXODRAWVARIANT — [pictures] a paper's own `axodraw_3.sty` gives 27 commands a trailing width argument; our binding
+    keeps stock axodraw's shorter forms and prints the widths as text (nucl-th0408034, nucl-th0412041); read the arity
+    from the shipped copy; `RC3_PICARGLEAK` A; 1
+  - PSCONTINENTALPOINT — [pstricks] `{0,25}` is 0.25 (TeX's continental decimal point); our length reader stops at the
+    comma, so the radius is 0 and ",25" is printed (1807.08463; the radius as in Perl); EASY; `RC3_PICARGLEAK` B; 1
+  - PSARROWSKEYTEXT — [pstricks] pstricks takes any argument between the options and the `(` as `arrows=…` key text
+    (pstricks-arrows.tex:18-28), ours only one that looks like arrows, so `\psline[…]{->, arrowsize=5pt}(…)` prints it
+    and loses the arrow size (1907.00817; Perl `pstricks_support.sty.ltxml:126-133` the same); `RC3_PICARGLEAK` C; 1
+  - FEYNMANTEX — [pictures] five papers (cond-mat, hep-ph) `\input feynman`, a file TeX Live no longer has: its
+    arguments are printed as text; joins the deferred Feynman family of `DEFERRED_FAMILIES.md`; `RC3_PICARGLEAK` D; 1
+  - AMSMATHREDRAW — [loader] a paper that ships amsmath 2.13 under another name (`amsmathred.sty`, 2003.08153; 2
+    census papers) reads it raw, and raw `split` inside `equation` breaks: 47 Errors; `RC3_BODYLOSS` B; 1
+  - PSTPLOTPUTLEGACY — [legacy TeX] today's pst-plot loads pstricks-add, whose `\Put` replaces the author's own
+    `\newcommand{\Put}` (1603.08937, 3 Errors): pdflatex on TeX Live 2025 fails alike, arXiv's tree did not; a
+    paper-year question; `RC3_BODYLOSS` B4; 1
+  - OSUDISSERT96 — [frontmatter] `osudissert96-mods.sty:749-826` keeps the title page in a `\@maketitle` that
+    `\maketitle` itself defines by `\newcommand`: what batch TITLEPAGENEWCMD does not cure of it; 13 papers;
+    `RC3_TITLELOSS` L1; 1
+  - QEDBOXEMPTYSPAN — [markup] every svmult theorem ends with an empty float-right span where no end mark is due
+    (`ntheorem_sty.rs:147`); the old page's `$\square$` there was wrong (2104.01973); EASY; `RC3_FORMULAFALL`; 1
+  - FORMULASINSVG — [tools] `kit/fullrun/diff.py` does not count formulas inside an `<svg>`, so labels that moved into
+    a drawing read as lost: 2,268 papers, 101,317 formulas of the last run; `RC3_FORMULAFALL`; 1
+  - XETEXCHARCLASSLOOP — [diagnostics] gloss-korean.ldf:637-668 loops on `\XeTeXcharclass` without end where the
+    primitives are undefined: 1.42 million Warnings, a 306 MB log, 6.4 GB (2509.22524, `compiler: xelatex`); 0.8.0
+    stopped after 0.8 s; the undefined-name part is batch UNDEFSTUBID's, the persona is DG's question; `RC3_OOM22` M2;
+    2
+  - FLEETOOMLARGE — [memory] ten papers of 1.2 to 6.6 MB of TeX (up to 115,353 formulas, 185 MB of XML) meet the
+    worker's 5632 MiB address-space limit (`cortex_worker.rs:203`); they convert under 8.9 GB; a larger limit for them
+    or less memory in post-processing; `RC3_OOM22` M3; 2
+  - MAINFILEWRAPPERDOC — [input] 15 papers of the last run are converted from a wrapper or conference template with
+    its own `\begin{document}` whose body `\input`s the complete paper: a driver's veto should not hold over a file
+    that has `\documentclass` and `\begin{document}` itself; needs DG's word; `RC3_GENERICERR` B; 2
+  - AFTERASSIGNBINDINGFRAMES — [assignments] a token pending from `\afterassignment` is lost or moved when a group
+    opens before the assignment (`\afterassignment\x\bgroup\count0=1`): TeX keeps one global slot (tex.web §1269),
+    Perl and ours one per frame; two designs failed because assignments inside our own bindings then fire it early; 10
+    papers with 1 → 6 Errors since 0.8.0 (hep-ph0101132's `\dojournal`); parked with its rows in
+    `scratch_PARKED_AFTERASSIGN/r2`; `ADV_AFTERASSIGN`, queue 203; 3
+  - AFTERASSIGNINPUT — [assignments] `\afterassignment\x` followed by `\input{f}` fires inside the file name:
+    `missing_file:[FIRED]f`, the file and the token lost; `\savebox0{a}` loses the token; no group is needed; no paper
+    seen; `2026-12-31_payload_AFTERASSIGNGLOBAL_r2`; 1
+  - ZREFCOUNTERPROP — [references] `\zref[counter]{a}` prints `??` (pdflatex "section"); `HOSTILE_ITEMIDCOUNTER`
+    `h15`; 1
+  - ITEMREFMARK — [references] a `\ref` to an item of `{itemize}` prints "• ‣ 1", pdflatex "1";
+    `HOSTILE_ITEMIDCOUNTER` `h12`; 1
+  - POSTALLOCFATAL — [post, memory] libxml2 allocates from the C library: with no address space left it returns NULL
+    and the subtree is dropped (`latexml_post/src/document.rs:1460`, `:1516`), exit 0, formulas left as TeX text;
+    rust-libxml answers `Ok` for a failed attribute or text. Reach in the last full run: one status-3 page. Cure needs
+    a rust-libxml release (queue 210); guard = a switch that fails the Nth allocation; `RC3_POSTALLOC_2026-12-31`; 2
+    (v0.8.2 until DG answers)
+  - XSLTUNKNOWNERROR — [post] "XSLT transformation failed: Unknown error": 39 papers of the last full run, 17 of them
+    convert alone; cause not known; `RC3_POSTALLOC_2026-12-31`; 2
+  - POSTXMATHEARLY — [post, memory] Perl removes the `XMath` as each formula is done (`Post.pm:393`), ours at the end
+    (`latexml_post/src/math_processor.rs:307`): a possible saving of memory on formula-heavy papers, not measured; 1
+  - TASKSLABELORDER — [lists] `\begin{tasks}(2)\task a\task b\end{tasks}` puts each label after its body in XML and
+    HTML text ("a a) b b)"; pdflatex "a) a b) b"), base alike; look at the rendered page before filing;
+    `REV_ITEMIDCOUNTER`; 1
+  - ANCHORCELL — [tables] a regression against 0.8.0: `\hypertarget{HA}{}` or `\index{x}` alone in a cell or row of
+    `@{}l@{}` loses its anchor or entry, so `\hyperlink{HA}{…}` has no `href`, no Warning; widens KNOWN_PERL_ERRORS
+    625; 0 hits in 919 and 1,500 papers; 1
+  - COLORBOXSWATCH — [tables] `\colorbox{red}{\hspace{1cm}}` (or `{}`, `\strut`, `~` inside) in a cell loses its
+    colour, alone in a row the row; Perl too; `isSkippable` looks into the `\hbox`; 1 hit in 1,500 papers; 1
+  - EQNROWINK — [tables] an `align` or `eqnarray` row holding only `\fbox{}`, `\mbox{\footnote{…}}` or a smashed image
+    keeps its number and loses its content (0.8.0 too; Perl keeps the footnote); perhaps `equationgroup_join_rows`
+    (`base_xmath.rs:1999`); 1
+  - ROWCOLORLAST — [tables] `\\ \rowcolor{red}\end{tabularx}` without a last `\\`: the painted row is lost; in
+    `tabular` the colour lands on the row above; 1
+  - INKPREDICATE — [tables] one answer to "does this draw?" for `holds_ink` (normalize.rs) and `first_ink`
+    (`util_text.rs:321`): the template reading (`prints_only_arguments`, `util_text.rs:640`) moved into core,
+    closure-built constructors declaring that they draw or only mark a place; replaces the list `DRAWN` and covers
+    SIZELESSINK's marks; `MATRIX_ROWINK` section (c); 3
+  - DOENDV — [alignment] a tab or `\cr` read while a box opened in the cell is open closes it with one Error (tex.web
+    §1131; 2304.12827 loses text since #1542). Moved from v0.8.1: 40 papers have false cell ends on main, which it
+    turns into lost text. Round 2 is planned in `MATRIX_DOENDV` section 4: the debt of an inserted closer lasts for
+    the alignment, an unowed right brace at the cell frame is deleted, a progress guard at `stomach.rs:1843`, `\fbox`
+    counts two braces (`sect12.rs:690`), a bound on the salvage. `t/z6.tex` (`multline*`: `a \\ b & \egroup c`) is 101
+    Errors + Fatal on main; 4
+  - FBOXBRACES — [boxes] `\fbox` and `\colorbox` count one brace where latex.ltx:16186 has two, so
+    `\fbox{\parbox{2cm}{a & b}}` in a cell is 5 Errors with text lost, pdflatex 1 ("Misplaced alignment tab");
+    `sect12.rs:690`, `color_sty.rs:639`; step 4 of DOENDV, can go alone; 1
+  - BREQNTEXTDOLLAR — [binding] `$…$` in breqn's `{dmath}` errs twice a pair, pdflatex 0: `define_dmath`
+    (`breqn_sty.rs:42`) lacks `\lx@math@in@hbox`; witnesses 2008.09561, 2505.00001 (28 Errors); 1
+  - TAGBEFOREBRACE — [amsmath] `\tag0{$B_4$}`: amsmath.sty:2777 drops what stands before the brace;
+    `read_commands_before_brace` (`amsmath_sty.rs:3557`) stops at it; Perl too; witness 2405.05404; 1
+  - YFONTSINMATH — [binding] yfonts' `\textfrak{…$_2$…}` in math errs (yfonts.sty:116 is `\DeclareTextFontCommand`;
+    `yfonts_sty.rs:28-31` a bare group); witness 1902.08439; 1
+  - DISPLAYENDBRACE — [math] a `{` or `\begingroup` left open at a display environment's `\end` puts the rest of the
+    paper in the formula (`\begin{equation} R = M_{F_{(l+2)} \end{equation}`: pdflatex 2, ours 7; kernel `\[` right);
+    4 of 378,710 papers, cond-mat9407056 (101 Errors + Fatal → 13); plan `PLAN_DISPLAYENV` 5b item 5; 2
+  - FRAMELABELTOPLINE — [drawings] a `\fcolorbox` or `\framebox` label in a `picture` shows its top rule only beside
+    the text (the text's box paints over it) and its right rule only at the text's height: 1403.4069 Figures 9 and 11,
+    both browsers, 0.8.0 to main; 1
+  - TEXCOLUMNLETTER — [alignment] the `tex=` of a formula drops a cell whose whole text is the letter of its `b{…}` or
+    `m{…}` column: `$u=\begin{tabular}{b{1mm}b{1mm}} x & b \end{tabular}$` (array.sty) keeps `x&\end{tabular}`; `p{…}` is
+    right, the cell itself is kept. `trim_column_template` (`tex_tables.rs`) takes the letter for the template's. On
+    0.8.0 too. Synthetic, from the shape of math0310457's `b{1mm}` tables; 1
+  - SIZELESSINK — [tables] alone in an `@{}l@{}` cell, what draws at no size of ours still loses its row (0.8.0 and Perl
+    keep the first; pdflatex prints all): a rule in a box of no size (`\vbox to 0pt{\hrule width 10pt height 1pt\vss}`,
+    `\hbox to 9pt{\hrulefill}`: `tex_box.rs` records no width for it), and marks around blank content (`\underline`,
+    `\uline`, `\sout`, `\overline`, `\boxed`, `\cancel`, `\sqrt{\ }`), a `\colorbox{red}{\phantom{XX}}` at `\fboxsep=0pt`.
+    `holds_ink` knows neither a rule's stated size nor a background. No paper in 919; 1
+
+  - PARSCAN — [perf] every vertical-mode `\par` scans its box list backwards (`last_own_index`, `stomach.rs`; a second scan
+    since #1575): quadratic for TeX-as-program papers, time-limit Fatal (2503.24187, 34,584 words; the only known paper). A
+    private `BoxList` with a tail memo; byte-identical output, instruction counts before and after. In `stomach.rs` and
+    `tex_paragraph.rs`: never open beside GROUPDEPTHLIMIT, CYCLEMOUTHPOS, EQNARRAYEMPTY or PICTUREPAR; `RC_FILELOOKUPCOST`,
+    `PLAN_PARSCAN`, `BRIEF_PARSCAN`; 3
+  - TABTEMPLBRACE — [alignment] latex.ltx:16652-16675 wraps every l/c/r column of the kernel tabular in braces, so a cell's
+    stray `}` … `{` pair is forgiven; ours lacks the `}` token in the v-part: all text after the table lost (1212.2151; Perl
+    alike). Site `tabular_bindings` (`latex_constructs/mod.rs`), not under array.sty. After DOENDV
+    (`tex_tables.rs`) and CELLRELAX (`alignment/template.rs`); `latex_constructs/mod.rs` is shared with FOOTMARKSCAN,
+    UNICHARPROTECT and ABSTRACTSTORERULE; needs the full comparison and a perf check; `PLAN_TABTEMPLBRACE`,
+    `BRIEF_TABTEMPLBRACE`; 3
+  - FMSUPERSEDED — [frontmatter] `\author{\outauthor}` whose expansion reaches `\@author`, then the real `\author`:
+    `group_cut.rs:45` indexes block 1 with block 2's positions and panics (2408.00859; since #1481). With it the
+    net must not hand on a store that cannot be typeset where the note is digested (jasatex `\AU@grp`). Needs its
+    hostile set (2104.04331, 1712.00617); `RC_FULLRUN_PANIC` M2, `RC_CASCADE2` U5; 3
+  - SHORTSTACKCR — [alignment] `\shortstack{a\cr b}` or `\tabularnewline` in a stack inside an array.sty cell: latex.ltx
+    reads the body in an `\ialign`; ours rebinds only `\\`, so the `\cr` ends the outer cell: 6 Errors since #1542
+    (2407.01793; 2 papers). Older and wider than that: in a kernel `p{}` column (also tabularx `X`, `align*`, `array`,
+    `cases`, `pmatrix` per `ADV10_ALIGN` fact 6) the stack's `\cr` costs 8 Errors and all text after the table, on 0.8.0 too
+    (pdflatex clean). Plan: the stack also rebinds `\cr`, `\crcr` and `\tabularnewline` to its row end (`sect13.rs:260-274`)
+    and every alignment takes `\cr` back at its begin (`tex_tables.rs`: after DOENDV); DG to rule between that and a real
+    `\halign` for the stack; `RC2_ENDGROUP` B2, `PLAN_CELLGROUP3`; brief to write; 3
+  - CYCLEINPUT — [diagnostics] a box loop over an `\input` file's equal lines is called a cycle:
+    `\setbox0\hbox{\input{eqh}}` with 40,000 lines of `a\hbox{}b\hbox{}%` ends in `Fatal:Stomach:Recursion` (a 4-box window
+    held for 50,176 boxes) where pdflatex is clean, base and head alike; a Mouth token's file position reaches the gullet's
+    fingerprint (`gullet.rs:1837-1840`) but not the stomach's span salts. Fix: feed every file read's position into the span
+    history, or sample the current Mouth line once the guard is active; no arXiv witness; 1
+  - DOCSTYLECLSFIRST — [io] `\documentstyle{X}` takes the `.sty` binding and the paper's `X.sty` although the paper
+    ships `X.cls` (latex.ltx:18622-18624, latex209.def:143-154): cond-mat9805272; `tex_job.rs`
+    `\lx@documentstyle@impl`; needs a population first; `RC_SINGLES` C; 3
+  - ADDITIONINMACRO — [binding] a `\let\path` inside a macro body of tikz's files counts as "tikz defines `\path`", so
+    the document's `\newcommand{\path}` is refused and every "path" of the text is read as verbatim (1 paper).
+    `binding/additions.rs` `defines` must not count definitions inside macro bodies; needs a comparison;
+    `RC_SINGLES2` J; 3
+  - BIBCITEWRAPPED — [xref] `\b@<key>` holds `\lx@bibcite@label{key}{label}` where LaTeX's holds the label; a paper's
+    own author-year splitter runs away to `\par` and the rest of the paragraph is lost (gr-qc0006032; since
+    #1456). `\b@<key>` expands in one step to the label; touches #1456's guards. After BIBCITEBOUND (same file);
+    `RC_SINGLES3` O; 3
+  - PICNEST — [digestion] text in a picture, then `\put`, opens a picture inside the text (`find_insertion_point`
+    tries an auto-opened intermediate first; Perl alike): 38-69 pictures deep, `Fatal:post:convert` since #1335
+    (9 papers). A rule keyed on fractional openability, eight guards; every insertion passes there: only with a
+    clean full comparison. `RC_FULLRUN_POST` G1, `ADV_DEEPTREE`; 5
+  - ABSTRACTSTORERULE — [frontmatter] the general rule that replaces the name `abstract` in `additions.rs` `KEPT`: a paper's
+    definition that only STORES (its body assigns and typesets nothing) does not take the name of an element-printing
+    addition; one that prints in place does. The definers must pass the body (`latex_constructs/mod.rs` ~:308, `state.rs`
+    ~:6944, `defs/general.rs` ~:58). Its own batch; closes ABSTRACTWORD, ABSTRACTOWNHEAD and ABSTRACTNEVER where the class
+    has no abstract; 5
+  - AASDDATADECIMALS — `\decimals` written after `\startdata` in a deluxetable: the class only sets a flag there and no
+    cell is split (aastex701.cls:12024); ours splits the `D` cells from that row on, the same text in two cells. Also
+    emulateapj, whose class has no `D` column: ours splits. Markup only; small
+  - ACRONYMEMPTYTEXT — `{\small \acro{A}{…} \acro{B}{…}}` round entries leaves an empty `<text/>` in the open phrase;
+    markup only; small
+  - ACRONYMIGNORESPACES — a space after `\acro{K}{long}` is printed where acronym.sty:347 ends in `\ignorespaces`
+    (`\acro{D}{Delta} \emph{emph}`: pdflatex "Deltaemph", ours "Delta emph"); small
+  - ACRONYMITEMPARA — a blank line inside an `\item`'s text in `{acronym}` is a line break in one `definition` phrase,
+    where pdflatex sets two paragraphs; no word lost; small
+  - ACRONYMPRINTONLYUSED — `[printonlyused]`: an `\acro` entry never used is still listed (pdflatex leaves it out);
+    older than the list change; small
+  - ARABTEXGROUPMODE — four arabtex papers end with group or mode Errors of another cause: 2212.06468, 2310.14819,
+    2606.13218 (`\endgroup` "Attempt to close non-boxing group" and `\endlx@list`), 2608.13580 (`\hbox` "Attempt to end
+    mode restricted_horizontal"); the same before and after SINGLES4; 2
+  - ARABTEXUTFHANDBACK — in utf8 Arabic text the binding gives a `_` or `^` back to LaTeX (the script Error) in
+    `\LR{…}`, `<…>`, `\footnote` and `\marginpar`, the hand-backs of the manual probed against pdflatex. Silent where
+    pdflatex errs: any command or environment arabtex itself rejects there ("Illegal arabic command": `figure` with
+    `\caption{a_b}`, `\parbox`, `\section`, `itemize`, `tabular`, `minipage`, `\setbox`), and text inside math inside
+    the Arabic text (`$\text{a_b}$`, `$\mbox{c_d}$`: pdflatex "Missing $", ours 0 Errors, the formula unchanged); 1
+  - ARABTEXUTFTRANSLIT — under `\setcode{utf8}` arabtex transliterates the ASCII in Arabic text (utfcode.sty:37-72):
+    digits print as Arabic-Indic digits, `word` as ورد, `_` as a filled box and `^` as an Arabic glyph; ours prints each
+    as typed (with ARABTEXRAW); 1
+  - ENUMITEMNEWLISTGROUP — `{\newlist{glist}{enumerate}{1}}` then `\begin{glist}` outside the group: TeX 3 errors
+    (the environment is local), ours 1 Error ("The environment {glist} is not defined"), the item's text kept; the
+    same before SINGLES4; 1
+  - ENUMITEMUNKNOWNTYPE — `\newlist{x}{nosuchtype}{2}`: enumitem.sty:1736 raises "Unknown list type" (pdflatex 1
+    error), ours is silent, before and after SINGLES4; 1
+  - FOOTNOTELOCKED — a document's own `\def\footnote#1{[#1]}`, `\let\footnote\textbf` or `\renewcommand\footnote`
+    is refused by the lock (`sect03.rs`, `locked => true`): standard notes where pdflatex prints the document's form.
+    Older than SINGLES4; to check against the charter's lock rules before any work; 1
+  - MULTIBBLOWNCITE — a paper's own `\renewcommand\cite[1]{[MINE #1]}` after `\usepackage{multibbl}` is refused under the
+    kernel's `\cite` lock, and the binding's `\cite` then reads `[note]{list}{keys}` from a one-argument call: 4 Errors and
+    the next token lost (`\cite{ka} $x_1$`; pdflatex: "[MINE ka] x1"). No paper known; natbib's unlock
+    (`natbib_sty.rs` `\cite:locked`) is the model; small
+  - NEWTXNOTARG — newtxmath.sty:2995-3004 and newpxmath.sty:2548-2557 define a one-argument `\not` without the `\ifx`
+    chain; ours keeps the kernel's atom there, so `\not{\step}` with a one-argument `\step` is 8 Errors where TeX has 4
+    (no paper seen); 1
+  - NOTAMPERSAND — `a \not&= b` in `align` under txfonts: pdflatex 12 errors (the one-argument `\not` takes the `&`),
+    ours 0 Errors, before and after SINGLES4; 1
+  - NOTNEGSPACE — `\not\!\!E_T` and `\not{\!E}` are read as the slash applied to the negative space
+    (`not@(negthinspace) * E`), with and without txfonts, before and after SINGLES4; 1
+  - THMTOOLSREFNAMENULL — `\declaretheorem[refname={theorem,theorems},Refname={Theorem,Theorems}]{thm}` puts an
+    uncounted `<ERROR class="undefined">\null</ERROR>` in the `autorefcap` tag (same on main); small
+  - TXFONTSNOTLOOKUP — txfonts.sty:1049-1058 (and newtxmath.sty:2995, newpxmath.sty:2548) look up `\not<name>`, then
+    `\n<name>`, before drawing a slash: `\not u` prints ν, `\not e` ≠, `\not i` ∋ in the PDF, ours a struck letter. Not
+    bound: the lookups would rename almost every negated relation, and our `\n…` table has defects to fix first
+    (`\nleq` means "not-less-than-nor-greater-than"; PLAN_SINGLES4 lists four more); 2
+  - TXFONTSNOTODD — under txfonts and pxfonts `\not` now reads one argument as TeX does, so where TeX's own output is
+    garbage or an error ours follows it, without a message in all but one: `\not{\!\!E}_T` (TeX prints "E=≠T"),
+    `\not\hspace{-3pt}p` (TeX 2 errors, "−3ptp"), `\not\frac{1}{2}` ("12" after an empty fraction), `\not\text{R}`,
+    `\not\mathcal{R}`, `\not\mathbf{R}`, `\not\operatorname{R}` (the command takes the `\fi`), `{a\not}=b` (TeX 6
+    errors, ours 6). The one with a message TeX lacks: `\not\overline{AB}` (pdflatex 0 errors, a rule over nothing and
+    then "AB") is 2 Errors and an `\lx@text@overline` in `tex=`, 0 Errors before SINGLES4 (row OVERLINEFISAFE). None in
+    the 70 papers converted; a Warning for an argument that is a command with arguments is the open question; 1
+  - UNICODEMATHPRIME — under unicode-math a preamble `\renewcommand\prime{T}` is now the meaning of `'` and `^\prime`
+    (`f^{T}`), where lualatex prints the prime: unicode-math sets `\prime` again at `\begin{document}` and its `'` does
+    not go through `\prime` (derived from lualatex's output). The unicode-math binding should set its `\prime` there.
+    Minimal: `\usepackage{unicode-math}\renewcommand\prime{T}\begin{document}$f'$ $f^\prime$ $f''$`; no paper seen; 1
+  - TINYSOLUNDEFINED — 2512.04755 main.tex:145 `\TINYSOL` is undefined with us though the paper's `defs.tex:154`
+    defines it (1 Error; not investigated, no minimal input yet). Weight low.
+  - TABULARNEWLINEINCASES — `\tabularnewline` inside amsmath `cases` is `Error:unexpected:& Extra alignment tab`
+    (pdflatex clean; before and after LETPEEK): `\[ f = \begin{cases} a & \text{if $Z$} \tabularnewline c &
+    \text{otherwise} \end{cases} \]`. Witness 2512.04755 appendix.tex:3669. Weight low.

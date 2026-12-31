@@ -1,0 +1,24 @@
+% witness: 1409.4901, 1807.02963 (the peeking macro heads a tabular cell; the primed formula is in the NEXT row)
+% oracle:  pdflatex 0 errors; cells b, c / s', d
+% engines: MAIN1720 7 errors; 0.8.0 0; LETPEEK 0 (the \@ifstar closure now runs inside the cell: its \@let@token is
+%          cell-local, tex.web §1221)
+% expect:  as pdflatex
+% status:  GREEN (LETPEEK; was RED)
+% row:     errors 0
+% row:     has `<tr> <td align="left">b</td> <td align="left">c</td> </tr>`
+% row:     has `tex="s^{\prime}"`
+% row:     count 4 `<td `
+% row:     has `<p>Tail words.</p>`
+\documentclass{article}
+\usepackage{amsmath,array}
+\makeatletter
+\def\trans{\@ifnextchar[{\to}{\to}}
+\def\st{\@ifstar{a}{b}}
+\makeatother
+\begin{document}
+Before.
+
+\begin{tabular}{ll} \st & c \\ $s'$ & d \end{tabular}
+
+Tail words.
+\end{document}

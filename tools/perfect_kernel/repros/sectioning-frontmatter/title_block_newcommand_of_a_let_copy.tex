@@ -1,0 +1,22 @@
+% mechanism: `\let\my@page\@maketitle\newcommand\my@page{…}` in the class's `\maketitle` over report: an undefined name's copy is undefined in TeX; ours is read by meaning, not by name
+% witness: synthetic (neighbour of 1608.01385)
+% oracle:  pdflatex 0 `!`: the title page prints "Presented in Partial Fulfillment …" and "Dissertation Committee: …"
+% engines: rust MAIN080 kept; MAIN1728 lost the page
+% status:  RED (MAIN1728) -> GREEN (TITLEPAGENEWCMD)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<p align="center">Presented in Partial Fulfillment by</p>`
+% row:     has `<pubnote name="Dissertation Committee: ">Prof. Carol Member</pubnote>`
+\begin{filecontents}[overwrite]{tbletcopy.cls}
+\LoadClass{report}
+\def\member#1{\def\@member{#1}}\def\@member{}
+\renewcommand\maketitle{\let\my@page\@maketitle\newcommand\my@page{\begin{center}{\Large \@title \par}Presented in Partial Fulfillment by \@author\par Dissertation Committee: \@member\end{center}}\my@page\let\maketitle\relax}
+\end{filecontents}
+\documentclass{tbletcopy}
+\title{A Thesis Title}
+\author{Ann Author}
+\member{Prof. Carol Member}
+\begin{document}
+\maketitle
+Body text.
+\end{document}

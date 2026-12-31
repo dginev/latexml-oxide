@@ -148,6 +148,14 @@ thread_local! {
   static TITLE_READ: Cell<bool> = const { Cell::new(false) };
 }
 
+/// Is `cs`, by meaning, our own `\@maketitle` (or article.cls's page a title-page run puts at its marker) under a
+/// standard class set with its title page, where LaTeX has none (report.cls:175-207) and `\newcommand` takes the name
+/// (OD 1631)? osudissert96-mods.sty:749 `\renewcommand\maketitle{\newcommand\@maketitle{…}\@maketitle}`, 1608.01385.
+pub(crate) fn no_title_block_here(cs: &Token) -> bool {
+  (is_latex_maketitle(cs) || cs.defined_as(&T_CS!("\\lx@kernel@maketitle")))
+    && lookup_bool(&class_titlepage_key(&lookup_string(DOCUMENT_CLASS_BINDING)))
+}
+
 /// `\lx@title@page@family`: the `\and` family's meanings, at `\@author`'s first print in the run.
 pub(super) fn note_family() {
   FAMILY.with_borrow_mut(|family| {
@@ -239,10 +247,16 @@ pub(crate) fn title_page_reading() -> Result<Rc<TitlePageReading>> {
     inject.extend(marks);
   }
   inject.extend(title_mark()?);
-  // (last, as it takes the `\@maketitle` in force: one the class's `\maketitle` defines for itself is its own code)
-  // (its end is marked where it takes no argument, which would be the mark)
+  let found = T_CS!("\\@maketitle");
+  let has_block = !is_definable_without_compatibility(&found) && !no_title_block_here(&found);
   inject.extend(
-    mouth::tokenize_internal(if maketitle_parameters() == MaketitleParameters::None {
+    mouth::tokenize_internal(if source == TitlePageSource::Replay && !has_block {
+      // (LaTeX has no `\@maketitle` here: the class's `\maketitle` finds the name free, as its replay does, and only
+      // LaTeX's own `\maketitle`, called from it, prints article.cls's page)
+      r"\def\lx@maketitle@body{\begingroup\let\@maketitle\lx@kernel@maketitle\lx@print@maketitle\endgroup}\let\@maketitle\relax"
+    } else if maketitle_parameters() == MaketitleParameters::None {
+      // (last, as it takes the `\@maketitle` in force: one the class's `\maketitle` defines for itself is its own code)
+      // (its end is marked where it takes no argument, which would be the mark)
       r"\let\lx@found@maketitle\@maketitle\def\@maketitle{\lx@title@page@block\lx@title@page@block@begin\lx@found@maketitle\lx@title@page@block@end\lx@title@page@beside}"
     } else {
       r"\let\lx@found@maketitle\@maketitle\def\@maketitle{\lx@title@page@block\lx@title@page@block@begin\lx@found@maketitle}"

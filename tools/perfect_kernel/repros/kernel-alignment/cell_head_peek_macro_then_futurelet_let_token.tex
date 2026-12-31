@@ -1,0 +1,20 @@
+% witness: review of CELLHEADPEEK (a later cell's own \futurelet\@let@token; red on 0.8.0 too)
+% oracle:  pdflatex 0 errors; one row N, cube root of x, y
+% engines: 0.8.0 1 error (Extra alignment tab: the name \@let@token, left meaning "&" by the head peek, ended the
+%          column); MAIN1720 the same; LETPEEK 0
+% expect:  as pdflatex
+% status:  GREEN (LETPEEK; was RED)
+% row:     errors 0
+% row:     count 3 `<XMCell `
+% row:     count 1 `<XMRow>`
+\documentclass{article}
+\usepackage{amsmath,array,tabularx}
+\makeatletter
+\def\pk{\@ifnextchar({P}{N}}
+\def\st{\@ifstar{S}{n}}
+\makeatother
+\begin{document}
+\makeatletter
+\[ \begin{array}{rcl} \pk & \sqrt[3]{x} & \futurelet\@let@token\relax y \end{array} \]
+\makeatother
+\end{document}

@@ -1,0 +1,46 @@
+% witness: 2611.31775 (`\fcolorbox` at `\fboxsep=0pt` in `@{}l@{}`: 235 of 407 rows kept)
+% oracle:  pdflatex: every word prints; TeX's boxes of no size print (a `\vbox to 0pt`, a `(0,0)` picture)
+% engines: rust before ROWINK had no middle row in any table; Perl none for the pictures and the second-column `\vbox`
+%          (KNOWN_PERL_ERRORS #1742): Alignment.pm:464-470 calls a cell of no size empty, whatever it holds
+% expect:  each of the 14 tables has its 3 rows, the middle one with its content (and the table in a picture its row)
+% row:     errors 0
+% row:     count 43 `<tr`
+% row:     has `<td align="left" class="ltx_nopad_l ltx_nopad_r"><text backgroundcolor="#FFFFFF" cssstyle="padding:0.0pt" framecolor="#000000" framed="rectangle">atfcb</text></td>`
+% row:     has `<td class="ltx_nopad_r"/> <td align="left" class="ltx_nopad_l ltx_nopad_r"><text backgroundcolor="#FFFFFF" cssstyle="padding:0.0pt" framecolor="#000000" framed="rectangle">midfcb</text></td>`
+% row:     has `<td align="left" class="ltx_nopad_l ltx_nopad_r"><inline-block vattach="bottom"> <p width="0.0pt">atvbox</p> </inline-block></td>`
+% row:     has `<p width="0.0pt">midvbox</p>`
+% row:     has `<text align="left" depth="0.0pt" height="0.0pt" width="0.0pt" yoffset="0.0pt">atmbraise</text>`
+% row:     has `<text align="left" depth="0.0pt" height="0.0pt" width="0.0pt" yoffset="0.0pt">midmbraise</text>`
+% row:     has `<text align="left" depth="0.0pt" height="0.0pt" width="0.0pt" yoffset="0.0pt">atrbz</text>`
+% row:     has `<text align="left" depth="0.0pt" height="0.0pt" width="0.0pt" yoffset="0.0pt">midrbz</text>`
+% row:     has `<text>atpic</text>`
+% row:     has `<text>midpic</text>`
+% row:     has `<rule height="5.0pt" width="20.0pt"/>`
+% row:     has `<line points="0,0 27.67,0" stroke="#000000" stroke-width="0.4"/>`
+% row:     has `<td align="left">attable</td>`
+% row:     has `<p width="0.0pt">midmulti</p>`
+\documentclass{article}
+\usepackage{xcolor}
+\begin{document}
+\newcommand\T[1]{\begin{tabular}{@{}l@{}}A\\ #1\\ B\end{tabular}}
+\newcommand\M[1]{\begin{tabular}{l@{}l@{}}A&a\\ &#1\\ B&b\end{tabular}}
+\newcommand\fcb[1]{\fboxsep=0pt \fcolorbox{black}{white}{#1}}
+\newcommand\vz[1]{\vbox to 0pt{\hbox to 0pt{#1\hss}\vss}}
+\newcommand\mbraise[1]{\makebox[0pt][l]{\raisebox{0pt}[0pt][0pt]{#1}}}
+\newcommand\rbz[1]{\raisebox{0pt}[0pt][0pt]{\makebox[0pt][l]{#1}}}
+\newcommand\pic[1]{\begin{picture}(0,0)\put(0,0){#1}\end{picture}}
+
+\T{\fcb{atfcb}} \M{\fcb{midfcb}}
+
+\T{\vz{atvbox}} \M{\vz{midvbox}}
+
+\T{\mbraise{atmbraise}} \M{\mbraise{midmbraise}}
+
+\T{\rbz{atrbz}} \M{\rbz{midrbz}}
+
+\T{\pic{atpic}} \M{\pic{midpic}}
+
+\T{\vz{\vrule height 5pt width 20pt}} \M{\pic{\line(1,0){20}}}
+
+\T{\pic{\begin{tabular}{l}attable\end{tabular}}} \M{\multicolumn{1}{@{}l@{}}{\vz{midmulti}}}
+\end{document}

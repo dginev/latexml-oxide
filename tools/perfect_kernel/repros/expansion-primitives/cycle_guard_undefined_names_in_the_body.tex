@@ -1,0 +1,15 @@
+% witness: 2509.22524's loop with its registers, in the body
+% oracle:  pdflatex 100 "! Undefined control sequence.", then "That makes 100 errors; please try again.": no PDF
+% engines: rust MAIN080 = Fatal:Stomach:Recursion, a window of 2 boxes; rust MAIN1730 = Fatal:Timeout:Recursion, a window of 23 tokens, after 20,000,000 tokens (2 GB)
+% expect:  Fatal:Stomach:Recursion "Infinite digestion loop: a window of 2 box(es) repeated 100+ times …"
+% status:  RED (MAIN1730) -> GREEN (UNDEFSTUBID, one stub per undefined name)
+\documentclass{article}
+\makeatletter
+\begin{document}
+Text.
+\count@=5 \loop
+    \undefinedA \count@=0 \undefinedB
+    \ifnum\count@<7
+    \advance\count@\@ne
+    \repeat
+\end{document}
