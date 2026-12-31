@@ -278,7 +278,7 @@ raw mode.
 | `ws-procs9x6` | `.cls` | contributed | *alias of* `ws-rv9x6.cls` |
 | `ws-rv9x6` | `.cls` | contributed |  |
 
-## Packages (733)
+## Packages (734)
 
 | Name | Kind | Support | Note |
 |---|---|---|---|
@@ -450,6 +450,7 @@ raw mode.
 | `colm2025_conference` | `.sty` | contributed | Stub for colm2025_conference.sty (COLM 2025 conference template), and the COLM family binding: registered also as `colm`, which the versioned fallback reaches from colm2024_conference, colm2024_arxiv … |
 | `color` | `.sty` | ported |  |
 | `colordvi` | `.sty` | ported |  |
+| `colortab` | `.sty` | contributed |  |
 | `colortbl` | `.sty` | ported |  |
 | `commath` | `.sty` | contributed, raw + overrides |  |
 | `comment` | `.sty` | ported |  |
@@ -1016,7 +1017,7 @@ raw mode.
 | `zref-clever` | `.sty` | contributed, raw + overrides |  |
 | `zref-perpage` | `.sty` | contributed, raw + overrides |  |
 
-## Other binding files (engine pools, encodings, language and font-map files, TeX code files) (126)
+## Other binding files (engine pools, encodings, language and font-map files, TeX code files) (127)
 
 | Name | Kind | Support | Note |
 |---|---|---|---|
@@ -1040,6 +1041,7 @@ raw mode.
 | `british` | `.ldf` | beyond Perl, raw + overrides | babel-language stubs for `.ldf` files that aren't installed in minimal TeXLive environments. |
 | `canadian` | `.ldf` | beyond Perl, raw + overrides | babel-language stubs for `.ldf` files that aren't installed in minimal TeXLive environments. |
 | `ccicons` | `.fontmap` | beyond Perl |  |
+| `colortab` | `.tex` | contributed |  |
 | `cp852` | `.def` | ported, raw + overrides |  |
 | `croatian` | `.ldf` | beyond Perl, raw + overrides | babel-language stubs for `.ldf` files that aren't installed in minimal TeXLive environments. |
 | `csquotes` | `.def` | ported, raw + overrides |  |

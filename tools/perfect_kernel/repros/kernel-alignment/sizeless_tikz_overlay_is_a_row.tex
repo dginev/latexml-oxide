@@ -1,0 +1,30 @@
+% witness: synthetic (study RC3_ROWPRUNE, R6)
+% requires: tikz.sty
+% oracle:  pdflatex (two runs): the six words print; a named coordinate and an empty node print nothing
+% engines: rust before ROWINK and Perl have no middle row in any table (KNOWN_PERL_ERRORS #1742)
+% expect:  an overlay of ink is a row (3 rows in each of 7 tables); one that only marks a place is none (2 in each of 2)
+% row:     errors 0
+% row:     count 25 `<tr`
+% row:     count 1 `atpicture`
+% row:     count 1 `midpicture`
+% row:     count 1 `atnode`
+% row:     count 1 `midnode`
+% row:     count 1 `atplaced`
+% row:     count 1 `midplaced`
+% row:     count 1 `<svg:path d="M 0 0 L 39.37 0" style="fill:none"/>`
+\documentclass{article}
+\usepackage{tikz}
+\begin{document}
+\newcommand\T[1]{\begin{tabular}{@{}l@{}}A\\ #1\\ B\end{tabular}}
+\newcommand\M[1]{\begin{tabular}{l@{}l@{}}A&a\\ &#1\\ B&b\end{tabular}}
+
+\T{\tikz[overlay]\node{atpicture};} \M{\tikz[overlay]\node{midpicture};}
+
+\T{\tikz\node[overlay]{atnode};} \M{\tikz\node[overlay]{midnode};}
+
+\T{\tikz[remember picture,overlay]\node at (1,1){atplaced};} \M{\tikz[remember picture,overlay]\node at (1,1){midplaced};}
+
+\T{\tikz[overlay]\draw (0,0)--(1,0);}
+
+\T{\tikz[remember picture,overlay]\coordinate (a);} \M{\tikz[remember picture,overlay]\node (b) {};}
+\end{document}
