@@ -580,7 +580,7 @@ pub fn check_timeout_now() -> Result<()> { check_timeout_on(true, false) }
 
 /// [`check_timeout`] at a step that reads the input (`digest_body`'s): it also raises a resource Fatal its raise
 /// stashed (`error::record_last_fatal`), which a binding caught, as Perl's `Fatal` emptied the input it would read.
-fn check_timeout_reading() -> Result<()> { check_timeout_on(false, true) }
+pub fn check_timeout_reading() -> Result<()> { check_timeout_on(false, true) }
 
 fn check_timeout_on(exact: bool, reading: bool) -> Result<()> {
   if let Some(fatal) = take_stashed_fatal() {
@@ -3324,6 +3324,8 @@ pub fn digest_speculatively<T>(
   let result = gullet::reading_from_mouth(Mouth::default(), || -> Result<Digested> {
     bgroup();
     let digested = digest(tokens)?;
+    // (a Fatal stashed while they were read ended them, `fatal_stashed`: the run's)
+    check_timeout_reading()?;
     egroup()?;
     Ok(digested)
   });
@@ -3377,7 +3379,8 @@ fn pop_frames_to(depth: usize) -> Result<()> {
 pub fn digest_if_it_ends(tokens: Tokens) -> Result<Option<Digested>> {
   let resource_fatal_before = resource_fatal_latched();
   run_unless(
-    || digest(tokens),
+    // (a Fatal stashed while they were read ended them, `fatal_stashed`: the run's)
+    || digest(tokens).and_then(|digested| check_timeout_reading().map(|()| digested)),
     |result, _| {
       let runaway = result.as_ref().is_err_and(|err| {
         matches!(

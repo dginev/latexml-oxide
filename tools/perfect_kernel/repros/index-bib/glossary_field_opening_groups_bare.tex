@@ -1,8 +1,15 @@
+% mechanism: `stomach.rs` `digest_if_it_ends`: a run that ended by a stashed Fatal did not end by itself
 % witness: synthetic (glossary_field_opening_groups_without_end without its braces)
 % oracle:  pdflatex 0 errors: the symbol is never printed
-% engines: rust MAIN1755 Fatal:oom:alloc_failed, no document; GROUPDEPTHLIMIT Fatal:Timeout:GroupLimit, no text
+% engines: rust MAIN1755 Fatal:oom:alloc_failed, no document
 % expect:  as glossary_field_opening_groups_without_end
-% status:  RED (row CELLREADSON)
+% status:  RED (MAIN1755) -> GREEN (GROUPDEPTHLIMIT)
+% row:     errors 0
+% row:     warnings 1
+% row:     count 1 `Before.`
+% row:     lacks `role="symbol"`
+% row:     has `role="description">Desc</glossaryphrase>`
+% row:     count 1 `After.`
 \documentclass{article}
 \def\x{\begingroup\x}
 \usepackage{glossaries}\makeglossaries
