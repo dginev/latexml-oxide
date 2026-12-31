@@ -122,8 +122,9 @@ LoadDefinitions!({
   //   `\citeauthoryear` labels kluwer.bst writes (`\inlinecite` 64, `\opencite` 48 papers; 1306.4881, 1408.6262,
   //   astro-ph0001448, 0802.0687, astro-ph0307528). kluwer.cls has its own author-year code, natbib's in all but name,
   //   and never loads natbib: natbib stands for it here, borrowed (`\@ifpackageloaded{natbib}` stays false, as the
-  //   endnotes below), as `\citep`, `\citet`, `\citealp`, `\citeyear` and `\citeyearpar`, before the class's forms are
-  //   set (natbib's own `\shortcite` is `\cite`, natbib_sty.rs).
+  //   endnotes below), before the class's forms are set (natbib's own `\shortcite` is `\cite`, natbib_sty.rs). The forms
+  //   call natbib's private code: a paper gives natbib's names, which the class lacks, a meaning by the class's
+  //   (`\def\citet{\inlinecite}`, `\newcommand{\citep}[1]{\cite{#1}}`; astro-ph0210532, astro-ph0210531, 0711.4475).
   // - :1909-1975 the endnotes, endnotes.sty's interface (klunote.sty) without loading it: borrowed (`\theendnotes`
   //   31 papers; 0910.2393, 0711.4475, 0904.2540).
   // - :147 `\I` (bold I); :162-176 the math symbols, which the class composes from overprinted glyphs (`\dR` is
@@ -162,10 +163,10 @@ LoadDefinitions!({
   \let\inlinecite\cite
   \let\opencite\cite
 \else
-  \def\cite{\@ifstar{\citeyear}{\citep}}%
-  \def\shortcite{\citeyearpar}%
-  \def\opencite{\citealp}%
-  \def\inlinecite{\citet}%
+  \def\cite{\@ifstar{\citeyear}{\lx@natbib@citep}}%
+  \def\shortcite{\lx@natbib@citeyearpar}%
+  \def\opencite{\lx@natbib@citealp}%
+  \def\inlinecite{\lx@natbib@citet}%
 \fi
 \def\filedate{2000/04/29}
 \def\I{{\bf I}}

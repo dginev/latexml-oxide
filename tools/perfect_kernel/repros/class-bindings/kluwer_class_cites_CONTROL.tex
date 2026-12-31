@@ -1,0 +1,21 @@
+% mechanism: control of kluwer_natbib_names_over_the_class_cites: the class's names, nothing redefined
+% oracle:  pdflatex 0 errors: "Doe (2001), (Doe, 2001), Doe, 2001, (2001), 2001, (Doe, 2001, p. 3) end."
+% engines: rust MAIN1751 the same
+% status:  GREEN (no-regression)
+% row: errors 0
+% row: has `One <cite class="ltx_citemacro_citet"><bibref bibrefs="k" separator=";" show="Authors Phrase1{}{}{}YearPhrase2" yyseparator=","> <bibrefphrase>(</bibrefphrase> <bibrefphrase>)</bibrefphrase> </bibref></cite>`
+% row: has `, <cite class="ltx_citemacro_citep">(<bibref bibrefs="k" separator=";" show="AuthorsPhrase1{}{}{}Year" yyseparator=","> <bibrefphrase>, </bibrefphrase> </bibref>)</cite>`
+% row: has `, <cite class="ltx_citemacro_citep"><bibref bibrefs="k" separator=";" show="AuthorsPhrase1{}{}{}Year" yyseparator=","> <bibrefphrase>, </bibrefphrase> </bibref></cite>`
+% row: has `, <cite class="ltx_citemacro_citeyearpar">(<bibref bibrefs="k" separator=";" show="Year" yyseparator=","/>)</cite>`
+% row: has `, <cite class="ltx_citemacro_citeyear"><bibref bibrefs="k" separator=";" show="Year" yyseparator=","/></cite>`
+% row: has `, <cite class="ltx_citemacro_citep">(<bibref bibrefs="k" separator=";" show="AuthorsPhrase1{}{}{}Year" yyseparator=","> <bibrefphrase>, </bibrefphrase> </bibref>, p. 3)</cite>`
+% row: count 1 ` end.`
+\documentclass{kluwer}
+\begin{document}
+\begin{article}
+One \inlinecite{k}, \cite{k}, \opencite{k}, \shortcite{k}, \cite*{k}, \cite[p.~3]{k} end.
+\begin{thebibliography}{9}
+\bibitem[\protect\citeauthoryear{Doe}{2001}]{k} Doe J. 2001, Journal.
+\end{thebibliography}
+\end{article}
+\end{document}
