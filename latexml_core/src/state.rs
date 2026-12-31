@@ -3357,7 +3357,7 @@ fn copy_number_forms_stand(frame: &mut CopyProvidesFrame) {
 
 /// Is `token` the form of a counter's number, or of a reference to it ([`counter_part`]), not of a list's, which stands in its
 /// label (1706.04363)?
-pub fn is_number_form(token: &Token) -> bool {
+pub(crate) fn is_number_form(token: &Token) -> bool {
   counter_part(&arena::to_string(token.get_cs_name())).is_some_and(|ctr| !numbered_in_a_label(&ctr))
 }
 
