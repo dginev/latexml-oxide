@@ -2695,7 +2695,7 @@ mod tests {
     std::os::unix::fs::symlink(root.path().join("outside.tex"), src.join("Linked.tex")).unwrap();
     let bases = [src.clone()];
     // (a file is told by what it holds: macOS finds `intro.tex` itself, by the name asked)
-    let text = |p: std::path::PathBuf| std::fs::read_to_string(p).unwrap();
+    let text = |p: PathBuf| std::fs::read_to_string(p).unwrap();
     let path = |name: &str, confined: bool| tex_input(&bases, name, &src, confined);
     let found = |name: &str, confined: bool| path(name, confined).map(text);
     assert_eq!(found("intro", true), Some("I.\n".into()));
