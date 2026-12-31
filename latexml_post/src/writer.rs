@@ -327,11 +327,53 @@ pub fn same_bytes(a: &Path, b: &Path) -> bool {
   }
 }
 
-/// Whether a bundled resource's embedded bytes are written to `dest`: only where it is missing or an empty regular file
-/// (#312's truncated leftover). A non-empty file in place is used as-is, a user's or an older release's; a directory
-/// still goes to the write and its error.
-pub fn needs_write(dest: &Path) -> bool {
-  !fs::metadata(dest).is_ok_and(|m| m.is_file() && m.len() > 0)
+/// What a file of a bundled resource's name holds, against `bytes`, this binary's copy (OD #1165).
+#[derive(Debug, PartialEq, Eq, Clone, Copy)]
+pub enum Held {
+  /// Missing, an empty regular file (#312), a directory, or a symbolic link that leads to none of the user's file
+  /// and this binary's bytes: written, a link replaced and never written through (OD #1183).
+  Nothing,
+  /// This binary's bytes: left alone, no write and no new date.
+  Current,
+  /// A release's copy other than this binary's (`bundled_history::known_earlier`): ours and unedited, so replaced.
+  Earlier,
+  /// Anything else, or unreadable: the user's own file, kept.
+  Users,
+}
+
+/// [`Held`] for the file at `dest`, a destination; hashed only when its bytes differ from `bytes`.
+pub fn held(dest: &Path, bytes: &[u8]) -> Held {
+  match fs::symlink_metadata(dest) {
+    Ok(meta) if meta.is_file() && meta.len() > 0 => {
+      fs::read(dest).map_or(Held::Users, |existing| held_bytes(&existing, bytes))
+    },
+    // A link is judged by the non-empty regular file it leads to: the user's or this binary's keeps the link. A
+    // confined conversion follows it only where it may read (OD #1183); the bytes are compared, never copied.
+    Ok(meta) if meta.file_type().is_symlink() => {
+      let target = latexml_core::util::pathname::read_allowed(&dest.to_string_lossy())
+        && fs::metadata(dest).is_ok_and(|target| target.is_file() && target.len() > 0);
+      match target
+        .then(|| fs::read(dest).ok())
+        .flatten()
+        .map(|existing| held_bytes(&existing, bytes))
+      {
+        Some(kept @ (Held::Users | Held::Current)) => kept,
+        _ => Held::Nothing,
+      }
+    },
+    _ => Held::Nothing,
+  }
+}
+
+/// [`Held`] for a non-empty file's bytes. The list may hold this binary's own digest, so the byte compare comes first.
+pub fn held_bytes(existing: &[u8], bytes: &[u8]) -> Held {
+  if existing == bytes {
+    Held::Current
+  } else if crate::bundled_history::known_earlier(existing) {
+    Held::Earlier
+  } else {
+    Held::Users
+  }
 }
 
 /// Whether `a` and `b` name the same existing file (by canonical path). A copy onto itself
@@ -827,6 +869,118 @@ mod tests {
         "{}",
         dest.display()
       );
+    }
+  }
+
+  /// OD #1165: what a destination's file of a bundled name holds. 0.8.0's `LaTeXML.css` is known by its digest alone.
+  #[test]
+  fn held_tells_an_earlier_release_from_a_users_file() {
+    use crate::bundled_history::{EARLIER, known_earlier};
+    assert!(
+      EARLIER.windows(2).all(|pair| pair[0] < pair[1]),
+      "sorted, unique"
+    );
+    assert!(EARLIER.iter().all(|d| {
+      d.len() == 64
+        && d
+          .bytes()
+          .all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b))
+    }));
+    let of_0_8_0 = "acffbd5fa020fce08c069b55254342aae93dc3641afa7f816b231cb1b9a54c93";
+    assert!(EARLIER.binary_search(&of_0_8_0).is_ok());
+    let bundled = include_bytes!("../resources/CSS/LaTeXML.css");
+    // (0.8.0's `ltx-ulem.css`, the shortest sheet an earlier release shipped that this one changed)
+    let ulem_0_8_0 = "\n.ltx_ulem_uline     { border-bottom:1px solid  black; }\n.ltx_ulem_uuline    { border-bottom:3px \
+                      double black; }\n.ltx_ulem_dashuline { border-bottom:1px dashed black; }\n.ltx_ulem_dotuline  { \
+                      border-bottom:1px dotted black; }\n.ltx_ulem_uwave     { border-bottom:3px groove black; } \
+                      /*!?!!?!*/\n.ltx_ulem_sout      { text-decoration:line-through; }\n.ltx_ulem_xout      { \
+                      text-decoration:line-through; } /*Should be multiple slashes! How??*/\n";
+    assert!(known_earlier(ulem_0_8_0.as_bytes()));
+    assert!(!known_earlier(b"/* mine */"));
+
+    let dir = tempfile::tempdir().expect("tempdir");
+    let dest = dir.path().join("LaTeXML.css");
+    assert_eq!(held(&dest, bundled), Held::Nothing, "missing");
+    fs::write(&dest, b"").unwrap();
+    assert_eq!(held(&dest, bundled), Held::Nothing, "empty (#312)");
+    fs::write(&dest, b"/* mine */").unwrap();
+    assert_eq!(held(&dest, bundled), Held::Users);
+    fs::write(&dest, vec![b'x'; bundled.len()]).unwrap();
+    assert_eq!(
+      held(&dest, bundled),
+      Held::Users,
+      "same length, other bytes"
+    );
+    fs::write(&dest, bundled).unwrap();
+    assert_eq!(held(&dest, bundled), Held::Current);
+    fs::write(&dest, ulem_0_8_0).unwrap();
+    assert_eq!(held(&dest, bundled), Held::Earlier);
+    fs::write(&dest, bundled).unwrap();
+    let as_dir = dir.path().join("dir.css");
+    fs::create_dir(&as_dir).unwrap();
+    assert_eq!(
+      held(&as_dir, bundled),
+      Held::Nothing,
+      "a directory goes to the write and its error"
+    );
+    // A symbolic link is judged by its target; `Nothing` has the write replace the link, never its target (OD #1183).
+    #[cfg(unix)]
+    {
+      use std::os::unix::fs::{PermissionsExt, symlink};
+      let target = dir.path().join("target.css");
+      let link = dir.path().join("link.css");
+      symlink(&target, &link).unwrap();
+      assert_eq!(held(&link, bundled), Held::Nothing, "dangling");
+      let rows: [(&[u8], Held, &str); 4] = [
+        (b"/* mine */", Held::Users, "the user's"),
+        (bundled, Held::Current, "this binary's"),
+        (ulem_0_8_0.as_bytes(), Held::Nothing, "an earlier release's"),
+        (b"", Held::Nothing, "empty"),
+      ];
+      for (content, expected, row) in rows {
+        fs::write(&target, content).unwrap();
+        assert_eq!(held(&link, bundled), expected, "a link to {row}");
+      }
+      let twice = dir.path().join("twice.css");
+      symlink(&link, &twice).unwrap();
+      fs::write(&target, b"/* mine */").unwrap();
+      assert_eq!(held(&twice, bundled), Held::Users, "a link to a link");
+      let to_dir = dir.path().join("to_dir.css");
+      symlink(&as_dir, &to_dir).unwrap();
+      assert_eq!(
+        held(&to_dir, bundled),
+        Held::Nothing,
+        "a link to a directory"
+      );
+      // An unreadable file is not ours to replace; a link to one is, the file itself stays.
+      let locked = dir.path().join("locked.css");
+      fs::write(&locked, b"/* mine */").unwrap();
+      fs::set_permissions(&locked, fs::Permissions::from_mode(0o000)).unwrap();
+      if fs::read(&locked).is_err() {
+        assert_eq!(held(&locked, bundled), Held::Users);
+        let to_locked = dir.path().join("to_locked.css");
+        symlink(&locked, &to_locked).unwrap();
+        assert_eq!(held(&to_locked, bundled), Held::Nothing);
+      }
+      // A link to a FIFO is not opened (a read would wait for a writer): the judging runs beside a 30 s limit.
+      let pipe = dir.path().join("pipe");
+      if std::process::Command::new("mkfifo")
+        .arg(&pipe)
+        .status()
+        .is_ok_and(|made| made.success())
+      {
+        let to_pipe = dir.path().join("to_pipe.css");
+        symlink(&pipe, &to_pipe).unwrap();
+        let (done, judged) = std::sync::mpsc::channel();
+        std::thread::spawn(move || done.send(held(&to_pipe, bundled)));
+        assert_eq!(
+          judged.recv_timeout(std::time::Duration::from_secs(30)),
+          Ok(Held::Nothing),
+          "a link to a FIFO"
+        );
+      } else {
+        eprintln!("Skip: no mkfifo, the FIFO row of `held` did not run");
+      }
     }
   }
 
