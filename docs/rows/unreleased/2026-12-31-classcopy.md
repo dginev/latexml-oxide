@@ -5,7 +5,7 @@ v0.8.2:
   - CLASSCOPYRECORD — [frontmatter] a raw class that keeps `\@author` as a two-argument record (`{name}{notes}`,
     jasatex.cls:4141-4172) loses its affiliations: our locked `\author` stores the bare name (`sect05.rs:1314`), the replay of the
     class's `\maketitle` errs and is dropped, a Warning only. Repro `sectioning-frontmatter/net_store_of_class_operators_is_no_note`
-    (pdflatex prints both affiliations). Fix: keep the class's record and its cleared value for the class's code. No paper known
+    (pdflatex prints both affiliations); its other stores keep their words (`net_store_keeps_the_words_beside_a_class_operator`). Fix: keep the class's record and its cleared value for the class's code. No paper known
     beside the REVTeX copies closed here; 1
   - CLASSCOPYWRAP — [bindings] a renamed class loaded by another raw class (`\LoadClassWithOptions{jasatex}` in a three-line
     wrapper) is still read raw, 1 Error and no affiliation: inside a raw file only a declaration routes a load
@@ -14,8 +14,20 @@ v0.8.2:
     class's, is read raw and loses its affiliations (matrix: 40 cells of 660). Fix to weigh: compare such a class with every bound
     class of TeX Live that defines its front matter commands; reach not measured; 1
 
+  - NETPRUNE — [frontmatter] the unclaimed-text net's notes are pruned no more: the emitter drops their `_net` key
+    (`emit.rs` `routing_key`), so `insert.rs` `keep_unclaimed_net_notes` finds none, and a word below its floor or an e-mail line
+    stays a note, uncounted. RED repro `sectioning-frontmatter/net_shaped_store_email_line_is_a_contact_red`; any raw class. Fix: keep
+    the key, as `_unread` is, and compare the papers of 98c and 105a; 1
+  - CLASSCOPYTITLEPART — [bindings] a renamed copy that adds a line to the title page in another command than `…maketitle` loses it:
+    `Journal of X` in amsart's `\@settitle` or `\@setabstracta` prints in the PDF and not on the page. Fix: compare every command the
+    title page reaches (`own_file.rs`). No paper seen; 1
+  - CLASSCOPYDATENAME — [bindings] a copy of amsart that sets `\datename{Submitted:}` prints "Date:", and its own `\PII` beside a
+    `\publname` is lost (`\@serieslogo` is set in a document hook, which is not run). No paper seen; 1
+
 LONG_TAIL:
 
+  - CLASSCOPYHOOKTEXT — [bindings] of a copy's document hooks only the text of its own file is read for formats: one set in a
+    file the hook inputs, or in an option's code, is not seen. No paper seen; 1
   - CLASSCOPYOWNPAGE — [bindings] a renamed class that sets its own title page is read as itself, so a REVTeX one keeps the raw
     reading's losses (m-elsarticle.cls, 0905.0819, loses its address), while a copy that declares the bound name loses the words its
     title page adds ("Journal of X", 0.8.0 the same). Fix: the copy route prints what the copy's `\@maketitle` adds; 1
@@ -23,8 +35,9 @@ LONG_TAIL:
 ## Notes
 
 - CLASSCOPY: 35,942 census papers ship 1,858 class files with no binding by name or declaration (581 more by one or the other);
-  the headers of 41 name a class we bind, and 18 of them (4 jasatex.cls) are now read as that class: none of their pages is
-  worse. Header options (`classes.dtx (with options:
+  the headers of 41 name a class we bind, and 18 of them (4 jasatex.cls) are now read as that class. Their pages and the
+  32 JASA papers', counted against the raw reading: as many citations in the PDF's form (superscript, or on-line for
+  `\onlinecite`), as many "II.A" references (374), no placeholder copyright, every affiliation, 0 Errors. Header options (`classes.dtx (with options:
   `article')`) are no candidate: of 36 such files that share half their lines with article, report or book, 35 set a title page of
   their own.
 - No line test where TeX Live lacks the named class (elsart, jfm, siamltex, lipics): its names decide (OD 1560), and an edit inside
