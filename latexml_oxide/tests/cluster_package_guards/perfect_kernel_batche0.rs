@@ -3703,7 +3703,9 @@ const KERNEL_TOKEN_SPELLINGS: &[(&str, usize)] = &[
   // (PANELS, 226 -> 225: the measure of a sub-float's body moved to sub_float_width.rs)
   // (STATEDLENSCAN, 225 -> 230: `scan_stated_length` reads a stated length's expression as TeX's scanner does, a brace
   // group, its end and a space told by catcode; the operators are the calc binding's declaration, none named here)
-  ("latexml_engine/src/latex_constructs/mod.rs", 230),
+  // (UNICHARPROTECT, 230 -> 235: the case changer tells a declared character by its meaning, whose body's head is
+  // `\lx@utfviii@defined`, then reads its code point; `has_meaning` of the language's l3text rules)
+  ("latexml_engine/src/latex_constructs/mod.rs", 235),
   // (FATENG: `\@ctrerr`'s meaning put aside and back, `\footnoterule`'s compared, `footnote` found in `\cl@page`)
   // (REGKERN: a script is told by meaning, `\\sp` is a `^`; the rest are `\\@thefnmark`, the `$`s of a definition and of
   // its expansion, by catcode, and `\\ensuremath` put before a mark)
@@ -3762,7 +3764,9 @@ const KERNEL_TOKEN_SPELLINGS: &[(&str, usize)] = &[
   // (SYMFAMILY, 64 kept: `\sym<font>`'s meaning is read in symbol_fonts.rs, and `\DeclareMathSymbol` tells a character
   // from a control sequence, latex.ltx:13479)
   // (FATENG, 64 -> 65: `\@star@or@long` reads its star, as `\@ifstar` in sect13.rs does)
-  ("latexml_engine/src/latex_constructs/sect08.rs", 64),
+  // (UNICHARPROTECT, 64 -> 67: l3text's code-point step asks by catcode whether its text is one active character, as
+  // expl3-code.tex:36873-36880 does; the other two read whether l3text is there and its case word)
+  ("latexml_engine/src/latex_constructs/sect08.rs", 67),
   ("latexml_engine/src/latex_constructs/sect09.rs", 1),
   // (LOSTTEXT6 r1, 3 -> 6: `runs_the_kernel_arraycr` reads `\@arraycr` by meaning, `lookup_meaning`, and the `${` its
   // body opens with by catcode, as TeX reads a math shift and a brace; no token spelling is read)
