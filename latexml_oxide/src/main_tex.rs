@@ -2694,42 +2694,39 @@ mod tests {
     #[cfg(unix)]
     std::os::unix::fs::symlink(root.path().join("outside.tex"), src.join("Linked.tex")).unwrap();
     let bases = [src.clone()];
-    let found = |name: &str, confined: bool| tex_input(&bases, name, &src, confined);
-    assert_eq!(found("intro", true), Some(src.join("Intro.tex")));
-    assert_eq!(found("INTRO.tex", true), Some(src.join("Intro.tex")));
-    assert_eq!(
-      found("fig/Sliding_2.tex", true),
-      Some(src.join("fig/sliding_2.tex"))
-    );
-    assert_eq!(
-      found("fig/Sliding_2", true),
-      Some(src.join("fig/sliding_2.tex"))
-    );
-    assert_eq!(found("tail", true), Some(src.join("Tail")));
+    // (a file is told by what it holds: macOS finds `intro.tex` itself, by the name asked)
+    let text = |p: std::path::PathBuf| std::fs::read_to_string(p).unwrap();
+    let path = |name: &str, confined: bool| tex_input(&bases, name, &src, confined);
+    let found = |name: &str, confined: bool| path(name, confined).map(text);
+    assert_eq!(found("intro", true), Some("I.\n".into()));
+    assert_eq!(found("INTRO.tex", true), Some("I.\n".into()));
+    assert_eq!(found("fig/Sliding_2.tex", true), Some("S.\n".into()));
+    assert_eq!(found("fig/Sliding_2", true), Some("S.\n".into()));
+    assert_eq!(found("tail", true), Some("T.\n".into()));
     assert_eq!(found("outro", true), None);
     // The folder nearer the reading file answers first, in any letter case, before the candidate's own.
     let nested = [src.join("fig"), src.clone()];
     assert_eq!(
-      tex_input(&nested, "sliding_2", &src, true),
-      Some(src.join("fig/sliding_2.tex"))
+      tex_input(&nested, "sliding_2", &src, true).map(text),
+      Some("S.\n".into())
     );
     assert_eq!(
-      tex_input(&nested, "Intro", &src, true),
-      Some(src.join("Intro.tex"))
+      tex_input(&nested, "Intro", &src, true).map(text),
+      Some("I.\n".into())
     );
     #[cfg(unix)]
     {
       assert_eq!(found("linked", true), None);
-      assert_eq!(found("linked", false), Some(src.join("Linked.tex")));
+      assert_eq!(found("linked", false), Some("O.\n".into()));
     }
     // A name that leaves the source by its spelling is none, confined, and its folder is not listed.
     assert_eq!(found("../Outside", true), None);
-    assert_eq!(found("../Outside", false), Some(src.join("../outside.tex")));
+    assert_eq!(found("../Outside", false), Some("O.\n".into()));
     // The exact name wins over its twin in another letter case (a file system that tells them apart).
     write(&src, "intro.tex", "i.\n");
     if std::fs::read_to_string(src.join("Intro.tex")).unwrap() == "I.\n" {
-      assert_eq!(found("intro", true), Some(src.join("intro.tex")));
-      assert_eq!(found("Intro", true), Some(src.join("Intro.tex")));
+      assert_eq!(path("intro", true), Some(src.join("intro.tex")));
+      assert_eq!(path("Intro", true), Some(src.join("Intro.tex")));
     }
   }
 
