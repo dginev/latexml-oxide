@@ -22,6 +22,7 @@ use super::{
   calls::{document_note_call, note_call_end},
   content::{arguments_end, reads_definition, reads_no_argument, reads_past},
   dom::{Kind, norm},
+  ink_check::check_inks,
   plan::{self, Key, Owner, api_call},
   repart::{crosses_columns, entry_span, joined_across_cells, prefix_tokens},
   *,
@@ -825,7 +826,7 @@ type NameRun = (Vec<Token>, (usize, usize), usize, Option<usize>);
 /// [`event_run`], the run of the block's tokens it was taken from (from, to), where the tokens written end (past
 /// `to` where the run's balance or `content::Field::past_held_undefined` grew it), and where the run reads on to past
 /// what the name's cover or its own tokens hold, over what an accent at its end sets ([`past_what_it_set`]), if it does.
-fn event_run_at(
+pub(super) fn event_run_at(
   field: &Field,
   events: &[Event],
   (first, last): (&Event, &Event),
@@ -3260,7 +3261,35 @@ fn creator_call_of(c: &RCreator) -> Option<FieldCreator> {
 /// A call's content's events, formulas and environments, from a stamped rehearsal of it, as `plan::cut` reads a piece (its
 /// positions the call's own, from 0: the author field's 15 bits).
 pub(super) fn rehearsed(content: &[Token]) -> Result<Option<CallRead>> {
-  Ok(rehearsed_with_expansions(content)?.map(|(read, _)| read))
+  let Some((read, _)) = rehearsed_with_expansions(content)? else {
+    return Ok(None);
+  };
+  inks_checked(content, read).map(Some)
+}
+
+/// `read` with the inks of `content` no cut of it prints again marked ([`check_inks`]).
+fn inks_checked(content: &[Token], mut read: CallRead) -> Result<CallRead> {
+  let (events, formulas, frames, _) = &read;
+  let field = Field {
+    tokens: content,
+    base: 0,
+    formulas,
+    frames,
+    held: &[],
+    aligned: aligned(events),
+    groups: Default::default(),
+  };
+  let unlike = check_inks(&field, events, &[], |tokens| {
+    let stamped = field_stamped(2, 0, tokens.unlist_ref());
+    Ok(
+      match rehearse(stamped, None, TitleMarks::Fnsymbol, &[], lex_with_inks)? {
+        Rehearsal::Done { value: (events, ..), .. } => Some(events),
+        Rehearsal::Skipped(_) => None,
+      },
+    )
+  })?;
+  read.2.unlike = unlike;
+  Ok(read)
 }
 
 /// [`rehearsed`], with the expansions of the document's macros the content calls (`field_notes::HeldExpansion`).
@@ -3299,6 +3328,7 @@ fn rehearsed_unfolded(content: &[Token]) -> Result<Option<(Vec<Token>, CallRead)
     (read, expansions) = again;
     tokens = unfolded;
   }
+  let read = inks_checked(&tokens, read)?;
   Ok(Some((tokens, read)))
 }
 

@@ -1,0 +1,33 @@
+% Seven authors with their notes from a macro that calls itself once per author. LaTeXML opens such a macro four levels
+% deep (UNFOLD_LEVELS); the fifth name was then written as the macro, which prints the last four names and their notes.
+% witness: 2504.13757
+% oracle:  pdflatex 0 errors, seven names with a note each
+% engines: rust MAIN1751 errors 1 (merged_creators), the fifth creator "Di Evans, Ed Fox, Flo Gray, Gus Hill" with four
+%          notes; 0.8.0 seven creators, a note each; Perl one creator holding the seven names
+% expect:  seven creators, one name and one note each (the first notes' numbers are a row's: AUTHORCOUNTREPLAY)
+% status:  RED (MAIN1751) -> GREEN (AUTHORLOOP)
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     warnings 7
+% row:     count 7 `<creator `
+% row:     count 7 `role="thanks"`
+% row:     has `<personname>Di Evans</personname>`
+% row:     has `<personname>Ed Fox</personname>`
+% row:     has `<personname>Flo Gray</personname>`
+% row:     has `<personname>Gus Hill</personname>`
+\documentclass{article}
+\expandafter\def\csname n1\endcsname{Ann Able}
+\expandafter\def\csname n2\endcsname{Bob Cole}
+\expandafter\def\csname n3\endcsname{Cy Dorn}
+\expandafter\def\csname n4\endcsname{Di Evans}
+\expandafter\def\csname n5\endcsname{Ed Fox}
+\expandafter\def\csname n6\endcsname{Flo Gray}
+\expandafter\def\csname n7\endcsname{Gus Hill}
+\newcommand\nm[1]{\csname n#1\endcsname}
+\newcount\ac
+\newcommand\pr{\nm{\the\ac}\thanks{G\the\ac}\ifnum\ac<7 , \global\advance\ac by 1 \pr\fi}
+\title{T}
+\author{\global\ac=1 \pr\\ Univ A}
+\begin{document}
+\maketitle
+\end{document}

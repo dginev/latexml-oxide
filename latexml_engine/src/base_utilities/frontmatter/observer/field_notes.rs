@@ -111,6 +111,8 @@ impl FieldNotes {
       environments,
       groups,
       conditionals: self.conditionals.clone(),
+      chains: self.chains.clone(),
+      unlike: Vec::new(),
     }
   }
 }
@@ -202,6 +204,9 @@ pub struct FieldNotes {
   pub groups:        GroupNotes,
   /// what the conditionals read ([`FieldFrames::conditionals`])
   conditionals:      Vec<(u16, u16)>,
+  /// what the expandable primitives read ([`FieldFrames::chains`]), and the last expansion of a field token, as far as it read
+  chains:            Vec<(u16, u16)>,
+  chain_read:        (u16, u16),
   /// how many conditionals the last expansion left open
   conditionals_open: usize,
   /// `\c@footnote` as the last invocation left it (`None`: the format has none), and the positions `start..end` of the
@@ -724,6 +729,11 @@ fn with_expandable(token: &Token, test: impl Fn(&Expandable) -> bool) -> bool {
   macro_of(token).is_some_and(|meaning| test(&meaning))
 }
 
+/// Whether `token` is an `\expandafter`, a `\let` copy of it too.
+pub(super) fn expands_past_next(token: &Token) -> bool {
+  with_expandable(token, |meaning| meaning.cs == *TOKEN_EXPANDAFTER)
+}
+
 /// Note the expansion of the field token `token`, its tokens about to go on the input: a kernel's or a binding's macro, or a
 /// command of the title code (klmm.sty's `\instref`, 2606.12100), a paper's macro reached opens a run ([`keep_declared`]),
 /// its arguments of the field's own positions none of it (`\mbox{\def\x{1}}`, `\parbox`); a block break its binding
@@ -752,6 +762,9 @@ fn field_expansion(token: &Token, cover: FieldCover, expansion: &Tokens) {
         cover.end
       };
       notes.conditionals.push((pos, end.max(pos + 1)));
+    }
+    if own {
+      note_chain(notes, token, (pos, cover.end));
     }
     if own && !in_a_definition(&notes.declarations, pos) {
       let call = (pos, cover.end.max(pos + 1));
@@ -807,6 +820,37 @@ fn field_expansion(token: &Token, cover: FieldCover, expansion: &Tokens) {
   });
 }
 
+/// Note what the field's own token `token` read when an expandable primitive ([`FieldFrames::chains`]): a native macro that
+/// reads what follows for itself (tex.web §372, §465, §470), none that takes several arguments. An `\expandafter` read the
+/// token after it and what the expansion of the one after that, heard just before, read.
+fn note_chain(notes: &mut FieldNotes, token: &Token, (pos, end): (u16, u16)) {
+  let inner = std::mem::replace(&mut notes.chain_read, (pos, end));
+  let inner = if inner.0 > pos { inner.1 } else { 0 };
+  let past_next = expands_past_next(token);
+  let primitive = past_next
+    || with_expandable(token, |meaning| {
+      matches!(meaning.expansion, Some(ExpansionBody::Closure(_)))
+        && meaning
+          .paramlist
+          .as_ref()
+          .is_none_or(|params| params.get_parameters().len() < 2)
+    });
+  if !primitive {
+    return;
+  }
+  // (nothing of the field left on the input says no end: an argument digested in a mouth of its own, the field's last tokens)
+  let left = with_pushback(|input| input.last().is_some_and(|next| next.prov != 0));
+  let end = if left == Some(true) && !past_next {
+    end
+  } else {
+    end.max(inner).max(pos + 2).min(notes.end)
+  };
+  notes.chain_read.1 = notes.chain_read.1.max(end);
+  if end > pos + 1 {
+    notes.chains.push((pos, end));
+  }
+}
+
 /// Whether `pos` is inside a definition the field made: its token is one of a macro's body when it runs.
 fn in_a_definition(declarations: &[FieldDeclaration], pos: u16) -> bool {
   declarations
@@ -860,7 +904,7 @@ fn note_call_read(notes: &mut FieldNotes, token: &Token, pos: u16, end: u16, box
 /// before it, the inner ones first (`\expandafter\def\expandafter\y…`); any other expansion ends those, a prefix waiting past it.
 fn read_lead(waiting: Option<u16>, expanded: Option<(u16, Token)>) -> Option<u16> {
   match expanded {
-    Some((pos, token)) if with_expandable(&token, |meaning| meaning.cs == *TOKEN_EXPANDAFTER) => {
+    Some((pos, token)) if expands_past_next(&token) => {
       Some(waiting.map_or(pos, |lead| lead.min(pos)))
     },
     _ => waiting,

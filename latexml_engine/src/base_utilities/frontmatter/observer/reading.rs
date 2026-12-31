@@ -10,6 +10,7 @@ use std::fmt::Write as _;
 use latexml_core::{state::if_stack_depth, token::AUTHOR_PROV_POS_MASK};
 
 use super::{
+  emitter::{Field, aligned, check_inks},
   events::{
     EmailMeaning, Event, EventKind, HeldError, LABEL_ARGUMENT, SepKind, creator_roles,
     lex_with_inks, mark_held, with_block_content,
@@ -342,6 +343,32 @@ fn read_pending() -> Result<HeldUndefined> {
         unfolded = Some(tokens);
       }
       let read = unfolded.as_ref().unwrap_or(&block.tokens);
+      // (what a cut out of a conditional prints again: `emitter::check_inks`)
+      if let Rehearsal::Done {
+        value: (events, formulas, _),
+        declarations,
+        held,
+        frames,
+        ..
+      } = &mut rehearsal
+      {
+        let field = Field {
+          tokens: read.unlist_ref(),
+          base: block.range.0,
+          formulas,
+          frames,
+          held,
+          aligned: aligned(events),
+          groups: Default::default(),
+        };
+        let unlike = check_inks(&field, events, declarations, |tokens| {
+          Ok(match rehearse_block(tokens)? {
+            Rehearsal::Done { value: (events, ..), .. } => Some(events),
+            Rehearsal::Skipped(_) => None,
+          })
+        })?;
+        frames.unlike = unlike;
+      }
       match rehearsal {
         Rehearsal::Done {
           value: (mut value, formulas, inks),

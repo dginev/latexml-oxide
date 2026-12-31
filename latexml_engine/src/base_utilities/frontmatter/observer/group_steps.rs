@@ -30,6 +30,11 @@ pub struct FieldFrames {
   /// what each conditional's own token read, `start..end`: its test and the branch it skipped (`end` past the field where
   /// nothing of the field follows)
   pub conditionals: Vec<(u16, u16)>,
+  /// what each expandable primitive read, `start..end`: `\csname…\endcsname`, `\the` with its register, `\number` with its
+  /// number, `\expandafter` with what it expanded
+  pub chains:       Vec<(u16, u16)>,
+  /// the inks whose run prints something else digested again, a run of the field holding a conditional (`emitter::ink_check`)
+  pub unlike:       Vec<(u16, u16)>,
 }
 
 impl FieldFrames {

@@ -1,0 +1,24 @@
+% The last name ends in \endcsname, and \expandafter\ifx tests its note after it. The name's run took the \expandafter,
+% whose \ifx a conditional had read, and it expanded the tokens after the name.
+% witness: 2504.13757
+% oracle:  pdflatex 0 errors, Ann Able and Bob Cole, no note
+% engines: rust MAIN1751 and 0.8.0 errors 2, an ltx:ERROR in Bob Cole's name; Perl 0 errors
+% expect:  both names, no note
+% status:  RED (MAIN1751) -> GREEN (AUTHORLOOP)
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     count 2 `<creator `
+% row:     has `<personname>Ann Able</personname>`
+% row:     has `<personname>Bob Cole</personname>`
+% row:     lacks `<ERROR`
+% row:     lacks `<note`
+\documentclass{article}
+\expandafter\def\csname n1\endcsname{Ann Able}\expandafter\def\csname t1\endcsname{}
+\expandafter\def\csname n2\endcsname{Bob Cole}\expandafter\def\csname t2\endcsname{}
+\title{T}
+\author{\csname n1\endcsname\expandafter\ifx\csname t1\endcsname\empty\else\thanks{G}\fi
+ \and \csname n2\endcsname\expandafter\ifx\csname t2\endcsname\empty\else\thanks{G}\fi}
+\begin{document}
+\maketitle
+\end{document}

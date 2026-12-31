@@ -1,0 +1,21 @@
+% The whole test stands in the name's run and reads a counter set before the name: digested again without the setting,
+% the test fails and prints nothing.
+% witness: 2504.13757
+% oracle:  pdflatex 0 errors, Ann Able and Bob Cole
+% engines: rust MAIN1751 errors 1, Ann Able lost; 0.8.0 both names; Perl both names
+% expect:  both names, the first counted as written from its text
+% status:  RED (MAIN1751) -> GREEN (AUTHORLOOP)
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     warnings 1
+% row:     count 2 `<creator `
+% row:     has `<personname>Ann Able</personname>`
+% row:     has `<personname>Bob Cole</personname>`
+\documentclass{article}
+\newcount\ac \newcounter{m}\setcounter{m}{3}
+\expandafter\def\csname n1\endcsname{Ann Able}
+\title{T}
+\author{\ac=1 \ifnum\ac<\them\csname n\the\ac\endcsname\fi \and Bob Cole}
+\begin{document}
+\maketitle
+\end{document}
