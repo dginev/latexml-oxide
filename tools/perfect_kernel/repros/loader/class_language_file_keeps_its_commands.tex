@@ -1,0 +1,18 @@
+% mechanism: the commands french.ldf defines (`\og`, `\ieme`, `\bsc`) counted as LaTeXML's own where a class loads babel, so the
+%   document's `\providecommand`, void in TeX, replaced them in silence (binding/additions.rs).
+% witness: none (synthetic; the cause is that of class_reads_a_language_file_by_a_computed_name)
+% oracle:  pdflatex 0 `!`: "Le 2e « mot » de Knuth."
+% engines: rust MAIN1749 0 errors, "Le 2WRONG WRONGmot » de WRONG."; MAIN080 as expected
+% expect:  0 errors; babel-french's ordinal, quotes and small capitals
+% requires: french.ldf
+% status:  RED (MAIN1749) -> GREEN (LOADFILES)
+% row:     errors 0
+% row:     lacks `WRONG`
+% row:     has `Le 2<sup>e</sup>`
+% row:     has `«`
+% row:     has `<text font="smallcaps">Knuth</text>.`
+\documentclass{lxldffrench}
+\providecommand{\og}{WRONG}\providecommand{\ieme}{WRONG}\providecommand{\bsc}[1]{WRONG}
+\begin{document}
+Le 2\ieme{} \og mot\fg{} de \bsc{Knuth}.
+\end{document}

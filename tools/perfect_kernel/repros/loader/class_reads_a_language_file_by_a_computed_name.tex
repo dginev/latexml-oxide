@@ -1,0 +1,24 @@
+% mechanism: babel reads `\CurrentOption.ldf` (babel.sty:4131), so no text of the class or of a package names frenchb.ldf, whose
+%   `\chardef\l@frenchb` was then no definition TeX has (binding/additions.rs): `\@ifundefined{l@frenchb}` answered "undefined".
+% witness: 2004.06080, 1602.06136, 0705.2938 ("Résuméeee"), 31 more
+% oracle:  pdflatex 0 `!`; it prints English, main language of `[english,frenchb]` since babel-french 3.7a of 2025 (before that
+%          frenchb.ldf read french.ldf and French was main, which french_ldf.rs keeps)
+% engines: rust MAIN1749 2 errors ("You haven't defined the language 'frenchb' yet"), "Abstract"; MAIN080 as expected
+% expect:  0 errors, the 1 warning pdflatex has (babel-und.ini); the abstract's and the bibliography's names and the date in French, the document's language fr
+% requires: frenchb.ldf
+% status:  RED (MAIN1749) -> GREEN (LOADFILES)
+% row:     errors 0
+% row:     warnings 1
+% row:     has `xml:lang="fr"`
+% row:     count 1 `name="Résumé"`
+% row:     has `<title>Références</title>`
+% row:     has `<p>Le 14 juillet 2026.</p>`
+\documentclass{lxldffrenchb}
+\begin{document}
+\year=2026 \month=7 \day=14
+\begin{abstract}Texte.\end{abstract}
+Le \today.
+
+\foreignlanguage{frenchb}{Un mot.}
+\begin{thebibliography}{9}\bibitem{a} Un livre.\end{thebibliography}
+\end{document}

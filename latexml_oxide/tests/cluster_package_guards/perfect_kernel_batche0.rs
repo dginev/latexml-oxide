@@ -3434,7 +3434,8 @@ const KERNEL_TOKEN_SPELLINGS: &[(&str, usize)] = &[
   ("latexml_core/src/alignment/template.rs", 1),
   // FATNAMES: names and the commands that read files are looked up in the text of the class's files, which has only
   // spellings; five of the seven are the unit tests' tables of such text
-  ("latexml_core/src/binding/additions.rs", 7),
+  // (LOADFILES, 7 -> 8: `\ifdef` in such a text defines nothing, though its name ends in "def")
+  ("latexml_core/src/binding/additions.rs", 8),
   // (int/regfix6, 45 -> 46: `defined_names` skips an expansion primitive after a `\def` in a file's source text — a regex
   // over a raw file's text, where the spelling is the datum, no token decision; REGFIXQ3 review S1)
   // (FRACFOLD, 46 -> 50: `text_font_measured` compares `\f@family`'s text with the NFSS family names, a name as TeX
