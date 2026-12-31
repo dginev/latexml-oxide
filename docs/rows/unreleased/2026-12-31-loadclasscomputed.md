@@ -4,9 +4,9 @@ v0.8.2:
 
   - UNKNOWNBASEOWNNAME — [bindings] under a class whose base class the scan cannot name, no pool name is LaTeXML's
     alone, so a document's own `\newcommand` of a name our binding has is refused silently, as on 0.8.0. Confirmed under
-    standalone, ctexart, scrarticle and tudscrartcl: `\documentclass{standalone}` + `\newcommand{\bibname}{Own bibname}`
+    standalone, ctexart, scrarticle, tudscrartcl, powersem and tudscrdoc: `\documentclass{standalone}` + `\newcommand{\bibname}{Own bibname}`
     … `\bibname.` prints "Bibliography." (pdflatex "Own bibname.", 0 `!`; before LOADCLASSCOMPUTED "Own bibname.").
-    Unaffected: scrartcl, scrbook, scrreprt, scrreport, ctexbook, memoir, and every `\renewcommand`. 85 of TeX Live
+    Unaffected: scrartcl, scrbook, scrreprt, scrreport, ctexbook, memoir, and every `\renewcommand`. About 84 of TeX Live
     2025's 655 `tex/latex` classes are of the kind. Fix: resolve "not known" from the base classes actually loaded at run
     time (`note_base_class`). No paper seen: 0 of 62 converted change; 1
   - LOADCLASSNOTALOAD — [bindings] a `\LoadClass` that is only named, where the scan does not see it, still makes a
@@ -15,6 +15,12 @@ v0.8.2:
     conditional than a literal `\iffalse` skips (`\iftrue\else\LoadClass{\lx@nobase}\fi`). A `\noexpand\LoadClass` or
     `\protect\LoadClass` outside a message stays a load on purpose (the macro built runs it). No TeX Live class and no
     paper seen; 1
+  - LOADCLASSREADASNAMED — [bindings] the reverse: a literal `\LoadClass{article}` that TeX runs is taken as only named
+    after `\ifx…\iffalse` or `\unless\iffalse`, or as the argument of a macro named like a message command
+    (`\def\onwarning#1{#1}\onwarning{\LoadClass{article}}`), so article's names count as LaTeXML's alone and mdwlist
+    under such a class gives 1 Error (`undefined:\me@err`; pdflatex 0 `!`, 0 Errors before LOADCLASSCOMPUTED). Fix:
+    `files_read` lets `only_named()` silence a load by a macro or of no known name, never a literal one. None in the
+    5,174 class files of papers that load a class, nor in TeX Live 2025; 1
   - CTEXARTCHAPTERNAME — [bindings] `\documentclass[fontset=none]{ctexart}` + `\newcommand{\chaptername}{Own}` …
     `\chaptername.` prints "Chapter." (pdflatex "Own.", 0 `!`); before and after LOADCLASSCOMPUTED alike. No paper seen; 1
   - LOADCLASSLITERALMISSING — [bindings] a literal `\LoadClass{name}` whose file is neither installed nor shipped is
@@ -26,7 +32,7 @@ v0.8.2:
 - LOADCLASSCOMPUTED is a regression of pull request 1553 (OD 1571); 0.8.0 has no such Error.
 - Reach, TeX Live 2025 `tex/latex` (655 classes): 23 classes now have a base class followed through a macro (emulateapj:
   revtex4-1 and revtex4; tufte-handout: article; tufte-book: book; nlctdoc: six; proposal and reporting: report and
-  article); 85 have a base class not known, by their own `\LoadClass` or that of a base they load (ctexbook,
+  article); about 84 have a base class not known, by their own `\LoadClass` or that of a base they load (ctexbook,
   standalone, minimart, scrletter).
 - Under emulateapj the names of revtex4-1 and revtex4 stop being LaTeXML's alone, as under a literal
   `\documentclass{revtex4-1}` (`kit/class_names.py emulateapj`: names pdflatex defines that `\@ifundefined` called
