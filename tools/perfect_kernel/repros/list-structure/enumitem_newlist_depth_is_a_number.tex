@@ -1,0 +1,17 @@
+% mechanism: `\newlist`'s depth is read as a number (`\setcounter{enit@cnt}{#4}`, enumitem.sty:1742): `\value{dd}`
+% witness: none (sibling argument of 2305.03559's `\newlist`)
+% oracle:  pdflatex 0 `!`; "1. a 1. b 1. c 1. d 1. e"
+% engines: rust MAIN1713: 7 warnings, the fifth level's counter missing (the depth string did not parse: 4 levels)
+% expect:  0 errors, 0 warnings; five items tagged "1."
+% status:  RED (MAIN1713) -> GREEN (pk/SINGLES4)
+% row:     errors 0
+% row:     warnings 0
+% row:     count 5 `<tag>1.</tag>`
+\documentclass{article}
+\usepackage{enumitem}
+\newcounter{dd}\setcounter{dd}{6}
+\newlist{clist}{enumerate}{\value{dd}}
+\setlist[clist]{label=\arabic*.}
+\begin{document}
+\begin{clist}\item a\begin{clist}\item b\begin{clist}\item c\begin{clist}\item d\begin{clist}\item e\end{clist}\end{clist}\end{clist}\end{clist}\end{clist}
+\end{document}

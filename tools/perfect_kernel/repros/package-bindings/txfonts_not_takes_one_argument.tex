@@ -1,0 +1,20 @@
+% mechanism: txfonts.sty:1042-1047 `\not#1` reads one argument (braces stripped) inside `\ifx…\fi\fi\fi`, so in
+%            `\not{\step}` the one-argument `\step` takes the `\fi` and the arrow is negated with an empty label
+% witness: 1709.02440
+% oracle:  pdflatex 0 `!`; "Head P1 ̸−→. Intuitively P1 −→ P′1 tail."
+% engines: rust MAIN1713: 8 errors, the first formula `P_{1}\not{}`, "Intuitively" set letter by letter as math
+%          (0.8.0: clean); Perl's txfonts.sty.ltxml has no `\not`
+% expect:  0 errors; the first formula negates the arrow; "Intuitively" is text
+% status:  RED (MAIN1713) -> GREEN (pk/SINGLES4)
+% requires: txfonts.sty
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     count 1 `tex="P_{1}\not\overset{}{\longrightarrow}" text="P _ 1 * not@(absent@(longrightarrow))"`
+% row:     has `</Math>. Intuitively <Math mode="inline" tex="P_{1}\overset{a}{\longrightarrow}P_{1}^{\prime}"`
+\documentclass{article}
+\usepackage{amsmath}\usepackage{txfonts}
+\newcommand{\step}[1]{\ensuremath{\overset{#1}{\longrightarrow}}}
+\begin{document}
+Head $P_1\not{\step}$. Intuitively $P_1\step{a}P_1'$ tail. Tail.
+\end{document}
