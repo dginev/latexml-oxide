@@ -3112,7 +3112,6 @@ Rules:
   - PAIRLETAWAY — [binding] under dblfnote (`\let\@footnotetext`) the text of a `\@footnotemark\@footnotetext` note is lost; no tufte
     paper loads it; 0
   - AMSPPTREFSHEAD — [binding] `\Refs\nofrills{Books}` prints "References" and makes "Books" an entry; no paper; 1
-  - COLORTABROWS — [binding] colortab's `\LCC…\ECC` needs `\@preamble` (2001.03239, Fatal); 1
   - SAMEPARLOOP — [engine] 30,000 identical paragraphs are taken for an endless loop; synthetic; 1
   - LONGTABLEMEM — [reliability] two longtables with 85,000 formulas need about 13 GB (1009.2640); 1
   - ACCENTTWICE — [text] what stands in an accent's argument beside the letter: `\'{e\footnote{n}}` loses the note, and a
@@ -3874,8 +3873,6 @@ Rules:
     `a13`, `a32`); `PLAN_LSTESCAPE`; 1
   - PROOFROWOUTSIDE — [binding] in proof.sty's `\infer`, `\\` outside an alignment splits a premise; it should split
     only where it is the alignment's; `PLAN_SINGLES2`; 1
-  - AMSTEXINLINEPRIME — [math] three papers that paste amstex.tex into the document get primes the math parser does
-    not read once a document's own `\prime` wins (Warnings, glyphs kept); `PLAN_SINGLES5`; 1
   - LFONTS209 — [io] LaTeX 2.09's size-and-font names (`\twlrm`, `\sevrm`, `\elvrm`, `\egtrm`, `\ninrm`) are
     undefined under `\documentstyle`, as in LaTeX 2e (its rawfonts.sty has them); arXiv ran 2.09 itself. 86 reports
     in the corpus, about 60 papers (funct-an9405004, funct-an9302003); 1
@@ -3898,6 +3895,18 @@ Rules:
   - PHYZZXNOTE — [binding] notes set with `\insert\footins` by phyzzx are printed in the line (hep-ph9205211); 1
   - LETROBUSTADD — [expansion] `{\let\emph\textbf \g@addto@macro\emph{?}}` then `\emph{b}`: italic "?" where TeX is
     bold; mechanism not derived; `RC_AUDIT_C6C8C9`; 1
+  - BIBITEMIDCOUNTER — a `\bibitem` steps LaTeXML's `@bibitem` through the current `\refstepcounter`
+    (`RefStepCounter!("@bibitem")`, `latex_constructs/sect11.rs:812`, `bibtex.rs:3126`), so a `{thebibliography}` in a
+    floatrow box raises "No counter '@bibitem' defined" (0.8.0 does not). LaTeX steps `enumiv` there: step the id
+    directly and send `enumiv` through the meaning. Minimal: `\ffigbox{\begin{thebibliography}{9}\bibitem{a} A.
+    \end{thebibliography}}{\caption{C}}`; no paper seen; 1
+  - ENCLOSINGCOUNTERLIST — a `\list` numbered by the counter of the list around it is read as an unnumbered list
+    (`\lx@trivlist@setup`, sect06.rs, against an endless id expansion), so its items never step the counter:
+    `\begin{enumerate}\item one \begin{list}{\theenumi.}{\usecounter{enumi}}\item x\item y\end{list}\end{enumerate}`
+    prints "0. x 0. y" where pdflatex prints "1. x 2. y" (0.8.0 alike); no paper seen; 2
+  - LATEUSECOUNTER — a `\usecounter` after the setup argument, `\begin{list}{(\thebar)}{}\usecounter{bar}\item x`,
+    prints "(0) x": numbering is fixed when the list starts (`\lx@trivlist@setup`, sect06.rs), TeX tests `\if@nmbrlist` at each
+    `\item` ("(1) x"); 0.8.0 alike; no paper looked for; 1
 
 ## Notes (no weight; SYNC_STATUS rule 8)
 
@@ -5127,3 +5136,68 @@ Findings under the admission bar, one line each, folded from the pull requests' 
 - Parked design: pdfTeX reads a multi-byte character as several undelimited arguments (octets); we have no faithful continuation token (empty breaks `\csname u8:#1#2#3\endcsname`, an `\lx@` token leaks into `\meaning`); bxjs is handled by OD 1497; reopen only with a non-bxjs witness.
 - Residuals of closed rows, pointers only: R1's clusters and witnesses, equation layout (#334), cropping (#337).
 - Rulings pending (2026-11): `\obeylines` `^^M`, `{framed}` items, biblatex anchors, R7 port-or-drop.
+- An option written after a space or a line end (`\begin{align}⏎[left=\empheqlbrace]`) is formula text now, as pdflatex sets it (the literal `[left = {]a = b`, 0 errors); repro `empheq_overload_option_after_a_line_end_is_formula`.
+- SETLISTCLEVETHM is not a regression: its repros are red on 0.8.0 too, inherited from Perl (KNOWN_PERL_ERRORS #1721).
+- 2311.18431 still ends in `Fatal:Timeout:PushbackLimit` (the text-symbol batch); its 90 `\setlist` Errors are gone.
+- The thmtools binding now also loads for `\usepackage{thm-autoref}` (or `thm-patch`, `thm-kv`, `thm-listof`) alone, which defines more than TeX does there (`\declaretheorem`); pdflatex errs on each of the four alone.
+- An `{acronym}` entry's `definition` phrase is trimmed of outer spaces as a paragraph is (`\acro{K}{ long}`).
+- PLAINATBEGIN leaves one Error on its `\input plainenc` papers, `undefined:\bbl@opt@layout` at `txtbabel.def:40`: pdftex of TL 2025 stops at the same token of the same line, so it is TeX's own and is not suppressed.
+- `latexml_post/src/bundled_history.rs` is generated from the release tags alone (46 digests); regenerate it when `python3 -I tools/bundled_hashes.py --check --before X.Y.Z` fails, and run that check BEFORE `git tag` (`release-prepare.yml` runs it too): it fails when an earlier tag's file is neither listed nor the tree's own.
+- CELLRELAX and TABLENOTECR are regressions of pull request 1542 (the cell group, KNOWN_PERL_ERRORS 1605); Perl has no cell group and no such Errors.
+- `tablenotetext_cr_in_a_multicolumn` was 0 Errors before with the note's break lost (on 0.8.0 too); it now has the break.
+- `array_cell_end_relax_ifnextchar_macro_under_a_prefix` was red on 0.8.0 too (5 Errors).
+- `kernel-alignment/pcol_prefix_argument_takes_relax` (the `\relax` after a p column's `>{…}`, array.sty:108) stays RED: another token of the same template, not in this batch.
+- Measured: one more `\relax` per array.sty cell is +0.10 % (2505.08199) and +0.12 % (2001.07709) instructions:u; on documents that are only tables (30,000 cells, synthetic) +0.70 % and +1.72 %, above the 0.5 % limit: row RELAXDIGESTCOST.
+- `kao.sty` is on `AUTHOR_FILE_STAND_INS` although the binding only wraps the paper's file: the list is what keeps `\IfFileExists{kao.sty}` answered by the disk, and `every_binding_outside_tex_live_is_listed` requires one of its lists.
+- A `figure` inside a `figure` under kao.sty loops as it did in the paper's year (the inner `\let` copies kao's own ltcmd `\caption`): derived from the source, not run; none of the twelve witnesses does it.
+- A document's own `\let\oldcaption\caption` + `\RenewDocumentCommand{\caption}` under a KOMA class, without kao.sty, still loops, as pdflatex does (no binding is involved; a general change to `\let` of an ltcmd wrapper was rejected).
+- marginfix's `\blockmargin`, `\unblockmargin`, `\marginphantom`, `\extendmargin`, `\mparshift` stay the package's own: they raise nothing and print nothing without pages.
+- Three shrink-only ratchets run in `tools/lint.sh` (step 1c'', self-tests 1i): `lint_thread_locals.py`, `lint_class_tokens.sh`, `lint_prop_unwrap.py`; each header gives its rule and its blind spots.
+- Their baselines (`tools/lint_*_baseline.txt`) are the worklists. On a failure delete the STALE line and fix or tag the NEW one; `--bless` only seeds a baseline or serves a merge read by hand.
+- TLTAGS: 378 per-thread cells untagged in `tools/lint_thread_locals_baseline.txt` (343 `thread_local!`, 35 `thread_static!`/`thread_root!`); `--list` shows the 115 a reset-path function names.
+- PREDICTEDCLOSEDRESET: `PREDICTED_CLOSED` (`definition/conditional.rs:291`) keeps a token from `note_predicted_closed` to the next if-frame; no reset between conversions names it.
+- INTARRAYSDEAD: `INTARRAYS` and its helpers (`latexml_package/src/package/expl3_lua.rs:12`) are dead code: every definition that used them is commented out.
+- DEMOTEFATALSUNSET: `set_demote_fatals` (`latexml_core/src/common/error.rs:145`) has no caller in any crate's `src`, `bin` or tests, so `DEMOTE_FATALS` is always false.
+- PROPDIGESTEDPANIC: `prop_digested!` panics on a string property (`binding/def/macros.rs:297`); `lint_prop_unwrap.py` does not see it.
+- GETARGUNWRAP: 13 `.get_arg(N).unwrap()` / `.expect(` sites; a fourth ratchet beside `tools/lint_prop_unwrap.py` would list them.
+- CLASSTOKENTYPE: 56 hand-built class tokens in `tools/lint_class_tokens_baseline.txt` (62 lines, 6 false positives); `class_token` strips non-alphanumerics, so moving a site to it is not mechanical.
+- The literal-string sizer (`binding/def/traits.rs:214`) measures its text as a box of the default font; Perl sizes the string with the whatsit's font (`Whatsit.pm:261-264`).
+- `lint_class_tokens.sh` does not see: a helper whose name ends in an exempt word (`do_replace("ltx_x_", v)`), and an XSLT text node split from its `xsl:value-of` by a line break, or followed by `xsl:copy-of` / `xsl:apply-templates`.
+- AASOBJECTCATALOG changes the text of every paper that uses `\objectname` or `\object` under an AAS class: the bare form printed "name (catalog )" before. No output is byte-identical by design; ar5iv HTML gains `data-catalog`.
+- AASOBJECTCATALOG, inputs not guarded: `\object[TAB&1]{X}` in an emulateapj tabular cell is invalid input (pdflatex 3 `!`: that class leaves `&` an alignment tab; ours 0 Errors, one id); `\objectname[50% CX]{…}`: the `%` starts a comment in TeX and in ours alike (a row of `aastex_objectname_catalog_id_in_a_table_cell`).
+- ACRODEFSHORTYEAR: the short form is expanded as the package's write expands it and re-read in braces, not written unexpanded: unexpanded, `\def\s{A}\acrodef{X}[\s]{…}\def\s{B}` would print B where pdflatex prints A (the `\shortform` row of `acronym_acrodef_short_form_with_a_case_change`).
+- TOCCOPYREFERRER (KNOWN_PERL_ERRORS 1734, OD 1629): the label and glossary callers of `referrer_place` change no output today: their `referrers` are read only as "referenced at all" (`site_db.rs` `ambiguous`, `make_index.rs` `get_glossary_entries`), and a reference only in a toc copy still notes its owner.
+- pdflatex does not cite a key that is only in a caption's short form when no list of figures is printed; we and Perl list it in the bibliography, now "Cited by" its figure.
+- The ids of glossary keys without whitespace are unchanged, except beside another element of the same id, where the entry's `fragid` and links now follow its unique `xml:id`.
+- 2012.07498 returns to `paper.tex` with the wrapper and the certain-input rules together: its two 70-byte wrappers lose, and the four absent inputs of `sections/method.tex` stand inside a macro's argument.
+- The certain-input count is lax on purpose: `{\small \input{tab}}` is not counted as missing though TeX reads it, so such a candidate stays, as in 0.8.0 (row MAINFILELAXINPUT). Neither count goes below 0, so an `\input` after a stray `}` or a `\fi` the scan met at top level (`\verb|\fi|`) is certain again.
+- The file's `\end{document}` is one outside every brace, not printed by `\string`, `\verb` or `\lstinline`, nor inside a `verbatim` or `lstlisting`; where the brace count has drifted upward none is found, and the file is judged as before this batch.
+- A binding a user supplies at run time (`.rhai`) is not asked by the chooser; only the compiled tables are.
+- LOADCLASSCOMPUTED is a regression of pull request 1553 (OD 1571); 0.8.0 has no such Error.
+- Reach, TeX Live 2025 `tex/latex` (655 classes): 23 classes now have a base class followed through a macro (emulateapj: revtex4-1 and revtex4; tufte-handout: article; tufte-book: book; nlctdoc: six; proposal and reporting: report and article); about 84 have a base class not known, by their own `\LoadClass` or that of a base they load (ctexbook, standalone, minimart, scrletter).
+- Under emulateapj the names of revtex4-1 and revtex4 stop being LaTeXML's alone, as under a literal `\documentclass{revtex4-1}` (`kit/class_names.py emulateapj`: names pdflatex defines that `\@ifundefined` called undefined 377 -> 1; names of ours pdflatex lacks that yield to the document 1,465 -> 684): `\renewenvironment{quote}` keeps our `quote` element there too, and a `.bbl`'s `\providecommand\doibase` under a paper's emulateapj derivative keeps the binding's resolver (2411.07509).
+- A `\LoadClass` only named is no load (`Structure::only_named`): the argument of `\string`, `\meaning` or `\show`, the name a `\newcommand`-like definer defines, the text of a message command or of `\DoNotIndex` (combine.cls:214, scrfontsizes.sty:96, koma-script-source-doc.cls), and a literal `\iffalse`'s branch that its own `\else` or `\fi` ends.
+- An alternative base class holds its names too: with `\def\lxb{article}\DeclareOption{book}{\def\lxb{book}}` … `\LoadClass{\lxb}` and no option given, book's names are not LaTeXML's alone ("may read"), so a document's `\newcommand{\bibname}` is refused there (pdflatex takes it); the same for a value redefined before the load.
+- Not seen by the scan: a base class named by `\csname`, by an argument or by an `\expandafter` chain, a value set by a setter that is no `\def`-like definer (`\tl_set:Nn`, `\define@cmdkey`), by a document or by a file not read: each is "not known". An `\input` by a macro is not followed; a package by a macro only where its load is recorded.
+- The study's 129 pdflatex errors under tufte-handout did not reproduce: `mdwlist_compact_description_under_tufte_handout` is 0 `!` in TeX Live 2025.
+- `\input file` without braces at a row head is headed by LaTeX's `\@ifnextchar\bgroup`, so a file that opens with `\hline` is now `Error:unexpected:\noalign`, as in pdflatex (Misplaced `\noalign`) and as `\input{file}` already was.
+- LETPEEK: the alignment's cell-head look-ahead stops, unexpanded, at every expandable definition that peeks by `\futurelet` (`gullet::read_x_token_cell_head`; tex.web §785, latex.ltx:1756-1761); bindings TeX heads by `\noalign` peek with `\lx@noalign@ifnextchar` (booktabs `\cmidrule`, tabularray table commands, blkarray `\BAnoalign`), which lets nothing while the alignment has no cell open (TeX's `\noalign` group discards the let).
+- Of the 50 regressed papers of the two groups it clears the 11 CELLHEADPEEK ones and none of the 39 STALELET ones (row STALELET stays open, with its cure).
+- Dead end: applying the row-head exception to the `\@ifnextchar` closures too (a `\noalign{\@ifnextchar x…}` body then tested a stale `\@let@token`; TeX lets there).
+- First bad merge: pull request 1611 (the title-page reading's wrapper and `\lx@title@block` made the name defined where 0.8.0's replay relaxed it). `title_block_newcommand_at_class_level` was lost on 0.8.0 too.
+- Under a class whose base defines `\@maketitle` (article without its title page, amsart, memoir, scrreprt, elsarticle) pdflatex errs "already defined" and prints the base's page; ours refuses with Perl's Info and counts the class's stored words by `Warning:frontmatter:unclaimed_store`, as before (0.8.0 printed the class's page there).
+- CYCLEMOUTHPOS (FINITEREPEAT): long equal runs of undefined names are stopped too, now that the stub is one box: from 2,500 turns of a sentence in one long paragraph (3,000 with `\hbox{a}` in it, before UNDEFSTUBID too), 14,000 `\item`s (20,000), 30,000 one-name paragraphs (40,000) and 3,700 paragraphs of 26 names. 0.8.0 is clean on the first and the last (its windows ended at 10 boxes, ours at 32). pdflatex stops at 100 errors only within one paragraph: it finishes the other three. No paper seen. The row's rule must still stop `\loop\input{row}\iftrue\repeat`, whose Mouth is a new one at each turn.
+- CYCLEFATALTEXT: the words before a loop in the body are lost with the cycle Fatal (`cycle_guard_undefined_names_in_the_body`: 39 bytes of XML without "Text."), on 0.8.0 too; cause not looked for (SALVAGEFLOOR, v0.8.2).
+- CYCLESTOMACHDRAIN (LONG_TAIL): 20,000 identical `\item`s held in a macro argument (`\wrap{…}`) stop as a loop too; passing the pushback length to `CycleGuard::push` is unsafe as written (`w` is in boxes, the pushback in tokens): it needs the lowest length per window.
+- UNDEFSTUBID: an endless loop whose turns each digest one equal box (`\def\x{\undefinedA\x}\x`, `{\undefinedA}`, `\mbox{\undefinedA}`) is a uniform run, which the box guard exempts: it ends at the box, memory or time limit, on 0.8.0 too and with `\hbox{a}` for the undefined name.
+- ITEMIDCOUNTER: an enumitem itemize with `resume=` inside a floatrow box: its item ids, and the "5th item" of a reference's hover title, skip the numbers floatrow's measuring pass stepped (i5, i6 for 0.8.0's i3, i4). Ids stay unique, the page prints the same. No other id gets worse.
+- A generic engine rule is tested in a context grid before its review (DG 2026-12-31): MASTER_PLAN §4, step 6.
+- As TeX, recorded without work: under revtex4-1 multibbl's two-argument `\bibliography` and `\nocite` meet the class's one-argument calls (pdflatex errs, ours ends clean); after `thm-kv` or `thm-patch` alone a document's own `\listoftheorems` or `\declaretheorem` is ignored without an Error (pdflatex errs on each sub-package alone).
+- NICEMATRIXBRACKETROW, not covered: in a `{NiceTabular}` cell the `\\` of a `\parbox`, a `minipage` (`\lx@newline`) and a `\shortstack` (`\@shortstack@cr`) still skips the space, so `\\ [q] tail` loses its brackets: "q tail"; pdflatex prints "[q] tail" in all three. Not worse than before; no paper seen. A `\tabularnewline` followed by a new line and `[y]` errs in pdflatex (9 `!`), so the shape has no oracle.
+- COLORTABROWS, approximations: `\AC{c}` colours the text of its own cell, where PSTricks' colour runs on through the next cells to `\EAC`; `\NAC{c}` colours the horizontal rules, not the text between; `\LColors` colours its column whether or not `!{\LC}` stands before it (the manual asks for one before every column); the lengths of `\LCz` do nothing. `\multicolumn` takes the colour of its first column, where TeX lays one rule under each.
+- COLORTABROWS: `\input colortab` without pstricks.sty errs on TeX Live 2025 in pdflatex (21 `!`, `\ifpst@useCalc`).
+- FCOLORBOXSIZER: `\colorbox` still measures its text alone (32.78pt where TeX has 38.78): the page prints it without its `\fboxsep` too, so a measure with the padding alone makes a label's place in a picture 6pt wider than its colour, the text at the left (`batchpiclabels::picture_decorated_label_is_one_foreign_object`). Both belong in one change; RED `boxes-groups/colour_boxes_measure_their_frame_red`. Row VWLD keeps `\colorbox` only.
+- BOXEDSIZER: amsmath's `\boxed{x}` measures 5.72pt where pdflatex has 12.52pt (the frame and `\fboxsep` are not counted), and realboxes' `\Fbox{abc}` is 22.94pt high for 10.34pt; no paper seen.
+- A table cell of no size is empty when no text, image, frame, line or sized box is found in it (`holds_ink`, `alignment/normalize.rs`). Perl's content predicate `isSkippable` in its place keeps 543 more blank rows on 120 census papers: dead end.
+- Checked over about 1,700 small files (what a cell can hold, by column form, by place of the row, by environment), against pdflatex and the base: no cell worse.
+- llncs `\url`, `\URL`, `\faicon` and `\attachfile` alone in a `@{}l@{}` row were kept already (probed).

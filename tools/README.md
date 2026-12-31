@@ -38,7 +38,7 @@ with `/<name>` or let it surface by description.
 ### Triage (paired with skills `canvas-triage`, `min-repro`)
 
 - **`parity_check.sh`** — primary triage. Per-paper verdict: BOTH CLEAN /
-  OUT-OF-SCOPE / REAL_REGRESSION / PERL_REGRESSION / Perl-capped / Perl-timeout.
+  OUT-OF-SCOPE / REAL REGRESSION / PERL_REGRESSION / Perl-capped / Perl-timeout.
   Reads `SANDBOX_DIR`; respects `TIMEOUT_SECS=180`.
 - **`triage_failure.sh`** — phase-2 single-paper triage under test profile
   with `RUST_BACKTRACE=full`. `KEEP_TMP=1` preserves the extracted dir.
