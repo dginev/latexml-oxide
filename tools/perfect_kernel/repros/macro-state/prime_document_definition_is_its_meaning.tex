@@ -1,0 +1,25 @@
+% mechanism: `\prime` is locked against class and package files only (`lock_against_files`, math_common.rs): the
+%          document's own `\def` is its meaning, for `^\prime`, for `'` (latex.ltx `\prim@s` reaches `\prime`) and
+%          where a number is read
+% witness: 2407.08438 (`\def\prime{…}` a number its text reads: the kept prime never ended), 2007.06715
+% oracle:  pdflatex 0 `!`: "A^T B^T C^TT D^TT E^T2 F_1^T G^T2 / count 2; text 2; small"
+% engines: rust MAIN1721: every formula keeps the prime (`A^{\prime}`), "count 560; text ′; big"; Perl the same lock
+% status:  RED (MAIN1721) -> GREEN (SINGLES5)
+% row:     errors 0
+% row:     has `tex="A^{T}"`
+% row:     has `tex="B^{T}"`
+% row:     has `tex="C^{TT}"`
+% row:     has `tex="D^{TT}"`
+% row:     has `tex="E^{T2}"`
+% row:     has `tex="F_{1}^{T}"`
+% row:     has `tex="G^{T2}"`
+% row:     has `count 2; text 2; small</p>`
+% row:     lacks `′`
+\documentclass{article}
+\def\prime{T}
+\newcount\cnt
+\begin{document}
+$A^\prime$ $B'$ $C''$ $D^{\prime\prime}$ $E'^2$ $F_1'$ $G^{\prime 2}$
+
+\def\prime{2}\cnt=\prime\relax count \the\cnt; text \prime; \ifnum\prime<5 small\else big\fi
+\end{document}

@@ -1,0 +1,19 @@
+% mechanism: the document's `\prime` obeys TeX's grouping: a `\def` in a group ends with it, a `\gdef` outlives it, a
+%          `\renewcommand` in the text holds from there on, in amsmath's displays too
+% witness: 2407.08438, 2007.06715 (the lock's witnesses; these scopes are their siblings)
+% oracle:  pdflatex 0 `!`: "A′ B^T C′ D^U E^⊤" and the display "a^⊤ = Σ^⊤"
+% engines: rust MAIN1721: the prime in all six
+% status:  RED (MAIN1721) -> GREEN (SINGLES5)
+% row:     errors 0
+% row:     has `tex="A^{\prime}"`
+% row:     has `tex="B^{T}"`
+% row:     has `tex="C^{\prime}"`
+% row:     has `tex="D^{U}"`
+% row:     has `tex="E^{\top}"`
+% row:     has `tex="\displaystyle a^{\top}=\sum^{\top}"`
+\documentclass{article}
+\usepackage{amsmath}
+\begin{document}
+$A'$ {\def\prime{T}$B'$} $C'$ {\gdef\prime{U}} $D'$ \renewcommand{\prime}{\top}$E'$
+\begin{align*} a' &= \sum' \end{align*}
+\end{document}

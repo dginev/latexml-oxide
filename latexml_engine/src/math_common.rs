@@ -471,6 +471,9 @@ LoadDefinitions!({
   def_math_atom("\\mho", "\u{2127}", None, None)?;
 
   DefMath!("\\prime",    None, "\u{2032}", role => "SUPOP",    locked  => true);
+  // A document's own `\prime` is its meaning (a transpose mark, 2007.06715; a number, 2407.08438, whose kept prime
+  // never ended); a class's or a package's `\def` stays refused (OXIDIZED_DESIGN_DIVERGENCES #1589).
+  lock_against_files("\\prime");
   def_math_atom("\\emptyset", "\u{2205}", Some("ID"), Some("empty-set"))?;
   def_math_atom("\\nabla", "\u{2207}", Some("OPERATOR"), None)?;
   def_math_atom("\\surd", "\u{221A}", Some("OPERATOR"), Some("square-root"))?;

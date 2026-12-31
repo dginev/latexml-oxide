@@ -1,0 +1,16 @@
+% mechanism: a `.tex` file the document `\input`s is the document's own text: its `\def\prime` wins as the main
+%          file's does (here the transpose mark of a statistics paper)
+% witness: 2007.06715 (`\def\T{{ \mathrm{\scriptscriptstyle T} }}`, `\def\prime{\T}`)
+% oracle:  pdflatex 0 `!`: "x^T y  M^T  M^{-1T}" with a sans-serif T
+% engines: rust MAIN1721: the prime in all three and 2 Warnings (`M^{-1\prime}` not parsed)
+% status:  RED (MAIN1721) -> GREEN (SINGLES5)
+% folder:  prime_input_parts
+% row:     errors 0
+% row:     has `tex="x^{\mathsf{T}}y"`
+% row:     has `tex="M^{{\mathsf{T}}}"`
+% row:     has `tex="M^{-1{\mathsf{T}}}"`
+\documentclass{article}
+\input{prime_input_parts/defs}
+\begin{document}
+$x^\prime y$ $M'$ $M^{-1\prime}$
+\end{document}

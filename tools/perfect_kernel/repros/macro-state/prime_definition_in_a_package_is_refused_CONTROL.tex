@@ -1,0 +1,14 @@
+% mechanism: the lock holds against files: a package's `\def\prime` is refused (the 62 such definitions seen in
+%          papers' own classes and packages are all another prime glyph)
+% witness: 0708.1797 (pasj0x.cls `\def\prime{'}`), 2003.11645 (dgruyter.sty `\DeclareMathSymbol{\prime}`)
+% oracle:  pdflatex 0 `!`: "A^T" (TeX obeys the package)
+% engines: rust MAIN1721 and SINGLES5 the same: the prime
+% status:  CONTROL (no-regression: the scope of the rule; unchanged by SINGLES5)
+% row:     errors 0
+% row:     has `tex="A^{\prime}"`
+% row:     has `<XMTok fontsize="70%" name="prime" role="SUPOP">′</XMTok>`
+\documentclass{article}
+\usepackage{prime_definition_in_a_package_is_refused_CONTROL}
+\begin{document}
+$A'$
+\end{document}
