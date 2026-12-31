@@ -32,8 +32,8 @@ Counts of rows and points are computed (`kit/rowcount.py`), never written into t
 ## 2. v0.8.1
 
 **The assignment (DG 2026-11-23).** Solve every task in the v0.8.1 list of [`SYNC_STATUS.md`](SYNC_STATUS.md), then the
-open user-reported issues and pull requests, including every open `dginev/ar5iv` issue whatever its reach (DG
-2026-11-28). Work carefully and honestly: every claim backed by a run, every miss named. The list holds at most 1,000
+open user-reported issues and pull requests. Of the open `dginev/ar5iv` issues, those already studied and easy; the rest
+are v0.8.2 (DG 2026-12-31, replacing 2026-11-28). Work carefully and honestly: every claim backed by a run, every miss named. The list holds at most 1,000
 points (DG 2026-12-11). Out of scope: the v0.8.2 list and the long tail.
 
 ### 2.1 Schedule
@@ -81,7 +81,8 @@ order. A row is deleted by the pull request that solves it; a task that will not
   then a brief. Regressions, Fatals and lost text first. Some wait for a ruling by DG, named in their rows.
 - **D. To study first.** Classes of the last full run that nobody has explained, one row per report, and the guard
   failures on TeX Live 2022-2024. A read-only study each; what it finds becomes rows of B or C, or of v0.8.2.
-- **E. Older rows nobody holds.** None left: all 22 moved to v0.8.2 with their texts (DG 2026-12-31).
+- **E. Easy ar5iv issues already studied** (DG 2026-12-31): stylesheet rules, one ar5iv-css release. The older rows
+  nobody held moved to v0.8.2 with their texts the same day.
 - **F. Held by another session.** Not started here.
 - **G. The release.** ARXIV (the full run on the rc3 head) and REL, after the cut-off of §2.1.
 - **H. Last.** FIGADJUSTKEYS and SUBFILESCLASSMAIN, only if rc3 has room (DG 2026-12-30).

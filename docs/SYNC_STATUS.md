@@ -68,7 +68,7 @@ Rust error fixes to [`archive/SYNC_SESSIONS_2026-12.md`](archive/SYNC_SESSIONS_2
   [`perfect_kernel/OPEN_ROWS.md`](perfect_kernel/OPEN_ROWS.md) under the same id.
 - **Which list a new row joins (DG 2026-11-28, 2026-12-09):** v0.8.1 takes, at any reach, a regression (against the
   previous `main`: any visible output, `tex=` included, or an Error count where TeX errs), a silent loss or wrong
-  visible content with a corpus witness, a Fatal, what breaks an approach, an open ar5iv or user issue, a security,
+  visible content with a corpus witness, a Fatal, what breaks an approach, an open user issue, a security,
   crash, performance or infrastructure item, and a pick DG names. Everything else joins the v0.8.2 list, or
   `LONG_TAIL.md` when it reaches fewer than 200 papers or is synthetic only. An Error or Warning count, markup,
   attributes or a message's wording alone is not content.
@@ -218,8 +218,6 @@ Rust error fixes to [`archive/SYNC_SESSIONS_2026-12.md`](archive/SYNC_SESSIONS_2
   - BIBCITEBOUND — [binding] the next batch on `\b@<key>`: a writer of its own shape whose binding vouches for it, PASJ
     (pasj01.cls:1619-1645 `{author}{year}`; 2311.01721, 1108.5982, 1201.5075) and mnras_cite.sty:37 / general_cite's
     `\bibitem[A<Y>]` (astro-ph0003324, 0806.2232, 0911.1888), still prints "?"; takes PASJCITE; 3
-  - TIKZMARK — [binding] `remember picture,overlay` with tikzmark `pic cs:` coordinates collapses into a stray picture
-    below the table instead of boxes around its cells; ar5iv issue 234 (2008.02215); 3
   - COLORBRACKET — [binding] the raw `pagecolor.sty` gives `\pagecolor` one argument, and our colour bindings set a
     background through the user-level `\pagecolor[model]{spec}`: an Error per coloured cell, a black cell and
     `gray].8` as text (2309.17333: 45 cells; 2 papers; Perl alike). An internal alias for the bindings' own calls
@@ -259,9 +257,6 @@ Rust error fixes to [`archive/SYNC_SESSIONS_2026-12.md`](archive/SYNC_SESSIONS_2
   - EMPTYINPUTINFO — [diagnostics] #1681: an input with no content converts clean (DG 2026-12-30) and says so in one Info; 1
   - C1CHARS — [io] #1695: bytes 0x80-0x9F of an undeclared 8-bit input reach the page as C1 control characters (Rust-only
     for raw bytes; Perl writes a space; `mouth.rs` `decode_char`); parent question UNDECL8BITENC; 2
-  - UNDECL8BITENC — [io] a non-UTF-8 source with no inputenc decodes its bytes as Latin-1, not as the current font
-    encoding's slots (babel russian → T2A, whose 0xC0-0xFF order is cp1251), so a cp1251 article is mojibake; TL 2025
-    pdflatex stops on it ("Invalid UTF-8 byte"), TeX of the paper's era printed Cyrillic; ar5iv issue 91 (1412.6757); 2
 
   *D. To study first (classes of the full run nobody has explained):*
 
@@ -299,18 +294,20 @@ Rust error fixes to [`archive/SYNC_SESSIONS_2026-12.md`](archive/SYNC_SESSIONS_2
     `sectioning_frontmatter` (2022, 2023), `aastex6_author_subsubsubsection` (2022-2024),
     `streaming_matches_eager_on_complex` (2024); two entries of the known list pass again; 3
 
+  *E. The easy ar5iv issues already studied (DG 2026-12-31; ar5iv-css only, one release; every other open ar5iv issue is
+  v0.8.2, row AR5IV of [`WORKLIST_v0_8_2.md`](WORKLIST_v0_8_2.md)):*
+
+  - LISTINGFONTSIZE — [css] a listing whose source sets a small font (`\scriptsize`, 70 %) renders at about 8 px on ar5iv:
+    ar5iv.css `.ltx_listing .ltx_listingline{font-size:.7rem}` compounds the 70 % on the inner `ltx_text` spans (2203.07814
+    "Example Input/Output"; ar5iv issue 268); 1
+  - ARSCSSMINFONT — [css] a `\tiny` table is `font-size:50%` (article's; A&A's is 8pt, aa.cls:481, 1611.02036, and 46
+    bound classes differ: DOCPTSIZE) and unreadable on screen. The engine half is done: every relative size is also
+    `--ltx-font-scale` (OD #1333). Left: a minimum font size below 0.7em, measured on real pages, in ar5iv.css only
+    (DG 2026-12-11: "0.7em maybe too large"; 0.6rem measured with ar5iv-css 0.9.8), DG's word on the floor, the
+    ar5iv-css release and the bump of `tools/ar5iv-css.pin` (0.9.14); ar5iv issue 163; 1
+
   *F. Held by another session (do not start; ask DG before taking one over):*
 
-  - HSSBOX — [digestion] a box narrower than its content records its alignment and that it overflows; takes RULEBOX, both
-    rows of that id (WORKLIST_v0_8_2.md: the d'Alembertian square and a `\QED` box, ar5iv issues 207, 316; LONG_TAIL.md:
-    amsthm's `\openbox`); with it HSSRULE: a `\rule` between negative `\hspace`s is drawn in the wrong place (Young
-    diagrams, 2402.04500); branch `pk/HSSBOX` (another session; 7 commits, last moved 2026-12-26, no pull request); 2
-  - PICAUTO — [digestion] a bare picture command outside `{picture}` (`\noindent\line(1,0){200}\\`) auto-opens an
-    `ltx:picture` that swallows the rest of the paragraph (8 stacked foreignObjects); TeX's `\line` there is `\@hline`'s
-    `\vrule`; SHARED; ar5iv issues 180 (1011.3840), 443 (2312.14226: the whole title becomes an SVG). With PICAFTERIMG:
-    an auto-opened picture takes only picture elements, an object that advances ends it, and the label right after an
-    image is placed on it (OD #1323's `picture_line` rule, whose own witnesses must not move); work in progress on `pk/PICAUTO` (another
-    session), stopped 2026-12-26, unbuilt; 2
   - GLYPHWIDTH — [engine] a measured math character takes the size of the first font table that holds its Unicode character: `\to` 5.0pt
     for 10.0, `\cdots` 7.5 for 13.3; 62 of 264 commands; Perl alike; the accents are done (GLYPHACCENT); 3
 

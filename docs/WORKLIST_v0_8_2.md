@@ -4484,6 +4484,14 @@ Floats and captions, sub-figures, the figure model (panel and column shares), `\
     as TeX, moved by `hoffset + llx*hscale`, `voffset + lly*vscale` (bp), with `angle=` the rotated box's corner
     (`\lx@special@graphics`, `tex_file_io.rs`); outside a picture nothing changes (OD #1282's sentence narrows to running
     text; was PICCAPSPILL); 1
+  - TIKZMARK — [binding] `remember picture,overlay` with tikzmark `pic cs:` coordinates collapses into a stray picture
+    below the table instead of boxes around its cells; ar5iv issue 234 (2008.02215); 3
+  - PICAUTO — [digestion] a bare picture command outside `{picture}` (`\noindent\line(1,0){200}\\`) auto-opens an
+    `ltx:picture` that swallows the rest of the paragraph (8 stacked foreignObjects); TeX's `\line` there is `\@hline`'s
+    `\vrule`; SHARED; ar5iv issues 180 (1011.3840), 443 (2312.14226: the whole title becomes an SVG). With PICAFTERIMG:
+    an auto-opened picture takes only picture elements, an object that advances ends it, and the label right after an
+    image is placed on it (OD #1323's `picture_line` rule, whose own witnesses must not move); work in progress on `pk/PICAUTO` (another
+    session), stopped 2026-12-26, unbuilt; 2
 
 ## 12. Listings and verbatim
 
@@ -4678,6 +4686,10 @@ Box sizes and placement, font selection and metrics, size files, lengths, page g
     `\usepackage{tipa}\usepackage[T2A,T1]{fontenc}` (T5 and babel's vietnamese too; LGR loses only `\=`) prints `*́a` for
     `\textipa{\'*a}`; pdflatex right. `[T1]{fontenc}` after tipa is fine. By reading: `\DeclareTextAccent` (`sect08.rs`
     :538-546) sets the accent back to the native one, tipa's wrapper gone. On main too; no paper known; 1
+  - HSSBOX — [digestion] a box narrower than its content records its alignment and that it overflows; takes RULEBOX, both
+    rows of that id (WORKLIST_v0_8_2.md: the d'Alembertian square and a `\QED` box, ar5iv issues 207, 316; LONG_TAIL.md:
+    amsthm's `\openbox`); with it HSSRULE: a `\rule` between negative `\hspace`s is drawn in the wrong place (Young
+    diagrams, 2402.04500); branch `pk/HSSBOX` (another session; 7 commits, last moved 2026-12-26, no pull request); 2
 
 ## 14. Post-processing, HTML and CSS
 
@@ -5075,14 +5087,6 @@ Post-processing, XSLT, split pages, HTML markup, the rules of LaTeXML.css and ar
   - FIGCSSREST — [css] ar5iv.css: a 4 mm icon in a `p`/`m`/`X` column fills the column; labels over images misplaced
     (1906.04707 S5.F10); a caption formula leaves one panel alone on a phone (1506.05333 S2.F1); an image wider
     than its panel is squeezed (1902.01922 S2.F1); a matrix's `min-width` holds in print; 3
-  - ARSCSSMINFONT — [css] a `\tiny` table is `font-size:50%` (article's; A&A's is 8pt, aa.cls:481, 1611.02036, and 46
-    bound classes differ: DOCPTSIZE) and unreadable on screen. The engine half is done: every relative size is also
-    `--ltx-font-scale` (OD #1333). Left: a minimum font size below 0.7em, measured on real pages, in ar5iv.css only
-    (DG 2026-12-11: "0.7em maybe too large"; 0.6rem measured with ar5iv-css 0.9.8), DG's word on the floor, the
-    ar5iv-css release and the bump of `tools/ar5iv-css.pin` (0.9.14); ar5iv issue 163; 1
-  - LISTINGFONTSIZE — [css] a listing whose source sets a small font (`\scriptsize`, 70 %) renders at about 8 px on ar5iv:
-    ar5iv.css `.ltx_listing .ltx_listingline{font-size:.7rem}` compounds the 70 % on the inner `ltx_text` spans (2203.07814
-    "Example Input/Output"; ar5iv issue 268); 1
 
 ## 15. Input, loader and command line
 
@@ -5340,6 +5344,9 @@ Command-line options, file lookup and the loader, paths, caches and temporary fi
     PSTNODETWICE too). From a package an own `mssymb.tex` or `xypic.tex` is likewise never read. No paper known; 1
   - DUMPTIMEOUT — [io] `a_dump_built_from_another_tree_is_not_used` (`dump_gate_init.rs`) needs a limit that follows
     the measured build time; `NEXT_TESTTIDY`; 1
+  - UNDECL8BITENC — [io] a non-UTF-8 source with no inputenc decodes its bytes as Latin-1, not as the current font
+    encoding's slots (babel russian → T2A, whose 0xC0-0xFF order is cp1251), so a cp1251 article is mojibake; TL 2025
+    pdflatex stops on it ("Invalid UTF-8 byte"), TeX of the paper's era printed Cyrillic; ar5iv issue 91 (1412.6757); 2
 
 ## 16. Performance and memory
 
