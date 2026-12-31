@@ -5164,11 +5164,10 @@ pub fn let_peeked_token(next: Option<&Token>) {
 /// Whether `\@let@token` already means the character token `next` (the usual `{` or `[`): letting it again changes
 /// nothing, in any group, and every optional read would pay for a `\let`.
 fn let_token_is(next: &Token) -> bool {
-  !next.get_catcode().is_active_or_cs()
-    && with_meaning(
-      &T_CS!("\\@let@token"),
-      |meaning| matches!(meaning, Some(Stored::Token(token)) if token == next),
-    )
+  with_meaning(
+    &T_CS!("\\@let@token"),
+    |now| matches!(now, Some(Stored::Token(token)) if token == next),
+  )
 }
 
 /// [`let_peeked_token`] for a binding's read that stands for LaTeX's `\@ifstar`/`\@testopt`/`\@dblarg` peek (`[`,
@@ -5181,18 +5180,12 @@ pub fn let_token_peeked_by_reader(next: Option<&Token>) {
     return;
   }
   // The meaning is written as it stands: a binding's read is no TeX assignment (no `\afterassignment` token is due).
-  let meaning = if is_column_end(next).is_some() {
-    lookup_meaning(&TOKEN_RELAX)
-  } else if next.get_catcode().is_active_or_cs() {
-    lookup_meaning(next)
+  let meant = lookup_meaning(if is_column_end(next).is_some() {
+    &TOKEN_RELAX
   } else {
-    Some(Stored::Token(*next))
-  };
-  assign_meaning(
-    &T_CS!("\\@let@token"),
-    meaning.unwrap_or(Stored::None),
-    None,
-  );
+    next
+  });
+  assign_meaning(&T_CS!("\\@let@token"), meant.unwrap_or(Stored::None), None);
 }
 
 /// [`let_token_peeked_by_reader`] after an `OptionalMatch` read found no match (LaTeX's `\@ifstar`): the first
