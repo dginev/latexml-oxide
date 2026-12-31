@@ -16039,7 +16039,7 @@ The same in Perl for a user macro headed by `\@ifnextchar`/`\@ifstar` (`\def\nx{
 then "b1"). Rust (LETPEEK): the look-ahead stops at every expandable definition that peeks by `\futurelet`
 (`Definition::peeks_by_futurelet`), and a binding that TeX heads by `\noalign` (booktabs' `\cmidrule`,
 booktabs.sty:136-139; tabularray's table commands; blkarray's `\BAnoalign`) peeks with the unflagged `\lx@noalign@ifnextchar`
-(OXIDIZED_DESIGN_DIVERGENCES #1627). Repro kernel-alignment/cell_head_ifnextchar_user_macro_reads_the_tab (GREEN).
+(OXIDIZED_DESIGN_DIVERGENCES 1627). Repro kernel-alignment/cell_head_ifnextchar_user_macro_reads_the_tab (GREEN).
 
 Faithfully, a `\newcommand` optional-argument macro that expands to `\multicolumn`, `\hline` or `\omit` no longer
 works at a cell head: `\newcommand\mc[2][c]{\multicolumn{2}{#1}{#2}}`, `\newcommand\HL[1][]{\hline}` err "Misplaced

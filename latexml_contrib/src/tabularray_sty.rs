@@ -3124,9 +3124,9 @@ LoadDefinitions!({
   // tabularray.sty:6104-6111 `\TblrNote{<tag>}`: the tag, superscript, overlapping to the right
   // (manual: 1 error).
   DefMacro!("\\TblrNote{}", "\\textsuperscript{#1}");
-  // tabularray.sty:1603-1656 `\NewTblrTableCommand<cmd>[<n>][<default>]{<body>}` (alias `\NewTableCommand`, :1644):
-  // kept as `\lx@tblr@tc@<cmd>` and let to the command inside a table only (:1646-1650, :3516); expandable, its
-  // optional read by the unflagged `\lx@noalign@ifnextchar`, so the row-start scan runs it before any cell (68z).
+  // tabularray.sty:1603-1656 `\NewTblrTableCommand<cmd>[<n>][<default>]{<body>}`: kept as `\lx@tblr@tc@<cmd>`, let to the
+  // command inside a table only (:1646-1650, :3516); expandable, its optional read the unflagged `\lx@noalign@ifnextchar`,
+  // so the row-start scan runs it before any cell (68z). `\pagebreak` (:3129-3137) is one: the kernel's starts a cell.
   RawTeX!(
     r"\def\lx@tblr@table@commands{}
 \def\lx@tblr@tc@opt#1[#2]{#1{#2}}

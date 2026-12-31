@@ -2916,7 +2916,7 @@ pub fn expand_once_partial(token: Token) -> Result<bool> {
 
 /// The alignment's cell-head peek (tex.web §785 `align_peek`, §791, §342): expand to the first unexpandable or protected
 /// token, and stop, unexpanded, at a definition that peeks by `\futurelet` ([`Definition::peeks_by_futurelet`]), as
-/// TeX stops at `\@ifnextchar`'s `\let` (latex.ltx:1756-1761; OD #1627; 2608.11927, diagbox.sty:212, 2406.11917).
+/// TeX stops at `\@ifnextchar`'s `\let` (latex.ltx:1756-1761; OD 1627; 2608.11927, diagbox.sty:212, 2406.11917).
 pub fn read_x_token_cell_head() -> Result<Option<Token>> {
   read_x_token_cell_head_stopping_at(|_| false)
 }

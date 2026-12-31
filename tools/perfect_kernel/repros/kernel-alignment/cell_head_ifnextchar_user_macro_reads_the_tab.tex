@@ -4,7 +4,7 @@
 % expect:  as pdflatex: each macro's output whole in the first cell, b1/b2 alone in the second
 % engines: 68z and MAIN1720 "<x|" then "> b1", "<S" then "> b2" (the look-ahead expanded \@ifnextchar's closure and
 %          the argument read took the "&"); the \DeclareRobustCommand row is right; Perl as 68z; LETPEEK as pdflatex
-% status:  GREEN (LETPEEK; was RED, KNOWN_PERL_ERRORS #880 residual): the look-ahead stops at every closure that
+% status:  GREEN (LETPEEK; was RED, KNOWN_PERL_ERRORS 880 residual): the look-ahead stops at every closure that
 %          peeks by \futurelet; a binding TeX heads by \noalign (booktabs' \cmidrule) peeks with an unflagged twin
 %          (the rows name OT1's glyphs for < | >, as pdflatex prints them)
 % row:     errors 0
