@@ -2408,7 +2408,11 @@ fn ask_own_ifdefinable_environment(
 /// 0709.2962; a body of one token without braces is not told apart), and gives the prefix (`declared_prefix`).
 fn end_declarator_read(default_given: bool) -> Result<(bool, bool)> {
   let peeked = T_CS!("\\@let@token");
-  let last = if default_given { T_OTHER!("[") } else { T_BEGIN!() };
+  let last = if default_given {
+    T_OTHER!("[")
+  } else {
+    T_BEGIN!()
+  };
   // (a paper makes thousands of definitions, 1511.01113: let only where it changes the meaning)
   if !x_equals(&peeked, &last) {
     let_i(&peeked, &last, Some(Scope::Local));
