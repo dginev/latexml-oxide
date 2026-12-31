@@ -371,8 +371,8 @@ fn scan_bib_data(value: &str, read_once: bool) -> BibDataScan {
   // A `.bib`'s field only (`BIB_FIELD_DATA`): a biber `.bbl` is document text pdflatex reads, and keeps TeX's reading.
   let lenient = lookup_value(BIB_FIELD_DATA).is_some();
   let scan = |value: &str| {
-    let demote =
-      demote_unmatched_dollars(&scan_bib_data_specials(value, &[], lenient, read_once).toggles);
+    let measured = scan_bib_data_specials(value, &[], lenient, read_once);
+    let demote = demote_unmatched_dollars(&measured.toggles, measured.lone_display_ends);
     scan_bib_data_specials(value, &demote, lenient, read_once)
   };
   let scan = match scan(value) {
@@ -452,14 +452,17 @@ fn display_closes(chars: &std::iter::Peekable<std::str::Chars>) -> bool {
 /// * `$1 and $2 and $3` — all three are currency; demoting all three balances.
 /// * No digit anywhere: fall back to the last toggle, which is the unmatched one
 ///   under pure toggling.
-fn demote_unmatched_dollars(toggles: &[bool]) -> Vec<usize> {
-  if toggles.len().is_multiple_of(2) {
+///
+/// A lone `$` that ends a display (tex.web §1197, OD 1625) partners both of its `$$`, so each of the `lone_display_ends`
+/// counts twice: in a biber title's `$$$\backslash$Lambda $$ Lattices` the last `$` opened a formula that took the year.
+fn demote_unmatched_dollars(toggles: &[bool], lone_display_ends: usize) -> Vec<usize> {
+  if (toggles.len() + lone_display_ends).is_multiple_of(2) {
     return Vec::new(); // balanced — every `$` has a partner
   }
   let mut demote: Vec<usize> = (0..toggles.len()).filter(|&i| toggles[i]).collect();
   // Still odd (no digit tell, or an even number of them): the trailing toggle
   // is the one left without a partner.
-  if !(toggles.len() - demote.len()).is_multiple_of(2)
+  if !(toggles.len() + lone_display_ends - demote.len()).is_multiple_of(2)
     && let Some(last) = (0..toggles.len()).rev().find(|i| !demote.contains(i))
   {
     demote.push(last);
@@ -490,6 +493,7 @@ fn scan_bib_data_specials(
   // Whether the currently-open math span was opened by a `$$` pair, so that
   // only such a span is closed by a pair (TeX's own rule).
   let mut math_is_display = false;
+  let mut lone_display_ends = 0;
   while let Some(c) = chars.next() {
     match c {
       '\\' => {
@@ -599,6 +603,8 @@ fn scan_bib_data_specials(
         if if doubled { live == 2 } else { live == 1 } {
           if !in_math {
             math_is_display = doubled;
+          } else if math_is_display && !doubled {
+            lone_display_ends += 1;
           }
           in_math = !in_math;
         }
@@ -630,6 +636,7 @@ fn scan_bib_data_specials(
   BibDataScan {
     text: out,
     toggles,
+    lone_display_ends,
     undisplayed,
     unbalanced,
   }
@@ -637,13 +644,15 @@ fn scan_bib_data_specials(
 
 /// What [`scan_bib_data_specials`] made of a value.
 struct BibDataScan {
-  text:        String,
+  text:              String,
   /// Per `$` toggle in order, whether an ASCII digit follows it at once.
-  toggles:     Vec<bool>,
+  toggles:           Vec<bool>,
+  /// How many displays a single `$` ended.
+  lone_display_ends: usize,
   /// A `$$` was read as an empty formula ([`display_closes`]).
-  undisplayed: bool,
+  undisplayed:       bool,
   /// The value's braces did not balance for TeX, or it ended in a single `\`; `text` is mended.
-  unbalanced:  bool,
+  unbalanced:        bool,
 }
 
 /// Copy `\verb`'s argument through untouched: a `*` or none, then all from one character to its next (latex.ltx
@@ -3651,6 +3660,19 @@ mod tests {
       escape_bib_data_specials("$x$ and a stray $ here"),
       r"$x$ and a stray \$ here"
     );
+  }
+
+  /// A lone `$` ends a display (tex.web §1197) and so partners its `$$`: with an even count the last `$` may be left
+  /// over. A title is escaped twice: the second pass changes nothing.
+  #[test]
+  fn escape_specials_lone_display_end_partners_the_pair() {
+    let title = escape_bib_data_specials(r"T $$$\backslash$Lambda $$ Lattices");
+    assert_eq!(title, r"T $$$\backslash$Lambda $\$ Lattices");
+    assert_eq!(escape_bib_data_specials(&title), title);
+    assert_eq!(escape_bib_data_specials("$$a$ b$ c"), r"$$a$ b\$ c");
+    for whole in ["$$a$ b", "$$a$$ b $c$", "$x$$y$", "$$ Lattices"] {
+      assert_eq!(escape_bib_data_specials(whole), whole);
+    }
   }
 
   /// Demoting must not strand the `_`/`^` rule: text after the demoted `$` is

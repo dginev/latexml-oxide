@@ -5746,11 +5746,23 @@ fn bib_field_shapes_in_thebibliography_keep_their_errors() {
 }
 
 /// A biber `.bbl`'s entries reach `{bib@entry}` through biblatex's `\ProcessBibTeXEntry` (biblatex_sty.rs), but the
-/// `.bbl` is document text pdflatex reads and prints (6 `!` lines on this one): its `$$` title and `G{\"}unther` keep
-/// TeX's 4 errors. The field rule (OXIDIZED_DESIGN_DIVERGENCES #1335) holds inside `{bibtex@bibliography}` only.
+/// `.bbl` is document text pdflatex reads and prints (6 `!` lines on this one): 2 Errors at `G{\"}unther`, 1 at the lone
+/// `$` that ends the title's display (OD 1625), whose last `$` is then text, so the entry keeps its year. The field rule
+/// (OXIDIZED_DESIGN_DIVERGENCES #1335) holds inside `{bibtex@bibliography}` only.
 #[test]
 fn bib_field_shapes_in_a_biber_bbl_keep_their_errors() {
-  convert_and_post_contrib_expecting("tests/cluster_regressions/bib_field_data_biber_bbl.tex", 4);
+  let source = "tests/cluster_regressions/bib_field_data_biber_bbl.tex";
+  let (xml, _) = cluster::convert_to_xml_contrib_logging_expecting(source, 3);
+  let entry = xml.split("</bib-title>").collect::<Vec<_>>();
+  assert_eq!(entry.len(), 2, "{xml}");
+  assert!(
+    entry[0].ends_with("Lattices</p>\n          </inline-block>"),
+    "{xml}"
+  );
+  assert!(
+    entry[1].contains(r#"<bib-date role="publication">1974</bib-date>"#),
+    "{xml}"
+  );
 }
 
 /// The bibliography a `.bib` becomes is the list the document's BibTeX style makes: `tools/perfect_kernel/repros/index-bib/
