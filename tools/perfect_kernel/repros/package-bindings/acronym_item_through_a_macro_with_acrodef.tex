@@ -1,0 +1,23 @@
+% mechanism: as acronym_list_item_is_an_entry, the item's text plain (`\item[#1] #2` through the paper's macro)
+% witness: 2207.00849
+% oracle:  pdflatex 0 errors: "ANF A-Normal Form / CPS Continuation Passing Style / Tail words survive."
+% engines: rust MAIN1716: 1 error; rust 0.8.0: 2; Perl 2 errors (KNOWN_PERL_ERRORS #1723)
+% status:  RED (never green) -> GREEN (SINGLES3)
+% requires: acronym.sty
+% row:     errors 0
+% row:     count 2 `<glossaryentry `
+% row:     has `<glossaryentry xml:id="id1"> <glossaryphrase key="ANF" role="label">ANF</glossaryphrase> <glossaryphrase key="A-Normal Form" role="definition">A-Normal Form</glossaryphrase> </glossaryentry> <glossaryentry xml:id="id2"> <glossaryphrase key="CPS" role="label">CPS</glossaryphrase> <glossaryphrase key="Continuation Passing Style" role="definition">Continuation Passing Style</glossaryphrase> </glossaryentry> </glossarylist>`
+% row:     count 2 `<glossarydefinition `
+% row:     has `<p>Tail words survive.</p>`
+\documentclass{article}
+\usepackage{acronym}
+\def\describe#1#2{\item[#1] #2}
+\def\macro#1#2{\acrodef{#1}{#2}\describe{#1}{#2}}
+\begin{document}
+We use \ac{ANF} here.
+\begin{acronym}
+\macro{ANF} {A-Normal Form}
+\macro{CPS} {Continuation Passing Style}
+\end{acronym}
+Tail words survive.
+\end{document}

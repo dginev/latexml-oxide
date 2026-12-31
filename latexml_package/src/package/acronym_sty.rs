@@ -1,7 +1,40 @@
+use std::cell::RefCell;
+
 use crate::{
   engine::latex_constructs::{adjust_backmatter_element, note_backmatter_element},
   prelude::*,
 };
+
+/// Close the list's open entry, its item text trimmed as a paragraph's is: its `definition` phrase stays open after
+/// `\acro` and `\item` to take the text that follows, and does not close by itself (a block in it is an inline block).
+fn close_open_entry(document: &mut Document) -> Result<()> {
+  if let Some(phrase) = document.maybe_close_element("ltx:glossaryphrase")? {
+    document.trim_node_whitespace(&phrase)?;
+    document.maybe_close_element("ltx:glossaryentry")?;
+  }
+  Ok(())
+}
+
+thread_local! {
+  /// The insertion point a definition in the list left ([`leave_open_entry`]), until it is constructed.
+  static ENTRY_POINT: RefCell<Option<Node>> = const { RefCell::new(None) };
+}
+
+/// A definition written in the list (`\acrodef`, `\acroplural`, …) is no text of the open entry: it is constructed
+/// from the list, where it floats out to the glossary as before any entry, and the entry's text goes on after it.
+fn leave_open_entry(document: &mut Document) -> Result<()> {
+  if document.is_closeable("ltx:glossaryphrase").is_some() {
+    let point = document.float_to_element("ltx:glossaryentry", false)?;
+    ENTRY_POINT.with_borrow_mut(|saved| *saved = point);
+  }
+  Ok(())
+}
+
+fn return_to_open_entry(document: &mut Document) {
+  if let Some(point) = ENTRY_POINT.with_borrow_mut(Option::take) {
+    document.set_node(&point);
+  }
+}
 
 LoadDefinitions!({
   // acronym.sty:46 `\RequirePackage{suffix,xstring}`, for a paper's own `\IfEqCase`, `\IfStrEq`, `\WithSuffix` (2508.18082,
@@ -310,7 +343,9 @@ LoadDefinitions!({
     before_digest => {
       Let!("\\acro", "\\lx@acro@item");
       Let!("\\acroextra", "\\@firstofone");
+      Let!("\\item", "\\lx@acro@list@item");
     },
+    before_digest_end => { digest(Tokens!(T_CS!("\\lx@acro@end@entry")))? },
     after_digest => sub[whatsit] {
       note_backmatter_element(whatsit, "ltx:glossary");
     },
@@ -331,15 +366,27 @@ LoadDefinitions!({
     "\\lx@acro@@item{}{}{}",
     "\\lx@acro@@@item{#1}{#2}{#3}{{\\let\\acroextra\\@gobble #2}}{{\\let\\acroextra\\@gobble #3}}"
   );
+  // The environment is a list (acronym.sty:239-257 `AC@deflist`, `\acro`'s `\item`): what follows an entry, up to the
+  // next `\acro`, `\item` or the end, is that item's text, here the entry's open `definition` phrase; an author's own
+  // `\item[label]` is an entry too (2207.00849, 2209.02052; Perl errs, KNOWN_PERL_ERRORS #1723).
   DefConstructor!(
     "\\lx@acro@@@item Semiverbatim {}{}{}{}",
     "<ltx:glossaryentry inlist='acronym' key='#1'>\
      <ltx:glossaryphrase role='label'>#2</ltx:glossaryphrase>\
      <ltx:glossaryphrase role='short'>#4</ltx:glossaryphrase>\
      <ltx:glossaryphrase role='long'>#5</ltx:glossaryphrase>\
-     <ltx:glossaryphrase role='definition'>#3</ltx:glossaryphrase>\
-     </ltx:glossaryentry>"
+     <ltx:glossaryphrase role='definition'>#3",
+    before_construct => sub[document, _whatsit] { close_open_entry(document)?; }
   );
+  DefMacro!("\\lx@acro@list@item []", "\\lx@acro@list@@item{#1}");
+  DefConstructor!(
+    "\\lx@acro@list@@item {}",
+    "<ltx:glossaryentry>\
+     ?#1(<ltx:glossaryphrase role='label'>#1</ltx:glossaryphrase>)()\
+     <ltx:glossaryphrase role='definition'>",
+    before_construct => sub[document, _whatsit] { close_open_entry(document)?; }
+  );
+  DefConstructor!("\\lx@acro@end@entry", sub[document, _args, _props] { close_open_entry(document)?; });
   Tag!("ltx:glossaryentry", after_close => sub[document, node] {
     document.generate_id(node, "")?;
   });
@@ -379,7 +426,9 @@ LoadDefinitions!({
      <ltx:glossaryphrase role='short'>#4</ltx:glossaryphrase>\
      <ltx:glossaryphrase role='long'>#5</ltx:glossaryphrase>\
      <ltx:glossaryphrase role='definition'>#3</ltx:glossaryphrase>\
-     </ltx:glossarydefinition>"
+     </ltx:glossarydefinition>",
+    before_construct => sub[document, _whatsit] { leave_open_entry(document)?; },
+    after_construct => sub[document, _whatsit] { return_to_open_entry(document); }
   );
   Tag!("ltx:glossarydefinition", after_close => sub[document, node] {
     document.generate_id(node, "")?;
@@ -400,7 +449,9 @@ LoadDefinitions!({
     "\\lx@@acro@phrase Semiverbatim {}{}",
     "^ <ltx:glossarydefinition inlist='acronym' key='#1'>\
      <ltx:glossaryphrase role='#2'>#3</ltx:glossaryphrase>\
-     </ltx:glossarydefinition>"
+     </ltx:glossarydefinition>",
+    before_construct => sub[document, _whatsit] { leave_open_entry(document)?; },
+    after_construct => sub[document, _whatsit] { return_to_open_entry(document); }
   );
 
   // The indefinite articles are also `\fn@<acronym>@IS`/`@IL`, which `\@iaci` reads: acronym.sty:348-351
