@@ -68,6 +68,12 @@ jobs:
         with:
           fetch-depth: 0
 
+      # The list is regenerated after every tag (docs/release/RELEASING.md step 4); a tag whose files it lacks stops here.
+      - name: check the list of earlier bundled stylesheets
+        env:
+          TAG: ${{ inputs.tag }}
+        run: python3 -I tools/bundled_hashes.py --check --before "$TAG"
+
       - name: evaluate RC promotion eligibility
         id: rc
         env:

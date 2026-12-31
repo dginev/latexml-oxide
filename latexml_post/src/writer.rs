@@ -334,7 +334,7 @@ pub enum Held {
   Nothing,
   /// This binary's bytes: left alone, no write and no new date.
   Current,
-  /// An earlier release's copy (`bundled_history::known_earlier`): ours and unedited, so replaced.
+  /// A release's copy other than this binary's (`bundled_history::known_earlier`): ours and unedited, so replaced.
   Earlier,
   /// Anything else, or unreadable: the user's own file, kept.
   Users,
@@ -350,7 +350,7 @@ pub fn held(dest: &Path, bytes: &[u8]) -> Held {
   }
 }
 
-/// [`Held`] for a non-empty file's bytes.
+/// [`Held`] for a non-empty file's bytes. The list may hold this binary's own digest, so the byte compare comes first.
 pub fn held_bytes(existing: &[u8], bytes: &[u8]) -> Held {
   if existing == bytes {
     Held::Current
@@ -874,10 +874,6 @@ mod tests {
     let of_0_8_0 = "acffbd5fa020fce08c069b55254342aae93dc3641afa7f816b231cb1b9a54c93";
     assert!(EARLIER.binary_search(&of_0_8_0).is_ok());
     let bundled = include_bytes!("../resources/CSS/LaTeXML.css");
-    assert!(
-      !known_earlier(bundled),
-      "this tree's copy is current, not earlier"
-    );
     // (0.8.0's `ltx-ulem.css`, the shortest sheet an earlier release shipped that this one changed)
     let ulem_0_8_0 = "\n.ltx_ulem_uline     { border-bottom:1px solid  black; }\n.ltx_ulem_uuline    { border-bottom:3px \
                       double black; }\n.ltx_ulem_dashuline { border-bottom:1px dashed black; }\n.ltx_ulem_dotuline  { \

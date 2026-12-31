@@ -1924,6 +1924,27 @@ mod witnessed_css_delta {
   //! sweep can't silently drop a witnessed local delta.
   use super::embedded_resources;
 
+  /// OD #1165: the digest list holds every release's copies, this binary's too where a tag shipped the same bytes;
+  /// each embedded stylesheet and script is still `Current` against itself, never an earlier release's.
+  #[test]
+  fn every_bundled_resource_is_its_own_current_copy() {
+    use crate::writer::{Held, held};
+    let dir = tempfile::tempdir().expect("tempdir");
+    let all = embedded_resources::CSS_FILES
+      .iter()
+      .chain(embedded_resources::JS_FILES)
+      .copied()
+      .chain(embedded_resources::AR5IV_CSS.map(|css| (embedded_resources::AR5IV_CSS_NAME, css)));
+    let mut seen = 0;
+    for (name, content) in all {
+      let dest = dir.path().join(name);
+      std::fs::write(&dest, content).unwrap();
+      assert_eq!(held(&dest, content.as_bytes()), Held::Current, "{name}");
+      seen += 1;
+    }
+    assert!(seen >= 18, "{seen} bundled resources");
+  }
+
   fn bundled_latexml_css() -> &'static str {
     std::str::from_utf8(embedded_resources::lookup("LaTeXML.css").expect("LaTeXML.css is bundled"))
       .expect("LaTeXML.css is valid UTF-8")

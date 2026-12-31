@@ -88,7 +88,7 @@ git tag -a X.Y.Z -m "…" <merged-sha> && git push origin X.Y.Z
 ```
 `release.yml` re-builds the matrix, **auto-publishes the public Release**, and fires containers.
 After every tag (RC or final): `python3 -I tools/bundled_hashes.py`, and commit `latexml_post/src/bundled_history.rs`
-through a PR, so the next release knows this one's stylesheets as its own earlier copies (OD #1165).
+through a PR (OD #1165); `release-prepare.yml` fails when the files of a tag before the one it builds are missing.
 
 ### 4. Verify Gate A + containers + Gate B
 - `gh release view X.Y.Z --json isDraft,assets` → `isDraft=false`, 17 assets (`BUILD-INPUTS` and `Cargo.lock` among them).

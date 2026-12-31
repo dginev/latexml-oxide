@@ -652,8 +652,9 @@ settings.
     git push origin X.Y.Z
     ```
 
-   After the tag (an RC's too), run `python3 -I tools/bundled_hashes.py` and commit
-   `latexml_post/src/bundled_history.rs` through a PR: the list of earlier bundled stylesheets (OD #1165).
+   After every tag (RC or final), run `python3 -I tools/bundled_hashes.py` and commit
+   `latexml_post/src/bundled_history.rs` through a PR: the bundled stylesheets of every release tag (OD #1165).
+   `release-prepare.yml` fails when the files of a tag before the one it builds are missing from it.
 
 5. **Watch the workflow.** `Release` on the Actions tab. `prepare` comes first, then `dumps`
    (the one embedded TeX Live year), `notices` (assembles THIRD-PARTY-NOTICES
