@@ -1606,11 +1606,12 @@ pub(crate) fn load() -> Result<()> {
     // (`\@newenv` defines the begin code by `\new@command`, latex.ltx:1324-1331: the current `\@ifdefinable` decides)
     let verdict = current_ifdefinable();
     if verdict == Definability::Own {
-      let mut ask = vec![T_CS!("\\@ifdefinable"), name_cs, T_BEGIN!(), T_CS!("\\lx@define@environment")];
-      let leading = [Tokens::new(ExplodeText!(name)), Tokens::new(ExplodeText!(nargs.value_of().to_string()))];
-      ask.extend(braced_declaration(leading, opt, [begin, end]));
-      ask.push(T_END!());
-      unread(Tokens::new(ask));
+      // (`\@ifundefined{#1}{\let\<name>\end<name>}`, :1325-1328: the macro is handed a name that means `\relax`)
+      if !IsDefined!(&name_cs) {
+        let end_cs = T_CS!(s!("\\end{name}"));
+        Let!(name_cs, if IsDefined!(&end_cs) { end_cs } else { T_CS!("\\relax") });
+      }
+      unread(ask_own_ifdefinable_environment(&name, nargs.value_of(), opt, begin, end));
       return Ok(Vec::new());
     }
     // (a paper's longtable copy keeps its own `{longtable}`: `state::copy_provides_environment_yields`)
@@ -1640,12 +1641,18 @@ pub(crate) fn load() -> Result<()> {
     }
     Ok(Vec::new())
   });
-  // As `\lx@define@command`, for an environment: `{<name>}{<n>}{<1, with a default>}{<default>}{<begin>}{<end>}`.
-  DefPrimitive!("\\lx@define@environment {}{}{}{}{}{}", sub[(name, nargs, has_default, default, begin, end)] {
+  // As `\lx@define@command`, for an environment's begin code: `{<name>}{<n>}{<1, with a default>}{<default>}{<begin>}`.
+  DefPrimitive!("\\lx@define@environment {}{}{}{}{}", sub[(name, nargs, has_default, default, begin)] {
     let (star, protected) = declared_prefix()?;
     let nargs = nargs.to_string().parse().unwrap_or(0);
     let opt = (!has_default.is_empty()).then_some(default);
-    define_environment(&name.to_string(), nargs, opt, begin, end, star, protected)?;
+    define_environment_begin(&name.to_string(), nargs, opt, begin, star, protected)?;
+    Ok(Vec::new())
+  });
+  // The end code, which `\@newenv` defines after the question, whatever the answer (latex.ltx:1331): `{<name>}{<end>}`.
+  DefPrimitive!("\\lx@define@environment@end {}{}", sub[(name, end)] {
+    let (_star, protected) = declared_prefix()?;
+    define_environment_end(&name.to_string(), end, protected)?;
     Ok(Vec::new())
   });
 
@@ -1663,6 +1670,8 @@ pub(crate) fn load() -> Result<()> {
     // Before the class declaration the definitions go through, the bindings back at it (`state::lock_waits_for_class`):
     // the end half is kept aside with the begin half, whatever its own lock (`\endabstract`'s holds against files only).
     let is_locked = held && !lock_waits_for_class();
+    // (`\renew@environment` ends in `\new@environment`, latex.ltx:1316-1322: the current `\@ifdefinable` is asked)
+    let verdict = current_ifdefinable();
     if !is_locked {
       let name_cs = T_CS!(s!("\\{}",name));
       let end_name_cs = T_CS!(s!("\\end{}",name));
@@ -1670,6 +1679,12 @@ pub(crate) fn load() -> Result<()> {
         keep_binding_aside_before_class(&end_name_cs, None, None);
       }
       let nargs = nargs.value_of();
+      if verdict == Definability::Own {
+        // (:1320-1321 `\let\<name>\relax`, so a refusal leaves no begin code)
+        Let!(name_cs, T_CS!("\\relax"));
+        unread(ask_own_ifdefinable_environment(&name, nargs, opt, begin, end));
+        return Ok(Vec::new());
+      }
       let converted_args = optional_command_args(&name_cs, nargs, opt, &begin, star)?;
 
       DefMacro!(name_cs, converted_args, begin, protected => { protected }, tex_declared => { star && nargs > 0 });
@@ -1783,9 +1798,11 @@ pub(crate) fn load() -> Result<()> {
       && !lookup_bool(GUESSING_NEWTHEOREM);
     let name = Expand!(thmset.clone()).to_string();
     let declared_key = s!("lx@newtheorem@document@{name}");
+    // (asked for every name, so a grant is used up by a fresh one too: latex.ltx:17177-17192)
+    let verdict = current_ifdefinable();
     if document_world
       && has_value(&declared_key)
-      && current_ifdefinable() != Definability::Granted
+      && verdict != Definability::Granted
       && !is_definable_latex(&T_CS!(s!("\\{name}")))?.0
     {
       let mut refusal = vec![T_CS!("\\expandafter"), T_CS!("\\@ifdefinable"), T_CS!("\\csname")];
@@ -2244,8 +2261,6 @@ pub(crate) fn load() -> Result<()> {
   Ok(())
 }
 
-/// The prefix `\@star@or@long` left in `\l@ngrel@x` for the definition a declarator makes (latex.ltx:1229-1233,
-/// `\@yargd@f` :1274-1282): is it the starred form's (none), and does it hold `\protected`?
 /// What `\@ifdefinable` means where a declaration asks it (latex.ltx:1243-1246, :1296-1309).
 #[derive(PartialEq)]
 enum Definability {
@@ -2329,15 +2344,62 @@ fn define_environment(
   star: bool,
   protected: bool,
 ) -> Result<()> {
+  define_environment_begin(name, nargs, opt, begin, star, protected)?;
+  define_environment_end(name, end, protected)
+}
+
+fn define_environment_begin(
+  name: &str,
+  nargs: i64,
+  opt: Option<Tokens>,
+  begin: Tokens,
+  star: bool,
+  protected: bool,
+) -> Result<()> {
   let name_cs = T_CS!(s!("\\{name}"));
   let converted_args = optional_command_args(&name_cs, nargs, opt, &begin, star)?;
   let tex_declared = star && nargs > 0;
   DefMacro!(name_cs, converted_args, begin, protected => { protected }, tex_declared => { tex_declared });
+  Ok(())
+}
+
+fn define_environment_end(name: &str, end: Tokens, protected: bool) -> Result<()> {
   DefMacro!(T_CS!(s!("\\end{name}")), None, end, protected => { protected });
   yield_guessed_environment(name);
   Ok(())
 }
 
+/// `\@newenv` under a document's own `\@ifdefinable` (latex.ltx:1324-1331): the macro is asked about the begin code
+/// alone; the end code is defined after it, whatever it answers (0 `!` in pdflatex).
+fn ask_own_ifdefinable_environment(
+  name: &str,
+  nargs: i64,
+  opt: Option<Tokens>,
+  begin: Tokens,
+  end: Tokens,
+) -> Tokens {
+  let braced_name = || Tokens::new(ExplodeText!(name));
+  let mut ask = vec![
+    T_CS!("\\@ifdefinable"),
+    T_CS!(s!("\\{name}")),
+    T_BEGIN!(),
+    T_CS!("\\lx@define@environment"),
+  ];
+  ask.extend(braced_declaration(
+    [braced_name(), Tokens::new(ExplodeText!(nargs.to_string()))],
+    opt,
+    [begin],
+  ));
+  ask.extend([T_END!(), T_CS!("\\lx@define@environment@end"), T_BEGIN!()]);
+  ask.extend(braced_name().unlist());
+  ask.extend([T_END!(), T_BEGIN!()]);
+  ask.extend(end.unlist());
+  ask.push(T_END!());
+  Tokens::new(ask)
+}
+
+/// The prefix `\@star@or@long` left in `\l@ngrel@x` for the definition a declarator makes (latex.ltx:1229-1233,
+/// `\@yargd@f` :1274-1282): is it the starred form's (none), and does it hold `\protected`?
 fn declared_prefix() -> Result<(bool, bool)> {
   let prefix = T_CS!("\\l@ngrel@x");
   if x_equals(&prefix, &T_CS!("\\long")) {
