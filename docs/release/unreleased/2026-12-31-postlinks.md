@@ -1,0 +1,1 @@
+  - **The bibliography's "Cited by" links lead somewhere**: a citation in a caption or heading is listed once, at the caption the page shows.

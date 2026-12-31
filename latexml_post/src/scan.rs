@@ -743,7 +743,10 @@ impl Scan {
         .is_empty();
       if !in_toc {
         self.db.register(&label, vec![]);
-        if let Some(pid) = parent_id {
+        let place = referrer_place(node, parent_id, &|twin| {
+          twin.get_attribute("labelref").as_deref() == Some(label.as_str())
+        });
+        if let Some(pid) = place.as_deref() {
           if let Some(entry) = self.db.lookup_mut(&label) {
             entry.note_association(&["referrers", pid]);
           }
@@ -779,19 +782,22 @@ impl Scan {
         let inlist = node.get_attribute("inlist").unwrap_or_default();
         let mut lists: Vec<&str> = inlist.split_whitespace().collect();
         lists.push("bibliography");
-        let label_keys: Vec<String> = keys
-          .split(',')
-          .filter(|k| !k.is_empty())
-          .flat_map(|bibkey| {
-            lists
-              .iter()
-              .map(move |list| format!("BIBLABEL:{}:{}", list, bibkey))
-          })
-          .collect();
-        for label_key in &label_keys {
-          self.db.register(label_key, vec![]);
-        }
-        if let Some(pid) = parent_id {
+        for bibkey in keys.split(',').filter(|k| !k.is_empty()) {
+          let label_keys: Vec<String> = lists
+            .iter()
+            .map(|list| format!("BIBLABEL:{}:{}", list, bibkey))
+            .collect();
+          for label_key in &label_keys {
+            self.db.register(label_key, vec![]);
+          }
+          let place = referrer_place(node, parent_id, &|twin| {
+            twin
+              .get_attribute("bibrefs")
+              .is_some_and(|keys| keys.split(',').any(|key| key == bibkey))
+          });
+          let Some(pid) = place.as_deref() else {
+            continue;
+          };
           // `\nocite` (`show="nothing"`, no citing command on its `ltx:cite`) asks for the entry and cites it nowhere:
           // its place is noted one level deeper, which a citation from the same place overrides, and `MakeBibliography`
           // lists no "Cited by" for it.
@@ -825,7 +831,11 @@ impl Scan {
     if let (Some(k), Some(l)) = (node.get_attribute("key"), node.get_attribute("inlist")) {
       let gkey = format!("GLOSSARY:{}:{}", l, k);
       self.db.register(&gkey, vec![]);
-      if let Some(pid) = parent_id {
+      let place = referrer_place(node, parent_id, &|twin| {
+        twin.get_attribute("key").as_deref() == Some(k.as_str())
+          && twin.get_attribute("inlist").as_deref() == Some(l.as_str())
+      });
+      if let Some(pid) = place.as_deref() {
         if let Some(entry) = self.db.lookup_mut(&gkey) {
           entry.note_association(&["referrers", pid]);
         }
@@ -1441,6 +1451,53 @@ fn has_ltx_element_child(node: &Node, local: &str) -> bool {
     child = c.get_next_sibling();
   }
   false
+}
+
+/// The place a reference notes as its referrer: `parent_id`, except in a toc copy (`ltx:toccaption`,
+/// `ltx:toctitle`), which latex.ltx writes to the contents file and the page does not render. There a reference its
+/// rendered twin (`same`, in the owner's `ltx:caption` / `ltx:title`) repeats notes none; one only in the copy
+/// notes the copy's owner. Perl notes both copies (KNOWN_PERL_ERRORS 1734; 2609.36371, 2605.26503, 1608.06578).
+fn referrer_place(
+  node: &Node,
+  parent_id: Option<&str>,
+  same: &dyn Fn(&Node) -> bool,
+) -> Option<String> {
+  let mut copy = node.get_parent();
+  let rendered = loop {
+    match copy {
+      Some(ref c) if is_ltx(c) && name_is(c, "toccaption") => break "caption",
+      Some(ref c) if is_ltx(c) && name_is(c, "toctitle") => break "title",
+      Some(ref c) => copy = c.get_parent(),
+      None => return parent_id.map(str::to_string),
+    }
+  };
+  let owner = copy.and_then(|copy| copy.get_parent())?;
+  let tag = node.get_name();
+  for twin_host in collect_element_children(&owner) {
+    if is_ltx(&twin_host)
+      && name_is(&twin_host, rendered)
+      && holds_reference(&twin_host, &tag, same)
+    {
+      return None;
+    }
+  }
+  let mut place = Some(owner);
+  while let Some(p) = place {
+    if let Some(id) = get_xml_id(&p) {
+      return Some(id);
+    }
+    place = p
+      .get_parent()
+      .filter(|p| p.get_type() == Some(NodeType::ElementNode));
+  }
+  None
+}
+
+/// True iff an `ltx:<local>` element below `node` satisfies `same`.
+fn holds_reference(node: &Node, local: &str, same: &dyn Fn(&Node) -> bool) -> bool {
+  collect_element_children(node).iter().any(|child| {
+    (is_ltx(child) && name_is(child, local) && same(child)) || holds_reference(child, local, same)
+  })
 }
 
 /// Get xml:id from a node, trying both attribute forms.
