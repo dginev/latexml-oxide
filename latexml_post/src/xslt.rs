@@ -656,6 +656,16 @@ fn place_bundled(name: &str, bytes: &[u8], dest: &Path, kept: &RefCell<HashSet<P
     },
     Held::Nothing | Held::Earlier => {},
   }
+  // A link a confined conversion may not follow cannot be judged: replaced like any other, and said (OD #1183).
+  if dest.is_symlink() && !pathname::read_allowed(&dest.to_string_lossy()) {
+    Info!(
+      "resource",
+      name,
+      "{} is a link whose target may not be read here; it is replaced by the bundled {}",
+      dest.display(),
+      name
+    );
+  }
   if let Some(parent) = dest.parent() {
     let _ = fs::create_dir_all(parent);
   }

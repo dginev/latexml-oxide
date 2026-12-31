@@ -558,6 +558,7 @@ fn an_identical_copy_is_not_rewritten_and_a_link_is_judged_by_its_target() {
     ("src/d.tex", HELLO),
     ("out/keep/mine.css", MINE),
     ("away/old.css", OLD),
+    ("away/mine.css", MINE),
   ]);
   let args = ["--dest=../out/d.html", "d.tex"];
   layout.converts("src", &args);
@@ -591,17 +592,26 @@ fn an_identical_copy_is_not_rewritten_and_a_link_is_judged_by_its_target() {
   layout.converts("src", &args);
   assert_eq!(dates(&layout), aged, "an identical sheet was written again");
 
-  // (the link's target, whether the link stays, the sheet the page then gets, Info lines)
+  // (the link's target, whether the link stays, the sheet the page then gets, Info lines, what the Info says; the last
+  // row is confined and may not read its target: replaced, and said)
   let binary = Path::new(env!("CARGO_BIN_EXE_latexml_oxide"));
-  for (target, stays, sheet, infos) in [
-    ("out/keep/mine.css", true, MINE, 1),
-    ("away/old.css", false, LATEXML_CSS, 0),
-    ("away/nothing.css", false, LATEXML_CSS, 0),
+  for (target, stays, sheet, infos, says) in [
+    ("out/keep/mine.css", true, MINE, 1, "used as it is"),
+    ("away/mine.css", true, MINE, 1, "used as it is"),
+    ("away/old.css", false, LATEXML_CSS, 0, ""),
+    ("away/nothing.css", false, LATEXML_CSS, 0, ""),
+    ("away/mine.css", false, LATEXML_CSS, 1, "may not be read"),
   ] {
+    let confined = ["--paranoid-input", args[0], args[1]];
+    let args = if says == "may not be read" {
+      &confined[..]
+    } else {
+      &args[..]
+    };
     let link = layout.at("out/LaTeXML.css");
     fs::remove_file(&link).unwrap();
     std::os::unix::fs::symlink(layout.at(target), &link).unwrap();
-    let log = layout.lines(binary, "src", &args, &[
+    let log = layout.lines(binary, "src", args, &[
       "Info:resource:",
       "Warning:",
       "Error:",
@@ -611,7 +621,7 @@ fn an_identical_copy_is_not_rewritten_and_a_link_is_judged_by_its_target() {
     assert!(
       log
         .iter()
-        .all(|line| line.starts_with("Info:resource:LaTeXML.css")),
+        .all(|line| line.starts_with("Info:resource:LaTeXML.css") && line.contains(says)),
       "{target}: {log:#?}"
     );
     let meta = fs::symlink_metadata(&link).unwrap();
@@ -622,6 +632,7 @@ fn an_identical_copy_is_not_rewritten_and_a_link_is_judged_by_its_target() {
       "{target}"
     );
     assert_eq!(layout.read("out/keep/mine.css").as_deref(), Some(MINE));
+    assert_eq!(layout.read("away/mine.css").as_deref(), Some(MINE));
     assert_eq!(layout.read("away/old.css").as_deref(), Some(OLD));
     assert!(!layout.at("away/nothing.css").exists(), "written through");
   }
