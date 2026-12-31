@@ -1009,10 +1009,9 @@ fn table_note(mark: Option<Tokens>) -> Tokens {
   Tokens::new(note)
 }
 
-/// The class's `\renewenvironment{table}` (:1339-1348) sets the table in `\tablebodyfont`, 8bp, and so does its
-/// `{sidewaystable}` in 127 of 175 copies; not `{table*}`. Two tables beside each other in the 338.59pt line
-/// rest on it (2001.09969 Tables 1, 2, A1). Its `\footnotetext` is [`table_note`]'s, in the same copies; the rest of
-/// its begin code is as `settle_table_notes` says.
+/// The class's `\renewenvironment{table}` (:1339-1348; `{sidewaystable}` in 127 of 175 copies, not `{table*}`) sets the
+/// table in `\tablebodyfont`, 8bp, on which two tables beside each other rest (2001.09969 Tables 1, 2, A1), and makes
+/// `\footnotetext` [`table_note`]'s; the rest of its begin code is as `settle_table_notes` says.
 fn set_tables_in_the_body_font() -> Result<()> {
   let text = shipped_class_text("sn-jnl")?;
   for name in ["table", "sidewaystable"] {

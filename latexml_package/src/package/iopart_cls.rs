@@ -20,13 +20,15 @@ LoadDefinitions!({
 \def\p@enumii{(\theenumi)}\def\p@enumiii{(\theenumi.\theenumii)}\def\p@enumiv{(\theenumi.\theenumii.\theenumiii)}");
   RequirePackage!("iopart_support");
   // iopart.cls:302-307: `\footnote[n]` sets the counter to `n`, and the notes after it go on from there (1303.3219). An
-  // argument that is no number prints as given, as the kernel's does (OD #851).
+  // argument that is no number prints as given, as the kernel's does (OD #851). A heading's list copy, which makes no
+  // note (`\lx@toc@copy@neutralize`), sets none.
   RawTeX!(r"\def\@xfootnote[#1]{\setcounter{footnote}{#1}\addtocounter{footnote}{-1}\footnote}");
   DefMacro!("\\footnote []", sub[(given)] {
     let Some(given) = given else {
       return Ok(Tokens!(T_CS!("\\lx@current@footnote")));
     };
-    let call = if is_footnote_number(&given)? { "\\@xfootnote" } else { "\\lx@current@footnote" };
+    let restarts = !lookup_bool(latexml_engine::tex_math::WRITTEN_COPY) && is_footnote_number(&given)?;
+    let call = if restarts { "\\@xfootnote" } else { "\\lx@current@footnote" };
     let mut note = vec![T_CS!(call), T_OTHER!("[")];
     note.extend(given.unlist());
     note.push(T_OTHER!("]"));
