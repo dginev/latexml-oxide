@@ -51,9 +51,10 @@ fn patch_tried_key(cs: &Token, search: &Tokens) -> String {
 
 /// A macro's body rescanned as etoolbox rescans it, in `\def\etb@resrvda<params>{<body>}` (etoolbox.sty:1219-1234
 /// `\etb@ifscanable`, :1358-1382 the rebuild): read after the `{`, a leading or trailing space stays a space token.
-/// `None` when the text does not read back inside its braces (a `%` of the body comments out the `}`).
-fn etb_rescan_body(text: &str) -> Option<Tokens> {
-  let wrapped = mouth::reread_at_letter(TeXString::assembled(s!("{{{text}}}")));
+/// `None` when the text does not read back inside its braces (a `%` of the body comments out the `}`). `newline` is
+/// `\newlinechar`: -1 in the test, the document's in the rebuild, where LaTeX's `^^J` so leaves the text.
+fn etb_rescan_body(text: &str, newline: Option<char>) -> Option<Tokens> {
+  let wrapped = mouth::rescan_at_letter(TeXString::assembled(s!("{{{text}}}")), newline);
   let tokens = wrapped.unlist_ref();
   let mut depth = 0usize;
   for (i, t) in tokens.iter().enumerate() {
@@ -1697,7 +1698,7 @@ LoadDefinitions!({
     // etoolbox.sty:1219-1234 `\etb@ifscanable`, before the search (:1310-1328, :1359): the body must read back as
     // itself, `\ifx`-equal, or the patch fails. A robust binding hooked as `\protect \N␣` (OD #1221) holds `\N␣`, which
     // reads back as `\N`, a self-call. A body's leading space reads back (cvpr.cls:447, 2105.06361).
-    let rescanned = etb_rescan_body(&string).map(Tokens::pack_parameters);
+    let rescanned = etb_rescan_body(&string, None).map(Tokens::pack_parameters);
     if !rescanned.is_some_and(|rescanned| rescanned.is_ok_and(|rescanned| rescanned.equals(expansion_tokens.clone()))) {
       Info!("unexpected", "patchcmd", s!("Patchcmd: the body of {cs} does not read back as itself, will not patch"));
       return Ok(missed);
@@ -1741,8 +1742,9 @@ LoadDefinitions!({
       };
       let options = ExpandableOptions { protected, long, outer, tex_declared, ..Default::default() };
       // New definition in local scope
-      let patched = etb_rescan_body(&patched)
-        .unwrap_or_else(|| mouth::reread_at_letter(TeXString::assembled(patched)));
+      let newline = mouth::newline_char();
+      let patched = etb_rescan_body(&patched, newline)
+        .unwrap_or_else(|| mouth::rescan_at_letter(TeXString::assembled(patched), newline));
       install_definition(Expandable::new(cs, definition.unwrap().get_parameters().cloned(),
           Some(patched.into()), Some(options))?, None);
       Ok(success)

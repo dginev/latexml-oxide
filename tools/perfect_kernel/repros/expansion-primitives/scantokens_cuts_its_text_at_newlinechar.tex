@@ -1,0 +1,41 @@
+% mechanism: the text of eTeX's `\scantokens` is cut into lines at `\newlinechar` alone (pdftex.web §1754), so it is one line
+%          when that is outside 0..255; a line loses its trailing spaces (§1756), and an escape that ends one without an
+%          `\endlinechar` is `\csname\endcsname` (tex.web §354). Ours cut at every LF and CR, as Perl's `splitLines`.
+% oracle:  pdflatex 0 `!`: "1a˙b. / 2a˙b . / 3ab. / 4a. / 5ghi. / 6c-d. / 7cd. / 8N."
+% engines: rust MAIN1761: "1ab. / 2a b . / 3ab. / 4ac. / 5g|h||i|. / 6cd. / 7cd. / 8."; 0.8.0 the same
+% expect:  0 errors; the oracle's words (˙ is T1's character 10)
+% status:  RED (MAIN1761) -> GREEN (RESCANLINES)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<p>1a˙b.</p>`
+% row:     has `<p>2a˙b .</p>`
+% row:     has `<p>3ab.</p>`
+% row:     has `<p>4a.</p>`
+% row:     has `<p>5ghi.</p>`
+% row:     has `<p>6c-d.</p>`
+% row:     has `<p>7cd.</p>`
+% row:     has `<p>8N.</p>`
+\documentclass{article}
+\usepackage[T1]{fontenc}
+\def\scan#1#2#3{{\newlinechar=#1 \endlinechar=#2 #3}.}
+{\catcode`\%=12 \gdef\percent{a%b^^Jc}}
+{\catcode13=12 \gdef\returns{c%
+^^Md}}
+\begingroup\catcode13=13 \gdef\activereturn{\catcode13=13 \def^^M{-}}\endgroup
+\begin{document}
+1\scan{-1}{-1}{\scantokens{a^^Jb}}
+
+2\scan{256}{13}{\scantokens{a^^Jb}}
+
+3\scan{10}{-1}{\scantokens{a ^^Jb }}
+
+4\scan{-1}{-1}{\scantokens\expandafter{\percent}}
+
+5\scan{124}{-1}{\scantokens{g|h||i|}}
+
+6\scan{10}{-1}{\activereturn\scantokens\expandafter{\returns}}
+
+7\scan{13}{-1}{\scantokens\expandafter{\returns}}
+
+8\scan{10}{-1}{\expandafter\def\csname\endcsname{N}\scantokens{\^^J}}
+\end{document}

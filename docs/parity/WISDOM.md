@@ -2508,7 +2508,7 @@ this.*
 
 **The rule.** All mouth entry points — `mouth::tokenize`,
 `mouth::tokenize_internal`, `mouth::reread_at_letter`,
-`mouth::tokenize_bib_literal` — and therefore
+`mouth::rescan_at_letter`, `mouth::tokenize_bib_literal` — and therefore
 `Tokenize!`/`TokenizeInternal!`/`bib_tex_tokens` take `impl Into<TeXString>`
 (`latexml_core::tokens`). Its value, like `CharCursor`'s in [[#70]], is what it
 withholds — there is `From<&'static str>` and nothing else:

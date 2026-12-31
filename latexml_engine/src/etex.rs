@@ -537,7 +537,16 @@ LoadDefinitions!({
     // enclosing rescan's close + payload (l3doc `\tl_replace_all` 5-token
     // loop, witnesses spath3/litetable-zh/zref-check), which the file-level
     // insertion cannot do.
-    open_mouth(Mouth::new(&writable_tokens(&tokens), None)?, true);
+    // The text's lines are TeX's where `\newlinechar` or `\endlinechar` is off (etoolbox.sty:1219-1234 sets both to -1).
+    // Where both name a character they stay Perl's, cut at every LF and CR (cprotect's verbatim keeps its lines by it).
+    let text = writable_tokens(&tokens);
+    let newline = mouth::newline_char();
+    let pseudo_file = if newline.is_some() && mouth::endline_char().is_some() {
+      Mouth::new(&text, None)?
+    } else {
+      Mouth::pseudo_file(&text, newline)?
+    };
+    open_mouth(pseudo_file, true);
     mark_everyeof_mouth()?;
     Tokens!()
   });

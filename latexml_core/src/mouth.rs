@@ -686,6 +686,25 @@ impl Mouth {
     Ok(mouth)
   }
 
+  /// A mouth over `text` as eTeX's pseudo-file (pdftex.web `pseudo_start`, `pseudo_input`): a line ends at `newline`,
+  /// `\newlinechar`, alone, and loses its trailing spaces. LaTeXML's own: a CR of catcode 5 ends a line too, where TeX
+  /// drops the rest of it. [`Self::new`] cuts at every LF and CR, as Perl's `splitLines` (Mouth.pm:127).
+  pub fn pseudo_file(text: &str, newline: Option<char>) -> Result<Self> {
+    let mut mouth = Mouth::new("", None)?;
+    let cr_ends = lookup_catcode('\r') == Some(Catcode::EOL);
+    // `\^^M` is a name, no line end
+    let mut escaped = false;
+    mouth.buffer = spell_as_bytes(text)
+      .split_terminator(|ch| {
+        let ends = newline == Some(ch) || (ch == '\r' && cr_ends && !escaped);
+        escaped = !ends && !escaped && lookup_catcode(ch) == Some(Catcode::ESCAPE);
+        ends
+      })
+      .map(|line| line.trim_end_matches(' ').to_owned())
+      .collect();
+    Ok(mouth)
+  }
+
   /// Read `% & #` as ordinary characters (catcode 12) instead of comment,
   /// alignment tab and parameter, for the whole life of this mouth.
   ///
@@ -1858,7 +1877,8 @@ impl Mouth {
       self.cs_name = cs;
       Some(token)
     } else {
-      None
+      // An escape that ends a line without an `\endlinechar` is `\csname\endcsname` (tex.web §354; Perl Mouth.pm:215).
+      Some(T_CS!("\\"))
     }
   }
 
@@ -2027,6 +2047,18 @@ pub fn reread_at_letter(text: impl Into<TeXString>) -> Tokens {
   tokenize_style(text.into().as_str())
 }
 
+/// [`reread_at_letter`] as etoolbox rescans, by a `\scantokens` under `\endlinechar` -1 (etoolbox.sty:1219-1234,
+/// 1373-1379): the lines are cut at `newline` ([`Mouth::pseudo_file`]) and nothing ends them.
+pub fn rescan_at_letter(text: impl Into<TeXString>, newline: Option<char>) -> Tokens {
+  use_sty_state();
+  let result = Mouth::pseudo_file(text.into().as_str(), newline)
+    .unwrap()
+    .without_endlinechar()
+    .read_tokens();
+  use_main_state();
+  result
+}
+
 /// `text` read under the style-file catcode table.
 fn tokenize_style(text: &str) -> Tokens {
   // special case! empty input is empty Tokens
@@ -2049,8 +2081,18 @@ pub fn kernel_tests(text: &str) -> std::borrow::Cow<'_, str> {
   }
 }
 
+/// The character `\newlinechar` names (tex.web §244: none when it is outside 0..255).
+pub fn newline_char() -> Option<char> {
+  let code = lookup_definition(&T_CS!("\\newlinechar"))
+    .ok()
+    .flatten()?
+    .value_of(Vec::new())?
+    .value_of();
+  u8::try_from(code).ok().map(char::from)
+}
+
 /// The character `\endlinechar` ends each input line with (tex.web §362: none when it is outside 0..255).
-fn endline_char() -> Option<char> {
+pub fn endline_char() -> Option<char> {
   match lookup_definition(&T_CS!("\\endlinechar")).unwrap() {
     Some(defn) => {
       if defn.is_register()

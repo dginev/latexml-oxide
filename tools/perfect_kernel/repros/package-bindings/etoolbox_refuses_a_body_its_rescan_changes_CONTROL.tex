@@ -1,0 +1,26 @@
+% mechanism: a body that does not read back as itself stays unpatched (etoolbox.sty:1219-1234): a `^^J` active when the
+%          macro was made and other when it is patched. The control twin of `etoolbox_patches_a_body_with_a_line_feed.tex`.
+% oracle:  pdflatex 0 `!`: "no fail fail fail aQbx1."
+% engines: rust MAIN1761 and 0.8.0 as TeX
+% expect:  0 errors; every patch refused, the macro as it was
+% status:  GREEN (MAIN1761) -> GREEN (RESCANLINES)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<p>no fail fail fail aQbx1.</p>`
+\documentclass{article}
+\usepackage[T1]{fontenc}
+\usepackage{etoolbox}
+\makeatletter
+\def\said#1{\csname said#1\endcsname}
+\def\say#1#2{\expandafter\gdef\csname said#1\endcsname{#2}}
+\begingroup
+\catcode10=13 \gdef^^J{Q}\gdef\target#1{a^^Jbx#1}
+\endgroup
+\ifpatchable{\target}{x}{\say{p}{yes}}{\say{p}{no}}
+\patchcmd{\target}{x}{\emph{w}}{\say{a}{ok}}{\say{a}{fail}}
+\pretocmd{\target}{\emph{w}}{\say{b}{ok}}{\say{b}{fail}}
+\apptocmd{\target}{\emph{w}}{\say{c}{ok}}{\say{c}{fail}}
+\makeatother
+\begin{document}
+\said{p} \said{a} \said{b} \said{c} \target{1}.
+\end{document}

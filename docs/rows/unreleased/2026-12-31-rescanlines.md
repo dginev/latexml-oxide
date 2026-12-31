@@ -1,0 +1,28 @@
+## Rows
+
+v0.8.2:
+
+  - RESCANEXPL — `\tl_rescan:nn{}{a^^Jb}` loses its `^^J` (TeX keeps the character): LaTeXML's own `\__tl_set_rescan:nNN`
+    (`latex_constructs_rust_only.rs`) opens `Mouth::new(&text, None)`, cut at every LF and CR. One line there,
+    `Mouth::pseudo_file(&text, mouth::newline_char())`; the raw expl3 code, through `\scantokens`, is right. 0.8.0 the
+    same, no paper seen; 1
+  - SCANTOKENSCR — `\scantokens` while `\newlinechar` and `\endlinechar` both name a character (LaTeX's default) still cuts at
+    every LF and CR, as Perl's: TeX drops what follows a character 13 of category 5 and typesets one of category 12. TeX's
+    rule there needs `cprotect_sty.rs` to set `\newlinechar` to 13, as cprotect.sty's `\CPT@Write` does. No paper seen; 1
+
+## Notes
+
+- PATCHCMDCATCODE: `\ifpatchable`, `\pretocmd` and `\apptocmd` now say yes, as TeX, for a `^^M` or `^^J` whose category is the
+  same at the definition and at the patch but not the usual one; the native `\patchcmd` still refuses it (it reads under the
+  style-file table: now `mouth::rescan_at_letter`). A loop "patch while patchable" over such a body does not end.
+- PATCHCMDOPTIONAL: holds for a body with a `^^J` too, which failed before by chance (11 of 2,394 matrix cells).
+- IFPATCHABLEPERCENT: a body with a character 13 of category 5 would run into the same Fatal; `Mouth::pseudo_file` ends the
+  line there and keeps the rest, so the answer is no, as TeX's.
+
+## Closes
+
+- RESCANLINES — a text read again keeps its `^^J` and `^^M` where the package switched `\newlinechar` or `\endlinechar` off:
+  `Mouth::pseudo_file` (eTeX's `pseudo_start`), used by `\scantokens` and the native `\patchcmd`. Witnesses 2611.06084,
+  2512.05878. Guards: the rows of `package-bindings/etoolbox_patches_a_body_with_a_line_feed`,
+  `package-bindings/etoolbox_patch_while_patchable_ends_with_a_line_feed`,
+  `expansion-primitives/scantokens_cuts_its_text_at_newlinechar` and two controls.
