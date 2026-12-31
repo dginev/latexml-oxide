@@ -2087,7 +2087,6 @@ mod tests {
   #[test]
   fn an_undefined_name_has_one_stub_until_its_report_is_reset() {
     use crate::{
-      T_CS,
       common::store::Stored,
       state::{StubSite, generate_error_stub},
     };
