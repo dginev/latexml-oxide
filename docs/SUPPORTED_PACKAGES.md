@@ -278,7 +278,7 @@ raw mode.
 | `ws-procs9x6` | `.cls` | contributed | *alias of* `ws-rv9x6.cls` |
 | `ws-rv9x6` | `.cls` | contributed |  |
 
-## Packages (727)
+## Packages (729)
 
 | Name | Kind | Support | Note |
 |---|---|---|---|
@@ -651,6 +651,7 @@ raw mode.
 | `jmlr2e_preprint` | `.sty` | contributed | *alias of* `jmlr2e.sty`; Stub for jmlr2e.sty / jmlr2e_preprint.sty (JMLR / PMLR author-block macros). |
 | `jpc` | `.sty` | contributed |  |
 | `jurabib` | `.sty` | contributed, raw + overrides |  |
+| `kao` | `.sty` | contributed, raw + overrides |  |
 | `kbordermatrix` | `.sty` | contributed |  |
 | `keysetopt` | `.sty` | contributed |  |
 | `keytheorems` | `.sty` | contributed, raw + overrides |  |
@@ -693,6 +694,7 @@ raw mode.
 | `makecell` | `.sty` | ported, raw + overrides |  |
 | `makeidx` | `.sty` | ported |  |
 | `manyfoot` | `.sty` | beyond Perl, raw + overrides |  |
+| `marginfix` | `.sty` | contributed, raw + overrides |  |
 | `marginnote` | `.sty` | ported |  |
 | `marvosym` | `.sty` | ported |  |
 | `mathabx` | `.sty` | ported |  |

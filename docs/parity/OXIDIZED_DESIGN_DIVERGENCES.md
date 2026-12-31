@@ -23424,6 +23424,8 @@ comment, each body ending with its `(OD #N)`.
 | mathpartir.sty | `mathpartir_sty.rs` | a rule with a side of no tokens is its other side alone, one atom without a line (Perl: no binding) | — |
 | circledsteps.sty | `circledsteps_sty.rs` | `\CircledParamOpts` is a bordered text round its content; the rest is the package's own (Perl: no binding; a picture) | — |
 | kbordermatrix.sty | `kbordermatrix_sty.rs` | `\kbordermatrix` is one alignment, its data rows fenced, with the settings of the paper's copy (Perl: no binding) | — |
+| kao.sty (a paper's own; kaobook, kaohandt) | `kao_sty.rs` | the copy is read raw; `\caption` is a plain macro when kao's figure and table hooks copy it, as in the papers' years (Perl: no binding, the file not read) | #1626 |
+| marginfix.sty | `marginfix_sty.rs` | the package is read raw; `\marginskip`, `\clearmargin`, `\softclearmargin` do nothing, as no page is built to empty their list (Perl: no binding, the file not read) | — |
 
 ### 1103. natbib's repeat-load Option clash only where TeX sees the loads (REGFIXC)
 

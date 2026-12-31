@@ -1,0 +1,25 @@
+% mechanism: marginfix's `\marginskip`, `\clearmargin`, `\softclearmargin` (marginfix.sty:420-428) only append to the
+%   list its output routine empties; with no pages built the list stayed full and `\dumpmargins` (:405-419) raised
+%   "lost some margin notes" and a `\clearpage`. The binding reads the package and makes the three no-ops
+% shape of: 2204.01782 (kao.sty:549-571 calls `\marginskip` around marginfigure); 2404.00617 2209.00616 2611.08997
+%   2507.02970 2503.03798
+% oracle:  pdflatex 0 errors, the three notes in the margin (3 pages: a cleared margin sends the next note to the next page)
+% engines: rust MAIN1719: 1 Error "Package marginfix Error: lost some margin notes", a trailing newpage
+% expect:  no error, the three notes where they are written, no `\clearpage` of `\dumpmargins` after the last word
+% status:  GREEN
+% row:     errors 0
+% row:     warnings 0
+% row:     count 3 `<note class="ltx_marginpar" role="margin"`
+% row:     has `MARGINNOTEONE`
+% row:     has `MARGINNOTETWO`
+% row:     has `MARGINNOTETHREE`
+% row:     lacks `<pagination`
+\documentclass{article}
+\usepackage{marginfix}
+\begin{document}
+Text\marginskip{3mm}\marginpar{MARGINNOTEONE} more text.
+
+Second\clearmargin\marginpar{MARGINNOTETWO} paragraph.
+
+Third\softclearmargin\marginpar{MARGINNOTETHREE} paragraph.
+\end{document}
