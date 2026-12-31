@@ -11626,7 +11626,10 @@ command the kernel dump defines in a LaTeX document, does not fire there (it loa
 through 1901.09683's `\let\big=\eightbig` of an undefined name). graphics' begin-document epstopdf hook is registered
 as pdftex.def:681-700 registers it, only when `\AtEndOfPackage` exists, so under miniltx (whose `\AtBeginDocument`
 runs its argument at once, miniltx.tex:477) its `\@ifpackageloaded` no longer loads LaTeX (1710.04722, 1802.06281:
-`Fatal:Timeout:Recursion`). KPE #610.
+`Fatal:Timeout:Recursion`). KPE #610. A seventeenth name follows the same rule without being a trigger: the plain
+base no longer defines the Rust-only stub `\AtBeginDocument` (Perl's TeX.pool has none), which babel.def:43 and
+hyphen.cfg:44 probe (`\input plainenc`: 1412.7992, 1403.2253); a plain document's own call of it is
+`Error:undefined`, as in TeX (rows of `loader/plain_atbegindocument_*`, `loader/plain_plainenc_*`).
 
 **Limit** (each as TeX has it): a capture such as `\let\x\begin` in a plain document captures an undefined name; a
 trigger met in an expanded collection (`\edef`, `\write`, `\message`) is `Error:undefined`, the hook running only in

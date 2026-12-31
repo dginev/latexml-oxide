@@ -1,0 +1,14 @@
+% mechanism: our plain base (latexml_engine/src/tex.rs) defined a no-op `\AtBeginDocument`, which plain.tex, Perl's
+%   TeX.pool and TeX leave undefined; generic files tell LaTeX from plain by that name (babel.def:43, hyphen.cfg:44).
+% witness: none (the one behaviour change for input that called the stub)
+% oracle:  pdftex (plain) 1 error: undefined `\AtBeginDocument`; prints "Body alpha. HOOKTEXT Body omega."
+% engines: rust MAIN1717 0 errors, "HOOKTEXT" dropped silently; Perl 1 error
+% expect:  1 error (the undefined name), 0 warnings; "HOOKTEXT" printed
+% preload: ar5iv.sty
+% row:     errors 1
+% row:     has `Body alpha. <ERROR class="undefined" xml:id="id1.1.1">\AtBeginDocument</ERROR>HOOKTEXT Body omega.`
+% status:  GREEN (RED on MAIN1717)
+Body alpha.
+\AtBeginDocument{HOOKTEXT}
+Body omega.
+\bye
