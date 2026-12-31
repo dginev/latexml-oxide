@@ -15,7 +15,7 @@ struct Reads {
   /// An `\input` whose file the source, the TeX tree and our bindings all lack: the conversion stops there. Or it `\include`s several
   /// files and has none of them: another document's frame (1303.0639's header.tex, 19 chapters nowhere).
   missing: bool,
-  /// It prints a `\documentclass` line after its own `\begin{document}`: a manual showing how a document is written.
+  /// It prints a `\documentclass` line inside its own document: a manual showing how a document is written.
   manual:  bool,
 }
 
@@ -49,7 +49,8 @@ fn reads(path: &Path, dir: &Path, confined: bool) -> Reads {
       let (line, printed) = split_unread(line, &mut unread);
       if depth == 0 {
         let has = |sign: &Regex| sign.is_match(&line) || sign.is_match(&printed);
-        found.manual |= opened && has(&RE_DOCCLASS);
+        // (TeX stops at the first `\end{document}`: a second document after it is no printed source; astro-ph9906310)
+        found.manual |= opened && !ended && has(&RE_DOCCLASS);
         opened |= has(&RE_BEGIN_DOCUMENT);
       }
       for named in RE_NOT_MISSING.captures_iter(&line) {
@@ -79,8 +80,11 @@ fn reads(path: &Path, dir: &Path, confined: bool) -> Reads {
         }
         flow.pass(line.get(at..).unwrap_or_default());
       }
-      // (a manual prints `\end{document}` too: what follows it still tells one)
-      ended |= depth == 0 && RE_END_DOCUMENT.is_match(&line);
+      // (a manual's `\verb|\end{document}|` ends nothing)
+      ended |= depth == 0
+        && RE_END_DOCUMENT
+          .captures_iter(&line)
+          .any(|end| end.get(1).is_none());
       ControlFlow::Continue(())
     });
   }
@@ -381,7 +385,7 @@ static RE_UNREAD: LazyLock<Regex> = LazyLock::new(|| {
 });
 static RE_FI: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"\\fi(?:[^A-Za-z@]|$)").unwrap());
 static RE_END_DOCUMENT: LazyLock<Regex> =
-  LazyLock::new(|| Regex::new(r"\\end\s*\{document\}").unwrap());
+  LazyLock::new(|| Regex::new(r"(\\verb\*?[^A-Za-z\s])?\\end\s*\{document\}").unwrap());
 static RE_NOT_MISSING: LazyLock<Regex> = LazyLock::new(|| {
   Regex::new(r"\\(?:IfFileExists\s*|begin\s*\{filecontents\*?\}\s*(?:\[[^\]]*\])?\s*)\{([^{}]*)\}")
     .unwrap()
@@ -420,7 +424,7 @@ mod tests {
         }
       }
     }
-    assert!(archives >= 21, "the folders of main-file");
+    assert!(archives >= 22, "the folders of main-file");
     assert!(wrong.is_empty(), "not the main file: {wrong:#?}");
   }
 
@@ -509,6 +513,36 @@ mod tests {
       ("a", "a"),
     ] {
       assert_eq!(strip_comment(line), stripped, "{line}");
+    }
+  }
+
+  /// A manual prints a class line inside its document, be it after a `\verb|\end{document}|`; a second document after
+  /// the file's own `\end{document}` is not printed source (astro-ph9906310, 2009.10129, astro-ph9608199).
+  #[test]
+  fn a_second_document_is_no_manual() {
+    let d = tempfile::tempdir().unwrap();
+    let file = d.path().join("doc.tex");
+    let listing = "\\begin{verbatim}\n\\documentclass{own}\n\\end{verbatim}\n\\end{document}\n";
+    for (body, manual) in [
+      (
+        "\\end{document}\n\\documentclass{article}\n\\begin{document}\nT\n\\end{document}\n"
+          .to_string(),
+        false,
+      ),
+      (
+        "\\end{document}\n\\documentstyle{article}\n".to_string(),
+        false,
+      ),
+      ("\\end{document}\n".to_string(), false),
+      (listing.to_string(), true),
+      (
+        format!("It ends with \\verb|\\end{{document}}|.\n{listing}"),
+        true,
+      ),
+    ] {
+      let text = format!("\\documentclass{{article}}\n\\begin{{document}}\nText.\n{body}");
+      std::fs::write(&file, &text).unwrap();
+      assert_eq!(reads(&file, d.path(), true).manual, manual, "{text}");
     }
   }
 
