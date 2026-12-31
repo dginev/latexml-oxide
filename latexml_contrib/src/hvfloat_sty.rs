@@ -20,6 +20,8 @@ LoadDefinitions!({
   // are presentational — dropped.
   // hvfloat.sty's real dependency chain (caption/graphicx/…).
   RequirePackage!("caption");
+  // hvfloat.sty:44 (2510.03177, 2609.02249).
+  RequirePackage!("subcaption");
   // hvfloat.sty:45 — documents call atbegshi's `\AtBeginShipoutNext`
   // without loading it themselves (hvfloat fullpage1s1c/fullpage1s2c:
   // `Error:undefined:\AtBeginShipoutNext`).

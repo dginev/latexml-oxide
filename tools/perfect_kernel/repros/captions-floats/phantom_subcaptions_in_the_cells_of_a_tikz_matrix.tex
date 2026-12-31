@@ -1,0 +1,23 @@
+% witness: 2002.00813, 1905.01216, 1701.04375
+% oracle:  pdflatex (TL 2025) 0 `!`; both cells drawn, "See 1a, 1b, 1."
+% engines: rust MAIN1748 = 3 errors, `svg:g` in an `ltx:block`, nothing drawn; MAIN080 = drawn, "1a, 1, 1"
+% status:  RED (MAIN1748) -> GREEN (PHANTOMSUBFIG)
+% requires: tikz.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     count 1 `<tag role="refnum">1a</tag>`
+% row:     has `labels="LABEL:a" xml:id="S0.F1.sf1"`
+% row:     has `labels="LABEL:b" xml:id="S0.F1.sf2"> <tags> <tag><text fontsize="90%">(b)</text></tag> <tag role="refnum">1b</tag> </tags> </figure> <picture `
+% row:     has `>One</svg:foreignObject>`
+% row:     has `>Two</svg:foreignObject>`
+% row:     lacks `<block`
+\documentclass{article}
+\usepackage{tikz,subcaption}
+\usetikzlibrary{matrix}
+\begin{document}
+\begin{figure}
+\begin{tikzpicture}\matrix[matrix of nodes]{One\phantomsubcaption\label{a}&Two\phantomsubcaption\label{b}\\};\end{tikzpicture}
+\caption{Main}\label{m}
+\end{figure}
+See \ref{a}, \ref{b}, \ref{m}.
+\end{document}

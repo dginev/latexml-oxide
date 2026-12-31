@@ -1,7 +1,7 @@
 //! Block insertion helpers: vertical attachment, demotion, panel floats, captions and their hoisting.
 
 use super::*;
-use crate::latex_constructs::{BOX_CAPTION_ID, caption_float_element};
+use crate::latex_constructs::{BOX_CAPTION_ID, caption_float_element, take_phantom_panel};
 
 /// Perl `isVAttached` (TeX_Box.pool.ltxml:433-440): the node, or its only child all the way
 /// down, has `vattach`. Every child node counts, text included: a `<p>` holding a v-attached
@@ -353,6 +353,14 @@ pub fn insert_block_in_paragraph(
   );
   assign_value(BOX_CAPTION_ID, outer_id, Some(Scope::Global));
   let mut nodes = nodes?;
+  if let Some(panel) = take_phantom_panel(document)? {
+    let panel = panel_of_caption_type(document, &mut nodes, panel, props)?;
+    if let Some(Stored::Int(step)) = props.get("caption_refstep") {
+      document.adopt_step(*step, StepKind::Caption, &panel);
+    }
+    adopt_labels(document, panel, open)?;
+    return Ok(nodes);
+  }
   adopt_box_caption(document, &mut nodes, props, &id, provisional, open)?;
   Ok(nodes)
 }
@@ -502,6 +510,18 @@ fn adopt_box_caption(
     remove_xml_id(&mut panel);
   }
   document.set_attribute(&mut panel, "xml:id", id)?;
+  let panel = panel_of_caption_type(document, nodes, panel, props)?;
+  let panel = number_caption_float(document, panel, props)?;
+  adopt_labels(document, panel, open)
+}
+
+/// A caption's `panel` as the element of the caption's type, renamed in `nodes` too.
+fn panel_of_caption_type(
+  document: &mut Document,
+  nodes: &mut [Node],
+  mut panel: Node,
+  props: &SymHashMap<Stored>,
+) -> Result<Node> {
   let captype = props
     .get("caption_type")
     .map(|t| t.to_string())
@@ -528,8 +548,7 @@ fn adopt_box_caption(
   {
     document.add_class(&mut panel, &class)?;
   }
-  let panel = number_caption_float(document, panel, props)?;
-  adopt_labels(document, panel, open)
+  Ok(panel)
 }
 
 /// `panel` takes the `\label`s its content left on the nodes `open` around it since [`ancestor_labels`].

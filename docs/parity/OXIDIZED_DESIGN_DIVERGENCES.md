@@ -16785,6 +16785,8 @@ has them (#447), and the float's element (`ltx:table` in a `table`, as a `{subta
 by caption's flags as `{subfigure}`'s `before_float` does (`enter_caption_subtype`, #1572; not again under `\ContinuedFloat`).
 A box holding two sub-captions (2008.05644: two `\includegraphics` + `\subcaption` pairs in one minipage) is not one
 sub-figure: each caption makes its own sub-float (`makes_its_subfloat`, #1572).
+A minipage whose one sub-caption is a `\phantomsubcaption` is that sub-float too; in a drawing the empty sub-float
+stands in the float before it, never in a node's box, whose `svg:g` it would break (`place_phantom_subcaption`; 1701.04375).
 Witness 2011.13897 (PDF "2a"/"2b", before "2"/"2"; fidelity3 N4). Outside a float (`\captionsetup{type=figure}` in a
 `center`) it steps the same way (`captions-floats/subcaption_before_caption_numbers_its_figure`, #1572). Repros
 captions-floats/subcaption_in_a_minipage_labels_its_panel (and, now green, subcaption_labels_in_scaled_panels_stay_on_their_panels,

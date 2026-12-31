@@ -1,0 +1,23 @@
+% witness: synthetic (a minipage beside one with a \subcaption; shape of 1905.01216)
+% oracle:  pdflatex (TL 2025) 0 `!`; "See 1a, 1b, 1c, 1."; no caption under the first minipage
+% engines: rust MAIN1748 = 0 errors, the first minipage a figure around the two empty ones
+% status:  RED (MAIN1748) -> GREEN (PHANTOMSUBFIG)
+% requires: tikz.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<tag role="refnum">1b</tag> </tags> </figure> <block class="ltx_figure_panel ltx_minipage"`
+% row:     has `<picture `
+% row:     has `LABEL:c" `
+% row:     count 4 `<figure `
+% row:     has `<tag role="refnum">1c</tag>`
+\documentclass{article}
+\usepackage{tikz,subcaption}
+\usetikzlibrary{matrix}
+\begin{document}
+\begin{figure}
+\begin{minipage}{4cm}\begin{tikzpicture}\node{One\phantomsubcaption\label{a}};\node at (0,-1){Two\phantomsubcaption\label{b}};\end{tikzpicture}\end{minipage}%
+\begin{minipage}{4cm}Three\subcaption{Third}\label{c}\end{minipage}
+\caption{Main}\label{m}
+\end{figure}
+See \ref{a}, \ref{b}, \ref{c}, \ref{m}.
+\end{document}

@@ -1,0 +1,20 @@
+% witness: 2205.09766, 2312.16660, 2411.08121
+% oracle:  pdflatex (TL 2025) 0 `!`; "OWN" printed, "Figure 1: Main", "See 1."
+% engines: rust MAIN1748 = 2 errors, "Figure 3: Main"; MAIN080 = "Figure 1"
+% status:  RED (MAIN1748) -> GREEN (PHANTOMSUBFIG)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `One OWN Two OWN`
+% row:     has `<tag role="refnum">1</tag>`
+% row:     has `<tag close=": ">Figure 1</tag>Main</caption>`
+% row:     count 1 `<figure `
+\documentclass{article}
+\usepackage[caption=false]{subfig}
+\newcommand{\phantomsubcaption}{ OWN}
+\begin{document}
+\begin{figure}
+One\phantomsubcaption{} Two\phantomsubcaption
+\caption{Main}\label{m}
+\end{figure}
+See \ref{m}.
+\end{document}

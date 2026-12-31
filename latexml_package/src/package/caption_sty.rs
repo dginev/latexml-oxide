@@ -1123,11 +1123,6 @@ LoadDefinitions!({
     }
     Ok(Vec::<Digested>::new())
   });
-  // subcaption.sty:252 `\phantomsubcaption` = `\setcaptionsubtype*\phantomcaption`.
-  DefMacro!("\\phantomsubcaption", r"\@ifundefined{@captype}{}{\lx@subcaption@begins{*}\setcaptionsubtype*\phantomcaption}");
-  DefPrimitive!("\\lx@subcaption@begins{}", sub[(star)] {
-    engine::latex_constructs::note_subcaption(star.is_empty());
-  });
   // caption.sty:633-638 `\subcaptionsetup*[<type>]{<options>}` = `\captionsetup*[sub<type>]{<options>}`: the
   // options of the sub-captions (of every type when `[<type>]` is absent: `[sub]`, which subcaption's
   // `\captionsetup[sub]` reads too). Run 340: 148 first errors (witnesses 2508.10437, 2406.09241, 2406.12144).
@@ -1155,7 +1150,11 @@ LoadDefinitions!({
       Error!("unexpected", "\\captionlistentry", "\\captionlistentry outside float");
       Tokens!()
     } else if lookup_bool("lx@in@float") {
-      Tokens!(T_CS!("\\lx@donecaptiontrue"), T_CS!("\\@@add@caption@counters"))
+      Tokens!(
+        T_CS!("\\lx@donecaptiontrue"),
+        T_CS!("\\@@add@caption@counters"),
+        T_CS!("\\lx@phantom@subcaption")
+      )
     } else {
       Tokens!(T_CS!("\\refstepcounter"), T_BEGIN!(), T_CS!("\\@captype"), T_END!())
     })
