@@ -854,14 +854,21 @@ pub(crate) fn load() -> Result<()> {
           Error!("undefined", &undef, message);
           note_status(LogStatus::Undefined, Some(&undef));
         }
-        // (`\@ifundefined`: `\relax` counts as undefined, and prints no mark)
+        // (`\@ifundefined`: `\relax` counts as undefined, and prints no mark: cleared inside `\begin`'s group, so that
+        // the name is `\relax` again after it, as latex.ltx:15348-15355 leaves it)
         if has_meaning(&token) {
-          assign_meaning(&token, Stored::None, Some(Scope::Local));
+          let mut tks = begin_environment_by_macro(&name, env)?;
+          tks.splice(tks.len() - 1..tks.len() - 1, [T_CS!("\\lx@begin@undefined"), token]);
+          return Ok(Tokens::new(tks));
         }
       }
       Ok(Tokens::new(begin_environment_by_macro(&name, env)?))
     }
   }, protected => true);
+  // `\begin{X}` of an `\X` that is `\relax`: undefined for the group `\begin` opened.
+  DefPrimitive!("\\lx@begin@undefined Token", sub[(token)] {
+    assign_meaning(&token, Stored::None, Some(Scope::Local));
+  });
 
   // latex.ltx:15384-15393 `\end` ends with the epilogue
   // `\if@ignore\@ignorefalse\ignorespaces\fi` AFTER the `env/#1/after` hook.

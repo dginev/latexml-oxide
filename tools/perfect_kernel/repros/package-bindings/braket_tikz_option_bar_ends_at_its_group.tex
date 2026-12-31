@@ -1,0 +1,17 @@
+% mechanism: braket.sty:61-75 makes `|` special by `\mathcode`\|32768` + `\let|\SetVert`: only a bar TeX typesets as a math
+%   character. The bar of `\tikz[|->]{…}` is a key's text (tikz.code.tex:1767-1771 reads `[…]`, then a group or a path).
+% witness: synthetic (a `;` of the formula after the picture; neighbour of 2205.07492, BRAKETBAR)
+% oracle:  pdflatex 0 `!`: "{ (arrow) | x>0; y }"
+% engines: rust MAIN1653 0 errors, but the picture read on to the formula's `;`: the set's bar a plain `|`
+% expect:  0 errors; the bar is the set's
+% status:  RED (MAIN1653) -> GREEN (AUDITFIX)
+% preload: none
+% row:     errors 0
+% row:     has `text="set@([], list@(x &gt; 0, y))"`
+% row:     count 1 `</picture>`
+% row:     count 1 `<XMTok role="MIDDLE" role_side="middle" rpadding="2.8pt" stretchy="true">|</XMTok>`
+\documentclass{article}
+\usepackage{braket,tikz,amsmath}
+\begin{document}
+A $\Set{\tikz[|->]{\draw (0,0)--(1,0);} | x>0 ; y}$ Z
+\end{document}

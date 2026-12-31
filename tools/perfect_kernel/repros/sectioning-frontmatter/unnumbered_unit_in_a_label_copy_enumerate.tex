@@ -1,0 +1,18 @@
+% mechanism: a reference form of a label the document wrote is a copy without an `id` property (tags_refnums.rs
+%   `kept_in_copy_below`); `\@@unnumbered@section` unwrapped it (issue 1679, a regression of #1240).
+% witness: synthetic (an `enumerate` label)
+% oracle:  pdflatex 0 `!`: "Term Sub body Text."
+% engines: rust MAIN080 0 errors; MAIN1653 Fatal:panic (sect04.rs unwrap), no XML; perl 0 errors
+% expect:  0 errors, no Fatal; the unit and its title in both forms, the copy's without an id
+% status:  RED (MAIN1653) -> GREEN (AUDITFIX)
+% preload: none
+% row:     errors 0
+% row:     fatals 0
+% row:     count 2 `<title>Sub</title>`
+% row:     count 1 `<subsection xml:id="S0.SSx1">`
+% row:     count 1 `<subsection>`
+% row:     lacks `xml:id=""`
+\documentclass{article}
+\begin{document}
+\begin{enumerate}\item[Term \parbox{3cm}{\subsection*{Sub}Text.}] body\end{enumerate}
+\end{document}

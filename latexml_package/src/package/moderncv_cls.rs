@@ -61,7 +61,7 @@ LoadDefinitions!({
     sub[document, args, props] {
       let stype = args[0].as_ref().unwrap();
       let inlist = args[1].as_ref().unwrap();
-      let id = props.get("id").unwrap().to_string();
+      let id = prop_string!(props, "id");
       document.open_element(&s!("ltx:{stype}"),
         Some(string_map!(
           "xml:id" => clean_id(&id),

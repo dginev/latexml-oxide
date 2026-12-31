@@ -35,6 +35,9 @@ thread_local! {
   static CUTS: RefCell<Vec<(Option<Token>, Locator)>> = const { RefCell::new(Vec::new()) };
 }
 
+/// Forgets the cut calls a conversion left behind (an unwind past [`digest_bib_field`]): `reset_conversion_state`.
+pub(crate) fn reset_cut_bib_arguments() { CUTS.with_borrow_mut(Vec::clear); }
+
 /// A macro in the `.bib` field being digested runs on an argument its group's `}` cut short: an Error of its body is
 /// the broken field's (`{\a}`, `\csname\string#1\endcsname`: 2608.20753). Whether `call` is new at this place: one cut
 /// there before goes round without end (mhchem's loop over `\ce${…}`: 2608.21316).
@@ -96,4 +99,19 @@ pub fn digest_bib_field(source: Mouth, field: &str) -> Result<Vec<Digested>> {
   let digested = result?;
   unwound?;
   Ok(digested)
+}
+
+#[cfg(test)]
+mod tests {
+  use super::*;
+
+  #[test]
+  fn reset_conversion_state_forgets_cut_bib_arguments() {
+    assert!(note_cut_bib_argument(None, Locator::default()));
+    assert!(!note_cut_bib_argument(None, Locator::default()));
+    crate::reset_conversion_state();
+    assert!(CUTS.with_borrow(Vec::is_empty));
+    assert!(note_cut_bib_argument(None, Locator::default()));
+    CUTS.take();
+  }
 }

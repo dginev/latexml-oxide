@@ -1,0 +1,18 @@
+% mechanism: braket.sty:61-75 makes `|` special by `\mathcode`\|32768` + `\let|\SetVert`: only a bar TeX typesets as a math
+%   character. The bar of `\tikz[|->]{…}` is a key's text (tikz.code.tex:1767-1771 reads `[…]`, then a group or a path).
+% witness: synthetic (`\Set` with no bar of its own; neighbour of 2205.07492, BRAKETBAR)
+% oracle:  pdflatex 0 `!`: "{ (arrow) : x>0 }"
+% engines: rust MAIN1653 1 Error, cut at the option's bar; perl 55 errors
+% expect:  0 errors; one picture, no bar
+% status:  RED (MAIN1653) -> GREEN (AUDITFIX)
+% preload: none
+% row:     errors 0
+% row:     has `text="set@([] colon x &gt; 0)"`
+% row:     count 1 `</picture>`
+% row:     count 3 `<svg:path`
+% row:     lacks `role="MIDDLE"`
+\documentclass{article}
+\usepackage{braket,tikz,amsmath}
+\begin{document}
+A $\Set{\tikz[|->]{\draw (0,0)--(1,0);} : x>0}$ Z
+\end{document}

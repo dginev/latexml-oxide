@@ -1621,8 +1621,8 @@ pub(crate) fn load() -> Result<()> {
       // Fatal): only a resource Fatal of the conversion or a binding's own gets here — an undefined internal
       // is a soft `Error:undefined` inside the digest, a runaway limit is the replay's (`TitleRunStart`).
       let (body, body_inserts) = replaying(|| digest(replay));
-      let ran_away = start.ran_away(body.is_err())?;
       block = cited_title::take_block_run();
+      let ran_away = start.ran_away(body.is_err())?;
       let body = match body {
         Ok(body) => body,
         Err(_) if ran_away => Digested::default(),
@@ -3380,13 +3380,14 @@ thread_local! {
 }
 
 /// Clear per-conversion thread-local caches in `sect05` (`REPLAY_CAPTURED`,
-/// `REPLAY_BODY_STORES`, `KERNEL_TITLE_DEFS`) so persistent workers and
-/// `arena::reset()` never retain stale definitions or `SymStr`s.
+/// `REPLAY_BODY_STORES`, `REPLAY_HELPER`, `KERNEL_TITLE_DEFS`, `cited_title::BLOCK_RUN`)
+/// so persistent workers and `arena::reset()` never retain stale definitions or `SymStr`s.
 pub(super) fn reset_conversion_caches() {
   REPLAY_CAPTURED.with(|c| c.borrow_mut().clear());
   REPLAY_BODY_STORES.with(|c| c.borrow_mut().clear());
   REPLAY_HELPER.with(|c| *c.borrow_mut() = None);
   replay_boxes::reset();
+  let _ = cited_title::take_block_run();
   KERNEL_TITLE_DEFS.with(|c| *c.borrow_mut() = None);
 }
 
@@ -6081,8 +6082,10 @@ pub(crate) fn title_page_probe_run_and_block(
   isolated: bool,
 ) -> Result<(SpeculativeRun, Option<String>)> {
   cited_title::take_block_run();
-  let run = title_page_probe_run(tokens, isolated)?;
-  let block = cited_title::take_block_run().map(|block| {
+  let run = title_page_probe_run(tokens, isolated);
+  let block = cited_title::take_block_run();
+  let run = run?;
+  let block = block.map(|block| {
     let mut text = String::new();
     for printed in &block.boxes {
       ink_text(printed, &mut text);

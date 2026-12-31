@@ -1,0 +1,18 @@
+% mechanism: braket.sty:61-75 makes `|` special by `\mathcode`\|32768` + `\let|\SetVert`: only a bar TeX typesets as a math
+%   character. The bar of `\tikz[|->]{…}` is a key's text (tikz.code.tex:1767-1771 reads `[…]`, then a group or a path).
+% witness: synthetic (`\Braket` with the picture between its bars; neighbour of 2205.07492, BRAKETBAR)
+% oracle:  pdflatex 0 `!`: "< a | (arrow) | b >"
+% engines: rust MAIN1653 1 Error, the third part `->]{\draw…}|b`
+% expect:  0 errors; one picture, two bars
+% status:  RED (MAIN1653) -> GREEN (AUDITFIX)
+% preload: none
+% row:     errors 0
+% row:     has `text="quantum-operator-product@(a, [], b)"`
+% row:     count 1 `</picture>`
+% row:     count 3 `<svg:path`
+% row:     count 2 `role="MIDDLE" role_side="middle"`
+\documentclass{article}
+\usepackage{braket,tikz,amsmath}
+\begin{document}
+A $\Braket{a|\tikz[|->]{\draw (0,0)--(1,0);}|b}$ Z
+\end{document}

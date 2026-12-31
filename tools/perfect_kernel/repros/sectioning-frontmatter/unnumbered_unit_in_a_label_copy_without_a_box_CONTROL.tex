@@ -1,0 +1,16 @@
+% mechanism: a reference form of a label the document wrote is a copy without an `id` property (tags_refnums.rs
+%   `kept_in_copy_below`); `\@@unnumbered@section` unwrapped it (issue 1679, a regression of #1240).
+% witness: synthetic (the unit in the label's LR text, no par box)
+% oracle:  pdflatex 12 `!` ("Not allowed in LR mode" and its followers)
+% engines: rust MAIN080 2 errors; MAIN1653 1 Error + Fatal:panic, no XML; perl 2 errors
+% expect:  no Fatal; one `malformed` Error per form (the schema's: no unit in `ltx:text`, none in `ltx:tag`), the title kept
+% status:  RED (MAIN1653) -> GREEN (AUDITFIX)
+% preload: none
+% row:     errors 2
+% row:     fatals 0
+% row:     count 2 `<title>Sub</title>`
+% row:     lacks `xml:id=""`
+\documentclass{article}
+\begin{document}
+\begin{description}\item[Term \subsection*{Sub}Text.] body\end{description}
+\end{document}

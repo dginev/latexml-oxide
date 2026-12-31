@@ -1,0 +1,20 @@
+% mechanism: as sectioning-frontmatter/unnumbered_unit_in_a_label_copy_description, for moderncv's own `\@@cv@section`
+%   (moderncv_cls.rs), which unwrapped the `id` every `\section` of the class reads (issue 1679).
+% witness: synthetic
+% oracle:  pdflatex 0 `!`: "S Term Sub body Text."
+% engines: rust MAIN080 0 errors; MAIN1653 Fatal:panic (moderncv_cls.rs unwrap), no XML; perl 0 errors
+% expect:  0 errors, no Fatal; the section and its title in both forms, the copy's without an id
+% status:  RED (MAIN1653) -> GREEN (AUDITFIX)
+% requires: moderncv.cls
+% preload: none
+% row:     errors 0
+% row:     fatals 0
+% row:     count 2 `<text class="ltx_cv_heading">Sub</text>`
+% row:     count 1 `<section inlist="toc" xml:id="Sx2">`
+% row:     count 1 `<section inlist="toc">`
+% row:     lacks `xml:id=""`
+\documentclass{moderncv}\moderncvstyle{classic}\firstname{A}\familyname{B}
+\begin{document}
+\section{S}
+\begin{description}\item[Term \parbox{3cm}{\section{Sub}Text.}] body\end{description}
+\end{document}

@@ -1,0 +1,17 @@
+% mechanism: the reference form of a label is a speculative copy (`\lx@reread@speculative`): a `\subsection` in the label
+%   steps its counter once, so the next unit is 0.2 (the copy prints the number its own undone step gave, 0.2).
+% witness: synthetic (the open observation of the issue 1679 study)
+% oracle:  pdflatex 0 `!`: "Term 0.1 Sub body Text. 0.2 After x Star y 0.3 Last z"
+% engines: rust MAIN080 After 0.3, Last 0.4 (each form stepped); MAIN1653 and AUDITFIX After 0.2, Last 0.3
+% expect:  0 errors; After is 0.2 and Last 0.3
+% status:  GREEN (MAIN1653; a no-regression row of #1240)
+% preload: none
+% row:     errors 0
+% row:     has `<title><tag close=" ">0.2</tag>After</title>`
+% row:     has `<title><tag close=" ">0.3</tag>Last</title>`
+% row:     count 1 `xml:id="S0.SS2"`
+\documentclass{article}
+\begin{document}
+\begin{description}\item[Term \parbox{3cm}{\subsection{Sub}Text.}] body\end{description}
+\subsection{After}x \subsection*{Star}y \subsection{Last}z
+\end{document}
