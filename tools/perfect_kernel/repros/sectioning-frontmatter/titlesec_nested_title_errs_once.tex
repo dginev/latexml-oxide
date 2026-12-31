@@ -1,0 +1,26 @@
+% mechanism: a heading met while titlesec sets a title is "Nested titles" and begins none (titlesec.sty:244-245, :272-275).
+%   `runin` sets the label `\titlespacing` in a group of its own (:791), so the separator `\section` runs in the title.
+% oracle:  pdflatex 5 errors (extra }, paragraph ended, missing number, illegal unit, Nested titles) at the first heading,
+%          all the text; the later ones repeat them
+% engines: rust MAIN1735: 101 errors + Fatal, no text
+% expect:  the extra }, the ended paragraph and one "Nested titles", each reported once; the text whole
+% status:  RED (MAIN1735) -> GREEN (SINGLES1)
+% row:     errors 3
+% row:     warnings 2
+% row:     has `<title class="ltx_runin" font="bold">1. Motivation</title>`
+% row:     has `<title class="ltx_runin" font="bold">1. Starred</title>`
+% row:     has `First paragraph.`
+% row:     has `<title><tag close=" ">1.1</tag>Sub one</title>`
+% row:     has `Second paragraph.`
+\documentclass{article}
+\usepackage{titlesec}
+\titleformat{\section}[runin]{\bfseries}
+\titlespacing{\section}{\thesection. }
+\begin{document}
+\section{Motivation}
+First paragraph.
+\subsection{Sub one}
+Text.
+\section*{Starred}
+Second paragraph.
+\end{document}

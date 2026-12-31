@@ -1,0 +1,13 @@
+% mechanism: the `.sty` twin of documentstyle_class_inputs_book_sty.tex: a 2.09 style (no `.cls`) that inputs report.sty.
+% oracle:  pdflatex 0 errors, 0 warnings: "Size 1, chapter 1."
+% engines: rust MAIN1735: 1 warning, "Size 0"
+% expect:  the oracle's words
+% status:  RED (MAIN1735) -> GREEN (SINGLES1)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `Size 1, chapter 1.`
+\documentstyle[11pt]{obsoletereport209}
+\begin{document}
+\chapter{One}
+Size \csname @ptsize\endcsname, chapter \thechapter.
+\end{document}

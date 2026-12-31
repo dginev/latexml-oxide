@@ -1,0 +1,26 @@
+% mechanism: `\titleformat{\section}{\Large\bfseries}` takes the next three groups for label, separator and before-code:
+%   `\titlespacing`, `\section`, `\thesection. `. titlesec sets a `hang` label, its strut and its separator in one group,
+%   `\sbox\z@{#2\ttl@strut\ttl@calc\hspace{#3}}` (titlesec.sty:773), where `\titlespacing` reads four arguments.
+% witness: 2501.04703
+% oracle:  pdflatex 0 errors: "1. Motivation", "2. Second", "2. Starred"
+% engines: rust MAIN1735: 101 errors + Fatal; Perl 0.8.8: 0 errors, both titles empty (KNOWN_PERL_ERRORS 1743)
+% expect:  0 errors; the three titles
+% status:  RED (MAIN1735) -> GREEN (SINGLES1)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<title font="bold" fontsize="144%">1. Motivation</title>`
+% row:     has `<title font="bold" fontsize="144%">2. Second</title>`
+% row:     has `<title font="bold" fontsize="144%">2. Starred</title>`
+% row:     has `Second paragraph.`
+\documentclass{article}
+\usepackage{titlesec}
+\titleformat{\section}{\Large\bfseries}
+\titlespacing{\section}{\thesection. }
+
+\begin{document}
+\section{Motivation}
+First paragraph.
+\section{Second}
+Second paragraph.
+\section*{Starred}
+\end{document}

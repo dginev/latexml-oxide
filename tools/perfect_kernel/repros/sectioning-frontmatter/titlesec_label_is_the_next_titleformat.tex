@@ -1,0 +1,25 @@
+% mechanism: the label is the next `\titleformat` and the separator `\subsubsection`; titlesec's label reads its arguments
+%   to the end of its own group (titlesec.sty:773), so no heading begins in the title.
+% witness: 1910.11159, 2005.02481 (the shape)
+% oracle:  pdflatex 3 errors (one Nested titles); "Motivation", "1.0.1 Deep", "Second"
+% engines: rust MAIN1735: 6 errors, a subsubsection in each section title, "Deep" 1.0.2
+% expect:  the titles without a heading in them, "Deep" 1.0.1
+% status:  RED (MAIN1735) -> GREEN (SINGLES1)
+% row:     errors 4
+% row:     warnings 0
+% row:     has `<title font="bold" fontsize="120%">Motivation</title>`
+% row:     has `<title><tag close=" ">1.0.1</tag>Deep</title>`
+% row:     has `<title font="bold" fontsize="120%">Second</title>`
+% row:     count 1 `<subsubsection `
+\documentclass{article}
+\usepackage{titlesec}
+\titleformat{\section}{\LARGE\bfseries}
+\titleformat{\subsubsection}{\large\bfseries}
+\begin{document}
+\section{Motivation}
+First paragraph.
+\subsubsection{Deep}
+Text.
+\section{Second}
+Second paragraph.
+\end{document}
