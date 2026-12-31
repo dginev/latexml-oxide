@@ -152,11 +152,9 @@ fn end_trivlists_of_group(level: usize) -> Result<()> {
   Ok(())
 }
 
-/// Is the innermost group a `\list`'s frame (`\lx@list`)?
-fn in_list_frame() -> bool {
-  is_value_bound("groupInitiator", Some(0))
-    && lookup_token("groupInitiator") == Some(T_CS!("\\lx@list"))
-}
+/// Is the innermost group a `\list`'s frame, and not an enclosing one (latex.ltx:15913 `\endlist` = `\endtrivlist`; a raw
+/// `\@trivlist` … `\endtrivlist` pair)?
+fn in_list_frame() -> bool { is_value_bound(LIST_NUMBER, Some(0)) }
 
 /// Numbers a `\list` begun in the frame on top; the frame's end closes the element and takes the number off the open ones.
 fn open_list() -> Result<()> {
@@ -827,19 +825,17 @@ pub(crate) fn load() -> Result<()> {
   DefConstructor!("\\lx@list",
     sub[document, _args, props] {
       let number = prop_list_number(props);
-      let mut attributes = string_map!(LIST_ATTRIBUTE => number.to_string());
+      let attributes = string_map!(LIST_ATTRIBUTE => number.to_string());
+      let mut list = document.open_element("ltx:itemize", Some(attributes), None)?;
       if is_list_open(number) {
-        attributes.insert("_autoclose".to_string(), "1".to_string());
+        list.set_attribute("_autoclose", "1")?;
       }
-      document.open_element("ltx:itemize", Some(attributes), None)?;
     },
     properties => { Ok(stored_map!("number" => Stored::Int(lookup_int(LIST_NUMBER)))) },
     before_digest => {
       begin_mode("internal_vertical")?;
       open_list()?;
-      // Name the frame, so `\endtrivlist` (latex.ltx:15913 `\endlist` =
-      // `\endtrivlist`; a raw `\@trivlist` … `\endtrivlist` pair) can tell
-      // the list's own mode frame from an enclosing one.
+      // (the frame's name in messages)
       assign_value("groupInitiator", Stored::Token(T_CS!("\\lx@list")), None);
       // The list opens no TeX group (latex.ltx `\list`/`\@trivlist`), so this frame is LaTeXML's alone: a `}` or
       // `\endgroup` meeting it ends the list first, as for a bare `\X` (stomach.rs `close_environment_frame`, an Info),
