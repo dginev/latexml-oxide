@@ -2386,12 +2386,13 @@ fn def_text_command_dispatcher(cs: &Token, protected: bool) -> Result<()> {
   )
 }
 
-/// `\cs` as latex.ltx's `\DeclareTextSymbol` defines it (`\@dec@text@cmd`, :9832-9852): `\@current@cmd \cs \cs␣`, one
-/// unexpandable `\cs␣` while typesetting (:9865-9870), so an `\if` against it is false (stringstrings' `\substring`,
-/// 2505.05078). Perl's robust `\protect \cs␣` is two tokens. OXIDIZED_DESIGN_DIVERGENCES #1211.
+/// `\cs` as latex.ltx's `\DeclareTextSymbol` defines it (`\@dec@text@cmd`, :9832-9852): `\@current@cmd \cs <glyph>`, one
+/// unexpandable token while typesetting (:9865-9870; stringstrings' `\if`, 2505.05078; OXIDIZED_DESIGN_DIVERGENCES #1211).
+/// The glyph has a private name as LaTeX's `\<enc>\cs`: `\DeclareRobustCommand\cs` writes `\cs␣` (1903.03431, 2105.14863, 2312.07145).
 fn def_text_symbol(name: &str, glyph: char) -> Result<()> {
-  let (cs, inner) = (T_CS!(name), T_CS!(s!("{name} ")));
-  def_primitive(inner, None, Some(glyph.into()), PrimitiveOptions::default())?;
+  let cs = T_CS!(name);
+  def_primitive(cs, None, Some(glyph.into()), PrimitiveOptions::default())?;
+  let inner = private_name(&cs)?;
   def_macro(
     cs,
     None,
