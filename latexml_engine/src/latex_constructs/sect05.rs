@@ -1708,6 +1708,8 @@ pub(crate) fn load() -> Result<()> {
     Ok(out)
   });
   DefMacro!("\\lx@cited@title", sub[_args] { Ok(cited_title::cited_title()) });
+  // (protected, as LaTeX's `\thanks` is robust: a `\MakeUppercase` around the note would change `\thefootnote`)
+  DefMacro!("\\lx@replay@thanks", sub[_args] { Ok(Tokens!(cited_title::replay_thanks())) }, protected => true);
   // A field read as set, which prints nothing ([`FIELDS_SET`]).
   DefMacro!("\\lx@held@field", "\\@empty");
   // LaTeX's `\maketitle` called from the class's in the replay: its `\@maketitle` alone, the frontmatter being made.
@@ -5818,9 +5820,10 @@ fn deposit_tokens_of(inject: &[Token], saved: bool) -> Tokens {
 }
 
 /// The replay of the class's own refused `\maketitle` (`\lx@dropped@maketitle`, `\lx@deposit@maketitle`), in a group
-/// with the fields read as the deposit reads them, `\thanks` gobbled and `\@maketitle` relaxed where the deposit ran
-/// it, or the title block where the body runs it ([`maketitle_left_to_replay`]), with the options the kernel `\maketitle` read for a `\maketitle[<options>]` body
-/// (`\lx@maketitle@withopt`). A call of the kernel's `\maketitle` from the body (`\let\@origmaketitle\maketitle` …
+/// with the fields read as the deposit reads them, `\thanks` gobbled beside the title block
+/// ([`cited_title::replay_thanks`]) and `\@maketitle` relaxed where the deposit ran it, or the title block where the
+/// body runs it ([`maketitle_left_to_replay`]), with the options the kernel `\maketitle` read for a
+/// `\maketitle[<options>]` body (`\lx@maketitle@withopt`). A call of the kernel's `\maketitle` from the body (`\let\@origmaketitle\maketitle` …
 /// `\def\maketitle{…\@origmaketitle}`) runs `\@maketitle` alone there (`\lx@replay@maketitle`): the
 /// frontmatter is not made a second time (a second `\maketitle` superseding the first handed the class's keywords
 /// store on as a note beside the deposit's "Key words: lensing",
@@ -5842,7 +5845,7 @@ pub(crate) fn title_page_replay_tokens(inject: &[Token]) -> Option<Tokens> {
   let mut replay = vec![T_BEGIN!()];
   replay.extend(
     mouth::tokenize_internal(TeXString::assembled(s!(
-      r"{}{maketitle}\let\thanks\@gobble\let\lx@maketitle@body\lx@replay@maketitle",
+      r"{}{maketitle}\let\thanks\lx@replay@thanks\let\lx@maketitle@body\lx@replay@maketitle",
       fields_as_held()
     )))
     .unlist(),

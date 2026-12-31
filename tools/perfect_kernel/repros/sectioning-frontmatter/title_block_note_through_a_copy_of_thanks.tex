@@ -1,0 +1,31 @@
+% The class's `\maketitle` copies `\thanks` (`\let\footnote\thanks`, report.cls:179; a name of its own too) ahead of its title block, which
+% sets its notes with the copies: one alone in a cell, its mark empty, after measuring the block in a box.
+% witness: 2309.07117 (SCIS2025.cls:187-270), 1811.06158, 2303.11117, 2003.07490, 2503.21192, 2405.15251, 2306.13258
+% oracle:  pdflatex, at the foot: "* Corresponding author, reached at the institute" and "Equal work", once each
+% engines: rust 0.8.0 drops this title block (1 error), and keeps the note in the papers; perl runs no class title page
+% expect:  each note once, its words as the block reads them (`\@reach` is local to it)
+% status:  GREEN (CLASSTHANKSREPLAY)
+% row:     errors 0
+% row:     warnings 0
+% row:     count 1 `* Corresponding author, reached at the institute</note>`
+% row:     count 1 `Corresponding author`
+% row:     count 1 `Equal work</note>`
+\begin{filecontents*}[overwrite]{sciproc.cls}
+\ProvidesClass{sciproc}
+\LoadClass{article}
+\def\maketitle{\par\begingroup
+  \def\thefootnote{\fnsymbol{footnote}}\let\footnote\thanks\let\equalnote\thanks
+  \setbox0\vbox{\@maketitle}\let\@thanks\@empty
+  \@maketitle\@thanks\endgroup\setcounter{footnote}{0}}
+\def\@maketitle{\begin{center}{\LARGE\@title\par}\begin{tabular}{@{}c@{}}\@author
+  \setcounter{footnote}{-1}\def\@reach{reached at the institute}%
+  \footnote{*{\thinspace}Corresponding author, \@reach}\end{tabular}\par
+  In the journal\equalnote{Equal work}\end{center}}
+\end{filecontents*}
+\documentclass{sciproc}
+\title{Fast Music}
+\author{Ann Able}
+\begin{document}
+\maketitle
+First paragraph.
+\end{document}

@@ -1,0 +1,23 @@
+% The case of a title block's store changed around a note set with a copy of `\thanks`: `\thanks` is robust in LaTeX, so
+% `\MakeUppercase` changes the note's words and no name of a command.
+% witness: none (a reviewer's file; 2309.07117's class form)
+% oracle:  pdflatex, 0 errors: "BOB BAKER", the address, "The Journal of Zoo Works", the note at the foot
+% engines: rust 0.8.0 dropped the title block; perl runs no class title page
+% expect:  the block whole, the note once
+% status:  GREEN (CLASSTHANKSREPLAY)
+% row:     errors 0
+% row:     count 1 `The Journal of Zoo Works`
+% row:     count 1 `BOB BAKER`
+% row:     count 1 `ZEBRA NOTE WORDS</note>`
+\begin{filecontents*}[overwrite]{zupblock.cls}
+\ProvidesClass{zupblock}
+\LoadClass{article}
+\def\maketitle{\par\begingroup\renewcommand\thefootnote{\fnsymbol{footnote}}\let\footnote\thanks\@maketitle\@thanks\endgroup\setcounter{footnote}{0}}\def\AU#1{\gdef\@AU{#1}}\def\ADDR#1{\gdef\@ADDR{#1}}\def\@maketitle{\begin{center}{\LARGE\@title\par}\MakeUppercase{\@AU}\par\@ADDR\par The Journal of Zoo Works\end{center}}
+\end{filecontents*}
+\documentclass{zupblock}
+\AU{Bob Baker\footnote{Zebra note words}}\ADDR{Zoo Street 5, Berlin}
+\title{A Paper Title}\author{Ann Able}
+\begin{document}
+\maketitle
+Body text\footnote{Other words}.
+\end{document}
