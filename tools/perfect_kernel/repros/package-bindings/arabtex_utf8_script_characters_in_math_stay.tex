@@ -4,7 +4,7 @@
 %            token first still sees it: the prime (`A'^2`), a `_`-delimited macro, an xparse `e{_^}` embellishment
 % witness: 2106.07540 (its environment shape, with math added)
 % oracle:  pdflatex 0 `!`
-% engines: rust MAIN1713: 1 error (the `_` of `x_y`); re-catcoding the text instead would lose the subscripts
+% engines: rust MAIN1713: 2 errors (the `_` of `x_y` and of `y_z`); re-catcoding the text instead would lose the subscripts
 % expect:  0 errors; two formulas with their scripts, `x_y` as typed
 % status:  RED (MAIN1713) -> GREEN (pk/SINGLES4)
 % requires: arabtex.sty
