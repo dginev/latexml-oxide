@@ -1,0 +1,26 @@
+% mechanism: dmtcs-episciences' `\maketitle` sets the body's footnotes in roman after the title
+%   (dmtcs-episciences.cls:317 `\renewcommand\thefootnote{(\roman{footnote})}`, after the reset :316)
+% witness: 1404.7458, 1507.00691, 2003.04912, 2106.03587, 2202.07697, 2307.11057; 1601.03710, 1810.10099 (its class)
+% oracle:  pdflatex (TL 2025, the class reduced to :290 and :304-317) 0 `!`: "∗" for the `\thanks`, then
+%   (i) to (x)
+% engines: rust MAIN1737 1 error (Counter too large), the body's notes ∗ † ‡ …
+% expect:  0 errors; the body's notes (i) to (x)
+% status:  GREEN (SINGLES10)
+% row:     errors 0
+% row:     has `mark="*" role="thanks"`
+% row:     has `<note mark="(i)" role="footnote"`
+% row:     has `<note mark="(x)" role="footnote"`
+\begin{filecontents}{dmtcs-episciences.cls}
+\ProvidesClass{dmtcs-episciences}[2016/01/01 reduction]
+\LoadClass{article}\renewcommand\thefootnote{\fnsymbol{footnote}}
+\renewcommand\maketitle{\par
+  \begingroup\renewcommand\thefootnote{\fnsymbol{footnote}}\newpage\@maketitle\@thanks\endgroup
+  \setcounter{footnote}{0}\renewcommand\thefootnote{(\roman{footnote})}}
+\end{filecontents}
+\documentclass{dmtcs-episciences}
+\begin{document}
+\title{T}\author{Ann One\thanks{Univ A.}}
+\maketitle
+\newcount\n
+\loop\ifnum\n<10 \advance\n1 T.\footnote{Note \the\n.} \repeat
+\end{document}

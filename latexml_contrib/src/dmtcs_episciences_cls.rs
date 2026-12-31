@@ -97,6 +97,13 @@ LoadDefinitions!({
     "dmtcs-episciences",
     None,
   )?;
+  // (:290, the notes before the title in symbols; :317, after that reset, the body's "(i)", "(ii)": 1404.7458,
+  // 1507.00691, 2003.04912, 2106.03587, 2202.07697, 2307.11057)
+  RawTeX!(r"\renewcommand\thefootnote{\fnsymbol{footnote}}");
+  AddToMacro!(
+    "\\lx@maketitle@body",
+    r"\renewcommand\thefootnote{(\roman{footnote})}"
+  );
   // dmtcs-episciences.cls loads no amsmath (1904.05533's, 2209.09223's copies): amsmath's commands for papers that use
   // them unloaded, its "Old form" error once the paper loads it; the paper's copy decides
   // (`amsmath_sty::require_amsmath_beyond_original`, KNOWN_PERL_ERRORS #993).
