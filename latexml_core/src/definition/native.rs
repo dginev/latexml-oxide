@@ -70,7 +70,8 @@ pub fn meets(
 
 /// The command that `cs`, with what follows it, names by text: `\begin{X}` and `\end{X}`, `\csname X\endcsname` (a saved
 /// `\csname oldalign*\endcsname`; environ.sty's `\csname env@X@process\endcsname`), and the `\X` of a
-/// `\NewDocumentEnvironment`, whose code is `\environment X code` (latex.ltx:1990-1995, :2092-2103).
+/// `\NewDocumentEnvironment`, whose code is `\environment X code`, and `\environment X end aux ` for the end, which
+/// `\begin` gives its arguments (latex.ltx:1990-1995, :2072-2103).
 fn named_command(cs: &Token, rest: &[Token]) -> Option<Token> {
   if cs.defined_as(&T_CS!("\\csname")) {
     let end = rest
@@ -80,6 +81,12 @@ fn named_command(cs: &Token, rest: &[Token]) -> Option<Token> {
   }
   if names_its_argument(cs) {
     return Some(T_CS!(format!("\\{}", text_of(braced(rest)?.0)?)));
+  }
+  let end_code = cs.with_cs_name(|name| {
+    (name.starts_with("\\environment ") && name.ends_with(" end aux")).then(|| format!("{name} "))
+  });
+  if let Some(end_code) = end_code {
+    return Some(T_CS!(end_code));
   }
   let is_begin = cs.defined_as(&T_CS!("\\begin"));
   let is_document_environment = cs.defined_as(&T_CS!("\\__cmd_start_env:nnnnn"));
