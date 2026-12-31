@@ -1,0 +1,44 @@
+% witness: shapes of 2204.03021, 2511.20555 (robust), 1811.00511 (option)
+% oracle:  pdflatex 0 `!`: the write leaves a robust or a `\protected` command as it stands (latex.ltx:9547-9556,
+%          :1249 for an option); the titles print "Detection (" and, after the `\par` `\ts` takes, ")"
+% engines: rust MAIN1748 = 24 errors ("Argument of \ts has an extra }"), a `<toctitle>` without the last word
+% expect:  0 errors; no `<toctitle>` that repeats its title; the `[short]`s whole
+% status:  RED (MAIN1748) -> GREEN (LISTCOPY)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<title><tag close=" ">1.1</tag>Detection ()</title> <para `
+% row:     has `<title><tag close=" ">1.2</tag>Detection</title> <para `
+% row:     has `<title><tag close=" ">1.3</tag>Detection ()</title> <para `
+% row:     has `<title><tag close=" ">1.4</tag>Three</title> <toctitle><tag close=" ">1.4</tag>Short (,,)</toctitle>`
+% row:     has `<title><tag close=" ">1.5</tag>Protected</title> <toctitle><tag close=" ">1.5</tag>Short ()</toctitle>`
+% row:     has `<title><tag close=" ">1.6</tag>Document command</title> <toctitle><tag close=" ">1.6</tag>Short ()</toctitle>`
+% row:     has `<title><tag close=" ">1.7</tag>Option</title> <toctitle><tag close=" ">1.7</tag>Short</toctitle>`
+% row:     has `<title><tag close=" ">1.8</tag>Alias</title> <toctitle><tag close=" ">1.8</tag>Short ()</toctitle>`
+% row:     has `<title><tag close=" ">1.9</tag>Xspace</title> <toctitle><tag close=" ">1.9</tag>Short Mod</toctitle>`
+% row:     has `<title><tag close=" ">1.10</tag>Length</title> <toctitle><tag close=" ">1.10</tag>Short </toctitle>`
+% row:     has `<title><tag close=" ">1.11</tag>Key</title> <toctitle><tag close=" ">1.11</tag>Short</toctitle>`
+% row:     has `<toctitle>Short ()</toctitle>`
+\documentclass{report}
+\usepackage{xspace}
+\DeclareRobustCommand{\ts}[1]{(#1)}
+\DeclareRobustCommand{\rc}[3]{(#1,#2,#3)}
+\protected\def\pp#1{(#1)}
+\newcommand{\oo}[3][]{#3}
+\NewDocumentCommand{\ld}{om}{(#2)}
+\newcommand{\mb}{\ts}\newcommand{\mc}{\mb}
+\DeclareRobustCommand{\xs}{Mod\xspace}
+\begin{document}
+\chapter{Chapter \ts} A.
+\section{Detection \ts} B.
+\section{Detection \oo{Performance}} C.
+\section{Detection \mc} D.
+\section[Short \rc]{Three} F.
+\section[Short \pp]{Protected} G.
+\section[Short \ld]{Document command} H.
+\section[Short \oo]{Option} I.
+\section[Short \mc]{Alias} J.
+\section[Short \xs]{Xspace} K.
+\section[Short \parbox{2cm}]{Length} L.
+\section[Short \cite]{Key} M.
+\chapter*[Short \ts]{Starred} N.
+\end{document}

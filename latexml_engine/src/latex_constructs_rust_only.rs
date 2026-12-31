@@ -32,36 +32,322 @@ use latexml_core::{
 };
 
 use crate::{
+  frontmatter_stores::skip_optional_arguments,
   latex_constructs::{begin_environment_by_macro, end_environment_by_macro},
   prelude::*,
 };
 
-/// Whether `copy` ends (spaces aside) in a command a `\protected@write` leaves as written: unexpandable, `\protected`,
-/// or robust — LaTeX's `\x` → `\protect\x␣` (latex.ltx `\DeclareRobustCommand`), which `\@unexpandable@protect`
-/// writes as is. A macro with parameters reads them before its `\protect` acts, so it errs as in TeX.
-fn write_leaves_last_command(copy: &[Token]) -> Result<bool> {
-  let Some(last) = copy
-    .iter()
-    .rev()
-    .find(|t| t.get_catcode() != Catcode::SPACE)
-  else {
-    return Ok(false);
+/// The last command of a list copy, short of arguments: TeX writes the copy, where a command it leaves as written reads
+/// nothing; digested, it would read the `}` after the copy.
+struct ShortCommand {
+  /// Where the command stands in the copy, and where the arguments it has end.
+  start:   usize,
+  end:     usize,
+  /// The arguments it lacks: all a macro may take (tex.web §476) where its definition does not say.
+  missing: usize,
+  /// Whether an argument it lacks is no text (a key, an address, a length): the command prints nothing without it.
+  no_text: bool,
+  /// Whether it looks for a star or an option first (`\@protected@testopt`, latex.ltx:1249; a binding's is robust in
+  /// LaTeX), so that a write leaves it.
+  peeks:   bool,
+}
+
+/// The most arguments a macro takes.
+const MACRO_ARGUMENTS: usize = 9;
+/// The tokens the write of a copy may read, over twice its own, before it counts as endless.
+const WRITE_READS: usize = 4000;
+/// The value that says a simulated write ends in the `\par` of an extra `}`.
+const WRITE_CUT_AT_END: &str = "lx@write@cut@at@end";
+
+/// The commands `\protected@write` lets to `\@gobble` (latex.ltx:17357-17360).
+fn dropped_by_the_write() -> [Token; 3] {
+  [T_CS!("\\label"), T_CS!("\\index"), T_CS!("\\glossary")]
+}
+
+/// `copy` without the spaces and the `\label{…}`, `\index{…}`, `\glossary{…}` it ends with, which the write drops.
+fn without_trailing_label(mut copy: &[Token]) -> &[Token] {
+  let dropped = dropped_by_the_write();
+  loop {
+    while let [rest @ .., last] = copy
+      && is_space(last)
+    {
+      copy = rest;
+    }
+    match copy.iter().rposition(|t| dropped.contains(t)) {
+      Some(at) if argument_group_end(copy, bracket_end(copy, at + 1)) == Some(copy.len()) => {
+        copy = &copy[..at];
+      },
+      _ => return copy,
+    }
+  }
+}
+
+fn is_space(token: &Token) -> bool { token.get_catcode() == Catcode::SPACE }
+
+fn past_spaces(text: &[Token], at: usize) -> usize {
+  at + text[at..].iter().take_while(|t| is_space(t)).count()
+}
+
+fn ends_a_group(token: &Token) -> bool { token.group_step() < 0 }
+
+/// Where the `[…]` from `at` on end; `at` where there is none.
+fn bracket_end(text: &[Token], at: usize) -> usize {
+  skip_optional_arguments(text, past_spaces(text, at)).unwrap_or(at)
+}
+
+/// Where the `{…}` standing at `at` ends.
+fn argument_group_end(text: &[Token], at: usize) -> Option<usize> {
+  tokens_group_end(text, past_spaces(text, at))
+}
+
+/// The last command of `copy`, itself or in the group that ends it, where it is short of arguments.
+fn short_last_command(copy: &[Token]) -> Result<Option<ShortCommand>> {
+  let text = without_trailing_label(copy);
+  if !text
+    .last()
+    .is_some_and(|t| t.is_active_or_cs() || ends_a_group(t))
+  {
+    return Ok(None);
+  }
+  let mut at = 0;
+  while at < text.len() {
+    let start = at;
+    if let Some(end) = tokens_group_end(text, at) {
+      if end == text.len() {
+        let inner = short_last_command(&text[at + 1..end - 1])?;
+        return Ok(inner.map(|short| ShortCommand {
+          start: short.start + at + 1,
+          end: short.end + at + 1,
+          ..short
+        }));
+      }
+      at = end;
+      continue;
+    }
+    at += 1;
+    if !text[start].is_active_or_cs() {
+      continue;
+    }
+    // (an undefined one is its own Error)
+    let Some(defn) = lookup_aliased_definition(&text[start])? else {
+      continue;
+    };
+    let parameters = defn
+      .get_parameters()
+      .map_or(&[][..], |ps| ps.get_parameters());
+    let peeks = parameters
+      .first()
+      .is_some_and(|first| first.optional || first.testopt);
+    let (mut missing, mut no_text) = (0, false);
+    for parameter in parameters {
+      let next = past_spaces(text, at);
+      if parameter.optional || parameter.novalue {
+        let star = parameter.name == pin!("OptionalMatch")
+          && text.get(next).is_some_and(|t| {
+            parameter
+              .extra
+              .iter()
+              .any(|m| m.unlist_ref().first() == Some(t))
+          });
+        at = if star {
+          next + 1
+        } else {
+          bracket_end(text, at)
+        };
+        continue;
+      }
+      let plain = parameter.inner.is_none()
+        && (parameter.name == pin!("Plain") || parameter.name == pin!("HBoxPlain"));
+      if next == text.len() {
+        missing += 1;
+        no_text |= !plain;
+      } else if let Some(group) = tokens_group_end(text, next) {
+        at = group;
+      } else if plain {
+        at = next + 1;
+      } else {
+        // (a number, a delimited argument: what it reads is no group; the text goes on from here)
+        break;
+      }
+    }
+    if missing == 0 {
+      // (a constructor's options are declared: `\\`)
+      if peeks && !defn.is_expandable() {
+        continue;
+      }
+      // A macro may read more than its definition says: what its body ends in does (`\protect\x␣`, `\@ifstar…`).
+      let Some(ends_in_command) = body_ends_in_command(defn.as_ref()) else {
+        continue;
+      };
+      let signed = parameters.iter().any(|p| !(p.optional || p.novalue));
+      let mut end = at;
+      if parameters.is_empty() && defn.is_expandable() {
+        end = bracket_end(text, end);
+        while let Some(group) = argument_group_end(text, end) {
+          end = group;
+        }
+      }
+      if end < text.len() || signed && !ends_in_command {
+        continue;
+      }
+      missing = MACRO_ARGUMENTS;
+    }
+    return Ok(Some(ShortCommand {
+      start,
+      end: text.len(),
+      missing,
+      no_text,
+      peeks,
+    }));
+  }
+  Ok(None)
+}
+
+/// The definition a call of `cs` runs, through the macros that are another name for one command (natbib's `\cite`).
+fn lookup_aliased_definition(cs: &Token) -> Result<Option<Rc<dyn Definition>>> {
+  let mut found = lookup_run_definition(cs)?;
+  for _ in 0..MACRO_ARGUMENTS {
+    let Some(defn) = &found else {
+      break;
+    };
+    let alias = match defn.get_expansion() {
+      Some(ExpansionBody::Tokens(body))
+        if defn
+          .get_parameters()
+          .is_none_or(|ps| ps.get_parameters().is_empty()) =>
+      {
+        match body.unlist_ref().as_slice() {
+          [alias] if alias.is_active_or_cs() => *alias,
+          _ => break,
+        }
+      },
+      _ => break,
+    };
+    match lookup_run_definition(&alias)? {
+      Some(target) => found = Some(target),
+      None => break,
+    }
+  }
+  Ok(found)
+}
+
+/// Whether the body of a definition ends in a command, not in a last argument or a `\fi`; `None` where it ends in what
+/// reads nothing. What is no macro of tokens counts as the second.
+fn body_ends_in_command(defn: &dyn Definition) -> Option<bool> {
+  let Some(ExpansionBody::Tokens(body)) = defn.get_expansion() else {
+    return Some(false);
   };
-  if !matches!(last.get_catcode(), Catcode::CS | Catcode::ACTIVE) {
+  let last = body.unlist_ref().last()?;
+  if last.is_active_or_cs() {
+    Some(!x_equals(last, &T_CS!("\\fi")))
+  } else {
+    ends_a_group(last).then_some(false)
+  }
+}
+
+/// Whether the write of `copy` ends in TeX's "Argument of \x has an extra }": its last macro reads the `}` after it.
+/// A macro that may expand to a command the write leaves (`\newcommand\mb{\ts}`) is written to tell, all else of that
+/// run dropped, an Error before the end too; a write that does not end counts as cut.
+fn write_is_cut_at_its_end(copy: &[Token], short: &ShortCommand) -> Result<bool> {
+  let command = &copy[short.start];
+  if dropped_by_the_write().contains(command) {
+    return Ok(true);
+  }
+  if short.peeks
+    || robust_inner(command).is_some()
+    || lookup_expandable(command, Some(false))?.is_none()
+  {
     return Ok(false);
   }
-  let Some(defn) = lookup_expandable(last, Some(false))? else {
+  let mut write = vec![T_CS!("\\lx@simulated@write"), T_BEGIN!()];
+  write.extend_from_slice(copy);
+  write.push(T_END!());
+  let run = digest_speculatively(Tokens::new(write), |_| lookup_bool(WRITE_CUT_AT_END))?;
+  // (inside another such run there is none)
+  Ok(run.is_none_or(|run| run.read.is_none_or(|cut| cut && run.errors > 0)))
+}
+
+/// Whether the current `cs` hands its argument `n` on: a macro of `n` arguments whose body has no `#n` does not
+/// (`\def\addcontentsline#1#2#3{}`, acl.sty:131; `\let…\@gobblethree`).
+fn hands_on_argument(cs: &str, n: usize) -> Result<bool> {
+  let Some(defn) = lookup_run_definition(&T_CS!(cs))? else {
     return Ok(true);
   };
-  Ok(match defn.get_expansion() {
-    Some(ExpansionBody::Tokens(body)) => {
-      defn
-        .get_parameters()
-        .is_none_or(|ps| ps.get_parameters().is_empty())
-        && (body.unlist_ref().first() == Some(&T_CS!("\\protect")) || robust_inner(last).is_some())
-    },
-    _ => false,
-  })
+  let arguments = defn
+    .get_parameters()
+    .map_or(0, |ps| ps.get_parameters().len());
+  Ok(
+    !defn.is_expandable()
+      || arguments < n
+      || match defn.get_expansion() {
+        Some(ExpansionBody::Tokens(body)) => body.unlist_ref().contains(&T_ARG!(n)),
+        Some(_) => true,
+        None => false,
+      },
+  )
+}
+
+/// Whether the document writes the text of its contents and list entries now: neither under `\nofiles` nor where a class
+/// or the author emptied the command that writes it (latex.ltx:17351-17362).
+fn list_text_is_written() -> Result<bool> {
+  Ok(
+    !x_equals(&T_CS!("\\if@filesw"), &T_CS!("\\iffalse"))
+      && hands_on_argument("\\addcontentsline", 3)?
+      && hands_on_argument("\\addtocontents", 2)?,
+  )
+}
+
+/// Completes the list copy of a heading or a caption for digestion: `\lx@empty` for each argument its last command lacks,
+/// `\unskip` for the space an `\xspace` then adds; without a key or a length it prints nothing. A macro that reads the `}`
+/// in TeX's write too keeps its Error, unless nothing is written (OD #1219; 2605.24621, 2103.06332, 1805.10679).
+pub(crate) fn complete_list_copy(
+  copy: &mut Vec<Token>,
+  has_entry: impl FnOnce() -> Result<bool>,
+) -> Result<()> {
+  let Some(short) = short_last_command(copy)? else {
+    return Ok(());
+  };
+  if has_entry()? && list_text_is_written()? && write_is_cut_at_its_end(copy, &short)? {
+    return Ok(());
+  }
+  if short.no_text {
+    copy.splice(short.start..short.end, [T_CS!("\\unskip")]);
+  } else {
+    let stand_ins = std::iter::repeat_n(T_CS!("\\lx@empty"), short.missing);
+    copy.splice(short.end..short.end, stand_ins.chain([T_CS!("\\unskip")]));
+  }
+  Ok(())
+}
+
+/// Whether the caption being set makes a list entry: not with caption's `list=no` (caption3.sty:1052-1054), which is
+/// subcaption's default for a sub-caption (subcaption.sty:220), nor from an empty `[short]` (`empty_short`).
+fn caption_has_entry(empty_short: bool) -> Result<bool> {
+  let captype = if lookup_definition(&T_CS!("\\@captype"))?.is_some() {
+    do_expand(T_CS!("\\@captype"))?.to_string()
+  } else {
+    String::new()
+  };
+  let captype = captype.trim();
+  // (a listing's caption comes with an empty `[short]` where it has none; longtable's too, taken as empty here)
+  if empty_short && captype != "lstlisting" {
+    return Ok(false);
+  }
+  let setting = |ty: &str| {
+    [s!("CAPTION_{ty}list"), s!("CAPTION_{ty}listof")]
+      .iter()
+      .map(|key| lookup_string(key))
+      .find(|value| !value.is_empty())
+  };
+  let own = setting(&s!("{captype}_"));
+  let listed = if captype.starts_with("sub") && lookup_definition(&T_CS!("\\subcaption"))?.is_some()
+  {
+    own
+      .or_else(|| setting("sub_"))
+      .unwrap_or_else(|| "0".into())
+  } else {
+    own.or_else(|| setting("")).unwrap_or_default()
+  };
+  Ok(!matches!(listed.as_str(), "0" | "false" | "no" | "off"))
 }
 
 /// The property of `\lx@toc@copy@caption`'s mark: the list entry is the caption's own text.
@@ -203,6 +489,7 @@ LoadDefinitions!({
     // (the mark keeps the `\label` `\@caption@postlabel` put before the caption's text, which the copy drops)
     let text = without_postlabel(caption.unlist_ref());
     let label = &caption.unlist_ref()[..caption.unlist_ref().len() - text.len()];
+    let empty_short = short.is_empty();
     let mut tokens = vec![T_CS!("\\lx@toc@copy@caption"), T_BEGIN!()];
     tokens.extend_from_slice(label);
     tokens.push(T_END!());
@@ -217,15 +504,18 @@ LoadDefinitions!({
     } else {
       short.unlist()
     };
-    // TeX writes the copy (latex.ltx:17403 `\addcontentsline`, a `\protected@write`): an expandable last macro reads
-    // its `}` there (TeX's error, kept); a robust or unexpandable one is only written, and reads nothing
-    // (`\caption\textbf{…}`, 2605.24621): `\lx@empty` stands in, as for the caption (sect09.rs). The `}` the list
-    // then reads adds no space after an `\xspace` (xspace.sty:49): `\unskip` drops the one the stand-in let it add.
-    if write_leaves_last_command(&copy)? {
-      copy.push(T_CS!("\\lx@empty"));
-      copy.push(T_CS!("\\unskip"));
-    }
+    complete_list_copy(&mut copy, || caption_has_entry(empty_short))?;
     Ok(Tokens::new(copy))
+  });
+  // `write_is_cut_at_its_end`'s write: the copy expanded as a `\protected@write` does (latex.ltx:9547-9556), marked where
+  // the `\par` TeX puts before an extra `}` ends it.
+  DefPrimitive!("\\lx@simulated@write{}", sub[(copy)] {
+    let budget = read_budget(WRITE_READS + 2 * copy.len());
+    let written = with_unexpandable_protect(|| do_expand_partially(copy));
+    budget.end();
+    let written = written?;
+    let last = written.unlist_ref().iter().rfind(|t| t.group_step() == 0);
+    assign_value(WRITE_CUT_AT_END, last.is_some_and(|t| x_equals(t, &T_CS!("\\par"))), Some(Scope::Global));
   });
   // (an empty box marks the copy the caption's own text: a salvage makes the caption from it, with its `\label`, OD
   // #1185, #1237)

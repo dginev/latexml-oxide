@@ -1,0 +1,31 @@
+% witness: shape of 2403.06970, 2103.06332 (acl.sty:131 `\def\addcontentsline#1#2#3{}`)
+% oracle:  pdflatex 0 `!`: no contents line holds the text, so no write reads the `}` after `\pa`
+% engines: rust MAIN1748 = 14 errors, and a `<toctitle>` "Introducing " beside the title
+% expect:  0 errors; no `<toctitle>` that repeats its title; the `[short]` whole
+% status:  RED (MAIN1748) -> GREEN (LISTCOPY)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<title><tag close=" ">1</tag>Introducing Mod</title> <para `
+% row:     has `<title><tag close=" ">2</tag>Long</title> <toctitle><tag close=" ">2</tag>Short Mod</toctitle>`
+% row:     has `<toccaption><tag close=" ">1</tag>List Mod</toccaption> <caption><tag close=": ">Figure 1</tag>Caption</caption>`
+% row:     has `<title><tag close=" ">3</tag>Gobbled Mod</title> <para `
+% row:     has `<title><tag close=" ">4</tag>Fixed Mod</title> <para `
+% row:     has `<title><tag close=" ">5</tag>Empty Mod</title> <para `
+% row:     has `<title><tag close=" ">6</tag>Written nowhere Mod</title> <para `
+\documentclass{article}
+\newcommand{\pa}[1]{Mod#1}
+\let\oldadd\addcontentsline
+\begin{document}
+\makeatletter\def\addcontentsline#1#2#3{}\makeatother
+\section{Introducing \pa} A.
+\section[Short \pa]{Long} B.
+\begin{figure}\caption[List \pa]{Caption}\end{figure}
+\makeatletter\let\addcontentsline\@gobblethree\makeatother
+\section{Gobbled \pa} C.
+\renewcommand{\addcontentsline}[3]{\oldadd{#1}{#2}{fixed}}
+\section{Fixed \pa} D.
+\let\addcontentsline\oldadd
+\section[]{Empty \pa} E.
+\renewcommand{\addtocontents}[2]{}
+\section{Written nowhere \pa} F.
+\end{document}

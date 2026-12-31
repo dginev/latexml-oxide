@@ -1,0 +1,23 @@
+% witness: none (attack on LISTCOPY)
+% oracle:  pdflatex 0 `!`: `[]`, `list=no` (caption3.sty:1052-1054) and a sub-caption (subcaption.sty:220) write no entry
+% engines: rust MAIN1748 = 8 errors, the copies without "Mod"
+% expect:  0 errors; the captions whole
+% status:  RED (MAIN1748) -> GREEN (LISTCOPY)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `</tag>Empty Mod</caption>`
+% row:     has `<text fontsize="90%">Part Mod</text></caption>`
+% row:     has `</tag>Long Mod</caption>`
+% row:     has `</tag>Unlisted Mod</caption>`
+% row:     lacks `Empty </toccaption>`
+% row:     lacks `Unlisted </toccaption>`
+\documentclass{article}
+\usepackage{hyperref,longtable,subcaption}
+\newcommand{\pa}[1]{Mod#1}
+\begin{document}
+\begin{figure}\caption[]{Empty \pa}\end{figure}
+\begin{figure}\begin{subfigure}{3cm}X\caption{Part \pa}\end{subfigure}\caption{Main}\end{figure}
+\begin{longtable}{l}\caption[]{Long \pa}\\ a\\ \end{longtable}
+\captionsetup{list=no}
+\begin{figure}\caption{Unlisted \pa}\end{figure}
+\end{document}

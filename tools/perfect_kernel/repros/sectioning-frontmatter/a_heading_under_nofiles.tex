@@ -1,0 +1,16 @@
+% witness: none (attack on LISTCOPY)
+% oracle:  pdflatex 0 `!`: `\nofiles` writes nothing (latex.ltx:17351-17362 `\if@filesw`)
+% engines: rust MAIN1748 = 4 errors, `<toctitle>` "Using "
+% expect:  0 errors; no `<toctitle>`; the `[short]` whole
+% status:  RED (MAIN1748) -> GREEN (LISTCOPY)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<title><tag close=" ">1</tag>Using Mod</title> <para `
+% row:     has `<toccaption><tag close=" ">1</tag>List Mod</toccaption> <caption><tag close=": ">Figure 1</tag>Caption</caption>`
+\documentclass{article}
+\nofiles
+\newcommand{\pa}[1]{Mod#1}
+\begin{document}
+\section{Using \pa} A.
+\begin{figure}\caption[List \pa]{Caption}\end{figure}
+\end{document}

@@ -1,0 +1,16 @@
+% witness: shapes of 2105.10063 (heading and caption), 1805.10679
+% oracle:  pdflatex 0 `!`: the write leaves babel's shorthand `"` as it stands (`\protect"`), and the two read ”abc”
+% engines: rust MAIN1748 = 4 errors, both copies without the closing ”
+% expect:  0 errors; no `<toctitle>` that repeats its title; the `<toccaption>` whole
+% status:  RED (MAIN1748) -> GREEN (LISTCOPY)
+% requires: brazilian.ldf
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<title><tag close=" ">1</tag>The word ”abc”</title> <para `
+% row:     has `</tag>In the ”abc”</toccaption>`
+\documentclass{article}
+\usepackage[brazilian]{babel}
+\begin{document}
+\section{The word "abc"} A.
+\begin{figure}\caption{In the "abc"}\end{figure}
+\end{document}

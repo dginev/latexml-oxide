@@ -3794,7 +3794,8 @@ const KERNEL_TOKEN_SPELLINGS: &[(&str, usize)] = &[
   // command (catcodes), and whether a parameterless body opens with the token `\protect`, which TeX's `\protected@write`
   // rebinds by name, latex.ltx `\DeclareRobustCommand`; whether `\fontsize`'s argument is made of `\f@size`, the size in
   // force: another macro of the same text, `\@xpt`, states a size of its own)
-  ("latexml_engine/src/latex_constructs_rust_only.rs", 22),
+  // (LISTCOPY, 22 -> 21: `complete_list_copy` replaces it: a space by catcode, an argument token in a macro's body)
+  ("latexml_engine/src/latex_constructs_rust_only.rs", 21),
   ("latexml_engine/src/latex_kernel.rs", 3),
   ("latexml_engine/src/math_common.rs", 10),
   // (OLDTLKERNEL, 3 -> 13: `\ifpdfprimitive` asks for a primitive by its name, against its `\tex_…:D`, LOOPENG -1; the LuaTeX and XeTeX names)
