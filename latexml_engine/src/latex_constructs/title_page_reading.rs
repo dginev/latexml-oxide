@@ -149,7 +149,7 @@ thread_local! {
 }
 
 /// Is `cs`, by meaning, our own `\@maketitle` (or article.cls's page a title-page run puts at its marker) under a
-/// standard class set with its title page, where LaTeX has none (report.cls:175-225) and `\newcommand` takes the name
+/// standard class set with its title page, where LaTeX has none (report.cls:175-207) and `\newcommand` takes the name
 /// (OD 1631)? osudissert96-mods.sty:749 `\renewcommand\maketitle{\newcommand\@maketitle{…}\@maketitle}`, 1608.01385.
 pub(crate) fn no_title_block_here(cs: &Token) -> bool {
   (is_latex_maketitle(cs) || cs.defined_as(&T_CS!("\\lx@kernel@maketitle")))
