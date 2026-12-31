@@ -388,9 +388,9 @@ yysep={,},notesep={, }}}
   Let!("\\citeANP", "\\citeauthor");
   Let!("\\citeNN", "\\citeyearpar");
   Let!("\\citeyearNP", "\\citeyear");
-  Let!("\\citeyear", "\\citeyearpar");
   Let!("\\citeNP", "\\citealt");
-  DefMacro!("\\shortcite{}", "\\citeyear{#1}");
+  // acmart.cls:662 (Perl's reads no option and calls `\citeyear`, itself made `\citeyearpar`, which the class never does).
+  DefMacro!("\\shortcite[]{}", r"\ifNAT@numbers\cite[#1]{#2}\else\citeyearpar[#1]{#2}\fi");
   Let!("\\citeA", "\\citeauthor");
 
   DefRegister!("\\fulltextwidth" => Dimension::from_str("0pt")?);

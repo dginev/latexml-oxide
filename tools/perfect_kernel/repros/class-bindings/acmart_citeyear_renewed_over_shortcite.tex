@@ -1,0 +1,17 @@
+% mechanism: acmart's `\shortcite` calls `\citeyearpar`, never `\citeyear` (acmart.cls:662), so this ends
+% oracle:  pdflatex 0 errors: "One [2001] two [2001] end."
+% engines: rust MAIN1751 a Fatal, an empty page; 0.8.0 the same
+% status:  FIXED (LOOPCITE)
+% row: errors 0
+% row: has `One <cite class="ltx_citemacro_citeyearpar">[<bibref bibrefs="k" class="ltx_cite_sort ltx_cite_compress" separator=";" show="Year" yyseparator=","/>]</cite>`
+% row: has `two <cite class="ltx_citemacro_citeyearpar">[<bibref bibrefs="k" class="ltx_cite_sort ltx_cite_compress" separator=";" show="Year" yyseparator=","/>]</cite>`
+% row: count 1 ` end.`
+\documentclass[acmsmall,nonacm]{acmart}
+\citestyle{acmauthoryear}
+\renewcommand{\citeyear}[1]{\shortcite{#1}}
+\begin{document}
+One \shortcite{k} two \citeyear{k} end.
+\begin{thebibliography}{9}
+\bibitem[Doe(2001)]{k} Doe J. 2001, Journal.
+\end{thebibliography}
+\end{document}
