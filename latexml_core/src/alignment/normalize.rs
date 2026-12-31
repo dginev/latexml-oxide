@@ -127,10 +127,9 @@ pub fn normalize_cell_sizes(alignment: &mut Alignment) -> Result<()> {
               || b.is_comment()
               || b.is_strut()
           });
-        // Perl L457-462: ((fullw_small AND ch_cd_small) OR isrule) AND !preserved — a preserved box anywhere in the
-        // cell: a `\label` makes no box (KNOWN_PERL_ERRORS #1144), so a cell holding one in its math (amsmath's
-        // `{gather}` row `c \\ \label{ga}`) is 0 wide, where Perl's was its key text's width and so not empty.
-        // (a box of no size may print: OXIDIZED_DESIGN_DIVERGENCES #1634; 2611.31775's `\fcolorbox` rows)
+        // Perl L457-462: ((fullw_small AND ch_cd_small) OR isrule) AND !preserved, a preserved box anywhere in the cell:
+        // a `\label` makes no box (KNOWN_PERL_ERRORS #1144), so `{gather}`'s row `c \\ \label{ga}` is 0 wide, Perl's its
+        // key's width. A box of no size may print: OXIDIZED_DESIGN_DIVERGENCES #1634; 2611.31775's `\fcolorbox` rows.
         let sizeless = fullw.value_of() < 1 && ch.value_of() < 1 && cd.value_of() < 1;
         let empty = ((sizeless && !holds_ink(boxes)?) || isrule)
           && preserved_boxes(Some(boxes)).is_empty()
@@ -1127,8 +1126,8 @@ pub fn holds_preserved_box(boxes: &Digested) -> bool {
 /// and no content to look into (a rule, a `\url`)? What `isSkippable` (Alignment.pm:505-507) skips does not.
 fn holds_ink(boxes: &Digested) -> Result<bool> {
   const INKLESS: [&str; 4] = ["isEmpty", "isSpace", "alignmentSkippable", "invisible"];
-  // an image (its size may be unknown), a frame around blank content, a line of pstricks
-  const DRAWN: [&str; 5] = ["candidates", "graphic", "framecolor", "framed", "linewidth"];
+  // an image (its size may be unknown), a frame around blank content, what pstricks draws
+  const DRAWN: [&str; 5] = ["candidates", "graphic", "framecolor", "framed", "draw"];
   let mut seen = FxHashSet::default();
   let mut open = vec![boxes.clone()];
   while let Some(item) = open.pop() {

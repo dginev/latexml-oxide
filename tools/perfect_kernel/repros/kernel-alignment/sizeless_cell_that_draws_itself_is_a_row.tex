@@ -1,15 +1,18 @@
 % A construct that draws itself is ink though it has no size of its own and nothing in it prints: an image whose size is
-% not known (here a missing file), a frame around blank content (a colour swatch, a picture's box), a pstricks line.
+% not known (here a missing file), a frame around blank content (a colour swatch, a picture's box), what pstricks
+% draws.
 % requires: pstricks.sty
 % witness: none (the review of ROWINK; 0.8.0 kept them)
 % oracle:  pdflatex prints the swatches between A and B; latex with dvips the line, and an .eps of the name C to F
-% engines: 0.8.0 and Perl keep the rows (0.8.0 merges the last table's columns); 439222ec1 2 rows each and no cell of
-%          the last table, without a message
+% engines: 0.8.0 and Perl keep the rows, but merge the last table's columns and drop D and F; 439222ec1 2 rows each and
+%          no cell of the last table, without a message
 % status:  GREEN (ROWINK)
 % row:     errors 0
 % row:     warnings 0
-% row:     count 19 `<tr`
-% row:     count 21 `<td`
+% row:     count 22 `<tr`
+% row:     count 24 `<td`
+% row:     count 1 `<line `
+% row:     count 1 `<dots `
 % row:     count 5 `<graphics`
 \documentclass{article}
 \usepackage{graphicx,xcolor,pstricks}
@@ -20,7 +23,8 @@
 
 \T{\begin{picture}(0,0)\put(0,0){\framebox(9,9){}}\end{picture}}
 
-\T{\begin{pspicture}(0,0)\psline(0,0)(1,1)\end{pspicture}} \T{\includegraphics{nofile}}
+\T{\begin{pspicture}(0,0)\psline(0,0)(1,1)\end{pspicture}}
+\T{\begin{pspicture}(0,0)\psdots(0,0)(1,1)\end{pspicture}} \T{\includegraphics{nofile}}
 
 \begin{tabular}{@{}l@{}}A\\ \begin{pspicture}(0,0)\end{pspicture}\\ B\end{tabular}
 
