@@ -1,0 +1,21 @@
+% mechanism: amsmath's `\]` is `\end{equation*}` (amsmath.sty:2951), an end of ours, not TeX's `$$`: a document's display
+%          made of `\begin{equation*}` and ended by it is run, not taken for one that TeX ends
+% oracle:  pdflatex 0 `!`: "Pre. c=d Post.", "Pre2. e=f Post2.", no number
+% expect:  the same
+% status:  CONTROL of `document_equation_ends_by_dollars_two_macros_down` (MAIN1751: right; LOOPEQ's first form lost the
+%          four words and printed (1), 0 Errors)
+% guard: the rows below
+% row:     errors 0
+% row:     has `Pre.`
+% row:     has `Post.`
+% row:     has `Pre2.`
+% row:     has `Post2.`
+% row:     lacks `<tag>(1)</tag>`
+\documentclass{article}
+\usepackage{amsmath}
+\renewenvironment{equation}{Pre. \begin{equation*}}{\]Post. }
+\renewenvironment{eqnarray*}{Pre2. \begin{equation*}\begin{array}{rcl}}{\end{array}\]Post2. }
+\begin{document}
+Before. \begin{equation} c=d \end{equation} Mid.
+\begin{eqnarray*} e&=&f \end{eqnarray*} End.
+\end{document}

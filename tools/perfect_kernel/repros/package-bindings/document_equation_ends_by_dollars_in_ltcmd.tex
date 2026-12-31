@@ -1,0 +1,25 @@
+% mechanism: as `document_equation_ends_by_dollars_math0001176`, by `\RenewDocumentEnvironment`, whose end code is the
+%          command `\environment X end aux ` (latex.ltx:2072-2091); its twin, whose end code reaches ours, stays the document's
+% oracle:  pdflatex 0 `!`: (1), "Mid.", "Pre.", (2), "Post.", "End."
+% expect:  as pdflatex
+% status:  RED (MAIN1751: Fatal PushbackLimit, an empty page; 0.8.0 clean but for the twin's words) -> GREEN (LOOPEQ)
+% guard: the rows below
+% row:     errors 0
+% row:     count 2 `<equation `
+% row:     count 1 `<tag>(1)</tag>`
+% row:     count 1 `<tag>(2)</tag>`
+% row:     has `<p>Before.`
+% row:     has `Mid.`
+% row:     count 1 `Pre.`
+% row:     count 1 `Post.`
+% row:     has `End.`
+\documentclass{article}
+\makeatletter
+\let\w@eqn\equation \let\w@endeqn\endequation
+\RenewDocumentEnvironment{equation}{}{\relax\w@eqn}{\eqno\hbox{\@eqnnum}$$\global\@ignoretrue}
+\RenewDocumentEnvironment{displaymath}{}{Pre.\w@eqn}{\w@endeqn Post.}
+\makeatother
+\begin{document}
+Before. \begin{equation} a=b \end{equation} Mid.
+\begin{displaymath} c=d \end{displaymath} End.
+\end{document}

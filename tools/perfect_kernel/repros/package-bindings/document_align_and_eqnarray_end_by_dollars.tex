@@ -1,0 +1,32 @@
+% mechanism: the alignments: `\endalign` and `\endeqnarray` written with TeX's own end of an alignment, `\egroup$$`
+%          (amsmath.sty, latex.ltx), over a saved copy of ours, which is no `\halign` that `\egroup` could end; its twin, `{equation}` over `\gather`
+%          with our `\endgather` beside a `$$` in a branch not taken, stays the document's
+% oracle:  pdflatex 0 `!`: rows (1), (2), "Mid.", rows (3), (4), "Pre.", rows (5), (6), "End."
+% expect:  as pdflatex
+% status:  RED (MAIN1751: 6 Errors, rows (3) to (6) lost; the alignments clean on 0.8.0) -> GREEN (LOOPEQ)
+% guard: the rows below
+% row:     errors 0
+% row:     count 3 `<equationgroup `
+% row:     count 6 `<equation `
+% row:     count 1 `<tag>(2)</tag>`
+% row:     count 1 `<tag>(4)</tag>`
+% row:     has `<p>Before.`
+% row:     has `<p>Mid.`
+% row:     count 1 `<tag>(6)</tag>`
+% row:     has `Pre.`
+% row:     has `<p>End.</p>`
+\documentclass{article}
+\usepackage{amsmath}
+\makeatletter
+\let\w@align=\align \def\align{\relax\w@align}
+\def\endalign{\math@cr\black@\totwidth@\egroup$$\ignorespacesafterend}
+\let\w@eqnarray=\eqnarray \def\eqnarray{\relax\w@eqnarray}
+\def\endeqnarray{\@@eqncr\egroup\global\advance\c@equation\m@ne$$\global\@ignoretrue}
+\newif\ifq \let\w@gather\gather \let\w@endgather\endgather
+\def\equation{Pre.\w@gather}\def\endequation{\ifq$$\else\w@endgather\fi}
+\makeatother
+\begin{document}
+Before. \begin{align} a&=b\\ c&=d \end{align} Mid.
+\begin{eqnarray} e&=&f\\ g&=&h \end{eqnarray}
+\begin{equation} k=l\\ m=n \end{equation} End.
+\end{document}
