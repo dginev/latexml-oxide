@@ -334,7 +334,7 @@ pub enum Held {
   Nothing,
   /// This binary's bytes: left alone, no write and no new date.
   Current,
-  /// An earlier release's copy ([`crate::bundled_history::known_earlier`]): ours and unedited, so replaced.
+  /// An earlier release's copy (`bundled_history::known_earlier`): ours and unedited, so replaced.
   Earlier,
   /// Anything else, or unreadable: the user's own file, kept.
   Users,
