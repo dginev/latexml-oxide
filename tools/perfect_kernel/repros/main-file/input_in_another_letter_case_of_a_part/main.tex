@@ -1,0 +1,13 @@
+% witness: 2103.10166 (tex/related_work.tex reads \input{fig/Sliding_2.tex}, the file is fig/sliding_2.tex; supp.tex was converted)
+% layout:  an archive of this folder: main.tex (the paper, \input{tex/related}) and main.bbl, tex/related.tex
+%          (\input{fig/Sliding_2.tex}), fig/sliding_2.tex, supp.tex and supp.bbl (the supplement)
+% oracle:  pdflatex main.tex 0 errors, the log shows "(./fig/sliding_2.tex)": "CHOSE-MAIN" then "CHOSE-PART"
+% engines: rust 0.8.0 main.tex; MAIN1721 supp.tex, 0 errors; perl main.tex
+% expect:  main.tex picked: the letter case of a name with a folder and an explicit .tex, in a file read in
+% status:  GREEN (RED on MAIN1721)
+\documentclass{article}
+\begin{document}
+CHOSE-MAIN
+\input{tex/related}
+\input{main.bbl}
+\end{document}
