@@ -1,0 +1,35 @@
+% mechanism: the rest of colortab's user layer: `\coloralign` with `\CC … \ECC` (colortab.tex:53-60, :103), longtable's
+%   `\LColors` with `!{\LC…}` (:124-200, on until the next one), and `\AC`, `\EAC`, `\NAC`, `\ENAC` (:112-118), the
+%   colour of a cell's text and of the rules between two rows
+% witness: none: the examples of the package's manual (colortab.doc, sections 2, 4 and 6)
+% oracle:  latex + dvips (`\NAC` is PostScript) 0 errors, as the manual prints them
+% engines: rust d580f9340 = 18 errors, the longtable's first cells lost; Perl: no binding
+% expect:  0 errors; three cells of the \halign and five of the longtable coloured, one rule gray, one light gray
+% status:  RED (d580f9340) -> GREEN (SINGLES12)
+% requires: pstricks.tex
+% row:     errors 0
+% row:     has `<td align="center" backgroundcolor="#BFBFBF" border="l t"><text backgroundcolor="#BFBFBF">Lulu</text></td> <td align="right" backgroundcolor="#808080" border="l r t"><text backgroundcolor="#808080">Serrano</text></td> </tr> <tr> <td align="center" border="b l t">Guanabana</td> <td align="right" border="b l r t">Larga</td>`
+% row:     has `<td align="left" backgroundcolor="#BFBFBF" border="b l rr t"><text backgroundcolor="#BFBFBF">Guava</text></td> <td align="center" border="b r t">Sloe</td> <td backgroundcolor="#808080" border="b r t"/>`
+% row:     has `<td align="left" border="l r t" cssstyle="border-top-color:#808080" thead="row">Fig</td> <td align="center" border="r t" cssstyle="border-top-color:#808080">Date</td>`
+% row:     has `<td align="left" border="b l r t" thead="row">Quince<text color="#BFBFBF"> pale</text></td> <td align="center" border="b r t" cssstyle="border-top-color:#BFBFBF">Medlar <text color="#808080">dark</text> ink</td>`
+\documentclass{article}
+\usepackage{color,array,longtable}
+\usepackage{colortab}
+\begin{document}
+\vbox{\coloralign{\vrule\quad\hfil#\hfil\quad&\vrule\quad\hfil#\quad\vrule\cr
+\noalign{\hrule}
+\CC \gray &\cr Tamarind&Chiplote\cr \ECC\noalign{\hrule}
+\CC \lightgray &\gray\cr Lulu&Serrano\cr \ECC\noalign{\hrule}
+Guanabana&Larga\cr\noalign{\hrule}}}
+
+\begin{longtable}{|!{\LCiii}l||!{\LCi}c|!{\LCz{1pt}{2pt}}c|}\hline
+\LColors \gray & & \\ Mango & Papaya & Galanga\\ \hline
+\LColors \lightgray & & \gray\\ Lime & & Sorrel\\ \hline Guava & Sloe &\\ \hline
+\end{longtable}
+
+\begin{tabular}{|l|c|}\hline
+Plum & Pear\\ \NAC{gray}\hline\ENAC
+Fig & Date\\ \cline{1-1} \NAC{lightgray}\cline{2-2}\ENAC
+Quince\AC{lightgray} pale & \EAC Medlar \AC{gray}dark\EAC{} ink\\ \hline
+\end{tabular}
+\end{document}

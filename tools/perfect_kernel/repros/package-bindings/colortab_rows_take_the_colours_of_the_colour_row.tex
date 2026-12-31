@@ -1,0 +1,35 @@
+% mechanism: colortab's `\LCC<colour row>\\<rows>\ECC` measures the rows by LaTeX's saved `\@preamble` and lays coloured
+%   rules under them (colortab.tex:57-108); our table has no `\@preamble`. The binding gives the colour of a column to
+%   its cells, whether the rows end before `\ECC` or in one, and to no cell of a table nested in one
+% witness: math0310457 (black cells, `\ECC` within the row), 2001.03239 (`\textcolor{grau}` as the command)
+% oracle:  pdflatex 0 errors, every row printed, the cells below on gray, light gray, black and yellow
+% engines: rust d580f9340 = 7 errors, the text after the first table lost; Perl: no binding
+% expect:  0 errors; seven cells coloured
+% status:  RED (d580f9340) -> GREEN (SINGLES12)
+% requires: pstricks.tex
+% row:     errors 0
+% row:     has `<td align="left" backgroundcolor="#808080" border="l r t" thead="column row"><text backgroundcolor="#808080">Tamarind</text></td> <td align="center" border="r t" thead="column">Chiplote</td>`
+% row:     has `<td align="left" backgroundcolor="#BFBFBF" border="l r t" thead="row"><text backgroundcolor="#BFBFBF">Guanabana</text></td> <td align="center" backgroundcolor="#808080" border="r t"><text backgroundcolor="#808080">Larga</text></td> </tr> <tr> <td align="left" border="l r t" thead="row">Plain</td> <td align="center" border="r t">Row</td>`
+% row:     has `<XMCell border="l r t" thead="column"/> <XMCell backgroundcolor="#000000" border="r t" thead="column"/> <XMCell backgroundcolor="#FFFF00" border="r t" thead="column"/>`
+% row:     has `</Math> AFTER</p>`
+% row:     has `<td align="left">off</td> <td align="center">g</td>`
+% row:     has `<td align="center" backgroundcolor="#808080"><tabular vattach="middle"> <tr> <td align="center">in</td> <td align="center">ner</td> </tr> </tabular></td>`
+\documentclass{article}
+\usepackage{color}
+\usepackage{colortab}
+\newcommand\band{\textcolor{yellow}}
+\begin{document}
+\begin{tabular}{|l|c|}\SP\hline
+\LCC \gray & \\ Tamarind & Chiplote \\ \hline \ECC
+\LCC \lightgray & \gray\\ Lulu & Serrano\\ \hline Guanabana & Larga\\ \RP \hline \ECC
+Plain & Row \\
+\end{tabular}
+
+$w=\begin{tabular}{|c|c|c|}\hline
+\LCC & \black & \band \\ & & \ECC \\ \hline d & e & f \\ \hline
+\end{tabular}$ AFTER
+
+{\colortabfalse\begin{tabular}{lc}\LCC \gray & \\ off & g \\ \ECC\end{tabular}}
+
+\begin{tabular}{lc}\LCC & \gray \\ h & \begin{tabular}{cc} in & ner \end{tabular} \\ \ECC\end{tabular}
+\end{document}
