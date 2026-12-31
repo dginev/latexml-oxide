@@ -1,0 +1,17 @@
+% mechanism: `\objectname[<catalog id>]{<name>}` prints the name alone, as every class version does (aastex701.cls
+%          :8171-8174 `\def\@objectname[#1]#2{#2}`); the id is read undigested and kept as written in `data:catalog`
+% witness: 1807.09315 (`\objectname[\[VTB2004\] CX 86]{CX 86}`: the id's `\[` opened a display, 4 Errors)
+% oracle:  pdflatex 0 `!` (aastex701): "Star CX 86 is bright."
+% engines: rust MAIN1721: "CX 86 (catalog" and an `<equation>` holding the id; Perl the same and 1 Error
+%          (KNOWN_PERL_ERRORS #1732)
+% status:  RED (MAIN1721) -> GREEN (SINGLES5)
+% preload: ar5iv.sty
+% requires: aastex701.cls
+% row:     errors 0
+% row:     has `<p xml:id="p1.1">Star <text class="ltx_ast_objectname" data:catalog="\[VTB2004\] CX 86" xml:id="p1.1.1">CX 86</text> is bright.</p>`
+% row:     lacks `<equation`
+% row:     lacks `(catalog`
+\documentclass{aastex701}
+\begin{document}
+Star \objectname[\[VTB2004\] CX 86]{CX 86} is bright.
+\end{document}

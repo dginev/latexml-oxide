@@ -1352,8 +1352,21 @@ LoadDefinitions!({
   DefEnvironment!("{rotatetable*}", "#body");
 
   // 2.17.1 Celestial Objects and Data Sets
-  DefConstructor!("\\objectname OptionalSemiverbatim {}",
-    "<ltx:text class='ltx_ast_objectname'>#2 (catalog #1)</ltx:text>",
+  // The class prints the name alone and discards the catalog id (aastex701.cls :8171-8174 `\def\@objectname[#1]#2{#2}`,
+  // every version since 5.x; emulateapj.cls :1033-1036): the id is data, kept as written and never digested
+  // (`\objectname[\[VTB2004\] CX 86]{CX 86}`, 1807.09315; OXIDIZED_DESIGN_DIVERGENCES #1623).
+  DefConstructor!("\\objectname OptionalUndigested {}",
+    "<ltx:text class='ltx_ast_objectname' ?#catalog(data:catalog='#catalog')>#2</ltx:text>",
+    properties => sub[args] {
+      let id = match args.first() {
+        Some(Some(id)) => id.revert()?.untex(),
+        _ => String::new(),
+      };
+      Ok(match id.trim() {
+        "" => stored_map!(),
+        id => stored_map!("catalog" => id.to_string()),
+      })
+    },
     enter_horizontal => true);
   Let!("\\object", "\\objectname");
   DefConstructor!("\\dataset OptionalSemiverbatim {}",

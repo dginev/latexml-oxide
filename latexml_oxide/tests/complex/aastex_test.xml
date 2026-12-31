@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <?latexml class="aastex" options="12pt,preprint"?>
 <?latexml RelaxNGSchema="LaTeXML"?>
-<document xmlns="http://dlmf.nist.gov/LaTeXML">
+<document xmlns="http://dlmf.nist.gov/LaTeXML" xmlns:data="http://dlmf.nist.gov/LaTeXML/data">
   <resource src="LaTeXML.css" type="text/css"/>
   <resource src="ltx-article.css" type="text/css"/>
   <resource src="ltx-ulem.css" type="text/css"/>
@@ -10,10 +10,10 @@
         <XMath>
           <XMTok font="italic" name="theta" role="UNKNOWN">θ</XMTok>
         </XMath>
-      </Math> Her (catalog HD 163770)”: <text class="ltx_ast_objectname"><Math mode="inline" tex="\theta" text="theta" xml:id="p1.m2">
+      </Math> Her (catalog HD 163770)”: <text class="ltx_ast_objectname" data:catalog="HD 163770"><Math mode="inline" tex="\theta" text="theta" xml:id="p1.m2">
           <XMath>
             <XMTok font="italic" name="theta" role="UNKNOWN">θ</XMTok>
           </XMath>
-        </Math> Her (catalog HD 163770)</text></p>
+        </Math> Her</text></p>
   </para>
 </document>
