@@ -1,0 +1,25 @@
+% witness: 1004.2761 (ships hvfloat.sty 1.1 of 2003, which loads no subcaption, and loads subfigure itself)
+% oracle:  pdflatex (TL 2025) 0 `!`; "(a) First (b) Second", "Panel 1(a) and 1(b)."
+% engines: rust MAIN1748 = GREEN; subcaption loaded for every copy = "((a))"
+% status:  GREEN (a control of hvfloat_loads_subcaption)
+% row: errors 0
+% row: has `>(a)<`
+% row: lacks `((a))`
+\begin{filecontents*}[overwrite]{hvfloat.sty}
+\NeedsTeXFormat{LaTeX2e}
+\ProvidesPackage{hvfloat}[2003/05/31 rotating of floating objects]
+\RequirePackage{graphicx}
+\RequirePackage{keyval}
+\RequirePackage{ifthen}
+\end{filecontents*}
+\documentclass{article}
+\usepackage{hvfloat}
+\usepackage{subfigure}
+\begin{document}
+\begin{figure}
+\subfigure[First]{\rule{2cm}{1cm}\label{a}}
+\subfigure[Second]{\rule{2cm}{1cm}\label{b}}
+\caption{Both}\label{f}
+\end{figure}
+Panel \ref{a} and \ref{b}.
+\end{document}
