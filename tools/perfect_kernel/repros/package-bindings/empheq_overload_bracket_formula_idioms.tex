@@ -1,0 +1,47 @@
+% mechanism: under empheq's `overload` an AMS display takes `[…]` as its option only when `[` is the very next token
+%   (empheq.sty:968, :1013 `\MaybeMHPrecedingSpacesOff`; mhsetup.sty:125-137); a formula that starts with a bracket after a space,
+%   a line end, a comment line or a `\label` line keeps it: a commutator, `\left[`, in a `\parbox`, in an environment built on
+%   `\align`.
+% shape of: 2210.00839 (`[t,\ell] \mapsto`), 2409.00939 (`[\M_\gamma]_{ij}(\xi)=`), synthetic
+% oracle:  pdflatex 0 `!`: eight displays, each with its bracket, (1) to (6)
+% engines: rust MAIN1718: 9 Errors, 10 Warnings
+% expect:  the rows
+% row:     errors 0
+% row:     count 1 `tex="[u,v]=uv-vu"`
+% row:     count 1 `tex="[x,y]=0"`
+% row:     count 1 `tex="[M_{\gamma}]_{ij}(\xi)=1"`
+% row:     count 1 `tex="\displaystyle\left[\frac{p}{q}\right]=r"`
+% row:     count 1 `tex="[t,\ell]\mapsto s"`
+% row:     count 1 `tex="\displaystyle[a,b)=c"`
+% row:     count 1 `tex="\displaystyle[g,h)=k"`
+% row:     has `Tail words [ok] here.`
+% status:  GREEN (EMPHEQOVLSPACE); RED (MAIN1718)
+\documentclass{article}
+\usepackage{amsmath}
+\usepackage[overload]{empheq}
+\newenvironment{myal}{\align}{\endalign}
+\begin{document}
+Head words.
+\begin{equation*} [u,v] = uv-vu
+\end{equation*}
+\begin{equation*}
+[x,y]=0
+\end{equation*}
+\begin{equation}
+% a comment line
+[M_\gamma]_{ij}(\xi)=1
+\end{equation}
+\begin{gather}
+\left[\frac{p}{q}\right]=r
+\end{gather}
+\begin{equation}\label{e1}
+[t,\ell] \mapsto s
+\end{equation}
+\parbox{6cm}{\begin{align}
+[a,b) &= c\\ d&=e
+\end{align}}
+\begin{myal}
+[g,h) &= k
+\end{myal}
+Tail words [ok] here.
+\end{document}

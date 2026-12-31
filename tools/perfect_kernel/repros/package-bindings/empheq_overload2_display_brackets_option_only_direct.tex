@@ -1,0 +1,29 @@
+% mechanism: under empheq's `overload` an AMS display takes `[…]` as its option only when `[` is the very next token
+%   (empheq.sty:968, :1013 `\MaybeMHPrecedingSpacesOff`; mhsetup.sty:125-137); under `overload2` `\[…\]` is the overloaded
+%   `equation*` (empheq.sty:1056): a direct `\[[left=…]` is its option, a bracket after a space or a line end the formula's.
+% shape of: synthetic
+% oracle:  pdflatex 0 `!`: "[a,b) ∋ t", "[c,d) ∋ u", "W = x = 1", "[e,f) ∋ v (1)"
+% engines: rust MAIN1718: 0 Errors, 6 Warnings, the tail lost
+% expect:  the rows
+% row:     errors 0
+% row:     count 1 `tex="[a,b)\ni t"`
+% row:     count 1 `tex="[c,d)\ni u"`
+% row:     count 1 `tex="W={}x=1"`
+% row:     count 1 `tex="[e,f)\ni v"`
+% row:     has `Tail words [ok] here.`
+% status:  GREEN (EMPHEQOVLSPACE); RED (MAIN1718)
+\documentclass{article}
+\usepackage{amsmath}
+\usepackage[overload2]{empheq}
+\begin{document}
+Head words.
+\[ [a,b) \ni t \]
+\[
+[c,d) \ni u
+\]
+\[[left={W={}}] x=1\]
+\begin{equation}
+[e,f)\ni v
+\end{equation}
+Tail words [ok] here.
+\end{document}
