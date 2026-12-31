@@ -1,0 +1,27 @@
+% mechanism: tex.web §1046-1047 `insert_dollar_sign` is ours only where the display's own frame is on top
+%   (stomach.rs `display_ends_at_shift`): a blank line in an array row, an `\mbox` or a `\frac` argument inside `$$`
+%   is read in a cell's, a box's or an argument's frame and keeps Perl's reading (no Error, the display whole).
+% witness: synthetic (PLAN_KRN28R1 parc2); the shapes of math0608427, astro-ph0209402, 1908.05655
+% oracle:  pdflatex 8 `!` (TeX errs at each blank line)
+% engines: rust (MAIN1720, KRN28 round 0, round 1) 0 Errors, byte-identical
+% expect:  0 Errors; one equation holding the array, the box and the fraction
+% status:  GREEN (control: no-regression, the brief's committed control)
+% row:     errors 0
+% row:     count 1 `<equation `
+% row:     count 1 `<XMArray`
+% row:     has `<p>After words with <Math mode="inline" tex="z"`
+\documentclass{article}
+\begin{document}
+Before words.
+$$ \begin{array}{cc} a & b \\
+
+c & d \end{array} \qquad \mbox{if $p$
+
+q} \qquad \frac{a
+
+b}{c} $$
+
+After words with $z$ here.
+
+Final paragraph $w$ end.
+\end{document}

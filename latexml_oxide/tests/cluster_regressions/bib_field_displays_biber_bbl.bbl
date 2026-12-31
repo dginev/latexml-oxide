@@ -1,0 +1,120 @@
+% $ biblatex auxiliary file $
+% $ biblatex bbl format version 3.3 $
+% Do not modify the above lines!
+%
+% This is an auxiliary file used by the 'biblatex' package.
+% This file may safely be deleted. It will be recreated by
+% biber as required.
+%
+\begingroup
+\makeatletter
+\@ifundefined{ver@biblatex.sty}
+  {\@latex@error
+     {Missing 'biblatex' package}
+     {The bibliography requires the 'biblatex' package.}
+      \aftergroup\endinput}
+  {}
+\endgroup
+
+
+\refsection{0}
+  \datalist[entry]{anyt/global//global/global/global}
+    \entry{ka}{book}{}{}
+      \name{author}{1}{}{%
+        {{hash=ka}{%
+           family={Alpha},
+           familyi={A\bibinitperiod}}}%
+      }
+      \field{labelalpha}{ka}
+      \field{sortinit}{A}
+      \field{labelnamesource}{author}
+      \field{labeltitlesource}{title}
+      \field{title}{One}
+      \field{note}{$$a \mbox{ if $x$ } b$$ and $y$ Tail}
+      \field{year}{1971}
+    \endentry
+    \entry{kb}{book}{}{}
+      \name{author}{1}{}{%
+        {{hash=kb}{%
+           family={Beta},
+           familyi={B\bibinitperiod}}}%
+      }
+      \field{labelalpha}{kb}
+      \field{sortinit}{B}
+      \field{labelnamesource}{author}
+      \field{labeltitlesource}{title}
+      \field{title}{$$a \mbox{ if $x$ } b$$ Two}
+      \field{year}{1972}
+    \endentry
+    \entry{kc}{book}{}{}
+      \name{author}{1}{}{%
+        {{hash=kc}{%
+           family={Gamma},
+           familyi={G\bibinitperiod}}}%
+      }
+      \field{labelalpha}{kc}
+      \field{sortinit}{G}
+      \field{labelnamesource}{author}
+      \field{labeltitlesource}{title}
+      \field{title}{Three}
+      \field{note}{$$3$\backslash$times 3$$ Tail}
+      \field{year}{1973}
+    \endentry
+    \entry{kd}{book}{}{}
+      \name{author}{1}{}{%
+        {{hash=kd}{%
+           family={Delta},
+           familyi={D\bibinitperiod}}}%
+      }
+      \field{labelalpha}{kd}
+      \field{sortinit}{D}
+      \field{labelnamesource}{author}
+      \field{labeltitlesource}{title}
+      \field{title}{$$$\backslash$Lambda $$ Lattices and \emph{$K$-theory}}
+      \field{year}{1974}
+    \endentry
+    \entry{ke}{book}{}{}
+      \name{author}{1}{}{%
+        {{hash=ke}{%
+           family={Epsilon},
+           familyi={E\bibinitperiod}}}%
+      }
+      \field{labelalpha}{ke}
+      \field{sortinit}{E}
+      \field{labelnamesource}{author}
+      \field{labeltitlesource}{title}
+      \field{title}{Five}
+      \field{note}{$$\begin{array}{ll} a & $if $ \end{array}$$ and $y$ Tail}
+      \field{year}{1975}
+    \endentry
+    \entry{kf}{book}{}{}
+      \name{author}{1}{}{%
+        {{hash=kf}{%
+           family={Zeta},
+           familyi={Z\bibinitperiod}}}%
+      }
+      \field{labelalpha}{kf}
+      \field{sortinit}{Z}
+      \field{labelnamesource}{author}
+      \field{labeltitlesource}{title}
+      \field{title}{Six}
+      \field{note}{$$\alpha$$2$ rings Tail}
+      \field{year}{1976}
+    \endentry
+    \entry{kg}{book}{}{}
+      \name{author}{1}{}{%
+        {{hash=kg}{%
+           family={Eta},
+           familyi={E\bibinitperiod}}}%
+      }
+      \field{labelalpha}{kg}
+      \field{sortinit}{E}
+      \field{labelnamesource}{author}
+      \field{labeltitlesource}{title}
+      \field{title}{Seven}
+      \field{note}{Last}
+      \field{year}{1977}
+    \endentry
+  \enddatalist
+\endrefsection
+\endinput

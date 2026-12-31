@@ -1,0 +1,19 @@
+% mechanism: tex.web §1193-1197 `after_math`: a `$` meeting a display's own math shift group finishes the display
+%   (`fin_mlist`), then reads one token expanded; not a math shift: "Display math should end with $$", the token put back.
+% witness: synthetic (PLAN_KRN28 c21)
+% oracle:  pdflatex 1 `!`: the display "a (1)", then "following" as text
+% engines: rust (MAIN1720) 5 Errors, the document one display
+% expect:  1 Error; the equation keeps its tag; "following" text
+% status:  GREEN (KRN28)
+% row:     errors 1
+% row:     count 1 `<equation `
+% row:     has `<tags> <tag><Math`
+% row:     has `</equation> <p>following</p>`
+% row:     has `<p>After words with <Math mode="inline" tex="z"`
+\documentclass{article}
+\begin{document}
+Before words.
+$$ a \eqno(1)$ following
+
+After words with $z$ here.
+\end{document}

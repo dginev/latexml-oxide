@@ -1,0 +1,17 @@
+% mechanism: tex.web §1193-1197 `after_math`: a `$` meeting a display's own math shift group finishes the display
+%   (`fin_mlist`), then reads one token expanded; not a math shift: "Display math should end with $$", the token put back.
+% witness: cond-mat0304477 (`($$x=0.15; $y$=0, 0.02)` in a caption)
+% oracle:  pdflatex 2 `!` ("Display math should end with $$.", "Missing $ inserted.")
+% engines: rust (MAIN1720) 14 Errors
+% expect:  4 Errors (TeX's two, in the caption and again in its list-of-figures copy); the document's later text as typed
+% status:  GREEN (KRN28)
+% row:     errors 4
+% row:     warnings 2
+% row:     has `<p>After words with <Math mode="inline" tex="z"`
+\documentclass{article}
+\begin{document}
+Before words.
+\begin{figure}\caption{Cap ($$x=0.15; $y$=0, 0.02) (middle) and ($x$=0.20; $y$=0, 0.03) (bottom), as functions.}\end{figure}
+
+After words with $z$ here.
+\end{document}

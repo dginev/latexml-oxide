@@ -1,0 +1,23 @@
+% mechanism: tex.web §1046-1047 `insert_dollar_sign`: a `\par` in display math inserts the `$` that ends it ("Missing $
+%   inserted", then "Display math should end with $$" at the `\par` read after it, §1197). Ours: the `\par`
+%   constructor's `insert_dollar_sign` (stomach.rs), where the display's own frame is on top (`display_ends_at_shift`).
+% witness: synthetic (PLAN_KRN28 p3)
+% oracle:  pdflatex 2 `!`: the display "a", text "b", an empty display, then both paragraphs as typed
+% engines: rust (MAIN1720) 4 Errors, both paragraphs in the display; rust (KRN28 round 0) 2 Errors, "After words with"
+%   in the display, "z" text, "here." inline math
+% expect:  2 Errors; one equation "a"; "b" and "After words with" text, "z" inline
+% status:  GREEN (KRN28 round 1)
+% row:     errors 2
+% row:     count 1 `<equation `
+% row:     has `</equation> <p>b</p>`
+% row:     has `<p>After words with <Math mode="inline" tex="z"`
+% row:     has `<p>Final paragraph <Math mode="inline" tex="w"`
+\documentclass{article}
+\begin{document}
+Before words.
+$$a$$ b$$
+
+After words with $z$ here.
+
+Final paragraph $w$ end.
+\end{document}

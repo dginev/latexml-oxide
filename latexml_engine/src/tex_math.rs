@@ -915,18 +915,27 @@ LoadDefinitions!({
         return Ok(Vec::new());
       }
       if mode == "display_math" {
-        // tex.web §1197 (`after_math`, "Check that another $ follows") reads the second `$` by `get_x_token`, so
-        // a macro may produce it (`$\full{$}$x=1.$\full{$}` with `\full{#1}` = `#1`; arXiv 2110.14271, rc_struct3
-        // E3); §1138's opening `$$` is `get_token` (`next_is_math_shift`). The token read, if not a math shift, goes
-        // back as read (`back_error`). Known residual: it is expanded in the display's own mode, where §1194 has
-        // already popped the display's nest (`fin_mlist`, tex.web:22415), so `$$y=2$\ifmmode$\fi` finds `\ifmmode`
-        // true and closes silently (pdflatex errs). Reading it under the enclosing mode needs §1197's recovery too
-        // (finish the display, then `back_error`) — with Perl's "Ignoring" recovery the follower would be expanded
-        // as text and re-read in the display left open (arXiv 2207.12569: each `$` of a `\boxed{$u$…}` in a `$$…$$`
-        // cascaded, 6 -> 101 errors). One coupled change: SYNC_STATUS int19 row, KNOWN_PERL_ERRORS #899. Guards:
-        // `perfect_kernel_batch69b::display_closing_dollar_from_a_macro`,
-        // `perfect_kernel_batch69b::display_closing_dollar_enclosing_mode_residual`,
-        // `perfect_kernel_batchint19::display_closing_dollar_text_after_the_display_kept`.
+        // tex.web §1194-1197: the display ends (`fin_mlist`), THEN the token after the `$` is read expanded, in the enclosing
+        // mode: a math shift completes `$$`, anything else is one Error and goes back (`back_error`). It is held while the
+        // display ends, so what the group's end inserts comes after it (TeX's `unsave` follows the read). OD 1625.
+        if display_ends_at_shift() {
+          let follower = read_token()?;
+          let boxes = invoke_token(&T_CS!("\\lx@end@display@math"))?;
+          follower.into_iter().for_each(unread_one);
+          let next = read_x_token(None, false, None)?;
+          if !next.is_some_and(|t| t.defined_as(&T_MATH!())) {
+            Error!(
+              "expected",
+              "$",
+              "Missing $ closing display math.\nThe display ends here, as if $$ had been typed."
+            );
+            next.into_iter().for_each(unread_one);
+          }
+          return Ok(boxes);
+        }
+        // Elsewhere (an environment's display, an alignment cell, a group or a constructor's argument open in the
+        // display) Perl's reading stays: the follower read by `get_x_token` in the display's mode (a macro may produce
+        // it, arXiv 2110.14271), and a lone `$` ignored (TeX_Math.pool.ltxml:49-60).
         let next = read_x_token(None, false, None)?;
         let shift = next.is_some_and(|t| t.defined_as(&T_MATH!()));
         if let Some(t) = next.filter(|_| !shift) {
@@ -1112,9 +1121,11 @@ LoadDefinitions!({
       let in_alignment = lookup_alignment().is_some();
       // begin_mode handles \everydisplay injection (Stomach.pm lines 504-507)
       begin_mode("display_math")?;
-      // (the display a math shift ends through the groups opened in it, outside alignments: `DISPLAY_FORMULA`)
+      // (the display a math shift ends through the groups opened in it, outside alignments: `DISPLAY_FORMULA`; its
+      // value the body's boxing level, read by `display_ends_at_shift`)
       if !in_alignment {
-        assign_frame_value(DISPLAY_FORMULA, true);
+        assign_frame_value(DISPLAY_FORMULA, get_boxing_level() as i64);
+        record_formula_input();
       }
     },
     // Perl #2798: display math carries padtop=\abovedisplayskip,
@@ -1157,6 +1168,7 @@ LoadDefinitions!({
       // environment's `\begingroup`, lost the whole alignment. OXIDIZED_DESIGN #553.
       if !in_alignment {
         assign_frame_value(INLINE_FORMULA, true);
+        record_formula_input();
       }
     },
     properties   => { stored_map!("mode" => "math") },
@@ -1175,6 +1187,20 @@ LoadDefinitions!({
     before_digest => { end_math_or_defer("math", "\\lx@end@inline@math@inserted")?; },
     after_digest => sub[whatsit] {
       if take_ender_reread() { whatsit.set_property("lx@reread", true); }
+      Ok(Vec::new())
+    },
+    reversion    => Tokens!()
+  );
+  // Its display twin (stomach.rs `insert_dollar_sign`): the display ends, then TeX's second Error — the token after the
+  // inserted `$` is no `$` (tex.web §1197 "Display math should end with $$"). OD 1625.
+  DefConstructor!(T_CS!("\\lx@end@display@math@inserted"), None, None,
+    before_digest => { end_math_or_defer("display_math", "\\lx@end@display@math@inserted")?; },
+    after_digest => sub[whatsit] {
+      if take_ender_reread() {
+        whatsit.set_property("lx@reread", true);
+      } else {
+        Error!("expected", "$", "Missing $ closing display math.\nThe display ends here, as if $$ had been typed.");
+      }
       Ok(Vec::new())
     },
     reversion    => Tokens!()
@@ -2184,13 +2210,16 @@ LoadDefinitions!({
   // `perfect_kernel_batch56::eqno_digests_its_tag_material`.
   DefMacro!("\\eqno", "\\lx@eqno");
   Let!("\\leqno", "\\eqno");
-  // by meaning, as Perl's `defined_as` (TeX_Math.pool.ltxml:1245-1253): `\let\dollar=$` ends the tag too
+  // by meaning, as Perl's `defined_as` (TeX_Math.pool.ltxml:1245-1253): `\let\dollar=$` ends the tag too; and the end
+  // `insert_dollar_sign` inserts at a `\par` or a heading, and a `\[`, before which the display ends (stomach.rs, OD 1625)
   fn eqno_stops_at(t: &Token) -> bool {
     t.defined_as(&T_MATH!())
       || t.defined_as(&T_CS!("\\]"))
       || t.defined_as(&T_CS!("\\cr"))
       || t.defined_as(&T_CS!("\\lx@hidden@cr"))
       || t.defined_as(&T_CS!("\\lx@end@display@math"))
+      || t.defined_as(&T_CS!("\\lx@end@display@math@inserted"))
+      || t.defined_as(&T_CS!("\\lx@begin@display@math"))
       || t.defined_as(&T_CS!("\\begingroup"))
       || t.with_str(|s| s.starts_with("\\begin{") || s.starts_with("\\end{"))
   }

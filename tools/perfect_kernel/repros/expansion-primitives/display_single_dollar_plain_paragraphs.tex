@@ -1,0 +1,21 @@
+% mechanism: tex.web §1193-1197 `after_math`: a `$` meeting a display's own math shift group finishes the display
+%   (`fin_mlist`), then reads one token expanded; not a math shift: "Display math should end with $$", the token put back.
+% witness: synthetic (RC_DOENDV2304 q3_plain)
+% oracle:  pdflatex 2 `!` ("Display math should end with $$.", "Missing $ inserted.")
+% engines: rust (MAIN1720) 12 Errors, Perl 12: every later `$` "Missing $ closing display math."
+% expect:  2 Errors (2 unparsed-math Warnings for the swapped words); the second paragraph and the section as typed
+% status:  GREEN (KRN28)
+% row:     errors 2
+% row:     warnings 2
+% row:     count 1 `<equation `
+% row:     has `<p>Second paragraph with <Math mode="inline" tex="x"`
+% row:     has `<p>Tail words with <Math mode="inline" tex="z"`
+\documentclass{article}
+\begin{document}
+We compare $$d' = d_1, that is, the subterm of $d$ at
+position~$1$. Then $d' = D(1,1)$, $p = \{1, 2\}$, and more.
+
+Second paragraph with $x$ and $y$ math.
+\section{After}
+Tail words with $z$.
+\end{document}

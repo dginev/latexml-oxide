@@ -1,0 +1,19 @@
+% mechanism: tex.web §1193-1197 `after_math`: a `$` meeting a display's own math shift group finishes the display
+%   (`fin_mlist`), then reads one token expanded; not a math shift: "Display math should end with $$", the token put back.
+% witness: synthetic (PLAN_KRN28 c33)
+% oracle:  pdflatex 2 `!` ("Missing \right. inserted.", "Display math should end with $$.")
+% engines: rust (MAIN1720) 5 Errors + 2 Warnings, the document one display
+% expect:  1 Warning (the inserted `\right.`, tex.web §1065) + 1 Error; "c" text after the display
+% status:  GREEN (KRN28)
+% row:     errors 1
+% row:     warnings 1
+% row:     has `tex="a\left(b\right."`
+% row:     has `</equation> <p>c</p>`
+% row:     has `<p>After words with <Math mode="inline" tex="z"`
+\documentclass{article}
+\begin{document}
+Before words.
+$$ a \left( b $ c
+
+After words with $z$ here.
+\end{document}

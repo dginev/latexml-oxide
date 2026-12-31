@@ -1,0 +1,19 @@
+% mechanism: a `$` in a constructor's argument digested inside a display is not the display's (TeX sets the argument in a
+%   box): the rule's cut by boxing level and frame (stomach.rs `display_ends_at_shift`).
+% witness: math0110279 (`\newcommand{\rw}{\overrightarrow{W$\,\,$}}` used in `$$`)
+% oracle:  pdflatex 0 `!`
+% engines: rust (MAIN1720, KRN28) 2 Errors "Missing $ closing display math." (ignored), one display
+% expect:  the 2 Errors stay "Ignoring" (the mode mis-read is its own row); never a split display
+% status:  CONTROL (KRN28)
+% row:     errors 2
+% row:     count 1 `<equation `
+% row:     has `<p>After words with <Math mode="inline" tex="z"`
+\documentclass{article}
+\usepackage{amsmath}
+\begin{document}
+Before words.
+\newcommand{\rw}{\overrightarrow{W$\,\,$}}
+$$\rw=1$$
+
+After words with $z$ here.
+\end{document}

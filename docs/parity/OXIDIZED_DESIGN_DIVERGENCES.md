@@ -12207,7 +12207,7 @@ current (frame value `stomach::INLINE_FORMULA`), reached from the innermost fram
   constructor's argument frame (`$\bm{\hat{m}$} b`, kblocks-doc; nicefrac; titlecaps — TeX has no group there), for
   formulas in alignments and for display math.
 - stomach.rs `insert_dollar_sign`, called by `\lx@normal@par` (before digest; only where the math after the `\par` does
-  not go on, 66w below) and by `digest_next_body` at a DefEnvironment's own end: Error "Missing $ inserted",
+  not go on, 66w below) and by `digest_next_body` at a DefEnvironment's own end (its other sites, and displays: #1625): Error "Missing $ inserted",
   `\lx@end@inline@math@inserted` (the ender, reverting to nothing) and the command read again; the `\par` whatsit left in
   the formula reverts as nothing (`lx@par@void`).
 - stomach.rs `digest_next_body`: a `}` meeting the formula's math shift group, one rule (`formula_ends_with_its_unit`).

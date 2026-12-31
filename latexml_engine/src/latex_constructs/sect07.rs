@@ -339,9 +339,10 @@ pub(crate) fn load() -> Result<()> {
       // begin_mode handles \everydisplay injection (Stomach.pm lines 504-507)
       begin_mode("display_math")?;
       // (the display a math shift ends through the groups opened in it, outside alignments: tex_math.rs
-      // `DISPLAY_FORMULA`)
+      // `DISPLAY_FORMULA`, its value the body's boxing level)
       if !in_alignment {
-        assign_frame_value(DISPLAY_FORMULA, true);
+        assign_frame_value(DISPLAY_FORMULA, get_boxing_level() as i64);
+        record_formula_input();
       }
     },
     properties   => { ref_step_id("equation") },

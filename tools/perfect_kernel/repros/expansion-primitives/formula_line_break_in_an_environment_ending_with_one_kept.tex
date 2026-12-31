@@ -1,0 +1,22 @@
+% mechanism: an environment whose whole end code is `\\` (`\newenvironment{proof}{…}{\\}`), with a `\\` in a formula in it:
+%   the `\\` is a line break of the formula, not the environment's end (`is_end_code_around_formula`, stomach.rs).
+% witness: 1602.01187 (the definition; its formulas have no bare `\\`)
+% oracle:  pdflatex 0 `!`; "We have a, b and", the display "c d", "done."
+% engines: rust (MAIN1728) 0 Errors; (KRN28 round 2) 4 Errors, "and" an inline formula, "done." a display
+% expect:  0 Errors; both formulas whole, "and" and "done." text
+% status:  GREEN (CONTROL, no-regression)
+% row:     errors 0
+% row:     warnings 0
+% row:     count 6 `<Math `
+% row:     has `<p>done.`
+% row:     has `</Math> and</p>`
+\documentclass{article}
+\newenvironment{proof}{{\bf Proof:} }{\\}
+\begin{document}
+First words $u=1$ here.
+
+\begin{proof}We have $a,\\ b$ and $$ c\\ d $$ done.\end{proof}
+ Next words $w=2$ end.
+
+Last paragraph $z_1$ and $$ t=3 $$ over.
+\end{document}

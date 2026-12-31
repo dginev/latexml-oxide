@@ -28,6 +28,10 @@ pub fn digest_bib_field_data<T: Into<Tokens>>(key: &str, tokens: T) -> Result<Di
   digested
 }
 
+/// Bound in a `{bib@entry}`: its values come with their `$` paired by count (latexml_engine bibtex.rs
+/// `demote_unmatched_dollars`), so they are read by count here too, a lone `$` in a display ignored as in Perl.
+pub const BIB_ENTRY: &str = "lx@bib@entry";
+
 thread_local! {
   /// How many `.bib` fields are being digested ([`digest_bib_field`]).
   static FIELDS: Cell<usize> = const { Cell::new(0) };

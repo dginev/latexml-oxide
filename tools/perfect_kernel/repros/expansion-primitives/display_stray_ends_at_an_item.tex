@@ -1,0 +1,32 @@
+% mechanism: tex.web §1046-1047: `\item` runs `\par` and a `\vskip` (latex.ltx:15964). Ours: the item's `\par`
+%   (tex_paragraph.rs → `insert_dollar_sign`).
+% witness: synthetic (REV_KRN28_r1 / PLAN_KRN28R2 `n_item`)
+% oracle:  pdflatex 7 `!`
+% engines: rust (MAIN1728) 0 Errors, one display "a=b c=d"
+% expect:  4 Errors; two items, the list closed, "Next words." text
+% status:  GREEN (KRN28 round 2)
+% row:     errors 4
+% row:     count 1 `tex="a=b"`
+% row:     count 2 `<item `
+% row:     has `<p>two</p> </para> </item> </itemize> <p>Next words.</p>`
+% row:     has `<p>Second paragraph words.</p>`
+% row:     has `<equation labels="LABEL:eu" xml:id="S1.E1">`
+% row:     lacks `Nextwords`
+\documentclass{article}
+\begin{document}
+Before words.
+\begin{itemize}\item one
+$$ a = b
+
+c = d $$
+\item two
+\end{itemize}
+Next words.
+
+Second paragraph words.
+
+\section{Later}
+Later section words with $y$ math.
+\begin{equation} u = v \label{eu}\end{equation}
+Final words \ref{eu}.
+\end{document}

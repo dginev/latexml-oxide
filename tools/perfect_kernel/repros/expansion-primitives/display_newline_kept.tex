@@ -1,0 +1,24 @@
+% mechanism: CONTROL: `\\` in a display is `\@gnewline` (`\unskip…\hfil\break`), legal in math: tex.web §1046 does not
+%   list it.
+% witness: synthetic (REV_KRN28_r1 / PLAN_KRN28R2 `n_newline`)
+% oracle:  pdflatex 0 `!`
+% engines: rust (MAIN1728) 0 Errors, the same XML
+% expect:  unchanged: 0 Errors, one display holding both lines
+% status:  CONTROL
+% row:     errors 0
+% row:     count 2 `<equation `
+% row:     has `tex="a=b\\&#10;c=d"`
+% row:     has `</equation> <p>Next words.</p>`
+\documentclass{article}
+\begin{document}
+Before words.
+$$ a = b \\ c = d $$
+Next words.
+
+Second paragraph words.
+
+\section{Later}
+Later section words with $y$ math.
+\begin{equation} u = v \label{eu}\end{equation}
+Final words \ref{eu}.
+\end{document}

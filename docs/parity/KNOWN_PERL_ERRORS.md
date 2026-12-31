@@ -16199,16 +16199,18 @@ Trigger: `\newcommand{\full}[1]{#1}` and `Text \full{$}$x=1.$\full{$} more text.
 "x = 1."); Perl 6 Errors, Rust before 69b 2 `Error:expected:$ Missing $ closing display math.` (rc_struct3 E3; arXiv
 2110.14271, 59 → 0 Errors).
 
-Rust (69b, tex_math.rs `\lx@dollar@default`): in `display_math` the next token is read expanded
-(`read_x_token`), in the display's own mode; a non-shift goes back as read (`back_error`). Open: §1194 has popped the
-display's nest before that read (`fin_mlist`, tex.web:22415), so TeX expands it under the enclosing mode —
-`$$y=2$\ifmmode$\fi G` errs in pdflatex ("Display math should end with $$."), silently closes here (the content as
-pdflatex's). 69b r2 made that read alone; under Perl's recovery ("Ignoring"; the display stays open) a follower
-expanded as text was re-read in display math and cascaded (arXiv 2207.12569: `\boxed{$u$\mbox{-}…}` in a `$$…$$`, 6
-→ 101 errors + Fatal, the paragraphs after it lost), so int19 reverted it. The enclosing-mode read and §1197's
-recovery (finish the display, then `back_error`) are one change, with its own A/B (SYNC_STATUS int19 row). Repros
-expansion-primitives/display_closing_dollar_from_a_macro, display_closing_dollar_read_in_the_enclosing_mode (the
-residual), display_closing_dollar_text_after_the_display_kept; guards
+Perl also stays in the display after the Error ("Ignoring", TeX_Math.pool.ltxml:59), where §1197 finishes it
+(`back_error`): on `We compare $$d' = d_1, that is, the subterm of $d$ at position~$1$.` and a second paragraph with two
+`$…$`, pdflatex has 2 errors and Perl one "Missing $ closing display math." for every later `$`, the rest one formula.
+
+Rust (tex_math.rs `\lx@dollar@default`, `display_ends_at_shift`; OXIDIZED_DESIGN_DIVERGENCES #1625): where a `$` meets a
+`$$` or `\[` display's own frame, the display ends first and the next token is then read expanded (`read_x_token`) in the
+enclosing mode, as §1194 (`fin_mlist`, tex.web:22415) and §1197 order them; a non-shift is one Error and goes back.
+Elsewhere (an environment's display, an alignment, an open group, a constructor's argument) the token is read expanded in
+the display's mode and a non-shift is ignored, as Perl's. A read in the enclosing mode with Perl's recovery cascaded
+(arXiv 2207.12569: `\boxed{$u$\mbox{-}…}` in a `$$…$$`, 6 → 101 errors + Fatal), so the two are one change. Repros
+expansion-primitives/display_closing_dollar_from_a_macro, display_closing_dollar_read_in_the_enclosing_mode,
+display_closing_dollar_text_after_the_display_kept, display_single_dollar_*, display_bracket_*; guards their rows,
 `perfect_kernel_batch69b::display_closing_dollar_from_a_macro`,
 `perfect_kernel_batch69b::display_closing_dollar_enclosing_mode_residual`,
 `perfect_kernel_batchint19::display_closing_dollar_text_after_the_display_kept`.

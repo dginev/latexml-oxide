@@ -1,0 +1,32 @@
+% mechanism: tex.web §1046-1047: `\caption` runs `\par` (latex.ltx:17401), which ends the display the stray `$$`
+%   opened. Ours: the figure's `\end{figure}` is the site (`digest_body` → `insert_dollar_sign`, stomach.rs); the
+%   caption floats out.
+% witness: synthetic (REV_KRN28_r1 / PLAN_KRN28R2 `c_figure`)
+% oracle:  pdflatex 4 `!`: the pair twice; figure, "Figure 1: Cap words", then "Next words." as text
+% engines: rust (MAIN1728) 0 Errors, one display "a=b c=d"; (KRN28 round 1) 5 Errors, 1 Warning, the figure never
+%   closed, "Nextwords." math
+% expect:  4 Errors; the figure closed after its caption; "Next words." a paragraph after it
+% status:  GREEN (KRN28 round 2)
+% row:     errors 4
+% row:     count 1 `tex="a=b"`
+% row:     has `</caption> </figure> <para xml:id="p2"> <p>Next words.</p>`
+% row:     has `<p>Second paragraph words.</p>`
+% row:     has `<equation labels="LABEL:eu" xml:id="S1.E1">`
+% row:     lacks `Nextwords`
+\documentclass{article}
+\begin{document}
+Before words.
+\begin{figure}
+$$ a = b
+
+c = d $$
+\caption{Cap words}\end{figure}
+Next words.
+
+Second paragraph words.
+
+\section{Later}
+Later section words with $y$ math.
+\begin{equation} u = v \label{eu}\end{equation}
+Final words \ref{eu}.
+\end{document}

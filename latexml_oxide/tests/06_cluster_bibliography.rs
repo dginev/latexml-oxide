@@ -5753,6 +5753,18 @@ fn bib_field_shapes_in_a_biber_bbl_keep_their_errors() {
   convert_and_post_contrib_expecting("tests/cluster_regressions/bib_field_data_biber_bbl.tex", 4);
 }
 
+/// A biber entry whose displays hold formulas in a box or an `{array}`, or end in a lone `$`, keeps its year, and the
+/// next entry is whole: its `$` are read by count, as `escape_bib_data_specials` pairs them (OD 1625, `BIB_ENTRY`).
+#[test]
+fn displays_in_a_biber_bbl_leave_the_entry_whole() {
+  let source = "tests/cluster_regressions/bib_field_displays_biber_bbl.tex";
+  let (xml, _) = cluster::convert_to_xml_contrib_logging_expecting(source, 7);
+  for year in 1971..=1977 {
+    let date = format!(r#"<bib-date role="publication">{year}</bib-date>"#);
+    assert_eq!(xml.matches(&date).count(), 1, "{xml}");
+  }
+}
+
 /// The bibliography a `.bib` becomes is the list the document's BibTeX style makes: `tools/perfect_kernel/repros/index-bib/
 /// bst_*.tex`, each with the list and the citations pdflatex and bibtex print in its header (`% list:`, `% cites:`).
 /// Where BibTeX makes no list, one Warning and our own list. A biblatex document's list is biber's: `blx_*.tex`, whose

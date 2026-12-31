@@ -4,7 +4,7 @@
 % engines: rust 69b, int19 = 0 errors (the token after the closing `$` expanded in display mode, `\ifmmode` true), the
 %          content as pdflatex's; rust 69b r2 = 1 error, the display left open to \end{document} ("G more text." set in
 %          it); Perl 0.8.8 6 (2 "Missing $ closing display math." + 4 malformed: TeX_Math.pool.ltxml:50 `ifNext(T_MATH)`
-%          reads unexpanded, and the display stays open)
+%          reads unexpanded, and the display stays open); rust KRN28 = 1 error, the content as pdflatex's
 % expect:  tex.web §1194 pops the display's nest before §1197's `get_x_token`, so `\ifmmode` is false there and the
 %          `$` it guards is skipped: 1 Error "Missing $ closing display math.", then §1197's recovery (`back_error`,
 %          the display finished) — "G more text." after the display. The enclosing-mode read and that recovery are
@@ -12,8 +12,12 @@
 %          "Ignoring" recovery, so a follower expanded as text was re-read in the display left open (2207.12569: 6 ->
 %          101 errors). Reverted in int19.
 % status:  RED (69b) -> GREEN (69b r2) -> RED residual (int19: reverted pending the coupled row; no message, content
-%          as pdflatex's)
+%          as pdflatex's) -> GREEN (KRN28: the display ends first, then the read; OD 1625); guard
+%          `perfect_kernel_batch69b::display_closing_dollar_enclosing_mode_residual`
 % preload: ar5iv.sty
+% row:     errors 1
+% row:     count 1 `<equation `
+% row:     has `</equation> <p xml:id="p1.2">G more text.</p>`
 \documentclass{article}
 \begin{document}
 Text

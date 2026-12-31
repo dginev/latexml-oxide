@@ -1,0 +1,25 @@
+% mechanism: the inline twin of `display_stray_ends_at_an_equation_opener` (`ends_open_formula`, stomach.rs).
+% witness: synthetic (REV_KRN28_r1 / PLAN_KRN28R2 `il_equation`)
+% oracle:  pdflatex 5 `!`
+% engines: rust (MAIN1728) 2 Errors: `<equation>` nested in the inline `<XMath>`, "Nextwords." math
+% expect:  1 Error; the formula "a=b", then the numbered equation "r=s", then text
+% status:  GREEN (KRN28 round 2)
+% row:     errors 1
+% row:     has `tex="a=b"`
+% row:     has `</Math></p> <equation xml:id="S0.E1">`
+% row:     has `tex="r=s"`
+% row:     has `</equation> <p>Next words.</p>`
+% row:     lacks `Nextwords`
+\documentclass{article}
+
+\begin{document}
+Before words.
+$ a = b
+\begin{equation} r = s \end{equation}
+Next words.
+
+Second paragraph words.
+
+\section{Later}
+Later section words with $y$ math.
+\end{document}

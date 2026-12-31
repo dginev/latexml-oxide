@@ -1,0 +1,23 @@
+% mechanism: `\eqno`'s text is read by a loop of its own (tex_math.rs `EqnoTag`), which stops at the display's end: the
+%   one `insert_dollar_sign` inserts (`\lx@end@display@math@inserted`) is such an end, at a `\par` as at a heading.
+% witness: synthetic (KRN28 rounds 1 and 2 `s08`, `eqno_ds`)
+% oracle:  pdflatex 4 `!`: the pair twice; both equations with their numbers, the words after them as text
+% engines: rust (MAIN1728) 1 Error, one display to the heading, "Next words." in it
+% expect:  4 Errors; two equations, each with its tag; "Next words." text; the section after the second
+% status:  GREEN (KRN28 round 2)
+% row:     errors 4
+% row:     count 1 `tex="a=b"`
+% row:     count 1 `tex="c=d"`
+% row:     count 2 `<equation `
+% row:     has `</tags> </equation> </para> <para xml:id="p2"> <p>Next words.</p>`
+% row:     has `Mid</title> <para xml:id="S1.p1"> <p>Mid words.</p>`
+\documentclass{article}
+\begin{document}
+Before words.
+$$ a = b \eqno(1)
+
+Next words.
+$$ c = d \eqno(2)
+\section{Mid}
+Mid words.
+\end{document}

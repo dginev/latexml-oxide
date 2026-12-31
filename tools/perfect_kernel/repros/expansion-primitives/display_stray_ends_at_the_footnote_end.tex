@@ -1,0 +1,29 @@
+% mechanism: tex.web §1046-1047: `\@footnotetext` ends its text with `\par` (latex.ltx:17658-17672), which ends the
+%   stray display. Ours: the note's argument is an input of its own; its end with the formula opened in it still open
+%   is the site (`close_formula_at_input_end`, stomach.rs).
+% witness: synthetic (REV_KRN28_r1 / PLAN_KRN28R2 `c_footnote`)
+% oracle:  pdflatex 4 `!`; "more words here." text
+% engines: rust (MAIN1728) 0 Errors; (KRN28 round 1) 5 Errors, 1 Warning: "morewordshere" italic
+% expect:  4 Errors; the note holds "note", the display and "c = d"; the paragraph goes on as text
+% status:  GREEN (KRN28 round 2)
+% row:     errors 4
+% row:     count 1 `tex="a=b"`
+% row:     has `</equation>c = d </note> more words here.</p>`
+% row:     has `<p>Second paragraph words.</p>`
+% row:     has `<equation labels="LABEL:eu" xml:id="S1.E1">`
+% row:     lacks `Nextwords`
+\documentclass{article}
+\begin{document}
+Before words.
+Text\footnote{note $$ a = b
+
+c = d $$
+} more words here.
+
+Second paragraph words.
+
+\section{Later}
+Later section words with $y$ math.
+\begin{equation} u = v \label{eu}\end{equation}
+Final words \ref{eu}.
+\end{document}

@@ -1,0 +1,21 @@
+% mechanism: the inline twin of `display_stray_ends_at_a_proof_end`: `\end{proof}` runs the binding's `\endproof`, and an
+%   open `$` ends before it (`is_end_code_around_formula`, stomach.rs).
+% witness: synthetic (KRN28 round 2)
+% oracle:  pdflatex 2 `!`; "one a = b" and the QED, the proof closed, "Next words." text
+% engines: rust (MAIN1728) 1 Error, `tex="a=b\qed\end@proof"`, both paragraphs after it in the `<proof>`
+% expect:  1 Error; the QED after the formula, the proof closed before "Next words."
+% status:  GREEN (KRN28 round 2)
+% row:     errors 1
+% row:     count 1 `tex="a=b"`
+% row:     has `</Math>∎</p> </para> </proof> <para xml:id="p3"> <p>Next words.</p> </para> <para xml:id="p4"> <p>Second paragraph words.</p>`
+\documentclass{article}
+\usepackage{amsthm}
+\begin{document}
+Before words.
+\begin{proof} one
+$ a = b
+\end{proof}
+Next words.
+
+Second paragraph words.
+\end{document}

@@ -1,0 +1,33 @@
+% mechanism: tex.web §1064-1065 `off_save`: an environment's end meets the open display's math shift group and inserts
+%   its `$`. Ours: `digest_body` reads the DefEnvironment's `\end{X}` and calls `insert_dollar_sign` (stomach.rs),
+%   display or inline.
+% witness: synthetic (REV_KRN28_r1 / PLAN_KRN28R2 `c_enditem`)
+% oracle:  pdflatex 7 `!` (LaTeX's "\end{itemize} invalid in math mode", the pair twice, a list `\par`'s group); the
+%   list closed, "Next words." text
+% engines: rust (MAIN1728) 0 Errors; (KRN28 round 1) 5 Errors, 1 Warning: `tex="\end{itemize}Nextwords."`, the list
+%   never closed
+% expect:  4 Errors; the list closed; "Next words." a paragraph after it
+% status:  GREEN (KRN28 round 2)
+% row:     errors 4
+% row:     count 1 `tex="a=b"`
+% row:     has `<p>c = d</p> </para> </item> </itemize> <p>Next words.</p>`
+% row:     has `<p>Second paragraph words.</p>`
+% row:     has `<equation labels="LABEL:eu" xml:id="S1.E1">`
+% row:     lacks `Nextwords`
+\documentclass{article}
+\begin{document}
+Before words.
+\begin{itemize}\item one
+$$ a = b
+
+c = d $$
+\end{itemize}
+Next words.
+
+Second paragraph words.
+
+\section{Later}
+Later section words with $y$ math.
+\begin{equation} u = v \label{eu}\end{equation}
+Final words \ref{eu}.
+\end{document}

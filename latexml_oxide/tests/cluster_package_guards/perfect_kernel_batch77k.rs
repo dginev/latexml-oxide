@@ -103,6 +103,8 @@ fn pstricks_box_in_math_is_math() {
 /// an author's `$…$` in a box called in math is a formula ended inside that group: latex errs ("Missing } inserted",
 /// "Extra }, or forgotten $"), and so do we, the letter set as text — not a silent text "q" (review probe p1 D). Our
 /// count is larger: the kernel's recovery from "Extra }, or forgotten $" ends the formula where TeX drops the brace.
+/// (7 Errors, 1 Warning before KRN28: the formula left open leaked out of the box's argument; it now ends with that
+/// input, stomach.rs `close_formula_at_input_end`; pdflatex 6 `!`.)
 /// This pins the count only: with text after the box that recovery also turns the text into math (RED
 /// `boxes-groups/extra_brace_meeting_a_macro_formula_ends_it`, SYNC "A `}` meeting a formula a macro opened").
 #[test]
@@ -114,7 +116,7 @@ fn pstricks_math_box_keeps_its_group() {
     "\\documentclass{article}\n\\usepackage{pstricks}\n\\begin{document}\nD: $\\psframebox{$q$}$\n\\end{document}",
     None,
   );
-  assert_eq!((error_count(&log), warning_count(&log)), (7, 1), "{log}");
+  assert_eq!((error_count(&log), warning_count(&log)), (4, 0), "{log}");
   assert!(
     xml.contains(r#"<p>D: <text class="ltx_markedasmath" framed="rectangle">q</text></p>"#),
     "{xml}"

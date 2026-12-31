@@ -1,0 +1,31 @@
+% mechanism: latex.ltx:15384 `\end{X}` runs `\endX`, amsthm.sty:439 `\popQED\endtrivlist`, whose `\vskip` ends the
+%   stray display (tex.web §1046). Ours: `\endproof` is a binding's constructor, no DefEnvironment end; the open formula
+%   ends before it (`is_end_code_around_formula`, stomach.rs), so it closes `<ltx:proof>`.
+% witness: synthetic (REV_KRN28_r1 `c_proof`)
+% oracle:  pdflatex 7 `!`; the QED box in the stray display (`\mathqed`), the proof closed, "Next words." text
+% engines: rust (MAIN1728) 0 Errors; (KRN28 round 1) 3 Errors: "Next words." and the next paragraph in the `<proof>`
+% expect:  4 Errors; the QED in the proof, the proof closed before "Next words."
+% status:  GREEN (KRN28 round 2)
+% row:     errors 4
+% row:     count 1 `tex="a=b"`
+% row:     has `<p>c = d</p> <p>∎</p> </para> </proof> <para xml:id="p4"> <p>Next words.</p>`
+% row:     has `<p>Second paragraph words.</p>`
+% row:     has `<equation labels="LABEL:eu" xml:id="S1.E1">`
+\documentclass{article}
+\usepackage{amsthm}
+\begin{document}
+Before words.
+\begin{proof} one
+$$ a = b
+
+c = d $$
+\end{proof}
+Next words.
+
+Second paragraph words.
+
+\section{Later}
+Later section words with $y$ math.
+\begin{equation} u = v \label{eu}\end{equation}
+Final words \ref{eu}.
+\end{document}

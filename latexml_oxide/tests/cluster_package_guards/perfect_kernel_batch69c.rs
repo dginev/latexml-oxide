@@ -113,10 +113,11 @@ fn dollar_in_proof_and_accents_hbox_math_is_text() {
 }
 
 /// paragraph-mode/dollar_in_display_math_still_errs (CONTROL): without `fleqn` amsmath's `{equation*}` is `$$…$$`, and
-/// a primitive `$$` stays one; a lone `$` in either is TeX's error (pdflatex 4 errors), two each here.
+/// a primitive `$$` stays one; a lone `$` in either is TeX's error (pdflatex 4 errors), two each here: the environment's
+/// are ignored, the primitive's first ends the display (KRN28, OD 1625) and its last `$` opens a formula the end closes.
 #[test]
 fn dollar_in_a_display_still_errs() {
-  let (stderr, _xml) = convert_with(
+  let (stderr, xml) = convert_with(
     include_str!(
       "../../../tools/perfect_kernel/repros/paragraph-mode/dollar_in_display_math_still_errs.tex"
     ),
@@ -125,9 +126,11 @@ fn dollar_in_a_display_still_errs() {
   assert_eq!(error_count(&stderr), 4, "{stderr}");
   assert_eq!(
     stderr.matches("Missing $ closing display math").count(),
-    4,
+    3,
     "{stderr}"
   );
+  assert_eq!(stderr.matches("Missing $ inserted").count(), 1, "{stderr}");
+  assert_eq!(xml.matches("<equation").count(), 2, "{xml}");
 }
 
 /// paragraph-mode/proof_infer_parts_keep_the_formulas_dollar (CONTROL): `$a \vcenter{\infer[(R)]{A}{B \quad C}} b$` and

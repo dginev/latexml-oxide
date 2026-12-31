@@ -19,6 +19,14 @@ pub fn fleqn_clo() -> Result<()> {
 /// `$`, which an author's `$` meets as TeX's "Missing } inserted": it keeps the kernel's display, whose `$` errs too.
 pub fn math_displays_in_hbox() -> Result<()> {
   DefMacro!("\\lx@equation@hook", "\\lx@math@in@hbox");
+  // That `\[` is no `$$` to TeX, so tex.web §1197's recovery is not its (stomach.rs `display_ends_at_shift`, which reads
+  // the mark's level: below every boxing level here). Guard `perfect_kernel_batch73b::dollar_in_a_fleqn_clo_display_is_text`.
+  DefPrimitive!("\\lx@display@in@hbox", {
+    if is_value_bound(DISPLAY_FORMULA, Some(0)) {
+      assign_frame_value(DISPLAY_FORMULA, -1i64);
+    }
+  });
+  DefMacro!("\\lx@mathdisplay@hook", "\\lx@display@in@hbox");
   Ok(())
 }
 

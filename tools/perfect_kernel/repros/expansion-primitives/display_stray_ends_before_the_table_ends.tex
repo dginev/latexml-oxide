@@ -1,0 +1,31 @@
+% mechanism: as `display_stray_ends_before_the_figure_ends`, with a tabular read in the stray display (TeX reads it
+%   there too).
+% witness: synthetic (REV_KRN28_r1 / PLAN_KRN28R2 `c_table`)
+% oracle:  pdflatex 4 `!`; the table intact, the text after it
+% engines: rust (MAIN1728) 0 Errors; (KRN28 round 1) 5 Errors, 1 Warning, the table never closed
+% expect:  4 Errors; the table closed after its caption; "Next words." a paragraph after it
+% status:  GREEN (KRN28 round 2)
+% row:     errors 4
+% row:     count 1 `tex="a=b"`
+% row:     has `</caption> </table> <para xml:id="p2"> <p>Next words.</p>`
+% row:     count 4 `<td `
+% row:     has `<p>Second paragraph words.</p>`
+% row:     has `<equation labels="LABEL:eu" xml:id="S1.E1">`
+% row:     lacks `Nextwords`
+\documentclass{article}
+\begin{document}
+Before words.
+\begin{table}
+$$ a = b
+
+c = d $$
+\begin{tabular}{cc} p & q \\ r & s \end{tabular}\caption{Cap words}\end{table}
+Next words.
+
+Second paragraph words.
+
+\section{Later}
+Later section words with $y$ math.
+\begin{equation} u = v \label{eu}\end{equation}
+Final words \ref{eu}.
+\end{document}

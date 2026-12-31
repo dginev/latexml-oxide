@@ -1,0 +1,12 @@
+% mechanism: tex.web §1193-1197 `after_math`: a `$` meeting a display's own math shift group finishes the display
+%   (`fin_mlist`), then reads one token expanded; not a math shift: "Display math should end with $$", the token put back.
+% witness: synthetic (PLAN_KRN28 c20)
+% oracle:  pdflatex 1 `!`: the display "c" ends at the `$`, "d text" is text in the cell
+% engines: rust (MAIN1720, KRN28) 2 Errors ("Missing $ closing display math." ignored, "Extra }, or forgotten $"): a
+%   display in an alignment carries no `DISPLAY_FORMULA` mark (tex_math.rs `\lx@begin@display@math`), so the rule skips it
+% expect:  1 Error; "d text" as text
+% status:  RED (row DISPLAYPCELL)
+\documentclass{article}
+\begin{document}
+\begin{tabular}{p{4cm}} cell $$c$ d text \end{tabular}
+\end{document}

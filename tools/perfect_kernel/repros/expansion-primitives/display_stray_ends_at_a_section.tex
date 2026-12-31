@@ -1,0 +1,30 @@
+% mechanism: tex.web §1046-1047: `\@startsection` runs `\par` (latex.ltx:17231-17233). Ours: `\@startsection` calls
+%   `insert_dollar_sign` and is read again (sect04.rs), where it ended the mode from inside the macro before.
+% witness: synthetic (REV_KRN28_r1 / PLAN_KRN28R2 `n_section`)
+% oracle:  pdflatex 4 `!`
+% engines: rust (MAIN1728) 0 Errors, one display "a=b c=d"
+% expect:  4 Errors; the section "Mid" holds "Next words."
+% status:  GREEN (KRN28 round 2)
+% row:     errors 4
+% row:     count 1 `tex="a=b"`
+% row:     has `<p>c = d</p> </para> <section inlist="toc" xml:id="S1">`
+% row:     has `Mid</title> <para xml:id="S1.p1"> <p>Next words.</p>`
+% row:     has `<p>Second paragraph words.</p>`
+% row:     has `<equation labels="LABEL:eu" xml:id="S2.E1">`
+% row:     lacks `Nextwords`
+\documentclass{article}
+\begin{document}
+Before words.
+$$ a = b
+
+c = d $$
+\section{Mid}
+Next words.
+
+Second paragraph words.
+
+\section{Later}
+Later section words with $y$ math.
+\begin{equation} u = v \label{eu}\end{equation}
+Final words \ref{eu}.
+\end{document}

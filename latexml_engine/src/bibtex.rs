@@ -3112,6 +3112,7 @@ LoadDefinitions!({
   after_digest_begin => sub[whatsit] {
     let key_arg = whatsit.get_arg(2).map(|a| a.to_string()).unwrap_or_default();
     set_current_entry(&key_arg);
+    assign_value(BIB_ENTRY, true, None);
     // An entry of a `.bib` (`{bibtex@bibliography}`), not of a biber `.bbl`: its fields are data (OD 1335).
     if lookup_value(BIB_FIELD_DATA).is_some() {
       assign_value(BIB_FIELD_DATA, key_arg.clone(), None);
