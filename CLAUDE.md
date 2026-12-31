@@ -160,7 +160,7 @@ falsification attempts. **Subagents are narrow and bounded** (user directives 20
 2026-10-12): one question or one mechanism, a fixed deliverable, then stop. Analysis
 agents are read-only. The only writers are `payload-writer` agents, whose fix rounds
 run targeted checks only; the main checkout's tree, integration, the bundle-level full
-suite + A/B, and every push stay in the main session. At most 4 subagents run at once (DG 2026-12-24; it protects the weekly quota, so idle CPU is no reason to add one). Definitions are discovered at session start; a new one needs a
+suite + A/B, and every push stay in the main session. At most 12 subagents run at once (DG 2026-12-31). Definitions are discovered at session start; a new one needs a
 restart. Brief read-only agents with the main checkout, not a worktree: `LaTeXML/`
 (the Perl oracle) is gitignored and absent from every worktree, so a worktree agent
 greps nothing and reports "no gaps" — a payload writer reads the oracle from the main
@@ -342,6 +342,9 @@ v0.8.2 by DG 2026-12-30, deferred before). Don't "fix" it incidentally.
   succeeds** — the test suite can miss it. The `\hphantom` comment's `2004.10048`
   witness caught a lateral regression (a naive quantikz2 fix dropped that paper's
   bibliography) that no test guarded.
+- **A change that fixes its witness and regresses something else: read the history before deciding** (DG 2026-12-31; any
+  regression triage). `git blame` the changed lines, find the commit or pull request that contributed them, consult its
+  tests, witness articles and reasoning, and look for the one rule that serves that reason and the current one.
 - When an adjacent `TODO` note is relevant to the current task, extend scope to complete the TODO as well.
 
 ## Working cadence
