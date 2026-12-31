@@ -148,24 +148,12 @@ thread_local! {
   static TITLE_READ: Cell<bool> = const { Cell::new(false) };
 }
 
-/// Is `cs`, by meaning, a title block LaTeX does not have here, which `\newcommand` takes (OD 1631): our own
-/// `\@maketitle` under a standard class set with its title page (report.cls:175-225), or a title-page run's stand-in
-/// around none? osudissert96-mods.sty:749 `\renewcommand\maketitle{\newcommand\@maketitle{…}\@maketitle}`, 1608.01385.
+/// Is `cs`, by meaning, our own `\@maketitle` (or article.cls's page a title-page run puts at its marker) under a
+/// standard class set with its title page, where LaTeX has none (report.cls:175-225) and `\newcommand` takes the name
+/// (OD 1631)? osudissert96-mods.sty:749 `\renewcommand\maketitle{\newcommand\@maketitle{…}\@maketitle}`, 1608.01385.
 pub(crate) fn no_title_block_here(cs: &Token) -> bool {
-  let meaning = |cs: &Token| lookup_definition(cs).ok().flatten();
-  let same = |cs: &Token, other: &str| match (meaning(cs), meaning(&T_CS!(other))) {
-    (Some(a), Some(b)) => Rc::ptr_eq(&a, &b),
-    _ => false,
-  };
-  // (the kernel's, or the stand-in a title-page run put at its marker, under a class whose title page defines none)
-  let latex_has_none = |cs: &Token| {
-    (is_latex_maketitle(cs) || same(cs, "\\lx@kernel@maketitle"))
-      && lookup_bool(&class_titlepage_key(&lookup_string(DOCUMENT_CLASS_BINDING)))
-  };
-  let own = T_CS!("\\lx@own@maketitle");
-  same(cs, "\\lx@title@page@free")
-    || latex_has_none(cs)
-    || (same(cs, "\\lx@title@block") && (is_definable(&own) || latex_has_none(&own)))
+  (is_latex_maketitle(cs) || cs.defined_as(&T_CS!("\\lx@kernel@maketitle")))
+    && lookup_bool(&class_titlepage_key(&lookup_string(DOCUMENT_CLASS_BINDING)))
 }
 
 /// `\lx@title@page@family`: the `\and` family's meanings, at `\@author`'s first print in the run.
@@ -259,22 +247,22 @@ pub(crate) fn title_page_reading() -> Result<Rc<TitlePageReading>> {
     inject.extend(marks);
   }
   inject.extend(title_mark()?);
-  // (LaTeX has no `\@maketitle` here: the wrapper below is free for the class's `\newcommand`, [`no_title_block_here`])
   let found = T_CS!("\\@maketitle");
-  let free = is_definable(&found) || no_title_block_here(&found);
-  // (last, as it takes the `\@maketitle` in force: one the class's `\maketitle` defines for itself is its own code)
-  // (its end is marked where it takes no argument, which would be the mark)
+  let has_block = !is_definable_without_compatibility(&found) && !no_title_block_here(&found);
   inject.extend(
-    mouth::tokenize_internal(if maketitle_parameters() == MaketitleParameters::None {
+    mouth::tokenize_internal(if source == TitlePageSource::Replay && !has_block {
+      // (LaTeX has no `\@maketitle` here: the class's `\maketitle` finds the name free, as its replay does, and only
+      // LaTeX's own `\maketitle`, called from it, prints article.cls's page)
+      r"\def\lx@maketitle@body{\begingroup\let\@maketitle\lx@kernel@maketitle\lx@print@maketitle\endgroup}\let\@maketitle\relax"
+    } else if maketitle_parameters() == MaketitleParameters::None {
+      // (last, as it takes the `\@maketitle` in force: one the class's `\maketitle` defines for itself is its own code)
+      // (its end is marked where it takes no argument, which would be the mark)
       r"\let\lx@found@maketitle\@maketitle\def\@maketitle{\lx@title@page@block\lx@title@page@block@begin\lx@found@maketitle\lx@title@page@block@end\lx@title@page@beside}"
     } else {
       r"\let\lx@found@maketitle\@maketitle\def\@maketitle{\lx@title@page@block\lx@title@page@block@begin\lx@found@maketitle}"
     })
     .unlist(),
   );
-  if free {
-    inject.extend(mouth::tokenize_internal(r"\let\lx@title@page@free\@maketitle").unlist());
-  }
   // (the class's own `\thanks` kept aside before the run sets the net's in its place)
   let mut tokens = mouth::tokenize_internal(r"{\let\lx@check@thanks\thanks").unlist();
   // (and the Infos building the run gives — a `\maketitle` body not replayable — are the deposit's, which gives them)

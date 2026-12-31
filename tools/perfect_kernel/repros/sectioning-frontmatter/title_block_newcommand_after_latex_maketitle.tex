@@ -1,4 +1,4 @@
-% mechanism: the class's `\maketitle` runs LaTeX's first (`\@origmaketitle`), then `\newcommand`s `\@maketitle`: in the replay the name is `\lx@title@block` over no block of the class's
+% mechanism: the class's `\maketitle` runs LaTeX's first (`\@origmaketitle`), then `\newcommand`s `\@maketitle`: LaTeX's own prints its page with no `\@maketitle`, and leaves the name free
 % witness: synthetic (neighbour of 1608.01385)
 % oracle:  pdflatex 0 `!`: the title page prints "Presented in Partial Fulfillment …" and "Dissertation Committee: …"
 % engines: rust MAIN080 kept; MAIN1728 lost the page
