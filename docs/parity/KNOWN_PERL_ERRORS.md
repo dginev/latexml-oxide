@@ -16034,12 +16034,12 @@ plain in Perl's aa_support.sty.ltxml:247) is robust, so the look-ahead stops at 
 kernel-alignment/cell_head_peek_stops_at_futurelet, alignment-bindings/diagbox_empty_before_tab; guard
 `perfect_kernel_batch68z::a_cell_head_newcommand_optional_macro_reads_its_arguments_in_the_cell`.
 
-Residual (RED, Perl and Rust alike): a user macro headed by `\@ifnextchar`/`\@ifstar` (`\def\nx{\@ifnextchar[{\nxa}
-{\nxa[d]}}`, `\def\st{\@ifstar\sta\sta}`) and a binding macro with an optional first parameter that is not a
-`\newcommand` one still expand in the look-ahead, so `\nx[x] & b1` reads the `&` as `\nxa`'s argument ("<x|" then
-"> b1"; pdflatex "<x|>" then "b1"). The look-ahead stops only at `Parameter::testopt`: the binding closures that peek
-by `\futurelet` include booktabs' `\cmidrule`, which TeX heads by `\noalign`, so the general fix (stop at every
-peeking closure) needs an opt-out for those. Repro kernel-alignment/cell_head_ifnextchar_user_macro_reads_the_tab.
+The same in Perl for a user macro headed by `\@ifnextchar`/`\@ifstar` (`\def\nx{\@ifnextchar[{\nxa}{\nxa[d]}}`,
+`\def\st{\@ifstar\sta\sta}`): `\nx[x] & b1` reads the `&` as `\nxa`'s argument ("<x|" then "> b1"; pdflatex "<x|>"
+then "b1"). Rust (LETPEEK): the look-ahead stops at every expandable definition that peeks by `\futurelet`
+(`Definition::peeks_by_futurelet`), and a binding that TeX heads by `\noalign` (booktabs' `\cmidrule`,
+booktabs.sty:136-139; tabularray's table commands) peeks with the unflagged `\lx@noalign@ifnextchar`
+(OXIDIZED_DESIGN_DIVERGENCES #1627). Repro kernel-alignment/cell_head_ifnextchar_user_macro_reads_the_tab (GREEN).
 
 Faithfully, a `\newcommand` optional-argument macro that expands to `\multicolumn`, `\hline` or `\omit` no longer
 works at a cell head: `\newcommand\mc[2][c]{\multicolumn{2}{#1}{#2}}`, `\newcommand\HL[1][]{\hline}` err "Misplaced
@@ -19394,9 +19394,16 @@ rest of the paper lost; 2409.18120). Minimal trigger:
 \peek\marker   % pdflatex "yes"; Perl "no"
 ```
 
-Fixed in Rust (79x): sect13.rs `let_peeked_token` lets `\@let@token` to the peeked token in both native peeks. Repro
+Fixed in Rust (79x): `gullet::let_peeked_token` lets `\@let@token` to the peeked token in the native peeks. Repro
 macro-state/ifnextchar_leaves_the_next_token_in_let_token; guard
 `perfect_kernel_batch79x::ifnextchar_leaves_the_next_token_in_let_token`.
+
+Perl's readers let nothing either: `\section`, `\newcommand`, `\cite[`, `\item[` read their star and `[` with
+`OptionalMatch:*` and `[]`, where LaTeX's `\@ifstar`/`\@testopt`/`\@dblarg` re-let `\@let@token`. Unseen in Perl,
+whose prime is a closure; with the raw `\prim@s` (latex.ltx:15685-15687 names `\@let@token`) a `&` left by an earlier
+peek (gastex.sty:313-318) ended a column at the first prime of any later alignment. Rust (LETPEEK):
+`gullet::let_token_peeked_by_reader` in the `[` optional read and `OptionalMatch`. Repros
+kernel-alignment/stale_let_token_*.
 
 ## 1166. A listings markup style has no group of its own
 
