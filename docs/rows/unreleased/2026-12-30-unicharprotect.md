@@ -2,14 +2,6 @@
 
 v0.8.1:
 
-  - ACCENTPROTECTEDFORMULA — [math] an accent over a `\protected` macro holding a formula loses both: `\~{\yy}` with
-    `\protected\def\yy{$\Delta$}` prints nothing, 0 Errors, and since UNICHARPROTECT so does `\~{∆}` with `∆` declared as
-    `$\Delta$` (pdflatex: the accent and Δ). Fix: `text_box_args.rs` `holds_shift_in_macro`
-    opens a protected macro without arguments (`if !defn.is_protected() || defn.get_num_args() == 0`); the repros of its
-    pull request 1466 stay green. No paper seen; 1
-  - IFPROTECTEDMACRO — [expansion] `\if` and `\ifcat` do not expand a `\protected` macro (TeX does, tex.web §506; Perl does
-    not, TeX_Logic.pool.ltxml:42-50): `\protected\def\p{C}\if\p C` is false, and since UNICHARPROTECT so is `\if ℂC` with `ℂ`
-    declared as `C`. Fix: `tex_logic.rs` `ExpandedIfToken` reads with `Some(true)` as `fully_expand`. No paper seen; 1
   - CASELOCALEKEY — [expansion] `\MakeUppercase[locale=el]{άλφα}` (LaTeX's key, latex.ltx:22342-22366) ignores the key: since
     UNICHARPROTECT it prints `΄ΑΛΦΑ`, pdflatex and the build before `ΑΛΦΑ`; babel's Greek is right. `words=all` is ignored too. Fix:
     `sect13.rs`'s three `\lx@Make…case@robust` set `{__kernel}`'s keys and let `\BCPdata` answer them. No paper seen; 1

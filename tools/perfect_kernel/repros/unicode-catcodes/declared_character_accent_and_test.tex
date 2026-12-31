@@ -1,0 +1,18 @@
+% mechanism: `\if` and `\ifcat` expand a `\protected` macro as `get_x_token` does (tex.web §380, §506), and an accent takes
+%   the formula in a `\protected` macro without arguments as it does in an ordinary one: a declared character is both
+% oracle:  pdflatex 0 `!`, "Accent ˜∆ end." "kept yes yes yes no."
+% engines: rust MAIN1742 "kept yes no yes no."; the protected character without these two rules "Accent end." "kept no no no no."
+% status:  GREEN
+% row:     errors 0
+% row:     has text="Δ̃"
+% row:     has kept yes yes yes no.
+\documentclass{article}
+\usepackage[utf8]{inputenc}
+\DeclareUnicodeCharacter{2206}{$\Delta$}
+\DeclareUnicodeCharacter{2102}{C}
+\protected\def\letter{C}
+\begin{document}
+Accent \~{∆} end.
+
+\edef\x{\ifcat\noexpand\letter\relax kept\fi}\x{} \if ℂC{}yes\else no\fi{} \if\letter C{}yes\else no\fi{} \ifcat ℂC{}yes\else no\fi{} \if ℂB{}yes\else no\fi.
+\end{document}

@@ -13,7 +13,8 @@ pub fn holds_formula(arg: &Tokens) -> bool {
     || holds_shift_in_macro(arg, &mut Vec::new())
 }
 
-/// [`holds_formula`]'s macros, each looked at once. A robust command (`\verb`, `\footnote`) is not opened.
+/// [`holds_formula`]'s macros, each looked at once. A robust command (`\verb`, `\footnote`) is not opened; a declared
+/// character, `\protected` without arguments, is.
 fn holds_shift_in_macro(tokens: &Tokens, seen: &mut Vec<Token>) -> bool {
   tokens.unlist_ref().iter().any(|token| {
     if seen.contains(token) {
@@ -24,7 +25,7 @@ fn holds_shift_in_macro(tokens: &Tokens, seen: &mut Vec<Token>) -> bool {
       return token.defined_as(&T_MATH!());
     };
     match defn.get_expansion() {
-      Some(ExpansionBody::Tokens(body)) if !defn.is_protected() => {
+      Some(ExpansionBody::Tokens(body)) if !defn.is_protected() || defn.get_num_args() == 0 => {
         body.unlist_ref().iter().any(|t| t.defined_as(&T_MATH!()))
           || holds_shift_in_macro(body, seen)
       },
