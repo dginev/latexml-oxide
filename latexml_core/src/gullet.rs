@@ -2601,8 +2601,8 @@ fn optional_arg_protected(defn: &std::rc::Rc<dyn Definition>) -> bool {
 /// unexpandable token (tex.web §445), so the peek happens only where the
 /// macro is executed. Our peeking macros are closures that peek as they
 /// expand: in a scan they stay unexpanded, the scan ends at them, and the
-/// next reader outside the scan (the main loop, an alignment's cell-head
-/// peek) expands them. Expanding them in the scan read the chosen branch
+/// next reader outside the scan (the main loop) expands them; an alignment's
+/// cell-head peek stops at them too ([`read_x_token_cell_head`]). Expanding them in the scan read the chosen branch
 /// into the number (`\count@=1\@ifstar{7}{5}*` assigned 17), or its
 /// conditionals into a false branch's skip: egpeirce.sty:184-189 `\ifodd
 /// \the\value{cutdepth}%` + `\psset` → `\XKV@ifstar` exposed
@@ -2916,14 +2916,14 @@ pub fn expand_once_partial(token: Token) -> Result<bool> {
 
 /// The alignment's cell-head peek, tex.web §785 `align_peek` and §791 (e-TeX `get_x_or_protected`): expand until
 /// the first token that is not expandable — or protected, as `read_x_token(Some(true), false, Some(false))` stops —
-/// and stop as well at a macro whose optional argument is a `\newcommand` one ([`Parameter::testopt`]): LaTeX's
-/// `\newcommand\dg[3][]` is `\@protected@testopt\dg\\dg{}`, whose expansion reaches the unexpandable `\let` of
-/// `\kernel@ifnextchar` before it reads an argument (latex.ltx:1249-1261), so TeX starts the cell there and the
-/// arguments are read inside it. Our macro reads its arguments as it expands; expanded in the peek it read the
-/// cell's `&` before the cell existed (diagbox.sty:212 `\newcommand\diagbox[3][]`, 2406.11917). The token is
-/// returned unexpanded: the cell's own reader expands it. The binding closures that peek by `\futurelet`
-/// ([`Definition::peeks_by_futurelet`], the kernel's `\@ifnextchar` family) still expand here: several stand for a
-/// TeX macro whose head is not the peek (booktabs' `\cmidrule` is `\noalign{…\@ifnextchar[…}`, booktabs.sty:166).
+/// and stop as well, unexpanded, at an expandable definition that peeks by `\futurelet`
+/// ([`Definition::peeks_by_futurelet`]: the kernel's `\@ifnextchar` family and every `\newcommand` optional
+/// argument, [`Parameter::testopt`]). latex.ltx:1756-1761 `\@ifnextchar` opens with an unexpandable `\let`, so TeX
+/// starts the cell there: the peek and the arguments are read inside the cell, where a `&` gives the v-part first
+/// (§342) and the `\futurelet` dies with the cell group. Expanded in the peek, our closure read the raw `&` and left
+/// it in `\@let@token` for the whole alignment (2608.11927), and a `\newcommand\dg[3][]` read the cell's `&` before
+/// the cell existed (diagbox.sty:212, 2406.11917). A binding whose TeX original is headed by `\noalign` peeks with
+/// the unflagged `\lx@noalign@ifnextchar` (booktabs' `\cmidrule`, booktabs.sty:136).
 ///
 /// [`Parameter::testopt`]: crate::parameter::Parameter::testopt
 pub fn read_x_token_cell_head() -> Result<Option<Token>> {
@@ -2942,15 +2942,9 @@ pub fn read_x_token_cell_head_stopping_at(stop: impl Fn(&Token) -> bool) -> Resu
     }
     if token.get_catcode().is_active_or_cs()
       && with_meaning(&token, |defn| {
-        defn.and_then(Stored::to_definition).is_some_and(|defn| {
-          defn.is_expandable()
-            && defn.get_parameters().is_some_and(|params| {
-              params
-                .get_parameters()
-                .first()
-                .is_some_and(|param| param.testopt)
-            })
-        })
+        defn
+          .and_then(Stored::to_definition)
+          .is_some_and(|defn| defn.is_expandable() && defn.peeks_by_futurelet())
       })
     {
       return Ok(Some(token));

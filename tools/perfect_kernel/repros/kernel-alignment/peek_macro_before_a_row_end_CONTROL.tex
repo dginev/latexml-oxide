@@ -1,0 +1,19 @@
+% witness: control of LETPEEK (the peek meets \\: the next row's primes are untouched)
+% oracle:  pdflatex 0 errors
+% engines: MAIN1720 0; LETPEEK 0, byte-identical
+% expect:  unchanged
+% status:  GREEN (control)
+% row:     errors 0
+% row:     has `tex="\displaystyle a=b"`
+% row:     has `tex="\displaystyle c^{\prime}=d^{\prime}"`
+\documentclass{article}
+\usepackage{amsmath,array}
+\makeatletter
+\def\trans{\@ifnextchar[{\to}{\to}}
+\def\st{\@ifstar{a}{b}}
+\makeatother
+\begin{document}
+Before.
+\begin{align*} a &= \st \\ c' &= d' \end{align*}
+Tail words.
+\end{document}

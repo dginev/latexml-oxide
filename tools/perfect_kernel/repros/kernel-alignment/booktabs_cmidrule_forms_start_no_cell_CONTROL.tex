@@ -1,0 +1,18 @@
+% witness: 2605.27476, 2605.25272, 2506.23179, 2511.17056, 2508.18788 (\cmidrule at a row head, every form)
+% oracle:  pdflatex 0 errors; booktabs.sty:136-139 peeks for ( inside \noalign{\ifnum0=`}\fi…: no cell starts
+% engines: MAIN1720 0; LETPEEK 0, byte-identical (the binding peeks with the unflagged \lx@noalign@ifnextchar;
+%          with \@ifnextchar it is "\noalign cannot be used here" once per \cmidrule)
+% expect:  unchanged: five tables of 2 rows by 3 cells
+% status:  GREEN (control: red when \cmidrule peeks with the flagged closure)
+% row:     errors 0
+% row:     count 10 `<tr>`
+% row:     count 30 `<td `
+\documentclass{article}
+\usepackage{booktabs}
+\begin{document}
+\begin{tabular}{lcl} a & b & c\\ \cmidrule(lr){1-2} d & e & f\\ \end{tabular}
+\begin{tabular}{lcl} a & b & c\\ \cmidrule{1-2} d & e & f\\ \end{tabular}
+\begin{tabular}{lcl} a & b & c\\ \cmidrule[1pt]{1-2} d & e & f\\ \end{tabular}
+\begin{tabular}{lcl} a & b & c\\ \cmidrule(lr){1-2}\cmidrule(l){3-3} d & e & f\\ \end{tabular}
+\begin{tabular}{lcl} a & b & c\\ \cmidrule{1-1}\morecmidrules\cmidrule{2-3} d & e & f\\ \end{tabular}
+\end{document}

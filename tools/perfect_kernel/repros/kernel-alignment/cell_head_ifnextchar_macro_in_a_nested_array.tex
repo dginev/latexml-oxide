@@ -1,0 +1,25 @@
+% witness: 2512.04755 (an array inside a >{$}l<{$} tabular cell; a \@ifnextchar[ macro heads the array's first cell)
+% oracle:  pdflatex 0 errors; the tail paragraph follows the tabular
+% engines: MAIN1720 14 errors and the tail lost; 0.8.0 0; LETPEEK 0
+% expect:  as pdflatex
+% status:  GREEN (LETPEEK; was RED)
+% row:     errors 0
+% row:     has `tex="\begin{array}[]{rl}\to&amp;s^{\prime}\\`
+% row:     has `a&amp;b\end{array}"`
+% row:     count 2 `<XMRow>`
+% row:     has `<p>Tail words.</p>`
+\documentclass{article}
+\usepackage{amsmath,array}
+\makeatletter
+\def\trans{\@ifnextchar[{\to}{\to}}
+\def\st{\@ifstar{a}{b}}
+\makeatother
+\begin{document}
+Before.
+
+\begin{tabular}{r>{$}l<{$}}
+n & \begin{array}{rl} \trans & s' \\ a & b \end{array}
+\end{tabular}
+
+Tail words.
+\end{document}

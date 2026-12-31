@@ -1,0 +1,19 @@
+% witness: review sibling of 2608.11927 (align, cases, pmatrix with ', '' and ^\prime after a head peek)
+% oracle:  pdflatex 0 errors
+% engines: MAIN1720 5 errors; 0.8.0 0; LETPEEK 0
+% expect:  as pdflatex
+% status:  GREEN (LETPEEK; was RED)
+% row:     errors 0
+% row:     count 3 `<equation `
+% row:     has `c^{\prime\prime}`
+% row:     has `y^{\prime}\end{cases}`
+% row:     has `y^{\prime}\end{pmatrix}`
+\documentclass{article}
+\usepackage{amsmath,array,tabularx}
+\makeatletter
+\def\pk{\@ifnextchar({P}{N}}
+\def\st{\@ifstar{S}{n}}
+\makeatother
+\begin{document}
+\begin{align} a &\pk& b' \\ \pk & \st & c'' \end{align} \[\begin{cases} \pk & x'\\ \st & y^\prime\end{cases}\quad \begin{pmatrix} \pk & x'\\ \st & y'\end{pmatrix}\]
+\end{document}

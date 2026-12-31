@@ -2,11 +2,15 @@
 % oracle:  pdflatex 0 errors; "<x|>" b1, "<S>" b2, "<x|>" b3: the \@ifnextchar/\@ifstar macro stops TeX's cell-head
 %          look-ahead at its \futurelet (tex.web §785), so its last argument is the cell's v-part, not the "&"
 % expect:  as pdflatex: each macro's output whole in the first cell, b1/b2 alone in the second
-% engines: rust 68z "<x|" then "> b1", "<S" then "> b2" (the look-ahead expands \@ifnextchar's closure and the
-%          argument read takes the "&"); the \DeclareRobustCommand row is right; Perl the same
-% status:  RED (KNOWN_PERL_ERRORS #880 residual; SYNC "Perfect-kernel RED repros"): the general fix stops the look-ahead
-%          at every closure that peeks by \futurelet, with an opt-out for the bindings that TeX heads by \noalign
-%          (booktabs' \cmidrule, \toprule)
+% engines: 68z and MAIN1720 "<x|" then "> b1", "<S" then "> b2" (the look-ahead expanded \@ifnextchar's closure and
+%          the argument read took the "&"); the \DeclareRobustCommand row is right; Perl as 68z; LETPEEK as pdflatex
+% status:  GREEN (LETPEEK; was RED, KNOWN_PERL_ERRORS #880 residual): the look-ahead stops at every closure that
+%          peeks by \futurelet; a binding TeX heads by \noalign (booktabs' \cmidrule) peeks with an unflagged twin
+%          (the rows name OT1's glyphs for < | >, as pdflatex prints them)
+% row:     errors 0
+% row:     has `<td align="center">¡x—¿</td> <td align="center">b1</td>`
+% row:     has `<td align="center">¡S¿</td> <td align="center">b2</td>`
+% row:     has `<td align="center">¡x—¿</td> <td align="center">b3</td>`
 \documentclass{article}
 \makeatletter
 \def\nx{\@ifnextchar[{\nxa}{\nxa[d]}}

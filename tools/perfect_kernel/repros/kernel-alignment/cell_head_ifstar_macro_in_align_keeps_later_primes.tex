@@ -1,0 +1,24 @@
+% witness: 1412.3479, 1310.4658, 1809.09749 (a document's own \@ifstar/\@ifnextchar macro heads a cell of an amsmath
+%          alignment whose later cells hold primes)
+% oracle:  pdflatex 0 errors; rows "b s'" and "c = d'": TeX's cell-head look-ahead stops at \@ifnextchar's \let
+%          (tex.web §785, latex.ltx:1756-1761), the \futurelet reads the v-part and dies with the cell
+% engines: MAIN1720 2 errors (Stray alignment "&"): the closure ran before the cell, \@let@token meant "&" for the
+%          rest of the alignment and each \prim@s (latex.ltx:15685) ended a column; 0.8.0 0 errors; LETPEEK 0
+% expect:  as pdflatex
+% status:  GREEN (LETPEEK; was RED)
+% row:     errors 0
+% row:     count 2 `<equation `
+% row:     has `tex="\displaystyle b s^{\prime}"`
+% row:     has `tex="\displaystyle c=d^{\prime}"`
+% row:     has `<p>Tail words.</p>`
+\documentclass{article}
+\usepackage{amsmath,array}
+\makeatletter
+\def\trans{\@ifnextchar[{\to}{\to}}
+\def\st{\@ifstar{a}{b}}
+\makeatother
+\begin{document}
+Before.
+\begin{align*} \st & s' \\ c &= d' \end{align*}
+Tail words.
+\end{document}

@@ -1,0 +1,20 @@
+% witness: review of CELLHEADPEEK (a document's own macro that peeks BEFORE its \noalign / \multicolumn)
+% oracle:  pdflatex 3 `!` (Misplaced \noalign, Misplaced \omit): the \let of \@ifnextchar has started the cell
+% engines: MAIN1720 and 0.8.0 silent; LETPEEK 2 errors (\noalign / \omit cannot be used here), every word kept
+%          (OD 1627)
+% expect:  an error, as TeX; a, b, c, d, wide, e, f present
+% status:  GREEN (LETPEEK: the errors are the expectation)
+% row:     errors 2
+% row:     has `>a</td>`
+% row:     has `c</td>`
+% row:     has `wide</td>`
+% row:     has `>f</td>`
+\documentclass{article}
+\makeatletter
+\def\myrule{\@ifnextchar[{\my@rule}{\my@rule[1pt]}}
+\def\my@rule[#1]{\noalign{\hrule height#1}}
+\def\mc{\@ifstar{\multicolumn{2}{c}}{\multicolumn{2}{l}}}
+\makeatother
+\begin{document}
+\begin{tabular}{ll} a & b\\ \myrule[2pt] c & d\\ \mc*{wide}\\ e & f\end{tabular}
+\end{document}
