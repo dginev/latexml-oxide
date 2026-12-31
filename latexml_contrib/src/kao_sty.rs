@@ -1,12 +1,6 @@
-//! kao.sty (kaobook, kaohandt): the paper's own file, read raw, with `\caption` a plain macro when its hook copies it.
-//!
-//! No TeX Live carries kao.sty; each document ships its copy, whose `\AtBeginEnvironment{figure}` (and `{table}`)
-//! does `\let\oldcaption\caption` and then `\RenewDocumentCommand{\caption}` over `\oldcaption`. Under the KOMA-Script
-//! of the papers' years `\caption` was a macro; today's tocbasic makes it an ltcmd command at `\begin{document}`
-//! (tocbasic.sty:1354-1369, :1463), the `\let` copies only the wrapper around `\caption code` (latex.ltx:2969-2981),
-//! and the caption calls itself for ever, in pdflatex too. The step restores the paper-year reading (OD #1626).
-//! Witnesses: 2309.15446 2404.00617 2204.01782 2209.00616 2312.14850 2106.11974 2611.08997 2611.37960 2507.02970
-//! 2503.03798 2608.11246 2607.22917.
+//! kao.sty: the paper's own file, read raw, after a hook chunk that makes `\caption` a plain macro over a command copy,
+//! as KOMA-Script had it then (tocbasic.sty:1354-1369, latex.ltx:2969-2981; OD #1626). Witnesses: 2608.11246 2607.22917
+//! 2309.15446 2404.00617 2204.01782 2209.00616 2312.14850 2106.11974 2611.08997 2611.37960 2507.02970 2503.03798.
 use latexml_package::prelude::*;
 
 LoadDefinitions!({

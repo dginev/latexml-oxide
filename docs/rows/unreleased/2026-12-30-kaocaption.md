@@ -2,13 +2,17 @@
 
 Under v0.8.2:
 
-  - STARCAPTIONKOMA — as TeX today: `\caption*{Starred caption.}` under a KOMA class with the caption package
-    (`\documentclass{scrbook}\usepackage{caption}`, a figure) prints "Starred caption.]Starred caption." in pdflatex
-    (tocbasic.sty:1463-1468 passes `[{#2}]` to `\caption*`, which takes no optional argument); ours gives a caption `[`
-    and the same panel text. Under `book` both are clean. Witness 2608.11246 (one use). A lead, not looked into.
+  - STARCAPTIONKOMA — `\caption*{X}` in a figure under a KOMA class with the caption package gives a caption `[` and mangled
+    panel text. Without kao.sty that is TeX today (pdflatex on TeX Live 2025 prints "X]X": tocbasic.sty:1463-1468 passes
+    `[{#2}]` to `\caption*`, which takes no optional argument). Under a paper's kao.sty it is a gap against the oracle: the
+    paper-year build (pdflatex on the 2023 tree) prints the clean unnumbered caption, ours the mangled one (scrbook +
+    kao.sty, one `\caption*` figure and one plain; `REV_KAOCAPTION` probe `q8_starred`). Under `book` both are clean.
+    2608.11246 has one use, in a longtable (another path); no witness of the figure shape. A lead, not looked into.
 
 ## Notes
 
+- `kao.sty` is on `AUTHOR_FILE_STAND_INS` although the binding only wraps the paper's file: the list is what keeps
+  `\IfFileExists{kao.sty}` answered by the disk, and `every_binding_outside_tex_live_is_listed` requires one of its lists.
 - A `figure` inside a `figure` under kao.sty loops as it did in the paper's year (the inner `\let` copies kao's own
   ltcmd `\caption`): derived from the source, not run; none of the twelve witnesses does it.
 - A document's own `\let\oldcaption\caption` + `\RenewDocumentCommand{\caption}` under a KOMA class, without kao.sty,
