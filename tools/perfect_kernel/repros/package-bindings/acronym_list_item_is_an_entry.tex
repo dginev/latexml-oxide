@@ -1,0 +1,29 @@
+% mechanism: `{acronym}` is a list (acronym.sty:239-252 `AC@deflist`): an author's own `\item[label] text` is an item of
+%          it, here an `ltx:glossaryentry` whose text is its open `definition` phrase; an `\acrodef` between two items
+%          is constructed at the list (it floats out to the glossary), not in the open entry
+% witness: 2207.00849 (11 `\item[#1]\hfill\parbox…` entries beside `\acrodef`)
+% oracle:  pdflatex 0 errors: "We use A-Normal Form (ANF) here. / ANF A-Normal Form / CPS Continuation Passing Style"
+% engines: rust MAIN1716: 2 errors (`#PCDATA isn't allowed in <ltx:glossarylist>`); Perl 0 errors, the labels lost
+%          and a block in the list (KNOWN_PERL_ERRORS #1723)
+% status:  RED (MAIN1716) -> GREEN (SINGLES3)
+% requires: acronym.sty
+% row:     errors 0
+% row:     count 2 `<glossaryentry `
+% row:     count 2 `<glossarydefinition `
+% row:     has `<glossaryentry xml:id="id1"> <glossaryphrase key="ANF" role="label">ANF</glossaryphrase> <glossaryphrase key="A-Normal Form" role="definition"><inline-block class="ltx_parbox" vattach="top" width="258.8pt"> <p class="ltx_align_right">A-Normal Form</p> </inline-block></glossaryphrase> </glossaryentry>`
+% row:     has `<glossaryphrase key="CPS" role="label">CPS</glossaryphrase> <glossaryphrase key="Continuation Passing Style" role="definition"><inline-block`
+% row:     has `</glossaryentry> </glossarylist> <glossarydefinition inlist="acronym" key="ANF">`
+% row:     has `<p>We use <glossaryref inlist="acronym" key="ANF" show="long"/> (<glossaryref inlist="acronym" key="ANF" show="short"/>) here.</p>`
+% row:     has `<p>Tail words survive.</p>`
+\documentclass{article}
+\usepackage{acronym}
+\def\describe#1#2{\item[#1]\hfill\parbox[t]{.75\columnwidth}{\raggedleft #2}}
+\def\macro#1#2{\acrodef{#1}{#2}\describe{#1}{#2}}
+\begin{document}
+We use \ac{ANF} here.
+\begin{acronym}
+\macro{ANF} {A-Normal Form}
+\macro{CPS} {Continuation Passing Style}
+\end{acronym}
+Tail words survive.
+\end{document}

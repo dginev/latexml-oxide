@@ -1,0 +1,30 @@
+% mechanism: natbib before multibbl (article): `\cite` is natbib's (natbib.sty:694), one argument, as `\citep` and
+%          `\citet` are; `\nocite` and `\bibliography` are multibbl's, the later load (multibbl.sty:58, :70)
+% witness: 1206.3428 1810.04475 (revtex4, which loads natbib, then multibbl) 2105.15180
+% oracle:  pdflatex 0 errors: "See Author (1999) x1, (Buthor, 2001) y2 and Author (1999) z3. Tail words survive. / Title N"
+% engines: rust MAIN1716: 7 errors, the text after the first citation set as math
+% status:  RED (MAIN1716) -> GREEN (SINGLES3)
+% requires: multibbl.sty
+% row:     errors 0
+% row:     count 1 `<Math mode="inline" tex="x_{1}"`
+% row:     count 1 `<Math mode="inline" tex="y_{2}"`
+% row:     count 1 `<Math mode="inline" tex="z_{3}"`
+% row:     count 3 `<Math `
+% row:     has `. Tail words survive.`
+% row:     has `<title>Title N</title>`
+% row:     count 3 `<bibitem `
+\begin{filecontents*}[overwrite]{mbn-n.bbl}
+\begin{thebibliography}{3}
+\bibitem[Author(1999)]{ka} A. Author. Alpha entry.
+\bibitem[Buthor(2001)]{kb} B. Buthor. Beta entry.
+\bibitem[Cuthor(2003)]{kc} C. Cuthor. Gamma entry.
+\end{thebibliography}
+\end{filecontents*}
+\documentclass{article}
+\usepackage{natbib}
+\usepackage{multibbl}
+\newbibliography{mbn-n}
+\begin{document}
+See \cite{ka} $x_1$, \citep{kb} $y_2$ and \citet{ka} $z_3$. Tail words survive.\nocite{mbn-n}{kc}
+\bibliography{mbn-n}{file}{Title N}
+\end{document}

@@ -1,0 +1,41 @@
+% mechanism: thm-autoref, thm-patch, thm-kv and thm-listof are thmtools' own files (thmtools.sty:47-49): each has a
+%          binding that loads the thmtools binding, so the raw file never wraps `\newtheorem` under it
+% witness: 2611.12358 2609.21615 (macros.sty: thm-autoref before amsthm, thmtools after, their own `\thmt@autorefsetup`)
+% oracle:  pdflatex 0 errors: "Theorem 1.1. A statement. Lemma 1.2. … Definition 1.3. … Proof. Clear."
+% engines: rust MAIN1716: the time limit (raw thm-patch.sty:66-69 `\newtheorem` wrapper saved as the name it calls);
+%          Perl 0 errors (no binding and no raw file: "missing file thm-autoref.sty")
+% status:  RED (MAIN1716) -> GREEN (SINGLES3)
+% row:     errors 0
+% row:     has `<tag>Theorem 1.1</tag>`
+% row:     has `<tag>Lemma 1.2</tag>`
+% row:     has `<tag>Definition 1.3</tag>`
+% row:     has `<tag role="autoref">Lemma 1.2<`
+% row:     count 3 `<theorem `
+% row:     count 1 `<proof>`
+\documentclass{amsart}
+\usepackage{thm-autoref}
+\usepackage{amssymb,amsthm}
+\usepackage{thmtools}
+\makeatletter
+\@ifundefined{newcounteralias}{}{%
+  \renewcommand\thmt@autorefsetup{%
+    \@xa\def\csname\thmt@envname autorefname\@xa\endcsname
+      \@xa{\thmt@thmname}%
+  }%
+}
+\makeatother
+\usepackage[hypertexnames=false]{hyperref}
+\usepackage[capitalise]{cleveref}
+\theoremstyle{plain}
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{lemma}[theorem]{Lemma}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\begin{document}
+\section{One}
+\begin{theorem}\label{t} A statement. \end{theorem}
+\begin{lemma}\label{l} A lemma. \end{lemma}
+\begin{definition}\label{d} A definition. \end{definition}
+\begin{proof} Clear. \end{proof}
+See \autoref{t}, \autoref{l}, \cref{l} and \cref{d}. Tail.
+\end{document}

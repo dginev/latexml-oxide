@@ -1,0 +1,26 @@
+% mechanism: natbib AFTER multibbl: natbib.sty:750 `\renewcommand\nocite[1]` is the later definition, one argument
+%          (the binding's natbib defines no `\nocite`, so the binding compares natbib at its load with natbib now)
+% witness: 1206.3428 1810.04475 (multibbl, then natbib; neither uses `\nocite`: the rule is the packages')
+% oracle:  pdflatex 0 errors: "See (Author, 1999). x1 Tail words survive. / Title N"
+% engines: rust MAIN1716: 5 errors, the text after `\nocite{kb}` set as math
+% status:  RED (MAIN1716) -> GREEN (SINGLES3)
+% requires: multibbl.sty
+% row:     errors 0
+% row:     count 1 `<Math `
+% row:     has `</Math> Tail words survive.</p>`
+% row:     has `<title>Title N</title>`
+\begin{filecontents*}[overwrite]{mbo-n.bbl}
+\begin{thebibliography}{2}
+\bibitem[Author(1999)]{ka} A. Author. Alpha entry.
+\bibitem[Buthor(2001)]{kb} B. Buthor. Beta entry.
+\end{thebibliography}
+\end{filecontents*}
+\documentclass{article}
+\usepackage{multibbl}
+\usepackage{natbib}
+\newbibliography{mbo-n}
+\begin{document}
+See \citep{ka}. \nocite{kb} $x_1$ Tail words survive.
+\bibliographystyle{mbo-n}{plainnat}
+\bibliography{mbo-n}{file}{Title N}
+\end{document}
