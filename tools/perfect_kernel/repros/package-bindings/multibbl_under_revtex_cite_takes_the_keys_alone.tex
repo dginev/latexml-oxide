@@ -1,0 +1,30 @@
+% mechanism: multibbl.sty:46 redefines `\@citex`, never `\cite`; natbib's `\cite` is its own and resets `\@citex` at
+%          `\begin{document}` (natbib.sty:645-674, :694; revtex4 and revtex4-1 load natbib), so `\cite` takes the keys alone
+%          (revtex4 here: revtex4-1's own one-argument `\bibliography` call errs in pdflatex under multibbl's)
+% witness: 1206.3428 1810.04475 (revtex4 + multibbl) 2105.15180 (revtex4-1 + multibbl): a `$` after each `\cite{k}` set
+%          the rest of the paragraph as math, a `\\` after it merged table rows
+% oracle:  pdflatex 0 errors: "Positions [1] r1 and [2] y2. Tail words survive. / one [1] / two [1, 2] / [1] A. Author. …"
+% engines: rust MAIN1716: 13 errors; rust 0.8.0: 0
+% status:  RED (MAIN1716) -> GREEN (SINGLES3)
+% requires: revtex4.cls multibbl.sty
+% row:     errors 0
+% row:     count 1 `<Math mode="inline" tex="\textbf{r}_{1}"`
+% row:     count 1 `<Math mode="inline" tex="y_{2}"`
+% row:     count 2 `<tr>`
+% row:     has `<td align="left"><cite class="ltx_citemacro_cite">[<bibref bibrefs="kb,ka"`
+% row:     has `. Tail words survive.</p>`
+% row:     count 2 `<bibitem `
+\documentclass[aps,prl]{revtex4}
+\usepackage{multibbl}
+\begin{document}
+Positions \cite{ka} $\textbf{r}_1$ and \citep{kb} $y_2$. Tail words survive.
+
+\begin{tabular}{ll}
+one & \cite{ka} \\
+two & \cite{kb,ka} \\
+\end{tabular}
+\begin{thebibliography}{2}
+\bibitem{ka} A. Author. Alpha entry.
+\bibitem{kb} B. Author. Beta entry.
+\end{thebibliography}
+\end{document}
