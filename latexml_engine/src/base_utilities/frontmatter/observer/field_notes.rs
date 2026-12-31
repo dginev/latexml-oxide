@@ -763,10 +763,9 @@ fn field_expansion(token: &Token, cover: FieldCover, expansion: &Tokens) {
       };
       notes.conditionals.push((pos, end.max(pos + 1)));
     }
-    if own {
-      note_chain(notes, token, (pos, cover.end));
-    }
+    // (a token of a definition's body is read where the macro runs, not where it stands: `\renewcommand\thefootnote{\arabic{…}}`)
     if own && !in_a_definition(&notes.declarations, pos) {
+      note_chain(notes, token, (pos, cover.end));
       let call = (pos, cover.end.max(pos + 1));
       notes.last_call = Some(call);
       // (a macro of no parameters: a call's cover past its arguments is not known at the field's end)
