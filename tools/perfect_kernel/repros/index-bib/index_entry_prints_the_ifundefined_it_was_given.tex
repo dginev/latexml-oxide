@@ -1,0 +1,19 @@
+% mechanism: an `\index` entry is written to the .idx as text and read again; ours read it as a binding's own source, where
+%          LaTeXML writes its own test `\lx@ifundefined` for `\@ifundefined`, and printed that name
+% oracle:  pdflatex 0 `!`; the .idx holds `\@ifundefined` in both entries (makeindex splits at an `@` that is not quoted, and
+%          drops them; the text of the entry is what is checked)
+% engines: rust MAIN1751 prints "\lx@ifundefined" twice; 0.8.0 "\@ifundefined"
+% expect:  0 errors; the name as typed
+% status:  RED (MAIN1751) -> GREEN (RESCANBODY)
+% row:     errors 0
+% row:     warnings 0
+% row:     lacks `lx@ifundefined`
+% row:     has `<indexphrase key="ifundefined"><text font="typewriter">\@ifundefined</text></indexphrase>`
+% row:     has `<indexphrase key="verb"><verbatim font="typewriter">\@ifundefined</verbatim></indexphrase>`
+\documentclass{article}
+\usepackage[T1]{fontenc}
+\usepackage{makeidx}\makeindex
+\begin{document}
+Text\index{ifundefined@\texttt{\string\@ifundefined}}\index{verb@\verb|\@ifundefined|}.
+\printindex
+\end{document}

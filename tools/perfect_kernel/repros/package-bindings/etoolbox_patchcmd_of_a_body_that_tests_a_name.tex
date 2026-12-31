@@ -1,0 +1,42 @@
+% mechanism: `\patchcmd` rebuilds a macro from its text (etoolbox.sty:1219-1234, 1358-1382) and refuses a body that does not
+%          read back as itself. Ours read it back as a binding's own source, where LaTeXML writes its own test
+%          `\lx@ifundefined` for `\@ifundefined`: no body holding `\@ifundefined` could be patched.
+% witness: 2609.36554 (subdepth's `\dch@set@one`), 2507.00617 (algorithm2e's `\algocf@caption@algo`)
+% oracle:  pdflatex 0 `!`: "yes ok w. / yes ok wq. / ok wz1. / ok ok"
+% engines: rust MAIN1751: "yes fail x. / yes fail xq. / fail xz1. / fail fail"; 0.8.0 as TeX
+% expect:  0 errors; every patch acts, and `\ifpatchable` agrees
+% status:  RED (MAIN1751) -> GREEN (RESCANBODY)
+% requires: subdepth.sty algorithm2e.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<p>yes ok <emph font="italic">w</emph>.</p>`
+% row:     has `<p>yes ok <emph font="italic">w</emph>q.</p>`
+% row:     has `<p>ok <emph font="italic">w</emph>z1.</p>`
+% row:     has `<p>ok ok</p>`
+\documentclass{article}
+\usepackage{subdepth}
+\usepackage[ruled]{algorithm2e}
+\usepackage{hyperref,etoolbox,xpatch}
+\makeatletter
+\def\said#1{\csname said#1\endcsname}
+\def\say#1#2{\expandafter\gdef\csname said#1\endcsname{#2}}
+\def\plain{\@ifundefined{h}{x}{y}}
+\ifpatchable{\plain}{x}{\say{pa}{yes}}{\say{pa}{no}}
+\patchcmd{\plain}{x}{\emph{w}}{\say{a}{ok}}{\say{a}{fail}}
+\long\def\witharg#1{\@ifundefined{h}{x#1}{y}}
+\ifpatchable{\witharg}{x}{\say{pb}{yes}}{\say{pb}{no}}
+\patchcmd{\witharg}{x}{\emph{w}}{\say{b}{ok}}{\say{b}{fail}}
+\newcommand\withopt[2][z]{\@ifundefined{h}{x#1#2}{y}}
+\xpatchcmd{\withopt}{x}{\emph{w}}{\say{c}{ok}}{\say{c}{fail}}
+\patchcmd{\dch@set@one}{H_2}{H_3}{\say{d}{ok}}{\say{d}{fail}}
+\patchcmd{\algocf@caption@algo}{\hyper@refstepcounter{algocf}}{}{\say{e}{ok}}{\say{e}{fail}}
+\makeatother
+\begin{document}
+\said{pa} \said{a} \plain.
+
+\said{pb} \said{b} \witharg{q}.
+
+\said{c} \withopt{1}.
+
+\said{d} \said{e}
+\end{document}

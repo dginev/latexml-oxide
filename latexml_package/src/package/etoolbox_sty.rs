@@ -53,7 +53,7 @@ fn patch_tried_key(cs: &Token, search: &Tokens) -> String {
 /// `\etb@ifscanable`, :1358-1382 the rebuild): read after the `{`, a leading or trailing space stays a space token.
 /// `None` when the text does not read back inside its braces (a `%` of the body comments out the `}`).
 fn etb_rescan_body(text: &str) -> Option<Tokens> {
-  let wrapped = mouth::tokenize_internal(TeXString::assembled(s!("{{{text}}}")));
+  let wrapped = mouth::reread_at_letter(TeXString::assembled(s!("{{{text}}}")));
   let tokens = wrapped.unlist_ref();
   let mut depth = 0usize;
   for (i, t) in tokens.iter().enumerate() {
@@ -1741,9 +1741,10 @@ LoadDefinitions!({
       };
       let options = ExpandableOptions { protected, long, outer, tex_declared, ..Default::default() };
       // New definition in local scope
-      let patched = etb_rescan_body(&patched).map_or_else(|| patched.into(), ExpansionBody::from);
+      let patched = etb_rescan_body(&patched)
+        .unwrap_or_else(|| mouth::reread_at_letter(TeXString::assembled(patched)));
       install_definition(Expandable::new(cs, definition.unwrap().get_parameters().cloned(),
-          Some(patched), Some(options))?, None);
+          Some(patched.into()), Some(options))?, None);
       Ok(success)
     } else {
       Ok(missed)
