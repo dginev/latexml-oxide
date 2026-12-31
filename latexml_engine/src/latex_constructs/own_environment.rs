@@ -94,8 +94,8 @@ pub(super) fn begins_by_command(name: &str) -> bool {
 }
 
 /// Is `{name}` what LaTeX's `\begin{X}` makes it by running `\X` (latex.ltx:15346-15391)? Where `\X` is a copy of another
-/// command, or adds to our `{X}` (its `\endX` too), or runs another display of ours. Any other `\X` of the document's
-/// (a vector, latex.ltx's `{eqnarray}` again) leaves `\begin{X}` ours. Witnesses: OXIDIZED_DESIGN_DIVERGENCES #1589.
+/// command, or adds to our `{X}` (its `\endX` too), or runs another display of ours, and [`tex_ends_our_display`] is false.
+/// Any other `\X` (a vector, latex.ltx's `{eqnarray}` again) leaves `\begin{X}` ours. OXIDIZED_DESIGN_DIVERGENCES #1589.
 pub(super) fn document_environment_runs(name: &str) -> bool {
   // (a theorem's declaration is written over our commands: sect01.rs `theorem_runs_its_macros` tells its changes)
   if is_theorem(name) {
@@ -128,16 +128,18 @@ fn copies_another(cs: &Token, ours: &[Token]) -> bool {
     && native::command_meant(cs).is_some_and(|(command, _)| !ours.contains(&command))
 }
 
-/// Does the document's `\X`, for a display `{X}` of ours, open one of our displays that `\endX` ends as TeX does, by `$$`
-/// (latex.ltx:15739)? Ours ends by its own command only: in it `$$` runs `\end{X}`, so `\endX` again, without end
+/// Does the document's `\X`, for a display `{X}` of ours, open one that `\endX` ends as TeX does, by `$$`
+/// (latex.ltx:15739), or not at all? In a display of ours `$$` runs `\end{X}`, so `\endX` again, without end
 /// (math0001176, math0205305, math0410058, math0601531, math0611499, math9912101).
 fn tex_ends_our_display(start: &Token, end: &Token, own_begin: &Token) -> bool {
   // (`{displaymath}` is `\[`, latex.ltx:15734: `$$` does end it; amsmath's `\[` is `{equation*}`, which it does not)
   let dollars_end = |name: &str| name == "displaymath" && !package_loaded("amsmath");
   let opens = |t: &Token| begins_display(t).is_some_and(|name| !dollars_end(&name));
   let reaches = |cs: &Token, is: &dyn Fn(&Token) -> bool| is(cs) || runs(cs, from_file, is);
+  // (a cleared `\endX` leaves the end to a `$$` in the text)
+  let is_cleared = !is_defined_token(end) || x_equals(end, &T_CS!("\\@empty"));
   let states_the_end = states_display_end(end, &[]) || meets(end, from_file, states_display_end);
-  states_the_end
+  (is_cleared || states_the_end)
     && opens_display(own_begin)
     && reaches(start, &opens)
     && !reaches(start, &ends_display)

@@ -1,0 +1,18 @@
+% mechanism: a wrapped `\equation` whose `\endequation` is cleared (`\let` to `\relax`), the display ended by a `$$` of the text
+% oracle:  pdflatex 0 `!`: "Before.", a display, "Mid.", "End."
+% expect:  the display and every word; the `\end{equation}` left over errs, as with 0.8.0 and an unwrapped `\equation`
+% status:  RED (MAIN1751: 101 Errors, Fatal TooManyErrors, the text after the display lost) -> GREEN (LOOPEQ)
+% guard: the rows below
+% row:     errors 2
+% row:     count 1 `<equation `
+% row:     has `Before.`
+% row:     has `Mid.`
+% row:     has `End.`
+\documentclass{article}
+\makeatletter
+\let\w@eqn=\equation \def\equation{\relax\w@eqn}
+\let\endequation\relax
+\makeatother
+\begin{document}
+Before. \begin{equation} a=b $$ Mid.\end{equation} End.
+\end{document}
