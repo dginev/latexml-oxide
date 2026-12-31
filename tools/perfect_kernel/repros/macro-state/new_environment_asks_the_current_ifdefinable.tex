@@ -1,0 +1,26 @@
+% mechanism: `\@newenv` defines the begin code by `\new@command` (latex.ltx:1324-1331), so `\let\@ifdefinable\@rc@ifdefinable` before
+%   `\new@environment` redefines a defined environment, once: the kernel's test is back after it (`newcommand_asks_the_current_ifdefinable`).
+% witness: synthetic (sibling of 1012.3628)
+%   `\newtheorem` asks too (:17177-17192): a second declaration under the grant replaces the first.
+% oracle:  pdflatex 0 `!`: "kernel. [d: a :new] [o: b :new] (old c old) / Satz 1 Body."
+% engines: rust base 5130251c1 0 errors, "other. (old a old) (old [o]b old) (old c old)"
+% expect:  0 errors
+% status:  RED (base 5130251c1) -> GREEN (NEWCOMMANDIFDEFINABLE)
+% row:     errors 0
+% row:     has `>kernel. [d: a :new] [o: b :new] (old c old)</p>`
+% row:     count 3 `>Satz 1<`
+\documentclass{article}
+\makeatletter
+\newcommand\defenvironment{\let\@ifdefinable\@rc@ifdefinable\@star@or@long\new@environment}
+\newcommand\restored{\ifx\@ifdefinable\@@ifdefinable kernel\else other\fi}
+\makeatother
+\newenvironment{box1}{(old }{ old)}
+\newenvironment{box2}{(old }{ old)}
+\newtheorem{thm}{Theorem}
+\begin{document}
+\defenvironment{box1}[1][d]{[#1: }{ :new]}\restored.
+\begin{box1}a\end{box1} \begin{box1}[o]b\end{box1} \begin{box2}c\end{box2}
+
+\makeatletter\let\@ifdefinable\@rc@ifdefinable\newtheorem{thm}{Satz}\makeatother
+\begin{thm}Body.\end{thm}
+\end{document}

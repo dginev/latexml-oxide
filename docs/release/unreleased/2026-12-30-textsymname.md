@@ -1,0 +1,2 @@
+  - **A text symbol re-declared over a saved copy keeps its glyph** (`\let\polishL\L` then `\DeclareRobustCommand{\L}{…\polishL…}`, babel's russian, ukrainian and catalan): such documents ended in a Fatal.
+  - **`\let\@ifdefinable\@rc@ifdefinable\new@command` redefines again**, and a document's own `\@ifdefinable` is asked by `\newcommand` and `\newenvironment` (frankenstein's `abbrevs`, `moredefs`; `makecmds`).
