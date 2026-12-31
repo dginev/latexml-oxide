@@ -248,10 +248,20 @@ pub(in crate::base_utilities) fn load() -> Result<()> {
   // every heading: caspervector 23, sduthesis 36, tabular2 28, inkpaper-en;
   // Perl Base_Utility.pool.ltxml:1028 identical, KPE #149). Guard:
   // `perfect_kernel_batch54::ctex_argument_taking_p_macro_keeps_the_refnum`.
-  DefMacro!(
-    "\\lx@@therefnum@@{}",
-    "{\\normalfont\\lx@@p@the@@{#1}\\lx@empty\\lx@empty\\lx@empty}"
-  );
+  // A `\bibitem`'s number (LaTeXML's counter `@bibitem`) is printed by a `\cite`, `\hbox{K\c}` (latex.ltx:17771): its last
+  // macro meets the `}`, TeX's error; under hyperref the label brings the token after it (sect11.rs `bibcite_label_end`;
+  // 1611.08415). Guard rows `index-bib/{cite_label,hyperref_cite_label}_end*`.
+  DefMacro!("\\lx@@therefnum@@{}", sub[(ctr)] {
+    let mut form = vec![T_BEGIN!(), T_CS!("\\normalfont"), T_CS!("\\lx@@p@the@@"), T_BEGIN!()];
+    let printed_by_cite = ctr.to_string() == "@bibitem";
+    form.extend(ctr.unlist());
+    form.push(T_END!());
+    if !printed_by_cite {
+      form.extend([T_CS!("\\lx@empty"); 3]);
+    }
+    form.push(T_END!());
+    Ok(Tokens::new(form))
+  });
   // `\p@<ctr>\the<ctr>` in latex.ltx:14976's exact shape, resolved through
   // `counter_for_type` like `\lx@the@@`. Shared by the refnum and typerefnum
   // formatters so an argument-taking `\p@<ctr>` (`\labelformat`, latex.ltx:14978)
