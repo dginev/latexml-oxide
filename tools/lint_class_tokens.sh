@@ -48,8 +48,12 @@ done
 current() {
   {
     if [ ${#ROOTS[@]} -gt 0 ]; then
-      { grep -rl --include='*.rs' 'ltx_' "${ROOTS[@]}" || true; } | { grep -vE '/tests/|/tests\.rs$' || true; } \
-        | sort | while IFS= read -r f; do
+      # grep's status 1 is "no file holds ltx_"; 2 is a file it could not read, which fails the lint
+      files=$(grep -rl --include='*.rs' 'ltx_' "${ROOTS[@]}") || [ $? -eq 1 ] || {
+        echo "ERROR: a source file could not be read" >&2
+        exit 2
+      }
+      printf '%s\n' "$files" | { grep -vE '^$|/tests/|/tests\.rs$' || true; } | sort | while IFS= read -r f; do
         awk -v F="$f" '
           /^#\[cfg\(test\)\]/ { pend = 1; next }
           pend && /^(pub(\([a-z]+\))? )?mod [A-Za-z_0-9]+ *[{]/ { skip = 1; pend = 0; next }
@@ -70,7 +74,7 @@ current() {
       done
     fi
     if [ -d latexml_post/resources/XSLT ]; then
-      find latexml_post/resources/XSLT -name '*.xsl' | sort | while IFS= read -r f; do
+      find latexml_post/resources/XSLT -name '*.xsl' -type f | sort | while IFS= read -r f; do
         awk -v F="$f" '
           /ltx_/ {
             line = $0; sub(/^[ \t]+/, "", line); sub(/[ \t]+$/, "", line)
@@ -89,14 +93,20 @@ current() {
 # the baseline without comments and reasons, sorted
 listed() { { grep -vE '^[[:space:]]*(#|$)' "$BASELINE" || true; } | sed -E 's/  # [^\t]*$//' | sort; }
 
+now=$(current)
+
 if [[ "${1:-}" == "--bless" ]]; then
+  if [ -L "$BASELINE" ]; then
+    echo "ERROR: $BASELINE is a symbolic link; --bless writes a regular file only." >&2
+    exit 2
+  fi
   old=$(mktemp)
   trap 'rm -f "$old"' EXIT
   if [ -f "$BASELINE" ]; then cp "$BASELINE" "$old"; fi
   {
     echo "# tools/lint_class_tokens_baseline.txt — the hand-built ltx_ class tokens tools/lint_class_tokens.sh admits."
     echo "# \`<file>\\t<the line, trimmed>\`, a permanent false positive with a trailing \`  # <reason>\`; it only shrinks."
-    current | awk -F'\t' -v old="$old" '
+    printf '%s\n' "$now" | sed '/^$/d' | awk -F'\t' -v old="$old" '
       BEGIN {
         while ((getline entry < old) > 0) {
           at = match(entry, /  # [^\t]*$/)
@@ -115,7 +125,6 @@ if [[ ! -f "$BASELINE" ]]; then
   exit 2
 fi
 
-now=$(current)
 added=$(comm -13 <(listed) <(printf '%s\n' "$now") | sed '/^$/d')
 stale=$(comm -23 <(listed) <(printf '%s\n' "$now") | sed '/^$/d')
 status=0

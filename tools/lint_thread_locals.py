@@ -140,7 +140,9 @@ def rust_files():
         for dirpath, dirnames, filenames in os.walk(os.path.join(ROOT, crate)):
             dirnames[:] = sorted(d for d in dirnames if d != "target")
             for name in sorted(filenames):
-                if name.endswith(".rs"):
+                # regular files only: a link or a FIFO named `x.rs` is not this tree's source
+                path = os.path.join(dirpath, name)
+                if name.endswith(".rs") and os.path.isfile(path) and not os.path.islink(path):
                     yield os.path.relpath(os.path.join(dirpath, name), ROOT)
 
 
@@ -252,6 +254,9 @@ def main():
         return 0
     keys = sorted((key for key, _ in untagged), key=lambda k: k.encode())
     if "--bless" in sys.argv[1:]:
+        if os.path.islink(BASELINE):
+            print("ERROR: the baseline is a symbolic link; --bless writes a regular file only.")
+            return 2
         with open(BASELINE, "w", encoding="utf-8") as handle:
             handle.write("# tools/lint_thread_locals_baseline.txt — the thread_local! cells not yet tagged `// tl: …`\n")
             handle.write("# (tools/lint_thread_locals.py). `<file>\\t<CELL>`; it only shrinks: tag a cell, delete its line.\n")

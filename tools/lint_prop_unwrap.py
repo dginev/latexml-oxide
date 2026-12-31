@@ -43,9 +43,10 @@ def current():
         for dirpath, dirnames, filenames in os.walk(os.path.join(ROOT, d)):
             dirnames.sort()
             for name in sorted(filenames):
-                if not name.endswith(".rs"):
-                    continue
                 path = os.path.join(dirpath, name)
+                # regular files only: a link or a FIFO named `x.rs` is not this tree's source
+                if not name.endswith(".rs") or not os.path.isfile(path) or os.path.islink(path):
+                    continue
                 with open(path, encoding="utf-8", errors="replace") as handle:
                     text = handle.read()
                 rel = os.path.relpath(path, ROOT)
@@ -81,6 +82,9 @@ def main():
     have = collections.Counter(keys)
     baseline, want = read_baseline()
     if "--bless" in sys.argv[1:]:
+        if os.path.islink(BASELINE):
+            print("ERROR: the baseline is a symbolic link; --bless writes a regular file only.")
+            return 2
         with open(BASELINE, "w", encoding="utf-8") as handle:
             handle.write("# tools/lint_prop_unwrap_baseline.txt — the property unwraps tools/lint_prop_unwrap.py admits.\n")
             handle.write("# `<file>\\t<the match, blanks removed>  # <reason>`; it only shrinks (a stale entry fails).\n")
