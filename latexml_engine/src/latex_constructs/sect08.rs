@@ -189,6 +189,7 @@ pub(crate) fn load() -> Result<()> {
     if let Some(name) = active_character_latex_name(&cs) && !is_defined_token(&name) {
       Error!("latex", "undefined", s!("Command {} undefined", cs.to_string()));
     }
+    restore_kernel_ifdefinable();
     define_command(&cs, nargs_num.value_of(), opt, &body, star, protected)
   });
   // What the document's own `\@ifdefinable` runs when it grants the name: `\cs{<n>}{<1, with a default>}{<default>}{<body>}`.
@@ -251,6 +252,10 @@ pub(crate) fn load() -> Result<()> {
         is_definable_latex(&cs)?.0 || copy_provides_environment_yields(&cs) || signature_routed_mark_yields(&cs)
       },
     };
+    // (latex.ltx:1343-1349 ends in `\new@command`, which uses up a grant, or in `\renew@command\reserved@a`)
+    if current_ifdefinable() == Definability::Own && !definable {
+      restore_kernel_ifdefinable();
+    }
     // (one that would loop under 2.09 compatibility is dropped silently, as LaTeX keeps a defined command silently)
     if !locked_guess && definable && compatibility_redefinition_loops(&cs, &body).is_none() {
       let nargs = nargs.value_of();
@@ -263,6 +268,7 @@ pub(crate) fn load() -> Result<()> {
   DefPrimitive!("\\declare@robustcommand DefToken [Number][]{}",
   sub[(cs,nargs,opt,body)] {
     let (star, _) = declared_prefix()?;
+    restore_kernel_ifdefinable();
     let nargs = nargs.value_of();
     // (the inner `\cs␣` is `\@protected@testopt\cs␣\\cs␣{<default>}`, :1412-1428)
     let cs_args = if cs.get_catcode() == Catcode::CS {
@@ -2263,6 +2269,14 @@ fn current_ifdefinable() -> Definability {
   }
 }
 
+/// `\renew@command` and `\declare@robustcommand` define by `\new@command` under `\@rc@ifdefinable` (latex.ltx:1294,
+/// :1402, :1425), which leaves `\@ifdefinable` the kernel's, whatever it meant before.
+fn restore_kernel_ifdefinable() {
+  if !x_equals(&T_CS!("\\@ifdefinable"), &T_CS!("\\@@ifdefinable")) {
+    Let!("\\@ifdefinable", "\\@@ifdefinable");
+  }
+}
+
 /// The arguments of a declaration as braced groups, for `\lx@define@command` and `\lx@define@environment`: the
 /// leading ones, `{1}{<default>}` or `{}{}`, then the bodies.
 fn braced_declaration<const N: usize, const M: usize>(
@@ -2270,8 +2284,15 @@ fn braced_declaration<const N: usize, const M: usize>(
   opt: Option<Tokens>,
   bodies: [Tokens; M],
 ) -> Vec<Token> {
-  let flag = if opt.is_some() { Tokens!(T_OTHER!("1")) } else { Tokens!() };
-  let groups = leading.into_iter().chain([flag, opt.unwrap_or_default()]).chain(bodies);
+  let flag = if opt.is_some() {
+    Tokens!(T_OTHER!("1"))
+  } else {
+    Tokens!()
+  };
+  let groups = leading
+    .into_iter()
+    .chain([flag, opt.unwrap_or_default()])
+    .chain(bodies);
   groups
     .flat_map(|group| {
       let mut braced = vec![T_BEGIN!()];
@@ -2292,7 +2313,8 @@ fn define_command(
   protected: bool,
 ) -> Result<Vec<Digested>> {
   let macro_args = optional_command_args(cs, nargs, opt, body, star)?;
-  DefMacro!(*cs, macro_args, body.clone(), protected => { protected }, tex_declared => { star && nargs > 0 });
+  let tex_declared = star && nargs > 0;
+  DefMacro!(*cs, macro_args, body.clone(), protected => { protected }, tex_declared => { tex_declared });
   Ok(vec![])
 }
 
@@ -2309,7 +2331,8 @@ fn define_environment(
 ) -> Result<()> {
   let name_cs = T_CS!(s!("\\{name}"));
   let converted_args = optional_command_args(&name_cs, nargs, opt, &begin, star)?;
-  DefMacro!(name_cs, converted_args, begin, protected => { protected }, tex_declared => { star && nargs > 0 });
+  let tex_declared = star && nargs > 0;
+  DefMacro!(name_cs, converted_args, begin, protected => { protected }, tex_declared => { tex_declared });
   DefMacro!(T_CS!(s!("\\end{name}")), None, end, protected => { protected });
   yield_guessed_environment(name);
   Ok(())
