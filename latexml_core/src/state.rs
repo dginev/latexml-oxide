@@ -1948,6 +1948,7 @@ fn drop_heading_wrapper(token: &Token, refused: &Stored, scope: Option<Scope>) {
   if (wrapper_dropped || is_own_robust(token))
     && let Some(kernels) = kernel_heading(token)
   {
+    note_copy_provides_assignment(token);
     set_heading(token, kernels, scope);
   }
 }
