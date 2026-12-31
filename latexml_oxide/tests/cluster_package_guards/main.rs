@@ -710,6 +710,7 @@ mod perfect_kernel_batchgl1;
 mod perfect_kernel_batchglspostdot;
 /// INLINETIKZBASE: a picture inside a larger formula is its wrapped svg; nested math keeps its `ltx:Math`.
 mod perfect_kernel_batchgnflink;
+mod perfect_kernel_batchgroupdepthlimit;
 /// GUESSOPTOUT: latexml.sty's tabular-header guess options take effect on a repeat load (issue 1393); OD 1334.
 mod perfect_kernel_batchguessoptout;
 /// HALIGNINT: a picture's text sets `\halign` as TeX does; `align=` lines and pgf matrices stay SVG; OD #1167.

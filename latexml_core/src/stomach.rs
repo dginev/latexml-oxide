@@ -3370,8 +3370,8 @@ fn pop_frames_to(depth: usize) -> Result<()> {
   })
 }
 
-/// [`digest`], unless the run never ends (a runaway Fatal: pushback, recursion): then `None`, the frames and boxes it left
-/// open dropped and its diagnostics discarded. A run that ends is an ordinary one: its assignments stay, which its boxes
+/// [`digest`], unless the run never ends (a runaway Fatal: pushback, recursion, open groups): then `None`, the frames and
+/// boxes it left open dropped and its diagnostics discarded. A run that ends is an ordinary one: its assignments stay, which its boxes
 /// may name by number when the document is built (a formula's `\lx@xmref`, an `\index` entry), and a journal is free for
 /// the runs inside it (a sub-caption's tags), unlike [`digest_speculatively`]'s.
 pub fn digest_if_it_ends(tokens: Tokens) -> Result<Option<Digested>> {
@@ -3382,7 +3382,7 @@ pub fn digest_if_it_ends(tokens: Tokens) -> Result<Option<Digested>> {
       let runaway = result.as_ref().is_err_and(|err| {
         matches!(
           err.category,
-          ErrorCategory::PushbackLimit | ErrorCategory::Recursion
+          ErrorCategory::PushbackLimit | ErrorCategory::Recursion | ErrorCategory::GroupLimit
         )
       });
       if runaway && !resource_fatal_before {

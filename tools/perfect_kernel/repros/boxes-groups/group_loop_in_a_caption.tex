@@ -1,0 +1,19 @@
+% witness: synthetic
+% oracle:  pdflatex "TeX capacity exceeded, sorry [main memory size=5000000]", no PDF
+% engines: rust MAIN1755 Fatal:oom:alloc_failed, no document
+% expect:  Fatal:Timeout:GroupLimit at the 10,001st open group, what was read before it kept; the figure closes with its caption
+% status:  RED (MAIN1755) -> GREEN (GROUPDEPTHLIMIT)
+% row:     errors 0
+% row:     fatals 1
+% row:     count 1 `Before.`
+% row:     has `<caption><tag close=": ">Figure 1</tag>Cap </caption>`
+% row:     lacks `After.`
+\documentclass{article}
+\newcommand\x{\begingroup\x}
+\begin{document}
+Before.
+
+\begin{figure}\caption{Cap \x}\end{figure}
+
+After.
+\end{document}

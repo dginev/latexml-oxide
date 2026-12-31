@@ -7943,6 +7943,24 @@ pub fn dump_top_frame_keys() -> String {
   entries.join(", ")
 }
 
+/// The most groups open at once: one more is an endless loop's, where TeX stops at 255 (tex.web §274; OD 1622). Our
+/// frames also serve boxes and modes; the deepest of 368 papers traced holds 122 (2102.05736).
+pub const GROUP_DEPTH_LIMIT: usize = 10_000;
+
+/// The Fatal of the group past [`GROUP_DEPTH_LIMIT`] (2102.08340): no `Result` reaches the caller of [`push_frame`], so
+/// it is stashed (`error::record_last_fatal`) and the next digestion step raises it.
+#[cold]
+#[inline(never)]
+fn group_limit_fatal() {
+  let fatal = Error::from(ErrorData {
+    target:   ErrorTarget::Timeout,
+    category: ErrorCategory::GroupLimit,
+    message:  s!("Group nesting limit of {GROUP_DEPTH_LIMIT} exceeded, infinite loop?"),
+  });
+  fatal.log_fatal();
+  record_last_fatal(&fatal);
+}
+
 pub fn push_frame() {
   // Easy: just push a new undo frame.
   if *crate::stomach::TRACE_FRAMES {
@@ -7952,7 +7970,15 @@ pub fn push_frame() {
       get_frame_depth() + 1
     );
   }
-  state_mut!().undo.push_front(UndoFrame::default());
+  let frames = {
+    let undo = &mut state_mut!().undo;
+    undo.push_front(UndoFrame::default());
+    undo.len()
+  };
+  // (the bottom frame is no group; `==`: the frames stay open while the document is built, whose pushes raise nothing)
+  if frames == GROUP_DEPTH_LIMIT + 2 {
+    group_limit_fatal();
+  }
 }
 
 /// Snapshot of the keys currently bound at the topmost (calling) undo frame

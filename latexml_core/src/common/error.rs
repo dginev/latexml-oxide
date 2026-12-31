@@ -861,6 +861,7 @@ pub fn resource_fatal_copy(e: &Error) -> Option<Error> {
     C::PushbackLimit => C::PushbackLimit,
     C::Recursion => C::Recursion,
     C::IfLimit => C::IfLimit,
+    C::GroupLimit => C::GroupLimit,
     C::MemoryBudget => C::MemoryBudget,
     C::TimeBudget => C::TimeBudget,
     C::Convert => C::Convert,
@@ -894,14 +895,14 @@ pub fn record_last_fatal(e: &Error) {
 }
 
 /// Unlatch the latched resource fatal when it is a runaway limit of the expansion in progress — the pushback, a
-/// recursion — for a run the document never makes, discarded with it (`title_page_probe_run`). A limit of the
-/// conversion stays latched as the document's: its deadline, its memory budget, its token budget, its conditional
-/// ids. (The token count itself does not carry past the failed run: `reading_from_mouth`'s error path resets the
+/// recursion, the groups it opened — for a run the document never makes, discarded with it (`title_page_probe_run`). A
+/// limit of the conversion stays latched as the document's: its deadline, its memory budget, its token budget, its
+/// conditional ids. (The token count itself does not carry past the failed run: `reading_from_mouth`'s error path resets the
 /// gullet's `progress`, gullet.rs.) Whether it was one.
 pub fn unlatch_runaway_fatal() -> bool {
   use ErrorCategory as C;
   let runaway = LAST_RESOURCE_FATAL.with(|c| {
-    matches!(c.borrow().as_ref(), Some(e) if matches!(e.category, C::PushbackLimit | C::Recursion))
+    matches!(c.borrow().as_ref(), Some(e) if matches!(e.category, C::PushbackLimit | C::Recursion | C::GroupLimit))
   });
   if runaway {
     LAST_RESOURCE_FATAL.with(|c| *c.borrow_mut() = None);
@@ -1634,6 +1635,8 @@ pub enum ErrorCategory {
   TokenLimit,
   PushbackLimit,
   IfLimit,
+  /// More groups open than `state::GROUP_DEPTH_LIMIT`.
+  GroupLimit,
   MemoryBudget,
   /// Math parsing stopped so that the document is written before the time limit (`stomach::time_budget`).
   TimeBudget,
@@ -1720,6 +1723,7 @@ impl fmt::Display for ErrorCategory {
       TokenLimit => write!(f, "token_limit"),
       PushbackLimit => write!(f, "pushback_limit"),
       IfLimit => write!(f, "if_limit"),
+      GroupLimit => write!(f, "group_limit"),
       MemoryBudget => write!(f, "memory_budget"),
       TimeBudget => write!(f, "time_budget"),
       ReadBudget => write!(f, "read_budget"),

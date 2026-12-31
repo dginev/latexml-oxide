@@ -1,0 +1,15 @@
+% witness: synthetic (glossary_field_opening_groups_without_end without its braces)
+% oracle:  pdflatex 0 errors: the symbol is never printed
+% engines: rust MAIN1755 Fatal:oom:alloc_failed, no document; GROUPDEPTHLIMIT Fatal:Timeout:GroupLimit, no text
+% expect:  as glossary_field_opening_groups_without_end
+% status:  RED (row CELLREADSON)
+\documentclass{article}
+\def\x{\begingroup\x}
+\usepackage{glossaries}\makeglossaries
+\newglossaryentry{g}{name=gee,description={Desc},symbol={S\x}}
+\begin{document}
+Before. A \gls{g} b.
+\printglossary
+
+After.
+\end{document}
