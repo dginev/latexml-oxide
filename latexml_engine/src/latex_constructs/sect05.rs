@@ -1708,7 +1708,8 @@ pub(crate) fn load() -> Result<()> {
     Ok(out)
   });
   DefMacro!("\\lx@cited@title", sub[_args] { Ok(cited_title::cited_title()) });
-  DefMacro!("\\lx@replay@thanks", sub[_args] { Ok(Tokens!(cited_title::replay_thanks())) });
+  // (protected, as LaTeX's `\thanks` is robust: a `\MakeUppercase` around the note would change `\thefootnote`)
+  DefMacro!("\\lx@replay@thanks", sub[_args] { Ok(Tokens!(cited_title::replay_thanks())) }, protected => true);
   // A field read as set, which prints nothing ([`FIELDS_SET`]).
   DefMacro!("\\lx@held@field", "\\@empty");
   // LaTeX's `\maketitle` called from the class's in the replay: its `\@maketitle` alone, the frontmatter being made.

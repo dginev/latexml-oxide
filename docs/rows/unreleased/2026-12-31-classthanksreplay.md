@@ -3,7 +3,7 @@
 v0.8.2:
 
   - CLASSNOTEROLE — [frontmatter] a class's own "* Corresponding author" note, alone in the emptied author cell of its title
-    block, stands as a footnote below the abstract, not on the creator it marks (Science China classes, 104 papers;
+    block, stands as a footnote below the title block, not on the creator it marks (Science China classes, 104 papers;
     2309.07117). Fix: a title-block note after `\@author` handed to `write_role_notes` (`frontmatter/insert.rs`), its creator
     found by the e-mail in it; 1
   - CLASSNOTEEMAILHELD — [frontmatter] the same note reads "(email: )", or is a bare "Email:" (2506.11521, 2303.11117), as
@@ -23,6 +23,12 @@ v0.8.2:
     store of the document in it (`\thanks{\@fund}`) the store is handed on again, and a block measured in a box first
     queues it twice; its text is read past the block, so a macro local to it is undefined (1 Error). pdflatex prints one;
     0.8.0 the same but for the measured one. No paper seen. Fix: set it in place, as a copy of it is; 1
+  - STORETWICENOTE — [frontmatter] a class macro that stores a field and forwards it (`\def\TTL#1{\gdef\@TTL{#1}\title{#1}}`, epl2.cls,
+    gsp.cls), with a note in it: the note is written twice, from the frontmatter and from the title block that prints the store
+    (pdflatex once). A class that copies `\thanks` inside its `\@maketitle`, or not at all, did so before too. No paper seen.
+    Fix: a store that equals a claimed field sets no note of its own in the block; 1
+  - EMPTYFORMULAMARK — [notes] a `\thefootnote` that is an empty formula (`\ensuremath{\ifcase\value{footnote}\or *\fi}` at 0) is
+    written `mark="$$"` and shown on the page (2312.11547); pdflatex prints no mark. Fix: an empty formula is no mark; 1
 
 ## Notes
 
@@ -36,4 +42,5 @@ v0.8.2:
 
 - CLASSTHANKSREPLAY — the replay's `\thanks` is a macro of its own (`\lx@replay@thanks`, `cited_title.rs`), whose copies set
   the note where the title block runs and nothing beside it. Guards: rows
-  `sectioning-frontmatter/title_block_note_through_a_copy_of_thanks`, `title_block_store_with_a_note_of_the_document`.
+  `sectioning-frontmatter/title_block_note_through_a_copy_of_thanks`, `title_block_store_with_a_note_of_the_document`,
+  `title_block_note_under_a_change_of_case`.
