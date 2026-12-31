@@ -1,0 +1,25 @@
+% mechanism: an `mn.cls` over the older mn.sty, which has the table of note marks (mn.sty:1628-1633) but no `\fixfootnotes`: its
+%   `\section` (:1017) leaves the notes in symbols
+% witness: 1104.5093
+% oracle:  pdflatex 0 `!` (its class): ⋆ † ‡
+% engines: rust MAIN1737 1 2 3 (its class: ∗ † ‡, then "Counter too large" at the tenth); perl 1 2 3
+% expect:  0 errors; ⋆ † ‡
+% status:  GREEN (SINGLES10)
+% row:     errors 0
+% row:     has `<note mark="⋆" role="footnote"`
+% row:     has `<note mark="†" role="footnote"`
+% row:     has `<note mark="‡" role="footnote"`
+\begin{filecontents}{mn.cls}
+\ProvidesClass{mn}[1996/08/26 mn.sty]
+\LoadClass{article}
+\def\@fnsymbol#1{\ifcase#1\or\mbox{$\star$}\or\dagger\or\ddagger\else***\fi\relax}
+\renewcommand{\thefootnote}{\mbox{{$\fnsymbol{footnote}$}}}
+\end{filecontents}
+\documentclass{mn}
+\begin{document}
+Z.\footnote{Note 0.}
+\section{One}
+A.\footnote{Note 1.}
+\section{Two}
+B.\footnote{Note 2.}
+\end{document}

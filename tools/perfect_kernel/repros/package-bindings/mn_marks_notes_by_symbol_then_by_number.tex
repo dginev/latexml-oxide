@@ -1,0 +1,21 @@
+% mechanism: the `mn.cls` papers ship is mn2e.cls under its older name: its own table of note marks (mn.cls:1239-1252) up to
+%   the first `\section`, whose `\fixfootnotes` (:606-615, :1254-1260) numbers them from 1
+% witness: 0804.2294, 1401.6842, 1507.05334, astro-ph0406036
+% oracle:  pdflatex 0 `!` (0804.2294's class): ⋆ for the `\thanks`, †, then 1 to 11
+% engines: rust MAIN1737 1 to 12; "\mbox{{$*$}}" … and 3 errors (Counter too large) with the class file beside it
+% expect:  0 errors; ⋆ †, then 1 to 11
+% status:  GREEN (SINGLES10)
+% row:     errors 0
+% row:     has `mark="⋆" role="thanks"`
+% row:     has `<note mark="†" role="footnote"`
+% row:     count 1 `<note mark="1" role="footnote"`
+% row:     has `<note mark="11" role="footnote"`
+\documentclass{mn}
+\begin{document}
+\title{T}\author{A. Author\thanks{Univ A.}}
+\maketitle
+Z.\footnote{Note 0.}
+\section{One}
+\newcount\n
+\loop\ifnum\n<11 \advance\n1 T.\footnote{Note \the\n.} \repeat
+\end{document}
