@@ -1,0 +1,25 @@
+% mechanism: l3text changes a character kept by its expansion by its code point (expl3-code.tex:36623-36631,
+%   :36873-36925), which LaTeX 2022-06 brought with the \protected characters (ltnews35.tex:506-516)
+% witness: 2102.07551 (a title in \MakeUppercase)
+% oracle:  pdflatex 0 `!`: "A МАЛЫЕ БУКВЫ, ЁЖ. B большие, ёж. C Яблоко и груша. D МАЛЫЕ x БУКВЫ. E А ЖИР нет. F ЯБЛОКО.
+%   G Яблоко и. H яблоко."
+% engines: rust MAIN1742 the same, by way of \cyrya; with the characters \protected alone, no letter changed
+% status:  GREEN
+% requires: t2aenc.def russianb.ldf textcase.sty
+% row:     errors 0
+% row:     has `A МАЛЫЕ БУКВЫ, ЁЖ. B большие, ёж. C Яблоко и груша.`
+% row:     has `D МАЛЫЕ <Math`
+% row:     has `</Math> БУКВЫ. E А`
+% row:     has `font="bold">ЖИР</text> нет. F ЯБЛОКО. G Яблоко и. H яблоко.`
+\documentclass{article}
+\usepackage[utf8]{inputenc}
+\usepackage[T1,T2A]{fontenc}
+\usepackage[russian]{babel}
+\usepackage{textcase}
+\begin{document}
+A \MakeUppercase{малые буквы, ёж}. B \MakeLowercase{БОЛЬШИЕ, Ёж}. C \MakeTitlecase{яблоко и груша}.
+D \MakeTextUppercase{малые $x$ буквы}. E \MakeUppercase{а~\textbf{жир} \NoCaseChange{нет}}.
+\ExplSyntaxOn
+F~\text_uppercase:n{яблоко}.~G~\text_titlecase_first:n{яблоко~и}.~H~\text_lowercase:n{ЯБЛОКО}.
+\ExplSyntaxOff
+\end{document}

@@ -1,0 +1,18 @@
+% mechanism: as case_change_declared_cyrillic, for characters an \edef, \unexpanded or an e-type assignment kept:
+%   MAIN1742's \edef held \X2\cyrgup, no letter to any case changer
+% witness: 2102.07551's class
+% oracle:  pdflatex 0 `!`: "A ҐЄЇ. B ҐЄЇ. C ҐЄЇ."
+% engines: rust MAIN1742 "A . B ґєї. C ." (A and C lost)
+% status:  GREEN
+% requires: x2enc.def
+% row:     errors 0
+% row:     has `A ҐЄЇ. B ҐЄЇ. C ҐЄЇ.`
+\documentclass{article}
+\usepackage[utf8]{inputenc}
+\usepackage[X2,T1]{fontenc}
+\newcommand\X[1]{{\fontencoding{X2}\selectfont#1}}
+\begin{document}
+\edef\a{ґєї}
+A \X{\MakeUppercase{\a}}. B \X{\MakeUppercase{\unexpanded{ґєї}}}.
+C \ExplSyntaxOn\tl_set:Ne\l_tmpa_tl{\text_uppercase:n{ґєї}}\X{\l_tmpa_tl}\ExplSyntaxOff.
+\end{document}

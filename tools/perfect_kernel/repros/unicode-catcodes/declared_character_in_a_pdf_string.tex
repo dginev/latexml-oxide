@@ -1,0 +1,19 @@
+% mechanism: hyperref's \pdfstringdef expands its text in an \edef, where a declared character stays itself
+%   (utf8.def:157-193) and becomes its own character of the PDF string
+% witness: 2112.05631 (reduced: the engine rule alone)
+% oracle:  pdflatex 0 `!`, pdfinfo's Title "a−b → λόγος"
+% engines: rust MAIN1742 content="a-b LGR"
+% status:  GREEN
+% requires: lgrenc.def lgrenc.dfu
+% row:     errors 0
+% row:     has `<rdf about="" content="a−b → λόγος" property="dcterms:title"/>`
+\documentclass{article}
+\usepackage[utf8]{inputenc}
+\usepackage[T1,LGR]{fontenc}
+\usepackage[unicode]{hyperref}
+\DeclareUnicodeCharacter{2212}{\ensuremath{-}}
+\DeclareUnicodeCharacter{2192}{\ensuremath{\to}}
+\hypersetup{pdftitle={a−b → λόγος}}
+\begin{document}
+Text.
+\end{document}
