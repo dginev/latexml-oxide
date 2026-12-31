@@ -13802,7 +13802,7 @@ the row carries the class. Completes #547's open `\lefteqn{x=} & …` residual (
 
 ## 625. An alignment cell holding only an `\index` or an anchor is dropped; an eqnarray row drops what its math floated up
 
-- Alignment.pm:464-477 counts a cell empty when its content measures under 1pt (and holds no `alignmentPreserve`
+- Alignment.pm:464-477 counts a cell empty when its content measures under 1sp (and holds no `alignmentPreserve`
   box, which only `\label` sets, latex_constructs.pool.ltxml:3792), and skippable when empty; `beAbsorbed`
   (Alignment.pm:370) absorbs only cells that are not skippable. A cell whose only content is an `\index` or a
   `\hypertarget{…}{}` anchor (in an eqnarray, inside the template's math) measures 0pt, so the indexmark and the
