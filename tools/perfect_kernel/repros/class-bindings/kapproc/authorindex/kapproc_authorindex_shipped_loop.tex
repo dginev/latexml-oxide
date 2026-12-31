@@ -1,0 +1,16 @@
+% mechanism: the binding owns `\startauthorindex`, `\anx`, `\anxx` (kapproc_cls.rs), so the shipped copy's are declined
+%          (OXIDIZED_DESIGN_DIVERGENCES #731) and its `\,` is never made to call itself: `\anx{Name*}` prints the name
+%          up to its first `*`, `\anxx` and `\startauthorindex` nothing; the copy's own `\copyonly` stays
+% witness: astro-ph0501138 (`\startauthorindex` in the preamble, then `\anxx{R.F.G.~Wyse}`: Fatal PushbackLimit)
+% oracle:  pdflatex with the stand-in kapproc.cls beside it: `! TeX capacity exceeded, sorry [input stack size=10000].`
+%          at the formula (the class's own defect under LaTeX2e); the text before it "Silent. Shown Jane Roe here. COPYONLY."
+% engines: rust MAIN1721: 1 Fatal (PushbackLimit), no document; Perl: no binding, the copy read raw
+% expect:  0 errors, 0 fatals (perfect_kernel_batchkapproc::author_index_commands_are_the_bindings)
+% status:  RED (MAIN1721) -> GREEN (SINGLES5)
+\documentclass{kapproc}
+\startauthorindex
+\begin{document}
+\articletitle{Title}
+\anxx{R.F.G.~Wyse}Silent. Shown \anx{Jane Roe*} here. \copyonly.
+Math $\sim 2.5\, { L}_\odot$ end.
+\end{document}

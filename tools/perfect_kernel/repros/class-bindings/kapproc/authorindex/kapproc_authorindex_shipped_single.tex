@@ -1,0 +1,12 @@
+% mechanism: one `\anx` with a shipped copy (the class's `\startauthorindex` runs once in TeX: no loop): the name is
+%          printed once and `\,` in math stays the thin space
+% witness: none (the control of astro-ph0501138's shape)
+% oracle:  pdflatex 0 errors with the stand-in kapproc.cls beside it: "Shown Jane Roe here and a b."
+% engines: rust MAIN1721 the same text (the copy's `\anx`, a second space before the name)
+% expect:  0 errors (perfect_kernel_batchkapproc::author_index_commands_are_the_bindings)
+% status:  CONTROL
+\documentclass{kapproc}
+\begin{document}
+\articletitle{Title}
+Shown \anx{Jane Roe} here and $a\,b$.
+\end{document}
