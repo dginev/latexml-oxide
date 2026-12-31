@@ -482,6 +482,18 @@ Fatal salvage, the severity and count of Errors and Warnings, time budgets, diff
     contrib can call it; `NEXT_TESTTIDY`; 1
   - ERRORCAPBYPASS — [diagnostics] 2302.01757 logs 502 Errors before its Fatal: some Errors pass the 100-Error stop;
     which ones is not known; `RC_SINGLES2`; 1
+  - SALVAGEFLOOR — [diagnostics] a loop or capacity Fatal in the body keeps nothing: 40 paragraphs and then
+    `\def\w{a \w}\w` give a 39-byte page (`Stomach:Recursion` drops the innermost list, which is the body;
+    `Timeout:Recursion`, the pushback and token limits keep nothing by design). Keep the body up to the last finished
+    paragraph for every limit Fatal, after letting the loop's tokens to `\relax` as Perl's `hardYankProcessing` does
+    (`Error.pm:330-334`), under a small build budget; witness for the budget 2605.25400. Takes the loop part of
+    FATALSHRUNK and SALVAGEGIANT; `ADV10_FAILURE` step 1; needs DG's ruling before the cut-off, else here; 5
+  - ERRCAPPAR — [diagnostics] the 100-Error cap is a document total (Perl's); TeX's count resets at every paragraph
+    (tex.web:1786-1789, :21183). 150 paragraphs with one stray `}` each: pdflatex 150 errors and a 4-page PDF, ours a
+    Fatal at 101 and the last 49 paragraphs lost. tikz papers already run with a cap of 1,000 (`tikz_sty.rs:45-46`).
+    Proposed: per-paragraph count, document ceiling 1,000, same-message cap keyed on position; an OD entry; answers
+    FA5ERRCAP and ERRCAP395; needs DG's ruling and SALVAGEFLOOR first (1302.1281 keeps less at end of input than at
+    the Fatal); `ADV10_FAILURE` step 2; 5
 
 ## 5. Kernel: expansion and digestion
 
@@ -1137,10 +1149,11 @@ TeX and LaTeX kernel semantics: expansion, catcodes and characters, registers, g
   - ITEMTHELABEL — [kernel] `\item[\labelenumi]`, `\item[\theenumi]` or `\item[\@itemlabel]` in a plain `enumerate` prints "." where
     pdflatex prints "1.": `ref_step_item_counter` empties `\the<counter>` as Perl does (`binding/counter/dialect.rs`); 1
   - GERMANTODAY — [locale] `\usepackage[germanb]{babel}` prints `\today` in English; 1
-  - CJKGBBYTES — [unicode] `{CJK}{GB}`, `{GBK}` and `{Bg5}` with real bytes print Latin-1 letters and say nothing (1607.00157,
-    1002.2039, 1607.07940, 1509.06686: Chinese names): the two-byte readers need a table of the encoding, which no crate here has.
-    Minimal: `\begin{CJK*}{GB}{gbsn}^^d6^^d0^^ce^^c4\end{CJK*}` is 中文; pinned as is by `wrongfix_cjk_gb_name_bytes_are_no_mark`
-    (`H. Chen (³»¶)`); Perl gives `Error:undefined:{CJK*}`; 2
+  - CJKGBBYTES — [unicode] `{CJK}{GB}`, `{GBK}` and `{Bg5}` with real bytes print Latin-1 letters and say nothing
+    (1607.00157, 1002.2039, 1607.07940, 1509.06686: Chinese names): the two-byte readers need a table of the encoding, which
+    no crate here has. Minimal: `\begin{CJK*}{GB}{gbsn}^^d6^^d0^^ce^^c4\end{CJK*}` is 中文; pinned as is by
+    `wrongfix_cjk_gb_name_bytes_are_no_mark` (`H. Chen (³»¶)`); Perl gives `Error:undefined:{CJK*}`; `lexer.rs:317`; #1086
+    fixed the mark read and the lost ")" (the guard's comment says CJKGB); 2
   - CAPTWO — [kernel] two main captions in one float: both labels name the last number (KNOWN_PERL_ERRORS #396; 1906.05996,
     1910.02034, 2501.14271, 2406.07546, 2407.03746). A caption would need to make a panel of its own; 2
   - INLINEPANEL — [digestion] a captioned minipage after ink or `\ ` on its line is an inline box, so its caption is
@@ -2027,6 +2040,12 @@ Title, authors, affiliations, marks and notes, abstract, keywords, dates, MSC, t
     `\input` after the heading gives 2 Errors and moves the abstract's tail (Rust-only; Perl clean); the cure (an
     `\input` ahead makes the look-ahead undecided) keeps a never-closed abstract open; reach unknown; DG queue 90;
     `RC_AUDIT_C6C8C9`; 3
+  - KLUWEROPENING — [frontmatter] crckapb (Kluwer proceedings: `\begin{opening}\title…\author…\institute…\end{opening}`,
+    no `\maketitle`): every author name is lost with 0 Errors and no frontmatter Warning (cond-mat0007279, astro-ph0005479,
+    cond-mat0210125, gr-qc9803005; the same on 0.8.0; 7 of the 30k census draw). The class re-lets `\author` to an
+    accumulating store inside `\opening` (crckapb.sty:1216-1222, :1267) and sets the names in a box (:1340); the unclaimed-
+    store check runs only where a title page is made (`title_page_check.rs:470-475`). First a root cause (the refused
+    `\chapter` or the box), then the check at `\end{document}` for a document with no title page; `ADV10_FRONT` probe 2; 3
 
 ## 7. Bibliography and cross-references
 
@@ -2165,13 +2184,15 @@ Citations (natbib, biblatex, amsrefs, .bst), bibliography lists, labels and `\re
   - CREFSAMETYPE — `\crefname{table}{fig.}{figs.}` + `\Crefname{table}{Figure}{Figures}`, then `\cref{fig:a,tab:a}`
     prints "figs. 1 and 1" where cleveref prints "fig. 1 and fig. 1": cleveref compares the types' `\cref` formats
     (`\cref@isrefsametype`, cleveref.sty:527-559), `record_cref_types` (sect11.rs) their names; base the same; 1
-  - CREFTHMSHARED — `\newtheorem{lemma}[theorem]{Lemma}`: `\cref{lem:a}` prints "lemma 2" where cleveref prints "theorem 2" (the
-    shared counter's type), so `\cref{thm:a,lem:a}` prints "theorem 1 and lemma 2" for "theorems 1 and 2"; base "theorems 1 and 2"
-    by the first type only. Repro `zref_clever_kinds_matrix.tex` row Rlem (RED); 1
-  - CREFAPPENDIXTYPE — `\appendix\section{App}\label{app:a}`: `\cref{app:a}` prints "appendix A" where TL 2025 pdflatex prints
-    "section A" (cleveref.sty:176-225's `\refstepcounter` patch no longer takes), so `\cref{sec:a,app:a}` prints "section 1 and
-    appendix A" for "sections 1 and A" (base "sections 1 and A", by the first type only). Repro `zref_clever_kinds_matrix.tex` row
-    Rapp (RED); 1
+  - CREFTHMSHARED — `\newtheorem{lemma}[theorem]{Lemma}`: `\cref{lem:a}` prints "lemma 2" where cleveref prints "theorem 2"
+    (the shared counter's type), so `\cref{thm:a,lem:a}` prints "theorem 1 and lemma 2" for "theorems 1 and 2"; base
+    "theorems 1 and 2" by the first type only. Repro `zref_clever_kinds_matrix.tex` row Rlem (RED); the guard's comments say
+    CREFSHARED; 1
+  - CREFAPPENDIXTYPE — `\appendix\section{App}\label{app:a}`: `\cref{app:a}` prints "appendix A" where TL 2025 pdflatex
+    prints "section A" (cleveref.sty:176-225's `\refstepcounter` patch no longer takes), so `\cref{sec:a,app:a}` prints
+    "section 1 and appendix A" for "sections 1 and A" (base "sections 1 and A", by the first type only). Repro
+    `zref_clever_kinds_matrix.tex` row Rapp (RED); the guard's comments say CREFAPPENDIX
+    (`perfect_kernel_batchzrefclever.rs:423`, `zref_clever_kinds_matrix.tex:22`); 1
   - SCICITEREF — legacy-TL (2209.13209): TL 2025 nameref.sty:352-359 redeclares `\Ref` at begin-document (hyperref
     ≥ 2022-05-13), so a paper's `\def\Ref{Ref.~}` after hyperref is lost and `\Ref \citenum{a}` takes `\citenum` as
     its label; pdflatex TL 2025 errs too (11 `!` on the repro), the author's PDF predates it. Repro (needs the
@@ -2361,6 +2382,12 @@ Citations (natbib, biblatex, amsrefs, .bst), bibliography lists, labels and `\re
     (`\etoctoccontentsline{part}`, `\etocsetlocaltop`, `\addcontentsline{toc}{part}`); else the PDF's list is
     empty (2609.28684); the whole document listed: 2606.14150, 2606.14813; also `resume*=x` loses the series'
     `before` code; 1
+  - BIBFIELDROWS — [post] a `.bib` entry's fields that the paper's style prints and our list omits, with 0 Errors and 0
+    Warnings: `organization` of an `@inproceedings` (the Google Scholar export shape) and `eid` of an article (its only
+    locator when `pages` is absent) under plainnat, also `chapter`, `number` beside `series`, and biblatex's `issue`,
+    `journalsubtitle`, `version`; the same on 0.8.0. Of 240 sampled `.bib`-only papers 80 cite an entry with
+    `organization=`, and `.bib`-only is 47 % of the 2026 census papers. Format rows in `make_bibliography.rs`; classify
+    against Perl first; takes BIBSERIESNUMBER with it; `ADV10_BIB` step 1 (main session's probe: both words absent); 3
 
 ## 8. Alignments and tables
 
@@ -3447,7 +3474,7 @@ One package or class binding each: missing commands, options, copies shipped wit
     stops at its 100-error cap with no PDF (aliasctr `\@nocounterr` the second error); a robust `sibling=\mythm` the same, and the Warning stringifies the name (`\protectlemma`);
     the Warning is `thmtools_sty.rs` ~:84-91's choice (witness 2107.02579). A robust `numberwithin=\mysec` hides pdflatex's 1 error
     likewise (the number matches). Probes `scratch_revregtaild/r1/p/` c12, t6, t1; no corpus witness (REACH5: 0 of 155 counter-key users in ~60k papers name an undefined counter);
-    RED `macro-state/thmtools_unknown_sibling_errs_red.tex`; the faithful Error waits on COUNTERCHAIN-RESIDUAL (v0.8.2) defining
+    RED `macro-state/thmtools_unknown_sibling_errs_red.tex`; the faithful Error waits on COUNTERCHAIN-JMLRTHEO (v0.8.2; the repro's comment says COUNTERCHAIN-RESIDUAL) defining
     `theo`, else 2107.02579 and 2105.04240 gain false Errors; 1
   - NATNOTEBRACKET — [binding] (APAYEAR review; row R: a silent loss) a citation note holding a braced `]` is cut:
     `natbib_invocation` (natbib_sty.rs:236) re-wraps the note in `[...]` without braces, for apacite, theapa and every
@@ -3697,10 +3724,11 @@ One package or class binding each: missing commands, options, copies shipped wit
     name to the document: a `\newcommand{\rowcolors}` is ignored; and ours leaves the space after it in the cell (colortbl
     ends it with `\ignorespaces`): 38.17pt for 34.83pt, 2609.01437; 1
   - DIAGBOXCALC — [binding] diagbox's lengths are calc expressions (diagbox.sty:46-88): `width=2cm+6pt` drops the `+6pt`; 1
-  - ADJBOXSIZE — [bindings] adjustbox's `width=`, `height=`, `angle=` (`\adjustbox`, the environment, `\adjustimage`) reach no
-    box, as in Perl: `\adjustbox{width=\linewidth}{…}` of a 580pt tabular writes `xscale="1"` (`\resizebox{\linewidth}{!}{…}`
-    gives 0.5948); `max width=`, `scale=` and `\resizebox` scale right; `{adjustbox}{width=\textwidth}` around a wide table is a
-    common idiom, reach to be measured by a census; 3
+  - ADJBOXSIZE — [bindings] adjustbox's `width=`, `height=`, `angle=` (`\adjustbox`, the environment, `\adjustimage`) reach
+    no box, as in Perl: `\adjustbox{width=\linewidth}{…}` of a 580pt tabular writes `xscale="1"`
+    (`\resizebox{\linewidth}{!}{…}` gives 0.5948); `max width=`, `scale=` and `\resizebox` scale right;
+    `{adjustbox}{width=\textwidth}` around a wide table is a common idiom, reach to be measured by a census; witnesses of
+    the former row ADJBOXWIDTH: 2304.14646 and the `\subcaptionbox` case (LONG_TAIL notes); 3
   - ANYSIZE — [bindings] `anysize`'s `\marginsize` sets no `\textheight`: a box resized to 0.1 of it states 0.202 for 0.1831; 1
   - PMBTEXT — [binding] `\pmb{$y$}` and `\pmb{word}` in text are valid (amsbsy.sty `\pmb@@`), but `\pmb` is `\let` to `\boldsymbol`:
     a Warning naming `\boldsymbol`, y medium; Perl the same; synthetic; 1
@@ -4355,7 +4383,7 @@ Floats and captions, sub-figures, the figure model (panel and column shares), `\
     LaTeXML.css, as before; synthetic (review probe `scr`); 1
   - FIGTABLESHARES — [figures] images in a table in a figure get their share of the line (`note_stated_widths_in` never enters
     a cell): at most 94 of 208 such figures, 119 if a starred figure takes the page's column where the page is unknown (a
-    question); plan in ATTACK_FIGTABLES_2026-12-26. Closes the table half of AR5IVFOIMG (2110.02178 A6.F14, A7.F17); 3
+    question); plan in ATTACK_FIGTABLES_2026-12-26. The table half of the closed row AR5IVFOIMG (2110.02178 A6.F14, A7.F17); 3
   - FIGXCELL — [figures] `\linewidth` in a `tabularx` X cell is the whole line, in TeX the column's; 1
   - BOXROWSHARE — [figures] one share rule for every kind of panel in a box's row (text, formula, image, table), on one
     flex container per TeX row (with FIGROWCONTAINER; FIGURE_MODEL.md 5.4 / TABLES); the table rule of XSLTPANEL then
@@ -5405,6 +5433,10 @@ Instruction-count and memory levers with byte-identical output.
   - SECTIONSQUADRATIC — [perf] time quadratic in the number of top-level sectional units (children of `ltx:document`,
     the Building phase; about 4 s at 8,000 sections; older than 0.8.0); the function is not named: one unstripped
     build and callgrind on `sec_1000.tex`, `sec_2000.tex` of `RC_SMOKE2`; 1
+  - TEXTAPPEND — [post] appending to one text node is quadratic in its bytes: libxml2 keeps no length and builds a new
+    string per append (`document.rs:4026,4033` -> `xmlNodeAddContentLen`). One paragraph of 8,000 / 16,000 / 32,000 plain
+    words costs 1.69 / 2.84 / 6.20 G instructions on main (growth ratio 2.9; linear is 2). No paper known. A Rust-side
+    buffer for the open text node, flushed when it closes, byte-identical; `ADV10_PERF` fact 9; 2
 
 ## 17. Tests and docs
 

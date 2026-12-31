@@ -21,8 +21,11 @@ those win and this page is fixed.
   [`parity/DEFERRED_FAMILIES.md`](parity/DEFERRED_FAMILIES.md) and the family docs `SYNC_STATUS.md` points to.
 - **Records, not plans:** the changelog fragments in [`release/unreleased/`](release/unreleased/), `OXIDIZED_DESIGN.md`
   (deliberate divergences), `KNOWN_PERL_ERRORS.md` (Perl defects), `WISDOM.md` (method). A fix's story is its pull request.
-- **Outside the repository:** the session's hand-off notes (what is in flight today), the queue of questions for DG, and
-  the agents' reports and briefs. Nothing there is a plan of record: a task that outlives the day becomes a row here.
+- **Outside the repository** (they name papers): the session's hand-off notes (what is in flight today), the queue of
+  questions for DG, and the agents' reports: every study, plan, brief and review is kept as a file in the session's
+  `agent_reports/` directory and listed in its `INDEX.md` (`kit/report_index.py` rewrites it; none is deleted, DG
+  2026-12-30). A row cites its reports by file name; §3.5 lists the directional studies. Nothing there is a plan of
+  record: a task that outlives the day becomes a row here.
 
 Counts of rows and points are computed (`kit/rowcount.py`), never written into these pages (DG 2026-12-04).
 
@@ -43,12 +46,13 @@ points (DG 2026-12-11). Out of scope: the v0.8.2 list and the long tail.
    schema audit (issue #1658), which DG placed in v0.8.1 on 2026-12-30: what loses content, panics or reports a wrong
    status; then the shared mechanisms by reach; then the MathML Core points (`menclose` is v0.8.2).
 3. **2027-01-03: last day for a change to a shared mechanism** (DG 2026-12-25). What is not merged waits for v0.8.2.
-   Bindings, stylesheets and reviewed small fixes may follow until rc3.
 4. **Fleet update and one more full arXiv run** on the head after the last shared-mechanism merge (DG 2026-12-30: rc3
    is judged on a full run of its own code). ar5iv-css 0.9.16 is deployed with that update. Both wait for DG's go.
-5. **0.8.1-rc3, about 2027-01-06**; the date moves with the run, or if the audit's shared mechanisms need it (DG
-   2026-12-30). Its checks: the bar below, the all-years comparison on older TeX Lives, the TeX Live manuals census
-   and a recount of Fatals.
+   What merges after the run's head is a binding or a stylesheet with its own paper comparison: rc3 is the run's
+   head plus those.
+5. **0.8.1-rc3: the run's end plus its reading, 2027-01-06 at the earliest**; the date moves with the run, or if the
+   audit's shared mechanisms need it (DG 2026-12-30). Its checks: the bar below, the all-years comparison on older TeX
+   Lives, the TeX Live manuals census and a recount of Fatals.
 6. **0.8.1 final, about 2027-01-23**: rc3 with reviewed small fixes only.
 
 ### 2.2 Order of work
@@ -65,17 +69,14 @@ order. A row is deleted by the pull request that solves it; a task that will not
 [`WORKLIST_v0_8_2.md`](WORKLIST_v0_8_2.md) with its plan, never off the lists.
 
 - **A. In review or held.** A batch with a branch owns each: it is reviewed, gated, compared and merged before
-  anything new starts in its files. DOENDV (a cell's end closes the box TeX closes) is HELD: on papers where main
-  already sees a false cell end it turns a few Errors into lost text, so it lands with or after STALELET and
-  CELLHEADPEEK and is then measured again on the same papers.
-- **B. Regressions and Fatals with a plan or a brief.** A writer takes the next one whose files are free. First the
-  alignment regressions the full run showed: STALELET, CELLHEADPEEK, CELLRELAX, TABLENOTECR, SHORTSTACKCR. Then the
-  three ratchet lints (RATCHETLINTS3, before rc3, DG 2026-12-30), the decided small bindings (SINGLES5), the bound on
-  open groups (GROUPDEPTHLIMIT), and the rest in the list's order. Rows that share a file are never open together:
-  EQNARRAYEMPTY before PICTUREPAR, CASCADE2 before AMSREFSCOMPOUND and never beside BLXFIELDTAIL, CELLHEADPEEK
-  before TABTEMPLBRACE, CYCLEMOUTHPOS never beside PARSCAN.
+  anything new starts in its files. The exception is a HELD batch, which holds no file: DOENDV waits for STALELET and
+  CELLHEADPEEK, which merge first from `main`; it is then rebased and measured again on the same papers.
+- **B. Regressions and Fatals, in the list's order.** A writer takes the next one whose files are free; a row names its
+  brief or says that one is to be written. First the alignment regressions the full run showed, then the three
+  ratchet lints (before rc3, DG 2026-12-30), the decided small bindings and the bound on open groups. Rows that share
+  a file are never open together: each row names what it waits for, and the brief's Files line decides.
 - **C. Studied, brief to write.** The cause is known and written up; each needs its plan attacked with real papers,
-  then a brief. Regressions, Fatals and lost text first. Six wait for a ruling by DG, named in their rows.
+  then a brief. Regressions, Fatals and lost text first. Some wait for a ruling by DG, named in their rows.
 - **D. To study first.** Classes of the last full run that nobody has explained, one row per report, and the guard
   failures on TeX Live 2022-2024. A read-only study each; what it finds becomes rows of B or C, or of v0.8.2.
 - **E. Older rows nobody holds.** Taken when a slot is free and nothing of B or C can start; the large ones (PERF,
@@ -119,8 +120,9 @@ cluster coverage.
   rows) is finished on it, not before it.
 - **Then the audit of the `@` internals** a binding itself defines (row ATINTERNALS; DG 2026-12-30), the conformance
   audit extended from public names.
-- **The validation framework** (rows VAL*; DG 2026-12-23): one crate and executable, `latexml_validator`, checks every
-  format we write in place of the Nu checker; no work on it in this repository before v0.8.1 ships.
+- **The validation framework** (rows VALCRATE, VALXML, VALCLI, VALXHTML, VALJATS; DG 2026-12-23): one crate and
+  executable, `latexml_validator`, checks every format we write in place of the Nu checker; no work on it in this
+  repository before v0.8.1 ships. The output defects the audit found (VALCORE, VALHTML) are v0.8.1 rows.
 - **`menclose` leaves MathML Core** (row MENC, issue #1661; DG 2026-12-30). `mathvariant` gives way to CSS (VALCORE,
   a v0.8.1 row, DG 2026-12-23).
 - **Math stays parked** except the named exceptions. **A typed group code** for every frame was proposed and NOT
@@ -128,22 +130,19 @@ cluster coverage.
 
 ### 3.2 Order of the themes
 
-[`WORKLIST_v0_8_2.md`](WORKLIST_v0_8_2.md) holds the rows in these sections, in this order:
+[`WORKLIST_v0_8_2.md`](WORKLIST_v0_8_2.md) holds the rows in numbered theme sections, taken in the file's order, for
+these reasons:
 
-1. **Macro faces**, then 2. **Validation** (second, so that every later theme is checked by it), then 3. **the math
-   exceptions**.
-2. **Diagnostics and reliability** (4): whether a paper yields a page at all. Regressions and Fatals come first here too.
-3. **Kernel** (5), **Frontmatter** (6), **Bibliography and cross-references** (7), **Alignments and tables** (8),
-   **Structure, notes and lists** (9): shared mechanisms, where one fix reaches many papers; within each, the rows that
-   lose content before the rows that change markup.
-4. **Bindings** (10), **Figures, graphics and pictures** (11), **Listings and verbatim** (12), **Layout, boxes and
-   fonts** (13), **Post-processing, HTML and CSS** (14): one package, one construct or one rule each; taken by reach.
-5. **Input, loader and command line** (15), **Performance and memory** (16), **Tests and docs** (17), **Release and
-   infrastructure** (18): filled into free slots, since they share no file with the themes above.
-6. **Math, parked** (19): last, and only on DG's word.
+- **Macro faces first** (decided), **validation second**, so that every later theme is checked by it; then the math
+  exceptions.
+- **Diagnostics and reliability** next: whether a paper yields a page at all. Regressions and Fatals come first here too.
+- **The shared mechanisms** (kernel, frontmatter, bibliography and cross-references, alignments and tables, structure):
+  one fix reaches many papers; within each, the rows that lose content before the rows that change markup.
+- **One package, one construct or one rule each** (bindings, figures, listings, layout, post-processing): taken by reach.
+- **Input, performance, tests, release:** filled into free slots, since they share no file with the themes above.
+- **Math, parked:** last, and only on DG's word.
 
-Within a theme the order is the rule of §2.2. The themes were assigned on 2026-12-30 from each row's text; a row folded
-since then waits in the list's last section for the next pass.
+Within a theme the order is the rule of §2.2. A row folded since the last theme pass waits in the list's last section.
 
 ### 3.3 Rows DG may pull forward
 
@@ -156,6 +155,33 @@ RENDERDBRO). They stay in v0.8.2 until DG names them: the stated reach of an old
 
 About half of the rows carry no mechanism tag and some no weight; a few pairs describe one defect. Each pass over a
 theme fixes its rows' form before work starts in it: one row per task, a weight, a witness, the file that would change.
+
+### 3.5 Directional studies to reconsider (DG 2026-12-30)
+
+Ten advisor studies were commissioned on 2026-12-30, one per topic, each asking what the approach should be, not how
+to fix one defect. DG's ruling: they are recorded and linked here, and acted on (and reconsidered) for v0.8.2; none
+reorders the v0.8.1 queue unless DG names it. Each is `ADV10_<TOPIC>_2026-12-30.md` in the reports directory:
+recommendation with confidence, options, first three steps, what to stop, its own attempt to refute itself.
+
+| Topic word | The question |
+|---|---|
+| ALIGN | Perl's template model with TeX's rules listed, or TeX's own cell mechanism; a conformance table for cells |
+| REGNET | what stands between a pull request and the full run, so that a rare shape is caught the same day |
+| FAILURE | one recovery and limits model: TeX's recovery, a no-progress detector, the Error cap, what a Fatal salvages |
+| ERA | papers that built in their own year and fail on today's LaTeX: a general mechanism in place of a binding each |
+| OWNERSHIP | who may redefine a bound name, and what `\let`, `\meaning`, patches and hooks then see (macro faces, locks) |
+| PERF | the next large gain: an audit of superlinear passes, the shape of the time budget, levers on the mean |
+| VALID | where validity is enforced: schema and builder, XSLT, a gate, a typed MathML Core builder |
+| BIB | one bibliography model under biblatex `.bbl`, amsrefs and `.bst` output |
+| FRONT | frontmatter for unbound classes: more bindings, inference from what a class stores, a declarative table |
+| ROAD | what to take and cut before rc3, and how to raise throughput without lowering the bar |
+
+Earlier studies of the same kind stay valid inputs: `ADV_ABSTRACTIONS_2026-12-30.md` (our recent mistakes and the
+techniques against them; its entries 120-122 are decided, §3.1), `ADV_HOOKSTORE`, `ADV_OFFSAVE`, `ADV_DEEPTREE`,
+`ADV_INLINECONTEXT`, `ADV_MATHTABLECORE`, `ADV_MATHVARIANT`, `ADV_SIUBOTH` (all 2026-12-30) and `ADV_PLAN081_2026-12-20.md`.
+`ADV10_SUMMARY_2026-12-30.md` holds each study's recommendation in five lines, its open questions for DG and what the
+main session re-ran of it. A defect a study finds on the way becomes a row at once (KLUWEROPENING is the first). When a
+study's direction is taken, its first steps become rows of the theme it belongs to, citing the report.
 
 ## 4. Method: isolate, test, then fix faithfully (DG 2026-11-23)
 
@@ -202,13 +228,14 @@ wait for DG.
 
 ## 6. Process
 
-- **Agents:** at most the number DG set last (8 on 2026-12-30, 4 on 2026-12-24), narrow and timeboxed. Only payload writers
+- **Agents:** at most 8 (DG 2026-12-30; later than the 4 of 2026-12-24 that `CLAUDE.md` still states), narrow and timeboxed. Only payload writers
   write, each on its own branch, worktree and cores. A reviewer before every merge, at most 2 fix rounds, then DG with the
   exact scenario.
 - **Branches:** at most 8 open (DG 2026-12-22), one mechanism each, about 800 added lines or fewer, no source file shared
   between two open branches. Gates and the paper comparison run one batch at a time.
 - **Git:** every change is a pull request from a fresh worktree, merged on green; never commit to `main`, never amend.
-- **Issues:** the `resolve-issue` skill; a resolved issue is closed with a reply, anything less needs DG's OK.
+- **Issues:** the `resolve-issue` skill; a resolved issue is closed with a reply and a comment on our own issues needs no
+  leave (DG 2026-12-30); any other public action needs DG's OK.
 - **Safety:** one heavy workload at a time; 8 GB per conversion; arXiv sources only from the local archive in a fresh scratch directory;
   never touch the frontmatter holdout.
 - **Public text:** no arXiv regression counts or lists, no private paths. On GitHub `#N` names an issue or a pull request

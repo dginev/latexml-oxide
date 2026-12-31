@@ -726,7 +726,7 @@ Rules:
     `ltx:glossaryref` (`\glslink`) are not climbed (INLINE-HREF). INLINE-LINE and INLINE-EXACT drop values the base
     wrote; INLINE-HREF and the unclimbed wrappers write a 0.4 new in #1115; synthetic; 1
   - D4FRAC-FOLD — (D4FRACREL advisor; batch 3b) a stated `\resizebox` width should make its content stated (the fold),
-    the mirror case `\reflectbox`; adjustbox's lost `width=` scale is its own row, ADJBOXWIDTH in v0.8.2; synthetic; 1
+    the mirror case `\reflectbox`; adjustbox's lost `width=` scale is its own row, ADJBOXSIZE in v0.8.2; synthetic; 1
   - D4FRAC-DECLARED — (D4FRACREL advisor; before batch 5) `\resizebox{0.4\linewidth}{!}{tabular}` beside a graphic, and
     `subfigure{0.48\linewidth}`/`subtable{w}` of words or a tabular, state no fraction; synthetic; 1
   - D4FRAC-ROWS — (D4FRACREL review P3/P4, Gemini D4FRACREL.5 T6 and .6; pre-existing except the 0.6, new in #1115)

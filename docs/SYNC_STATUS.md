@@ -16,7 +16,7 @@ after the list is supporting detail.
 
 - **The plan**: [`MASTER_PLAN.md`](MASTER_PLAN.md) — the schedule, the order in which rows are taken, the release bar,
   the method; it names rows by id and this file holds their text.
-- **The task list (row R)**: every open v0.8.1 task, one row each (at most 1,000 points, DG 2026-12-11);
+- **The task list (row R)**: every open v0.8.1 task, one row each;
   [`WORKLIST_v0_8_2.md`](WORKLIST_v0_8_2.md) holds the v0.8.2 rows by theme, untouched until v0.8.1 ships.
 - **The arXiv long tail (v0.8.2+)**: [`LONG_TAIL.md`](LONG_TAIL.md) — every task affecting fewer than 200 arXiv
   articles, or synthetic-only (DG 2026-11-23); out of scope for v0.8.0 and v0.8.1.
@@ -80,10 +80,14 @@ Rust error fixes to [`archive/SYNC_SESSIONS_2026-12.md`](archive/SYNC_SESSIONS_2
   hard 5 (2 on older rows); counted as the `  - ID` bullets from here to the next `---`; the groups A-H are the order of work,
   explained in [`MASTER_PLAN.md`](MASTER_PLAN.md) §2.3):
 
-  *A. In review or held: an open batch owns each:*
+  *A. In review or held: an open batch owns each (the other batches in flight are the open pull requests, `gh pr list`;
+  their rows arrive with their fragments):*
 
   - DOENDV — [alignment] a tab or `\cr` read while a box opened in the cell is open closes it with one Error (tex.web
-    §1131); lost text since #1542 (2304.12827); needs STALELET first and a clean comparison; `PLAN_DOENDV`; 5
+    §1131); lost text since #1542 (2304.12827); HELD on its review (`REV_DOENDV_r1`): where main already sees a false cell
+    end it turns a few Errors into lost text, so it merges after STALELET and CELLHEADPEEK, rebased and measured again on
+    the same papers; it holds no file while held (what merges in `gullet.rs`, `stomach.rs`, `tex_tables.rs` first, it
+    rebases on); `PLAN_DOENDV`; 5
   - CSSHASH — [io] an older release's bundled stylesheet in the destination is refreshed, a user's edit kept with one
     Info, only the destination written (issue #1209, pull request #1654); `BRIEF_CSSHASH`; 3
   - KAOCAPTION — [binding] a paper's `kao.sty` copies `\caption` by `\let` over KOMA's ltcmd command and loops: 12
@@ -91,52 +95,61 @@ Rust error fixes to [`archive/SYNC_SESSIONS_2026-12.md`](archive/SYNC_SESSIONS_2
   - KRN28 — [math] a single `$` inside a `$$`/`\[` display ends it as TeX does (tex.web §1197), only on the display's
     own frame; 7 Errors for pdflatex's 1; takes 2304.12827 under the Error cap; `tex_math.rs`; `PLAN_KRN28`; 3
 
-  *B. Regressions and Fatals with a plan or a brief: a writer takes the next one whose files are free, in this order:*
+  *B. Regressions and Fatals, in this order: a writer takes the next one whose files are free; a row names its brief, or
+  says "brief to write":*
 
-  - STALELET — [expansion] a binding that stands for a LaTeX macro with a peek (`\section`, `\newcommand`, `\cite`,
-    `\item`, `\begin{tabular}`) reads its star or `[` through parameter readers and never sets `\@let@token`, so a
-    package's top-level `\@ifnextchar&` (gastex.sty:313-318) leaves it `&` until the first primed formula in an
-    alignment ends a cell there: 39 of 94 sampled `&` papers (math0410050), Rust-only. Rule: such a reader leaves
-    the peeked token (`gullet.rs::read_optional_delimited`, `OptionalMatch`); after or with CELLHEADPEEK; `RC2_AMP`; 3
+  - STALELET — [expansion] a binding that stands for a LaTeX macro with a peek (`\section`, `\newcommand`, `\cite`, `\item`,
+    `\begin{tabular}`) reads its star or `[` through parameter readers and never sets `\@let@token`, so a package's
+    top-level `\@ifnextchar&` (gastex.sty:313-318) leaves it `&` until the first primed formula in an alignment ends a cell
+    there: 39 of 94 sampled `&` papers (math0410050), Rust-only. Rule: such a reader leaves the peeked token
+    (`gullet.rs::read_optional_delimited`, `OptionalMatch`); no let while no cell is open. One batch with CELLHEADPEEK, its
+    second commit; `RC2_AMP`, `PLAN_LETPEEK`, `BRIEF_LETPEEK`; 3
   - CELLHEADPEEK — [alignment] `\@ifnextchar`/`\@ifstar` expanded at a cell's head leave `\@let@token` = `&` for the
-    alignment; since #1591 a prime then ends the cell (2512.04755: 64,700 words; 11 of 94 `&` papers gain a Stray
-    alignment Error, `RC2_AMP` group 2). The peek stops at a macro that peeks by `\futurelet`, with unflagged twins
-    for booktabs `\cmidrule` and tabularray. Waits for DOENDV (`gullet.rs`); `PLAN_CELLHEADPEEK`; 3
-  - CELLRELAX — [alignment] the cell group of #1542 (`alignment/template.rs` `group_cell`) lacks array.sty's `\relax`
-    before the v-part's end (array.sty:97-103, :420-423): an argument-less `\diagbox &`, `\backslashbox &` or
-    `@{\extracolsep}` swallows the cell's `\endgroup`: 25 papers (2206.09548), one Fatal. Insert `\relax` before
-    the `\endgroup` and at the end of an `@{…}`/`!{…}` expression; `RC2_ENDGROUP` B, D1; 1
-  - TABLENOTECR — [alignment] `\tablenotetext{a}{… \\ …}` (or `\nl`) inside a table: aastex and emulateapj set the
-    note after the table under `\@parboxrestore`; ours digests it in the cell, where `\\` is the tabular's: 8
-    Errors and the table never closes, since #1542 (astro-ph0010174; 17 papers). `\lx@deluxe@tablenotetext`
-    restores `\\` to `\@normalcr` in its own scope (`deluxetable_sty.rs`); `RC2_ENDGROUP` A; 1
+    alignment; since #1591 a prime then ends the cell (2512.04755: 64,700 words; 11 of 94 `&` papers gain a Stray alignment
+    Error, `RC2_AMP` group 2). The peek stops at a macro that peeks by `\futurelet`, with unflagged twins for booktabs
+    `\cmidrule` and tabularray. One batch with STALELET, its first commit; `PLAN_CELLHEADPEEK`, `PLAN_LETPEEK`,
+    `BRIEF_LETPEEK`; 3
+  - CELLRELAX — [alignment] the cell group of #1542 (`alignment/template.rs` `group_cell`) lacks array.sty's `\relax` before
+    the v-part's end (array.sty:97-103, :420-423): an argument-less `\diagbox &`, `\backslashbox &` or `@{\extracolsep}`
+    swallows the cell's `\endgroup`: 25 papers (2206.09548), one Fatal. Insert `\relax` before the `\endgroup` and at the
+    end of an `@{…}`/`!{…}` expression; one batch with TABLENOTECR; `RC2_ENDGROUP` B, D1, `PLAN_CELLGROUP3`,
+    `BRIEF_CELLRELAX`; 1
+  - TABLENOTECR — [alignment] `\tablenotetext{a}{… \\ …}` (or `\nl`) inside a table: aastex and emulateapj set the note
+    after the table under `\@parboxrestore`; ours digests it in the cell, where `\\` is the tabular's: 8 Errors and the
+    table never closes, since #1542 (astro-ph0010174; 17 papers). `\lx@deluxe@tablenotetext` restores `\\` to `\@normalcr`
+    in its own scope (`deluxetable_sty.rs`); second commit of the CELLRELAX batch, after the open pull request that holds
+    `deluxetable_sty.rs` merges; `RC2_ENDGROUP` A, `PLAN_CELLGROUP3`, `BRIEF_CELLRELAX`; 1
   - SHORTSTACKCR — [alignment] `\shortstack{a\cr b}` or `\tabularnewline` in a stack inside an array.sty cell: latex.ltx
     reads the body in an `\ialign`; ours rebinds only `\\`, so the `\cr` ends the outer cell: 6 Errors since #1542
-    (2407.01793; 2 papers). The body is read as an alignment body (`sect13.rs:260-274`); `RC2_ENDGROUP` B2; 3
+    (2407.01793; 2 papers). Older and wider than that: in a kernel `p{}` column (also tabularx `X`, `align*`, `array`,
+    `cases`, `pmatrix` per `ADV10_ALIGN` fact 6) the stack's `\cr` costs 8 Errors and all text after the table, on 0.8.0 too
+    (pdflatex clean). Plan: the stack also rebinds `\cr`, `\crcr` and `\tabularnewline` to its row end (`sect13.rs:260-274`)
+    and every alignment takes `\cr` back at its begin (`tex_tables.rs`: after DOENDV); DG to rule between that and a real
+    `\halign` for the stack; `RC2_ENDGROUP` B2, `PLAN_CELLGROUP3`; brief to write; 3
   - RATCHETLINTS3 — [diagnostics] three ratchet lints with baselines (a class per `thread_local!`, class tokens from
     one helper, no `unwrap` on a property map) and the three unwraps that panic when a whatsit without `font` is
     sized (`whatsit.rs:309`, `:572`, `binding/def/traits.rs:218`); no output change; before rc3 (DG 2026-12-30,
     queue 122); `PLAN_RATCHETLINTS3_corrected`, `BRIEF_RATCHETLINTS3`; 3
   - SINGLES5 — [binding] four rulings of 2026-12-30: a document's own `\prime` wins, files stay refused (2407.08438,
-    time-limit Fatal since #1317; queue 134); kapproc defines `\startauthorindex`, `\anx` (prints its argument),
-    `\anxx` (astro-ph0501138; 135); `\objectname` prints the name, the id is `data:catalog` (1807.09315; 692 census
-    papers; 132; OD 1623); `\acrodef` writes its short form unexpanded (1403.3425; 129; OD 1624). Waits for
-    SINGLES3 (`aas_support_sty.rs`, `acronym_sty.rs`); `PLAN_SINGLES5`, `BRIEF_SINGLES5`; 3
-  - GROUPDEPTHLIMIT — [digestion] no bound on open groups: a loop that only opens groups (`\begingroup`, `\begin{env}`)
-    dies of memory after 5-11 s at 5-6.6 GB, where TeX stops at 255 (tex.web §274). Fatal at 10,000 open groups
-    (DG 2026-12-30, queue 130; OD 1622) in `state.rs::push_frame`, raised through the stomach's stash; deepest valid
-    file 250 frames. Waits for DOENDV (`stomach.rs`); `PLAN_GROUPDEPTHLIMIT`, `BRIEF_GROUPDEPTHLIMIT`; 3
+    time-limit Fatal since #1317; queue 134); kapproc defines `\startauthorindex`, `\anx` (prints its argument), `\anxx`
+    (astro-ph0501138; 135); `\objectname` prints the name, the id is `data:catalog` (1807.09315; 692 census papers; 132; OD
+    1623); `\acrodef` writes its short form unexpanded (1403.3425; 129; OD 1624). After the open pull request that holds
+    `aas_support_sty.rs` and `acronym_sty.rs` merges; `PLAN_SINGLES5`, `BRIEF_SINGLES5`; 3
+  - GROUPDEPTHLIMIT — [digestion] no bound on open groups: a loop that only opens groups (`\begingroup`, `\begin{env}`) dies
+    of memory after 5-11 s at 5-6.6 GB, where TeX stops at 255 (tex.web §274). Fatal at 10,000 open groups (DG 2026-12-30,
+    queue 130; OD 1622) in `state.rs::push_frame`, raised through the stomach's stash; deepest valid file 250 frames. In
+    `stomach.rs`: never open beside PARSCAN, CYCLEMOUTHPOS or PICTUREPAR; `PLAN_GROUPDEPTHLIMIT`, `BRIEF_GROUPDEPTHLIMIT`; 3
   - SELFCALLENV — [digestion] IEEEtran's `{LaTeXdescription}` is written as `\begin{description}`, so a paper's
     `\let\description\LaTeXdescription` calls itself through `own_environment.rs::copies_another`: Fatal by memory
     since #1608 (2102.08340; 1 of 24 sampled papers). The class's own `\let` plus a narrow self-call conjunct;
     the general bound is GROUPDEPTHLIMIT; `RC_LOOPEQOOM`, `PLAN_SELFCALLENV`, `BRIEF_SELFCALLENV`; 3
-  - CAPTIONHOISTENV — #1674: a `\caption` inside an environment in a float is hoisted out of its figure into the
+  - CAPTIONHOISTENV — [post] #1674: a `\caption` inside an environment in a float is hoisted out of its figure into the
     enclosing quote (`caption_hoist_is_safe` ignores an environment's body); the `eqnarray` cell case is later; 2
-  - EQNARRAYEMPTY — #1671: an `eqnarray` with an empty body deletes the display before it (Perl-origin; 0802.3762);
-    the stylesheet side of #1672 landed in #1713; `PLAN_EQNARRAYEMPTY` (M1); 2
-  - EQGROUPPAR — #1672: a blank line inside an open equation group closes it, so the rest of the group is a second
-    table (Perl-origin; no text lost); also a `\par` or a skip of 4pt or more after
-    `\begin{subequations}` (quant-ph0007111; `PLAN_EQNARRAYEMPTY` M3); 2
+  - EQNARRAYEMPTY — [digestion] #1671: an `eqnarray` with an empty body deletes the display before it (Perl-origin;
+    0802.3762); the stylesheet side of #1672 landed in #1713; `PLAN_EQNARRAYEMPTY` (M1); 2
+  - EQGROUPPAR — [digestion] #1672: a blank line inside an open equation group closes it, so the rest of the group is a
+    second table (Perl-origin; no text lost); also a `\par` or a skip of 4pt or more after `\begin{subequations}`
+    (quant-ph0007111; `PLAN_EQNARRAYEMPTY` M3); 2
   - SINGLES1 — [binding] four mechanisms, one paper each but MDWTABSICOL: titlesec `hang` sets label and separator in
     one box (101 Errors + Fatal); a 2.09 class file's `\@obsoletefile` hands its options on (0909.4399: 18,882 →
     32,620 words); siunitx `S` columns under mdwtab (MDWTABSICOL: 7 papers, 2 Fatal, 2608.04189; `RC2_AMP` group 4);
@@ -167,41 +180,46 @@ Rust error fixes to [`archive/SYNC_SESSIONS_2026-12.md`](archive/SYNC_SESSIONS_2
     the fix first written here wrong): inside an environment's escape `@` is a letter and `=` other (listings.sty:404,
     :2206), the other short-inline characters stay active; part of batch LSTESCAPE; witness 1803.10228; 1
   - CYCLEMOUTHPOS — [digestion] two false loops: the stomach's cycle guard takes thousands of equal lines for a loop
-    (FINITEREPEAT, CYCLEINPUT; 2212.12207) — fold the positions of every Mouth into its span salts; the gullet's
-    guard takes a 200-token argument of period 2 for one (2105.14066, 2111.01722) — `cycle_guard.rs::detect`
-    `need(w)`. Waits for DOENDV (`gullet.rs`, `stomach.rs`); `PLAN_CYCLEMOUTHPOS`, `PLAN_CYCLEGUARDW2`; 3
-  - FINITEREPEAT — [engine] a picture with thousands of identical path lines (matplotlib, tikzDevice) ends in "Infinite
+    (FINITEREPEAT, CYCLEINPUT; 2212.12207) — fold the positions of every Mouth into its span salts; the gullet's guard takes
+    a 200-token argument of period 2 for one (2105.14066, 2111.01722) — `cycle_guard.rs::detect` `need(w)`. In `gullet.rs`
+    (after the STALELET batch) and `stomach.rs` (never open beside GROUPDEPTHLIMIT, PARSCAN or PICTUREPAR);
+    `PLAN_CYCLEMOUTHPOS`, `PLAN_CYCLEGUARDW2`; 3
+  - FINITEREPEAT — [diagnostics] a picture with thousands of identical path lines (matplotlib, tikzDevice) ends in "Infinite
     digestion loop" (2212.12207, 2412.12807, 2110.10556, 2610.13704): the guard sees equal tokens and not that each comes
-    from a later line, as the macro guard does (OD #538). It touches a safety fuse: needs a ruling; 2
-  - CYCLEINPUT — a box loop over an `\input` file's equal lines is called a cycle: `\setbox0\hbox{\input{eqh}}`
-    with 40,000 lines of `a\hbox{}b\hbox{}%` ends in `Fatal:Stomach:Recursion` (a 4-box window held for 50,176
-    boxes) where pdflatex is clean, base and head alike; a Mouth token's file position reaches the gullet's fingerprint
-    (`gullet.rs:1837-1840`) but not the stomach's span salts. Fix: feed every file read's position into the span
+    from a later line, as the macro guard does (OD #538). Its fix is CYCLEMOUTHPOS; 2
+  - CYCLEINPUT — [diagnostics] a box loop over an `\input` file's equal lines is called a cycle:
+    `\setbox0\hbox{\input{eqh}}` with 40,000 lines of `a\hbox{}b\hbox{}%` ends in `Fatal:Stomach:Recursion` (a 4-box window
+    held for 50,176 boxes) where pdflatex is clean, base and head alike; a Mouth token's file position reaches the gullet's
+    fingerprint (`gullet.rs:1837-1840`) but not the stomach's span salts. Fix: feed every file read's position into the span
     history, or sample the current Mouth line once the guard is active; no arXiv witness; 1
-  - PARSCAN — [perf] every vertical-mode `\par` scans its box list backwards (`last_own_index`, `stomach.rs`; a second
-    scan since #1575): quadratic for TeX-as-program papers, time-limit Fatal (2503.24187, 34,584 words; the only
-    known paper). A private `BoxList` with a tail memo; byte-identical output, instruction counts before and
-    after. Waits for DOENDV (`stomach.rs`); `RC_FILELOOKUPCOST`, `PLAN_PARSCAN`, `BRIEF_PARSCAN`; 3
-  - PICTUREPAR — #1698: a blank line inside a `picture` set inline in a paragraph splits the drawing in two (shared with
-    Perl; 1503.05306: two drawings in 32 fragments); `PLAN_PICTUREPAR` (a frame mark
-    `lx@hbox@list` and a clause excluding `DISPLAY_BOUND` frames; after EQNARRAYEMPTY, same file `tex_paragraph.rs`); 2
-  - PSCUSTOMBODY — #1699: the body of `\pscustom` is dropped without a message (Rust-only); the `wmf:` special is empty
-    in the PDF too; one Warning per `\pscustom` (`PLAN_PICTUREPAR`); 2
+  - PARSCAN — [perf] every vertical-mode `\par` scans its box list backwards (`last_own_index`, `stomach.rs`; a second scan
+    since #1575): quadratic for TeX-as-program papers, time-limit Fatal (2503.24187, 34,584 words; the only known paper). A
+    private `BoxList` with a tail memo; byte-identical output, instruction counts before and after. In `stomach.rs` and
+    `tex_paragraph.rs`: never open beside GROUPDEPTHLIMIT, CYCLEMOUTHPOS, EQNARRAYEMPTY or PICTUREPAR; `RC_FILELOOKUPCOST`,
+    `PLAN_PARSCAN`, `BRIEF_PARSCAN`; 3
+  - PICTUREPAR — [digestion] #1698: a blank line inside a `picture` set inline in a paragraph splits the drawing in two
+    (shared with Perl; 1503.05306: two drawings in 32 fragments); `PLAN_PICTUREPAR` (a frame mark `lx@hbox@list` and a
+    clause excluding `DISPLAY_BOUND` frames; after EQNARRAYEMPTY, same file `tex_paragraph.rs`; also `stomach.rs`: never
+    open beside GROUPDEPTHLIMIT, CYCLEMOUTHPOS or PARSCAN); 2
+  - PSCUSTOMBODY — [binding] #1699: the body of `\pscustom` is dropped without a message (Rust-only); the `wmf:` special is
+    empty in the PDF too; one Warning per `\pscustom` (`PLAN_PICTUREPAR`); 2
   - UNICHARPROTECT — [expansion] a character declared by `\DeclareUnicodeCharacter` is an ordinary macro (`sect08.rs`),
     `\protected` in LaTeX (utf8.def:157-193): siunitx's `°` → `\degree` → `°` loops (3 papers, 34,639 words;
     2112.05804). The flag AND the case-mapping site (`latex_constructs/mod.rs` `active_char_kept`) in one pull
     request, else Cyrillic `\MakeUppercase` regresses (2102.07551). `RC_DEGREEDECL`, `PLAN_UNICHARPROTECT`; 3
-  - TABTEMPLBRACE — [alignment] latex.ltx:16652-16675 wraps every l/c/r column of the kernel tabular in braces, so a
-    cell's stray `}` … `{` pair is forgiven; ours lacks the `}` token in the v-part: all text after the table lost
-    (1212.2151; Perl alike). Site `tabular_bindings` (`latex_constructs/mod.rs`), not under array.sty. After
-    CELLHEADPEEK; needs the full comparison and a perf check; `PLAN_TABTEMPLBRACE`, `BRIEF_TABTEMPLBRACE`; 3
+  - TABTEMPLBRACE — [alignment] latex.ltx:16652-16675 wraps every l/c/r column of the kernel tabular in braces, so a cell's
+    stray `}` … `{` pair is forgiven; ours lacks the `}` token in the v-part: all text after the table lost (1212.2151; Perl
+    alike). Site `tabular_bindings` (`latex_constructs/mod.rs`), not under array.sty. After the STALELET batch, DOENDV
+    (`tex_tables.rs`) and CELLRELAX (`alignment/template.rs`); `latex_constructs/mod.rs` is shared with FOOTMARKSCAN,
+    UNICHARPROTECT and ABSTRACTSTORERULE; needs the full comparison and a perf check; `PLAN_TABTEMPLBRACE`,
+    `BRIEF_TABTEMPLBRACE`; 3
   - FLOATCENTER — [schema] a box built inside a capture (`{center}`, `\parbox`) inside a float is judged against the
     capture, so a minipage of sub-floats becomes `logical-block`: invalid `ltx:block` (3 Errors) or panels cut
     from their sub-captions silently; since #1556 (2008.11713). One filter in `block_insertion.rs::insert_block_as`;
     it switches a common figure shape's markup: judge on rendered pages. `PLAN_FLOATCENTER`, `BRIEF_FLOATCENTER`; 3
-  - PSTNODEBAREINPUT — an extension-less `\input pst-node` met while definitions are read takes the raw file past our
-    binding, and the later `\usepackage{pst-node}` loads nothing: `\@ifpackageloaded{pst-node}` is false where latex says
-    true, `\lx@pst@fnode` is undefined and an `\ncput` label has the raw zero-width form, with no Error (0.8.0 alike).
+  - PSTNODEBAREINPUT — [binding] an extension-less `\input pst-node` met while definitions are read takes the raw file past
+    our binding, and the later `\usepackage{pst-node}` loads nothing: `\@ifpackageloaded{pst-node}` is false where latex
+    says true, `\lx@pst@fnode` is undefined and an `\ncput` label has the raw zero-width form, with no Error (0.8.0 alike).
     Eleven TeX Live generic files input it so (pst-solides3d, pst-mirror, pst-rputover, pst-jtree, pst-cie, pstricks-add,
     pst-bspline, pst-bezier, pndraw, pst-magneticfield, pst-solarsystem); Perl tries `<name>.tex` first for a type-less
     request (Package.pm:2096-2097). Suspected site: `content.rs` `input()`, the plain content branch, which hands
@@ -211,9 +229,9 @@ Rust error fixes to [`archive/SYNC_SESSIONS_2026-12.md`](archive/SYNC_SESSIONS_2
     `reprint`) stay one raw `bib-data`, none of their words printed (Perl alike): 65 of 268 amsrefs papers. A
     recursive key-list parse in `amsrefs_sty.rs`, print rows in `make_bibliography.rs`. v0.8.1 by DG 2026-12-30;
     after CASCADE2 (same loop); `PLAN_AMSREFSCOMPOUND`; 3
-  - ARABTEXUTFNOTEARG — [binding] `\footnote\cs` or `\marginpar\cs` with an unbraced argument inside utf8 Arabic text
-    reads to the next `{`: 1 Error and a lost paragraph break on TeX-clean input (introduced with SINGLES4; 12
-    census papers load the mode, none changed). `\@ifnextchar[` + an undelimited argument, `arabtex_sty.rs:126`;
+  - ARABTEXUTFNOTEARG — [binding] `\footnote\cs` or `\marginpar\cs` with an unbraced argument inside utf8 Arabic text reads
+    to the next `{`: 1 Error and a lost paragraph break on TeX-clean input (introduced with pull request #1723; 12 census
+    papers load the mode, none changed). `\@ifnextchar[` + an undelimited argument, `arabtex_sty.rs:126`;
     `REV_SINGLES4_r2`; 1
 
   *C. Studied, brief to write (regressions, Fatals and lost text first):*
@@ -256,11 +274,11 @@ Rust error fixes to [`archive/SYNC_SESSIONS_2026-12.md`](archive/SYNC_SESSIONS_2
   - AMSPPTREFSFONT — [binding] amsppt's `\Refs` opens a group and runs `\refsfont@` (amsppt.sty:856, 870); ours keeps
     a font leaked from the body, so every reference is garbled since #1582 (math0404177). Whether the 8pt size may
     show on every amsppt reference needs DG; `RC_LOSTBIB` B; 1
-  - ABSTRACTSTORERULE — the general rule that replaces the name `abstract` in `additions.rs` `KEPT`: a paper's definition
-    that only STORES (its body assigns and typesets nothing) does not take the name of an element-printing addition; one
-    that prints in place does. The definers must pass the body (`latex_constructs/mod.rs` ~:308, `state.rs` ~:6944,
-    `defs/general.rs` ~:58). Its own batch; closes ABSTRACTWORD, ABSTRACTOWNHEAD and ABSTRACTNEVER where the class has no
-    abstract; 5
+  - ABSTRACTSTORERULE — [frontmatter] the general rule that replaces the name `abstract` in `additions.rs` `KEPT`: a paper's
+    definition that only STORES (its body assigns and typesets nothing) does not take the name of an element-printing
+    addition; one that prints in place does. The definers must pass the body (`latex_constructs/mod.rs` ~:308, `state.rs`
+    ~:6944, `defs/general.rs` ~:58). Its own batch; closes ABSTRACTWORD, ABSTRACTOWNHEAD and ABSTRACTNEVER where the class
+    has no abstract; 5
   - NATHBIND — [binding] nath.sty has no binding: five papers end in a Fatal (1402.0613, 1206.0321, 0709.4185,
     2511.15558, nlin0401014); 2511.15558's is our array cells ignoring a redefined `\@arrayclassz`; plan: a binding on
     amsmath (a 20-line stand-in gave 0 Errors on three witnesses); `RC_NATHBIND`; 3
@@ -314,19 +332,20 @@ Rust error fixes to [`archive/SYNC_SESSIONS_2026-12.md`](archive/SYNC_SESSIONS_2
     re-makes `\[` as `equation*` at begin-document (`autonum_sty.rs:35`), so each `&` errs and the rows collapse
     (10 papers, 1912.07104; since #1403). Undecided: pdflatex errs on the minimal file in one pass; run it twice
     (autonum.sty:358-366 picks `align` from the aux file) and on one whole witness first; `RC2_AMP` group 3; 1
-  - VALCORE — #1659, #1660: only MathML Core in formulas (DG 2026-12-30: v0.8.1). Table attributes become classes and
+  - VALCORE — [post] #1659, #1660: only MathML Core in formulas (DG 2026-12-30: v0.8.1). Table attributes become classes and
     two custom properties, `mathvariant` other than `normal` on a one-letter `mi` becomes a class or Plane 1 text;
-    LaTeXML.css and ar5iv-css get the rules first (0709.3722, 1411.7813); `align` on `mtable` stays until MTABLEALIGN. With it: a matrix or `cases` nested in `split`
-    has no column gap in Chrome today (descendant selector on `columnspacing="0pt"`); 5
-  - VALHTML — #1668, #1669, #1666: no block element inside a `<span>` or `mtext`: Perl's `$context` protocol completed
-    for the five templates that ignore it (1801.09686, 1303.6710, 2301.03290); stage 1 before the freeze; 3
-  - INTERTEXTPARS — #1670: `\intertext` holding two paragraphs keeps the first only; the hoist takes every child node.
-    Whether the text becomes blocks between two tables is DG's (the span-table model); 2
-  - MAINFILEPICK — #1680: a macro or fragment file is converted in place of the paper (three causes: two shared with
+    LaTeXML.css and ar5iv-css get the rules first (0709.3722, 1411.7813); `align` on `mtable` stays until MTABLEALIGN. With
+    it: a matrix or `cases` nested in `split` has no column gap in Chrome today (descendant selector on
+    `columnspacing="0pt"`); 5
+  - VALHTML — [post] #1668, #1669, #1666: no block element inside a `<span>` or `mtext`: Perl's `$context` protocol
+    completed for the five templates that ignore it (1801.09686, 1303.6710, 2301.03290); stage 1 before the freeze; 3
+  - INTERTEXTPARS — [post] #1670: `\intertext` holding two paragraphs keeps the first only; the hoist takes every child
+    node. Whether the text becomes blocks between two tables is DG's (the span-table model); 2
+  - MAINFILEPICK — [io] #1680: a macro or fragment file is converted in place of the paper (three causes: two shared with
     Perl, one ours); needs a pick-diff over a population before it lands; 3
-  - EMPTYINPUTINFO — #1681: an input with no content converts clean (DG 2026-12-30) and says so in one Info; 1
-  - C1CHARS — #1695: bytes 0x80-0x9F of an undeclared 8-bit input reach the page as C1 control characters (Rust-only for
-    raw bytes; Perl writes a space; `mouth.rs` `decode_char`); parent question UNDECL8BITENC; 2
+  - EMPTYINPUTINFO — [diagnostics] #1681: an input with no content converts clean (DG 2026-12-30) and says so in one Info; 1
+  - C1CHARS — [io] #1695: bytes 0x80-0x9F of an undeclared 8-bit input reach the page as C1 control characters (Rust-only
+    for raw bytes; Perl writes a space; `mouth.rs` `decode_char`); parent question UNDECL8BITENC; 2
   - UNDECL8BITENC — [io] a non-UTF-8 source with no inputenc decodes its bytes as Latin-1, not as the current font
     encoding's slots (babel russian → T2A, whose 0xC0-0xFF order is cp1251), so a cp1251 article is mojibake; TL 2025
     pdflatex stops on it ("Invalid UTF-8 byte"), TeX of the paper's era printed Cyrillic; ar5iv issue 91 (1412.6757); 2
@@ -362,9 +381,10 @@ Rust error fixes to [`archive/SYNC_SESSIONS_2026-12.md`](archive/SYNC_SESSIONS_2
   - LOSTRESTFRONT — [frontmatter] frontmatter text nobody claims after the full run: 34 papers, 1,136 words, four
     families named in the report; also unread 1107.1176 (1,059 words), 1704.00424, 2209.08673 and 40 unclassified
     papers (2,792 words); `RC_LOSTREST`; 3
-  - OLDTLGUARDS2 — "TeX Live compatibility" fails on 2022-2024: `biblatex_numeric_after_a_binding_that_loads_natbib` (2022, 2023),
-    `lists_follow_their_style_a_to_m`, `captions_floats`, `a_class_passes_its_own_keys_to_geometry` (2022), `class_bindings` (2023),
-    `cross_references`, `macro_state`, `sectioning_frontmatter` (2022, 2023), `aastex6_author_subsubsubsection` (2022-2024),
+  - OLDTLGUARDS2 — [diagnostics] "TeX Live compatibility" fails on 2022-2024:
+    `biblatex_numeric_after_a_binding_that_loads_natbib` (2022, 2023), `lists_follow_their_style_a_to_m`, `captions_floats`,
+    `a_class_passes_its_own_keys_to_geometry` (2022), `class_bindings` (2023), `cross_references`, `macro_state`,
+    `sectioning_frontmatter` (2022, 2023), `aastex6_author_subsubsubsection` (2022-2024),
     `streaming_matches_eager_on_complex` (2024); two entries of the known list pass again; 3
 
   *E. Older rows nobody holds:*
@@ -414,15 +434,15 @@ Rust error fixes to [`archive/SYNC_SESSIONS_2026-12.md`](archive/SYNC_SESSIONS_2
     `#query digit(0, 4). % $\mathbb{P}($digit(1, 4)$)$` (5 formulas MAIN1353 drew with listings' reading, which made
     2402.14485's Coq `Commute $0 -=> … $0)` math and an Error). Fix shape: comment delimiters for the Pygments lexers
     arXiv uses, or the frozencache's `\PYG{c…}` spans; 2
-  - PUENCERA — [packages] a document's `\i`, `\H`, `\ae`… defined before `\usepackage{hyperref}` survives, where hyperref's
-    puenc.def redeclares it as a PU text command (`\def\i2{\frac{i}{2}}` then `Luc\'\i a`: ours "Luc\́frac{i}{2}a",
-    pdflatex "Lucía"); Perl the same. Era-dependent: hyperref loads puenc.def only under `unicode=true` from 6.80f
-    (2010-02-21, ChangeLog.txt:1092) until 2021-02-04 (:390, unicode true by default), so the redeclaration is right only
-    for 2021+ hyperref or an explicit `unicode` / `pdfencoding=unicode|auto`. DG 2026-12-20: gate on the paper's era
+  - PUENCERA — [binding] a document's `\i`, `\H`, `\ae`… defined before `\usepackage{hyperref}` survives, where hyperref's
+    puenc.def redeclares it as a PU text command (`\def\i2{\frac{i}{2}}` then `Luc\'\i a`: ours "Luc\́frac{i}{2}a", pdflatex
+    "Lucía"); Perl the same. Era-dependent: hyperref loads puenc.def only under `unicode=true` from 6.80f (2010-02-21,
+    ChangeLog.txt:1092) until 2021-02-04 (:390, unicode true by default), so the redeclaration is right only for 2021+
+    hyperref or an explicit `unicode` / `pdfencoding=unicode|auto`. DG 2026-12-20: gate on the paper's era
     (`state::source_date_epoch`, cf. util/msc.rs): 2021+ or an explicit option applies it, an unknown date keeps the
-    document's definition; v0.8.2 if the gate does not fit v0.8.1. Witnesses
-    1709.02761 (2017, `\renewcommand{\H}{\ensuremath{\mathrm{H}}}` before hyperref: an ungated fix gains 2 Errors),
-    2102.02847 (Feb 2021, era ambiguous; 1 Error). Code (ungated) on branch `parked/REGTAILST-M2`; 3
+    document's definition; v0.8.2 if the gate does not fit v0.8.1. Witnesses 1709.02761 (2017,
+    `\renewcommand{\H}{\ensuremath{\mathrm{H}}}` before hyperref: an ungated fix gains 2 Errors), 2102.02847 (Feb 2021, era
+    ambiguous; 1 Error). Code (ungated) on branch `parked/REGTAILST-M2`; 3
   - BOXPLACE — [document] where a box stands is not how its text is aligned; floatrow's wrap width; 2
   - VCENTER — [math] `\vcenter` is a `\vbox` (Perl alike; 1 % of papers use it themselves): diagrams in equations stand half their height too
     high, fences around them come out twice too tall, hand-made relations fall apart; 5
@@ -438,9 +458,10 @@ Rust error fixes to [`archive/SYNC_SESSIONS_2026-12.md`](archive/SYNC_SESSIONS_2
     on a cell's image breaks. LaTeXML.css exempts images under `.ltx_transformed_inner` (:218); the row can be made once
     ar5iv.css does too (its release and the pin's bump) (1207.2455 Fig. 3). So does a lone
     `\resizebox{\hsize}{!}{A B C}` in a float with no exact line, which does not fold (2602.19755 Figs 3, 4, aa.cls); 1
-  - TEXTCMDOVERGLYPH — a document's own `\ProvideTextCommand{\DJ}{OT1}{[own DJ]}` or `\DeclareTextCommand{\th}{OT1}{[own th]}` loses
-    to the built-in glyph: pdflatex prints "[own DJ]oković, [own th]orn", ours "Đoković, þorn" with 0 errors, as Perl
-    (`text_command_may_define`, sect08.rs, keeps a defined `\DJ`). Seen in the shapes of 2501.00574, 2503.02787, 1910.04982; 1
+  - TEXTCMDOVERGLYPH — [expansion] a document's own `\ProvideTextCommand{\DJ}{OT1}{[own DJ]}` or
+    `\DeclareTextCommand{\th}{OT1}{[own th]}` loses to the built-in glyph: pdflatex prints "[own DJ]oković, [own th]orn",
+    ours "Đoković, þorn" with 0 errors, as Perl (`text_command_may_define`, sect08.rs, keeps a defined `\DJ`). Seen in the
+    shapes of 2501.00574, 2503.02787, 1910.04982; 1
   - PSFILEORIGIN — [picture] a `psfile=` special inside a picture is not placed as dvips' special.pro places it: size 0
     as TeX, moved by `hoffset + llx*hscale`, `voffset + lly*vscale` (bp), with `angle=` the rotated box's corner
     (`\lx@special@graphics`, `tex_file_io.rs`); outside a picture nothing changes (OD #1282's sentence narrows to running
@@ -448,10 +469,10 @@ Rust error fixes to [`archive/SYNC_SESSIONS_2026-12.md`](archive/SYNC_SESSIONS_2
 
   *F. Held by another session (do not start; ask DG before taking one over):*
 
-  - HSSBOX — [document] a box narrower than its content records its alignment and that it overflows; takes RULEBOX, both
+  - HSSBOX — [digestion] a box narrower than its content records its alignment and that it overflows; takes RULEBOX, both
     rows of that id (WORKLIST_v0_8_2.md: the d'Alembertian square and a `\QED` box, ar5iv issues 207, 316; LONG_TAIL.md:
-    amsthm's `\openbox`); with it HSSRULE: a `\rule` between negative `\hspace`s is drawn in the wrong place (Young diagrams,
-    2402.04500); branch `pk/HSSBOX` (another session; 7 commits, last moved 2026-12-26, no pull request); 2
+    amsthm's `\openbox`); with it HSSRULE: a `\rule` between negative `\hspace`s is drawn in the wrong place (Young
+    diagrams, 2402.04500); branch `pk/HSSBOX` (another session; 7 commits, last moved 2026-12-26, no pull request); 2
   - PICAUTO — [digestion] a bare picture command outside `{picture}` (`\noindent\line(1,0){200}\\`) auto-opens an
     `ltx:picture` that swallows the rest of the paragraph (8 stacked foreignObjects); TeX's `\line` there is `\@hline`'s
     `\vrule`; SHARED; ar5iv issues 180 (1011.3840), 443 (2312.14226: the whole title becomes an SVG). With PICAFTERIMG:
