@@ -350,7 +350,7 @@ fn header_route(name: &str) -> Option<DeclaredFile> {
 fn own_title_page(text: &str, original: Option<&str>) -> bool {
   static SETS: LazyLock<Regex> = LazyLock::new(|| {
     Regex::new(
-      r"\\(?:[egx]?def|(?:new|renew|provide)command\*?|let)\s*\{?\s*\\(?:[A-Za-z@]*@)?maketitle(?:[^A-Za-z@]|$)",
+      r"\\(?:[egx]?def|(?:new|renew|provide)command\*?|(let))\s*\{?\s*\\(?:[A-Za-z@]*@)?maketitle(?:[^A-Za-z@]|$)",
     )
     .expect("a valid pattern")
   });
@@ -371,20 +371,17 @@ fn own_title_page(text: &str, original: Option<&str>) -> bool {
   // (the braces open in the definition being read, and whether its body is still to come)
   let (mut open, mut awaited) = (0_i64, false);
   code_lines(text).any(|line| {
-    let sets = SETS.is_match(line) && !CLEARS.is_match(line);
-    if open == 0 && !awaited && !sets {
+    let sets = SETS.captures(line).filter(|_| !CLEARS.is_match(line));
+    if open == 0 && !awaited && sets.is_none() {
       return false;
     }
-    awaited = (sets || awaited) && !line.contains('{') && !line.starts_with("\\let");
-    let mut escaped = false;
-    for c in line.chars() {
-      open += match c {
-        '{' if !escaped => 1,
-        '}' if !escaped => -1,
-        _ => 0,
-      };
-      escaped = c == '\\' && !escaped;
-    }
+    awaited = (awaited || sets.is_some_and(|sets| sets.get(1).is_none())) && !line.contains('{');
+    // (`\\`, `\{` and `\}` open and close nothing)
+    let code = line
+      .replace(r"\\", "")
+      .replace(r"\{", "")
+      .replace(r"\}", "");
+    open += code.matches('{').count() as i64 - code.matches('}').count() as i64;
     open = open.max(0);
     !original.contains(line)
   })

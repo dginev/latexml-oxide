@@ -6259,42 +6259,28 @@ fn holds_a_class_operator(value: &Tokens) -> bool {
   let undefined: Vec<&Token> = value
     .unlist_ref()
     .iter()
-    .filter(|t| t.get_catcode() == Catcode::CS && lookup_meaning(t).is_none())
+    .filter(|t| !prints_a_character(t) && !has_meaning_key(meaning_key(t)))
     .collect();
-  let binds = |t: &Token| {
-    [
-      "\\let",
-      "\\def",
-      "\\edef",
-      "\\gdef",
-      "\\xdef",
-      "\\newcommand",
-      "\\renewcommand",
-    ]
-    .iter()
-    .any(|cs| x_equals(t, &T_CS!(*cs)))
+  if undefined.is_empty() {
+    return false;
+  }
+  let binds_one = |body: &[Token]| {
+    let written = data_positions(body);
+    body
+      .iter()
+      .zip(written)
+      .any(|(t, written)| written && undefined.contains(&t))
   };
-  // (`\let\X`, `\newcommand{\X}`)
-  let bound_in = |body: &[Token]| {
-    body.iter().enumerate().any(|(at, t)| {
-      undefined.contains(&t)
-        && body[..at]
-          .iter()
-          .rfind(|before| before.get_catcode() != Catcode::BEGIN)
-          .is_some_and(binds)
-    })
-  };
-  !undefined.is_empty()
-    && current_meanings_where(
-      |stored| matches!(stored, Stored::Expandable(d) if d.get_origin() == DefinitionOrigin::File),
-    )
-    .iter()
-    .any(|(_, reader)| match reader {
-      Stored::Expandable(d) => {
-        matches!(d.get_expansion(), Some(ExpansionBody::Tokens(body)) if bound_in(body.unlist_ref()))
-      },
-      _ => false,
-    })
+  current_meanings_where(
+    |stored| matches!(stored, Stored::Expandable(d) if d.get_origin() == DefinitionOrigin::File),
+  )
+  .iter()
+  .any(|(_, reader)| match reader {
+    Stored::Expandable(d) => {
+      matches!(d.get_expansion(), Some(ExpansionBody::Tokens(body)) if binds_one(body.unlist_ref()))
+    },
+    _ => false,
+  })
 }
 
 /// The net's notes ([`hand_net_stores`]) of the stores `handed`, digested.
