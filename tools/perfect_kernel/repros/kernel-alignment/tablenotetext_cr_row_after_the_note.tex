@@ -1,0 +1,22 @@
+% mechanism: a table note is set after the table under `\@parboxrestore` (latex.ltx:16288 `\let\\\@normalcr`; emulateapj.cls:1319, :1424-1427),
+%   so `\\` in `\tablenotetext{..}{a \\ b}` breaks a line of the note; ours ended the table's row inside the note.
+% shape:   `{First \\ second} \\ three & four`: the `\\` after the note still ends a row
+% witness: shape of 0708.0835
+% oracle:  pdflatex 0 `!`, 1 page
+% engines: rust MAIN1725 8 E; release 0.8.0 0 E
+% expect:  0 errors, 0 warnings; row "one | two", the note with one break alone in row 2, row "three | four"
+% status:  GREEN (CELLRELAX)
+% requires: emulateapj.cls
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<tr> <td align="center">one</td> <td align="center">two</td> </tr> <tr> <td align="center"><note mark="a" role="footnotetext">First <break/>second</note></td> <td/> </tr> <tr> <td align="center">three</td> <td align="center">four</td> </tr> </tbody> </tabular> </table> <para xml:id="p1"> <p>Tail words survive.</p>`
+\documentclass{emulateapj}
+\begin{document}
+\begin{table}
+\begin{tabular}{cc}
+one & two \\
+\tablenotetext{a}{First \\ second} \\ three & four \\
+\end{tabular}
+\end{table}
+Tail words survive.
+\end{document}
