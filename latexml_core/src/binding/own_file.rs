@@ -525,7 +525,12 @@ pub fn copy_and_original(file: &str, binding: &str) -> Option<(String, Option<St
   let code = source_code_lines(&source_text(&path)?)
     .collect::<Vec<_>>()
     .join("\n");
-  Some((code, original_code(binding, file)))
+  // (a copy of the bound file's own name is an author's, which TeX Live lacks: aastex.cls, 1412.3469; asking for it would
+  // start the `kpsewhich` program, [`tree_file`])
+  let original = (!file_stem(file).eq_ignore_ascii_case(binding))
+    .then(|| original_code(binding, file))
+    .flatten();
+  Some((code, original))
 }
 
 /// [`copy_and_original`] of each of the paper's files read as a copy.

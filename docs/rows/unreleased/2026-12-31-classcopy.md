@@ -21,13 +21,22 @@ v0.8.2:
   - CLASSCOPYTITLEPART — [bindings] a renamed copy that adds a line to the title page in another command than `…maketitle` loses it:
     `Journal of X` in amsart's `\@settitle` or `\@setabstracta` prints in the PDF and not on the page. Fix: compare every command the
     title page reaches (`own_file.rs`). No paper seen; 1
+  - CLASSCOPYRESET — [bindings] a renamed copy's `\theequation` stands and its `\@addtoreset{equation}{section}` does not: the
+    first equation of section II is "II.2" for "II.1" (`copy_number_forms_stand` cannot find `\cl@section`'s list in the
+    text). Fix: where `\the<ctr>` stands, the copy's additions to a `\cl@…` stand too; guard with two sections. No paper seen; 1
+  - CLASSCOPYSCAN — [perf] a renamed copy's text and its original's are scanned up to four times for each number form
+    (`gives_form`), 0.4 G instructions for a REVTeX copy (0808.2590 +21 %). Fix: collect both files' forms once; 1
   - CLASSCOPYDATENAME — [bindings] a copy of amsart that sets `\datename{Submitted:}` prints "Date:", and its own `\PII` beside a
     `\publname` is lost (`\@serieslogo` is set in a document hook, which is not run). No paper seen; 1
 
 LONG_TAIL:
 
-  - CLASSCOPYHOOKTEXT — [bindings] of a copy's document hooks only the text of its own file is read for formats: one set in a
-    file the hook inputs, or in an option's code, is not seen. No paper seen; 1
+  - CLASSCOPYHOOKTEXT — [bindings] a renamed copy's document hooks are found by the text of its file, not by running it: one in a
+    branch the class does not take (`\ifsupcite\AtBeginDocument{\bibpunct{\unskip}{}{,}{s}{}{,}}\fi`) or after `\endinput` sets
+    superscripts the PDF lacks; one set by a macro the class calls, in an option's code or in a file the hook inputs is not
+    seen. Cure, with less code: note the hook's tokens where the run refuses them (`at_document_hook` in `sect02.rs`,
+    `\lx@copy@provides@AddToHook`, `\g@addto@macro` in `sect05.rs`) and delete `begin_document_code`. No renamed copy of 15,118
+    papers does this; 1
   - CLASSCOPYOWNPAGE — [bindings] a renamed class that sets its own title page is read as itself, so a REVTeX one keeps the raw
     reading's losses (m-elsarticle.cls, 0905.0819, loses its address), while a copy that declares the bound name loses the words its
     title page adds ("Journal of X", 0.8.0 the same). Fix: the copy route prints what the copy's `\@maketitle` adds; 1
