@@ -182,7 +182,7 @@ Rust error fixes to [`archive/SYNC_SESSIONS_2026-12.md`](archive/SYNC_SESSIONS_2
   - CYCLEMOUTHPOS — [digestion] two false loops: the stomach's cycle guard takes thousands of equal lines for a loop
     (FINITEREPEAT, CYCLEINPUT; 2212.12207) — fold the positions of every Mouth into its span salts; the gullet's guard takes
     a 200-token argument of period 2 for one (2105.14066, 2111.01722) — `cycle_guard.rs::detect` `need(w)`. In `gullet.rs`
-    (after the STALELET batch) and `stomach.rs` (never open beside GROUPDEPTHLIMIT, PARSCAN or PICTUREPAR);
+    and `stomach.rs` (never open beside GROUPDEPTHLIMIT, PARSCAN or PICTUREPAR);
     `PLAN_CYCLEMOUTHPOS`, `PLAN_CYCLEGUARDW2`; 3
   - FINITEREPEAT — [diagnostics] a picture with thousands of identical path lines (matplotlib, tikzDevice) ends in "Infinite
     digestion loop" (2212.12207, 2412.12807, 2110.10556, 2610.13704): the guard sees equal tokens and not that each comes
@@ -209,7 +209,7 @@ Rust error fixes to [`archive/SYNC_SESSIONS_2026-12.md`](archive/SYNC_SESSIONS_2
     request, else Cyrillic `\MakeUppercase` regresses (2102.07551). `RC_DEGREEDECL`, `PLAN_UNICHARPROTECT`; 3
   - TABTEMPLBRACE — [alignment] latex.ltx:16652-16675 wraps every l/c/r column of the kernel tabular in braces, so a cell's
     stray `}` … `{` pair is forgiven; ours lacks the `}` token in the v-part: all text after the table lost (1212.2151; Perl
-    alike). Site `tabular_bindings` (`latex_constructs/mod.rs`), not under array.sty. After the STALELET batch, DOENDV
+    alike). Site `tabular_bindings` (`latex_constructs/mod.rs`), not under array.sty. After DOENDV
     (`tex_tables.rs`) and CELLRELAX (`alignment/template.rs`); `latex_constructs/mod.rs` is shared with FOOTMARKSCAN,
     UNICHARPROTECT and ABSTRACTSTORERULE; needs the full comparison and a perf check; `PLAN_TABTEMPLBRACE`,
     `BRIEF_TABTEMPLBRACE`; 3
@@ -516,6 +516,10 @@ sandbox reruns of 2605/2606, the perfect-kernel scoreboard over the TeX Live man
 [`archive/SYNC_SESSIONS_2026-10.md`](archive/SYNC_SESSIONS_2026-10.md),
 [`archive/SYNC_SESSIONS_2026-11.md`](archive/SYNC_SESSIONS_2026-11.md) and
 [`archive/PERFECT_KERNEL_2026-11-13.md`](archive/PERFECT_KERNEL_2026-11-13.md).
+
+Four counts mislead when two runs are compared: an undefined command may also be `<mtext class="undefined">` on the
+older side; notes were counted by `ltx_note_outer` alone; listings fell because line ranges are now obeyed; formulas
+inside an `<svg>` are not counted (row FORMULASINSVG).
 
 ---
 

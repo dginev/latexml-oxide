@@ -47,7 +47,9 @@ points (DG 2026-12-11). Out of scope: the v0.8.2 list and the long tail.
    status; then the shared mechanisms by reach; then the MathML Core points (`menclose` is v0.8.2).
 3. **2027-01-03: last day for a change to a shared mechanism** (DG 2026-12-25). What is not merged waits for v0.8.2.
 4. **Fleet update and one more full arXiv run** on the head after the last shared-mechanism merge (DG 2026-12-30: rc3
-   is judged on a full run of its own code). ar5iv-css 0.9.16 is deployed with that update. Both wait for DG's go.
+   is judged on a full run of its own code). Both wait for DG's go. Gates and comparisons of binding-level batches may run
+   beside it on cores 64-127 under a memory cap (DG 2026-12-31). When it is done the ar5iv installation is updated in full,
+   HTML and the newest ar5iv-css together (DG 2026-12-31).
    What merges after the run's head is a binding or a stylesheet with its own paper comparison: rc3 is the run's
    head plus those.
 5. **0.8.1-rc3: the run's end plus its reading, 2027-01-06 at the earliest**; the date moves with the run, or if the
@@ -69,11 +71,11 @@ order. A row is deleted by the pull request that solves it; a task that will not
 [`WORKLIST_v0_8_2.md`](WORKLIST_v0_8_2.md) with its plan, never off the lists.
 
 - **A. In review or held.** A batch with a branch owns each: it is reviewed, gated, compared and merged before
-  anything new starts in its files. The exception is a HELD batch, which holds no file: DOENDV waits for STALELET and
-  CELLHEADPEEK, which merge first from `main`; it is then rebased and measured again on the same papers.
+  anything new starts in its files.
 - **B. Regressions and Fatals, in the list's order.** A writer takes the next one whose files are free; a row names its
-  brief or says that one is to be written. First the alignment regressions the full run showed, then the three
-  ratchet lints (before rc3, DG 2026-12-30), the decided small bindings and the bound on open groups. Rows that share
+  brief or says that one is to be written. First what changes a shared mechanism, since the cut-off of §2.1 binds it
+  (OVERLAYBASE, ROBUSTFORMAT, the peek of an optional argument, the bound on open groups, the title-page replay), then
+  the decided small bindings. Rows that share
   a file are never open together: each row names what it waits for, and the brief's Files line decides.
 - **C. Studied, brief to write.** The cause is known and written up; each needs its plan attacked with real papers,
   then a brief. Regressions, Fatals and lost text first. Some wait for a ruling by DG, named in their rows.
@@ -195,7 +197,10 @@ study's direction is taken, its first steps become rows of the theme it belongs 
 5. **Fix the general mechanism**, on two axes: Perl LaTeXML's architecture (pipeline, data model, interfaces, file and order of
    definitions) and TeX's algorithms (tex.web §, latex.ltx and the package source by file:line). A divergence from Perl is
    recorded in OD, a Perl defect in KNOWN_PERL_ERRORS.
-6. **Green, then widen:** twins byte-identical, every named witness reconverted, a reach-complete comparison when output moves,
+6. **A context grid for a generic engine rule** (DG 2026-12-31): before the review, small files of the behaviour's shapes in
+   every normal context (text, math, cells, headings, notes, lists, arguments, boxes) against pdflatex and the base. A cell
+   still wrong the way the red file was means the fix patches a symptom.
+7. **Green, then widen:** twins byte-identical, every named witness reconverted, a reach-complete comparison when output moves,
    and the changed pages looked at beside the PDF.
 
 ## 5. Standards
