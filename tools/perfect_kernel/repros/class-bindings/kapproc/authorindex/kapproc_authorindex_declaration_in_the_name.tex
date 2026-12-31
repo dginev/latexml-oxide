@@ -1,0 +1,13 @@
+% mechanism: the class prints an index name inside a group (2004 :2733-2742 `\authorastsplit#1*#2#3{{…#1…}}`), so a
+%          font declaration in the name ends with the name; the binding's `\anx` keeps that group
+% witness: none (review probe of the binding's `\anx`)
+% oracle:  pdflatex 0 errors with the stand-in kapproc.cls beside it: "A Jane Roe upright. B Ann Lee." (the italic
+%          on the name only)
+% engines: rust MAIN1721 the same (the copy's `\anx`); SINGLES5r0 the italic to the end of the paragraph
+% expect:  0 errors (perfect_kernel_batchkapproc::author_index_name_is_set_in_a_group)
+% status:  RED (SINGLES5r0) -> GREEN (SINGLES5r1)
+\documentclass{kapproc}
+\begin{document}
+\articletitle{Title}
+A \anx{\itshape Jane Roe*} upright. B \anx{Ann Lee**}.
+\end{document}

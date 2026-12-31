@@ -3,8 +3,9 @@
 //! binding: the title block (`\articletitle` as the document title, the class's fonts), the chapter bibliography and
 //! the named `.bbl`, the table rules and notes, the lettered captions' numbering, `\sidebyside`'s panels,
 //! `\chapappendix`'s lettering, the 2001 version's macros beside a document's own, a shipped copy read after the
-//! binding, and the author-index commands (astro-ph0501138, astro-ph0309439, astro-ph0501572). Each converts its repro (pdflatex-checked against the shipped class) and asserts zero Errors and Warnings
-//! and the whole element.
+//! binding, and the author-index commands (astro-ph0501138, astro-ph0309439, astro-ph0501572). Each converts its repro
+//! (pdflatex-checked against the shipped class; `kapproc_authorindex_no_class` ships none: "oracle: not run") and
+//! asserts zero Errors and Warnings and the whole element.
 
 use latexml::util::test::{convert_files_with, convert_with, error_count, warning_count};
 
@@ -364,4 +365,25 @@ fn author_index_without_a_shipped_class() {
     r"Silent. Shown Jane Roe here. Math $a\,b$ end.",
     "{xml}"
   );
+}
+
+/// The class sets an index name in a group (2004 :2733-2742 `\authorastsplit`): a declaration in it ends with the
+/// name, with a shipped copy beside the document and with none.
+#[test]
+fn author_index_name_is_set_in_a_group() {
+  let tex = repro!("authorindex/kapproc_authorindex_declaration_in_the_name.tex");
+  let want = r#"<p xml:id="p1.1">A <text font="italic" xml:id="p1.1.1">Jane Roe</text> upright. B Ann Lee.</p>"#;
+  let (log, shipped) = convert_files_with(
+    tex,
+    &[("kapproc.cls", repro!("authorindex/kapproc.cls"))],
+    Some(PRELOAD),
+  );
+  assert_eq!((error_count(&log), warning_count(&log)), (0, 0), "{log}");
+  for xml in [shipped, convert_clean(tex)] {
+    let at = xml.find("<p ").expect("a paragraph");
+    assert_eq!(
+      &xml[at..at + xml[at..].find("</p>").expect("closed paragraph") + 4],
+      want
+    );
+  }
 }
