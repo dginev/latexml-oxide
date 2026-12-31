@@ -8,6 +8,7 @@ use latexml_core::{
   definition::{
     expandable::Expandable,
     native::{self, adds_to_native, meets, runs},
+    origin::DefinitionOrigin,
   },
 };
 
@@ -132,13 +133,14 @@ fn copies_another(cs: &Token, ours: &[Token]) -> bool {
 /// (latex.ltx:15739), or not at all? In a display of ours `$$` runs `\end{X}`, so `\endX` again, without end
 /// (math0001176, math0205305, math0410058, math0601531, math0611499, math9912101).
 fn tex_ends_our_display(start: &Token, end: &Token, own_begin: &Token) -> bool {
-  // (`{displaymath}` is `\[`, latex.ltx:15734: `$$` does end it; amsmath's `\[` is `{equation*}`, which it does not)
-  let dollars_end = |name: &str| name == "displaymath" && !package_loaded("amsmath");
+  // (`{displaymath}` is `\[`, latex.ltx:15734: `$$` does end it, but not where `\]` ends another, amsmath's `{equation*}`)
+  let bracket = T_CS!("\\]");
+  let dollars_end = |name: &str| name == "displaymath" && !runs(&bracket, |_| true, ends_display);
   let opens = |t: &Token| begins_display(t).is_some_and(|name| !dollars_end(&name));
   let reaches = |cs: &Token, is: &dyn Fn(&Token) -> bool| is(cs) || runs(cs, from_file, is);
   // (a cleared `\endX` leaves the end to a `$$` in the text)
   let is_cleared = !is_defined_token(end) || x_equals(end, &T_CS!("\\@empty"));
-  let states_the_end = states_display_end(end, &[]) || meets(end, from_file, states_display_end);
+  let states_the_end = states_display_end(end, &[]) || meets(end, in_tex, states_display_end);
   (is_cleared || states_the_end)
     && opens_display(own_begin)
     && reaches(start, &opens)
@@ -146,17 +148,19 @@ fn tex_ends_our_display(start: &Token, end: &Token, own_begin: &Token) -> bool {
     && !reaches(end, &ends_display)
 }
 
-/// Is `t`, with what follows it, TeX's own end of a display: `$$`, `\]`, or the name latex.ltx keeps for `$$`?
+/// Is `t`, with what follows it, TeX's own end of a display, `$$` or `\]`?
 fn states_display_end(t: &Token, rest: &[Token]) -> bool {
-  let shift = |t: &Token| {
-    t.get_catcode() == Catcode::MATH
-      || t
-        .meaning_name()
-        .is_some_and(|meant| meant.get_catcode() == Catcode::MATH)
-  };
-  (shift(t) && rest.first().is_some_and(shift))
-    || t.defined_as(&T_CS!("\\]"))
-    || t.defined_as(&T_CS!("\\dollardollar@end"))
+  let shift = |t: &Token| t.defined_as(&T_MATH!());
+  (shift(t) && rest.first().is_some_and(shift)) || t.defined_as(&T_CS!("\\]"))
+}
+
+/// Is `defn` TeX's text: the document's, a raw file's, or latex.ltx's (`\dollardollar@end`, its name for `$$` since 2024)?
+fn in_tex(defn: &Expandable) -> bool {
+  from_file(defn)
+    || matches!(
+      defn.origin,
+      DefinitionOrigin::LatexDump | DefinitionOrigin::Format
+    )
 }
 
 /// Is `defn` the document's or a raw file's?

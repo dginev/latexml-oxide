@@ -70,8 +70,8 @@ pub fn meets(
 
 /// The command that `cs`, with what follows it, names by text: `\begin{X}` and `\end{X}`, `\csname X\endcsname` (a saved
 /// `\csname oldalign*\endcsname`; environ.sty's `\csname env@X@process\endcsname`), and the `\X` of a
-/// `\NewDocumentEnvironment`, whose code is `\environment X code`, and `\environment X end aux ` for the end, which
-/// `\begin` gives its arguments (latex.ltx:1990-1995, :2072-2103).
+/// `\NewDocumentEnvironment`, whose code is `\environment X code`; its end's is `\environment X end aux `, which the same
+/// name without the space runs, a command only `\begin{X}` defines (latex.ltx:1990-1995, :2072-2103).
 fn named_command(cs: &Token, rest: &[Token]) -> Option<Token> {
   if cs.defined_as(&T_CS!("\\csname")) {
     let end = rest
@@ -82,16 +82,15 @@ fn named_command(cs: &Token, rest: &[Token]) -> Option<Token> {
   if names_its_argument(cs) {
     return Some(T_CS!(format!("\\{}", text_of(braced(rest)?.0)?)));
   }
-  let end_code = cs.with_cs_name(|name| {
-    (name.starts_with("\\environment ") && name.ends_with(" end aux")).then(|| format!("{name} "))
-  });
-  if let Some(end_code) = end_code {
-    return Some(T_CS!(end_code));
-  }
   let is_begin = cs.defined_as(&T_CS!("\\begin"));
   let is_document_environment = cs.defined_as(&T_CS!("\\__cmd_start_env:nnnnn"));
   if !is_begin && !is_document_environment && !cs.defined_as(&T_CS!("\\end")) {
-    return None;
+    // (`\csname` left it `\relax`)
+    if !cs.defined_as(&T_CS!("\\relax")) {
+      return None;
+    }
+    let code = T_CS!(cs.with_cs_name(|name| format!("{name} ")));
+    return Some(code).filter(has_meaning);
   }
   let (first, rest) = braced(rest)?;
   if is_document_environment {
