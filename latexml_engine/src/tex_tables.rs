@@ -2533,8 +2533,6 @@ pub fn alignment_newline_then(skipspaces: bool, then: &[Token]) -> Result<Tokens
   Ok(Tokens::new(tokens))
 }
 
-// No `\@let@token` here (`gullet::let_peeked_token`): `\@tabularcr` and `\math@cr` peek inside `{\ifnum0=`}\fi`
-// (latex.ltx:16590, amsmath.sty:1174), whose group discards the let.
 fn read_newline_args(skipspaces: bool) -> Result<(bool, Option<Tokens>)> {
   local_align_group_count(1000000);
   if skipspaces {

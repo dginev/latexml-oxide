@@ -391,7 +391,7 @@ LoadDefinitions!({
   // UPPERCASE hex (`\pdfmdfivesum{abc}` → 900150983CD24FB0D6963F7D28E17F72,
   // verified TL2025 2026-08-31). Witness 2407.02288 (pdfx.sty's
   // `\edef\xmp@docid{\pdfx@mdfivesum{\jobname}}`).
-  DefMacro!("\\pdfmdfivesum PeeksNothing OptionalMatch:file GeneralText", sub[(file_kw, arg)] {
+  DefMacro!("\\pdfmdfivesum OptionalMatch:file GeneralText", sub[(file_kw, arg)] {
     let text = Expand!(arg).to_string();
     let digest = if file_kw.is_some() {
       match find_file(&text, None).and_then(|p| std::fs::read(&p).ok()) {

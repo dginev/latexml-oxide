@@ -5115,7 +5115,6 @@ fn read_optional_delimited(
     // token-locators origin handle), so this is the catcode-and-symbol match
     // the delimiters need.
     Some(t) => {
-      let_token_peeked_by_reader(Some(&t));
       if t == open {
         // Optional-content EOF degrades to empty (prior behavior): the
         // Missing-argument discipline belongs to REQUIRED Until params.
@@ -5142,88 +5141,6 @@ fn read_optional_delimited(
       }
     },
   }
-}
-
-/// latex.ltx:1756-1771 `\@ifnextchar` peeks by `\futurelet\@let@token\@ifnch`: the first non-space token is left
-/// `\let` to `\@let@token`, locally, matched or not, and the branch may test it (tikz-timing.sty:1156-1170,
-/// 2409.18120; Perl lets nothing, KPE #1165). Guard `perfect_kernel_batch79x`.
-pub fn let_peeked_token(next: Option<&Token>) {
-  if let Some(next) = next
-    && !let_token_is(next)
-  {
-    let_i(&T_CS!("\\@let@token"), next, None);
-  }
-}
-
-/// Whether `\@let@token` already means the character token `next` (the usual `{` or `[`): letting it again changes
-/// nothing, in any group, and every optional read would pay for a `\let`.
-fn let_token_is(next: &Token) -> bool {
-  with_meaning(
-    &T_CS!("\\@let@token"),
-    |now| matches!(now, Some(Stored::Token(token)) if token == next),
-  )
-}
-
-/// Whether `\@let@token` now means a column end (a tab mark, a row end): the one stale value a binding's `[` or
-/// star read replaces ([`let_token_peeked_by_reader`]), since a later `\prim@s` would end a cell with it (OD #1627).
-pub fn let_token_is_column_end() -> bool { is_column_end(&T_CS!("\\@let@token")).is_some() }
-
-/// A binding's `[`/`OptionalMatch` read re-lets a `\@let@token` that means a column end, as LaTeX's `\@ifstar`/
-/// `\@testopt` would (math0410050, 1607.01097; gastex.sty:313-318); not at a row head (TeX peeks in a group there), a
-/// tab mark as `\relax` (amsmath.sty:1503-1507, 1106.2597), never for a `PeeksNothing` definition (`\ref`; OD #1627).
-pub fn let_token_peeked_by_reader(next: Option<&Token>) {
-  if !let_token_is_column_end() || (has_reading_alignment() && align_group_count() >= 500_000) {
-    return;
-  }
-  if current_call_peeks_nothing() {
-    return;
-  }
-  let Some(next) = next else { return };
-  // Written as LaTeX's own `\futurelet`, not as the calling token's assignment (the frontmatter meaning log).
-  let _kernels = local_current_token_guard(T_CS!("\\futurelet"));
-  let meant = lookup_meaning(if is_column_end(next).is_some() {
-    &TOKEN_RELAX
-  } else {
-    next
-  });
-  assign_meaning(&T_CS!("\\@let@token"), meant.unwrap_or(Stored::None), None);
-}
-
-/// Whether the command now reading its arguments is declared `PeeksNothing` (first in its prototype): its TeX
-/// original has no `\@ifnextchar`/`\@ifstar` (xparse's `\ref`, color.sty:104 `\textcolor#1#`), so `\@let@token` stays.
-fn current_call_peeks_nothing() -> bool {
-  get_current_token()
-    .and_then(|cs| lookup_definition(&cs).ok().flatten())
-    .is_some_and(|defn| {
-      defn
-        .get_parameters()
-        .is_some_and(crate::parameter::Parameters::peeks_nothing)
-    })
-}
-
-/// [`let_token_peeked_by_reader`] after an `OptionalMatch` read found no match (LaTeX's `\@ifstar`): the first
-/// non-space token ahead, which the reader's miss put back, is let; past spaces it is read and put back again.
-pub fn let_next_non_space() -> Result<()> {
-  let ahead = gullet!()
-    .runtime
-    .as_ref()
-    .and_then(|runtime| runtime.pushback.last().copied());
-  if let Some(ahead) = ahead
-    && ahead.get_catcode() != Catcode::SPACE
-  {
-    let_token_peeked_by_reader(Some(&ahead));
-    return Ok(());
-  }
-  let mut read = Vec::new();
-  while let Some(token) = read_token()? {
-    read.push(token);
-    if token.get_catcode() != Catcode::SPACE {
-      let_token_peeked_by_reader(Some(&token));
-      break;
-    }
-  }
-  unread_vec(read);
-  Ok(())
 }
 
 /// `<filler> = <optional spaces> | <filler>\relax<optional spaces>`

@@ -545,15 +545,6 @@ impl Parameter {
 
     let closure = &self.reader;
     let value_from_reader: ArgWrap = closure(inner, &self.extra)?;
-    // LaTeX reads a star with `\@ifstar` (latex.ltx:1775), whose peek replaces a stale column end in `\@let@token`.
-    if self.optional && self.name_kind_of().0 && gullet::let_token_is_column_end() {
-      match &value_from_reader {
-        ArgWrap::Tokens(matched) => {
-          gullet::let_token_peeked_by_reader(matched.unlist_ref().first())
-        },
-        _ => gullet::let_next_non_space()?,
-      }
-    }
     // Direct enum destructure: was `is_tokens() then owned_tokens()`
     // which matched twice (once for the is_tokens check, again for
     // the owned_tokens dispatch over all ArgWrap variants). This
@@ -962,15 +953,6 @@ impl Parameters {
   pub fn new(params: Vec<Parameter>) -> Self { Parameters(params) }
   pub fn get_num_args(&self) -> usize { self.0.iter().filter(|&p| !p.novalue).count() }
   pub fn get_parameters(&self) -> &[Parameter] { &self.0 }
-
-  /// The prototype opens with `PeeksNothing`: the command's TeX original reads its optional or star, if it has one,
-  /// without `\futurelet` (`gullet::let_token_peeked_by_reader`).
-  pub fn peeks_nothing(&self) -> bool {
-    self
-      .0
-      .first()
-      .is_some_and(|first| first.name == pin!("PeeksNothing"))
-  }
   pub fn take_parameters(self) -> Vec<Parameter> { self.0 }
   /// The first parameter's [`Parameter::testopt_call`], where it is an optional one ([`Parameter::testopt`]).
   pub fn with_testopt_call(mut self, call: TestoptCall) -> Self {

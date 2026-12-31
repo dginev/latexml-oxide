@@ -173,7 +173,7 @@ pub(crate) fn load() -> Result<()> {
   // Perl latex_constructs.pool.ltxml L3873-3878: sizer => '()',
   //   robust => 1, enterHorizontal => 1.
   // A label only another document holds prints the text xr imported for it (`external_ref_properties`).
-  DefConstructor!("\\ref PeeksNothing OptionalMatch:* Semiverbatim",
+  DefConstructor!("\\ref OptionalMatch:* Semiverbatim",
     "?#reftext(<ltx:ref class='#refclass' labelref='#label' ?#refhref(href='#refhref')() _force_font='true'>#reftext</ltx:ref>)\
      (<ltx:ref ?#1(class='ltx_nolink')() labelref='#label' _force_font='true'/>)",
     sizer => "()",

@@ -179,7 +179,7 @@ pub(super) fn load_peeks() -> Result<()> {
   // (booktabs.sty:136 `\noalign{\ifnum0=`}\fi…\@ifnextchar[`): the cell-head peek expands it and no cell starts
   // (`gullet::read_x_token_cell_head`) nor is `\@let@token` let there. Not for document macros (`Misplaced \noalign`).
   DefMacro!("\\lx@noalign@ifnextchar DefToken {}{}", sub[(token, t_if, t_else)] {
-    ifnextchar_expansion(&token, t_if, t_else, let_token_peeked_by_reader)
+    ifnextchar_expansion(&token, t_if, t_else, let_peeked_token_in_a_cell)
   });
   Let!("\\kernel@ifnextchar", "\\@ifnextchar");
 
@@ -2706,6 +2706,26 @@ fn ifnextchar_expansion(
     result.push(t_next);
   }
   Ok(Tokens::new(result))
+}
+
+/// latex.ltx:1756-1771 `\@ifnextchar` peeks by `\futurelet\@let@token\@ifnch` (`\@xifnch` peeks again past a
+/// space): the first token after the spaces is left `\let` to `\@let@token` (a local assignment), which the branch taken
+/// may test. tikz-timing.sty:1156-1170 `\tikztimingtable@checkrow` takes `\@ifnextchar\end`'s false branch and asks
+/// `\ifx\@let@token\extracode`; without it each `\extracode` was read as a table row up to the end of the file
+/// (2409.18120). Perl's closure (latex_constructs.pool.ltxml:5636-5642) sets nothing: KPE #1165. Guard
+/// `perfect_kernel_batch79x::ifnextchar_leaves_the_next_token_in_let_token`.
+fn let_peeked_token(next: Option<&Token>) {
+  if let Some(next) = next {
+    let_i(&T_CS!("\\@let@token"), next, None);
+  }
+}
+
+/// [`let_peeked_token`] for the `\noalign`-headed peek: nothing is let while the alignment has no cell open, where
+/// TeX's `\noalign{\ifnum0=`}\fi…` group discards the let (a row opening with `&` kept the tab mark for the primes).
+fn let_peeked_token_in_a_cell(next: Option<&Token>) {
+  if !(has_reading_alignment() && align_group_count() >= 500_000) {
+    let_peeked_token(next);
+  }
 }
 
 /// The `(x, y)` of a `Pair` argument of a picture constructor; `(0, 0)` when
