@@ -3376,7 +3376,8 @@ fn format_module_path(request: &str, file: &str, path: String, module: &FormatMo
 /// renamed natbib copies, 77o's renamed aistats styles, 68v's revtex4 copies).
 ///
 /// A file that loads the file it declares, with a load of its own kind ([`loads_itself`]), is its extension, read raw
-/// as itself (#731 rule 12): aalongtable.sty (1406.2868, 1412.3469); imsart-altered.cls stays a copy (2405.11676).
+/// as itself (#731 rule 12): aalongtable.sty (1406.2868, 1412.3469); imsart-altered.cls stays a copy (2405.11676), and a
+/// file restating a base TeX Live lacks is one ([`super::own_file::loads_its_base`]: cond-mat0605515's elsart_TL.cls).
 pub(super) fn provided_binding(name: &str, ext: &str) -> Option<DeclaredFile> {
   // (a `.def` too, by its `\ProvidesFile{<name>.def}`: tufte-common-tai.def, issue 1027, 2004.05631)
   if !matches!(ext, "sty" | "cls" | "def") {
@@ -3437,9 +3438,18 @@ pub(super) fn provided_binding(name: &str, ext: &str) -> Option<DeclaredFile> {
     return None;
   }
   if loads_itself(&text, declared, ext) || loads_itself(&text, &binding, ext) {
-    return Some(DeclaredFile::Extension(s!(
-      "declares itself {declared} and loads it: an extension of {declared}, read as itself"
-    )));
+    // (never a copy by its declaration alone: elsart3-1.cls declares elsart3 and only adds to elsart, 1605.04019)
+    return Some(
+      match super::own_file::loads_its_base(&text, &s!("{binding}.{ext}")) {
+        Some((true, why)) => DeclaredFile::Copy(
+          binding,
+          s!("declares itself {declared}, loads it, and {why}"),
+        ),
+        _ => DeclaredFile::Extension(s!(
+          "declares itself {declared} and loads it: an extension of {declared}, read as itself"
+        )),
+      },
+    );
   }
   Some(DeclaredFile::Copy(
     binding,

@@ -1,0 +1,39 @@
+% mechanism: the control of overlay_declaring_the_class_it_restates.tex: `elsart3-1.cls` declares itself `elsart3` and loads `elsart`,
+%   adding names of its own: no copy by its names, whatever it declares, so it stays read as itself.
+% witness: 1605.04019 (elsart3-1.cls, 141 papers of the run), 1605.07374 (elsart4-1.cls, 51): 4 of their 37 names
+% shape of: 1605.04019
+% oracle:  0.8.0 (the binding, the class read after it: address kept, the base's options lost); pdflatex
+%          0 `!` beside a paper's elsart.cls, which TeX Live lacks
+% engines: rust MAIN1737 0 errors, `two=yes`; read after the binding instead: `two=no`; MAIN080 0 errors, `two=no`
+% expect:  0 errors, 1 warning (the class provides elsart3); `two=yes`
+% status:  GREEN (GREEN on MAIN1737)
+% row:     errors 0
+% row:     warnings 1
+% row:     has `<contact name="Address: " role="address">Institute of Somewhere, Lausanne</contact>`
+% row:     has `two=yes l`
+\begin{filecontents*}[overwrite]{elsart3-1.cls}
+\ProvidesClass{elsart3}[2004/01/01 a two-column elsart]
+\LoadClass[twocolumn]{elsart}
+\newcommand\sheeta{a}
+\newcommand\sheetb{b}
+\newcommand\sheetc{c}
+\newcommand\sheetd{d}
+\newcommand\sheete{e}
+\newcommand\sheetf{f}
+\newcommand\sheetg{g}
+\newcommand\sheeth{h}
+\newcommand\sheeti{i}
+\newcommand\sheetj{j}
+\newcommand\sheetk{k}
+\newcommand\sheetl{l}
+\newcommand\showstate{two=\if@twocolumn yes\else no\fi}
+\end{filecontents*}
+\documentclass{elsart3-1}
+\begin{document}
+\begin{frontmatter}
+\title{A title}
+\author{A. Author}
+\address{Institute of Somewhere, Lausanne}
+\end{frontmatter}
+\showstate{} \sheetl
+\end{document}

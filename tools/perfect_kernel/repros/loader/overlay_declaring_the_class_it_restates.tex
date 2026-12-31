@@ -1,0 +1,34 @@
+% mechanism: the declaration's road (`content.rs` `provided_binding`): `elsart_TL.cls` declares itself `elsart5`, a name the elsart
+%   binding answers, and loads `elsart`: "an extension of elsart5, read as itself", with the same loss. Handed on by
+%   `\LoadClassWithOptions` after `\ProcessOptions`.
+% witness: cond-mat0605515 (elsart_TL.cls; 23 Errors, 7 of its 9 contacts lost)
+% shape of: cond-mat0605515
+% oracle:  0.8.0 (the binding, the class read after it: address and command kept); pdflatex
+%          0 `!` beside a paper's elsart.cls, which TeX Live lacks
+% engines: rust MAIN1737 3 errors, no address; MAIN080 0
+% expect:  0 errors, 1 warning (the class provides elsart5): the address and the class's own command
+% status:  GREEN (RED on MAIN1737)
+% row:     errors 0
+% row:     warnings 1
+% row:     has `<contact name="Address: " role="address">Institute of Somewhere, Lausanne</contact>`
+% row:     has `<emph font="italic">Kept.</emph>`
+\begin{filecontents*}[overwrite]{elsart_TL.cls}
+\ProvidesClass{elsart5}[2006/01/01 a journal's overlay of elsart]
+\DeclareOption{wide}{}
+\DeclareOption*{\PassOptionsToClass{\CurrentOption}{elsart}}
+\ProcessOptions\relax
+\LoadClassWithOptions{elsart}
+\def\address{\@ifnextchar[{\address@optarg}{\address@optarg[]}}
+\def\address@optarg[#1]#2{\real@refstepcounter{address}\beg@elem\proc@elem{address}{#2}\noindent#2\par}
+\def\collab#1{\beg@elem\proc@elem{collab}{#1}}
+\newcommand\journalnote[1]{\emph{#1}}
+\end{filecontents*}
+\documentclass[wide,12pt]{elsart_TL}
+\begin{document}
+\begin{frontmatter}
+\title{A title}
+\author{A. Author}
+\address{Institute of Somewhere, Lausanne}
+\end{frontmatter}
+Body text. \journalnote{Kept.}
+\end{document}
