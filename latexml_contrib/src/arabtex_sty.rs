@@ -5,17 +5,44 @@ use latexml_package::prelude::*;
 
 /// The argument as `\test@special` reads it (apatch.sty:1105-1126): an active character ≥ U+0080 by its code point
 /// (utfcode.sty:20-38 reads `` `#1 ``, never LAE's `\dal`), a `<` of any catcode a Roman insertion (arabtex.sty:490).
+///
+/// A `_` or `^` outside math is the character the author typed, as digits and Latin letters are (utfcode.sty:37-72
+/// hands each to the transliteration, which is not modelled; TeX prints a filled box for `_`): no script Error
+/// (2106.07540). Math (`$…$`, `\(…\)`) and the braced argument right after a control sequence are left as written.
 fn utf_text(tokens: Tokens) -> Tokens {
+  let (open, close) = (T_CS!("\\("), T_CS!("\\)"));
+  let (mut in_math, mut after_cs, mut cs_group) = (false, false, 0_usize);
   Tokens::new(
     tokens
       .unlist()
       .into_iter()
-      .map(|t| match t.get_catcode() {
-        Catcode::ACTIVE | Catcode::OTHER if t.get_charcode() == u32::from('<') => {
-          T_CS!("\\lx@arabtex@LR")
-        },
-        Catcode::ACTIVE if t.get_charcode() >= 0x80 => t.as_other(),
-        _ => t,
+      .map(|t| {
+        let catcode = t.get_catcode();
+        // Inside `\cs{…}` (a label, a key, `\ensuremath`) a script character is left alone.
+        if cs_group > 0 || (after_cs && catcode == Catcode::BEGIN) {
+          match catcode {
+            Catcode::BEGIN => cs_group += 1,
+            Catcode::END => cs_group -= 1,
+            _ => {},
+          }
+        }
+        after_cs = catcode == Catcode::CS;
+        match catcode {
+          Catcode::MATH => in_math = !in_math,
+          Catcode::CS if t == open => in_math = true,
+          Catcode::CS if t == close => in_math = false,
+          _ => {},
+        }
+        let as_typed = !in_math && cs_group == 0;
+        match catcode {
+          Catcode::ACTIVE | Catcode::OTHER if t.get_charcode() == u32::from('<') => {
+            T_CS!("\\lx@arabtex@LR")
+          },
+          Catcode::ACTIVE if t.get_charcode() >= 0x80 => t.as_other(),
+          Catcode::SUB if as_typed => T_CS!("\\textunderscore"),
+          Catcode::SUPER if as_typed => T_CS!("\\textasciicircum"),
+          _ => t,
+        }
       })
       .collect(),
   )

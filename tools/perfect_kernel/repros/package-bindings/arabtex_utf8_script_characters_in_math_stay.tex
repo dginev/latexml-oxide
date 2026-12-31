@@ -1,0 +1,28 @@
+% mechanism: in utf8 Arabic text (`arabtex_utf8_script_characters_are_typed.tex`) math keeps its scripts: `$…$`, `\(…\)`
+%            and the braced argument of a control sequence (`\textbf{$e_f$}`) are left as written; the environment's reader
+%            shares the rule
+% witness: 2106.07540 (its environment shape, with math added)
+% oracle:  pdflatex 0 `!`
+% engines: rust MAIN1713: 1 error (the `_` of `x_y`); re-catcoding the text instead would lose the subscripts
+% expect:  0 errors; two formulas with their scripts, `x_y` as typed
+% status:  RED (MAIN1713) -> GREEN (pk/SINGLES4)
+% requires: arabtex.sty
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     has `tex="a_{b}" text="a _ b"`
+% row:     has `tex="c^{d}" text="c ^ d"`
+% row:     has `tex="e_{f}" text="e _ f"`
+% row:     has `</Math> من x_y</p>`
+\documentclass{article}
+\usepackage[utf8]{inputenc}
+\usepackage{arabtex}
+\usepackage{utf8}
+\begin{document}
+\setcode{utf8}
+Word
+\begin{RLtext}
+في $a_b$ و \(c^d\) و \textbf{$e_f$} من x_y
+\end{RLtext}
+tail.
+\end{document}
