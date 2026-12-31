@@ -35,9 +35,10 @@ LONG_TAIL:
 ## Notes
 
 - CLASSCOPY: 35,942 census papers ship 1,858 class files with no binding by name or declaration (581 more by one or the other);
-  the headers of 41 name a class we bind, and 18 of them (4 jasatex.cls) are now read as that class. Their pages and the
-  32 JASA papers', counted against the raw reading: as many citations in the PDF's form (superscript, or on-line for
-  `\onlinecite`), as many "II.A" references (374), no placeholder copyright, every affiliation, 0 Errors. Header options (`classes.dtx (with options:
+  the headers of 41 name a class we bind, and 18 of them (4 jasatex.cls) are now read as that class. Counted against
+  the raw reading over the 32 JASA papers and bioeng.cls's: as many "II.A" references (347); citations superscript (948 of 1,010; 58 are
+  `\onlinecite`'s, on-line in the PDF too, and 4 endnotes, footnotes now); 88 affiliations and 42 e-mail addresses for 0 and 1; 0 Errors
+  for 34. No placeholder copyright or code in 6 amsart copies. Header options (`classes.dtx (with options:
   `article')`) are no candidate: of 36 such files that share half their lines with article, report or book, 35 set a title page of
   their own.
 - No line test where TeX Live lacks the named class (elsart, jfm, siamltex, lipics): its names decide (OD 1560), and an edit inside
