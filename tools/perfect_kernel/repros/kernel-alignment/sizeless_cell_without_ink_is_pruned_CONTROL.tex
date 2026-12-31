@@ -1,6 +1,6 @@
 % witness: synthetic (study RC3_ROWPRUNE, the controls); 2307.06764 (the paragraph cells after a last `\\\hline`)
 % oracle:  pdflatex prints nothing between A and B in any of the tables
-% engines: rust the same before and after ROWINK; Perl keeps the row of `\mbox{}`, `\fcolorbox{..}{..}{}`, an `\index`
+% engines: rust the same before and after ROWINK; Perl keeps the row of `\mbox{}` and of `\fcolorbox{..}{..}{}`
 % expect:  20 tables of 2 rows (an index entry and an anchor alone in a cell are no ink); a strut's row is a row
 % row:     errors 0
 % row:     count 43 `<tr`
