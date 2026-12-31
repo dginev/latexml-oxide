@@ -1,0 +1,27 @@
+% mechanism: as aastex_decimals_head_row_is_not_read: a number in a head cell of a `D` column is not split at its point
+% witness: 2102.05079 (the head of its third table)
+% oracle:  pdflatex 0 errors: "7.5" in the head, set as written
+% engines: rust MAIN1716: 0 errors, the head cell split into `$7$` and `.$5$` (a no-error change of markup)
+% status:  RED (MAIN1716, the head cell split) -> GREEN (SINGLES3)
+% requires: aastex701.cls
+% row:     errors 0
+% row:     count 4 `<tr>`
+% row:     has `<tr> <td thead="column"/> <td colspan="2" thead="column"/> <td align="right" thead="column">7.5</td> <td/> <td/> <td/> <td/> </tr>`
+% row:     has `<tr> <td align="left" border="t">G115</td> <td align="right" border="t" class="ltx_norightpad"><Math mode="inline" tex="9" text="9"`
+% row:     has `<tr> <td align="left" border="b">G117</td> <td align="right" border="b" class="ltx_norightpad"><Math mode="inline" tex="10" text="10"`
+\documentclass[twocolumn]{aastex701}
+\begin{document}
+\begin{deluxetable*}{lDDcD}
+\tablecaption{Flux densities.}
+\tablehead{
+\colhead{ID} &\multicolumn2c{RA} &\multicolumn5c{Raw Flux}\\
+\colhead{} &\multicolumn2c{} & 7.5
+}
+\decimals
+\startdata
+G115 & 9.58 & 438 & $\pm$ & 48 \\
+G117 & 10.03 & 185 & $\pm$ & 35
+\enddata
+\end{deluxetable*}
+Tail words survive.
+\end{document}

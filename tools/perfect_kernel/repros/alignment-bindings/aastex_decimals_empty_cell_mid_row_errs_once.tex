@@ -1,0 +1,26 @@
+% mechanism: an empty `D` cell after `\decimals`: `\zdoit#1 ` (aastex701.cls:11980-11991) reads on into the next cell,
+%          and pdflatex errs; `\nodata` is the class's empty cell. Here the cell is empty, both of its columns, the
+%          row keeps its cells, and one Error says so
+% witness: 2102.05079 (the head's shape; no paper has an empty data cell: TeX refuses it)
+% oracle:  pdflatex 2 errors ("Misplaced alignment tab character &"): NOT valid input, ours errs once
+% engines: rust MAIN1716: 8 errors (group cascade)
+% status:  RED (MAIN1716) -> GREEN (SINGLES3)
+% requires: aastex701.cls
+% row:     errors 1
+% row:     count 3 `<tr>`
+% row:     has `<tr> <td align="left" border="t">G115</td> <td align="right" border="t" class="ltx_norightpad"/> <td align="left" border="t" class="ltx_noleftpad"/> <td align="right" border="t" class="ltx_norightpad"><Math mode="inline" tex="438" text="438"`
+% row:     has `<tr> <td align="left" border="b">G117</td> <td align="right" border="b" class="ltx_norightpad"><Math mode="inline" tex="10" text="10"`
+% row:     count 2 `class="ltx_noleftpad">.<Math mode="inline" tex="5" text="5"`
+\documentclass[twocolumn]{aastex701}
+\begin{document}
+\begin{deluxetable*}{lDD}
+\tablecaption{Flux densities.}
+\tablehead{\colhead{ID} &\multicolumn2c{RA} &\multicolumn2c{Flux}}
+\decimals
+\startdata
+G115 & & 438.5 \\
+G117 & 10.03 & 185.5
+\enddata
+\end{deluxetable*}
+Tail words survive.
+\end{document}
