@@ -1,0 +1,1 @@
+  - **The bibliography's "Cited by" links lead somewhere, and a glossary entry's id is valid**: a citation in a caption or heading is listed once, at the caption the page shows, and a glossary key with spaces gives an id without them, unique on the page.

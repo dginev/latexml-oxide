@@ -1,0 +1,16 @@
+% mechanism: GLSIDUNIQUE. An author's own target with a glossary entry's id (`\hypertarget{glo.main.ledger}`): the
+%   document made the entry's xml:id unique, the database and the element's fragid kept the raw one, so the page had
+%   the id twice and the entry's registration replaced the author's. The id is made unique before it is used.
+% oracle:  pdflatex, makeglossaries, pdflatex twice, 0 errors: "Use ledger. Jump to target." and the glossary
+% engines: rust before: `<dt id="glo.main.ledger">` beside the author's `<span id="glo.main.ledger">`
+% expect:  0 errors; the entry `glo.main.ledgera`, \gls linking to it, \hyperlink to the author's target
+% status:  GREEN POSTLINKS; guard perfect_kernel_batchpostlinks::a_glossary_entry_id_is_unique_beside_a_user_target
+\documentclass{article}
+\usepackage{hyperref}
+\usepackage{glossaries}
+\makeglossaries
+\newglossaryentry{ledger}{name={ledger},description={A book of accounts}}
+\begin{document}
+\hypertarget{glo.main.ledger}{Target}. Use \gls{ledger}. Jump to \hyperlink{glo.main.ledger}{target}.
+\printglossary
+\end{document}

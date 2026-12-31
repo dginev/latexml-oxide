@@ -1,0 +1,25 @@
+% mechanism: TOCCOPYREFERRER. \caption and \section set their text twice, a toc copy (ltx:toccaption, ltx:toctitle)
+%   and the rendered one; Scan noted a citation under its nearest id in BOTH (Perl Post/Scan.pm:373-389), and the page
+%   does not render the toc copy, so the bibliography's "Cited by" had a dead link beside the live one. A reference
+%   in a toc copy whose rendered twin repeats it notes none; one only in the copy (the short form) notes its owner.
+% shape of: 2609.36371 (\caption{\small\textbf{..} .. \citep{..}}), 2605.26503, 2603.04553 (\captionsetup{font=..}),
+%   1608.06578
+% oracle:  pdflatex + bibtex 0 errors; the citation is typeset once, in the caption (latex.ltx \@caption writes the
+%   toc copy to the .lof); pdflatex has no "Cited by"
+% engines: rust before and Perl 0.8.8: a2 "Figure 2, Figure 2" (the first dead), a3 the same for Table 1, a4 one dead
+%   link, a5 "§1, §1" (one dead), a7 "Table 2, Table 2" (both live)
+% expect:  0 errors; each entry cited from one caption or heading has one "Cited by" item, its target on the page
+% status:  GREEN POSTLINKS; guard perfect_kernel_batchpostlinks::a_toc_copy_notes_no_referrer
+\documentclass{article}
+\usepackage{caption}
+\begin{document}
+\section[Short \emph{s \cite{a5}}]{Long \emph{l \cite{a5}}}
+\begin{figure}\caption{Plain caption \cite{a1}.}\label{f1}\end{figure}
+\begin{figure}\caption{\small\textbf{Title.} Small caption \cite{a2}.}\label{f2}\end{figure}
+\begin{table}\caption{\textbf{Title.} \emph{Rest \cite{a3,a6}}}\label{t1}\end{table}
+\begin{figure}\caption[Short \emph{x \cite{a4}}]{Long caption.}\label{f3}\end{figure}
+\captionsetup{font=footnotesize}
+\begin{table}\caption{Rest \cite{a7}.}\label{t2}\end{table}
+See \ref{f1}, \ref{f2}, \ref{t1}, \ref{f3}, \ref{t2}. Text \cite{a6}.
+\bibliographystyle{plain}\bibliography{toc_copy_reference_notes_no_referrer}
+\end{document}

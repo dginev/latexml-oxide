@@ -1089,6 +1089,8 @@ mod perfect_kernel_batchpicsvg;
 mod perfect_kernel_batchplacefix;
 /// POSTIMG: one picker of a graphic's file for the box, the window and the page (OD #1569, #1570).
 mod perfect_kernel_batchpostimg;
+/// POSTLINKS: a reference in a toc copy notes no referrer; a glossary entry's id has no whitespace and is unique.
+mod perfect_kernel_batchpostlinks;
 /// PRESBXc: the fail-safes of the title's marks; the lock's refusal record follows a `\let` of `\maketitle` alone.
 mod perfect_kernel_batchpresbxc;
 mod perfect_kernel_batchpsf1;
