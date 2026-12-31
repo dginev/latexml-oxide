@@ -1,0 +1,19 @@
+% witness: control of LETPEEK (the peek mid-cell reads the v-part through the template, as TeX's §342)
+% oracle:  pdflatex 0 errors
+% engines: MAIN1720 0; LETPEEK 0, byte-identical
+% expect:  unchanged
+% status:  GREEN (control)
+% row:     errors 0
+% row:     has `tex="\displaystyle xb=s^{\prime}"`
+% row:     has `tex="\displaystyle c^{\prime}=d"`
+\documentclass{article}
+\usepackage{amsmath,array}
+\makeatletter
+\def\trans{\@ifnextchar[{\to}{\to}}
+\def\st{\@ifstar{a}{b}}
+\makeatother
+\begin{document}
+Before.
+\begin{align*} x\st &= s' \\ c' &= d \end{align*}
+Tail words.
+\end{document}

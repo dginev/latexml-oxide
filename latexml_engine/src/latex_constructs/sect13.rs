@@ -173,33 +173,14 @@ pub(super) fn load_peeks() -> Result<()> {
   // `\futurelet\@let@token\@ifnch`, so the next token is left in
   // `\@let@token` for the branch to test ([`let_peeked_token`]).
   DefMacro!("\\@ifnextchar DefToken {}{}", sub[(token, t_if, t_else)] {
-    let next = read_non_space()?;
-    let_peeked_token(next.as_ref());
-    let next_test = match next {
-      Some(ref n) => XEquals!(&token, n),
-      None => XEquals!(&token, &*TOKEN_END)
-    };
-    let which = if next_test { t_if } else { t_else };
-    // Real \@ifnextchar re-scans BOTH branches as macro bodies
-    // (`\def\reserved@a{#2}`, latex.ltx L1756-1760), which collapses `##`
-    // to `#`. `substitute_parameters` passes PARAM tokens through
-    // untouched (Perl Tokens.pm substituteParameters likewise — its
-    // L5639 pool comment "collapsing ## pairs" is stale), so a branch
-    // like `{\def\ATleftbranch##1##2{…}}` replayed the doubled params
-    // and the later \def leaked `#` to the stomach (adtreesdoc ×2,
-    // misdefined:# family; pdflatex clean, Perl shares the bug).
-    let mut result = which
-      .substitute_parameters(&[])
-      .pack_parameters()?
-      .unlist();
-    if let Some(t_next) = next {
-      // Read token re-enters via our expansion: retract its brace count
-      // (tex.web back_input flavor; see gullet::retract_scanned_braces).
-      retract_scanned_brace(&t_next);
-      result.push(t_next);
-    }
-    result
+    ifnextchar_expansion(&token, t_if, t_else, let_peeked_token)
   }, peeks_by_futurelet => true);
+  // The same peek, unflagged, for a binding whose TeX original is headed by `\noalign` and peeks inside it
+  // (booktabs.sty:136 `\noalign{\ifnum0=`}\fi…\@ifnextchar[`): the cell-head peek expands it and no cell starts
+  // (`gullet::read_x_token_cell_head`) nor is `\@let@token` let there. Not for document macros (`Misplaced \noalign`).
+  DefMacro!("\\lx@noalign@ifnextchar DefToken {}{}", sub[(token, t_if, t_else)] {
+    ifnextchar_expansion(&token, t_if, t_else, let_peeked_token_in_a_cell)
+  });
   Let!("\\kernel@ifnextchar", "\\@ifnextchar");
 
   // latex.ltx:1775 `\def\@ifstar#1{\@ifnextchar *{\@firstoftwo{#1}}}`, so it lets `\@let@token` as `\@ifnextchar`
@@ -2694,6 +2675,39 @@ pub(crate) fn load() -> Result<()> {
   Ok(())
 }
 
+/// The expansion of `\@ifnextchar<token>{<if>}{<else>}` (latex.ltx:1756-1761): the branch chosen by the next
+/// non-space token, which stays in the input and, by `let_token`, in `\@let@token`.
+fn ifnextchar_expansion(
+  token: &Token,
+  t_if: Tokens,
+  t_else: Tokens,
+  let_token: fn(Option<&Token>),
+) -> Result<Tokens> {
+  let next = read_non_space()?;
+  let_token(next.as_ref());
+  let next_test = match next {
+    Some(ref n) => XEquals!(token, n),
+    None => XEquals!(token, &*TOKEN_END),
+  };
+  let which = if next_test { t_if } else { t_else };
+  // Real \@ifnextchar re-scans BOTH branches as macro bodies
+  // (`\def\reserved@a{#2}`, latex.ltx L1756-1760), which collapses `##`
+  // to `#`. `substitute_parameters` passes PARAM tokens through
+  // untouched (Perl Tokens.pm substituteParameters likewise — its
+  // L5639 pool comment "collapsing ## pairs" is stale), so a branch
+  // like `{\def\ATleftbranch##1##2{…}}` replayed the doubled params
+  // and the later \def leaked `#` to the stomach (adtreesdoc ×2,
+  // misdefined:# family; pdflatex clean, Perl shares the bug).
+  let mut result = which.substitute_parameters(&[]).pack_parameters()?.unlist();
+  if let Some(t_next) = next {
+    // Read token re-enters via our expansion: retract its brace count
+    // (tex.web back_input flavor; see gullet::retract_scanned_braces).
+    retract_scanned_brace(&t_next);
+    result.push(t_next);
+  }
+  Ok(Tokens::new(result))
+}
+
 /// latex.ltx:1756-1771 `\@ifnextchar` peeks by `\futurelet\@let@token\@ifnch` (`\@xifnch` peeks again past a
 /// space): the first token after the spaces is left `\let` to `\@let@token` (a local assignment), which the branch taken
 /// may test. tikz-timing.sty:1156-1170 `\tikztimingtable@checkrow` takes `\@ifnextchar\end`'s false branch and asks
@@ -2703,6 +2717,14 @@ pub(crate) fn load() -> Result<()> {
 fn let_peeked_token(next: Option<&Token>) {
   if let Some(next) = next {
     let_i(&T_CS!("\\@let@token"), next, None);
+  }
+}
+
+/// [`let_peeked_token`] for the `\noalign`-headed peek: nothing is let while the alignment has no cell open, where
+/// TeX's `\noalign{\ifnum0=`}\fi…` group discards the let (a row opening with `&` kept the tab mark for the primes).
+fn let_peeked_token_in_a_cell(next: Option<&Token>) {
+  if !(has_reading_alignment() && align_group_count() >= 500_000) {
+    let_peeked_token(next);
   }
 }
 

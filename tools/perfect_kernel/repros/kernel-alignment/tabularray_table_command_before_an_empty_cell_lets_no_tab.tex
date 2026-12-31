@@ -1,0 +1,21 @@
+% witness: review of LETPEEK (a tabularray table command with an optional argument, then a row that opens with `&`)
+% oracle:  pdflatex 0 errors: tabularray executes the command when it extracts it from the body, before any cell
+% engines: MAIN1723 1 error (Stray alignment "&": the command's \@ifnextchar[ met the `&` at the row head and left
+%          it in \@let@token for the table's primes); the first LETPEEK commit the same; LETPEEK 0: the peek of a
+%          \noalign-headed binding (\lx@noalign@ifnextchar) lets nothing at a row head
+% expect:  as pdflatex: 2 rows, a' and b' whole
+% status:  GREEN (LETPEEK; was RED)
+% requires: tabularray.sty
+% row:     errors 0
+% row:     count 2 `<tr>`
+% row:     has `tex="a^{\prime}"`
+% row:     has `tex="b^{\prime}"`
+\documentclass{article}
+\usepackage{xcolor,tabularray}
+\NewTblrTableCommand\myhline[1][red]{\hline[#1]}
+\begin{document}
+\begin{tblr}{ll}
+\myhline & $a'$ \\
+\myhline[blue] & $b'$ \\
+\end{tblr}
+\end{document}

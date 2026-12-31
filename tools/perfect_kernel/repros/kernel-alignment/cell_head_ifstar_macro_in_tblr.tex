@@ -1,0 +1,25 @@
+% witness: review sibling of 2608.11927 (tabularray's tblr sets its cells in our alignment too)
+% oracle:  pdflatex 0 errors; cells b, s' / t', d
+% engines: MAIN1720 11 errors; 0.8.0 0; LETPEEK 0
+% expect:  as pdflatex
+% status:  GREEN (LETPEEK; was RED)
+% requires: tabularray.sty
+% row:     errors 0
+% row:     count 4 `<td `
+% row:     has `<td align="left">b</td>`
+% row:     has `tex="s^{\prime}"`
+% row:     has `tex="t^{\prime}"`
+% row:     has `<p>Tail words.</p>`
+\documentclass{article}
+\usepackage{amsmath,array,tabularray}
+\makeatletter
+\def\trans{\@ifnextchar[{\to}{\to}}
+\def\st{\@ifstar{a}{b}}
+\makeatother
+\begin{document}
+Before.
+
+\begin{tblr}{ll} \st & $s'$ \\ $t'$ & d \end{tblr}
+
+Tail words.
+\end{document}

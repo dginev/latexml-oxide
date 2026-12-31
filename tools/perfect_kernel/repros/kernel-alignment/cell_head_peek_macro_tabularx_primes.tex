@@ -1,0 +1,20 @@
+% witness: review sibling of 2608.11927 (tabularx re-reads its body: the leak cost the rows' words)
+% oracle:  pdflatex 0 errors; cells N, x', c / n, y', d
+% engines: MAIN1720 errors and the rows' words lost; 0.8.0 0; LETPEEK 0
+% expect:  as pdflatex
+% status:  GREEN (LETPEEK; was RED)
+% row:     errors 0
+% row:     count 6 `<td `
+% row:     has `tex="x^{\prime}"`
+% row:     has `tex="y^{\prime}"`
+% row:     has `>c</td>`
+% row:     has `>d</td>`
+\documentclass{article}
+\usepackage{amsmath,array,tabularx}
+\makeatletter
+\def\pk{\@ifnextchar({P}{N}}
+\def\st{\@ifstar{S}{n}}
+\makeatother
+\begin{document}
+\begin{tabularx}{5cm}{lXl} \pk & $x'$ & c\\ \st & $y'$ & d\end{tabularx}
+\end{document}

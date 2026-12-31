@@ -119,8 +119,9 @@ LoadDefinitions!({
   DefMacro!("\\@afterfi Until:\\fi", "\\fi#1");
   // Whether a width was given: `\detokenize`'s emptiness test, as `\ifx.#1.` is true for `[.5pt]`, whose leading `.`
   // it compares with its own, so "5pt." was typeset into the next cell (2405.01314; Perl booktabs.sty.ltxml:31-33).
+  // booktabs.sty:136-139 peeks for `(` inside `\noalign{\ifnum0=`}\fi…`: no cell starts (`\lx@noalign@ifnextchar`).
   DefMacro!("\\cmidrule[]",
-    r"\lx@booktabs@width{#1}\@ifnextchar({\if\relax\detokenize{#1}\relax\expandafter\ltx@@cmidrule\else\@afterfi\ltx@@cmidrule[#1]\fi}{\if\relax\detokenize{#1}\relax\expandafter\ltx@cmidrule\else\@afterfi\ltx@cmidrule[#1]\fi}"
+    r"\lx@booktabs@width{#1}\lx@noalign@ifnextchar({\if\relax\detokenize{#1}\relax\expandafter\ltx@@cmidrule\else\@afterfi\ltx@@cmidrule[#1]\fi}{\if\relax\detokenize{#1}\relax\expandafter\ltx@cmidrule\else\@afterfi\ltx@cmidrule[#1]\fi}"
   );
   // The cmidrule helpers draw the partial rule via `\cline`. They route through
   // a PRIVATE saved copy (`\ltx@saved@cline`, captured at load below) rather than

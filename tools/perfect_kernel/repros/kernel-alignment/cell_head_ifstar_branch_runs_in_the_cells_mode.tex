@@ -1,0 +1,18 @@
+% witness: review of CELLHEADPEEK (the branch \@ifstar chooses tests \ifmmode)
+% oracle:  pdflatex 0 errors; the array's cells are m and M (math: the branch runs after the u-part's $), the
+%          tabular's t and T
+% engines: MAIN1720 and 0.8.0 t, T in the array (the closure ran in the look-ahead, before the cell); Perl m, M;
+%          LETPEEK m, M
+% expect:  as pdflatex
+% status:  GREEN (LETPEEK; was RED)
+% row:     errors 0
+% row:     has `tex="\begin{array}[]{rcl}a&amp;m&amp;b\\`
+% row:     has `M&amp;c\end{array}"`
+% row:     has `<td align="left">t</td> <td align="left">T</td>`
+\documentclass{article}
+\makeatletter
+\def\mm{\@ifstar{\ifmmode M\else T\fi}{\ifmmode m\else t\fi}}
+\makeatother
+\begin{document}
+\[ \begin{array}{rcl} a &\mm& b \\ \mm*& c \end{array} \] \begin{tabular}{ll}\mm & \mm* \end{tabular}
+\end{document}
