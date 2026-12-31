@@ -65,7 +65,7 @@ pub fn is_addition(cs: &Token) -> bool {
     return false;
   }
   let has = if layer == DefinitionOrigin::Plain {
-    tex_has(&name, [mentions_unread, defines_unread, defines_now_unread])
+    tex_has(&name, [mentions_unread, defines_unread, defines_now])
   } else {
     tex_has(&name, [mentions, defines, defines_now])
   };
@@ -218,10 +218,9 @@ fn push_new(files: &RefCell<Vec<String>>, file: &str) {
 /// A question of a file's code and a name.
 type Ask = fn(&Code, &memmem::Finder) -> bool;
 
-/// Is `of_class` true of a file of the document's class, `of_package` of one of the packages the document asked for, or
-/// `of_read` of another file read for the class, and a name of `name` ([`declared_as`])? `None` where there is no class,
-/// its file is not found, or none has the name and a base class is not known ([`Files::all_known`]). While a paper's class
-/// loads, the question is of its loaded classes.
+/// Is `of_class` true of a file of the document's class, `of_package` of a package the document asked for, or `of_read` of
+/// another file read for the class, and a name of `name` ([`declared_as`])? `None` where there is no class, its file is not
+/// found, or none has it and a base class is not known ([`Files::all_known`]). While a class loads: of its loaded classes.
 fn tex_has(name: &str, [of_class, of_package, of_read]: [Ask; 3]) -> Option<bool> {
   let loading = class_loading();
   let class = if loading {
@@ -281,7 +280,8 @@ fn tex_has(name: &str, [of_class, of_package, of_read]: [Ask; 3]) -> Option<bool
             .filter(|path| !seen.contains(path) && seen_for_class.insert(path.clone()))
         });
       });
-      has_it = read_for_class.any(seen_for_class, |code| has(code, of_read));
+      // (one our engine has read has made the definitions TeX did: a name it leaves ours is in a branch or a group TeX left)
+      has_it = read_for_class.any(seen_for_class, |code| !code.raw && has(code, of_read));
     }
     (has_it || known).then_some(has_it)
   })
@@ -465,10 +465,6 @@ fn mentions_unread(code: &Code, name: &memmem::Finder) -> bool { !code.raw && me
 
 fn defines_unread(code: &Code, name: &memmem::Finder) -> bool { !code.raw && defines(code, name) }
 
-fn defines_now_unread(code: &Code, name: &memmem::Finder) -> bool {
-  !code.raw && defines_now(code, name)
-}
-
 /// Does `code` define `name` where TeX surely reads the definition?
 fn surely_defines(code: &Code, name: &memmem::Finder) -> bool { surely(code, name, false) }
 
@@ -491,9 +487,9 @@ fn open_at(code: &[u8], at: usize) -> Option<Vec<Open<'_>>> {
   (!structure.at_a_name()).then_some(structure.open)
 }
 
-/// Where `code` defines `name`: `\def\name`, `\newcommand*{\name}`, `\expandafter\let\csname name`, babel's
-/// `\adddialect\name` (ngermanb.ldf:56), or, by its bare name, `\newcounter{name}`, `\newboolean{name}`, `\newenvironment{name}`, `\@namedef{name}` (no `\DeclareOption{name}`);
-/// with where the name is and whether that leaves it free, as `\let\name\relax` does.
+/// Where `code` defines `name`: `\def\name`, `\newcommand*{\name}`, `\expandafter\let\csname name`, `\adddialect\name`, or,
+/// by its bare name, `\newcounter{name}`, `\newenvironment{name}`, `\@namedef{name}` (no `\DeclareOption{name}`); with where
+/// the name is and whether that leaves it free, as `\let\name\relax` and `\undef\name` do. `\ifdef{\name}` only asks.
 fn definitions<'a>(
   code: &'a [u8],
   name: &'a memmem::Finder,
@@ -513,11 +509,12 @@ fn definitions<'a>(
   places(code, name).filter_map(|at| {
     let from = at.saturating_sub(60);
     let definer = DEFINER.find(&code[from..at])?;
-    Some((
-      from + definer.start(),
-      at,
-      FREE.is_match(&code[at + name.needle().len()..]),
-    ))
+    let command = definer.as_bytes();
+    let undefines = command.windows(5).any(|part| part == b"undef");
+    (!command.starts_with(b"\\if")).then(|| {
+      let frees = undefines || FREE.is_match(&code[at + name.needle().len()..]);
+      (from + definer.start(), at, frees)
+    })
   })
 }
 
@@ -1154,6 +1151,8 @@ mod tests {
         true, false, false, false, true,
       ]),
       (r"\let\a\@undefined \X", [true, false, false, false, false]),
+      (r"\undef\X \a", [true, false, false, false, true]),
+      (r"\ifundef{\X}{\a}{}", [true, false, false, false, false]),
       (r"\DeclareOption{X}{}", [true, false, false, false, false]),
       (r"\a{\X}", [true, false, false, false, false]),
       (r"\def\a@def{\X}", [true, true, false, false, false]),

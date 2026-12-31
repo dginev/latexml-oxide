@@ -29,6 +29,10 @@ LONG_TAIL:
     loads xspace.sty, french.ldf does not). From a class it is right (OD 1571 covers the class's bindings only). No
     paper seen; 1
 
+  - CLASSNAMEINBRANCH — [loader] over elsarticle a document's `\newcommand{\volume}` is dropped in silence where a package its
+    class names literally has `\volume` only in a false branch (TeX "ADDR(Rome)", ours and 0.8.0 "Rome"); and a raw package's own
+    `\newcommand{\volume}` is refused by our lock (TeX "PKG(Rome)", ours "ADDR(Rome)"). No paper seen; 1
+
 ## Notes
 
 - LOADFILES: first bad merge pull request 1553 (OD 1571).
@@ -45,5 +49,5 @@ LONG_TAIL:
   `note_read_for_class`, `defines_now`; OD 1571). 34 papers from 1 Error to 0, eight of them with French headings of the PDF back
   (0705.2938, 1107.1992, 1505.06324). Guards: the rows of `loader/class_reads_a_language_file_by_a_computed_name`,
   `class_reads_a_language_file_through_another`, `class_hook_reads_a_language_file`,
-  `class_language_file_keeps_its_commands`, `class_loads_packages_by_its_own_command`; control
-  `class_language_leaves_other_names_free_CONTROL`; the unit test `binding::additions::tests::a_mention_is_no_definition`.
+  `class_language_file_keeps_its_commands`, `class_loads_packages_by_its_own_command`; controls
+  `class_language_leaves_other_names_free_CONTROL`, `class_package_leaves_a_name_undefined_CONTROL`; the unit test `binding::additions::tests::a_mention_is_no_definition`.
