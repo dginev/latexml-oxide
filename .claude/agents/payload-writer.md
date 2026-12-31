@@ -93,7 +93,7 @@ to it, and where the brief is more specific, the brief wins.
   harder or outside the mechanism — leave it, and report it with its witnesses and options (in scope / defer).
 
 ## Verification (one mechanism, about 60 minutes)
-Writers waited for commands 80 % of their time (measured 2026-12-31: seven release builds, two runs of the guard binary and a
+Writers waited for commands 80 % of their time (measured 2026-12-31: six release builds, two runs of the guard binary and a
 serial pre-review in one 76-minute run). So:
 - **Build once per idea.** While you work, build only `cargo test --workspace --no-run --test cluster_cli`: it also builds the
   converter, `$CARGO_TARGET_DIR/debug/latexml_oxide`, with the release build's output and nearly its speed, in half the time.
