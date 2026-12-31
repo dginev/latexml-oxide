@@ -1,17 +1,26 @@
 ## Rows
 
-Under v0.8.1:
+Under v0.8.2:
 
-  - EMPHEQKEYVALERR — where TeX itself reads a formula's bracket as the option (`\usepackage[overload]{empheq}`,
-    `\begin{equation}[a,b) \ni t`, and `\[[a,b)\ni t\]` under `overload2`) pdflatex stops with `! Package keyval Error: a
-    undefined.`; ours says `Warning:undefined: … unknown KeyVals key 'a'` and loses the text up to the next `]` with 0
-    Errors. An Error is due where keyval errs, in our keyval reader generally, not in empheq's binding; EASY.
-  - EMPHEQOLDMULTLINE — `\usepackage[overload,oldmultline]{empheq}` without `overload2` leaves `multline` amsmath's own
-    (empheq.sty:1044-1066); ours overloads it always (`empheq_sty.rs` `OVERLOADED`), so a direct `\begin{multline}[…]`
-    reads an option there. No paper known; EASY.
-  - EMPHEQAMSENV — the manual's originals `\begin{AmSalign}` … `\end{AmSalign}` (empheq.pdf §2.2.2: "These original
-    versions with prefix AmS exist for all the environments") are not defined: `Error:undefined:{AmSalign}` and the rows
-    set as text. No paper looked for; EASY (the saved `\lx@empheq@AmS@<env>` pairs are there).
+  - EMPHEQKEYVALERR — [diagnostics] where TeX itself reads a formula's bracket as the option
+    (`\usepackage[overload]{empheq}`, `\begin{equation}[a,b) \ni t`, and `\[[a,b)\ni t\]` under `overload2`) pdflatex
+    stops with `! Package keyval Error: a undefined.`; ours warns (`unknown KeyVals key 'a'`) and loses the text up to
+    the next `]` with 0 Errors. An Error is due where keyval errs, in our keyval reader generally; small
+  - EMPHEQOLDMULTLINE — [binding] `\usepackage[overload,oldmultline]{empheq}` without `overload2` leaves `multline`
+    amsmath's own (empheq.sty:1044-1066); ours overloads it always (`empheq_sty.rs` `OVERLOADED`), so a direct
+    `\begin{multline}[…]` reads an option there. No paper known; small
+  - EMPHEQAMSENV — [binding] the manual's originals `\begin{AmSalign}` … `\end{AmSalign}` (empheq.pdf §2.2.2) are not
+    defined: `Error:undefined:{AmSalign}` and the rows set as text. No paper looked for; small
+  - EMPHEQCLOSEBRACKET — [binding] under `overload`, `\[` is re-pointed to `equation*` and `\]` is not
+    (empheq.sty:1039 redeclares both): `\renewcommand{\[}{\begin{equation}}\renewcommand{\]}{\end{equation}}` before
+    `\usepackage[overload]{empheq}`, then `\[ a=b \] Mid. \[ [c,d] \]`, gives 2 Errors (formulas right; pdflatex 0).
+    No paper known among those that declare `overload`; small
+  - EMPHEQUSEREQSTAR — [binding] a document's own `\renewenvironment{equation*}` after `\usepackage[overload]{empheq}`
+    is ignored for `\[ \]` and `\begin{equation*}` (pdflatex uses it); same on main; small
+  - EMPHEQBRACKETLATE — [binding] `\renewcommand{\[}{\begin{equation}}` in the preamble after empheq: pdflatex is
+    unnumbered (empheq overrides at `\begin{document}`), ours numbered; same on main (OD #646's timing); small
+  - EMPHEQLETBRACKET — [binding] `\let\oldbl\[` before empheq, then `\oldbl [c,d] \oldbr`: pdflatex prints `[c,d]`,
+    ours reads it as the option and loses it with 2 Warnings; same on main; small
 
 ## Notes
 
