@@ -37,8 +37,7 @@ LoadDefinitions!({
   // \ifx              c  tests if two tokens are the same.
   // \ifcat            c  tests if two tokens have the same category codes (i.e., values 0-16).
   DefParameterType!(ExpandedIfToken, sub[_inner, _extra] {
-    // (a `\protected` macro too: tex.web §506 reads with `get_x_token`)
-    let token_opt = read_x_token(Some(false), true, Some(true))?;
+    let token_opt = read_x_token(Some(false), true, None)?;
     match token_opt {
       // LaTeX's `\par` is the macro `\para_end:` (latex.ltx:9088-9108), ours a primitive: the test reads what `get_x_token`
       // (tex.web §506) finds, `\scan_stop:` and then `\tex_unskip:D` in a paragraph (its end stays to be run), nothing more
