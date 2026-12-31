@@ -74,21 +74,24 @@ order. A row is deleted by the pull request that solves it; a task that will not
   anything new starts in its files.
 - **B. Regressions and Fatals, in the list's order.** A writer takes the next one whose files are free; a row names its
   brief or says that one is to be written. First what changes a shared mechanism, since the cut-off of §2.1 binds it
-  (OVERLAYBASE, ROBUSTFORMAT, the peek of an optional argument, the bound on open groups, the title-page replay), then
+  (the bound on open groups, then the causes of the papers that got worse since 0.8.0, from the four studies
+  `RC_WORSE_{BUILD,TEXT,GRAPHICS,PREAMBLE}` of 2026-12-31: lost author names and wrong numbers before false Errors), then
   the decided small bindings. Rows that share
   a file are never open together: each row names what it waits for, and the brief's Files line decides.
 - **C. Studied, brief to write.** The cause is known and written up; each needs its plan attacked with real papers,
   then a brief. Regressions, Fatals and lost text first. Some wait for a ruling by DG, named in their rows.
 - **D. To study first.** Classes of the last full run that nobody has explained, one row per report, and the guard
   failures on TeX Live 2022-2024. A read-only study each; what it finds becomes rows of B or C, or of v0.8.2.
-- **E. Easy ar5iv issues already studied** (DG 2026-12-31): stylesheet rules, one ar5iv-css release. The older rows
-  nobody held moved to v0.8.2 with their texts the same day.
+- **E. Easy ar5iv issues already studied** (DG 2026-12-31): the stylesheet rules are out in ar5iv-css 0.9.18; the pin
+  follows, and the issues close once the live pages are regenerated.
 - **F. Held by another session.** Not started here.
 - **G. The release.** ARXIV (the full run on the rc3 head) and REL, after the cut-off of §2.1.
 - **H. Last.** FIGADJUSTKEYS and SUBFILESCLASSMAIN, only if rc3 has room (DG 2026-12-30).
 
 A shared mechanism (the kernel's readers, alignments, groups, the cell template) merges only with a clean paper
-comparison and before the cut-off; after it only a binding or a document's own path changes.
+comparison and before the cut-off; after it only a binding or a document's own path changes. Before its review it passes
+a context matrix (DG 2026-12-31): the shapes of the construct, in every place a document uses them, each cell compared
+with pdflatex and with the build before, by markup and words as well as Errors.
 
 ### 2.4 What "solved" means
 

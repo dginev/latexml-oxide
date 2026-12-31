@@ -94,6 +94,58 @@ Rust error fixes to [`archive/SYNC_SESSIONS_2026-12.md`](archive/SYNC_SESSIONS_2
     of memory after 5-11 s at 5-6.6 GB, where TeX stops at 255 (tex.web §274). Fatal at 10,000 open groups (DG 2026-12-30,
     queue 130; OD 1622) in `state.rs::push_frame`, raised through the stomach's stash; deepest valid file 250 frames. In
     `stomach.rs`: never open beside PARSCAN, CYCLEMOUTHPOS or PICTUREPAR; `PLAN_GROUPDEPTHLIMIT`, `BRIEF_GROUPDEPTHLIMIT`; 3
+  - AUTHORLOOP — [frontmatter] a template that prints its authors in a loop (`\csname\the\ac name\endcsname \and
+    \advance\ac`) loses names: the block keeps the tokens and makes them again after the count moved (2504.13757: two
+    of four empty; 2010.11186; since #1481); and nine papers' `\multicolumn{1}{c}{affiliation}` is made outside its
+    table (`\omit` Error); `RC_WORSE_PREAMBLE` 3, 4a, `BRIEF_AUTHORLOOP`; 3
+  - PHANTOMSUBFIG — [xref] `\phantomsubcaption` and a counter `subfigure` the class or subfig made: figures get wrong
+    numbers and references (8 papers, 2102.05067); `RC_WORSE_GRAPHICS`, `BRIEF_PHANTOMSUBFIG`; 3
+  - LISTEND — [digestion] a list environment left open by a class's own block, or a `{thebibliography}` closed twice,
+    takes the document's end with it (11 papers; cond-mat0606771 Fatal); `RC_WORSE_BUILD`, `BRIEF_LISTEND`; 3
+  - LETROBUST — [expansion] a robust command copied by `\let` before its definition changes keeps the old body's
+    inner name (7 papers); and a heading redefined without a title argument (`\renewcommand{\subsection}{…}`) takes
+    `\label` or the next letter as its title (11 papers: HEADNOARG, LOCKEDSECTREDEF); `RC_WORSE_BUILD`,
+    `RC_WORSE_TEXT` E, `BRIEF_LETROBUST`; 3
+  - BASELINERESET — [sizing] `\baselineskip` and `\lineskip` after a class's size file are not what the class set, so
+    a drawing's lines vanish or a division by 0 follows (5 papers, physics0310057); `RC_WORSE_GRAPHICS`,
+    `BRIEF_BASELINERESET`; 3
+  - OPTIONSPASSED — [loader] `\PassOptionsToPackage` for a package our binding loaded early is lost: `\cellcolor`
+    undefined under aastex62 (11 papers, 1906.05287); after OVERLAYBASE; `RC_WORSE_GRAPHICS`, `BRIEF_OPTIONSPASSED`;
+    1
+  - FRONTDISPLAY — [frontmatter] a displayed formula, a list or a heading inside `\title`, `\abstract` or `\address`
+    is an Error at `\maketitle` (34 papers, hep-ph0205172); after KRN28 and CLASSTHANKSREPLAY; `RC_WORSE_BUILD`,
+    `BRIEF_FRONTDISPLAY`; 5
+  - AMSLABELRULE — [xref] "Multiple \label's" is said where amsmath accepts the label: a second label outside an ams
+    environment, or after a cell that ended (51 papers, 2310.06972); after TESTOPTLET; `RC_WORSE_BUILD`,
+    `BRIEF_AMSLABELRULE`; 3
+  - LISTCOPY — [digestion] the contents-list copy of a heading or caption that ends in a robust or one-argument
+    command errs, though TeX only writes it (28 papers since #1201, 2501.04703 Fatal); after KRN28; `RC_WORSE_TEXT`
+    A, `BRIEF_LISTCOPY`; 3
+  - LOADFILES — [loader] a language file babel reads while a class loads does not count as read:
+    `[english,frenchb]{babel}` in a class loses French ("Résumé" is "Abstract"; 34 papers since #1553); and
+    `\CurrentOption` is never emptied (5; CURRENTOPTIONKEPT); after OVERLAYBASE; `RC_WORSE_PREAMBLE` 1, 5,
+    `BRIEF_LOADFILES`; 3
+  - RESCANBODY — [expansion] `\patchcmd` on a body with `\@ifundefined` or `^^J` fails: the rescan rewrites it (15
+    papers since #1553; the three that need a real body are MACROFACE); `RC_WORSE_PREAMBLE` 2, `BRIEF_RESCANBODY`; 1
+  - BIBCUT — [xref] bibliography data TeX never prints raises Errors: two cut accents in one natbib label (10
+    papers), an uncited label (2), an unused biblatex field (3), `\verb` in an address (8, amsrefs GAP entries);
+    after KRN28; `RC_WORSE_TEXT` B, C, K, L, `BRIEF_BIBCUT`; 1
+  - STANDIN — [binding] where the source sets a token after an argument, a command standing last in it errs or takes
+    the wrong text: titlesec labels, `\p@…` forms (2203.14214 prints "2." for "2.A"), letterspace, Springer `\email`,
+    list labels (16 papers); `RC_WORSE_TEXT` F, G, M, O, Q, `BRIEF_STANDIN`; 3
+  - MATHACCENT — [math] accents.sty copies expand amsmath's `\grave␣`, which has no parameter there (4 papers);
+    accents with an empty argument (2); the math alphabets of LaTeX 2.09 as switches (3); after TESTOPTLET and
+    AMSLABELRULE; `RC_WORSE_TEXT` H, I, J, `BRIEF_MATHACCENT`; 1
+  - BINDGAPS — [binding] ten small binding gaps, two of which lose letters: CJK's reader over a declared `[latin9]`
+    (1907.11459), GB bytes read as UTF-8 (1205.1808), thmtools styles (7), jmlr2e and 2.09 amsart `{proof}` (7),
+    memoir's emulated packages (5), mnras copy, ucs, newtxmath, SIunitx (3 each), `\the<length>` made a macro,
+    `\arraystretch` with an argument; `RC_WORSE_PREAMBLE`, `BRIEF_BINDGAPS`; 3
+  - GFXKEYS — [binding] sizes in `\includegraphics` keys that calc refuses and TeX reads (18 papers,
+    astro-ph0302276), `.pst`, `.mps` and prolog figures; `RC_WORSE_GRAPHICS`, `BRIEF_GFXKEYS`; 3
+  - CLASSGAPS — [binding] single names and rules missing in eptcs (`\publicationstatus`, 11), aa longtable (9),
+    pst-plot copies (5), mnras, icml, nccmath (27 papers); `RC_WORSE_GRAPHICS`, `BRIEF_CLASSGAPS`; 3
+  - AUTHORPARTS — [frontmatter] an author split or merged in lipics, espcrc, jmlr and kapproc (23 papers,
+    1807.04837); `RC_WORSE_BUILD`, `BRIEF_AUTHORPARTS`; 3
   - SELFCALLENV — [digestion] IEEEtran's `{LaTeXdescription}` is written as `\begin{description}`, so a paper's
     `\let\description\LaTeXdescription` calls itself through `own_environment.rs::copies_another`: Fatal by memory
     since #1608 (2102.08340; 1 of 24 sampled papers). The class's own `\let` plus a narrow self-call conjunct;
@@ -106,10 +158,6 @@ Rust error fixes to [`archive/SYNC_SESSIONS_2026-12.md`](archive/SYNC_SESSIONS_2
   - EQGROUPPAR — [digestion] #1672: a blank line inside an open equation group closes it, so the rest of the group is a
     second table (Perl-origin; no text lost); also a `\par` or a skip of 4pt or more after `\begin{subequations}`
     (quant-ph0007111; `PLAN_EQNARRAYEMPTY` M3); 2
-  - SINGLES1 — [binding] four mechanisms, one paper each but MDWTABSICOL: titlesec `hang` sets label and separator in
-    one box (101 Errors + Fatal); a 2.09 class file's `\@obsoletefile` hands its options on (0909.4399: 18,882 →
-    32,620 words); siunitx `S` columns under mdwtab (MDWTABSICOL: 7 papers, 2 Fatal, 2608.04189; `RC2_AMP` group 4);
-    svmult defines `\url` only if nobody did. `PLAN_SINGLES1`, `BRIEF_SINGLES1`; 3
   - FOOTMARKSCAN — [expansion] `footnote_number_digits` (`latex_constructs/mod.rs`) fully expands the mark's `[…]` to
     see whether it is a number; after an unclosed `\tablefootmark{` that is the rest of the document and loops:
     Fatal since #1351 (1212.2151). Read it with the reader `tex_footnote_number` uses, output-neutral elsewhere
@@ -181,10 +229,10 @@ Rust error fixes to [`archive/SYNC_SESSIONS_2026-12.md`](archive/SYNC_SESSIONS_2
     `\bibliography` stands, whose guard reads 0 (2302.09992: 30 entries; Perl prints the list). `\preto`/`\appto`
     open no window on a call-owning locked binding (`etoolbox_sty/join.rs`); the full cure is PRETOWRAP (v0.8.2):
     a narrow one here or a ruling to wait; `RC_LOSTBIB` A1; 3
-  - FATALSHRUNK — [diagnostics] papers Fatal in both full runs whose page is now empty: 10 of 18 convert on 31 Dec (the
-    eight plain TeX papers in Russian keep one Error that TeX has too). Left: `\arab@insert` in arabxetex papers
-    (2012.11204, 2206.04503), an old l3keys the paper ships (1303.3705, 1305.2825), an old xparse (2010.13675), a lone
-    `$` (math0103239), 99 Errors and the time limit (math0304384), 1807.06490; `BRIEF_RC_FATAL2ND`; 2
+  - FATALSHRUNK — [diagnostics] papers Fatal in both full runs whose page is now empty: 10 of 18 convert on 31 Dec.
+    Left: `\arab@insert` in arabxetex papers (2012.11204, 2206.04503: row BACKENDCODES), an old l3keys or xparse the
+    paper ships (1303.3705, 1305.2825, 2010.13675: OLDEXPL3NAMES), a lone `$` (math0103239), 99 Errors and the time
+    limit (math0304384); `RC_FATAL2ND`; 2
   - NEVERREACHEDFALSE — [diagnostics] a 180 s limit met in digestion says `\begin{document}` was never reached, which
     is false, and nothing is salvaged (2408.05811, 2603.23669); with TIMEDIGEST; `RC_FULLRUN_POST`; 1
   - VCLSABSTRACT — [frontmatter] `vc.cls`: `\renewenvironment{abstract}{\Collect@Body…}` before `\begin{document}`
@@ -257,25 +305,20 @@ Rust error fixes to [`archive/SYNC_SESSIONS_2026-12.md`](archive/SYNC_SESSIONS_2
   - EMPTYINPUTINFO — [diagnostics] #1681: an input with no content converts clean (DG 2026-12-30) and says so in one Info; 1
   - C1CHARS — [io] #1695: bytes 0x80-0x9F of an undeclared 8-bit input reach the page as C1 control characters (Rust-only
     for raw bytes; Perl writes a space; `mouth.rs` `decode_char`); parent question UNDECL8BITENC; 2
+  - PROVIDERSCRATCH — [binding] a `\providecommand` loop that keeps its own scratch name goes Fatal (1807.06490,
+    1612.06332); `RC_FATAL2ND`, brief SINGLES14; 1
+  - AUOPR — [binding] jasatex.cls and `\AU@opr` (32 papers, physics0611022; TeX's first Error is "Extra \endgroup" in
+    31); `RC_GONEWORSE` U5, brief to write; 1
+  - TEXTBFBRACE — [binding] "Argument of \textbf has an extra }" in informs `{proof}` and others (25 papers,
+    1810.09062); `RC_FULLRUN_BRACE` 2.4c, brief to write; 1
 
   *D. To study first (classes of the full run nobody has explained):*
 
-  - RC2UNSTUDIED — [alignment] groups the `&` and `\endgroup` studies left unstudied: minted escapes (5 papers,
-    2106.02623), `` \` `` and `\tabfill` in tabbing (6), siunitx `\qtyrange` under revtex4-2 (2), usenix
-    `\origlstlisting` (2), frame `\lx@@cite` in a cell (5; 1811.00141 half shrunk), frame `\bgroup` (4), `\subfile`
-    frames (3; SUBFILEENDWRAP?), nine `\lx@hidden@cr` frames, twelve singles; `RC2_AMP` (d), `RC2_ENDGROUP` (d); 3
-  - FULLRUNCASCADE2ND — [digestion] unstudied groups of the 98 cascade papers: `MathField` taking one expanded token
-    where TeX opens a group (1806.00468; since #1593; MATHFIELDSTART); "readBalanced ran out of input" (3 papers,
-    #1605-#1607); two `listingline` papers (#1559/#1560); an `S`-cell paper MDWTABSICOL does not explain
-    (2104.00241); six `\endgroup` papers; 43 already Fatal before #1387; `RC_FULLRUN_CASCADE`; 3
-  - FULLRUNERRMSG2ND — [binding] unstudied Error classes of the full run: `Counter too large` in iopart, aa, sn-jnl,
-    mn, dmtcs-episciences (Taylor & Francis is MAKETITLETHEFOOTNOTE); `latex:amsmath` (59 papers); siunitx `N/N`
-    (5); `\bibliographystyle` with `natbib2.sty` (1708.05789); two `\documentclass` files and no `00README`
-    (2402.11337); raw `babel.def` `\BabelText` (1602.05228); `RC_FULLRUN_ERRMSG`, `RC_FULLRUN_ARGS`; 3
-  - FULLRUNLOOP2ND — [digestion] loop Fatals of the full run still there on 0.8.1-dev (31 Dec; the nine `\fi` pushback
-    papers and the four PSTricks ones convert): "Token list limit" (2112.05804, 2112.05631, 2601.02609, clean in
-    November), tcolorbox digestion loops (2410.12375, 2501.08120), 1807.06490; neither Fatal names a source line or
-    prints under `LATEXML_DEBUG_FATAL`; `BRIEF_RC_FATAL2ND`; 3
+  - RC2UNSTUDIED — [alignment] what the four RC_WORSE studies of 31 December left of the `&`, cascade and message
+    classes: minted escapes (7 papers, 2106.02623), `\subfile` in a group (3, 2307.09552), `` \` `` and `\tabfill` in
+    tabbing (6), usenix `\origlstlisting` (2; LSTESCAPE), "readBalanced ran out of input" (3, #1605-#1607), raw
+    `babel.def` `\BabelText` (1602.05228); `RC2_AMP` (d), `RC_FULLRUN_CASCADE`, `RC_FULLRUN_ERRMSG`, `MAP_WORSE` §3;
+    1
   - FULLRUNTIME2ND — [perf] time Fatals of the full run not placed: nine papers that need 116-127 s on an idle core;
     `RC_FULLRUN_TIME`, `RC_TIME2` (1010.0161 is cured by #1719; `\x@protect` is ROBUSTFORMAT, 0812.1376 SVGNEST); 2
   - FULLRUNPOST2ND — [post] `Fatal:post` papers of the full run, all still there on 31 Dec: 441 nested TikZ clip groups
@@ -294,17 +337,11 @@ Rust error fixes to [`archive/SYNC_SESSIONS_2026-12.md`](archive/SYNC_SESSIONS_2
     `sectioning_frontmatter` (2022, 2023), `aastex6_author_subsubsubsection` (2022-2024),
     `streaming_matches_eager_on_complex` (2024); two entries of the known list pass again; 3
 
-  *E. The easy ar5iv issues already studied (DG 2026-12-31; ar5iv-css only, one release; every other open ar5iv issue is
+  *E. The easy ar5iv issues already studied (DG 2026-12-31; done in ar5iv-css 0.9.18; every other open ar5iv issue is
   v0.8.2, row AR5IV of [`WORKLIST_v0_8_2.md`](WORKLIST_v0_8_2.md)):*
 
-  - LISTINGFONTSIZE — [css] a listing whose source sets a small font (`\scriptsize`, 70 %) renders at about 8 px on ar5iv:
-    ar5iv.css `.ltx_listing .ltx_listingline{font-size:.7rem}` compounds the 70 % on the inner `ltx_text` spans (2203.07814
-    "Example Input/Output"; ar5iv issue 268); 1
-  - ARSCSSMINFONT — [css] a `\tiny` table is `font-size:50%` (article's; A&A's is 8pt, aa.cls:481, 1611.02036, and 46
-    bound classes differ: DOCPTSIZE) and unreadable on screen. The engine half is done: every relative size is also
-    `--ltx-font-scale` (OD #1333). Left: a minimum font size below 0.7em, measured on real pages, in ar5iv.css only
-    (DG 2026-12-11: "0.7em maybe too large"; 0.6rem measured with ar5iv-css 0.9.8), DG's word on the floor, the
-    ar5iv-css release and the bump of `tools/ar5iv-css.pin` (0.9.14); ar5iv issue 163; 1
+  - AR5IVCSSPIN — [css] `tools/ar5iv-css.pin` goes to ar5iv-css 0.9.18 (with VALCORE's stylesheet change); ar5iv
+    issues 163 and 268 close after the rc3 regeneration, each checked in the live page; 1
 
   *F. Held by another session (do not start; ask DG before taking one over):*
 
@@ -378,6 +415,14 @@ Rust error fixes to [`archive/SYNC_SESSIONS_2026-12.md`](archive/SYNC_SESSIONS_2
     `\qty` ("Invalid number '_{…}'"), then math ends out of order; 2
   - TABULARNOTCLOSED — [alignment] 2302.00761 (Fatal, the cap): the `tabular` of `jf_1.tex:370-387` does not close and
     every later table nests in it; 0.8.0 kept 4 words of the paper, main 14,046. Smallest input not found; 2
+  - DOCSTYLEOPTIFUNDEFINED — [loader] under `\documentstyle[epsfig]{article}` `\@ifundefined{includegraphics}` and
+    `\@ifundefined{epsfig}` answer "undefined", though both work (a regression against 0.8.0; `\usepackage{epsfig}` is
+    right): `\lx@tex@ifundefined` does not count a style option's package as read. `\@ifundefined{epsfig}{\def\epsfig…}{}`
+    then replaces the figure, and `\providecommand{\includegraphics}` the package's command (that one on 0.8.0 too).
+    Cause, by reading: `\compat@loadpackages` runs inside the class load (`tex_job.rs`), where `note_package_asked`
+    (`additions.rs:185`) records nothing. 34 census papers test such a name; 8 converted, none loses a figure; 1
+  - TITLESECNOSTRUTS — [binding] `\nostruts` in a titlesec format is undefined, 1 Error; pdflatex 0: a no-op line in
+    `titlesec_sty.rs`; 1
 
 ---
 

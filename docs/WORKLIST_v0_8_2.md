@@ -1203,10 +1203,6 @@ TeX and LaTeX kernel semantics: expansion, catcodes and characters, registers, g
     `\@currentlabel`: after `\section*` in a numbered document, after `\item[…]` in a description, after the
     bibliography (empty; TeX the last step's), before `\caption` (ours the figure's, TeX the section's); a step inside
     `\savebox`, or in a `\caption` with a short form, puts later numbers off; 2
-  - LOCKEDSECTREDEF — [kernel] math0701479's `\renewcommand{\subsection}[1][]{…\@startsection…}` is refused by
-    the lock (Perl latex_constructs.pool.ltxml:567; OD #500), so `\subsection\label{et}` reads `\label` as the title:
-    2 Errors since #1201, label lost (Perl alike), pdflatex clean. Fix: OD #500 accepts a redefinition with other
-    parameters whose body reaches `\@startsection`; repro `locked_subsection_renew_reaching_startsection_red.tex`; 3
   - RULEBOX — [digestion] a glyph or frame drawn from `\vbox{\hrule\hbox{\vrule…\vrule}\hrule}` loses its skips and struts in
     HTML: the d'Alembertian square renders as stray dashes, a hand-built `\QED` box shows its rules a line away; ar5iv
     issues 207 (gr-qc/0412095), 316 (math/0504396); also amsthm.sty:422\'s `\openbox`
@@ -3114,10 +3110,9 @@ One package or class binding each: missing commands, options, copies shipped wit
     `\href` undefined. Witnesses: OD #588's elsarticle-num `.bbl` `\path` papers 2605.07373, 2605.08166, 2605.12003
     (harmless today). First use for url.sty's names alone was tried and parked (`pk/URLDOIPROV` `ac0d0d7784f`): 6 of
     200 sampled `\doi` papers lost 18-150 words, and a natbib `\doi` with `_` errs; 2
-  - URLSTANDINPROVENANCE — [binding] bindings that load url.sty where the original does not (`svmult_cls.rs:113`,
-    from Perl `svmult.cls.ltxml:36`; `aa_support`, `apacite`) keep the Error on the Springer `.bbl` `\doi`
-    runaway, where AutoTeX's rebuild without hyperref took the plain branch (suspected: no TL svmult.cls to check;
-    confirm on an arXiv svmult paper shipping its class); 1
+  - URLSTANDINPROVENANCE — [binding] bindings that load url.sty where the original does not (`aa_support_sty.rs`,
+    `apacite`) keep the Error on the Springer `.bbl` `\doi` runaway, where AutoTeX's rebuild without hyperref took the
+    plain branch; svmult is done (KPE 1744). Replaces the row of this name; 1
   - AUTOREFCYCLE — [binding] the autoref name check (`names_itself`, an alias walk) does not see two loops that
     pdflatex survives unless an `\autoref` prints the name, and that are Fatal here at the first target: (a) a
     longer body naming a self-naming name, `\renewcommand{\sectionautorefname}{\sf \sectionautorefname}
@@ -3858,9 +3853,6 @@ One package or class binding each: missing commands, options, copies shipped wit
   - IEEEENUM — [class] enumerate labels of IEEEtran ("1)", "a)", "i)", "A)") and Kluwer are article's: 2111.09950; 1
   - IEEETITLESEC — [class] `\titleformat*{\paragraph}` under IEEEtran gives "I-0a" for "a)" (synthetic); 1
   - ESENUM — [babel] spanish's own enumerate labels and references of the lower levels are article's (synthetic); 1
-  - HEADNOARG — [class] a heading redefined without an argument (`\renewcommand{\paragraph}{\refstepcounter{paragraph}…}`) and used as
-    `\paragraph\label{a} text` takes `\label` for its title: 2 Errors per heading, the label's name printed. `\subsubsection` did so
-    before; `\paragraph` does since it has its number (1010.3446: 15 Errors to 21, its five numbers now the PDF's); 1
   - HYPCAPIF — [binding] `\@capstartfalse` is undefined with hypcap loaded (2611.41502: `\floatcounter` sets it globally): 1 Error, pdflatex 0; 1
   - BACKREFSETUP — [binding] `\backrefsetup{disable}` is undefined (2611.28697, cvpr.sty): 1 Error, pdflatex 0; 1
   - NEWFLOATWITHIN — [binding] newfloat's `\SetupFloatingEnvironment{listing}{within=section}` in the body changes no number (2011.14989:
@@ -6336,3 +6328,24 @@ Math parsing, MathML output and math spacing: parked (DG) except the named excep
     `\vspace`, a theorem with `[n]` (pdflatex 0, ours 2 Errors each). No paper seen. Fix: declare each after
     `\meaning\@let@token` in pdflatex; never `\ref`, `\title`, `\textcolor`, natbib, cleveref, which peek nothing. With no
     peek between, `align`, `split`, `gather`, `eqnarray`, `\matrix` and `\halign` err in pdflatex too; 1
+  - LLNCSURLPROVIDE — [binding] llncs defines `\url` at its load, llncs.cls:899 at `\begin{document}` and only where it
+    is undefined: an author's `\providecommand\url[1]{[#1]}` or `\newcommand\url` loses (no Error). Fix: svmult's hook
+    (`svmult_cls.rs`); 1
+  - BACKENDCODES — [loader] a paper that makes `<` active in the preamble lets the expl3 backend file the kernel
+    reads at `\begin{document}` run away: the page is empty, Fatal, in 0.8.0 too (Persian and Arabic papers
+    2012.11204, 2206.04503; pdflatex of TeX Live 2025 fails the same way, arXiv's tree of the paper's year does not).
+    The kernel's own file is read under the format's character codes (`sect02.rs`); queue 214; 1
+  - OLDEXPL3NAMES — [binding] papers that ship a package calling old expl3 internals: 2010.13675 (October 2020
+    `mathcommand.sty`, `\__xparse_check_definable:nNT`, 19,949 words), 1303.3705 and 1305.2825 (an old l3keys);
+    pdflatex 2025 stops too. The few old names mapped to today's, or TeX Live's copy read: queue 215; 1
+  - UNDERLINEEMPTYDISPLAY — [math] `\underline{$$B}` in text: pdflatex sets the argument in an `\hbox`, where `$$` is
+    an empty formula, 0 Errors; ours 2 Errors. Witness hep-th0110088; 1
+  - BIBACCENTROW — [xref] an accent in a bibliography field takes a `\\` that the recovery made into a table entry
+    (1605.01318); `RC_WORSE_BUILD`; 1
+  - CENTERINGSPLIT — [alignment] `\centering` before `{split}` in a table cell (2104.08258, 2412.15658; also in
+    0.8.0), unless AMSLABELRULE cures it; `RC_WORSE_BUILD`; 1
+  - XYITALICPAREN — [sizing] a closing parenthesis after an italic letter in an xy label is measured 0.78pt too wide
+    (1604.06411, `f)`); `RC_WORSE_GRAPHICS`; 1
+  - ABSTRACTSTOREPRINT — [frontmatter] a class whose `\@maketitle` prints its own abstract store (AEA.cls:667, :704)
+    prints the default text "Your abstract here, please." beside the abstract the binding read; the same in 0.8.0
+    (1905.02956, 1 census paper); 1
