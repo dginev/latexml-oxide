@@ -389,8 +389,17 @@ yysep={,},notesep={, }}}
   Let!("\\citeNN", "\\citeyearpar");
   Let!("\\citeyearNP", "\\citeyear");
   Let!("\\citeNP", "\\citealt");
-  // acmart.cls:662 (Perl's reads no option and calls `\citeyear`, itself made `\citeyearpar`, which the class never does).
-  DefMacro!("\\shortcite[]{}", r"\ifNAT@numbers\cite[#1]{#2}\else\citeyearpar[#1]{#2}\fi");
+  // acmart.cls:662. Perl's two lines are the first releases': `\citeyear` in brackets until v1.48 (the manual, "Note that
+  // before version 1.48"; 1607.01569's v1.25 :386), `\shortcite` by it, with no note, until v1.26: kept for such a copy.
+  let copy = crate::shipped_class::shipped_copy_text("cls")?.unwrap_or_default();
+  if crate::shipped_class::class_code_lets(&copy, "\\citeyear", "\\citeyearpar") {
+    Let!("\\citeyear", "\\citeyearpar");
+  }
+  if crate::shipped_class::class_code_contains(&copy, r"\def\shortcite#1{\citeyear{#1}}") {
+    DefMacro!("\\shortcite{}", "\\citeyear{#1}");
+  } else {
+    DefMacro!("\\shortcite[]{}", r"\ifNAT@numbers\cite[#1]{#2}\else\citeyearpar[#1]{#2}\fi");
+  }
   Let!("\\citeA", "\\citeauthor");
 
   DefRegister!("\\fulltextwidth" => Dimension::from_str("0pt")?);

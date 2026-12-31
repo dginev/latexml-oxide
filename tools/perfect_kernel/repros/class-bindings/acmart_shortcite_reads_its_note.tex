@@ -1,5 +1,5 @@
 % mechanism: acmart.cls:662 `\newcommand\shortcite[2][]{\ifNAT@numbers\cite[#1]{#2}\else\citeyearpar[#1]{#2}\fi}`; and
-%            `\citeyear` stays natbib's, without brackets (Perl's binding makes it `\citeyearpar`, no copy of the class does)
+%            `\citeyear` stays natbib's, without brackets (Perl's binding makes it `\citeyearpar`, as the class before v1.48)
 % oracle:  pdflatex 0 errors: "One [2001] two [2001, p. 3] three 2001 end."
 % engines: rust MAIN1751 "One [2001] two [[]p. 3]k three [2001] end.", 1 Warning; Perl's binding has the same code
 % status:  FIXED (LOOPCITE)
