@@ -1,0 +1,23 @@
+% mechanism: with the array package a cell ends `<{...} \relax \d@llarend` (array.sty:97-103 `\insert@column`), so a macro at the cell's end that
+%   reads its missing arguments from the template takes `\textonly@unskip` and `\relax`; ours had the cell group's `\endgroup` there.
+% shape:   `\foo & Settings`, `\newcommand\foo[3][]{A}`
+% witness: 2206.09548
+% oracle:  pdflatex 0 `!`, 1 page
+% engines: rust MAIN1725 5 E (unexpected:\endgroup, Attempt to close non-boxing group); release 0.8.0 0 E
+% expect:  0 errors, 0 warnings; two rows "A | Settings", "x | y", the tail outside the table
+% status:  GREEN (CELLRELAX)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<tr> <td align="center" border="r" thead="row">A</td> <td align="left">Settings</td> </tr> <tr> <td align="center" border="r" thead="row">x</td> <td align="left">y</td> </tr>`
+% row:     has `</tabular> </para> <para xml:id="p2"> <p>Tail words survive.</p>`
+\documentclass{article}
+\usepackage{array}
+\newcommand\foo[3][]{A}
+\begin{document}
+\begin{tabular}{c|l}
+\foo & Settings \\
+x & y \\
+\end{tabular}
+
+Tail words survive.
+\end{document}

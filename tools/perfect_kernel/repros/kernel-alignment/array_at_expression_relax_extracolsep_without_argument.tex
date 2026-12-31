@@ -1,0 +1,23 @@
+% mechanism: an `@{...}` or `!{...}` of the array package ends with `\relax` (array.sty:422 `\@classv`), which a macro ending the expression takes
+%   for its argument; ours had the next column's `\begingroup` or the column space there.
+% shape:   `@{\extracolsep} l | c @{}` in a `tabular*`
+% witness: 2609.12935, 2312.07662
+% oracle:  pdflatex 0 `!`, 1 page
+% engines: rust MAIN1725 2 E; release 0.8.0 0 E
+% expect:  0 errors, 0 warnings; rows "Quantity | Woltjer", "x | y"
+% status:  GREEN (CELLRELAX)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<tr> <td align="left" border="r t" class="ltx_nopad_l" thead="row">Quantity</td> <td align="center" border="t" class="ltx_nopad_r">Woltjer</td> </tr> <tr> <td align="left" border="r" class="ltx_nopad_l" thead="row">x</td> <td align="center" class="ltx_nopad_r">y</td> </tr>`
+% row:     has `</tabular> </para> <para xml:id="p2"> <p>Tail words survive.</p>`
+\documentclass{article}
+\usepackage{array}
+\begin{document}
+\begin{tabular*}{\textwidth}{@{\extracolsep} l | c @{}}
+\hline
+Quantity & Woltjer \\
+x & y \\
+\end{tabular*}
+
+Tail words survive.
+\end{document}
