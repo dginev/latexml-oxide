@@ -1,0 +1,23 @@
+% witness: 2208.14314
+% shape of: sphinxlatextables.sty:229-231, which takes `\TY@tab` apart by its `\def\multicolumn`
+% oracle:  pdflatex 0 errors, the table "a b / c d"
+% engines: rust MAIN1736 = 6 Errors (`\TY@tab` undefined, then the preamble's end read by `\sphinx@tempa`); Perl has no `\TY@tab` either
+% expect:  0 errors; the patch finds its delimiters, the table is unchanged
+% status:  RED (MAIN1736) -> GREEN (SINGLES11)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `patched: <text font="typewriter">\long \def \multicolumn </text>`
+% row:     count 1 `<tabular`
+% row:     count 4 `<td`
+\documentclass{article}
+\usepackage[T1]{fontenc}
+\usepackage{tabulary}
+\makeatletter
+\def\sphinx@tempa #1\def\multicolumn#2#3#4#5#6#7#8#9\sphinx@tempa
+   {\def\TY@tab{#1\long\def\multicolumn####1####2####3{\multispan####1\relax}#9}\def\patch{\long\def\multicolumn}}%
+\expandafter\sphinx@tempa\TY@tab\sphinx@tempa
+\makeatother
+\begin{document}
+patched: \texttt{\detokenize\expandafter{\patch}}
+\begin{tabulary}{5cm}{LL} a & b \\ c & d \end{tabulary}
+\end{document}

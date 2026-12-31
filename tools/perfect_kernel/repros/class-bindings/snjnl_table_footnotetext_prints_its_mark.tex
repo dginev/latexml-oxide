@@ -1,0 +1,38 @@
+% witness: 2203.09741, 2309.08304, 2408.13029
+% oracle:  pdflatex with 2203.09741's sn-jnl.cls (:1341-1364, not in TeX Live) 0 errors: "General.", "†Dagger.",
+%          "∗Star.", "4Four." (ours links it to the mark 4, §), "‡Side.", after the table the kernel's own "∗After."
+% engines: rust MAIN1736 = 2 Errors ("Counter too large"), marks `*†‡‡††¶` for `[\dagger]`, `*` on the unmarked note
+% expect:  0 errors; in the class's tables the argument is the mark itself, none is no mark, a number finds its `\footnotemark`
+% status:  RED (MAIN1736) -> GREEN (SINGLES11)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<note role="footnotetext" xml:id="footnotex3"><text fontsize="80%">General.</text></note>`
+% row:     has `<note mark="†" role="footnotetext" xml:id="footnotex4"><text fontsize="80%">Dagger.</text></note>`
+% row:     has `x<note mark="*" role="footnote"`
+% row:     has `</tags>Star.</note>`
+% row:     has `y<note mark="§" role="footnote"`
+% row:     has `</tags>Four.</note>`
+% row:     has `<note mark="‡" role="footnotetext"`
+% row:     has `B<note mark="*" role="footnotetext"`
+% row:     lacks `role="footnotemark"`
+\documentclass{sn-jnl}
+\usepackage{amsmath,rotating}
+\renewcommand{\thefootnote}{\fnsymbol{footnote}}
+\begin{document}
+\section{S}
+A\footnote{Before.}
+\begin{table}
+\caption{C}
+\begin{tabular}{cc} x\footnotemark[1] & y\footnotemark[4] \end{tabular}
+\footnotetext{General.}
+\footnotetext[\dagger]{Dagger.}
+\footnotetext[*]{Star.}
+\footnotetext[4]{Four.}
+\end{table}
+\begin{sidewaystable}
+\sidewaystablefn
+\begin{tabular}{c} z \end{tabular}
+\footnotetext[\ddagger]{Side.}
+\end{sidewaystable}
+B\footnotetext[1]{After.}
+\end{document}

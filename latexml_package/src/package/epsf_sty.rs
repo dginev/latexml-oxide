@@ -8,6 +8,7 @@ use crate::{
 #[rustfmt::skip]
 LoadDefinitions!({
   RawTeX!("\\newif\\ifepsfatend");
+  RawTeX!("\\newif\\ifepsfbbfound");
   RawTeX!("\\newif\\ifepsfdraft");
   RawTeX!("\\newif\\ifepsfframe");
   RawTeX!("\\newif\\ifepsfshow");
@@ -74,7 +75,25 @@ LoadDefinitions!({
   // epsf.sty.ltxml has none: "undefined \epsfsize" and "=0.6" printed in each figure (nucl-th0009090, 15 Errors;
   // KNOWN_PERL_ERRORS #1117). Guard `perfect_kernel_batch78s::epsfsize_assigns_epsfxsize`.
   DefMacro!("\\epsfsize{}{}", "\\epsfxsize");
-  def_primitive_noop("\\epsfgetbb Semiverbatim")?;
+  // epsf.tex:334-377, :613-640: `\epsfgetbb{file}` leaves the corners of the file's `%%BoundingBox` in `\epsfllx`… and
+  // says so in `\ifepsfbbfound`, which old epsfig copies read before they draw by `\epsfsetgraph` (:463; physics0205053,
+  // physics0210025, cond-mat0304290). Perl's `\epsfgetbb` does nothing (KNOWN_PERL_ERRORS #1740).
+  DefPrimitive!("\\epsfgetbb Semiverbatim", sub[(file)] {
+    let file = Expand!(file).to_string();
+    let candidates = util::image::image_candidates(file.trim());
+    if candidates.is_empty() {
+      Error!("missing_file", file.trim(), s!("Could not open file {}, ignoring it", file.trim()));
+    }
+    if let Some((llx, lly, urx, ury)) =
+      util::image::postscript_boxes_of_candidates(&candidates).and_then(|boxes| boxes.bounding_box)
+    {
+      for (corner, at) in [("\\epsfllx", llx), ("\\epsflly", lly), ("\\epsfurx", urx), ("\\epsfury", ury)] {
+        DefMacro!(T_CS!(corner), None, Tokens::new(ExplodeText!(&at.to_string())), scope => Some(Scope::Global));
+      }
+      Let!("\\ifepsfbbfound", "\\iftrue", Scope::Global);
+    }
+  });
+  DefMacro!("\\epsfsetgraph{}", r"\epsfbox[\epsfllx\space\epsflly\space\epsfurx\space\epsfury]{#1}");
   def_primitive_noop("\\epsfframe")?;
 });
 

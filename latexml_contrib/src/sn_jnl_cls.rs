@@ -409,11 +409,17 @@ LoadDefinitions!({
   RawTeX!(OWN_TABLENOTES);
   RawTeX!(OWN_TNOTE);
   RequirePackage!("booktabs");
-  // :1361-1364 `\sidewaystablefn` (74 papers: 1802.08831, 2012.15392, 2102.04394) makes `\footnotetext[a]{text}` in the
-  // `{sidewaystable}` print its text in the float under a superscript mark, as the class's renewed `{table}` does in
-  // every table (:1341-1349). This binding keeps the kernel's `{table}`, where the note is the kernel's footnote; the
-  // sideways one is the same, so `\sidewaystablefn` changes nothing here.
-  def_macro_noop("\\sidewaystablefn")?;
+  // :1341-1349 every `{table}`, the newer copies' `{sidewaystable}` (2408.13029's :1344) and :1361-1364
+  // `\sidewaystablefn` (74 papers: 1802.08831, 2012.15392, 2102.04394) renew `\footnotetext[2][]` to print its text under
+  // `$^{#1}$`, or no mark: the argument is the mark itself, `[\dagger]` no number (2203.09741, 2309.08304).
+  DefMacro!("\\footnotetext", "\\lx@sn@footnotetext", locked => true);
+  DefMacro!("\\lx@sn@footnotetext", "\\lx@current@footnotetext");
+  DefMacro!(
+    "\\lx@sn@set@table@notes",
+    "\\let\\lx@sn@footnotetext\\lx@sn@table@footnotetext"
+  );
+  Let!("\\sidewaystablefn", "\\lx@sn@set@table@notes");
+  DefMacro!("\\lx@sn@table@footnotetext []", sub[(mark)] { Ok(table_note(mark)) });
   // :631-638 `\artnote{text}` and `\miscnote{text}` (8 and 3 papers: 2203.15424, 2605.14802), a note `\maketitle`
   // prints as the title's footnote (:816-817); 2404.03266's copy :639-646 `\ackno{text}`, acknowledgments the title page
   // prints under the abstract (3 papers).
@@ -984,9 +990,28 @@ fn note_glyph(command: &str) -> Option<String> {
   None
 }
 
-/// The class's `\renewenvironment{table}` (:1339-1348) sets the table in `\tablebodyfont`, 8bp, and so does its
-/// `{sidewaystable}` in 127 of 175 copies; not `{table*}`. Two tables beside each other in the 338.59pt line
-/// rest on it (2001.09969 Tables 1, 2, A1). The rest of its begin code is as `settle_table_notes` says.
+/// The kernel's `\footnotetext` as the class's tables call it: under the mark as given, unmarked with none. A number stays
+/// the counter's, by which its `\footnotemark[n]` finds it (the class prints it as it is under `\fnsymbol` too).
+fn table_note(mark: Option<Tokens>) -> Tokens {
+  let mark = mark.unwrap_or_default();
+  let printed = mark.to_string();
+  let as_the_kernel = printed.trim().bytes().all(|b| b.is_ascii_digit());
+  let mut note = vec![T_CS!("\\lx@current@footnotetext"), T_OTHER!("[")];
+  if as_the_kernel {
+    note.extend(mark.unlist());
+  } else {
+    // (braced, so that `\dagger` is not read as the number of its character)
+    note.extend([T_BEGIN!(), T_BEGIN!()]);
+    note.extend(mark.unlist());
+    note.extend([T_END!(), T_END!()]);
+  }
+  note.push(T_OTHER!("]"));
+  Tokens::new(note)
+}
+
+/// The class's `\renewenvironment{table}` (:1339-1348; `{sidewaystable}` in 127 of 175 copies, not `{table*}`) sets the
+/// table in `\tablebodyfont`, 8bp, on which two tables beside each other rest (2001.09969 Tables 1, 2, A1), and makes
+/// `\footnotetext` [`table_note`]'s; the rest of its begin code is as `settle_table_notes` says.
 fn set_tables_in_the_body_font() -> Result<()> {
   let text = shipped_class_text("sn-jnl")?;
   for name in ["table", "sidewaystable"] {
@@ -997,7 +1022,7 @@ fn set_tables_in_the_body_font() -> Result<()> {
     {
       RawTeX!(&s!(
         r"\let\{name}org\{name}\let\end{name}org\end{name}
-\renewenvironment{{{name}}}[1][]{{\begin{{{name}org}}[#1]\tablebodyfont}}{{\end{{{name}org}}}}"
+\renewenvironment{{{name}}}[1][]{{\begin{{{name}org}}[#1]\tablebodyfont\lx@sn@set@table@notes}}{{\end{{{name}org}}}}"
       ));
     }
   }
