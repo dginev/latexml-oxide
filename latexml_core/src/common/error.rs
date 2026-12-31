@@ -1,11 +1,13 @@
 use std::{
-  borrow::Cow, cell::RefCell, error::Error as ErrorTrait, fmt, io, result, sync::LazyLock,
+  borrow::Cow, cell::RefCell, error::Error as ErrorTrait, fmt, io, rc::Rc, result, sync::LazyLock,
 };
 
-use rustc_hash::FxHashSet;
+use rustc_hash::{FxHashMap, FxHashSet};
 
 use crate::{
-  common::arena::SymHashMap,
+  common::arena::{SymHashMap, SymStr},
+  definition::constructor::Constructor,
+  token::{Catcode, Token},
   util::logger::{name_text, stage_text},
 };
 
@@ -15,6 +17,9 @@ pub struct LogState {
   /// The undefined `\if…` names an Error was raised for: does the name read as a conditional
   /// ([`crate::state::generate_error_stub`])? Here, so that a dropped run takes it back with the Error.
   pub undefined_ifs: SymHashMap<bool>,
+  /// The `<ltx:ERROR/>` each reported undefined name is digested as, one for all its uses: the digestion-loop guard
+  /// knows a whatsit by its definition's address, and a loop over fresh ones never repeats (2509.22524).
+  pub error_stubs:   FxHashMap<StubKey, Rc<Constructor>>,
   pub missing:       SymHashMap<usize>,
   pub debug:         usize,
   pub info:          usize,
@@ -23,6 +28,20 @@ pub struct LogState {
   pub fatal:         bool,
   pub status_code:   usize,
 }
+
+/// The token of a [`LogState::error_stubs`] entry, with the two origins its `==` leaves out (`Token::prov`, `loc`): the
+/// stub's whatsit reverts to it.
+pub type StubKey = (SymStr, Catcode, u16, u32);
+
+/// The [`StubKey`] of `token`.
+pub fn stub_key(token: &Token) -> StubKey {
+  #[cfg(feature = "token-locators")]
+  let loc = token.loc;
+  #[cfg(not(feature = "token-locators"))]
+  let loc = 0;
+  (token.text, token.code, token.prov, loc)
+}
+
 pub enum LogStatus {
   Debug,
   Info,
@@ -727,6 +746,7 @@ pub fn reset_arena_keyed_reports() {
   let mut report = REPORT.borrow_mut();
   report.undefined = Default::default();
   report.undefined_ifs = Default::default();
+  report.error_stubs = Default::default();
   report.missing = Default::default();
 }
 
@@ -739,6 +759,7 @@ pub fn preserve_arena_keyed_reports_across(f: impl FnOnce()) {
   let (undef, miss) = {
     let mut report = REPORT.borrow_mut();
     report.undefined_ifs = Default::default(); // (nothing is expanded after `f`)
+    report.error_stubs = Default::default();
     let u: Vec<(String, usize)> = report
       .undefined
       .0
@@ -2059,6 +2080,41 @@ mod tests {
     assert_eq!(get_status(LogStatus::Warning), 2);
     assert_eq!(get_status(LogStatus::Error), 1);
     assert_eq!(get_status(LogStatus::Fatal), 0);
+  }
+
+  /// One `<ltx:ERROR/>` stub per undefined name, and one per provenance of its token, which its whatsit reverts to;
+  /// each reset of the names reported, and a dropped run, takes the stubs with them.
+  #[test]
+  fn an_undefined_name_has_one_stub_until_its_report_is_reset() {
+    use crate::{
+      T_CS,
+      common::store::Stored,
+      state::{StubSite, generate_error_stub},
+    };
+    let stub = |token: Token| match generate_error_stub(&token, StubSite::Input) {
+      Ok(Stored::Constructor(stub)) => stub,
+      other => panic!("no constructor: {other:?}"),
+    };
+    let mut from_a_field = T_CS!("\\stubbedA");
+    from_a_field.prov = 7;
+    initialize_report();
+    let first = stub(T_CS!("\\stubbedA"));
+    assert!(Rc::ptr_eq(&first, &stub(T_CS!("\\stubbedA"))));
+    assert!(!Rc::ptr_eq(&first, &stub(T_CS!("\\stubbedB"))));
+    assert_eq!(stub(from_a_field).cs.prov, 7);
+    assert_eq!(stub(T_CS!("\\stubbedA")).cs.prov, 0);
+    assert_eq!(REPORT.borrow().error_stubs.len(), 3);
+    let gates = save_diagnostic_gates();
+    stub(T_CS!("\\stubbedC"));
+    restore_diagnostic_gates(gates);
+    assert_eq!(REPORT.borrow().error_stubs.len(), 3);
+    for reset in [initialize_report, reset_arena_keyed_reports, || {
+      preserve_arena_keyed_reports_across(|| {})
+    }] {
+      stub(T_CS!("\\stubbedA"));
+      reset();
+      assert!(REPORT.borrow().error_stubs.is_empty());
+    }
   }
 
   /// Each Fatal prints once per conversion, however two of them come back by turns (a swallowing caller meeting the

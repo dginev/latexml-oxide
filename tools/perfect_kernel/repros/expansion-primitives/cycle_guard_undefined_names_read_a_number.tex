@@ -1,0 +1,16 @@
+% witness: 2509.22524 (compiler xelatex): gloss-korean.ldf:664-668 read without XeTeX's primitives
+% oracle:  pdflatex stops at 100 errors ("! Undefined control sequence.", "! Missing number"): no PDF
+% engines: rust MAIN080 = Fatal:Stomach:Recursion, a window of 2 boxes; rust MAIN1730 = Fatal:Timeout:Recursion, a window of 26 tokens, after 764,431 warnings (a 154 MB log)
+% expect:  Fatal:Stomach:Recursion "Infinite digestion loop: a window of 2 box(es) repeated 100+ times …"
+% status:  RED (MAIN1730) -> GREEN (UNDEFSTUBID, one stub per undefined name)
+\documentclass{article}
+\makeatletter
+\count@="AC00 \loop
+    \XeTeXcharclass\count@\XeTeXcharclassID
+    \ifnum\count@<"D7A3
+    \advance\count@\@ne
+    \repeat
+\makeatother
+\begin{document}
+Text.
+\end{document}
