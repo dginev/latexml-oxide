@@ -4,6 +4,7 @@
 //! definitions run in the original order from `super::load_definitions`.
 
 use super::*;
+use crate::latex_constructs_rust_only::complete_list_copy;
 
 #[rustfmt::skip]
 pub(crate) fn load() -> Result<()> {
@@ -390,6 +391,11 @@ pub(crate) fn load() -> Result<()> {
           std::iter::once(T_CS!("\\lx@reread@copy")).chain(toctitle_tokens.unlist()).collect(),
         );
       }
+      // (an empty `[short]` writes an empty entry: latex.ltx `\@sect`)
+      let empty_short = toctitle_arg.is_some() && short.is_none();
+      let mut toctitle_tokens = toctitle_tokens.unlist();
+      complete_list_copy(&mut toctitle_tokens, || Ok(!empty_short))?;
+      let toctitle_tokens = Tokens::new(toctitle_tokens);
       let invoked_toctitle = Invocation!(T_CS!("\\lx@format@toctitle@@"),
           vec![stype_clean_tokens, toctitle_tokens]);
       let xtoctitle = picture_text::digest_title(invoked_toctitle)?;
@@ -490,9 +496,13 @@ pub(crate) fn load() -> Result<()> {
         && let Postponed(toctokens) = toctitle.data()
           && !toctokens.is_empty() {
             let font = Invocation!(T_CS!("\\lx@format@toctitle@font@@"), vec![Tokens::new(Explode!(&stype_str))]);
+            // (a starred heading writes none: latex.ltx `\@ssect`)
+            let mut toctokens = toctokens.clone().unlist();
+            let listed = args[1].as_ref().is_some_and(|list| !list.to_string().is_empty());
+            complete_list_copy(&mut toctokens, || Ok(listed))?;
             let toctitle_digested = picture_text::digest_title(
               Tokens!(T_CS!("\\lx@hidden@bgroup"), font,
-                T_BEGIN!(), toctokens.clone().unlist(), T_END!(), T_CS!("\\lx@hidden@egroup")))?;
+                T_BEGIN!(), toctokens, T_END!(), T_CS!("\\lx@hidden@egroup")))?;
             props.insert("toctitle", toctitle_digested.into());
           }
       Ok(props)

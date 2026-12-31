@@ -26,7 +26,7 @@
               </XMApp>
             </XMApp>
           </XMath>
-        </Math><break/><Math mode="inline" tex="(1+2\mathrm{i})\text{\,}\mathrm{\textohm}" text="(1 + 2 * imaginary-unit) * ohm" xml:id="S1.p1.m2">
+        </Math><break/><Math mode="inline" tex="(1+2\mathrm{i})\text{\,}\mathrm{\Omega}" text="(1 + 2 * imaginary-unit) * ohm" xml:id="S1.p1.m2">
           <XMath>
             <XMApp>
               <XMText meaning="times" role="MULOP" xml:id="S1.p1.m2.1"> </XMText>
@@ -50,7 +50,7 @@
                   <XMTok role="CLOSE" stretchy="false">)</XMTok>
                 </XMWrap>
               </XMDual>
-              <XMTok class="ltx_unit" meaning="ohm" role="ID">Ω</XMTok>
+              <XMTok class="ltx_unit" meaning="ohm" name="Omega" role="ID">Ω</XMTok>
             </XMApp>
           </XMath>
         </Math><break/><Math mode="inline" tex="5\times 100\times 2" text="5 * 100 * 2" xml:id="S1.p1.m3">

@@ -1,0 +1,19 @@
+% mechanism: `\refcite` has code of its own (ws-ijmpd.cls:389, `\citelow` :406); LaTeXML's called the public name, so a paper's
+%            `\renewcommand{\cite}[1]{\refcite{#1}}` looped
+% oracle:  the class (not in TeX Live)
+% engines: rust MAIN1751 a Fatal, an empty page
+% status:  FIXED (LOOPCITE)
+% row: errors 0
+% row: has `One <cite class="ltx_citemacro_cite"><bibref bibrefs="k" separator=";" show="Authors Phrase1YearPhrase2" yyseparator=","> <bibrefphrase>(</bibrefphrase> <bibrefphrase>)</bibrefphrase> </bibref></cite>`
+% row: has `two <cite class="ltx_citemacro_cite"><bibref bibrefs="k" separator=";" show="Authors Phrase1YearPhrase2" yyseparator=","> <bibrefphrase>(</bibrefphrase> <bibrefphrase>)</bibrefphrase> </bibref></cite>`
+% row: has `three <cite class="ltx_citemacro_cite">(<bibref bibrefs="k" separator=";" show="AuthorsPhrase1Year" yyseparator=","> <bibrefphrase>, </bibrefphrase> </bibref>, p. 3)</cite>`
+% row: count 1 ` end.`
+\documentclass{ws-ijmpd}
+\usepackage{natbib}
+\renewcommand{\cite}[1]{\refcite{#1}}
+\begin{document}
+One \cite{k} two \citelow{k} three \refcite[p.~3]{k} end.
+\begin{thebibliography}{9}
+\bibitem[Doe(2001)]{k} Doe J. 2001, Journal.
+\end{thebibliography}
+\end{document}

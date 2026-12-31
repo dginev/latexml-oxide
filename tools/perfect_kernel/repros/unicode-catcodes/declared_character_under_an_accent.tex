@@ -1,0 +1,15 @@
+% mechanism: an accent takes the formula in a `\protected` macro without arguments as it does in an ordinary macro: a
+%   declared character is one (utf8.def:157-193)
+% oracle:  pdflatex 0 `!`, "Accent ˜∆ end. Macro ˜∆ end."
+% engines: rust MAIN1742 loses the accent and the formula of the macro ("Macro end."); with the character `\protected` and
+%   without this rule "Accent end. Macro end."
+% status:  GREEN
+% row:     errors 0
+% row:     count 2 `text="Δ̃"`
+\documentclass{article}
+\usepackage[utf8]{inputenc}
+\DeclareUnicodeCharacter{2206}{$\Delta$}
+\protected\def\yy{$\Delta$}
+\begin{document}
+Accent \~{∆} end. Macro \~{\yy} end.
+\end{document}

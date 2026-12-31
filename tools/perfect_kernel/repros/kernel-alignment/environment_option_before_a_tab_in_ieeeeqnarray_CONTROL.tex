@@ -1,0 +1,15 @@
+% requires: IEEEtrantools.sty
+% witness: synthetic (sibling of 2312.10816)
+% oracle:  pdflatex 0 errors
+% engines: MAIN080, MAIN1742 0 errors; 4 where the tab itself is let
+% expect:  as with a tabular: an option looked for before a tab mark leaves no column end for an alignment whose own look no binding declares
+% status:  GREEN (no-regression control of TESTOPTLET)
+% row:     errors 0
+% row:     has `Tail words.`
+\documentclass{article}
+\usepackage{amsmath,IEEEtrantools}
+\newenvironment{myenv}[1][]{\begin{IEEEeqnarray}{rCl}}{\end{IEEEeqnarray}}
+\begin{document}
+\begin{myenv} & x' & \\ & y' & \end{myenv}
+Tail words.
+\end{document}

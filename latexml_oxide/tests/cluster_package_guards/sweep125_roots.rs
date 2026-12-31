@@ -86,16 +86,20 @@ fn listings_label_under_cleveref() {
 
 /// The case changer keeps a text command unexpanded (l3text's encoding escape):
 /// textalpha's `ά` (`\ensuregreek{\acctonos\textalpha}`) makes no definition
-/// named `T`, and the explicit forms are pdflatex's "[Α] [Α]". Residual:
-/// pdflatex's literal `\MakeUppercase{ά}` is "΄Α" (a code point case-mapped to
-/// U+0386, see the repro). Witnesses: textalpha-doc, char-list,
-/// hyperref-with-greek.
+/// named `T`, and the explicit forms are pdflatex's "[Α] [Α]"; the literal
+/// `\MakeUppercase{ά}` is its "΄Α" (the code point case-mapped to U+0386).
+/// Witnesses: textalpha-doc, char-list, hyperref-with-greek.
 #[test]
 fn case_change_keeps_a_text_command() {
   let xml = convert_clean(include_str!(
     "../../../tools/perfect_kernel/repros/unicode-catcodes/case_change_text_command_escape.tex"
   ));
-  assert_element(&xml, "p", &[], "<p>A \u{391} B [\u{391}] [\u{391}]</p>");
+  assert_element(
+    &xml,
+    "p",
+    &[],
+    "<p>A \u{384}\u{391} B [\u{391}] [\u{391}]</p>",
+  );
 }
 
 /// l3text keeps the command after `\@changed@cmd`/`\@current@cmd` and drops the

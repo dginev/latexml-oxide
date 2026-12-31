@@ -1,0 +1,23 @@
+% mechanism: utf8.def:157-193: a declared character (from T2A's t2aenc.dfu, or the document's own) is not expanded in an
+%   \edef, a \protected@edef or a \write; a file written with it reads back as the character
+% witness: 2112.05631 (reduced: the engine rule alone)
+% oracle:  pdflatex 0 `!`: "A kept kept. W я− 1 (circled)."
+% engines: rust MAIN1742 "A expanded expanded. W яensuremath-①."
+% status:  GREEN
+% requires: t2aenc.def
+% row:     errors 0
+% row:     has `A kept kept. W я<Math mode="inline" tex="-"`
+% row:     has `</Math>①.`
+% row:     lacks `ensuremath`
+\documentclass{article}
+\usepackage[utf8]{inputenc}
+\usepackage[T1,T2A]{fontenc}
+\DeclareUnicodeCharacter{2212}{\ensuremath{-}}
+\DeclareUnicodeCharacter{200B}{}
+\DeclareUnicodeCharacter{2460}{\textcircled{1}}
+\begin{document}
+\def\w{я|−|①|x​y}\edef\a{\w}\makeatletter\protected@edef\b{\w}\makeatother
+\newwrite\out\immediate\openout\out=\jobname.zzz
+\immediate\write\out{W я−①.}\immediate\closeout\out
+A \ifx\a\w kept\else expanded\fi{} \ifx\b\w kept\else expanded\fi. \input{\jobname.zzz}
+\end{document}

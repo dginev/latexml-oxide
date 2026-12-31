@@ -19397,9 +19397,14 @@ rest of the paper lost; 2409.18120). Minimal trigger:
 \peek\marker   % pdflatex "yes"; Perl "no"
 ```
 
+The optional argument of a `\newcommand` macro is the same (`\@protected@testopt`, latex.ltx:1249-1261): Perl's `[]`
+parameter reads the `[` and lets nothing.
+
 Fixed in Rust (79x): sect13.rs `let_peeked_token` lets `\@let@token` to the peeked token in both native peeks. Repro
 macro-state/ifnextchar_leaves_the_next_token_in_let_token; guard
-`perfect_kernel_batch79x::ifnextchar_leaves_the_next_token_in_let_token`.
+`perfect_kernel_batch79x::ifnextchar_leaves_the_next_token_in_let_token`. The optional argument: expandable.rs
+`let_optional_peek` (a column end or a conditional is left as `\relax`); repro
+kernel-alignment/optional_argument_macro_leaves_the_token_peeked.
 
 ## 1166. A listings markup style has no group of its own
 
@@ -25254,7 +25259,7 @@ and `\write` keep it and the declaration means it only when typeset. Perl's expa
 declaration's expansion, which reads back wrong where its names differ from what was meant (`\protect\@makebox` read
 after `\makeatother`: `\@` and the letters "makebox"). Trigger (pdflatex 0 `!`, the page "Out (V, a) and a...b."; Perl
 0.8.8: "macro:->a\protect \@makebox [0.6em][c]{.\hfil .\hfil .}b", "Out (V, a) and amakebox[0.6em][c]. . .b."; Rust
-the same, and `({}ensuremath{\mathbf{V}},a)` from its `\@ensuremath`):
+"macro:->a…b" and the page's text):
 ```latex
 \documentclass{article}
 \newcommand\mydots{\makebox[0.6em][c]{.\hfil.\hfil.}}
@@ -25269,8 +25274,10 @@ the same, and `({}ensuremath{\mathbf{V}},a)` from its `\@ensuremath`):
 \input{\jobname.tmpw}
 \end{document}
 ```
-Not fixed in the kernel (row DECLCHARPROT). apxproof's appendix (issue 1328; 2504.12846, 2410.10627, 2410.10643,
-2507.18238) is not this case in pdfTeX: its `.axp` write runs inside `\axp@unactivateeightbit` (apxproof.sty:215-226),
+Rust: the character is `\protected` (`sect08.rs`; repro
+`unicode-catcodes/declared_character_stays_in_edef_and_write.tex`). apxproof's appendix (issue 1328; 2504.12846,
+2410.10627, 2410.10643, 2507.18238) is not this case in pdfTeX: its `.axp` write runs inside
+`\axp@unactivateeightbit` (apxproof.sty:215-226),
 which makes every byte catcode 12, so apxproof_sty.rs extends that loop to the native mouth's active characters above
 U+00FF. Guards `perfect_kernel_batchissue1328::{apxproof_appendix_keeps_declared_unicode_characters,
 apxproof_deferred_proof_keeps_declared_characters, apxproof_wrapper_ends_with_the_block}`.

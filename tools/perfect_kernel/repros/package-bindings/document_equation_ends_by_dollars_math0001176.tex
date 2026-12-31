@@ -1,0 +1,25 @@
+% witness: math0001176, math0205305, math0410058, math0601531, math0611499, math9912101 (their own `\equation`)
+% mechanism: `\equation` runs a saved copy of ours, `\endequation` closes the display by `$$` (latex.ltx:15739); in our
+%          `{equation}` a `$$` runs `\end{equation}`, so `\endequation` again. `\begin{equation}` stays ours
+% oracle:  pdflatex 0 `!`: (1), "Text 1.", an unnumbered display, "Mid.", (2), "End."
+% expect:  as pdflatex
+% status:  RED (MAIN1751: Fatal PushbackLimit, an empty page; clean on 0.8.0) -> GREEN (LOOPEQ)
+% guard: the rows below
+% row:     errors 0
+% row:     count 3 `<equation `
+% row:     count 1 `<tag>(1)</tag>`
+% row:     count 1 `<tag>(2)</tag>`
+% row:     lacks `<tag>(3)</tag>`
+% row:     has `Before.`
+% row:     has `Text <ref labelref="LABEL:x"/>.`
+% row:     has `Mid.`
+% row:     has `End.`
+\documentclass{article}
+\makeatletter
+\let\w@eqn=\equation \def\equation{\relax\w@eqn}
+\def\endequation{\eqno\hbox{\@eqnnum}$$\global\@ignoretrue}
+\makeatother
+\begin{document}
+Before. \begin{equation} a=b \label{x}\end{equation} Text \ref{x}.
+\begin{equation} c=d $$ Mid. $$ e=f \end{equation} End.
+\end{document}

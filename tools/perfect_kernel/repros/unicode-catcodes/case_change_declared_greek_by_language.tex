@@ -1,0 +1,19 @@
+% mechanism: \MakeUppercase drops a Greek accent where the language is Greek (\BCPdata{casing},
+%   expl3-code.tex:37019 `\__text_change_case_upper_el:nnnnn`) and keeps it in any other, by the code point
+% witness: 2102.07551's class
+% oracle:  pdflatex 0 `!`: "A ΆΝΩ ΜΑΪΟΥ. Β ΑΝΩ ΜΑΪΟΥ."
+% engines: rust MAIN1742 "A ΑΝΩ ΜΑΪΟΥ. Β ΑΝΩ ΜΑΪΟΥ."
+% status:  GREEN
+% requires: lgrenc.def lgrenc.dfu greek.ldf
+% row:     errors 0
+% row:     has `΄ΑΝΩ ΜΑΪΟΥ`
+% row:     has `Β ΑΝΩ ΜΑΪΟΥ`
+\documentclass{article}
+\usepackage[utf8]{inputenc}
+\usepackage[LGR,T1]{fontenc}
+\usepackage[greek,english]{babel}
+\begin{document}
+A \MakeUppercase{\textgreek{άνω Μαΐου}}.
+\selectlanguage{greek}
+B \MakeUppercase{άνω Μαΐου}.
+\end{document}

@@ -1,0 +1,18 @@
+% mechanism: expl3's own case functions change a declared character by its code point (expl3-code.tex:36873-36925), in the
+%   text and in a token list an e-type assignment made. TeX Live 2022 and 2023 have no `\__text_change_case_codepoint:nnnnn`
+% oracle:  pdflatex 0 `!`: "C ҐЄЇ. F ЯБЛОКО. G Яблоко и. H яблоко."
+% engines: rust MAIN1742 "C . F ЯБЛОКО. G Яблоко и. H яблоко." (C lost)
+% status:  GREEN
+% requires: t2aenc.def x2enc.def texlive>=2024
+% row:     errors 0
+% row:     has `C ҐЄЇ. F ЯБЛОКО. G Яблоко и. H яблоко.`
+\documentclass{article}
+\usepackage[utf8]{inputenc}
+\usepackage[X2,T2A]{fontenc}
+\newcommand\X[1]{{\fontencoding{X2}\selectfont#1}}
+\begin{document}
+\ExplSyntaxOn
+\tl_set:Ne\l_tmpa_tl{\text_uppercase:n{ґєї}} C~\X{\l_tmpa_tl}.~
+F~\text_uppercase:n{яблоко}.~G~\text_titlecase_first:n{яблоко~и}.~H~\text_lowercase:n{ЯБЛОКО}.
+\ExplSyntaxOff
+\end{document}

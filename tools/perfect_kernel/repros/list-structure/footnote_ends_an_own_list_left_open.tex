@@ -1,0 +1,13 @@
+% witness: none (the matrix's cell own list x left open x footnote)
+% oracle:  pdflatex 0 errors: "A Text1 on.", the footnote "1 * b c"
+% engines: rust MAIN080 and MAIN1742 1 E (malformed: "note" closed over an open "itemize"); the kernel's `{itemize}` 0 E
+% expect:  the footnote's end closes the list its text left open; " on." after the footnote
+% status:  RED (MAIN1742) -> GREEN (LISTEND)
+% row:     errors 0
+% row:     warnings 1
+% row:     has `<p>b c</p> </para> </item> </itemize></note>`
+\documentclass{article}
+\makeatletter\def\myl{\list{*}{\leftmargin1em}}\makeatother
+\begin{document}
+A Text\footnote{\myl\item b c} on.
+\end{document}

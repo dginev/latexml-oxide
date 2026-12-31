@@ -1,0 +1,34 @@
+% witness: 2501.18157, 2510.09696
+% oracle:  pdflatex 0 errors: stripes from row 2 under a rule per row, `\rowcolor` and `\cellcolor` over them; no stripe
+%          after the group; an empty colour paints nothing (colortbl.sty:234-262)
+% engines: rust MAIN1751 and 0.8.0 = 2 `undefined:\rowcolors`, its arguments on the page; Perl errs too
+% expect:  0 errors; as pdflatex
+% status:  RED (MAIN1751) -> GREEN (COLORTBLROWS)
+% row:     errors 0
+% row:     has `<tabular class="ltx_guessed_headers" vattach="middle"> <thead> <tr> <td align="left" border="t" thead="column">a1</td> <td align="left" border="t" thead="column">b1</td> </tr> </thead> <tbody> <tr backgroundcolor="#FFE699"> <td align="left" border="t"><text backgroundcolor="#FFE699">a2</text></td> <td align="left" border="t"><text backgroundcolor="#FFE699">b2</text></td> </tr> <tr backgroundcolor="#80FF80"> <td align="left" border="t"><text backgroundcolor="#80FF80">a3</text></td> <td align="left" border="t"><text backgroundcolor="#80FF80">b3</text></td> </tr> <tr backgroundcolor="#FFE699"> <td align="left" border="t"><text backgroundcolor="#FFE699">a4</text></td> <td align="left" backgroundcolor="#80FF80" border="t"><text backgroundcolor="#80FF80">b4</text></td> </tr> <tr backgroundcolor="#CCE6FF"> <td align="left" border="b t" colspan="2"><text backgroundcolor="#CCE6FF">a5</text></td> </tr> </tbody> </tabular>`
+% row:     has `<tabular vattach="middle"> <tbody> <tr> <td align="left">c1</td> <td align="left">d1</td> </tr> <tr> <td align="left">c2</td> <td align="left">d2</td> </tr> </tbody> </tabular>`
+% row:     has `<tabular vattach="middle"> <tbody> <tr> <td align="left">e1</td> <td align="left">f1</td> </tr> <tr backgroundcolor="#FFE699"> <td align="left"><text backgroundcolor="#FFE699">e2</text></td> <td align="left"><text backgroundcolor="#FFE699">f2</text></td> </tr> </tbody> </tabular>`
+\documentclass{article}
+\usepackage{colortbl}
+\definecolor{sky}{rgb}{0.8,0.9,1}\definecolor{sand}{rgb}{1,0.9,0.6}\definecolor{leaf}{rgb}{0.5,1,0.5}
+\begin{document}
+{\rowcolors[\hline]{2}{sky}{sand}
+\begin{tabular}{ll}
+a1 & b1 \\
+a2 & b2 \\
+\rowcolor{leaf}a3 & b3 \\
+a4 & \cellcolor{leaf}b4 \\
+\multicolumn{2}{l}{a5} \\
+\end{tabular}}
+
+\begin{tabular}{ll}
+c1 & d1 \\
+c2 & d2 \\
+\end{tabular}
+
+{\rowcolors{1}{}{sand}
+\begin{tabular}{ll}
+e1 & f1 \\
+e2 & f2 \\
+\end{tabular}}
+\end{document}

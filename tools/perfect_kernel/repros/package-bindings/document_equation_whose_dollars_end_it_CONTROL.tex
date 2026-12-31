@@ -1,0 +1,32 @@
+% mechanism: the twins of `document_equation_ends_by_dollars_math0001176` that run the document's `\X`: an `\endX` that
+%          reaches our end beside a `$$` in a branch not taken, a `{displaymath}` (`\[`: `$$` ends it), a display all of
+%          the document's own by `\let`
+% oracle:  pdflatex 0 `!`: "Pre.", (1), "Mid.", "Qre.", a display, "Qost.", "Rre.", a display, "Rost.", "End."
+% expect:  as pdflatex
+% status:  GREEN (MAIN1751) -> GREEN (LOOPEQ); the words are lost where `\begin{X}` is ours
+% guard: the rows below
+% row:     errors 0
+% row:     count 1 `<tag>(1)</tag>`
+% row:     lacks `<tag>(2)</tag>`
+% row:     count 3 `<equation `
+% row:     count 1 `Pre.`
+% row:     count 1 `Qre.`
+% row:     count 1 `Qost.`
+% row:     count 1 `Rre.`
+% row:     count 1 `Rost.`
+% row:     has `End.`
+\documentclass{article}
+\makeatletter
+\newif\ifq
+\let\w@eqn\equation \let\w@eeqn\endequation
+\def\equation{Pre.\w@eqn}\def\endequation{\ifq$$\else\w@eeqn\fi}
+\let\w@d\displaymath
+\def\displaymath{Qre.\w@d}\def\enddisplaymath{$$Qost.}
+\makeatother
+\newenvironment{own}{Rre.$$}{$$Rost.}
+\begin{document}
+\begin{equation} a=b \end{equation} Mid.
+\begin{displaymath} c=d \end{displaymath}
+\let\equation\own \let\endequation\endown
+\begin{equation} e=f \end{equation} End.
+\end{document}

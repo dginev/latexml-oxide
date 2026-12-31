@@ -407,7 +407,7 @@ pub(crate) fn reread_sanitized_entry(arg: &Tokens) -> (Tokens, Vec<Token>) {
   // `\bool` + `Script _` per entry. Guard:
   // `perfect_kernel_batch61::index_entry_keeps_expl3_names_whole`.
   let reread = |run: Vec<Token>| {
-    mouth::tokenize_internal(TeXString::assembled(writable_tokens(&Tokens::new(run)))).unlist()
+    mouth::reread_at_letter(TeXString::assembled(writable_tokens(&Tokens::new(run)))).unlist()
   };
   let held: Vec<Token> = arg
     .unlist_ref()

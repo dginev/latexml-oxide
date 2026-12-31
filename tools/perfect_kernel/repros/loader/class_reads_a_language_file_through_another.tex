@@ -1,0 +1,18 @@
+% mechanism: naustrian.ldf defines nothing itself: it `\input`s ngermanb.ldf, whose `\adddialect\l@naustrian\l@ngerman` (:56) is
+%   the definition; and the class loads babel in a branch, so its text does not say that TeX read either file.
+% shape of: rnti.cls:246 (2004.06080)
+% oracle:  pdflatex 0 `!`: "Zusammenfassung", "Am 14. Jänner 2026."
+% engines: rust MAIN1749 2 errors ("You haven't defined the language 'naustrian' yet"), "January 14, 2026"; MAIN080 as expected
+% expect:  0 errors; the names and the date of Austrian German
+% requires: naustrian.ldf
+% status:  RED (MAIN1749) -> GREEN (LOADFILES)
+% row:     errors 0
+% row:     has `xml:lang="de-AT"`
+% row:     count 1 `name="Zusammenfassung"`
+% row:     has `<p>Am 14. Jänner 2026.</p>`
+\documentclass{lxldfnaustrian}
+\begin{document}
+\year=2026 \month=1 \day=14
+\begin{abstract}Text.\end{abstract}
+Am \today.
+\end{document}

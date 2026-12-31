@@ -1,0 +1,26 @@
+% witness: shapes of 2103.06621, 2207.13504 (`\textcolor{black}`), 2402.08885 (`\parbox{3.25in}`)
+% oracle:  pdflatex 0 `!`: the write leaves a robust command as it stands (latex.ltx:9547-9556, :1249 for an option)
+% engines: rust MAIN1748 = errors "Argument of \textcolor has an extra }", the copy without the last word
+% expect:  0 errors; each `<toccaption>` whole; a command short of a length or a key prints nothing
+% status:  RED (MAIN1748) -> GREEN (LISTCOPY)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<toccaption><tag close=" ">1</tag>Some text </toccaption> <caption><tag close=": ">Figure 1</tag>Some text </caption>`
+% row:     has `<toccaption><tag close=" ">2</tag>Robust ()</toccaption> <caption><tag close=": ">Figure 2</tag>Robust ()</caption>`
+% row:     has `<toccaption><tag close=" ">3</tag>Three (,,)</toccaption> <caption><tag close=": ">Figure 3</tag>Three</caption>`
+% row:     has `<toccaption><tag close=" ">4</tag>Option (q)</toccaption> <caption><tag close=": ">Figure 4</tag>Option</caption>`
+% row:     has `<toccaption><tag close=" ">5</tag>A box </toccaption> <caption><tag close=": ">Figure 5</tag>Length</caption>`
+% row:     has `<toccaption><tag close=" ">6</tag>A key</toccaption> <caption><tag close=": ">Figure 6</tag>Key</caption>`
+\documentclass{article}
+\usepackage{xcolor,hyperref}
+\DeclareRobustCommand{\ts}[1]{(#1)}
+\DeclareRobustCommand{\rc}[3]{(#1,#2,#3)}
+\newcommand{\oo}[2][q]{(#1#2)}
+\begin{document}
+\begin{figure}\caption{Some text \textcolor{black}}\end{figure}
+\begin{figure}\caption{Robust \ts}\end{figure}
+\begin{figure}\caption[Three \rc]{Three}\end{figure}
+\begin{figure}\caption[Option \oo]{Option}\end{figure}
+\begin{figure}\caption[A box \parbox{3.25in}]{Length}\end{figure}
+\begin{figure}\caption[A key \cite]{Key}\end{figure}
+\end{document}

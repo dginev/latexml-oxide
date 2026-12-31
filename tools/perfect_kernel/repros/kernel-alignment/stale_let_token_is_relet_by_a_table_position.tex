@@ -1,0 +1,28 @@
+% witness: synthetic
+% oracle:  pdflatex 0 errors
+% engines: MAIN080 0 errors; MAIN1742 errors in each table, the text after the tabularx lost
+% expect:  as pdflatex: \@tabarray's look for [pos] (latex.ltx:16563; tabularx sets a tabular*, tabularx.sty:107) leaves \@let@token as `{` or `[`
+% status:  RED (MAIN1742) -> GREEN (TESTOPTLET)
+% row:     errors 0
+% row:     has `Tail words.`
+\documentclass{article}
+\usepackage{tabularx}
+\makeatletter
+% a setting list ended by a peeked tab mark
+\def\lst#1{\lst@#1&}
+\def\lst@#1{\@ifnextchar&{\@gobble}{\lst@}}
+\newcommand\stale{\lst{n}}
+\makeatother
+\begin{document}
+{\stale\begin{tabular}{ll} $a'$ & $b'$ \end{tabular}}
+
+{\stale\begin{tabular}[t]{ll} $a'$ & $b'$ \end{tabular}}
+
+{\stale\begin{tabular*}{4cm}{ll} $a'$ & $b'$ \end{tabular*}}
+
+{\stale$\begin{array}{ll} a' & b' \end{array}$}
+
+{\stale\begin{tabularx}{4cm}{lX} $a'$ & $b'$ \end{tabularx}}
+
+Tail words.
+\end{document}

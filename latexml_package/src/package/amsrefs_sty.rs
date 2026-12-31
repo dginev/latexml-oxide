@@ -100,9 +100,10 @@ LoadDefinitions!({
   // amsrefs.sty:651 `\resetbiblist{widest label}` sets the label width of the list it is given to (as
   // `\begin{biblist}[\resetbiblist{99}]`); the width is presentation.
   def_macro_noop("\\resetbiblist{}")?;
-  // amsrefs.sty:1564-1568, 3023-3026: `\ocite`/`\ocites` cite as an object of the sentence; they cite.
-  DefMacro!("\\ocite", "\\cite");
-  DefMacro!("\\ocites", "\\cites");
+  // amsrefs.sty:1564-1568, 3023-3026: `\ocite`/`\ocites` cite as an object of the sentence; they cite, by code of
+  // their own: `\renewcommand{\cite}[1]{\ocite{#1}}` ends.
+  DefMacro!("\\ocite", "\\lx@class@cite");
+  DefMacro!("\\ocites", "\\lx@class@cite");
 
   // amsrefs.sty:1291-1316 `\bibselect{db1,db2}` (`\bibselect*`, `[bblname]`): with `\if@filesw` it reads
   // every `\bib` of each database `<db>.ltb` (else `.ltx`, `.tex`; `\ReadBibData`, :1324-1340, the

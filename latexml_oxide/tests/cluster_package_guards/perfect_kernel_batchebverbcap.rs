@@ -90,7 +90,7 @@ fn caption_lone_macro_list_copy() {
 /// A last macro with a parameter reads its argument before its body's `\protect` acts, so the list copy's
 /// `\protected@write` reads its `}` and errs as in TeX (pdflatex 2 `!`, both of `\x`); a `\protected` one with a
 /// parameter, and a parameterless `\protect\textbf`, are written as is (0). Distinct from `caption_lone_macro_list_copy`:
-/// the parameter test of `write_leaves_last_command`.
+/// the simulated write of `complete_list_copy`.
 #[test]
 fn caption_list_copy_macro_with_parameters() {
   let (log, xml) = convert_with(

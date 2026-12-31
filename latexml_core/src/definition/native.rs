@@ -25,6 +25,16 @@ pub fn runs(
   through: impl Fn(&Expandable) -> bool,
   native: impl Fn(&Token) -> bool,
 ) -> bool {
+  meets(cs, through, |t, _| t.is_active_or_cs() && native(t))
+}
+
+/// Does `stops` accept a token of the macro `cs`, or of the macros it runs that `through` accepts? It is given a character
+/// (a `$`) as it stands or the command that is run, and the tokens after it.
+pub fn meets(
+  cs: &Token,
+  through: impl Fn(&Expandable) -> bool,
+  stops: impl Fn(&Token, &[Token]) -> bool,
+) -> bool {
   let mut seen: FxHashSet<SymStr> = FxHashSet::default();
   let mut pending = VecDeque::from([*cs]);
   while let Some(current) = pending.pop_front() {
@@ -39,11 +49,15 @@ pub fn runs(
     };
     let body = body.unlist_ref();
     for (i, t) in body.iter().enumerate() {
+      let rest = &body[i + 1..];
       if !t.is_active_or_cs() {
+        if stops(t, rest) {
+          return true;
+        }
         continue;
       }
-      let t = &named_command(t, &body[i + 1..]).unwrap_or(*t);
-      if native(t) {
+      let t = &named_command(t, rest).unwrap_or(*t);
+      if stops(t, rest) {
         return true;
       }
       if seen.len() < RUNS_LIMIT && seen.insert(t.get_cs_name()) {
@@ -54,9 +68,9 @@ pub fn runs(
   false
 }
 
-/// The command that `cs`, with what follows it, names by text: `\begin{X}` and `\end{X}`, `\csname X\endcsname` (a saved
-/// `\csname oldalign*\endcsname`; environ.sty's `\csname env@X@process\endcsname`), and the `\X` of a
-/// `\NewDocumentEnvironment`, whose code is `\environment X code` (latex.ltx:1990-1995, :2092-2103).
+/// The command `cs`, with what follows it, names by text: `\begin{X}`, `\end{X}`, `\csname X\endcsname` (environ.sty's
+/// `\csname env@X@process\endcsname`), the `\X` of a `\NewDocumentEnvironment`, whose code is `\environment X code`, its
+/// end's `\environment X end aux ` (run by the name without the space: latex.ltx:1990-1995, :2072-2103).
 fn named_command(cs: &Token, rest: &[Token]) -> Option<Token> {
   if cs.defined_as(&T_CS!("\\csname")) {
     let end = rest
@@ -70,7 +84,12 @@ fn named_command(cs: &Token, rest: &[Token]) -> Option<Token> {
   let is_begin = cs.defined_as(&T_CS!("\\begin"));
   let is_document_environment = cs.defined_as(&T_CS!("\\__cmd_start_env:nnnnn"));
   if !is_begin && !is_document_environment && !cs.defined_as(&T_CS!("\\end")) {
-    return None;
+    // (`\csname` left it `\relax`)
+    if !cs.defined_as(&T_CS!("\\relax")) {
+      return None;
+    }
+    let code = T_CS!(cs.with_cs_name(|name| format!("{name} ")));
+    return Some(code).filter(has_meaning);
   }
   let (first, rest) = braced(rest)?;
   if is_document_environment {

@@ -1,0 +1,20 @@
+% witness: none (the honest side of a_command_the_list_file_keeps_ends_a_heading)
+% oracle:  pdflatex 8 `!`, two for each write: "Argument of \pa has an extra }", "Paragraph ended before \pa was complete"
+% expect:  8 errors, as TeX
+% status:  GREEN (MAIN1748, LISTCOPY): a control
+% row:     errors 8
+% row:     warnings 0
+% row:     count 1 `<title><tag close=" ">0.1</tag>Introducing Mod</title>`
+% row:     count 1 `<title><tag close=" ">0.2</tag>Long</title>`
+% row:     count 1 `<title><tag close=" ">0.3</tag>Wrapped</title>`
+\documentclass{article}
+\newcommand{\pa}[1]{Mod#1}
+\newcommand{\mb}{\pa}
+\let\oldadd\addcontentsline
+\begin{document}
+\subsection{Introducing \pa} A.
+\subsection[Short \pa]{Long} B.
+\renewcommand{\addcontentsline}[3]{\oldadd{#1}{#2}{#3}}
+\subsection[Alias \mb]{Wrapped} C.
+\begin{figure}\caption[List \pa]{Caption}\end{figure}
+\end{document}

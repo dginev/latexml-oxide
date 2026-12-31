@@ -1,0 +1,19 @@
+% mechanism: acmart.cls:662 `\newcommand\shortcite[2][]{\ifNAT@numbers\cite[#1]{#2}\else\citeyearpar[#1]{#2}\fi}`; and
+%            `\citeyear` stays natbib's, without brackets (Perl's binding makes it `\citeyearpar`, as the class before v1.48)
+% oracle:  pdflatex 0 errors: "One [2001] two [2001, p. 3] three 2001 end."
+% engines: rust MAIN1751 "One [2001] two [[]p. 3]k three [2001] end.", 1 Warning; Perl's binding has the same code
+% status:  FIXED (LOOPCITE)
+% row: errors 0
+% row: warnings 0
+% row: has `One <cite class="ltx_citemacro_citeyearpar">[<bibref bibrefs="k" class="ltx_cite_sort ltx_cite_compress" separator=";" show="Year" yyseparator=","/>]</cite>`
+% row: has `two <cite class="ltx_citemacro_citeyearpar">[<bibref bibrefs="k" class="ltx_cite_sort ltx_cite_compress" separator=";" show="Year" yyseparator=","/>, p. 3]</cite>`
+% row: has `three <cite class="ltx_citemacro_citeyear"><bibref bibrefs="k" class="ltx_cite_sort ltx_cite_compress" separator=";" show="Year" yyseparator=","/></cite>`
+% row: count 1 ` end.`
+\documentclass[acmsmall,nonacm]{acmart}
+\citestyle{acmauthoryear}
+\begin{document}
+One \shortcite{k} two \shortcite[p.~3]{k} three \citeyear{k} end.
+\begin{thebibliography}{9}
+\bibitem[Doe(2001)]{k} Doe J. 2001, Journal.
+\end{thebibliography}
+\end{document}

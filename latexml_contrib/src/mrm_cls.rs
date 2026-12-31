@@ -51,6 +51,7 @@ LoadDefinitions!({
   def_macro_identity("\\fundingNumber{}")?;
   // \citen{keys} — MRM's bare numeric citation (cite.sty convention); map to
   // \cite so references resolve rather than erroring. Witness 2509.13644.
+  // The class's body calls the public `\cite` too (MRM.cls:3199-3204, under `\setcitestyle{numbers}`).
   DefMacro!("\\citen{}", "\\cite{#1}");
   // MRM.cls:1581-1589 (every copy seen: 2506.14995, 2202.01479's mrm.cls, 2409.04353, 2511.23135, 2608.27212):
   // `\abstract[2][]` sets its text under `\let\section\@abssection`, so the template's `\section{Purpose}` in the

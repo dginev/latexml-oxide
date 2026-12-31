@@ -1,0 +1,25 @@
+% witness: math-ph0105031 math-ph0105032 math0109056 math9808099 math9909135 math9910052 math9910051 math0406482 (`{\rm … \roster … }`,
+%          no `\endroster`); 1 to 12 malformed Errors each at MAIN1742, none at MAIN080
+% shape of: math-ph0105031 math0109056 math9910052
+% oracle:  pdftex (amstex) this file: 0 errors: "A (1) one (2) two", then "U", the head and "V" outside the roster; "(1) out (1) in", then "(2) back" of the outer one, and "W"
+%          (amsppt.sty:113-117: `\envir@stack` is local, so the group's end forgets the roster)
+% engines: rust MAIN1742 malformed Errors ("enumerate" left open), "U" and the head in the last item
+% expect:  a roster ends with the group it was opened in; the outer roster goes on
+% status:  RED (MAIN1742) -> GREEN (LISTEND)
+% row:     errors 0
+% row:     count 3 `<enumerate `
+% row:     has `</enumerate> </para> </theorem> <para xml:id="p2"> <p>U</p> </para> <section `
+% row:     has `<p>in</p> </para> </item> </enumerate> </para> </item> <item xml:id="Ix2.ix2"> <tags> <tag>(2)</tag> </tags>`
+% row:     has `<p>back</p> </para> </item> </enumerate> </para> <para xml:id="C0.Sx1.p2"> <p>W</p>`
+\input amstex
+\documentstyle{amsppt}
+\document
+T \proclaim{Thm} {\rm A \roster \item one \item two } \endproclaim
+
+U
+\head Head\endhead
+V
+\roster\item out {\roster\item in } \item back\endroster
+
+W
+\enddocument

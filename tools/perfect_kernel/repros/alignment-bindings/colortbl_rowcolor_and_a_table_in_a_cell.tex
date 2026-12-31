@@ -1,0 +1,19 @@
+% witness: synthetic (LONG_TAIL ROWCOLORLEAK, issue 1131)
+% oracle:  pdflatex 0 errors: o2 and q2 keep the outer row's colour after the inner table (colortbl.sty:119-128), p2 and r2
+%          have none; j2 and k2 keep the `\rowcolor` of the row above, as a cell empties `\everycr` (:35)
+% engines: rust MAIN1751 = p1, p2, r1, r2 painted, the cells of j2 and k2 not
+% expect:  0 errors; as pdflatex
+% status:  RED (MAIN1751) -> GREEN (COLORTBLROWS)
+% row:     errors 0
+% row:     has `<tabular vattach="middle"> <tbody> <tr backgroundcolor="#80FF80"> <td align="left"><text backgroundcolor="#80FF80">o1</text></td> <td align="left"><tabular vattach="middle"> <tr> <td align="left">i1</td> </tr> <tr> <td align="left">i2</td> </tr> </tabular></td> <td align="left"><text backgroundcolor="#80FF80">o2</text></td> </tr> <tr> <td align="left">p1</td> <td align="left"><tabular vattach="middle"> <tr backgroundcolor="#CCE6FF"> <td align="left"><text backgroundcolor="#CCE6FF">j1</text></td> </tr> <tr backgroundcolor="#CCE6FF"> <td align="left"><text backgroundcolor="#CCE6FF">j2</text></td> </tr> <tr backgroundcolor="#FFE699"> <td align="left"><text backgroundcolor="#FFE699">j3</text></td> </tr> </tabular></td> <td align="left">p2</td> </tr> <tr backgroundcolor="#FFE699"> <td align="left"><text backgroundcolor="#FFE699">q1</text></td> <td align="left"><tabular vattach="middle"> <tr backgroundcolor="#CCE6FF"> <td align="left"><text backgroundcolor="#CCE6FF">k1</text></td> </tr> <tr backgroundcolor="#CCE6FF"> <td align="left"><text backgroundcolor="#CCE6FF">k2</text></td> </tr> </tabular></td> <td align="left"><text backgroundcolor="#FFE699">q2</text></td> </tr> <tr> <td align="left">r1</td> <td align="left"><Math mode="inline" tex="\begin{array}[]{l}x\\&#10;\end{array}" text="Array[[x]]" xml:id="p1.m1"> <XMath> <XMArray role="ARRAY" vattach="middle"> <XMRow backgroundcolor="#CCE6FF"> <XMCell align="left"> <XMTok backgroundcolor="#CCE6FF" font="italic" role="UNKNOWN">x</XMTok> </XMCell> </XMRow> </XMArray> </XMath> </Math></td> <td align="left">r2</td> </tr> </tbody> </tabular>`
+\documentclass{article}
+\usepackage{colortbl}
+\definecolor{sky}{rgb}{0.8,0.9,1}\definecolor{sand}{rgb}{1,0.9,0.6}\definecolor{leaf}{rgb}{0.5,1,0.5}
+\begin{document}
+\begin{tabular}{lll}
+\rowcolor{leaf}o1 & \begin{tabular}{l}i1 \\ i2 \\ \end{tabular} & o2 \\
+p1 & \begin{tabular}{l}\rowcolor{sky}j1 \\ j2 \\ \rowcolor{sand}j3 \\ \end{tabular} & p2 \\
+\rowcolor{sand}q1 & \begin{tabular}{l}\rowcolor{sky}k1 \\ k2 \\ \end{tabular} & q2 \\
+r1 & $\begin{array}{l}\rowcolor{sky}x \\ \end{array}$ & r2 \\
+\end{tabular}
+\end{document}

@@ -1,0 +1,27 @@
+% mechanism: kluwer.cls has its own citation code (:2125-2145) and no natbib names, so a paper gives them a meaning by the
+%            class's; LaTeXML's `\cite`, `\inlinecite`, `\opencite` and `\shortcite` called those names: a loop
+% witness: astro-ph0210532, astro-ph0210531 (`\def\citet{\inlinecite}\def\citep{\cite}`), 0711.4475 (`\newcommand`)
+% oracle:  pdflatex 0 errors: "Doe (2001), (Doe, 2001), Doe, 2001, (2001), 2001, (Doe, 2001, p. 3) end."
+% engines: rust MAIN1751 a Fatal, an empty page; 0.8.0 loops on `\citealp` and `\citeyearpar`
+% status:  FIXED (LOOPCITE)
+% row: errors 0
+% row: has `One <cite class="ltx_citemacro_citet"><bibref bibrefs="k" separator=";" show="Authors Phrase1{}{}{}YearPhrase2" yyseparator=","> <bibrefphrase>(</bibrefphrase> <bibrefphrase>)</bibrefphrase> </bibref></cite>`
+% row: has `, <cite class="ltx_citemacro_citep">(<bibref bibrefs="k" separator=";" show="AuthorsPhrase1{}{}{}Year" yyseparator=","> <bibrefphrase>, </bibrefphrase> </bibref>)</cite>`
+% row: has `, <cite class="ltx_citemacro_citep"><bibref bibrefs="k" separator=";" show="AuthorsPhrase1{}{}{}Year" yyseparator=","> <bibrefphrase>, </bibrefphrase> </bibref></cite>`
+% row: has `, <cite class="ltx_citemacro_citeyearpar">(<bibref bibrefs="k" separator=";" show="Year" yyseparator=","/>)</cite>`
+% row: has `, <cite class="ltx_citemacro_citeyear"><bibref bibrefs="k" separator=";" show="Year" yyseparator=","/></cite>`
+% row: has `, <cite class="ltx_citemacro_citep">(<bibref bibrefs="k" separator=";" show="AuthorsPhrase1{}{}{}Year" yyseparator=","> <bibrefphrase>, </bibrefphrase> </bibref>, p. 3)</cite>`
+% row: count 1 ` end.`
+\documentclass{kluwer}
+\def\citet{\inlinecite}
+\newcommand{\citep}[1]{\cite{#1}}
+\let\citealp\opencite
+\newcommand{\citeyearpar}[1]{\shortcite{#1}}
+\begin{document}
+\begin{article}
+One \citet{k}, \citep{k}, \citealp{k}, \citeyearpar{k}, \cite*{k}, \cite[p.~3]{k} end.
+\begin{thebibliography}{9}
+\bibitem[\protect\citeauthoryear{Doe}{2001}]{k} Doe J. 2001, Journal.
+\end{thebibliography}
+\end{article}
+\end{document}

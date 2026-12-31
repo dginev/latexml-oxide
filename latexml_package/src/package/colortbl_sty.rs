@@ -1,3 +1,5 @@
+use latexml_core::common::color::Color;
+
 use crate::prelude::*;
 
 LoadDefinitions!({
@@ -23,9 +25,12 @@ LoadDefinitions!({
   //   DefPrimitive('\@clearrowcolor', sub {
   //     MergeFont(background => undef);
   //     AssignValue(tabular_row_color => undef, 'global'); });
+  // Perl's `MergeFont` takes back the background `\rowcolor` gave the whole table's font; here `\rowcolor` gives it to
+  // no font but a cell's (below), as colortbl.sty:35-64 reads `\CT@row@color` in every cell, so nothing is taken back.
   DefPrimitive!("\\lxclearrowcolor", sub [_args] {
-    merge_font(Font { bg: None, ..Font::default() });
-    assign_value("tabular_row_color", Stored::None, Some(Scope::Global));
+    if rows_end_the_row_color()? {
+      set_row_color(None);
+    }
   });
   RawTeX!(r"\let\@clearrowcolor\lxclearrowcolor");
 
@@ -56,10 +61,9 @@ LoadDefinitions!({
   // (Stored has no Color variant). `\@setrowcolor` populates it; we merge
   // its bg into the current font, matching Perl's direct `MergeFont(background => $rc)`.
   DefPrimitive!("\\lxuserowcolor", sub [_args] {
-    if let Some(Stored::Font(rc_font)) = lookup_value("tabular_row_color")
-      && let Some(bg) = rc_font.get_background().copied() {
-        merge_font(fontmap!(bg => bg));
-      }
+    if let Some(bg) = own_row_color() {
+      merge_font(fontmap!(bg => bg));
+    }
   });
   RawTeX!(r"\let\@userowcolor\lxuserowcolor");
 
@@ -101,12 +105,24 @@ LoadDefinitions!({
   // ("[2pt][2pt] c") and, before a `\multicolumn`, a misplaced `\omit` (witnesses 2605.22864,
   // 2605.08915, 2605.04906; Perl colortbl.sty.ltxml:55 `\rowcolor[]{}` shares it). As
   // `\columncolor`, a RawTeX body with a DefMacro supplying the signature.
+  // The font is put back: `\rowcolor` only stores the colour (:213-216; 2209.12045, 1208.1514). No group, which would
+  // repeat an unknown colour's one Error (`lookup_color_obj` records it as Black; 2006.16998, 2104.00170).
   RawTeX!(
     r"\long\def\lx@rowcolor@body#1#2{%
-    \lx@hidden@noalign{%
+    \lx@hidden@noalign{\lx@CT@keep@font
       \ifx.#1.\pagecolor{#2}\else\pagecolor[#1]{#2}\fi
-      \@setrowcolor}}"
+      \@setrowcolor\lx@CT@kept@font}}"
   );
+  DefPrimitive!("\\lx@CT@keep@font", {
+    if let Some(font) = lookup_font() {
+      assign_value("colortbl_kept_font", Stored::Font(font), None);
+    }
+  });
+  DefPrimitive!("\\lx@CT@kept@font", {
+    if let Some(font @ Stored::Font(_)) = lookup_value("colortbl_kept_font") {
+      assign_value("font", font, None);
+    }
+  });
   DefMacro!("\\rowcolor[]{}[][]", "\\lx@rowcolor@body{#1}{#2}");
 
   // Perl L64-83: `\@setrowcolor` and `\@setcellcolor` are constructors that look for their `ltx:tr` or `ltx:td` when
@@ -115,10 +131,7 @@ LoadDefinitions!({
   DefPrimitive!("\\lxsetrowcolor", sub[_args] {
     if let Some(bg) = lookup_font().and_then(|font| font.get_background().copied()) {
       alignment::with_current_alignment(|alignment| alignment.set_row_color(bg.to_attribute()));
-      // Perl stores the Color object in tabular_row_color; Rust stashes it
-      // as a Font carrying only the bg slot so \@userowcolor can merge it.
-      let bg_font = Font { bg: Some(bg), ..Font::default() };
-      assign_value("tabular_row_color", Stored::Font(Rc::new(bg_font)), Some(Scope::Global));
+      set_row_color(Some(bg));
     }
     Ok(Vec::new())
   });
@@ -162,14 +175,46 @@ LoadDefinitions!({
     r"\def\CT@start{\let\CT@arc@save\CT@arc@ \let\CT@drsc@save\CT@drsc@}
 \def\CT@end{\global\let\CT@arc@\CT@arc@save \global\let\CT@drsc@\CT@drsc@save}
 \def\lx@CT@begin@plain{\let\lx@CT@restore\@empty}
-\def\lx@CT@begin@save{\CT@start\let\lx@CT@restore\CT@end\let\lx@CT@begin\lx@CT@begin@plain}
+\def\lx@CT@begin@save{\CT@start\lx@CT@array@hooks\let\lx@CT@restore\CT@end\let\lx@CT@begin\lx@CT@begin@plain}
 \let\lx@CT@begin\lx@CT@begin@plain \let\lx@CT@restore\@empty
 \def\lx@CT@tabarray{\let\lx@CT@begin\lx@CT@begin@save}
 \let\lx@CT@tabular@bindings\@tabular@bindings \def\@tabular@bindings{\lx@CT@tabarray\lx@CT@tabular@bindings}
 \let\lx@CT@array@bindings\@array@bindings \def\@array@bindings{\lx@CT@tabarray\lx@CT@array@bindings}
-\let\lx@CT@begin@alignment\lx@begin@alignment \def\lx@begin@alignment{\lx@CT@begin\lx@CT@begin@alignment}
-\let\lx@CT@end@alignment\lx@end@alignment \def\lx@end@alignment{\lx@CT@end@alignment\lx@CT@restore}"
+\let\lx@CT@begin@alignment\lx@begin@alignment
+\def\lx@begin@alignment{\lx@CT@begin\lx@CT@row@start\lx@CT@begin@alignment}
+\let\lx@CT@end@alignment\lx@end@alignment
+\def\lx@end@alignment{\lx@CT@end@alignment\lx@CT@row@end\lx@CT@restore}"
   );
+  // `\CT@start`/`\CT@end` keep `\CT@row@color` too (colortbl.sty:122, :128): an outer row has its colour again after a
+  // table in its cell; the preamble's `\cr` runs `\everycr` (tex.web §774). Every alignment does it here.
+  DefPrimitive!("\\lx@CT@row@start", {
+    let outer = lookup_value(ROW_COLOR).unwrap_or(Stored::None);
+    assign_value(OUTER_ROW_COLOR, outer, None);
+    if rows_end_the_row_color()? {
+      set_row_color(None);
+    }
+  });
+  DefPrimitive!("\\lx@CT@row@end", {
+    let outer = lookup_value(OUTER_ROW_COLOR).unwrap_or(Stored::None);
+    assign_value(ROW_COLOR, outer, Some(Scope::Global));
+  });
+  // A math `array` is a `\@tabarray` table as well (latex.ltx:16550), so its rows and cells run the hooks of a tabular.
+  DefPrimitive!("\\lx@CT@array@hooks", {
+    let mut math = false;
+    alignment::with_current_alignment(|alignment| math = alignment.is_math());
+    if math {
+      for name in ["@row@before", "@row@after", "@column@before"] {
+        let cs = T_CS!(s!("\\lx@alignment{name}"));
+        let mut hook = vec![T_CS!(s!("\\@tabular{name}"))];
+        if let Some(defn) = lookup_definition(&cs)?
+          && let Some(ExpansionBody::Tokens(old)) = defn.get_expansion()
+        {
+          hook.splice(0..0, old.unlist_ref().iter().copied());
+        }
+        def_macro(cs, None, Tokens::new(hook), None)?;
+      }
+    }
+  });
   // colortbl.sty:156-164: `\arrayrulecolor` stores `\color[model]{colour}` in `\CT@arc@`, evaluated as each rule is
   // drawn; its argument runs to the first `{` and takes that group, so `\arrayrulecolor\hhline{---~~~}` takes the
   // `\hhline` and its spec, as pdflatex does (1910.02206; Perl's `[]{}` left the spec a cell, KNOWN_PERL_ERRORS #889;
@@ -214,6 +259,8 @@ LoadDefinitions!({
   alignment::declare_column_rule_token("\\lx@CT@paint");
   alignment::declare_column_rule_token("\\lx@CT@paint@live");
 
+  xcolor_sty::define_row_colors()?;
+
   // Perl L93: \minrowclearance
   DefRegister!("\\minrowclearance", Dimension::new(0));
   // colortbl.sty:269-275: the count `\rownum` that `\rowcolors` steps, `\c@rownum` the same register, and `\therownum`
@@ -234,6 +281,49 @@ LoadDefinitions!({
 \providecommand\therownum{\arabic{rownum}}"
   );
 });
+
+/// `\CT@row@color`, a `Font` holding its background (Perl's `tabular_row_color`), and what it was as the innermost
+/// table began.
+const ROW_COLOR: &str = "tabular_row_color";
+const OUTER_ROW_COLOR: &str = "tabular_row_color_outer";
+
+/// Sets or empties the row colour, globally as colortbl.sty:213-216 and :265 do.
+pub(crate) fn set_row_color(color: Option<Color>) {
+  let value = color.map_or(Stored::None, |bg| {
+    Stored::Font(Rc::new(Font {
+      bg: Some(bg),
+      ..Font::default()
+    }))
+  });
+  assign_value(ROW_COLOR, value, Some(Scope::Global));
+}
+
+/// The row colour, unless it is that of the outer row whose cell holds this table: the outer row shows it.
+pub(crate) fn own_row_color() -> Option<Color> {
+  let color = |key: &str| match lookup_value(key) {
+    Some(Stored::Font(font)) => font.get_background().copied(),
+    _ => None,
+  };
+  let own = color(ROW_COLOR);
+  if own == color(OUTER_ROW_COLOR) {
+    None
+  } else {
+    own
+  }
+}
+
+/// Is this table in a cell of another, whose `\CT@everycr{}` (colortbl.sty:35) its rows run?
+pub(crate) fn in_outer_cell() -> bool { lookup_bool("tabular_row_colors_cell") }
+
+/// Does the end of a row end its colour? The `\everycr` that does (colortbl.sty:118) is empty in a cell, and that of
+/// `\rowcolors` does nothing under `\hiderowcolors` (:248-258): there one `\rowcolor` paints the rows after it too.
+fn rows_end_the_row_color() -> Result<bool> {
+  Ok(
+    !in_outer_cell()
+      && (lookup_value("tabular_row_color_first").is_none()
+        || if_condition(&T_CS!("\\if@rowcolors"))?.unwrap_or(true)),
+  )
+}
 
 /// The tokens that paint the column rule a template has just drawn in `\CT@arc@`'s colour: `\lx@CT@paint` and the
 /// colour frozen as the preamble is read, or `\lx@CT@paint@live` when `\CT@arc@` is unset (arydshln's `:` too).

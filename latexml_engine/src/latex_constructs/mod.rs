@@ -2645,6 +2645,70 @@ fn active_char_kept(tok: &Token) -> Result<bool> {
   }))
 }
 
+/// The character `tok` stands for when `\DeclareUnicodeCharacter` declared it (sect08.rs `\lx@utfviii@defined`), from
+/// U+0080 up: its case is that of its code point, where a babel shorthand's or `~`'s stays (expl3-code.tex:36873-36880).
+fn declared_character(tok: &Token) -> Result<Option<char>> {
+  let Some(defn) = lookup_expandable(tok, None)? else {
+    return Ok(None);
+  };
+  let Some(ExpansionBody::Tokens(body)) = defn.get_expansion() else {
+    return Ok(None);
+  };
+  let declared = body
+    .unlist_ref()
+    .first()
+    .is_some_and(|head| *head == T_CS!("\\lx@utfviii@defined"));
+  let character = tok.with_str(|s| s.chars().next());
+  Ok(character.filter(|ch| declared && !ch.is_ascii()))
+}
+
+/// The declared character `ch` in the other case, each character of the mapping with the catcode it has
+/// (`\__text_change_case_codepoint_aux:nnnn`, expl3-code.tex:36906-36923; 2102.07551). `None` where that is a character
+/// the document has not declared (Latin-1 the format has): pdfTeX errs and drops it, the caller changes the declaration.
+fn change_declared_character(tok: Token, ch: char, is_upper: bool) -> Result<Option<Vec<Token>>> {
+  let cased: Vec<char> = if is_upper {
+    ch.to_uppercase().collect()
+  } else {
+    ch.to_lowercase().collect()
+  };
+  if cased == [ch] {
+    return Ok(Some(vec![tok]));
+  }
+  let mut changed = Vec::with_capacity(cased.len());
+  for c in cased {
+    if c > '\u{FF}' && declared_character(&T_ACTIVE!(c))?.is_none() {
+      return Ok(None);
+    }
+    let catcode = lookup_catcode(c).unwrap_or(Catcode::OTHER);
+    changed.push(Token {
+      prov: tok.prov,
+      ..Token::new(c.to_string(), catcode)
+    });
+  }
+  Ok(Some(changed))
+}
+
+/// Whether l3text has rules of its own for the letters of the language in force (`\__text_change_case_upper_el:nnnnn`,
+/// expl3-code.tex:37019: Greek capitals without accents), which a declaration (`\acctonos\textomicron`) follows.
+fn language_has_case_rules(req_case: &str) -> Result<bool> {
+  let data = T_CS!("\\BCPdata");
+  if !has_meaning(&data) {
+    return Ok(false);
+  }
+  let language = do_expand(Tokens!(data, T_BEGIN!(), Explode!("casing"), T_END!()))?.to_string();
+  let language = language.split('-').next().unwrap_or_default();
+  let cases: &[&str] = match req_case {
+    "upper" => &["upper"],
+    "lower" => &["lower"],
+    _ => &["title", "upper"],
+  };
+  Ok(
+    cases
+      .iter()
+      .any(|case| has_meaning(&T_CS!(s!("\\__text_change_case_{case}_{language}:nnnnn")))),
+  )
+}
+
 /// Bound on nested `\DeclareCaseChangeEquivalent` replacements (an equivalent
 /// naming its own command would otherwise recurse without end; l3text loops).
 const MAX_CASE_EQUIVALENT_DEPTH: usize = 32;
@@ -2657,7 +2721,9 @@ fn lx_read_and_change_case(
 ) -> Result<Vec<Token>> {
   let mut result = vec![];
   let mut in_math = false;
-  let is_upper = req_case == "upper" || req_case == "sentence" || req_case == "title";
+  let mut own_rules = None;
+  let titling = req_case == "sentence" || req_case == "title";
+  let is_upper = req_case == "upper" || titling;
   // `sentence`/`title` (`\text_titlecase_first:n`/`_all:n`, which
   // `\MakeTitlecase` is in the kernel) uppercase the first letter (of each
   // word, for `title`) and leave the rest as it is (l3text, TeX Live 2025:
@@ -2680,6 +2746,26 @@ fn lx_read_and_change_case(
       Some(t) => t,
     };
     if !in_math && tok.get_catcode() == Catcode::ACTIVE {
+      if let Some(ch) = declared_character(&tok)? {
+        let own_rules = match own_rules {
+          Some(own_rules) => own_rules,
+          None => *own_rules.insert(language_has_case_rules(req_case)?),
+        };
+        if *keep {
+          result.push(tok);
+        } else if let Some(changed) = change_declared_character(tok, ch, is_upper)?
+          && !(own_rules && expand)
+        {
+          result.extend(changed);
+          // (only a letter starts a word: `\__text_change_case_codepoint_title_auxi:nnnn`, 36852-36858)
+          *keep = titling && ch.is_alphabetic();
+        } else if expand {
+          unread_one(T_CS!(s!("\\u8:{ch}")));
+        } else {
+          result.push(tok);
+        }
+        continue;
+      }
       if active_char_kept(&tok)? || !expand {
         push_case_verbatim(&mut result, tok);
         continue;
@@ -2808,7 +2894,7 @@ fn lx_read_and_change_case(
         tok
       };
       result.push(new_tok);
-      if req_case == "sentence" || req_case == "title" {
+      if titling {
         *keep = true;
       }
     } else if cc == Catcode::SPACE {

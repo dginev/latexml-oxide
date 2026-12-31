@@ -1,0 +1,16 @@
+% mechanism: the name given away has the sign's meaning (`\ifx`) and shares its inner macro, as in TeX: a later `\DeclareRobustCommand\S` changes both
+% witness: none known (review shape)
+% oracle:  pdflatex 0 errors: "same; NEW4."
+% engines: 0.8.0 = "same", then "§4." (its `\S` was not robust); rust MAIN1749 = 0 errors, "differ;" and a false subsection
+% expect:  0 errors; "same; NEW4."
+% status:  RED (MAIN1749, silent) -> GREEN (LETROBUST)
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<p xml:id="p1.1">same; NEW4.</p>`
+% row:     lacks `<subsection`
+\documentclass{article}
+\let\subsection\S
+\begin{document}
+\ifx\subsection\S same\else differ\fi; \DeclareRobustCommand\S{NEW}\subsection 4.
+\end{document}

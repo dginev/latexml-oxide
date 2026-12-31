@@ -1,0 +1,19 @@
+% mechanism: a document's copy of a robust command is LaTeXML's own by its inner `\X␣`, though its wrapper is the document's
+% witness: none known (review shape)
+% oracle:  pdflatex 0 errors: "See §4, Sect. 5 and §6."
+% engines: 0.8.0 = right; rust MAIN1749 = 0 errors, a false subsection "4"
+% expect:  0 errors; one line, no heading
+% status:  RED (MAIN1749, silent) -> GREEN (LETROBUST)
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<p xml:id="p1.1">See §4, Sect. 5 and §6.</p>`
+% row:     lacks `<subsection`
+\documentclass{article}
+\let\para\S
+\let\subsection\para
+\let\oldS\S
+\renewcommand\S{Sect.~}
+\begin{document}
+See \subsection 4, \S5 and \oldS 6.
+\end{document}

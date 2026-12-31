@@ -1,0 +1,20 @@
+% mechanism: a character \DeclareUnicodeCharacter declares is a \protected active macro (utf8.def:157-193, LaTeX
+%   2022-06), which siunitx's `begindocument` code (siunitx.sty:8103, :6823) reads in a \protected@edef: expanded there,
+%   `°` -> \degree -> `°` never ended.
+% witness: 2112.05631, 2601.02609
+% oracle:  pdflatex 0 `!`: "Text 5° and 5 ° and 20 °C and 10 ° and °C."
+% engines: rust MAIN1742 Fatal:Timeout:Recursion (token list limit), no text
+% status:  GREEN
+% requires: gensymb.sty siunitx.sty+layer
+% row:     errors 0
+% row:     has `Text 5° and <Math`
+% row:     has `meaning="degree"`
+% row:     count 2 `meaning="degreeCelsius"`
+% row:     has `meaning="arcdegree"`
+\documentclass{article}
+\usepackage{gensymb}
+\usepackage{siunitx}
+\DeclareUnicodeCharacter{00B0}{\degree}
+\begin{document}
+Text 5° and \qty{5}{\degree} and \qty{20}{\degreeCelsius} and \ang{10} and \unit{\celsius}.
+\end{document}

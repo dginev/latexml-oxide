@@ -3,9 +3,12 @@ use latexml_core::common::color::{
 };
 
 use crate::{
-  package::color_sty::{
-    is_declared_color, lookup_color_obj, report_unconverted_model, report_unrecognized_model,
-    trim_color_spec,
+  package::{
+    color_sty::{
+      is_declared_color, lookup_color_obj, parse_color, report_unconverted_model,
+      report_unrecognized_model, trim_color_spec,
+    },
+    colortbl_sty::{in_outer_cell, own_row_color, set_row_color},
   },
   prelude::*,
 };
@@ -1503,139 +1506,7 @@ LoadDefinitions!({
     Ok(())
   });
 
-  // Row colors
-  DefConditional!("\\if@rowcolors");
-  RawTeX!("\\@rowcolorstrue");
-
-  // Perl L723-726: hook xcolor row commands into tabular lifecycle
-  def_macro_noop("\\@xcolor@tabular@before")?;
-  def_macro_noop("\\@xcolor@row@after")?;
-  {
-    let cs = T_CS!("\\@tabular@row@after");
-    let tokens = Tokens!(T_CS!("\\@xcolor@row@after"));
-    AddToMacro!(cs, tokens);
-  }
-  {
-    let cs = T_CS!("\\@tabular@before");
-    let tokens = Tokens!(T_CS!("\\@xcolor@tabular@before"));
-    AddToMacro!(cs, tokens);
-  }
-
-  DefPrimitive!("\\rowcolors OptionalMatch:* []{Number}{}{}", sub[(_star, commands, first, oddcolor, evencolor)] {
-    let first_val = first.value_of();
-    let odd_str = xc_expand(oddcolor)?.to_string();
-    let even_str = xc_expand(evencolor)?.to_string();
-    // Perl L731-732: DefMacroI('\@xcolor@row@after', undef, $commands);
-    //               DefMacroI('\@xcolor@tabular@before', undef, $commands);
-    let cmd_toks = Tokens::new(commands.map(|t| t.revert()).unwrap_or_default());
-    def_macro(T_CS!("\\@xcolor@row@after"), None, cmd_toks.clone(), None)?;
-    def_macro(T_CS!("\\@xcolor@tabular@before"), None, cmd_toks, None)?;
-    assign_value("tabular_row_color_first", Stored::Number(Number::new(first_val)), None);
-    assign_value("tabular_row_colors_cell", false, None);
-    // Perl: AssignValue(odd => IsEmpty ? undef : ParseXColor(...))
-    // Must ALWAYS assign — empty colors clear previous values
-    if !odd_str.is_empty() {
-      let odd = parse_xcolor(None, &odd_str, None);
-      assign_value("tabular_row_color_odd", Stored::String(pin(odd.to_stored())), None);
-    } else {
-      assign_value("tabular_row_color_odd", Stored::None, None);
-    }
-    if !even_str.is_empty() {
-      let even = parse_xcolor(None, &even_str, None);
-      assign_value("tabular_row_color_even", Stored::String(pin(even.to_stored())), None);
-    } else {
-      assign_value("tabular_row_color_even", Stored::None, None);
-    }
-    Ok(Vec::new())
-  });
-
-  DefMacro!("\\showrowcolors", "\\lx@hidden@noalign{\\global\\@rowcolorstrue}");
-  DefMacro!("\\hiderowcolors", "\\lx@hidden@noalign{\\global\\@rowcolorsfalse}");
-
-  // Perl xcolor L751: AddToMacro('\@tabular@row@before', '\@tabular@row@before@xcolor');
-  {
-    let cs = T_CS!("\\@tabular@row@before");
-    let tokens = Tokens!(T_CS!("\\@tabular@row@before@xcolor"));
-    AddToMacro!(cs, tokens);
-  }
-
-  // colortbl.sty:35: every cell empties `\everycr` (`\CT@everycr{}`, local), so a `\rowcolors` in force outside a cell
-  // cycles no row of a tabular nested in it; one issued in the cell does (issue 1131).
-  DefPrimitive!("\\lx@rowcolors@cell", sub[_args] {
-    assign_value("tabular_row_colors_cell", true, None);
-    Ok(Vec::new())
-  });
-  {
-    let cs = T_CS!("\\@tabular@column@before");
-    let tokens = Tokens!(T_CS!("\\lx@rowcolors@cell"));
-    AddToMacro!(cs, tokens);
-  }
-
-  // Perl xcolor L757-778: \@tabular@row@before@xcolor — handles \rowcolors cycling
-  // checks \if@rowcolors, computes alternating color from row number; the alignment paints the row
-  // (`Alignment::set_row_stripe`), where Perl's constructor sets the attribute of an ancestor <tr>.
-  DefPrimitive!("\\lx@tabular@row@before@xcolor", sub[_args] {
-      // The row's number, set by `AlignmentSteps::start_row` before it digests the row hook.
-      let n = lookup_value("alignmentRowNumber")
-        .and_then(|v| match v {
-          Stored::Int(i) => Some(i as usize),
-          Stored::Number(num) => Some(num.value_of() as usize),
-          _ => None,
-        })
-        .unwrap_or(0);
-      // colortbl.sty:261 `\@rowc@lors`: under a `\rowcolors` every row steps colortbl's count `\rownum`
-      // (`\global\advance\rownum\@ne`, from the `\global\rownum=\z@` of :238), so a row reads its own number
-      // (`\number\rownum`, `\therownum`), as the binding's macro gives it where `\rownum` is no count.
-      let in_outer_cell = matches!(lookup_value("tabular_row_colors_cell"), Some(Stored::Bool(true)));
-      if !in_outer_cell
-        && lookup_value("tabular_row_color_first").is_some()
-        && let Some(rownum) = lookup_definition(&T_CS!("\\rownum"))?
-        && rownum.is_register()
-      {
-        let n = i64::try_from(n).unwrap_or(i64::MAX);
-        rownum.set_value(RegisterValue::Number(Number::new(n)), Some(Scope::Global), Vec::new())?;
-      }
-      if !in_outer_cell && if_condition(&T_CS!("\\if@rowcolors"))?.unwrap_or(false) {
-        let first = match lookup_value("tabular_row_color_first") {
-          Some(Stored::Number(num)) => num.value_of() as usize,
-          _ => 1,
-        };
-        let odd = lookup_value("tabular_row_color_odd");
-        let even = lookup_value("tabular_row_color_even");
-        if n >= first {
-          // Perl: $n % 2 ? $odd : $even — Perl row numbers are 1-based
-          // Row 1 is odd, row 2 is even, etc.
-          let bg_stored = if n % 2 == 1 { &odd } else { &even };
-          if let Some(Stored::String(sym)) = bg_stored {
-            let color_str = with(*sym, |s| s.to_string());
-            if let Some(c) = Color::from_stored(&color_str) {
-              merge_font(fontmap!(bg => c));
-              alignment::with_current_alignment(|alignment| alignment.set_row_stripe(c.to_attribute()));
-            }
-          } else {
-            // Color is None (from \rowcolors1{}{}) — clear any inherited bg
-            if let Some(font) = lookup_font()
-              && font.get_background().is_some() {
-                let mut cleared = (*font).clone();
-                cleared.bg = None;
-                assign_value("font", Stored::from(cleared), None);
-              }
-          }
-        }
-      } else {
-        // \hiderowcolors: clear any inherited background from prior \rowcolor.
-        // The alignment scope may carry font bg that cycling rows override but
-        // non-cycling rows inherit. Clear it at the current scope.
-        if let Some(font) = lookup_font()
-          && font.get_background().is_some() {
-            let mut cleared = (*font).clone();
-            cleared.bg = None;
-            assign_value("font", Stored::from(cleared), None);
-          }
-      }
-      Ok(Vec::new())
-  });
-  RawTeX!(r"\let\@tabular@row@before@xcolor\lx@tabular@row@before@xcolor");
+  define_row_colors()?;
 
   // Perl xcolor L744-748: \rownum returns current row number from alignment. Kept as `\lx@xcolor@rownum`, which
   // `\rownum` is let to unless colortbl's count is already there: xcolor.sty defines no `\rownum` (colortbl.sty:269-274
@@ -1917,5 +1788,150 @@ fn define_colors_impl(id_pairs: &str, if_undef: bool) -> Result<()> {
       }
     }
   }
+  Ok(())
+}
+
+/// `\rowcolors` and its row hook (Perl xcolor.sty.ltxml:716-778). In LaTeX they are colortbl.sty's own (:234-275),
+/// which xcolor's `table` option loads: both bindings call this, the first installs it.
+pub(crate) fn define_row_colors() -> Result<()> {
+  if has_meaning(&T_CS!("\\lx@rowcolors@cell")) {
+    return Ok(());
+  }
+  // Row colors
+  DefConditional!("\\if@rowcolors");
+  RawTeX!("\\@rowcolorstrue");
+
+  // Perl L723-726: hook xcolor row commands into tabular lifecycle
+  def_macro_noop("\\@xcolor@tabular@before")?;
+  def_macro_noop("\\@xcolor@row@after")?;
+  {
+    let cs = T_CS!("\\@tabular@row@after");
+    let tokens = Tokens!(T_CS!("\\@xcolor@row@after"));
+    AddToMacro!(cs, tokens);
+  }
+  {
+    let cs = T_CS!("\\@tabular@before");
+    let tokens = Tokens!(T_CS!("\\@xcolor@tabular@before"));
+    AddToMacro!(cs, tokens);
+  }
+
+  DefPrimitive!("\\rowcolors OptionalMatch:* []{Number}{}{}", sub[(_star, commands, first, oddcolor, evencolor)] {
+    let first_val = first.value_of();
+    let odd_str = xc_expand(oddcolor)?.to_string();
+    let even_str = xc_expand(evencolor)?.to_string();
+    let parse = |spec: &str| {
+      if package_loaded("xcolor") { parse_xcolor(None, spec, None) } else { parse_color(None, spec) }
+    };
+    // Perl L731-732: DefMacroI('\@xcolor@row@after', undef, $commands);
+    //               DefMacroI('\@xcolor@tabular@before', undef, $commands);
+    let cmd_toks = Tokens::new(commands.map(|t| t.revert()).unwrap_or_default());
+    def_macro(T_CS!("\\@xcolor@row@after"), None, cmd_toks.clone(), None)?;
+    def_macro(T_CS!("\\@xcolor@tabular@before"), None, cmd_toks, None)?;
+    assign_value("tabular_row_color_first", Stored::Number(Number::new(first_val)), None);
+    assign_value("tabular_row_colors_cell", false, None);
+    // Perl: AssignValue(odd => IsEmpty ? undef : ParseXColor(...))
+    // Must ALWAYS assign — empty colors clear previous values
+    if !odd_str.is_empty() {
+      let odd = parse(&odd_str);
+      assign_value("tabular_row_color_odd", Stored::String(pin(odd.to_stored())), None);
+    } else {
+      assign_value("tabular_row_color_odd", Stored::None, None);
+    }
+    if !even_str.is_empty() {
+      let even = parse(&even_str);
+      assign_value("tabular_row_color_even", Stored::String(pin(even.to_stored())), None);
+    } else {
+      assign_value("tabular_row_color_even", Stored::None, None);
+    }
+    // colortbl.sty:239 `\global\@rowcolorstrue` (a `\hiderowcolors` in an earlier table ends), :260 `\ignorespaces`.
+    let_i(&T_CS!("\\if@rowcolors"), &T_CS!("\\iftrue"), Some(Scope::Global));
+    unread_one(T_CS!("\\ignorespaces"));
+    Ok(Vec::new())
+  });
+
+  // colortbl.sty:263-264: both end a `\rowcolor` still in force (`\@rowcolors`, `\@norowcolor`).
+  DefMacro!(
+    "\\showrowcolors",
+    "\\lx@hidden@noalign{\\global\\@rowcolorstrue\\lx@norowcolor}"
+  );
+  DefMacro!(
+    "\\hiderowcolors",
+    "\\lx@hidden@noalign{\\global\\@rowcolorsfalse\\lx@norowcolor}"
+  );
+  DefPrimitive!("\\lx@norowcolor", { set_row_color(None) });
+
+  // Perl xcolor L751: AddToMacro('\@tabular@row@before', '\@tabular@row@before@xcolor');
+  {
+    let cs = T_CS!("\\@tabular@row@before");
+    let tokens = Tokens!(T_CS!("\\@tabular@row@before@xcolor"));
+    AddToMacro!(cs, tokens);
+  }
+
+  // colortbl.sty:35: every cell empties `\everycr` (`\CT@everycr{}`, local), so a `\rowcolors` in force outside a cell
+  // cycles no row of a tabular nested in it; one issued in the cell does (issue 1131).
+  DefPrimitive!("\\lx@rowcolors@cell", sub[_args] {
+    assign_value("tabular_row_colors_cell", true, None);
+    if lookup_value("tabular_row_color_first").is_some() {
+      Let!("\\@xcolor@row@after", "\\@empty");
+      Let!("\\@xcolor@tabular@before", "\\@empty");
+    }
+    Ok(Vec::new())
+  });
+  {
+    let cs = T_CS!("\\@tabular@column@before");
+    let tokens = Tokens!(T_CS!("\\lx@rowcolors@cell"));
+    AddToMacro!(cs, tokens);
+  }
+
+  // Perl xcolor L757-778: \@tabular@row@before@xcolor — handles \rowcolors cycling
+  // checks \if@rowcolors, computes alternating color from row number; the alignment paints the row
+  // (`Alignment::set_row_stripe`), where Perl's constructor sets the attribute of an ancestor <tr>.
+  DefPrimitive!("\\lx@tabular@row@before@xcolor", sub[_args] {
+    let paint = |color: Color| {
+      alignment::with_current_alignment(|table| table.set_row_stripe(color.to_attribute()));
+    };
+    // The row's number, set by `AlignmentSteps::start_row` before it digests the row hook.
+    let n = lookup_value("alignmentRowNumber")
+      .and_then(|v| match v {
+        Stored::Int(i) => Some(i as usize),
+        Stored::Number(num) => Some(num.value_of() as usize),
+        _ => None,
+      })
+      .unwrap_or(0);
+    if in_outer_cell() {
+      // The words of a table in a cell do not repeat the paint of that cell, which shows behind them (issue 1131).
+      if let Some(font) = lookup_font()
+        && font.get_background().is_some() {
+          let mut plain = (*font).clone();
+          plain.bg = None;
+          assign_value("font", Stored::from(plain), None);
+        }
+    } else if let Some(Stored::Number(first)) = lookup_value("tabular_row_color_first") {
+      // colortbl.sty:261 `\@rowc@lors`: under a `\rowcolors` every row steps colortbl's count `\rownum`
+      // (`\global\advance\rownum\@ne`, from the `\global\rownum=\z@` of :238), so a row reads its own number
+      // (`\number\rownum`, `\therownum`), as the binding's macro gives it where `\rownum` is no count.
+      if let Some(rownum) = lookup_definition(&T_CS!("\\rownum"))?
+        && rownum.is_register()
+      {
+        let n = i64::try_from(n).unwrap_or(i64::MAX);
+        rownum.set_value(RegisterValue::Number(Number::new(n)), Some(Scope::Global), Vec::new())?;
+      }
+      if n as i64 >= first.value_of() && if_condition(&T_CS!("\\if@rowcolors"))?.unwrap_or(false) {
+        // Perl: $n % 2 ? $odd : $even — Perl row numbers are 1-based. An empty colour paints nothing.
+        let key = if n % 2 == 1 { "tabular_row_color_odd" } else { "tabular_row_color_even" };
+        if let Some(Stored::String(sym)) = lookup_value(key)
+          && let Some(c) = with(sym, Color::from_stored) {
+            merge_font(fontmap!(bg => c));
+            paint(c);
+          }
+      }
+    }
+    // A `\rowcolor` no `\everycr` has ended paints this row too (`rows_end_the_row_color`).
+    if let Some(c) = own_row_color() {
+      paint(c);
+    }
+    Ok(Vec::new())
+  });
+  RawTeX!(r"\let\@tabular@row@before@xcolor\lx@tabular@row@before@xcolor");
   Ok(())
 }

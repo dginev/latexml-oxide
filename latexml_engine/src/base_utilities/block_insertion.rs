@@ -1,7 +1,7 @@
 //! `insert_block_as` (Perl `insertBlock`, TeX_Box.pool.ltxml), one function.
 
 use super::*;
-use crate::latex_constructs::{ALIGNING_CAPTURE, settle_box_lines};
+use crate::latex_constructs::{ALIGNING_CAPTURE, CAPTION_CAPTURE, PHANTOM_PANEL, settle_box_lines};
 
 /// This attempts to be a generalize vbox construction;
 ///
@@ -101,8 +101,12 @@ pub(super) fn insert_block_as(
   if !boxed {
     container.set_attribute(ALIGNING_CAPTURE, "1")?;
   }
+  if caption_type.is_some() {
+    container.set_attribute(CAPTION_CAPTURE, "1")?;
+  }
   let absorbed = document.absorb(contents, None);
   container.remove_attribute(ALIGNING_CAPTURE).ok();
+  container.remove_attribute(CAPTION_CAPTURE).ok();
   if aligned_lines {
     container.remove_attribute(document::ALIGNED_LINES_ATTRIBUTE)?;
     if absorbed.is_ok() {
@@ -125,10 +129,7 @@ pub(super) fn insert_block_as(
   document.close_to_node(&container, true)?;
   document.anchors_alone(&container)?;
   let mut nodes = box_content(&container);
-  let mut node_tags = nodes
-    .iter()
-    .map(document::get_node_qname)
-    .collect::<Vec<_>>();
+  let mut node_tags = nodes.iter().map(content_tag).collect::<Vec<_>>();
   document.close_node(&container)?;
   document.close_to_node(&context, true)?;
 
@@ -289,7 +290,7 @@ pub(super) fn insert_block_as(
     {
       unwrap_paras(document, &nodes)?;
       nodes = box_content(&container);
-      node_tags = nodes.iter().map(document::get_node_qname).collect();
+      node_tags = nodes.iter().map(content_tag).collect();
     }
   }
   let mut placement = plan_placement(
@@ -351,7 +352,7 @@ pub(super) fn insert_block_as(
     {
       unwrap_paras(document, &nodes)?;
       nodes = box_content(&container);
-      node_tags = nodes.iter().map(document::get_node_qname).collect();
+      node_tags = nodes.iter().map(content_tag).collect();
       placement = plan_placement(
         document,
         &context,
@@ -384,7 +385,7 @@ pub(super) fn insert_block_as(
         kept_tags.push(tag);
       }
     }
-    let tail_tags: Vec<SymStr> = tail.iter().map(document::get_node_qname).collect();
+    let tail_tags: Vec<SymStr> = tail.iter().map(content_tag).collect();
     match placement.route {
       Route::Home {
         anchor,
@@ -451,7 +452,7 @@ pub(super) fn insert_block_as(
   {
     unwrap_paras(document, &nodes)?;
     nodes = box_content(&container);
-    node_tags = nodes.iter().map(document::get_node_qname).collect();
+    node_tags = nodes.iter().map(content_tag).collect();
   }
   let nnodes = nodes.len();
 
@@ -1137,6 +1138,16 @@ fn plan_placement(
     Route::Verdict
   };
   Placement { hoisted, route }
+}
+
+/// What `node` is to the choice of its box's container: a phantom sub-caption's panel counts as the caption it stands
+/// for, so the box becomes the figure a `\subcaption` makes of it.
+fn content_tag(node: &Node) -> SymStr {
+  if node.has_attribute(PHANTOM_PANEL) {
+    pin!("ltx:caption")
+  } else {
+    document::get_node_qname(node)
+  }
 }
 
 /// A box's content as [`insert_block_as`] places it: the container's nodes but the float's row separators, which stay

@@ -1,0 +1,22 @@
+% witness: 2312.10816 (heatkernel-massivegravity.tex:1450, \begin{equations} with `&` on the next line)
+% oracle:  pdflatex 0 errors: hyperref's \subequations (within a paragraph) and \@tabarray look again after the option's look at the tab
+% engines: MAIN080, MAIN1742 0 errors; errors in each environment where the tab itself is let
+% expect:  an option looked for before a tab mark leaves \relax, never the column end, at which the next prime would end the cell (tex.web 342)
+% status:  GREEN (no-regression control of TESTOPTLET)
+% row:     errors 0
+% row:     has `Tail words.`
+\documentclass{article}
+\usepackage{amsmath,tabularx,hyperref}
+\newenvironment{equations}[1][]{\subequations\ifx\relax#1\relax\else\label{#1}\fi\align\ignorespaces}{\endalign\ignorespacesafterend\endsubequations}
+\newenvironment{myarray}[1][]{\begin{array}{cc}}{\end{array}}
+\newenvironment{mytable}[1][]{\tabularx{5cm}{lX}}{\endtabularx}
+\begin{document}
+Start.
+\begin{equations}
+&A_2(x,x') = 1 \\ & b = 1
+\end{equations}
+\[ a' = \begin{myarray} & x' \\ & y' \end{myarray} + b' \]
+\begin{mytable} & $x'$ \\ & $y'$ \end{mytable}
+
+Tail words.
+\end{document}

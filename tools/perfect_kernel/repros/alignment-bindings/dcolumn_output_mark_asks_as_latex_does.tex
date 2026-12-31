@@ -1,0 +1,16 @@
+% mechanism: dcolumn's `D{.}{<output>}{2}` types <output> for the point; ours stored it as text read again as a binding's own
+%          source, where LaTeXML writes its own test `\lx@ifundefined` (it knows plain TeX's `\headline`) for `\@ifundefined`
+% oracle:  pdflatex 0 `!`: "1,2"
+% engines: rust MAIN1751 "1;2"; 0.8.0 and Perl the same (their `\@ifundefined` knows `\headline`)
+% expect:  0 errors; the mark the document's test chooses
+% status:  RED (MAIN1751) -> GREEN (RESCANBODY)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `tex="1,2"`
+% row:     has `role="NUMBER">1,2</XMTok>`
+\documentclass{article}
+\usepackage{dcolumn}
+\makeatletter
+\begin{document}
+\begin{tabular}{D{.}{\@ifundefined{headline}{,}{;}}{2}}1.2\end{tabular}
+\end{document}

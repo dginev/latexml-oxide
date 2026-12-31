@@ -85,6 +85,16 @@ const REASONS: &[(&str, usize, &str)] = &[
     "tested by its reader",
   ),
   (
+    "latex_constructs/mod.rs BCPdata",
+    1,
+    "tested: without it no language has case rules of its own",
+  ),
+  (
+    "latex_constructs/sect08.rs __text_change_case_codepoint:nnnnn __text_change_case_replace:nnnn",
+    3,
+    "tested: without it `\\text_uppercase:n` keeps a declared character as it is",
+  ),
+  (
     "latex_constructs/sect11.rs UseHookWithArguments",
     2,
     "tested: without it the kernel's `\\label` has no hook",

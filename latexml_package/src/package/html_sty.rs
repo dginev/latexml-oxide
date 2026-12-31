@@ -16,7 +16,7 @@ LoadDefinitions!({
   // \externalref{label} — cross-document reference label; preserve.
   DefMacro!("\\externalref{}",
     "\\ref{#1}");
-  DefMacro!("\\externalcite",                             "\\nocite");
+  Let!("\\externalcite", "\\nocite");
   def_macro_noop("\\htmladdTOClink[]{}{}{}")?;
   DefConstructor!("\\htmlrule OptionalMatch:*", "<ltx:rule/>");
   DefConstructor!("\\HTMLrule OptionalMatch:*", "<ltx:rule/>");

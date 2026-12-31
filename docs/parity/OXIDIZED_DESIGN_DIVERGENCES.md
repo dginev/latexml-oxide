@@ -11932,6 +11932,12 @@ the construct is still the insertion point stays in it (the text of an open form
 the end is the test: a construct the end met while still digesting it has no end of its own in the document, so
 nothing after the defect belongs to it more than to its parent — the schema decides, as Perl's autoClose tags do.
 
+**A class's `\list`** (LISTEND): `\lx@list` digests no body, so no whatsit of it spans the end. Its frame says when it
+ended, `\enditemize` or a group's `}` included (`\lx@list@frame@ends`): the element ends there, and a list whose frame
+the document's end abandoned, or whose argument (`\footnote{\itemize\item a}`) ended first, carries `_autoclose`. A
+heading inside a list that ends stays in it (1802.01334). Repros list-structure/heading_closes_an_own_list_left_open,
+heading_inside_an_ended_own_list_stays_CONTROL, footnote_ends_an_own_list_left_open.
+
 **Fidelity given up**: an environment the document ended inside of no longer marks the structure that closed it. An
 unended `center` (`Text A. \begin{center} open center \section{C} …`, pdflatex "\begin{center} … ended by
 \end{document}") kept `class="ltx_centering"` on the following `ltx:section` before 65i, as the PDF centres it; now the
@@ -12577,7 +12583,9 @@ every locked binding took the plain path, which leaves plain `:locked` to `\let`
 `robust_let_over_a_locked_constructor_keeps_it`, repro `macro-state/robust_let_over_locked_constructor`). Perl's `Let`
 (Package.pm:383-390) checks no lock and takes bera's logo, as pdflatex does; a `\let` to a non-robust meaning takes the
 plain path here too (bera.sty:10-11 `\def\fveTeX`, `\let\TeX=\fveTeX`, replaces `\TeX`), so the outcome follows the target's
-kind — 65int8f's behaviour, kept. Residual: the refused wrapper records `:redefined@nargs` 0 (state.rs, the dropped
+kind — 65int8f's behaviour, kept. A locked heading let to a robust command of LaTeXML's own (`\let\paragraph=\S`,
+1707.09176) takes the plain path as well, since no such command is a heading; a redefinition the lock refuses afterwards
+puts the kernel's heading back, in its own scope (Perl keeps the sign; repros `macro-state/heading_let_*`). Residual: the refused wrapper records `:redefined@nargs` 0 (state.rs, the dropped
 definition) even when the copied body takes arguments, so a class's `\let\abstract\myabs` (robust, `[1]`) is not read as a
 stored-argument setter. Only the kernel
 `\cite` is a locked robust macro today. The robust constructor path (`def_constructor`) records the lock under
@@ -16785,6 +16793,8 @@ has them (#447), and the float's element (`ltx:table` in a `table`, as a `{subta
 by caption's flags as `{subfigure}`'s `before_float` does (`enter_caption_subtype`, #1572; not again under `\ContinuedFloat`).
 A box holding two sub-captions (2008.05644: two `\includegraphics` + `\subcaption` pairs in one minipage) is not one
 sub-figure: each caption makes its own sub-float (`makes_its_subfloat`, #1572).
+A minipage whose one sub-caption is a `\phantomsubcaption` is that sub-float too; in a drawing the empty sub-float
+stands in the float before it, never in a node's box, whose `svg:g` it would break (`place_phantom_subcaption`; 1701.04375).
 Witness 2011.13897 (PDF "2a"/"2b", before "2"/"2"; fidelity3 N4). Outside a float (`\captionsetup{type=figure}` in a
 `center`) it steps the same way (`captions-floats/subcaption_before_caption_numbers_its_figure`, #1572). Repros
 captions-floats/subcaption_in_a_minipage_labels_its_panel (and, now green, subcaption_labels_in_scaled_panels_stay_on_their_panels,
@@ -20022,7 +20032,7 @@ Perl's xcolor binding defines `\rownum` as a macro returning the current alignme
 (colortbl.sty:269-275, `\c@rownum` the same register; xcolor.sty's `[table]` loads colortbl and defines no `\rownum`),
 stepped only by `\rowcolors`' row hook (colortbl.sty:261), so outside `\rowcolors` it reads 0 (`a0 c0`, pdflatex). Since
 GA1c the colortbl binding ports colortbl.sty:269-275 as written and Perl's macro is kept as `\lx@xcolor@rownum`, which
-`\rownum` is let to only where no `\rownum` exists (`latexml_package/src/package/xcolor_sty.rs:1604-1631`): one count in
+`\rownum` is let to only where no `\rownum` exists (`latexml_package/src/package/xcolor_sty.rs:1511-1538`): one count in
 every load order of xcolor `[table]`, colortbl and tabularray (whose `\c@rownum`, tabularray.sty:185, is the same name),
 so tabularray's per-cell `\c@rownum` is a register and its cells print as pdflatex (2601.01074, 2409.12172: 55 and 154
 `expected:register` Warnings under GA1b). A divergence from Perl, faithful to TeX (review revGA1c). Residual (RED): after
@@ -26558,10 +26568,12 @@ drop a last glue (§816). titlesec's titles take it after the format (all shapes
 title (all but `runin`) and the after-code (titlesec.sty:748-816), `\ttl@strut` after a label where titlesec sets it;
 the number forms take three after `\the<ctr>`, as `\ref`'s `\@empty\@empty\@empty\null` (latex.ltx:14910), the first an
 exception of `\xspace`'s under hyperref (its `\Hy@xspace@end`, our `\lx@ref@end`) and in cleveref's formats, but a
-`\bibitem`'s, which a `\cite` prints in a box (:17771). A caption's list copy (`\lx@toc@copy@text`) is only written (latex.ltx:17403, a
-`\protected@write`): a last macro the write expands reads its `}` there (TeX's error, kept), a robust-by-body one with
-parameters too; one it leaves — robust (no parameters, body opening with `\protect`), `\protected` or unexpandable,
-`\caption\textbf{…}` — takes `\lx@empty\unskip` (2605.24621). Where TeX errs
+`\bibitem`'s, which a `\cite` prints in a box (:17771).
+The list copy of a caption or a heading is only written (latex.ltx:17351-17362, :17403, a
+`\protected@write`; `complete_list_copy`): a last macro the write expands reads its `}` there (TeX's error, kept; the
+write is simulated to tell); one it leaves — robust, `\protected`, unexpandable, or looking for an option (:1249) —
+takes `\lx@empty` for each argument it lacks, then `\unskip` (2605.24621), and prints nothing if one is a key or a
+length; so does any where nothing is written (`\nofiles`, an emptied `\addcontentsline`, `[]`, `list=no`). Where TeX errs
 (run-in headings, :17268-17270, :17313; no-width boxes; a kernel `\caption\textbf{…}`, whose `\textbf` takes `\sbox`'s
 `\color@endgroup`; a `\listoftables` reading such a copy; a number ending in an unprotected macro, `\refstepcounter`'s
 `\protected@edef`, :14963) the text is kept, no error (row BOX395). In a `.bib` field

@@ -525,7 +525,6 @@ Rules:
   - SPCONF-NAMEPLUS — spconf `\nameplus` leaves `<sup>1</sup>` in the affiliation; 1309.1501 (its doubled mark). Reach (census 2026-11-24): 0 of the 30k sample ≈ 0 papers.
   - SPCONF-EMAIL — spconf `\email` needs an after-authors `\maketitle` hook; 2405.13379's e-mails stay a note (the note now sits under the names, `\lx@names@note`, af9dc7b87af). Reach (census 2026-11-24): 2 of the 30k sample ≈ 186 papers.
   - NOMTHOOK — article with no `\maketitle`: we print † where pdflatex prints 2 (pre-existing; ≤ 56 papers); RED pinned. Reach (census 2026-11-24): 2 of the 30k sample ≈ 186 papers.
-  - SUBCAPLIST — subcaption's `\subcaptionlistentry` and `\subcaptiontext` (subcaption.sty:253-254) are unbound (undefined control sequences; 2404.12080, 2503.09244 use the first): bind them faithfully — enter the sub-type (running `\caption@subtypehook`) and `\captionlistentry[sub\@captype]` / `\captiontext` under `\@captype` = `sub<type>` (WINSUITEb; minimal: `\begin{figure}\begin{minipage}{.3\textwidth}\subcaptionlistentry{x}\end{minipage}\caption{F}\end{figure}`). Reach (census 2026-11-24): 0 of the 30k sample ≈ 0 papers; 1
   - LMCSQED — the lmcs binding's `\qEd` is `\ensuremath{\square}` (`lmcs_cls.rs` ~149), where LMCS.cls:551-553 draws its own
     box: a paper that redefines `\square` (1305.0576's ldiagxy.tex:207, a delimited diagram macro) breaks every `\qEd`
     display (217 errors, more since `\[` is `{equation*}`; 0 with `\qEd` overridden). Give `\qEd` the class's box under
@@ -1904,20 +1903,8 @@ Rules:
     unnumbered section, so "Proofs for Section Unnumbered (Unnumbered)" where pdflatex refers to the counter's last
     value, "Proofs for Section 1 (Unnumbered)" (MAIN1325 had no heading). Repro
     package-bindings/apxproof_section_wrapper_starred_short; 1
-  - CODEPOINTCASE — [kernel] the l3text case pipeline over code points (expl3-code.tex:35897-35927 byte collection,
-    :36632-36640 a kept character's code point, :36693 `\DeclareUppercaseMapping` fed back, :37019 the `el` locale, a sound
-    "set up" test), absorbing CASELOCALE (`\foreignlanguage{greek}{\MakeUppercase{άλφα βήτα}}` under babel greek: pdflatex
-    "ΑΛΦΑ ΒΗΤΑ"), CASEMAPDECL (`\DeclareUppercaseMapping` a no-op, sect08.rs: textalpha `\MakeUppercase{ΐ}`) and the
-    `ǵ` case (`\DeclareUnicodeCharacter{01F5}{\'g}` `\MakeUppercase{ǵ x}`: pdflatex and MAIN1337 "Ǵ X", ISSUE1328 r3's
-    code-point path "ǵ X"). Only needed once a declared character is protected (row DECLCHARPROT); MAIN1337 cases the
-    declaration's expansion; 1
-  - DECLCHARPROT — [kernel] a `\DeclareUnicodeCharacter` character from U+0080 is a plain macro, so `\edef`/`\write`
-    expand it where pdfTeX keeps it (utf8.def:180-188 protects the lead bytes; KNOWN_PERL_ERRORS #1451, its trigger).
-    Fix as its own PR (ISSUE1328 r2/r3, option D): the character `\protected`, `\ensuremath` robust as Perl
-    (latex_constructs.pool.ltxml:2083), hyperref's `pdf_string` keeping the character, the case changer expanding the
-    declaration as MAIN1337 does (no code-point path; `\if` must then expand a protected macro, tex.web §506). Needs
-    Greek (textalpha, babel-greek), T2A, `\DeclareUnicodeCharacter`/newunicodechar, hyperref `pdftitle` and CJKutf8 A/B
-    slices; 1
+  - CODEPOINTCASE — [kernel] what is left of l3text's case pipeline over code points: `\DeclareUppercaseMapping` and its
+    siblings are no-ops (`sect08.rs`; `\DeclareUppercaseMapping{"01E5}{Q}` `\MakeUppercase{ǥ}` prints `G`, pdflatex `Q`); 1
   - EIGHTBITLOOP — [kernel] a package's `\catcode 128..255 = 12` loop misses the native mouth's active characters
     above U+00FF, so its verbatim write expands them; apxproof_sty.rs compensates for apxproof alone (issue 1328). A
     kernel rule (the `\catcode` setter marks the UTF-8 lead bytes a file de-activates, as `utf8_c1_catcode_key`,
@@ -2277,10 +2264,6 @@ Rules:
   - COLLCELLINPUTTAIL — [binding] a collcell cell cut by an `\input` end collects, in pdflatex, the tail of `\input`'s
     file hooks (`\detokenize` shows `\@expl@@@filehook@file@pop@assign@@nnnn …`); ours collects none. Visible text is
     the same when the cell prints its argument. Synthetic; 1
-  - CAPTESTOPT — [kernel] a caption's last command defined by `\newcommand` with an optional argument
-    (`\newcommand\oo[2][x]{…}`, body `\@protected@testopt`, latex.ltx:1261-1266) is left as written by
-    `\protected@write`, 0 `!` in pdflatex; ours errs twice from the list copy (`write_leaves_last_command` knows only a
-    leading `\protect`; `\@testopt` must keep erring). Pre-existing, synthetic; 1
   - INTERTEXTVSPACE — [binding] `\intertext{and\vspace{1pt} so}` prints "and" alone, "so" lost with 0 errors; pdflatex
     prints "and so" (Perl loses it with 1 error). Pre-existing, synthetic; 1
   - VSPACEHMODESPACE — [kernel] `\section{Sec\vspace{1pt} One}` titles "SecOne", pdflatex "Sec One": `\vspace` in
@@ -2377,11 +2360,6 @@ Rules:
   - A11YPOPNOCSS — [xslt] with no author stylesheet (CSS off) a browser that supports popovers hides every closed
     note (UA `[popover]:not(:popover-open)`), where main read it inline; a browser without popover support reads it
     inline as before; 1
-  - AATABLEFOOT — [binding] A&A `\tablefoot` is a `\footnote` (Perl aa_support.sty.ltxml:228-230; ours aa_cls.rs
-    `\footnote{\textbf{Notes.} #1}`), its `\tablefoottext`s notes nested in it, where aa.cls (v9.3 :1724-1733,
-    2605.00988's copy) sets a minipage "Notes." block under the table, each text after its "(a)" mark; the HTML
-    shows them inline in the hovered or open parent note (OD #1327), not under the table; a table-notes block in the
-    float would match the PDF and need no nesting; content/placement; 2
   - A11YPOPOUTERMARK — [digestion] a note takes its mark after its body, where `\footnote` steps and reads it first:
     `Delta\footnote{Outer.\footnote{Inner.}}` numbers the outer note 7 and the inner 6 where pdflatex has 6 and 7 (main
     alike), and `{\renewcommand\thefootnote{}\footnotetext{X\renewcommand\thefootnote{\arabic{footnote}}\footnote{Y}}}`
@@ -2863,10 +2841,6 @@ Rules:
     two columns in the registers: elsarticle `[5p]` + `\newgeometry{margin=1in}` has `\linewidth` 217.48pt where TeX
     has one column of 452.97pt; revtex4-1/4-2 `[twocolumn]` with geometry is one column in TeX (505.89pt), two in
     ours (243.94pt). Restoring geometry's load-time column flag as `\Gm@restore@org` does would state them; 1
-  - EPSFGETBB — [binding] epsf_sty.rs makes `\epsfgetbb` a no-op and defines no `\epsfllx`/`\epsflly`/`\epsfurx`/
-    `\epsfury` nor a user-callable `\epsfsetsize`, which epsf.tex (:316-368, :512) and its manual document ("use
-    \epsfgetbb{file}; the corners are saved in \epsfllx …"). Repro: `\input epsf \epsfgetbb{t.eps}
-    BB=\epsfurx/\epsfury \bye` (t.eps `%%BoundingBox: 0 0 100 50`): 2 Errors (undefined), pdftex "BB=100/50"; 1
   - EPSFNOEXT — [binding] `\epsfbox{t}` (no extension) finds `t.eps` and its box, where epsf.tex's `\openin` finds no
     file ("Could not open file", 1 `!`) and takes 72 72 540 720 (the hook's `#1` 468bp); TeX errs, so not chased; 1
   - EPSFSHIPPEDHOOK — [binding] a paper's own epsf.tex whose default hook is edited (`\def\epsfsize#1#2{0.5#1}` at its
@@ -3151,7 +3125,7 @@ Rules:
   - SYMLETTERMARK — [frontmatter] a mark of a symbol and a letter (`\textsuperscript{†a}`) gives every institute to every author
     (synthetic); 1
   - GEOMARKMACRO — [frontmatter] geophysics: `\footnotemark[\Aff]` in an `\address` puts the institute under no author (synthetic); 1
-  - JMLRMAILFIRST — [frontmatter] jmlr2e: an `\email` typed before its `\name` makes the block one author (synthetic); 1
+  - JMLRMAILFIRST — [frontmatter] a jmlr2e author block that opens with `\email` or `\addr`; 1
   - JMLRGROUPED — [frontmatter] jmlr2e: `{\name A} … {\addr U}` in groups stays one author (synthetic); 1
   - ACMPANELTEXT — [digestion] under acmart, an `{adjustbox}` picture in a figure's `{minipage}` with `\captionof` stands in
     a `<text>` directly in its `<figure>`: schema-invalid, plain article is right (2206.04438, any TikZ picture); 1
@@ -3850,10 +3824,6 @@ Rules:
     (tex.web §367; `gullet.rs` ~:3722-3740); `RC_EOFRUNAWAY`; 1
   - AATABLEFOOTMARKLONG — [binding] the aa binding's `\tablefootmark` is `\long` where aa.cls's is not
     (`aa_support_sty.rs:349`), so an unclosed one reads the rest of the document; `RC_EOFRUNAWAY`; 1
-  - FOLDEDTEXTAMSPPT — [binding] amsppt's `\foldedtext\foldedwidth{…}{…}` has no binding: a `$` inside its box is
-    read in the wrong mode (3 of 13 sampled papers with the display-`$` message, 60 Errors); `PLAN_KRN28`; 1
-  - DISPLAYPAREND — [math] a `\par` does not end a display (`stomach.rs` `insert_dollar_sign`), so the odd-`$` shape
-    `$$a$ b$$` runs on; blank lines inside `$$…$$` make the rule risky; RED repros with KRN28; `PLAN_KRN28`; 3
   - AMSREFSBIBSTAR — [binding] amsrefs `\bib*{key}{type}{…}` with `xref=`: the `*` is read as the key (Perl alike;
     0 census papers; file `a10`); `PLAN_CASCADE2`; 1
   - NESTEDMOUTHRUNAWAY — [expansion] a delimited argument meeting the end of a nested mouth is quiet and empty, so a
@@ -3909,6 +3879,62 @@ Rules:
     `\item` ("(1) x"); 0.8.0 alike; no paper looked for; 1
   - CLASSURLMATH — [binding] `\url{http://e.org/$\sim$me}` in llncs and svmult without url.sty shows and links the dollar
     signs, where pdflatex prints "∼me" (llncs before SINGLES1 too; 0 of 196 papers have a `$` there); 1
+  - OVERLAYLEAK — [bindings] a small overlay of a base TeX Live lacks that redefines one of the binding's names among six
+    of its own or more stays read as itself and errs: `\LoadClass{elsart}` + `\def\address#1{\real@refstepcounter{address}
+    \beg@elem\proc@elem{address}{#1}}` + six `\newcommand`s, 3 Errors, no address (0.8.0: the address, the class's own
+    commands undefined). "One name makes a copy" would re-route the 450 or so elsart3 and elsart4 papers. No paper seen; 1
+  - OVERLAYKEPTNAMES — [diagnostics] the "keeps LaTeXML's definition" Info lists internal names, `\lx@raw@opt@arg` and
+    `\default@ds`, for a copy with `\DeclareOption*` (`state.rs` `note_copy_provides_assignment`; 1412.3469, 1705.10699); 1
+  - OVERLAYTREEBASE — [bindings] seven papers whose file loads a base TeX Live has are worse than on 0.8.0, causes not
+    read: 1804.10527 (article_custom.cls, `\usetocstyle`), 2602.06348 (jmlrXiv.cls), 2607.03631 (llncsstandalone.cls),
+    2611.19505 and 2611.21904 (natbib1.sty, `\NAT@@open`), 1104.2211 (mybeamer2.cls), 1102.4270 (aalongtable.sty); 7
+  - DECLAREDLATIN1UTF8 — [expansion] after `[utf8]{inputenc}` a document's `\DeclareUnicodeCharacter{00E9}{E!}` is not used
+    for the typed `é`, which stays catcode 12 (`sect08.rs`, the `native_utf8` test); pdflatex prints `E!`. 2112.05804
+    declares `°` so (the same glyph); 1
+  - CASETURKISHDUTCH — [expansion] under babel `\MakeUppercase{iı}` gives `II` in Turkish (pdflatex `İI`) and
+    `\MakeTitlecase{ijs}` gives `Ijs` in Dutch (`IJs`); 1
+  - STRCASENONASCII — [expansion] `\str_uppercase:n{я}` and `\str_lowercase:n{É}` err (6 Errors, `\__str_change_case_codepoint:nNNNNN`
+    undefined, the text after it lost), ASCII is right; pdflatex 0. The format's l3str reads a character above U+007F as
+    bytes, as l3text did before `latex_constructs_rust_only.rs`'s block; 1
+  - NODUMPTEXTCASE — [expansion] without a format file (`LATEXML_NODUMP=1`) `\text_uppercase:n` leaves a declared character
+    as it is: `sect08.rs` sets its rule before expl3 is read. Move the block into `latex_constructs_rust_only.rs`'s l3text
+    block. TeX Live 2022 and 2023, whose l3text lacks `\__text_change_case_codepoint:nnnnn`, keep it with a format too.
+    `PATCH_NODUMPTEXTCASE_2026-12-31`; 1
+  - GREEKACCENTORDER — [encoding] Greek accents under fontspec on TeX Live 2022 and 2023, LuaTeX profile: the accent stands
+    before its letter (`latexml_sty/mod.rs`); `RC_OLDTLGUARDS2` A11; 1
+  - EMPTYCITEMARK — [refs] `\cite{ }` prints "[ ]" and says nothing; pdflatex "[?]" and a Warning; `RC_OLDTLGUARDS2`; 1
+  - AUTHORLOOPARG — [frontmatter] an author loop whose macro takes an argument (`\whiledo`, `\forcsvlist`, `\@for`,
+    `\foreach`) gives one creator with all names or loses the first; 0 of 32,550 papers; 3
+  - AUTHORANDXSPACE — [frontmatter] `\ann\and` with xspace gives "Ann Able and" (Perl right); 1
+  - AUTHBLKLAZY — [frontmatter] authblk expands `\author`'s text at the call, ours later; 1
+  - SUBFLOATINCELL — [figures] a sub-float that shows something in a TikZ matrix cell: 2 Errors; in a plain node an emptied
+    drawing (0.8.0 and Perl the same); 2
+  - SCANTOKENSLINES — [expansion] `\scantokens` splits its text at every LF and CR, TeX at `\newlinechar` only (cprotect
+    relies on the CR split); `\ifpatchable` on a body whose rescan never closes is a Fatal, TeX prints 3 errors;
+    `HOSTILE_RESCANBODY` 3, 4; 2
+  - BIBITEMCELOOP — [bibliography] `\bibitem[A(2001)$\ce${La}$ end]{k}` runs to the time limit (0.8.0 the same, TeX 0
+    errors); 1
+  - LINESPREADSELECT — [sizing] `\renewcommand{\baselinestretch}{1.5}\selectfont` gives 12pt for LaTeX's 18pt
+    (latex.ltx:12555 compares `\f@linespread`); 1
+  - CJKPREAMBLEENV — [encoding] `\begin{CJK}` opened in the preamble: 2 Errors, TeX 0; 1
+  - NEWTXUSEOSF — [bindings] `\useosf` after newtxtext is undefined (TeX 0 errors); 1
+  - AACALCNOCOPY — [bindings] aa without a class copy loads calc, which only aa.cls v8 and later does; 1
+  - BLXCITEALTCOMMA — [bibliography] biblatex's `\citealt` (natbib module, `authoryear`) prints "Doe, 2001" for "Doe 2001";
+    0.8.0 the same; 1
+  - LTXEXAMPLEREADER — [listings] `\begin{LTXexample}` is a reader without a command `\LTXexample` (`showexpl_sty.rs`), as
+    `lstlisting` was; 1
+  - ANGLETWICE — [graphics] `angle` stated twice in `\includegraphics` turns once; 1
+  - BABELPROVIDEMAINLANG — [bindings] `\babelprovide[import,main]{acadian}` (`ngerman` alike): the words are French, but
+    the document says `xml:lang="en"` and each paragraph carries the language (0.8.0 the same); 1
+  - IAFABSTRACTWORD — [bindings] iaf.cls:87 prints "Abstract" literally under `[frenchb]`, ours "Résumé" from
+    `\abstractname`, as on 0.8.0, so an English abstract is headed "Résumé" (1209.5664, 1305.1060, 1401.4144); 3
+  - PACKAGEBINDINGEXTRA — [bindings] a name the binding of a package the document loads adds does not yield to the document:
+    `\usepackage[english,french]{babel}\providecommand{\xspace}{XS}` prints a space for pdflatex's "XS" (`french_ldf.rs`
+    loads xspace.sty, french.ldf does not). From a class it is right (OD 1571 covers the class's bindings only). No
+    paper seen; 1
+  - CLASSNAMEINBRANCH — [loader] over elsarticle a document's `\newcommand{\volume}` is dropped in silence where a package its
+    class names literally has `\volume` only in a false branch (TeX "ADDR(Rome)", ours and 0.8.0 "Rome"); and a raw package's own
+    `\newcommand{\volume}` is refused by our lock (TeX "PKG(Rome)", ours "ADDR(Rome)"). No paper seen; 1
 
 ## Notes (no weight; SYNC_STATUS rule 8)
 
@@ -4559,7 +4585,7 @@ Findings under the admission bar, one line each, folded from the pull requests' 
 - subcaption defines a sub-type's environment for each `\DeclareCaptionSubType`, not for every type caption knows (`\subcaption@DeclareType`); no witness.
 - A listing's id in a class with chapters follows its number: `LST2` is `Ch2.LST1`.
 - `\begin{align} \intertext{Hi} a &= b \label{x}` numbers `a = b` 2 (TeX: 1): the first `\crcr` is no row after the preamble's `\cr` (tex.web §785); `digest_alignment_body` starts with `lastwascr` false. No witness.
-- A declared character is `\lx@utfviii@defined<char>\u8:<char>` (`sect08.rs`, utf8.def:55-112), not `\ifincsname…\else\expandafter…\fi`: same output, +0.35 % instead of +1.7 % on a Cyrillic page.
+- A declared character is the `\protected` `\lx@utfviii@defined<char>\u8:<char>` (`sect08.rs`, utf8.def:55-112), not `\ifincsname…\else\expandafter…\fi`: same output, +0.35 % instead of +1.7 % on a Cyrillic page.
 - Under `[latin1]`, `\DeclareUnicodeCharacter{00E9}{NO}` changes the byte E9 (pdflatex prints é: utf8.def:207-221 defines only `\u8:…`); `sect08.rs`. Synthetic.
 - A `\label` key with a declared `\ensuremath` character runs the replacement: `LABEL:sec:$\mathbb{C}$` and a Warning per use; TeX keeps the character. References resolve. Synthetic.
 - No defect: an author's `$` straight in `\mathllap`, `\mathrlap`, `\mathclap` or `\cramped` (`$a\mathllap{u $y$ v}b$`) is invalid in TeX for each of the four; in an `\mbox` there it is clean.
@@ -5214,3 +5240,59 @@ Findings under the admission bar, one line each, folded from the pull requests' 
 - `\def\r*{\def\w#1{(#1)}}` in a body: pdflatex 2 errors, the `#1` kept; ours silent, the `#1` lost. Under amsmath a `##1` in an `\@ifstar`'s starred branch meets it now.
 - A heading in a title without a `\titleformat` (`\section{A \subsection{B}}`) under titlesec is no "Nested titles" Error: the title is LaTeXML's own there. Its `ltx:toctitle` still begins the heading, formatted or not.
 - Under the ar5iv preload `\urlstyle` is defined (OD 588), so spbasic's `\doi` takes url.sty's branch in svmult too.
+- SNJNLTABLEFOOTNOTETEXT: in sn-jnl's tables a number keeps its counter value, `\footnotetext[2]` under `\fnsymbol` "†" as its `\footnotemark[2]`, where the class prints "2": printed as given, the text no longer finds its mark (0 of 164 census papers have the shape). A bare `\footnotemark` answered by `\footnotetext{…}` in such a table is a mark and an unmarked note, as printed (0 of 164).
+- IOPARTFOOTNOTEOPT: `\footnote[*]{…}`, no number, prints as given and leaves the counter (pdflatex 1 `!`; OD 851).
+- iopart: a `\footnote[3]` in `\author` sets the body's footnote count in TeX; ours is a contact and steps nothing.
+- epsf: a plain `\epsfbox` leaves no corners for a later `\epsfllx` or `\epsfsetgraph` (epsf.tex sets them; 4 Errors, 6 before). `\epsfsetsize`, `\epsfstatus`, `\epsfspecial` and `\epsfgrab` are undefined; `\epsfysize` is not yet the scaled height between `\epsfgetbb` and `\epsfsetgraph` (epsf.tex:374, :512-585). No paper seen.
+- An EPS written by `{filecontents*}` is on no disk here, so `\epsfgetbb`, `\epsfbox` and the post-processor miss it. No paper seen.
+- SINGLES10: an `mn.cls` that only does `\LoadClass{mn2e}` keeps the symbols after the first section (pdflatex numbers): its text holds no `\fixfootnotes`, and the mn2e binding is not loaded for it. No such copy seen; arabic throughout before.
+- KRN28: `$$ x \tag*%$*$` + newline + `$$` (math-ph0510013's shape) follows the rule's path (8 → 2 Errors, pdflatex 2); no repro of its own. `\[` under amsmath is `{equation*}` and under fleqn.clo an `\hbox{$…$}`: both keep "Ignoring".
+- KRN28, the `\par` rule's edges, not reached (0 Errors, the display whole, as before; pdflatex errs on each): a blank line in a group (`$$ {a ⏎⏎ b} $$`), in an array row, an `\mbox` or a `\frac` argument (control row `display_par_nested_in_a_display_kept`), in `{equation}`, `align` or amsmath's `\[`, in a pictex picture in `$$` (1212.6151), in `{displaymath}` (pdflatex 3) and inside `\left(…\right)` (pdflatex 6). `$$ a = b \par c = d $$` reads as the blank line does (4 Errors, pdflatex 4). In a list (`\begin{center} $$ a = b ⏎⏎ c \end{center}`) ours gives the 2 Errors of the pair where pdflatex gives 4: latex.ltx's list `\par` is a macro whose `{\@@par}` group the inserted `$` meets; content is the same (repro `…_in_a_list`).
+- KRN28 round 2: `$$\begin{equation} a = b \end{equation}$$` (pdflatex 8, 6 with amsmath) goes 1 → 4 Errors: the opener ends the empty display, the equation stands on its own, and the author's `$$` after it opens a display to the paragraph's end, "Next words." in math, as on pdflatex's page. The same with `{align}`, `{eqnarray}`, `{gather}` is unchanged; a `\begin{align}` after a stray `$$` stays in that display with the words after it, as TeX's. `\begin{center}$$a\end{center}$$ words` (and `{itemize}`) goes 1 → 4 for the same reason (pdflatex 5). `\end{abstract}` over a stray `$$` keeps its own Warning ("closing them") for the second pair: 2 Errors, 1 Warning, the abstract whole.
+- KRN28: the `\end{X}` of a display environment ends whatever display is open by its own `$$`, so nothing is inserted before it (`$$a+b\]` under amsmath: 1 Error, as before; pdflatex 2). Guard `display_ended_by_a_display_environment_end`.
+- KRN28: `bibtex.rs` pairs the `$` of a bibliography value by count, as the digester read them there, so the new end of a display does not apply in a `{bib@entry}` (`BIB_ENTRY`): with it a biber title `$$$\backslash$Lambda $$ Lattices` left its last `$` open and the entry lost its year. Teaching the scanner the rule failed two reviews (a formula in a box or an `{array}` of the display, a braced `$K$`, a digit): dead end. Guard `06_cluster_bibliography::displays_in_a_biber_bbl_leave_the_entry_whole`.
+- OVERLAYBASE: first bad merge pull request 1491 (OD 1560), whose first test was "it loads the bound file".
+- The two other elsart overlays counted worse than 0.8.0 are not: 1109.1007 (elsart4.cls) has 2,152 words against 92 and 0 Errors, 0909.3592 (elsart3.cls) differs by one word.
+- "A year of it" is no verdict on a file that loads its base: `elsart41.cls` (44 papers) is a class of its own by its names, 4 of 37.
+- A file that defines nothing is judged by the shipped files it loads, the base itself left out: `\LoadClass{elsart} \input{elsovl.sty}` with the restated commands in `elsovl.sty` is a copy (3 Errors before, 0 now).
+- Matrix (6 ways to load x 5 bases x shipped or not x 5 additions x 4 declarations, and 18 cells of iccv.sty; 1,218 cells, pdflatex 0 `!` in all): cells with Errors 72 before, none now; bases TeX Live has: XML identical.
+- COPYLISTLABELS has one more witness: cond-mat0702510 (`elsart5.cls:742` numbers (i), (ii); ours 1., 2., its text cites "Option iii)").
+- An overlay over `IEEEconf` is judged by its names although TeX Live has `IEEEconf.cls`: the binding is `ieeeconf.cls` and `tree_file` asks for that spelling (read, not run). A one-line wrapper over an author-modified `elsart.cls` leaves that file's own commands undefined, before and after.
+- The wrapper test is `latex_bootstrap.pool_loaded` (set as the LaTeX pool is entered), not `LaTeX.pool_loaded`, set after the pool's body has run: that one would take the wrapper from the pool's own 96 robust definitions.
+- `\let\footnote\thanks` inside `\@maketitle` was never affected: `\thanks` is robust there and the lock on `\footnote` refuses the `\let` (OD 568), so the note is LaTeX's footnote; in the replay `\thanks` was `\@gobble`, whose `\let` it takes.
+- Dead end: a note entry (`\lx@add@pubnote`) for the copies too: BLOCKTHANKSTWICE's three defects with it, and the notes of the names in 1712.07561 left the names.
+- A class that defines a `\thanks` of its own in its `\maketitle` and then copies it loses the note, as before. No paper seen.
+- AmSTeX: `Text\footnote{\roster\item one}` with no `\endroster` is 1 Error ("note" closed over an open "enumerate"), content kept; pdftex 0, 0.8.0 0, before LISTEND 1. The end of the footnote's argument does not end the roster; braces of its own around it do (0 Errors). Cause not traced. No paper seen.
+- A list left open inside a box, a cell, a theorem, an abstract, a footnote or an outer item that itself ends keeps a heading printed after it in that same box, and the bibliography there is 2 Errors: kernel `{itemize}` and a class's `\list` alike, as before LISTEND. pdflatex 0. No paper seen (synthetic matrix).
+- `{\itemize \item a}`: the group ends the list, so a heading inside the group stays in its item, as for a list with an end.
+- UNICHARPROTECT: siunitx's own test of `\ohm` (siunitx.sty:8129) now answers as in pdflatex: `\mathrm{\Omega}` (2408.02293).
+- UNICHARPROTECT dead end: the flag alone leaves every declared character's case unchanged (2102.07551's title).
+- t1enc.dfu's `ł` is a catcode-12 character under `[T1]{fontenc}`: `\ifcat`, `\meaning`, a redefined `\l` differ; text right.
+- `\MakeTitlecase{(hello)}` stays small: any character counts as the first letter; l3text skips a non-letter (expl3-code.tex:36852).
+- `\MakeLowercase{ΛΟΓΟΣ}` ends in `σ`, pdflatex `ς` (expl3-code.tex:36812-36840); our raw `\text_lowercase:n` has the rule.
+- mfirstuc's `\xmakefirstuc` and biblatex's `\MakeCapital` leave a Cyrillic first letter small; `\MakeSentenceCase` is undefined.
+- `\Cref`'s derived capital name is all capitals for a Cyrillic name (`ФОРМУЛА`); pdflatex itself never ends there.
+- etoolbox's `\patchcmd` fails on a macro holding a declared character (`\def\o{aяb}\patchcmd{\o}{b}{c}`); pdflatex patches it.
+- `\newunicodechar{ŏ}{\u{o}}` (the package's Unicode-engine branch) keeps its case in `\MakeUppercase`, as before; pdflatex `Ŏ`.
+- With a Greek babel under T1, `\MakeUppercase{the α decay}` drops the `α` without an Error; pdflatex drops it with "Command \textAlpha unavailable in encoding T1".
+- BOX395, more text kept with no error where pdflatex has 2 or more: a kernel or amsart heading or caption ending in `\textcolor{black}` or `\textbf` (no hyperref), and a `\listoffigures` that reads such a copy.
+- SUBCAPLIST395: its Errors are gone (guard `captions-floats/a_caption_with_no_list_entry`); the `<toccaption>` TeX never writes stays, for `list=no` and `\caption[]` too.
+- TeX errs, ours silent as before (synthetic): a last macro inside another command's argument (`\caption{One \textbf{a \mm}}`); a run-in `\paragraph{Using \mm}`; a last macro that is or holds a `\def`; an author's own `\addcontentsline{toc}{section}{… \mm}`; a loop on `\advance`, endless in the write; `\section[One \MakeUppercase]`.
+- `\RenewCommandCopy\subsection\S` and `\LetLtxMacro\subsection\S` still open false headings (0.8.0 and pdflatex print the sign): both define, and the lock refuses it. No paper known.
+- After `\let\subsection\S`, a redefinition without a parameter that reaches no `\@startsection` still puts the heading back, a false one (0.8.0 right): `\renewcommand\subsection{\S~}`, `\DeclareRobustCommand\subsection{Sub.~}`, a package's `\let\old\paragraph \renewcommand\paragraph{\old\,}`. Fix: the lock takes it when the name is already given away. No paper known.
+- `\DeclareRobustCommand\S{…}` by the document or a raw package, then `\let\paragraph\S`: a false heading, 0.8.0 too (the target is not LaTeXML's own). No paper known.
+- `\let` of `\LaTeX`, `\footnote`, `\title` or `\maketitle` to `\S`, `\P` or `\textbf` is refused (0.8.0 took it). No paper known; the refusal keeps 1712.07561's `\let\footnote\thanks` notes.
+- 2303.03297, 2308.12238: the paper's own error (`@` not a letter in `\tikzdeclarecoordinatesystem`; pdflatex 2025 stops too).
+- SUBITALIC, another witness 1604.06411: `V_{n}` 13.50pt against TeX's 11.28, `T_{n}` 12.68 / 11.29, `P_{n}` 13.25 / 11.86.
+- `convert` has a 60 s wall-clock limit: under a loaded host two PDF figures of 2307.00538 timed out (0 Errors when run again).
+- A `\phantomcaption` of the figure's own type before its `\caption` (Figure 1, then 2 in the PDF): the label of the first prints 2, two main captions in one float (KNOWN_PERL_ERRORS #396).
+- `\subref` prints "(1a)" for "(a)" in the drawings of 1701.04375 and 2002.00813: repro `captions-floats/subref_prints_the_letter`.
+- floatrow's `{subfloatrow}` without subcaption: `\ref` to a panel prints the main counter (3 where the PDF has 1 and 2), as in 0.8.0.
+- STALELETCOMMANDS covers a macro inside the command's argument too (`\section{\BM[x]}`, `\footnote`, `\parbox`, `\emph`): the argument's group ends the macro's let, and the command's own is missing.
+- A macro body stored by one `\expandafter` step and run later peeks nothing here, as before; pdflatex peeks when it runs.
+- What the peek saw is left as `\relax` where it is a column end (`&`, `\cr`, `\crcr`, `\span`): left as it is, it ends the cell where LaTeX's own next peek is one ours lacks (hyperref's `\subequations`; 2312.10816). So `align` or `split` directly in an environment that opened on a tab stays silent where pdflatex errs, as before.
+- A conditional the peek saw is left as `\relax` too, for the same reason (`\x\fi`; tex.web §494). Guard: row `kernel-alignment/optional_argument_macro_before_a_conditional_CONTROL`.
+- Dead end: letting before a macro's arguments once: twoopt's second `[` is peeked for too (twoopt.sty:92-98).
+- LOADFILES: first bad merge pull request 1553 (OD 1571).
+- The headings of `[english,frenchb]` are French, as on 0.8.0 and as `french_ldf.rs` says on purpose. TeX Live 2025 prints English ones: its `frenchb.ldf` (babel-french 3.7a, May 2025) no longer reads french.ldf. The papers' own PDFs are French: "Références" in 1107.1992, 1209.5664 and 1505.06324, "Résumé" in 0705.2938.
+- If TeX Live drops `frenchb.ldf` (it warns that it may), no file defines `\l@frenchb` and the Error of a class's `[frenchb]` is back, as pdflatex will then have one.

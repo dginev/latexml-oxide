@@ -1,0 +1,26 @@
+% mechanism: as biblatex_after_cite_renewed_over_citep, by `\DeclareRobustCommand`, which gives `\cite␣` the paper's code:
+%            a copy of `\cite` taken early runs it too, so LaTeXML keeps the kernel's `\cite␣` itself (`\lx@latex@cite`)
+% oracle:  pdflatex and biber, 0 errors: "One [1] two [1] end."
+% engines: rust MAIN1751 a Fatal, an empty page
+% status:  FIXED (LOOPCITE)
+% row: errors 0
+% row: has `One <cite class="ltx_citemacro_cite">[<bibref bibrefs="k" separator="," yyseparator=","/>]</cite>`
+% row: has `two <cite class="ltx_citemacro_cite">[<bibref bibrefs="k" separator="," yyseparator=","/>]</cite>`
+% row: count 1 ` end.`
+\begin{filecontents*}[overwrite]{biblatex_after_cite_declared_robust_over_citep.bib}
+@article{k,author={Doe, Jane},title={Title},journal={Journal},year={2001}}
+\end{filecontents*}
+\documentclass{article}
+\usepackage{natbib}
+\DeclareRobustCommand{\cite}[1]{\citep{#1}}
+\makeatletter
+\expandafter\let\csname ver@natbib.sty\endcsname\relax
+\@for\n:=citet,citep,citealt,citealp,Citet,Citep,Citealt,Citealp,citefullauthor,citetext,defcitealias,bibfont,bibsep,%
+bibhang,citeauthor,citeyear,citeyearpar,citetalias,citepalias,citenum,citename,Citeauthor\do{\expandafter\let\csname\n\endcsname\relax}
+\makeatother
+\usepackage[backend=biber,natbib=true]{biblatex}
+\addbibresource{biblatex_after_cite_declared_robust_over_citep.bib}
+\begin{document}
+One \cite{k} two \citep{k} end.
+\printbibliography
+\end{document}

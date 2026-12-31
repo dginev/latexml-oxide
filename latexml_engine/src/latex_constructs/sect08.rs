@@ -1503,7 +1503,11 @@ pub(crate) fn load() -> Result<()> {
             // utf8.def:55-112 (`\UTFviii@two@octets` …, `\UTFviii@defined`): in a `\csname` the character stays LITERAL
             // (`\ifincsname`), elsewhere it is the declared macro alone (`\else\expandafter#1\fi`), which so reads what the
             // document has after the character (1610.09822).
-            DefMacro!(T_ACTIVE!(ch), None, Tokens!(T_CS!("\\lx@utfviii@defined"), T_OTHER!(ch.to_string()), declared));
+            let body = Tokens!(T_CS!("\\lx@utfviii@defined"), T_OTHER!(ch.to_string()), declared);
+            // From U+0080 up it is `\protected` (utf8.def:157-193, LaTeX 2022-06; not :224-226's ASCII): an `\edef` or
+            // `\write` keeps it (siunitx's `°` for `\degree`: 2112.05804, 2112.05631, 2601.02609).
+            let options = ExpandableOptions { protected: cp >= 0x80, ..ExpandableOptions::default() };
+            def_macro(T_ACTIVE!(ch), None, body, Some(options))?;
           }
         } else {
           Error!("unexpected", hex_str,
@@ -1517,6 +1521,32 @@ pub(crate) fn load() -> Result<()> {
   });
   // Kept for utf8.def:207's `\gdef` (utf8_def.rs), which restores it after `\UseRawInputEncoding` undefined it.
   Let!("\\lx@DeclareUnicodeCharacter", "\\DeclareUnicodeCharacter");
+  // l3text's case loop (`\text_uppercase:n`) keeps a single active token (expl3-code.tex:36873-36880), pdfTeX's `~`; a
+  // declared character, more bytes there, is one token here: its code point's case, or its declaration re-read.
+  let codepoint = T_CS!("\\__text_change_case_codepoint:nnnnn");
+  if has_meaning(&codepoint) {
+    Let!("\\lx@l3text@case@codepoint", "\\__text_change_case_codepoint:nnnnn");
+    DefMacro!(codepoint, "{}{}{}{}{}", sub[args] {
+      let [case, next, after, lang, text] = [0, 1, 2, 3, 4].map(|n| Tokens::from(args[n].clone()));
+      let character = match text.unlist_ref()[..] {
+        [token] if token.get_catcode() == Catcode::ACTIVE => declared_character(&token)?.map(|ch| (token, ch)),
+        _ => None,
+      };
+      let Some((token, ch)) = character else {
+        return Ok(Invocation!(T_CS!("\\lx@l3text@case@codepoint"),
+          vec![Some(case), Some(next), Some(after), Some(lang), Some(text)]));
+      };
+      if let Some(changed) = change_declared_character(token, ch, case.to_string() != "lower")? {
+        let go_on = T_CS!(s!("\\__text_change_case_next_{next}:nnn"));
+        let go_on = Invocation!(go_on, vec![Some(next), Some(after), Some(lang)]);
+        Tokens!(T_CS!("\\unexpanded"), T_BEGIN!(), Tokens::new(changed), T_END!(), go_on)
+      } else {
+        Tokens!(T_CS!("\\exp_args:Ne"), T_CS!("\\__text_change_case_replace:nnnn"),
+          T_BEGIN!(), T_CS!("\\text_expand:n"), T_BEGIN!(), T_CS!(s!("\\u8:{ch}")), T_END!(), T_END!(),
+          T_BEGIN!(), case, T_END!(), T_BEGIN!(), after, T_END!(), T_BEGIN!(), lang, T_END!())
+      }
+    });
+  }
 
   // latex.ltx:10367-10391: `\D@<enc>` installs the encoding's default family, series and shape, from which
   // `\selectfont` replaces a family LaTeX does not know (`\wrong@fontshape`, sect13.rs). Perl's is a no-op, so only

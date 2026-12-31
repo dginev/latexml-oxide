@@ -120,7 +120,8 @@ LoadDefinitions!({
   // binding lacked it → undefined (Perl defines it). Map to \cite (a linked
   // citation; the bare-vs-bracketed number is a post-processing nuance). Accepts
   // comma-separated keys like \cite. Witness 2306.15982 (ws-ijmpd).
-  DefMacro!("\\refcite{}", "\\cite{#1}");
+  // Its code is the class's own, so a paper's `\renewcommand{\cite}[1]{\refcite{#1}}` ends.
+  DefMacro!("\\refcite", "\\lx@class@cite");
 
   // ws-procs9x6.cls:721-731, ws-ijmpa.cls:685-694 (every ws class, the lengths differing; ws-ijmpb.cls:653-658 in
   // cond-mat0509290's copy; ws-rv9x6.cls:618-620 an `\hline` for `\Hline`): the table rules. `\Hline` is a
@@ -159,7 +160,7 @@ LoadDefinitions!({
 \newenvironment{tabfootnote}{\par\tabnotefont}{\par}
 \def\tabmark#1{\noindent\hbox{\normalsize$\m@th^{#1}$}\ignorespaces}
 \newenvironment{otherinfo}{\authorfont\begin{center}}{\end{center}}
-\def\citelow{\cite}
+\def\citelow{\lx@class@cite}
 \def\ArtDir{\jobname/}
 \def\figurebox#1#2#3{\def\arg{#3}\ifx\arg\empty{\hfill\vbox{\hsize#2\hrule\hbox to #2{\vrule\hfill\vbox to #1{\hsize#2\vfill}\vrule}\hrule}\hfill}\else\hbox to \hsize{\hfill\epsfbox{\ArtDir#3.eps}\hfill}\fi}"
     );

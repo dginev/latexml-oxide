@@ -1,0 +1,20 @@
+% mechanism: the case changer sets a declared character's other case as the document declared it, and reads the
+%   declaration again where the document has none; below U+0080 the character is no \protected macro (utf8.def:224-226)
+% witness: 2102.07551's class
+% oracle:  pdflatex 1 `!` (E's `Α` "not set up for use with LaTeX", dropped): "A X¡Gg¿. B x¡g¿. C ABARB. D same. E XT, ."
+% engines: rust MAIN1742 "A X¡G¿. B x¡gg¿." (the declaration's own letters changed), C, D and E as here
+% status:  GREEN
+% row:     errors 0
+% row:     has `A X¡Gg¿. B x¡g¿. C ABARB. D same. E XT <Math`
+% row:     has `name="alpha"`
+\documentclass{article}
+\usepackage[utf8]{inputenc}
+\DeclareUnicodeCharacter{01E5}{<g>}
+\DeclareUnicodeCharacter{01E4}{<Gg>}
+\DeclareUnicodeCharacter{021B}{{t}}
+\DeclareUnicodeCharacter{03B1}{\ensuremath{\alpha}}
+\catcode`\|=13 \DeclareUnicodeCharacter{007C}{bar}
+\begin{document}
+A \MakeUppercase{xǥ}. B \MakeLowercase{XǤ}. C \MakeUppercase{a|b}. D \edef\a{|}\def\b{bar}\ifx\a\b same\else differ\fi.
+E \MakeUppercase{xț α}.
+\end{document}

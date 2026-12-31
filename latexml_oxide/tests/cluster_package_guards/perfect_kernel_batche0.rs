@@ -3434,7 +3434,8 @@ const KERNEL_TOKEN_SPELLINGS: &[(&str, usize)] = &[
   ("latexml_core/src/alignment/template.rs", 1),
   // FATNAMES: names and the commands that read files are looked up in the text of the class's files, which has only
   // spellings; five of the seven are the unit tests' tables of such text
-  ("latexml_core/src/binding/additions.rs", 7),
+  // (LOADFILES, 7 -> 8: `\ifdef` in such a text defines nothing, though its name ends in "def")
+  ("latexml_core/src/binding/additions.rs", 8),
   // (int/regfix6, 45 -> 46: `defined_names` skips an expansion primitive after a `\def` in a file's source text — a regex
   // over a raw file's text, where the spelling is the datum, no token decision; REGFIXQ3 review S1)
   // (FRACFOLD, 46 -> 50: `text_font_measured` compares `\f@family`'s text with the NFSS family names, a name as TeX
@@ -3483,7 +3484,9 @@ const KERNEL_TOKEN_SPELLINGS: &[(&str, usize)] = &[
   ("latexml_core/src/definition/argument.rs", 4),
   ("latexml_core/src/definition/conditional.rs", 9),
   ("latexml_core/src/definition/constructor.rs", 2),
-  ("latexml_core/src/definition/expandable.rs", 49),
+  // TESTOPTLET +3: `let_optional_peek` reads three meanings, the peeked token's, `\relax`'s and `\@let@token`'s; no
+  // spelling is read (the over-approximate count takes `lookup_meaning` for one).
+  ("latexml_core/src/definition/expandable.rs", 52),
   // NUMBERMATHSYM +2: `math_code_meaning` reads a token's meaning (`with_meaning`); no spelling is read.
   ("latexml_core/src/definition/math_primitive.rs", 3),
   // LOOPENG 10: the private name `\lx@native@\X`, and expl3's `\tex_<name>:D`, which tells TeX's own primitives.
@@ -3705,7 +3708,9 @@ const KERNEL_TOKEN_SPELLINGS: &[(&str, usize)] = &[
   // (PANELS, 226 -> 225: the measure of a sub-float's body moved to sub_float_width.rs)
   // (STATEDLENSCAN, 225 -> 230: `scan_stated_length` reads a stated length's expression as TeX's scanner does, a brace
   // group, its end and a space told by catcode; the operators are the calc binding's declaration, none named here)
-  ("latexml_engine/src/latex_constructs/mod.rs", 230),
+  // (UNICHARPROTECT, 230 -> 235: the case changer tells a declared character by its meaning, whose body's head is
+  // `\lx@utfviii@defined`, then reads its code point; `has_meaning` of the language's l3text rules)
+  ("latexml_engine/src/latex_constructs/mod.rs", 235),
   // (FATENG: `\@ctrerr`'s meaning put aside and back, `\footnoterule`'s compared, `footnote` found in `\cl@page`)
   // (REGKERN: a script is told by meaning, `\\sp` is a `^`; the rest are `\\@thefnmark`, the `$`s of a definition and of
   // its expansion, by catcode, and `\\ensuremath` put before a mark)
@@ -3764,7 +3769,9 @@ const KERNEL_TOKEN_SPELLINGS: &[(&str, usize)] = &[
   // (SYMFAMILY, 64 kept: `\sym<font>`'s meaning is read in symbol_fonts.rs, and `\DeclareMathSymbol` tells a character
   // from a control sequence, latex.ltx:13479)
   // (FATENG, 64 -> 65: `\@star@or@long` reads its star, as `\@ifstar` in sect13.rs does)
-  ("latexml_engine/src/latex_constructs/sect08.rs", 64),
+  // (UNICHARPROTECT, 64 -> 67: l3text's code-point step asks by catcode whether its text is one active character, as
+  // expl3-code.tex:36873-36880 does; the other two read whether l3text is there and its case word)
+  ("latexml_engine/src/latex_constructs/sect08.rs", 67),
   ("latexml_engine/src/latex_constructs/sect09.rs", 1),
   // (LOSTTEXT6 r1, 3 -> 6: `runs_the_kernel_arraycr` reads `\@arraycr` by meaning, `lookup_meaning`, and the `${` its
   // body opens with by catcode, as TeX reads a math shift and a brace; no token spelling is read)
@@ -3794,7 +3801,8 @@ const KERNEL_TOKEN_SPELLINGS: &[(&str, usize)] = &[
   // command (catcodes), and whether a parameterless body opens with the token `\protect`, which TeX's `\protected@write`
   // rebinds by name, latex.ltx `\DeclareRobustCommand`; whether `\fontsize`'s argument is made of `\f@size`, the size in
   // force: another macro of the same text, `\@xpt`, states a size of its own)
-  ("latexml_engine/src/latex_constructs_rust_only.rs", 22),
+  // (LISTCOPY, 22 -> 21: `complete_list_copy` replaces it: a space by catcode, an argument token in a macro's body)
+  ("latexml_engine/src/latex_constructs_rust_only.rs", 21),
   ("latexml_engine/src/latex_kernel.rs", 3),
   ("latexml_engine/src/math_common.rs", 10),
   // (OLDTLKERNEL, 3 -> 13: `\ifpdfprimitive` asks for a primitive by its name, against its `\tex_…:D`, LOOPENG -1; the LuaTeX and XeTeX names)
