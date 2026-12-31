@@ -5133,7 +5133,23 @@ fn read_optional_delimited(
       if t == open {
         // Optional-content EOF degrades to empty (prior behavior): the
         // Missing-argument discipline belongs to REQUIRED Until params.
-        Ok(Some(read_until(&Tokens!(close))?.unwrap_or_default()))
+        if scanner_status() == ScannerStatus::Matching {
+          return Ok(Some(read_until(&Tokens!(close))?.unwrap_or_default()));
+        }
+        // LaTeX reads it as a macro's `[#1]` (latex.ltx `\@testopt`, `\def\@makebox[#1]`), the peek above at the
+        // caller's status (`\futurelet`): an unmatched `}` or a file's end abandons the call (tex.web §392-396, §338).
+        // No `\par` check: a blank line in the brackets stays text. Witness 2304.05394.
+        let cs = get_current_token();
+        let matching = set_scanner_status(ScannerStatus::Matching, cs);
+        let arg = read_until(&Tokens!(close));
+        let runaway = matching.end_taking_runaway_argument();
+        let arg = arg?;
+        let Some(runaway) = runaway else {
+          return Ok(Some(arg.unwrap_or_default()));
+        };
+        abandon_runaway_call(cs.unwrap_or(T_CS!("\\relax")), false, false, runaway)?;
+        abandon_current_call();
+        Ok(default)
       } else {
         unread_one(t);
         Ok(default)

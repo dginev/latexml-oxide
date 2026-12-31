@@ -1,0 +1,27 @@
+% `\\[` in a tabular and in an align row, the group closing before the `]` (latex.ltx `\def\@argtabularcr[#1]`, amsmath.sty:1181
+% `\def\math@cr@@[#1]`). TeX abandons the `\\` and then cannot leave the row: 101 `!`, no PDF. Ours abandons it the same
+% way and keeps the row's text.
+% witness: 2304.05394 (siunitx `S` cells split `\scalebox{1.0}[1.0]`: the `[` in one group, its `]` in the next)
+% oracle:  pdflatex "Argument of \@argtabularcr has an extra }", "Paragraph ended before", then "Missing \cr inserted" to the
+%          error cap, no PDF
+% engines: rust MAIN1711 0 Errors, 4 Warnings ("Unexpected text after the value"), `OPTA` read as the row's space
+% expect:  4 errors (TeX's two per `\\`); every word but `OPTA`
+% status:  RED (MAIN1711) -> GREEN (CTORARGBRACE)
+% requires: amsmath.sty
+% row:     errors 4
+% row:     warnings 1
+% row:     has `TNC] TND`
+% row:     has `<p>SENTONE two.</p> </para>`
+% row:     has `<p>SENTTWO with [h] and ] bracket.</p> </para>`
+% row:     lacks `OPTA`
+\documentclass{article}
+\usepackage{amsmath}
+\begin{document}
+TNA \begin{tabular}{l} TNB {\\[OPTA} TNC] TND\end{tabular}
+
+ANA \begin{align*} x {\\[OPTA} y] z\end{align*}
+
+SENTONE two.
+
+SENTTWO with [h] and ] bracket.
+\end{document}

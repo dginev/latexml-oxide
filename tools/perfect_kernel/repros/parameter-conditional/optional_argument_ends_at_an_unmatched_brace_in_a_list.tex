@@ -1,0 +1,26 @@
+% `\item[` and `\bibitem[` whose group closes before the `]` (latex.ltx `\def\@item[#1]`, `\def\@lbibitem[#1]#2`): the call is
+% abandoned at the `}` (tex.web §392-396). Ours read the label to the next `]` with no message: the item's text was its label.
+% witness: 2304.05394 (siunitx `S` cells split `\scalebox{1.0}[1.0]`: the `[` in one group, its `]` in the next)
+% oracle:  pdflatex 6 `!`; "ITA • ITB ITC] ITD DEA DEL DEB DEC] DED BIA References BIB]BIC BID" and both last paragraphs
+% engines: rust MAIN1711 0 Errors, 0 Warnings, `ITC`, `DEC` and `BIC` not in the text; perl as MAIN1711
+% expect:  6 errors; every word but the abandoned `OPTA`
+% status:  RED (MAIN1711) -> GREEN (CTORARGBRACE)
+% row:     errors 6
+% row:     has `ITC] ITD</p>`
+% row:     has `DEC] DED</p>`
+% row:     has `BIB]BIC BID`
+% row:     has `<p>SENTONE two.</p> </para>`
+% row:     has `<p>SENTTWO with [h] and ] bracket.</p> </para>`
+% row:     lacks `OPTA`
+\documentclass{article}
+\begin{document}
+ITA \begin{itemize}\item ITB {\item[OPTA} ITC] ITD\end{itemize}
+
+DEA \begin{description}\item[DEL] DEB {\item[OPTA} DEC] DED\end{description}
+
+BIA \begin{thebibliography}{9}{\bibitem[OPTA} BIB]{BIC} BID\end{thebibliography}
+
+SENTONE two.
+
+SENTTWO with [h] and ] bracket.
+\end{document}

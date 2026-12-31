@@ -1,0 +1,44 @@
+% Valid input the rule for an unmatched `}` must not touch. (1) `\item` and `\\` as the last tokens of an `\input{}` file, a
+% `[` first in the parent: LaTeX's `\input` puts its file hooks after the file, so the `[` is text; the peek is at the caller's
+% status and no call is abandoned. (2) Optional arguments around and inside tabular rows that end with the `}` of an enclosing
+% group: the argument's status is off while its body is digested.
+% witness: 2304.05394 (controls of its mechanism)
+% oracle:  pdflatex 0 `!`; "first [LABELTWO] second", "LINEA [2pt] LINEB", A-N
+% engines: rust MAIN1711 = CTORARGBRACE, 0 Errors, 0 Warnings (a no-regression guard). With the primitive
+%          (`\let\priminput\@@input`, `\priminput file [LABELTWO]`) TeX takes the label and both builds print it as text: row PEEKEOF
+% expect:  0 errors, 0 warnings; every letter
+% status:  CONTROL
+% folder:  optional_at_file_end_files
+% row:     errors 0
+% row:     warnings 0
+% row:     has `[LABELTWO] second</p>`
+% row:     has `LINEA`
+% row:     has `[2pt] LINEB`
+% row:     has `>B</text>`
+% row:     has `>F</text>`
+% row:     has `>H</text>`
+% row:     has `>J</text> K`
+% row:     has `<p>SENTONE two.</p> </para>`
+\documentclass{article}
+\begin{document}
+\begin{description}
+\input{optional_at_file_end_files/item_last}[LABELTWO] second
+\end{description}
+
+\begin{tabular}{l}
+\input{optional_at_file_end_files/newline_last}[2pt] LINEB
+\end{tabular}
+
+\mbox{\begin{tabular}{ll} A & \makebox[2cm][l]{B} \\ C & \raisebox{1pt}[2pt]{D}\end{tabular}}
+
+\makebox[3cm]{\begin{tabular}{l} E \\[2pt] {\bf F}\end{tabular}}
+
+\begin{description}
+\item[{\begin{tabular}{l} G \\ {\it H}\end{tabular}}] body
+\item[\fbox{\parbox[t]{2cm}{I\footnote[3]{{\bf J} K}}}] L
+\end{description}
+
+{\small \begin{tabular}{l} M \\ \framebox[1cm]{N}\end{tabular}}
+
+SENTONE two.
+\end{document}

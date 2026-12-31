@@ -1,0 +1,25 @@
+% An `\input` file ends inside an `\item[` label. TeX: "File ended while scanning use of \@item" (tex.web §338), the call and
+% the label's text dropped, and the parent file is read on. Ours (and Perl, Gullet.pm:677-679) read on into the parent file
+% to its first `]`.
+% witness: 2304.05394 (the mechanism; this shape is synthetic)
+% oracle:  pdflatex 1 `!`; "first REST] second", then both last paragraphs
+% engines: rust MAIN1711 0 Errors, "OPENLABEL REST" typeset as the label
+% expect:  1 error; `OPENLABEL` dropped, "REST] second" in the list, both last paragraphs their own
+% status:  RED (MAIN1711) -> GREEN (CTORARGBRACE)
+% folder:  optional_at_file_end_files
+% row:     errors 1
+% row:     has `REST] second</p>`
+% row:     lacks `OPENLABEL`
+% row:     has `<p>SENTONE two.</p> </para>`
+% row:     has `<p>SENTTWO with [h] and ] bracket.</p> </para>`
+\documentclass{article}
+\begin{document}
+\begin{description}
+\input{optional_at_file_end_files/open_item}
+REST] second
+\end{description}
+
+SENTONE two.
+
+SENTTWO with [h] and ] bracket.
+\end{document}
