@@ -223,6 +223,16 @@ fn note_stated_height(
   );
 }
 
+/// `\@arrayparboxrestore`'s `\let\-\@dischyph` and `\let\'\@acci\let\`\@accii\let\=\@acciii` (latex.ltx:16276-16277): in
+/// a paragraph box or a note on a tabbing line they are no tab commands (2211.11139, 2304.01357, 2305.17753, 1302.3399,
+/// 2310.06994, 2509.09493).
+pub(super) fn restore_accents_in_parbox() {
+  Let!("\\-", "\\@dischyph");
+  Let!("\\'", "\\@acci");
+  Let!("\\`", "\\@accii");
+  Let!("\\=", "\\@acciii");
+}
+
 #[rustfmt::skip]
 pub(crate) fn load() -> Result<()> {
   // ======================================================================
@@ -271,6 +281,8 @@ pub(crate) fn load() -> Result<()> {
   });
   // (robust, latex.ltx:1801: an `\edef\-#1{…\-#1…}` holds the hyphen and no call of itself, 2504.06493, 1704.00410)
   make_robust(T_CS!("\\-"))?;
+  // (latex.ltx `\let\@dischyph=\-`: ours, not the format's, for `restore_accents_in_parbox`)
+  Let!("\\@dischyph", "\\-");
   // \hyphenation in TeX.pool
   DefPrimitive!("\\sloppy");
   DefPrimitive!("\\fussy");
@@ -992,6 +1004,7 @@ pub(crate) fn load() -> Result<()> {
       // `\@normalcr` equals `\lx@newline`'s original meaning, so behavior is
       // unchanged.
       Let!("\\\\", "\\@normalcr");
+      restore_accents_in_parbox();
       // `\@parboxrestore`'s `\let\label\ltx@label` under amsmath (amsmath.sty:1237-1238): a label in the box is
       // made at once, not as the enclosing display's (`leave_display_for_parbox`; repro
       // `cross-references/math_box_label_climbs_to_the_display.tex`, its m:f row; review probe rev78g3 pb2.tex y2).
@@ -1107,6 +1120,7 @@ pub(crate) fn load() -> Result<()> {
       digest(TokenizeInternal!(r"\def\@mpfn{mpfootnote}\def\thempfn{\thempfootnote}\c@mpfootnote\z@"))?;
       whatsit.set_property("vattach", Stored::from(vattach.to_string()));
       Let!("\\\\", "\\lx@newline");
+      restore_accents_in_parbox();
     },
     // (run by the salvage too when a Fatal ends its body: the box claims its own caption, as its end would, OD #251)
     after_digest_body => sub[whatsit] {

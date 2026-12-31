@@ -221,6 +221,7 @@ pub(crate) fn load() -> Result<()> {
     begin_note_text()?;
     neutralize_font();
     Let!("\\\\", "\\@normalcr");
+    sect12::restore_accents_in_parbox();
     digest(Tokens!(T_CS!("\\lx@note@line")))?;
     digest(Tokens!(T_CS!("\\lx@note@reset")))?; },
   properties   => sub [args] {
@@ -286,6 +287,7 @@ pub(crate) fn load() -> Result<()> {
     take_note_series()?;
     begin_note_text()?;
     Let!("\\\\", "\\@normalcr"); // (`\@parboxrestore`, as `\lx@note`'s)
+    sect12::restore_accents_in_parbox();
     digest(Tokens!(T_CS!("\\lx@note@line")))?;
     digest(Tokens!(T_CS!("\\lx@note@reset")))?;
   },
@@ -323,6 +325,7 @@ pub(crate) fn load() -> Result<()> {
     begin_mode("inline_internal_vertical")?;
     begin_note_text()?;
     Let!("\\\\", "\\@normalcr"); // (`\@parboxrestore`, as `\lx@note`'s)
+    sect12::restore_accents_in_parbox();
     digest(Tokens!(T_CS!("\\lx@note@line")))?;
     digest(Tokens!(T_CS!("\\lx@note@reset")))?;
   },
@@ -350,6 +353,7 @@ pub(crate) fn load() -> Result<()> {
     begin_mode("inline_internal_vertical")?;
     begin_note_text()?;
     Let!("\\\\", "\\@normalcr"); // (`\@parboxrestore`, as `\lx@note`'s)
+    sect12::restore_accents_in_parbox();
     digest(Tokens!(T_CS!("\\lx@note@line")))?;
     digest(Tokens!(T_CS!("\\lx@note@reset")))?;
   },

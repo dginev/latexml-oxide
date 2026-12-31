@@ -1,15 +1,5 @@
 ## Rows
 
-v0.8.1:
-
-  - CELLGROUPREST — [alignment] 13 papers still end a cell group badly after CELLRELAX and TABLENOTECR, each unchanged
-    by both (same XML before and after): 1204.0028 (6 Errors), 1404.6546 (Fatal; 50 Errors on 0.8.0), 2104.14025 (67;
-    a siunitx `S` table whose frame is `\lx@hidden@cr`), 2302.00761 (Fatal; 4 Errors on 0.8.0), 2601.00820 (Fatal; `S`
-    table), 2603.14649 (19), astro-ph0403463 (Fatal), 0902.3958 (375), 1102.2782 (Fatal), 2402.09595 (Fatal, 1001),
-    2211.11139 (13), 2304.01357 (21), 2305.17753 (18). All but the two marked are 0 Errors on 0.8.0 (astro-ph0403463: 1),
-    and ten have fewer words than there (2402.09595: 15,351 for 176,008). Second mechanisms, not root-caused;
-    `PLAN_CELLGROUP3` §4 (its 2102.05079 and 2601.13302 are clean on main); 3
-
 v0.8.2:
 
   - AASNOTEINTABLE — [diagnostics] under aastex701 a `\tablenotetext` typed inside a `tabular` or among a

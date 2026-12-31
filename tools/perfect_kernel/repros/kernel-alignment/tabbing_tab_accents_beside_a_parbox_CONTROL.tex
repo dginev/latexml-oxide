@@ -1,0 +1,21 @@
+% control of tabbing_parbox_grave_is_an_accent: outside the box \` is still the flush right, \' the label shift, \a` the accent,
+% and after the tabbing the accents are accents
+% oracle:  pdflatex 0 !; '(L1) box kùs' with (C1) at the right, 'left(L2) second à' with (C2) at the right, 'After à é ō.'
+% engines: rust=5 E (the box's \`), perl=0 E but 'box kus'
+% expect:  0 errors; the two right fields cells of their own
+% status:  RED (MAIN1733) -> GREEN (SINGLES7)
+% row:     errors 0
+% row:     has `>box kùs</p>`
+% row:     has `>(C1)</td>`
+% row:     has `>second à</td>`
+% row:     has `>(C2)</td>`
+% row:     has `>After à é ō.</p>`
+\documentclass{article}
+\begin{document}
+\begin{tabbing}
+\hspace{17mm} \= \hspace{50mm} \= \kill
+(L1)\> \parbox[t]{40mm}{box k\`{u}s} \`(C1)\\
+left\'(L2)\> second \a`a \`(C2)\\
+\end{tabbing}
+After \`{a} \'{e} \={o}.
+\end{document}
