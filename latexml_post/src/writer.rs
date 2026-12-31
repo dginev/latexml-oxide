@@ -347,9 +347,11 @@ pub fn held(dest: &Path, bytes: &[u8]) -> Held {
     Ok(meta) if meta.is_file() && meta.len() > 0 => {
       fs::read(dest).map_or(Held::Users, |existing| held_bytes(&existing, bytes))
     },
-    // A link is judged by the non-empty regular file it leads to: the user's or this binary's keeps the link.
+    // A link is judged by the non-empty regular file it leads to: the user's or this binary's keeps the link. A
+    // confined conversion follows it only where it may read (OD #1183); the bytes are compared, never copied.
     Ok(meta) if meta.file_type().is_symlink() => {
-      let target = fs::metadata(dest).is_ok_and(|target| target.is_file() && target.len() > 0);
+      let target = latexml_core::util::pathname::read_allowed(&dest.to_string_lossy())
+        && fs::metadata(dest).is_ok_and(|target| target.is_file() && target.len() > 0);
       match fs::read(dest)
         .ok()
         .filter(|_| target)
