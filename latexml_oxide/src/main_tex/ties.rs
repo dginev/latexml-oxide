@@ -17,6 +17,8 @@ struct Reads {
   missing: bool,
   /// It prints a `\documentclass` line inside its own document: a manual showing how a document is written.
   manual:  bool,
+  /// The files, itself among them, with a `\begin{document}` in the lines TeX runs.
+  openers: FxHashSet<PathBuf>,
 }
 
 /// The files the candidate `path` reads in, to its `\end{document}`, those they read too, [`FOLLOW_CAP`] at most. Text
@@ -32,7 +34,8 @@ fn reads(path: &Path, dir: &Path, confined: bool) -> Reads {
   let mut seen: FxHashSet<PathBuf> = FxHashSet::default();
   let mut pending = vec![(path.to_path_buf(), root.to_path_buf(), 0, true)];
   while let Some((file, base, depth, run)) = pending.pop() {
-    if !seen.insert(canonical_key(&file)) || seen.len() > FOLLOW_CAP {
+    let key = canonical_key(&file);
+    if !seen.insert(key.clone()) || seen.len() > FOLLOW_CAP {
       continue;
     }
     let (mut skipped, mut opened, mut ended) = (false, false, false);
@@ -52,6 +55,9 @@ fn reads(path: &Path, dir: &Path, confined: bool) -> Reads {
         // (TeX stops at the first `\end{document}`: a second document after it is no printed source; astro-ph9906310)
         found.manual |= opened && !ended && has(&RE_DOCCLASS);
         opened |= has(&RE_BEGIN_DOCUMENT);
+      }
+      if RE_BEGIN_DOCUMENT.is_match(&line) {
+        found.openers.insert(key.clone());
       }
       for named in RE_NOT_MISSING.captures_iter(&line) {
         provided.insert(stem(&named[1]));
@@ -290,23 +296,36 @@ fn keep_unless(candidates: &mut Vec<PathBuf>, loses: impl Fn(&PathBuf) -> bool) 
 
 /// A candidate another one reads in is a part of it, whatever its `\documentclass` says: main_5.tex's appendix_1.tex
 /// (1902.03515, its class line in `\iffalse`), a `\subfile` chapter (1906.09200, 1906.08355, 2307.07324, 1502.05436).
-/// Two that read each other decide nothing.
+/// Two that read each other decide nothing. A reader whose only `\begin{document}` lines are other candidates' is
+/// their wrapper, not their document: it loses, as TeX stops at the second `\documentclass` (latex.ltx
+/// `\@twoclasseserror`; 2112.13942's guidelines file reading main.tex, 2307.13586).
 pub(super) fn drop_parts(candidates: &mut Vec<PathBuf>, dir: &Path, confined: bool) {
   if candidates.len() < 2 {
     return;
   }
-  let read: Vec<(PathBuf, FxHashSet<PathBuf>)> = candidates
+  let read: Vec<(PathBuf, Reads)> = candidates
     .iter()
-    .map(|file| (canonical_key(file), reads(file, dir, confined).files))
+    .map(|file| (canonical_key(file), reads(file, dir, confined)))
     .collect();
+  let wraps = |reader: &PathBuf, reads: &Reads, file: &PathBuf| {
+    reads.openers.contains(file)
+      && reads
+        .openers
+        .iter()
+        .all(|opener| opener != reader && read.iter().any(|(candidate, _)| candidate == opener))
+  };
   keep_unless(candidates, |file| {
     let key = canonical_key(file);
     let own = read
       .iter()
       .find(|(other, _)| *other == key)
-      .map(|(_, files)| files);
-    read.iter().any(|(other, files)| {
-      *other != key && files.contains(&key) && !own.is_some_and(|own| own.contains(other))
+      .map(|(_, reads)| reads);
+    read.iter().any(|(other, reads)| {
+      *other != key
+        && (own.is_some_and(|own| wraps(&key, own, other))
+          || reads.files.contains(&key)
+            && !own.is_some_and(|own| own.files.contains(other))
+            && !wraps(other, reads, &key))
     })
   });
 }
@@ -424,7 +443,7 @@ mod tests {
         }
       }
     }
-    assert!(archives >= 22, "the folders of main-file");
+    assert!(archives >= 23, "the folders of main-file");
     assert!(wrong.is_empty(), "not the main file: {wrong:#?}");
   }
 
@@ -543,6 +562,52 @@ mod tests {
       let text = format!("\\documentclass{{article}}\n\\begin{{document}}\nText.\n{body}");
       std::fs::write(&file, &text).unwrap();
       assert_eq!(reads(&file, d.path(), true).manual, manual, "{text}");
+    }
+  }
+
+  /// A wrapper is a reader with no `\begin{document}` but other candidates' own: it loses and they are no parts. A
+  /// reader whose document a file of its own opens (a frame of `\subfile` chapters) keeps its parts.
+  #[test]
+  fn a_wrapper_is_no_document() {
+    let d = tempfile::tempdir().unwrap();
+    let write = |name: &str, body: &str| {
+      let file = d.path().join(name);
+      std::fs::write(&file, body).unwrap();
+      file
+    };
+    let document = "\\documentclass{article}\n\\begin{document}\nText.\n\\end{document}\n";
+    let paper = write("paper.tex", document);
+    let second = write("second.tex", document);
+    let wrapper = write("wrapper.tex", "\\documentclass{article}\n\\input{paper}\n");
+    let both = write(
+      "both.tex",
+      "\\documentclass{article}\n\\input{paper}\n\\input{second}\n",
+    );
+    let chapter = write(
+      "chapter.tex",
+      "\\documentclass[book]{subfiles}\n\\begin{document}\nChapter.\n\\end{document}\n",
+    );
+    let book = write("book.tex", "\\documentclass{book}\n\\input{frame}\n");
+    write(
+      "frame.tex",
+      "\\begin{document}\n\\subfile{chapter}\n\\end{document}\n",
+    );
+    let driver = write(
+      "driver.tex",
+      "\\documentclass{book}\n\\begin{document}\n\\subfile{chapter}\n\\end{document}\n",
+    );
+    for (candidates, kept) in [
+      (vec![&paper, &wrapper], vec![&paper]),
+      (vec![&wrapper, &paper, &second], vec![&paper, &second]),
+      (vec![&both, &paper, &second], vec![&paper, &second]),
+      (vec![&book, &chapter], vec![&book]),
+      (vec![&driver, &chapter], vec![&driver]),
+      (vec![&wrapper, &second], vec![&wrapper, &second]),
+    ] {
+      let mut left: Vec<PathBuf> = candidates.iter().map(|file| file.to_path_buf()).collect();
+      drop_parts(&mut left, d.path(), true);
+      let kept: Vec<PathBuf> = kept.iter().map(|file| file.to_path_buf()).collect();
+      assert_eq!(left, kept, "{candidates:?}");
     }
   }
 
