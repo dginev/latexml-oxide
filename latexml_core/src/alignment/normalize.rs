@@ -130,8 +130,7 @@ pub fn normalize_cell_sizes(alignment: &mut Alignment) -> Result<()> {
         // Perl L457-462: ((fullw_small AND ch_cd_small) OR isrule) AND !preserved — a preserved box anywhere in the
         // cell: a `\label` makes no box (KNOWN_PERL_ERRORS #1144), so a cell holding one in its math (amsmath's
         // `{gather}` row `c \\ \label{ga}`) is 0 wide, where Perl's was its key text's width and so not empty.
-        // Perl's size test decides alone, but a box of no size may print (a `(0,0)` picture, `\vbox to 0pt`):
-        // OXIDIZED_DESIGN_DIVERGENCES #1634; 2611.31775's `\fcolorbox` rows.
+        // (a box of no size may print: OXIDIZED_DESIGN_DIVERGENCES #1634; 2611.31775's `\fcolorbox` rows)
         let sizeless = fullw.value_of() < 1 && ch.value_of() < 1 && cd.value_of() < 1;
         let empty = ((sizeless && !holds_ink(boxes)?) || isrule)
           && preserved_boxes(Some(boxes)).is_empty()
@@ -1124,10 +1123,12 @@ pub fn holds_preserved_box(boxes: &Digested) -> bool {
   }
 }
 
-/// Does `boxes` print anything at any depth ([`whatsit_content`]): text, a line drawn, or a box with a size of its own
-/// and no content to look into (a rule, an image, a `\url`)? What `isSkippable` (Alignment.pm:505-507) skips does not.
+/// Does `boxes` print anything at any depth ([`whatsit_content`]): text, a construct's own drawing, or a box with a size
+/// and no content to look into (a rule, a `\url`)? What `isSkippable` (Alignment.pm:505-507) skips does not.
 fn holds_ink(boxes: &Digested) -> Result<bool> {
   const INKLESS: [&str; 4] = ["isEmpty", "isSpace", "alignmentSkippable", "invisible"];
+  // an image (its size may be unknown), a frame around blank content, a line of pstricks
+  const DRAWN: [&str; 5] = ["candidates", "graphic", "framecolor", "framed", "linewidth"];
   let mut seen = FxHashSet::default();
   let mut open = vec![boxes.clone()];
   while let Some(item) = open.pop() {
@@ -1142,7 +1143,7 @@ fn holds_ink(boxes: &Digested) -> Result<bool> {
         }
       },
       DigestedData::List(list) => open.extend(list.borrow().boxes.iter().cloned()),
-      // (a table being normalized is borrowed: the one around the cell is not its content)
+      // (only the table around the cell, being normalized, is borrowed: it is not the cell's content)
       DigestedData::Alignment(table) => {
         if let Ok(table) = table.try_borrow() {
           let cells = table.rows.iter().flat_map(Row::get_columns);
@@ -1154,12 +1155,15 @@ fn holds_ink(boxes: &Digested) -> Result<bool> {
         if whatsit.borrow().get_definition().replacement_template() == Some("") {
           continue;
         }
+        if DRAWN.iter().any(|key| item.has_property(key)) {
+          return Ok(true);
+        }
         let content = whatsit_content(&whatsit.borrow());
         if content.is_empty() {
-          // (a line of a `{picture}` has the thickness of its pen, and no size)
+          // (a line of a `{picture}` has the thickness of its pen, and no size; so has an unframed `\makebox(w,h)`)
           let (width, height, depth, ..) = item.clone().get_size(None)?;
           let sized = width.value_of() > 0 && height.value_of() + depth.value_of() > 0;
-          if sized || whatsit.borrow().has_property("thick") {
+          if sized || item.has_property("thick") {
             return Ok(true);
           }
         }
