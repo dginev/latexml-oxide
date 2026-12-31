@@ -81,11 +81,9 @@ Rust error fixes to [`archive/SYNC_SESSIONS_2026-12.md`](archive/SYNC_SESSIONS_2
   hard 5 (2 on older rows); counted as the `  - ID` bullets from here to the next `---`; the groups A-H are the order of work,
   explained in [`MASTER_PLAN.md`](MASTER_PLAN.md) §2.3):
 
-  *A. In review or held: an open batch owns each (the other batches in flight are the open pull requests, `gh pr list`;
-  their rows arrive with their fragments):*
+  *A. In review or held: none has a row of its own here. The batches in flight are the open pull requests (`gh pr list`);
+  the rows they close go with their fragments:*
 
-  - KRN28 — [math] a single `$` inside a `$$`/`\[` display ends it as TeX does (tex.web §1197), only on the display's
-    own frame; 7 Errors for pdflatex's 1; takes 2304.12827 under the Error cap; `tex_math.rs`; `PLAN_KRN28`; 3
 
   *B. Regressions and Fatals, in this order: a writer takes the next one whose files are free; a row names its brief, or
   says "brief to write":*
@@ -98,43 +96,33 @@ Rust error fixes to [`archive/SYNC_SESSIONS_2026-12.md`](archive/SYNC_SESSIONS_2
     \advance\ac`) loses names: the block keeps the tokens and makes them again after the count moved (2504.13757: two
     of four empty; 2010.11186; since #1481); and nine papers' `\multicolumn{1}{c}{affiliation}` is made outside its
     table (`\omit` Error); `RC_WORSE_PREAMBLE` 3, 4a, `BRIEF_AUTHORLOOP`; 3
-  - PHANTOMSUBFIG — [xref] `\phantomsubcaption` and a counter `subfigure` the class or subfig made: figures get wrong
-    numbers and references (8 papers, 2102.05067); `RC_WORSE_GRAPHICS`, `BRIEF_PHANTOMSUBFIG`; 3
-  - LISTEND — [digestion] a list environment left open by a class's own block, or a `{thebibliography}` closed twice,
-    takes the document's end with it (11 papers; cond-mat0606771 Fatal); `RC_WORSE_BUILD`, `BRIEF_LISTEND`; 3
-  - LETROBUST — [expansion] a robust command copied by `\let` before its definition changes keeps the old body's
-    inner name (7 papers); and a heading redefined without a title argument (`\renewcommand{\subsection}{…}`) takes
-    `\label` or the next letter as its title (11 papers: HEADNOARG, LOCKEDSECTREDEF); `RC_WORSE_BUILD`,
-    `RC_WORSE_TEXT` E, `BRIEF_LETROBUST`; 3
+  - HEADNOARG — [expansion] a heading redefined without a title argument (`\renewcommand{\subsection}{…}`) takes `\label` or
+    the next letter as its title (11 papers; with it LOCKEDSECTREDEF); `RC_WORSE_BUILD`, `RC_WORSE_TEXT` E, attack
+    `HOSTILE_LETROBUST` §3; after GROUPDEPTHLIMIT; `BRIEF_HEADNOARG`; 3
   - BASELINERESET — [sizing] `\baselineskip` and `\lineskip` after a class's size file are not what the class set, so
     a drawing's lines vanish or a division by 0 follows (5 papers, physics0310057); `RC_WORSE_GRAPHICS`,
     `BRIEF_BASELINERESET`; 3
   - OPTIONSPASSED — [loader] `\PassOptionsToPackage` for a package our binding loaded early is lost: `\cellcolor`
-    undefined under aastex62 (11 papers, 1906.05287); after OVERLAYBASE; `RC_WORSE_GRAPHICS`, `BRIEF_OPTIONSPASSED`;
+    undefined under aastex62 (11 papers, 1906.05287); after CURROPTION; `RC_WORSE_GRAPHICS`, `BRIEF_OPTIONSPASSED`;
     1
   - FRONTDISPLAY — [frontmatter] a displayed formula, a list or a heading inside `\title`, `\abstract` or `\address`
-    is an Error at `\maketitle` (34 papers, hep-ph0205172); after KRN28 and CLASSTHANKSREPLAY; `RC_WORSE_BUILD`,
+    is an Error at `\maketitle` (34 papers, hep-ph0205172); `RC_WORSE_BUILD`,
     `BRIEF_FRONTDISPLAY`; 5
   - AMSLABELRULE — [xref] "Multiple \label's" is said where amsmath accepts the label: a second label outside an ams
-    environment, or after a cell that ended (51 papers, 2310.06972); after TESTOPTLET; `RC_WORSE_BUILD`,
+    environment, or after a cell that ended (51 papers, 2310.06972); `RC_WORSE_BUILD`,
     `BRIEF_AMSLABELRULE`; 3
-  - LISTCOPY — [digestion] the contents-list copy of a heading or caption that ends in a robust or one-argument
-    command errs, though TeX only writes it (28 papers since #1201, 2501.04703 Fatal); after KRN28; `RC_WORSE_TEXT`
-    A, `BRIEF_LISTCOPY`; 3
-  - LOADFILES — [loader] a language file babel reads while a class loads does not count as read:
-    `[english,frenchb]{babel}` in a class loses French ("Résumé" is "Abstract"; 34 papers since #1553); and
-    `\CurrentOption` is never emptied (5; CURRENTOPTIONKEPT); after OVERLAYBASE; `RC_WORSE_PREAMBLE` 1, 5,
-    `BRIEF_LOADFILES`; 3
+  - CURROPTION — [loader] `\CurrentOption` is never emptied after a class or package has read its options (5 papers;
+    CURRENTOPTIONKEPT); `RC_WORSE_PREAMBLE` 5, `BRIEF_CURROPTION`; 1
   - RESCANBODY — [expansion] `\patchcmd` on a body with `\@ifundefined` or `^^J` fails: the rescan rewrites it (15
     papers since #1553; the three that need a real body are MACROFACE); `RC_WORSE_PREAMBLE` 2, `BRIEF_RESCANBODY`; 1
   - BIBCUT — [xref] bibliography data TeX never prints raises Errors: two cut accents in one natbib label (10
     papers), an uncited label (2), an unused biblatex field (3), `\verb` in an address (8, amsrefs GAP entries);
-    after KRN28; `RC_WORSE_TEXT` B, C, K, L, `BRIEF_BIBCUT`; 1
+    `RC_WORSE_TEXT` B, C, K, L, `BRIEF_BIBCUT`; 1
   - STANDIN — [binding] where the source sets a token after an argument, a command standing last in it errs or takes
     the wrong text: titlesec labels, `\p@…` forms (2203.14214 prints "2." for "2.A"), letterspace, Springer `\email`,
     list labels (16 papers); `RC_WORSE_TEXT` F, G, M, O, Q, `BRIEF_STANDIN`; 3
   - MATHACCENT — [math] accents.sty copies expand amsmath's `\grave␣`, which has no parameter there (4 papers);
-    accents with an empty argument (2); the math alphabets of LaTeX 2.09 as switches (3); after TESTOPTLET and
+    accents with an empty argument (2); the math alphabets of LaTeX 2.09 as switches (3); after
     AMSLABELRULE; `RC_WORSE_TEXT` H, I, J, `BRIEF_MATHACCENT`; 1
   - BINDGAPS — [binding] ten small binding gaps, two of which lose letters: CJK's reader over a declared `[latin9]`
     (1907.11459), GB bytes read as UTF-8 (1205.1808), thmtools styles (7), jmlr2e and 2.09 amsart `{proof}` (7),
@@ -161,7 +149,7 @@ Rust error fixes to [`archive/SYNC_SESSIONS_2026-12.md`](archive/SYNC_SESSIONS_2
   - FOOTMARKSCAN — [expansion] `footnote_number_digits` (`latex_constructs/mod.rs`) fully expands the mark's `[…]` to
     see whether it is a number; after an unclosed `\tablefootmark{` that is the rest of the document and loops:
     Fatal since #1351 (1212.2151). Read it with the reader `tex_footnote_number` uses, output-neutral elsewhere
-    (5,312 census papers pass here). Not beside UNICHARPROTECT or TABTEMPLBRACE; `PLAN_FOOTMARKSCAN`; 3
+    (5,312 census papers pass here). Not beside TABTEMPLBRACE; `PLAN_FOOTMARKSCAN`; 3
   - SINGLES2 — [binding] four regressions, one or two papers each: a paper's old fvextra lacks the readers minted
     calls (since #1362); `\\` or `&` inside `( )` in a proof.sty `\infer` premise (since #1542); AMS-TeX's prime
     is plain's `\pr@m@s` (since #1591); an AMS-TeX style's own `\align` hands over to `\align@`, absent from our
@@ -197,10 +185,6 @@ Rust error fixes to [`archive/SYNC_SESSIONS_2026-12.md`](archive/SYNC_SESSIONS_2
     open beside GROUPDEPTHLIMIT, CYCLEMOUTHPOS or PARSCAN); 2
   - PSCUSTOMBODY — [binding] #1699: the body of `\pscustom` is dropped without a message (Rust-only); the `wmf:` special is
     empty in the PDF too; one Warning per `\pscustom` (`PLAN_PICTUREPAR`); 2
-  - UNICHARPROTECT — [expansion] a character declared by `\DeclareUnicodeCharacter` is an ordinary macro (`sect08.rs`),
-    `\protected` in LaTeX (utf8.def:157-193): siunitx's `°` → `\degree` → `°` loops (3 papers, 34,639 words;
-    2112.05804). The flag AND the case-mapping site (`latex_constructs/mod.rs` `active_char_kept`) in one pull
-    request, else Cyrillic `\MakeUppercase` regresses (2102.07551). `RC_DEGREEDECL`, `PLAN_UNICHARPROTECT`; 3
   - FLOATCENTER — [schema] a box built inside a capture (`{center}`, `\parbox`) inside a float is judged against the
     capture, so a minipage of sub-floats becomes `logical-block`: invalid `ltx:block` (3 Errors) or panels cut
     from their sub-captions silently; since #1556 (2008.11713). One filter in `block_insertion.rs::insert_block_as`;
@@ -366,48 +350,27 @@ Rust error fixes to [`archive/SYNC_SESSIONS_2026-12.md`](archive/SYNC_SESSIONS_2
     Errors and a Fatal, never good; the one known paper, 0 of 47 census papers; Perl raises an Error by design). LAST
     in this list (DG 2026-12-30); to v0.8.2 with its plan if rc3 has no room; two questions for DG open (a missing
     main file; the main file's title); `PLAN_SUBFILESCLASSMAIN`; 3
-  - CELLGROUPREST — [alignment] what remains of the 13 papers after SINGLES7: 0902.3958, 1102.2782 and 2402.09595 go with
-    the LETPEEK batch (0 Errors on its build), 2104.14025 and 2601.00820 with SINGLES1 (MDWTABSICOL); 1204.0028 (6 Errors,
-    more words than 0.8.0: deluxetable commands typed in a `longtable`) looks like the author's error, pdflatex not run.
-    The three singles are the rows below; study `RC3_CELLGROUPREST`; 1
+  - CELLGROUPREST — [alignment] the last of the 13 papers after SINGLES7: 1204.0028, a `longtable` that holds the
+    deluxetable commands (`\tablecaption`, `\tablehead` of two rows, `\startdata`, `\enddata`), 6 Errors "close boxing
+    group"; pdflatex has none there (`apjfonts` stubbed). A small table of the same commands converts clean: the trigger is
+    not found. The other five have 0 Errors on main. Study `RC3_CELLGROUPREST`; 1
   - FMNOTELABEL — [frontmatter] a `\label` inside an author's footnote drops the note (Paoluzzi and Zimmermann's
     shared note in the study's `a01`); 2 papers; the emitting branch of `frontmatter_api.rs:1551-1557` shows how the
     label is registered; `RC3_FMNOTEDROP` F1; 1
   - LSTINPUTCAPTION — [listings] `\lstinputlisting[caption={…long…},label=…]{f}`: "Argument of \lstinputlisting has an
     extra }", 7 Errors and 624 listing lines lost (2611.31924); not root-caused; with LSTESCAPE; `RC3_LISTFALL`; 1
-  - OVERLAYBASE — [binding] a paper's class that loads a class we bind and TeX Live lacks (`elsart5.cls` over
-    `elsart`) is read raw over a binding without the real class's internals: 40 papers lose their addresses, 23-27
-    Errors each, since #1491 (cond-mat0605226). "It loads the bound file" is a verdict only where TeX Live has that
-    file; else the names test decides (`own_file.rs`, `content.rs`); `BRIEF_OVERLAYBASE`; 3
-  - ROBUSTFORMAT — [expansion] a plain TeX or AMS-TeX document gets LaTeX's robust wrappers since #1593, so
-    `\let\<\negthickspace` ends in an undefined `\x@protect` and a Fatal (hep-th9311040, nlin0010018); no wrapper
-    while the format is not LaTeX (`dialect.rs`); with it `\medspace` and `\[` of the AMS-TeX pool;
-    `BRIEF_ROBUSTFORMAT`; 3
   - SVGNEST — [post] a picture nested in a picture's text builds its page again (regression against 0.8.0);
     `LaTeXML-picture-xhtml.xsl`, `latexml_post/src/svg.rs`; `BRIEF_SVGNEST`; 2
-  - CLASSTHANKSREPLAY — [frontmatter] a class that writes its own title-block footnote ("* Corresponding author
-    (email: …)") loses it in the title-page replay: 104 papers of the Science China family, one more loses
-    `\contributions` (suspected #1611); `sect05.rs`, `cited_title.rs`; `BRIEF_CLASSTHANKSREPLAY`; 3
   - TITLEFNMARKS — [frontmatter] after a class's own `\maketitle` the body's footnotes carry the marks `\maketitle`
-    leaves in force; `sect05.rs`, after CLASSTHANKSREPLAY; `BRIEF_TITLEFNMARKS`; 3
+    leaves in force; `sect05.rs`; `BRIEF_TITLEFNMARKS`; 3
   - SINGLES6 — [binding] four small corrections: plain TeX's `\proclaim` lost its period, the jmlr binding loads
     algorithm2e where the paper's class does not, `\cprotect` with a braced command, `\thmt@original@<env>` under
     thmtools; `BRIEF_SINGLES6`; 3
   - SINGLES8 — [binding] five regressions of one binding each: `\mag` and `[paper]` under aa without a class file (62
     papers), Solar Physics' `\sep` in `\institute`, `amams.sty`'s restated `\align`, collcell without etoolbox;
-    `amstex.rs` after ROBUSTFORMAT; `BRIEF_SINGLES8` (the first replaces row AAGEOM, `RC_FULLRUN_BRACE` 3); 3
+    `BRIEF_SINGLES8` (the first replaces row AAGEOM, `RC_FULLRUN_BRACE` 3); 3
   - SINGLES9 — [binding] natbib's `\ifNAT@par` starts true (a document's own citation command loses its parentheses),
-    a paper's patch of llncs' `\tableofcontents` and that class's "Table of Contents", `pst-key`; `llncs_cls.rs` after
-    SINGLES1; `BRIEF_SINGLES9`; 3
-  - STALELETTESTOPT — [expansion] a user macro with an optional argument leaves `\@let@token` stale: a tab mark a list
-    peeked before `\newcommand\BM[1][]` … `\BM` `\begin{align} a'` ends the cell (2 Errors; pdflatex 0, 0.8.0 0), as LaTeX's
-    `\@testopt` re-lets it. Witness 1611.08231 (4 Errors; 0 with `\@testopt` written out). Fix: let the peeked token where a
-    `Parameter::testopt` is read (`expandable.rs`), only where the meaning changes; opt-in, so nothing that peeks nothing in
-    LaTeX (`\ref`, `\title`, natbib) is touched, which is where LETPEEK's rule for every reader failed; 1
-  - STALELETRESIDUAL — [expansion] the same before the first primed cell of `tabular`, `tabular*`, `array`, `pmatrix`,
-    `cases`, `aligned` (4 Errors) and `tabularx` (11, the text after it lost), whose `[pos]` peek re-lets in LaTeX, where no
-    definer stands between or it stands in a group; pdflatex 0, 0.8.0 0. No paper seen. Fix: the same declaration on the
-    `[pos]` parameter; 1
+    a paper's patch of llncs' `\tableofcontents` and that class's "Table of Contents", `pst-key`; `BRIEF_SINGLES9`; 3
   - NEWTABLEBREAK — [binding] astro-ph0403463 (Fatal, the 100-Error cap): `\newcommand\newtablebreak{\cr\ptable@@split}`
     calls an emulateapj5 internal we lack; after the `\cr` 99 "Extra alignment tab '&'" and 2,128 words lost (0.8.0: 1
     Error); 2
@@ -423,6 +386,20 @@ Rust error fixes to [`archive/SYNC_SESSIONS_2026-12.md`](archive/SYNC_SESSIONS_2
     (`additions.rs:185`) records nothing. 34 census papers test such a name; 8 converted, none loses a figure; 1
   - TITLESECNOSTRUTS — [binding] `\nostruts` in a titlesec format is undefined, 1 Error; pdflatex 0: a no-op line in
     `titlesec_sty.rs`; 1
+  - PSPLOTFILESPECIAL — psfig and old epsfig copies read raw draw a figure given an `angle=` (0 too) by
+    `\special{ps: plotfile f1.eps }` between `ps::[begin] … startTexFig` and `ps::[end] endTexFig` (epsfig v1.20
+    `\psfig@start`); our `\special` (`latexml_engine/src/tex_file_io.rs`) passes it over with an Info, so the figure is
+    lost with no Error (0.8.0 read the copy as epsfig and kept it). Witness astro-ph0306259 (its 4 Errors gone since
+    SINGLES11, the graphic still missing); 1
+  - OWNENDDOCUMENTOPEN — [engine] a class's own `\enddocument` ending in `\@@end` (tADP2e.cls:1222) runs in place of
+    `\lx@finalize@document` (sect01.rs `user_enddocument`; sect13.rs `end_the_job`), so what the document ended inside of is
+    never recorded (OD 542): a kernel `\itemize` left open keeps every later section and the bibliography, with no "end
+    inside a group" Warning. Witness cond-mat0606771: Fatal, 101 Errors, 71,186 words for 0.8.0's 83,098 and 0 Errors;
+    pdflatex 0. Minimal: `\documentclass{tADP2e}`, `\itemize \item a \section{B}`, a bibliography (2 Errors). Fix: `\@@end`
+    records the open groups as the finalizer does (`end_inside_groups`); 1
+  - CASELOCALEKEY — [expansion] `\MakeUppercase[locale=el]{άλφα}` (LaTeX's key, latex.ltx:22342-22366) ignores the key: since
+    UNICHARPROTECT it prints `΄ΑΛΦΑ`, pdflatex and the build before `ΑΛΦΑ`; babel's Greek is right. `words=all` is ignored too. Fix:
+    `sect13.rs`'s three `\lx@Make…case@robust` set `{__kernel}`'s keys and let `\BCPdata` answer them. No paper seen; 1
 
 ---
 
