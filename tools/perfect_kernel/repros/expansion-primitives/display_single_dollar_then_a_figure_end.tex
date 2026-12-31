@@ -1,0 +1,22 @@
+% mechanism: as `display_stray_ends_before_the_figure_ends`, the first display ended by a single `$` (tex.web §1197)
+%   and not by a blank line.
+% witness: synthetic (REV_KRN28_r1 / PLAN_KRN28R2 `r0fig`)
+% oracle:  pdflatex 3 `!`
+% engines: rust (MAIN1728) 1 Error, the figure whole; (KRN28 round 0) 2 Errors, 1 Warning, the following words inside
+%   the figure
+% expect:  3 Errors; the figure closed after its caption; both paragraphs after it
+% status:  GREEN (KRN28 round 2)
+% row:     errors 3
+% row:     count 1 `tex="a=b"`
+% row:     has `</caption> </figure> <para xml:id="p2"> <p>Next words.</p> </para> <para xml:id="p3"> <p>Second paragraph words.</p>`
+% row:     lacks `Nextwords`
+\documentclass{article}
+\begin{document}
+Before words.
+\begin{figure}
+$$ a = b$ c = d $$
+\caption{Cap words}\end{figure}
+Next words.
+
+Second paragraph words.
+\end{document}

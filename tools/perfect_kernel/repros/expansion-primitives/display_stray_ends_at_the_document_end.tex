@@ -1,0 +1,18 @@
+% mechanism: tex.web §1046-1047: `\end{document}` runs `\par` (`\clearpage`). Ours: the same `\par`; the inserted end
+%   reverts as nothing (`\lx@end@display@math@inserted`, tex_math.rs), so no `$$` reaches a `tex` attribute.
+% witness: synthetic (REV_KRN28_r1 / PLAN_KRN28R2 `n_enddoc`, `s2a`)
+% oracle:  pdflatex 4 `!`
+% engines: rust (MAIN1728) 0 Errors, one display "a=b c=d"; (KRN28 round 1) `tex="e$$"`
+% expect:  4 Errors; the document closes cleanly; the last display's `tex` is "e"
+% status:  GREEN (KRN28 round 2)
+% row:     errors 4
+% row:     count 2 `<equation `
+% row:     has `tex="a=b"`
+% row:     has `<p>c = d</p> <equation xml:id="S0.Ex2"> <Math mode="display" tex="e" text="e"`
+\documentclass{article}
+\begin{document}
+Before words.
+$$ a = b
+
+c = d $$ e
+\end{document}

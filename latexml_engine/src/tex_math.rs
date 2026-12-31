@@ -800,16 +800,6 @@ fn ender_reversion(whatsit: &Whatsit, shift: Tokens) -> Tokens {
   }
 }
 
-// tex.web §1193 `cur_group=math_shift_group`: a `$` (or a `\par`, §1046-1047) meets a `$$`/`\[` display's own frame
-// (`DISPLAY_FORMULA`, its value the body's boxing level): no group open (math0612850, math0309133), no constructor
-// argument (math0110279, 2207.12569). Rule: cond-mat0304477, quant-ph0007032, 2110.14271; not reached: alg-geom9411003
-// (open amstex `\cfrac` frames), 1212.6151 (pictex in `$$`). Guards: the rows of `expansion-primitives/display_*`.
-pub(crate) fn display_ends_at_shift() -> bool {
-  is_value_bound("BOUND_MODE", Some(0))
-    && is_value_bound(DISPLAY_FORMULA, Some(0))
-    && get_boxing_level() as i64 <= lookup_int(DISPLAY_FORMULA)
-}
-
 /// The deferred twin fires when the group that swallowed the math shift
 /// ends. If the math frame is now on top, the mode ends; if not, the next
 /// frame decides: a REAL TeX group (`{`, `\bgroup`, `\begingroup`) is one
@@ -1135,6 +1125,7 @@ LoadDefinitions!({
       // value the body's boxing level, read by `display_ends_at_shift`)
       if !in_alignment {
         assign_frame_value(DISPLAY_FORMULA, get_boxing_level() as i64);
+        record_formula_input();
       }
     },
     // Perl #2798: display math carries padtop=\abovedisplayskip,
@@ -1177,6 +1168,7 @@ LoadDefinitions!({
       // environment's `\begingroup`, lost the whole alignment. OXIDIZED_DESIGN #553.
       if !in_alignment {
         assign_frame_value(INLINE_FORMULA, true);
+        record_formula_input();
       }
     },
     properties   => { stored_map!("mode" => "math") },
@@ -1195,6 +1187,20 @@ LoadDefinitions!({
     before_digest => { end_math_or_defer("math", "\\lx@end@inline@math@inserted")?; },
     after_digest => sub[whatsit] {
       if take_ender_reread() { whatsit.set_property("lx@reread", true); }
+      Ok(Vec::new())
+    },
+    reversion    => Tokens!()
+  );
+  // Its display twin (stomach.rs `insert_dollar_sign`): the display ends, then TeX's second Error — the token after the
+  // inserted `$` is no `$` (tex.web §1197 "Display math should end with $$"). OD 1625.
+  DefConstructor!(T_CS!("\\lx@end@display@math@inserted"), None, None,
+    before_digest => { end_math_or_defer("display_math", "\\lx@end@display@math@inserted")?; },
+    after_digest => sub[whatsit] {
+      if take_ender_reread() {
+        whatsit.set_property("lx@reread", true);
+      } else {
+        Error!("expected", "$", "Missing $ closing display math.\nThe display ends here, as if $$ had been typed.");
+      }
       Ok(Vec::new())
     },
     reversion    => Tokens!()
@@ -2204,13 +2210,16 @@ LoadDefinitions!({
   // `perfect_kernel_batch56::eqno_digests_its_tag_material`.
   DefMacro!("\\eqno", "\\lx@eqno");
   Let!("\\leqno", "\\eqno");
-  // by meaning, as Perl's `defined_as` (TeX_Math.pool.ltxml:1245-1253): `\let\dollar=$` ends the tag too
+  // by meaning, as Perl's `defined_as` (TeX_Math.pool.ltxml:1245-1253): `\let\dollar=$` ends the tag too; and the end
+  // `insert_dollar_sign` inserts at a `\par` or a heading, and a `\[`, before which the display ends (stomach.rs, OD 1625)
   fn eqno_stops_at(t: &Token) -> bool {
     t.defined_as(&T_MATH!())
       || t.defined_as(&T_CS!("\\]"))
       || t.defined_as(&T_CS!("\\cr"))
       || t.defined_as(&T_CS!("\\lx@hidden@cr"))
       || t.defined_as(&T_CS!("\\lx@end@display@math"))
+      || t.defined_as(&T_CS!("\\lx@end@display@math@inserted"))
+      || t.defined_as(&T_CS!("\\lx@begin@display@math"))
       || t.defined_as(&T_CS!("\\begingroup"))
       || t.with_str(|s| s.starts_with("\\begin{") || s.starts_with("\\end{"))
   }

@@ -134,7 +134,24 @@ pub(crate) fn load() -> Result<()> {
   NewCounter!("secnumdepth");
   DefMacro!(
     "\\@startsection{}{}{}{}{}{} OptionalMatch:*",
-    sub[(type_tokens, level_arg, _ignore3, _ignore4, _ignore5, last_arg, flag)] {
+    sub[(type_tokens, level_arg, indent_arg, before_arg, after_arg, last_arg, flag)] {
+      // A heading met in an open formula: latex.ltx:17231-17233 `\@startsection` runs `\par`, tex.web §1046-1047 —
+      // "Missing $ inserted", the formula's end and this heading read again (stomach.rs `insert_dollar_sign`). Ending
+      // the mode from here lost the formula's last box with no Error (`$ a = b + c + d` + `\section{Next}`). OD 1625.
+      if lookup_bool_sym(pin!("IN_MATH")) {
+        let mut again = vec![T_CS!("\\lx@startsection")];
+        for arg in [&type_tokens, &level_arg, &indent_arg, &before_arg, &after_arg, &last_arg] {
+          again.push(T_BEGIN!());
+          again.extend(arg.unlist_ref().iter().cloned());
+          again.push(T_END!());
+        }
+        if flag.is_some() {
+          again.push(T_OTHER!("*"));
+        }
+        if insert_dollar_sign(Tokens::new(again))? {
+          return Ok(Tokens!());
+        }
+      }
       // Aside: Guard mode
       // Never start sections in math mode -- this is a good recovery point for broken documents
       if lookup_bool_sym(pin!("IN_MATH")) {

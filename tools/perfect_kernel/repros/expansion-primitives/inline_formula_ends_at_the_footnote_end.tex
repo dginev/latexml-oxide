@@ -1,0 +1,26 @@
+% mechanism: the inline twin of `display_stray_ends_at_the_footnote_end`: the note's input ends with the formula
+%   opened in it still open (`close_formula_at_input_end`, stomach.rs).
+% witness: synthetic (REV_KRN28_r1 / PLAN_KRN28R2 `il_footnote`)
+% oracle:  pdflatex 1 `!`
+% engines: rust (MAIN1728) 2 Errors ("Attempt to end mode internal_vertical"), 1 Warning: "morewordshere", "Nextwords"
+%   italic
+% expect:  1 Error; the note holds "note" and the formula; the paragraph goes on as text
+% status:  GREEN (KRN28 round 2)
+% row:     errors 1
+% row:     has `tex="a=b"`
+% row:     has `</Math></note> more words here. Next words.</p>`
+% row:     has `<p>Second paragraph words.</p>`
+% row:     lacks `Nextwords`
+\documentclass{article}
+
+\begin{document}
+Before words.
+Text\footnote{note $ a = b
+} more words here.
+Next words.
+
+Second paragraph words.
+
+\section{Later}
+Later section words with $y$ math.
+\end{document}

@@ -1,0 +1,27 @@
+% mechanism: CONTROL: in an `l` cell `$$` is an empty formula (tex.web §1138, restricted horizontal mode) and a
+%   formula in an alignment carries no mark, so no site of `insert_dollar_sign` is reached.
+% witness: synthetic (REV_KRN28_r1 / PLAN_KRN28R2 `n_tabcell`)
+% oracle:  pdflatex 0 `!`
+% engines: rust (MAIN1728) 0 Errors, the same XML
+% expect:  unchanged: 0 Errors, the cell's words as text
+% status:  CONTROL
+% row:     errors 0
+% row:     has `<td align="left">a = b c</td> <td align="left">x</td>`
+% row:     has `</tabular> Next words.</p>`
+\documentclass{article}
+\begin{document}
+Before words.
+\begin{tabular}{ll}
+$$ a = b
+
+c $$ & x \\
+\end{tabular}
+Next words.
+
+Second paragraph words.
+
+\section{Later}
+Later section words with $y$ math.
+\begin{equation} u = v \label{eu}\end{equation}
+Final words \ref{eu}.
+\end{document}

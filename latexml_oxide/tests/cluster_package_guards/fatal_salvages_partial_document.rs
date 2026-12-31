@@ -906,19 +906,20 @@ fn a_digestion_fatal_closes_each_unfinished_construct() {
     ),
     (
       // a display ends the paragraph (tex.web §1145), no paragraph end before it: it follows the formula with the rest
-      // (round 0: the equation in <XMath>, E=1; 1512.04051, 1903.08357)
+      // (round 0: the equation in <XMath>, E=1; 1512.04051, 1903.08357). Since KRN28 `\begin{equation}` ends the open
+      // formula with TeX's "Missing $ inserted" (OD 1625), so the words after it are text, as on pdflatex's page.
       "a display in unfinished inline math: the displays follow the formula",
       include_str!(
         "../../../tools/perfect_kernel/repros/rhai-bindings/digest_fatal_after_a_display_in_unfinished_inline_math.tex"
       ),
-      0,
+      1,
       0,
       &[
         ("p", &[
           "<p>First paragraph.</p>",
           "<p>Before <Math mode=\"inline\" tex=\"a=b\" text=\"a = b\" xml:id=\"p2.m1\"><XMath><XMApp><XMTok meaning=\"equals\" role=\"RELOP\">=</XMTok><XMTok font=\"italic\" role=\"UNKNOWN\">a</XMTok><XMTok font=\"italic\" role=\"UNKNOWN\">b</XMTok></XMApp></XMath></Math> and <Math mode=\"inline\" tex=\"c,Leadwords\" text=\"list@(c, L * e * a * d * w * o * r * d * s)\" xml:id=\"p2.m2\"><XMath><XMDual><XMApp><XMTok meaning=\"list\"/><XMRef idref=\"p2.m2.1\"/><XMRef idref=\"p2.m2.2\"/></XMApp><XMWrap><XMTok font=\"italic\" role=\"UNKNOWN\" xml:id=\"p2.m2.1\">c</XMTok><XMTok role=\"PUNCT\">,</XMTok><XMApp xml:id=\"p2.m2.2\"><XMTok meaning=\"times\" role=\"MULOP\">\u{2062}</XMTok><XMTok font=\"italic\" role=\"UNKNOWN\">L</XMTok><XMTok font=\"italic\" role=\"UNKNOWN\">e</XMTok><XMTok font=\"italic\" role=\"UNKNOWN\">a</XMTok><XMTok font=\"italic\" role=\"UNKNOWN\">d</XMTok><XMTok font=\"italic\" role=\"UNKNOWN\">w</XMTok><XMTok font=\"italic\" role=\"UNKNOWN\">o</XMTok><XMTok font=\"italic\" role=\"UNKNOWN\">r</XMTok><XMTok font=\"italic\" role=\"UNKNOWN\">d</XMTok><XMTok font=\"italic\" role=\"UNKNOWN\">s</XMTok></XMApp></XMWrap></XMDual></XMath></Math></p>",
-          "<p><text font=\"italic\">Midwords</text></p>",
-          "<p><text font=\"italic\">Tailwords</text></p>",
+          "<p>Mid words</p>",
+          "<p>Tail words </p>",
         ]),
         ("equation", &[
           "<equation xml:id=\"S0.E1\"><tags><tag>(1)</tag><tag role=\"refnum\">1</tag></tags><Math mode=\"display\" tex=\"x=1\" text=\"x = 1\" xml:id=\"S0.E1.m1\"><XMath><XMApp><XMTok meaning=\"equals\" role=\"RELOP\">=</XMTok><XMTok font=\"italic\" role=\"UNKNOWN\">x</XMTok><XMTok meaning=\"1\" role=\"NUMBER\">1</XMTok></XMApp></XMath></Math></equation>",

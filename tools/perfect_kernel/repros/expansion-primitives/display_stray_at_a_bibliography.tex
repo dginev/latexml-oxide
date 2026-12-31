@@ -1,0 +1,17 @@
+% mechanism: `\begin{thebibliography}` runs `\section*`, whose `\par` ends the stray display (tex.web §1046-1047).
+%   Ours builds the bibliography's section without `\@startsection`, and no test by meaning separates this begin from
+%   `\begin{minipage}`, which a display may hold.
+% witness: synthetic (REV_KRN28_r1 `c_bib`)
+% oracle:  pdflatex 7 `!`; "References [1] Author, Title."
+% engines: rust (MAIN1728) 0 Errors; (KRN28 rounds 1, 2) 6 Errors: `<bibliography>` "isn't allowed in XMath", the
+%   entry read as math
+% expect:  the bibliography outside the display (row DISPLAYBIBEND)
+% status:  RED
+\documentclass{article}
+\begin{document}
+Before words.
+$$ a = b
+
+c = d $$
+\begin{thebibliography}{9}\bibitem{a} Author, Title.\end{thebibliography}
+\end{document}

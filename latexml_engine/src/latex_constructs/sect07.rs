@@ -342,6 +342,7 @@ pub(crate) fn load() -> Result<()> {
       // `DISPLAY_FORMULA`, its value the body's boxing level)
       if !in_alignment {
         assign_frame_value(DISPLAY_FORMULA, get_boxing_level() as i64);
+        record_formula_input();
       }
     },
     properties   => { ref_step_id("equation") },

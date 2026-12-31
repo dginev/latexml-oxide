@@ -3585,7 +3585,9 @@ const KERNEL_TOKEN_SPELLINGS: &[(&str, usize)] = &[
   // (HANDBACKBLOCK round 1, 85 -> 86: the text a `$` opened in math is known the same way, by its definition,
   // `\lx@begin@inmath@text`, `stomach::is_math_shift_text`; no token is read)
   // (IFSTUBRUNOFF, 86 -> 85: the undefined `\if…` name test is `state::stubs_as_conditional`'s, shared with the gullet's stub)
-  ("latexml_core/src/stomach.rs", 85),
+  // (KRN28 round 2, 85 -> 87: `ends_open_formula` and `is_end_code_around_formula` read a definition's declared mode and
+  // an `\endX`'s body, `with_meaning`; the over-approximate count takes the meaning read for a spelling)
+  ("latexml_core/src/stomach.rs", 87),
   // (MEMB, -1: `be_absorbed` reads its text through `arena::with`, not `get_string()`)
   ("latexml_core/src/tbox.rs", 2),
   ("latexml_core/src/telemetry.rs", 1),

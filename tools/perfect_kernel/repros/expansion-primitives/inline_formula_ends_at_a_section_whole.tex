@@ -1,0 +1,18 @@
+% mechanism: tex.web §1046-1047 at `\@startsection`'s `\par`. Ours ended the mode from inside the macro (sect04.rs),
+%   and the formula's body loop took its last box for the closing trailer: the "d" was lost with no Error. Now
+%   `insert_dollar_sign`, the heading read again.
+% witness: synthetic (REV_KRN28_r1 / PLAN_KRN28R2 `il_section2`)
+% oracle:  pdflatex 1 `!`
+% engines: rust (MAIN1728) 0 Errors, `tex="a=b+c+"`: the "d" lost silently (Perl keeps it)
+% expect:  1 Error; `tex="a=b+c+d"`; the section after it
+% status:  GREEN (KRN28 round 2)
+% row:     errors 1
+% row:     has `tex="a=b+c+d"`
+% row:     has `Next</title> <para xml:id="S1.p1"> <p>Next words.</p>`
+\documentclass{article}
+\begin{document}
+Before words.
+$ a = b + c + d
+\section{Next}
+Next words.
+\end{document}

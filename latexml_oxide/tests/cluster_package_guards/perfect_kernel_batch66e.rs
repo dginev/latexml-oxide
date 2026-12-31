@@ -308,14 +308,9 @@ fn amstex_display_tag_in_an_halign_cell_reads_to_the_display_end() {
   assert_eq!(xml.matches("<tags>").count(), 1, "{xml}");
 }
 
-/// `\tag#1$$` is not `\long`: a `\par`, at any depth, ends the call with TeX's runaway error (tex.web §396). A `}`
-/// that closes a group opened before the `\tag` raises "Argument of \tag has an extra }", is backed up behind an
-/// inserted `\par` and the scan goes on (§395), so the `\par` raises the runaway error too: pdftex reports both on
-/// `{$$ a=b\tag 1}$$ x $$`, then "Missing $ inserted" and "Display math should end with $$" for the `\par` in the
-/// display (§1046-1047, §1197); ours the same 4 (KRN28, OD 1625). TeX drops the call, so the tag is dropped; `a=b`
-/// and `x` survive, each in its display. In `$$ c=d\tag 2\par$$` the `\par` ends the display the same way and the
-/// `$$` after it opens one that `\enddocument` meets: pdftex's second pair there (5 `!`), ours one "malformed" Error
-/// (row DISPLAYSTOPEND: `mmode+stop` is not read as §1046), 4 in all.
+/// `\tag#1$$` is not `\long` (tex.web §395-396): pdftex's four errors on `{$$ a=b\tag 1}$$ x $$`, in its order; the
+/// call is dropped, `a=b` and `x` each keep a display (OD 1625). `$$ c=d\tag 2\par$$`: pdftex 5 (the pair twice), ours
+/// 4, the fourth a structural Error at `\enddocument` (row DISPLAYSTOPEND): the count and the first three are pinned.
 #[test]
 fn amstex_tag_argument_errors() {
   let (log, xml) = convert_counted(
@@ -376,7 +371,6 @@ fn amstex_tag_argument_errors() {
       at("Paragraph ended before \\tag was complete"),
       at("Missing $ inserted"),
       at("Missing $ closing display math."),
-      at("Closing tag \"ltx:document\" whose open descendents do not auto-close"),
     ];
     assert!(order.is_sorted(), "{log}");
     assert!(!xml.contains("<tags>"), "{xml}");

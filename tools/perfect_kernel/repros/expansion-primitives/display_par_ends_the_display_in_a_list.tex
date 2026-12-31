@@ -1,6 +1,6 @@
 % mechanism: tex.web §1046-1047 `insert_dollar_sign`: a `\par` in display math inserts the `$` that ends it ("Missing $
 %   inserted", then "Display math should end with $$" at the `\par` read after it, §1197). Ours: the `\par`
-%   constructor's `before_digest` (tex_paragraph.rs), where the display's own frame is on top (`display_ends_at_shift`).
+%   constructor's `insert_dollar_sign` (stomach.rs), where the display's own frame is on top (`display_ends_at_shift`).
 % witness: synthetic (PLAN_KRN28R1 par7)
 % oracle:  pdflatex 4 `!`: the pair, and two more ("Missing } inserted", "Extra }") because a list's `\par` is a macro
 %   whose `{\@@par}` group the inserted `$` meets; the display "a = b", "c" centred, both paragraphs as typed

@@ -1,5 +1,5 @@
 % mechanism: tex.web §1046-1047 `insert_dollar_sign` is ours only where the display's own frame is on top
-%   (tex_math.rs `display_ends_at_shift`): a blank line in an array row, an `\mbox` or a `\frac` argument inside `$$`
+%   (stomach.rs `display_ends_at_shift`): a blank line in an array row, an `\mbox` or a `\frac` argument inside `$$`
 %   is read in a cell's, a box's or an argument's frame and keeps Perl's reading (no Error, the display whole).
 % witness: synthetic (PLAN_KRN28R1 parc2); the shapes of math0608427, astro-ph0209402, 1908.05655
 % oracle:  pdflatex 8 `!` (TeX errs at each blank line)

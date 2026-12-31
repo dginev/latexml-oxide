@@ -1,0 +1,33 @@
+% mechanism: tex.web §1193-1197: `\equation`'s `$$` (latex.ltx:15737) closes the open display. Ours: a display opener
+%   by meaning (`ends_open_formula`, stomach.rs: `\lx@begin@display@math`, a DefEnvironment declared in
+%   `display_math`) met in an open formula inserts the `$` first. A departure from latex.ltx: there "r = s" is then
+%   text and loses its number.
+% witness: synthetic (REV_KRN28_r1 / PLAN_KRN28R2 `c_equation`)
+% oracle:  pdflatex 8 `!`; "r = s (1)", "Next words." text
+% engines: rust (MAIN1728) 0 Errors; (KRN28 round 1) 5 Errors: `<equation>` nested in `<XMath>`, "Nextwords." math
+% expect:  4 Errors; the equation "r=s" numbered (1) on its own; "Next words." text; the later equation (2)
+% status:  GREEN (KRN28 round 2)
+% row:     errors 4
+% row:     count 1 `tex="a=b"`
+% row:     has `<p>c = d</p> <equation xml:id="S0.E1">`
+% row:     has `tex="r=s"`
+% row:     has `</equation> <p>Next words.</p>`
+% row:     has `<p>Second paragraph words.</p>`
+% row:     has `<equation labels="LABEL:eu" xml:id="S1.E2">`
+% row:     lacks `Nextwords`
+\documentclass{article}
+\begin{document}
+Before words.
+$$ a = b
+
+c = d $$
+\begin{equation} r = s \end{equation}
+Next words.
+
+Second paragraph words.
+
+\section{Later}
+Later section words with $y$ math.
+\begin{equation} u = v \label{eu}\end{equation}
+Final words \ref{eu}.
+\end{document}

@@ -1,5 +1,5 @@
 % mechanism: a `$` in a constructor's argument digested inside a display is not the display's (TeX sets the argument in a
-%   box): the rule's cut by boxing level and frame (tex_math.rs `display_ends_at_shift`).
+%   box): the rule's cut by boxing level and frame (stomach.rs `display_ends_at_shift`).
 % witness: math0110279 (`\newcommand{\rw}{\overrightarrow{W$\,\,$}}` used in `$$`)
 % oracle:  pdflatex 0 `!`
 % engines: rust (MAIN1720, KRN28) 2 Errors "Missing $ closing display math." (ignored), one display

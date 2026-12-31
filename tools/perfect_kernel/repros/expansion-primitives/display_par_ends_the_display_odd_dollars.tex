@@ -1,6 +1,6 @@
 % mechanism: tex.web §1046-1047 `insert_dollar_sign`: a `\par` in display math inserts the `$` that ends it ("Missing $
 %   inserted", then "Display math should end with $$" at the `\par` read after it, §1197). Ours: the `\par`
-%   constructor's `before_digest` (tex_paragraph.rs), where the display's own frame is on top (`display_ends_at_shift`).
+%   constructor's `insert_dollar_sign` (stomach.rs), where the display's own frame is on top (`display_ends_at_shift`).
 % witness: synthetic (PLAN_KRN28 c01)
 % oracle:  pdflatex 3 `!`: the display "a", text "b", an empty display, then both paragraphs as typed
 % engines: rust (MAIN1720) 1 Error, one equation "ab", the paragraphs as typed; rust (KRN28 round 0) 3 Errors, "After

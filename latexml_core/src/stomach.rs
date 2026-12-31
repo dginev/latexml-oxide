@@ -4732,29 +4732,136 @@ pub fn formula_reachable(flag: &str) -> bool {
   false
 }
 
-/// tex.web §1046-1047 `insert_dollar_sign`: a command inline math cannot hold (`mmode+par_end`; an environment's end,
-/// whose `\endgroup` meets the math shift group, §1064) arriving in an inline formula — "Missing $ inserted", the
-/// formula's end read first and `again` after it. Returns whether it was inserted. An Error, as TeX's; Perl has no
-/// such recovery, and the formula ran on through the paragraphs to the next `$`, its text and the document's math
-/// swapped (OXIDIZED_DESIGN #553; 65d review probes f4, a18, a19). Guards
-/// `perfect_kernel_batch65n::{par_in_inline_math_ends_the_formula, environment_end_in_inline_math_ends_the_formula}`.
-pub fn insert_dollar_sign(again: Tokens) -> Result<bool> {
-  if lookup_mode() != crate::pin!("math") || !inline_formula_reachable() {
-    return Ok(false);
+/// tex.web §1193 `cur_group=math_shift_group` for a `$$`/`\[` display: its own frame is on top ([`DISPLAY_FORMULA`],
+/// its value the body's boxing level), no group open (math0612850, math0309133), no constructor argument (math0110279,
+/// 2207.12569). Rule: cond-mat0304477, quant-ph0007032, 2110.14271; not reached: alg-geom9411003, 1212.6151. OD 1625.
+pub fn display_ends_at_shift() -> bool {
+  is_value_bound("BOUND_MODE", Some(0))
+    && is_value_bound(DISPLAY_FORMULA, Some(0))
+    && get_boxing_level() as i64 <= lookup_int(DISPLAY_FORMULA)
+}
+
+/// The inserted ender of the formula `insert_dollar_sign` ends now: an inline formula a math shift reaches
+/// ([`inline_formula_reachable`]) or a `$$`/`\[` display whose own frame is on top ([`display_ends_at_shift`]).
+fn inserted_math_ender() -> Option<&'static str> {
+  let mode = lookup_mode();
+  if mode == crate::pin!("math") && inline_formula_reachable() {
+    Some("\\lx@end@inline@math@inserted")
+  } else if mode == crate::pin!("display_math") && display_ends_at_shift() {
+    Some("\\lx@end@display@math@inserted")
+  } else {
+    None
   }
+}
+
+/// tex.web §1046-1047 `insert_dollar_sign` (§1064-1065 for a group's end): what an open formula cannot hold ends it —
+/// "Missing $ inserted", its end read first and `again` after it; returns whether inserted. Perl has no such recovery
+/// (OXIDIZED_DESIGN #553, OD 1625; 65d review f4, a18, a19). Guards `perfect_kernel_batch65n::*`, rows `display_*`.
+pub fn insert_dollar_sign(again: Tokens) -> Result<bool> {
+  let Some(ender) = inserted_math_ender() else {
+    return Ok(false);
+  };
+  let held = if again.is_empty() {
+    "the end of its input".to_string()
+  } else {
+    again.to_string()
+  };
   Error!(
     "expected",
     "$",
     "Missing $ inserted",
-    s!(
-      "I've inserted an end-math symbol before {}, which inline math cannot hold.",
-      again
-    )
+    s!("I've inserted an end-math symbol before {held}, which the open formula cannot hold.")
   );
-  let mut tokens = vec![T_CS!("\\lx@end@inline@math@inserted")];
+  let mut tokens = vec![T_CS!(ender)];
   tokens.extend(again.unlist());
   gullet::unread(Tokens::new(tokens));
   Ok(true)
+}
+
+/// The reading context a formula was opened in ([`gullet::reading_context`]), bound on its frame by its begin
+/// (latexml_engine tex_math.rs, sect07.rs) through [`record_formula_input`].
+const FORMULA_INPUT: &str = "lx@formula@input";
+/// The depth half of [`FORMULA_INPUT`].
+const FORMULA_INPUT_DEPTH: &str = "lx@formula@input@depth";
+/// Set in a formula's frame once input ending in it has had its `$` inserted.
+const FORMULA_DOLLAR_INSERTED: &str = "lx@formula@dollar@inserted";
+
+/// Record on the innermost frame — the formula's, just begun — the reading context it was opened in.
+pub fn record_formula_input() {
+  let (serial, depth) = gullet::reading_context();
+  assign_frame_value(FORMULA_INPUT, Stored::Int(serial as i64));
+  assign_frame_value(FORMULA_INPUT_DEPTH, Stored::Int(depth as i64));
+}
+
+/// The input of an argument digested on its own (`\footnote{note $ a = b}`) ending inside the formula opened in it: the
+/// `$` of [`insert_dollar_sign`], once per formula. Not for a formula opened outside that input (as
+/// [`left_group_input_ended`]), the document's own input (`\end`'s rule, sect13.rs) or a `.bib` field (its own bound).
+fn close_formula_at_input_end() -> Result<bool> {
+  let (current, current_depth) = gullet::reading_context();
+  if current_depth == 0 || digesting_bib_field() {
+    return Ok(false);
+  }
+  let Some(frame) = (0..get_frame_depth()).find(|n| is_value_bound("BOUND_MODE", Some(*n))) else {
+    return Ok(false);
+  };
+  let (Some(Stored::Int(serial)), Some(Stored::Int(depth))) = (
+    value_in_frame(FORMULA_INPUT, frame),
+    value_in_frame(FORMULA_INPUT_DEPTH, frame),
+  ) else {
+    return Ok(false);
+  };
+  if (serial != current as i64 && depth <= current_depth as i64)
+    || value_in_frame(FORMULA_DOLLAR_INSERTED, 0).is_some()
+    || inserted_math_ender().is_none()
+  {
+    return Ok(false);
+  }
+  assign_frame_value(FORMULA_DOLLAR_INSERTED, Stored::Int(1));
+  insert_dollar_sign(Tokens!())
+}
+
+/// Whether an open formula ends at `token`, a constructor by meaning: one that opens display math — the `$$`/`\[` one,
+/// `\lx@begin@display@math`, or an environment's declared in `display_math` (`salvage_end` marks an opener) — or the end
+/// code of the environment around it ([`is_end_code_around_formula`]). Mode first: text pays one value read per token.
+fn ends_open_formula(token: &Token) -> bool {
+  let mode = lookup_mode();
+  if mode != crate::pin!("math") && mode != crate::pin!("display_math") {
+    return false;
+  }
+  let display = Some(crate::pin!("display_math"));
+  let opens_display_environment = with_meaning(token, |meaning| match meaning {
+    Some(Stored::Constructor(d)) => {
+      Some(d.salvage_end.is_some() && d.declared_mode.and_then(|declared| declared.mode) == display)
+    },
+    _ => None,
+  });
+  opens_display_environment.is_some_and(|opens| {
+    opens
+      || token.defined_as(&T_CS!("\\lx@begin@display@math"))
+      || is_end_code_around_formula(token)
+  })
+}
+
+/// Whether the constructor `token` is what `\end{X}` runs (latex.ltx:15384 `\csname end#1\endcsname`) for the
+/// environment X begun before the open formula: `\endX` itself (amsthm's `\endproof`), or the whole body of `\endX`
+/// (amsart's `{pf}`), and no math ender. It closes X's element, as TeX's `\par` there (§1046) does after the formula.
+fn is_end_code_around_formula(token: &Token) -> bool {
+  let Some(formula) = (0..get_frame_depth()).find(|n| is_value_bound("BOUND_MODE", Some(*n)))
+  else {
+    return false;
+  };
+  if open_environment_frame().is_none_or(|environment| environment <= formula) {
+    return false;
+  }
+  let end = T_CS!(s!("\\end{}", lookup_string("current_environment")));
+  let runs = *token == end
+    || with_meaning(&end, |meaning| {
+      matches!(meaning, Some(Stored::Expandable(d))
+        if d.plain_expansion().is_some_and(|body| body.unlist_ref().as_slice() == [*token]))
+    });
+  runs
+    && !token.defined_as(&T_CS!("\\lx@end@display@math"))
+    && !token.defined_as(&T_CS!("\\lx@end@inline@math"))
 }
 
 /// How many source lines past a `\par` read in an inline formula [`formula_continues_past_par`] looks at.
@@ -5359,6 +5466,8 @@ fn digest_body(
     Some(comment) => Some(comment),
     None => match gullet::read_x_token(Some(true), false, None)? {
       None if close_left_group_at_input_end() => gullet::read_x_token(Some(true), false, None)?,
+      // (the input a formula was opened in ends with it open: its `$` is inserted and read, tex.web §1047)
+      None if close_formula_at_input_end()? => gullet::read_x_token(Some(true), false, None)?,
       next => next,
     },
   } {
@@ -5384,10 +5493,10 @@ fn digest_body(
       insert_missing_right(token);
       continue;
     }
-    // The same end met inside an inline formula (`\begin{center}Before $x} after.\end{center}`, 65d review a12): the
-    // environment's `\endgroup` meets the math shift group, and §1064 `off_save` inserts the `$` — "Missing $ inserted",
-    // the formula ended first ([`insert_dollar_sign`]). Before, the end popped the formula's frame as its own.
-    if environment_end && insert_dollar_sign(Tokens!(token))? {
+    // The same end met inside an open formula (`\begin{center}Before $x} after.\end{center}`, 65d review a12), a
+    // binding's `\endX`, and a display opener: the formula ends first, "Missing $ inserted" (tex.web §1064, §1046,
+    // §1193; latex.ltx's `\[` there is `\@badmath`, ours would nest an equation in the formula). OD 1625.
+    if (environment_end || ends_open_formula(&token)) && insert_dollar_sign(Tokens!(token))? {
       continue;
     }
     // The end of the environment around a bare `\X` left open ends X first, as TeX's group does
@@ -5424,7 +5533,7 @@ fn digest_body(
     //   the formula goes on to its own `$` — or, missing that, to the `\par` or environment end where §1047 inserts it
     //   ([`insert_dollar_sign`]), keeping a wrong guess inside the paragraph (65d review a1, a2, a8, a11, a12, a16,
     //   a17, a18, f4). Guard `perfect_kernel_batch65n::stray_brace_in_a_formula_is_deleted`.
-    // Display math (§1047 not applied to it — a blank line in an `equation` is common and tolerated — so a deleted brace
+    // Display math (§1047 reaches only a `$$`/`\[`: a blank line in an `equation` is common and tolerated; a deleted brace
     // would run `{\equation x=1}` on through the document) and a formula in an alignment cell (its `$` may be the cell
     // template's; RED paragraph-mode/cell_end_in_inline_math_inserts_dollar) end at the `}` whatever it closes.
     if gullet::is_right_brace(&token) && is_value_bound("BOUND_MODE", Some(0)) {
