@@ -1,0 +1,18 @@
+% witness: synthetic (the context matrix of TESTOPTLET: \newcommand, twoopt's second look, \expandafter)
+% oracle:  pdflatex 0 errors; prints the text of the row
+% engines: MAIN080, MAIN1742 "none" at each
+% expect:  as pdflatex: \@let@token is the `[` of a given option (latex.ltx:1259-1261), of twoopt's two what the second look saw (twoopt.sty:92-98); \expandafter's one step looks at nothing
+% status:  RED (MAIN1742) -> GREEN (TESTOPTLET)
+% row:     errors 0
+% row:     has `(o) option; () none; (o) none; (op) option; kept none.`
+\documentclass{article}
+\usepackage{twoopt}
+\makeatletter
+\newcommand\BM[1][]{(#1)}
+\newcommandtwoopt\TW[2][][]{(#1#2)}
+\newcommand\seen{\ifx\@let@token[ option\else\ none\fi\let\@let@token\relax}
+\makeatother
+\begin{document}
+\BM[o]\seen; \BM\seen; \TW[o]\seen; \TW[o][p]\seen;
+\expandafter\def\expandafter\kept\expandafter{\BM[o]}kept\seen.
+\end{document}

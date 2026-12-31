@@ -268,6 +268,10 @@ pub fn input_definitions(raw_file: &str, options: InputDefinitionOptions) -> Res
   // (a raw file's own request — a copy's `\RequirePackage{natbib}`, neurips_2024.sty:71: the load TeX sees, which a
   // binding's early load of the package only anticipated; `apply_new_options_on_reload`)
   let requested_by_file = current_origin() == DefinitionOrigin::File;
+  super::additions::note_read_for_class(&match options.extension.as_deref() {
+    Some(ext) if !ext.is_empty() => s!("{}.{ext}", raw_file.trim()),
+    _ => raw_file.trim().to_string(),
+  });
   // (or the document's world, a raw file's or the document's own, made after the preloads)
   let requested_by_documents_world =
     !current_origin().is_latexml_owned() && !lookup_bool("InitialPreloads");

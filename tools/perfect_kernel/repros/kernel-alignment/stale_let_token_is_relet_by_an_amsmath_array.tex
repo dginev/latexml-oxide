@@ -1,0 +1,31 @@
+% witness: synthetic
+% oracle:  pdflatex 0 errors
+% engines: MAIN080 0 errors; MAIN1742 errors in each environment
+% expect:  as pdflatex: the matrices and cases open an \array{...} (amsmath.sty:1073-1075, 1121-1126), which leaves \@let@token as `{`; aligned and alignedat leave \relax (:1503-1508), gathered and multlined the token looked at
+% status:  RED (MAIN1742) -> GREEN (TESTOPTLET)
+% row:     errors 0
+% row:     has `Tail words.`
+\documentclass{article}
+\usepackage{mathtools}
+\makeatletter
+% a setting list ended by a peeked tab mark
+\def\lst#1{\lst@#1&}
+\def\lst@#1{\@ifnextchar&{\@gobble}{\lst@}}
+\newcommand\stale{\lst{n}}
+\makeatother
+\begin{document}
+{\stale$\begin{matrix} a' & b' \end{matrix}$}
+{\stale$\begin{pmatrix} a' & b' \end{pmatrix}$}
+{\stale$\begin{bmatrix} a' & b' \end{bmatrix}$}
+{\stale$\begin{Bmatrix} a' & b' \end{Bmatrix}$}
+{\stale$\begin{vmatrix} a' & b' \end{vmatrix}$}
+{\stale$\begin{Vmatrix} a' & b' \end{Vmatrix}$}
+{\stale$\begin{pmatrix*}[r] a' & b' \end{pmatrix*}$}
+{\stale$\begin{cases} a' & b' \end{cases}$}
+{\stale$\begin{aligned} a' & b' \end{aligned}$}
+{\stale$\begin{alignedat}{1} a' & b' \end{alignedat}$}
+{\stale$\begin{gathered} a' \end{gathered}$}
+{\stale$\begin{multlined} a' \\ b' \end{multlined}$}
+
+Tail words.
+\end{document}

@@ -1,0 +1,24 @@
+% witness: synthetic, the sibling command in a float that is no figure (shape of 2002.00813)
+% oracle:  pdflatex (TL 2025) 0 `!`; "See 1a, 1."
+% engines: rust MAIN1748 = 2 errors, nothing drawn
+% status:  RED (MAIN1748) -> GREEN (PHANTOMSUBFIG)
+% requires: tikz.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     has `LABEL:a" xml:id="scheme1.ss1"> <tags> <tag><text fontsize="90%">(a)</text></tag> <tag role="refnum">1a</tag> </tags> </float> <picture `
+% row:     has `>One</svg:foreignObject>`
+% row:     lacks `<block`
+\documentclass{article}
+\usepackage{tikz,subcaption}
+\usetikzlibrary{matrix}
+\usepackage{float}
+\newfloat{scheme}{t}{los}
+\floatname{scheme}{Scheme}
+\DeclareCaptionSubType{scheme}
+\begin{document}
+\begin{scheme}
+\begin{tikzpicture}\matrix[matrix of nodes]{One{\setcaptionsubtype*\phantomcaption\label{a}}\\};\end{tikzpicture}
+\caption{Main}\label{m}
+\end{scheme}
+See \ref{a}, \ref{m}.
+\end{document}

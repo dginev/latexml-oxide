@@ -137,6 +137,7 @@ fn define_xargs(
         head: T_CS!("\\@protected@testopt@xargs"),
         kernel: T_CS!("\\lx@xargs@protected@testopt@xargs"),
         internal,
+        peeks: false,
       })
     }),
     Some(internal) => params.map(|params| params.with_testopt_call(TestoptCall::kernel(internal))),

@@ -3434,7 +3434,8 @@ const KERNEL_TOKEN_SPELLINGS: &[(&str, usize)] = &[
   ("latexml_core/src/alignment/template.rs", 1),
   // FATNAMES: names and the commands that read files are looked up in the text of the class's files, which has only
   // spellings; five of the seven are the unit tests' tables of such text
-  ("latexml_core/src/binding/additions.rs", 7),
+  // (LOADFILES, 7 -> 8: `\ifdef` in such a text defines nothing, though its name ends in "def")
+  ("latexml_core/src/binding/additions.rs", 8),
   // (int/regfix6, 45 -> 46: `defined_names` skips an expansion primitive after a `\def` in a file's source text — a regex
   // over a raw file's text, where the spelling is the datum, no token decision; REGFIXQ3 review S1)
   // (FRACFOLD, 46 -> 50: `text_font_measured` compares `\f@family`'s text with the NFSS family names, a name as TeX
@@ -3483,7 +3484,9 @@ const KERNEL_TOKEN_SPELLINGS: &[(&str, usize)] = &[
   ("latexml_core/src/definition/argument.rs", 4),
   ("latexml_core/src/definition/conditional.rs", 9),
   ("latexml_core/src/definition/constructor.rs", 2),
-  ("latexml_core/src/definition/expandable.rs", 49),
+  // TESTOPTLET +3: `let_optional_peek` reads three meanings, the peeked token's, `\relax`'s and `\@let@token`'s; no
+  // spelling is read (the over-approximate count takes `lookup_meaning` for one).
+  ("latexml_core/src/definition/expandable.rs", 52),
   // NUMBERMATHSYM +2: `math_code_meaning` reads a token's meaning (`with_meaning`); no spelling is read.
   ("latexml_core/src/definition/math_primitive.rs", 3),
   // LOOPENG 10: the private name `\lx@native@\X`, and expl3's `\tex_<name>:D`, which tells TeX's own primitives.

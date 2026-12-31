@@ -308,6 +308,14 @@ LoadDefinitions!({
   // 2002.03043, 2108.13066, 2501.14271). Perl's takes the float's (subcaption.sty.ltxml:47-56).
   DefMacro!("\\subcaption", r"\@ifstar{\lx@subcaption{*}\caption*}{\lx@subcaption{}\caption}");
   DefMacro!("\\lx@subcaption{}", r"\@ifundefined{@captype}{}{\lx@subcaption@begins{#1}\setcaptionsubtype*}");
+  DefPrimitive!("\\lx@subcaption@begins{}", sub[(star)] {
+    engine::latex_constructs::note_subcaption(star.is_empty());
+  });
+  // subcaption.sty:252-254, its own names: with caption alone a document's `\newcommand{\phantomsubcaption}` is its own
+  // (2205.09766, 2312.16660, 2411.08121).
+  DefMacro!("\\phantomsubcaption", r"\@ifundefined{@captype}{}{\lx@subcaption@begins{*}\setcaptionsubtype*\phantomcaption}");
+  DefMacro!("\\subcaptionlistentry", r"\@ifundefined{@captype}{}{\lx@subcaption@begins{*}\setcaptionsubtype*}\captionlistentry");
+  DefMacro!("\\subcaptiontext", r"\@ifundefined{@captype}{}{\setcaptionsubtype*}\captiontext");
 
   //======================================================================
   // Subfigure environments

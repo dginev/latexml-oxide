@@ -391,20 +391,8 @@ pub(crate) fn load() -> Result<()> {
     Ok(map)
   });
   Let!("\\@@caption", "\\lx@@caption");
-  // A `\phantomsubcaption` with no sub-float around it: the number its labels name, on a sub-float that shows nothing
-  // (2008.12750), as `\subfloat{\label{…}}` makes.
   DefConstructor!("\\lx@phantom@subcaption", sub[document, _args, props] {
-    if makes_its_subfloat(props)
-      && let Some(float_tag) = props.get("captype").map(|t| caption_float_element(&t.to_string()))
-      && caption_can_float(document, float_tag)
-    {
-      let save = document.float_to_element(float_tag, true)?;
-      open_caption_float(document, float_tag, props)?;
-      document.close_element(float_tag)?;
-      if let Some(save) = save {
-        document.set_node(&save);
-      }
-    }
+    place_phantom_subcaption(document, props)?;
   },
   properties => sub[_args] {
     note_bare_subcaption(&do_expand(T_CS!("\\@captype"))?.to_string());

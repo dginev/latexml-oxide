@@ -1,0 +1,26 @@
+% witness: 2503.09244 (`\subcaptionlistentry`), 2404.12080 (its Error; its numbers are row PICTUREBODYREFNUM); subcaption.sty:253-254, caption.sty:660
+% oracle:  pdflatex (TL 2025) 0 `!`; "(a) Text", "(b) Second", "(c)", "(d)", "See 1a, 1b, 1c, 1d."
+% engines: rust MAIN1748 = 2 errors, both undefined, "See 1, 1b, 1, 1." (`\captionlistentry` in the group: 1, 1, silently)
+% status:  RED (MAIN1748) -> GREEN (PHANTOMSUBFIG)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `labels="LABEL:a" `
+% row:     count 1 `<tag role="refnum">1a</tag>`
+% row:     count 1 `<tag role="refnum">1b</tag>`
+% row:     has `labels="LABEL:c" xml:id="S0.F1.sf3"`
+% row:     has `labels="LABEL:d" xml:id="S0.F1.sf4"`
+% row:     has `Text`
+% row:     lacks `Entry`
+\documentclass{article}
+\usepackage{subcaption}
+\begin{document}
+\begin{figure}
+\begin{minipage}{4cm}\subcaptionlistentry{Entry}\label{a}\subcaptiontext*{Text}\end{minipage}%
+\begin{minipage}{4cm}\subcaption{Second}\label{b}\end{minipage}
+\begin{subcaptiongroup}
+C\captionlistentry{Entry three}\label{c}\captiontext*{} D\captionlistentry{Entry four}\label{d}\captiontext*{}
+\end{subcaptiongroup}
+\caption{Main}
+\end{figure}
+See \ref{a}, \ref{b}, \ref{c}, \ref{d}.
+\end{document}

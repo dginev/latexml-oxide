@@ -1,0 +1,12 @@
+% witness: synthetic (sibling of 0705.2938)
+% oracle:  pdflatex 0 errors
+% engines: MAIN1749 0 errors; the document's \volume is dropped where such a definition counts as TeX's
+% expect:  as pdflatex "ADDR(Rome)": the package its class loads defines \volume only in a false branch and in a group
+% status:  GREEN (no-regression control of LOADFILES; 0.8.0 printed "Rome")
+% row:     errors 0
+% row:     has `ADDR(Rome) end.`
+\documentclass{lxldfkeeps}
+\newcommand{\volume}[1]{ADDR(#1)}
+\begin{document}
+\volume{Rome} end.
+\end{document}

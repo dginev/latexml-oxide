@@ -1,0 +1,23 @@
+% witness: synthetic: a macro with an optional argument just before \ifmmode, \else and \fi
+% oracle:  pdflatex 0 errors
+% engines: MAIN080, MAIN1742 0 errors; 3 errors and lost text where the conditional it looks at stays in \@let@token
+% expect:  as pdflatex: a branch skipped later that names \@let@token (\futurelet in \ifdraft…\fi) ends at its own \fi (tex.web §494)
+% status:  GREEN (no-regression control of TESTOPTLET)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `bold</text> final. More.`
+% row:     has `bold</text> final. Tail words.`
+\documentclass{article}
+\newcommand\x[1][d]{(#1)}
+\newif\ifdraft
+\makeatletter
+\newcommand\mk{\ifdraft draft\futurelet\@let@token\chk\else final\fi}
+\def\chk{\ifx\@let@token.dot\fi}
+\newcommand\before{\x\ifmmode m\else t\fi}
+\newcommand\within{\ifmmode\x\else\x\fi}
+\makeatother
+\begin{document}
+\within{} \textbf{bold} \mk. Tail words.
+\section{S}
+\before{} \textbf{bold} \mk. More.
+\end{document}
