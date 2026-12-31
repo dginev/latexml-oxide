@@ -1,0 +1,3 @@
+# tools/lint_prop_unwrap_baseline.txt — the property unwraps tools/lint_prop_unwrap.py admits.
+# `<file>\t<the match, blanks removed>  # <reason>`; it only shrinks (a stale entry fails).
+latexml_core/src/state.rs	tag_properties.get_mut(&tag).unwrap()  # the document model's tag table (tag -> its properties), not a whatsit's property map; the entry is inserted just above

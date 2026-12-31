@@ -169,6 +169,7 @@ pub mod hld_cls;
 pub mod iclr_sty;
 pub mod imakeidx_sty;
 pub mod jurabib_sty;
+pub mod kao_sty;
 pub mod kapproc_cls;
 pub mod kbordermatrix_sty;
 pub mod kluwer_cls;
@@ -283,6 +284,7 @@ pub mod ltnews_cls;
 pub mod ltxdockit_cls;
 pub mod luacode_sty;
 pub mod luatexbase_sty;
+pub mod marginfix_sty;
 pub mod mathpartir_sty;
 pub mod mathspec_sty;
 pub mod mciteplus_sty;
@@ -579,6 +581,7 @@ pub const BINDINGS: &[(&str, &str, BindingLoader)] = &[
   ("hepparticles", "sty", hepparticles_sty::load_definitions),
   ("jpc", "sty", jpc_sty::load_definitions),
   ("kapproc", "cls", kapproc_cls::load_definitions),
+  ("kao", "sty", kao_sty::load_definitions),
   ("kbordermatrix", "sty", kbordermatrix_sty::load_definitions),
   ("kluwer", "cls", kluwer_cls::load_definitions),
   ("kotexutf", "sty", kotexutf_sty::load_definitions),
@@ -799,6 +802,7 @@ pub const BINDINGS: &[(&str, &str, BindingLoader)] = &[
   ("caption2", "sty", caption2_sty::load_definitions),
   ("curve2e", "sty", curve2e_sty::load_definitions),
   ("dhucs", "sty", dhucs_sty::load_definitions),
+  ("marginfix", "sty", marginfix_sty::load_definitions),
   ("mathpartir", "sty", mathpartir_sty::load_definitions),
   ("nag", "sty", nag_sty::load_definitions),
   ("oldlfont", "sty", oldlfont_sty::load_definitions),

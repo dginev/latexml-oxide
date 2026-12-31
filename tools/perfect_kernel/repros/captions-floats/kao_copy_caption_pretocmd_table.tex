@@ -1,0 +1,53 @@
+% mechanism: the same step where kao's table hook is `\pretocmd{\caption}{…}` (etoolbox patches the plain macro the step
+%   left) and the base class is scrartcl (kaohandt); the figure hook is the `\let` copy (OD 1626)
+% shape of: 2608.11246 (its kao.sty:653 and :675-677 under kaohandt = scrartcl)
+% oracle:  pdflatex on TL 2025 stops with "TeX capacity exceeded, sorry [parameter stack size=20000]"; with the step
+%   written out it prints Figure 1: Plain caption. / Figure 2: Optional caption. / Table 1: Table caption., as the
+%   document without kao's idiom
+% engines: rust MAIN1719: Fatal, no document
+% expect:  three captions, numbered as without kao
+% status:  GREEN
+% requires: scrartcl.cls caption.sty floatrow.sty etoolbox.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     fatals 0
+% row:     count 3 `<caption>`
+% row:     has `<caption><tag close=": ">Figure 1</tag>Plain caption.</caption>`
+% row:     has `<caption><tag close=": ">Figure 2</tag>Optional caption.</caption>`
+% row:     has `<caption><tag close=": ">Table 1</tag>Table caption.</caption>`
+% row:     has `labels="LABEL:tab:a"`
+\begin{filecontents*}[overwrite]{kao.sty}
+\ProvidesPackage{kao}
+\RequirePackage{etoolbox}
+\RequirePackage{xparse}
+\RequirePackage[hypcap=true]{caption}
+\RequirePackage{floatrow}
+\newtoggle{kaocaption}
+\AtBeginEnvironment{figure}{%
+  \let\oldcaption\caption%
+  \RenewDocumentCommand{\caption}{s o m}{%
+    \IfBooleanTF{#1}{\oldcaption*{#3}}{\IfValueTF{#2}{\oldcaption[#2]{#3}}{\oldcaption{#3}}}%
+    \toggletrue{kaocaption}}}
+\AtEndEnvironment{figure}{\iftoggle{kaocaption}{}{\RawFloats\centering}\togglefalse{kaocaption}}
+\AtBeginEnvironment{table}{\pretocmd{\caption}{\toggletrue{kaocaption}}{}{}}
+\AtEndEnvironment{table}{\iftoggle{kaocaption}{}{\RawFloats\centering}\togglefalse{kaocaption}}
+\end{filecontents*}
+\documentclass{scrartcl}
+\usepackage{kao}
+\begin{document}
+\section{One}
+Text.
+\begin{figure}
+X
+\caption{Plain caption.\label{fig:a}}
+\end{figure}
+\begin{figure}
+Y
+\caption[Short]{Optional caption.}\label{fig:b}
+\end{figure}
+\begin{table}
+\caption{Table caption.}\label{tab:a}
+\begin{tabular}{c}a\end{tabular}
+\end{table}
+See \ref{fig:a}, \ref{fig:b}, \ref{tab:a}.
+\end{document}

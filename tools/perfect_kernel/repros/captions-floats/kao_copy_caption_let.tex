@@ -1,0 +1,74 @@
+% mechanism: a kao.sty read through its binding gets `\caption` as a plain macro (a `\DeclareCommandCopy` of the current
+%   one) at `env/figure/begin` and `env/table/begin`, ahead of kao's chunk, so kao's `\let\oldcaption\caption` copies a
+%   macro as it did under the KOMA-Script of the papers' years; tocbasic.sty:1354-1369 makes `\caption` an ltcmd
+%   command today and the `\let` copies only its wrapper (OD 1626)
+% shape of: 2204.01782 (its kao.sty:595-618 under kaobook = scrbook); the same block in 2309.15446 2404.00617 2209.00616
+%   2312.14850 2106.11974 2611.08997 2611.37960 2507.02970 2503.03798 2607.22917
+% oracle:  pdflatex on TL 2025 stops with "TeX capacity exceeded, sorry [parameter stack size=20000]"; the expectation is
+%   the same document without kao's idiom, which is also what pdflatex prints for the file with the step written out:
+%   Figure 1.1: Plain caption. / Figure 1.2: Optional caption. / Figure 1.3: Wide caption. / Table 1.1: Table caption. /
+%   Figure 1.4: Captionof caption.
+% engines: rust MAIN1719: Fatal, no document
+% expect:  five captions, numbered as without kao; the optional argument in the list entry; both labels on their figures
+% status:  GREEN
+% requires: scrbook.cls caption.sty floatrow.sty etoolbox.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     fatals 0
+% row:     count 5 `<caption>`
+% row:     has `<caption><tag close=": ">Figure 1.1</tag>Plain caption.</caption>`
+% row:     has `<toccaption><tag close=" ">1.2</tag>Short</toccaption>`
+% row:     has `<caption><tag close=": ">Table 1.1</tag>Table caption.</caption>`
+% row:     has `<caption><tag close=": ">Figure 1.4</tag>Captionof caption.</caption>`
+% row:     has `labels="LABEL:fig:a"`
+% row:     has `labels="LABEL:fig:b"`
+\begin{filecontents*}[overwrite]{kao.sty}
+\ProvidesPackage{kao}
+\RequirePackage{etoolbox}
+\RequirePackage{xparse}
+\RequirePackage[hypcap=true]{caption}
+\RequirePackage{floatrow}
+\newtoggle{kaocaption}
+\AtBeginEnvironment{figure}{%
+  \let\oldcaption\caption%
+  \RenewDocumentCommand{\caption}{s o m}{%
+    \IfBooleanTF{#1}{\oldcaption*{#3}}{\IfValueTF{#2}{\oldcaption[#2]{#3}}{\oldcaption{#3}}}%
+    \toggletrue{kaocaption}}}
+\AtEndEnvironment{figure}{\iftoggle{kaocaption}{}{\RawFloats\centering}\togglefalse{kaocaption}}
+\AtBeginEnvironment{table}{%
+  \let\oldcaption\caption%
+  \RenewDocumentCommand{\caption}{s o m}{%
+    \IfBooleanTF{#1}{\oldcaption*{#3}}{\IfValueTF{#2}{\oldcaption[#2]{#3}}{\oldcaption{#3}}}%
+    \toggletrue{kaocaption}}}
+\AtEndEnvironment{table}{\iftoggle{kaocaption}{}{\RawFloats\centering}\togglefalse{kaocaption}}
+\end{filecontents*}
+\documentclass{scrbook}
+\usepackage{kao}
+\begin{document}
+\chapter{One}
+Text.
+\begin{figure}
+X
+\caption{Plain caption.\label{fig:a}}
+\end{figure}
+\begin{figure}
+Y
+\caption[Short]{Optional caption.}\label{fig:b}
+\end{figure}
+\begin{figure*}
+W
+\caption{Wide caption.}
+\end{figure*}
+\begin{table}
+\caption{Table caption.}\label{tab:a}
+\begin{tabular}{c}a\end{tabular}
+\end{table}
+\begin{center}
+V
+\captionof{figure}{Captionof caption.}
+\end{center}
+\begin{figure}
+no caption here
+\end{figure}
+See \ref{fig:a}, \ref{fig:b}, \ref{tab:a}.
+\end{document}
