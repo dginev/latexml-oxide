@@ -9,9 +9,11 @@ v0.8.1:
 v0.8.2:
 
   - STALELETRESIDUAL — [expansion] a tab mark an old `gastex.sty`'s `\gasset` leaves in `\@let@token` still ends the
-    first primed cell where no definer stands between it and the table, or only a `\newtheorem`, `\usepackage` or
-    `\section` (3 to 5 Errors each, pdflatex 0, 0.8.0 0): LaTeX's own forms of these and `\begin{tabular}` peek too
-    (latex.ltx:18706-18712). No paper seen; 1
+    first primed cell of `tabular`, `tabular*`, `array`, `pmatrix`, `cases`, `aligned` (4 Errors) and `tabularx` (11, the
+    text after it lost) where no definer stands between, or it stands in a group, or only `\def`, `\let`, `\newtheorem`,
+    `\newrobustcmd`, `\DeclareMathOperator`, `\usepackage` or `\section` does; pdflatex 0, 0.8.0 0: LaTeX's `[pos]` peek
+    of these environments re-lets it. `align`, `split`, `gather`, `eqnarray`, `\matrix` and `\halign` have none and err in
+    pdflatex too. Fix: a local let where the bindings read `[pos]`. No paper seen; 1
 
 ## Notes
 

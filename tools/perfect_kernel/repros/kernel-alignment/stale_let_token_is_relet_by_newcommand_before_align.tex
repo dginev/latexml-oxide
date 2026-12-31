@@ -1,0 +1,21 @@
+% witness: synthetic; the class: an alignment with no peek of its own, where only the definer re-lets \@let@token
+% oracle:  pdflatex 0 errors; 24 without the \newcommand (amsmath's align peeks nothing before its first cell)
+% engines: MAIN080 0 errors; MAIN1735 4 (Stray alignment "&")
+% expect:  as pdflatex: \newcommand's last peek (latex.ltx:1229-1261, \@testopt) leaves \@let@token as `{`
+% status:  RED (MAIN1735) -> GREEN (READERLET)
+% row:     errors 0
+% row:     has `a^{\prime}`
+% row:     has `Tail words.`
+\documentclass{article}
+\usepackage{amsmath}
+\makeatletter
+% a setting list ended by a peeked tab mark
+\def\setkeyslist#1{\setkeyslist@#1&}
+\def\setkeyslist@#1{\@ifnextchar&{\@gobble}{\setkeyslist@}}
+\setkeyslist{n}
+\makeatother
+\newcommand{\R}{R}
+\begin{document}
+\begin{align*} a' &= b' \\ c' &= d' \end{align*}
+Tail words.
+\end{document}
