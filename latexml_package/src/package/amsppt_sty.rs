@@ -480,22 +480,38 @@ LoadDefinitions!({
   Tag!("ltx:item", auto_close => true, auto_open => true);
   DefMacro!("\\therosteritem{}", "\\rom{(#1)}");
   // The `\@roster@ID` an outer roster's items number by comes back at the inner one's end (math9506206).
-  DefConstructor!("\\lx@amsppt@roster", "<ltx:enumerate xml:id='#id'>",
+  DefConstructor!("\\lx@amsppt@roster", "<ltx:enumerate xml:id='#id' _roster='#roster_level'>",
     before_digest => {
       leave_horizontal()?;
-      let_i(&T_CS!("\\lx@amsppt@outer@roster@ID"), &T_CS!("\\@roster@ID"), Some(Scope::Local));
-      let items = lookup_number("\\c@UNrosteritem").unwrap_or_default().value_of();
-      assign_value("amsppt@roster@outer@items", Stored::Int(items), Some(Scope::Local));
+      open_roster()?;
     },
-    properties => sub[_args] { RefStepID!("roster") });
+    properties => sub[_args] {
+      let mut props = RefStepID!("roster")?;
+      props.insert("roster_level", Stored::from(get_frame_depth().to_string()));
+      Ok(props)
+    });
   DefConstructor!("\\lx@amsppt@end@roster",
     sub[doc, _args, _props] { doc.maybe_close_element("ltx:enumerate")?; },
     before_digest => {
       leave_horizontal()?;
-      let_i(&T_CS!("\\@roster@ID"), &T_CS!("\\lx@amsppt@outer@roster@ID"), Some(Scope::Global));
-      let items = lookup_int("amsppt@roster@outer@items");
-      assign_register("\\c@UNrosteritem", RegisterValue::Number(Number::new(items)), Some(Scope::Global), vec![])?;
+      end_rosters(1)?;
     });
+  // `\envir@stack` is local (amsppt.sty:113-117): the end of the group a `\roster` was opened in forgets it, and the list ends
+  // there (math-ph0105031, math-ph0105032, math0109056, math9808099, math9909135, math9910052, math9910051,
+  // math0406482).
+  DefConstructor!("\\lx@amsppt@roster@group@ends",
+    sub[doc, _args, props] {
+      let level = props.get("roster_level").and_then(|l| l.to_string().parse().ok()).unwrap_or(usize::MAX);
+      close_rosters_deeper_than(doc, level)?;
+    },
+    before_digest => {
+      let deeper = rosters_deeper_than(get_frame_depth());
+      if deeper > 0 {
+        leave_horizontal()?;
+        end_rosters(deeper)?;
+      }
+    },
+    properties => sub[_args] { Ok(stored_map!("roster_level" => Stored::from(get_frame_depth().to_string()))) });
   DefConstructor!("\\lx@amsppt@roster@item{}",
     "<ltx:item xml:id='#id'>?#1(<ltx:tags><ltx:tag>#1</ltx:tag></ltx:tags>)",
     bounded => true, // (amsppt's `\itembox@` is an `\hbox`: a label's `\bf` ends with it, math9901010)
@@ -511,7 +527,7 @@ LoadDefinitions!({
   });
   RawTeX!(r###"\newcount\rostercount@ \newdimen\rosteritemwd \rosteritemwd16pt
 \let\plainitem@\item
-\def\roster{\lx@amsppt@stack\endroster\lx@amsppt@end@roster \rostercount@\z@ \def\item{\FN@\rosteritem@}%
+\def\roster{\lx@amsppt@stack\endroster\lx@amsppt@end@roster \aftergroup\lx@amsppt@roster@group@ends \rostercount@\z@ \def\item{\FN@\rosteritem@}%
   \lx@amsppt@roster \lx@amsppt@roster@start}
 \def\endroster{\revert@envir\endroster \global\rosteritemwd16\p@ \let\item\plainitem@}
 \def\rosteritem@{\DNii@[##1]{\rostercount@##1\relax\lx@amsppt@roster@item{\therosteritem{\number\rostercount@}}}%
@@ -1406,6 +1422,76 @@ fn braced_name(field: &str) -> Vec<Token> {
   tokens.extend(Explode!(field));
   tokens.push(T_END!());
   tokens
+}
+
+/// The rosters open, innermost last: each one's group level, with the `\@roster@ID` and the item count of the one around
+/// it, which its end puts back.
+const OPEN_ROSTERS: &str = "amsppt@open@rosters";
+
+/// Records a roster opened in the current group.
+fn open_roster() -> Result<()> {
+  let level = get_frame_depth();
+  end_rosters(rosters_deeper_than(level))?;
+  let mut outer = SymHashMap::default();
+  outer.insert("level", Stored::Int(level as i64));
+  outer.insert(
+    "id",
+    lookup_meaning(&T_CS!("\\@roster@ID")).unwrap_or(Stored::None),
+  );
+  let items = lookup_number("\\c@UNrosteritem")
+    .unwrap_or_default()
+    .value_of();
+  outer.insert("items", Stored::Int(items));
+  push_value(OPEN_ROSTERS, Stored::HashStored(outer))
+}
+
+/// How many of the open rosters were opened in a group deeper than `level`.
+fn rosters_deeper_than(level: usize) -> usize {
+  let deeper = |roster: &&Stored| {
+    matches!(roster, Stored::HashStored(outer)
+      if matches!(outer.get("level"), Some(Stored::Int(own)) if *own > level as i64))
+  };
+  with_value(OPEN_ROSTERS, |open| match open {
+    Some(Stored::VecDequeStored(open)) => open.iter().rev().take_while(deeper).count(),
+    _ => 0,
+  })
+}
+
+/// Ends the innermost `count` rosters: the items after them are numbered in the roster around them.
+fn end_rosters(count: usize) -> Result<()> {
+  for _ in 0..count {
+    let Some(Stored::HashStored(outer)) = pop_value(OPEN_ROSTERS)? else {
+      return Ok(());
+    };
+    if let Some(id) = outer.get("id") {
+      assign_meaning(&T_CS!("\\@roster@ID"), id.clone(), Some(Scope::Global));
+    }
+    if let Some(Stored::Int(items)) = outer.get("items") {
+      let items = RegisterValue::Number(Number::new(*items));
+      assign_register("\\c@UNrosteritem", items, Some(Scope::Global), vec![])?;
+    }
+  }
+  Ok(())
+}
+
+/// Closes the open rosters whose group, deeper than `level`, has ended.
+fn close_rosters_deeper_than(document: &mut Document, level: usize) -> Result<()> {
+  let mut outermost = None;
+  let mut node = Some(document.get_node().clone());
+  while let Some(current) = node {
+    let own = current.get_attribute("_roster");
+    if own
+      .and_then(|own| own.parse::<usize>().ok())
+      .is_some_and(|own| own > level)
+    {
+      outermost = Some(current.clone());
+    }
+    node = current.get_parent();
+  }
+  if let Some(roster) = outermost {
+    document.maybe_close_node(&roster)?;
+  }
+  Ok(())
 }
 
 /// Whether a field's item is a paragraph end (a blank line, `\endgraf`), which `\makerefbox`'s `\endgraf` and

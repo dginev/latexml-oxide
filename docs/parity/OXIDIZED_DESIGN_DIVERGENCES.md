@@ -11932,6 +11932,12 @@ the construct is still the insertion point stays in it (the text of an open form
 the end is the test: a construct the end met while still digesting it has no end of its own in the document, so
 nothing after the defect belongs to it more than to its parent — the schema decides, as Perl's autoClose tags do.
 
+**A class's `\list`** (LISTEND): `\lx@list` digests no body, so no whatsit of it spans the end. Its frame says when it
+ended, `\enditemize` or a group's `}` included (`\lx@list@frame@ends`): the element ends there, and a list whose frame
+the document's end abandoned, or whose argument (`\footnote{\itemize\item a}`) ended first, carries `_autoclose`. A
+heading inside a list that ends stays in it (1802.01334). Repros list-structure/heading_closes_an_own_list_left_open,
+heading_inside_an_ended_own_list_stays_CONTROL, footnote_ends_an_own_list_left_open.
+
 **Fidelity given up**: an environment the document ended inside of no longer marks the structure that closed it. An
 unended `center` (`Text A. \begin{center} open center \section{C} …`, pdflatex "\begin{center} … ended by
 \end{document}") kept `class="ltx_centering"` on the following `ltx:section` before 65i, as the PDF centres it; now the

@@ -1,0 +1,23 @@
+% witness: 1201.0205 1002.1549 (informat.cls:470 `\let\itemize\itemizec`, `\enditemize` left alone); 1 malformed Error each at MAIN1742
+% shape of: 1201.0205 1002.1549
+% oracle:  pdflatex 0 errors: "T * a[1] * b[2] U[0]", "* c", "* d V[0]", section 1 (`\enditemize` is `\endlist`, latex.ltx:16063, :16074)
+% engines: rust MAIN080 0 E, `\@listdepth` never stepped back; MAIN1742 1 E (malformed: "itemize" left open), "U" and the section in the item
+% expect:  each list closes at its `\end`, whatever the end command; the text and section 1 after it
+% status:  RED (MAIN1742) -> GREEN (LISTEND)
+% row:     errors 0
+% row:     count 4 `<itemize>`
+% row:     has `<p>b[2]</p>`
+% row:     has `</itemize> <p>U[0]</p>`
+% row:     has `</itemize> <p>V[0]</p>`
+% row:     has `</para> <section inlist="toc" xml:id="S1">`
+\documentclass{article}
+\makeatletter
+\def\depth{[\the\@listdepth]}
+\def\itemizec{\list{*}{\leftmargin1em}}\let\itemize\itemizec \let\enumerate\itemizec \let\description\itemizec
+\makeatother
+\begin{document}
+T \begin{itemize}\item a\depth \begin{enumerate}\item b\depth\end{enumerate}\end{itemize} U\depth
+\begin{enumerate}\item c\end{enumerate}
+\begin{description}\item d\end{description} V\depth
+\section{B} W
+\end{document}

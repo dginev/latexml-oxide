@@ -1,0 +1,16 @@
+% witness: 1802.01334 (the whole appendix inside a `{changemargin}` list, main.tex:39); the twin of heading_closes_an_own_list_left_open.tex
+% oracle:  pdflatex 0 errors: "T", "* in one", "Run in two" at the list's margin, "after", "2 B last"
+% engines: rust MAIN1742 the paragraph inside the list, the text after it outside
+% expect:  a list that ends keeps the headings printed inside it
+% status:  CONTROL: GREEN on MAIN1742 and LISTEND
+% row:     errors 0
+% row:     has `<title>Run</title>`
+% row:     has `<p>in two</p> </para> </paragraph> </inline-sectional-block> </para> </item> </itemize> <p>after</p>`
+\documentclass{article}
+\newenvironment{changemargin}{\begin{list}{*}{\leftmargin1em}}{\end{list}}
+\begin{document}
+\section{A} T
+\begin{changemargin}\item in one \paragraph{Run} in two \end{changemargin}
+after
+\section{B} last
+\end{document}

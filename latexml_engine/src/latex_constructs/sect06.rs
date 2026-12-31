@@ -47,6 +47,15 @@ const TRIVLIST_SAVED_MEANINGS: [&str; 5] = [
 ];
 const TRIVLIST_SAVED_REGISTERS: [&str; 1] = ["\\itemsep"];
 
+/// A `\list`'s number: bound in the frame of `\lx@list`, and on its element as [`LIST_ATTRIBUTE`].
+const LIST_NUMBER: &str = "lx@list@number";
+/// In that frame, the box list the `\list` was begun in (`stomach::pending_list_mark`).
+const LIST_BEGUN_IN: &str = "lx@list@begun@in";
+const LIST_ATTRIBUTE: &str = "_list";
+/// How many `\list`s were opened, and the numbers of those that have not ended.
+const LISTS_OPENED: &str = "lx@lists@opened";
+const LISTS_OPEN: &str = "lx@lists@open";
+
 /// Is `key` a meaning an open list binds (`begin_itemize`)?
 pub(super) fn is_list_state(key: SymStr) -> bool {
   TRIVLIST_SAVED_MEANINGS
@@ -141,6 +150,52 @@ fn end_trivlists_of_group(level: usize) -> Result<()> {
     restore_list_state(saved)?;
   }
   Ok(())
+}
+
+/// Is the innermost group a `\list`'s frame (`\lx@list`)?
+fn in_list_frame() -> bool {
+  is_value_bound("groupInitiator", Some(0))
+    && lookup_token("groupInitiator") == Some(T_CS!("\\lx@list"))
+}
+
+/// Numbers a `\list` begun in the frame on top; the frame's end closes the element and takes the number off the open ones.
+fn open_list() -> Result<()> {
+  let number = lookup_int(LISTS_OPENED) + 1;
+  assign_value(LISTS_OPENED, Stored::Int(number), Some(Scope::Global));
+  assign_frame_value(LIST_NUMBER, Stored::Int(number));
+  assign_frame_value(LIST_BEGUN_IN, Stored::Int(pending_list_mark() as i64));
+  unshift_value("beforeAfterGroup", vec![T_CS!("\\lx@list@frame@ends")]);
+  push_value(LISTS_OPEN, Stored::Int(number))
+}
+
+fn is_list(list: &Stored, number: i64) -> bool {
+  matches!(list, Stored::Int(own) if *own == number)
+}
+
+/// Has the `\list` of this number not ended?
+fn is_list_open(number: i64) -> bool {
+  with_value(LISTS_OPEN, |open| match open {
+    Some(Stored::VecDequeStored(open)) => open.iter().any(|list| is_list(list, number)),
+    _ => false,
+  })
+}
+
+/// The number of the `\list` a whatsit begins or ends.
+fn prop_list_number(props: &SymHashMap<Stored>) -> i64 {
+  match props.get("number") {
+    Some(Stored::Int(number)) => *number,
+    _ => 0,
+  }
+}
+
+/// The `\endX` of an `{X}` of ours that is `\endlist` in LaTeX (latex.ltx:16063, :16074; article.cls:366, :389-408) steps
+/// `\@listdepth` back for the `\list` it ends, a class's own (`\let\itemize\itemizec`, informat.cls:470: 1201.0205,
+/// 1002.1549); the element ends with the list's frame.
+fn end_list_depth() -> Result<Vec<Digested>> {
+  if in_list_frame() {
+    digest(mouth::tokenize_internal(r"\global\advance\@listdepth\m@ne"))?;
+  }
+  Ok(Vec::new())
 }
 
 fn prop_group_level(props: &SymHashMap<Stored>) -> usize {
@@ -487,6 +542,7 @@ pub(crate) fn load() -> Result<()> {
   DefEnvironment!("{itemize}",
     "<ltx:itemize xml:id='#id'>#body</ltx:itemize>",
     before_digest => { def_macro_identity("\\makelabel{}")?; },
+    before_digest_end => { end_list_depth()? },
     properties => { BeginItemize!("itemize", "@item") },
     locked => true,
     mode => "internal_vertical"
@@ -494,6 +550,7 @@ pub(crate) fn load() -> Result<()> {
   DefEnvironment!("{enumerate}",
     "<ltx:enumerate xml:id='#id'>#body</ltx:enumerate>",
     before_digest => { def_macro_identity("\\makelabel{}")?; },
+    before_digest_end => { end_list_depth()? },
     properties => { BeginItemize!("enumerate", "enum") },
     locked => true,
     mode => "internal_vertical"
@@ -501,6 +558,7 @@ pub(crate) fn load() -> Result<()> {
   DefEnvironment!("{description}",
     "<ltx:description  xml:id='#id'>#body</ltx:description>",
     before_digest => { Let!("\\makelabel", "\\descriptionlabel"); },
+    before_digest_end => { end_list_depth()? },
     properties => { BeginItemize!("description", "@desc") },
     locked => true,
     mode => "internal_vertical"
@@ -763,10 +821,22 @@ pub(crate) fn load() -> Result<()> {
   DefMacro!("\\endlist", r"\global\advance\@listdepth\m@ne\endlx@list");
 
   // Start an anonymous list (often misused)
+  // The element ends with the list's frame, whatever command ends that (`\enditemize` is `\endlist` too). One the
+  // document ended inside of (a bare `\itemize` of a class's `\list`) never ended: a heading or the bibliography closes
+  // it, as it closes the kernel's `{itemize}` (OXIDIZED_DESIGN_DIVERGENCES 542).
   DefConstructor!("\\lx@list",
-    "<ltx:itemize>",
+    sub[document, _args, props] {
+      let number = prop_list_number(props);
+      let mut attributes = string_map!(LIST_ATTRIBUTE => number.to_string());
+      if is_list_open(number) {
+        attributes.insert("_autoclose".to_string(), "1".to_string());
+      }
+      document.open_element("ltx:itemize", Some(attributes), None)?;
+    },
+    properties => { Ok(stored_map!("number" => Stored::Int(lookup_int(LIST_NUMBER)))) },
     before_digest => {
       begin_mode("internal_vertical")?;
+      open_list()?;
       // Name the frame, so `\endtrivlist` (latex.ltx:15913 `\endlist` =
       // `\endtrivlist`; a raw `\@trivlist` … `\endtrivlist` pair) can tell
       // the list's own mode frame from an enclosing one.
@@ -784,6 +854,33 @@ pub(crate) fn load() -> Result<()> {
       // bibliography (sect11.rs `\lx@mung@bibliography`).
       let currenvir = Expand!(Tokens!(T_CS!("\\@currenvir"))).to_string();
       assign_frame_value("lx@list@currenvir", currenvir);
+    });
+  DefConstructor!("\\lx@list@frame@ends",
+    sub[document, _args, props] {
+      let number = Some(prop_list_number(props).to_string());
+      let mut node = Some(document.get_node().clone());
+      while let Some(n) = node {
+        if n.get_attribute(LIST_ATTRIBUTE) == number {
+          document.maybe_close_node(&n)?;
+          break;
+        }
+        node = n.get_parent();
+      }
+    },
+    reversion => "",
+    properties => {
+      let number = lookup_int(LIST_NUMBER);
+      // Not where `\lx@finalize@document` abandons the groups open, nor where a command pops the group its argument left
+      // open (`\footnote{\itemize\item a}`): the end is outside the argument then. (The hook has a box list of its own.)
+      let ends_here = pending_list_mark() as i64 > lookup_int(LIST_BEGUN_IN);
+      if ends_here
+        && !lookup_bool("lx@ending@document")
+        && let Some(Stored::VecDequeStored(mut open)) = lookup_value(LISTS_OPEN)
+      {
+        open.retain(|list| !is_list(list, number));
+        assign_value(LISTS_OPEN, Stored::VecDequeStored(open), Some(Scope::Global));
+      }
+      Ok(stored_map!("number" => Stored::Int(number)))
     });
   // Close the anonymous list if we're still within one.
   //
@@ -811,8 +908,7 @@ pub(crate) fn load() -> Result<()> {
   // make `\newenvironment`'s #3 `\par`), or a `{proof}` whose end code calls `\endlist` (0710.0460: 30 Errors). An
   // open mode frame below an unrelated top frame keeps the error-without-pop above. Guard:
   // `perfect_kernel_batch69b::endlist_with_no_list_open_does_nothing`.
-  DefConstructor!("\\endlx@list", sub[document] {
-  document.maybe_close_element("ltx:itemize")?; },
+  DefConstructor!("\\endlx@list", "",
   before_digest => {
     if internal_vertical_mode_frame_open() {
       end_mode("internal_vertical")?;
@@ -902,14 +998,8 @@ pub(crate) fn load() -> Result<()> {
       // `\par`, and the plain `maybe_close_element` then climbed to the OUTER
       // list and closed it — every later `\item` landed in the section
       // (schule, source2e; Perl identical, pdflatex clean). Batch 56be.
-      match props.get("owner").map(|o| o.to_string()).as_deref() {
-        Some("frame") => {
-          document.maybe_close_element("ltx:itemize")?;
-        },
-        Some("trivlist") => {
-          close_innermost_trivlist(document, prop_group_level(props))?;
-        },
-        _ => {},
+      if props.get("owner").is_some_and(|owner| owner.to_string() == "trivlist") {
+        close_innermost_trivlist(document, prop_group_level(props))?;
       }
     },
     before_digest => {
@@ -927,9 +1017,7 @@ pub(crate) fn load() -> Result<()> {
           restore_list_state(saved)?;
         }
         EndtrivlistOwner::Trivlist
-      } else if is_value_bound("groupInitiator", Some(0))
-        && lookup_token("groupInitiator").as_ref() == Some(&T_CS!("\\lx@list"))
-      {
+      } else if in_list_frame() {
         end_mode("internal_vertical")?;
         EndtrivlistOwner::Frame
       } else {
@@ -939,9 +1027,8 @@ pub(crate) fn load() -> Result<()> {
     },
     properties => {
       let owner = match ENDTRIVLIST_OWNER.with(|c| c.get()) {
-        EndtrivlistOwner::Frame => "frame",
         EndtrivlistOwner::Trivlist => "trivlist",
-        EndtrivlistOwner::Stray => "",
+        EndtrivlistOwner::Frame | EndtrivlistOwner::Stray => "",
       };
       Ok(stored_map!("owner" => Stored::from(owner), "group_level" => Stored::from(get_frame_depth().to_string())))
     }
