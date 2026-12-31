@@ -568,6 +568,7 @@ impl MakeIndex {
   /// `postdesc`: what the glossary's style prints after each description (glossaries' `\glspostdescription`).
   fn get_glossary_entries(
     &mut self,
+    doc: &PostDocument,
     lists: &str,
     glossary_id: &str,
     list_unreferenced: bool,
@@ -622,6 +623,16 @@ impl MakeIndex {
     }
     let mut included: Vec<String> = included.into_iter().collect();
     included.sort();
+    // Each entry's id, unique in the document (Perl's `uniquifyID`); the keys without whitespace take theirs first,
+    // so a key `a b` never moves the id of a key `ab`.
+    let mut ids: HashMap<&str, String> = HashMap::default();
+    let (plain, spaced): (Vec<&String>, Vec<&String>) = included
+      .iter()
+      .partition(|key| !key.contains(char::is_whitespace));
+    for key in plain.into_iter().chain(spaced) {
+      let id = doc.uniquify_id_ref(&glossary_entry_id(glossary_id, key), None);
+      ids.insert(key.as_str(), id);
+    }
     for key in &included {
       let key = key.as_str();
       let db_key = defined[key].as_str();
@@ -642,7 +653,7 @@ impl MakeIndex {
           .filter(|c| c.is_ascii_alphabetic())
           .map(|c| c.to_uppercase().to_string())
           .unwrap_or_else(|| "*".to_string());
-        let id = format!("{}.{}", glossary_id, key);
+        let id = ids[key].clone();
         // Perl MakeIndex.pm:477-480: the label and definition are CLONES of
         // the stored phrase nodes' trimmed children, so math and styled
         // text survive (a nomenclature symbol is math).
@@ -972,7 +983,7 @@ impl Processor for MakeIndex {
               }
             })
             .unwrap_or_default();
-          let entries = self.get_glossary_entries(&lists, &id, list_unreferenced, &postdesc);
+          let entries = self.get_glossary_entries(&doc, &lists, &id, list_unreferenced, &postdesc);
           if !entries.is_empty() {
             let glist = self.make_glossary_list(&entries);
             let mut node_mut = node.clone();
@@ -991,7 +1002,7 @@ impl Processor for MakeIndex {
       } else if tag == "ltx:description" {
         // nomencl's list in a box no glossary may open in (the binding's `ltx_nomenclature` description, OD #1098): the
         // same entries, each an item whose tag is the symbol and whose paragraph is the description.
-        let entries = self.get_glossary_entries("nomenclature", &id, true, &[]);
+        let entries = self.get_glossary_entries(&doc, "nomenclature", &id, true, &[]);
         let glist = self.make_glossary_list(&entries);
         if let NodeData::Element { children, .. } = glist {
           let items: Vec<NodeData> = children.into_iter().map(glossary_entry_as_item).collect();
@@ -1104,6 +1115,14 @@ fn add_tree_rec(
     st
   });
   add_tree_rec(subtree, rest, all_phrases, used_ids, entry);
+}
+
+/// A glossary entry's id before it is made unique: `<glossary id>.<key>`, the key without its whitespace, which an
+/// HTML id cannot hold (Perl's `CleanID` strips it from every other id, Package.pm:485-486; MakeIndex.pm:473 keeps
+/// it, KNOWN_PERL_ERRORS 1734). Witnesses 2307.12187, 1702.05630, 2411.16456.
+fn glossary_entry_id(glossary_id: &str, key: &str) -> String {
+  let key: String = key.chars().filter(|c| !c.is_whitespace()).collect();
+  format!("{glossary_id}.{key}")
 }
 
 /// Perl Post::uniquifyID: return `base` if unused, else append

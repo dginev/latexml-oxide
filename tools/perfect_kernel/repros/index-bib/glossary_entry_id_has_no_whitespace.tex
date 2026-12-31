@@ -1,0 +1,26 @@
+% mechanism: GLSIDSPACE, GLSIDUNIQUE. MakeIndex formed a glossary entry's id raw, `<glossary id>.<key>` (Perl
+%   Post/MakeIndex.pm:473): a key with a space gave `id="glo.main.general relativity"`, which HTML forbids, and the
+%   database kept the raw id where the document made the element's unique. The key's whitespace is dropped, as Perl's
+%   CleanID does for every other id (Package.pm:485-486), and the id is made unique in the document before it is used.
+% shape of: 2307.12187, 1702.05630, 2411.16456 (glossaries keys with spaces)
+% oracle:  pdflatex, makeglossaries, pdflatex twice, 0 errors: every \gls a link to its entry (`glo:<key>`), "phi" a link to a destination
+%   never made (its glossary is not printed)
+% engines: rust before and Perl 0.8.8: `id="glo.main.general relativity"`, `href="#glo.main.general%20relativity"`
+% expect:  0 errors, 0 warnings; ids `glo.main.generalrelativitya` (key `general relativity`),
+%   `glo.main.generalrelativity`, `glo.main.élan`, `glo.main.plain`; each link's target on the page; phi unlinked
+% status:  GREEN POSTLINKS; guard perfect_kernel_batchpostlinks::a_glossary_entry_id_has_no_whitespace
+\documentclass{article}
+\usepackage[T1]{fontenc}
+\usepackage{hyperref}
+\usepackage{glossaries}
+\newglossary[slg]{symbols}{sym}{sbl}{Symbols}
+\makeglossaries
+\newglossaryentry{general relativity}{name={general relativity},description={theory of gravity}}
+\newglossaryentry{generalrelativity}{name={GR},description={the same, in one word}}
+\newglossaryentry{élan}{name={élan},description={vigour}}
+\newglossaryentry{plain}{name={plain},description={a plain key}}
+\newglossaryentry{phi}{type=symbols,name={phi},description={The golden ratio}}
+\begin{document}
+Use \gls{general relativity}, \gls{generalrelativity}, \gls{élan}, \Gls{plain}, \glsadd{plain}and \gls{phi}.
+\printglossary
+\end{document}

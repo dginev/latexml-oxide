@@ -1,17 +1,23 @@
 //! Batch POSTLINKS: the links the post-processor makes lead to an id of the page. A reference in a toc copy
 //! (`ltx:toccaption`, `ltx:toctitle`) notes no referrer beside its rendered twin (OD 1629, KNOWN_PERL_ERRORS 1734;
-//! 2609.36371).
+//! 2609.36371), and a glossary entry's id has no whitespace and is unique in the document (2307.12187).
 use latexml::util::test::{
-  check_requirements, error_count, normalize_markup, warning_count, xml_elements,
+  check_requirements, error_count, loads, normalize_markup, warning_count, xml_elements,
 };
 
-use crate::bibref_show::convert_html_with;
+use crate::{bibref_show::convert_html_with, glossary_refs_post::convert_html_pages};
 
 const TOC_COPY: &str = include_str!(
   "../../../tools/perfect_kernel/repros/index-bib/toc_copy_reference_notes_no_referrer.tex"
 );
 const TOC_COPY_BIB: &str = include_str!(
   "../../../tools/perfect_kernel/repros/index-bib/toc_copy_reference_notes_no_referrer.bib"
+);
+const GLOSSARY_IDS: &str = include_str!(
+  "../../../tools/perfect_kernel/repros/index-bib/glossary_entry_id_has_no_whitespace.tex"
+);
+const GLOSSARY_USER_TARGET: &str = include_str!(
+  "../../../tools/perfect_kernel/repros/index-bib/glossary_entry_id_beside_a_user_target.tex"
 );
 
 /// The value of every `name="…"` attribute of the page, in order.
@@ -125,5 +131,72 @@ fn a_toc_copy_notes_no_referrer() {
       cited(&[("S1.F2.2.1", section, "Figure 2")]),
     ],
     "{html}"
+  );
+}
+
+/// Keys `general relativity` and `generalrelativity` get two ids without whitespace, the second key keeping the id
+/// it had; `élan` and `plain` keep theirs; every reference links to its entry, `phi` (its glossary is not printed)
+/// to none, and `\glsadd` prints nothing. Base: `id="glo.main.general relativity"`.
+#[test]
+fn a_glossary_entry_id_has_no_whitespace() {
+  if !check_requirements(loads::GLOSSARIES) {
+    return;
+  }
+  let (stderr, pages) = convert_html_pages(GLOSSARY_IDS, &[], &["t.html"]);
+  assert_eq!(error_count(&stderr), 0, "{stderr}");
+  assert_eq!(warning_count(&stderr), 0, "{stderr}");
+  assert_links_resolve(&pages[0]);
+  let entry = |id: &str, name: &str| {
+    normalize_markup(&format!(
+      r#"<dt id="glo.main.{id}" class="ltx_glossaryentry ltx_list_main">{name}</dt>"#
+    ))
+  };
+  assert_eq!(
+    xml_elements(&pages[0], "dt", &[]),
+    [
+      entry("generalrelativitya", "general relativity"),
+      entry("generalrelativity", "GR"),
+      entry("plain", "plain"),
+      entry("élan", "élan"),
+    ],
+    "{}",
+    pages[0]
+  );
+  assert_eq!(
+    xml_elements(&pages[0], "p", &[r#"class="ltx_p""#]),
+    [normalize_markup(
+      r##"<p class="ltx_p">Use <a href="#glo.main.generalrelativitya"><span title="theory of gravity" class="ltx_glossaryref">general relativity</span></a>, <a href="#glo.main.generalrelativity"><span title="the same, in one word" class="ltx_glossaryref">GR</span></a>, <a href="#glo.main.%C3%A9lan"><span title="vigour" class="ltx_glossaryref">élan</span></a>, <a href="#glo.main.plain"><span title="a plain key" class="ltx_glossaryref">Plain</span></a>, and <span title="The golden ratio" class="ltx_glossaryref">phi</span>.</p>"##
+    )],
+    "{}",
+    pages[0]
+  );
+}
+
+/// An author's `\hypertarget{glo.main.ledger}` beside the entry of the key `ledger`: the entry is `glo.main.ledgera`
+/// and `\gls` links to it, `\hyperlink` to the author's target. Base: the page had `id="glo.main.ledger"` twice.
+#[test]
+fn a_glossary_entry_id_is_unique_beside_a_user_target() {
+  if !check_requirements(loads::GLOSSARIES) {
+    return;
+  }
+  let (stderr, pages) = convert_html_pages(GLOSSARY_USER_TARGET, &[], &["t.html"]);
+  assert_eq!(error_count(&stderr), 0, "{stderr}");
+  assert_eq!(warning_count(&stderr), 0, "{stderr}");
+  assert_links_resolve(&pages[0]);
+  assert_eq!(
+    xml_elements(&pages[0], "dt", &[]),
+    [normalize_markup(
+      r#"<dt id="glo.main.ledgera" class="ltx_glossaryentry ltx_list_main">ledger</dt>"#
+    )],
+    "{}",
+    pages[0]
+  );
+  assert_eq!(
+    xml_elements(&pages[0], "p", &[r#"class="ltx_p""#]),
+    [normalize_markup(
+      r##"<p class="ltx_p"><a name="glo.main.ledger" id="glo.main.ledger" class="ltx_anchor">Target</a>. Use <a href="#glo.main.ledgera"><span title="A book of accounts" class="ltx_glossaryref">ledger</span></a>. Jump to <a href="#glo.main.ledger" title="Target" class="ltx_ref">target</a>.</p>"##
+    )],
+    "{}",
+    pages[0]
   );
 }
