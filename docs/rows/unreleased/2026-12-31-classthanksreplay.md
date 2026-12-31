@@ -7,7 +7,8 @@ v0.8.2:
     2309.07117). Fix: a title-block note after `\@author` handed to `write_role_notes` (`frontmatter/insert.rs`), its creator
     found by the e-mail in it; 1
   - CLASSNOTEEMAILHELD — [frontmatter] the same note reads "(email: )", or is a bare "Email:" (2506.11521, 2303.11117), as
-    the deposit holds `\@authoremail` empty; the e-mail is the creator's contact. As 0.8.0. Fix: the label goes with the
+    the deposit holds `\@authoremail` empty; the e-mail is the creator's contact. As 0.8.0. A note of such a store alone
+    (`\footnote{\@address}`) is a mark with no text (no paper seen). Fix: the label goes with the
     held store, or the note reads the store; 1
   - CLASSCONTRIBUTIONSHELD — [frontmatter] SCIS2025.cls:266, SCIS2019.cls:240 `\dag\@contributions` in that note is lost
     (`Warning:frontmatter:unclaimed_store`; pdflatex prints it, 0.8.0 lost it): the class's refused `\author` never sets
