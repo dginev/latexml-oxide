@@ -1136,8 +1136,8 @@ fn holds_ink(boxes: &Digested) -> Result<bool> {
       continue;
     }
     match item.data() {
-      DigestedData::TBox(tbox) => {
-        if !tbox.borrow().get_string()?.trim().is_empty() {
+      DigestedData::TBox(_) => {
+        if !item.is_skippable() {
           return Ok(true);
         }
       },
