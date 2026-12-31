@@ -460,7 +460,8 @@ LoadDefinitions!({
   def_macro_noop("\\endmathletters")?;
 
   // Citations
-  DefMacro!("\\onlinecite", "\\citealp");
+  // (`\let`, as revtex4-2.cls:7069: a paper's `\def\citealp{\onlinecite}` ends)
+  Let!("\\onlinecite", "\\citealp");
   Let!("\\textcite", "\\citet");
   // revtex4-1/4-2 substyle bbls reference internal cite helpers
   // (`\rev@citealp`, `\rev@citealpnum`, `\rev@citet`, `\rev@citemark`)

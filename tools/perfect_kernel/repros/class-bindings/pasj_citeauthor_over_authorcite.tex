@@ -1,0 +1,18 @@
+% mechanism: `\authorcite` has code of its own (pasj00.cls:1636); LaTeXML's called the public name, so a paper's
+%            `\renewcommand{\citeauthor}[1]{\authorcite{#1}}` looped
+% oracle:  the class (not in TeX Live)
+% engines: rust MAIN1751 a Fatal, an empty page
+% status:  FIXED (LOOPCITE)
+% row: errors 0
+% row: has `One <cite class="ltx_citemacro_citeauthor"><bibref bibrefs="k" separator=";" show="Authors" yyseparator=","/></cite>`
+% row: has `two <cite class="ltx_citemacro_citeyear"><bibref bibrefs="k" separator=";" show="Year" yyseparator=","/></cite>`
+% row: count 1 ` end.`
+\documentclass{pasj00}
+\usepackage{natbib}
+\renewcommand{\citeauthor}[1]{\authorcite{#1}}
+\begin{document}
+One \citeauthor{k} two \yearcite{k} end.
+\begin{thebibliography}{9}
+\bibitem[Doe(2001)]{k} Doe J. 2001, Journal.
+\end{thebibliography}
+\end{document}

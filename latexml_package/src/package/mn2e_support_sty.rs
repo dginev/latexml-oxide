@@ -289,7 +289,7 @@ LoadDefinitions!({
   DefMacro!("\\mathch{}{}", "\\ensuremath{#2}");
 
   Let!("\\@internalcite", "\\cite");
-  DefMacro!("\\shortcite", "\\cite");
+  DefMacro!("\\shortcite", "\\lx@class@cite");
   def_macro_identity("\\citename{}")?;
 
   // Perl mn2e_support.sty.ltxml L212-245: "Redefine equations (bizarrely)
