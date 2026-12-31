@@ -547,12 +547,18 @@ fn a_bundled_name_already_on_disk_is_ours_or_the_users() {
   assert!(failed.is_empty(), "{failed:#?}");
 }
 
-/// A second run into the same folder writes no stylesheet again (its date stays), and a symbolic link under a bundled
-/// name in the destination is replaced by this binary's file, its target untouched (never followed, OD #1183).
+/// A second run into the same folder writes no stylesheet again (its date stays). A symbolic link under a bundled name
+/// in the destination is judged by its target: one to the user's sheet is kept with one Info; one to an earlier
+/// release's copy, or to nothing, is replaced by this binary's file, its target untouched (OD #1165, OD #1183).
 #[cfg(unix)]
 #[test]
-fn an_identical_copy_is_not_rewritten_and_a_link_is_replaced() {
-  let layout = Layout::new(&[("src/d.tex", HELLO), ("out/keep/mine.css", "/* MINE */\n")]);
+fn an_identical_copy_is_not_rewritten_and_a_link_is_judged_by_its_target() {
+  const MINE: &str = "/* MINE */\n";
+  let layout = Layout::new(&[
+    ("src/d.tex", HELLO),
+    ("out/keep/mine.css", MINE),
+    ("away/old.css", OLD),
+  ]);
   let args = ["--dest=../out/d.html", "d.tex"];
   layout.converts("src", &args);
   let sheets = ["LaTeXML.css", "ltx-article.css"];
@@ -585,16 +591,40 @@ fn an_identical_copy_is_not_rewritten_and_a_link_is_replaced() {
   layout.converts("src", &args);
   assert_eq!(dates(&layout), aged, "an identical sheet was written again");
 
-  fs::remove_file(layout.at("out/LaTeXML.css")).unwrap();
-  std::os::unix::fs::symlink(layout.at("out/keep/mine.css"), layout.at("out/LaTeXML.css")).unwrap();
-  layout.converts("src", &args);
-  let meta = fs::symlink_metadata(layout.at("out/LaTeXML.css")).unwrap();
-  assert!(meta.is_file(), "the link was kept");
-  assert_eq!(layout.read("out/LaTeXML.css").as_deref(), Some(LATEXML_CSS));
-  assert_eq!(
-    layout.read("out/keep/mine.css").as_deref(),
-    Some("/* MINE */\n")
-  );
+  // (the link's target, whether the link stays, the sheet the page then gets, Info lines)
+  let binary = Path::new(env!("CARGO_BIN_EXE_latexml_oxide"));
+  for (target, stays, sheet, infos) in [
+    ("out/keep/mine.css", true, MINE, 1),
+    ("away/old.css", false, LATEXML_CSS, 0),
+    ("away/nothing.css", false, LATEXML_CSS, 0),
+  ] {
+    let link = layout.at("out/LaTeXML.css");
+    fs::remove_file(&link).unwrap();
+    std::os::unix::fs::symlink(layout.at(target), &link).unwrap();
+    let log = layout.lines(binary, "src", &args, &[
+      "Info:resource:",
+      "Warning:",
+      "Error:",
+      "Fatal:",
+    ]);
+    assert_eq!(log.len(), infos, "{target}: {log:#?}");
+    assert!(
+      log
+        .iter()
+        .all(|line| line.starts_with("Info:resource:LaTeXML.css")),
+      "{target}: {log:#?}"
+    );
+    let meta = fs::symlink_metadata(&link).unwrap();
+    assert_eq!(meta.file_type().is_symlink(), stays, "{target}");
+    assert_eq!(
+      layout.read("out/LaTeXML.css").as_deref(),
+      Some(sheet),
+      "{target}"
+    );
+    assert_eq!(layout.read("out/keep/mine.css").as_deref(), Some(MINE));
+    assert_eq!(layout.read("away/old.css").as_deref(), Some(OLD));
+    assert!(!layout.at("away/nothing.css").exists(), "written through");
+  }
 }
 
 /// A site or a destination named through a symbolic link: the page links the site's own sheet, whichever of the two

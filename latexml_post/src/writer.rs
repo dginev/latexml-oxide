@@ -330,7 +330,8 @@ pub fn same_bytes(a: &Path, b: &Path) -> bool {
 /// What a file of a bundled resource's name holds, against `bytes`, this binary's copy (OD #1165).
 #[derive(Debug, PartialEq, Eq, Clone, Copy)]
 pub enum Held {
-  /// Missing, an empty regular file (#312), a symbolic link (never followed, OD #1183) or a directory: written.
+  /// Missing, an empty regular file (#312), a directory, or a symbolic link that leads to none of the user's file
+  /// and this binary's bytes: written, a link replaced and never written through (OD #1183).
   Nothing,
   /// This binary's bytes: left alone, no write and no new date.
   Current,
@@ -345,6 +346,18 @@ pub fn held(dest: &Path, bytes: &[u8]) -> Held {
   match fs::symlink_metadata(dest) {
     Ok(meta) if meta.is_file() && meta.len() > 0 => {
       fs::read(dest).map_or(Held::Users, |existing| held_bytes(&existing, bytes))
+    },
+    // A link is judged by the non-empty regular file it leads to: the user's or this binary's keeps the link.
+    Ok(meta) if meta.file_type().is_symlink() => {
+      let target = fs::metadata(dest).is_ok_and(|target| target.is_file() && target.len() > 0);
+      match fs::read(dest)
+        .ok()
+        .filter(|_| target)
+        .map(|existing| held_bytes(&existing, bytes))
+      {
+        Some(kept @ (Held::Users | Held::Current)) => kept,
+        _ => Held::Nothing,
+      }
     },
     _ => Held::Nothing,
   }
@@ -908,22 +921,44 @@ mod tests {
       Held::Nothing,
       "a directory goes to the write and its error"
     );
-    // A symbolic link is never followed (OD #1183): the write replaces the link, not its target.
+    // A symbolic link is judged by its target; `Nothing` has the write replace the link, never its target (OD #1183).
     #[cfg(unix)]
     {
+      use std::os::unix::fs::{PermissionsExt, symlink};
+      let target = dir.path().join("target.css");
       let link = dir.path().join("link.css");
-      std::os::unix::fs::symlink(&dest, &link).unwrap();
-      assert_eq!(held(&link, bundled), Held::Nothing);
-      let dangling = dir.path().join("dangling.css");
-      std::os::unix::fs::symlink(dir.path().join("nonexistent.css"), &dangling).unwrap();
-      assert_eq!(held(&dangling, bundled), Held::Nothing);
-      // An unreadable file is not ours to replace.
-      use std::os::unix::fs::PermissionsExt;
+      symlink(&target, &link).unwrap();
+      assert_eq!(held(&link, bundled), Held::Nothing, "dangling");
+      let rows: [(&[u8], Held, &str); 4] = [
+        (b"/* mine */", Held::Users, "the user's"),
+        (bundled, Held::Current, "this binary's"),
+        (ulem_0_8_0.as_bytes(), Held::Nothing, "an earlier release's"),
+        (b"", Held::Nothing, "empty"),
+      ];
+      for (content, expected, row) in rows {
+        fs::write(&target, content).unwrap();
+        assert_eq!(held(&link, bundled), expected, "a link to {row}");
+      }
+      let twice = dir.path().join("twice.css");
+      symlink(&link, &twice).unwrap();
+      fs::write(&target, b"/* mine */").unwrap();
+      assert_eq!(held(&twice, bundled), Held::Users, "a link to a link");
+      let to_dir = dir.path().join("to_dir.css");
+      symlink(&as_dir, &to_dir).unwrap();
+      assert_eq!(
+        held(&to_dir, bundled),
+        Held::Nothing,
+        "a link to a directory"
+      );
+      // An unreadable file is not ours to replace; a link to one is, the file itself stays.
       let locked = dir.path().join("locked.css");
       fs::write(&locked, b"/* mine */").unwrap();
       fs::set_permissions(&locked, fs::Permissions::from_mode(0o000)).unwrap();
       if fs::read(&locked).is_err() {
         assert_eq!(held(&locked, bundled), Held::Users);
+        let to_locked = dir.path().join("to_locked.css");
+        symlink(&locked, &to_locked).unwrap();
+        assert_eq!(held(&to_locked, bundled), Held::Nothing);
       }
     }
   }
