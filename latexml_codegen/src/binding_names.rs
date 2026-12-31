@@ -50,10 +50,12 @@ static INPUTS: LazyLock<Regex> = LazyLock::new(|| {
 /// It reads the paper's file under the name asked for (`shipped_class::{requested_shipped_class, RawRead}`).
 static READS_REQUEST: LazyLock<Regex> =
   LazyLock::new(|| regex(r"\brequested_shipped_class\(|\bshipped:\s*true"));
-/// It answers for the paper's file of its name (`shipped_class::{input_shipped_package, read_raw, stand_in_request, leave_copy_unread}`, or
-/// [`READS_RAW`] of its own name, which finds the paper's file first).
+/// It answers for the paper's file of its name (`shipped_class::{input_shipped_package, read_raw, stand_in_request, leave_copy_unread}`, a raw
+/// read of the `request` it was asked for, aistats_sty.rs, or [`READS_RAW`] of its own name, which finds the paper's file first).
 static ANSWERS_COPY: LazyLock<Regex> = LazyLock::new(|| {
-  regex(r"\b(?:input_shipped_package\w*|read_raw|stand_in_request|leave_copy_unread)\(")
+  regex(
+    r"\b(?:(?:input_shipped_package\w*|read_raw|stand_in_request|leave_copy_unread)\(|InputDefinitions!\s*\(\s*&request\b[^;]*?\bnoltxml\s*=>\s*true)",
+  )
 });
 /// A raw read: `InputDefinitions!("babel", noltxml => true, …)`.
 static READS_RAW: LazyLock<Regex> =
