@@ -1,0 +1,12 @@
+% witness: astro-ph9901175 (catalog.tex, its title's footnote "to appear in the Astrophysical Journal Supplement Series"; table.tex was converted)
+% layout:  an archive of this folder: catalog.tex (the paper), table.tex (a second document)
+% oracle:  pdflatex catalog.tex 0 errors: "CHOSE-MAIN"
+% engines: rust 0.8.0 catalog.tex; MAIN1721 table.tex, 0 errors
+% expect:  catalog.tex picked: a title's footnote is not the title, and a journal's "Supplement Series" no supplement
+% status:  GREEN (RED on MAIN1721)
+\documentclass{article}
+\begin{document}
+\title{A Catalog of Tides\footnote{To appear in the Journal Supplement Series}}
+\maketitle
+CHOSE-MAIN
+\end{document}

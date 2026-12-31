@@ -693,19 +693,23 @@ fn is_supplement(path: &Path) -> bool {
     || says_supplement(path)
 }
 
-/// Does the file's name (`supplement`, `supporting`, `appendix`) or `\title` say that it is a supplement?
+/// Does the file's name (`supplement`, `supporting`, `appendix`) or `\title` say that it is a supplement? A title says
+/// so by what it is, not by what it mentions ([`title_announces_supplement`]).
 fn says_supplement(path: &Path) -> bool {
   if let Some(stem) = path.file_stem().and_then(|s| s.to_str())
     && RE_SUPP_NAME.is_match(stem)
   {
     return true;
   }
-  if let Some(title) = first_title(path)
-    && RE_SUPP_TITLE.is_match(&title)
-  {
-    return true;
-  }
-  false
+  first_title(path).is_some_and(|title| title_announces_supplement(&title))
+}
+
+/// Is `title` a supplement's? Its own words decide, not a `\footnote` or `\thanks` on it; and the word must be the
+/// title's subject, not something the paper comes with ("with an appendix by …", "and an appendix on …": 2103.11207)
+/// nor a journal's name ("Supplement Series": astro-ph9901175).
+fn title_announces_supplement(title: &str) -> bool {
+  let own = RE_TITLE_NOTE.split(title).next().unwrap_or_default();
+  RE_SUPP_TITLE.is_match(&RE_SUPP_MENTION.replace_all(own, " "))
 }
 
 /// True when the file defines a `\documentclass`/`\documentstyle` (i.e. is a
@@ -1253,6 +1257,19 @@ static RE_SUPP_SHORT_NAME: LazyLock<Regex> =
 // MATERIALS", "Supporting Information", "Supplemental Materials for:").
 static RE_SUPP_TITLE: LazyLock<Regex> = LazyLock::new(|| {
   Regex::new(r"(?i)(supplement|supporting\s+information|supplemental|appendix)").unwrap()
+});
+// A note on a title: what follows is not the title.
+static RE_TITLE_NOTE: LazyLock<Regex> =
+  LazyLock::new(|| Regex::new(r"\\(?:footnote|thanks)(?:[^A-Za-z@]|$)").unwrap());
+// An appendix a title's subject comes with (`with`, `and`, `including`, or credited by `by` after the subject), and a
+// journal's "Supplement Series".
+static RE_SUPP_MENTION: LazyLock<Regex> = LazyLock::new(|| {
+  Regex::new(concat!(
+    r"(?i)\b(?:with|and|including)\s+(?:(?:an?|the|its)\s+(?:[a-z-]+\s+)?)?append(?:ix|ices)\b",
+    r"|\S\s*\bappendix\s+by\b",
+    r"|\bsupplement\s+series\b",
+  ))
+  .unwrap()
 });
 // First braced argument of a `\title`/`\icmltitle` (comments already stripped).
 static RE_TITLE_ARG: LazyLock<Regex> =
@@ -2727,5 +2744,47 @@ mod tests {
     ties::drop_parts(&mut candidates, d.path(), true);
     assert_eq!(candidates, [tides.clone()]);
     assert_eq!(find_main_tex(d.path(), true).unwrap(), tides);
+  }
+
+  // A title announces a supplement by what it is: a note on it and an appendix the paper comes with say nothing
+  // (2103.11207, astro-ph9901175); a cut title that still begins the word does (2206.07260), as before.
+  #[test]
+  fn a_title_announces_a_supplement_by_what_it_is() {
+    for (title, supplement) in [
+      ("Tides: Supplementary Material", true),
+      (
+        "Supplementary Material \\\\ Exact Statistics of Tides",
+        true,
+      ),
+      (
+        "Tides in a long title cut at its end \\\\ \\large{Supplementary M",
+        true,
+      ),
+      ("Supporting Information for Tides", true),
+      ("SUPPLEMENTAL MATERIALS", true),
+      ("Online Appendix to Tides", true),
+      ("Appendix: Tides", true),
+      ("Appendix by B. Author to Tides", true),
+      ("Tides and their Supplement", true),
+      ("Tides (with an appendix by B. Author)", false),
+      ("Tides, with an Appendix by B. Author", false),
+      ("Tides with appendices on moons", false),
+      ("Tides, including a technical appendix", false),
+      ("Tides and an appendix on moons", false),
+      ("Tides. Appendix by B. Author", false),
+      (
+        "Tides\\footnote{To appear in the Journal Supplement Series",
+        false,
+      ),
+      ("Tides\\thanks{See the supplementary material", false),
+      (
+        "A Catalog for the Astrophysical Journal Supplement Series",
+        false,
+      ),
+      ("Tides with an appendix: Supplementary Material", true),
+      ("Tides", false),
+    ] {
+      assert_eq!(title_announces_supplement(title), supplement, "{title}");
+    }
   }
 }
