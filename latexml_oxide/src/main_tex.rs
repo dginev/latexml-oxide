@@ -876,6 +876,14 @@ impl ReadIn {
 
 /// The files `line` reads in, in the order it reads them.
 fn read_ins(line: &str) -> Vec<ReadIn> {
+  read_ins_at(line)
+    .into_iter()
+    .map(|(_, read_in)| read_in)
+    .collect()
+}
+
+/// [`read_ins`], each with the place in `line` where its command starts.
+fn read_ins_at(line: &str) -> Vec<(usize, ReadIn)> {
   let mut found: Vec<(usize, ReadIn)> = Vec::new();
   for cap in RE_READ_IN.captures_iter(line) {
     let name = match cap.get(2) {
@@ -905,7 +913,7 @@ fn read_ins(line: &str) -> Vec<ReadIn> {
     ));
   }
   found.sort_by_key(|(start, _)| *start);
-  found.into_iter().map(|(_, read_in)| read_in).collect()
+  found
 }
 
 /// A braced name as `\@firstofone` reads it: a leading group loses its braces (`{body}.sec` is `body.sec`).

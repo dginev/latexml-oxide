@@ -21,7 +21,8 @@ struct Reads {
 
 /// The files the candidate `path` reads in, to its `\end{document}`, those they read too, [`FOLLOW_CAP`] at most. Text
 /// TeX does not run (`\iffalse`, [`split_unread`]) names none; a name the file tests for (`\IfFileExists`) or writes
-/// (`filecontents`) is not missing, nor one holding a control sequence or a parameter.
+/// (`filecontents`) is not missing, nor one holding a control sequence or a parameter, nor one TeX may not come to
+/// read ([`Flow`]).
 fn reads(path: &Path, dir: &Path, confined: bool) -> Reads {
   let root = path.parent().unwrap_or(dir);
   let mut found = Reads::default();
@@ -29,16 +30,17 @@ fn reads(path: &Path, dir: &Path, confined: bool) -> Reads {
   let mut asked: Vec<String> = Vec::new();
   let (mut chapters, mut absent_chapters) = (0, 0);
   let mut seen: FxHashSet<PathBuf> = FxHashSet::default();
-  let mut pending = vec![(path.to_path_buf(), root.to_path_buf(), 0)];
-  while let Some((file, base, depth)) = pending.pop() {
+  let mut pending = vec![(path.to_path_buf(), root.to_path_buf(), 0, true)];
+  while let Some((file, base, depth, run)) = pending.pop() {
     if !seen.insert(canonical_key(&file)) || seen.len() > FOLLOW_CAP {
       continue;
     }
     let (mut skipped, mut opened, mut ended) = (false, false, false);
     let mut unread: Option<String> = None;
+    let mut flow = Flow::default();
     scan_lines(&file, u64::MAX, |_, line| {
       if unread.is_none() {
-        let line = RE_STRIP_COMMENT.replacen(line, 1, "");
+        let line = strip_comment(line);
         if skipped || RE_IFFALSE.is_match(&line) {
           skipped = !RE_FI.is_match(&line);
           return ControlFlow::Continue(());
@@ -54,7 +56,12 @@ fn reads(path: &Path, dir: &Path, confined: bool) -> Reads {
         provided.insert(stem(&named[1]));
       }
       if depth < INPUT_DEPTH && !ended {
-        for read_in in read_ins(&line) {
+        let mut at = 0;
+        for (start, read_in) in read_ins_at(&line) {
+          flow.pass(line.get(at..start).unwrap_or_default());
+          at = at.max(start);
+          // (TeX certainly reads this one: the file is read, and here no brace and no conditional is open)
+          let certain = run && flow.is_open();
           let (bases, name, from) = read_in.lookup(&base, root);
           if name.is_empty() || name.contains(['\\', '#', '$', '&', '{', '}', '~']) {
             continue;
@@ -63,12 +70,14 @@ fn reads(path: &Path, dir: &Path, confined: bool) -> Reads {
             Some(input) => {
               chapters += usize::from(RE_INCLUDE.is_match(&line));
               found.files.insert(canonical_key(&input));
-              pending.push((input, from, depth + 1));
+              pending.push((input, from, depth + 1, certain));
             },
+            None if !certain => {},
             None if stops_when_missing(&line, &name) => asked.push(name),
             None => absent_chapters += usize::from(RE_INCLUDE.is_match(&line)),
           }
         }
+        flow.pass(line.get(at..).unwrap_or_default());
       }
       // (a manual prints `\end{document}` too: what follows it still tells one)
       ended |= depth == 0 && RE_END_DOCUMENT.is_match(&line);
@@ -80,6 +89,97 @@ fn reads(path: &Path, dir: &Path, confined: bool) -> Reads {
     .any(|name| !provided.contains(&stem(name)) && !conversion_finds(name))
     || (chapters == 0 && absent_chapters > 1);
   found
+}
+
+/// Where TeX stands in a file's own lines: how many braces and how many conditionals are open. Only with none open does
+/// it certainly read an `\input`: one in a `\def` body or a macro's argument, or between `\if…` and `\fi`, it may never
+/// come to (tex.web §366, §494; 1911.01251's `\def\MAKEINDEX{…\input gnuindex.sty…}`, 2011.12177's `\ifsupp \else
+/// \input{appendix} \fi`). A count that drifts (an unbalanced file) leaves every later `\input` uncertain.
+#[derive(Debug, Default)]
+struct Flow {
+  braces:       i32,
+  conditionals: i32,
+  /// The control words still to come that a `\newif`, `\def` or `\let` names, which are no conditionals met.
+  named:        u8,
+}
+
+impl Flow {
+  fn is_open(&self) -> bool { self.braces == 0 && self.conditionals == 0 }
+
+  /// TeX passes `text`, comments stripped.
+  fn pass(&mut self, text: &str) {
+    let bytes = text.as_bytes();
+    let mut at = 0;
+    while at < bytes.len() {
+      let byte = bytes[at];
+      at += 1;
+      if byte != b'\\' {
+        match byte {
+          b'{' => self.braces += 1,
+          b'}' => self.braces -= 1,
+          _ => {},
+        }
+        if !byte.is_ascii_whitespace() && byte != b'=' {
+          self.named = 0;
+        }
+        continue;
+      }
+      let letters = bytes[at..]
+        .iter()
+        .take_while(|byte| byte.is_ascii_alphabetic() || **byte == b'@')
+        .count();
+      if letters == 0 {
+        // `\{`, `\}`, `\\`: a control symbol, no brace
+        at += 1;
+        continue;
+      }
+      let word = &text[at..at + letters];
+      at += letters;
+      if self.named > 0 {
+        self.named -= 1;
+        continue;
+      }
+      let braced = text[at..].trim_start().starts_with('{');
+      match word {
+        "newif" | "def" | "gdef" | "edef" | "xdef" => self.named = 1,
+        "let" | "futurelet" => self.named = 2,
+        "fi" if self.braces == 0 => self.conditionals -= 1,
+        // (`\iff` is the kernel's symbol; `\ifthenelse{…}`, `\iftoggle{…}` take arguments and need no `\fi`)
+        _ if word.starts_with("if") && word != "iff" && !braced && self.braces == 0 => {
+          self.conditionals += 1;
+        },
+        _ => {},
+      }
+    }
+  }
+}
+
+/// `line` without its first comment, which ends at a `\r` (Mac line ends, as `RE_STRIP_COMMENT`); `\%` is a percent sign.
+fn strip_comment(line: &str) -> std::borrow::Cow<'_, str> {
+  match comment_of(line) {
+    Some(comment) => format!("{}{}", &line[..comment.start], &line[comment.end..]).into(),
+    None => line.into(),
+  }
+}
+
+/// The first comment of `text`: from a `%` no backslash escapes to the next `\r` or the end.
+fn comment_of(text: &str) -> Option<std::ops::Range<usize>> {
+  let bytes = text.as_bytes();
+  let start = (0..bytes.len()).find(|&at| {
+    bytes[at] == b'%'
+      && bytes[..at]
+        .iter()
+        .rev()
+        .take_while(|byte| **byte == b'\\')
+        .count()
+        % 2
+        == 0
+  })?;
+  let end = bytes[start..]
+    .iter()
+    .position(|byte| *byte == b'\r')
+    .map_or(bytes.len(), |cr| start + cr);
+  Some(start..end)
 }
 
 /// The part of `line` TeX runs, comments aside, and the part it prints as it stands (`verbatim`); what a `comment`
@@ -96,14 +196,14 @@ fn split_unread(line: &str, unread: &mut Option<String>) -> (String, String) {
         None => (rest, None),
       };
       if name != "comment" {
-        printed.push_str(&RE_STRIP_COMMENT.replacen(held, 1, ""));
+        printed.push_str(&strip_comment(held));
       }
       let Some(after) = after else { break };
       *unread = None;
       rest = after;
       continue;
     }
-    let comment = RE_STRIP_COMMENT.find(rest).map(|comment| comment.range());
+    let comment = comment_of(rest);
     let begin = RE_UNREAD.captures_iter(rest).find_map(|begin| {
       let whole = begin.get(0)?;
       let hidden = comment
@@ -112,10 +212,10 @@ fn split_unread(line: &str, unread: &mut Option<String>) -> (String, String) {
       (begin.get(1).is_none() && !hidden).then(|| (whole.range(), begin[2].to_string()))
     });
     let Some((at, name)) = begin else {
-      run.push_str(&RE_STRIP_COMMENT.replacen(rest, 1, ""));
+      run.push_str(&strip_comment(rest));
       break;
     };
-    run.push_str(&RE_STRIP_COMMENT.replacen(&rest[..at.start], 1, ""));
+    run.push_str(&strip_comment(&rest[..at.start]));
     *unread = Some(name);
     rest = &rest[at.end..];
   }
@@ -320,7 +420,7 @@ mod tests {
         }
       }
     }
-    assert!(archives >= 18, "the folders of main-file");
+    assert!(archives >= 20, "the folders of main-file");
     assert!(wrong.is_empty(), "not the main file: {wrong:#?}");
   }
 
@@ -369,6 +469,46 @@ mod tests {
     ] {
       assert_eq!(a_binding_answers(name), bound, "{name}");
       assert_eq!(conversion_finds(name), found, "{name}");
+    }
+  }
+
+  /// Where an `\input` is certainly read: outside every brace and conditional of its file. A name a `\newif`, `\def` or
+  /// `\let` defines opens none, nor `\iff`, nor a command taking its test as an argument; `\%` is no comment.
+  #[test]
+  fn an_input_is_certain_outside_braces_and_conditionals() {
+    for (text, braces, conditionals) in [
+      (r"\input{a} \include{b}", 0, 0),
+      (r"\def\MAKEINDEX{\makeatletter", 1, 0),
+      (r"\newcommand{\x}[1]{\ifx#1\relax\fi}", 0, 0),
+      (r"\ifsupp \else", 0, 1),
+      (r"\ifsupp \else \input{appendix} \fi", 0, 0),
+      (r"\newif\ifsupp \supptrue", 0, 0),
+      (r"\def\ifoo{1} \let\ifa=\ifb \let\ifc\iftrue", 0, 0),
+      (r"\ifthenelse{\boolean{preprint}}{", 1, 0),
+      (r"\iftoggle {long}{a}{b} $a \iff b$", 0, 0),
+      (r"\expandafter\ifx\csname a\endcsname\relax", 0, 1),
+      (r"\ifnum1=1 \ifdefined\x", 0, 2),
+      (r"100\% \{ sure \} {\em x", 1, 0),
+      (r"} \fi", -1, 0),
+      (r"\fi", 0, -1),
+    ] {
+      let mut flow = Flow::default();
+      flow.pass(&strip_comment(text));
+      assert_eq!(
+        (flow.braces, flow.conditionals),
+        (braces, conditionals),
+        "{text}"
+      );
+      assert_eq!(flow.is_open(), braces == 0 && conditionals == 0, "{text}");
+    }
+    for (line, stripped) in [
+      (r"a % b", "a "),
+      (r"100\% {x} % y", r"100\% {x} "),
+      (r"a \\% b", r"a \\"),
+      ("a % b\r\\input{c} % d", "a \r\\input{c} % d"),
+      ("a", "a"),
+    ] {
+      assert_eq!(strip_comment(line), stripped, "{line}");
     }
   }
 
