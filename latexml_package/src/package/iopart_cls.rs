@@ -19,6 +19,19 @@ LoadDefinitions!({
 \def\labelenumi{(\theenumi)}\def\labelenumii{(\theenumii)}\def\labelenumiii{\theenumiii.}\def\labelenumiv{(\theenumiv)}
 \def\p@enumii{(\theenumi)}\def\p@enumiii{(\theenumi.\theenumii)}\def\p@enumiv{(\theenumi.\theenumii.\theenumiii)}");
   RequirePackage!("iopart_support");
+  // iopart.cls:302-307: `\footnote[n]` sets the counter to `n`, and the notes after it go on from there (1303.3219). An
+  // argument that is no number prints as given, as the kernel's does (OD #851).
+  RawTeX!(r"\def\@xfootnote[#1]{\setcounter{footnote}{#1}\addtocounter{footnote}{-1}\footnote}");
+  DefMacro!("\\footnote []", sub[(given)] {
+    let Some(given) = given else {
+      return Ok(Tokens!(T_CS!("\\lx@current@footnote")));
+    };
+    let call = if is_footnote_number(&given)? { "\\@xfootnote" } else { "\\lx@current@footnote" };
+    let mut note = vec![T_CS!(call), T_OTHER!("[")];
+    note.extend(given.unlist());
+    note.push(T_OTHER!("]"));
+    Ok(Tokens::new(note))
+  }, locked => true);
   // The page a float's panels are set in rows against (the panel grid rule, `declare_panel_page`): iopart's one
   // column, as its size files set it (iopart10.clo:72 `\textwidth{31pc}`, iopart12.clo:73 `{37.2pc}`, `11pt` reading
   // iopart12.clo, iopart.cls:41-43) — 372pt, or 446.4pt at 11pt and 12pt. The registers' 345pt read as the page broke
@@ -33,3 +46,18 @@ LoadDefinitions!({
   }
   take_page_of_copy()?;
 });
+
+/// Is a footnote's `[…]` a number: digits once expanded, or a numeric register (`\value{footnote}`)?
+fn is_footnote_number(given: &Tokens) -> Result<bool> {
+  let given = Expand!(given.clone());
+  let text = given.to_string();
+  let text = text.trim();
+  if !text.is_empty() && text.bytes().all(|b| b.is_ascii_digit()) {
+    return Ok(true);
+  }
+  Ok(match given.unlist_ref().first() {
+    Some(first) => lookup_definition(first)?
+      .is_some_and(|definition| matches!(definition.register_type(), Some(RegisterType::Number))),
+    None => false,
+  })
+}

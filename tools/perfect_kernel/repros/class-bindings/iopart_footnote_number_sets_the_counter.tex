@@ -1,0 +1,19 @@
+% witness: 1303.3219
+% oracle:  pdflatex with 1303.3219's iopart.cls (:302-307, not in TeX Live) 0 errors: `\footnote[1]` prints the
+%          first symbol of the class's table, the note after it the second, `\footnote[4]` the fourth, the next the fifth
+% engines: rust MAIN1736 = 1 Error ("Counter too large"), the marks after the restarts the ninth and tenth; Perl counts on too
+% expect:  0 errors; `\footnote[n]` sets the counter
+% status:  RED (MAIN1736) -> GREEN (SINGLES11)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `j<note mark="*" role="footnote"`
+% row:     has `k<note mark="†" role="footnote"`
+% row:     has `l<note mark="§" role="footnote"`
+% row:     has `m<note mark="¶" role="footnote"`
+\documentclass{iopart}
+\renewcommand{\thefootnote}{\fnsymbol{footnote}}
+\begin{document}
+\section{S}
+a\footnote{1} b\footnote{2} c\footnote{3} d\footnote{4} e\footnote{5} f\footnote{6} g\footnote{7} h\footnote{8}
+j\footnote[1]{restart} k\footnote{second} l\footnote[4]{fourth} m\footnote{fifth}
+\end{document}
