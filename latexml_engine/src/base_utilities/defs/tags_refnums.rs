@@ -251,13 +251,14 @@ pub(in crate::base_utilities) fn load() -> Result<()> {
   // A `\bibitem`'s number (LaTeXML's counter `@bibitem`) is printed by a `\cite`, `\hbox{K\c}` (latex.ltx:17771): its last
   // macro meets the `}`, TeX's error; under hyperref the label brings the token after it (sect11.rs `bibcite_label_end`;
   // 1611.08415). Guard rows `index-bib/{cite_label,hyperref_cite_label}_end*`.
+  AssignMapping!("number_printed_by_cite", "@bibitem" => true);
   DefMacro!("\\lx@@therefnum@@{}", sub[(ctr)] {
+    let by_cite = with_mapping("number_printed_by_cite", &ctr.to_string(), |cited| cited.is_some());
     let mut form = vec![T_BEGIN!(), T_CS!("\\normalfont"), T_CS!("\\lx@@p@the@@"), T_BEGIN!()];
-    let printed_by_cite = ctr.to_string() == "@bibitem";
     form.extend(ctr.unlist());
     form.push(T_END!());
-    if !printed_by_cite {
-      form.extend([T_CS!("\\lx@empty"); 3]);
+    if !by_cite {
+      form.extend(vec![T_CS!("\\lx@empty"); 3]);
     }
     form.push(T_END!());
     Ok(Tokens::new(form))
