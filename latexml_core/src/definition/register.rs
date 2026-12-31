@@ -626,6 +626,12 @@ impl Definition for Register {
         .cs
         .with_cs_name(|cs_str| s!("Can't assign to chardef {}", cs_str));
       Error!("unexpected", "chardef", message);
+    } else if self.lacks_arguments(&args) {
+      // (Perl hands its setter `undef`s, Register.pm:66-67; here no slot is named, so nothing is assigned)
+      let message = self
+        .cs
+        .with_cs_name(|cs| s!("Can't assign to register {cs} without its arguments"));
+      Error!("misdefined", self.cs, message);
     } else if let Some(setter) = &self.setter {
       setter(value, scope, args)?;
     } else {
@@ -752,6 +758,10 @@ impl Definition for Register {
   fn value_of(&self, args: Vec<ArgWrap>) -> Option<RegisterValue> {
     if matches!(self.register_type, RegisterType::CharDef) {
       self.value.clone()
+    } else if self.lacks_arguments(&args) {
+      // (`\catcode` with no character names no slot: no value, the caller's default; Perl only asks after reading
+      // the arguments, Register.pm:104-108. 1309.3899, 2104.02038, 2608.11301 asked from a theorem's name)
+      None
     } else if let Some(ref getter) = self.getter {
       getter(args)
     } else {
@@ -772,6 +782,15 @@ impl Definition for Register {
 }
 
 impl Register {
+  /// Whether `args` is fewer than its parameter list reads (`\lccode Number`: one). A register's value is asked and
+  /// set with all of them: the getters and setters index their arguments without a check.
+  fn lacks_arguments(&self, args: &[ArgWrap]) -> bool {
+    self
+      .parameters
+      .as_ref()
+      .is_some_and(|parameters| args.len() < parameters.get_num_args())
+  }
+
   /// The name its length marks are kept under (`state::note_length_assigned`): its own, whichever copy is used.
   pub fn mark_name(&self) -> SymStr { self.cs.get_cs_name() }
 
@@ -909,6 +928,50 @@ pub(crate) fn text_symbol_encoding(cs: &Token) -> Option<SymStr> {
 #[cfg(test)]
 mod tests {
   use super::*;
+
+  /// A register that reads an argument, asked or set without one, never reaches its getter or setter, which index
+  /// their arguments as the engine's do (`\catcode`, `\lccode`, `\textfont`): no value, and nothing assigned.
+  #[test]
+  fn register_with_a_parameter_asked_without_arguments_has_no_value() {
+    let runs = Rc::new(Cell::new(0));
+    let ran = Rc::clone(&runs);
+    let errors = || get_status(LogStatus::Error);
+    let register = Register {
+      cs: T_CS!("\\catcode"),
+      parameters: Some(Parameters::new(
+        vec![crate::parameter::Parameter::default()],
+      )),
+      getter: Some(Rc::new(|args| {
+        Some(RegisterValue::Number(Number::new(args[0].value_of())))
+      })),
+      setter: Some(Rc::new(move |_value, _scope, args| {
+        let _ = args[0].value_of();
+        ran.set(ran.get() + 1);
+        Ok(())
+      })),
+      ..Register::default()
+    };
+    assert_eq!(register.value_of(Vec::new()), None);
+    let seven = || vec![ArgWrap::Number(Number::new(7))];
+    assert_eq!(
+      register.value_of(seven()),
+      Some(RegisterValue::Number(Number::new(7)))
+    );
+    assert!(
+      register
+        .set_value(RegisterValue::Number(Number::new(1)), None, seven())
+        .is_ok()
+    );
+    assert_eq!(runs.get(), 1);
+    // Short of its argument: exactly one Error, and the setter is not run.
+    let before = errors();
+    assert!(
+      register
+        .set_value(RegisterValue::Number(Number::new(1)), None, Vec::new())
+        .is_ok()
+    );
+    assert_eq!((errors() - before, runs.get()), (1, 1));
+  }
 
   #[test]
   fn register_type_number_and_chardef_equal() {

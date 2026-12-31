@@ -27,7 +27,7 @@ mod tables;
 mod units;
 
 /// The hooks, in the order they are read.
-const HOOKS: [&str; 9] = [
+const HOOKS: [&str; 10] = [
   duals::DUALS,
   numbers::NUMBERS,
   units::UNITS,
@@ -37,6 +37,7 @@ const HOOKS: [&str; 9] = [
   complex::COMPLEX,
   printing::PRINTING,
   input::INPUT,
+  input::UNIT_FORMS,
 ];
 
 /// The siunitx release the hooks were last read against, function by function.
@@ -138,8 +139,11 @@ LoadDefinitions!({
   DefMath!("\\lx@six@celsius", None, "\u{00B0}C", role => "UNKNOWN", name => "", meaning => "celsius", reversion => "\u{00B0}C");
   DefMath!("\\lx@six@percent", None, "%", role => "UNKNOWN", name => "", meaning => "percent", reversion => "\\%");
   DefMath!("\\lx@six@degree", None, "\u{00B0}", role => "UNKNOWN", name => "", meaning => "degree", reversion => "\u{00B0}");
+  DefMath!("\\lx@six@angstrom", None, "\u{00C5}", role => "UNKNOWN", name => "", meaning => "angstrom", reversion => "\u{00C5}");
   DefMath!("\\lx@six@arcmin", None, "\u{2032}", role => "UNKNOWN", name => "", meaning => "arcminute", reversion => "\u{2032}");
   DefMath!("\\lx@six@arcsec", None, "\u{2033}", role => "UNKNOWN", name => "", meaning => "arcsecond", reversion => "\u{2033}");
+  // Between an exponent marker and its exponent (Perl siunitx.sty.ltxml:595).
+  DefMath!("\\lx@six@InvisiblePower", None, "\u{2062}", reversion => "", name => "", meaning => "power", role => "MULOP");
   number_font::define()?;
   // How a unit's declaration goes on: as it stands; the earlier reading (a unit of version 1's names is declared where it
   // is used); the document's own command (`\DeclareSIUnit\Msun{\Msun}`); an Error where it prints.
@@ -154,6 +158,36 @@ LoadDefinitions!({
       "\\use_iv:nnnn"
     };
     Ok(Tokens!(T_CS!(way)))
+  });
+  // `\__siunitx_unit_literal_power:nn` (siunitx.sty:6801 `#2^{#1}`) where no unit follows the power (`\kilo\joule/\meter\cubic`,
+  // 1404.6546): the power of what stands before it, as version 2 prints kJ/m³; siunitx takes the closing brace for #2.
+  DefMacro!("\\lx@six@literal@power{}", sub[(power)] {
+    let operand = match peek_token()? {
+      Some(next) => match next.get_catcode() {
+        Catcode::END | Catcode::SPACE | Catcode::SUPER | Catcode::SUB | Catcode::ACTIVE => None,
+        Catcode::OTHER if next.with_str(|c| c == "/" || c == ".") => None,
+        _ => Some(read_arg(ExpansionLevel::Off)?),
+      },
+      None => None,
+    };
+    let mut out = match operand {
+      Some(operand) => operand.unlist(),
+      None => {
+        Info!("siunitx", "lx-version-2-unit", "A power with no unit after it in a literal unit is read as siunitx version 2 read it.");
+        Vec::new()
+      },
+    };
+    out.extend([T_SUPER!(), T_BEGIN!()]);
+    out.extend(power.unlist());
+    out.push(T_END!());
+    Ok(Tokens::new(out))
+  });
+  // How many arguments a script's control word takes (`M_\mathrm{eq}{\rm pc}`: one group is the subscript's).
+  DefMacro!("\\lx@six@arguments@of Token", sub[(name)] {
+    let count = lookup_definition(&name)?
+      .and_then(|defn| defn.get_parameters().map(Parameters::get_num_args))
+      .unwrap_or(0);
+    Ok(Tokens::new(count.to_string().chars().map(|c| T_OTHER!(c.to_string())).collect()))
   });
   for (old, new, code) in renamed() {
     if has_meaning(&T_CS!(old)) && !has_meaning(&T_CS!(new)) {

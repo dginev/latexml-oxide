@@ -1,0 +1,17 @@
+% witness: none from arXiv (review probe scratch_REV_GNF/id/n1.tex); shape: a formula in the text of an aligned row, the citation in its subscript text
+% oracle:  pdflatex -no-shell-escape 0 errors, prints the citation as [1]
+% engines: rust GNF6 0 errors, the entry's "Cited by" links to #S0.E1.m2.m2 and #S0.E1.m2.m2.mf, no element of the page; perl refers from
+%          both halves of an aligned row and from its cells (KNOWN_PERL_ERRORS #1705)
+% expect:  0 errors, 0 warnings; every "Cited by" link and every other in-page link of the HTML page reaches an
+%          element of the page, and no id is repeated (guard perfect_kernel_batchgnflink::in_formula_links_reach_the_page;
+%          a `% row:` reads the XML only, where the fault does not show)
+% status:  RED (GNF6) -> GREEN
+\documentclass{article}
+\usepackage{amsmath}
+\begin{filecontents}[overwrite]{t.bib}
+@article{m, author={B. Beta}, title={Titel}, journal={J}, year=2002}
+\end{filecontents}
+\begin{document}
+\begin{align} a&=\text{where $g$ is as in $h_{\text{\cite{m}}}$} \end{align}
+\bibliographystyle{plain}\bibliography{t}
+\end{document}

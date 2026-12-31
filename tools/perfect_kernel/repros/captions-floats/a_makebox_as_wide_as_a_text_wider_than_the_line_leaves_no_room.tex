@@ -1,0 +1,23 @@
+% witness: synthetic, sibling of sub_floats_in_full_line_makeboxes_stand_one_per_line.tex (2307.14887): the box's width is a text's
+% oracle:  pdflatex (TL 2025) 0 `!`; (a) above (b) in the first figure, beside it in the second
+% engines: rust MAIN1653 the same (the width evaluated again, its text typeset three times); no-regression guard of the rule's text arm
+% expect:  a text is measured once: the box's own width decides, 1 column where it is at least the line, 2 where not
+% status:  GREEN (MAIN1653, STATEDLENSCAN)
+% preload: ar5iv.sty
+% requires: calc.sty graphicx.sty subcaption.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     count 1 `panelcols="1"`
+% row:     count 1 `panelcols="2"`
+\documentclass{article}
+\usepackage{calc,graphicx,subcaption}
+\begin{document}
+\begin{figure}\centering
+\makebox[\widthof{The quick brown fox jumps over the lazy dog, and then the quick brown fox jumps over the lazy dog again}][c]{\subfloat[x]{\begin{tabular}{l}A short table\end{tabular}}}
+\makebox[\widthof{The quick brown fox jumps over the lazy dog, and then the quick brown fox jumps over the lazy dog again}][c]{\subfloat[x]{\begin{tabular}{l}A short table\end{tabular}}}
+\caption{all}\end{figure}
+\begin{figure}\centering
+\makebox[\widthof{A short table and}][c]{\subfloat[x]{\begin{tabular}{l}A short table\end{tabular}}}
+\makebox[\widthof{A short table and}][c]{\subfloat[x]{\begin{tabular}{l}A short table\end{tabular}}}
+\caption{all}\end{figure}
+\end{document}

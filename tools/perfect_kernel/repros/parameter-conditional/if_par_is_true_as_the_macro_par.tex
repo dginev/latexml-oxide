@@ -1,0 +1,75 @@
+% `\if` and `\ifcat` on LaTeX's `\par`, a macro since 2021-06 (latex.ltx:9088-9108): the test reads `\scan_stop:` and, out of a box,
+% `\tex_par:D` or `\tex_unskip:D` from its expansion (tex.web §506), so it is true in a paragraph and between paragraphs and the
+% paragraph still ends; in an `\hbox` the expansion is `\scan_stop:` alone and the next token is compared. `\@@par`, `\endgraf` and
+% a `\let` copy are the same macro; a `\par` the document redefined is read as it stands.
+% shape of: 2406.02505
+% oracle:  pdflatex 0 errors; "V-TRUE Text H-TRUE A-FALSE Text B-FALSE X-TRUE P-TRUE Text Q-TRUE G-TRUE Text E-TRUE I-FALSE J-TRUE
+%          L-FALSE M-TRUE Text N-TRUE a C-TRUE D-FALSE O-TRUE Text R-TRUE U-FALSE End."
+% engines: rust MAIN1653 and Perl 0.8.8: 0 errors; V, H, G, E, N, C and R FALSE
+% expect:  0 errors; the same answers; a true test in a paragraph ends it ("Text", then "H-TRUE": pdflatex sets two lines), a
+%          false one skips the paragraph end with its branch ("Text B-FALSE")
+% status:  RED (MAIN1653) -> GREEN (SMALLFIX15)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<p>V-TRUE</p>`
+% row:     has `<p>Text</p> </para> <para xml:id="p3"> <p>H-TRUE</p>`
+% row:     has `<p>A-FALSE</p>`
+% row:     has `<p>Text B-FALSE</p>`
+% row:     has `<p>X-TRUE</p>`
+% row:     has `<p>P-TRUE</p>`
+% row:     has `<p>Q-TRUE</p>`
+% row:     has `<p>G-TRUE</p>`
+% row:     has `<p>E-TRUE</p>`
+% row:     has `I-FALSE`
+% row:     has `J-TRUE`
+% row:     has `L-FALSE`
+% row:     has `M-TRUE`
+% row:     has `N-TRUE`
+% row:     has `a C-TRUE`
+% row:     has `D-FALSE`
+% row:     has `O-TRUE`
+% row:     has `<p>Text</p> <p>R-TRUE</p>`
+% row:     has `U-FALSE`
+\documentclass{article}
+\makeatletter
+\begin{document}
+\if\par V-TRUE\else V-FALSE\fi
+
+Text \if\par H-TRUE\else H-FALSE\fi
+
+\if a\par A-TRUE\else A-FALSE\fi
+
+Text \if a\par B-TRUE\else B-FALSE\fi
+
+\ifx\par\par X-TRUE\else X-FALSE\fi
+
+\if\par\par P-TRUE\else P-FALSE\fi
+
+Text \if\par\par Q-TRUE\else Q-FALSE\fi
+
+\if\@@par G-TRUE\else G-FALSE\fi
+
+Text \if\endgraf E-TRUE\else E-FALSE\fi
+
+\hbox{\if\par ab I-TRUE\else I-FALSE\fi}
+
+\hbox{\if\par\relax J-TRUE\else J-FALSE\fi}
+
+{\let\par\relax \if\par aa L-TRUE\else L-FALSE\fi}
+
+{\def\par{xx}\if\par M-TRUE\else M-FALSE\fi}
+
+{\let\mypar\par Text \if\mypar N-TRUE\else N-FALSE\fi}
+
+\ifcat\par a C-TRUE\else C-FALSE\fi
+
+\ifcat a\par D-TRUE\else D-FALSE\fi
+
+\if\noexpand\par\relax O-TRUE\else O-FALSE\fi
+
+\parbox{3cm}{Text \if\par R-TRUE\else R-FALSE\fi}
+
+$\hbox{\if\par aa U-TRUE\else U-FALSE\fi}$
+
+End.
+\end{document}

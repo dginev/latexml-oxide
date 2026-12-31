@@ -9,9 +9,37 @@ use super::*;
 use crate::{
   base_parameter_types::default_units,
   base_utilities::{shown_arguments, unitlength_sp},
-  tex_box::tex_height_and_depth,
+  tex_box::{drawn_height_and_depth, tex_height_and_depth},
   text_box_args::{follow_nfss_text_size, text_box_properties},
 };
+
+/// TeX's `\end` by mode (tex.web §1045, §1054 `its_all_over`): the job ends in the main vertical list only. In a
+/// paragraph `\par` comes first (§1094); a vertical box or insert refuses it (§1051 `privileged`), one Error, the text
+/// goes on; a formula or an `\hbox` is closed with an Error (§1047, §1095) and the job then ends. OD #1605.
+fn end_the_job() -> Result<()> {
+  leave_horizontal()?;
+  let mode = lookup_mode();
+  // (the body's own list is `internal_vertical` too: the frame's `INNER_BOX` tells a box, tex.web §211)
+  if mode == pin!("internal_vertical") && lookup_bool_sym(pin!("INNER_BOX")) {
+    Error!(
+      "unexpected",
+      "\\end",
+      "You can't use `\\end' in internal vertical mode"
+    );
+    return Ok(());
+  }
+  if mode == pin!("math") || mode == pin!("display_math") {
+    Error!("expected", "$", "Missing $ inserted (`\\end' in a formula)");
+  } else if mode == pin!("restricted_horizontal") {
+    Error!(
+      "expected",
+      "}",
+      "Missing } inserted (`\\end' in a horizontal box)"
+    );
+  }
+  flush();
+  Ok(())
+}
 
 /// `\unitlength` in pt, to the sp: Perl's `picScale` multiplies the register
 /// (latex_constructs.pool.ltxml:4896-4921).
@@ -463,9 +491,10 @@ pub(crate) fn load() -> Result<()> {
       let tx = px_value(x * unit);
       let ty = px_value(y * unit);
       let transform_str = format!("translate({},{})", fmt_px(tx), fmt_px(ty));
-      // Perl: $box->getSize to extract inner dimensions
+      // Perl's `$box->getSize`, but the height and depth it draws: the label is placed by them (KPE #1704).
       let (iw, ih, id) = if let Some(body) = args[1].as_ref() {
-        let (w, h, d, _, _, _) = body.clone().get_size(None)?;
+        let (w, ..) = body.clone().get_size(None)?;
+        let (h, d) = drawn_height_and_depth(body)?;
         // Perl: $w = undef if $w && ($w->ptValue == 0)
         let w_opt = if w.value_of() == 0 { None } else { Some(w) };
         (w_opt, Some(h), Some(d))
@@ -865,7 +894,7 @@ pub(crate) fn load() -> Result<()> {
 
   // Box commands for picture mode
   // Perl: \pic@makebox@ Undigested RequiredKeyVals Pair []{} — the master box constructor
-  // Creates optional <rect> for frame + <g class="makebox"> for content with positioning.
+  // Creates optional <rect> for frame + <g class="ltx_makebox"> for content with positioning.
   // Properties compute inner dimensions from $box->getSize and position from [pos] arg.
   //
   // The Perl macros are:
@@ -900,11 +929,10 @@ pub(crate) fn load() -> Result<()> {
         }
         document.insert_element("ltx:rect", Vec::new(), Some(rect_attrs))?;
       }
-      // Content <g>: Perl `innerwidth='#width' innerheight='#height'
-      // innerdepth='#depth'`, the Dimensions rendered as attributes (0.1pt), as
-      // the rect's `#fwidth`/`#fheight` are.
-      let mut g_attrs = map!("class" => "makebox".to_string());
-      for (attr, key) in [("innerwidth", "width"), ("innerheight", "height"), ("innerdepth", "depth")] {
+      // Content <g>: Perl `innerwidth='#width' innerheight='#height' innerdepth='#depth'`, the Dimensions rendered as
+      // attributes (0.1pt), as the rect's `#fwidth`/`#fheight` are; the height and depth drawn (KPE #1704).
+      let mut g_attrs = map!("class" => "ltx_makebox".to_string());
+      for (attr, key) in [("innerwidth", "width"), ("innerheight", "innerheight"), ("innerdepth", "innerdepth")] {
         if let Some(v) = props.get(key) {
           let vs = v.to_attribute();
           if !vs.is_empty() {
@@ -939,8 +967,8 @@ pub(crate) fn load() -> Result<()> {
       };
       let ht = Dimension::new(h.value_of() + d.value_of()); // total height = h + d
       // The box TeX places: `\smash{(g)}` has neither height nor depth (1105.5066, 1605.04742, hep-th9411112).
-      let (tex_h, tex_d) = match args[4].as_ref() {
-        Some(body) => tex_height_and_depth(body)?,
+      let ((tex_h, tex_d), (drawn_h, drawn_d)) = match args[4].as_ref() {
+        Some(body) => (tex_height_and_depth(body)?, drawn_height_and_depth(body)?),
         None => Default::default(),
       };
       let tex_ht = tex_h.add(tex_d);
@@ -1007,6 +1035,8 @@ pub(crate) fn load() -> Result<()> {
         "width" => Stored::Dimension(w),
         "height" => Stored::Dimension(h),
         "depth" => Stored::Dimension(d),
+        "innerheight" => Stored::Dimension(drawn_h),
+        "innerdepth" => Stored::Dimension(drawn_d),
         "fwidth" => Stored::Dimension(fw),
         "fheight" => Stored::Dimension(fh),
         "xshift" => Stored::String(pin(fmt_px(xs_px))),
@@ -1085,7 +1115,8 @@ pub(crate) fn load() -> Result<()> {
       let raise = args[0].as_ref().and_then(|raise| raise.get_dimension()).unwrap_or_default();
       let mut stated = stored_map!("raise" => fmt_px(px_value(raise.value_of() as f64 / UNITY_F64)));
       if let Some(content) = args[3].as_ref() {
-        let (width, height, depth, ..) = content.clone().get_size(None)?;
+        let (width, ..) = content.clone().get_size(None)?;
+        let (height, depth) = drawn_height_and_depth(content)?;
         for (key, size) in [("innerwidth", width), ("innerheight", height), ("innerdepth", depth)] {
           stated.insert(key, Stored::Dimension(size));
         }
@@ -1105,9 +1136,13 @@ pub(crate) fn load() -> Result<()> {
   Let!("\\color@vbox", "\\relax");
   Let!("\\color@endbox", "\\relax");
 
-  // Perl: latex_constructs.pool.ltxml line 5802
-  // \stop — closes the current input mouth (Plain TeX command)
-  Let!("\\stop", "\\endinput");
+  // latex.ltx:15343, a macro whose first unexpandable token is `\clearpage`'s: a number scan that meets it stops there
+  // (`\ifnum\reporttype<0\stop\fi`, math/0702695). Perl's is expandable and cuts the input at once
+  // (latex_constructs.pool.ltxml:5757, KNOWN_PERL_ERRORS #1710), as an `\endinput` here did, silently. OD #1605.
+  DefMacro!(
+    "\\stop",
+    "\\clearpage\\deadcycles\\z@\\let\\par\\@@par\\@@end"
+  );
   // latex.ltx:15254: the next `\end` ignores the spaces after it. Perl's is empty (latex_constructs.pool.ltxml:5758), and
   // mpostinl.sty:543 hands its definitions out through a redefined `\ignorespaces` (2409.05228, 2210.11150).
   Let!("\\ignorespacesafterend", "\\@ignoretrue");
@@ -2365,7 +2400,7 @@ pub(crate) fn load() -> Result<()> {
   // \@@end — saved TeX \end primitive
   DefPrimitive!("\\@@end", {
     if !lookup_bool_sym(pin!("INTERPRETING_DEFINITIONS")) {
-      flush();
+      end_the_job()?;
     }
   });
 

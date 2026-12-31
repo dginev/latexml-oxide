@@ -1,0 +1,17 @@
+% oracle:  pdflatex with the shipped class; the author's block prints http://www.b.fr/~ann?x
+% requires: french.ldf
+% engines: bmvc2k.cls's \addauthor prints the second argument with a \DeclareUrlCommand command, whose characters are the
+%          typed ones. Rust TYPESETACT read it as typeset text ("http ://", a thin space before "?")
+% preload: none
+% row:     errors 0
+% row:     warnings 0
+% row:     has `http://www.b.fr/~ann?x`
+\documentclass{bmvc2k}
+\usepackage[french]{babel}
+\title{T}
+\begin{document}
+\addauthor{Ann Lee}{http://www.b.fr/~ann?x}{1}
+\addinstitution{I}
+\maketitle
+Text.
+\end{document}

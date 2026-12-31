@@ -382,9 +382,11 @@ fn is_float_of_type(node: &Node, captype: &str) -> bool {
   with(document::get_node_qname(node), |q| match q {
     "ltx:figure" => captype == "figure",
     "ltx:table" => captype == "table",
-    "ltx:float" => node.get_attribute("class").is_some_and(|classes| {
-      let class = s!("ltx_float_{captype}");
-      classes.split_whitespace().any(|c| c == class)
+    // the class as its writers make it (`class_token`: `Supplementary Figure` is one token)
+    "ltx:float" => class_token("ltx_float_", captype).is_some_and(|class| {
+      node
+        .get_attribute("class")
+        .is_some_and(|classes| classes.split_whitespace().any(|c| c == class))
     }),
     _ => false,
   })
@@ -521,8 +523,10 @@ fn adopt_box_caption(
       }
     }
   }
-  if qname == pin_static("ltx:float") {
-    document.add_class(&mut panel, &s!("ltx_float_{captype}"))?;
+  if qname == pin_static("ltx:float")
+    && let Some(class) = class_token("ltx_float_", &captype)
+  {
+    document.add_class(&mut panel, &class)?;
   }
   let panel = number_caption_float(document, panel, props)?;
   adopt_labels(document, panel, open)

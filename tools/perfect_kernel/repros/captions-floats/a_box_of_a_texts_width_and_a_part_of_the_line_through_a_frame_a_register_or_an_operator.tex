@@ -1,0 +1,38 @@
+% witness: synthetic (review REV_STATEDLENSCAN finding 1, siblings): a `\framebox`, a register and a `\maxof` of a text's width and a part of the line
+% oracle:  pdflatex (TL 2025) 0 `!`; each figure's three panels on one line; "counter is 3."  (the one `<break` of each figure follows the emptied box, before its panels)
+% engines: rust MAIN1575, MAIN1653 three columns each; STATEDLENSCANr0 two columns and a second break in each
+% expect:  no box is as wide as the real line: a sum is its text's part and the rest read on the real line, also through a register alone; a `\maxof` holding a text is not read again (no line box)
+% status:  RED (STATEDLENSCANr0) -> GREEN (STATEDLENSCANr1)
+% preload: ar5iv.sty
+% requires: calc.sty graphicx.sty geometry.sty subcaption.sty example-image-a.pdf
+% row:     errors 0
+% row:     warnings 0
+% row:     count 3 `panelcols="3"`
+% row:     count 3 `<break`
+% row:     has `counter is 3.`
+\documentclass{article}
+\usepackage[margin=2in]{geometry}
+\usepackage{calc,graphicx,subcaption}
+\newlength\w
+\newcounter{cc}
+\newcommand\pair{\subcaptionbox{C}{\includegraphics[width=2cm]{example-image-a}}\subcaptionbox{D}{\includegraphics[width=2cm]{example-image-a}}}
+\newcommand\little{\subcaptionbox{E}{\includegraphics[width=4pt]{example-image-a}}}
+\begin{document}
+\begin{figure}
+\framebox[\widthof{\stepcounter{cc}x}+.93\linewidth][c]{\pair}
+\little
+\caption{A frame.}
+\end{figure}
+\begin{figure}
+\setlength\w{\widthof{\stepcounter{cc}x}+.93\linewidth}%
+\makebox[\w][c]{\pair}
+\little
+\caption{A register.}
+\end{figure}
+\begin{figure}
+\makebox[\maxof{\widthof{\stepcounter{cc}x}}{.93\linewidth}][c]{\pair}
+\little
+\caption{The larger.}
+\end{figure}
+The counter is \thecc.
+\end{document}

@@ -1,0 +1,14 @@
+% A known debt (row NATHARRAYOPT): nath's own `\@arraycr` (nath.sty:3002-3014) takes no optional argument, so the `[2pt]` of
+% `\\[2pt]` is cell content, as in TeX; its bracket is a nath delimiter, which our cell cannot close (NATHARRAYDELIM).
+% witness: synthetic (review of LOSTTEXT6 round 1, F1)
+% requires: nath.sty
+% oracle:  pdflatex 0 errors: "Before.", rows "a1 b1 / a2 b2 / [2pt]a3 b3", "After."
+% engines: rust MAIN1711 = 0 errors, 1 warning, 3 rows (the `[2pt]` read as our row end's length); LOSTTEXT6 = 22 errors, 0 rows,
+%          the text ends at "Before."
+% expect:  0 errors; three rows, "[2pt]" before a3, "After."
+% status:  RED (LOSTTEXT6; row NATHARRAYOPT)
+% wanted:  errors 0 ; count 3 `<XMRow` ; has `After.</p>`
+\documentclass{article}\usepackage{nath}
+\begin{document}
+Before. \[\begin{array}{cc} a1 & b1 \\ a2 & b2 \\[2pt] a3 & b3 \end{array}\] After.
+\end{document}

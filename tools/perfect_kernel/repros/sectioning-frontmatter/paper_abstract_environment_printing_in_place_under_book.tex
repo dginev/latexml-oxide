@@ -1,0 +1,23 @@
+% A known debt (row ABSTRACTOWNHEAD), the cost of keeping the binding's `\abstract` under a class without one: a
+% paper's `{abstract}` that prints in place under its own heading is refused too, so the heading word is not printed.
+% witness: synthetic (the keep's cost, measured; review of LOSTTEXT6, S2)
+% oracle:  pdflatex 0 errors: "Summary / The abstract printed in place. / Body text."
+% engines: rust MAIN1653 = pdflatex's page (a centred bold "Summary", the quote, no abstract element); LOSTTEXT6 = the
+%          abstract element named "Abstract", "Summary" lost (as under article and report on MAIN1653 already)
+% expect:  0 errors, 0 warnings; "Summary" printed with the sentence, in place
+% status:  GREEN (MAIN1653) -> RED (LOSTTEXT6; row ABSTRACTOWNHEAD, for the store rule ABSTRACTSTORERULE). Today's
+%          counts and the sentence pinned.
+% wanted:  count 1 `Summary`
+% row:     errors 0
+% row:     warnings 0
+% row:     count 1 `The abstract printed in place.`
+% row:     has `<p>Body text.</p>`
+\documentclass{book}
+\newenvironment{abstract}{\begin{center}\textbf{Summary}\end{center}\begin{quote}}{\end{quote}}
+\begin{document}
+\begin{abstract}
+The abstract printed in place.
+\end{abstract}
+
+Body text.
+\end{document}

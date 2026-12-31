@@ -892,9 +892,9 @@ span.ltx_eqn_table { display:block; max-width:100%; }
    cell (\intertext, a constraint) is a block across the display (splitting its column grid), not a cell of the first
    column. OXIDIZED_DESIGN_DIVERGENCES #1135. */
 span.ltx_eqn_table .ltx_eqn_cell { padding:1px; }
-span.ltx_eqn_table > span:not([class]):has(> .ltx_eqn_row > .ltx_eqn_cell[colspan]:only-child),
-span.ltx_eqn_table > span:not([class]) > .ltx_eqn_row:has(> .ltx_eqn_cell[colspan]:only-child),
-span.ltx_eqn_table > span:not([class]) > .ltx_eqn_row > .ltx_eqn_cell[colspan]:only-child { display:block; }
+span.ltx_eqn_table > span:not([class]):has(> .ltx_eqn_row > .ltx_eqn_cell:is([colspan], .ltx_colspan):only-child),
+span.ltx_eqn_table > span:not([class]) > .ltx_eqn_row:has(> .ltx_eqn_cell:is([colspan], .ltx_colspan):only-child),
+span.ltx_eqn_table > span:not([class]) > .ltx_eqn_row > .ltx_eqn_cell:is([colspan], .ltx_colspan):only-child { display:block; }
 /* latexml-oxide local delta (not in vanilla LaTeXML.css; issue #431): vanilla's
    `.ltx_verbatim { white-space:nowrap }` (kept above) overrides the UA `pre`
    rule, so a plain {verbatim} <pre> collapses to ONE line, and fancyvrb's
@@ -1233,6 +1233,18 @@ cite                 { font-style: normal; }
     stroke: var(--fn-stroke-color-to-dark-mode);
   }
 }
+/* latexml-oxide local delta: a box's row of tables (1603.07142 Table 1; FIGURE_MODEL.md rule 8) stands in a row where
+   each fits whole, sharing what is left as TeX's shares, at the middle of a taller panel; else they wrap and stand whole
+   (1509.02847, 1811.04248). Only a table wider than the whole box scrolls, on a screen. A basis of 0 hides the cells. */
+:is(.ltx_block, .ltx_inline-block)[style*="--ltx-panel-cols:"] > .ltx_flex_figure > .ltx_flex_cell[style*="--ltx-panel-width:"]:has(> .ltx_tabular) {
+  flex:calc(1000*var(--ltx-panel-width)) 1 min-content; min-width:0; max-width:100%; margin:0; align-self:center; }
+@media screen {
+  :is(.ltx_block, .ltx_inline-block)[style*="--ltx-panel-cols:"] > .ltx_flex_figure > .ltx_flex_cell[style*="--ltx-panel-width:"]:has(> .ltx_tabular) { overflow-x:auto; overflow-y:hidden; } }
+/* (the table's stated width, its minipage's, is no floor: whether the row fits is asked of what the table holds) */
+:is(.ltx_block, .ltx_inline-block)[style*="--ltx-panel-cols:"] > .ltx_flex_figure > .ltx_flex_cell[style*="--ltx-panel-width:"] > .ltx_tabular {
+  margin:0 auto; max-width:100%; width:auto!important; min-width:min(100%, var(--ltx-box-width, 0px)); }
+@media (max-width:40rem) {
+  :is(.ltx_block, .ltx_inline-block)[style*="--ltx-panel-cols:"] > .ltx_flex_figure > .ltx_flex_cell[style*="--ltx-panel-width:"]:has(> .ltx_tabular) { flex-basis:100%; } }
 
 /* latexml-oxide local delta: a float that states its line is drawn from the numbers it states
    (docs/parity/FIGURE_MODEL.md section 5) */

@@ -1,0 +1,49 @@
+% A `\noexpand`ed `\par` under `\if`, `\ifcat` and `\ifx`: TeX does not expand it (tex.web §358, §506), so it is a `\relax`-like
+% operand, the paragraph goes on and nothing is read twice. `\ifcat\noexpand#1\relax` is the "is this a control sequence" idiom of
+% code that walks text token by token. Alone in the text `\noexpand\par` does nothing.
+% shape of: 2406.02505 (the review of its fix)
+% oracle:  pdflatex 0 errors; one line each: "A Text CS same line a. CHAR." "B Text REL same line b." "C Text SAME same line c.
+%          DIFF." "D Text dT same line d." "E Text eT same line e." "F Text fT same line f." "H Text same line h."
+%          "J Text jF same line j." "O Text CS same line o."; "N Text" and "nT" on two lines
+% engines: rust SMALLFIX15r0: 0 errors, A-F and O two paragraphs each, `\firstis\par x` "xSAME"; MAIN1653: H two paragraphs, jT
+% expect:  0 errors; pdflatex's lines
+% status:  RED (SMALLFIX15r0) -> GREEN (SMALLFIX15r1)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<p>A Text CS same line a. CHAR.</p>`
+% row:     has `<p>B Text REL same line b.</p>`
+% row:     has `<p>C Text SAME same line c. DIFF.</p>`
+% row:     has `<p>D Text dT same line d.</p>`
+% row:     has `<p>E Text eT same line e.</p>`
+% row:     has `<p>F Text fT same line f.</p>`
+% row:     has `<p>H Text same line h.</p>`
+% row:     has `<p>J Text jF same line j.</p>`
+% row:     has `<p>N Text</p> </para> <para xml:id="p10"> <p>nT</p>`
+% row:     has `<p>O Text CS same line o.</p>`
+% row:     count 11 `<p>`
+\documentclass{article}
+\makeatletter
+\long\def\iscs#1{\ifcat\noexpand#1\relax CS\else CHAR\fi}
+\long\def\isrelax#1{\if\noexpand#1\relax REL\else NOREL\fi}
+\long\def\firstis#1#2{\if\noexpand#1\noexpand#2SAME\else DIFF\fi}
+\begin{document}
+A Text \iscs\par{} same line a. \iscs a.
+
+B Text \isrelax\par{} same line b.
+
+C Text \firstis\par\par{} same line c. \firstis\par x.
+
+D Text \if\noexpand\par\relax dT\else dF\fi{} same line d.
+
+E Text \ifcat\relax\noexpand\par eT\else eF\fi{} same line e.
+
+F Text \expandafter\if\noexpand\par\relax fT\else fF\fi{} same line f.
+
+H Text \noexpand\par same line h.
+
+J Text \expandafter\ifx\noexpand\par\par jT\else jF\fi{} same line j.
+
+N Text \if\@@par\noexpand\par nT\else nF\fi
+
+O Text \expandafter\iscs\noexpand\endgraf{} same line o.
+\end{document}

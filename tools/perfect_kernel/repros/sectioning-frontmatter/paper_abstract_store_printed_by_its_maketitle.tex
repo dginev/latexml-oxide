@@ -1,0 +1,25 @@
+% The same store read by the paper's own `\maketitle` directly: the words came through the replayed `\maketitle` as a
+% paragraph of an untitled chapter; with the binding's `\abstract` kept they are the abstract.
+% witness: synthetic (the study's first reduction of 0709.2138)
+% oracle:  pdflatex 0 errors: "A Title / An Author / The abstract must survive in the page. / Body text."
+% engines: rust MAIN1653 = 0 errors, no abstract, the sentence a paragraph of a chapter with an empty title
+% expect:  0 errors, 0 warnings; one abstract holding the sentence, once
+% status:  RED (MAIN1653) -> GREEN (LOSTTEXT6)
+% row:     errors 0
+% row:     warnings 0
+% row:     count 1 `<abstract`
+% row:     count 1 `The abstract must survive in the page.`
+\documentclass{book}
+\makeatletter
+\gdef\@abstract{}
+\long\def\abstract#1{\gdef\@abstract{#1}}
+\def\maketitle{\chapter*{\@title}{\large\@author\par}%
+  \ifx\@abstract\@empty\else{\small\@abstract\par}\fi}
+\makeatother
+\title{A Title}
+\author{An Author}
+\abstract{The abstract must survive in the page.}
+\begin{document}
+\maketitle
+Body text.
+\end{document}

@@ -5,7 +5,7 @@
 //! standard picture LABEL idiom, `\put(x,y){\makebox(0,0){…}}`: centred means
 //! `translate(-w/2,-(h+d)/2)`; `[l]` keeps x at 0. Rust guarded on a nonzero
 //! size and left every label at `translate(0,0)` (bottom-left anchored).
-//! Whole `<g class="makebox">` start tags are pinned (Perl: `translate(-7.06,-5.63)`
+//! Whole `<g class="ltx_makebox">` start tags are pinned (Perl: `translate(-7.06,-5.63)`
 //! / `translate(0,-5.63)`; the pt strings are this engine's serialization).
 
 #[test]
@@ -13,11 +13,12 @@ fn zero_size_makebox_centres_its_content() {
   let tex = "\\documentclass{article}\n\\begin{document}\n\\setlength{\\unitlength}{1pt}\n\\begin{picture}(100,50)\n\\put(20,10){\\makebox(0,0){$x^2$}}\n\\end{picture}\n\\end{document}\n";
   let (stderr, xml) = super::convert(tex, true);
   assert_eq!(super::error_count(&stderr), 0, "{stderr}");
-  let g = latexml::util::test::xml_element(&xml, "g", &["class=\"makebox\""]).unwrap_or_default();
+  let g =
+    latexml::util::test::xml_element(&xml, "g", &["class=\"ltx_makebox\""]).unwrap_or_default();
   let start = &g[..g.find('>').map_or(g.len(), |i| i + 1)];
   assert_eq!(
     start,
-    "<g class=\"makebox\" innerdepth=\"0.0pt\" innerheight=\"8.1pt\" innerwidth=\"10.2pt\" transform=\"translate(-7.06,-5.63)\">",
+    "<g class=\"ltx_makebox\" innerdepth=\"0.0pt\" innerheight=\"8.1pt\" innerwidth=\"10.2pt\" transform=\"translate(-7.06,-5.63)\">",
     "{xml}"
   );
 }
@@ -45,11 +46,12 @@ fn zero_size_makebox_left_position_keeps_x() {
   let tex = "\\documentclass{article}\n\\begin{document}\n\\setlength{\\unitlength}{1pt}\n\\begin{picture}(100,50)\n\\put(20,10){\\makebox(0,0)[l]{$x^2$}}\n\\end{picture}\n\\end{document}\n";
   let (stderr, xml) = super::convert(tex, true);
   assert_eq!(super::error_count(&stderr), 0, "{stderr}");
-  let g = latexml::util::test::xml_element(&xml, "g", &["class=\"makebox\""]).unwrap_or_default();
+  let g =
+    latexml::util::test::xml_element(&xml, "g", &["class=\"ltx_makebox\""]).unwrap_or_default();
   let start = &g[..g.find('>').map_or(g.len(), |i| i + 1)];
   assert_eq!(
     start,
-    "<g class=\"makebox\" innerdepth=\"0.0pt\" innerheight=\"8.1pt\" innerwidth=\"10.2pt\" transform=\"translate(0,-5.63)\">",
+    "<g class=\"ltx_makebox\" innerdepth=\"0.0pt\" innerheight=\"8.1pt\" innerwidth=\"10.2pt\" transform=\"translate(0,-5.63)\">",
     "{xml}"
   );
 }

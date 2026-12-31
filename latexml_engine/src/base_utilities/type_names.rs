@@ -87,8 +87,13 @@ fn read_name(
     if let Some(ExpansionBody::Tokens(body)) = defn.get_expansion() {
       read_name(body.unlist_ref(), numbers, seen, effects);
     } else if defn.is_register() {
-      // (`\the\nt`: a token list runs; an assignment here ends with the tag's group)
-      if let Some(RegisterValue::Tokens(list)) = lookup_register_quiet(&token.to_string()) {
+      // (`\the\nt`: a token list runs; an assignment here ends with the tag's group. A register that reads an argument
+      // holds no list of its own to follow, `\lccode`\A=`\a`, `\catcode`, `\textfont`: 1309.3899, 2104.02038, 2608.11301)
+      if defn
+        .get_parameters()
+        .is_none_or(|parameters| parameters.get_num_args() == 0)
+        && let Some(RegisterValue::Tokens(list)) = lookup_register_quiet(&token.to_string())
+      {
         read_name(list.unlist_ref(), numbers, seen, effects);
       }
     } else {
@@ -100,15 +105,16 @@ fn read_name(
 /// Whether `token` only typesets, or changes what its group ends: a conditional, a font switch, a math symbol, or one of
 /// [`PRINTS`] as the engine defines it.
 fn only_prints(token: &Token, defn: &Rc<dyn Definition>) -> bool {
+  let listed = || PRINTS.contains(&defn.get_cs_name().trim_end());
   defn.get_conditional_type().is_some()
     || defn.declared_font().is_some()
     || with_meaning(token, |meaning| match meaning {
       Some(Stored::MathPrimitive(_)) => true,
-      Some(Stored::Expandable(d)) => d.origin.is_latexml_owned(),
-      Some(Stored::Primitive(d)) => d.origin.is_latexml_owned(),
-      Some(Stored::Constructor(d)) => d.origin.is_latexml_owned(),
+      Some(Stored::Expandable(d)) => d.origin.is_latexml_owned() && listed(),
+      Some(Stored::Primitive(d)) => d.origin.is_latexml_owned() && listed(),
+      Some(Stored::Constructor(d)) => d.origin.is_latexml_owned() && listed(),
       _ => false,
-    }) && PRINTS.contains(&defn.get_cs_name().trim_end())
+    })
 }
 
 /// The engine's commands papers' names hold, besides the font switches; their arguments are read as part of the name.
@@ -208,3 +214,45 @@ const PRINTS: &[&str] = &[
   "\\lx@empty",
   "\\expandafter",
 ];
+
+#[cfg(test)]
+mod tests {
+  use latexml_core::{
+    definition::origin::{DefinitionOrigin, OriginGuard},
+    state::{State, StateOptions, set_state},
+  };
+
+  use super::*;
+
+  fn define() -> Result<()> {
+    let _ours = OriginGuard::new(DefinitionOrigin::Pool);
+    DefPrimitive!("\\quad", {});
+    DefPrimitive!("\\lx@acts", {});
+    DefMath!("\\alpha", "\u{3b1}");
+    DefConstructor!("\\textbf", "<ltx:text font='bold'/>");
+    DefConstructor!("\\lx@builds", "<ltx:text/>");
+    DefMacro!("\\thmname", "Theorem");
+    DefRegister!("\\lx@toks", Tokens!());
+    Ok(())
+  }
+
+  /// A math symbol prints whatever its name; one of ours prints when [`PRINTS`] lists it; a macro and a register are
+  /// read through (`read_name`), so they answer no here.
+  #[test]
+  fn only_prints_truth_table() {
+    set_state(State::new(StateOptions::default()));
+    define().unwrap();
+    let answer = |cs: &str| {
+      let token = T_CS!(cs);
+      let defn = lookup_definition(&token).unwrap().unwrap();
+      only_prints(&token, &defn)
+    };
+    assert!(answer("\\quad"), "a listed text primitive");
+    assert!(!answer("\\lx@acts"), "an unlisted primitive");
+    assert!(answer("\\alpha"), "a math primitive");
+    assert!(answer("\\textbf"), "a listed constructor");
+    assert!(!answer("\\lx@builds"), "an unlisted constructor");
+    assert!(!answer("\\thmname"), "a macro");
+    assert!(!answer("\\lx@toks"), "a register");
+  }
+}

@@ -26,6 +26,10 @@ thread_local! {
 /// The open `\trivlist`s, innermost last: the group level each began at, with the list state `begin_itemize` bound
 /// over (a global value stack; see `\trivlist`).
 const OPEN_TRIVLISTS: &str = "open_trivlists";
+/// Bound in the frame of a verbatim that `\@verbatim` opened ([`VERBATIM_ENDED`]: how many of them their reader ended
+/// before their group did).
+const VERBATIM_OPEN: &str = "lx@open@verbatim";
+const VERBATIM_ENDED: &str = "lx@ended@verbatim";
 /// What `begin_itemize` binds: the values that decide where the next list nests, the meanings it lets (`\item`,
 /// `\par`, `\@listctr`) and the `\itemsep` it sets.
 const TRIVLIST_SAVED_VALUES: [&str; 4] = [
@@ -1135,6 +1139,7 @@ pub(crate) fn load() -> Result<()> {
     assign_catcode('\r', Catcode::ACTIVE, None);
     Let!("\\if@tempswa", "\\iffalse");
     Let!(&T_ACTIVE!('\r'), T_CS!("\\lx@verbatim@par"));
+    assign_value(VERBATIM_OPEN, true, None);
   });
   // The verbatim text's newline, as `after_digest_verbatim` ends each line of `{verbatim}`: it ends the line's
   // paragraph, so the lines are counted where the text is measured.
@@ -1152,8 +1157,29 @@ pub(crate) fn load() -> Result<()> {
   DefPrimitive!("\\lx@verbatim@null", {
     Tbox::new(pin!(""), None, None, Tokens!(T_CS!("\\null")), SymHashMap::default())
   });
-  DefConstructor!(r"\lx@end@verbatim", "</ltx:verbatim>",
+  DefConstructor!(r"\lx@end@@verbatim", "</ltx:verbatim>",
     before_digest => { end_semiverbatim()?; });
+  // `\@verbatim`'s verbatim ends with its group, unless its reader ended it already (below).
+  DefPrimitive!("\\lx@end@verbatim", sub[_args] {
+    match lookup_int(VERBATIM_ENDED) {
+      0 => unread(Tokens!(T_CS!("\\lx@end@@verbatim"))),
+      ended => assign_value(VERBATIM_ENDED, Stored::Int(ended - 1), Some(Scope::Global)),
+    }
+  });
+  // latex.ltx:15438-15439 `\@xverbatim`, `\@sxverbatim`: the text ends at the characters `\end{verbatim}`, before the
+  // `\end` they put back, so a renewed `{verbatim}` closes what it opened after the text (cise-like.sty:52-72:
+  // 1010.4891, 1102.1523). Not where the input ran out (Gullet.pm:686-688 puts the text back): it stays the verbatim's.
+  DefPrimitive!("\\lx@end@verbatim@here", sub[_args] {
+    let ran_out = at_end_of_all_input() && !has_more_input();
+    if !ran_out && is_value_bound(VERBATIM_OPEN, Some(0)) {
+      assign_value(VERBATIM_ENDED, Stored::Int(lookup_int(VERBATIM_ENDED) + 1), Some(Scope::Global));
+      unread(Tokens!(T_CS!("\\lx@end@@verbatim")));
+    }
+  });
+  RawTeX!(r"\begingroup \catcode `|=0 \catcode `[= 1 \catcode`]=2 \catcode `\{=12 \catcode `\}=12 \catcode`\\=12
+|gdef|@xverbatim#1\end{verbatim}[#1|lx@end@verbatim@here|end[verbatim]]
+|gdef|@sxverbatim#1\end{verbatim*}[#1|lx@end@verbatim@here|end[verbatim*]]
+|endgroup");
   // The element keeps every space it holds, so a tie set in it (`\@xobeytab`, latex.ltx:9421) is the space that was
   // typed: code copied from the page has no U+00A0.
   Tag!("ltx:verbatim", after_close => sub[document, node] {

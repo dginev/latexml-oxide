@@ -368,9 +368,11 @@
                 <xsl:attribute name="class">ltx_flex_break</xsl:attribute>
               </xsl:element>
             </xsl:when>
-            <!-- (latexml-oxide) a box in a row of a box stands at its declared width; a cell would stretch it -->
+            <!-- (latexml-oxide) a box in a row of a box stands at its declared width; a cell would stretch it. A table
+                 that took its minipage's class is no box (it is as wide as its columns): it has a cell (1603.07142) -->
             <xsl:when test="contains(@class,'ltx_figure_panel') and (parent::ltx:block or parent::ltx:inline-block)
-                            and (contains(@class,'ltx_minipage') or contains(@class,'ltx_parbox'))">
+                            and (contains(@class,'ltx_minipage') or contains(@class,'ltx_parbox'))
+                            and not(self::ltx:tabular)">
               <xsl:apply-templates select=".">
                 <xsl:with-param name="context" select="$context"/>
               </xsl:apply-templates>

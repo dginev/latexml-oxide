@@ -7,6 +7,9 @@
 
 #[path = "cluster_cli/deep_xml.rs"]
 mod deep_xml;
+#[cfg(unix)]
+#[path = "cluster_cli/ended_by_signal.rs"]
+mod ended_by_signal;
 #[path = "cluster_cli/late_failures.rs"]
 mod late_failures;
 #[path = "cluster_cli/log_and_signals.rs"]

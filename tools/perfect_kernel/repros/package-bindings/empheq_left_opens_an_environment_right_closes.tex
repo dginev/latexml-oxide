@@ -1,0 +1,26 @@
+% mechanism: empheq sets `$<left> <box of the display> <right>$` as ONE formula (empheq.sty:137, :147-174), so an
+%   environment `left=` opens is closed by `right=`, its one cell the display's box. Ours sets each key in its own box:
+%   the environment is ended in `left`'s box, and its `\end` in `right` is the one already run.
+% witness: 2503.05276, 2509.13634, 2508.20394, 2601.06903, 2502.20029 (`left={… \left\{\begin{aligned}}, right={\end{aligned}\right.}`)
+% oracle:  pdflatex 0 errors: "A = {" left of both rows, tags (1), (2), "After the display, see (1) and (2)."
+% engines: rust MAIN1710 = 13 errors, the text after the display lost; Perl 0 errors (drops `left`/`right`)
+% expect:  0 errors; two numbered rows; the text after the display
+% status:  RED (MAIN1710) -> GREEN (LOSTTEXT5)
+% requires: empheq.sty
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     warnings 2
+% row:     count 2 `<equation labels=`
+% row:     has `<tag>(2)</tag>`
+% row:     has `tex="\displaystyle A=\left\{\begin{aligned} \end{aligned}\right."`
+% row:     has `After the display, see (<ref labelref="LABEL:a"/>) and (<ref labelref="LABEL:b"/>).`
+\documentclass{article}
+\usepackage{amsmath,empheq}
+\begin{document}
+Before.
+\begin{empheq}[left={A = \left\{\begin{aligned}},right={\end{aligned}\right.}]{align}
+ & x_1 \leq 1, \label{a} \\
+ & y_2 \geq 2. \label{b}
+\end{empheq}
+After the display, see \eqref{a} and \eqref{b}.
+\end{document}

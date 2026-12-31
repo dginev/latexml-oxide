@@ -1298,18 +1298,9 @@ pub fn rebuild_text_subtree(node: &Node, convert_spaces: bool) -> Option<NodeDat
   rebuild_text_subtree_with_doc(node, convert_spaces, None)
 }
 
-/// Clone raw `ltx:` markup for the fallback arm of `pmml_text_aux` — port of Perl
-/// `$LaTeXML::Post::DOCUMENT->cloneNode($node, 'nest')` (`Post/MathML.pm:1073`,
-/// `Post.pm:1256-1281`), combined with nested `ltx:XMath` → `m:math` conversion
-/// (OXIDIZED_DESIGN #101) and `ltx:anchor` id preservation (`MATHANCHOR`, 2109.03678):
-///
-/// - Every non-`ltx:anchor` `xml:id` is uniquified with suffix `"nest"` via
-///   [`PostDocument::uniquify_id_ref`] and recorded in `idmap`; its `fragid` is remapped
-///   with [`crate::document::remap_fragid`].
-/// - `ltx:anchor` keeps its exact `xml:id` and `fragid` so `\hyperlink` targets in formulas
-///   remain reachable under the author's name.
-/// - Internal `idref` attributes pointing to any remapped id in `idmap` are updated to the new id.
-/// - `labels` and internal `_*` attributes are stripped from the clone.
+/// Perl's `cloneNode($node, 'nest')` for `pmml_text_aux` (Post/MathML.pm:1073, Post.pm:1256-1281): the copy's ids are
+/// those of [`PostDocument::id_of_shown_copy`], its `fragid` and `idref` follow, its `labels` go. Its formulas become
+/// `m:math` (OXIDIZED_DESIGN #101), and an `ltx:anchor` keeps its id, the author's name for it (2109.03678).
 fn clone_text_subtree_nested(node: &Node, doc: &PostDocument) -> Option<NodeData> {
   let mut idmap: HashMap<String, String> = HashMap::default();
   let mut built = rebuild_text_subtree_inner(node, true, Some(doc), Some(&mut idmap))?;
@@ -1441,10 +1432,9 @@ fn rebuild_text_subtree_inner(
           attrs.insert("xml:id".to_string(), id);
         }
       } else if let (Some(d), Some(idmap)) = (doc, nest_idmap.as_deref_mut()) {
-        // Perl `Post/MathML.pm:1073` + `Post.pm:1256-1271`: uniquify `xml:id` with `'nest'` and
-        // remap `fragid` to match.
+        // Perl `Post/MathML.pm:1073` + `Post.pm:1256-1271`: a unique `xml:id`, and `fragid` to match.
         if let Some(id) = xml_id {
-          let new_id = d.uniquify_id_ref(&id, Some("nest"));
+          let new_id = d.id_of_shown_copy(&id);
           if let Some(fragid) = node.get_attribute("fragid") {
             attrs.insert(
               "fragid".to_string(),
@@ -1720,18 +1710,18 @@ mod tests {
       .expect("inserted equation under m:mtext");
     assert_eq!(
       crate::document::get_xml_id(&inserted_eq).as_deref(),
-      Some("S0.E1nest")
+      Some("S0.E1")
     );
     assert_eq!(
       inserted_eq.get_attribute("fragid").as_deref(),
-      Some("S0.E1nest")
+      Some("S0.E1")
     );
     let inserted_ref = doc
       .findnode_at("descendant::ltx:ref", &inserted_eq)
       .expect("inserted ref");
     assert_eq!(
       inserted_ref.get_attribute("idref").as_deref(),
-      Some("S0.E1nest")
+      Some("S0.E1")
     );
   }
 }

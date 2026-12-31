@@ -1349,6 +1349,14 @@ impl PostDocument {
     self.uniquify_id_ref(baseid, suffix)
   }
 
+  /// The id of the copy of a node of a formula shown in its place: the node's own, which `Scan` recorded and a `\ref`
+  /// links to, where it goes with its `ltx:XMath`; a further copy's, or one beside a kept XMath, is `<id>nest`, as
+  /// each is in Perl (`cloneNode($node, 'nest')`, Post/MathML.pm:1073), whose links are dead (KPE #1705).
+  pub(crate) fn id_of_shown_copy(&self, id: &str) -> String {
+    let free = self.id_reserve.borrow().reusable.contains_key(id);
+    self.uniquify_id_ref(id, (!free).then_some("nest"))
+  }
+
   /// Shared-reference twin of [`Self::uniquify_id`] for read-only builders (`pmml_text_aux`
   /// cloning raw `ltx:` subtrees with suffix `'nest'`, Perl `Post/MathML.pm:1073`).
   pub(crate) fn uniquify_id_ref(&self, baseid: &str, suffix: Option<&str>) -> String {

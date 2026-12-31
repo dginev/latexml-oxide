@@ -1,0 +1,27 @@
+% mechanism: as subfloat_caption_is_not_the_figures_redefined_caption, for the other ways into the sub-type: a
+%   `{subfigure}` environment's `\caption` and `\subcaptionbox`.
+% witness: synthetic (sibling of 2008.07073)
+% oracle:  pdflatex 0 errors: "(a) Env sub caption must survive. (b) Box sub caption must survive." (the main caption stored)
+% engines: rust MAIN1710 = 0 errors, both sub captions absent
+% expect:  0 errors; both sub captions; no main caption (the figure's `\caption` stores it)
+% status:  RED (MAIN1710) -> GREEN (LOSTTEXT5)
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<toccaption><tag close=" ">a</tag>Env sub caption must survive.</toccaption>`
+% row:     has `<toccaption><tag close=" ">b</tag>Box sub caption must survive.</toccaption>`
+% row:     lacks `Main caption.`
+\documentclass{article}
+\usepackage{graphicx}
+\usepackage{caption}
+\usepackage{subcaption}
+
+\begin{document}
+\begin{figure}
+\renewcommand{\caption}[2][]{\global\def\mdccap{#2}}
+\begin{subfigure}{.4\linewidth}\rule{2cm}{1cm}\caption{Env sub caption must survive.}\end{subfigure}
+\subcaptionbox{Box sub caption must survive.}{\rule{2cm}{1cm}}
+
+\caption{Main caption.}
+\end{figure}
+\end{document}

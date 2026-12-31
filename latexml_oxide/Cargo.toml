@@ -175,7 +175,8 @@ flate2 = "1"
 # Used by latexml_oxide / cortex_worker binaries for `getrusage(RUSAGE_CHILDREN)`
 # child-process CPU/memory accounting in telemetry (see *.rs `peak_rss_kb`).
 libc = "0.2"
-# A format build an interrupt cancels is undone, not counted as failed (format_dumps, #988).
+# The signals that stop a run (format_dumps/interrupt.rs, #988): Windows' console events, and on a Unix that does not
+# say which signals a process ignores, whether to take them (signal-hook, below, then does).
 ctrlc = { version = "3.5", features = ["termination"] }
 # The format cache's key names the executable by its content (format_dumps, #1023); latexml_post's version.
 sha2 = { version = "0.11", default-features = false }
@@ -219,8 +220,9 @@ zmq = { version = "0.10", optional = true }
 # for multi-process workloads like cortex_worker (arena contention via futex).
 # mimalloc gives each thread a private heap with lock-free fast paths.
 # Official Microsoft crate (3.7.x bundles mimalloc 3.7.3 with the 3.3.x heap-corruption
-# fixes microsoft/mimalloc#1287/#1430) and exposes safe `mimalloc::collect(true)` directly,
-# so no direct `libmimalloc-sys` dependency is needed (row R MIMALLOC3).
+# fixes microsoft/mimalloc#1287/#1430: a 1502.06095 conversion crashed with a corrupted 3.3.2 free list under load, so
+# 0.8.0 pinned the bundled 2.3.2) and exposes safe `mimalloc::collect(true)` directly, so no direct `libmimalloc-sys`
+# dependency is needed (row R MIMALLOC3).
 mimalloc = { version = "3.7", default-features = false }
 # Heap-profiling allocator, enabled only under the `dhat-heap` feature (diagnostic).
 dhat = { version = "0.3", optional = true }
@@ -240,7 +242,10 @@ chrono = { version = "0.4", default-features = false, features = ["clock", "std"
 # Safe Unix syscalls (issue #937): the `--server` fork/pipe/poll loop (`lsp_server/unix.rs`) and the
 # harness's claim liveness probe (`cortex_worker/exit_report.rs`). Pure Rust, already in the tree via
 # latexml_core.
+# signal-hook says which signal came and ends the process by it, both through safe functions, which ctrlc cannot
+# (format_dumps/interrupt.rs).
 [target.'cfg(unix)'.dependencies]
+signal-hook = "0.4.7"
 rustix = { version = "1.1.6", default-features = false, features = ["event", "fs", "pipe", "process", "std", "stdio"] }
 
 [dev-dependencies]

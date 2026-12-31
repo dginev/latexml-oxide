@@ -1,0 +1,28 @@
+% A re-let `\@arraycr` that adds a letter before the kernel's row end shows which environments read it: `array` does
+% (latex.ltx:16552), and `\tabularnewline` follows `\\` (array.sty:234); blkarray's `blockarray` has its own row end
+% (blkarray.sty:1132 `\let\\\BA@cr`) and IEEEtrantools' `IEEEeqnarraybox` its own, so neither shows the letter.
+% witness: synthetic (0709.4185: nath.sty:3142 redefines `\@arraycr` for its strut)
+% oracle:  pdflatex 0 errors: "aQ / b", "cQ / d", then "e / f" twice (no Q), "After must survive."
+% engines: rust MAIN1653 = no Q at all (the row end was bound to the alignment's own, whatever `\@arraycr` meant)
+% expect:  0 errors, 0 warnings; Q after a and after c only
+% status:  RED (MAIN1653) -> GREEN (LOSTTEXT6)
+% requires: blkarray.sty IEEEtrantools.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     count 2 `>Q</XMTok>`
+% row:     count 8 `<XMRow`
+% row:     has `After must survive.</p>`
+\documentclass{article}
+\usepackage{blkarray,IEEEtrantools}
+\makeatletter
+\let\origcr\@arraycr
+\def\mycr{Q\origcr}
+\let\@arraycr\mycr
+\makeatother
+\begin{document}
+\[\begin{array}{l} a \\ b \end{array}\]
+\[\begin{array}{l} c \tabularnewline d \end{array}\]
+\[\begin{blockarray}{c} e \\ f \end{blockarray}\]
+\[\begin{IEEEeqnarraybox}{l} e \\ f \end{IEEEeqnarraybox}\]
+After must survive.
+\end{document}

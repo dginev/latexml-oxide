@@ -1,0 +1,24 @@
+% mechanism: braket.sty:61-75 makes `|` special by `\mathcode`\|32768` + `\let|\SetVert`: only a bar TeX typesets as a math
+%   character. Outside the scan of a `\tikz` option nothing changes: these are the binding's readings before and after.
+% witness: synthetic
+% oracle:  pdflatex 0 `!`: "{x|x>0} <a|b|c> {x|x>0} <a|b> {x||x>0} {x||x>0} {a—b|x>0} {a—b|x>0} { (arrow) | x>0 }"
+% engines: rust MAIN1653 the same XML
+% expect:  0 errors; `\Set`, `\Braket`, `\set`, `\braket`, `\|` and `||`, a bar in a `\makebox` and in `\text`, a `\tikz[|->]` path without a group
+% status:  GREEN (MAIN1653; no-regression rows)
+% preload: none
+% row:     errors 0
+% row:     count 4 `text="set@(x, x &gt; 0)"`
+% row:     count 1 `text="quantum-operator-product@(a, b, c)"`
+% row:     count 1 `text="inner-product@(a, b)"`
+% row:     count 2 `text="set@([a—b], x &gt; 0)"`
+% row:     count 1 `text="set@([], x &gt; 0)"`
+% row:     count 2 `stretchy="true">∥</XMTok>`
+% row:     count 1 `</picture>`
+\documentclass{article}
+\usepackage{braket,tikz,amsmath}
+\begin{document}
+A $\Set{x | x>0}$ B $\Braket{a|b|c}$ C $\set{x | x>0}$ D $\braket{a|b}$
+E $\Set{x \| x>0}$ F $\Set{x || x>0}$
+G $\Set{\makebox[1cm][l]{a|b} | x>0}$ H $\Set{\text{a|b} | x>0}$
+I $\Set{\tikz[|->]\draw (0,0)--(1,0); | x>0}$ Z
+\end{document}

@@ -2165,9 +2165,14 @@ fn pushback_limit_fatal(limit: usize) -> Result<CheckedRead> {
       .take(48)
       .map(|t| format!("{t:?}"))
       .collect();
-    eprintln!("[debug-fatal] pushback head: {}", head.join(" "));
+    // (on a line of its own: the progress line it follows is not ended)
+    eprintln!("\n[debug-fatal] pushback head: {}", head.join(" "));
   }
-  let msg = s!("Pushback limit of {} exceeded, infinite loop?", limit);
+  let msg = s!(
+    "Pushback limit of {} exceeded, infinite loop?{}",
+    limit,
+    location_line()
+  );
   Fatal!(Timeout, PushbackLimit, msg);
 }
 
@@ -5128,7 +5133,23 @@ fn read_optional_delimited(
       if t == open {
         // Optional-content EOF degrades to empty (prior behavior): the
         // Missing-argument discipline belongs to REQUIRED Until params.
-        Ok(Some(read_until(&Tokens!(close))?.unwrap_or_default()))
+        if scanner_status() == ScannerStatus::Matching {
+          return Ok(Some(read_until(&Tokens!(close))?.unwrap_or_default()));
+        }
+        // LaTeX reads it as a macro's `[#1]` (latex.ltx `\@testopt`, `\def\@makebox[#1]`), the peek above at the
+        // caller's status (`\futurelet`): an unmatched `}` or a file's end abandons the call (tex.web §392-396, §338).
+        // No `\par` check: a blank line in the brackets stays text. Witness 2304.05394.
+        let cs = get_current_token();
+        let matching = set_scanner_status(ScannerStatus::Matching, cs);
+        let arg = read_until(&Tokens!(close));
+        let runaway = matching.end_taking_runaway_argument();
+        let arg = arg?;
+        let Some(runaway) = runaway else {
+          return Ok(Some(arg.unwrap_or_default()));
+        };
+        abandon_runaway_call(cs.unwrap_or(T_CS!("\\relax")), false, false, runaway)?;
+        abandon_current_call();
+        Ok(default)
       } else {
         unread_one(t);
         Ok(default)
@@ -5293,6 +5314,37 @@ pub fn braced_length_evaluator() -> Option<BracedLengthFn> {
   } else {
     None
   }
+}
+
+/// What the braced operands of a length operator hold: a text TeX typesets and measures (calc's `\widthof`,
+/// calc.sty:124-137), or lengths (`\maxof`, `\ratio`).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum LengthOperand {
+  Text,
+  Lengths,
+}
+
+thread_local! {
+  static LENGTH_OPERATORS: RefCell<Vec<(Token, LengthOperand)>> =
+    const { RefCell::new(Vec::new()) };
+}
+
+/// Declare the operators the braced-length evaluator reads ([`set_braced_length_fn`]), each with what its operands hold.
+pub fn set_length_operators(operators: Vec<(Token, LengthOperand)>) {
+  LENGTH_OPERATORS.with(|c| *c.borrow_mut() = operators);
+}
+
+/// What the operands of the length operator `tok` hold, when the current document loaded calc: a second reading of a
+/// stated length enters `Lengths` and never a `Text`, which TeX typesets once.
+pub fn length_operand(tok: &Token) -> Option<LengthOperand> {
+  if !calc_expressions_active() {
+    return None;
+  }
+  LENGTH_OPERATORS.with(|c| {
+    c.borrow()
+      .iter()
+      .find_map(|(operator, operand)| (operator == tok).then_some(*operand))
+  })
 }
 
 /// Take everything still unread in the CURRENT mouth — its pushback, then the

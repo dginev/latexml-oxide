@@ -507,6 +507,7 @@ pub(crate) fn load() -> Result<()> {
   DefPrimitive!("\\lx@page@known", {
     if lookup_bool(TWOCOLUMN_AT_MAKETITLE) {
       assign_value(TWOCOLUMN_AT_MAKETITLE, false, Some(Scope::Global));
+      digest(TokenizeInternal!(r"\global\@twocolumntrue"))?; // latex.ltx:20461, with the lengths
       set_panel_page_twocolumn(true)?;
     }
     declare_page_before_title(false);

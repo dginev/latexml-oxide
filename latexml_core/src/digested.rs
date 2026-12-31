@@ -489,10 +489,11 @@ impl BoxOps for Digested {
   fn get_property_bool(&self, key: &str) -> bool {
     use DigestedData::*;
     match *self.0 {
-      TBox(ref b) => b.borrow().get_property_bool(key),
-      List(ref l) => l.borrow().get_property_bool(key),
-      Whatsit(ref w) => w.borrow().get_property_bool(key),
-      Alignment(_) | KeyVals(_) | Comment(_) | Postponed(_) | RegisterValue(_) => false,
+      TBox(ref b) => b.try_borrow().is_ok_and(|b| b.get_property_bool(key)),
+      List(ref l) => l.try_borrow().is_ok_and(|l| l.get_property_bool(key)),
+      Whatsit(ref w) => w.try_borrow().is_ok_and(|w| w.get_property_bool(key)),
+      Alignment(ref a) => a.try_borrow().is_ok_and(|a| a.get_property_bool(key)),
+      KeyVals(_) | Comment(_) | Postponed(_) | RegisterValue(_) => false,
     }
   }
   /// The box's font as a SHARED handle.

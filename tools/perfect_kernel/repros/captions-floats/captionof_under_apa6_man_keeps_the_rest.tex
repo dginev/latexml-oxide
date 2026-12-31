@@ -1,0 +1,34 @@
+% mechanism: caption's `\captionof` opens no float (caption.sty:391 `\setcaptiontype*{#2}#1`); the float our binding
+%   hosts the caption in is its own `{figure}`, whatever the class made of `\figure`: apa6.cls:1005-1029 (`man`) loads
+%   endfloat, whose `\figure` reads the input lines to an `\end{figure}` line (endfloat.sty:346) that is not there.
+% witness: 2512.16489 (02_method.tex:194-197)
+% oracle:  pdflatex 0 errors: "Figure 1. First caption.", "Table 1 Second caption.", "Starred caption.", "After, see 1 and 1."
+% engines: rust MAIN1532 = 0 errors, MAIN1533-MAIN1710 = 4 errors, everything after the first `\captionof` lost
+% expect:  0 errors; a figure and a table numbered 1, the starred caption, the text after
+% status:  RED (MAIN1710) -> GREEN (LOSTTEXT5)
+% requires: apa6.cls endfloat.sty
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<figure align="center" inlist="lof" labels="LABEL:fig:a" xml:id="S0.F1">`
+% row:     has `<table inlist="lot" labels="LABEL:tab:a" xml:id="S0.T1">`
+% row:     has `>Starred caption.</caption>`
+% row:     has `After, see <ref labelref="LABEL:fig:a"/> and <ref labelref="LABEL:tab:a"/>.`
+\documentclass[man]{apa6}
+\usepackage{caption}
+\title{T}\shorttitle{T}\author{A}\affiliation{B}
+\begin{document}\maketitle
+Before the float.
+\begin{center}
+Picture here.
+\captionof{figure}{First caption.}\label{fig:a}
+\end{center}
+\begin{minipage}{\linewidth}
+\captionof{table}[Short]{Second caption.}\label{tab:a}
+Table here.
+\end{minipage}
+\begin{center}
+\captionof*{figure}{Starred caption.}
+\end{center}
+After, see \ref{fig:a} and \ref{tab:a}.
+\end{document}

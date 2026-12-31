@@ -306,8 +306,25 @@ LoadDefinitions!({
   // revtex4-2.cls:6578-6589 (4-1 :6557, 4.0 :5171): headed while `\acknowledgments@sw` is true, which `prl` makes false
   // (`define_section_numbers`).
   RawTeX!(r"\@booleantrue\acknowledgments@sw");
+  // Its `\section*` inside an open `{thebibliography}` ends the bibliography as any heading there does (sect11.rs
+  // `\lx@bibliography@sectioned`, OD #653; the schema admits the element in it, so the close is said): 0804.0527.
+  // Repros index-bib/revtex_acknowledgments_{after,between}_bibitems.
   DefConstructor!("\\acknowledgments", "<ltx:acknowledgements name='#name'>",
-    properties => { headed_by(mouth::tokenize_internal(r"\acknowledgments@sw{\acknowledgmentsname}{}")) });
+    properties => {
+      let in_bibliography = x_equals(&T_CS!("\\if@lx@inbibliography"), &T_CS!("\\iftrue"));
+      Digest!("\\lx@bibliography@unlonely")?;
+      Digest!("\\lx@bibliography@sectioned")?;
+      let mut props = headed_by(mouth::tokenize_internal(r"\acknowledgments@sw{\acknowledgmentsname}{}"))?;
+      if in_bibliography {
+        props.insert(ENDS_BIBLIOGRAPHY, Stored::from(true));
+      }
+      Ok(props)
+    },
+    before_construct => sub[doc, whatsit] {
+      if whatsit.get_property_bool(ENDS_BIBLIOGRAPHY) {
+        doc.maybe_close_element("ltx:bibliography")?;
+      }
+    });
   // A `\bibliography` in `{acknowledgments}` auto-closes the element; the end then passes with a Warning naming it
   // (OD #1275). Driver 2202.04803.
   DefConstructor!("\\endacknowledgments", sub[document, _whatsit, _props] {
@@ -561,7 +578,9 @@ LoadDefinitions!({
   def_macro_identity("\\volumenumber{}")?;
   def_macro_identity("\\volumeyear{}")?;
   def_macro_identity("\\issuenumber{}")?;
-  DefMacro!("\\bibinfo{}{}", "#2");
+  // (`\bibinfo` is natbib's, natbib.sty:948-951, loaded above: each call resets the `\@tempa` that its `\@bibfield`
+  // leaves `\@firstofone`. Perl's `#2` stand-in, L314, left it so, and a `\bibfield` in a `\bibfield` read
+  // "Argument of \@tempa has an extra }": 1111.0976, 2201.10880.)
   DefMacro!("\\eprint{}", "eprint #1");
   def_macro_identity("\\eid{}")?;
   DefMacro!("\\startpage{}", "\\pageref{FirstPage}{#1}");
@@ -1019,6 +1038,48 @@ pub(crate) fn selected_journal(post: &str) -> Result<(String, String)> {
   Ok((society, journal))
 }
 
+/// REVTeX's `\@fnsymbol` as the society file defines it: aps4-2.rtx:100-121 and aps.rtx:61-77 (fifteen), aps4-1.rtx:71-90
+/// (eight, then TeX errs: `\@ctrerr`), `\@alph` for aip, sor and aapm; as `\TextOrMath` pairs (latex.ltx:10224-10235).
+/// Witnesses 0708.4395, 0904.2801, 2211.16418 (eleven notes read "Counter too large" at the kernel's nine).
+pub(crate) fn define_footnote_symbols(post: &str) -> Result<()> {
+  // (a class built on this binding keeps the kernel's table: aastex_cls.rs)
+  if !["revtex4", "revtex4-1", "revtex4-2"]
+    .into_iter()
+    .any(is_document_class)
+  {
+    return Ok(());
+  }
+  let (society, _) = selected_journal(post)?;
+  let symbols = match (post, society.as_str()) {
+    ("4-1", "aps") => 8,
+    (_, "aps") => 15,
+    ("4-1" | "4-2", "aip" | "sor" | "aapm") => {
+      return raw_tex(r"\let\@fnsymbol@latex\@fnsymbol \let\@fnsymbol\@alph");
+    },
+    _ => return Ok(()),
+  };
+  const PAIRS: [(&str, &str); 5] = [
+    (r"\textasteriskcentered ", "*"),
+    (r"\textdagger ", r"\dagger "),
+    (r"\textdaggerdbl ", r"\ddagger "),
+    (r"\textsection ", r"\mathsection "),
+    (r"\textparagraph ", r"\mathparagraph "),
+  ];
+  let table: String = (0..symbols)
+    .map(|n| {
+      let ((text, math), times) = (PAIRS[n % 5], n / 5 + 1);
+      s!(
+        r"\or \TextOrMath{{{}}}{{{}}}",
+        text.repeat(times),
+        math.repeat(times)
+      )
+    })
+    .collect();
+  raw_tex(&s!(
+    r"\def\@fnsymbol#1{{\ifcase#1{table}\else \@ctrerr \fi}}"
+  ))
+}
+
 /// REVTeX 4.1/4.2's title marks (`post` "4-1" or "4-2"), after its options: the aip/sor letters (pdflatex
 /// `[altaffilsymbol,aip]` "Ann Able1, a)": the option does not undo them) and the title hook, the minipage letters or
 /// none in the two-column grid (`twocolumn`, `reprint`, `lengthcheck`; 1807.01940 and 2301.00155 print no mark for a
@@ -1278,6 +1339,8 @@ pub(crate) fn group_or_marked_affiliation(content: Tokens, annotate: &str) -> Re
   Ok(Invocation!(cs, vec![attr, Some(content)]))
 }
 
+/// The property of an `\\acknowledgments` met inside an open bibliography, which it ends.
+const ENDS_BIBLIOGRAPHY: &str = "ends_bibliography";
 /// The footnote a front-matter footnote part joins (`\lx@revtex@fn@target`): `title`, `join` (the author last given), or
 /// `affil:<n>` (the n-th affiliation, each its own footnote).
 const FN_TARGET: &str = "lx_revtex_fn_target";

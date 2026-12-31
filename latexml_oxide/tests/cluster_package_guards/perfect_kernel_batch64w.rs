@@ -64,7 +64,7 @@ fn axodraw_v1_feynman_vertex() {
         <circle fill="#000000" r="2.77" stroke="none" x="83.02" y="69.19"/>
       </g>
       <g innerdepth="0.0pt" innerheight="8.0pt" innerwidth="11.4pt" transform="translate(6.92,69.19)">
-        <g class="makebox" innerdepth="0.0pt" innerheight="8.0pt" innerwidth="11.4pt" transform="translate(-15.78,-5.51)">
+        <g class="ltx_makebox" innerdepth="0.0pt" innerheight="8.0pt" innerwidth="11.4pt" transform="translate(-15.78,-5.51)">
           <Math mode="inline" tex="e^{-}" text="e ^ -" xml:id="p1.pic1.m1">
             <XMath xml:id="p1.pic1.m1.1">
               <XMApp xml:id="p1.pic1.m1.1.1">
@@ -77,7 +77,7 @@ fn axodraw_v1_feynman_vertex() {
         </g>
       </g>
       <g innerdepth="1.9pt" innerheight="4.3pt" innerwidth="5.2pt" transform="translate(159.13,110.7)">
-        <g class="makebox" innerdepth="1.9pt" innerheight="4.3pt" innerwidth="5.2pt" transform="translate(0,-1.63)">
+        <g class="ltx_makebox" innerdepth="1.9pt" innerheight="4.3pt" innerwidth="5.2pt" transform="translate(0,-1.63)">
           <Math mode="inline" tex="\gamma" text="gamma" xml:id="p1.pic1.m2">
             <XMath xml:id="p1.pic1.m2.1">
               <XMTok font="italic" name="gamma" role="UNKNOWN">γ</XMTok>
@@ -174,7 +174,7 @@ fn axodraw_v1_scale_and_unitlength() {
     "g",
     &["transform=\"translate(83.02,83.02)\""],
     r##"<g innerdepth="0.0pt" innerheight="6.8pt" innerwidth="9.1pt" transform="translate(83.02,83.02)">
-    <g class="makebox" innerdepth="0.0pt" innerheight="6.8pt" innerwidth="9.1pt" transform="translate(0,0)">
+    <g class="ltx_makebox" innerdepth="0.0pt" innerheight="6.8pt" innerwidth="9.1pt" transform="translate(0,0)">
       <Math mode="inline" tex="X" text="X" xml:id="p1.pic1.m1">
         <XMath xml:id="p1.pic1.m1.1">
           <XMTok font="italic" role="UNKNOWN">X</XMTok>

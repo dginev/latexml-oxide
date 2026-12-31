@@ -38,7 +38,12 @@ pub fn run_caption_subtype_hook() -> Result<Vec<Digested>> {
 
 /// `\@nameuse{caption@subtypehook}`, for a macro entering the sub-type.
 fn caption_subtype_hook() -> Tokens {
+  // caption.sty:657 `\let\caption\caption@subcaption`: a sub-float's caption is caption's own, whatever the figure made
+  // of `\caption` (a figure that stores its caption: `\renewcommand{\caption}[2][]{\global\def\mdccap{#2}}`, 2008.07073).
   Tokens!(
+    T_CS!("\\let"),
+    T_CS!("\\caption"),
+    T_CS!("\\caption@subcaption"),
     T_CS!("\\@nameuse"),
     T_BEGIN!(),
     Explode!("caption@subtypehook"),
@@ -780,6 +785,7 @@ LoadDefinitions!({
     r"\lx@caption@where{}\lx@caption@fixposition\lx@donecaptiontrue\@ifundefined{@captype}{\maybe@@generic@caption}{\@ifstar{\@scaption}{\lx@caption@step\expandafter\@dblarg\expandafter{\expandafter\@caption\expandafter{\@captype}}}}"
   );
   Let!("\\caption", "\\caption@caption");
+  Let!("\\caption@subcaption", "\\caption@caption");
   // caption.sty:213-235: the starred caption is made through `\caption@setfloatcapt` too, and by the full
   // `\caption@make` with the label suppressed (`\ifcaption@star`, caption3.sty:1686-1715): the caption's fonts and
   // text format apply to its text (`\lx@format@scaption@@`), from `\normalsize` (caption.sty:226).
@@ -921,16 +927,13 @@ LoadDefinitions!({
     // caption (`\lx@caption@hosted`, `caption_format_tokens`): "(a): First" as pdflatex (2508.00020, 2605.30420,
     // KNOWN_PERL_ERRORS #999). Guard `perfect_kernel_batch77s::captionof_subfigure_sty_is_a_panel`.
     let hosted = captionof_host(name.trim())?;
-    let wrapper: Vec<Token> = if VERBATIM_BODY_ENVS.contains(&name.trim()) {
-      let mut env = ExplodeText!("@float");
-      env.push(T_END!());
-      env.push(T_BEGIN!());
-      env.extend(ExplodeText!(name.trim()));
-      env
-    } else if let Some(env) = &hosted {
-      ExplodeText!(env)
+    let (wrapper, wrapper_args) = if VERBATIM_BODY_ENVS.contains(&name.trim()) {
+      let mut ty = vec![T_BEGIN!()];
+      ty.extend(ExplodeText!(name.trim()));
+      ty.push(T_END!());
+      ("@float", ty)
     } else {
-      ExplodeText!(name.trim())
+      (hosted.as_deref().unwrap_or(name.trim()), Vec::new())
     };
     // The type, set in a group of its own around the wrapper: as `\caption@settype`, for an
     // environment that sets none (a non-float `\captionof{myfig}`, whose two errors are then
@@ -945,10 +948,8 @@ LoadDefinitions!({
     if hosted.is_some() {
       out.push(T_CS!("\\lx@caption@hosted"));
     }
-    out.push(T_CS!("\\begin"));
-    out.push(T_BEGIN!());
-    out.extend(wrapper.iter().cloned());
-    out.push(T_END!());
+    let (begin, end) = own_environment(wrapper, ExplodeText!(wrapper), wrapper_args);
+    out.extend(begin);
     // (not floated: printed where it stands, OXIDIZED_DESIGN_DIVERGENCES #1149)
     out.push(T_CS!("\\lx@float@inplace"));
     out.push(T_CS!("\\lx@caption@step"));
@@ -958,16 +959,7 @@ LoadDefinitions!({
       out.extend(arg.clone().unlist());
       out.push(T_END!());
     }
-    out.push(T_CS!("\\end"));
-    out.push(T_BEGIN!());
-    out.extend(if VERBATIM_BODY_ENVS.contains(&name.trim()) {
-      ExplodeText!("@float")
-    } else if let Some(env) = &hosted {
-      ExplodeText!(env)
-    } else {
-      ExplodeText!(name.trim())
-    });
-    out.push(T_END!());
+    out.extend(end);
     out.push(T_CS!("\\lx@caption@wrapper@done"));
     out.push(T_CS!("\\endgroup"));
     // caption.sty's `\captionof` steps the counter in the current group: a `\label` after the wrapper names the caption's
@@ -996,13 +988,12 @@ LoadDefinitions!({
       env.push(T_OTHER!("*"));
       env
     };
-    out.extend([T_CS!("\\begin"), T_BEGIN!()]);
-    out.extend(env.iter().cloned());
-    out.extend([T_END!(), T_CS!("\\lx@float@inplace"), T_CS!("\\@scaption"), T_BEGIN!()]);
+    let (begin, end) = own_environment(&Tokens::new(env.clone()).to_string(), env, Vec::new());
+    out.extend(begin);
+    out.extend([T_CS!("\\lx@float@inplace"), T_CS!("\\@scaption"), T_BEGIN!()]);
     out.extend(text.unlist());
-    out.extend([T_END!(), T_CS!("\\end"), T_BEGIN!()]);
-    out.extend(env);
     out.push(T_END!());
+    out.extend(end);
     if host.is_some() {
       out.extend([T_CS!("\\lx@caption@wrapper@done"), T_CS!("\\endgroup")]);
     }
@@ -1837,6 +1828,26 @@ fn caption_outer_type() -> Result<Vec<Token>> {
   tokens.extend(ExplodeText!(&do_expand(T_CS!("\\@captype"))?.to_string()));
   tokens.push(T_END!());
   Ok(tokens)
+}
+
+/// `\begin{name}` + `args` and `\end{name}` for a float the binding itself opens, `written` being the name's tokens.
+/// Where `{name}` is ours they are its two control sequences (Perl's "Magic cs!", caption.sty.ltxml:124-127), whatever
+/// the document made of `\name` and `\begin`'s group (apa6 `man` + endfloat, 2512.16489).
+fn own_environment(name: &str, written: Vec<Token>, args: Vec<Token>) -> (Vec<Token>, Vec<Token>) {
+  let (begin, end) = (T_CS!(s!("\\begin{{{name}}}")), T_CS!(s!("\\end{{{name}}}")));
+  let (mut open, close) = if is_defined_token(&begin) && is_defined_token(&end) {
+    (vec![begin], vec![end])
+  } else {
+    let named = |cs: &str| {
+      let mut tokens = vec![T_CS!(cs), T_BEGIN!()];
+      tokens.extend(written.iter().cloned());
+      tokens.push(T_END!());
+      tokens
+    };
+    (named("\\begin"), named("\\end"))
+  };
+  open.extend(args);
+  (open, close)
 }
 
 /// The environment a binding names to host a `\captionof` of a type that is no environment (`\end<type>` undefined):

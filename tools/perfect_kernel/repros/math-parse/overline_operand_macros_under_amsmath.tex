@@ -1,0 +1,35 @@
+% mechanism: amsmath.sty:398, `\overline` reads ONE argument (here through amsart): an operand macro that starts with an
+%   assignment, is several tokens long, takes an xparse optional argument, looks ahead (`\@ifstar`, `\@ifnextchar`) or
+%   opens a group is lined whole
+% witness: math-ph0109030 (the shape); these are its siblings on the same reader
+% oracle:  pdflatex 0 `!`: every bar over its whole operand (S_Y, X_1, P_Y, T_Y, N_Y, a bold G)
+% engines: rust MAIN1653 RED: `\overline{}S_{Y,}`, `\overline{X}_{1}`, `\overline{}P_{Y}`, `\overline{T}_{Y}`,
+%          `\overline{N}_{Y}`, then 1 Error (`Attempt to close boxing group`) and the tail in the last formula
+% expect:  0 errors, six whole operands, the tail kept
+% status:  GREEN
+% row:     errors 0
+% row:     warnings 0
+% row:     has `tex="\overline{S_{Y}}"`
+% row:     has `tex="\overline{X_{1}}" text="overline@(X _ 1)"`
+% row:     has `tex="\overline{P_{Y}}"`
+% row:     has `tex="\overline{T_{Y}}"`
+% row:     has `tex="\overline{N_{Y}}"`
+% row:     has `tex="\overline{\bf G}"`
+% row:     lacks `\overline{}`
+% row:     count 7 `<Math `
+% row:     has `The tail must survive.`
+\documentclass{amsart}
+\makeatletter
+\newcommand{\yifx}[1][]{\def\tmp{#1}\ifx\tmp\empty S_{Y}\else S_{Y,#1}\fi}
+\newcommand\X{X_1}
+\NewDocumentCommand\yxp{o}{P_{Y\IfValueT{#1}{,#1}}}
+\newcommand\ystar{\@ifstar{T^*}{T_Y}}
+\newcommand\ynext{\@ifnextchar[{\Xi}{N_Y}}
+\newcommand{\ygrp}{\begingroup\bf G\endgroup}
+\makeatother
+\begin{document}
+Optional $\overline\yifx$, plain $\overline\X$, xparse $\overline\yxp$, star $\overline\ystar$, next
+$\overline\ynext$, group $\overline\ygrp$ and $b$.
+
+The tail must survive.
+\end{document}

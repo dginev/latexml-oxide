@@ -18,7 +18,7 @@ fn numbered_algorithm_line_separates_its_number_from_its_code() {
     )
   };
   let first = [
-    "<div class=\"ltx_listing ltx_listing\">\n",
+    "<div class=\"ltx_listing\">\n",
     r#"<div id="algx1.l1" class="ltx_listingline">"#,
     &tag("1"),
     "return x\n\n</div>\n",
@@ -30,15 +30,12 @@ fn numbered_algorithm_line_separates_its_number_from_its_code() {
   ]
   .concat();
   assert_eq!(
-    raw_div(
-      &html,
-      " class=\"ltx_listing ltx_listing\">\n<div id=\"algx1.l1\""
-    ),
+    raw_div(&html, " class=\"ltx_listing\">\n<div id=\"algx1.l1\""),
     first,
     "{html}"
   );
   let second = [
-    "<div class=\"ltx_listing ltx_listing\">\n",
+    "<div class=\"ltx_listing\">\n",
     r#"<div id="algx2.l1" class="ltx_listingline">x"#,
     "\n\n</div>\n",
     r#"<div id="algx2.l2" class="ltx_listingline">"#,
@@ -47,10 +44,7 @@ fn numbered_algorithm_line_separates_its_number_from_its_code() {
   ]
   .concat();
   assert_eq!(
-    raw_div(
-      &html,
-      " class=\"ltx_listing ltx_listing\">\n<div id=\"algx2.l1\""
-    ),
+    raw_div(&html, " class=\"ltx_listing\">\n<div id=\"algx2.l1\""),
     second,
     "{html}"
   );

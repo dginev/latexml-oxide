@@ -1,0 +1,30 @@
+% witness: 2410.10643, 2603.16375 (entics.cls + knowledge.sty; `\begin{keyword}` inside the abstract)
+% oracle:  pdflatex 0 errors: "Keywords: Category theory." and the section after it
+%          (knowledge.sty:1680-1681 `\global\let\SUPERend\end \global\def\end##1{\SUPERend{##1}…}`)
+% engines: rust MAIN1653 = 3 errors, everything after the abstract lost (the keyword reader knew `\end` by name);
+%          Perl 0.8.8 0 errors (`XUntil:\@keyword@cut`, elsart_support_core.sty.ltxml:170-177)
+% expect:  0 errors; the keywords, then the section and its text
+% status:  RED (MAIN1653) -> GREEN (BINDSMALL)
+% requires: elsarticle.cls
+% requires: knowledge.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<keywords name="Keywords: "> Category theory. </keywords>`
+% row:     has `<title><tag close=" ">1</tag>Introduction</title>`
+% row:     has `<p>Body text after the front matter.</p>`
+\documentclass{elsarticle}
+\usepackage{knowledge}
+\begin{document}
+\begin{frontmatter}
+\title{A Title}
+\author{A. Author}
+\begin{abstract}
+Abstract text here.
+\begin{keyword}
+Category theory.
+\end{keyword}
+\end{abstract}
+\end{frontmatter}
+\section{Introduction}
+Body text after the front matter.
+\end{document}

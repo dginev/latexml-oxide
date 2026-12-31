@@ -1,0 +1,29 @@
+% witness: synthetic (RC_FLOATMEASURELOOP r2), for 1410.6759 and 1707.05350: a \futurelet loop as the shipped mhchem v3.10 \ce{{}^{56}Ni} has, in \widthof, read through a register
+% oracle:  pdflatex (TL 2025) 0 `!`; Perl 0.8.8 0 errors
+% engines: rust MAIN1575 0 errors, 1 warning (open conditional); MAIN1653 Fatal:timeout
+% expect:  no Fatal, 0 errors, 0 warnings: a re-read never expands what TeX typesets
+% status:  RED (MAIN1653) -> GREEN (STATEDLENSCAN)
+% preload: ar5iv.sty
+% requires: calc.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     fatals 0
+% row:     has `>Ni</text> nickel.`
+% row:     has `A caption.`
+\documentclass{article}
+\usepackage{calc}
+\newlength\mylen
+\newtoks\res
+\makeatletter
+\def\END{}
+\newcommand\repl[1]{\res={}\repl@cont#1\END\the\res}
+\def\repl@cont{\futurelet\repl@la\repl@i}
+\def\repl@i{\ifx\END\repl@la\let\repl@act\@gobble\else\let\repl@act\repl@app\fi\repl@act}
+\def\repl@app#1{\res=\expandafter{\the\res#1}\repl@cont}
+\makeatother
+\begin{document}
+\begin{figure}
+\setlength{\mylen}{\widthof{$\repl{56}$}}\makebox[\mylen][r]{Ni} nickel.
+\caption{A caption.}
+\end{figure}
+\end{document}

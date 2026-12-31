@@ -1,0 +1,23 @@
+% witness: none (the fail-safe of the keyword reader: 2410.10643 lost everything after its abstract to a cut never found)
+% oracle:  none: invalid input (the class's `\@keyword` is not this reader; pdflatex errs)
+% engines: rust MAIN1653 = 4 errors, `\end{document}` read into the keywords
+% expect:  1 error (`expected:\@keyword@cut`); the reader stops at `\end{document}`, what it read is the keywords
+% status:  CONTROL
+% requires: elsarticle.cls
+% row:     errors 1
+% row:     warnings 0
+% row:     has `<keywords name="Keywords: ">Category theory. </keywords>`
+% row:     has `<p>Body text after the front matter.</p>`
+\documentclass{elsarticle}
+\begin{document}
+\begin{frontmatter}
+\title{A Title}
+\author{A. Author}
+\begin{abstract}
+Abstract text here.
+\end{abstract}
+\end{frontmatter}
+\section{Introduction}
+Body text after the front matter.
+\makeatletter\@keyword Category theory.
+\end{document}

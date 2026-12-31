@@ -1,0 +1,27 @@
+% oracle:  pdflatex 0 errors; its page reads A[lb][la] B[ld][lc] D[][lg lh] G[lk][] and, in the figure, T[lt][ls]
+% engines: tex.web §1057-§1060 `append_glue`: \vss, \vfil, \vfill and \vfilneg append a glue node as \vskip does;
+%          §1105 `delete_last`: \unskip removes it, and \lastbox (§1080) then finds the box before it, or none after a
+%          glue. Rust listed the fill wrapped in a list of one, which \unskip did not see as a skip
+% preload: none
+% row:     errors 0
+% row:     warnings 0
+% row:     has `A[lb][<inline-block vattach="bottom"> <p>la</p> </inline-block>]`
+% row:     has `B[ld][<inline-block vattach="bottom"> <p>lc</p> </inline-block>]`
+% row:     has `D[][<inline-block vattach="bottom"> <p>lg</p> <p>lh</p> </inline-block>]`
+% row:     has `G[lk][]`
+% row:     has `T[lt][<inline-block vattach="bottom"> <p>ls</p> </inline-block>]`
+\documentclass{article}
+\begin{document}\parindent0pt
+\setbox0\vbox{\hbox{la}\hbox{lb}\vss}\setbox2\vbox{\unvbox0 \unskip\setbox4\lastbox\global\setbox6\box4}A[\box6][\box2]
+
+\setbox0\vbox{\hbox{lc}\hbox{ld}\vss\unskip\setbox4\lastbox\global\setbox6\box4}B[\box6][\box0]
+
+\setbox0\vbox{\hbox{lg}\hbox{lh}\vfil\setbox4\lastbox\global\setbox6\box4}D[\box6][\box0]
+
+\setbox0\vbox{\hbox{lk}\vfil\vfilneg\unskip\unskip\setbox4\lastbox\global\setbox6\box4}G[\box6][\box0]
+
+\begin{figure}
+\setbox0\vbox{\hbox{ls}\hbox{lt}\vfill\unskip\setbox4\lastbox\global\setbox6\box4}T[\box6][\box0]
+\caption{C}
+\end{figure}
+\end{document}

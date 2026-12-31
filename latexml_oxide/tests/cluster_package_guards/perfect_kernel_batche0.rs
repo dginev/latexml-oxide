@@ -3701,7 +3701,9 @@ const KERNEL_TOKEN_SPELLINGS: &[(&str, usize)] = &[
   // (FRACFOLD r2, 228 -> 229: `sets_text` asks whether a digested box's text is empty, no token)
   // (FLOATCAPS, 229 -> 226: the captions' numbers moved to float_captions.rs)
   // (PANELS, 226 -> 225: the measure of a sub-float's body moved to sub_float_width.rs)
-  ("latexml_engine/src/latex_constructs/mod.rs", 225),
+  // (STATEDLENSCAN, 225 -> 230: `scan_stated_length` reads a stated length's expression as TeX's scanner does, a brace
+  // group, its end and a space told by catcode; the operators are the calc binding's declaration, none named here)
+  ("latexml_engine/src/latex_constructs/mod.rs", 230),
   // (FATENG: `\@ctrerr`'s meaning put aside and back, `\footnoterule`'s compared, `footnote` found in `\cl@page`)
   // (REGKERN: a script is told by meaning, `\\sp` is a `^`; the rest are `\\@thefnmark`, the `$`s of a definition and of
   // its expansion, by catcode, and `\\ensuremath` put before a mark)
@@ -3762,7 +3764,11 @@ const KERNEL_TOKEN_SPELLINGS: &[(&str, usize)] = &[
   // (FATENG, 64 -> 65: `\@star@or@long` reads its star, as `\@ifstar` in sect13.rs does)
   ("latexml_engine/src/latex_constructs/sect08.rs", 64),
   ("latexml_engine/src/latex_constructs/sect09.rs", 1),
-  ("latexml_engine/src/latex_constructs/sect10.rs", 3),
+  // (LOSTTEXT6 r1, 3 -> 6: `runs_the_kernel_arraycr` reads `\@arraycr` by meaning, `lookup_meaning`, and the `${` its
+  // body opens with by catcode, as TeX reads a math shift and a brace; no token spelling is read)
+  // (LOSTTEXT6 r2, 6 -> 9: the `{` after that `$` is followed to its `}`, `brace_closes_in_a_conditional`: a math shift, a
+  // begin-group and an end-group by catcode, the conditionals between by meaning)
+  ("latexml_engine/src/latex_constructs/sect10.rs", 9),
   // (JOVCITEBCA r2, 28 -> 29: `label_macros_from_refused_cite`'s head test, `has_meaning`; a definedness test reads the
   // meaning, as TeX does, tex.web §370)
   // (OLDTLKERNEL, 29 -> 30: whether the kernel has `\UseHookWithArguments`)
@@ -3818,7 +3824,9 @@ const KERNEL_TOKEN_SPELLINGS: &[(&str, usize)] = &[
   ("latexml_engine/src/tex_fonts.rs", 11),
   ("latexml_engine/src/tex_inserts.rs", 4),
   ("latexml_engine/src/tex_job.rs", 2),
-  ("latexml_engine/src/tex_logic.rs", 5),
+  // (SMALLFIX15, 5 -> 7: `is_latex_par_macro` tells LaTeX's `\par` by meaning, `x_equals` with `\lx@normal@par` and
+  // `has_meaning` of `\para_end:`; the over-approximate count takes both for spellings)
+  ("latexml_engine/src/tex_logic.rs", 7),
   // (EOFPUTBACK fix 1, 15 -> 12: `\let`'s and `\expandafter`'s end-of-input `\relax`, `gullet::token_or_relax`)
   // (NUMBERMATHSYM, 12 -> 13: `\the` of a math symbol reads its number by meaning, `math_code_meaning`)
   ("latexml_engine/src/tex_macro.rs", 13),

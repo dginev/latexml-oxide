@@ -1,0 +1,23 @@
+% mechanism: amsgen.sty:27-38 `\@saveprimitive` leaves a name alone that holds the primitive already; a plain `\let` on
+%   a second run (a class binding loads amsmath, then the document does: the imsart and sn-jnl bindings) saved amsmath's
+%   one-argument `\overline` (amsmath.sty:398) as its own primitive `\@@overline`: a loop at the first `\overline`
+% witness: 1106.4983 (imsart, `\RequirePackage{amsthm,amsmath,natbib}`, `\overline\lim`)
+% oracle:  pdflatex 0 `!`
+% expect:  0 errors, three lined formulas, the tail
+% status:  RED before the fix under amsmath's one-argument `\overline` (Fatal:Timeout:Recursion)
+% row:     errors 0
+% row:     has `tex="\overline{x}"`
+% row:     has `tex="\overline{\lim}_{m\to\infty}\frac{1}{m}"`
+% row:     has `tex="\overline{B}(\theta)"`
+% row:     has `The tail must survive.`
+\documentclass{article}
+\usepackage{amsmath}
+\makeatletter
+\@saveprimitive\overline\@@overline % what a second load of amsmath runs
+\@saveprimitive\over\@@over
+\makeatother
+\begin{document}
+Lined $\overline{x}$, a limit $\overline\lim_{m\to\infty}\frac1m$ and a ball $\overline B(\theta)$.
+
+The tail must survive.
+\end{document}

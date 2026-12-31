@@ -1,5 +1,6 @@
 use base64::Engine as _;
 use latexml_core::common::error::{emit_error, emit_warn};
+use rustc_hash::FxHashMap;
 
 use crate::prelude::*;
 
@@ -402,10 +403,13 @@ fn tokenize_balanced(text: &str) -> Vec<Token> {
 /// Also returns whether the gullet counted the closing delimiter into the alignment ledger: a pre-tokenized `}` (an
 /// argument re-read, `\text{\lstinline{x}}`) keeps its END catcode and `read_token` counted it, a `}` read under the
 /// verbatim catcodes is OTHER and was not (see [`settle_verbatim_brace_ledger`]).
+///
+/// `errs_as_lstinline`: a missing delimiter ends the read with `\lstinline`'s errors (minted's reader keeps its own).
 pub fn listings_read_raw_string(
   until: Option<&Token>,
   saved_catcodes: &[(char, Catcode)],
-) -> (String, bool) {
+  errs_as_lstinline: bool,
+) -> Result<(String, bool)> {
   let mathescape = lst_get_boolean("mathescape");
   let mut inmath = false;
   let mut tokens: Vec<Token> = Vec::new();
@@ -420,8 +424,41 @@ pub fn listings_read_raw_string(
   let brace_delimited = until.is_some_and(|t| t.text == pin!("}"));
   let mut depth: usize = 0;
   let mut close_counted = false;
+  // A reader that never meets its delimiter ends where listings' does, with its error, and never silently at the
+  // input's end (witness 2409.07642): `\lst@InlineM` at the line's end (listings.sty:1960), `\lst@InlineJ`'s
+  // `\lst@temp##1#1` at a `\par` or an unmatched `}` (tex.web §395-396), else at the file's end (§338, fatal there).
+  let mut terminated = until.is_none() || !errs_as_lstinline;
+  let mut groups: usize = 0;
   while let Ok(Some(token)) = read_token() {
     if let Some(until_tok) = until {
+      let cc = token.get_catcode();
+      let stop = if inmath || !errs_as_lstinline {
+        None
+      } else if cc == Catcode::ACTIVE && token.text == pin!("\r") {
+        Some((false, "lstinline ended by EOL"))
+      } else if cc == Catcode::CS && token.text == pin!("\\par") {
+        Some((true, "Paragraph ended before \\lst@temp was complete"))
+      } else if cc == Catcode::END && !brace_delimited && groups == 0 {
+        Some((true, "Argument of \\lst@temp has an extra }"))
+      } else {
+        None
+      };
+      if let Some((reread, message)) = stop {
+        Error!("unexpected", "\\lstinline", message, "");
+        if reread {
+          unread_one(token);
+        }
+        terminated = true;
+        break;
+      }
+      // (counted only for the unmatched-`}` stop above, which keeps the count from going below 0)
+      if errs_as_lstinline && !brace_delimited && !inmath {
+        match cc {
+          Catcode::BEGIN => groups += 1,
+          Catcode::END => groups -= 1,
+          _ => {},
+        }
+      }
       // Perl `listings.sty.ltxml:291` matches by string only —
       // `last if $until and $token->getString eq $until->getString;`.
       // The verbatim catcode switch makes the `until` delimiter's
@@ -434,6 +471,7 @@ pub fn listings_read_raw_string(
           depth -= 1;
         } else {
           close_counted = token.get_catcode() == Catcode::END;
+          terminated = true;
           break;
         }
       } else if brace_delimited && !inmath && token.text == pin!("{") {
@@ -472,6 +510,14 @@ pub fn listings_read_raw_string(
       tokens.push(token);
     }
   }
+  if !terminated {
+    Error!(
+      "unexpected",
+      "\\lstinline",
+      "File ended while scanning use of \\lst@temp",
+      ""
+    );
+  }
   // Remove trailing spaces
   while tokens
     .last()
@@ -493,7 +539,7 @@ pub fn listings_read_raw_string(
     }
   }
   result.truncate(result.trim_end().len());
-  (result, close_counted)
+  Ok((result, close_counted))
 }
 
 /// Keeps a verbatim brace delimiter out of the alignment ledger. `read_token` counted the opening `{` into
@@ -965,12 +1011,10 @@ fn lst_set_class_style(class: &str, style: Option<Tokens>, props: Vec<(&str, &st
     // (lstmisc.sty:667 `\lst@InstallFamily k{keywords}{keywordstyle}\bfseries{keywordstyle}`); a control
     // sequence is markup that runs, whatever its name ends in: `identifierstyle=\idstyle` (1907.13012) was taken
     // for a class `\ids` and never ran (KPE #1169).
-    if !stylestring.contains('\\') && Regex::new(r"style\d*$").unwrap().is_match(&stylestring) {
+    static STYLE_RE: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"style(\d*)$").unwrap());
+    if !stylestring.contains('\\') && STYLE_RE.is_match(&stylestring) {
       // If names a style, convert into indirect class reference
-      let classref = Regex::new(r"style(\d*)$")
-        .unwrap()
-        .replace(&stylestring, "s$1")
-        .to_string();
+      let classref = STYLE_RE.replace(&stylestring, "s$1").to_string();
       // remove explicit styling, both ends: an `end` left from an earlier markup style closed groups no `begin`
       // opened ("Attempt to close boxing group" after every token; KPE #1169)
       let begin_key = s!("{map_key}@{class}@begin");
@@ -1672,39 +1716,54 @@ fn lst_class_end_with(classname: &str, mut drop_close: bool) -> Vec<Token> {
 
 /// Main listing parser context
 struct LstContext {
-  listing:         String,
-  lines:           Lines,
+  listing:           String,
+  lines:             Lines,
   /// The columns each line loses ([`gobble`]).
-  gobble:          i64,
-  colnum:          i64,
-  mode:            String,
-  linestart:       Option<usize>,
-  emptyfrom:       Option<usize>,
-  lsttokens:       Vec<Token>,
+  gobble:            i64,
+  colnum:            i64,
+  mode:              String,
+  linestart:         Option<usize>,
+  emptyfrom:         Option<usize>,
+  lsttokens:         Vec<Token>,
   // Regexes for current scope
-  id_re:           Option<Regex>,
-  delim_re:        Option<Regex>,
+  id_re:             Option<Regex>,
+  delim_re:          Option<Regex>,
   /// The escapes that open where the reader is, then those of a comment and of a string: the same but for minted
   /// (`lst_process`).
-  escapes:         Vec<Escape>,
-  comment_escapes: Vec<Escape>,
-  string_escapes:  Vec<Escape>,
-  quoted_re:       Regex,
-  space_token:     Token,
-  case_sensitive:  bool,
+  escapes:           Vec<Escape>,
+  comment_escapes:   Vec<Escape>,
+  string_escapes:    Vec<Escape>,
+  quoted_re:         Regex,
+  space_token:       Token,
+  case_sensitive:    bool,
   // Perl: lsthk@SelectCharTable — literate substitution patterns (TODO: implement processing)
   #[allow(dead_code)]
-  literate:        Vec<(String, Tokens, bool)>,
-  #[allow(dead_code)]
-  literate_re:     Option<Regex>,
+  literate:          Vec<(String, Tokens, bool)>,
+  literate_re:       Option<Regex>,
+  literate_inner_re: Option<Regex>,
   /// The last character read leaves `\lst@ifletter` true or `\lst@lastother` one of `)].0123456789}`, so an `[m]`
   /// string delimiter read next opens no string (lstmisc.sty:117-125, `\lst@StringDM@m`).
-  m_blocked:       bool,
+  m_blocked:         bool,
   /// The invisible comments being read, and the token ranges their escapes print.
-  hiding:          usize,
-  kept:            Vec<std::ops::Range<usize>>,
+  hiding:            usize,
+  kept:              Vec<std::ops::Range<usize>>,
   /// An invisible comment opened on this line, so it is no empty line (`\lst@BeginInvisible`'s `\lst@TrackNewLines`).
-  flushed:         bool,
+  flushed:           bool,
+  /// Per-listing compiled delimiter regex cache (avoids recompiling on every delimiter occurrence).
+  regex_cache:       FxHashMap<String, Option<Regex>>,
+}
+
+impl LstContext {
+  fn cached_regex(&mut self, pattern: &str) -> Option<Regex> {
+    if let Some(cached) = self.regex_cache.get(pattern) {
+      return cached.clone();
+    }
+    let compiled = Regex::new(pattern).ok();
+    self
+      .regex_cache
+      .insert(pattern.to_string(), compiled.clone());
+    compiled
+  }
 }
 
 /// Perl: lstProcess — main entry point for processing listing text.
@@ -1800,6 +1859,7 @@ fn lst_process(mode: &str, text: &str) -> Tokens {
     }
   }
 
+  static BASE_QUOTED_RE: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"^\\\\").unwrap());
   let mut ctx = LstContext {
     listing: text,
     lines: Lines::new(named),
@@ -1814,15 +1874,17 @@ fn lst_process(mode: &str, text: &str) -> Tokens {
     escapes,
     comment_escapes,
     string_escapes,
-    quoted_re: Regex::new(r"^\\\\").unwrap(),
+    quoted_re: BASE_QUOTED_RE.clone(),
     space_token,
     case_sensitive,
     literate: build_literate_entries(),
     literate_re: build_literate_re(false),
+    literate_inner_re: build_literate_re(true),
     m_blocked: false,
     hiding: 0,
     kept: Vec::new(),
     flushed: false,
+    regex_cache: FxHashMap::default(),
   };
 
   // In the listing's group, before its styles apply; again here for a caller without the `\lst@Init` bracket
@@ -2109,15 +2171,16 @@ fn lst_process_internal(
     {
       let lit_re = if end_re.is_some() {
         // Inside a delimited context: only non-protected patterns
-        build_literate_re(true)
+        ctx.literate_inner_re.as_ref()
       } else {
-        ctx.literate_re.clone()
+        ctx.literate_re.as_ref()
       };
-      if let Some(ref re) = lit_re
+      if let Some(re) = lit_re
         && let Some(m) = re.find(&ctx.listing)
       {
         let matched = m.as_str().to_string();
-        ctx.listing = ctx.listing[m.end()..].to_string();
+        let end = m.end();
+        ctx.listing = ctx.listing[end..].to_string();
         ctx.colnum += matched.len() as i64;
         // Find the replacement tokens for this pattern
         let repl_key = s!("LST_LIT@{matched}");
@@ -2185,9 +2248,13 @@ fn lst_process_internal(
 
       if lst_comment_is_tex(&open) {
         // Pygments finds a comment's end as code; listings runs it as TeX, where a `%` hides the line's end.
+        static LINE_END_RE: LazyLock<Regex> = LazyLock::new(|| Regex::new("(?m)$").unwrap());
         let close = if lst_get_boolean("lx@pygments") {
-          let close = Some(close_re_str.as_str()).filter(|close| *close != "__NEWLINE__");
-          Regex::new(close.unwrap_or("(?m)$")).ok()
+          if close_re_str == "__NEWLINE__" {
+            Some(LINE_END_RE.clone())
+          } else {
+            ctx.cached_regex(&close_re_str)
+          }
         } else {
           None
         };
@@ -2221,7 +2288,7 @@ fn lst_process_internal(
           } else {
             format!("^({close_re_str})")
           };
-          if let Ok(close_re) = Regex::new(&close_re_pattern) {
+          if let Some(close_re) = ctx.cached_regex(&close_re_pattern) {
             // Recurse with appropriate delimiter set
             let saved_delim = ctx.delim_re.clone();
             let saved_escapes = ctx.escapes.clone();
@@ -2249,7 +2316,7 @@ fn lst_process_internal(
               }
               ctx.delim_re = match lookup_value(&s!("LST_DELIM@{open}@open")) {
                 Some(Stored::String(open)) if is_nested => {
-                  Regex::new(&format!("^({})", to_string(open))).ok()
+                  ctx.cached_regex(&format!("^({})", to_string(open)))
                 },
                 _ => None,
               };
@@ -2269,7 +2336,7 @@ fn lst_process_internal(
                     .trim_end_matches(')'),
                   dq
                 );
-                if let Ok(re) = Regex::new(&new_quoted) {
+                if let Some(re) = ctx.cached_regex(&new_quoted) {
                   ctx.quoted_re = re;
                 }
               }
@@ -3179,7 +3246,11 @@ LoadDefinitions!({
       if t.get_catcode() == Catcode::BEGIN {
         T_END!()
       } else {
-        short_inline::character_of(t).map_or(*t, |c| T_OTHER!(c))
+        // listings.sty:1951-1967: text still to be read ends at the delimiter's CHARACTER (`\lst@InlineM`, `\+k+`;
+        // `\lstMakeShortInline\|` puts the name before it); text that is tokens already ends at the delimiter TOKEN
+        // (`\lst@InlineJ`: `\newcommand{\vb}[1]{\lstinline\!#1\!}`, witness 2409.07642). Perl compares strings (:62, :308).
+        let character = short_inline::character_of(t).filter(|_| pushback_is_empty() || short_inline::is_made(t));
+        character.map_or(*t, |c| T_OTHER!(c))
       }
     });
     // Alignment-ledger transparency: the `{` delimiter's `}` is consumed by
@@ -3220,7 +3291,9 @@ LoadDefinitions!({
     for c in verbatim_chars {
       assign_catcode(c, Catcode::OTHER, Some(Scope::Local));
     }
-    let (body, close_counted) = listings_read_raw_string(until.as_ref(), &saved_catcodes);
+    // listings.sty:1960: the line's end is active and ends the listing, with an error.
+    assign_catcode('\r', Catcode::ACTIVE, Some(Scope::Local));
+    let (body, close_counted) = listings_read_raw_string(until.as_ref(), &saved_catcodes, true)?;
     pop_frame()?;
     settle_verbatim_brace_ledger(init.as_ref(), close_counted);
     let mut result = Vec::new();

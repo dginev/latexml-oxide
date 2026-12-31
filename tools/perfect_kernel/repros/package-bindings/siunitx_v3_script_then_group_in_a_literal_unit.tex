@@ -1,0 +1,25 @@
+% mechanism: in a literal unit, what follows a script is looked at before it is taken, and a script's control word takes the groups its
+%   parameters ask for: siunitx 3 takes a group after a script for one token (siunitx.sty:6893-6915) and never ends
+% witness: 2110.11158, 1908.04790, 2210.03562, 2108.03853
+% oracle:  siunitx-v2.sty ([=v2]) prints "M⊙ pc−3", "258 ◦", "kms−1 Mpc−1", "10^14 n_eq", "M_eq", "M_eq pc2", "m2 s", "x⊙ pc", 0 errors; pdflatex
+%   with the tree's version 3 does not terminate on the first four, so no version-3 expectation is pinned
+% engines: rust MAIN1653: 48 errors, the units garbage
+% status:  GREEN (SIUV2)
+% requires: siunitx.sty+layer
+% row:     errors 0
+% row:     warnings 0
+% row:     has `text="M _ direct-product * pc ^ (- 3)"`
+% row:     has `text="258 * ^compose"`
+% row:     has `text="kms ^ (- 1) * Mpc ^ (- 1)"`
+% row:     has `text="power@(10, 14) * [n] _ [eq]"`
+% row:     has `text="M _ eq"`
+% row:     has `text="M _ eq * pc ^ 2"`
+% row:     has `text="m ^ 2 * s"`
+% row:     has `text="x _ direct-product * pc"`
+\documentclass{article}
+\usepackage{siunitx}
+\DeclareSIUnit\parsec{pc}
+\begin{document}
+A $\si{M_{\odot}{\rm pc}^{-3}}$ B $\SI{258}{^\circ{}}$ C \si{\km \s^{-1} {\mega \parsec}^{-1}} D \SI{e14}{\text{n}_\text{eq}}
+E \si{M_\mathrm{eq}} F \si{M_\mathrm{eq}{\rm pc}^2} G \si{m^2 s} H \si{x_\odot{\rm pc}}.
+\end{document}

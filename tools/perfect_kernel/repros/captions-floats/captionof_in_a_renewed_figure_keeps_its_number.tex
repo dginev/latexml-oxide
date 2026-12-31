@@ -1,0 +1,32 @@
+% mechanism: `\captionof{figure}` hosts its caption in our `{figure}` by its two control sequences (Perl's "Magic cs!",
+%   caption.sty.ltxml:124-127). Written as `\begin{figure}…\end{figure}` inside a document's renewed `{figure}`, its
+%   `\end` read the outer environment's record and ran `\endfigure` + `\endgroup` against the float's own group.
+% witness: synthetic (review of LOSTTEXT5, B1; the float.sty `[H]` wrapper idiom)
+% oracle:  pdflatex 0 errors: "Left picture. Figure 1: Cap one." … "After 1, 2."
+% engines: rust MAIN1711 = 0 errors, LOSTTEXT5 (40fc323f3) = 1 error, the figure `fig1` with no number or label
+% expect:  0 errors; the figure numbered, labelled and referenced
+% status:  RED (LOSTTEXT5 40fc323f3) -> GREEN (LOSTTEXT5 r1)
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<figure align="center" inlist="lof" labels="LABEL:l" placement="H" xml:id="S0.F1"> <tags> <tag>Figure 1</tag> <tag role="refnum">1</tag> <tag role="typerefnum">Figure 1</tag> </tags>`
+% row:     has `<caption><tag close=": ">Figure 1</tag>Cap one.</caption>`
+% row:     has `<p xml:id="p3.1">After <ref labelref="LABEL:l"/>, <ref labelref="LABEL:m"/>.</p>`
+\documentclass{article}
+\usepackage{caption,float}
+\let\origfigure\figure
+\let\endorigfigure\endfigure
+\renewenvironment{figure}[1][2]{\expandafter\origfigure\expandafter[H]}{\endorigfigure}
+\begin{document}
+Before.
+\begin{figure}
+\centering Left picture.
+\captionof{figure}{Cap one.}\label{l}
+\end{figure}
+Between.
+\begin{figure}
+Second.
+\caption{Cap two.}\label{m}
+\end{figure}
+After \ref{l}, \ref{m}.
+\end{document}

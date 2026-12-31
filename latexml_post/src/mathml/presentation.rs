@@ -634,13 +634,20 @@ fn pmml(doc: &PostDocument, node: &Node) -> NodeData {
   result
 }
 
-/// Perl MathML.pm L350-352: `class` joined onto an element result's own.
+/// Perl MathML.pm L350-352: `class` joined onto an element result's own; a token the result already has is not
+/// repeated (Perl compares the whole strings).
 fn merge_class(result: &mut NodeData, cl: String) {
   if let NodeData::Element { attributes, .. } = result {
     let attrs = attributes.get_or_insert_with(Default::default);
     match attrs.get("class") {
-      Some(ocl) if !ocl.is_empty() && *ocl != cl => {
-        let merged = format!("{ocl} {cl}");
+      Some(ocl) if !ocl.is_empty() => {
+        let mut merged = ocl.clone();
+        for token in cl.split_whitespace() {
+          if !merged.split_whitespace().any(|have| have == token) {
+            merged.push(' ');
+            merged.push_str(token);
+          }
+        }
         attrs.insert("class".to_string(), merged);
       },
       _ => {
@@ -3842,6 +3849,34 @@ mod tests {
     ] {
       assert!(is_embellishing_role(r), "{} should embellish", r);
     }
+  }
+
+  /// `merge_class` joins by token: one the result already has is not repeated (`ltx_markedasmath` twice in the
+  /// audit's pages), new ones follow in order, an empty or absent class takes the new one whole.
+  #[test]
+  fn merge_class_repeats_no_token() {
+    let merged = |own: Option<&str>, class: &str| {
+      let mut attributes = HashMap::default();
+      if let Some(own) = own {
+        attributes.insert("class".to_string(), own.to_string());
+      }
+      let mut node = NodeData::Element {
+        tag:        "m:mtext".to_string(),
+        attributes: Some(attributes),
+        children:   Vec::new(),
+      };
+      merge_class(&mut node, class.to_string());
+      match node {
+        NodeData::Element { attributes, .. } => attributes.unwrap()["class"].clone(),
+        _ => unreachable!(),
+      }
+    };
+    assert_eq!(merged(Some("a b"), "b"), "a b");
+    assert_eq!(merged(Some("a b"), "b c a d"), "a b c d");
+    assert_eq!(merged(Some("a"), "a"), "a");
+    assert_eq!(merged(Some("a"), "b"), "a b");
+    assert_eq!(merged(Some(""), "b c"), "b c");
+    assert_eq!(merged(None, "b c"), "b c");
   }
 
   #[test]

@@ -1,0 +1,17 @@
+% mechanism: a theorem name holding a math symbol only prints (`type_names::only_prints`: a math primitive), so its tags
+%   are plain forms, not speculative copies. The output is the same either way (unit test `only_prints_truth_table`).
+% witness: synthetic
+% oracle:  pdflatex 0 `!`: "Theorem α 1 Body. Theorem α 2 More."
+% engines: rust MAIN1653 the same XML (each tag made as a copy: time only)
+% expect:  0 errors; each theorem's name once in its title, and in its two named tags
+% status:  GREEN (MAIN1653; a no-regression row)
+% preload: none
+% row:     errors 0
+% row:     warnings 0
+% row:     count 2 `<title class="ltx_runin"><tag><text font="bold">Theorem </text><Math mode="inline" tex="\alpha"`
+% row:     count 6 `<XMTok font="italic" name="alpha" role="UNKNOWN">α</XMTok>`
+\documentclass{article}
+\newtheorem{thm}{Theorem $\alpha$}
+\begin{document}
+\begin{thm}Body.\end{thm} \begin{thm}More.\end{thm}
+\end{document}

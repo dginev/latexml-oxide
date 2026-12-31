@@ -1,0 +1,29 @@
+% mechanism: a box's rows are one wrapping flex row with a break (`ltx_flex_break`, basis 100%) between TeX's rows; a table
+%   panel's cell takes its share of the row from a basis of `min-content`. From a basis of 0 the cells of both rows and the break
+%   fit one flex line, the break takes all of it and the cells are 0 px wide: the tables are not seen.
+% witness: synthetic (the shape of 1603.07142 Table 1 with a second row); sibling `panel_box_table_rows_engine_break.tex`
+% oracle:  pdflatex 0 `!` (two Overfull \hbox, the rows are 1.005 of the box): T1 left of T2, T3 under T1, T4 under T2
+% engines: rust 7c3109cb2: four cells 0 px wide under LaTeXML.css and ar5iv.css, in Chrome and Firefox
+% expect:  0 errors; every cell wider than 0, every table seen, two rows of two
+%   (guard `browser_render_box_tables::rows_of_tables_in_a_box_are_seen`, which measures the page)
+% status:  GREEN
+% row:     errors 0
+% row:     count 1 `panelcols="2"`
+% row:     count 2 `panelwidth="0.485"`
+% row:     count 2 `panelwidth="0.52"`
+% row:     count 1 `<break`
+\documentclass{article}
+\begin{document}
+Text before.
+\begin{table}
+\centering
+\makebox[0pt][c]{\parbox{1.05\textwidth}{%
+\begin{minipage}{0.485\hsize}\centering \begin{tabular}{|l|l|}\hline T1 & bb\\ \hline ccc & d\\ \hline\end{tabular}\end{minipage}
+\hfill
+\begin{minipage}{0.52\hsize}\centering \begin{tabular}{|l|l|}\hline T2 & bb\\ \hline ccc & d\\ \hline\end{tabular}\end{minipage}\\
+\begin{minipage}{0.485\hsize}\centering \begin{tabular}{|l|l|}\hline T3 & bb\\ \hline ccc & d\\ \hline\end{tabular}\end{minipage}
+\hfill
+\begin{minipage}{0.52\hsize}\centering \begin{tabular}{|l|l|}\hline T4 & bb\\ \hline ccc & d\\ \hline\end{tabular}\end{minipage}}}
+\caption{Cap}
+\end{table}
+\end{document}

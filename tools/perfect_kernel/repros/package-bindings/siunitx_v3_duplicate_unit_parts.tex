@@ -1,0 +1,27 @@
+% mechanism: a power, qualifier, special (`\highlight`) or `\per` of a unit given twice is the later one, as siunitx version 2 read it
+%   (siunitx.sty:6966 `duplicate-part` keeps the first); a prefix given twice keeps siunitx's Error, which version 2 has too
+%   ("Prefix with no unit"), as `sticky-per` keeps its own; a unit or `\gram` cannot be given twice (each takes a new position)
+% witness: synthetic (the message class of 8 papers)
+% oracle:  siunitx-v2.sty ([=v2]) prints "m3", "m3", "m_b", "m−1", a blue "m", "kg g", 0 errors; "Duplicate \per" for E and
+%   "Prefix with no unit" for F, printed "m km". The tree's version 3 has "Duplicate power part" and prints the first; for F
+%   "Duplicate prefix part: \kilo", printed "mm", which is pinned here
+% engines: rust MAIN1653: 6 errors, the first part printed; SIUV2 round 0: F no error, `kilometer`
+% status:  GREEN (SIUV2)
+% requires: siunitx.sty+layer
+% row:     errors 2
+% row:     warnings 0
+% row:     count 2 `text="power@(meter, 3)"`
+% row:     has `text="meter-b"`
+% row:     count 2 `text="power@(meter, - 1)"`
+% row:     has `text="millimeter"`
+% row:     lacks `kilometer`
+% row:     has `color="#0000FF"`
+% row:     lacks `color="#FF0000"`
+% row:     has `text="kilogram * gram"`
+\documentclass{article}
+\usepackage{xcolor}
+\usepackage{siunitx}
+\begin{document}
+A \si{\metre\squared\cubed} B \si{\square\cubic\metre} C \si{\metre\of{a}\of{b}} D \si{\per\per\metre} E \si[sticky-per]{\per\per\metre}
+F \si{\milli\kilo\metre} G \si{\highlight{red}\highlight{blue}\metre} H \si{\kilo\gram\gram}.
+\end{document}

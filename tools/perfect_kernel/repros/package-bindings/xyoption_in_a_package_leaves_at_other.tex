@@ -1,0 +1,23 @@
+% Every xy option file ends with `\xyendinput` = `\xyuncatcodes\endinput` (xy.tex:1998): the catcodes xy.tex met at
+% its own start, where xy.sty:29 had said `\makeatother`. So after `\xyoption{…}` `@` is "other", in a package too,
+% and the package's `\xymatrix@R=3mm{… \ar@{|->}[r] …}` reads as in a document. A second `\xyoption` of a loaded
+% feature and `\xyrequire` of one read no file end and change nothing; a driver's file ends the same way.
+% witness: 1012.0388 (a package: `\RequirePackage{xy}\xyoption{all}`, then macros with `\xymatrix@R=0mm{…}`)
+% oracle:  pdflatex 0 errors: "Codes 11, 11, 12, 12, 11, 12, 12." then the diagram X |-> Y and "After the diagram must survive."
+% engines: rust MAIN1653 = 12 errors (first `\Addop@@` undefined: `\xymatrix@R` read as one name), codes
+%          "11, 11, 11, 11, 11, 11, 12"; perl the same undefined names (KNOWN_PERL_ERRORS)
+% expect:  0 errors, 0 warnings; the seven codes as pdflatex's, one picture, the tail sentence
+% status:  RED (MAIN1653) -> GREEN (LOSTTEXT6)
+% requires: xy.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     has `Codes 11, 11, 12, 12, 11, 12, 12.`
+% row:     count 1 `<picture`
+% row:     has `After the diagram must survive.`
+\documentclass{article}
+\usepackage{xyoptcat}
+\begin{document}
+Codes \catA, \catB, \catC, \catD, \catE, \catF, \the\catcode`\@.
+
+\diag{X}{Y} After the diagram must survive.
+\end{document}

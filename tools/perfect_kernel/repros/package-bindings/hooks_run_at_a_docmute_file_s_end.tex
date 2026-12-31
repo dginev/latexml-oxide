@@ -1,0 +1,28 @@
+% oracle:  pdflatex 0 errors; "Main. Body. EE[e1]AF Body. EE[e2]AF Fin 2. EE[e3]"
+% engines: docmute.sty:20-36 renews \document and \enddocument only: \begin's and \end's hooks run
+%          (latex.ltx:15346, :15382-15393). Rust SUBFILEINPREAMBLE ran none of them
+% preload: none
+% row:     errors 0
+% row:     warnings 0
+% row:     has `Body. EE[e1]AF`
+% row:     has `Body. EE[e2]AF`
+% row:     has `Fin 2.`
+\documentclass{article}
+\begin{filecontents*}{lxmutesub.tex}
+\documentclass{article}
+\begin{document}
+Body.
+\end{document}
+\end{filecontents*}
+\usepackage{etoolbox,docmute}
+\newcounter{e}
+\begin{document}
+Main.
+\AddToHook{env/document/before}{BF }
+\AddToHook{env/document/end}{EE}
+\AddToHook{env/document/after}{AF }
+\AtEndEnvironment{document}{\stepcounter{e}[e\arabic{e}]}
+\input{lxmutesub}
+\input{lxmutesub}
+Fin \arabic{e}.
+\end{document}

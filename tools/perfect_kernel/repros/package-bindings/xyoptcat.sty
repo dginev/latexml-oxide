@@ -1,0 +1,15 @@
+\edef\catA{\the\catcode`\@}
+\RequirePackage{xy}
+\edef\catB{\the\catcode`\@}
+\xyoption{matrix}
+\edef\catC{\the\catcode`\@}
+\xyoption{matrix}
+\edef\catD{\the\catcode`\@}
+\catcode`\@=11
+\xyrequire{matrix}
+\edef\catE{\the\catcode`\@}
+\xyoption{dvips}
+\edef\catF{\the\catcode`\@}
+\catcode`\@=11
+\xyoption{arrow}
+\newcommand\diag[2]{$\xymatrix@R=3mm{#1 \ar@{|->}[r] & #2}$}

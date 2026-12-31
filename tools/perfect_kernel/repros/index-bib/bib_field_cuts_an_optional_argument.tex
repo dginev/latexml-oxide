@@ -1,0 +1,23 @@
+% A command's optional argument is open where a `.bib` field ends: `note={See \makebox[2cm}`. In a field the `}` ends the
+% argument with a Warning, as it does a macro's (`bib_field_cuts_an_argument`), and the call is not abandoned: the entry
+% and the ones after it stay whole.
+% witness: 2304.05394 (the mechanism: `read_optional_delimited` ends at an unmatched `}`), 2604.15902 (the field exception)
+% oracle:  pdflatex + bibtex 1 `!` ("Paragraph ended before \@makebox was complete": the `}` is BibTeX's, the .bbl has none);
+%          both entries printed, the first ending "See"
+% engines: rust MAIN1711 0 Errors, 1 Warning ("Missing number"), "Note: See 2 cm" printed; CTORARGBRACE the two Warnings below
+% expect:  the `% html:` lines; guard 06_cluster_bibliography::broken_bib_fields_stay_in_their_entries
+% status:  GREEN (CTORARGBRACE)
+% html:     errors 0
+% html:     warnings 2
+% html:     item 1 `A. Able (2001) Are networks open. ApJ. Note: See`
+% html:     item 2 `Z. Zorn (2002) Second title. AJ 3, pp. 1.`
+\begin{filecontents*}[overwrite]{bibfieldcutsanoptional.bib}
+@article{one, author="Able, A.", title={Are networks open}, journal="ApJ", year=2001, note={See \makebox[2cm}}
+@article{two, author="Zorn, Z.", title="Second title", journal="AJ", year=2002, volume=3, pages="1"}
+\end{filecontents*}
+\documentclass{article}
+\begin{document}
+\nocite{*}
+\bibliographystyle{plain}
+\bibliography{bibfieldcutsanoptional}
+\end{document}

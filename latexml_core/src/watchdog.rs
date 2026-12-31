@@ -56,6 +56,7 @@
 //! `GetProcessMemoryInfo`. So the memory ceiling is both computed *and* checked
 //! on every supported OS; other targets fall back to `None` (time guard only).
 
+mod ending;
 use std::{
   cell::{Cell, RefCell},
   sync::{
@@ -65,6 +66,8 @@ use std::{
   thread,
   time::{Duration, Instant},
 };
+
+pub use ending::{Printing, park_before_printing, printing, remove_registered_paths};
 
 /// Current resident set size of this process in KiB, or `None` if it can't be
 /// determined. Linux reads `VmRSS` from `/proc/self/status`; macOS asks
@@ -591,10 +594,12 @@ fn registry() -> std::sync::MutexGuard<'static, Vec<(u64, std::path::PathBuf)>> 
     .unwrap_or_else(std::sync::PoisonError::into_inner)
 }
 
-/// Registers `path` for removal by [`remove_registered_paths`] while the returned guard lives.
+/// Registers `path` for removal by [`remove_registered_paths`] while the returned guard lives. Once an exit has begun,
+/// its sweep takes the path and this thread parks: it makes nothing more there.
 pub fn remove_on_exit(path: &std::path::Path) -> RemoveOnExit {
   let id = NEXT_REMOVE_ON_EXIT.fetch_add(1, Ordering::Relaxed);
   registry().push((id, path.to_path_buf()));
+  park_if_exiting();
   RemoveOnExit(id)
 }
 
@@ -763,9 +768,6 @@ pub fn try_kill_registered_children() {
   }
 }
 
-/// Removes every registered path, directories with their contents: for the exits that skip destructors.
-pub fn remove_registered_paths() { remove_paths(std::mem::take(&mut *registry())); }
-
 /// [`remove_registered_paths`] (after [`try_kill_registered_children`]) for an allocation-failure hook, which may have
 /// interrupted the registry's holder: it gives up rather than wait for the lock. It claims the exit first, as the watchdog does: in a worker pool the sweep
 /// takes every job's trees, and the other threads must not hand on results built over them.
@@ -776,17 +778,25 @@ pub fn try_remove_registered_paths() {
     Ok(mut paths) => std::mem::take(&mut *paths),
     Err(_) => return,
   };
-  remove_paths(paths);
+  remove_paths(&paths);
 }
 
-fn remove_paths(paths: Vec<(u64, std::path::PathBuf)>) {
+/// Removes `paths`; whether any was there.
+fn remove_paths(paths: &[(u64, std::path::PathBuf)]) -> bool {
+  let mut found = false;
   for (_, path) in paths {
-    let _ = if path.is_dir() {
-      std::fs::remove_dir_all(&path)
+    // (of a link, the link itself)
+    let Ok(metadata) = path.symlink_metadata() else {
+      continue;
+    };
+    found = true;
+    let _ = if metadata.is_dir() {
+      std::fs::remove_dir_all(path)
     } else {
-      std::fs::remove_file(&path)
+      std::fs::remove_file(path)
     };
   }
+  found
 }
 
 /// Set by the first allocation failure that reaches a binary's allocation-failure hook.
@@ -916,40 +926,64 @@ static EXITING: AtomicI32 = AtomicI32::new(0);
 /// [`EXITING`] once the normal path has claimed the process's end ([`claim_normal_end`]).
 const NORMAL_END: i32 = -1;
 
+/// Set once a thread parks for a claimed exit ([`park_if_exiting`]).
+static PARKED: AtomicBool = AtomicBool::new(false);
+
+/// How long past the deadline the last write of a normal end may take: one to a pipe nobody reads never returns.
+const LAST_WRITE_GRACE: Duration = Duration::from_secs(10);
+
+/// How long an interrupt waits for that last write.
+const INTERRUPT_GRACE: Duration = Duration::from_secs(1);
+
 /// Atomically claims the process's exit for `code` if no other exit (watchdog, signal, allocation
 /// failure, or normal end) has already claimed it. Returns `true` iff this caller won the claim.
-pub fn try_claim_exit(code: i32) -> bool {
-  EXITING
-    .compare_exchange(0, code, Ordering::AcqRel, Ordering::Acquire)
-    .is_ok()
+pub fn try_claim_exit(code: i32) -> bool { claim_exit_from(0, code) }
+
+/// The claim itself, from no claim or from the normal end's: its thread is from now the one that ends the process.
+fn claim_exit_from(claimed: i32, code: i32) -> bool {
+  let won = EXITING
+    .compare_exchange(claimed, code, Ordering::SeqCst, Ordering::SeqCst)
+    .is_ok();
+  if won {
+    ending::ends_the_process();
+  }
+  won
 }
 
 /// Claims the process's end for the normal path before a single-run binary hands on its result: a breach after it
-/// stands down, where its pre-exit hook would overwrite the written result with its placeholder (cortex_worker
-/// `--standalone --output`). When a breach claimed first, parks ([`park_if_exiting`]) until its exit.
+/// stands down, as its pre-exit hook would overwrite that result (cortex_worker `--standalone --output`), and ends only
+/// a last write that blocks (`LAST_WRITE_GRACE`). Parks where a breach claimed first ([`park_if_exiting`]).
 pub fn claim_normal_end() {
-  if EXITING
-    .compare_exchange(0, NORMAL_END, Ordering::AcqRel, Ordering::Acquire)
-    .is_err()
-  {
-    park_if_exiting();
+  match EXITING.compare_exchange(0, NORMAL_END, Ordering::SeqCst, Ordering::SeqCst) {
+    Ok(_) => ending::hands_on(),
+    Err(_) => park_if_exiting(),
   }
+}
+
+/// Takes the process's end over from the normal path that claimed it ([`claim_normal_end`]), for an interrupt: the last
+/// write may finish within `INTERRUPT_GRACE`, its thread then parking instead of exiting. `false` where the normal
+/// path has not claimed it.
+pub fn take_over_normal_end(code: i32) -> bool {
+  if !claim_exit_from(NORMAL_END, code) {
+    return false;
+  }
+  let deadline = Instant::now() + INTERRUPT_GRACE;
+  while !PARKED.load(Ordering::Acquire) && Instant::now() < deadline {
+    thread::sleep(Duration::from_millis(5));
+  }
+  true
 }
 
 /// Parks the calling thread once the watchdog has begun to exit, until that exit ends the process. Called before every
 /// exit and result hand-off a timed-out run could race (the binaries' final exits, cortex_worker's results). Bounded: if
 /// the exit has not come within a minute (a pre-exit hook that blocked, or a sweep slower than that, which it then cuts
-/// short) the thread exits itself, with the claimed code, through [`exit_now`]: the watchdog thread still runs.
-pub fn park_if_exiting() {
-  let code = EXITING.load(Ordering::Acquire);
-  if code > 0 {
-    let deadline = Instant::now() + Duration::from_secs(60);
-    while let Some(left) = deadline.checked_duration_since(Instant::now()) {
-      thread::park_timeout(left);
-    }
-    exit_now(code);
-  }
-}
+/// short) the thread exits itself, with the claimed code, through [`exit_now`]: the watchdog thread still runs. The
+/// thread that claimed the exit never parks; the others park at their next log line too ([`park_before_printing`]).
+pub fn park_if_exiting() { ending::park_if_exiting() }
+
+/// Waits for the exit another thread has claimed, for a signal that arrives during it: the exit ends the process, and
+/// where it has not within the sweep's bound (its thread is stuck) this returns, and the signal ends the run.
+pub fn await_claimed_exit() { ending::await_claimed_exit() }
 
 /// The memory breach's line. The fleet classifies on its `Fatal:oom:rss` prefix; the advice names the flag that set
 /// the ceiling (`cortex_worker` has no `--max-memory`, row R CORTEXRSS), or none.
@@ -1231,6 +1265,7 @@ impl Watchdog {
     let poll_ns = u64::try_from(poll_interval.as_nanos()).unwrap_or(u64::MAX);
     let _clock = CoarseClock::keep();
     let mut cooperative_was_past = false;
+    let mut last_write_since = None;
     loop {
       let now_ns = publish_now();
       if cancelled.load(Ordering::Relaxed) {
@@ -1256,9 +1291,20 @@ impl Watchdog {
         }),
       });
       if let Some(breach) = breach {
-        // Claimed first: a normal end or signal handler claimed before it stands the breach down.
-        if cancelled.load(Ordering::Relaxed) || !try_claim_exit(EXIT_TIMEOUT) {
+        if cancelled.load(Ordering::Relaxed) {
           return;
+        }
+        // Claimed first: a normal end claimed before it has its last write's grace, another exit ends the process.
+        let in_time = try_claim_exit(EXIT_TIMEOUT);
+        if !in_time {
+          let since = *last_write_since.get_or_insert_with(Instant::now);
+          if since.elapsed() < LAST_WRITE_GRACE {
+            sleep_one_poll(poll_interval, cooperative_ns);
+            continue;
+          }
+          if !claim_exit_from(NORMAL_END, EXIT_TIMEOUT) {
+            return;
+          }
         }
         // Unlocked: a thread stuck while holding the stderr lock must not hold up the exit.
         let line = format!("Fatal:timeout:wallclock latexml-oxide: {breach} — exiting process");
@@ -1266,8 +1312,10 @@ impl Watchdog {
         let _ = LAST_BREACH_LINE.set(line);
         // Run the optional pre-exit hook (e.g. CLI finalizing its mirrored --log, or cortex_worker
         // writing a structured Status:conversion:3 placeholder to its --output path) BEFORE exiting.
-        // The hook is invoked at most once per process.
-        run_pre_exit_hook(EXIT_TIMEOUT);
+        // The hook is invoked at most once per process, and not over a result already handed on.
+        if in_time {
+          run_pre_exit_hook(EXIT_TIMEOUT);
+        }
         kill_registered_children();
         remove_registered_paths();
         // Exit 124 (the standard timeout code), not `abort()`: the worker thread is presumed wedged
@@ -1281,10 +1329,9 @@ impl Watchdog {
       if max_rss_kb > 0
         && let Some(rss) = process_rss_kb()
         && rss > max_rss_kb
+        && !cancelled.load(Ordering::Relaxed)
+        && try_claim_exit(EXIT_OOM)
       {
-        if cancelled.load(Ordering::Relaxed) || !try_claim_exit(EXIT_OOM) {
-          return;
-        }
         let line = oom_rss_message(rss, max_rss_kb, memory_knob);
         write_stderr_unlocked(format_args!("{line}\n"));
         let _ = LAST_BREACH_LINE.set(line);
@@ -1394,36 +1441,43 @@ mod tests {
   #[test]
   fn a_breach_after_the_normal_end_stands_down() {
     const CHILD: &str = "LATEXML_WATCHDOG_NORMAL_END_CHILD";
-    if std::env::var_os(CHILD).is_some() {
+    if let Ok(last_write) = std::env::var(CHILD) {
       set_pre_exit_hook(Box::new(|_| {
         write_stderr_unlocked(format_args!("hook-ran\n"))
       }));
       claim_normal_end();
-      Watchdog::run(
-        Arc::new(AtomicBool::new(false)),
-        Deadline::after(1),
-        0,
-        None,
-      );
+      let _watchdog = Watchdog::with_limits(1, 1, None);
+      if last_write == "blocks" {
+        thread::sleep(LAST_WRITE_GRACE * 3);
+      }
+      thread::sleep(Duration::from_millis(1500));
       write_stderr_unlocked(format_args!("stood-down\n"));
       park_if_exiting();
       exit_now(0);
     }
-    let out = std::process::Command::new(std::env::current_exe().unwrap())
-      .args([
-        "watchdog::tests::a_breach_after_the_normal_end_stands_down",
-        "--exact",
-        "--nocapture",
-        "--test-threads=1",
-      ])
-      .env(CHILD, "1")
-      .output()
-      .unwrap();
-    let stderr = String::from_utf8_lossy(&out.stderr);
-    assert_eq!(out.status.code(), Some(0), "{stderr}");
+    let run = |last_write: &str| {
+      let out = std::process::Command::new(std::env::current_exe().unwrap())
+        .args([
+          "watchdog::tests::a_breach_after_the_normal_end_stands_down",
+          "--exact",
+          "--nocapture",
+          "--test-threads=1",
+        ])
+        .env(CHILD, last_write)
+        .output()
+        .unwrap();
+      let stderr = String::from_utf8_lossy(&out.stderr).into_owned();
+      assert!(!stderr.contains("hook-ran"), "the hook ran: {stderr}");
+      (out.status.code(), stderr)
+    };
+    let (code, stderr) = run("ends");
+    assert_eq!(code, Some(0), "{stderr}");
     assert!(stderr.contains("stood-down"), "{stderr}");
     assert!(!stderr.contains("Fatal:"), "{stderr}");
-    assert!(!stderr.contains("hook-ran"), "the hook ran: {stderr}");
+    // A last write that blocks (`--log=` a pipe nobody reads) is ended all the same, its grace past the deadline.
+    let (code, stderr) = run("blocks");
+    assert_eq!(code, Some(EXIT_TIMEOUT), "{stderr}");
+    assert!(stderr.contains("Fatal:timeout:wallclock"), "{stderr}");
   }
 
   /// Setup run [`off_the_clock`] moves a breach back by its time, not off: the watchdog armed before a 2 s setup ends the
@@ -1620,6 +1674,48 @@ mod tests {
     );
     drop(guard);
     std::fs::remove_dir_all(&base).unwrap();
+  }
+
+  /// A claimed exit sweeps again what a thread still running makes after the first pass, before it parks (an archive's
+  /// next entry). The test reruns itself as that process, up to three times: a loaded host may hold the thread back
+  /// longer than the sweep goes on.
+  #[test]
+  fn a_claimed_exit_sweeps_what_comes_back() {
+    const CHILD: &str = "LATEXML_WATCHDOG_SWEEP_CHILD";
+    if let Some(tree) = std::env::var_os(CHILD) {
+      let tree = std::path::PathBuf::from(tree);
+      let _on_exit = remove_on_exit(&tree);
+      assert!(try_claim_exit(EXIT_TIMEOUT));
+      thread::spawn(move || {
+        while tree.exists() {
+          thread::yield_now();
+        }
+        let _ = std::fs::create_dir_all(tree.join("entry"));
+        park_if_exiting();
+      });
+      remove_registered_paths();
+      while !PARKED.load(Ordering::Acquire) {
+        thread::yield_now();
+      }
+      exit_now(0);
+    }
+    let swept = (0..3).any(|run| {
+      let tree = std::env::temp_dir().join(format!("lx-sweep-{}-{run}", std::process::id()));
+      std::fs::create_dir(&tree).unwrap();
+      let status = std::process::Command::new(std::env::current_exe().unwrap())
+        .args([
+          "watchdog::tests::a_claimed_exit_sweeps_what_comes_back",
+          "--exact",
+          "--test-threads=1",
+        ])
+        .env(CHILD, &tree)
+        .stdout(std::process::Stdio::null())
+        .status()
+        .unwrap();
+      assert_eq!(status.code(), Some(0));
+      std::fs::remove_dir_all(&tree).is_err()
+    });
+    assert!(swept, "the tree a thread made again is left");
   }
 
   /// The cgroup limit decides the ceiling in a container, so each way of

@@ -1,4 +1,4 @@
-% mechanism: begin_itemize (`dialect.rs`) skips prepending `@itemizeii` to `\cl@enumi` once already present (latex.ltx `\@addtoreset`)
+% mechanism: begin_itemize (`dialect.rs`) skips prepending `@itemizeii` to `\cl@enumi` once already present (in LaTeX `\newcounter{enumii}[enumi]` puts it there once)
 % witness: row R NOTELISTS (KNOWN_PERL_ERRORS #1700)
 % oracle:  pdflatex 0 errors
 % status:  RED (MAIN1635) -> GREEN (NOTELISTS)

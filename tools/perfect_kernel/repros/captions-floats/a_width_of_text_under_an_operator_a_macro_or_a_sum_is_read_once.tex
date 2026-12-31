@@ -1,0 +1,43 @@
+% witness: synthetic, siblings of a_width_of_text_in_a_cell_is_read_once.tex (2108.01744, 2501.05340): the text reached through \maxof's length, through a macro, and in a sum
+% oracle:  pdflatex (TL 2025) 0 `!`, three tables of three rows
+% engines: rust MAIN1653 3 Errors (Extra alignment tab), rows A and B in one row in each table
+% expect:  0 errors, 0 warnings, nine rows: an operator's lengths are entered (calc.sty:139-163), a text never
+% status:  RED (MAIN1653) -> GREEN (STATEDLENSCAN)
+% preload: ar5iv.sty
+% requires: calc.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     count 9 `<tr`
+% row:     lacks `<break`
+% row:     has `After the tables these words must survive.`
+\documentclass{article}
+\usepackage{calc}
+\NewDocumentCommand\val{O{}m}{#2}
+\newcommand\w{\widthof{\val{150}}}
+\begin{document}
+\begin{table}
+\begin{tabular}{lc}
+C & T \\\hline
+A & \makebox[\maxof{\widthof{\val{1}}}{1cm}][r]{x} \\
+B & z \\
+\end{tabular}
+\caption{Cap.}
+\end{table}
+\begin{table}
+\begin{tabular}{lc}
+C & T \\\hline
+A & \makebox[\w][r]{x} \\
+B & z \\
+\end{tabular}
+\caption{Cap.}
+\end{table}
+\begin{table}
+\begin{tabular}{lc}
+C & T \\\hline
+A & \makebox[\widthof{\val{150}}+\widthof{\val{2}}][r]{x} \\
+B & z \\
+\end{tabular}
+\caption{Cap.}
+\end{table}
+After the tables these words must survive.
+\end{document}

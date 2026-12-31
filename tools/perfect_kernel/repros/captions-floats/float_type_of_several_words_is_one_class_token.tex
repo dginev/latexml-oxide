@@ -1,0 +1,42 @@
+% mechanism: a float type is the author's text (`\newfloat{My Scheme}`, float.sty:65; `\DeclareCaptionType`), and its
+%   class was `ltx_float_<type>` verbatim: two tokens for a type with a space, `ltx_float_+` for one of punctuation. It
+%   is one token through `class_token` (Perl's `CleanClassName`, Package.pm:527-535, with every script's letters and
+%   digits), or none when nothing is left; the caption's box finds its float by the same token (blocks.rs).
+% witness: synthetic (schema audit: `Supplementary Figure`, `Extended Data Figure`, `Fig.`)
+% oracle:  pdflatex 0 `!`; "My Scheme 1: S", "My Scheme 2: W", "My Scheme 3: boxed", "My Scheme 4: R", "Schéma 1: E",
+%          "+ 1: P"
+% engines: rust (MAIN1653) 0 errors, `class="ltx_float_My Scheme"`, `ltx_float_+`; perl the same
+% expect:  0 errors; `ltx_float_MyScheme` on the four floats of that type, `ltx_float_Schéma`, no class for `+`
+% status:  GREEN (CLASSTOKENS)
+% row:     errors 0
+% row:     count 4 `ltx_float_MyScheme`
+% row:     has `class="ltx_float_MyScheme ltx_minipage"`
+% row:     count 1 `class="ltx_float_Schéma"`
+% row:     count 6 `<float `
+% row:     count 5 `class="ltx_float_`
+% row:     lacks `ltx_float_My Scheme`
+% row:     has `<tag>My Scheme 3</tag>`
+% row:     has `<tag>+ 1</tag>`
+\documentclass{article}
+\usepackage{float,wrapfig}
+\newfloat{My Scheme}{htbp}{los}
+\newfloat{Schéma}{htbp}{lox}
+\newfloat{+}{htbp}{lop}
+% (float.sty sets the caption's style in its own environments only: given here for the wrapped and the raw float)
+\makeatletter\let\@fs@capt\floatc@plain\let\@fs@cfont\rmfamily\makeatother
+\begin{document}
+\begin{My Scheme}Y\caption{S}\end{My Scheme}
+
+\begin{wrapfloat}{My Scheme}{r}{3cm}Wrapped\caption{W}\end{wrapfloat}
+Text beside the wrapped float, long enough to stand beside it for a line or two of the paragraph.
+
+\begin{My Scheme}\begin{minipage}{3cm}Box\caption{boxed}\end{minipage}\end{My Scheme}
+
+\makeatletter
+\@float{My Scheme}[h]Raw\caption{R}\end@float
+\makeatother
+
+\begin{Schéma}E\caption{E}\end{Schéma}
+
+\begin{+}P\caption{P}\end{+}
+\end{document}

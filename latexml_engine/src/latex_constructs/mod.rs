@@ -7082,7 +7082,7 @@ fn stated_size_of(whatsit: &Whatsit) -> std::result::Result<Option<StatedSize>, 
         // (a length given whose tokens were not kept: a box built before the float; one a binding gave and withheld,
         // `WITHHOLD_STATED_LENGTHS`, states none — subcaption's `\subfloat`, review rev78x4 finding 3)
         None if value.is_some() && !whatsit.get_property_bool(STATED_LENGTHS_WITHHELD) => {
-          Err(Unevaluable)
+          Err(Unevaluable::Unread)
         },
         None => Ok(None),
       }
@@ -7100,7 +7100,7 @@ fn stated_size_of(whatsit: &Whatsit) -> std::result::Result<Option<StatedSize>, 
       if (width.is_none() && widths.iter().any(|w| kv.has_key(w)))
         || (height.is_none() && heights.iter().any(|h| kv.has_key(h)))
       {
-        return Err(Unevaluable);
+        return Err(Unevaluable::Unread);
       }
       // (the value the key gave the box)
       let given = |entry: Option<(&str, &Tokens)>| {
@@ -7181,48 +7181,122 @@ pub fn note_length_allocated(cs: &Token) {
 /// a box was given a length whose tokens were not kept (`stated_size_of`). Its float's rows fall back to the line
 /// before the rule, the geometry's included (`after_float`) — never worse than that (review rev78x2 finding 1,
 /// rev78x3 findings 1-2).
-struct Unevaluable;
-
-/// The length registers the length `tokens` state reads besides the line's (`LINE_REGISTERS`), expanded as their read
-/// expands them (`\newcommand\w{\figw}`). Not a register read with arguments (`\fontcharwd\font`m`, `\dimen0`): no
-/// `\setlength` states one, and its getter cannot run without them (2105.01581's `\makebox[1.5\fontcharwd\font`m]`).
-fn stated_length_registers(tokens: &Tokens) -> Vec<Rc<Register>> {
-  let _quiet = IgnoreDiagnosticsScope::new();
-  begingroup();
-  let found = read_braced(tokens.clone(), || {
-    let mut found = Vec::new();
-    while let Some(token) = read_x_token(None, false, None)? {
-      if let Some(register) = lookup_register_definition(&token)
-        && register.parameters.is_none()
-        && matches!(
-          register.register_type(),
-          Some(RegisterType::Dimension | RegisterType::Glue)
-        )
-        && !LINE_REGISTERS.contains(&register.get_cs_name().as_ref())
-      {
-        found.push(register);
-      }
-    }
-    Ok(found)
-  })
-  .map(|(found, _)| found)
-  .unwrap_or_default();
-  endgroup().ok();
-  found
+enum Unevaluable {
+  /// It is a measured text alone (`\widthof{…}`), which TeX typesets once, in a box it discards (calc.sty:124-137):
+  /// the value the box was given stands, and no line scales it.
+  Text,
+  /// It measures a text and reads more (`\widthof{x}+.5\linewidth`): the rest, the expression with its texts at 0pt,
+  /// on the line asked for. The text's part is what the box was given less the rest on our line.
+  TextAnd(i64),
+  /// Anything else that cannot be read again: the float's rows fall back.
+  Unread,
 }
 
-/// Evaluate the length `tokens` state (a glue's natural width with `glue`) with the line registers at `registers`
-/// (`LINE_REGISTERS`), in a group and a mouth of its own, as a braced length argument is read (calc's evaluator where
-/// it is loaded, `Parameters::reparse_argument`). A length register it reads is what its `\setlength` stated, evaluated
-/// at the same geometry (`note_setlength`); one the document allocated whose value no `\setlength` recorded makes it
-/// `Unevaluable`. Its diagnostics were the source's when it was first read and are not reported again; one it cannot
-/// read gives `None`.
+/// What the tokens of a stated length read (`stated_length_reads`).
+#[derive(Default)]
+struct StatedReads {
+  /// The length registers besides the line's (`LINE_REGISTERS`).
+  registers: Vec<Rc<Register>>,
+  /// The texts it measures (`LengthOperand::Text`).
+  texts:     usize,
+  /// It reads more than those: a number, a unit, a line register, a brace group, an operator.
+  more:      bool,
+  /// It holds an operator on lengths (`LengthOperand::Lengths`), which may hold or scale a text.
+  operators: bool,
+  /// The expression as its read expands it, each text it measures at `0pt`.
+  rest:      Vec<Token>,
+}
+
+impl StatedReads {
+  /// It is one measured text or one length register, and nothing else.
+  fn alone(&self) -> bool { !self.more && self.texts + self.registers.len() == 1 }
+}
+
+/// What the length `tokens` state reads at the expression's level, expanded as its read expands them: a brace group is
+/// passed over, but an operator's lengths; a measured text is never expanded (calc.sty:124-137; 2108.01744, 2501.05340,
+/// 1410.6759, 1707.05350, 2607.20734), a register read with arguments not counted (2105.01581's `1.5\fontcharwd\font`m`).
+fn stated_length_reads(tokens: &Tokens) -> std::result::Result<StatedReads, Unevaluable> {
+  let _quiet = IgnoreDiagnosticsScope::new();
+  begingroup();
+  let reads = read_braced(tokens.clone(), || {
+    let mut reads = StatedReads::default();
+    scan_stated_length(&mut reads, false)?;
+    Ok(reads)
+  })
+  .map(|(reads, _)| reads);
+  endgroup().ok();
+  // (a scan that fails may have passed a text: nothing is evaluated)
+  reads.map_err(|_| Unevaluable::Unread)
+}
+
+/// One level of `stated_length_reads`: the whole expression, or (`group`) an operator's braced length up to its `}`.
+fn scan_stated_length(reads: &mut StatedReads, group: bool) -> Result<()> {
+  // (the brace groups that follow are an operator's lengths)
+  let mut lengths = false;
+  while let Some(token) = read_x_token(None, false, None)? {
+    let (rest, text) = (reads.rest.len(), reads.texts);
+    reads.rest.push(token);
+    match token.get_catcode() {
+      Catcode::BEGIN if lengths => scan_stated_length(reads, true)?,
+      Catcode::BEGIN => {
+        reads.more = true;
+        reads
+          .rest
+          .extend(read_balanced(ExpansionLevel::Off, false, false)?.unlist());
+        reads.rest.push(T_END!());
+      },
+      Catcode::END if group => return Ok(()),
+      Catcode::SPACE => {},
+      _ => match length_operand(&token) {
+        Some(LengthOperand::Text) => {
+          reads.texts += 1;
+          read_arg(ExpansionLevel::Off)?;
+          lengths = false;
+        },
+        Some(LengthOperand::Lengths) => {
+          reads.more = true;
+          reads.operators = true;
+          lengths = true;
+        },
+        None => {
+          lengths = false;
+          if let Some(register) = lookup_register_definition(&token)
+            && register.parameters.is_none()
+            && matches!(
+              register.register_type(),
+              Some(RegisterType::Dimension | RegisterType::Glue)
+            )
+            && !LINE_REGISTERS.contains(&register.get_cs_name().as_ref())
+          {
+            reads.registers.push(register);
+          } else {
+            reads.more = true;
+          }
+        },
+      },
+    }
+    if reads.texts > text {
+      reads.rest.truncate(rest);
+      reads.rest.extend(ExplodeText!("0pt"));
+    }
+  }
+  Ok(())
+}
+
+/// Evaluate the length `tokens` state (a glue's natural width with `glue`) with `LINE_REGISTERS` at `registers`, as a
+/// braced length is read (calc's where loaded), a register as its `\setlength` stated it (`note_setlength`); quiet, and
+/// `None` where unreadable. TeX read it once (latex.ltx:16099-16102 `\@imakebox`; 2307.14887): no state is left behind.
 fn evaluate_stated_length(
   tokens: &Tokens,
   registers: [i64; 4],
   glue: bool,
 ) -> std::result::Result<Option<i64>, Unevaluable> {
-  evaluate_stated_length_at(tokens, registers, glue, 0)
+  let braces = mark_align_group_count();
+  let conditionals = StomachMark::take();
+  let value = evaluate_stated_length_at(tokens, registers, glue, 0);
+  conditionals.restore();
+  restore_align_group_count(braces);
+  value
 }
 
 fn evaluate_stated_length_at(
@@ -7232,7 +7306,24 @@ fn evaluate_stated_length_at(
   depth: usize,
 ) -> std::result::Result<Option<i64>, Unevaluable> {
   let mut reads = Vec::new();
-  for register in stated_length_registers(tokens) {
+  let stated = stated_length_reads(tokens)?;
+  let alone = stated.alone();
+  if stated.texts > 0 {
+    if alone {
+      return Err(Unevaluable::Text);
+    }
+    // (a sum, a difference, a multiple by a number: the text's part is the same on every line. Not under `\maxof` or
+    // `\minof`, nor scaled by a `\ratio` of lengths)
+    if stated.operators {
+      return Err(Unevaluable::Unread);
+    }
+    let rest = Tokens::new(stated.rest);
+    return match evaluate_stated_length_at(&rest, registers, glue, depth) {
+      Ok(Some(rest)) => Err(Unevaluable::TextAnd(rest)),
+      _ => Err(Unevaluable::Unread),
+    };
+  }
+  for register in stated.registers {
     let name = register.get_cs_name().into_owned();
     let current = register.value_of(Vec::new()).map(|v| v.value_of());
     match lookup_value(&setlength_key(&name)) {
@@ -7241,13 +7332,19 @@ fn evaluate_stated_length_at(
           if current == Some(*value) && depth < 4 =>
         {
           let is_glue = register.register_type() == Some(RegisterType::Glue);
-          let value =
-            evaluate_stated_length_at(stated, registers, is_glue, depth + 1)?.ok_or(Unevaluable)?;
-          reads.push((register, is_glue, value));
+          match evaluate_stated_length_at(stated, registers, is_glue, depth + 1) {
+            Ok(Some(value)) => reads.push((register, is_glue, value)),
+            // (the register alone is what its `\setlength` measured; a text's width in a sum is the register's value)
+            Err(unevaluable @ (Unevaluable::Text | Unevaluable::TextAnd(_))) if alone => {
+              return Err(unevaluable);
+            },
+            Err(Unevaluable::Text) => reads.push((register, is_glue, *value)),
+            _ => return Err(Unevaluable::Unread),
+          }
         },
-        _ => return Err(Unevaluable),
+        _ => return Err(Unevaluable::Unread),
       },
-      _ if lookup_bool(&allocated_length_key(&name)) => return Err(Unevaluable),
+      _ if lookup_bool(&allocated_length_key(&name)) => return Err(Unevaluable::Unread),
       _ => {},
     }
   }
@@ -7517,11 +7614,10 @@ fn own_width_stated() -> bool {
   let Some(Stored::Tokens(tokens)) = lookup_value(PANEL_OWN_WIDTH) else {
     return false;
   };
-  width_registers().is_some_and(|set| {
-    evaluate_stated_length(&tokens, set, false)
-      .ok()
-      .flatten()
-      .is_some_and(|width| width != 0)
+  // (a text it measures is a width it states)
+  width_registers().is_some_and(|set| match evaluate_stated_length(&tokens, set, false) {
+    Ok(width) => width.is_some_and(|width| width != 0),
+    Err(unevaluable) => matches!(unevaluable, Unevaluable::Text | Unevaluable::TextAnd(_)),
   })
 }
 
@@ -7600,7 +7696,7 @@ fn note_stated_widths_in(
   let (stated, glue) = {
     let w = w.borrow();
     if context.relative && w.get_property_bool(PANEL_SIZE_UNSTATED) {
-      return Err(Unevaluable);
+      return Err(Unevaluable::Unread);
     }
     (stated_size_of(&w)?, w.has_property(PANEL_GLUE_DELTA))
   };
@@ -7611,17 +7707,40 @@ fn note_stated_widths_in(
   let evaluate = |tokens: &Tokens,
                   inside: PanelLineContext,
                   is_glue: bool,
-                  given: Option<f64>|
+                  given: Option<f64>,
+                  measured: &dyn Fn() -> Option<f64>|
    -> std::result::Result<(i64, i64), Unevaluable> {
-    let ours = evaluate_stated_length(tokens, inside.ours, is_glue)?.ok_or(Unevaluable)?;
-    let real = evaluate_stated_length(tokens, inside.real, is_glue)?.ok_or(Unevaluable)?;
+    let read = |line| evaluate_stated_length(tokens, line, is_glue);
+    // (what the box or glue was given, or was `measured` at: a `\resizebox{\widthof{…}}{!}`)
+    let set = || {
+      given
+        .or_else(measured)
+        .map(|given| given.round() as i64)
+        .ok_or(Unevaluable::Unread)
+    };
+    let (ours, real) = match read(inside.ours) {
+      Ok(ours) => (
+        ours.ok_or(Unevaluable::Unread)?,
+        read(inside.real)?.ok_or(Unevaluable::Unread)?,
+      ),
+      // (a text's width is no line's: what the box or glue was given is its width on both)
+      Err(Unevaluable::Text) => (set()?, set()?),
+      // (and with a part of the line, that part is read on each: `\hspace{\widthof{xx}+.1\linewidth}`)
+      Err(Unevaluable::TextAnd(rest)) => match read(inside.real) {
+        Err(Unevaluable::TextAnd(real)) => (set()?, set()? - rest + real),
+        _ => return Err(Unevaluable::Unread),
+      },
+      Err(unevaluable) => return Err(unevaluable),
+    };
     match given {
-      Some(given) if (ours as f64 - given).abs() > STATED_LENGTH_TOLERANCE => Err(Unevaluable),
+      Some(given) if (ours as f64 - given).abs() > STATED_LENGTH_TOLERANCE => {
+        Err(Unevaluable::Unread)
+      },
       _ if inside.relative
         && !is_glue
         && ((2 * ours - real) as f64).abs() > STATED_LENGTH_TOLERANCE =>
       {
-        Err(Unevaluable)
+        Err(Unevaluable::Unread)
       },
       _ => Ok((ours, real)),
     }
@@ -7630,7 +7749,7 @@ fn note_stated_widths_in(
   if glue {
     if let Some(StatedSize { width: Some(tokens), given, .. }) = stated {
       let width = box_dimension(&w.borrow(), "width");
-      let (ours, real) = evaluate(&tokens, context, true, given.0.or(width))?;
+      let (ours, real) = evaluate(&tokens, context, true, given.0.or(width), &|| None)?;
       note(
         notes,
         PANEL_GLUE_DELTA,
@@ -7644,11 +7763,14 @@ fn note_stated_widths_in(
   let mut stated_width = false;
   if let Some(stated) = stated {
     let width = match &stated.width {
-      Some(tokens) => Some(evaluate(tokens, context, false, stated.given.0)?),
+      Some(tokens) => {
+        let measured = || box_dimension(&w.borrow(), "width");
+        Some(evaluate(tokens, context, false, stated.given.0, &measured)?)
+      },
       None => None,
     };
     let height = match &stated.height {
-      Some(tokens) => Some(evaluate(tokens, context, false, stated.given.1)?),
+      Some(tokens) => Some(evaluate(tokens, context, false, stated.given.1, &|| None)?),
       None => None,
     };
     // The box as it was sized at the registers' geometry: the width its argument gave it, or a graphic's box (its

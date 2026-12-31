@@ -261,18 +261,18 @@ fn siunitx_s_cell_plus_minus_is_the_sign() {
   assert_eq!(
     cells,
     [
-      "[1.2(3)|plus-or-minus@(1.2, 0.3)]",
+      "[1.2(3)|uncertain@(1.2, 0.3)]",
       r"[\pm 0.5|±0.5]",
-      "[1.2(3)|plus-or-minus@(1.2, 0.3)]",
-      "[4.5(6)|plus-or-minus@(4.5, 0.6)]",
+      "[1.2(3)|uncertain@(1.2, 0.3)]",
+      "[4.5(6)|uncertain@(4.5, 0.6)]",
       r"[\mp 0.5|∓0.5]",
-      "[1.2(3)|plus-or-minus@(1.2, 0.3)]",
-      r"[1.2\pm 0.3|1.2 plus-or-minus 0.3]",
+      "[1.2(3)|uncertain@(1.2, 0.3)]",
+      r"[1.2\pm 0.3|1.2 uncertain 0.3]",
     ],
     "{xml}"
   );
   assert!(
-    flat.contains(r"A [1.2(3)|plus-or-minus@(1.2, 0.3)] B [\pm 0.5\text{\,}\mathrm{m}|±0.5 * m]"),
+    flat.contains(r"A [1.2(3)|uncertain@(1.2, 0.3)] B [\pm 0.5\text{\,}\mathrm{m}|±0.5 * m]"),
     "{xml}"
   );
 }

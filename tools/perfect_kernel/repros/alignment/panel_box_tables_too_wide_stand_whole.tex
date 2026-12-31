@@ -1,0 +1,29 @@
+% mechanism: a table panel's cell in a box's row has the basis `min-content` (LaTeXML.css "a box's row of tables"), so the
+%   flex line holds the cells only while every table fits whole; else the cells wrap and each table stands whole on a
+%   line of its own, as before the row was built. A basis of 1px kept the row, and each cell scrolled its table's last
+%   columns away.
+% witness: 1509.02847 Table I (the "Avg" column), 1811.04248 Tables I and II; siblings `panel_box_rows_of_tables_are_seen.tex`,
+%   `panel_box_table_wider_than_its_box_scrolls.tex`
+% oracle:  pdflatex 0 `!` (one Overfull \hbox of 4pt, the row is 1.005 of the box): both tables whole, side by side; a
+%   browser's cells are wider than TeX's (padding, font), so there the two do not fit one line of the box
+% engines: rust 26e63587e: one row, 26 and 27 px of the tables scrolled away in Chrome, 52 and 55 px in Firefox (1280 px)
+% expect:  0 errors; no table cut, T2 under T1
+%   (guard `browser_render_box_tables::tables_too_wide_for_their_row_stand_whole`, which measures the page)
+% status:  GREEN
+% row:     errors 0
+% row:     count 1 `panelcols="2"`
+% row:     count 1 `panelwidth="0.485"`
+% row:     count 1 `panelwidth="0.52"`
+% row:     count 0 `<break`
+\documentclass{article}
+\begin{document}
+Text before.
+\begin{table}
+\centering
+\makebox[0pt][c]{\parbox{1.05\textwidth}{%
+\begin{minipage}{0.485\hsize}\centering {\setlength\tabcolsep{0.5pt}\begin{tabular}{|c|c|c|c|c|c|c|c|c|c|c|c|c|c|}\hline T1 & 11 & 12 & 13 & 14 & 15 & 16 & 17 & 18 & 19 & 20 & 21 & 22 & 23\\ \hline x & 51 & 52 & 53 & 54 & 55 & 56 & 57 & 58 & 59 & 60 & 61 & 62 & 63\\ \hline\end{tabular}}\end{minipage}
+\hfill
+\begin{minipage}{0.52\hsize}\centering {\setlength\tabcolsep{0.5pt}\begin{tabular}{|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|}\hline T2 & 11 & 12 & 13 & 14 & 15 & 16 & 17 & 18 & 19 & 20 & 21 & 22 & 23 & 24\\ \hline x & 51 & 52 & 53 & 54 & 55 & 56 & 57 & 58 & 59 & 60 & 61 & 62 & 63 & 64\\ \hline\end{tabular}}\end{minipage}}}
+\caption{Cap}
+\end{table}
+\end{document}

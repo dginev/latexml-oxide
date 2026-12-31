@@ -1,0 +1,25 @@
+% witness: synthetic (RC_WIDTHOFGROUP p12): an array in inline math in the float
+% oracle:  pdflatex (TL 2025) 0 `!`
+% engines: rust MAIN1575 clean; MAIN1653 1 warning (open groups, level 6)
+% expect:  0 errors, 0 warnings
+% status:  RED (MAIN1653) -> GREEN (STATEDLENSCAN)
+% preload: ar5iv.sty
+% requires: calc.sty siunitx.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     has `After the table these words must survive.`
+\documentclass{article}
+\usepackage{calc}
+\usepackage{siunitx}
+\begin{document}
+Each run was repeated \num{5} times.
+\begin{table}
+$\begin{array}{lc}
+C & T \\\hline
+A & \makebox[\widthof{\num{1}}][r]{x} \\
+B & z \\
+\end{array}$
+\caption{Cap.}
+\end{table}
+After the table these words must survive.
+\end{document}

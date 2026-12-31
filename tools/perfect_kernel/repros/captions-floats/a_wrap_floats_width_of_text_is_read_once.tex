@@ -1,0 +1,21 @@
+% witness: synthetic: a wrap float's own width (`own_width_stated`, `own_width_relative`) states the width of a text
+% oracle:  pdflatex (TL 2025) 0 `!`, "The counter is 1."
+% engines: rust MAIN1653 "The counter is 4." (the width read again three times)
+% expect:  the text is typeset once: The counter is 1
+% status:  RED (MAIN1653) -> GREEN (STATEDLENSCAN)
+% preload: ar5iv.sty
+% requires: calc.sty wrapfig.sty geometry.sty graphicx.sty example-image-a.pdf
+% row:     errors 0
+% row:     warnings 0
+% row:     has `The counter is 1.`
+\documentclass{article}
+\usepackage{calc,graphicx}
+\usepackage{wrapfig}\usepackage[margin=1in]{geometry}\newcounter{foo}
+\begin{document}
+\begin{wrapfigure}{r}{\widthof{\stepcounter{foo}Some words of text}}
+\includegraphics[width=\linewidth]{example-image-a}
+\caption{Cap.}
+\end{wrapfigure}
+The counter is \thefoo. Words words words words words words words words words words words words words words words
+words words words words words words words words words words words words words words words words words words words.
+\end{document}

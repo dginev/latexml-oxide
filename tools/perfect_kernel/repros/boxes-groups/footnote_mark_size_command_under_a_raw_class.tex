@@ -1,0 +1,21 @@
+% mechanism: a note's counter step reads `\thefootnote` to see whether its mark is past the table (note_step.rs `step_page_note`, for a class
+%   with a `\footnoterule` of its own); read plainly, a size command in it ran `\@setfontsize`'s `\let\@currsize` branch unexecuted and
+%   `\@currsize`, a raw class's `\normalsize`, expanded without end. LaTeX makes the mark under `\protected@xdef` (latex.ltx:17650,
+%   :17676): `\tiny` stays `\protect\tiny ` (size10.clo:81) and `\@setfontsize` skips the `\let` (latex.ltx:14104).
+% shape of: 1204.4714 1205.0273 1205.4738 1209.3954 1304.3478 1407.2884 1409.0597 (paper.cls, journal.cls)
+% oracle:  pdflatex (TeX Live 2025) 0 errors: "Text1 more."
+% engines: rust MAIN1653: Fatal:Timeout:PushbackLimit; Perl: not run (its notes step without this read)
+% status:  RED (MAIN1653) -> GREEN (LOOPFN)
+% preload: ar5iv.sty
+% requires: paper.cls
+% row:     errors 0
+% row:     fatals 0
+% row:     warnings 0
+% row:     count 1 `<note `
+% row:     has `Text<note mark="1" role="footnotemark" xml:id="footnote1"><tags> <tag><text fontsize="50%" xml:id="footnote1.1">1</text></tag>`
+% row:     has `</tags></note> more.</p>`
+\documentclass{paper}
+\renewcommand\thefootnote{\tiny\arabic{footnote}}
+\begin{document}
+Text\footnotemark{} more.
+\end{document}

@@ -1,0 +1,31 @@
+% mechanism: `left=` may leave several environments open, with `\left`s between them; each is ended in `left=`'s box,
+%   innermost first, and `right=`'s `\end`s take them in that order (a list in State, `empheq_sty.rs`).
+% witness: synthetic (review of LOSTTEXT5, B2; siblings of 2503.05276)
+% oracle:  pdflatex 0 errors: three displays "Q { a=1 (1) b=2 (2)" … "After."
+% engines: rust MAIN1711 = 46 errors, LOSTTEXT5 (40fc323f3) = 41 errors (the list outermost first, a last entry's
+%   braces stripped)
+% expect:  0 errors (8 warnings: the halves' cells unparsed, row EMPHEQENVTEXATTR); six numbered rows; the text
+%   between and after
+% status:  RED (LOSTTEXT5 40fc323f3) -> GREEN (LOSTTEXT5 r1)
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     warnings 8
+% row:     has `tex="\displaystyle f=6\left.\right]\left.\right."`
+% row:     count 3 `<equationgroup `
+% row:     count 6 `<tag>(`
+% row:     has `<p xml:id="p1.2">Same twice.</p>`
+% row:     has `<p xml:id="p1.4">After.</p>`
+\documentclass{article}
+\usepackage{amsmath,empheq}
+\begin{document}
+Before.
+\begin{empheq}[left={Q\left\{\begin{aligned}\begin{gathered}},
+  right={\end{gathered}\end{aligned}\right.}]{align} a&=1\\ b&=2\end{empheq}
+Same twice.
+\begin{empheq}[left={Q\left\{\begin{aligned}\begin{aligned}},
+  right={\end{aligned}\end{aligned}\right.}]{align} c&=3\\ d&=4\end{empheq}
+A left between.
+\begin{empheq}[left={Q\left\{\begin{aligned}\left[\begin{gathered}},
+  right={\end{gathered}\right]\end{aligned}\right.}]{align} e&=5\\ f&=6\end{empheq}
+After.
+\end{document}

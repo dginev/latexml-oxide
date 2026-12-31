@@ -1,0 +1,22 @@
+% footmisc declares ten switches (footmisc.sty:66-153, 189) and its options set them; a preamble may test any of them. Ours had
+% `\ifFN@robust` alone. This file: `para`, `perpage`, `bottom`, `hang`, `stable`, `multiple`, and `\multfootsep` of the last.
+% shape of: 2601.03876, 2610.15926 (`\ifFN@multiplefootnote` in a LyX preamble)
+% oracle:  pdflatex 0 errors; "robust=F para=T sidefn=F perpage=T fixskip=T abovefloats=F hangfoot=T stablefootnote=T multiplefootnote=T setspace=F Sep,."
+% engines: rust MAIN1653: 18 or 19 errors (each undefined switch, its `\else` and `\fi`); Perl defines no footmisc switch
+% expect:  0 errors; the same values
+% status:  RED (MAIN1653) -> GREEN (SMALLFIX15)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `robust=F para=T sidefn=F perpage=T fixskip=T abovefloats=F hangfoot=T stablefootnote=T multiplefootnote=T setspace=F Sep,.`
+% row:     has `A note.</note> survives.</p>`
+\documentclass{article}
+\usepackage[para,perpage,bottom,hang,stable,multiple]{footmisc}
+\makeatletter
+\def\sw#1{\csname ifFN@#1\endcsname #1=T\else #1=F\fi\ }
+\makeatother
+\begin{document}
+\sw{robust}\sw{para}\sw{sidefn}\sw{perpage}\sw{fixskip}\sw{abovefloats}\sw{hangfoot}\sw{stablefootnote}\sw{multiplefootnote}\sw{setspace}
+Sep\multfootsep.
+
+The tail\footnote{A note.} survives.
+\end{document}

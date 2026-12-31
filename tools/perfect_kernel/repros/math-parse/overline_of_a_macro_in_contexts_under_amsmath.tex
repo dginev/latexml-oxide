@@ -1,0 +1,39 @@
+% mechanism: amsmath.sty:398 (here through mathtools): the one-argument `\overline` wherever a formula stands: a title
+%   (a moving argument), a fraction, a subscript, `\text`, beside `\bar`, nested, before a script, over an active
+%   character, before `\relax` (an empty bar), as a `\let` copy, in a wrapper, twice, in `align`
+% witness: math-ph0109030 (the mechanism)
+% oracle:  pdflatex 0 `!`: every bar over all of X_1 (Q_3 for the active character), the bar before `\relax` over nothing
+% engines: rust MAIN1653 RED: `\overline{X}_{1}` in all but the wrapper, `\overline{Q}_{3}`, `\overline{x}` for `\relax x`
+% expect:  0 errors, the whole operand everywhere
+% status:  GREEN
+% row:     errors 0
+% row:     warnings 0
+% row:     count 4 `tex="\overline{X_{1}}" text="overline@(X _ 1)"`
+% row:     has `tex="\frac{\overline{X_{1}}}{2}"`
+% row:     has `tex="a_{\overline{X_{1}}}"`
+% row:     has `tex="\bar{X_{1}}\overline{X_{1}}\bar{y}"`
+% row:     has `tex="\overline{\overline{X_{1}}}"`
+% row:     has `tex="\overline{X_{1}}^{2}"`
+% row:     has `tex="\overline{Q_{3}}"`
+% row:     has `tex="\overline{}x"`
+% row:     has `tex="\overline{X_{1}}\overline{Y_{2}}"`
+% row:     has `tex="\displaystyle\overline{X_{1}}=\overline{Y_{2}}"`
+% row:     lacks `\overline{X}`
+% row:     has `The tail must survive.`
+\documentclass{article}
+\usepackage{mathtools}
+\newcommand\X{X_1}
+\newcommand\Y{Y_2}
+\let\ol\overline
+\newcommand\olb[1]{\overline{#1}}
+\catcode`\?=\active \def?{Q_3}
+\begin{document}
+\section{On $\overline\X$}
+Fraction $\frac{\overline\X}{2}$, subscript $a_{\overline\X}$, text $\text{so $\overline\X$ is}$, accents
+$\bar\X\overline\X\bar y$, nested $\overline{\overline\X}$, script $\overline\X^2$, active $\overline ?$,
+relax $\overline\relax x$, let $\ol\X$, wrapper $\olb\X$, twice $\overline\X\overline\Y$.
+\begin{align}
+\overline\X &= \overline\Y
+\end{align}
+The tail must survive.
+\end{document}

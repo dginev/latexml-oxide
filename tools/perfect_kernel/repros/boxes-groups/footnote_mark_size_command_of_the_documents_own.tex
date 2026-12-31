@@ -1,0 +1,27 @@
+% mechanism: a note's counter step reads `\thefootnote` to see whether its mark is past the table (note_step.rs `step_page_note`, for a class
+%   with a `\footnoterule` of its own); read plainly, a size command in it ran `\@setfontsize`'s `\let\@currsize` branch unexecuted and
+%   `\@currsize`, a raw class's `\normalsize`, expanded without end. LaTeX makes the mark under `\protected@xdef` (latex.ltx:17650,
+%   :17676): `\tiny` stays `\protect\tiny ` (size10.clo:81) and `\@setfontsize` skips the `\let` (latex.ltx:14104).
+% shape of: the same loop with no class file: the document's own `\normalsize`, `\tiny` and `\footnoterule` (runs on every TeX Live);
+%   `\tiny` is not robust here, so only `\@setfontsize`'s test of `\protect` stops TeX (1205.4738)
+% oracle:  pdflatex (TeX Live 2025) 0 errors: "Text1 more2 end. / 1 Note."
+% engines: rust MAIN1653: Fatal:Timeout:PushbackLimit
+% status:  RED (MAIN1653) -> GREEN (LOOPFN)
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     fatals 0
+% row:     warnings 0
+% row:     has `Text<note mark="1" role="footnote" xml:id="footnote1"><tags> <tag><text fontsize="50%" xml:id="footnote1.1">1</text></tag>`
+% row:     has `</tags>Note.</note> more<note mark="2" role="footnotemark" xml:id="footnote2">`
+% row:     has `</tags></note> end.</p>`
+\documentclass{article}
+\makeatletter
+\renewcommand\normalsize{\@setfontsize\normalsize\@xpt\@xiipt}
+\renewcommand\tiny{\@setfontsize\tiny\@vpt\@vipt}
+\renewcommand\footnoterule{\kern-3\p@\hrule\@width.4\columnwidth\kern2.6\p@}
+\makeatother
+\normalsize
+\renewcommand\thefootnote{\tiny\arabic{footnote}}
+\begin{document}
+Text\footnote{Note.} more\footnotemark{} end.
+\end{document}

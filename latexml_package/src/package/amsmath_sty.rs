@@ -343,8 +343,8 @@ fn ams_gather_bindings() -> Result<()> {
   });
   let mut attrs = HashMap::default();
   attrs.insert(String::from("class"), String::from("ltx_eqn_gather"));
-  // amsmath.sty:1565 `\gather@`: `\let\split\insplit@` (see `\insplit@`).
-  let_i(&T_CS!("\\split"), &T_CS!("\\insplit@"), None);
+  // amsmath.sty:1565 `\gather@`: `\let\split\insplit@` (see `\insplit@`; our copy of it).
+  let_i(&T_CS!("\\split"), &T_CS!("\\lx@ams@insplit"), None);
   // gather is single-column: NO `\label` redirect (Perl-faithful; keeps
   // `\lefteqn` -> `\rlap`). See ams_rearrangeable_bindings.
   ams_rearrangeable_bindings(template, attrs, false)
@@ -387,7 +387,7 @@ fn ams_align_bindings() -> Result<()> {
   attrs.insert(String::from("class"), String::from("ltx_eqn_align"));
   attrs.insert(String::from("colsep"), String::from("0pt"));
   // amsmath.sty:1749 `\start@align`: `\let\split\insplit@` (see `\insplit@`).
-  let_i(&T_CS!("\\split"), &T_CS!("\\insplit@"), None);
+  let_i(&T_CS!("\\split"), &T_CS!("\\lx@ams@insplit"), None);
   // `_ord_cells` (internal, never serialized): the columns whose amsmath template sets an empty Ord before the cell
   // (`\displaystyle{{}##}`) — the right cell of each pair in the align family (amsmath.sty:2347-2354
   // `\align@preamble`), `{aligned}`/`{alignedat}` (:1483-1486) and `{split}` (:2424-2425), `"odd"`; every line of a
@@ -1133,8 +1133,8 @@ LoadDefinitions!({
   //======================================================================
   // amsmath.sty:211-216 saves the six generalized-fraction primitives under
   // `\@@over` … `\@@abovewithdelims`, and :397 `\overline` under `\@@overline` (no witness of its own; the kernel's
-  // `\meaning` of them is the primitive, KNOWN_PERL_ERRORS #985) (`\@saveprimitive` = `\let#2#1`,
-  // amsgen.sty.ltxml:19) BEFORE its `\primfrac` wrappers; a document that
+  // `\meaning` of them is the primitive, KNOWN_PERL_ERRORS #985) (`\@saveprimitive`, amsgen_sty.rs)
+  // BEFORE its `\primfrac` wrappers; a document that
   // restores them (abntexto.tex:187 `\let\over=\@@over`) otherwise unsets
   // `\over`. Perl's amsmath.sty.ltxml omits the block (SHARED); the :227
   // `\renewcommand\over{\primfrac{over}}` warning wrappers stay unported, as
@@ -1145,6 +1145,10 @@ LoadDefinitions!({
 \@saveprimitive\abovewithdelims\@@abovewithdelims
 \@saveprimitive\overline\@@overline"
   );
+  // amsmath.sty:398 `\DeclareRobustCommand{\overline}[1]{\@@overline{#1}}`: one undelimited argument, unexpanded and
+  // braced again, so `\overline\X` lines all of `\X` (math-ph0109030: `\quer\ymwirk`, which starts with `\ifthenelse`),
+  // as Perl's kernel `\overline{}` everywhere (TeX_Math.pool.ltxml:989). Locked and protected as the kernel's is.
+  DefMacro!("\\overline{}", r"\@@overline{#1}", locked => true, protected => true);
   // amsmath.sty:949-950 `\std@minus`/`\std@equal` (the non-Umathcode branch), read by packages that build
   // extensible arrows on amsmath's internals (halloweenmath.sty:1233). Perl's amsmath.sty.ltxml omits them (SHARED).
   // Guard: `perfect_kernel_batch56::sweep46_single_name_gaps`.
@@ -2046,7 +2050,10 @@ LoadDefinitions!({
   // amsmath.sty:2417 `\insplit@`, the `{split}` that gather (:1565) and the align family (:1749) `\let` to `\split`
   // whatever a document made of `\split` (2605.03921, 2207.02118); `equation` keeps the document's. Perl shares one
   // `\split` (KNOWN_PERL_ERRORS #1412). Guard `perfect_kernel_batchamssplitrelet::align_and_gather_split_is_amsmath_s`.
+  // Theirs is a private copy: a file that writes `\insplit@` again (JFM's lineno-FLM.sty:94-104, 2410.05463,
+  // 2306.08405, 2604.14469, 2407.14025) would begin a raw `{split}` that our `\endsplit` ends.
   Let!("\\insplit@", "\\split");
+  Let!("\\lx@ams@insplit", "\\split");
   // Perl: \if@in@ams@align — checks if current environment starts with "align"
   // Perl: grep { /^align/ } $STATE->lookupStackedValues('current_environment')
   DefConditional!("\\if@in@ams@align", {

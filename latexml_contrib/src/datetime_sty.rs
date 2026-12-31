@@ -224,7 +224,7 @@ LoadDefinitions!({
 \DeclareOption{mdyy}{\setdefaultdate{\mdyydate}}
 \DeclareOption{iso}{\setdefaultdate{\yyyymmdddate}\settimeformat{hhmmsstime}%
   \renewcommand*{\dateseparator}{-}\renewcommand*{\timeseparator}{:}}
-\DeclareOption{level}{\def\fmtord##1{##1}}\DeclareOption{raise}{\def\fmtord##1{\textsuperscript{##1}}}
+\DeclareOption{level}{\def\fmtord#1{#1}}\DeclareOption{raise}{\def\fmtord#1{\textsuperscript{#1}}}
 \DeclareOption{dayofweek}{\showdowtrue}\DeclareOption{nodayofweek}{\showdowfalse}
 \DeclareOption{nodate}{\@dt@nodatetrue}\DeclareOption{hhmmss}{\settimeformat{hhmmsstime}}\DeclareOption{24hr}{\settimeformat{xxivtime}}\DeclareOption{12hr}{\settimeformat{ampmtime}}\DeclareOption{oclock}{}
 \ProcessOptions\relax"

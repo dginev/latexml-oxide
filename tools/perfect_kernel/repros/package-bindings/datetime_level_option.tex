@@ -1,0 +1,13 @@
+% witness: 1210.6893, 1409.2197, 2202.04433 (`\usepackage[level]{datetime}`; datetime.sty:474 `\fmtcountsetoptions{fmtord=level}`)
+% oracle:  pdflatex 0 `!`: "AWednesday 21st March, 2012B."
+% engines: rust MAIN1653 RED (E=4: "Parameters must be numbered consecutively in the definition of \fmtord", text "21#1 March"); perl has no binding
+% mechanism: the binding's option code was written `\def\fmtord##1{##1}`; a `\DeclareOption` keeps its code as written (latex.ltx:18535-18541)
+% status:  RED (MAIN1653) -> GREEN (HYPERNORM)
+% row:     errors 0
+% row:     warnings 1
+% row:     has `<p>AWednesday 21st March, 2012B.</p>`
+\documentclass{article}
+\usepackage[level]{datetime}
+\begin{document}
+A\formatdate{21}{3}{2012}B.
+\end{document}

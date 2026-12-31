@@ -1,0 +1,38 @@
+% mechanism: as empheq_left_opens_an_environment_right_closes, by the paths the environment takes: an overloaded
+%   `{align}` with a closing brace, an environment with an argument (`array`) around a `gather`, an `{equation}` (no
+%   alignment: both boxes in one formula), and text with a line end before the `\left\{` under `alignat=2`.
+% witness: 2509.13634 (`left=\eqref{…} \quad … \left\{ \begin{aligned}`), 2601.06903 (a line end inside `left=`)
+% oracle:  pdflatex 0 errors: "B = {…} (1) (2)", "C = { (3) (4)", "E = { x = 5 (5)", "(1) A = { (6) (7)"
+% engines: rust MAIN1710 = errors in each display, the text after lost
+% expect:  0 errors; seven numbered rows; the text after the displays
+% status:  RED (MAIN1710) -> GREEN (LOSTTEXT5)
+% requires: empheq.sty
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     warnings 8
+% row:     count 7 `<tag role="refnum">`
+% row:     has `<tag>(7)</tag>`
+% row:     has `tex="\displaystyle y=2\left.\right\}"`
+% row:     has `tex="\displaystyle C=\left\{\begin{array}[]{c}\end{array}\right.x=3"`
+% row:     has `tex="E=\left\{\begin{aligned} \end{aligned}\right.x=5\left.\right."`
+% row:     has `After the displays, see (<ref labelref="LABEL:a"/>).`
+\documentclass{article}
+\usepackage{amsmath}\usepackage[overload]{empheq}
+\begin{document}
+Before.
+\begin{align}[left={B=\left\{\begin{aligned}}, right={\end{aligned}\right\}}]
+ x &= 1 \label{a} \\ y &= 2
+\end{align}
+\begin{empheq}[left={C=\left\{\begin{array}{c}}, right={\end{array}\right.}]{gather}
+ x = 3 \\ y = 4
+\end{empheq}
+\begin{empheq}[left={E=\left\{\begin{aligned}},right={\end{aligned}\right.}]{equation}
+ x = 5
+\end{empheq}
+\begin{empheq}[left={\eqref{a} \quad A = \left\{
+ \begin{aligned}},right={\end{aligned}\right.}]{alignat=2}
+ & x_1 &&\leq 6, \\
+ & y_2 &&\geq 7.
+\end{empheq}
+After the displays, see \eqref{a}.
+\end{document}

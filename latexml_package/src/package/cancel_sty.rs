@@ -129,7 +129,7 @@ LoadDefinitions!({
   // <ltx:del> opens before the enclosing <ltx:p>, producing invalid
   // structure (vertical-mode block-level del with no paragraph parent).
   DefConstructor!("\\@@text@cancel{}",
-  "<ltx:del class='downdiagonalstrike' ?#cancelcolor(color='#cancelcolor')()>\
+  "<ltx:del class='ltx_cancel_up' ?#cancelcolor(color='#cancelcolor')()>\
     <ltx:text _noautoclose='1' _force_font='#forcefont' ?#innercolor(color='#innercolor')()>#1</ltx:text>\
   </ltx:del>",
   alias => "\\cancel",
@@ -139,7 +139,7 @@ LoadDefinitions!({
   });
 
   DefConstructor!("\\@@text@bcancel{}",
-  "<ltx:del class='updiagonalstrike' ?#cancelcolor(color='#cancelcolor')()>\
+  "<ltx:del class='ltx_cancel_down' ?#cancelcolor(color='#cancelcolor')()>\
     <ltx:text _noautoclose='1' _force_font='#forcefont' ?#innercolor(color='#innercolor')()>#1</ltx:text>\
   </ltx:del>",
   alias => "\\bcancel",
@@ -149,7 +149,7 @@ LoadDefinitions!({
   });
 
   DefConstructor!("\\@@text@xcancel{}",
-  "<ltx:del class='downdiagonalstrike updiagonalstrike' ?#cancelcolor(color='#cancelcolor')()>\
+  "<ltx:del class='ltx_cancel_up ltx_cancel_down' ?#cancelcolor(color='#cancelcolor')()>\
     <ltx:text _noautoclose='1' _force_font='#forcefont' ?#innercolor(color='#innercolor')()>#1</ltx:text>\
   </ltx:del>",
   alias => "\\xcancel",

@@ -17,7 +17,7 @@ to it, and where the brief is more specific, the brief wins.
 - `export CARGO_TARGET_DIR=/home/deyan/data/pk_wt_target/<batch>`; build and test under the brief's `taskset -c` and
   `-j`. Scratch: `~/data/pk_wt/scratch_<batch>/`.
 - Env for tests and probes: `source /home/deyan/data/pk_agents/main/kit/tenv.sh`, then
-  `export LATEXML_DUMP_DIR=/home/deyan/data/pk_agents/vendor_dumps<base>/resources/dumps` when the base is not int138a.
+  `export LATEXML_DUMP_DIR=/home/deyan/data/pk_agents/vendor_dumps<base>/resources/dumps` (`<base>` is the brief's base label).
   A log line "built from another TeX tree; not used" means the probe ran on the wrong dump: fix the env, rerun.
 - Scripts: the shared kit, `/home/deyan/data/pk_agents/main/kit/README.md` (user 2026-11-05: reuse and improve scripts
   with the same purpose, no one-off copies). It covers converting, probing, creators show/diff, populations, A/B and
@@ -115,7 +115,7 @@ to it, and where the brief is more specific, the brief wins.
 ## Commit and docs
 - Commits on the branch: add a new commit per round; never amend or rewrite an existing one (the reviewed commit must
   survive). Message: `fix(<batch>): <what>` + a body (what, why, witnesses,
-  guards) + `Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>`. NEVER push.
+  guards) + the `Co-Authored-By:` trailer the brief gives. NEVER push.
 - Docs IN the commit, with the brief's reserved numbers: each OXIDIZED_DESIGN_DIVERGENCES entry as its own file
   `docs/parity/unreleased/OD-<N>.md` (first line `### <N>. <title>`), KNOWN_PERL_ERRORS only for Perl-origin defects
   (with a minimal trigger) as `docs/parity/unreleased/KPE-<N>.md` (first line `## <N>. <title>`); a NEW entry never goes

@@ -1,0 +1,29 @@
+% The environment form: under a class without an abstract the paper's `{abstract}` saves its text in a box that its
+% patched `\maketitle` sets. Ours never sets the box: the binding's environment is kept, as the command is.
+% witness: 2508.21620 (mimosis, a scrbook class: `\newenvironment{abstract}` into `\abstractbox`, `\patchcmd` of `\maketitle`)
+% oracle:  pdflatex 0 errors: the title page holds "Abstract / The boxed abstract must survive.", then "Body text."
+% engines: rust MAIN1653 = 0 errors, no abstract element (here the replayed `\maketitle` sets the box; the witness,
+%          whose box is patched into the class's `\maketitle`, loses the text)
+% expect:  0 errors, 0 warnings; one abstract holding the sentence
+% status:  RED (MAIN1653) -> GREEN (LOSTTEXT6)
+% row:     errors 0
+% row:     warnings 0
+% row:     count 1 `<abstract`
+% row:     count 1 `The boxed abstract must survive.`
+\documentclass{book}
+\newsavebox{\abstractbox}
+\newenvironment{abstract}
+{\begin{lrbox}{0}\begin{minipage}{\textwidth}\begin{center}\bfseries Abstract\end{center}\quotation}
+{\endquotation\end{minipage}\end{lrbox}\global\setbox\abstractbox=\box0 }
+\makeatletter
+\def\maketitle{\begin{titlepage}{\Large\@title\par}\@author\par\box\abstractbox\end{titlepage}}
+\makeatother
+\title{A Title}
+\author{An Author}
+\begin{document}
+\begin{abstract}
+The boxed abstract must survive.
+\end{abstract}
+\maketitle
+Body text.
+\end{document}

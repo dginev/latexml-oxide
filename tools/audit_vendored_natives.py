@@ -318,6 +318,11 @@ AUDITED = {
         "0.1.24 -> 0.1.25 diffed 2026-08-02: windows.c unchanged; build.rs branch "
         "restructure and a target_os=motor cfg, no new native code."
     ),
+    "signal-hook": ("0.4.7",
+        "src/low_level/extract.c, its own siginfo_t shim, compiled only under its feature "
+        "`extended-siginfo-raw`, which we do not enable (default features): build.rs is then an "
+        "empty main. Own copyright, MIT OR Apache-2.0. No notice owed."
+    ),
 }
 
 # Signals that a crate brings native code into the binary. Deliberately broad: a false
@@ -351,6 +356,10 @@ BUILD_RS_NATIVE_RE = re.compile(
 # what makes the gitignored lockfile survivable: CI re-locks to the highest compatible patch
 # (e.g. cc 1.4.3 -> 1.4.4, native probe byte-identical) without a manual AUDITED edit each time.
 FINGERPRINTS = {
+    "signal-hook": {
+        "src/low_level/extract.c":
+            "3de30a01e9e2c7fcbca4228a385bdfdc417dccb02800a0dee447cee0ed16c484",
+    },
     # The modified obstack and the libmarpa tarball 0.3.1 builds (AUDITED above).
     "libmarpa-asf-sys": {
         "c/marpa_obs.c":

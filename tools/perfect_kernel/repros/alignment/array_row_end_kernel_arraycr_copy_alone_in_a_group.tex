@@ -1,0 +1,35 @@
+% Only `\@arraycr` copied from latex.ltx (:16583), by `\def` and by `\renewcommand`, each in a group, beside a re-let
+% that prints Q: inside a group the copy is the kernel's row end (no Q, and its `$` must not be digested: ours stays);
+% after the group the re-let is back and `\array` follows it again (Q). A wrapper over the copy (`Q` then the copy) runs
+% the same `$`: ours stays the row end there too, so its rows are kept and its Q is not printed (pdflatex prints "iQ").
+% witness: synthetic (review of LOSTTEXT6, B1 siblings)
+% oracle:  pdflatex 0 errors: "aQ / b", "c / d", "e / f", "iQ / j", "gQ / h", "After must survive."
+% engines: rust MAIN1653 = 0 errors, no Q at all; LOSTTEXT6 round 0 = 6 errors, the text after "c" lost;
+%          round 1 = "i / j" without its Q, the rest as pdflatex
+% expect:  0 errors, 0 warnings; ten rows, Q after a and after g only
+% status:  RED (MAIN1653, LOSTTEXT6 round 0) -> GREEN (LOSTTEXT6 round 1)
+% row:     errors 0
+% row:     warnings 0
+% row:     count 10 `<XMRow`
+% row:     count 2 `>Q</XMTok>`
+% row:     count 1 `>d</XMTok>`
+% row:     count 1 `>f</XMTok>`
+% row:     count 1 `>j</XMTok>`
+% row:     has `After must survive.</p>`
+\documentclass{article}
+\makeatletter
+\let\origcr\@arraycr
+\def\mycr{Q\origcr}
+\let\@arraycr\mycr
+\newcommand\kerneldef{\def\@arraycr{${\ifnum0=`}\fi\@ifstar\@xarraycr\@xarraycr}}
+\newcommand\kernelrenew{\renewcommand\@arraycr{${\ifnum0=`}\fi\@ifstar\@xarraycr\@xarraycr}}
+\newcommand\wrapit{\let\kcr\@arraycr \def\@arraycr{Q\kcr}}
+\makeatother
+\begin{document}
+\[\begin{array}{l} a \\ b \end{array}\]
+{\kerneldef \[\begin{array}{l} c \\ d \end{array}\]}
+{\kernelrenew \[\begin{array}{l} e \\[2pt] f \end{array}\]}
+{\kerneldef\wrapit \[\begin{array}{l} i \\ j \end{array}\]}
+\[\begin{array}{l} g \\ h \end{array}\]
+After must survive.
+\end{document}

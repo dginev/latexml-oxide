@@ -1,0 +1,22 @@
+% witness: 0804.0527 (`\acknowledgments{…}` after the last `\bibitem`, before `\end{thebibliography}`; revtex4)
+% oracle:  pdflatex 0 errors: [1], the heading "Acknowledgments" and its line, then [2]
+%          (revtex4-2.cls:6578-6589: the environment begins with `\section*{\acknowledgmentsname}`)
+% engines: rust MAIN1653 = 0 errors, the acknowledgements inside `<bibliography>` between two `<biblist>`s; Perl 0.8.8 1 Error (`ltx:bibitem isn't allowed in ltx:acknowledgements`)
+% expect:  0 errors; the acknowledgements between two bibliography parts, the second continuing at entry 2 (OD #653)
+% status:  RED (MAIN1653) -> GREEN (BINDSMALL)
+% requires: revtex4-2.cls
+% row:     errors 0
+% row:     warnings 0
+% row:     count 2 `<bibliography `
+% row:     has `</biblist> </bibliography> <acknowledgements inlist="toc" name="Acknowledgments" xml:id="acknowledgements1">We thank between items. </acknowledgements> <bibliography xml:id="biba"> <biblist> <bibitem key="b" xml:id="biba.bib2"> <tags> <tag role="number">2</tag>`
+% row:     lacks `bib.acknowledgements`
+\documentclass[prd]{revtex4-2}
+\begin{document}
+\section{Intro}
+Text \cite{a,b}.
+\begin{thebibliography}{}
+\bibitem{a} A. Author, J. \textbf{1}, 2 (2005).
+\acknowledgments We thank between items.
+\bibitem{b} B. Author, J. \textbf{2}, 3 (2006).
+\end{thebibliography}
+\end{document}

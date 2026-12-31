@@ -1,0 +1,22 @@
+% mechanism: braket.sty:61-75 makes `|` special by `\mathcode`\|32768` + `\let|\SetVert`: only a bar TeX typesets as a math
+%   character. The bar of `\tikz[|->]{…}` is a key's text (tikz.code.tex:1767-1771 reads `[…]`, then a group or a path).
+% witness: synthetic (the option after a space, a braced key before the bar, `\|` after the picture, `\set`, `\braket`; neighbour of 2205.07492, BRAKETBAR)
+% oracle:  pdflatex 0 `!`
+% engines: rust MAIN1653 5 Errors (one per picture)
+% expect:  0 errors; five pictures, each with its path
+% status:  RED (MAIN1653) -> GREEN (AUDITFIX)
+% preload: none
+% row:     errors 0
+% row:     count 4 `text="set@([], x &gt; 0)"`
+% row:     count 1 `text="quantum-operator-product@(a, [], b)"`
+% row:     count 5 `</picture>`
+% row:     count 15 `<svg:path`
+\documentclass{article}
+\usepackage{braket,tikz,amsmath}
+\begin{document}
+A $\Set{\tikz [|->] {\draw (0,0)--(1,0);} | x>0}$
+B $\Set{\tikz[baseline={(0,0)},|->]{\draw (0,0)--(1,0);} | x>0}$
+C $\Set{\tikz[|->]{\draw (0,0)--(1,0);} \| x>0}$
+D $\set{\tikz[|->]{\draw (0,0)--(1,0);} | x>0}$
+E $\braket{a|\tikz[|->]{\draw (0,0)--(1,0);}|b}$ Z
+\end{document}

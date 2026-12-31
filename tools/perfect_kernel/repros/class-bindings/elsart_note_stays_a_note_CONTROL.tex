@@ -1,0 +1,14 @@
+% witness: none (old elsart's `\note`, elsart_support_sty.rs; row ELSARTNOTEBIB)
+% oracle:  none on this host (elsart.cls is not in TeX Live; in elsart.cls v2.18 `\note` is `\item[]` of the bibliography)
+% engines: rust MAIN1653 = 0 errors, `<note>A note</note>`; unchanged by BINDSMALL (the core file's `\note` went, this one stays)
+% expect:  0 errors; an `ltx:note`
+% status:  CONTROL
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<p>Text<note>A note</note>.</p>`
+\documentclass{elsart}
+\begin{document}
+\begin{frontmatter}\title{T}\author{A}\end{frontmatter}
+\section{A}
+Text\note{A note}.
+\end{document}

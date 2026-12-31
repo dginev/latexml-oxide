@@ -724,7 +724,7 @@ fn wiley_njd_class_body(class: &str) -> Result<()> {
   // (`\begin{biography}{}{…}`, 1812.10266, 2102.03158). Witnesses 1705.00674, 1805.12509, 1810.07251, 1809.09035.
   DefEnvironment!(
     "{biography}{}{}",
-    "<ltx:float class='biography'>\
+    "<ltx:float class='ltx_float_biography'>\
       <ltx:tabular>\
         <ltx:tr>\
           ?#1(<ltx:td>#1</ltx:td>)()\

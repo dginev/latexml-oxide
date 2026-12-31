@@ -186,8 +186,9 @@ LoadDefinitions!({
     use latexml_core::mouth;
     // Step the equation counter and get properties (id, refnum)
     let eqn_props = ref_step_counter_by_meaning("equation")?;
-    // Expand \theequation to get the parent equation number text (e.g. "3")
-    let eqnum_toks = do_expand(T_CS!("\\theequation"))?;
+    // Expand \theequation to get the parent equation number text (e.g. "3"), `\protect` unexpandable as
+    // cases.sty:166-169 sets it around its `\edef\themainequation`: a raw class's size command in it loops otherwise
+    let eqnum_toks = with_unexpandable_protect(|| do_expand(T_CS!("\\theequation")))?;
     let eqnum_str = eqnum_toks.to_string();
     // Save current equation counter value
     let saved = lookup_register("\\c@equation", Vec::new())?.map_or(0, |rv| {

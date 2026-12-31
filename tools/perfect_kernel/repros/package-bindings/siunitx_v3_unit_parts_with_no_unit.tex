@@ -1,0 +1,23 @@
+% mechanism: a part of a parsed unit that has no unit is read as siunitx version 2 read it: a power or `\per` at the end is dropped, a
+%   postfix power before any unit too, each with a Warning; after a prefix it is that unit's power (siunitx.sty:7005, :7100)
+% witness: 1404.6546, 1704.01849, 1501.04458, 1610.00337
+% oracle:  siunitx-v2.sty ([=v2]) prints "m", "kg m−1", "mm2", "m", "cm s−1", "m", "5", "J K−1", "1 m to 2 m", 0 errors; the tree's version 3 has
+%   "Found power part with no unit", "Found power part before first unit", "Found per part with no unit": no version-3 expectation is pinned
+% engines: rust MAIN1653: 8 errors, `\milli\squared\metre` prints mm
+% status:  GREEN (SIUV2)
+% requires: siunitx.sty+layer
+% row:     errors 0
+% row:     warnings 8
+% row:     count 3 `text="meter"`
+% row:     has `text="kilogram * power@(meter, - 1)"`
+% row:     has `text="power@(millimeter, 2)"`
+% row:     has `text="centimeter * power@(second, - 1)"`
+% row:     has `text="5"`
+% row:     has `text="joule * power@(kelvin, - 1)"`
+% row:     has `text="range@(1 * meter, 2 * meter)"`
+\documentclass{article}
+\usepackage{siunitx}
+\begin{document}
+A \si{\meter\cubic} B \si{\kilo\gram\per\meter\cubic} C \si{\milli\squared\metre} D \si{\squared\metre}
+E \si{\cubed\centi\metre\per\second} F \si{\metre\per} G \SI{5}{\per} H \si{\joule\per\kelvin\per} I \SIrange{1}{2}{\meter\cubic}.
+\end{document}

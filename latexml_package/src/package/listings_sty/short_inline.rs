@@ -16,6 +16,12 @@ pub(super) fn character_of(delimiter: &Token) -> Option<String> {
     .map(String::from)
 }
 
+/// Whether `\lstMakeShortInline` made the delimiter's character one (listings.sty:1999 tests the same name).
+pub(super) fn is_made(delimiter: &Token) -> bool {
+  let name = T_CS!(s!("\\lst@ShortInlineOldCatcode{delimiter}"));
+  has_meaning(&name) && !x_equals(&name, &T_CS!("\\relax"))
+}
+
 pub(super) fn define() -> Result<()> {
   // listings.sty:1996-2063, as it stands
   RawTeX!(

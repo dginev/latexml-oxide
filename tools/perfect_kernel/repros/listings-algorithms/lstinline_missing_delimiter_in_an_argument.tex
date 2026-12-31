@@ -1,0 +1,20 @@
+% Silent: a missing delimiter where the text is tokens already. `\lst@InlineJ`'s `\lst@temp##1#1` (listings.sty:1962-1966) reads to
+% the end of the file, fatally (tex.web §338); ours ended the listing there too, with no message. An Error now, where the argument
+% ends (`\emph`) or at the end of the line the read reached (`\vb`), and the text after it is kept.
+% shape of: 2409.07642
+% oracle:  pdflatex 3 `!`, fatal: "File ended while scanning use of \lst@temp", no PDF
+% engines: rust MAIN1653: 0 errors, the rest of the file one raw listing
+% expect:  2 errors; the tail a paragraph
+% status:  RED (MAIN1653) -> GREEN (SMALLFIX15)
+% row:     errors 2
+% row:     warnings 0
+% row:     has `<p>A <emph class="ltx_lst_identifier ltx_lstlisting" font="italic">uv</emph> B.`
+% row:     has `<p>The tail must survive.</p>`
+\documentclass{article}\usepackage{listings}
+\newcommand{\vb}[1]{\lstinline\!#1}
+\begin{document}
+A \emph{\lstinline|uv} B.
+C \vb{xy} D.
+
+The tail must survive.
+\end{document}

@@ -1,0 +1,24 @@
+% mechanism: amsmath.sty:398 `\DeclareRobustCommand{\overline}[1]{\@@overline{#1}}`: the operand is one undelimited
+%   argument, unexpanded and braced again, so the bar is over all of an unbraced macro, whatever it expands to
+% witness: math-ph0109030 (`\newcommand{\quer}{\overline}`, `\quer\ymwirk`, `\ymwirk` = `[1][]{\ifthenelse{\equal…`)
+% oracle:  pdflatex 0 `!`: the bar over all of S_Y twice, the last line set
+% engines: rust MAIN1653 RED: 3 Errors (`undefined:\equal`, `expected:\fi`, a missing argument at the end), 1 formula,
+%          the text after it lost; MAIN1590 and Perl right
+% expect:  0 errors, both bars over S_Y, the tail kept
+% status:  GREEN
+% row:     errors 0
+% row:     warnings 0
+% row:     has `tex="\overline{S_{Y}}" text="overline@(S _ Y)"`
+% row:     has `tex="\mu=e^{-\overline{S_{Y}}}\mu_{0}"`
+% row:     count 3 `<Math `
+% row:     has `The tail must survive.`
+% row:     lacks `\equal`
+\documentclass{article}
+\usepackage{ifthen,amsmath}
+\newcommand{\quer}{\overline}
+\newcommand{\ymwirk}[1][]{\ifthenelse{\equal{#1}{}}{S_{Y}}{S_{Y,#1}}}
+\begin{document}
+There is no function $\quer\ymwirk$ on $A$, such that $\mu = e^{-\quer\ymwirk} \mu_0$.
+
+The tail must survive.
+\end{document}

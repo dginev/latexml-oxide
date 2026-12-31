@@ -708,6 +708,8 @@ mod perfect_kernel_batchgeomzap;
 mod perfect_kernel_batchgl1;
 /// GLSPOSTDOT: a glossary's descriptions end with its `\glspostdescription` (the period); OD #1180.
 mod perfect_kernel_batchglspostdot;
+/// INLINETIKZBASE: a picture inside a larger formula is its wrapped svg; nested math keeps its `ltx:Math`.
+mod perfect_kernel_batchgnflink;
 /// GUESSOPTOUT: latexml.sty's tabular-header guess options take effect on a repeat load (issue 1393); OD 1334.
 mod perfect_kernel_batchguessoptout;
 /// HALIGNINT: a picture's text sets `\halign` as TeX does; `align=` lines and pgf matrices stay SVG; OD #1167.
@@ -742,7 +744,6 @@ mod perfect_kernel_batchimgonedpi;
 /// INLINECTOR: a constructor setting authored text where TeX starts the paragraph enters horizontal mode, so the space
 /// after it is kept (aa `\object`, llncs `\url`, amsppt `\cite`, `\lx@orcidlink`, a Rhai binding); OD #1079.
 mod perfect_kernel_batchinlinector;
-/// INLINETIKZBASE: a picture inside a larger formula is its wrapped svg; nested math keeps its `ltx:Math`.
 mod perfect_kernel_batchinlinetikzbase;
 mod perfect_kernel_batchinputhline;
 mod perfect_kernel_batchint19;
@@ -814,6 +815,8 @@ mod perfect_kernel_batchlogo1;
 /// slashed (OD #1100).
 mod perfect_kernel_batchloop423c1;
 mod perfect_kernel_batchloopfix;
+/// LOOPFN: the pushback limit's Fatal names its source line.
+mod perfect_kernel_batchloopfn;
 /// LOOPFUSE: which Fatal, and which command's Error, a token list that expands without end stops with; OD #1517.
 mod perfect_kernel_batchloopfuse;
 /// LOSTF (OD ruling 13): three frontmatter content regressions — fcs's corresponding mark, vmsta's name parts, the pazh/astl

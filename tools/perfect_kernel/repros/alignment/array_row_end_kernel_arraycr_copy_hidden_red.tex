@@ -1,0 +1,20 @@
+% A known debt (row ARRAYCRKERNELHIDDEN): a copy of latex.ltx's own `\@arraycr` whose math shift and brace are not
+% adjacent tokens of one stored body (a space or `\relax` between them, the `$` behind a macro or a `\let`, the copy
+% behind `\csname` or a token register) is not recognised, so `array` runs it and the rows after the first are lost.
+% witness: synthetic (review of LOSTTEXT6 round 2, `t/a01`-`a05`, `a07`; `a06` is row ARRAYCRKERNELDEEP)
+% oracle:  pdflatex 0 errors: "Before.", 4 + 2 rows, "After."
+% engines: rust MAIN1711 = 0 errors, 6 rows, "After."; LOSTTEXT6 = 5 errors, 2 rows, the text ends before "After."
+% expect:  0 errors; six rows; "After."
+% status:  RED (LOSTTEXT6; row ARRAYCRKERNELHIDDEN)
+% wanted:  errors 0 ; count 6 `<XMRow` ; has `After.`
+\documentclass{article}
+
+\makeatletter
+\def\@arraycr{$ {\ifnum0=`}\fi\@ifstar\@xarraycr\@xarraycr}
+\def\@xarraycr{\@ifnextchar[\@argarraycr{\ifnum0=`{\fi}${}\cr}}
+
+\makeatother
+\begin{document}
+Before. \[\begin{array}{cc} a1&b1 \\ a2&b2 \\[2pt] a3&b3 \\* a4&b4 \end{array}\]
+$\left(\begin{array}{c} c1 \\ c2 \end{array}\right)$ After.
+\end{document}

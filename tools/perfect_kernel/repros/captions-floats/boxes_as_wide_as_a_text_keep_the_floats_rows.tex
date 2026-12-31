@@ -1,0 +1,33 @@
+% witness: synthetic (review REV_STATEDLENSCAN finding 2, siblings): an image, a `\parbox`, a `{minipage}` and a `\resizebox` whose width is a text's alone, among `.3\linewidth` images
+% oracle:  pdflatex (TL 2025) 0 `!`; in each figure 1.1 lines and the text: two images and the box, then the third image; "counter is 1."
+% engines: rust MAIN1575, MAIN1653 two columns and a break in each (the text typeset again: counter 5); STATEDLENSCANr0 three columns, no break
+% expect:  the width a box was given (a `\resizebox`: was set at) stands at both geometries, and the float's rows are those of the real line
+% status:  RED (STATEDLENSCANr0) -> GREEN (STATEDLENSCANr1)
+% preload: ar5iv.sty
+% requires: calc.sty graphicx.sty geometry.sty example-image-a.pdf example-image-b.pdf
+% row:     errors 0
+% row:     warnings 0
+% row:     count 4 `panelcols="2"`
+% row:     count 4 `<break`
+% row:     has `counter is 1.`
+\documentclass{article}
+\usepackage[margin=1in]{geometry}
+\usepackage{calc,graphicx}
+\newcounter{cc}
+\newcommand\panel{\includegraphics[width=.3\linewidth]{example-image-a}}
+\newcommand\rest{\hspace{.1\linewidth}\panel\hspace{.1\linewidth}\panel}
+\begin{document}
+\begin{figure}
+\panel\includegraphics[width=\widthof{xx}]{example-image-b}\rest
+\caption{An image.}\end{figure}
+\begin{figure}
+\panel\parbox{\widthof{xx}}{y}\rest
+\caption{A paragraph box.}\end{figure}
+\begin{figure}
+\panel\begin{minipage}{\widthof{xx}}y\end{minipage}\rest
+\caption{A minipage.}\end{figure}
+\begin{figure}
+\panel\resizebox{\widthof{\stepcounter{cc}xx}}{!}{y}\rest
+\caption{A resized box.}\end{figure}
+The counter is \thecc.
+\end{document}

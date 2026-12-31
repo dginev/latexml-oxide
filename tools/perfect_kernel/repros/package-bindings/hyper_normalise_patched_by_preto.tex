@@ -1,0 +1,21 @@
+% witness: 2309.17333, 2401.11848, 1510.02787, 2209.06877, 1904.13196 (iosart2x.cls `\preto\hyper@normalise{\let\texttildelow\hyper@tilde}`)
+% oracle:  pdflatex 0 `!`: "Level 0. See http://example.org/~u and http://example.org/~v; tilde ˜." (U+02DC, as the row expects)
+% engines: rust MAIN1653 RED (E=8 F=1: "Argument of \hyper@normalise has an extra }", the rest of the preamble lost); perl clean (no `\hyper@normalise`)
+% mechanism: etoolbox.sty:962-965 `\preto` expands the macro once; hyperref.sty:4604 `\hyper@normalise` takes no parameters
+% status:  RED (MAIN1653) -> GREEN (HYPERNORM)
+% requires: etoolbox.sty
+% row:     errors 0
+% row:     has `<p>Level 0. See <ref class="ltx_url" font="typewriter" href="http://example.org/~u">http://example.org/~u</ref> and <ref class="ltx_url" font="typewriter" href="http://example.org/~v">http://example.org/~v</ref>; tilde ˜.</p>`
+\documentclass{article}
+\usepackage{etoolbox}
+\usepackage{hyperref}
+\makeatletter
+\let\texttildelow\textasciitilde
+\preto\hyper@normalise{\let\texttildelow\hyper@tilde}
+\def\ios@section@numlevel{0}
+\AtBeginDocument{\def\zzz{\ios@section@numlevel}}
+\def\mylink{\hyper@normalise\url@}
+\makeatother
+\begin{document}
+Level \zzz. See \url{http://example.org/~u} and \mylink{http://example.org/~v}; tilde \texttildelow.
+\end{document}

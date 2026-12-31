@@ -894,6 +894,15 @@ impl Parameter {
 #[derive(Clone, Debug, Default)]
 pub struct Parameters(Vec<Parameter>);
 
+/// Whose arguments [`Parameters::read_parameter_list`] reads: which mark ends the call.
+#[derive(Clone, Copy)]
+enum CallOf {
+  Macro,
+  Primitive,
+  /// A register, a conditional, a re-parse: none does.
+  Other,
+}
+
 impl PartialEq for Parameters {
   fn eq(&self, other: &Parameters) -> bool { self.0 == other.0 }
 }
@@ -1012,9 +1021,18 @@ impl Parameters {
   pub fn read_arguments(&self, fordefn: Option<&dyn Definition>) -> Result<Vec<ArgWrap>> {
     Ok(
       self
-        .read_parameter_list(fordefn, false)?
+        .read_parameter_list(fordefn, CallOf::Other)?
         .unwrap_or_default(),
     )
+  }
+
+  /// [`Self::read_arguments`] for a primitive's call: `None` when an optional argument abandoned it
+  /// ([`current_call_abandoned`]; tex.web §392), the later arguments unread.
+  pub fn read_primitive_arguments(
+    &self,
+    fordefn: Option<&dyn Definition>,
+  ) -> Result<Option<Vec<ArgWrap>>> {
+    self.read_parameter_list(fordefn, CallOf::Primitive)
   }
 
   /// `read_arguments` for a macro call: `None` when the call does not match its
@@ -1037,17 +1055,17 @@ impl Parameters {
     &self,
     fordefn: Option<&dyn Definition>,
   ) -> Result<Option<Vec<ArgWrap>>> {
-    self.read_parameter_list(fordefn, true)
+    self.read_parameter_list(fordefn, CallOf::Macro)
   }
 
-  /// The parameter loop of [`Self::read_macro_arguments`] (`macro_call`) and
-  /// [`Self::read_arguments`]. Only a macro call stops at a runaway argument:
-  /// a nested re-parse of an argument already read (`reparse_argument`) must
-  /// deliver its values.
+  /// The parameter loop of [`Self::read_macro_arguments`],
+  /// [`Self::read_primitive_arguments`] and [`Self::read_arguments`]. Only a
+  /// call stops at a runaway argument: a nested re-parse of an argument
+  /// already read (`reparse_argument`) must deliver its values.
   fn read_parameter_list(
     &self,
     fordefn: Option<&dyn Definition>,
-    macro_call: bool,
+    call: CallOf,
   ) -> Result<Option<Vec<ArgWrap>>> {
     let mut args = Vec::with_capacity(self.0.len());
     // `LXML_TRACE_ARGS=\cs`: see `read_arguments_and_digest` (macros and
@@ -1067,7 +1085,12 @@ impl Parameters {
         //   "parameter with predigest closure was invoked in an expandable context. Parameter
         // digestion won't execute." );
       }
-      if macro_call && gullet::argument_runaway() {
+      let abandoned = match call {
+        CallOf::Macro => gullet::argument_runaway(),
+        CallOf::Primitive => current_call_abandoned(),
+        CallOf::Other => false,
+      };
+      if abandoned {
         return Ok(None);
       }
       if parameter.is_macro_delimiter() && values.is_none() {
@@ -1095,13 +1118,15 @@ impl Parameters {
   /// Read and digest a constructor's arguments into `args` (on an `Err`, the ones read before it). Under
   /// [`KEEP_STATED_LENGTHS`], `stated` receives the tokens each braced or bracketed typed argument states (a length's
   /// `{0.48\textwidth}`), with its index among the arguments; `withheld` is set when it has such an argument and a
-  /// binding withheld their tokens ([`WITHHOLD_STATED_LENGTHS`]).
+  /// binding withheld their tokens ([`WITHHOLD_STATED_LENGTHS`]). `abandoned_at` receives the index of the parameter
+  /// whose optional argument abandoned the call ([`current_call_abandoned`]); it and the later ones are not in `args`.
   pub fn read_arguments_and_digest(
     &self,
     fordefn: &Constructor,
     stated: &mut Vec<(usize, Tokens)>,
     withheld: &mut bool,
     args: &mut Vec<Option<Digested>>,
+    abandoned_at: &mut Option<usize>,
   ) -> Result<()> {
     args.reserve(self.0.len());
     // `LXML_TRACE_ARGS=\cs` prints every argument this constructor reads, as
@@ -1140,6 +1165,11 @@ impl Parameters {
         && !parameter.novalue
       {
         stated.push((args.len(), tokens));
+      }
+      // Its optional argument abandoned the call (tex.web §392; `gullet::read_optional_delimited`): no later one is read.
+      if current_call_abandoned() {
+        *abandoned_at = Some(index);
+        return Ok(());
       }
       if traced {
         let shown = value.revert().map(|t| t.to_string()).unwrap_or_default();
@@ -1212,6 +1242,27 @@ impl Parameters {
     }
     // (looked up only for a constructor with a length argument whose tokens were not kept)
     *withheld = keep == Some(false) && lookup_bool(WITHHOLD_STATED_LENGTHS);
+    Ok(())
+  }
+
+  /// The arguments of a call abandoned at parameter `at` ([`Self::read_arguments_and_digest`]), for a constructor whose
+  /// begin code has run and needs its end code: an optional one absent, a required one read from an empty `{}` put in
+  /// front of the input (a box argument is digested as it is read), so the whatsit holds what its binding expects.
+  pub fn complete_abandoned_arguments(
+    &self,
+    fordefn: &Constructor,
+    at: usize,
+    args: &mut Vec<Option<Digested>>,
+  ) -> Result<()> {
+    for parameter in self.0.iter().skip(at).filter(|p| !p.novalue) {
+      args.push(if parameter.optional {
+        None
+      } else {
+        gullet::unread_expansion(Tokens!(T_BEGIN!(), T_END!()));
+        let value = parameter.read(Some(fordefn))?;
+        parameter.digest(value, Some(fordefn))?
+      });
+    }
     Ok(())
   }
 

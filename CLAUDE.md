@@ -139,8 +139,7 @@ For the rare intentional divergence read `.agents/skills/latexml-surpass-perl/SK
 the dump-vs-NODUMP branch `.agents/skills/latexml-dump-debug/SKILL.md` (those two are not in
 `.claude/skills/`); `perf-check` covers measurement, `next-release` shipping.
 
-**Every subagent runs on Opus 5.6 at high effort** (user directive 2026-12-21,
-superseding Opus 5.5 of 2026-09-30). The project
+**Every subagent runs on Opus 5.6 at high effort** (user directive 2026-12-21). The project
 definitions in `.claude/agents/` pin this (`model: claude-opus-5-6`, `effort: high`), including an override of the built-in
 `general-purpose`: `root-causer` (read-only root-causing of one failure),
 `reviewer` (read-only pre-commit review of the diff), `log-scanner` (log tallying),
@@ -313,8 +312,8 @@ kept it; check Core.
 
 Known residual: **`<m:menclose>` is still emitted** for `\cancel` / `\boxed`.
 Core removed it and there is no mechanical replacement, so it is a rendering +
-golden change needing its own branch — tracked as the line **MENC** in `SYNC_STATUS.md` row R,
-deferred by user directive 2026-07-30. Don't "fix" it incidentally.
+golden change needing its own branch — tracked as the row **MENC** of `docs/WORKLIST_v0_8_2.md` (issue #1661;
+v0.8.2 by DG 2026-12-30, deferred before). Don't "fix" it incidentally.
 
 ## Practical guidance
 

@@ -1,0 +1,29 @@
+% An abandoned call inside another call's argument, inside its optional argument, and in the second optional argument of its
+% own (`\makebox[2cm][`): only the innermost call is abandoned (tex.web §392 "Report a runaway argument and abort" ends one
+% `macro_call`), the enclosing one keeps its box and its later arguments.
+% witness: 2304.05394 (siunitx `S` cells split `\scalebox{1.0}[1.0]`: the `[` in one group, its `]` in the next)
+% oracle:  pdflatex 6 `!` (the two of tex.web §395-396 per call); "NEA NEB NEC]NED NEE NEF", "2OA", "2OB]2OC 2OD",
+%          "ITA ITB]ITC ITD", both last paragraphs
+% engines: rust MAIN1711 1 Error, 5 Warnings, the arguments out of order ("NEB NED OPTA NEC", "2OA 2OC", `2OB` gone)
+% expect:  6 errors; every word but `OPTA`, in order; the frame closes after `NEE`, the label after `ITC`
+% status:  RED (MAIN1711) -> GREEN (CTORARGBRACE)
+% row:     errors 6
+% row:     has `>NEB NEC]NED NEE</text> NEF</p>`
+% row:     has `<p>2OB]2OC 2OD</p>`
+% row:     has `ITB]ITC</text></tag>`
+% row:     has `>ITD</p>`
+% row:     has `<p>SENTONE two.</p> </para>`
+% row:     has `<p>SENTTWO with [h] and ] bracket.</p> </para>`
+% row:     lacks `OPTA`
+\documentclass{article}
+\begin{document}
+NEA \framebox[4cm][l]{NEB {\makebox[OPTA} NEC]{NED} NEE} NEF
+
+2OA {\makebox[2cm][OPTA} 2OB]{2OC} 2OD
+
+\begin{description}\item[{ITA {\makebox[OPTA} ITB]{ITC}}] ITD\end{description}
+
+SENTONE two.
+
+SENTTWO with [h] and ] bracket.
+\end{document}

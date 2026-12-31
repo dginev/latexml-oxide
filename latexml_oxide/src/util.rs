@@ -23,6 +23,8 @@ pub fn unpack_tar<R: std::io::Read>(
   use latexml_core::common::error::warn_at_session_start;
   let mut links = Vec::new();
   for entry in archive.entries()? {
+    // An exit's sweep removes `dest` while this thread runs: no entry is made again after it.
+    latexml_core::watchdog::park_if_exiting();
     let mut entry = entry?;
     let name = entry
       .path()
@@ -105,6 +107,8 @@ pub fn unpack_zip<R: std::io::Read + std::io::Seek>(
 
   let mut links: Vec<(std::path::PathBuf, Vec<u8>, String)> = Vec::new();
   for i in 0..archive.len() {
+    // (as in `unpack_tar`)
+    latexml_core::watchdog::park_if_exiting();
     let mut entry = archive.by_index(i)?;
     let raw_name = entry
       .name()

@@ -280,6 +280,7 @@ pub fn reset_conversion_state() {
   util::pathname::clear_nocase_dir_cache();
   util::image::clear_image_size_memo();
   common::font::tfm::reset_tfm_cache();
+  stomach::reset_cut_bib_arguments();
   // The frontmatter fields' provenance (OXIDIZED_DESIGN #715), the files read raw and the stand-in copies'
   // provides-modes (#731).
   document::reset_field_provenance();

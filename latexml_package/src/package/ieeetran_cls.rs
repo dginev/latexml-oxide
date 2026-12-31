@@ -725,7 +725,7 @@ LoadDefinitions!({
   // tabular-in-float: photo/placeholder on left, bolded author + body
   // on right. Matches Perl shape byte-for-byte.
   DefEnvironment!("{IEEEbiography}[]{}",
-    "<ltx:float class='biography'>\
+    "<ltx:float class='ltx_float_biography'>\
       <ltx:tabular>\
         <ltx:tr>\
           <ltx:td>#1</ltx:td>\
@@ -736,7 +736,7 @@ LoadDefinitions!({
       </ltx:tabular>\
     </ltx:float>");
   DefEnvironment!("{IEEEbiographynophoto}[]{}",
-    "<ltx:float class='biography'>\
+    "<ltx:float class='ltx_float_biography'>\
       <ltx:tabular>\
         <ltx:tr>\
           <ltx:td><ltx:inline-block>\

@@ -693,6 +693,22 @@ LoadDefinitions!({
   // pdflatex, where the base reader stopped after the first term (10.6pt) and
   // dropped the rest. OXIDIZED_DESIGN #317; guard `braced_quantity_tail`.
   set_braced_length_fn(Rc::new(|_kind| read_whole_expression("Glue")));
+  // What each operator's braces hold (calc.sty:128-137 `\calc@textsize`; :203 `\ratio`, :240-265 `\maxof`/`\minof`): a
+  // width read again never enters a text (2108.01744, 2501.05340, 1410.6759, 2607.20734).
+  set_length_operators(
+    [
+      ("\\widthof", LengthOperand::Text),
+      ("\\heightof", LengthOperand::Text),
+      ("\\depthof", LengthOperand::Text),
+      ("\\totalheightof", LengthOperand::Text),
+      ("\\minof", LengthOperand::Lengths),
+      ("\\maxof", LengthOperand::Lengths),
+      ("\\ratio", LengthOperand::Lengths),
+    ]
+    .into_iter()
+    .map(|(cs, operand)| (T_CS!(cs), operand))
+    .collect(),
+  );
 
   set_internal_dimension_fn(Rc::new(|tok: &Token| {
     // calc infix expression opening with `(` — the base dimension reader

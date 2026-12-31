@@ -181,3 +181,62 @@ fn a_tight_table_keeps_its_column_gap() {
     4
   );
 }
+
+/// The row a page sets its panel tables in: every `div.ltx_flex_figure`, its cells (class and style) and the tables, in
+/// document order, each written as its opening tag without the table's own attributes.
+fn table_row(repro: &str) -> Vec<String> {
+  let html = html_of(repro);
+  html
+    .match_indices('<')
+    .filter_map(|(start, _)| {
+      let tag = html[start + 1..].split_once('>')?.0;
+      if tag.starts_with("table ") {
+        Some("table".to_string())
+      } else if tag.starts_with("div class=\"ltx_flex_") {
+        Some(tag.to_string())
+      } else {
+        None
+      }
+    })
+    .collect()
+}
+
+/// A row of a box whose panels are tables (the minipages' class is on the tables): one flex row, each table in the cell
+/// a panel has, with its share of the row, in source order; LaTeXML.css sets such cells side by side (1603.07142
+/// Table 1, where the row is overfull as in TeX). Red on b6cce72f1: the tables stand directly in the row, no cell.
+#[test]
+fn a_box_row_of_tables_stands_in_cells() {
+  const SRC: &str = include_str!(
+    "../../../tools/perfect_kernel/repros/alignment/panel_box_row_of_tables_stands_in_cells.tex"
+  );
+  assert_eq!(tables(SRC), [
+    "table",
+    "General[2x1]",
+    "table",
+    "Galactic[2x1]"
+  ]);
+  assert_eq!(table_row(SRC), [
+    "div class=\"ltx_flex_figure\"",
+    "div class=\"ltx_flex_cell ltx_flex_size_2\" style=\"--ltx-panel-width:0.485;\"",
+    "table",
+    "div class=\"ltx_flex_cell ltx_flex_size_2\" style=\"--ltx-panel-width:0.52;\"",
+    "table",
+  ]);
+}
+
+/// The same row inside a minipage beside a word: the box is a `div` with its flex row, the tables real ones in cells.
+/// Red on b6cce72f1 for the cells, on its base for the row.
+#[test]
+fn a_panel_minipage_holding_tables_keeps_its_flex_row() {
+  const SRC: &str = include_str!(
+    "../../../tools/perfect_kernel/repros/alignment/panel_minipage_holding_tables_keeps_flex_row.tex"
+  );
+  assert_eq!(tables(SRC), ["table", "table"]);
+  assert_eq!(table_row(SRC), [
+    "div class=\"ltx_flex_figure\"",
+    "div class=\"ltx_flex_cell ltx_flex_size_2\" style=\"--ltx-panel-width:0.45;\"",
+    "table",
+    "div class=\"ltx_flex_cell ltx_flex_size_2\" style=\"--ltx-panel-width:0.45;\"",
+    "table",
+  ]);
+}

@@ -94,7 +94,7 @@ fn glsaddall_lists_every_entry() {
     "div",
     &[r#"id="p1""#],
     r##"<div class="ltx_para" id="p1">
-<p class="ltx_p">Text about <a href="#glo.main.dex"><span class="ltx_glossaryref" href="#glo.main.dex" title="Agility and accuracy">Dexterity</span></a>.
+<p class="ltx_p">Text about <a href="#glo.main.dex"><span class="ltx_glossaryref" title="Agility and accuracy">Dexterity</span></a>.
 </p>
 </div>"##,
   );
@@ -134,7 +134,7 @@ fn glossaries_extra_lists_used_and_added_entries() {
     "div",
     &[r#"id="p1""#],
     r##"<div class="ltx_para" id="p1">
-<p class="ltx_p">Text about <a href="#glo.main.dex"><span class="ltx_glossaryref" href="#glo.main.dex" title="Agility and accuracy">Dexterity</span></a>. </p>
+<p class="ltx_p">Text about <a href="#glo.main.dex"><span class="ltx_glossaryref" title="Agility and accuracy">Dexterity</span></a>. </p>
 </div>"##,
   );
 }
@@ -173,7 +173,7 @@ fn preamble_glsadd_opens_no_paragraph() {
     r##"<section id="S1" class="ltx_section">
 <h2 class="ltx_title ltx_title_section"><span class="ltx_tag ltx_tag_section">1 </span>Intro</h2>
 <div id="S1.p1" class="ltx_para">
-<p class="ltx_p">Hello <a href="#glo.main.dex"><span href="#glo.main.dex" title="Agility" class="ltx_glossaryref">Dexterity</span></a>.</p>
+<p class="ltx_p">Hello <a href="#glo.main.dex"><span title="Agility" class="ltx_glossaryref">Dexterity</span></a>.</p>
 </div>
 <section id="glo.main" class="ltx_glossary ltx_list_main">
 <h2 class="ltx_title ltx_title_glossary">Glossary</h2>
@@ -570,7 +570,7 @@ fn wrapped_filecontents_prints_the_code_and_its_result() {
     "figure",
     &[r#"id="tab1""#],
     r#"<figure id="tab1" class="ltx_float ltx_lstlisting">
-<div class="ltx_listing ltx_lstlisting ltx_listing"><div class="ltx_listing_data"><a href="data:text/plain;base64,RGVsdGEgXGVtcGh7RWNob30=" download="democode">⬇</a></div>
+<div class="ltx_listing ltx_lstlisting"><div class="ltx_listing_data"><a href="data:text/plain;base64,RGVsdGEgXGVtcGh7RWNob30=" download="democode">⬇</a></div>
 <div id="lstnumberx1" class="ltx_listingline"><span class="ltx_text ltx_lst_identifier">Delta</span><span class="ltx_text ltx_lst_space"> </span>\<span class="ltx_text ltx_lst_identifier">emph</span>{<span class="ltx_text ltx_lst_identifier">Echo</span>}
 </div>
 </div>
@@ -598,7 +598,7 @@ fn wrapped_filecontents_prints_the_code_and_its_result() {
     "figure",
     &[r#"id="tab2""#],
     r#"<figure id="tab2" class="ltx_float ltx_lstlisting">
-<div class="ltx_listing ltx_lstlisting ltx_listing"><div class="ltx_listing_data"><a href="data:text/plain;base64,Rm94dHJvdCBcdGV4dGJme0dvbGZ9" download="democode">⬇</a></div>
+<div class="ltx_listing ltx_lstlisting"><div class="ltx_listing_data"><a href="data:text/plain;base64,Rm94dHJvdCBcdGV4dGJme0dvbGZ9" download="democode">⬇</a></div>
 <div id="lstnumberx2" class="ltx_listingline"><span class="ltx_text ltx_lst_identifier">Foxtrot</span><span class="ltx_text ltx_lst_space"> </span>\<span class="ltx_text ltx_lst_identifier">textbf</span>{<span class="ltx_text ltx_lst_identifier">Golf</span>}
 </div>
 </div>

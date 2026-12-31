@@ -1,0 +1,32 @@
+% mechanism: pgf writes `#1\pgfmathresult pt\relax`, and `#1#2\unskip` then `#1\the#1\relax` after a `+`
+%          (pgfmathcalc.code.tex:30-49): with `\dimen100` for #1 TeX reads the value's first digits into the register's
+%          number, so `\dimen1003` (`\skip1028`, `\dimen1060`) becomes 0pt and `\dimen100` keeps its value. The native
+%          `\pgfmathsetlength` took one token for #1 (`\dimen`), set the rest of the name as text and assigned a
+%          register that reads a number without one
+% witness: review of PANICREG, finding B1
+% oracle:  pdflatex 0 errors: "A 0.0pt, 0.0pt." "B 0.0pt, 0.0pt." "C 1.0pt, 5.0pt." "D 0.0pt, 0.0pt." "F 3.0pt. G 7.0pt. H 2.0pt."
+% engines: rust MAIN1653: 0 Errors, "001pt+2ptA 0.0pt, 5.0pt."; PANICREGr0: the same text and 3 Errors (`misdefined:\dimen`,
+%          `\skip`, `\dimen`). Perl assigns at the register's bare address (pgfmath.code.tex.ltxml:423) and drops the number
+% expect:  pdflatex's text, 0 errors
+% status:  RED (PANICREGr0) -> GREEN (PANICREG round 2)
+% row:     errors 0
+% row:     has `A 0.0pt, 0.0pt.`
+% row:     has `B 0.0pt, 0.0pt.`
+% row:     has `C 1.0pt, 5.0pt.`
+% row:     has `D 0.0pt, 0.0pt.`
+% row:     has `F 3.0pt. G 7.0pt. H 2.0pt.`
+\documentclass{article}
+\usepackage{pgf}
+\newdimen\mylen
+\begin{document}
+\dimen1003=5pt \pgfmathsetlength{\dimen100}{1pt+2pt}A \the\dimen100, \the\dimen1003.
+
+\skip1028=5pt \pgfmathsetlength{\skip102}{4pt*2}B \the\skip102, \the\skip1028.
+
+\dimen104=1pt \dimen1042=5pt \pgfmathaddtolength{\dimen104}{2pt}C \the\dimen104, \the\dimen1042.
+
+\dimen1060=5pt \pgfmathsetlength{\dimen106}{+7pt}D \the\dimen106, \the\dimen1060.
+
+\pgfmathsetlength{\mylen}{1pt+2pt}F \the\mylen. \pgfmathsetlength\mylen{+7pt}G \the\mylen.
+\pgfmathsetlength{ \mylen }{2pt}H \the\mylen.
+\end{document}

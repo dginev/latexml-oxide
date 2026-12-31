@@ -136,14 +136,8 @@ LoadDefinitions!({
   });
   DefRegister!("\\fontdimen Number FontToken", Dimension::new(0),
     getter => sub[args] {
-      // `\fontdimen` is a parametrized register (Number FontToken). A bare
-      // register lookup with no args — e.g. pgfmath's `pgfmath_register_lookup`
-      // (tikz-cd 1908.10358, 1910.04182) — supplies none. Degrade to the 0pt
-      // default instead of panicking on `args.remove(0)` (pgfmath maps both
-      // None and 0pt to 0.0 anyway).
-      if args.len() < 2 {
-        return Some(Dimension::new(0).into());
-      }
+      // Asked without its arguments (pgfmath's register lookup; tikz-cd 1908.10358, 1910.04182) it has no value:
+      // `Register::lacks_arguments` answers before this runs.
       let p = args.remove(0).expect_number().value_of();
       let key = font_parameters_key(args.remove(0).expected_token());
       // A parameter the font lacks, or a font with none, reads 0 (Perl
@@ -152,11 +146,6 @@ LoadDefinitions!({
       Dimension::new(sp)
     },
     setter => sub[value, _scope, args] {
-      // Same parametrized-register guard as the getter: skip a no-arg write
-      // rather than panic on `args.remove(0)`.
-      if args.len() < 2 {
-        return Ok(());
-      }
       let p = args.remove(0).expect_number().value_of();
       let key = font_parameters_key(args.remove(0).expected_token());
       let value: Dimension = value.into();

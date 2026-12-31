@@ -1,0 +1,20 @@
+% witness: 2607.16739 (absfigure asks \if@twocolumn: two errors "col=2 (right) used in single-column mode")
+% oracle:  pdflatex 0 errors; "before one; after two" (sigconf)
+% engines: acmart.cls:2472-2484 begins two columns in \maketitle with \twocolumn, which sets \if@twocolumn with the
+%          lengths (latex.ltx:20461). Rust QA14K3 set the lengths only
+% preload: none
+% row:     errors 0
+% row:     warnings 0
+% row:     has `before one`
+% row:     has `after two`
+\documentclass[sigconf,nonacm]{acmart}
+\begin{document}
+\title{T}
+\author{Ann Lee}
+\affiliation{\institution{I}\city{C}\country{D}}
+\makeatletter
+\begin{abstract}x\end{abstract}
+\edef\before{before \if@twocolumn two\else one\fi}
+\maketitle
+\before; after \if@twocolumn two\else one\fi.
+\end{document}

@@ -1,0 +1,69 @@
+% mechanism: natbib's `\@bibfield` (natbib.sty:931-946, on under REVTeX 4.1/4.2: revtex4-1.cls:7046 `\let\NAT@merge\thr@@`)
+%   leaves `\@tempa` = `\@firstofone`; natbib's `\bibinfo` (:948-951) resets it at each call. The binding's stand-in
+%   `\bibinfo{}{}` = `#2` (Perl revtex4_support.sty.ltxml:314) did not, so the `\protected@edef` of a field holding a
+%   field expanded the inner `\expandafter{\@tempa}` to `\@firstofone}`.
+% witness: 1111.0976 (its .bbl, apsrev4-1.bst: `booktitle` around `journal`), 2201.10880
+% oracle:  pdflatex 0 errors: "R. J. Collins, … and G. S. Buller, Electron. Lett. 43, 180 (2007)."
+% engines: rust 76ece9c07 = 2 Errors ("Argument of \@tempa has an extra }", "Paragraph ended before \@tempa was
+%   complete"); perl not run on this file
+% status:  GREEN (GLBFN)
+% requires: revtex4-1.cls
+% row:     errors 0
+% row:     warnings 0
+% row:     has `and G. S. Buller, Electron. Lett. <text font="bold">43</text>, 180 (2007).`
+\documentclass[aps,pra,reprint]{revtex4-1}
+\usepackage{hyperref}
+\begin{document}
+Text \cite{Collins2007Low-timi}.
+\begin{thebibliography}{50}%
+\makeatletter
+\providecommand \@ifxundefined [1]{%
+ \@ifx{#1\undefined}
+}%
+\providecommand \@ifnum [1]{%
+ \ifnum #1\expandafter \@firstoftwo
+ \else \expandafter \@secondoftwo
+ \fi
+}%
+\providecommand \@ifx [1]{%
+ \ifx #1\expandafter \@firstoftwo
+ \else \expandafter \@secondoftwo
+ \fi
+}%
+\providecommand \natexlab [1]{#1}%
+\providecommand \enquote  [1]{``#1''}%
+\providecommand \bibnamefont  [1]{#1}%
+\providecommand \bibfnamefont [1]{#1}%
+\providecommand \citenamefont [1]{#1}%
+\providecommand \href@noop [0]{\@secondoftwo}%
+\providecommand \href [0]{\begingroup \@sanitize@url \@href}%
+\providecommand \@href[1]{\@@startlink{#1}\@@href}%
+\providecommand \@@href[1]{\endgroup#1\@@endlink}%
+\providecommand \@sanitize@url [0]{\catcode `\\12\catcode `\$12\catcode
+  `\&12\catcode `\#12\catcode `\^12\catcode `\_12\catcode `\%12\relax}%
+\providecommand \@@startlink[1]{}%
+\providecommand \@@endlink[0]{}%
+\providecommand \url  [0]{\begingroup\@sanitize@url \@url }%
+\providecommand \@url [1]{\endgroup\@href {#1}{\urlprefix }}%
+\providecommand \urlprefix  [0]{URL }%
+\providecommand \Eprint [0]{\href }%
+\providecommand \doibase [0]{http://dx.doi.org/}%
+\providecommand \selectlanguage [0]{\@gobble}%
+\providecommand \bibinfo  [0]{\@secondoftwo}%
+\providecommand \bibfield  [0]{\@secondoftwo}%
+\providecommand \translation [1]{[#1]}%
+\providecommand \BibitemOpen [0]{}%
+\bibitem [{\citenamefont {Collins}\ \emph {et~al.}(2007)\citenamefont
+  {Collins}, \citenamefont {Hadfield}, \citenamefont {Fernandez}, \citenamefont
+  {Nam},\ and\ \citenamefont {Buller}}]{Collins2007Low-timi}%
+  \BibitemOpen
+  \bibfield  {author} {\bibinfo {author} {\bibfnamefont {R.~J.}\ \bibnamefont
+  {Collins}}, \bibinfo {author} {\bibfnamefont {R.~H.}\ \bibnamefont
+  {Hadfield}}, \bibinfo {author} {\bibfnamefont {V.}~\bibnamefont {Fernandez}},
+  \bibinfo {author} {\bibfnamefont {S.~W.}\ \bibnamefont {Nam}}, \ and\
+  \bibinfo {author} {\bibfnamefont {G.~S.}\ \bibnamefont {Buller}},\ }\bibfield
+   {booktitle} {\bibfield  {journal} {\bibinfo  {journal} {Electron.
+  Lett.}\ }\textbf {\bibinfo {volume} {43}},\ \bibinfo {pages} {180}
+  (\bibinfo {year} {2007})}\BibitemShut {NoStop}%
+\end{thebibliography}
+\end{document}

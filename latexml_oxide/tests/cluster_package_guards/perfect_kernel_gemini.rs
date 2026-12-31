@@ -1431,11 +1431,14 @@ fn algpseudocodex_produces_clean_comments_and_boxes() {
   );
   assert!(xml.contains("Wide comment"), "{xml}");
   // Box styling:
-  assert!(xml.contains("ltx_border_blue"), "expected blue box:\n{xml}");
+  assert!(
+    xml.contains("ltx_algpx_border_blue"),
+    "expected blue box:\n{xml}"
+  );
   assert!(xml.contains("ltx_dashed"), "expected dashed box:\n{xml}");
   assert!(xml.contains("ltx_thick"), "expected thick box:\n{xml}");
   assert!(
-    xml.contains("ltx_border_red"),
+    xml.contains("ltx_algpx_border_red"),
     "expected inline red box:\n{xml}"
   );
 }

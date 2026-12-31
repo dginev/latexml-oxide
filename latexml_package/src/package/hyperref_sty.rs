@@ -313,7 +313,15 @@ LoadDefinitions!({
   // URL text (url.sty:81 `\Url`). Perl's hyperref.sty.ltxml omits the chain
   // (its `\url` uses its own reader): biblatex, biblatex-trad. Guard:
   // `perfect_kernel_batch54::hyperref_normalise_chain_links_urls`.
-  DefMacro!("\\hyper@normalise Token HyperSemiverbatim", "#1{#2}");
+  // As :4604 and :4632, the outer macro takes no parameters and opens the group its reader `\hyper@n@rmalise` closes: a
+  // class patches the outer by expanding it once (iosart2x.cls `\preto\hyper@normalise{\let\texttildelow\hyper@tilde}`:
+  // 2309.17333, 2401.11848, 1510.02787, 2209.06877, 1904.13196) or brings its own (revtex4-2.cls:2022-2081).
+  DefMacro!("\\hyper@normalise", "\\begingroup\\hyper@n@rmalise");
+  DefMacro!(
+    "\\hyper@n@rmalise Token HyperSemiverbatim",
+    "\\endgroup#1{#2}"
+  );
+  DefMacro!(T_CS!("\\hyper@tilde"), None, T_OTHER!("~"));
   DefMacro!("\\url@ Semiverbatim", "\\hyper@linkurl{\\Hurl{#1}}{#1}");
   DefConstructor!("\\hyper@linkurl {} Semiverbatim",
   "<ltx:ref href='#href' class='ltx_url'>#1</ltx:ref>",
@@ -583,8 +591,9 @@ LoadDefinitions!({
   // `\Hy@AtEndOfPackage` likewise at end of package. Documents poke them
   // directly (biblatex2bibitem-hyperref.tex:12 `\Hy@AtBeginDocument{\def
   // \@pdfborder{0 0 1}}`; Perl errors too).
-  DefMacro!("\\Hy@AtBeginDocument{}", "\\AtBeginDocument{#1}");
-  DefMacro!("\\Hy@AtEndOfPackage{}", "\\AtEndOfPackage{#1}");
+  // Parameterless, as :237-242 (`\Hy@LocalAppendToMacro\Hy@AtBeginDocumentHook`): the code is the next macro's argument.
+  DefMacro!("\\Hy@AtBeginDocument", "\\AtBeginDocument");
+  DefMacro!("\\Hy@AtEndOfPackage", "\\AtEndOfPackage");
 
   // No `\footref` of its own: hyperref.sty:7288-7300 keeps the kernel's mark (latex.ltx:17702-17707), where Perl's
   // `Let('\footref','\ref')` (hyperref.sty.ltxml:275, "# ?") printed a bare reference (issue #1211).

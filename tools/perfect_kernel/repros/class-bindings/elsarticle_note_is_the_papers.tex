@@ -1,0 +1,16 @@
+% witness: 2006.06087 (`\newcommand\note[1]{…}` under elsarticle)
+% oracle:  pdflatex 0 errors: "Text A note." with "A note" in italics
+% engines: rust MAIN1653 = 0 errors, the paper's `\note` honoured (unchanged by BINDSMALL: a no-regression row)
+% expect:  0 errors; the paper's own `\note`
+% status:  GREEN
+% requires: elsarticle.cls
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<p>Text <text font="italic">A note</text>.</p>`
+\documentclass{elsarticle}
+\newcommand\note[1]{{\itshape #1}}
+\begin{document}
+\begin{frontmatter}\title{T}\author{A}\end{frontmatter}
+\section{A}
+Text \note{A note}.
+\end{document}

@@ -64,11 +64,14 @@ pub(super) const UNITS: &str = r#"\ExplSyntaxOn
         \__siunitx_unit_format_font:
         \lxs_prefix_name:
         \tl_set:Nx \l__siunitx_unit_current_tl
-          { \exp_not:N \lx@unit { \clist_map_function:nN { prefix , unit , qual } \lxs_get:n } { \exp_not:V
+          { \exp_not:N \lx@unit { \lxs_arc: \clist_map_function:nN { prefix , unit , qual } \lxs_get:n } { \exp_not:V
               \l__siunitx_unit_current_tl } }
         \bool_set_true:N \l_lxs_done_bool
       }
   }
+% the degree of an angle is an `arcdegree` (Perl siunitx.sty.ltxml:137), the unit `\degree` a `degree`
+\bool_new:N \l_lxs_arc_bool
+\cs_new:Npn \lxs_arc: { \bool_if:NT \l_lxs_arc_bool { \str_if_eq:eeT { \lxs_get:n { unit } } { degree } { arc } } }
 \cs_new:Npn \lxs_get:n #1 { \prop_item:Ne \l__siunitx_unit_parsed_prop { name- #1 - \int_use:N \l__siunitx_unit_position_int } }
 \cs_new_eq:NN \lxs_format_unit: \__siunitx_unit_format_unit:
 \cs_set_protected:Npn \__siunitx_unit_format_unit: { \bool_set_false:N \l_lxs_done_bool \lxs_format_unit: }
@@ -196,6 +199,7 @@ pub(super) const UNITS: &str = r#"\ExplSyntaxOn
 \siunitx_declare_unit:Nnn \arcminute { \lxs_symbol:Nn \lx@six@arcmin { ′ } } { prefix-mode = input , quantity-product = { } }
 \siunitx_declare_unit:Nnn \arcsecond { \lxs_symbol:Nn \lx@six@arcsec { ″ } } { prefix-mode = input , quantity-product = { } }
 \siunitx_declare_unit:Nn \degreeCelsius { \lxs_symbol:Nn \lx@six@celsius { °C } }
+\siunitx_declare_unit:Nn \angstrom { \lxs_symbol:Nn \lx@six@angstrom { \text { \AA } } }
 \siunitx_declare_unit:Nn \percent { \lxs_symbol:Nn \lx@six@percent { \c_percent_str } }
 % a unit, prefix or qualifier declared by itself keeps the reading it had, the document's own command, or is an Error where it prints
 \msg_new:nnn { siunitx } { lx-unit-itself } { '#1'~is~declared~by~itself:~its~earlier~reading~stands. }

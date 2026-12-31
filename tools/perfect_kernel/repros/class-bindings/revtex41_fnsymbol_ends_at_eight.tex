@@ -1,0 +1,18 @@
+% mechanism: aps4-1.rtx:71-90 has `\else` for `\or` after its eighth symbol (and again after the thirteenth): the ninth
+%   and later marks run the `\else` branch, "Extra \or" nine times, "Extra \else" and `\@ctrerr` for each.
+% witness: synthetic (two revtex4-1 papers of the 2026-12-26 run reach it; ids in the batch report)
+% oracle:  pdflatex 69 errors for notes 9-11 (54 Extra \or, 9 Extra \else, 6 Counter too large); marks 1-8
+%   ∗ † ‡ § ¶ ∗∗ †† ‡‡, then the junk §§¶¶∗∗∗†††‡‡‡§§§¶¶¶
+% engines: rust 76ece9c07 = 2 Errors (notes 10, 11); now 3, one "Counter too large" a note past the eighth; perl not run
+% status:  GREEN (GLBFN)
+% requires: revtex4-1.cls
+% row:     errors 3
+% row:     warnings 0
+% row:     has `<note mark="‡‡" role="footnote" xml:id="footnote8">`
+% row:     lacks `mark="§§"`
+\documentclass[aps,prl,nofootinbib]{revtex4-1}
+\renewcommand{\thefootnote}{\fnsymbol{footnote}}
+\begin{document}
+\title{T}\author{A}\maketitle
+ W1\footnote{note 1} W2\footnote{note 2} W3\footnote{note 3} W4\footnote{note 4} W5\footnote{note 5} W6\footnote{note 6} W7\footnote{note 7} W8\footnote{note 8} W9\footnote{note 9} W10\footnote{note 10} W11\footnote{note 11}
+\end{document}

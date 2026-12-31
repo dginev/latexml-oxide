@@ -47,13 +47,17 @@ pub(super) fn family_font(fam: u32, size: MathSize, k: f64) -> Option<(std::rc::
   Some((tfm_for(&name)?, (at * k * 65536.0).round() as i64))
 }
 
+thread_local! {
+  /// [`mathsy`] memoized: every inter-atom space reads the quad (`math_bearing_of_types`).
+  static MATHSY: RefCell<FxHashMap<(usize, MathSize, u64), i64>> = RefCell::default();
+}
+
+/// Forgets the memoized [`mathsy`] values with the TFMs they were read from (`tfm::reset_tfm_cache`).
+pub(super) fn reset_mathsy() { MATHSY.with(|memo| memo.borrow_mut().clear()); }
+
 /// `\fontdimen n` (1-based) of `\textfont2`/`\scriptfont2`/`\scriptscriptfont2` (tex.web §700 `mathsy`), 0 without the
 /// TFM.
 pub fn mathsy(n: usize, size: MathSize, k: f64) -> i64 {
-  thread_local! {
-    // Memoized: every inter-atom space reads the quad (`math_bearing_of_types`).
-    static MATHSY: RefCell<FxHashMap<(usize, MathSize, u64), i64>> = RefCell::default();
-  }
   MATHSY.with(|memo| {
     *memo
       .borrow_mut()
@@ -321,5 +325,13 @@ mod tests {
     assert_eq!(half(5), 3);
     assert_eq!(half(-5), -2);
     assert_eq!(half(4), 2);
+  }
+
+  #[test]
+  fn reset_tfm_cache_forgets_mathsy() {
+    mathsy(6, 0, 1.0);
+    assert_eq!(MATHSY.with(|memo| memo.borrow().len()), 1);
+    super::super::tfm::reset_tfm_cache();
+    assert!(MATHSY.with(|memo| memo.borrow().is_empty()));
   }
 }

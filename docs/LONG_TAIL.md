@@ -4599,7 +4599,7 @@ Findings under the admission bar, one line each, folded from the pull requests' 
 - memoir: `\begin{verse}[3cm]` prints "[3cm]"; a `{sidecaption}` in a figure is numbered 1.2 for 1.1 (synthetic).
 - changepage: `\strictpagecheck\checkoddpage` says even on page 1; `[strict]` under memoir raises no "Option clash".
 - A note marked by `\fnsymbol` past the ninth is TeX's "Counter too large" (KPE 1630), one Error a note (pdflatex two); the marks go on as before.
-- Classes whose title marks or own tables differ from the PDF's after a survey of 114 bound classes with eleven notes: aa.cls:354, the sv family, revtex4-2's APS table (aps4-2.rtx:100), aipproc and spie under a document's `\fnsymbol`, ptephy (starts at 2).
+- Classes whose title marks or own tables differ from the PDF's after a survey of 114 bound classes with eleven notes: aa.cls:354, the sv family, aipproc and spie under a document's `\fnsymbol`, ptephy (starts at 2).
 - Synthetic only, no paper: `\def\end` with added code and `\edef\end` (4 and 2 Errors, pdflatex clean); amsrefs' `\bib` in a minipage (1); bigfoot's `\MakePerPage` on a `\DeclareNewFootnote` series (2); footmisc's `\DefineFNsymbols` and `\setfnsymbol` are not read; an entry in a float, a longtable or a note inside `{thebibliography}` keeps its Error (`<bibitem>` isn't allowed).
 - A `\parbox` with an entry inside `\href` or `\hypertarget` keeps its Error; egpubl's mark `***` gives an "unparsed_math" Warning; jfm.cls under titlesec: "(1.2)" after a starred section as in the PDF, but "(2.1)" for its "(2.3)" after the next numbered one, as the binding resets the equations by section. Synthetic only, no paper.
 - `llncs_cls.rs` repeats the kernel's `\fnsymbol` and can lose it.

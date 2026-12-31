@@ -1,0 +1,25 @@
+% No-regression pin beside `lstinline_control_symbol_delimiter_in_an_argument`: the delimiters whose reading does not move. In the text
+% a control symbol stands for its character (`\lst@InlineM`, listings.sty:1957-1961: `\!dl_net!`, and `\lstMakeShortInline\|`); a
+% character, a brace pair or an active `~` ends at itself, in the text and in an argument.
+% shape of: 2409.07642, 1210.5980 (`\lstMakeShortInline\|`)
+% oracle:  pdflatex 0 errors; "A dl netB x%y C u%v D x y E uv F xy G pq H uv I pq J u v K uv L pq M u v N."
+% engines: rust MAIN1653: 0 errors, the same text
+% expect:  0 errors; thirteen inline listings
+% status:  CONTROL
+% row:     errors 0
+% row:     warnings 0
+% row:     count 13 `ltx_lstlisting`
+% row:     has `<text class="ltx_lst_identifier ltx_lstlisting">dl_net</text>B`
+% row:     has `H <text class="ltx_lst_identifier ltx_lstlisting">uv</text> I <emph class="ltx_lst_identifier ltx_lstlisting" font="italic">pq</emph> J`
+% row:     has `K <text class="ltx_lst_identifier ltx_lstlisting">uv</text> L <emph class="ltx_lst_identifier ltx_lstlisting" font="italic">pq</emph> M`
+% row:     has `<p>The tail must survive.</p>`
+\documentclass{article}\usepackage{listings}
+\newcommand{\vb}[1]{\lstinline|#1|}\newcommand{\wb}[1]{\lstinline!#1!}
+\newcommand{\xb}[1]{\lstinline{#1}}\newcommand{\yb}[1]{\lstinline~#1~}
+\begin{document}
+A \lstinline\!dl_net!B \lstinline\|x%y| C \lstinline|u%v| D \lstinline!x_y! E \vb{uv} F \wb{xy} G \emph{\lstinline|pq|}
+H \xb{uv} I \emph{\lstinline{pq}} J \lstinline~u v~ K \yb{uv} L \emph{\lstinline~pq~}
+M {\lstMakeShortInline\| |u_v| \lstDeleteShortInline\|}N.
+
+The tail must survive.
+\end{document}

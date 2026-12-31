@@ -1,0 +1,15 @@
+% mechanism: latex.ltx:15346-15355 `\begin{X}` tests `\@ifundefined{X}` and, for an `\X` that is undefined or `\relax`,
+%   reports the environment and never runs `\X`: the name means after `\end{X}` what it meant before.
+% witness: synthetic (a defined environment)
+% oracle:  pdflatex 0 `!`: "A[in] OTHER"
+% engines: rust MAIN1653 the same
+% expect:  0 Error(s); the page's word after the environment is A[in] OTHER
+% status:  GREEN (MAIN1653; outside the rule)
+% preload: none
+% row:     errors 0
+% row:     has `A[in] OTHER</p>`
+\documentclass{article}
+\newenvironment{foo}{[}{]}
+\begin{document}
+A\begin{foo}in\end{foo} \ifx\foo\relax RELAX\else\ifx\foo\undefined UNDEF\else OTHER\fi\fi
+\end{document}

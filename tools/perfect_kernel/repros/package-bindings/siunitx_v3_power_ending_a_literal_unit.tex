@@ -1,0 +1,20 @@
+% mechanism: a prefix power with nothing after it in a literal unit is the power of what stands before it; siunitx 3 takes the closing
+%   brace for its operand (siunitx.sty:6801 `#2^{#1}`)
+% witness: 1404.6546
+% oracle:  siunitx-v2.sty ([=v2]) prints "22.5 kJ/m3", "kg/m3", "kJ/m3 s", "m3/s", 0 errors; the tree's version 3 has "Argument of
+%   \__siunitx_unit_literal_power:nn has an extra }": no version-3 expectation is pinned
+% engines: rust MAIN1653: 2 errors for each, the power lost
+% status:  GREEN (SIUV2)
+% requires: siunitx.sty+layer
+% row:     errors 0
+% row:     warnings 0
+% row:     has `text="22.5 * (kJ / m ^ 3)"`
+% row:     has `text="kg / m ^ 3"`
+% row:     has `text="(kJ / m ^ 3) * s"`
+% row:     has `text="m ^ 3 / s"`
+\documentclass{article}
+\usepackage{siunitx}
+\DeclareSIUnit\vol{\meter\cubic}
+\begin{document}
+A \SI{22.5}{\kilo\joule/\meter\cubic} B \si{kg/\vol} C \si{\kilo\joule/\meter\cubic.s} D \si{\cubic\metre/s}.
+\end{document}

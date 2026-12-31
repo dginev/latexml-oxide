@@ -1,0 +1,2 @@
+  - **Theorem names with a space, and binding repairs**: `\newtheorem{main theorem}{…}` numbers its theorems and keeps their labels; OUP's `{unlist}` keeps each item; REVTeX acknowledgements written inside the reference list follow it;
+    elsarticle's `\ead[label=…]` is an address, not a role, and its undefined `\note` is reported instead of printed as markup; an elsarticle keyword list ends at its `\end{keyword}` when a package (knowledge) has wrapped `\end`.

@@ -1,0 +1,15 @@
+% mechanism: latex.ltx:15346-15355 `\begin{X}` tests `\@ifundefined{X}` and, for an `\X` that is undefined or `\relax`,
+%   reports the environment and never runs `\X`: the name means after `\end{X}` what it meant before.
+% witness: synthetic (`\let\foo\relax`)
+% oracle:  pdflatex 2 `!` (Environment foo undefined; `\begin{document}` ended by `\end{foo}`): "Ain RELAX"
+% engines: rust MAIN1653 1 Error, "UNDEF": `\begin` cleared `\foo` before its group
+% expect:  1 Error(s); the page's word after the environment is in RELAX
+% status:  RED (MAIN1653) -> GREEN (AUDITFIX)
+% preload: none
+% row:     errors 1
+% row:     count 1 `<ERROR class="undefined">{foo}</ERROR>`
+% row:     has `in RELAX</p>`
+\documentclass{article}
+\begin{document}
+\let\foo\relax A\begin{foo}in\end{foo} \ifx\foo\relax RELAX\else\ifx\foo\undefined UNDEF\else OTHER\fi\fi
+\end{document}

@@ -1,0 +1,40 @@
+% mechanism: the markup of Perl's binding under the raw load: the exponent after a marker is a number, the marker means 10 and
+%   an invisible `power` stands between them, an invisible `times` before them (siunitx.sty.ltxml:589-597), `\angstrom` is a
+%   unit token (:1009) with its meaning in a literal unit too, a marker after a complex number is `power(10, n)` in
+%   the product's content, a value with its
+%   uncertainty is `uncertain` (:538, :548), the degree of an angle an `arcdegree` (:137)
+% witness: synthetic (LaTeXML t/complex/si.tex:291, :512)
+% oracle:  Perl LaTeXML: `uncertain@(1.23, 0.04)` with and without `separate-uncertainty`, `arcdegree`; pdflatex 0 errors
+% engines: rust MAIN1653: the exponent `2` an XMTok role="POSTFIX" (an `mo`), Å an XMText, `plus-or-minus`, `degree`;
+%   SIUV2 round 0: `times` between marker and exponent, none after the mantissa; round 1: `(1+2i)E3` has a symbol
+%   named 10, a literal `eV/\angstrom` no meaning
+% status:  GREEN (SIUV2)
+% requires: siunitx.sty+layer
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<XMTok font="italic" meaning="10" role="UNKNOWN">e</XMTok>`
+% row:     lacks `role="POSTFIX">2</XMTok>`
+% row:     has `<XMTok meaning="power" role="MULOP">⁢</XMTok> <XMTok font="italic" meaning="10" role="UNKNOWN">e</XMTok> <XMTok meaning="2" role="NUMBER">2</XMTok>`
+% row:     count 3 `<XMTok meaning="power" role="MULOP">⁢</XMTok>`
+% row:     lacks `<XMTok meaning="times" role="MULOP">⁢</XMTok> <XMTok font="italic" meaning="10"`
+% row:     has `<XMTok meaning="times" role="MULOP">⁢</XMTok> <XMTok meaning="1.71" role="NUMBER">1.71</XMTok>`
+% row:     has `<XMTok meaning="angstrom" role="UNKNOWN">Å</XMTok>`
+% row:     lacks `name="angstrom"`
+% row:     has `<XMTok meaning="power"/> <XMTok meaning="10" role="NUMBER"/> <XMTok meaning="3" role="NUMBER"/>`
+% row:     has `text="angstrom"`
+% row:     lacks `<XMText class="ltx_unit"`
+% row:     has `text="1 * microangstrom"`
+% row:     has `text="2 * power@(10, 30)"`
+% row:     has `text="uncertain@(1.23, 0.04)"`
+% row:     has `text="uncertain@(1.2, +0.3, -0.4)"`
+% row:     has `text="uncertain@(1.23, 0.04) * power@(10, 5)"`
+% row:     count 1 `meaning="arcdegree"`
+% row:     has `text="degree"`
+% row:     lacks `plus-or-minus`
+\documentclass{article}
+\usepackage{siunitx}
+\begin{document}
+A \num[output-exponent-marker=e]{1e2} B \num[output-exponent-marker=E]{1.71e-8} C \unit{\angstrom} D \qty{1}{\micro\angstrom}
+E \num{2e30} F \num{1.23(4)} G \num[separate-uncertainty]{1.23(4)} H \num{1.2(3:4)} I \ang{1;2;3} J \unit{\degree}
+K \num{1.23(4)e5} L \qty{2e30}{\kg} M \complexnum[output-exponent-marker=E]{1+2ie3} N \si{eV/\angstrom}
+\end{document}

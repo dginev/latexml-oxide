@@ -482,8 +482,8 @@
                             and not(ancestor::ltx:ref[@href != ''][not(contains(@class,'ltx_nolink'))][not(ancestor::ltx:ref)]
                                     or ancestor::ltx:glossaryref[@href] or ancestor::ltx:anchor
                                     or ancestor::ltx:personname[@href]
-                                    or ancestor::ltx:contact[@role='email' or @role='url'][not(.//ltx:ref)]
-                                    or ancestor::ltx:contact[@role='orcid'][not(ltx:ref)]
+                                    or ancestor::ltx:contact[@role='email' or @role='url'][not(f:contact-refs(.))]
+                                    or ancestor::ltx:contact[@role='orcid'][not(f:contact-refs(.))]
                                     or ancestor::ltx:pubnote[@role='arxiv'])"/>
       <xsl:call-template name="note-mark">
         <xsl:with-param name="context" select="$innercontext"/>

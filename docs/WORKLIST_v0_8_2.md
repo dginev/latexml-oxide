@@ -2733,7 +2733,8 @@ is ranked; the rows folded from pull requests on 2026-12-26 follow it in the ord
     at that boundary is acceptable if truly needed; 1
   - WORKERAS-RECAL (after 0.8.0) — `cortex_worker.rs` `FRESH_ADDRESS_SPACE_KB`, `ADDRESS_SPACE_HEADROOM_KB`,
     `RECYCLE_ADDRESS_SPACE_KB` (:1046-1062) were measured on mimalloc 3.3.2; re-measure a fresh child's address space and
-    the recycle point under 2.3.2 with the new allocator settings; 1
+    the recycle point under mimalloc 3.7.3 with the new allocator settings (a peak seen level or lower: 1508.00510,
+    2.81 -> 2.12 GB); 1
   - ENVCONSIST (after 0.8.0) — the environment-variable inventory (docs/ENVIRONMENT.md) found inconsistent parsing: six
     flag conventions (presence: `LATEXML_NODUMP=0` still skips the dumps; exactly `1`; `1|true|yes`; `0` disables; clap
     bool; `LATEXML_POST_STREAM_SPLIT` any-non-0 forces on); `SOURCE_DATE_EPOCH` parsed as i64 (`tex_job.rs:17`,

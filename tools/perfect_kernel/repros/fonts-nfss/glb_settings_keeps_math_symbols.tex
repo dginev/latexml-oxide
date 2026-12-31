@@ -1,0 +1,18 @@
+% mechanism: latex.ltx's `\glb@settings` (:12603-12618) runs `\math@fonts` under `\globaldefs\@ne`: with the dump's
+%   definition every later math symbol took the glyph of another font's slot, with no error (minus read as Gamma,
+%   `|` as j, `,` as `;`). Perl empties it after the dump (latex_constructs.pool.ltxml:2753).
+% witness: hep-th9712127, 2305.18749 (old tcilatex `\text` outside any table)
+% oracle:  pdflatex 0 errors: α − ρ, |x| ∈ C
+% engines: rust 76ece9c07 = 0 errors, `Γ` for the minus, `j` for each bar, `;` for the comma; perl = as pdflatex
+% status:  GREEN (GLBFN)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<XMTok meaning="minus" role="ADDOP">-</XMTok>`
+% row:     has `<XMTok role="PUNCT">,</XMTok>`
+% row:     has `<XMTok role="OPEN" stretchy="false">|</XMTok>`
+% row:     has `<XMTok role="CLOSE" stretchy="false">|</XMTok>`
+\documentclass{article}
+\begin{document}
+\makeatletter\glb@settings\makeatother
+Then $\alpha-\rho, |x|\in\mathbf{C}$.
+\end{document}

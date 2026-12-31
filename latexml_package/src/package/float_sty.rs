@@ -1,4 +1,4 @@
-use latexml_core::document::Document;
+use latexml_core::{common::cleaners::class_token, document::Document};
 
 use super::wrapfig_sty;
 use crate::prelude::*;
@@ -226,7 +226,8 @@ pub fn define_float_environment(ftype: &str, auxext: &str) -> Result<()> {
   def_macro(T_CS!(ext_cs), None, Tokens::new(ExplodeText!(auxext)), None)?;
 
   // Create the float environment and starred variant
-  let class = s!("ltx_float_{ftype}");
+  // The type is the author's (`\newfloat{My Scheme}`): one clean token, or no class.
+  let class = class_token("ltx_float_", ftype).unwrap_or_default();
   create_float_env(ftype, &class, &style)?;
   let starred_name = s!("{ftype}*");
   create_float_env(&starred_name, &class, &style)?;
@@ -266,7 +267,9 @@ fn create_float_env(name: &str, class: &str, style: &str) -> Result<()> {
           av.insert("placement".into(), placement);
         }
       }
-      av.insert("class".into(), class_val.clone());
+      if !class_val.is_empty() {
+        av.insert("class".into(), class_val.clone());
+      }
       // `^^` float-up (Perl float.sty.ltxml:56 has none; KPE #190): a custom
       // float opened inside a Block container (quote, list item — bashful's
       // `program` floats) escapes to the enclosing `ltx:para`, as the kernel

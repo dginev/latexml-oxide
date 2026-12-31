@@ -1,0 +1,24 @@
+% mechanism: a note's counter step reads `\thefootnote` to see whether its mark is past the table (note_step.rs `step_page_note`, for a class
+%   with a `\footnoterule` of its own); read plainly, a size command in it ran `\@setfontsize`'s `\let\@currsize` branch unexecuted and
+%   `\@currsize`, a raw class's `\normalsize`, expanded without end. LaTeX makes the mark under `\protected@xdef` (latex.ltx:17650,
+%   :17676): `\tiny` stays `\protect\tiny ` (size10.clo:81) and `\@setfontsize` skips the `\let` (latex.ltx:14104).
+% shape of: 1205.4738's own line, with `\thanks` (also 1204.4714 1205.0273 1209.3954 1304.3478 1407.2884 1409.0597)
+% oracle:  pdflatex (TeX Live 2025) 0 errors: "T / A* / Text 1 more. / * Dept. / 1 Note."
+% engines: rust MAIN1653: Fatal:Timeout:PushbackLimit
+% status:  RED (MAIN1653) -> GREEN (LOOPFN)
+% preload: ar5iv.sty
+% requires: paper.cls
+% row:     errors 0
+% row:     fatals 0
+% row:     warnings 0
+% row:     has `<personname>A</personname> <note class="ltx_note_frontmatter ltx_thanks_note" role="thanks" xml:id="id1">Dept.</note>`
+% row:     has `Text<note mark="\framebox{1}" role="footnote" xml:id="footnote1"><tags> <tag><text cssstyle="padding:3.0pt" fontsize="50%" framecolor="#000000" framed="rectangle" xml:id="footnote1.1">1</text></tag>`
+% row:     has `</tags>Note.</note> more.</p>`
+\documentclass{paper}
+\renewcommand\thefootnote{\tiny\protect\framebox{\arabic{footnote}}}
+\title{T}
+\author{A\thanks{Dept.}}
+\begin{document}
+\maketitle
+Text\footnote{Note.} more.
+\end{document}

@@ -1,0 +1,23 @@
+% mechanism: as empheq_left_opens_an_environment_right_closes, nested: `left=` leaves a `\left(` open inside the
+%   `aligned` it opens inside a `\left[`; each is completed innermost first, and `right=` closes them in turn.
+% witness: synthetic (sibling of 2503.05276)
+% oracle:  pdflatex 0 errors: "[ ( x = 1 (1) / y = 2 ) ] (2)", "After the display, see (1)."
+% engines: rust MAIN1710 = 11 errors, the text after the display lost
+% expect:  0 errors; two numbered rows; the text after the display
+% status:  RED (MAIN1710) -> GREEN (LOSTTEXT5)
+% requires: empheq.sty
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     warnings 4
+% row:     has `<tag>(2)</tag>`
+% row:     has `tex="\displaystyle y=2\left.\right)\left.\right]"`
+% row:     has `After the display, see (<ref labelref="LABEL:a"/>).`
+\documentclass{article}
+\usepackage{amsmath}\usepackage{empheq}
+\begin{document}
+Before.
+\begin{empheq}[left={\left[\begin{aligned}\left(}, right={\right)\end{aligned}\right]}]{align}
+ x &= 1 \label{a} \\ y &= 2
+\end{empheq}
+After the display, see \eqref{a}.
+\end{document}

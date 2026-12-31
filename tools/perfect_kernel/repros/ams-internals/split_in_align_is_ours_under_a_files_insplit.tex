@@ -1,0 +1,28 @@
+% mechanism: amsmath.sty:1749 `\let\split\insplit@` in the align family. A file that writes `\insplit@` again made
+%   `\begin{split}` raw (`\vbox\bgroup…\ialign`) while `\end{split}` stayed the binding's; `{align}` now lets `\split`
+%   to a private copy of the binding's.
+% witness: 2410.05463, 2306.08405, 2604.14469, 2407.14025 (jfm.cls `[lineno]` loads lineno-FLM.sty:94-104)
+% oracle:  pdflatex 0 errors: "a = b / = c. (1)", "After the display."
+% engines: rust MAIN080 = 0 errors; MAIN1387-MAIN1710 = 12 errors, the text after lost; Perl 0
+% expect:  0 errors; one numbered row holding the split; the text after
+% status:  RED (MAIN1710) -> GREEN (LOSTTEXT5)
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     count 1 `<tag>(1)</tag>`
+% row:     has `text="a = b = c"`
+% row:     has `After the display.`
+\documentclass{article}
+\usepackage{amsmath}
+\makeatletter
+\def\insplit@{\global\setbox\z@\vbox\bgroup
+  \Let@ \chardef\dspbrk@context\@ne \restore@math@cr \default@tag
+  \ialign\bgroup\hfil\strut@$\m@th\displaystyle{##}$&$\m@th\displaystyle{{}##}$\hfill\crcr}
+\makeatother
+\begin{document}
+Before.
+\begin{align}
+\begin{split} a &= b \\ &= c. \end{split}
+\end{align}
+After the display.
+\end{document}

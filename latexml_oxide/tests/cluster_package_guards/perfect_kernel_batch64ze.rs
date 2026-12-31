@@ -215,7 +215,7 @@ fn ieeeaerospace_acknowledgements_and_biography() {
     .into_owned();
   assert_eq!(
     section,
-    "<section xml:id=\"Sx2\"><title font=\"smallcaps\">Biography</title><float class=\"biography\" xml:id=\"Sx2.tab1\"><tabular \
+    "<section xml:id=\"Sx2\"><title font=\"smallcaps\">Biography</title><float class=\"ltx_float_biography\" xml:id=\"Sx2.tab1\"><tabular \
      xml:id=\"Sx2.tab1.1\"><tr xml:id=\"Sx2.tab1.1.1\"><td xml:id=\"Sx2.tab1.1.1.1\"><graphics graphic=\"example-image\" \
      options=\"width=71.13188pt,height=91.04881pt\" xml:id=\"Sx2.g1\"/></td><td xml:id=\"Sx2.tab1.1.1.2\"><inline-block \
      xml:id=\"Sx2.tab1.1.1.2.1\"><p xml:id=\"Sx2.tab1.1.1.2.1.1\"><text class=\"ltx_font_bold\" \
