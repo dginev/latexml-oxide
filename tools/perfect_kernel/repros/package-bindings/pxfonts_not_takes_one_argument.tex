@@ -1,0 +1,20 @@
+% mechanism: pxfonts.sty:997-1002 is txfonts.sty's `\not#1` (`txfonts_not_takes_one_argument.tex`); the braced
+%            `\not{\step{}}` is the paper's other spelling
+% witness: 1709.02440 (its shapes, under pxfonts)
+% oracle:  pdflatex 0 `!`; "Head P1 ̸−→ and Q ̸−→. Intuitively"
+% engines: rust MAIN1713: 8 errors
+% expect:  0 errors; both formulas negate the arrow
+% status:  RED (MAIN1713) -> GREEN (pk/SINGLES4)
+% requires: pxfonts.sty
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     count 1 `tex="P_{1}\not\overset{}{\longrightarrow}" text="P _ 1 * not@(absent@(longrightarrow))"`
+% row:     count 1 `tex="Q\not\overset{}{\longrightarrow}" text="Q * not@(absent@(longrightarrow))"`
+% row:     has `</Math>. Intuitively tail.`
+\documentclass{article}
+\usepackage{amsmath}\usepackage{pxfonts}
+\newcommand{\step}[1]{\ensuremath{\overset{#1}{\longrightarrow}}}
+\begin{document}
+Head $P_1\not{\step}$ and $Q\not{\step{}}$. Intuitively tail.
+\end{document}
