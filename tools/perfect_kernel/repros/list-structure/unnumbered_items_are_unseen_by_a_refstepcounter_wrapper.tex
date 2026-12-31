@@ -1,0 +1,31 @@
+% A document's own wrapper of \refstepcounter sees the counters LaTeX steps: an itemize's \item steps none (latex.ltx:16024
+% \if@nmbrlist). Ours passed it LaTeXML's id counter, and the document printed the name.
+% witness: none (synthesized; a wrapper that records or counts every step)
+% oracle:  pdflatex "Seen: [section][enumi]."
+% engines: 0.8.0 and 999bdaaa0 "Seen: [section][@itemi][@itemi][enumi]."
+% status:  GREEN (ITEMIDCOUNTER)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<p>Seen: [section][enumi].</p>`
+\documentclass{article}
+\makeatletter
+\let\old@rsc\refstepcounter
+\def\seen{}
+\renewcommand\refstepcounter[1]{\old@rsc{#1}\xdef\seen{\seen[#1]}}
+\makeatother
+\begin{document}
+\section{S}
+\begin{itemize}
+\item one
+\item two
+\end{itemize}
+\begin{description}
+\item bare
+\item[D] d
+\end{description}
+\begin{enumerate}
+\item e
+\end{enumerate}
+
+Seen: \seen.
+\end{document}
