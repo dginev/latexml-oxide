@@ -3188,7 +3188,7 @@ mod picture_svg_on_the_live_dom {
         r#"{zero_block}<br class="ltx_break ltx_centering"><svg class="ltx_picture ltx_centering" {alone}"#
       ),
       format!(
-        r#"{zero_block}<br class="ltx_break ltx_break"><p class="ltx_p ltx_align_center">x<svg {alone}</p>"#
+        r#"{zero_block}<br class="ltx_break"><p class="ltx_p ltx_align_center">x<svg {alone}</p>"#
       ),
     ]);
   }
@@ -3912,8 +3912,8 @@ mod anchor_in_a_link {
     assert_eq!(a_depth(&html), 1, "{html}");
     assert_unique_ids(&html);
     assert_has(&html, &[
-      r##"<p class="ltx_p">A <a name="x" id="x" class="ltx_anchor"></a><a href="#S1" title="1 One" class="ltx_ref"><span class="ltx_text ltx_ref_tag">1</span></a> B. See <a name="g" id="g" class="ltx_anchor"></a>the <a href="#glo.main.term"><span href="#glo.main.term" title="a term" class="ltx_glossaryref">term</span></a> here; <a name="c" id="c" class="ltx_anchor"></a>see <cite class="ltx_cite ltx_cite_numeric ltx_citemacro_cite">[<a href="#bib.bib1" title="" class="ltx_ref">1</a>]</cite> too."##,
-      r##"See <a href="#glo.main.term"><span href="#glo.main.term" title="a term" class="ltx_glossaryref">the <span id="w" class="ltx_anchor">word</span></span></a>."##,
+      r##"<p class="ltx_p">A <a name="x" id="x" class="ltx_anchor"></a><a href="#S1" title="1 One" class="ltx_ref"><span class="ltx_text ltx_ref_tag">1</span></a> B. See <a name="g" id="g" class="ltx_anchor"></a>the <a href="#glo.main.term"><span title="a term" class="ltx_glossaryref">term</span></a> here; <a name="c" id="c" class="ltx_anchor"></a>see <cite class="ltx_cite ltx_cite_numeric ltx_citemacro_cite">[<a href="#bib.bib1" title="" class="ltx_ref">1</a>]</cite> too."##,
+      r##"See <a href="#glo.main.term"><span title="a term" class="ltx_glossaryref">the <span id="w" class="ltx_anchor">word</span></span></a>."##,
       r##"<h2 class="ltx_title ltx_title_section"><span class="ltx_tag ltx_tag_section">2 </span>See <a name="sx" id="sx" class="ltx_anchor"></a><a href="#S1" title="1 One" class="ltx_ref"><span class="ltx_text ltx_ref_tag">1</span></a></h2>"##,
     ]);
   }
@@ -3991,5 +3991,444 @@ mod anchor_in_a_link {
       r##"<a href="mailto:a@b.org"><span id="ma" class="ltx_anchor"><span class="ltx_text ltx_font_typewriter">a@b.org</span></span></a>"##,
       r##"<a href="https://b.org"><span id="ua" class="ltx_anchor"><span class="ltx_text ltx_font_typewriter">https://b.org</span></span></a>"##,
     ]);
+  }
+}
+
+mod html_validity {
+  //! Markup the stylesheets wrote that HTML does not allow, each Perl's own (OXIDIZED_DESIGN_DIVERGENCES: the entry
+  //! "HTML validity of the stylesheets' output"): `colspan="NaN"`, an empty `tbody`, `rowspan`/`colspan` on a span
+  //! cell, a `math` without `ltx_Math`, `href` on `abbr`/`span`, a link around a link, a class token twice. Each
+  //! input: pdflatex 0 errors.
+  use std::process::Command;
+
+  /// The HTML of `tex`, converted with 0 errors and 0 warnings.
+  fn html_of(tex: &str) -> String { converted("a.tex", tex, "a.html") }
+
+  /// `source` (a TeX document, or LaTeXML XML to post-process) written as `input` and converted to `dest`, with 0
+  /// errors and 0 warnings.
+  fn converted(input: &str, source: &str, dest: &str) -> String {
+    let work = tempfile::tempdir().expect("tempdir");
+    std::fs::write(work.path().join(input), source).unwrap();
+    let out = Command::new(env!("CARGO_BIN_EXE_latexml_oxide"))
+      .args([input, "--dest", dest])
+      .current_dir(work.path())
+      .output()
+      .expect("spawn latexml_oxide");
+    let stderr = String::from_utf8_lossy(&out.stderr);
+    assert!(
+      out.status.success(),
+      "status {:?}:\n{stderr}",
+      out.status.code()
+    );
+    let count = |kind: &str| stderr.lines().filter(|line| line.starts_with(kind)).count();
+    assert_eq!(
+      (count("Error:"), count("Fatal:"), count("Warning:")),
+      (0, 0, 0),
+      "{stderr}"
+    );
+    std::fs::read_to_string(work.path().join(dest)).expect("read output")
+  }
+
+  /// The first group of each match of `pattern` in `text`, in order.
+  fn captured(text: &str, pattern: &str) -> Vec<String> {
+    let pattern = regex::Regex::new(pattern).unwrap();
+    pattern
+      .captures_iter(text)
+      .map(|c| c[1].to_string())
+      .collect()
+  }
+
+  /// Every `xml:id` of an equation or equation group in `xml` is an `id` of `html`, and every link of `html` into
+  /// the page has its target there. Returns the ids of the XML's equations and groups.
+  fn assert_ids_reach_the_page(xml: &str, html: &str) -> Vec<String> {
+    let page_ids = captured(html, r#"<[^>]* id="([^"]*)""#);
+    let equation_ids = captured(xml, r#"<equation(?:group)?\b[^>]*\bxml:id="([^"]*)""#);
+    let links = captured(html, r##"href="#([^"]*)""##);
+    for wanted in equation_ids.iter().chain(&links) {
+      assert!(
+        page_ids.contains(wanted),
+        "no id {wanted} on the page\n{html}"
+      );
+    }
+    equation_ids
+  }
+
+  /// Every match of `pattern` in `html`, in order.
+  fn all(html: &str, pattern: &str) -> Vec<String> {
+    regex::Regex::new(pattern)
+      .unwrap()
+      .find_iter(html)
+      .map(|m| m.as_str().to_string())
+      .collect()
+  }
+
+  /// The columns of a group's table are a number: 0 equation columns for a group holding text alone (its row spans
+  /// the 3 padding and number columns; witness 1902.04813), and counted through groups nested three deep (the two id
+  /// rows span the align's 2 + 3). Perl wrote `colspan="NaN"` for both.
+  #[test]
+  fn a_group_table_s_colspan_is_a_number() {
+    let html = html_of(
+      "\\documentclass{article}\n\\usepackage{amsmath}\n\\begin{document}\n\\begin{subequations}\n\
+       For any coupling $c$,\n\\begin{itemize}\\item the first \\begin{equation} a = b \\end{equation}\\end{itemize}\n\
+       \\end{subequations}\n\\begin{subequations}\\begin{subequations}\n\
+       \\begin{align} a &= b \\\\ c &= d \\end{align}\n\\end{subequations}\\end{subequations}\n\\end{document}\n",
+    );
+    assert_eq!(all(&html, r#"<td[^>]* colspan="[^"]*">[^<]*"#), [
+      r#"<td class="ltx_eqn_cell ltx_align_left" style="white-space:normal;" colspan="3">For any coupling "#,
+      r#"<td class="ltx_eqn_cell" colspan="5">"#,
+      r#"<td class="ltx_eqn_cell" colspan="5">"#,
+    ]);
+  }
+
+  /// A group with no row (an empty `subequations`; witnesses cond-mat/0101378, quant-ph/0007111) is no table but an
+  /// empty `div` with its id, the groups nested in it anchors inside it; one nested in a group with rows keeps its
+  /// id row. The rule: every id below a group is on the page, so every `\ref` has its target.
+  #[test]
+  fn a_group_with_no_row_is_an_anchor() {
+    let tex = "\\documentclass{article}\n\\usepackage{amsmath}\n\\begin{document}\n\\begin{subequations}\\label{g}\n\
+       \\end{subequations}\nAfter \\begin{equation} e=f\\label{x}\\end{equation}\n\\begin{subequations}\\label{o}\n\
+       \\begin{equation} a=b \\end{equation}\n\\begin{subequations}\\label{h}\n\\end{subequations}\n\
+       \\end{subequations}\n\\begin{subequations}\\label{outer}\n\\begin{subequations}\\label{inner}\n\
+       \\begin{subequations}\\label{deep}\n\\end{subequations}\n\\end{subequations}\n\
+       \\begin{subequations}\\label{second}\n\\end{subequations}\n\\end{subequations}\n\
+       Text\\footnote{Noted \\begin{subequations}\\label{n}\\begin{subequations}\\label{m}\n\
+       \\end{subequations}\\end{subequations} done.}\n\
+       See \\ref{g}, \\ref{x}, \\ref{o}, \\ref{h}, \\ref{outer}, \\ref{inner}, \\ref{deep}, \\ref{second}, \\ref{n}, \
+       \\ref{m}.\n\\end{document}\n";
+    let html = html_of(tex);
+    let ids = assert_ids_reach_the_page(&converted("a.tex", tex, "a.xml"), &html);
+    assert_eq!(ids, [
+      "S0.E1",
+      "S0.E2",
+      "S0.E3",
+      "S0.E3.1",
+      "S0.E3.2",
+      "S0.E4",
+      "S0.E4.1",
+      "S0.E4.1.1",
+      "S0.E4.2",
+      "S0.E5",
+      "S0.E5.1"
+    ]);
+    assert_eq!(all(&html, r"<tbody[^>]*>\s*</tbody>"), [""; 0], "{html}");
+    assert_eq!(
+      all(&html, r#"<[a-z]+ id="S0\.E[0-9.]*"[^>]*>(</[a-z]+>)*"#),
+      [
+        r#"<div id="S0.E1" class="ltx_equationgroup"></div>"#,
+        r#"<table id="S0.E2" class="ltx_equation ltx_eqn_table">"#,
+        r#"<table id="S0.E3" class="ltx_equationgroup ltx_eqn_table">"#,
+        r#"<tr id="S0.E3.1" class="ltx_equation ltx_eqn_row ltx_align_baseline">"#,
+        r#"<tr id="S0.E3.2" class="ltx_eqn_row">"#,
+        r#"<div id="S0.E4" class="ltx_equationgroup">"#,
+        r#"<div id="S0.E4.1" class="ltx_equationgroup">"#,
+        r#"<div id="S0.E4.1.1" class="ltx_equationgroup"></div></div>"#,
+        r#"<div id="S0.E4.2" class="ltx_equationgroup"></div></div>"#,
+        r#"<span id="S0.E5" class="ltx_equationgroup">"#,
+        r#"<span id="S0.E5.1" class="ltx_equationgroup"></span></span>"#,
+      ]
+    );
+    assert_eq!(captured(&html, r##"<a href="#(S0\.E[0-9.]*)""##), [
+      "S0.E1",
+      "S0.E2",
+      "S0.E3",
+      "S0.E3.2",
+      "S0.E4",
+      "S0.E4.1",
+      "S0.E4.1.1",
+      "S0.E4.2",
+      "S0.E5",
+      "S0.E5.1"
+    ]);
+  }
+
+  /// The anchor is only for a group the table would leave empty (`f:grouprows`): one holding only a constraint keeps
+  /// its table and words (alone, nested, in a note; not a hidden one), and a tagged group with no row inside a table
+  /// is an id row, not an empty `tbody`. Hand-made XML: no binding writes `ltx:constraint` or the second shape.
+  #[test]
+  fn a_group_with_only_a_constraint_keeps_its_table() {
+    let xml = concat!(
+      r#"<?xml version="1.0" encoding="UTF-8"?>"#,
+      "\n",
+      r#"<document xmlns="http://dlmf.nist.gov/LaTeXML"><para xml:id="p1">"#,
+      r#"<equationgroup xml:id="E1" fragid="E1"><constraint>for all x</constraint></equationgroup>"#,
+      r#"<equationgroup xml:id="E2" fragid="E2"><tags><tag>(2)</tag></tags>"#,
+      r#"<equationgroup xml:id="E2.1" fragid="E2.1"><tags><tag>(2a)</tag></tags>"#,
+      r#"<equationgroup xml:id="E2.1.1" fragid="E2.1.1"/></equationgroup>"#,
+      r#"<equationgroup xml:id="E2.2" fragid="E2.2"/></equationgroup>"#,
+      r#"<equationgroup xml:id="E3" fragid="E3"><constraint hidden="true">hidden words</constraint></equationgroup>"#,
+      r#"<equationgroup xml:id="E4" fragid="E4"><equationgroup xml:id="E4.1" fragid="E4.1">"#,
+      r#"<constraint>nested words</constraint></equationgroup></equationgroup>"#,
+      r#"<equationgroup xml:id="E5" fragid="E5"><p>some text</p>"#,
+      r#"<equationgroup xml:id="E5.1" fragid="E5.1"><tags><tag>(5a)</tag></tags>"#,
+      r#"<equationgroup xml:id="E5.1.1" fragid="E5.1.1"><tags><tag>(5aa)</tag></tags></equationgroup></equationgroup>"#,
+      r#"<equationgroup xml:id="E5.2" fragid="E5.2"><tags><tag>(5b)</tag></tags></equationgroup>"#,
+      r#"<equationgroup><tags><tag>(5c)</tag></tags></equationgroup></equationgroup>"#,
+      r#"</para><para xml:id="p2"><p>Text<note role="footnote" mark="1" xml:id="n1" fragid="n1">In a note "#,
+      r#"<equationgroup xml:id="E6" fragid="E6"><equationgroup xml:id="E6.1" fragid="E6.1"/></equationgroup> and "#,
+      r#"<equationgroup xml:id="E7" fragid="E7"><constraint>note words</constraint></equationgroup></note></p></para>"#,
+      "</document>\n"
+    );
+    let html = converted("a.xml", xml, "a.html");
+    assert_eq!(assert_ids_reach_the_page(xml, &html).len(), 15);
+    assert_eq!(all(&html, r"<tbody[^>]*>\s*</tbody>"), [""; 0], "{html}");
+    assert_eq!(all(&html, r#"<[a-z]+ id="E[0-9.]*"[^>]*>(</[a-z]+>)*"#), [
+      r#"<table id="E1" class="ltx_equationgroup ltx_eqn_table">"#,
+      r#"<div id="E2" class="ltx_equationgroup">"#,
+      r#"<div id="E2.1" class="ltx_equationgroup">"#,
+      r#"<div id="E2.1.1" class="ltx_equationgroup"></div></div>"#,
+      r#"<div id="E2.2" class="ltx_equationgroup"></div></div>"#,
+      r#"<div id="E3" class="ltx_equationgroup"></div>"#,
+      r#"<table id="E4" class="ltx_equationgroup ltx_eqn_table">"#,
+      r#"<tbody id="E4.1">"#,
+      r#"<table id="E5" class="ltx_equationgroup ltx_eqn_table">"#,
+      r#"<tbody id="E5.1">"#,
+      r#"<tr id="E5.1.1" class="ltx_eqn_row">"#,
+      r#"<tr id="E5.2" class="ltx_eqn_row">"#,
+      r#"<span id="E6" class="ltx_equationgroup">"#,
+      r#"<span id="E6.1" class="ltx_equationgroup"></span></span>"#,
+      r#"<span id="E7" class="ltx_equationgroup ltx_eqn_table">"#,
+    ]);
+    assert_eq!(
+      all(
+        &html,
+        r#"<(td|span) class="ltx_eqn_cell[^>]*>[^<]*(<span class="ltx_constraint">[^<]*</span>)?"#
+      ),
+      [
+        r#"<td class="ltx_eqn_cell ltx_align_right" colspan="2"><span class="ltx_constraint">for all x</span>"#,
+        r#"<td class="ltx_eqn_cell ltx_align_right" colspan="2"><span class="ltx_constraint">nested words</span>"#,
+        r#"<td class="ltx_eqn_cell ltx_align_left" style="white-space:normal;" colspan="3">some text"#,
+        r#"<td class="ltx_eqn_cell" colspan="3">"#,
+        r#"<td class="ltx_eqn_cell" colspan="3">"#,
+        r#"<span class="ltx_eqn_cell ltx_align_right ltx_colspan ltx_colspan_2"><span class="ltx_constraint">note words</span>"#,
+      ]
+    );
+    assert!(!html.contains("hidden words"), "{html}");
+  }
+
+  /// The cells of an equation table in a note are spans, which take no `colspan`/`rowspan`: a colspan is the classes
+  /// `ltx_colspan ltx_colspan_N` there (the tabular template's), a rowspan nothing; the same displays outside the note
+  /// keep the attributes on their `td`s. In order: the lone equation in a group of aligned ones, the align's id row,
+  /// `\intertext`, a short row's padding, `\lefteqn`'s cell.
+  #[test]
+  fn a_span_cell_of_an_equation_table_has_no_span_attribute() {
+    let html = html_of(
+      "\\documentclass{article}\n\\usepackage{amsmath}\n\
+       \\newcommand\\displays{\\begin{subequations}\\begin{equation} a=b \\end{equation}\n\
+       \\begin{align} a&=b & c&=d\\\\ \\intertext{and} e&=f \\end{align}\\end{subequations}\n\
+       \\begin{eqnarray} \\lefteqn{a+b+c}\\\\ &=&b \\end{eqnarray}\n\
+       \\begin{gather} a=b\\\\ c=d \\end{gather}}\n\
+       \\begin{document}\nText\\footnote{Note \\displays done.}\n\\displays\n\\end{document}\n",
+    );
+    assert_eq!(
+      all(&html, r"<span[^>]*(rowspan|colspan)="),
+      [""; 0],
+      "{html}"
+    );
+    assert_eq!(all(&html, r"<span[^>]*ltx_colspan[^>]*>"), [
+      r#"<span class="ltx_eqn_cell ltx_align_center ltx_colspan ltx_colspan_4">"#,
+      r#"<span class="ltx_eqn_cell ltx_colspan ltx_colspan_7">"#,
+      r#"<span class="ltx_eqn_cell ltx_align_left ltx_colspan ltx_colspan_7" style="white-space:normal;">"#,
+      r#"<span class="ltx_eqn_cell ltx_eqn_center_padright ltx_colspan ltx_colspan_3">"#,
+      r#"<span class="ltx_td ltx_align_left ltx_eqn_cell ltx_colspan ltx_colspan_3">"#,
+    ]);
+    assert_eq!(all(&html, r"<td[^>]*colspan=[^>]*>"), [
+      r#"<td class="ltx_eqn_cell ltx_align_center" colspan="4">"#,
+      r#"<td class="ltx_eqn_cell" colspan="7">"#,
+      r#"<td class="ltx_eqn_cell ltx_align_left" style="white-space:normal;" colspan="7">"#,
+      r#"<td class="ltx_eqn_cell ltx_eqn_center_padright" colspan="3">"#,
+      r#"<td colspan="3" class="ltx_td ltx_align_left ltx_eqn_cell">"#,
+    ]);
+    let number = r#"class="ltx_eqn_cell ltx_eqn_eqno ltx_align_middle ltx_align_right">"#;
+    assert_eq!(
+      html.matches(&format!("<span {number}")).count(),
+      7,
+      "{html}"
+    );
+    assert_eq!(
+      html
+        .matches(&format!(r#"<td rowspan="1" {number}"#))
+        .count(),
+      7,
+      "{html}"
+    );
+  }
+
+  /// A formula with a class of its own (`\centering` in a caption) keeps `ltx_Math` before it; Perl's stylesheet
+  /// copied the `m:math`'s class over the one it had just written.
+  #[test]
+  fn a_formula_with_a_class_keeps_ltx_math() {
+    let html = html_of(
+      "\\documentclass{article}\n\\usepackage{subfig}\n\\begin{document}\n\\begin{figure}\n\
+       \\subfloat[\\centering $\\lambda = 10$.]{A}\n\\caption{\\centering $x$ is here}\n\\end{figure}\n$y=1$\n\
+       \\end{document}\n",
+    );
+    assert_eq!(all(&html, r#"<math id="[^"]*" class="[^"]*""#), [
+      r#"<math id="S0.F1.sf1.m2" class="ltx_Math ltx_centering""#,
+      r#"<math id="S0.F1.m2" class="ltx_Math ltx_centering""#,
+      r#"<math id="p1.m1" class="ltx_Math""#,
+    ]);
+    assert_eq!(all(&html, "<math ").len(), 3, "{html}");
+  }
+
+  /// The link of a glossary reference is on its `a` alone: the `abbr` (a short form) or `span` inside has no `href`
+  /// (Perl repeats it there). acronym's `\ac`, `\acl`; glossaries' `\gls` is `anchor_in_a_link`'s and issue 1208's.
+  #[test]
+  fn a_glossary_reference_s_inner_element_has_no_href() {
+    let html = html_of(
+      "\\documentclass{article}\n\\usepackage{hyperref}\n\\usepackage{acronym}\n\\begin{document}\n\
+       First \\ac{DNA} then \\ac{DNA} and \\acl{DNA}.\n\\begin{acronym}\n\
+       \\acro{DNA}{deoxyribonucleic acid}\n\\end{acronym}\n\\end{document}\n",
+    );
+    let long = r##"<a href="#id1"><span title="deoxyribonucleic acid" class="ltx_glossaryref">"##;
+    let short = r##"<a href="#id1"><abbr title="deoxyribonucleic acid" class="ltx_glossaryref">"##;
+    assert_eq!(all(&html, r##"<a href="#id1">[^>]*>"##), [
+      long, short, short, long
+    ]);
+    assert_eq!(all(&html, r"<(abbr|span)[^>]* href="), [""; 0], "{html}");
+  }
+
+  /// An ORCID link in a superscript (`$^{\href{https://orcid.org/…}{ID}}$` after a name; witnesses 2201.07362,
+  /// 2302.01163, 2208.08888) is the contact's one link: no second `a` around the `sup`, made from the contact's text.
+  /// The link text is a symbol: the witnesses' "ID" converts too, with a false Warning of the frontmatter content
+  /// check (row ORCIDGUARDWARN).
+  #[test]
+  fn an_orcid_link_in_a_superscript_is_the_only_link() {
+    let html = html_of(
+      "\\documentclass[journal]{IEEEtran}\n\\usepackage{hyperref}\n\\begin{document}\n\\title{A Title}\n\
+       \\author{Kiarash Aryankia$^{\\href{https://orcid.org/0000-0002-4751-3925}{\\dagger}}$, \
+       \\IEEEmembership{Student Member, IEEE} and Rastko Selmic}\n\\maketitle\nText.\n\\end{document}\n",
+    );
+    assert_eq!(
+      all(
+        &html,
+        r#"<span class="ltx_contact ltx_role_orcid">(<[^>]*>){2}"#
+      ),
+      [concat!(
+        r#"<span class="ltx_contact ltx_role_orcid"><sup class="ltx_sup">"#,
+        r#"<a href="https://orcid.org/0000-0002-4751-3925" title="ORCID 0000-0002-4751-3925" "#,
+        r#"class="ltx_ref ltx_orcid ltx_font_italic" style="font-size:70%;--ltx-font-scale:0.7;">"#
+      )]
+    );
+    assert_eq!(all(&html, r#"href="https://orcid\.org/[^"]*""#), [
+      r#"href="https://orcid.org/0000-0002-4751-3925""#
+    ]);
+    assert_eq!(all(&html, r"<a [^>]*>(<sup[^>]*>)+<a "), [""; 0], "{html}");
+  }
+
+  /// A link in a contact's note is not the contact's own (`f:contact-refs`): an orcid, email or url contact with
+  /// such a note still gets its link, and the note is set after it, not inside (no link in a link); a contact with
+  /// a link of its own, or with a note that holds none, is as before. Hand-made XML: no TeX input was found for it.
+  #[test]
+  fn a_link_in_a_contact_s_note_is_not_the_contact_s_link() {
+    let note =
+      |mark: usize, text: &str| format!(r#"<note role="footnote" mark="{mark}">{text}</note>"#);
+    let linked = |mark: usize| note(mark, r#"see <ref href="http://example.org/n">n</ref>"#);
+    let xml = format!(
+      concat!(
+        r#"<?xml version="1.0" encoding="UTF-8"?>"#,
+        "\n",
+        r#"<document xmlns="http://dlmf.nist.gov/LaTeXML"><creator role="author"><personname>A</personname>"#,
+        r#"<contact role="orcid">0000-0001-2345-6789{}</contact>"#,
+        r#"<contact role="orcid"><sup><ref href="https://orcid.org/0000-0003-2345-6789">ID</ref></sup>{}</contact>"#,
+        r#"<contact role="orcid">0000-0004-2345-6789{}</contact>"#,
+        r#"<contact role="email">a@b.org{}</contact>"#,
+        r#"<contact role="url">http://e.org{}</contact>"#,
+        "</creator></document>\n"
+      ),
+      linked(1),
+      linked(2),
+      note(3, "plain"),
+      linked(4),
+      linked(5)
+    );
+    let html = converted("a.xml", &xml, "a.html");
+    assert_eq!(
+      all(
+        &html,
+        r#"<span class="ltx_contact [^>]*>(<sup[^>]*>)?<a [^>]*>[^<]*</a>"#
+      ),
+      [
+        r#"<span class="ltx_contact ltx_role_orcid"><a href="https://orcid.org/0000-0001-2345-6789">0000-0001-2345-6789</a>"#,
+        concat!(
+          r#"<span class="ltx_contact ltx_role_orcid"><sup class="ltx_sup">"#,
+          r#"<a href="https://orcid.org/0000-0003-2345-6789" title="" class="ltx_ref">ID</a>"#
+        ),
+        r#"<span class="ltx_contact ltx_role_email"><a href="mailto:a@b.org">a@b.org</a>"#,
+        r#"<span class="ltx_contact ltx_role_url"><a href="http://e.org">http://e.org</a>"#,
+      ],
+      "{html}"
+    );
+    // the plain note stays inside its contact's link, as before
+    assert_eq!(
+      all(
+        &html,
+        r#"<a href="https://orcid.org/0000-0004-2345-6789">[^<]*<span class="ltx_note [^>]*>"#
+      )
+      .len(),
+      1,
+      "{html}"
+    );
+    assert_eq!(
+      captured(&html, r#"<a href="(http://example.org/n)""#).len(),
+      4,
+      "{html}"
+    );
+    assert_eq!(
+      all(&html, r"<a [^>]*>([^<]|<[^/a][^>]*>|</[^a][^>]*>)*<a "),
+      [""; 0],
+      "{html}"
+    );
+  }
+
+  /// A tab or newline between the tokens of an element's class (kept by a character reference) separates them as a
+  /// space does: the font's token is still found there, not added again.
+  #[test]
+  fn a_tab_separates_class_tokens() {
+    let xml = concat!(
+      r#"<?xml version="1.0" encoding="UTF-8"?>"#,
+      "\n",
+      r#"<document xmlns="http://dlmf.nist.gov/LaTeXML"><para xml:id="p1"><p>"#,
+      r#"<text class="ltx_font_bold&#9;y&#10;z" font="bold">A5</text>"#,
+      r#"<text class="ltx_font_boldsymbol&#9;y" font="bold">A3</text></p></para></document>"#,
+      "\n"
+    );
+    let html = converted("a.xml", xml, "a.html");
+    assert_eq!(all(&html, r#"<span class="[^"]*">A[0-9]</span>"#), [
+      "<span class=\"ltx_text ltx_font_bold\ty\nz\">A5</span>",
+      "<span class=\"ltx_text ltx_font_boldsymbol\ty ltx_font_bold\">A3</span>",
+    ]);
+  }
+
+  /// No class on the page names a token twice: a listing (`ltx_listing`), `\centerline` in `{center}`
+  /// (`ltx_align_center`; math/0510448, 2309.00005), a break between the pieces of a float (`ltx_break`;
+  /// astro-ph/0106027) and IEEEtran's bold biography name (`ltx_font_bold`). Perl repeats each.
+  #[test]
+  fn no_class_repeats_a_token() {
+    let html = html_of(
+      "\\documentclass{IEEEtran}\n\\usepackage{listings,graphicx}\n\\begin{document}\n\\section{A}\n\
+       \\begin{lstlisting}\nint x;\n\\end{lstlisting}\n\\begin{center}\n\
+       \\centerline{\\parbox{2.5in}{David\\\\Dept}}\n\\end{center}\n\\begin{figure}\n\\caption{Spectra}\n\
+       \\rule{2cm}{1cm}\n\n\\null\n\\vskip -1.0in\n\\end{figure}\n\
+       \\begin{IEEEbiographynophoto}{\\textbf{Ann Other}}\nreceived.\n\\end{IEEEbiographynophoto}\n\
+       \\end{document}\n",
+    );
+    let repeated: Vec<String> = all(&html, r#" class="[^"]*""#)
+      .into_iter()
+      .filter(|class| {
+        let tokens: Vec<&str> = class[8..class.len() - 1].split_whitespace().collect();
+        tokens
+          .iter()
+          .any(|token| tokens.iter().filter(|other| other == &token).count() > 1)
+      })
+      .collect();
+    assert_eq!(repeated, [""; 0], "{html}");
+    for once in [
+      r#"<div class="ltx_listing ltx_lstlisting">"#,
+      r#"<p class="ltx_p ltx_align_center">"#,
+      r#"<br class="ltx_break">"#,
+      r#"<span class="ltx_text ltx_font_bold">Ann Other</span>"#,
+    ] {
+      assert_eq!(html.matches(once).count(), 1, "{once}\n{html}");
+    }
   }
 }

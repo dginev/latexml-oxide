@@ -147,10 +147,10 @@ fn null_delimiter_draws_nothing() {
     expected.iter().map(String::as_str).collect::<Vec<_>>(),
     "{html}"
   );
-  // Controls, never on the retry's path: an unparsed `\left[ x\right.` (as Perl) and a balanced fence.
+  // Controls, never on the retry's path: an unparsed `\left[ x\right.` (keeps `ltx_Math`) and a balanced fence.
   assert_eq!(
     maths[expected.len()],
-    r#"<math id="Sx2.p1.m1" class="ltx_math_unparsed" alttext="\left[x\right." display="inline"><mrow><mo>[</mo><mi>x</mi></mrow></math>"#
+    r#"<math id="Sx2.p1.m1" class="ltx_Math ltx_math_unparsed" alttext="\left[x\right." display="inline"><mrow><mo>[</mo><mi>x</mi></mrow></math>"#
   );
   assert_eq!(
     maths.last().copied(),

@@ -112,8 +112,9 @@
       <!-- copy id, class, style from PARENT ltx:Math -->
       <xsl:call-template name="add_id"/>
       <xsl:call-template name="add_attributes"/>
-      <!-- but copy OTHER m:math attributes -->
-      <xsl:for-each select="m:math/@*">
+      <!-- but copy OTHER m:math attributes (latexml-oxide: not its class, a copy of the ltx:Math's own, which
+           overwrote the ltx_Math just written; Perl loses it) -->
+      <xsl:for-each select="m:math/@*[local-name() != 'class']">
         <xsl:apply-templates select="." mode="copy-attribute"/>
       </xsl:for-each>
       <xsl:apply-templates select="m:math/*"/>

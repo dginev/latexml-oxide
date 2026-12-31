@@ -141,12 +141,6 @@
     </xsl:element>
   </xsl:template>
 
-  <xsl:template match="ltx:listing" mode="classes">
-    <xsl:param name="context"/>
-    <xsl:apply-templates select="." mode="base-classes"/>
-    <xsl:text> ltx_listing</xsl:text>
-  </xsl:template>
-
   <xsl:template match="ltx:listing[@data]" mode="begin">
     <xsl:param name="context"/>
     <xsl:element name="{f:blockelement($context,'div')}" namespace="{$html_ns}">
@@ -372,7 +366,7 @@
 
   <xsl:template match="ltx:equationgroup|ltx:equation" mode="constraints">
     <xsl:param name="context"/>
-    <xsl:apply-templates select="ltx:constraint[not(@hidden='true')]">
+    <xsl:apply-templates select="f:shown-constraints(.)">
       <xsl:with-param name="context" select="$context"/>
     </xsl:apply-templates>
   </xsl:template>
@@ -463,14 +457,49 @@
     </func:result>
   </func:function>
 
+  <!-- (latexml-oxide) What a group's table sets: its equations, groups and text (f:rowkids) and its shown
+       constraints (f:shown-constraints). The templates that write them and f:grouprows select through these two,
+       so "a group with nothing to write" cannot drift from what the table writes. -->
+  <func:function name="f:rowkids">
+    <xsl:param name="groups"/>
+    <func:result select="$groups/ltx:equationgroup | $groups/ltx:equation | $groups/ltx:p"/>
+  </func:function>
+
+  <func:function name="f:shown-constraints">
+    <xsl:param name="nodes"/>
+    <func:result select="$nodes/ltx:constraint[not(@hidden='true')]"/>
+  </func:function>
+
+  <!-- (latexml-oxide) Everything these equations/equationgroups set as rows of one table, through nested
+       equationgroups at any depth (only group children are walked, as f:showstag does: a display nested in a
+       cell's box is its own table). Empty: the group writes no row. -->
+  <func:function name="f:grouprows">
+    <xsl:param name="nodes"/>
+    <xsl:variable name="groups" select="$nodes[self::ltx:equationgroup]"/>
+    <xsl:choose>
+      <xsl:when test="$groups">
+        <func:result select="$nodes[not(self::ltx:equationgroup)] | f:shown-constraints($groups)
+                             | f:grouprows(f:rowkids($groups))"/>
+      </xsl:when>
+      <xsl:otherwise>
+        <func:result select="$nodes"/>
+      </xsl:otherwise>
+    </xsl:choose>
+  </func:function>
+
+  <!-- (latexml-oxide) always a number, 0 for no equation: Perl's returned nothing for an empty set, so a group
+       holding text alone wrote colspan="NaN" (witness 1902.04813). -->
   <func:function name="f:maxcolumns">
     <xsl:param name="equations"/>
-    <xsl:for-each select="$equations">
-      <xsl:sort select="f:countcolumns(.)" data-type="number" order="descending"/>
-      <xsl:if test="position()=1">
-        <func:result><xsl:value-of select="f:countcolumns(.)"/></func:result>
-      </xsl:if>
-    </xsl:for-each>
+    <xsl:variable name="max">
+      <xsl:for-each select="$equations">
+        <xsl:sort select="f:countcolumns(.)" data-type="number" order="descending"/>
+        <xsl:if test="position()=1">
+          <xsl:value-of select="f:countcolumns(.)"/>
+        </xsl:if>
+      </xsl:for-each>
+    </xsl:variable>
+    <func:result select="number(concat('0',$max))"/>
   </func:function>
 
   <!-- These are the top-level templates for handling aligned equationgroups,
@@ -479,9 +508,23 @@
        and equations are set. -->
   <xsl:template match="ltx:equationgroup" mode="aligned">
     <xsl:param name="context"/>
-    <xsl:param name="ncolumns"
-               select="f:maxcolumns(ltx:equation | ltx:equationgroup/ltx:equation)"/>
+    <xsl:param name="rows" select="f:grouprows(.)"/>
+    <xsl:param name="ncolumns" select="f:maxcolumns($rows[self::ltx:equation])"/>
     <xsl:text>&#x0A;</xsl:text>
+    <xsl:choose>
+    <!-- (latexml-oxide) a group with no row (a subequations closed before its equations, or left empty) is the
+         target of its label and no table: an empty tbody is invalid (witnesses cond-mat/0101378, quant-ph/0007111).
+         The groups nested in it are anchors inside it, so every id below it is on the page. -->
+    <xsl:when test="not($rows)">
+      <xsl:element name="{f:blockelement($context,'div')}" namespace="{$html_ns}">
+        <xsl:call-template name="add_id"/>
+        <xsl:call-template name="add_attributes"/>
+        <xsl:apply-templates select="ltx:equationgroup" mode="aligned">
+          <xsl:with-param name="context" select="$context"/>
+        </xsl:apply-templates>
+      </xsl:element>
+    </xsl:when>
+    <xsl:otherwise>
     <xsl:element name="{f:blockelement($context,'table')}" namespace="{$html_ns}">
       <xsl:call-template name="add_id"/>
       <xsl:call-template name="add_attributes">
@@ -508,6 +551,8 @@
       </xsl:apply-templates>
       <xsl:text>&#x0A;</xsl:text>
     </xsl:element>
+    </xsl:otherwise>
+    </xsl:choose>
   </xsl:template>
 
   <!-- Top-level aligned single equation establishes a table into which the equations
@@ -547,6 +592,15 @@
   <xsl:template match="*" mode="aligned-begin"/>
   <xsl:template match="*" mode="aligned-end"/>
 
+  <!-- (latexml-oxide) The cells of an equation table in inline context (a note, a caption) are spans, which take no
+       colspan/rowspan attribute: there a colspan is the classes the tabular template writes (ltx_colspan
+       ltx_colspan_N), a rowspan nothing (span.ltx_rowspan is absolutely positioned). -->
+  <func:function name="f:eqn-colspan-class">
+    <xsl:param name="context"/>
+    <xsl:param name="n"/>
+    <func:result select="f:if($context = 'inline',concat(' ltx_colspan ltx_colspan_',$n),'')"/>
+  </func:function>
+
   <!-- ======================================================================
        Generate the padding column (td) for a (potentially) numbered row
        in an aligned equationgroup|equation.
@@ -583,7 +637,9 @@
                                 )"/>
           <xsl:text>&#x0A;</xsl:text>
           <xsl:element name="{f:blockelement($context,'td')}" namespace="{$html_ns}">
-            <xsl:attribute name="rowspan"><xsl:value-of select="$nrows"/></xsl:attribute>
+            <xsl:if test="$context != 'inline'">
+              <xsl:attribute name="rowspan"><xsl:value-of select="$nrows"/></xsl:attribute>
+            </xsl:if>
             <xsl:attribute name="class">
               <xsl:value-of select="concat('ltx_eqn_cell ltx_eqn_eqno ltx_align_middle ltx_align_',$side)"/>
             </xsl:attribute>
@@ -612,7 +668,9 @@
                                 )"/>
           <xsl:text>&#x0A;</xsl:text>
           <xsl:element name="{f:blockelement($context,'td')}" namespace="{$html_ns}">
-            <xsl:attribute name="rowspan"><xsl:value-of select="$nrows"/></xsl:attribute>
+            <xsl:if test="$context != 'inline'">
+              <xsl:attribute name="rowspan"><xsl:value-of select="$nrows"/></xsl:attribute>
+            </xsl:if>
             <xsl:attribute name="class">
               <xsl:value-of select="concat('ltx_eqn_cell ltx_eqn_eqno ltx_align_middle ltx_align_',$side)"/>
             </xsl:attribute>
@@ -680,8 +738,11 @@
     <xsl:text>&#x0A;</xsl:text>
     <xsl:element name="{f:blockelement($context,'td')}" namespace="{$html_ns}">
       <xsl:attribute name="class">
-      <xsl:value-of select="concat('ltx_eqn_cell ltx_eqn_',$eqpos,'_padright')"/></xsl:attribute>
+      <xsl:value-of select="concat('ltx_eqn_cell ltx_eqn_',$eqpos,'_padright')"/>
       <xsl:if test="$extrapad > 0">
+        <xsl:value-of select="f:eqn-colspan-class($context,$extrapad+1)"/>
+      </xsl:if></xsl:attribute>
+      <xsl:if test="$extrapad > 0 and $context != 'inline'">
         <xsl:attribute name="colspan">
           <xsl:value-of select="$extrapad+1"/>
         </xsl:attribute>
@@ -745,11 +806,15 @@
     <xsl:element name="{f:blockelement($context,'tr')}" namespace="{$html_ns}">
       <xsl:attribute name="class">ltx_eqn_row ltx_align_baseline</xsl:attribute>
       <xsl:element name="{f:blockelement($context,'td')}" namespace="{$html_ns}">
-        <xsl:attribute name="class">ltx_eqn_cell ltx_align_left</xsl:attribute>
-        <xsl:attribute name="style">white-space:normal;</xsl:attribute>
-        <xsl:attribute name="colspan">
-          <xsl:value-of select="3+$ncolumns"/>
+        <xsl:attribute name="class">
+          <xsl:value-of select="concat('ltx_eqn_cell ltx_align_left',f:eqn-colspan-class($context,3+$ncolumns))"/>
         </xsl:attribute>
+        <xsl:attribute name="style">white-space:normal;</xsl:attribute>
+        <xsl:if test="$context != 'inline'">
+          <xsl:attribute name="colspan">
+            <xsl:value-of select="3+$ncolumns"/>
+          </xsl:attribute>
+        </xsl:if>
         <xsl:apply-templates select="." mode="begin">
           <xsl:with-param name="context" select="$context"/>
         </xsl:apply-templates>
@@ -786,8 +851,10 @@
                   select="$padtag and not(ltx:tags and ltx:equation
                                           and not(descendant::ltx:equationgroup/ltx:tags | descendant::ltx:equation/ltx:tags))"/>
     <xsl:choose>
-      <!-- IF we can't wrap with tbody, or don't need to (have no id & all children will wrap)-->
-      <xsl:when test="$spanned or (not(child::ltx:tags) and not(parent::ltx:equationgroup and @fragid))">
+      <!-- IF we can't wrap with tbody, or don't need to (have no id & all children will wrap)
+           (latexml-oxide) or the tbody would be empty (no row, no id row of a nested group): its id on the dummy row -->
+      <xsl:when test="$spanned or (not(child::ltx:tags) and not(parent::ltx:equationgroup and @fragid))
+                      or not(f:grouprows(.) or .//ltx:equationgroup[@fragid])">
         <!-- but without tbody, if id hasn't been handled (by html:table), add dummy row -->
         <xsl:if test="@fragid and parent::ltx:equationgroup">
           <xsl:element name="{f:blockelement($context,'tr')}" namespace="{$html_ns}">
@@ -795,8 +862,12 @@
           <xsl:attribute name="class">ltx_eqn_row</xsl:attribute>
             <xsl:element name="{f:blockelement($context,'td')}" namespace="{$html_ns}"> <!--Empty, too
 -->
-              <xsl:attribute name="class">ltx_eqn_cell</xsl:attribute>
-              <xsl:attribute name="colspan"><xsl:value-of select="$ncolumns+3"/></xsl:attribute>
+              <xsl:attribute name="class">
+                <xsl:value-of select="concat('ltx_eqn_cell',f:eqn-colspan-class($context,$ncolumns+3))"/>
+              </xsl:attribute>
+              <xsl:if test="$context != 'inline'">
+                <xsl:attribute name="colspan"><xsl:value-of select="$ncolumns+3"/></xsl:attribute>
+              </xsl:if>
             </xsl:element>
           </xsl:element>
         </xsl:if>
@@ -836,7 +907,7 @@
       <xsl:with-param name="context" select="$context"/>
       <xsl:with-param name="spanned" select="$spanned"/>
     </xsl:apply-templates>
-    <xsl:apply-templates select="ltx:equationgroup | ltx:equation | ltx:p" mode="inalignment">
+    <xsl:apply-templates select="f:rowkids(.)" mode="inalignment">
       <xsl:with-param name="padtag" select="$padtag"/>
       <xsl:with-param name="ncolumns" select="$ncolumns"/>
       <xsl:with-param name="context" select="$context"/>
@@ -1007,8 +1078,11 @@
           <xsl:element name="{f:blockelement($context,'td')}" namespace="{$html_ns}">
             <xsl:attribute name="class">
               <xsl:value-of select="concat('ltx_eqn_cell ltx_align_',$eqpos)"/>
+              <xsl:if test="$ncolumns > 1">
+                <xsl:value-of select="f:eqn-colspan-class($context,$ncolumns)"/>
+              </xsl:if>
             </xsl:attribute>
-            <xsl:if test="$ncolumns > 1">
+            <xsl:if test="$ncolumns > 1 and $context != 'inline'">
               <xsl:attribute name="colspan"><xsl:value-of select="$ncolumns"/></xsl:attribute>
             </xsl:if>
             <!-- Hopefully, ltx:MathFork has been handled by the above cases;
@@ -1045,17 +1119,20 @@
     <xsl:param name="ncolumns"/>
     <xsl:param name="eqpos"
                select="f:if(ancestor-or-self::*[contains(@class,'ltx_fleqn')],'left','center')"/>
-    <xsl:if test="ltx:constraint[not(@hidden='true')]">
+    <xsl:if test="f:shown-constraints(.)">
       <xsl:text>&#x0A;</xsl:text>
       <xsl:element name="{f:blockelement($context,'tr')}" namespace="{$html_ns}">
           <xsl:attribute name="class">ltx_eqn_row</xsl:attribute>
         <xsl:element name="{f:blockelement($context,'td')}" namespace="{$html_ns}">
-          <xsl:attribute name="class">ltx_eqn_cell ltx_align_right</xsl:attribute>
           <!-- the $ncolumns of math, plus whatever endpadding, but NOT the number-->
-          <xsl:attribute name="colspan">
-            <xsl:value-of select="$ncolumns+2 + f:if(ancestor-or-self::ltx:equation[ltx:tags/ltx:tag[not(@role)]],1,0)"/>
-          <!--<xsl:value-of select="$ncolumns+2"/>-->
+          <xsl:variable name="span"
+                        select="$ncolumns+2 + f:if(ancestor-or-self::ltx:equation[ltx:tags/ltx:tag[not(@role)]],1,0)"/>
+          <xsl:attribute name="class">
+            <xsl:value-of select="concat('ltx_eqn_cell ltx_align_right',f:eqn-colspan-class($context,$span))"/>
           </xsl:attribute>
+          <xsl:if test="$context != 'inline'">
+            <xsl:attribute name="colspan"><xsl:value-of select="$span"/></xsl:attribute>
+          </xsl:if>
           <xsl:apply-templates select="." mode="constraints">
             <xsl:with-param name="context" select="$context"/>
           </xsl:apply-templates>
@@ -1081,11 +1158,12 @@
     <xsl:param name="context"/>
     <xsl:text>&#x0A;</xsl:text>
     <xsl:element name="{f:blockelement($context,'td')}" namespace="{$html_ns}">
-      <xsl:if test="@colspan">
+      <xsl:if test="@colspan and $context != 'inline'">
         <xsl:attribute name="colspan"><xsl:value-of select="@colspan"/></xsl:attribute>
       </xsl:if>
       <xsl:call-template name="add_attributes">
-        <xsl:with-param name="extra_classes" select="'ltx_eqn_cell'"/>
+        <xsl:with-param name="extra_classes"
+                        select="concat('ltx_eqn_cell',f:if(@colspan,f:eqn-colspan-class($context,@colspan),''))"/>
         <xsl:with-param name="extra_style">
           <xsl:if test="ancestor::ltx:equationgroup/@rowsep">
               <xsl:value-of select="concat('padding-top:',f:half(ancestor::ltx:equationgroup/@rowsep),';')"/>

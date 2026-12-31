@@ -13,7 +13,7 @@ const REPRO: &str = include_str!(
 fn linked_paragraph(page: &str) -> String {
   let link = |target: &str, title: &str, text: &str| {
     format!(
-      r#"<a href="{page}#glo.{target}"><span href="{page}#glo.{target}" title="{title}" class="ltx_glossaryref">{text}</span></a>"#
+      r#"<a href="{page}#glo.{target}"><span title="{title}" class="ltx_glossaryref">{text}</span></a>"#
     )
   };
   let erp = |text: &str| link("acronym.ERP", "Enterprise Resource Planning", text);

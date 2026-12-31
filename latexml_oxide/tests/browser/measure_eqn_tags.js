@@ -64,7 +64,7 @@ const pw = require('playwright-core');
                   .filter((c) => !/ltx_eqn_(center|left|right)_pad|ltx_eqn_eqno/.test(c.className))
                   .map((c) => Math.round(R(c).left - R(t).left)),
                 // A row of one spanning cell (\intertext): CSS tables ignore its colspan.
-                spanning: !!tr.querySelector(':scope > .ltx_eqn_cell[colspan]:only-child'),
+                spanning: !!tr.querySelector(':scope > .ltx_eqn_cell:is([colspan], .ltx_colspan):only-child'),
                 // The row's formulas' vertical extent (unrounded): a row's must not reach into the next's.
                 math: ms.length ? [Math.min(...ms.map((m) => m.top)), Math.max(...ms.map((m) => m.bottom))] : null,
               };

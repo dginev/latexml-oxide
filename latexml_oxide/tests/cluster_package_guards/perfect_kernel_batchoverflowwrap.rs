@@ -121,7 +121,7 @@ fn numbered_breaklines_listing_lines_hold_no_indentation() {
   let space = r#"<span class="ltx_text ltx_lst_space"> </span>"#;
   let id = |name: &str| format!(r#"<span class="ltx_text ltx_lst_identifier">{name}</span>"#);
   let expected = [
-    r#"<div class="ltx_listing ltx_lst_breaklines ltx_lst_language_Python ltx_lst_numbers_left ltx_lstlisting ltx_listing">"#,
+    r#"<div class="ltx_listing ltx_lst_breaklines ltx_lst_language_Python ltx_lst_numbers_left ltx_lstlisting">"#,
     r#"<div class="ltx_listing_data"><a href="data:text/plain;base64,ZGVmIGYoeCk6CiAgICByZXR1cm4gc29tZV9yZWFsbHlfbG9uZ19mdW5jdGlvbl9uYW1lKGFyZ3VtZW50X29uZSwgYXJndW1lbnRfdHdvLCBhcmd1bWVudF90aHJlZSwgYXJndW1lbnRfZm91ciwgYXJndW1lbnRfZml2ZSk=" download="">⬇</a></div>"#,
     "\n",
     r#"<div id="lstnumberx1" class="ltx_listingline"><span class="ltx_tag ltx_tag_listingline">1</span>"#,

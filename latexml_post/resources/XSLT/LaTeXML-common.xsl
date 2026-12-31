@@ -189,6 +189,28 @@
     </func:result>
   </func:function>
 
+  <!-- (latexml-oxide) The tokens of $tokens (single spaces between) that $have lacks, a space before each. -->
+  <func:function name="f:new-tokens">
+    <xsl:param name="tokens"/>
+    <xsl:param name="have"/>
+    <xsl:variable name="token" select="substring-before(concat($tokens,' '),' ')"/>
+    <xsl:variable name="rest" select="substring-after($tokens,' ')"/>
+    <!-- (a tab or newline between $have's tokens, kept by a character reference, separates them as a space does) -->
+    <xsl:variable name="kept"
+                  select="f:if($token = '' or contains(concat(' ',translate($have,'&#x9;&#xA;&#xD;','   '),' '),concat(' ',$token,' ')),'',concat(' ',$token))"/>
+    <xsl:choose>
+      <xsl:when test="$rest = ''"><func:result select="$kept"/></xsl:when>
+      <xsl:otherwise><func:result select="concat($kept,f:new-tokens($rest,$have))"/></xsl:otherwise>
+    </xsl:choose>
+  </func:function>
+
+  <!-- (latexml-oxide) The links that are a contact's own: not those of a note inside it (the note's text is not the
+       contact's address), so such a contact still gets its link. -->
+  <func:function name="f:contact-refs">
+    <xsl:param name="contact"/>
+    <func:result select="$contact//ltx:ref[ancestor::*[self::ltx:note or self::ltx:contact][1][self::ltx:contact]]"/>
+  </func:function>
+
   <func:function name="f:subst">
     <xsl:param name="string"/>
     <xsl:param name="pattern"/>
@@ -559,13 +581,29 @@
     <xsl:apply-templates select="." mode="base-classes"/>
   </xsl:template>
 
+  <!-- (latexml-oxide) a break's own class already names it (the engine writes ltx_break; astro-ph/0106027), and a
+       break has no attribute that makes a class: its ltx_break once, then the rest of its class. -->
+  <xsl:template match="ltx:break[@class]" mode="classes">
+    <xsl:value-of select="concat('ltx_break',f:new-tokens(normalize-space(@class),'ltx_break'))"/>
+  </xsl:template>
+
   <xsl:template match="*" mode="base-classes">
     <xsl:value-of select="concat('ltx_',local-name(.))"/>
+    <!-- (latexml-oxide) a class names each token once (Perl repeats them): the element's own class may hold the
+         token of its font (IEEEtran's bold biography name) or of its alignment (\centerline in {center},
+         math/0510448, 2309.00005); ltx:break's own template drops the ltx_break of its class. -->
     <xsl:if test="@class">
       <xsl:value-of select="concat(' ',@class)"/> <!--Whatever strings that were given! -->
     </xsl:if>
     <xsl:if test="@font">
-      <xsl:value-of select="concat(' ',f:class-pref('ltx_font_',@font))"/>
+      <xsl:choose>
+        <xsl:when test="contains(@class,'ltx_font_')">
+          <xsl:value-of select="f:new-tokens(f:class-pref('ltx_font_',@font),@class)"/>
+        </xsl:when>
+        <xsl:otherwise>
+          <xsl:value-of select="concat(' ',f:class-pref('ltx_font_',@font))"/>
+        </xsl:otherwise>
+      </xsl:choose>
     </xsl:if>
     <xsl:if test="@role">
       <xsl:value-of select="concat(' ',f:class-pref('ltx_role_',@role))"/>
@@ -574,10 +612,24 @@
       <xsl:value-of select="concat(' ',f:class-pref('ltx_list_',@lists))"/>
     </xsl:if>
     <xsl:if test="@align">
-      <xsl:value-of select="concat(' ',f:class-pref('ltx_align_',@align))"/>
+      <xsl:choose>
+        <xsl:when test="contains(@class,'ltx_align_')">
+          <xsl:value-of select="f:new-tokens(f:class-pref('ltx_align_',@align),@class)"/>
+        </xsl:when>
+        <xsl:otherwise>
+          <xsl:value-of select="concat(' ',f:class-pref('ltx_align_',@align))"/>
+        </xsl:otherwise>
+      </xsl:choose>
     </xsl:if>
     <xsl:if test="@vattach">
-      <xsl:value-of select="concat(' ',f:class-pref('ltx_align_',@vattach))"/>
+      <xsl:choose>
+        <xsl:when test="contains(@class,'ltx_align_')">
+          <xsl:value-of select="f:new-tokens(f:class-pref('ltx_align_',@vattach),@class)"/>
+        </xsl:when>
+        <xsl:otherwise>
+          <xsl:value-of select="concat(' ',f:class-pref('ltx_align_',@vattach))"/>
+        </xsl:otherwise>
+      </xsl:choose>
     </xsl:if>
     <xsl:if test="@float">
       <xsl:value-of select="concat(' ',f:class-pref('ltx_align_float',@float))"/>
