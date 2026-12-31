@@ -1,0 +1,29 @@
+% mechanism: with the array package a cell ends `<{...} \relax \d@llarend` (array.sty:97-103 `\insert@column`), so a macro at the cell's end that
+%   reads its missing arguments from the template takes `\textonly@unskip` and `\relax`; ours had the cell group's `\endgroup` there.
+% shape:   a `\columncolor` column beside a `D` column, `@{ : }`, a `\multicolumn{2}{@{}c@{}}`
+% witness: shape of 2206.09548
+% oracle:  pdflatex 0 `!`, 1 page
+% engines: rust MAIN1725 3 E; release 0.8.0 0 E
+% expect:  0 errors, 0 warnings; rows "a 1.5 b", "c 2.5 (empty)"; "a : | b", "m" over both
+% status:  GREEN (CELLRELAX)
+% requires: dcolumn.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<text backgroundcolor="#FFFF00">a</text></td> <td align="char:."><Math mode="inline" tex="1.5"`
+% row:     has `</Math></td> <td/> </tr>`
+% row:     has `<tr> <td align="left" class="ltx_nopad_l">a :</td> <td align="center" class="ltx_nopad_l ltx_nopad_r">b</td> </tr> <tr> <td align="center" class="ltx_nopad_l ltx_nopad_r" colspan="2">m</td> </tr>`
+% row:     has `<p>Tail words survive.</p>`
+\documentclass{article}\usepackage{array,dcolumn,colortbl}
+\newcommand\two[2]{\mbox{#1}\mbox{#2}}
+\begin{document}
+\begin{tabular}{>{\columncolor{yellow}}lD{.}{.}{2}c}
+a\two & 1.5 & b \\
+c\two & 2.5 & \\
+\end{tabular}
+
+\begin{tabular}{@{}l@{ : }c@{}}
+a\two & b \\ \multicolumn{2}{@{}c@{}}{m\two} \\
+\end{tabular}
+
+Tail words survive.
+\end{document}

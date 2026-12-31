@@ -1,0 +1,21 @@
+% mechanism: `\newlist`'s type is a `\csname` operand and its depth a `\setcounter` value (enumitem.sty:1736, :1742):
+%            both may be macros
+% witness: none (sibling arguments of 2305.03559's `\newlist`)
+% oracle:  pdflatex 0 `!`; "(a) one (i) sub (b) two"
+% engines: rust MAIN1713: 9 errors and an element `<ltx:\ty>` (the XML is not well-formed)
+% expect:  0 errors; an enumerate two levels deep
+% status:  RED (MAIN1713) -> GREEN (pk/SINGLES4)
+% row:     errors 0
+% row:     warnings 0
+% row:     count 2 `<enumerate `
+% row:     count 1 `<tag>(a)</tag>`
+% row:     count 1 `<tag>(i)</tag>`
+% row:     count 1 `<tag>(b)</tag>`
+\documentclass{article}
+\usepackage{enumitem}
+\def\ty{enumerate}\def\dpth{2}
+\newlist{mylist}{\ty}{\dpth}
+\setlist[mylist,1]{label=(\alph*)}\setlist[mylist,2]{label=(\roman*)}
+\begin{document}
+\begin{mylist}\item one \begin{mylist}\item sub\end{mylist}\item two\end{mylist}
+\end{document}

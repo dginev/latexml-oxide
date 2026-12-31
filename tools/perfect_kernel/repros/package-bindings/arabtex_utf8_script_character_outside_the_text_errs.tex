@@ -1,0 +1,38 @@
+% mechanism: the binding makes a `_` or `^` a text character only inside utf8 Arabic text (a local state value in the
+%            groups of `\RL`, `\<…>` and the environments); after the group, and where the package hands the text back
+%            to LaTeX (`\LR{…}`, `<…>`, a `\footnote`: abidir.sty:21, arabtex.sty:490, acmd.sty:304), the kernel's
+%            script Error stands, as TeX's does; an argument set as Arabic text (`\textbf`, `\mbox`) has none
+% witness: 2106.07540 (its environment shape)
+% oracle:  pdflatex "Missing $ inserted" at each of the six (`a_b`, `c_d`, `e_f`, `g_h`, `i_j`, `k_l`; it stops at
+%          `<i_j>`, each form run alone); none at `m_n`, `o_p`
+% engines: rust MAIN1713: 8 errors (also `m_n`, `o_p`)
+% expect:  6 errors, one per script character outside the Arabic text; the characters as typed
+% status:  RED (MAIN1713) -> GREEN (pk/SINGLES4)
+% requires: arabtex.sty
+% preload: ar5iv.sty
+% row:     errors 6
+% row:     warnings 0
+% row:     has `<p xml:id="p3.1">tail a_b.</p>`
+% row:     has `<p xml:id="p4.1">في من then c_d.</p>`
+% row:     has `<p xml:id="p5.1">Roman في من then e_f.</p>`
+% row:     has `<p xml:id="p6.1">في g_h و i_j و<note mark="1" role="footnote" xml:id="footnote1">`
+% row:     has `</tags>k_l</note> و <text font="bold" xml:id="p6.1.1">m_n</text> و`
+% row:     has `و <text xml:id="p6.1.2">o_p</text> من</p>`
+\documentclass{article}
+\usepackage[utf8]{inputenc}
+\usepackage{arabtex}
+\usepackage{utf8}
+\begin{document}
+\setcode{utf8}
+Word
+\begin{RLtext}
+في من
+\end{RLtext}
+tail a_b.
+
+\RL{في من} then c_d.
+
+Roman \<في من> then e_f.
+
+\RL{في \LR{g_h} و <i_j> و\footnote{k_l} و \textbf{m_n} و \mbox{o_p} من}
+\end{document}

@@ -24,7 +24,10 @@ LoadDefinitions!({
   // empheq.sty:37-55: `overload` (and `overload2`, which adds `\[…\]`) gives the AMS environments empheq's options;
   // the rest go to mathtools.
   DeclareOption!("overload", { assign_value("empheq_overload", true, None); });
-  DeclareOption!("overload2", { assign_value("empheq_overload", true, None); });
+  DeclareOption!("overload2", {
+    assign_value("empheq_overload", true, None);
+    assign_value("empheq_overload2", true, None);
+  });
   DeclareOption!("oldmultline", None);
   DeclareOption!("newmultline", None);
   DeclareOption!("ntheorem", None);
@@ -60,9 +63,12 @@ LoadDefinitions!({
     \def\lx@empheq@go#1#2#3{\if\relax\detokenize{#1}\relax\expandafter\@firstoftwo\else\expandafter\@secondoftwo\fi
       {\csname lx@empheq@AmS@#2\endcsname#3}{\csname lx@empheq@AmS@#2\endcsname#3\lx@empheq@lead{#1}}}%
     \def\lx@empheq@resume{\expandafter\lx@empheq@lead@next\expandafter{\lx@empheq@left}}%
-    \def\lx@empheq@ov#1#2[#3]{\lx@empheq@setkeys{#3}\expandafter\lx@empheq@go\expandafter{\lx@empheq@left}{#1}{#2}}%
-    \def\lx@empheq@peek#1#2{\@ifnextchar[{\lx@empheq@ov{#1}{#2}}{\lx@empheq@ov{#1}{#2}[]}}%
+    \def\lx@empheq@ov#1#2#3{\lx@empheq@setkeys{#3}\expandafter\lx@empheq@go\expandafter{\lx@empheq@left}{#1}{#2}}%
     \def\lx@empheq@peekarg#1#2{\lx@empheq@peek{#1}{{#2}}}");
+  // An overloaded environment's option is a `[` that is the very next token (empheq.sty:968, :1013
+  // `\MaybeMHPrecedingSpacesOff`; mhsetup.sty:125-137): after a space or a line end the bracket is the formula's
+  // (`\begin{equation}⏎[t_0,\infty)\ni t`, 2205.00836, 2210.00839, 2409.00939). mathtools' `allowspaces` skips them.
+  DefMacro!("\\lx@empheq@peek{}{} MHOptional", "\\lx@empheq@ov{#1}{#2}{#3}");
 
   // `left` opens the first cell, read as the alignment reads a cell's head (tex.web §785 `align_peek`). A body that
   // opens with no cell (`\noalign`, `\hline`, `\intertext`) passes it on to the first cell after it; one that opens
@@ -206,6 +212,12 @@ LoadDefinitions!({
         def_macro(T_CS!(end), None, right, end_lock)?;
       }
     }
+  }
+
+  // empheq.sty:1038-1039: under `overload` alone `\[` is amsmath's own `equation*`, which reads no option
+  // (`\[[a,b) \ni t\]`); under `overload2` it is the overloaded one (:1056). `\]` ends either.
+  if overload && !lookup_bool("empheq_overload2") && is_defined("\\lx@empheq@AmS@begin@equation*") {
+    DefMacro!("\\[", "\\csname lx@empheq@AmS@begin@equation*\\endcsname", robust => true);
   }
 
   // Just pass on to the ams environment

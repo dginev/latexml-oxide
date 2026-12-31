@@ -1,0 +1,28 @@
+% mechanism: the list's `\item` is bound in the environment's group, so a nested `itemize` has its own; the nested
+%          list is a block in the open entry's phrase (an inline block), and an `\item` with no label is an entry
+% witness: 2207.00849 (raw items in the list; the nested list is the sibling shape)
+% oracle:  pdflatex 0 errors: "ANF A-Normal Form / • nested one / • nested two / Unlabelled item text. / CPS …"
+% engines: rust MAIN1716 and 0.8.0: 3 errors
+% status:  RED (never green) -> GREEN (SINGLES3)
+% requires: acronym.sty
+% row:     errors 0
+% row:     count 3 `<glossaryentry `
+% row:     has `role="definition">A-Normal Form <inline-block> <itemize xml:id="S0.I1"> <item xml:id="S0.I1.i1">`
+% row:     count 4 `<item `
+% row:     has `<p>nested two</p> </para> </item> </itemize> </inline-block></glossaryphrase> </glossaryentry> <glossaryentry xml:id="id2"> <glossaryphrase key="Unlabelled item text" role="definition">Unlabelled item text.</glossaryphrase> </glossaryentry> <glossaryentry key="CPS" xml:id="id3">`
+% row:     has `<p>is <glossaryref inlist="acronym" key="CPS" show="long"/>.</p>`
+% row:     has `<p>after one</p>`
+% row:     has `<p>Tail words survive.</p>`
+\documentclass{article}
+\usepackage{acronym}
+\begin{document}
+\begin{acronym}
+\item[ANF] A-Normal Form
+\begin{itemize}\item nested one \item nested two\end{itemize}
+\item Unlabelled item text.
+\acro{CPS}{Continuation Passing Style}
+\end{acronym}
+\begin{description}\item[\acs{CPS}] is \acl{CPS}.\end{description}
+\begin{itemize}\item after one\end{itemize}
+Tail words survive.
+\end{document}

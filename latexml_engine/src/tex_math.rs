@@ -67,6 +67,7 @@ fn merge_limits(pos: &str) {
 /// the .lof/.toc): set locally while such a copy is digested (`\lx@written@copy`, natbib's `\NAT@@wrout`). TeX never
 /// typesets the copy where it is made, so a `_` or `^` in its text is that character, with no Error — pdflatex gives
 /// none (OXIDIZED_DESIGN #550). Witnesses 1904.06560, 2205.04819 (natbib labels), 1303.1693, 1206.2108 (`\caption[short_x]`).
+/// A binding also sets it for text its package's own scanner typesets as typed (arabtex's utf8 text; 2106.07540).
 pub const WRITTEN_COPY: &str = "lx@written@copy";
 
 /// The state value naming a digestion that re-reads a source the document also typesets where it stands, set locally

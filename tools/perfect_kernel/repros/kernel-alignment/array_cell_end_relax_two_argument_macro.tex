@@ -1,0 +1,23 @@
+% mechanism: with the array package a cell ends `<{...} \relax \d@llarend` (array.sty:97-103 `\insert@column`), so a macro at the cell's end that
+%   reads its missing arguments from the template takes `\textonly@unskip` and `\relax`; ours had the cell group's `\endgroup` there.
+% shape:   `a\two &`, `\two` boxing its two arguments, `l|c`
+% witness: shape of 2206.09548
+% oracle:  pdflatex 0 `!`, 1 page
+% engines: rust MAIN1725 1 E; release 0.8.0 0 E
+% expect:  0 errors, 0 warnings; rows "a | Settings", "x | y"
+% status:  GREEN (CELLRELAX)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<tr> <td align="left" border="r" thead="row">a</td> <td align="center">Settings</td> </tr> <tr> <td align="left" border="r" thead="row">x</td> <td align="center">y</td> </tr>`
+% row:     has `</tabular> </para> <para xml:id="p2"> <p>Tail words survive.</p>`
+\documentclass{article}
+\usepackage{array}
+\newcommand\two[2]{\mbox{#1}\mbox{#2}}
+\begin{document}
+\begin{tabular}{l|c}
+a\two & Settings \\
+x & y \\
+\end{tabular}
+
+Tail words survive.
+\end{document}

@@ -1,0 +1,28 @@
+% mechanism: an empty `D` cell that a row end closes, after `\decimals` (see aastex_decimals_empty_cell_mid_row_errs_once):
+%          the row ends there, its other cells and the next row whole, one Error
+% witness: 2102.05079 (the head's shape; no paper has an empty data cell)
+% oracle:  pdflatex never finishes (`\zdoit#1 ` reads to the file's end): NOT valid input, ours errs once
+% engines: rust MAIN1716: 8 errors (group cascade)
+% status:  RED (MAIN1716) -> GREEN (SINGLES3)
+% requires: aastex701.cls
+% row:     errors 1
+% row:     count 3 `<tr>`
+% row:     has `<tr> <td align="left" border="t">G115</td> <td align="right" border="t" class="ltx_norightpad"><Math mode="inline" tex="9" text="9"`
+% row:     has `</Math></td> <td border="t"/> <td border="t"/> </tr> <tr> <td align="left" border="b">G117</td>`
+% row:     has `<td align="right" border="b" class="ltx_norightpad"><Math mode="inline" tex="35" text="35"`
+\documentclass[twocolumn]{aastex701}
+\begin{document}
+\begin{deluxetable*}{lDDcD}
+\tablecaption{Flux densities.}
+\tablehead{
+\colhead{ID} &\multicolumn2c{RA} &\multicolumn5c{Raw Flux}\\
+\colhead{} &\multicolumn2c{}
+}
+\decimals
+\startdata
+G115 & 9.58 & 438 & $\pm$ &\\
+G117 & 10.03 & 185 & $\pm$ & 35
+\enddata
+\end{deluxetable*}
+Tail words survive.
+\end{document}

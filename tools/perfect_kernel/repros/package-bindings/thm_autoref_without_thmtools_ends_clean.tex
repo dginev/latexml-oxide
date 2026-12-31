@@ -1,0 +1,17 @@
+% mechanism: `\usepackage{thm-autoref}` with no thmtools loads the thmtools binding too: more than TeX defines
+%          (`\declaretheorem` exists), and the document ends clean where TeX errs once
+% witness: 2611.12358 2609.21615 (the same binding)
+% oracle:  pdflatex 1 error ("No counter 'thmt@dummyctr' defined": thmtools.sty:43 defines it), "Theorem 1.1. A statement."
+% engines: rust MAIN1716: 1 error, 270,263 warnings and the time limit
+% status:  RED (MAIN1716) -> GREEN (SINGLES3)
+% row:     errors 0
+% row:     count 1 `<theorem `
+% row:     has `<tag>Theorem 1.1</tag>`
+\documentclass{article}
+\usepackage{amsthm}
+\usepackage{thm-autoref}
+\newtheorem{theorem}{Theorem}[section]
+\begin{document}
+\section{One}
+\begin{theorem}\label{t} A statement. \end{theorem}
+\end{document}

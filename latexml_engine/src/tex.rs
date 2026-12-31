@@ -465,9 +465,9 @@ LoadDefinitions!({
   if !IsDefined!(&T_CS!("\\OptionNotUsed")) {
     DefPrimitive!("\\OptionNotUsed", {});
   }
-  if !IsDefined!(&T_CS!("\\AtBeginDocument")) {
-    def_macro_noop("\\AtBeginDocument{}")?;
-  }
+  // No `\AtBeginDocument` here: generic files tell LaTeX from plain by it (babel.def:43, hyphen.cfg:44), and Perl's
+  // TeX.pool has none. Witnesses (`\input plainenc`): 1412.7992, 1403.2253, 1810.11005, 1211.2009, 1601.05984,
+  // 1701.08017, 1905.01439, 2111.08613.
   if !IsDefined!(&T_CS!("\\@addtofilelist")) {
     def_macro_noop("\\@addtofilelist{}")?;
   }

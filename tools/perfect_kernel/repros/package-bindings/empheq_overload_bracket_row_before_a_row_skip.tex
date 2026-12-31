@@ -1,0 +1,29 @@
+% mechanism: under empheq's `overload` an AMS display takes `[…]` as its option only when `[` is the very next token
+%   (empheq.sty:968, :1013 `\MaybeMHPrecedingSpacesOff`; mhsetup.sty:125-137); a row that starts with a bracket after a line end
+%   keeps it, in `align` and in `multline`. Read as the option, it ran to the `]` of `\\[2pt]` and the first row was dropped
+%   silently.
+% shape of: synthetic (2409.00939)
+% oracle:  pdflatex 0 `!`: rows "[a,b) = c (1)", "[d,e] = f (2)", "g = h (3)"; "[m,n) + x = y (4)"
+% engines: rust MAIN1718: 4 Errors; without the multline 0 Errors and the first row gone
+% expect:  the rows
+% row:     errors 0
+% row:     count 1 `tex="\displaystyle[a,b)=c"`
+% row:     count 1 `tex="\displaystyle[d,e]=f"`
+% row:     count 1 `tex="\displaystyle g=h"`
+% row:     count 1 `tex="[m,n)+x`
+% row:     has `Tail words [ok] here.`
+% status:  GREEN (EMPHEQOVLSPACE); RED (MAIN1718)
+\documentclass{article}
+\usepackage{amsmath}
+\usepackage[overload]{empheq}
+\begin{document}
+Head words.
+\begin{align}
+[a,b) &= c \\[2pt]
+[d,e] &= f\\[4pt] g&=h
+\end{align}
+\begin{multline}
+[m,n) + x \\ = y
+\end{multline}
+Tail words [ok] here.
+\end{document}

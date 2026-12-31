@@ -862,6 +862,18 @@ pub const BINDINGS: &[(&str, &str, BindingLoader)] = &[
     "sty",
     package::thm_restate_sty::load_definitions,
   ),
+  ("thm-patch", "sty", package::thm_patch_sty::load_definitions),
+  ("thm-kv", "sty", package::thm_patch_sty::load_definitions),
+  (
+    "thm-autoref",
+    "sty",
+    package::thm_patch_sty::load_definitions,
+  ),
+  (
+    "thm-listof",
+    "sty",
+    package::thm_patch_sty::load_definitions,
+  ),
   ("subfloat", "sty", package::subfloat_sty::load_definitions),
   ("svg", "sty", package::svg_sty::load_definitions),
   ("subfig", "sty", package::subfig_sty::load_definitions),

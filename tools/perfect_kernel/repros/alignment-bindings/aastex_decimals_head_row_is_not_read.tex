@@ -1,0 +1,30 @@
+% mechanism: a deluxetable's `\decimals` only sets a flag; the decimal reader starts where the head ends
+%          (aastex701.cls:12024, :12108-12111 `\\\ifdeluxedecimals\savedecimals\fi\hline`; aastex63.cls:5327-5328,
+%          :5426-5429), so a head row is never read: one ending in `&` over a `D` column is an empty cell
+% witness: 2102.05079 (its third table: `\colhead{} &\multicolumn2c{} &` closes the head)
+% oracle:  pdflatex 0 errors (aastex701, and the paper's aastex63.cls): the head, then "G115 9.58 438 ± 48", "G117 10.03 185 ± 35"
+% engines: rust MAIN1716: 8 errors (the reader ran in the head's empty cell, whose end the alignment had put back)
+% status:  RED (MAIN1716) -> GREEN (SINGLES3)
+% requires: aastex701.cls
+% row:     errors 0
+% row:     count 3 `<tr>`
+% row:     count 19 `<td `
+% row:     has `<tr> <td align="left" border="t">G115</td> <td align="right" border="t" class="ltx_norightpad"><Math mode="inline" tex="9" text="9"`
+% row:     has `<tr> <td align="left" border="b">G117</td> <td align="right" border="b" class="ltx_norightpad"><Math mode="inline" tex="10" text="10"`
+% row:     has `<td align="left" border="t" class="ltx_noleftpad">.<Math mode="inline" tex="58" text="58"`
+\documentclass[twocolumn]{aastex701}
+\begin{document}
+\begin{deluxetable*}{lDDcD}
+\tablecaption{Flux densities.}
+\tablehead{
+\colhead{ID} &\multicolumn2c{RA} &\multicolumn5c{Raw Flux}\\
+\colhead{} &\multicolumn2c{} &
+}
+\decimals
+\startdata
+G115 & 9.58 & 438 & $\pm$ & 48 \\
+G117 & 10.03 & 185 & $\pm$ & 35
+\enddata
+\end{deluxetable*}
+Tail words survive.
+\end{document}

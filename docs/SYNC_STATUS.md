@@ -10,11 +10,14 @@
 
 ## How to read this file
 
-**Start at "The task list" below (row R): DG's campaign order, then the worklist.** It is the single entry for the work
-lists (DG 2026-11-12: "We should have a single point of entry for work lists"). Everything after it is supporting detail.
+**Start at the master plan, then "The task list" below (row R).** The plan orders the work; this file is the single
+entry for the rows themselves (DG 2026-11-12: "We should have a single point of entry for work lists"). Everything
+after the list is supporting detail.
 
-- **The task list (row R)**: every open task, one line each; first, always. Its v0.8.1 list (at most 1,000 points, DG
-  2026-12-11) is the worklist; [`WORKLIST_v0_8_2.md`](WORKLIST_v0_8_2.md) holds the rest, untouched until v0.8.1 ships.
+- **The plan**: [`MASTER_PLAN.md`](MASTER_PLAN.md) — the schedule, the order in which rows are taken, the release bar,
+  the method; it names rows by id and this file holds their text.
+- **The task list (row R)**: every open v0.8.1 task, one row each;
+  [`WORKLIST_v0_8_2.md`](WORKLIST_v0_8_2.md) holds the v0.8.2 rows by theme, untouched until v0.8.1 ships.
 - **The arXiv long tail (v0.8.2+)**: [`LONG_TAIL.md`](LONG_TAIL.md) — every task affecting fewer than 200 arXiv
   articles, or synthetic-only (DG 2026-11-23); out of scope for v0.8.0 and v0.8.1.
 - **Open-row detail**: [`perfect_kernel/OPEN_ROWS.md`](perfect_kernel/OPEN_ROWS.md) — the post-merge rows' detail under
@@ -50,151 +53,375 @@ Rules that keep this file honest and mergeable:
    other finding is a one-line note of 200 characters or fewer, with no weight. A question for DG goes to DG, not to a row.
 9. **No counts in headers.** Counts are computed by `kit/rowcount.py` outside the repository and never kept here (DG 2026-12-04).
 
-*Last compaction: 2026-12-26 — 340 row fragments folded, the v0.8.2 list moved to [`WORKLIST_v0_8_2.md`](WORKLIST_v0_8_2.md), the status history and the frozen list of
+*Last compaction: 2026-12-30 — the fragments of 34 merged pull requests folded; the v0.8.1 list put in its order of work (groups A-H, [`MASTER_PLAN.md`](MASTER_PLAN.md) §2.3) with a row for every queued task; the v0.8.2 list sectioned by theme. Before it, 2026-12-26 — 340 row fragments folded, the v0.8.2 list moved to [`WORKLIST_v0_8_2.md`](WORKLIST_v0_8_2.md), the status history and the frozen list of
 Rust error fixes to [`archive/SYNC_SESSIONS_2026-12.md`](archive/SYNC_SESSIONS_2026-12.md).*
 
 ---
 
 ## The task list — start here (row R, the post-merge worklist)
 
-- **The goal:** [`GOAL_v_0_8_1.md`](GOAL_v_0_8_1.md), with the plan to 0.8.1-rc3 and the final release. One pull request per task against `main`.
-- **Where it stands (2026-12-26):** 0.8.0 is released (2026-11-28); 0.8.1-rc1 (2026-12-10) and 0.8.1-rc2 (2026-12-20) are prereleases. A full arXiv
-  run on `main` `871a28e0b` (#1635) started on 2026-12-26; its regressions are patched before rc3 (about 2027-01-06).
-- **The BM Q&A rows** (QA01-QA93, `~/data/pk_agents/main/bruce_qa/ACTIONS.md`, which keeps each row's text and evidence; status and rank live here) are all catalogued: the open ones are the QA lines below (QA60 site 8 as SR4/SR5, QA27 within CSS, QA75's rest as QA75 and QA75M); their pre-merge work done (QA41 → RV1 and PSF1, QA46/QA47 → QA47A, QA60 site 2 → TP3, QA75's short look, the eight upstream patches QA08, QA35, QA36, QA39, QA50, QA56, QA62 and the Perl sides of QA30 and QA45 — submitted as QA80; QA92 awaits QA02's rest); not listed — 28 done (QA01, QA02, QA03, QA07, QA09, QA10, QA12, QA13, QA18, QA25, QA30, QA31, QA33, QA34, QA40, QA42, QA45, QA54, QA55, QA59, QA67, QA70, QA71, QA82, QA83, QA87, QA89, QA93) and 10 that need no work (QA04, QA16, QA21, QA38, QA49, QA65, QA68, QA72, QA74, QA78: confirmed or noted).
-- **Detail per row:** the batch reports in `~/data/pk_agents/main/agent_reports/`, the BM Q&A rows in the Q&A tracker, each deferred finding's `_red.tex` (`moves:` names its row), the moved SYNC rows' detail in [`perfect_kernel/OPEN_ROWS.md`](perfect_kernel/OPEN_ROWS.md) "Post-merge rows moved from SYNC_STATUS (SYNC3)" under the same id. DG's pragmatic bar (2026-11-12) still sorts new findings: regressions and high-frequency / high-impact gaps first, new edge cases into this list.
+- **The plan:** [`MASTER_PLAN.md`](MASTER_PLAN.md): the schedule to 0.8.1-rc3 and the final release, and the order in which the rows below are taken. One pull request per task against `main`.
+- **Where it stands:** the dates, the schedule and the order of work are in the master plan, not here.
+- **The BM Q&A rows** (QA01-QA93; text and evidence in the Q&A tracker outside the repository, status and rank here) are
+  all catalogued: the open ones are the QA rows of the three lists.
+- **Detail per row:** each deferred finding's `_red.tex` (`moves:` names its row), and the moved rows' detail in
+  [`perfect_kernel/OPEN_ROWS.md`](perfect_kernel/OPEN_ROWS.md) under the same id.
+- **Which list a new row joins (DG 2026-11-28, 2026-12-09):** v0.8.1 takes, at any reach, a regression (against the
+  previous `main`: any visible output, `tex=` included, or an Error count where TeX errs), a silent loss or wrong
+  visible content with a corpus witness, a Fatal, what breaks an approach, an open ar5iv or user issue, a security,
+  crash, performance or infrastructure item, and a pick DG names. Everything else joins the v0.8.2 list, or
+  `LONG_TAIL.md` when it reaches fewer than 200 papers or is synthetic only. An Error or Warning count, markup,
+  attributes or a message's wording alone is not content.
+- **Tags:** a row carries one mechanism tag after its dash, the class of the mechanism that would fix it: `[binding]`,
+  `[expansion]`, `[digestion]`, `[alignment]`, `[math]`, `[frontmatter]`, `[xref]`, `[schema]`, `[post]`,
+  `[diagnostics]`, `[io]`, `[css]` or `[perf]` (DG 2026-12-09). A row that closes a GitHub issue names it as `#N`.
 
-  **The worklist — v0.8.1** (counts are computed by `kit/rowcount.py` outside the repository and never kept here (DG 2026-12-04); DG's patch-release budget is at most 1,000 points (2026-12-11; ≈ 500 under D-30 before) with no separate cap on hard items). Row R (525 items; 1,102 points plus 84 for the 36 items weighted on 2026-11-28 = 1,186) was split in its own order: v0.8.1 keeps the carve-out classes — regressions (12 items, 27 points), silent losses (48, 107), user-reported issues (8, 18), ar5iv open issues (4, 14), and security, crash (the Fatal-salvage family included), performance and infrastructure items (114, 258) — and then row R's first 37 other items (76 points, through QA47R); the other 302 items (686 points) are the ranked [v0.8.2 worklist](#v082-worklist--ranked-untouched-until-v081-ships-dg-2026-11-28) below, untouched until v0.8.1 ships (the per-item classes: `~/data/pk_agents/main/agent_reports/ROWRSPLIT_class_2026-11-28.tsv`). Counted as the `  - ID` bullets from here to the `---` before the v0.8.2 heading, a trailing `; N` the weight; the arXiv long tail — items under 200 articles or synthetic-only — is in [`LONG_TAIL.md`](LONG_TAIL.md), v0.8.2+; residual rule (DG 2026-11-28): a review residual under ~200 articles or
+  **The worklist — v0.8.1** (at most 1,000 points, DG 2026-12-11; each item: id — [tag] task; weight — easy 1, medium 3,
+  hard 5 (2 on older rows); counted as the `  - ID` bullets from here to the next `---`; the groups A-H are the order of work,
+  explained in [`MASTER_PLAN.md`](MASTER_PLAN.md) §2.3):
 
-  synthetic-only goes straight to LONG_TAIL.md, while row R keeps at any reach ar5iv open issues, regressions, silent losses and
-  approach-breakers, user issues, and security, crash, performance and infrastructure items — a new item of those classes (approach-breakers included) joins v0.8.1, any other the v0.8.2 list. Row inflow (DG 2026-12-09) restates this for review and writer residuals: a residual joins v0.8.1 only as a regression (against the previous main: any visible output, `tex=` included, or an Error count where TeX errs), a silent loss or wrong visible content (words, numbers, labels or references that differ from the PDF's) with a corpus witness, an approach-breaker, a carve-out above or a pick DG names; a synthetic-only silent loss goes to the v0.8.2 list; every other residual goes to the v0.8.2 list, or to LONG_TAIL when synthetic-only or under ~200 articles. An Error/Warning count, markup, attributes, a message's wording or punctuation alone (a caption separator) is not content. Every row added or moved from 2026-12-09 carries one mechanism tag right after its dash, the class of the mechanism that would fix it: `[binding]`, `[expansion]`, `[digestion]`, `[alignment]`, `[math]`, `[frontmatter]`, `[xref]`, `[schema]`, `[post]`, `[diagnostics]`, `[io]`, `[css]` (a stylesheet rule, ours or ar5iv's) or `[perf]`. Before the v0.8.1 publish, a mechanism-analysis pass groups the open rows by their tag, looking for one fix that clears many (DG 2026-12-09). Each item: id — [tag] task; weight — easy 1, medium 3, hard 5):
+  *A. In review or held: an open batch owns each (the other batches in flight are the open pull requests, `gh pr list`;
+  their rows arrive with their fragments):*
 
-  - REL — A release; 3
+  - DOENDV — [alignment] a tab or `\cr` read while a box opened in the cell is open closes it with one Error (tex.web
+    §1131); lost text since #1542 (2304.12827); HELD on its review (`REV_DOENDV_r1`): where main already sees a false cell
+    end it turns a few Errors into lost text, so it merges after STALELET and CELLHEADPEEK, rebased and measured again on
+    the same papers; it holds no file while held (what merges in `gullet.rs`, `stomach.rs`, `tex_tables.rs` first, it
+    rebases on); `PLAN_DOENDV`; 5
+  - CSSHASH — [io] an older release's bundled stylesheet in the destination is refreshed, a user's edit kept with one
+    Info, only the destination written (issue #1209, pull request #1654); `BRIEF_CSSHASH`; 3
+  - KAOCAPTION — [binding] a paper's `kao.sty` copies `\caption` by `\let` over KOMA's ltcmd command and loops: 12
+    papers Fatal, 332,529 words (2204.01782); bindings `kao_sty.rs`, `marginfix_sty.rs`; `PLAN_KAOCAPTION`; 3
+  - KRN28 — [math] a single `$` inside a `$$`/`\[` display ends it as TeX does (tex.web §1197), only on the display's
+    own frame; 7 Errors for pdflatex's 1; takes 2304.12827 under the Error cap; `tex_math.rs`; `PLAN_KRN28`; 3
+
+  *B. Regressions and Fatals, in this order: a writer takes the next one whose files are free; a row names its brief, or
+  says "brief to write":*
+
+  - STALELET — [expansion] a binding that stands for a LaTeX macro with a peek (`\section`, `\newcommand`, `\cite`, `\item`,
+    `\begin{tabular}`) reads its star or `[` through parameter readers and never sets `\@let@token`, so a package's
+    top-level `\@ifnextchar&` (gastex.sty:313-318) leaves it `&` until the first primed formula in an alignment ends a cell
+    there: 39 of 94 sampled `&` papers (math0410050), Rust-only. Rule: such a reader leaves the peeked token
+    (`gullet.rs::read_optional_delimited`, `OptionalMatch`); no let while no cell is open. One batch with CELLHEADPEEK, its
+    second commit; `RC2_AMP`, `PLAN_LETPEEK`, `BRIEF_LETPEEK`; 3
+  - CELLHEADPEEK — [alignment] `\@ifnextchar`/`\@ifstar` expanded at a cell's head leave `\@let@token` = `&` for the
+    alignment; since #1591 a prime then ends the cell (2512.04755: 64,700 words; 11 of 94 `&` papers gain a Stray alignment
+    Error, `RC2_AMP` group 2). The peek stops at a macro that peeks by `\futurelet`, with unflagged twins for booktabs
+    `\cmidrule` and tabularray. One batch with STALELET, its first commit; `PLAN_CELLHEADPEEK`, `PLAN_LETPEEK`,
+    `BRIEF_LETPEEK`; 3
+  - CELLRELAX — [alignment] the cell group of #1542 (`alignment/template.rs` `group_cell`) lacks array.sty's `\relax` before
+    the v-part's end (array.sty:97-103, :420-423): an argument-less `\diagbox &`, `\backslashbox &` or `@{\extracolsep}`
+    swallows the cell's `\endgroup`: 25 papers (2206.09548), one Fatal. Insert `\relax` before the `\endgroup` and at the
+    end of an `@{…}`/`!{…}` expression; one batch with TABLENOTECR; `RC2_ENDGROUP` B, D1, `PLAN_CELLGROUP3`,
+    `BRIEF_CELLRELAX`; 1
+  - TABLENOTECR — [alignment] `\tablenotetext{a}{… \\ …}` (or `\nl`) inside a table: aastex and emulateapj set the note
+    after the table under `\@parboxrestore`; ours digests it in the cell, where `\\` is the tabular's: 8 Errors and the
+    table never closes, since #1542 (astro-ph0010174; 17 papers). `\lx@deluxe@tablenotetext` restores `\\` to `\@normalcr`
+    in its own scope (`deluxetable_sty.rs`); second commit of the CELLRELAX batch, after the open pull request that holds
+    `deluxetable_sty.rs` merges; `RC2_ENDGROUP` A, `PLAN_CELLGROUP3`, `BRIEF_CELLRELAX`; 1
+  - SHORTSTACKCR — [alignment] `\shortstack{a\cr b}` or `\tabularnewline` in a stack inside an array.sty cell: latex.ltx
+    reads the body in an `\ialign`; ours rebinds only `\\`, so the `\cr` ends the outer cell: 6 Errors since #1542
+    (2407.01793; 2 papers). Older and wider than that: in a kernel `p{}` column (also tabularx `X`, `align*`, `array`,
+    `cases`, `pmatrix` per `ADV10_ALIGN` fact 6) the stack's `\cr` costs 8 Errors and all text after the table, on 0.8.0 too
+    (pdflatex clean). Plan: the stack also rebinds `\cr`, `\crcr` and `\tabularnewline` to its row end (`sect13.rs:260-274`)
+    and every alignment takes `\cr` back at its begin (`tex_tables.rs`: after DOENDV); DG to rule between that and a real
+    `\halign` for the stack; `RC2_ENDGROUP` B2, `PLAN_CELLGROUP3`; brief to write; 3
+  - RATCHETLINTS3 — [diagnostics] three ratchet lints with baselines (a class per `thread_local!`, class tokens from
+    one helper, no `unwrap` on a property map) and the three unwraps that panic when a whatsit without `font` is
+    sized (`whatsit.rs:309`, `:572`, `binding/def/traits.rs:218`); no output change; before rc3 (DG 2026-12-30,
+    queue 122); `PLAN_RATCHETLINTS3_corrected`, `BRIEF_RATCHETLINTS3`; 3
+  - SINGLES5 — [binding] four rulings of 2026-12-30: a document's own `\prime` wins, files stay refused (2407.08438,
+    time-limit Fatal since #1317; queue 134); kapproc defines `\startauthorindex`, `\anx` (prints its argument), `\anxx`
+    (astro-ph0501138; 135); `\objectname` prints the name, the id is `data:catalog` (1807.09315; 692 census papers; 132; OD
+    1623); `\acrodef` writes its short form unexpanded (1403.3425; 129; OD 1624). After the open pull request that holds
+    `aas_support_sty.rs` and `acronym_sty.rs` merges; `PLAN_SINGLES5`, `BRIEF_SINGLES5`; 3
+  - GROUPDEPTHLIMIT — [digestion] no bound on open groups: a loop that only opens groups (`\begingroup`, `\begin{env}`) dies
+    of memory after 5-11 s at 5-6.6 GB, where TeX stops at 255 (tex.web §274). Fatal at 10,000 open groups (DG 2026-12-30,
+    queue 130; OD 1622) in `state.rs::push_frame`, raised through the stomach's stash; deepest valid file 250 frames. In
+    `stomach.rs`: never open beside PARSCAN, CYCLEMOUTHPOS or PICTUREPAR; `PLAN_GROUPDEPTHLIMIT`, `BRIEF_GROUPDEPTHLIMIT`; 3
+  - SELFCALLENV — [digestion] IEEEtran's `{LaTeXdescription}` is written as `\begin{description}`, so a paper's
+    `\let\description\LaTeXdescription` calls itself through `own_environment.rs::copies_another`: Fatal by memory
+    since #1608 (2102.08340; 1 of 24 sampled papers). The class's own `\let` plus a narrow self-call conjunct;
+    the general bound is GROUPDEPTHLIMIT; `RC_LOOPEQOOM`, `PLAN_SELFCALLENV`, `BRIEF_SELFCALLENV`; 3
+  - CAPTIONHOISTENV — [post] #1674: a `\caption` inside an environment in a float is hoisted out of its figure into the
+    enclosing quote (`caption_hoist_is_safe` ignores an environment's body); the `eqnarray` cell case is later; 2
+  - EQNARRAYEMPTY — [digestion] #1671: an `eqnarray` with an empty body deletes the display before it (Perl-origin;
+    0802.3762); the stylesheet side of #1672 landed in #1713; `PLAN_EQNARRAYEMPTY` (M1); 2
+  - EQGROUPPAR — [digestion] #1672: a blank line inside an open equation group closes it, so the rest of the group is a
+    second table (Perl-origin; no text lost); also a `\par` or a skip of 4pt or more after `\begin{subequations}`
+    (quant-ph0007111; `PLAN_EQNARRAYEMPTY` M3); 2
+  - SINGLES1 — [binding] four mechanisms, one paper each but MDWTABSICOL: titlesec `hang` sets label and separator in
+    one box (101 Errors + Fatal); a 2.09 class file's `\@obsoletefile` hands its options on (0909.4399: 18,882 →
+    32,620 words); siunitx `S` columns under mdwtab (MDWTABSICOL: 7 papers, 2 Fatal, 2608.04189; `RC2_AMP` group 4);
+    svmult defines `\url` only if nobody did. `PLAN_SINGLES1`, `BRIEF_SINGLES1`; 3
+  - FOOTMARKSCAN — [expansion] `footnote_number_digits` (`latex_constructs/mod.rs`) fully expands the mark's `[…]` to
+    see whether it is a number; after an unclosed `\tablefootmark{` that is the rest of the document and loops:
+    Fatal since #1351 (1212.2151). Read it with the reader `tex_footnote_number` uses, output-neutral elsewhere
+    (5,312 census papers pass here). Not beside UNICHARPROTECT or TABTEMPLBRACE; `PLAN_FOOTMARKSCAN`; 3
+  - SINGLES2 — [binding] four regressions, one or two papers each: a paper's old fvextra lacks the readers minted
+    calls (since #1362); `\\` or `&` inside `( )` in a proof.sty `\infer` premise (since #1542); AMS-TeX's prime
+    is plain's `\pr@m@s` (since #1591); an AMS-TeX style's own `\align` hands over to `\align@`, absent from our
+    pool (since #1608; math0101270). `RC_SINGLES2`, `PLAN_SINGLES2`, `BRIEF_SINGLES2`; 3
+  - CASCADE2 — [binding] amsrefs `key={value}*{aux}` (rkeyval.sty:44-50) is not read by `parse_amsrefs_keyvals`
+    (`bibtex.rs`): the entry unbalances, 101 Errors + Fatal since #1607 (2210.06595; 3 papers, 232 uses); read the
+    group as the value's auxiliary properties, honour `inverted`. Not beside BLXFIELDTAIL; `PLAN_CASCADE2`; 1
+  - BLXFIELDTAIL — [binding] a `.bbl` field is digested as a bare `{value}`; a value ending in an argument-taking
+    macro meets the group's `}`: two Errors a field since #1201, then the cap (2310.03011: 1,823 → 58 entries,
+    17,432 words; ≤ 725 biblatex census papers). One protected tail by (entry type, field) in `biblatex_sty.rs`,
+    `bibtex.rs`. Not beside CASCADE2; `RC_REMOVEFIRSTDOT`, `PLAN_BLXFIELDTAIL`, `BRIEF_BLXFIELDTAIL`; 3
+  - LSTESCAPE — [binding] listings escapes: the escape's mouth has no line end, so a fancyvrb environment in it
+    scans for ever (2 Fatals since #1496, 2410.12375; a mouth property in `mouth.rs`, never a catcode);
+    `\begin{lstinline}` is `\lstinline` (words lost; Perl alike); a one-argument `escapeinside=!` loses every `!`
+    (2510.12702). With LSTSHORTESCAPE. `RC_LOOPG`, `PLAN_LSTESCAPE`, `BRIEF_LSTESCAPE`; 3
+  - LSTSHORTESCAPE — [binding] a `\lstMakeShortInline` character inside an escape of a listing (`escapechar=^`,
+    `^\cbox{@cps[Unit]}^` with `@` the short character) starts an inline listing here; in LaTeX it prints the character
+    (pdflatex: 0 errors, "@cps[Unit]"). Before LSTINLINECS the text was wrong silently (the `@` lost, an internal name
+    and a stray `}` printed); now it is wrong with one Error ("Argument of \lst@temp has an extra }"). Rule (`PLAN_LSTESCAPE` item 3, which found
+    the fix first written here wrong): inside an environment's escape `@` is a letter and `=` other (listings.sty:404,
+    :2206), the other short-inline characters stay active; part of batch LSTESCAPE; witness 1803.10228; 1
+  - CYCLEMOUTHPOS — [digestion] two false loops: the stomach's cycle guard takes thousands of equal lines for a loop
+    (FINITEREPEAT, CYCLEINPUT; 2212.12207) — fold the positions of every Mouth into its span salts; the gullet's guard takes
+    a 200-token argument of period 2 for one (2105.14066, 2111.01722) — `cycle_guard.rs::detect` `need(w)`. In `gullet.rs`
+    (after the STALELET batch) and `stomach.rs` (never open beside GROUPDEPTHLIMIT, PARSCAN or PICTUREPAR);
+    `PLAN_CYCLEMOUTHPOS`, `PLAN_CYCLEGUARDW2`; 3
+  - FINITEREPEAT — [diagnostics] a picture with thousands of identical path lines (matplotlib, tikzDevice) ends in "Infinite
+    digestion loop" (2212.12207, 2412.12807, 2110.10556, 2610.13704): the guard sees equal tokens and not that each comes
+    from a later line, as the macro guard does (OD #538). Its fix is CYCLEMOUTHPOS; 2
+  - CYCLEINPUT — [diagnostics] a box loop over an `\input` file's equal lines is called a cycle:
+    `\setbox0\hbox{\input{eqh}}` with 40,000 lines of `a\hbox{}b\hbox{}%` ends in `Fatal:Stomach:Recursion` (a 4-box window
+    held for 50,176 boxes) where pdflatex is clean, base and head alike; a Mouth token's file position reaches the gullet's
+    fingerprint (`gullet.rs:1837-1840`) but not the stomach's span salts. Fix: feed every file read's position into the span
+    history, or sample the current Mouth line once the guard is active; no arXiv witness; 1
+  - PARSCAN — [perf] every vertical-mode `\par` scans its box list backwards (`last_own_index`, `stomach.rs`; a second scan
+    since #1575): quadratic for TeX-as-program papers, time-limit Fatal (2503.24187, 34,584 words; the only known paper). A
+    private `BoxList` with a tail memo; byte-identical output, instruction counts before and after. In `stomach.rs` and
+    `tex_paragraph.rs`: never open beside GROUPDEPTHLIMIT, CYCLEMOUTHPOS, EQNARRAYEMPTY or PICTUREPAR; `RC_FILELOOKUPCOST`,
+    `PLAN_PARSCAN`, `BRIEF_PARSCAN`; 3
+  - PICTUREPAR — [digestion] #1698: a blank line inside a `picture` set inline in a paragraph splits the drawing in two
+    (shared with Perl; 1503.05306: two drawings in 32 fragments); `PLAN_PICTUREPAR` (a frame mark `lx@hbox@list` and a
+    clause excluding `DISPLAY_BOUND` frames; after EQNARRAYEMPTY, same file `tex_paragraph.rs`; also `stomach.rs`: never
+    open beside GROUPDEPTHLIMIT, CYCLEMOUTHPOS or PARSCAN); 2
+  - PSCUSTOMBODY — [binding] #1699: the body of `\pscustom` is dropped without a message (Rust-only); the `wmf:` special is
+    empty in the PDF too; one Warning per `\pscustom` (`PLAN_PICTUREPAR`); 2
+  - UNICHARPROTECT — [expansion] a character declared by `\DeclareUnicodeCharacter` is an ordinary macro (`sect08.rs`),
+    `\protected` in LaTeX (utf8.def:157-193): siunitx's `°` → `\degree` → `°` loops (3 papers, 34,639 words;
+    2112.05804). The flag AND the case-mapping site (`latex_constructs/mod.rs` `active_char_kept`) in one pull
+    request, else Cyrillic `\MakeUppercase` regresses (2102.07551). `RC_DEGREEDECL`, `PLAN_UNICHARPROTECT`; 3
+  - TABTEMPLBRACE — [alignment] latex.ltx:16652-16675 wraps every l/c/r column of the kernel tabular in braces, so a cell's
+    stray `}` … `{` pair is forgiven; ours lacks the `}` token in the v-part: all text after the table lost (1212.2151; Perl
+    alike). Site `tabular_bindings` (`latex_constructs/mod.rs`), not under array.sty. After the STALELET batch, DOENDV
+    (`tex_tables.rs`) and CELLRELAX (`alignment/template.rs`); `latex_constructs/mod.rs` is shared with FOOTMARKSCAN,
+    UNICHARPROTECT and ABSTRACTSTORERULE; needs the full comparison and a perf check; `PLAN_TABTEMPLBRACE`,
+    `BRIEF_TABTEMPLBRACE`; 3
+  - FLOATCENTER — [schema] a box built inside a capture (`{center}`, `\parbox`) inside a float is judged against the
+    capture, so a minipage of sub-floats becomes `logical-block`: invalid `ltx:block` (3 Errors) or panels cut
+    from their sub-captions silently; since #1556 (2008.11713). One filter in `block_insertion.rs::insert_block_as`;
+    it switches a common figure shape's markup: judge on rendered pages. `PLAN_FLOATCENTER`, `BRIEF_FLOATCENTER`; 3
+  - PSTNODEBAREINPUT — [binding] an extension-less `\input pst-node` met while definitions are read takes the raw file past
+    our binding, and the later `\usepackage{pst-node}` loads nothing: `\@ifpackageloaded{pst-node}` is false where latex
+    says true, `\lx@pst@fnode` is undefined and an `\ncput` label has the raw zero-width form, with no Error (0.8.0 alike).
+    Eleven TeX Live generic files input it so (pst-solides3d, pst-mirror, pst-rputover, pst-jtree, pst-cie, pstricks-add,
+    pst-bspline, pst-bezier, pndraw, pst-magneticfield, pst-solarsystem); Perl tries `<name>.tex` first for a type-less
+    request (Package.pm:2096-2097). Suspected site: `content.rs` `input()`, the plain content branch, which hands
+    `input_definitions` the bare name. Minimal: `\usepackage{pst-solides3d}\usepackage{pst-node}` against
+    `\usepackage{pst-node}` alone (the plan's `d13_solides_then_node`, `d13c_node_only_CONTROL`); 1
+  - AMSREFSCOMPOUND — [binding] amsrefs compound fields (`book={title={…}, editor={…}}`, `conference`, `translation`,
+    `reprint`) stay one raw `bib-data`, none of their words printed (Perl alike): 65 of 268 amsrefs papers. A
+    recursive key-list parse in `amsrefs_sty.rs`, print rows in `make_bibliography.rs`. v0.8.1 by DG 2026-12-30;
+    after CASCADE2 (same loop); `PLAN_AMSREFSCOMPOUND`; 3
+  - ARABTEXUTFNOTEARG — [binding] `\footnote\cs` or `\marginpar\cs` with an unbraced argument inside utf8 Arabic text reads
+    to the next `{`: 1 Error and a lost paragraph break on TeX-clean input (introduced with pull request #1723; 12 census
+    papers load the mode, none changed). `\@ifnextchar[` + an undelimited argument, `arabtex_sty.rs:126`;
+    `REV_SINGLES4_r2`; 1
+
+  *C. Studied, brief to write (regressions, Fatals and lost text first):*
+
+  - LOSTBIBHOOKREG — [binding] a paper's guarded `\bibliography` prints no list when its guard is fed by
+    `\preto{\cite}{\stepcounter{…}}`: the hook on the locked `\cite` is lost, and since #1608 the document's own
+    `\bibliography` stands, whose guard reads 0 (2302.09992: 30 entries; Perl prints the list). `\preto`/`\appto`
+    open no window on a call-owning locked binding (`etoolbox_sty/join.rs`); the full cure is PRETOWRAP (v0.8.2):
+    a narrow one here or a ruling to wait; `RC_LOSTBIB` A1; 3
+  - FATALSHRUNK — [diagnostics] 18 papers Fatal in both full runs whose page is now empty, 63,596 words; 8 of them
+    `Error:expected:#1`. One cause is the salvage refused past 50,000 pending boxes (`stomach.rs`
+    `salvage_pending_box_lists`, with DOENDV); the rest unread; `RC_LOSTTEXT` A; 3
+  - NEVERREACHEDFALSE — [diagnostics] a 180 s limit met in digestion says `\begin{document}` was never reached, which
+    is false, and nothing is salvaged (2408.05811, 2603.23669); with TIMEDIGEST; `RC_FULLRUN_POST`; 1
+  - VCLSABSTRACT — [frontmatter] `vc.cls`: `\renewenvironment{abstract}{\Collect@Body…}` before `\begin{document}`
+    loses the document root (2405.19056, was 4,978 words); `RC_FULLRUN_POST`; 3
+  - IMSARTPROOFITEM — [binding] `replay_class_environment_begin("proof")` (`sect05.rs`, called from `amsthm_sty.rs`)
+    runs imsart.sty's `\trivlist\item[…]` for its effects and keeps the meanings but no counter values, so an
+    `\item` in a proof steps a nameless counter: 0 → 135 Errors against 0.8.0 (2606.00181). Keep `\item` out of
+    the replay (`keep_out`); `NEXT_SMALLFIX11`; 1
+  - AAGEOM — [binding] since #1599 the aa binding runs geometry's begin-document code, whose `\ifnum\mag=\@m` meets
+    the document's own `\def\mag` (60 papers, 9 Errors each; aa v7 and older load no geometry). With no shipped
+    copy the binding states the page from its constants and runs geometry only on request (`aa_support_sty.rs`,
+    `aa_cls.rs`); `RC_FULLRUN_BRACE` 3; 3
+  - LOOPEQ — [digestion] a document's `\endequation` ending in `$$`: inside our `{equation}` the `$$` runs
+    `\end{equation}` again (`sect07.rs:361-378`, `own_environment.rs`): 6 papers Fatal since #1608. Check first
+    whether SELFCALLENV's rule covers it; `RC_FULLRUN_LOOP` B; 3
+  - LOOPCITE — [binding] cite loops: kluwer's `\inlinecite` = `\citet` over borrowed natbib while the paper says
+    `\def\citet{\inlinecite}` (2 papers since #1562; 0711.4475; use natbib's private leaves; audit solarphysics,
+    kapproc, crckapb); biblatex saves the `\cite` in force, an icml binding's being `\citep{#1}` (6 papers since
+    #1614; 2503.13570; a private copy of the kernel `\cite`). `RC_FULLRUN_LOOP` C, D; `RC_FULLRUN_TIME` B; 1
+  - PICNEST — [digestion] text in a picture, then `\put`, opens a picture inside the text (`find_insertion_point`
+    tries an auto-opened intermediate first; Perl alike): 38-69 pictures deep, `Fatal:post:convert` since #1335
+    (9 papers). A rule keyed on fractional openability, eight guards; every insertion passes there: only with a
+    clean full comparison. `RC_FULLRUN_POST` G1, `ADV_DEEPTREE`; 5
+  - FMSUPERSEDED — [frontmatter] `\author{\outauthor}` whose expansion reaches `\@author`, then the real `\author`:
+    `group_cut.rs:45` indexes block 1 with block 2's positions and panics (2408.00859; since #1481). With it the
+    net must not hand on a store that cannot be typeset where the note is digested (jasatex `\AU@grp`). Needs its
+    hostile set (2104.04331, 1712.00617); `RC_FULLRUN_PANIC` M2, `RC_CASCADE2` U5; 3
+  - AMSPPTREFSFONT — [binding] amsppt's `\Refs` opens a group and runs `\refsfont@` (amsppt.sty:856, 870); ours keeps
+    a font leaked from the body, so every reference is garbled since #1582 (math0404177). Whether the 8pt size may
+    show on every amsppt reference needs DG; `RC_LOSTBIB` B; 1
+  - ABSTRACTSTORERULE — [frontmatter] the general rule that replaces the name `abstract` in `additions.rs` `KEPT`: a paper's
+    definition that only STORES (its body assigns and typesets nothing) does not take the name of an element-printing
+    addition; one that prints in place does. The definers must pass the body (`latex_constructs/mod.rs` ~:308, `state.rs`
+    ~:6944, `defs/general.rs` ~:58). Its own batch; closes ABSTRACTWORD, ABSTRACTOWNHEAD and ABSTRACTNEVER where the class
+    has no abstract; 5
+  - NATHBIND — [binding] nath.sty has no binding: five papers end in a Fatal (1402.0613, 1206.0321, 0709.4185,
+    2511.15558, nlin0401014); 2511.15558's is our array cells ignoring a redefined `\@arrayclassz`; plan: a binding on
+    amsmath (a 20-line stand-in gave 0 Errors on three witnesses); `RC_NATHBIND`; 3
+  - CAPMEMO — [binding] memoize.sty read raw: `\pdf@draftmode` and `\pdf@system` (pdftexcmds) are undefined, 1,000
+    Errors and a Fatal (2605.03102, 766 pictures); three parts in one batch: the pdftexcmds names, seven
+    `XGeneralText` readers in `pdftex.rs`, memoize bound to `nomemoize.sty`; `RC_CAPMEMO`; 2
+  - JMLRHEADINGNOTES — [frontmatter] `\jmlrheading` shows as "† † heading: 22 2021 1- 2/21;Revised …" notes (2102.03324,
+    2003.00982, 2210.07893); three definitions write that `ltx:note[role=heading]`: jmlr2e's (`jmlr2e_sty.rs:62-65`),
+    jmlr.cls's (`jmlr_cls.rs:146-149`) and jmlr2e's `\ewrlheading` (`jmlr2e_sty.rs:74-77`; its binding's witness
+    1802.03976); one fix for the three; newer `jmlr2e.sty` copies give
+    `\jmlrheading` seven arguments where we read six, so the author list becomes the first body paragraph; three shapes
+    wait for DG (queue 86); `RC_JMLRHEADINGNOTES`; 3
+  - BIBCITEBOUND — [binding] the next batch on `\b@<key>`: a writer of its own shape whose binding vouches for it, PASJ
+    (pasj01.cls:1619-1645 `{author}{year}`; 2311.01721, 1108.5982, 1201.5075) and mnras_cite.sty:37 / general_cite's
+    `\bibitem[A<Y>]` (astro-ph0003324, 0806.2232, 0911.1888), still prints "?"; takes PASJCITE; 3
+  - BIBCITEWRAPPED — [xref] `\b@<key>` holds `\lx@bibcite@label{key}{label}` where LaTeX's holds the label; a paper's
+    own author-year splitter runs away to `\par` and the rest of the paragraph is lost (gr-qc0006032; since
+    #1456). `\b@<key>` expands in one step to the label; touches #1456's guards. After BIBCITEBOUND (same file);
+    `RC_SINGLES3` O; 3
+  - TIKZMARK — [binding] `remember picture,overlay` with tikzmark `pic cs:` coordinates collapses into a stray picture
+    below the table instead of boxes around its cells; ar5iv issue 234 (2008.02215); 3
+  - COLORBRACKET — [binding] the raw `pagecolor.sty` gives `\pagecolor` one argument, and our colour bindings set a
+    background through the user-level `\pagecolor[model]{spec}`: an Error per coloured cell, a black cell and
+    `gray].8` as text (2309.17333: 45 cells; 2 papers; Perl alike). An internal alias for the bindings' own calls
+    and a locator on the Error (`color_sty.rs:371`); `RC_COLORBRACKET`, `BRIEF_COLORBRACKET`; 1
+  - EQNNUMARGS — [math] imsart-family `\eqntext` redefines `\@eqnnum` with two arguments that eat latex.ltx's
+    `\stepcounter{equation}` after it (latex.ltx:15795); ours has nothing after it: 10 Errors (1 paper).
+    `sect07.rs:807`; `RC_SINGLES2` L; 3
+  - ADDITIONINMACRO — [binding] a `\let\path` inside a macro body of tikz's files counts as "tikz defines `\path`", so
+    the document's `\newcommand{\path}` is refused and every "path" of the text is read as verbatim (1 paper).
+    `binding/additions.rs` `defines` must not count definitions inside macro bodies; needs a comparison;
+    `RC_SINGLES2` J; 3
+  - MAKETITLETHEFOOTNOTE — [frontmatter] a refused class `\maketitle` loses its closing `\renewcommand\thefootnote`:
+    symbol marks for notes 1-13, and `Counter too large` since #1555 (1609.04982; Taylor & Francis classes, 41
+    census papers); also `mark="$\star$"` as TeX source in an attribute. `RC_SINGLES3` Q; 3
+  - EMPHEQLEFTLABEL — [binding] a `\label` in empheq's `left=` is taken as row 1's: `Multiple \label's`, the label
+    lost (2412.14002); `empheq_sty.rs`; `RC_SINGLES3` R; 1
+  - PICTEXFLOATWALK — [perf] the figure model's walk at a float's close (`annotate_float_line` → `sized_things` →
+    `holds_words`) does an attribute lookup per node over PiCTeX's thousands: 2 papers at the time limit, 34,456
+    words (1211.2024; since #1115); the time varies 15-180 s on one binary. Measure on the bench build first;
+    `RC_TIME2`; 3
+  - DOCSTYLECLSFIRST — [io] `\documentstyle{X}` takes the `.sty` binding and the paper's `X.sty` although the paper
+    ships `X.cls` (latex.ltx:18622-18624, latex209.def:143-154): cond-mat9805272; `tex_job.rs`
+    `\lx@documentstyle@impl`; needs a population first; `RC_SINGLES` C; 3
+  - IOPLPPT — [binding] no binding for the `ioplppt` class (`\eqnobysec`, `\submitted`, `\review`, `\Or`, `\ii`,
+    `\fref`, `\sref`, `\eref`): 23 census papers (hep-ph9602260, 30,547 words); build on `iopart_cls.rs`;
+    `RC_SINGLES`; 3
+  - HREFRENEW — [binding] a paper's own renewed `\href` is refused under the ar5iv preload (1910.03865; old, not a
+    regression); repro `t/href2.tex` of `RC_LOSTTEXT`; 1
+  - AUTONUMBRACKET — [binding] a paper's `\def\[#1\]{\begin{align}#1\end{align}}` followed by autonum: our binding
+    re-makes `\[` as `equation*` at begin-document (`autonum_sty.rs:35`), so each `&` errs and the rows collapse
+    (10 papers, 1912.07104; since #1403). Undecided: pdflatex errs on the minimal file in one pass; run it twice
+    (autonum.sty:358-366 picks `align` from the aux file) and on one whole witness first; `RC2_AMP` group 3; 1
+  - VALCORE — [post] #1659, #1660: only MathML Core in formulas (DG 2026-12-30: v0.8.1). Table attributes become classes and
+    two custom properties, `mathvariant` other than `normal` on a one-letter `mi` becomes a class or Plane 1 text;
+    LaTeXML.css and ar5iv-css get the rules first (0709.3722, 1411.7813); `align` on `mtable` stays until MTABLEALIGN. With
+    it: a matrix or `cases` nested in `split` has no column gap in Chrome today (descendant selector on
+    `columnspacing="0pt"`); 5
+  - VALHTML — [post] #1668, #1669, #1666: no block element inside a `<span>` or `mtext`: Perl's `$context` protocol
+    completed for the five templates that ignore it (1801.09686, 1303.6710, 2301.03290); stage 1 before the freeze; 3
+  - INTERTEXTPARS — [post] #1670: `\intertext` holding two paragraphs keeps the first only; the hoist takes every child
+    node. Whether the text becomes blocks between two tables is DG's (the span-table model); 2
+  - MAINFILEPICK — [io] #1680: a macro or fragment file is converted in place of the paper (three causes: two shared with
+    Perl, one ours); needs a pick-diff over a population before it lands; 3
+  - EMPTYINPUTINFO — [diagnostics] #1681: an input with no content converts clean (DG 2026-12-30) and says so in one Info; 1
+  - C1CHARS — [io] #1695: bytes 0x80-0x9F of an undeclared 8-bit input reach the page as C1 control characters (Rust-only
+    for raw bytes; Perl writes a space; `mouth.rs` `decode_char`); parent question UNDECL8BITENC; 2
+  - UNDECL8BITENC — [io] a non-UTF-8 source with no inputenc decodes its bytes as Latin-1, not as the current font
+    encoding's slots (babel russian → T2A, whose 0xC0-0xFF order is cp1251), so a cp1251 article is mojibake; TL 2025
+    pdflatex stops on it ("Invalid UTF-8 byte"), TeX of the paper's era printed Cyrillic; ar5iv issue 91 (1412.6757); 2
+
+  *D. To study first (classes of the full run nobody has explained):*
+
+  - RC2UNSTUDIED — [alignment] groups the `&` and `\endgroup` studies left unstudied: minted escapes (5 papers,
+    2106.02623), `` \` `` and `\tabfill` in tabbing (6), siunitx `\qtyrange` under revtex4-2 (2), usenix
+    `\origlstlisting` (2), frame `\lx@@cite` in a cell (5; 1811.00141 half shrunk), frame `\bgroup` (4), `\subfile`
+    frames (3; SUBFILEENDWRAP?), nine `\lx@hidden@cr` frames, twelve singles; `RC2_AMP` (d), `RC2_ENDGROUP` (d); 3
+  - FULLRUNCASCADE2ND — [digestion] unstudied groups of the 98 cascade papers: `MathField` taking one expanded token
+    where TeX opens a group (1806.00468; since #1593; MATHFIELDSTART); "readBalanced ran out of input" (3 papers,
+    #1605-#1607); two `listingline` papers (#1559/#1560); an `S`-cell paper MDWTABSICOL does not explain
+    (2104.00241); six `\endgroup` papers; 43 already Fatal before #1387; `RC_FULLRUN_CASCADE`; 3
+  - FULLRUNERRMSG2ND — [binding] unstudied Error classes of the full run: `Counter too large` in iopart, aa, sn-jnl,
+    mn, dmtcs-episciences (Taylor & Francis is MAKETITLETHEFOOTNOTE); `latex:amsmath` (59 papers); siunitx `N/N`
+    (5); `\bibliographystyle` with `natbib2.sty` (1708.05789); two `\documentclass` files and no `00README`
+    (2402.11337); raw `babel.def` `\BabelText` (1602.05228); `RC_FULLRUN_ERRMSG`, `RC_FULLRUN_ARGS`; 3
+  - FULLRUNLOOP2ND — [digestion] loop Fatals of the full run not root-caused: "Token list limit" (3 papers), `IfLimit`
+    (2), 4 singles, the tcolorbox digestion loops; a digestion-loop or token-list Fatal names no source line and
+    prints nothing under `LATEXML_DEBUG_FATAL`; `RC_FULLRUN_LOOP` F-H; 3
+  - FULLRUNTIME2ND — [perf] time and memory Fatals of the full run not placed: PSTricks 1010.0161 (since #1535, not
+    reduced); AMS-TeX `\x@protect` (nlin0010018, hep-th9311040; the minimal file does not reproduce); XSLT
+    recursion at 6.3 GB (0812.1376); nine papers that need 116-127 s on an idle core; `RC_FULLRUN_TIME`,
+    `RC_TIME2`; 3
+  - FULLRUNPOST2ND — [post] unstudied `Fatal:post` papers of the full run: 441 nested TikZ clip groups (2609.21508),
+    175 `ltx_nestedsvg` groups (1410.8542), `Fatal:post:parse` after streaming (0908.1393, 2309.06371), axodraw's
+    own `\Line` with a width argument against our 4-argument binding (nucl-th0412041); a net for depth is queue
+    93; `RC_FULLRUN_POST`, `ADV_DEEPTREE`; 3
+  - TAILLOSSM6M9 — [binding] four located causes of a lost document tail: amsppt internals (3 papers), a shipped
+    `thmbox.sty`, a shipped `prbplug.sty` using `\everydisplay`, a listing with `(*@ @*)` escapes; `RC_TAILLOSS`
+    M6-M9; 3
+  - LOSTRESTFRONT — [frontmatter] frontmatter text nobody claims after the full run: 34 papers, 1,136 words, four
+    families named in the report; also unread 1107.1176 (1,059 words), 1704.00424, 2209.08673 and 40 unclassified
+    papers (2,792 words); `RC_LOSTREST`; 3
+  - OLDTLGUARDS2 — [diagnostics] "TeX Live compatibility" fails on 2022-2024:
+    `biblatex_numeric_after_a_binding_that_loads_natbib` (2022, 2023), `lists_follow_their_style_a_to_m`, `captions_floats`,
+    `a_class_passes_its_own_keys_to_geometry` (2022), `class_bindings` (2023), `cross_references`, `macro_state`,
+    `sectioning_frontmatter` (2022, 2023), `aastex6_author_subsubsubsection` (2022-2024),
+    `streaming_matches_eager_on_complex` (2024); two entries of the known list pass again; 3
+
+  *E. Older rows nobody holds:*
+
   - AUMK — answered marks hidden on both sides: the kernel `\author` whose own lines answer its names' marks (`kernel_author_lines_answered_marks_hidden_red`, as Perl), its authblk sibling (`authblk_author_line_answers_one_mark_red`), authblk's own `\author[1]`/`\affil[1]` generated marks dropped (`authblk_labelled_marks_dropped_red`, as Perl) (P4b2b, revP4b2b); llncs `\inst` names whose marks a macro prints hide the institute's marks too (`llncs_inst_names_macro_marked_institute_marks_hidden_red`; P4b4a: 1803.02579, 2201.04974, and CL166's seven: 0807.2091, hep-th0502229, 2412.12966, 0706.0112, 0803.2400, 0808.1862, 2508.08560's name marks); 3
-  - PERF — the perf + RAM pass, remaining levers (#346) — DG 2026-11-12: after the merge (each bundle's cost bar ≤ +0.5 % blocks slowdowns); RAM witness 2605.17422 (4.04 GB peak RSS; Fatal:oom at the fleet worker's address-space limit in runs 368 and 375); 5
-  - ARXIV — L7, the full arXiv rerun on the merged head (stream G; ~2.96M papers, ~3 days; the last complete one run 397, November 2026, on the cutoff; run 336, 2026-10-10, before it) — DG 2026-11-12: after the merge, from main; its new Error/Fatal clusters classified into this list; 5
-  - AR5IV — ar5iv tracker residuals: the close-out list, #472/#556 Rust-only, the unclassified four; 3
-
-  *Folded 2026-11-15 (ROWR1): the 2026-11-14/15 reviews and studies, and the merged PRs' residuals:*
-
-  *Folded 2026-11-15 (PERFFOLD): the perf pass's residuals (int/perf, rust-libxml 0.3.24, libmarpa-asf-sys 0.3.1, PDFCMP):*
-
-  - IMGINTENT — after v0.8.0, a dedicated sprint (DG 2026-11-20: "addressing the full challenge and complexity, and
-    testing against the full diversity of arXiv"): image sizing that keeps the source's width intent (issue #721,
-    ar5iv#83). Today `width=7in`, `0.8\linewidth`, a length register and a macro all reach the XML as pt
-    (`options="width=505.89pt"`) and the HTML as a px `width`; LaTeXML.css caps every image to its minipage
-    (`.ltx_minipage > .ltx_graphics{max-width:100%}`, as Perl) and ar5iv makes nested landscape images fluid
-    (`width:auto`), so #721's 7in image in a `.5\textwidth` minipage shrinks where PDF and tex4ht keep 7in. Goal:
-    relative widths (fractions of `\linewidth`/`\textwidth`/`\columnwidth`/`\hsize`) scale with their box, absolute
-    ones keep their size capped only by the reading column and the screen, natural size (no width) stays fluid.
-    Work: (1) classify while the width's dimension is evaluated (literal and macro widths; a length register already
-    holds a plain length, so it keeps today's cap), on every sizing path (`width`/`height`/`totalheight`/`scale`,
-    `\resizebox`, `\scalebox`, `\epsfig`/`\psfig`/`\epsfxsize`; `latexml_core/src/util/image.rs`), marked by a class
-    on `ltx:graphics` (OD record; Perl marks none); (2) CSS in LaTeXML.css (local delta, offered upstream) and ar5iv-css:
-    the box cap and ar5iv's fluid rule exempt absolute images, everything is fluid again below the reading width, and
-    side-by-side panels never overlap (exempt only a box alone on its row, or take the row from the float panel grid,
-    task #360); (3) test against all of arXiv: count the images whose rendering changes (stated width > box; alone on
-    its row vs side by side; narrow screen), then a visual A/B over a sample stratified by class, column layout,
-    subfigure grids, tables and natural-size rasters; acceptance bar: no new overlap or overflow. Risks: misread
-    registers, panel overlap, phone overflow, two-stylesheet specificity. Witness: #721's MWE. Also: a relative width paired with an absolute height (no keepaspectratio) must
-    keep TeX's aspect — today only the width rescales (1905.06981: HTML 1.21, PDF 1.81, the image 1.82).
-    Progress (D4, `parity/FIGURE_MODEL.md` §7): batch 1 UNITS landed — natural size is TeX's (a raster's pixels at its
-    stated density, else `\pdfimageresolution`, 72 dpi; a JPEG's density as pdfTeX reads it), px hints at 96 per inch
-    (OD #1188, #1189), a PDF or PostScript figure under any name decided by its content, a TeX-tree name in
-    `\Gin@extensions` order (KNOWN_PERL_ERRORS #1362). Batch 2a LINE-REL landed (#1098, OD #1190): `panelline` only
-    through a wholly relative chain; a starred float, a line a list moves and an absolute width state none, counted in
-    one `Info:figure:panelline` line; `panelrows`/`panelspan` retired. Batch 2b LINE-PAGE is parked on branch
-    `pk/D4LINEPAGE` until its page record and class x option probe matrix (FIGURE_MODEL §7), which also carry starred
-    floats (multicol `figure*`, two-column geometry, tufte's raw `figure*`, a class's own wide `figure*`), lines moved
-    after the float opens (`{adjustwidth}`, KOMA `addmargin`, a raw `\list`), `panelwidth` in `{adjustwidth}` (0.386 vs
-    TeX 0.389), mnras `referee` (one column under a two-column binding), a redefined `\normalsize`, the bindings with no
-    TL class file (ieeeconf, REVTeX 3, mn2e, AASTeX, svjour, svjour3) and an `[H]` float in a relative minipage.
-    `panelfill`/`panelwidth` stay on a float whose line is withheld (#885's rule), for FRACTION to settle. FRACTION is
-    split by mechanism: 3a FRACTION-REL (exact `panelwidth` on every sized thing; landed as #1115, OD #1190, residuals
-    D4FRAC-* in LONG_TAIL.md; it also closed two 2a gaps — a plain data tabular makes a float's chain "not stated",
-    Gemini PR5AUDIT.1, and `\psfig`/`\epsfbox` with an absolute width get `panelline="1"`), 3b FRACTION-FOLD (R11, the
-    `picture` `viewBox`, PXDIMEN), 3c FRACTION-INLINE (rule 11, R7); R6 and `\textheight` move to 2b. Then ROWS (#193),
-    PANELS, CSS, ALIGN, ROTATE; 5
+  - PERF — the perf + RAM pass, remaining levers (task 346) — DG 2026-11-12: after the merge (each bundle's cost bar ≤ +0.5 % blocks slowdowns); RAM witness 2605.17422 (4.04 GB peak RSS; Fatal:oom at the fleet worker's address-space limit in runs 368 and 375); 5
+  - AR5IV — ar5iv tracker: every open issue (146 on 2026-12-30) has a row or a verdict; a close only after the
+    reporter's complaint is checked in the rendered page (the strict check); detail `perfect_kernel/OPEN_ROWS.md` § AR5IV; 3
+  - IMGINTENT — image sizing keeps the source's width intent (issue #721): the batches left and their state are in
+    `parity/FIGURE_MODEL.md` §7 (LINE-PAGE on `pk/D4LINEPAGE`, FRACTION-FOLD, FRACTION-INLINE, then ROWS, PANELS, CSS,
+    ALIGN, ROTATE); too large to finish before rc3: what does not land moves to v0.8.2 with this row; 5
   - WINSTORE — (DG 2026-11-18, issue 775) the Windows binary ships unsigned: SignPath Foundation declined our free-signing application (re-apply once in heavy mainstream use) and paid signing is out (DG 2026-11-16). Plan: a Microsoft Store MSIX package (Microsoft signs it at certification; registration is free) with a `windows.appExecutionAlias` so `latexml_oxide` runs from any terminal, built in `release.yml` from the same executable as the Releases zip; the publisher (arXiv or DG) is decided with the Store account; the code signing policy then names the signed channel. Still open on the issue: whether the reporter saw SmartScreen, Smart App Control or a Defender detection — post-v0.8.0 (0.8.x); 3
-
   - HEALTHYAB — a standing healthy-paper A/B before each bundle merge or fleet swap: a fixed, holdout-free sample
     stratified over all arXiv years (~10k, `kit/pop.py`), base vs candidate on the error-free rate, content kept,
     semantic markup and byte identity. The 2605/2606 sandbox reruns cover only 2026 idioms and a batch's own A/B only
     its construct; the v0.8.0 regressions sat in older idioms (1990s AMS-TeX, amsppt copies, sig-alternate, easytable)
     and only the full run caught them; 3
-  - LOGONBREACH (post-0.8.0) — on a wall-clock or memory breach the CLI writes no `--log` file (0.7.6 too): the
-    watchdog thread cannot flush the converting thread's `LOG_BUFFER`. Options: open `--log` up front and mirror into
-    it (`set_log_mirror`, as cortex harness children do; costs a write per log append, measure), or a one-line stub
-    log from the hook; 2
-  - *Open GitHub issues without a task line of their own (pointers, 2026-11-23):*
-  *Folded 2026-11-24 (CLIAUDIT, CACHEAUDIT): the command-line options audit (every option traced to its algorithm; the easy fixes are the CLI-wiring PR) and the post-processing cache audit (SQLite only for small keyed metadata shared across processes or runs — the resource cache, `LaTeXML-oxide.cache`, in the issue 995 PR; blob caches stay content-addressed files; memos stay maps):*
-
   - CORTEXEAGER — (DG 2026-11-25: keep for now) `cortex_worker` converts eager-first and reruns under streaming only
     on a memory stop at the restart watermark, where the CLI streams from the start when the source projects over the
-    fuse (`streaming_restart.rs:76`): the eager pass costs 46 s, 37 %, on NLCT (CORTEXRSS round 1). With it: the worker's
-    box-cap and fuse Fatals say "raise that ceiling" where its watchdog line names `--max-rss-mb` (record the flag's
-    name beside `MEMORY_CEILING_MIB` in `arm_memory_fuse`, CORTEXRSS review); 3
-  - RENDERCMP — (DG 2026-11-26 request) render our HTML with the bundled ar5iv.css in a pinned headless Chrome and compare it
-    per OBJECT with the author's PDF (figures by aspect ratio and edges, leaked TeX, lost punctuation, font-aware glyphs,
-    frontmatter containment), never by page pixels. DG: arXiv's own PDF (cached locally) is the truth, local pdflatex only
-    for SyncTeX locations; a pinned Chrome for Testing build; report-only (ar5iv triage, base-vs-head A/B deltas) until the
-    false-flag rate is measured on ~200 papers; systematic differences (section-number period, author-year bibitem tags,
-    biblatex links) whitelisted and listed for rulings. Study `agent_reports/ADV_RENDERCMP_2026-11-26.md` (prototype flagged
-    #220, #408, #127, #419 at the right object; 8 false flags on 5 clean papers from two named mechanisms). Batches: RC1
-    render (DevTools pipe client), RC2 pdf (stext tokens, drawing-operator regions, validity check), RC3 compare, RC4 A/B
-    hook — in the shared kit, NOT in this repository (DG 2026-11-26: development comparison tools are not checked in at
-    present). RC1 (renderer: Chrome for Testing 158 pinned, 14 pages × 3 byte-identical), RC2 (arXiv PDF cache,
-    155/155 graphics paired by PDF operators, identity-confirmed) and RC3 (detectors: all 4 known defects + 2 new real
-    ones flagged, 1 false flag on the clean set; figure-aspect threshold 0.95 %, DG) landed in `kit/rendercmp/`
-    (reports `agent_reports/2026-11-26_RC{1,2,3}_*.md`). RC4, the base-vs-head hook (`kit/rendercmp/ab_render.sh`; flags
-    gained/lost per paper, FIG_* keyed on the graphic file), validated on GFXTRIM's 202 papers: every byte-identical paper
-    kept its flags, 196 flags lost on the 32 changed, 4 gained (2 true, 2 false). Left: `pair.py` orders graphics stacked in
-    side-by-side subfigure minipages by row (the false FIG_CONTENT, 2609.10908 S5.F8) — fixed (RC5, container by container);
-    the calibration (206 papers, 1,139 flags, 56 checked by eye: 22 true, 24 false, 10 whitelist) puts the false share at
-    43 %: the words detectors (math glued to text in the PDF's words), figure content on shots under ~160 px and PDF
-    version skew, flattened-EPS pairing; those first, then five whitelist candidates for DG; 3
-
+    fuse (`resolve_streaming`, `projected_source_bytes` in `streaming_restart.rs`): the eager pass costs 46 s, 37 %, on
+    NLCT (CORTEXRSS round 1). With it: the worker's box-cap and fuse Fatals say "raise that ceiling" where its watchdog
+    line names `--max-rss-mb` (record the flag's name beside `MEMORY_CEILING_MIB`, `stomach.rs`; CORTEXRSS review); 3
+  - RENDERCMP — the HTML-against-PDF comparer flags falsely on 43 % of 206 papers (word detectors, small figure shots,
+    flattened-EPS pairing): fix those, then five whitelist candidates for DG; tool in the kit (`kit/rendercmp/`),
+    history in the reports `2026-11-26_RC{1,2,3}_*`; 3
   - WINPDFFALLBACK — on Windows with ImageMagick and Ghostscript but neither mutool nor pdftocairo, a PDF over the SVG
     threshold is left unconverted (no `imagesrc`): the `magick`/`gs` fallback after `convert_pdf_via_pdftocairo`
     (`latexml_post/src/graphics.rs`) is the only path left, and no test exercises it there. Windows CI
     46148119295 showed it in `a_vector_render_is_cropped_at_its_density`, whose PDF rows now SKIP visibly without a PDF
     rasterizer; a Windows run with the fallback's own log is the first step; 1
-
-  - ACLSAMEAUTHOR — [binding] two works of one author in one aclap/colacl/fullname `\cite`: cmp-lg9704011's
-    `\cite{BrillSimpleRule,BrillAdvances,BrillCLArticle}` prints "(Brill, 1992; 1994; 1995)", where aclap.sty:146-151
-    prints each label whole, "(Brill, 1992; Brill, 1994; Brill, 1995)" (synthetic `\cite{Beaven:a,Beaven:b}`: pdflatex
-    "(Beaven, 1992a; Beaven, 1992b)", ours "(Beaven, 1992a; b)"); the post-processor folds same-author years for every
-    show naming authors and a year (`crossref.rs` `checkdups`, Perl CrossRef.pm:563), natbib's compression, which no
-    `show` can switch off; two fixes: a bibref attribute (schema + post) saying "no folding", or binding-only, one
-    `bibref` per key inside the parentheses joined by "; " with the note after the last (`checkdups` folds only within
-    one `bibref`); 3
-  - CRATESTABLE — (a release step; REV_RELPREP081 P2) the publish table of
-    docs/release/CRATES_IO_PUBLISH.md:27-36 still lists the 0.8.0 line: refresh it at the 0.8.1 promotion with the new
-    sibling versions; 1
-  - UNDECL8BITENC — [io] a non-UTF-8 source with no inputenc decodes its bytes as Latin-1, not as the current font
-    encoding's slots (babel russian → T2A, whose 0xC0-0xFF order is cp1251), so a cp1251 article is mojibake; TL 2025
-    pdflatex stops on it ("Invalid UTF-8 byte"), TeX of the paper's era printed Cyrillic; ar5iv issue 91 (1412.6757); 2
-  - PICAUTO — [digestion] a bare picture command outside `{picture}` (`\noindent\line(1,0){200}\\`) auto-opens an
-    `ltx:picture` that swallows the rest of the paragraph (8 stacked foreignObjects); TeX's `\line` there is `\@hline`'s
-    `\vrule`; SHARED; ar5iv issues 180 (1011.3840), 443 (2312.14226: the whole title becomes an SVG); 2
-  - TIKZMARK — [binding] `remember picture,overlay` with tikzmark `pic cs:` coordinates collapses into a stray picture
-    below the table instead of boxes around its cells; ar5iv issue 234 (2008.02215); 3
   - MATHNEWLINE — [math] `\\` inside inline `$…$` is dropped silently, joining the neighbours into one row (pdflatex
     breaks the line); SHARED with Perl; ar5iv issue 458 (2302.09133 Algorithm 1, one 4,070 px line); 2
-  - ARSCSSMINFONT — [post] a `\tiny` table is `font-size:50%` (faithful) and unreadable on screen; add a minimum
-    font size below 0.7em, measured on real pages, to ar5iv.css only (DG 2026-12-11: "0.7em maybe too large"); ar5iv
-    issue 163; 1
-  - JMLRHEADINGNOTES — [frontmatter] jmlr2e's `\jmlrheading` shows as "† † heading: 22 2021 1- 2/21;Revised …" notes (2102.03324,
-    2003.00982, 2210.07893); 3
-  - MTEXTIDDROP — [post] an `ltx:` subtree copied into `m:mtext` loses every id (`rebuild_text_subtree_with_doc`,
-    latexml_post/src/mathml/mod.rs:1276; Perl keeps them, suffixed, via cloneNode 'nest' and uniquifyID, Post/MathML.pm:1067-1073,
-    Post.pm:1256-1271): a labelled equation in a `\parbox` inside `$…$` has its label missing and its display math empty; still so
-    after PR 1320. Repro (article): `Text $a=b\quad\parbox{6em}{\begin{equation}\label{eq:inner}c=d\end{equation}}$ more. See
-    \ref{eq:inner}.`; 2
-  - AR5IVFOIMG — [css] panel-image sizing rules (ar5iv.css :2207-2213, :2308-2320, descendant combinators) reach
-    images inside a panel's table cells / SVG foreignObject and throw away their width/height (2201.05989 Fig. 1, ar5iv
-    issue 57: 94×79
-    insets paint 744×626; 1703.01909). Fix verified: `:not(:is(.ltx_td,.ltx_th,foreignObject) *)`;
-    agent_reports/2026-12-11_rootcause_FOIMGSIZE.md; 1
+  - ARSCSSMINFONT — [css] a `\tiny` table is `font-size:50%` (article's; A&A's is 8pt, aa.cls:481, 1611.02036, and 46
+    bound classes differ: DOCPTSIZE) and unreadable on screen. The engine half is done: every relative size is also
+    `--ltx-font-scale` (OD #1333). Left: a minimum font size below 0.7em, measured on real pages, in ar5iv.css only
+    (DG 2026-12-11: "0.7em maybe too large"; 0.6rem measured with ar5iv-css 0.9.8), DG's word on the floor, the
+    ar5iv-css release and the bump of `tools/ar5iv-css.pin` (0.9.14); ar5iv issue 163; 1
   - OVERPICNEGPUT — [binding] an overpic `\put` at negative y followed by `\vspace` reserves no space below the picture, so the
     labels overprint the caption (1611.08097 S5.F2 Domain/Basis/Signal rows, S7.F3 "heat kernel"). Minimal:
     `\begin{overpic}[width=\linewidth]{x}\put(0,-9){Basis}\end{overpic}\vspace{10mm}\caption{c}`. ar5iv issue 361. (Merges
@@ -207,96 +434,108 @@ Rust error fixes to [`archive/SYNC_SESSIONS_2026-12.md`](archive/SYNC_SESSIONS_2
     `#query digit(0, 4). % $\mathbb{P}($digit(1, 4)$)$` (5 formulas MAIN1353 drew with listings' reading, which made
     2402.14485's Coq `Commute $0 -=> … $0)` math and an Error). Fix shape: comment delimiters for the Pygments lexers
     arXiv uses, or the frozencache's `\PYG{c…}` spans; 2
-  - QA14K3 — [binding] acmart's two-column formats are one column until `\maketitle` (acmart.cls:2464-2486; pdflatex
-    sigconf 506.295pt before, the abstract, printed after it at :2331, 241.14749pt); ours the column from the class on.
-    Switching at `\maketitle` moved the teaser's `panelline` (`perfect_kernel_batchd4line`) and the panel rows of a
-    sigconf float before `\maketitle` (`perfect_kernel_batch79f::each_class_declares_its_page`); RED repro
-    class-bindings/acmart_one_column_until_maketitle; 1
-  - PUENCERA — [packages] a document's `\i`, `\H`, `\ae`… defined before `\usepackage{hyperref}` survives, where hyperref's
-    puenc.def redeclares it as a PU text command (`\def\i2{\frac{i}{2}}` then `Luc\'\i a`: ours "Luc\́frac{i}{2}a",
-    pdflatex "Lucía"); Perl the same. Era-dependent: hyperref loads puenc.def only under `unicode=true` from 6.80f
-    (2010-02-21, ChangeLog.txt:1092) until 2021-02-04 (:390, unicode true by default), so the redeclaration is right only
-    for 2021+ hyperref or an explicit `unicode` / `pdfencoding=unicode|auto`. DG 2026-12-20: gate on the paper's era
+  - PUENCERA — [binding] a document's `\i`, `\H`, `\ae`… defined before `\usepackage{hyperref}` survives, where hyperref's
+    puenc.def redeclares it as a PU text command (`\def\i2{\frac{i}{2}}` then `Luc\'\i a`: ours "Luc\́frac{i}{2}a", pdflatex
+    "Lucía"); Perl the same. Era-dependent: hyperref loads puenc.def only under `unicode=true` from 6.80f (2010-02-21,
+    ChangeLog.txt:1092) until 2021-02-04 (:390, unicode true by default), so the redeclaration is right only for 2021+
+    hyperref or an explicit `unicode` / `pdfencoding=unicode|auto`. DG 2026-12-20: gate on the paper's era
     (`state::source_date_epoch`, cf. util/msc.rs): 2021+ or an explicit option applies it, an unknown date keeps the
-    document's definition; v0.8.2 if the gate does not fit v0.8.1. Witnesses
-    1709.02761 (2017, `\renewcommand{\H}{\ensuremath{\mathrm{H}}}` before hyperref: an ungated fix gains 2 Errors),
-    2102.02847 (Feb 2021, era ambiguous; 1 Error). Code (ungated) on branch `parked/REGTAILST-M2`; 3
-  - NOTELISTS — [perf] three quadratic steps: footnote marks (4,000 pairs 16 s), nested lists, sections; 2
-  - HSSBOX — [document] a box narrower than its content records its alignment and that it overflows; takes RULEBOX; 2
+    document's definition; v0.8.2 if the gate does not fit v0.8.1. Witnesses 1709.02761 (2017,
+    `\renewcommand{\H}{\ensuremath{\mathrm{H}}}` before hyperref: an ungated fix gains 2 Errors), 2102.02847 (Feb 2021, era
+    ambiguous; 1 Error). Code (ungated) on branch `parked/REGTAILST-M2`; 3
   - BOXPLACE — [document] where a box stands is not how its text is aligned; floatrow's wrap width; 2
-  - PICTRIO — [picture] PSFILEORIGIN, PICAUTO with PICAFTERIMG, OVERPICNEGPUT; 2
-  - RAISEWD — [digestion] `\raise` and `\moveleft` keep a box's assigned `\wd`, `\ht`, `\dp` (tex.web §653); 2
-  - CAPMEMO — [xref] an alias of `\label` after a caption (`\Crefname`d floats lose their number), memoize, and pdfTeX's
-    `\pdfmdfivesum`/`\pdfescapestring` reading expanded text: 2 Fatals (2606.06529, 2605.03102); 2
-  - OVALPART — [picture] `\oval(w,h)[t]` draws the whole oval, Perl alike (about 0.1 % of papers); in batch PICTRIO; 1
-  - NATHBIND — [binding] nath.sty: 4 papers, all Fatal (1402.0613, 1206.0321, 0709.4185, 2511.15558); in batch SMALLBIND; 2
-  - BIBCITEBOUND — [binding] the next batch on `\b@<key>`: a writer of its own shape whose binding vouches for it, PASJ
-    (pasj01.cls:1619-1645 `{author}{year}`; 2311.01721, 1108.5982, 1201.5075) and mnras_cite.sty:37 / general_cite's
-    `\bibitem[A<Y>]` (astro-ph0003324, 0806.2232, 0911.1888), still prints "?"; takes PASJCITE; 3
   - VCENTER — [math] `\vcenter` is a `\vbox` (Perl alike; 1 % of papers use it themselves): diagrams in equations stand half their height too
     high, fences around them come out twice too tall, hand-made relations fall apart; 5
-  - GLYPHWIDTH — [engine] a measured math character takes the size of the first font table that holds its Unicode character: `\to` 5.0pt
-    for 10.0, `\cdots` 7.5 for 13.3; 62 of 264 commands; Perl alike; the accents are done (GLYPHACCENT); 3
   - TIMEDIGEST — [reliability] a time limit reached while reading leaves an empty page, where Perl keeps what it has
     read; needs a ruling; 2
-  - LOGFILE — [io] a run that is stopped by a signal leaves its unpacked archive, and two runs of one name share a
-    log; with LOGONBREACH; 2
-  - FIGUNEQUALROW — [figures] a box or `\mbox` of images of unequal sizes, or in rows of unequal counts, owns no row until the
-    stylesheets read `--ltx-panel-width` (FIGURE_MODEL.md §7 batch 5): then drop `Rows::keep_their_scale`
-    (`latex_constructs/panel_rows.rs`) and the two inline styles of `base-styling`; 1106.0319 Figs 3-12, 1310.5623 Fig. 4; 1
+  - FIGUNEQUALROW — [figures] a box or `\mbox` of images of unequal sizes, or in rows of unequal counts, owns no row until
+    both stylesheets read `--ltx-panel-width`: LaTeXML.css does (:1258-1284), ar5iv.css waits for its release and the
+    bump of `tools/ar5iv-css.pin` (0.9.14; FIGURE_MODEL.md §5.3, §7 batch 5). Then drop `Rows::keep_their_scale`
+    (`latex_constructs/panel_rows.rs:939`) and the two inline styles of `base-styling`; 1106.0319 Figs 3-12, 1310.5623
+    Fig. 4; 1
   - FIGSCALEDROW — [figures] a line of scaled or turned boxes (`\resizebox{w}{!}{\rotatebox{90}{…}}`) stays a paragraph
-    (`line_pieces`): one that does not fold keeps its transform, whose offsets LaTeXML.css's `max-width` on a cell's image
-    breaks. A sheet that exempts images under `.ltx_transformed_inner` lets the row be made (1207.2455 Fig. 3). So does a
-    lone `\resizebox{\hsize}{!}{A B C}` in a float with no exact line, which does not fold (2602.19755 Figs 3, 4, aa.cls); 1
-  - EASYTABLESEM — [binding] easytable's `{TAB}` and easybmat's `{BMAT}` rebuild their table from the cells they take
-    off an `\halign`, so the output is boxes in lines, as TeX's, and no `<tabular>`: no rows or columns for a screen
-    reader, columns that wander (main kept one table, its cells run together and rules through them, twice). A binding
-    that reads `{columns}{rows}` and the body as an `array` gives the table and its rules. All seven of 35,942 census
-    papers that use them: 0705.0608, 1312.5696, 1807.01378, 1902.04999, 1908.01030, 2110.15173, 2407.08218; 3
-  - HSSRULE — [layout] a `\rule` between negative `\hspace`s is drawn in the wrong place (Young diagrams, 2402.04500);
-    with HSSBOX; 1
+    (`line_pieces`, `panel_rows.rs:615`, :658): one that does not fold keeps its transform, whose offsets a `max-width`
+    on a cell's image breaks. LaTeXML.css exempts images under `.ltx_transformed_inner` (:218); the row can be made once
+    ar5iv.css does too (its release and the pin's bump) (1207.2455 Fig. 3). So does a lone
+    `\resizebox{\hsize}{!}{A B C}` in a float with no exact line, which does not fold (2602.19755 Figs 3, 4, aa.cls); 1
+  - TEXTCMDOVERGLYPH — [expansion] a document's own `\ProvideTextCommand{\DJ}{OT1}{[own DJ]}` or
+    `\DeclareTextCommand{\th}{OT1}{[own th]}` loses to the built-in glyph: pdflatex prints "[own DJ]oković, [own th]orn",
+    ours "Đoković, þorn" with 0 errors, as Perl (`text_command_may_define`, sect08.rs, keeps a defined `\DJ`). Seen in the
+    shapes of 2501.00574, 2503.02787, 1910.04982; 1
+  - PSFILEORIGIN — [picture] a `psfile=` special inside a picture is not placed as dvips' special.pro places it: size 0
+    as TeX, moved by `hoffset + llx*hscale`, `voffset + lly*vscale` (bp), with `angle=` the rotated box's corner
+    (`\lx@special@graphics`, `tex_file_io.rs`); outside a picture nothing changes (OD #1282's sentence narrows to running
+    text; was PICCAPSPILL); 1
+
+  *F. Held by another session (do not start; ask DG before taking one over):*
+
+  - HSSBOX — [digestion] a box narrower than its content records its alignment and that it overflows; takes RULEBOX, both
+    rows of that id (WORKLIST_v0_8_2.md: the d'Alembertian square and a `\QED` box, ar5iv issues 207, 316; LONG_TAIL.md:
+    amsthm's `\openbox`); with it HSSRULE: a `\rule` between negative `\hspace`s is drawn in the wrong place (Young
+    diagrams, 2402.04500); branch `pk/HSSBOX` (another session; 7 commits, last moved 2026-12-26, no pull request); 2
+  - PICAUTO — [digestion] a bare picture command outside `{picture}` (`\noindent\line(1,0){200}\\`) auto-opens an
+    `ltx:picture` that swallows the rest of the paragraph (8 stacked foreignObjects); TeX's `\line` there is `\@hline`'s
+    `\vrule`; SHARED; ar5iv issues 180 (1011.3840), 443 (2312.14226: the whole title becomes an SVG). With PICAFTERIMG:
+    an auto-opened picture takes only picture elements, an object that advances ends it, and the label right after an
+    image is placed on it (OD #1323's `picture_line` rule, whose own witnesses must not move); work in progress on `pk/PICAUTO` (another
+    session), stopped 2026-12-26, unbuilt; 2
+  - GLYPHWIDTH — [engine] a measured math character takes the size of the first font table that holds its Unicode character: `\to` 5.0pt
+    for 10.0, `\cdots` 7.5 for 13.3; 62 of 264 commands; Perl alike; the accents are done (GLYPHACCENT); 3
+
+  *G. The release:*
+
+  - ARXIV — the full arXiv rerun on the rc3 head (about 2.96M papers, about 3 days; needs DG's go, DG 2026-12-30: one
+    more full run before rc3, after the last shared-mechanism merge); the last complete one is of 2026-12-26 on
+    871a28e0b; its new Error and Fatal clusters are classified into this list; 5
+  - REL — a release: the steps of `docs/release/RELEASING.md`; at the 0.8.1 promotion refresh the publish table of
+    `docs/release/CRATES_IO_PUBLISH.md:27-36` (it still lists the 0.8.0 line) with the new sibling versions; 3
+
+  *H. Last, if rc3 has room (DG 2026-12-30); else to v0.8.2 with their plans:*
+
+  - FIGADJUSTKEYS — [binding] `\includegraphics[width=.95\linewidth,left]` (adjustbox's keys): the stated width is
+    lost when the key list holds `left`/`right`, so sub-figure images are drawn at their natural size (ar5iv
+    1910.06711 Figure 1: 218 px for about 395). Re-convert on main first; end of the list (DG 2026-12-30); 1
+  - SUBFILESCLASSMAIN — [binding] `\documentclass[main.tex]{subfiles}` as the top-level file does not read the main
+    file's preamble (`subfiles_cls.rs` uses OmniBus): every preamble macro and package is missing (2604.07242: 101
+    Errors and a Fatal, never good; the one known paper, 0 of 47 census papers; Perl raises an Error by design). LAST
+    in this list (DG 2026-12-30); to v0.8.2 with its plan if rc3 has no room; two questions for DG open (a missing
+    main file; the main file's title); `PLAN_SUBFILESCLASSMAIN`; 3
 
 ---
-  - SUBFILEINPREAMBLE — [binding] a `\subfile` in the main preamble whose subfile has its own `\begin{document}` …
-    `\end{document}` (`\subfile{sections/a}` before `\begin{document}`; review q2) empties the document: ours
-    `<document/>`, pdflatex "Main: XCMDTEXT." (subfiles.sty skips the subfile's preamble and its `\end{document}` is an
-    `\endinput`). The fake `\begin{document}`/`\end{document}` are armed only at the main `\begin{document}`
-    (`\lx@subfiles@setup`), so the subfile's run the real ones; same on main; 2
 
 ## Silent-loss inventory — blocks the 98 % claim (user 2026-10-18)
 
-Moved 2026-11-09 (SYNC1b) to its own living worklist, [`perfect_kernel/SILENT_LOSS_INVENTORY.md`](perfect_kernel/SILENT_LOSS_INVENTORY.md): 226 rows, 220 of them open (the rest closed, accepted or no action), one `###` section per row. A "SYNC row" citation of an inventory row (the numbered items #5-#27, the frontmatter residuals, 108b, Z14, the int153a flip row, "Before the flip", "Open residuals lifted from landed rows") resolves there by the same title.
+Moved 2026-11-09 (SYNC1b) to its own living worklist, [`perfect_kernel/SILENT_LOSS_INVENTORY.md`](perfect_kernel/SILENT_LOSS_INVENTORY.md): one `###` section per row, each with its `State:` line. A "SYNC row" citation of an inventory row (the numbered items #5-#27, the frontmatter residuals, 108b, Z14, the int153a flip row, "Before the flip", "Open residuals lifted from landed rows") resolves there by the same title.
 
 ## Current status
 
-The regression baseline for the campaign's sandbox rerun (row R step 3) is cortex runs 375/376 on `2a1fa68d95`, the pushed final tree (2605: F 9 / E 875;
-2606: F 15 / E 863; `archive/SYNC_SESSIONS_2026-11.md` bundle int171a, CORTEX2); the last complete arXiv run is 336 (2026-10-10). The perfect-kernel
-scoreboard ([`PERFECT_KERNEL_2026-11-13.md`](archive/PERFECT_KERNEL_2026-11-13.md), sweeps of the 2,374 TL manuals) and the per-batch arXiv A/B
-measured the program; the cortex reruns of sandboxes 2605/2606 (runs 325-328, 2026-10-04) and run 329's validations are in
-`archive/SYNC_SESSIONS_2026-10.md`; the last full sandbox rerun before them (2026-08-02, 60,505 docs) in
-`archive/SYNC_SESSIONS_2026-09.md`.
+The last two complete arXiv runs are those of 2026-11-30 (`427e6ac8095`, the code of v0.8.0) and of 2026-12-26
+(`871a28e0b`, pull request 1635); the second was compared with the first paper by paper, and what got worse is patched
+as v0.8.1 rows ([`MASTER_PLAN.md`](MASTER_PLAN.md) section 2). Earlier baselines (cortex runs 336, 375/376, 397, the
+sandbox reruns of 2605/2606, the perfect-kernel scoreboard over the TeX Live manuals) are in
+[`archive/SYNC_SESSIONS_2026-10.md`](archive/SYNC_SESSIONS_2026-10.md),
+[`archive/SYNC_SESSIONS_2026-11.md`](archive/SYNC_SESSIONS_2026-11.md) and
+[`archive/PERFECT_KERNEL_2026-11-13.md`](archive/PERFECT_KERNEL_2026-11-13.md).
 
 ---
 
 ## Standing policies & method
 
 ### Methodology & the cortex cross-join
-- Working method: **re-triage LARGE-error papers** (the single-error tail is exhausted) → bisect the doc to the trigger line → verify Perl with `--verbose` → fix the divergence.
+- Working method: compare each new full arXiv run with the last one paper by paper; classify what got worse (`canvas-triage`: genuine Rust defect or parity with Perl), reduce it (`min-repro`), fix it faithfully (`perl-port`); then the clusters of the schema audit (issue #1658).
 - Cortex API: `http://127.0.0.1:8000/api`. Endpoints: `/api/reports/<corpus>/oxidized-tex-to-html/<severity>` and `/api/corpus/<corpus>/tex_to_html/document/<id>`.
 
 ### CSS themes — `ar5iv.css` vs `LaTeXML.css`
-- `ar5iv.css` is actively developed (`~/git/ar5iv-css`). Base `LaTeXML.css` starts from upstream Perl LaTeXML's default theme (synced with upstream master in #844).
-- **A measured defect against the PDF is fixed in `LaTeXML.css` (DG 2026-11-14)**, mirrored into ar5iv-css, recorded in OD and offered upstream to `brucemiller/LaTeXML`.
 - `ar5iv.css` is actively developed (`~/git/ar5iv-css`). Base `LaTeXML.css` follows upstream Perl LaTeXML's default theme; a defect measured against the PDF is fixed locally as a commented `latexml-oxide local delta` (recorded in OD, guarded by `witnessed_css_delta`), mirrored into ar5iv.css where ar5iv shows it, and offered upstream to `brucemiller/LaTeXML` (DG 2026-11-14).
-- Sizing intent gap (witness #721, ar5iv#83): the post-v0.8.0 sprint IMGINTENT in row R.
+- Release builds bundle the ar5iv-css release named in `tools/ar5iv-css.pin`. Sizing intent (issue #721): row IMGINTENT.
 
-### Algorithm Markup + CSS Unification (0.7.7 Target)
-- Part 2 landed (line numbers, captions, CSS mirrors).
-- Shared markup class: Assign every algorithm listing a shared marker class (regardless of surrounding env) so one generic CSS rule targets it in both `LaTeXML.css` and `ar5iv.css`. Details in [`parity/ALGORITHM_RENDERING.md`](parity/ALGORITHM_RENDERING.md).
+### Algorithm markup
+- algorithmicx/algpseudocode is closed (OD #1593). algorithm2e has open items: the position of `\Comment*[r]`, a ruled caption at the top, `\ref` to a line, and the shared marker class below.
+- Shared marker class: give every algorithm listing a shared marker class (regardless of surrounding env) so one generic CSS rule targets it in both `LaTeXML.css` and `ar5iv.css`. Details in [`parity/ALGORITHM_RENDERING.md`](parity/ALGORITHM_RENDERING.md).
 
-### CLI options policy (Option-C) + `validate()`
+### CLI options policy and `--validate`
 - Wire only options whose engine feature works end-to-end; strict clap parser (no accept-and-warn stubs).
-- `--validate`: a stub today (`PostDocument::validate`); row VALCLI wires it with our own validator, so it needs no RelaxNG bindings in `rust-libxml`.
+- `--validate`: a stub today (`PostDocument::validate`); row VALCLI wires it with our own validator, so it needs no RelaxNG bindings in `rust-libxml` (plan: [`release/VALIDATION_FRAMEWORK_PLAN.md`](release/VALIDATION_FRAMEWORK_PLAN.md), step 3).
 
 ---
 
@@ -304,13 +543,13 @@ measured the program; the cortex reruns of sandboxes 2605/2606 (runs 325-328, 20
 
 | family | doc |
 |---|---|
-| Environment markup class (`ltx_env_<name>`) | [`parity/ENV_MARKUP_DESIGN.md`](parity/ENV_MARKUP_DESIGN.md) (Phase 2 / Post-Release) |
+| Environment markup class (`ltx_env_<name>`) | [`parity/ENV_MARKUP_DESIGN.md`](parity/ENV_MARKUP_DESIGN.md) |
 | Beyond-Perl performance levers (BP-1…BP-6) | [`performance/BEYOND_PERL_LEVERS.md`](performance/BEYOND_PERL_LEVERS.md) |
 | Content-MathML & math parser gaps | [`math/CONTENT_MATHML_GAPS.md`](math/CONTENT_MATHML_GAPS.md) |
 | Deep deferred families (`.bst`, xy-pic, etc.) | [`parity/DEFERRED_FAMILIES.md`](parity/DEFERRED_FAMILIES.md) |
-| Stage 4 WASM bring-up plan | [`release/WASM_COMPATIBILITY_PLAN.md`](release/WASM_COMPATIBILITY_PLAN.md) |
-| Streaming core DOM design | [`archive/STREAMING_CORE_DESIGN_2026-07-29.md`](archive/STREAMING_CORE_DESIGN_2026-07-29.md) |
-| Two-pass streaming split | [`archive/STREAMING_POST_DESIGN_2026-07-06.md`](archive/STREAMING_POST_DESIGN_2026-07-06.md) |
+| WASM bring-up plan (not scheduled) | [`release/WASM_COMPATIBILITY_PLAN.md`](release/WASM_COMPATIBILITY_PLAN.md) |
+| Streaming core DOM design (landed; the archived design) | [`archive/STREAMING_CORE_DESIGN_2026-07-29.md`](archive/STREAMING_CORE_DESIGN_2026-07-29.md) |
+| Two-pass streaming split (landed; the archived design) | [`archive/STREAMING_POST_DESIGN_2026-07-06.md`](archive/STREAMING_POST_DESIGN_2026-07-06.md) |
 | Multi-document streaming post-join | [`performance/MULTIDOC_JOIN.md`](performance/MULTIDOC_JOIN.md) |
 
 ---
@@ -319,4 +558,4 @@ measured the program; the cortex reruns of sandboxes 2605/2606 (runs 325-328, 20
 
 - **SVG picture path:** `<ltx:picture>` is converted on the live page DOM by `latexml_post::svg::SVG` (the faithful `SVG.pm` port) before MathML/XSLT — Perl's chain order — since batch 56bz (2026-09-17); the former regex fragment table + post-XSLT placeholder splice in `post.rs` is deleted. The libxml2 `PostDocument` use-after-free that kept the DOM port benched was fixed by the idcache relinking in `PostDocument::drop` (#480) on libxml 0.3.21; `crossref.rs`'s live-DOM `replace_node` was the production precedent. Guards `cluster_xslt_split::picture_svg_on_the_live_dom::*`.
 - **Picture `\unitlength` sizing:** Inkscape `.pdf_tex` pictures ignore `\unitlength` during core `{picture}` sizing, producing degenerate (sub-pixel) outer SVGs; the picture-nested figure still renders because the XSLT emits it inside an `overflow="visible"` `<foreignObject>` at its own size (the former string-path `DEGENERATE_SVG_PX` special case went with batch 56bz). The core-side `\unitlength` gap is open.
-- **Primitive layer:** Audited faithful (2026-06-20); core arithmetic, glue, conditionals, and token tables match Perl byte-for-byte.
+- **Primitive layer:** audited faithful on 2026-06-20 (a snapshot: core arithmetic, glue, conditionals and token tables matched Perl byte for byte); later engine fixes are in the changelog.

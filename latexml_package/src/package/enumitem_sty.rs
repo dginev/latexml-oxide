@@ -1028,12 +1028,18 @@ LoadDefinitions!({
     );
   }
 
-  // \newlist{name}{type}{maxdepth} — Perl: enumitem.sty.ltxml L184-206
-  DefPrimitive!("\\newlist{}{}{}", sub[(listname, listtype, maxdepth)] {
-    let listname = listname.to_string();
-    let listtype = listtype.to_string();
-    let maxdepth: i32 = maxdepth.to_string().parse().unwrap_or(4);
-    newlist_impl(&listname, &listtype, maxdepth)?;
+  // \newlist{name}{type}{maxdepth} — Perl: enumitem.sty.ltxml L184-206, which reads the three as written.
+  // enumitem.sty:1735-1765 `\enit@newlist` puts the name and the type in `\csname`s and an `\edef` and the depth in a
+  // `\setcounter`: `\newlist{enum\thmlabel}{enumerate}{2}` (2305.03559, 2311.18431), a depth `\value{dd}`.
+  DefPrimitive!("\\newlist{}{}{Number}", sub[(listname, listtype, maxdepth)] {
+    let listname = Expand!(listname).to_string();
+    let listtype = Expand!(listtype).to_string();
+    if listname.trim().is_empty() {
+      // TeX stops at `\newenvironment{}` (`\begin` redefined: "Missing \begin{document}" without end).
+      Error!("expected", "\\newlist", "the list's name is empty; no list is defined");
+    } else {
+      newlist_impl(&listname, &listtype, i32::try_from(maxdepth.value_of()).unwrap_or(4))?;
+    }
   });
   Let!("\\renewlist", "\\newlist");
 
@@ -1125,8 +1131,9 @@ LoadDefinitions!({
   // scan ends; this closure reset the counters in the scan's look-ahead
   // (`peeks_by_futurelet`; Perl Fatals there). Guard:
   // `sweep125_roots::binding_assignments_wait_for_a_number_scan`.
+  // The name is a `\csname` operand (enumitem.sty:421-426), so a macro in it is expanded.
   DefMacro!("\\restartlist{}", sub[(listname)] {
-    let listname = listname.to_string();
+    let listname = Expand!(listname).to_string();
     let counter = match listname.as_str() {
       "enumerate" => "enum",
       "itemize" => "@item",

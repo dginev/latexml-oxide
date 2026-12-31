@@ -1,0 +1,20 @@
+% mechanism: under `\setcode{utf8}` every ASCII byte of Arabic text goes to the transliteration (utfcode.sty:37-72), never
+%            to TeX as a script character; a `_` or `^` there is printed as typed, as digits and Latin letters are
+% witness: 2106.07540
+% oracle:  pdflatex 0 `!`; the PDF prints a filled box for `_` and an Arabic glyph for `^` (not modelled: row ARABTEXUTFTRANSLIT)
+% engines: rust MAIN1713: 4 errors ("Script _ can only appear in math mode"); 0.8.0: 0
+% expect:  0 errors; the Arabic words in order with the characters as typed
+% status:  RED (MAIN1713) -> GREEN (pk/SINGLES4)
+% requires: arabtex.sty
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<p xml:id="p1.1">Word _ في _ من صنع tail. Then في _ من ^ صنع end.</p>`
+\documentclass{article}
+\usepackage[utf8]{inputenc}
+\usepackage{arabtex}
+\usepackage{utf8}
+\begin{document}
+\setcode{utf8}
+Word \< _ في _ من صنع > tail. Then \RL{في _ من ^ صنع} end.
+\end{document}

@@ -1,0 +1,24 @@
+% mechanism: thm-autoref before thmtools under ntheorem: the `\newtheorem` the thmtools binding saves at its (early)
+%          load is ntheorem's, as thm-patch.sty:66-67 saves it
+% witness: 2611.12358 2609.21615 (the same binding, under amsthm)
+% oracle:  pdflatex 0 errors: "Theorem 1.1 A statement. Lemma 1.2 A lemma. See Theorem 1.1 and Lemma 1.2. Tail."
+% engines: rust MAIN1716: the time limit; rust 0.8.0: 1 error
+% status:  RED (MAIN1716) -> GREEN (SINGLES3)
+% row:     errors 0
+% row:     has `<tag>Theorem 1.1</tag>`
+% row:     has `<tag>Lemma 1.2</tag>`
+% row:     has `<tag role="autoref">Lemma 1.2<`
+% row:     has `. Tail.</p>`
+\documentclass{article}
+\usepackage{ntheorem}
+\usepackage{thm-autoref}
+\usepackage{hyperref}
+\usepackage{thmtools}
+\declaretheorem[name=Theorem,numberwithin=section]{theorem}
+\newtheorem{lemma}[theorem]{Lemma}
+\begin{document}
+\section{One}
+\begin{theorem}\label{t} A statement. \end{theorem}
+\begin{lemma}\label{l} A lemma. \end{lemma}
+See \autoref{t} and \autoref{l}. Tail.
+\end{document}

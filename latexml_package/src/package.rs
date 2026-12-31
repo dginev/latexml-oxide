@@ -513,6 +513,7 @@ pub mod textcomp_sty;
 pub mod textgreek_sty;
 pub mod texvc_sty;
 pub mod theorem_sty;
+pub mod thm_patch_sty;
 pub mod thm_restate_sty;
 pub mod thmtools_sty;
 pub mod threeparttable_sty;

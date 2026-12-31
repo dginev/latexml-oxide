@@ -55,6 +55,11 @@ LoadDefinitions!({
 
   def_txfonts_symbols()?;
   def_txfonts_symbols_newpx_lacks()?;
+  // txfonts.sty:1042-1047 (pxfonts.sty:997-1002) `\not#1`: one argument, braces stripped, inside `\ifx…\fi\fi\fi`
+  // (`\not{\step}` hands a one-argument `\step` the `\fi`; 1709.02440). The kernel's atom stands for the package's
+  // slash and its `\not<name>` lookups, so its negation rewrite (math_common.rs) reads every form as before.
+  Let!("\\lx@txfonts@not", "\\not");
+  RawTeX!(r"\DeclareRobustCommand*{\not}[1]{\ifx #1=\lx@txfonts@not=\else\ifx #1<\lx@txfonts@not<\else\ifx #1>\lx@txfonts@not>\else\lx@txfonts@not #1\fi\fi\fi}");
 });
 
 /// txfonts' symbol set (Perl txfonts.sty.ltxml), less the names `def_txfonts_symbols_newpx_lacks` holds.
