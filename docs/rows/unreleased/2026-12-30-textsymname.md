@@ -30,6 +30,7 @@ v0.8.1:
   `\renew@environment` sets `\<name>` to `\relax` before asking (:1320), so a refusal there leaves the environment undefined, as
   in LaTeX (1 Error at its `\begin`; pdflatex 2 `!`). A kernel refusal is unchanged (row NEWENVREFUSEDEND).
   `\renewenvironment{quote}` over the binding's environment is unchanged (the binding's `{quote}` stays, with or without the grant).
+  A locked environment (`abstract`, `thebibliography`) is not put to a document's own macro at all, where LaTeX asks it.
 - makecmds.sty's `\makecommand` over a defined command was the same silent loss (`\makecommand\foo[1]{NEW #1}` printed the old
   `\foo`); it takes the same cure, as do isov2.cls `\make@command` and glossaries-extra-bib2gls.sty:151.
 - babel catalan's `\l.l` prints as `l`, a raised `.`, `l` in three `ltx:text` (no word is split); not changed here.
