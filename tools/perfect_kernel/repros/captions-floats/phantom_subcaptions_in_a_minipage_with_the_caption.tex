@@ -1,0 +1,23 @@
+% mechanism: a minipage that holds the drawing AND the figure's own `\caption` becomes the figure: the phantoms' panels are
+%   in it, before the drawing, also when the drawing's cells are boxes of their own (a matrix)
+% oracle:  pdflatex (TL 2025) 0 `!`; "See 1a, 1b, 1; 2a, 2."
+% engines: rust MAIN1748 = 4 errors (the matrix), the panels after the drawing
+% status:  RED (MAIN1748) -> GREEN (PHANTOMSUBFIG)
+% requires: tikz.sty
+% row:     errors 0
+% row:     lacks `xml:id="fig1"`
+% row:     has `See <ref labelref="LABEL:a"/>`
+% row:     has `<tag role="refnum">1a</tag> </tags> </figure> <figure`
+% row:     has `<tag role="refnum">1b</tag> </tags> </figure> <picture`
+% row:     has `<tag role="refnum">2a</tag> </tags> </figure> <picture`
+\documentclass{article}
+\usepackage{subcaption,tikz}
+\begin{document}
+\begin{figure}\begin{minipage}{\textwidth}
+\begin{tikzpicture}\node at (0,0) {\phantomsubcaption\label{a}Xa};\node at (2,0) {\phantomsubcaption\label{b}Xb};\end{tikzpicture}
+\caption{A}\label{m}\end{minipage}\end{figure}
+\begin{figure}\begin{minipage}{\textwidth}
+\begin{tikzpicture}\matrix{\node{\phantomsubcaption\label{c}Xc}; & \node{Xd};\\};\end{tikzpicture}
+\caption{B}\label{n}\end{minipage}\end{figure}
+See \ref{a}, \ref{b}, \ref{m}; \ref{c}, \ref{n}.
+\end{document}

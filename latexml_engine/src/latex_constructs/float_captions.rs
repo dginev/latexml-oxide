@@ -277,6 +277,8 @@ pub(super) fn makes_its_subfloat(props: &SymHashMap<Stored>) -> bool {
 /// The mark of the sub-float a phantom sub-caption made in the box that is its sub-float, until the box takes it
 /// ([`take_phantom_panel`]).
 pub(crate) const PHANTOM_PANEL: &str = "_phantompanel";
+/// The mark of the capture of a box that takes its caption ([`BOX_CAPTION_ID`]), while its content is built.
+pub(crate) const CAPTION_CAPTURE: &str = "_captioncapture";
 
 /// A `\phantomsubcaption`, or a sub-type's `\phantomcaption`, with no sub-float around it: the number its labels name,
 /// on a sub-float that shows nothing (2008.12750), as `\subfloat{\label{…}}` makes.
@@ -297,9 +299,10 @@ pub(super) fn place_phantom_subcaption(
   let own_box = box_that_is_a_panel(document).filter(|_| of_a_box);
   // Out of a drawing, whose boxes hold `svg:g`, or a line of text: before it, so a link shows the panels (1701.04375,
   // 1905.01216, 2002.00813, 2608.26734). In a box that is its sub-float: first, where a float's number stands.
-  let place = place_in_its_float(document)
+  let place = place_in_its_float(document, box_holds_its_main_float(props))
     .filter(|(_, float, drawn)| {
-      (*drawn || of_a_box && own_box.is_none()) && document::can_contain(float, float_tag)
+      (*drawn || of_a_box && own_box.is_none())
+        && (float.has_attribute(CAPTION_CAPTURE) || document::can_contain(float, float_tag))
     })
     .map(|(holder, float, _)| (float, Some(holder), false))
     .or_else(|| own_box.map(|own_box| (own_box.clone(), own_box.get_first_child(), true)));
@@ -327,8 +330,8 @@ pub(super) fn place_phantom_subcaption(
 }
 
 /// The float around the insertion point, its child there, and whether a drawing (`svg:*`, a LaTeX picture's
-/// `ltx:picture` and `ltx:g`) is between.
-fn place_in_its_float(document: &Document) -> Option<(Node, Node, bool)> {
+/// `ltx:picture` and `ltx:g`) is between. With `of_box` that float is the box being built, still a capture.
+fn place_in_its_float(document: &Document, of_box: bool) -> Option<(Node, Node, bool)> {
   let mut node = document.get_element()?;
   let mut drawn = false;
   loop {
@@ -338,11 +341,23 @@ fn place_in_its_float(document: &Document) -> Option<(Node, Node, bool)> {
     let parent = node
       .get_parent()
       .filter(|parent| parent.get_type() == Some(NodeType::ElementNode))?;
-    if is_panel_float(&parent) {
+    if is_panel_float(&parent) || of_box && parent.has_attribute(CAPTION_CAPTURE) {
       return Some((node, parent, drawn));
     }
     node = parent;
   }
+}
+
+/// Whether the box being built has the caption of the float this sub-caption is a part of, and so becomes that float (a
+/// minipage around the drawing and its `\caption`).
+fn box_holds_its_main_float(props: &SymHashMap<Stored>) -> bool {
+  let of_box = lookup_string(BOX_CAPTION_ID);
+  !of_box.is_empty()
+    && props.get("float_id").is_some_and(|id| {
+      id.to_string()
+        .strip_prefix(&of_box)
+        .is_some_and(|rest| rest.starts_with('.'))
+    })
 }
 
 /// The capture of the box being built, where it stands by itself in a float or a table's cell: no line of text or frame

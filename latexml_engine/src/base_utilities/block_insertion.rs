@@ -1,7 +1,7 @@
 //! `insert_block_as` (Perl `insertBlock`, TeX_Box.pool.ltxml), one function.
 
 use super::*;
-use crate::latex_constructs::{ALIGNING_CAPTURE, PHANTOM_PANEL, settle_box_lines};
+use crate::latex_constructs::{ALIGNING_CAPTURE, CAPTION_CAPTURE, PHANTOM_PANEL, settle_box_lines};
 
 /// This attempts to be a generalize vbox construction;
 ///
@@ -101,8 +101,12 @@ pub(super) fn insert_block_as(
   if !boxed {
     container.set_attribute(ALIGNING_CAPTURE, "1")?;
   }
+  if caption_type.is_some() {
+    container.set_attribute(CAPTION_CAPTURE, "1")?;
+  }
   let absorbed = document.absorb(contents, None);
   container.remove_attribute(ALIGNING_CAPTURE).ok();
+  container.remove_attribute(CAPTION_CAPTURE).ok();
   if aligned_lines {
     container.remove_attribute(document::ALIGNED_LINES_ATTRIBUTE)?;
     if absorbed.is_ok() {
