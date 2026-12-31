@@ -426,6 +426,10 @@ LoadDefinitions!({
     let grouped = matches!(shape_str.as_str(), "" | "hang" | "runin");
     if grouped {
       body.push(T_BEGIN!());
+    } else {
+      // …with `\ttl@glcmds` or `\ifhmode` between (:748, :806, :872), which a format's last macro takes, not the label
+      // or the before-code's `\fontsize` ("1416Appendix": 2407.07008, 2412.15218).
+      body.push(T_CS!("\\lx@empty"));
     }
     // Every shape sets the label in a group of its own (titlesec.sty:752 `{#2\ttl@strut\@@par}`,
     // :773 `\sbox\z@{#2…}`, :791 `{\ttl@strut#2}`, :810 `{#2}`, :837 `\hbox{#2}`, :879, :953,
@@ -434,18 +438,24 @@ LoadDefinitions!({
     // `\hspace{sep}` before the title. Ungrouped, a display label's `\Large` sized the title and
     // ran into it ("Chapter 1Introducción", unamth-template tesis). `hang` sets the separator in the label's group
     // (:773), so a label that is a macro reads it there (`\titlespacing`, a format short of arguments; 2501.04703).
+    // Its strut, there and in `display`, `leftmargin` and `rightmargin` (:752, :879, :916), is what a label's last macro
+    // takes (`\thesection\periodafter`: 2010.00258, 2607.05398); in the other shapes the `}` follows, TeX's error.
     let label_at = body.len();
     if matches!(shape_str.as_str(), "display" | "frame") {
       body.extend([T_CS!("\\lx@titleline"), T_BEGIN!(), T_BEGIN!()]);
       body.extend(label.iter().copied());
+      if shape_str == "display" {
+        body.extend([T_CS!("\\ttl@strut"), T_CS!("\\lx@empty")]); // (`\@@par`)
+      }
       body.extend([T_END!(), T_END!()]);
     } else {
       let hang = matches!(shape_str.as_str(), "" | "hang");
       body.push(T_BEGIN!());
       body.extend(label.iter().copied());
-      if hang {
+      if hang || matches!(shape_str.as_str(), "leftmargin" | "margin" | "rightmargin") {
         body.push(T_CS!("\\ttl@strut"));
-      } else {
+      }
+      if !hang {
         body.push(T_END!());
       }
       body.extend([T_CS!("\\ttl@calc"), T_CS!("\\hspace"), T_BEGIN!()]);
@@ -471,16 +481,27 @@ LoadDefinitions!({
       body.push(T_OTHER!("1"));
     }
     body.push(T_END!());
+    // `\kern\z@` follows (:755, :778, :815, :857, :880), which a before-code of two arguments takes; in `runin` the
+    // after-code and `\unskip` do.
+    if shape_str != "runin" {
+      body.push(T_CS!("\\lx@empty"));
+    }
     // The after-code runs in the heading's group after the title (display :756, hang :780, block
     // :816, frame :862, leftmargin :897 at the next paragraph's start): a `\setcounter{equation}{0}`
     // resets, an `\endlist` closes the list its before-code opened (AVT.sty's `\part`, 2605.05095);
     // a rule after a display title sits at the title's end. `rightmargin`, `wrap` and `drop` never
     // use it (:901-1029). A run-in title ends `#4{#8}#5\unskip` (:792), after-code or none.
+    // `\@@par` ends it in `hang`, `display`, `block` and `frame` (:756, :780, :816, :862), as a heading's title (OD #1219).
     if !matches!(shape_str.as_str(), "rightmargin" | "wrap" | "drop") {
+      let ends_in_par = !after.is_empty()
+        && matches!(shape_str.as_str(), "" | "hang" | "display" | "block" | "frame");
       body.extend(after);
+      if ends_in_par {
+        body.extend([T_CS!("\\lx@empty"), T_CS!("\\unskip")]);
+      }
     }
     if shape_str == "runin" {
-      body.push(T_CS!("\\unskip"));
+      body.extend([T_CS!("\\unskip"), T_CS!("\\lx@empty")]); // (`\sbox`'s `\color@endgroup`, latex.ltx:16143)
     }
     if grouped {
       body.push(T_END!());

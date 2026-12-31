@@ -1,0 +1,38 @@
+% mechanism: `\ref` prints the number followed by `\@empty\@empty\@empty\null` (latex.ltx:14910), which the number's last
+%   macro takes; our refnum form ended at its group. A `\p@…` in force expands the form first (OD 778), so the
+%   stand-ins follow it.
+% witness: 2203.14214 (`\p@subsection`), 1811.09882 (`\begin{manualtheorem}{\ref*{thm1a}\'}`)
+% oracle:  pdflatex 0 errors: "See 1.A, 1[], 2[//], 1X[]."
+% engines: rust MAIN1751: 8 errors, the refnums "1.", "1", "2", "1X"; 0.8.0: 0 errors, right
+% expect:  0 errors; the refnums whole, as the printed ones
+% status:  RED (MAIN1751) -> GREEN (STANDIN)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<tag role="refnum">1.A</tag> <tag role="typerefnum">§1.A</tag>`
+% row:     has `<tag role="refnum">1[]</tag> <tag role="typerefnum">item 1[]</tag>`
+% row:     has `<tag role="refnum">2[//]</tag> <tag role="typerefnum">item 2[//]</tag>`
+% row:     has `<tag role="refnum">1X[]</tag> <tag role="typerefnum">Theorem 1X[]</tag>`
+\documentclass{article}
+\usepackage{amsthm}
+\makeatletter
+\renewcommand{\thesubsection}{\Alph{subsection}}
+\renewcommand{\p@subsection}{\thesection.\protect\eatbracket}
+\def\eatbracket#1#2{#1\ifx)#2\else#2\fi}
+\makeatother
+\DeclareRobustCommand\rob[1]{[#1]}
+\DeclareRobustCommand\three[3]{[#1/#2/#3]}
+\newtheorem{thm}{Theorem}
+\renewcommand\thethm{\arabic{thm}X\rob}
+\begin{document}
+\section{One}
+\subsection{A review}\label{s}
+\begin{enumerate}
+\renewcommand\labelenumi{\arabic{enumi}.}
+\renewcommand\theenumi{\arabic{enumi}\rob}
+\item\label{a} It.
+\renewcommand\theenumi{\arabic{enumi}\three}
+\item\label{b} It.
+\end{enumerate}
+\begin{thm}\label{t} Item.\end{thm}
+See \ref{s}, \ref{a}, \ref{b}, \ref{t}.
+\end{document}

@@ -1,0 +1,22 @@
+% mechanism: hyperref's `\autoref` and cleveref's `\cref` print the number with tokens after it, as `\ref` does
+%   (latex.ltx:14910; cleveref.sty:1071 hands it on as text): their forms number by `\lx@p@the@@`.
+% oracle:  pdflatex 0 errors: "See subsection 1.A, section 1.A, 1.A."
+% engines: rust MAIN1751: 2 errors, the refnum "1."; 0.8.0: 0 errors, right
+% expect:  0 errors; every form whole
+% status:  RED (MAIN1751) -> GREEN (STANDIN)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<tag role="autoref">subsection 1.A</tag>`
+% row:     has `<tag role="refnum">1.A</tag> <tag role="typerefnum">§1.A</tag> </tags> <title><tag close=" ">A</tag>A review</title>`
+\documentclass{article}
+\usepackage{hyperref,cleveref}
+\makeatletter
+\renewcommand{\thesubsection}{\Alph{subsection}}
+\renewcommand{\p@subsection}{\thesection.\protect\eatbracket}
+\def\eatbracket#1#2{#1\ifx)#2\else#2\fi}
+\makeatother
+\begin{document}
+\section{One}
+\subsection{A review}\label{s}
+See \autoref{s}, \cref{s}, \ref{s}.
+\end{document}

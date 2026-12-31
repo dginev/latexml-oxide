@@ -1,0 +1,33 @@
+% mechanism: titlesec sets `\ttl@strut` after the label in `hang`, `display`, `leftmargin`, `rightmargin`
+%   (titlesec.sty:773, :752, :879, :916), then `\@@par` in `display`: a label's last macro takes them.
+% witness: 2010.00258, 2607.05398 (`\thesection\periodafter`)
+% oracle:  pdflatex 0 errors: "Chapter 1." above "One", "1.1. Two", "1.1.1. Three", "1.1.1.1(+" above ")Four"
+% engines: rust MAIN1751: 8 errors, the macros' text lost; 0.8.0: 0 errors, right
+% expect:  0 errors; each label whole, the title beside it (`display`: under it)
+% status:  RED (MAIN1751) -> GREEN (STANDIN)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<title font="bold">Chapter 1.<break/>One</title>`
+% row:     has `<title class="ltx_align_left" font="bold">1.1. Two</title>`
+% row:     has `<title class="ltx_align_right" font="bold">1.1.1. Three</title>`
+% row:     has `<title font="italic">1.1.1.1(+)<break/>Four</title>`
+\documentclass{report}
+\usepackage{titlesec}
+\setcounter{secnumdepth}{4}
+\newcommand{\periodafter}[1]{#1.}
+\newcommand{\plus}[2]{(#1+#2)}
+\titleformat{\chapter}[display]{\bfseries}{\chaptertitlename\ \thechapter\periodafter}{1em}{}
+\titleformat{\section}[leftmargin]{\bfseries}{\thesection\periodafter}{1em}{}
+\titlespacing*{\section}{8pc}{1ex}{1ex}
+\titleformat{\subsection}[rightmargin]{\bfseries}{\thesubsection\periodafter}{1em}{}
+\titlespacing*{\subsection}{8pc}{1ex}{1ex}
+\titleformat{\subsubsection}[display]{\itshape}{\thesubsubsection\plus}{1em}{}
+\begin{document}
+\chapter{One}
+\section{Two}
+Text.
+\subsection{Three}
+Text.
+\subsubsection{Four}
+Text.
+\end{document}

@@ -26554,12 +26554,15 @@ dropped; a `\par`-led delimiter stops at the second `}` (TeX loops); §395's `in
 `\lx@empty` (captions, headings) or `\lx@box@text@end` (boxes, lines: unexpandable, KPE 1633) stands for the token TeX sets
 after the argument (latex.ltx:16085-16087, :16253, :17259, :17310; plain.tex:576-578; caption3.sty:1706-1707): `\parbox`, `\makebox`/`\framebox`, `\raisebox`, `\leftline`, `\centerline`,
 captions, headings; `\unskip` follows it in headings and caption.sty's captions, whose `\@@par`/`\@finalstrut` (:16396)
-drop a last glue (§816). A caption's list copy (`\lx@toc@copy@text`) is only written (latex.ltx:17403, a
+drop a last glue (§816). titlesec's titles take it after the format (all shapes but `hang`, `runin`), the before-code's
+title (all but `runin`) and the after-code (titlesec.sty:748-816), `\ttl@strut` after a label where titlesec sets it;
+the number forms take three after `\the<ctr>`, as `\ref`'s `\@empty\@empty\@empty\null` (latex.ltx:14910). A caption's list copy (`\lx@toc@copy@text`) is only written (latex.ltx:17403, a
 `\protected@write`): a last macro the write expands reads its `}` there (TeX's error, kept), a robust-by-body one with
 parameters too; one it leaves — robust (no parameters, body opening with `\protect`), `\protected` or unexpandable,
 `\caption\textbf{…}` — takes `\lx@empty\unskip` (2605.24621). Where TeX errs
 (run-in headings, :17268-17270, :17313; no-width boxes; a kernel `\caption\textbf{…}`, whose `\textbf` takes `\sbox`'s
-`\color@endgroup`; a `\listoftables` reading such a copy) the text is kept, no error (row BOX395). In a `.bib` field
+`\color@endgroup`; a `\listoftables` reading such a copy; a number ending in an unprotected macro, `\refstepcounter`'s
+`\protected@edef`, :14963) the text is kept, no error (row BOX395). In a `.bib` field
 the argument ends before the `}` with a Warning (OD 1335). **Perl**: KPE #1384. **Witness**: 1012.2852, astro-ph0107461, 2605.24621.
 
 ### 1220. A table of its own environment name nested in a collcell-collected cell keeps the cell (COLLCELLEND)

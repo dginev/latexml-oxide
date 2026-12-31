@@ -1,0 +1,19 @@
+% mechanism: an item's label is `\labelenumi`, set by `\makelabel` inside braces: a label's last macro meets the `}`,
+%   TeX's error (latex.ltx:16061), whatever stands after the numbers of the references.
+% witness: none (control)
+% oracle:  pdflatex 2 `!`: "1 It.", "See 1."
+% engines: rust MAIN1751 = 2 errors
+% expect:  the 2 errors of the label, the refnum "1"
+% status:  CONTROL, GREEN (MAIN1751)
+% row:     errors 2
+% row:     warnings 0
+% row:     has `<tag role="refnum">1</tag>`
+\documentclass{article}
+\newcommand\one[1]{#1.}
+\renewcommand\labelenumi{\theenumi\one}
+\begin{document}
+\begin{enumerate}
+\item\label{a} It.
+\end{enumerate}
+See \ref{a}.
+\end{document}
