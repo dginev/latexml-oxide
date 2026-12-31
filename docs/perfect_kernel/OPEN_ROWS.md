@@ -363,10 +363,6 @@ archive/PERFECT_KERNEL_2026-11-13.md → Scope; a witness whose oracle is unclea
   `$`s in a math cell toggle through `\lx@dollar@in@mathmode` (tex_math.rs), whose boxing-level bookkeeping
   (`MATH_ALIGN_$_BEGUN`) loses the text's end across `\phantom`'s argument; 9 Errors and the rest of the display
   mangled (pdflatex 0). Witness 1912.00050 (sigma.cls). Repro `alignment/cases_cell_dollar_phantom_toggle`.
-- **2305.03559's clevethm.sty `\setlist[enum#1, 1]{enumerate, label=…}`** (69c side finding): CLOSED (SINGLES4,
-  row SETLISTCLEVETHM). The 90 Errors "'enum…' is neither a list nor a level" came from `\newlist{enum\thmlabel}{…}`,
-  whose name our binding (and Perl's, KNOWN_PERL_ERRORS #1721) read unexpanded where enumitem.sty:1735-1765 expands it.
-  Repro `list-structure/enumitem_newlist_name_from_a_macro`.
 - **amsart's caption takes display math** (SHARED?; 68z C11): amsart.cls `\@makecaption` sets the caption in a `\vbox`
   paragraph, so `$$…$$` there is display math (pdflatex 0 errors); the kernel's `\lx@@caption` digests in text mode
   (latex_constructs/sect09.rs), `$$` is an empty pair and the scripts between err (2 Errors). Needs a display inside

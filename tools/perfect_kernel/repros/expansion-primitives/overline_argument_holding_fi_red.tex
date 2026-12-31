@@ -1,0 +1,16 @@
+% mechanism: the kernel's `\overline{}` is a macro whose argument sits inside its own conditional,
+%   `\ifmmode\lx@math@overline{#1}\else\lx@text@overline{#1}\fi` (Perl TeX_Math.pool.ltxml:989), so a `\fi` in the
+%   argument closes that `\ifmmode`; TeX's `\overline` is a primitive that reads a math group and no argument. The
+%   `\fi`-safe form picks the branch first: `\ifmmode\expandafter\lx@math@overline\else\expandafter\lx@text@overline\fi`.
+%   txfonts' `\not\overline{AB}` reaches it (txfonts.sty:1043-1047 hands `\overline` the `\fi`): 2 Errors and an
+%   `\lx@text@overline` in `tex=` since SINGLES4, 0 `!` in pdflatex. `\underline` is NOT a sibling: latex.ltx:16369-16372
+%   has the argument inside the conditional too, and pdflatex errs on both shapes with it.
+% witness: synthetic (review of SINGLES4 round 0, row OVERLINEFISAFE)
+% oracle:  pdflatex (TL 2025) 0 `!`: "Before. aABb after." with the line over AB
+% engines: rust MAIN1713 and SINGLES4: 2 Errors ("Extra }, or forgotten $", "Didn't expect a \fi"); `tex="a\overline{AB}b"`
+% expect:  0 errors
+% status:  RED
+\documentclass{article}
+\begin{document}
+Before. $a \iftrue\overline{AB\fi} b$ after.
+\end{document}

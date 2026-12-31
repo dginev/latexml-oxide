@@ -5,20 +5,16 @@ use latexml_package::prelude::*;
 
 /// The argument as `\test@special` reads it (apatch.sty:1105-1126): an active character ≥ U+0080 by its code point
 /// (utfcode.sty:20-38 reads `` `#1 ``, never LAE's `\dal`), a `<` of any catcode a Roman insertion (arabtex.sty:490).
-///
-/// A `_` or `^` outside math is the character the author typed, as digits and Latin letters are (utfcode.sty:37-72
-/// hands each to the transliteration, which is not modelled; TeX prints a filled box for `_`): no script Error
-/// (2106.07540). Math (`$…$`, `\(…\)`) and the braced argument right after a control sequence are left as written.
+/// A `_` or `^` is decided when it is set (`\lx@arabtex@sb`, 2106.07540); a control sequence's own group is kept.
 fn utf_text(tokens: Tokens) -> Tokens {
-  let (open, close) = (T_CS!("\\("), T_CS!("\\)"));
-  let (mut in_math, mut after_cs, mut cs_group) = (false, false, 0_usize);
+  let (mut after_cs, mut cs_group) = (false, 0_usize);
   Tokens::new(
     tokens
       .unlist()
       .into_iter()
       .map(|t| {
         let catcode = t.get_catcode();
-        // Inside `\cs{…}` (a label, a key, `\ensuremath`) a script character is left alone.
+        // Inside `\cs{…}` (a label, a key, a file name) a script character is left alone.
         if cs_group > 0 || (after_cs && catcode == Catcode::BEGIN) {
           match catcode {
             Catcode::BEGIN => cs_group += 1,
@@ -28,19 +24,12 @@ fn utf_text(tokens: Tokens) -> Tokens {
         }
         after_cs = catcode == Catcode::CS;
         match catcode {
-          Catcode::MATH => in_math = !in_math,
-          Catcode::CS if t == open => in_math = true,
-          Catcode::CS if t == close => in_math = false,
-          _ => {},
-        }
-        let as_typed = !in_math && cs_group == 0;
-        match catcode {
           Catcode::ACTIVE | Catcode::OTHER if t.get_charcode() == u32::from('<') => {
             T_CS!("\\lx@arabtex@LR")
           },
           Catcode::ACTIVE if t.get_charcode() >= 0x80 => t.as_other(),
-          Catcode::SUB if as_typed => T_CS!("\\textunderscore"),
-          Catcode::SUPER if as_typed => T_CS!("\\textasciicircum"),
+          Catcode::SUB if cs_group == 0 => T_CS!("\\lx@arabtex@sb"),
+          Catcode::SUPER if cs_group == 0 => T_CS!("\\lx@arabtex@sp"),
           _ => t,
         }
       })
@@ -119,12 +108,15 @@ LoadDefinitions!({
   // the line scanned so far put out first where that code is utf8's (2312.08032).
   // `\<` keeps `<` in math and its `\unskip` (arabtex.sty:514, :535); `\\` and `\|` break lines (:302); `\RL`
   // in math is a box (abidir.sty:76-78 `\ifinner`). Run once, should `\document` run again.
+  // `\lx@arabtex@sb`/`sp`: in math the script character itself, in text the character typed (TeX: a filled box).
   RawTeX!(
     r"\def\lx@arabtex@ifutf{\ifx\a@scan\utfc@scan\expandafter\@firstoftwo\else\expandafter\@secondoftwo\fi}
 \def\lx@arabtex@check{\iftrans\lx@arabtex@notrans\else\ifarab\else\lx@arabtex@notrans\fi\fi}
 \def\lx@arabtex@RL#1{\lx@arabtex@check
   \ifmmode\hbox{\lx@arabtex@chars{#1}}\else\leavevmode{\lx@arabtex@chars{#1}}\fi}
 \def\lx@arabtex@ins#1>{\lx@arabtex@check\leavevmode{\lx@arabtex@chars{#1}\unskip}}
+\protected\def\lx@arabtex@sb{\ifmmode\expandafter_\else\textunderscore\fi}
+\protected\def\lx@arabtex@sp{\ifmmode\expandafter^\else\textasciicircum\fi}
 \def\lx@arabtex@LR{\ifmmode<\else\expandafter\lx@arabtex@@LR\fi}
 \def\lx@arabtex@@LR#1>{{\rm#1}}
 \def\lx@arabtex@text{\lx@arabtex@check\par\let\\\newline\let\|\newline

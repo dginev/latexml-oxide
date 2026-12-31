@@ -1,6 +1,7 @@
-% mechanism: in utf8 Arabic text (`arabtex_utf8_script_characters_are_typed.tex`) math keeps its scripts: `$…$`, `\(…\)`
-%            and the braced argument of a control sequence (`\textbf{$e_f$}`) are left as written; the environment's reader
-%            shares the rule
+% mechanism: in utf8 Arabic text (`arabtex_utf8_script_characters_are_typed.tex`) a `_` or `^` is decided by the mode it
+%            is set in, so every math form keeps its scripts: `$…$`, `\(…\)`, `\[…\]`, `$$…$$`, `equation`, `displaymath`,
+%            in `RLtext` and `arabtext`, and after a `\setcode{utf8}` inside the environment; the braced argument of a
+%            control sequence (`\textbf{$e_f$}`) is left as written
 % witness: 2106.07540 (its environment shape, with math added)
 % oracle:  pdflatex 0 `!`
 % engines: rust MAIN1713: 1 error (the `_` of `x_y`); re-catcoding the text instead would lose the subscripts
@@ -14,6 +15,14 @@
 % row:     has `tex="c^{d}" text="c ^ d"`
 % row:     has `tex="e_{f}" text="e _ f"`
 % row:     has `</Math> من x_y</p>`
+% row:     has `tex="g_{h}^{i}" text="(g _ h) ^ i"`
+% row:     has `tex="j_{k}^{l}" text="(j _ k) ^ l"`
+% row:     has `tex="m_{n}^{o}" text="(m _ n) ^ o"`
+% row:     has `tex="p_{q}^{r}" text="(p _ q) ^ r"`
+% row:     has `tex="s_{t}^{u}" text="(s _ t) ^ u"`
+% row:     has `tex="v_{w}^{z}" text="(v _ w) ^ z"`
+% row:     count 6 `mode="display"`
+% row:     has `<p xml:id="p5.2">ثم y_z</p>`
 \documentclass{article}
 \usepackage[utf8]{inputenc}
 \usepackage{arabtex}
@@ -24,5 +33,21 @@ Word
 \begin{RLtext}
 في $a_b$ و \(c^d\) و \textbf{$e_f$} من x_y
 \end{RLtext}
+\begin{RLtext}
+في \[g_h^i\] و $$j_k^l$$ و
+\begin{equation}m_n^o\end{equation}
+و
+\begin{displaymath}p_q^r\end{displaymath}
+من
+\end{RLtext}
+\begin{arabtext}
+في
+\begin{equation}s_t^u\end{equation}
+من
+\end{arabtext}
+\begin{arabtext}
+\setcode{utf8}
+في \[v_w^z\] ثم y_z
+\end{arabtext}
 tail.
 \end{document}
