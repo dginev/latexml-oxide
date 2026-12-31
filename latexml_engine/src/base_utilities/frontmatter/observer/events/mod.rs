@@ -1435,9 +1435,8 @@ impl Walker {
       "\\lx@newline" | "\\lx@parboxnewline" | "\\@normalcr" => {
         self.event(Event::new(EventKind::Break), d, nest)
       },
-      // Any other line break, a `\shortstack`'s row end (latex.ltx `\@stackcr`): a gap as `\quad`, its star no mark. Read
-      // as a Break, it would make the second name the first one's affiliation (2311.04534, 2512.14019, 2609.36324,
-      // 2611.12950).
+      // Any other line break, a `\shortstack`'s row end (latex.ltx `\@stackcr`): a gap as `\quad`, its star no mark; a Break
+      // would make the second name the first one's affiliation (2311.04534, 2512.14019, 2609.36324, 2611.12950).
       _ if ends_a_line(d) => self.atoms.push(Atom::Space {
         width: 1.0,
         fill:  false,

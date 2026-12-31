@@ -1370,7 +1370,7 @@ do not block the E/F rerun.
 ### 107b: a names list not parted (OD #897 "107b") — the residual
 
 - **107b: a names list not parted (OD #897 "107b") — the residual** (landed; the row verbatim in [`archive/SYNC_SESSIONS_2026-11.md`](../archive/SYNC_SESSIONS_2026-11.md)): `\mbox{S.~Burke-Spolaor,$^{12,13}$}` keeps the comma (1809.10744);
-- a `\shortstack` and the tabular/minipage blocks stay one author;
+- the tabular/minipage blocks stay one author (a `\shortstack`'s rows part since STACKGAP);
 - REDs `author_row_of_name_shaped_institutions_red`, `author_space_tie_between_two_names_red`.
 - RED `author_sub_lettered_mark_shown_on_name` (green since ST1) (1202.2048).
 - Also 1505.05811's empty-mark `${}^{\mathsf{}}$` continuation lines go to the block creator, no word lost (F4).
