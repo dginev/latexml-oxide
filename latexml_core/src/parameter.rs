@@ -1245,10 +1245,9 @@ impl Parameters {
     Ok(())
   }
 
-  /// The arguments of a call abandoned at parameter `at` ([`Self::read_arguments_and_digest`]), for a constructor
-  /// whose begin code has run and needs its end code: an optional one absent, a required one read from an empty `{}`
-  /// put in front of the input (a box argument is digested there as it is read), so the whatsit holds what its binding
-  /// expects.
+  /// The arguments of a call abandoned at parameter `at` ([`Self::read_arguments_and_digest`]), for a constructor whose
+  /// begin code has run and needs its end code: an optional one absent, a required one read from an empty `{}` put in
+  /// front of the input (a box argument is digested as it is read), so the whatsit holds what its binding expects.
   pub fn complete_abandoned_arguments(
     &self,
     fordefn: &Constructor,

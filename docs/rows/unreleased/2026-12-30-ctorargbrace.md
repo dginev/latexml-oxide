@@ -19,7 +19,11 @@ Under v0.8.2:
     weight XS.
   - ABANDONEMPTY — a constructor abandoned by its optional argument whose begin code had run (`\makebox`, `\footnote`,
     `\bibitem`, an environment's `\begin`) is completed with empty arguments: an empty box, a footnote mark or an empty
-    bibliography item stands where pdflatex prints nothing; `\rule` and `{minipage}` add a "Missing number" Warning; weight XS.
+    bibliography item stands where pdflatex prints nothing (after an abandoned `\hvFloat[` an empty numbered caption);
+    `\rule` and `{minipage}` add a "Missing number" Warning; weight XS.
+  - USEPKGBODY — `{\usepackage[a} b]{c}` after `\begin{document}`: pdflatex gives 1 error and prints "[a b]c"; ours 3
+    Errors and `[a` lost, because the body front of `\usepackage` still reads its arguments (before the batch: 1 Error,
+    none of it printed, a group left open); weight XS.
 
 ## Notes
 
