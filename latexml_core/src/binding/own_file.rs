@@ -397,10 +397,13 @@ fn is_a_copy(name: &str, text: &str, binding: &str, binding_ext: &str) -> (bool,
 
 /// Is `text`, which loads `bound`, a copy of it, and why? By its names alone, and asked only where TeX Live has no
 /// `bound`: the binding answers that load without the internals of the real file, which a file restating its commands
-/// calls (cond-mat0605226, cond-mat0605515). `None`, the load decides: TeX Live has it, or the binding defines no name.
+/// calls (cond-mat0605226, cond-mat0605515). `None`, the load decides: TeX Live has it, the binding reads the paper's own
+/// (iccv.sty under 2208.04766's myiccv.sty) or defines no name.
 pub(super) fn loads_its_base(text: &str, bound: &str) -> Option<(bool, String)> {
-  (tree_file(bound).is_none() && !compared_names(bound, &standard_names()).is_empty())
-    .then(|| copy_by_names(text, bound, Some(bound)))
+  (tree_file(bound).is_none()
+    && !binding_module_is(bound, |module| module.answers_copy || module.reads_request)
+    && !compared_names(bound, &standard_names()).is_empty())
+  .then(|| copy_by_names(text, bound, Some(bound)))
 }
 
 /// Do the names `text` defines, or where it defines none those of the shipped files it loads (but the base `but`: not its

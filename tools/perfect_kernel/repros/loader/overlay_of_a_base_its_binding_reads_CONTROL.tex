@@ -1,0 +1,30 @@
+% mechanism: a control of overlay_restating_a_class_tex_live_lacks.tex: TeX Live has no `iccv.sty`, but its binding reads the paper's
+%   own (`stand_in_request`), so the real file's internals are there and `myiccv.sty`, though it restates two of the
+%   binding's names, stays a file of its own. Read in the base's place, the paper's `iccv.sty` would never be read.
+% witness: 2208.04766 and 2108.06925 (myiccv.sty beside iccv.sty)
+% shape of: 2208.04766
+% oracle:  pdflatex 0 `!`, "By the base. By the overlay."
+% engines: rust MAIN1737 0 errors; the names test alone 1 (\onlyinthebase undefined)
+% expect:  0 errors, the commands of both files
+% status:  GREEN
+% row:     errors 0
+% row:     has `By the base. By the overlay.`
+\begin{filecontents*}[overwrite]{iccv.sty}
+\ProvidesPackage{iccv}[2023 ICCV]
+\def\onedot{.}
+\def\etal{\emph{et al}\onedot}
+\def\ie{\emph{i.e}\onedot}
+\newcommand\onlyinthebase{By the base.}
+\end{filecontents*}
+\begin{filecontents*}[overwrite]{myiccv.sty}
+\ProvidesPackage{myiccv}
+\RequirePackage{iccv}
+\def\etal{\emph{et al.}}
+\def\ie{\emph{i.e.}}
+\newcommand\onlyintheoverlay{By the overlay.}
+\end{filecontents*}
+\documentclass{article}
+\usepackage{myiccv}
+\begin{document}
+\onlyinthebase{} \onlyintheoverlay
+\end{document}
