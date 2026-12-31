@@ -1,12 +1,13 @@
 % witness: 1607.01097 (old gastex.sty)
-% oracle:  pdflatex 0 errors, two rows of two primed cells
-% engines: MAIN080 0 errors; MAIN1735 4 (Stray alignment "&"); Perl 0.8.8 0
+% oracle:  pdflatex 0 errors; 24 without the definer (amsmath's align peeks nothing before its first cell)
+% engines: MAIN080 0 errors; MAIN1735 4 (Stray alignment "&")
 % expect:  as pdflatex: \renewcommand's last peek (latex.ltx:1286-1291, \@testopt) leaves \@let@token as `{`, no longer the list's tab
 % status:  RED (MAIN1735) -> GREEN (READERLET)
 % row:     errors 0
-% row:     count 1 `tex="a^{\prime}"`
+% row:     has `a^{\prime}`
 % row:     has `Tail words.`
 \documentclass{article}
+\usepackage{amsmath}
 \makeatletter
 % a setting list ended by a peeked tab mark
 \def\setkeyslist#1{\setkeyslist@#1&}
@@ -15,6 +16,6 @@
 \makeatother
 \renewcommand{\labelitemi}{x}
 \begin{document}
-\begin{tabular}{cc} $a'$ & $b'_1$ \\ $c'$ & $d'$ \end{tabular}
+\begin{align*} a' &= b' \\ c' &= d' \end{align*}
 Tail words.
 \end{document}

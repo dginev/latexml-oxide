@@ -2,8 +2,8 @@
 %          with a tab mark or \cr the document itself peeked into \@let@token (the list idiom of gastex.sty:488, adtrees.sty:842)
 % oracle:  pdflatex 0 errors, "See [1], [2], [3] here."
 % engines: MAIN1728 as pdflatex; LETPEEK round 1 3 Errors, the list never ends and " here." is lost (\ref re-let the tab); Perl lets nothing
-% expect:  as pdflatex: a definition declared PeeksNothing leaves \@let@token alone (OD 1627)
-% status:  GREEN (LETPEEK round 2; RED on round 1)
+% expect:  as pdflatex: \ref peeks nothing, so the document's tab mark stays in \@let@token
+% status:  GREEN (no-regression control of READERLET)
 % row:     errors 0
 % row:     count 3 `<ref labelref=`
 % row:     count 1 `] here.`
