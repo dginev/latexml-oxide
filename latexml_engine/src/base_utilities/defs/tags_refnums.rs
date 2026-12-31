@@ -235,6 +235,9 @@ pub(in crate::base_utilities) fn load() -> Result<()> {
     "\\expandafter\\lx@@the@@\\expandafter{\\lx@counterfor{#1}}\\lx@empty\\lx@empty\\lx@empty"
   );
   DefMacro!("\\lx@@the@@{}", "\\csname the#1\\endcsname");
+  // The first of them where the text of a link or of a format goes on: an exception of `\xspace`'s (xspace_sty.rs), as
+  // hyperref's `\Hy@xspace@end` after a link's text ("Section I, …"), or cleveref's `(#2#1#3)` "(1)".
+  DefMacro!("\\lx@number@end", "");
 
   DefMacro!(
     "\\lx@therefnum@@{}",
@@ -258,7 +261,10 @@ pub(in crate::base_utilities) fn load() -> Result<()> {
     form.extend(ctr.unlist());
     form.push(T_END!());
     if !by_cite {
-      form.extend(vec![T_CS!("\\lx@empty"); 3]);
+      // (hyperref's own, not the `\relax` of `define_hyper_anchors`)
+      let linked = is_defined("\\Hy@xspace@end");
+      form.push(if linked { T_CS!("\\lx@number@end") } else { T_CS!("\\lx@empty") });
+      form.extend(vec![T_CS!("\\lx@empty"); 2]);
     }
     form.push(T_END!());
     Ok(Tokens::new(form))

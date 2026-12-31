@@ -891,7 +891,17 @@ fn cref_label_type_tags(ty: &Tokens) -> Result<Vec<Digested>> {
 fn cref_number(ty: Tokens) -> Result<Tokens> {
   Ok(match lookup_tokens("cleveref_label_number") {
     Some(number) => number,
-    None => Invocation!(T_CS!("\\lx@p@the@@"), vec![ty]),
+    // (the text goes on after the number, `)` or the link's end: tags_refnums.rs `\lx@number@end`)
+    None => {
+      let ctr = Expand!(Invocation!(T_CS!("\\lx@counterfor"), vec![ty]));
+      let mut number = Invocation!(T_CS!("\\lx@@p@the@@"), vec![ctr]).unlist();
+      number.extend([
+        T_CS!("\\lx@number@end"),
+        T_CS!("\\lx@empty"),
+        T_CS!("\\lx@empty"),
+      ]);
+      Tokens::new(number)
+    },
   })
 }
 
