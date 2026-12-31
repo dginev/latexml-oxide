@@ -17,6 +17,14 @@ v0.8.2:
     then `\usepackage{pst-node}` (or a second `\input pst-node.tex`) and `\fnode`, `\cnode`, `\ncline`. latex 0 `!` (the
     file's own guard is local, so TeX reads it again after the group); ours 3 Errors `undefined`, before PSTNODETWICE
     too: our loaded flag is global while the raw definitions are local. No paper known; S
+  - RELOADABLEONCE — a binding whose inner raw read is reloadable (pgfkeys.code.tex, pgfmath.code.tex) reads its raw file
+    once since PSTNODETWICE where TeX reads it at every `\input` from a package: a document's OWN file of that name that
+    counts its reads prints 1 where latex prints 2. TeX Live's real files give byte-identical output. No paper known; S
+  - OWNBOUNDNAME — a document's own `epsf.tex`, `pst-node.tex` or `harvmac.tex` holding text, `\input` in the body, is
+    never read: the binding answers for the name, where latex prints the file each time (Perl alike; before
+    PSTNODETWICE too). From a package an own `mssymb.tex` or `xypic.tex` is likewise never read. No paper known; S
+  - TFFRAME — `\pstree{\Tf}{…}`: the root's frame is not drawn (the node is an empty zero-width text); the tree's other
+    nodes and lines are. The row `pstnode_input_twice_tree_tf` pins today's form; S
 
 ## Notes
 
