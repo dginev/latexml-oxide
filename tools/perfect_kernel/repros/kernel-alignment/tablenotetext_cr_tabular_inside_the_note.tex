@@ -1,0 +1,23 @@
+% mechanism: a table note is set after the table under `\@parboxrestore` (latex.ltx:16288 `\let\\\@normalcr`; emulateapj.cls:1319, :1424-1427),
+%   so `\\` in `\tablenotetext{..}{a \\ b}` breaks a line of the note; ours ended the table's row inside the note.
+% shape:   a tabular inside the note keeps its rows, `\\ after` breaks the note
+% witness: shape of 0708.0835
+% oracle:  pdflatex 0 `!`, 1 page
+% engines: rust MAIN1725 8 E; release 0.8.0 0 E
+% expect:  0 errors, 0 warnings; the note holds its two-row tabular, a break and "after"; row "three | four"
+% status:  GREEN (CELLRELAX)
+% requires: emulateapj.cls
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<note mark="a" role="footnote">Note: <tabular vattach="middle"> <tr> <td align="left">in1</td> </tr> <tr> <td align="left">in2</td> </tr> </tabular> <break/>after</note></td> <td align="center">two</td> </tr> <tr> <td align="center">three</td> <td align="center">four</td> </tr> </tbody>`
+% row:     has `<p>Tail words survive.</p>`
+\documentclass{emulateapj}
+\begin{document}
+\begin{table}
+\begin{tabular}{cc}
+one\tablenotemark{a} & two \\
+\tablenotetext{a}{Note: \begin{tabular}{l}in1\\ in2\end{tabular} \\ after} three & four \\
+\end{tabular}
+\end{table}
+Tail words survive.
+\end{document}

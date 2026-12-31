@@ -1,0 +1,26 @@
+% mechanism: a table note is set after the table under `\@parboxrestore` (latex.ltx:16288 `\let\\\@normalcr`; emulateapj.cls:1319, :1424-1427),
+%   so `\\` in `\tablenotetext{..}{a \\ b}` breaks a line of the note; ours ended the table's row inside the note.
+% shape:   the same with `\nl` in the note
+% witness: astro-ph0010174
+% oracle:  pdflatex not run here: AASTeX 5's aastex.cls is not in TeX Live (with the class the witness ships, 0 `!`)
+% engines: rust MAIN1725 8 E; release 0.8.0 0 E
+% expect:  0 errors, 0 warnings; the note at its mark with one break; rows "one | two", "three | four"
+% status:  GREEN (CELLRELAX)
+% requires: emulateapj.cls
+% row:     errors 0
+% row:     warnings 0
+% row:     has `one<note mark="a" role="footnote">First note line <break/>second note line</note></td>`
+% row:     has `>three</td> <td align="center" cssstyle="padding-bottom: 0.0pt">four</td> </tr>`
+% row:     has `</table> <para xml:id="p1"> <p>Tail words survive.</p>`
+\documentclass{aastex}
+\begin{document}
+\begin{deluxetable}{cc}
+\tablehead{\colhead{A} & \colhead{B}}
+\startdata
+one\tablenotemark{a} & two \nl
+three & four \nl
+\tablenotetext{a}{First note line \nl second note line}
+\enddata
+\end{deluxetable}
+Tail words survive.
+\end{document}
