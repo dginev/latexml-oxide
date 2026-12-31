@@ -5772,7 +5772,7 @@ fn displays_in_a_biber_bbl_leave_the_entry_whole() {
   let source = "tests/cluster_regressions/bib_field_displays_biber_bbl.tex";
   let (xml, _) = cluster::convert_to_xml_contrib_logging_expecting(source, 1);
   for year in 1971..=1974 {
-    let date = s!(r#"<bib-date role="publication">{year}</bib-date>"#);
+    let date = format!(r#"<bib-date role="publication">{year}</bib-date>"#);
     assert_eq!(xml.matches(&date).count(), 1, "{xml}");
   }
   let boxed = r#"tex="a\mbox{ if $x$ }b""#;
