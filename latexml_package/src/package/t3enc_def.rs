@@ -273,6 +273,15 @@ LoadDefinitions!({
     let native = T_CS!(s!("\\lx@tipa@native@{}", &name[1..]));
     let t3 = T_CS!(s!("\\T3{name}"));
     let t3_step = T_CS!(s!("\\lx@tipa@T3@{}", &name[1..]));
+    // latex.ltx:14197's saved copies, which every box and note restores (:16277), are dispatchers too: they follow T3
+    // with their command, unless it was redefined since they were saved.
+    let saved = match name {
+      "\\'" => Some(T_CS!("\\@acci")),
+      "\\`" => Some(T_CS!("\\@accii")),
+      "\\=" => Some(T_CS!("\\@acciii")),
+      _ => None,
+    }
+    .filter(|saved| x_equals(saved, &cs));
     Let!(native, cs);
     DefMacro!(t3_step, "", sub[_args] { Tokens!(t3) }, protected => true);
     DefMacro!(cs, "", sub[_args] {
@@ -282,5 +291,8 @@ LoadDefinitions!({
         Tokens!(native)
       }
     });
+    if let Some(saved) = saved {
+      Let!(saved, cs);
+    }
   }
 });

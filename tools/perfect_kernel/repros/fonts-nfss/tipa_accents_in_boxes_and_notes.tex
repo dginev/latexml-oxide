@@ -1,0 +1,26 @@
+% shape of: synthetic (review of SINGLES7, B1): tipa's starred and stacked accents in a note, a \parbox, a minipage, and a \parbox and a
+% note on a tabbing line; each box restores \', \`, \= from \@acci, \@accii, \@acciii (latex.ltx:14197, :16277), which follow T3
+% oracle:  pdflatex 0 !; the glyphs of every box and note are the paragraph's (\tracingoutput)
+% engines: rust MAIN1733=4 E (right outside the tabbing, `*a` in it), SINGLES7 round 0=0 E (`*́a *̀a *̄a =́a .̀a` in all five); perl=3 E (`*́a`)
+% expect:  0 errors; the same accents in the paragraph and in every box and note, `\'e` in T1 too
+% requires: tipa.sty
+% status:  RED (MAIN1733, SINGLES7 round 0) -> GREEN (SINGLES7r1)
+% row:     errors 0
+% row:     has `>N <text class="ltx_tipa" xml:lang="und-fonipa">a̗ a̖ a̠ ā́ a᷀ é</text> é</note>`
+% row:     has `>P <text class="ltx_tipa" xml:lang="und-fonipa">a̗ a̖ a̠ ā́ a᷀ é</text> é</p>`
+% row:     has `>M <text class="ltx_tipa" xml:lang="und-fonipa">a̗ a̖ a̠ ā́ a᷀ é</text> é</p>`
+% row:     has `>T <text class="ltx_tipa" xml:lang="und-fonipa">a̗ a̖ a̠ ā́ a᷀ é</text> é</p>`
+% row:     has `>U <text class="ltx_tipa" xml:lang="und-fonipa">a̗ a̖ a̠ ā́ a᷀ é</text> é</note>`
+\documentclass{article}
+\usepackage[T1]{fontenc}
+\usepackage{tipa}
+\begin{document}
+B \textipa{\'*a \`*a \=*a \'=a \`.a \'e} \'e\footnote{N \textipa{\'*a \`*a \=*a \'=a \`.a \'e} \'e}
+\parbox{5cm}{P \textipa{\'*a \`*a \=*a \'=a \`.a \'e} \'e}
+\begin{minipage}{5cm}M \textipa{\'*a \`*a \=*a \'=a \`.a \'e} \'e\end{minipage}
+\begin{tabbing}
+aaaa \= bb\\
+x \> \parbox{5cm}{T \textipa{\'*a \`*a \=*a \'=a \`.a \'e} \'e}\\
+y \> z\footnote{U \textipa{\'*a \`*a \=*a \'=a \`.a \'e} \'e}\\
+\end{tabbing}
+\end{document}
