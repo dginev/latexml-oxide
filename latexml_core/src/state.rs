@@ -2125,9 +2125,9 @@ fn set_heading_last_argument(
 }
 
 /// The names a `body` the lock refused would set, where still undefined: `\def\T…` gives `\T` an empty stand-in that yields
-/// as a stub ([`refused_stand_in`]), `\let\T\S` leaves it undefined, its source recorded ([`refused_let_value`]).
+/// as a stub ([`refused_stand_in`]), `\let\T\S` leaves it undefined, its source recorded for an environment ([`refused_let_value`]).
 /// OXIDIZED_DESIGN_DIVERGENCES #482; guard `perfect_kernel_batch54::refused_setter_internals_take_the_replayed_value`.
-fn stand_in_for_refused_targets(body: &[Token]) {
+fn stand_in_for_refused_targets(refused: &Token, body: &[Token]) {
   use crate::definition::origin::{DefinitionOrigin, current_origin, with_origin};
   // (with whether it copies a meaning)
   const SETTERS: [(&str, bool); 5] = [
@@ -2159,7 +2159,8 @@ fn stand_in_for_refused_targets(body: &[Token]) {
         && let Some(source) = let_source(&body[i + 2..])
         && !defined.contains(&source)
       {
-        let record = target.with_cs_name(|cs| s!("{cs}{REFUSED_LET}"));
+        let environment = refused.with_cs_name(|cs| cs.trim_start_matches('\\').to_owned());
+        let record = target.with_cs_name(|cs| s!("{cs}{REFUSED_LET}{environment}"));
         assign_value(&record, Stored::Token(source), Some(Scope::Global));
       }
       continue;
@@ -2195,8 +2196,8 @@ fn let_source(text: &[Token]) -> Option<Token> {
 /// The mark, after its name, of a name given a stand-in because the lock refused the body that defines it.
 const REFUSED_STAND_IN: &str = ":refused@stand@in";
 
-/// The record, after its name, of the source a `\let` in a body the lock refused would copy.
-const REFUSED_LET: &str = ":refused@let";
+/// The record, after its name and before that of the refused command, of the source a `\let` in the refused body would copy.
+const REFUSED_LET: &str = ":refused@let@";
 
 /// Whether `token` still holds only the empty stand-in of a `\def` the lock refused to run. To a declarator it is free,
 /// as in TeX before the body runs. (Its standing as a stub ends with any other assignment.)
@@ -2207,16 +2208,29 @@ pub fn refused_stand_in(token: &Token) -> bool {
     && fallback_meaning_origin(token) == Some(crate::definition::origin::DefinitionOrigin::Stub)
 }
 
-/// What the undefined `token` means where a use of it shows that the command whose refused body sets it by `\let` has been
-/// called: its source's meaning now, when that `\let` would run (tex.web §1221; lawmin.sty's `\let\labelprimes@\b@selp`,
-/// 1106.2325). The source may be such a name itself.
+/// What the undefined `token` means in the open environment whose refused begin code sets it by `\let`: its source's meaning
+/// now (tex.web §1221; lawmin.sty's `\let\labelprimes@\b@selp`, 1106.2325). Not in a command, whose `\let` is for its own
+/// argument, in one run of several (imsart.sty:1950-1982 `\let\support\@gobble`, 2307.09257, 2204.02726).
 fn refused_let_value(token: &Token) -> Option<Stored> {
+  let open: Vec<SymStr> = state!()
+    .lookup_stacked_values_sym(crate::pin!("current_environment"))
+    .into_iter()
+    .filter_map(|name| match name {
+      Stored::String(name) => Some(*name),
+      _ => None,
+    })
+    .collect();
+  // (the source may be such a name itself)
   let mut name = *token;
   for _ in 0..8 {
-    let record = name.with_cs_name(|cs| arena::get_suffixed(cs, REFUSED_LET))?;
-    let Some(Stored::Token(source)) = state!().lookup_value_sym(record).cloned() else {
-      return None;
-    };
+    let source = open.iter().find_map(|environment| {
+      let record =
+        name.with_cs_name(|cs| arena::with(*environment, |env| s!("{cs}{REFUSED_LET}{env}")));
+      match state!().lookup_value_sym(arena::get(&record)?) {
+        Some(Stored::Token(source)) => Some(*source),
+        _ => None,
+      }
+    })?;
     match lookup_meaning(&source) {
       None => name = source,
       // (the name of an undefined name)
@@ -2328,7 +2342,7 @@ pub fn install_definition<T: Into<Stored>>(definition: T, scope: Option<Scope>) 
     if let Stored::Expandable(ref defn) = definition
       && let Some(ExpansionBody::Tokens(body)) = defn.get_expansion()
     {
-      stand_in_for_refused_targets(body.unlist_ref());
+      stand_in_for_refused_targets(&token, body.unlist_ref());
     }
     // Keep the dropped definition itself, as `\lx@dropped@<name>`: a locked
     // binding may run what the class wrote where its own semantics leave a gap —
