@@ -1,20 +1,24 @@
-% Silent: in an argument a line end is a space (tex.web §348 `cur_chr:=" "`), and `\lstinline` prints one there
-% (listings.sty:1963-1967 `\lst@InlineJ`); ours dropped it and joined the two words.
-% shape of: 1902.06950 (code over a line end, in an argument here)
-% oracle:  pdflatex 0 errors: "x fa na char y", the footnote "x fb nb char y"; "Tail."
-% engines: rust MAIN1766, MAIN080: 0 errors, "nachar", "nbchar"
+% In an argument a line end is a space (tex.web §348 `cur_chr:=" "`), and `\lstinline` prints one there
+% (listings.sty:1963-1967 `\lst@InlineJ`); ours dropped it and joined the two words. None is printed at the start (:188).
+% shape of: 1902.06950 (code over a line end, in an argument here), 2012.09112 (a line end before the code)
+% oracle:  pdflatex 0 errors: "x fa na char y", the footnote "x fb nb char y", "(fc)", "fd nd char"; "Tail."
+% engines: rust MAIN1766: 3 errors (an `\mbox` argument, which ours reads from the file), "nachar", "nbchar"; MAIN080: 0 errors, joined
 % expect:  0 errors; a space between the words
 % status:  RED (MAIN1766) -> GREEN (LSTINLINE)
 % row:     errors 0
 % row:     warnings 0
 % row:     has `<text class="ltx_lst_identifier">na</text><text class="ltx_lst_space"> </text><text class="ltx_lst_identifier">char</text></text> y</emph>`
 % row:     has `<text class="ltx_lst_identifier">nb</text><text class="ltx_lst_space"> </text><text class="ltx_lst_identifier">char</text></text> y</note>`
+% row:     has `(<text class="ltx_lst_identifier ltx_lstlisting">fc</text>)`
+% row:     has `">nd</text><text class="ltx_lst_space"> </text><text class="ltx_lst_identifier">char</text></`
 % row:     has `<p>Tail.</p>`
 \documentclass{article}\usepackage{listings}
 \begin{document}
 A \emph{x \lstinline{fa na
     char} y} B\footnote{x \lstinline|fb nb
-    char| y}.
+    char| y} \mbox{(\lstinline{
+  fc})} \mbox{\lstinline|fd nd
+    char|}.
 
 Tail.
 \end{document}

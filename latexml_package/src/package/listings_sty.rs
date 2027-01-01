@@ -188,6 +188,17 @@ fn lst_body_is_collected() -> bool {
     || ["split", "multlined", "tabulary", "xltabular"]
       .into_iter()
       .any(lst_environment_is_open)
+    || lst_is_in_mbox()
+}
+
+/// Is an `\mbox` open around this point? Its argument (latex.ltx:16082) is the one our box commands digest from the file,
+/// unread (`HBoxArgContents`, OXIDIZED_DESIGN #188); in an `\hbox` TeX reads the file too.
+fn lst_is_in_mbox() -> bool {
+  let mbox = T_CS!("\\mbox");
+  (0..get_frame_depth()).any(|frame| {
+    is_value_bound("groupInitiator", Some(frame))
+      && matches!(value_in_frame("groupInitiator", frame), Some(Stored::Token(opener)) if x_equals(&opener, &mbox))
+  })
 }
 
 fn read_raw_lines_scanned(
@@ -654,7 +665,11 @@ pub fn listings_read_raw_string(
       result.push_str(&s);
       result.push(' '); // CS names need trailing space for re-tokenization
     } else if cc == Catcode::SPACE {
-      result.push(' '); // a line end read as a space is one (tex.web §348); the mouth's token says "\n"
+      // A line end read as a space is one (tex.web §348; the mouth's token says "\n"); `\lst@InsideConvert` prints none at
+      // the start (listings.sty:188; 2012.09112).
+      if !(result.is_empty() && t.with_str(|s| s == "\n")) {
+        result.push(' ');
+      }
     } else {
       result.push_str(&t.to_string());
     }

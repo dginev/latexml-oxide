@@ -11,9 +11,9 @@ v0.8.2:
 
 ## Notes
 
-  - LSTINLINEEOLCOLLECTED: a line end is a space for `\lstinline` where TeX has read the body as an argument (amsmath,
-    tabularx, tabulary, tabu, xltabular), and listings' Error where it reads the file (a paragraph, `tabular`,
-    `equation`, `aligned`). `listings_sty.rs` `lst_body_is_collected`. Left: a `%` in a listing in such a body is a
+  - LSTINLINEEOLCOLLECTED: a line end is a space for `\lstinline` where TeX has read the text as an argument (amsmath,
+    tabularx, tabulary, tabu, xltabular; `\mbox`, whose argument ours digests from the file), and listings' Error where
+    it reads the file (a paragraph, `\hbox`, `tabular`, `equation`, `aligned`). `listings_sty.rs` `lst_body_is_collected`. Left: a `%` in a listing in such a body is a
     comment to TeX (`\begin{align*}a &= \lstinline{b % c⏎d}\end{align*}`), code to ours; no paper seen.
   - `{lstinline}` typed with its code on lines of its own and no delimiter is an Error, as in TeX (the code's first
     character is the delimiter); no use of `\begin{lstinline}` in the 2,252 listings papers of the census.
