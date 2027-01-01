@@ -13,6 +13,7 @@ LoadDefinitions!({
   // compatibility mode amstex.sty:23-30 inputs amsmath.sty instead, whose check stays.
   if lookup_bool("2.09_COMPATIBILITY") {
     RawTeX!(r"\long\def\lx@ams@matrix@check#1#2#3{#2}");
+    set_display_labels_at_once();
   }
 
   DefMacro!("\\nolimits@", "\\nolimits");

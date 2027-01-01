@@ -1,0 +1,19 @@
+% witness: shape of math0109173, hep-th0110121
+% oracle:  amstex.sty 1.2 :218-222 `\label` writes `\@currentlabel` where it stands, no `\df@label`; pdflatex (TL 2025) 2 `!`, both of the obsolete amstex.sty loading ("\negmedspace already defined"), "See 2, 2, 1, 1."
+% expect:  0 errors; each label stays on its own row: a, b print the section's 2, c the coming number 1
+% status:  RED (MAIN1756: 2 errors "Multiple \label's", a, b, c on no row) -> GREEN (AMSLABELRULE)
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<equation labels="LABEL:a" xml:id="S2.Ex1">`
+% row:     has `<equation labels="LABEL:b" xml:id="S2.Ex2">`
+% row:     has `<equation labels="LABEL:c" xml:id="S2.Ex3">`
+% row:     has `<equation labels="LABEL:d" xml:id="S2.E1"> <tags> <tag>(1)</tag> <tag role="refnum">1</tag> </tags>`
+\documentstyle[amstex]{article}
+\begin{document}
+\section{One}
+\section{Two}
+\begin{align*} x &= 1 \label{a} \\ y &= 2 \label{b} \end{align*}
+\begin{align} x &= 1 \label{c} \notag \\ y &= 2 \label{d} \end{align}
+See \ref{a}, \ref{b}, \ref{c}, \ref{d}.
+\end{document}

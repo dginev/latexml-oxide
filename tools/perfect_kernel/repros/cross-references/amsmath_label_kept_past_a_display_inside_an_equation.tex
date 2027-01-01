@@ -1,0 +1,22 @@
+% witness: none (form row)
+% oracle:  inside an outer `{equation}` the `\[` saves `\df@label` and puts it back (`\mathdisplay@push`, `@pop`, amsmath.sty:2802, :2900-2947); pdflatex (TL 2025) 0 `!`, "See 2."
+% expect:  the `{align*}`'s label passes the `\[` and names the next `{align}`'s row, 2
+% status:  RED (MAIN1756: a on no row) -> GREEN (AMSLABELRULE)
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<equation labels="LABEL:a" xml:id="S2.E2"> <tags> <tag>(2)</tag> <tag role="refnum">2</tag> </tags>`
+\documentclass{article}
+\usepackage{amsmath}
+\begin{document}
+\section{One}
+\section{Two}
+\begin{equation}
+\begin{minipage}{8cm}
+\begin{align*} x &= 1 \label{a} \end{align*}
+\[ z = 2 \]
+\begin{align} y &= 2 \end{align}
+\end{minipage}
+\end{equation}
+See \ref{a}.
+\end{document}

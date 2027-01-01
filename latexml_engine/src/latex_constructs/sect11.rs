@@ -45,6 +45,11 @@ pub(crate) fn load() -> Result<()> {
   DefConstructor!("\\lx@label Semiverbatim", sub[document, _olabel, props] {
     let raw_step = raw_refstep_of(props);
     let label = props.get("label").map(ToString::to_string);
+    if let Some(Stored::String(number)) = props.get(NAMES_SUBEQUATION)
+      && let Some(equation) = last_equation_numbered(document, &to_string(*number))
+    {
+      return label_node(document, equation, label);
+    }
     if matches!(props.get(WAITS_FOR_A_TAG), Some(Stored::Bool(true)))
       && let Some(label) = &label
       && wait_for_a_tag(document, label)?
@@ -55,6 +60,15 @@ pub(crate) fn load() -> Result<()> {
       // (first the number: an object labelled before keeps the one that label names)
       if let Some(step) = raw_step {
         document.take_raw_refstep_number(&step)?;
+      }
+      let mut row = document.get_node().clone();
+      if let Some(label) = &label
+        && matches!(props.get(MAY_BE_EMPTIED), Some(Stored::Bool(true)))
+        && row.get_name() == "equation"
+      {
+        drop_emptied_label(&mut row);
+        let held = df_label_record(&row, label);
+        document.set_attribute(&mut row, DF_LABEL_ATTRIBUTE, &held)?;
       }
       label_current_node(document, label)?;
       document.set_node(&savenode);
@@ -88,6 +102,13 @@ pub(crate) fn load() -> Result<()> {
     }
     if display_label_waits_for_a_tag() {
       whatsit.set_property(WAITS_FOR_A_TAG, true);
+    } else if display_label_may_be_emptied() {
+      whatsit.set_property(MAY_BE_EMPTIED, true);
+    }
+    if whatsit.get_property("label").is_some_and(|label| label.to_string() == lookup_string(NAMES_SUBEQUATION)) {
+      remove_value(NAMES_SUBEQUATION);
+      let number = Expand!(T_CS!("\\thesubequation")).to_string();
+      whatsit.set_property(NAMES_SUBEQUATION, Stored::String(pin(number.trim())));
     }
     end_display_label();
 
@@ -124,6 +145,17 @@ pub(crate) fn load() -> Result<()> {
   // in eqnarray/ams rearrangeable bindings prevents an infinite
   // \lx@eqnarray@save@label recursion under nested align/gather (2008.13358).
   let_i(&T_CS!("\\label"), &T_CS!("\\lx@label"), Some(Scope::Global));
+  // subeqnarray.sty:66-75 `\slabel`: `\thesubequation` where it stands, written at once, so not by the `\label` of an
+  // amsmath display (`\label@in@display`) but by the one that display replaced.
+  DefMacro!("\\lx@subequation@label Semiverbatim", sub[(key)] {
+    assign_value(NAMES_SUBEQUATION, clean_label(&key.to_string(), None).into_owned(), Some(Scope::Global));
+    let label = if x_equals(&T_CS!("\\label"), &T_CS!("\\lx@ams@display@label")) {
+      "\\lx@ams@display@outer@label"
+    } else {
+      "\\label"
+    };
+    Tokens!(T_CS!(label), T_BEGIN!(), key, T_END!())
+  });
   // Locked against the class and package files (`:locked@files`, state.rs `is_name_locked`), as the kernel minipage
   // is (sect12.rs): a raw class's own `\label` is the kernel's write of `\newlabel` to the `.aux` (latex.ltx's
   // `\label`), which pdflatex reads back on its next run and LaTeXML never does, so taking it over recorded no label
@@ -2014,8 +2046,92 @@ pub const EMPTIES_DF_LABEL_ATTRIBUTE: &str = "_display_empties_df_label";
 /// empheq.sty:175-187), whose `\endmathdisplay` empties `\df@label` (amsmath.sty:2817), so a label still waiting at
 /// its end is lost (pdflatex `??`), never carried to the next display (witness 2606.06757). Local to the display.
 pub const DISPLAY_EMPTIES_DF_LABEL: &str = "ams_display_empties_df_label";
-/// amsmath's `\df@label` between displays (a state value, global as `\gdef\df@label` is): the label a display left.
+/// amsmath's `\df@label` between displays (a state value, global as `\gdef\df@label` is): the label a display left
+/// ([`df_label_record`]).
 const CARRIED_LABEL: &str = "ams_carried_df_label";
+/// The `\label` whatsit's property: a `{gather}` display's own (`display_label_may_be_emptied`).
+const MAY_BE_EMPTIED: &str = "may_be_emptied";
+/// The label a `{gather}` row took from its own `\label` ([`df_label_record`]); internal, removed as
+/// the row closes.
+const DF_LABEL_ATTRIBUTE: &str = "_df_label";
+/// How many `{equation}`, `{equation*}` and `\[` displays, each of which empties `\df@label`, were built so far.
+const DF_LABEL_EMPTIED: &str = "ams_df_label_emptied";
+/// The key of the label `\slabel` (`\lx@subequation@label`) is making, whose property is `\thesubequation` there.
+const NAMES_SUBEQUATION: &str = "names_subequation";
+
+fn df_label_emptied() -> i64 {
+  match lookup_value(DF_LABEL_EMPTIED) {
+    Some(Stored::Int(times)) => times,
+    _ => 0,
+  }
+}
+
+/// The `{equation}` or `\[` that `node` stands in, whose `\mathdisplay@push` is in force (amsmath.sty:2802), as text for
+/// a [`df_label_record`]; empty outside one. (A row of an alignment holds `_Capture_`s, such a display its `Math`.)
+fn outer_mathdisplay(node: &Node) -> String {
+  let mut child = node.clone();
+  while let Some(parent) = child.get_parent() {
+    if parent.get_name() == "equation" && child.get_name() == "Math" {
+      return parent.to_hashable().to_string();
+    }
+    child = parent;
+  }
+  String::new()
+}
+
+/// `label` as `\df@label` holds it from now on in the display `node` is of, for [`df_label_held`].
+fn df_label_record(node: &Node, label: &str) -> String {
+  s!("{} {} {label}", df_label_emptied(), outer_mathdisplay(node))
+}
+
+/// The label of a [`df_label_record`] unless a `{equation}` or `\[` emptied it since (`\mathdisplay`, amsmath.sty:2800,
+/// :2817): one at any depth, except inside an outer such display, where `\mathdisplay@pop` puts the label back
+/// (:2900-2947). Witness math9912133.
+fn df_label_held(node: &Node, record: &str) -> Option<String> {
+  let mut parts = record.splitn(3, ' ');
+  let (emptied, outer, label) = (parts.next()?, parts.next()?, parts.next()?);
+  let held = outer == outer_mathdisplay(node)
+    && (!outer.is_empty() || emptied == df_label_emptied().to_string());
+  held.then(|| label.to_string())
+}
+
+/// The label waiting on `group`.
+fn waiting_label(group: &Node) -> Option<String> {
+  df_label_held(group, &group.get_attribute(WAITING_LABEL_ATTRIBUTE)?)
+}
+
+/// Takes from `row` the label its own `\label` gave it if a display in the row emptied `\df@label` after it.
+fn drop_emptied_label(row: &mut Node) {
+  let Some(record) = row.get_attribute(DF_LABEL_ATTRIBUTE) else {
+    return;
+  };
+  let _ = row.remove_attribute(DF_LABEL_ATTRIBUTE);
+  if df_label_held(row, &record).is_some() {
+    return;
+  }
+  let lost = record.splitn(3, ' ').nth(2).unwrap_or_default();
+  let labels = row.get_attribute("labels").unwrap_or_default();
+  let kept: Vec<&str> = labels.split_whitespace().filter(|l| *l != lost).collect();
+  let _ = if kept.is_empty() {
+    row.remove_attribute("labels")
+  } else {
+    row.set_attribute("labels", &kept.join(" "))
+  };
+}
+
+/// The last equation or equation group opened before the current point of the document whose number is `number`.
+fn last_equation_numbered(document: &mut Document, number: &str) -> Option<Node> {
+  const NUMBERED: &str = "[ltx:tags/ltx:tag[@role='refnum']]";
+  let node = document.get_node().clone();
+  let equations = ["preceding", "ancestor-or-self", "descendant"]
+    .map(|axis| s!("{axis}::ltx:equation{NUMBERED} | {axis}::ltx:equationgroup{NUMBERED}"))
+    .join(" | ");
+  let equations = document.findnodes(&equations, Some(&node));
+  equations.into_iter().rev().find(|equation| {
+    let refnum = document.findvalues("ltx:tags/ltx:tag[@role='refnum']", Some(equation));
+    refnum.first().is_some_and(|refnum| refnum.trim() == number)
+  })
+}
 
 /// Adds `label` to the current node's `labels` (kept sorted, as Perl's `\label` constructor does); the later `\label`
 /// of a key wins (`release_earlier_label_holders`; witness 2001.00288's `\label{algo2}` on a line and again on its
@@ -2072,22 +2188,28 @@ fn multiple_labels_error(lost: &str, silent: bool) -> Result<()> {
   Ok(())
 }
 
-/// The label an earlier display left in amsmath's `\df@label`, taken out of it.
-fn take_carried_label() -> Option<String> {
-  let label = lookup_string(CARRIED_LABEL);
-  if label.is_empty() {
-    return None;
-  }
+/// The label an earlier display left in amsmath's `\df@label`, taken out of it by the display `node` is of.
+fn take_carried_label(node: &Node) -> Option<String> {
+  let label = df_label_held(node, &lookup_string(CARRIED_LABEL))?;
   assign_value(CARRIED_LABEL, "", Some(Scope::Global));
   Some(label)
 }
 
 /// amsmath's `\mathdisplay` (`{equation}`, `{equation*}`, `\[`, amsmath.sty:2800) empties `\df@label`: the label an
-/// earlier display left is lost (pdflatex `??`). A `$$` display, `{eqnarray}` and `{multline*}` keep it.
+/// earlier display left, or the display this one stands in holds, is lost (pdflatex `??`; [`df_label_held`]). A `$$`
+/// display, `{eqnarray}` and `{multline*}` keep it.
 pub fn clear_carried_label() {
-  if !lookup_string(CARRIED_LABEL).is_empty() {
+  // Not every one of these is a `\mathdisplay`: ntheorem's `[thmmarks]` `\[` is a `$$` (ntheorem.sty:85), and breqn's
+  // `{dmath}`, our `{equation}`, empties nothing (2111.04697). There the label of the display around it stays.
+  if lookup_bool("ntheorem_thmmarks_option") || package_loaded("breqn") {
     assign_value(CARRIED_LABEL, "", Some(Scope::Global));
+    return;
   }
+  assign_value(
+    DF_LABEL_EMPTIED,
+    Stored::Int(df_label_emptied() + 1),
+    Some(Scope::Global),
+  );
 }
 
 /// amsmath's `\label@in@display` in the align family (amsmath.sty:1230-1236): the key waits on the display's group as
@@ -2100,7 +2222,7 @@ fn wait_for_a_tag(document: &mut Document, label: &str) -> Result<bool> {
       if group.get_attribute(LABELS_WAIT_ATTRIBUTE).is_none() {
         return Ok(false);
       }
-      if let Some(lost) = group.get_attribute(WAITING_LABEL_ATTRIBUTE) {
+      if let Some(lost) = waiting_label(&group) {
         multiple_labels_error(
           &lost,
           group.get_attribute(LABELS_SILENT_ATTRIBUTE).is_some(),
@@ -2110,7 +2232,8 @@ fn wait_for_a_tag(document: &mut Document, label: &str) -> Result<bool> {
       if label.strip_prefix("LABEL:").unwrap_or(label).is_empty() {
         let _ = group.remove_attribute(WAITING_LABEL_ATTRIBUTE);
       } else {
-        document.set_attribute(&mut group, WAITING_LABEL_ATTRIBUTE, label)?;
+        let record = df_label_record(&group, label);
+        document.set_attribute(&mut group, WAITING_LABEL_ATTRIBUTE, &record)?;
       }
       return Ok(true);
     }
@@ -2133,9 +2256,10 @@ fn wait_for_a_tag(document: &mut Document, label: &str) -> Result<bool> {
 /// (`\start@align`/`\start@gather` do not empty it) waits on it. Repro
 /// `cross-references/amsmath_align_star_label_names_the_next_align_row.tex`.
 pub fn wait_with_carried_label(document: &mut Document) -> Result<()> {
-  if let Some(label) = take_carried_label() {
-    let mut group = document.get_node().clone();
-    document.set_attribute(&mut group, WAITING_LABEL_ATTRIBUTE, &label)?;
+  let mut group = document.get_node().clone();
+  if let Some(label) = take_carried_label(&group) {
+    let record = df_label_record(&group, &label);
+    document.set_attribute(&mut group, WAITING_LABEL_ATTRIBUTE, &record)?;
   }
   Ok(())
 }
@@ -2155,13 +2279,15 @@ pub fn make_waiting_label(document: &mut Document, every_row: bool) -> Result<()
   if !(tagged || every_row) {
     return Ok(());
   }
+  drop_emptied_label(&mut row);
   let Some(mut group) = row.get_parent() else {
     return Ok(());
   };
-  let Some(label) = group.get_attribute(WAITING_LABEL_ATTRIBUTE) else {
+  let label = waiting_label(&group);
+  let _ = group.remove_attribute(WAITING_LABEL_ATTRIBUTE);
+  let Some(label) = label else {
     return Ok(());
   };
-  let _ = group.remove_attribute(WAITING_LABEL_ATTRIBUTE);
   if every_row && row.get_attribute("labels").is_some() {
     multiple_labels_error(
       &label,
@@ -2202,10 +2328,11 @@ pub fn carry_waiting_label(document: &mut Document, last_row_tagged: bool) -> Re
       }
     }
   }
-  let Some(label) = group.get_attribute(WAITING_LABEL_ATTRIBUTE) else {
+  let label = waiting_label(&group);
+  let _ = group.remove_attribute(WAITING_LABEL_ATTRIBUTE);
+  let Some(label) = label else {
     return Ok(());
   };
-  let _ = group.remove_attribute(WAITING_LABEL_ATTRIBUTE);
   let last_row = pruned_number_row.or_else(|| {
     last_row_tagged
       .then(|| pruned_last_row.or_else(|| rows.pop()))
@@ -2215,7 +2342,8 @@ pub fn carry_waiting_label(document: &mut Document, last_row_tagged: bool) -> Re
     Some(row) => label_node(document, row, Some(label)),
     None if empties_df_label => Ok(()),
     None => {
-      assign_value(CARRIED_LABEL, label, Some(Scope::Global));
+      let record = df_label_record(&group, &label);
+      assign_value(CARRIED_LABEL, record, Some(Scope::Global));
       Ok(())
     },
   }
@@ -2232,15 +2360,16 @@ pub fn multline_takes_carried_label(
   silent: bool,
   empties_df_label: bool,
 ) -> Result<()> {
-  if !lookup_string(CARRIED_LABEL).is_empty()
-    && let Some(equation) = document.get_node().get_last_child()
-  {
-    if equation.get_attribute("labels").is_some() {
-      if let Some(label) = take_carried_label() {
+  if let Some(equation) = document.get_node().get_last_child() {
+    let labelled = equation.get_attribute("labels").is_some();
+    if (labelled || tagged)
+      && let Some(label) = take_carried_label(&equation)
+    {
+      if labelled {
         multiple_labels_error(&label, silent)?;
+      } else {
+        label_node(document, equation, Some(label))?;
       }
-    } else if tagged {
-      label_node(document, equation, take_carried_label())?;
     }
   }
   if empties_df_label {

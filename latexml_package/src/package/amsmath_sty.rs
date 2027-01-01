@@ -51,8 +51,10 @@ fn ams_alignment_bindings(template: Template, mut xml_attributes: HashMap<String
   // (`\math@cr@@@align`'s display tag only under `\iftag@`, amsmath.sty:1833-1843; review probe rev78g2 al.tex
   // `{multline*}` `??`; repro `cross-references/amsmath_row_label_names_the_display_step.tex`).
   let multline = xml_attributes.get("name").map(String::as_str) == Some("multline");
-  hold_raw_refstep_for_display(!multline);
-  let_display_label();
+  if !display_labels_at_once() {
+    hold_raw_refstep_for_display(!multline);
+    let_display_label();
+  }
   if multline {
     let_row_tag();
   }
@@ -118,12 +120,18 @@ fn ams_rearrangeable_bindings(
   // end for the next display's tag (`carry_waiting_label`; review probe rev78g2 al2.tex, repros
   // `cross-references/amsmath_row_label_names_the_display_step.tex`, `cross-references/amsmath_align_*`; witness
   // 2208.01343; OXIDIZED_DESIGN_DIVERGENCES #813).
-  hold_raw_refstep_for_display(!redirect_label);
+  let at_once = display_labels_at_once();
+  let labels_wait = redirect_label && !at_once;
+  if !at_once {
+    hold_raw_refstep_for_display(!redirect_label);
+    if redirect_label {
+      display_labels_wait_for_a_tag();
+    } else {
+      display_labels_may_be_emptied();
+    }
+  }
   engine::latex_constructs::set_ams_display_flag();
   let_row_tag();
-  if redirect_label {
-    display_labels_wait_for_a_tag();
-  }
   let labels_silent = engine::latex_constructs::multiple_labels_silent();
   let empties_df_label = engine::latex_constructs::display_empties_df_label();
   // ntheorem's `[amsmath,thmmarks]` `\endalign` tags the last row (ntheorem_sty.rs): the waiting label is made there.
@@ -163,7 +171,7 @@ fn ams_rearrangeable_bindings(
       if let Some(id) = &group_id {
         props.insert(String::from("xml:id"), id.clone());
       }
-      if redirect_label {
+      if labels_wait {
         props.insert(
           String::from(engine::latex_constructs::LABELS_WAIT_ATTRIBUTE),
           String::from("true"),
@@ -288,7 +296,9 @@ fn ams_rearrangeable_bindings(
     );
     let_i(&T_CS!("\\label"), &T_CS!("\\lx@eqnarray@label"), None);
   }
-  let_display_label();
+  if !at_once {
+    let_display_label();
+  }
   Ok(())
 }
 

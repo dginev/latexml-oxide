@@ -1,0 +1,16 @@
+% witness: 1810.12343
+% oracle:  nameref.sty:152-153 redefines `\slabel` only where one exists, so the document's `\newcommand` is the first; pdflatex (TL 2025) 0 `!`
+% expect:  0 errors; the symbols are printed and no label is made
+% status:  RED (MAIN1756: 1 error "Multiple \label's: label 'f' will be lost", the symbols gone) -> GREEN (AMSLABELRULE)
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     lacks `labels=`
+% row:     has `text="x = f ^ 1"`
+% row:     has `text="y = g ^ 2"`
+\documentclass{article}
+\usepackage{amsmath,hyperref}
+\newcommand{\slabel}[2]{#1^{#2}}
+\begin{document}
+\begin{align*} x &= \slabel{f}{1} \\ y &= \slabel{g}{2} \end{align*}
+\end{document}
