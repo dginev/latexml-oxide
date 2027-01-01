@@ -1422,30 +1422,22 @@ impl Mouth {
         let eolch = self.endline_char();
         if line_opt.is_none() {
           // Exhausted the input.
-          let eolcc = if let Some(ch) = eolch {
-            lookup_catcode(ch).unwrap_or(Catcode::OTHER)
-          } else {
-            Catcode::OTHER
-          };
-          let eoftoken = if let Some(eolch_content) = eolch {
-            if read_mode && !self.at_eof && !self.source.is_empty() {
-              // The synthetic final line is empty + `\endlinechar`, read in
-              // state N like any other line (tex.web §345-349): an EOL char
-              // is `\par`, a SPACE or IGNORE char is dropped (§349 "goto
-              // switch" — it can never become a token), anything else is a
-              // char token. Perl Mouth.pm:303-307 emits the IGNORE char and
-              // it reaches the Stomach as `misdefined` (KNOWN_PERL_ERRORS
-              // #125); witness liftarm (pgfmanual `codeexample` sets
-              // `\catcode`\^^M=9` around `\scantokens`, and animate.sty's
-              // `\@anim@buildtmln` `\read`s the timeline to EOF inside it —
-              // 501 errors capped).
-              match eolcc {
-                Catcode::EOL => Some(T_CS!("\\par")),
-                Catcode::SPACE | Catcode::IGNORE => None,
-                _ => Some(CharToken!(eolch_content, eolcc)),
-              }
-            } else {
-              None
+          let ends_read = read_mode && !self.at_eof && !self.source.is_empty();
+          let eoftoken = if let Some(ch) = eolch.filter(|_| ends_read) {
+            // The synthetic final line is empty + `\endlinechar`, read in
+            // state N like any other line (tex.web §345-349): an EOL char
+            // is `\par`, a SPACE or IGNORE char is dropped (§349 "goto
+            // switch" — it can never become a token), anything else is a
+            // char token. Perl Mouth.pm:303-307 emits the IGNORE char and
+            // it reaches the Stomach as `misdefined` (KNOWN_PERL_ERRORS
+            // #125); witness liftarm (pgfmanual `codeexample` sets
+            // `\catcode`\^^M=9` around `\scantokens`, and animate.sty's
+            // `\@anim@buildtmln` `\read`s the timeline to EOF inside it —
+            // 501 errors capped).
+            match lookup_catcode(ch).unwrap_or(Catcode::OTHER) {
+              Catcode::EOL => Some(T_CS!("\\par")),
+              Catcode::SPACE | Catcode::IGNORE => None,
+              cc => Some(CharToken!(ch, cc)),
             }
           } else {
             None
@@ -1850,36 +1842,30 @@ impl Mouth {
   /// Read control sequence
   fn handle_escape(&mut self) -> Option<Token> {
     // NOTE: We're using control sequences WITH the \ prepended!!!
-    if let Some((ch, mut cc)) = self.get_next_char() {
+    let mut cs = std::mem::take(&mut self.cs_name);
+    cs.clear();
+    cs.push('\\');
+    // An escape that ends its line, which no `\endlinechar` ends, is `\csname\endcsname` (tex.web §354; Mouth.pm:215).
+    if let Some((ch, cc)) = self.get_next_char() {
       // Knuth, p.46 says that Newlines are converted to spaces,
       // Bit I believe that he does NOT mean within control sequences
-      let mut cs = std::mem::take(&mut self.cs_name);
-      cs.clear();
-      cs.push('\\');
       cs.push(ch);
       if cc == Catcode::LETTER {
         // For letter, read more letters for csname.
         while let Some((nch, ncc)) = self.get_next_char() {
-          cc = ncc;
-          if ncc == Catcode::LETTER {
-            cs.push(nch);
-          } else {
+          if ncc != Catcode::LETTER {
+            self.colno -= 1;
             break;
           }
+          cs.push(nch);
         }
         // We WILL skip spaces, but not till next token is read (in case catcode changes!!!!)
         self.skipping_spaces = true;
-        if cc != Catcode::LETTER {
-          self.colno -= 1;
-        }
       }
-      let token = T_CS!(&cs);
-      self.cs_name = cs;
-      Some(token)
-    } else {
-      // An escape that ends a line without an `\endlinechar` is `\csname\endcsname` (tex.web §354; Perl Mouth.pm:215).
-      Some(T_CS!("\\"))
     }
+    let token = T_CS!(&cs);
+    self.cs_name = cs;
+    Some(token)
   }
 
   fn splice<R>(&mut self, range: R, with: &[char])
