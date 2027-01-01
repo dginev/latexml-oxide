@@ -66,6 +66,11 @@ LoadDefinitions!({
   ProcessOptions!();
   // ntheorem.sty:572 `\gdef\theoremstyle`, :580 `\newtoks\theorembodyfont`: ntheorem's own names, which the
   // binding takes from the borrowed amsthm.
+  // `\theorem@style` (:577-579) names the style `\theoremstyle` chose; magyar.ldf:1033 reads it (1203.0900).
+  DefRegister!("\\theorem@style" => Tokens!());
+  Let!("\\lx@ntheorem@theoremstyle", "\\theoremstyle");
+  RawTeX!(r"\global\theorem@style{plain}
+\gdef\theoremstyle#1{\@ifundefined{th@#1}{\theorem@style{plain}}{\theorem@style{#1}}\lx@ntheorem@theoremstyle{#1}}");
   claim_borrowed_meanings(&["\\theoremstyle", "\\theorembodyfont"]);
 
   // Registers
