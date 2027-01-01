@@ -14,7 +14,9 @@ v0.8.2:
 
 - PATCHCMDCATCODE: `\ifpatchable`, `\pretocmd` and `\apptocmd` now say yes, as TeX, for a `^^M` or `^^J` whose category is the
   same at the definition and at the patch but not the usual one; the native `\patchcmd` still refuses it (it reads under the
-  style-file table: now `mouth::rescan_at_letter`). A loop "patch while patchable" over such a body does not end.
+  style-file table: now `mouth::rescan_at_letter`). A loop "patch while patchable" over such a body
+  (a `^^J` of category 11, say) no longer ends: Fatal at the time limit, no page, where both said no before and pdflatex ends.
+  No paper known; the cure is one category table for both.
 - PATCHCMDOPTIONAL: holds for a body with a `^^J` too, which failed before by chance (11 of 2,387 matrix cells).
 - IFPATCHABLEPERCENT: a body with a character 13 of category 5 would run into the same Fatal; `Mouth::pseudo_file` ends the
   line there and keeps the rest, so the answer is no, as TeX's.
@@ -25,4 +27,7 @@ v0.8.2:
   `Mouth::pseudo_file` (eTeX's `pseudo_start`), used by `\scantokens` and the native `\patchcmd`. Witnesses 2611.06084,
   2512.05878. Guards: the rows of `package-bindings/etoolbox_patches_a_body_with_a_line_feed`,
   `package-bindings/etoolbox_patch_while_patchable_ends_with_a_line_feed`,
-  `expansion-primitives/scantokens_cuts_its_text_at_newlinechar` and two controls.
+  `expansion-primitives/scantokens_cuts_its_text_at_newlinechar`,
+  `package-bindings/listings_escape_ending_in_a_control_space` and two controls.
+- A `\ ` that ends a listings escape (`(*@x\ @*)`, `mathescape`, `texcl`, minted) keeps its space, lost since 0.8.0 at least
+  (1206.5648, 2009.03286, 2505.04528): `Mouth::without_endlinechar`.

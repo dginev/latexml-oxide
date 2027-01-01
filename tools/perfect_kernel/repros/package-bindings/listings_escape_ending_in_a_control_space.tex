@@ -1,0 +1,35 @@
+% mechanism: an escape's text is cut out of a line that goes on, so a `\` at its end is TeX's `\ `, and one at a line's end
+%          inside it is `\^^M`, which LaTeX defines as `\ ` (1206.5648, 2009.03286). One row for each way into an escape.
+% oracle:  pdflatex 0 `!`: "Ax b", "Bx y", "Cx yb", "D  x b", "Eh b", "text x is G;"
+% engines: rust MAIN1761 and 0.8.0 drop the `\` and its space; Perl keeps the space
+% expect:  0 errors; each escape keeps its last space
+% status:  RED (MAIN1761: the space lost) -> GREEN (RESCANLINES)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<text class="ltx_lst_identifier">A</text>x <text class="ltx_lst_identifier">b</text>`
+% row:     has `<text class="ltx_lst_identifier">B</text>x y </listingline>`
+% row:     has `<text class="ltx_lst_identifier">C</text>x y<text class="ltx_lst_identifier">b</text>`
+% row:     has `<text class="ltx_lst_identifier">D</text>  x <text class="ltx_lst_identifier">b</text>`
+% row:     has `tex="h\ "`
+% row:     has `</Math> is G;</text>`
+\documentclass{article}
+\usepackage[T1]{fontenc}
+\usepackage{listings}
+\begin{document}
+\begin{lstlisting}[escapeinside={(*@}{@*)}]
+A(*@x\ @*)b
+B(*@x\ y\ @*)
+C(*@x\
+y@*)b
+\end{lstlisting}
+\begin{lstlisting}[escapechar=@]
+D@\ \ x\ @b
+\end{lstlisting}
+\begin{lstlisting}[mathescape]
+E$h\ $b
+\end{lstlisting}
+\begin{lstlisting}[texcl,language=C]
+F; // text $x$ is\ 
+G;
+\end{lstlisting}
+\end{document}
