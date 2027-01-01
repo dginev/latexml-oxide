@@ -1,5 +1,12 @@
 ## Rows
 
+v0.8.1:
+
+  - HEADNOARGBRANCH — [expansion] a by-hand heading that steps its counter in both branches of a conditional
+    (`\renewcommand\subsection[1][]{\ifx\relax#1\relax\refstepcounter{subsection}…\else\refstepcounter{subsection}…\fi}`) is stepped
+    twice, and a later `\subsection{P}` reads 1.5 for 1.3 (1.3 on 0.8.0, where the headings themselves gave Errors). None in 12,005
+    papers. Fix: `numbered_by_hand` (`heading_number.rs`) drops the other conditional steps of the counter that numbers the element; 1
+
 LONG_TAIL:
 
   - HEADNOARGPEEK — [expansion] a heading whose optional argument the paper reads by hand, `\def\subsection{\@ifnextchar[{\x}{\x[]}}`
@@ -21,6 +28,12 @@ LONG_TAIL:
   - HEADPATCHARG — [expansion] `\patchcmd{\subsection}{#1}{\emph{#1}}` after `\renewcommand\subsection[1]{…#1…}` fails where TeX
     patches: the kept heading has no parameters, its text a name in place of `#1` (`state::heading_arguments`). As on
     0.8.0. Synthetic; 1
+  - HEADNOARGOWNDEF — [expansion] a by-hand heading that defines a command and calls it with text still following,
+    `\def\tmpx{\thesubsection}…\tmpx\ `, reads as on 0.8.0 (label lost, the next letter its title). Synthetic; 1
+  - HEADAPPENDARG — [expansion] `\apptocmd\subsection{X}{}{}` after `\renewcommand\subsection[1]{…#1…}` loses the title to the
+    paragraph, "1.1 X Append T." for "1.1. Append.X T."; 0.8.0 the same. Synthetic; 1
+  - HEADPATCHCLASS — [binding] `\patchcmd{\section}{\scshape}…` on a class's own heading fails, our call of `\@startsection` has other
+    text. 2609.36585 (2 Errors of its class), 2405.05404 silently; 1
 
 ## Closes
 
