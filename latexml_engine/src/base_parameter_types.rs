@@ -580,16 +580,19 @@ LoadDefinitions!({
   // which IS required in contrast to a general argument; ie a single token is not correct.
   // Read at tex.web's `absorbing` status (`scan_toks(false, _)`): a file that
   // ends inside the text ends it there with a `}` (§339; `read_balanced_text`).
+  // Given back with its braces, without which the command reads on for its `{` (`\special` in a note's mark: 2609.07467).
   DefParameterType!(GeneralText, sub[_inner, _extra] {
     skip_filler()?;
     read_balanced_text(ExpansionLevel::Off, true)
-  });
+  },
+  reversion => sub[arg, inner, _extra] { revert_plain_argument(arg, inner) });
 
   // This is like GeneralText, but it Partially expands the argument (not `\protected`, nor `\the`)
   DefParameterType!(XGeneralText, sub[_inner, _extra] {
     skip_filler()?;
     read_balanced_text(ExpansionLevel::Partial, true)
-  });
+  },
+  reversion => sub[arg, inner, _extra] { revert_plain_argument(arg, inner) });
 
   DefParameterType!(Until, sub[_inner, until_extra] {
     // A ran-out scan (read_until → None) delivers an EMPTY argument, not a
