@@ -21,6 +21,9 @@ fn counter_of_raw_step(ctype: &str) -> String {
   }
 }
 
+/// The Rust type of the parameter type `ProvidedToken` below (`macros.rs` names the shared ones).
+type ProvidedToken = Token;
+
 #[rustfmt::skip]
 pub(crate) fn load() -> Result<()> {
   // ======================================================================
@@ -236,7 +239,28 @@ pub(crate) fn load() -> Result<()> {
     def_macro(cs, macro_args, body, Some(low_level_options(nargs)?))?;
   });
 
-  DefPrimitive!("\\provide@command DefToken [Number][]{}",
+  // `DefToken`, but `\provide@command#1` drops its whole argument with the definition where the name is taken, and asks
+  // that of `\@car#1?\@nil` (latex.ltx:1343-1349): `{onlinecite}`, without a backslash, is `\o` (cond-mat0403286).
+  DefParameterType!(ProvidedToken, sub[_inner, _extra] {
+    let mut next = read_non_space()?;
+    let mut outermost = true;
+    while next.is_some_and(|t| t.get_catcode() == Catcode::BEGIN) {
+      let mut tokens = read_balanced(ExpansionLevel::Off, false, false)?.unlist();
+      tokens.retain(|t| !matches!(t.get_catcode(), Catcode::SPACE | Catcode::COMMENT));
+      next = tokens.first().copied();
+      if !(outermost && next.is_some_and(|t| character_names_a_command(&t))) {
+        unread_vec(tokens.split_off(tokens.len().min(1)));
+      }
+      outermost = false;
+    }
+    if next.is_none() {
+      Error!("expected", "DefToken", "Expected a DefToken parameter, found nothing.");
+    }
+    Ok(next.map_or(ArgWrap::None, ArgWrap::Token))
+  },
+  predigest => sub[arg]{ Ok(arg.undigested()) });
+
+  DefPrimitive!("\\provide@command ProvidedToken [Number][]{}",
   sub[(cs, nargs, opt, body)] {
     let (star, protected) = end_declarator_read(opt.is_some())?;
     // Use `is_definable_latex` (honors the `:autoload` flag) rather than the bare
@@ -254,6 +278,7 @@ pub(crate) fn load() -> Result<()> {
     // `\~` is defined, and `\providecommand<8E>` defines the byte)
     let definable = match active_character_latex_name(&cs) {
       Some(name) => !is_defined_token(&name),
+      None if character_names_a_command(&cs) => false,
       None => {
         is_definable_latex(&cs)?.0
           || title_page_reading::no_title_block_here(&cs)
@@ -2393,6 +2418,11 @@ fn define_command(
   let options = declared_options(star, protected, nargs > 0);
   def_macro(*cs, macro_args, body.clone(), Some(options))?;
   Ok(vec![])
+}
+
+/// Is `token` a plain character whose control sequence is defined (`o`: `\o`)?
+fn character_names_a_command(token: &Token) -> bool {
+  !token.is_active_or_cs() && is_defined_token(&token.with_str(|c| T_CS!(s!("\\{c}"))))
 }
 
 /// The prefix a declarator gives its macro (latex.ltx:1229-1233, :1281, :1331): unstarred, one with arguments and an
