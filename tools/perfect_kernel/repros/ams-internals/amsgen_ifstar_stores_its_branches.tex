@@ -1,0 +1,20 @@
+% witness: synthetic (beside 1811.02197)
+% shape:   amsgen.sty:54-63 stores the other branch in one `\def` and the star's in two, so `##` in them is `#` after one or two
+%          halvings; the token looked at is left in `\@let@token`, a space and a brace too
+% oracle:  pdflatex 0 !; "Na Sb" and the five meanings below
+% engines: rust=0 E (MAIN1814, by amsgen's own TeX code)
+% expect:  0 errors; the two calls and the five tokens
+% status:  CONTROL
+% row:     errors 0
+% row:     has `Na Sb; [the character *]; [the character =]=; [begin-group character {]; [\relax]; [blank space ] ;`
+\documentclass{article}
+\usepackage[T1]{fontenc}
+\usepackage{amsmath}
+\makeatletter
+\newcommand\hashes{\@ifstar{\def\x########1{S########1}}{\def\x####1{N####1}}}
+\newcommand\seen{\@ifstar{[\meaning\@let@token]}{[\meaning\@let@token]}}
+\makeatother
+\begin{document}
+\hashes \x{a} \hashes* \x{b};
+\seen*; \seen=; \seen{}; \seen\relax; \expandafter\seen\space;
+\end{document}
