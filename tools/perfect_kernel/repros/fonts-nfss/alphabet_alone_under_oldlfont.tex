@@ -1,0 +1,13 @@
+% oracle:  oldlfont.sty `\let\math@bgroup\@empty`: an alphabet is a switch in a LaTeX 2e document too. pdflatex 0 `!`
+% expect:  0 errors, `x{\Bbb} C` with its C; the Warning is the binding's (oldlfont.sty minimally stubbed)
+% status:  RED (MAIN1792: 6 errors) -> GREEN (MATHACCENT)
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     warnings 1
+% row:     has `<Math mode="inline" tex="\mathbb{K}" text="K" xml:id="p1.m1">`
+% row:     has `<Math mode="inline" tex="x{\mathbb{}}C" text="x * C" xml:id="p1.m2">`
+\documentclass{article}
+\usepackage{oldlfont,amssymb}
+\begin{document}
+a=$\Bbb{K}$; b=$x{\Bbb} C$;
+\end{document}

@@ -1,0 +1,10 @@
+% oracle:  latex209.def:317-322 `\ds@margid`: the option gives an alphabet its argument back. pdflatex 7 `!`
+% expect:  6 errors
+% status:  GREEN (MAIN1792, MATHACCENT)
+% preload: ar5iv.sty
+% row:     errors 6
+% row:     warnings 0
+\documentstyle[amssymb,margid]{article}
+\begin{document}
+$\Bbb{K}$ $x{\Bbb} C$
+\end{document}

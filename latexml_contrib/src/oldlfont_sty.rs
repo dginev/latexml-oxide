@@ -33,6 +33,8 @@ LoadDefinitions!({
     "oldlfont.sty",
     "oldlfont.sty is minimally stubbed — kernel \\mathit / \\mathbf / \\mathsf / \\mathtt / \\mit / \\cal definitions are preserved."
   );
+  // oldlfont.sty: a math alphabet is a switch (amsfonts_sty.rs `read_obsolete_alphabet_argument`).
+  RawTeX!(r"\let\math@bgroup\@empty\let\math@egroup\@empty");
   // No further definitions — kernel commands already cover the
   // semantic content oldlfont would re-bind via
   // `\DeclareSymbolFontAlphabet`.
