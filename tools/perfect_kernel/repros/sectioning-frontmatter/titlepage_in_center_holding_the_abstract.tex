@@ -1,0 +1,18 @@
+% mechanism: a title page in `{center}` that holds the abstract, which no paragraph can: it stays a `<titlepage>`, lifted out
+%   of the center with what the center printed before it; what follows it stays in the center (field_ink.rs
+%   `lift_titlepage_out`)
+% witness: synthetic (HOSTILE_AUTHORPARTS c_abs, c_envabs)
+% status:  RED -> GREEN (TITLECENTER)
+% oracle:  pdflatex 0 errors: "Report 1.", "A Big Title", "Ann Able", "Abstract", "We abstract.", "Press copy.", "Body text."
+% engines: rust MAIN1784 and 0.8.0: 1 error, "Press copy." above "A Big Title", schema-invalid
+% expect:  0 errors, 0 warnings; pdflatex's order
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     has `A Big Title<break/>Ann Able</p> <abstract inlist="toc" xml:id="abstract1"> <p xml:id="abstract1.1">We abstract.</p> </abstract> </titlepage> <para xml:id="p1"> <p align="center" xml:id="p1.1">Press copy.</p> </para>`
+% row:     page `Report 1. A Big Title Ann Able We abstract. Press copy. Body text.`
+\documentclass{article}
+\begin{document}
+\begin{center}Report 1. \begin{titlepage}A Big Title\\ Ann Able\begin{abstract}We abstract.\end{abstract}\end{titlepage} Press copy.\end{center}
+Body text.
+\end{document}

@@ -1,0 +1,13 @@
+% witness: synthetic: a question TeX skips
+% layout:  an archive of this folder: article.tex (the paper, a \typein in a false branch), tides.tex (a second
+%         document)
+% oracle:  pdflatex -interaction=nonstopmode article.tex 0 errors: "CHOSE-MAIN"
+% engines: rust MAIN1772 article.tex
+% expect:  article.tex picked: inside a conditional the question is not certainly asked
+% status:  GREEN (control: GREEN on MAIN1772)
+\documentclass{article}
+\newif\ifask
+\ifask\typein{Draft?}\fi
+\begin{document}
+CHOSE-MAIN
+\end{document}

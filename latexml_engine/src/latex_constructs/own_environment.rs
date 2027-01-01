@@ -114,19 +114,22 @@ pub(super) fn document_environment_runs(name: &str) -> bool {
     |cs: Token, own: Token, command: Token| [cs, command, native::own_name(&own).unwrap_or(cs)];
   let starts = names(start, own_begin, environment_start(name));
   let ends = names(end, own_end, environment_end(name));
-  copies_another(&start, &starts)
+  copies_another(&start, &starts, &own_begin)
     || adds_to_native(&start, &starts, Some(own_begin))
     || adds_to_native(&end, &ends, Some(own_end))
     || runs_another_display(&start, name)
 }
 
-/// Does the environment command `cs`, whose `ours` are our names of it, mean another command by a `\let`, the
-/// document's or a file's (`\let\align\foo`; a class's `\let\subequations\CUPsub`, 2505.15463)? No lock refuses one
-/// (Perl too, Package.pm:383-390, whose `\begin{X}` does not read it); a cleared `\X` (`\let\X\relax`) means nothing.
-fn copies_another(cs: &Token, ours: &[Token]) -> bool {
+/// Does the environment command `cs`, whose `ours` are our names of it, mean another command by a `\let`, the document's
+/// or a file's (`\let\align\foo`; 2505.15463), lock or no lock (Perl too, Package.pm:383-390)? A cleared `\X` means none;
+/// nor does a command of ours whose text begins `itself`, the `\begin{X}`, as the class's does not (2102.08340's list).
+fn copies_another(cs: &Token, ours: &[Token], itself: &Token) -> bool {
+  let own_text = |command: Token| move |defn: &Expandable| defn.cs == command && !from_file(defn);
   cs.with_cs_name(names_document_command)
     && !cs.defined_as(&T_CS!("\\relax"))
-    && native::command_meant(cs).is_some_and(|(command, _)| !ours.contains(&command))
+    && native::command_meant(cs).is_some_and(|(command, _)| {
+      !ours.contains(&command) && !runs(cs, own_text(command), |t| t == itself)
+    })
 }
 
 /// Does the document's `\X`, for a display `{X}` of ours, open one that `\endX` ends as TeX does, by `$$`

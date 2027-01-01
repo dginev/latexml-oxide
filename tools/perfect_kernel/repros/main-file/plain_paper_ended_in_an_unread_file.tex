@@ -1,0 +1,12 @@
+% mechanism: main-file detection of an archive or directory input (main_tex.rs choose_main): a plain-TeX paper that shows
+%   no sign of a document (no `\bye`, no `\end`), nor does a `.tex` it reads, is taken for a macro file, and a LaTeX
+%   document of another name beside it is converted (OXIDIZED_DESIGN_DIVERGENCES #1306, Unnamed)
+% witness: none on arXiv (synthetic, the first review of MAINPICK)
+% oracle:  pdftex -no-shell-escape on this file as `paper.tex` in the layout: "CHOSE-MAIN", 0 "!" lines
+% engines: rust=RED (MAIN1772 GREEN) perl=GREEN (2027-01-01)
+% layout:  this file as `paper.tex`, `refs.ref` holding `\bye`, and `draft`, a LaTeX article printing `CHOSE-OTHER`
+% expect:  paper.tex converted: CHOSE-MAIN, 0 errors, 0 warnings (ours: draft, CHOSE-OTHER)
+% status:  RED, no guard; row MAINNOBYE (the paper whose \bye is missing is the same case)
+\def\x{y}
+CHOSE-MAIN
+\input refs.ref

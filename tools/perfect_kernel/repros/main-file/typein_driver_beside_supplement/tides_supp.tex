@@ -1,0 +1,11 @@
+% witness: 2007.05475 (DH_supp.tex, the only text, lost to reftest4-2.tex as a supplement by its name)
+% layout:  an archive of this folder: tides_supp.tex (the only text), reftest.tex (a style's test file)
+% oracle:  pdflatex -interaction=nonstopmode tides_supp.tex 0 errors: "CHOSE-MAIN"; reftest.tex: "*** (cannot \read
+%         from terminal in nonstop modes)", no PDF
+% engines: rust 0.8.0 and MAIN1772 reftest.tex; perl reftest.tex
+% expect:  tides_supp.tex picked: the question is weighed before the name
+% status:  GREEN (RED on MAIN1772)
+\documentclass{article}
+\begin{document}
+CHOSE-MAIN
+\end{document}

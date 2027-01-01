@@ -1,0 +1,58 @@
+% mechanism: \email, \homepage and \altaffiliation print `#1#2` (revtex4-1.cls:2383-2401), so the optional text is on the page where
+%          the address is empty or where the next command was taken for it
+% witness: 1710.09294, 2110.00723; 1405.5592, 1807.02088, 1810.13286, 1902.03181, 2205.03952, 2304.09483 and seven more
+% oracle:  pdflatex 0 errors; notes a "pa@b.c", b "pb@b.cNOTEB", …; `\affiliation{LabXd}` after a bare \email[..] is printed as text
+% engines: rust MAIN1786 = 8 Errors, and each optional text below only the `name` of a contact, or nowhere; 0.8.0 the same without Errors
+% status:  GREEN BINDGAPS4 (revtex4_support_sty.rs `left_out_contact`)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<personname>Nma Xx</personname> <contact role="email">pa@b.c</contact> <contact name="Affiliation: " role="affiliation">Laba</contact>`
+% row:     has `<personname>Nmb Xx</personname> <contact role="email">pb@b.c</contact> <contact name="Thanks: " role="thanks">NOTEB</contact> <contact name="Affiliation: " role="affiliation">Labb</contact>`
+% row:     has `<personname>Nmc Xx</personname> <contact role="thanks">http://pc.org</contact> <contact name="Affiliation: " role="affiliation">Labc</contact>`
+% row:     has `<personname>Nmd Xx</personname> <contact role="email">pd@b.c</contact> <contact name="Affiliation: " role="affiliation">LabXd</contact> <contact name="Affiliation: " role="affiliation">Labd</contact>`
+% row:     has `<personname>Nme Xx</personname> <contact role="email">pe@b.c</contact> <contact name="Affiliation: " role="affiliation">Labe</contact>`
+% row:     has `<personname>Nmf Xx</personname> <contact role="email">pf@b.c</contact> <contact name="Alternate Affiliation: " role="altaffiliation">ALTf</contact> <contact name="Affiliation: " role="affiliation">Labf</contact>`
+% row:     has `<personname>Nmg Xx</personname> <contact name="Affiliation: " role="affiliation">Labg</contact>`
+% row:     has `<personname>Nmh Xx</personname> <contact role="altaffiliation">PREALTh</contact> <contact name="Email: " role="email">mh@b.c</contact> <contact name="Affiliation: " role="affiliation">Labh</contact>`
+% row:     has `<personname>Nmi Xx</personname> <contact role="email">pi@b.c</contact> <contact name="Affiliation: " role="affiliation">Labi</contact>`
+% row:     has `<personname>Nmn Xx</personname> <contact role="email">pn@b.c</contact> <contact name="URL: " role="url">http://hn.h</contact> <contact name="Affiliation: " role="affiliation">Labn</contact>`
+% row:     has `<personname>Nmp Xx</personname> <contact name="Email address: " role="email">p_p@b.c</contact> <contact name="Affiliation: " role="affiliation">Labp</contact>`
+% row:     has `<personname>Nmq Xx</personname> <contact role="thanks">Present address: Instq</contact> <contact name="Affiliation: " role="affiliation">Labq</contact>`
+% row:     has `<personname>Nms Xx</personname> <contact role="thanks">Address: <ref class="ltx_href" href="mailto:ps@b.c">ps@b.c</ref></contact> <contact name="Affiliation: " role="affiliation">Labs</contact>`
+% row:     has `<personname>Nmt Xx</personname> <contact role="altaffiliation">Now at Instt</contact> <contact name="Affiliation: " role="affiliation">Labt</contact>`
+% row:     has `<personname>Nmv Xx</personname> <contact role="thanks">Authors ask <ref class="ltx_href" href="mailto:pv@b.c">pv@b.c</ref> for data</contact> <contact name="Affiliation: " role="affiliation">Labv</contact>`
+% row:     has `<personname>Nmx Xx</personname> <contact role="email">mx@b.c</contact> <contact name="Affiliation: " role="affiliation">Labx</contact>`
+% row:     has `<personname>Nmy Xx</personname> <contact role="email">py@b.c</contact> <contact name="Affiliation: " role="affiliation">Laby</contact>`
+% row:     has `<personname>Nmz Xx</personname> <contact role="thanks">Page: http://zz.org/z</contact> <contact name="Affiliation: " role="affiliation">Labz</contact>`
+% row:     has `<personname>Nmj Xx</personname> <contact role="email">pj@b.c</contact> <contact name="Affiliation: " role="affiliation">Labj</contact>`
+% row:     has `<personname>Cyj Dee</personname> <contact name="Affiliation: " role="affiliation">Labj</contact>`
+\documentclass[aps,prd,altaffilletter]{revtex4-1}
+\newcommand\myemailx{mx@b.c}
+\newcommand\addem[1]{\email[#1]{}}
+\begin{document}
+\title{Ttt}
+\author{Nma Xx}
+\email[pa@b.c]
+\thanks{}
+\affiliation{Laba}
+\author{Nmb Xx}\email[pb@b.c]\thanks{NOTEB}\affiliation{Labb}
+\author{Nmc Xx}\homepage[http://pc.org]\thanks{}\affiliation{Labc}
+\author{Nmd Xx}\email[pd@b.c]\affiliation{LabXd}\affiliation{Labd}
+\author{Nme Xx}\email[pe@b.c]\altaffiliation{}\affiliation{Labe}
+\author{Nmf Xx}\email[pf@b.c]\altaffiliation{ALTf}\affiliation{Labf}
+\author{Nmg Xx}\email\thanks{}\affiliation{Labg}
+\author{Nmh Xx}\altaffiliation[PREALTh]\email{mh@b.c}\affiliation{Labh}
+\author{Nmi Xx}\email[pi@b.c]{}\affiliation{Labi}
+\author{Nmn Xx}\email[pn@b.c]\homepage{http://hn.h}\affiliation{Labn}
+\author{Nmp Xx}\email[Email address: {p\_p@b.c}]{}\affiliation{Labp}
+\author{Nmq Xx}\email[Present address: Instq]{}\affiliation{Labq}
+\author{Nms Xx}\altaffiliation[Address:~ps@b.c]{}\affiliation{Labs}
+\author{Nmt Xx}\altaffiliation[Now at Instt]{}\affiliation{Labt}
+\author{Nmv Xx}\email[Authors ask pv@b.c for data]{}\affiliation{Labv}
+\author{Nmx Xx}\email[\myemailx]{}\affiliation{Labx}
+\author{Nmy Xx}\addem{py@b.c}\affiliation{Laby}
+\author{Nmz Xx}\homepage[Page: http://zz.org/z]{ }\affiliation{Labz}
+\author{Nmj Xx}\email[pj@b.c]\author{Cyj Dee}\affiliation{Labj}
+\maketitle
+Text
+\end{document}

@@ -1563,17 +1563,24 @@ pub(crate) fn resolve_amble(
 /// loaded a class (`document_class_filename`) — has a `\begin{document}` to
 /// miss: a source that is all comments (arXiv's `%auto-ignore` placeholders,
 /// 53 papers of sandbox 2605, e.g. 2605.00131; 28 of 2606) or a plain-TeX
-/// file that typesets nothing lost no content, and stays clean as in Perl.
+/// file that typesets nothing lost no content, and stays clean as in Perl,
+/// with an Info that the page is empty.
 /// Guards
 /// `perfect_kernel_batch56::document_without_a_root_is_a_fatal`,
 /// `perfect_kernel_batch56::comment_only_source_is_not_a_fatal`.
 fn note_rootless_document(dom: &Document) {
   // A Fatal already on record (TooManyErrors, a resource fuse) explains the
   // loss; do not add a second line for the same event.
-  if dom.get_document().get_root_element().is_none()
-    && get_status_code() < 3
-    && state::has_value("document_class_filename")
-  {
+  if dom.get_document().get_root_element().is_some() || get_status_code() >= 3 {
+    return;
+  }
+  if !state::has_value("document_class_filename") {
+    Info!(
+      "document",
+      "empty",
+      "The source typeset nothing: the output is an empty document"
+    );
+  } else {
     let _: Result<()> = (|| {
       Fatal!(
         Document,

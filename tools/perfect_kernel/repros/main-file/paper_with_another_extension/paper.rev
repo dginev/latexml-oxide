@@ -1,0 +1,11 @@
+% witness: cond-mat9609197 (zhoupaper.rev; its psfig-dvips.tex was converted, an empty page)
+% layout:  an archive of this folder: paper.rev, macros.tex (its macros)
+% oracle:  pdflatex paper.rev 0 errors: "CHOSE-MAIN bar"
+% engines: rust 0.8.0 and MAIN1772 macros.tex; perl macros.tex
+% expect:  paper.rev picked by its class line
+% status:  GREEN (RED on MAIN1772)
+\documentclass{article}
+\input macros
+\begin{document}
+CHOSE-MAIN \foo
+\end{document}

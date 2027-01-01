@@ -1,0 +1,30 @@
+% The usual shape: the body starts on the line after `\begin` and its arguments, which may end on a later line, and a line of it
+% may hold another environment's `\begin`.
+% shape of: tcblisting_body_on_its_begin_line.tex
+% oracle:  pdflatex 0 errors: "first", "second"; "third"; "  fourth"
+% engines: rust MAIN1790, MAIN080: right
+% expect:  0 errors; four lines of code, the indentation kept
+% status:  GREEN (MAIN1790) -> GREEN (LSTREST)
+% row:     errors 0
+% row:     warnings 0
+% row:     count 4 `<listingline`
+\documentclass{article}
+\usepackage{listings}
+\usepackage{tcolorbox}
+\tcbuselibrary{listings}
+\newtcblisting{pz}[1][]{listing only,#1}
+\newtcblisting{pmm}[2][]{listing only,title={#2},#1}
+\begin{document}
+\begin{pz}
+first
+\begin{second}
+\end{pz}
+\begin{pmm}{A title
+of two lines}
+third
+\end{pmm}
+\begin{pz}
+  fourth
+\end{pz}
+Tail.
+\end{document}

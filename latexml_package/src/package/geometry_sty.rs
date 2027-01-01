@@ -1,6 +1,8 @@
 //! geometry.sty: TeX's own file computes the page, read raw behind a thin layer (Perl's `geometry.sty.ltxml` makes it a
 //! no-op). A drawing or a figure is a share of that page: 2605.29955's Figure 1, a tcolorbox `0.5\linewidth` wide.
 //! OXIDIZED_DESIGN_DIVERGENCES #1586, #99, #1329.
+use latexml_core::definition::native::saved_primitive;
+
 use crate::{
   prelude::*,
   shipped_class::{class_code_argument, class_code_load_options, shipped_copy_text},
@@ -21,6 +23,26 @@ pub fn set_page(keys: &str) -> Result<()> {
   RequirePackage!("geometry");
   raw_tex(&s!("\\geometry{{{keys}}}"))
 }
+
+/// The page is the binding's guess for a class of unknown version, which may load no geometry at all.
+const PAGE_IS_A_GUESS: &str = "geometry.sty:page_is_a_guess";
+
+/// [`set_page`] for a class that loads geometry in some versions only (aa, from v8 on), its version unknown. Until the
+/// document asks for geometry itself, the load reads TeX's `\mag`, not a macro of that name (astro-ph0405107,
+/// astro-ph9604104), and no class option that could only make it err (1102.4270's `paper`).
+pub(crate) fn guess_page(keys: &str) -> Result<()> {
+  AssignValue!(PAGE_IS_A_GUESS => true, Scope::Global);
+  set_page(keys)
+}
+
+/// The class options geometry can only report: keys that need a value (keyval.sty:52-56 `\KV@default`).
+fn is_refused(option: &str) -> bool {
+  let key = s!("\\KV@Gm@{option}");
+  is_defined(&key) && !is_defined(&s!("{key}@default"))
+}
+
+/// Whether the document, or a file of its own, asked for geometry after our load: TeX's first load, with TeX's errors.
+fn document_loads_geometry() -> bool { lookup_bool("geometry.sty:requested_by_document") }
 
 /// [`set_page`], from the paper's copy of the class: the options of the first of its geometry loads `chosen` picks
 /// (sn-jnl.cls has one by layout), or its `\geometry{…}`; without a copy `keys`. Keys that hold a macro of the class's
@@ -91,7 +113,42 @@ LoadDefinitions!({
   install_svg_page()?;
   // The load, and the package's own begin-document hook (geometry.sty:1008-1112), which reads the page.
   RawTeX!(r"\AtBeginDocument{\lx@page@open}\lx@page@open");
+  let guess = lookup_bool(PAGE_IS_A_GUESS);
+  if guess {
+    // (`\ProcessOptionsKV[c]`, geometry.sty:983, :1003, expands the list once, when the keys are defined)
+    DefMacro!("\\lx@Gm@heard@options", sub[()] {
+      let given = do_expand(T_CS!("\\lx@Gm@classoptionslist"))?.to_string();
+      let heard: Vec<&str> = given.split(',').filter(|option| !is_refused(option)).collect();
+      Ok(TokenizeInternal!(TeXString::assembled(heard.join(","))))
+    });
+    DefPrimitive!("\\lx@Gm@guess@begin", {
+      if document_loads_geometry() {
+        let refused: Vec<String> = given_class_options()
+          .into_iter()
+          .filter(|option| is_refused(option))
+          .collect();
+        raw_tex(&s!("\\setkeys{{Gm}}{{{}}}", refused.join(",")))?;
+      } else {
+        let_i(&T_CS!("\\lx@Gm@own@mag"), &T_CS!("\\mag"), None);
+        let_i(&T_CS!("\\mag"), &T_CS!("\\lx@Gm@tex@mag"), None);
+      }
+    });
+    DefPrimitive!("\\lx@Gm@guess@end", {
+      if !document_loads_geometry() {
+        let_i(&T_CS!("\\mag"), &T_CS!("\\lx@Gm@own@mag"), None);
+      }
+    });
+    let mag = saved_primitive("mag").unwrap_or(T_CS!("\\mag"));
+    let_i(&T_CS!("\\lx@Gm@tex@mag"), &mag, Some(Scope::Global));
+    RawTeX!(
+      r"\AtBeginDocument{\lx@Gm@guess@begin}\let\lx@Gm@classoptionslist\@classoptionslist
+\let\@classoptionslist\lx@Gm@heard@options"
+    );
+  }
   InputDefinitions!("geometry", noltxml => true, extension => Some(Cow::Borrowed("sty")), handleoptions => true);
+  if guess {
+    RawTeX!(r"\let\@classoptionslist\lx@Gm@classoptionslist\AtBeginDocument{\lx@Gm@guess@end}");
+  }
   RawTeX!(GEOMETRY_COMMANDS);
   // A repeat load's options are keys where TeX sees its first load, after a binding's early one (neurips_sty.rs before
   // the paper's neurips_2022.sty:35); otherwise LaTeX's "Option clash", the first options kept (binding/content.rs

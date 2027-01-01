@@ -1,0 +1,37 @@
+% tabulary, xltabular, ltablex and tabu read the table as an argument and let `\verb` to tabularx's `\TX@verb`, which ends at its
+% delimiter (tabulary.sty:62, xltabular.sty:29, ltablex.sty:161, tabu.sty:2044); empheq's body is an argument too (empheq.sty:101).
+% A line end in such a body is a space; ours ended the code there, with false Errors, also behind `\tabulary` in a wrapper.
+% shape of: synthetic (rows VERBTABULARYEOL, LSTINLINECOLLECTEDLEFT)
+% oracle:  pdflatex 0 errors: "va na char" to "vf nf char", "a = la na char" to "a = ld nd char", "x_y"
+% engines: rust MAIN1790: 9 errors (MAIN080: 4)
+% expect:  0 errors; each code whole, its line end a space; after the tables `\verb` is LaTeX's
+% status:  RED (MAIN1790) -> GREEN (LSTREST)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<verbatim font="typewriter">va na char</verbatim></p> </inline-block></td>`
+% row:     has `<verbatim font="typewriter">vb nb char</verbatim></p> </inline-block></td>`
+% row:     has `<verbatim font="typewriter">vc nc char</verbatim></p> </inline-block></td>`
+% row:     has `<verbatim font="typewriter">n_{a|b}</verbatim>`
+% row:     has `<text class="ltx_lst_identifier">la</text><text class="ltx_lst_space"> </text><text class="ltx_lst_identifier">na</text><text class="ltx_lst_space"> </text><text class="ltx_lst_identifier">char</text></`
+% row:     has `<text class="ltx_lst_identifier">lb</text><text class="ltx_lst_space"> </text><text class="ltx_lst_identifier">nb</text><text class="ltx_lst_space"> </text><text class="ltx_lst_identifier">char</text></`
+% row:     has `<text class="ltx_lst_identifier">lc</text><text class="ltx_lst_space"> </text><text class="ltx_lst_identifier">nc</text><text class="ltx_lst_space"> </text><text class="ltx_lst_identifier">char</text></`
+% row:     has `<text class="ltx_lst_identifier">ld</text><text class="ltx_lst_space"> </text><text class="ltx_lst_identifier">nd</text><text class="ltx_lst_space"> </text><text class="ltx_lst_identifier">char</text></`
+% row:     has `After <verbatim font="typewriter">x_y</verbatim>.`
+\documentclass{article}
+\usepackage{amsmath,empheq,listings,longtable,tabularx,tabulary,xltabular}
+\newenvironment{mt}{\tabulary{8cm}{lL}}{\endtabulary}
+\begin{document}
+\begin{tabulary}{8cm}{lL}b&\verb|va na
+  char|\end{tabulary}
+\begin{mt}\lstinline|la na
+  char|&\verb|vb nb
+  char|\end{mt}
+\begin{xltabular}{8cm}{lX}\verb|n_{a|b}|&\lstinline|lb nb
+  char|\\b&\verb|vc nc
+  char|\end{xltabular}
+\begin{empheq}{equation}a=\lstinline|lc nc
+  char|\end{empheq}
+\begin{empheq}[box=\fbox]{equation*}a=\lstinline|ld nd
+  char|\end{empheq}
+After \verb|x_y|.
+\end{document}

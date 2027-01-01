@@ -1,0 +1,37 @@
+% mechanism: \@secnumfont is the font of a number in a heading, \mdseries in amsart (amsart.cls:1049), empty in amsbook (:828) and amsproc
+%          (:986); \@setcopyright and \@setdate (amsart.cls:723, :831) set what the frontmatter holds. A paper's own head and page call them
+% witness: 1303.2670, 2010.05285 (\@secnumfont); 1912.09347, 2203.07959 (\@setcopyright); math0505518, math0602226 (\@setdate)
+% oracle:  pdflatex 0 errors; "1. Sec S1" in bold, "(1) Theorem (note).", the date once more at \mypage
+% engines: rust MAIN1786 = 4 Errors, each command undefined; 0.8.0 the same
+% status:  GREEN BINDGAPS4
+% row:     errors 0
+% row:     warnings 0
+% row:     has `Sec <text font="bold">S1</text></title>`
+% row:     has `<tag>(1) <text font="smallcaps">Theorem</text></tag>`
+% row:     has `<text font="bold">bT2`
+% row:     has `><text font="bold">C4</text></td>`
+% row:     has `<XMText><text font="bold">M5</text></XMText>`
+% row:     has `</tag><text font="bold">P6</text></caption>`
+% row:     has `<date name="Date:" role="creation">May 2009</date>`
+% row:     count 1 `May 2009`
+% row:     lacks `<ERROR`
+\documentclass{amsproc}
+\usepackage{amsthm}
+\makeatletter
+\def\swappedhead#1#2#3{\thmnumber{\@upn{(\@secnumfont#2)\@ifnotempty{#1}{~}}}\thmname{#1}\thmnote{ {\the\thm@notefont(#3)}}}
+\newcommand\num[1]{{\bfseries\@secnumfont #1}}
+\def\mypage{\vbox{\footnotesize \@setcopyright\@setdate}}
+\newcommand\punct{\setbox0\hbox{\@secnumpunct}}
+\makeatother
+\swapnumbers
+\newtheorem{thm}{Theorem}
+\copyrightinfo{2009}{Someone}\date{May 2009}
+\begin{document}
+\title{Ttt}\author{Ann Bee}\maketitle
+\section{Sec \num{S1}}
+\begin{thm}[note]A\end{thm}
+Text \textbf{b\num{T2}}\footnote{\num{F3}} \begin{tabular}{c}\num{C4}\end{tabular} $x\text{\num{M5}}$ \punct
+\begin{figure}\caption{\num{P6}}\end{figure}
+\mypage
+END
+\end{document}

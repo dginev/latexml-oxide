@@ -1,0 +1,46 @@
+% A tcolorbox listing box copies what follows its arguments (verbatim's `\verbatim@start`, verbatim.sty:107-112, under
+% `\tcbverbatimwrite`, tcolorbox.sty:2726-2735): text on the `\begin` line is the first line of code, and `\end` may stand there.
+% Ours dropped that line and took the document up to the next `\end` as code.
+% shape of: 2512.01295 (`\begin{prompt} summarize issue \end{prompt}`)
+% oracle:  pdflatex 0 errors: " aa na", " ab nb" over "second", " ac nc" and so on, each in its box, "After" between them
+% engines: rust MAIN1790: 1 error and "Text dropped after begin of listing", all after the first box lost (MAIN080 too, 0 errors)
+% expect:  0 errors, 0 warnings; each body whole in its box, the arguments not printed
+% status:  RED (MAIN1790) -> GREEN (LSTREST)
+% row:     errors 0
+% row:     warnings 0
+% row:     count 7 `<listingline`
+% row:     has `><text class="ltx_lst_space"> </text><text class="ltx_lst_identifier">aa</text><text class="ltx_lst_space"> </text><text class="ltx_lst_identifier">na</text></listingline> </listing>`
+% row:     has `><text class="ltx_lst_space"> </text><text class="ltx_lst_identifier">ac</text><text class="ltx_lst_space"> </text><text class="ltx_lst_identifier">nc</text></listingline> </listing>`
+% row:     has `><text class="ltx_lst_space"> </text><text class="ltx_lst_identifier">ae</text><text class="ltx_lst_space"> </text><text class="ltx_lst_identifier">ne</text></listingline> </listing>`
+% row:     has `><text class="ltx_lst_space"> </text><text class="ltx_lst_identifier">ab</text><text class="ltx_lst_space"> </text><text class="ltx_lst_identifier">nb</text></listingline> <listingline xml:id="lstnumberx3"><text class="ltx_lst_identifier">second</text></listingline> </listing>`
+% row:     has `><text class="ltx_lst_identifier">af</text><text class="ltx_lst_space"> </text><text class="ltx_lst_identifier">nf</text></listingline> </listing>`
+% row:     has `>ad</text>`
+% row:     count 1 `<p>After one.</p>`
+% row:     lacks `[x]`
+% row:     has `<p>Tail.</p>`
+\documentclass{article}
+\usepackage{listings}
+\usepackage{tcolorbox}
+\tcbuselibrary{listings}
+\newtcblisting{pz}{listing only}
+\newtcblisting{pmm}[2][]{listing only,title={#2},#1}
+\NewTCBListing{ps}{ s o }{listing only}
+\begin{document}
+\begin{pz} aa na \end{pz}
+
+After one.
+\begin{pz} ab nb
+second \end{pz}
+
+After two.
+\begin{pmm}{Ta} ac nc \end{pmm}
+
+\begin{tcblisting}{listing only} ad nd \end{tcblisting}
+
+\begin{ps}*[x] ae ne \end{ps}
+
+\begin{ps}*[x]
+af nf
+\end{ps}
+Tail.
+\end{document}

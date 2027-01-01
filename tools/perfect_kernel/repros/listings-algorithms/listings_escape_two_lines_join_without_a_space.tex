@@ -1,6 +1,6 @@
-% mechanism: a listings escape's text has no line ends of its own (mouth.rs `Mouth::without_endlinechar`): listings
-%   reads the listing with `^^M` active (listings.sty:968, `\lst@SelectCharTable`), so a line end inside an escape
-%   makes no space in TeX. Perl tokenizes the escape's string (listings.sty.ltxml:1399), whose mouth ends each line
+% mechanism: a line end of a listings escape's text is the active `^^M` (mouth.rs `Mouth::excerpt`): listings reads the
+%   listing with it active (listings.sty:2206, :2118), and its `\lst@MProcessListing` prints nothing, so a line end inside
+%   an escape makes no space in TeX. Perl tokenizes the escape's string (listings.sty.ltxml:1399), whose mouth ends each line
 %   with "\r" (Mouth.pm:299), a space (OXIDIZED_DESIGN_DIVERGENCES #1320). Catalog repro, no guard (TeX's reading
 %   since batch 73b, d571f3a12a6; no failure to guard).
 % oracle:  pdflatex 0 `!`: "code ab end", "After [13] next line."

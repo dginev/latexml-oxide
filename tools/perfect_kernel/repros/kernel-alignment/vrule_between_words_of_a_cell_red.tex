@@ -1,0 +1,6 @@
+% mechanism: kernel-alignment; a `\vrule` between two words of a cell is a rule of the cell's text, no border of the table
+% status:  RED (row CELLVRULE): the cell says "ab" without a rule, in 0.8.0 too; the paragraph after it keeps its rule
+\documentclass{article}
+\begin{document}
+\begin{tabular}{l}a\vrule height9pt depth3.6pt width 1pt b\end{tabular} x\vrule height9pt depth3.6pt width 1pt y
+\end{document}

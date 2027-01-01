@@ -3,6 +3,10 @@
 
 use crate::prelude::*;
 
+/// The value that says an address keeps a `\verb` as its characters: a class's own `\url` and `\href` read it with `\`
+/// other, where hyperref expands it and `\verb` is an Error (1004.0115, 1605.00413, 1803.07933, 1803.09977).
+pub const ADDRESS_HOLDS_VERB: &str = "address_holds_verb";
+
 /// The address in `raw`, an argument read unexpanded under `begin_semiverbatim(Some(&['%']))`: a `%` with the line end
 /// after it dropped (:4647-4660, BibTeX's line wrap in a `.bbl`: 1210.2459, 0704.3271, 1503.04910), the rest expanded with
 /// the escapes and active characters as :4604-4627 set them, and ours for `\^` and `\textbackslash` (OD #147). A control sequence left over is its characters, as url.sty's
@@ -28,6 +32,9 @@ pub fn normalise_hyper_url(raw: Tokens) -> Result<Tokens> {
     ("\\\\", "\\@backslashchar"),
   ] {
     let_i(&T_CS!(escape), &T_CS!(same), None);
+  }
+  if lookup_bool(ADDRESS_HOLDS_VERB) {
+    let_i(&T_CS!("\\verb"), &T_RELAX!(), None);
   }
   url_string_messages()?;
   // An active character read before the reader (an address in a note or a cell) is its character: a babel shorthand

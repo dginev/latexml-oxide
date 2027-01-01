@@ -1,0 +1,17 @@
+% oracle:  pdflatex 0 errors, "T (Smith, 2001). MINE NEW Entry one"
+% engines: rust MAIN1786 and BINDGAPS4 alike
+% expect:  the entry once, as without apacite. MINE and NEW are lost with any package or none (the lock on our {thebibliography}; row THEBIBAFTER)
+% status:  CONTROL of apacite_ends_an_earlier_thebibliography
+% row:     errors 0
+% row:     warnings 0
+% row:     count 1 `<bibitem `
+% row:     has `<bibblock> Entry one </bibblock>`
+\documentclass{article}
+\usepackage{apacite}
+\renewenvironment{thebibliography}[1]{\section*{MINE}NEW\list{}{}}{\endlist}
+\begin{document}
+T \cite{a}.
+\begin{thebibliography}{10}
+\bibitem[\protect\citeauthoryear{Smith}{Smith}{2001}]{a} Entry one
+\end{thebibliography}
+\end{document}

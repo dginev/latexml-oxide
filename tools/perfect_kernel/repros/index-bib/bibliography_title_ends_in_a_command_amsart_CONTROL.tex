@@ -1,0 +1,13 @@
+% mechanism: amsart writes the title of a `\section*` to the .toc (amsart.cls:1081), where a last macro meets the `}`
+% oracle:  pdflatex 2 `!` (Argument of \one has an extra }.): "Works( )"
+% expect:  2 errors
+% status:  CONTROL, GREEN (MAIN1784)
+% row:     errors 2
+% row:     warnings 0
+% row:     has `<title>Works</title>`
+\documentclass{amsart}
+\newcommand\one[1]{(#1)}
+\renewcommand\refname{Works\one}
+\begin{document}
+\begin{thebibliography}{9}\bibitem{a} A.\end{thebibliography}
+\end{document}

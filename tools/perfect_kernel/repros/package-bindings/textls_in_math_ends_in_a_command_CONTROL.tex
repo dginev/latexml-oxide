@@ -1,0 +1,12 @@
+% mechanism: in math microtype.sty:1455 sets `\nfss@text{…#2}`: a last command meets the `}`, TeX's error
+% oracle:  pdflatex 2 `!` (Argument of \textbf  has an extra }.): "See abc."
+% expect:  2 errors, the letters kept
+% status:  CONTROL, GREEN (MAIN1784)
+% row:     errors 2
+% row:     warnings 0
+% row:     has `text="a * [b] * c"`
+\documentclass{article}
+\usepackage{microtype}
+\begin{document}
+See $a\textls{b\textbf}c$.
+\end{document}

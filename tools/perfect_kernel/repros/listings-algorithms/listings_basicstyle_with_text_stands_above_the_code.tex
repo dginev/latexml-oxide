@@ -1,0 +1,37 @@
+% Text in `basicstyle` is typeset when listings sets the style (`\lst@Init`, listings.sty:1384): a paragraph of its own above the
+% code, without a number. Ours set it in `ltx:listing`, which holds lines only: Errors, or text beside the lines.
+% shape of: 2510.19885 (`basicstyle=\ttfamily\footnotesize junk`), 1802.02538 (`{\footnotesize,\ttfamily}`)
+% oracle:  pdflatex 0 errors: "junk" or "," on a line above each listing, the numbers on the code only; "junkq z" in the text
+% engines: rust MAIN1790: 10 errors (MAIN080: 3)
+% expect:  0 errors; the text a line of its own, class ltx_listingline_paragraph, each code line as it was
+% status:  RED (MAIN1790) -> GREEN (LSTREST)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<listingline class="ltx_listingline_paragraph"><text font="typewriter" fontsize="80%">junk</text></listingline> <listingline xml:id="lstnumberx1"><tags> <tag>1</tag>`
+% row:     count 2 `>junk</text></listingline>`
+% row:     has `<listing class="ltx_lstlisting" data="YzEKYzI=" dataencoding="base64" datamimetype="text/plain"> <listingline class="ltx_listingline_paragraph"><text fontsize="80%">,</text></listingline> <listingline xml:id="lstnumberx6"><text class="ltx_lst_identifier" font="typewriter" fontsize="80%">c1</text></listingline>`
+% row:     has `<listing framed="topbottom"> <listingline xml:id="alg1.l1"><tags>`
+\documentclass{article}
+\usepackage{listings,algorithm,algpseudocode}
+\begin{document}
+\lstset{basicstyle=\ttfamily\footnotesize junk}
+\begin{lstlisting}[numbers=left]
+a1
+a2
+\end{lstlisting}
+Text \lstinline|q z| after.
+\begin{lstlisting}[frame=single,caption=Cap]
+b1
+
+b2
+\end{lstlisting}
+\lstset{basicstyle={\footnotesize,\ttfamily}}
+\begin{lstlisting}
+c1
+c2
+\end{lstlisting}
+\begin{algorithm}\caption{A}\begin{algorithmic}[1]
+\State x
+\State y
+\end{algorithmic}\end{algorithm}
+\end{document}

@@ -1,0 +1,16 @@
+% mechanism: natbib sets the document's `\bibsection` (natbib.sty:1063), whose `\section*{…}` ends in `#5\@@par`
+%   (latex.ltx:17310), which the title's last command reads
+% oracle:  pdflatex 0 errors: "Works( )"
+% engines: rust MAIN1784: 2 errors, "Works"; 0.8.0: 0 errors, "Works()"
+% expect:  0 errors, "Works()"
+% status:  RED (MAIN1784) -> GREEN (STANDIN2)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<title>Works()</title>`
+\documentclass{article}
+\usepackage[numbers]{natbib}
+\newcommand\one[1]{(#1)}
+\renewcommand\bibsection{\section*{Works\one}\small}
+\begin{document}
+\begin{thebibliography}{9}\bibitem{a} A.\end{thebibliography}
+\end{document}

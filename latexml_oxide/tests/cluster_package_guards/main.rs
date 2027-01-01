@@ -756,6 +756,8 @@ mod perfect_kernel_batchinputhline;
 mod perfect_kernel_batchint19;
 mod perfect_kernel_batchint20;
 mod perfect_kernel_batchint23;
+/// INTERTEXT: the page of an `\intertext` that holds more than words (issue 1670).
+mod perfect_kernel_batchintertext;
 /// INTERTEXTNUM: a display inside an equation group numbers in its own group and leaves `\@eqnsw` to the next row.
 mod perfect_kernel_batchintertextnum;
 mod perfect_kernel_batchinvdag;
@@ -833,7 +835,9 @@ mod perfect_kernel_batchloopfuse;
 mod perfect_kernel_batchlostf;
 /// LRDISPLAY: `\[` and `$$` in restricted horizontal mode are an empty formula, as tex.web §1138; OD #1284.
 mod perfect_kernel_batchlrdisplay;
-/// LSTESCAPELEAK: a listings escape's mouth has no line ends; no `\endlinechar=-1` leaks past a group it leaves open.
+/// LSTESCAPE: a listings escape is read under the catcodes listings has around the listing; OD #1320.
+mod perfect_kernel_batchlstescape;
+/// LSTESCAPELEAK: a listings escape that leaves a group open changes no line end after the listing; OD #1320.
 mod perfect_kernel_batchlstescapeleak;
 /// LSTKVEOF: a key list cut off by the end of a file ends as the user's call's runaway, `\lstinline` named.
 mod perfect_kernel_batchlstkveof;
@@ -1093,6 +1097,8 @@ mod perfect_kernel_batchpicpost;
 /// PICSVG: a LaTeX picture drawn on one basis (the engine's 100-dpi pixels in a 96-dpi `svg`), a label's
 /// `foreignObject` spanning TeX's box, a `\vbox` label set at its `\hsize` (OD #1332, KPE #1486, #1487).
 mod perfect_kernel_batchpicsvg;
+/// PKGHEADER: a package of its own name that its header says is a bound one is read as that package (OD #1560).
+mod perfect_kernel_batchpkgheader;
 /// PLACEFIX: run 397's placement rulings — a BibTeX month macro warns, a theorem in an abstract dissolves, a nomenclature
 /// keeps its box, a bibliography floats out of a float or heading (OD #1096-#1099).
 mod perfect_kernel_batchplacefix;

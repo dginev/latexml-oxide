@@ -1,0 +1,10 @@
+% witness: synthetic: the limit of paper_with_another_extension
+% layout:  an archive of this folder: macros.tex, paper.rev (the paper), README.md, a_old.bak, a_own.sty, draft~ (a document each)
+% oracle:  pdflatex paper.rev 0 errors: "CHOSE-MAIN"
+% engines: rust MAIN1772 macros.tex
+% expect:  paper.rev picked: a README, a backup or a style with a class line is no paper while another file can be
+% status:  GREEN (RED on MAIN1772, and on 3ddab936c: README.md)
+\documentclass{article}
+\begin{document}
+CHOSE-MAIN
+\end{document}

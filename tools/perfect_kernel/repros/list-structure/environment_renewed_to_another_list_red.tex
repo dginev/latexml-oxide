@@ -1,0 +1,12 @@
+% witness: none (form rows); the row ENVRENEWTOOTHER
+% oracle:  pdflatex 0 `!`: `1. aa=1; • Key ab=doc;` in order, the document's lists (latex.ltx:15354 runs the new `\description`)
+% expect:  these; ours: our `{description}`, without the document's code (`\let\description\foo` for the same gives TeX's)
+% status:  RED (MAIN080, MAIN1778 and SELFCALLENV alike; no errors)
+\documentclass{article}
+\newcommand\way{plain}
+\begin{document}
+{\renewenvironment{description}{\begin{enumerate}}{\end{enumerate}}
+\begin{description}\item\label{aa} aa=\ref{aa};\end{description}}
+{\renewenvironment{description}{\begin{itemize}\def\way{doc}}{\end{itemize}}
+\begin{description}\item[Key] ab=\way;\end{description}}
+\end{document}

@@ -1,6 +1,7 @@
 use latexml_core::definition::origin::{DefinitionOrigin, OriginGuard};
+use latexml_engine::hyper_url::ADDRESS_HOLDS_VERB;
 
-use crate::{acknowledgements::headed_by, prelude::*};
+use crate::{acknowledgements::headed_by, engine::base_utilities::FIELD_IN_HBOX, prelude::*};
 
 /// This binding's frontmatter conventions (the observer's, OXIDIZED_DESIGN_DIVERGENCES #837), declared at its load
 /// (`declare_frontmatter_conventions`, user ruling 2026-10-28: each binding declares its own):
@@ -30,6 +31,7 @@ LoadDefinitions!({
   // Support macros for RevTeX4 class (APS journals)
 
   let iftex_before = file_loaded("iftex.sty");
+  let hyperref_before = file_loaded("hyperref.sty");
   RequirePackage!("hyperref");
   // The real revtex4-1/4-2.cls never load hyperref, they only test for it (revtex4-2.cls:476); Perl preloads it here
   // (revtex4_support.sty.ltxml:23), so a document's own `\usepackage{hyperref}` did nothing — and phfnote's
@@ -39,6 +41,8 @@ LoadDefinitions!({
   // hyperref's commands without loading it, but marked unloaded so the document's own load runs the binding again
   // (the `amsmath` precedent of aa_cls.rs, Perl aa.cls.ltxml:57), and `\@ifpackageloaded{hyperref}` is false.
   unmark_loaded("hyperref.sty");
+  // (without it the class's own `\url` and `\href` read an address with `\` other, revtex4-1.cls:1959-1968; 1004.0115)
+  assign_value(ADDRESS_HOLDS_VERB, !hyperref_before, Some(Scope::Global));
   // So is the iftex the preload loaded, which in LaTeX that load reads first (hyperref.sty:122), resetting `\ifpdf`
   // (iftex.sty:272-291) after a document's `\let\ifpdf\relax`, which hyperref's driver test reads (1808.09428,
   // 1812.07558, 1904.08912, 1906.04729). The other packages it loads stay loaded: a rerun of their bindings is not
@@ -162,13 +166,16 @@ LoadDefinitions!({
   // (an e-mail is printed in the front matter's footnotes, revtex4-2.cls:2404-2413 `\@email` into `\frontmatter@footnote`:
   // after the affiliations under the names, whenever it is queued — its print zone the footer's, `_zone=footer`,
   // OXIDIZED_DESIGN_DIVERGENCES #954; 2312.02779)
-  DefMacro!("\\email[Default:\\lx@contact@email@name] UrlSemiverbatim:typeset",    "\\lx@add@email[name={#1},_zone=footer]{\\lx@address@textfont{#2}}\\lx@revtex@fn@tag");
-  DefMacro!("\\homepage[Default:\\lx@contact@url@name] UrlSemiverbatim", "\\lx@add@url[name={#1}]{\\lx@address@textfont{#2}}\\lx@revtex@fn@tag");
+  // (`AddressOrNext` and `\lx@revtex@left@out`: a call without its address, `left_out_contact`)
+  DefParameterType!(AddressOrNext, sub[_inner, _extra] { empty_before_next_call()? }, novalue => true);
+  DefMacro!("\\lx@revtex@left@out{}{}{}", sub[(role, label, address)] { left_out_contact(&role.to_string(), label, &address) });
+  DefMacro!("\\email[Default:\\lx@contact@email@name] AddressOrNext UrlSemiverbatim:typeset", "\\lx@add@email[name={#1},_zone=footer]{\\lx@address@textfont{#2}}\\lx@revtex@fn@tag\\lx@revtex@left@out{email}{#1}{#2}");
+  DefMacro!("\\homepage[Default:\\lx@contact@url@name] AddressOrNext UrlSemiverbatim", "\\lx@add@url[name={#1}]{\\lx@address@textfont{#2}}\\lx@revtex@fn@tag\\lx@revtex@left@out{url}{#1}{#2}");
   // `\@email{label}{address}` closes the class's group. A class that re-dresses `\email` over them (cej.cls:88
   // `\renewcommand*\email[1][E-mail: ]{\begingroup\sanitize@url\@email{#1}}`; 0710.1022, 1201.4230 and 5 more) left
   // the group open without them, `%` other to the end of the document.
-  DefMacro!("\\@email{} Semiverbatim:typeset",    "\\endgroup\\lx@add@email[name={#1},_zone=footer]{\\lx@address@textfont{#2}}\\lx@revtex@fn@tag");
-  DefMacro!("\\@homepage{} Semiverbatim", "\\endgroup\\lx@add@url[name={#1}]{\\lx@address@textfont{#2}}\\lx@revtex@fn@tag");
+  DefMacro!("\\@email{} Semiverbatim:typeset", "\\endgroup\\lx@add@email[name={#1},_zone=footer]{\\lx@address@textfont{#2}}\\lx@revtex@fn@tag\\lx@revtex@left@out{email}{#1}{#2}");
+  DefMacro!("\\@homepage{} Semiverbatim", "\\endgroup\\lx@add@url[name={#1}]{\\lx@address@textfont{#2}}\\lx@revtex@fn@tag\\lx@revtex@left@out{url}{#1}{#2}");
   // revtex4-2.cls:2404-2421, :2446-2450, :2472-2495: `\email`, `\homepage`, `\thanks`, `\altaffiliation` join the footnote
   // of the title, author or affiliation last given; a name's own footnote prints first (OD #1054, `FOOTNOTE_PART`).
   DefMacro!("\\thanks[Default:\\lx@contact@thanks@name]{}", sub[(name, text)] {
@@ -223,8 +230,13 @@ LoadDefinitions!({
   // group's run: role `altaffiliation`, as aastex's binding has it. Perl's `annotate=new,role=affiliation`
   // (revtex4_support.sty.ltxml:61) cost the author before it the group's affiliation (cond-mat0209262; 78 of 5,934
   // revtex papers write an `\altaffiliation` inside a group).
-  DefMacro!("\\altaffiliation[Default:\\lx@contact@altaffiliation@name]{}", sub[(name, text)] {
-    revtex_footnote_call(s!("role=altaffiliation,name={{{}}}", name.map(|name| name.to_string()).unwrap_or_default()), text, false)
+  DefMacro!("\\altaffiliation[Default:\\lx@contact@altaffiliation@name] AddressOrNext {}", "\\lx@revtex@altaffiliation{#1}{#2}");
+  DefMacro!("\\lx@revtex@altaffiliation{}{}", sub[(name, text)] {
+    if prints_nothing(&text) {
+      left_out_contact("altaffiliation", name, &text)
+    } else {
+      revtex_footnote_call(s!("role=altaffiliation,name={{{name}}}"), text, false)
+    }
   });
 
   def_macro_noop("\\firstname")?;
@@ -1051,7 +1063,12 @@ pub(crate) fn define_footnote_symbols(post: &str) -> Result<()> {
   {
     return Ok(());
   }
-  let (society, _) = selected_journal(post)?;
+  let (society, journal) = selected_journal(post)?;
+  // (every society prints the date `\hbox\bgroup(`…, where a display is illegal: aps4-2.rtx:227, aip4-2.rtx:300,
+  // sor4-2.rtx:263, aps.rtx:173; but `rmp`, apsrmp4-2.rtx:75-80)
+  if society != "apsrmp" && journal != "rmp" {
+    assign_value(&s!("{FIELD_IN_HBOX}ltx:date"), true, Some(Scope::Global));
+  }
   let symbols = match (post, society.as_str()) {
     ("4-1", "aps") => 8,
     (_, "aps") => 15,
@@ -1387,6 +1404,139 @@ fn revtex_footnote_kind(own: bool) -> Option<String> {
     return Some(s!("own"));
   }
   Some(lookup_string(FN_TARGET)).filter(|target| !target.is_empty())
+}
+
+/// An empty argument before the command that opens the next call, where a contact command's own was left out
+/// (`\email[a@b.c]` and `\thanks{}` on the next line: 1710.09294, 2110.00723), which TeX takes for the address. Any other
+/// command is the address (`\email\myemail`).
+fn empty_before_next_call() -> Result<Tokens> {
+  let Some(next) = read_non_space()? else {
+    return Ok(Tokens!());
+  };
+  let opens_a_call = |cs: &str| x_equals(&next, &T_CS!(cs));
+  let left_out = opens_a_call("\\thanks")
+    || opens_a_call("\\affiliation")
+    || opens_a_call("\\altaffiliation")
+    || opens_a_call("\\email")
+    || opens_a_call("\\homepage")
+    || opens_a_call("\\author")
+    || opens_a_call("\\maketitle");
+  unread_one(next);
+  if left_out {
+    unread(Tokens!(T_BEGIN!(), T_END!()));
+  }
+  Ok(Tokens!())
+}
+
+/// What a contact command shows where its `address` prints nothing: its `label`, as the class prints `#1#2`
+/// (revtex4-1.cls:2383-2401; nucl-th0510012, 1405.5592, 1807.02088, 1810.13286, 1908.02310). Addresses alone are an e-mail,
+/// an e-mail label before them its name; any other words stay in a note's text, as a page may hide a name (2205.03952).
+fn left_out_contact(role: &str, label: Tokens, address: &Tokens) -> Result<Tokens> {
+  // (the default label is ours: the class prints none)
+  let ours = T_CS!(s!("\\lx@contact@{role}@name"));
+  let is_ours = matches!(label.unlist_ref().as_slice(), [only] if x_equals(only, &ours));
+  if !prints_nothing(address) || prints_nothing(&label) || is_ours {
+    return Ok(Tokens!());
+  }
+  let words = label_words(label)?;
+  let from = |at: usize| -> Tokens {
+    let mut text = words[at].1.clone().unlist();
+    text.extend(joined(&words[at + 1..]).unlist());
+    Tokens::new(text)
+  };
+  let after_label = (1..words.len()).find(|&at| {
+    !prints_nothing(&words[at].1) && line_is_email_list(&from(at)) && is_email_label(&words[..at])
+  });
+  if let Some(at) = after_label.or_else(|| line_is_email_list(&from(0)).then_some(0)) {
+    let mut name = joined(&words[..at]).unlist();
+    name.extend(&words[at].0);
+    let call = Invocation!(T_CS!("\\@email"), vec![
+      Some(Tokens::new(name)),
+      Some(from(at))
+    ]);
+    return Ok(Tokens!(T_CS!("\\begingroup"), call));
+  }
+  // (an affiliation that holds an address is an e-mail to the Link step, its words the name)
+  let role = if role == "altaffiliation" && holds_no_address(&joined(&words)) {
+    role
+  } else {
+    "thanks"
+  };
+  let linked: DelimitedPieces = words
+    .into_iter()
+    .map(|(before, word)| Ok((before, address_linked(word)?)))
+    .collect::<Result<_>>()?;
+  revtex_footnote_call(s!("role={role},name={{}}"), joined(&linked), false)
+}
+
+/// The words of a contact's `label`, each with what parts it from the one before; a macro that is a word of its own and
+/// holds addresses (`\myemail`) is written out. The rest stays as typed: expanded, `\{a, b\}@x` is no list to
+/// `line_is_email_list` (`\lx@text@lbrace`).
+fn label_words(label: Tokens) -> Result<DelimitedPieces> {
+  // (`true`: what stands after the last word is kept, `Email address:`)
+  let mut words = split_tokens_segment(
+    label,
+    vec![
+      T_SPACE!().into(),
+      T_ACTIVE!('~').into(),
+      T_OTHER!(":").into(),
+      T_OTHER!(",").into(),
+      T_OTHER!(";").into(),
+    ],
+    true,
+  );
+  for (_, word) in &mut words {
+    if word.len() == 1 {
+      let written = do_expand(word.clone())?;
+      if line_is_email_list(&written) {
+        *word = written;
+      }
+    }
+  }
+  Ok(words)
+}
+
+/// `words` with what parts them.
+fn joined(words: &[(Vec<Token>, Tokens)]) -> Tokens {
+  let tokens = words
+    .iter()
+    .flat_map(|(before, word)| before.iter().chain(word.unlist_ref()));
+  Tokens::new(tokens.copied().collect())
+}
+
+/// Whether `words` are an e-mail label ("Email address:"), as the engine reads one glued to an address (`Email:a@b.c`).
+fn is_email_label(words: &[(Vec<Token>, Tokens)]) -> bool {
+  let words = words.iter().flat_map(|(_, word)| word.unlist_ref());
+  let words: Vec<Token> = words.copied().collect();
+  let mut glued = words.clone();
+  glued.extend(ExplodeText!(":a@b.c"));
+  holds_no_address(&Tokens::new(words)) && line_is_email_list(&Tokens::new(glued))
+}
+
+/// Whether `text` prints no `@`.
+fn holds_no_address(text: &Tokens) -> bool {
+  matches!(
+    address_line_reading(text, None),
+    Ok(AddressLineReading::NoAddress)
+  )
+}
+
+/// `word` as its own `mailto:` link where it is one plain address, else as it is.
+fn address_linked(word: Tokens) -> Result<Tokens> {
+  let printed = word.to_string().replace("\\_", "_");
+  let plain = printed.ends_with(char::is_alphanumeric)
+    && printed
+      .chars()
+      .all(|c| c.is_alphanumeric() || "@._+-".contains(c));
+  if !plain || !line_is_email_list(&word) {
+    return Ok(word);
+  }
+  let mut target = ExplodeText!("mailto:");
+  target.extend(word.clone().unlist());
+  Ok(Invocation!(T_CS!("\\href"), vec![
+    Some(Tokens::new(target)),
+    Some(word)
+  ]))
 }
 
 /// A front-matter footnote part as `\thanks`, `\altaffiliation`, `\frontmatter@footnote` and `\@AF@join` call it: the

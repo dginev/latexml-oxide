@@ -1,0 +1,22 @@
+% The same under fvextra, whose line sets the text in braces of its own (`\FancyVerbFormatText{#1}`, fvextra.sty:2258-2260).
+% shape of: fancyvrb_key_of_listings_ends_the_line_after_an_accent.tex
+% oracle:  pdflatex 0 errors: "fa mosca`", "fb mosca`"
+% engines: rust MAIN1790: 4 errors (MAIN080: 0)
+% expect:  0 errors; the same words
+% status:  RED (MAIN1790) -> GREEN (LSTREST)
+% requires: fvextra.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     has `fa mosca`<`
+% row:     has `fb mosca`<`
+\documentclass{article}
+\usepackage{fvextra,listings}
+\begin{document}
+\lstset{fancyvrb=true}
+\begin{Verbatim}[commandchars=\\\{\}]
+fa mosca\`
+\end{Verbatim}
+\begin{Verbatim}[commandchars=\\\{\},numbers=left]
+fb mosca\`
+\end{Verbatim}
+\end{document}

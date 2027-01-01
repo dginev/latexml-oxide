@@ -1,0 +1,10 @@
+%&plain
+% witness: synthetic: the limit of paper_without_an_extension
+% layout:  an archive of this folder: paper.tex (plain TeX, its first line names the format), draft (a LaTeX document without an extension)
+% oracle:  pdftex paper.tex 0 errors: "CHOSE-MAIN bar"
+% engines: rust MAIN1772 paper.tex
+% expect:  paper.tex picked: a named file ends its job (\bye), so no other is asked
+% status:  GREEN (control: GREEN on MAIN1772)
+\def\foo{bar}
+CHOSE-MAIN \foo
+\bye

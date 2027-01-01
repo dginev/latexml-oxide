@@ -1,0 +1,21 @@
+% mechanism: an `\fbox` in a `\frame` or after it has the paper's `\fboxsep`, set (5pt), a register of the paper's own
+%            (`\newdimen`, 6pt) or another register by `\let` (7pt); the frame has none.
+% oracle:  pdflatex (TL 2025) 0 `!`; latex.ltx:16166-16192
+% status:  GREEN (MAIN1786, BINDGAPS2): the control of frame_reads_no_fbox_length
+% row:     errors 0
+% row:     warnings 0
+% row:     has `>A <text cssstyle="padding:0.0pt" framecolor="#000000" framed="rectangle">x<text cssstyle="padding:5.0pt" framecolor="#000000" framed="rectangle">y</text></text> <text cssstyle="padding:5.0pt" framecolor="#000000" framed="rectangle">z</text> B</p>`
+% row:     has `>C <text cssstyle="padding:0.0pt" framecolor="#000000" framed="rectangle">x<text cssstyle="padding:6.0pt" framecolor="#000000" framed="rectangle">y</text></text> <text cssstyle="padding:6.0pt" framecolor="#000000" framed="rectangle">z</text> D</p>`
+% row:     has `>E <text cssstyle="padding:0.0pt" framecolor="#000000" framed="rectangle">x<text cssstyle="padding:7.0pt" framecolor="#000000" framed="rectangle">y</text></text> <text cssstyle="padding:7.0pt" framecolor="#000000" framed="rectangle">z</text> F</p>`
+\documentclass{article}
+\newlength{\mysep}\setlength{\mysep}{7pt}
+\newcommand\both{\frame{x\fbox{y}} \fbox{z}}
+\begin{document}
+A {\fboxsep=5pt\both} B
+
+\newdimen\fboxsep \fboxsep=6pt
+C \both{} D
+
+\let\fboxsep\mysep
+E \both{} F
+\end{document}

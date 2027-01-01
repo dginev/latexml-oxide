@@ -1,3 +1,5 @@
+use std::collections::VecDeque;
+
 use base64::Engine as _;
 use latexml_core::common::error::{emit_error, emit_warn};
 use rustc_hash::FxHashMap;
@@ -14,7 +16,10 @@ mod named_ranges;
 mod short_inline;
 mod written;
 pub use begin_line::listing_options_follow;
-use escapes::{EVALUATE, Escape, EscapeScan, LINE_END, MATH, escape_close, escapes, set_escape};
+use escapes::{
+  EVALUATE, Escape, EscapeScan, LINE_END, MATH, escape_close, escapes, set_escape,
+  without_verbatim_arguments,
+};
 use line_numbers::Lines;
 pub use line_numbers::{lst_first_number, lst_line_number_tokens, lst_shows_lines};
 
@@ -95,15 +100,20 @@ fn lst_rescan(tokens: Option<Tokens>) -> Option<Tokens> {
 /// a stale value must not re-resolve a later listing environment.
 /// Guards: `perfect_kernel_batch56::tcb_bang_leading_optional_reaches_options`,
 /// `perfect_kernel_batch59::tcb_listing_begin_line_edge_cases`.
-fn tcb_begin_line_arguments(environment: &str, rest: Option<&str>) {
+/// Returns the code that follows the arguments; `ends`: does a line hold the listing's end?
+fn tcb_begin_line_arguments(
+  environment: &str,
+  rest: Option<String>,
+  ends: impl Fn(&str) -> bool,
+) -> Option<String> {
   let pending = lookup_value("tcb_pending_mode_opts");
   AssignValue!("tcb_pending_mode_opts" => Stored::None);
-  if let Some(Stored::Tokens(pending)) = pending
-    && let Some(rest) = rest
-    && tcolorbox_sty::tcb_grab_begin_line(environment, rest)
-  {
+  let rest = rest?;
+  let (grabbed, code) = tcolorbox_sty::tcb_grab_begin_line(environment, rest, ends);
+  if grabbed && let Some(Stored::Tokens(pending)) = pending {
     let _ = tcolorbox_sty::tcb_resolve_listing_mode(pending);
   }
+  code
 }
 
 /// The input line a verbatim environment's `\begin` was read on, recorded (locally, `Stored::Int`) by a binding that
@@ -138,8 +148,14 @@ struct RawLines {
   own_end: bool,
 }
 
-/// [`listings_read_raw_lines`] for a body its package copies to a file unread, so that no escape opens in it: tcolorbox's
-/// (`\tcbverbatimwrite`, tcolorbox.sty:2726-2735) and piton's, which knows no listings key.
+/// [`listings_read_raw_lines`] for a tcolorbox listing box, which copies its body to a file unread, so that no escape opens
+/// in it ([`BeginLineScanner::Verbatim`]).
+pub fn verbatim_copy_raw_lines(environment: &str) -> String {
+  let scanner = BeginLineScanner::Verbatim { begin_line: None };
+  read_raw_lines_scanned(environment, None, scanner, false).text
+}
+
+/// [`listings_read_raw_lines`] for piton's body, in which no escape opens: piton knows no listings key.
 pub fn listings_copy_raw_lines(environment: &str, outer_env: Option<&str>) -> String {
   read_raw_lines_scanned(environment, outer_env, BeginLineScanner::Listings, false).text
 }
@@ -154,6 +170,10 @@ pub enum BeginLineScanner {
   /// reads them for fvextra's `VerbatimBuffer` (fancyvrb.sty:93-98; minted 3); minted 2's `VerbatimOut`, given its
   /// options already (minted2.sty:1133), scans them as text.
   FancyVrb { reads_options: bool },
+  /// verbatim's `\verbatim@start` (verbatim.sty:107-112), under tcolorbox (`\tcbverbatimwrite`, tcolorbox.sty:2726-2735):
+  /// what follows the box's arguments is the body's first line, and the body may end in it (2512.01295). `begin_line`: the
+  /// number of the `\begin` line, where the caller knows it.
+  Verbatim { begin_line: Option<i64> },
 }
 
 /// [`listings_read_raw_lines`] for a minted body, whose begin line fancyvrb scans ([`BeginLineScanner::FancyVrb`]).
@@ -179,13 +199,14 @@ fn lst_environment_is_open(name: &str) -> bool {
 }
 
 /// Does TeX read the body around this point as an argument, its line ends then spaces, where our binding reads it from
-/// the file (1902.06950)? By what the package sets there (amsmath.sty:1566, :1822, :2563; tabularx.sty:91), by name
-/// where our binding sets nothing (amsmath.sty:2391, mathtools.sty:618, tabulary.sty:63, xltabular.sty:29).
+/// the file (1902.06950)? By what is set there (amsmath.sty:1566, :1822, :2563; tabularx.sty:91 and its kin; our empheq,
+/// empheq.sty:101), by name where nothing is (amsmath.sty:2391, mathtools.sty:618).
 fn lst_body_is_collected() -> bool {
   let means = |cs: Token, meaning: Token| is_defined_token(&meaning) && x_equals(&cs, &meaning);
   means(T_CS!("\\tag"), T_CS!("\\tag@in@align"))
     || means(T_CS!("\\verb"), T_CS!("\\TX@verb"))
-    || ["split", "multlined", "tabulary", "xltabular"]
+    || lookup_bool(engine::latex_constructs::DISPLAY_EMPTIES_DF_LABEL)
+    || ["split", "multlined"]
       .into_iter()
       .any(lst_environment_is_open)
     || lst_is_in_mbox()
@@ -233,7 +254,7 @@ fn read_raw_lines_scanned(
   if let Ok(Some(body)) = begin_line::argument_body(
     environment,
     outer_env,
-    scanner == BeginLineScanner::Listings,
+    !matches!(scanner, BeginLineScanner::FancyVrb { .. }),
   ) {
     return RawLines { text: body, own_end: true };
   }
@@ -249,22 +270,48 @@ fn read_raw_lines_scanned(
   })
   .unwrap_or(false);
   let mut ended = false;
-  let mut first_line = if pushback_holds_nonspace() && !line_end_only {
+  // Is the mouth still on the `\begin` line, an argument probe or none having read from it?
+  let on_begin_line = || match scanner {
+    BeginLineScanner::Verbatim { begin_line: Some(line) } => {
+      i64::from(get_input_locator().from_line) <= line
+    },
+    BeginLineScanner::Verbatim { begin_line: None } => {
+      peek_raw_current_line().is_none_or(|line| line.trim_start().starts_with(&begin))
+    },
+    _ => false,
+  };
+  // listings.sty:2211-2217: `\end{name}` alone ends the environment `{name}`; `\name` in another ends at `\endname`, and
+  // here also at the `\end` of that other environment or at `\end{name}`, where TeX reads on (OXIDIZED_DESIGN_DIVERGENCES
+  // #1643).
+  let own_end = s!("\\end{{{environment}}}");
+  let command_end = s!("\\end{environment}");
+  let mut end_patterns = vec![regex::escape(&own_end)];
+  if let Some(outer) = outer_env {
+    end_patterns.push(regex::escape(&command_end));
+    end_patterns.push(regex::escape(&s!("\\end{{{outer}}}")));
+  }
+  let end_re = Regex::new(&end_patterns.join("|")).unwrap();
+  let mut read_lines: VecDeque<String> = if !line_end_only
+    && (!pushback_holds_nonspace() || on_begin_line())
+    && matches!(scanner, BeginLineScanner::Verbatim { .. })
+  {
+    // (a blank rest is no line here; TeX prints one for `\begin{env} ⏎`)
+    let rest = read_raw_line();
+    ended = rest.is_none();
+    tcb_begin_line_arguments(environment, rest, |line| end_re.is_match(line))
+      .map(|code| code.split('\n').map(str::to_string).collect())
+      .unwrap_or_default()
+  } else if pushback_holds_nonspace() && !line_end_only {
     // A begin-line argument the environment's mapping could not consume
     // leaves non-space pushback while the mouth is STILL on the `\begin`
     // line; that line is not content — re-inputting it re-entered the
     // environment without bound (tutodoc, simplebnf, istgame: MemoryBudget
     // fatal, sweep #41). Guard:
     // `perfect_kernel_batch56::tcb_listing_unmapped_begin_line_args_are_absorbed`.
-    // (Its arguments still reach a tcolorbox listing box: `{ o s }` + `\begin{env}*`.)
     let line = read_raw_current_line_from_start();
-    let rest = line
-      .as_deref()
-      .and_then(|l| l.trim_start().strip_prefix(begin.as_str()));
-    tcb_begin_line_arguments(environment, rest);
     // Where fvextra recorded the `\begin` line's number (fvextra_sty.rs), a later line is the body's first, whatever
     // it holds (`\begin{pythoncode}%` then a line `\begin{pythoncode}`); otherwise the line's text decides.
-    match lookup_value(VERBATIM_BEGIN_LINE) {
+    let first_line = match lookup_value(VERBATIM_BEGIN_LINE) {
       Some(Stored::Int(begin_line)) => {
         line.filter(|_| i64::from(get_input_locator().from_line) > begin_line)
       },
@@ -274,24 +321,17 @@ fn read_raw_lines_scanned(
         !l.starts_with(&begin)
           && !outer_env.is_some_and(|outer| l.starts_with(&s!("\\begin{{{outer}}}")))
       }),
-    }
+    };
+    first_line.into_iter().collect()
   } else {
-    // leftover of the \begin line — not content, EXCEPT a tcolorbox listing
-    // box's arguments written after `\begin{env}`.
+    // leftover of the \begin line — not content.
     let leftover = read_raw_line();
     // (the reader of the options has reported an input that ended in them)
     ended = leftover.is_none();
-    // A tcolorbox listing box reads its arguments from that line; anything else
-    // there is dropped, with listings' own warning (listings.sty:2142-2145
-    // `\lstenv@DroppedWarning`).
-    let tcb_line = matches!(
-      lookup_value("tcb_pending_mode_opts"),
-      Some(Stored::Tokens(_))
-    );
-    tcb_begin_line_arguments(environment, leftover.as_deref());
+    // It is dropped with listings' own warning (listings.sty:2142-2145 `\lstenv@DroppedWarning`).
     // (a listing's options, after a space or not, are read already: `listing_options_follow`; 1606.07935)
     let options = |l: &str| match scanner {
-      BeginLineScanner::Listings => false,
+      BeginLineScanner::Listings | BeginLineScanner::Verbatim { .. } => false,
       BeginLineScanner::FancyVrb { reads_options } => {
         reads_options && l.trim_start().starts_with('[')
       },
@@ -311,11 +351,11 @@ fn read_raw_lines_scanned(
           begin_line::after_name_argument(strip_tex_comment(l).trim())
         },
         BeginLineScanner::Listings => strip_tex_comment(l).trim(),
-        BeginLineScanner::FancyVrb { .. } => l.trim(),
+        BeginLineScanner::FancyVrb { .. } | BeginLineScanner::Verbatim { .. } => l.trim(),
       })
-      .filter(|text| !tcb_line && !options_after_space && !text.is_empty());
+      .filter(|text| !options_after_space && !text.is_empty());
     match (dropped, scanner) {
-      (None, _) => {},
+      (None, _) | (_, BeginLineScanner::Verbatim { .. }) => {},
       (Some(_), BeginLineScanner::Listings) => Warn!(
         "latex",
         "(Listings)",
@@ -330,22 +370,11 @@ fn read_raw_lines_scanned(
         )),
       ),
     }
-    None
+    VecDeque::new()
   };
-  // listings.sty:2211-2217: `\end{name}` alone ends the environment `{name}`; `\name` in another ends at `\endname`, and
-  // here also at the `\end` of that other environment or at `\end{name}`, where TeX reads on (OXIDIZED_DESIGN_DIVERGENCES
-  // #1643).
-  let own_end = s!("\\end{{{environment}}}");
-  let command_end = s!("\\end{environment}");
-  let mut end_patterns = vec![regex::escape(&own_end)];
-  if let Some(outer) = outer_env {
-    end_patterns.push(regex::escape(&command_end));
-    end_patterns.push(regex::escape(&s!("\\end{{{outer}}}")));
-  }
-  let end_re = Regex::new(&end_patterns.join("|")).unwrap();
   let mut escapes = EscapeScan::new(escapes_open);
   let mut own_end_read = true;
-  while let Some(line) = first_line.take().or_else(read_raw_line) {
+  while let Some(line) = read_lines.pop_front().or_else(read_raw_line) {
     let end = end_re.find(&line).map(|m| {
       // An enclosing environment's `\end` is still to be read.
       let is_outer = outer_env.is_some()
@@ -500,11 +529,11 @@ fn read_balanced_group(tokens: &[Token], pos: &mut usize) -> Vec<Token> {
 /// in it may change the catcodes of what follows (`%B(col\verb._.idx(j))%`, 1106.5908: tokenized at once, the `_` was a
 /// subscript, "Script _ can only appear in math mode"). So the text is kept and read by a mouth of its own when the
 /// listing is digested (`\lx@lst@escape`), the balancing braces Perl adds put around it. Guard
-/// `perfect_kernel_batch73b::listings_escape_is_read_where_it_runs`.
-fn tokenize_balanced(text: &str) -> Vec<Token> {
+/// `perfect_kernel_batch73b::listings_escape_is_read_where_it_runs`. `held`: [`LstContext::held`].
+fn tokenize_balanced(text: &str, held: &str) -> Vec<Token> {
   let mut level: i32 = 0;
   let mut opened: i32 = 0;
-  for t in mouth::tokenize(TeXString::assembled(text.to_string())).unlist() {
+  for t in mouth::tokenize(TeXString::assembled(without_verbatim_arguments(text))).unlist() {
     match t.get_catcode() {
       Catcode::BEGIN => level += 1,
       Catcode::END => level -= 1,
@@ -519,10 +548,10 @@ fn tokenize_balanced(text: &str) -> Vec<Token> {
   let id = lookup_int("lx@lst@escapes") + 1;
   assign_value("lx@lst@escapes", Stored::Int(id), Some(Scope::Global));
   assign_value(&s!("lx@lst@escape@{id}"), balanced, Some(Scope::Global));
-  let mut toks = vec![T_CS!("\\lx@lst@escape"), T_BEGIN!()];
-  toks.extend(Explode!(id));
-  toks.push(T_END!());
-  toks
+  invoke(T_CS!("\\lx@lst@escape"), vec![
+    Tokens::new(Explode!(id)),
+    Tokens::new(Explode!(held)),
+  ])
 }
 
 /// Perl: listingsReadRawString — read until closing delimiter token.
@@ -541,6 +570,11 @@ pub fn listings_read_raw_string(
   errs_as_lstinline: bool,
 ) -> Result<(String, bool)> {
   let mathescape = lst_get_boolean("mathescape");
+  // Code that is tokens already loses the space it starts with: `\lst@IfNextCharActive` takes the token after the delimiter
+  // as an undelimited argument (listings.sty:113, :1953, :1970). In code still to be read that space is active.
+  let drops_first_space = errs_as_lstinline
+    && !lst_get_boolean("lx@pygments")
+    && (!pushback_is_empty() || lst_body_is_collected());
   let mut inmath = false;
   let mut tokens: Vec<Token> = Vec::new();
 
@@ -665,9 +699,9 @@ pub fn listings_read_raw_string(
       result.push_str(&s);
       result.push(' '); // CS names need trailing space for re-tokenization
     } else if cc == Catcode::SPACE {
-      // A line end read as a space is one (tex.web §348; the mouth's token says "\n"); `\lst@InsideConvert` prints none at
-      // the start (listings.sty:188; 2012.09112).
-      if !(result.is_empty() && t.with_str(|s| s == "\n")) {
+      // A line end read as a space is one (tex.web §348; the mouth's token says "\n"); none is printed at the start
+      // (2012.09112).
+      if !(result.is_empty() && (drops_first_space || t.with_str(|s| s == "\n"))) {
         result.push(' ');
       }
     } else {
@@ -1887,9 +1921,24 @@ struct LstContext {
   flushed:           bool,
   /// Per-listing compiled delimiter regex cache (avoids recompiling on every delimiter occurrence).
   regex_cache:       FxHashMap<String, Option<Regex>>,
+  /// The characters with a catcode of listings' own around the listing, and so in its escapes (lstmisc.sty:315 leaves only
+  /// the character table's group): the active `^^M` of a display (listings.sty:2118, :2206), and [`SETCATCODES`].
+  held:              String,
 }
 
+/// The characters `\lst@setcatcodes` (listings.sty:404) reads as a letter and as other. An environment's body is read
+/// under it ([`lst_process_environment`]; :2206), an input file is not (:2071).
+const SETCATCODES: &str = "@=";
+
+/// Set while the body of a listing environment is processed.
+const BODY_IS_ENVIRONMENT: &str = "LISTINGS_BODY_IS_ENVIRONMENT";
+
 impl LstContext {
+  /// The tokens that read an escape's `text`. What begins its `close` is active in it (lstmisc.sty:306-308), not held.
+  fn escape_tokens(&self, text: &str, close: &str) -> Vec<Token> {
+    tokenize_balanced(text, &self.held.replace(|ch| close.starts_with(ch), ""))
+  }
+
   fn cached_regex(&mut self, pattern: &str) -> Option<Regex> {
     if let Some(cached) = self.regex_cache.get(pattern) {
       return cached.clone();
@@ -2021,6 +2070,11 @@ fn lst_process(mode: &str, text: &str) -> Tokens {
     kept: Vec::new(),
     flushed: false,
     regex_cache: FxHashMap::default(),
+    held: match mode {
+      "inline" => String::new(),
+      _ if lookup_bool(BODY_IS_ENVIRONMENT) => s!("\r{SETCATCODES}"),
+      _ => "\r".to_string(),
+    },
   };
 
   // In the listing's group, before its styles apply; again here for a caller without the `\lst@Init` bracket
@@ -2031,6 +2085,9 @@ fn lst_process(mode: &str, text: &str) -> Tokens {
   let basicstyle = lst_get_tokens("basicstyle");
   if !basicstyle.is_empty() {
     ctx.lsttokens.extend(basicstyle.unlist());
+    if mode != "inline" {
+      ctx.lsttokens.push(T_CS!("\\lx@lst@end@text@line"));
+    }
   }
   ctx.lsttokens.extend([
     T_CS!("\\lst@@@set@language"),
@@ -2293,7 +2350,8 @@ fn lst_process_internal(
       // Perl: TokenizeBalanced($string); its class's end has the closing tokens (`$` for mathescape).
       if let Some(text) = lst_take_tex(&mut ctx.listing, &escape.close) {
         ctx.lines.escape(&text);
-        ctx.lsttokens.extend(tokenize_balanced(&text));
+        let tokens = ctx.escape_tokens(&text, &escape.close);
+        ctx.lsttokens.extend(tokens);
       }
       ctx.lsttokens.extend(lst_class_end(escape.kind));
       if ctx.hiding > 0 {
@@ -2409,7 +2467,8 @@ fn lst_process_internal(
         };
         if let Some(text) = text {
           ctx.lines.escape(&text);
-          ctx.lsttokens.extend(tokenize_balanced(&text));
+          let tokens = ctx.escape_tokens(&text, LINE_END);
+          ctx.lsttokens.extend(tokens);
         }
       } else {
         // Otherwise recurse with limited delimiters
@@ -2854,6 +2913,14 @@ pub fn lst_group_opener_keys(env: &str, keys: Vec<Token>) -> Vec<Token> {
 /// token `lst_group_opener` emitted: the trailer's closer is `\endgroup`.
 pub fn lst_process_display_scoped(name: Option<Tokens>, text: &str) -> Vec<Token> {
   lst_scoped(lst_process_display(name, text))
+}
+
+/// [`lst_process_display_scoped`] for the body of a listings environment, read under `\lst@setcatcodes`.
+fn lst_process_environment(name: Option<Tokens>, text: &str) -> Vec<Token> {
+  assign_value(BODY_IS_ENVIRONMENT, Stored::Bool(true), None);
+  let display = lst_process_display_scoped(name, text);
+  assign_value(BODY_IS_ENVIRONMENT, Stored::Bool(false), None);
+  display
 }
 
 /// Re-close a display produced by [`lst_process_display`] /
@@ -3424,8 +3491,9 @@ LoadDefinitions!({
     for c in verbatim_chars {
       assign_catcode(c, Catcode::OTHER, Some(Scope::Local));
     }
-    // listings.sty:1960: the line's end is active and ends the listing, with an error; a space in a text TeX has read.
-    if !lst_body_is_collected() {
+    // listings.sty:1960: the line's end is active and ends the listing, with an error; a space in a text TeX has read, and
+    // in minted's code anywhere (`\FVExtraReadVArg`, fvextra.sty:520-547).
+    if !lst_get_boolean("lx@pygments") && !lst_body_is_collected() {
       assign_catcode('\r', Catcode::ACTIVE, Some(Scope::Local));
     }
     let (body, close_counted) = listings_read_raw_string(until.as_ref(), &saved_catcodes, true)?;
@@ -3485,7 +3553,7 @@ LoadDefinitions!({
       if lst_writefile_tee(&text) {
         let name = lst_get_tokens("name");
         let name_opt = if name.is_empty() { None } else { Some(name) };
-        let result = lst_process_display_scoped(name_opt, &text);
+        let result = lst_process_environment(name_opt, &text);
         egroup()?;
         out.extend(lst_group_opener("lstlisting", kv.as_ref())?);
         out.extend(result);
@@ -3738,6 +3806,7 @@ LoadDefinitions!({
     let default = opt_arg;
     let defined = env_name.clone();
     let read = move |_args: Vec<ArgWrap>| {
+        let begin_line = get_input_locator().from_line;
         let outer_env = lst_enclosing_environment(&env_name)?;
         let is_environment = outer_env.is_none();
         let cs = lst_environment_caller(&env_name, outer_env.as_deref());
@@ -3780,7 +3849,8 @@ LoadDefinitions!({
           end_code.substitute_parameters(&sub_args)
         };
         let outer_str = outer_env.unwrap_or_default();
-        let copied = if past_line { Tokens!(T_OTHER!("1")) } else { Tokens!() };
+        let copied =
+          if past_line { Tokens::new(ExplodeText!(&begin_line.to_string())) } else { Tokens!() };
         out.extend(Invocation!(T_CS!("\\lx@lstenv@body"),
           vec![
             copied,
@@ -3799,7 +3869,7 @@ LoadDefinitions!({
   // inside the `{` group the begin macro opened. Reads the raw listing body,
   // records the end code as the postamble (locally — undone at the `}`),
   // and emits the display followed by that postamble and the closing `}`.
-  // `copied`: a tcolorbox listing box ([`listings_copy_raw_lines`]). `outer`: [`lst_enclosing_environment`].
+  // `copied`: the number of a tcolorbox listing box's `\begin` line ([`BeginLineScanner::Verbatim`]). `outer`: [`lst_enclosing_environment`].
   DefMacro!("\\lx@lstenv@body{}{}{}{}", sub[(copied, name, outer, end_code)] {
     let env_name = name.to_string();
     let outer_str = outer.to_string();
@@ -3814,8 +3884,13 @@ LoadDefinitions!({
     // until `Fatal:Stomach:Recursion` (exsheets_en, sweep 39; pdflatex clean,
     // Perl escapes only because it never writes the round-trip file).
     // Guard: `perfect_kernel_batch56::lstnewenvironment_end_code_with_a_listing_does_not_recurse`.
+    let scanner = if copied.is_empty() {
+      BeginLineScanner::Listings
+    } else {
+      BeginLineScanner::Verbatim { begin_line: copied.to_string().parse().ok() }
+    };
     let RawLines { text, own_end } =
-      read_raw_lines_scanned(&env_name, outer_opt, BeginLineScanner::Listings, copied.is_empty());
+      read_raw_lines_scanned(&env_name, outer_opt, scanner, copied.is_empty());
     let gives_back_end = outer_opt.is_none() && own_end;
     // The flag is the environment's own: `\lxtcblistingmode` sets it in a tcolorbox box's start code,
     // and it is taken here — before a diverted body returns below — so a later plain
@@ -3849,7 +3924,12 @@ LoadDefinitions!({
     }
     let lname = lst_get_tokens("name");
     let name_opt = if lname.is_empty() { None } else { Some(lname) };
-    let mut out = lst_process_display_scoped(name_opt, &text);
+    // (tcolorbox reads its box's listing back from a file)
+    let mut out = if copied.is_empty() {
+      lst_process_environment(name_opt, &text)
+    } else {
+      lst_process_display_scoped(name_opt, &text)
+    };
     if !post.is_empty() {
       let closer = out.pop();
       out.extend(post);
@@ -4409,6 +4489,19 @@ LoadDefinitions!({
       Ok(props)
     });
   DefConstructor!("\\@lst@endline", "</ltx:listingline>");
+  // Text a `basicstyle` prints stands above the code, a paragraph of its own (`\lst@basicstyle` in `\lst@Init`,
+  // listings.sty:1384): a line that opens by itself, as text before an algorithm's first line (2510.19885, 1802.02538).
+  Tag!("ltx:listingline", auto_open => true, after_open => sub[document, line] {
+    if line.has_attribute("_autoopened") {
+      document.add_class(line, "ltx_listingline_paragraph")?;
+    }
+  });
+  DefConstructor!("\\lx@lst@end@text@line", sub[document] {
+      if algorithmicx_sty::open_line(document).is_some_and(|line| line.has_attribute("_autoopened")) {
+        document.maybe_close_element("ltx:listingline")?;
+      }
+    },
+    reversion => "");
   DefConstructor!("\\@lst@linenumber{}",
     "<ltx:tags><ltx:tag>#1</ltx:tag></ltx:tags>");
   DefConstructor!("\\@lst@visible@space", "\u{2423}",
@@ -4791,17 +4884,24 @@ LoadDefinitions!({
   });
 
   // escapechar handler
-  // An escape's TeX, read where the listing digests it (`tokenize_balanced`).
-  DefPrimitive!("\\lx@lst@escape{}", sub[(id)] {
+  // An escape's TeX, read where the listing digests it (`tokenize_balanced`) under listings' catcodes (`held`). Its active
+  // `^^M`, `\lst@MProcessListing` (listings.sty:1791, :1839), prints nothing, and what reads to a line's end finds it
+  // (fancyvrb.sty:367; 2410.12375, 2501.08120; OXIDIZED_DESIGN_DIVERGENCES #1320). Mouth, not State: 2303.07142.
+  DefPrimitive!("\\lx@lst@escape{}{}", sub[(id, held)] {
     if let Some(text) = lookup_value(&s!("lx@lst@escape@{}", id.to_string())) {
       let text = text.to_string();
       if !text.is_empty() {
-        // The text is one input of its own with no end-of-line character, a property of its mouth: TeX reads it with
-        // listings' `^^M` active (listings.sty:968), so its lines join with no space (pdflatex "ab"; Perl's tokenized
-        // string, listings.sty.ltxml:1399, has "a b": OXIDIZED_DESIGN_DIVERGENCES #1320). Set as a local
-        // `\endlinechar=-1`, its restore ran inside a group the text left open (csquotes' `"`), and the rest of the
-        // document lost its line ends (2303.07142).
-        open_mouth_with(Mouth::new(&text, None)?.without_endlinechar(), true, BalancedBoundary::Opaque);
+        let held: Vec<(char, Catcode)> = held
+          .to_string()
+          .chars()
+          .map(|ch| match ch {
+            '\r' => (ch, Catcode::ACTIVE),
+            '@' => (ch, Catcode::LETTER),
+            _ => (ch, Catcode::OTHER),
+          })
+          .collect();
+        Let!(T_ACTIVE!('\r'), T_CS!("\\@empty"));
+        open_mouth_with(Mouth::excerpt(&text, &held)?, true, BalancedBoundary::Opaque);
       }
     }
   });
@@ -4841,6 +4941,20 @@ LoadDefinitions!({
     set_escape(EVALUATE, installs.then_some((esc1.as_str(), close)));
     Tokens!()
   });
+  // lstmisc.sty:1823-1835: `fancyvrb=true` sets fancyvrb's lines by listings' own command, and `fancyvrb=false` gives the
+  // document's back. Listings' puts commands after the line (:1871-1877), so an accent that ends one finds no `}`
+  // (2201.04639, 2505.04744, 2505.21353), nor in fvextra's braces around the text (fvextra.sty:2260).
+  RawTeX!(r"\def\lstFV@FancyVerbFormatLine#1{\lx@add@cssclass{ltx_verbatim}\FV@ObeyTabs{#1\relax}}
+\def\lstFV@FancyVerbFormatText#1{\lstFV@FVFT{#1\relax}}
+\def\lstFV@fancyvrb{\lst@iffancyvrb
+  \ifx\FancyVerbFormatLine\lstFV@FancyVerbFormatLine\else
+    \let\lstFV@FVFL\FancyVerbFormatLine \let\FancyVerbFormatLine\lstFV@FancyVerbFormatLine
+    \let\lstFV@FVFT\FancyVerbFormatText \let\FancyVerbFormatText\lstFV@FancyVerbFormatText\fi
+\else\ifx\lstFV@FVFL\@undefined\else
+    \let\FancyVerbFormatLine\lstFV@FVFL \let\lstFV@FVFL\@undefined
+    \let\FancyVerbFormatText\lstFV@FVFT\fi\fi}
+\def\lst@@fancyvrb#1\end{\lstKV@SetIf{#1}\lst@iffancyvrb\ifdefined\FancyVerbFormatLine\lstFV@fancyvrb\fi}");
+  DefMacro!("\\lx@lst@value@end", "\\end");
   DefMacro!("\\lst@@escapebegin Until:\\end", sub [args] {
     let val = args[0].clone().owned_tokens().unwrap_or(Tokens!());
     assign_value("LST_CLASSES@evaluate@begin", Stored::Tokens(val), None);
@@ -5143,7 +5257,16 @@ pub(crate) fn lst_activate(kv: Option<&KeyVals>) {
       // use_default). Digest: \lst@@KEY <value> \end
       let mut digest_tokens = vec![cs];
       if let Some(ref val_tks) = val_tokens {
-        digest_tokens.extend(val_tks.unlist_ref().iter().cloned());
+        // (an `\end` in the value, `escapeend=\end{itshape}`, does not end it)
+        let end = T_CS!("\\end");
+        let of_value = |t: &Token| {
+          if *t == end {
+            T_CS!("\\lx@lst@value@end")
+          } else {
+            *t
+          }
+        };
+        digest_tokens.extend(val_tks.unlist_ref().iter().map(of_value));
       }
       digest_tokens.push(T_CS!("\\end"));
       let _ = digest(Tokens::new(digest_tokens));

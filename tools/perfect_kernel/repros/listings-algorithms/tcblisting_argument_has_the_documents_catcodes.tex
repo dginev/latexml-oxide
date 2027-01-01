@@ -1,0 +1,82 @@
+% What xparse reads as an argument of a tcolorbox listing TeX has read with the document's catcodes: babel's `"`, underscore's `_`,
+% an `@` after `\makeatletter`. Ours read those of the `\begin` line (an option, a mandatory one after it) with LaTeX's own.
+% shape of: synthetic
+% oracle:  pdflatex 0 errors: titles "Uä", "Uö x", "Uü", "1/UÄ", "UÖ", "UÜ", "p_a", "p_b", "1/p_c", "p_d", "TQQa", "TQQb", "1/TQQc", "TQQd"
+% engines: rust MAIN1790, MAIN080: the options `[title={U"a}]` and the calls with a star or an option wrong, plain calls right;
+%          LSTRESTr1: each wrong, but for `p_a`, which errs (5 errors)
+% expect:  0 errors, 0 warnings; fourteen boxes of one line, each with its title
+% status:  RED (MAIN1790, LSTRESTr1) -> GREEN (LSTREST)
+% requires: ngerman.ldf underscore.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     count 14 `<listingline`
+% row:     has `<caption>Uä</caption>`
+% row:     has `<caption>Uö x</caption>`
+% row:     has `<caption>Uü</caption>`
+% row:     has `<caption>1/UÄ</caption>`
+% row:     has `<caption>UÖ</caption>`
+% row:     has `<caption>UÜ</caption>`
+% row:     has `<caption>p_a</caption>`
+% row:     has `<caption>p_b</caption>`
+% row:     has `<caption>1/p_c</caption>`
+% row:     has `<caption>p_d</caption>`
+% row:     has `<caption>TQQa</caption>`
+% row:     has `<caption>TQQb</caption>`
+% row:     has `<caption>1/TQQc</caption>`
+% row:     has `<caption>TQQd</caption>`
+\documentclass{article}
+\usepackage[ngerman]{babel}
+\usepackage{underscore,listings,tcolorbox}
+\tcbuselibrary{listings}
+\DeclareTCBListing{som}{ s O{} m}{listing only,title={#3},#2}
+\DeclareTCBListing{oom}{ O{} O{} m}{listing only,title={#3},#1,#2}
+\DeclareTCBListing{mom}{ m O{} m}{listing only,title={#1/#3},#2}
+\DeclareTCBListing{bo}{ !O{}}{listing only,#1}
+\DeclareTCBListing{mo}{ m O{}}{listing only,title={#1},#2}
+\makeatletter\def\x@y{QQ}
+\begin{document}
+\begin{som}{U"a}
+za
+\end{som}
+\begin{som}*[colback=red]{U"o
+  x}
+zb
+\end{som}
+\begin{oom}{U"u}
+zc
+\end{oom}
+\begin{mom}{1}{U"A}
+zd
+\end{mom}
+\begin{bo}[title={U"O}]
+ze
+\end{bo}
+\begin{mo}{1}[title={U"U}]
+zf
+\end{mo}
+\begin{som}{p_a}
+zg
+\end{som}
+\begin{oom}{p_b}
+zh
+\end{oom}
+\begin{mom}{1}{p_c}
+zi
+\end{mom}
+\begin{bo}[title={p_d}]
+zj
+\end{bo}
+\begin{som}{T\x@y a}
+zk
+\end{som}
+\begin{oom}{T\x@y b}
+zl
+\end{oom}
+\begin{mom}{1}{T\x@y c}
+zm
+\end{mom}
+\begin{bo}[title={T\x@y d}]
+zn
+\end{bo}
+End.
+\end{document}

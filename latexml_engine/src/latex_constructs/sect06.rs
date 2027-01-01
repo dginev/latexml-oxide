@@ -782,7 +782,7 @@ pub(crate) fn load() -> Result<()> {
   // entry nested in it; Perl nests too). Guard `perfect_kernel_batchlistshort::list_macro_arguments_end_at_a_paragraph`.
   DefMacro!(
     r"\list{}{}",
-    r"\global\advance\@listdepth\@ne\lx@list@params\def\@itemlabel{#1}\let\@listctr\@empty\@nmbrlistfalse#2\relax\@trivlist\lx@list@margins",
+    r"\global\advance\@listdepth\@ne\lx@list@params\let\makelabel\@firstofone\def\@itemlabel{#1}\let\@listctr\@empty\@nmbrlistfalse#2\relax\@trivlist\lx@list@margins",
     short => true
   );
   // latex.ltx:15854-15859: `\@list<depth>`, then `\let\makelabel\@mklab`, so neither a class's `\@list<depth>` label
@@ -790,8 +790,10 @@ pub(crate) fn load() -> Result<()> {
   // would lead the tag.
   DefMacro!(
     r"\lx@list@params",
-    r"\rightmargin\z@\listparindent\z@\itemindent\z@\csname @list\romannumeral\the\@listdepth\endcsname\let\makelabel\@firstofone"
+    r"\rightmargin\z@\listparindent\z@\itemindent\z@\csname @list\romannumeral\the\@listdepth\endcsname\let\makelabel\lx@braced@label"
   );
+  // (:16061, :16072: an `{itemize}`'s and an `{enumerate}`'s `\makelabel` braces the label, `\hss\llap{##1}`)
+  DefMacro!("\\lx@braced@label{}", "{#1}");
   DefMacro!(
     r"\lx@list@margins",
     r"\parskip\parsep\advance\linewidth-\rightmargin\advance\linewidth-\leftmargin\advance\@totalleftmargin\leftmargin\lx@panel@list"
@@ -1126,7 +1128,8 @@ pub(crate) fn load() -> Result<()> {
   DefPrimitive!("\\lx@item@labelbox{}", sub[(label)] {
     let mut grouped = vec![T_BEGIN!()];
     grouped.extend(label.unlist());
-    grouped.push(T_END!());
+    // (the box's `\color@endgroup`, :16143, which a last command reads: `\item[\Contrib]`, 2609.25531)
+    grouped.extend([T_CS!("\\lx@empty"), T_END!()]);
     net_label_labelsep(digest(Tokens::new(grouped))?.unlist())
   });
   DefMacro!("\\lx@trivlist@item", "\\preitem@par\\lx@trivlist@item@");

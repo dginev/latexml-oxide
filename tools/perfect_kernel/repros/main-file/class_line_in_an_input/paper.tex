@@ -1,0 +1,10 @@
+% witness: 1505.07539, 2503.12837, 1402.3465 and hep-th0609123 beside such a file
+% layout:  an archive of this folder: paper.tex (LaTeX, its class line in preamble.tex), preamble.tex, draft (a LaTeX document without an extension)
+% oracle:  pdflatex paper.tex 0 errors: "CHOSE-MAIN"
+% engines: rust MAIN1772 paper.tex
+% expect:  paper.tex picked: a named file shows a document, so no file of another name is read
+% status:  GREEN (RED on 3ddab936c: draft; GREEN on MAIN1772)
+\input{preamble}
+\begin{document}
+CHOSE-MAIN
+\end{document}

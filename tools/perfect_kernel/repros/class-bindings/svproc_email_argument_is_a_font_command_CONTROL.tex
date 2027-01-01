@@ -1,0 +1,19 @@
+% mechanism: svproc.cls:915 `\def\email#1{{\tt#1}}` braces the address (svjour.cls:256 too, `{e-mail: \tt#1}`), so the
+%   `\texttt` of `\email\texttt{…}` meets the `}`; sv_support_sty.rs tells these two classes from svjour3 and svmult
+% witness: 2010.10850, 2307.08888 (the class)
+% oracle:  pdflatex with 2010.10850's svproc.cls 8 `!`, 2 for each address in each of the two times `\maketitle` sets the institutes
+% expect:  2 errors for each address, the address kept
+% status:  CONTROL, GREEN (MAIN1784)
+% row:     errors 4
+% row:     warnings 0
+% row:     has `role="email">ann@a.org</contact>`
+% row:     has `role="email">bob@b.org</contact>`
+\documentclass{svproc}
+\begin{document}
+\title{T}
+\author{Ann Able \and Bob Baker}
+\institute{Univ A, \email\texttt{ann@a.org}
+\and Univ B, \email\textsf{bob@b.org}}
+\maketitle
+Text.
+\end{document}

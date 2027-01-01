@@ -1,0 +1,17 @@
+% witness: synthetic (2102.08340's `\let`, by a command our own binding wrote as `\begin{itemize}`, ws_journal_cls.rs)
+% oracle:  class not in TeX Live; its `{itemlist}` is a bulleted list of its own (ws-mpla.cls:451-482), so TeX prints one list
+% engines: rust MAIN1778 Fatal:Timeout:GroupLimit, nothing after `Before.`
+% expect:  one bulleted list
+% status:  RED (MAIN1778) -> GREEN (SELFCALLENV)
+% row:     count 1 `<itemize`
+% row:     count 1 `<item `
+% row:     has `After.`
+\documentclass{ws-ijmpa}
+\let\itemize\itemlist \let\enditemize\enditemlist
+\begin{document}
+Before.
+
+\begin{itemize}\item x\end{itemize}
+
+After.
+\end{document}

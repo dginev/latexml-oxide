@@ -110,4 +110,12 @@ LoadDefinitions!({
   def_macro_noop("\\PreloadUnicodePage{}")?;
   // ucs.sty:591-592 `\PrerenderUnicode*{<text>}`: the star prerenders `\unichar` codes too.
   def_macro_noop("\\PrerenderUnicode OptionalMatch:* {}")?;
+  // ucs.sty:665-675; babel's vietnamese.ldf calls `\UCSProtectionIeC` (2104.02256, 2206.09600, 2611.18961).
+  RawTeX!(
+    r"\def\UnicodeCharFilter#1{\let\unicode@charfilter=#1}
+\def\UCSProtectionNone{\def\ucs@protected@unichar{}\UnicodeCharFilter\@firstofone}
+\def\UCSProtectionIeC{\def\ucs@protected@unichar{}\UnicodeCharFilter\IeC}
+\def\UCSProtectionUnichar{\def\ucs@protected@unichar##1{\ifx\protect\@typeset@protect}\UnicodeCharFilter\@firstofone}
+\UCSProtectionIeC"
+  );
 });

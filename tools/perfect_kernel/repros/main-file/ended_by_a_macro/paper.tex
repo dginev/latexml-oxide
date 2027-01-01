@@ -1,0 +1,9 @@
+% witness: synthetic (the first review of MAINPICK)
+% layout:  an archive of this folder: paper.tex (plain TeX, its \end in a macro), draft (a LaTeX document without an extension)
+% oracle:  pdftex paper.tex 0 errors: "CHOSE-MAIN"
+% engines: rust MAIN1772 paper.tex
+% expect:  paper.tex picked: a named file shows a document, so no file of another name is read
+% status:  GREEN (RED on 3ddab936c: draft; GREEN on MAIN1772)
+\def\done{\vfill\supereject\end}
+CHOSE-MAIN
+\done

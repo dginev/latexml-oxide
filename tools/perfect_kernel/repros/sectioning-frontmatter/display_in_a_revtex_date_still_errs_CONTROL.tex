@@ -1,0 +1,18 @@
+% mechanism: the APS styles print the date `\everypar{\hbox\bgroup(` (aps4-2.rtx:227): `\[` is an empty formula there,
+%            `\]` an error
+% witness: synthetic
+% oracle:  pdflatex (TeX Live 2025) 1 error ("Bad math environment delimiter"), "May x"
+% engines: rust MAIN1784 1 error; 0.8.0 no error and a display
+% status:  GREEN
+% row:     errors 1
+% row:     warnings 0
+% row:     has `<date role="creation">May x</date>`
+\documentclass{revtex4-2}
+\begin{document}
+\title{Title words}
+\author{Ann Able}
+\affiliation{Univ A}
+\date{May \[x\]}
+\maketitle
+Body words.
+\end{document}

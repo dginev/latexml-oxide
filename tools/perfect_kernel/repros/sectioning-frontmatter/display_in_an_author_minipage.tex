@@ -1,0 +1,14 @@
+% mechanism: a minipage in article's \author is a box of its own, where a display is legal; the block's reading takes the
+%            name out of the minipage and digests it as the cell's
+% witness: synthetic
+% oracle:  pdflatex (TeX Live 2025) 0 errors, the formula on a line of its own
+% engines: rust MAIN1784 1 error, the formula text; 0.8.0 a display
+% status:  RED (row FRONTDISPLAYMINIPAGE)
+\documentclass{article}
+\begin{document}
+\title{Title words}
+\author{\begin{minipage}{5cm}Ann Able \[x=1\] Jr\end{minipage}}
+\date{May 2026}
+\maketitle
+Body words.
+\end{document}

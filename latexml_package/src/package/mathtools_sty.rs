@@ -870,7 +870,14 @@ LoadDefinitions!({
   //======================================================================
   // 3.5 — Short intertext
   //======================================================================
-  Let!("\\shortintertext", "\\@ams@intertext");
+  // mathtools.sty:1532: an error outside the displays that give it a meaning (:1451; amsmath_sty.rs `let_intertext`),
+  // which amsmath's own `\intertext` reports; the text keeps its row.
+  Let!("\\shortintertext@", "\\@ams@intertext");
+  Let!("\\lx@mt@invalid@intertext", "\\intertext");
+  DefMacro!(
+    "\\shortintertext{}",
+    "\\lx@hidden@crcr\\noalign{\\lx@mt@invalid@intertext{#1}}"
+  );
 
   //======================================================================
   // 3.6 — Paired delimiters

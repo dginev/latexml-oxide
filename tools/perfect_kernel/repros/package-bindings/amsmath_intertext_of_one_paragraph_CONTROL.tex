@@ -1,0 +1,16 @@
+% An `\intertext` of one paragraph is one ltx:p, with what it begins with; an empty one prints nothing.
+% preload: ar5iv.sty
+% oracle:  pdflatex 0 errors
+% engines: rust MAIN1779 and INTERTEXT the same XML
+% expect:  0 errors; 8 intertexts with words, each one ltx:p
+% status:  GREEN (a control: today's output stays)
+% row:     errors 0
+% row:     warnings 0
+% row:     count 8 `class="ltx_intertext"`
+\documentclass{article}
+\usepackage{amsmath,mathtools}
+\begin{document}
+\begin{align} a &= b \intertext{and $x$} c &= d \intertext{ \quad Aa} e &= f \intertext{\noindent Ab} g &= h \end{align}
+\begin{gather} a = b \intertext{\hbox{Ba} Bb} c = d \intertext{\footnote{Bc} Bd} e = f \shortintertext{Be\vspace{1pt}} g = h \end{gather}
+\begin{align} a &= b \intertext{\parbox{3cm}{Ca\endgraf Cb}} c &= d \intertext{\begin{tabular}{l} Cc \end{tabular}} e &= f \intertext{} g &= h \end{align}
+\end{document}

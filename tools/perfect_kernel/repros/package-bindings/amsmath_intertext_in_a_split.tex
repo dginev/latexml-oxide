@@ -1,0 +1,28 @@
+% `\gather@` and `\align@` give their display its `\intertext` (amsmath.sty:1568, :1819), and `\gather@` also sets the
+% `{split}` of an `{equation}` or `\[` (:2382-2406): it is valid in a `{split}`, `{aligned}`, `{cases}` or `{array}` there.
+% witness: 1905.03839, 1801.02861, math0508003 (`{equation}` with `{split}`)
+% preload: ar5iv.sty
+% oracle:  pdflatex 0 errors, every word below printed
+% engines: rust MAIN1779 9 errors ("Invalid use of", or ltx:p not allowed in a formula)
+% expect:  0 errors; the text is an XMText, its paragraphs or blocks in one box
+% status:  RED (MAIN1779) -> GREEN (INTERTEXT); outside them: reversion/intertext_in_aligned_reverts_to_intertext
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<XMText class="ltx_intertext" xml:id="S0.E1.m1.4">Aa Ab</XMText>`
+% row:     has `<XMText class="ltx_intertext" xml:id="S0.Ex1.m1.4">Ac</XMText>`
+% row:     has `<XMText xml:id="S0.E2.m2.4"><inline-block class="ltx_intertext" xml:id="S0.E2.m2.4.1"> <p xml:id="S0.E2.m2.4.1.1">Ba</p> <p xml:id="S0.E2.m2.4.1.2">Bb</p> </inline-block></XMText>`
+% row:     has `<XMText class="ltx_intertext" xml:id="S0.E3.m1.4"><inline-block xml:id="S0.E3.m1.4.1"> <p xml:id="S0.E3.m1.4.1.1">Bc</p> <itemize`
+% row:     has `<XMText class="ltx_intertext" xml:id="S0.E5.m1.4">Cb</XMText>`
+% row:     has `<XMText class="ltx_intertext" xml:id="S0.E6.m3.3">Cc</XMText>`
+% row:     page `Bc • Bd c=d (3)`
+\documentclass{article}
+\usepackage{amsmath,mathtools}
+\begin{document}
+\begin{equation}\begin{split} a &= b \\ \intertext{Aa Ab} c &= d \end{split}\end{equation}
+\[\begin{split} a &= b \\ \shortintertext{Ac} c &= d \end{split}\]
+\begin{align} \begin{split} a &= b \\ \intertext{Ba\endgraf Bb} c &= d \end{split} \end{align}
+\begin{gather} \begin{split} a &= b \intertext{Bc \begin{itemize}\item Bd \end{itemize}} c &= d \end{split} \end{gather}
+\begin{align} e &= \begin{aligned} a &= b \\ \intertext{Ca} c &= d \end{aligned} \end{align}
+\begin{gather} \begin{gathered} a = b \\ \shortintertext{Cb} c = d \end{gathered} \end{gather}
+\begin{align} e &= \begin{cases} a & b \\ \intertext{Cc} c & d \end{cases} \\ f &= \begin{array}{rl} a & b \\ \intertext{Cd} c & d \end{array} \end{align}
+\end{document}

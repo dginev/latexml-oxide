@@ -1,0 +1,14 @@
+% mechanism: `\tx@enc`, `\rmdefaultB` and `\bold@wt` are newtxmath.sty's; newpxmath.sty, which shares our symbol set, has none
+% oracle:  pdflatex (TL 2025) 0 `!`: "undefined undefined undefined"
+% status:  GREEN (MAIN1786, BINDGAPS2): the control of newtxmath_names_of_the_operators_font
+% requires: newpxmath.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     has `>undefined undefined undefined</p>`
+\documentclass{article}
+\usepackage{newpxmath}
+\makeatletter
+\newcommand\has[1]{\@ifundefined{#1}{undefined}{defined}}
+\begin{document}
+\has{tx@enc} \has{rmdefaultB} \has{bold@wt}
+\end{document}

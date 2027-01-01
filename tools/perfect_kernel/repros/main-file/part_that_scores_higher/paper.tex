@@ -1,0 +1,11 @@
+% witness: 1007.3522 (tables.tex was converted, an empty page; issue 1680)
+% layout:  an archive of this folder: paper.tex (plain TeX, ended by its own \endit), tables.tex (its macros, one of
+%         which names \end)
+% oracle:  pdftex paper.tex 0 errors: "CHOSE-MAIN"
+% engines: rust 0.8.0 and MAIN1772 tables.tex; perl paper.tex (every file read in is vetoed, Pack.pm:180-182)
+% expect:  paper.tex picked: a file with no class line is a part of the file that reads it in, whatever both score
+% status:  GREEN (RED on MAIN1772)
+\input tables
+\def\endit{\vfill\end}
+CHOSE-MAIN
+\endit

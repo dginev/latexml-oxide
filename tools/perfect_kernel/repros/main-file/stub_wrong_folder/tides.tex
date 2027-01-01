@@ -1,0 +1,12 @@
+% witness: synthetic: the shape of 2404.00467, one more file nowhere
+% layout:  an archive of this folder: tides.tex (the paper), a_stub.tex (asks for a preamble that is nowhere and for
+%         v1/tides)
+% oracle:  pdflatex -interaction=nonstopmode tides.tex 0 errors: "CHOSE-MAIN"; a_stub.tex stops at "File `preamble.tex'
+%         not found"
+% engines: rust MAIN1772 tides.tex
+% expect:  tides.tex picked: one file nowhere stops the stub, whatever the other is
+% status:  GREEN (control: GREEN on MAIN1772)
+\documentclass{article}
+\begin{document}
+CHOSE-MAIN
+\end{document}

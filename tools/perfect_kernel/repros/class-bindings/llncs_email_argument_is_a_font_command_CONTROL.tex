@@ -1,0 +1,15 @@
+% mechanism: llncs.cls:897 `\def\email#1{{\tt#1}}` braces the address: the `\texttt` of `\email\texttt{…}` meets the `}`
+% oracle:  pdflatex 4 `!`, 2 for each of the two times `\maketitle` sets the institutes: "Univ A, ann@a.org"
+% expect:  2 errors (set once here), the address kept
+% status:  CONTROL, GREEN (MAIN1784)
+% row:     errors 2
+% row:     warnings 0
+% row:     has `<contact name="E-mail " role="email">ann@a.org</contact>`
+\documentclass{llncs}
+\begin{document}
+\title{T}
+\author{Ann Able}
+\institute{Univ A, \email\texttt{ann@a.org}}
+\maketitle
+Text.
+\end{document}
