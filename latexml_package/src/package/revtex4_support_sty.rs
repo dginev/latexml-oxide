@@ -1423,7 +1423,7 @@ fn empty_before_next_call() -> Result<Tokens> {
 }
 
 /// What a contact command shows where its `address` prints nothing: its `label`, as the class prints `#1#2`
-/// (revtex4-1.cls:2383-2401; nucl-th0510012, 1202.1923, 1807.02088, 1810.13286). An e-mail where the label ends in
+/// (revtex4-1.cls:2383-2401; nucl-th0510012, 1405.5592, 1807.02088, 1810.13286). An e-mail where the label ends in
 /// addresses (`line_is_email_list`), the words before them its name; else a note without a name.
 fn left_out_contact(role: &str, label: Tokens, address: &Tokens) -> Result<Tokens> {
   // (the default label is ours: the class prints none)
