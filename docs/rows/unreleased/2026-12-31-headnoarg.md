@@ -4,7 +4,7 @@ v0.8.1:
 
   - HEADNOARGBRANCH — [expansion] a by-hand heading that steps its counter in both branches of a conditional
     (`\renewcommand\subsection[1][]{\ifx\relax#1\relax\refstepcounter{subsection}…\else\refstepcounter{subsection}…\fi}`) is stepped
-    twice, and a later `\subsection{P}` reads 1.5 for 1.3 (1.3 on 0.8.0, where the headings themselves gave Errors). None in 12,005
+    twice, and a later `\subsection{P}` reads 1.5 for 1.3 (1.3 on 0.8.0, which lost the labels of the headings themselves). None in 12,005
     papers. Fix: `numbered_by_hand` (`heading_number.rs`) drops the other conditional steps of the counter that numbers the element; 1
 
 LONG_TAIL:
