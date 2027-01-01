@@ -9,6 +9,10 @@ LONG_TAIL:
   - DOTSGROUPLOOP — [math] `$a\dots\x b$` with amsmath, `\def\x{\begingroup\x}`, still ends in `Fatal:oom:alloc_failed` with no
     document: the loop of `\lx@math@dots` that reads the following box (`amsmath_sty.rs`) needs `check_timeout_reading()?` as
     its first line, as `script_handler` and `\joinrel` have it. No paper seen; 1
+  - TITLEPAGERUNAWAY — [frontmatter] a class `\title` that loops over groups inside `{titlepage}` runs to the memory limit
+    (pdflatex stops at 255 groups): `TitleRunStart::ends` (`sect05.rs`) closes the open groups of a trial run only when the
+    run returned an error, so the replay loops above the limit. Cure: close them whenever the run met a limit
+    (`\renewcommand\title[1]{\gdef\@title{#1}\ifnum\c@page=99 \else\hbox{\loopy}\fi}`). No paper seen; 1
 
 ## Notes
 
@@ -32,3 +36,5 @@ LONG_TAIL:
 - (no row) A discarded run left the Fatal of a runaway latched on the exits that did not unlatch it (the title-page check over
   its budget): the document's later Errors were not counted. `restore_diagnostic_gates` owns the latch now; guard
   `a_discarded_scope_restores_the_resource_fatal_latch`.
+- (no row) A counter's label whose text run met a limit was digested again in math (`dialect.rs`, 1609.03070): the Fatal was
+  lost, or the memory. Such a run is kept; guards `group_loop_in_a_counter_label`, `group_loop_in_an_equation_number`.

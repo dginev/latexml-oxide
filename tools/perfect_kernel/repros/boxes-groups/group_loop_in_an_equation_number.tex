@@ -1,0 +1,16 @@
+% mechanism: the same label run for an equation's number, made in math: see `group_loop_in_a_counter_label.tex`.
+% oracle:  pdflatex stops: "TeX capacity exceeded, sorry [grouping levels=255]"
+% engines: rust MAIN1755 runs to the memory limit
+% expect:  one Fatal:Timeout:GroupLimit; the text before the loop
+% status:  RED (MAIN1755: Fatal of the memory budget) -> GREEN (GROUPDEPTHLIMIT)
+% row:     fatals 1
+% row:     errors 0
+% row:     warnings 0
+% row:     count 1 `Before.`
+\documentclass{article}
+\def\x{\begingroup\relax\x}
+\renewcommand\theequation{\hbox{\x}}
+\begin{document}
+Before. \begin{equation}a=b\end{equation}
+After.
+\end{document}

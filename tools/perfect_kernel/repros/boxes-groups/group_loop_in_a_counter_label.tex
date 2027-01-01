@@ -1,0 +1,20 @@
+% mechanism: LaTeXML digests a counter's label as text and, where that errs, again in math (1609.03070). A run that met the
+%          limit of open groups is not taken back: its Fatal is the document's, and a second run would loop again.
+% oracle:  pdflatex stops: "TeX capacity exceeded, sorry [grouping levels=255]"
+% engines: rust MAIN1755 runs to the memory limit
+% expect:  one Fatal:Timeout:GroupLimit; the text before the loop
+% status:  RED (MAIN1755: Fatal of the memory budget) -> GREEN (GROUPDEPTHLIMIT)
+% row:     fatals 1
+% row:     errors 0
+% row:     warnings 0
+% row:     count 1 `Before.`
+\documentclass{article}
+\def\x{\begingroup\x}
+\newcounter{c}\renewcommand\thec{\ifmmode\arabic{c}\else\mbox{\x}\fi}
+\begin{document}
+Before.
+
+\refstepcounter{c}
+
+After.
+\end{document}
