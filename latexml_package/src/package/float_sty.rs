@@ -41,15 +41,13 @@ LoadDefinitions!({
     "\\@namedef{lx@name@#1}{#2}\\@namedef{fname@#1}{#2}"
   );
 
-  // \float@endH — close marker for `[H]` placement floats (float.sty
-  // L103). Real def does box-placement layout (`\@endfloatbox\vskip
-  // \intextsep \box\@currbox \vskip\intextsep`); purely visual for
-  // PDF output. In XML/HTML the figure/table just closes via its
-  // environment-end. Stub as no-op so unrendered raw-loads don't
-  // emit "undefined". Witness: arXiv:2506.12112 / .15928 / .19294
-  // (`\begin{figure}[H] ... \end{figure}` chain). Companion stubs
-  // `\float@end`, `\float@dblend` follow the same pattern.
-  def_macro_noop("\\float@endH")?;
+  // `\float@endH` is what `\end<type>` means in an open `[H]` float (float.sty:79 `\let\end#1\float@endH`), so it ends
+  // the float: by our own end of the type, kept apart from the name, as a paper's `\endtable` may call it (2611.13872).
+  // With no float open it does nothing (2506.12112, 2506.15928, 2506.19294). `\float@end`, `\float@dblend` are stubs.
+  RawTeX!(
+    r"\let\lx@float@end@table\endtable\let\lx@float@end@figure\endfigure
+\def\float@endH{\ifx\@captype\@undefined\else\csname lx@float@end@\@captype\endcsname\fi}"
+  );
   def_macro_noop("\\float@end")?;
   def_macro_noop("\\float@dblend")?;
 
@@ -231,6 +229,11 @@ pub fn define_float_environment(ftype: &str, auxext: &str) -> Result<()> {
   create_float_env(ftype, &class, &style)?;
   let starred_name = s!("{ftype}*");
   create_float_env(&starred_name, &class, &style)?;
+  // (its end for `\float@endH`, float.sty above)
+  Let!(
+    T_CS!(s!("\\lx@float@end@{ftype}")),
+    T_CS!(s!("\\end{ftype}"))
+  );
 
   Ok(())
 }

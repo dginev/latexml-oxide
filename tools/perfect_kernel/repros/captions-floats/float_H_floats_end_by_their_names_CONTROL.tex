@@ -1,0 +1,24 @@
+% witness: 2506.12112, 2506.15928, 2506.19294 (the command named, or a float's internals used, with no [H] float to end)
+% oracle:  pdflatex 0 errors
+% engines: rust MAIN1772 and KNOWNCAUSEB the same
+% expect:  a float closed by its own \end, and a recipe that opens none, are as before
+% status:  CONTROL
+% row:     errors 0
+% row:     warnings 0
+% row:     has `CapA</caption> <p>A cell</p> </table> <para xml:id="p1"> <p>After A.</p>`
+% row:     has `<text font="bold">Alg</text> CapB</p> <p align="center">B text</p> <p>After B.</p> </para>`
+% row:     has `<p>C (not H)</p> </figure> <para xml:id="p2"> <p>After C.</p> </para>`
+\documentclass{article}
+\usepackage{float}
+\makeatletter
+\newenvironment{brk}{\begin{center}\hrule\renewcommand\caption[1]{\par\textbf{Alg} ##1\par}}{\end{center}}
+\newcommand\isH{\expandafter\ifx\csname end\@captype\endcsname\float@endH (H)\else(not H)\fi}
+\makeatother
+\begin{document}
+\begin{table}[H]\caption{CapA}A cell\end{table}
+After A.
+\begin{brk}\caption{CapB}B text\end{brk}
+After B.
+\begin{figure}[t]\caption{CapC}C \isH\end{figure}
+After C.
+\end{document}

@@ -1,0 +1,39 @@
+% mechanism: \float@endH is the end of an open [H] float (float.sty:79 \let\end#1\float@endH); ours did nothing. F: a paper's own
+%          \endtable calls it, so it may not call \end{table} (a loop)
+% witness: 2611.13872
+% oracle:  pdflatex 0 errors, "After" outside each float
+% engines: rust MAIN1772 = 6 Errors; 0.8.0 6; Perl has no \float@endH
+% status:  RED (MAIN1772) -> GREEN (KNOWNCAUSEB)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `CapA</caption> <p>A cell</p> </table> <para xml:id="p1"> <p>After A.</p> </para>`
+% row:     has `CapB</caption> <p>B fig</p> </figure> <para xml:id="p2"> <p>After B.</p> </para>`
+% row:     has `CapC</caption> <p framed="topbottom">C prog</p> </float> <para xml:id="p3"> <p>After C.</p> </para>`
+% row:     has `CapD</caption> <p framed="topbottom">D alg</p> </float> <para xml:id="p4"> <p>After D.</p>`
+% row:     has `CapE</caption> <p>E cell</p> </table> <para xml:id="S0.I1.i1.p1"> <p>After E.</p> </para> </item>`
+% row:     has `CapF</caption> <p align="center">F cell</p> </table> <para xml:id="p5"> <p>After F.</p> </para> </document>`
+\documentclass{article}
+\usepackage{float,algorithm}
+\floatstyle{ruled}\newfloat{prog}{htb}{lop}\floatname{prog}{Program}
+\makeatletter
+\let\otable\table \let\oalg\algorithm
+\newenvironment{tabA}{\otable[H]}{\float@endH}
+\newenvironment{figB}{\figure[H]}{\float@endH}
+\newenvironment{progC}{\prog[H]}{\float@endH}
+\newenvironment{algD}{\oalg[H]}{\float@endH}
+\makeatother
+\begin{document}
+\begin{tabA}\caption{CapA}A cell\end{tabA}
+After A.
+\begin{figB}\caption{CapB}B fig\end{figB}
+After B.
+\begin{progC}\caption{CapC}C prog\end{progC}
+After C.
+\begin{algD}\caption{CapD}D alg\end{algD}
+After D.
+\begin{itemize}\item \begin{tabA}\caption{CapE}E cell\end{tabA} After E.\end{itemize}
+\makeatletter\def\table[#1]{\let\table\otable\otable[H]\def\endtable{\end{center}\float@endH}}\makeatother
+\begin{table}[tp]\begin{center}\caption{CapF}F cell
+\end{table}
+After F.
+\end{document}
