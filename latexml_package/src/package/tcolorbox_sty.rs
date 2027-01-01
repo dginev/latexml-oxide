@@ -27,7 +27,7 @@ use latexml_core::keyval::split_keyval_source;
 
 use crate::{
   package::{
-    listings_sty::{listings_copy_raw_lines, lst_process_display, lst_run_body_via_input},
+    listings_sty::{lst_process_display, lst_run_body_via_input, verbatim_copy_raw_lines},
     pgfkeys_code_tex::newif_true,
   },
   prelude::*,
@@ -247,13 +247,14 @@ fn tcb_store_pending_title() {
 /// `\begin` line (`rest`), which listings' raw reader alone sees: in the signature's order
 /// (`tcb_begin_specs:<env>`, recorded by `tcb_xparse_listing`), a star or a `t<c>` token sets its
 /// boolean stand-in, a bracket, parenthesis, angle or brace group defines its argument's stand-in
-/// (`\lxtcbopt<slot>`, `\lxtcbbangopt`) — xparse skipping spaces before each but a `!` one. True
-/// when one was read: the options are then resolved again (`tcb_resolve_listing_mode`).
+/// (`\lxtcbopt<slot>`, `\lxtcbbangopt`) — xparse skipping spaces before each but a `!` one. Returns
+/// whether one was read — the options are then resolved again (`tcb_resolve_listing_mode`) — and what
+/// follows the last one.
 /// jsonparse-doc's `{ s o }` `macrodef` read `[key:storein]` here for its `hypertarget=#2`.
-pub(crate) fn tcb_grab_begin_line(environment: &str, mut rest: &str) -> bool {
+pub(crate) fn tcb_grab_begin_line<'a>(environment: &str, mut rest: &'a str) -> (bool, &'a str) {
   let specs = lookup_string(&format!("tcb_begin_specs:{environment}"));
   if specs.is_empty() {
-    return false;
+    return (false, rest);
   }
   let mut grabbed = false;
   for spec in specs.split('\u{1}') {
@@ -264,12 +265,12 @@ pub(crate) fn tcb_grab_begin_line(environment: &str, mut rest: &str) -> bool {
       continue;
     };
     let slot: String = chars.collect();
-    if bang != '!' {
-      rest = rest.trim_start();
-    }
-    if !rest.starts_with(open) {
+    // (the spaces before an argument go with it, those before text stay its own)
+    let at = if bang == '!' { rest } else { rest.trim_start() };
+    if !at.starts_with(open) {
       continue;
     }
+    rest = at;
     if matches!(kind, 's' | 't') {
       rest = &rest[open.len_utf8()..];
       let _ = digest(mouth::tokenize_internal(TeXString::assembled(format!(
@@ -318,7 +319,7 @@ pub(crate) fn tcb_grab_begin_line(environment: &str, mut rest: &str) -> bool {
     rest = &rest[close_at + close.len_utf8()..];
     grabbed = true;
   }
-  grabbed
+  (grabbed, rest)
 }
 
 #[rustfmt::skip]
@@ -445,7 +446,7 @@ LoadDefinitions!({
   // library load cannot restore the \tcbwritetemp path.
   DefPrimitive!(T_CS!("\\dispExample"), None, {
     bgroup();
-    let text = listings_copy_raw_lines("dispExample", None);
+    let text = verbatim_copy_raw_lines("dispExample");
     unread(Tokenize!(TeXString::assembled("\\end{dispExample}".to_string())));
     // `\tcbusetemp` = `\input` of the temp file (tcolorbox.sty:2820). Guard:
     // `perfect_kernel_batch56::dispexample_body_runs_with_live_catcodes`.
@@ -461,7 +462,7 @@ LoadDefinitions!({
   // {dispExample*}{options} — same, options are presentational.
   DefPrimitive!("\\lx@dispExampleStar{}", sub[(_opts)] {
     bgroup();
-    let text = listings_copy_raw_lines("dispExample*", None);
+    let text = verbatim_copy_raw_lines("dispExample*");
     unread(Tokenize!(TeXString::assembled("\\end{dispExample*}".to_string())));
     unread(lst_run_body_via_input("dispExampleStar", &text)?);
     unread(Tokens::new(lst_process_display(None, &text)));
@@ -481,7 +482,7 @@ LoadDefinitions!({
       Some(Stored::String(sym)) => with(sym, |s| s.to_string()),
       _ => String::from("tcbwritetemp"),
     };
-    let text = listings_copy_raw_lines(&env, None);
+    let text = verbatim_copy_raw_lines(&env);
     assign_value("TCB@templisting", Stored::String(pin(&text)), Some(Scope::Global));
     let jobname = do_expand(Tokens!(T_CS!("\\jobname")))
       .map(|t| t.to_string())
@@ -509,7 +510,7 @@ LoadDefinitions!({
       Some(Stored::String(sym)) => with(sym, |s| s.to_string()),
       _ => String::from("tcbverbatimwrite"),
     };
-    let text = listings_copy_raw_lines(&env, None);
+    let text = verbatim_copy_raw_lines(&env);
     // The raw `{tcblisting}` environment (tcblistingscore.code.tex:275-283)
     // passes `\kvtcb@listingfile` = `\jobname.listing`, which the later
     // `\tcbinputlisting@core` reads back EXPANDED: store under the expanded
@@ -538,7 +539,7 @@ LoadDefinitions!({
 
   DefPrimitive!(T_CS!("\\dispListing"), None, {
     bgroup();
-    let text = listings_copy_raw_lines("dispListing", None);
+    let text = verbatim_copy_raw_lines("dispListing");
     // Like \tcbwritetemp, dispListing RECORDS the example: consumers follow
     // it with `\tcbusetemp` (= `\input{\jobname.tcbtemp}`, raw tcolorbox) to
     // execute the source just displayed — witness incgraph.tex L722.

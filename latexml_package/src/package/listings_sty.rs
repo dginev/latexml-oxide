@@ -95,15 +95,16 @@ fn lst_rescan(tokens: Option<Tokens>) -> Option<Tokens> {
 /// a stale value must not re-resolve a later listing environment.
 /// Guards: `perfect_kernel_batch56::tcb_bang_leading_optional_reaches_options`,
 /// `perfect_kernel_batch59::tcb_listing_begin_line_edge_cases`.
-fn tcb_begin_line_arguments(environment: &str, rest: Option<&str>) {
+/// Returns what follows the arguments.
+fn tcb_begin_line_arguments<'a>(environment: &str, rest: Option<&'a str>) -> Option<&'a str> {
   let pending = lookup_value("tcb_pending_mode_opts");
   AssignValue!("tcb_pending_mode_opts" => Stored::None);
-  if let Some(Stored::Tokens(pending)) = pending
-    && let Some(rest) = rest
-    && tcolorbox_sty::tcb_grab_begin_line(environment, rest)
-  {
+  let rest = rest?;
+  let (grabbed, rest) = tcolorbox_sty::tcb_grab_begin_line(environment, rest);
+  if grabbed && let Some(Stored::Tokens(pending)) = pending {
     let _ = tcolorbox_sty::tcb_resolve_listing_mode(pending);
   }
+  Some(rest)
 }
 
 /// The input line a verbatim environment's `\begin` was read on, recorded (locally, `Stored::Int`) by a binding that
@@ -138,8 +139,14 @@ struct RawLines {
   own_end: bool,
 }
 
-/// [`listings_read_raw_lines`] for a body its package copies to a file unread, so that no escape opens in it: tcolorbox's
-/// (`\tcbverbatimwrite`, tcolorbox.sty:2726-2735) and piton's, which knows no listings key.
+/// [`listings_read_raw_lines`] for a tcolorbox listing box, which copies its body to a file unread, so that no escape opens
+/// in it ([`BeginLineScanner::Verbatim`]).
+pub fn verbatim_copy_raw_lines(environment: &str) -> String {
+  let scanner = BeginLineScanner::Verbatim { begin_line: None };
+  read_raw_lines_scanned(environment, None, scanner, false).text
+}
+
+/// [`listings_read_raw_lines`] for piton's body, in which no escape opens: piton knows no listings key.
 pub fn listings_copy_raw_lines(environment: &str, outer_env: Option<&str>) -> String {
   read_raw_lines_scanned(environment, outer_env, BeginLineScanner::Listings, false).text
 }
@@ -154,6 +161,10 @@ pub enum BeginLineScanner {
   /// reads them for fvextra's `VerbatimBuffer` (fancyvrb.sty:93-98; minted 3); minted 2's `VerbatimOut`, given its
   /// options already (minted2.sty:1133), scans them as text.
   FancyVrb { reads_options: bool },
+  /// verbatim's `\verbatim@start` (verbatim.sty:107-112), under tcolorbox (`\tcbverbatimwrite`, tcolorbox.sty:2726-2735):
+  /// what follows the box's arguments is the body's first line, and the body may end in it (2512.01295). `begin_line`: the
+  /// number of the `\begin` line, where the caller knows it.
+  Verbatim { begin_line: Option<i64> },
 }
 
 /// [`listings_read_raw_lines`] for a minted body, whose begin line fancyvrb scans ([`BeginLineScanner::FancyVrb`]).
@@ -234,7 +245,7 @@ fn read_raw_lines_scanned(
   if let Ok(Some(body)) = begin_line::argument_body(
     environment,
     outer_env,
-    scanner == BeginLineScanner::Listings,
+    !matches!(scanner, BeginLineScanner::FancyVrb { .. }),
   ) {
     return RawLines { text: body, own_end: true };
   }
@@ -250,19 +261,34 @@ fn read_raw_lines_scanned(
   })
   .unwrap_or(false);
   let mut ended = false;
-  let mut first_line = if pushback_holds_nonspace() && !line_end_only {
+  // Is the mouth still on the `\begin` line, an argument probe or none having read from it?
+  let on_begin_line = || match scanner {
+    BeginLineScanner::Verbatim { begin_line: Some(line) } => {
+      i64::from(get_input_locator().from_line) <= line
+    },
+    BeginLineScanner::Verbatim { begin_line: None } => {
+      peek_raw_current_line().is_none_or(|line| line.trim_start().starts_with(&begin))
+    },
+    _ => false,
+  };
+  let mut first_line = if !line_end_only
+    && (!pushback_holds_nonspace() || on_begin_line())
+    && matches!(scanner, BeginLineScanner::Verbatim { .. })
+  {
+    // (a blank rest is no line here; TeX prints one for `\begin{env} ⏎`)
+    let rest = read_raw_line();
+    ended = rest.is_none();
+    tcb_begin_line_arguments(environment, rest.as_deref())
+      .filter(|rest| !rest.trim().is_empty())
+      .map(str::to_string)
+  } else if pushback_holds_nonspace() && !line_end_only {
     // A begin-line argument the environment's mapping could not consume
     // leaves non-space pushback while the mouth is STILL on the `\begin`
     // line; that line is not content — re-inputting it re-entered the
     // environment without bound (tutodoc, simplebnf, istgame: MemoryBudget
     // fatal, sweep #41). Guard:
     // `perfect_kernel_batch56::tcb_listing_unmapped_begin_line_args_are_absorbed`.
-    // (Its arguments still reach a tcolorbox listing box: `{ o s }` + `\begin{env}*`.)
     let line = read_raw_current_line_from_start();
-    let rest = line
-      .as_deref()
-      .and_then(|l| l.trim_start().strip_prefix(begin.as_str()));
-    tcb_begin_line_arguments(environment, rest);
     // Where fvextra recorded the `\begin` line's number (fvextra_sty.rs), a later line is the body's first, whatever
     // it holds (`\begin{pythoncode}%` then a line `\begin{pythoncode}`); otherwise the line's text decides.
     match lookup_value(VERBATIM_BEGIN_LINE) {
@@ -277,22 +303,14 @@ fn read_raw_lines_scanned(
       }),
     }
   } else {
-    // leftover of the \begin line — not content, EXCEPT a tcolorbox listing
-    // box's arguments written after `\begin{env}`.
+    // leftover of the \begin line — not content.
     let leftover = read_raw_line();
     // (the reader of the options has reported an input that ended in them)
     ended = leftover.is_none();
-    // A tcolorbox listing box reads its arguments from that line; anything else
-    // there is dropped, with listings' own warning (listings.sty:2142-2145
-    // `\lstenv@DroppedWarning`).
-    let tcb_line = matches!(
-      lookup_value("tcb_pending_mode_opts"),
-      Some(Stored::Tokens(_))
-    );
-    tcb_begin_line_arguments(environment, leftover.as_deref());
+    // It is dropped with listings' own warning (listings.sty:2142-2145 `\lstenv@DroppedWarning`).
     // (a listing's options, after a space or not, are read already: `listing_options_follow`; 1606.07935)
     let options = |l: &str| match scanner {
-      BeginLineScanner::Listings => false,
+      BeginLineScanner::Listings | BeginLineScanner::Verbatim { .. } => false,
       BeginLineScanner::FancyVrb { reads_options } => {
         reads_options && l.trim_start().starts_with('[')
       },
@@ -312,11 +330,11 @@ fn read_raw_lines_scanned(
           begin_line::after_name_argument(strip_tex_comment(l).trim())
         },
         BeginLineScanner::Listings => strip_tex_comment(l).trim(),
-        BeginLineScanner::FancyVrb { .. } => l.trim(),
+        BeginLineScanner::FancyVrb { .. } | BeginLineScanner::Verbatim { .. } => l.trim(),
       })
-      .filter(|text| !tcb_line && !options_after_space && !text.is_empty());
+      .filter(|text| !options_after_space && !text.is_empty());
     match (dropped, scanner) {
-      (None, _) => {},
+      (None, _) | (_, BeginLineScanner::Verbatim { .. }) => {},
       (Some(_), BeginLineScanner::Listings) => Warn!(
         "latex",
         "(Listings)",
@@ -3773,6 +3791,7 @@ LoadDefinitions!({
     let default = opt_arg;
     let defined = env_name.clone();
     let read = move |_args: Vec<ArgWrap>| {
+        let begin_line = get_input_locator().from_line;
         let outer_env = lst_enclosing_environment(&env_name)?;
         let is_environment = outer_env.is_none();
         let cs = lst_environment_caller(&env_name, outer_env.as_deref());
@@ -3815,7 +3834,8 @@ LoadDefinitions!({
           end_code.substitute_parameters(&sub_args)
         };
         let outer_str = outer_env.unwrap_or_default();
-        let copied = if past_line { Tokens!(T_OTHER!("1")) } else { Tokens!() };
+        let copied =
+          if past_line { Tokens::new(ExplodeText!(&begin_line.to_string())) } else { Tokens!() };
         out.extend(Invocation!(T_CS!("\\lx@lstenv@body"),
           vec![
             copied,
@@ -3834,7 +3854,7 @@ LoadDefinitions!({
   // inside the `{` group the begin macro opened. Reads the raw listing body,
   // records the end code as the postamble (locally — undone at the `}`),
   // and emits the display followed by that postamble and the closing `}`.
-  // `copied`: a tcolorbox listing box ([`listings_copy_raw_lines`]). `outer`: [`lst_enclosing_environment`].
+  // `copied`: the number of a tcolorbox listing box's `\begin` line ([`BeginLineScanner::Verbatim`]). `outer`: [`lst_enclosing_environment`].
   DefMacro!("\\lx@lstenv@body{}{}{}{}", sub[(copied, name, outer, end_code)] {
     let env_name = name.to_string();
     let outer_str = outer.to_string();
@@ -3849,8 +3869,13 @@ LoadDefinitions!({
     // until `Fatal:Stomach:Recursion` (exsheets_en, sweep 39; pdflatex clean,
     // Perl escapes only because it never writes the round-trip file).
     // Guard: `perfect_kernel_batch56::lstnewenvironment_end_code_with_a_listing_does_not_recurse`.
+    let scanner = if copied.is_empty() {
+      BeginLineScanner::Listings
+    } else {
+      BeginLineScanner::Verbatim { begin_line: copied.to_string().parse().ok() }
+    };
     let RawLines { text, own_end } =
-      read_raw_lines_scanned(&env_name, outer_opt, BeginLineScanner::Listings, copied.is_empty());
+      read_raw_lines_scanned(&env_name, outer_opt, scanner, copied.is_empty());
     let gives_back_end = outer_opt.is_none() && own_end;
     // The flag is the environment's own: `\lxtcblistingmode` sets it in a tcolorbox box's start code,
     // and it is taken here — before a diverted body returns below — so a later plain
