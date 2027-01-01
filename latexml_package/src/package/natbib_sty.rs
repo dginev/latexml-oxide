@@ -1138,7 +1138,7 @@ LoadDefinitions!({
   });
 
   // natbib.sty:740-741: the public name, so an author's `\citeauthor` takes effect here (2211.06953).
-  DefMacro!("\\citefullauthor", "\\citeauthor*", protected => true);
+  DefMacro!("\\citefullauthor", "\\citeauthor*", robust => true);
 
   // \citeyear
   DefMacro!("\\lx@natbib@citeyear [][] Semiverbatim", sub[args] {
@@ -1187,12 +1187,12 @@ LoadDefinitions!({
 
   //======================================================================
   // 2.5 Forcing Upper Cased Name (SUPPOSED to capitalize first letter)
-  DefMacro!("\\Citet", "\\lx@natbib@citet");
-  DefMacro!("\\Citep", "\\lx@natbib@citep");
-  DefMacro!("\\Citealt", "\\lx@natbib@citealt");
-  DefMacro!("\\Citealp", "\\lx@natbib@citealp");
+  DefMacro!("\\Citet", "\\lx@natbib@citet", robust => true);
+  DefMacro!("\\Citep", "\\lx@natbib@citep", robust => true);
+  DefMacro!("\\Citealt", "\\lx@natbib@citealt", robust => true);
+  DefMacro!("\\Citealp", "\\lx@natbib@citealp", robust => true);
   // (natbib.sty:731-734 is its own code: `\renewcommand\citeauthor{\Citeauthor}` ends, 1712.03853, 1510.06955, 2006.11159)
-  DefMacro!("\\Citeauthor", "\\lx@natbib@citeauthor");
+  DefMacro!("\\Citeauthor", "\\lx@natbib@citeauthor", robust => true);
 
   //======================================================================
   // 2.6 Citation Aliasing
@@ -1211,12 +1211,17 @@ LoadDefinitions!({
   // Each a macro of the paper's to redefine, wrap or patch (`\let\cite\citep`, `\pretocmd{\citet}{…}`), unlocked where
   // Perl's three are locked (natbib.sty.ltxml:151, :191, :225; OXIDIZED_DESIGN_DIVERGENCES #1577); the kernel's `\cite`
   // lock (#88) ends here as natbib.sty:694 redefines `\cite`, but not for a style that only borrows this binding.
+  // Robust as there (`\DeclareRobustCommand`, :685-748): siunitx's `S` cell (`\protected@edef`) keeps the command whole
+  // (2008.06034, 2209.15605, 2411.00680, 2607.21120).
   for name in CITATION_COMMANDS {
     let code = T_CS!(s!("\\lx@natbib@{name}"));
-    def_macro(T_CS!(s!("\\{name}")), None, Tokens!(code), None)?;
+    let options = ExpandableOptions {
+      robust: true,
+      ..ExpandableOptions::default()
+    };
+    def_macro(T_CS!(s!("\\{name}")), None, Tokens!(code), Some(options))?;
   }
   if current_origin() != DefinitionOrigin::Borrowed {
-    Let!("\\cite ", "\\cite");
     AssignValue!("\\cite:locked" => false, Some(Scope::Global));
     AssignValue!("\\cite :locked@files" => false, Some(Scope::Global));
   }

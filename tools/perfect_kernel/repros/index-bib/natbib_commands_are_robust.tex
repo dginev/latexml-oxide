@@ -1,0 +1,30 @@
+% witness: 2008.06034, 2209.15605, 2411.00680, 2607.21120 (`{PPO} \citep{x}` in a siunitx S column)
+% oracle:  pdflatex 0 errors: "PPO(Foo et al., 2001)", "PPOFoo et al. 2001" in the S cells, "M1 (see Foo et al., 2001, p.)",
+%          "B (Foo et al., 2001)", "UP (Foo et al., 2001)"
+% natbib.sty:685-748 declares each citation command with `\DeclareRobustCommand`, so siunitx's `\protected@edef` of an S cell
+% keeps it whole. Expanded there, its key was read as a number ("Invalid number 'e'"), and `\citealt` left natbib's
+% brackets empty for the rest of the paper (cell 3, then B: "Foo et al., 2001").
+% status:  GREEN
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     count 13 `PPO<cite class="ltx_citemacro_`
+% row:     has `PPO<cite class="ltx_citemacro_citep">(<bibref bibrefs="k" separator=";" show="AuthorsPhrase1Year" yyseparator=","> <bibrefphrase>, </bibrefphrase> </bibref>)</cite></td>`
+% row:     has `B <cite class="ltx_citemacro_citep">(<bibref bibrefs="k" separator=";" show="AuthorsPhrase1Year" yyseparator=","> <bibrefphrase>, </bibrefphrase> </bibref>)</cite>.`
+% row:     has `M1 <cite class="ltx_citemacro_citep">(see <bibref bibrefs="k"`
+% row:     has `UP <cite class="ltx_citemacro_citep">(<bibref `
+% row:     count 1 `H X<cite class="ltx_citemacro_citep">(<bibref `
+\documentclass{article}
+\usepackage{siunitx,natbib,etoolbox}
+\makeatletter\newcommand\mysave[1]{\protected@edef\saved{#1}\saved}\makeatother
+\begin{document}
+\begin{tabular}{lS}
+1 & {PPO} \citep{k}\\ 2 & {PPO} \citet{k}\\ 3 & {PPO} \citealt{k}\\ 4 & {PPO} \citealp{k}\\ 5 & {PPO} \cite{k}\\
+6 & {PPO} \citeauthor{k}\\ 7 & {PPO} \citeyear{k}\\ 8 & {PPO} \Citet{k}\\ 9 & {PPO} \Citep*{k}\\ 10 & {PPO} \citeyearpar{k}\\
+11 & {PPO} \citefullauthor{k}\\ 12 & {PPO} \Citealt{k}\\ 13 & {PPO} \Citeauthor{k}\\ 14 & 1.5 \citep{k}
+\end{tabular}
+
+B \citep{k}. \mysave{M1 \citep[see][p.]{k}}. \MakeUppercase{up \citep{k}}.
+{\pretocmd{\citep}{X}{}{}H \citep{k}.} {\let\my\citet L \my{k}.}
+\begin{thebibliography}{9}\bibitem[{Foo et~al.(2001)Foo, Bar, and Baz}]{k} Foo.\end{thebibliography}
+\end{document}
