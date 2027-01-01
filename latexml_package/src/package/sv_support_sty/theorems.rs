@@ -103,20 +103,42 @@ fn in_the_class_style(
 
 /// Declares the theorem set of `class` but `{theorem}` through its `\spn@wtheorem`, which numbers it as the options say:
 /// as the paper's copy declares it, `without_copy` else. Fonts differ between copies (2407.03666, 2503.04577, 1801.05601's
-/// `{definition}`, 1405.1421's `{exercise}`), and some add theorems (2605.12819's `{assumption}`). A copy that leaves
+/// `{definition}`, 1405.1421's `{exercise}`), some add theorems (2605.12819's `{assumption}`), some number them as they
+/// like, by `\spnewtheorem{lemma}[theorem]` (2112.11044) or `\newtheorem{lemma}[theorem]` (1210.3539). A copy that leaves
 /// `{proof}` to amsthm or ntheorem (2401.17237, 1907.00888) gets the class's, as before.
 pub fn define_theorem_set(class: &str, without_copy: &str) -> Result<()> {
   use crate::shipped_class::{class_code_calls, shipped_class_text};
   let copy = shipped_class_text(class)?.unwrap_or_default();
+  // (llncs has its `\spnewtheorem` by now: the theorem gets an alias of the counter it names, `\@spothm`)
+  let spnewtheorem = if is_defined("\\spnewtheorem") {
+    "\\spnewtheorem"
+  } else {
+    "\\lx@spnewtheorem"
+  };
   let mut set = String::new();
-  for (command, ours) in [
-    ("\\spn@wtheorem", "\\spn@wtheorem"),
-    ("\\spnewtheorem*", "\\lx@spnewtheorem*"),
-  ] {
-    for call in class_code_calls(&copy, command, 4) {
-      set.push_str(ours);
-      set.push_str(&call);
+  let mut declared = Vec::new();
+  for (command, arguments) in class_code_calls(&copy, &[
+    ("\\spn@wtheorem", "mmmm"),
+    ("\\spnewtheorem*", "mmmm"),
+    ("\\spnewtheorem", "momomm"),
+    ("\\newtheorem", "momo"),
+  ]) {
+    let env = &arguments[0];
+    // `\newtheorem{proof}` is ntheorem's in 8 svmult copies, under `\theoremstyle{nonumberplain}` (1907.00888 :2472-2477,
+    // 2605.10553); of two in the branches of an `\if` the first is taken.
+    if env == "{theorem}"
+      || (command == "\\newtheorem" && env == "{proof}")
+      || declared.contains(env)
+    {
+      continue;
     }
+    set.push_str(match command {
+      "\\spnewtheorem" => spnewtheorem,
+      "\\spnewtheorem*" => "\\lx@spnewtheorem*",
+      _ => command,
+    });
+    set.extend(arguments.iter().map(String::as_str));
+    declared.push(env.clone());
   }
   raw_tex(if set.is_empty() { without_copy } else { &set })?;
   RawTeX!(
