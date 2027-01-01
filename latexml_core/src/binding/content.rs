@@ -3484,6 +3484,9 @@ enum Structure {
   Fi,
 }
 
+/// What a command begins with, in text that is read by its characters.
+const ESCAPE: char = '\\';
+
 fn in_name(c: char) -> bool { c.is_ascii_alphabetic() || c == '@' }
 
 /// Does `before` end in a command that takes the next one as a name: `\newif`, `\def`, `\string`, `\let`, `\let\a=`?
@@ -3491,7 +3494,7 @@ fn makes_a_name(before: &str) -> bool {
   fn last_command(text: &str) -> Option<(&str, &str)> {
     let text = text.trim_end();
     let (rest, name) = text.split_at(text.trim_end_matches(in_name).len());
-    Some((rest.strip_suffix('\\')?, name))
+    Some((rest.strip_suffix(ESCAPE)?, name))
   }
   let before = before.trim_end();
   match last_command(before.strip_suffix('=').unwrap_or(before)) {
@@ -3507,7 +3510,7 @@ fn structure_of(code: &str, from: usize) -> impl Iterator<Item = (usize, usize, 
   let mut next = from;
   std::iter::from_fn(move || {
     loop {
-      let at = next + code[next..].find(['\\', '{', '}'])?;
+      let at = next + code[next..].find([ESCAPE, '{', '}'])?;
       next = at + 1;
       match &code[at..next] {
         "{" => return Some((at, next, Structure::Group)),
