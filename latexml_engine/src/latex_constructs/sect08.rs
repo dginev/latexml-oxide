@@ -2600,8 +2600,13 @@ pub fn define_optional_internal(
     name.as_str()
   };
   let internal = T_CS!(s!("\\{}", printed));
-  let prefixed = params.as_ref().is_some_and(|params| !params.get_parameters().is_empty());
-  let options = ExpandableOptions { scope, ..declared_options(star, false, prefixed) };
+  let prefixed = params
+    .as_ref()
+    .is_some_and(|params| !params.get_parameters().is_empty());
+  let options = ExpandableOptions {
+    scope,
+    ..declared_options(star, false, prefixed)
+  };
   def_macro(internal, params, body.clone(), Some(options))?;
   Ok(Some(internal))
 }
