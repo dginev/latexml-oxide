@@ -1,0 +1,17 @@
+% mechanism: LaTeX's `\list` opens no box (latex.ltx:15848), so `\end` in one of the page ends the job (tex.web §1054).
+%   Our list's frame (`\lx@list`) carried the sign of a box, and `\stop` was refused there.
+% witness: synthetic
+% oracle:  pdflatex 0 `!`, "AFTER" absent
+% engines: rust (0.8.0) 0 errors; (MAIN1803) 1 error, "AFTER" printed
+% expect:  0 errors, 1 warning (the open list), no "AFTER"
+% status:  GREEN (ENDOPENJOB)
+% row:     errors 0
+% row:     warnings 1
+% row:     has `<p>a</p>`
+% row:     lacks `AFTER`
+\documentclass{article}
+\begin{document}
+T.\begin{list}{-}{}\item a
+\stop
+AFTER
+\end{document}

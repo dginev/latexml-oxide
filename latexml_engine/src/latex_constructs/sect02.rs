@@ -514,7 +514,7 @@ pub(crate) fn load() -> Result<()> {
   // streams — without the token the scan ran to the end of the file
   // (cntperchap_example, runcode_troubleshoot: "Missing argument
   // Until:\@@end", sweep 54). Our `\@@end` is the job-end primitive
-  // (tex_job.rs `\lx@end@document`: leave horizontal mode, flush).
+  // (sect13.rs `end_the_job`), not reached: the finalizer before it flushes the input.
   // Never reaches `\@kernel@after@enddocument@afterlastpage` (latex.ltx:20226-20260, in the
   // dump): it does `\tex_shipout:D\vbox to\textheight{…}` with the
   // "Temporary page!" text (latex.ltx:20261-20269), which the `\shipout`
@@ -579,11 +579,8 @@ pub(crate) fn load() -> Result<()> {
       if last == 0
         && let Some(name) = begun_environment()
       {
-        Error!(
-          "unexpected",
-          "\\end{document}",
-          s!("\\begin{{{name}}} ended by \\end{{document}}: the {name} ends here")
-        );
+        let message = s!("\\begin{{{name}}} ended by \\end{{document}}: the {name} ends here");
+        environment_left_open(&name, &message)?;
       }
       // (the body so ended swallowed the main matter: `\lx@add@frontmatter@until` marks its entry, OD #1097)
       assign_value("lx_frontmatter_open_at_end", true, Some(Scope::Global));
@@ -591,7 +588,7 @@ pub(crate) fn load() -> Result<()> {
     } else if lookup_bool("lx_abstract_owes_end") {
       // a `\begin{abstract}` a heading ended (`\lx@heading@ends@frontmatter`, sect05.rs) whose `\end{abstract}` never came
       assign_value("lx_abstract_owes_end", false, Some(Scope::Global));
-      Error!("unexpected", "\\end{document}", "\\begin{abstract} ended by \\end{document}");
+      environment_left_open("abstract", "\\begin{abstract} ended by \\end{document}")?;
     }
   });
   DefPrimitive!("\\lx@enddocument@hooks", sub[_args] {
@@ -722,7 +719,9 @@ pub(crate) fn load() -> Result<()> {
       // nothing is unwound, so it also covers the document frame's own hooks at its
       // close (`end_mode_opt`).
       AssignValue!("lx@ending@document" => true, Some(Scope::Global));
-      if !top_is_document || if_stack_depth() > 0 {
+      // (the abstract `\lx@end@open@frontmatter` ended for a `\stop`, see `environment_left_open`)
+      let ended_environment = lookup_string("lx@ending@job@environment");
+      if !top_is_document || if_stack_depth() > 0 || !ended_environment.is_empty() {
         let mut popped_lines: Vec<String> = Vec::new();
         let mut plain_groups = 0usize;
         while !(is_value_bound("current_environment", Some(0))
@@ -762,6 +761,9 @@ pub(crate) fn load() -> Result<()> {
           abandon_stack_frame()?;
         }
         let abandoned_frames = popped_lines.len();
+        if !ended_environment.is_empty() {
+          popped_lines.push(s!("Environment {ended_environment}"));
+        }
         // Perl latex_constructs.pool.ltxml:374-377: conditionals still open
         // are closed and reported ("(\end occurred when \iftrue on line N was
         // incomplete)", tex.web §1335).
@@ -787,9 +789,9 @@ pub(crate) fn load() -> Result<()> {
         );
         // Perl passes the lines as the warning's details, one per line after
         // the locator.
-        if popped_lines.is_empty() {
-          Warn!("unexpected", "\\end{document}", message);
-        } else {
+        // (§1335 says nothing where nothing is open: a class's `\document` that starts with `\endgroup`, tADP2e.cls:1092,
+        // leaves no document frame to find)
+        if !popped_lines.is_empty() {
           Warn!("unexpected", "\\end{document}", message, popped_lines.join("\n\t"));
         }
       }
@@ -822,6 +824,22 @@ pub(crate) fn load() -> Result<()> {
   // keeps this definition.
   Let!("\\lx@orig@enddocument", "\\end{document}", Scope::Global);
 
+  Ok(())
+}
+
+/// Reports the environment `name` that the document's end closed: LaTeX's error at `\end{document}` (latex.ltx:15394
+/// `\@checkend`). `\stop` and a class's own `\enddocument` check none, and TeX only notes the open groups (tex.web §1335):
+/// a line of the finalizer's Warning.
+fn environment_left_open(name: &str, message: &str) -> Result<()> {
+  if lookup_bool("lx@ending@job") {
+    assign_value(
+      "lx@ending@job@environment",
+      name.to_string(),
+      Some(Scope::Global),
+    );
+  } else {
+    Error!("unexpected", "\\end{document}", message);
+  }
   Ok(())
 }
 

@@ -1,0 +1,19 @@
+% mechanism: as `stop_in_an_open_abstract`, an `\abstract` with no end and an `\enddocument` of the document's own. The
+%   command opens no environment LaTeX checks.
+% witness: synthetic
+% oracle:  pdflatex 0 `!`, both paragraphs
+% engines: rust (0.8.0, MAIN1803) 0 errors, an empty document
+% expect:  0 errors, 0 warnings, both paragraphs
+% status:  GREEN (ENDOPENJOB)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<abstract inlist="toc" name="Abstract" xml:id="abstract1"> <p>Abstract words here.</p> <p>Second para.</p>`
+\documentclass{article}
+\makeatletter
+\def\enddocument{\@enddocumenthook\@checkend{document}\clearpage\deadcycles\z@\@@end}
+\makeatother
+\begin{document}
+\abstract Abstract words here.
+
+Second para.
+\end{document}

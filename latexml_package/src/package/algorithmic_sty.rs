@@ -69,6 +69,7 @@ LoadDefinitions!({
     after_digest => sub[_whatsit] {
       Let!("\\list", "\\lx@algorithmic@beginlist@inner");
       begin_mode("internal_vertical")?;
+      engine::latex_constructs::mark_frame_no_box(); // (a `\list`, which opens none: `\stop` in it ends the job)
     });
 
   declare_text_lines()?;

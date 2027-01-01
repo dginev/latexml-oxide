@@ -1,0 +1,37 @@
+% mechanism: `\ifinner` is the sign of TeX's enclosing list (tex.web §211). LaTeX's `\list` opens no box
+%   (latex.ltx:15848), so in one of the page it is false; our list's frame (`\lx@list`) has the sign of a box. To give it the
+%   sign of the place alone turns `listmini` and `listfig` wrong: those frames have no sign of their own (row STOPINNERMODE).
+% witness: synthetic
+% oracle:  pdflatex 0 `!`, VOUT for body, list, itemize, listlist, quote, trivlist, listthm, listafter, listafternote,
+%          listdisplay, listgroup, last; VIN for the others
+% engines: rust (0.8.0, MAIN1803, ENDOPENJOB) VIN for list, listlist, listthm, listafter, listafternote, listdisplay,
+%          listgroup
+% expect:  pdflatex's signs
+% status:  RED (row STOPINNERMODE; no rows)
+\documentclass{article}\usepackage{amsthm}
+\newtheorem{thm}{Theorem}
+\newenvironment{rl}{\begin{list}{-}{}\item }{\end{list}}
+\newcommand\V[1]{\par #1=\par\ifinner VIN\else VOUT\fi;\par}
+\begin{document}
+\V{body}
+\begin{rl}\V{list}\end{rl}
+\begin{itemize}\item \V{itemize}\end{itemize}
+\begin{rl}\begin{rl}\V{listlist}\end{rl}\end{rl}
+\begin{quote}\V{quote}\end{quote}
+\begin{trivlist}\item \V{trivlist}\end{trivlist}
+\begin{rl}\begin{thm}\V{listthm}\end{thm}\end{rl}
+\begin{minipage}{5cm}\begin{rl}\V{minilist}\end{rl}\end{minipage}
+
+\parbox{5cm}{\V{parbox}\begin{rl}\V{parboxlist}\end{rl}}
+\begin{rl}x \parbox{5cm}{\V{listparbox}}\V{listafter}\end{rl}
+\begin{figure}[h]\begin{rl}\V{figlist}\end{rl}\end{figure}
+A\footnote{\begin{rl}\V{notelist}\end{rl}}
+\begin{rl}x\footnote{\V{listnote}}\V{listafternote}\end{rl}
+\begin{tabular}{p{4cm}}\begin{rl}\V{celllist}\end{rl}\end{tabular}
+\setbox0\vbox{\begin{rl}\V{vboxlist}\end{rl}}\box0
+\begin{rl}$$x$$\V{listdisplay}\end{rl}
+\begin{rl}{\V{listgroup}}\end{rl}
+\begin{rl}x \begin{minipage}{5cm}\V{listmini}\end{minipage}\end{rl}
+\begin{rl}x \begin{figure}\V{listfig}\end{figure}\end{rl}
+\V{last}
+\end{document}

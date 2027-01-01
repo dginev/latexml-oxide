@@ -5489,6 +5489,23 @@ pub fn reset_float_box() -> Result<()> {
   Ok(())
 }
 
+/// Marks the current mode frame as ours alone: TeX opens no box there (a `\list`, a sub-file's body), though the frame
+/// has the sign of one (`INNER_BOX`). Read by `in_a_box`.
+pub fn mark_frame_no_box() { assign_frame_value(NO_BOX_FRAME, true); }
+
+const NO_BOX_FRAME: &str = "lx@frame@no@box";
+
+/// Whether TeX's enclosing list is a box (tex.web §211): some frame that `mark_frame_no_box` has not marked has the sign.
+/// A float's or a `{minipage}`'s has none (row STOPINNERMODE): one in or around a marked frame is known by its values.
+fn in_a_box() -> bool {
+  let is_box =
+    |frame| is_value_bound("INNER_BOX", Some(frame)) && !is_value_bound(NO_BOX_FRAME, Some(frame));
+  lookup_bool("INNER_BOX")
+    && (lookup_bool("lx@in@float")
+      || lookup_value(PANEL_BOX_PAGE).is_some()
+      || (0..get_frame_depth()).any(is_box))
+}
+
 /// The width registers a minipage of width `width` sets (latex.ltx:16312-16313 `\@iiiminipage`: `\hsize#4`,
 /// `\textwidth\hsize \columnwidth\hsize`, then `\@parboxrestore`'s `\linewidth\hsize`), in the current group: the
 /// `{minipage}` environment and the sub-float environments subcaption makes of one (subcaption.sty:70-92

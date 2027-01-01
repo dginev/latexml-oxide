@@ -3355,10 +3355,13 @@ cluster_regressions/bib_alpha_style.{tex,bib}`, entries `wide1`/`wide2`), under
 intent (a disambiguated body year) is what author-year styles like
 `apalike.bst` print, but the styles that actually reach this branch do not want
 it: `alpha.bst` prints the bare `1999` in the entry body, exactly as Perl
-already does. And Rust's author-year branch drops the first block's year
-outright (OXIDIZED_DESIGN #71), so "fixing" the sigil would change output *only*
-for the alpha and numeric styles — precisely where it would be wrong. Rust
-therefore matches Perl's behaviour, with the reason recorded at the seam
+already does. Rust's author-year branch leaves the first block's year out only
+where the label shown says it (entry 61), and the letter stands in that label.
+Where the label is a number or a letter alone, the block prints the bare year:
+as `alpha.bst` and the plain styles do, while `plainnat.bst` and `apalike.bst`
+print "2011a". The letter is the style's to add, so "fixing" the sigil would be
+wrong for the first and right only for the second. Rust therefore
+matches Perl's behaviour, with the reason recorded at the seam
 (`make_bibliography.rs`, `Formatter::Year`) and pinned by
 `06_cluster_bibliography::cluster_bib_alpha_style_labels`.
 
@@ -8159,7 +8162,7 @@ rows are spaced), the notes are units (`Formatter::Units`, biblatex's `\newunit`
 
 **Rust** (batch 56jt, `latexml_post::make_bibliography::get_fmt_spec`, shared by every `.bib`
 bibliography): an editor follows the author in the name block after ", "; a website's title and
-its parenthesized type follow the name after a space, as does `software`'s type after its key; the
+its parenthesized type follow the name after a space (`software` is formatted as misc since 1775); the
 elements a row's path matches are joined — `ltx:bib-note` (`note`, `howpublished`, `addendum`,
 `annote`) as units with ". " (`Formatter::Units`, BibTeX's `new.block`, biblatex's `\newunit`),
 any other row's (`organization` + `institution` in `ltx:bib-organization`) as a list with ", "
@@ -11891,7 +11894,7 @@ the document. Rust (62zg, biblatex_sty.rs): no global `\sort`. Witness 2609.3951
 `perfect_kernel_batch61::biblatex_leaves_sort_to_the_document`.
 
 The same binding's `\key` (biblatex.sty has none), `\keyword` (:1058-1060; biblatex.sty:9390 sets it in `\defbibfilter`'s
-group) and our `\except` (biblatex.sty:14485, in `\DefaultInheritance`'s) refused or overwrote a paper's own, and `\keyword`
+group) and our `\except` (biblatex.sty:14485, in `\DefaultInheritance`'s) refused or overwrote a paper's own, and our `\keyword`
 took its words to the title page: none is defined in the document now (2405.09412, 2605.30732, 2412.05265). Repros
 `index-bib/biblatex_group_names_{are_the_papers,defined_before_it,undefined_in_document}.tex`.
 

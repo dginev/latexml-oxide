@@ -1,0 +1,15 @@
+% mechanism: as `stop_ends_the_open_lists`, `\stop` in `\AtEndDocument`: the kernel's own end of the document is under
+%   way and its last step is still to come when the job ends.
+% witness: synthetic
+% oracle:  pdflatex 0 `!`, Z a section of its own
+% engines: rust (0.8.0) right; (MAIN1803) Z inside the item
+% expect:  0 errors, 1 warning (the open list), Z a child of the document
+% status:  GREEN (ENDOPENJOB)
+% row:     errors 0
+% row:     warnings 1
+% row:     has `</itemize> </para> <section inlist="toc" xml:id="S1">`
+\documentclass{article}
+\AtEndDocument{\section{Z}\stop}
+\begin{document}
+\begin{itemize}\item a
+\end{document}

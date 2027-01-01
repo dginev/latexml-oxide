@@ -836,6 +836,7 @@ pub(crate) fn load() -> Result<()> {
     properties => { Ok(stored_map!("number" => Stored::Int(lookup_int(LIST_NUMBER)))) },
     before_digest => {
       begin_mode("internal_vertical")?;
+      mark_frame_no_box(); // (`\list` opens none, latex.ltx:15848)
       open_list()?;
       // (the frame's name in messages)
       assign_value("groupInitiator", Stored::Token(T_CS!("\\lx@list")), None);

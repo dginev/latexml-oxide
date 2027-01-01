@@ -1,0 +1,32 @@
+% mechanism: a float, a `{minipage}` (latex.ltx:16305-16310), a `\parbox` and a note are boxes, where TeX refuses `\end`
+%   (tex.web §1051) and goes on, whether the list stands in the box or the box in the list. `\list` opens none
+%   (`stop_in_a_raw_list_ends_the_job`) and must not hide them.
+% witness: synthetic
+% oracle:  pdflatex 7 `!` ("You can't use `\end' in internal vertical mode"), every word
+% engines: rust (0.8.0) 0 errors, every word; (MAIN1803) 7 errors, every word
+% expect:  7 errors, every word
+% status:  CONTROL
+% row:     errors 7
+% row:     has `<p>ONE</p>`
+% row:     has `<p>TWO</p>`
+% row:     has `<p>THREE</p>`
+% row:     has `<p>FOUR</p>`
+% row:     has `FIVE</p>`
+% row:     has `<p>SIX</p>`
+% row:     has `SEVEN</note>`
+% row:     has `<p>LAST</p>`
+\documentclass{article}
+\newenvironment{rl}{\begin{list}{-}{}\item }{\end{list}}
+\begin{document}
+\begin{figure}\begin{rl}a \stop ONE\end{rl}\caption{C}\end{figure}
+
+\begin{minipage}{5cm}\begin{rl}b \stop TWO\end{rl}\end{minipage}
+
+\parbox{5cm}{\begin{rl}c \stop THREE\end{rl}}
+
+\begin{rl}d \begin{minipage}{5cm}e \stop FOUR\end{minipage}\end{rl}
+\begin{rl}f \begin{figure}g \stop FIVE\end{figure}\end{rl}
+\begin{rl}h \parbox{5cm}{i \stop SIX}\end{rl}
+\begin{rl}j\footnote{k \stop SEVEN}\end{rl}
+LAST
+\end{document}

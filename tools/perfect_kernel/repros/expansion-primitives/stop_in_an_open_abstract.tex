@@ -1,0 +1,17 @@
+% mechanism: an abstract the job ends inside of is ended first (`\lx@end@open@frontmatter`), or its text is lost. At
+%   `\end{document}` that is LaTeX's error (latex.ltx:15394 `\@checkend`); `\stop` checks no environment, TeX only notes the
+%   open groups (tex.web §1335): a warning.
+% witness: synthetic
+% oracle:  pdflatex 0 `!`, both texts
+% engines: rust (0.8.0, MAIN1803) 0 errors, the abstract lost
+% expect:  0 errors, 1 warning, the abstract kept
+% status:  GREEN (ENDOPENJOB)
+% row:     errors 0
+% row:     warnings 1
+% row:     has `<abstract inlist="toc" name="Abstract" xml:id="abstract1"> <p>Abstract words here.</p>`
+% row:     has `<p>Before words.</p>`
+\documentclass{article}
+\begin{document}
+Before words.
+\begin{abstract}Abstract words here.
+\stop

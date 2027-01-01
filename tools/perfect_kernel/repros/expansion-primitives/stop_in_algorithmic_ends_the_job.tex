@@ -1,0 +1,21 @@
+% mechanism: an `{algorithmic}` of the page is a `\list` (algorithmic.sty), which opens no box (latex.ltx:15848): `\end` in it
+%   ends the job (tex.web §1054). Our frame for its lines carried the sign of a box, and `\stop` was refused there.
+% witness: synthetic
+% oracle:  pdflatex 0 `!`, "AFTER" absent
+% engines: rust (0.8.0) 0 errors; (MAIN1810) 1 error, "AFTER" printed
+% expect:  0 errors, 1 warning (the open environment), no "AFTER"
+% status:  GREEN (ENDOPENJOB)
+% row:     errors 0
+% row:     warnings 1
+% row:     has `one`
+% row:     lacks `AFTER`
+\documentclass{article}
+\usepackage{algorithmic}
+\begin{document}
+Words.
+\begin{algorithmic}[1]
+\STATE one
+\stop
+\STATE AFTER
+\end{algorithmic}
+\end{document}
