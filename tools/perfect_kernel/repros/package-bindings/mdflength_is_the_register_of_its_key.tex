@@ -1,0 +1,52 @@
+% witness: 2410.18870, 1701.07010, 2310.00656 (the key's name printed in a drawing or a box)
+% oracle:  pdflatex (0 `!`), the values of the rows
+% engines: rust MAIN1799 and MAIN080 = `\mdflength` a register of 0pt that takes no argument: the key's name is printed;
+%          Perl alike (KNOWN_PERL_ERRORS 1766)
+% expect:  `\mdflength{x}` is the register `\mdf@x@length` (mdframed.sty:572) with the package's default (:192-232), set by its
+%          key in the frame's group (:96-107), a bare number in `defaultunit`s; an unknown name prints nothing
+% status:  RED (MAIN1799) -> GREEN (SIZEKEYS)
+% row:     errors 0
+% row:     warnings 1
+% row:     has `A=10.0pt; B=12.0pt; C=0.4pt; D=0.4pt; E=4.79993pt;`
+% row:     has `G=17.0pt; H=2.0pt; I=311.0pt; J=34.0pt; K=17.0pt;`
+% row:     has `L=9.0pt; M=2.0pt; F=345.0pt;`
+% row:     has `N=9.0pt; O=1.0pt;`
+% row:     has `P=17.0pt; Q=5.0pt; R=4.0pt; S=;`
+% row:     has `T=6.0pt;`
+\documentclass{article}
+\usepackage{calc}
+\usepackage[innerrightmargin=12pt]{mdframed}
+\newlength\Q
+\begin{document}
+A=\the\mdflength{innerleftmargin};
+B=\the\mdflength{innerrightmargin};
+C=\the\mdflength{linewidth};
+D=\the\mdflength{middlelinewidth};
+E=\the\mdflength{innertopmargin};
+
+\mdfsetup{innerleftmargin=17pt,leftmargin=2}%
+G=\the\mdflength{innerleftmargin};
+H=\the\mdflength{leftmargin};
+\setlength\Q{\linewidth-\mdflength{innerleftmargin}*2}I=\the\Q;
+\setlength\Q{2\mdflength{innerleftmargin}}J=\the\Q;
+\setbox0\hbox{a\hspace*{\mdflength{innerleftmargin}}}\setbox2\hbox{a}K=\the\dimexpr\wd0-\wd2\relax;
+
+\begin{mdframed}[innerleftmargin=9pt,innerrightmargin=\mdflength{leftmargin}]
+L=\the\mdflength{innerleftmargin};
+M=\the\mdflength{innerrightmargin};
+F=\the\mdflength{userdefinedwidth};
+\begin{mdframed}[linewidth=1pt]
+N=\the\mdflength{innerleftmargin};
+O=\the\mdflength{linewidth};
+\end{mdframed}
+\end{mdframed}
+
+P=\the\mdflength{innerleftmargin};
+\mdflength{innerleftmargin}=3pt\advance\mdflength{innerleftmargin}by 2pt
+Q=\the\mdflength{innerleftmargin};
+\setlength{\mdflength{innerleftmargin}}{4pt}R=\the\mdflength{innerleftmargin};
+S=\mdflength{nosuch};
+
+\newmdenv[innerleftmargin=6pt]{boxed}%
+\begin{boxed}T=\the\mdflength{innerleftmargin};\end{boxed}
+\end{document}
