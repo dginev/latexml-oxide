@@ -625,12 +625,10 @@ LoadDefinitions!({
   // \textcolor[model]{spec}{text}; color.sty:104 `\@textcolor` is
   // `\protect\leavevmode{\color#1{#2}#3}`: the paragraph starts before the colour
   // group, so `\everypar` material stays uncoloured and a leading `\hbox` is in
-  // horizontal mode (Perl color.sty.ltxml has no `\leavevmode`). `\protected` (:103, :157; xcolor.sty:809, :820): the
-  // look at a cell's head stops there, so a `&` ends the cell, not its argument (tex.web §785, §789; 2605.02247).
+  // horizontal mode (Perl color.sty.ltxml has no `\leavevmode`).
   DefMacro!(
     "\\textcolor[]{}{}",
-    "\\leavevmode{\\ifx.#1.\\color{#2}\\else\\color[#1]{#2}\\fi#3}",
-    protected => true
+    "\\leavevmode{\\ifx.#1.\\color{#2}\\else\\color[#1]{#2}\\fi#3}"
   );
 
   // \colorbox[model]{spec}{text}; color.sty:163-164 `\color@b@x` opens with
@@ -639,8 +637,7 @@ LoadDefinitions!({
   // 2605.21713 appendix_a.tex:186).
   DefMacro!(
     "\\colorbox[]{}{}",
-    "\\leavevmode\\hbox{\\ifx.#1.\\pagecolor{#2}\\else\\pagecolor[#1]{#2}\\fi#3}",
-    protected => true
+    "\\leavevmode\\hbox{\\ifx.#1.\\pagecolor{#2}\\else\\pagecolor[#1]{#2}\\fi#3}"
   );
   // color.sty:158 (xcolor.sty:821) `\color@box{[model]}{spec}`, the internal realboxes' `\Colorbox` calls
   // (realboxes.sty:268-270; witness 2411.07667): the user-level `\colorbox` it stands for.
