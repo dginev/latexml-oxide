@@ -1,0 +1,18 @@
+% witness: 2504.03830, 2607.00078 (`\PLS@Rotate{…}` around a wide page of their own)
+% oracle:  pdflatex 0 errors: "Wide x", "After", the table (pdflscape-nometadata.sty:156-222: the page's `/Rotate`, no text)
+% status:  GREEN
+% row:     errors 0
+% row:     warnings 0
+% row:     has `Wide x</p>`
+% row:     lacks `90`
+\documentclass{article}
+\usepackage{pdflscape}
+\makeatletter
+\def\myrotate{\ifodd\c@page\else+\fi 90}
+\g@addto@macro{\landscape}{\PLS@Rotate{\myrotate}}
+\begin{document}
+\begin{landscape}Wide \PLS@Rotate{180}\PLS@AddRotate{90}\PLS@RemoveRotate x\end{landscape}
+
+After
+\begin{landscape}\begin{table}T\caption{c}\end{table}\end{landscape}
+\end{document}

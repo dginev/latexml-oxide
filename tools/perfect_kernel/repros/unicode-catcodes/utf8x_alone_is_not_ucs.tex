@@ -1,0 +1,16 @@
+% witness: 2411.08252, 2608.26234 (csquotes.sty:45-50 refuses a document that has ucs)
+% oracle:  pdflatex 0 errors: "He said “yes” é, NOT." (utf8x.def:19-45 reads utf8.def unless ucs is loaded)
+% ucs's commands are ours to add for the papers of utf8x's era (utf8x_requires_ucs.tex): the package is not recorded.
+% status:  GREEN
+% requires: csquotes.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     has `He said <text class="ltx_inline-quote ltx_outerquote">“yes”</text> é, NOT.`
+\documentclass{article}
+\usepackage[utf8x]{inputenc}
+\usepackage{csquotes}
+\MakeOuterQuote{"}
+\makeatletter\@ifpackageloaded{ucs}{\def\U{LOADED}}{\def\U{NOT}}\makeatother
+\begin{document}
+He said "yes" é, \U.
+\end{document}

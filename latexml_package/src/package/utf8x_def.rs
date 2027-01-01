@@ -42,6 +42,13 @@ LoadDefinitions!({
   // utf8x.def:62 `\ifx\@nodocument\relax\else\AtEndOfPackage{\RequirePackage{ucs}}\fi`, which TL 2025's utf8x.def
   // reaches only with ucs already loaded, and its older versions always. ucs's binding carries its commands and none
   // of its processing, so a document of that era keeps `\PrerenderUnicode` (0706.2600, 0908.2125, 1305.0499).
-  // OXIDIZED_DESIGN_DIVERGENCES #1305, KNOWN_PERL_ERRORS #1459.
-  RawTeX!(r"\ifx\@nodocument\relax\else\AtEndOfPackage{\RequirePackage{ucs}}\fi");
+  // OXIDIZED_DESIGN_DIVERGENCES #1305, KNOWN_PERL_ERRORS #1459. That load is ours, so it is not recorded: csquotes.sty:45
+  // refuses a document with ucs (2411.08252, 2608.26234), and its own `\usepackage{ucs}` still loads it.
+  RawTeX!(r"\ifx\@nodocument\relax\else\AtEndOfPackage{\lx@utfviiix@ucs}\fi");
+  DefPrimitive!("\\lx@utfviiix@ucs", {
+    if !package_loaded("ucs") {
+      RequirePackage!("ucs");
+      unmark_loaded("ucs.sty");
+    }
+  });
 });

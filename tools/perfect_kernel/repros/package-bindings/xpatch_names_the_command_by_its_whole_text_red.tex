@@ -1,0 +1,20 @@
+% witness: 2207.11448 (1 Error), 2105.14426 (a stray "norepar"), 2308.07333 (oup-contemporary.cls:296 `\xapptocmd{\keypoints*}`)
+% oracle:  pdflatex 0 errors: "A Kz. B YsZ. D aBc. E a1c[1]. H ax1c[1]. L (<e>)." (xpatch.sty:51-123 `\xpatch_main:NN`: the
+%          name is the string of the whole text, `\csname kp*\endcsname`; a robust macro gives its `\rb␣`; a macro with an
+%          optional argument its `\\oq`)
+% engines: rust 1 Error: `*` is taken for the code, "Z" and the failure branches print; `\rb` unpatched; "E a[c1]1"; 0.8.0 2 Errors
+% expect:  0 errors; the oracle's line
+% status:  RED (no guard; row XPATCHNAME)
+\documentclass{article}
+\usepackage[T1]{fontenc}
+\usepackage{xpatch}
+\def\kp{K}\expandafter\def\csname kp*\endcsname{S}
+\xapptocmd{\kp*}{Z}{}{}\xpretocmd{\kp*}{Y}{}{}\xpatchcmd{\kp*}{S}{s}{}{}\xapptocmd\kp{z}{}{}
+\DeclareRobustCommand\rb{abc}\xpatchcmd{\rb}{b}{B}{}{}
+\DeclareRobustCommand\rc[1]{a#1c}\xapptocmd{\rc}{[#1]}{}{}
+\newcommand\oq[2][x]{a#1#2c}\xapptocmd{\oq}{[#2]}{}{}
+\newenvironment{ev*}{(}{)}\xapptocmd{\ev*}{<}{}{}\xpretocmd{\endev*}{>}{}{}
+\begin{document}
+A \kp. B \csname kp*\endcsname. D \rb. E \rc{1}. H \oq{1}.
+L \begin{ev*}e\end{ev*}.
+\end{document}

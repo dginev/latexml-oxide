@@ -1,0 +1,42 @@
+% witness: 2409.00303 (44 Errors: `\verb https://doi.org/…\` under `\verb{eprint}`, the `\` escaped the brace after it)
+% oracle:  pdflatex 0 errors: "eprint: https://doi.org/10.1\", "eprint: ab\_c~d{e}" (biblatex.sty:7934-7939: a `\verb` line is raw)
+% status:  GREEN
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<bib-links>https://doi.org/10.1\</bib-links>`
+% row:     has `<bib-links>ab\_c~d{e}</bib-links>`
+% row:     has `<bib-links>2001.01234</bib-links>`
+\begin{filecontents*}[overwrite]{\jobname.bbl}
+% $ biblatex auxiliary file $
+% $ biblatex bbl format version 3.3 $
+% Do not modify the above lines!
+\refsection{0}
+  \datalist[entry]{none/global//global/global/global}
+    \entry{a}{article}{}{}
+      \field{title}{Aa}
+      \verb{eprint}
+      \verb https://doi.org/10.1\
+      \endverb
+    \endentry
+    \entry{b}{article}{}{}
+      \field{title}{Bb}
+      \verb{eprint}
+      \verb ab\_c~d{e}
+      \endverb
+    \endentry
+    \entry{c}{article}{}{}
+      \field{title}{Cc}
+      \verb{eprint}
+      \verb 2001.01234
+      \endverb
+    \endentry
+  \enddatalist
+\endrefsection
+\endinput
+\end{filecontents*}
+\documentclass{article}
+\usepackage[backend=bibtex,sorting=none]{biblatex}
+\begin{document}
+\cite{a,b,c}
+\printbibliography
+\end{document}

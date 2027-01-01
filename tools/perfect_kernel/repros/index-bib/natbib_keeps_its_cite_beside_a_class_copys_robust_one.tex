@@ -1,0 +1,19 @@
+% witness: 1909.13150 (jfm.cls:1152 `\DeclareRobustCommand\cite`, natbib loaded after the class)
+% oracle:  pdflatex 0 errors, "A Foo (2001) B (Foo 2001) C Foo (2001)."
+% A class copy's robust `\cite` is two names, `\cite` and `\cite␣`; natbib's own (natbib.sty:694), loaded after it, replaces both.
+% status:  GREEN (control: the same before natbib's commands were robust)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `A <cite class="ltx_citemacro_cite"><bibref bibrefs="k" separator=";" show="Authors Phrase1YearPhrase2" yyseparator=",">`
+% row:     has `B <cite class="ltx_citemacro_citep">(<bibref bibrefs="k" `
+\begin{filecontents*}[overwrite]{robcite.cls}
+\ProvidesClass{robcite}\LoadClass{article}
+\DeclareRobustCommand\cite{\@ifnextchar[{\@tempswatrue\@citex}{\@tempswafalse\@citex[]}}
+\def\@cite#1#2{(#1\if@tempswa, #2\fi)}
+\end{filecontents*}
+\documentclass{robcite}
+\usepackage{natbib}
+\begin{document}
+A \cite{k} B \citep{k} C \citet{k}.
+\begin{thebibliography}{9}\bibitem[Foo(2001)]{k} Foo.\end{thebibliography}
+\end{document}

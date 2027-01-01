@@ -1,0 +1,29 @@
+% witness: 2310.01374 (`{restatable}{lemma}{x}[… \citet[Theorem 1]{b}]`), 1906.09247 (its text wrong, no Error)
+% oracle:  pdflatex 0 errors: each restatement prints its `[…]` as text, as the first printing does; D's keeps its option.
+%          thm-restate.sty:153 leaves `\ifx…\fi` between the theorem and its body, so the theorem finds no `[`
+% status:  GREEN
+% row:     errors 0
+% row:     warnings 0
+% row:     count 2 `TextA`
+% row:     count 2 `[NoteA <cite `
+% row:     count 2 `[NoteB] TextB`
+% row:     count 2 `[NoteC] TextC`
+% row:     count 2 `[NoteD] TextD`
+% row:     count 2 `(OptD)`
+% row:     count 2 `[NoteE] TextE`
+% row:     count 2 `[NoteF] TextF`
+\documentclass{article}
+\usepackage{natbib,amsmath,amsthm,thmtools,thm-restate}
+\newtheorem{lemma}{Lemma}
+\declaretheorem[name=Theorem]{thm}
+\newenvironment{wrap}{\begin{lemma}}{\end{lemma}}
+\begin{document}
+\begin{restatable}{lemma}{La}[NoteA \citet[Theorem 1]{b}] TextA\end{restatable} \La*
+\begin{restatable}{thm}{Lb}[NoteB] TextB\end{restatable} \Lb*
+\begin{restatable}{lemma}{Lc}
+ [NoteC] TextC\end{restatable} \Lc*
+\begin{restatable}[OptD]{lemma}{Ld}[NoteD] TextD\end{restatable} \Ld*
+\begin{restatable}{wrap}{Le}[NoteE] TextE\end{restatable} \Le*
+\begin{thm}[restate=Lf][NoteF] TextF\end{thm} \Lf*
+\begin{thebibliography}{9}\bibitem[Foo(2001)]{b} Foo\end{thebibliography}
+\end{document}

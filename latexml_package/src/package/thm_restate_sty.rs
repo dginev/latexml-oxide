@@ -200,6 +200,9 @@ LoadDefinitions!({
         tokens.extend([T_OTHER!("["), T_BEGIN!()]);
         tokens.extend(opt.iter().copied());
         tokens.extend([T_END!(), T_OTHER!("]")]);
+      } else {
+        // (there `\ifx…\fi` still stands between the theorem and its body, whose own `[` is text: 2310.01374, 1906.09247)
+        tokens.push(T_CS!("\\relax"));
       }
     };
     let mut tokens = vec![T_CS!("\\begingroup")];

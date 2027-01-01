@@ -1,0 +1,15 @@
+% witness: 1210.2863 (the babel form: german_option_list_read_before_makeatletter.tex); ngerman.sty reads the list too
+% oracle:  pdflatex 0 errors: "Text ä „b“ 5. Januar 2020 ngerman. X."
+% status:  GREEN
+% requires: ngerman.sty babel-de.ini
+% row:     errors 0
+% row:     warnings 0
+% row:     has `Text ä „b“ 5. Januar 2020 ngerman. X.`
+\documentclass{article}
+\def\@foo{X}
+\usepackage[T1]{fontenc}
+\usepackage{ngerman}
+\begin{document}
+\month=1 \day=5 \year=2020
+Text "a "`b"' \today\ \languagename. \@foo.
+\end{document}

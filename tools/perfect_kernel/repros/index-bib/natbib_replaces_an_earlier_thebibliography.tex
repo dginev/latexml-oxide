@@ -1,0 +1,23 @@
+% witness: 2104.10674 (ieeeconf.cls has no `{thebibliography}`: the paper defines one in its preamble, then loads natbib)
+% oracle:  pdflatex 0 errors, "REFS", "[1] Entry one" (natbib.sty:1063 `\renewenvironment{thebibliography}`)
+% The paper's own, written while `@` is no letter, reads `\@` and "biblabel".
+% status:  GREEN
+% row:     errors 0
+% row:     warnings 0
+% row:     lacks `OLD`
+% row:     count 1 `<bibitem `
+\begin{filecontents*}[overwrite]{nobib.cls}
+\ProvidesClass{nobib}\LoadClass{minimal}
+\let\@listi\relax\newcounter{section}\def\thesection{\arabic{section}}\newcommand\newblock{}\newcommand\refname{REFS}
+\def\section{\@startsection{section}{1}{0pt}{1ex}{1ex}{\bfseries}}\let\sectionmark\@gobble
+\end{filecontents*}
+\documentclass{nobib}
+\newenvironment{thebibliography}[1]{OLD\list{\@biblabel{1}}{\settowidth\labelwidth{\@biblabel{#1}}}}{\endlist}
+\def\@fnsymbol#1{X}
+\usepackage[numbers]{natbib}
+\begin{document}
+T \cite{a}.
+\begin{thebibliography}{10}
+\bibitem{a} Entry one
+\end{thebibliography}
+\end{document}

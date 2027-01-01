@@ -1,0 +1,24 @@
+% witness: 1705.03368 (84 Errors), 1706.08954 (15): an error that a command in a `\pdftooltip` text raises (usebib's "Undefined key")
+%          is silent in a PDF string (hyperref.sty:551 `\let\GenericError\@gobblefour`): cell H
+% oracle:  pdflatex 0 errors; the annotations' /Contents and /TU: "one\rtwo", "margin & bold it ö", "filename a2 {z} < \"k\"", "x_y 100%", "x redred",
+%          "in math", "t1 t2" (pdfcomment.sty:2801-2833 `\pdfstringdef`: a bare `_`, `^`, `$` goes, `\_` stays)
+% status:  GREEN
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<note role="pdfcomment">one<break/>two</note>`
+% row:     has `<note role="pdfmargincomment">margin &amp; bold it ö</note>`
+% row:     has `<note role="tooltip">filename a2 {z} &lt; "k"</note>`
+% row:     has `<note role="pdfmarkupcomment">x_y 100%</note>`
+% row:     has `<note role="tooltip">x redred</note>`
+% row:     has `tex="a_{x}+1"`
+% row:     has `<note role="tooltip">in math</note>`
+% row:     has `<note role="tooltip">t1 t2</note>`
+\documentclass{article}
+\usepackage{xcolor,pdfcomment}
+\newcommand\mine[1]{\emph{#1}}
+\begin{document}
+A \pdfcomment{one\textCR two}. B \pdfmargincomment[author=Me]{margin \& \textbf{bold} \mine{it} \"o}.
+C \pdftooltip{b}{file_name a^2 \{z\} < "k"}. D \pdfmarkupcomment[color=red]{mark}{x\_y 100\%}.
+E \pdftooltip{see}{\textcolor{red}{x} {\color{red}red}}. F $a_{\pdftooltip{x}{in math $\alpha$}}+1$. G \pdftooltip{d}{}.
+H \pdftooltip{x}{t1 \PackageError{p}{m}{h}t2}.
+\end{document}

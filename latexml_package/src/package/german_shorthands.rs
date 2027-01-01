@@ -120,7 +120,8 @@ pub(crate) fn define_quote_shorthands(language: &str) -> Result<()> {
 \def\mdqon{\shorthandon{"}}\def\mdqoff{\shorthandoff{"}}"#
   );
   // (the Austrian and Swiss `.ldf` files `\input` these under their own name, each time; a binding is read once)
-  let asked = do_expand(Tokenize!(
+  // (`@` a letter, whatever it is in the document: 1210.2863)
+  let asked = do_expand(TokenizeInternal!(
     r"\CurrentOption,\csname opt@babel.sty\endcsname,\@classoptionslist"
   ))?
   .to_string();
