@@ -28023,8 +28023,8 @@ formula before and is now a display, as in TeX. Bindings whose TeX body is an
 `\hbox` declare `mode => "restricted_horizontal"` and do not look through: `{sideways}`, `{turn}`, `{rotate}`
 (rotating.sty:69-92), `{Sbox}` (fancybox.sty:167), `{measuredfigure}` (threeparttable.sty:122-128), `{rotatebox}`
 (as graphics.sty:445-451's `\rotatebox`); pdflatex errs once at each `\]`. A frontmatter field the class sets in a
-paragraph (title, date, note, affiliation; not an author's name or line, nor REVTeX's date) records it too, so a display
-opens there, and one that prints nothing is dropped (queue_digest.rs `set_in_a_paragraph`; 1603.00963, hep-ph0205172).
+paragraph (title, date, note, affiliation; not an author's name or line, nor REVTeX's date but RMP's) records it too, so a
+display opens there, and one that prints nothing is dropped, which is LaTeXML's own (queue_digest.rs `set_in_a_paragraph`; 1603.00963, hep-ph0205172).
 **Perl behavior**: latex_constructs.pool.ltxml:2077 `\[` is `\lx@begin@display@math` in every mode: the display opens
 in the cell, the label is lost and the rest of the paper is set as math (51 Errors on the repro; KNOWN_PERL_ERRORS
 #1432); in a mode-less binding environment's body its `$$` is two empty formulas (KNOWN_PERL_ERRORS #576).
