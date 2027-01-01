@@ -10,7 +10,8 @@ v0.8.2:
     switch off too, 1 Error where the paper defines its own `\cellcolor` (0 before aastex 6.x took colortbl from its
     copies). Its `[table]{xcolor}` is taken only at a line TeX surely reads, so 1 Error, as before (0 in TeX and 0.8.0),
     under a switch that is on, in `\AtEndOfClass` or `\AtBeginDocument`, in the braces of `\@ifclasswith{…}{}{…}`, in the
-    `\else` of `\ifx\undefinedd\iffalse`, and with blanks inside the braces (`{ xcolor }`). No copy of the census has one; 2
+    `\else` of `\ifx\undefinedd\iffalse`, with blanks inside the braces (`{ xcolor }`), and after an escaped
+    `\%` in braces. No aastex copy of the census has one; 2410.10526 has the last in another file; 2
 
 LONG_TAIL:
 
