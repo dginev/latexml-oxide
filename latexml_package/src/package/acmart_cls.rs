@@ -253,7 +253,14 @@ yysep={,},notesep={, }}}
   // the float's image, which HTML carries where PDF cannot (float_description.rs, shared with oup-authoring-template's
   // `\figalttext`).
   define_float_description("\\Description")?;
-  DefMacro!("\\Description[]{}", sub[(short, long)] {
+  // (at the `}` of a caption it has no long text: TeX takes the `\par` that ends the caption; 2502.05661, 2505.05428)
+  DefMacro!("\\Description[]", sub[(short)] {
+    let next = read_non_space()?;
+    let at_end = next.is_some_and(|t| t.get_catcode() == Catcode::END);
+    if let Some(next) = next {
+      unread_one(next);
+    }
+    let long = if at_end { Tokens!() } else { read_arg(ExpansionLevel::Off)? };
     Ok(float_description_tokens(short.as_ref(), &long))
   });
 
