@@ -35,7 +35,7 @@ pub(crate) fn guess_page(keys: &str) -> Result<()> {
   set_page(keys)
 }
 
-/// The class options geometry can only report: keys that need a value (keyval.sty:49-57 `\KV@default`).
+/// The class options geometry can only report: keys that need a value (keyval.sty:52-56 `\KV@default`).
 fn is_refused(option: &str) -> bool {
   let key = s!("\\KV@Gm@{option}");
   is_defined(&key) && !is_defined(&s!("{key}@default"))
