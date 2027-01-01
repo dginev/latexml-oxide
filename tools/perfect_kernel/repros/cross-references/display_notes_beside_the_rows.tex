@@ -1,0 +1,21 @@
+% witness: 2605.29777, 2210.13935, 2502.11323, 2107.02579, 2105.04240 (a footnote in or after an `{aligned}`: on no page)
+% oracle:  latex.ltx:17673-17688 `\footnotemark` sets the raised mark where it stands, `\footnote` its text at the foot.
+%          pdflatex (TL 2025) 0 `!`: after a display the mark starts the line below it; the numbers 1a to 7.
+% expect:  on the page every note once, in the row before it, else in the first row of its group; no id twice
+% status:  RED (MAIN080, MAIN1769: the XML holds all, the page none of those outside a paragraph row: the group's
+%          template printed its rows alone, as Perl's, KNOWN_PERL_ERRORS 1753) -> GREEN (DISPLAYNOTES)
+%          Guard on the page: perfect_kernel_batchdisplaynotes::display_notes_beside_the_rows_reach_the_page
+% preload: ar5iv.sty
+\documentclass{article}
+\usepackage{amsmath}
+\begin{document}
+\begin{subequations}\footnote[11]{Before.}\begin{equation} a=1 \end{equation}\footnote[12]{Between.}
+\begin{equation} a=2 \end{equation}\footnote[13]{After.}\footnote[14]{Twin.}\end{subequations}
+\begin{subequations}\begin{align} b&=1 \intertext{Words\footnote[21]{In words.} between.} b&=2 \end{align}\footnote[22]{Nested.}
+\begin{equation}\begin{aligned} b&=3\footnotemark[23]\\ b&=4\end{aligned}\end{equation}\footnotetext[23]{Aligned.}\end{subequations}
+\begin{subequations} Only words.\footnote[31]{Said.} \end{subequations}
+\begin{subequations}\footnote[41]{No row.}\end{subequations}
+\begin{equation*}\begin{aligned} d&=1\\ d&=2\end{aligned}\footnote[51]{Behind.}\end{equation*}
+Text\footnote{Foot \begin{equation}\begin{aligned} e&=1\footnotemark[61] \\ e&=2\end{aligned}\end{equation}}.
+\begin{equation} f=1\footnote[71]{Own.} \end{equation}
+\end{document}

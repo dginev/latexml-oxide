@@ -1,0 +1,144 @@
+% witness: none (form rows: what stands beside the formula in each display of amsmath)
+% oracle:  amstext.sty `\text` and the kernel's `\mbox` set words in the formula; amsmath.sty:1187-1199 `\intertext`
+%          and mathtools.sty's `\shortintertext` set a paragraph between two rows (`\noalign`) and leave the numbers
+%          alone; amsthm.sty:316-391 `\qedhere` sets the symbol in the display, in `{align}` in the number's place;
+%          amsmath.sty:2766-2769 `\eqno` and `\leqno`. pdflatex (TL 2025) 0 `!`; the numbers run 1 to 35, the words
+%          as written, `\footnotemark[7]` a raised 7, the symbol 9 times.
+% expect:  every word once, in its display or between its rows; the numbers 1 to 35
+% status:  RED (MAIN080: `\qedhere` in a row of `{align}` beside its number) -> GREEN (MAIN1766)
+% preload: ar5iv.sty
+% requires: mathtools.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<equation labels="LABEL:o1" xml:id="S1.E1"> <tags> <tag>(1)</tag> <tag role="refnum">1</tag> </tags> <Math mode="display" tex="o=0"`
+% row:     has `<equation xml:id="S1.Ex1"> <Math mode="display" tex="a=b\quad\text{brwa $q$ brwb}"`
+% row:     has `<equation xml:id="S1.Ex2"> <Math mode="display" tex="\mbox{brwc }a=b\mbox{ brwd by (\ref{o1})}"`
+% row:     has `<equation xml:id="S1.Ex4"> <Math mode="display" tex="a=b\;\parbox{56.9055pt}{brwe brwf}"`
+% row:     has `<equation xml:id="S1.Ex7"> <Math mode="display" tex="a=b\quad\text{eswa $q$ eswb}"`
+% row:     has `<equation xml:id="S1.Ex8"> <Math mode="display" tex="\mbox{eswc }a=b\mbox{&#10;eswd by (\ref{o1})}"`
+% row:     has `<equation xml:id="S1.Ex10"> <Math mode="display" tex="a=b\;\parbox{56.9055pt}{eswe eswf}"`
+% row:     has `<equation xml:id="S1.E2"> <tags> <tag>(2)</tag> <tag role="refnum">2</tag> </tags> <Math mode="display" tex="a=b\quad\text{eqwa $q$ eqwb}"`
+% row:     has `<equation xml:id="S1.E3"> <tags> <tag>(3)</tag> <tag role="refnum">3</tag> </tags> <Math mode="display" tex="\mbox{eqwc }a=b\mbox{ eqwd&#10;by (\ref{o1})}"`
+% row:     has `<equation xml:id="S1.E4"> <tags> <tag>(4)</tag> <tag role="refnum">4</tag> </tags> <Math mode="display" tex="a=b\quad\eqref{o1}"`
+% row:     has `<equation xml:id="S1.E5"> <tags> <tag>(5)</tag> <tag role="refnum">5</tag> </tags> <Math mode="display" tex="a=b\;\parbox{56.9055pt}{eqwe eqwf}"`
+% row:     has `<equation xml:id="S1.E6"> <tags> <tag>(6)</tag> <tag role="refnum">6</tag> </tags> <Math mode="display" tex="a=b"`
+% row:     has `<equation xml:id="S1.E7"> <tags> <tag>(7)</tag> <tag role="refnum">7</tag> </tags> <Math mode="display" tex="a=b\qed"`
+% row:     has `<equation xml:id="S1.E8"> <tags> <tag>(8)</tag> <tag role="refnum">8</tag> </tags> <MathFork> <Math tex="\displaystyle a=b\;\text{alwa}"`
+% row:     has `<equation xml:id="S1.E9"> <tags> <tag>(9)</tag> <tag role="refnum">9</tag> </tags> <note mark="7" role="footnotemark" xml:id="footnotex4"><tags> <tag>7</tag> <tag role="refnum">7</tag> <tag role="typerefnum">footnote 7</tag> </tags></note> <MathFork> <Math tex="\displaystyle c=d\mbox{ alwd}"`
+% row:     has `<equation xml:id="S1.E10"> <tags> <tag>(10)</tag> <tag role="refnum">10</tag> </tags> <MathFork> <Math tex="\displaystyle a=b"`
+% row:     has `<equation xml:id="S1.E11"> <tags> <tag>(11)</tag> <tag role="refnum">11</tag> </tags> <MathFork> <Math tex="\displaystyle c=d"`
+% row:     has `<equation xml:id="S1.E12"> <tags> <tag>(12)</tag> <tag role="refnum">12</tag> </tags> <MathFork> <Math tex="\displaystyle u=v"`
+% row:     has `<equation xml:id="S1.E13"> <tags> <tag>(13)</tag> <tag role="refnum">13</tag> </tags> <MathFork> <Math tex="\displaystyle a=b"`
+% row:     has `<equation xml:id="S1.Ex16"> <MathFork> <Math tex="\displaystyle a=b\;\text{aswa}"`
+% row:     has `<equation xml:id="S1.Ex17"> <note mark="7" role="footnotemark" xml:id="footnotex5"><tags> <tag>7</tag> <tag role="refnum">7</tag> <tag role="typerefnum">footnote 7</tag> </tags></note> <MathFork> <Math tex="\displaystyle c=d\mbox{ aswd}"`
+% row:     has `<equation xml:id="S1.E14"> <tags> <tag>(14)</tag> <tag role="refnum">14</tag> </tags> <MathFork> <Math tex="\displaystyle a=b\;\text{atwa}"`
+% row:     has `<equation xml:id="S1.E15"> <tags> <tag>(15)</tag> <tag role="refnum">15</tag> </tags> <note mark="7" role="footnotemark" xml:id="footnotex6"><tags> <tag>7</tag> <tag role="refnum">7</tag> <tag role="typerefnum">footnote 7</tag> </tags></note> <MathFork> <Math tex="\displaystyle c=d\mbox{ atwd}"`
+% row:     has `<equation xml:id="S1.E16"> <tags> <tag>(16)</tag> <tag role="refnum">16</tag> </tags> <MathFork> <Math tex="\displaystyle a=b"`
+% row:     has `<equation xml:id="S1.E17"> <tags> <tag>(17)</tag> <tag role="refnum">17</tag> </tags> <MathFork> <Math tex="\displaystyle c=d"`
+% row:     has `<equation xml:id="S1.E18"> <tags> <tag>(18)</tag> <tag role="refnum">18</tag> </tags> <MathFork> <Math tex="\displaystyle u=v"`
+% row:     has `<equation xml:id="S1.E19"> <tags> <tag>(19)</tag> <tag role="refnum">19</tag> </tags> <MathFork> <Math tex="\displaystyle a=b"`
+% row:     has `<equation xml:id="S1.E20"> <tags> <tag>(20)</tag> <tag role="refnum">20</tag> </tags> <MathFork> <Math tex="\displaystyle c=d\qed"`
+% row:     has `<equation xml:id="S1.E21"> <tags> <tag>(21)</tag> <tag role="refnum">21</tag> </tags> <MathFork> <Math tex="\displaystyle a=b\;\text{flwa}"`
+% row:     has `<equation xml:id="S1.E22"> <tags> <tag>(22)</tag> <tag role="refnum">22</tag> </tags> <note mark="7" role="footnotemark" xml:id="footnotex7"><tags> <tag>7</tag> <tag role="refnum">7</tag> <tag role="typerefnum">footnote 7</tag> </tags></note> <MathFork> <Math tex="\displaystyle c=d\mbox{ flwd}"`
+% row:     has `<equation xml:id="S1.E23"> <tags> <tag>(23)</tag> <tag role="refnum">23</tag> </tags> <MathFork> <Math tex="\displaystyle a=b"`
+% row:     has `<equation xml:id="S1.E24"> <tags> <tag>(24)</tag> <tag role="refnum">24</tag> </tags> <MathFork> <Math tex="\displaystyle c=d"`
+% row:     has `<equation xml:id="S1.E25"> <tags> <tag>(25)</tag> <tag role="refnum">25</tag> </tags> <MathFork> <Math tex="\displaystyle u=v"`
+% row:     has `<equation xml:id="S1.E26"> <tags> <tag>(26)</tag> <tag role="refnum">26</tag> </tags> <MathFork> <Math tex="\displaystyle a=b"`
+% row:     has `<equation xml:id="S1.E27"> <tags> <tag>(27)</tag> <tag role="refnum">27</tag> </tags> <MathFork> <Math tex="\displaystyle c=d\qed"`
+% row:     has `<equation xml:id="S1.E28"> <tags> <tag>(28)</tag> <tag role="refnum">28</tag> </tags> <Math mode="display" tex="\displaystyle a=b\;\text{gawa}"`
+% row:     has `<equation xml:id="S1.E29"> <tags> <tag>(29)</tag> <tag role="refnum">29</tag> </tags> <Math mode="display" tex="\displaystyle c=d\mbox{ gawd}"`
+% row:     has `<equation xml:id="S1.E30"> <tags> <tag>(30)</tag> <tag role="refnum">30</tag> </tags> <Math mode="display" tex="\displaystyle a=b"`
+% row:     has `<equation xml:id="S1.E31"> <tags> <tag>(31)</tag> <tag role="refnum">31</tag> </tags> <Math mode="display" tex="\displaystyle c=d"`
+% row:     has `<equation xml:id="S1.E32"> <tags> <tag>(32)</tag> <tag role="refnum">32</tag> </tags> <Math mode="display" tex="\displaystyle u=v"`
+% row:     has `<equation xml:id="S1.E33"> <tags> <tag>(33)</tag> <tag role="refnum">33</tag> </tags> <Math mode="display" tex="\displaystyle a=b"`
+% row:     has `<equation xml:id="S1.E34"> <tags> <tag>(34)</tag> <tag role="refnum">34</tag> </tags> <Math mode="display" tex="\displaystyle c=d\qed"`
+% row:     has `<equation xml:id="S1.Ex23"> <Math mode="display" tex="\displaystyle a=b\;\text{gswa}"`
+% row:     has `<equation xml:id="S1.Ex24"> <Math mode="display" tex="\displaystyle c=d\mbox{ gswd}"`
+% row:     has `<equation xml:id="S1.E35"> <tags> <tag>(35)</tag> <tag role="refnum">35</tag> </tags> <Math mode="display" tex="a\text{ muwa}\\&#10;=b\mbox{ muwb}"`
+% row:     has `<equation xml:id="S1.Ex30"> <Math mode="display" tex="a\text{ mswa}\\&#10;=b\mbox{ mswb}"`
+% row:     has `<equation xml:id="S1.Ex31"> <Math mode="display" tex="\begin{array}[]{rl}a&amp;=b\;\text{arwa}\\&#10;\noalign{\hbox{arwb}}c&amp;=d\;\mbox{arwc}\end{array}\quad\text{arwd}"`
+% row:     has `<equation xml:id="S1.Ex32"> <Math mode="display" tex="\begin{aligned} a&amp;=b\;\text{adwa}\\&#10;\noalign{\hbox{adwb}}c&amp;=d\;\mbox{adwc}\end{aligned}\quad\text{adwd}"`
+% row:     has `<equation xml:id="S1.Ex33"> <Math mode="display" tex="\begin{split}a&amp;=b\;\text{spwa}\\&#10;\noalign{\hbox{spwb}}c&amp;=d\;\mbox{spwc}\end{split}\quad\text{spwd}"`
+% row:     has `<equation xml:id="S1.Ex34"> <Math mode="display" tex="\begin{gathered}a=b\;\text{gdwa}\\&#10;\noalign{\hbox{gdwb}}c=d\;\mbox{gdwc}\end{gathered}\quad\text{gdwd}"`
+% row:     has `<equation xml:id="S1.Ex35"> <Math mode="display" tex="\begin{cases}a&amp;=b\;\text{cawa}\\&#10;\noalign{\hbox{cawb}}c&amp;=d\;\mbox{cawc}\end{cases}\quad\text{cawd}"`
+% row:     has `<equation xml:id="S1.Ex36"> <Math mode="display" tex="\begin{cases}a&amp;=b\;\text{dcwa}\\&#10;\noalign{\hbox{dcwb}}c&amp;=d\;\mbox{dcwc}\end{cases}\quad\text{dcwd}"`
+% row:     has `<tags> <tag><text class="ltx_markedasmath" xml:id="S1.Ex13.1">(brwx)</text></tag> </tags>`
+% row:     has `<tags> <tag><Math text="ddwx" xml:id="S1.Ex14.m2">`
+% row:     has `<p class="ltx_intertext" xml:id="S1.EGx1.1">alwb alwc`
+% row:     has `<p class="ltx_intertext" xml:id="S1.EGx2.1">alwe`
+% row:     has `<p class="ltx_intertext" xml:id="S1.EGx4.1">aswb aswc`
+% row:     has `<p class="ltx_intertext" xml:id="S1.EGx5.1">aswe`
+% row:     has `<p class="ltx_intertext" xml:id="S1.EGx7.1">atwb atwc`
+% row:     has `<p class="ltx_intertext" xml:id="S1.EGx8.1">atwe`
+% row:     has `<p class="ltx_intertext" xml:id="S1.EGx10.1">flwb flwc`
+% row:     has `<p class="ltx_intertext" xml:id="S1.EGx11.1">flwe`
+% row:     has `<p class="ltx_intertext" xml:id="S1.EGx13.1">gawb gawc`
+% row:     has `<p class="ltx_intertext" xml:id="S1.EGx14.1">gawe`
+% row:     has `<p class="ltx_intertext" xml:id="S1.EGx16.1">gswb gswc`
+% row:     has `<p class="ltx_intertext" xml:id="S1.EGx17.1">gswe`
+% row:     count 9 `role="footnotemark"`
+% row:     count 13 `∎`
+% row:     has `<text class="ltx_markedasmath" xml:id="S1.EGx2.2.1">alwf</text>`
+% row:     has `<text xml:id="S1.EGx2.2.2.1">alwf</text>`
+% row:     has `<text class="ltx_markedasmath" xml:id="S1.EGx5.2.1">aswf</text>`
+% row:     has `<text xml:id="S1.EGx5.2.2.1">aswf</text>`
+% row:     has `<text class="ltx_markedasmath" xml:id="S1.EGx8.2.1">atwf</text>`
+% row:     has `<text xml:id="S1.EGx8.2.2.1">atwf</text>`
+% row:     has `<text class="ltx_markedasmath" xml:id="S1.EGx11.2.1">flwf</text>`
+% row:     has `<text xml:id="S1.EGx11.2.2.1">flwf</text>`
+% row:     has `<text xml:id="S1.EGx14.2.1">gawf</text>`
+% row:     has `<text xml:id="S1.EGx17.2.1">gswf</text>`
+\documentclass{article}
+\usepackage{mathtools,amsthm}
+\begin{document}
+\section{One}
+\begin{equation} o = 0 \label{o1} \end{equation}
+\[ a = b \quad\text{brwa $q$ brwb} \] \[ \mbox{brwc } a = b \mbox{ brwd by (\ref{o1})} \]
+\[ a = b \quad\eqref{o1} \] \[ a = b \;\parbox{2cm}{brwe brwf} \] \[ a = b \footnotemark[7] \]
+\begin{proof} \[ a = b \qedhere \]\end{proof}
+\begin{equation*} a = b \quad\text{eswa $q$ eswb} \end{equation*} \begin{equation*} \mbox{eswc } a = b \mbox{
+eswd by (\ref{o1})} \end{equation*}
+\begin{equation*} a = b \quad\eqref{o1} \end{equation*} \begin{equation*} a = b \;\parbox{2cm}{eswe eswf}
+\end{equation*} \begin{equation*} a = b \footnotemark[7] \end{equation*}
+\begin{proof} \begin{equation*} a = b \qedhere \end{equation*}\end{proof}
+\begin{equation} a = b \quad\text{eqwa $q$ eqwb} \end{equation} \begin{equation} \mbox{eqwc } a = b \mbox{ eqwd
+by (\ref{o1})} \end{equation}
+\begin{equation} a = b \quad\eqref{o1} \end{equation} \begin{equation} a = b \;\parbox{2cm}{eqwe eqwf}
+\end{equation} \begin{equation} a = b \footnotemark[7] \end{equation}
+\begin{proof} \begin{equation} a = b \qedhere \end{equation}\end{proof}
+\[ a = b \eqno\mbox{(brwx)} \] $$ a = b \leqno{\rm (ddwx)} $$
+\begin{align} a &= b \;\text{alwa} \\ \intertext{alwb alwc $q$} c &= d \mbox{ alwd}\footnotemark[7] \end{align}
+\begin{align} a &= b \\ \shortintertext{alwe} c &= d \\ \noalign{\hbox{alwf}} u &= v \end{align}
+\begin{proof} \begin{align} a &= b \\ c &= d \qedhere \end{align}\end{proof}
+\begin{align*} a &= b \;\text{aswa} \\ \intertext{aswb aswc $q$} c &= d \mbox{ aswd}\footnotemark[7]
+\end{align*}
+\begin{align*} a &= b \\ \shortintertext{aswe} c &= d \\ \noalign{\hbox{aswf}} u &= v \end{align*}
+\begin{proof} \begin{align*} a &= b \\ c &= d \qedhere \end{align*}\end{proof}
+\begin{alignat}{1} a &= b \;\text{atwa} \\ \intertext{atwb atwc $q$} c &= d \mbox{ atwd}\footnotemark[7]
+\end{alignat}
+\begin{alignat}{1} a &= b \\ \shortintertext{atwe} c &= d \\ \noalign{\hbox{atwf}} u &= v \end{alignat}
+\begin{proof} \begin{alignat}{1} a &= b \\ c &= d \qedhere \end{alignat}\end{proof}
+\begin{flalign} a &= b \;\text{flwa} \\ \intertext{flwb flwc $q$} c &= d \mbox{ flwd}\footnotemark[7]
+\end{flalign}
+\begin{flalign} a &= b \\ \shortintertext{flwe} c &= d \\ \noalign{\hbox{flwf}} u &= v \end{flalign}
+\begin{proof} \begin{flalign} a &= b \\ c &= d \qedhere \end{flalign}\end{proof}
+\begin{gather} a = b \;\text{gawa} \\ \intertext{gawb gawc $q$} c = d \mbox{ gawd}\footnotemark[7] \end{gather}
+\begin{gather} a = b \\ \shortintertext{gawe} c = d \\ \noalign{\hbox{gawf}} u = v \end{gather}
+\begin{proof} \begin{gather} a = b \\ c = d \qedhere \end{gather}\end{proof}
+\begin{gather*} a = b \;\text{gswa} \\ \intertext{gswb gswc $q$} c = d \mbox{ gswd}\footnotemark[7]
+\end{gather*}
+\begin{gather*} a = b \\ \shortintertext{gswe} c = d \\ \noalign{\hbox{gswf}} u = v \end{gather*}
+\begin{proof} \begin{gather*} a = b \\ c = d \qedhere \end{gather*}\end{proof}
+\begin{multline} a \text{ muwa} \\ = b \mbox{ muwb} \end{multline}
+\begin{multline*} a \text{ mswa} \\ = b \mbox{ mswb} \end{multline*}
+\[\begin{array}{rl} a &= b \;\text{arwa} \\ \noalign{\hbox{arwb}} c &= d \;\mbox{arwc}
+\end{array}\quad\text{arwd}\]
+\[\begin{aligned} a &= b \;\text{adwa} \\ \noalign{\hbox{adwb}} c &= d \;\mbox{adwc}
+\end{aligned}\quad\text{adwd}\]
+\[\begin{split} a &= b \;\text{spwa} \\ \noalign{\hbox{spwb}} c &= d \;\mbox{spwc} \end{split}\quad\text{spwd}\]
+\[\begin{gathered} a = b \;\text{gdwa} \\ \noalign{\hbox{gdwb}} c = d \;\mbox{gdwc}
+\end{gathered}\quad\text{gdwd}\]
+\[\begin{cases} a &= b \;\text{cawa} \\ \noalign{\hbox{cawb}} c &= d \;\mbox{cawc} \end{cases}\quad\text{cawd}\]
+\[\begin{dcases} a &= b \;\text{dcwa} \\ \noalign{\hbox{dcwb}} c &= d \;\mbox{dcwc}
+\end{dcases}\quad\text{dcwd}\]
+\end{document}

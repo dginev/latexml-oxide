@@ -289,7 +289,7 @@
           <xsl:with-param name="context" select="$context"/>
         </xsl:apply-templates>
       </xsl:if>
-      <xsl:apply-templates select="ltx:equationgroup | ltx:equation | ltx:p">
+      <xsl:apply-templates select="ltx:equationgroup | ltx:equation | ltx:p | ltx:note">
         <xsl:with-param name="context" select="$context"/>
       </xsl:apply-templates>
       <xsl:if test="ltx:tags and not(descendant::ltx:equation[ltx:tags]) and $eqnopos='right'">
@@ -465,6 +465,42 @@
     <func:result select="$groups/ltx:equationgroup | $groups/ltx:equation | $groups/ltx:p"/>
   </func:function>
 
+  <!-- (latexml-oxide) A group's own ltx:note (a footnote after a display, or in an {aligned} that became a group) by the
+       row that shows it, one row each: the row before the note, else the first after it, else the group without rows. -->
+  <xsl:key name="row-notes" match="ltx:equationgroup/ltx:note" use="generate-id(f:note-row(.))"/>
+  <xsl:variable name="group-notes" select="//ltx:note[parent::ltx:equationgroup]"/>
+
+  <!-- (latexml-oxide) The notes a row shows. The first key() builds every key of the sheets, so only where there are any. -->
+  <func:function name="f:row-notes">
+    <xsl:param name="row"/>
+    <xsl:choose>
+      <xsl:when test="$group-notes"><func:result select="key('row-notes',generate-id($row))"/></xsl:when>
+      <xsl:otherwise><func:result select="$group-notes"/></xsl:otherwise>
+    </xsl:choose>
+  </func:function>
+
+  <func:function name="f:note-row">
+    <xsl:param name="note"/>
+    <xsl:variable name="before"
+                  select="$note/preceding-sibling::*[self::ltx:equationgroup or self::ltx:equation or self::ltx:p][1]"/>
+    <xsl:choose>
+      <xsl:when test="$before"><func:result select="f:edge-row($before,true())"/></xsl:when>
+      <xsl:otherwise><func:result select="f:edge-row($note/..,false())"/></xsl:otherwise>
+    </xsl:choose>
+  </func:function>
+
+  <!-- (latexml-oxide) The last or first row of a group, through nested groups; a row, or a group without rows, itself. -->
+  <func:function name="f:edge-row">
+    <xsl:param name="node"/>
+    <xsl:param name="last"/>
+    <xsl:variable name="rows" select="f:rowkids($node[self::ltx:equationgroup])"/>
+    <xsl:choose>
+      <xsl:when test="$rows and $last"><func:result select="f:edge-row($rows[last()],$last)"/></xsl:when>
+      <xsl:when test="$rows"><func:result select="f:edge-row($rows[1],$last)"/></xsl:when>
+      <xsl:otherwise><func:result select="$node"/></xsl:otherwise>
+    </xsl:choose>
+  </func:function>
+
   <func:function name="f:shown-constraints">
     <xsl:param name="nodes"/>
     <func:result select="$nodes/ltx:constraint[not(@hidden='true')]"/>
@@ -519,6 +555,9 @@
       <xsl:element name="{f:blockelement($context,'div')}" namespace="{$html_ns}">
         <xsl:call-template name="add_id"/>
         <xsl:call-template name="add_attributes"/>
+        <xsl:apply-templates select="f:row-notes(.)">
+          <xsl:with-param name="context" select="$context"/>
+        </xsl:apply-templates>
         <xsl:apply-templates select="ltx:equationgroup" mode="aligned">
           <xsl:with-param name="context" select="$context"/>
         </xsl:apply-templates>
@@ -732,8 +771,8 @@
                select="f:if(ancestor-or-self::*[contains(@class,'ltx_fleqn')],'left','center')"/>
     <xsl:param name="extrapad" select="0"/>
     <!-- (latexml-oxide) an aligned equation's own ltx:note children (a footnote in an
-         align row floats to the equation, beside the MathFork): rendered in the row's
-         right padding cell, since a tr holds only cells (OXIDIZED_DESIGN #272). -->
+         align row floats to the equation, beside the MathFork) and its group's: rendered in the
+         row's right padding cell, since a tr holds only cells (OXIDIZED_DESIGN #272). -->
     <xsl:param name="notes" select="/.."/>
     <xsl:text>&#x0A;</xsl:text>
     <xsl:element name="{f:blockelement($context,'td')}" namespace="{$html_ns}">
@@ -826,6 +865,9 @@
         <xsl:apply-templates>
           <xsl:with-param name="context" select="$context"/>
         </xsl:apply-templates>
+        <xsl:apply-templates select="f:row-notes(.)">
+          <xsl:with-param name="context" select="$context"/>
+        </xsl:apply-templates>
         <xsl:apply-templates select="." mode="inalignment-end">
           <xsl:with-param name="ncolumns" select="$ncolumns"/>
           <xsl:with-param name="context" select="$context"/>
@@ -868,6 +910,9 @@
               <xsl:if test="$context != 'inline'">
                 <xsl:attribute name="colspan"><xsl:value-of select="$ncolumns+3"/></xsl:attribute>
               </xsl:if>
+              <xsl:apply-templates select="f:row-notes(.)">
+                <xsl:with-param name="context" select="$context"/>
+              </xsl:apply-templates>
             </xsl:element>
           </xsl:element>
         </xsl:if>
@@ -978,6 +1023,10 @@
     <xsl:choose>
       <!-- Case 1: (possibly) Multi-line equation -->
       <xsl:when test="ltx:MathFork/ltx:MathBranch[1]/ltx:tr">
+        <!-- (latexml-oxide) a note after the MathFork is of a row after the first (base_xmath.rs
+             equationgroup_join_rows): it stands in the last, as does one after the equation -->
+        <xsl:variable name="rows" select="ltx:MathFork/ltx:MathBranch[1]/ltx:tr"/>
+        <xsl:variable name="lastnotes" select="ltx:note[not(following-sibling::ltx:MathFork)] | f:row-notes(.)"/>
         <xsl:element name="{f:blockelement($context,'tr')}" namespace="{$html_ns}">
           <!-- Note that the id is only going on the 1st row! -->
           <xsl:if test="$need_id">
@@ -1003,10 +1052,11 @@
           <xsl:call-template name="eq-right">
             <xsl:with-param name="context" select="$context"/>
             <xsl:with-param name="extrapad" select="$ncolumns - f:countcolumns(ltx:MathFork/ltx:MathBranch[1]/tr[1])"/>
-            <xsl:with-param name="notes" select="ltx:note"/>
+            <xsl:with-param name="notes" select="ltx:note[following-sibling::ltx:MathFork] | $lastnotes[count($rows) = 1]"/>
           </xsl:call-template>
         </xsl:element>
-        <xsl:for-each select="ltx:MathFork/ltx:MathBranch[1]/ltx:tr[position() &gt; 1]">
+        <xsl:for-each select="$rows[position() &gt; 1]">
+          <xsl:variable name="last" select="position() = last()"/>
           <xsl:text>&#x0A;</xsl:text>
           <xsl:element name="{f:blockelement($context,'tr')}" namespace="{$html_ns}">
             <xsl:attribute name="class">ltx_eqn_row ltx_align_baseline</xsl:attribute>
@@ -1022,6 +1072,7 @@
               <xsl:with-param name="context" select="$context"/>
               <!-- count carefully, here -->
               <xsl:with-param name="extrapad" select="$ncolumns - sum(ltx:td/@colspan) - count(ltx:td[not(@colspan)])"/>
+              <xsl:with-param name="notes" select="$lastnotes[$last]"/>
             </xsl:call-template>
           </xsl:element>
         </xsl:for-each>
@@ -1052,7 +1103,7 @@
           <xsl:call-template name="eq-right">
             <xsl:with-param name="context" select="$context"/>
             <xsl:with-param name="extrapad" select="$ncolumns - f:countcolumns(ltx:MathFork/ltx:MathBranch[1])"/>
-            <xsl:with-param name="notes" select="ltx:note"/>
+            <xsl:with-param name="notes" select="ltx:note | f:row-notes(.)"/>
           </xsl:call-template>
         </xsl:element>
       </xsl:when>
@@ -1099,6 +1150,7 @@
           <xsl:call-template name="eq-right">
             <xsl:with-param name="context" select="$context"/>
             <!-- no extra columns, since we've already made the equation span -->
+            <xsl:with-param name="notes" select="f:row-notes(.)"/>
           </xsl:call-template>
         </xsl:element>
       </xsl:otherwise>
