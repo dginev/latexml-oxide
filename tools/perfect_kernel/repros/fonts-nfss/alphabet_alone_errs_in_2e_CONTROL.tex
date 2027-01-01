@@ -1,0 +1,11 @@
+% oracle:  latex.ltx:10740-10741: an alphabet reads its argument in LaTeX 2e, used before or not. pdflatex 7 `!`
+% expect:  6 errors
+% status:  GREEN (MAIN1792, MATHACCENT)
+% preload: ar5iv.sty
+% row:     errors 6
+% row:     warnings 0
+\documentclass{article}
+\usepackage{amssymb}
+\begin{document}
+$\Bbb{K}$ $x{\Bbb} C$
+\end{document}

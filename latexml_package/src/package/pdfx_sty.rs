@@ -18,4 +18,10 @@ LoadDefinitions!({
   // with cascading Hy@pdfatrue/Hy@DisableOption/hypersetup undefined.
   RequirePackage!("hyperref");
   RequirePackage!("xcolor");
+  // pdfx.sty:2616-2620, which papers let back into `\mathaccentV` (1812.02144, 2208.08007, 2512.12866). Here too, as
+  // our class hook for unused options (sect01.rs) can put a class and package of one name before pdfx (2512.12866).
+  RawTeX!(
+    r"\def\lx@pdfx@keep@accent{\@ifpackageloaded{amsmath}{\let\AMS@mathaccentV\mathaccentV}{}}
+\lx@pdfx@keep@accent\AtBeginDocument{\lx@pdfx@keep@accent}"
+  );
 });
