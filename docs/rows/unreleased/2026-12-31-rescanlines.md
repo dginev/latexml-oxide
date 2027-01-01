@@ -15,7 +15,7 @@ v0.8.2:
 - PATCHCMDCATCODE: `\ifpatchable`, `\pretocmd` and `\apptocmd` now say yes, as TeX, for a `^^M` or `^^J` whose category is the
   same at the definition and at the patch but not the usual one; the native `\patchcmd` still refuses it (it reads under the
   style-file table: now `mouth::rescan_at_letter`). A loop "patch while patchable" over such a body does not end.
-- PATCHCMDOPTIONAL: holds for a body with a `^^J` too, which failed before by chance (11 of 2,394 matrix cells).
+- PATCHCMDOPTIONAL: holds for a body with a `^^J` too, which failed before by chance (11 of 2,387 matrix cells).
 - IFPATCHABLEPERCENT: a body with a character 13 of category 5 would run into the same Fatal; `Mouth::pseudo_file` ends the
   line there and keeps the rest, so the answer is no, as TeX's.
 
