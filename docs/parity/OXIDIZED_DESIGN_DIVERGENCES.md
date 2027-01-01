@@ -28790,7 +28790,7 @@ batchmainpickfollow_a_main_decided_past_the_name_cap_logs_no_info}`, cortex_work
   for the file's `\input`s, where Perl stops (Pack.pm:120-154; math9606220, hep-th9111038).
 - *Unnamed*: when no named file is a document (a class line, or plain TeX that ends its job with `\bye` or `\end` at a
   line's start), the files of other names are read too, and those that are documents join: a macro file named `.tex` hid
-  the paper (quant-ph0701082's main.latex, cond-mat9609197's zhoupaper.rev, astro-ph9408078). Perl asks for other names
+  the paper (quant-ph0701082's main.latex, cond-mat9609197's zhoupaper.rev, astro-ph9408078, 1705.09460's ms). Perl asks for other names
   only where there is no `.tex` at all (Pack/Dir.pm:43-47). A `%auto-ignore` file keeps them unread.
 
 **Further tie-breaks** (`main_tex/ties.rs`, OWNFILE), in this order; guard
@@ -28808,7 +28808,8 @@ batchmainpickfollow_a_main_decided_past_the_name_cap_logs_no_info}`, cortex_work
   every brace and conditional of its file (1911.01251, 2011.12177); neither count goes below 0. So does the `\typein`.
 - *Wrong folder*: where every file a document lacks is another candidate by its file name, those are its parts and it
   stays (1812.09978's `\import{sections/}{supp_info}`, the file beside it), but for a supplement asking for its paper
-  (2206.08929). A `\subfile` name is looked up from the candidate's folder too, as the conversion finds it (2008.07611).
+  (2206.08929). A name that leaves the source (`../x`, an absolute one) counts for nothing here, as in every lookup of the
+  choice. A `\subfile` name is looked up from the candidate's folder too, as the conversion finds it (2008.07611).
 - *Supplement*: by name or title (2502.08012), `SI` or `SM` only added to another candidate's name (2404.11442). A
   title's note, an appendix the paper comes with ("with", "including", "and an") and "Supplement Series" say nothing
   (2103.11207, astro-ph9901175).

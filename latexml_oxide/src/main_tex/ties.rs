@@ -16,7 +16,7 @@ struct Reads {
   /// source, the TeX tree and our bindings all lack (latex.ltx:9731-9737). Or it `\include`s several files and has none
   /// of them: another document's frame (1303.0639's header.tex, 19 chapters nowhere).
   stops:   bool,
-  /// Where its `\input`s alone stop it: the names of the files they lack.
+  /// Where its `\input`s alone stop it, each by a name that stays in the source: the names of the files they lack.
   absent:  Vec<String>,
   /// It prints a `\documentclass` line inside its own document: a manual showing how a document is written.
   manual:  bool,
@@ -34,7 +34,7 @@ fn reads(path: &Path, dir: &Path, confined: bool) -> Reads {
   let root = path.parent().unwrap_or(dir);
   let mut found = Reads::default();
   let mut provided: FxHashSet<String> = FxHashSet::default();
-  let mut asked: Vec<String> = Vec::new();
+  let mut asked: Vec<(String, bool)> = Vec::new();
   let (mut chapters, mut absent_chapters) = (0, 0);
   let (mut asks, mut own_typein) = (false, false);
   let mut seen: FxHashSet<PathBuf> = FxHashSet::default();
@@ -97,7 +97,16 @@ fn reads(path: &Path, dir: &Path, confined: bool) -> Reads {
               pending.push((input, from, depth + 1, certain));
             },
             None if !certain => {},
-            None if stops_when_missing(&line, &name) => asked.push(name),
+            None if stops_when_missing(&line, &name) => {
+              let inside = bases.iter().any(|base| {
+                let asked = base.join(&name);
+                latexml_core::util::pathname::named_inside(
+                  &asked.to_string_lossy(),
+                  &dir.to_string_lossy(),
+                )
+              });
+              asked.push((name, inside));
+            },
             None => absent_chapters += usize::from(RE_INCLUDE.is_match(&line)),
           }
         }
@@ -109,9 +118,11 @@ fn reads(path: &Path, dir: &Path, confined: bool) -> Reads {
   // (a `\typein` the document defines itself asks nothing, wherever the definition stands)
   found.stops = asks && !own_typein || chapters == 0 && absent_chapters > 1;
   if !found.stops {
-    asked.retain(|name| !provided.contains(&stem(name)) && !conversion_finds(name));
+    asked.retain(|(name, _)| !provided.contains(&stem(name)) && !conversion_finds(name));
     found.stops = !asked.is_empty();
-    found.absent = asked;
+    if asked.iter().all(|(_, inside)| *inside) {
+      found.absent = asked.into_iter().map(|(name, _)| name).collect();
+    }
   }
   found
 }
