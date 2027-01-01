@@ -7,6 +7,9 @@ v0.8.2:
     environments 14, `$…$` 15, `\left` 16; a plain cell says 6 for TeX's 1. Answering 1 and 14 also switches on latex.ltx:15951-15956
     `\aftergroup\propagate@doendpe`, whose `\everypar` takes `\lastbox`: a decision per constructor without a TeX group comes
     first. 10 census papers read 16, none needs another. Repro `kernel-alignment/grouptype_of_other_groups_red`; 2
+  - SPHINXLISTCAPTION — [binding] the captions of sphinx's code listings are lost, in 0.8.0 too:
+    `\sphinxSetupCaptionForVerbatim{\sphinxcode{\sphinxupquote{diet.mod}}}` (2208.14314, `copt-userguide_en.tex:7575`, eleven of
+    them). Cause not studied; 2
 
 ## Notes
 
