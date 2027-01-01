@@ -3408,25 +3408,27 @@ fn surely_loads(file: &str, package: &str, seen: &mut HashSet<String>) -> bool {
   };
   let Some(text) = text else { return false };
   let code = code_to_scan(&text);
-  let loads: Vec<String> = LOAD_RE
+  let loads: Vec<(usize, String)> = LOAD_RE
     .captures_iter(&code)
-    .filter(|load| {
-      load
-        .get(0)
-        .is_some_and(|load| is_always_read(&code, load.start()))
-    })
     .flat_map(|load| {
+      let at = load.get(0).map_or(0, |load| load.start());
       let ext = if &load[1] == "LoadClass" {
         "cls"
       } else {
         "sty"
       };
-      let names = load[2].split(',').map(|name| s!("{}.{ext}", name.trim()));
+      let names = load[2]
+        .split(',')
+        .map(|name| (at, s!("{}.{ext}", name.trim())));
       names.collect::<Vec<_>>()
     })
     .collect();
-  loads.iter().any(|load| load == package)
-    || loads.iter().any(|load| surely_loads(load, package, seen))
+  let mut always_read = AlwaysRead::new(&code);
+  let (own, others): (Vec<_>, Vec<_>) = loads.iter().partition(|(_, load)| load == package);
+  own.iter().any(|(at, _)| always_read.holds(*at))
+    || others
+      .iter()
+      .any(|(at, load)| always_read.holds(*at) && surely_loads(load, package, seen))
 }
 
 /// The code of a class or package file's `text` whose loads are looked for by their spelling, without what TeX skips.
@@ -3436,7 +3438,15 @@ fn code_to_scan(text: &str) -> String {
   // A comment on a last line without its newline is one too (Perl's pattern keeps it): a `{filecontents}` copy is
   // stored without that newline, so an edited-out `%\RequirePackage{algorithmic}` ending one was loaded (batch 67l,
   // repro icml_style_copy_without_algorithmic.tex).
-  static COMMENT_RE: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"%[^\n]*(?:\n|$)").unwrap());
+  let without_comments = |text: &str| {
+    let mut code = String::with_capacity(text.len());
+    let mut rest = text;
+    while let Some((before, comment)) = rest.split_once('%') {
+      code.push_str(before);
+      rest = comment.split_once('\n').map_or("", |(_, next)| next);
+    }
+    code + rest
+  };
   // `comment`-package block: `\begin{comment}…\end{comment}` is a verbatim-SKIP
   // environment, so a `\usepackage`/`\RequirePackage` inside it is NEVER loaded
   // by LaTeX. The dep-scan must not anticipate it. Same "more-robust than Perl"
@@ -3458,7 +3468,7 @@ fn code_to_scan(text: &str) -> String {
   } else {
     Cow::Borrowed(text)
   };
-  let code = COMMENT_RE.replace_all(&text, "");
+  let code = without_comments(&text);
   without_iffalse(COMMENT_ENV_RE.replace_all(&code, ""))
 }
 
@@ -3474,55 +3484,74 @@ enum Structure {
   Fi,
 }
 
+fn in_name(c: char) -> bool { c.is_ascii_alphabetic() || c == '@' }
+
+/// Does `before` end in a command that takes the next one as a name: `\newif`, `\def`, `\string`, `\let`, `\let\a=`?
+fn makes_a_name(before: &str) -> bool {
+  fn last_command(text: &str) -> Option<(&str, &str)> {
+    let text = text.trim_end();
+    let (rest, name) = text.split_at(text.trim_end_matches(in_name).len());
+    Some((rest.strip_suffix('\\')?, name))
+  }
+  let before = before.trim_end();
+  match last_command(before.strip_suffix('=').unwrap_or(before)) {
+    Some((_, "newif" | "def" | "edef" | "gdef" | "xdef" | "string" | "let" | "endcsname")) => true,
+    Some((rest, _)) => last_command(rest).is_some_and(|(_, name)| name == "let"),
+    None => false,
+  }
+}
+
 /// The [`Structure`] of `code` from `from` on, each piece with where it starts and ends. No conditional: the name another
 /// command makes or copies (`\newif\ifx`, `\let\ifx\iffalse`), and a command with its branches in braces (`\ifthenelse{`).
 fn structure_of(code: &str, from: usize) -> impl Iterator<Item = (usize, usize, Structure)> {
-  static PIECE: LazyLock<Regex> =
-    LazyLock::new(|| Regex::new(r"(?s)\\([a-zA-Z@]+|.)|[{}]").unwrap());
-  static NAMED: LazyLock<Regex> = LazyLock::new(|| {
-    Regex::new(r"\\(?:newif|[egx]?def|string|endcsname\s*=?|let(?:\s*\\[a-zA-Z@]+\s*=?)?)\s*$")
-      .unwrap()
-  });
-  PIECE.captures_iter(&code[from..]).filter_map(move |piece| {
-    let whole = piece.get(0)?;
-    let (at, end) = (from + whole.start(), from + whole.end());
-    let structure = match piece.get(1).map(|name| name.as_str()) {
-      None if whole.as_str() == "{" => Structure::Group,
-      None => Structure::GroupEnd,
-      Some("else") => Structure::Else,
-      Some("fi") => Structure::Fi,
-      Some(name) if name.starts_with("if") => {
-        let mut before = at.saturating_sub(60);
-        while !code.is_char_boundary(before) {
-          before -= 1;
-        }
-        let skipped = name == "iffalse";
-        if NAMED.is_match(&code[before..at])
-          || !skipped && code[end..].trim_start().starts_with('{')
-        {
-          return None;
-        }
-        if skipped {
-          Structure::Skipped
-        } else {
-          Structure::Conditional
-        }
-      },
-      Some(_) => return None,
-    };
-    Some((at, end, structure))
+  let mut next = from;
+  std::iter::from_fn(move || {
+    loop {
+      let at = next + code[next..].find(['\\', '{', '}'])?;
+      next = at + 1;
+      match &code[at..next] {
+        "{" => return Some((at, next, Structure::Group)),
+        "}" => return Some((at, next, Structure::GroupEnd)),
+        _ => {},
+      }
+      let rest = &code[next..];
+      let name = &rest[..rest.find(|c| !in_name(c)).unwrap_or(rest.len())];
+      // (a control symbol, `\{`: its one character)
+      next += if name.is_empty() {
+        rest.chars().next().map_or(0, char::len_utf8)
+      } else {
+        name.len()
+      };
+      let structure = match name {
+        "else" => Structure::Else,
+        "fi" => Structure::Fi,
+        _ if !name.starts_with("if") => continue,
+        _ => {
+          let skipped = name == "iffalse";
+          if makes_a_name(&code[..at]) || !skipped && code[next..].trim_start().starts_with('{') {
+            continue;
+          }
+          if skipped {
+            Structure::Skipped
+          } else {
+            Structure::Conditional
+          }
+        },
+      };
+      return Some((at, next, structure));
+    }
   })
 }
 
 /// `code` without the branches of its literal `\iffalse`s, which TeX skips to their `\else` or `\fi` (tex.web §494, §500).
 /// A branch that is no whole one here (braces not balanced, no end) stays.
 fn without_iffalse(code: Cow<str>) -> String {
-  if !code.contains(r"\iffalse") {
+  let Some(last) = code.rfind(r"\iffalse") else {
     return code.into_owned();
-  }
+  };
   let mut kept = String::with_capacity(code.len());
   let mut copied = 0;
-  for (at, start, piece) in structure_of(&code, 0) {
+  for (at, start, piece) in structure_of(&code, 0).take_while(|(at, ..)| *at <= last) {
     if at < copied || piece != Structure::Skipped {
       continue;
     }
@@ -3549,11 +3578,48 @@ fn without_iffalse(code: Cow<str>) -> String {
   kept
 }
 
-/// Is the place `at` of `code` ([`code_to_scan`]'s) outside every group and every conditional but an `\iffalse`'s own
-/// `\else`? A `}` closes what was opened in its group.
-fn is_always_read(code: &str, at: usize) -> bool {
-  let mut open = Vec::new();
-  for (_, _, piece) in structure_of(code, 0).take_while(|(place, ..)| *place < at) {
+/// Where TeX reads `code` ([`code_to_scan`]'s) whatever the options: outside every group and every conditional but an
+/// `\iffalse`'s own `\else`. One walk, as far as the last place asked for, notes where that ends and begins again.
+struct AlwaysRead<'a> {
+  pieces:  Box<dyn Iterator<Item = (usize, usize, Structure)> + 'a>,
+  open:    Vec<Structure>,
+  /// (in order: the first ends what the file's start begins)
+  changes: Vec<usize>,
+  walked:  usize,
+}
+
+impl<'a> AlwaysRead<'a> {
+  fn new(code: &'a str) -> Self {
+    AlwaysRead {
+      pieces:  Box::new(structure_of(code, 0)),
+      open:    Vec::new(),
+      changes: Vec::new(),
+      walked:  0,
+    }
+  }
+
+  /// Is the place `at` such a one?
+  fn holds(&mut self, at: usize) -> bool {
+    while self.walked < at {
+      let Some((place, _, piece)) = self.pieces.next() else {
+        self.walked = usize::MAX;
+        break;
+      };
+      self.walked = place;
+      let was_read = self.is_read();
+      self.pass(piece);
+      if self.is_read() != was_read {
+        self.changes.push(place);
+      }
+    }
+    self.changes.partition_point(|change| *change < at) % 2 == 0
+  }
+
+  fn is_read(&self) -> bool { self.open.iter().all(|piece| *piece == Structure::Else) }
+
+  /// (a `}` closes what was opened in its group)
+  fn pass(&mut self, piece: Structure) {
+    let open = &mut self.open;
     match piece {
       Structure::GroupEnd => while open.pop().is_some_and(|last| last != Structure::Group) {},
       Structure::Fi if open.last().is_some_and(|last| *last != Structure::Group) => {
@@ -3568,7 +3634,6 @@ fn is_always_read(code: &str, at: usize) -> bool {
       Structure::Group | Structure::Conditional | Structure::Skipped => open.push(piece),
     }
   }
-  open.iter().all(|piece| *piece == Structure::Else)
 }
 
 /// A compiled binding's load of `file` that the real file it stands for makes too (elsarticle.cls:1243, acmart.cls:300,
@@ -5728,7 +5793,7 @@ mod bib_resource_scan_tests {
 
 #[cfg(test)]
 mod code_to_scan_tests {
-  use super::{code_to_scan, is_always_read};
+  use super::{AlwaysRead, code_to_scan};
 
   /// What is left of a file's code for the scan, and whether TeX reads the `\X` in it whatever the options.
   #[test]
@@ -5759,6 +5824,12 @@ mod code_to_scan_tests {
         r"\newif\ifa\ifa\b\else\c\fi\X",
         true,
       ),
+      (
+        r"\expandafter\let\csname a\endcsname = \iffalse\X",
+        r"\expandafter\let\csname a\endcsname = \iffalse\X",
+        true,
+      ),
+      (r"\let\a b\ifa\X\fi", r"\let\a b\ifa\X\fi", false),
       (r"\ifa\X\fi", r"\ifa\X\fi", false),
       (
         r"\ifthenelse{\a}{\b}{\c}\X",
@@ -5772,7 +5843,11 @@ mod code_to_scan_tests {
       let scanned = code_to_scan(code);
       assert_eq!(scanned, left, "{code}");
       let place = scanned.find(r"\X").expect("the place asked for");
-      assert_eq!(is_always_read(&scanned, place), always, "{code}");
+      let mut always_read = AlwaysRead::new(&scanned);
+      assert_eq!(always_read.holds(place), always, "{code}");
+      // (the same after a later place was asked for, as the scan asks: `\RequirePackage`s, then `\usepackage`s)
+      always_read.holds(scanned.len());
+      assert_eq!(always_read.holds(place), always, "{code}");
     }
   }
 }
@@ -6070,7 +6145,7 @@ fn require_dependencies_filtered(file: &str, ext_type: &str, keep: &dyn Fn(&str)
   // (and, beyond Perl, the options of a package loaded already, by a binding or by an earlier line, where TeX surely reads
   // the line: a package that takes options at a repeat gets them, `repeat_handler`)
   let mut packages: Vec<(String, Option<String>)> = Vec::new();
-  let mut repeats: Vec<(String, String)> = Vec::new();
+  let mut repeats: Vec<(String, String, usize)> = Vec::new();
   let mut dups: rustc_hash::FxHashSet<String> = rustc_hash::FxHashSet::default();
   let mut collect = |pkg_csv: &str, raw_options: Option<&str>, at: usize| {
     for p in OPT_SPLIT.split(pkg_csv) {
@@ -6087,10 +6162,8 @@ fn require_dependencies_filtered(file: &str, ext_type: &str, keep: &dyn Fn(&str)
       if !dups.contains(p) && !lookup_bool(&s!("{p}.sty.ltxml_loaded")) {
         packages.push((p.to_string(), raw_options.map(|s| s.to_string())));
         dups.insert(p.to_string());
-      } else if let Some(options) = raw_options
-        && is_always_read(&code, at)
-      {
-        repeats.push((p.to_string(), options.to_string()));
+      } else if let Some(options) = raw_options {
+        repeats.push((p.to_string(), options.to_string(), at));
       }
     }
   };
@@ -6205,10 +6278,12 @@ fn require_dependencies_filtered(file: &str, ext_type: &str, keep: &dyn Fn(&str)
       });
     }
   }
-  for (pkg, raw_opts) in repeats {
+  // (the handlers are asked for first, now that the packages above have theirs; most files are never walked)
+  let mut always_read = AlwaysRead::new(&code);
+  for (pkg, raw_opts, at) in repeats {
     let mut options = scanned_options(&Some(raw_opts));
     options.retain(|option| matches!(repeat_handler(&s!("{pkg}.sty"), option), Ok(Some(_))));
-    if !options.is_empty() {
+    if !options.is_empty() && always_read.holds(at) {
       let _ = require_package(&pkg, RequireOptions {
         options,
         ..RequireOptions::default()

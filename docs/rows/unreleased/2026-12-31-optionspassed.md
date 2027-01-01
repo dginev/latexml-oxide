@@ -6,9 +6,17 @@ v0.8.2:
     `\RequirePackage{xcolor}`) leaves `\cellcolor` undefined: the binding reads the copy's loads (`require_shipped_packages`),
     not what it passes. RED repro `class-bindings/aastex6_copy_that_passes_table_to_xcolor_red`; no paper seen; 1
   - SCANCONDITIONAL — [loader] the scan of a copy (`require_dependencies_filtered`, as Perl's Package.pm:2767-2813) cannot tell which
-    branch of a switch TeX reads: an aastex 6.x copy's `\iftab\usepackage{colortbl}\fi` is loaded with the switch off too, and
-    1 Error follows where the paper defines its own `\cellcolor` (none before aastex 6.x took colortbl from its copies); its
-    `\iftab\usepackage[table]{xcolor}\fi` is not taken with the switch on, 1 Error, as before. No paper seen; 2
+    branch of a switch TeX reads. An aastex 6.x copy's colortbl is taken anywhere: `\iftab\usepackage{colortbl}\fi` with the
+    switch off too, 1 Error where the paper defines its own `\cellcolor` (0 before aastex 6.x took colortbl from its
+    copies). Its `[table]{xcolor}` is taken only at a line TeX surely reads, so 1 Error, as before (0 in TeX and 0.8.0),
+    under a switch that is on, in `\AtEndOfClass` or `\AtBeginDocument`, in the braces of `\@ifclasswith{…}{}{…}`, in the
+    `\else` of `\ifx\undefinedd\iffalse`, and with blanks inside the braces (`{ xcolor }`). No copy of the census has one; 2
+
+LONG_TAIL:
+
+  - SCANENDINPUT — [loader] the scan of a class or package file and the question whether it surely loads a package
+    (`surely_loads`) read on after a top-level `\endinput`, where TeX stops. 154 files of the census have a load there, mostly
+    sig-alternate copies and usage notes; no effect seen; one line in `code_to_scan`; 1
 
 ## Notes
 
