@@ -1,0 +1,35 @@
+% witness: synthetic (row CYCLEINPUT): 26,000 equal lines of an \input file in a box, in an argument (\scalebox{1}{\input…},
+%          as 2412.12807 writes its figure) and in a paragraph; a file read once by each line of another (only the outer
+%          Mouth advances), alone and inside \scantokens
+% oracle:  pdflatex 0 errors, the six keys
+% engines: rust 0.8.0, MAIN1790 = Fatal:Stomach:Recursion "Infinite digestion loop: a window of 5 box(es)" at the first
+%          (the "nested" pair alone: "but for the register values read"); Perl has no such guard
+% expect:  0 errors, 0 warnings, 0 fatals; every key (the guard reads where each open Mouth stands, OD #1648)
+% status:  RED (0.8.0, MAIN1790) -> GREEN (CYCLEMOUTHPOS)
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     has `hbox=ok; vbox=ok; argument=ok; nested=ok; scantokens=ok;`
+% row:     has `words=ok;`
+\documentclass{article}
+\usepackage{graphicx}
+\newwrite\w \newcount\n
+% \lines{file}{first line}{N}{line}{last line}
+\def\lines#1#2#3#4#5{\immediate\openout\w=#1.tex \n=0 \immediate\write\w{\unexpanded{#2}}%
+  \loop\ifnum\n<#3 \immediate\write\w{\unexpanded{#4}}\advance\n1 \repeat
+  \immediate\write\w{\unexpanded{#5}}\immediate\closeout\w}
+\lines{cycrow}{}{1}{a\hbox{}b\hbox{}}{}
+\lines{cyclines}{}{26000}{a\hbox{}b\hbox{}}{}
+\lines{cycouter}{}{26000}{\input{cycrow}}{}
+\lines{cycwords}{}{21000}{word}{}
+\begin{document}
+\setbox0\hbox{\input{cyclines}}hbox=ok;
+\setbox0\vbox{\input{cyclines}}vbox=ok;
+\setbox0\hbox{\scalebox{1}{\vbox{\input{cyclines}}}}argument=ok;
+\setbox0\hbox{\input{cycouter}}nested=ok;
+\setbox0\hbox{\scantokens{\input{cycouter}}}scantokens=ok;
+
+\input{cycwords}
+
+words=ok;
+\end{document}
