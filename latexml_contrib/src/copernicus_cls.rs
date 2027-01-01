@@ -23,5 +23,9 @@ const COPERNICUS: RawRead = RawRead {
 };
 
 LoadDefinitions!({
-  read_raw(&COPERNICUS)?;
+  // (without a copy of the class: copernicus.cls:953, 977, 1212.3100's)
+  if !read_raw(&COPERNICUS)? {
+    RequirePackage!("array");
+    RequirePackage!("tabularx");
+  }
 });

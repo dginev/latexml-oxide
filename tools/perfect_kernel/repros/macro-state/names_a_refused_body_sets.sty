@@ -1,0 +1,11 @@
+\ProvidesPackage{names_a_refused_body_sets}
+\def\plain{S}\countdef\regi=250 \regi=7
+\def\b@selp{'}
+\let\oldenum\enumerate
+\def\enumerate{\oldenum
+ \def\aDef{D}\gdef\aGdef{G}%
+ \let\bLet\plain \let\bEq= \plain \global\let\bGlob\plain
+ \let\bChar=;\let\bActive~\let\bRelax\relax \let\bUndef\@undefined \let\bReg\regi
+ \let\ifbTrue\iftrue \let\ifbFalse\iffalse
+ \let\cA\plain\def\cB{b}\def\cC{c}\def\cD{d}\def\cE{e}\def\cF{f}\def\cG{g}\def\cH{h}\def\cI{i}\def\cJ{j}\def\cK{k}\def\cL{l}%
+ \let\labelprimes@\b@selp}

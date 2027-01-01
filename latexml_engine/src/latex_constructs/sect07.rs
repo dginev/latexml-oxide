@@ -800,13 +800,13 @@ pub(crate) fn load() -> Result<()> {
     "\\@eqnarray@bindings\\@@eqnarray\
      \\@equationgroup@numbering{numbered=1,preset=1,deferretract=1,grouped=1,aligned=1,eqncr=1}\
      \\lx@begin@alignment",
-    "\\lx@eqnarray@number@check\\cr\\lx@end@alignment\\end@eqnarray",
+    "\\lx@eqnarray@number@check\\cr\\lx@end@alignment\\lx@end@eqnarray",
     true)?;
   def_macro_environment("eqnarray*", "",
     "\\@eqnarray@bindings\\@@eqnarray\
      \\@equationgroup@numbering{numbered=1,preset=1,retract=1,grouped=1,aligned=1,eqncr=1}\
      \\lx@begin@alignment",
-    "\\lx@eqnarray@number@check\\lx@end@alignment\\end@eqnarray",
+    "\\lx@eqnarray@number@check\\lx@end@alignment\\lx@end@eqnarray",
     true)?;
   // latex.ltx:15789-15795 `\@@eqncr`, run by the eqnarray's `\\` and its end: a row that reached the fourth column,
   // the equation number's (:15764), has too many columns, and the number goes after what it holds. Only a row ended
@@ -858,9 +858,12 @@ pub(crate) fn load() -> Result<()> {
     },
     mode => "restricted_horizontal",
     enter_horizontal => true);
-  DefPrimitive!("\\end@eqnarray", {
+  // Perl's `\end@eqnarray` (latex_constructs.pool.ltxml:2286), which neither latex.ltx nor a package has: a class may
+  // define it (quant-ph0608035, 0904.4716's jfaa2e.sty), so the displays end by a name of our own.
+  DefPrimitive!("\\lx@end@eqnarray", {
     egroup()?;
   });
+  Let!("\\end@eqnarray", "\\lx@end@eqnarray");
 
   // Perl: latex_constructs.pool.ltxml lines 2243-2247 (2186-2190 in 0.8.8). It is read in the look-ahead before a
   // cell starts, where the current column is the one before: the first column follows column 0. Perl's `< 2` also

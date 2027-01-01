@@ -467,9 +467,9 @@ LoadDefinitions!({
 
   // Perl L170-181
   DefMacro!("\\eqnalign{}",
-    "\\@eqnarray@bindings\\@@eqnarray\\@equationgroup@numbering{numbered=1,stepped=post,grouped=1,aligned=1}\\lx@begin@alignment#1\\lx@end@alignment\\end@eqnarray");
+    "\\@eqnarray@bindings\\@@eqnarray\\@equationgroup@numbering{numbered=1,stepped=post,grouped=1,aligned=1}\\lx@begin@alignment#1\\lx@end@alignment\\lx@end@eqnarray");
   DefMacro!("\\eqnalignno{}",
-    "\\@eqnarray@bindings\\@@eqnarray\\@equationgroup@numbering{numbered=1,stepped=post,grouped=1,aligned=1}\\lx@begin@alignment#1\\lx@end@alignment\\end@eqnarray");
+    "\\@eqnarray@bindings\\@@eqnarray\\@equationgroup@numbering{numbered=1,stepped=post,grouped=1,aligned=1}\\lx@begin@alignment#1\\lx@end@alignment\\lx@end@eqnarray");
 
   // Math symbols — Perl L145-158
   DefPrimitive!("\\opencircle", "\u{25CB}");

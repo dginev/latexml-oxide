@@ -10776,6 +10776,17 @@ put back, the kernel's two left out) and stays set, as TeX leaves it; the title-
 (`\lx@replay@records`). A document's `\renewcommand\author[1]{\gdef\myauth{#1}\gdef\@author{#1}}` read back in the body
 printed "Written by ." (pdflatex "Written by Alice."). Guard `perfect_kernel_batch77i::replayed_document_setter_keeps_its_store`.
 
+**KNOWNCAUSEA, the names a refused body sets.** In TeX they are undefined until the body runs. One that a `\def` there sets
+holds the empty meaning the lock's drop gives it: free to every declarator (`state::refused_stand_in`; a stub's standing ends
+with any other assignment) and to `\@ifundefined` in the preamble; to other tests, and in the document, where the command may have been
+called, it is set, as the class's own reader of it needs. One that a `\let\T\S` sets stays undefined to every test (a class's
+`\ifx\T\undefined\def\T{…}\fi` makes its default). Where the refused body is the begin code of an environment that is open, a use of
+it reads what `\S` means then, without an Error (`state::take_refused_let`). In a command the `\let` is for the command's own argument,
+in one run of it (`\let\support\@gobble`, then a note's), so there a use is an Error and the text stays; so for a name that refused
+bodies give two meanings (two branches, two commands: `state::record_refused_let`). Perl leaves all of them undefined. Repros `macro-state/names_a_refused_body_sets{,_asked_in_the_body}`,
+`macro-state/let_targets_of_a_refused_body_{used,asked_CONTROL}`, `macro-state/lets_of_a_refused_command`,
+`macro-state/stores_of_a_refused_command_CONTROL`; 1106.2325, 2307.09257, 2204.02726.
+
 ### 483. → Bindings beyond Perl's tree: paspconf.sty, caption2.sty (`paspconf_sty.rs`)
 
 ### 484. A `\bibitem` outside an open bibliography opens the kernel's bibliography, closed at its environment's end (Perl: the current `\thebibliography`, open to the end)

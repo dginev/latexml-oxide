@@ -76,5 +76,8 @@ LoadDefinitions!({
   // `abstracts` environment (:1366) re-sets the running head with `\shorttitle{Abstracts}`, no toc title of the paper's.
   DefMacro!("\\shorttitle{}", "\\lx@add@toctitle{#1}");
   AddToMacro!("\\lx@maketitle@begin", "\\global\\let\\shorttitle\\@gobble");
-  crate::shipped_class::read_raw(&RMAA)?;
+  // (without a copy of the class: rmaa.cls:142, 0802.0849's)
+  if !crate::shipped_class::read_raw(&RMAA)? {
+    RequirePackage!("dcolumn");
+  }
 });
