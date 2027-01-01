@@ -43,12 +43,17 @@ fn join_the_kernel() -> Result<()> {
 
   // Captions: `\caption[<short>][<offset>]{…}` (:1207-1247) as a float begins, the offset dropped, an empty short
   // title none. `\@tufte@orig@caption` is the class's name for LaTeX's, which documents take back (2406.08929).
-  RawTeX!(r"\long\def\@tufte@caption[#1][#2]#3{\ifx\lx@tufte@caption#1\lx@tufte@caption
+  // A float the document builds on `{@tufte@float}` (1802.01772) keeps the class's own `\@tufte@caption` (:1207, :1244),
+  // which stores the caption for the float's end (:1271): our begin sets none under `\@tufte@orig@float`, which the class
+  // sets once more at `\begin{document}` where float is loaded (:1930).
+  RawTeX!(r"\long\def\lx@tufte@set@caption[#1][#2]#3{\ifx\lx@tufte@caption#1\lx@tufte@caption
     \@tufte@orig@caption{#3}\else\@tufte@orig@caption[{#1}]{#3}\fi}
-\def\lx@tufte@caption{\@ifstar{\@tufte@orig@caption*}{\optparams{\@tufte@caption}{[][0pt]}}}
+\def\lx@tufte@caption{\@ifstar{\@tufte@orig@caption*}{\optparams{\lx@tufte@set@caption}{[][0pt]}}}
 \def\lx@tufte@begin@float{\ifx\caption\lx@tufte@caption\else
   \global\let\@tufte@orig@caption\caption\global\let\@tufte@orig@label\label\let\caption\lx@tufte@caption\fi}
-\g@addto@macro\lx@floatbox@reset{\lx@tufte@begin@float}");
+\g@addto@macro\lx@floatbox@reset{\lx@tufte@begin@float}
+\AtBeginDocument{\let\lx@tufte@base@float\@tufte@orig@float
+  \def\@tufte@orig@float{\let\lx@tufte@begin@float\relax\lx@tufte@base@float}}");
   define_margin_floats("\\@tufte@caption@font")?;
 
   // The title: what the class's `\title` and `\author` store beside the title (:577-606), by the replay of the
