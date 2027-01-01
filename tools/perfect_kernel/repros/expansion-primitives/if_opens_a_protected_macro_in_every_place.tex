@@ -1,0 +1,31 @@
+% mechanism: if_opens_a_protected_macro in a cell, a formula, a box, a caption, a theorem's note and a heading, for a command of etoolbox's,
+%          of expl3's (`\if_charcode:w`), a `\let` copy, `~`, `\{` and `\resizebox`
+% witness: synthetic
+% oracle:  pdflatex 0 `!`; its text is the `page` rows' (and an "Ω" before the `~`'s and `\resizebox`'s, its `\voidb@x`)
+% engines: rust MAIN1817 "A1N A2xT A3N A4N A5N A6N", the scaled x printed as "1cm!x", the brace of C3 lost, "ΩxT" for each "xT"
+% status:  RED (MAIN1817) -> GREEN (TEXTCOLORPROTECTED)
+% row:     errors 0
+% row:     warnings 0
+% row:     page `A1Y A2F A3Y A4Y A5Y`
+% row:     page `Y A7N`
+% row:     page `B1 xT B2Y B3 xT`
+% row:     page `C1Y C2xT C3{T`
+% row:     page `D1xT D2F`
+% row:     page `E1xT`
+% row:     lacks `1cm!`
+\documentclass{article}
+\usepackage{xcolor,etoolbox,amsthm,graphicx}
+\newcommand\R[1]{\if\relax#1\relax T\else F\fi}
+\newrobustcmd\nr{a}\newrobustcmd\ns[1]{#1}\let\lp\nr
+\ExplSyntaxOn\cs_new_protected:Npn\ep{a}\cs_new:Npn\eif#1{\if_charcode:w a#1 Y\else: N\fi:}\ExplSyntaxOff
+\newtheorem{thm}{T}
+\begin{document}
+A1\if\nr aY\else N\fi\ A2\R{\ns{x}} A3\if\ep aY\else N\fi\ A4\eif{\ep} A5\if\lp aY\else N\fi\ A6\ifcat~\relax Y\else N\fi\ A7\ifcat\noexpand~\relax Y\else N\fi
+
+\begin{tabular}{l}B1 \R{\textcolor{red}{x}}\\ B2\if\nr aY\else N\fi\\ B3 \mbox{\R{\textcolor{red}{x}}}\\\end{tabular}
+
+C1$\if\nr aY\else N\fi$ C2\mbox{\R{\textcolor{red}{x}}} C3\R{\{} \R{\resizebox{1cm}{!}{x}}
+
+\begin{figure}\caption{D1\R{\textcolor{red}{x}} D2\R{\nr}}\end{figure}
+\begin{thm}[{E1\R{\textcolor{red}{x}}}]\end{thm}
+\end{document}
