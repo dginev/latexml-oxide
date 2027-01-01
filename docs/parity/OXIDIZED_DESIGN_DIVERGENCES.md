@@ -17695,7 +17695,8 @@ to them missing where pdflatex prints the text. Ours: `\newlabel` defines `\r@<n
 records another document's (sect11.rs `record_newlabel`, `ltx_ref_external`: post fills the reference from this
 document's own label where it has one); a `\write` to an `.aux` file reads each `\newlabel` it holds back as it is
 written (tex_file_io.rs, sect11.rs `read_back_aux_text`), and `\protected@write` writes a text holding a `\newlabel` to
-the `.aux` as latex.ltx does (`\let\protect\@unexpandable@protect`), other texts still unwritten. A single run reads a
+the `.aux` as latex.ltx does (`\let\protect\@unexpandable@protect`), other texts still unwritten. A
+`\bibstyle{…}` that begins a line of the main `.aux` is read back too, as BibTeX reads it (2605.14016). A single run reads a
 record at its write, so a reference before it stays missing (every witness refers after the record). Repro
 cross-references/newlabel_records_name_their_references; guard
 `perfect_kernel_batch80a::a_newlabel_record_names_its_references`.
