@@ -972,6 +972,13 @@ pub fn rehearsal_cell_ends() {
   }
 }
 
+/// A note's text in the title block begins, in its group: LaTeX sets it past the title's tables (`\@thanks`,
+/// latex.ltx:17216), where `\\` is `\@normalcr` (`\@parboxrestore`, :16288) and `\tabularnewline` is `\relax` (:16589).
+pub(crate) fn enter_title_note() {
+  Let!("\\\\", "\\@normalcr");
+  Let!("\\tabularnewline", "\\relax");
+}
+
 /// Is the frontmatter digesting a field of the title block ([`enter_title_footnotes`])?
 fn in_title_field() -> bool {
   matches!(

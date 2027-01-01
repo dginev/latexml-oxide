@@ -37,6 +37,21 @@ pub struct FieldFrames {
   pub omits:        Vec<u16>,
   /// the inks whose run prints something else digested again, a run of the field holding a conditional (`emitter::ink_check`)
   pub unlike:       Vec<(u16, u16)>,
+  /// whether the field leaves a conditional open
+  pub open_if:      bool,
+  /// where an expansion raised an Error ([`FieldFrames::branches_taken`] asks for those in a conditional's test)
+  pub failed:       Vec<u16>,
+}
+
+/// A field's text as its conditionals left it ([`FieldFrames::branches_taken`]).
+pub struct BranchesTaken {
+  pub list:        Tokens,
+  /// what they took out, which prints nothing digested alone
+  pub dropped:     Tokens,
+  /// how many of those stood before the position asked about
+  pub before:      usize,
+  /// a test raised an Error, which a cut text would not raise again
+  pub failed_test: bool,
 }
 
 impl FieldFrames {
@@ -50,14 +65,23 @@ impl FieldFrames {
       .any(|&(start, end)| (usize::from(start)..usize::from(end)).contains(&pos))
   }
 
-  /// `content` (its first token at position 0) as its conditionals left it, and how many tokens before `at` went; `None` where
-  /// a macro holds a part of one (an `\if…` of its own, the `\fi` in the text), which no cut of the text takes out.
-  pub fn branches_taken(&self, content: &[Token], at: usize) -> Option<(Tokens, usize)> {
+  /// `content` (its first token at position 0) as its conditionals left it, `before` counted to `at`; `None` where a part
+  /// of one is outside the text, in a macro (an `\if…` of its own, the `\fi` in the text) or past the text's end
+  /// (`\IEEEauthorblockA{… \if\sw1 E-mail: …} \else … \fi`, 2606.17718), which no cut of the text takes out.
+  pub fn branches_taken(&self, content: &[Token], at: usize) -> Option<BranchesTaken> {
     let read = |i: &usize| self.read_by_a_conditional(*i);
-    let kept = (0..content.len()).filter(|i| !read(i)).map(|i| content[i]);
-    let kept: Vec<Token> = kept.collect();
-    let whole = kept.iter().all(|t| lookup_conditional(t).is_none());
-    whole.then(|| (Tokens::new(kept), (0..at).filter(read).count()))
+    let (dropped, kept): (Vec<usize>, Vec<usize>) = (0..content.len()).partition(read);
+    let text = |at: &[usize]| Tokens::new(at.iter().map(|&i| content[i]).collect());
+    let whole = !self.open_if
+      && kept
+        .iter()
+        .all(|&i| lookup_conditional(&content[i]).is_none());
+    whole.then(|| BranchesTaken {
+      list:        text(&kept),
+      before:      dropped.iter().filter(|&&i| i < at).count(),
+      dropped:     text(&dropped),
+      failed_test: (self.failed.iter()).any(|&pos| self.read_by_a_conditional(usize::from(pos))),
+    })
   }
 
   /// The positions `start..end` of what closes an environment or a group.

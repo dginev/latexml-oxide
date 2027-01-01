@@ -24,6 +24,16 @@ fn note_counted(note_type: &str, given: Option<&Digested>) -> Result<()> {
   Ok(())
 }
 
+/// The line breaks of a note's text: `\\` is `\@normalcr` (`\@parboxrestore`, latex.ltx:16288). `\tabularnewline` stays the
+/// table's in a body table's note, where TeX errs, and is none in the title's ([`enter_title_note`]).
+fn note_line_breaks() {
+  if in_title_field() {
+    enter_title_note();
+  } else {
+    Let!("\\\\", "\\@normalcr");
+  }
+}
+
 #[rustfmt::skip]
 pub(crate) fn load() -> Result<()> {
   // ======================================================================
@@ -220,7 +230,7 @@ pub(crate) fn load() -> Result<()> {
     take_note_series()?;
     begin_note_text()?;
     neutralize_font();
-    Let!("\\\\", "\\@normalcr");
+    note_line_breaks();
     sect12::restore_accents_in_parbox();
     digest(Tokens!(T_CS!("\\lx@note@line")))?;
     digest(Tokens!(T_CS!("\\lx@note@reset")))?; },
@@ -286,7 +296,7 @@ pub(crate) fn load() -> Result<()> {
   before_digest => {
     take_note_series()?;
     begin_note_text()?;
-    Let!("\\\\", "\\@normalcr"); // (`\@parboxrestore`, as `\lx@note`'s)
+    note_line_breaks();
     sect12::restore_accents_in_parbox();
     digest(Tokens!(T_CS!("\\lx@note@line")))?;
     digest(Tokens!(T_CS!("\\lx@note@reset")))?;
@@ -324,7 +334,7 @@ pub(crate) fn load() -> Result<()> {
     neutralize_font();
     begin_mode("inline_internal_vertical")?;
     begin_note_text()?;
-    Let!("\\\\", "\\@normalcr"); // (`\@parboxrestore`, as `\lx@note`'s)
+    note_line_breaks();
     sect12::restore_accents_in_parbox();
     digest(Tokens!(T_CS!("\\lx@note@line")))?;
     digest(Tokens!(T_CS!("\\lx@note@reset")))?;
@@ -352,7 +362,7 @@ pub(crate) fn load() -> Result<()> {
     neutralize_font();
     begin_mode("inline_internal_vertical")?;
     begin_note_text()?;
-    Let!("\\\\", "\\@normalcr"); // (`\@parboxrestore`, as `\lx@note`'s)
+    note_line_breaks();
     sect12::restore_accents_in_parbox();
     digest(Tokens!(T_CS!("\\lx@note@line")))?;
     digest(Tokens!(T_CS!("\\lx@note@reset")))?;
