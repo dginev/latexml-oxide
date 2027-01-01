@@ -4,7 +4,14 @@ v0.8.2:
 
   - AMSPPTSHAREDAFFIL — [frontmatter] a shared `\affil` or a `\translator` before paired `\address` and `\email` lines sends
     them all to the last author; without it they pair. 0.8.0 alike. Minimal input: `\author Ann Smith and Bob Jones\endauthor
-    \affil U\endaffil \address One\endaddress \address Two\endaddress` under `\documentstyle{amsppt}` (math9903027); 2
+    \affil U\endaffil \address One\endaddress \address Two\endaddress` under `\documentstyle{amsppt}` (math9903027). The same
+    for a document's own braced `\address` or `\curraddr` beside our `\email`: the pairing counts our own `\address` alone, not
+    `\addresscount@`; and stored addresses go to our `\translator` when it ran before; 2
+  - AMSPPTOWNWORDS — [binding] a word a document adds in its copy of `\title`, `\author`, `\affil` or `\address` is dropped, silently:
+    `\redefine\affil#1\endaffil{\global\setbox\affilbox@\vbox{\tenpoint\raggedcenter@ Dept. #1\endgraf}}` gives no "Dept." (loose body
+    text beside 2 Errors before). Cure: no copy where the definition holds letters amsppt's own has not. No paper seen; 1
+  - AMSPPTLATEADDRESS — [binding] a document's own braced `\address` after `\endtopmatter` is lost, silently; TeX prints it at the end
+    (`\enddocument@text`, amsppt.sty:1106-1116). Cure: `\lx@amsppt@hand@over` at `\enddocument` too. 0.8.0 alike; no paper seen; 1
   - TOPFIRSTLETTER — [digestion] the first letter of a paragraph right after the top matter stands outside the font the
     paragraph starts in: `\endtopmatter {\vskip1pc\eightpoint\it Zone two\endgraf} \document` gives a roman "Z",
     the next paragraph glued on: the document is still in its preamble there, where `\par` does nothing (`tex_paragraph.rs`;
