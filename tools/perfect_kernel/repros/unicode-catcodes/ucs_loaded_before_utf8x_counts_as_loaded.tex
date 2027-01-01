@@ -1,0 +1,14 @@
+% witness: none (the controls of utf8x_alone_is_not_ucs.tex)
+% oracle:  pdflatex 0 errors, "é LOADED é."
+% status:  GREEN (control: the same before utf8x's own load of ucs was not recorded)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `é LOADED é.`
+\documentclass{article}
+\usepackage{ucs}
+\usepackage[utf8x]{inputenc}
+\makeatletter\@ifpackageloaded{ucs}{\def\U{LOADED}}{\def\U{NOT}}\makeatother
+\PrerenderUnicode{é}
+\begin{document}
+é \U{} \unichar{233}.
+\end{document}

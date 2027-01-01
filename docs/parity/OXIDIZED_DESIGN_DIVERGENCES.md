@@ -28716,7 +28716,8 @@ an ASCII code through uni-0.def (`{60}` `\textless`, not the OT1 slot `\char` gi
 (ucs.sty:541-561). An unassigned or private-use code (U+0378, U+E000), which ucs errs on too, prints its character
 (row UCSUNASSIGNED). Unchanged: `[utf8]`
 loads no ucs; ucs loaded first or after (`\usepackage[mathletters]{ucs}`, no option clash, as TL 2025 pdflatex);
-`\inputencoding{utf8x}` in the document body loads nothing (TL 2025 pdflatex errs there, "Can be used only in preamble",
+utf8x alone is not ucs: our load is not recorded, so `\@ifpackageloaded{ucs}` is false as in TL 2025 (csquotes.sty:45-50 errs on ucs) and a
+later `\usepackage{ucs}` loads it. `\inputencoding{utf8x}` in the document body loads nothing (TL 2025 pdflatex errs there, "Can be used only in preamble",
 from its utf8x.def's `\AddToHook`; we do not). KNOWN_PERL_ERRORS #1459. Guards:
 `perfect_kernel_batchloadfix4::{utf8x_requires_ucs, ucs_unichar_is_decimal}`.
 
