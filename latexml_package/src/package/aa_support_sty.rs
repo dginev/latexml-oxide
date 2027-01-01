@@ -4,7 +4,9 @@
 use crate::{
   acknowledgements::headed_by,
   prelude::*,
-  shipped_class::{class_code_argument, class_code_contains, shipped_class_text},
+  shipped_class::{
+    class_code_argument, class_code_contains, shipped_class_loads_or, shipped_class_text,
+  },
 };
 
 /// How the paper's class reads the first argument of `\longtab` and the online floats ([`is_float_number`]).
@@ -103,7 +105,11 @@ LoadDefinitions!({
 
   // Dependencies — Perl L47-63
   RequirePackage!("inst_support");
-  RequirePackage!("calc");
+  // (v8 and later load it, none before; without a copy the version is not known. Older papers' `width=8cmi`, text to
+  // TeX, is calc's Error: astro-ph0510269, astro-ph0302276, astro-ph0403545, astro-ph0603515, 1509.05448)
+  if shipped_class_loads_or("aa", "calc", true)? {
+    RequirePackage!("calc");
+  }
   RequirePackage!("etex");
   // Real aa.cls L154 is `\RequirePackage[T1]{fontenc}` — the `[T1]` was dropped
   // here (and in Perl's aa_support.sty.ltxml), leaving the document in OT1, where
