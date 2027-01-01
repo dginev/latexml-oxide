@@ -1,5 +1,13 @@
 ## Rows
 
+v0.8.1:
+
+  - SETCITEOWN — a class's own `\setcitestyle` (nimeart.cls:306, jfp-epi.cls:375) sets natbib's switches, not our citation style:
+    author-year marks where the PDF prints "[1]" (2611.07210), and round brackets around the numbers of 2608.03040. The `.bst` of
+    2604.25879 (jfplike) writes no year letter, so "(Ranocha and Ketcheson, 2021)" names two works there, which 0.8.0 told apart; 2611.24984 has its letters.
+    Cure: `\NAT@@setcites` carries `\ifNAT@numbers`, `\NAT@open`, `\NAT@close` and `\NAT@sep` into our values; its own
+    comparison; 2
+
 v0.8.2:
 
   - AUXPROTSTYLE — a class whose `\bibliographystyle` writes `\bibstyle{…}` with `\protected@write`: the style is not read, one
@@ -10,11 +18,6 @@ v0.8.2:
     `\begin{document}`, natbib.sty:232, :292-302). The kernel's command and a class's own alike, 0.8.0 alike. A
     class's own command that writes in braces in the body loses it altogether: `\bibpunct` is `\gdef` in natbib.sty:292-302, local
     in natbib_sty.rs:1326; 2
-  - SETCITEOWN — a class's own `\setcitestyle` (nimeart.cls:306, jfp-epi.cls:375) sets natbib's switches, not our citation style:
-    author-year marks where the PDF prints "[1]" (2611.07210), and round brackets around the numbers of 2608.03040. The `.bst` of
-    2604.25879 (jfplike) writes no year letter, so "(Ranocha and Ketcheson, 2021)" names two works there; 2611.24984 has its letters.
-    Cure: `\NAT@@setcites` carries `\ifNAT@numbers`, `\NAT@open`, `\NAT@close` and `\NAT@sep` into our values; its own
-    comparison; 2
   - SETCITELIST — `\setcitestyle{numbers}` or a numeric `\bibpunct`, `\bibliographystyle{plainnat}` and a `.bib`: the marks are "(1)",
     the list's labels "Abe and Car [2024a]" and `\citeyear` "2024a", 0.8.0 alike; pdflatex "[1]" and "2024". `\NAT@@setcites` is
     empty before the document: natbib.sty:346 lets `\bibstyle` to `\@gobble` there, so the style's `\bibstyle@plainnat` does not
