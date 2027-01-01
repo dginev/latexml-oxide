@@ -2966,7 +2966,12 @@ fn for_each_unit_macro_name(mut f: impl FnMut(&str)) {
 
 /// Perl: six_enableUnitMacros — let each unit CS point to its lx@six@ implementation
 fn six_enable_unit_macros(overwrite: bool) {
+  // siunitx's own symbolic commands: SIunits has none, so beside it they are the document's (`\newcommand\cancel`)
+  let siunits_alone = for_siunits_alone();
   for_each_unit_macro_name(|name| {
+    if siunits_alone && matches!(name, "cancel" | "highlight" | "of" | "raiseto" | "tothe") {
+      return;
+    }
     let cs = T_CS!(&format!("\\{name}"));
     let impl_cs = T_CS!(&format!("\\lx@six@{name}"));
     if overwrite || !has_meaning(&cs) {
@@ -3073,6 +3078,11 @@ fn six_command_create() -> Result<()> {
     assign_mapping("siunitx_free_units", name, Some(true));
   }
   Ok(())
+}
+
+/// Whether SIunits' binding read the machinery and no request of siunitx's own followed ([`complete_machinery`]).
+fn for_siunits_alone() -> bool {
+  lookup_bool("lx@six@no@command@create") && !package_loaded("siunitx")
 }
 
 /// siunitx leaves its symbolic unit commands `\per`, `\of`, `\highlight`, `\tothe`, `\raiseto` undefined in the
@@ -3288,22 +3298,14 @@ fn make_collapsible_expansion(name: &str, presentation: &Tokens) -> Tokens {
   Tokens::new(tks)
 }
 
-//======================================================================
-// LoadDefinitions! block
-//======================================================================
-
+/// The packages siunitx loads beside expl3 and amstext, which SIunits' machinery does without (SIunits.sty:173).
 #[rustfmt::skip]
-LoadDefinitions!({
-  // Read before the loads below: a `\RequirePackage` in them records its own (empty) release request.
-  let v2_release = release_requested();
-  assign_value("lx@six@v2", v2_release, Some(Scope::Global));
-  RequirePackage!("expl3");
+fn load_packages(v2_release: bool) -> Result<()> {
   // siunitx-v2.sty:17, whose `g` argument type a document's `\NewDocumentCommand{\Section}{mg}` uses (2109.02367).
   if v2_release {
     RequirePackage!("xparse");
   }
   RequirePackage!("xcolor");
-  RequirePackage!("amstext");
   RequirePackage!("array");
   // siunitx's unit parser accepts `\cancel{<unit>}` as a "style"
   // (registered as a builtin below), and the formatter at
@@ -3320,6 +3322,164 @@ LoadDefinitions!({
   // `\AtEndPreamble` (neoschool.cls:1123; was `undefined:\AtEndPreamble`,
   // Perl 0). Guard: `perfect_kernel_batch53::siunitx_loads_translations`.
   RequirePackage!("translations");
+  Ok(())
+}
+
+/// siunitx's table columns `S` and `s`.
+#[rustfmt::skip]
+fn declare_columns(v2_release: bool) -> Result<()> {
+  // siunitx.sty:9322-9330 (v3) warns at begin-document whenever `\NC@find@S` exists, so an `S` some package or the
+  // document declared BEFORE siunitx loaded is overwritten with the warning too; our load-time `DefColumnType`
+  // replaces it silently, so whether one was there is noted here.
+  let column_s_predeclared = is_defined("\\NC@rewrite@S");
+  // v3 has no `s` column, so an `s` declared before siunitx loaded stays the document's too (`\newcolumntype{s}{l}`
+  // before `\usepackage{siunitx}`: pdflatex sets the cell as text); the Perl-era load-time `s` is declared only where
+  // none exists, or under the `[=v2]` rollback, which re-creates it.
+  let keep_document_s = !v2_release && is_defined("\\NC@rewrite@s");
+  // Perl L1379-1399: `S` → number parse, lowercase `s` → unit parse.
+  DefColumnType!("S Optional", sub[args] {
+    add_si_column(args.first().cloned().and_then(ArgWrap::owned_tokens), "\\lx@SI@column@parse");
+  });
+  if !keep_document_s {
+    DefColumnType!("s Optional", sub[args] {
+      add_si_column(args.first().cloned().and_then(ArgWrap::owned_tokens), "\\lx@si@column@parse");
+    });
+  }
+  // siunitx owns its column letters at begin-document, declared at load only here (Perl siunitx.sty.ltxml
+  // :1379-1399), so a column package loaded after siunitx (cellspace.sty:174-177 `S`, its default `column=S`) kept
+  // the letter, which in LaTeX it loses to siunitx — 2410.09116's `{llSS}` tables, 74 errors. The load-time
+  // definitions are kept and the release's own begin-document declarations reinstate them:
+  // * v3 (siunitx.sty:9364-9373) maps only `\l__siunitx_column_type_tl` (`table-column-type`, default `S`, :9101)
+  //   through `\__siunitx_declare_column:Nnn` (:9322-9330), which warns "Tabular column type "S" overwritten with
+  //   siunitx definition." when another `S` exists — declared after siunitx or before it. v3 has no `s` column, so
+  //   a document's own `\newcolumntype{s}` (tabularx's `>{\hsize=.5\hsize}X` idiom), declared after siunitx or
+  //   before it, stays the document's.
+  // * the `[=v2]` rollback (siunitx.sty:37-39, siunitx-v2.sty:5624-5625 `\__siunitx_table_rewrite_create:N`)
+  //   re-creates `s` and `S`, without a warning of its own (array.sty:345 warns "Column s is already defined" for
+  //   its `\newcolumntype`, which our `\newcolumntype` never does). Not ported: v2's cellspace special case
+  //   (siunitx-v2.sty:5559-5588), which moves cellspace's column to `C` with the warning "Column type for cellspace
+  //   package moved to 'C'."
+  // `table-column-type` is not a key here. KNOWN_PERL_ERRORS #781. Guards:
+  // `perfect_kernel_batch68f::siunitx_column_wins_over_a_later_cellspace_column`,
+  // `…::siunitx_v3_leaves_a_document_s_column_alone`, `…::siunitx_v3_warns_over_a_column_declared_before_it`,
+  // `…::siunitx_v2_rollback_reinstates_both_columns_silently`, `…::siunitx_v3_keeps_an_s_column_declared_before_it`.
+  RawTeX!(r##"\let\lx@six@column@S\NC@rewrite@S
+\let\lx@six@column@s\NC@rewrite@s
+\def\lx@six@restore@column#1{%
+  \expandafter\let\csname NC@rewrite@#1\expandafter\endcsname\csname lx@six@column@#1\endcsname}
+\def\lx@six@column@overwritten#1{%
+  \PackageWarningNoLine{siunitx}{Tabular column type "#1" overwritten with siunitx definition.}}
+\def\lx@six@redeclare@column#1{%
+  \expandafter\ifx\csname NC@rewrite@#1\expandafter\endcsname\csname lx@six@column@#1\endcsname\else
+    \lx@six@restore@column#1\lx@six@column@overwritten#1%
+  \fi}"##);
+  if v2_release {
+    RawTeX!(r"\AtBeginDocument{\lx@six@restore@column s\lx@six@restore@column S}");
+  } else if column_s_predeclared {
+    RawTeX!(r"\AtBeginDocument{\lx@six@restore@column S\lx@six@column@overwritten S}");
+  } else {
+    RawTeX!(r"\AtBeginDocument{\lx@six@redeclare@column S}");
+  }
+  Ok(())
+}
+
+/// siunitx's own user commands (siunitx.sty:9116-9703), which a document with SIunits alone is free to define
+/// (1904.02005: aastex62.cls:1730 `\tablenum`).
+const USER_COMMANDS: &[&str] = &[
+  "ang",
+  "num",
+  "numlist",
+  "numproduct",
+  "numrange",
+  "complexnum",
+  "complexqty",
+  "qty",
+  "qtylist",
+  "qtyproduct",
+  "qtyrange",
+  "si",
+  "SI",
+  "SIlist",
+  "SIrange",
+  "sisetup",
+  "tablenum",
+  "DeclareSIUnit",
+  "DeclareSIPrefix",
+  "DeclareSIPrePower",
+  "DeclareSIPostPower",
+  "DeclareSIPower",
+  "DeclareSIQualifier",
+  "DeclareBinaryPrefix",
+  "SendSettingsToPgf",
+];
+
+/// The machinery for numbers and units alone, for SIunits' binding, which loads no siunitx: no package, no column,
+/// and the user commands under `\lx@six@own@<name>`, each public name meaning what it did before.
+pub(super) fn load_machinery() -> Result<()> {
+  assign_value("lx@six@no@command@create", true, Some(Scope::Global));
+  for name in USER_COMMANDS {
+    let_i(
+      &T_CS!(&format!("\\lx@six@before@{name}")),
+      &T_CS!(&format!("\\{name}")),
+      Some(Scope::Global),
+    );
+  }
+  load_definitions()?;
+  for name in USER_COMMANDS {
+    let public = T_CS!(&format!("\\{name}"));
+    let_i(
+      &T_CS!(&format!("\\lx@six@own@{name}")),
+      &public,
+      Some(Scope::Global),
+    );
+    let_i(
+      &public,
+      &T_CS!(&format!("\\lx@six@before@{name}")),
+      Some(Scope::Global),
+    );
+  }
+  Ok(())
+}
+
+/// siunitx's own request after SIunits' (1605.04692): what [`load_machinery`] left out. TeX stops reading siunitx
+/// there (siunitx.sty:55-68 `incompatible-package`).
+pub(super) fn complete_machinery() -> Result<()> {
+  let v2_release = release_requested();
+  assign_value("lx@six@v2", v2_release, Some(Scope::Global));
+  load_packages(v2_release)?;
+  let relax = T_CS!("\\relax");
+  for name in USER_COMMANDS {
+    let public = T_CS!(&format!("\\{name}"));
+    if !has_meaning(&public) || x_equals(&public, &relax) {
+      let_i(
+        &public,
+        &T_CS!(&format!("\\lx@six@own@{name}")),
+        Some(Scope::Global),
+      );
+    }
+  }
+  declare_columns(v2_release)
+}
+
+//======================================================================
+// LoadDefinitions! block
+//======================================================================
+
+#[rustfmt::skip]
+LoadDefinitions!({
+  // For SIunits alone (`load_machinery`): no packages, no columns; the release request on record is SIunits' own.
+  let machinery = lookup_bool("lx@six@no@command@create");
+  // Read before the loads below: a `\RequirePackage` in them records its own (empty) release request.
+  let v2_release = !machinery && release_requested();
+  assign_value("lx@six@v2", v2_release, Some(Scope::Global));
+  // (a kernel that holds expl3 is enough for the machinery: latex.ltx records no expl3 package)
+  if !machinery || !has_meaning(&T_CS!("\\tex_let:D")) {
+    RequirePackage!("expl3");
+  }
+  RequirePackage!("amstext");
+  if !machinery {
+    load_packages(v2_release)?;
+  }
 
   //======================================================================
   // Boolean SIX options. Perl siunitx.sty.ltxml L38-54:
@@ -3485,7 +3645,7 @@ LoadDefinitions!({
     //   my $pkgoptions = LookupValue('opt@siunitx.sty');
     //   my $setup = $pkgoptions && Tokenize('\sisetup{' . join(',', @$pkgoptions) . '}');
     //   Digest($setup) if $setup;
-    let pkg_opts: Vec<String> = match lookup_value("opt@siunitx.sty") {
+    let pkg_opts: Vec<String> = match lookup_value("opt@siunitx.sty").filter(|_| !for_siunits_alone()) {
       Some(Stored::VecDequeStored(vdq)) => vdq.iter().filter_map(|item| match item {
         Stored::String(s) => Some(with(*s, |s| s.to_string())),
         _ => None,
@@ -3512,7 +3672,9 @@ LoadDefinitions!({
     if v1_compat || alsoload {
       six_raw_declarations(SIX_LOAD_COMPAT1)?;
     }
-    six_symbolic_create();
+    if !for_siunits_alone() {
+      six_symbolic_create();
+    }
     if six_get_bool_sym(six_pin!("free-standing-units")) {
       six_enable_unit_macros(six_get_bool_sym(six_pin!("overwrite-functions")));
       // a free-standing unit is its unit wherever it is typeset (`six_parsed_presentation`)
@@ -4313,57 +4475,8 @@ LoadDefinitions!({
     out.extend(post);
     Ok(Tokens::new(out))
   });
-  // siunitx.sty:9322-9330 (v3) warns at begin-document whenever `\NC@find@S` exists, so an `S` some package or the
-  // document declared BEFORE siunitx loaded is overwritten with the warning too; our load-time `DefColumnType`
-  // replaces it silently, so whether one was there is noted here.
-  let column_s_predeclared = is_defined("\\NC@rewrite@S");
-  // v3 has no `s` column, so an `s` declared before siunitx loaded stays the document's too (`\newcolumntype{s}{l}`
-  // before `\usepackage{siunitx}`: pdflatex sets the cell as text); the Perl-era load-time `s` is declared only where
-  // none exists, or under the `[=v2]` rollback, which re-creates it.
-  let keep_document_s = !v2_release && is_defined("\\NC@rewrite@s");
-  // Perl L1379-1399: `S` → number parse, lowercase `s` → unit parse.
-  DefColumnType!("S Optional", sub[args] {
-    add_si_column(args.first().cloned().and_then(ArgWrap::owned_tokens), "\\lx@SI@column@parse");
-  });
-  if !keep_document_s {
-    DefColumnType!("s Optional", sub[args] {
-      add_si_column(args.first().cloned().and_then(ArgWrap::owned_tokens), "\\lx@si@column@parse");
-    });
-  }
-  // siunitx owns its column letters at begin-document, declared at load only here (Perl siunitx.sty.ltxml
-  // :1379-1399), so a column package loaded after siunitx (cellspace.sty:174-177 `S`, its default `column=S`) kept
-  // the letter, which in LaTeX it loses to siunitx — 2410.09116's `{llSS}` tables, 74 errors. The load-time
-  // definitions are kept and the release's own begin-document declarations reinstate them:
-  // * v3 (siunitx.sty:9364-9373) maps only `\l__siunitx_column_type_tl` (`table-column-type`, default `S`, :9101)
-  //   through `\__siunitx_declare_column:Nnn` (:9322-9330), which warns "Tabular column type "S" overwritten with
-  //   siunitx definition." when another `S` exists — declared after siunitx or before it. v3 has no `s` column, so
-  //   a document's own `\newcolumntype{s}` (tabularx's `>{\hsize=.5\hsize}X` idiom), declared after siunitx or
-  //   before it, stays the document's.
-  // * the `[=v2]` rollback (siunitx.sty:37-39, siunitx-v2.sty:5624-5625 `\__siunitx_table_rewrite_create:N`)
-  //   re-creates `s` and `S`, without a warning of its own (array.sty:345 warns "Column s is already defined" for
-  //   its `\newcolumntype`, which our `\newcolumntype` never does). Not ported: v2's cellspace special case
-  //   (siunitx-v2.sty:5559-5588), which moves cellspace's column to `C` with the warning "Column type for cellspace
-  //   package moved to 'C'."
-  // `table-column-type` is not a key here. KNOWN_PERL_ERRORS #781. Guards:
-  // `perfect_kernel_batch68f::siunitx_column_wins_over_a_later_cellspace_column`,
-  // `…::siunitx_v3_leaves_a_document_s_column_alone`, `…::siunitx_v3_warns_over_a_column_declared_before_it`,
-  // `…::siunitx_v2_rollback_reinstates_both_columns_silently`, `…::siunitx_v3_keeps_an_s_column_declared_before_it`.
-  RawTeX!(r##"\let\lx@six@column@S\NC@rewrite@S
-\let\lx@six@column@s\NC@rewrite@s
-\def\lx@six@restore@column#1{%
-  \expandafter\let\csname NC@rewrite@#1\expandafter\endcsname\csname lx@six@column@#1\endcsname}
-\def\lx@six@column@overwritten#1{%
-  \PackageWarningNoLine{siunitx}{Tabular column type "#1" overwritten with siunitx definition.}}
-\def\lx@six@redeclare@column#1{%
-  \expandafter\ifx\csname NC@rewrite@#1\expandafter\endcsname\csname lx@six@column@#1\endcsname\else
-    \lx@six@restore@column#1\lx@six@column@overwritten#1%
-  \fi}"##);
-  if v2_release {
-    RawTeX!(r"\AtBeginDocument{\lx@six@restore@column s\lx@six@restore@column S}");
-  } else if column_s_predeclared {
-    RawTeX!(r"\AtBeginDocument{\lx@six@restore@column S\lx@six@column@overwritten S}");
-  } else {
-    RawTeX!(r"\AtBeginDocument{\lx@six@redeclare@column S}");
+  if !machinery {
+    declare_columns(v2_release)?;
   }
 
   //======================================================================

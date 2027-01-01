@@ -1,0 +1,28 @@
+% witness: 1605.04692 (SIunits, then siunitx)
+% oracle:  none: siunitx refuses SIunits in TeX (siunitx.sty:55-68 `incompatible-package`)
+% engines: rust 0.8.0 and MAIN1796 the same but for siunitx's options, which were dropped: "5 m s⁻¹" under `per-mode=symbol`
+% expect:  siunitx's own request brings its packages, columns, options and commands
+% status:  RED (MAIN1796, the options) -> GREEN (SIUNITSLOADS; OXIDIZED_DESIGN_DIVERGENCES 565)
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     page `array=yes; xcolor=yes; cancel=yes; translations=yes; siunitx=yes;`
+% row:     has `text="1.25"`
+% row:     has `text="m / s"`
+% row:     has `text="5 * meter / second"`
+% row:     page `q3=x;`
+\documentclass{article}
+\usepackage{SIunits}
+\usepackage[per-mode=symbol]{siunitx}
+\makeatletter
+\newcommand\loaded[1]{\@ifpackageloaded{#1}{yes}{no}}
+\makeatother
+\begin{document}
+array=\loaded{array}; xcolor=\loaded{xcolor}; cancel=\loaded{cancel}; translations=\loaded{translations};
+siunitx=\loaded{siunitx};
+
+\begin{tabular}{Ss}{Head}&{Unit}\\1.25&\metre\per\second\\12.5&\second\\\end{tabular}
+
+q1=\SI{5}{\metre\per\second}; q2=\SI{5}{\cancel{\metre}}; q3=\textcolor{red}{x}; q4=\unit{5}{\metre\usk\reciprocal\second};
+{\sisetup{color=red}q5=\SI{5}{\metre};}
+\end{document}
