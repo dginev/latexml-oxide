@@ -1,0 +1,22 @@
+% witness: synthetic (amsppt.sty:405-409 copied; a sibling of amsppt_own_setters_give_way_*)
+% oracle:  pdftex this file: 0 errors, "Translated by Carl Third"
+% engines: rust MAIN1809 0 E, the translator lost
+% expect:  the translator a creator
+% status:  RED (MAIN1809) -> GREEN (AMSPPTSTORES)
+% row:     has `<creator role="translator"> <personname>Carl Third</personname> </creator>`
+\input amstex
+\documentstyle{amsppt}
+\catcode`\@=11
+\def\translator{\let\savedef@\translator
+  \def\translator##1\endtranslator{\let\translator\savedef@
+    \edef\thetranslator@{\noexpand\line{\noexpand\tenpoint\hfil\frills@{Translated by }{##1}}}}%
+  \nofrillscheck\translator}
+\catcode`\@=\active
+\topmatter
+\title Translated\endtitle
+\author Ann Smith\endauthor
+\translator Carl Third\endtranslator
+\endtopmatter
+\document
+Body words.
+\enddocument

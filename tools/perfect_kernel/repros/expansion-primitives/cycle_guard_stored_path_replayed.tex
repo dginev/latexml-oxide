@@ -2,11 +2,14 @@
 %          (pgfsyssoftpath.code.tex:94), so its boxes come from the pushback while the Mouth stands still
 % oracle:  pdflatex 0 errors, "After."
 % engines: rust 0.8.0 clean; MAIN1790, CYCLEMOUTHPOS = Fatal:Stomach:Recursion "a window of 15 box(es)"
-% expect:  0 errors, 0 fatals; "After."
-% status:  RED (catalog only, row CYCLESTOMACHDRAIN; no guard)
+% expect:  0 errors, 0 fatals; one drawing with its 9,001 equal points; "After." (OD #538)
+% status:  RED (MAIN1790, MAIN1810) -> GREEN (PENDINGLOW)
 % preload: ar5iv.sty
-% wanted:  errors 0
-% wanted:  has `After.`
+% row:     errors 0
+% row:     warnings 0
+% row:     count 1 `<picture `
+% row:     count 9000 ` L 54.89 161.26`
+% row:     has `After.`
 \documentclass{article}
 \usepackage{tikz}
 \newwrite\w \newcount\n

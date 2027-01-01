@@ -1,0 +1,45 @@
+% witness: math0312500 (the paper copies amsppt.sty:910-954, `\key` … `\MR`)
+% oracle:  pdftex this file: 0 errors, three references
+% engines: rust MAIN1809 1 E and a Fatal (`\key` calls itself), the document lost
+% expect:  0 errors, each field by its command: `\inbook` and `\book` share a box
+% status:  RED (MAIN1809) -> GREEN (AMSPPTSTORES)
+% row:     count 3 `<bibitem `
+% row:     has `<text class="ltx_bib_inbook">The book</text>`
+% row:     has `<text class="ltx_bib_book" font="italic">Whole book</text>`
+% row:     has `<text class="ltx_bib_volume" font="bold">5</text>`
+% row:     has `<text class="ltx_bib_mathreview">MR 12</text>`
+\input amstex
+\documentstyle{amsppt}
+\catcode`\@=11
+\def\key{\gdef\key{\makerefbox\key\keybox@\empty@}\key}
+\def\no{\gdef\no{\makerefbox\no\keybox@\empty@}\no}
+\def\by{\makerefbox\by\bybox@\empty@}
+\def\paper{\makerefbox\paper\paperbox@\it}
+\def\paperinfo{\makerefbox\paperinfo\paperinfobox@\empty@}
+\def\inbook{\makerefbox\inbook\bookbox@{\aftergroup\procpaper@true \aftergroup\book@false}}
+\def\book{\makerefbox\book\bookbox@{\it\aftergroup\book@true \aftergroup\procpaper@false}}
+\def\bookinfo{\makerefbox\bookinfo\bookinfobox@\empty@}
+\def\jour{\makerefbox\jour\jourbox@{\aftergroup\book@false \aftergroup\procpaper@false}}
+\def\vol{\makerefbox\vol\volbox@{\ifbook@ \else\ifprocpaper@\else\bf\fi\fi}}
+\def\issue{\makerefbox\issue\issuebox@\empty@}
+\def\yr{\makerefbox\yr\yrbox@\empty@}
+\def\pages{\makerefbox\pages\pagesbox@\empty@}
+\def\eds{\gdef\edtext{eds.}\makerefbox\eds\edbox@\empty@}
+\def\publ{\makerefbox\publ\publbox@\empty@}
+\def\publaddr{\makerefbox\publaddr\publaddrbox@\empty@}
+\def\procinfo{\makerefbox\procinfo\procinfobox@\empty@}
+\def\finalinfo{\makerefbox\finalinfo\finalinfobox@\empty@}
+\def\miscnote{\makerefbox\miscnote\miscnotebox@\empty@}
+\def\lang{\makerefbox\lang\langbox@\empty@}
+\redefine\MR#1{\makerefbox\MR\MRbox@\empty@ MR #1}
+\catcode`\@=\active
+\document
+Body.
+\Refs
+\ref\key A\by A. One\paper In a book\inbook The book\procinfo Oslo\eds B. Two\bookinfo Lect. Notes
+ \vol 3\publ Press\publaddr Bergen\yr 1999\pages 1--2\endref
+\ref\key B\by C. Three\book Whole book\vol 7\publ House\yr 1998\endref
+\ref\key C\by D. Four\paper Article\paperinfo preprint\jour Journal\vol 5\issue 6\yr 1997\pages 3--4
+ \finalinfo to appear\miscnote a note\lang Russian\MR 12\endref
+\endRefs
+\enddocument

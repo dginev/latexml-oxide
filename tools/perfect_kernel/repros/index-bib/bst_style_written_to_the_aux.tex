@@ -1,0 +1,27 @@
+% A class with its own `\bibliographystyle` writes `\bibstyle{…}` to the `.aux`, where BibTeX reads it: the first that
+% begins a line of the main file (the stream `\@mainaux`, whatever `\jobname` is then), here after the list. One in a
+% file of its own or within a line names no style.
+% shape of: 2605.02059, 2605.14016, 2606.08286, 2605.23022, 2512.18347 (nimeart.cls, birkjour.cls, asl.cls, imsart.sty)
+% list: dan ann
+% cites: See [1], [2]. End.
+% html: item 1 `Dirk Dan`
+% oracle: pdflatex + bibtex (twice), 0 `!`; bibtex: Illegal, another \bibstyle command
+% status: RED on MAIN1803 and 0.8.0: list ann dan, "D. Dan".
+\begin{filecontents*}[overwrite]{bst_style_written_to_the_aux.bib}
+@misc{ann, author={Ann, Anna}, title={First}, year={2001}}
+@misc{bob, author={Bob, Bert}, title={Second}, year={2002}}
+@misc{dan, author={Dan, Dirk}, title={Fourth}, year={2004}}
+\end{filecontents*}
+\documentclass{article}
+\makeatletter
+\def\bibliographystyle#1{\if@filesw\immediate\write\@auxout{\string\bibstyle{#1}}\fi}
+\newwrite\sideaux
+\AtBeginDocument{\immediate\openout\sideaux\jobname-side.aux
+  \immediate\write\sideaux{\string\bibstyle{plain}}%
+  \immediate\write\@auxout{\relax\string\bibstyle{plain}}}
+\makeatother
+\begin{document}
+See \cite{dan}, \cite{ann}. End.
+\bibliography{bst_style_written_to_the_aux}
+{\def\jobname{other}\bibliographystyle{unsrt}}\bibliographystyle{alpha}
+\end{document}

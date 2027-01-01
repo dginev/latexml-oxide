@@ -1,0 +1,15 @@
+% mechanism: plain TeX has no `\@mainaux`, so a `\bibstyle` that a file of macros (btxmac.tex) writes to its own `.aux` is
+%   text in a file: the reader of LaTeX's `.aux` names no style for it, and calls no command that LaTeX alone has.
+% witness: synthetic
+% oracle:  pdftex 0 `!`, "See. End. Text."
+% engines: rust (0.8.0, MAIN1814) 0 Errors; (BIBSTYLELOST before its first fix round) 1 Error, `\lx@aux@bibstyle` undefined
+% expect:  no Error
+% status:  GREEN (BIBSTYLELOST)
+% row: errors 0
+% row: has `See. End.`
+% row: has `Text.`
+\newwrite\aux\immediate\openout\aux=\jobname.aux
+See. End.
+\immediate\write\aux{\string\bibstyle{unsrt}}
+Text.
+\bye

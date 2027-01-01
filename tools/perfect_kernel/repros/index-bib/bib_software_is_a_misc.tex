@@ -1,0 +1,14 @@
+% A BibTeX style has no `software` type and runs `default.type`, misc, for it (plain.bst:839): author, title, date.
+% witness: 2511.04010, 2605.07862, 2604.21795, 2602.15242, 2605.21677 (@software in the .bib, no .bbl)
+% oracle:  pdflatex + bibtex: "[1] Atlas Ash. Lib software. On disk, 2024. Remark.", [2] alike, "[3] Edited tool, 2020."
+%          (misc prints no editor; ours does, as for every type)
+% engines: rust MAIN1809 = "[1] Lib software Note: On disk. Remark", no author, editor or year, as
+%          Perl's format of the type has none (MakeBibliography.pm:792-800)
+% expect:  0 errors; each @software entry as its @misc twin
+% status:  RED (MAIN1809) -> GREEN (BIBNAMES); guard bibliography_names_fields::bibtex_software_is_a_misc
+\documentclass{article}
+\begin{document}
+See \cite{a,b,c,d,e}.
+\bibliographystyle{unsrt}
+\bibliography{bib_software_is_a_misc}
+\end{document}
