@@ -150,6 +150,8 @@ fn assign_braced_length(target: Tokens, length: Tokens, add: bool) -> Result<()>
 const STATED_POSITION: &str = "stated_position";
 /// True where the next `\@framebox` is `\frame`'s (sect13.rs), which it reverts to.
 pub(super) const FRAMED_BY_FRAME: &str = "lx@by@frame";
+/// The same, kept by the box itself while its content is read.
+const FRAME_IS_FRAME: &str = "lx@is@frame";
 
 /// The `[height]` (argument 2) and `[inner-pos]` (3, else the box's own, 1) of a `\parbox` or minipage: `body`, packed as
 /// a `\vbox` that `\height` measures, is set `to` that height (latex.ltx:16247-16274 `\@iiiparbox`), whatever it holds.
@@ -715,7 +717,9 @@ pub(crate) fn load() -> Result<()> {
       let wasmath = lookup_bool_sym(pin!("IN_MATH"));
       begin_mode("restricted_horizontal")?;
       assign_value("FRAME_IN_MATH", wasmath, None);
-      if lookup_bool(FRAMED_BY_FRAME) {
+      let by_frame = lookup_bool(FRAMED_BY_FRAME);
+      assign_value(FRAME_IS_FRAME, by_frame, None);
+      if by_frame {
         assign_value(FRAMED_BY_FRAME, false, None); // a box in it is its own
       } },
     properties => sub[args] {
@@ -727,9 +731,16 @@ pub(crate) fn load() -> Result<()> {
       // `$sep ne '3.0pt'` object-stringification bug — upstream fixed it
       // via this refactor). Width/align keep their args, with align
       // defaulting to 'c' (center) when a width is given.
+      // `\frame` has no separation and its rule is `\@wholewidth`, whatever the `\fbox` lengths are, macros too
+      // (latex.ltx:16166-16178; 2211.05932).
+      let (margin, rule) = if lookup_bool(FRAME_IS_FRAME) {
+        ("\\z@", "\\@wholewidth")
+      } else {
+        ("\\fboxsep", "\\fboxrule")
+      };
       let mut props = framed_properties(FramedOptions {
-        margin: Some("\\fboxsep".to_string()),
-        rule: Some("\\fboxrule".to_string()),
+        margin: Some(margin.to_string()),
+        rule: Some(rule.to_string()),
         ..FramedOptions::default()
       });
       // A typed width, as `\@makebox`'s: the size code reads only a Dimension

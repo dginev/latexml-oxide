@@ -62,6 +62,9 @@ LoadDefinitions!({
 \define@key{ntxmath}{scaled}[1.0]{\def\tx@scale{#1}\def\ntxmath@scaled{s*[#1]}}
 \define@key{ntxmath}{scale}[1.0]{\def\tx@scale{#1}\def\ntxmath@scaled{s*[#1]}}"
   );
+  // newtxmath.sty:104, :397-398: the encoding, family and weight of its operators font, which a document names in an
+  // alphabet of its own (2107.01883, 2604.01139, 2502.03647). newpxmath.sty has none of the three.
+  RawTeX!(r"\let\rmdefaultB\rmdefault\def\bold@wt{b}\def\tx@enc{OT1}");
   DeclareOption!(None, {
     let option = Expand!(T_CS!("\\CurrentOption")).to_string();
     if matches!(

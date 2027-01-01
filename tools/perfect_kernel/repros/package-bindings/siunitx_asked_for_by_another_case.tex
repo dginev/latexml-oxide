@@ -1,0 +1,19 @@
+% mechanism: a paper's own copy of siunitx asked for as `SIunitx`: the options given are that name's, and siunitx.sty's
+%            list is theirs (latex.ltx:18833-18838). Ours reads `\opt@siunitx.sty` after the load, which nobody had set.
+% witness: 2603.08203 (ships siunitx.sty); 2012.10996, 1305.6480 (SIunitx.sty)
+% oracle:  pdflatex (TL 2025) 0 `!`: "1.5 m s^-1"
+% engines: rust MAIN1786 1 Error (`\???`), MAIN080 0
+% status:  RED (MAIN1786) -> GREEN (BINDGAPS2)
+% requires: siunitx.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     has `text="1.5 * meter * power@(second, - 1)"`
+\begin{filecontents*}[overwrite]{SIunitx.sty}
+% siunitx.sty of version 3 reads its options with \ProcessKeyOptions.
+\input{siunitx/siunitx.sty}
+\end{filecontents*}
+\documentclass{article}
+\usepackage{SIunitx}
+\begin{document}
+\SI{1.5}{\metre\per\second}
+\end{document}

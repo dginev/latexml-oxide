@@ -12,7 +12,7 @@ use super::{
     SIX_LOAD_COMPAT1, add_si_column, define_unparsed_cell, no_cell_formula, read_si_cell,
   },
 };
-use crate::prelude::*;
+use crate::{prelude::*, shipped_class::shipped_file_text};
 
 mod angles;
 mod complex;
@@ -121,6 +121,44 @@ fn own_names(text: &str) -> impl Iterator<Item = (&str, &str)> {
   })
 }
 
+/// siunitx.sty asked for under another name, as the `SIunitx` of a paper's own copy (2012.10996, 1305.6480, 2603.08203):
+/// the options given to that name are siunitx.sty's (latex.ltx:18833-18838). A version 2 copy reads them as the keys
+/// of siunitx (`\ProcessKeysOptions{siunitx}`), a version 3 one as those of the name asked for (latex.ltx:19519): an Error.
+fn take_the_requests_options() -> Result<()> {
+  let request = do_expand(T_CS!("\\@currname"))?.to_string();
+  if request == "siunitx" || file_loaded("siunitx.sty") {
+    return Ok(());
+  }
+  if let Some(options) = lookup_value(&s!("opt@{request}.sty")) {
+    assign_value("opt@siunitx.sty", options, Some(Scope::Global));
+  }
+  for list in ["opt", "@raw@opt"] {
+    let_i(
+      &T_CS!(s!("\\{list}@siunitx.sty")),
+      &T_CS!(s!("\\{list}@{request}.sty")),
+      Some(Scope::Global),
+    );
+  }
+  let names_its_keys = || {
+    [request.as_str(), "siunitx"]
+      .into_iter()
+      .find(|name| papers_own_copy(&s!("{name}.sty")).is_some())
+      .and_then(|name| shipped_file_text(name, "sty"))
+      .is_some_and(|copy| !copy.contains("\\ProcessKeyOptions"))
+  };
+  if pathname::file_name(&request) == "siunitx" || names_its_keys() {
+    raw_tex(KEYS_OF_SIUNITX)?;
+  }
+  Ok(())
+}
+
+/// siunitx.sty:9115 `\ProcessKeyOptions`, for the next call alone, reads the keys of siunitx.
+const KEYS_OF_SIUNITX: &str = r#"\ExplSyntaxOn
+\cs_new_eq:NN \lxs_process_key_options: \ProcessKeyOptions
+\cs_gset_protected:Npn \ProcessKeyOptions
+  { \cs_gset_eq:NN \ProcessKeyOptions \lxs_process_key_options: \ProcessKeyOptions [ siunitx ] }
+\ExplSyntaxOff"#;
+
 LoadDefinitions!({
   raw_tex(input::OPTIONS)?;
   // The tree's file, not an old copy the paper ships (1308.6282), under its own name.
@@ -130,6 +168,7 @@ LoadDefinitions!({
   } else {
     "siunitx"
   };
+  take_the_requests_options()?;
   InputDefinitions!(file, noltxml => true, extension => Some(Cow::Borrowed("sty")));
   RawTeX!(r"\ExplSyntaxOff");
 
