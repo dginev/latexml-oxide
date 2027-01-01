@@ -6,7 +6,10 @@ use rustc_hash::{FxHashMap as HashMap, FxHashSet as HashSet};
 // use crate::util::pathname::PathnameFindOptions;
 use crate::Digested;
 use crate::{
-  binding::{def::dialect::def_macro, file_substitution, load_once},
+  binding::{
+    def::dialect::{def_macro, is_defined},
+    file_substitution, load_once,
+  },
   common::{
     BindingSource, arena,
     arena::SymStr,
@@ -732,8 +735,7 @@ fn input_definitions_impl(
   // (`<file>_first_load_due`, a binding's own: the command that stands while only a part of the package is loaded,
   // caption's after subfig's `caption=false`. The next load is then TeX's first, and its handler runs without options too)
   let apply_repeat_options = |fkey: &str| -> Result<()> {
-    let due = lookup_string(&s!("{fkey}_first_load_due"));
-    let first_load_due = !due.is_empty() && has_meaning(&T_CS!(due));
+    let first_load_due = is_defined(&lookup_string(&s!("{fkey}_first_load_due")));
     if !options.handleoptions || (options.options.is_empty() && !first_load_due) {
       return Ok(());
     }
