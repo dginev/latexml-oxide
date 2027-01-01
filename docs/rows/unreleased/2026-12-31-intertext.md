@@ -9,6 +9,17 @@ v0.8.2:
     `package-bindings/amsmath_text_between_rows_still_wrong` (A); 1
   - ALIGNNOALIGNLIST — [binding] a list, a box or a display in a bare `\noalign` of `{align}` stands in an `ltx:equation` without a
     formula; `{gather}` sets it between the equations. Same repro (C); 1
+  - INTERTEXTBOXPARA — [binding] words beside a theorem, a proof or a figure in an `\intertext` stand in an
+    `ltx:inline-sectional-block`, which takes no bare `ltx:p`; a list there is a `<span>` for a `<ul>` (0.8.0 had the `<ul>`, in
+    the first column). Cure (`amsmath_sty/intertext.rs` `as_paragraphs`): choose the box first, unwrap `ltx:para` for
+    `ltx:inline-block` only, else `ltx:inline-logical-block` of `ltx:para`s. No paper seen; 1
+  - INTERTEXTCENTERING — [post] `\intertext{\centerline{A}}` stands left: the cell reads `@align`, not the paragraph's
+    `ltx_align_center` (`LaTeXML-block-xhtml.xsl`, mode `ininalignment`); `\intertext{\centering A}` carries no side. 1
+  - NOALIGNPAR — [binding] `\noalign{one\endgraf two}` prints "onetwo" in `{align}` and `{eqnarray}`; with NOALIGNMATHWORDS. 1
+  - NUMCASESNOALIGN — [binding] `\noalign{words}` in `{numcases}` loses the words and counts a number: the next row is 3, TeX's
+    2 (`rearrange_numcases`); 0.8.0 alike. 1
+  - INTERTEXTTEXATTR — [reversion] the `tex` of a formula with an `\intertext` in its array reads `\noalign{\intertext{…}}`, which
+    TeX refuses; the author wrote `\intertext{…}`. `revert_noalign` (`tex_tables.rs`). 1403.4227; 1
 
 LONG_TAIL:
 
@@ -18,8 +29,9 @@ LONG_TAIL:
     counts it and prints none. Same repro (E); 1
   - NOALIGNNOTEMARK — [binding] `\noalign{Ba\footnote{Bb} Bc}` in `{align}` or `{gather}` prints the mark after "Bc". Same repro
     (B); 1
-  - INTERTEXTTEXATTR — [reversion] the `tex` of a formula with an `\intertext` in its array reads `\noalign{\intertext{…}}`, which
-    TeX refuses; the author wrote `\intertext{…}`. `revert_noalign` (`tex_tables.rs`). 1403.4227; 1
+  - SPLITNOTEMARK — [binding] the mark of a `\footnote` in an `\intertext` of a `{split}` stands after the formula, not after its
+    word. 1
+  - MTINTERTEXTSEP — [binding] mathtools' `above-`/`below-(short)intertext-sep` give an unknown-key Warning each. 1
 
 ## Notes
 
