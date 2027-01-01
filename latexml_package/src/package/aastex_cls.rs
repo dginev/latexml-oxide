@@ -1,7 +1,10 @@
 use crate::{
   engine::latex_constructs::is_document_class,
   prelude::*,
-  shipped_class::{class_code, class_code_contains, class_code_defines_after, shipped_class_text},
+  shipped_class::{
+    class_code, class_code_contains, class_code_defines_after, require_shipped_packages,
+    shipped_class_text,
+  },
 };
 
 #[rustfmt::skip]
@@ -225,6 +228,12 @@ LoadDefinitions!({
     revtex4_support_sty::define_float_repair()?;
   }
   RequirePackage!("aas_support");
+  // The colour packages a paper's 6.x copy loads for its tables, where the published classes load a plain xcolor:
+  // `[table]{xcolor}` (1906.05287, 2010.08554, 2108.01028) or `{colortbl}` (2409.10518, 2409.11458). 5.x and 7 copies are
+  // read themselves.
+  if aastex6_plus && !requested.starts_with("aastex7") && !is_document_class("emulateapj") {
+    require_shipped_packages("cls", &["xcolor", "colortbl"])?;
+  }
   // The edit marks are AASTeX 6+'s (aastex6.cls … aastex701.cls); emulateapj and 5.x define none, so a paper's own
   // `\newcommand{\added}` or `\providecommand{\explain}` stands there.
   if aastex6_plus {
