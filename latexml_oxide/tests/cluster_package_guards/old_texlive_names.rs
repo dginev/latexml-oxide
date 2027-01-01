@@ -112,7 +112,7 @@ const REASONS: &[(&str, usize, &str)] = &[
   (
     "siunitx_sty/version3.rs ProcessKeyOptions",
     5,
-    "read only over siunitx 3.3 (TeX Live 2024) or later (`is_in_the_tree`)",
+    "read only over siunitx 3.3 (TeX Live 2024) or later (`missing_in_the_tree`)",
   ),
   (
     "siunitx_sty/version3/compounds.rs exp_args:NnnnV",

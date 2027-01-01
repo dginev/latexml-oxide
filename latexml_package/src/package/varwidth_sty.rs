@@ -3,9 +3,9 @@ use crate::{engine::latex_constructs::MINIPAGE_NATURAL_WIDTH, prelude::*};
 #[rustfmt::skip]
 LoadDefinitions!({
   // Perl: varwidth.sty.ltxml
-  // A minipage as varwidth.sty:52 makes it, as wide as its widest line (`minipage_takes_natural_width`; Perl
+  // A minipage as varwidth.sty:48 makes it, as wide as its widest line (`minipage_takes_natural_width`; Perl
   // maps it to a plain minipage, KNOWN_PERL_ERRORS #1234). algxpar-doc, 2401.12710.
-  // The setup varwidth.sty:52 runs in the box is a name files patch (sphinx's, 2208.14314; hyperref.sty:6902): empty here.
+  // The setup varwidth.sty:48 runs in the box is a name files patch (sphinx's, 2208.14314; hyperref.sty:6902): empty here.
   // The minipage runs it (sect12.rs).
   def_macro_noop("\\@vwid@setup")?;
   DefMacro!("\\varwidth", "\\lx@vwid@setup\\minipage");

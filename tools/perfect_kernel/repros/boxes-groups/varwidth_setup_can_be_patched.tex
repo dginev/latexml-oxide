@@ -1,12 +1,13 @@
-% mechanism: varwidth.sty:52 makes `\@vwid@setup` the minipage's `\@minipagerestore` (latex.ltx:16326): it runs in the box, after
+% mechanism: varwidth.sty:48 makes `\@vwid@setup` the minipage's `\@minipagerestore` (latex.ltx:16326): it runs in the box, after
 %            the minipage has set its lengths, and ends with it, a bare `\varwidth...\endvarwidth` too.
 % witness: 2208.14314 (sphinx.sty patches `\@vwid@setup`); hyperref.sty:6902 appends to it
 % oracle:  varwidth.sty:48, :53: `\varwidth` runs `\@vwid@setup` in its minipage. pdflatex (TL 2025) 0 `!`:
-%          "A [abc] C [in out] D.", "E 5.0pt/7.0pt/33.0pt 0.0pt plus 1.0pt", "F in0.0pt 5.0pt", "G out0.0pt", "H in out"
+%          "A [abc] C [in out] D.", "E 5.0pt/7.0pt/33.0pt 0.0pt plus 1.0pt", "F in0.0pt 5.0pt", "G out0.0pt", "H in out",
+%          "I x y" (`\@setminipage` resets `\everypar` after the setup, latex.ltx:16327)
 % engines: rust MAIN080, MAIN1778 and perl "\@vwid@setup is not defined" (KNOWN_PERL_ERRORS #1758)
 % expect:  0 errors, 0 warnings; the patch runs in each box, which still measures its widest line
 %          MAIN1786 runs it beside the box: "E 0.0pt/0.0pt/142.26378pt", "F in0.0pt 0.0pt", "H in in"
-% status:  RED (MAIN1778) -> GREEN (BINDGAPS5); E, F and H RED (MAIN1786) -> GREEN (BINDGAPS2)
+% status:  RED (MAIN1778) -> GREEN (BINDGAPS5); E, F and H RED (MAIN1786) -> GREEN (BINDGAPS2); I red on its round 0
 % preload: ar5iv.sty
 % row:     errors 0
 % row:     warnings 0
@@ -17,6 +18,7 @@
 % row:     has `>in0.0pt</p> </inline-block> 5.0pt</p>`
 % row:     has `>out0.0pt</p>`
 % row:     has `>in</p> </inline-block> out</p>`
+% row:     lacks `*`
 \documentclass{article}
 \usepackage{varwidth}
 \makeatletter
@@ -38,4 +40,7 @@ F \begin{varwidth}{5cm}\begin{minipage}{2cm}\sen\the\parskip\end{minipage} \the\
 G \begin{minipage}{2cm}\sen\the\parskip\end{minipage}
 
 H \varwidth{3cm}\sen\endvarwidth{} \sen
+
+\makeatletter\g@addto@macro\@vwid@setup{\everypar{*}}\makeatother
+I \begin{varwidth}{3cm}x\par y\end{varwidth}
 \end{document}
