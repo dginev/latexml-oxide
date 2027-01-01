@@ -29,10 +29,11 @@ pub(in crate::base_utilities) fn load() -> Result<()> {
   // llncs.cls:1019-1027, latex.ltx:15407-15410): a field is queued with that where the document made `\\` another
   // command (2502.19049's `\def\\#1{\backslash{#1}}`). Perl runs the document's.
   DefMacro!("\\lx@with@latex@cr{}{}", sub[(content, setter)] {
-    let blank = content.to_string().trim().is_empty();
+    // (a field of spaces stays void: `\lx@add@frontmatter`)
+    let void = content.unlist_ref().iter().all(gullet::is_space_or_implicit_space);
     let mut call = setter.unlist();
     call.push(T_BEGIN!());
-    if !blank && !x_equals(&T_CS!("\\\\"), &T_CS!("\\@normalcr")) {
+    if !void && !x_equals(&T_CS!("\\\\"), &T_CS!("\\@normalcr")) {
       call.extend([T_CS!("\\let"), T_CS!("\\\\"), T_CS!("\\@normalcr")]);
     }
     call.extend(content.unlist());
