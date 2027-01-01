@@ -1,0 +1,25 @@
+% witness: the control: the class loads xcolor itself, here by a package of its own, so the document's load is a repeat
+% oracle:  pdflatex 1 error, `\cellcolor` undefined: a repeat throws the passed options away (latex.ltx:18752-18762)
+% engines: rust MAIN1794 1 error, the same; 0.8.0 0
+% expect:  1 error, 0 warnings; the colours and words of the rows below
+% status:  GREEN (MAIN1794, OPTIONSPASSED)
+% preload: ar5iv.sty
+% row:     errors 1
+% row:     warnings 0
+% row:     has `<tr xml:id="p1.1.1"> <td align="left" xml:id="p1.1.1.1"><ERROR class="undefined" xml:id="p1.1.1.1.1">\cellcolor</ERROR>redAa</td> <td align="left" xml:id="p1.1.1.2">Bb</td> </tr>`
+\begin{filecontents*}[overwrite]{optpassedcolours.sty}
+\ProvidesPackage{optpassedcolours}
+\RequirePackage{xcolor}
+\end{filecontents*}
+\begin{filecontents*}[overwrite]{aastex631.cls}
+\ProvidesClass{aastex631}
+\LoadClass{article}
+\newif\ifanonymous
+\RequirePackage{optpassedcolours}
+\end{filecontents*}
+\documentclass{aastex631}
+\PassOptionsToPackage{table}{xcolor}
+\usepackage{xcolor}
+\begin{document}
+\begin{tabular}{ll}\cellcolor{red}Aa & Bb\end{tabular}
+\end{document}

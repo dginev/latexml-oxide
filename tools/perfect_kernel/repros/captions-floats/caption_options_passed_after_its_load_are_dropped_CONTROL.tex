@@ -1,0 +1,16 @@
+% witness: the control: subcaption loads caption.sty itself
+% oracle:  pdflatex 0 errors, "Figure 1: Main": a repeat throws the passed options away (latex.ltx:18752-18762)
+% engines: rust MAIN1794 and 0.8.0 the same
+% expect:  0 errors, 0 warnings; the colours and words of the rows below
+% status:  GREEN (MAIN1794, OPTIONSPASSED)
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<caption><tag close=": ">Figure 1</tag>Main</caption>`
+\documentclass{article}
+\usepackage{subcaption}
+\PassOptionsToPackage{labelsep=period}{caption}
+\usepackage{caption}
+\begin{document}
+\begin{figure}Cc\caption{Main}\end{figure}
+\end{document}

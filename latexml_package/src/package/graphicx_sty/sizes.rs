@@ -43,16 +43,17 @@ pub(super) fn applied_keys(keys: &Tokens, file: &str) -> Result<Tokens> {
     match (item.slot(), item.key.as_str()) {
       (Some(slot), key) => {
         let value = image.stated(item.value.clone())?;
+        // (graphicx.sty:65-68 only stores the value: one replaced before the next `\Gin@esetsize` is never evaluated;
+        // 1602.04721, 1808.09560, 2105.09584, 2212.00799, 2307.13371, 2312.16292, 2601.10831)
+        let mut since = applied.list.split_off(applied.sized);
+        since.retain(|item| item.slot() != Some(slot));
+        applied.list.extend(since);
         if let Some(value) = &value {
           applied.list.push(if *value == item.value {
             item.clone()
           } else {
             Item::new(key, value.clone())
           });
-        } else {
-          let mut since = applied.list.split_off(applied.sized);
-          since.retain(|item| item.slot() != Some(slot));
-          applied.list.extend(since);
         }
         applied.pending[slot] = value.map(|value| Size { value, default: false });
       },
@@ -191,6 +192,12 @@ impl Applied {
     let since = self.list.split_off(self.sized);
     self.list.retain(|item| item.slot().is_none());
     self.list.extend(since);
+    // (a `scale` before the turn goes with them: the converter would turn the image after it is sized)
+    if let Some(turn) = self.list.iter().rposition(|item| item.key == "angle") {
+      let after = self.list.split_off(turn);
+      self.list.retain(|item| item.key != "scale");
+      self.list.extend(after);
+    }
     for (key, size) in ["width", "height"].iter().zip(sizes) {
       if let Some(Size { value, default: true }) = size {
         self.list.push(Item::new(key, value));

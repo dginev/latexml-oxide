@@ -1,0 +1,39 @@
+% witness: 1904.02005 (aastex62.cls:1730 `\tablenum`, defined before SIunits and replaced by siunitx's)
+% oracle:  pdflatex 0 errors: "n1=num(1); … k5=AB; k6=col(S,r); k7=3.0pt;"
+% engines: rust 0.8.0 and MAIN1796 drop each `\newcommand` (an Info), so `\num{1}` is siunitx's number "1"
+% expect:  SIunits.sty loads no siunitx: its commands are free, in the preamble and in the body
+% status:  RED (MAIN1796) -> GREEN (SIUNITSLOADS; OXIDIZED_DESIGN_DIVERGENCES 565)
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     page `n1=num(1); n2=ang(1); n3=si(1); n4=SI(1); n5=qty(1); n6=nl(1); n7=range(1); n8=cn(1);`
+% row:     page `n9=setup(1); n10=tn(1); n11=hl(1); n12=of(1); n13=to(1); n14=rt(1); n15=sl(1);`
+% row:     page `k5=AB; k6=col(S,r); k7=3.0pt;`
+\documentclass{article}
+\usepackage{SIunits}[2007/12/02]
+\newcommand\num[1]{num(#1)}
+\newcommand\ang[1]{ang(#1)}
+\newcommand\si[1]{si(#1)}
+\newcommand\SI[1]{SI(#1)}
+\newcommand\qty[1]{qty(#1)}
+\newcommand\numlist[1]{nl(#1)}
+\newcommand\SIrange[1]{range(#1)}
+\newcommand\complexnum[1]{cn(#1)}
+\newcommand\sisetup[1]{setup(#1)}
+\newcommand\tablenum[1]{tn(#1)}
+\newcommand\highlight[1]{hl(#1)}
+\newcommand\of[1]{of(#1)}
+\newcommand\tothe[1]{to(#1)}
+\newcommand\arraybackslash{AB}
+\newcommand\newcolumntype[2]{col(#1,#2)}
+\newlength\extrarowheight
+\extrarowheight=3pt
+\begin{document}
+\newcommand\raiseto[1]{rt(#1)}
+\newcommand\SIlist[1]{sl(#1)}
+n1=\num{1}; n2=\ang{1}; n3=\si{1}; n4=\SI{1}; n5=\qty{1}; n6=\numlist{1}; n7=\SIrange{1}; n8=\complexnum{1};
+n9=\sisetup{1}; n10=\tablenum{1}; n11=\highlight{1}; n12=\of{1}; n13=\tothe{1};
+n14=\raiseto{1}; n15=\SIlist{1};
+k5=\arraybackslash; k6=\newcolumntype{S}{r}; k7=\the\extrarowheight;
+v=\unit{5}{\metre\per\second};
+\end{document}

@@ -1,0 +1,36 @@
+% mechanism: aa.cls v9 sets `\longtab[…]{…}`, and v8 the `{longtab}` environment, after all text and outside a `multicols`
+%   around the command. Set in place by the binding, in one column, the table still read multicol's `\col@number` 2, and
+%   longtable's check was an Error
+% witness: 2111.06519 (`\longtab[1]{…}` in an appendix in `multicols`)
+% oracle:  pdflatex (TL 2025, -no-shell-escape) with 2111.06519's aa.cls v9.1, without the environment: 0 `!`, "In: 2.",
+%   "After: 2.", "Out: 1."; the deferred table is dropped (v9.1's `\enddocument` under TL >= 2020), ours keeps it
+% engines: rust MAIN1801 2 Errors (longtable not in 1-column mode); 0.8.0 0 Errors
+% expect:  0 errors, 0 warnings; the column count put back after each table
+% status:  RED (MAIN1801) -> GREEN (AATABLES)
+% row:     errors 0
+% row:     has `<p>In: 2.</p>`
+% row:     has `<table inlist="lot" labels="LABEL:t:a" xml:id="S0.T1"> <tags> <tag>Table 1</tag>`
+% row:     has `<table inlist="lot" labels="LABEL:t:b" xml:id="S0.T2"> <tags> <tag>Table 2</tag>`
+% row:     has `<td align="left">a</td> <td align="left">1</td>`
+% row:     has `<td align="left">b</td> <td align="left">1</td>`
+% row:     has `<p>After: 2.</p>`
+% row:     has `<p>Out: 1.</p>`
+\documentclass{aa}
+\usepackage{longtable,multicol}
+\makeatletter\newcommand\cols{\the\col@number}\makeatother
+\begin{document}
+\onecolumn
+\begin{multicols}{2}
+In: \cols.
+
+\longtab[1]{\begin{longtable}{ll}\caption{First}\label{t:a}\\a&\cols\\\end{longtable}}
+
+\begin{longtab}
+\begin{longtable}{ll}\caption{Second}\label{t:b}\\b&\cols\\\end{longtable}
+\end{longtab}
+
+After: \cols.
+\end{multicols}
+
+Out: \cols.
+\end{document}

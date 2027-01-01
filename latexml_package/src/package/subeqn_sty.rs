@@ -17,7 +17,7 @@ LoadDefinitions!({
   // Guard: `perfect_kernel_batch56::subeqn_subeqnarray_environment`.
   def_macro_environment("subeqnarray", "",
     "\\lx@equationgroup@subnumbering@begin\\@ifnextchar\\label{\\lx@subeqn@lab}{\\lx@subeqn@eqnarray}",
-    "\\cr\\lx@end@alignment\\end@eqnarray\\lx@equationgroup@subnumbering@end",
+    "\\cr\\lx@end@alignment\\lx@end@eqnarray\\lx@equationgroup@subnumbering@end",
     true)?;
   DefMacro!("\\lx@subeqn@lab{}{}", "#1{#2}\\lx@subeqn@eqnarray");
   DefMacro!("\\lx@subeqn@eqnarray",

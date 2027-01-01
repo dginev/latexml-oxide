@@ -1,0 +1,34 @@
+% witness: 1405.7003 (`d\enddata` before `\end{longtable*}`, 10 errors), 1204.0028 (a longtable, 6)
+% oracle:  pdflatex 0 errors with the class copies papers ship (`\def\enddata{\relax}`); 27 with TeX Live's (:1497 `\\[\lastrowheight@]`);
+%          the same rows in both. A `\crcr` in text a conditional skips ends a cell (tex.web 342)
+% engines: rust 0.8.0 0 errors, MAIN1799 19
+% expect:  0 errors; two rows in the first table, one in the next three, the deluxetable's head and two rows; "Text after."
+% status:  RED (MAIN1799) -> GREEN (BINDGAPS6)
+% row:     errors 0
+% row:     count 8 `<tr>`
+% row:     lacks `&amp;`
+% row:     has `<p>Text after.</p>`
+\documentclass{emulateapj}
+\usepackage{longtable}
+\begin{document}
+\begin{longtable*}{cc}
+a & b \\
+c & d\enddata
+\end{longtable*}
+\begin{longtable}{cc}
+e & f \\
+\enddata
+\end{longtable}
+\begin{longtable}{cc}
+g & h\enddata \\
+\end{longtable}
+\begin{table}\begin{tabular}{cc}i & j\enddata\end{tabular}\end{table}
+\begin{deluxetable}{cc}
+\tablehead{\colhead{A} & \colhead{B}}
+\startdata
+m & n \\
+o & p
+\enddata
+\end{deluxetable}
+Text \enddata after.
+\end{document}

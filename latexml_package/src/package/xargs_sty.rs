@@ -1,4 +1,6 @@
-use latexml_engine::latex_constructs::define_optional_internal;
+use latexml_engine::{
+  latex_constructs::define_optional_internal, latex_constructs_rust_only::environment_name,
+};
 
 use crate::prelude::*;
 
@@ -52,82 +54,90 @@ LoadDefinitions!({
     } else if drops_looping_redefinition(&cs, &body, "\\newcommandx") {
       // dropped (Warning in the helper)
     } else {
-      let scope = if get_xargs_is_global(star, defaults.as_ref()) { Some(Scope::Global) }
-                  else {None};
+      let prefix = xargs_prefix(star, defaults.as_ref());
       let nargs = xargs_count(nargs_opt, defaults.as_ref())?;
-      define_xargs(&cs, nargs, defaults.as_ref(), body, scope)?;
+      define_xargs(&cs, nargs, defaults.as_ref(), body, prefix)?;
     }
   });
 
   DefPrimitive!("\\renewcommandx OptionalMatch:* DefToken [Number] OptionalKeyVals:xargs {}",
     sub[(star,cs,nargs_opt,defaults,body)] {
-    let scope = if get_xargs_is_global(star, defaults.as_ref()) { Some(Scope::Global) } else {None};
+    let prefix = xargs_prefix(star, defaults.as_ref());
     let nargs = xargs_count(nargs_opt, defaults.as_ref())?;
-    define_xargs(&cs, nargs, defaults.as_ref(), body, scope)?;
+    define_xargs(&cs, nargs, defaults.as_ref(), body, prefix)?;
   });
 
   DefPrimitive!("\\providecommandx OptionalMatch:* DefToken [Number] OptionalKeyVals:xargs {}",
     sub[(star,cs,nargs_opt,defaults,body)] {
     if is_definable(&cs) && compatibility_redefinition_loops(&cs, &body).is_none() {
-      let scope = if get_xargs_is_global(star, defaults.as_ref()) { Some(Scope::Global) }
-                  else {None};
+      let prefix = xargs_prefix(star, defaults.as_ref());
       let nargs = xargs_count(nargs_opt, defaults.as_ref())?;
-      define_xargs(&cs, nargs, defaults.as_ref(), body, scope)?;
+      define_xargs(&cs, nargs, defaults.as_ref(), body, prefix)?;
     }
   });
 
   DefPrimitive!("\\DeclareRobustCommandx OptionalMatch:* DefToken [Number] OptionalKeyVals:xargs {}",
   sub[(star, cs, nargs_opt, defaults, body)] {
-    let scope = if get_xargs_is_global(star, defaults.as_ref()) { Some(Scope::Global) } else {None};
+    let prefix = xargs_prefix(star, defaults.as_ref());
     let mungedcs = robust_inner_name(&cs);
     let nargs = xargs_count(nargs_opt, defaults.as_ref())?;
     // xargs.sty:282-300 `\xargs@DRC`: `\cs` is `\protect\cs␣`, and `\cs␣` is made as `\newcommandx` makes a command,
     // its internal `\\cs␣` with it (`define_xargs`); Perl's convertLaTeXArgs takes the key-value list itself for the
     // default, so `\DeclareRobustCommandx\rx[2][1=d]{R#1#2}` prints `\rx{b}` as "R1=db" (KNOWN_PERL_ERRORS #1304).
-    define_xargs(&mungedcs, nargs, defaults.as_ref(), body, scope)?;
-    DefMacro!(cs, None, robust_expansion(&cs), scope=>scope);
+    define_xargs(&mungedcs, nargs, defaults.as_ref(), body, prefix)?;
+    DefMacro!(cs, None, robust_expansion(&cs), scope => prefix.scope);
   });
 
   DefPrimitive!("\\newenvironmentx OptionalMatch:* {} [Number] OptionalKeyVals:xargs {}{}",
   sub[(star,cs_tks,nargs_opt,defaults,preamble,postamble)] {
-    let cs_str = cs_tks.to_string();
+    let cs_str = environment_name(cs_tks)?;
     let cs_full = s!("\\{cs_str}");
     if lookup_definition(&T_CS!(&cs_full))?.is_some() {
       Info!("ignore", cs_full, s!("Ignoring redefinition (\\newenvironmentx) of Environment '{cs_full}'"));
       return Ok(Vec::new()); }
     let end_cs_full = s!("\\end{cs_str}");
-    let scope = if get_xargs_is_global(star, defaults.as_ref()) { Some(Scope::Global) } else {None};
+    let prefix = xargs_prefix(star, defaults.as_ref());
     let nargs = xargs_count(nargs_opt, defaults.as_ref())?;
-    define_xargs(&T_CS!(cs_full), nargs, defaults.as_ref(), preamble, scope)?;
-    DefMacro!(T_CS!(end_cs_full), None, postamble, scope => scope);
+    define_xargs(&T_CS!(cs_full), nargs, defaults.as_ref(), preamble, prefix)?;
+    DefMacro!(T_CS!(end_cs_full), None, postamble, scope => prefix.scope);
   });
 
   DefPrimitive!("\\renewenvironmentx OptionalMatch:* {} [Number] OptionalKeyVals:xargs {}{}",
   sub[(star, cs_tks, nargs_opt, defaults, preamble, postamble)] {
-    let cs_str = cs_tks.to_string();
-    let scope = if get_xargs_is_global(star, defaults.as_ref()) { Some(Scope::Global) } else {None};
+    let cs_str = environment_name(cs_tks)?;
+    let prefix = xargs_prefix(star, defaults.as_ref());
     let nargs = xargs_count(nargs_opt, defaults.as_ref())?;
-    define_xargs(&T_CS!(s!("\\{cs_str}")), nargs, defaults.as_ref(), preamble, scope)?;
-    DefMacro!(T_CS!(s!("\\end{cs_str}")), None, postamble, scope => scope);
+    define_xargs(&T_CS!(s!("\\{cs_str}")), nargs, defaults.as_ref(), preamble, prefix)?;
+    DefMacro!(T_CS!(s!("\\end{cs_str}")), None, postamble, scope => prefix.scope);
   });
 });
 
 // Utils
 
-/// xargs.sty:205-212: `\cs` with an optional argument is `\@protected@testopt\cs\\cs{<default>}`, or
-/// `\@protected@testopt@xargs\cs\\cs{<its reading>}` where one after the first is optional; the internal `\\cs`
-/// here reads the arguments itself (sect08.rs `define_optional_internal`), and the call carries the first default.
+/// xargs.sty:205-212: `\cs` with an optional argument is `\@protected@testopt\cs\\cs{<default>}` (`…@xargs` where a later one
+/// is optional); our internal `\\cs` reads the arguments (sect08.rs `define_optional_internal`), the call carries the first
+/// default. Without a description it is LaTeX's `\@argdef#1[#2]` (:217-221), its prefix the last declarator's.
 fn define_xargs(
   cs: &Token,
   nargs: usize,
   defaults: Option<&KeyVals>,
   body: Tokens,
-  scope: Option<Scope>,
+  prefix: XargsPrefix,
 ) -> Result<()> {
+  if defaults.is_none() {
+    let mut call = vec![T_CS!("\\@argdef"), *cs, T_OTHER!("[")];
+    call.extend(Explode!(nargs));
+    call.extend([T_OTHER!("]"), T_BEGIN!()]);
+    call.extend(body.unlist());
+    call.push(T_END!());
+    digest(Tokens::new(call))?;
+    return Ok(());
+  }
+  let XargsPrefix { long, protected, scope } = prefix;
   let optional = |i: usize| defaults.is_some_and(|kv| kv.get_value(&i.to_string()).is_some());
   let params = convert_xargs_args(nargs, defaults)?;
   let internal = if (1..=nargs).any(optional) {
-    define_optional_internal(cs, params.clone(), &body, false, scope)?
+    define_optional_internal(cs, params.clone(), &body, !long, scope)?
   } else {
     None
   };
@@ -143,8 +153,14 @@ fn define_xargs(
     Some(internal) => params.map(|params| params.with_testopt_call(TestoptCall::kernel(internal))),
     None => params,
   };
-  DefMacro!(*cs, params, body, scope => scope);
-  Ok(())
+  let options = ExpandableOptions {
+    long,
+    protected,
+    tex_declared: !long,
+    scope,
+    ..ExpandableOptions::default()
+  };
+  def_macro(*cs, params, body, Some(options))
 }
 
 /// An optional argument that is not given has its default, and so has one equal to the flag of `usedefault`
@@ -245,18 +261,22 @@ fn xargs_count(nargs: Number, defaults: Option<&KeyVals>) -> Result<usize> {
   Ok(count)
 }
 
-/// generate command prefix (\global, \long, ...; but not \outer)
-fn get_xargs_is_global(star: Option<Tokens>, keyval_opt: Option<&KeyVals>) -> bool {
-  let mut prefix = String::new();
-  if star.is_none() {
-    // defaults to \long for unstarred form
-    prefix = String::from("\\long");
+/// The prefix a definition has (xargs.sty:86-99): `\long` unless starred, and what each `addprefix` adds.
+#[derive(Clone, Copy)]
+struct XargsPrefix {
+  long:      bool,
+  protected: bool,
+  scope:     Option<Scope>,
+}
+
+fn xargs_prefix(star: Option<Tokens>, defaults: Option<&KeyVals>) -> XargsPrefix {
+  let added = defaults
+    .and_then(|keys| keys.get_values("addprefix"))
+    .map(|added| added.iter().map(ToString::to_string).collect::<String>())
+    .unwrap_or_default();
+  XargsPrefix {
+    long:      star.is_none() || added.contains("long"),
+    protected: added.contains("protected"),
+    scope:     added.contains("global").then_some(Scope::Global),
   }
-  if let Some(keyval) = keyval_opt
-    && let Some(p) = keyval.get_value("addprefix")
-  {
-    prefix.push_str(&p.to_string());
-  }
-  // true if global in prefix
-  prefix.contains("global")
 }

@@ -141,13 +141,13 @@ LoadDefinitions!({
 /// siunitx's `\numrange{60}{5e4}` (2608.25790) keep siunitx's defaults (siunitx_sty/version2.rs). Not for a paper
 /// that loaded SIunits itself, whose `\unit` stays that binding's.
 fn restore_siunitx_numbers() -> Result<()> {
-  RawTeX!(r"\sisetup{parse-numbers = true, input-product = x}");
+  RawTeX!(r"\lx@six@own@sisetup{parse-numbers = true, input-product = x}");
   Ok(())
 }
 
 /// Whether `\unit` is SIunits' binding's `\let\unit\SI` (siunits_sty.rs).
 fn unit_is_siunits_binding() -> bool {
-  package_loaded("SIunits") && x_equals(&T_CS!("\\unit"), &T_CS!("\\SI"))
+  package_loaded("SIunits") && x_equals(&T_CS!("\\unit"), &T_CS!("\\lx@six@own@SI"))
 }
 
 /// SIunits' own `\unit` (SIunits.sty:113) where `\unit` is still SIunits' binding's, not one that a shipped copy or a

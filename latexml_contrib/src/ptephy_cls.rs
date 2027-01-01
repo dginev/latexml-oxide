@@ -594,6 +594,8 @@ LoadDefinitions!({
     "ptephy_v1" | "ptephy_v2"
   );
   LoadClass!("OmniBus");
+  // ptephy.cls:50 (1211.6214's copy), ptephy_v2.cls:58 (2511.03250's) `\RequirePackage{graphicx,array,amsthm,…}`
+  RequirePackage!("array");
   RequirePackage!("amsmath");
   RequirePackage!("amsthm");
   RequirePackage!("amssymb");

@@ -1,0 +1,38 @@
+% mechanism: a paper without its aa.cls may be written for v6.1-v7.0, whose `\longtab` and online floats take the float's
+%   number first, or for v8-v9, whose commands take the body. What TeX can read as that number, a counter or digits by
+%   macro, is one when a group follows; anything else is the body, and a space after it stays.
+% witness: 0806.0865 (`\onltab{\arabic{table}}{\longtab{\arabic{table}}{…}}`, no aa.cls)
+% oracle:  pdflatex with 1312.4534's aa.cls v7.0, the document cut before "Body forms": 0 `!`, Tables 1 and 2, the
+%   nested one one less than the last (`\thetable` is read at the end, where `\onltab` has set the counter back one); the
+%   rest, the v8 and v9 forms, by v8.1 :1366-1395 and v9.1 :1280-1299
+% engines: rust MAIN1801 3 Errors (longtable not in 1-column mode), tables 3, 4, 7; 0.8.0 0 Errors, the same numbers
+% expect:  0 errors, 0 warnings
+% status:  RED (MAIN1801) -> GREEN (AATABLES)
+% row:     errors 0
+% row:     has `<table inlist="lot" labels="LABEL:value" xml:id="S0.T1"> <tags> <tag>Table 1</tag>`
+% row:     has `<table inlist="lot" labels="LABEL:arabic" xml:id="S0.T2"> <tags> <tag>Table 2</tag>`
+% row:     has `<table inlist="lot" labels="LABEL:body" xml:id="S0.T4"> <tags> <tag>Table 4</tag>`
+% row:     has `<table inlist="lot" labels="LABEL:chosen" xml:id="S0.T5"> <tags> <tag>Table 5</tag>`
+% row:     has `<table inlist="lot" labels="LABEL:nested" xml:id="S0.T5a"> <tags> <tag>Table 5</tag>`
+% row:     has `<table inlist="lot" labels="LABEL:onl" xml:id="S0.T6"> <tags> <tag>Table 6</tag>`
+% row:     has `<p><text font="italic">a group after a body</text></p>`
+% row:     has `<p><text font="italic">another</text></p>`
+% row:     has `<p>Text goes on.</p>`
+\documentclass{aa}
+\usepackage{longtable}
+\newcommand\LT[2]{\begin{longtable}{l}\caption{#1}\label{#2}\\c\\\end{longtable}}
+\begin{document}
+\addtocounter{table}{1}\longtab{\value{table}}{\LT{Value}{value}}
+
+\addtocounter{table}{1}\longtab{\arabic{table}}{\LT{Arabic}{arabic}}
+
+\addtocounter{table}{1}\onltab{\thetable}{\longtab{\thetable}{\LT{Nested}{nested}}}
+
+Body forms.
+
+\longtab{\LT{Body}{body}}{\itshape a group after a body}
+
+\longtab{\ifodd 1 \LT{Chosen}{chosen}\fi}{\itshape another}
+
+Text\onltab{\begin{table}\caption{Online}\label{onl}\end{table}} goes on.
+\end{document}

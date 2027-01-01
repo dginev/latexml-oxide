@@ -1,0 +1,43 @@
+% witness: 1603.04753 (`\newcommand{\figw}{ {1.0\linewidth} }`, seven pictures of width 0), 1607.06407
+% shape of: a width macro whose body is a space and a braced length, and braces doubled round a value
+% oracle:  pdflatex (0 `!`), the values of the rows
+% engines: rust MAIN1799 = "`2' invalid at this point" for each, values 0.0pt; MAIN080 alike; Perl A=0.0pt, E=0.0pt, Warnings only
+% expect:  calc takes a value as an undelimited argument twice, before and after it expands its first token
+%          (calc.sty:88-90 `\calc@pre@scan`, `\@calc@pre@scan`), and a factor once more (:174 `\calc@multiplyx`)
+% status:  RED (MAIN1799) -> GREEN (SIZEKEYS)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `A=113.811pt; B=85.35825pt; C=85.35823pt; D=113.81099pt; E=56.9055pt; F=85.35825pt; G=56.90549pt; H=56.9055pt; I=28.45274pt; J=85.35826pt; K=56.90549pt; L=56.9055pt plus 1.0fil;`
+% row:     has `M=6; N=7;`
+% row:     has `O=56.9055pt; P=56.9055pt; Q=56.9055pt; R=42.67912pt;`
+% row:     has `graphic="small_100x50.png" options="width=172.5pt,keepaspectratio=true"`
+\documentclass{article}
+\usepackage{calc,graphicx}
+\newlength\Q \newlength\W \setlength\W{3cm} \newcounter{n}
+\newcommand\val[3]{{#2\setlength\Q{#3}\xdef\res{\the\Q}}#1=\res;}
+\newcommand\wid[2]{\setbox0\hbox{#2}#1=\the\wd0;}
+\begin{document}
+\val{A}{\def\w{ {2cm*2} }}{\w}
+\val{B}{\def\w{ {2cm} }}{1cm+\w}
+\val{C}{\def\w{ {3} }}{1cm*\w}
+\val{D}{\def\w{ {2cm+1cm}*2}}{\w}
+\val{E}{}{{{2cm}}}
+\val{F}{\def\w{{2cm}}}{1cm+{\w}}
+\val{G}{}{1cm*{{{2}}}}
+\val{H}{}{{}{2cm}}
+\val{I}{}{\maxof{{{1cm}}}{0.5cm}}
+\val{J}{}{\W*\ratio{{{2cm}}}{{2cm}}}
+\val{K}{\def\w{ \widthof{\rule{1cm}{1pt}}+1cm}}{\w}
+\val{L}{\def\w{ {2cm plus 1fil}}}{\w}
+
+{\def\w{ {3} }\setcounter{n}{2*\w}M=\arabic{n};} {\setcounter{n}{{{3}}+{{4}}}N=\arabic{n};}
+
+\def\w{ {2cm} }%
+\wid{O}{\makebox[\w]{x}}
+\wid{P}{\parbox{\w}{x}}
+\wid{Q}{\parbox{{{2cm}}}{x}}
+\wid{R}{\begin{tabular}{@{}p{(\w+1cm)*\real{.5}}@{}}x\end{tabular}}
+
+\newcommand{\figw}{ {.5\linewidth} }%
+\includegraphics[width=\figw]{small_100x50.png}
+\end{document}

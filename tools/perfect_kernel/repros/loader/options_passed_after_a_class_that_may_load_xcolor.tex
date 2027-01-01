@@ -1,0 +1,27 @@
+% witness: 2207.06442 (its aa.cls:157-158 and :204-205 load xcolor under `\ifaa@referee` and `\ifaa@letter` alone)
+% oracle:  pdflatex 0 errors, the cell and the row coloured: without the option the class loads no xcolor
+% engines: rust MAIN1794 1 error (`\cellcolor` undefined), only Cc of its row blue; 0.8.0 0
+% expect:  0 errors, 0 warnings; the colours and words of the rows below
+% status:  RED (MAIN1794) -> GREEN (OPTIONSPASSED)
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<tr xml:id="p1.1.1"> <td align="left" backgroundcolor="#FF0000" xml:id="p1.1.1.1"><text backgroundcolor="#FF0000" xml:id="p1.1.1.1.1">Aa</text></td> <td align="left" xml:id="p1.1.1.2">Bb</td> </tr>`
+% row:     has `<tr backgroundcolor="#0000FF" xml:id="p1.1.2"> <td align="left" xml:id="p1.1.2.1"><text backgroundcolor="#0000FF" xml:id="p1.1.2.1.1">Cc</text></td> <td align="left" xml:id="p1.1.2.2"><text backgroundcolor="#0000FF" xml:id="p1.1.2.2.1">Dd</text></td> </tr>`
+% row:     has `<tr xml:id="p1.1.3"> <td align="left" xml:id="p1.1.3.1">Ee</td> <td align="left" xml:id="p1.1.3.2">Ff</td> </tr>`
+\begin{filecontents*}[overwrite]{aa.cls}
+\ProvidesClass{aa}
+\newif\ifaa@referee
+\DeclareOption{referee}{\aa@refereetrue}
+\ProcessOptions
+\LoadClass{article}
+\ifaa@referee
+\RequirePackage{xcolor}
+\fi
+\end{filecontents*}
+\documentclass{aa}
+\PassOptionsToPackage{table}{xcolor}
+\usepackage{xcolor}
+\begin{document}
+\begin{tabular}{ll}\cellcolor{red}Aa & Bb\\\rowcolor{blue}Cc & Dd\\Ee & Ff\end{tabular}
+\end{document}

@@ -1,0 +1,20 @@
+% mechanism: a document's own `\@maketitle` without a `{center}` runs the document's `\\`, and the page prints its word: the check of
+%          the title block says that ours does not hold it (title_break_redefined_by_the_document has LaTeX's page)
+% witness: synthetic
+% oracle:  pdflatex (TeX Live 2025) 0 errors: "TiA WORD TiB"
+% engines: rust MAIN1796 the same warning; 0.8.0 none, and the word
+% status:  CONTROL
+% row:     errors 0
+% row:     warnings 1
+% row:     has `<title>TiA <break/>TiB</title>`
+\documentclass{article}
+\def\\{WORD }
+\makeatletter
+\def\@maketitle{{\@title\par}\@author\par}
+\makeatother
+\title{TiA \\ TiB}
+\author{Au}
+\begin{document}
+\maketitle
+Body.
+\end{document}
