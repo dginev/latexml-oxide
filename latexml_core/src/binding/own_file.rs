@@ -313,41 +313,44 @@ fn answering_binding(name: &str, ext: &str) -> Option<String> {
     })
 }
 
-/// What the file `name`.`ext` the paper ships is: what the binding of a similar name ([`answering_binding`]) makes of it,
-/// and where that is no copy, a copy of a class its header names ([`header_route`]).
-pub(super) fn undeclared_route(name: &str, ext: &str) -> Option<DeclaredFile> {
-  let by_name = matches!(ext, "sty" | "cls")
+/// What the file `name`.`ext` the paper ships is by the binding of a similar name ([`answering_binding`]).
+pub(super) fn route_by_name(name: &str, ext: &str) -> Option<DeclaredFile> {
+  matches!(ext, "sty" | "cls")
     .then(|| answering_binding(name, ext))
     .flatten()
-    .and_then(|binding| route(name, ext, &binding, ext));
-  if ext != "cls" || matches!(by_name, Some(DeclaredFile::Copy(..))) {
-    return by_name;
-  }
-  header_route(name).or(by_name)
+    .and_then(|binding| route(name, ext, &binding, ext))
 }
 
-/// The shipped class `name` as a copy of a bound class its header names, the one that has most of its lines (1009.5642's
-/// jasatex.cls, q-bio0509014's bioeng.cls, 1605.04053's articlestyle.cls); `None` where it is no copy of it, or sets a
-/// title page of its own ([`own_title_page`]), whose words that class's binding would not print.
-fn header_route(name: &str) -> Option<DeclaredFile> {
-  let text = source_text(&shipped_request(name, "cls")?)?;
-  let (class, original) = header_classes(&text)
+/// The shipped `name`.`ext` as a copy of the bound file its header names, the one that has most of its lines (1009.5642, q-bio0509014,
+/// 1605.04053; packages 1501.03461, gr-qc0303091). `None` for a package without half its lines in TeX Live's (1603.04871: 2 of 34),
+/// and for a class with a title page of its own ([`own_title_page`]), whose words the binding would not print.
+pub(super) fn header_route(name: &str, ext: &str) -> Option<DeclaredFile> {
+  if !matches!(ext, "sty" | "cls") {
+    return None;
+  }
+  let text = source_text(&shipped_request(name, ext)?)?;
+  let (bound, original) = header_files(&text, ext)
     .into_iter()
-    .map(|class| {
-      let original = tree_text(&s!("{class}.cls"));
-      (class, original)
+    .filter(|bound| !bound.eq_ignore_ascii_case(file_stem(name)))
+    .map(|bound| {
+      let original = tree_text(&s!("{bound}.{ext}"));
+      (bound, original)
     })
     // (the first of equals)
     .rev()
     .max_by_key(|(_, original)| {
       original
         .as_ref()
-        .map_or(0, |original| shared_lines(&text, original).0)
+        .map_or(0, |original| shared_lines(&text, original).shared)
     })?;
-  if own_title_page(&text, original.as_deref()) {
+  let is_itself = match ext {
+    "cls" => own_title_page(&text, original.as_deref()),
+    _ => original.is_none(),
+  };
+  if is_itself {
     return None;
   }
-  route(name, "cls", &class, "cls").filter(|route| matches!(route, DeclaredFile::Copy(..)))
+  route(name, ext, &bound, ext).filter(|route| matches!(route, DeclaredFile::Copy(..)))
 }
 
 /// Does the class `text` set another title page than `original`: has a line of its `\maketitle` or `\…@maketitle` that is not
@@ -399,22 +402,28 @@ const REVTEX_SOURCES: &[(&str, &[&str])] = &[
   ("ltxfront", &["revtex4-1", "revtex4-2"]),
 ];
 
-/// The bound classes the docstrip header of the class `text`, its comment lines before any code, says it was made as
-/// ("This is file `revtex4.cls'") or of (`revtex4.dtx  (with options: `class-pre')`, [`REVTEX_SOURCES`]).
-fn header_classes(text: &str) -> Vec<String> {
+/// The bound files of type `ext` the docstrip header of `text`, its first comment lines (1303.0681's follow a line of CTeX's), says
+/// it was made as ("This is file `revtex4.cls'") or, a class, of (`revtex4.dtx  (with options: `class-pre')`, [`REVTEX_SOURCES`]);
+/// a package made of another's source is its own (2410.17019's jovcite.sty).
+fn header_files(text: &str, ext: &str) -> Vec<String> {
   static MADE: LazyLock<Regex> = LazyLock::new(|| {
     Regex::new(
-      r"^%+\s*(?:This is file\s+[`'\x22]*([^\s`'\x22]+)\.cls\b|(\S+)\.dtx\s+\(with options:)",
+      r"^%+\s*(?:This is file\s+[`'\x22]*([^\s`'\x22]+)\.(sty|cls)\b|(\S+)\.dtx\s+\(with options:)",
     )
     .expect("a valid pattern")
   });
-  let mut classes: Vec<String> = Vec::new();
+  let mut files: Vec<String> = Vec::new();
   let header = text
     .split(['\n', '\r'])
     .map(str::trim)
+    .skip_while(|line| !line.starts_with('%'))
     .take_while(|line| line.is_empty() || line.starts_with('%'));
   for made in header.filter_map(|line| MADE.captures(line)) {
-    let Some(source) = made.get(1).or_else(|| made.get(2)) else {
+    if made.get(2).is_some_and(|made_as| made_as.as_str() != ext) {
+      continue;
+    }
+    let made_of = made.get(3).filter(|_| ext == "cls");
+    let Some(source) = made.get(1).or(made_of) else {
       continue;
     };
     let source = source.as_str();
@@ -422,15 +431,15 @@ fn header_classes(text: &str) -> Vec<String> {
       .iter()
       .filter(|(shared, _)| shared.eq_ignore_ascii_case(source))
       .flat_map(|(_, classes)| classes.iter().copied());
-    for class in std::iter::once(source).chain(versions) {
-      if let Some(class) = registered_binding(class, "cls")
-        && !classes.contains(&class)
+    for file in std::iter::once(source).chain(versions) {
+      if let Some(file) = registered_binding(file, ext)
+        && !files.contains(&file)
       {
-        classes.push(class);
+        files.push(file);
       }
     }
   }
-  classes
+  files
 }
 
 /// Is `name`.sty, which the paper ships and `\documentstyle{name}` asks for, a file of its own beside the binding of a
@@ -719,10 +728,14 @@ fn is_a_copy(name: &str, text: &str, binding: &str, binding_ext: &str) -> (bool,
     );
   }
   if let Some(original) = tree_text(&bound) {
-    let (shared, lines) = shared_lines(text, &original);
+    let copy = shared_lines(text, &original);
     return (
-      half_shared(shared, lines),
-      s!("{shared} of its {lines} code lines are in TeX Live's"),
+      copy.half(),
+      s!(
+        "{} of its {} code lines are in TeX Live's",
+        copy.shared,
+        copy.lines
+      ),
     );
   }
   if is_of_a_year(pathname::file_name(name).as_str(), binding) {
@@ -965,22 +978,82 @@ fn theorem_names(text: &str) -> HashSet<&str> {
     .collect()
 }
 
-/// How many of the code lines of `text` are `original`'s, and how many it has.
-fn shared_lines(text: &str, original: &str) -> (usize, usize) {
+/// What the code lines of a file are beside another's ([`shared_lines`]).
+struct SharedLines {
+  lines:  usize,
+  /// Those the other has too.
+  shared: usize,
+}
+
+impl SharedLines {
+  /// Are the shared lines at least half? A file without a code line shares none.
+  fn half(&self) -> bool { self.shared > 0 && self.shared * 2 >= self.lines }
+}
+
+/// The code lines of `text` beside `original`'s.
+fn shared_lines(text: &str, original: &str) -> SharedLines {
   let original: HashSet<&str> = code_lines(original).collect();
-  code_lines(text).fold((0, 0), |(shared, lines), line| {
-    (shared + usize::from(original.contains(line)), lines + 1)
-  })
+  let (mut lines, mut shared) = (0, 0);
+  for line in code_lines(text) {
+    lines += 1;
+    shared += usize::from(original.contains(line));
+  }
+  SharedLines { lines, shared }
 }
 
 /// Is `text` a copy of `original` by its code lines: at least half are `original`'s?
 pub(super) fn shares_its_lines(text: &str, original: &str) -> bool {
-  let (shared, lines) = shared_lines(text, original);
-  half_shared(shared, lines)
+  shared_lines(text, original).half()
 }
 
-/// Are the `shared` lines at least half of `lines`? A file without a code line shares none.
-fn half_shared(shared: usize, lines: usize) -> bool { shared > 0 && shared * 2 >= lines }
+/// Has `text`, the paper's copy of the package `file`, TeX Live's code lines in the same order, and a version known without reading
+/// it or declared as the original's? Then its binding says all it says, and a second reading errs (calc 6 times; OD #1560). A class
+/// is read all the same: its binding may leave it texts and lengths (revtex4-1's "FIG.").
+pub(super) fn adds_nothing(text: &str, file: &str) -> bool {
+  file.ends_with(".sty")
+    && tree_text(file).is_some_and(|original| {
+      let ((code, dates), (originals, its_dates)) = (undated_code(text), undated_code(&original));
+      !code.is_empty()
+        && code == originals
+        && (version_in_text(text).is_some()
+          || (dates == its_dates && declared_text(text) == declared_text(&original)))
+    })
+}
+
+/// The code lines TeX reads of `text` without what names and dates the file (`\Provides…`, `\NeedsTeXFormat`, and the macros
+/// `\GetFileInfo` names, doc.sty's `\filedate`), and the definitions of those macros. A comment goes, its `%` stays: it ends the line.
+fn undated_code(text: &str) -> (String, Vec<String>) {
+  static COMMENT: LazyLock<Regex> =
+    LazyLock::new(|| Regex::new(r"(?m)((?:^|[^\\])(?:\\\\)*%).*$").expect("a valid pattern"));
+  static NAMES: LazyLock<Regex> = LazyLock::new(|| {
+    Regex::new(concat!(
+      r"\\ProvidesExpl(?:Class|Package|File)(?:[\s%]*\{[^{}]*\}){1,4}",
+      r"|\\(?:Provides(?:Class|Package|File)|NeedsTeXFormat)[\s%]*\{[^{}]*\}(?:[\s%]*\[[^\]]*\])?",
+    ))
+    .expect("a valid pattern")
+  });
+  static DATES: LazyLock<Regex> = LazyLock::new(|| {
+    Regex::new(r"\\def\s*\\file(?:date|version|info)\s*\{[^{}]*\}").expect("a valid pattern")
+  });
+  let read: Vec<&str> = text
+    .split(['\n', '\r'])
+    .take(read_code_lines(text).len())
+    .collect();
+  let read = read.join("\n");
+  let code = COMMENT.replace_all(&read, "$1");
+  let dates = DATES
+    .find_iter(&code)
+    .map(|date| date.as_str().to_string())
+    .collect();
+  let unnamed = NAMES.replace_all(&code, "");
+  let undated = DATES.replace_all(&unnamed, "");
+  let lines: Vec<&str> = undated
+    .lines()
+    .map(str::trim)
+    .filter(|line| !matches!(*line, "" | "%"))
+    .collect();
+  (lines.join("\n"), dates)
+}
 
 /// The lines of `text` TeX reads as code, trimmed, the empty ones left out.
 fn code_lines(text: &str) -> impl Iterator<Item = &str> {
@@ -1010,4 +1083,22 @@ fn inputs(text: &str, file: &str) -> bool {
     return false;
   };
   source_code_lines(text).any(|code| input.is_match(code))
+}
+
+#[cfg(test)]
+mod tests {
+  use super::undated_code;
+
+  /// A change after `\%`, or of the `%` that ends a line, is a change of the code; one in a comment or a date is none.
+  #[test]
+  fn code_is_compared_up_to_its_comments() {
+    let code = |text: &str| undated_code(text).0;
+    let original =
+      "%% A header\n\\ProvidesPackage{a}%\n  [2020/01/01 v1]\n\\def\\unit{\\% pct}% a note\n\\x\n";
+    let renamed = "\\ProvidesPackage{b} [1997/01/02]\n\n  \\def\\unit{\\% pct}% another\r\n\\x\n";
+    assert_eq!(code(original), "\\def\\unit{\\% pct}%\n\\x");
+    assert_eq!(code(renamed), code(original));
+    assert_ne!(code(&original.replace("pct", "per cent")), code(original));
+    assert_ne!(code(&original.replace("% a note", "")), code(original));
+  }
 }
