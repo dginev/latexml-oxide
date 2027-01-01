@@ -23,7 +23,8 @@ fn add_width_column(align: &str, width: Dimension) {
 LoadDefinitions!({
   // Perl: array.sty.ltxml
 
-  // Perl L18: DefRegister('\extrarowheight' => Dimension('0pt'));
+  // Perl L18: DefRegister('\extrarowheight' => Dimension('0pt')); array.sty:248. array's own, as longfigure.sty:115 and
+  // arydshln's copies ask (1909.00739, 2407.06769, 1702.02265); 2205.01473 has array by xcolor's `table` option.
   DefRegister!("\\extrarowheight" => Dimension::new(0));
   // array.sty:458 `\@xhline`: no `\vskip-\arrayrulewidth` between two `\hline`s.
   assign_value(latexml_engine::tex_tables::HLINES_KEEP_RULE, Stored::Bool(true), Some(Scope::Global));
