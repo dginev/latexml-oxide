@@ -1,0 +1,44 @@
+% mechanism: `cimart_cls.rs`: `\authorinfo[name]{address}{email}` (cimart.cls:205-246) took one argument: the page held "[" and
+%   "A. Able]Uni of X, Town"
+% witness: 2312.01505, 2410.10825 (comments in the arguments), 2411.00812, 2603.20302 (initials)
+% shape of: 2603.20302, 2410.10825
+% oracle:  pdflatex 0 `!`, "Ann Able, Bob Baker, Cid Clark and Eve Fox / A. Able: Uni of X, Town. a@x.org / B. Baker: b@y.org / Cid
+%   Clark: Uni of Z. c@z.org / Eve Fox: Uni of W. e@w.org / Lab of all. all@v.org"
+% engines: rust MAIN1803 0 errors, no contact
+% expect:  0 errors: each address and e-mail with its author; those without a name with the block
+% status:  GREEN (RED on MAIN1803)
+% row:     errors 0
+% row:     warnings 0
+% row:     count 5 `<creator `
+% row:     has `<personname>Ann Able</personname> <contact name="Affiliation: " role="affiliation">Uni of X, Town</contact> <contact name="Email: " role="email">a@x.org</contact> </creator>`
+% row:     has `<personname>Bob Baker</personname> <contact name="Email: " role="email">b@y.org</contact> </creator>`
+% row:     has `<personname>Cid Clark</personname> <contact name="Affiliation: " role="affiliation">Uni of Z</contact> <contact name="Email: " role="email">c@z.org </contact> </creator>`
+% row:     has `<personname>Eve Fox</personname> <contact name="Affiliation: " role="affiliation">Uni of W</contact> <contact name="Email: " role="email">e@w.org</contact> </creator>`
+% row:     has `<creator role="author"> <contact name="Affiliation: " role="affiliation">Lab of all</contact> <contact name="Email: " role="email">all@v.org</contact> </creator>`
+% row:     lacks `role="authorinfo"`
+\begin{filecontents*}[overwrite,noheader]{cimart.cls}
+\ProvidesClass{cimart}[2025/12/17 v3.0]
+\LoadClass{article}
+\def\authors{\@ifnextchar[{\authorsB}{\authorsA}}
+\def\authorsA#1{\authorsB[#1]{#1}}
+\def\authorsB[#1]#2{\def\theauthors{#2}}
+\let\thecontactinfo\@empty
+\def\authorinfo{\@ifnextchar[{\authorsname}{\addresses}}
+\def\authorsname[#1]#2#3{\g@addto@macro\thecontactinfo{\par #1: \ifx\relax#2\relax\else #2. \fi\texttt{#3}}}
+\def\addresses#1#2{\g@addto@macro\thecontactinfo{\par \ifx\relax#1\relax\else #1. \fi\texttt{#2}}}
+\AtBeginDocument{\textit{\theauthors}\thecontactinfo\par}
+\end{filecontents*}
+\documentclass{cimart}
+\title{Real Title Here}
+\authors{Ann Able, Bob Baker, Cid Clark and Eve Fox}
+\authorinfo[A. Able]{Uni of X, Town}{a@x.org}
+\authorinfo[B.~Baker]{}{b@y.org}
+\authorinfo[% Format: please, use "F. Name"
+  Cid Clark]{% Format: please, use "University, Country"
+  Uni of Z}{%
+  c@z.org }
+\authorinfo[Eve Fox]{Uni of W}{e@w.org}
+\authorinfo{Lab of all}{all@v.org}
+\begin{document}
+Text.
+\end{document}

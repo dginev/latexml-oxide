@@ -1,0 +1,41 @@
+% mechanism: `own_file.rs` `stood_in_file`: prose about the class, or its name without quotes, is no header saying what the file is: with one
+%   name of the binding's it is the paper's own (OD 731 rule 0), and its title page is printed as it sets it
+% witness: hep-ph9609379, 2411.02780 (files that share only the name)
+% oracle:  pdflatex 0 `!`, "Real Title Here / Ann Able, Bob Baker / This is short. / A. Able: Uni of X, Town. a@x.org / 1 One / Text."
+% expect:  0 errors: no creator, the authors' line the class's own text
+% status:  CONTROL (GREEN on MAIN1803)
+% row:     errors 0
+% row:     warnings 0
+% row:     count 0 `<creator `
+% row:     count 1 `Ann Able, Bob Baker`
+\begin{filecontents*}[overwrite,noheader]{cimart.cls}
+%% This is a modification of `cimart.cls'
+%% This is cimart.cls
+%%
+\NeedsTeXFormat{LaTeX2e}
+%\ProvidesClass{cimart}[2025/12/17 v3.0]
+\LoadClass{article}
+\def\newfield#1{\def#1##1{\escapechar`\@ \relax\long\expandafter\gdef\csname the\string#1\endcsname{##1}\escapechar=92 }}
+\newfield\authors \authors{Authors of the paper}
+\newfield\title \title{Title of the paper}
+\newfield\abstract \abstract{Abstract of the paper}
+\let\the@contactinfo\@empty
+\def\settitleline#1{{\Large#1\par}}
+\def\setauthorline#1{\textit{#1}\par}
+\def\setabstractline#1{{\small#1\par}}
+\def\setfootline#1{{\small#1\par}}
+\def\makepapertitle{\settitleline\the@title\setauthorline\the@authors\setabstractline\the@abstract\setfootline\the@contactinfo}
+\def\authorinfo{\@ifnextchar[{\namedinfo}{\soleinfo}}
+\def\namedinfo[#1]#2#3{\g@addto@macro\the@contactinfo{\par #1: \ifx\relax#2\relax\else #2. \fi\texttt{#3}}}
+\def\soleinfo#1#2{\g@addto@macro\the@contactinfo{\par\ifx\relax#1\relax\else #1. \fi\texttt{#2}}}
+\AtBeginDocument{\makepapertitle}
+\end{filecontents*}
+\documentclass{cimart}
+\title{Real Title Here}
+\authors{Ann Able, Bob Baker}
+\authorinfo[A. Able]{Uni of X, Town}{a@x.org}
+\abstract{This is short.}
+\begin{document}
+\section{One}
+Text.
+\end{document}
