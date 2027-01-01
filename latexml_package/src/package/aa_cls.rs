@@ -206,15 +206,13 @@ LoadDefinitions!({
   // `\onllongtabL` defer the float numbered N and step the counter to N for what follows, and the landscape
   // `\longtabL{N}{longtable}` sets it in place, numbered N; v8.x (24 copies; 1403.1122's v8.1 :1366-1395) `\onltab
   // {table}`, `\onlfig{figure}`, `\onllongtab{longtable}` (`\onlfloat`: the float deferred, keeping the number it
-  // reserves where it is called); v9.x defines none. A first argument that is a number is the older form's N. Run 340
-  // first errors: `\onltab` 171, `\onlfig` 152, `\onllongtab` 111, `\longtabL` 49 (witnesses 0709.2515, 0709.0404,
-  // 0709.4508, 0811.2397, 1403.1122, 1505.04356).
+  // reserves where it is called); v9.x defines none. `aa_support_sty::is_float_number` tells the
+  // older form's N. Run 340 first errors: `\onltab` 171, `\onlfig` 152, `\onllongtab` 111, `\longtabL` 49 (witnesses
+  // 0709.2515, 0709.0404, 0709.4508, 0811.2397, 1403.1122, 1505.04356; `\onltab{\value{…}}{…}`: 0902.4694).
   // The long tables' forms set the table in one column, `\onecolumn#2\twocolumn` (v7.0 :958-965, 1402.5526's copy;
   // v8.1's `\onllongfloat`, :1380-1395): the column flag longtable's check reads (OD #1197), `\lx@aa@onecolumn`.
   DefMacro!("\\lx@aa@onl{}{}{}{}", sub[(mode, counter, wrap, first)] {
-    let text = first.clone().untex();
-    let text = text.trim();
-    let numbered = !text.is_empty() && text.bytes().all(|b| b.is_ascii_digit());
+    let numbered = aa_support_sty::is_float_number(&first)?;
     let deferred = mode.untex() == "d";
     Ok(match (numbered, deferred) {
       (true, true) => Invocation!(T_CS!("\\lx@aa@onl@numbered"), vec![Some(counter), Some(wrap), Some(first)]),
@@ -229,7 +227,8 @@ LoadDefinitions!({
       },
     })
   });
-  RawTeX!(r"\long\def\lx@aa@onecolumn#1{\onecolumn#1\twocolumn\relax}
+  // (`\col@number`: latex.ltx:20436, as in `\longtab`)
+  RawTeX!(r"\long\def\lx@aa@onecolumn#1{\onecolumn\col@number\@ne#1\twocolumn\relax}
 \long\def\lx@aa@onl@numbered#1#2#3#4{\AtEndDocument{\setcounter{#1}{#3}\addtocounter{#1}{-1}#2{#4}}\setcounter{#1}{#3}}
 \long\def\lx@aa@onl@inplace#1#2#3#4{\setcounter{#1}{#3}\addtocounter{#1}{-1}#2{#4}\setcounter{#1}{#3}}
 \long\def\lx@aa@onl@float#1#2#3{\edef\lx@aa@nombre{\the\value{#1}}%

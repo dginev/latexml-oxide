@@ -2525,13 +2525,20 @@ mod pgfmath_grammar {
         return Ok(condition);
       }
       left_operand(i, condition);
-      let (then_val, then_int, then_text, then_literal) = branch(i)?;
+      // An operand left out is empty text, on either side (pgf's operators take what stands between them, :915-916;
+      // `x ? : "dashed"`, 1605.07639).
+      let left_out = || (0.0, false, Some(String::new()), None);
+      sb(i);
+      let (then_val, then_int, then_text, then_literal) = if first(i) == Some(b':') {
+        left_out()
+      } else {
+        branch(i)?
+      };
       let (else_val, else_int, else_text, else_literal) = if eat(i, b':') {
         i.state.left = Some((then_val, then_int, then_text.clone()));
         sb(i);
-        if then_text.is_some() && matches!(first(i), None | Some(b')')) {
-          // (`x ? "a" :`, no operand: pgf's empty text)
-          (0.0, false, Some(String::new()), None)
+        if matches!(first(i), None | Some(b')')) {
+          left_out()
         } else {
           branch(i)?
         }

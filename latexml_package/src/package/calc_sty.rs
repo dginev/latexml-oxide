@@ -211,8 +211,9 @@ fn read_term(expr_type: &str, after_term: AfterTerm) -> Result<(RegisterValue, O
       next => return Ok((factor, next)),
     };
     // calc.sty:174-187 tests the token after `*`/`/` unexpanded and by name (`\calc@real@x`), so a `\real` the
-    // document or physics.sty defined still reads as calc's.
-    skip_spaces()?;
+    // document or physics.sty defined still reads as calc's; a group there opens, as
+    // `\calc@multiplyx#1` is undelimited.
+    unbrace_next()?;
     let factor2 = match read_token()? {
       Some(t) if t == T_CS!("\\real") || t == T_CS!("\\ratio") => read_real_or_ratio(t)?,
       other => {
@@ -468,22 +469,19 @@ fn digest_measured_box(arg: Tokens) -> Result<Digested> {
 }
 
 fn read_value(expr_type: &str) -> Result<CalcValue> {
-  skip_spaces()?;
-  let peek = read_x_token(None, false, None)?;
-  // A braced group is calc.sty:88-89 `\calc@pre@scan#1`'s undelimited argument
-  // after `\romannumeral` expanded the first token: one level of braces goes
-  // and the content is tested as written (`\ifx(#1`, `\ifx\widthof#1`), then
-  // read — `\def\a{{\a}}` ends in "Missing number", as in TeX, not a loop.
-  // mhchem.sty:1020 `\__mhchem_arrow_options_minLength:n` = `{2em}` reaches
-  // `\makebox[#7]` (:1239) and `\__mhchem_arrow_base:` as `{2em}-1em`.
-  let peek = match peek {
-    Some(open) if open.get_catcode() == Catcode::BEGIN => {
-      let group = read_balanced(ExpansionLevel::Off, false, false)?;
-      unread(group);
-      read_token()?
-    },
-    other => other,
-  };
+  // calc.sty:88-90 `\calc@pre@scan#1`, and `\@calc@pre@scan#1` once `\romannumeral-`\a` expanded the first token, take an
+  // undelimited argument each: two groups open (mhchem.sty:1020, :1239 `{2em}-1em`), not a third (`\def\a{{\a}}` errs). A
+  // space ends the expansion (tex.web §442-443), not the argument: ` {1.0\linewidth} ` (1603.04753, 1607.06407).
+  unbrace_next()?;
+  let mut peek = read_x_token(None, false, None)?;
+  if peek.is_some_and(|t| t.get_catcode() == Catcode::SPACE) {
+    peek = read_non_space()?;
+  }
+  if let Some(open) = peek.filter(|t| t.get_catcode() == Catcode::BEGIN) {
+    unread_one(open);
+    unbrace_next()?;
+    peek = read_token()?;
+  }
   let peek = match peek {
     Some(t) => t,
     None => {

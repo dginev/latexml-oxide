@@ -743,6 +743,14 @@ the first adopter is xcolor's `table` (`\lx@repeat@xcolor@table` -> `\RequirePac
 A repeat without options runs nothing (ours, as is one binding for both caption and caption3: LaTeX has neither), save where
 the binding says the package's first full load is still due (`<file>_first_load_due`: caption after
 `[caption=false]{subfig}` or floatrow loaded caption3 alone).
+Options given by `\PassOptionsToPackage` after a load TeX never saw (our binding's, a preload's) apply at the next
+request, before its own, whoever asks, once: for TeX that request is the first load, which reads them
+(latex.ltx:18509-18526, :18832). At a repeat of a load TeX made they are dropped, as there (:18752-18762): after the
+document's world asked, or where a file one of our requesting bindings stands for loads the package outside every group
+and conditional, itself or through a file it so loads (`<file>:requesters`, `surely_loads`). Only options with a
+`\lx@repeat@…` handler take part, and all of caption's where its first full load is due. Witnesses 2609.04491 (mnras),
+2207.06442 (aa.cls loads xcolor under two options alone), 2502.04318 (an icml2025.sty copy's own pass and load). Repros
+`loader/options_passed_*`, `captions-floats/caption_options_passed_*`.
 
 **Why:** Real xcolor v3.02+ (TL2024) processes options as PERSISTENT l3
 key-values: `\usepackage{xcolor}` ... `\usepackage[table]{xcolor}` raises NO
@@ -8829,6 +8837,8 @@ Trigger: `{\itshape a {\em b}} {\slshape c {\em d}}`. pdflatex sets b and d upri
 `maybe_require_dependencies` / `require_dependencies_except` (content.rs) mirror Perl's `maybeRequireDependencies` (Package.pm:2776-2813). Its comment stripper `%[^\n]*\n` needs a `\n` (ours also takes a comment ending the file, #592). A class written with CR-only line ends, such as 2402.17342's sn-jnl.cls (1791 CRs, no LF), is one line to it. Perl's identical regex then strips no comment at all and loads every commented-out `\usepackage` (in that copy, `%%\RequirePackage[T1]{fontenc}` and `hypcap`). A file with a stray LF is stripped from its first `%` to that LF instead.
 
 **Rust** (batch 56kt): before stripping, the scan turns `\r\n` and a lone `\r` into `\n`; TeX ends a line at either (web2c). A `\r\n` file scans as before, since the `\r` sat inside the stripped comment and counts as `\s` in the other patterns. Raw-loaded `.sty` files are unaffected: the executed-set gate already drops a package that never ran. The miss-handler and the unbound-class paths see the change.
+
+Two more readings of TeX's, beyond Perl's scan: a literal `\iffalse` branch is skipped to its `\else` or `\fi` (tex.web §494, §500), and a package loaded already, by our binding or by an earlier line of the file, gets the options of a later line that TeX surely reads and that have a `\lx@repeat@…` handler (#43), so an aastex 6.x copy edited to `\usepackage[table]{xcolor}` colours its tables (1906.05287, 2010.08554, 2108.01028). Repros `class-bindings/aastex6_copy_*`, unit test `skipped_branches_go_and_conditional_places_are_told`.
 
 **Guard**: `perfect_kernel_batch56::the_sn_jnl_class_loads_its_packages` (the sn-jnl binding's scan); witnesses 2402.17342 (CR-only copy) and 2606.00121 (the binding had loaded a hand-picked subset, so booktabs's `\toprule` was undefined; LEDGER 56kt).
 
@@ -23409,7 +23419,7 @@ comment, each body ending with its `(OD #N)`.
 | svmono.cls | `svmult_cls.rs` | svmono uses the svmult binding (Perl: no svmono binding, the class raw-loaded) | #512 |
 | MnSymbol.sty | `mnsymbol_sty.rs` | The MnSymbol binding declares every MnSymbol name, and a name already defined keeps its definition (Perl: no binding; MnSymbol.sty redeclares the whole AMS set). The names `\Mn@Fake@Missing` undefines (`\eth`, `\mho`, `\Finv`…, MnSymbol.sty:66-77; unless `retainmissing` kept one defined before) are undefined to `\ifdefined` and to the document's `\newcommand` until first used (a `\newcommand` after a use still defines it), and a use of the name prints the glyph, where pdflatex reports it undefined (2311.17712; guards `perfect_kernel_batchenvtrk2::mnsymbol_*`) | #545 |
 | pnas-new.cls, achemso.cls | `pnas_new_cls.rs`, `achemso_cls.rs` | The pnas-new and achemso class bindings load what their classes load and define their setters (Perl: no binding) | #548 |
-| SIunits.sty | `siunits_sty.rs` | SIunits defines its own commands and units over the siunitx shim (Perl: a siunitx shim with `\squaren` only) | #565 |
+| SIunits.sty | `siunits_sty.rs` | SIunits defines its own commands and units over siunitx's number and unit machinery, and loads amstext alone as SIunits.sty:173 does: no array, xcolor, cancel, translations, siunitx columns or siunitx user commands (Perl: siunitx loaded whole, with `\squaren`) | #565 |
 | diagrams.tex | `diagrams_tex.rs` | Paul Taylor's `diagrams`: a diagram is a math array of its objects and arrows (Perl: `<ERROR>{diagram}</ERROR>`) | #589 |
 | pict2e.sty | `pict2e_sty.rs` | pict2e keeps the `\@tempdimd` of its pre-2020 versions and its graph-code layer (Perl: raw pict2e, TL 2025) | #590 |
 | egpubl.cls | `egpubl_cls.rs` | egpubl's title-page copyright line is the frontmatter copyright (Perl: no egpubl binding) | #599 |
@@ -26225,7 +26235,9 @@ row, `border="b l r t"`; mid-row `a & \input{rows_mid}\hline`, `\cline{1-2}`, bo
     `{longtab}` environment) reads `\longtab{N}{…}` as v9.1 does, the number as the deferred table's body (it
     reserves a number; the `{…}` after it is a group set in the document's columns, where pdflatex errs on its
     longtable); without a copy, or with an older one, the form decides.
-  The tables keep their numbers; `\onltab`/`\onlfig` switch nothing, as in the class. Under TL ≥ 2020 pdflatex sets
+  A table takes the number N its author gives before the body (`\longtab{N}{…}`, `\longtabL{N}{…}`, `\onltab{N}{…}`), and the
+  counter is N after it, as in v6.1 and v7.0 (:962-963; `aa_support_sty.rs` `is_float_number`); the others count on.
+  `\onltab`/`\onlfig` switch nothing, as in the class. Under TL ≥ 2020 pdflatex sets
   v8.x's deferred tables at `\end{thebibliography}` (a paper without one loses them) and v9.4's at `\enddocument`,
   but drops v9.0-v9.1's, whose `\enddocument` (2509.20613's :1318-1320) runs the legacy `\@enddocumenthook`, which
   `\AtEndDocument` no longer fills; the binding keeps every table, content first. Putting the columns back is exact

@@ -4,8 +4,79 @@
 use crate::{
   acknowledgements::headed_by,
   prelude::*,
-  shipped_class::{class_code_argument, class_code_contains, shipped_class_text},
+  shipped_class::{
+    class_code, class_code_argument, class_code_defines_after, class_text_loads, shipped_class_text,
+  },
 };
+
+/// How the paper's class reads the first argument of `\longtab` and the online floats ([`is_float_number`]).
+const FLOAT_NUMBER_FORM: &str = "lx@aa@float@number@form";
+
+/// Is `first`, the first argument of `\longtab`, `\onltab`, … just read, the float's number? Digits are (v8, whose
+/// commands take the body alone: before a group); before a group what a v6.1 or v7.0 copy reads there (`\long\def
+/// \longtab#1#2`, v7.0 :956-965; not an environment), without a copy a counter or digits by macro (1312.4534, 0806.0865).
+pub(crate) fn is_float_number(first: &Tokens) -> Result<bool> {
+  let all_digits = |text: &str| {
+    let text = text.trim();
+    !text.is_empty() && text.bytes().all(|b| b.is_ascii_digit())
+  };
+  let form = lookup_string(FLOAT_NUMBER_FORM);
+  if all_digits(&first.to_string()) {
+    return Ok(form != "v8" || group_follows()?);
+  }
+  Ok(match form.as_str() {
+    "v7" => !first.unlist_ref().contains(&T_CS!("\\begin")) && group_follows()?,
+    "v8" | "v9" => false,
+    _ => group_follows()? && reads_as_number(first)?,
+  })
+}
+
+/// Does `first` read as a number in TeX's way (tex.web §440), expanded only as far as digits or one counter go? A body
+/// read for it (`\longtab{\mytable}{…}`) is dropped unexpanded, the conditionals it opened with it.
+fn reads_as_number(first: &Tokens) -> Result<bool> {
+  let first = first.clone();
+  let conditionals = if_stack_snapshot();
+  let number = reading_from_mouth(Mouth::new("", None)?, move || {
+    unread_expansion(first);
+    let (mut digits, mut counter, mut other) = (false, false, false);
+    while !other && let Some(token) = read_x_token(Some(false), false, None)? {
+      match token.get_catcode() {
+        Catcode::SPACE => {},
+        Catcode::OTHER
+          if !counter && token.with_str(|text| text.bytes().all(|b| b.is_ascii_digit())) =>
+        {
+          digits = true
+        },
+        _ if !digits && !counter => {
+          counter = lookup_register_definition(&token)
+            .is_some_and(|register| matches!(register.register_type(), Some(RegisterType::Number)));
+          other = !counter;
+        },
+        _ => other = true,
+      }
+    }
+    while read_token()?.is_some() {}
+    Ok(!other && (digits || counter))
+  });
+  restore_if_stack(conditionals);
+  number
+}
+
+/// Does a `{` come next, past spaces? All that is read for it goes back (`\onltab{…} text` keeps its space).
+fn group_follows() -> Result<bool> {
+  let mut read = Vec::new();
+  while let Some(token) = read_token()? {
+    read.push(token);
+    if token.get_catcode() != Catcode::SPACE {
+      break;
+    }
+  }
+  let group = read
+    .last()
+    .is_some_and(|t| t.get_catcode() == Catcode::BEGIN);
+  unread_vec(read);
+  Ok(group)
+}
 
 #[rustfmt::skip]
 LoadDefinitions!({
@@ -34,7 +105,12 @@ LoadDefinitions!({
 
   // Dependencies — Perl L47-63
   RequirePackage!("inst_support");
-  RequirePackage!("calc");
+  // (v8 and later load it, none before; without a copy the version is not known. Older papers' `width=8cmi`, text to
+  // TeX, is calc's Error: astro-ph0510269, astro-ph0302276, astro-ph0403545, astro-ph0603515, 1509.05448)
+  let copy = shipped_class_text("aa")?.map(|text| class_code(&text));
+  if copy.as_deref().is_none_or(|text| class_text_loads(text, "calc")) {
+    RequirePackage!("calc");
+  }
   RequirePackage!("etex");
   // Real aa.cls L154 is `\RequirePackage[T1]{fontenc}` — the `[T1]` was dropped
   // here (and in Perl's aa_support.sty.ltxml), leaving the document in OT1, where
@@ -43,7 +119,7 @@ LoadDefinitions!({
   RequirePackage!("fontenc", options => vec!["T1".to_string()]);
   // (aa.cls:189 loads it from v8 on: a copy does so itself, before it turns to two columns, which `\newgeometry` undoes,
   // 2001.03484)
-  if shipped_class_text("aa")?.is_none() {
+  if copy.is_none() {
     RequirePackage!("geometry");
   }
   RequirePackage!("setspace");
@@ -56,6 +132,11 @@ LoadDefinitions!({
   RequirePackage!("url");
   RequirePackage!("enumerate");
   RequirePackage!("longtable");
+  // Some v5.4 copies end with aalongtable.sty's text (astro-ph0512459's and 0908.3933's :1534-1556): its `\longtable`
+  // checks no column, and the document stands in one column after it.
+  if copy.as_deref().is_some_and(|text| text.contains("\\longtable") && class_code_defines_after(text, 0, "longtable", false)) {
+    RawTeX!(r"\def\longtable{\par\onecolumn\clearpage\begingroup\@ifnextchar[\LT@array{\LT@array[x]}}");
+  }
   RequirePackage!("xspace");
   RequirePackage!("babel");
   RequirePackage!("rotating");
@@ -146,7 +227,7 @@ LoadDefinitions!({
   // (aa_support.sty.ltxml:118-119), in aa.cls's text above.
   // (printed in the footnote, after the institutes under the names, whenever it is queued: its print zone the footer's,
   // `_zone=footer`, OXIDIZED_DESIGN_DIVERGENCES #954)
-  if shipped_class_text("aa")?.is_some_and(|text| !class_code_contains(&text, "\\mailname")) {
+  if copy.as_deref().is_some_and(|text| !text.contains("\\mailname")) {
     DefMacro!("\\mail {}", "\\lx@add@address[name={},_zone=footer]{#1}");
   } else {
     DefMacro!("\\mail {}", "\\lx@add@address[name={\\mailname\\ },_zone=footer]{#1}");
@@ -278,8 +359,8 @@ LoadDefinitions!({
   //======================================================================
 
   // Perl: DefMacro('\longtab{}', '') with comment "just let it do the table
-  // contents as usual." Usage: `\longtab{N}{table-body}` — the {N} number is
-  // consumed; the table-body block flows through as normal tokens. aa.cls:1430
+  // contents as usual." Usage: `\longtab{N}{table-body}` — Perl drops the {N},
+  // the body flows through as normal tokens; here N is the number. aa.cls:1430
   // `\Newassociation{longtab}{Longtab}{\jobname}` (answers.sty) makes `{longtab}`
   // an environment as well, which files the tables away and reads them back at
   // the document's end; there the one-argument `\longtab` took the `\begin` of
@@ -290,9 +371,9 @@ LoadDefinitions!({
   // mode-switch on `\end{...}` matching. Guard:
   // `perfect_kernel_batch65::aa_longtab_environment_wraps_its_longtable`.
   // aa.cls v9.1 (2016) :1280-1286 takes `\newcommand\longtab[2][]` — `[opt]{body}`, the body set at the document's end
-  // (`\aalongfloat`) — where the older classes' first argument is the table's number: a digits-only first argument is
-  // that number, dropped, any other is the body, set here. Gobbling it lost the whole table (1811.02197's three
-  // `\longtab{\begin{landscape}…}` tables, their `\label`s dangling). Guard:
+  // (`\aalongfloat`) — where v6.1 and v7.0's first argument is the table's number (`is_float_number`), which sets the
+  // counter before the table and after it (v7.0 :962-963); any other is the body, set here. Gobbling it lost the whole
+  // table (1811.02197's three `\longtab{\begin{landscape}…}` tables, their `\label`s dangling). Guard:
   // `perfect_kernel_batch80a::aa_v9_longtab_keeps_its_body`.
   // Every form sets the table in one column. v5-v7's `\longtab{N}{…}` in place, `\onecolumn#2\twocolumn` (aa.cls v7.0
   // :962-963, 1402.5526's copy), so a `onecolumn` document reads two columns after it. The class defers v8.1's
@@ -305,32 +386,42 @@ LoadDefinitions!({
   // Under TL ≥ 2020 pdflatex sets v8.x's deferred tables at `\end{thebibliography}` (a paper without one loses them)
   // and v9.4's at `\enddocument`, but drops v9.0-v9.1's: their `\enddocument` (2509.20613's :1318-1320) runs the legacy
   // `\@enddocumenthook`, which `\AtEndDocument` no longer fills. The binding keeps every table, content first.
-  let v9_copy = shipped_class_text("aa")?
-    .and_then(|text| class_code_argument(&text, "\\def\\fileversion"))
+  let v9_copy = copy
+    .as_deref()
+    .and_then(|text| class_code_argument(text, "\\def\\fileversion"))
     .and_then(|version| version.trim().split('.').next()?.parse::<u32>().ok())
     .is_some_and(|major| major >= 9);
+  // (91 copies read: all of v6.1 and v7.0 have `\longtab#1#2`, none of v5.0 to v6.0 any of these commands)
+  let form = match copy.as_deref() {
+    Some(text) if text.contains("\\longtab#1#2") => "v7",
+    Some(_) if v9_copy => "v9",
+    Some(text) if text.contains("\\onltab") => "v8",
+    _ => "",
+  };
+  AssignValue!(FLOAT_NUMBER_FORM => form, Some(Scope::Global));
   if v9_copy {
     RawTeX!(r"\def\lx@aa@longtab@number#1{\stepcounter{table}}");
   } else {
-    RawTeX!(r"\long\def\lx@aa@longtab@number#1#2{\onecolumn{#2}\twocolumn\relax}");
+    // (`\onecolumn` sets `\col@number` to 1, latex.ltx:20436, which a longtable in `multicols` reads)
+    RawTeX!(r"\long\def\lx@aa@longtab@number#1#2{\setcounter{table}{#1}\addtocounter{table}{-1}%
+  \onecolumn{\col@number\@ne#2}\twocolumn\setcounter{table}{#1}}");
   }
   RawTeX!(r"\def\lx@aa@deferred@begin{\xdef\lx@aa@deferred@flag{\global
   \if@twocolumn\noexpand\@twocolumntrue\else\noexpand\@twocolumnfalse\fi}\lx@panel@page@push@onecolumn\onecolumn}
 \def\lx@aa@deferred@end{\par\lx@aa@deferred@flag\lx@panel@page@pop}");
   DefMacro!("\\longtab", sub[_args] {
     if Expand!(T_CS!("\\@currenvir")).to_string() == "longtab" {
-      return Ok(Tokens!(T_CS!("\\lx@aa@deferred@begin")));
+      return Ok(Tokens!(T_CS!("\\lx@aa@deferred@begin"), T_CS!("\\col@number"), T_CS!("\\@ne")));
     }
     let optional = read_optional(None)?;
     let first = read_arg(ExpansionLevel::Off)?;
-    let text = first.to_string();
-    let number = !text.trim().is_empty() && text.trim().chars().all(|c| c.is_ascii_digit());
-    if number && optional.is_none() {
+    if optional.is_none() && is_float_number(&first)? {
       return Ok(Invocation!(T_CS!("\\lx@aa@longtab@number"), vec![Some(first)]));
     }
     // The class runs the body at the document's end, so its declarations never reach the text after it: a group here
     // (1811.02197). The column restore stays outside it, as the environment's (`\lx@aa@deferred@end`).
-    let mut tokens = vec![T_CS!("\\lx@aa@deferred@begin"), T_CS!("\\begingroup")];
+    // There it stands outside a `multicols` around the command too: one column for longtable's check (2111.06519).
+    let mut tokens = vec![T_CS!("\\lx@aa@deferred@begin"), T_CS!("\\begingroup"), T_CS!("\\col@number"), T_CS!("\\@ne")];
     tokens.extend(first.unlist());
     tokens.extend([T_CS!("\\endgroup"), T_CS!("\\lx@aa@deferred@end")]);
     Ok(Tokens::new(tokens))

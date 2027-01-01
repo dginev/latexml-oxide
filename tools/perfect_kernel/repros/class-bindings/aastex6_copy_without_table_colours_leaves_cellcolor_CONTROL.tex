@@ -1,0 +1,24 @@
+% witness: the control: a copy whose table colours stand in a comment, in `\iffalse` (tex.web §494) and
+%          under a switch that is off, and a paper's own
+%          `\cellcolor`
+% oracle:  pdflatex 0 errors, "(x) Bb"
+% engines: rust MAIN1794 the same; 0.8.0 1 error, the paper's `\cellcolor` refused
+% expect:  0 errors, 0 warnings; the colours and words of the rows below
+% status:  GREEN (MAIN1794, OPTIONSPASSED)
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<p xml:id="p1.1">(x) Bb</p>`
+\begin{filecontents*}[overwrite]{aastex631.cls}
+\ProvidesClass{aastex631}
+\LoadClass{article}
+\usepackage{xcolor} %\usepackage[table]{xcolor}
+\iffalse\usepackage[table]{xcolor}\ifnum0=0 \else\fi\usepackage{colortbl}\fi
+\newif\iftablecolours
+\iftablecolours\usepackage[table]{xcolor}\fi
+\end{filecontents*}
+\documentclass{aastex631}
+\newcommand{\cellcolor}[1]{(#1)}
+\begin{document}
+\cellcolor{x} Bb
+\end{document}

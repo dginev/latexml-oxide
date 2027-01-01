@@ -1,0 +1,16 @@
+% witness: 2611.26266 (`\DeclareFieldFormat[article,inproceedings]%{title}{#1}`, so its format is the next line's `\renewbibmacro`)
+% oracle:  pdflatex 0 errors, "Text." (biblatex.sty:1216-1222 reads the name in an `\edef`; :2359, :10180 `\newrobustcmd*`)
+% engines: rust 0.8.0 0 errors, MAIN1799 4
+% expect:  0 errors; "Text."
+% status:  RED (MAIN1799) -> GREEN (BINDGAPS6)
+% row:     errors 0
+% row:     has `<p>Text.</p>`
+\documentclass{article}
+\usepackage[style=numeric-comp]{biblatex}
+\DeclareFieldFormat[article,inproceedings]%{title}{#1}
+\renewbibmacro{in:}{}
+\DeclareFieldFormat{pages}{#1}
+\DeclareFieldFormat[book]\AtEveryBibitem{\clearfield{month}}
+\begin{document}
+Text.
+\end{document}

@@ -1,0 +1,49 @@
+% mechanism: some copies of aa.cls v5.4 end with aalongtable.sty's text (:1534-1556), whose `\longtable` turns to one
+%   column and checks none. The binding kept longtable.sty's own, whose check is an Error in the class's two columns, and
+%   left the document in two
+% witness: astro-ph0512459, 0908.3933
+% oracle:  pdflatex (TL 2025, -no-shell-escape): 0 `!`, LaTeX's "You have requested document class `aa', but the document
+%   class provides `longtable'" Warning, "Before: two.", the cells "one", "After: one.", "End: one."
+% engines: rust MAIN1801 3 Errors, "two" everywhere; 0.8.0 0 Errors, "two" everywhere
+% expect:  0 errors, LaTeX's 1 warning, the texts above
+% status:  RED (MAIN1801) -> GREEN (AATABLES)
+% row:     errors 0
+% row:     warnings 1
+% row:     has `<p>Before: two.</p>`
+% row:     has `<table inlist="lot" labels="LABEL:t:a" xml:id="S0.T1"> <tags> <tag>Table 1</tag>`
+% row:     has `<table inlist="lot" labels="LABEL:t:b" xml:id="S0.T2"> <tags> <tag>Table 2</tag>`
+% row:     has `<table inlist="lot" labels="LABEL:t:c" xml:id="S0.T3"> <tags> <tag>Table 3</tag>`
+% row:     has `<td align="left">a</td> <td align="left">one</td>`
+% row:     has `<td align="left">b</td> <td align="left">one</td>`
+% row:     has `<td align="left">c</td> <td align="left">one</td>`
+% row:     has `<p>After: one.</p>`
+% row:     has `<p>End: one.</p>`
+\begin{filecontents*}[overwrite]{aa.cls}
+\ProvidesClass{aa}[2004/06/10 v5.4]
+\LoadClass[twocolumn]{article}
+\ProvidesPackage{longtable}[2004/06/10 v1.0]
+\RequirePackage{longtable}
+\def\longtable{%
+  \par\onecolumn\clearpage
+  \begingroup
+  \@ifnextchar[\LT@array{\LT@array[x]}}
+\end{filecontents*}
+\documentclass{aa}
+\usepackage{longtable,multicol}
+\makeatletter\newcommand\colflag{\if@twocolumn two\else one\fi}\makeatother
+\begin{document}
+Before: \colflag.
+
+\begin{longtable}{ll}\caption{First}\label{t:a}\\a&\colflag\\\end{longtable}
+
+After: \colflag.
+
+\begin{longtable}[c]{ll}\caption{Second}\label{t:b}\\b&\colflag\\\end{longtable}
+
+\begin{multicols}{2}
+Columns.
+\begin{longtable}{ll}\caption{Third}\label{t:c}\\c&\colflag\\\end{longtable}
+\end{multicols}
+
+End: \colflag.
+\end{document}

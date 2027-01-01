@@ -1,0 +1,19 @@
+% witness: 2608.10837 (an `\includestandalone` figure loads fontawesome5)
+% oracle:  pdflatex 0 errors, "A Text."
+% engines: rust 0.8.0 0 errors; MAIN1799 1 (`\lx@fontawesome@warn@unmapped` undefined at the end)
+% expect:  0 errors; "A Text."
+% status:  RED (MAIN1799) -> GREEN (BINDGAPS6)
+% row:     errors 0
+% row:     has `<p>A Text.</p>`
+\begin{filecontents*}[overwrite]{iconfive.tex}
+\documentclass[subpreambles=true]{standalone}
+\usepackage{fontawesome5}
+\begin{document}
+A
+\end{document}
+\end{filecontents*}
+\documentclass{article}
+\usepackage[subpreambles=true]{standalone}
+\begin{document}
+\input{iconfive} Text.
+\end{document}
