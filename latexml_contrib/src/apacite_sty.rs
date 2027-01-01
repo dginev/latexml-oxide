@@ -143,7 +143,7 @@ const NATBIBEMU_COMMANDS: &[&str] = &[
 ];
 
 LoadDefinitions!({
-  // Options (apacite.sty:67-180, defaults :181-182 `\ExecuteOptions{apaciteclassic,…,doi,…}` above): `nodoi`
+  // Options (apacite.sty:67-180, defaults :181-182 `\ExecuteOptions{apaciteclassic,…,doi,…}`): `nodoi`
   // (:134-135) drops the DOIs `{APACrefDOI}` holds; the citation mode — `apaciteclassic` (the default), `natbibemu`,
   // `natbibapa`, `nocitation` (:71-110, each clearing the others' flags) — chooses which `\cite` the package defines
   // (below); the others choose layout and the author index, which this binding does not build.
