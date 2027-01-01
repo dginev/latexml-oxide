@@ -182,6 +182,27 @@ fn native_macro_in_latex(cs: &Token) -> bool {
   }
 }
 
+/// The body latex.ltx's `\@xargdef` gives the command `cs` (:1237-1250), if that made it: `\@protected@testopt\cs\\cs{<default>}`.
+fn testopt_call_of(cs: &Tokens) -> Option<Tokens> {
+  let [cs] = cs.unlist_ref().as_slice() else {
+    return None;
+  };
+  let Some(Stored::Expandable(command)) = lookup_meaning(cs) else {
+    return None;
+  };
+  let optional = command.paramlist.as_ref()?.get_parameters().first()?;
+  let call = optional.testopt_call.as_deref()?;
+  let default = optional.extra.first().cloned().unwrap_or_default();
+  Some(Tokens!(
+    call.head,
+    command.cs,
+    call.internal,
+    T_BEGIN!(),
+    default,
+    T_END!()
+  ))
+}
+
 LoadDefinitions!({
   // RawTeX! (not TeX!) because \etb@catcodes etc. need @ as letter at runtime.
   // TeX! tokenizes at compile time with @ = OTHER, breaking \etb@catcodes into \etb + @catcodes.
@@ -2374,6 +2395,14 @@ LoadDefinitions!({
     let native = matches!(cs.unlist_ref().as_slice(), [t] if native_macro_in_latex(t));
     Ok(if native { yes } else { no })
   });
+  // A command with an optional argument reads it itself here, where LaTeX's is `\@protected@testopt\cs\\cs{<default>}`
+  // without parameters, which etoolbox.sty:1276-1284 makes `\protected` as it is: that body, not our `\meaning`'s two
+  // plain arguments (1910.09056, 2506.23954, 2407.20018).
+  DefMacro!("\\lx@robustify@testopt{}{}{}", sub[(source, cs, otherwise)] {
+    let Some(call) = testopt_call_of(&source) else { return Ok(otherwise); };
+    Ok(Tokens!(T_CS!("\\protected"), T_CS!("\\edef"), cs, T_BEGIN!(), T_CS!("\\unexpanded"), T_BEGIN!(), call,
+      T_END!(), T_END!()))
+  });
   RawTeX!(
     r"
 \let\lx@saved@robustify\robustify
@@ -2381,9 +2410,9 @@ LoadDefinitions!({
   \lx@ifnativecmd{#1}{}{%
     \ifdefltxprotect{#1}%
       {\expandafter\lx@robustify@ltxprotect\csname\expandafter\@gobble\string#1 \endcsname#1}%
-      {\lx@saved@robustify{#1}}}}
+      {\lx@robustify@testopt{#1}{#1}{\lx@saved@robustify{#1}}}}}
 \def\lx@robustify@ltxprotect#1#2{%
-  \lx@ifnativecmd{#1}{}{\lx@saved@robustify{#2}}}
+  \lx@ifnativecmd{#1}{}{\lx@robustify@testopt{#1}{#2}{\lx@saved@robustify{#2}}}}
 "
   );
 });

@@ -1,0 +1,39 @@
+% witness: 1910.09056 (14 Errors), 2506.23954 (102), 2407.20018 (no Error, "1 T he actor")
+% oracle:  pdflatex (TL 2025) 0 `!`: "R: (d:1) the (o:2)." and alike. latex.ltx:1237-1250 makes such a command
+%          `\@protected@testopt\cir\\cir{d}`, without parameters, and etoolbox.sty:1271-1286 makes that `\protected`; a
+%          `\DeclareRobustCommand` by its inner command
+% engines: rust MAIN1778 2 Errors, "(1:t)he ([:o)]2"; perl the same text (KNOWN_PERL_ERRORS #1758)
+% expect:  0 errors, 0 warnings
+% status:  RED (MAIN1778) -> GREEN (BINDGAPS5)
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     has `R: (d:1) the (o:2).</p>`
+% row:     has `Ro: (d) the (o).</p>`
+% row:     has `Rl: (t:1) the (o:2) <Math mode="inline" tex="(m:1)"`
+% row:     has `Rr: (d:1) the (o:2).</p>`
+% row:     has `Rb: (1:1)(2:2) R; (4:4).</p>`
+% row:     has `Rn: (d:1) the (o:2).</p>`
+% row:     has `Rp: (1:2).</p>`
+% row:     has `Rd: [x].</p>`
+% row:     has `E: <text font="typewriter" xml:id="p9.1.1">macro:-&gt;\cir {1}\opt </text>; YY.`
+\documentclass{article}\usepackage{etoolbox}
+\newcommand{\cir}[2][d]{(#1:#2)}
+\DeclareRobustCommand{\rob}[2][d]{(#1:#2)}
+\newcommand{\opt}[1][d]{(#1)}
+\newcommand{\lng}[2][\ifmmode m\else t\fi]{(#1:#2)}
+\newcommand{\blk}[2][]{(\ifblank{#1}{#2}{#1}:#2)}
+\newrobustcmd{\nr}[2][d]{(#1:#2)}
+\newcommand{\pln}[2]{(#1:#2)}
+\def\dlm#1.{[#1]}
+\begin{document}
+R: \robustify{\cir}\cir{1} the \cir[o]{2}.\par
+Ro: \robustify{\opt}\opt\ the \opt[o].\par
+Rl: \robustify{\lng}\lng{1} the \lng[o]{2} $\lng{1}$.\par
+Rr: \robustify{\rob}\rob{1} the \rob[o]{2}.\par
+Rb: \robustify{\blk}\blk{1}\blk{2} R; {\blk{4}}.\par
+Rn: \robustify{\nr}\nr{1} the \nr[o]{2}.\par
+Rp: \robustify{\pln}\pln{1}{2}.\par
+Rd: \robustify{\dlm}\dlm x..\par
+E: \edef\x{\cir{1}\opt}\texttt{\meaning\x}; \ifdefprotected{\cir}{Y}{N}\ifdefprotected{\rob}{Y}{N}.
+\end{document}
