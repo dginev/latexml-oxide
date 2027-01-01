@@ -11799,7 +11799,8 @@ activation plus the 50,000-box hold now Fatals where 0.8.0, which looked only at
 (inherited from CYCLEWIN's window of 32): a 12-box `\row`, ten to a `\rX`, with `\rX` written 900 times in vertical
 mode and no counter (108,000 boxes; pdflatex finishes it) ends in the cycle Fatal with the 39-byte stub, where 0.8.0
 keeps it all. Neither the 156-paper Fatal population nor a 200-paper control of
-long box lists (`\addplot`, `\multiput`, `\foreach`) shows it. Since PENDINGLOW (below) this row converts too.
+long box lists (`\addplot`, `\multiput`, `\foreach`) shows it. Typed in a file the row converts since OD #1648, held in a macro since
+PENDINGLOW (below).
 It is measured in tokens because a box count cannot serve both sides: CYCLEWIN's finite letter loop reads ~3 tokens a
 box (190k tokens over its 66k-box run, clear), Taylor's loop ~150 and slows as its list grows (150k boxes took 100 s),
 `\hbox{a}\hbox{b}` ~15. Measured: the Taylor extract (`vbf07`, a 9-box window) a cycle Fatal with "Before." kept in
