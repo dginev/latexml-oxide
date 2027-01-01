@@ -14,7 +14,7 @@ pub(in crate::base_utilities) fn bind_thanks(target: &Token) {
 }
 
 /// The state key, before a field's tag, a class sets where its title page prints that field in an `\hbox` (REVTeX's
-/// date, aps4-2.rtx:227): [`set_in_a_paragraph`].
+/// date, aps4-2.rtx:227), read by `set_in_a_paragraph`.
 pub const FIELD_IN_HBOX: &str = "lx_frontmatter_in_hbox:";
 
 /// Whether TeX sets this field in a paragraph, where `\[` and `$$` open a display (tex.web §1138: `mode>0`), as article's
@@ -165,14 +165,16 @@ fn begun_mode(whatsit: &Whatsit) -> Option<SymStr> {
     .and_then(|declared| declared.mode)
 }
 
-/// Whether `item` is a display (`\[`, `$$`, `{displaymath}`, amsmath's `{equation*}`) that prints neither ink nor a number.
+/// Whether `item` is a display that prints neither ink nor a number: `\[` and `$$` say so in their `mode` property,
+/// `{displaymath}` and amsmath's `{equation*}` in their definition's.
 fn is_inkless_display(item: &Digested) -> bool {
   let DigestedData::Whatsit(whatsit) = item.data() else {
     return false;
   };
   let whatsit = whatsit.borrow();
-  let display = whatsit.get_definition().get_cs_name() == "\\lx@begin@display@math"
-    || begun_mode(&whatsit).is_some_and(|mode| with(mode, |mode| mode == "display_math"));
+  let display_math = pin!("display_math");
+  let display = begun_mode(&whatsit) == Some(display_math)
+    || matches!(whatsit.get_property("mode").as_deref(), Some(Stored::String(mode)) if *mode == display_math);
   display
     && whatsit.get_property("tags").is_none()
     && whatsit
