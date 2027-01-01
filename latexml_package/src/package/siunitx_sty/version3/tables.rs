@@ -32,50 +32,41 @@ pub(super) const TABLES: &str = r#"\ExplSyntaxOn
   }
 \cs_new_protected:Npn \lxs_number_cell:n #1
   {
-    \bool_if:NTF \l_siunitx_number_parse_bool
+    \lxs_trim:nN {#1} \l_lxs_cell_tl
+    \__siunitx_table_split:VNNN \l_lxs_cell_tl
+      \l__siunitx_table_before_tl \l__siunitx_table_number_tl \l__siunitx_table_after_tl
+    \tl_if_empty:NTF \l__siunitx_table_number_tl
+      { \__siunitx_table_print_text:V \l__siunitx_table_before_tl }
       {
-        \lxs_trim:nN {#1} \l_lxs_cell_tl
-        \__siunitx_table_split:VNNN \l_lxs_cell_tl
+        \__siunitx_table_print:VVV
           \l__siunitx_table_before_tl \l__siunitx_table_number_tl \l__siunitx_table_after_tl
-        \tl_if_empty:NTF \l__siunitx_table_number_tl
-          { \__siunitx_table_print_text:V \l__siunitx_table_before_tl }
-          {
-            \__siunitx_table_print:VVV
-              \l__siunitx_table_before_tl \l__siunitx_table_number_tl \l__siunitx_table_after_tl
-          }
-      }
-      { \lxs_direct:n {#1} }
-  }
-% `parse-numbers = false`: the cell is a formula, a braced one text (siunitx.sty:5721-5736). As siunitx does, unless
-% `table-align-mode = none`: the input markers are active in its math, and the first one there prints the output's (:5746-5801)
-\cs_new_protected:Npn \lxs_direct:n #1
-  {
-    \lxs_trim:nN {#1} \l__siunitx_table_tmp_tl
-    \tl_if_head_is_group:VTF \l__siunitx_table_tmp_tl
-      { \l__siunitx_table_tmp_tl }
-      {
-        \group_begin:
-          \str_if_eq:eeF { \l__siunitx_table_align_mode_str } { none } { \lxs_activate_markers: }
-          \mode_if_math:TF { \lx@math@in@hbox \l__siunitx_table_tmp_tl } { $ \l__siunitx_table_tmp_tl $ }
-        \group_end:
       }
   }
+% in an unparsed cell's formula (`define_unparsed_cell`), unless `table-align-mode = none`, siunitx makes the input markers active, and
+% the first one there prints the output's (siunitx.sty:5746-5801)
 \cs_set_protected:cpn { lx@si@unparsed@markers }
   { \str_if_eq:eeF { \l__siunitx_table_align_mode_str } { none } { \lxs_activate_markers: } }
 \tl_new:N \l_lxs_mathcodes_tl
+% (a cell or a `\tablenum` in this formula finds them active, and keeps the codes saved: TeX's marker there calls itself for ever)
+\bool_new:N \l_lxs_markers_active_bool
 \cs_new_protected:Npn \lxs_activate_markers:
   {
-    \tl_clear:N \l_lxs_mathcodes_tl
-    \tl_map_inline:Nn \l_siunitx_number_input_decimal_tl
+    \bool_if:NF \l_lxs_markers_active_bool
       {
-        \tl_put_right:Nx \l_lxs_mathcodes_tl
-          { \char_set_mathcode:nn { \int_eval:n { `##1 } } { \char_value_mathcode:n { `##1 } } }
-        \char_set_active_eq:NN ##1 \lxs_first_marker:
-        \char_set_mathcode:nn { `##1 } { "8000 }
+        \bool_set_true:N \l_lxs_markers_active_bool
+        \tl_clear:N \l_lxs_mathcodes_tl
+        \tl_map_inline:Nn \l_siunitx_number_input_decimal_tl
+          {
+            \tl_put_right:Nx \l_lxs_mathcodes_tl
+              { \char_set_mathcode:nn { \int_eval:n { `##1 } } { \char_value_mathcode:n { `##1 } } }
+            \char_set_active_eq:NN ##1 \lxs_first_marker:
+            \char_set_mathcode:nn { `##1 } { "8000 }
+          }
       }
   }
 \cs_new_protected:Npn \lxs_first_marker:
   {
+    \bool_set_false:N \l_lxs_markers_active_bool
     \l_lxs_mathcodes_tl
     \use:x { \exp_not:N \lx@wrap [ role=PERIOD,name=decimal-marker ] { \__siunitx_number_output_decimal:nn { \empty } { } } }
   }
@@ -87,8 +78,12 @@ pub(super) const TABLES: &str = r#"\ExplSyntaxOn
     \tl_trim_spaces:N #2
   }
 \prg_generate_conditional_variant:Nnn \tl_if_head_is_group:n { V } { TF }
-% \tablenum (siunitx.sty:9838): its argument is expanded, as a cell a macro collects is
-\cs_set_protected:Npn \siunitx_cell_begin:w #1 \siunitx_cell_end:
+% \tablenum (siunitx.sty:9838): its argument is expanded, as a cell a macro collects is, or left to run where it is not parsed
+\cs_set_protected:Npn \siunitx_cell_begin:w
+  { \bool_if:NTF \l_siunitx_number_parse_bool { \lxs_parsed_cell:w } { \lxs_unparsed_cell:w } }
+\cs_new_protected:Npn \lxs_unparsed_cell:w #1 \ignorespaces { #1 \lx@si@unparsed@begin }
+\cs_set_protected:Npn \siunitx_cell_end: { \lx@si@column@end }
+\cs_new_protected:Npn \lxs_parsed_cell:w #1 \siunitx_cell_end:
   {
     \protected@edef \l__siunitx_table_tmp_tl {#1}
     \lxs_trim:VN \l__siunitx_table_tmp_tl \l__siunitx_table_tmp_tl

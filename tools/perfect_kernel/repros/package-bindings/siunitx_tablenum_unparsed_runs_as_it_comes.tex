@@ -1,0 +1,31 @@
+% mechanism: `\tablenum` is a cell of an `S` column (siunitx.sty 3.4.14:9287-9296): with `parse-numbers = false` its argument is not read either
+% witness: none (synthetic; 2602.13723 has the column's)
+% oracle:  pdflatex TL 2025, 0 errors: n(3), Word, 1.25, x = n(4), 1.5; Hd/z 7.5; 8,5 s(9)
+% engines: rust MAIN1770: Fatal PushbackLimit; 0.8.0: 0 errors
+% requires: siunitx.sty+layer
+% status:  RED (MAIN1770) -> GREEN (SCELLDIRECT)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `tex="n(3)" text="n@(3)"`
+% row:     has `</Math> B Word C <Math`
+% row:     has `tex="1.25" text="1.25"`
+% row:     has `tex="x=n(4)" text="x = n@(4)"`
+% row:     has `tex="1.5" text="1.5"`
+% row:     has `text="Array[[H * d], [z]]"`
+% row:     has `tex="7.5" text="7.5"`
+% row:     has `tex="8\mathord{,}5" text="8.5"`
+% row:     has `tex="s(9)" text="s@(9)"`
+% row:     has `Text after.`
+\documentclass{article}
+\usepackage{makecell,siunitx}
+\makeatletter\newcommand\mystar{\@ifstar{\mys}{\myn}}\newcommand\mys[1]{s(#1)}\newcommand\myn[1]{n(#1)}\makeatother
+\begin{document}
+\mystar{0}.
+A \tablenum[parse-numbers=false]{\mystar{3}} B \tablenum[parse-numbers=false]{{Word}} C \tablenum[parse-numbers=false]{1,25} D
+$x=\tablenum[parse-numbers=false]{\mystar{4}}$ E \tablenum{1.5} F
+\begin{tabular}{l c S}
+G & \tablenum[parse-numbers=false]{\makecell{Hd \\ z}} & 7.5 \\
+H & \tablenum[parse-numbers=false,output-decimal-marker={,}]{8.5} & {\tablenum[parse-numbers=false]{\mystar*{9}}} \\
+\end{tabular}
+Text after.
+\end{document}
