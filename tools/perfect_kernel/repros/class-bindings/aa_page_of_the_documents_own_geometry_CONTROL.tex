@@ -1,0 +1,15 @@
+% witness: none; the paper loads geometry itself, so TeX's errors are its own
+% oracle:  pdflatex 11 errors with the v7.0 copy of aa.cls: "No value specified for paper" and ten at \begin{document}
+%          (geometry.sty:1019 `\ifnum\mag=\@m`)
+% engines: rust MAIN1790 = 10 errors
+% expect:  the same errors as without our page; `\usepackage[margin=1in]{geometry}` alike
+% status:  CONTROL
+% preload: ar5iv.sty
+% row:     errors 10
+% row:     warnings 6
+\documentclass[paper]{aa}
+\usepackage{geometry}
+\def\mag{\hbox{$^{\rm m}$}}
+\begin{document}
+A star of 5\mag.
+\end{document}

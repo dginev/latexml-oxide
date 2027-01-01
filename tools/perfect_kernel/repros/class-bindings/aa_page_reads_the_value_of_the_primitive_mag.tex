@@ -1,0 +1,15 @@
+% witness: the same rule with TeX's magnification set and its name taken
+% oracle:  pdflatex 0 errors with the v8.1 copy of aa.cls and `\mag=1200` alone: paper 717.0044pt (geometry.sty:1019-1024)
+% engines: rust MAIN1790 = 9 errors, a 0pt paper
+% expect:  geometry scales the page by TeX's \mag, 1200, whatever the paper's own \mag is
+% status:  RED (MAIN1790) -> GREEN (AAPAGE)
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<p xml:id="p1.1">A star of 5mag: paper 717.0044pt;</p>`
+\documentclass{aa}
+\mag=1200
+\let\mag\undefined\newcommand{\mag}{mag}
+\begin{document}
+A star of 5\mag: paper \the\paperwidth;
+\end{document}

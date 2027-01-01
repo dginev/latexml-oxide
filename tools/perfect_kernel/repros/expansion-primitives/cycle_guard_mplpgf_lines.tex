@@ -1,0 +1,26 @@
+% witness: 2212.12207 (matplotlib's PGF file: one empty stroked patch 3,893 times)
+% oracle:  pdflatex 0 errors, "After."
+% engines: rust 0.8.0 clean; MAIN1790 = Fatal:Stomach:Recursion "a window of 30 box(es) repeated 100+ times", the page lost
+% expect:  0 errors, 0 warnings, 0 fatals; 4,000 patches and the picture's own clip, each an svg:clipPath; "After."
+% status:  RED (MAIN1790) -> GREEN (CYCLEMOUTHPOS)
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     count 4001 `<svg:clipPath `
+% row:     has `Before.`
+% row:     has `After.`
+\documentclass{article}
+\usepackage{pgf}
+\newwrite\w \newcount\n
+% \lines{file}{first line}{N}{line}{last line}
+\def\lines#1#2#3#4#5{\immediate\openout\w=#1.tex \n=0 \immediate\write\w{\unexpanded{#2}}%
+  \loop\ifnum\n<#3 \immediate\write\w{\unexpanded{#4}}\advance\n1 \repeat
+  \immediate\write\w{\unexpanded{#5}}\immediate\closeout\w}
+\lines{cycpgf}{}{4000}{\begin{pgfscope}\pgfpathrectangle{\pgfqpoint{0.3in}{0.2in}}{\pgfqpoint{1.8in}{2.1in}}\pgfusepath{clip}\pgfsetrectcap\pgfsetroundjoin\pgfsetlinewidth{0.7pt}\definecolor{currentstroke}{rgb}{0,0,0}\pgfsetstrokecolor{currentstroke}\pgfsetdash{}{0pt}\pgfusepath{stroke}\end{pgfscope}}{}
+\begin{document}
+Before.
+
+\begin{pgfpicture}\pgfpathrectangle{\pgfpointorigin}{\pgfqpoint{2.2in}{2.4in}}\pgfusepath{use as bounding box,clip}\input{cycpgf}\end{pgfpicture}
+
+After.
+\end{document}

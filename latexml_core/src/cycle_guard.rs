@@ -16,7 +16,7 @@
 //! fingerprints in a fixed ring buffer. Periodically check whether the most
 //! recent items are periodic with some period `W` in `1..=MAX_WINDOW`,
 //! repeated at least `REPEAT` times. The check is pure periodicity over the
-//! last `W*REPEAT` items (`item[i] == item[i-W]`), so it is **phase/offset
+//! last `need(W)` items (`item[i] == item[i-W]`), so it is **phase/offset
 //! independent** — the cycle need not align to any buffer boundary. The
 //! smallest matching period is reported.
 //!
@@ -105,16 +105,15 @@ pub const MAX_WINDOW: usize = 32;
 /// `MAX_WINDOW * REPEAT` (plus one `CHECK_EVERY`) must fit inside it. Finite constructs that emit a
 /// short window thousands of times (`\prg_replicate:nn {10000} {…}`,
 /// maze manual) are told apart by the backlog gate in [`CycleGuard::push`],
-/// not by a larger count.
+/// not by a larger count. A window of 2 must repeat 128 times ([`need`]).
 pub const REPEAT: usize = 100;
-/// Ring-buffer capacity: enough to hold `MAX_WINDOW` repeated `REPEAT` times.
-const CAP: usize = MAX_WINDOW * REPEAT;
+/// Ring-buffer capacity: enough to hold what `MAX_WINDOW` needs.
+const CAP: usize = need(MAX_WINDOW);
 /// Run the (cheap but non-trivial) periodicity scan only this often.
 const CHECK_EVERY: usize = 256;
 
 /// Number of check points (every [`CHECK_EVERY`] pushes) whose backlog
-/// samples are kept — enough to cover the largest window
-/// (`MAX_WINDOW * REPEAT` items) plus one.
+/// samples are kept — enough to cover the largest window ([`CAP`] items) plus one.
 const BACKLOG_SAMPLES: usize = CAP / CHECK_EVERY + 2;
 // `CycleGuard::backlog_drained` looks `span_checks(w)` samples back, and needs data eaten one item a period to fall
 // by more than twice the period over that span (the period, plus a swing inside a period).
@@ -127,6 +126,24 @@ const _: () = assert!(
     w > MAX_WINDOW
   }
 );
+// Every period is judged by a backlog sample taken inside its repeated span, and fits the ring; `CycleGuard::detect`
+// stops at the first period the history is too short for, so the spans may not shrink as the period grows.
+const _: () = {
+  let mut w = 2;
+  while w <= MAX_WINDOW {
+    assert!(span_checks(w) * CHECK_EVERY < need(w) && need(w) <= CAP && need(w - 1) <= need(w));
+    w += 1;
+  }
+};
+
+/// How many of the latest items must be periodic for a period of `w` items: [`REPEAT`] repetitions, and far enough back
+/// to hold the older backlog sample `CycleGuard::backlog_drained` compares (more than the repetitions for `w` = 2
+/// alone: 2105.14066's siunitx exponent and 2111.01722's list of zeros were judged by a sample before their refill).
+pub const fn need(w: usize) -> usize {
+  let repeats = w * REPEAT;
+  let sampled = span_checks(w) * CHECK_EVERY + 1;
+  if repeats > sampled { repeats } else { sampled }
+}
 
 /// The checks that fit inside a window of `w` items repeated [`REPEAT`] times, at least one:
 /// ⌊`w · REPEAT / CHECK_EVERY`⌋. A sample further back may predate the repetition: a refill of the backlog just
@@ -280,7 +297,7 @@ impl CycleGuard {
       .unwrap_or(MAX_WINDOW);
     // Smallest period first, so a 2-cycle reports period 2, not 4/6/…
     for w in uniform + 1..=MAX_WINDOW {
-      let need = w * REPEAT;
+      let need = need(w);
       if self.len < need {
         // Larger windows need even more history; the loop is monotone in `w`.
         break;
@@ -369,7 +386,8 @@ impl SpanHistory {
   }
 
   /// Record the span of the newest box, with the register values read for it ([`take_span_salt`]): a counter loop
-  /// reads the same input each period but a new count, so its spans do not repeat.
+  /// reads the same input each period but a new count, so its spans do not repeat. The salt also holds where the input
+  /// stands ([`crate::gullet::read_position`]): equal lines of a file are read from a new place each period.
   #[inline]
   pub fn push(&mut self, span: usize, salt: u64) {
     let salt = (salt.wrapping_mul(0x9E37_79B9_7F4A_7C15) >> 32) as u32;
@@ -480,6 +498,21 @@ mod tests {
   }
 
   #[test]
+  fn a_salt_new_once_a_period_breaks_it_and_a_repeating_one_does_not() {
+    // Four boxes a line: a file's Mouth advances a line each period (OD #1648); a new Mouth each period reads the
+    // same places again.
+    let salted = |salt: fn(u64) -> u64| {
+      let mut h = SpanHistory::default();
+      for i in 0..1500u64 {
+        h.push(3, salt(i));
+      }
+      h.input_period(4)
+    };
+    assert_eq!(salted(|i| (i / 4) << 32), None);
+    assert_eq!(salted(|i| (i % 4) << 32), Some(4));
+  }
+
+  #[test]
   fn a_period_holds_until_a_check_misses_it() {
     let mut run = Persistence::default();
     assert_eq!(run.note(true, 1_000), 0);
@@ -580,6 +613,25 @@ mod tests {
         Some(k) => g.push(1 + (k % 6) as u64, 5_000 - k),
       });
       assert_eq!(hit, None, "{noise} reads before the refill");
+    }
+  }
+
+  /// A 2-token argument of 200 to 256 tokens read at once after other input (2105.14066's fixed-exponent shift,
+  /// 2111.01722's list of zeros): the older backlog sample lies before its refill unless the window reaches it.
+  #[test]
+  fn data_of_period_two_eaten_after_a_refill_is_data() {
+    for length in [200, 230, 256, 300, 3000] {
+      for noise in 2000usize..2256 {
+        let mut g = CycleGuard::new();
+        let hit = (0..noise + length).find_map(|i| match i.checked_sub(noise) {
+          None => g.push(10_000 + i as u64, 500),
+          Some(k) => g.push(1 + (k % 2) as u64, 5_000 - k),
+        });
+        assert_eq!(
+          hit, None,
+          "{length} tokens, {noise} reads before the refill"
+        );
+      }
     }
   }
 

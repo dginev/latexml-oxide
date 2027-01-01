@@ -1,0 +1,24 @@
+% witness: 2610.13704 (tikzDevice: one \path through 8,456 equal points). pgf stores the path and replays it at the `;`
+%          (pgfsyssoftpath.code.tex:94), so its boxes come from the pushback while the Mouth stands still
+% oracle:  pdflatex 0 errors, "After."
+% engines: rust 0.8.0 clean; MAIN1790, CYCLEMOUTHPOS = Fatal:Stomach:Recursion "a window of 15 box(es)"
+% expect:  0 errors, 0 fatals; "After."
+% status:  RED (catalog only, row CYCLESTOMACHDRAIN; no guard)
+% preload: ar5iv.sty
+% wanted:  errors 0
+% wanted:  has `After.`
+\documentclass{article}
+\usepackage{tikz}
+\newwrite\w \newcount\n
+% \lines{file}{first line}{N}{line}{last line}
+\def\lines#1#2#3#4#5{\immediate\openout\w=#1.tex \n=0 \immediate\write\w{\unexpanded{#2}}%
+  \loop\ifnum\n<#3 \immediate\write\w{\unexpanded{#4}}\advance\n1 \repeat
+  \immediate\write\w{\unexpanded{#5}}\immediate\closeout\w}
+\lines{cycpoints}{\begin{tikzpicture}[x=1pt,y=1pt]\path[draw=black] ( 39.67,116.54) --}{9000}{( 39.67,116.54) --}{( 57.41, 60.69);\end{tikzpicture}}
+\begin{document}
+Before.
+
+\input{cycpoints}
+
+After.
+\end{document}
