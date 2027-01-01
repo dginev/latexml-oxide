@@ -10,12 +10,18 @@ v0.8.2:
     `\begin{X}` is ours and the text and code of `\foo` are lost without a message (0.8.0 too). `copies_another` asks only
     names with both lock marks (`names_document_command`); other constructor environments not tried. Repro
     `macro-state/environment_let_to_a_macro_ignored_red`. No paper seen; 1
-  - BINDINGENVVIAOTHER — [bindings] a raw `\newenvironment{A}{\begin{B}…}` in a binding, to be compared with its class as
-    IEEEtran's `{LaTeXdescription}` was: `lmcs_cls.rs`, `oup_authoring_template_cls.rs`, `siamart_cls.rs`, `wileynjd_cls.rs`,
-    `ws_journal_cls.rs` (`latexml_contrib`), `beamer_cls.rs`, `svjour3_cls.rs`, `svmult_cls.rs`. A document's `\let\B\A`
-    keeps our `{B}` and drops the rest of `\A`: under `ws-ijmpa`, `\let\enumerate\romanlist` prints "1." for "(i)". Where
-    the document reaches `\A` by a macro (`\def\foo{\itemlist}\let\itemize\foo`) or patched it (`\appto\itemlist{…}`), the
-    text is its own and the loop a `Fatal:Timeout:GroupLimit`. Cure: call the saved list (`ieeetran_cls.rs`). No paper seen; 1
+  - BINDINGENVVIAOTHER — [bindings] a binding's environment written as `{\begin{B}…}`, to be compared with its class
+    as IEEEtran's `{LaTeXdescription}` was: `lmcs_cls.rs`, `oup_authoring_template_cls.rs`, `siamart_cls.rs`,
+    `wileynjd_cls.rs`, `ws_journal_cls.rs`, `kluwer_cls.rs` (`latexml_contrib`), `beamer_cls.rs`, `svjour3_cls.rs`,
+    `svmult_cls.rs`, and `\tablenotes` of `threeparttable_sty.rs` (a `\list` of its own, threeparttable.sty:258-272;
+    after `\let\itemize\tablenotes` a `[para]` is printed). A document's `\let\B\A` keeps our `{B}` and drops the rest
+    of `\A`: under `ws-ijmpa`, `\let\enumerate\romanlist` prints "1." for "(i)". Where the document reaches `\A` by a
+    macro (`\def\foo{\itemlist}\let\itemize\foo`) or patched it (`\appto\itemlist{…}`), the text is its own and the
+    loop a `Fatal:Timeout:GroupLimit`. Cure: call the saved list (`ieeetran_cls.rs`). No paper seen; 1
+  - RHAIORIGIN — [bindings] a definition of a runtime `.rhai` binding has origin `File`, not `Binding`
+    (`converter.rs`, `binding/content.rs`), so a `DefMacro("\\mylist", "\\begin{itemize}")` there and the document's
+    `\let\itemize\mylist` end in `Fatal:Timeout:GroupLimit`, where 0.8.0 printed the list and a compiled binding does.
+    No paper seen; 1
 
 ## Notes
 
