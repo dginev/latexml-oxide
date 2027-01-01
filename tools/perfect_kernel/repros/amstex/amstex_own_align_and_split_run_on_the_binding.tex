@@ -1,0 +1,31 @@
+% witness: math9806089 (26 errors), math0402285 (86), math0101270, math0409607: amams.sty:1142-1150, a copy of AMS-TeX's
+%          `\align`, `\split`
+% oracle:  pdftex (TL 2025, \input amstex) 0 `!`, tags (4.1), (4.2), (4.3): the copies hand over to `\align@` and `\outsplit@`
+%          (amstex.tex:631, :863), test `\ifinany@` (:554) and name `\onlydmatherr@` (:225)
+% status:  RED (MAIN1816: 10 errors) -> GREEN (MOREERR)
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<tag>(4.1)</tag>`
+% row:     has `<tag>(4.2)</tag>`
+% row:     has `<tag>(4.3)</tag>`
+% row:     has `>After.</p>`
+\input amstex
+\documentstyle{amsppt}
+\catcode`\@=11
+\gdef\align{\relaxnext@\ifingather@\let\next\galign@\else
+ \ifmmode\ifinner\def\next{\onlydmatherr@\align}\else
+ \let\next\align@\fi\else
+ \def\next{\onlydmatherr@\align}\fi\fi\next}
+\gdef\split{\relaxnext@\ifinany@\let\next\insplit@\else
+ \ifmmode\ifinner\def\next{\onlydmatherr@\split}\else
+ \let\next\outsplit@\fi\else
+ \def\next{\onlydmatherr@\split}\fi\fi\next}
+\catcode`\@=12
+\document
+Before.
+$$\align \split a&=b+c\\ &=d\endsplit\tag4.1\\ e&=f\tag"(4.2)"\endalign$$
+Middle.
+$$\split p&=q\\ &=r\endsplit\tag4.3$$
+After.
+\enddocument
