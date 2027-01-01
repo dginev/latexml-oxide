@@ -28800,7 +28800,8 @@ batchmainpickfollow_a_main_decided_past_the_name_cap_logs_no_info}`, cortex_work
   is a candidate. A plain-TeX paper without a sign still loses to an unnamed LaTeX file (repro
   `main-file/plain_paper_ended_in_an_unread_file`, RED, row MAINNOBYE).
 - *Read as arXiv does*: a byte-order mark hides no class line (2611.04420; utf8.def defines U+FEFF); what a
-  `00README.json` marks `ignore` is no candidate, as Perl has it for the `00README.XXX` alone (Pack.pm:68-97).
+  `00README.json` marks `ignore` is no candidate, as Perl has it for the `00README.XXX` alone (Pack.pm:68-97). A
+  supplement so marked is still joined to its paper (2508.01119).
 
 **Further tie-breaks** (`main_tex/ties.rs`, OWNFILE), in this order; guard
 `main_tex::ties::tests::each_archive_picks_its_main_file` over the folders of `repros/main-file/`.

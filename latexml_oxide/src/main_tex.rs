@@ -79,7 +79,10 @@ fn choose_main(
       }
     }
   }
-  let ignored_names = readme_ignored(dir, confined);
+  // (arXiv compiles no file its `00README.json` ignores either; Perl does not ask there, Pack.pm:68-80)
+  let mut ignored_names = readme_ignored(dir, confined);
+  let ignored_by_json = parse_readme_json_all(dir, "ignore", confined);
+  ignored_names.extend(ignored_by_json.iter().map(|name| dir.join(name)));
 
   // Phase I.2: Heuristic detection (ported from arXiv::FileGuess via Pack.pm)
   let mut tex_files: Vec<PathBuf> = Vec::new();
@@ -812,13 +815,10 @@ fn top_level_bbl_docs(dir: &Path, main: &Path, confined: bool) -> Vec<PathBuf> {
     .collect()
 }
 
-/// Files a `00README` marks `ignore`, in its `.json` or its `.XXX` form: arXiv does not compile them. Perl `unlink`s
-/// those of the `.XXX` alone (Pack.pm:68-97); we exclude by set.
+/// Files a `00README.XXX` marks `ignore` (Perl `Pack.pm` `unlink`s them; we
+/// exclude by set — see `find_main_tex`).
 fn readme_ignored(dir: &Path, confined: bool) -> rustc_hash::FxHashSet<PathBuf> {
-  let mut ignored: rustc_hash::FxHashSet<PathBuf> = parse_readme_json_all(dir, "ignore", confined)
-    .iter()
-    .map(|name| dir.join(name))
-    .collect();
+  let mut ignored = rustc_hash::FxHashSet::default();
   if let Some(content) = readme_text(dir, "00README.XXX", confined) {
     for line in content.lines() {
       let parts: Vec<&str> = line.split_whitespace().collect();
