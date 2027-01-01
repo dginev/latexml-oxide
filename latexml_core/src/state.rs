@@ -2124,6 +2124,95 @@ fn set_heading_last_argument(
   set_heading(token, Stored::Expandable(Rc::new(heading)), scope);
 }
 
+/// The names a `body` the lock refused would set, where still undefined: `\def\T…` gives `\T` an empty stand-in, `\let\T\S`
+/// the meaning `\S` has (tex.web §1221; lawmin.sty's `\let\labelprimes@\b@selp`, 1106.2325). In TeX they are undefined
+/// until the body runs, so they yield as a stub ([`refused_stand_in`]). OXIDIZED_DESIGN_DIVERGENCES #482.
+fn stand_in_for_refused_targets(body: &[Token]) {
+  use crate::definition::origin::{DefinitionOrigin, current_origin, with_origin};
+  // (the format's own code defines its names itself, and its dump carries no mark)
+  if current_origin() == DefinitionOrigin::Format {
+    return;
+  }
+  let mut set: Vec<Token> = Vec::new();
+  for (i, t) in body.iter().enumerate() {
+    if t.get_catcode() != Catcode::CS {
+      continue;
+    }
+    let lets = match t.with_cs_name(|n| match n {
+      "\\def" | "\\gdef" | "\\edef" | "\\xdef" => Some(false),
+      "\\let" => Some(true),
+      _ => None,
+    }) {
+      Some(lets) => lets,
+      None => continue,
+    };
+    let Some(target) = body
+      .get(i + 1)
+      .filter(|target| target.get_catcode() == Catcode::CS)
+    else {
+      continue;
+    };
+    set.push(*target);
+    if has_meaning(target) {
+      continue;
+    }
+    let meaning = if lets {
+      // (not of a name the body itself sets first: what it holds now is not what `\T` would copy, and `\T` stays
+      // undefined; 2404.01190's `\gdef\@author{#1}\let\@metaauthor\@author`, which the replay runs)
+      let_source(&body[i + 2..])
+        .filter(|source| !set.contains(source) || refused_stand_in(source).is_some())
+        .and_then(|source| lookup_meaning(&source))
+    } else {
+      let empty = Some(ExpansionBody::Tokens(Tokens::new(Vec::new())));
+      Expandable::new(*target, None, empty, None)
+        .ok()
+        .map(|empty| Stored::Expandable(Rc::new(empty)))
+    };
+    if let Some(meaning) = meaning {
+      let key = target.with_cs_name(|cs| s!("{cs}{REFUSED_STAND_IN}"));
+      assign_value(&key, Stored::Bool(lets), Some(Scope::Global));
+      with_origin(DefinitionOrigin::Stub, || {
+        state_mut!().assign_internal(
+          TableName::Meaning,
+          target.get_cs_name(),
+          meaning,
+          Some(Scope::Global),
+        );
+      });
+    }
+  }
+}
+
+/// The token a `\let\T` copies, in the text after `\T`: past spaces, one `=` and one space (tex.web §1221). `None` for a
+/// brace or a parameter of the refused definition.
+fn let_source(text: &[Token]) -> Option<Token> {
+  let is_space = |t: &&Token| t.get_catcode() == Catcode::SPACE;
+  let mut text = text.iter().skip_while(is_space).peekable();
+  if text.next_if(|t| **t == T_OTHER!("=")).is_some() {
+    text.next_if(is_space);
+  }
+  text.next().copied().filter(|source| {
+    matches!(
+      source.get_catcode(),
+      Catcode::CS | Catcode::ACTIVE | Catcode::LETTER | Catcode::OTHER
+    )
+  })
+}
+
+/// The mark, after its name, of a name given a stand-in because the lock refused the body that sets it.
+const REFUSED_STAND_IN: &str = ":refused@stand@in";
+
+/// Whether `token` still holds the stand-in [`stand_in_for_refused_targets`] gave it, and whether a `\let` would set it. To
+/// a declarator it is free, as in TeX before the body runs. (Its standing as a stub ends with any other assignment.)
+pub fn refused_stand_in(token: &Token) -> Option<bool> {
+  let key = token.with_cs_name(|cs| arena::get_suffixed(cs, REFUSED_STAND_IN))?;
+  let Some(Stored::Bool(lets)) = state!().lookup_value_sym(key).cloned() else {
+    return None;
+  };
+  (fallback_meaning_origin(token) == Some(crate::definition::origin::DefinitionOrigin::Stub))
+    .then_some(lets)
+}
+
 /// A shorthand for installing definitions
 pub fn install_definition<T: Into<Stored>>(definition: T, scope: Option<Scope>) {
   let definition = definition.into();
@@ -2195,7 +2284,7 @@ pub fn install_definition<T: Into<Stored>>(definition: T, scope: Option<Scope>) 
       },
       _ => None,
     };
-    // THE DROPPED SETTER'S INTERNALS EXIST, EMPTY. A raw class that
+    // THE DROPPED SETTER'S INTERNALS EXIST. A raw class that
     // redefines a locked frontmatter command as a plain setter —
     // afthesis.cls:520 `\def\author#1{\def\auth@r{#1}}` — expects the
     // internal it would define to exist for its own readers (`\flyleaf`,
@@ -2204,37 +2293,11 @@ pub fn install_definition<T: Into<Stored>>(definition: T, scope: Option<Scope>) 
     // (`State.pm:502-517`) drops the redefinition and nothing else, so
     // `\auth@r` stays undefined (usethesis). The locked binding remains the
     // sole semantic source (running the setter's body with the real
-    // arguments would duplicate the author through the class layout), and
-    // every `\def`/`\gdef`/`\edef`/`\xdef <cs>` in the dropped body whose
-    // `<cs>` is still undefined gets an EMPTY definition — the class's own
-    // default convention, with no name enumerated. Guard:
-    // `perfect_kernel_batch54::refused_setter_internals_take_the_replayed_value`.
+    // arguments would duplicate the author through the class layout).
     if let Stored::Expandable(ref defn) = definition
       && let Some(ExpansionBody::Tokens(body)) = defn.get_expansion()
     {
-      let body = body.unlist_ref();
-      let def_names = ["\\def", "\\gdef", "\\edef", "\\xdef"];
-      for (i, t) in body.iter().enumerate() {
-        if t.get_catcode() == Catcode::CS
-          && t.with_cs_name(|n| def_names.contains(&n))
-          && let Some(target) = body.get(i + 1)
-          && target.get_catcode() == Catcode::CS
-          && lookup_meaning(target).is_none()
-          && let Ok(empty) = Expandable::new(
-            *target,
-            None,
-            Some(ExpansionBody::Tokens(Tokens::new(Vec::new()))),
-            None,
-          )
-        {
-          state_mut!().assign_internal(
-            TableName::Meaning,
-            target.get_cs_name(),
-            Stored::Expandable(Rc::new(empty)),
-            Some(Scope::Global),
-          );
-        }
-      }
+      stand_in_for_refused_targets(body.unlist_ref());
     }
     // Keep the dropped definition itself, as `\lx@dropped@<name>`: a locked
     // binding may run what the class wrote where its own semantics leave a gap —
@@ -8187,7 +8250,7 @@ pub fn defined_names_after_prefix(prefix: &str) -> Vec<String> {
 
 /// The meanings first made in the innermost group: the control sequences bound at the topmost frame and nowhere
 /// outside it (every binding they have is the frame's), with their current binding (a key bound there to nothing is
-/// left out).
+/// left out). A `\let`'s target that only held its stand-in outside ([`refused_stand_in`]) is new too.
 pub fn top_frame_new_meanings() -> Vec<(SymStr, Stored)> {
   let state = state!();
   let Some(frame) = state.undo.front() else {
@@ -8198,7 +8261,12 @@ pub fn top_frame_new_meanings() -> Vec<(SymStr, Stored)> {
     .iter()
     .filter_map(|(key, count)| {
       let values = state.meaning.get(key)?;
-      if values.len() > *count {
+      let stood_in = || {
+        frame.standings.get(key) == Some(&Some(crate::definition::origin::DefinitionOrigin::Stub))
+          && arena::get(arena::with(*key, |cs| s!("{cs}{REFUSED_STAND_IN}")))
+            .is_some_and(|mark| matches!(state.lookup_value_sym(mark), Some(Stored::Bool(true))))
+      };
+      if values.len() > *count && !stood_in() {
         return None;
       }
       values

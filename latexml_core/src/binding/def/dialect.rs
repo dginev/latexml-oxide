@@ -121,7 +121,10 @@ fn definable(token: &Token, compatibility: bool) -> bool {
   }
   let meaning = lookup_meaning(token);
   token.with_str(|name| name != "\\relax" && !name.starts_with("\\end"))
-    && (meaning.is_none() || (meaning == lookup_meaning(&TOKEN_RELAX)) || compatibility)
+    && (meaning.is_none()
+      || (meaning == lookup_meaning(&TOKEN_RELAX))
+      || compatibility
+      || refused_stand_in(token).is_some())
 }
 
 /// The links a redefinition's loop is looked for through (`compatibility_redefinition_loops`).

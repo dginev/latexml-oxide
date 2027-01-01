@@ -10764,6 +10764,13 @@ put back, the kernel's two left out) and stays set, as TeX leaves it; the title-
 (`\lx@replay@records`). A document's `\renewcommand\author[1]{\gdef\myauth{#1}\gdef\@author{#1}}` read back in the body
 printed "Written by ." (pdflatex "Written by Alice."). Guard `perfect_kernel_batch77i::replayed_document_setter_keeps_its_store`.
 
+**KNOWNCAUSEA, the names a refused body sets.** In TeX they are undefined until the body runs, so one that holds only the
+empty meaning the lock's drop gives it is free to every declarator (`state::refused_stand_in`; a stub's standing ends with any other
+assignment), and to `\@ifundefined` in the preamble. In the document the command may have been called: there the store of a
+`\def` answers the class's own reader as set. A `\let\T\S` in such a body gives an undefined `\T` the meaning `\S` has, unless the body
+set `\S` itself before. Perl leaves all of them undefined. Repros `macro-state/names_a_refused_body_sets{,_asked_in_the_body}`,
+`macro-state/stores_of_a_refused_command_CONTROL`; 1106.2325.
+
 ### 483. → Bindings beyond Perl's tree: paspconf.sty, caption2.sty (`paspconf_sty.rs`)
 
 ### 484. A `\bibitem` outside an open bibliography opens the kernel's bibliography, closed at its environment's end (Perl: the current `\thebibliography`, open to the end)

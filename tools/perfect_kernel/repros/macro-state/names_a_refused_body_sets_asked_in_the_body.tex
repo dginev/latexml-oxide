@@ -1,0 +1,22 @@
+% mechanism: as names_a_refused_body_sets.tex; still wrong, by what would have to be known: whether the refused command has been
+%   called (q1, q2, and s3 the other way), a test that is no macro (`\ifx`, `\ifdefined`, `\ifcsname`: r1, r2, r3) and the
+%   value the body of a command without a replay sets (s1, s2). `\author` is replayed: s4, s5 are right.
+% shape of: 1106.2325
+% oracle:  pdflatex 0 `!`: q1=free; q2=free; r1=free; r2=free; r3=free; s1=D; s2=G; s3=taken; s4=Ann; s5=L;
+% engines: rust KNOWNCAUSEA q1=taken; q2=taken; r1=taken; r2=taken; r3=taken; s1=; s2=; s3=free; s4=Ann; s5=L; MAIN1788 the same
+%   but r3=free (right before the call, wrong after it)
+% expect:  as pdflatex
+% status:  RED (q1, q2, r1, r2, r3, s1, s2, s3), no guard
+\documentclass{article}
+\usepackage{names_a_refused_body_sets}
+\makeatletter
+\def\author#1{\let\kept\later\gdef\who{#1}}\def\later{L}
+\makeatother
+\begin{document}
+\makeatletter\def\Q#1{\@ifundefined{#1}{free}{taken}}\author{Ann}
+q1=\Q{aDef}; q2=\Q{aGdef}; r1=\ifx\aDef\undefined free\else taken\fi; r2=\ifdefined\aGdef taken\else free\fi;
+r3=\ifcsname bLet\endcsname taken\else free\fi;
+\begin{enumerate}
+\item s1=\aDef; s2=\aGdef; s3=\Q{bLet}; s4=\who; s5=\kept;
+\end{enumerate}
+\end{document}

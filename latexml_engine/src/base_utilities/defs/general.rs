@@ -58,6 +58,12 @@ fn test_undefined(name: Tokens, as_tex: bool) -> Result<bool> {
   if is_autoload || (as_tex && is_addition(&cs)) {
     return Ok(true);
   }
+  // (a name only a body the lock refused sets is undefined until the command is called: the preamble's `\title` and
+  // `\author` replay it; in the document another may have been called, so a `\def`'s store there answers a class's
+  // reader as set, afthesis.cls:637, while a `\let`'s target stays undefined, as in Perl)
+  if refused_stand_in(&cs).is_some_and(|lets| lets || lookup_bool("inPreamble")) {
+    return Ok(true);
+  }
   // No `\relax` pollution of the probed name. latex.ltx:1729-1737 defines
   // `\@ifundefined` with `\ifcsname` precisely so a probe leaves the name
   // undefined (the `\csname…\endcsname\relax` form at :1738 is only the

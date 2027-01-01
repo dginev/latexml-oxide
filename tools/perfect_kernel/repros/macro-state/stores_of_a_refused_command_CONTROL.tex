@@ -1,0 +1,16 @@
+% mechanism: the stores a class's refused `\section`, `\cite`, `\label`, `\bibliography` would set answer the class's own reader as set
+%   in the document, where the command has been called, so that it raises no Error of its own (afthesis.cls:637, batch 54r);
+%   the limit of names_a_refused_body_sets.tex.
+% oracle:  pdflatex 0 `!`: "Read: title set, author set, section set, cite set, label set, bib set."
+% engines: rust MAIN1788 the same
+% expect:  green today, stays green
+% status:  GREEN (MAIN1788), a control
+% row:     errors 0
+% row:     has `<p>Read: title set, author set, section set, cite set, label set, bib set.</p>`
+\documentclass{stores_of_a_refused_command_CONTROL}
+\title{Tt}\author{Aa}
+\begin{document}
+\section{Ss}\label{x}\cite{k}\bibliography{b}
+
+Read: \stores
+\end{document}
