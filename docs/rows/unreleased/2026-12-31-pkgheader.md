@@ -7,6 +7,11 @@ v0.8.2:
     `\widthof`"), changes 5, datetime and xwatermark 3, etoc and textcase 2, amsrefs, listings and mathtools 1; german and ngerman print
     `=‘” ”`. Read raw alone they gave 0 (ntheorem 1); pdflatex gives 0. caption gives 21 and rotfloat 2 either way. A copy with no line of
     its own is not read (OD 1560). Fix to weigh: read only the copy's own definitions, which `own_file.rs` can tell. No paper seen; 2
+  - PKGCOPYGAP — [bindings] commands a package defines and our binding lacks: acronym's `\Aclua` (1 Error), stix's `\checkmark` and `\yen`
+    (2), newverbs' `\collectverb`; pdflatex sets them, 0.8.0's bindings lack them too. A verbatim renamed copy had them while it was
+    read after the binding and now lacks them, as the package's own name does: for 55 of the 342 bound packages the reading had defined a
+    command more (an upper bound: siunitx's `\decid` is none of TeX's either). Fix: the bindings gain the commands; for copies,
+    PKGCOPYREAD's reading of definitions alone fills them. None of the census's 6 papers with such a copy uses one; 2
   - PKGCOPYTEXT — [bindings] what a renamed package itself changes in a command or text the binding owns is not seen, without a sign:
     appendix.sty with `\appendixpagename` "Supplementary Material" prints "Appendix", where the raw reading and 0.8.0 had the PDF's text;
     amsmath's with `\def\tagform@#1{\maketag@@@{[#1]}}` prints "(1)" for "[1]"; a command it defines in its own `\AtBeginDocument` is
@@ -41,7 +46,8 @@ LONG_TAIL:
 - PKGHEADER: 8,462 census papers ship a `.sty`. In 22 the route by header is open to one (it says it is another bound package, does not
   declare its name, and half its lines are that one's); 17 take it, and gr-qc0303091, outside the census. The
   bmvc2k_natbib.sty (23 papers) and NJDnatbib.sty papers, whose bindings answer already, are unchanged.
-- All 342 bound packages whose header names themselves, renamed without another change, give what the original's own name gives.
+- All 342 bound packages whose header names themselves, renamed without another change, give the Errors and words of the original's own
+  name (two with LaTeX's Warning that the file declares another name); 265 gave the same Errors, Warnings and words before PKGHEADER.
 - No census paper loads a renamed class through a class of its own; the probe (REVTeX 4 under `\LoadClassWithOptions`) gets its
   affiliation.
 
