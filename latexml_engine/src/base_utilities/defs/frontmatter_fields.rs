@@ -30,7 +30,7 @@ pub(in crate::base_utilities) fn load() -> Result<()> {
   // command (2502.19049's `\def\\#1{\backslash{#1}}`). Perl runs the document's.
   DefMacro!("\\lx@with@latex@cr{}{}", sub[(content, setter)] {
     // (a field of spaces stays void: `\lx@add@frontmatter`)
-    let void = content.unlist_ref().iter().all(gullet::is_space_or_implicit_space);
+    let void = content.unlist_ref().iter().all(is_space_or_implicit_space);
     let mut call = setter.unlist();
     call.push(T_BEGIN!());
     if !void && !x_equals(&T_CS!("\\\\"), &T_CS!("\\@normalcr")) {
