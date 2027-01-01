@@ -1,0 +1,23 @@
+% witness: synthetic
+% oracle:  pdflatex 0 errors: the symbol is never printed
+% engines: rust MAIN1755 and GROUPDEPTHLIMIT r0 Fatal:oom:alloc_failed, no document
+% expect:  as glossary_field_opening_groups_without_end
+% status:  RED (MAIN1755, GROUPDEPTHLIMIT r0) -> GREEN (GROUPDEPTHLIMIT r1)
+% row:     errors 0
+% row:     warnings 1
+% row:     count 1 `Before.`
+% row:     lacks `role="symbol"`
+% row:     has `role="description">Desc</glossaryphrase>`
+% row:     count 1 `After.`
+\documentclass{article}
+\def\x{\begingroup\x}
+\usepackage{glossaries}\makeglossaries
+\newglossaryentry{g}{name=gee,description={Desc},symbol={S$\frac{\x}{\x}$}}
+\begin{document}
+Before.
+
+A \gls{g} b.
+\printglossary
+
+After.
+\end{document}

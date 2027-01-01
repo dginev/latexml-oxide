@@ -1,0 +1,23 @@
+% preload: [rawclasses]latexml.sty
+% witness: synthetic (neighbour of astro-ph0203021)
+% oracle:  pdflatex "TeX capacity exceeded, sorry [grouping levels=255]", no PDF: it runs the class's own title page, which our \maketitle does not
+% engines: rust MAIN1755 the whole document, 1 Error, 1 Warning (check_budget)
+% expect:  as error_after_group_loops_in_a_title_page_check; the 10,000 \aftergroup tokens the discarded run leaves are read whole
+% status:  RED (MAIN1755, its Warning) -> GREEN (GROUPDEPTHLIMIT r0)
+% row:     errors 1
+% row:     fatals 0
+% row:     warnings 0
+% row:     has `<title>X</title>`
+% row:     has `Text <ERROR class="undefined">\undefinedcs</ERROR>here`
+\begin{filecontents*}[overwrite]{titleafter.cls}
+\LoadClass{article}
+\def\loopy{\begingroup\aftergroup\relax\loopy}
+\def\@maketitle{\newpage\ifx\@title\@empty\else\loopy\fi\par}
+\end{filecontents*}
+\documentclass{titleafter}
+\begin{document}
+\title{X}
+\author{A}
+\maketitle
+Text \undefinedcs here
+\end{document}

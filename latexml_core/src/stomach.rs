@@ -88,11 +88,15 @@ pub fn stash_fatal(fatal: Error) {
 /// read whole (the `\aftergroup` tokens a speculative run's unwinding digests, astro-ph0203021).
 pub fn fatal_stashed() -> bool { FATAL_STASHED.with(Cell::get) }
 
-/// Whether a token list, file or group read since [`fatal_stashed`] was `stashed_before` ends here; a stashed Fatal of
-/// another kind than a resource Fatal is raised ([`check_timeout`]), as at the next token.
+/// Whether a token list, file or group read since [`fatal_stashed`] was `stashed_before` ends here: where the Fatal was
+/// stashed, or at once while more groups are open than allowed (a constructor's next argument, `\frac{\x}{\x}`, which
+/// Perl's emptied input never gives). A stashed Fatal that is no resource Fatal is raised ([`check_timeout`]).
 pub fn stashed_while_read(stashed_before: bool) -> Result<bool> {
-  if stashed_before || !fatal_stashed() {
+  if !fatal_stashed() {
     return Ok(false);
+  }
+  if stashed_before {
+    return Ok(get_frame_depth() > GROUP_DEPTH_LIMIT);
   }
   check_timeout()?;
   Ok(true)
