@@ -1,4 +1,6 @@
 //! Guards for batch SVGNEST: pictures nested in the labels of pictures, on the HTML page.
+use latexml::util::test::{check_requirements, loads};
+
 use super::{
   perfect_kernel_batch46::{error_count, warning_count},
   perfect_kernel_batchoverpicsvg::html_of,
@@ -59,6 +61,9 @@ fn places(page: &str) -> Vec<String> {
 /// `foreignObject`.
 #[test]
 fn sixty_pictures_deep() {
+  if !check_requirements(loads::PSTRICKS) {
+    return;
+  }
   let page = clean_page(include_str!(
     "../../../tools/perfect_kernel/repros/graphics-post/picture_text_before_each_line_sixty_deep.tex"
   ));
@@ -77,6 +82,9 @@ fn sixty_pictures_deep() {
 /// after y1, y2 and y3.
 #[test]
 fn a_picture_in_every_place() {
+  if !check_requirements(loads::PSTRICKS) {
+    return;
+  }
   let page = clean_page(include_str!(
     "../../../tools/perfect_kernel/repros/graphics-post/pictures_in_every_place_and_in_pictures.tex"
   ));
@@ -128,6 +136,9 @@ fn a_picture_in_every_place() {
 /// follows it.
 #[test]
 fn each_clip_has_an_id_of_its_own() {
+  if !check_requirements(loads::PSTRICKS) {
+    return;
+  }
   let page = clean_page(include_str!(
     "../../../tools/perfect_kernel/repros/graphics-post/clips_in_nested_pictures.tex"
   ));
@@ -146,6 +157,9 @@ fn each_clip_has_an_id_of_its_own() {
 /// Past 69 levels there is still no page (row PICNEST): one Fatal, which says how deep the tree is.
 #[test]
 fn a_hundred_and_twenty_pictures_deep() {
+  if !check_requirements(loads::PSTRICKS) {
+    return;
+  }
   let lines: String = (0..120)
     .map(|i| format!("t{i}\\psline(0,0)({},1)\n", i % 4))
     .collect();
