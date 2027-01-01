@@ -3,9 +3,9 @@
 use crate::{
   engine::{
     base_utilities::{
-      document_notes, grade_words, leads_with_ordinal, leads_with_written_mark, ordinal_name_line,
-      prints_marks_alone, prints_nothing, reading_author_fields, rehearsing_author_fields,
-      split_top_level_lines,
+      FIELD_IN_HBOX, document_notes, grade_words, leads_with_ordinal, leads_with_written_mark,
+      ordinal_name_line, prints_marks_alone, prints_nothing, reading_author_fields,
+      rehearsing_author_fields, split_top_level_lines,
     },
     latex_constructs::{
       FontUnit, hbox_qed_properties, set_theorem_within_display, symbol_box_size,
@@ -251,6 +251,13 @@ LoadDefinitions!({
     declare_panel_page((text - columnsep) / 2.0, text, !one_column)?;
     // (its paper options set the paper registers, :296-320)
     declare_panel_paper();
+  }
+
+  // (IEEEtran.cls:4816-4830: the author block of these styles is an `\halign`, where `$$` is an empty formula, tex.web §1138;
+  // :4809 a technote's is a paragraph whatever the others say)
+  let style = |name: &str| T_CS!(s!("\\ifCLASSOPTION{name}")).defined_as(&T_CS!("\\iftrue"));
+  if !style("technote") && ["conference", "peerreviewca", "transmag"].into_iter().any(style) {
+    assign_value(&s!("{FIELD_IN_HBOX}ltx:contact"), true, Some(Scope::Global));
   }
 
   // The text family IEEEtran.cls:494-496 sets, kept by the lock of `\rmdefault` & co. for `text_metrics_known`.
