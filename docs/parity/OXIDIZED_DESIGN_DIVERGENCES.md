@@ -11767,9 +11767,8 @@ finite argument of 200 to 256 tokens of period 2 was a false Fatal: 2105.14066, 
 pushback (2410.02434, a pgfplots list of
 `\pgfpl@@{nan}` read in chunks, a 6-token window, read as a cycle at ⌈w·REPEAT/256⌉). The register values folded into the
 fingerprints are cleared at each conversion (`initialize_gullet`, `cycle_guard::reset_value_salt`), so a reused
-`cortex_worker` thread fingerprints a document as a fresh one does. The stomach's box guard has no backlog: such a
-recursion printing twelve letters an item, 720,000 letters in one paragraph, is a `Fatal:Stomach:Recursion` (repro
-`cycle_guard_box_drain_period_twelve`, catalog only; nine letters Fatal at window 10 too).
+`cortex_worker` thread fingerprints a document as a fresh one does. The stomach's box guard judges the
+input pending in memory by its lows (PENDINGLOW, below), not by this gate, which would compare tokens with boxes.
 
 **A box period must hold (CYCLEPERSIST).** With the values in every span, a box loop that moves a counter was no
 period at all: Paul Taylor's 1990 diagram macros pasted inline (`\reformatrow`'s `\setbox\cdbfl=\lastbox …
@@ -11800,7 +11799,7 @@ activation plus the 50,000-box hold now Fatals where 0.8.0, which looked only at
 (inherited from CYCLEWIN's window of 32): a 12-box `\row`, ten to a `\rX`, with `\rX` written 900 times in vertical
 mode and no counter (108,000 boxes; pdflatex finishes it) ends in the cycle Fatal with the 39-byte stub, where 0.8.0
 keeps it all. Neither the 156-paper Fatal population nor a 200-paper control of
-long box lists (`\addplot`, `\multiput`, `\foreach`) shows it.
+long box lists (`\addplot`, `\multiput`, `\foreach`) shows it. Since PENDINGLOW (below) this row converts too.
 It is measured in tokens because a box count cannot serve both sides: CYCLEWIN's finite letter loop reads ~3 tokens a
 box (190k tokens over its 66k-box run, clear), Taylor's loop ~150 and slows as its list grows (150k boxes took 100 s),
 `\hbox{a}\hbox{b}` ~15. Measured: the Taylor extract (`vbf07`, a 9-box window) a cycle Fatal with "Before." kept in
@@ -11814,6 +11813,10 @@ into the next token's fingerprint and the next box's spans, with and without the
 equal lines of a file was a 24-box Fatal (pdflatex and Perl clean); one reading past the end reads no line, and still is.
 The box spans take in where every open Mouth stands since OD #1648, so a box loop over an `\input` file's equal lines
 is no cycle either.
+
+**Data in memory is input too (PENDINGLOW).** Both holds count from the last new low of the tokens pending in all Mouths (`cycle_guard::PendingLow`),
+so stored data is read to its end (tex.web §357): 2610.13704's path of 12,616 equal points, an argument, a token register.
+Accepted: an endless loop that eats a big store ends with the store, or at the box cap, the memory fuse or the time limit.
 
 **Guards**: `perfect_kernel_batch65f::repeated_file_text_is_no_expansion_loop` (also: a two-token expansion loop and a
 `\scantokens` self-recursion past the floor still trip), `perfect_kernel_batch65f::self_input_stops_at_the_text_input_level_limit`,
@@ -11831,7 +11834,10 @@ a_finite_twelve_box_counter_loop_is_no_cycle, a_read_loop_over_equal_lines_is_no
 a_counted_read_loop_over_equal_lines_is_no_cycle, a_read_loop_past_the_end_of_its_file_is_a_cycle_fatal}` (repros
 `cycle_guard_counter_runaway_boxes`, `cycle_guard_repeated_plot_rows`, `cycle_guard_counter_loop_twelve_boxes`,
 `cycle_guard_read_loop_lines`, `cycle_guard_read_loop_counter`, `cycle_guard_read_past_eof`; the bound's RED row
-`a_long_finite_two_box_counter_loop_is_no_cycle_red`).
+`a_long_finite_two_box_counter_loop_is_no_cycle_red`); `cycle_guard::tests::a_store_eaten_falls_at_every_check_and_a_loop_settles`
+and the rows of `cycle_guard_{stored_path_replayed,items_in_an_argument,equal_items_in_memory,figure_in_an_argument,
+lines_in_an_argument}`, its controls `cycle_guard_{font_size_macro_calls_itself,pictex_zero_unit,
+scantokens_with_input_waiting,endless_run_after_equal_items}`.
 
 
 ### 540. Misplaced alignment commands: the first in a group is an Error, the rest of that group its cascade, Warnings (TeX: an error each; Perl: silenced by `\let`s to `\relax`)

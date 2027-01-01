@@ -908,6 +908,8 @@ pub struct Stomach {
   /// How long, in tokens read, a box period whose spans repeat register values aside has held
   /// (`STOMACH_CYCLE_HOLD_MOVING`).
   cycle_moving:        crate::cycle_guard::Persistence,
+  /// The least input pending in memory while a period held: a new low starts both holds again.
+  cycle_pending:       crate::cycle_guard::PendingLow,
   /// Set by the guarded box appenders when a stomach guard fires; consumed
   /// and turned into a `Fatal` by `check_timeout` (the next
   /// `Result`-returning checkpoint — `push_box_list` itself returns `()` and
@@ -1063,6 +1065,7 @@ pub fn initialize_stomach() {
   stomach.cycle_records = 0;
   stomach.cycle_stuck.reset();
   stomach.cycle_moving.reset();
+  stomach.cycle_pending.reset();
   stomach.pending_cycle_fatal = None;
   set_aside_stashed_fatal();
   time_budget::reset();
@@ -3455,7 +3458,12 @@ fn run_unless<T>(
 /// with a clean Fatal long before the RSS soft cap. Caller must already hold
 /// the stomach borrow and have appended past the activation size.
 #[inline]
-fn cycle_guard_record(st: &mut Stomach, d: &Digested, progress: u64, position: u64) {
+fn cycle_guard_record(
+  st: &mut Stomach,
+  d: &Digested,
+  progress: u64,
+  (position, pending): (u64, usize),
+) {
   // Once a fatal is pending, further detection work is pointless — the raise
   // happens at the NEXT `check_timeout` tick, which (since PR #249 review
   // P2-6) every digestion loop runs per iteration (`digest_next_body`,
@@ -3527,6 +3535,8 @@ fn cycle_guard_record(st: &mut Stomach, d: &Digested, progress: u64, position: u
     // A line read by `\read`/`\readline` moves both spans, so a loop over a file's equal lines is no loop
     // (repro expansion-primitives/cycle_guard_read_loop_lines), and so does the place the Mouths have read to: a
     // file's equal lines are input that advances (2212.12207, 2412.12807, 2110.10556; OD #1648).
+    // Both holds count only from the last new low of the input pending in memory, so data stored there is read to its
+    // end however equal it is (2610.13704's path of 12,616 equal points); `PendingLow` says why a loop is still stopped.
     // (a box's span past `usize::MAX` tokens is the longest one, on a 32-bit target)
     let span = usize::try_from(progress.saturating_sub(st.cycle_progress)).unwrap_or(usize::MAX);
     st.cycle_spans
@@ -3535,6 +3545,7 @@ fn cycle_guard_record(st: &mut Stomach, d: &Digested, progress: u64, position: u
       .push(span, crate::cycle_guard::take_input_salt() ^ position);
     st.cycle_progress = progress;
     st.cycle_records += 1;
+    st.cycle_pending.sample(pending);
     let period = st.cycle_guard.push(d.cycle_fingerprint(), 0);
     if st.cycle_guard.checked() {
       let stuck = period.and_then(|w| st.cycle_spans.input_period(w));
@@ -3542,6 +3553,11 @@ fn cycle_guard_record(st: &mut Stomach, d: &Digested, progress: u64, position: u
         .filter(|&w| w <= STOMACH_CYCLE_MOVING_MAX_WINDOW)
         .and_then(|w| stuck.or_else(|| st.cycle_spans_raw.input_period(w)));
       let now = st.cycle_records;
+      // Before the notes: a hold that ended at this low is not counted once more.
+      if st.cycle_pending.fell(stuck.or(moving).is_some()) {
+        st.cycle_stuck.reset();
+        st.cycle_moving.reset();
+      }
       let stuck_for = st.cycle_stuck.note(stuck.is_some(), now);
       let moving_for = st.cycle_moving.note(moving.is_some(), progress);
       let verdict = if stuck_for >= STOMACH_CYCLE_HOLD_STUCK {
