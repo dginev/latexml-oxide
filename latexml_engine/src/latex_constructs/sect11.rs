@@ -434,8 +434,13 @@ pub(crate) fn load() -> Result<()> {
   // `\bibliographystyle` only writes `\bibstyle{…}` to the .aux (latex.ltx:17779-17787), which the next run reads with
   // the meaning `\bibstyle` has then (natbib's `\bibstyle@<name>` hooks). So a `\bibstyle` let to `\bibliographystyle`
   // (1907.07592) writes the line once more and ends.
+  // `\lx@aux@bibstyle` is that line, also where a class's own copy of the command writes it (`read_back_aux_text`).
   DefMacro!(
     "\\bibliographystyle Semiverbatim",
+    "\\lx@aux@bibstyle{#1}"
+  );
+  DefMacro!(
+    "\\lx@aux@bibstyle{}",
     "\\lx@record@bibstyle{#1}\\lx@read@bibstyle{#1}\\lx@late@bibstyle"
   );
   RawTeX!(r"\protected\def\lx@read@bibstyle#1{\let\lx@read@bibstyle\@gobble\bibstyle{#1}\let\lx@read@bibstyle\lx@reads@bibstyle}
@@ -3769,8 +3774,8 @@ pub fn record_newlabel(name: &str, value: &str, url: Option<&str>) {
 /// each as it is written, for the references after it: a document's own label macros write them — 2503.03625's
 /// `\customlabel{eq:TC-1}{TC-1}` (`\protected@write\@auxout{}{\string\newlabel{#1}{{#2}…}}`), 1004.2872's
 /// `\phantomequation` (`\immediate\write\@auxout`), theoremref's `\thlabel` — and Perl, which reads no `.aux`, leaves
-/// their references missing.
-pub fn read_back_aux_text(text: &str) -> Result<()> {
+/// their references missing. `target` is the file written to.
+pub fn read_back_aux_text(target: &str, text: &str) -> Result<()> {
   let mut rest = text;
   while let Some(at) = rest.find("\\newlabel") {
     rest = &rest[at + "\\newlabel".len()..];
@@ -3782,6 +3787,23 @@ pub fn read_back_aux_text(text: &str) -> Result<()> {
       let value = mouth::tokenize_internal(TeXString::assembled(value.to_string()));
       DefMacro!(T_CS!(s!("\\r@{name}")), None, value, scope => Some(Scope::Global));
     }
+  }
+  // BibTeX's style, where a class has latex.ltx's `\bibliographystyle` of its own (nimeart.cls:664-670, imsart.sty:3021;
+  // 2605.02059, 2605.14016, 2512.18347): a `\bibstyle{` that begins a line of the main `.aux`. multibib and bibunits
+  // write theirs to other files.
+  let styles = text
+    .lines()
+    .filter_map(|line| line.strip_prefix("\\bibstyle"))
+    .filter(|rest| rest.starts_with('{'))
+    .filter_map(|rest| brace_groups(rest).next());
+  let mut read = Vec::new();
+  for style in styles {
+    read.extend([T_CS!("\\lx@aux@bibstyle"), T_BEGIN!()]);
+    read.extend(ExplodeText!(style));
+    read.push(T_END!());
+  }
+  if !read.is_empty() && target == s!("{}.aux", Expand!(T_CS!("\\jobname"))) {
+    unread(Tokens::new(read));
   }
   Ok(())
 }

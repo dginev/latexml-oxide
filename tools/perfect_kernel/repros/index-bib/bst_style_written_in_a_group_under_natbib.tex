@@ -1,0 +1,24 @@
+% latex.ltx's own form of `\bibliographystyle`, copied by a class: the `\write` stands in braces and waits for
+% `\begin{document}`. The line is read at the document's level, so natbib's `\bibstyle@unsrtnat` sets its square brackets.
+% shape of: 2605.02059, 2605.14016 (nimeart.cls:664-670, birkjour.cls:1348)
+% list: dan ann
+% cites: See Dan [2004], Ann [2001]. End.
+% html: item 1 `Dirk Dan`
+% oracle: pdflatex + bibtex (twice), 0 `!`
+% status: RED on MAIN1803 and 0.8.0: list ann dan; cites See Dan (2004), Ann (2001). End.
+\begin{filecontents*}[overwrite]{bst_style_written_in_a_group_under_natbib.bib}
+@misc{ann, author={Ann, Anna}, title={First}, year={2001}}
+@misc{bob, author={Bob, Bert}, title={Second}, year={2002}}
+@misc{dan, author={Dan, Dirk}, title={Fourth}, year={2004}}
+\end{filecontents*}
+\documentclass{article}
+\usepackage{natbib}
+\makeatletter
+\def\bibliographystyle#1{\ifx\@begindocumenthook\@undefined\else\expandafter\AtBeginDocument\fi
+  {\if@filesw\immediate\write\@auxout{\string\bibstyle{#1}}\fi}}
+\makeatother
+\bibliographystyle{unsrtnat}
+\begin{document}
+See \citet{dan}, \citet{ann}. End.
+\bibliography{bst_style_written_in_a_group_under_natbib}
+\end{document}
