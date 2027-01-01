@@ -202,8 +202,8 @@ fn the_format_before_line_one_keeps_its_rows() {
 }
 
 /// Outside the rule's scope, unchanged (no-regression rows): r03 a plain TeX document's own `\LaTeX` (no format;
-/// pdftex "Hello world."), and r12 a preamble `\def\LaTeX{…}` after the class, still refused (our logo; `\salta` has the
-/// `\relax` the refused body would give it, no Error, as pdflatex: KNOWNCAUSEA; pdflatex takes the definition: an open row, repro preclass_lock_preamble_definition_stays_refused_red.tex).
+/// pdftex "Hello world."), and r12 a preamble `\def\LaTeX{…}` after the class, still refused (1 Error, `\salta`
+/// undefined; pdflatex takes it: an open row, repro preclass_lock_preamble_definition_stays_refused_red.tex).
 #[test]
 fn a_preamble_definition_after_the_class_stays_refused() {
   let (log, xml) =
@@ -219,13 +219,15 @@ fn a_preamble_definition_after_the_class_stays_refused() {
   let (log, xml) = ar5iv(include_str!(
     "../../../tools/perfect_kernel/repros/macro-state/preclass_lock_preamble_definition_stays_refused_red.tex"
   ));
-  assert_eq!((error_count(&log), warning_count(&log)), (0, 0), "{log}");
+  assert_eq!((error_count(&log), warning_count(&log)), (1, 0), "{log}");
   assert!(lock_infos(&log).is_empty(), "{log}");
   assert_element(
     &xml,
     "para",
     &[r#"xml:id="p1""#],
-    &format!(r#"<para xml:id="p1"><p xml:id="p1.1">{LOGO}Hi.</p></para>"#),
+    &format!(
+      r#"<para xml:id="p1"><p xml:id="p1.1">{LOGO}<ERROR class="undefined" xml:id="p1.1.2">\salta</ERROR>Hi.</p></para>"#
+    ),
   );
 }
 
