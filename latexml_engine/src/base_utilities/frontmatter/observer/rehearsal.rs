@@ -296,7 +296,7 @@ pub(in crate::base_utilities) fn load() -> Result<()> {
       let value = FOOTNOTE_BASE
         .with(Cell::get)
         .saturating_add(FOOTNOTE_STEPS.with(Cell::get));
-      out.extend([T_CS!("\\begingroup"), T_CS!("\\c@footnote"), T_OTHER!("=")]);
+      out.extend([T_CS!("\\begingroup"), T_CS!(FOOTNOTE_COUNTER), T_OTHER!("=")]);
       out.extend(Explode!(value));
       out.push(T_CS!("\\relax"));
     }
@@ -459,7 +459,7 @@ pub fn printed_footnote_mark(value: i64) -> Result<String> {
   if footnote_counter().is_none() {
     return Ok(value.to_string());
   }
-  let mut print = vec![T_BEGIN!(), T_CS!("\\c@footnote")];
+  let mut print = vec![T_BEGIN!(), T_CS!(FOOTNOTE_COUNTER)];
   print.extend(Explode!(value));
   print.extend([T_CS!("\\relax"), T_CS!(THEFOOTNOTE), T_END!()]);
   let mut text = String::new();
@@ -622,11 +622,14 @@ thread_local! {
   static FOOTNOTE_BASE_DEFINED: Cell<bool> = const { Cell::new(false) };
 }
 
+/// The register of the footnote counter, which the title's notes step.
+const FOOTNOTE_COUNTER: &str = "\\c@footnote";
+
 /// `\\c@footnote`'s value, `None` where the format has no such register: what the bare marks print from, which the
 /// rehearsal reads at its start and the field notes after each invocation printing nothing (`field_notes::FieldNotes::
 /// counter_moves`).
 pub(super) fn footnote_counter() -> Option<i64> {
-  match lookup_definition(&T_CS!("\\c@footnote")) {
+  match lookup_definition(&T_CS!(FOOTNOTE_COUNTER)) {
     Ok(Some(defn)) if defn.is_register() => defn.value_of(Vec::new()).map(NumericOps::value_of),
     _ => None,
   }
