@@ -1,0 +1,22 @@
+% mechanism: expansion-primitives; the text of a matplotlib figure inside the argument of `\resizebox`: 4,096 equal stanzas of 29
+%          boxes come from the pushback while the Mouth stands still, and the stomach's guard calls them a loop
+% witness: synthetic (review of CYCLEMOUTHPOS); none of 635 papers with pgf figures has one
+% oracle:  pdflatex 0 errors, "After."
+% engines: rust 0.8.0 = clean; MAIN1790, CYCLEMOUTHPOS = Fatal:Stomach:Recursion "a window of 29 box(es)"
+% status:  RED (catalog only, row CYCLEARGBODY; no guard)
+% wanted:  errors 0
+% wanted:  has `After.`
+\documentclass{article}
+\usepackage{tikz,graphicx}
+\newcount\n
+\begin{document}
+Before.
+\toks0{\begin{pgfscope}\pgfpathrectangle{\pgfqpoint{0.3in}{0.2in}}{\pgfqpoint{1.8in}{2.1in}}\pgfusepath{clip}%
+\pgfsetrectcap\pgfsetroundjoin\pgfsetlinewidth{0.7pt}\definecolor{currentstroke}{rgb}{0,0,0}%
+\pgfsetstrokecolor{currentstroke}\pgfsetdash{}{0pt}\pgfusepath{stroke}\end{pgfscope}}
+\n=0 \loop\ifnum\n<12 \toks0\expandafter\expandafter\expandafter{\expandafter\the\expandafter\toks\expandafter0\the\toks0}\advance\n1 \repeat
+\edef\all{\noexpand\resizebox{5cm}{!}{\noexpand\begin{pgfpicture}\noexpand\pgfpathrectangle{\noexpand\pgfpointorigin}%
+  {\noexpand\pgfqpoint{2.2in}{2.4in}}\noexpand\pgfusepath{use as bounding box,clip}\the\toks0 \noexpand\end{pgfpicture}}}
+\all
+After.
+\end{document}

@@ -11751,7 +11751,8 @@ against the one ⌊w·REPEAT/256⌋ checks earlier, at least one (`span_checks`)
 inside a period and holds level or grows; data eaten one item a period falls over that span by more than `2w` for every
 `w` up to `MAX_WINDOW` (a compile-time assert), so by more than `w` after the swing. The sample must lie inside the
 span, so a window of 2 needs 257 repeated items, not 200 (`cycle_guard::need`, a compile-time assert for every `w`; a
-finite argument of 200 to 256 tokens of period 2 was a false Fatal: 2105.14066, 2111.01722): one up to 255 reads before it can predate a refill of the pushback (2410.02434, a pgfplots list of
+finite argument of 200 to 256 tokens of period 2 was a false Fatal: 2105.14066, 2111.01722). A sample up to 255 reads before the span can predate a refill of the
+pushback (2410.02434, a pgfplots list of
 `\pgfpl@@{nan}` read in chunks, a 6-token window, read as a cycle at ⌈w·REPEAT/256⌉). The register values folded into the
 fingerprints are cleared at each conversion (`initialize_gullet`, `cycle_guard::reset_value_salt`), so a reused
 `cortex_worker` thread fingerprints a document as a fresh one does. The stomach's box guard has no backlog: such a
