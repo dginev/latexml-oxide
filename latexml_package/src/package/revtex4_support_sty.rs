@@ -1,4 +1,5 @@
 use latexml_core::definition::origin::{DefinitionOrigin, OriginGuard};
+use latexml_engine::hyper_url::ADDRESS_HOLDS_VERB;
 
 use crate::{acknowledgements::headed_by, prelude::*};
 
@@ -39,6 +40,8 @@ LoadDefinitions!({
   // hyperref's commands without loading it, but marked unloaded so the document's own load runs the binding again
   // (the `amsmath` precedent of aa_cls.rs, Perl aa.cls.ltxml:57), and `\@ifpackageloaded{hyperref}` is false.
   unmark_loaded("hyperref.sty");
+  // (without it the class's own `\url` and `\href` read an address with `\` other, revtex4-1.cls:1959-1968; 1004.0115)
+  assign_value(ADDRESS_HOLDS_VERB, true, Some(Scope::Global));
   // So is the iftex the preload loaded, which in LaTeX that load reads first (hyperref.sty:122), resetting `\ifpdf`
   // (iftex.sty:272-291) after a document's `\let\ifpdf\relax`, which hyperref's driver test reads (1808.09428,
   // 1812.07558, 1904.08912, 1906.04729). The other packages it loads stay loaded: a rerun of their bindings is not
