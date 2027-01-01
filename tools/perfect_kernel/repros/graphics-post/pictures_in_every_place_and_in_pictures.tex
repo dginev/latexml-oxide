@@ -1,0 +1,41 @@
+% mechanism: the element each picture of a page stands in, and each picture in a picture: a stylesheet template asks the
+%          parent of an svg (`LaTeXML-picture-xhtml.xsl` `picture_line`), the SVG stage draws a label's picture after it
+% witness: synthetic (SVGNEST); 1505.04110, 1501.05169, 1502.03948 (pictures in pictures)
+% oracle:  pdflatex 0 errors: each label a1-e8 printed once beside its dot, y1y2y3 on one line
+% engines: rust MAIN1790 = the same page, 40 svg; 0.8.0 = 32 svg, e2, e3, e6, e7 and the lines after y1 to y3 in none
+% expect:  every label once, its picture's svg in the element the guard names
+% status:  CONTROL (`perfect_kernel_batchsvgnest::a_picture_in_every_place`)
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     warnings 0
+\documentclass{article}
+\usepackage{amsthm,pstricks}
+\newtheorem{thm}{Theorem}
+\newcommand\D[1]{\begin{picture}(24,12)\put(2,2){#1}\put(20,6){\circle*{3}}\end{picture}}
+\begin{document}
+\section{Title \D{a1}}
+Text \D{a2} text\footnote{Foot \D{a3}}. \fbox{\D{a4}} \parbox{3cm}{\D{a5}\D{a6}} \begin{minipage}{3cm}\D{a7}\end{minipage}
+\textbf{\D{a8}} \mbox{\D{a9} \D{b1}}
+
+\D{b2}
+
+\begin{itemize}\item \D{b3} \item[\D{b4}] x\end{itemize}
+\begin{thm}\D{b5}\end{thm}
+\begin{quote}\D{b6}\D{b7}\end{quote}
+\begin{center}\D{b8}\D{b9}\end{center}
+\[ x = \D{c1} + \mbox{\D{c2}} \]
+\begin{tabular}{cc}\D{c3} & \D{c4}\D{c5}\\ \end{tabular}
+\begin{figure}\centering\D{c6}\D{c7}\caption{Cap \D{c8}}\end{figure}
+\begin{figure}\D{c9}\end{figure}
+\begin{table}\D{d1}\D{d2}\end{table}
+
+Nested: \begin{picture}(200,90)
+\put(0,0){\D{e1}}
+\put(30,0){x\D{e2}}
+\put(70,0){\fbox{\D{e3}}}
+\put(110,0){\begin{tabular}{cc}\D{e4}&\D{e5}\end{tabular}}
+\put(0,40){\fbox{\begin{picture}(60,30)\put(2,2){\fbox{\D{e6}}}\put(40,2){\fbox{\D{e7}}}\end{picture}}}
+\put(80,40){\begin{pspicture}(0,0)(2,1)y1\psline(0,0)(0,1)y2\psline(0,0)(1,1)y3\psline(0,0)(2,1)\end{pspicture}}
+\put(150,40){e8}
+\end{picture}
+\end{document}
