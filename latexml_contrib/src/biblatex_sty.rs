@@ -2718,8 +2718,8 @@ LoadDefinitions!({
   // biber/data-model declarations are faithful-signature gobbles —
   // `\clearfield` (:2538, 35 bundles), `\DeclareCitePunctuationPosition`
   // (:12771), `\DeclareAutoPunctuation` (:12754), `\ResetDataInheritance`
-  // (:14566), `\DefaultInheritance[]{}` (:14474, whose optional carries
-  // `\except{}{}{}`, :14485), `\AtDataInput[][*]{}` (:8985, `.bbl` item
+  // (:14566), `\DefaultInheritance[]{}` (:14474; `\except` is its group's own,
+  // :14485, and goes with the argument), `\AtDataInput[][*]{}` (:8985, `.bbl` item
   // hooks our `.bbl` reader does not run), `\OnManualCitation{}` (:11442),
   // `\abx@missing@entry{}` (:11661), `\blx@nocite@do{}` (:12337, the kernel
   // `\nocite` records keys); control flow keeps its real shape —
@@ -2736,7 +2736,6 @@ LoadDefinitions!({
   def_macro_noop("\\DeclareCitePunctuationPosition{}{}")?;
   def_macro_noop("\\DeclareAutoPunctuation{}")?;
   def_macro_noop("\\DefaultInheritance[]{}")?;
-  def_macro_noop("\\except{}{}{}")?;
   def_discarded_hook("\\AtDataInput[] OptionalMatch:* {}")?;
   def_macro_noop("\\OnManualCitation{}")?;
   def_macro_noop("\\abx@missing@entry{}")?;
@@ -4323,16 +4322,9 @@ LoadDefinitions!({
   def_macro_noop("\\BiblatexManualHyperrefOn")?;
   def_macro_noop("\\BiblatexManualHyperrefOff")?;
 
-  // Perl L608-610 gobbles \key / \keyword silently. Round-34
-  // surpass-Perl: preserve as classification tags so author keywords
-  // reach the JATS output. \key{citekey} is bib-formatting internal —
-  // leave that gobbled.
-  def_macro_noop("\\key{}")?;
-  // \keyw is already defined L348 (DefMacro empty, see above).
-  DefMacro!(
-    "\\keyword{}",
-    "\\@add@frontmatter{ltx:classification}[scheme=keywords]{#1}"
-  );
+  // No `\key`, `\keyword`, `\except` in the document (Perl ar5iv biblatex.sty.ltxml:1058-1060; KNOWN_PERL_ERRORS #505):
+  // biblatex.sty has no `\key`, the others only in the groups of `\defbibfilter` (:9390) and `\DefaultInheritance`
+  // (:14485), whose arguments are discarded whole. Papers define their own: 2405.09412, 2412.05265, 2605.30732.
 
   // Perl L632-635 (`\ppspace` and `\sqspace`: `page_notes`)
   DefMacro!("\\labelalphaothers", "+");

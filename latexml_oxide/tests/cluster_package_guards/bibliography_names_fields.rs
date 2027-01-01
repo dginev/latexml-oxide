@@ -922,6 +922,64 @@ fn biblatex_entry_type_aliases_take_the_standard_drivers() {
   }
 }
 
+/// Under a BibTeX style `@software` is `default.type`, misc (plain.bst:839; KNOWN_PERL_ERRORS #1775): its entry is its
+/// `@misc` twin's, author, editor and year among it. Witnesses 2511.04010, 2605.07862, 2604.21795, 2602.15242, 2605.21677.
+#[test]
+fn bibtex_software_is_a_misc() {
+  let tex =
+    include_str!("../../../tools/perfect_kernel/repros/index-bib/bib_software_is_a_misc.tex");
+  let bib =
+    include_str!("../../../tools/perfect_kernel/repros/index-bib/bib_software_is_a_misc.bib");
+  let (stderr, html) = convert_html(tex, &[("bib_software_is_a_misc.bib", bib)]);
+  assert_eq!(error_count(&stderr), 0, "{stderr}");
+  assert_eq!(warning_count(&stderr), 0, "{stderr}");
+  let cited = r##"<span class="ltx_bibblock ltx_bib_cited">Cited by: <a href="#p1" title="" class="ltx_ref">p1</a>.
+</span></li>"##;
+  let noted = |n: u32, class: &str, title: &str| {
+    format!(
+      r#"<li id="bib.bib{n}" class="ltx_bibitem {class}"><span class="ltx_tag ltx_tag_bibitem">[{n}]</span>
+<span class="ltx_bibblock"><span class="ltx_text ltx_bib_author">Atlas Ash</span><span class="ltx_text ltx_bib_year"> (2024)</span>
+</span>
+<span class="ltx_bibblock"><span class="ltx_text ltx_bib_title">{title}</span>.
+</span>
+<span class="ltx_bibblock">Note: <span class="ltx_text ltx_bib_note">On disk. Remark</span>
+</span>
+{cited}"#
+    )
+  };
+  let edited = |n: u32, class: &str, title: &str| {
+    format!(
+      r#"<li id="bib.bib{n}" class="ltx_bibitem {class}"><span class="ltx_tag ltx_tag_bibitem">[{n}]</span>
+<span class="ltx_bibblock"><span class="ltx_text ltx_bib_editor">Ed Itor (Ed.)</span><span class="ltx_text ltx_bib_year"> (2020)</span>
+</span>
+<span class="ltx_bibblock"><span class="ltx_text ltx_bib_title">{title}</span>.
+</span>
+<span class="ltx_bibblock"><span class="ltx_text ltx_bib_type">Library</span>,  <span class="ltx_text ltx_bib_publisher">Org</span>.
+</span>
+{cited}"#
+    )
+  };
+  let nameless = format!(
+    r#"<li id="bib.bib5" class="ltx_bibitem ltx_bib_software"><span class="ltx_tag ltx_tag_bibitem">[5]</span>
+<span class="ltx_bibblock"><span class="ltx_text ltx_bib_year"> (2018)</span>
+</span>
+<span class="ltx_bibblock"><span class="ltx_text ltx_bib_title">Nameless tool</span>.
+</span>
+<span class="ltx_bibblock"> <span class="ltx_text ltx_bib_publisher">Zenodo</span>.
+</span>
+{cited}"#
+  );
+  for (id, item) in [
+    ("bib.bib1", noted(1, "ltx_bib_software", "Lib software")),
+    ("bib.bib2", noted(2, "ltx_bib_misc", "Lib misc")),
+    ("bib.bib3", edited(3, "ltx_bib_software", "Edited tool")),
+    ("bib.bib4", edited(4, "ltx_bib_misc", "Edited misc")),
+    ("bib.bib5", nameless),
+  ] {
+    latexml::util::test::assert_element(&html, "li", &[&format!("id=\"{id}\"")], &item);
+  }
+}
+
 /// A document's (or a raw-loaded style's) `\DeclareBibliographyAlias` retypes
 /// only to an entry type (blx-dm.def:419-471): chicago-notes.bbx:2261-2265
 /// aliases to its own drivers (`cite:legal`), which must not become the data's

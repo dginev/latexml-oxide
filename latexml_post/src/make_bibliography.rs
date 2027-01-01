@@ -315,7 +315,8 @@ impl BibEntryData {
       "report" | "techreport" => "report",
       "thesis" | "mastersthesis" | "phdthesis" => "thesis",
       "website" | "online" => "website",
-      "software" => "software",
+      // (`software` too, which Perl gives a format without author and year, MakeBibliography.pm:792-800; a `.bst`
+      // runs `default.type`, misc, for it, plain.bst:839; KNOWN_PERL_ERRORS #1775. 2511.04010, 2605.07862)
       _ => "book", // Default fallback
     }
   }
@@ -3308,72 +3309,6 @@ fn get_fmt_spec(format_type: &str) -> Vec<Vec<FieldSpec>> {
         },
       ],
     ],
-    "software" => vec![
-      vec![
-        FieldSpec {
-          xpath:     "ltx:bib-key",
-          punct:     "",
-          pre:       "",
-          class:     "key",
-          formatter: Formatter::Any,
-          post:      "",
-        },
-        // "(Type)" after the key with a space (Perl MakeBibliography.pm:794
-        // has ""), as the website's type (KNOWN_PERL_ERRORS #280).
-        FieldSpec {
-          xpath:     "ltx:bib-type",
-          punct:     " ",
-          pre:       "",
-          class:     "type",
-          formatter: Formatter::Type,
-          post:      "",
-        },
-      ],
-      vec![
-        FieldSpec {
-          xpath:     "ltx:bib-title",
-          punct:     "",
-          pre:       "",
-          class:     "title",
-          formatter: Formatter::Any,
-          post:      "",
-        },
-        FieldSpec {
-          xpath:     "ltx:bib-subtitle",
-          punct:     " ",
-          pre:       "",
-          class:     "subtitle",
-          formatter: Formatter::Units,
-          post:      "",
-        },
-      ],
-      vec![
-        FieldSpec {
-          xpath:     "ltx:bib-organization",
-          punct:     ", ",
-          pre:       " ",
-          class:     "publisher",
-          formatter: Formatter::Any,
-          post:      "",
-        },
-        FieldSpec {
-          xpath:     "ltx:bib-place",
-          punct:     ", ",
-          pre:       "",
-          class:     "place",
-          formatter: Formatter::Any,
-          post:      "",
-        },
-        FieldSpec {
-          xpath:     "true",
-          punct:     ".",
-          pre:       "",
-          class:     "",
-          formatter: Formatter::None,
-          post:      "",
-        },
-      ],
-    ],
     _ => vec![
       // Default: same as book
       vec![
@@ -5063,7 +4998,6 @@ mod tests {
       "report",
       "thesis",
       "website",
-      "software",
     ] {
       let specs = get_fmt_spec(fmt);
       assert!(
