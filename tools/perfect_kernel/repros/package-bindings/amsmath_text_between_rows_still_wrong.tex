@@ -1,0 +1,20 @@
+% Text between rows that is still not as pdflatex sets it, each display one case (no row: RED).
+% A `\noalign{Aa Ab}` in a formula's array is read in math: letters, no space (`\noalign` sets MODE alone, tex_tables.rs)
+% B `\noalign{Ba\footnote{Bb} Bc}`: the mark stands after "Bc", TeX's after "Ba"
+% C `\noalign` of a list in {align}: the list stands in a row of its own, an ltx:equation without a formula
+% D an {equation} in an `\intertext` of a {split} in an {equation}: both numbers are (7), TeX's both (6)
+% E a trailing `\intertext` is the last row: amsmath prints its number (9), ours counts it and prints none
+% oracle:  pdflatex 0 errors
+% engines: rust MAIN1779 2 errors, the words of B lost too; INTERTEXT 0 errors
+% expect:  0 errors; words, marks and numbers as pdflatex
+% status:  RED
+\documentclass{article}
+\usepackage{amsmath}
+\begin{document}
+\begin{equation}\begin{split} a &= b \\ \noalign{Aa Ab} c &= d \end{split}\end{equation}
+\begin{align} a &= b \\ \noalign{Ba\footnote{Bb} Bc} c &= d \end{align}
+\begin{align} a &= b \\ \noalign{\begin{itemize}\item Ca \end{itemize}} c &= d \end{align}
+\begin{equation}\begin{split} a &= b \\ \intertext{Da \begin{equation} e = e \end{equation}} c &= d \end{split}\end{equation}
+\begin{gather} a = b \\ c = d \intertext{Ea} \end{gather}
+\begin{equation} z = z \end{equation}
+\end{document}

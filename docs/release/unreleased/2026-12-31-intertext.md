@@ -1,0 +1,3 @@
+  - **All of an `\intertext` is kept**, also in `{split}` (issue 1670): every paragraph, list and display.
+  - **`\slabel` under AMS-LaTeX 1.x** names its own row of `{gather}`.
+  - **A macro that opens groups without end after `\dots`** ends the conversion with the text before it kept.

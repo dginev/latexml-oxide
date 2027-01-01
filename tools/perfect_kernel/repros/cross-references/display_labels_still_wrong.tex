@@ -4,7 +4,7 @@
 %          so it takes `\tag`; `{multline}` steps at its last line (:2645). pdflatex (TL 2025) 0 `!`: sl1 sl2 1, sl3
 %          1c, sl4 2b, ss1 ss2 3a, ss3 3, gn1 2, gn2 3, dm1 T, mn1 3.
 % expect:  these numbers; ours: sl1 1a, sl2 1b, sl3 1, sl4 2a, ss3 3a, gn1 gn2 4, dm1 2, mn1 5
-% status:  RED (MAIN080, MAIN1756, AMSLABELRULE alike; no errors)
+% status:  RED (no errors; MAIN080, MAIN1756 and AMSLABELRULE alike, but sl3, which was 2 before AMSLABELRULE and is 1 now)
 % preload: ar5iv.sty
 % requires: subeqnarray.sty
 \documentclass{article}

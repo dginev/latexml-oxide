@@ -247,31 +247,19 @@ LoadDefinitions!({
 });
 
 fn rearrange_numcases(document: &mut Document, equationgroup: &Node) -> Result<()> {
-  use crate::engine::base_xmath::equationgroup_join_cols;
+  use crate::{
+    engine::base_xmath::equationgroup_join_cols, package::amsmath_sty::intertext::hoist_intertext,
+  };
   let equations: Vec<Node> = document.findnodes("ltx:equation", Some(equationgroup));
-  for equation in equations {
+  for mut equation in equations {
     let cells: Vec<Node> = document.findnodes("ltx:_Capture_", Some(&equation));
-    if cells.is_empty() {
+    if cells.is_empty() || hoist_intertext(document, &mut equation)? {
       continue;
     }
-    let cell1cont: Vec<Node> = cells[0].get_child_elements();
-    if cells.len() == 1
-      && cell1cont.len() == 1
-      && cell1cont[0]
-        .get_attribute("class")
-        .unwrap_or_default()
-        .contains("ltx_intertext")
-    {
-      let mut cell1cont0 = cell1cont[0].clone();
-      cell1cont0.unlink_node();
-      let mut eq = equation.clone();
-      let _ = eq.add_prev_sibling(&mut cell1cont0);
-      eq.unlink_node();
-    } else if cells.len() == 1 && cell1cont.is_empty() {
-      let mut eq = equation.clone();
-      eq.unlink_node();
+    if cells.len() == 1 && cells[0].get_child_elements().is_empty() {
+      equation.unlink_node();
     } else {
-      equationgroup_join_cols(document, 3, &mut equation.clone())?;
+      equationgroup_join_cols(document, 3, &mut equation)?;
     }
   }
   Ok(())

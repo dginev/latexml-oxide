@@ -1,0 +1,47 @@
+% Text between the rows of a display is a box of paragraphs (amsmath.sty:1187-1198, tex.web 785 and 1133): all of an
+% `\intertext`, `\shortintertext` or `\noalign` is kept, in order, in every display and in a note, a minipage and a cell.
+% witness: issue 1670, 1510.04871, 1402.0606, 2304.04122 (two paragraphs or a list), 1211.4770 (`\vspace`)
+% preload: ar5iv.sty
+% oracle:  pdflatex 0 errors, every word below printed once, numbers (1) to (20)
+% engines: rust MAIN1779 9 errors (the note, the minipage, the cell); Ad, Bb, Bc Bd, Da, Ga Gb, Gc, Gd, Ha Hb, Ic, Jb lost
+% expect:  0 errors; paragraphs are sibling ltx:p, a list or a display stands in one box in one ltx:p
+% status:  RED (MAIN1779) -> GREEN (INTERTEXT)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `</equation> <p class="ltx_intertext" xml:id="S0.EGx1.1">Aa one.</p> <p class="ltx_intertext" xml:id="S0.EGx1.2">Ab <Math mode="inline"`
+% row:     has `</equation> <p class="ltx_intertext" xml:id="S0.EGx2.1">Ac</p> <p class="ltx_intertext" xml:id="S0.EGx2.2">Ad</p> <equation`
+% row:     has `</equation> <p class="ltx_intertext" xml:id="S0.EGx3.3">Bc Bd</p> <equation`
+% row:     has `</equation> <p class="ltx_intertext" xml:id="S0.EGx4.1"><inline-block xml:id="S0.EGx4.1.1"> <p xml:id="S0.EGx4.1.1.1">Ca</p> <itemize xml:id="S0.I1">`
+% row:     has `</itemize> <p xml:id="S0.EGx4.1.1.2">Cc</p> </inline-block></p> <equation`
+% row:     has `</equation> <p xml:id="S0.EGx8.1">Ga Gb</p> <equation`
+% row:     has `</equation> <p xml:id="S0.EGx9.1">Ha Hb</p> <equation`
+% row:     count 16 `class="ltx_intertext"`
+% row:     page `(1) Aa one. Ab x two. c`
+% row:     page `(3) Ba Bb c=d (4) Bc Bd e=f (5)`
+% row:     page `(6) Ca • Cb Cc c`
+% row:     page `(8) 1. Da c=d (9)`
+% row:     page `(10) Ea e=e (11) Eb c`
+% row:     page `(12a) Fa Fb c`
+% row:     page `Ga Gb c=d Gc y Gd e=f g=h`
+% row:     page `(13) Ha Hb c`
+% row:     page `(15) Ib Ic c`
+% row:     page `(16) Id`
+% row:     page `(17) Ja Jb c=d (18)`
+% row:     page `(19) Ka • Kb c`
+\documentclass{article}
+\usepackage{amsmath,mathtools}
+\long\def\two#1#2{#1\par #2}
+\begin{document}
+\begin{align} a &= b \intertext{Aa one.\endgraf Ab $x$ two.} c &= d \end{align}
+\begin{align*} a &= b \intertext{\two{Ac}{Ad}} c &= d \end{align*}
+\begin{gather} a = b \intertext{Ba\vspace{1pt} Bb} c = d \shortintertext{\vspace{1pt}Bc Bd} e = f \end{gather}
+\begin{alignat}{1} a &= b \intertext{Ca \begin{itemize}\item Cb \end{itemize} Cc} c &= d \end{alignat}
+\begin{gather} a = b \intertext{\begin{enumerate}\item Da \end{enumerate}} c = d \end{gather}
+\begin{flalign} a &= b \intertext{Ea \begin{equation} e = e \end{equation} Eb} c &= d \end{flalign}
+\begin{subequations}\begin{align} a &= b \intertext{\begin{quote}Fa\end{quote}\endgraf\noindent Fb} c &= d \end{align}\end{subequations}
+\begin{gather*} a = b \\ \noalign{\noindent Ga Gb} c = d \\ \noalign{Gc $y$ Gd} e = f \\ \noalign{\vskip 2pt} g = h \end{gather*}
+\begin{align} a &= b \\ \noalign{Ha Hb} c &= d \end{align}
+Note.\footnote{Ia \begin{align} a &= b \intertext{Ib\endgraf Ic} c &= d \end{align} Id}
+\begin{minipage}{8cm}\begin{gather} a = b \intertext{Ja\endgraf Jb} c = d \end{gather}\end{minipage}
+\begin{tabular}{p{8cm}}{\begin{align} a &= b \intertext{Ka \begin{itemize}\item Kb\end{itemize}} c &= d \end{align}}\end{tabular}
+\end{document}

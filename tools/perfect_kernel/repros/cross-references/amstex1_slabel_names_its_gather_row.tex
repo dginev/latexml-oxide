@@ -1,0 +1,26 @@
+% witness: none (form rows); a regression of the rule that amstex 1.x labels at once (OD 1647)
+% oracle:  amstex.sty 1.x steps the number before the row (:1391, :1400), so `\slabel` (subeqnarray.sty:66-75) names its
+%          own row. pdflatex (TL 2025) 2 `!`, both of the obsolete amstex.sty ("\negmedspace already defined");
+%          See gb1 2, gb2 2, gb3 2, gb4 3, gb5 4, gb6 4, gb7 5, gb8 6, gb9 7, gc1 7, gc2 8a, gc3 8b, gc4 8, gc5
+%           9, gc6 9, gc7 9, he 10, hf 11, hg 11, hh 12, hn 14, ho 14, hp 15, hq 15
+% status:  RED (MAIN1779: gb7 4, gb8 5, gb9 6, gc2 8, gc3 8a, he 9, hf 10, hh 11, hn ho 13, hp 14) -> GREEN (INTERTEXT)
+% preload: ar5iv.sty
+% requires: subeqnarray.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     page `See gb1=2; gb2=2; gb3=2; gb4=3; gb5=4; gb6=4; gb7=5; gb8=6; gb9=7; gc1=7; gc2=8a; gc3=8b; gc4=8; gc5=9; gc6=9; gc7=9; he=10; hf=11; hg=11; hh=12; hn=14; ho=14; hp=15; hq=15;`
+\documentstyle[subeqnarray]{amsart}
+\begin{document}
+\section{One}
+\begin{equation} o = 0 \end{equation}
+\begin{multline} \slabel{gb1} x \\ = 2 \slabel{gb2} \end{multline}\slabel{gb3}
+\begin{alignat}{1} \slabel{gb4} x &= 1 \\ y &= 2 \slabel{gb5} \end{alignat}\slabel{gb6}
+\begin{gather} \slabel{gb7} x = 1 \\ y = 2 \slabel{gb8} \\ \slabel{gb9} z = 3 \end{gather}\slabel{gc1}
+\begin{subequations} \begin{gather} \slabel{gc2} x = 1 \\ y = 2 \slabel{gc3} \end{gather} \end{subequations}\slabel{gc4}
+\begin{equation} \begin{split} \slabel{gc5} x &= 1 \\ y &= 2 \slabel{gc6} \end{split} \end{equation}
+\begin{gather*} \slabel{gc7} x = 1 \end{gather*}
+\begin{gather} \slabel{he} x = 1 \\ z=3 \slabel{hf} \notag \\ \label{hg} y=2 \\ \slabel{hh} t=2 \end{gather}
+\begin{gather} x=1 \\ \begin{split} \slabel{hn} x &= 1 \\ z&=3 \slabel{ho} \end{split} \\ \begin{aligned} \slabel{hp} x &= 1 \\ z&=3 \label{hq} \end{aligned} \end{gather}
+\clearpage\noindent See gb1=\ref{gb1}; gb2=\ref{gb2}; gb3=\ref{gb3}; gb4=\ref{gb4}; gb5=\ref{gb5}; gb6=\ref{gb6}; gb7=\ref{gb7}; gb8=\ref{gb8}; gb9=\ref{gb9}; gc1=\ref{gc1}; gc2=\ref{gc2}; gc3=\ref{gc3}; gc4=\ref{gc4}; gc5=\ref{gc5}; gc6=\ref{gc6}; gc7=\ref{gc7};
+he=\ref{he}; hf=\ref{hf}; hg=\ref{hg}; hh=\ref{hh}; hn=\ref{hn}; ho=\ref{ho}; hp=\ref{hp}; hq=\ref{hq};
+\end{document}
