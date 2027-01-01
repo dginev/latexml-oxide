@@ -1,5 +1,6 @@
 % A class with its own `\bibliographystyle` writes `\bibstyle{…}` to the `.aux`, where BibTeX reads it: the first that
-% begins a line of the main file, here after the list. One in a file of its own or within a line names no style.
+% begins a line of the main file (the stream `\@mainaux`, whatever `\jobname` is then), here after the list. One in a
+% file of its own or within a line names no style.
 % shape of: 2605.02059, 2605.14016, 2606.08286, 2605.23022, 2512.18347 (nimeart.cls, birkjour.cls, asl.cls, imsart.sty)
 % list: dan ann
 % cites: See [1], [2]. End.
@@ -22,6 +23,5 @@
 \begin{document}
 See \cite{dan}, \cite{ann}. End.
 \bibliography{bst_style_written_to_the_aux}
-\def\jobname{other}% (the stream is the main one still)
-\bibliographystyle{unsrt}\bibliographystyle{alpha}
+{\def\jobname{other}\bibliographystyle{unsrt}}\bibliographystyle{alpha}
 \end{document}
