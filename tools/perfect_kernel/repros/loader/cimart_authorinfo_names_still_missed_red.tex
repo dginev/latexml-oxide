@@ -1,0 +1,29 @@
+% mechanism: the owner of a `fuzzy:` label (`relocate.rs`): a shortened name is matched by its surname alone, written as the author's:
+%   a surname two authors share (the initial would tell them apart) or one with a braced accent names no one
+% witness: none; svjour3's `\institute{A. Wang \at …}` takes the same path
+% oracle:  pdflatex 0 `!`, "Ann Wang, Bob Wang and José Muñoz / A. Wang: Uni of X. a@x.org / B. Wang: Uni of Y. b@y.org / J. Muñoz: Uni
+%   of Z. j@z.org"
+% engines: rust MAIN1803 no contact; now all three in a nameless creator after the authors, the names "A. Wang", … not printed
+% expect:  each address and e-mail with its author
+% status:  RED (row FUZZYINITIAL)
+\begin{filecontents*}[overwrite,noheader]{cimart.cls}
+\ProvidesClass{cimart}[2025/12/17 v3.0]
+\LoadClass{article}
+\def\authors{\@ifnextchar[{\authorsB}{\authorsA}}
+\def\authorsA#1{\authorsB[#1]{#1}}
+\def\authorsB[#1]#2{\def\theauthors{#2}}
+\let\thecontactinfo\@empty
+\def\authorinfo{\@ifnextchar[{\authorsname}{\addresses}}
+\def\authorsname[#1]#2#3{\g@addto@macro\thecontactinfo{\par #1: \ifx\relax#2\relax\else #2. \fi\texttt{#3}}}
+\def\addresses#1#2{\g@addto@macro\thecontactinfo{\par \ifx\relax#1\relax\else #1. \fi\texttt{#2}}}
+\AtBeginDocument{\textit{\theauthors}\thecontactinfo\par}
+\end{filecontents*}
+\documentclass{cimart}
+\title{Real Title Here}
+\authors{Ann Wang, Bob Wang and Jos\'e Mu\~{n}oz}
+\authorinfo[A. Wang]{Uni of X}{a@x.org}
+\authorinfo[B. Wang]{Uni of Y}{b@y.org}
+\authorinfo[J. Mu\~{n}oz]{Uni of Z}{j@z.org}
+\begin{document}
+Text.
+\end{document}
