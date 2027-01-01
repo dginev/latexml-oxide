@@ -1,0 +1,29 @@
+% witness: 2105.14066 (siunitx passes its exponent counter on unevaluated, `{ #1 - 1 }`, siunitx.sty:1115-1125); 2111.01722
+%          (a list of zeros): finite arguments of 200 to 256 tokens of period 2, each read after other input
+% oracle:  pdflatex 0 errors, the three keys
+% engines: rust 0.8.0, MAIN1790 = Fatal:Timeout:Recursion "Infinite expansion loop: a window of 2 token(s) repeated 100+
+%          times" (the \loop passes the guard's 20M-token activation)
+% expect:  0 errors, 0 warnings, 0 fatals; the three keys (`cycle_guard::need`, OD #538)
+% status:  RED (0.8.0, MAIN1790) -> GREEN (CYCLEMOUTHPOS)
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     has `argument=ok;`
+% row:     has `list=ok;`
+% row:     has `recursion=ok;`
+\documentclass{article}
+\begin{document}
+\newcount\n \loop\ifnum\n<2500000 \advance\n1 \repeat
+\makeatletter
+\def\five#1{#1#1#1#1#1}
+\def\id#1{#1}
+\edef\t{\five{\five{abababab}}}% 100 pairs; one more a turn, so a check meets every length
+\n=0 \loop\edef\t{\t ab}\setbox0\hbox{\expandafter\id\expandafter{\t}}\advance\n1 \ifnum\n<80 \repeat
+argument=ok;
+\edef\t{\five{\five{a,a,a,a,a,a,a,a,a,a,a,a,}}}
+\n=0 \loop\edef\t{\t a,}\expandafter\@for\expandafter\x\expandafter:\expandafter=\t\do{}\advance\n1 \ifnum\n<20 \repeat
+list=ok;
+\def\s#1{\ifnum\numexpr#1\relax=0 \expandafter\@gobble\else\expandafter\@firstofone\fi{\s{#1-1}}}
+\n=101 \loop\expandafter\s\expandafter{\the\n}\advance\n1 \ifnum\n<150 \repeat
+recursion=ok;
+\end{document}

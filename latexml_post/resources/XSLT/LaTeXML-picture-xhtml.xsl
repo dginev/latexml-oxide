@@ -43,8 +43,10 @@
        and its labels in a second picture, set on one centred line, the drawing over the labels. So a run is one
        `span.ltx_picture_line` carrying its `ltx_centering` (1104.2983 S1.F1, 0909.4013, math0410336, 1712.02271
        figure2; OXIDIZED_DESIGN_DIVERGENCES #1323). In an `ltx:p` any text ends a run, white space too: it is TeX's
-       interword glue. A float's body keeps no space between pictures, so white space there is only indentation. -->
-  <xsl:template match="svg:svg[not(parent::svg:*)]" priority="1">
+       interword glue. A float's body keeps no space between pictures, so white space there is only indentation.
+       Under any other parent an svg is a run of its own (`svg:*`). Each template, `xsl:when` and `xsl:if` around a
+       nested drawing is a unit of libxslt's depth limit of 1,000: a level of a label's picture costs 14. -->
+  <xsl:template match="ltx:p/svg:svg | ltx:figure/svg:svg | ltx:table/svg:svg | ltx:float/svg:svg" priority="1">
     <xsl:call-template name="picture_line"/>
   </xsl:template>
 
@@ -340,11 +342,7 @@
     </xsl:element>
   </xsl:template>
 
-  <xsl:template match="svg:*">
-    <xsl:call-template name="svg_element"/>
-  </xsl:template>
-
-  <xsl:template name="svg_element">
+  <xsl:template match="svg:*" name="svg_element">
     <xsl:param name="drop_class"/>
     <xsl:element name="{local-name()}" namespace="{$svg_ns}">
       <!-- prepare style attribute first -->
@@ -410,24 +408,20 @@
           </xsl:otherwise>
         </xsl:choose>
       </xsl:for-each>
-      <xsl:choose>
-        <!-- If foreignObject in a DIFFERENT namespace, copy as foreign markup -->
-        <xsl:when test="local-name()='foreignObject'">
-          <!-- Wrap contents (twice) to support more CSS layout options -->
-          <xsl:variable name="tag" select="f:if(*[descendant-or-self::ltx:tabular][f:holds-table(.)],'div','span')"/>
+      <xsl:apply-templates select="self::*[local-name()!='foreignObject']/node()"/>
+      <!-- If foreignObject in a DIFFERENT namespace, copy as foreign markup -->
+      <xsl:if test="local-name()='foreignObject'">
+        <!-- Wrap contents (twice) to support more CSS layout options -->
+        <xsl:variable name="tag" select="f:if(*[descendant-or-self::ltx:tabular][f:holds-table(.)],'div','span')"/>
+        <xsl:element name="{$tag}" namespace="{$html_ns}">
+          <xsl:attribute name="class">ltx_foreignobject_container</xsl:attribute>
           <xsl:element name="{$tag}" namespace="{$html_ns}">
-            <xsl:attribute name="class">ltx_foreignobject_container</xsl:attribute>
-            <xsl:element name="{$tag}" namespace="{$html_ns}">
-              <xsl:attribute name="class">ltx_foreignobject_content</xsl:attribute>
+            <xsl:attribute name="class">ltx_foreignobject_content</xsl:attribute>
 
-              <xsl:apply-templates mode='copy-foreign'/>
-            </xsl:element>
+            <xsl:apply-templates mode='copy-foreign'/>
           </xsl:element>
-        </xsl:when>
-        <xsl:otherwise>
-          <xsl:apply-templates/>
-        </xsl:otherwise>
-      </xsl:choose>
+        </xsl:element>
+      </xsl:if>
     </xsl:element>
   </xsl:template>
 
