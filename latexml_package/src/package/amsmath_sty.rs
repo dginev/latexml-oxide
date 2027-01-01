@@ -32,6 +32,7 @@ use latexml_engine::text_box_args::{follow_nfss_text_size, text_box_properties};
 use crate::prelude::*;
 
 mod arrow_fill;
+pub(crate) mod intertext;
 //**********************************************************************
 // See amsldoc
 //
@@ -97,6 +98,20 @@ fn ams_alignment_bindings(template: Template, mut xml_attributes: HashMap<String
     &T_CS!("\\lx@alignment@newline@noskip"),
     None,
   );
+}
+
+/// amsmath.sty:1187 `\intertext@` (`{gather}` :1568, the align family :1819, and a `{split}` in `{equation}` or `\[`, which
+/// `\gather@` sets, :2382-2406) gives the display its `\intertext`; mathtools' (:1451) its `\shortintertext` too.
+fn let_intertext() {
+  let in_rows = T_CS!("\\@ams@intertext");
+  let_i(&T_CS!("\\intertext"), &in_rows, None);
+  if lookup_meaning(&T_CS!("\\shortintertext@")).is_some() {
+    let_i(
+      &T_CS!("\\shortintertext"),
+      &T_CS!("\\shortintertext@"),
+      None,
+    );
+  }
 }
 
 /// The rows of `{align}`, `{gather}` and `{multline}` read their tag by `\tag@in@align` (amsmath.sty:1566, :1822, :2563);
@@ -216,6 +231,7 @@ fn ams_rearrangeable_bindings(
       let tags_digested = props.remove("tags");
       let mut str_props: HashMap<String, String> =
         props.into_iter().map(|(k, v)| (k, v.to_string())).collect();
+      intertext::mark_between_rows(&mut str_props);
       // (the row makes its display tag, even an empty `\tag*{}` whose `ltx:tags` is dropped: `make_waiting_label`)
       if tags_digested.is_some() {
         str_props.insert(
@@ -271,8 +287,7 @@ fn ams_rearrangeable_bindings(
     &T_CS!("\\eqnarray@row@after"),
     None,
   );
-  // Perl: Let('\intertext', '\@ams@intertext');
-  let_i(&T_CS!("\\intertext"), &T_CS!("\\@ams@intertext"), None);
+  let_intertext();
   // `\label` redirect — applied ONLY to multi-column rearrangeable envs
   // ({align}/{alignat}/{flalign}), NOT single-column {gather}.
   //
@@ -528,9 +543,10 @@ LoadDefinitions!({
   });
   Let!("\\lx@amstex@slabel", "\\lx@subequation@label");
   DefMacro!("\\lx@amstex@row@slabel", {
-    let numbered = with_value("EQUATION_NUMBERING", |v| {
-      matches!(v, Some(Stored::HashStored(n)) if n.get("numbered") == Some(&Stored::Bool(true)))
-    });
+    let numbered = with_value(
+      "EQUATION_NUMBERING",
+      |v| matches!(v, Some(Stored::HashStored(n)) if n.get("numbered") == Some(&Stored::Bool(true))),
+    );
     Tokens!(T_CS!(if numbered {
       "\\label"
     } else {
@@ -1447,10 +1463,17 @@ LoadDefinitions!({
   // #1227; 1301.0750, 1906.05085, 2107.14777).
   DefConstructor!(
     "\\@@ams@intertext{}",
-    "<ltx:p class='ltx_intertext'>#1</ltx:p>",
+    sub[document, args, _props] {
+      if let Some(text) = args[0].as_ref() {
+        intertext::construct_intertext(document, text)?;
+      }
+    },
     mode => "internal_vertical",
     alias => "\\intertext"
   );
+  DefPrimitive!("\\lx@ams@let@intertext", {
+    let_intertext();
+  });
   // Standalone \intertext (outside alignment) — Perl L734-735
   // Inside alignment, \intertext is Let'd to \@ams@intertext by the alignment bindings.
   DefConstructor!(
@@ -2087,7 +2110,7 @@ LoadDefinitions!({
   DefMacro!(
     "\\split",
     "\\if@in@ams@align\\lx@ams@marksplitinalign\\fi\
-     \\lx@hidden@bgroup\\@ams@aligned@bindings\\@@split\\lx@begin@alignment\\lx@ams@collect@body"
+     \\lx@hidden@bgroup\\@ams@aligned@bindings\\lx@ams@let@intertext\\@@split\\lx@begin@alignment\\lx@ams@collect@body"
   );
   // amsmath.sty:2417 `\insplit@`, the `{split}` that gather (:1565) and the align family (:1749) `\let` to `\split`
   // whatever a document made of `\split` (2605.03921, 2207.02118); `equation` keeps the document's. Perl shares one
@@ -3970,20 +3993,10 @@ pub fn rearrange_ams_gather(document: &mut Document, equationgroup: &mut Node) -
     if cells.is_empty() {
       continue;
     }
-    let cell1_children: Vec<Node> = cells[0].get_child_elements();
-    // Check if this equation is really an intertext
-    if cells.len() == 1 && cell1_children.len() == 1 {
-      let class = cell1_children[0].get_attribute("class").unwrap_or_default();
-      if class.contains("ltx_intertext") {
-        // Replace equation with the block
-        let mut block = cell1_children[0].clone();
-        block.unlink_node();
-        equation.add_prev_sibling(&mut block).ok();
-        equation.unlink_node();
-        continue;
-      }
+    if intertext::hoist_text_row(document, &mut equation, true)? {
+      continue;
     }
-    if cells.len() == 1 && cell1_children.is_empty() {
+    if cells.len() == 1 && intertext::is_empty(&cells[0]) {
       // Empty row — remove it, unless it is numbered and holds a `\label`: amsmath numbers it all the same, the label
       // bound to that number (Perl amsmath.sty.ltxml:483 "Numbered ones still show in print out!!!"). The equation stays
       // with its number and label, its empty cell gone (63j; synthetic repro alignment/align_empty_labelled_row_keeps_number,
@@ -3994,6 +4007,10 @@ pub fn rearrange_ams_gather(document: &mut Document, equationgroup: &mut Node) -
       }
       equation.unlink_node();
       continue;
+    }
+    // (words alone, a `\multicolumn`'s, are a text in the equation)
+    if cells.len() == 1 && cells[0].get_child_elements().is_empty() {
+      document.wrap_nodes("ltx:text", cells[0].get_child_nodes())?;
     }
     // Unwrap _Capture_ elements, set Math mode to display
     let children: Vec<Node> = equation.get_child_elements();
@@ -4022,19 +4039,10 @@ pub fn rearrange_ams_align(document: &mut Document, equationgroup: &mut Node) ->
     if cells.is_empty() {
       continue;
     }
-    let cell1_children: Vec<Node> = cells[0].get_child_elements();
-    // Check if this equation is really an intertext
-    if cells.len() == 1 && cell1_children.len() == 1 {
-      let class = cell1_children[0].get_attribute("class").unwrap_or_default();
-      if class.contains("ltx_intertext") {
-        let mut block = cell1_children[0].clone();
-        block.unlink_node();
-        equation.add_prev_sibling(&mut block).ok();
-        equation.unlink_node();
-        continue;
-      }
+    if intertext::hoist_text_row(document, &mut equation, false)? {
+      continue;
     }
-    if cells.len() == 1 && cell1_children.is_empty() {
+    if cells.len() == 1 && intertext::is_empty(&cells[0]) {
       // (a numbered row holding only a `\label` or a `\tag` keeps its number, as in gather above)
       if empty_row_keeps_number(document, &equation) {
         cells[0].clone().unlink_node();

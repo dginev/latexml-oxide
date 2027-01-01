@@ -756,6 +756,8 @@ mod perfect_kernel_batchinputhline;
 mod perfect_kernel_batchint19;
 mod perfect_kernel_batchint20;
 mod perfect_kernel_batchint23;
+/// INTERTEXT: the page of an `\intertext` that holds more than words (issue 1670).
+mod perfect_kernel_batchintertext;
 /// INTERTEXTNUM: a display inside an equation group numbers in its own group and leaves `\@eqnsw` to the next row.
 mod perfect_kernel_batchintertextnum;
 mod perfect_kernel_batchinvdag;

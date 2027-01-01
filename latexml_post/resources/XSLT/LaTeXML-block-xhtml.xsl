@@ -839,15 +839,20 @@
     </xsl:choose>
   </xsl:template>
 
+  <!-- (latexml-oxide) an \intertext's paragraph takes the cell's alignment from its own (flushright); where a plain box is
+       all of it, the cell holds the box's blocks, so that a list stays a list (in a table of spans the box stays) -->
   <xsl:template match="ltx:p" mode="ininalignment">
     <xsl:param name="context"/>
     <xsl:param name="ncolumns"/>
     <xsl:param name="spanned"/>
+    <xsl:variable name="box"
+                  select="(ltx:inline-block | ltx:inline-logical-block)[$context != 'inline' and count(../*) = 1 and not(../text()[normalize-space()])
+                          and not(@class | @cssstyle | @width | @height | @depth | @align | @vattach | @framed | @angle)]"/>
     <xsl:element name="{f:blockelement($context,'tr')}" namespace="{$html_ns}">
       <xsl:attribute name="class">ltx_eqn_row ltx_align_baseline</xsl:attribute>
       <xsl:element name="{f:blockelement($context,'td')}" namespace="{$html_ns}">
         <xsl:attribute name="class">
-          <xsl:value-of select="concat('ltx_eqn_cell ltx_align_left',f:eqn-colspan-class($context,3+$ncolumns))"/>
+          <xsl:value-of select="concat('ltx_eqn_cell ltx_align_',f:if(@align,@align,'left'),f:eqn-colspan-class($context,3+$ncolumns))"/>
         </xsl:attribute>
         <xsl:attribute name="style">white-space:normal;</xsl:attribute>
         <xsl:if test="$context != 'inline'">
@@ -863,7 +868,7 @@
           <xsl:with-param name="context" select="$context"/>
           <xsl:with-param name="spanned" select="$spanned"/>
         </xsl:apply-templates>
-        <xsl:apply-templates>
+        <xsl:apply-templates select="node()[not($box)] | $box/node()">
           <xsl:with-param name="context" select="$context"/>
         </xsl:apply-templates>
         <xsl:apply-templates select="f:row-notes(.)">
