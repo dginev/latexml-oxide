@@ -112,6 +112,7 @@ impl FieldNotes {
       groups,
       conditionals: self.conditionals.clone(),
       chains: self.chains.clone(),
+      omits: self.omits.clone(),
       unlike: Vec::new(),
     }
   }
@@ -207,6 +208,8 @@ pub struct FieldNotes {
   /// what the expandable primitives read ([`FieldFrames::chains`]), and the last expansion of a field token, as far as it read
   chains:            Vec<(u16, u16)>,
   chain_read:        (u16, u16),
+  /// where an `\omit` no alignment read ran ([`FieldFrames::omits`])
+  omits:             Vec<u16>,
   /// how many conditionals the last expansion left open
   conditionals_open: usize,
   /// `\c@footnote` as the last invocation left it (`None`: the format has none), and the positions `start..end` of the
@@ -961,6 +964,10 @@ fn field_invocation(token: &Token, cover: FieldCover, result: &[Digested]) {
     // (the expansions before it, read at a declaration or by a prefix; the prefixes waiting for it, then for the next)
     notes.read_expanded = notes.expanded.take();
     notes.lead_read = notes.lead.take();
+    if result.is_empty() && token.get_catcode() == Catcode::CS && token.defined_as(&T_CS!("\\omit"))
+    {
+      notes.omits.push(pos);
+    }
     if waiting {
       notes.lead = read_lead(notes.lead_read, notes.read_expanded).or(Some(pos));
     }

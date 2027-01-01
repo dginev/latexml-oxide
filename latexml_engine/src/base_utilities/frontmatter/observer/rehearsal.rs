@@ -225,6 +225,7 @@ pub(in crate::base_utilities) fn rehearsal_budget_warning() {
 /// family keeps which command it was (`\AND` a new row in NeurIPS's and ICLR's `\author`); `\thanks`, `\footnote` and
 /// `\footnotemark` count the footnote steps they make in LaTeX (`FOOTNOTE_STEPS`), never stepping `\c@footnote`.
 pub(in crate::base_utilities) fn load() -> Result<()> {
+  emitter::load_cells()?;
   // (each reverting as the command it is bound for, `alias`: a text made of an argument holding one — an argument read
   // verbatim, svjour3's `\email{yjansson@kth.se \and tony@kth.se}`, 2106.06418; a link's target, lni's `\orcid`,
   // 2106.11154, 1401.5951 — keeps its `\and`, `\\` or `\par`, never the rehearsal's name: review revN2)

@@ -1,0 +1,60 @@
+% LaTeX sets the author block in a one-column table, so a line may be a `\multicolumn` cell; each shape of one, a line each.
+% oracle:  pdflatex 0 errors; every cell prints as its line says
+% engines: rust MAIN1770 15 Errors (`\omit` cannot be used here), fonts lost on Lee Lane and Mia Moss; 0.8.0 1 Error, 6 Warnings
+% expect:  each name, affiliation and mail alone, in its font, with what the column prints (`<{!}`, `>{\itshape}`)
+% status:  RED (MAIN1770) -> GREEN
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     count 19 `<creator `
+% row:     has `<personname>Ann Able</personname> <contact class="ltx_author_line" name="Affiliation: " role="affiliation">Univ A</contact>`
+% row:     has `<personname>Bob Baker</personname> <contact class="ltx_author_line" name="Affiliation: " role="affiliation"><text font="italic" xml:id="id1">Univ B</text></contact>`
+% row:     has `<personname>Cat Cole</personname> <contact class="ltx_author_line" name="Affiliation: " role="affiliation">Univ C!</contact>`
+% row:     has `<personname>Dan Dole</personname> <contact class="ltx_author_line" name="Affiliation: " role="affiliation"><text font="italic" xml:id="id2">Univ D</text></contact>`
+% row:     has `<personname>Eve Earl</personname> <contact class="ltx_author_line" name="Affiliation: " role="affiliation"><text font="bold" xml:id="id3">Univ E</text></contact>`
+% row:     has `<personname>Fay Ford</personname> <contact class="ltx_author_line" name="Affiliation: " role="affiliation"><text font="italic" xml:id="id4">Univ F,<break/>Faro</text></contact>`
+% row:     has `<personname>Gus Gale</personname> <contact class="ltx_author_line" name="Affiliation: " role="affiliation"><text font="bold" xml:id="id5">Univ G</text></contact>`
+% row:     has `<personname>Hal Hill</personname> <contact class="ltx_author_line" name="Affiliation: " role="affiliation">Univ H, <text font="italic" xml:id="id6">Hull</text></contact>`
+% row:     has `<personname>Ian <text font="italic" xml:id="id7">Ives</text></personname> <contact class="ltx_author_line" name="Affiliation: " role="affiliation">Univ I</contact>`
+% row:     has `<personname>Jan Jett</personname> <contact class="ltx_author_line" name="Email: " role="email"><text font="typewriter" xml:id="id8">jett@j.org</text></contact>`
+% row:     has `<personname>Kim Kerr</personname> <contact class="ltx_author_line" name="Affiliation: " role="affiliation">Univ K</contact>`
+% row:     has `<personname>Lee Lane</personname> <contact class="ltx_author_line" name="Affiliation: " role="affiliation"><text font="italic" xml:id="id9">Univ L</text></contact> <note class="ltx_note_frontmatter ltx_thanks_funding" mark="*" role="thanks" xml:id="id10">Grant</note>`
+% row:     has `<personname>Mia <text font="italic" xml:id="id11">Moss</text></personname> <note class="ltx_note_frontmatter ltx_thanks_note" mark="†" role="thanks" xml:id="id12">Lead</note> <contact class="ltx_author_line" name="Affiliation: " role="affiliation">Univ M</contact>`
+% row:     has `<personname>Ned Nash</personname> <contact class="ltx_author_line" name="Affiliation: " role="affiliation">Dept N</contact> <contact class="ltx_author_line" name="Affiliation: " role="affiliation"><text font="italic" xml:id="id13">Univ N</text></contact>`
+% row:     has `<personname>Oda Orr</personname> <contact class="ltx_author_line" name="Affiliation: " role="affiliation">Univ O`
+% row:     has `<personname>Pat Page</personname> <contact class="ltx_author_line" name="Affiliation: " role="affiliation"><text font="italic" xml:id="id14">Univ P</text></contact>`
+% row:     has `<personname>Quin Quay</personname> <contact class="ltx_author_line" name="Affiliation: " role="affiliation"><text font="italic" xml:id="id15">Univ Q</text></contact>`
+% row:     has `<personname>Rae Rowe</personname> <contact class="ltx_author_line" name="Affiliation: " role="affiliation"><text font="italic" xml:id="id16">Univ R</text></contact>`
+% row:     has `<personname>Sam Shaw</personname> <contact class="ltx_author_line" name="Affiliation: " role="affiliation"><text font="italic" xml:id="id17">Univ S</text></contact>`
+\documentclass{article}
+\usepackage{array}
+\newcolumntype{C}{>{\bfseries}c}
+\newcommand\uni[1]{\multicolumn{1}{c}{#1}}
+\newcommand\whole{\multicolumn{1}{c}{Univ H, \textit{Hull}}}
+\newcommand\br{\\}
+\newcommand\wrap[1]{#1}
+\let\mc\multicolumn
+\title{T}
+\author{Ann Able \\ \multicolumn{1}{c}{Univ A}
+\and Bob Baker \\ \multicolumn{1}{l}{\textit{Univ B}}
+\and Cat Cole \\ \multicolumn{1}{c<{!}}{Univ C}
+\and Dan Dole \\ \multicolumn{1}{>{\itshape}c}{Univ D}
+\and Eve Earl \\ \multicolumn{1}{C}{Univ E}
+\and Fay Ford \\ \multicolumn{1}{p{3cm}}{\centering\emph{Univ F,\\ Faro}}
+\and Gus Gale \\ \uni{\textbf{Univ G}}
+\and Hal Hill \\ \whole
+\and \multicolumn{1}{c}{Ian \textit{Ives}} \\ Univ I
+\and Jan Jett \\ \multicolumn{1}{l}{\texttt{jett@j.org}}
+\and Kim Kerr \\ \mc 1 l{Univ K}
+\and Lee Lane \\[2pt] \multicolumn{1}{c}{\textit{Univ L}\thanks{Grant}}
+\and \multicolumn{1}{c}{Mia \textit{Moss}\thanks{Lead}} \\ Univ M
+\and Ned Nash \\ Dept N, \\ \multicolumn{1}{c}{\textit{Univ N}}
+\and Oda Orr \\ \multicolumn{1}{c}{Univ O $\alpha$}
+\and Pat Page \br \multicolumn{1}{c}{\textit{Univ P}}
+\and Quin Quay \\ \wrap{\multicolumn{1}{c}{\textit{Univ Q}}}
+\and Rae Rowe \\ \ifnum1<2 \multicolumn{1}{c}{\textit{Univ R}}\fi
+\and Sam Shaw \\ \omit\textit{Univ S}}
+\begin{document}
+\maketitle
+\begin{tabular}{cc}\multicolumn{2}{c}{both}\\ a & b\end{tabular}
+\end{document}

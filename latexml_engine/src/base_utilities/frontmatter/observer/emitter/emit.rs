@@ -3010,7 +3010,15 @@ fn item_call(
         let within = |e: &&Event| {
           e.kind != EventKind::Layout && e.span.is_some_and(|s| s.0 >= span.0 && s.1 <= span.1)
         };
-        let (first, last) = (events.iter().find(within)?, events.iter().rfind(within)?);
+        // (never the fill a column prints past its cell's text, which stands at the cell's command, before that text)
+        let fill = |e: &&Event| {
+          matches!(e.kind, EventKind::Sep(SepKind::Gap { .. }))
+            && e.span.is_some_and(|s| frames.omits.contains(&s.0))
+        };
+        let (first, last) = (
+          events.iter().find(within)?,
+          events.iter().rfind(|e| within(e) && !fill(e))?,
+        );
         let mark = events
           .iter()
           .rfind(|e| e.kind != EventKind::Layout && e.span.is_some_and(|s| s.1 <= span.0))

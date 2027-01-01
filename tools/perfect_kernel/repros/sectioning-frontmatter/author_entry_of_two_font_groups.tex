@@ -1,0 +1,13 @@
+% One affiliation in two font groups of the old commands, with and without a `\multicolumn` cell.
+% oracle:  pdflatex 0 errors, "Univ A" bold, "City" italic
+% engines: rust 0.8.0, MAIN1770 "Univ A, City" as plain text, 1 Warning each (right with `\bfseries`, `\itshape`)
+% expect:  both fonts
+% status:  RED (row AUTHORENTRYFONTS)
+% preload: ar5iv.sty
+\documentclass{article}
+\usepackage{array}
+\title{T}
+\author{Ann Able \\ {\bf Univ A}, {\it City} \and Bob Baker \\ \multicolumn{1}{c}{{\bf Univ B}, {\it Town}}}
+\begin{document}
+\maketitle
+\end{document}

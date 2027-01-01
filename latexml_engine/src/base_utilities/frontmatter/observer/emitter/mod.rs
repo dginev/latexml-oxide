@@ -22,6 +22,7 @@ use super::{
 mod address_cut;
 // (the emitter's vocabulary, moved unchanged from the old reader by the plan's row "Knowledge in, driver out, one pass"; re-exported by `observer/mod.rs`)
 pub(in crate::base_utilities) mod calls;
+mod cells;
 mod content;
 mod dom;
 mod emit;
@@ -31,6 +32,7 @@ mod plan;
 mod repart;
 
 // (the writer's cut of a block's entry, which the reading checks an in-block contact's entries by: `events::labelled_entries`)
+pub(super) use cells::load as load_cells;
 pub(super) use content::{Field, aligned};
 // (the reading the emitter wrote, which the ledger's JSON shows: `reading::fm_reading_json`)
 pub(super) use emit::emitted_reading;

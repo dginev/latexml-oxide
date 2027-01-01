@@ -1,0 +1,15 @@
+% A macro of the paper that prints two `\multicolumn` cells of the author line.
+% oracle:  pdflatex 0 errors, "Univ A" above "City"
+% engines: rust MAIN1770 "Univ A" twice, 1 Error, 5 Warnings; AUTHORCELL the same words, 1 Error, 3 Warnings; 0.8.0 the words
+%          right, 1 Error
+% expect:  two affiliations, no Error
+% status:  RED (row AUTHORCELLTWO)
+% preload: ar5iv.sty
+\documentclass{article}
+\usepackage{array}
+\newcommand\two[2]{\multicolumn{1}{c}{#1}\\ \multicolumn{1}{c}{#2}}
+\title{T}
+\author{Ann Able \\ \two{Univ A}{City}}
+\begin{document}
+\maketitle
+\end{document}
