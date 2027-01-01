@@ -1,0 +1,12 @@
+% mechanism: a cover typed by hand in a `{titlepage}` inside `{center}`, beside `\title` and `\author`: begun in a box the
+%   page is material there, so it no longer hides the title block, and pdflatex's one title stands twice
+% witness: synthetic (TITLECENTER's review)
+% status:  RED (row COVERBOXTWICE): the HTML shows "Heavy Quark Masses" and "Ann Able" twice; 0.8.0 once
+\documentclass{article}
+\title{Heavy Quark Masses}\author{Ann Able}
+\begin{document}
+\begin{center}\begin{titlepage}
+{\bf Heavy Quark Masses}\\ Ann Able\\ Acme University
+\end{titlepage}\end{center}
+\section{One}Body text.
+\end{document}

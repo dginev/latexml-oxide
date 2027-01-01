@@ -1184,7 +1184,7 @@ pub(super) fn is_preamble_residue(node: &Node) -> bool { node.has_attribute(PREA
 /// first-group run (`FrontmatterAnchor::LeadingFrontmatter`) or at the top, via the
 /// same `_Capture_` insert→fill→unwrap machinery Perl's fallback uses. Run at every
 /// placement point — `\lx@frontmatterhere`, both `\lx@frontmatter@fallback` branches,
-/// the `{titlepage}` environment's `after_construct` — so a leading pagebreak before a
+/// the `{titlepage}` environment's `construct_titlepage` — so a leading pagebreak before a
 /// built titlepage is settled when that titlepage is built, not by a later pass. The
 /// bound matters: without the marker a sectionless manual's whole body would read as
 /// cover (jourcl's cover LETTER, derivative's after-abstract cover). Superseded by this
@@ -1204,7 +1204,7 @@ pub fn place_frontmatter(
 ) -> Result<Option<TextBeforeTitle>> {
   // Drain the raw frontmatter queue first, as `insert_frontmatter` does, so
   // `frontmatter_pending` and the flush agree: the `{titlepage}` environment's
-  // `after_construct` is the one placement point without its own digest hook, and
+  // `construct_titlepage` is the one placement point without its own digest hook, and
   // under `--streaming` (digestion interleaved with construction) a `\title` given
   // after `\end{titlepage}` may still sit undigested there.
   digest_front_matter()?;

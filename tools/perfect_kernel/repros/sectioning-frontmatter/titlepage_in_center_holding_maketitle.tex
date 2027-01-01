@@ -1,0 +1,19 @@
+% mechanism: `\maketitle` in a title page begun in `{center}`: it unwinds the page (`\unwind@titlepage`) and places the
+%   title block at the document's top; the emptied page leaves nothing in the center
+% witness: synthetic (HOSTILE_AUTHORPARTS c_mt)
+% status:  RED -> GREEN (TITLECENTER)
+% oracle:  pdflatex 0 errors: "A Big Title", "Ann Able", "Abstract", "We abstract.", "Body text."
+% engines: rust MAIN1784: 1 error, the same page; 0.8.0: 0 errors, 1 warning
+% expect:  0 errors, 0 warnings; no `<titlepage>`
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     lacks `titlepage`
+% row:     page `A Big Title Ann Able Abstract We abstract. Body text.`
+\documentclass{article}
+\begin{document}
+\title{A Big Title}\author{Ann Able}\date{}
+\begin{center}\titlepage\maketitle\end{center}
+\begin{abstract}We abstract.\end{abstract}
+Body text.
+\end{document}

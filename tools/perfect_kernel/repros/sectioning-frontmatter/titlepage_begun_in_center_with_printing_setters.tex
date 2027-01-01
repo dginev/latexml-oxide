@@ -1,0 +1,30 @@
+% mechanism: as titlepage_begun_in_center_keeps_the_title_block.tex, in a document whose own `\title`, `\author` and
+%   `\address` print: the print of title and author goes once the title block is placed, its note to the title's own
+%   (`settle_cover_title_ink`, OXIDIZED_DESIGN_DIVERGENCES #629); what only the page prints stays
+% witness: cond-mat9409092 (and the four of its group); reduced from it
+% status:  RED -> GREEN (TITLECENTER)
+% oracle:  pdflatex 0 errors: title, author, address, abstract, body, the two notes at the foot
+% engines: rust MAIN1784: 1 error, title and author absent from the page; 0.8.0: 0 errors, 1 warning, the address after the
+%   abstract
+% expect:  0 errors, 0 warnings; the title once, the address above the abstract
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<block align="center" class="ltx_titlepage" xml:id="p1"> <p align="center" xml:id="p1.1"><text font="italic" xml:id="p1.1.1">Acme University<note mark="1" role="footnote" xml:id="footnote1">`
+% row:     count 1 `A Big Title`
+% row:     count 1 `Funded work.`
+% row:     page `A Big Title Funded work. Ann Able Acme University`
+\documentclass[12pt]{article}
+\def\title #1 {\begin{center}{\bf #1}\end{center}\vskip 1cm}
+\def\author #1 {\begin{center}{\large #1}\end{center}\vskip 1cm}
+\def\address #1 {\begin{center}{\it #1}\end{center}\vskip 1cm}
+\begin{document}
+\begin{center}
+\titlepage
+\title{A Big Title\footnote{Funded work.}}
+\author{Ann Able}
+\address{Acme University\footnote{Email: able@acme.edu}}
+\end{center}
+\begin{abstract}We abstract.\end{abstract}
+Body text.
+\end{document}

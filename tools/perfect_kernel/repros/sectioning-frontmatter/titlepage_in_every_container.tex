@@ -1,0 +1,38 @@
+% mechanism: a title page, bare or as an environment, in every kind of container a document's own `<titlepage>` cannot
+%   open in: each is set in place, `class="ltx_titlepage"`, in the container's alignment; an empty one leaves nothing; one
+%   around a float becomes its text and the float (OXIDIZED_DESIGN_DIVERGENCES #1146)
+% witness: synthetic (context matrix of TITLECENTER)
+% status:  RED -> GREEN (TITLECENTER)
+% oracle:  pdflatex 0 errors: "Aa." to "Kk.", "Abstract", "We abstract.", "Ll." to "Oo." in order
+% engines: rust MAIN1784: 13 errors, 2 warnings, the abstract ahead of "Aa."; 0.8.0: 7 errors, 3 warnings, the same order
+% expect:  0 errors, 0 warnings; pdflatex's order; a `<titlepage>` in no container
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     count 1 `<titlepage`
+% row:     has `<block align="center" class="ltx_titlepage" xml:id="p2"> <p xml:id="p2.1">Cc.</p> </block> <p align="center" xml:id="id1.2.1">Dd.</p>`
+% row:     has `<block align="center" class="ltx_titlepage" xml:id="p4"> <p xml:id="p4.1">Ee.</p> </block> <block align="right" class="ltx_titlepage" xml:id="p5"> <p xml:id="p5.1">Ff.</p> </block>`
+% row:     has `<para class="ltx_titlepage" xml:id="p6"> <p xml:id="p6.1">Gg.</p> </para>`
+% row:     has `<quote xml:id="p7.2"> <para class="ltx_titlepage" xml:id="p7.p1"> <p xml:id="p7.p1.1">Hh.</p> </para> </quote>`
+% row:     has `<para class="ltx_titlepage" xml:id="S0.I1.i1.p1"> <p xml:id="S0.I1.i1.p1.1">Ii.</p> </para> </item>`
+% row:     has `<para class="ltx_titlepage" xml:id="p7.p2"> <p xml:id="p7.p2.1">Jj.</p> </para>`
+% row:     has `<para align="center" class="ltx_titlepage" xml:id="p8.p1"> <p xml:id="p8.p1.1">Mm.</p> </para> <figure align="center" placement="h" xml:id="p8.fig1"> <p xml:id="p8.fig1.1">Nn.</p> </figure>`
+% row:     page `Aa. Bb. Cc. Dd. Ee. Ff. Gg. Hh. • Ii. Jj. Kk. Abstract We abstract. Ll. Mm. Nn. Oo.`
+\documentclass{article}
+\begin{document}
+Aa.
+\begin{center}\titlepage Bb.\end{center}
+\begin{center}\begin{titlepage}Cc.\end{titlepage} Dd.\end{center}
+\begin{center}\begin{center}\titlepage Ee.\end{center}\end{center}
+\begin{flushright}\titlepage Ff.\endtitlepage\end{flushright}
+\begin{minipage}{5cm}\begin{titlepage}Gg.\end{titlepage}\end{minipage}
+\begin{quote}\titlepage Hh.\end{quote}
+\begin{itemize}\item \titlepage Ii.\end{itemize}
+\begin{tabular}{p{3cm}}\titlepage Jj.\end{tabular}
+\begin{center}\titlepage\end{center}
+Kk.
+\begin{abstract}We abstract.\end{abstract}
+Ll.
+\begin{center}\titlepage Mm.\begin{figure}[h]Nn.\end{figure}\end{center}
+Oo.
+\end{document}
