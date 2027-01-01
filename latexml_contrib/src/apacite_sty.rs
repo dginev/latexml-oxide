@@ -80,8 +80,105 @@ pub(crate) fn angled_delegate(
   natbib_invocation(cs, star, pre, post, keys)
 }
 
+/// [`apacite_delegate`] of a form that prints the pre-note before the author or the bare year (apacite.sty:470-477
+/// `\@@cite`): "see Smith (2001, p. 5)", where natbib's `\citet` has it in the parentheses and its `\citeauthor` and
+/// `\citeyear` drop it.
+fn note_first(cs: &str, full: bool, mut args: Vec<ArgWrap>) -> Result<Tokens> {
+  let (bracket_pre, angled_pre, post): (Option<Tokens>, Option<Tokens>, Option<Tokens>) = (
+    args.remove(0).into(),
+    args.remove(0).into(),
+    args.remove(0).into(),
+  );
+  let keys: Tokens = args.remove(0).into();
+  // (a lone `[note]` is the post-note)
+  let lone = angled_pre.is_none() && post.is_none();
+  let (post, pre) = if lone {
+    (bracket_pre, None)
+  } else {
+    (
+      post,
+      Some(Tokens!(
+        bracket_pre.unwrap_or_default(),
+        angled_pre.unwrap_or_default()
+      )),
+    )
+  };
+  let mut tokens = Vec::new();
+  if let Some(pre) = pre.filter(|pre| !pre.is_empty()) {
+    tokens.extend([T_BEGIN!(), T_CS!("\\ignorespaces")]);
+    tokens.extend(pre.unlist());
+    tokens.extend([T_SPACE!(), T_END!()]);
+  }
+  let star = full.then(|| Tokens!(T_OTHER!("*")));
+  tokens.extend(natbib_invocation(cs, star, post, None, keys).unlist());
+  Ok(Tokens::new(tokens))
+}
+
+/// The natbib names apacite.sty:587-985 defines itself under `natbibemu`.
+const NATBIBEMU_COMMANDS: &[&str] = &[
+  "\\citep",
+  "\\citealp",
+  "\\citet",
+  "\\citealt",
+  "\\citeauthor",
+  "\\citefullauthor",
+  "\\citeyearpar",
+  "\\citeyear",
+  "\\citetext",
+  "\\Citet",
+  "\\Citep",
+  "\\Citealt",
+  "\\Citealp",
+  "\\Citeauthor",
+  "\\shortcites",
+  "\\defcitealias",
+  "\\citetalias",
+  "\\citepalias",
+  "\\ifciteindex",
+  "\\citeindextype",
+  "\\citenumfont",
+  "\\bibpunct",
+  "\\citestyle",
+  "\\setcitestyle",
+];
+
 LoadDefinitions!({
-  RequirePackage!("natbib");
+  // Options (apacite.sty:67-180, defaults :181-182 `\ExecuteOptions{apaciteclassic,…,doi,…}` above): `nodoi`
+  // (:134-135) drops the DOIs `{APACrefDOI}` holds; the citation mode — `apaciteclassic` (the default), `natbibemu`,
+  // `natbibapa`, `nocitation` (:71-110, each clearing the others' flags) — chooses which `\cite` the package defines
+  // (below); the others choose layout and the author index, which this binding does not build.
+  RawTeX!(r"\newif\if@doi\@doitrue");
+  AssignValue!("apacite@citation" => "apaciteclassic");
+  for mode in ["apaciteclassic", "natbibemu", "natbibapa", "nocitation"] {
+    DeclareOption!(mode, {
+      AssignValue!("apacite@citation" => mode);
+    });
+  }
+  DeclareOption!("doi", r"\@doitrue");
+  DeclareOption!("nodoi", r"\@doifalse");
+  DeclareOption!(None, {});
+  ProcessOptions!();
+  let mode = lookup_string("apacite@citation");
+  // apacite.sty:987-999 loads natbib under `natbibapa` alone; in the other modes its definitions are borrowed for the
+  // citations: `\@ifpackageloaded{natbib}` is false and a document's `\newcommand{\citep}{\cite}` stands (2305.00100).
+  if mode == "natbibapa" {
+    RequirePackage!("natbib");
+  } else {
+    let natbib_before = load_recorded("natbib.sty");
+    require_package_borrowed("natbib")?;
+    // apacite's own `\cite` (:258, :883) is the document's to redefine, as natbib's (1805.05444, 1909.02387).
+    AssignValue!("\\cite:locked" => false, Some(Scope::Global));
+    AssignValue!("\\cite :locked@files" => false, Some(Scope::Global));
+    // The names apacite defines itself (:1150, :1174; `natbibemu`'s :587-985) are its own, no guess that yields.
+    claim_borrowed_meanings(&["\\@lbibitem", "\\bibcite", "\\@biblabel"]);
+    if mode == "natbibemu" {
+      claim_borrowed_meanings(NATBIBEMU_COMMANDS);
+    } else if !natbib_before {
+      // Undefined, the name is no conditional to TeX's skipping (tex.web §494): an apacite-mod.sty skips its
+      // `\newif\ifciteindex` (:931) whole (2405.08237).
+      Let!("\\ifciteindex", "\\@undefined");
+    }
+  }
   // (apacite.bst writes every entry a year, `\bibnodate` "n.d." without one, so natbib's own commands print it too)
   keep_date_place(DATE_PLACE_KEPT);
   // apacite-generated .bbl entries routinely contain `\url{...}` even when the user's main
@@ -105,8 +202,7 @@ LoadDefinitions!({
   );
   DefMacro!("\\lx@apac@doi@token{}", "#1");
 
-  // apacite.sty:133 `\newif\if@doi`, on by default (:181-182 `\ExecuteOptions{...,doi,...}`);
-  // the citation-key suffix every flag lookup appends (:1905-1908, :1914, :1943); and
+  // The citation-key suffix every flag lookup appends (:1905-1908, :1914, :1943); and
   // `\definemetaflag` (:1122-1136), which `\nocitemeta` (:1137-1149) writes to the `.aux` for
   // the next run — with no `.aux` round trip the flag is set at once, so `\APACinsertmetastar`
   // (:1257-1264) prints the meta-analysis asterisk when `\nocitemeta` precedes the bibliography
@@ -115,8 +211,6 @@ LoadDefinitions!({
   // OXIDIZED_DESIGN_DIVERGENCES #342.
   RawTeX!(
     r"%
-\newif\if@doi
-\@doitrue
 \@ifundefined{@extra@b@citeb}{\def\@extra@b@citeb{}}{}
 \gdef\@extra@binfo{}
 \def\APAC@extra@b@citeb{\APAC@curr@aux\APAC@bu\@extra@b@citeb}%
@@ -140,42 +234,23 @@ LoadDefinitions!({
 }
 \def\nocitemeta#1{\nocite{#1}\definemetaflag{#1}}"
   );
-  // apacite.sty:1835-1845 verbatim: natbib's `\bibpreamble` (typeset after the bibliography's
-  // heading, the kernel's `\lx@bibliography@preamble`) gains `\bibliographyprenote` and the
-  // meta-analysis note `\definemetaflag` defined; Perl has no apacite binding and natbib's never
-  // typesets it (KPE #325). Not ported: the `\endthebibliography` redefinition beside it
-  // (:1846-1848, a `\normalsize` after the list; the kernel constructor is locked). Guard
-  // `perfect_kernel_gemini::bibpreamble_is_printed`.
+  // apacite.sty:1835-1845 (with natbib) and :1221-1225 (without): the list opens with `\bibliographyprenote` and the
+  // meta-analysis note, here by the kernel's `\lx@bibliography@preamble`; not ported: `\normalsize` after it (:1846-1848).
+  // Guards `perfect_kernel_gemini::bibpreamble_is_printed` (KPE #325), `apacite_classic_leaves_natbib_names_free.tex`.
   RawTeX!(
     r"%
 \AtBeginDocument{%
-  \@ifpackageloaded{natbib}{%
-    \let\@oldbibpreamble\bibpreamble
-    \def\bibpreamble{%
-      \@oldbibpreamble%
-      \bibliographytypesize%
-      \bibliographyprenote%
-      \@ifundefined{APAC@metaprenote@\APAC@extra@b@citeb}%
-        {}% skip
-        {\csname APAC@metaprenote@\APAC@extra@b@citeb\endcsname}%
-    }%
-  }{}%
+  \let\@oldbibpreamble\bibpreamble
+  \def\bibpreamble{%
+    \@oldbibpreamble%
+    \bibliographytypesize%
+    \bibliographyprenote%
+    \@ifundefined{APAC@metaprenote@\APAC@extra@b@citeb}%
+      {}% skip
+      {\csname APAC@metaprenote@\APAC@extra@b@citeb\endcsname}%
+  }%
 }"
   );
-  // Options (apacite.sty:67-180, defaults :181-182 `\ExecuteOptions{apaciteclassic,…,doi,…}` above): `nodoi`
-  // (:134-135) drops the DOIs `{APACrefDOI}` holds; the citation mode — `apaciteclassic` (the default), `natbibemu`,
-  // `natbibapa`, `nocitation` (:71-110, each clearing the others' flags) — chooses which `\cite` the package defines
-  // (below); the others choose layout and the author index, which this binding does not build.
-  AssignValue!("apacite@citation" => "apaciteclassic");
-  for mode in ["apaciteclassic", "natbibemu", "natbibapa", "nocitation"] {
-    DeclareOption!(mode, {
-      AssignValue!("apacite@citation" => mode);
-    });
-  }
-  DeclareOption!("doi", r"\@doitrue");
-  DeclareOption!("nodoi", r"\@doifalse");
-  DeclareOption!(None, {});
-  ProcessOptions!();
   // The reference-list formatting layer, verbatim: apacite.sty:1243-1522 (`\@connect@with@commas`
   // through `\bibphant`) less `\let\Bem\emph` (:1519, below). Its skips re-allocate the class's
   // `\bibindent` (article.cls:563 `\newdimen`) as apacite's `-\bibleftmargin` (:1507-1516); a
@@ -656,13 +731,13 @@ LoadDefinitions!({
   // `\@cite<>[p.~5]`, apacite.sty:313-327, "(Smith, 2001, p. 5)"), and a `<pre>` alone
   // is a pre-note before an empty post-note. 2002.00730, 2005.00039.
   DefMacro!("\\citeA [] OptionalAngled [] Semiverbatim", sub[args] {
-    apacite_delegate("\\lx@natbib@citet", false, args)
+    note_first("\\lx@natbib@citet", false, args)
   });
   DefMacro!("\\citeNP [] OptionalAngled [] Semiverbatim", sub[args] {
     apacite_delegate("\\lx@natbib@citealp", false, args)
   });
   DefMacro!("\\citeyearNP [] OptionalAngled [] Semiverbatim", sub[args] {
-    apacite_delegate("\\lx@natbib@citeyear", false, args)
+    note_first("\\lx@natbib@citeyear", false, args)
   });
 
   // apacite's `\cite` by citation mode (apacite.sty:71-110). The classic one (`\if@APAC@classic@cite`, :258-267
@@ -673,8 +748,14 @@ LoadDefinitions!({
   // `\citet` otherwise (starred alike); `natbibapa` (:995-1037) and `nocitation` define no `\cite`, so natbib's own
   // stays (textual without notes, natbib.sty:694-701) — the `[natbibapa]{apacite}` of WileyASNA-v1.cls:2120, the
   // Wiley NJD classes and sn-jnl.cls's `sn-apa` (L1683-1685). Witnesses 2307.11525, 2406.19732.
-  let mode = lookup_string("apacite@citation");
   if mode == "apaciteclassic" {
+    // (:360-368, :435-448; LaTeXML issue 711)
+    DefMacro!("\\citeauthor [] OptionalAngled [] Semiverbatim", sub[args] {
+      note_first("\\lx@natbib@citeauthor", false, args)
+    });
+    DefMacro!("\\citeyear [] OptionalAngled [] Semiverbatim", sub[args] {
+      apacite_delegate("\\lx@natbib@citeyearpar", false, args)
+    });
     DefMacro!("\\cite [] OptionalAngled [] Semiverbatim", sub[args] {
       apacite_delegate("\\lx@natbib@cite@parenthetical", false, args)
     });
@@ -683,10 +764,10 @@ LoadDefinitions!({
     // every author (`\citeauthoryear{full}{full}`), natbib's starred ones (upstream #711). apacite defines no
     // `\fullciteauthorNP`, only naming it in its mask lists (:557, :578).
     DefMacro!("\\citeauthorNP [] OptionalAngled [] Semiverbatim", sub[args] {
-      apacite_delegate("\\lx@natbib@citeauthor", false, args)
+      note_first("\\lx@natbib@citeauthor", false, args)
     });
     DefMacro!("\\shortciteauthorA [] OptionalAngled [] Semiverbatim", sub[args] {
-      apacite_delegate("\\lx@natbib@citeauthor", false, args)
+      note_first("\\lx@natbib@citeauthor", false, args)
     });
     DefMacro!("\\fullcite [] OptionalAngled [] Semiverbatim", sub[args] {
       apacite_delegate("\\lx@natbib@cite@parenthetical", true, args)
@@ -695,13 +776,13 @@ LoadDefinitions!({
       apacite_delegate("\\lx@natbib@citealp", true, args)
     });
     DefMacro!("\\fullciteA [] OptionalAngled [] Semiverbatim", sub[args] {
-      apacite_delegate("\\lx@natbib@citet", true, args)
+      note_first("\\lx@natbib@citet", true, args)
     });
     DefMacro!("\\fullciteauthor [] OptionalAngled [] Semiverbatim", sub[args] {
-      apacite_delegate("\\lx@natbib@citeauthor", true, args)
+      note_first("\\lx@natbib@citeauthor", true, args)
     });
     DefMacro!("\\fullciteauthorA [] OptionalAngled [] Semiverbatim", sub[args] {
-      apacite_delegate("\\lx@natbib@citeauthor", true, args)
+      note_first("\\lx@natbib@citeauthor", true, args)
     });
   } else if mode == "natbibemu" {
     DefMacro!("\\cite OptionalMatch:* [][] Semiverbatim", sub[args] {
@@ -732,13 +813,13 @@ LoadDefinitions!({
     apacite_delegate("\\lx@natbib@citep", false, args)
   });
   DefMacro!("\\shortciteA [] OptionalAngled [] Semiverbatim", sub[args] {
-    apacite_delegate("\\lx@natbib@citet", false, args)
+    note_first("\\lx@natbib@citet", false, args)
   });
   DefMacro!("\\shortciteNP [] OptionalAngled [] Semiverbatim", sub[args] {
     apacite_delegate("\\lx@natbib@citealp", false, args)
   });
   DefMacro!("\\shortciteauthor [] OptionalAngled [] Semiverbatim", sub[args] {
-    apacite_delegate("\\lx@natbib@citeauthor", false, args)
+    note_first("\\lx@natbib@citeauthor", false, args)
   });
 
   // Old-format compat macros (pre-2012 apacite.bst): the `\bibitem` label uses

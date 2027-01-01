@@ -1,0 +1,27 @@
+% witness: LaTeXML issue 711 (`\citeauthor<…>`, `\citeyear<…>`); 1805.05444, 1909.02387 (`\let\cite\shortcite`)
+% oracle:  apacite.sty:277-477 `\@@cite`: the pre-note first, before the author or the bare year, in the parentheses only of the
+%          forms that open with one. pdflatex (TL 2025) 0 `!`: "A Smith; see Smith, p. 5. Y (2001); (see 2001, p. 5). N 2001;
+%          see 2001, p. 5; 2001, p. 5. T see Smith (2001, p. 5); see Smith (2001). S (see Smith, 2001)."
+% engines: rust MAIN080, MAIN1778 cite the key "<" for three, print "2001" for `\citeyear{a}` and "Smith (see 2001, p. 5)";
+%          Perl has no apacite binding
+% expect:  0 errors, 0 warnings
+% status:  RED (MAIN1778) -> GREEN (BINDGAPS5)
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     has `A <cite class="ltx_citemacro_citeauthor"><bibref bibrefs="a" separator=";" show="Authors" yyseparator=","/></cite>; see <cite class="ltx_citemacro_citeauthor"><bibref bibrefs="a" separator=";" show="Authors" yyseparator=","/>, p. 5</cite>.`
+% row:     has `Y <cite class="ltx_citemacro_citeyearpar">(<bibref bibrefs="a" separator=";" show="Year" yyseparator=","/>)</cite>; <cite class="ltx_citemacro_citeyearpar">(see <bibref bibrefs="a" separator=";" show="Year" yyseparator=","/>, p. 5)</cite>.`
+% row:     has `N <cite class="ltx_citemacro_citeyear"><bibref bibrefs="a" separator=";" show="Year" yyseparator=","/></cite>; see <cite class="ltx_citemacro_citeyear"><bibref bibrefs="a" separator=";" show="Year" yyseparator=","/>, p. 5</cite>; <cite class="ltx_citemacro_citeyear"><bibref bibrefs="a" separator=";" show="Year" yyseparator=","/>, p. 5</cite>.`
+% row:     has `T see <cite class="ltx_citemacro_citet"><bibref bibrefs="a" separator=";" show="Authors Phrase1{}{}YearPhrase2" yyseparator=","> <bibrefphrase>(</bibrefphrase> <bibrefphrase>, p. 5)</bibrefphrase> </bibref></cite>; see <cite class="ltx_citemacro_citet">`
+% row:     has `S <cite class="ltx_citemacro_citep">(see <bibref bibrefs="a" separator=";" show="AuthorsPhrase1{}{}Year" yyseparator=",">`
+\documentclass{article}
+\usepackage{apacite}
+\begin{document}
+A \citeauthor{a}; \citeauthor<see>[p.~5]{a}. Y \citeyear{a}; \citeyear<see>[p.~5]{a}.
+N \citeyearNP{a}; \citeyearNP<see>[p.~5]{a}; \citeyearNP[p.~5]{a}. T \citeA<see>[p.~5]{a}; \shortciteA<see>{a}.
+\let\cite\shortcite S \cite<see>{a}.
+\begin{thebibliography}{}
+\bibitem[\protect\citeauthoryear{Smith}{Smith}{2001}]{a} \APACinsertmetastar{a} Smith 2001.
+\bibitem[\protect\citeauthoryear{Jones}{Jones}{2002}]{b} Jones 2002.
+\end{thebibliography}
+\end{document}

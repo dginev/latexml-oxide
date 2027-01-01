@@ -1,0 +1,23 @@
+% witness: 2210.14751, 2210.11611 (`\usepackage{apacite}\usepackage{natbib}`, "Yarger et al. (2022)" in the PDF)
+% oracle:  natbib.sty:694-701 defines `\cite` again, textual without a note. pdflatex (TL 2025)
+%          0 `!`: "A Smith (2001). B (Smith, 2001, p. 5). C (Smith, 2001)."
+% engines: rust MAIN080, MAIN1778 "A (Smith, 2001)"; Perl has no apacite binding
+% expect:  0 errors, 0 warnings; the preamble note printed
+% status:  RED (MAIN1778) -> GREEN (BINDGAPS5)
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     has `A <cite class="ltx_citemacro_cite"><bibref bibrefs="a" separator=";" show="Authors Phrase1YearPhrase2" yyseparator=",">`
+% row:     has `B <cite class="ltx_citemacro_cite">(<bibref bibrefs="a" separator=";" show="AuthorsPhrase1Year" yyseparator=",">`
+% row:     has `C <cite class="ltx_citemacro_citep">(<bibref bibrefs="a" separator=";" show="AuthorsPhrase1Year" yyseparator=",">`
+% row:     has `<title>References</title> <para xml:id="bib.p1"> <p xml:id="bib.p1.1">Preamble note.</p> </para> <biblist>`
+\documentclass{article}
+\usepackage{apacite}
+\usepackage[round]{natbib}
+\renewcommand{\bibliographyprenote}{Preamble note.}
+\begin{document}
+A \cite{a}. B \cite[p.~5]{a}. C \citep{a}.
+\begin{thebibliography}{}
+\bibitem[Smith(2001)]{a} Smith 2001.
+\end{thebibliography}
+\end{document}
