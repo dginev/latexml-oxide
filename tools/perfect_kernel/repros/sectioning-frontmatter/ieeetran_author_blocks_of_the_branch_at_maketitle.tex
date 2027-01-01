@@ -1,0 +1,18 @@
+% As `ieeetran_author_branch_taken_at_maketitle`, names blocks in both branches.
+% oracle:  pdflatex 0 errors, "Ann Able, Bob Brown, Lunar Institute"
+% engines: MAIN1803 and 0.8.0 "Anon Ymous, Nowhere Inst"
+% expect:  two creators with the affiliation
+% status:  RED (MAIN1803) -> GREEN
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     count 2 `<creator `
+% row:     has `<personname>Ann Able</personname> <contact name="Affiliation: " role="affiliation">Lunar Institute</contact>`
+% row:     has `<personname>Bob Brown</personname> <contact name="Affiliation: " role="affiliation">Lunar Institute</contact>`
+\documentclass[conference]{IEEEtran}
+\newif\ifanon\anontrue
+\title{T}
+\author{\ifanon \IEEEauthorblockN{Anon Ymous}\IEEEauthorblockA{Nowhere Inst}\else \IEEEauthorblockN{Ann Able, Bob Brown}\IEEEauthorblockA{Lunar Institute}\fi}
+\begin{document}
+\anonfalse\maketitle
+\end{document}

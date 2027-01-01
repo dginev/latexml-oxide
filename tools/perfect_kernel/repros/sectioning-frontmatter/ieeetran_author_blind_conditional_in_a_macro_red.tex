@@ -6,8 +6,12 @@
 % engines: int168a: a creator named "Anonymous Authors", 0 warnings; P28m, P28m2: a nameless creator with the
 %   affiliation "Anonymous Authors", 0 warnings (the literal body's defect, ieeetran_author_blind_conditional_red)
 % expect:  0 errors, 0 warnings; one creator named "Anonymous Authors"
-% status:  RED (P28m, P28m2)
-% moves:   post-merge (P28C: the route read on the conditional's taken branch)
+% status:  RED (P28m, P28m2) -> GREEN
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     count 1 `<creator `
+% row:     has `<personname>Anonymous Authors</personname>`
 \documentclass[conference]{IEEEtran}
 \newif\ifblind\blindtrue \newcommand\aut{\ifblind Anonymous Authors\else\IEEEauthorblockN{Ann Able}\IEEEauthorblockA{Univ A}\and\IEEEauthorblockN{Bob Baker}\IEEEauthorblockA{Univ B}\fi}
 \title{T}

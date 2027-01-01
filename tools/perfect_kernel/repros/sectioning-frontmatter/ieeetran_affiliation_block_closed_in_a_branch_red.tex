@@ -1,0 +1,15 @@
+% mechanism: the branch taken closes the affiliation block, so its `\if` is in the block's argument and its `\else…\fi` after it. The
+%   cut of a marked list takes the `\if` out with its test (`frontmatter_api.rs` `cut_list`, `FieldFrames::branches_taken`), and the
+%   rest of the conditional is left alone: the branch not taken is printed
+% witness: 2606.17718
+% oracle:  pdflatex 0 errors, "E-mail: ann@a.edu" alone
+% engines: MAIN1803 2 Errors (`\else`, `\fi` not in a conditional), a nameless creator with "no@a.edu"; 0.8.0 right
+% expect:  0 errors, two creators, no "no@a.edu"
+% status:  RED (row IFCUTINLIST)
+\documentclass[conference]{IEEEtran}
+\def\sw{1}
+\title{T}
+\author{\IEEEauthorblockN{Ann Able\IEEEauthorrefmark{1}, Bob Brown\IEEEauthorrefmark{2}}\IEEEauthorblockA{\IEEEauthorrefmark{1}Univ A \\ \IEEEauthorrefmark{2}Univ B \\ \if\sw1 E-mail: ann@a.edu} \vspace{-5mm} \else E-mail: no@a.edu \fi \thanks{Notes.}}
+\begin{document}
+\maketitle
+\end{document}
