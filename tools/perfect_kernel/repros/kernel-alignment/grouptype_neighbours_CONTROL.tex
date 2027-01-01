@@ -1,0 +1,39 @@
+% mechanism: what the type 6 of an alignment's groups must not move: `\aftergroup` in a cell that stops by itself, a longtable
+%   without a loop, `\currentgrouptype` outside and after a table, and latex.ltx:15949-15958 `\@endpetrue` beside one
+% oracle:  pdflatex TL 2025 0 `!`: "ax! y?" over "z+"; types 0 and 0; "Same" after the list
+% engines: rust MAIN080, MAIN1790 as here
+% expect:  the same before and after CELLGROUPTYPE
+% status:  GREEN (control of CELLGROUPTYPE)
+% row:     errors 0
+% row:     warnings 0
+% row:     page `Top 0. ax! y? z+ Table 1: First a b c d • One t Same 0.`
+\documentclass{article}
+\usepackage{array,longtable}
+\begin{document}
+Top \the\currentgrouptype.
+\begin{tabular}{lp{2cm}}
+\hline
+a{\aftergroup!x}&{\aftergroup?y}\\
+\multicolumn{2}{c}{\aftergroup+z}\\
+\hline
+\end{tabular}
+
+\begin{longtable}[c]{|l|l|}
+\caption{First}\\
+\hline
+\endfirsthead
+\multicolumn{2}{c}{\makebox[0pt]{continued}}\\
+\hline
+\endhead
+\hline
+\multicolumn{2}{r}{\makebox[0pt][r]{continues}}\\
+\endfoot
+\endlastfoot
+a & b\\
+\hline
+c & d\\
+\hline
+\end{longtable}
+\begin{itemize}\item One \begin{tabular}{l}t\end{tabular}\end{itemize}
+Same \the\currentgrouptype.
+\end{document}

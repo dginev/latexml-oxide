@@ -1401,6 +1401,9 @@ fn unsave_current_cell() -> Result<bool> {
   }
 }
 
+/// Bound on an alignment's own frame, TeX's `align_group` around its rows (tex.web §774), for `\currentgrouptype`.
+pub const ALIGN_GROUP: &str = "lx@align@group";
+
 /// Digest an alignment's body, row by row. `runs_everycr`: the alignment is the `\halign` primitive's (tex.web
 /// §768-812), which inserts `\everycr` (`insert_everycr`) after its preamble and after every row. An alignment a
 /// binding builds (`\lx@begin@alignment`) stands for a LaTeX/plain macro that starts its `\halign` with an `\everycr`
@@ -1412,6 +1415,7 @@ fn unsave_current_cell() -> Result<bool> {
 /// counted none and built its `\ifcase` size lists empty. KNOWN_PERL_ERRORS #1019. Repro
 /// kernel-alignment/everycr_runs_after_every_cr; guards `perfect_kernel_batch78b`.
 pub fn digest_alignment_body(whatsit: &mut Whatsit, runs_everycr: bool) -> Result<()> {
+  assign_frame_value(ALIGN_GROUP, true); // (both callers have just opened that frame)
   // Now read & digest the body.
   // Note that the body MUST end with a \cr, and that we've made Special Arrangments
   // with \alignment@cr to recognize the end of the \halign

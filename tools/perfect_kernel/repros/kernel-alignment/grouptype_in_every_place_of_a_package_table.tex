@@ -1,0 +1,59 @@
+% mechanism: as grouptype_in_every_place_of_a_table, where array.sty sets a cell in a group of its own (the loop leaves it
+%   once), and in the tables of multirow, colortbl, booktabs, tabularx, tabulary and amsmath
+% witness: 2208.14314, 2304.06226, 2512.16645 (sphinx loads array, colortbl, tabulary, longtable)
+% oracle:  pdflatex TL 2025 0 `!`: every loop "ok", thalign 6
+% engines: rust MAIN1790 81 E, without the table of keys
+% expect:  0 errors, every loop "ok", and the tables as without the loops (the `page` rows)
+% status:  RED (MAIN1790) -> GREEN (CELLGROUPTYPE)
+% requires: tabulary.sty multirow.sty csquotes.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     page `first=ok; second=ok; mc=ok; brace=ok; hbox=ok; nest=ok; math=ok; lhead=ok; lbody=ok; llast=ok; halign=ok; array=ok; tmpl=ok; mcol=ok; gt=ok; mrow=ok; cellc=ok; rowc=ok; midr=ok; X=ok; Xl=ok; Xmc=ok; ty=ok; tyb=ok; mat=ok; cases=ok; align=ok; alignlast=ok; aligntwo=ok; gather=ok; thalign=6;`
+% row:     page `a b c z d u v i j m H y x y xy Array package: a b c d “ e” f g h i j k l m n a b c a b Matrix: xy, {xy`
+% row:     count 7 `<tabular`
+% row:     count 18 `<tr`
+% row:     count 36 `<td`
+\documentclass{article}
+\usepackage{longtable,array,tabularx,tabulary,multirow,colortbl,booktabs,amsmath,csquotes}
+\makeatletter
+\def\T#1{\expandafter\xdef\csname K@#1\endcsname{\the\currentgrouptype}}
+\def\L#1{\csname L@#1\endcsname}
+\def\D#1{\expandafter\DD\csname L@#1\endcsname{#1}}
+\def\DD#1#2{\def#1{\ifnum\currentgrouptype=6\relax\S{#2}\else\aftergroup#1\fi}}
+\def\S#1{\expandafter\gdef\csname K@#1\endcsname{ok}}
+\def\keys{first,second,mc,brace,hbox,nest,math,lhead,lbody,llast,halign,array,tmpl,mcol,gt,mrow,cellc,rowc,midr,X,Xl,Xmc,ty,tyb,mat,cases,align,alignlast,aligntwo,gather}
+\@for\k:=\keys\do{\expandafter\D\expandafter{\k}}
+\makeatother
+\begin{document}
+
+\begin{tabular}{|l|p{2cm}|}\hline
+\L{first} a&\L{second} b\\\hline
+\multicolumn{2}{|c|}{\L{mc} c \makebox[0pt]{z}}\\\hline
+\L{brace} d {u}&\hbox{\L{hbox} v}\\\hline
+\begin{tabular}{l}\L{nest} i\\\hline j\\\end{tabular}&$\L{math} m$\\\hline
+\end{tabular}
+
+\begin{longtable}{l}\L{lhead} H\\\hline\endhead\L{lbody} y\L{llast}\\\end{longtable}
+
+\halign{#\cr\L{halign} x\T{thalign}\cr y\cr}
+
+$\begin{array}{l}\L{array} x\\\hline y\end{array}$
+Array package: \begin{tabular}{m{2cm}>{\bfseries}l>{\L{tmpl}}l}
+\L{mcol} a&\L{gt} b&c\\
+\multirow{2}{*}{\L{mrow} d}&\enquote{ e}&f\\
+&g&\cellcolor{yellow}\L{cellc} h\\
+\rowcolor{yellow}\L{rowc} i&j&k\\
+\cmidrule{1-2}\L{midr} l&m&n\\\bottomrule
+\end{tabular}
+
+\begin{tabularx}{6cm}{|X|l|}\hline\L{X} a&\L{Xl} b\\\hline\multicolumn{2}{|c|}{\L{Xmc} c}\\\hline\end{tabularx}
+
+\begin{tabulary}{\linewidth}{|L|C|}\hline\L{ty} a&\L{tyb} b\\\hline\end{tabulary}
+
+Matrix: $\begin{matrix}\L{mat} x&y\end{matrix}$, $\begin{cases}\L{cases} x&y\end{cases}$
+\begin{align}\L{align} x&=y\L{alignlast}\\ \L{aligntwo} z&=w\end{align}
+\begin{gather}\L{gather} x\\y\end{gather}
+Last.
+
+\makeatletter\@for\k:=\keys,thalign\do{\k=\@ifundefined{K@\k}{none}{\@nameuse{K@\k}}; }
+\end{document}

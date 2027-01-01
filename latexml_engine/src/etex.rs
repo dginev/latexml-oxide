@@ -12,9 +12,25 @@ use latexml_core::common::{
   numeric_ops::{MAX_DIMEN, MAX_INTEGER},
 };
 
-use crate::prelude::*;
+use crate::{prelude::*, tex_tables::ALIGN_GROUP};
 
 mod last_node;
+
+/// tex.web's `cur_group`: `align_group` (6) in an alignment's own group (§774) and in its rows' and cells' (§791; §785
+/// reads a cell's first token before its group opens). Any other group answers 0, as Perl does for all
+/// (eTeX.pool.ltxml:77). 2208.14314, 2304.06226, 2512.16645.
+fn current_group_type() -> i64 {
+  // (a frame without `groupInitiator` is a bare `push_frame`, no TeX group)
+  let group = (0..get_frame_depth()).find(|n| is_value_bound("groupInitiator", Some(*n)));
+  let is_align_group = |n| {
+    is_value_bound(ALIGN_GROUP, Some(n)) || is_value_bound("alignmentStartColumn", Some(n))
+  };
+  if group.is_some_and(is_align_group) {
+    6
+  } else {
+    0
+  }
+}
 
 /// Resolve a FontDef token to an Rc<Font>: look up fontinfo via definition CS name, fall back to
 /// current font. Perl: `$font = $STATE->lookupValue('font')->merge(%$fontinfo);`
@@ -266,7 +282,8 @@ LoadDefinitions!({
   DefRegister!("\\currentgrouplevel", Number!(0), readonly => true,
     getter => { get_frame_depth() });
 
-  DefRegister!("\\currentgrouptype", Number!(0), readonly => true);
+  DefRegister!("\\currentgrouptype", Number!(0), readonly => true,
+    getter => { Number::new(current_group_type()) });
 
   // Perl keeps it 0 (eTeX.pool.ltxml:80), so a loop that empties a list with it never ended (algcom.sty:55-108,
   // 1703.08658).
