@@ -1,0 +1,23 @@
+% mechanism: subcaption.sty:293-300 boxes the body of `\subfloat` and sets no width; the paper's `\textwidth` is a macro
+%            (`\renewcommand\textwidth{175mm}`), which the body reads as it stands.
+% witness: 2308.14249
+% oracle:  pdflatex (TL 2025) 0 `!`: "w=175mm q", "r", the captions "(a) A", "(b) B", "Table 1: C"
+% engines: rust MAIN1786 2 Errors and "175mm075mm" before the table; MAIN080 0
+% status:  RED (MAIN1786) -> GREEN (BINDGAPS2)
+% requires: subcaption.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<table class="ltx_panels_gallery" inlist="lot" panelcols="2" xml:id="S0.T1">`
+% row:     count 2 `<table class="ltx_figure_panel" inlist="lot"`
+% row:     has `<td align="left">w=175mm q</td>`
+% row:     has `>r</p>`
+% row:     lacks `>175`
+\documentclass{article}
+\usepackage{subcaption}
+\renewcommand\textwidth{175mm}
+\begin{document}
+\begin{table}
+\subfloat[A]{\begin{tabular}{l}w=\textwidth{} q\end{tabular}}\subfloat[B]{r}
+\caption{C}
+\end{table}
+\end{document}

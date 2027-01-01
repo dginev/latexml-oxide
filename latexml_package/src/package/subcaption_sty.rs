@@ -462,6 +462,25 @@ LoadDefinitions!({
   );
   declare_panel_parbox_width("\\begin{subtable*}", 4);
 
+  // The float's widths, kept and put back where the name is a register: a paper's `\renewcommand\textwidth{175mm}` is
+  // a macro, which the body reads as it stands (2308.14249).
+  DefPrimitive!("\\lx@subfloat@outer", {
+    for name in FLOAT_WIDTHS {
+      let width = lookup_register_quiet(name).map_or(Stored::None, Stored::from);
+      assign_value(&s!("lx@subfloat{name}"), width, None);
+    }
+  });
+  DefPrimitive!("\\lx@subfloat@restore", {
+    for name in FLOAT_WIDTHS {
+      let width: RegisterValue = match lookup_value(&s!("lx@subfloat{name}")) {
+        Some(Stored::Dimension(width)) => width.into(),
+        Some(Stored::Glue(width)) => width.into(),
+        _ => continue,
+      };
+      assign_register(name, width, None, Vec::new())?;
+    }
+  });
+
   //======================================================================
   // \subfloat — a sub-float with its caption. subcaption.sty:278-291 reads `[list][caption]{body}`
   // through `\subcaptionbox`: a lone optional is the caption (`\subcaptionbox{#1}`, no list entry),
@@ -572,6 +591,9 @@ fn sub_float_of() -> Result<String> {
   Ok(String::from("figure"))
 }
 
+/// The widths a sub-float's body reads as its float has them.
+const FLOAT_WIDTHS: [&str; 2] = ["\\textwidth", "\\columnwidth"];
+
 /// `{list}{caption}{body}` in a `sub<type>` environment (`sub_float_of`). No `caption` is subcaption's phantom one
 /// (subcaption.sty:293-300): a `\phantomcaption` where the caption would be.
 fn subfloat_tokens(list: Tokens, caption: Option<Tokens>, body: Tokens) -> Result<Tokens> {
@@ -586,17 +608,7 @@ fn subfloat_tokens(list: Tokens, caption: Option<Tokens>, body: Tokens) -> Resul
   let mut tokens = vec![
     T_CS!("\\begingroup"),
     T_CS!("\\lx@panel@unstated"),
-    T_CS!("\\edef"),
     T_CS!("\\lx@subfloat@outer"),
-    T_BEGIN!(),
-    T_CS!("\\textwidth"),
-    T_CS!("\\the"),
-    T_CS!("\\textwidth"),
-    T_CS!("\\columnwidth"),
-    T_CS!("\\the"),
-    T_CS!("\\columnwidth"),
-    T_CS!("\\relax"),
-    T_END!(),
     T_CS!("\\begin"),
   ];
   tokens.extend(env.clone().unlist());
@@ -604,7 +616,7 @@ fn subfloat_tokens(list: Tokens, caption: Option<Tokens>, body: Tokens) -> Resul
     T_BEGIN!(),
     T_CS!("\\linewidth"),
     T_END!(),
-    T_CS!("\\lx@subfloat@outer"),
+    T_CS!("\\lx@subfloat@restore"),
     T_CS!("\\lx@panel@stated"),
   ]);
   tokens.extend(body.unlist());

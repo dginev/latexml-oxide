@@ -1,0 +1,18 @@
+% mechanism: the body of `\subfloat` has the float's `\textwidth` and `\columnwidth` (subcaption.sty:293-300, an `\hbox`), a
+%            register of the paper's own too; in a one-column float of two columns they differ.
+% oracle:  pdflatex (TL 2025) 0 `!`: "100.0pt/45.0pt" and "100.0pt/100.0pt"
+% status:  GREEN (MAIN1786, BINDGAPS2): the control of subfloat_beside_a_width_made_a_macro
+% requires: subcaption.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     has `>100.0pt/45.0pt</p>`
+% row:     has `>100.0pt/100.0pt</p>`
+\documentclass[twocolumn]{article}
+\usepackage{subcaption}
+\newdimen\textwidth \textwidth=100pt
+\newcommand\widths{\the\textwidth/\the\columnwidth}
+\begin{document}
+\begin{figure}\subfloat[A]{\widths}\caption{C}\end{figure}
+\let\columnwidth=\textwidth
+\begin{figure}\subfloat[B]{\widths}\caption{D}\end{figure}
+\end{document}

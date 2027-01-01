@@ -5,7 +5,10 @@
 
 use latexml_core::{
   common::font::vlist::VSet,
-  definition::origin::{DefinitionOrigin, with_origin},
+  definition::{
+    SizingClosure,
+    origin::{DefinitionOrigin, with_origin},
+  },
   parameter::within_tempboxa,
 };
 
@@ -150,6 +153,27 @@ fn assign_braced_length(target: Tokens, length: Tokens, add: bool) -> Result<()>
 const STATED_POSITION: &str = "stated_position";
 /// True where the next `\@framebox` is `\frame`'s (sect13.rs), which it reverts to.
 pub(super) const FRAMED_BY_FRAME: &str = "lx@by@frame";
+/// The same, kept by the box itself while its content is read, and its property then.
+const FRAME_IS_FRAME: &str = "lx@is@frame";
+
+/// The size of a `\@framebox`'s content (its pads are added to it). `\frame` skips back over its rules, and the last
+/// skip leaves its `\vbox` no depth: the content's stands in the height (latex.ltx:16166-16178, tex.web §671).
+fn framebox_sizer() -> Option<SizingClosure> {
+  let content: Option<SizingClosure> = "#3".into_option();
+  let content = content?;
+  Some(Rc::new(move |whatsit| {
+    let (width, height, depth) = content(whatsit)?;
+    Ok(if whatsit.get_property_bool(FRAME_IS_FRAME) {
+      (
+        width,
+        Dimension::new(height.value_of() + depth.value_of()),
+        Dimension::default(),
+      )
+    } else {
+      (width, height, depth)
+    })
+  }))
+}
 
 /// The `[height]` (argument 2) and `[inner-pos]` (3, else the box's own, 1) of a `\parbox` or minipage: `body`, packed as
 /// a `\vbox` that `\height` measures, is set `to` that height (latex.ltx:16247-16274 `\@iiiparbox`), whatever it holds.
@@ -703,7 +727,7 @@ pub(crate) fn load() -> Result<()> {
     "?#mathframe(<ltx:XMArg enclose='box'>#inner</ltx:XMArg>)\
      (<ltx:text ?#width(width='#width') ?#align(align='#align') ?#cssstyle(cssstyle='#cssstyle') framed='rectangle' framecolor='#framecolor' _noautoclose='1'>#3</ltx:text>)",
     alias => "\\framebox",
-    sizer => "#3",
+    sizer => framebox_sizer(),
     // `\fbox` (latex.ltx:16182-16183) and `\framebox`'s `\@iframebox`
     // (16196-16197) open with `\leavevmode` (Perl's `\@framebox` has no
     // enterHorizontal, pool:4689-4699): `\fbox{A} b` keeps its space (titlesec
@@ -715,7 +739,9 @@ pub(crate) fn load() -> Result<()> {
       let wasmath = lookup_bool_sym(pin!("IN_MATH"));
       begin_mode("restricted_horizontal")?;
       assign_value("FRAME_IN_MATH", wasmath, None);
-      if lookup_bool(FRAMED_BY_FRAME) {
+      let by_frame = lookup_bool(FRAMED_BY_FRAME);
+      assign_value(FRAME_IS_FRAME, by_frame, None);
+      if by_frame {
         assign_value(FRAMED_BY_FRAME, false, None); // a box in it is its own
       } },
     properties => sub[args] {
@@ -727,11 +753,26 @@ pub(crate) fn load() -> Result<()> {
       // `$sep ne '3.0pt'` object-stringification bug — upstream fixed it
       // via this refactor). Width/align keep their args, with align
       // defaulting to 'c' (center) when a width is given.
+      // `\frame` has no separation and its rule is `\@wholewidth`, whatever the `\fbox` lengths are, macros too
+      // (latex.ltx:16166-16178; 2211.05932).
+      let is_frame = lookup_bool(FRAME_IS_FRAME);
+      let (margin, rule) = if is_frame {
+        ("\\z@", "\\@wholewidth")
+      } else {
+        ("\\fboxsep", "\\fboxrule")
+      };
       let mut props = framed_properties(FramedOptions {
-        margin: Some("\\fboxsep".to_string()),
-        rule: Some("\\fboxrule".to_string()),
+        margin: Some(margin.to_string()),
+        rule: Some(rule.to_string()),
         ..FramedOptions::default()
       });
+      if is_frame {
+        // the rule is drawn, not measured (`framebox_sizer`)
+        for side in ["padtop", "padbottom", "padleft", "padright"] {
+          props.remove(side);
+        }
+        props.insert(FRAME_IS_FRAME, Stored::Bool(true));
+      }
       // A typed width, as `\@makebox`'s: the size code reads only a Dimension
       // (an attribute string was ignored, so `\framebox[1em]` measured its
       // content plus padding, 12.08pt; latex.ltx:16196-16229 puts the frame
@@ -1105,9 +1146,9 @@ pub(crate) fn load() -> Result<()> {
         set_minipage_width(dim)?;
         whatsit.set_property("width", Stored::Dimension(dim));
       }
-      // A varwidth (varwidth.sty `\varwidth`, its `\@vwid@setup` run by this minipage): the box's own, not a
-      // nested minipage's.
-      if lookup_bool(MINIPAGE_NATURAL_WIDTH) {
+      // A varwidth (varwidth.sty:48 `\varwidth`): the box's own, not a nested minipage's.
+      let varwidth = lookup_bool(MINIPAGE_NATURAL_WIDTH);
+      if varwidth {
         whatsit.set_property("natural_width", true);
         assign_value(MINIPAGE_NATURAL_WIDTH, false, Some(Scope::Local));
       }
@@ -1121,6 +1162,11 @@ pub(crate) fn load() -> Result<()> {
       whatsit.set_property("vattach", Stored::from(vattach.to_string()));
       Let!("\\\\", "\\lx@newline");
       restore_accents_in_parbox();
+      // Its `\@vwid@setup`, which a paper adds to (2208.14314), begins the body, after all the minipage sets
+      // (latex.ltx:16322-16326 `\@minipagerestore`, which `\varwidth` lets to it), but before `\@setminipage`'s `\everypar`.
+      if varwidth {
+        unread_vec(TokenizeInternal!(r"\@vwid@setup\everypar{}").unlist());
+      }
     },
     // (run by the salvage too when a Fatal ends its body: the box claims its own caption, as its end would, OD #251)
     after_digest_body => sub[whatsit] {
