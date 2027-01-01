@@ -629,7 +629,7 @@ LoadDefinitions!({
   // look at a cell's head stops there, so a `&` ends the cell, not its argument (tex.web §785, §789; 2605.02247).
   DefMacro!(
     "\\textcolor[]{}{}",
-    "\\leavevmode{\\ifx.#1.\\color{#2}\\else\\color[#1]{#2}\\fi#3}",
+    "\\protect\\leavevmode{\\ifx.#1.\\color{#2}\\else\\color[#1]{#2}\\fi#3}",
     protected => true
   );
 
