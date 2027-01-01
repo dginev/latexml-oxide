@@ -28794,8 +28794,8 @@ batchmainpickfollow_a_main_decided_past_the_name_cap_logs_no_info}`, cortex_work
 - *Unnamed*: only when no named file shows a document are the files of other names read, and those that are documents
   join: a macro file named `.tex` hid the paper (quant-ph0701082's main.latex, cond-mat9609197's zhoupaper.rev,
   astro-ph9408078, 1705.09460's ms). A named file shows one, whatever it scores, by `\begin{document}`, a class line
-  anywhere on a line, `\enddocument`, `\bye` or `\end` outside its comments, also in a part (2503.12837's class line
-  stands in an input). Perl asks for other names only where there is no `.tex` at all (Pack/Dir.pm:43-47). A
+  anywhere on a line, `\enddocument`, `\bye` or `\end` (before a blank, `%`, `}` or the line's end) outside its comments, also
+  in a part (2503.12837's class line stands in an input). Perl asks for other names only where there is no `.tex` at all (Pack/Dir.pm:43-47). A
   `%auto-ignore` file keeps them unread. A style or its source, a backup and a README are asked last, where nothing else
   is a candidate. A plain-TeX paper without a sign still loses to an unnamed LaTeX file (repro
   `main-file/plain_paper_ended_in_an_unread_file`, RED, row MAINNOBYE).
