@@ -1,0 +1,52 @@
+% mechanism: two answers each of thousands of pictures in one line asks for: is it a drawing of its float (the class
+%          `ltx_picture`, FIGURE_MODEL.md 3.3, LaTeXML's own), and is its text a phantom or a box 0pt wide (a style)
+% witness: 1211.2024, math0701084 (PiCTeX curves: each answer read the whole line again)
+% oracle:  pdflatex 0 errors: b2 b3 b6 b9 c2 c3 c5 stand beside words on their line, b1 in a caption, c6 c7 in a table;
+%          g1-g8 print nothing; h1-h7 stand on one line each, as an \hbox does
+% engines: rust MAIN1753 = the same, in time quadratic in the pictures of a line
+% expect:  the pictures a* d* e* (not d4, words in a drawing) c8 are drawings, the other b* c* f* are not; g* hidden; h* nowrap
+% status:  CONTROL (the page: `perfect_kernel_batchfloatwalk::small_pictures_and_zero_width_texts_on_the_page`;
+%          the cells still wrong: `pictures_that_open_a_line_of_words_red`)
+% preload: ar5iv.sty
+% requires: wrapfig.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     count 41 `<picture `
+% row:     count 7 `class="ltx_phantom`
+% row:     count 11 `width="0.0pt"`
+% row:     count 23 ` panelwidth="`
+\documentclass{article}
+\usepackage{graphicx,wrapfig}
+\newcommand\D[1]{\begin{picture}(20,12)\put(2,2){#1}\put(15,6){\circle*{3}}\end{picture}}
+\begin{document}
+\begin{figure}\D{a1}\end{figure}
+\begin{figure}\centering \D{a2} \D{a3} \D{a4}\caption{Alone \D{b1}}\end{figure}
+\begin{figure}Word \D{b2} \D{b3}\end{figure}
+\begin{figure}Word \D{b6}
+
+\D{a5} \D{a6}\end{figure}
+\begin{figure}$x$ \D{b9}\end{figure}
+\begin{figure}\ref{s} \D{c2}\end{figure}
+\begin{figure}\mbox{\D{a7} \D{a8}} \mbox{Word \D{c3}}\end{figure}
+\begin{figure}\textbf{\D{a9}} \textbf{\D{d1}}\end{figure}
+\begin{figure}\begin{minipage}{3cm}\D{d2} \D{d3}\end{minipage}\begin{minipage}{3cm}Word \D{c5}\end{minipage}\end{figure}
+\begin{figure}\begin{tabular}{cc}\D{c6}&\D{c7}\end{tabular}\end{figure}
+\begin{figure}\begin{picture}(60,20)\put(0,0){\D{c8}}\put(30,0){\makebox(20,12){\D{c9}}}\put(1,14){d4}\end{picture}\end{figure}
+\begin{figure}\fbox{\D{d5}} \raisebox{2pt}{\D{d6}} \hbox to0pt{\D{d7}\hss}\end{figure}
+\clearpage
+\begin{figure}\scalebox{2}{\D{d8}} \rotatebox{90}{\D{d9}}\end{figure}
+\begin{table}\D{e1} \D{e2}\end{table}
+\begin{figure*}\D{e3} \D{e4}\end{figure*}
+\begin{wrapfigure}{r}{3cm}\D{e5} \D{e6}\end{wrapfigure}
+Text \D{f1} in a line. \D{f2}
+
+\D{f3}
+
+\[ x = \D{f4} \]
+
+Boxes: [\phantom{g1}] [\hphantom{g2}] [\vphantom{g3}] [\llap{h1}] [\rlap{h2}] [\makebox[0pt]{h3 h3}] [\makebox[0pt][l]{h4 h4}]
+[\hbox to0pt{h5 h5\hss}] [\makebox[0pt]{\phantom{g4}h6}] [\phantom{\makebox[0pt]{g5}h7}] [\makebox[0pt]{\parbox{2cm}{h8 h8}}]
+[\parbox{0pt}{h9}] [\makebox[1cm]{i1 i1}] [\textbf{\phantom{g6}i2}] [\mbox{\textit{i3 i3}}] [$\phantom{g7}\mbox{i4}$]
+[\makebox[0pt]{\begin{tabular}{c}i5 i5\\i6\end{tabular}}] [\phantom{\begin{tabular}{c}g8\end{tabular}}]
+\label{s}
+\end{document}

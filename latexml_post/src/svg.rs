@@ -10,7 +10,10 @@
 //! The top-level picture gets `transform="translate(0,h) scale(s,-s)"`: the `svg` is sized at the page's DPI (96, the
 //! CSS inch) and drawn in the engine's pixels (100 dpi), `s` their ratio (OXIDIZED_DESIGN_DIVERGENCES #1332).
 
-use std::{cell::Cell, f64::consts::PI};
+use std::{
+  cell::{Cell, RefCell},
+  f64::consts::PI,
+};
 
 use libxml::tree::{Node, NodeType};
 use rustc_hash::FxHashMap as HashMap;
@@ -42,6 +45,9 @@ pub struct SVG {
   engine_dpi: f64,
   /// How many clip paths are written, for their ids.
   clips:      Cell<usize>,
+  /// Which lines hold words (`is_float_drawing`), by node: each line is read once a pass, not once for each of its
+  /// pictures (1211.2024 timed out: PiCTeX draws a curve of thousands in one paragraph).
+  lines:      RefCell<HashMap<usize, bool>>,
 }
 
 impl Default for SVG {
@@ -55,6 +61,7 @@ impl SVG {
       dpi:        DPI,
       engine_dpi: ENGINE_DPI,
       clips:      Cell::new(0),
+      lines:      RefCell::default(),
     }
   }
 
@@ -170,7 +177,8 @@ impl SVG {
       }
       // (the class ar5iv.css scales a pgf picture's svg by, and pads in the dark: only a drawing of a float, never a
       // symbol a `{picture}` draws in a line or a formula)
-      if is_float_drawing(doc, node) && !node.has_attribute("labels") {
+      if is_float_drawing(doc, node, &mut self.lines.borrow_mut()) && !node.has_attribute("labels")
+      {
         let class = svg_attrs.entry("class".to_string()).or_default();
         *class = format!("ltx_picture {class}").trim_end().to_string();
       }
@@ -968,6 +976,8 @@ impl Processor for SVG {
     let mut pending = nodes;
     let mut passes = 0usize;
     while !pending.is_empty() {
+      // (a pass frees the nodes it replaces, whose addresses the next pass's may have)
+      self.lines.borrow_mut().clear();
       for node in &pending {
         if node.get_parent().is_none() {
           continue; // detached by an earlier replacement; its clone is live
@@ -1128,7 +1138,7 @@ fn pictures_beside(doc: &PostDocument, node: &Node) -> Vec<Node> {
 /// Whether a float shows the picture as a drawing of its own (FIGURE_MODEL.md §3.3), its line known or not (1408.4134
 /// Fig. 1): not one in a caption, a table, a note, a formula or another picture, nor one in a paragraph with words of its own
 /// (the engine's `in_running_text` also looks into the boxes of the line).
-fn is_float_drawing(doc: &PostDocument, node: &Node) -> bool {
+fn is_float_drawing(doc: &PostDocument, node: &Node, lines: &mut HashMap<usize, bool>) -> bool {
   let names = |n: &Node, names: &[&str]| doc.get_qname(n).is_some_and(|q| names.contains(&&*q));
   let holds_words = |line: &Node| {
     line
@@ -1156,7 +1166,12 @@ fn is_float_drawing(doc: &PostDocument, node: &Node) -> bool {
       "ltx:Math",
       "ltx:picture",
     ]);
-    if holds_no_drawing || in_line && holds_words(&outer) {
+    if holds_no_drawing
+      || in_line
+        && *lines
+          .entry(outer.to_hashable())
+          .or_insert_with(|| holds_words(&outer))
+    {
       return false;
     }
   }
@@ -1813,6 +1828,24 @@ mod tests {
       oval_path("lb", 10.0, 20.0, 100.0, 40.0, 5.0),
       oval_path("bl", 10.0, 20.0, 100.0, 40.0, 5.0)
     );
+  }
+
+  /// A paragraph of a figure is read once for all its pictures (1211.2024: thousands in one), and each paragraph has
+  /// its own answer: pictures beside words are no drawings of the figure.
+  #[test]
+  fn a_line_is_read_once_for_all_its_pictures() {
+    let dots = r#"<picture height="4" width="4"><circle r="1" x="2" y="2"/></picture> "#.repeat(50);
+    let xml = format!(
+      r#"<document xmlns="http://dlmf.nist.gov/LaTeXML"><figure><p>{dots}</p><p>Word {dots}</p></figure></document>"#
+    );
+    let doc = PostDocument::new_from_string(&xml, Default::default()).unwrap();
+    let mut svg = SVG::new();
+    let nodes = svg.to_process(&doc);
+    assert_eq!(nodes.len(), 100);
+    let docs = svg.process(doc, nodes).unwrap();
+    assert_eq!(svg.lines.borrow().len(), 2, "one answer a paragraph");
+    let drawn = docs[0].findnodes("//*[contains(@class,'ltx_picture')]");
+    assert_eq!(drawn.len(), 50, "the first paragraph's pictures alone");
   }
 
   #[test]

@@ -1,0 +1,26 @@
+% mechanism: which images of a paragraph have words beside them on their line (FIGURE_MODEL.md rule 11) is read once
+%          for all of them: a thing's own words count for its neighbours, not for itself, and a line ends at `\\`
+% witness: 1211.2024, math0701084 (curves of 10,000 `{picture}`s in one paragraph, read again for each: timeouts)
+% oracle:  pdflatex 0 errors: the scaled words stand between F1's images, F2's second line and F3's second have none
+% engines: rust MAIN1753 = the same, in time quadratic in the images of a paragraph
+% expect:  F1 no share; F2 .18 alone, its scaled images keeping their boxes; F3 .43 alone; F4 .44 and .45
+% status:  GREEN on both (control; the guard of the cost is `perfect_kernel_batchfloatwalk`)
+% requires: example-image-a.png
+% row:     errors 0
+% row:     warnings 0
+% row:     count 4 ` panelwidth="`
+% row:     has `keepaspectratio=true" panelwidth="0.18" xml:id="S0.F2.g4"/></p>`
+% row:     has `keepaspectratio=true" panelwidth="0.43" xml:id="S0.F3.g3"/></text></p>`
+% row:     has `keepaspectratio=true" panelwidth="0.44" xml:id="S0.F4.g1"/>`
+% row:     has `keepaspectratio=true" panelwidth="0.45" xml:id="S0.F4.g2"/>`
+% row:     count 1 `Own words</p>`
+% row:     count 2 `xscale="0.5" xtranslate="-2`
+\documentclass{article}
+\usepackage{graphicx}
+\newcommand\I[1]{\includegraphics[width=#1\linewidth]{example-image-a.png}}
+\begin{document}
+\begin{figure}\mbox{\I{.11} \scalebox{.5}{Own words} \I{.12}}\caption{Scaled words.}\end{figure}
+\begin{figure}Word \I{.16} \scalebox{.5}{\I{.32}}\\ \scalebox{.5}{\I{.34}} \I{.18}\caption{Two lines.}\end{figure}
+\begin{figure}\underline{\I{.41}}\underline{ Word \I{.42}}\\ \underline{\I{.43}}\caption{Wrappers.}\end{figure}
+\begin{figure}\mbox{\resizebox{.44\linewidth}{!}{\I{.5}} \resizebox{.45\linewidth}{!}{\I{.5}}}\caption{Folded.}\end{figure}
+\end{document}

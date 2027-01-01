@@ -669,6 +669,8 @@ mod perfect_kernel_batchfix991;
 mod perfect_kernel_batchfix995;
 /// FLOATINNOTE: a wrap float in a container that cannot hold it (abstract, note, quote) floats out after it (OD #1254).
 mod perfect_kernel_batchfloatinnote;
+/// FLOATWALK: a float reads each of its paragraphs once a walk, however many images stand in it.
+mod perfect_kernel_batchfloatwalk;
 /// FLTW: a float's width registers as its package sets them (wrapfig, rotating, floatflt, `\@xfloat`).
 mod perfect_kernel_batchfltw;
 /// FMRG: the red/green suite of frontmatter mark association — every witness and reviewer probe of the shared-note

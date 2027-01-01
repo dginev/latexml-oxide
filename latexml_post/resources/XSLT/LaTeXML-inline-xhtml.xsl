@@ -31,52 +31,49 @@
        See the CONTEXT discussion in LaTeXML-common -->
 
   <xsl:preserve-space elements="ltx:text"/>
-  <xsl:template match="ltx:text">
-    <xsl:param name="context"/>
-    <xsl:element name="span" namespace="{$html_ns}">
-      <xsl:variable name="innercontext" select="'inline'"/><!-- override -->
-      <xsl:call-template name="add_id"/>
-      <xsl:call-template name="add_attributes">
-        <xsl:with-param name="extra_classes" select="f:if(@width,'ltx_inline-block','')"/>
-      </xsl:call-template>
-      <xsl:apply-templates select="." mode="begin">
-        <xsl:with-param name="context" select="$innercontext"/>
-      </xsl:apply-templates>
-      <xsl:apply-templates>
-        <xsl:with-param name="context" select="$innercontext"/>
-      </xsl:apply-templates>
-      <xsl:apply-templates select="." mode="end">
-        <xsl:with-param name="context" select="$innercontext"/>
-      </xsl:apply-templates>
-    </xsl:element>
-  </xsl:template>
-
-  <!-- Special case: all OTHER attributes have to be outside the "hidden"
+  <!-- Special case, a phantom: all OTHER attributes have to be outside the "hidden"
        in order to take effect (eg. background color, etc).
        Note that "contains" is NOT the right test for @class....-->
   <!-- A phantom that is itself a stand-in draws on the outer span (its @data-standin, ::before; latexml-oxide
        OXIDIZED_DESIGN_DIVERGENCES #1249), so that one is hidden too. -->
-  <xsl:template match="ltx:text[contains(@class,'ltx_phantom')]">
+  <!-- (latexml-oxide) Perl's phantom is a template of its own, ltx:text[contains(@class,'ltx_phantom')], for which libxslt
+       counts the text's siblings again at each of a line of thousands of pictures that hold text (math0701084). Only a
+       phantom's content is in an xsl:if: each level of templates counts to libxslt's depth limit. -->
+  <xsl:template match="ltx:text">
     <xsl:param name="context"/>
+    <xsl:variable name="phantom" select="contains(@class,'ltx_phantom')"/>
     <xsl:element name="span" namespace="{$html_ns}">
       <xsl:variable name="innercontext" select="'inline'"/><!-- override -->
       <xsl:call-template name="add_id"/>
       <xsl:call-template name="add_attributes">
+        <xsl:with-param name="extra_classes" select="f:if(@width and not($phantom),'ltx_inline-block','')"/>
         <xsl:with-param name="extra_style"
-                        select="f:if(contains(@class,'ltx_standin'),'visibility:hidden','')"/>
+                        select="f:if($phantom and contains(@class,'ltx_standin'),'visibility:hidden','')"/>
       </xsl:call-template>
-      <xsl:element name="span" namespace="{$html_ns}">
-        <xsl:attribute name="style">visibility:hidden</xsl:attribute>
-        <xsl:apply-templates select="." mode="begin">
-          <xsl:with-param name="context" select="$innercontext"/>
-        </xsl:apply-templates>
-        <xsl:apply-templates>
-          <xsl:with-param name="context" select="$innercontext"/>
-        </xsl:apply-templates>
-        <xsl:apply-templates select="." mode="end">
-          <xsl:with-param name="context" select="$innercontext"/>
-        </xsl:apply-templates>
-      </xsl:element>
+      <xsl:if test="$phantom">
+        <xsl:element name="span" namespace="{$html_ns}">
+          <xsl:attribute name="style">visibility:hidden</xsl:attribute>
+          <xsl:apply-templates select="." mode="begin">
+            <xsl:with-param name="context" select="$innercontext"/>
+          </xsl:apply-templates>
+          <xsl:apply-templates>
+            <xsl:with-param name="context" select="$innercontext"/>
+          </xsl:apply-templates>
+          <xsl:apply-templates select="." mode="end">
+            <xsl:with-param name="context" select="$innercontext"/>
+          </xsl:apply-templates>
+        </xsl:element>
+      </xsl:if>
+      <xsl:variable name="shown" select="self::*[not($phantom)]"/>
+      <xsl:apply-templates select="$shown" mode="begin">
+        <xsl:with-param name="context" select="$innercontext"/>
+      </xsl:apply-templates>
+      <xsl:apply-templates select="$shown/node()">
+        <xsl:with-param name="context" select="$innercontext"/>
+      </xsl:apply-templates>
+      <xsl:apply-templates select="$shown" mode="end">
+        <xsl:with-param name="context" select="$innercontext"/>
+      </xsl:apply-templates>
     </xsl:element>
   </xsl:template>
 
