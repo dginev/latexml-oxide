@@ -3413,6 +3413,27 @@ const USER_COMMANDS: &[&str] = &[
   "SendSettingsToPgf",
 ];
 
+/// Perl siunitx.sty.ltxml L112-115: the options given to siunitx (`opt@siunitx.sty`:
+/// `\usepackage[alsoload=synchem, …]{siunitx}`) digested as `\sisetup{…}`, by the command `sisetup`.
+#[rustfmt::skip]
+fn digest_package_options(sisetup: Token) -> Result<()> {
+  let pkg_opts: Vec<String> = match lookup_value("opt@siunitx.sty") {
+    Some(Stored::VecDequeStored(vdq)) => vdq.iter().filter_map(|item| match item {
+      Stored::String(s) => Some(with(*s, |s| s.to_string())),
+      _ => None,
+    }).collect(),
+    Some(Stored::Strings(rc)) => rc.iter().map(|s| with(*s, |s| s.to_string())).collect(),
+    _ => Vec::new(),
+  };
+  if !pkg_opts.is_empty() {
+    let mut setup = vec![sisetup, T_BEGIN!()];
+    setup.extend(Tokenize!(TeXString::assembled(pkg_opts.join(","))).unlist());
+    setup.push(T_END!());
+    Digest!(Tokens::new(setup))?;
+  }
+  Ok(())
+}
+
 /// The machinery for numbers and units alone, for SIunits' binding, which loads no siunitx: no package, no column,
 /// and the user commands under `\lx@six@own@<name>`, each public name meaning what it did before.
 pub(super) fn load_machinery() -> Result<()> {
@@ -3458,7 +3479,9 @@ pub(super) fn complete_machinery() -> Result<()> {
       );
     }
   }
-  declare_columns(v2_release)
+  declare_columns(v2_release)?;
+  // siunitx.sty:9115 reads its options at the load, so a later `\sisetup` wins and a document's own is not called
+  digest_package_options(T_CS!("\\lx@six@own@sisetup"))
 }
 
 //======================================================================
@@ -3637,25 +3660,10 @@ LoadDefinitions!({
   //======================================================================
   // \lx@six@initialize
   DefPrimitive!("\\lx@six@initialize", {
-    // Perl siunitx.sty.ltxml L112-115: rebuild and digest \sisetup{...}
-    // from `opt@siunitx.sty` package-option list — so options passed via
-    // `\usepackage[alsoload=synchem, ...]{siunitx}` reach the SIX_*
-    // state values (otherwise only \sisetup{...} in the doc body would
-    // populate them).
-    //   my $pkgoptions = LookupValue('opt@siunitx.sty');
-    //   my $setup = $pkgoptions && Tokenize('\sisetup{' . join(',', @$pkgoptions) . '}');
-    //   Digest($setup) if $setup;
-    let pkg_opts: Vec<String> = match lookup_value("opt@siunitx.sty").filter(|_| !for_siunits_alone()) {
-      Some(Stored::VecDequeStored(vdq)) => vdq.iter().filter_map(|item| match item {
-        Stored::String(s) => Some(with(*s, |s| s.to_string())),
-        _ => None,
-      }).collect(),
-      Some(Stored::Strings(rc)) => rc.iter().map(|s| with(*s, |s| s.to_string())).collect(),
-      _ => Vec::new(),
-    };
-    if !pkg_opts.is_empty() {
-      let setup = format!("\\sisetup{{{}}}", pkg_opts.join(","));
-      Digest!(Tokenize!(TeXString::assembled(setup)))?;
+    // Perl siunitx.sty.ltxml L112-115. The machinery SIunits read has them from siunitx's own request at its load
+    // ([`complete_machinery`]), or none.
+    if !lookup_bool("lx@six@no@command@create") {
+      digest_package_options(T_CS!("\\sisetup"))?;
     }
 
     // Perl siunitx.sty.ltxml L115-121: if version-1-compatibility OR
