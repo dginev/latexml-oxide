@@ -1,0 +1,20 @@
+% witness: synthetic
+% oracle:  pdflatex "TeX capacity exceeded, sorry [grouping levels=255]", no PDF
+% engines: rust MAIN080 and MAIN1779 `Fatal:oom:alloc_failed`, no document
+% expect:  Fatal:Timeout:GroupLimit at the 10,001st open group, what was read before it kept
+% status:  RED (MAIN1779) -> GREEN (INTERTEXT): the loop of amsmath's `\dots` that reads the box after it stops too
+% row:     errors 0
+% row:     fatals 1
+% row:     count 1 `Before.`
+% row:     has `tex="a"`
+% row:     lacks `After.`
+\documentclass{article}
+\usepackage{amsmath}
+\def\x{\begingroup\x}
+\begin{document}
+Before.
+
+$a\dots\x b$
+
+After.
+\end{document}

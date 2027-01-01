@@ -1,1 +1,2 @@
   - Under AMS-LaTeX 1.x, `\slabel` in a row of `{gather}` prints that row's number again, not the one before.
+  - A macro that opens groups without end after `\dots` stops the conversion with the text before it, not without a page.

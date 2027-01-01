@@ -928,6 +928,7 @@ LoadDefinitions!({
       // Read and digest the next box (like Perl's Digested parameter)
       let mut after_boxes = Vec::new();
       while let Some(tok) = read_x_token(Some(false), false, None)? {
+        check_timeout_reading()?;
         // A column end (`&`, or the `\cr` a `\\` or the table's end expands to) is not the dots' following box, as
         // Perl's `Digested` parameter stops there: digested here, the next cell (1910.00678) or row (1001.4334) would
         // join this one. It bites where the column's template ends with the cell (`r@{}`, a starred matrix's `r`).
