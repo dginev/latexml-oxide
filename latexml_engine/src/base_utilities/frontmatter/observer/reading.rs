@@ -491,12 +491,15 @@ fn read_pending() -> Result<HeldUndefined> {
   Ok(undefined)
 }
 
+/// What a rehearsal of an author block's tokens reads ([`lex_with_inks`]).
+type BlockRead = (Vec<Event>, Vec<Formula>, InkTable);
+
 /// Rehearse `tokens` as the author block `block`, under the conventions and the author markup its digestion reads it with.
 fn rehearse_block(
   block: &AuthorBlock,
   markup: &AuthorMarkup,
   tokens: &Tokens,
-) -> Result<Rehearsal<(Vec<Event>, Vec<Formula>, InkTable)>> {
+) -> Result<Rehearsal<BlockRead>> {
   let policy = policy_for(&block.binding, block.hook);
   // (the block's tokens beside it: its in-block contacts' entries are read as the writer can cut them,
   // `events::labelled_entries`)
