@@ -1,0 +1,21 @@
+% mechanism: floatrow (floatrow.sty:39 `\RequirePackage{caption3}`), then `\usepackage{caption}`: caption.sty loaded in full replaces
+%   `{subfloatrow}`'s `\captionsetup{subtype}` by a hook (caption.sty:929-932), so the panels are captions of the figure's own counter.
+%   `\ref` to a panel prints 3 here where TeX prints 1 and 2 (docs/rows, PHANTOMSUBFIG).
+% witness: 2102.05067 (14 errors of `\setcaptionsubtype`)
+% oracle:  pdflatex (TL 2025) 0 `!`; "Figure 1: pa Figure 2: pb Figure 3: Main"
+% engines: rust MAIN1756 2 errors (Undefined counter `subfigure'); MAIN080 0 errors, 1 warning
+% requires: floatrow.sty
+% status:  RED (MAIN1756) -> GREEN (CURROPTION)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<tag close=": ">Figure 1</tag>pa</caption>`
+% row:     has `<tag close=": ">Figure 2</tag>pb</caption>`
+% row:     has `<tag close=": ">Figure 3</tag>Main</caption>`
+\documentclass{article}
+\usepackage{floatrow}
+\usepackage{caption}
+\begin{document}
+\begin{figure}
+\ffigbox{\begin{subfloatrow}\ffigbox{A}{\caption{pa}}\ffigbox{B}{\caption{pb}}\end{subfloatrow}}{\caption{Main}}
+\end{figure}
+\end{document}

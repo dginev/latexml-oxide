@@ -712,8 +712,13 @@ fn input_definitions_impl(
   // revtex4_support, elsarticle, PoS, jmlr and sagej load hyperref, so the author's
   // `\usepackage[colorlinks]{hyperref}` is the first hyperref load real LaTeX sees, and colorlinks loads
   // color (hyperref.sty:4532-4537). Witnesses 2609.24844, 2609.13110, 1711.02465 (`\textcolor`).
+  //
+  // (`<file>_first_load_due`, a binding's own: the command that stands while only a part of the package is loaded,
+  // caption's after subfig's `caption=false`. The next load is then TeX's first, and its handler runs without options too)
   let apply_repeat_options = |fkey: &str| -> Result<()> {
-    if options.options.is_empty() || !options.handleoptions {
+    let due = lookup_string(&s!("{fkey}_first_load_due"));
+    let first_load_due = !due.is_empty() && has_meaning(&T_CS!(due));
+    if !options.handleoptions || (options.options.is_empty() && !first_load_due) {
       return Ok(());
     }
     let mut prev: HashSet<String> =
@@ -807,17 +812,19 @@ fn input_definitions_impl(
         );
         return Ok(());
       }
-      if !new_options.is_empty() {
+      if !new_options.is_empty() || first_load_due {
         let keyvals = new_options.join(",");
-        Info!(
-          "unexpected",
-          "options",
-          s!(
-            "Applying options '{}' from a repeat load of {}",
-            keyvals,
-            fkey
-          )
-        );
+        if !keyvals.is_empty() {
+          Info!(
+            "unexpected",
+            "options",
+            s!(
+              "Applying options '{}' from a repeat load of {}",
+              keyvals,
+              fkey
+            )
+          );
+        }
         let mut tokens = vec![T_CS!(arena::to_string(setter)), T_BEGIN!()];
         tokens.extend(crate::mouth::tokenize_internal(TeXString::assembled(keyvals)).unlist());
         tokens.push(T_END!());

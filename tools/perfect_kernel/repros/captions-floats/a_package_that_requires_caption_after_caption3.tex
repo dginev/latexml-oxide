@@ -1,0 +1,17 @@
+% mechanism: bicaption.sty's own `\RequirePackage{caption}` is the first full load after caption3, as the document's is.
+% witness: none (synthetic; the cause is that of caption_without_options_after_subfig_without_caption)
+% oracle:  pdflatex (TL 2025) 0 `!`; "Fig. 1: Main", "TABLE I: Tab"
+% engines: rust MAIN1756, MAIN080 "Fig. 1. Main"
+% requires: bicaption.sty
+% status:  RED (MAIN1756) -> GREEN (CURROPTION)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<caption><tag close=": ">Fig. 1</tag>Main</caption>`
+% row:     has `<caption><tag close=": ">TABLE I</tag>Tab</caption>`
+\documentclass{IEEEtran}
+\usepackage{caption3}
+\usepackage{bicaption}
+\begin{document}
+\begin{figure}\rule{2cm}{1cm}\caption{Main}\end{figure}
+\begin{table}\caption{Tab}\begin{tabular}{l}c\end{tabular}\end{table}
+\end{document}

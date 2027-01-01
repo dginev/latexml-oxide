@@ -1,0 +1,18 @@
+% mechanism: `[caption=false]{subfig}` loads caption3 alone (subfig.sty:141) and keeps the class's `\@makecaption`; the document's
+%   `\usepackage{caption}` is caption.sty's first load, which replaces it (caption.sty:270). Ours ran that first load only with options
+%   (binding/content.rs `apply_repeat_options`; caption_sty.rs `caption.sty_first_load_due`). A list of packages reaches the same request.
+% witness: 2102.05067 (the same order after floatrow)
+% oracle:  pdflatex (TL 2025) 0 `!`; "Fig. 1: Main", "TABLE I: Tab"
+% engines: rust MAIN1756, MAIN080 "Fig. 1. Main"
+% status:  RED (MAIN1756) -> GREEN (CURROPTION)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<caption><tag close=": ">Fig. 1</tag>Main</caption>`
+% row:     has `<caption><tag close=": ">TABLE I</tag>Tab</caption>`
+\documentclass{IEEEtran}
+\usepackage[caption=false]{subfig}
+\usepackage{caption,booktabs}
+\begin{document}
+\begin{figure}\rule{2cm}{1cm}\caption{Main}\end{figure}
+\begin{table}\caption{Tab}\begin{tabular}{l}c\end{tabular}\end{table}
+\end{document}

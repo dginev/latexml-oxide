@@ -12,6 +12,7 @@ v0.8.2:
 - PROCESSOPTIONSXNAME: in a `\DeclareOptionX` key's code `\CurrentOption` is empty (0.8.0: `unknownkeyserror`); pdflatex has the key's name (xkeyval.sty:110-116). No paper seen.
 - KEYOPTIONKEPT: after `[labelsep=period]{caption}`, `{subcaption}`, `{todonotes}` the macro holds the option until the next load; pdflatex has it empty. `ProcessKeyOptions!` follows the kernel's rule.
 - CLASSOPTIONTWICE: `\ProcessOptions*` in a class runs each of its options twice (Perl too); latex.ltx:18573-18586 leaves the class list out when a class is read. No paper seen.
+- CVPRCAPTIONGUESS: `cvpr_sty.rs` asks for caption and subcaption whether or not the paper's cvpr.sty does, so after `[caption=false]{subfig}` captions are caption's "Fig. 1:" (0.8.0 the same). No paper seen.
 
 ## Closes
 

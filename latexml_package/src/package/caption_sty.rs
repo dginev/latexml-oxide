@@ -1376,9 +1376,24 @@ LoadDefinitions!({
   // the class's from then on, so the mark goes, as in subfig_sty.rs (2509.03211, 2409.17596, 2304.03621: `[bf,small]`
   // after floatrow or `[caption=false]{subfig}`, two unknown-key Warnings and the options dropped). Guard
   // `perfect_kernel_batch78c::caption_v1_options_after_caption3_apply`.
+  // So too without options (content.rs `_first_load_due`): IEEEtran's "Fig. 1. Main" is caption's "Fig. 1: Main" after
+  // `[caption=false]{subfig}`, then `{caption}` (2102.05067, after floatrow). A request for caption3 is no load of caption.
   AssignValue!("caption.sty_keyval_setter" => "\\lx@caption@repeat@options", Scope::Global);
-  RawTeX!(r"\def\lx@caption@repeat@options#1{\@ifundefined{lx@caption@kernel@only}{\captionsetup{#1}}%
-    {\@for\CurrentOption:=#1\do{\lx@caption@option}\lx@caption@full@load}}");
+  AssignValue!("caption.sty_first_load_due" => "\\lx@caption@kernel@only", Scope::Global);
+  DefMacro!("\\lx@caption@repeat@options{}", sub[(options)] {
+    let is_first_load = has_meaning(&T_CS!("\\lx@caption@kernel@only"))
+      && lookup_string("fallback_request") != "caption3";
+    let mut call = vec![
+      T_CS!(if is_first_load { "\\lx@caption@first@load" } else { "\\captionsetup" }),
+      T_BEGIN!(),
+    ];
+    call.extend(options.unlist());
+    call.push(T_END!());
+    Ok(Tokens::new(call))
+  });
+  // (caption3.sty:396 leaves `\CurrentOption` empty)
+  RawTeX!(r"\def\lx@caption@first@load#1{\@for\CurrentOption:=#1\do{\lx@caption@option}\let\CurrentOption\@empty
+    \lx@caption@full@load}");
   DefPrimitive!("\\lx@caption@option", sub[_args] { caption_option() });
   DeclareOption!(None, { caption_option()?; });
   ProcessKeyOptions!();

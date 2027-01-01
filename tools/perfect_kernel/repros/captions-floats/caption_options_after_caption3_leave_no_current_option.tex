@@ -1,0 +1,20 @@
+% mechanism: caption's first full load after caption3 runs its options over `\CurrentOption` and, as caption3.sty:396, leaves it empty:
+%   ours left `\@nil`, which the class's `\OptionNotUsed` expanded (caption_sty.rs `\lx@caption@first@load`).
+% witness: none (synthetic)
+% oracle:  pdflatex (TL 2025) 0 `!`; "Figure 1: Main"
+% engines: rust MAIN1756, MAIN080 1 error (`\@nil` undefined)
+% status:  RED (MAIN1756) -> GREEN (CURROPTION)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<tag close=": "><text fontsize="90%">Figure 1</text></tag><text fontsize="90%">Main</text></caption>`
+\begin{filecontents*}[overwrite]{lxcocap.cls}
+\ProvidesClass{lxcocap}
+\LoadClass{article}
+\RequirePackage[caption=false]{subfig}
+\RequirePackage[font=small]{caption}
+\OptionNotUsed
+\end{filecontents*}
+\documentclass[10pt]{lxcocap}
+\begin{document}
+\begin{figure}\rule{2cm}{1cm}\caption{Main}\end{figure}
+\end{document}

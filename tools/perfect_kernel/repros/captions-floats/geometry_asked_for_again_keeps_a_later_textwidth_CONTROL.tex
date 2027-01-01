@@ -1,0 +1,16 @@
+% mechanism: a repeat load without options runs no package's handler but the one whose first load is due (caption's): geometry's would set the
+%   page again over the document's `\textwidth`.
+% witness: none (synthetic)
+% oracle:  pdflatex (TL 2025) 0 `!`; "142.26378pt"
+% engines: rust MAIN1756 as expected
+% status:  GREEN (a control)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<p>142.26378pt</p>`
+\documentclass{article}
+\usepackage[margin=2cm]{geometry}
+\setlength\textwidth{5cm}
+\usepackage{geometry}
+\begin{document}
+\the\textwidth
+\end{document}
