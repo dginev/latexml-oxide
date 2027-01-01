@@ -22,9 +22,8 @@ mod last_node;
 fn current_group_type() -> i64 {
   // (a frame without `groupInitiator` is a bare `push_frame`, no TeX group)
   let group = (0..get_frame_depth()).find(|n| is_value_bound("groupInitiator", Some(*n)));
-  let is_align_group = |n| {
-    is_value_bound(ALIGN_GROUP, Some(n)) || is_value_bound("alignmentStartColumn", Some(n))
-  };
+  let is_align_group =
+    |n| is_value_bound(ALIGN_GROUP, Some(n)) || is_value_bound("alignmentStartColumn", Some(n));
   if group.is_some_and(is_align_group) {
     6
   } else {

@@ -14,3 +14,6 @@ v0.8.2:
   cells' (`alignmentStartColumn`) answer 6. The rows' and the alignment's are needed because a cell's first token is expanded
   before its frame opens (tex.web §785).
 - A better recovery for an `\aftergroup` loop that never ends is a dead end: pdflatex gives up after 100 errors too.
+- LaTeX's tables set `\@arstrutbox` in their own group (`tex_tables.rs` `set_arstrutbox`, the size of the row glue's strut); an
+  amsmath `{matrix}` or `{cases}`, an `\@array` in TeX, leaves it empty: `$\begin{matrix}a\typeout{\the\ht\@arstrutbox}\end{matrix}$`
+  says 0.0pt for 8.39996pt. No paper reads it there.

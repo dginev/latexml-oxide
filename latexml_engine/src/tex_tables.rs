@@ -193,6 +193,9 @@ LoadDefinitions!({
         if zero_interline {
           AssignRegister!("\\lineskip", Glue::default().into());
           AssignRegister!("\\baselineskip", Glue::default().into());
+          if let Some(cell) = alignment.alignment_cell() {
+            set_arstrutbox(cell.borrow().row_glue.strut);
+          }
         }
         whatsit.set_property("alignment", Stored::Digested(alignment));
         digest_alignment_body(whatsit, false)?;
@@ -1064,6 +1067,25 @@ fn paragraph_cell_size(whatsit: &Whatsit) -> Result<(Dimension, Dimension, Dimen
     Dimension::new(height.value_of() + above),
     Dimension::new(depth.value_of() + below),
   ))
+}
+
+/// `\setbox\@arstrutbox\hbox{\vrule …\@width\z@}` of `\@array` (latex.ltx:16567-16570, array.sty `\@array`): an empty box of
+/// that size, which sets nothing. Perl allocates it only; sphinxlatextables.sty:599-605 divides by its height.
+/// 2304.06226, 2512.16645.
+fn set_arstrutbox((height, depth): (i64, i64)) {
+  let Some(number) = lookup_register_quiet("\\@arstrutbox") else {
+    return;
+  };
+  let mut strut = List::new(Vec::new());
+  strut.set_property("mode", "restricted_horizontal");
+  strut.set_width(Dimension::default());
+  strut.set_height(Dimension::new(height));
+  strut.set_depth(Dimension::new(depth));
+  assign_value(
+    &s!("box{}", number.value_of()),
+    Stored::Digested(strut.into()),
+    Some(Scope::Local),
+  );
 }
 
 /// The space on either side of a column, `\tabcolsep` or `\arraycolsep`: `\hskip\tabcolsep` reads it also where the
