@@ -178,6 +178,18 @@ fn lst_environment_is_open(name: &str) -> bool {
   })
 }
 
+/// Does TeX read the body around this point as an argument, its line ends then spaces, where our binding reads it from
+/// the file (1902.06950)? By what the package sets there (amsmath.sty:1566, :1822, :2563; tabularx.sty:91), by name
+/// where our binding sets nothing (amsmath.sty:2391, mathtools.sty:618, tabulary.sty:63, xltabular.sty:29).
+fn lst_body_is_collected() -> bool {
+  let means = |cs: Token, meaning: Token| is_defined_token(&meaning) && x_equals(&cs, &meaning);
+  means(T_CS!("\\tag"), T_CS!("\\tag@in@align"))
+    || means(T_CS!("\\verb"), T_CS!("\\TX@verb"))
+    || ["split", "multlined", "tabulary", "xltabular"]
+      .into_iter()
+      .any(lst_environment_is_open)
+}
+
 fn read_raw_lines_scanned(
   environment: &str,
   outer_env: Option<&str>,
@@ -641,6 +653,8 @@ pub fn listings_read_raw_string(
       let s = t.to_string();
       result.push_str(&s);
       result.push(' '); // CS names need trailing space for re-tokenization
+    } else if cc == Catcode::SPACE {
+      result.push(' '); // a line end read as a space is one (tex.web §348); the mouth's token says "\n"
     } else {
       result.push_str(&t.to_string());
     }
@@ -3398,8 +3412,10 @@ LoadDefinitions!({
     for c in verbatim_chars {
       assign_catcode(c, Catcode::OTHER, Some(Scope::Local));
     }
-    // listings.sty:1960: the line's end is active and ends the listing, with an error.
-    assign_catcode('\r', Catcode::ACTIVE, Some(Scope::Local));
+    // listings.sty:1960: the line's end is active and ends the listing, with an error; a space in a text TeX has read.
+    if !lst_body_is_collected() {
+      assign_catcode('\r', Catcode::ACTIVE, Some(Scope::Local));
+    }
     let (body, close_counted) = listings_read_raw_string(until.as_ref(), &saved_catcodes, true)?;
     pop_frame()?;
     settle_verbatim_brace_ledger(init.as_ref(), close_counted);

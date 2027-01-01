@@ -1,0 +1,63 @@
+% A false Error of ours: amsmath's displays and tabularx read their body as an argument first (amsmath.sty:1412 `\collect@body`,
+% tabularx.sty:58 `\TX@get@body`), so a line end in it is a space when `\lstinline` looks (listings.sty:1963 `\lst@InlineJ`).
+% Our alignments read the file, so the active line end of listings.sty:1960 was met and the code after it left the listing.
+% shape of: 1902.06950 (`align*`)
+% oracle:  pdflatex 0 errors: ten listings, each whole on one line, "fa na char" to "fj nj char"; "Tail."
+% engines: rust MAIN1766: 14 errors, each listing cut at its line's end; MAIN080: 0 errors, the two words joined ("nachar")
+% expect:  0 errors; each listing whole, its line end a space
+% status:  RED (MAIN1766) -> GREEN (LSTINLINE)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `">na</text><text class="ltx_lst_space"> </text><text class="ltx_lst_identifier">char</text></`
+% row:     has `">nb</text><text class="ltx_lst_space"> </text><text class="ltx_lst_identifier">char</text></`
+% row:     has `">nc</text><text class="ltx_lst_space"> </text><text class="ltx_lst_identifier">char</text></`
+% row:     has `">nd</text><text class="ltx_lst_space"> </text><text class="ltx_lst_identifier">char</text></`
+% row:     has `">ne</text><text class="ltx_lst_space"> </text><text class="ltx_lst_identifier">char</text></`
+% row:     has `">nf</text><text class="ltx_lst_space"> </text><text class="ltx_lst_identifier">char</text></`
+% row:     has `">ng</text><text class="ltx_lst_space"> </text><text class="ltx_lst_identifier">char</text></`
+% row:     has `">nh</text><text class="ltx_lst_space"> </text><text class="ltx_lst_identifier">char</text></`
+% row:     has `">ni</text><text class="ltx_lst_space"> </text><text class="ltx_lst_identifier">char</text></`
+% row:     has `">nj</text><text class="ltx_lst_space"> </text><text class="ltx_lst_identifier">char</text></`
+% row:     has `<p>Tail.</p>`
+\documentclass{article}
+\usepackage{amsmath,mathtools,listings,tabularx,tabulary}
+\newenvironment{myalign}{\align}{\endalign}
+\begin{document}
+\begin{align*}
+ a &= \lstinline{fa na
+    char} \\
+ b &= \begin{tabular}{l}\lstinline|fb nb
+    char|\end{tabular}
+\end{align*}
+\begin{gather}
+ a = \lstinline[tabsize=2]|fc nc
+    char|
+\end{gather}
+\begin{multline*}
+ a = \lstinline|fd nd
+    char| \\ b
+\end{multline*}
+\begin{myalign}
+ a &= \lstinline|fe ne
+    char|
+\end{myalign}
+\begin{equation}\begin{split}
+ a &= \lstinline|ff nf
+    char|
+\end{split}\end{equation}
+\begin{equation}\begin{multlined}
+ a = \lstinline|fg ng
+    char| \\ b
+\end{multlined}\end{equation}
+\begin{tabularx}{8cm}{lX}
+ \lstinline|fh nh
+    char| & \lstinline{fi ni
+    char} \\
+\end{tabularx}
+\begin{tabulary}{8cm}{lL}
+ a & \lstinline|fj nj
+    char| \\
+\end{tabulary}
+
+Tail.
+\end{document}
