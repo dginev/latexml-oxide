@@ -6711,8 +6711,8 @@ Only a LaTeX document has a `\begin{document}` to miss, so the Fatal requires a 
 document class (`document_class_filename`, set when `\documentclass` loads one; batch
 56hh). A source that is all comments, like arXiv's `%auto-ignore` withdrawal
 placeholders (53 papers of sandbox 2605, e.g. 2605.00131, and 28 of 2606), lost nothing. So does a
-plain-TeX file that typesets nothing. Both stay clean, as in Perl. Guard
-`comment_only_source_is_not_a_fatal`.
+plain-TeX file that typesets nothing. Both stay clean, as in Perl, and one `Info:document:empty` says that the page
+is empty (issue 1681). Guard `comment_only_source_is_not_a_fatal`.
 
 ### 257. → #262 (A `{titlepage}` built after body content is a layout paragraph, not a stranded `<titlepage>` (Perl: the element, schema-invalid))
 

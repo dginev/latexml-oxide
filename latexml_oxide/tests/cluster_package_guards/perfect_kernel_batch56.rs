@@ -2466,15 +2466,28 @@ fn document_without_a_root_is_a_fatal() {
 /// …but only a LaTeX document has a `\begin{document}` to miss. A source
 /// that is all comments — arXiv's `%auto-ignore` withdrawal placeholders, 53
 /// papers of cortex sandbox 2605 (e.g. 2605.00131) — loads no class and
-/// lost nothing; Perl reports no problems, and so do we.
+/// lost nothing; Perl reports no problems, and so do we, with one Info that
+/// the page is empty (issue 1681); so does a file of definitions. A document
+/// with a root says nothing, be it empty.
 #[test]
 fn comment_only_source_is_not_a_fatal() {
-  let (stderr, xml) = convert_args("%auto-ignore", &[]);
-  assert!(
-    !stderr.contains("Fatal:") && !stderr.contains("Error:"),
-    "a comment-only source is not a failure:\n{stderr}"
-  );
-  assert!(!xml.contains("<document"), "{xml}");
+  for (tex, empty) in [
+    ("%auto-ignore", 1),
+    ("\\def\\foo{bar}\n\\newcount\\x\n", 1),
+    (
+      "\\documentclass{article}\n\\begin{document}\n\\end{document}\n",
+      0,
+    ),
+  ] {
+    let (stderr, xml) = convert_args(tex, &[]);
+    for severity in ["Fatal:", "Error:", "Warning:"] {
+      assert!(!stderr.contains(severity), "{tex}: no failure:\n{stderr}");
+    }
+    let said = stderr
+      .matches("Info:document:empty The source typeset nothing: the output is an empty document");
+    assert_eq!(said.count(), empty, "{tex}\n{stderr}");
+    assert_eq!(xml.contains("<document"), empty == 0, "{xml}");
+  }
 }
 
 /// Streaming: the root's `xmlns:PREFIX` declarations were computed from the
