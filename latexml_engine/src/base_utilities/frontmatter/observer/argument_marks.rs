@@ -8,6 +8,7 @@ use latexml_core::definition::PrimitiveBody;
 
 use super::{
   events::{self, Event, EventKind, is_mark_char, opening_ink},
+  group_steps::BranchesTaken,
   rehearsal,
   separators::{ArgumentReading, read_argument},
   *,
@@ -502,9 +503,9 @@ pub struct RequestedEntries {
   pub first_start: Option<usize>,
 }
 
-/// `arg` as its conditionals left it when it was read, and how many of its tokens before `at` that took out
-/// (`FieldFrames::branches_taken`); `None` for a list without one, or one no cut of its text takes out.
-pub fn list_branches_taken(arg: &Tokens, at: usize) -> Result<Option<(Tokens, usize)>> {
+/// `arg` as its conditionals left it when it was read (`FieldFrames::branches_taken`, `before` counted to `at`); `None` for a
+/// list without one, or one no cut of its text takes out.
+pub fn list_branches_taken(arg: &Tokens, at: usize) -> Result<Option<BranchesTaken>> {
   if arg
     .unlist_ref()
     .iter()
@@ -530,6 +531,9 @@ pub fn note_cut_switches(list: &Tokens) {
   }
   assign_value(CUT_SWITCHES, Tokens::new(switches), Some(Scope::Global));
 }
+
+/// Forget the conditionals of the lists cut so far: they are read again, by the branches taken now.
+pub fn forget_cut_switches() { remove_value(CUT_SWITCHES); }
 
 /// At the flush: an Error where a switch no longer means what it did when a list was cut by it (`\author{…\ifshortver…}
 /// \shortvertrue\maketitle`), since LaTeX takes the branch at `\maketitle` and the entries are another's.

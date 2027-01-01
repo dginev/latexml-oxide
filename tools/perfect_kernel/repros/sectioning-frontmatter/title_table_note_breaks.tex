@@ -1,0 +1,21 @@
+% A note of a table in the title or the date is set past it, as an author's (latex.ltx:16288, :16589, :17216): `\\` and
+% `\tabularnewline` in it end no row.
+% witness: synthetic
+% oracle:  pdflatex 0 errors, "Tee", "May", the notes "Note one of Tee." and "Note two of May."
+% engines: MAIN1814 2 Errors; 0.8.0 0 Errors
+% expect:  0 errors; title, date and both notes
+% status:  RED (MAIN1814) -> GREEN
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     has `>Tee</td> </tr> </tbody> </tabular></title>`
+% row:     has `>May</td> </tr> </tbody> </tabular></date>`
+% row:     has `<pubnote>Note one <break/>of Tee.</pubnote> <pubnote role="thanks">Note two of May.</pubnote>`
+\documentclass{article}
+\usepackage{array}
+\title{\begin{tabular}{c}Tee\footnote{Note one \\ of Tee.}\end{tabular}}
+\author{Ann Able}
+\date{\begin{tabular}{c}May\thanks{Note two \tabularnewline of May.}\end{tabular}}
+\begin{document}
+\maketitle
+\end{document}

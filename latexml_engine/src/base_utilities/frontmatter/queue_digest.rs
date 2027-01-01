@@ -49,6 +49,9 @@ pub(in crate::base_utilities) fn digest_frontmatter_item(
   // (a name's own cell's `\thefootnote`, which a declaration the flush ran ahead of the names set: 1807.02791; the field's
   // own kept)
   crate::latex_constructs::enter_title_cell(tag);
+  if tag == "ltx:pubnote" {
+    crate::latex_constructs::enter_title_note();
+  }
   // the counter step in scope as the item starts, which a `\label` naming a step of its own does not name
   // (`\lx@set@frontmatter@label`)
   assign_value(

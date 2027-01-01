@@ -1,0 +1,20 @@
+% A `\\` in the note of a table nested in a cell of the author table.
+% witness: 2505.13819
+% oracle:  pdflatex 0 errors, "Ann Able Bob Brown*" and the note on two lines
+% engines: MAIN1803 "Ann Able" alone, 2 Warnings; 0.8.0 both names
+% expect:  the block whole, as one creator: both names, the note with its break; the Warning says it is not cut
+% status:  RED (MAIN1803) -> GREEN
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     warnings 1
+% row:     count 1 `<creator `
+% row:     has `<personname><tabular vattach="middle" xml:id="id1"> <tbody> <tr xml:id="id1.1"> <td align="center" xml:id="id1.1.1">Ann Able</td> <td align="center" xml:id="id1.1.2"><tabular vattach="middle" xml:id="id1.1.2.1"> <tr xml:id="id1.1.2.1.1"> <td align="center" xml:id="id1.1.2.1.1.1">Bob Brown</td> </tr> </tabular></td> </tr> </tbody> </tabular></personname> <note class="ltx_note_frontmatter ltx_thanks_note" mark="*" role="thanks" xml:id="id2">Equal. <break/>Zeta.</note>`
+\documentclass{article}
+\usepackage{array}
+\title{T}
+\author{\begin{tabular}{cc}
+Ann Able & \begin{tabular}{c}Bob Brown\footnote{Equal. \\ Zeta.}\end{tabular}
+\end{tabular}}
+\begin{document}
+\maketitle
+\end{document}
