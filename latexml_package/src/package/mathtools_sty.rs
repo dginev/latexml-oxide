@@ -930,28 +930,32 @@ LoadDefinitions!({
       ExpansionBody::Tokens(Tokens::new(star_body_toks)), None)?;
     // Nostar variant: @nostar@wrapper{\<size>l ldel}{#2}{\<size>r rdel} — mathtools.sty:899-902
     // `\@nameuse{\MH_cs_to_str:N ##1 l}`: a size `[\big]` is `\bigl`/`\bigr`, an undefined one `\relax`; Perl puts the
-    // size itself before the delimiter. With no size this binding builds `\csname\endcsname` (`\relax`) where mathtools
-    // takes its unscaled branch (:886-892) — the same delimiters, a shortcut.
+    // size itself before the delimiter. With no size, or a blank one, no name is built (:886-892): a document may have
+    // given `\csname\endcsname` a meaning (2512.04958).
     let nostar_cs_name = s!("\\MT@delim@{}@nostar", cmd_name);
-    let sized = |suffix: Token| -> Vec<Token> {
-      vec![T_CS!("\\csname"), T_CS!("\\expandafter"), T_CS!("\\@gobble"), T_CS!("\\string"), T_PARAM!(),
-        T_OTHER!("1"), suffix, T_CS!("\\endcsname")]
-    };
-    let mut nostar_body_toks: Vec<Token> = vec![T_CS!(&nostar_wrapper_cs)];
-    nostar_body_toks.push(T_BEGIN!());
-    nostar_body_toks.extend(sized(T_LETTER!("l")));
-    nostar_body_toks.extend(ldel_toks.iter().cloned());
-    nostar_body_toks.push(T_END!());
-    nostar_body_toks.push(T_BEGIN!());
-    nostar_body_toks.push(T_PARAM!()); nostar_body_toks.push(T_OTHER!("2"));
-    nostar_body_toks.push(T_END!());
-    nostar_body_toks.push(T_BEGIN!());
-    nostar_body_toks.extend(sized(T_LETTER!("r")));
-    nostar_body_toks.extend(rdel_toks.iter().cloned());
-    nostar_body_toks.push(T_END!());
     def_macro(T_CS!(&nostar_cs_name),
       parse_parameters("[]{}", &T_CS!(&nostar_cs_name), true)?,
-      ExpansionBody::Tokens(Tokens::new(nostar_body_toks)), None)?;
+      Some(ExpansionBody::Closure(Rc::new(move |args| {
+        let size = args[0].unlist_cow();
+        let side = |suffix: Token, delimiter: &[Token]| -> Vec<Token> {
+          let mut toks = vec![T_BEGIN!()];
+          if size.iter().any(|t| t.get_catcode() != Catcode::SPACE) {
+            toks.extend([T_CS!("\\csname"), T_CS!("\\expandafter"), T_CS!("\\@gobble"), T_CS!("\\string")]);
+            toks.extend(size.iter().copied());
+            toks.extend([suffix, T_CS!("\\endcsname")]);
+          }
+          toks.extend(delimiter.iter().copied());
+          toks.push(T_END!());
+          toks
+        };
+        let mut toks: Vec<Token> = vec![T_CS!(&nostar_wrapper_cs)];
+        toks.extend(side(T_LETTER!("l"), &ldel_toks));
+        toks.push(T_BEGIN!());
+        toks.extend(args[1].unlist_cow().iter().copied());
+        toks.push(T_END!());
+        toks.extend(side(T_LETTER!("r"), &rdel_toks));
+        Ok(Tokens::new(toks))
+      }))), None)?;
     // Main command: \@ifstar dispatches to star or nostar
     let dispatch_toks = Tokens::new(vec![
       T_CS!("\\@ifstar"),
