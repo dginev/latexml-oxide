@@ -15,6 +15,11 @@ use crate::prelude::*;
 // takes its false branch (no stack is ever registered). OXIDIZED_DESIGN #112.
 #[rustfmt::skip]
 LoadDefinitions!({
+  // pdfcol.sty:173-174, :192-196: `color` under LaTeX in PDF mode, where the real interface is on.
+  RequirePackage!("iftex");
+  if is_defined("\\documentclass") {
+    RawTeX!(r"\ifpdf\RequirePackage{color}\fi");
+  }
   // \def\pdfcolInitStack#1{\PDFCOL@Disabled}  — a stack is never created.
   DefMacro!("\\pdfcolInitStack{}", "");
   // \long\def\pdfcolIfStackExists#1#2#3{#3} — the stack never exists → false arg.

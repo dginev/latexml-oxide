@@ -1,0 +1,14 @@
+% witness: control of siunits_loads_amstext_only
+% oracle:  pdflatex 2 errors ("Extra }, or forgotten \endgroup.", "Missing } inserted."); "a b c d e"
+% engines: rust MAIN1796 the same 2
+% expect:  the document's own array keeps its cells as groups (pull request 1542)
+% status:  GREEN (no-regression on MAIN1796)
+% preload: ar5iv.sty
+% row:     errors 2
+% row:     page `a b c d e`
+\documentclass{article}
+\usepackage{array}
+\usepackage{SIunits}
+\begin{document}
+\begin{tabular}{ll}a }{ b & c\\ d & e\end{tabular}
+\end{document}

@@ -1,0 +1,32 @@
+% witness: 1605.04692 (SIunits, then siunitx)
+% oracle:  pdflatex 4 errors (siunitx.sty:52-71 `incompatible-package` twice, `\unit`, the version 2 column `s`), then
+%          reads siunitx on: array and translations loaded, 1.25 and 12.5 in the column, "5 m/s"
+% engines: rust 0.8.0 and MAIN1796 the same but for siunitx's options, which were dropped: "1 m to 2 m" under `range-phrase={ till }`
+% expect:  siunitx's own request brings its packages, columns, commands and options, read at its load: a later
+%          `\sisetup` wins, "5 m/s"
+% status:  RED (MAIN1796, the options) -> GREEN (SIUNITSLOADS; OXIDIZED_DESIGN_DIVERGENCES 565)
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     page `array=yes; xcolor=yes; cancel=yes; translations=yes; siunitx=yes;`
+% row:     has `text="1.25"`
+% row:     has `text="m / s"`
+% row:     has `text="5 * meter / second"`
+% row:     page `q3=x;`
+% row:     page `q6=1 m till 2 m;`
+\documentclass{article}
+\usepackage{SIunits}
+\usepackage[per-mode=reciprocal,range-phrase={ till }]{siunitx}
+\sisetup{per-mode=symbol}
+\makeatletter
+\newcommand\loaded[1]{\@ifpackageloaded{#1}{yes}{no}}
+\makeatother
+\begin{document}
+array=\loaded{array}; xcolor=\loaded{xcolor}; cancel=\loaded{cancel}; translations=\loaded{translations};
+siunitx=\loaded{siunitx};
+
+\begin{tabular}{Ss}{Head}&{Unit}\\1.25&\metre\per\second\\12.5&\second\\\end{tabular}
+
+q1=\SI{5}{\metre\per\second}; q2=\SI{5}{\cancel{\metre}}; q3=\textcolor{red}{x}; q4=\unit{5}{\metre\usk\reciprocal\second};
+{\sisetup{color=red}q5=\SI{5}{\metre};} q6=\SIrange{1}{2}{\metre};
+\end{document}

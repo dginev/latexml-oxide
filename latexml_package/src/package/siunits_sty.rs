@@ -17,7 +17,11 @@
 //! "already defined", here the paper's definition is dropped silently. The shim is siunitx's machinery only: real
 //! SIunits.sty loads no siunitx, so siunitx's free commands (`\Pa`, `\J`) are not made `\ERROR` at `\begin{document}`
 //! (`six_command_create`, skipped under `lx@six@no@command@create`), and a document's `\newcommand{\Pa}` stands
-//! (1301.1500, 1705.09090; guard `perfect_kernel_batchregfixp::siunits_leaves_siunitx_free_commands_free`). Witnesses
+//! (1301.1500, 1705.09090; guard `perfect_kernel_batchregfixp::siunits_leaves_siunitx_free_commands_free`). Nor does a
+//! document have siunitx's packages (array, whose cells are groups: 1403.2752; xcolor, cancel, translations), its `S` and
+//! `s` columns, its user commands (`\num`, `\tablenum`: 1904.02005) or its `\cancel`, `\of`, … inside `\unit`: SIunits.sty:173
+//! loads amstext alone (Perl's shim loads siunitx whole). siunitx's own request later brings them (1605.04692), and
+//! `\@ifpackageloaded{siunitx}` is true only then. Repros `package-bindings/siunits_*`. Witnesses
 //! 0709.1649, 2103.01586, 1904.06264, 2407.13230. Guard `perfect_kernel_batch65y::siunits_unit_commands`; repro
 //! `stub-dependencies/siunits_unit_commands`. (OD #565)
 use crate::prelude::*;
@@ -28,19 +32,22 @@ LoadDefinitions!({
   // Apparently siunitx is a revision and extension of SIunits
   // Not quite backwards compatible, but worth a try...
   // Its machinery only: real SIunits.sty loads no siunitx, so siunitx's free commands are not made `\ERROR` at
-  // `\begin{document}` (`six_command_create`), and a document's own `\newcommand{\Pa}` there stands (1301.1500, 1705.09090).
-  if !package_loaded("siunitx") {
-    assign_value("lx@six@no@command@create", true, Some(Scope::Global));
+  // `\begin{document}` (`six_command_create`), and a document's own `\newcommand{\Pa}` there stands (1301.1500, 1705.09090),
+  // as its table cells without array's groups (1403.2752) and its own `\cancel` or `\num` do.
+  if package_loaded("siunitx") {
+    Let!("\\lx@six@own@SI", "\\SI");
+    Let!("\\lx@six@own@sisetup", "\\sisetup");
+  } else {
+    siunitx_sty::load_machinery()?;
   }
-  RequirePackage!("siunitx");
-  // SIunits.sty:173.
+  // SIunits.sty:173, its one package.
   RequirePackage!("amstext");
 
   // Apparently similar, but expects the numbers to be already formatted?
   // (things like \times, ^, etc appear)
-  Let!("\\unit", "\\SI");
+  Let!("\\unit", "\\lx@six@own@SI");
 
-  RawTeX!("\\sisetup{parse-numbers = false, input-product = \\times,}");
+  RawTeX!("\\lx@six@own@sisetup{parse-numbers = false, input-product = \\times,}");
 
   DefMacro!("\\squaren{}", "{#1}^{2}");
 

@@ -1,0 +1,25 @@
+% witness: SIUNITSLOADS matrix (synthetic)
+% oracle:  pdflatex 0 errors: "5 own(m)", "5 kgof(x)", "5 mto(3)", "5 rt(3)m", "5 hl(red)m", "5 km/own(s)"
+% engines: rust MAIN1796 reads each as siunitx's symbolic command: "5 m", "5 kg_x", "5 m³", …
+% expect:  the document's own commands inside SIunits' `\unit`, which has none of siunitx's symbolic ones
+% status:  RED (MAIN1796) -> GREEN (SIUNITSLOADS; OXIDIZED_DESIGN_DIVERGENCES 565)
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     has `text="5 * own@(m)"`
+% row:     has `text="5 * kgof@(x)"`
+% row:     has `text="5 * mto@(3)"`
+% row:     has `text="5 * (rt@(3) * m)"`
+% row:     has `text="5 * (hl@(red) * m)"`
+% row:     has `text="5 * (km / own@(s))"`
+\documentclass{article}
+\usepackage{SIunits}
+\newcommand\cancel[1]{own(#1)}
+\newcommand\highlight[1]{hl(#1)}
+\newcommand\of[1]{of(#1)}
+\newcommand\tothe[1]{to(#1)}
+\newcommand\raiseto[1]{rt(#1)}
+\begin{document}
+u1=\unit{5}{\cancel{\metre}}; u2=\unit{5}{\kilo\gram\of{x}}; u3=\unit{5}{\metre\tothe{3}}; u4=\unit{5}{\raiseto{3}\metre};
+u5=\unit{5}{\highlight{red}\metre}; u6=\unit{5}{\kilo\metre\per\cancel{\second}};
+\end{document}
