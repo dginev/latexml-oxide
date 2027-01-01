@@ -512,7 +512,7 @@ pub(super) fn is_name_noun(def: &Rc<dyn Definition>, visited: &mut Vec<Token>) -
 /// `O G` a default, `e` its tokens, `E` its tokens and defaults; `+ !` modify, `>` and `=` take a group. A type's
 /// delimiters and defaults are skipped, so `t m` (an optional `m` token) or `O{with m}` stay optional; a braced type
 /// is taken as required.
-fn xparse_signature_is_optional(toks: &[Token]) -> bool {
+pub(crate) fn xparse_signature_is_optional(toks: &[Token]) -> bool {
   if toks
     .first()
     .is_none_or(|t| t.get_catcode() != Catcode::BEGIN)

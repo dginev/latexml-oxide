@@ -4,7 +4,7 @@
 //! definitions run in the original order from `super::load_definitions`.
 
 use super::{
-  heading_number::{HEADING_COUNTER, NumberedBy, Titleless},
+  heading_number::{ByHand, HEADING_COUNTER, NumberedBy, Titleless},
   *,
 };
 use crate::latex_constructs_rust_only::complete_list_copy;
@@ -207,18 +207,13 @@ pub(crate) fn load() -> Result<()> {
         type_tokens.clone()
       };
       // (a redefinition the lock refused says itself whether it takes a title, and whether it numbers the heading)
-      let titleless = if flag.is_none() { heading_number::titleless(&last_arg)? } else { None };
-      let (mut title, mut counter, mut steps) = (None, None, false);
-      match titleless {
-        Some(Titleless::Run(definition)) => return Ok(Tokens!(definition)),
-        Some(Titleless::Numbered { counter: stepped, always, title: given }) => {
-          title = Some(given);
-          steps = always;
-          counter = (stepped != stype).then_some(stepped);
-        },
-        None => {},
-      }
-      let numbered = (steps
+      let by_hand = match if flag.is_none() { heading_number::titleless(&stype, level_int <= secnumdepth, &last_arg)? } else { None } {
+        Some(Titleless::Run(definition)) => return Ok(definition),
+        Some(Titleless::Numbered(by_hand)) => Some(by_hand),
+        None => None,
+      };
+      let counter = by_hand.as_ref().map(|by_hand| by_hand.counter.clone()).filter(|counter| *counter != stype);
+      let numbered = (by_hand.as_ref().is_some_and(|by_hand| by_hand.always)
           || heading_number::numbered_by_refused_definition(&stype, &last_arg, secnumdepth)
             .unwrap_or(level_int <= secnumdepth))
         && !empty_type
@@ -227,16 +222,16 @@ pub(crate) fn load() -> Result<()> {
         // (the chapter level, an appendix's too; the other levels are numbered still, "0.1")
         && !(level_int == 0 && matches!(stype.as_str(), "chapter" | "appendix")
           && !in_main_matter() && chapters_wait_for_main_matter());
-      let title = |mut tokens: Vec<Token>| {
-        if let Some(title) = title {
-          tokens.push(T_BEGIN!());
-          tokens.extend(title.unlist());
-          tokens.push(T_END!());
-        }
-        Tokens::new(tokens)
+      // (the title a definition by hand gives, and its steps of other counters)
+      let by_hand = |heading: Vec<Token>| {
+        let Some(ByHand { before, title, after, .. }) = by_hand else {
+          return Tokens::new(heading);
+        };
+        let title = std::iter::once(T_BEGIN!()).chain(title.unlist()).chain([T_END!()]);
+        Tokens::new(before.into_iter().chain(heading).chain(title).chain(after).collect())
       };
       if let Some(tokens) = heading_in_title::heading_in_title(&type_tokens, flag.is_some(), numbered) {
-        return Ok(title(tokens.unlist()));
+        return Ok(by_hand(tokens.unlist()));
       }
       // The heading ends the trivlists begun in its group (`\lx@trivlist@end@group`, sect06.rs; KNOWN_PERL_ERRORS
       // #456): an unended `\trivlist\item[Proof.]` does not hold the section, nor the lists after it.
@@ -275,7 +270,7 @@ pub(crate) fn load() -> Result<()> {
           T_CS!("\\lx@heading@ends@frontmatter")
         });
       }
-      Ok(title(tokens))
+      Ok(by_hand(tokens))
     },
     locked => true
   );

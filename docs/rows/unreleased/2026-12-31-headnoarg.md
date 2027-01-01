@@ -12,8 +12,15 @@ LONG_TAIL:
     makes the braces its title, where TeX sets them as text after the number, and steps the heading's own counter where the
     definition steps another: LaTeXML's lock owns braced calls. 1010.3446, math0701479; 1
   - LOCKEDSECTREDEF (addition) — what a definition that numbers its heading by hand does besides, `\setcounter{equation}{4}`
-    or a word it prints ("Definition 1.3."), is not taken over (kc, ke of that repro); one that steps no counter runs as
-    written now, where no braces follow; 3
+    or a word it prints ("Definition 1.3."), or a `\def` or a size it sets, is not taken over (kc, ke of that repro); one that
+    steps no counter runs as written now, where no braces follow; 3
+  - HEADNOARGOPT — [expansion] the optional argument of a redefined heading that is a sentinel, a length or a label's key
+    (`[1][NONE]` tested with `\equal`, `[1][3pt]` in `\vskip #1`, `[1][]` in `\label{#1}`) is printed as its title, and that
+    label is lost; the reader (`heading_number.rs`, `Titled::enter`) would have to follow what the body does with `#1`.
+    Synthetic; 1
+  - HEADPATCHARG — [expansion] `\patchcmd{\subsection}{#1}{\emph{#1}}` after `\renewcommand\subsection[1]{…#1…}` fails where TeX
+    patches: the kept heading has no parameters, its text a name in place of `#1` (`state::heading_arguments`). As on
+    0.8.0. Synthetic; 1
 
 ## Closes
 

@@ -5,7 +5,7 @@
 //! And whether that definition takes a title at all ([`titleless`]): `\renewcommand{\subsection}{\par\refstepcounter
 //! {subsection}…}` takes none, so the `\label` or the letter after the call is no title (1404.7044, 1010.3446, math0312382).
 
-use latexml_core::{definition::ExpansionBody, state::REFUSED_HEADING};
+use latexml_core::{definition::ExpansionBody, state::refused_heading};
 
 use super::*;
 
@@ -27,10 +27,10 @@ pub(super) fn numbered_by_refused_definition(
   let refused = |name: &str, last: &Tokens| {
     NUMBERED_AS_REDEFINED
       .contains(&name)
-      .then(|| refused_definition(last))?
+      .then(|| refused_heading(last))?
   };
   let mut left = Left::default();
-  left.push(&body_without_arguments(&refused(name, last)?.1)?, 0);
+  left.push(&body_without_arguments(&refused(name, last)?)?, 0);
   let within_depth = |level: &Tokens| {
     (!level.is_empty() && level.unlist_ref().iter().all(|t| t.group_step() == 0))
       .then(|| sect04::section_level(level) <= secnumdepth)
@@ -46,7 +46,7 @@ pub(super) fn numbered_by_refused_definition(
       let args = left.arguments(6)?;
       if left.starred() {
         false
-      } else if let Some((_, earlier)) = refused(&name_of(&args[0]), &args[5]) {
+      } else if let Some(earlier) = refused(&name_of(&args[0]), &args[5]) {
         // (a copy of the heading made after an earlier refusal: that definition's)
         left.push(&body_without_arguments(&earlier)?, depth + 1);
         continue;
@@ -125,44 +125,47 @@ pub(super) fn numbered_by_refused_definition(
 
 /// What a heading is whose refused definition takes no title.
 pub(super) enum Titleless {
-  /// The definition steps this counter itself: the heading is LaTeXML's element, with that counter's number.
-  Numbered {
-    /// The counter a `\label` after it names.
-    counter: String,
-    /// The step stands behind no conditional, which may test `secnumdepth`.
-    always:  bool,
-    /// The definition's optional argument, or its default: what it prints where a title stands.
-    title:   Tokens,
-  },
-  /// It steps none: this command, the definition itself, runs, which prints its text (`\renewcommand\subsection{\S~}`) or
+  /// The definition steps a counter itself: the heading is LaTeXML's element, with that counter's number.
+  Numbered(ByHand),
+  /// It steps none: what the definition itself expands to, which prints its text (`\renewcommand\subsection{\S~}`) or
   /// opens a heading whose title it gives (`\renewcommand\subsection[1][]{\presub{#1}}`, math0701479).
-  Run(Token),
+  Run(Tokens),
 }
 
-/// `Some` where no title follows a heading's call and the refused definition `last` names takes none. `None`, what follows
-/// is read as the title: `{` or `*` is next (the lock owns such calls), or the definition needs an argument, or is unclear.
-pub(super) fn titleless(last: &Tokens) -> Result<Option<Titleless>> {
-  let Some((name, definition)) = refused_definition(last) else {
+#[derive(Default)]
+pub(super) struct ByHand {
+  /// The counter a `\label` after it names.
+  pub(super) counter: String,
+  /// The step stands behind no conditional, which may test `secnumdepth`.
+  pub(super) always:  bool,
+  /// The definition's optional argument, or its default: what it prints where a title stands.
+  pub(super) title:   Tokens,
+  /// The steps of other counters before and after that one (dg-ga9701008).
+  pub(super) before:  Vec<Token>,
+  pub(super) after:   Vec<Token>,
+}
+
+/// `Some` where no title follows the call of a heading of `unit`, whose level `numbers`, and the refused definition that
+/// `last` carries takes none. `None`, what follows is read as the title: `{` or `*` is next (the lock owns such calls), or the definition needs an
+/// argument, or is unclear.
+pub(super) fn titleless(unit: &str, numbers: bool, last: &Tokens) -> Result<Option<Titleless>> {
+  let Some(definition) = refused_heading(last) else {
     return Ok(None);
   };
-  let Some(next) = read_non_space()? else {
+  let Some(next) = peek_non_space()? else {
     return Ok(None);
   };
-  unread_one(next);
   let titled = |next: Token| next.group_step() > 0;
   if titled(next) || next.defined_as(&T_OTHER!("*")) {
     return Ok(None);
   }
-  let Some(read) = Titled::read(&name, &definition) else {
+  let Some(read) = Titled::read((unit, numbers), &definition) else {
     return Ok(None);
   };
   let mut given = None;
   if let Some(option) = read_optional(None)? {
-    let after = read_non_space()?;
-    if let Some(after) = after {
-      unread_one(after);
-    }
-    let taken = read.option && read.counter.is_some();
+    let after = peek_non_space()?;
+    let taken = read.option && read.by_hand.is_some();
     if !taken {
       let mut option = option.clone().unlist();
       option.insert(0, next);
@@ -175,54 +178,68 @@ pub(super) fn titleless(last: &Tokens) -> Result<Option<Titleless>> {
     }
     given = taken.then_some(option);
   }
-  let default = || {
-    definition
-      .get_parameters()
-      .and_then(|p| p.get_parameters().first()?.extra.first().cloned())
+  let Some(mut heading) = read.by_hand else {
+    return Ok(Some(Titleless::Run(definition.invoke(false)?)));
   };
-  Ok(Some(match read.counter {
-    Some(counter) => Titleless::Numbered {
-      counter,
-      always: read.always,
-      title: given.or_else(default).unwrap_or_default(),
-    },
-    None => Titleless::Run(name),
-  }))
+  heading.title = given.or(read.default).unwrap_or_default();
+  Ok(Some(Titleless::Numbered(heading)))
+}
+
+/// The next token that is no space. It stays in the input, as do the spaces before it: a macro reads none but for an
+/// argument (tex.web §391, §393).
+fn peek_non_space() -> Result<Option<Token>> {
+  let mut read = Vec::new();
+  while let Some(t) = read_token()? {
+    read.push(t);
+    if !is_space(&t) {
+      break;
+    }
+  }
+  let next = read.last().copied();
+  unread_slice(&read);
+  Ok(next.filter(|t| !is_space(t)))
+}
+
+fn is_space(t: &Token) -> bool { t.get_catcode() == Catcode::SPACE }
+
+/// A counter's step in a definition.
+struct Step {
+  counter: String,
+  /// By `\refstepcounter`, whose number a `\label` names.
+  labels:  bool,
+  always:  bool,
+  /// The step again, without the label's part.
+  again:   Vec<Token>,
 }
 
 /// What a refused definition that takes no title does, read to its end.
 #[derive(Default)]
 struct Titled {
-  /// The counter it steps itself, where it opens no heading.
-  counter: Option<String>,
-  always:  bool,
-  /// It reads an optional argument.
+  /// Its steps of counters, where it opens no heading.
+  by_hand: Option<ByHand>,
+  /// It reads an optional argument, which has this default.
   option:  bool,
+  default: Option<Tokens>,
 }
 
 impl Titled {
   /// `None` where the definition takes an argument, needs one still at its end (`\@startsection{…}…{…}`, `\secdef`, a
   /// saved heading), or may: what the reader cannot tell is no titleless heading.
-  fn read(name: &Token, definition: &Expandable) -> Option<Self> {
+  fn read(heading: (&str, bool), definition: &Expandable) -> Option<Self> {
     let mut read = Titled::default();
     let mut left = Left::default();
-    read.enter(&mut left, name, definition, 0)?;
-    let (mut own, mut opened, mut branched) = (None, false, false);
+    read.enter(&mut left, definition, 0)?;
+    let (mut steps, mut opened, mut branched) = (Vec::new(), false, false);
     for _ in 0..TOKENS {
       let Some((t, depth)) = left.next_command() else {
-        if read.counter.is_none()
-          && let Some((counter, always)) = own
-        {
-          (read.counter, read.always) = (Some(counter), always);
-        }
-        read.counter.take_if(|_| opened);
+        read.by_hand = numbered_by_hand(heading, steps).filter(|_| !opened);
         return Some(read);
       };
       let (meaning, is) = looked_up(t);
       if is("\\@startsection") {
         let args = left.arguments(6)?;
-        if let Some((name, earlier)) = refused_definition(&args[5]) {
-          read.enter(&mut left, &name, &earlier, depth + 1)?;
+        if let Some(earlier) = refused_heading(&args[5]) {
+          read.enter(&mut left, &earlier, depth + 1)?;
           continue;
         }
         opened = true;
@@ -237,20 +254,32 @@ impl Titled {
         left.push(&args[usize::from(!starred)], depth);
       } else if is("\\secdef") || is("\\@dblarg") {
         return None;
-      } else if is("\\refstepcounter") {
-        read.counter = Some(left.name()?);
-        read.always = !branched;
-      } else if is("\\stepcounter") || is("\\addtocounter") {
-        let counter = left.name()?;
-        own = own.or(Some((counter, !branched)));
+      } else if is("\\refstepcounter") || is("\\stepcounter") {
+        let mut step = Step::new(left.name()?, None, !branched);
+        step.labels = is("\\refstepcounter");
+        steps.push(step);
+      } else if is("\\addtocounter") {
+        let (counter, by) = (left.name()?, left.argument()?);
+        if by.unlist_ref().contains(&unknown()) {
+          return None;
+        }
+        steps.push(Step::new(counter, Some(by), !branched));
       } else if is("\\advance") {
         // (`\c@<name>`, the register of LaTeX's counter <name>, latex.ltx `\@definecounter`)
-        let (register, _) = left.0.last()?;
-        let counter = register.with_cs_name(|cs| cs.strip_prefix("\\c@").map(str::to_string));
-        own = own.or(counter.map(|counter| (counter, !branched)));
+        let (register, _) = left.0.pop()?;
+        if let Some(counter) =
+          register.with_cs_name(|cs| cs.strip_prefix("\\c@").map(str::to_string))
+        {
+          steps.push(Step::new(counter, Some(left.amount()?), !branched));
+        }
       } else if is("\\csname") {
         let command = left.named_command()?;
         left.push(&Tokens::new(vec![command]), depth);
+      } else if is("\\ifx") {
+        // (the two tokens it compares, tex.web §507, do not run)
+        left.0.pop()?;
+        left.0.pop()?;
+        branched = true;
       } else if lookup_conditional(&t).is_some() {
         branched = true;
       } else if is("\\ifthenelse") {
@@ -273,15 +302,19 @@ impl Titled {
       {
         // (`\newcommand*\name[1][default]{body}`, which does not run here)
         left.starred();
-        left.argument()?;
+        let name = left.argument()?;
+        left.1.extend(name.unlist_ref().first());
         left.optional_argument();
         left.optional_argument();
         left.argument()?;
+      } else if left.1.contains(&t) {
+        // (what the definition itself defined, it may have given an argument: `\def\act{\nsec}\act`)
+        return None;
       } else {
         match meaning {
           Some(Stored::Expandable(defn)) => match defn.get_expansion() {
             Some(ExpansionBody::Tokens(body)) if is_read(&defn, body) => {
-              read.enter(&mut left, &t, &defn, depth + 1)?;
+              read.enter(&mut left, &defn, depth + 1)?;
             },
             _ => {
               left.pass_arguments(defn.get_parameters())?;
@@ -290,7 +323,8 @@ impl Titled {
           },
           Some(Stored::Constructor(defn)) => left.pass_arguments(defn.get_parameters())?,
           Some(Stored::Primitive(defn)) => left.pass_arguments(defn.get_parameters())?,
-          _ => {},
+          Some(_) => {},
+          None => return None,
         }
       }
     }
@@ -298,13 +332,7 @@ impl Titled {
   }
 
   /// The body of `definition` is read next, its arguments taken from what follows the call.
-  fn enter(
-    &mut self,
-    left: &mut Left,
-    name: &Token,
-    definition: &Expandable,
-    depth: u8,
-  ) -> Option<()> {
+  fn enter(&mut self, left: &mut Left, definition: &Expandable, depth: u8) -> Option<()> {
     let Some(ExpansionBody::Tokens(body)) = definition.get_expansion() else {
       return None;
     };
@@ -313,24 +341,83 @@ impl Titled {
       t.spelled_as(&T_CS!("\\__cmd_start:nNNnnn"))
         || t.spelled_as(&T_CS!("\\__cmd_start_expandable:nNNNNn"))
     });
-    if depth > STEPS || by_ltcmd && !name.with_cs_name(is_name_noun_cs) {
+    if depth > STEPS || by_ltcmd && !xparse_signature_is_optional(&body.unlist_ref()[1..]) {
       return None;
     }
     let parameters = definition
       .get_parameters()
       .map_or(&[][..], |p| p.get_parameters());
-    self.option |= left.0.is_empty() && parameters.iter().any(|p| p.optional);
+    // (it reads on behind the heading's call)
+    let at_end = left.0.is_empty();
+    if at_end && let Some(optional) = parameters.iter().find(|p| p.optional) {
+      self.option = true;
+      self.default = optional.extra.first().cloned();
+    }
     let mut args = left.call_arguments(definition);
     for (arg, parameter) in args.iter_mut().zip(parameters) {
       if !parameter.optional && (arg.is_none() || parameter.name != pin!("Plain")) {
         return None;
       }
-      // (the title `[opt]` gives is no part of the question)
-      arg.get_or_insert_with(|| Cow::Owned(Tokens::default()));
+      // (what `[opt]` gives is no part of the question, but a test may compare it)
+      if at_end || arg.is_none() {
+        *arg = Some(Cow::Owned(Tokens::new(vec![unknown()])));
+      }
     }
     left.push(&body.substitute_parameters(&args), depth);
     Some(())
   }
+}
+
+/// What stands in a definition read for an optional argument.
+fn unknown() -> Token { T_OTHER!("#") }
+
+impl Step {
+  /// `\stepcounter{<counter>}`, or `\addtocounter{<counter>}{<by>}`.
+  fn new(counter: String, by: Option<Tokens>, always: bool) -> Self {
+    let command = if by.is_some() {
+      "\\addtocounter"
+    } else {
+      "\\stepcounter"
+    };
+    let mut again = vec![T_CS!(command)];
+    for argument in std::iter::once(Tokens::new(Explode!(counter))).chain(by) {
+      again.push(T_BEGIN!());
+      again.extend(argument.unlist());
+      again.push(T_END!());
+    }
+    Step {
+      counter,
+      labels: false,
+      always,
+      again,
+    }
+  }
+}
+
+/// The heading of `unit` whose definition takes these `steps`: a `\label` names the last `\refstepcounter`'s number
+/// (latex.ltx:14956-14967); without one, the heading has its own counter's, or the first. The others are stepped beside it.
+fn numbered_by_hand((unit, numbers): (&str, bool), mut steps: Vec<Step>) -> Option<ByHand> {
+  let at = steps
+    .iter()
+    .rposition(|step| step.labels)
+    .or_else(|| steps.iter().position(|step| step.counter == unit))
+    .unwrap_or_default();
+  let again = |steps: Vec<Step>| {
+    // (behind a conditional, the heading's own follows its level, as its number does)
+    let sure = steps
+      .into_iter()
+      .filter(|step| step.always || numbers && step.counter == unit);
+    sure.flat_map(|step| step.again).collect()
+  };
+  let after = again(steps.split_off((at + 1).min(steps.len())));
+  let Step { counter, always, .. } = steps.pop()?;
+  Some(ByHand {
+    counter,
+    always,
+    before: again(steps),
+    after,
+    ..ByHand::default()
+  })
 }
 
 /// The heading a [`Titleless::Numbered`] opens takes another counter's number, until this is dropped: first its step, as
@@ -454,20 +541,6 @@ fn drops_argument(defn: &Expandable) -> bool {
   })
 }
 
-/// The refused definition the last argument of a heading's `\@startsection` names, and its name.
-fn refused_definition(last: &Tokens) -> Option<(Token, Rc<Expandable>)> {
-  let [name] = last.unlist_ref()[..] else {
-    return None;
-  };
-  if !name.with_str(|cs| cs.starts_with(REFUSED_HEADING)) {
-    return None;
-  }
-  match lookup_meaning(&name) {
-    Some(Stored::Expandable(definition)) => Some((name, definition)),
-    _ => None,
-  }
-}
-
 /// A counter's or a heading's name, text to LaTeX (`\csname c@<name>`).
 fn name_of(name: &Tokens) -> String { name.to_string().trim().to_string() }
 
@@ -480,9 +553,10 @@ fn body_without_arguments(definition: &Expandable) -> Option<Tokens> {
   Some(body.substitute_parameters(&std::array::from_fn::<_, 9, _>(|_| empty())))
 }
 
-/// The tokens of a definition left to read, the next one last, each with how many macros deep it stands.
+/// The tokens of a definition left to read, the next one last, each with how many macros deep it stands; and the commands
+/// it has defined so far.
 #[derive(Default)]
-struct Left(Vec<(Token, u8)>);
+struct Left(Vec<(Token, u8)>, Vec<Token>);
 
 impl Left {
   fn push(&mut self, tokens: &Tokens, depth: u8) {
@@ -500,7 +574,7 @@ impl Left {
       return Some(());
     }
     let here = self.0.clone();
-    let mut kept = Vec::new();
+    let (mut kept, mut defined) = (Vec::new(), None);
     for parameter in parameters {
       let before = self.0.len();
       if parameter.optional {
@@ -509,8 +583,11 @@ impl Left {
         while self.0.last()?.0.group_step() != 1 {
           self.0.pop();
         }
-      } else if parameter.name == pin!("RedefinableToken") || parameter.name == pin!("DefPlain") {
+      } else if parameter.name == pin!("RedefinableToken") {
+        defined = self.argument()?.unlist_ref().first().copied();
+      } else if parameter.name == pin!("DefPlain") {
         self.argument()?;
+        self.1.extend(defined);
       } else if parameter.name == pin!("Plain")
         || with(parameter.name, |name| name.ends_with("Token"))
       {
@@ -550,6 +627,22 @@ impl Left {
     }
   }
 
+  /// The amount an `\advance` adds, written in digits or `\@ne`.
+  fn amount(&mut self) -> Option<Tokens> {
+    self.skip_spaces();
+    if self.0.last()?.0.get_catcode() == Catcode::LETTER {
+      self.0.truncate(self.0.len().saturating_sub("by".len()));
+      self.skip_spaces();
+    }
+    if self.0.last()?.0.defined_as(&T_CS!("\\@ne")) {
+      return Some(Tokens::new(vec![T_OTHER!("1")]));
+    }
+    let digit = |t: &Token| t.with_str(|c| c == "-" || c.bytes().all(|c| c.is_ascii_digit()));
+    let digits = self.0.iter().rev().map(|(t, _)| *t);
+    let digits: Vec<Token> = digits.take_while(digit).collect();
+    (!digits.is_empty()).then(|| Tokens::new(digits))
+  }
+
   /// The next control sequence or active character, and how many macros deep it stands.
   fn next_command(&mut self) -> Option<(Token, u8)> {
     while let Some(next) = self.0.pop() {
@@ -564,11 +657,7 @@ impl Left {
   fn name(&mut self) -> Option<String> { self.argument().map(|name| name_of(&name)) }
 
   fn skip_spaces(&mut self) {
-    while self
-      .0
-      .last()
-      .is_some_and(|(t, _)| t.get_catcode() == Catcode::SPACE)
-    {
+    while self.0.last().is_some_and(|(t, _)| is_space(t)) {
       self.0.pop();
     }
   }
