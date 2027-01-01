@@ -3436,7 +3436,7 @@ LoadDefinitions!({
   short_inline::define()?;
 
   // `\begin{lstinline}` is LaTeX's `\begin` running this command (latex.ltx `\begin`: `\csname#1\endcsname`); listings.sty
-  // has no such environment, and Perl's (listings.sty.ltxml:90-95) took raw lines (2612.17342; KNOWN_PERL_ERRORS #1748).
+  // has no such environment, and Perl's (listings.sty.ltxml:90-95) took raw lines (2601.12813; KNOWN_PERL_ERRORS #1748).
 
   // \lstlisting — block listing environment. listings.sty:2275 makes `lstlisting` a `\lstnewenvironment`, whose options
   // are read under `\lst@setcatcodes` (:2206). Perl defines `\begin{lstlisting}` alone (listings.sty.ltxml:115), so a

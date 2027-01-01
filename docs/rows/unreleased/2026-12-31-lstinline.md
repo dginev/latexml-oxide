@@ -19,5 +19,5 @@ v0.8.2:
 
 ## Closes
 
-- LSTINLINEENV — `\begin{lstinline}` runs the command (2612.17342: the code of each `\pl` is back).
+- LSTINLINEENV — `\begin{lstinline}` runs the command (2601.12813: 101 Errors and a Fatal to 0; the row's 2612.17342 is not in the local copy).
 - LSTESCAPEINSIDEONEARG — a lone `escapeinside=!` installs no escape and clears the one before it (2510.12702).
