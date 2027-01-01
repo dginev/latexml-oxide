@@ -11,7 +11,7 @@
 //!  2. `00README.XXX` line tagged `toplevelfile` (legacy arXiv). The files either form tags `ignore` are no candidates
 //!     (Perl `Pack.pm::detect_source` `unlink`s those of the `.XXX`; we filter the list, safer outside a sandbox).
 //!  3. Pack.pm-derived likelihood scoring across every `.tex` / `.txt` / `.ltx`, else, as Perl's fallback, every
-//!     long-extensioned or extension-less file; where none of these shows a document ([`shows_document`]), the
+//!     long-extensioned or extension-less file; where none of these shows a document (`shows_document`), the
 //!     documents among all other files, of any name by a `\documentclass` in its first 64 KiB. Each file is read line
 //!     by line up to the line that decides, a format line not ending the search for its `\input`s. Files another one
 //!     reads in are excluded; `\documentclass` / `\documentstyle` and Mac-classic markers boost the score; bibtex /
@@ -663,20 +663,11 @@ fn unnamed_files(
     !known.contains(p)
       && !ignored.contains(p)
       && !is_pdf_magic(p)
-      && head_has_backslash(p)
+      && any_line(p, GUESS_CAP, |_, line| line.contains('\\').then_some(true))
       && !latexml_core::mouth::appears_binary(p)
       && (!matches!(names, Names::Any) || file_has_documentclass(p, GUESS_CAP))
   });
   files
-}
-
-/// Is there a backslash in the file's first [`GUESS_CAP`] bytes?
-fn head_has_backslash(path: &Path) -> bool {
-  use std::io::Read;
-  let mut head = Vec::new();
-  std::fs::File::open(path)
-    .and_then(|file| file.take(GUESS_CAP).read_to_end(&mut head))
-    .is_ok_and(|_| head.contains(&b'\\'))
 }
 
 /// The file an `\input{name}` in `tex_file` names, as Perl's veto resolves it (Pack.pm:141-147): `.tex` added to a
