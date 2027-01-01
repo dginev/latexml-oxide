@@ -1,0 +1,20 @@
+% mechanism: geometry.sty:983 `\@for\CurrentOption:=\@classoptionslist` leaves `\@nil` in the macro; latex.ltx:18829 empties it as the next
+%   package or class starts to load, so a class's `\OptionNotUsed` reads nothing (binding/content.rs `before_input_handle_options`).
+% witness: 2102.06783
+% oracle:  pdflatex (TL 2025) 0 `!`; "x"
+% engines: rust MAIN1756 1 error (`\@nil` undefined); MAIN080 0 (it did not read geometry.sty)
+% status:  RED (MAIN1756) -> GREEN (CURROPTION)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<p>x</p>`
+\begin{filecontents*}[overwrite]{lxcocalc.cls}
+\ProvidesClass{lxcocalc}
+\RequirePackage[a4paper]{geometry}
+\RequirePackage{calc}
+\OptionNotUsed
+\LoadClass{article}
+\end{filecontents*}
+\documentclass[10pt]{lxcocalc}
+\begin{document}
+x
+\end{document}

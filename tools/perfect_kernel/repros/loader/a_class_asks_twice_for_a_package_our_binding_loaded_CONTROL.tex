@@ -1,0 +1,22 @@
+% mechanism: the class's second request for xspace is a repeat in TeX too: geometry's `\@nil` stays and `\OptionNotUsed` errs.
+% witness: none (the control of a_class_asks_for_a_package_our_binding_loaded_first)
+% oracle:  pdflatex (TL 2025) 1 `!` (Undefined control sequence `\@nil`)
+% engines: rust MAIN1756 1 error
+% requires: french.ldf
+% status:  GREEN (a control)
+% row:     errors 1
+% row:     warnings 0
+% row:     has `name="Résumé"`
+\begin{filecontents*}[overwrite]{lxcotwice.cls}
+\ProvidesClass{lxcotwice}
+\RequirePackage[french]{babel}
+\RequirePackage{xspace}
+\RequirePackage[a4paper]{geometry}
+\RequirePackage{xspace}
+\OptionNotUsed
+\LoadClass{article}
+\end{filecontents*}
+\documentclass[10pt]{lxcotwice}
+\begin{document}
+\begin{abstract}Z\end{abstract}
+\end{document}

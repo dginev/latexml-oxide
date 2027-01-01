@@ -1,0 +1,19 @@
+% mechanism: LaTeX refuses a load in an option's code (latex.ltx:18931 `\@badrequireerror`) and the option stands; ours makes the load, which
+%   empties `\CurrentOption`, and gives the option back after it (binding/content.rs `OptionKept`).
+% witness: none (synthetic)
+% oracle:  pdflatex (TL 2025) 1 `!` ("\RequirePackage or \LoadClass in Options Section"); "in=macro:->blue;"
+% engines: rust MAIN1756 as expected
+% status:  GREEN (a control)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `in=macro:-&gt;blue;`
+\begin{filecontents*}[overwrite]{lxcoload.sty}
+\ProvidesPackage{lxcoload}
+\providecommand\recs{}\providecommand\rec[1]{\edef\x{#1=\meaning\CurrentOption;}\expandafter\g@addto@macro\expandafter\recs\expandafter{\x}}
+\DeclareOption{blue}{\RequirePackage{calc}\rec{in}}\ProcessOptions\relax
+\end{filecontents*}
+\documentclass[10pt]{article}
+\usepackage[blue]{lxcoload}
+\begin{document}
+\texttt{\recs}
+\end{document}

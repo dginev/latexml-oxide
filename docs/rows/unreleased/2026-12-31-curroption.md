@@ -1,0 +1,21 @@
+## Rows
+
+v0.8.2:
+
+  - EPTCSEMAILFONTSIZE — [bindings] eptcs: `\email{\fontsize{8}{9}\selectfont a@b.c}` in `\author` is an undefined `\@nil` Error at
+    `\maketitle`; pdflatex none. `\small` there is right. Not `\CurrentOption`'s `\@nil`. Site: `eptcs_cls.rs:59`
+    (`\lx@address@urlfont`); the reader that errs is not found. Witness 1506.03556 (0 Errors on 0.8.0,
+    though this small case errs there too); 1
+
+## Notes
+
+- PROCESSOPTIONSXNAME: in a `\DeclareOptionX` key's code `\CurrentOption` is empty (0.8.0: `unknownkeyserror`); pdflatex has the key's name (xkeyval.sty:110-116). No paper seen.
+- KEYOPTIONKEPT: after `[labelsep=period]{caption}`, `{subcaption}`, `{todonotes}` the macro holds the option until the next load; pdflatex has it empty. `ProcessKeyOptions!` follows the kernel's rule.
+- CLASSOPTIONTWICE: `\ProcessOptions*` in a class runs each of its options twice (Perl too); latex.ltx:18573-18586 leaves the class list out when a class is read. No paper seen.
+
+## Closes
+
+- CURRENTOPTIONKEPT: `\CurrentOption` is emptied as a package or class starts to load and after `\ProcessOptions`, and `\ExecuteOptions`
+  puts back the option it found (latex.ltx:18829, :18595, :18609-18615; `binding/content.rs`). Guards: rows
+  `loader/{current_option_is_emptied_as_the_next_package_loads,current_option_is_empty_after_processoptions,`
+  `executeoptions_gives_the_option_back,a_class_asks_for_a_package_our_binding_loaded_first}`.

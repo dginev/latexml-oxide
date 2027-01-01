@@ -1,0 +1,18 @@
+% mechanism: the kernel's `\ProcessKeyOptions` leaves its last option in `\CurrentOption` (latex.ltx:19361); only `\ProcessOptions` empties it.
+% witness: none (synthetic)
+% oracle:  pdflatex (TL 2025) 0 `!`; "zed=macro:->zed;after=macro:->zed;"
+% engines: rust MAIN1756 as expected
+% status:  GREEN (a control)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `zed=macro:-&gt;zed;after=macro:-&gt;zed;`
+\begin{filecontents*}[overwrite]{lxcokey.sty}
+\ProvidesPackage{lxcokey}
+\providecommand\recs{}\providecommand\rec[1]{\edef\x{#1=\meaning\CurrentOption;}\expandafter\g@addto@macro\expandafter\recs\expandafter{\x}}
+\DeclareKeys[lxcokey]{zed.code=\rec{zed}}\ProcessKeyOptions[lxcokey]\rec{after}
+\end{filecontents*}
+\documentclass[10pt]{article}
+\usepackage[zed]{lxcokey}
+\begin{document}
+\texttt{\recs}
+\end{document}

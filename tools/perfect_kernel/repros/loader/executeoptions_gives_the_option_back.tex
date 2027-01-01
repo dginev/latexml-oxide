@@ -1,0 +1,21 @@
+% mechanism: latex.ltx:18609-18615 `\ExecuteOptions` puts back the option it found, so an option's code that executes others still reads its own
+%   name (binding/content.rs `execute_options`).
+% witness: none (synthetic)
+% oracle:  pdflatex (TL 2025) 0 `!`; "a=macro:->a;outer=macro:->;a=macro:->a;b=macro:->b;"
+% engines: rust MAIN1756, MAIN080 "a=…a;outer=…a;a=…a;b=…a;"
+% status:  RED (MAIN1756) -> GREEN (CURROPTION)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `a=macro:-&gt;a;outer=macro:-&gt;;a=macro:-&gt;a;b=macro:-&gt;b;`
+\begin{filecontents*}[overwrite]{lxcoexec.sty}
+\ProvidesPackage{lxcoexec}
+\providecommand\recs{}\providecommand\rec[1]{\edef\x{#1=\meaning\CurrentOption;}\expandafter\g@addto@macro\expandafter\recs\expandafter{\x}}
+\DeclareOption{a}{\rec{a}}\DeclareOption{b}{\ExecuteOptions{a}\rec{b}}
+\ExecuteOptions{a}\rec{outer}
+\ProcessOptions\relax
+\end{filecontents*}
+\documentclass[10pt]{article}
+\usepackage[b]{lxcoexec}
+\begin{document}
+\texttt{\recs}
+\end{document}
