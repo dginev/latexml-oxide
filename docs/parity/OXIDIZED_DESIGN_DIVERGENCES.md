@@ -29032,20 +29032,22 @@ errs ("Argument of \mathaccentV has an extra }", 4 `!`).
 **Rust**: amsmath_sty.rs `define_ams_macro_accent` makes `\hat` `\mathaccentV{hat}05E` and then runs amsmath.sty:777 and
 :758, for amsmath's 11 accents. `\mathaccentV` reads the accentee (:811). With an accent's own name and slot it is
 LaTeXML's accent over that argument (`\lx@ams@accent`, through #721's reader), from `\hat` or written out; with another
-slot it is amsmath's `\mathaccent` (a document's `\mathaccentV{bar}0xx`, 1503.00176); outside math it gives amsmath's
-error (:829). A document's own `\def\mathaccentV` is what every accent then calls, with TeX's errors. So a copy of accents.sty that expands `\grave␣` in an `\xdef` gets what it gets from amsmath (1310.4568,
-22 Errors → 0), and an accent that stands last in another accent's argument has an empty nucleus, as `\macc@nested`
-gives it (1409.2586 `\tilde{\nabla\tilde}`). The undefine is required: the dump's `\hat␣` (latex.ltx's
-`\DeclareMathAccent`) would make `\MakeRobust` a no-op. `\Tilde`… are bound by `Let!` after them, each its own wrapper
-`\protect \Tilde␣` (#315). amsfonts' `\widehat#1` and `\widetilde#1` stay non-robust, as amsfonts.sty:78-87 makes them,
-and so do the accents of the AMS-TeX format (amstex.rs loads this binding under plain TeX, where `\MakeRobust` is
-undefined; amstex.tex:1533-1543 `\def\hat{\mathaccent"\accentclass@05E }`). An AMS-TeX document read with the LaTeX pool
-(`\documentstyle{amsppt}`) has `\MakeRobust` and gets the robust form; its output is unchanged but for `\meaning\hat`
-(pdftex `macro:->\mathaccent "\accentclass@ 05E `, before the binding's macro body). Two readers of an accent's
-definition look through the wrapper with one helper, `robust_wrapper_target`: #721's `classify_undelimited_argument`
-(nested accents and the call reading unchanged, the four ams-internals accent repros byte-identical) and accents.sty's
-`\lx@if@isaccent` (Perl's "one argument is an accent" test, accents.sty.ltxml:39-47), so `\underaccent{\hat}{x}` keeps
-its UNDERACCENT hat. The effects:
+slot it is amsmath's `\mathaccent` (a document's `\mathaccentV{bar}0xx`, 1503.00176); in text it is the accent with the
+kernel accent's Warning, where amsmath errs (:829; 2512.08917, 2006.16998: the accent stands in text by other faults of
+ours). A document's own `\def\mathaccentV` is what every accent then calls, with TeX's errors. So a copy of accents.sty
+that expands `\grave␣` in an `\xdef` gets what it gets from amsmath (1310.4568, 22 Errors → 0), and an accent that
+stands last in another accent's argument has an empty nucleus, as `\macc@nested` gives it (1409.2586
+`\tilde{\nabla\tilde}`). The undefine is required: the dump's `\hat␣` (latex.ltx's `\DeclareMathAccent`) would make
+`\MakeRobust` a no-op. `\Tilde`… are bound by `Let!` after them, each its own wrapper `\protect \Tilde␣` (#315).
+amsfonts' `\widehat#1` and `\widetilde#1` stay non-robust, as amsfonts.sty:78-87 makes them, and so do the accents of
+the AMS-TeX format (amstex.rs loads this binding under plain TeX, where `\MakeRobust` is undefined; amstex.tex:1533-1543
+`\def\hat{\mathaccent"\accentclass@05E }`). An AMS-TeX document read with the LaTeX pool (`\documentstyle{amsppt}`) has
+`\MakeRobust` and gets the robust form; its output is unchanged but for `\meaning\hat` (pdftex `macro:->\mathaccent
+"\accentclass@ 05E `, before the binding's macro body). Two readers of an accent's definition look through the wrapper
+with one helper, `robust_wrapper_target`: #721's `classify_undelimited_argument` (nested accents and the call reading
+unchanged, the four ams-internals accent repros byte-identical) and accents.sty's `\lx@if@isaccent` (Perl's "one
+argument is an accent" test, accents.sty.ltxml:39-47), so `\underaccent{\hat}{x}` keeps its UNDERACCENT hat. The
+effects:
 - `\equal{\hat}{}`, `\feat[\Tilde]` and `\protected@edef\x{\hat}` convert cleanly (2509.20986: 62 Errors → 0, XML
   byte-identical);
 - `\meaning\hat` is `macro:->\protect \hat  `, as in pdflatex;

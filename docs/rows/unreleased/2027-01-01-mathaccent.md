@@ -8,8 +8,12 @@ v0.8.2:
   - REVTEX209BBB — [binding] `\documentstyle[aps,amssymb]{revtex}`, `$\Bbb{R}$ and $x{\Bbb} C$`: 6 Errors and the `C` is lost, 0 in
     0.8.0. `revsymb_sty.rs` has a `\Bbb{}` of its own, which does not read as amsfonts' (`ObsoleteAlphabet`). TeX Live has no
     `revtex.cls`: read RevTeX 3.1's own `\Bbb` first (arXiv's old trees have it). No paper of 468 searched; 1
-  - ACCENTINTEXTTWICE — [diagnostics] `A \hat x Z` under amsmath gives amsmath's Error (:829) and our older Warning for one fault;
-    in a `\section` title the Error comes twice. The Warning should give way where the Error was raised; 1
+  - ACCENTINTEXT — [diagnostics] `A \hat x Z` under amsmath: amsmath errs ("\hat allowed only in math mode", :829), ours warns, as
+    for a kernel accent. An Error, for the owner to rule, only once the two faults that put an accent in text are cured
+    (BIBANNOTE; `\def` of a CJK sign as a definer of two arguments, 2006.16998), and then in the Warning's place; 1
+  - BIBANNOTE — [bibliography] the `annote` of a `.bib` entry is digested and printed ("Note: …"), which neither BibTeX's
+    base styles nor 2512.08917's does (`bibtex.rs` `\bib@field@default@annote`; Perl BibTeX.pool.ltxml:680); there it holds
+    formulas without `$`, 4 Errors. Minimal: `\newcommand\x{a^b}` and `annote = {\x}`, 1 Error, pdflatex 0 `!`; 1
 
 LONG_TAIL:
 
@@ -24,8 +28,8 @@ LONG_TAIL:
   all three); ours sets the one letter, as 0.8.0. A full switch would follow the PDF against the author's meaning.
 - amsmath's `\hat␣` is `\mathaccentV{hat}05E`, without a parameter, and `\mathaccentV` with an accent's own slot is LaTeXML's
   accent (OD 1310). An accent written out (`\mathaccentV{hat}05E{D}` in a revtex bibnote) has `tex="\hat{D}"` now.
-- An accent in text (`A \hat x`) gives amsmath's Error "\hat allowed only in math mode" beside our Warning, as pdflatex
-  errs; its accent stays.
+- An accent in text (`A \hat x`) warns and stays, as a kernel accent does; amsmath errs there (row ACCENTINTEXT). So does one
+  written out in text, `\mathaccentV{hat}05E{x}`, which had amsmath's Error before; with a slot not its own it still has.
 
 ## Closes
 

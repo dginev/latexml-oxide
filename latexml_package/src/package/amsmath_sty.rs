@@ -2648,19 +2648,12 @@ LoadDefinitions!({
   Let!("\\Bar", "\\bar");
   Let!("\\Vec", "\\vec");
   // amsmath.sty:811-831: LaTeXML's accent for an accent's own name and slot (`\lx@ams@accent`; bibnotes: 2008.11212,
-  // 1309.7027, 2004.12163, 1811.07295), else the slot's accent, never the macro so named (1503.00176, 1710.11113). The
-  // depth test (:814-826) is left out: but for the empty nucleus (:870) it changes only TeX's kerning.
+  // 1309.7027, 2004.12163, 1811.07295; in text a Warning, OD #1310: 2512.08917, 2006.16998), else the slot's, never the
+  // macro so named (1503.00176, 1710.11113). :814-826 is left out: but for :870 it changes only TeX's kerning.
   DefMacro!(
     "\\mathaccentV{}{}{}{}{}",
     "\\lx@ams@accent{#1}{#2}{#3}{#4}{#5}{\\ifmmode\\mathaccent\"\\accentclass@#2#3#4{#5}\\else\\expandafter\\nonmatherr@\\csname #1\\endcsname\\fi}"
   );
-  // (looked at where it is digested: an `\edef\x{\hat{x}}` in text keeps its accent, which a formula may use; by the
-  // accent's name, as that `\edef` would expand the accent itself)
-  DefPrimitive!("\\lx@ams@check@math{}", sub[(name)] {
-    if !lookup_bool("IN_MATH") {
-      digest(Tokens!(T_CS!("\\nonmatherr@"), T_CS!(s!("\\{name}"))))?;
-    }
-  });
   DefMacro!("\\@amsmath@err", "\\PackageError{amsmath}");
   DefMacro!(
     "\\nonmatherr@{}",
@@ -3324,15 +3317,7 @@ pub fn define_undelimited_argument() -> Result<()> {
       return Ok(otherwise);
     }
     let reader = s!("\\{name}");
-    let typeset = undelimited_argument("amsmath", &reader, Tokens!(kernel), accentee, true)?;
-    if lookup_bool("IN_MATH") {
-      return Ok(typeset);
-    }
-    let mut checked = vec![T_CS!("\\lx@ams@check@math"), T_BEGIN!()];
-    checked.extend(Explode!(name));
-    checked.push(T_END!());
-    checked.extend(typeset.unlist());
-    Ok(Tokens::new(checked))
+    undelimited_argument("amsmath", &reader, Tokens!(kernel), accentee, true)
   });
   // The same for the one-argument accents of AMS-TeX's format (`define_macro_accent`): its name in an accent's
   // body is what makes that accent, as its argument, a nested accent (`classify_undelimited_argument`).
