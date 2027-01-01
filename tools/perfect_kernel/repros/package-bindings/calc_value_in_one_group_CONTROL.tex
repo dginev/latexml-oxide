@@ -1,0 +1,29 @@
+% oracle:  pdflatex (0 `!`), the values of the rows
+% engines: rust MAIN1799 = these values
+% expect:  one pair of braces, a space before a bare length, and calc's own commands read as they did; the space after an
+%          assignment is text (M)
+% status:  GREEN (MAIN1799, SIZEKEYS)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `A=56.9055pt; B=113.81099pt; C=113.811pt; D=170.71649pt; E=170.71649pt; F=56.90549pt; G=14.22638pt; H=56.9055pt; I=28.45274pt; J=170.71652pt; K=-28.45277pt; L=28.45274pt plus 2.0pt;`
+% row:     has `M= after;`
+\documentclass{article}
+\usepackage{calc}
+\newlength\Q \newlength\W \setlength\W{3cm}
+\newcommand\val[3]{{#2\setlength\Q{#3}\xdef\res{\the\Q}}#1=\res;}
+\begin{document}
+\val{A}{}{ {2cm} }
+\val{B}{}{{2cm+1cm}*2}
+\val{C}{\def\w{ 2cm }}{\w + \w}
+\val{D}{\def\w{ (1cm+2cm)*2}}{\w}
+\val{E}{}{{(1cm+2cm)}*2}
+\val{F}{}{\widthof{\rule{1cm}{1pt}}+1cm}
+\val{G}{}{\W*\real{0.5}-{1cm}}
+\val{H}{}{\W*{2}/3}
+\val{I}{}{\minof{1cm}{{2cm}}}
+\val{J}{\def\w{{\W}}}{\w*2}
+\val{K}{}{-\W+\dimexpr1cm+1cm\relax}
+\val{L}{}{1cm plus 2pt}
+
+M=\setlength\Q{ {2cm} } after;
+\end{document}

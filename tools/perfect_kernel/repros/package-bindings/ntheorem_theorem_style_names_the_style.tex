@@ -1,0 +1,16 @@
+% witness: 1203.0900 (magyar.ldf:1033 `\the\theorem@style`)
+% oracle:  pdflatex 0 errors, "[plain][change][plain][plain][break]" and a warning for `nosuch` (ntheorem.sty:572-579)
+% engines: rust 0.8.0 and MAIN1799 6 errors
+% expect:  0 errors, 1 warning; as pdflatex
+% status:  RED (0.8.0, MAIN1799) -> GREEN (BINDGAPS6)
+% row:     errors 0
+% row:     warnings 1
+% row:     has `[plain][change][plain][plain][break]`
+\documentclass{article}
+\usepackage{ntheorem}
+\makeatletter\newcommand\thst{\the\theorem@style}\makeatother
+\begin{document}
+[\thst]{\theoremstyle{change}[\thst]}[\thst]\theoremstyle{nosuch}[\thst]\theoremstyle{break}[\thst]
+\newtheorem{thm}{Theorem}
+\begin{thm}[Opt] A.\end{thm}
+\end{document}

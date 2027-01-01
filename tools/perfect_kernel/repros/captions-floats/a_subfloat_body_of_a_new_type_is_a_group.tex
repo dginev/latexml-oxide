@@ -1,0 +1,22 @@
+% witness: synthetic (`\newsubfloat` builds its macros at run time, apart from the figure's and table's)
+% oracle:  pdflatex 0 errors: A and B in their cells, "(a) One" not bold
+% engines: rust 0.8.0 10 errors, MAIN1799 11
+% expect:  0 errors; as pdflatex
+% status:  RED (0.8.0, MAIN1799) -> GREEN (BINDGAPS6)
+% row:     errors 0
+% row:     count 1 `<caption><tag close=" ">(a)</tag>One</caption>`
+% row:     has `<text font="bold">A</text>`
+% row:     has `<p>B</p>`
+\documentclass{article}
+\usepackage{float}
+\usepackage{subfig}
+\newfloat{prog}{tbp}{lop}
+\newsubfloat{prog}
+\begin{document}
+\begin{prog}
+\begin{tabular}{cc}
+\subfloat[One]{\bfseries\let\amp=&A} & \subfloat{\let\amp=&B}\\
+\end{tabular}
+\caption{P}
+\end{prog}
+\end{document}

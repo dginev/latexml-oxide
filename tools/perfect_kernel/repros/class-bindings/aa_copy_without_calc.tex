@@ -1,0 +1,28 @@
+% mechanism: aa.cls loads calc from v8 on; no copy of v5.0-v7.0 does. The binding loaded it for every version
+%   (Perl aa_support.sty.ltxml:48), so a size with stray letters, which TeX sets as text in a box graphicx discards, was
+%   calc's Error
+% witness: astro-ph0510269 (`width=8cmi`), astro-ph0302276 (`0.65\hsize.`), astro-ph0403545, astro-ph0603515, 1509.05448
+% oracle:  pdflatex (TL 2025, -no-shell-escape): 0 `!`, "Gap: -1cm[56.9055pt].", the picture 2cm wide; twin `aa_copy_with_calc`
+% engines: rust MAIN1801 1 Error ("calc expected to see one of"); 0.8.0 0 Errors;
+%   both, and Perl (0 Errors), load calc and compute 28.45pt
+% expect:  0 errors, 0 warnings, the picture 56.9pt wide
+% status:  RED (MAIN1801) -> GREEN (AATABLES)
+% requires: example-image.png
+% row:     errors 0
+% row:     has `<p>Gap: -1cm[56.9055pt].</p>`
+% row:     has `<p>Calc: absent.</p>`
+% row:     has `options="width=56.9055pt,keepaspectratio=true"`
+\begin{filecontents*}[overwrite]{aa.cls}
+\ProvidesClass{aa}[2010/20/02 v7.0]
+\LoadClass[twocolumn]{article}
+\end{filecontents*}
+\documentclass{aa}
+\usepackage{graphicx}
+\begin{document}
+\newlength\gap
+Gap: \setlength\gap{2cm-1cm}[\the\gap].
+
+Calc: \makeatletter\@ifpackageloaded{calc}{loaded}{absent}\makeatother.
+
+\includegraphics[width=2cmi]{example-image.png}
+\end{document}

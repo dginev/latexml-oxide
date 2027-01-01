@@ -1,0 +1,17 @@
+% witness: SIUNITSLOADS matrix (synthetic)
+% oracle:  pdflatex 0 errors, no warning on a column: "(x) [y]"
+% engines: rust 0.8.0 and MAIN1796: "Tabular column type "S" overwritten with siunitx definition.", x set as a number
+% expect:  a SIunits document has no siunitx columns
+% status:  RED (MAIN1796) -> GREEN (SIUNITSLOADS; OXIDIZED_DESIGN_DIVERGENCES 565)
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     page `(x) [y]`
+\documentclass{article}
+\usepackage{array}
+\usepackage{SIunits}
+\newcolumntype{S}{>{(}r<{)}}
+\newcolumntype{s}{>{[}l<{]}}
+\begin{document}
+\begin{tabular}{Ss}x&y\\\end{tabular}
+\end{document}

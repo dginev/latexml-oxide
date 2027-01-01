@@ -1946,7 +1946,8 @@ LoadDefinitions!({
     assign_value(FA_STYLE, Stored::String(pin(style.to_string())), None);
   });
   assign_value(FA_STYLE, Stored::String(pin("solid")), None);
-  DefPrimitive!("\\lx@fontawesome@warn@unmapped", { fa_warn_unmapped()?; });
+  // (global, as its hook: a standalone sub-document loads the package in a group, 2608.10837)
+  DefPrimitive!("\\lx@fontawesome@warn@unmapped", { fa_warn_unmapped()?; }, scope => Some(Scope::Global));
   after_end_document_hooks(TokenizeInternal!(r"\lx@fontawesome@warn@unmapped"))?;
 
   // Perl L27-1485: the 1373 \faXxx convenience macros, each \faPreselectedIcon{name} as the package's mapping makes

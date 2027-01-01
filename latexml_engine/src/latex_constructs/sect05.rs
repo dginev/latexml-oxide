@@ -5897,9 +5897,10 @@ pub(crate) fn title_page_print_tokens(inject: &[Token]) -> Tokens {
   if lookup_value(CLASS_AUTHOR_READER).is_some() {
     run.push(T_CS!("\\lx@class@author@reader"));
   }
+  // (the title and the date stand in article.cls's `{center}`, whose `\\` is LaTeX's)
   run.extend(
     mouth::tokenize_internal(
-      r"\def\lx@kernel@maketitle{\lx@title@page@stand@in{\@title\par}{\begin{tabular}[t]{c}\@author\end{tabular}\par}{\@date\par}}",
+      r"\def\lx@kernel@maketitle{\lx@title@page@stand@in{\let\\\@normalcr\@title\par}{\begin{tabular}[t]{c}\@author\end{tabular}\par}{\let\\\@normalcr\@date\par}}",
     )
     .unlist(),
   );

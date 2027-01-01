@@ -1121,7 +1121,12 @@ fn def_discarded_hook(proto: &str) -> Result<()> {
   let body = mouth::tokenize_internal(TeXString::assembled(s!(
     "\\biblatex@discarded@hook{{{args}}}"
   )));
-  def_macro(cs, params, ExpansionBody::Tokens(body), None)?;
+  // (each is a `\newrobustcmd*` in biblatex.sty, as `\newbibmacro`, :2348: an `\edef` leaves it whole)
+  let options = ExpandableOptions {
+    protected: true,
+    ..ExpandableOptions::default()
+  };
+  def_macro(cs, params, ExpansionBody::Tokens(body), Some(options))?;
   Ok(())
 }
 
@@ -3867,7 +3872,9 @@ LoadDefinitions!({
     assign_value("lx@bibliography@class", pin("ltx_nodisplay"), None);
     Ok(Vec::new())
   });
-  DefMacro!("\\biblatex@unprinted@bibliography", sub[_args] { Ok(blx_unprinted_bibliography()) });
+  // (global, as its hook: a standalone sub-document loads the package in a group)
+  DefMacro!("\\biblatex@unprinted@bibliography", sub[_args] { Ok(blx_unprinted_bibliography()) },
+    scope => Some(Scope::Global));
   after_end_document_hooks(TokenizeInternal!(r"\biblatex@unprinted@bibliography"))?;
   DefMacro!(
     "\\blx@key@bibcheck{}",
@@ -4150,7 +4157,8 @@ LoadDefinitions!({
   def_discarded_hook("\\providebibmacro OptionalMatch:* {}[][]{}")?;
   DefMacro!(
     "\\renewbibmacro OptionalMatch:* {}[][]{}",
-    r"\biblatex@discarded@hook{#1#2#3#4#5}\lx@blx@note@macro{#2}{#5}"
+    r"\biblatex@discarded@hook{#1#2#3#4#5}\lx@blx@note@macro{#2}{#5}",
+    protected => true // biblatex.sty:2359: `\DeclareFieldFormat`'s `\edef` may meet it (2611.26266)
   );
   def_discarded_hook("\\newbibmacro OptionalMatch:* {}[][]{}")?;
   def_macro_noop("\\restorebibmacro OptionalMatch:* {}")?;

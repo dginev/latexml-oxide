@@ -1,0 +1,16 @@
+% witness: 2609.34643 (13 proofs, `\begin{proof}[of Theorem 1]` without the word "Proof")
+% oracle:  pdflatex 0 errors, "Proof One. Proof [of Theorem 1] Two. Beweis Three." (jmlrutils.sty:445-448)
+% engines: rust 0.8.0 and MAIN1799 0 errors, "of Theorem 1. Two."
+% expect:  0 errors; each proof headed by `\proofname`, bold, no period; the option in the text
+% status:  RED (0.8.0, MAIN1799) -> GREEN (BINDGAPS6)
+% row:     errors 0
+% row:     count 2 `<title class="ltx_runin" font="bold">Proof</title>`
+% row:     count 1 `<title class="ltx_runin" font="bold">Beweis</title>`
+% row:     has `[of Theorem 1] Two.`
+\documentclass{jmlr}
+\begin{document}
+\begin{proof} One. \end{proof}
+\begin{proof}[of Theorem 1] Two. \end{proof}
+\renewcommand{\proofname}{Beweis}
+\begin{proof} Three. \end{proof}
+\end{document}

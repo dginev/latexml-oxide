@@ -1,0 +1,11 @@
+% witness: 1110.5175 (`\linespacing` undefined)
+% oracle:  pdflatex 0 errors, "Before 14.0pt; After." (amsart.cls:224, aomart.cls:143)
+% engines: rust 0.8.0 and MAIN1799 2 errors
+% expect:  0 errors; as pdflatex
+% status:  RED (0.8.0, MAIN1799) -> GREEN (BINDGAPS6)
+% row:     errors 0
+% row:     has `Before 14.0pt;`
+\documentclass{aomart}
+\begin{document}
+Before \the\linespacing; \vskip .5\linespacing plus .2\linespacing After.
+\end{document}
