@@ -14,7 +14,10 @@ v0.8.2:
     comment to TeX (`\begin{align*}a &= \lstinline{b % c⏎d}\end{align*}`), code to ours; no paper seen.
   - `{lstinline}` typed with its code on lines of its own and no delimiter is an Error, as in TeX (the code's first
     character is the delimiter); no use of `\begin{lstinline}` in the 2,252 listings papers of the census.
+  - Keys listings pads (listings.sty:377-379, :386): `escapeinside` is the only one ours reads; `keywordcommentsemicolon`,
+    `frameshape`, `basewidth` and `spread` are stored with no reader.
 
 ## Closes
 
 - LSTINLINEENV — `\begin{lstinline}` runs the command (2612.17342: the code of each `\pl` is back).
+- LSTESCAPEINSIDEONEARG — a lone `escapeinside=!` installs no escape and clears the one before it (2510.12702).

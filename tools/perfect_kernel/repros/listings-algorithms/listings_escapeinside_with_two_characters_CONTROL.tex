@@ -1,0 +1,30 @@
+% The forms papers write beside a lone `escapeinside=!`: two bare characters, the same or not, two groups, spaces between them.
+% shape of: 2510.12702 (`escapeinside=!`; here with a close)
+% oracle:  pdflatex 0 errors: "z" bold four times, no delimiter printed; "Tail."
+% expect:  0 errors; four escapes
+% status:  GREEN (MAIN1766), GREEN (LSTINLINE)
+% row:     errors 0
+% row:     warnings 0
+% row:     count 4 `font="typewriter bold"`
+% row:     lacks `|`
+% row:     lacks `textbf`
+% row:     has `<p>Tail.</p>`
+\documentclass{article}
+\usepackage{listings}
+\lstset{basicstyle=\ttfamily}
+\begin{document}
+\begin{lstlisting}[escapeinside=||]
+a |\textbf{z}| b_c
+\end{lstlisting}
+\begin{lstlisting}[escapeinside=`']
+a `\textbf{z}' b_c
+\end{lstlisting}
+\begin{lstlisting}[escapeinside={(*}{*)}]
+a (*\textbf{z}*) b_c
+\end{lstlisting}
+\begin{lstlisting}[escapeinside={{!} {?}}]
+a !\textbf{z}? b_c
+\end{lstlisting}
+
+Tail.
+\end{document}

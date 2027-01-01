@@ -1,0 +1,27 @@
+% A one-argument `escapeinside` also clears the escape before it (lstmisc.sty:344 `\let\lst@DefEsc\@empty`); ours kept the old one
+% running. Given on the environment, its own end mark raised an Error.
+% shape of: 2510.12702 (`escapeinside=!`)
+% oracle:  pdflatex 0 errors: "(*\textbf{z}*)" printed as code and "!=" in the first, "z" bold in the second; "Tail."
+% engines: rust MAIN1766: 1 error, the "!" lost and "z" bold in the first
+% expect:  0 errors; the first listing all code, the second's escape (two arguments) runs
+% status:  RED (MAIN1766) -> GREEN (LSTINLINE)
+% row:     errors 0
+% row:     warnings 0
+% row:     count 2 `<listingline`
+% row:     count 1 `!=`
+% row:     count 1 `textbf`
+% row:     count 1 `font="typewriter bold"`
+% row:     has `<p>Tail.</p>`
+\documentclass{article}
+\usepackage{listings}
+\lstset{basicstyle=\ttfamily,escapeinside={(*}{*)}}
+\begin{document}
+\begin{lstlisting}[escapeinside=!]
+a != (*\textbf{z}*) b_c
+\end{lstlisting}
+\begin{lstlisting}
+a (*\textbf{z}*) b_c
+\end{lstlisting}
+
+Tail.
+\end{document}
