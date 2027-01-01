@@ -1,0 +1,14 @@
+% witness: 2308.07333 (`\xapptocmd{\figure}{\begin{center}}`)
+% oracle:  pdflatex 0 errors: the figure's body in a `{center}` of its own (latex.ltx:15359-15362: the hook `env/figure/begin`
+%          runs before `\figure`, the appended code after it)
+% engines: rust 4 Errors, 0.8.0 4, perl 0: etoolbox_sty.rs turns the append on a native environment into that hook, so the
+%          `{center}` opens outside the float
+% expect:  0 errors; "BodyF" in the figure
+% status:  RED (no guard)
+\documentclass{article}
+\usepackage{etoolbox}
+\apptocmd{\figure}{\begin{center}}{}{}
+\pretocmd{\endfigure}{\end{center}}{}{}
+\begin{document}
+\begin{figure}BodyF\end{figure}
+\end{document}
