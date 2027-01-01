@@ -339,6 +339,21 @@ fn bbl_source(value: Tokens) -> String {
   ])
 }
 
+/// The TeX that prints a `\verb` value as it stands where the field is read as TeX: the characters the BibTeX pool's own
+/// escaping leaves to TeX (`escape_bib_data_specials` has `_ ^ # % &`).
+fn verb_as_tex(value: &str) -> String {
+  let mut out = String::with_capacity(value.len());
+  for c in value.chars() {
+    match c {
+      '\\' => out.push_str("\\textbackslash{}"),
+      '~' => out.push_str("\\textasciitilde{}"),
+      '{' | '}' => out.extend(['\\', c]),
+      _ => out.push(c),
+    }
+  }
+  out
+}
+
 /// Replace the named control words of `text` (with the space that ends one).
 fn bbl_replace_macros(text: &str, macros: &[(&str, &str)]) -> String {
   let mut out = String::with_capacity(text.len());
@@ -3273,6 +3288,8 @@ LoadDefinitions!({
       return Ok(Tokens::default());
     };
     if BBL_FIELDS.contains(&name.as_str()) {
+      // (the BibTeX pool reads a doi, url or file raw, an eprint as TeX: 2409.00303's ends in a backslash)
+      let value = if name == "eprint" { verb_as_tex(&value) } else { value };
       with_bbl_entry(|entry| entry.fields.push((name, value)));
     }
     Ok(Tokens!(T_CS!("\\endgroup")))
