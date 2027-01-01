@@ -1,5 +1,5 @@
 % mechanism: LaTeX refuses a load in an option's code (latex.ltx:18931 `\@badrequireerror`) and the option stands; ours makes the load, which
-%   empties `\CurrentOption`, and gives the option back after it (binding/content.rs `OptionKept`).
+%   empties `\CurrentOption`, and gives the option back after it (binding/content.rs `input_definitions`).
 % witness: none (synthetic)
 % oracle:  pdflatex (TL 2025) 1 `!` ("\RequirePackage or \LoadClass in Options Section"); "in=macro:->blue;"
 % engines: rust MAIN1756 as expected

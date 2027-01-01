@@ -330,14 +330,30 @@ pub fn input_definitions(raw_file: &str, options: InputDefinitionOptions) -> Res
   // (a class it loads is its base class, whose text defaults are not its own: `StandInLoadGuard::suspend_for`)
   let _nested = crate::definition::origin::stand_in_loading()
     .then(|| crate::definition::origin::StandInLoadGuard::suspend_for(class));
-  input_definitions_impl(
-    raw_file,
-    options,
-    requested_by_binding,
-    requested_by_file,
-    requested_by_documents_world,
-    requested_by_copy,
-  )
+  // A load TeX does not make there leaves `\CurrentOption` as it was: one in an option's code, which LaTeX refuses
+  // (latex.ltx:18931 `\@badrequireerror`), and one in a language file's binding, which reads its language from it
+  // (french_ldf.rs loads xspace, then `\ldf@finish\CurrentOption`).
+  let in_a_package =
+    || binding_request().is_some_and(|file| file.ends_with(".sty") || file.ends_with(".cls"));
+  let gives_the_option_back = options.handleoptions
+    && (RUNNING_OPTION.get()
+      || (!requested_by_documents_world && !options.noltxml && !in_a_package()));
+  let load = || {
+    input_definitions_impl(
+      raw_file,
+      options,
+      requested_by_binding,
+      requested_by_file,
+      requested_by_documents_world,
+      requested_by_copy,
+    )
+  };
+  if gives_the_option_back {
+    let option = T_CS!("\\CurrentOption");
+    with_let(&option, &option, || with_option_code(false, load))
+  } else {
+    load()
+  }
 }
 
 /// Is the file now being read one the author shipped: under the document's own source directory
@@ -897,7 +913,6 @@ fn input_definitions_impl(
     let asked = s!("{fkey}:requested_by_document");
     if options.handleoptions
       && requested_by_documents_world
-      && !RUNNING_OPTION.get()
       && (lookup_bool(&s!("{fkey}:requested_by_binding"))
         || lookup_bool(&s!("{fkey}:loaded_by_preload")))
       && !lookup_bool(&asked)
@@ -1092,9 +1107,6 @@ fn input_definitions_impl(
   let read_by_its_binding = options.noltxml
     && requested_by_binding
     && binding_request().as_deref() == Some(filename.as_str());
-  let _option_kept = (options.handleoptions
-    && (RUNNING_OPTION.get() || (!requested_by_documents_world && !read_by_its_binding)))
-    .then(OptionKept::for_load);
   if options.handleoptions {
     pushpop = before_input_handle_options(&mut options, &prevname, &prevext, name, &as_type)?;
     def_macro(
@@ -1854,6 +1866,10 @@ fn input_definitions_impl(
     }
     pop_load_frame(pushpop, file_stack_pushed, &prevname, &prevext)?;
     reset_options()?;
+    // (our binding's own load, where the file it stands for may make none: what this one left is not that file's)
+    if !requested_by_documents_world && !read_by_its_binding {
+      empty_current_option();
+    }
   }
   // No handleoptions=false cleanup needed: we never mutated
   // \@currname/\@currext on that path (matching Perl).
@@ -4702,52 +4718,18 @@ fn empty_current_option() { let_i(&T_CS!("\\CurrentOption"), &T_CS!("\\@empty"),
 
 thread_local! {
   /// Is an option's code (`\ds@<option>`, `\default@ds`) running, outside any load it makes?
+  // tl: guard
   static RUNNING_OPTION: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
 }
 
-/// Run an option's code.
-fn digest_option(cs: Token) -> Result<()> {
-  struct Running(bool);
-  impl Drop for Running {
+/// Run `body` as an option's code, or as none.
+fn with_option_code<R>(running: bool, body: impl FnOnce() -> Result<R>) -> Result<R> {
+  struct Before(bool);
+  impl Drop for Before {
     fn drop(&mut self) { RUNNING_OPTION.set(self.0); }
   }
-  let _running = Running(RUNNING_OPTION.replace(true));
-  digest(cs)?;
-  Ok(())
-}
-
-/// What `\CurrentOption` is at the end of a load TeX does not make there: as it was after one in an option's code, which
-/// LaTeX refuses (latex.ltx:18931 `\@badrequireerror`) and ours makes, and one in a language file's binding (french_ldf.rs
-/// loads xspace, then `\ldf@finish\CurrentOption`); empty after one in a package's or class's, whose file made it so.
-struct OptionKept {
-  option:  Stored,
-  running: bool,
-}
-impl OptionKept {
-  fn for_load() -> Self {
-    let running = RUNNING_OPTION.replace(false);
-    let in_a_package =
-      binding_request().is_some_and(|file| file.ends_with(".sty") || file.ends_with(".cls"));
-    let left = if running || !in_a_package {
-      "\\CurrentOption"
-    } else {
-      "\\@empty"
-    };
-    OptionKept {
-      option: lookup_meaning(&T_CS!(left)).unwrap_or(Stored::None),
-      running,
-    }
-  }
-}
-impl Drop for OptionKept {
-  fn drop(&mut self) {
-    assign_meaning(
-      &T_CS!("\\CurrentOption"),
-      std::mem::replace(&mut self.option, Stored::None),
-      None,
-    );
-    RUNNING_OPTION.set(self.running);
-  }
+  let _before = Before(RUNNING_OPTION.replace(running));
+  body()
 }
 
 /// Whether expl3 syntax is on, by expl3's own flag: expl3-code.tex:242 `\chardef\l__kernel_expl_bool`, set to 1 by
@@ -4829,7 +4811,7 @@ fn execute_option_internal(option: SymStr, keysets: &[&str]) -> Result<bool> {
       None => VecDeque::new(),
     };
     assign_value("@unusedoptionlist", Stored::VecDequeStored(unused), None);
-    digest_option(cs)?;
+    with_option_code(true, || digest(cs))?;
     Ok(true)
   } else {
     Ok(false)
@@ -4892,7 +4874,7 @@ fn execute_default_option_internal(option: SymStr) -> Result<bool> {
   let _class_option = do_expand(T_CS!("\\@currext"))?
     .eq_text("cls")
     .then(crate::binding::author_files::ClassDefaultOptionGuard::new);
-  digest_option(T_CS!("\\default@ds"))?;
+  with_option_code(true, || digest(T_CS!("\\default@ds")))?;
   Ok(true)
 }
 
