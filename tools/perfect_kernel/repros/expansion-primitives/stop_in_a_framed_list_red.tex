@@ -1,0 +1,14 @@
+% mechanism: `{framed}` is a `\vbox` (framed.sty:326), in which TeX refuses `\end` (tex.web §1054). Our frame has no sign of a
+%   box, and a raw `\list` in it is no box either, so `\stop` ends the job there. The same for `{mdframed}`, `\twocolumn[…]`.
+% witness: synthetic
+% oracle:  pdflatex 1 `!`, every word printed
+% engines: rust (0.8.0) 0 Errors, every word; (MAIN1810) 1 Error, every word; (ENDOPENJOB) 0 Errors, INB and AFTER lost
+% expect:  pdflatex's
+% status:  RED (row STOPINNERMODE; no rows)
+\documentclass{article}
+\usepackage{framed}
+\begin{document}
+\section{SECA} WORDA.
+
+\begin{framed}\begin{list}{}{}\item INA \stop INB\end{list}\end{framed} AFTER
+\end{document}
