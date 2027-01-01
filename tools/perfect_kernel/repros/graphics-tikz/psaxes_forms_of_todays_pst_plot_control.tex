@@ -1,0 +1,43 @@
+% control of `psaxes_of_an_old_pst_plot`, the same six pictures with TeX Live's pst-plot.tex: today's file prints no 0 away from the origin
+%   (pst-plot.tex:2479) and sets the labels by its own `\pst@@@hlabel`
+% oracle:  latex 0 `!`
+% status:  GREEN (MAIN1763) -> GREEN (OLDCOPIES)
+% requires: pst-plot.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     count 24 `<Math `
+% row:     has `<g transform="translate(-8.84,-21.37)"> <Math mode="inline" tex="-2"`
+% row:     has `<g transform="translate(30.53,-21.37)"> <Math mode="inline" tex="-1"`
+% row:     has `<g transform="translate(75.28,-21.37)"> <Math mode="inline" tex="0"`
+% row:     has `<g transform="translate(-48.21,-21.37)"> <Math mode="inline" tex="-3"`
+% row:     has `<g transform="translate(-30.13,-3.88)"> <Math mode="inline" tex="-1"`
+% row:     has `<g transform="translate(-30.13,-43.25)"> <Math mode="inline" tex="-2"`
+% row:     has `<g transform="translate(-19.37,74.28)"> <Math mode="inline" tex="1"`
+% row:     count 2 `<g transform="translate(-3.46,-21.37)"> <Math mode="inline" tex="0"`
+% row:     has `<g transform="translate(35.91,-21.37)"> <Math mode="inline" tex="1"`
+% row:     has `<g transform="translate(75.28,-21.37)"> <Math mode="inline" tex="2"`
+% row:     count 2 `<g transform="translate(-19.37,-4.46)"> <Math mode="inline" tex="0"`
+% row:     has `<g transform="translate(-30.13,-43.25)"> <Math mode="inline" tex="-1"`
+% row:     has `<g transform="translate(-48.21,-21.37)"> <Math mode="inline" tex="-1"`
+% row:     has `<g transform="translate(-87.58,-21.37)"> <Math mode="inline" tex="-2"`
+% row:     has `<g transform="translate(-19.37,34.91)"> <Math mode="inline" tex="1"`
+% row:     has `<g transform="translate(-6.74,-18.41)"> <Math mode="inline" tex="y_{0}"`
+% row:     has `<g transform="translate(-50.44,-18.41)"> <Math mode="inline" tex="y_{-1}"`
+% row:     has `<g transform="translate(-89.81,-18.41)"> <Math mode="inline" tex="y_{-2}"`
+% row:     has `<g transform="translate(-30.13,-3.11)"> <text>0,5</text>`
+% row:     has `<g transform="translate(-34.75,-42.48)"> <text>-1,5</text>`
+\documentclass{article}
+\usepackage{pstricks,pst-plot}
+\begin{document}
+A \begin{pspicture}(-2,-2)(4,3)\psaxes[Ox=-2,Oy=-1]{->}(0,0)(-1.5,-1.5)(3,2.5)\end{pspicture}
+
+B \begin{pspicture}(-1,-3)(4,1)\psaxes{->}(0,0)(3,-2)\end{pspicture}
+
+C \begin{pspicture}(-4,-1)(1,3)\psaxes{->}(0,0)(-3,2)\end{pspicture}
+
+D \begin{pspicture}(-1,-1)(4,3)\psaxes[labels=none]{->}(0,0)(3,2)\end{pspicture}
+
+E \begin{pspicture}(-4,-3)(1,1)\def\pshlabel#1{$y_{#1}$}\def\psvlabel#1{#1,5}\psaxes{->}(0,0)(-3,-2)\end{pspicture}
+
+F \begin{pspicture}(-3,-2)(3,2)\psaxes[labels=x,Ox=.5,Dx=.5,dx=1]{->}(0,0)(-2.5,-1.5)(2.5,1.5)\end{pspicture}
+\end{document}

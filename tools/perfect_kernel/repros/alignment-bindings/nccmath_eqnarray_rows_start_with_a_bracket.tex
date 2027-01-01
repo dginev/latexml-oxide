@@ -1,0 +1,27 @@
+% mechanism: nccmath.sty:389-395 redefines `{eqnarray}` on amsmath's `\\` (`\Let@`), which looks for a `*` and a `[` without skipping a space
+%   (amsmath.sty:1174-1180): `\\ [\Theta]` starts the next row with a bracket; latex.ltx's eqnarray skips the space, and ours was that one
+% witness: 2508.19732
+% oracle:  pdflatex 0 `!`: a = b (1); [x]_a = c (2); [y] = d (3); *z = w (4); [2pt]e = f (5); g = h (6); and without numbers [p] = q, [r] = s
+% engines: rust 0.8.0 loses the brackets with a Warning
+% expect:  those rows; the one Warning is the raw package's (`\endmathdisplay@a` differs; `nccmath_eqnarray_CONTROL`)
+% status:  RED (MAIN1763: 0 Errors, 10 Warnings, "[x]" lost and the row read as a length) -> GREEN (OLDCOPIES)
+% requires: nccmath.sty
+% row:     errors 0
+% row:     warnings 1
+% row:     count 6 `<tag role="refnum">`
+% row:     has `<Math tex="\displaystyle a=b" text="a = b" xml:id="S0.E1.m4">`
+% row:     has `<Math tex="\displaystyle[x]_{\alpha}=c" text="(delimited-[]@(x)) _ alpha = c" xml:id="S0.E2.m4">`
+% row:     has `<Math tex="\displaystyle[y]=d" text="delimited-[]@(y) = d" xml:id="S0.E3.m4">`
+% row:     has `<Math tex="\displaystyle*z=w"`
+% row:     has `<Math tex="\displaystyle[2pt]e=f"`
+% row:     has `<Math tex="\displaystyle g=h" text="g = h" xml:id="S0.E6.m4">`
+% row:     has `<Math tex="\displaystyle[p]=q" text="delimited-[]@(p) = q" xml:id="S0.Ex2.m4">`
+% row:     has `<Math tex="\displaystyle[r]=s" text="delimited-[]@(r) = s" xml:id="S0.Ex4.m4">`
+\documentclass{article}
+\usepackage{amsmath,nccmath}
+\begin{document}
+\begin{eqnarray}a&=&b\\ [x]_{\alpha}&=&c\\
+  [y]&=&d\\ *z&=&w\\ [2pt]e&=&f\\[2pt]g&=&h\end{eqnarray}
+\begin{eqnarray*}o&=&o\\* [p]&=&q\end{eqnarray*}
+\eqs*{o&=&o\\ [r]&=&s}
+\end{document}

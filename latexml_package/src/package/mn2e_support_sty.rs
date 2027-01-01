@@ -360,9 +360,9 @@ LoadDefinitions!({
  \renewcommand\thefigure{\thesection\@arabic\c@figure}\renewcommand\thetable{\thesection\@arabic\c@table}}");
 });
 
-/// The footnotes of mn2e.cls (:1239-1259) and mnras.cls: marked in the class's own `\@fnsymbol`, ⋆ † ‡ § ¶ ‖ ⋆⋆ …, up to
-/// the first `\section`, whose `\fixfootnotes` (mn2e.cls:609) numbers them from 1 (1506.01031, 1801.10166, 0705.0429).
-/// Perl's bindings keep arabic marks.
+/// Footnotes of mn2e.cls (:1239-1259) and mnras.cls: in `\@fnsymbol` up to the first `\section`, then numbers (mn2e.cls:609;
+/// 1506.01031, 1801.10166, 0705.0429). The mark is math (mnras.cls:1513, :1518), for a `\thefootnote` of `^\arabic{footnote}`
+/// (1711.06125, 2510.27678; note_script_mark.rs); our `\hbox` keeps a `\footref` upright. Perl's keep arabic marks.
 pub(crate) fn declare_notes_by_symbol() -> Result<()> {
   // (the glyphs in text as the kernel's `\@fnsymbol` sets them, sect08.rs, so a note's `mark` is the character)
   DefPrimitive!("\\lx@mnras@star", "\u{22C6}");
@@ -375,7 +375,8 @@ pub(crate) fn declare_notes_by_symbol() -> Result<()> {
 \TextOrMath{\textparagraph\textparagraph}{\mathparagraph\mathparagraph}\or\TextOrMath{\textbardbl\textbardbl}{\|\|}\else
 ***\fi}
 \renewcommand\thefootnote{\fnsymbol{footnote}}
-\def\fixfootnotes{\renewcommand\thefootnote{\arabic{footnote}}\setcounter{footnote}{0}}
+\renewcommand\@makefnmark{$\hbox{\@thefnmark}$}
+\def\fixfootnotes{\renewcommand\@makefnmark{$^{\hbox{\@thefnmark}}$}\renewcommand\thefootnote{\arabic{footnote}}\setcounter{footnote}{0}}
 \newif\if@firstsection\@firstsectiontrue
 \let\lx@mnras@section\section
 \def\section{\if@firstsection\fixfootnotes\@firstsectionfalse\fi\lx@mnras@section}"

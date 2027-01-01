@@ -1,0 +1,31 @@
+% mechanism: nccmath's eqnarray on amsmath's `\\`, which looks for `*` and `[` behind a brace trick (amsmath.sty:1174-1183), so the `&` of an
+%   empty first cell does not end the cell before the row does (tex.web §342, align_state = 0); ours has the engine's look-ahead (`read_newline_args`) for it
+% witness: 1710.07165, 2506.03860
+% oracle:  pdflatex 0 `!`: a = b (1); = c (2); = d (3); = e; = f (4); = g (5); = h (6); i (7); = j; k = l; = m; n = o (8); = p (9); q = r; = s
+% engines: rust 0.8.0 has no `\eqs`; its eqnarray rows are these
+% expect:  those rows, each unnumbered row with the one before it; the one Warning is the raw package's (`nccmath_eqnarray_CONTROL`)
+% status:  GREEN (MAIN1763), RED (the first `\new@ifnextchar` form of `nccmath_eqnarray_rows_start_with_a_bracket`: 101 Errors, a Fatal) -> GREEN (OLDCOPIES)
+% requires: nccmath.sty
+% row:     errors 0
+% row:     warnings 1
+% row:     count 9 `<tag role="refnum">`
+% row:     has `<Math tex="\displaystyle a=b" text="a = b" xml:id="S0.E1.m4">`
+% row:     has `<Math tex="\displaystyle=c" text="absent = c" xml:id="S0.E2.m4">`
+% row:     has `<Math tex="\displaystyle=d=e" text="absent = d = e" xml:id="S0.Ex1.m3">`
+% row:     has `<Math tex="\displaystyle=f" text="absent = f" xml:id="S0.E4.m4">`
+% row:     has `<Math tex="\displaystyle=g" text="absent = g" xml:id="S0.E5.m4">`
+% row:     has `<Math tex="\displaystyle=h" text="absent = h" xml:id="S0.E6.m4">`
+% row:     has `<Math tex="\displaystyle i=j" text="i = j" xml:id="S0.Ex2.m3">`
+% row:     has `<Math tex="\displaystyle k=l=m" text="k = l = m" xml:id="S0.Ex4.m3">`
+% row:     has `<Math tex="\displaystyle=p" text="absent = p" xml:id="S0.E9.m4">`
+% row:     has `<Math tex="\displaystyle q=r=s" text="q = r = s" xml:id="S0.Ex6.m3">`
+\documentclass{article}
+\usepackage{amsmath,nccmath}
+\newcommand{\nn}{\nonumber\\}
+\begin{document}
+\begin{eqnarray}a&=&b\\&=&c\\*&=&d\\%
+  &=&e\nn&=&f\\[2pt]&=&g\\ &=&h\\&&i\\&\nonumber=&j\end{eqnarray}
+\begin{eqnarray*}k&=&l\\&=&m\end{eqnarray*}
+\eqs{n&=&o\\&=&p}
+\eqs*{q&=&r\\*&=&s}
+\end{document}

@@ -1,0 +1,30 @@
+% mechanism: mnras.cls:1513 and :1518 (mn2e.cls:1250, :1255) set a note's mark in math, `$\@thefnmark$`, and from the first `\section` on
+%   `$^{\@thefnmark}$`; latex.ltx:17639 sets it in text. `\renewcommand\thefootnote{^\arabic{footnote}}` is a raised number only in math, and our
+%   binding kept LaTeX's `\@makefnmark` (note_script_mark.rs reads it)
+% witness: 1711.06125, 2510.27678
+% oracle:  pdflatex 0 `!`: W1 V1 in the text, Ma in the minipage, C2 under the table; after the section U1 S1; the notes 1, a, 2, 1
+% engines: rust 0.8.0 as MAIN1763 before the section
+% expect:  the marks as math, no `^` in one; the two `\footref`s as they were
+% status:  RED (MAIN1763: 13 Errors, marks "^1", "^a", "^2") -> GREEN (OLDCOPIES)
+% requires: mnras.cls
+% row:     errors 0
+% row:     warnings 0
+% row:     lacks `^1`
+% row:     lacks `^a`
+% row:     has `W<note labels="LABEL:fa" mark="${}^{1}$" role="footnote" xml:id="footnote1"><tags> <tag><sup>1</sup></tag>`
+% row:     has `</tags>N one.</note> V<text class="ltx_markedasmath"><ref labelref="LABEL:fa"/></text>`
+% row:     has `M<note mark="${}^{a}$" role="footnote" xml:id="footnotex1"><tags> <tag><sup><text font="italic">a</text></sup></tag>`
+% row:     has `C<note mark="${}^{2}$" role="footnote" xml:id="footnote2"><tags> <tag><sup>2</sup></tag>`
+% row:     has `</tags>N two.</note></td>`
+% row:     has `U<note labels="LABEL:fb" mark="1" role="footnote"`
+% row:     has `</tags>N three.</note> S<sup><ref labelref="LABEL:fb"/></sup></p>`
+\documentclass{mnras}
+\renewcommand\thefootnote{^\arabic{footnote}}\renewcommand\thempfootnote{^\alph{mpfootnote}}
+\title[S]{T}\author[A]{Ann Able}
+\begin{document}
+\maketitle
+W\footnote{N one.\label{fa}} V\footref{fa} \begin{minipage}{5cm}M\footnote{N mini.}\end{minipage}
+\begin{table}\begin{tabular}{l}C\footnotemark\end{tabular}\end{table}\footnotetext{N two.}
+\section{Intro}
+U\footnote{N three.\label{fb}} S\footref{fb}
+\end{document}

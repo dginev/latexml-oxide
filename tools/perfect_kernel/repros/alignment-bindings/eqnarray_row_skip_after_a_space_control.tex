@@ -1,0 +1,14 @@
+% control of `nccmath_eqnarray_rows_start_with_a_bracket`: with amsmath alone `{eqnarray}` is latex.ltx's, whose `\\` skips the space before `*` and `[`
+% oracle:  pdflatex 0 `!`: a = b (1); e = f (2); g = h (3)
+% status:  GREEN (MAIN1763) -> GREEN (OLDCOPIES)
+% row:     errors 0
+% row:     warnings 0
+% row:     count 3 `<tag role="refnum">`
+% row:     has `<Math tex="\displaystyle a=b" text="a = b" xml:id="S0.E1.m4">`
+% row:     has `<Math tex="\displaystyle e=f" text="e = f" xml:id="S0.E2.m4">`
+% row:     has `<Math tex="\displaystyle g=h" text="g = h" xml:id="S0.E3.m4">`
+\documentclass{article}
+\usepackage{amsmath}
+\begin{document}
+\begin{eqnarray}a&=&b\\ [2pt]e&=&f\\ *[2pt]g&=&h\end{eqnarray}
+\end{document}

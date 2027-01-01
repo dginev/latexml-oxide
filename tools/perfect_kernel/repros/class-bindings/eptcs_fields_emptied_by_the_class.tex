@@ -1,0 +1,43 @@
+% mechanism: eptcs.cls's `\maketitle` gives the fields nobody set by `\providecommand` in its group; our notes are set when that is over, with the
+%   fields put in (`eptcs_cls/title_notes.rs` `filled`). A copy whose authors emptied the status provides `{}`, which read as no body: the name
+%   stayed, undefined by then. An empty field is now `\@empty`, which prints nothing and is still a token for an `\ifx`.
+% witness: 1109.1421, 1308.1034, 1512.07010, 1904.07736, 2008.01638, 2012.10869, 2205.05781, 2302.12135
+% oracle:  pdflatex 0 `!`, at the foot: "(c) Holders NONE", "This work is licensed under the / Creative Commons Attribution License."
+% engines: rust 0.8.0 prints no note; perl has no binding
+% expect:  the copyright and the license, no publication note
+% status:  RED (MAIN1763: 2 Errors, a note "\publicationstatus", "HAS \publicationstatus") -> GREEN (OLDCOPIES)
+% row:     errors 0
+% row:     warnings 0
+% row:     lacks `role="publication"`
+% row:     lacks `publicationstatus`
+% row:     has `<pubnote role="copyright">© Holders NONE </pubnote>`
+% row:     has `This work is licensed under the Creative Commons <ref class="ltx_href" href="https://creativecommons.org/licenses/by/4.0/">Attribution</ref> License.</pubnote>`
+\begin{filecontents*}[overwrite]{eptcs.cls}
+\ProvidesClass{eptcs}[2009/12/05 v1.3 repro stand-in, its status emptied]
+\newif\ifcopyright \newif\ifcreativecommons \newif\ifsubmission \newif\ifpublicdomain
+\DeclareOption{copyright}{\copyrighttrue}\DeclareOption{creativecommons}{\creativecommonstrue}
+\DeclareOption{submission}{\submissiontrue}\ProcessOptions\relax
+\LoadClass{article}\RequirePackage{hyperref}
+\renewcommand\maketitle{\par\begingroup
+  \providecommand\event{}%
+  \ifsubmission\providecommand\publicationstatus{}\else
+  \providecommand\publicationstatus{To appear in EPTCS.}\fi
+  \providecommand\authorrunning{Please define authorrunning}\providecommand\copyrightholders{\authorrunning}%
+  \@maketitle\endgroup\label{FirstPage}}
+\def\@maketitle{\noindent\raisebox{-22.8cm}[0pt][0pt]{\footnotesize\begin{tabular}{@{}l}\publicationstatus\end{tabular}}\hfill
+  \raisebox{-22.8cm}[0pt][0pt]{\footnotesize\makebox[0pt][r]{\begin{tabular}{l@{}}%
+    \ifpublicdomain This work is dedicated to the public domain.\else
+    \ifcopyright\copyright~\copyrightholders\\\fi
+    \ifcreativecommons This work is licensed under the\\ Creative Commons
+      \href{https://creativecommons.org/licenses/by/4.0/}{Attribution} License.\fi\fi\end{tabular}}}%
+  \begin{center}{\LARGE\@title\par}{\large\begin{tabular}[t]{c}\@author\end{tabular}\par}\end{center}}
+\end{filecontents*}
+\documentclass[submission,copyright,creativecommons]{eptcs}
+\providecommand{\event}{ICE}
+\newcommand{\copyrightholders}{Holders \ifx\publicationstatus\empty NONE\else HAS \publicationstatus\fi}
+\title{A Title}
+\author{Ann Author}
+\begin{document}
+\maketitle
+First paragraph.
+\end{document}
