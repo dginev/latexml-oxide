@@ -5,7 +5,9 @@ LoadDefinitions!({
   // Perl: varwidth.sty.ltxml
   // A minipage as varwidth.sty:52 makes it, as wide as its widest line (`minipage_takes_natural_width`; Perl
   // maps it to a plain minipage, KNOWN_PERL_ERRORS #1234). algxpar-doc, 2401.12710.
-  DefMacro!("\\varwidth", "\\lx@vwid@setup\\minipage");
+  // The setup varwidth.sty:48 runs in the box is a name files patch (sphinx's, 2208.14314; hyperref.sty:6902): empty here.
+  def_macro_noop("\\@vwid@setup")?;
+  DefMacro!("\\varwidth", "\\lx@vwid@setup\\@vwid@setup\\minipage");
   DefPrimitive!("\\lx@vwid@setup", sub[_args] {
     AssignValue!(MINIPAGE_NATURAL_WIDTH => true, Some(Scope::Local));
   });

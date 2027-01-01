@@ -1,0 +1,39 @@
+% witness: 2212.10974 and 20 more Pandoc papers (`\hypertarget{x}{\section{…}}`), the control of `hypertarget_text_leaves_it_open`
+% oracle:  pdflatex (TL 2025) 0 `!`. hyperref sets a point and then the text; that the anchor holds a balanced text, and lands
+%          in a heading's title or an item's text, is LaTeXML's own shape (Perl hyperref.sty.ltxml:258-265): no paragraph or
+%          item of the anchor's own
+% expect:  0 errors, 0 warnings; as before
+% status:  GREEN (MAIN1778, BINDGAPS5)
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     has `T1 <anchor xml:id="t1">plain text</anchor> after.`
+% row:     count 4 `<item `
+% row:     has `<anchor xml:id="t18">one</anchor>`
+% row:     has `T22 <anchor xml:id="t22"/>a<note mark="1" role="footnote" xml:id="footnote1">`
+% row:     has `T23 <anchor xml:id="t23">5 $ and math <Math mode="inline" tex="x"`
+% row:     has `T24 <anchor xml:id="t24"/></p> <quote role="verse" xml:id="p5.2"> <p xml:id="p5.2.1">v</p> </quote>`
+% row:     has `<subsection inlist="toc" labels="LABEL:p1" xml:id="S0.SS1"> <tags> <tag>0.1</tag>`
+% row:     has `<title><tag close=" ">0.1</tag><anchor xml:id="p1a">Pandoc head</anchor></title> <para xml:id="S0.SS1.p1"> <itemize xml:id="S0.I2">`
+% row:     has `<anchor xml:id="i1">it</anchor></p>`
+% row:     has `<tag><anchor xml:id="i2">lab</anchor></tag>`
+% row:     has `<anchor xml:id="n1">note</anchor></note>. <anchor xml:id="e1"/>Link <ref idref="t1">x</ref>`
+\documentclass{article}\usepackage{hyperref}
+\begin{document}
+T1 \hypertarget{t1}{plain text} after.
+
+T18 \begin{itemize}\hypertarget{t18}{\item one} two \item three\end{itemize} after.
+
+T22 \hypertarget{t22}{a\footnote{fn} b} after.
+
+T23 \hypertarget{t23}{5 \$ and math $x$ and \emph{em $y$}} after.
+
+T24 \hypertarget{t24}{\begin{verse}v\end{verse}} after.
+
+\hypertarget{p1}{%
+\subsection{Pandoc head}\label{p1}}
+
+\begin{itemize}\item\hypertarget{i1}{it}\item[\hypertarget{i2}{lab}] x\end{itemize}
+
+Foot\footnote{\hypertarget{n1}{note}}. \hypertarget{e1}{}Link \hyperlink{t1}{x}, \ref{p1}.
+\end{document}

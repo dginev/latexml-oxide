@@ -1,0 +1,29 @@
+% witness: 2305.00100 (`\newcommand{\citep}{\cite}` refused, then `\citep <e.g.,>[]{k}` read by natbib's: 96 Errors), 2405.08237
+%          (its apacite-mod.sty skips `\newif\ifciteindex`, :927, past the `\fi` that ends the skip: 7 Errors)
+% oracle:  apacite.sty:987-999 loads natbib under `natbibapa` alone; `\ifciteindex` is :931's, under `natbibemu`. pdflatex
+%          (TL 2025) 0 `!`: "Grid (e.g., Smith, 2001) by see Smith (2001). N N.", the note and the sentence before the list
+% engines: rust MAIN080, MAIN1778 a Fatal (the skip runs to the end of the file); without the `\if@emu` lines 1 and 2 Errors; Perl has no apacite binding
+% expect:  0 errors, 0 warnings; the key cited, its notes in place, `\bibliographyprenote` and `\nocitemeta`'s note printed
+% status:  RED (MAIN1778) -> GREEN (BINDGAPS5)
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     has `Grid <cite class="ltx_citemacro_cite">(e.g., <bibref bibrefs="a" separator=";" show="AuthorsPhrase1{}{}Year" yyseparator=","> <bibrefphrase>, </bibrefphrase> </bibref>)</cite> by see <cite class="ltx_citemacro_citet"><bibref bibrefs="a" separator=";" show="Authors Phrase1{}{}YearPhrase2" yyseparator=",">`
+% row:     has `</cite>. N N.</p>`
+% row:     has `<p xml:id="bib.p1.1">Preamble note. References marked with an asterisk indicate studies included in the meta-analysis.</p> </para> <biblist>`
+% row:     has `<sup xml:id="bib.bib1.1">∗</sup> Smith 2001.`
+\documentclass{article}
+\usepackage{apacite}
+\newcommand{\citep}{\cite} \newcommand{\citet}{\citeA}
+\renewcommand{\bibliographyprenote}{Preamble note. }
+\makeatletter
+\newif\if@emu
+\if@emu \newif\ifciteindex \citeindexfalse \fi
+\begin{document}
+Grid \citep <e.g.,>[]{a} by \citet<see>{a}. \@ifpackageloaded{natbib}{Y}{N} \@ifundefined{ifciteindex}{N}{Y}.
+\nocitemeta{a}
+\begin{thebibliography}{}
+\bibitem[\protect\citeauthoryear{Smith}{Smith}{2001}]{a} \APACinsertmetastar{a} Smith 2001.
+\bibitem[\protect\citeauthoryear{Jones}{Jones}{2002}]{b} Jones 2002.
+\end{thebibliography}
+\end{document}

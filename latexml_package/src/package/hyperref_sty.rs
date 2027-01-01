@@ -2832,12 +2832,13 @@ pub fn define_hyper_links() -> Result<()> {
 }
 
 /// `anchor`, the call of a destination short of its text, and the `text`: a point destination and then the text, as
-/// hyperref.sty:4805-4811 has it, in math and in an alignment's cell; elsewhere the anchor holds the text.
+/// hyperref.sty:4805-4811 has it, in math, in an alignment's cell and where the text is no piece of its own
+/// ([`closes_what_it_opens`]; 1312.7645, 2607.05509); elsewhere the anchor holds the text.
 fn target_and_text(anchor: Vec<Token>, text: Tokens) -> Result<Tokens> {
   let mut point = anchor.clone();
   push_braced(&mut point, Tokens!());
   point.extend(text.unlist_ref().iter().copied());
-  if stands_in_a_cell() {
+  if stands_in_a_cell() || !closes_what_it_opens(&text) {
     return Ok(Tokens::new(point));
   }
   let mut holding = anchor;
@@ -2854,6 +2855,55 @@ fn push_braced(call: &mut Vec<Token>, argument: Tokens) {
   call.push(T_BEGIN!());
   call.extend(argument.unlist());
   call.push(T_END!());
+}
+
+/// Does `text`, read outside math, close each environment, formula and group it opens, and none it did not open? Only what
+/// stands in no braces of its own counts; a `$$` is one sign (tex.web §1138).
+fn closes_what_it_opens(text: &Tokens) -> bool {
+  let pairs = [
+    (r"\begin", r"\end"),
+    (r"\[", r"\]"),
+    (r"\(", r"\)"),
+    (r"\begingroup", r"\endgroup"),
+    (r"\bgroup", r"\egroup"),
+  ]
+  .map(|(opener, closer)| (T_CS!(opener), T_CS!(closer)));
+  let mut open = [0; 5];
+  let mut formula: Option<usize> = None;
+  let mut braces = 0;
+  let mut tokens = text.unlist_ref().iter().peekable();
+  while let Some(token) = tokens.next() {
+    match token.get_catcode() {
+      Catcode::BEGIN => braces += 1,
+      Catcode::END => braces -= 1,
+      _ if braces > 0 => {},
+      Catcode::MATH => {
+        let mut signs = 1;
+        while signs < formula.unwrap_or(2)
+          && tokens
+            .next_if(|next| next.get_catcode() == Catcode::MATH)
+            .is_some()
+        {
+          signs += 1;
+        }
+        formula = formula.is_none().then_some(signs);
+      },
+      Catcode::CS => {
+        for ((opener, closer), open) in pairs.iter().zip(&mut open) {
+          if x_equals(token, opener) {
+            *open += 1;
+          } else if x_equals(token, closer) {
+            *open -= 1;
+          }
+          if *open < 0 {
+            return false;
+          }
+        }
+      },
+      _ => {},
+    }
+  }
+  formula.is_none() && open == [0; 5]
 }
 
 /// Whether an `&` or `\\` read next ends an alignment's cell: no `{` of the cell is open in the input (the alignment count 0,

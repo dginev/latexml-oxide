@@ -1,0 +1,16 @@
+% witness: none (919 papers with `\hypertarget` scanned for a display opened by a macro); rows TARGETMACROOPEN, TARGETSPACE
+% oracle:  pdflatex (TL 2025) 0 `!`: "a + b (1) after.", "one two", "note u"
+% engines: rust MAIN080, MAIN1778, BINDGAPS5 alike, no Error: the display is "a", "+b" follows it as text; "onetwo", "noteu"; perl
+%          2 Errors
+% expect:  0 errors; one display a+b, numbered 1; a space after the target that starts an item's or a note's text
+% status:  RED
+% preload: ar5iv.sty
+\documentclass{article}\usepackage{hyperref}
+\newcommand\be{\begin{equation}}\newcommand\ee{\end{equation}}
+\begin{document}
+\hypertarget{t7}{\be a} +b\ee after.
+
+\begin{itemize}\item \hypertarget{i}{one} two\end{itemize}
+
+Foot\footnote{\hypertarget{na}{note} \hyperlink{t7}{u}}.
+\end{document}
