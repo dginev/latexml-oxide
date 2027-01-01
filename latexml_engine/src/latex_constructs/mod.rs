@@ -9631,8 +9631,8 @@ fn annotate_float_line(
   }
   let mut withheld = 0;
   let hsize = float_width_of(document.get_node_box(node).as_ref());
-  let folds = scaled_boxes_fold(document, node, line_box, &mut RunningText::default());
-  let running = &mut RunningText::default();
+  let folds = scaled_boxes_fold(document, node, line_box, &mut ReadParagraphs::default());
+  let paragraphs = &mut ReadParagraphs::default();
   annotate_sized_things(
     document,
     node,
@@ -9640,7 +9640,7 @@ fn annotate_float_line(
     hsize,
     folds,
     &mut withheld,
-    running,
+    paragraphs,
   )?;
   // (its fill from the widths its panels state by now)
   if owns_a_flex_row(node)
@@ -9701,7 +9701,7 @@ struct LineBox {
 /// #1190) states `panelwidth`, its width over its line box's line, where `line_box` is exact; else, or a picture not
 /// `picture_measured`, what a transform sets, a width of 0: nothing, counted in `withheld`. A caption's graphic or one
 /// in running text is inline (rule 11): no sized thing, never counted. `hsize` is the enclosing float's; `folds` whether
-/// its scaled boxes fold (`scaled_boxes_fold`); `running` what the walk has read of its paragraphs.
+/// its scaled boxes fold (`scaled_boxes_fold`); `paragraphs` those the walk has read.
 fn annotate_sized_things(
   document: &mut Document,
   node: &Node,
@@ -9709,7 +9709,7 @@ fn annotate_sized_things(
   hsize: f64,
   folds: bool,
   withheld: &mut usize,
-  running: &mut RunningText,
+  paragraphs: &mut ReadParagraphs,
 ) -> Result<()> {
   #[derive(PartialEq)]
   enum Kind {
@@ -9734,7 +9734,7 @@ fn annotate_sized_things(
     // widths are not the line's, states nothing; one of a tabular or text keeps today's, §3.3)
     let transformed =
       matches!(kind, Kind::Other | Kind::Tabular | Kind::Float) && is_transformed(&child);
-    if transformed && !sized_things_in(document, &child, running).any {
+    if transformed && !sized_things_in(document, &child, paragraphs).any {
       continue;
     }
     let several =
@@ -9742,11 +9742,11 @@ fn annotate_sized_things(
     let folded = transformed
       && folds
       && match line_box {
-        Some(line_box) => fold_scaled_box(document, &child, &line_box, running)?,
+        Some(line_box) => fold_scaled_box(document, &child, &line_box, paragraphs)?,
         None => false,
       };
     if folded {
-      running.forget();
+      paragraphs.forget();
     }
     if folded && !boxed {
       // (a scaled box is one line, as an `\hbox` is: 2602.19755)
@@ -9757,11 +9757,11 @@ fn annotate_sized_things(
     }
     if transformed && !folded && !boxed {
       if withhold_panel_fractions(document, &child)? {
-        running.forget();
+        paragraphs.forget();
       }
       // (a `\resizebox` of graphics and pictures states its width whatever they measure: its share stands alone)
       let stated = line_box
-        .filter(|b| b.line > 0.0 && !running.holds(document, &child))
+        .filter(|b| b.line > 0.0 && !paragraphs.in_running_text(document, &child))
         .and_then(|b| {
           let scaled = ScaledBox::of(document, &child).filter(|s| s.stated().is_some())?;
           Some(scaled.width(document, &child, &b)? / b.line)
@@ -9774,7 +9774,7 @@ fn annotate_sized_things(
           owner.remove_attribute("panelfill").ok();
         }
       }
-      annotate_sized_things(document, &child, None, hsize, folds, withheld, running)?;
+      annotate_sized_things(document, &child, None, hsize, folds, withheld, paragraphs)?;
       continue;
     }
     // (a minipage or `\parbox` whose only content is a transform is one element with it, `insert_block`: TeX's box is
@@ -9782,13 +9782,13 @@ fn annotate_sized_things(
     if transformed && !folded {
       for inner in child.get_child_elements() {
         if withhold_panel_fractions(document, &inner)? {
-          running.forget();
+          paragraphs.forget();
         }
       }
     }
     let thing = match kind {
       Kind::Inline | Kind::Other | Kind::Tabular => boxed,
-      Kind::Graphic | Kind::Picture => !running.holds(document, &child),
+      Kind::Graphic | Kind::Picture => !paragraphs.in_running_text(document, &child),
       // (one of a declared width states it whatever it holds, words or a tabular: rule 9; 2110.02178, 2102.02632 S5.F6)
       Kind::Float => {
         boxed
@@ -9844,7 +9844,7 @@ fn annotate_sized_things(
       inner_hsize,
       folds,
       withheld,
-      running,
+      paragraphs,
     )?;
     // (its fill from the widths its panels now state)
     if owner && let Some(inner) = inner {
@@ -10135,7 +10135,7 @@ fn scaled_boxes_fold(
   document: &Document,
   node: &Node,
   line_box: Option<LineBox>,
-  running: &mut RunningText,
+  paragraphs: &mut ReadParagraphs,
 ) -> bool {
   node.get_child_elements().iter().all(|child| {
     let (float, leaf) = with(document::get_node_qname(child), |q| {
@@ -10151,13 +10151,13 @@ fn scaled_boxes_fold(
       true
     } else if is_transformed(child) {
       child.has_attribute("angle")
-        || !sized_things_in(document, child, running).any
-        || line_box.is_some_and(|b| fold_plan(document, child, &b, running).is_some())
+        || !sized_things_in(document, child, paragraphs).any
+        || line_box.is_some_and(|b| fold_plan(document, child, &b, paragraphs).is_some())
     } else if float && owns_a_flex_row(child) {
       let inner = line_box.and_then(|b| sub_float_line(document, child, b));
-      scaled_boxes_fold(document, child, inner, running)
+      scaled_boxes_fold(document, child, inner, paragraphs)
     } else {
-      scaled_boxes_fold(document, child, line_box, running)
+      scaled_boxes_fold(document, child, line_box, paragraphs)
     }
   })
 }
@@ -10168,12 +10168,12 @@ fn fold_plan(
   document: &Document,
   node: &Node,
   b: &LineBox,
-  running: &mut RunningText,
+  paragraphs: &mut ReadParagraphs,
 ) -> Option<Vec<(Node, f64, f64)>> {
   let holder = with(document::get_node_qname(node), |q| {
     q == "ltx:tabular" || PANEL_FLOATS.contains(&q)
   });
-  if holder || b.line <= 0.0 || running.holds(document, node) {
+  if holder || b.line <= 0.0 || paragraphs.in_running_text(document, node) {
     return None;
   }
   let scaled = ScaledBox::of(document, node)?;
@@ -10194,9 +10194,9 @@ fn fold_scaled_box(
   document: &mut Document,
   node: &Node,
   b: &LineBox,
-  running: &mut RunningText,
+  paragraphs: &mut ReadParagraphs,
 ) -> Result<bool> {
-  let Some(folded) = fold_plan(document, node, b, running) else {
+  let Some(folded) = fold_plan(document, node, b, paragraphs) else {
     return Ok(false);
   };
   let mut boxes = Vec::new();
@@ -10410,14 +10410,14 @@ pub fn paragraph_reads() -> usize { PARAGRAPH_READS.get() }
 /// The paragraphs of a float one walk over it has read, each once for a line width: a PiCTeX curve is ten thousand
 /// pictures in one paragraph (1211.2024, math0701084). `forget` them where the walk changes a line.
 #[derive(Default)]
-struct RunningText {
-  paragraphs: HashMap<(usize, Option<u64>), ParagraphLines>,
+struct ReadParagraphs {
+  lines: HashMap<(usize, Option<u64>), ParagraphLines>,
 }
 
-impl RunningText {
+impl ReadParagraphs {
   /// A graphic in running text (FIGURE_MODEL.md rule 11): its line of the paragraph (the `ltx:p`, or the outermost inline
   /// wrapper, it sits in) holds words or math beside it, outside any box, float or table of its own (`holds_words`).
-  fn holds(&mut self, document: &Document, node: &Node) -> bool {
+  fn in_running_text(&mut self, document: &Document, node: &Node) -> bool {
     let mut paragraph = None;
     let mut item = node.clone();
     let mut parent = node.get_parent();
@@ -10438,7 +10438,7 @@ impl RunningText {
     paragraph.is_some_and(|p| {
       let width = enclosing_line(document, node);
       self
-        .paragraphs
+        .lines
         .entry((p.to_hashable(), width.map(f64::to_bits)))
         .or_insert_with(|| ParagraphLines::read(document, &p, width))
         .words_beside(&item)
@@ -10446,7 +10446,7 @@ impl RunningText {
   }
 
   /// Drop what was read: a scaled box folded, or a line end was removed.
-  fn forget(&mut self) { self.paragraphs.clear(); }
+  fn forget(&mut self) { self.lines.clear(); }
 }
 
 /// The width (scaled points) of the line a node of a float stands on: its nearest panel's (`box_panel_width`) or float's.
@@ -10612,11 +10612,15 @@ struct SizedThings {
 }
 
 fn sized_things(document: &Document, node: &Node) -> SizedThings {
-  sized_things_in(document, node, &mut RunningText::default())
+  sized_things_in(document, node, &mut ReadParagraphs::default())
 }
 
 /// `sized_things`, for a walk that has read some of the float's paragraphs.
-fn sized_things_in(document: &Document, node: &Node, running: &mut RunningText) -> SizedThings {
+fn sized_things_in(
+  document: &Document,
+  node: &Node,
+  paragraphs: &mut ReadParagraphs,
+) -> SizedThings {
   node.get_child_elements().iter().fold(
     SizedThings {
       any:        false,
@@ -10626,10 +10630,12 @@ fn sized_things_in(document: &Document, node: &Node, running: &mut RunningText) 
     |sized, child| {
       let inner = with(document::get_node_qname(child), |q| match q {
         // (one in running text is inline: no sized thing, rule 11)
-        "ltx:graphics" | "ltx:picture" if running.holds(document, child) => SizedThings {
-          any:        false,
-          all_stated: true,
-          measured:   true,
+        "ltx:graphics" | "ltx:picture" if paragraphs.in_running_text(document, child) => {
+          SizedThings {
+            any:        false,
+            all_stated: true,
+            measured:   true,
+          }
         },
         // (a key the image sizer does not apply, adjustbox's `max width`, states no size: float_line_not_with_an_unapplied_graphic_key.tex)
         "ltx:graphics" => SizedThings {
@@ -10664,7 +10670,7 @@ fn sized_things_in(document: &Document, node: &Node, running: &mut RunningText) 
           }
         },
         _ => {
-          let inner = sized_things_in(document, child, running);
+          let inner = sized_things_in(document, child, paragraphs);
           // (`\resizebox{0.5\linewidth}{!}{…}` of one thing states its width, whatever its own)
           if inner.any && resized_thing(document, child) {
             SizedThings {

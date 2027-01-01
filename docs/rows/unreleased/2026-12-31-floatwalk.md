@@ -1,3 +1,12 @@
+## Rows
+
+v0.8.1:
+
+  - SVGFLOATWALK — [perf] the HTML step has the same fault: `is_float_drawing` (`latexml_post/src/svg.rs:1131`, since
+    #1622) reads the whole paragraph of a float again for each picture in it. 1211.2024 to HTML: 1,852 G instructions,
+    133 G of them the XML (0.8.0: 212 G in all); math0701084 314 G (118 G). Cure: remember, for one pass, which lines
+    hold words; 1
+
 ## Notes
 
 - FLOATWALKFOLD: each `\scalebox` image that folds makes its float read its paragraph again: 800 in one `\mbox` cost
