@@ -143,7 +143,11 @@ fn take_the_requests_options() -> Result<()> {
     .into_iter()
     .find(|name| papers_own_copy(&s!("{name}.sty")).is_some())
     .and_then(|name| shipped_file_text(name, "sty"));
-  if copy.is_some_and(|copy| !copy.contains("\\ProcessKeyOptions")) {
+  // (siunitx 3.3 in the tree may name its keys as version 2 does)
+  let by_the_name = |text: String| text.contains("\\ProcessKeyOptions");
+  if copy.is_some_and(|copy| !by_the_name(copy))
+    && tree_text("siunitx.sty").is_some_and(by_the_name)
+  {
     raw_tex(KEYS_OF_SIUNITX)?;
   }
   Ok(())
