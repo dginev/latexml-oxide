@@ -1,11 +1,21 @@
 ## Rows
 
-v0.8.2:
+v0.8.1:
 
   - VERBCHAR — a verbatim in a paper that makes `\char` a word raises 2 Errors (`after_digest_verbatim`,
     `latex_constructs/mod.rs`, PR 830, typesets an active `'` and `` ` `` for every verbatim; `\do@noligs` uses `\char`);
     TeX does so only for a quote that is printed. Cure: only when a body line holds one of the two, upquote's case
-    (PR 801) kept. 2102.10481; RED repro `string-mouth/verbatim_under_a_redefined_char`; `mod.rs` was FLOATWALK's; 1
+    (PR 801) kept. 2102.10481; RED repro `string-mouth/verbatim_under_a_redefined_char`; 0.8.0 right; batch KNOWNCAUSEA; 1
+  - REVTEXVERB — `\verb` in an address of REVTeX's own `\url` or `\href` raises an Error each and leaves
+    `\@internal@text@verb` in the page and the link; REVTeX reads the address with `\` a character (revtex4-1.cls:1959-1968),
+    with hyperref loaded it errs as we do. 1004.0115, 1605.00413, 1803.07933, 1803.09977: 0 Errors on a trial build in
+    which `normalise_hyper_url` (`hyper_url.rs`) let `\verb` be `\relax` unless hyperref is loaded. The engine may not
+    name a package (`batche0::shared_code_names_no_package`), so the REVTeX binding must say it: a flag set after
+    `unmark_loaded("hyperref.sty")` (`revtex4_support_sty.rs`), cleared where `hyperref_sty.rs` loads. Inside an argument
+    (`\footnote`) pdflatex errs and the trial did not. RED repro `class-bindings/revtex_verb_in_an_address`. 0.8.0 right; batch BINDGAPS4; 1
+
+v0.8.2:
+
   - TITLECRLATE — [frontmatter] a title or date whose paper redefines `\\` after `\title` still runs the paper's: the
     field is queued at `\title` with LaTeX's `\\` only if it is another by then. Cure: the reset in
     `digest_frontmatter_item` (`frontmatter/queue_digest.rs`) for the title, subtitle and date, and the queued one
@@ -15,13 +25,6 @@ v0.8.2:
   - AFFILCR — [frontmatter] a REVTeX affiliation in a paper that redefines `\\` runs the paper's, where REVTeX sets its
     own (revtex4-1.cls:2900); so do REVTeX's and IEEEtran's headings. No paper; RED repro
     `sectioning-frontmatter/revtex_affiliation_breaks_at_latexs_cr`; 2
-  - REVTEXVERB — `\verb` in an address of REVTeX's own `\url` or `\href` raises an Error each and leaves
-    `\@internal@text@verb` in the page and the link; REVTeX reads the address with `\` a character (revtex4-1.cls:1959-1968),
-    with hyperref loaded it errs as we do. 1004.0115, 1605.00413, 1803.07933, 1803.09977: 0 Errors on a trial build in
-    which `normalise_hyper_url` (`hyper_url.rs`) let `\verb` be `\relax` unless hyperref is loaded. The engine may not
-    name a package (`batche0::shared_code_names_no_package`), so the REVTeX binding must say it: a flag set after
-    `unmark_loaded("hyperref.sty")` (`revtex4_support_sty.rs`), cleared where `hyperref_sty.rs` loads. Inside an argument
-    (`\footnote`) pdflatex errs and the trial did not. RED repro `class-bindings/revtex_verb_in_an_address`; 1
   - ENDHTEST — `\ifx\endtable\float@endH` inside an `[H]` float says "not H" where float.sty says "H": `\end<type>` keeps
     our own meaning in an `[H]` float. No Error, no paper; 2
   - JABBRVACCENT — `\JournalTitle{What{\'}s …}` raises 2 Errors: our `jabbrv` stub (`latexml_contrib/src/jabbrv_sty.rs`)
