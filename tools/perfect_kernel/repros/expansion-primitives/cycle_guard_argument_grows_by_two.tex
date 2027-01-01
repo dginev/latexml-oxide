@@ -1,0 +1,11 @@
+% mechanism: expansion-primitives; an endless macro loop whose argument grows by two tokens a turn: the gullet's guard judges a
+%          period by a pushback sample inside its repetition, which here always falls while the argument is eaten
+% witness: synthetic (review of CYCLEMOUTHPOS)
+% oracle:  pdflatex does not end either (stopped at 40 s)
+% engines: rust 0.8.0, MAIN1790 = Fatal:Timeout:Recursion after 1 s; since CYCLEMOUTHPOS = the time limit
+% status:  RED (catalog only, row CYCLELONGPERIOD; no guard: it takes the whole time limit)
+% wanted:  fatals 1, within seconds
+\documentclass{article}
+\begin{document}
+Before. \def\s#1{\s{#1-1}}\s{5} After.
+\end{document}

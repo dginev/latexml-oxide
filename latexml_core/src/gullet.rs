@@ -849,6 +849,25 @@ pub fn set_pushback_limit(limit: Option<usize>) { gullet_mut!().pushback_limit =
 /// (`stomach.rs` `cycle_guard_record`).
 pub fn token_progress() -> u64 { gullet!().progress }
 
+/// How many of the innermost Mouths [`read_position`] looks at: twice TeX's input levels ([`MAX_IN_OPEN`]).
+const POSITION_MOUTHS: usize = 2 * (MAX_IN_OPEN + 1);
+
+/// Where the input stands, for the stomach's box-cycle guard: the line and column of the last token read from each open
+/// Mouth, folded. Positions only, and of a bounded depth, so a loop that opens a new Mouth each turn, or nests them,
+/// reads the same each turn; the outer Mouths tell a file read by each line of another apart (OD #1648).
+pub fn read_position() -> u64 {
+  let g = gullet!();
+  g.runtime
+    .iter()
+    .chain(g.mouthstack.iter())
+    .take(POSITION_MOUTHS)
+    .fold(0, |fold: u64, rt| {
+      let (line, column) = rt.mouth.last_token_start();
+      (fold.rotate_left(7) ^ ((line as u64) << 32) ^ column as u64)
+        .wrapping_mul(0xBF58_476D_1CE4_E5B9)
+    })
+}
+
 /// Count `reads` tokens as read, where a run's reading is known without making it (the frontmatter's rehearsal of a
 /// text it rehearsed before): [`progress`](Gullet::progress) stands where the run would leave it, its limits read again.
 pub fn count_reads(reads: usize) {
@@ -1808,7 +1827,7 @@ enum CheckedRead {
 const CYCLE_GUARD_DUTY_PERIOD: u64 = 32_768; // power of two (masked below)
 const CYCLE_GUARD_DUTY_ON: u64 = 4_096;
 const _: () = assert!(
-  CYCLE_GUARD_DUTY_ON > (crate::cycle_guard::MAX_WINDOW * crate::cycle_guard::REPEAT + 256) as u64
+  CYCLE_GUARD_DUTY_ON > (crate::cycle_guard::need(crate::cycle_guard::MAX_WINDOW) + 256) as u64
 );
 
 /// Per-token combined step for all FOUR reader loops (`read_token`,
@@ -7075,6 +7094,43 @@ mod token_limit_tests {
         assert_eq!(gullet!().runtime.is_none(), found == 0);
         close_all();
       }
+    }
+  }
+
+  /// Where the input stands ([`read_position`], OD #1648): new with each token a Mouth reads, be it the outer one of a
+  /// stack; the same for what the pushback gives, for a new Mouth on the same text, and for a nest past the depth looked at.
+  #[test]
+  fn the_read_position_moves_with_a_mouth_and_not_with_a_loop() {
+    while mouth_depth() > 0 {
+      close_mouth(true).unwrap();
+    }
+    assert_eq!(read_position(), 0);
+    let open_and_read = |text: &str| {
+      open_mouth(Mouth::new(text, None).unwrap(), false);
+      assert!(read_token().unwrap().is_some());
+      read_position()
+    };
+    let start = open_and_read("aaaa");
+    let outer_read = || read_token().unwrap().unwrap();
+    let again = outer_read();
+    let next = read_position();
+    assert_ne!(start, next, "the same text, one column on");
+    unread_one(again);
+    outer_read();
+    assert_eq!(read_position(), next, "the pushback stands still");
+    let inner = open_and_read("bb");
+    close_mouth(true).unwrap();
+    assert_eq!(open_and_read("bb"), inner, "a new Mouth, the same places");
+    close_mouth(true).unwrap();
+    outer_read();
+    assert_ne!(open_and_read("bb"), inner, "the outer Mouth has read on");
+    while mouth_depth() < POSITION_MOUTHS {
+      open_and_read("bb");
+    }
+    let deep = open_and_read("bb");
+    assert_eq!(open_and_read("bb"), deep, "a nest without end");
+    while mouth_depth() > 0 {
+      close_mouth(true).unwrap();
     }
   }
 
