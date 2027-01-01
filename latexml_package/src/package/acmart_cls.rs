@@ -256,7 +256,7 @@ yysep={,},notesep={, }}}
   // (at the `}` of a caption it has no long text: TeX takes the `\par` that ends the caption; 2502.05661, 2505.05428)
   DefMacro!("\\Description[]", sub[(short)] {
     let next = read_non_space()?;
-    let at_end = next.is_some_and(|t| t.get_catcode() == Catcode::END);
+    let at_end = next.is_some_and(|t| x_equals(&t, &T_END!()));
     if let Some(next) = next {
       unread_one(next);
     }

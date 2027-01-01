@@ -53,9 +53,6 @@ pub fn digest_stored_entry(entry: Tokens) -> Result<Digested> {
   digested
 }
 
-/// The commands whose body opens with `{` in text as in a formula (latex.ltx:17639-17650), constructors here.
-const SCRIPT_COMMANDS: [&str; 3] = ["\\textsuperscript", "\\@textsuperscript", "\\textsubscript"];
-
 /// A box opened by a command that TeX expands to its `{` (tex.web §403): `{\textsuperscript{…}}` for a script command, by
 /// any name it was let to (2403.12851, 2406.01188); in a formula `{…}` for a math alphabet (latex.ltx:12641
 /// `\math@bgroup`), `{\textbf{…}}` for a text font (`\hbox \mathrm{for}`: hep-ph9907295, physics9808029, 0903.3397);
@@ -64,7 +61,11 @@ pub fn font_command_as_box(command: &Token) -> Result<Option<Tokens>> {
   let Some(defn) = lookup_definition(command)? else {
     return Ok(None);
   };
-  if !defn.is_expandable() && SCRIPT_COMMANDS.contains(&defn.get_cs_name().as_ref()) {
+  // (latex.ltx:17639-17650, where the body of each opens with `{`; constructors here)
+  let script = x_equals(command, &T_CS!("\\textsuperscript"))
+    || x_equals(command, &T_CS!("\\textsubscript"))
+    || x_equals(command, &T_CS!("\\@textsuperscript"));
+  if script && !defn.is_expandable() {
     let argument = read_arg(ExpansionLevel::Off)?;
     let mut boxed = vec![T_BEGIN!(), *command, T_BEGIN!()];
     boxed.extend(argument.unlist());

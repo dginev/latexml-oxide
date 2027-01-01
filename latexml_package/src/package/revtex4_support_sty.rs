@@ -165,21 +165,16 @@ LoadDefinitions!({
   // (an e-mail is printed in the front matter's footnotes, revtex4-2.cls:2404-2413 `\@email` into `\frontmatter@footnote`:
   // after the affiliations under the names, whenever it is queued — its print zone the footer's, `_zone=footer`,
   // OXIDIZED_DESIGN_DIVERGENCES #954; 2312.02779)
-  // (`\lx@add@revtex@email`: an address left out is decided there, `contact_call`; its name and the font here are what
-  // the frontmatter observer reads off an e-mail command's body, calls.rs `is_email_command`, `email_command_address`)
-  DefMacro!("\\email[Default:\\lx@contact@email@name] UrlSemiverbatim:typeset", "\\lx@add@revtex@email{,_zone=footer}{\\lx@address@textfont}{#1}{#2}");
-  DefMacro!("\\homepage[Default:\\lx@contact@url@name] UrlSemiverbatim", "\\lx@add@revtex@url{\\lx@address@textfont}{#1}{#2}");
-  DefMacro!("\\lx@add@revtex@email{}{}{}{}", sub[(keys, font, name, address)] {
-    contact_call(&ContactCommand { role: "email", keys: &keys.to_string(), font }, Some(name), address)
-  });
-  DefMacro!("\\lx@add@revtex@url{}{}{}", sub[(font, name, address)] {
-    contact_call(&ContactCommand { role: "url", keys: "", font }, Some(name), address)
-  });
+  // (`AddressOrNext` and `\lx@revtex@left@out`: a call without its address, `left_out_contact`)
+  DefParameterType!(AddressOrNext, sub[_inner, _extra] { empty_before_next_call()? }, novalue => true);
+  DefMacro!("\\lx@revtex@left@out{}{}{}", sub[(role, label, address)] { left_out_contact(&role.to_string(), label, &address) });
+  DefMacro!("\\email[Default:\\lx@contact@email@name] AddressOrNext UrlSemiverbatim:typeset", "\\lx@add@email[name={#1},_zone=footer]{\\lx@address@textfont{#2}}\\lx@revtex@fn@tag\\lx@revtex@left@out{email}{#1}{#2}");
+  DefMacro!("\\homepage[Default:\\lx@contact@url@name] AddressOrNext UrlSemiverbatim", "\\lx@add@url[name={#1}]{\\lx@address@textfont{#2}}\\lx@revtex@fn@tag\\lx@revtex@left@out{url}{#1}{#2}");
   // `\@email{label}{address}` closes the class's group. A class that re-dresses `\email` over them (cej.cls:88
   // `\renewcommand*\email[1][E-mail: ]{\begingroup\sanitize@url\@email{#1}}`; 0710.1022, 1201.4230 and 5 more) left
   // the group open without them, `%` other to the end of the document.
-  DefMacro!("\\@email{} Semiverbatim:typeset", "\\endgroup\\lx@add@revtex@email{,_zone=footer}{\\lx@address@textfont}{#1}{#2}");
-  DefMacro!("\\@homepage{} Semiverbatim", "\\endgroup\\lx@add@revtex@url{\\lx@address@textfont}{#1}{#2}");
+  DefMacro!("\\@email{} Semiverbatim:typeset", "\\endgroup\\lx@add@email[name={#1},_zone=footer]{\\lx@address@textfont{#2}}\\lx@revtex@fn@tag\\lx@revtex@left@out{email}{#1}{#2}");
+  DefMacro!("\\@homepage{} Semiverbatim", "\\endgroup\\lx@add@url[name={#1}]{\\lx@address@textfont{#2}}\\lx@revtex@fn@tag\\lx@revtex@left@out{url}{#1}{#2}");
   // revtex4-2.cls:2404-2421, :2446-2450, :2472-2495: `\email`, `\homepage`, `\thanks`, `\altaffiliation` join the footnote
   // of the title, author or affiliation last given; a name's own footnote prints first (OD #1054, `FOOTNOTE_PART`).
   DefMacro!("\\thanks[Default:\\lx@contact@thanks@name]{}", sub[(name, text)] {
@@ -234,13 +229,13 @@ LoadDefinitions!({
   // group's run: role `altaffiliation`, as aastex's binding has it. Perl's `annotate=new,role=affiliation`
   // (revtex4_support.sty.ltxml:61) cost the author before it the group's affiliation (cond-mat0209262; 78 of 5,934
   // revtex papers write an `\altaffiliation` inside a group).
-  DefMacro!("\\altaffiliation[Default:\\lx@contact@altaffiliation@name]{}", sub[(name, text)] {
-    let command = ContactCommand {
-      role: "altaffiliation",
-      keys: ",_zone=footer",
-      font: Tokens!(T_CS!("\\lx@address@textfont")),
-    };
-    contact_call(&command, name, text)
+  DefMacro!("\\altaffiliation[Default:\\lx@contact@altaffiliation@name] AddressOrNext {}", "\\lx@revtex@altaffiliation{#1}{#2}");
+  DefMacro!("\\lx@revtex@altaffiliation{}{}", sub[(name, text)] {
+    if prints_nothing(&text) {
+      left_out_contact("altaffiliation", name, &text)
+    } else {
+      revtex_footnote_call(s!("role=altaffiliation,name={{{name}}}"), text, false)
+    }
   });
 
   def_macro_noop("\\firstname")?;
@@ -1405,190 +1400,69 @@ fn revtex_footnote_kind(own: bool) -> Option<String> {
   Some(lookup_string(FN_TARGET)).filter(|target| !target.is_empty())
 }
 
-/// The commands that open the next call where a contact command's own argument was left out: `\email[a@b.c]` and
-/// `\thanks{}` on the next line (1710.09294, 2110.00723). Any other command is the address (`\email\myemail`).
-const NEXT_CALLS: [&str; 7] = [
-  "\\thanks",
-  "\\affiliation",
-  "\\altaffiliation",
-  "\\email",
-  "\\homepage",
-  "\\author",
-  "\\maketitle",
-];
-
-/// One of REVTeX's contact commands: its role, the keys its e-mail takes (`,_zone=footer`) and its address's font.
-struct ContactCommand<'a> {
-  role: &'a str,
-  keys: &'a str,
-  font: Tokens,
-}
-
-/// `\email`, `\homepage` or `\altaffiliation`, which print `#1#2` (revtex4-1.cls:2383-2401): `name` names the contact
-/// `text`. Without a `text`, `name` is what the page shows (nucl-th0510012, 1202.1923, 1807.02088, 1810.13286), and a
-/// command of [`NEXT_CALLS`] taken for the `text` runs after.
-fn contact_call(command: &ContactCommand, name: Option<Tokens>, text: Tokens) -> Result<Tokens> {
-  let next = match text.unlist_ref().as_slice() {
-    [only] => NEXT_CALLS
-      .iter()
-      .any(|cs| x_equals(only, &T_CS!(*cs)))
-      .then_some(*only),
-    _ => None,
-  };
-  let name = name.unwrap_or_default();
-  let missing = next.is_some() || prints_nothing(&text);
-  // (the default, `\lx@contact@email@name`, is ours: the class prints no label)
-  let shown = missing
-    && !prints_nothing(&name)
-    && !name
-      .unlist_ref()
-      .first()
-      .is_some_and(|t| t.with_str(|s| s.starts_with("\\lx@contact@")));
-  let mut calls = if shown {
-    shown_text_call(command, name)?.unlist()
-  } else if next.is_some() {
-    Vec::new()
-  } else {
-    named_contact_call(command, command.role, name, text)?.unlist()
-  };
-  calls.extend(next);
-  Ok(Tokens::new(calls))
-}
-
-/// The contact `text` of `role`, its `name` before it.
-fn named_contact_call(
-  command: &ContactCommand,
-  role: &str,
-  name: Tokens,
-  text: Tokens,
-) -> Result<Tokens> {
-  let (api, keys) = match role {
-    "email" => ("\\lx@add@email", command.keys),
-    "url" => ("\\lx@add@url", ""),
-    _ => {
-      return revtex_footnote_call(s!("role={role},name={{{name}}}"), text, false);
-    },
-  };
-  let mut call = vec![T_CS!(api), T_OTHER!("[")];
-  call.extend(mouth::tokenize_internal("name=").unlist());
-  call.push(T_BEGIN!());
-  call.extend(name.unlist());
-  call.push(T_END!());
-  call.extend(mouth::tokenize_internal(TeXString::assembled(keys.to_string())).unlist());
-  call.extend([T_OTHER!("]"), T_BEGIN!()]);
-  call.extend(Invocation!(command.font.clone(), vec![Some(text)]).unlist());
-  call.extend([T_END!(), T_CS!("\\lx@revtex@fn@tag")]);
-  Ok(Tokens::new(call))
-}
-
-/// The contact an optional text makes alone: an e-mail (or a page's address) where it ends in one, the words before it
-/// its name (`[Email address: a@b.c]`); else a note without a name, as the class prints it.
-fn shown_text_call(command: &ContactCommand, text: Tokens) -> Result<Tokens> {
-  let tokens = text.unlist_ref();
-  let words = top_level_words(tokens);
-  let is_page = |word: &[Token]| {
-    let word = Tokens::new(word.to_vec()).to_string();
-    word.contains("://") || word.starts_with("www.")
-  };
-  let Some(last) = words.last().map(|word| &tokens[word.clone()]) else {
+/// An empty argument before the command that opens the next call, where a contact command's own was left out
+/// (`\email[a@b.c]` and `\thanks{}` on the next line: 1710.09294, 2110.00723), which TeX takes for the address. Any other
+/// command is the address (`\email\myemail`).
+fn empty_before_next_call() -> Result<Tokens> {
+  let Some(next) = read_non_space()? else {
     return Ok(Tokens!());
   };
-  let role = if command.role == "url" && is_page(last) {
-    "url"
-  } else if holds_at_sign(last) {
-    "email"
-  } else {
-    let role = if command.role == "altaffiliation" {
-      command.role
-    } else {
-      "thanks"
-    };
-    return named_contact_call(command, role, Tokens!(), text);
-  };
-  let first = words
-    .iter()
-    .find(|word| {
-      let word = &tokens[(*word).clone()];
-      if role == "url" {
-        is_page(word)
-      } else {
-        holds_at_sign(word)
-      }
-    })
-    .map_or(0, |word| word.start);
-  // (`Email:a@b.c`)
-  let first = match words.iter().find(|word| word.start == first) {
-    Some(word) if role == "email" => {
-      let label = top_level(&tokens[word.clone()])
-        .filter(|(_, t)| *t == T_OTHER!(":"))
-        .last();
-      first + label.map_or(0, |(at, _)| at + 1)
-    },
-    _ => first,
-  };
-  let (name, address) = tokens.split_at(first);
-  named_contact_call(
-    command,
-    role,
-    Tokens::new(name.to_vec()),
-    Tokens::new(address.to_vec()),
-  )
-}
-
-/// The tokens of `tokens` in no group, each with its place.
-fn top_level(tokens: &[Token]) -> impl Iterator<Item = (usize, Token)> {
-  let mut depth = 0i32;
-  tokens.iter().enumerate().filter_map(move |(at, t)| {
-    match t.get_catcode() {
-      Catcode::BEGIN => depth += 1,
-      Catcode::END => depth -= 1,
-      _ if depth == 0 => return Some((at, *t)),
-      _ => {},
-    }
-    None
-  })
-}
-
-/// The ranges of `tokens` between its spaces, ties and line breaks in no group.
-fn top_level_words(tokens: &[Token]) -> Vec<std::ops::Range<usize>> {
-  let mut words = Vec::new();
-  let mut start = 0;
-  let breaks = top_level(tokens)
-    .filter(|(_, t)| {
-      t.get_catcode() == Catcode::SPACE
-        || t.with_str(|s| matches!(s, "~" | "\\ " | "\\\\" | "\\newline"))
-    })
-    .map(|(at, _)| at);
-  for at in breaks.chain([tokens.len()]) {
-    if at > start {
-      words.push(start..at);
-    }
-    start = at + 1;
+  let opens_a_call = |cs: &str| x_equals(&next, &T_CS!(cs));
+  let left_out = opens_a_call("\\thanks")
+    || opens_a_call("\\affiliation")
+    || opens_a_call("\\altaffiliation")
+    || opens_a_call("\\email")
+    || opens_a_call("\\homepage")
+    || opens_a_call("\\author")
+    || opens_a_call("\\maketitle");
+  unread_one(next);
+  if left_out {
+    unread(Tokens!(T_BEGIN!(), T_END!()));
   }
-  words
+  Ok(Tokens!())
 }
 
-/// Whether `tokens` hold an `@`, written or in the body of a macro without arguments (`\myemail`).
-fn holds_at_sign(tokens: &[Token]) -> bool {
-  let written = |t: &Token| t.get_catcode() != Catcode::CS && t.with_str(|s| s.contains('@'));
-  tokens.iter().any(|t| {
-    written(t)
-      || lookup_definition(t).ok().flatten().is_some_and(|defn| {
-        defn.get_num_args() == 0
-          && matches!(defn.get_expansion(), Some(ExpansionBody::Tokens(body))
-            if body.unlist_ref().iter().any(written))
-      })
-  })
-}
-
-/// Whether `tokens` are spaces, ties and empty groups alone.
-fn prints_nothing(tokens: &Tokens) -> bool {
-  tokens.unlist_ref().iter().all(|t| {
-    matches!(
-      t.get_catcode(),
-      Catcode::SPACE | Catcode::BEGIN | Catcode::END
-    ) || t.with_str(|s| s == "~")
-  })
+/// What a contact command shows where its `address` prints nothing: its `label`, as the class prints `#1#2`
+/// (revtex4-1.cls:2383-2401; nucl-th0510012, 1202.1923, 1807.02088, 1810.13286). An e-mail where the label ends in
+/// addresses (`line_is_email_list`), the words before them its name; else a note without a name.
+fn left_out_contact(role: &str, label: Tokens, address: &Tokens) -> Result<Tokens> {
+  // (the default label is ours: the class prints none)
+  let ours = T_CS!(s!("\\lx@contact@{role}@name"));
+  let is_ours = matches!(label.unlist_ref().as_slice(), [only] if x_equals(only, &ours));
+  if !prints_nothing(address) || prints_nothing(&label) || is_ours {
+    return Ok(Tokens!());
+  }
+  let words = split_tokens_delimited(label.clone(), vec![
+    T_SPACE!().into(),
+    T_ACTIVE!('~').into(),
+    T_OTHER!(":").into(),
+  ]);
+  let joined = |words: &[(Vec<Token>, Tokens)]| {
+    let tokens = words
+      .iter()
+      .flat_map(|(before, word)| before.iter().chain(word.unlist_ref()));
+    Tokens::new(tokens.copied().collect())
+  };
+  for (at, (before, first)) in words.iter().enumerate() {
+    let mut addresses = first.clone().unlist();
+    addresses.extend(joined(&words[at + 1..]).unlist());
+    let addresses = Tokens::new(addresses);
+    if !prints_nothing(first) && line_is_email_list(&do_expand(addresses.clone())?) {
+      let mut name = joined(&words[..at]).unlist();
+      name.extend(before);
+      let call = Invocation!(T_CS!("\\@email"), vec![
+        Some(Tokens::new(name)),
+        Some(addresses)
+      ]);
+      return Ok(Tokens!(T_CS!("\\begingroup"), call));
+    }
+  }
+  let role = if role == "altaffiliation" {
+    role
+  } else {
+    "thanks"
+  };
+  revtex_footnote_call(s!("role={role},name={{}}"), label, false)
 }
 
 /// A front-matter footnote part as `\thanks`, `\altaffiliation`, `\frontmatter@footnote` and `\@AF@join` call it: the

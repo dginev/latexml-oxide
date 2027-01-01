@@ -245,10 +245,10 @@ LoadDefinitions!({
   // revtex4_support_sty.rs's commands do; `%` other in the address, as `\sanitize@url` makes it (`UrlSemiverbatim`); the
   // footnote part it joins as there (`\lx@revtex@fn@tag`).
   if revtex4_0 {
-    DefMacro!("\\email[Default:\\lx@contact@email@name] UrlSemiverbatim:typeset", "\\lx@add@revtex@email{}{\\lx@address@urlfont}{#1}{#2}");
-    DefMacro!("\\homepage[Default:\\lx@contact@url@name] UrlSemiverbatim", "\\lx@add@revtex@url{\\lx@address@urlfont}{#1}{#2}");
-    DefMacro!("\\@email{} Semiverbatim:typeset", "\\endgroup\\lx@add@revtex@email{}{\\lx@address@urlfont}{#1}{#2}");
-    DefMacro!("\\@homepage{} Semiverbatim", "\\endgroup\\lx@add@revtex@url{\\lx@address@urlfont}{#1}{#2}");
+    DefMacro!("\\email[Default:\\lx@contact@email@name] AddressOrNext UrlSemiverbatim:typeset", "\\lx@add@email[name={#1}]{\\lx@address@urlfont{#2}}\\lx@revtex@fn@tag\\lx@revtex@left@out{email}{#1}{#2}");
+    DefMacro!("\\homepage[Default:\\lx@contact@url@name] AddressOrNext UrlSemiverbatim", "\\lx@add@url[name={#1}]{\\lx@address@urlfont{#2}}\\lx@revtex@fn@tag\\lx@revtex@left@out{url}{#1}{#2}");
+    DefMacro!("\\@email{} Semiverbatim:typeset", "\\endgroup\\lx@add@email[name={#1}]{\\lx@address@urlfont{#2}}\\lx@revtex@fn@tag\\lx@revtex@left@out{email}{#1}{#2}");
+    DefMacro!("\\@homepage{} Semiverbatim", "\\endgroup\\lx@add@url[name={#1}]{\\lx@address@urlfont{#2}}\\lx@revtex@fn@tag\\lx@revtex@left@out{url}{#1}{#2}");
   }
 
   // Perl L58: deferred RequirePackage of @revtex_toload. Apply tracked flags.
