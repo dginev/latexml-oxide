@@ -2,6 +2,10 @@
 
 LONG_TAIL:
 
+  - LIMITOUTLIVED — [reliability] after `Fatal:timeout:wallclock` at 180 s the process lived 34 and 46 s more (4.2 GB; endless loops
+    over 100,000 stored tokens, MAIN1814 alike); cause not looked for; compare with the fleet's kill grace; 1
+  - LOOPSUNSEEN — [digestion] `\def\x{{\hbox{a}\kern1pt\aftergroup\x}}\x` and `\def\x{a\cr\x}\halign{#\cr\x}` run to the time limit: no guard
+    of ours sees them. Synthetic; 1
   - LEADERWIDTHVARIES — [math] one build gives two pages for 0709.4185 (60 Errors in its own `nath.sty`, then a cycle Fatal): the 24
     `ltx_leader` dashes are 0.528em wide in some runs, 0.083em in others (MAIN1810: 2 of 16 runs the first); cause not looked for; 1
 
@@ -14,7 +18,8 @@ LONG_TAIL:
   `perfect_kernel_batch108b`'s fixture holds a real loop now. (b) and (e) stay, and OD 538's finite counter loop of at most 10 boxes.
 - An endless loop that eats a big store in memory ends later than before, with a Fatal of ours: a list of 8,192 × 10 boxes expanded
   again each turn went from 2 s to the box cap (26 s), 30 boxes for each of 131,072 tokens eaten to the box cap (20 s), a list of nested boxes to
-  the memory fuse (123 s), 30 boxes for each of 100,000 tokens in a vertical list to the 180 s limit (row VLISTSLOW). No paper seen.
+  the memory fuse (123 s), 30 boxes for each of 100,000 tokens in a vertical list to the 180 s limit (row VLISTSLOW), where no page is written; so do a macro that
+  eats 131,072 tokens in a formula and one that replays 65,536 boxes. No paper among 47 recorded with a loop Fatal.
 
 ## Closes
 

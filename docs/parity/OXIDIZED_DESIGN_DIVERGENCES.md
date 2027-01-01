@@ -11826,9 +11826,10 @@ equal lines of a file was a 24-box Fatal (pdflatex and Perl clean); one reading 
 The box spans take in where every open Mouth stands since OD #1648, so a box loop over an `\input` file's equal lines
 is no cycle either.
 
-**Data in memory is input too (PENDINGLOW).** Both holds count from the last new low of the tokens pending in all Mouths (`cycle_guard::PendingLow`),
+**Data in memory is input too (PENDINGLOW).** Both holds count from the last new low of the tokens pending in the 32 innermost Mouths (`cycle_guard::PendingLow`),
 so stored data is read to its end (tex.web §357): 2610.13704's path of 12,616 equal points, an argument, a token register.
-Accepted: an endless loop that eats a big store ends with the store, or at the box cap, the memory fuse or the time limit.
+Accepted: an endless loop that eats a big store ends with the store, or at the box cap, the memory fuse or the time limit,
+where no page is written.
 
 **Guards**: `perfect_kernel_batch65f::repeated_file_text_is_no_expansion_loop` (also: a two-token expansion loop and a
 `\scantokens` self-recursion past the floor still trip), `perfect_kernel_batch65f::self_input_stops_at_the_text_input_level_limit`,
