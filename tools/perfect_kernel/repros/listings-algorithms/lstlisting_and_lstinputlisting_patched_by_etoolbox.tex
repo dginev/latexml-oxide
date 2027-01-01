@@ -1,0 +1,33 @@
+% mechanism: etoolbox expands a parameterless command once to patch it: `\lstlisting`, `\foo` and `\lstinputlisting` read
+%          their input in a private macro, as in listings.sty:2068-2070 and :2204-2206, and not in that expansion
+% witness: 2611.31924 (`\pretocmd{\lstinputlisting}`), 2506.19539 (`\preto\lstlisting`)
+% oracle:  pdflatex 0 errors: "PREIN" and "PREFOO" before their listings, the file's line and "int a_b;", "int c_d;"
+% engines: rust MAIN1751: 4 errors, the file and `{foo}`'s argument lost; Perl 0.8.8: 0 errors, the patches unused
+% status:  RED (MAIN1751) -> GREEN (LSTCOMMAND)
+% row:     errors 0
+% row:     warnings 0
+% row:     count 3 `<listing `
+% row:     has `PREIN`
+% row:     has `PREFOO`
+% row:     has `data="aW50IGZpbGVfYTs="`
+% row:     has `data="aW50IGFfYjs="`
+% row:     has `data="aW50IGNfZDs="`
+\documentclass{article}
+\usepackage{listings}
+\usepackage{etoolbox}
+\begin{filecontents*}[overwrite]{lstcommand-in.c}
+int file_a;
+\end{filecontents*}
+\lstnewenvironment{foo}[1]{\lstset{language=#1}}{}
+\pretocmd{\lstinputlisting}{\par PREIN\par}{}{}
+\pretocmd{\foo}{PREFOO}{}{}
+\makeatletter\preto\lstlisting{\def\@captype{table}}\makeatother
+\begin{document}
+\lstinputlisting{lstcommand-in.c}
+\begin{foo}{C}
+int a_b;
+\end{foo}
+\begin{lstlisting}
+int c_d;
+\end{lstlisting}
+\end{document}

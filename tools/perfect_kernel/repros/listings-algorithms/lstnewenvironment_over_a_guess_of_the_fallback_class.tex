@@ -1,0 +1,25 @@
+% mechanism: under a class LaTeXML has no binding for, its fallback class (OmniBus) defines and locks `{keywords}` and
+%   `{keyword}`; the document's own, by listings and by tcolorbox, win whole, begin and end alike
+% witness: none (REV_LSTCOMMAND S1)
+% oracle:  no such class for pdflatex; with `\documentclass{article}` 0 errors: "Before.", two listings, "After."
+% engines: rust MAIN080 and MAIN1751 right (1 warning, no binding for the class); LSTCOMMANDr0 4 errors, both listings lost
+% status:  GREEN (LSTCOMMAND's second commit)
+% row:     errors 0
+% row:     warnings 1
+% row:     count 1 `data="aW50IGFfYjs="`
+% row:     count 1 `data="aW50IGNfZDs="`
+% row:     has `<p>After.</p>`
+\documentclass{nosuchclass}
+\usepackage[most]{tcolorbox}
+\lstnewenvironment{keywords}{}{}
+\newtcblisting{keyword}{listing only}
+\begin{document}
+Before.
+\begin{keywords}
+int a_b;
+\end{keywords}
+\begin{keyword}
+int c_d;
+\end{keyword}
+After.
+\end{document}

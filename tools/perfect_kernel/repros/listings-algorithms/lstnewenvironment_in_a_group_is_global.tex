@@ -1,0 +1,18 @@
+% mechanism: `\lstnewenvironment` defines `\foo` with `\global\@namedef` (listings.sty:2199-2204); ours, and Perl's, was local
+% witness: none (probe `a4` of LSTCOMMAND)
+% oracle:  pdflatex 0 errors: the listing "int a_b;", "After."
+% engines: rust MAIN1751: 2 errors, "The environment {foo} is not defined.", no listing
+% status:  RED (MAIN1751) -> GREEN (LSTCOMMAND)
+% row:     errors 0
+% row:     warnings 0
+% row:     count 1 `data="aW50IGFfYjs="`
+% row:     has `<p>After.</p>`
+\documentclass{article}
+\usepackage{listings}
+\begingroup\lstnewenvironment{foo}{}{}\endgroup
+\begin{document}
+\begin{foo}
+int a_b;
+\end{foo}
+After.
+\end{document}

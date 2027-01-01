@@ -128,17 +128,20 @@ pub const VERBATIM_BEGIN_LINE: &str = "verbatim_begin_line";
 /// the terminator becomes the last line, and the text AFTER is unread, exactly
 /// as Perl already does for the trailing part.
 pub fn listings_read_raw_lines(environment: &str) -> String {
-  listings_read_raw_lines_with_outer(environment, None)
+  read_raw_lines_scanned(environment, None, BeginLineScanner::Listings, true).text
 }
 
-pub fn listings_read_raw_lines_with_outer(environment: &str, outer_env: Option<&str>) -> String {
-  read_raw_lines_scanned(environment, outer_env, BeginLineScanner::Listings, true)
+/// What a listing's reader read.
+struct RawLines {
+  text:    String,
+  /// Its `\end{environment}` is read, or the input over: an `\end` an escape or an enclosing environment ends it with is not.
+  own_end: bool,
 }
 
 /// [`listings_read_raw_lines`] for a body its package copies to a file unread, so that no escape opens in it: tcolorbox's
 /// (`\tcbverbatimwrite`, tcolorbox.sty:2726-2735) and piton's, which knows no listings key.
 pub fn listings_copy_raw_lines(environment: &str, outer_env: Option<&str>) -> String {
-  read_raw_lines_scanned(environment, outer_env, BeginLineScanner::Listings, false)
+  read_raw_lines_scanned(environment, outer_env, BeginLineScanner::Listings, false).text
 }
 
 /// Whose scanner reads what is left of the `\begin` line before the body, and so how text found there is reported.
@@ -156,7 +159,23 @@ pub enum BeginLineScanner {
 /// [`listings_read_raw_lines`] for a minted body, whose begin line fancyvrb scans ([`BeginLineScanner::FancyVrb`]).
 pub fn fancyvrb_read_raw_lines(environment: &str, reads_options: bool) -> String {
   let scanner = BeginLineScanner::FancyVrb { reads_options };
-  read_raw_lines_scanned(environment, None, scanner, false)
+  read_raw_lines_scanned(environment, None, scanner, false).text
+}
+
+/// The environment a listing's command `\name` stands in, by `\@currenvir`, when it is not `{name}`: listings asks the same,
+/// `\ifx\@currenvir\lstenv@name` (listings.sty:2161, :2211).
+fn lst_enclosing_environment(name: &str) -> Result<Option<String>> {
+  let current = do_expand(T_CS!("\\@currenvir"))?.to_string();
+  Ok((current != name && !current.is_empty()).then_some(current))
+}
+
+/// Is an environment `{name}` open that `\begin{name}` began by running `\name` (`begin_runs_command`)?
+fn lst_environment_is_open(name: &str) -> bool {
+  let end = T_CS!(s!("\\end{{{name}}}"));
+  (0..get_frame_depth()).any(|frame| {
+    is_value_bound("lx@env@begin@end", Some(frame))
+      && matches!(value_in_frame("lx@env@begin@end", frame), Some(Stored::Token(open)) if open == end)
+  })
 }
 
 fn read_raw_lines_scanned(
@@ -164,7 +183,7 @@ fn read_raw_lines_scanned(
   outer_env: Option<&str>,
   scanner: BeginLineScanner,
   escapes_open: bool,
-) -> String {
+) -> RawLines {
   let mut lines = Vec::new();
   // Ignore the remainder of the `\begin{...}` line — real listings drops it —
   // UNLESS the pushback holds a non-space token. An optional-argument probe
@@ -188,10 +207,12 @@ fn read_raw_lines_scanned(
   // `perfect_kernel_batch56::forest_docinput_lstenv_writefile_gobbles_doc_percent`.
   let begin = format!("\\begin{{{environment}}}");
   // The listing's END already read as tokens, with its body: a macro's argument (`\parbox{3cm}{\begin{lstlisting}…}`).
-  if let Ok(Some(body)) =
-    begin_line::argument_body(environment, scanner == BeginLineScanner::Listings)
-  {
-    return body;
+  if let Ok(Some(body)) = begin_line::argument_body(
+    environment,
+    outer_env,
+    scanner == BeginLineScanner::Listings,
+  ) {
+    return RawLines { text: body, own_end: true };
   }
   // fvextra's `\FVExtraReadOArgBeforeVEnv` (a `\newminted` environment, minted.sty:1855-1857) reads the `\begin` line
   // to its end and hands back that line's active end of line (fvextra.sty:496-519): nothing of the line is left. Tested
@@ -224,7 +245,12 @@ fn read_raw_lines_scanned(
       Some(Stored::Int(begin_line)) => {
         line.filter(|_| i64::from(get_input_locator().from_line) > begin_line)
       },
-      _ => line.filter(|l| !l.trim_start().starts_with(&begin)),
+      // (or the line of the `\begin{outer}` that ran `\environment`)
+      _ => line.filter(|l| {
+        let l = l.trim_start();
+        !l.starts_with(&begin)
+          && !outer_env.is_some_and(|outer| l.starts_with(&s!("\\begin{{{outer}}}")))
+      }),
     }
   } else {
     // leftover of the \begin line — not content, EXCEPT a tcolorbox listing
@@ -283,22 +309,25 @@ fn read_raw_lines_scanned(
     }
     None
   };
-  let mut end_patterns = vec![
-    format!(r"\\end\{{{}\}}", regex::escape(environment)),
-    format!(r"\\end{}", regex::escape(environment)),
-  ];
-  if let Some(outer) = outer_env
-    && !outer.is_empty()
-    && outer != environment
-  {
-    end_patterns.push(format!(r"\\end\{{{}\}}", regex::escape(outer)));
+  // listings.sty:2211-2217: `\end{name}` alone ends the environment `{name}`; `\name` in another ends at `\endname`, and
+  // here also at the `\end` of that other environment or at `\end{name}`, where TeX reads on (OXIDIZED_DESIGN_DIVERGENCES
+  // #1643).
+  let own_end = s!("\\end{{{environment}}}");
+  let command_end = s!("\\end{environment}");
+  let mut end_patterns = vec![regex::escape(&own_end)];
+  if let Some(outer) = outer_env {
+    end_patterns.push(regex::escape(&command_end));
+    end_patterns.push(regex::escape(&s!("\\end{{{outer}}}")));
   }
   let end_re = Regex::new(&end_patterns.join("|")).unwrap();
   let mut escapes = EscapeScan::new(escapes_open);
+  let mut own_end_read = true;
   while let Some(line) = first_line.take().or_else(read_raw_line) {
     let end = end_re.find(&line).map(|m| {
       // An enclosing environment's `\end` is still to be read.
-      let is_outer = outer_env.is_some_and(|outer| m.as_str() == s!("\\end{{{outer}}}"));
+      let is_outer = outer_env.is_some()
+        && m.as_str() != command_end
+        && (m.as_str() != own_end || lst_environment_is_open(environment));
       (m.start(), if is_outer { m.start() } else { m.end() })
     });
     if let Some(terminator) = escapes.terminator(&line, end) {
@@ -307,6 +336,7 @@ fn read_raw_lines_scanned(
       if !terminator.before.trim().is_empty() {
         lines.push(terminator.before);
       }
+      own_end_read = end.is_some_and(|(start, rest)| rest > start && rest == terminator.rest);
       let rest = &line[terminator.rest..];
       ended = true;
       if rest.trim().is_empty() {
@@ -331,7 +361,84 @@ fn read_raw_lines_scanned(
       )),
     );
   }
-  lines.join("\n")
+  RawLines {
+    text:    lines.join("\n"),
+    own_end: own_end_read,
+  }
+}
+
+/// `\name` and `\endname`, which LaTeX's `\begin{name}` and `\end{name}` run (listings.sty:2199-2205; global there). `read`
+/// is a private macro: one expansion of `\name` reads no input (etoolbox's `\preto\lstlisting`, 2506.19539). A `\begin{name}`
+/// of ours goes, as our `\begin` prefers it to `\name` (`{verbatim}`, 2609.25833).
+fn lst_define_environment(name: &str, read: ExpansionBody, scope: Option<Scope>) -> Result<()> {
+  let reader = s!("lx@lstenv@read@{name}");
+  let options = || Some(NewDefault!(ExpandableOptions, scope => scope));
+  def_macro(T_CS!(s!("\\{reader}")), None, read, options())?;
+  let mut command = vec![T_CS!("\\def"), T_CS!("\\lstenv@name"), T_BEGIN!()];
+  command.extend(ExplodeText!(name));
+  command.extend([T_END!(), T_CS!("\\csname")]);
+  command.extend(ExplodeText!(&reader));
+  command.push(T_CS!("\\endcsname"));
+  let define = |cs: Token, body: Vec<Token>| {
+    def_macro(
+      cs,
+      None,
+      ExpansionBody::Tokens(Tokens::new(body)),
+      options(),
+    )
+  };
+  let start = T_CS!(s!("\\{name}"));
+  define(start, command.clone())?;
+  define(T_CS!(s!("\\end{name}")), Vec::new())?;
+  let (own_begin, own_end) = (T_CS!(s!("\\begin{{{name}}}")), T_CS!(s!("\\end{{{name}}}")));
+  let defined = lookup_definition(&start)?;
+  let expansion = defined.as_deref().and_then(|d| d.get_expansion());
+  if matches!(expansion, Some(ExpansionBody::Tokens(body)) if *body.unlist_ref() == command) {
+    for own in [own_begin, own_end] {
+      if has_meaning(&own) {
+        assign_meaning(&own, Stored::None, scope);
+      }
+    }
+    return Ok(());
+  }
+  // LaTeXML's lock keeps `\name` (the kernel's `\abstract`, which the paper undefined): `\begin{name}` reads the listing.
+  let mut begin = vec![
+    T_CS!("\\begingroup"),
+    T_CS!("\\lx@setcurrenvir"),
+    T_BEGIN!(),
+  ];
+  begin.extend(ExplodeText!(name));
+  begin.push(T_END!());
+  begin.extend(command);
+  define(own_begin, begin)?;
+  define(own_end, vec![T_CS!("\\endgroup")])
+}
+
+/// The name an Error about the arguments of `{name}` gives: `\begin{name}`'s, or in an environment of another name `\name`'s.
+fn lst_environment_caller(name: &str, outer: Option<&str>) -> Token {
+  T_CS!(match outer {
+    None => s!("\\begin{{{name}}}"),
+    Some(_) => s!("\\{name}"),
+  })
+}
+
+/// Gives back the `\end{name}` a reader read, for LaTeX's `\end` to run (latex.ltx:15386-15391).
+fn lst_unread_end(name: &str) {
+  let mut end = vec![T_CS!("\\end"), T_BEGIN!()];
+  end.extend(ExplodeText!(name));
+  end.push(T_END!());
+  unread_expansion(Tokens::new(end));
+}
+
+/// In the group of `{name}`, `\endname` becomes the listing's own end (listings.sty:2218), so the end code of a
+/// `\renewenvironment{name}{\copy}{\endcopy …}` does not run; here that end is the display's, and `\endname` is empty.
+fn lst_own_end_code(name: &str) -> Vec<Token> {
+  let end = T_CS!(s!("\\end{name}"));
+  if x_equals(&end, &T_CS!("\\@empty")) {
+    Vec::new()
+  } else {
+    vec![T_CS!("\\let"), end, T_CS!("\\@empty")]
+  }
 }
 
 /// Read a balanced group from a token slice, starting at tokens[*pos].
@@ -3337,10 +3444,7 @@ LoadDefinitions!({
         // The `\lst@Init`/`\lst@DeInit` bracket, as `\lx@lstinline` (the lines are already read); the closer
         // balances the bgroup, align-neutral.
         let result = lst_bracket(lines, T_CS!("\\lx@hidden@egroup"), false);
-        let mut end_tokens = vec![T_CS!("\\end"), T_BEGIN!()];
-        end_tokens.extend(ExplodeText!("lstinline"));
-        end_tokens.push(T_END!());
-        unread_expansion(Tokens::new(end_tokens));
+        lst_unread_end("lstinline");
         Ok(Tokens::new(result))
       }
     )));
@@ -3349,49 +3453,52 @@ LoadDefinitions!({
     DefMacro!(T_CS!("\\endlstinline"), None, Tokens!());
   }
 
-  // \begin{lstlisting} — block listing environment
+  // \lstlisting — block listing environment. listings.sty:2275 makes `lstlisting` a `\lstnewenvironment`, whose options
+  // are read under `\lst@setcatcodes` (:2206). Perl defines `\begin{lstlisting}` alone (listings.sty.ltxml:115), so a
+  // `\let\orig\lstlisting` copied nothing (1604.00500, 2101.06485, 2507.06039, 1702.00719; KNOWN_PERL_ERRORS #1748).
   {
-    let cs = T_CS!("\\begin{lstlisting}");
-    // listings.sty:2275 makes `lstlisting` a `\lstnewenvironment`, whose options are read under
-    // `\lst@setcatcodes` (:2206).
-    let keys = lst_setcatcodes_params("OptionalKeyVals:LST", &cs)?;
-    let expansion: Option<ExpansionBody> = Some(ExpansionBody::Closure(Rc::new(
-      move |_args: Vec<ArgWrap>| {
-        let Some(args) = lst_read_environment_arguments(cs, None, false, &keys, &Parameters::default())? else {
-          return Ok(Tokens!());
-        };
-        let kv: Option<KeyVals> = args.into_iter().next().unwrap_or_default().into();
-        // The keys are activated in a frame of the EXPANSION only (they steer
-        // how the raw lines are processed), popped before the expansion
-        // returns; the digested listing re-activates them inside its own
-        // `\bgroup` (see `lst_process_display`'s trailer note).
-        bgroup();
-        assign_value("current_environment", Stored::String(pin("lstlisting")), None);
-        def_macro(T_CS!("\\@currenvir"), None, mouth::tokenize_internal(TeXString::assembled("lstlisting".into())), None)?;
-        // Activate key-value options (language, style, etc.)
-        lst_preset();
-        lst_activate(kv.as_ref());
-        let text = listings_read_raw_lines("lstlisting");
-        if !lst_writefile_tee(&text) {
-          egroup()?;
-          return Ok(Tokens::new(lst_writefile_bracket()));
+    let keys = lst_setcatcodes_params("OptionalKeyVals:LST", &T_CS!("\\lstlisting"))?;
+    let read = move |_args: Vec<ArgWrap>| {
+      let outer = lst_enclosing_environment("lstlisting")?;
+      let is_environment = outer.is_none();
+      let cs = lst_environment_caller("lstlisting", outer.as_deref());
+      let Some(args) = lst_read_environment_arguments(cs, None, false, &keys, &Parameters::default())? else {
+        if is_environment {
+          lst_unread_end("lstlisting");
         }
+        return Ok(Tokens!());
+      };
+      let kv: Option<KeyVals> = args.into_iter().next().unwrap_or_default().into();
+      // The keys are activated in a frame of the EXPANSION only (they steer
+      // how the raw lines are processed), popped before the expansion
+      // returns; the digested listing re-activates them inside its own
+      // `\bgroup` (see `lst_process_display`'s trailer note).
+      bgroup();
+      assign_value("current_environment", Stored::String(pin("lstlisting")), None);
+      def_macro(T_CS!("\\@currenvir"), None, mouth::tokenize_internal(TeXString::assembled("lstlisting".into())), None)?;
+      // Activate key-value options (language, style, etc.)
+      lst_preset();
+      lst_activate(kv.as_ref());
+      let RawLines { text, own_end } =
+        read_raw_lines_scanned("lstlisting", outer.as_deref(), BeginLineScanner::Listings, true);
+      let mut out = if is_environment { lst_own_end_code("lstlisting") } else { Vec::new() };
+      if lst_writefile_tee(&text) {
         let name = lst_get_tokens("name");
         let name_opt = if name.is_empty() { None } else { Some(name) };
         let result = lst_process_display_scoped(name_opt, &text);
         egroup()?;
-        let mut out = lst_group_opener("lstlisting", kv.as_ref())?;
+        out.extend(lst_group_opener("lstlisting", kv.as_ref())?);
         out.extend(result);
-        let mut end_tokens = vec![T_CS!("\\end"), T_BEGIN!()];
-        end_tokens.extend(ExplodeText!("lstlisting"));
-        end_tokens.push(T_END!());
-        unread_expansion(Tokens::new(end_tokens));
-        Ok(Tokens::new(out))
+      } else {
+        egroup()?;
+        out.extend(lst_writefile_bracket());
       }
-    )));
-    def_macro(cs, None, expansion, None)?;
-    DefMacro!(T_CS!("\\end{lstlisting}"), None, Tokens!());
-    DefMacro!(T_CS!("\\endlstlisting"), None, Tokens!());
+      if is_environment && own_end {
+        lst_unread_end("lstlisting");
+      }
+      Ok(Tokens::new(out))
+    };
+    lst_define_environment("lstlisting", ExpansionBody::Closure(Rc::new(read)), None)?;
   }
 
   // Digestion-time key activation for a display listing (see
@@ -3412,9 +3519,11 @@ LoadDefinitions!({
   // `\tcbuselistinglisting` the unexpanded `\kvtcb@listingfile`
   // (= `\jobname.listing`). Guard:
   // `perfect_kernel_batch56::raw_tcblisting_environment_round_trips_its_listing_file`.
-  // Both arguments are read under `\lst@setcatcodes` (listings.sty:2069).
+  // Both arguments are read under `\lst@setcatcodes` (listings.sty:2069) by a macro `\lstinputlisting` expands to, as in
+  // :2068-2070, so that etoolbox's `\pretocmd{\lstinputlisting}`, which expands it once, reads no input (2611.31924).
   let input_args = lst_setcatcodes_params("OptionalKeyVals:LST Semiverbatim", &T_CS!("\\lstinputlisting"))?;
-  DefMacro!("\\lstinputlisting", sub[_args] {
+  DefMacro!("\\lstinputlisting", "\\lx@lstinputlisting");
+  DefMacro!("\\lx@lstinputlisting", sub[_args] {
     let Some(args) = lst_read_under_setcatcodes(T_CS!("\\lstinputlisting"), true, &input_args)? else {
       return Ok(Tokens!());
     };
@@ -3575,10 +3684,9 @@ LoadDefinitions!({
 
   // \lstnewenvironment — define new listing environments
   // Perl: DefPrimitive('\lstnewenvironment {}[Number][] DefPlain DefPlain', sub { ... })
-  // Creates \begin{name} macro that digests start code (with arg substitution),
-  // then reads raw lines and processes the listing display.
-  // Standard LaTeX and listings.sty:2204-2207 also define the bare \name and \endname
-  // (e.g. codebox.sty:347 \codeviewaux / \endcodeviewaux within an outer environment).
+  // Creates the commands \name and \endname, as listings.sty:2199-2207 does ([`lst_define_environment`]): \name runs
+  // the start code (with arg substitution), then reads raw lines and processes the listing display, for LaTeX's
+  // \begin{name} or by itself (codebox.sty:347 \codeviewaux / \endcodeviewaux within an outer environment).
   // The two codes are read as `{}` and packed here rather than as Perl's
   // `DefPlain`: listings.sty:2194-2198 reads them as macro ARGUMENTS
   // (`\lstnewenvironment@`), not as definition bodies, so a file that ends
@@ -3605,10 +3713,8 @@ LoadDefinitions!({
     // A tcolorbox box reads its options as xparse does, past the line's end.
     let past_line = start_code.unlist_ref().contains(&T_CS!("\\lxtcblistingmode"));
     let cs = T_CS!(s!("\\begin{{{env_name}}}"));
-    let cs_bare = T_CS!(s!("\\{env_name}"));
     // The environment's arguments are read under `\lst@setcatcodes` (listings.sty:2206).
-    let params = (lst_setcatcodes_params("[]", &cs)?, lst_setcatcodes_params(&mandatory, &cs)?);
-    let params_bare = (lst_setcatcodes_params("[]", &cs_bare)?, lst_setcatcodes_params(&mandatory, &cs_bare)?);
+    let (options, mandatory) = (lst_setcatcodes_params("[]", &cs)?, lst_setcatcodes_params(&mandatory, &cs)?);
     // Move start_code / end_code / env_name directly into the closure
     // capture — none are used outside, so three setup-time clones are
     // avoided per `\lstnewenvironment` definition.
@@ -3625,32 +3731,25 @@ LoadDefinitions!({
     // captures the raw lines only after the start code has run, so
     // `\lstset` keys in it still govern the display, and it pushes the
     // postamble locally inside the `{` group.
-    // Two entry points, one discriminator. The BARE `\name` (tcolorbox's
-    // `\DeclareTCBListing` invoked inside a `\NewDocumentEnvironment` wrapper,
-    // codebox.sty:347) terminates at the ENCLOSING environment's `\end{outer}` —
-    // listings.sty:2211-2215 `\lstenv@endstring` compares against `\@currenvir`,
-    // which the bare form never changed. The magic `\begin{name}` form IS its own
-    // `\@currenvir`, so it terminates only at `\end{name}`/`\endname` and a literal
-    // `\end{document}` inside the listing is verbatim content (pdflatex prints it).
-    // `sect01.rs` does not run `\lx@setcurrenvir` before this closure on the magic
-    // branch, so `current_environment` still names the enclosing environment there;
-    // reading it for `\begin{name}` truncated a top-level listing (and the rest of
-    // the document) at `\end{document}`. Guard:
+    // `\name` run by another environment (tcolorbox's `\DeclareTCBListing` inside a `\NewDocumentEnvironment` wrapper,
+    // codebox.sty:347) ends at the enclosing environment's `\end{outer}`; run by `\begin{name}` it ends only at
+    // `\end{name}`, and a literal `\end{document}` in the listing is code ([`lst_enclosing_environment`]). Guard:
     // `perfect_kernel_batch56::lstnewenvironment_begin_form_keeps_literal_end_document`.
-    let build_expansion = |is_bare: bool, (options, mandatory): (Parameters, Parameters)| -> Option<ExpansionBody> {
-    let default = opt_arg.clone();
-    let closure_env_name = env_name.clone();
-    let start_code = start_code.clone();
-    let end_code = end_code.clone();
-    Some(ExpansionBody::Closure(Rc::new(
-      move |_args: Vec<ArgWrap>| {
-        let cs = get_current_token().unwrap_or(T_CS!("\\lstnewenvironment"));
+    let default = opt_arg;
+    let defined = env_name.clone();
+    let read = move |_args: Vec<ArgWrap>| {
+        let outer_env = lst_enclosing_environment(&env_name)?;
+        let is_environment = outer_env.is_none();
+        let cs = lst_environment_caller(&env_name, outer_env.as_deref());
         let args = if let Some(default) = &default {
           lst_read_environment_arguments(cs, Some(default), past_line, &options, &mandatory)?
         } else {
           lst_read_under_setcatcodes(cs, false, &mandatory)?
         };
         let Some(args) = args else {
+          if is_environment {
+            lst_unread_end(&env_name);
+          }
           return Ok(Tokens!());
         };
         let sub_args: Vec<Option<Cow<Tokens>>> = args.iter()
@@ -3661,18 +3760,6 @@ LoadDefinitions!({
             other => Some(Cow::Owned(Tokens::new(ExplodeText!(other.to_string())))),
           })
           .collect();
-        let outer_env: Option<String> = if !is_bare { None } else { lookup_value("current_environment").and_then(|v| {
-          if let Stored::String(s) = v {
-            let str_val = with(s, |s| s.to_string());
-            if str_val != closure_env_name && !str_val.is_empty() {
-              Some(str_val)
-            } else {
-              None
-            }
-          } else {
-            None
-          }
-        }) };
         // The environment's group is the `\begingroup` TOKEN (as
         // `\begin{lstlisting}`, `lst_group_opener`) and `\lx@lstenv@body`
         // closes it with `\endgroup`. A `{` here with 54x's
@@ -3680,8 +3767,9 @@ LoadDefinitions!({
         // tabular the `&` after a listings cell was never a column end
         // (lexref: ltxdockit's `ltxcode` cells, sweep-37 regression). Guard:
         // `perfect_kernel_batch54::listings_environment_cell_ends_at_the_tab`.
-        let mut out = vec![T_CS!("\\begingroup")];
-        out.extend(Invocation!(T_CS!("\\lx@setcurrenvir"), vec![Tokens::new(ExplodeText!(&closure_env_name))]).unlist());
+        let mut out = if is_environment { lst_own_end_code(&env_name) } else { Vec::new() };
+        out.push(T_CS!("\\begingroup"));
+        out.extend(Invocation!(T_CS!("\\lx@setcurrenvir"), vec![Tokens::new(ExplodeText!(&env_name))]).unlist());
         out.push(T_CS!("\\lsthk@PreSet"));
         if !start_code.is_empty() {
           out.extend(start_code.substitute_parameters(&sub_args).unlist());
@@ -3696,37 +3784,22 @@ LoadDefinitions!({
         out.extend(Invocation!(T_CS!("\\lx@lstenv@body"),
           vec![
             copied,
-            Tokens::new(ExplodeText!(&closure_env_name)),
+            Tokens::new(ExplodeText!(&env_name)),
             Tokens::new(ExplodeText!(&outer_str)),
             end_subst
           ]).unlist());
         Ok(Tokens::new(out))
-      }
-    )))
     };
-    def_macro(cs_bare, None, build_expansion(true, params_bare), None)?;
-    def_macro(cs, None, build_expansion(false, params), None)?;
-    let end_cs = T_CS!(s!("\\end{{{env_name}}}"));
-    let end_bare_cs = T_CS!(s!("\\end{env_name}"));
-    def_macro(
-      end_cs,
-      None,
-      ExpansionBody::Tokens(Tokens::new(Vec::new())),
-      None,
-    )?;
-    def_macro(
-      end_bare_cs,
-      None,
-      ExpansionBody::Tokens(Tokens::new(Vec::new())),
-      None,
-    )?;
+    // (tcolorbox's is a `\newenvironment`, tcblistingscore.code.tex:301-355)
+    let scope = (!past_line).then_some(Scope::Global);
+    lst_define_environment(&defined, ExpansionBody::Closure(Rc::new(read)), scope)?;
   });
 
   // Second half of `\lstnewenvironment`'s begin: runs after the start code,
   // inside the `{` group the begin macro opened. Reads the raw listing body,
   // records the end code as the postamble (locally — undone at the `}`),
   // and emits the display followed by that postamble and the closing `}`.
-  // `copied`: a tcolorbox listing box ([`listings_copy_raw_lines`]).
+  // `copied`: a tcolorbox listing box ([`listings_copy_raw_lines`]). `outer`: [`lst_enclosing_environment`].
   DefMacro!("\\lx@lstenv@body{}{}{}{}", sub[(copied, name, outer, end_code)] {
     let env_name = name.to_string();
     let outer_str = outer.to_string();
@@ -3741,11 +3814,9 @@ LoadDefinitions!({
     // until `Fatal:Stomach:Recursion` (exsheets_en, sweep 39; pdflatex clean,
     // Perl escapes only because it never writes the round-trip file).
     // Guard: `perfect_kernel_batch56::lstnewenvironment_end_code_with_a_listing_does_not_recurse`.
-    let text = if copied.is_empty() {
-      listings_read_raw_lines_with_outer(&env_name, outer_opt)
-    } else {
-      listings_copy_raw_lines(&env_name, outer_opt)
-    };
+    let RawLines { text, own_end } =
+      read_raw_lines_scanned(&env_name, outer_opt, BeginLineScanner::Listings, copied.is_empty());
+    let gives_back_end = outer_opt.is_none() && own_end;
     // The flag is the environment's own: `\lxtcblistingmode` sets it in a tcolorbox box's start code,
     // and it is taken here — before a diverted body returns below — so a later plain
     // `\lstnewenvironment` (no tcolorbox mode) does not execute its body as well
@@ -3771,6 +3842,9 @@ LoadDefinitions!({
       }
       out.extend(post);
       out.push(T_CS!("\\endgroup"));
+      if gives_back_end {
+        lst_unread_end(&env_name);
+      }
       return Ok(Tokens::new(out));
     }
     let lname = lst_get_tokens("name");
@@ -3809,11 +3883,8 @@ LoadDefinitions!({
       }
       out.extend(closer);
     }
-    if outer_opt.is_none() {
-      let mut end_tokens = vec![T_CS!("\\end"), T_BEGIN!()];
-      end_tokens.extend(ExplodeText!(&env_name));
-      end_tokens.push(T_END!());
-      unread_expansion(Tokens::new(end_tokens));
+    if gives_back_end {
+      lst_unread_end(&env_name);
     }
     Ok(Tokens::new(out))
   });

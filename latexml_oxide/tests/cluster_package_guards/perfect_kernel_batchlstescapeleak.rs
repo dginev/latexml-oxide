@@ -73,11 +73,12 @@ fn minted_escape_open_quote_keeps_the_line_ends() {
 
 /// listings' own `{lstlisting}`: an escape `|\begingroup|` (invalid TeX, as pdflatex says; the mechanism only) leaves
 /// `\endlinechar` at 13, as TeX does, and "Next one two." its own paragraph; base printed `B[-1]Next onetwo.`.
+/// The sixth Error is the end of the group LaTeX's `\begin{lstlisting}` opens (pdflatex: 100 of the kind, no PDF).
 #[test]
 fn listings_escape_open_group_keeps_the_line_ends() {
   assert_lines(
     repro!("listings_escape_open_group_keeps_the_line_ends_red.tex"),
-    (5, 1),
+    (6, 1),
     &[
       "p: A[13]",
       "listingline: x y",

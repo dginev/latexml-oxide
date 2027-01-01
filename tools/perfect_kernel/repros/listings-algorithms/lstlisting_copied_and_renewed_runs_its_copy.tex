@@ -1,0 +1,31 @@
+% mechanism: listings.sty:2275 makes `lstlisting` with `\lstnewenvironment`, so `\lstlisting` and `\endlstlisting` are macros a
+%          document can copy; our binding (Perl's too) had `\begin{lstlisting}` alone and the copy was undefined
+% witness: 1604.00500, 2101.06485, 2507.06039, 1702.00719, 1805.08506, 1905.10311, 2105.06872, 2107.03189, 2207.06992, 2301.07642
+% oracle:  pdflatex 0 errors: two listings, "Listing 1: A cap" over the first, "See 1."; no end word (listings.sty:2218)
+% engines: rust MAIN1751: 9 errors, no listing line; 0.8.0: 0 errors, the renewal ignored; Perl 0.8.8: 0 errors, ignored too
+% status:  RED (MAIN1751) -> GREEN (LSTCOMMAND)
+% row:     errors 0
+% row:     warnings 0
+% row:     count 2 `<listing `
+% row:     count 4 `<listingline `
+% row:     has `inlist="lol" labels="LABEL:l1"`
+% row:     has `data="aW50IGFfYiA9IGNbMV0gJiAyOyAjIHgKICBzZWNvbmQgICAkbGluZQ=="`
+% row:     has `See <ref labelref="LABEL:l1"/>.`
+% row:     lacks `ENDWORD`
+\documentclass{article}
+\usepackage{listings}
+\let\origlstlisting=\lstlisting
+\let\endoriglstlisting=\endlstlisting
+\renewenvironment{lstlisting}{\everymath{}\mathsurround=0pt\origlstlisting}{\endoriglstlisting ENDWORD}
+\begin{document}
+Before.
+\begin{lstlisting}[language=C,caption={A cap},label=l1]
+int a_b = c[1] & 2; # x
+  second   $line
+\end{lstlisting}
+\begin{lstlisting}
+int a_b = c[1] & 2; # x
+  second   $line
+\end{lstlisting}
+See \ref{l1}.
+\end{document}
