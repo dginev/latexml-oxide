@@ -5,7 +5,8 @@ use crate::{
   acknowledgements::headed_by,
   prelude::*,
   shipped_class::{
-    class_code_argument, class_code_contains, shipped_class_loads_or, shipped_class_text,
+    class_code_argument, class_code_contains, class_code_defines_after, shipped_class_loads_or,
+    shipped_class_text,
   },
 };
 
@@ -131,6 +132,11 @@ LoadDefinitions!({
   RequirePackage!("url");
   RequirePackage!("enumerate");
   RequirePackage!("longtable");
+  // Some v5.4 copies end with aalongtable.sty's text (astro-ph0512459's and 0908.3933's :1534-1556): its `\longtable`
+  // checks no column, and the document stands in one column after it.
+  if shipped_class_text("aa")?.is_some_and(|text| class_code_defines_after(&text, 0, "longtable", false)) {
+    RawTeX!(r"\def\longtable{\par\onecolumn\clearpage\begingroup\@ifnextchar[\LT@array{\LT@array[x]}}");
+  }
   RequirePackage!("xspace");
   RequirePackage!("babel");
   RequirePackage!("rotating");
