@@ -853,9 +853,8 @@ pub fn token_progress() -> u64 { gullet!().progress }
 const POSITION_MOUTHS: usize = 2 * (MAX_IN_OPEN + 1);
 
 /// Where the input stands, for the stomach's box-cycle guard: the line and column of the last token read from each open
-/// Mouth, folded. Positions only, and of a bounded depth, so a loop that opens a new Mouth each turn, or nests them,
-/// reads the same each turn; the outer Mouths tell a file read by each line of another apart (OD #1648). With it, how
-/// many tokens the same Mouths hold read and not yet used: an argument is digested through a Mouth of its own.
+/// Mouth, folded (positions alone, of a bounded depth: a loop that opens or nests Mouths reads the same each turn, a file
+/// read by each line of another does not; OD #1648), and how many tokens the same Mouths hold read and not yet used.
 pub fn read_position() -> (u64, usize) {
   let g = gullet!();
   g.runtime
@@ -2916,8 +2915,14 @@ fn invoke_expansion(token: Token, defn: &std::rc::Rc<dyn Definition>) -> Result<
 /// whether it did. A reader that must look at every token an expansion yields
 /// before expanding it further (the case changer's l3text checks) steps with
 /// this; a token it leaves alone is still the caller's to handle (unread it
-/// for `read_x_token` to return, stub or resolve).
-pub fn expand_once_partial(token: Token) -> Result<bool> {
+/// for `read_x_token` to return, stub or resolve). A protected macro stays closed, as in an `\edef` and at a cell's head
+/// (pdftex.web `get_x_or_protected`); a reader of ours that opens a command to see its text takes [`expand_once`].
+pub fn expand_once_partial(token: Token) -> Result<bool> { expand_one_level(token, false) }
+
+/// TeX's `expand` (tex.web §366), what `\expandafter` does: `token` expanded ONE level, be it protected or not.
+pub fn expand_once(token: Token) -> Result<bool> { expand_one_level(token, true) }
+
+fn expand_one_level(token: Token, fully_expand: bool) -> Result<bool> {
   let _depth_guard = ExpandDepthGuard::enter()?;
   let defn = with_meaning(&token, |defn_opt| match defn_opt {
     Some(Stored::Token(_)) | Some(Stored::None) | None => None,
@@ -2927,7 +2932,7 @@ pub fn expand_once_partial(token: Token) -> Result<bool> {
   let defn =
     defn.or_else(|| conditional_of(&token).map(|defn| defn as std::rc::Rc<dyn Definition>));
   match defn {
-    Some(defn) if expands_now(&defn, false) => {
+    Some(defn) if expands_now(&defn, fully_expand) => {
       invoke_expansion(token, &defn)?;
       Ok(true)
     },

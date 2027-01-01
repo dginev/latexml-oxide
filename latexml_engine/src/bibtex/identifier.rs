@@ -162,6 +162,7 @@ fn read_markup(value: &str) -> Result<Option<Reading>> {
   let read = reading_from_mouth(Mouth::default(), || {
     unread(tokens);
     let mut read = Reading::default();
+    let mut opened = HashMap::default();
     let (mut verb, mut closed) = (false, false);
     // the open groups, and those the text began in
     let (mut depth, mut start) = (0i32, 0i32);
@@ -188,7 +189,11 @@ fn read_markup(value: &str) -> Result<Option<Reading>> {
             printed_by_symbol(&name)?
           } else if let Some(printed) = printed_by(&token)? {
             Some(printed)
-          } else if prints_nothing(&token)? || expand_unexecuted(token)? {
+          } else if prints_nothing(&token)? {
+            continue;
+          } else if opens_without_end(&token, &mut opened) {
+            None
+          } else if expand_unexecuted(token)? {
             continue;
           } else if token.reads_next_unexpanded() {
             skip_assigned_name(&token)?;
@@ -301,17 +306,36 @@ fn group_step(token: &Token) -> i32 {
   i32::from(is("\\bgroup") || is("\\begingroup")) - i32::from(is("\\egroup") || is("\\endgroup"))
 }
 
-/// [`expand_once_partial`] of a token [`read_markup`] read. A command with an optional argument waits under its `\protect`
-/// (LaTeX's `\@protected@testopt`); an author's own around an address is wanted open, and is expanded as if typeset.
+/// How often [`read_markup`] opens one name. A command that names itself without end is then one of unknown print (an
+/// assignment passed over may be what ends it), before the gullet's own limit on repeats
+/// ([`cycle_guard::REPEAT`](latexml_core::cycle_guard::REPEAT)) is a Fatal.
+const MAX_OPENINGS: usize = 50;
+
+fn opens_without_end(token: &Token, opened: &mut HashMap<SymStr, usize>) -> bool {
+  let times = opened.entry(token.text).or_default();
+  *times += 1;
+  *times > MAX_OPENINGS
+}
+
+/// [`expand_once`] of a token [`read_markup`] read: protection is no reason to stop, nothing here is executed. Not a
+/// document command whose arguments the kernel grabs by assignments (`\__cmd_start:nNNnnn`, latex.ltx:2103; one of `m`s
+/// alone is a plain macro), nor a protected command of ours that is code: its expansion is its execution.
 fn expand_unexecuted(token: Token) -> Result<bool> {
-  if expand_once_partial(token)? {
-    return Ok(true);
+  let stays_closed = lookup_definition(&token)?.is_some_and(|command| {
+    command.is_protected()
+      && match command.get_expansion() {
+        Some(ExpansionBody::Tokens(body)) => body
+          .unlist_ref()
+          .first()
+          .is_some_and(|first| first.spelled_as(&T_CS!("\\__cmd_start:nNNnnn"))),
+        _ => true,
+      }
+  });
+  if stays_closed {
+    Ok(false)
+  } else {
+    expand_once(token)
   }
-  let protect = T_CS!("\\protect");
-  let_i(&protect, &T_CS!("\\@typeset@protect"), None);
-  let expanded = expand_once_partial(token);
-  let_i(&protect, &T_CS!("\\@empty"), None);
-  expanded
 }
 
 /// Reads the operands of an assignment `token` makes as TeX reads them, unexpanded (tex.web §1215, §1218, §1221): what a

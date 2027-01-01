@@ -5677,6 +5677,7 @@ fn broken_bib_fields_stay_in_their_entries() {
     "bib_field_undefined_name",
     "bib_field_verbatim_arguments",
     "bib_nocite_is_no_citation",
+    "bib_address_behind_a_protected_command",
   ]);
 }
 
