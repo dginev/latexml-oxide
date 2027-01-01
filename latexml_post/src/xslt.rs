@@ -16,7 +16,10 @@ use latexml_core::{
   document::resource::{BINDING_RESOURCE_CLASS, is_remote},
   util::pathname,
 };
-use libxml::tree::{Namespace, Node, NodeType};
+use libxml::{
+  readonly::RoNode,
+  tree::{Namespace, Node, NodeType},
+};
 use regex::Regex;
 use rustc_hash::FxHashMap as HashMap;
 
@@ -24,6 +27,34 @@ use crate::{
   document::{PostDocument, PostDocumentOptions},
   processor::{PostError, ProcessResult, Processor},
 };
+
+/// The nested steps of a transformation (templates, `xsl:when`, `xsl:if`, …) libxslt stops at, as Perl sets it.
+const XSLT_MAX_DEPTH: std::os::raw::c_int = 1000;
+
+/// How deep the elements under `root` nest, itself the first. In document order and without an allocation, as the
+/// transformation may have failed for lack of memory (2605.22454, 2606.19625).
+fn element_depth(root: RoNode) -> usize {
+  let (mut node, mut depth, mut deepest) = (root, 1, 1);
+  loop {
+    if let Some(child) = node.get_first_element_child() {
+      node = child;
+      depth += 1;
+      deepest = deepest.max(depth);
+      continue;
+    }
+    while node != root && node.get_next_element_sibling().is_none() {
+      let Some(parent) = node.get_parent() else {
+        return deepest;
+      };
+      node = parent;
+      depth -= 1;
+    }
+    match node.get_next_element_sibling() {
+      Some(next) if node != root => node = next,
+      _ => return deepest,
+    }
+  }
+}
 
 /// Set libxslt's global template-recursion cap to Perl's value (1000) exactly
 /// once per process. Mirrors `XML::LibXSLT->max_depth(1000)` in
@@ -40,7 +71,7 @@ fn set_xslt_max_depth() {
     // is no data race with concurrent transforms.
     #[cfg(any(unix, windows))]
     unsafe {
-      xsltMaxDepth = 1000;
+      xsltMaxDepth = XSLT_MAX_DEPTH;
     }
     // Any other platform: skip the write; libxslt's built-in default cap
     // of 3000 still bounds recursion, just above Perl's 1000.
@@ -99,7 +130,7 @@ mod max_depth_tests {
   /// libxslt spends two depth units per level of this template (measured:
   /// `xsltproc --maxdepth 1000` aborts from n = 499, the default 3000 from
   /// n = 1499).
-  fn apply_recursion(n: u32) -> bool {
+  fn apply_recursion(n: u32) -> Result<(), String> {
     const RECURSION_XSL: &str = r#"<xsl:stylesheet version="1.0" xmlns:xsl="http://www.w3.org/1999/XSL/Transform">
   <xsl:param name="n" select="0"/>
   <xsl:template match="/">
@@ -120,9 +151,15 @@ mod max_depth_tests {
     params.insert("n".to_string(), n.to_string());
     let mut xslt =
       super::XSLT::new(xsl.to_str().unwrap(), params, true, None, vec![]).expect("XSLT processor");
-    let doc =
-      PostDocument::new_from_string("<a/>", PostDocumentOptions::default()).expect("parse <a/>");
-    xslt.process(doc, vec![]).is_ok()
+    let doc = PostDocument::new_from_string(
+      "<a><b/><b><c/><c/></b><b/></a>",
+      PostDocumentOptions::default(),
+    )
+    .expect("parse <a>");
+    xslt
+      .process(doc, vec![])
+      .map(|_| ())
+      .map_err(|e| e.to_string())
   }
 
   /// End to end: a transform recursing past Perl's cap but within libxslt's
@@ -131,14 +168,20 @@ mod max_depth_tests {
   #[test]
   fn transform_aborts_past_perls_recursion_depth() {
     assert!(
-      apply_recursion(400),
+      apply_recursion(400).is_ok(),
       "a 400-level recursion (800 of 1000 depth units) must transform"
     );
     let (completed, libxslt_says) = with_fd2_captured(|| apply_recursion(700));
-    assert!(
-      !completed,
+    let aborted = completed.expect_err(
       "a 700-level recursion (1400 depth units) must abort at Perl's cap of 1000, \
-       not run on to libxslt's default of 3000"
+       not run on to libxslt's default of 3000",
+    );
+    assert!(
+      aborted.ends_with(
+        "(the tree's elements nest 3 deep; libxslt stops a transformation at 1000 nested steps, \
+         several to an element)"
+      ),
+      "{aborted}"
     );
     if let Some(said) = libxslt_says {
       assert!(
@@ -1023,9 +1066,9 @@ impl Processor for XSLT {
     // tree to build a SEPARATE result tree (`xsltApplyStylesheetUser` does not
     // free its source), the moved clone's Drop just decrements the count, and
     // `doc`'s own handle (dropped at function end) performs the single real
-    // free. We never read `doc`'s tree again after this point — only its
-    // string metadata below — so libxslt mutating the shared source while
-    // applying is harmless. This mirrors Perl, which passes
+    // free. After this point we read only `doc`'s string metadata, and on a
+    // failure its depth (`element_depth`, read-only nodes), so libxslt mutating
+    // the shared source while applying is harmless. This mirrors Perl, which passes
     // `$doc->getDocument` straight to `transform` with no pre-copy
     // (LaTeXML::Post::XSLT.pm L79).
     let transform_doc = doc.get_document().clone();
@@ -1044,7 +1087,14 @@ impl Processor for XSLT {
     let result_doc = with_cached_stylesheet(&stylesheet_path, |stylesheet| {
       stylesheet
         .transform(transform_doc, params)
-        .map_err(|e| PostError::Processing(format!("XSLT transformation failed: {}", e)))
+        .map_err(|e| {
+          // (libxslt's own message goes to stderr only: row XSLTMESSAGELOST)
+          let depth = doc.get_document().get_root_readonly().map_or(0, element_depth);
+          PostError::Processing(format!(
+            "XSLT transformation failed: {e} (the tree's elements nest {depth} deep; libxslt stops a transformation \
+             at {XSLT_MAX_DEPTH} nested steps, several to an element)"
+          ))
+        })
     })?;
     // Transform done — the libxslt-global critical section is over. Release the
     // lock BEFORE wrapping the result: `result_doc` is the transform's fresh,
