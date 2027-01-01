@@ -1,0 +1,22 @@
+% A macro prints an affiliation in full at its first use and "Same place" after, by a flag; a third author stands in a test.
+% Digested twice more by LaTeXML's own check, the first use was no longer the first, and its italics were lost.
+% oracle:  pdflatex 0 errors, prints "University A" with its first word in italics, and "Same place"
+% engines: rust MAIN1751 and 0.8.0 right; AUTHORLOOP's first round "University A" as plain text, 2 Warnings
+% expect:  the italics kept, no Warning
+% status:  GREEN (MAIN1751) -> RED (56ccf5656) -> GREEN
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     count 3 `<creator `
+% row:     count 1 `font="italic"`
+% row:     has `>University A</text></contact>`
+% row:     count 1 `Same place</contact>`
+% row:     has `<personname>Cy Dorn</personname>`
+\documentclass{article}
+\newif\ifua
+\newcommand\un[1]{\ifua Same place\else\global\uatrue\textit{University} #1\fi}
+\title{T}
+\author{Ann Able\\ \un{A} \and Bob Cole\\ \un{B} \and \ifnum1<3 Cy Dorn\fi}
+\begin{document}
+\maketitle
+\end{document}

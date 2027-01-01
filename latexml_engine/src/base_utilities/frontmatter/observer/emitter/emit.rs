@@ -3279,7 +3279,7 @@ fn inks_checked(content: &[Token], mut read: CallRead) -> Result<CallRead> {
     aligned: aligned(events),
     groups: Default::default(),
   };
-  let unlike = check_inks(&field, events, &[], |tokens| {
+  let unlike = check_inks(&field, events, &[], None, |tokens| {
     let stamped = field_stamped(2, 0, tokens.unlist_ref());
     Ok(
       match rehearse(stamped, None, TitleMarks::Fnsymbol, &[], lex_with_inks)? {
@@ -3993,21 +3993,28 @@ fn items_to_emit<'a>(
   (items, separate)
 }
 
+/// Where the flush digests an item among the others, after the names: whether a label places it, which comes last, then its
+/// place in the source, one of none after the rest ([`in_perl_order`]; `ink_check` digests in the same order).
+type FlushPlace = (bool, (bool, Option<(usize, (u8, u16))>));
+
+/// The [`FlushPlace`] of the item `assoc`.
+pub(super) fn flush_place(assoc: &Assoc) -> FlushPlace {
+  let in_source = assoc
+    .source
+    .map(|(index, span)| (index, span.map_or((1, 0), |(s, _)| (0, s))));
+  (by_label(assoc), (in_source.is_none(), in_source))
+}
+
 /// `items` in Perl's order of a creator's contacts: what no label places attaches as it digests, then `relocateAnnotations`
 /// appends what a label places, the queue digested in source order, each call with that place (`\\lx@frontmatter@queued`),
 /// which an entry the block prints returns to (`relocate::at_queue_position`). What attached as it digested moves nothing back, past
 /// a contact of the footer's zone before it too.
 fn in_perl_order(items: &mut [Item]) {
-  let in_source = |assoc: &Assoc| {
-    assoc
-      .source
-      .map(|(index, span)| (index, span.map_or((1, 0), |(s, _)| (0, s))))
-  };
-  items.sort_by_key(|item| (in_source(item.assoc).is_none(), in_source(item.assoc)));
+  items.sort_by_key(|item| flush_place(item.assoc).1);
   for (n, item) in items.iter_mut().enumerate() {
     item.place = i64::try_from(n).unwrap_or(i64::MAX) + 1;
   }
-  items.sort_by_key(|item| (by_label(item.assoc), item.place));
+  items.sort_by_key(|item| flush_place(item.assoc));
   let mut past_footer: BTreeSet<Owner> = BTreeSet::new();
   for item in items {
     let footer = item.assoc.source.is_some_and(|(index, _)| {

@@ -1,0 +1,27 @@
+% The flag of a first use stands in the names' own macros: the first prints an "Equal" note, the next a star.
+% oracle:  pdflatex 0 errors, one note "Equal, group", "Able" and "Cole" in italics
+% engines: rust MAIN1751 both names right, the note as plain text (1 Warning) and once more on Bob Cole; AUTHORLOOP's
+%          first round "Ann Able" without its italics too, 2 Warnings
+% expect:  both names in italics; the note as on MAIN1751, with its 1 Warning (row AUTHORCOUNTREPLAY)
+% status:  GREEN (MAIN1751) -> RED (56ccf5656) -> GREEN
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     warnings 1
+% row:     count 2 `<creator `
+% row:     count 2 `font="italic"`
+% row:     has `<personname>Ann <text font=`
+% row:     has `>Able</text></personname>`
+% row:     has `<personname>Bob <text font=`
+% row:     has `>Cole</text></personname>`
+\documentclass{article}
+\usepackage{hyperref}
+\newif\ifanon
+\newif\ifeq
+\newcommand\eq{\ifeq\textsuperscript{*}\else\global\eqtrue\thanks{Equal, \href{https://a.org}{group}}\fi}
+\def\xx{\ifanon X\else Ann \textit{Able}\fi\eq}
+\def\yy{Bob \textit{Cole}\eq}
+\title{T}
+\author{\xx \and \yy}
+\begin{document}
+\maketitle
+\end{document}

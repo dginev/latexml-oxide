@@ -1,6 +1,6 @@
-//! Whether a run holding a conditional or a part of one ([`Field::content_cut`]) prints, digested again, the ink the
-//! rehearsal read there: in a loop over a counter, `\ifnum\ac<3 \csname\the\ac name\endcsname …`, it may print another name
-//! or none (2504.13757, 2010.11186).
+//! Whether the flush will print the ink the rehearsal read. LaTeXML's own question: TeX typesets the block once, the flush
+//! digests its parts again after the names, so in a loop over a counter, `\ifnum\ac<3 \csname\the\ac name\endcsname …`, a run
+//! may print another name or none (2504.13757, 2010.11186).
 
 use std::collections::BTreeSet;
 
@@ -10,15 +10,16 @@ use super::{
   super::{
     events::{Event, EventKind},
     rehearsal::{footnotes_carried, for_the_check, set_footnotes_carried},
+    resolver::{Assoc, Resolved},
   },
   content::Field,
   dom::norm,
-  emit::event_run_at,
+  emit::{event_run_at, flush_place},
   *,
 };
 use crate::base_utilities::frontmatter::classify::SEPARATOR_LINE_BREAKS;
 
-/// How many times the runs are digested, those that failed left out: past it every run holding a conditional is refused.
+/// How many times the runs are digested, those that failed left out.
 const ROUNDS: usize = 3;
 
 /// An event's ink and the run the writer takes it from.
@@ -32,15 +33,14 @@ struct Run {
   tested: bool,
 }
 
-/// The positions of the inks of `events` whose runs print something else, in a field one of whose runs holds a conditional
-/// ([`super::super::group_steps::FieldFrames::unlike`]). `digest` rehearses tokens as `field` was, `declared` the
-/// definitions its tokens made. The runs are digested in order, each in a group on a line of its own, as the items are
-/// written; then each twice more, what a run reads moved on (the names, then the rest from the last one back, as they are
-/// written after the names): one that prints the same both times steps nothing itself, and must print its ink there too.
+/// The positions of the inks of `events` the flush would print otherwise ([`super::super::group_steps::FieldFrames::unlike`]),
+/// in a field one of whose runs holds a conditional: the runs are digested once more, in the flush's order
+/// ([`in_flush_order`]). `digest` rehearses tokens as `field` was, `declared` the definitions its tokens made.
 fn unlike_inks(
   field: &Field,
   events: &[Event],
   declared: &[Event],
+  written: Option<(usize, &Resolved)>,
   mut digest: impl FnMut(&Tokens) -> Result<Option<Vec<Event>>>,
 ) -> Result<Vec<(u16, u16)>> {
   let mut taken = BTreeSet::new();
@@ -48,6 +48,13 @@ fn unlike_inks(
     .iter()
     .filter_map(|e| run_of(field, events, e, &mut taken))
     .collect();
+  let mut unlike = Vec::new();
+  if !runs.iter().any(|run| run.tested) {
+    return Ok(unlike);
+  }
+  if let Some((index, resolved)) = written {
+    runs = in_flush_order(runs, index, resolved);
+  }
   let at = |p: u16| usize::from(p).checked_sub(field.base);
   let lead: Vec<Token> = declared
     .iter()
@@ -55,11 +62,8 @@ fn unlike_inks(
     .flatten()
     .copied()
     .collect();
-  let mut unlike = Vec::new();
-  if !runs.iter().any(|run| run.tested) {
-    return Ok(unlike);
-  }
-  // (one left out, written from its text, steps nothing for those after it: they are digested again without it)
+  // (one left out, written from its text, steps nothing for those after it: they are digested again without it. A note is
+  // never left out, `item_call` takes its call's argument; and no answer, a block past the positions or the allowance, refuses none)
   for _ in 0..ROUNDS {
     let Some(printed) = print_again(&runs, &lead, field.base, &mut digest)? else {
       break;
@@ -67,18 +71,56 @@ fn unlike_inks(
     let before = runs.len();
     let mut printed = printed.into_iter();
     runs.retain(|run| {
-      let kept = printed.next().unwrap_or(false);
+      let kept = printed.next().unwrap_or(true) || run.kind == EventKind::Note;
       if !kept {
         unlike.push(run.at);
       }
       kept
     });
     if runs.len() == before {
-      return Ok(unlike);
+      break;
     }
   }
-  unlike.extend(runs.iter().filter(|run| run.tested).map(|run| run.at));
   Ok(unlike)
+}
+
+/// `runs` of the block at ledger `index` as the flush digests them: the names, then the items as [`flush_place`] has them. Left
+/// out is what the flush writes as its text: an address read in a text ([`super::emit`]'s `item_call`), an ink of neither.
+fn in_flush_order(runs: Vec<Run>, index: usize, resolved: &Resolved) -> Vec<Run> {
+  let creators = resolved.creators.iter().filter(|c| c.source == index);
+  let names: Vec<String> = creators.map(|c| norm(&c.name)).collect();
+  let items: Vec<((u16, u16), &Assoc)> = (resolved.creators.iter())
+    .flat_map(|c| c.affiliations.iter().chain(&c.contacts).chain(&c.notes))
+    .chain(&resolved.block)
+    .filter_map(|item| match item.source {
+      Some((source, Some(span))) if source == index => Some((span, item)),
+      _ => None,
+    })
+    .collect();
+  let mut placed: Vec<_> = runs
+    .into_iter()
+    .filter_map(|run| {
+      let is_name = run.kind == EventKind::Name;
+      let holding: Vec<&Assoc> = items
+        .iter()
+        .filter(|((s, t), _)| *s <= run.at.0 && run.at.1 <= *t)
+        .map(|&(_, item)| item)
+        .collect();
+      // (one no item holds is a part of a name, or what the reading writes as text)
+      let is_named =
+        |name: &String| *name == run.text || holding.is_empty() && name.contains(&run.text);
+      if is_name && names.iter().any(is_named) {
+        return Some((None, run));
+      }
+      let digested = holding
+        .iter()
+        .filter(|item| !(is_name && item.role == "email"));
+      let place = digested.map(|item| flush_place(item)).min()?;
+      Some((Some(place), run))
+    })
+    .collect();
+  placed.sort_by_key(|(place, _)| *place);
+  placed.into_iter().map(|(_, run)| run).collect()
 }
 
 /// The run `event`'s ink is written from, `None` for one with no ink, no run, or a run an event before it has (`taken`).
@@ -131,7 +173,8 @@ fn inks_in(events: &[Event], kind: &EventKind, at: std::ops::Range<usize>) -> St
     .collect()
 }
 
-/// Whether each of `runs` prints its ink again ([`unlike_inks`]); `None` where no rehearsal said.
+/// Whether each of `runs`, digested in order, prints its ink again, each in a group on a line of its own as the items are
+/// written; `None` where no rehearsal said.
 fn print_again(
   runs: &[Run],
   lead: &[Token],
@@ -139,17 +182,13 @@ fn print_again(
   digest: &mut impl FnMut(&Tokens) -> Result<Option<Vec<Event>>>,
 ) -> Result<Option<Vec<bool>>> {
   let mut tokens = lead.to_vec();
-  let mut lines = Vec::new();
-  let is_name = |(_, run): &(usize, &Run)| run.kind == EventKind::Name;
-  let names = runs.iter().enumerate().filter(is_name);
-  let others = runs.iter().enumerate().rev().filter(|run| !is_name(run));
-  let again = names.chain(others).flat_map(|run| [run, run]);
-  for (n, run) in runs.iter().enumerate().chain(again) {
-    let start = tokens.len();
+  let mut lines = Vec::with_capacity(runs.len());
+  for run in runs {
+    let start = base + tokens.len();
     tokens.push(T_BEGIN!());
     tokens.extend_from_slice(&run.tokens);
     tokens.push(T_END!());
-    lines.push((n, start..tokens.len()));
+    lines.push(start..base + tokens.len());
     tokens.push(T_CS!(SEPARATOR_LINE_BREAKS[0]));
   }
   if base + tokens.len() > usize::from(AUTHOR_PROV_POS_MASK) {
@@ -158,25 +197,23 @@ fn print_again(
   let Some(events) = digest(&Tokens::new(tokens))? else {
     return Ok(None);
   };
-  let mut inks: Vec<Vec<String>> = vec![Vec::new(); runs.len()];
-  for (n, line) in lines {
-    let line = base + line.start..base + line.end;
-    inks[n].push(inks_in(&events, &runs[n].kind, line));
-  }
   Ok(Some(
     runs
       .iter()
-      .zip(inks)
-      .map(|(run, ink)| ink[0] == run.text && (ink[1] == run.text || ink[1] != ink[2]))
+      .zip(lines)
+      .map(|(run, line)| inks_in(&events, &run.kind, line) == run.text)
       .collect(),
   ))
 }
 
 /// [`unlike_inks`] with `rehearse`, its reads the check's own ([`for_the_check`]) and the conditionals as they were after.
+/// `written`: the block's ledger index and the reading its items are written from; none for a call's content, its pieces
+/// digested as they stand.
 pub(in crate::base_utilities::frontmatter::observer) fn check_inks(
   field: &Field,
   events: &[Event],
   declared: &[Event],
+  written: Option<(usize, &Resolved)>,
   rehearse: impl FnMut(&Tokens) -> Result<Option<Vec<Event>>>,
 ) -> Result<Vec<(u16, u16)>> {
   if field.frames.conditionals.is_empty() {
@@ -184,7 +221,7 @@ pub(in crate::base_utilities::frontmatter::observer) fn check_inks(
   }
   let mark = StomachMark::take();
   let carried = footnotes_carried();
-  let unlike = for_the_check(|| unlike_inks(field, events, declared, rehearse));
+  let unlike = for_the_check(|| unlike_inks(field, events, declared, written, rehearse));
   set_footnotes_carried(carried);
   mark.restore();
   unlike

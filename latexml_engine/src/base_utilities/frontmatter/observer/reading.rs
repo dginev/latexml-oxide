@@ -12,12 +12,13 @@ use latexml_core::{state::if_stack_depth, token::AUTHOR_PROV_POS_MASK};
 use super::{
   emitter::{Field, aligned, check_inks},
   events::{
-    EmailMeaning, Event, EventKind, HeldError, LABEL_ARGUMENT, SepKind, creator_roles,
-    lex_with_inks, mark_held, with_block_content,
+    EmailMeaning, Event, EventKind, Formula, HeldError, InkTable, LABEL_ARGUMENT, SepKind,
+    creator_roles, lex_with_inks, mark_held, with_block_content,
   },
   field_notes::HeldExpansion,
   ledger::{
-    Entry, Outcome, SkipReason, Stamp, content_text, field_stamped, reset_ledger, with_ledger,
+    AuthorBlock, Entry, Outcome, SkipReason, Stamp, content_text, field_stamped, reset_ledger,
+    with_ledger,
   },
   policy::{TitleMarks, policy_for},
   rehearsal::{
@@ -27,7 +28,7 @@ use super::{
   resolver::{Assoc, Resolved, ledger_inputs, resolve},
   *,
 };
-use crate::base_utilities::defs::frontmatter_fields::author_markup_begin;
+use crate::base_utilities::defs::frontmatter_fields::{AuthorMarkup, author_markup_begin};
 
 /// Forget the observer's ledger: a conversion's start (the converter's session preparation, with the field
 /// provenance's reset).
@@ -273,7 +274,7 @@ fn read_pending() -> Result<HeldUndefined> {
   // `StomachMark`)
   let blocks_mark = StomachMark::take();
   let mut undefined = HeldUndefined::default();
-  for i in pending {
+  for &i in &pending {
     let Some(block) = with_ledger(|ledger| match ledger.entries().get(i) {
       Some(Entry::Author(block)) => Some(block.clone()),
       _ => None,
@@ -287,30 +288,14 @@ fn read_pending() -> Result<HeldUndefined> {
     } else if block.tokens.is_empty() {
       Outcome::Skipped(SkipReason::Empty)
     } else {
-      let policy = policy_for(&block.binding, block.hook);
-      let title_marks = policy.title_marks;
-      let block_breaks = policy.block_breaks;
       // (under the author markup its digestion reads it with, `author_markup_begin`: a class binding's (vmsta's
       // `\inits` gobbles, 1508.02842, 1411.4499, 1506.02940), OmniBus's (IOS-Book-Article's `\orcid`, 2606.13132), the
       // title code's (astlb.cls:117-118's `\address` a mark, 1202.2889, 1108.4222, 1206.0451; klmm.sty's `\instref`,
       // 2606.12100) — OXIDIZED_DESIGN_DIVERGENCES #802, #941, #983)
       let markup = author_markup_begin(true)?;
-      // (the block's tokens beside it: its in-block contacts' entries are read as the writer can cut them,
-      // `events::labelled_entries`)
-      let rehearse_block = |tokens: &Tokens| {
-        with_block_content(block.range.0, tokens.clone(), || {
-          rehearse(
-            field_stamped(2, block.range.0, tokens.unlist_ref()),
-            Some(&markup),
-            title_marks,
-            block_breaks,
-            lex_with_inks,
-          )
-        })
-      };
       let carried = footnotes_carried();
       let conditionals = if_stack_depth();
-      let mut rehearsal = rehearse_block(&block.tokens)?;
+      let mut rehearsal = rehearse_block(&block, &markup, &block.tokens)?;
       // (a document macro printing several names, `\author{\Authors}` (2103.13804): its events share its one position,
       // so the block is read again with the macro's expansion in its place, each name its own run, as written inline)
       for _ in 0..UNFOLD_LEVELS {
@@ -334,7 +319,7 @@ fn read_pending() -> Result<HeldUndefined> {
         let after = footnotes_carried();
         set_footnotes_carried(carried);
         let tokens = Tokens::new(tokens);
-        let again = rehearse_block(&tokens)?;
+        let again = rehearse_block(&block, &markup, &tokens)?;
         if !matches!(again, Rehearsal::Done { .. }) {
           set_footnotes_carried(after);
           break;
@@ -343,32 +328,6 @@ fn read_pending() -> Result<HeldUndefined> {
         unfolded = Some(tokens);
       }
       let read = unfolded.as_ref().unwrap_or(&block.tokens);
-      // (what a cut out of a conditional prints again: `emitter::check_inks`)
-      if let Rehearsal::Done {
-        value: (events, formulas, _),
-        declarations,
-        held,
-        frames,
-        ..
-      } = &mut rehearsal
-      {
-        let field = Field {
-          tokens: read.unlist_ref(),
-          base: block.range.0,
-          formulas,
-          frames,
-          held,
-          aligned: aligned(events),
-          groups: Default::default(),
-        };
-        let unlike = check_inks(&field, events, declarations, |tokens| {
-          Ok(match rehearse_block(tokens)? {
-            Rehearsal::Done { value: (events, ..), .. } => Some(events),
-            Rehearsal::Skipped(_) => None,
-          })
-        })?;
-        frames.unlike = unlike;
-      }
       match rehearsal {
         Rehearsal::Done {
           value: (mut value, formulas, inks),
@@ -528,7 +487,90 @@ fn read_pending() -> Result<HeldUndefined> {
     }
   }
   calls_mark.restore();
+  check_block_inks(&pending)?;
   Ok(undefined)
+}
+
+/// Rehearse `tokens` as the author block `block`, under the conventions and the author markup its digestion reads it with.
+fn rehearse_block(
+  block: &AuthorBlock,
+  markup: &AuthorMarkup,
+  tokens: &Tokens,
+) -> Result<Rehearsal<(Vec<Event>, Vec<Formula>, InkTable)>> {
+  let policy = policy_for(&block.binding, block.hook);
+  // (the block's tokens beside it: its in-block contacts' entries are read as the writer can cut them,
+  // `events::labelled_entries`)
+  with_block_content(block.range.0, tokens.clone(), || {
+    rehearse(
+      field_stamped(2, block.range.0, tokens.unlist_ref()),
+      Some(markup),
+      policy.title_marks,
+      policy.block_breaks,
+      lex_with_inks,
+    )
+  })
+}
+
+/// Mark the inks of the blocks `read` that the flush would print otherwise ([`check_inks`]), every entry read: the reading
+/// says which are names and where the flush digests the others.
+fn check_block_inks(read: &[usize]) -> Result<()> {
+  let tested = |block: &AuthorBlock| match &block.outcome {
+    Outcome::Events { frames, .. } => !frames.conditionals.is_empty(),
+    _ => false,
+  };
+  let mut resolved: Option<Resolved> = None;
+  for &i in read {
+    let Some(block) = with_ledger(|ledger| match ledger.entries().get(i) {
+      Some(Entry::Author(block)) if tested(block) => Some(block.clone()),
+      _ => None,
+    }) else {
+      continue;
+    };
+    let Outcome::Events {
+      events,
+      formulas,
+      declarations,
+      held,
+      frames,
+      ..
+    } = &block.outcome
+    else {
+      continue;
+    };
+    let field = Field {
+      tokens: block.read_tokens().unlist_ref(),
+      base: block.range.0,
+      formulas,
+      frames,
+      held,
+      aligned: aligned(events),
+      groups: Default::default(),
+    };
+    let resolved = resolved.get_or_insert_with(|| resolve(&with_ledger(|l| ledger_inputs(l))));
+    let markup = author_markup_begin(true)?;
+    let unlike = check_inks(
+      &field,
+      events,
+      declarations,
+      Some((i, resolved)),
+      |tokens| {
+        Ok(match rehearse_block(&block, &markup, tokens)? {
+          Rehearsal::Done { value: (events, ..), .. } => Some(events),
+          Rehearsal::Skipped(_) => None,
+        })
+      },
+    )?;
+    if !unlike.is_empty() {
+      with_ledger(|ledger| {
+        if let Some(Entry::Author(block)) = ledger.entries_mut().get_mut(i)
+          && let Outcome::Events { frames, .. } = &mut block.outcome
+        {
+          frames.unlike = unlike;
+        }
+      });
+    }
+  }
+  Ok(())
 }
 
 /// The event of an entry's `label=` argument that holds a `\ref{key}`, its labels (`ref:key`, or a list) read as the

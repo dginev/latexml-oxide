@@ -578,13 +578,14 @@ impl Field<'_> {
     (start..end).any(|i| self.frames.read_by_a_conditional(self.base + i))
   }
 
-  /// Whether the run `start..end` prints an ink of [`FieldFrames::unlike`].
+  /// Whether the run `start..end` is one of [`FieldFrames::unlike`]'s: it holds the ink, or is the argument in it. One that
+  /// only meets it is its neighbour: the span of `\eq` in `\ifanon X\else Ann\fi\eq` starts at the `\fi`.
   fn unlike(&self, start: usize, end: usize) -> bool {
-    self
-      .frames
-      .unlike
-      .iter()
-      .any(|&(s, t)| usize::from(s) < self.base + end && self.base + start < usize::from(t))
+    let (start, end) = (self.base + start, self.base + end);
+    self.frames.unlike.iter().any(|&(s, t)| {
+      let (s, t) = (usize::from(s), usize::from(t));
+      (start <= s && t <= end) || (s <= start && end <= t)
+    })
   }
 
   /// `end`, past what an expandable primitive in `start..end` read ([`FieldFrames::chains`]): TeX expands on to find the

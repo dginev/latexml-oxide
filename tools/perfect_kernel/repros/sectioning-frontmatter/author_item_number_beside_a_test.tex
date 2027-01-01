@@ -1,0 +1,19 @@
+% Each author steps a counter its affiliation prints, one of them in a test. LaTeXML digests the names first, so the first
+% affiliation would print the second's number: its own check finds that and writes the text it read.
+% oracle:  pdflatex 0 errors, "Univ 1, Paris" and "Univ 2, Rome", the towns in italics
+% engines: rust MAIN1751 and 0.8.0 "Univ 2" twice; Perl "Univ 1" and "Univ 2"
+% expect:  the two numbers; the towns' italics go with the text, a Warning each (row AUTHORCOUNTREPLAY)
+% status:  RED (MAIN1751) -> GREEN
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     warnings 2
+% row:     count 2 `<creator `
+% row:     count 1 `Univ 1, Paris</contact>`
+% row:     count 1 `Univ 2, Rome</contact>`
+\documentclass{article}
+\newcounter{au}
+\title{T}
+\author{\ifnum1<3 Ann Able\fi\\ \stepcounter{au}Univ \theau, \textit{Paris} \and \stepcounter{au}Bob Cole\\ Univ \theau, \textit{Rome}}
+\begin{document}
+\maketitle
+\end{document}

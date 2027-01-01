@@ -159,10 +159,11 @@ fn reset_rehearsal_budget() {
 
 /// Run `rehearsals` that read for the frontmatter content check alone (`reading::read_pending`'s calls a block's own
 /// expansion made, `ApiCall::inside_events`) from the check's own allowance, one rehearsal's reads ([`RUN_READS`]) for
-/// the conversion, never from the reads the output's rehearsals may make: a check never moves what is written (a later
-/// call's or a later flush's block over budget for it: revtex's `\collaboration{…}` after an `\author`, its block's own
-/// call, read before the next author's `\affiliation`, which lost its rehearsal). One it gives up on is in no budget
-/// Warning: nothing written depends on it, and the check counts that call by its content's text (`ApiCall::unread`).
+/// the conversion, never from the reads the output's rehearsals may make: a check takes none of a later call's or a later
+/// flush's block's (revtex's `\collaboration{…}` after an `\author`, its block's own call, read before the next author's
+/// `\affiliation`, which lost its rehearsal). One it gives up on is in no budget Warning: the check counts that call by its
+/// content's text (`ApiCall::unread`). The author runs' check (`emitter::check_inks`) reads from it too and does decide
+/// what is written, an item by its tokens or its text: one it gives up on keeps its tokens.
 pub(in crate::base_utilities) fn for_the_check<R>(rehearsals: impl FnOnce() -> R) -> R {
   apart_from_the_reading(&CHECK_READS_LEFT, rehearsals)
 }

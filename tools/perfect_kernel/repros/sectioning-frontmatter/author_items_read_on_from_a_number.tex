@@ -1,7 +1,7 @@
 % A number with no end: TeX expands on into the \csname to look for one (tex.web 444), so the test reads the name's
 % first letter. The run cut for the name ended inside the \csname, and the name was lost.
 % witness: 2504.13757
-% oracle:  pdflatex 0 errors, prints the three names, Univ A and Grant C
+% oracle:  pdflatex 0 errors, prints the three names and Univ A
 % engines: rust MAIN1751 errors 2, Cy Dorn's creator and Univ A lost; 0.8.0 all, as plain text; Perl all
 % expect:  each item on its author, from its own tokens (no Warning)
 % status:  RED (MAIN1751) -> GREEN (AUTHORLOOP)

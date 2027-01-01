@@ -6,7 +6,9 @@ v0.8.2:
     read has moved on: names, notes, affiliations and link targets take a later value, mostly with no Error
     (`\global\ac=1 \csname n\the\ac\endcsname \and \global\advance\ac by 1 …` prints Ann, Bob, Bob for Ann, Bob, Cy;
     `\thanks{Grant \the\ac}` every note the last one; `\href{…/\the\ac}` one address for all). In 0.8.0 too; Perl
-    right on the notes. AUTHORLOOP writes the text where a conditional stands in the block, not the values. Cure: give
+    right on the notes. In a block holding a conditional AUTHORLOOP writes a name, an affiliation or a contact as its
+    text where its own check of the flush finds another value, its markup lost (`author_item_number_beside_a_test`); a
+    note keeps its tokens there and a block with no conditional is not checked. Cure: give
     each item the register VALUES its first token saw, not its expansion, which breaks a step inside the item
     (`author_note_number_stepped_by_its_name_CONTROL`). It needs a log of count, dimen, skip and token assignments
     beside `journal_touch_assignment` (`state.rs`); the replay for every item of the block or none; `\c@footnote` left
