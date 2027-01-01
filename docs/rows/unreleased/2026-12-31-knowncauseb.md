@@ -2,7 +2,7 @@
 
 v0.8.1:
 
-  - VERBCHAR — a verbatim in a paper that makes `\char` a word raises 2 Errors (`after_digest_verbatim`,
+  - VERBCHAR — a verbatim in a paper that makes `\char` a word raises 2 Errors each (`after_digest_verbatim`,
     `latex_constructs/mod.rs`, PR 830, typesets an active `'` and `` ` `` for every verbatim; `\do@noligs` uses `\char`);
     TeX does so only for a quote that is printed. Cure: only when a body line holds one of the two, upquote's case
     (PR 801) kept. 2102.10481; RED repro `string-mouth/verbatim_under_a_redefined_char`; 0.8.0 right; batch KNOWNCAUSEA; 1
@@ -13,6 +13,11 @@ v0.8.1:
     name a package (`batche0::shared_code_names_no_package`), so the REVTeX binding must say it: a flag set after
     `unmark_loaded("hyperref.sty")` (`revtex4_support_sty.rs`), cleared where `hyperref_sty.rs` loads. Inside an argument
     (`\footnote`) pdflatex errs and the trial did not. RED repro `class-bindings/revtex_verb_in_an_address`. 0.8.0 right; batch BINDGAPS4; 1
+  - TITLECRPRINT — [diagnostics] a title whose `\\` is LaTeX's again gives a false Warning `frontmatter:unclaimed` where the
+    paper's `\\` prints a word: `\def\\{WORD }\title{TiA \\ TiB}`, page right, 1 Warning (base and 0.8.0 none). LaTeXML
+    checks a title page against a stand-in of LaTeX's (`sect05.rs`, `title_page_print_tokens`), which has no `center`, so
+    the paper's `\\` runs there. Cure: `\let\\\@normalcr` in its title and date, as article.cls:240-251. Batch
+    KNOWNCAUSEA. No paper seen; 1
 
 v0.8.2:
 
@@ -31,6 +36,14 @@ v0.8.2:
     returns its argument, the package reads an accent as characters. 2507.13068, of 121 papers that load jabbrv; 2
   - AUTHORBOXHSPACE — [frontmatter] an `\hspace` inside a box of an author's name (`\stackengine`) is read as a gap
     between names: "Nguyễ" and "n". In body text it is right. 2507.16081; 2
+  - TITLECRCLASS — [frontmatter] a class that sets its title outside a `center` prints it with the paper's own `\\`:
+    nature.cls:61, cas-sc, artikel3, hitec, kluwer, tufte-handout, tufte-book. `\def\\#1{[X#1]}\title{TiA \\ {TiB}}` is
+    "TiA [XTiB]" there; ours breaks the line in every class since KNOWNCAUSEB (until then it ran the paper's in every
+    class, wrong in the other 24 tried). One reset at `\title` cannot serve both: with TITLECRLATE's move the class can be
+    asked. No paper seen; 1
+  - SIPHRASEMIX — a siunitx range phrase with both `\GetTranslation` and a command that tests for a star gives 9 Errors
+    (pdflatex none): the layer knows siunitx's default phrase by that command's name (`siunitx_sty/version3/compounds.rs`);
+    compare it with the default itself. No paper seen; 1
 
 ## Notes
 
