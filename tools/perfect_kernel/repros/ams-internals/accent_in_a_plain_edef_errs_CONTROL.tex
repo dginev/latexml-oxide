@@ -1,0 +1,13 @@
+% oracle:  pdflatex (TL 2025) 4 `!`: "Argument of \mathaccentV has an extra }", "Paragraph ended before \mathaccentV was
+%          complete", two "Missing $ inserted"
+% expect:  TeX's 4 errors, naming \mathaccentV
+% status:  GREEN (MAIN1792: 4 errors, naming \breve) -> GREEN (MATHACCENT)
+% preload: ar5iv.sty
+% row:     errors 4
+% row:     warnings 0
+\documentclass{article}
+\usepackage{amsmath}
+\edef\Breve{\breve}
+\begin{document}
+$\Breve{a}$
+\end{document}

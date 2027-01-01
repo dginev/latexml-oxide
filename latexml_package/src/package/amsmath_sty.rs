@@ -2621,20 +2621,18 @@ LoadDefinitions!({
     }
   }, robust => true);
 
-  // amsmath.sty:754-797 makes each accent a macro, `\mathaccentV{<name>}<family><slot>#5`, reading its accentee as an
+  // amsmath.sty:754-797 makes each accent the macro `\mathaccentV{<name>}<family><slot>`, which reads its accentee as an
   // undelimited argument: `\tilde\muu_a` with `\newcommand{\muu}{m_{\gamma'}}` accents all of `m_{\gamma'}`, and the
   // `_a` is that group's (0801.1527; without amsmath TeX's `\mathaccent` takes the `m` alone, and pdflatex reports the
   // double subscript). The accent keeps LaTeXML's own construction, its argument braced as `\mathaccent"…{#5}` braces
-  // it (`define_ams_macro_accent`); a command reading a mandatory argument (`\hat\mathbf{x}`) is no accentee amsmath
+  // it (`undelimited_argument`); a command reading a mandatory argument (`\hat\mathbf{x}`) is no accentee amsmath
   // can take (pdflatex: "Argument of \select@group has an extra }"), and is read with its own arguments, the call the
   // author wrote, which keeps the formula the author meant, with one Warning that TeX errs there (user ruling 2026-10-17,
   // OXIDIZED_DESIGN_DIVERGENCES #721; Perl keeps the kernel's accents, KNOWN_PERL_ERRORS #945). Guards
   // `perfect_kernel_batch71a::{amsmath_accent_macro_argument, undelimited_argument_reads_the_whole_call,
   // undelimited_argument_warning_once_per_occurrence}`.
-  for accent in [
-    "hat", "check", "tilde", "acute", "grave", "dot", "ddot", "breve", "bar", "vec", "mathring",
-  ] {
-    define_ams_macro_accent(accent)?;
+  for (accent, slot) in AMS_ACCENTS {
+    define_ams_macro_accent(accent, slot)?;
   }
   // Section 9.4: Accent aliases (Perl L1297-1306), bound after the macro accents above as amsmath.sty:892-901
   // `\def\Hat{\hat}` follows them: `\Hat\muu_a` is `\hat\muu_a`, not the kernel accent's double subscript.
@@ -2649,20 +2647,22 @@ LoadDefinitions!({
   Let!("\\Breve", "\\breve");
   Let!("\\Bar", "\\bar");
   Let!("\\Vec", "\\vec");
-  // amsmath.sty:754-758 makes each `\DeclareMathAccent` accent `\mathaccentV{<name>}<family><slot>` (`\hat` is
-  // `\mathaccentV{hat}05E`) and :811-831 typesets it. The binding keeps LaTeXML's own accents, so the call arrives
-  // only written out: a revtex bibnote's `.bbl` carries pdflatex's `\protect\mathaccentV {hat}05E{D}` (2008.11212,
-  // 1309.7027, 2004.12163, 1811.07295; undefined in Perl too), and a document makes an accent of its own with it
-  // (`\edef\bar{\unexpanded{\protect\mathaccentV{bar}}\number\symboldoperators16}`; 21 of run 336's papers, 1503.00176,
-  // 1710.11113). In math it is amsmath's `\mathaccent"\accentclass@<family><slot>` (amsmath.sty:822), the slot's
-  // accent in the family's font — never the macro the name names, which is that document's `\bar` itself (read as
-  // LaTeXML's accent, it called itself to the PushbackLimit); outside math amsmath's error (:829, :902-903). amsmath's
-  // depth test and `\macc@nested` branch (:814-826) are left out: a nested accent is a plain `\mathaccent` too, which
-  // changes only TeX's kerning.
+  // amsmath.sty:811-831. With an accent's own name and slot, from `\hat` or written out (a revtex bibnote's `.bbl`:
+  // 2008.11212, 1309.7027, 2004.12163, 1811.07295), it is LaTeXML's accent (`\lx@ams@accent`). A document's own accent
+  // (`\edef\bar{\unexpanded{\protect\mathaccentV{bar}}\number\symboldoperators16}`; 1503.00176, 1710.11113) is, in math,
+  // the slot's accent in the family's font (:822), never the macro the name names, which is that `\bar` itself. The
+  // depth test and `\macc@nested` (:814-826) are left out: they change only TeX's kerning.
   DefMacro!(
     "\\mathaccentV{}{}{}{}{}",
-    "\\ifmmode\\mathaccent\"\\accentclass@#2#3#4{#5}\\else\\expandafter\\nonmatherr@\\csname #1\\endcsname\\fi"
+    "\\lx@ams@accent{#1}{#2}{#3}{#4}{#5}{\\ifmmode\\mathaccent\"\\accentclass@#2#3#4{#5}\\else\\expandafter\\nonmatherr@\\csname #1\\endcsname\\fi}"
   );
+  // (looked at where it is digested: an `\edef\x{\hat{x}}` in text keeps its accent, which a formula may use; by the
+  // accent's name, as that `\edef` would expand the accent itself)
+  DefPrimitive!("\\lx@ams@check@math{}", sub[(name)] {
+    if !lookup_bool("IN_MATH") {
+      digest(Tokens!(T_CS!("\\nonmatherr@"), T_CS!(s!("\\{name}"))))?;
+    }
+  });
   DefMacro!("\\@amsmath@err", "\\PackageError{amsmath}");
   DefMacro!(
     "\\nonmatherr@{}",
@@ -2671,7 +2671,8 @@ LoadDefinitions!({
   // amsmath.sty:740, :800-802, :809, :832-891: the accent machinery behind `\mathaccentV`, which a widely copied
   // `\widebar` snippet drives directly (it rebinds `\mathaccent` to an `\overline` of `\macc@nucleus`, sets
   // `\macc@depth\@ne`, and calls `\macc@nested@a\relax111{#1}` through `\macc@palette` = `\mathpalette`); undefined
-  // in Perl's binding too. Transcribed as amsmath.sty has it; the box measurements only feed the `\kern`s.
+  // in Perl's binding too. Transcribed as amsmath.sty has it; the box measurements only feed the `\kern`s. An accent
+  // inside the snippet's argument calls `\macc@nested@a` by its name, and is LaTeXML's accent (`\widebar{\hat x}`).
   // Witnesses 1205.2794, 1801.00980, 2201.03882, 2601.00167.
   RawTeX!(
     r#"\def\accentclass@{7}
@@ -2689,12 +2690,12 @@ Extra braces must be added to prevent wrong output}\@ehc}
 \let\mathaccentV\macc@nested@a
 \macc@nested@a\relax#1#2#3{#4}\endgroup}
 \let\macc@palette\mathpalette
-\def\macc@nested@a#1#2#3#4#5{%
+\def\macc@nested@a#1#2#3#4#5{\lx@ams@accent{#1}{#2}{#3}{#4}{#5}{%
 \ifnum\macc@group=\mathgroup
 \else \macc@set@skewchar\relax \edef\macc@group{\the\mathgroup}%
 \fi
 \mathchardef\macc@code "\accentclass@ #2#3#4\relax
-\macc@palette\macc@a{#5}}
+\macc@palette\macc@a{#5}}}
 \def\macc@set@skewchar#1{\begingroup
 \ifnum\mathgroup=\m@ne \let\@tempa\@ne
 \else
@@ -2773,20 +2774,45 @@ Extra braces must be added to prevent wrong output}\@ehc}
   );
 });
 
-/// amsmath's robust macro accent `\<name>` = `\protect \<name>␣`, `\<name>␣#1` over LaTeXML's own `\<name>` accent,
-/// kept as `\lx@ams@kernel@<name>`.
-///
-/// amsmath's accent is `\mathaccentV{<name>}<family><slot>` (amsmath.sty:754-758), parameterless, its `\mathaccentV`
-/// reading the accentee as its fifth, undelimited argument (:811). The binding's `\<name>␣` is a macro of one argument,
-/// so accents.sty's `\underaccent{\dot}{…}` (`\lx@if@isaccent`, through the robust wrapper) takes it for an accent,
-/// whose argument goes to the accent through `\lx@ams@mathaccentV`, the binding's `\mathaccentV`: an accent as the
-/// accentee of another is amsmath's nested accent ([`define_undelimited_argument`]) (OXIDIZED_DESIGN_DIVERGENCES #1310).
+/// amsmath's accents, each with the `<family><slot>` of its `\mathaccentV{<name>}<family><slot>` (fontmath.ltx's
+/// `\DeclareMathAccent`s through amsmath.sty:754-797).
+const AMS_ACCENTS: [(&str, &str); 11] = [
+  ("hat", "05E"),
+  ("check", "014"),
+  ("tilde", "07E"),
+  ("acute", "013"),
+  ("grave", "012"),
+  ("dot", "05F"),
+  ("ddot", "07F"),
+  ("breve", "015"),
+  ("bar", "016"),
+  ("vec", "17E"),
+  ("mathring", "017"),
+];
+
+/// amsmath's robust macro accent `\<name>` = `\protect \<name>␣`, `\<name>␣` = `\mathaccentV{<name>}<family><slot>`
+/// (amsmath.sty:754-758), parameterless as amsmath's: `\mathaccentV` reads the accentee (:811), and a copy of accents.sty
+/// expands `\grave␣` (1310.4568, 1406.5666, 2002.04581, 2408.15843). LaTeXML's own accent is kept as
+/// `\lx@ams@kernel@<name>` (OXIDIZED_DESIGN_DIVERGENCES #1310). AMS-TeX's format, which has no `\MakeRobust`, gets a
+/// macro of one argument ([`define_macro_accent`]).
 ///
 /// Only an accent is redefined, as amsmath's `\@tempa` test of the accent's `\meaning` (amsmath.sty:760-775) leaves
 /// a name that is not a `\mathaccent` alone: one a document undefined for a later package to declare
 /// (`\let\vec\undefined` before MnSymbol, 2210.15345) or made a macro of its own.
-pub fn define_ams_macro_accent(name: &str) -> Result<()> {
-  define_macro_accent(name, r"\lx@ams@mathaccentV", true)
+fn define_ams_macro_accent(name: &str, slot: &str) -> Result<()> {
+  // Robust (amsmath.sty:777 undefines the kernel's `\hat␣`, :758 `\MakeRobust\hat`), so a bare `\hat` survives
+  // ifthen's `\equal` and `\protected@edef` (2509.20986). AMS-TeX's `\def\hat{\mathaccent"\accentclass@05E }`
+  // (amstex.tex:1533-1543) is not; `\documentstyle{amsppt}` under the LaTeX pool gets the robust form (OD #1310).
+  if lookup_meaning(&T_CS!("\\MakeRobust")).is_none() {
+    return define_macro_accent(name, r"\lx@ams@mathaccentV");
+  }
+  if is_unwrapped_accent(name)? {
+    define_undelimited_argument()?;
+    RawTeX!(&format!(
+      r"\let\lx@ams@kernel@{name}\{name}\def\{name}{{\mathaccentV{{{name}}}{slot}}}\expandafter\let\csname {name}\space\endcsname\@undefined\MakeRobust\{name}"
+    ));
+  }
+  Ok(())
 }
 
 /// amsfonts' `\widehat#1`, `\widetilde#1` (amsfonts.sty:78-87, unless stix is loaded): macros of one argument over
@@ -2794,7 +2820,7 @@ pub fn define_ams_macro_accent(name: &str) -> Result<()> {
 /// Unlike amsmath's accents these take a mandatory argument of their own (`\hat\widehat x` errs in TeX), and an
 /// amsmath accent is no nested accent under them (`\widehat\hat z` errs: `\mathaccent` has no `\macc@nested`).
 pub fn define_amsfonts_macro_accent(name: &str) -> Result<()> {
-  define_macro_accent(name, r"\lx@undelimited@argument{amsfonts}", false)
+  define_macro_accent(name, r"\lx@undelimited@argument{amsfonts}")
 }
 
 /// Whether `name` is an accent of LaTeXML's own that neither package has made a macro yet.
@@ -2806,7 +2832,8 @@ pub fn is_unwrapped_accent(name: &str) -> Result<bool> {
   )
 }
 
-fn define_macro_accent(name: &str, reader: &str, robust: bool) -> Result<()> {
+/// `\<name>#1`, a macro of one argument over LaTeXML's own accent, kept as `\lx@ams@kernel@<name>`.
+fn define_macro_accent(name: &str, reader: &str) -> Result<()> {
   if !is_unwrapped_accent(name)? {
     return Ok(());
   }
@@ -2814,17 +2841,42 @@ fn define_macro_accent(name: &str, reader: &str, robust: bool) -> Result<()> {
   RawTeX!(&format!(
     r"\let\lx@ams@kernel@{name}\{name}\def\{name}#1{{{reader}{{\{name}}}\lx@ams@kernel@{name}{{#1}}}}"
   ));
-  // amsmath's accents are robust (amsmath.sty:777 undefines the kernel's `\hat␣`, :758 `\MakeRobust\hat`), so a bare
-  // `\hat` survives ifthen's `\equal` and `\protected@edef` (2509.20986); amsfonts' `\widehat#1` is not
-  // (amsfonts.sty:78-87), nor AMS-TeX's `\def\hat{\mathaccent"\accentclass@05E }` (amstex.tex:1533-1543) where its
-  // format (amstex.rs) loads this binding without LaTeX's `\MakeRobust`; read with the LaTeX pool
-  // (`\documentstyle{amsppt}`), an AMS-TeX document gets the robust form (OD #1310).
-  if robust && lookup_meaning(&T_CS!("\\MakeRobust")).is_some() {
-    RawTeX!(&format!(
-      r"\expandafter\let\csname {name}\space\endcsname\@undefined\MakeRobust\{name}"
-    ));
-  }
   Ok(())
+}
+
+/// Whether `definition` is an amsmath accent waiting for its accentee: a parameterless body
+/// `\mathaccentV{<name>}<family><slot>` that ends there, as amsmath's `\hat␣` or a document's own
+/// `\def\bar{\mathaccentV{bar}016}`, not `\def\hx{\mathaccentV{hat}05E{x}}`.
+pub fn awaits_its_accentee(definition: &dyn Definition) -> bool {
+  let Some(ExpansionBody::Tokens(body)) = definition.get_expansion() else {
+    return false;
+  };
+  let mut body = body
+    .unlist_ref()
+    .iter()
+    .skip_while(|token| token.with_str(|name| name == "\\protect"));
+  if definition
+    .get_parameters()
+    .is_some_and(|parameters| parameters.get_num_args() > 0)
+    || !body
+      .next()
+      .is_some_and(|token| token.with_str(|name| name == "\\mathaccentV"))
+  {
+    return false;
+  }
+  let (mut depth, mut arguments) = (0usize, 0usize);
+  for token in body {
+    match token.get_catcode() {
+      Catcode::BEGIN => depth += 1,
+      Catcode::END => {
+        depth = depth.saturating_sub(1);
+        arguments += usize::from(depth == 0);
+      },
+      Catcode::SPACE => {},
+      _ => arguments += usize::from(depth == 0),
+    }
+  }
+  arguments == 4
 }
 
 /// The command a robust wrapper stands for: `definition`'s parameterless body `\protect <cs>` (a robust command's
@@ -2940,20 +2992,18 @@ fn classify_undelimited_argument(
         });
       },
     };
-    if nests_accents && body.first() == Some(&ams_mathaccent) {
+    let ams_accent = awaits_its_accentee(&*definition);
+    if nests_accents && (ams_accent || body.first() == Some(&ams_mathaccent)) {
       return Ok(UndelimitedArgument::NestedAccent);
+    }
+    // Under a reader that nests no accent, its accentee is the argument it reads (`\widehat\hat z`).
+    if ams_accent {
+      return one_argument_call(command);
     }
     // The kernel's `\ensuremath ` (`\@ensuremath`, latex.ltx:15801-15806) has no parameter of its own, its branches
     // read one: a call of one mandatory argument (`\hat\ensuremath{x}`).
     if command == T_CS!(r"\@ensuremath") {
-      return Ok(UndelimitedArgument::Call {
-        command,
-        tex_errs: true,
-        reading: match parse_parameters("{}", &command, true)? {
-          Some(parameters) => CallReading::Arguments(parameters),
-          None => CallReading::Unknown,
-        },
-      });
+      return one_argument_call(command);
     }
     // An ltcmd command (`\NewDocumentCommand`, raw from latex.ltx) is a parameterless wrapper over its signature: the
     // optimized one's `\__cmd_start_optimized: \cs code` (an all-`m` command, `\cs code` taking the arguments,
@@ -2974,6 +3024,18 @@ fn classify_undelimited_argument(
     }
   }
   Ok(UndelimitedArgument::Braced)
+}
+
+/// The call of a parameterless `command` whose body goes on to read one mandatory argument.
+fn one_argument_call(command: Token) -> Result<UndelimitedArgument> {
+  Ok(UndelimitedArgument::Call {
+    command,
+    tex_errs: true,
+    reading: match parse_parameters("{}", &command, true)? {
+      Some(parameters) => CallReading::Arguments(parameters),
+      None => CallReading::Unknown,
+    },
+  })
 }
 
 /// [`classify_undelimited_argument`] for the ltcmd command `command`, whose meaning is `body`: an optimized command
@@ -3146,6 +3208,18 @@ fn undelimited_argument(
     [single] if matches!(single.get_catcode(), Catcode::CS | Catcode::ACTIVE) => {
       classify_undelimited_argument(single, nests_accents)?
     },
+    // amsmath's `#2\@empty` (:870) ends the whole argument: `\vec{p\dot}` (1409.2586, 1812.05947). Another command
+    // there still errs for its missing argument, as in TeX.
+    [.., last]
+      if nests_accents
+        && matches!(last.get_catcode(), Catcode::CS | Catcode::ACTIVE)
+        && matches!(
+          classify_undelimited_argument(last, true)?,
+          UndelimitedArgument::NestedAccent
+        ) =>
+    {
+      UndelimitedArgument::NestedAccent
+    },
     _ => UndelimitedArgument::Braced,
   };
   match reading {
@@ -3243,7 +3317,26 @@ pub fn define_undelimited_argument() -> Result<()> {
   if lookup_definition(&T_CS!("\\lx@undelimited@argument"))?.is_some() {
     return Ok(());
   }
-  // amsmath's `\mathaccentV` as the binding's accents call it (`define_ams_macro_accent`): its name in an accent's
+  // `\lx@ams@accent{<name>}{<family>}{<slot>}{<slot>}{<accentee>}{<otherwise>}`: LaTeXML's accent where the name has
+  // its own slot, else `<otherwise>` (a document's own `\bar` in another font: 1503.00176, 1710.11113).
+  DefMacro!("\\lx@ams@accent{}{}{}{}{}{}", sub[(name, family, high, low, accentee, otherwise)] {
+    let (name, slot) = (name.to_string(), s!("{family}{high}{low}"));
+    let kernel = T_CS!(s!("\\lx@ams@kernel@{name}"));
+    if !AMS_ACCENTS.contains(&(name.as_str(), slot.as_str())) || lookup_meaning(&kernel).is_none() {
+      return Ok(otherwise);
+    }
+    let reader = s!("\\{name}");
+    let typeset = undelimited_argument("amsmath", &reader, Tokens!(kernel), accentee, true)?;
+    if lookup_bool("IN_MATH") {
+      return Ok(typeset);
+    }
+    let mut checked = vec![T_CS!("\\lx@ams@check@math"), T_BEGIN!()];
+    checked.extend(Explode!(name));
+    checked.push(T_END!());
+    checked.extend(typeset.unlist());
+    Ok(Tokens::new(checked))
+  });
+  // The same for the one-argument accents of AMS-TeX's format (`define_macro_accent`): its name in an accent's
   // body is what makes that accent, as its argument, a nested accent (`classify_undelimited_argument`).
   DefMacro!("\\lx@ams@mathaccentV{}{}{}", sub[(reader, head, argument)] {
     undelimited_argument("amsmath", reader.untex().trim(), head, argument, true)
