@@ -1,0 +1,15 @@
+% mechanism: `\&` is a `\chardef` (latex.ltx:626-628, as `\%` and `\#`), no character in the `\csname` that holds a file name (:19745):
+%   TeX errs and finds no file, though one of that name is there. A missing file stays an Error.
+% oracle:  pdflatex (TeX Live 2025) "Missing \endcsname inserted" ; no file read
+% engines: rust MAIN1770 1 error
+% status:  CONTROL
+% row:     errors 1
+% row:     lacks `READ`
+% row:     has `>ab<`
+\begin{filecontents*}[overwrite]{k&3.tex}
+READ
+\end{filecontents*}
+\documentclass{article}
+\begin{document}
+a\input{k\&3}b
+\end{document}

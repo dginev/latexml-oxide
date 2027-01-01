@@ -4264,9 +4264,10 @@ pub fn expand_as_csname_text<T: Into<Tokens>>(tokens: T) -> Result<Tokens> {
   do_expand(tokens)
 }
 
-/// A file name as latex.ltx reads one (`\set@curr@file`, `\@kernel@make@file@csname`, latex.ltx:9654, :19745-19747):
+/// A file name as latex.ltx reads one (`\set@curr@file`, `\@kernel@make@file@csname`, latex.ltx:19727-19747):
 /// `\@firstofone#1` strips the braces of a leading group (`\include{{./x}}` reads `./x.tex`; 2406.05605), then the
-/// name is expanded within `\csname` ([`expand_as_csname_text`]).
+/// name is expanded within `\csname` ([`expand_as_csname_text`]) where `\protect` is `\string`, `\escapechar` -1 and `~`
+/// itself: `a\_b~c` names `a_b~c` (2610.05112, 2509.02659, 2603.05534).
 pub fn expand_as_file_name<T: Into<Tokens>>(tokens: T) -> Result<Tokens> {
   let mut tokens = tokens.into().unlist();
   if tokens.first().is_some_and(|t| t.group_step() == 1) {
@@ -4279,7 +4280,25 @@ pub fn expand_as_file_name<T: Into<Tokens>>(tokens: T) -> Result<Tokens> {
       tokens.remove(0);
     }
   }
-  expand_as_csname_text(tokens)
+  if !tokens.iter().any(Token::is_active_or_cs) {
+    return expand_as_csname_text(tokens);
+  }
+  push_frame();
+  let name = expand_under_file_name_meanings(tokens);
+  pop_frame()?;
+  name
+}
+
+fn expand_under_file_name_meanings(tokens: Vec<Token>) -> Result<Tokens> {
+  let local = Some(Scope::Local);
+  let_i(&T_CS!("\\protect"), &T_CS!("\\string"), local);
+  let_i(&T_ACTIVE!('~'), &T_OTHER!("~"), local);
+  assign_register("\\escapechar", Number::new(-1).into(), local, Vec::new())?;
+  // (`\_` is robust in LaTeX, latex.ltx:10088, and a primitive here)
+  let underscore = T_CS!("\\_");
+  let name = expand_as_csname_text(tokens)?.unlist();
+  let plain = |t| if t == underscore { T_OTHER!("_") } else { t };
+  Ok(Tokens::new(name.into_iter().map(plain).collect()))
 }
 
 /// Reads a name to `\endcsname`, for `\csname` and e-TeX's `\ifcsname` alike (Perl Gullet.pm `readCSName`): both

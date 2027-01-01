@@ -1,0 +1,50 @@
+% mechanism: LaTeX reads a file name with `\protect` = `\string`, `\escapechar` -1 and `~` itself (latex.ltx:19727-19747): `k\_1` names
+%   k_1, `k~6` k~6, `k\$7` k$7, a robust `\R` gives R. We kept the command, and the file was not found.
+% witness: 2610.05112 (12 figures), 2509.02659 (696 words), 2603.05534
+% oracle:  pdflatex (TeX Live 2025) 0 errors: every cell YFF
+% engines: rust MAIN1770 and 0.8.0: 9 errors
+% status:  RED (MAIN1770) -> GREEN (KERNGAPS)
+% folder:  file_names
+% row:     errors 0
+% row:     has `>underscore: YF1F1.<`
+% row:     has `>extension: YF1F1.<`
+% row:     has `>macro: YF1F1.<`
+% row:     has `>protected: YF1F1.<`
+% row:     has `>braced: YF1F1.<`
+% row:     has `>pgf: YF2F2.<`
+% row:     has `>tie: YF6F6.<`
+% row:     has `>dollar: YF7F7.<`
+% row:     has `>robust: YFRFR.<`
+% row:     has `>plain: YF1F1.<`
+% row:     has `>F2</p>`
+\begin{filecontents*}[overwrite]{k_1.tex}
+F1\endinput
+\end{filecontents*}
+\begin{filecontents*}[overwrite]{k_2.pgf}
+F2\endinput
+\end{filecontents*}
+\begin{filecontents*}[overwrite]{k$7.tex}
+F7\endinput
+\end{filecontents*}
+\begin{filecontents*}[overwrite]{kR.tex}
+FR\endinput
+\end{filecontents*}
+\documentclass{article}
+\usepackage{graphicx}
+\def\fn{k\_1}
+\DeclareRobustCommand\R{R}
+\newcommand\T[2]{\par #1: \IfFileExists{#2}{Y}{N}\InputIfFileExists{#2}{}{N}\input{#2}.}
+\begin{document}
+\T{underscore}{k\_1}
+\T{extension}{k\_1.tex}
+\T{macro}{\fn}
+\T{protected}{k\protect\_1}
+\T{braced}{{k\_1}}
+\T{pgf}{k\_2.pgf}
+\T{tie}{file\_names/k~6}
+\T{dollar}{k\$7}
+\T{robust}{k\R}
+\T{plain}{k_1}
+
+box: \resizebox{1cm}{!}{\input{k\_2.pgf}}.
+\end{document}
