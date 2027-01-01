@@ -54,14 +54,6 @@ struct ShortCommand {
   open_option: bool,
 }
 
-/// What a command reads of the arguments its definition declares.
-struct ArgumentsRead {
-  end:         usize,
-  missing:     usize,
-  no_text:     bool,
-  open_option: bool,
-}
-
 /// A line end is an ordinary space to TeX (tex.web §348), in an environment's name too; our space token holds the
 /// character read, so `\end{Proof⏎of it}` named another environment (math0009087).
 pub fn spaces_as_read(name: Tokens) -> Tokens {
@@ -98,6 +90,8 @@ const ALIAS_STEPS: usize = 9;
 pub(crate) const NOTHING_WRITTEN: &str = "lx@nothing@written";
 /// The tokens the write of a copy may read, over twice its own, before it counts as endless.
 const WRITE_READS: usize = 4000;
+/// The value that says the end of a copy was reached ([`end_is_read_as_argument`]).
+const END_REACHED: &str = "lx@end@reached";
 /// The value that says a simulated write ends in the `\par` of an extra `}`.
 const WRITE_CUT_AT_END: &str = "lx@write@cut@at@end";
 
@@ -145,63 +139,6 @@ fn argument_group_end(text: &[Token], at: usize) -> Option<usize> {
 /// Whether `token` begins an option, as `\@ifnextchar[` tells it, by meaning (latex.ltx:1249-1260).
 fn opens_an_option(token: &Token) -> bool { token.defined_as(&T_OTHER!("[")) }
 
-/// Whether the `[` of an option stands at `at`, past spaces, and no `]` closes it.
-fn option_is_open(text: &[Token], at: usize) -> bool {
-  text.get(past_spaces(text, at)).is_some_and(opens_an_option) && bracket_end(text, at) == at
-}
-
-/// Whether a command of these `parameters` looks for a star or an option first ([`ShortCommand::peeks`]).
-fn looks_for_an_option(parameters: &[Parameter]) -> bool {
-  parameters
-    .first()
-    .is_some_and(|first| first.optional || first.testopt)
-}
-
-/// The arguments for `parameters` that stand in `text` from `at` on.
-fn read_arguments(text: &[Token], at: usize, parameters: &[Parameter]) -> ArgumentsRead {
-  let mut read = ArgumentsRead {
-    end:         at,
-    missing:     0,
-    no_text:     false,
-    open_option: false,
-  };
-  for parameter in parameters {
-    let next = past_spaces(text, read.end);
-    if parameter.optional || parameter.novalue {
-      let star = parameter.name == pin!("OptionalMatch")
-        && text.get(next).is_some_and(|t| {
-          parameter
-            .extra
-            .iter()
-            .any(|m| m.unlist_ref().first() == Some(t))
-        });
-      if star {
-        read.end = next + 1;
-      } else {
-        read.open_option |= option_is_open(text, read.end);
-        read.end = bracket_end(text, read.end);
-      }
-      continue;
-    }
-    let plain = parameter.inner.is_none()
-      && (parameter.name == pin!("Plain") || parameter.name == pin!("HBoxPlain"));
-    if next == text.len() {
-      read.missing += 1;
-      read.no_text |= !plain;
-    } else if let Some(group) = tokens_group_end(text, next) {
-      read.end = group;
-    } else if plain {
-      read.end = next + 1;
-    } else {
-      // (a number, a delimited argument: what it reads is no group; the text goes on from here. `\href`'s address reads
-      // the option itself)
-      read.open_option |= option_is_open(text, read.end);
-      break;
-    }
-  }
-  read
-}
-
 /// The last command of `copy`, itself or in the group that ends it, where it is short of arguments.
 fn short_last_command(copy: &[Token]) -> Result<Option<ShortCommand>> {
   let text = without_trailing_label(copy);
@@ -237,14 +174,41 @@ fn short_last_command(copy: &[Token]) -> Result<Option<ShortCommand>> {
     let parameters = defn
       .get_parameters()
       .map_or(&[][..], |ps| ps.get_parameters());
-    let peeks = looks_for_an_option(parameters);
-    let ArgumentsRead {
-      end: read_to,
-      mut missing,
-      no_text,
-      ..
-    } = read_arguments(text, at, parameters);
-    at = read_to;
+    let peeks = parameters
+      .first()
+      .is_some_and(|first| first.optional || first.testopt);
+    let (mut missing, mut no_text) = (0, false);
+    for parameter in parameters {
+      let next = past_spaces(text, at);
+      if parameter.optional || parameter.novalue {
+        let star = parameter.name == pin!("OptionalMatch")
+          && text.get(next).is_some_and(|t| {
+            parameter
+              .extra
+              .iter()
+              .any(|m| m.unlist_ref().first() == Some(t))
+          });
+        at = if star {
+          next + 1
+        } else {
+          bracket_end(text, at)
+        };
+        continue;
+      }
+      let plain = parameter.inner.is_none()
+        && (parameter.name == pin!("Plain") || parameter.name == pin!("HBoxPlain"));
+      if next == text.len() {
+        missing += 1;
+        no_text |= !plain;
+      } else if let Some(group) = tokens_group_end(text, next) {
+        at = group;
+      } else if plain {
+        at = next + 1;
+      } else {
+        // (a number, a delimited argument: what it reads is no group; the text goes on from here)
+        break;
+      }
+    }
     if missing == 0 {
       // (a constructor's options are declared: `\\`)
       if peeks && !defn.is_expandable() {
@@ -279,41 +243,69 @@ fn short_last_command(copy: &[Token]) -> Result<Option<ShortCommand>> {
   Ok(None)
 }
 
-/// The commands of `copy` whose option no `]` closes, the last first: one that declares an option there, or a macro
-/// without arguments of its own, which may look for one (`\hyperref`) or not (`On \xx [0,1)`).
-fn commands_with_an_open_option(copy: &[Token]) -> Result<Vec<ShortCommand>> {
-  let mut found = Vec::new();
-  let mut at = 0;
+/// Each command of `copy`, its place and the place of a `[` that no `]` closes, where one stands before the next command.
+fn commands_before_an_open_bracket(copy: &[Token]) -> Vec<(usize, usize)> {
+  let mut commands = Vec::new();
+  let (mut at, mut command) = (0, None);
   while at < copy.len() {
     if let Some(end) = tokens_group_end(copy, at) {
       at = end;
       continue;
     }
-    let start = at;
-    at += 1;
-    if !copy[start].is_active_or_cs() || !copy[at..].iter().any(opens_an_option) {
-      continue;
+    if copy[at].is_active_or_cs() {
+      command = Some(at);
+    } else if opens_an_option(&copy[at]) {
+      let end = bracket_end(copy, at);
+      if end > at {
+        at = end;
+        continue;
+      }
+      commands.extend(command.take().map(|start| (start, at)));
     }
-    let Some(defn) = lookup_aliased_definition(&copy[start])? else {
-      continue;
-    };
-    let parameters = defn
-      .get_parameters()
-      .map_or(&[][..], |ps| ps.get_parameters());
-    let bare = parameters.is_empty() && defn.is_expandable() && option_is_open(copy, at);
-    if bare || read_arguments(copy, at, parameters).open_option {
-      found.push(ShortCommand {
+    at += 1;
+  }
+  commands
+}
+
+/// The first of `commands` that reads its open `[` as an option, and with it all that follows (2605.28969). Whether one
+/// does is asked by running it ([`end_is_read_as_argument`]): in `On \xx [0,1)` and `\left[0,1\right)` it is text.
+fn command_with_an_open_option(
+  copy: &[Token],
+  commands: &[(usize, usize)],
+) -> Result<Option<ShortCommand>> {
+  for (n, &(start, bracket)) in commands.iter().enumerate() {
+    // (up to the next such command: an argument that ends before it, as of `\def\til#1,{…}`, is no open option)
+    let next = commands[n + 1..].first().map_or(copy.len(), |next| next.0);
+    if end_is_read_as_argument(&copy[..=bracket])? && end_is_read_as_argument(&copy[..next])? {
+      // (a binding's command is robust in LaTeX)
+      let peeks = lookup_aliased_definition(&copy[start])?.is_some_and(|defn| {
+        let first = defn
+          .get_parameters()
+          .and_then(|ps| ps.get_parameters().first());
+        defn.get_origin().is_binding_made()
+          || first.is_some_and(|first| first.optional || first.testopt)
+      });
+      return Ok(Some(ShortCommand {
         start,
         end: copy.len(),
         missing: 1,
         no_text: true,
-        peeks: looks_for_an_option(parameters) || defn.get_origin().is_binding_made(),
+        peeks,
         open_option: true,
-      });
+      }));
     }
   }
-  found.reverse();
-  Ok(found)
+  Ok(None)
+}
+
+/// Whether a command of `text` takes what follows it into an argument, so that it is never run: TeX's own question after
+/// a `[` (latex.ltx:1249-1260), asked with the arguments a macro may take before the mark.
+fn end_is_read_as_argument(text: &[Token]) -> Result<bool> {
+  let mut tokens = text.to_vec();
+  tokens.extend(std::iter::repeat_n(T_CS!("\\lx@empty"), MACRO_ARGUMENTS));
+  tokens.push(T_CS!("\\lx@mark@end@reached"));
+  let run = digest_list_copy(&tokens, || lookup_bool(END_REACHED))?;
+  Ok(run.is_some_and(|run| run.read != Some(true)))
 }
 
 /// The definition a call of `cs` runs, through the macros that are another name for one command (natbib's `\cite`).
@@ -418,21 +410,32 @@ fn list_text_is_written() -> Result<bool> {
   )
 }
 
-/// The Errors `copy` raises digested as a list copy, in a run undone whole; `None` inside another such run.
-fn errors_of_list_copy(copy: &[Token]) -> Result<Option<usize>> {
+/// `copy` digested as a list copy in a run undone whole, `read` asked at its end; `None` inside another such run.
+fn digest_list_copy<T>(
+  copy: &[Token],
+  read: impl FnOnce() -> T,
+) -> Result<Option<SpeculativeDigest<T>>> {
   let mut tokens = vec![T_BEGIN!(), T_CS!("\\lx@toc@copy@neutralize")];
   tokens.extend_from_slice(copy);
   tokens.push(T_END!());
-  let run = digest_speculatively(Tokens::new(tokens), |_| ())?;
+  digest_speculatively(Tokens::new(tokens), |_| read())
+}
+
+/// The Errors `copy` raises digested as a list copy.
+fn errors_of_list_copy(copy: &[Token]) -> Result<Option<usize>> {
+  let run = digest_list_copy(copy, || ())?;
   Ok(run.map(|run| run.read.map_or(usize::MAX, |()| run.errors)))
 }
 
 /// `copy` with `\lx@empty` for each argument `short` lacks and `\unskip` for the space an `\xspace` then adds; without
-/// the command where it prints nothing without its key or length.
+/// the command where it prints nothing without its key or length, and with the end of a formula its open option cut.
 fn completed_list_copy(copy: &[Token], short: &ShortCommand) -> Vec<Token> {
   let mut completed = copy.to_vec();
   if short.no_text {
     completed.splice(short.start..short.end, [T_CS!("\\unskip")]);
+    if short.open_option {
+      completed.push(T_CS!("\\lx@end@cut@formula"));
+    }
   } else {
     let stand_ins = std::iter::repeat_n(T_CS!("\\lx@empty"), short.missing);
     completed.splice(short.end..short.end, stand_ins.chain([T_CS!("\\unskip")]));
@@ -448,12 +451,18 @@ pub(crate) fn complete_list_copy(
   has_entry: impl FnOnce() -> Result<bool>,
 ) -> Result<()> {
   let mut commands: Vec<ShortCommand> = short_last_command(copy)?.into_iter().collect();
-  commands.extend(commands_with_an_open_option(copy)?);
-  if commands.is_empty() {
+  let before_brackets = commands_before_an_open_bracket(copy);
+  if commands.is_empty() && before_brackets.is_empty() {
     return Ok(());
   }
   let mut best = None;
   if let Some(mut errors) = errors_of_list_copy(copy)? {
+    if errors > 0 {
+      commands.extend(command_with_an_open_option(copy, &before_brackets)?);
+    }
+    if commands.is_empty() {
+      return Ok(());
+    }
     for short in commands {
       if errors == 0 {
         break;
@@ -470,13 +479,21 @@ pub(crate) fn complete_list_copy(
       // (`\@@numbered@section`'s end of the title: `\@@par` and the last glue it drops)
       copy.extend([T_CS!("\\lx@empty"), T_CS!("\\unskip")]);
     }
-  } else if let Some(short) = commands.into_iter().find(|short| !short.open_option) {
+  } else if let Some(short) = commands.into_iter().next() {
     let completed = completed_list_copy(copy, &short);
     best = Some((short, completed));
   }
-  if let Some((short, completed)) = best
-    && !(has_entry()? && list_text_is_written()? && write_is_cut_at_its_end(copy, &short)?)
-  {
+  if let Some((short, mut completed)) = best {
+    let written = has_entry()? && list_text_is_written()?;
+    if written && write_is_cut_at_its_end(copy, &short)? {
+      return Ok(());
+    }
+    if written && short.open_option {
+      // (the write expands what the cut option holds: its undefined command is TeX's Error too)
+      completed.extend([T_CS!("\\lx@simulated@write"), T_BEGIN!()]);
+      completed.extend_from_slice(&copy[short.start + 1..]);
+      completed.push(T_END!());
+    }
     *copy = completed;
   }
   Ok(())
@@ -677,6 +694,10 @@ LoadDefinitions!({
     complete_list_copy(&mut copy, || caption_has_entry(empty_short))?;
     Ok(Tokens::new(copy))
   });
+  DefPrimitive!("\\lx@mark@end@reached", {
+    assign_value(END_REACHED, true, Some(Scope::Global));
+  });
+  DefMacro!("\\lx@end@cut@formula", r"\ifmmode\ifinner$\else$$\fi\fi");
   // `write_is_cut_at_its_end`'s write: the copy expanded as a `\protected@write` does (latex.ltx:9547-9556), marked where
   // the `\par` TeX puts before an extra `}` ends it.
   DefPrimitive!("\\lx@simulated@write{}", sub[(copy)] {
