@@ -3787,7 +3787,8 @@ const KERNEL_TOKEN_SPELLINGS: &[(&str, usize)] = &[
   // meaning, as TeX does, tex.web §370)
   // (OLDTLKERNEL, 29 -> 30: whether the kernel has `\UseHookWithArguments`)
   // (AUTHORLOCK r1, 30 -> 31: `written_bibdata` takes the file names out of the `.aux` text, no token)
-  ("latexml_engine/src/latex_constructs/sect11.rs", 31),
+  // (BIBSTYLELOST, 31 -> 32: `bibtex_styles` finds `\bibstyle` in such a text by its letters, as BibTeX does, no token)
+  ("latexml_engine/src/latex_constructs/sect11.rs", 32),
   // (FRACFOLD, 4 -> 5: a length register's definition names the register that was set, a meaning)
   ("latexml_engine/src/latex_constructs/sect12.rs", 4),
   // (SYMFAMILY, 33 -> 29: `\mathhexbox` is LaTeX's macro)

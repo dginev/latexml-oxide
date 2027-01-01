@@ -25156,7 +25156,8 @@ See \cite{a1} and \cite{a2}.
 Witnesses 2511.18538, 2405.19536 (revtex4-1 + multibib; multibib.sty:49 calls `\NAT@set@cites`). Ours: the binding's
 `\NAT@set@cites` carries natbib's rule, run by natbib.sty:674's `\AtBeginDocument` as the binding's last statement;
 `\setcitestyle` and `\bibpunct` end with `\NAT@@setcites`; the post stage drops the letter from the year tag when the
-bibliography's `citestyle` is `numbers`. Repros index-bib/natexlab_*; guards `perfect_kernel_batchnatbib::natexlab_*`.
+bibliography's `citestyle` is `numbers`. Where a class's own `\setcitestyle` sets the switch alone, our marks stay author-year and
+keep the letter (2611.24984). Repros index-bib/natexlab_*; guards `perfect_kernel_batchnatbib::natexlab_*`.
 
 ## 1446. Perl sizes the `m:mpadded` after a picture followed by negative space from the svg's markup
 

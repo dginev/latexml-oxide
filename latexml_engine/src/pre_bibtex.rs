@@ -628,7 +628,7 @@ impl PreBibTeX {
   /// Perl `parseFields` (L195-209).
   fn parse_fields(
     &mut self,
-    _for: &str,
+    for_: &str,
     open: char,
   ) -> Result<(BibFieldList, BibFieldList), BibParseError> {
     let mut fields = Vec::new();
@@ -641,6 +641,12 @@ impl PreBibTeX {
       };
       self.parse_match("=")?;
       let (value, raw) = self.parse_value()?;
+      // (BibTeX keeps the spaces at the ends of an `@string`)
+      let value = if for_ == "@string" {
+        value
+      } else {
+        trim_field(&value)
+      };
       fields.push((name.clone(), value));
       raw_fields.push((name, raw));
       self.skip_white();
@@ -724,7 +730,7 @@ impl PreBibTeX {
     })
   }
 
-  /// Perl `parseString` (L252-274).
+  /// Perl `parseString` (L252-274), the spaces at its ends kept: the whole value is trimmed (`trim_field`).
   fn parse_string(&mut self) -> Result<String, BibParseError> {
     self.skip_white();
     let mut out = String::new();
@@ -763,22 +769,7 @@ impl PreBibTeX {
     } else {
       return Err(BibParseError::ExpectedDelimitedString { lineno: self.lineno });
     }
-    // trim leading/trailing whitespace (Perl L272-273) — but a trailing space
-    // that is ESCAPED stays: `type = {Memo No.\ }` ends in the control space
-    // `\ `, and Perl's `s/\s+$//` leaves a lone `\` that welds with the
-    // splice's closing brace (`\}`) and swallows the rest of the entry and
-    // the next ones (asmejour, 23 malformed; real bibtex misbehaves the same
-    // way). Beyond Perl: keep one space after an odd run of backslashes
-    // (OXIDIZED_DESIGN_DIVERGENCES #229). Guard:
-    // `06_cluster_bibliography::bib_field_trailing_control_space_survives_trimming`.
-    let trimmed = out.trim_end_matches(is_bib_white);
-    let backslashes = trimmed.chars().rev().take_while(|&c| c == '\\').count();
-    let keep_space = backslashes % 2 == 1 && trimmed.len() < out.len();
-    let mut value = trimmed.trim_start_matches(is_bib_white).to_string();
-    if keep_space {
-      value.push(' ');
-    }
-    Ok(value)
+    Ok(out)
   }
 
   /// Perl `parseBalancedBraces` (L276-283). Uses our own balanced-
@@ -856,7 +847,7 @@ impl PreBibTeX {
         let witness = self.raw_witness.take().unwrap_or_default();
         let raw_consumed = consumed_diff(&witness, &self.line);
         raw.push_str(&raw_consumed);
-        value.push_str(&s);
+        push_piece(&mut value, &s);
       } else if let Some(name) = self.parse_field_name() {
         let is_digits = !name.is_empty() && name.chars().all(|c| c.is_ascii_digit());
         let resolved = if is_digits {
@@ -868,7 +859,7 @@ impl PreBibTeX {
           name.clone()
         };
         raw.push_str(&name);
-        value.push_str(&resolved);
+        push_piece(&mut value, &resolved);
       } else {
         return Err(BibParseError::ExpectedValue { lineno: self.lineno });
       }
@@ -1178,6 +1169,31 @@ impl PreBibTeX {
 /// bytes stay as they are, for the byte mouth's readers to decode in whatever encoding the document declares.
 /// Guard: `perfect_kernel_batch64::byte_mouth_bib_field_last_character`.
 fn is_bib_white(c: char) -> bool { c.is_ascii_whitespace() }
+
+/// Adds a piece of a `#` value with its spaces, where Perl trims each (BibTeX.pm:272-273): BibTeX joins `knuth # " and " #
+/// lam` to two authors (2606.01928), one space where both sides have some. KNOWN_PERL_ERRORS 1771.
+fn push_piece(value: &mut String, piece: &str) {
+  let joined = value.ends_with(is_bib_white);
+  value.push_str(if joined {
+    piece.trim_start_matches(is_bib_white)
+  } else {
+    piece
+  });
+}
+
+/// A field's value without the spaces at its ends. Beyond Perl, one stays after an odd run of backslashes: a lone `\` at the
+/// end of `type = {Memo No.\ }` took the closing brace and the next entries (asmejour; OXIDIZED_DESIGN_DIVERGENCES #229).
+/// Guard: `06_cluster_bibliography::bib_field_trailing_control_space_survives_trimming`.
+fn trim_field(value: &str) -> String {
+  let trimmed = value.trim_end_matches(is_bib_white);
+  let backslashes = trimmed.chars().rev().take_while(|&c| c == '\\').count();
+  let keep_space = backslashes % 2 == 1 && trimmed.len() < value.len();
+  let mut field = trimmed.trim_start_matches(is_bib_white).to_string();
+  if keep_space {
+    field.push(' ');
+  }
+  field
+}
 
 /// The keys the text of `entry` cites.
 pub(crate) fn cited_in(entry: &ParsedEntry) -> Vec<String> {
@@ -1629,17 +1645,38 @@ MACRO {andgeo} {"Annales de Geophysique"}
 
   #[test]
   fn value_concat_with_hash() {
-    // Per Perl L272-273, `parseString` trims surrounding whitespace
-    // off each delimited string before storing. So `"Hello, "` is
-    // saved as `"Hello,"` in the macro table, and the `#`-concat
-    // produces `"Hello,world!"`. We mirror that behaviour.
+    // The values bibtex itself gives, dumped by a style that only writes its fields.
     let p = parse(
       r#"
-@string{first = "Hello, "}
-@article{a, title = first # "world!"}
+@string{and = " and "} @string{lam = "Leslie Lamport "} @string{sp = " "} @string{nul = ""}
+@string{conf = "Conference on "} @string{made = conf # sp # " x "} @string{memo = "Memo No.\ "}
+@article{a, author = {Knuth} # and # lam, title = { Proc. } # conf # {Testing}, journal = {A} # sp # {B},
+  note = "a " # " b", month = jan # " 5", year = 20 # 03, x1 = nul # " x", x2 = { } # sp # {}, x3 = lam,
+  x4 = made # made, x5 = memo, x6 = memo # { 5}, x7 = { Solo }, x8 = "a\\ "}
 "#,
     );
-    assert_eq!(p.entries[0].fields[0].1, "Hello,world!");
+    let values: Vec<&str> = p.entries[0]
+      .fields
+      .iter()
+      .map(|(_, v)| v.as_str())
+      .collect();
+    let expected = [
+      "Knuth and Leslie Lamport",
+      "Proc. Conference on Testing",
+      "A B",
+      "a b",
+      "January 5",
+      "2003",
+      "x",
+      "",
+      "Leslie Lamport",
+      "Conference on x Conference on x",
+      r"Memo No.\ ", // (bibtex: `Memo No.\`, OXIDIZED_DESIGN_DIVERGENCES #229)
+      r"Memo No.\ 5",
+      "Solo",
+      r"a\\",
+    ];
+    assert_eq!(values, expected);
   }
 
   #[test]
