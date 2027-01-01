@@ -5,6 +5,9 @@ v0.8.2:
   - VERBTABULARYEOL — [bindings] `\verb|a⏎b|` in a `tabulary` or `xltabular` cell errs "\verb ended by end of line" and
     loses the code after it; both packages let `\verb` to `\TX@verb` (tabulary.sty:62, xltabular.sty:29), as our
     `tabularx` and `tabu` do; minimal input `\begin{tabulary}{8cm}{lL}a & \verb|b⏎c| \\\end{tabulary}`; no paper seen; 1
+  - LSTINARGCONTROLSYMBOL — [listings] in an argument `\lstinline` prints a control symbol as its character (listings.pdf
+    §5, `\footnote{\lstinline!protected\ \ spaces!}`): pdflatex "x_y" and "\{}%" for `\emph{\lstinline!x\_y! \lstinline!\\\{\}\%!}`,
+    ours and 0.8.0 keep each backslash ("x\_y"); wrong code, no message; papers not counted; 1
 
 ## Notes
 
