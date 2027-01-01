@@ -1,0 +1,19 @@
+% witness: synthetic (`\no` over `\keybox@`, amsppt.sty:911)
+% oracle:  pdftex this file: 0 errors, "4. A. One, Numbered"
+% engines: rust MAIN1809 1 E and a Fatal
+% expect:  the number labels the entry
+% status:  RED (MAIN1809) -> GREEN (AMSPPTSTORES)
+% row:     has `<tag role="refnum">4</tag>`
+% row:     has `<text class="ltx_bib_authors">A. One</text>, <text class="ltx_bib_paper" font="italic">Numbered</text>`
+\input amstex
+\documentstyle{amsppt}
+\catcode`\@=11
+\def\no{\gdef\no{\makerefbox\no\keybox@\empty@}\no}
+\def\paper{\makerefbox\paper\paperbox@\it}
+\catcode`\@=\active
+\document
+Body.
+\Refs
+\ref\no 4\by A. One\paper Numbered\endref
+\endRefs
+\enddocument

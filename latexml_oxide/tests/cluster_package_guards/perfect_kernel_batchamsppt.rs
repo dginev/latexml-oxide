@@ -182,7 +182,7 @@ fn amsppt_heads_and_theorems() {
   let xml = assert_elements_with(
     include_str!("../../../tools/perfect_kernel/repros/amstex/amsppt_ref_missing_endref.tex"),
     AR5IV,
-    (4, 0),
+    (3, 0),
     &[
       "You seem to have a missing or misspelled",
       "You seem to have a missing or misspelled",
