@@ -1,0 +1,19 @@
+% The `rmp` journal with a `.bib` in place of the list: the labels are by author and year too, and a `\bibliographystyle`
+% does not change the class's punctuation (its `\bibpunct` has spoken, natbib.sty:292-302, :346).
+% witness: 1405.3902
+% list: a b
+% cites: Cite (Able, 2012), (Able, 2012; Baker and Car, 2014).
+% html: item 1 `[Able (2012)]`
+% html: item 2 `[Baker and Car (2014)]`
+% oracle: pdflatex + bibtex (twice), 0 `!`: "Cite (Able, 2012), (Able, 2012; Baker and Car, 2014)."
+% status: RED on MAIN1817 and 0.8.0: "Cite [1], [1, 2].", the labels "[1]", "[2]"
+\begin{filecontents*}[overwrite]{bst_revtex_rmp_list_by_author_and_year.bib}
+@misc{a, author={Able, Ann}, title={First}, year={2012}}
+@misc{b, author={Baker, Bob and Car, Carl}, title={Second}, year={2014}}
+\end{filecontents*}
+\documentclass[aps,rmp]{revtex4-1}
+\begin{document}
+Cite \cite{a}, \cite{b,a}.
+\bibliographystyle{plainnat}
+\bibliography{bst_revtex_rmp_list_by_author_and_year}
+\end{document}

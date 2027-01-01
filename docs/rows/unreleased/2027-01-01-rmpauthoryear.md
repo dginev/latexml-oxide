@@ -1,0 +1,30 @@
+## Rows
+
+v0.8.2:
+
+  - REVTEXRAISEDMARKS — [REVTeX] the numbers of AIP (4-1, 4-2), SOR, AAPM and of `prb` in 4.0 and 4-1 are raised and without
+    brackets in the PDF (aip4-2.rtx:744, sor4-2.rtx:646, aapm4-2.rtx:655, aps4-1.rtx:529, aps.rtx:486); ours are "[1]". Only the
+    form differs; 2
+  - REVTEXAPSPUNCT — [REVTeX] an APS journal's `\bibpunct{[}{]}{,}{n}{}{,}` (aps4-2.rtx:482, aps.rtx:420) leaves no comma before the
+    year: after the paper's own `\setcitestyle{authoryear}` the PDF prints "Able 2012", ours "Able, 2012"; in 4-1 and 4-2 it
+    also runs after `\jobname.rty`, whose own `\bibpunct` stands here. Cure: run it in `declare_journal_citations`, which then
+    touches every REVTeX paper (5,900 of the census): its own comparison. No paper read; 1
+  - NATFORCENUMBERS — natbib prints numbers for the whole document once one `\bibitem` has no author-year label
+    (`\NAT@force@numbers`, natbib.sty:966-981, with an Error); ours prints the other entries by author and year, "(Able, 2012)" for the PDF's
+    "(1)", and the unlabelled ones joined with "," for ";". `article` with natbib alike, and `rmp` papers now too; no paper
+    read. File `natbib_sty.rs`, beside SETCITEOWN; 2
+
+## Notes
+
+- RMPAUTHORYEAR: one function, `revtex4_support_sty::declare_journal_citations`, answers for 4.0, 4-1 and 4-2 from society,
+  journal and option. Without a guard, checked against pdflatex: `[prl,rmp]` is `prl` in 4-1 and 4-2 and `rmp` in 4.0; `[aip,rmp]`
+  and `[rmp,aip]` are AIP's; `[aip,author-numerical]` and `[aip,author-numerical,author-year]` are numbers; `[aapm,mph,author-year]`
+  is numbers; `\LoadClass[aip,author-year]{revtex4-1}` in a class of one's own is read as the class reads it; a
+  `\jobname.rty` does not undo the `rmp` journal's marks in 4-1 and 4-2, and does in 4.0. `[apsrmp]` prints no PDF.
+
+## Closes
+
+- RMPAUTHORYEAR — guards: the repros `index-bib/revtex_rmp_*`, `revtex_4_0_rmp_*`, `revtex_sor_jor_*`, `revtex_aip_*`,
+  `revtex_author_year_option_is_aips_alone`, `bst_revtex_rmp_list_by_author_and_year`.
+- REVTEXAPSAUTHORYEAR — `[aps,prb,author-year]` prints numbers.
+- REVTEXJOURNALMARKS — `author-year` without aip or sor, and `jor`; the raised form is REVTEXRAISEDMARKS above.
