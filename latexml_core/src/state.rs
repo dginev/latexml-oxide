@@ -2155,13 +2155,9 @@ fn stand_in_for_refused_targets(refused: &Token, body: &[Token]) {
     if lets {
       // (not a name the body itself defines first: what it holds now is not what `\T` would copy, and `\T` keeps its
       // Error; 2404.01190's `\gdef\@author{#1}\let\@metaauthor\@author`, which the replay runs)
-      if free
-        && let Some(source) = let_source(&body[i + 2..])
-        && !defined.contains(&source)
-      {
-        let environment = refused.with_cs_name(|cs| cs.trim_start_matches('\\').to_owned());
-        let record = target.with_cs_name(|cs| s!("{cs}{REFUSED_LET}{environment}"));
-        assign_value(&record, Stored::Token(source), Some(Scope::Global));
+      if free {
+        let source = let_source(&body[i + 2..]).filter(|source| !defined.contains(source));
+        record_refused_let(target, refused, source);
       }
       continue;
     }
@@ -2181,6 +2177,20 @@ fn stand_in_for_refused_targets(refused: &Token, body: &[Token]) {
   }
 }
 
+/// Record the `source` that the refused body of `refused` would copy to `target` by `\let`. A name with two sources, in two
+/// branches or two commands, or with one we cannot tell, is left undefined: it keeps its Error and its text.
+fn record_refused_let(target: &Token, refused: &Token, source: Option<Token>) {
+  let record = target.with_cs_name(|cs| s!("{cs}{REFUSED_LET}"));
+  let source = match (lookup_value(&record), source) {
+    (None, Some(source)) => Stored::Token(source),
+    (Some(Stored::Token(known)), Some(source)) if known == source => Stored::Token(source),
+    _ => Stored::Bool(false),
+  };
+  assign_value(&record, source, Some(Scope::Global));
+  let environment = refused.with_cs_name(|cs| cs.trim_start_matches('\\').to_owned());
+  assign_value(&s!("{record}@{environment}"), true, Some(Scope::Global));
+}
+
 /// The token a `\let\T` copies, in the text after `\T`: past spaces and one `=` (tex.web §1221). `None` for a parameter of
 /// the refused definition.
 fn let_source(text: &[Token]) -> Option<Token> {
@@ -2196,8 +2206,9 @@ fn let_source(text: &[Token]) -> Option<Token> {
 /// The mark, after its name, of a name given a stand-in because the lock refused the body that defines it.
 const REFUSED_STAND_IN: &str = ":refused@stand@in";
 
-/// The record, after its name and before that of the refused command, of the source a `\let` in the refused body would copy.
-const REFUSED_LET: &str = ":refused@let@";
+/// The record, after its name, of the source a `\let` in a refused body would copy; with `@` and the refused command's name
+/// after it, that this command's body does so ([`record_refused_let`]).
+const REFUSED_LET: &str = ":refused@let";
 
 /// Whether `token` still holds only the empty stand-in of a `\def` the lock refused to run. To a declarator it is free,
 /// as in TeX before the body runs. (Its standing as a stub ends with any other assignment.)
@@ -2212,6 +2223,14 @@ pub fn refused_stand_in(token: &Token) -> bool {
 /// now (tex.web §1221; lawmin.sty's `\let\labelprimes@\b@selp`, 1106.2325). Not in a command, whose `\let` is for its own
 /// argument, in one run of several (imsart.sty:1950-1982 `\let\support\@gobble`, 2307.09257, 2204.02726).
 fn refused_let_value(token: &Token) -> Option<Stored> {
+  let source_of = |name: &Token| {
+    let record = name.with_cs_name(|cs| arena::get_suffixed(cs, REFUSED_LET))?;
+    match state!().lookup_value_sym(record) {
+      Some(Stored::Token(source)) => Some(*source),
+      _ => None,
+    }
+  };
+  source_of(token)?;
   let open: Vec<SymStr> = state!()
     .lookup_stacked_values_sym(crate::pin!("current_environment"))
     .into_iter()
@@ -2223,13 +2242,11 @@ fn refused_let_value(token: &Token) -> Option<Stored> {
   // (the source may be such a name itself)
   let mut name = *token;
   for _ in 0..8 {
-    let source = open.iter().find_map(|environment| {
+    let source = source_of(&name)?;
+    open.iter().find(|environment| {
       let record =
-        name.with_cs_name(|cs| arena::with(*environment, |env| s!("{cs}{REFUSED_LET}{env}")));
-      match state!().lookup_value_sym(arena::get(&record)?) {
-        Some(Stored::Token(source)) => Some(*source),
-        _ => None,
-      }
+        name.with_cs_name(|cs| arena::with(**environment, |env| s!("{cs}{REFUSED_LET}@{env}")));
+      arena::get(&record).is_some_and(|record| state!().lookup_value_sym(record).is_some())
     })?;
     match lookup_meaning(&source) {
       None => name = source,

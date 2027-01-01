@@ -10772,8 +10772,8 @@ with any other assignment) and to `\@ifundefined` in the preamble; to other test
 called, it is set, as the class's own reader of it needs. One that a `\let\T\S` sets stays undefined to every test (a class's
 `\ifx\T\undefined\def\T{…}\fi` makes its default). Where the refused body is the begin code of an environment that is open, a use of
 it reads what `\S` means then, without an Error (`state::take_refused_let`). In a command the `\let` is for the command's own argument,
-in one run of it (`\let\support\@gobble`, then a note's), so there a use is an Error and the text stays. Perl leaves all of them
-undefined. Repros `macro-state/names_a_refused_body_sets{,_asked_in_the_body}`,
+in one run of it (`\let\support\@gobble`, then a note's), so there a use is an Error and the text stays; so for a name that refused
+bodies give two meanings (two branches, two commands: `state::record_refused_let`). Perl leaves all of them undefined. Repros `macro-state/names_a_refused_body_sets{,_asked_in_the_body}`,
 `macro-state/let_targets_of_a_refused_body_{used,asked_CONTROL}`, `macro-state/lets_of_a_refused_command`,
 `macro-state/stores_of_a_refused_command_CONTROL`; 1106.2325, 2307.09257, 2204.02726.
 

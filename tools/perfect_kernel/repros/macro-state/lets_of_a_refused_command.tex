@@ -1,8 +1,9 @@
 % mechanism: a command that takes its text as an argument binds a name for it by `\let` in one run, `\@gobble` in the first and a
 %   note's in the next; the lock refuses its body, and no one meaning given to the name afterwards prints the text. So the name is
-%   undefined, its Error and the text stay. In an open environment (`\enumerate`) the `\let`s of its begin code hold, as in TeX.
+%   undefined, its Error and the text stay. In an open environment (`\enumerate`) the `\let`s of its begin code hold, as in TeX,
+%   but not that of a name to which another refused body gives another meaning (`\bnote`): it keeps its Error and its text.
 % witness: 2307.09257, 2204.02726 (imsart.sty:1950-1982 `\def\title#1{…\let\support\@gobble…\let\support\title@supportinfo…}`)
-% oracle:  pdflatex 0 `!`: notes "1 Funded by X. 2 Of Y. 3 Shown at Z. 4 From W. 5 foot", item "ab em"
+% oracle:  pdflatex 0 `!`: notes "1 Funded by X. 2 Of Y. 3 Shown at Z. 4 From W. 5 foot", item "ab em two"
 % engines: rust 0.8.0 and MAIN1788 6 Errors, all the texts; Perl refuses the bodies too (State.pm:502-517)
 % expect:  errors 4 (row REFUSEDBODYNOTE: one per name, where pdflatex has none), every note's text
 % status:  GREEN (KNOWNCAUSEA)
@@ -12,7 +13,7 @@
 % row:     has `<ERROR class="undefined">\snote</ERROR>Shown at Z.`
 % row:     has `<ERROR class="undefined">\bnote</ERROR>From W.`
 % row:     lacks `gone`
-% row:     has `foot</note><emph font="italic">em</emph>`
+% row:     has `foot</note><emph font="italic">em</emph> <ERROR class="undefined">\bnote</ERROR>two`
 \documentclass{article}
 \usepackage{lets_of_a_refused_command}
 \begin{document}
@@ -21,6 +22,6 @@
 \section{Sec\snote{Shown at Z.}}
 \abstract{Abs\bnote{From W.}.}
 \begin{enumerate}
-\item a\gone{gone}b\foot{foot}\bnote{em}
+\item a\gone{gone}b\foot{foot}\ital{em} \bnote{two}
 \end{enumerate}
 \end{document}

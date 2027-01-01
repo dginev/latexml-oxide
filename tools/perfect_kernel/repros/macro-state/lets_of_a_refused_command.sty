@@ -4,4 +4,4 @@
 \def\author#1{{\let\anote\@gobble\xdef\x{#1}}{\let\anote\keep\begin{center}#1\end{center}}\flush\gdef\@author{}}
 \def\section#1{{\let\snote\@gobble\xdef\x{#1}}{\let\snote\keep\@startsection{section}{1}{\z@}{1ex}{1ex}{\bfseries}*{#1}}\flush}
 \def\abstract{\let\bnote\keep\@abs}\def\@abs#1{\begin{quotation}#1\end{quotation}\flush}
-\let\oldenum\enumerate\def\enumerate{\let\gone\@gobble\let\foot\footnote\let\bnote\emph\oldenum}
+\let\oldenum\enumerate\def\enumerate{\let\gone\@gobble\let\foot\footnote\let\ital\emph\let\bnote\emph\oldenum}
