@@ -1,0 +1,84 @@
+% `\tag`, `\tag*`, `\notag` and `\nonumber` in every amsmath display, on first and later rows, with and without `\label`.
+% witness: none (form rows); `{displaymath}` is not here, its `\tag` is lost (row DISPLAYMATHTAG)
+% oracle:  a tag takes the number's place and no number is used (amsmath.sty:1253-1262, :2777-2790), `\tag*` drops the
+%          parentheses, `\label` names the tag, `\notag` is `\nonumber` (:1266-1274). pdflatex 0 `!`.
+% status:  GREEN, a control: MAIN080 prints the same page
+% preload: ar5iv.sty
+% requires: mathtools.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     count 81 `<equation `
+% row:     page `1 One o=0 (1) a=b (brt1) a=b brt2 a=b (brt3) a=b (1brt4)`
+% row:     page `a=b (est1) a=b est2 a=b (est3) a=b (1est4)`
+% row:     page `a=b (eqt1) a=b eqt2 a=b (eqt3) a=b (1eqt4) a=b a=b a=b (2)`
+% row:     page `a =b (alt1) c =d alt2 u =v (3) a =b c =d (alt3) u =v`
+% row:     page `a =b (ast1) c =d ast2 u =v a =b c =d (ast3) u =v`
+% row:     page `a =b (att1) c =d att2 u =v (4) a =b c =d (att3) u =v`
+% row:     page `a =b (flt1) c =d flt2 u =v (5) a =b c =d (flt3) u =v`
+% row:     page `a=b (gat1) c=d gat2 u=v (6) a=b c=d (gat3) u=v a=b (gst1) c=d gst2 u=v a=b c=d (gst3) u=v`
+% row:     page `a=b (mut1) a=b mut2 a=b a=b (mst1) a=b mst2`
+% row:     page `a=bc=d (art1) a=bc=d art2 a=bc=d`
+% row:     page `a =b (adt1) c =d a =b adt2 c =d a =b c =d`
+% row:     page `a=bc=d (spt1) a=bc=d spt2 a=bc=d`
+% row:     page `a=bc=d (gdt1) a=bc=d gdt2 a=bc=d`
+% row:     page `{a=bc=d (cat1) {a=bc=d cat2 {a=bc=d {a=bc=d (dct1) {a=bc=d dct2 {a=bc=d`
+% row:     page `a =b (7a) c =d (sut1) u =v (7b)`
+% row:     page `See br1=brt1; br2=brt2; es1=est1; es2=est2; eq1=eqt1; eq2=eqt2; eq5=2; al1=alt1; al3=3; al4=alt3; as1=ast1; as4=ast3; at1=att1; at3=4; at4=att3; fl1=flt1; fl3=5; fl4=flt3; ga1=gat1; ga3=6; ga4=gat3; gs1=gst1; gs4=gst3; mu1=mut1; ms1=mst1; ar1=art1; ad1=adt1; sp1=spt1; gd1=gdt1; ca1=cat1; dc1=dct1; su0=7; su1=7a; su2=sut1; su3=7b;`
+\documentclass{article}
+\usepackage{mathtools}
+\begin{document}
+\section{One}
+\begin{equation} o = 0 \label{o1} \end{equation}
+\[ a = b \tag{brt1}\label{br1} \] \[ a = b \label{br2}\tag*{brt2} \]
+\[ a = b \tag{$br$t3} \] \[ a = b \tag{\ref{o1}brt4} \]
+\begin{equation*} a = b \tag{est1}\label{es1} \end{equation*} \begin{equation*} a = b \label{es2}\tag*{est2}
+\end{equation*}
+\begin{equation*} a = b \tag{$es$t3} \end{equation*} \begin{equation*} a = b \tag{\ref{o1}est4} \end{equation*}
+\begin{equation} a = b \tag{eqt1}\label{eq1} \end{equation} \begin{equation} a = b \label{eq2}\tag*{eqt2}
+\end{equation}
+\begin{equation} a = b \tag{$eq$t3} \end{equation} \begin{equation} a = b \tag{\ref{o1}eqt4} \end{equation}
+\begin{equation} a = b \notag \end{equation} \begin{equation} a = b \nonumber \end{equation} \begin{equation} a
+= b \label{eq5} \end{equation}
+\begin{align} a &= b \tag{alt1}\label{al1} \\ c &= d \tag*{alt2} \\ \label{al3} u &= v \end{align}
+\begin{align} a &= b \notag \\ \tag{$al$t3}\label{al4} c &= d \\ u &= v \nonumber \end{align}
+\begin{align*} a &= b \tag{ast1}\label{as1} \\ c &= d \tag*{ast2} \\  u &= v \end{align*}
+\begin{align*} a &= b \notag \\ \tag{$as$t3}\label{as4} c &= d \\ u &= v \nonumber \end{align*}
+\begin{alignat}{1} a &= b \tag{att1}\label{at1} \\ c &= d \tag*{att2} \\ \label{at3} u &= v \end{alignat}
+\begin{alignat}{1} a &= b \notag \\ \tag{$at$t3}\label{at4} c &= d \\ u &= v \nonumber \end{alignat}
+\begin{flalign} a &= b \tag{flt1}\label{fl1} \\ c &= d \tag*{flt2} \\ \label{fl3} u &= v \end{flalign}
+\begin{flalign} a &= b \notag \\ \tag{$fl$t3}\label{fl4} c &= d \\ u &= v \nonumber \end{flalign}
+\begin{gather} a = b \tag{gat1}\label{ga1} \\ c = d \tag*{gat2} \\ \label{ga3} u = v \end{gather}
+\begin{gather} a = b \notag \\ \tag{$ga$t3}\label{ga4} c = d \\ u = v \nonumber \end{gather}
+\begin{gather*} a = b \tag{gst1}\label{gs1} \\ c = d \tag*{gst2} \\  u = v \end{gather*}
+\begin{gather*} a = b \notag \\ \tag{$gs$t3}\label{gs4} c = d \\ u = v \nonumber \end{gather*}
+\begin{multline} a \\ = b \tag{mut1}\label{mu1} \end{multline}
+\begin{multline} a \tag*{mut2} \\ = b \end{multline} \begin{multline} a \\ = b \notag \end{multline}
+\begin{multline*} a \\ = b \tag{mst1}\label{ms1} \end{multline*}
+\begin{multline*} a \tag*{mst2} \\ = b \end{multline*}
+\begin{equation}\begin{array}{rl} a &= b \\ c &= d \end{array}\tag{art1}\label{ar1}\end{equation}
+\[\begin{array}{rl} a &= b \\ c &= d \end{array}\tag*{art2}\]
+\begin{equation}\begin{array}{rl} a &= b \\ c &= d \end{array}\notag\end{equation}
+\begin{equation}\begin{aligned} a &= b \\ c &= d \end{aligned}\tag{adt1}\label{ad1}\end{equation}
+\[\begin{aligned} a &= b \\ c &= d \end{aligned}\tag*{adt2}\]
+\begin{equation}\begin{aligned} a &= b \\ c &= d \end{aligned}\notag\end{equation}
+\begin{equation}\begin{split} a &= b \\ c &= d \end{split}\tag{spt1}\label{sp1}\end{equation} \[\begin{split} a
+&= b \\ c &= d \end{split}\tag*{spt2}\]
+\begin{equation}\begin{split} a &= b \\ c &= d \end{split}\notag\end{equation}
+\begin{equation}\begin{gathered} a = b \\ c = d \end{gathered}\tag{gdt1}\label{gd1}\end{equation}
+\[\begin{gathered} a = b \\ c = d \end{gathered}\tag*{gdt2}\]
+\begin{equation}\begin{gathered} a = b \\ c = d \end{gathered}\notag\end{equation}
+\begin{equation}\begin{cases} a &= b \\ c &= d \end{cases}\tag{cat1}\label{ca1}\end{equation} \[\begin{cases} a
+&= b \\ c &= d \end{cases}\tag*{cat2}\]
+\begin{equation}\begin{cases} a &= b \\ c &= d \end{cases}\notag\end{equation}
+\begin{equation}\begin{dcases} a &= b \\ c &= d \end{dcases}\tag{dct1}\label{dc1}\end{equation} \[\begin{dcases}
+a &= b \\ c &= d \end{dcases}\tag*{dct2}\]
+\begin{equation}\begin{dcases} a &= b \\ c &= d \end{dcases}\notag\end{equation}
+\begin{subequations}\label{su0}\begin{align} a &= b \label{su1} \\ c &= d \tag{sut1}\label{su2} \\ u &= v
+\label{su3} \end{align}\end{subequations}
+
+See br1=\ref{br1}; br2=\ref{br2}; es1=\ref{es1}; es2=\ref{es2}; eq1=\ref{eq1}; eq2=\ref{eq2}; eq5=\ref{eq5};
+al1=\ref{al1}; al3=\ref{al3}; al4=\ref{al4}; as1=\ref{as1}; as4=\ref{as4}; at1=\ref{at1}; at3=\ref{at3};
+at4=\ref{at4}; fl1=\ref{fl1}; fl3=\ref{fl3}; fl4=\ref{fl4}; ga1=\ref{ga1}; ga3=\ref{ga3}; ga4=\ref{ga4};
+gs1=\ref{gs1}; gs4=\ref{gs4}; mu1=\ref{mu1}; ms1=\ref{ms1}; ar1=\ref{ar1}; ad1=\ref{ad1}; sp1=\ref{sp1};
+gd1=\ref{gd1}; ca1=\ref{ca1}; dc1=\ref{dc1}; su0=\ref{su0}; su1=\ref{su1}; su2=\ref{su2}; su3=\ref{su3};
+\end{document}

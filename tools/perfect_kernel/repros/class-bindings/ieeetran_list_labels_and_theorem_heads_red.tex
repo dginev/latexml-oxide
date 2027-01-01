@@ -1,0 +1,20 @@
+% witness: 2003.07333, 2504.12877, 1710.03381 (items "1." for "1)")
+% oracle:  IEEEtran.cls:1993-2002 `\labelenumi` "1)" to `\labelenumiv` "A)"; :5585-5590 heads "Theorem 1:" (under
+%          `compsoc` "Theorem 1.", :5566-5573). pdflatex 0 `!`: "1)" "a)" "i)" "A)" "Theorem 1:" "Theorem 2 (Note):"
+% status:  RED, rows IEEELISTLABELS and CLASSTHMHEAD (MAIN080 and MAIN1770): "1." "(a)" "i." "A." "Theorem 1"
+%          "Theorem 2 (Note)", article's labels and the kernel's head; every reference is right (MAIN080: ed=1iA)
+% preload: ar5iv.sty
+% requires: IEEEtran.cls
+\documentclass{IEEEtran}
+\newtheorem{thm}{Theorem}
+\begin{document}
+\section{One}
+\begin{enumerate} \item First \label{ea}
+\begin{enumerate} \item Second \label{eb}
+\begin{enumerate} \item Third \label{ec}
+\begin{enumerate} \item Fourth \label{ed} \end{enumerate} \end{enumerate} \end{enumerate} \end{enumerate}
+\begin{thm}\label{ta} Fifth \end{thm}
+\begin{thm}[Note]\label{tb} Sixth \end{thm}
+
+See ea=\ref{ea}; eb=\ref{eb}; ec=\ref{ec}; ed=\ref{ed}; ta=\ref{ta}; tb=\ref{tb};
+\end{document}

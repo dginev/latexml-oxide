@@ -1,0 +1,41 @@
+% The displays of LaTeX without amsmath: number, `\eqno`, text, mark and `\label` in each.
+% witness: none (form rows)
+% oracle:  latex.ltx:15734-15797: `$$`, `\[` and `{displaymath}` step nothing, `{equation}` always prints its number (a
+%          `\nonumber` there does nothing), a `\nonumber` row of `{eqnarray}` none; a label in an unnumbered display
+%          names the section, in `{eqnarray*}` the next equation's number. pdflatex 0 `!`.
+% status:  GREEN, a control: MAIN080 prints the same page. Wrong still, in no cell here: `\leqno`'s number, at the left
+%          margin in TeX (leqno_number_stands_on_the_left_red)
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     count 24 `<equation `
+% row:     count 3 `<note mark="7" role="footnotemark"`
+% row:     page `1 One o=0 (1) a=b (1) a=b (ddwa) a=b (ddwb) a=bddwc q ddwd a=b a=b`
+% row:     page `a=bbrwc q brwd a=b a=b`
+% row:     page `a=bdmwc q dmwd a=b a=b`
+% row:     page `a=beqwa (1) (2) a=b (3)`
+% row:     page `a = benwa (4) enwb c = d u = venwc q (5)`
+% row:     page `a = beswa eswb c = d u = veswc q`
+% row:     page `a=barwac=d arwb (6)`
+% row:     page `See dd1=1; br1=1; dm1=1; eq1=2; en1=4; en2=5; es1=6; es2=6; ar1=6;`
+\documentclass{article}
+\begin{document}
+\section{One}
+\begin{equation} o = 0 \label{o1} \end{equation}
+$$ a = b \eqno(1) $$ $$ a = b \eqno\mbox{(ddwa)} $$ $$ a = b \eqno{\rm (ddwb)} $$
+$$ a = b \quad\mbox{ddwc $q$ ddwd} $$ $$ a = b \label{dd1} $$ $$ a = b \footnotemark[7] $$
+\[ a = b \quad\mbox{brwc $q$ brwd} \] \[ a = b \label{br1} \] \[ a = b \footnotemark[7] \]
+\begin{displaymath} a = b \quad\mbox{dmwc $q$ dmwd} \end{displaymath} \begin{displaymath} a = b \label{dm1}
+\end{displaymath} \begin{displaymath} a = b \footnotemark[7] \end{displaymath}
+\begin{equation} a = b \;\mbox{eqwa (\ref{o1})} \label{eq1} \end{equation} \begin{equation} a = b \nonumber
+\end{equation}
+\begin{eqnarray} a &=& b \;\mbox{enwa} \label{en1} \\ \noalign{\hbox{enwb}} c &=& d \nonumber \\ u &=& v
+\;\mbox{enwc $q$} \label{en2} \end{eqnarray}
+\begin{eqnarray*} a &=& b \;\mbox{eswa} \label{es1} \\ \noalign{\hbox{eswb}} c &=& d  \\ u &=& v \;\mbox{eswc
+$q$} \label{es2} \end{eqnarray*}
+\begin{equation}\begin{array}{rl} a &= b \;\mbox{arwa} \\ c &= d \end{array}\mbox{ arwb}
+\label{ar1}\end{equation}
+
+See dd1=\ref{dd1}; br1=\ref{br1}; dm1=\ref{dm1}; eq1=\ref{eq1}; en1=\ref{en1}; en2=\ref{en2}; es1=\ref{es1};
+es2=\ref{es2}; ar1=\ref{ar1};
+\end{document}

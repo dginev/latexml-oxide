@@ -3296,11 +3296,14 @@ Rules:
     nor does a `\th@<style>` redefined after it; 1
   - THMSTYLEKEYS — [binding] a key of `\declaretheorem` given in `\declaretheoremstyle` (`numberwithin=chapter`, `numbered=no`, `qed=`, `mdframed=`)
     counts for every theorem of that style (thm-kv.sty:299-305); ours drops it: "Remark 1" for "Remark 1.1"
-    (2405.20211), and `qed=` (thm-amsthm.sty:136) prints no mark; 1
+    (2405.20211), and `qed=` (thm-amsthm.sty:137-148) prints no mark. Nor does `qed=` on `\declaretheorem` itself, where a
+    `\qedhere` moves the mark (1809.03389, 1704.06431, 1505.04294; a source scan: 44 of 519 thmtools papers): `thmtools_sty.rs`
+    knows no `qed` key. Fix: push and pop the mark as the proof does. Repro
+    `package-bindings/theorem_end_mark_and_named_references_red`; 1
   - AMSSWAPDOT — [binding] amsart, amsbook and amsproc write a swapped head "1.1. Theorem" (amsart.cls:1542 `\@ifnotempty{#1}{.~}`); ours prints
     amsthm's "1.1 Theorem" (1409.2054, 1909.08324). The bindings need the class's `\swappedhead`, which is then printed as it is; 1
-  - NTHPUNCT — [binding] ntheorem without its `amsthm` option prints a head with a note without a period, "Aa 1.1 (Nt)"; ours adds one; no
-    paper known; 0
+  - NTHPUNCT — [binding] ntheorem without its `amsthm` option prints a head with a note without a period, "Aa 1.1 (Nt)"; ours adds one.
+    Style `empty` prints the note alone (ntheorem.sty:555-557), ours "Eee (Note)." (1206.4564's dissertation.sty:177); 0
   - SMFHEADNL — [binding] smfart's `\@thmheadnl` (smfart.cls:1157) ends a head with "—" ("1. Algo. —"); ours keeps "1. Algo."; 0
   - INLINETABLE — [post] a tabular in a heading or `\author`, an `\emph`, a link, a note, a `\textsuperscript`, an `\item[…]` or an
     `inparaenum` item stays spans, without spanning cells (2607.04939). Repro `alignment/table_in_inline_content_stays_inline`; 1

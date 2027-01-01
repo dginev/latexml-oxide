@@ -2850,8 +2850,8 @@ One package or class binding each: missing commands, options, copies shipped wit
     lipics_v2019_copy_declares_thm_restate, lipics_v2019_without_a_copy_honours_thm_restate}`) lipics-v2024's own option list is
     unverified: no shipped copy in the census or CorTeX; check the first one seen; 1
   - QEDSYMBOL — (issue 1033's writer, 2026-11-28) amsthm ignores an author's `\renewcommand{\qedsymbol}{…}`: ∎ is printed where
-    pdflatex prints ■ or "QED"; Perl the same (`amsthm.sty.ltxml:132` `\let`s `\qedsymbol` to `\qed`). 781 of a 30k sample mention
-    `\qedsymbol` (a mention, not necessarily a redefinition — count redefinitions before ranking). Repro
+    pdflatex prints ■ or "QED"; Perl the same (`amsthm.sty.ltxml:132` `\let`s `\qedsymbol` to `\qed`). 337 of 35,942 papers
+    redefine it (a source scan). Repro
     `package-bindings/amsthm_redefined_qedsymbol_is_ignored_red.tex` (lands with PR #1039). Fix: `\qedsymbol` a macro defaulting to
     `\openbox`, `\qed` reads it, and in math only a redefined symbol is wrapped in `\hbox`. Mind that the binding `\let`s `\openbox` to
     `\qed` too (`amsthm.sty.ltxml:133`), giving ∎ where pdflatex's default `\openbox` is □, so the default glyph needs its own
@@ -3172,7 +3172,8 @@ One package or class binding each: missing commands, options, copies shipped wit
   - SUBEQGROUPTAG — [binding] a `{subequations}` holding an unnumbered `{equation*}` gets a group tag pdflatex does
     not print (faux content; an all-`\notag` `{align}` inside gets none, as in pdflatex): `\documentclass{amsart}` +
     `\begin{subequations}\begin{equation*} x = 1 \end{equation*}\end{subequations}` prints "(1)" (also with
-    `{equation*}` then `{align*}` inside, either order, and under `reqno`); pdflatex prints none. The tag's
+    `{equation*}` then `{align*}` inside, either order, and under `reqno`); pdflatex prints none. One `{equation}` with
+    `\notag`, `\nonumber` or `\tag*{}` inside gets it too. The tag's
     `rowspan` counts the equations but not a nested group's id row, so it stops one row short (repro
     `alignment/leqno_group_rowspan_rows_gain_no_tag_cell`, review probe q07); the fix updates guard table S0.E12 of
     `perfect_kernel_batchleqnocell`; 1
@@ -3658,7 +3659,9 @@ One package or class binding each: missing commands, options, copies shipped wit
     binding's comment, which keeps it because Perl gets cleveref from its dependency scan of the shipped class); 1
   - NAMEREFTHMNOTE — [binding] `\nameref` to a noted theorem prints the title's note with its parentheses and period:
     `\usepackage{amsthm,hyperref}\newtheorem{theorem}{Theorem}` … `\begin{theorem}[Main]\label{a}A.\end{theorem} See
-    \nameref{a}.` — pdflatex "See Main.", ours "See (Main)..", same on MAIN1353; 1
+    \nameref{a}.` — pdflatex "See Main.", ours "See (Main)..", same on MAIN1353. Without a note ours prints ".", amsthm
+    nothing (nameref.sty:276-290), and the kernel's theorem names its section (:266-272 reads a note only). Repro
+    `package-bindings/theorem_end_mark_and_named_references_red`; 1
   - AMSBOOKTWOCOL — [binding] amsbook's `twocolumn` option is a no-op (amsbook_cls.rs), so without a page package its
     page stays one column at 345pt where pdflatex gives two of 175pt of 360pt (amsbook.cls's `\@twocolumntrue`, as
     amsart's); with `[margin=1in]{geometry}` ours is pdflatex's 229.8775pt; 1
@@ -4371,8 +4374,11 @@ Floats and captions, sub-figures, the figure model (panel and column shares), `\
     with stated widths 2109.00445 S4.F12, 2212.08483 S2.F1, 2402.05535 S8.F8; 1
   - IMGOPENSPAR — [images] an image that opens a paragraph stands outside its `<p>` (LaTeXML issue 2792): the text
     goes to the next line and an icon can grow to 400 px; 2
-  - FLOATSTYLECAP — [floats] float.sty's style decides where the caption stands (plain: below the body, ruled: above,
-    also for `\captionof{algorithm}`); ours stays where the source has it (1911.05953 Tables 1, 2; 2301.12995); 1
+  - FLOATSTYLECAP — [floats] float.sty's style decides where the caption stands (`plain`, `boxed`: below the body, `plaintop`,
+    `ruled`: above; float.sty:92-102, :143-163; also for `\captionof{algorithm}`); ours, as Perl, stays where the source has it
+    (1911.05953 Tables 1, 2; 2301.12995). `boxed` loses its colon too, "Algorithm 1 A" for "Algorithm 1: A" (float.sty:140;
+    2306.09542). 1,700 papers mention `\newfloat`, 372 `\restylefloat` (mentions, not wrong pages). Repro
+    `captions-floats/float_style_decides_the_caption_side_red`; 1
   - GEOMCOPYNOEM — [figure model] sn-jnl (`\normalsize` 10bp) and quantumarticle (its size1x.clo) state their floats' lines and
     panels' shares but no `panelcolumn`: the bindings declare no body size, so its em is not known (2602.18130, 2302.00599); 2
   - ISSUE683 — issue #683 (xworld21): an external SVG sized in em/ex should use `NOMINAL_FONT_SIZE`. The `<?latexml
@@ -6164,7 +6170,9 @@ Math parsing, MathML output and math spacing: parked (DG) except the named excep
   - ZREFCOUNTERPROP — [references] `\zref[counter]{a}` prints `??` (pdflatex "section"); `HOSTILE_ITEMIDCOUNTER`
     `h15`; 1
   - ITEMREFMARK — [references] a `\ref` to an item of `{itemize}` prints "• ‣ 1", pdflatex "1";
-    `HOSTILE_ITEMIDCOUNTER` `h12`; 1
+    `HOSTILE_ITEMIDCOUNTER` `h12`. So does an item of its own label in an `{enumerate}`, which steps nothing in TeX
+    (latex.ltx:15979 `\@item`) and so names the item before it: `\item A \item[] B \label{x}` prints the section's number
+    for "1", `\item[y] B \label{x}` prints "y"; no Warning; 1
   - POSTALLOCFATAL — [post, memory] libxml2 allocates from the C library: with no address space left it returns NULL
     and the subtree is dropped (`latexml_post/src/document.rs:1460`, `:1516`), exit 0, formulas left as TeX text;
     rust-libxml answers `Ok` for a failed attribute or text. Reach in the last full run: one status-3 page. Cure needs

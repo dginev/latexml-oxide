@@ -1,0 +1,71 @@
+% One caption in every box a float can hold (parbox, minipage, fbox, quote, two minipages, list item, longtable).
+% witness: none (form rows)
+% oracle:  a `\caption` keeps `\@captype` and steps its counter in any box (latex.ltx:17391-17400), `\captionof` sets
+%          the type (caption.sty:390), a longtable steps `table` at its begin (longtable.sty:115). pdflatex 0 `!`.
+% status:  GREEN (MAIN1770); MAIN080 prints the caption of the second longtable above its rows
+% preload: ar5iv.sty
+% requires: wrapfig.sty algorithm.sty caption.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     count 22 `<caption>`
+% row:     count 7 `<tabular `
+% row:     page `1 One Wpabody Figure 1: Wpacap. Wpbbody Figure 2: Wpbcap. Wpcbody Figure 3: Wpccap. Wpdbody Figure 4: Wpdcap. Wpebody Figure 5: Wpecap. Wpfbody Figure 6: Wpfcap. Wpgbody Figure 7: Wpgcap.`
+% row:     page `Table 1: Wphcap. Wphbody`
+% row:     page `Table 2: Wpicap. Wpibody Wpinote`
+% row:     page `Table 3: Wpjcap. Wpjbody`
+% row:     count 1 `<note mark="a" role="footnote"`
+% row:     count 1 `<note mark="1" role="footnote"`
+% row:     page `Wpjnote`
+% row:     page `Wpkbody`
+% row:     page `Wpknote Table 4: Wpkcap.`
+% row:     page `Wplbody Figure 8: Wplcap. Wpmbody before. Figure 9: Wpmcap. Wpmafter. Wpmlast Wpnbody Figure 10: Wpncap Wpnline Wpnbold x.`
+% row:     page `Wpobody Figure 11: Wpocap. Wppbody Table 5: Wppcap. Wpqbody Figure 12: Wpqcap. Words of a paragraph beside the figure. Words of a paragraph beside the figure. Words of a paragraph beside the figure. Wpqbeside.`
+% row:     page `Table 6: Wprcap. Wprhead x Wprbody y Wpshead x Wpsbody y Table 7: Wpscap.`
+% row:     page `1. Wptbefore Wptbody Figure 13: Wptcap. Wptafter Algorithm 1 Wpucap. Wpubody Wpvbody Figure S14: Wpvcap.`
+% row:     page `See pa1=1; pb1=2; pc1=3; pd1=4; pe1=5; pf1=6; pg1=7; ph1=1; pi1=2; pj1=3; pk1=4; pl1=8; pm1=9; pn1=10; po1=11; pp1=5; pq1=12; pr1=6; ps1=7; pt1=13; pu1=1; pv1=S14;`
+\documentclass{article}
+\usepackage{graphicx,wrapfig,longtable,algorithm,caption}
+\begin{document}
+\section{One}
+\begin{figure}\parbox{5cm}{Wpabody\caption{Wpacap.}\label{pa1}}\end{figure}
+\begin{figure}\centerline{\begin{minipage}{5cm}Wpbbody\caption{Wpbcap.}\label{pb1}\end{minipage}}\end{figure}
+\begin{figure}\fbox{\begin{minipage}{5cm}Wpcbody\caption{Wpccap.}\label{pc1}\end{minipage}}\end{figure}
+\begin{figure}\makebox[\textwidth][c]{Wpdbody}\caption{Wpdcap.}\label{pd1}\end{figure}
+\begin{figure}\begin{minipage}{5cm}Wpebody\caption{Wpecap.}\label{pe1}\end{minipage}\hfill
+\begin{minipage}{5cm}Wpfbody\caption{Wpfcap.}\label{pf1}\end{minipage}\end{figure}
+\begin{figure}\begin{minipage}{5cm}Wpgbody\caption{Wpgcap.}\label{pg1}\end{minipage}\hfill
+\begin{minipage}{5cm}\captionof{table}{Wphcap.}\label{ph1}\begin{tabular}{c}Wphbody\end{tabular}%
+\end{minipage}\end{figure}
+\clearpage
+\begin{table}\caption{Wpicap.}\label{pi1}\resizebox{4cm}{!}{\begin{tabular}{c}Wpibody\end{tabular}}\\ Wpinote%
+\end{table}
+\begin{table}\begin{minipage}{5cm}\caption{Wpjcap.}\label{pj1}\begin{tabular}{c}Wpjbody\footnote{Wpjnote}%
+\end{tabular}\end{minipage}\end{table}
+\begin{table}\begin{tabular}{c}Wpkbody\footnotemark\end{tabular}\caption{Wpkcap.}\label{pk1}%
+\end{table}\footnotetext{Wpknote}
+\begin{figure}\begin{quote}Wplbody\caption{Wplcap.}\label{pl1}\end{quote}\end{figure}
+\begin{figure}Wpmbody before.\\\caption{Wpmcap.}\label{pm1} Wpmafter.
+
+Wpmlast\end{figure}
+\begin{figure}Wpnbody\caption[x]{Wpncap\\Wpnline \textbf{Wpnbold} $x$.}\label{pn1}\end{figure}
+\clearpage
+\begin{center}Wpobody\captionof{figure}{Wpocap.}\label{po1}\end{center}
+\noindent\begin{minipage}{9cm}\begin{tabular}{c}Wppbody\end{tabular}\captionof{table}[Wppshort]{Wppcap.%
+\label{pp1}}\end{minipage}
+\begin{wrapfigure}{l}{4cm}Wpqbody\caption{Wpqcap.}\label{pq1}\end{wrapfigure}
+Words of a paragraph beside the figure. Words of a paragraph beside the figure. Words of a paragraph beside
+the figure. Wpqbeside.
+
+\clearpage
+\begin{longtable}{cc}\caption{Wprcap.}\label{pr1}\\ Wprhead&x\\\endhead Wprbody&y\\\end{longtable}
+\begin{longtable}{cc}Wpshead&x\\\endhead Wpsbody&y\\\caption{Wpscap.}\label{ps1}\\\end{longtable}
+\begin{enumerate}\item Wptbefore\begin{figure}Wptbody\caption{Wptcap.}\label{pt1}\end{figure}Wptafter%
+\end{enumerate}
+\begin{algorithm}\caption{Wpucap.}\label{pu1}Wpubody\end{algorithm}
+{\renewcommand{\thefigure}{S\arabic{figure}}\begin{figure}Wpvbody\caption{Wpvcap.}\label{pv1}\end{figure}}
+\clearpage
+See pa1=\ref{pa1}; pb1=\ref{pb1}; pc1=\ref{pc1}; pd1=\ref{pd1}; pe1=\ref{pe1}; pf1=\ref{pf1}; pg1=\ref{pg1};
+ph1=\ref{ph1}; pi1=\ref{pi1}; pj1=\ref{pj1}; pk1=\ref{pk1}; pl1=\ref{pl1}; pm1=\ref{pm1}; pn1=\ref{pn1};
+po1=\ref{po1}; pp1=\ref{pp1}; pq1=\ref{pq1}; pr1=\ref{pr1}; ps1=\ref{ps1}; pt1=\ref{pt1}; pu1=\ref{pu1};
+pv1=\ref{pv1};
+\end{document}

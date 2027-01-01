@@ -1,0 +1,50 @@
+% paralist's lists (displayed, in the sentence, compact, as paragraphs) by label pattern and by where the `\label` stands.
+% witness: none (form rows)
+% oracle:  the optional argument is enumerate.sty's: `A a I i 1` stand for the counter, braces hide a letter
+%          (paralist.sty:177 `\@enumlabel@`), and a reference prints the counter alone. pdflatex 0 `!`.
+% status:  GREEN, a control: MAIN080 prints the same page
+% preload: ar5iv.sty
+% requires: paralist.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     count 27 `<item `
+% row:     count 8 `<inline-item `
+% row:     page `1 Wqaa (a) Wqab (b) Wqac Wqad Wqae i. Wqaf ii. Wqag 1) Wqah (A) Wqai`
+% row:     page `Case 1: Wqaj Case 2: Wqak (I) Wqal (P1) Wqam (H1) Wqan 1. Wqao (a) Wqap`
+% row:     page `Wqba 1. Wqbb 2. Wqbc Wqbd (i) Wqbe (ii) Wqbf Wqbg`
+% row:     page `• Wqbh Wqbi Wqbj Wqbk Wqbl Wqbm Wqbn Wqbo Wqbp`
+% row:     page `1. Wqca (a) Wqcb (a) Wqcc (b) Wqcd`
+% row:     page `• Wqce ⋆ Wqcf Wqcg Wqch`
+% row:     page `1. Wqci 2. Wqcj (1) Wqck • Wqcl Wqcm Wqcn + Wqco`
+% row:     page `See sa=1; ea=a; eb=b; ez=1; ec=i; ed=ii; ee=1; ef=1A; eg=1; eh=2; ei=I; ej=1; ek=1; el=1; em=1a; pa=1; pb=2; pc=i; pd=ii; qa=1; qb=1a; qc=a; qd=b; qe=1; qf=2; qg=1;`
+\documentclass{article}
+\usepackage{paralist}
+\begin{document}
+\section{Wqaa}\label{sa}
+\begin{enumerate}[(a)] \item Wqab \label{ea} \item\label{eb} Wqac \item[Wqad] Wqae \end{enumerate}\label{ez}
+\begin{enumerate}[i.] \item Wqaf \label{ec} \item Wqag \label{ed} \end{enumerate}
+\begin{enumerate}[1)] \item Wqah \label{ee} \begin{enumerate}[(A)] \item Wqai \label{ef} \end{enumerate} \end{enumerate}
+\begin{enumerate}[{Case} 1:] \item Wqaj \label{eg} \item Wqak \label{eh} \end{enumerate}
+\begin{enumerate}[\bfseries (I)] \item Wqal \label{ei} \end{enumerate}
+\begin{enumerate}[{(P}1{)}] \item Wqam \label{ej} \end{enumerate}
+\begin{enumerate}[(H1)] \item Wqan \label{ek} \end{enumerate}
+\begin{enumerate} \item Wqao \label{el} \begin{enumerate} \item Wqap \label{em} \end{enumerate} \end{enumerate}
+Wqba \begin{inparaenum} \item Wqbb \label{pa} \item\label{pb} Wqbc \end{inparaenum} Wqbd
+\begin{inparaenum}[(i)] \item Wqbe \label{pc} \item Wqbf \label{pd} \end{inparaenum} Wqbg
+\begin{inparaitem} \item Wqbh \item[Wqbi] Wqbj \end{inparaitem} Wqbk
+\begin{inparadesc} \item[Wqbl] Wqbm \item[Wqbn] Wqbo \end{inparadesc} Wqbp
+
+\begin{compactenum} \item Wqca \label{qa} \begin{compactenum} \item Wqcb \label{qb} \end{compactenum} \end{compactenum}
+\begin{compactenum}[(a)] \item Wqcc \label{qc} \item Wqcd \label{qd} \end{compactenum}
+\begin{compactitem} \item Wqce \end{compactitem} \begin{compactitem}[$\star$] \item Wqcf \end{compactitem}
+\begin{compactdesc} \item[Wqcg] Wqch \end{compactdesc}
+\begin{asparaenum} \item Wqci \label{qe} \item Wqcj \label{qf} \end{asparaenum}
+\begin{asparaenum}[(1)] \item Wqck \label{qg} \end{asparaenum}
+\begin{asparaitem} \item Wqcl \end{asparaitem} \begin{asparadesc} \item[Wqcm] Wqcn \end{asparadesc}
+\begin{itemize}[+] \item Wqco \end{itemize}
+
+See sa=\ref{sa}; ea=\ref{ea}; eb=\ref{eb}; ez=\ref{ez}; ec=\ref{ec}; ed=\ref{ed}; ee=\ref{ee}; ef=\ref{ef};
+eg=\ref{eg}; eh=\ref{eh}; ei=\ref{ei}; ej=\ref{ej}; ek=\ref{ek}; el=\ref{el}; em=\ref{em}; pa=\ref{pa};
+pb=\ref{pb}; pc=\ref{pc}; pd=\ref{pd}; qa=\ref{qa}; qb=\ref{qb}; qc=\ref{qc}; qd=\ref{qd}; qe=\ref{qe};
+qf=\ref{qf}; qg=\ref{qg};
+\end{document}

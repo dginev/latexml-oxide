@@ -1,0 +1,81 @@
+% amsthm's theorems by head, by where the `\label` stands and by what the body holds; its proofs by what ends them.
+% witness: none (form rows)
+% oracle:  `\@begintheorem` writes name, number, note and "."; `\qedhere` (amsthm.sty:290) ends the item or the display's
+%          last line, and takes the place of the number of an `{align}` row (:347-364). pdflatex 0 `!`.
+% status:  GREEN (MAIN1770); on MAIN080 the `\qedhere` row of `{align}` took a number: (5) there and 6 for pg. The
+%          rows hold LaTeXML's ∎ where amsthm's own mark is □; row QEDSYMBOL decides the glyph and will change them.
+%          Wrong still, in no cell here: `\qedhere` beside an equation's number, `qed=`, `\nameref`, `\cref`
+%          (theorem_end_mark_and_named_references_red)
+% preload: ar5iv.sty
+% requires: enumitem.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     count 20 `<theorem `
+% row:     count 14 `<proof `
+% row:     count 3 ` ∎</p> </para> </item>`
+% row:     page `1 Wqaa Theorem 1. Wqab Theorem 2 (Wqac). Wqad Theorem 3 ([Wqae]). Wqaf Theorem 4 (Wqag and x). Wqah`
+% row:     page `Lemma 1.1. Wqai Corollary 5. Wqaj Remark. Wqak Remark (Wqal). Wqam`
+% row:     page `Definition A. Wqan Definition B. Wqao Custom 1: Wqap Custom 2 — Wqaq: Wqar`
+% row:     page `2 Wqba Lemma 2.1 (Wqbb Wqbc). Wqbd Wqbe Theorem 6. 1. Wqbf 2. Wqbg Wqbh Theorem 7 (Wqbi). (i) Wqbj Theorem 8. • Wqbk`
+% row:     page `Theorem 9. Wqbl x=1 (1) Theorem 10. Wqbm x =1 (2) y =2 (3)`
+% row:     page `1. Wqbn Theorem 11. Wqbo Wqbp 2. Theorem 12. Wqbq`
+% row:     page `Proof. Wqca ∎ Wqcb of Theorem 1. Wqcc ∎ Proof. 1. Wqcd 2. Wqce ∎ Proof. Wqcf • Wqcg ∎ Proof. Wqch Wqci Wqcj ∎`
+% row:     page `Proof. Wqck z=3∎ Proof. Wqcl z=3 ∎ Proof. Wqcm z=4∎ Proof. Wqco z =6 z =7∎ Proof. Wqcp z =8 (4) z =9∎ Proof. Wqcq z=1 z=2∎ Proof. Wqcr z=3 (5) ∎`
+% row:     page `Proof. Wqcs Wqct. Wqcu ∎ Wqcv ∎`
+% row:     page `See sa=1; ta=1; tb=2; tc=3; td=4; la=1.1; lz=1; ca=5; da=A; db=B; ua=1; ub=2; sb=2; lb=2.1; te=6; tea=1; teb=2; tez=6; tf=7; tfa=7(i); tg=8; ea=1; th=9; ti=10; eb=2; ec=3; tj=11; ia=1; tk=12; pa=2; pb=2; pf=4; pg=5;`
+\documentclass{article}
+\usepackage{amsmath,amsthm,enumitem}
+\newtheorem{thm}{Theorem}
+\newtheorem{lem}{Lemma}[section]
+\newtheorem{cor}[thm]{Corollary}
+\newtheorem*{rem}{Remark}
+\theoremstyle{definition}\newtheorem{defn}{Definition}\renewcommand{\thedefn}{\Alph{defn}}
+\newtheoremstyle{cs}{3pt}{3pt}{}{}{\scshape}{:}{.5em}{\thmname{#1} \thmnumber{#2}\thmnote{ --- #3}}
+\theoremstyle{cs}\newtheorem{cus}{Custom}
+\begin{document}
+\section{Wqaa}\label{sa}
+\begin{thm}\label{ta} Wqab \end{thm}
+\begin{thm}[Wqac] Wqad \label{tb}\end{thm}
+\begin{thm}[{[Wqae]}]\label{tc} Wqaf \end{thm}
+\begin{thm}[\textbf{Wqag} and $x$]\label{td} Wqah \end{thm}
+\begin{lem}\label{la} Wqai \end{lem}\label{lz}
+\begin{cor}\label{ca} Wqaj \end{cor}
+\begin{rem} Wqak \end{rem} \begin{rem}[Wqal] Wqam \end{rem}
+\begin{defn}\label{da} Wqan \end{defn} \begin{defn}[] Wqao \label{db}\end{defn}
+\begin{cus}\label{ua} Wqap \end{cus} \begin{cus}[Wqaq] Wqar \label{ub}\end{cus}
+\section{Wqba}\label{sb}
+\begin{lem}[Wqbb \textup{Wqbc}] Wqbd
+
+Wqbe \label{lb}\end{lem}
+\begin{thm}\label{te}
+\begin{enumerate} \item\label{tea} Wqbf \item Wqbg \label{teb} \end{enumerate}
+Wqbh \label{tez}\end{thm}
+\begin{thm}[Wqbi]\label{tf}
+\begin{enumerate}[label=(\roman*), ref=\thethm(\roman*)] \item\label{tfa} Wqbj \end{enumerate}\end{thm}
+\begin{thm}\label{tg} \begin{itemize} \item Wqbk \end{itemize} \end{thm}
+\begin{thm} Wqbl \begin{equation}\label{ea} x=1 \end{equation}\label{th} \end{thm}
+\begin{thm}\label{ti} Wqbm \begin{align}\label{eb} x&=1 \\ y&=2 \label{ec}\end{align} \end{thm}
+\begin{enumerate}
+\item Wqbn \begin{thm}\label{tj} Wqbo \end{thm} Wqbp \label{ia}
+\item \begin{thm} Wqbq \label{tk}\end{thm}
+\end{enumerate}
+\begin{proof} Wqca \end{proof}
+\begin{proof}[Wqcb of Theorem \ref{ta}] Wqcc \end{proof}
+\begin{proof}\label{pa}\begin{enumerate} \item Wqcd \item\label{pb} Wqce \qedhere \end{enumerate}\end{proof}
+\begin{proof} Wqcf \begin{itemize} \item Wqcg \qedhere \end{itemize}\end{proof}
+\begin{proof} Wqch \begin{description} \item[Wqci] Wqcj \qedhere \end{description}\end{proof}
+\begin{proof} Wqck \[ z=3 \qedhere \] \end{proof}
+\begin{proof} Wqcl \[ z=3 \] \end{proof}
+\begin{proof} Wqcm \begin{equation*} z=4 \qedhere \end{equation*}\end{proof}
+\begin{proof} Wqco \begin{align*} z&=6 \\ z&=7 \qedhere \end{align*}\end{proof}
+\begin{proof} Wqcp \begin{align} z&=8 \label{pf} \\ z&=9 \qedhere \end{align}\end{proof}
+\begin{proof} Wqcq \begin{gather*} z=1 \\ z=2 \qedhere \end{gather*}\end{proof}
+\begin{proof} Wqcr \begin{equation}\label{pg} z=3 \end{equation}\end{proof}
+\begin{proof} Wqcs \begin{proof}[Wqct] Wqcu \end{proof} Wqcv \end{proof}
+
+See sa=\ref{sa}; ta=\ref{ta}; tb=\ref{tb}; tc=\ref{tc}; td=\ref{td}; la=\ref{la}; lz=\ref{lz}; ca=\ref{ca};
+da=\ref{da}; db=\ref{db}; ua=\ref{ua}; ub=\ref{ub}; sb=\ref{sb}; lb=\ref{lb}; te=\ref{te}; tea=\ref{tea};
+teb=\ref{teb}; tez=\ref{tez}; tf=\ref{tf}; tfa=\ref{tfa}; tg=\ref{tg}; ea=\ref{ea}; th=\ref{th}; ti=\ref{ti};
+eb=\ref{eb}; ec=\ref{ec}; tj=\ref{tj}; ia=\ref{ia}; tk=\ref{tk}; pa=\ref{pa}; pb=\ref{pb};
+pf=\ref{pf}; pg=\ref{pg};
+\end{document}

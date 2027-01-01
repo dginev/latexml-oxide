@@ -1,0 +1,26 @@
+% witness: 1809.03389, 1704.06431, 1505.04294 (end marks lost); 2101.03845 (`\cref`); 2104.02465 (`\qedhere`, its (9))
+% oracle:  `qed=` pushes its mark as a proof does, so `\qedhere` moves it (thm-amsthm.sty:137-148); `\nameref` is the note
+%          alone (nameref.sty:276-290); `\cref` names a theorem in lower case (cleveref.sty:2986-3009). pdflatex 0 `!`: a
+%          lozenge after One and beside x = 1; na=[Note] nb=[] ta=theorem 1 tc=theorem 2 ea=example 1.
+%          `\qedhere` in a numbered `{equation}`: "Five z=5 (1)" with the mark under the number (amsthm.sty:330-341)
+% status:  RED, rows THMSTYLEKEYS, NAMEREFTHMNOTE, QEDEQNUMBER (MAIN080, MAIN1772): no lozenge, na=[ (Note).] nb=[.], and
+%          "z=5 ∎ (1)", the mark in the formula before the number. "Theorem 1" for `\cref` is what
+%          OXIDIZED_DESIGN_DIVERGENCES #131 states: a question, no fault yet
+% preload: ar5iv.sty
+% requires: thmtools.sty cleveref.sty
+\documentclass{article}
+\usepackage{amsmath,amssymb,amsthm,thmtools}
+\usepackage{hyperref}
+\usepackage{cleveref}
+\declaretheorem[name=Example, qed=$\lozenge$]{exa}
+\newtheorem{thm}{Theorem}
+\begin{document}
+\section{Title}
+\begin{exa}\label{ea} One \end{exa}
+\begin{exa}\label{eb} Two \[ x=1 \qedhere \] \end{exa}
+\begin{thm}[Note]\label{ta} Three \end{thm}
+\begin{thm}\label{tb} Four \end{thm}
+\begin{proof} Five \begin{equation}\label{pe} z=5 \qedhere \end{equation}\end{proof}
+
+See ta=\cref{ta}; tb=\Cref{tb}; tc=\cref{tb}; na=[\nameref{ta}]; nb=[\nameref{tb}]; ea=\cref{ea}; pe=\ref{pe};
+\end{document}

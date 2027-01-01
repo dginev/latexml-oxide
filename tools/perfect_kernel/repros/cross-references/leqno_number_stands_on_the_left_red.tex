@@ -1,0 +1,17 @@
+% witness: 0803.1937 ("(A)", "(NHV)", "(C)" on the left in its PDF)
+% oracle:  TeX puts the number before the formula for `\leqno`, after it for `\eqno` (tex.web section 1204). pdflatex 0 `!`:
+%          "(7) a=b ddwa", "(ddwc) a=b ddwb", "(8) a=b ddwd", "(9)" left of the array; "a=b ddwf (10)"
+% status:  RED, row LEQNOSIDE (MAIN080 and MAIN1772): the numbers of all four `\leqno` stand on the right, as Perl's
+%          (`\leqno` is `\let` to `\eqno`, TeX_Math.pool.ltxml:1266). The reverse, not here: `\eqno(7)` under a `leqno`
+%          class option stands on the left in ours, on the right in TeX
+% preload: ar5iv.sty
+\documentclass{article}
+\begin{document}
+\section{One}
+$$ a = b \;\mbox{ddwa} \leqno(7) $$
+$$ a = b \;\mbox{ddwb} \leqno\mbox{(ddwc)} $$
+$$ a = b \;\mbox{ddwd} \leqno{\rm (8)} $$
+$$ \begin{array}{rl} a &= b \;\mbox{ddwe} \\ c &= d \end{array} \leqno(9) $$
+$$ a = b \;\mbox{ddwf} \eqno(10) $$
+Ddwg.
+\end{document}

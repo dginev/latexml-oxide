@@ -73,11 +73,17 @@ outputs) stays a Rust guard.
 % row:     has `<pubnote role="doi">10.65109/X</pubnote>`   <- the XML holds the fragment
 % row:     lacks `role="dedication"`                  <- the XML never holds it
 % row:     count 1 `role="doi"`                       <- the XML holds it exactly N times
+% row:     page `Figure 2: Two. See b=2;`           <- the HTML page's text holds it
 ```
+
+`page` reads the text of the HTML page, tags removed: numbers, labels, captions, words and what each `\ref` prints, in the
+page's order; what the post-processing warns of counts in `warnings` and `errors` then. Before you pin that order compare it
+with the PDF's: TeX moves floats, and `pdftotext` shows neither amsthm's □ (drawn with rules) nor our note popups as ours does.
+One row per family of a matrix file (`every_…`, `…_in_every_…`) pins them all, and no id or width.
 
 A row converts the repro in-process (`latexml::util::test::convert_bytes_files_then`: XML, comments off; the concern's `.rhai` bindings, and the `.cls`, `.sty`, `.eps` and `.png` files beside the repro that its code names, written beside it) under its `% preload:`
 (`none` for none; no line, the raw preload above). A fragment is the literal text between the line's first and last
-backtick, matched against the XML (the XML only, never HTML) with its `<!--…-->` comments removed and every whitespace
+backtick, matched against the XML (`page` alone reads the HTML) with its `<!--…-->` comments removed and every whitespace
 run collapsed to one space, so it is written collapsed and escaped. A fragment that could never match fails its row:
 one that is empty or all whitespace, holds two spaces in a row or any whitespace but a space (a tab, a no-break space:
 write it `&#xA0;`, and the XML is read with each one so named),

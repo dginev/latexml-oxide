@@ -1,0 +1,18 @@
+% witness: none (28 of 35,942 papers use `{xtabular}`, none of them with a caption)
+% oracle:  `\topcaption` steps `table` and sets a caption with its line in the list of tables (xtab.sty:39-43, :54-65).
+%          pdflatex 0 `!`: list "1 Wacap"
+% status:  RED, row XTABCAPTION (MAIN080 and MAIN1770): the caption is a paragraph before a bare tabular, the list shows
+%          the section, "1 One"; xtab.sty is read raw, without a binding
+% preload: ar5iv.sty
+% requires: xtab.sty
+\documentclass{article}
+\usepackage{xtab}
+\begin{document}
+\section{One}
+\topcaption{Wacap\label{xa1}}
+\tablefirsthead{Wahead&x\\}\tablehead{Wahead&x\\}\tabletail{&\\}\tablelasttail{Wafoot&\\}
+\begin{xtabular}{cc}Wabody&y\\\end{xtabular}
+
+See xa1=\ref{xa1};
+\listoftables
+\end{document}

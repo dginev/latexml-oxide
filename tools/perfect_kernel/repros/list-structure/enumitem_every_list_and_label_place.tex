@@ -1,0 +1,91 @@
+% LaTeX's and enumitem's lists by key and by where the `\label` stands: nested, in cells, inline in a sentence.
+% witness: none (form rows)
+% oracle:  `\enumerate` and `\itemize` (latex.ltx:16054, :16065), article's `\labelenum…` and `\p@enum…` ("2(a)iA"),
+%          enumitem's `label`, `ref`, `start`, `resume`, `label*`, `itemjoin`, `\newlist`. pdflatex 0 `!`.
+% status:  GREEN (MAIN1770); MAIN080 prints 2iA for 2(a)iA and drops what `itemjoin` prints. Wrong still, in no cell
+%          here: `resume*` and a series (enumitem_resume_star_and_series_red). The third `{itemize}` level's "*" is ours, TeX
+%          prints "∗"
+% preload: ar5iv.sty
+% requires: enumitem.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     count 51 `<item `
+% row:     count 8 `<inline-item `
+% row:     page `1 Wqaa 1. Wqab 2. Wqac (a) Wqad i. Wqae A. Wqaf B. Wqag Wqah Wqai Wqaj Wqak Wqal 3. Wqam Wqan`
+% row:     page `• Wqba – Wqbb * Wqbc · Wqbd Wqbe Wqbf 1. Wqbg`
+% row:     page `Wqbh Wqbi Wqbj 1. Wqbk Wqbl Wqbm • Wqbn`
+% row:     page `1. Wqca • Wqcb Wqcc Wqcd (i) Wqce Wqcf`
+% row:     page `5. Wqcg (I) Wqch (a) Wqci`
+% row:     page `(a) Wqcj (b) Wqck Wqcl Wqcm Wqcn`
+% row:     page `(i) Wqda (ii) Wqdb (a) Wqdc Wqdd Wqde (b) Wqdf A1. Wqdg III. Wqdh`
+% row:     page `1. Wqdi Wqdj 2. Wqdk 1. Wqdl 1.1. Wqdm 1.2. Wqdn`
+% row:     page `(a) Wqdo (a.1) Wqdp ⋆ Wqdq Wqdr Wqds Wqdt Wqdu`
+% row:     page `Step 1: Wqea (a) Wqeb + Wqec Wqed 1. Wqef Wqee (i) Wqeg`
+% row:     page `Wqfa 1. Wqfb 2. Wqfc Wqfd (i) Wqfe , (ii) Wqff, and (iii) Wqfg Wqfh • Wqfi • Wqfj Wqfk Wqfl Wqfm Wqfn`
+% row:     page `See sa=1; ea=1; eb=2; ec=2a; ed=2(a)i; ee=2(a)iA; ef=2(a)iB; eg=2(a)i; eh=2a; ei=2; ej=3; ez=1; ia=1; da=1; ta=1; tb=(i); xa=5; xb=I; xc=Ia; xd=1; ka=(i); kb=(ii); kc=a; kd=b; ke=A1; kf=III.; kg=1; kh=2; ki=1.; kj=1.1.; kk=1.2.; kl=(a); km=(a)(1); na=1; nb=(a); nc=1; nd=(i); pa=1; pb=2; pc=(i); pd=(iii);`
+\documentclass{article}
+\usepackage[inline,shortlabels]{enumitem}
+\newcounter{myc}
+\newlist{steps}{enumerate}{2}
+\setlist[steps,1]{label=Step \arabic*:, ref=\arabic*}\setlist[steps,2]{label=(\alph*)}
+\newlist{props}{itemize}{1}\setlist[props]{label=+}
+\begin{document}
+\section{Wqaa}\label{sa}
+\begin{enumerate}
+\item\label{ea} Wqab \item Wqac \label{eb}
+\begin{enumerate} \item\label{ec} Wqad
+\begin{enumerate} \item\label{ed} Wqae
+\begin{enumerate} \item\label{ee} Wqaf \item Wqag \label{ef} \end{enumerate} Wqah \label{eg}
+\end{enumerate} Wqai \label{eh}
+\end{enumerate} Wqaj \label{ei}
+\item[Wqak] Wqal
+\item Wqam
+
+Wqan \label{ej}
+\end{enumerate}\label{ez}
+\begin{itemize} \item Wqba \begin{itemize} \item Wqbb \begin{itemize} \item Wqbc \begin{itemize} \item Wqbd
+\end{itemize} \end{itemize} \end{itemize} \item[Wqbe] Wqbf \begin{enumerate} \item Wqbg \label{ia} \end{enumerate}
+\end{itemize}
+\begin{description} \item[Wqbh] Wqbi \item Wqbj \begin{enumerate} \item Wqbk \label{da} \end{enumerate}
+\item[Wqbl \textit{Wqbm}] \begin{itemize} \item Wqbn \end{itemize} \end{description}
+\begin{tabular}{|p{40mm}|p{40mm}|}
+\begin{enumerate} \item Wqca \label{ta} \end{enumerate} & \begin{itemize} \item Wqcb \end{itemize} \\
+Wqcc & Wqcd \begin{enumerate}[label=(\roman*)] \item\label{tb} Wqce \end{enumerate} Wqcf \\
+\end{tabular}
+
+\begin{enumerate} \setcounter{enumi}{4} \item Wqcg \label{xa} \end{enumerate}
+{\renewcommand{\theenumi}{\Roman{enumi}}\renewcommand{\labelenumi}{(\theenumi)}
+\begin{enumerate} \item Wqch \label{xb} \begin{enumerate} \item Wqci \label{xc} \end{enumerate} \end{enumerate}}
+\begin{list}{(\alph{myc})}{\usecounter{myc}} \item Wqcj \label{xd} \item Wqck \end{list}
+\begin{trivlist} \item Wqcl \item[Wqcm] Wqcn \end{trivlist}
+\begin{enumerate}[label=(\roman*)] \item Wqda \label{ka} \item Wqdb \label{kb} \end{enumerate}
+\begin{enumerate}[label=(\alph*), ref=\alph*] \item Wqdc \label{kc}
+\item[Wqdd] Wqde \item Wqdf \label{kd} \end{enumerate}
+\begin{enumerate}[label=\textbf{A\arabic*.}, ref=A\arabic*] \item Wqdg \label{ke} \end{enumerate}
+\begin{enumerate}[label=\Roman*., start=3] \item Wqdh \label{kf} \end{enumerate}
+\begin{enumerate} \item Wqdi \label{kg} \end{enumerate} Wqdj
+\begin{enumerate}[resume] \item Wqdk \label{kh} \end{enumerate}
+\begin{enumerate}[label=\arabic*.] \item Wqdl \label{ki}
+\begin{enumerate}[label*=\arabic*.] \item Wqdm \label{kj} \item Wqdn \label{kk} \end{enumerate} \end{enumerate}
+\begin{enumerate}[label=(\alph*)] \item Wqdo \label{kl}
+\begin{enumerate}[label=(\alph{enumi}.\arabic*), ref=\theenumi(\arabic*)]
+\item Wqdp \label{km} \end{enumerate} \end{enumerate}
+\begin{itemize}[label=$\star$] \item Wqdq \item[Wqdr] Wqds \end{itemize}
+\begin{description}[font=\itshape, style=nextline] \item[Wqdt] Wqdu \end{description}
+\begin{steps} \item Wqea \label{na} \begin{steps} \item Wqeb \label{nb} \end{steps} \end{steps}
+\begin{props} \item Wqec \end{props}
+\begin{enumerate}[before=Wqed, after=Wqee] \item Wqef \label{nc} \end{enumerate}
+\begin{enumerate}[(i)] \item Wqeg \label{nd} \end{enumerate}
+Wqfa \begin{enumerate*} \item Wqfb \label{pa} \item Wqfc \label{pb} \end{enumerate*} Wqfd
+\begin{enumerate*}[label=(\roman*), itemjoin={{, }}, itemjoin*={{, and }}]
+\item Wqfe \label{pc} \item Wqff \item Wqfg \label{pd} \end{enumerate*} Wqfh
+\begin{itemize*} \item Wqfi \item Wqfj \end{itemize*} Wqfk
+\begin{description*} \item[Wqfl] Wqfm \end{description*} Wqfn
+
+See sa=\ref{sa}; ea=\ref{ea}; eb=\ref{eb}; ec=\ref{ec}; ed=\ref{ed}; ee=\ref{ee}; ef=\ref{ef}; eg=\ref{eg};
+eh=\ref{eh}; ei=\ref{ei}; ej=\ref{ej}; ez=\ref{ez}; ia=\ref{ia}; da=\ref{da}; ta=\ref{ta}; tb=\ref{tb};
+xa=\ref{xa}; xb=\ref{xb}; xc=\ref{xc}; xd=\ref{xd}; ka=\ref{ka}; kb=\ref{kb}; kc=\ref{kc}; kd=\ref{kd};
+ke=\ref{ke}; kf=\ref{kf}; kg=\ref{kg}; kh=\ref{kh}; ki=\ref{ki}; kj=\ref{kj}; kk=\ref{kk}; kl=\ref{kl};
+km=\ref{km}; na=\ref{na}; nb=\ref{nb}; nc=\ref{nc}; nd=\ref{nd}; pa=\ref{pa}; pb=\ref{pb}; pc=\ref{pc};
+pd=\ref{pd};
+\end{document}
