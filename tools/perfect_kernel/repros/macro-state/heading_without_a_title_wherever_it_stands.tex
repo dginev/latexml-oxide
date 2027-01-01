@@ -1,0 +1,70 @@
+% mechanism: a titleless heading before a line end, in an item and a box, through a macro, before `\begin`,
+%          `$`, itself, the end
+% witness: none known (context rows)
+% oracle:  pdflatex (TL 2025) 0 `!`: ka 1.1, kb 1.3, kc 1.4, kd 1.5, ke 1.5.1, kf 1.5.2
+% engines: 0.8.0 = 19 Errors; rust MAIN1772 = 24
+% expect:  nothing that follows is read as a title; hyperref, cleveref and titlesec loaded
+% status:  RED (MAIN1772, 24 Errors) -> GREEN (HEADNOARG)
+% preload: ar5iv.sty
+% requires: cleveref.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     count 10 `<subsection `
+% row:     count 2 `<paragraph `
+% row:     has `<subsection inlist="toc" labels="LABEL:ka" xml:id="S1.SS1"> <tags> <tag>1.1</tag>`
+% row:     has `<subsection inlist="toc" labels="LABEL:kb" xml:id="S1.SS3"> <tags> <tag>1.3</tag>`
+% row:     has `<subsection class="ltx_minipage" cssstyle="--ltx-box-width:170.7pt" inlist="toc" labels="LABEL:kc" xml:id="S1.SS4"> <tags> <tag>1.4</tag>`
+% row:     has `<subsection inlist="toc" labels="LABEL:kd" xml:id="S1.SS5"> <tags> <tag>1.5</tag>`
+% row:     has `<paragraph inlist="toc" labels="LABEL:ke" xml:id="S1.SS5.para1"> <tags> <tag>1.5.1</tag>`
+% row:     has `<paragraph inlist="toc" labels="LABEL:kf" xml:id="S1.SS5.para2"> <tags> <tag>1.5.2</tag>`
+% row:     count 1 `<title><tag close=" ">1</tag>One</title>`
+% row:     count 1 `<title><tag close=" ">1.1</tag></title>`
+% row:     count 1 `<title><tag close=" ">1.2</tag></title>`
+% row:     count 1 `<title><tag close=" ">1.3</tag></title>`
+% row:     count 1 `<title><tag close=" ">1.4</tag></title>`
+% row:     count 1 `<title><tag close=" ">1.5</tag></title>`
+% row:     count 1 `<title><tag close=" ">1.5.2</tag></title>`
+% row:     count 1 `<title><tag close=" ">1.6</tag></title>`
+% row:     count 1 `<title><tag close=" ">1.7</tag></title>`
+% row:     count 1 `<title><tag close=" ">1.8</tag></title>`
+% row:     count 1 `<title><tag close=" ">1.9</tag></title>`
+% row:     count 1 `<title><tag close=" ">1.10</tag></title>`
+% row:     has `<p xml:id="S1.SS2.p1.1">Beta comment.</p>`
+% row:     has `<p xml:id="S1.I1.i1.p1.1">Item</p>`
+% row:     has `<p xml:id="S1.SS9.p1.1">Kappa twice.</p>`
+\documentclass{article}
+\usepackage{titlesec}
+\usepackage{hyperref}
+\usepackage{cleveref}
+\newcounter{para}[subsection]\renewcommand\thepara{\thesubsection.\arabic{para}}
+\renewcommand\subsection{\par\refstepcounter{subsection}\noindent\textbf{(\thesubsection)} }
+\renewcommand\paragraph[1][]{\par\refstepcounter{para}\noindent\textbf{\thepara\ #1} }
+\newcommand\mk{\subsection}
+\begin{document}
+\section{One}
+\subsection
+\label{ka} Alpha newline. ka=\ref{ka};
+
+\subsection % comment
+Beta comment.
+
+\begin{itemize}\item Item
+\subsection\label{kb} Gamma item. kb=\ref{kb};
+\end{itemize}
+
+\begin{minipage}{6cm}\subsection\label{kc} Delta minipage. kc=\ref{kc};\end{minipage}
+
+\mk\label{kd} Epsilon through. kd=\ref{kd};
+
+\paragraph[{Is $a[1]$}]\label{ke} Zeta math. ke=\ref{ke};
+
+\paragraph\label{kf}\textit{Eta} font. kf=\ref{kf};
+
+\subsection\begin{center}Theta centre\end{center}
+
+\subsection$x=1$ Iota math.
+
+\subsection\subsection Kappa twice.
+
+\subsection
+\end{document}

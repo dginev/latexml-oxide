@@ -3582,7 +3582,9 @@ const KERNEL_TOKEN_SPELLINGS: &[(&str, usize)] = &[
   // its callers' own reads fell)
   // (SMALLFIX11, 199 -> 201: an expl3 variable is one by its name alone (interface3 1.1); is a counter a list's, with a
   // `\label<ctr>`)
-  ("latexml_core/src/state.rs", 201),
+  // (HEADNOARG r1, 201 -> 199: the refused text is copied by `substitute_parameters`, no catcode read; one more meaning read,
+  // that of the name that holds its parameters)
+  ("latexml_core/src/state.rs", 199),
   // (HANDBACKBLOCK, 84 -> 85: a salvaged box is a paragraph end by the definition that built it, `\lx@normal@par`, as
   // `is_list_tail_transparent` reads it; no token is read)
   // (HANDBACKBLOCK round 1, 85 -> 86: the text a `$` opened in math is known the same way, by its definition,
@@ -3692,7 +3694,10 @@ const KERNEL_TOKEN_SPELLINGS: &[(&str, usize)] = &[
   // decides on is meaning, `defined_as` and `x_equals`; a counter's name is text to LaTeX, `\\csname c@<name>`)
   // (FLOATCAPS, from mod.rs: `\@captype`'s text is a type's name, whose `sub` prefix caption.sty itself writes, :323-328)
   ("latexml_engine/src/latex_constructs/float_captions.rs", 5),
-  ("latexml_engine/src/latex_constructs/heading_number.rs", 10),
+  // (HEADNOARG, 10 -> 15: it reads on to whether the definition needs an argument: the name `\\c@<name>` and a `\\csname`'s
+  // characters hold, as LaTeX reads them, the amount of an `\\advance`, and the meanings of ltcmd's `\\<cs> code`
+  // and the heading's `\\the<unit>`, each a `meaning(`)
+  ("latexml_engine/src/latex_constructs/heading_number.rs", 15),
   // (GEOMRAW: the table of the five width registers TeX's page is written to; no token is compared)
   ("latexml_engine/src/latex_constructs/layout_page.rs", 1),
   // (OMNT, 224 -> 225: `TITLE_BLOCK_COMMANDS`, the title block's commands whose meanings

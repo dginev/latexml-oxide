@@ -1,0 +1,40 @@
+% mechanism: the number is the stepped counter's, also where the class's title prints `\the<unit>`
+%          (ams_support_sty.rs)
+% witness: 1404.7044 (amsart)
+% oracle:  pdflatex (TL 2025) 0 `!`: ka 1.1, kb 1.0.a, kc 1.1, kd 1.1.a
+% engines: 0.8.0 = "1.2. kb Beta.", the references empty; rust MAIN1772 = the same and 4 Errors
+% expect:  title tags 1.1, 1.0.a, 1.1, 1.1.a; the real subsection after them is 1.1
+% status:  RED (MAIN1772, 4 Errors) -> GREEN (HEADNOARG)
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     count 4 `<subsection `
+% row:     has `<subsection inlist="toc" labels="LABEL:ka" xml:id="S1.para1"> <tags> <tag>1.1</tag>`
+% row:     has `<subsection inlist="toc" labels="LABEL:kb" xml:id="S1.SS0.note1"> <tags> <tag>1.0.a</tag>`
+% row:     has `<subsection inlist="toc" labels="LABEL:kc" xml:id="S1.SS1"> <tags> <tag>1.1</tag>`
+% row:     has `<subsection inlist="toc" labels="LABEL:kd" xml:id="S1.SS1.note1"> <tags> <tag>1.1.a</tag>`
+% row:     count 1 `<title><tag close=". ">1</tag>One</title>`
+% row:     count 1 `<title><tag close=". ">1.1</tag></title>`
+% row:     count 1 `<title><tag close=". ">1.0.a</tag>Named</title>`
+% row:     count 1 `<title><tag close=". ">1.1</tag>Real</title>`
+% row:     count 1 `<title><tag close=". ">1.1.a</tag></title>`
+\documentclass{amsart}
+\newcounter{para}[section]\renewcommand\thepara{\thesection.\arabic{para}}
+\newcounter{note}[subsection]\renewcommand\thenote{\thesubsection.\alph{note}}
+\begin{document}
+\section{One}
+{\renewcommand\subsection{\par\refstepcounter{para}\noindent\textbf{\thepara.} }%
+\subsection\label{ka} Alpha. ka=\ref{ka};
+
+}
+{\renewcommand\subsection[1][]{\par\refstepcounter{note}\noindent\textbf{\thenote. #1} }%
+\subsection[Named]\label{kb} Beta. kb=\ref{kb};
+
+}
+\subsection{Real}\label{kc} Gamma. kc=\ref{kc};
+
+{\renewcommand\subsection[1][]{\par\refstepcounter{note}\noindent\textbf{\thenote. #1} }%
+\subsection\label{kd} Delta. kd=\ref{kd};
+
+}
+\end{document}

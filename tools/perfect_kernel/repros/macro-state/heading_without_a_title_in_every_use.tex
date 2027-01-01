@@ -1,0 +1,217 @@
+% mechanism: the lock keeps a heading's binding; a definition it refused that takes no title gives the next
+%          thing none
+% witness: 1404.7044, 1010.3446, math0312382, math0701479
+% oracle:  pdflatex (TL 2025) 0 `!`: ka 1.1, kb 1.5, kc 1.6, kd 1.8, ke 1.1, kf 1.3, kg 1, kh 2, ki 1.11, kj
+%          1.12, kk 1.15, kl 1.17, km 1.18, kn 1.18.1, ko 1.19, kp 1.20, kq 1.21, kr 1.22, ks 1.22, kt 1.23, ku 1.24
+% engines: 0.8.0 = 13 references dangle, "B eta letter."; rust MAIN1772 = the same and 16 Errors
+% expect:  a counter stepped by hand: the element, its number, `[opt]` as its title, the label on it; else the
+%          definition runs
+% status:  RED (MAIN1772, 16 Errors) -> GREEN (HEADNOARG)
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     count 27 `<subsection `
+% row:     count 1 `<subsubsection `
+% row:     count 3 `<paragraph `
+% row:     count 2 `<subparagraph `
+% row:     has `<subsection inlist="toc" labels="LABEL:ka" xml:id="S1.SS1"> <tags> <tag>1.1</tag>`
+% row:     has `<subsection inlist="toc" labels="LABEL:kb" xml:id="S1.SS5"> <tags> <tag>1.5</tag>`
+% row:     has `<subsection inlist="toc" labels="LABEL:kc" xml:id="S1.SS6"> <tags> <tag>1.6</tag>`
+% row:     has `<subsection inlist="toc" labels="LABEL:kd" xml:id="S1.SS8"> <tags> <tag>1.8</tag>`
+% row:     has `<paragraph inlist="toc" labels="LABEL:ke" xml:id="S1.para1"> <tags> <tag>1.1</tag>`
+% row:     has `<paragraph inlist="toc" labels="LABEL:kf" xml:id="S1.para3"> <tags> <tag>1.3</tag>`
+% row:     has `<subparagraph inlist="toc" labels="LABEL:kg" xml:id="S1.E1"> <tags> <tag>1</tag>`
+% row:     has `<equation labels="LABEL:kh" xml:id="S1.E2"> <tags> <tag>(2)</tag>`
+% row:     has `<subsection inlist="toc" labels="LABEL:ki" xml:id="S1.SS11"> <tags> <tag>1.11</tag>`
+% row:     has `<subsection inlist="toc" labels="LABEL:kj" xml:id="S1.SS12"> <tags> <tag>1.12</tag>`
+% row:     has `<subsection inlist="toc" labels="LABEL:kk" xml:id="S1.SS15"> <tags> <tag>1.15</tag>`
+% row:     has `<subsection inlist="toc" labels="LABEL:kl" xml:id="S1.SS17"> <tags> <tag>1.17</tag>`
+% row:     has `<subsection inlist="toc" labels="LABEL:km" xml:id="S1.SS18"> <tags> <tag>1.18</tag>`
+% row:     has `<subsubsection inlist="toc" labels="LABEL:kn" xml:id="S1.SS18.SSS1"> <tags> <tag>1.18.1</tag>`
+% row:     has `<subsection inlist="toc" labels="LABEL:ko" xml:id="S1.SS19"> <tags> <tag>1.19</tag>`
+% row:     has `<subsection inlist="toc" labels="LABEL:kp" xml:id="S1.SS20"> <tags> <tag>1.20</tag>`
+% row:     has `<subsection inlist="toc" labels="LABEL:kq" xml:id="S1.SS21"> <tags> <tag>1.21</tag>`
+% row:     has `<subsection inlist="toc" labels="LABEL:kr LABEL:ks" xml:id="S1.SS22"> <tags> <tag>1.22</tag>`
+% row:     has `<subsection inlist="toc" labels="LABEL:kt" xml:id="S1.SS23"> <tags> <tag>1.23</tag>`
+% row:     has `<subsection inlist="toc" labels="LABEL:ku" xml:id="S1.SS24"> <tags> <tag>1.24</tag>`
+% row:     count 1 `<title><tag close=" ">1</tag>One</title>`
+% row:     count 2 `<title><tag close=" ">1.1</tag></title>`
+% row:     count 2 `<title><tag close=" ">1.2</tag></title>`
+% row:     count 2 `<title><tag close=" ">1.3</tag></title>`
+% row:     count 1 `<title><tag close=" ">1.4</tag></title>`
+% row:     count 1 `<title><tag close=" ">1.5</tag></title>`
+% row:     count 1 `<title><tag close=" ">1.6</tag></title>`
+% row:     count 1 `<title><tag close=" ">1.7</tag>Named</title>`
+% row:     count 1 `<title><tag close=" ">1.8</tag>Named</title>`
+% row:     count 1 `<title><tag close=" ">1.9</tag><emph font="italic" xml:id="S1.SS9.1">Na]med</emph></title>`
+% row:     count 1 `<title><tag close=" ">1.10</tag>Remark</title>`
+% row:     count 1 `<title><tag close=" ">1</tag></title>`
+% row:     count 1 `<title><tag close=" ">3</tag>Named</title>`
+% row:     count 1 `<title><tag close=" ">1.11</tag></title>`
+% row:     count 1 `<title><tag close=" ">1.12</tag></title>`
+% row:     count 1 `<title><tag close=" ">1.13</tag>Named</title>`
+% row:     count 1 `<title><tag close=" ">1.14</tag>Braced</title>`
+% row:     count 1 `<title><tag close=" ">1.15</tag>Braced</title>`
+% row:     count 1 `<title><tag close=" ">1.16</tag>Long</title>`
+% row:     count 1 `<title>Star</title>`
+% row:     count 1 `<title><tag close=" ">1.17</tag>Saved</title>`
+% row:     count 1 `<title><tag close=" ">1.18</tag></title>`
+% row:     count 1 `<title><tag close=" ">1.18.1</tag></title>`
+% row:     count 1 `<title><tag close=" ">1.19</tag>Ifstar</title>`
+% row:     count 1 `<title>Ifstar</title>`
+% row:     count 1 `<title><tag close=" ">1.20</tag>Secdef</title>`
+% row:     count 1 `<title>Secdef</title>`
+% row:     count 1 `<title><tag close=" ">1.21</tag></title>`
+% row:     count 1 `<title><tag close=" ">1.22</tag></title>`
+% row:     count 1 `<title><tag close=" ">1.23</tag>Real</title>`
+% row:     count 1 `<title><tag close=" ">1.24</tag>Back</title>`
+% row:     has `<p xml:id="S1.SS2.p1.1">Beta letter.</p>`
+% row:     has `<p xml:id="S1.SS4.p1.1">Delta par.</p>`
+% row:     has `<p xml:id="S1.SS7.p1.1">Eta named.</p>`
+% row:     has `<p xml:id="S1.SS9.p1.1">Iota.</p>`
+% row:     has `<p xml:id="S1.SS10.p1.1">Kappa default.</p>`
+% row:     has `<p xml:id="S1.para2.p1.1">Mu other.</p>`
+% row:     has `<p xml:id="S1.E3.p1.1">Omicron eqn.</p>`
+% row:     has `<p xml:id="S1.SS13.p1.1">Sigma titled.</p>`
+% row:     has `<p xml:id="S1.SS14.p1.1">Tau titled.</p>`
+% row:     has `<p xml:id="S1.SS16.p1.1">Phi plain.</p>`
+% row:     has `<p xml:id="S1.SSx1.p1.1">Chi plain.</p>`
+% row:     has `<p xml:id="S1.SSx2.p1.1">Gimel ifstar.</p>`
+% row:     has `<p xml:id="S1.SSx3.p1.1">He secdef.</p>`
+\documentclass{article}
+\setcounter{secnumdepth}{5}
+\newcounter{para}[section]\renewcommand\thepara{\thesection.\arabic{para}}
+\makeatletter
+\let\oldsubsection\subsection
+\def\titled{\@startsection{subsection}{2}{0mm}{-\baselineskip}{1ex}{\bfseries}}
+\newcommand\process[1][]{\processii{#1}}\newcommand\processii[2]{\par\textbf{\thesubsection\ #2}\par}
+\newcommand\App[2][?]{\refstepcounter{subsection}\par\textbf{App \thesubsection\ #2}\par}
+\newcommand\sApp[1]{\par\textbf{App #1}\par}
+\newcommand\byhand{\par\refstepcounter{subsection}\noindent\textbf{(\thesubsection)} }
+\begin{document}
+\section{One}
+% by hand
+{\renewcommand\subsection{\par\refstepcounter{subsection}\noindent{\bf (\thesubsection)} }%
+\subsection\label{ka} Alpha label. ka=\ref{ka};
+
+\subsection Beta letter.
+
+\subsection \textbf{Gamma} command.
+
+\subsection\par Delta par.
+
+\subsection{} \label{kb} Epsilon braces. kb=\ref{kb};
+
+}
+% optional
+{\renewcommand\subsection[1][]{\par\refstepcounter{subsection}\noindent\textbf{\thesubsection. #1} }%
+\subsection \label{kc} Zeta label. kc=\ref{kc};
+
+\subsection[Named] Eta named.
+
+\subsection[Named]\label{kd} Theta named. kd=\ref{kd};
+
+\subsection[\emph{Na]med}] Iota.
+
+}
+% default of the optional
+{\renewcommand\subsection[1][Remark]{\par\refstepcounter{subsection}\noindent\textbf{\thesubsection. #1} }%
+\subsection Kappa default.
+
+}
+% another counter
+{\renewcommand\paragraph{\par\refstepcounter{para}\indent{\bf\thepara}\ }%
+\paragraph\label{ke} Lambda other. ke=\ref{ke};
+
+\paragraph Mu other.
+
+\paragraph\label{kf} Nu other. kf=\ref{kf};
+
+}
+{\renewcommand\subparagraph[1][]{\par\refstepcounter{equation}\noindent\textbf{\theequation.} \textbf{#1}\ignorespaces}%
+\subparagraph\label{kg} Xi eqn. kg=\ref{kg};
+\begin{equation}a=b\label{kh}\end{equation} kh=\ref{kh};
+\subparagraph[Named] Omicron eqn.
+
+}
+% advance
+{\def\subsection{\global\advance\c@subsection 1 \par\vskip 1ex{\bf\number\c@subsection. }\gdef\@currentlabel{\number\c@section.\number\c@subsection}}%
+\subsection\label{ki} Pi advance. ki=\ref{ki};
+
+}
+% startsection, title given
+{\renewcommand\subsection[1][]{\titled{#1}}%
+\subsection\label{kj} Rho titled. kj=\ref{kj};
+
+\subsection[Named] Sigma titled.
+
+\subsection{Braced} Tau titled.
+
+}
+% startsection, no title given
+{\renewcommand\subsection{\titled}%
+\subsection{Braced}\label{kk} Upsilon plain. kk=\ref{kk};
+
+\subsection[Short]{Long} Phi plain.
+
+\subsection*{Star} Chi plain.
+
+}
+% saved copy
+{\renewcommand\subsection{\setcounter{equation}{0}\oldsubsection}%
+\subsection{Saved}\label{kl} Psi saved. kl=\ref{kl};
+
+}
+{\renewcommand\subsection{\setcounter{equation}{0}\oldsubsection{}}%
+\subsection\label{km} Omega saved. km=\ref{km};
+
+}
+% forward
+{\def\paragraph{\subsubsection{}}%
+\paragraph\label{kn} Alef forward. kn=\ref{kn};
+
+}
+% ifstar, secdef
+{\renewcommand\subsection{\@ifstar{\oldsubsection*}{\refstepcounter{subsection}\process}}%
+\subsection{Ifstar}\label{ko} Bet ifstar. ko=\ref{ko};
+
+\subsection*{Ifstar} Gimel ifstar.
+
+}
+{\renewcommand\subsection{\secdef\App\sApp}%
+\subsection{Secdef}\label{kp} Dalet secdef. kp=\ref{kp};
+
+\subsection*{Secdef} He secdef.
+
+}
+{\renewcommand\subsection{\@ifstar{\byhand}{\byhand}}%
+\subsection\label{kq} Vav ifstar. kq=\ref{kq};
+
+}
+{\renewcommand\subsection{\byhand}%
+\subsection\label{kr} Zayin macro. kr=\ref{kr};
+
+}
+% no number at all
+{\renewcommand\subsection{\par\medskip\noindent}%
+\subsection Het skip.
+
+\subsection\label{ks} Tet skip. ks=\ref{ks};
+
+}
+{\renewcommand\subsection{\par\noindent\textbf{Claim.} }%
+\subsection Yod text.
+
+}
+{\let\subsection\S \renewcommand\subsection{\S~}%
+Kaf \subsection 3 sign.
+
+}
+% restored
+\subsection{Real}\label{kt} Lamed real. kt=\ref{kt};
+
+{\renewcommand\subsection{\byhand}\renewcommand\subsection[1]{\par\refstepcounter{subsection}\textbf{#1}\par}%
+\subsection{Back}\label{ku} Mem back. ku=\ref{ku};
+
+}
+\end{document}

@@ -1,0 +1,114 @@
+% mechanism: a definition that numbers its heading by hand steps every counter it names, in its order; the last
+%          `\refstepcounter` numbers the element (latex.ltx:14956-14967). One that calls a command it defined itself may
+%          give it the title
+% witness: dg-ga9701008 (six counters: its first Proposition is 1.4)
+% oracle:  pdflatex (TL 2025) 0 `!`: haa 1.1, hab hac 1.3, hbb hbc 2.3, hcb hcc hcd 3.3, hdb hdc 4.3, heb hed 5.3, hee 11,
+%          hfb 6.3, hfc 6.5, hfe 12, hgb 7.3, hhb hhc 8.3, ja 9.1, jb 9.2, jc 9.3, jd 9.4; "[7] one", "[7]two", "[7] three"
+% engines: 0.8.0 = hac 1.1, hbc 2.1, "B eta"; rust MAIN1772 = the same and 18 Errors; 2b393f447 = hab 1.1, hcb 3.1, "[7]one"
+% expect:  the numbers of TeX; the space after an option that is none stays
+% status:  RED (MAIN1772, 18 Errors; 2b393f447) -> GREEN (HEADNOARG r1)
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<subsection inlist="toc" labels="LABEL:haa" xml:id="S1.Thmthm1"> <tags> <tag>1.1</tag>`
+% row:     has `<subsection inlist="toc" labels="LABEL:hab" xml:id="S1.SS3"> <tags> <tag>1.3</tag>`
+% row:     has `<theorem class="ltx_theorem_thm" inlist="thm theorem:thm" labels="LABEL:hac" xml:id="S1.Thmthm3"> <tags> <tag>Theorem 1.3</tag>`
+% row:     has `<theorem class="ltx_theorem_lem" inlist="thm theorem:lem" labels="LABEL:had" xml:id="S1.Thmlem1"> <tags> <tag>Lemma 1.1</tag>`
+% row:     has `<equation labels="LABEL:hae" xml:id="S1.E1"> <tags> <tag>(1)</tag>`
+% row:     has `<subsection inlist="toc" labels="LABEL:hba" xml:id="S2.SS1"> <tags> <tag>2.1</tag>`
+% row:     has `<subsection inlist="toc" labels="LABEL:hbb" xml:id="S2.SS3"> <tags> <tag>2.3</tag>`
+% row:     has `<theorem class="ltx_theorem_thm" inlist="thm theorem:thm" labels="LABEL:hbc" xml:id="S2.Thmthm3"> <tags> <tag>Theorem 2.3</tag>`
+% row:     has `<theorem class="ltx_theorem_lem" inlist="thm theorem:lem" labels="LABEL:hbd" xml:id="S2.Thmlem1"> <tags> <tag>Lemma 2.1</tag>`
+% row:     has `<equation labels="LABEL:hbe" xml:id="S2.E2"> <tags> <tag>(2)</tag>`
+% row:     has `<subsection inlist="toc" labels="LABEL:hca" xml:id="S3.Thmthm1"> <tags> <tag>3.1</tag>`
+% row:     has `<subsection inlist="toc" labels="LABEL:hcb" xml:id="S3.SS3"> <tags> <tag>3.3</tag>`
+% row:     has `<theorem class="ltx_theorem_thm" inlist="thm theorem:thm" labels="LABEL:hcc" xml:id="S3.Thmthm3"> <tags> <tag>Theorem 3.3</tag>`
+% row:     has `<theorem class="ltx_theorem_lem" inlist="thm theorem:lem" labels="LABEL:hcd" xml:id="S3.Thmlem3"> <tags> <tag>Lemma 3.3</tag>`
+% row:     has `<equation labels="LABEL:hce" xml:id="S3.E3"> <tags> <tag>(3)</tag>`
+% row:     has `<subsection inlist="toc" labels="LABEL:hda" xml:id="S4.Thmthm1"> <tags> <tag>4.1</tag>`
+% row:     has `<subsection inlist="toc" labels="LABEL:hdb" xml:id="S4.SS3"> <tags> <tag>4.3</tag>`
+% row:     has `<theorem class="ltx_theorem_thm" inlist="thm theorem:thm" labels="LABEL:hdc" xml:id="S4.Thmthm3"> <tags> <tag>Theorem 4.3</tag>`
+% row:     has `<theorem class="ltx_theorem_lem" inlist="thm theorem:lem" labels="LABEL:hdd" xml:id="S4.Thmlem1"> <tags> <tag>Lemma 4.1</tag>`
+% row:     has `<equation labels="LABEL:hde" xml:id="S4.E4"> <tags> <tag>(4)</tag>`
+% row:     has `<subsection inlist="toc" labels="LABEL:hea" xml:id="S5.SS1"> <tags> <tag>5.1</tag>`
+% row:     has `<subsection inlist="toc" labels="LABEL:heb" xml:id="S5.SS3"> <tags> <tag>5.3</tag>`
+% row:     has `<theorem class="ltx_theorem_thm" inlist="thm theorem:thm" labels="LABEL:hec" xml:id="S5.Thmthm1"> <tags> <tag>Theorem 5.1</tag>`
+% row:     has `<theorem class="ltx_theorem_lem" inlist="thm theorem:lem" labels="LABEL:hed" xml:id="S5.Thmlem3"> <tags> <tag>Lemma 5.3</tag>`
+% row:     has `<equation labels="LABEL:hee" xml:id="S5.E11"> <tags> <tag>(11)</tag>`
+% row:     has `<subsection inlist="toc" labels="LABEL:hfa" xml:id="S6.SS1"> <tags> <tag>6.1</tag>`
+% row:     has `<subsection inlist="toc" labels="LABEL:hfb" xml:id="S6.SS3"> <tags> <tag>6.3</tag>`
+% row:     has `<theorem class="ltx_theorem_thm" inlist="thm theorem:thm" labels="LABEL:hfc" xml:id="S6.Thmthm5"> <tags> <tag>Theorem 6.5</tag>`
+% row:     has `<theorem class="ltx_theorem_lem" inlist="thm theorem:lem" labels="LABEL:hfd" xml:id="S6.Thmlem1"> <tags> <tag>Lemma 6.1</tag>`
+% row:     has `<equation labels="LABEL:hfe" xml:id="S6.E12"> <tags> <tag>(12)</tag>`
+% row:     has `<subsection inlist="toc" labels="LABEL:hga" xml:id="S7.SS1"> <tags> <tag>7.1</tag>`
+% row:     has `<subsection inlist="toc" labels="LABEL:hgb" xml:id="S7.SS3"> <tags> <tag>7.3</tag>`
+% row:     has `<theorem class="ltx_theorem_thm" inlist="thm theorem:thm" labels="LABEL:hgc" xml:id="S7.Thmthm1"> <tags> <tag>Theorem 7.1</tag>`
+% row:     has `<theorem class="ltx_theorem_lem" inlist="thm theorem:lem" labels="LABEL:hgd" xml:id="S7.Thmlem1"> <tags> <tag>Lemma 7.1</tag>`
+% row:     has `<equation labels="LABEL:hge" xml:id="S7.E13"> <tags> <tag>(13)</tag>`
+% row:     has `<subsection inlist="toc" labels="LABEL:hha" xml:id="S8.Thmthm1"> <tags> <tag>8.1</tag>`
+% row:     has `<subsection inlist="toc" labels="LABEL:hhb" xml:id="S8.SS3"> <tags> <tag>8.3</tag>`
+% row:     has `<theorem class="ltx_theorem_thm" inlist="thm theorem:thm" labels="LABEL:hhc" xml:id="S8.Thmthm3"> <tags> <tag>Theorem 8.3</tag>`
+% row:     has `<theorem class="ltx_theorem_lem" inlist="thm theorem:lem" labels="LABEL:hhd" xml:id="S8.Thmlem1"> <tags> <tag>Lemma 8.1</tag>`
+% row:     has `<equation labels="LABEL:hhe" xml:id="S8.E14"> <tags> <tag>(14)</tag>`
+% row:     has `<subsection inlist="toc" labels="LABEL:ja" xml:id="S9.SS1"> <tags> <tag>9.1</tag>`
+% row:     has `<subsection inlist="toc" labels="LABEL:jb" xml:id="S9.SS2"> <tags> <tag>9.2</tag>`
+% row:     has `<subsection inlist="toc" labels="LABEL:jc" xml:id="S9.SS3"> <tags> <tag>9.3</tag>`
+% row:     has `<subsection inlist="toc" labels="LABEL:jd" xml:id="S9.SS4"> <tags> <tag>9.4</tag>`
+% row:     count 3 `</tag>Macro</title>`
+% row:     has `<p xml:id="S9.SS5.p1.1">[7] one bracket.</p>`
+% row:     has `<p xml:id="S9.SS6.p1.1">[7]two bracket.</p>`
+% row:     has `[7] three bracket.`
+\documentclass{article}
+\setcounter{secnumdepth}{5}
+\newtheorem{thm}{Theorem}[section]\newtheorem{lem}{Lemma}[section]
+\newcounter{pan}\newcounter{note}[subsection]
+\newcommand\ttl{Macro}
+\makeatletter
+\def\known{}
+\newcommand\after[1]{\subsection{Plain}\label{#1b} #1b=\ref{#1b}; \begin{thm}\label{#1c} T. #1c=\ref{#1c};\end{thm}
+  \begin{lem}\label{#1d} L. #1d=\ref{#1d};\end{lem}\begin{equation}a\label{#1e}\end{equation} #1e=\ref{#1e}; #1f=\number\c@note;}
+\newcommand\twice[2]{\section{#1}{\renewcommand\subsection{#2}%
+  \subsection\label{#1a} Alpha. #1a=\ref{#1a};
+
+  \subsection Beta text.
+
+  }\after{#1}}
+\begin{document}
+% every step, in its order; the last \refstepcounter gives the number
+\twice{ha}{\par\refstepcounter{subsection}\refstepcounter{thm}\noindent\textbf{N} }
+\twice{hb}{\par\refstepcounter{thm}\refstepcounter{subsection}\noindent\textbf{N} }
+\twice{hc}{\par\refstepcounter{subsection}\refstepcounter{lem}\refstepcounter{thm}\noindent\textbf{N} }
+\twice{hd}{\par\global\advance\c@subsection by 1 \refstepcounter{thm}\noindent\textbf{N} }
+\twice{he}{\par\global\advance\c@lem\@ne\addtocounter{equation}{3}\refstepcounter{subsection}\noindent\textbf{N} }
+\twice{hf}{\par\refstepcounter{subsection}\stepcounter{note}\addtocounter{thm}{2}\noindent\textbf{N} }
+\twice{hg}{\par\stepcounter{note}\refstepcounter{subsection}\noindent\textbf{N} }
+\twice{hh}{\par\ifnum\c@secnumdepth>1 \stepcounter{subsection}\fi\refstepcounter{thm}\noindent\textbf{N} }
+% a command that the definition itself defines, then calls, may take the title
+\section{Own}
+{\def\nsec#1{\par\textbf{\thesubsection\ #1}\par}%
+{\def\subsection{\refstepcounter{subsection}\def\act{\nsec}\act}\subsection\ttl\label{ja} Gamma. ja=\ref{ja};
+
+}
+{\def\subsection{\refstepcounter{subsection}\renewcommand\known{\nsec}\known}\subsection\ttl\label{jb} Delta. jb=\ref{jb};
+
+}
+{\def\subsection{\refstepcounter{subsection}\@namedef{acti}{\nsec}\@nameuse{acti}}\subsection\ttl\label{jc} Epsilon. jc=\ref{jc};
+
+}}
+% one it defines and only compares takes none
+{\def\subsection{\def\act{x}\def\known{x}\par\refstepcounter{subsection}\ifx\act\known\noindent\fi\textbf{N} }%
+\subsection\label{jd} Zeta. jd=\ref{jd};
+
+}
+% the space after an option that is none
+{\renewcommand\subsection{\par\refstepcounter{subsection}\noindent\textbf{N} }%
+\subsection [7] one bracket.
+
+\subsection [7]two bracket.
+
+}
+{\renewcommand\subsection{\par\noindent\textbf{Run} }%
+\subsection [7] three bracket.
+
+}
+\end{document}

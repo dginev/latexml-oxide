@@ -1898,19 +1898,46 @@ fn extended_refused_definition(
   Some(Stored::Expandable(Rc::new(kept)))
 }
 
-/// The first token of the last argument of a locked heading's `\@startsection` call that carries the definition the lock
-/// refused ([`keep_refused_heading`]).
-pub const REFUSED_HEADING: &str = "\\lx@refused@heading";
+/// The first token, before its last letters, of a locked heading's last `\@startsection` argument that carries the
+/// definition the lock refused ([`keep_refused_heading`]): a macro of that definition's parameters, without a text.
+pub const REFUSED_HEADING: &str = "\\lx@refused@heading@";
 
-/// The locked headings whose number follows a refused redefinition.
-const HEADINGS_NUMBERED_AS_REDEFINED: [&str; 2] = ["\\paragraph", "\\subparagraph"];
+/// `name` with a number in letters, so that it reads back as itself (etoolbox.sty:1219-1234 `\etb@ifscanable`).
+fn lettered(name: &str, number: usize) -> Token {
+  let letters = number
+    .to_string()
+    .bytes()
+    .map(|digit| char::from(digit - b'0' + b'a'))
+    .collect::<String>();
+  crate::T_CS!(s!("{name}{letters}"))
+}
 
-/// The lock keeps a heading's binding, but the refused `definition` says whether TeX numbers it: the binding's
-/// `\@startsection` carries it in its last argument (read in latexml_engine `heading_number.rs`), in the redefinition's
-/// scope: a copy saved before it, `\let\oldparagraph\paragraph`, stays the class's (2305.00635, 2509.23656; OD #1564).
+/// What stands for `#1` … `#9` in that definition's text: a macro without parameters, as the kept heading is, holds none.
+fn heading_arguments() -> [Token; 9] {
+  std::array::from_fn(|n| lettered("\\lx@heading@argument@", n + 1))
+}
+
+/// The macro that `name`, such a first token, is.
+fn refused_holder(name: &Token) -> Option<Rc<Expandable>> {
+  match lookup_meaning(name) {
+    Some(Stored::Expandable(holder)) if is_refused_heading(name) => Some(holder),
+    _ => None,
+  }
+}
+
+fn is_refused_heading(name: &Token) -> bool {
+  name.with_cs_name(|cs| cs.starts_with(REFUSED_HEADING))
+}
+
+/// The lock keeps a heading's binding, but the refused `definition` says whether TeX numbers it and whether it takes a
+/// title: the binding's `\@startsection` carries it in its last argument (read in latexml_engine `heading_number.rs`), in the
+/// redefinition's scope: a copy saved before it, `\let\oldparagraph\paragraph`, stays the class's (2305.00635, 2509.23656).
+///
+/// Its text stands there as written, for what reads or edits the macro: `\patchcmd`, `\ifx` (2609.40030).
 pub fn keep_refused_heading(token: &Token, definition: &Stored, scope: Option<Scope>) {
   drop_heading_wrapper(token, definition, scope);
-  if !token.with_cs_name(|cs| HEADINGS_NUMBERED_AS_REDEFINED.contains(&cs)) {
+  // (a class's `\chapter` is put back and compared with the kernel's while the class loads, sect01.rs)
+  if kernel_heading(token).is_none() || token.spelled_as(&crate::T_CS!("\\chapter")) {
     return;
   }
   let (Stored::Expandable(refused), Some(Stored::Expandable(binding))) =
@@ -1918,25 +1945,88 @@ pub fn keep_refused_heading(token: &Token, definition: &Stored, scope: Option<Sc
   else {
     return;
   };
-  let (Some(ExpansionBody::Tokens(refused)), Some(ExpansionBody::Tokens(kept))) =
+  let (Some(ExpansionBody::Tokens(body)), Some(ExpansionBody::Tokens(kept))) =
     (refused.get_expansion(), binding.get_expansion())
   else {
     return;
   };
-  let (refused, kept) = (refused.unlist_ref(), kept.unlist_ref());
+  let kept = kept.unlist_ref();
   // (`\apptocmd`, `\g@addto@macro`: the heading as it was, with something added)
-  if refused.windows(kept.len()).any(|w| w == kept) {
+  if body.unlist_ref().windows(kept.len()).any(|w| w == kept) {
     return;
   }
-  let mut last = vec![crate::T_CS!(REFUSED_HEADING)];
-  for t in refused {
-    match t.get_catcode() {
-      // (the title, which is no part of the question)
-      Catcode::ARG => last.extend([crate::T_BEGIN!(), crate::T_END!()]),
-      _ => last.push(*t),
-    }
-  }
+  let last = match patched_heading(kept, body.unlist_ref()) {
+    Some(patched) => patched.to_vec(),
+    None => {
+      let arguments = heading_arguments().map(|t| Some(Cow::Owned(Tokens::new(vec![t]))));
+      let mut last = vec![refused_parameters(refused)];
+      last.extend(body.substitute_parameters(&arguments).unlist());
+      last
+    },
+  };
   set_heading_last_argument(token, &binding, last, scope);
+}
+
+/// The last argument of a `body` that is the `kept` call with a change in that argument alone: `\patchcmd` rebuilds the
+/// kept heading round the refused text it changed.
+fn patched_heading<'a>(kept: &[Token], body: &'a [Token]) -> Option<&'a [Token]> {
+  let at = heading_last_argument(kept)?;
+  let last = body.strip_prefix(&kept[..at])?;
+  let (marker, mut depth) = (last.first()?, 1);
+  let end = last.iter().position(|t| {
+    depth += t.group_step();
+    depth == 0
+  })?;
+  (end + 1 == last.len() && is_refused_heading(marker)).then(|| &last[..end])
+}
+
+/// The macro that holds the parameters of `refused`, the same one for a definition with the same parameters.
+fn refused_parameters(refused: &Expandable) -> Token {
+  let parameters = |defn: &Expandable| {
+    defn.get_parameters().map_or(Vec::new(), |p| {
+      let parameters = p.get_parameters().iter();
+      parameters
+        .map(|p| (p.name, p.optional, p.extra.clone()))
+        .collect()
+    })
+  };
+  let same =
+    |known: &Expandable| known.cs == refused.cs && parameters(known) == parameters(refused);
+  let mut serial = 0;
+  let mut name = lettered(REFUSED_HEADING, serial);
+  while let Some(known) = refused_holder(&name) {
+    if same(&known) {
+      return name;
+    }
+    serial += 1;
+    name = lettered(REFUSED_HEADING, serial);
+  }
+  let mut holder = refused.clone();
+  holder.expansion = None;
+  // (what is worked out from the text at a call, tokens.rs `substitution_plan`)
+  (holder.plan, holder.stored) = Default::default();
+  set_heading(
+    &name,
+    Stored::Expandable(Rc::new(holder)),
+    Some(Scope::Global),
+  );
+  name
+}
+
+/// The definition that the last argument of a heading's `\@startsection` carries ([`keep_refused_heading`]): its text as it
+/// stands there, which a patch may have changed, with the parameters its first token names.
+pub fn refused_heading(last: &Tokens) -> Option<Expandable> {
+  let (name, text) = last.unlist_ref().split_first()?;
+  let mut definition = (*refused_holder(name)?).clone();
+  let arguments = heading_arguments();
+  let argument = |t: &Token| {
+    let number = arguments.iter().position(|argument| argument == t);
+    number.map_or(*t, |n| crate::T_ARG!(n + 1))
+  };
+  definition.expansion = Some(ExpansionBody::Tokens(Tokens::new(
+    text.iter().map(argument).collect(),
+  )));
+  Some(definition)
 }
 
 /// A refused definition that is a plain `\@startsection` call replaces the wrapper a class's binding set round the heading
@@ -1996,6 +2086,22 @@ fn set_heading(token: &Token, heading: Stored, scope: Option<Scope>) {
   state_mut!().assign_internal(TableName::Meaning, token.get_cs_name(), heading, scope);
 }
 
+/// Where the sixth argument of the `\@startsection` call in the heading `kept` begins, after its `{`.
+fn heading_last_argument(kept: &[Token]) -> Option<usize> {
+  // (the call's own groups, whatever a class's wrapper has before it)
+  let call = T_CS!("\\@startsection");
+  let (mut depth, mut opened, mut called) = (0, 0, false);
+  kept
+    .iter()
+    .position(|t| {
+      called |= *t == call;
+      depth += if called { t.group_step() } else { 0 };
+      opened += usize::from(called && depth == 1 && t.group_step() > 0);
+      opened == 6
+    })
+    .map(|at| at + 1)
+}
+
 /// `token` as the heading `\@startsection{<type>}{<level>}{}{}{}{<last>}`, `binding` with its sixth argument set.
 fn set_heading_last_argument(
   token: &Token,
@@ -2007,16 +2113,10 @@ fn set_heading_last_argument(
     return;
   };
   let kept = kept.unlist_ref();
-  let (mut depth, mut closed) = (0, 0);
-  let Some(fifth) = kept.iter().position(|t| {
-    depth += t.group_step();
-    closed += usize::from(depth == 0 && t.group_step() < 0);
-    closed == 5
-  }) else {
+  let Some(at) = heading_last_argument(kept) else {
     return;
   };
-  let mut body = kept[..=fifth].to_vec();
-  body.push(crate::T_BEGIN!());
+  let mut body = kept[..at].to_vec();
   body.extend(last);
   body.push(crate::T_END!());
   let mut heading = binding.clone();

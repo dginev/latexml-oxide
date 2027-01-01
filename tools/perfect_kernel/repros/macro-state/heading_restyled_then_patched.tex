@@ -1,0 +1,81 @@
+% mechanism: the heading the lock keeps carries the text of the definition it refused, which every way to read or edit a
+%          macro finds: etoolbox's and xpatch's commands, `\g@addto@macro`, `\def` and `\edef` of the old text, a copy,
+%          `\ifx` (tex.web 507), `\meaning`; and it is the patched text that says what the heading does
+% witness: 2609.40030 (`\patchcmd{\paragraph}{1.5ex plus 0.5ex minus .2ex}{0pt}{}{\PackageError…}`)
+% oracle:  pdflatex (TL 2025) 0 `!`: every line below, ka 1, kb 2, kc 1, kd 3, ke 2
+% engines: 0.8.0 = no `\patchcmd` patches; rust MAIN1772 = `\paragraph` and `\subparagraph` alone do; 2b393f447 = none
+% expect:  the same words at every level; an equal redefinition `\ifx`-equal, a patched one not
+% status:  RED (MAIN1772, 2b393f447) -> GREEN (HEADNOARG r1)
+% requires: xpatch.sty
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<p xml:id="S1.p1.1">section styled: has yes patchcmd yes new yes old no xpatchcmd yes pretocmd yes has yes apptocmd yes has yes addto yes def yes edef yes copy yes itself yes again same patched differ meaning yes.</p>`
+% row:     has `<p xml:id="S1.p2.1">section by hand: has yes patchcmd yes new yes old no xpatchcmd yes pretocmd yes has yes apptocmd yes has yes addto yes def yes edef yes copy yes itself yes again same patched differ meaning yes.</p>`
+% row:     has `<p xml:id="S1.p3.1">subsection styled: has yes patchcmd yes new yes old no xpatchcmd yes pretocmd yes has yes apptocmd yes has yes addto yes def yes edef yes copy yes itself yes again same patched differ meaning yes.</p>`
+% row:     has `<p xml:id="S1.p4.1">subsection by hand: has yes patchcmd yes new yes old no xpatchcmd yes pretocmd yes has yes apptocmd yes has yes addto yes def yes edef yes copy yes itself yes again same patched differ meaning yes.</p>`
+% row:     has `<p xml:id="S1.p5.1">subsubsection styled: has yes patchcmd yes new yes old no xpatchcmd yes pretocmd yes has yes apptocmd yes has yes addto yes def yes edef yes copy yes itself yes again same patched differ meaning yes.</p>`
+% row:     has `<p xml:id="S1.p6.1">subsubsection by hand: has yes patchcmd yes new yes old no xpatchcmd yes pretocmd yes has yes apptocmd yes has yes addto yes def yes edef yes copy yes itself yes again same patched differ meaning yes.</p>`
+% row:     has `<p xml:id="S1.p7.1">paragraph styled: has yes patchcmd yes new yes old no xpatchcmd yes pretocmd yes has yes apptocmd yes has yes addto yes def yes edef yes copy yes itself yes again same patched differ meaning yes.</p>`
+% row:     has `<p xml:id="S1.p8.1">paragraph by hand: has yes patchcmd yes new yes old no xpatchcmd yes pretocmd yes has yes apptocmd yes has yes addto yes def yes edef yes copy yes itself yes again same patched differ meaning yes.</p>`
+% row:     has `<p xml:id="S1.p9.1">subparagraph styled: has yes patchcmd yes new yes old no xpatchcmd yes pretocmd yes has yes apptocmd yes has yes addto yes def yes edef yes copy yes itself yes again same patched differ meaning yes.</p>`
+% row:     has `<p xml:id="S1.p10.1">subparagraph by hand: has yes patchcmd yes new yes old no xpatchcmd yes pretocmd yes has yes apptocmd yes has yes addto yes def yes edef yes copy yes itself yes again same patched differ meaning yes.</p>`
+% row:     has `<subsection inlist="toc" labels="LABEL:ka" xml:id="note1"> <tags> <tag>1</tag>`
+% row:     has `<subsection inlist="toc" labels="LABEL:kb" xml:id="note2"> <tags> <tag>2</tag>`
+% row:     has `<subsection inlist="toc" labels="LABEL:kc" xml:id="para1"> <tags> <tag>1</tag>`
+% row:     has `<subsection inlist="toc" labels="LABEL:kd" xml:id="note3"> <tags> <tag>3</tag>`
+% row:     has `<subsection inlist="toc" labels="LABEL:ke" xml:id="para2"> <tags> <tag>2</tag>`
+\documentclass{article}
+\setcounter{secnumdepth}{5}
+\usepackage{etoolbox,xpatch}
+\newcounter{para}\newcounter{note}
+\makeatletter
+\newcommand\say[1]{\g@addto@macro\line{ #1 }\expandafter\g@addto@macro\expandafter\line\expandafter{\res}}
+\newcommand\has[2]{\ifpatchable#1{#2}{\def\res{yes}}{\def\res{no}}}
+\newcommand\meanshas[2]{\edef\xa{\meaning#1}\edef\xb{\detokenize{#2}}%
+  \expandafter\expandafter\expandafter\in@\expandafter\expandafter\expandafter{\expandafter\xb\expandafter}\expandafter{\xa}%
+  \ifin@\def\res{yes}\else\def\res{no}\fi}
+\newcommand\same[2]{\ifx#1#2\def\res{same}\else\def\res{differ}\fi}
+% #1 the heading, #2 its name, #3 a piece of its definition, #4 what replaces it, #5 the definition
+\newcommand\edits[5]{\def\line{}%
+  {#5\has#1{#3}\say{has}}%
+  {#5\patchcmd#1{#3}{#4}{\def\res{yes}}{\def\res{no}}\say{patchcmd}\has#1{#4}\say{new}\has#1{#3}\say{old}}%
+  {#5\xpatchcmd#1{#3}{#4}{\def\res{yes}}{\def\res{no}}\say{xpatchcmd}}%
+  {#5\pretocmd#1{\relax}{\def\res{yes}}{\def\res{no}}\say{pretocmd}\has#1{#3}\say{has}}%
+  {#5\apptocmd#1{\relax}{\def\res{yes}}{\def\res{no}}\say{apptocmd}\has#1{#3}\say{has}}%
+  {#5\g@addto@macro#1{\relax}\has#1{#3}\say{addto}}%
+  {#5\expandafter\def\expandafter#1\expandafter{#1\relax}\has#1{#3}\say{def}}%
+  {#5\edef#1{\unexpanded\expandafter{#1}\relax}\has#1{#3}\say{edef}}%
+  {#5\let\mine#1\patchcmd\mine{#3}{#4}{}{}\has\mine{#4}\say{copy}\has#1{#3}\say{itself}}%
+  {#5\let\mine#1#5\same\mine#1\say{again}\patchcmd#1{#3}{#4}{}{}\same\mine#1\say{patched}}%
+  {#5\meanshas#1{#3}\say{meaning}}%
+  \par\noindent #2: \line.\par}
+\newcommand\all[3]{%
+  \edits#1{#2 styled}{1.5ex}{2ex}{\renewcommand#1{\@startsection{#2}{#3}{\z@}{1.5ex \@plus 1ex}{1em}{\normalfont\bfseries}}}%
+  \edits#1{#2 by hand}{\refstepcounter{para}}{\refstepcounter{note}}{\renewcommand#1{\par\refstepcounter{para}\noindent\textbf{No.} }}}
+\begin{document}
+\section{One}
+\all\section{section}{1}
+\all\subsection{subsection}{2}
+\all\subsubsection{subsubsection}{3}
+\all\paragraph{paragraph}{4}
+\all\subparagraph{subparagraph}{5}
+% the patched text is what is read, of the heading and of a patched copy
+\newcommand\byhand{\renewcommand\subsection{\par\refstepcounter{para}\noindent\textbf{No.} }}
+\newcommand\repatch[3]{\patchcmd#1{\refstepcounter{#2}}{\refstepcounter{#3}}{}{}}
+{\byhand\repatch\subsection{para}{note}%
+\subsection\label{ka} Alpha. ka=\ref{ka};
+
+\subsection\label{kb} Beta. kb=\ref{kb};
+
+\repatch\subsection{note}{para}%
+\subsection\label{kc} Gamma. kc=\ref{kc};
+
+}
+{\byhand\let\mine\subsection\repatch\mine{para}{note}%
+\mine\label{kd} Delta. kd=\ref{kd};
+
+\subsection\label{ke} Epsilon. ke=\ref{ke};
+
+}
+\end{document}

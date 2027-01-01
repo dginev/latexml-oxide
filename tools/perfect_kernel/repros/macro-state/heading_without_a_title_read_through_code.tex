@@ -1,0 +1,147 @@
+% mechanism: what the refused definition does is read through lengths, `\ifthenelse`, `\csname`, ltcmd,
+%          copies, own macros
+% witness: 1404.7044 (`\ifthenelse`), math0701479 (`\renewcommand\@seccntformat` before `\@startsection`)
+% oracle:  pdflatex (TL 2025) 0 `!`: ka 1.1, kb 1.2, kc 1.3, ke 1.6, kf 1.8, kh 1.10, ki 1.11, kj 1.12, kk
+%          1.13, kl 1.16, km 1.3, kn 1.17
+% engines: 0.8.0 = 10 references dangle; rust MAIN1772 = the same and 14 Errors
+% expect:  every key names what TeX names; `\@ifnextchar`, `\futurelet` and `\@ifundefined` before a title
+%          still read it
+% status:  RED (MAIN1772, 14 Errors) -> GREEN (HEADNOARG)
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     count 19 `<subsection `
+% row:     count 2 `<paragraph `
+% row:     has `<subsection inlist="toc" labels="LABEL:ka" xml:id="S1.SS1"> <tags> <tag>1.1</tag>`
+% row:     has `<subsection inlist="toc" labels="LABEL:kb" xml:id="S1.SS2"> <tags> <tag>1.2</tag>`
+% row:     has `<subsection inlist="toc" labels="LABEL:kc" xml:id="S1.SS3"> <tags> <tag>1.3</tag>`
+% row:     has `<subsection inlist="toc" labels="LABEL:ke" xml:id="S1.SS6"> <tags> <tag>1.6</tag>`
+% row:     has `<subsection inlist="toc" labels="LABEL:kf" xml:id="S1.SS8"> <tags> <tag>1.8</tag>`
+% row:     has `<subsection inlist="toc" labels="LABEL:kg" xml:id="S1.SS9"> <tags> <tag>1.9</tag>`
+% row:     has `<subsection inlist="toc" labels="LABEL:kh" xml:id="S1.SS10"> <tags> <tag>1.10</tag>`
+% row:     has `<subsection inlist="toc" labels="LABEL:ki" xml:id="S1.SS11"> <tags> <tag>1.11</tag>`
+% row:     has `<subsection inlist="toc" labels="LABEL:kj" xml:id="S1.SS12"> <tags> <tag>1.12</tag>`
+% row:     has `<subsection inlist="toc" labels="LABEL:kk" xml:id="S1.SS13"> <tags> <tag>1.13</tag>`
+% row:     has `<subsection inlist="toc" labels="LABEL:kl" xml:id="S1.SS16"> <tags> <tag>1.16</tag>`
+% row:     has `<paragraph inlist="toc" labels="LABEL:km" xml:id="S1.para3"> <tags> <tag>1.3</tag>`
+% row:     has `<subsection inlist="toc" labels="LABEL:kn" xml:id="S1.SS17"> <tags> <tag>1.17</tag>`
+% row:     count 1 `<title><tag close=" ">1</tag>One</title>`
+% row:     count 2 `<title><tag close=" ">1.1</tag></title>`
+% row:     count 1 `<title><tag close=" ">1.2</tag>Named</title>`
+% row:     count 2 `<title><tag close=" ">1.3</tag></title>`
+% row:     count 1 `<title><tag close=" ">1.4</tag> Named</title>`
+% row:     count 1 `<title><tag close=" ">1.5</tag></title>`
+% row:     count 1 `<title><tag close=" ">1.6</tag>Look</title>`
+% row:     count 1 `<title><tag close=" ">1.7</tag>Look</title>`
+% row:     count 1 `<title><tag close=" ">1.8</tag>Next</title>`
+% row:     count 1 `<title><tag close=" ">1.9</tag>Undef</title>`
+% row:     count 1 `<title><tag close=" ">1.10</tag></title>`
+% row:     count 1 `<title><tag close=" ">1.11</tag></title>`
+% row:     count 1 `<title><tag close=" ">1.12</tag></title>`
+% row:     count 1 `<title><tag close=" ">1.13</tag></title>`
+% row:     count 1 `<title><tag close=" ">1.14</tag>Named</title>`
+% row:     count 1 `<title><tag close=" ">1.15</tag></title>`
+% row:     count 1 `<title><tag close=" ">1.16</tag></title>`
+% row:     count 1 `<title><tag close=" ">1.2</tag></title>`
+% row:     count 1 `<title>Upsilon</title>`
+% row:     count 1 `<title><tag close=" ">1.17</tag>Chi</title>`
+% row:     has `<p xml:id="S1.SS4.p1.1">Delta.</p>`
+% row:     has `<p xml:id="S1.SS5.p1.1">Epsilon.</p>`
+% row:     has `<p xml:id="S1.SS7.p1.1">Eta.</p>`
+% row:     has `<p xml:id="S1.SS15.p1.1">Omicron.</p>`
+% row:     has `<p xml:id="S1.para1.p1.1">Rho.</p>`
+% row:     has `<p xml:id="S1.para2.p1.1">[x] Sigma.</p>`
+% row:     has `<p xml:id="S1.SS16.SSS0.Px1.p1.1">Phi.</p>`
+\documentclass{article}
+\usepackage{ifthen}
+\newlength\bps \setlength\bps{3pt}
+\newcounter{para}[section]\renewcommand\thepara{\thesection.\arabic{para}}
+\makeatletter
+\let\oldsubsection\subsection
+\def\pnf#1{\textbf{#1.}}
+\newcommand\process[1][]{\processii{#1}}\newcommand\processii[2]{\par\textbf{\thesubsection\ #1#2}\par}
+\def\dosub{\ifx\next[\let\n\withopt\else\def\n{\withopt[]}\fi\n}\def\withopt[#1]#2{\process[#1]{#2}}
+\newcommand\plain{\par\noindent\textbf{\thesubsection} }
+\def\titled{\renewcommand{\@seccntformat}[1]{(\csname the##1\endcsname)\hspace{1ex}}\@startsection{subsection}{2}{0mm}{-\baselineskip}{1ex}{\bfseries}}
+\def\tmpa{}\def\tmpb{}
+\newcommand\adds[1]{\def\tmpa{}\def\tmpb{#1}\ifx\tmpa\tmpb\else{\hspace{1ex}#1}\fi}
+\begin{document}
+\section{One}
+{\renewcommand\subsection[1][]{\vskip\bps\par\refstepcounter{subsection}\noindent\pnf\thesubsection\hskip 1.2ex\ifthenelse{\equal{#1}{}}{}{\textbf{#1.}\hskip 1.2ex}\ignorespaces}%
+\subsection \label{ka} Alpha. ka=\ref{ka};
+
+\subsection[Named]\label{kb} Beta. kb=\ref{kb};
+
+}
+{\renewcommand\subsection[1][]{\titled{\adds{#1}}}%
+\subsection\label{kc} Gamma. kc=\ref{kc};
+
+\subsection[Named] Delta.
+
+}
+{\renewcommand\subsection{\par\addvspace{3pt}\vspace{2pt}\leavevmode\textbf{\refstepcounter{subsection}\thesubsection.}\hspace{1ex}\markboth{a}{b}\addcontentsline{toc}{subsection}{\thesubsection}\setcounter{equation}{0}\large\normalsize\ignorespaces}%
+\subsection Epsilon.
+
+}
+{\renewcommand\subsection{\refstepcounter{subsection}\futurelet\next\dosub}%
+\subsection{Look}\label{ke} Zeta. ke=\ref{ke};
+
+\subsection[S]{Look} Eta.
+
+}
+{\renewcommand\subsection{\refstepcounter{subsection}\@ifnextchar[{\process}{\process[x]}}%
+\subsection{Next}\label{kf} Theta. kf=\ref{kf};
+
+}
+{\renewcommand\subsection{\@ifundefined{nonesuch}{\refstepcounter{subsection}\plain}{\oldsubsection}}%
+\subsection{Undef}\label{kg} Iota.
+
+}
+{\renewcommand\subsection{\csname refstepcounter\endcsname{subsection}\csname plain\endcsname}%
+\subsection\label{kh} Kappa. kh=\ref{kh};
+
+}
+{\DeclareRobustCommand\subsection{\refstepcounter{subsection}\plain}%
+\subsection\label{ki} Lambda. ki=\ref{ki};
+
+}
+{\RenewDocumentCommand\subsection{}{\refstepcounter{subsection}\plain}%
+\subsection\label{kj} Mu. kj=\ref{kj};
+
+}
+{\RenewDocumentCommand\subsection{O{}}{\refstepcounter{subsection}\plain\textbf{#1} }%
+\subsection\label{kk} Nu. kk=\ref{kk};
+
+\subsection[Named] Xi.
+
+}
+{\renewcommand\subsection[1]{\refstepcounter{subsection}\plain\textbf{#1} }%
+\subsection \textbf Omicron.
+
+}
+{\renewcommand\subsection{\ifnum\c@secnumdepth>1 \refstepcounter{subsection}\fi\plain}%
+\subsection\label{kl} Pi. kl=\ref{kl};
+
+}
+{\renewcommand\subsection{\stepcounter{para}\par\textbf{\thepara} }%
+\subsection Rho.
+
+\subsection[x] Sigma.
+
+}
+{\let\oldpar\paragraph \renewcommand\paragraph{\par\refstepcounter{para}\thepara\ }\let\newpar\paragraph \renewcommand\paragraph{\medskip\newpar}%
+\paragraph\label{km} Tau. km=\ref{km};
+
+\oldpar{Upsilon} Phi.
+
+}
+{\let\subsection\S \DeclareRobustCommand\subsection{Sub.~}%
+Omega \subsection 4 robust.
+
+}
+{\let\paragraph\S \let\old\paragraph \renewcommand\paragraph{\old\,}%
+Alef \paragraph 5 copy.
+
+}
+\subsection{Chi}\label{kn} Psi. kn=\ref{kn};
+\end{document}
