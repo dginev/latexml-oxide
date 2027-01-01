@@ -870,7 +870,10 @@ fn input_definitions_impl(
         || lookup_bool(&s!("{fkey}:requested_by_binding"))
         || lookup_bool(&s!("{fkey}:loaded_by_preload"));
       let own_handler = repeat_handler(fkey, opt)?.filter(|_| own_handler_applies);
-      let handler = own_handler.unwrap_or_else(|| T_CS!(s!("\\ds@{}", opt)));
+      let handler = match own_handler {
+        Some(handler) => handler,
+        None => T_CS!(s!("\\ds@{}", opt)),
+      };
       // A handler `\ProcessOptions` consumed (`\relax`, or `\@empty` while it runs; latex.ltx:18568, :18594), or
       // none, applies nothing: the first load's options stand, as in LaTeX and Perl.
       if lookup_definition(&handler)?.is_none()
