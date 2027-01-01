@@ -126,7 +126,11 @@ fn set_matrix_columns(preamble: &Tokens) -> Result<()> {
     .filter(|t| *t != T_CS!("\\hfil"))
     .collect();
   let (mut columns, mut repeated, mut repeating, mut text) = (Vec::new(), Vec::new(), false, false);
-  for letter in preamble.to_string().chars().filter(|c| !c.is_whitespace()) {
+  for letter in preamble
+    .to_string()
+    .chars()
+    .filter(|c| !c.is_whitespace() && !"{}".contains(*c))
+  {
     let align = match letter {
       'l' => Align::Left,
       'c' => Align::Center,

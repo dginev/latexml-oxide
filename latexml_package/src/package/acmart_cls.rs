@@ -313,12 +313,15 @@ yysep={,},notesep={, }}}
   DefConstructor!("\\lx@acm@addresspart@{}{}",
     "<ltx:text class='ltx_affiliation_#1' _noautoclose='1'>#2</ltx:text>",
     mode => "restricted_horizontal", enter_horizontal => true);
-  // The parts are these where an author or an address is digested; elsewhere each name is the class's own macro, by
-  // format (below), which puts its argument back into the text: `\state $W(X) \gets …$` (2006.08949), `\state update
-  // $\theta$` (2408.02993).
+  // The parts are these where an author, an address or a note cut from one (2409.11440) is digested; elsewhere each name
+  // is the class's own macro, by format (below), which puts its argument back into the text: `\state $W(X) \gets …$`
+  // (2006.08949), `\state update $\theta$` (2408.02993).
   DefMacro!("\\lx@acm@name{}", sub[(part)] {
     let in_address = rehearsing_author_fields()
-      || matches!(lookup_string("lx_frontmatter_item").as_str(), "ltx:creator" | "ltx:contact");
+      || matches!(
+        lookup_string("lx_frontmatter_item").as_str(),
+        "ltx:creator" | "ltx:contact" | "ltx:note"
+      );
     Ok(Tokens!(T_CS!(s!("\\lx@acm@{}@{part}", if in_address { "address" } else { "class" }))))
   });
   // (each with its one argument: the frontmatter carries such a command round each line it cuts, 1905.10289)
