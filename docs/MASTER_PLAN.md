@@ -188,6 +188,18 @@ techniques against them; its entries 120-122 are decided, §3.1), `ADV_HOOKSTORE
 main session re-ran of it. A defect a study finds on the way becomes a row at once (KLUWEROPENING is the first). When a
 study's direction is taken, its first steps become rows of the theme it belongs to, citing the report.
 
+Studies of 2026-12-31, all in the reports directory with that date:
+
+- `ADV_TRAJECTORY` (asked by DG): is the direction sound, or are the core changes destabilizing? Its answer: sound, but a
+  nightly run over 100,000-200,000 papers should stand before each further shared change. Three questions are with DG.
+- `ENVMATRIX_A`, `_B`, `_C`: every environment of LaTeX and the common packages in single files beside pdflatex; the guard
+  tests of #1780 and 52 rows come from it.
+- The papers worse than 0.8.0: `MAP_WORSE2` (which of 2,310 still are), `RC_WORSE3_A`, `_B`, `_C`, `RC_KNOWNCAUSE`,
+  `RC_PUSHBACK2602`, `RC_STACKOVER`, `RC_AUTHORTWICE`, `PLAN_CAPTWO`.
+- Plans attacked with real papers before their writer: `HOSTILE_BINDGAPS3` to `6`, `HOSTILE_KERNGAPS`,
+  `HOSTILE_KNOWNCAUSE_A`, `_B`, `HOSTILE_BLOCKTRIAL`. `PLAN_SINGLES13` holds nine small v0.8.1 tasks.
+- `PERF_PICTEXXSLTMATCH`: where the stylesheets spend their time on PiCTeX pages.
+
 ## 4. Method: isolate, test, then fix faithfully (DG 2026-11-23)
 
 1. **Reproduce** on the current binary, same host, verbose. Judge by `Status:conversion` and ANSI-stripped logs.

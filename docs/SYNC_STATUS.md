@@ -184,7 +184,7 @@ Rust error fixes to [`archive/SYNC_SESSIONS_2026-12.md`](archive/SYNC_SESSIONS_2
     clause excluding `DISPLAY_BOUND` frames; after EQNARRAYEMPTY, same file `tex_paragraph.rs`; also `stomach.rs`: never
     open beside GROUPDEPTHLIMIT, CYCLEMOUTHPOS or PARSCAN); 2
   - PSCUSTOMBODY — [binding] #1699: the body of `\pscustom` is dropped without a message (Rust-only); the `wmf:` special is
-    empty in the PDF too; one Warning per `\pscustom` (`PLAN_PICTUREPAR`); 2
+    empty in the PDF too; one Warning per `\pscustom` (`PLAN_PICTUREPAR`); plan `PLAN_SINGLES13`; 2
   - FLOATCENTER — [schema] a box built inside a capture (`{center}`, `\parbox`) inside a float is judged against the
     capture, so a minipage of sub-floats becomes `logical-block`: invalid `ltx:block` (3 Errors) or panels cut
     from their sub-captions silently; since #1556 (2008.11713). One filter in `block_insertion.rs::insert_block_as`;
@@ -196,7 +196,7 @@ Rust error fixes to [`archive/SYNC_SESSIONS_2026-12.md`](archive/SYNC_SESSIONS_2
     pst-bspline, pst-bezier, pndraw, pst-magneticfield, pst-solarsystem); Perl tries `<name>.tex` first for a type-less
     request (Package.pm:2096-2097). Suspected site: `content.rs` `input()`, the plain content branch, which hands
     `input_definitions` the bare name. Minimal: `\usepackage{pst-solides3d}\usepackage{pst-node}` against
-    `\usepackage{pst-node}` alone (the plan's `d13_solides_then_node`, `d13c_node_only_CONTROL`); 1
+    `\usepackage{pst-node}` alone (the plan's `d13_solides_then_node`, `d13c_node_only_CONTROL`); plan `PLAN_SINGLES13`; 1
   - AMSREFSCOMPOUND — [binding] amsrefs compound fields (`book={title={…}, editor={…}}`, `conference`, `translation`,
     `reprint`) stay one raw `bib-data`, none of their words printed (Perl alike): 65 of 268 amsrefs papers. A
     recursive key-list parse in `amsrefs_sty.rs`, print rows in `make_bibliography.rs`. v0.8.1 by DG 2026-12-30;
@@ -212,7 +212,7 @@ Rust error fixes to [`archive/SYNC_SESSIONS_2026-12.md`](archive/SYNC_SESSIONS_2
     `\preto{\cite}{\stepcounter{…}}`: the hook on the locked `\cite` is lost, and since #1608 the document's own
     `\bibliography` stands, whose guard reads 0 (2302.09992: 30 entries; Perl prints the list). `\preto`/`\appto`
     open no window on a call-owning locked binding (`etoolbox_sty/join.rs`); the full cure is PRETOWRAP (v0.8.2):
-    a narrow one here or a ruling to wait; `RC_LOSTBIB` A1; 3
+    a narrow one here or a ruling to wait; `RC_LOSTBIB` A1; plan `PLAN_SINGLES13`; 3
   - FATALSHRUNK — [diagnostics] papers Fatal in both full runs whose page is now empty: 10 of 18 convert on 31 Dec.
     Left: `\arab@insert` in arabxetex papers (2012.11204, 2206.04503: row BACKENDCODES), an old l3keys or xparse the
     paper ships (1303.3705, 1305.2825, 2010.13675: OLDEXPL3NAMES), a lone `$` (math0103239), 99 Errors and the time
@@ -256,7 +256,7 @@ Rust error fixes to [`archive/SYNC_SESSIONS_2026-12.md`](archive/SYNC_SESSIONS_2
     and a locator on the Error (`color_sty.rs:371`); `RC_COLORBRACKET`, `BRIEF_COLORBRACKET`; 1
   - EQNNUMARGS — [math] imsart-family `\eqntext` redefines `\@eqnnum` with two arguments that eat latex.ltx's
     `\stepcounter{equation}` after it (latex.ltx:15795); ours has nothing after it: 10 Errors (1 paper).
-    `sect07.rs:807`; `RC_SINGLES2` L; 3
+    `sect07.rs:807`; `RC_SINGLES2` L; plan `PLAN_SINGLES13`; 3
   - MAKETITLETHEFOOTNOTE — [frontmatter] a refused class `\maketitle` loses its closing `\renewcommand\thefootnote`:
     symbol marks for notes 1-13, and `Counter too large` since #1555 (1609.04982; Taylor & Francis classes, 41
     census papers); also `mark="$\star$"` as TeX source in an attribute. `RC_SINGLES3` Q; 3
@@ -268,7 +268,7 @@ Rust error fixes to [`archive/SYNC_SESSIONS_2026-12.md`](archive/SYNC_SESSIONS_2
     `RC_TIME2`; 3
   - IOPLPPT — [binding] no binding for the `ioplppt` class (`\eqnobysec`, `\submitted`, `\review`, `\Or`, `\ii`,
     `\fref`, `\sref`, `\eref`): 23 census papers (hep-ph9602260, 30,547 words); build on `iopart_cls.rs`;
-    `RC_SINGLES`; 3
+    `RC_SINGLES`; plan `PLAN_SINGLES13`; 3
   - HREFRENEW — [binding] a paper's own renewed `\href` is refused under the ar5iv preload (1910.03865; old, not a
     regression); repro `t/href2.tex` of `RC_LOSTTEXT`; 1
   - AUTONUMBRACKET — [binding] a paper's `\def\[#1\]{\begin{align}#1\end{align}}` followed by autonum: our binding
@@ -283,12 +283,13 @@ Rust error fixes to [`archive/SYNC_SESSIONS_2026-12.md`](archive/SYNC_SESSIONS_2
   - VALHTML — [post] #1668, #1669, #1666: no block element inside a `<span>` or `mtext`: Perl's `$context` protocol
     completed for the five templates that ignore it (1801.09686, 1303.6710, 2301.03290); stage 1 before the freeze; 3
   - INTERTEXTPARS — [post] #1670: `\intertext` holding two paragraphs keeps the first only; the hoist takes every child
-    node. Whether the text becomes blocks between two tables is DG's (the span-table model); 2
+    node. Whether the text becomes blocks between two tables is DG's (the span-table model); plan `PLAN_SINGLES13`; 2
   - MAINFILEPICK — [io] #1680: a macro or fragment file is converted in place of the paper (three causes: two shared with
-    Perl, one ours); needs a pick-diff over a population before it lands; 3
-  - EMPTYINPUTINFO — [diagnostics] #1681: an input with no content converts clean (DG 2026-12-30) and says so in one Info; 1
+    Perl, one ours); needs a pick-diff over a population before it lands; plan `PLAN_SINGLES13`; 3
+  - EMPTYINPUTINFO — [diagnostics] #1681: an input with no content converts clean (DG 2026-12-30) and says so in one Info;
+    plan `PLAN_SINGLES13`; 1
   - C1CHARS — [io] #1695: bytes 0x80-0x9F of an undeclared 8-bit input reach the page as C1 control characters (Rust-only
-    for raw bytes; Perl writes a space; `mouth.rs` `decode_char`); parent question UNDECL8BITENC; 2
+    for raw bytes; Perl writes a space; `mouth.rs` `decode_char`); parent question UNDECL8BITENC; plan `PLAN_SINGLES13`; 2
   - PROVIDERSCRATCH — [binding] a `\providecommand` loop that keeps its own scratch name goes Fatal (1807.06490,
     1612.06332); `RC_FATAL2ND`, brief SINGLES14; 1
   - AUOPR — [binding] jasatex.cls and `\AU@opr` (32 papers, physics0611022; TeX's first Error is "Extra \endgroup" in
