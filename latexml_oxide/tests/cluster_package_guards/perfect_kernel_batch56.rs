@@ -1024,6 +1024,7 @@ After.
 
 /// codebox.sty:268 sets `listing only` from the ENCLOSING environment before
 /// its `\DeclareTCBListing` box; the C body must stay a listing.
+/// (`{demo}`, which no argument takes, is its first line: pdflatex prints it, tcolorbox.sty:2735.)
 #[test]
 fn tcb_listing_mode_set_by_the_enclosing_environment_is_honoured() {
   let tex = r"\documentclass{article}
@@ -1042,7 +1043,10 @@ After.
   let (stderr, xml) = convert(tex, true);
   assert_eq!(error_count(&stderr), 0, "{stderr}");
   assert!(!stderr.contains("misdefined"), "{stderr}");
-  assert!(xml.contains("I2luY2x1ZGUgPHN0ZGlvLmg+"), "{xml}");
+  assert!(
+    xml.contains("data=\"e2RlbW99CiNpbmNsdWRlIDxzdGRpby5oPgppbnQgbWFpbigpe3JldHVybiAwO30=\""),
+    "{xml}"
+  );
   assert!(xml.contains("After."), "{xml}");
 }
 
