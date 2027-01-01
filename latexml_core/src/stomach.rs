@@ -3455,7 +3455,7 @@ fn run_unless<T>(
 /// with a clean Fatal long before the RSS soft cap. Caller must already hold
 /// the stomach borrow and have appended past the activation size.
 #[inline]
-fn cycle_guard_record(st: &mut Stomach, d: &Digested, progress: u64) {
+fn cycle_guard_record(st: &mut Stomach, d: &Digested, progress: u64, position: u64) {
   // Once a fatal is pending, further detection work is pointless — the raise
   // happens at the NEXT `check_timeout` tick, which (since PR #249 review
   // P2-6) every digestion loop runs per iteration (`digest_next_body`,
@@ -3525,13 +3525,14 @@ fn cycle_guard_record(st: &mut Stomach, d: &Digested, progress: u64) {
     // a loop at once: a moving counter cannot tell a finite `\loop` from Paul Taylor's diagram macros'
     // `\advance\cdbfl1 \repeat` (0805.0686, 0808.1477, 1812.11491, math0609583), so a longer finite loop is left to run.
     // A line read by `\read`/`\readline` moves both spans, so a loop over a file's equal lines is no loop
-    // (repro expansion-primitives/cycle_guard_read_loop_lines).
+    // (repro expansion-primitives/cycle_guard_read_loop_lines), and so does the place the Mouths have read to: a
+    // file's equal lines are input that advances (2212.12207, 2412.12807, 2110.10556; OD #1648).
     // (a box's span past `usize::MAX` tokens is the longest one, on a 32-bit target)
     let span = usize::try_from(progress.saturating_sub(st.cycle_progress)).unwrap_or(usize::MAX);
     st.cycle_spans
-      .push(span, crate::cycle_guard::take_span_salt());
+      .push(span, crate::cycle_guard::take_span_salt() ^ position);
     st.cycle_spans_raw
-      .push(span, crate::cycle_guard::take_input_salt());
+      .push(span, crate::cycle_guard::take_input_salt() ^ position);
     st.cycle_progress = progress;
     st.cycle_records += 1;
     let period = st.cycle_guard.push(d.cycle_fingerprint(), 0);
@@ -3713,10 +3714,10 @@ where I: IntoIterator<Item = Digested> {
   // Runaway territory: record each appended box into the cycle guard, with
   // the gullet's progress (read outside the stomach borrow).
   drop(st);
-  let progress = gullet::token_progress();
+  let (progress, position) = (gullet::token_progress(), gullet::read_position());
   let mut st = stomach_mut!();
   for d in arg {
-    cycle_guard_record(&mut st, &d, progress);
+    cycle_guard_record(&mut st, &d, progress, position);
     st.box_list.push(d);
   }
 }
@@ -3724,9 +3725,9 @@ pub fn push_box_list(arg: Digested) {
   let mut st = stomach_mut!();
   if st.box_list.len() > STOMACH_CYCLE_ACTIVATE {
     drop(st);
-    let progress = gullet::token_progress();
+    let (progress, position) = (gullet::token_progress(), gullet::read_position());
     st = stomach_mut!();
-    cycle_guard_record(&mut st, &arg, progress);
+    cycle_guard_record(&mut st, &arg, progress, position);
   }
   st.box_list.push(arg);
 }
