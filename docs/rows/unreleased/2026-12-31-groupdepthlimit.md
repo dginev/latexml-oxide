@@ -2,9 +2,13 @@
 
 LONG_TAIL:
 
-  - AUTHORGROUPLOOP — [frontmatter] a group loop in `\author` runs to the time limit, here and before the group limit: the
-    observer's `GroupNotes::heard` (`observer/group_steps.rs`) compares every open frame at each token, each by a walk over
-    the frames (`value_in_frame`), 2,900 groups in 12 s. No paper seen; 1
+  - AUTHORGROUPLOOP — [frontmatter] a group loop in `\author`, in a `\thanks` there, in amsart's `\address` or in revtex4-2's
+    `\affiliation` runs to the time limit, here and before the group limit (`\title`, `\keywords` and the abstract do not):
+    the observer's `GroupNotes::heard` (`observer/group_steps.rs`) compares every open frame at each token, each by a walk
+    over the frames (`value_in_frame`), 2,900 groups in 12 s. No paper seen; 1
+  - DOTSGROUPLOOP — [math] `$a\dots\x b$` with amsmath, `\def\x{\begingroup\x}`, still ends in `Fatal:oom:alloc_failed` with no
+    document: the loop of `\lx@math@dots` that reads the following box (`amsmath_sty.rs`) needs `check_timeout_reading()?` as
+    its first line, as `script_handler` and `\joinrel` have it. No paper seen; 1
 
 ## Notes
 
@@ -20,6 +24,11 @@ LONG_TAIL:
 
 - GROUPDEPTHLIMIT — the 10,001st open group is `Fatal:Timeout:GroupLimit` and what was digested before it is kept
   (`latexml_core/src/state.rs`, `push_frame`; OD 1622). Witness 2102.08340. Guards: the rows of `boxes-groups/group_loop_*`
-  and `index-bib/glossary_field_opening_groups_*`, `perfect_kernel_batchgroupdepthlimit`.
+  and `index-bib/glossary_field_*group*`, `perfect_kernel_batchgroupdepthlimit`.
 - (no row) A cell's reading loop, `digest_if_it_ends` and `digest_speculatively` missed a resource Fatal stashed while they read
-  (`check_timeout_reading`); the list, box, `\noalign` and file loops raise it since #1379.
+  (`check_timeout_reading`), and so did the loops that read a script or the operand after `\joinrel`; the list, box,
+  `\noalign` and file loops end there since #1379, and now also where they are entered with too many groups open (a
+  constructor's second argument, `stashed_while_read`).
+- (no row) A discarded run left the Fatal of a runaway latched on the exits that did not unlatch it (the title-page check over
+  its budget): the document's later Errors were not counted. `restore_diagnostic_gates` owns the latch now; guard
+  `a_discarded_scope_restores_the_resource_fatal_latch`.
