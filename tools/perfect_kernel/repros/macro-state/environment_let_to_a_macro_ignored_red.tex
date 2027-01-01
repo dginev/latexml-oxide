@@ -1,0 +1,17 @@
+% witness: none (form rows); the row ENVLETIGNORED
+% oracle:  pdflatex 0 `!`: `MyAbs fa=doc;`, `MyVerse fb=doc;`, `MyFig fc=doc;` (latex.ltx:15346-15364 runs the document's `\X`)
+% expect:  these; ours: our `{abstract}`, `{verse}` and `{figure}`, `fa=plain;` and so on, the three words lost
+% status:  RED (MAIN080, MAIN1778 and SELFCALLENV alike; no message)
+\documentclass{article}
+\newcommand\way{plain}
+\newcommand\doc{\def\way{doc}}
+\begin{document}
+{\def\foo{\par MyAbs \doc}\def\endfoo{\par}\let\abstract\foo \let\endabstract\endfoo
+\begin{abstract} fa=\way;\end{abstract}}
+
+{\def\foo{\par MyVerse \doc}\def\endfoo{\par}\let\verse\foo \let\endverse\endfoo
+\begin{verse} fb=\way;\end{verse}}
+
+{\def\foo{\par MyFig \doc}\def\endfoo{\par}\let\figure\foo \let\endfigure\endfoo
+\begin{figure} fc=\way;\end{figure}}
+\end{document}

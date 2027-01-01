@@ -842,10 +842,12 @@ LoadDefinitions!({
   // writes `\begin{itemize}` (the LaTeXish form) hits the IEEE variant
   // — without these the standard latex-core itemize wins, bypassing
   // IEEE's locked spec. 12 aliases total.
-  // IEEEtran.cls:2219-2222 (V1.6b on) first saves LaTeX's own lists as `{LaTeXitemize}`/`{LaTeXenumerate}`, beside
-  // the `{LaTeXdescription}` below (67x; witnesses cs0701047, 2312.13891, 1502.01199).
+  // IEEEtran.cls:2217-2229 (V1.6b on) first saves LaTeX's own lists as `{LaTeXitemize}`/`{LaTeXenumerate}` and writes
+  // article's as `{LaTeXdescription}` (67x; witnesses cs0701047, 2312.13891, 1502.01199); 2102.08340 `\let`s
+  // `\description` to that one.
   RawTeX!(r"\let\LaTeXitemize\itemize \let\endLaTeXitemize\enditemize
-\let\LaTeXenumerate\enumerate \let\endLaTeXenumerate\endenumerate");
+\let\LaTeXenumerate\enumerate \let\endLaTeXenumerate\endenumerate
+\let\LaTeXdescription\description \let\endLaTeXdescription\enddescription");
   Let!("\\itemize",      "\\IEEEitemize");
   Let!("\\enditemize",   "\\endIEEEitemize");
   Let!("\\enumerate",    "\\IEEEenumerate");
@@ -1017,13 +1019,12 @@ LoadDefinitions!({
   // (run 340: `{LaTeXdescription}` 9 of 58 sampled papers that ship IEEEtran.cls, `\IEEEstrut` 5,
   // `\IEEEsettopmargin` 4, `\yesnumber` 2, `\IEEEeqnarraystrutmode` 2; ~100 first errors; witnesses 2009.01542,
   // 2403.19006, 2001.00914, 2510.10761, 2001.00708):
-  // - `{LaTeXdescription}` (:2226-2229), LaTeX's own description list, which the class keeps beside its IEEE one;
+  // - `{LaTeXdescription}` (:2226-2229), LaTeX's own description list, saved with the other lists above;
   // - `\yesnumber` (:3068), the opposite of `\nonumber`: `\IEEEyesnumber`;
   // - `\IEEEstrut[<height>][<depth>][<font>]` (:3585-3590), `\IEEEsettopmargin[<sample>]{<mode>}{<margin>}` (:1394),
   //   `\IEEEeqnarraystrutmode` and `\IEEEeqnarraystrutsize{<height>}{<depth>}[<font>]` (:3600-3613): struts and
   //   page geometry, which set nothing here.
-  RawTeX!(r"\newenvironment{LaTeXdescription}{\begin{description}}{\end{description}}
-\providecommand{\yesnumber}{\IEEEyesnumber\relax}");
+  RawTeX!(r"\providecommand{\yesnumber}{\IEEEyesnumber\relax}");
   DefMacro!("\\IEEEstrut[][][]", "");
   DefMacro!("\\IEEEsettopmargin[]{}{}", "");
   // :1190 `\IEEEsettextheight[<sample>]{<top margin>}{<bottom margin>}`, page geometry too (65z; witnesses 2605.04966, 1905.10846).

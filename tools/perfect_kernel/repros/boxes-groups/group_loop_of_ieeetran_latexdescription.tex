@@ -1,12 +1,10 @@
 % witness: 2102.08340
-% oracle:  pdflatex 0 errors, the list is printed (the loop is ours: row SELFCALLENV)
-% engines: rust MAIN1755 Fatal:oom:alloc_failed, no document
-% expect:  Fatal:Timeout:GroupLimit at the 10,001st open group, what was read before it kept; once SELFCALLENV ends the loop, no Fatal and the list
-% status:  RED (MAIN1755) -> GREEN (GROUPDEPTHLIMIT)
-% row:     errors 0
-% row:     fatals 1
-% row:     count 1 `Before.`
-% row:     lacks `After.`
+% oracle:  pdflatex 0 errors, the list is printed: IEEEtran.cls:2226-2229 never names `{description}`
+% engines: rust MAIN1755 Fatal:oom:alloc_failed, no document; MAIN1778 Fatal:Timeout:GroupLimit
+% expect:  the list (the loop was our binding's)
+% status:  RED (MAIN1778) -> GREEN (SELFCALLENV)
+% row:     count 1 `<description`
+% row:     has `After.`
 \documentclass{IEEEtran}
 \let\description\LaTeXdescription
 \let\enddescription\endLaTeXdescription
