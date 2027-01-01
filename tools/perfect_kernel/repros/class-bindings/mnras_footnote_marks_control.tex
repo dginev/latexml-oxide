@@ -1,0 +1,23 @@
+% control of `mnras_footnote_marks_written_with_a_caret`: the class's own marks, one given by number, a `\footref` (issue 1211: its mark is a
+%   superscript) and a mark the document sets in math itself
+% oracle:  pdflatex 0 `!`: title T with a star, W with a dagger, V a double dagger; after the section U1 S1 Y7, Z2 raised
+% status:  GREEN (MAIN1763) -> GREEN (OLDCOPIES)
+% requires: mnras.cls
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<pubnote role="thanks">Title note</pubnote>`
+% row:     has `W<note mark="†" role="footnote"`
+% row:     has `</tags>N one.</note> V<note mark="‡" role="footnote"`
+% row:     has `</tags>N mark.</note></p>`
+% row:     has `U<note labels="LABEL:fb" mark="1" role="footnote"`
+% row:     has `</tags>N two.</note> S<sup><ref labelref="LABEL:fb"/></sup> Y<note mark="7" role="footnote"`
+% row:     has `Z<note mark="${}^{2}$" role="footnote"`
+\documentclass{mnras}
+\title[S]{T\thanks{Title note}}\author[A]{Ann Able}
+\begin{document}
+\maketitle
+W\footnote{N one.} V\footnotemark[3]\footnotetext[3]{N mark.}
+\section{Intro}
+U\footnote{N two.\label{fb}} S\footref{fb} Y\footnotemark[7]\footnotetext[7]{N seven.}
+\renewcommand\thefootnote{\ensuremath{^\arabic{footnote}}}Z\footnote{N own.}
+\end{document}

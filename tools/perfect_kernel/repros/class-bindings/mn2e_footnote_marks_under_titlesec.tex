@@ -1,0 +1,19 @@
+% mechanism: as `mnras_footnote_marks_written_with_a_caret`, under mn2e and titlesec, whose `\section` is not the class's: `\fixfootnotes`, which makes
+%   the marks arabic, never runs (mn2e.cls:609), and the document's `^\arabic{footnote}` marks the notes of the sections too
+% witness: 1711.06125, 2510.27678
+% oracle:  pdflatex 0 `!` with the class of TeX Live's doc/latex/mnras/LEGACY: W1 V7 in the section, the notes 1 and 7
+% status:  RED (MAIN1763: 13 Errors, marks "^1", "^7") -> GREEN (OLDCOPIES)
+% requires: titlesec.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     has `W<note mark="${}^{1}$" role="footnote" xml:id="footnote1"><tags> <tag><sup>1</sup></tag>`
+% row:     has `</tags>N one.</note> V<note mark="${}^{7}$" role="footnote" xml:id="footnotex1"><tags> <tag><sup>7</sup></tag>`
+% row:     has `</tags>N seven.</note> X</p>`
+\documentclass{mn2e}
+\usepackage{titlesec}\renewcommand\thefootnote{^\arabic{footnote}}
+\title[S]{T}\author[A]{Ann Able}
+\begin{document}
+\maketitle
+\section{Intro}
+W\footnote{N one.} V\footnotemark[7] X\footnotetext[7]{N seven.}
+\end{document}
