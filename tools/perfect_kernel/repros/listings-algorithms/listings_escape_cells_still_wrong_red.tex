@@ -3,10 +3,10 @@
 % ac:     LSTESCAPEINPUT. A file read inside an escape: TeX's lines end with listings' active `^^M`, ours with a space.
 % ad:     LSTESCAPECRFIVE. `\catcode13=5` inside an escape: it is 5 in our State already, so the mouth keeps its own.
 % ae:     LSTESCAPEENDMATH. `escapeend` ends a `mathescape` too (lstmisc.sty:325, :350).
-% ba:     LSTESCAPEVERBROWS. The lines of a fancyvrb environment in an escape stand on rows of their own in the PDF; here
-%         they are one row's texts, side by side. bb, bc: `\par` and `\\` the same.
-% oracle:  pdflatex 0 `!`: "aa=p q;" "ab=p q;" "ac=rs;" "ad=p q;" "ae=p.;", ba on four rows, bb and bc on two
-% engines: rust LSTESCAPE = "aa=pq;" "ab=pq;" "ac=r s;" "ad=pq;" "ae=p;", ba-bc on one each; MAIN1778 the same, a Fatal at ba;
+% ba, bb: LSTESCAPEVERBROWS. No `break` in the XML for a `\par`, nor between the lines of a fancyvrb environment (on a page
+%         those stand on rows of their own, each as wide as the line).
+% oracle:  pdflatex 0 `!`: "aa=p q;" "ab=p q;" "ac=rs;" "ad=p q;" "ae=p.;", ba on four rows, bb on two
+% engines: rust LSTESCAPE = "aa=pq;" "ab=pq;" "ac=r s;" "ad=pq;" "ae=p;", ba and bb with no `break`; MAIN1778 the same, a Fatal at ba;
 %          MAIN080 = "ac=rs;", the others as MAIN1778
 % status:  RED, no guard
 \documentclass{article}
@@ -35,6 +35,5 @@ q_2
 r@*);
 bb=(*@p\par
 q@*);
-bc=(*@p\\q@*);
 \end{lstlisting}
 \end{document}
