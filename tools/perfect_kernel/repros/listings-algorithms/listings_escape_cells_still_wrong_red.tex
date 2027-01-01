@@ -1,0 +1,37 @@
+% Cells of `listings_escape_line_ends_in_every_listing.tex`'s matrix that stay wrong, each named by its row.
+% aa, ab: LSTESCAPEEDGESPACE. The mouth of an escape drops a space at the text's end and start, as at a line's (Perl alike).
+% ac:     LSTESCAPEINPUT. A file read inside an escape: TeX's lines end with listings' active `^^M`, ours with a space.
+% ad:     LSTESCAPECRFIVE. `\catcode13=5` inside an escape: it is 5 in our State already, so the mouth keeps its own.
+% ae:     LSTESCAPEENDMATH. `escapeend` ends a `mathescape` too (lstmisc.sty:328, :350).
+% ba:     LSTESCAPEVERBROWS. The lines of a fancyvrb environment in an escape stand on rows of their own in the PDF; here
+%         they are one row's texts, side by side.
+% oracle:  pdflatex 0 `!`: "aa=p q;" "ab=p q;" "ac=rs;" "ad=p q;" "ae=p.;", ba on four rows
+% engines: rust LSTESCAPE = "aa=pq;" "ab=pq;" "ac=r s;" "ad=pq;" "ae=p;", ba on one; MAIN1778 the same, a Fatal at ba;
+%          MAIN080 = "ac=rs;", the others as MAIN1778
+% status:  RED, no guard
+\documentclass{article}
+\usepackage{listings,fancyvrb}
+\begin{filecontents*}{lstescapeinner.tex}
+r
+s%
+\end{filecontents*}
+\lstset{columns=fullflexible,basicstyle=\ttfamily,escapeinside={(*@}{@*)}}
+\begin{document}
+\begin{lstlisting}
+aa=(*@p @*)q;
+ab=p(*@ q@*);
+ac=(*@\input{lstescapeinner}@*);
+ad=(*@{\catcode13=5 p
+q}@*);
+\end{lstlisting}
+\begin{lstlisting}[mathescape,escapeend=.]
+ae=$\hbox{p}$;
+\end{lstlisting}
+\begin{lstlisting}
+ba=(*@\begin{Verbatim}
+p_1
+q_2
+\end{Verbatim}
+r@*);
+\end{lstlisting}
+\end{document}

@@ -828,6 +828,7 @@ mod perfect_kernel_batchlostf;
 /// LRDISPLAY: `\[` and `$$` in restricted horizontal mode are an empty formula, as tex.web §1138; OD #1284.
 mod perfect_kernel_batchlrdisplay;
 /// LSTESCAPELEAK: a listings escape's mouth has no line ends; no `\endlinechar=-1` leaks past a group it leaves open.
+mod perfect_kernel_batchlstescape;
 mod perfect_kernel_batchlstescapeleak;
 /// LSTKVEOF: a key list cut off by the end of a file ends as the user's call's runaway, `\lstinline` named.
 mod perfect_kernel_batchlstkveof;

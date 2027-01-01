@@ -86,6 +86,31 @@ pub struct MouthOptions {
   pub shortsource:    Option<String>,
 }
 
+/// What ends the lines a mouth reads.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+enum LineEnds {
+  /// `\endlinechar`, each one (tex.web §362).
+  #[default]
+  Every,
+  /// `\endlinechar`, each but the last: the text was cut out of a line that goes on ([`Mouth::excerpt`]).
+  Inner,
+  /// Nothing, whatever `\endlinechar` holds.
+  Never,
+}
+
+/// The catcodes a mouth reads some characters with, in place of the State's: its own, so a file opened from inside the
+/// text, or a group the text leaves open, never meets them, as it would an assignment.
+#[derive(Debug, Clone, Default)]
+enum OwnCatcodes {
+  #[default]
+  None,
+  /// See [`Mouth::with_bib_data_literals`].
+  BibData,
+  /// Of each character, the State's catcode as the mouth was made, and the one it reads it with while that stands
+  /// ([`Mouth::excerpt`]).
+  Held(Vec<(char, Catcode, Catcode)>),
+}
+
 #[derive(Debug)]
 pub struct Mouth {
   fordefinitions:         bool,
@@ -103,16 +128,8 @@ pub struct Mouth {
   /// floor and cheaper than a per-read flag check.
   last_token_start:       (usize, usize),
   foodtype:               FoodType,
-  /// Read [`BIB_DATA_LITERALS`] (`% & # @`) as ordinary characters — not comment, alignment tab,
-  /// parameter, active — for this mouth only. Set by `with_bib_data_literals()`; see
-  /// that method for the BibTeX rationale, and for why `_` is NOT here.
-  /// Deliberately a per-Mouth field rather than a State catcode assignment: a
-  /// nested mouth (a `.sty` raw-load triggered from inside the text) is a
-  /// separate object and keeps TeX's meanings, which a State-level assignment
-  /// could not guarantee.
-  bib_data_literals:      bool,
-  /// End no line with `\endlinechar`, whatever the register holds: see [`Self::without_endlinechar`].
-  no_endlinechar:         bool,
+  own_catcodes:           OwnCatcodes,
+  line_ends:              LineEnds,
   /// A string of ours, cut out of a line that goes on (a listings escape, expl3's `\tl_rescan:nn`): a `\` at its end is
   /// `\ `, whose space the line reader took (1206.5648, 2009.03286), not the end of a line of TeX's.
   cut_from_a_line:        bool,
@@ -186,8 +203,8 @@ impl Mouth {
       lineno: self.lineno,
       last_token_start: self.last_token_start,
       foodtype: self.foodtype,
-      bib_data_literals: self.bib_data_literals,
-      no_endlinechar: self.no_endlinechar,
+      own_catcodes: self.own_catcodes.clone(),
+      line_ends: self.line_ends,
       cut_from_a_line: self.cut_from_a_line,
       lazy_decode: self.lazy_decode,
       file_level: self.file_level,
@@ -242,8 +259,8 @@ impl Default for Mouth {
       shortsource:            s!("String"),
       // handle : None,
       foodtype:               FoodType::File,
-      bib_data_literals:      false,
-      no_endlinechar:         false,
+      own_catcodes:           OwnCatcodes::None,
+      line_ends:              LineEnds::Every,
       cut_from_a_line:        false,
       lazy_decode:            false,
       file_level:             false,
@@ -751,27 +768,32 @@ impl Mouth {
   /// some other catcode (LETTER, say) keeps it. And `\%`, `\&`, `\#` still
   /// work, because the backslash is untouched.
   pub fn with_bib_data_literals(mut self) -> Self {
-    self.bib_data_literals = true;
+    self.own_catcodes = OwnCatcodes::BibData;
     self
   }
 
-  /// Read this text as one input of its own with no line ends, as TeX reads a listings escape (its `^^M` is active,
-  /// listings.sty:968; pdflatex "a" and "b" on two lines join as "ab", where Perl's `Tokenize` ends each line with
-  /// "\r", Mouth.pm:299: OXIDIZED_DESIGN_DIVERGENCES #1320): no line gets an `\endlinechar`, and the register is not
-  /// touched. A `\endlinechar=-1` set around the mouth would have to be undone after it, and the undoing can land in
-  /// a group the text opened and leave the rest of the document at -1 (listings' `\lx@lst@escape`, 2303.07142).
-  pub fn without_endlinechar(mut self) -> Self {
-    self.no_endlinechar = true;
-    self
+  /// A mouth over `text`, cut out of lines that go on after it and that a package read under `catcodes` (a listings escape,
+  /// OXIDIZED_DESIGN_DIVERGENCES #1320), which hold until the text assigns others. Assigned around the mouth instead, their
+  /// undoing could land in a group the text left open, and the rest of the document keep them (2303.07142).
+  pub fn excerpt(text: &str, catcodes: &[(char, Catcode)]) -> Result<Self> {
+    let mut mouth = Mouth::new(text, None)?;
+    mouth.line_ends = LineEnds::Inner;
+    if text.ends_with(['\n', '\r']) {
+      // (the line break before the cut: `split_lines` drops the empty rest)
+      mouth.buffer.push_back(String::new());
+    }
+    let standing = |ch| lookup_catcode(ch).unwrap_or(Catcode::OTHER);
+    let held = catcodes.iter().map(|&(ch, cc)| (ch, standing(ch), cc));
+    mouth.own_catcodes = OwnCatcodes::Held(held.collect());
+    Ok(mouth)
   }
 
-  /// The character this mouth ends each line with: `\endlinechar`'s ([`endline_char`]), none for a
-  /// [`Self::without_endlinechar`] mouth.
+  /// The character this mouth ends the line it just fetched with ([`LineEnds`]).
   fn endline_char(&self) -> Option<char> {
-    if self.no_endlinechar {
-      None
-    } else {
-      endline_char()
+    match self.line_ends {
+      LineEnds::Never => None,
+      LineEnds::Inner if self.buffer.is_empty() && self.raw_buffer.is_empty() => None,
+      LineEnds::Every | LineEnds::Inner => endline_char(),
     }
   }
 
@@ -1370,16 +1392,22 @@ impl Mouth {
   /// The catcode this mouth reads `ch` with: the State's, except that a
   /// [`Self::with_bib_data_literals`] mouth reads each of [`BIB_DATA_LITERALS`]
   /// as OTHER when — and only when — it carries a TeX meaning (any catcode but
-  /// LETTER or OTHER).
+  /// LETTER or OTHER), and an [`Self::excerpt`] holds its own until the text assigns one.
   fn catcode_of(&self, ch: char) -> Catcode {
     let cc = lookup_catcode(ch).unwrap_or(Catcode::OTHER);
-    if self.bib_data_literals
-      && BIB_DATA_LITERALS.contains(&ch)
-      && !matches!(cc, Catcode::LETTER | Catcode::OTHER)
-    {
-      Catcode::OTHER
-    } else {
-      cc
+    match &self.own_catcodes {
+      OwnCatcodes::None => cc,
+      OwnCatcodes::BibData => {
+        if BIB_DATA_LITERALS.contains(&ch) && !matches!(cc, Catcode::LETTER | Catcode::OTHER) {
+          Catcode::OTHER
+        } else {
+          cc
+        }
+      },
+      OwnCatcodes::Held(held) => held
+        .iter()
+        .find(|&&(c, standing, _)| c == ch && standing == cc)
+        .map_or(cc, |&(.., own)| own),
     }
   }
 
@@ -2047,7 +2075,7 @@ pub fn reread_at_letter(text: impl Into<TeXString>) -> Tokens {
 pub fn rescan_at_letter(text: impl Into<TeXString>, newline: Option<char>) -> Tokens {
   use_sty_state();
   let mut mouth = Mouth::pseudo_file(text.into().as_str(), newline).unwrap();
-  mouth.no_endlinechar = true;
+  mouth.line_ends = LineEnds::Never;
   let result = mouth.read_tokens();
   use_main_state();
   result

@@ -5,7 +5,7 @@
 %          `\endlinechar=-1` restored inside the escape's `\begingroup`, the listing's end unwound to -1);
 %          perl = no leak (listings.sty.ltxml:1399 tokenizes the string)
 % expect:  `B[13]`; "Next one two." its own paragraph, the second listing's two lines
-% status:  RED (MAIN1368) -> GREEN (LSTESCAPELEAK: mouth.rs `without_endlinechar`)
+% status:  RED (MAIN1368) -> GREEN (LSTESCAPELEAK: a property of the escape's mouth, mouth.rs `Mouth::excerpt` now)
 \documentclass{article}
 \usepackage{listings}
 \begin{document}

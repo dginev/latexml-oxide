@@ -1,5 +1,5 @@
-//! Red/green rows for batch LSTESCAPELEAK: a listings escape's text is read by a mouth of its own with no line ends
-//! (mouth.rs `Mouth::without_endlinechar`), not under a local `\endlinechar=-1` whose restore could land inside a group
+//! Red/green rows for batch LSTESCAPELEAK: a listings escape's text is read by a mouth of its own that holds its
+//! line ends (mouth.rs `Mouth::excerpt`), not under a local `\endlinechar=-1` whose restore could land inside a group
 //! the escape left open — the group's unwind brought -1 back for the rest of the document: line ends made no spaces,
 //! blank lines no `\par`, and a later minted `\begin` line read its body's first line as its own tail (2303.07142).
 //! Perl tokenizes the escape's string (listings.sty.ltxml:1399) and never touches the register.

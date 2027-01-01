@@ -500,8 +500,8 @@ fn read_balanced_group(tokens: &[Token], pos: &mut usize) -> Vec<Token> {
 /// in it may change the catcodes of what follows (`%B(col\verb._.idx(j))%`, 1106.5908: tokenized at once, the `_` was a
 /// subscript, "Script _ can only appear in math mode"). So the text is kept and read by a mouth of its own when the
 /// listing is digested (`\lx@lst@escape`), the balancing braces Perl adds put around it. Guard
-/// `perfect_kernel_batch73b::listings_escape_is_read_where_it_runs`.
-fn tokenize_balanced(text: &str) -> Vec<Token> {
+/// `perfect_kernel_batch73b::listings_escape_is_read_where_it_runs`. `held`: [`LstContext::held`].
+fn tokenize_balanced(text: &str, held: &str) -> Vec<Token> {
   let mut level: i32 = 0;
   let mut opened: i32 = 0;
   for t in mouth::tokenize(TeXString::assembled(text.to_string())).unlist() {
@@ -519,10 +519,10 @@ fn tokenize_balanced(text: &str) -> Vec<Token> {
   let id = lookup_int("lx@lst@escapes") + 1;
   assign_value("lx@lst@escapes", Stored::Int(id), Some(Scope::Global));
   assign_value(&s!("lx@lst@escape@{id}"), balanced, Some(Scope::Global));
-  let mut toks = vec![T_CS!("\\lx@lst@escape"), T_BEGIN!()];
-  toks.extend(Explode!(id));
-  toks.push(T_END!());
-  toks
+  invoke(T_CS!("\\lx@lst@escape"), vec![
+    Tokens::new(Explode!(id)),
+    Tokens::new(Explode!(held)),
+  ])
 }
 
 /// Perl: listingsReadRawString — read until closing delimiter token.
@@ -1887,9 +1887,24 @@ struct LstContext {
   flushed:           bool,
   /// Per-listing compiled delimiter regex cache (avoids recompiling on every delimiter occurrence).
   regex_cache:       FxHashMap<String, Option<Regex>>,
+  /// The characters with a catcode of listings' own around the listing, and so in its escapes (lstmisc.sty:315 leaves only
+  /// the character table's group): the active `^^M` of a display (listings.sty:2118, :2206), and [`SETCATCODES`].
+  held:              String,
 }
 
+/// The characters `\lst@setcatcodes` (listings.sty:404) reads as a letter and as other. An environment's body is read
+/// under it ([`lst_process_environment`]; :2206), an input file is not (:2071).
+const SETCATCODES: &str = "@=";
+
+/// Set while the body of a listing environment is processed.
+const BODY_IS_ENVIRONMENT: &str = "LISTINGS_BODY_IS_ENVIRONMENT";
+
 impl LstContext {
+  /// The tokens that read an escape's `text`. What begins its `close` is active in it (lstmisc.sty:306-308), not held.
+  fn escape_tokens(&self, text: &str, close: &str) -> Vec<Token> {
+    tokenize_balanced(text, &self.held.replace(|ch| close.starts_with(ch), ""))
+  }
+
   fn cached_regex(&mut self, pattern: &str) -> Option<Regex> {
     if let Some(cached) = self.regex_cache.get(pattern) {
       return cached.clone();
@@ -2021,6 +2036,11 @@ fn lst_process(mode: &str, text: &str) -> Tokens {
     kept: Vec::new(),
     flushed: false,
     regex_cache: FxHashMap::default(),
+    held: match mode {
+      "inline" => String::new(),
+      _ if lookup_bool(BODY_IS_ENVIRONMENT) => s!("\r{SETCATCODES}"),
+      _ => "\r".to_string(),
+    },
   };
 
   // In the listing's group, before its styles apply; again here for a caller without the `\lst@Init` bracket
@@ -2293,7 +2313,8 @@ fn lst_process_internal(
       // Perl: TokenizeBalanced($string); its class's end has the closing tokens (`$` for mathescape).
       if let Some(text) = lst_take_tex(&mut ctx.listing, &escape.close) {
         ctx.lines.escape(&text);
-        ctx.lsttokens.extend(tokenize_balanced(&text));
+        let tokens = ctx.escape_tokens(&text, &escape.close);
+        ctx.lsttokens.extend(tokens);
       }
       ctx.lsttokens.extend(lst_class_end(escape.kind));
       if ctx.hiding > 0 {
@@ -2409,7 +2430,8 @@ fn lst_process_internal(
         };
         if let Some(text) = text {
           ctx.lines.escape(&text);
-          ctx.lsttokens.extend(tokenize_balanced(&text));
+          let tokens = ctx.escape_tokens(&text, LINE_END);
+          ctx.lsttokens.extend(tokens);
         }
       } else {
         // Otherwise recurse with limited delimiters
@@ -2854,6 +2876,14 @@ pub fn lst_group_opener_keys(env: &str, keys: Vec<Token>) -> Vec<Token> {
 /// token `lst_group_opener` emitted: the trailer's closer is `\endgroup`.
 pub fn lst_process_display_scoped(name: Option<Tokens>, text: &str) -> Vec<Token> {
   lst_scoped(lst_process_display(name, text))
+}
+
+/// [`lst_process_display_scoped`] for the body of a listings environment, read under `\lst@setcatcodes`.
+fn lst_process_environment(name: Option<Tokens>, text: &str) -> Vec<Token> {
+  assign_value(BODY_IS_ENVIRONMENT, Stored::Bool(true), None);
+  let display = lst_process_display_scoped(name, text);
+  assign_value(BODY_IS_ENVIRONMENT, Stored::Bool(false), None);
+  display
 }
 
 /// Re-close a display produced by [`lst_process_display`] /
@@ -3485,7 +3515,7 @@ LoadDefinitions!({
       if lst_writefile_tee(&text) {
         let name = lst_get_tokens("name");
         let name_opt = if name.is_empty() { None } else { Some(name) };
-        let result = lst_process_display_scoped(name_opt, &text);
+        let result = lst_process_environment(name_opt, &text);
         egroup()?;
         out.extend(lst_group_opener("lstlisting", kv.as_ref())?);
         out.extend(result);
@@ -3849,7 +3879,12 @@ LoadDefinitions!({
     }
     let lname = lst_get_tokens("name");
     let name_opt = if lname.is_empty() { None } else { Some(lname) };
-    let mut out = lst_process_display_scoped(name_opt, &text);
+    // (tcolorbox reads its box's listing back from a file)
+    let mut out = if copied.is_empty() {
+      lst_process_environment(name_opt, &text)
+    } else {
+      lst_process_display_scoped(name_opt, &text)
+    };
     if !post.is_empty() {
       let closer = out.pop();
       out.extend(post);
@@ -4791,17 +4826,24 @@ LoadDefinitions!({
   });
 
   // escapechar handler
-  // An escape's TeX, read where the listing digests it (`tokenize_balanced`).
-  DefPrimitive!("\\lx@lst@escape{}", sub[(id)] {
+  // An escape's TeX, read where the listing digests it (`tokenize_balanced`) under listings' catcodes (`held`). Its active
+  // `^^M`, `\lst@MProcessListing` (listings.sty:1791, :1839), prints nothing, and what reads to a line's end finds it
+  // (fancyvrb.sty:367; 2410.12375, 2501.08120; OXIDIZED_DESIGN_DIVERGENCES #1320). Mouth, not State: 2303.07142.
+  DefPrimitive!("\\lx@lst@escape{}{}", sub[(id, held)] {
     if let Some(text) = lookup_value(&s!("lx@lst@escape@{}", id.to_string())) {
       let text = text.to_string();
       if !text.is_empty() {
-        // The text is one input of its own with no end-of-line character, a property of its mouth: TeX reads it with
-        // listings' `^^M` active (listings.sty:968), so its lines join with no space (pdflatex "ab"; Perl's tokenized
-        // string, listings.sty.ltxml:1399, has "a b": OXIDIZED_DESIGN_DIVERGENCES #1320). Set as a local
-        // `\endlinechar=-1`, its restore ran inside a group the text left open (csquotes' `"`), and the rest of the
-        // document lost its line ends (2303.07142).
-        open_mouth_with(Mouth::new(&text, None)?.without_endlinechar(), true, BalancedBoundary::Opaque);
+        let held: Vec<(char, Catcode)> = held
+          .to_string()
+          .chars()
+          .map(|ch| match ch {
+            '\r' => (ch, Catcode::ACTIVE),
+            '@' => (ch, Catcode::LETTER),
+            _ => (ch, Catcode::OTHER),
+          })
+          .collect();
+        Let!(T_ACTIVE!('\r'), T_CS!("\\@empty"));
+        open_mouth_with(Mouth::excerpt(&text, &held)?, true, BalancedBoundary::Opaque);
       }
     }
   });
