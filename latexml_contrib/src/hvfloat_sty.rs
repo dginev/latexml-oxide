@@ -30,6 +30,10 @@ LoadDefinitions!({
   // `Error:undefined:\AtBeginShipoutNext`).
   RequirePackage!("atbegshi");
   RequirePackage!("graphicx");
+  // hvfloat.sty:52 loads fbox, whose fbox.sty:20 loads xcolor; a copy without fbox does not.
+  if latexml_package::shipped_class::shipped_copy_makes_load("sty", &["\\RequirePackage{fbox}"])? {
+    RequirePackage!("xcolor");
+  }
   // \hvFloat*?[keys]{type}{object}[shortcap]{caption}{label}
   // (hvfloat.sty L535-550), plus the multiFloat form where each sub-float
   // arrives as `+{type}{object}[short]{caption}` and ONE trailing {label}
