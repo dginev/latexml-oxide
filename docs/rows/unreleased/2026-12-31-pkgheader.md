@@ -2,13 +2,21 @@
 
 v0.8.2:
 
-  - PKGCOPYTEXT — [bindings] what a renamed package itself changes in a command the binding owns is not seen: amsmath's with
-    `\def\tagform@#1{\maketag@@@{[#1]}}` prints "(1)" for the PDF's "[1]", and a command it defines in its own `\AtBeginDocument` is
-    undefined (1 Error, also where the raw reading had none). The declaration route does the same (OD 731 rules 2 and 5). Fix: let a text or form on a line of the copy's
-    own stand, as 1768 lets `\the<ctr>` (`state.rs` `copy_number_forms_stand`). No paper seen; 1
-  - PKGCOPYACCENT — [bindings] an amsmath copy read after the binding warns 11 times "Unable to redefine math accent \hat": amsmath.sty
-    :756-796 looks for `\mathaccent` in the accent's `\meaning`, which our accents lack; TeX is silent. The raw reading gave the
-    same 11 (0906.5255, 1306.1933). Fix: give the copy's read a `\meaning` that holds it, or decline `\set@mathaccent`; 3
+  - PKGCOPYREAD — [bindings] a renamed package with a line of its own is read after its binding, and 13 of the 342 bound packages are not
+    made for that: mdframed 17 Errors (`\lx@graphics@if@epstopdf@driver` on the page), ntheorem 10, calc 6 ("reserves the command name
+    `\widthof`"), changes 5, datetime and xwatermark 3, etoc and textcase 2, amsrefs, listings and mathtools 1; german and ngerman print
+    `=‘” ”`. Read raw alone they gave 0 (ntheorem 1); pdflatex gives 0. caption gives 21 and rotfloat 2 either way. A copy with no line of
+    its own is not read (OD 1560). Fix to weigh: read only the copy's own definitions, which `own_file.rs` can tell. No paper seen; 2
+  - PKGCOPYTEXT — [bindings] what a renamed package itself changes in a command or text the binding owns is not seen, without a sign:
+    appendix.sty with `\appendixpagename` "Supplementary Material" prints "Appendix", where the raw reading and 0.8.0 had the PDF's text;
+    amsmath's with `\def\tagform@#1{\maketag@@@{[#1]}}` prints "(1)" for "[1]"; a command it defines in its own `\AtBeginDocument` is
+    undefined (1 Error, also where the raw reading had none). The declaration route does the same (OD 731 rules 2 and 5). Fix: let a
+    `\…name` text or a form defined on a line of the copy's own stand, as 1768 lets `\the<ctr>` (`state.rs` `copy_number_forms_stand`).
+    No paper seen; 1
+  - PKGCOPYACCENT — [bindings] an amsmath copy with lines of its own, read after the binding, warns 11 times "Unable to redefine math
+    accent \hat": amsmath.sty:756-796 looks for `\mathaccent` in the accent's `\meaning`, which our accents lack; TeX is silent. An old
+    copy's raw reading gave the same 11 (0906.5255, 1306.1933), a copy of TeX Live's current file none. Fix: give the copy's read a
+    `\meaning` that holds it, or decline `\set@mathaccent`; 3
   - PKGCOPYQUERY — [bindings] `\@ifpackageloaded{longtable}` is true after a renamed copy; LaTeX knows the copy's name alone
     (latex.ltx:18481-18486). Our own bindings ask the same question for the binding (`caption` for longtable, `elsart` for natbib),
     so the mark cannot just go. Fix: our bindings ask `load_recorded`, the mark stays the requested name's; also for copies known by
@@ -16,6 +24,10 @@ v0.8.2:
   - PKGCOPYPASSED — [bindings] options passed to a copy's own name (`\PassOptionsToPackage{numbers}{mynatbib}`, or by a package that
     loads it) do not reach the binding, silently: author-year citations for the PDF's numbers; the load's own options do. The
     declaration route does the same. Fix, with OPTIONSPASSED: the route in `content.rs` hands over `opt@<copy>` too. No paper seen; 1
+
+  - NTHMSTDNUMBER — [binding] `\usepackage[standard]{ntheorem}`: a `\newtheorem{thm}{Theorem}` of the document loses its number
+    ("Theorem (Note)" for "Theorem 1 (Note)") and each theorem ends in □ or ■, which pdflatex prints only under `[thmmarks]`: the
+    style and symbol ntheorem.std sets last stay in force (`ntheorem_sty.rs`). 0.8.0 the same. No paper searched; 1
 
 LONG_TAIL:
 
@@ -26,10 +38,10 @@ LONG_TAIL:
 
 ## Notes
 
-- PKGHEADER: 8,462 census papers ship a `.sty`; 70 have one whose header says it is another package we bind and that does not
-  declare its name; 44 of them share half its lines. Of 103 papers converted, 18 take the new route (gr-qc0303091 is outside
-  the census) and 10 pages change (0906.5255 in its formulas' TeX only). The bmvc2k_natbib.sty and NJDnatbib.sty papers, whose
-  bindings answer already, are unchanged.
+- PKGHEADER: 8,462 census papers ship a `.sty`. In 22 the route by header is open to one (it says it is another bound package, does not
+  declare its name, and half its lines are that one's); 17 take it, and gr-qc0303091, outside the census. The
+  bmvc2k_natbib.sty (23 papers) and NJDnatbib.sty papers, whose bindings answer already, are unchanged.
+- All 342 bound packages whose header names themselves, renamed without another change, give what the original's own name gives.
 - No census paper loads a renamed class through a class of its own; the probe (REVTeX 4 under `\LoadClassWithOptions`) gets its
   affiliation.
 
@@ -39,3 +51,4 @@ LONG_TAIL:
   `perfect_kernel_batchpkgheader::a_renamed_class_a_class_loads_keeps_its_affiliation`.
 - pulongtable.sty (1501.03461), mywsamsmath.sty (gr-qc0303091): 87 Errors to 0; ctextemp_natbib.sty (1303.0681): its citations; poormath.sty,
   amsmathred.sty (hep-th0607027, 1306.1933, 1510.03229): their equation numbers. Guards `perfect_kernel_batchpkgheader`.
+- ctextemp_siamltex.cls, a class whose header follows CTeX's stamp: 1806.10750 8 Errors to 0, 1810.06705 14 to 0.

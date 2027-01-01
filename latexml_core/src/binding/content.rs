@@ -3094,6 +3094,23 @@ fn read_stand_in_copy(
       None => return Ok(()),
     }
   }
+  let original = s!("{}.{ext}", file_stem(binding));
+  if routed
+    && let Some(text) = source_text(&path)
+    && super::own_file::adds_nothing(&text, &original)
+  {
+    Info!(
+      "provide",
+      &file,
+      s!(
+        "The paper's {path} adds no line to {original}: the binding answers for it, it is not read"
+      )
+    );
+    // (the records of its read: a later request, or a search for what it requires, finds it loaded)
+    assign_value(&s!("{file}_raw_loaded"), true, Some(Scope::Global));
+    let _declared = RawReadGuard::enter(own_request.then_some(&file));
+    return run_declaration_of(&text);
+  }
   if routed && ext == "cls" && is_latex_base_class(binding) {
     return read_standard_class_derivative(&file, &path, in_expl3);
   }
@@ -3555,6 +3572,10 @@ fn routed_copy_request(file: &str, ext: Option<&str>) -> Option<String> {
     if loads_file(&text, binding) || !reads_as_the_file(&text, &file) {
       return None;
     }
+    // (a copy that adds nothing is no other file than the one the binding reads: `read_stand_in_copy`)
+    if super::own_file::adds_nothing(&text, &file) {
+      return None;
+    }
     Info!(
       "provide",
       &request,
@@ -3881,20 +3902,6 @@ fn file_declarations(text: &str) -> Vec<(&'static str, String)> {
   static PROVIDES: LazyLock<Regex> = LazyLock::new(|| {
     Regex::new(r"\\Provides(?:Expl)?(Class|Package|File)\s*\{\s*([^}\s]+)\s*\}").unwrap()
   });
-  let expansion = |name: &str| {
-    let def = Regex::new(&s!(
-      r"\\[egx]?def\s*{}\s*\{{\s*([^{{}}\s]+)\s*\}}|\\(?:re)?newcommand\*?\s*\{{?\s*{}\s*\}}?\s*\{{\s*([^{{}}\s]+)\s*\}}",
-      regex::escape(name),
-      regex::escape(name)
-    ))
-    .ok()?;
-    source_code_lines(text).find_map(|code| {
-      def
-        .captures(code)
-        .and_then(|cap| cap.get(1).or_else(|| cap.get(2)))
-        .map(|value| value.as_str().to_string())
-    })
-  };
   let mut declarations = Vec::new();
   for code in read_code_lines(text) {
     for cap in PROVIDES.captures_iter(code) {
@@ -3905,7 +3912,7 @@ fn file_declarations(text: &str) -> Vec<(&'static str, String)> {
       };
       let name = &cap[2];
       let name = if name.starts_with('\\') {
-        expansion(name).unwrap_or_else(|| name.to_string())
+        macro_in_text(text, name).unwrap_or_else(|| name.to_string())
       } else {
         name.to_string()
       };
@@ -3913,6 +3920,22 @@ fn file_declarations(text: &str) -> Vec<(&'static str, String)> {
     }
   }
   declarations
+}
+
+/// The body of the first parameterless definition of the macro `name` in `text`, where it is one word.
+fn macro_in_text(text: &str, name: &str) -> Option<String> {
+  let def = Regex::new(&s!(
+    r"\\[egx]?def\s*{}\s*\{{\s*([^{{}}\s]+)\s*\}}|\\(?:re)?newcommand\*?\s*\{{?\s*{}\s*\}}?\s*\{{\s*([^{{}}\s]+)\s*\}}",
+    regex::escape(name),
+    regex::escape(name)
+  ))
+  .ok()?;
+  source_code_lines(text).find_map(|code| {
+    def
+      .captures(code)
+      .and_then(|cap| cap.get(1).or_else(|| cap.get(2)))
+      .map(|value| value.as_str().to_string())
+  })
 }
 
 /// The code lines of `text` ([`source_code_lines`]) TeX reads: up to its first top-level `\endinput`, a code line of it
@@ -7501,6 +7524,28 @@ fn mark_version(filename: &str) -> Result<()> {
       Ok(())
     },
   }
+}
+
+/// Run the declaration of `text`, a package not read, as its read would: it records the version and warns where the name is
+/// another's (latex.ltx:18463-18486), the file's own macros in it read from `text` (listings.sty:19-23 `\filedate`).
+fn run_declaration_of(text: &str) -> Result<()> {
+  static MACRO: LazyLock<Regex> =
+    LazyLock::new(|| Regex::new(r"(\\[A-Za-z@]+) *").expect("a valid pattern"));
+  let Some((kind, name)) = file_declaration(text) else {
+    return Ok(());
+  };
+  let version = match provided_text(text, &s!("{name}.sty")) {
+    Some(declared) => expand_declared(&MACRO.replace_all(&declared, |cs: &regex::Captures| {
+      macro_in_text(text, &cs[1]).unwrap_or_else(|| cs[0].to_string())
+    })),
+    None => Some(String::new()),
+  };
+  if let Some(version) = version {
+    digest(crate::mouth::tokenize_internal(TeXString::assembled(s!(
+      "\\Provides{kind}{{{name}}}[{version}]"
+    ))))?;
+  }
+  Ok(())
 }
 
 /// The `[<date> <version> <info>]` a package or class declares with

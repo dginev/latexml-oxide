@@ -5,7 +5,7 @@ use latexml_core::binding::own_file::tree_text;
 
 use super::perfect_kernel_batch46::{error_count, warning_count};
 
-/// TeX Live's `package`.sty declared as `name`, `own` its one added line.
+/// TeX Live's `package`.sty declared as `name`, `own` its one added line (empty: none).
 fn renamed(package: &str, name: &str, own: &str) -> String {
   let text = tree_text(&format!("{package}.sty")).expect("TeX Live's package");
   let declared = format!("\\ProvidesPackage{{{package}}}");
@@ -166,4 +166,84 @@ Body.
       "<contact name=\"Affiliation:\u{a0}\" role=\"affiliation\">Univ One, Town</contact></creator>",
     )
   );
+}
+
+/// A renamed copy with no line of its own is not read over its binding, as its original under its own name is not. Read, calc gave 6
+/// Errors ("reserves the command name `\widthof`"), amsmath 11 Warnings, mdframed 17 Errors and a stray paragraph, ngerman one.
+#[test]
+fn a_renamed_copy_without_a_line_of_its_own_is_its_original() {
+  // (mdframed's binding warns that it is a stub, under either name)
+  for (package, shown, text, warnings) in [
+    (
+      "calc",
+      r"\setlength\parskip{1pt+2pt}\the\parskip",
+      r#"<p xml:id="p1.1">3.0pt</p>"#,
+      0,
+    ),
+    ("amsmath", "Text.", r#"<p xml:id="p1.1">Text.</p>"#, 0),
+    ("mdframed", "Text.", r#"<p xml:id="p1.1">Text.</p>"#, 1),
+    ("ngerman", "Text.", r#"<p xml:id="p1.1">Text.</p>"#, 0),
+  ] {
+    if !check_requirements(&[&format!("{package}.sty")]) {
+      continue;
+    }
+    // (Windows line ends, a comment and what follows `\endinput` are no lines of its own)
+    let copy = renamed(package, "journalcopy", "% ours")
+      .lines()
+      .map(|line| format!("{line} \r\n"))
+      .collect::<String>()
+      + "\\endinput\r\nNot read.\r\n";
+    let tex = format!(
+      "\\documentclass{{article}}\n\\usepackage{{journalcopy}}\n\\begin{{document}}\n{shown}\n\\end{{document}}\n"
+    );
+    let (log, xml) = convert_files_with(&tex, &[("journalcopy.sty", &copy)], Some("ar5iv.sty"));
+    assert_eq!(
+      (error_count(&log), warning_count(&log)),
+      (0, warnings),
+      "{package}: {log}"
+    );
+    assert_eq!(piece(&xml, "<p ", "</p>"), text, "{package}");
+  }
+}
+
+/// The copy's date is its own, read or not, and a line of its own has it read.
+#[test]
+fn a_renamed_copy_with_a_line_of_its_own_is_read() {
+  if !check_requirements(&["longtable.sty"]) {
+    return;
+  }
+  let tex = r"\documentclass{article}
+\usepackage{thesistable}
+\makeatletter
+\providecommand\extra{Nothing.}
+\begin{document}
+\@ifpackagelater{thesistable}{1997/01/02}{Later,}{Older,} \@ifpackagelater{thesistable}{1997/01/03}{later.}{older.} \extra
+\end{document}
+";
+  for (own, says, extra) in [
+    (
+      "",
+      "thesistable.sty adds no line to longtable.sty",
+      "Nothing.",
+    ),
+    (
+      "\\newcommand\\extra{After it.}",
+      "thesistable.sty is read after the longtable.sty binding",
+      "After it.",
+    ),
+  ] {
+    let copy = renamed("longtable", "thesistable", own);
+    let (declared, code) = copy
+      .split_once("\\ProvidesPackage{thesistable}")
+      .expect("its declaration");
+    let (_, code) = code.split_once(']').expect("its date");
+    let copy = format!("{declared}\\ProvidesPackage{{thesistable}}[1997/01/02 ours]{code}");
+    let (log, xml) = convert_files_with(tex, &[("thesistable.sty", &copy)], Some("ar5iv.sty"));
+    assert_eq!((error_count(&log), warning_count(&log)), (0, 0), "{log}");
+    assert!(log.contains(says), "{log}");
+    assert_eq!(
+      piece(&xml, "<p ", "</p>"),
+      format!(r#"<p xml:id="p1.1">Later, older. {extra}</p>"#)
+    );
+  }
 }

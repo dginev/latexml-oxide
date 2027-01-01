@@ -4,7 +4,7 @@
 use std::sync::{LazyLock, RwLock};
 
 use regex::Regex;
-use rustc_hash::FxHashSet as HashSet;
+use rustc_hash::{FxHashMap as HashMap, FxHashSet as HashSet};
 
 use crate::{
   binding::{
@@ -341,7 +341,7 @@ pub(super) fn header_route(name: &str, ext: &str) -> Option<DeclaredFile> {
     .max_by_key(|(_, original)| {
       original
         .as_ref()
-        .map_or(0, |original| shared_lines(&text, original).0)
+        .map_or(0, |original| shared_lines(&text, original).shared)
     })?;
   let is_itself = match ext {
     "cls" => own_title_page(&text, original.as_deref()),
@@ -728,10 +728,14 @@ fn is_a_copy(name: &str, text: &str, binding: &str, binding_ext: &str) -> (bool,
     );
   }
   if let Some(original) = tree_text(&bound) {
-    let (shared, lines) = shared_lines(text, &original);
+    let copy = shared_lines(text, &original);
     return (
-      half_shared(shared, lines),
-      s!("{shared} of its {lines} code lines are in TeX Live's"),
+      copy.half(),
+      s!(
+        "{} of its {} code lines are in TeX Live's",
+        copy.shared,
+        copy.lines
+      ),
     );
   }
   if is_of_a_year(pathname::file_name(name).as_str(), binding) {
@@ -974,22 +978,69 @@ fn theorem_names(text: &str) -> HashSet<&str> {
     .collect()
 }
 
-/// How many of the code lines of `text` are `original`'s, and how many it has.
-fn shared_lines(text: &str, original: &str) -> (usize, usize) {
-  let original: HashSet<&str> = code_lines(original).collect();
-  code_lines(text).fold((0, 0), |(shared, lines), line| {
-    (shared + usize::from(original.contains(line)), lines + 1)
-  })
+/// What the code lines of a file are beside another's ([`shared_lines`]).
+struct SharedLines {
+  lines:  usize,
+  /// Those the other has too.
+  shared: usize,
+  /// Those it has more often than the other.
+  own:    usize,
+}
+
+impl SharedLines {
+  /// Are the shared lines at least half? A file without a code line shares none.
+  fn half(&self) -> bool { self.shared > 0 && self.shared * 2 >= self.lines }
+}
+
+/// The code lines of `text` beside `original`'s.
+fn shared_lines(text: &str, original: &str) -> SharedLines {
+  let mut left: HashMap<&str, usize> = HashMap::default();
+  for line in code_lines(original) {
+    *left.entry(line).or_default() += 1;
+  }
+  let (mut lines, mut shared, mut own) = (0, 0, 0);
+  for line in code_lines(text) {
+    lines += 1;
+    match left.get_mut(line) {
+      Some(0) => (shared, own) = (shared + 1, own + 1),
+      Some(left) => (shared, *left) = (shared + 1, *left - 1),
+      None => own += 1,
+    }
+  }
+  SharedLines { lines, shared, own }
 }
 
 /// Is `text` a copy of `original` by its code lines: at least half are `original`'s?
 pub(super) fn shares_its_lines(text: &str, original: &str) -> bool {
-  let (shared, lines) = shared_lines(text, original);
-  half_shared(shared, lines)
+  shared_lines(text, original).half()
 }
 
-/// Are the `shared` lines at least half of `lines`? A file without a code line shares none.
-fn half_shared(shared: usize, lines: usize) -> bool { shared > 0 && shared * 2 >= lines }
+/// Has `text`, the paper's copy of the package `file`, no line of its own beside TeX Live's? The binding says all it says, and
+/// reading it again runs code meant for a first load (calc's 6 Errors, mdframed's 17; OD #1560). A class is read all the same: its
+/// binding may leave it texts and lengths (revtex4-1's "FIG.").
+pub(super) fn adds_nothing(text: &str, file: &str) -> bool {
+  file.ends_with(".sty")
+    && tree_text(file).is_some_and(|original| {
+      let copy = shared_lines(&undated_code(text), &undated_code(&original));
+      copy.lines > 0 && copy.own == 0
+    })
+}
+
+/// The code TeX reads of `text`, without what names and dates the file: `\Provides…`, `\NeedsTeXFormat`, and the macros
+/// `\GetFileInfo` names (doc.sty, `\filedate`).
+fn undated_code(text: &str) -> String {
+  static NAMES: LazyLock<Regex> = LazyLock::new(|| {
+    Regex::new(concat!(
+      r"\\ProvidesExpl(?:Class|Package|File)(?:\s*\{[^{}]*\}){1,4}",
+      r"|\\(?:Provides(?:Class|Package|File)|NeedsTeXFormat)\s*\{[^{}]*\}(?:\s*\[[^\]]*\])?",
+      r"|\\def\s*\\file(?:date|version|info)\s*\{[^{}]*\}",
+    ))
+    .expect("a valid pattern")
+  });
+  NAMES
+    .replace_all(&read_code_lines(text).join("\n"), "")
+    .into_owned()
+}
 
 /// The lines of `text` TeX reads as code, trimmed, the empty ones left out.
 fn code_lines(text: &str) -> impl Iterator<Item = &str> {
