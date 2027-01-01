@@ -76,9 +76,8 @@ pub(crate) fn load() -> Result<()> {
   Let!("\\@acciii", "\\=");
 
   // A starred declarator's macro is not `\long` (latex.ltx:1229-1233 `\@star@or@long`), so its arguments end at a
-  // `\par` (tex.web §392): `tex_declared` for the starred forms with arguments — here and in `\DeclareRobustCommand`,
-  // `\newenvironment`, `\renewenvironment` below. The unstarred ones stay unchecked (their `\long`, latex.ltx:1281, is
-  // not recorded, as in Perl). Witness 1001.1670; guards `scanner_status::a_starred_*`.
+  // `\par` (tex.web §392); an unstarred one's is, and the patchers that rebuild it from its `\meaning` keep that
+  // (`declared_options`). Witnesses 1001.1670, quant-ph0408081; guards `scanner_status::a_starred_*`.
   // Each declarator is `\@star@or@long` over its unstarred half, as in latex.ltx:1237, :1286, :1310, :1316, :1342, :1385,
   // so a class's own `\@star@or@long` (holindex.sty's `[\protected\long]` prefix: 1705.07313, 1808.08652) serves them all.
   sect13::load_peeks()?;
@@ -180,7 +179,7 @@ pub(crate) fn load() -> Result<()> {
     // the CS was previously undefined.
     let _unlock = plain_origin.then(
       || local_state_unlocked_guard(true));
-    DefMacro!(cs_token, macro_args, body, protected => { protected }, tex_declared => { star && nargs > 0 });
+    def_macro(cs_token, macro_args, body, Some(declared_options(star, protected, nargs > 0)))?;
   });
 
   DefPrimitive!("\\renew@command DefToken [Number][]{}",
@@ -205,13 +204,16 @@ pub(crate) fn load() -> Result<()> {
   // low-level implementation of both \newcommand and \renewcommand depends on \@argdef
   // and robustness upgrades are often realized via redefining \l@ngrel@x
   // Perl latex_constructs.pool.ltxml L2591-2604
+  // (`low_level_options`: the prefix `\l@ngrel@x` is)
   DefPrimitive!("\\@argdef DefToken [Number]{}", sub[(cs, nargs, body)] {
-    let macro_args = convert_latex_args(nargs.value_of(), None)?;
-    DefMacro!(cs, macro_args, body);
+    let nargs = nargs.value_of();
+    let macro_args = convert_latex_args(nargs, None)?;
+    def_macro(cs, macro_args, body, Some(low_level_options(nargs)?))?;
   });
   DefPrimitive!("\\@xargdef DefToken [Number][]{}", sub[(cs, nargs, opt, body)] {
-    let macro_args = convert_latex_args(nargs.value_of(), opt)?;
-    DefMacro!(cs, macro_args, body);
+    let nargs = nargs.value_of();
+    let macro_args = convert_latex_args(nargs, opt)?;
+    def_macro(cs, macro_args, body, Some(low_level_options(nargs)?))?;
   });
   // Perl L2597-2602: \@yargdef checks if arg2 equals \tw@ (2) for optional arg type.
   // `convert_latex_args` flags the optional parameter `testopt` (a futurelet
@@ -225,11 +227,12 @@ pub(crate) fn load() -> Result<()> {
       || x_equals(&type_tok, &T_CS!("\\tw@"));
     let opt = if has_optional { Some(Tokens!()) } else { None };
     let macro_args = convert_latex_args(nargs, opt)?;
-    DefMacro!(cs, macro_args, body);
+    def_macro(cs, macro_args, body, Some(low_level_options(nargs)?))?;
   });
   DefPrimitive!("\\@reargdef DefToken [Number]{}", sub[(cs, nargs, body)] {
-    let macro_args = convert_latex_args(nargs.value_of(), None)?;
-    DefMacro!(cs, macro_args, body);
+    let nargs = nargs.value_of();
+    let macro_args = convert_latex_args(nargs, None)?;
+    def_macro(cs, macro_args, body, Some(low_level_options(nargs)?))?;
   });
 
   DefPrimitive!("\\provide@command DefToken [Number][]{}",
@@ -265,7 +268,7 @@ pub(crate) fn load() -> Result<()> {
     if !locked_guess && definable && compatibility_redefinition_loops(&cs, &body).is_none() {
       let nargs = nargs.value_of();
       let cs_args = optional_command_args(&cs, nargs, opt, &body, star)?;
-      DefMacro!(cs, cs_args, body, protected => { protected }, tex_declared => { star && nargs > 0 });
+      def_macro(cs, cs_args, body, Some(declared_options(star, protected, nargs > 0)))?;
     }
   });
 
@@ -305,8 +308,9 @@ pub(crate) fn load() -> Result<()> {
     // (a stand-in's copy's `\DeclareRobustCommand\maketitle`, as its `\renewcommand`: its title page's body, not the
     // robust wrapper's `\protect\maketitle␣`, `copy_title_page_prints`)
     note_copy_provides_title_page(&cs, &body);
-    // (starred, the inner `\cs␣` is not `\long`)
-    DefMacro!(cs, cs_args, body, robust => true, tex_declared => { star && nargs > 0 });
+    // (the options are the inner `\cs␣`'s; the wrapper `\cs` is a plain `\def`, :1412-1428)
+    let options = ExpandableOptions { robust: true, ..declared_options(star, false, nargs > 0) };
+    def_macro(cs, cs_args, body, Some(options))?;
   });
 
   DefPrimitive!("\\MakeRobust DefToken", sub[(cs)] {
@@ -386,8 +390,9 @@ pub(crate) fn load() -> Result<()> {
     if let Some(glyph) = bound_text_symbol(&cs_str).filter(|_| reading_encoding_file(&encoding_str)) {
       let_i(&ecs, &glyph, None);
     } else {
+      // (a `\newcommand`, latex.ltx:9826; `\ProvideTextCommand` a `\providecommand`, :9828)
       let ecs_args = convert_latex_args(nargs, opts)?;
-      DefMacro!(ecs, ecs_args, expansion);
+      def_macro(ecs, ecs_args, expansion, Some(declared_options(false, false, nargs > 0)))?;
     }
     if text_command_may_define(&cs)? {
       def_text_command_dispatcher(&cs, false)?;
@@ -410,7 +415,7 @@ pub(crate) fn load() -> Result<()> {
         let_i(&ecs, &glyph, None);
       } else {
         let ecs_args = convert_latex_args(nargs, opts.clone())?;
-        DefMacro!(ecs, ecs_args, expansion.clone());
+        def_macro(ecs, ecs_args, expansion.clone(), Some(declared_options(false, false, nargs > 0)))?;
       }
     }
     if IsDefinable!(&cs) || text_command_may_define(&cs)? {
@@ -1707,8 +1712,8 @@ pub(crate) fn load() -> Result<()> {
   });
   // The end code, which `\@newenv` defines after the question, whatever the answer (latex.ltx:1331): `{<name>}{<end>}`.
   DefPrimitive!("\\lx@define@environment@end {}{}", sub[(name, end)] {
-    let (_star, protected) = declared_prefix()?;
-    define_environment_end(&name.to_string(), end, protected)?;
+    let (star, protected) = declared_prefix()?;
+    define_environment_end(&name.to_string(), end, star, protected)?;
     Ok(Vec::new())
   });
 
@@ -1743,8 +1748,8 @@ pub(crate) fn load() -> Result<()> {
       }
       let converted_args = optional_command_args(&name_cs, nargs, opt, &begin, star)?;
 
-      DefMacro!(name_cs, converted_args, begin, protected => { protected }, tex_declared => { star && nargs > 0 });
-      DefMacro!(end_name_cs, None, end, protected => { protected });
+      def_macro(name_cs, converted_args, begin, Some(declared_options(star, protected, nargs > 0)))?;
+      def_macro(end_name_cs, None, end, Some(declared_options(star, protected, true)))?;
       yield_guessed_environment(&name);
     } else if copy_provides_refuses_locked(&T_CS!(s!("\\{name}"))) {
       // (a stand-in's copy takes nothing over: `state::copy_provides_refuses_locked`)
@@ -2384,9 +2389,28 @@ fn define_command(
   protected: bool,
 ) -> Result<Vec<Digested>> {
   let macro_args = optional_command_args(cs, nargs, opt, body, star)?;
-  let tex_declared = star && nargs > 0;
-  DefMacro!(*cs, macro_args, body.clone(), protected => { protected }, tex_declared => { tex_declared });
+  let options = declared_options(star, protected, nargs > 0);
+  def_macro(*cs, macro_args, body.clone(), Some(options))?;
   Ok(vec![])
+}
+
+/// The prefix a declarator gives its macro (latex.ltx:1229-1233, :1281, :1331): unstarred, one with arguments and an
+/// environment's end half (`prefixed`) are `\long`; starred, the arguments end at a `\par` (tex.web §392).
+fn declared_options(star: bool, protected: bool, prefixed: bool) -> ExpandableOptions {
+  ExpandableOptions {
+    protected,
+    long: !star && prefixed,
+    tex_declared: star && prefixed,
+    ..ExpandableOptions::default()
+  }
+}
+
+/// The same for `\@argdef` and its kin, called by a file's own code under the prefix `\l@ngrel@x` is then. Its arguments
+/// are never checked: a class's binding does not leave `\l@ngrel@x` as the class does (article.cls: `\long`).
+fn low_level_options(nargs: i64) -> Result<ExpandableOptions> {
+  let (star, protected) = declared_prefix()?;
+  let options = declared_options(star, protected, nargs > 0);
+  Ok(ExpandableOptions { tex_declared: false, ..options })
 }
 
 /// `\@newenv`'s two definitions (latex.ltx:1324-1331): starred, the begin macro is not `\long`; the end macro takes
@@ -2401,7 +2425,7 @@ fn define_environment(
   protected: bool,
 ) -> Result<()> {
   define_environment_begin(name, nargs, opt, begin, star, protected)?;
-  define_environment_end(name, end, protected)
+  define_environment_end(name, end, star, protected)
 }
 
 fn define_environment_begin(
@@ -2414,13 +2438,13 @@ fn define_environment_begin(
 ) -> Result<()> {
   let name_cs = T_CS!(s!("\\{name}"));
   let converted_args = optional_command_args(&name_cs, nargs, opt, &begin, star)?;
-  let tex_declared = star && nargs > 0;
-  DefMacro!(name_cs, converted_args, begin, protected => { protected }, tex_declared => { tex_declared });
-  Ok(())
+  let options = declared_options(star, protected, nargs > 0);
+  def_macro(name_cs, converted_args, begin, Some(options))
 }
 
-fn define_environment_end(name: &str, end: Tokens, protected: bool) -> Result<()> {
-  DefMacro!(T_CS!(s!("\\end{name}")), None, end, protected => { protected });
+fn define_environment_end(name: &str, end: Tokens, star: bool, protected: bool) -> Result<()> {
+  let options = declared_options(star, protected, true);
+  def_macro(T_CS!(s!("\\end{name}")), None, end, Some(options))?;
   yield_guessed_environment(name);
   Ok(())
 }
@@ -2522,7 +2546,7 @@ fn optional_command_args(
       cs,
       convert_latex_args(nargs, Some(Tokens!()))?,
       body,
-      star && nargs > 0,
+      star,
       None,
     )?,
     None => None,
@@ -2560,7 +2584,7 @@ pub fn define_optional_internal(
   cs: &Token,
   params: Option<Parameters>,
   body: &Tokens,
-  tex_declared: bool,
+  star: bool,
   scope: Option<Scope>,
 ) -> Result<Option<Token>> {
   if cs.get_catcode() != Catcode::CS {
@@ -2576,7 +2600,9 @@ pub fn define_optional_internal(
     name.as_str()
   };
   let internal = T_CS!(s!("\\{}", printed));
-  DefMacro!(internal, params, body.clone(), tex_declared => { tex_declared }, scope => scope);
+  let prefixed = params.as_ref().is_some_and(|params| !params.get_parameters().is_empty());
+  let options = ExpandableOptions { scope, ..declared_options(star, false, prefixed) };
+  def_macro(internal, params, body.clone(), Some(options))?;
   Ok(Some(internal))
 }
 

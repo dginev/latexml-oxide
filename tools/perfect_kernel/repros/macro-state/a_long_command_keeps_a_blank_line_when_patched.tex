@@ -1,0 +1,51 @@
+% mechanism: `\newcommand` and its kin make a macro with arguments `\long` (latex.ltx:1229-1233, :1281), an environment's end code too (:1331);
+%   our declarators did not record it. What rebuilds a macro from its `\meaning` (etoolbox's patchers and `\robustify`, the hooks of
+%   `\AddToHook{cmd/…}`) then made one that stops at a blank line (tex.web §392), and the argument was lost.
+% witness: quant-ph0408081 (`\AddToHook{cmd/appendix/before}` of a package: "Appendix A" gone); Perl's `\meaning` lacks `\long` too
+% oracle:  pdflatex (TeX Live 2025) 0 errors
+% engines: rust MAIN1770 14 errors; 0.8.0 the same
+% status:  RED (MAIN1770) -> GREEN (KERNGAPS)
+% row:     errors 0
+% row:     has `>A:one</p>`
+% row:     has `>two;P HB:one</p>`
+% row:     has `>two; C:one</p>`
+% row:     has `>two; PD:one</p>`
+% row:     has `>twothree; E:one</p>`
+% row:     has `>two;H HF:one</p>`
+% row:     has `>two;f. PG:one</p>`
+% row:     has `>two;</p>`
+\documentclass{article}
+\usepackage{etoolbox}
+\newcommand{\pa}[1]{A:#1;}\pretocmd{\pa}{P}{}{}
+\newcommand{\pb}[1]{B:#1;}\AddToHook{cmd/pb/before}{H}
+\newcommand{\pc}[1]{C:#1;}\robustify\pc
+\renewcommand{\pa}[1]{A:#1;}\apptocmd{\pa}{P}{}{}
+\providecommand{\pd}[2]{D:#1#2;}\pretocmd{\pd}{P}{}{}
+\DeclareRobustCommand{\pe}[1]{E:#1;}\AddToHook{cmd/pe/after}{H}
+\newenvironment{pf}[1]{F:#1;}{f.}\AddToHook{cmd/pf/before}{H}
+\makeatletter
+\newcommand{\usearg}[1]{\@argdef#1[1]{G:##1;}}\usearg\pg\pretocmd{\pg}{P}{}{}
+\makeatother
+\begin{document}
+\pa{one
+
+two}
+\pb{one
+
+two}
+\pc{one
+
+two}
+\pd{one
+
+two}{three}
+\pe{one
+
+two}
+\begin{pf}{one
+
+two}\end{pf}
+\pg{one
+
+two}
+\end{document}
