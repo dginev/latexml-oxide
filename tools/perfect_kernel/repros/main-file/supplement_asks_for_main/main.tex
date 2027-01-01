@@ -1,0 +1,11 @@
+% witness: 2206.08929 (its supplement asks for suppl/main)
+% layout:  an archive of this folder: main.tex (the paper), a_notes.tex (a supplement that asks for main.tex in suppl/)
+% oracle:  pdflatex -interaction=nonstopmode main.tex 0 errors: "CHOSE-MAIN"; a_notes.tex stops at "File
+%         `suppl/main.tex' not found"
+% engines: rust MAIN1772 main.tex
+% expect:  main.tex picked: a supplement has no paper as its part
+% status:  GREEN (control: GREEN on MAIN1772)
+\documentclass{article}
+\begin{document}
+CHOSE-MAIN
+\end{document}

@@ -1,0 +1,15 @@
+% witness: synthetic: a question printed, and one after the end
+% layout:  an archive of this folder: article.tex (the paper), tides.tex (a second document)
+% oracle:  pdflatex -interaction=nonstopmode article.tex 0 errors: "CHOSE-MAIN"
+% engines: rust MAIN1772 article.tex
+% expect:  article.tex picked: TeX reads none of its \typein as a command
+% status:  GREEN (control: GREEN on MAIN1772)
+\documentclass{article}
+\begin{document}
+CHOSE-MAIN
+\begin{verbatim}
+\typein{x}
+\end{verbatim}
+\verb|\typein{x}| \string\typein
+\end{document}
+\typein{x}

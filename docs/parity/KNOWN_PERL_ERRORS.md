@@ -25465,6 +25465,9 @@ CHOSE-DOCUMENT
 \end{document}
 ```
 
+The same tie-break converts a style's test file that TeX cannot finish without somebody at the terminal (REVTeX's
+reftest4-1.tex, 1801.01836). Trigger: `tools/perfect_kernel/repros/main-file/typein_driver`.
+
 ## 1461. Perl finds no source in an archive whose only LaTeX document is flatex's `main.flt`
 
 `Util/Pack.pm` takes candidates by name only: `TEX_EXT` (:25), else no extension or one of four or more characters

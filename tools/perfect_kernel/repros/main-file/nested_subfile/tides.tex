@@ -1,0 +1,14 @@
+% witness: 2008.07611 (main.tex; its si.tex was converted)
+% layout:  an archive of this folder: tides.tex (the paper), sec/results.tex, whose \subfile{sec/data} is named from
+%         the folder of tides.tex, zsi.tex (a second document)
+% oracle:  pdflatex zsi.tex 0 errors: "CHOSE-OTHER"; tides.tex under TeX Live 2025 stops at "File `sec/sec/data.tex'
+%         not found" (its subfiles.sty reads by \subimport)
+% engines: rust 0.8.0 tides.tex, MAIN1772 zsi.tex; converting tides.tex itself, both read sec/data.tex with 0 errors
+% expect:  tides.tex picked: a file the conversion finds is not missing
+% status:  GREEN (RED on MAIN1772)
+\documentclass{article}
+\usepackage{subfiles}
+\begin{document}
+CHOSE-MAIN
+\subfile{sec/results}
+\end{document}

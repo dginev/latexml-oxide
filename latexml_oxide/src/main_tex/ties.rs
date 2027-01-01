@@ -12,10 +12,12 @@ use super::*;
 struct Reads {
   /// The files it opens, by their canonical path.
   files:   FxHashSet<PathBuf>,
-  /// An `\input` whose file the source, the TeX tree and our bindings all lack: the conversion stops there. Or it
-  /// `\include`s several files and has none of them: another document's frame (1303.0639's header.tex, 19 chapters
-  /// nowhere).
-  missing: bool,
+  /// TeX has to ask the terminal, where nobody answers (tex.web §484): at a `\typein`, or at an `\input` whose file the
+  /// source, the TeX tree and our bindings all lack (latex.ltx:9731-9737). Or it `\include`s several files and has none
+  /// of them: another document's frame (1303.0639's header.tex, 19 chapters nowhere).
+  stops:   bool,
+  /// Where its `\input`s alone stop it: the names of the files they lack.
+  absent:  Vec<String>,
   /// It prints a `\documentclass` line inside its own document: a manual showing how a document is written.
   manual:  bool,
   /// The files, itself among them, with a `\begin{document}` in the lines TeX runs.
@@ -34,6 +36,7 @@ fn reads(path: &Path, dir: &Path, confined: bool) -> Reads {
   let mut provided: FxHashSet<String> = FxHashSet::default();
   let mut asked: Vec<String> = Vec::new();
   let (mut chapters, mut absent_chapters) = (0, 0);
+  let (mut asks, mut own_typein) = (false, false);
   let mut seen: FxHashSet<PathBuf> = FxHashSet::default();
   let mut pending = vec![(path.to_path_buf(), root.to_path_buf(), 0, true)];
   while let Some((file, base, depth, run)) = pending.pop() {
@@ -66,9 +69,17 @@ fn reads(path: &Path, dir: &Path, confined: bool) -> Reads {
       for named in RE_NOT_MISSING.captures_iter(&line) {
         provided.insert(stem(&named[1]));
       }
+      own_typein |= RE_OWN_TYPEIN.is_match(&line);
       if depth < INPUT_DEPTH && !ended {
         // (a manual's `\texttt{\string\end{document}}` or `\verb|\end{document}|` ends nothing)
-        ended = depth == 0 && ends_document(&line, &flow);
+        let end = if depth == 0 {
+          met_at(&RE_END_DOCUMENT, &line, &flow, false)
+        } else {
+          None
+        };
+        ended = end.is_some();
+        asks |=
+          run && met_at(&RE_TYPEIN, &line[..end.unwrap_or(line.len())], &flow, true).is_some();
         let mut at = 0;
         for (start, read_in) in read_ins_at(&line) {
           flow.pass(line.get(at..start).unwrap_or_default());
@@ -95,10 +106,13 @@ fn reads(path: &Path, dir: &Path, confined: bool) -> Reads {
       ControlFlow::Continue(())
     });
   }
-  found.missing = asked
-    .iter()
-    .any(|name| !provided.contains(&stem(name)) && !conversion_finds(name))
-    || (chapters == 0 && absent_chapters > 1);
+  // (a `\typein` the document defines itself asks nothing, wherever the definition stands)
+  found.stops = asks && !own_typein || chapters == 0 && absent_chapters > 1;
+  if !found.stops {
+    asked.retain(|name| !provided.contains(&stem(name)) && !conversion_finds(name));
+    found.stops = !asked.is_empty();
+    found.absent = asked;
+  }
   found
 }
 
@@ -180,11 +194,12 @@ impl Flow {
   }
 }
 
-/// Does `line`, which TeX comes to as `flow` stands, hold the file's `\end{document}`: one outside every brace, not
-/// printed by a `\string`, a `\verb` or a `\lstinline`? One in a `verbatim` is not in `line` ([`split_unread`]).
-fn ends_document(line: &str, flow: &Flow) -> bool {
-  RE_END_DOCUMENT.find_iter(line).any(|end| {
-    let before = &line[..end.start()];
+/// Where in `line`, which TeX comes to as `flow` stands, it first meets `sign` outside every brace, not printed by a
+/// `\string`, a `\verb` or a `\lstinline`; `certain`, outside every conditional too and not as a name a `\let` defines.
+/// A sign in a `verbatim` is not in `line` ([`split_unread`]).
+fn met_at(sign: &Regex, line: &str, flow: &Flow, certain: bool) -> Option<usize> {
+  sign.find_iter(line).map(|met| met.start()).find(|&start| {
+    let before = &line[..start];
     let mut flow = flow.clone();
     flow.pass(before);
     let printed = RE_PRINTS.captures_iter(before).any(|prints| {
@@ -199,7 +214,7 @@ fn ends_document(line: &str, flow: &Flow) -> bool {
       };
       !before[open.end()..].contains(close)
     });
-    flow.braces == 0 && !printed
+    flow.braces == 0 && !printed && (!certain || flow.conditionals == 0 && flow.named == 0)
   })
 }
 
@@ -369,12 +384,56 @@ pub(super) fn drop_parts(candidates: &mut Vec<PathBuf>, dir: &Path, confined: bo
   });
 }
 
-/// A candidate reading a file that is nowhere loses to one that compiles (2104.11299, 1007.0328, 1303.0639, 1603.00954,
-/// 2109.13634, 2111.04006, 2309.16886, 2404.00467).
+/// A candidate at which TeX has to ask the terminal loses to one it runs through: a file it reads is nowhere
+/// (2104.11299, 1007.0328, 1303.0639, 1603.00954, 2109.13634, 2111.04006, 2309.16886, 2404.00467) or a style's test file
+/// asks for one (REVTeX's reftest4-1.tex: 1801.01836, 2009.11234; AIP's aipguide.tex: 1310.6316). One that lacks only
+/// files that are other candidates, asked for in a wrong folder, is their reader, and they its parts ([`misplaced`]).
 pub(super) fn drop_incomplete(candidates: &mut Vec<PathBuf>, dir: &Path, confined: bool) {
-  if candidates.len() > 1 {
-    keep_unless(candidates, |file| reads(file, dir, confined).missing);
+  if candidates.len() < 2 {
+    return;
   }
+  let (mut parts, mut stopped) = (FxHashSet::default(), FxHashSet::default());
+  for file in candidates.iter() {
+    let own = reads(file, dir, confined);
+    match misplaced(file, &own, candidates) {
+      Some(found) => parts.extend(found),
+      None if own.stops => {
+        stopped.insert(file.clone());
+      },
+      None => {},
+    }
+  }
+  keep_unless(candidates, |file| parts.contains(file));
+  keep_unless(candidates, |file| stopped.contains(file));
+}
+
+/// The candidates that are all the files the document `reader` lacks, by file name: 1812.09978's
+/// `\import{sections/}{supp_info}`, the file beside it. A supplement that asks for its paper so has no parts
+/// (2206.08929's `\input{suppl/main}`).
+fn misplaced(reader: &Path, own: &Reads, candidates: &[PathBuf]) -> Option<Vec<PathBuf>> {
+  if own.absent.is_empty() || own.openers.is_empty() || says_supplement(reader) {
+    return None;
+  }
+  let bare = |file: &Path| {
+    file
+      .file_name()
+      .map(|name| stem(&name.to_string_lossy().to_lowercase()))
+  };
+  let mut parts = Vec::new();
+  for name in &own.absent {
+    let asked = bare(Path::new(name))?;
+    let before = parts.len();
+    parts.extend(
+      candidates
+        .iter()
+        .filter(|file| *file != reader && bare(file).as_ref() == Some(&asked))
+        .cloned(),
+    );
+    if parts.len() == before {
+      return None;
+    }
+  }
+  Some(parts)
 }
 
 /// A supplement, by its name or its `\title`, loses to a paper, though it be called `main.tex` (2502.08012, 2609.01009,
@@ -442,6 +501,13 @@ static RE_UNREAD: LazyLock<Regex> = LazyLock::new(|| {
   .unwrap()
 });
 static RE_FI: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"\\fi(?:[^A-Za-z@]|$)").unwrap());
+/// The question at the terminal (latex.ltx:1198-1215), and its name given another meaning.
+static RE_TYPEIN: LazyLock<Regex> =
+  LazyLock::new(|| Regex::new(r"\\typein(?:[^A-Za-z@]|$)").unwrap());
+static RE_OWN_TYPEIN: LazyLock<Regex> = LazyLock::new(|| {
+  Regex::new(r"\\(?:[gex]?def|let|[A-Za-z]*[cC]ommand\*?)\s*\{?\s*\\typein(?:[^A-Za-z@]|$)")
+    .unwrap()
+});
 static RE_END_DOCUMENT: LazyLock<Regex> =
   LazyLock::new(|| Regex::new(r"\\end\s*\{document\}").unwrap());
 /// What prints the code after it: a `\string` (the next token), a `\verb` or `\lstinline` (to its delimiter, group 1).
@@ -486,7 +552,7 @@ mod tests {
         }
       }
     }
-    assert!(archives >= 28, "the folders of main-file");
+    assert!(archives >= 41, "the folders of main-file");
     assert!(wrong.is_empty(), "not the main file: {wrong:#?}");
   }
 
@@ -717,6 +783,11 @@ mod tests {
     assert_eq!(files("appendix_with_a_bbl"), [
       "tides.tex",
       "appendix_1.tex"
+    ]);
+    // (nor does the main print a file it asks for in a folder where it is not; 1812.09978)
+    assert_eq!(files("supplement_in_a_wrong_folder"), [
+      "paper_arXiv.tex",
+      "supp_info.tex"
     ]);
   }
 }

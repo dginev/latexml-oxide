@@ -16,8 +16,8 @@
 //!     `\documentclass` in its first 64 KiB). Each file is read line by line up to the line that decides.
 //!     Files vetoed by `\input` / `\include` references are excluded; `\documentclass` / `\documentstyle`
 //!     and Mac-classic markers boost the score; bibtex / metafont / %auto-ignore / withdrawal sentinels
-//!     disqualify. Ties go by depth, a candidate another one reads in, `.bbl`, `\begin{document}`, a missing
-//!     `\input`, supplements, pdf markers, common names, manuals, the alphabet (`main_tex/ties.rs`).
+//!     disqualify. Ties go by depth, a candidate another one reads in, `.bbl`, `\begin{document}`, a question
+//!     at the terminal (a missing `\input`, a `\typein`), supplements, pdf markers, common names, manuals, the alphabet (`main_tex/ties.rs`).
 //!
 //! Returns the absolute path of the chosen entry as a `PathBuf`. The
 //! `Err` arm carries a Perl-canonical `Fatal:invalid:not_tex_source`
@@ -855,24 +855,25 @@ enum ReadIn {
 impl ReadIn {
   /// The folders to look the name up in, the name, and the folder the file's own reads resolve from: `\input` and its
   /// kin from `base`, then `root`; `\import{d}{f}` from `root`/d, `\subimport{d}{f}` from `base`/d and `\subfile{f}`
-  /// from `base`, each then reading from the folder it names (`\import@path`, import.sty:82-93).
+  /// from `base`, each then reading from the folder it names (`\import@path`, import.sty:82-93). `\subfile` from `root`
+  /// too, as the conversion finds it (2008.07611; the subfiles.sty of TeX Live 2025 does not).
   fn lookup(&self, base: &Path, root: &Path) -> (Vec<PathBuf>, String, PathBuf) {
+    let both = || {
+      if base == root {
+        vec![root.to_path_buf()]
+      } else {
+        vec![base.to_path_buf(), root.to_path_buf()]
+      }
+    };
     match self {
-      ReadIn::Input(name) => {
-        let bases = if base == root {
-          vec![root.to_path_buf()]
-        } else {
-          vec![base.to_path_buf(), root.to_path_buf()]
-        };
-        (bases, name.clone(), base.to_path_buf())
-      },
+      ReadIn::Input(name) => (both(), name.clone(), base.to_path_buf()),
       ReadIn::Import { sub, folder, name } => {
         let from = if *sub { base } else { root }.join(folder);
         (vec![from.clone()], name.clone(), from)
       },
       ReadIn::Subfile(name) => {
         let from = base.join(name).parent().unwrap_or(base).to_path_buf();
-        (vec![base.to_path_buf()], name.clone(), from)
+        (both(), name.clone(), from)
       },
     }
   }

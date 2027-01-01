@@ -1,0 +1,13 @@
+% witness: 1812.09978 (its supplement was converted: 937 words of 5,294)
+% layout:  an archive of this folder: tides.tex (the paper), extra.tex, which it asks for in sections/, where it is not
+% oracle:  pdflatex -interaction=nonstopmode tides.tex stops at "File `sections/extra.tex' not found", no PDF;
+%         extra.tex 0 errors
+% engines: rust 0.8.0 and MAIN1772 extra.tex; perl extra.tex (the alphabet)
+% expect:  tides.tex picked: the file it lacks is the other candidate, so that one is its part
+% status:  GREEN (RED on MAIN1772)
+\documentclass{article}
+\usepackage{import}
+\begin{document}
+CHOSE-MAIN
+\import{sections/}{extra}
+\end{document}

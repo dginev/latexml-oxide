@@ -28787,11 +28787,17 @@ batchmainpickfollow_a_main_decided_past_the_name_cap_logs_no_info}`, cortex_work
 - *Parts*: a candidate another reads in is its part (before the `.bbl` filter; 1902.03515, 1906.09200). A `.bbl` that is a
   BibTeX style is none (2405.21016).
 - *Wrapper*: a reader with no `\begin{document}` but other candidates' own is their wrapper and loses (2112.13942).
-- *Missing*: after the `\begin{document}` cut, one whose `\input` is nowhere, or that has none of its several `\include`s,
-  loses (2104.11299, 1303.0639; an `\input` in a `comment` or verbatim environment is none, 2309.17245). Nowhere is where
+- *Stops*: after the `\begin{document}` cut, one where TeX has to ask the terminal loses to one it runs through: with
+  nobody to answer, TeX ends there without a PDF (tex.web §484). It asks at a `\typein` (latex.ltx:1198-1215), as the test
+  files and guides of a style do that authors ship beside their paper (1801.01836's reftest4-1.tex, 1310.6316's
+  aipguide.tex), unless the document gives `\typein` another meaning; and at an `\input` that is nowhere
+  (latex.ltx:9731-9737). One that has none of its several `\include`s loses too (2104.11299, 1303.0639; an `\input` in a `comment` or verbatim environment is none, 2309.17245). Nowhere is where
   the conversion would not find it: not in another letter case (`pathname::in_another_case`; 2212.01042), not in the TeX
   tree, not among the bindings (`\input psfig`, astro-ph0002132). It counts only where TeX certainly reads it, outside
-  every brace and conditional of its file (1911.01251, 2011.12177); neither count goes below 0.
+  every brace and conditional of its file (1911.01251, 2011.12177); neither count goes below 0. So does the `\typein`.
+- *Wrong folder*: where every file a document lacks is another candidate by its file name, those are its parts and it
+  stays (1812.09978's `\import{sections/}{supp_info}`, the file beside it), but for a supplement asking for its paper
+  (2206.08929). A `\subfile` name is looked up from the candidate's folder too, as the conversion finds it (2008.07611).
 - *Supplement*: by name or title (2502.08012), `SI` or `SM` only added to another candidate's name (2404.11442). A
   title's note, an appendix the paper comes with ("with", "including", "and an") and "Supplement Series" say nothing
   (2103.11207, astro-ph9901175).

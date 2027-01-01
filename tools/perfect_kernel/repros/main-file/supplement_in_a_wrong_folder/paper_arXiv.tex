@@ -1,0 +1,14 @@
+% witness: 1812.09978
+% layout:  an archive of this folder: paper_arXiv.tex (the paper), supp_info.tex, which it asks for in sections/; both
+%         with a .bbl
+% oracle:  pdflatex -interaction=nonstopmode paper_arXiv.tex stops at "File `sections/supp_info.tex' not found";
+%         supp_info.tex 0 errors
+% engines: rust 0.8.0 paper_arXiv.tex; MAIN1772 supp_info.tex; perl paper_arXiv.tex
+% expect:  paper_arXiv.tex picked; supp_info.tex, which it does not print, stays a second document of the folder
+% status:  GREEN (RED on MAIN1772)
+\documentclass{article}
+\usepackage{import}
+\begin{document}
+CHOSE-MAIN
+\import{sections/}{supp_info}
+\end{document}
