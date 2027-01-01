@@ -3,10 +3,10 @@
 % oracle:  pdflatex 0 errors, 1 page: the title is X, so the loop is never run
 % engines: rust MAIN1755 the whole document, 1 Warning (check_budget); GROUPDEPTHLIMIT r0 2 Fatals, no text
 % expect:  the loop is of a run the document never makes (our title-page check's, with a title of its own): the whole document, no Fatal
-% status:  GREEN (MAIN1755) -> RED (GROUPDEPTHLIMIT r0) -> GREEN (GROUPDEPTHLIMIT r1)
+% status:  RED (MAIN1755, its Warning) -> RED (GROUPDEPTHLIMIT r0, the document's text or its Error lost) -> GREEN (GROUPDEPTHLIMIT r1)
 % row:     errors 0
 % row:     fatals 0
-% row:     warnings 1
+% row:     warnings 0
 % row:     has `<title>X</title>`
 % row:     has `<personname>A</personname>`
 % row:     has `<p>Text</p>`

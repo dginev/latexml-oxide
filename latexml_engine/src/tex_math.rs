@@ -223,6 +223,8 @@ fn script_handler(cc: Catcode) -> Result<Vec<Digested>> {
     let ends_before = ends_inside_groups();
     let mut stuff = Vec::new();
     while let Some(tok) = read_x_token(Some(false), false, None)? {
+      // (a resource Fatal stashed while the script was read is raised, where Perl's `Fatal` emptied the input)
+      check_timeout_reading()?;
       stuff = invoke_token(&tok)?;
       if !stuff.is_empty() {
         break;
