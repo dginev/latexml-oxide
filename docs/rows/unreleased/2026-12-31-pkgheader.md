@@ -27,7 +27,7 @@ LONG_TAIL:
 ## Notes
 
 - PKGHEADER: 8,462 census papers ship a `.sty`; 70 have one whose header says it is another package we bind and that does not
-  declare its name; 44 of them share half its lines. Of 109 papers converted, 18 take the new route (gr-qc0303091 is outside
+  declare its name; 44 of them share half its lines. Of 103 papers converted, 18 take the new route (gr-qc0303091 is outside
   the census) and 10 pages change (0906.5255 in its formulas' TeX only). The bmvc2k_natbib.sty and NJDnatbib.sty papers, whose
   bindings answer already, are unchanged.
 - No census paper loads a renamed class through a class of its own; the probe (REVTeX 4 under `\LoadClassWithOptions`) gets its
