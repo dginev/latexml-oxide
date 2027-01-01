@@ -139,14 +139,11 @@ fn take_the_requests_options() -> Result<()> {
       Some(Scope::Global),
     );
   }
-  let names_its_keys = || {
-    [request.as_str(), "siunitx"]
-      .into_iter()
-      .find(|name| papers_own_copy(&s!("{name}.sty")).is_some())
-      .and_then(|name| shipped_file_text(name, "sty"))
-      .is_some_and(|copy| !copy.contains("\\ProcessKeyOptions"))
-  };
-  if pathname::file_name(&request) == "siunitx" || names_its_keys() {
+  let copy = [request.as_str(), "siunitx"]
+    .into_iter()
+    .find(|name| papers_own_copy(&s!("{name}.sty")).is_some())
+    .and_then(|name| shipped_file_text(name, "sty"));
+  if copy.is_some_and(|copy| !copy.contains("\\ProcessKeyOptions")) {
     raw_tex(KEYS_OF_SIUNITX)?;
   }
   Ok(())
