@@ -142,3 +142,25 @@ fn each_clip_has_an_id_of_its_own() {
   assert_eq!(ids, ["1", "4", "5", "2", "3"]);
   assert_eq!(numbers("clip-path=\"url(#ltx_clip"), ids);
 }
+
+/// Past 69 levels there is still no page (row PICNEST): one Fatal, which says how deep the tree is.
+#[test]
+fn a_hundred_and_twenty_pictures_deep() {
+  let lines: String = (0..120)
+    .map(|i| format!("t{i}\\psline(0,0)({},1)\n", i % 4))
+    .collect();
+  let (stderr, page) = html_of(&format!(
+    "\\documentclass{{article}}\n\\usepackage{{pstricks}}\n\\begin{{document}}\n\\begin{{pspicture}}(0,0)(4,2)\n\
+     {lines}\\end{{pspicture}}\n\\end{{document}}\n"
+  ));
+  assert_eq!((error_count(&stderr), warning_count(&stderr)), (1, 0));
+  assert!(
+    stderr.contains(
+      "Fatal:post:convert Post-processing failed: Post-processing error: XSLT transformation failed: Unknown error \
+       applying stylesheet (the tree's elements nest 605 deep; libxslt stops a transformation at 1000 nested steps, \
+       several to an element)"
+    ),
+    "{stderr}"
+  );
+  assert_eq!(page, "");
+}
