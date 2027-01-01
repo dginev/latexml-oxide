@@ -1898,19 +1898,17 @@ fn extended_refused_definition(
   Some(Stored::Expandable(Rc::new(kept)))
 }
 
-/// The first token of the last argument of a locked heading's `\@startsection` call that carries the definition the lock
-/// refused ([`keep_refused_heading`]).
-pub const REFUSED_HEADING: &str = "\\lx@refused@heading";
+/// The name, before its number, of a definition the lock refused, as the last argument of the locked heading's
+/// `\@startsection` call has it ([`keep_refused_heading`]).
+pub const REFUSED_HEADING: &str = "\\lx@refused@heading@";
 
-/// The locked headings whose number follows a refused redefinition.
-const HEADINGS_NUMBERED_AS_REDEFINED: [&str; 2] = ["\\paragraph", "\\subparagraph"];
-
-/// The lock keeps a heading's binding, but the refused `definition` says whether TeX numbers it: the binding's
-/// `\@startsection` carries it in its last argument (read in latexml_engine `heading_number.rs`), in the redefinition's
-/// scope: a copy saved before it, `\let\oldparagraph\paragraph`, stays the class's (2305.00635, 2509.23656; OD #1564).
+/// The lock keeps a heading's binding, but the refused `definition` says whether TeX numbers it and whether it takes a
+/// title: the binding's `\@startsection` names it in its last argument (read in latexml_engine `heading_number.rs`), in the
+/// redefinition's scope: a copy saved before it, `\let\oldparagraph\paragraph`, stays the class's (2305.00635, 2509.23656).
 pub fn keep_refused_heading(token: &Token, definition: &Stored, scope: Option<Scope>) {
   drop_heading_wrapper(token, definition, scope);
-  if !token.with_cs_name(|cs| HEADINGS_NUMBERED_AS_REDEFINED.contains(&cs)) {
+  // (a class's `\chapter` is put back and compared with the kernel's while the class loads, sect01.rs)
+  if kernel_heading(token).is_none() || token.spelled_as(&crate::T_CS!("\\chapter")) {
     return;
   }
   let (Stored::Expandable(refused), Some(Stored::Expandable(binding))) =
@@ -1918,25 +1916,27 @@ pub fn keep_refused_heading(token: &Token, definition: &Stored, scope: Option<Sc
   else {
     return;
   };
-  let (Some(ExpansionBody::Tokens(refused)), Some(ExpansionBody::Tokens(kept))) =
+  let (Some(ExpansionBody::Tokens(body)), Some(ExpansionBody::Tokens(kept))) =
     (refused.get_expansion(), binding.get_expansion())
   else {
     return;
   };
-  let (refused, kept) = (refused.unlist_ref(), kept.unlist_ref());
+  let (body, kept) = (body.unlist_ref(), kept.unlist_ref());
   // (`\apptocmd`, `\g@addto@macro`: the heading as it was, with something added)
-  if refused.windows(kept.len()).any(|w| w == kept) {
+  if body.windows(kept.len()).any(|w| w == kept) {
     return;
   }
-  let mut last = vec![crate::T_CS!(REFUSED_HEADING)];
-  for t in refused {
-    match t.get_catcode() {
-      // (the title, which is no part of the question)
-      Catcode::ARG => last.extend([crate::T_BEGIN!(), crate::T_END!()]),
-      _ => last.push(*t),
-    }
-  }
-  set_heading_last_argument(token, &binding, last, scope);
+  // (a name of its own for each, for the copies an earlier one lives on in)
+  let serial = lookup_int("refused_headings") + 1;
+  assign_value("refused_headings", serial, Some(Scope::Global));
+  let name = crate::T_CS!(s!("{REFUSED_HEADING}{serial}"));
+  set_heading_last_argument(token, &binding, vec![name], scope);
+  state_mut!().assign_internal(
+    TableName::Meaning,
+    name.get_cs_name(),
+    definition.clone(),
+    Some(Scope::Global),
+  );
 }
 
 /// A refused definition that is a plain `\@startsection` call replaces the wrapper a class's binding set round the heading
@@ -2007,10 +2007,13 @@ fn set_heading_last_argument(
     return;
   };
   let kept = kept.unlist_ref();
-  let (mut depth, mut closed) = (0, 0);
+  // (the call's own groups, whatever a class's wrapper has before it)
+  let call = T_CS!("\\@startsection");
+  let (mut depth, mut closed, mut called) = (0, 0, false);
   let Some(fifth) = kept.iter().position(|t| {
-    depth += t.group_step();
-    closed += usize::from(depth == 0 && t.group_step() < 0);
+    called |= *t == call;
+    depth += if called { t.group_step() } else { 0 };
+    closed += usize::from(called && depth == 0 && t.group_step() < 0);
     closed == 5
   }) else {
     return;

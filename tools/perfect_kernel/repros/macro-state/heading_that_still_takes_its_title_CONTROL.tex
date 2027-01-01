@@ -1,0 +1,101 @@
+% mechanism: a refused definition that needs its title (`\@startsection`, `\secdef`, a saved heading,
+%          `\@ifnextchar`), or a braced use, reads as before
+% witness: 1811.10254 (IEEEtran's `\appendices`), cond-mat0309138 (`\secdef`)
+% oracle:  pdflatex (TL 2025) 0 `!`: ka 1.1, kb 1.4, kc 1.5, kd 1.6, ke 1.7, kf 1.8, kg 1.9, kh 1.10, ki A, kj
+%          B
+% engines: 0.8.0 and rust MAIN1772 = as TeX
+% expect:  every title kept, an unbraced `\ttl` too
+% status:  CONTROL, GREEN before and after (HEADNOARG)
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     count 11 `<subsection `
+% row:     has `<subsection inlist="toc" labels="LABEL:ka" xml:id="S1.SS1"> <tags> <tag>1.1</tag>`
+% row:     has `<subsection inlist="toc" labels="LABEL:kb" xml:id="S1.SS4"> <tags> <tag>1.4</tag>`
+% row:     has `<subsection inlist="toc" labels="LABEL:kc" xml:id="S1.SS5"> <tags> <tag>1.5</tag>`
+% row:     has `<subsection inlist="toc" labels="LABEL:kd" xml:id="S1.SS6"> <tags> <tag>1.6</tag>`
+% row:     has `<subsection inlist="toc" labels="LABEL:ke" xml:id="S1.SS7"> <tags> <tag>1.7</tag>`
+% row:     has `<subsection inlist="toc" labels="LABEL:kf" xml:id="S1.SS8"> <tags> <tag>1.8</tag>`
+% row:     has `<subsection inlist="toc" labels="LABEL:kg" xml:id="S1.SS9"> <tags> <tag>1.9</tag>`
+% row:     has `<subsection inlist="toc" labels="LABEL:kh" xml:id="S1.SS10"> <tags> <tag>1.10</tag>`
+% row:     has `<section inlist="toc" labels="LABEL:ki" xml:id="S1a"> <tags> <tag>A</tag>`
+% row:     has `<section inlist="toc" labels="LABEL:kj" xml:id="S2"> <tags> <tag>B</tag>`
+% row:     count 1 `<title><tag close=" ">1</tag>One</title>`
+% row:     count 1 `<title><tag close=" ">1.1</tag>Plain</title>`
+% row:     count 1 `<title><tag close=" ">1.2</tag>Long</title>`
+% row:     count 1 `<title>Star</title>`
+% row:     count 1 `<title><tag close=" ">1.3</tag>Macro</title>`
+% row:     count 1 `<title><tag close=" ">1.4</tag>Saved</title>`
+% row:     count 1 `<title><tag close=" ">1.5</tag>Macro</title>`
+% row:     count 1 `<title><tag close=" ">1.6</tag>Look</title>`
+% row:     count 1 `<title><tag close=" ">1.7</tag>Macro</title>`
+% row:     count 1 `<title><tag close=" ">1.8</tag>Macro</title>`
+% row:     count 1 `<title><tag close=" ">1.9</tag>Macro</title>`
+% row:     count 1 `<title><tag close=" ">1.10</tag><text font="italic" xml:id="S1.SS10.1">Remark.</text></title>`
+% row:     count 1 `<title><tag close=" ">A</tag>Proof</title>`
+% row:     count 1 `<title>Thanks</title>`
+% row:     count 1 `<title><tag close=" ">B</tag>Lemma</title>`
+% row:     has `<p xml:id="S1.SS2.p1.1">Beta.</p>`
+% row:     has `<p xml:id="S1.SSx1.p1.1">Gamma.</p>`
+% row:     has `<p xml:id="S1.SS3.p1.1">Delta.</p>`
+\documentclass{article}
+\makeatletter
+\let\oldsubsection\subsection
+\let\savesection\section
+\newcommand\process[1][]{\processii{#1}}\newcommand\processii[2]{\par\textbf{\thesubsection\ #2}\par}
+\def\dosub{\ifx\next[\let\n\withopt\else\def\n{\withopt[]}\fi\n}\def\withopt[#1]#2{\process[#1]{#2}}
+\newcommand\App[2][?]{\refstepcounter{section}{\bfseries\appendixname\ \thesection\par\centering#2\par}}
+\newcommand\sApp[1]{{\bfseries\appendixname\par\centering#1\par}}
+\newcommand\subApp[2][?]{\refstepcounter{subsection}\par\textbf{\thesubsection\ #2}\par}
+\newcommand\ieee[1][]{\def\argi{#1}\ieeeii}\def\ieeeii#1{\par\centerline{Appendix \thesection: #1}\par}
+\newcommand\ttl{Macro}
+\begin{document}
+\section{One}
+{\renewcommand\subsection{\@startsection{subsection}{2}{\z@}{2ex}{1ex}{\bfseries}}%
+\subsection{Plain}\label{ka} Alpha. ka=\ref{ka};
+
+\subsection[Short]{Long} Beta.
+
+\subsection*{Star} Gamma.
+
+\subsection\ttl Delta.
+
+}
+{\renewcommand\subsection{\setcounter{equation}{0}\oldsubsection}%
+\subsection{Saved}\label{kb} Epsilon. kb=\ref{kb};
+
+}
+{\renewcommand\subsection{\secdef\subApp\sApp}%
+\subsection\ttl\label{kc} Zeta. kc=\ref{kc};
+
+}
+{\renewcommand\subsection{\refstepcounter{subsection}\futurelet\next\dosub}%
+\subsection{Look}\label{kd} Eta. kd=\ref{kd};
+
+\subsection\ttl\label{ke} Theta. ke=\ref{ke};
+
+}
+{\renewcommand\subsection{\refstepcounter{subsection}\@ifnextchar[{\process}{\process[x]}}%
+\subsection\ttl\label{kf} Iota. kf=\ref{kf};
+
+}
+{\RenewDocumentCommand\subsection{O{}m}{\refstepcounter{subsection}\par\thesubsection\ \textbf{#2}\par}%
+\subsection\ttl\label{kg} Kappa. kg=\ref{kg};
+
+}
+{\renewcommand\subsection{\par\refstepcounter{subsection}\textbf{\thesubsection} }%
+\subsection{\em Remark.}\label{kh} Lambda. kh=\ref{kh};
+
+}
+\setcounter{section}{0}\def\thesection{\Alph{section}}
+{\def\section{\@ifstar{\savesection*}{\refstepcounter{section}\ieee}}%
+\section{Proof}\label{ki} Mu. ki=\ref{ki};
+
+\section*{Thanks} Nu.
+
+}
+{\renewcommand\section{\secdef\App\sApp}%
+\section{Lemma}\label{kj} Xi. kj=\ref{kj};
+
+}
+\end{document}

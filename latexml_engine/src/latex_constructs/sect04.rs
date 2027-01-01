@@ -3,7 +3,10 @@
 //! Split verbatim from the single `LoadDefinitions!` body (2026-09-03); the
 //! definitions run in the original order from `super::load_definitions`.
 
-use super::*;
+use super::{
+  heading_number::{HEADING_COUNTER, NumberedBy, Titleless},
+  *,
+};
 use crate::latex_constructs_rust_only::complete_list_copy;
 
 #[rustfmt::skip]
@@ -203,17 +206,37 @@ pub(crate) fn load() -> Result<()> {
       } else {
         type_tokens.clone()
       };
-      // (a redefinition the lock refused says itself whether it numbers the heading)
-      let numbered = heading_number::numbered_by_refused_definition(&stype, &last_arg, secnumdepth)
-        .unwrap_or(level_int <= secnumdepth)
+      // (a redefinition the lock refused says itself whether it takes a title, and whether it numbers the heading)
+      let titleless = if flag.is_none() { heading_number::titleless(&last_arg)? } else { None };
+      let (mut title, mut counter, mut steps) = (None, None, false);
+      match titleless {
+        Some(Titleless::Run(definition)) => return Ok(Tokens!(definition)),
+        Some(Titleless::Numbered { counter: stepped, always, title: given }) => {
+          title = Some(given);
+          steps = always;
+          counter = (stepped != stype).then_some(stepped);
+        },
+        None => {},
+      }
+      let numbered = (steps
+          || heading_number::numbered_by_refused_definition(&stype, &last_arg, secnumdepth)
+            .unwrap_or(level_int <= secnumdepth))
         && !empty_type
         // (a binding's `\frontmatter` until the main matter begins, by a class's own `\mainmatter` too: 1510.08532)
         && !(lookup_bool("no_number_sections") && !(lookup_bool("unnumbered_front_matter") && in_main_matter()))
         // (the chapter level, an appendix's too; the other levels are numbered still, "0.1")
         && !(level_int == 0 && matches!(stype.as_str(), "chapter" | "appendix")
           && !in_main_matter() && chapters_wait_for_main_matter());
+      let title = |mut tokens: Vec<Token>| {
+        if let Some(title) = title {
+          tokens.push(T_BEGIN!());
+          tokens.extend(title.unlist());
+          tokens.push(T_END!());
+        }
+        Tokens::new(tokens)
+      };
       if let Some(tokens) = heading_in_title::heading_in_title(&type_tokens, flag.is_some(), numbered) {
-        return Ok(tokens);
+        return Ok(title(tokens.unlist()));
       }
       // The heading ends the trivlists begun in its group (`\lx@trivlist@end@group`, sect06.rs; KNOWN_PERL_ERRORS
       // #456): an unended `\trivlist\item[Proof.]` does not hold the section, nor the lists after it.
@@ -232,8 +255,13 @@ pub(crate) fn load() -> Result<()> {
         tokens.extend(type_tokens.unlist());
         tokens.extend(vec![T_END!(), T_BEGIN!(), T_OTHER!("toc"), T_END!()]);
       } else { // Number and in TOC
-        tokens = vec![T_CS!("\\par"), T_CS!("\\lx@trivlist@end@group"), T_CS!("\\@startsection@hook"), T_CS!("\\lx@startsection@hook"), T_CS!("\\@@numbered@section"),
-        T_BEGIN!()];
+        tokens = vec![T_CS!("\\par"), T_CS!("\\lx@trivlist@end@group"), T_CS!("\\@startsection@hook"), T_CS!("\\lx@startsection@hook")];
+        if let Some(counter) = counter {
+          tokens.extend([T_CS!("\\lx@heading@counter"), T_BEGIN!()]);
+          tokens.extend(Explode!(counter));
+          tokens.push(T_END!());
+        }
+        tokens.extend([T_CS!("\\@@numbered@section"), T_BEGIN!()]);
         tokens.extend(type_tokens.unlist());
         tokens.extend(vec![T_END!(), T_BEGIN!(), T_OTHER!("toc"), T_END!()]);
       };
@@ -247,10 +275,14 @@ pub(crate) fn load() -> Result<()> {
           T_CS!("\\lx@heading@ends@frontmatter")
         });
       }
-      Ok(Tokens::new(tokens))
+      Ok(title(tokens))
     },
     locked => true
   );
+  // The next numbered heading takes this counter's number (`heading_number::titleless`).
+  DefPrimitive!("\\lx@heading@counter{}", sub[(counter)] {
+    assign_value(HEADING_COUNTER, counter.to_string(), Some(Scope::Global));
+  });
   // (`heading_in_title`: `[short]{title}`, unnumbered and numbered)
   DefMacro!("\\lx@title@of@heading[]{}", "{#2}");
   DefMacro!("\\lx@numbered@title@of@heading{}[]{}", r"\refstepcounter{#1}\lx@format@title@@{#1}{#3}");
@@ -350,7 +382,11 @@ pub(crate) fn load() -> Result<()> {
       // See Cluster A note in the body closure above; sanitize identical here.
       let stype_str = type_name(stype);
       pin_float_id_before_its_sectioning()?;
+      let mut numbered_by = NumberedBy::of(&stype_str);
       let mut props = ref_step_counter_by_meaning(&stype_str)?;
+      if let Some(by) = &mut numbered_by {
+        by.print_number()?;
+      }
       // Digested in a float body (the constructor, which runs after the float, reads it for an appendix unit).
       if lookup_bool("lx@in@float") {
         props.insert("in_float_body", Stored::Bool(true));

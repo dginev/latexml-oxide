@@ -3692,7 +3692,10 @@ const KERNEL_TOKEN_SPELLINGS: &[(&str, usize)] = &[
   // decides on is meaning, `defined_as` and `x_equals`; a counter's name is text to LaTeX, `\\csname c@<name>`)
   // (FLOATCAPS, from mod.rs: `\@captype`'s text is a type's name, whose `sub` prefix caption.sty itself writes, :323-328)
   ("latexml_engine/src/latex_constructs/float_captions.rs", 5),
-  ("latexml_engine/src/latex_constructs/heading_number.rs", 10),
+  // (HEADNOARG, 10 -> 15: it reads on to whether the definition needs an argument: the name `\\c@<name>` and a `\\csname`'s
+  // characters hold, as LaTeX reads them, and the meanings of LaTeXML's own `\\lx@refused@heading@<n>`, ltcmd's `\\<cs> code`
+  // and the heading's `\\the<unit>`, each a `meaning(`)
+  ("latexml_engine/src/latex_constructs/heading_number.rs", 15),
   // (GEOMRAW: the table of the five width registers TeX's page is written to; no token is compared)
   ("latexml_engine/src/latex_constructs/layout_page.rs", 1),
   // (OMNT, 224 -> 225: `TITLE_BLOCK_COMMANDS`, the title block's commands whose meanings

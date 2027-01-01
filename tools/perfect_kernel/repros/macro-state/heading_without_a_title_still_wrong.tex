@@ -1,0 +1,36 @@
+% mechanism: a definition of a locked heading that takes no title, in the forms the reader does not follow, or whose text and
+%          other steps are not taken over
+% witness: none known (ka, kb, kf); 0904.4611, 1606.06219 (text); 1405.4412, 2202.05969 (`\setcounter{equation}{0}`)
+% oracle:  pdflatex (TL 2025) 0 `!`: ka 1.1, kb 1.2, kc 1.3 "Definition 1.3.", kd 1.4, ke 5, kf 1.5
+% engines: 0.8.0 = every reference but ke empty, ke 1; rust HEADNOARG = ka, kb, kf keep the keys as text (4 Errors), kc and
+%          kd right, "Definition" missing, ke 1
+% expect:  as TeX
+% status:  RED: ka, kb row HEADNOARGPEEK (an optional argument read by hand, `\@ifnextchar[`), kf row HEADNOARGIDIOM
+%          (`\expandafter\@gobble\else`), kc and ke row LOCKEDSECTREDEF
+% preload: ar5iv.sty
+\documentclass{article}
+\makeatletter
+\def\hand{\@ifnextchar[{\handi}{\handi[]}}
+\def\handi[#1]{\par\refstepcounter{subsection}\noindent\textbf{\thesubsection\ #1} }
+\begin{document}
+\section{One}
+{\renewcommand\subsection{\hand}%
+\subsection\label{ka} Alpha. ka=\ref{ka};
+
+\subsection[Named]\label{kb} Beta. kb=\ref{kb};
+
+}
+{\renewcommand\subsection{\par\refstepcounter{subsection}\noindent\textbf{Definition \thesubsection.} }%
+\subsection\label{kc} Gamma. kc=\ref{kc};
+
+}
+{\renewcommand\subsection{\setcounter{equation}{4}\par\refstepcounter{subsection}\textbf{\thesubsection} }%
+\subsection\label{kd} Delta. kd=\ref{kd};
+\begin{equation}a=b\label{ke}\end{equation} ke=\ref{ke};
+
+}
+{\renewcommand\subsection{\ifx\relax\undefined\expandafter\@gobble\else\expandafter\@firstofone\fi{\par\refstepcounter{subsection}\textbf{\thesubsection} }}%
+\subsection\label{kf} Epsilon. kf=\ref{kf};
+
+}
+\end{document}
