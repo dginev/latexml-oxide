@@ -123,7 +123,9 @@ pub(crate) fn note_refused_let_read(token: Token) {
 }
 
 thread_local! {
-  /// The last token [`note_refused_let_read`] noted since [`try_refused_environment_definition`] asked its hook.
+  /// The last token [`note_refused_let_read`] noted since [`try_refused_environment_definition`] asked its hook,
+  /// which clears it first.
+  // tl: guard
   static REFUSED_LET_READ: std::cell::Cell<Option<Token>> = const { std::cell::Cell::new(None) };
   /// Has a stand-in been named on this thread ([`name_undefined_fallback`])? Until one is, [`undefined_fallback`]
   /// answers at once, without spelling a key for every undefined control sequence (expl3-code.tex's load meets
