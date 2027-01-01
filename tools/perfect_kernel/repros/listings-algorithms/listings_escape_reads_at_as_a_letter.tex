@@ -1,0 +1,57 @@
+% mechanism: listings reads the body of `lstlisting` and of a `\lstnewenvironment` environment under `\lst@setcatcodes`
+%   (listings.sty:404, :2206), `@` a letter and `=` other, and so an escape in it. `\lstinputlisting` leaves that group
+%   before the file (:2071), `\lstinline` before its code. Where `@` begins the close of the escape it is active
+%   (lstmisc.sty:306-308). Our escape is read by a mouth of its own (LaTeXML's mechanism), under the document's catcodes:
+%   with `\lstMakeShortInline@` an `@` in it began an inline listing.
+% witness: 1803.10228 (`escapechar=^`, `^\cbox{@cps[Unit]}^`, `@` a short inline character)
+% oracle:  pdflatex 0 `!`; each `key=value;` as in the guard, cell by cell
+% engines: rust MAIN1778 = 6 errors, "\my@cs", "c" in ea and ee, "cps[Unit]" and an internal name in eb; MAIN080 = 1 error,
+%          the same text
+% expect:  0 errors; `\my@cs` is one command in the environments, `\x@m` is `\x` and "@m" in the file and in `\lstinline`
+% status:  RED (MAIN1778) -> GREEN (LSTESCAPE: guard `perfect_kernel_batchlstescape::at_is_a_letter_in_an_environments_escape`)
+\documentclass{article}
+\usepackage{listings}
+\begin{filecontents*}{lstescapeat.txt}
+ca=|\x@m|;
+\end{filecontents*}
+\makeatletter\def\my@cs{MYCS}\makeatother
+\def\x{n}
+\lstset{columns=fullflexible,basicstyle=\ttfamily,escapechar=|}
+\lstnewenvironment{code}{}{}
+\begin{document}
+\begin{lstlisting}
+aa=|\my@cs|;
+ab=|p@x|;
+ac=|\def\y=#1{[#1]}\y=q|;
+ad=|\verb+p@x+|;
+\end{lstlisting}
+\begin{code}
+ba=|\my@cs|;
+\end{code}
+\begin{lstlisting}[mathescape]
+bb=$\mbox{\my@cs}$;
+\end{lstlisting}
+\begin{lstlisting}[language=C,texcl]
+bc=p; // bd=\my@cs;
+\end{lstlisting}
+\lstinputlisting{lstescapeat.txt}
+cb=\lstinline[mathescape]!$\mbox{\x@m}$!;
+cc=\x@m;
+
+\lstMakeShortInline[basicstyle=\ttfamily]@
+\begin{lstlisting}
+ea=|@c|;
+eb=|\fbox{@cps[Unit]}|;
+ec=|p@x|;
+ed=|\my@cs|;
+\end{lstlisting}
+\begin{code}
+ee=|@c|;
+\end{code}
+\begin{lstlisting}[escapeinside={(*@}{@*)}]
+ef=(*@p
+q@*);
+eg=@p;
+\end{lstlisting}
+Short @eh=x_y;@ here.
+\end{document}

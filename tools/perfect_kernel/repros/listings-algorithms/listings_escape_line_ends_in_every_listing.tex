@@ -1,0 +1,131 @@
+% mechanism: TeX reads an escape between the listing's own catcodes: `^^M` is active (listings.sty:2206, :2118) and runs
+%   `\lst@MProcessListing` (:1791, :1839), which prints nothing. So two lines join, and what reads to a line's end finds it
+%   (fancyvrb.sty:367 `\FV@BeginScanning#1^^M`). Our escape is read by a mouth of its own (LaTeXML's mechanism), which had no
+%   line ends: fancyvrb asked for ever. Now the mouth holds `^^M` active (mouth.rs `Mouth::excerpt`).
+% witness: 2410.12375, 2501.08120 (`(*@\begin{thinkingcolor}`, a fancyvrb environment): "Infinite digestion loop"
+% oracle:  pdflatex 0 `!`; each `key=value;` as in the guard, cell by cell
+% engines: rust MAIN1778 = 1 Fatal at `fa`, before it `<>rest ofq` in ea, eb, `[x][y]` in ec, "p" in ed, ef; MAIN080 = the
+%          same, 1 Error and 1 Fatal
+% expect:  0 errors; every cell as pdflatex prints it
+% status:  RED (MAIN1778) -> GREEN (LSTESCAPE: guard `perfect_kernel_batchlstescape::line_ends_in_every_listing`). Cells
+%          still wrong: `listings_escape_cells_still_wrong_red.tex`
+\documentclass{article}
+\usepackage{listings,fancyvrb}
+\begin{filecontents*}{lstescapelineends.txt}
+ja=(*@\textbf{p}
+\textbf{q}@*);
+jb=(*@\scan rest
+q@*);
+\end{filecontents*}
+\def\foo#1#2{[#1][#2]}
+% two scanners to a line's end: one under listings' catcode, one that sets its own, as comment.sty:154 does
+\begingroup\catcode13=13 \gdef\scan#1^^M{<#1>}%
+\catcode13=12 \gdef\scanother{\begingroup\catcode13=12 \scanotherb}\gdef\scanotherb#1^^M{<#1>\endgroup}\endgroup
+\lstset{columns=fullflexible,basicstyle=\ttfamily,escapeinside={(*@}{@*)}}
+\lstnewenvironment{code}{}{}
+\DefineVerbatimEnvironment{thinking}{Verbatim}{}
+\begin{document}
+\begin{lstlisting}
+da=(*@\textbf{p}
+\textbf{q}@*);
+db=(*@p
+
+q@*);
+dc=(*@p%
+q@*);
+dd=(*@p   
+   q@*);
+de=(*@\fbox{p
+q}@*);
+df=(*@p
+@*);
+dg=(*@
+p@*);
+dh=(*@\textbf{p}@*) m (*@\textbf{q
+r}@*);
+ea=(*@\scan rest of
+q@*);
+eb=(*@\scanother rest of
+q@*);
+ec=(*@\foo
+{x}{y}@*);
+ed=(*@\makebox
+[3em]{p}@*);
+ee=(*@{\endlinechar=33 p
+q}@*);
+ef=(*@p^^Mq@*);
+eg=(*@\gdef\later{p
+q}r@*);
+\end{lstlisting}
+later=\later;
+
+\begin{lstlisting}
+fa=(*@\begin{Verbatim}
+p_1
+\end{Verbatim}
+r@*);
+fb=(*@\begin{thinking}[fontsize=\small]
+p_1
+\end{thinking}
+@*);
+fc=(*@\begin{verbatim}
+p_1
+\end{verbatim}
+r@*);
+fd=(*@\verb|p_1|
+q@*);
+\end{lstlisting}
+
+\begin{lstlisting}[language=C,texcl]
+ga=p; // gb=\textbf{p%
+q};
+\end{lstlisting}
+
+\begin{lstlisting}[escapeinside={//*}{\^^M}]
+ha=p; //*hb=\textbf{q%
+r};
+\end{lstlisting}
+
+\begin{lstlisting}[mathescape]
+ia=$\hbox{\scan p
+q}$;
+\end{lstlisting}
+
+\begin{lstlisting}[escapebegin=\relax,escapeend=.]
+ib=(*@\scan p
+q@*);
+\end{lstlisting}
+
+\lstinputlisting{lstescapelineends.txt}
+
+\begin{code}
+ka=(*@\scan rest
+q@*);
+\end{code}
+
+\begin{lstlisting}[float,breaklines,frame=single]
+la=(*@\scan rest
+q@*);
+\end{lstlisting}
+
+\begin{tabular}{p{5cm}}
+\begin{lstlisting}
+ma=(*@\scan rest
+q@*);
+\end{lstlisting}
+\end{tabular}
+
+\begin{lstlisting}
+oa=q;
+(*@\begin{thinking}
+p_1
+(*@\end{thinking}
+
+ob=r;
+\end{lstlisting}
+
+na=\the\endlinechar;
+nb=\the\catcode13;
+nc=p
+q;
+\end{document}

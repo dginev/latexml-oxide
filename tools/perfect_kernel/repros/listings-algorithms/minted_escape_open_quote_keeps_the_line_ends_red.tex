@@ -9,8 +9,8 @@
 %          perl = no leak (listings.sty.ltxml:1399 tokenizes the string)
 % expect:  the second listing keeps both lines; `[13]`; "After one two." and "Next." two paragraphs. The csquotes
 %          group errors stay until minted escapes see `\@verbatimquotes` (row MINTEDESCVERBQUOTES)
-% status:  RED (MAIN1368) -> GREEN (LSTESCAPELEAK: the escape's mouth has no line ends, mouth.rs
-%          `without_endlinechar`)
+% status:  RED (MAIN1368) -> GREEN (LSTESCAPELEAK: the line ends are the escape's mouth's own, mouth.rs
+%          `Mouth::excerpt` now)
 \documentclass{article}
 \usepackage[english]{babel}
 \usepackage[autostyle]{csquotes}

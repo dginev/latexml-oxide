@@ -29365,15 +29365,17 @@ compat_package_declarators_drop_their_loops}`.
 
 ### 1320. A listings escape's lines join with no space, as in TeX (LSTESCAPELEAK)
 
-**Rule**: the text of a listings escape (minted's too, through listings) is read by a mouth of its own that ends no line
-with `\endlinechar` (`Mouth::without_endlinechar`, mouth.rs; `\lx@lst@escape`, listings_sty.rs), and the register itself
-is never assigned. TeX reads the listing with `^^M` active (`\lst@SelectCharTable`, listings.sty:968), so a line end
-inside an escape makes no space: pdflatex sets "code ab end" for `code (*\textbf{a}` / `\textbf{b}*) end` under
-`escapeinside={(*}{*)}`. Perl tokenizes the escape's string (`TokenizeBalanced`, listings.sty.ltxml:1399), whose mouth
-ends each line with `"\r"` when no `\endlinechar` is defined (Mouth.pm:299), so Perl 0.8.8 sets "code a b end". The
-divergence came in with batch 73b (d571f3a12a6, an escape read by its own mouth where the listing is digested, then
-under a local `\endlinechar=-1`); LSTESCAPELEAK keeps TeX's reading as a property of the mouth, so an escape that leaves
-a group open no longer leaves the rest of the document at -1 (2303.07142).
+**Rule**: the text of a listings escape (minted's too, through listings) is read by a mouth of its own
+(`Mouth::excerpt`, mouth.rs; `\lx@lst@escape`, listings_sty.rs) that holds the catcodes listings has around the
+listing: `^^M` active (listings.sty:2206, :2118), and in the escape of a listing environment `@` a letter and `=`
+other (`\lst@setcatcodes`, :404, :2206; not in an input file, :2071, nor in `\lstinline`). They hold until the text
+assigns the character another catcode, and the text's last line has no end; no catcode and not `\endlinechar` is
+assigned in the State. listings' active `^^M` is `\lst@MProcessListing` (:1791, :1839), which prints nothing, ours an
+empty macro (TeX's does not expand, so `\\`, a line end and `\hline` in an escape are 4 errors there, none here): a line
+end inside an escape makes no space, and a command that reads to one finds it (fancyvrb.sty:367; 2410.12375): pdflatex sets "code ab end" for `code (*\textbf{a}` / `\textbf{b}*) end` under `escapeinside={(*}{*)}`.
+Perl tokenizes the escape's string (`TokenizeBalanced`, listings.sty.ltxml:1399), whose mouth ends each line with
+`"\r"` when no `\endlinechar` is defined (Mouth.pm:299), so Perl 0.8.8 sets "code a b end". It is a property of
+the mouth so that an escape that leaves a group open does not change the rest of the document (2303.07142).
 
 | Trigger (`\usepackage{listings}`, `escapeinside={(*}{*)}`) | pdflatex | Perl | ours |
 |---|---|---|---|
@@ -29381,8 +29383,10 @@ a group open no longer leaves the rest of the document at -1 (2303.07142).
 
 Not covered: an `\input` inside an escape reads its file by a mouth of its own, whose lines end with the outer
 `\endlinechar`: Perl's reading ("x y"), where pdflatex has "xy" (listings' active `^^M`; ours and Perl make it catcode
-5). Repro `tools/perfect_kernel/repros/listings-algorithms/listings_escape_two_lines_join_without_a_space.tex` (catalog,
-no guard: base and head alike). Guards for the mouth property `perfect_kernel_batchlstescapeleak::*`.
+5; row LSTESCAPEINPUT). Repro
+`tools/perfect_kernel/repros/listings-algorithms/listings_escape_two_lines_join_without_a_space.tex` (catalog, no
+guard: base and head alike). Guards for the mouth property `perfect_kernel_batchlstescapeleak::*`,
+`perfect_kernel_batchlstescape::*`.
 
 ### 1321. The LIPIcs and OASIcs copyright line: one `copyright` pubnote composed as the paper's copy of the class's `\copyrightline` prints it; the running heads dropped (LIPICSMETAMARKS)
 
