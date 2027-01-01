@@ -1,0 +1,19 @@
+% mechanism: subfiles opens no box for a sub-file's body, so `\stop` there ends the job (tex.web §1054). Our frame for the
+%   body carried the sign of a box, and `\stop` was refused.
+% witness: synthetic
+% folder:  stop_in_a_subfile_parts
+% oracle:  pdflatex 0 `!`, neither "SUBAFTER" nor "AFTER"
+% engines: rust (0.8.0) 0 errors, "AFTER" printed; (MAIN1803) 1 error, both printed
+% expect:  0 errors, 1 warning (the open groups), neither word
+% status:  GREEN (ENDOPENJOB)
+% row:     errors 0
+% row:     warnings 1
+% row:     has `<p>zed</p>`
+% row:     lacks `AFTER`
+\documentclass{article}
+\usepackage{subfiles}
+\begin{document}
+\section{A} main
+\subfile{stop_in_a_subfile_parts/sub}
+\section{AFTER} main after
+\end{document}

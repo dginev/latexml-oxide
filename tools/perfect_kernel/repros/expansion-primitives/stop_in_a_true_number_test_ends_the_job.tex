@@ -5,9 +5,10 @@
 % witness: synthetic (study RC_STOPINTERTEXT a10; math/0702695's second line `\ifnum\reporttype>1\stop\fi`)
 % oracle:  pdflatex 0 `!`, no pages; Perl 1 error (`\stop` undefined before the class), "Hello world." (wrong)
 % engines: rust (MAIN1653) 0 errors, an empty document (right, by `\endinput`)
-% expect:  0 errors, no "Hello"
+% expect:  0 errors, 1 warning (TeX: "(\end occurred when \ifnum on line 13 was incomplete)", tex.web §1335), no "Hello"
 % status:  GREEN (control: the true branch still ends the job)
 % row:     errors 0
+% row:     warnings 1
 % row:     lacks `Hello`
 \def\reporttype{1}
 \ifnum\reporttype>0 \stop\fi

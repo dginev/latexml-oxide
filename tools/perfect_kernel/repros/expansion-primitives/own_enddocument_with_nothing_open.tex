@@ -1,0 +1,19 @@
+% mechanism: `final_cleanup` notes what is still open and says nothing else (tex.web §1335). A class whose `\document`
+%   starts with `\endgroup` leaves no frame named `document`, so our end of the document warned of "open groups" and
+%   named none.
+% witness: cond-mat0606771's class (tADP2e.cls:1092)
+% oracle:  pdflatex 1 `!` (the class's `\endgroup`, run by the format itself since 2020; 0 before), no note
+% engines: rust (0.8.0) 1 warning with no line under it
+% expect:  0 errors, 0 warnings
+% status:  GREEN (ENDOPENJOB)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<p>Words.</p>`
+\documentclass{article}
+\makeatletter
+\def\document{\endgroup\normalsize\everypar{}\@begindocumenthook\global\let\@nodocument\relax}
+\def\enddocument{\@enddocumenthook\clearpage\deadcycles\z@\@@end}
+\makeatother
+\begin{document}
+\section{A} Words.
+\end{document}
