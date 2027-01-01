@@ -255,8 +255,7 @@ LoadDefinitions!({
 
   // (IEEEtran.cls:4816-4830: the author block of these styles is an `\halign`, where `$$` is an empty formula, tex.web §1138;
   // :4809 a technote's is a paragraph whatever the others say)
-  let style = |name: &str| T_CS!(s!("\\ifCLASSOPTION{name}")).defined_as(&T_CS!("\\iftrue"));
-  if !style("technote") && ["conference", "peerreviewca", "transmag"].into_iter().any(style) {
+  if !class_option("technote") && ["conference", "peerreviewca", "transmag"].into_iter().any(class_option) {
     assign_value(&s!("{FIELD_IN_HBOX}ltx:contact"), true, Some(Scope::Global));
   }
 
@@ -368,7 +367,7 @@ LoadDefinitions!({
     let grade = grade.unlist();
     let start = grade.iter().position(|t| !spacing(t)).unwrap_or(grade.len());
     let end = grade.iter().rposition(|t| !spacing(t)).map_or(start, |at| at + 1);
-    let locked_out = T_CS!("\\ifCLASSOPTIONconference").defined_as(&T_CS!("\\iftrue"))
+    let locked_out = class_option("conference")
       && !T_CS!("\\iflx@IEEE@lockouts@overridden").defined_as(&T_CS!("\\iftrue"));
     if !reading_author_fields() {
       // (printed there, so counted: a biography heading's grade, one in the body; FIDELITY_CHARTER §4)
@@ -2098,7 +2097,7 @@ fn wrap_bare_author_block_text(body: Tokens, name_lines: bool) -> Tokens {
 /// their numbers.
 fn printed_refmarks(body: Tokens) -> Tokens {
   // (a class printing the number — `transmag`, IEEEoj's `\textsuperscript{#1}` — prints no symbol to read)
-  if T_CS!("\\ifCLASSOPTIONtransmag").defined_as(&T_CS!("\\iftrue"))
+  if class_option("transmag")
     || T_CS!("\\lx@author@refmark@symbol").defined_as(&T_CS!("\\lx@author@refmark@arabic"))
   {
     return body;
@@ -3153,4 +3152,10 @@ fn route_note(note: &[Token], names: &[AuthorUnit]) -> Option<(Vec<Token>, Vec<R
     }
   }
   Some((kept, contacts))
+}
+
+/// Is the class option's switch `\ifCLASSOPTION<name>` true?
+fn class_option(name: &str) -> bool {
+  let switch = T_CS!(s!("\\ifCLASSOPTION{name}"));
+  switch.defined_as(&T_CS!("\\iftrue"))
 }
