@@ -29,6 +29,12 @@ pub fn normalise_hyper_url(raw: Tokens) -> Result<Tokens> {
   ] {
     let_i(&T_CS!(escape), &T_CS!(same), None);
   }
+  // Without hyperref, REVTeX's `\url` and `\href` read the address with `\` a character (revtex4-1.cls:1959-1968
+  // `\@sanitize@url`), so `\verb` is left over as such; hyperref expands it, an error there too (1004.0115, 1605.00413,
+  // 1803.07933, 1803.09977).
+  if !package_loaded("hyperref") {
+    let_i(&T_CS!("\\verb"), &T_RELAX!(), None);
+  }
   url_string_messages()?;
   // An active character read before the reader (an address in a note or a cell) is its character: a babel shorthand
   // (hyperref.sty:4627 `\Hy@safe@activestrue`), `~` (2605.13298; KNOWN_PERL_ERRORS #1306), gb4e's `_`

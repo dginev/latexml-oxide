@@ -1,0 +1,13 @@
+% oracle:  pdflatex 7 errors: hyperref expands the address (hyperref.sty:4597-4660), and \verb in it is illegal
+% engines: rust MAIN1772 and KNOWNCAUSEB = 1 Error
+% expect:  the Error stays where hyperref is loaded
+% status:  CONTROL
+% row:     errors 1
+% row:     warnings 0
+% row:     has `<ref class="ltx_href" href="http://x.org/~u">U</ref>`
+\documentclass[aps,prd]{revtex4-1}
+\usepackage{hyperref}
+\begin{document}
+A \url{http://x.org/a_b?c=\verb+_+id};
+D \href{http://x.org/~u}{U};
+\end{document}

@@ -1,0 +1,23 @@
+% mechanism: REVTeX's own \url and \href read the address with `\` a character (revtex4-1.cls:1959-1968 \@sanitize@url), so \verb there
+%          is its characters; ours ran it
+% witness: 1004.0115, 1605.00413, 1803.07933, 1803.09977
+% oracle:  pdflatex 0 errors, "A http://x.org/a_b?c=\verb+_+id" (C prints its backslashes; ours are the characters they stand for)
+% engines: rust MAIN1772 = 3 Errors "\verb illegal in argument", `\@internal@text@verb` in the page and its links; 0.8.0 0
+% status:  RED (MAIN1772) -> GREEN (KNOWNCAUSEB)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<ref class="ltx_url" font="typewriter" href="http://x.org/a_b?c=\verb+_+id">http://x.org/a_b?c=\verb+_+id</ref>; B <ref class="ltx_href" href="\verb+http://x.org/c+">J. X</ref>`
+% row:     has `href="http://x.org/d_e#f%20g&amp;h">http://x.org/d_e#f%20g&amp;h</ref>; D <ref class="ltx_href" href="http://x.org/~u">U</ref>`
+% row:     has `href="http://x.org/p%20q#r&amp;s^t"`
+% row:     has `F text <verbatim font="typewriter">a_b</verbatim> here.`
+% row:     has `<ref class="ltx_href" href="\verb+(http://gap.org)+"><emph font="italic">t</emph></ref>`
+\documentclass[aps,prd]{revtex4-1}
+\begin{document}
+A \url{http://x.org/a_b?c=\verb+_+id};
+B \href{\verb+http://x.org/c+}{J. X};
+C \url{http://x.org/d\_e\#f\%20g\&h};
+D \href{http://x.org/~u}{U};
+E \url{http://x.org/p%20q#r&s^t};
+F text \verb+a_b+ here.
+\begin{thebibliography}{1}\bibitem{a} \href {\verb+(http://gap.org)+} {\emph {t}}.\end{thebibliography}
+\end{document}
