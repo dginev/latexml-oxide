@@ -124,8 +124,8 @@ pub fn define_theorem_set(class: &str, without_copy: &str) -> Result<()> {
     ("\\newtheorem", "momo"),
   ]) {
     let env = &arguments[0];
-    // `\newtheorem{proof}` is svmult's for ntheorem, under a switch (svmult.cls:2477; 1907.00888, 2605.10553); a `#` is
-    // in a macro's body; of two in the branches of an `\if` the first is taken.
+    // `\newtheorem{proof}` is ntheorem's in 8 svmult copies, under `\theoremstyle{nonumberplain}` (1907.00888 :2472-2477,
+    // 2605.10553); a `#` is in a macro's body; of two in the branches of an `\if` the first is taken.
     if env == "{theorem}"
       || (command == "\\newtheorem" && env == "{proof}")
       || env.contains('#')
