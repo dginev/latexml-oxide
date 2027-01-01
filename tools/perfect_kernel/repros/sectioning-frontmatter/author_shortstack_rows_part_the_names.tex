@@ -1,0 +1,33 @@
+% mechanism: the row end of a `\shortstack` (latex.ltx `\@stackcr`) in `\author` is a gap between the names of its two
+%   rows, as `\quad` is: with or without spaces around it, its star no mark, its length no text, in a nested stack too
+% witness: 2311.04534, 2512.14019, 2609.36324, 2611.12950
+% oracle:  pdflatex 0 errors: eleven names in four stacks
+% engines: rust MAIN080 9 creators, 2 errors and 1 warning; MAIN1751 8 creators, 2 errors (merged_creators) and 1 warning
+% status:  RED (MAIN1751) -> GREEN (STACKGAP)
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     count 11 `<creator `
+% row:     lacks `<break`
+% row:     lacks `inline-block`
+% row:     lacks `<contact`
+% row:     lacks `*`
+% row:     has `<personname>Ann Able</personname>`
+% row:     has `<personname>Bob Baker</personname>`
+% row:     has `<personname>Cy Cole</personname>`
+% row:     has `<personname>Dan Dole</personname>`
+% row:     has `<personname>Eve Eng</personname>`
+% row:     has `<personname>Fay Fox</personname>`
+% row:     has `<personname>Gil Gray</personname>`
+% row:     has `<personname>Hal Hunt</personname>`
+% row:     has `<personname>Ivy Ito</personname>`
+% row:     has `<personname>Jo Jung</personname>`
+% row:     has `<personname>Kim Kay</personname>`
+\documentclass{article}
+\begin{document}
+\title{T}
+\author{\shortstack{Ann Able \quad Bob Baker \\ Cy Cole \quad Dan Dole} \and \shortstack{Eve Eng\\Fay Fox}
+  \and \shortstack{Gil Gray \\*[2pt]Hal Hunt} \and \shortstack{Ivy Ito \\ \shortstack{Jo Jung\\*Kim Kay}}}
+\maketitle
+Body.
+\end{document}

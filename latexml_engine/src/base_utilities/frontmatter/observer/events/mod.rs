@@ -31,6 +31,7 @@
 //! field) are the ledger's, added to the block by the reading's JSON.
 
 use latexml_core::{
+  common::font,
   document::{FIELD_FORMULA_START_PROPERTY, FIELD_PROV_PROPERTY, FIELD_SERIAL_PROPERTY},
   token::{field_ledger_entry, field_prov_pos},
 };
@@ -1033,6 +1034,13 @@ enum Atom {
 /// The command a whatsit was made by.
 fn whatsit_cs(w: &Whatsit) -> String { w.get_definition().get_cs_name().into_owned() }
 
+/// Whether `d` ends a line, as the box measurer reads it (`isBreak`), and is no vertical space and no paragraph's end.
+fn ends_a_line(d: &Digested) -> bool {
+  d.get_property_bool("isBreak")
+    && !d.get_property_bool("isVerticalSpace")
+    && !d.get_property_bool(font::BREAK_ENDS_PARAGRAPH)
+}
+
 /// The font of a text box, as a key telling fonts apart: two keys are equal when the fonts' family, series, shape and
 /// size are (a size by its value: every NaN alike, `-0.0` not `0.0`), whatever else they carry. The box's own font,
 /// shared (no copy, no text made per box).
@@ -1427,6 +1435,14 @@ impl Walker {
       "\\lx@newline" | "\\lx@parboxnewline" | "\\@normalcr" => {
         self.event(Event::new(EventKind::Break), d, nest)
       },
+      // Any other line break, a `\shortstack`'s row end (latex.ltx `\@stackcr`): a gap as `\quad`, its star no mark; a Break
+      // would make the second name the first one's affiliation (2311.04534, 2512.14019, 2609.36324, 2611.12950).
+      _ if ends_a_line(d) => self.atoms.push(Atom::Space {
+        width: 1.0,
+        fill:  false,
+        span:  box_span(d),
+        word:  None,
+      }),
       // A stray alignment tab (article's `\author` line is LaTeX's `\begin{tabular}[t]{c}`, so pdflatex reads it as a
       // column end): the `&` constructor errs only when it is built into the document (tex_tables.rs), so the
       // rehearsal holds nothing for it; it separates as a column. (Its definition is the alignment-tab catcode's,
