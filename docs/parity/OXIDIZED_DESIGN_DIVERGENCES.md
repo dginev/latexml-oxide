@@ -26615,8 +26615,8 @@ The list copy of a caption or a heading is only written (latex.ltx:17351-17362, 
 write is simulated to tell); one it leaves — robust, `\protected`, unexpandable, or looking for an option (:1249) —
 takes `\lx@empty` for each argument it lacks, then `\unskip` (2605.24621), and prints nothing if one is a key or a
 length; so does any where nothing is written (`\nofiles`, an emptied `\addcontentsline`, `[]`, `list=no`). The copy is digested
-first in a run that is undone, and completed only where it errs and the completion leaves fewer Errors; else it takes the
-heading's `\lx@empty\unskip` (2606.27172). A command whose option a `[short]` cut open (:17391) is dropped with the rest
+first in a run that is undone, and completed only where it errs and the completion leaves fewer Errors; else, where a
+command looked short, it takes the heading's `\lx@empty\unskip` (2606.27172). A command whose option a `[short]` cut open (:17391) is dropped with the rest
 of the copy, whose write still reports its undefined commands (2605.28969); whether the command reads the `[` is asked by
 running it, for in `\xx [0,1)` the `[` is text. A kernel macro that is not robust (`\footnote[3]`, :17649) keeps its Errors. Where TeX errs
 (run-in headings, :17268-17270, :17313; no-width boxes; a kernel `\caption\textbf{…}`, whose `\textbf` takes `\sbox`'s

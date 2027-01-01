@@ -1,0 +1,22 @@
+% mechanism: the option a section's `[short]` cuts open is expanded by TeX's write to its end (latex.ltx:9547-9556), however
+%   long that is, so an undefined command after 5000 words is still TeX's Error, and the only one
+% witness: none (second review of LISTCOPYCLEAN)
+% oracle:  pdflatex 1 `!`, "Undefined control sequence"; "After words." is printed
+% engines: 0.8.0 11 errors, 2 warnings; rust MAIN1822 = 4 errors; LISTCOPYCLEANr1 = Fatal:Timeout:ReadBudget, the text lost
+% status:  RED (MAIN1822, LISTCOPYCLEANr1) -> GREEN (LISTCOPYCLEAN)
+% row:     errors 1
+% row:     warnings 0
+% row:     has `<title><tag close=" ">1</tag>k</title> <toctitle><tag close=" ">1</tag>On</toctitle>`
+% row:     has `<title><tag close=" ">2</tag>k</title> <toctitle><tag close=" ">2</tag>On</toctitle>`
+% row:     has `After words.</p>`
+\documentclass{article}
+\newcommand{\opt}[2][d]{(#1,#2)}
+\ExplSyntaxOn
+\cs_new:Npn\many#1{\prg_replicate:nn{#1}{word~}}
+\ExplSyntaxOff
+\begin{document}
+\section[On \opt[\many{5000}]{k}]{Long}
+First words.
+\section[On \opt[\many{5000} \undefa]{k}]{Long}
+After words.
+\end{document}

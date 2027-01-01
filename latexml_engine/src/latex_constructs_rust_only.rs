@@ -490,7 +490,7 @@ pub(crate) fn complete_list_copy(
     }
     if written && short.open_option {
       // (the write expands what the cut option holds: its undefined command is TeX's Error too)
-      completed.extend([T_CS!("\\lx@simulated@write"), T_BEGIN!()]);
+      completed.extend([T_CS!("\\lx@errors@of@write"), T_BEGIN!()]);
       completed.extend_from_slice(&copy[short.start + 1..]);
       completed.push(T_END!());
     }
@@ -698,8 +698,12 @@ LoadDefinitions!({
     assign_value(END_REACHED, true, Some(Scope::Global));
   });
   DefMacro!("\\lx@end@cut@formula", r"\ifmmode\ifinner$\else$$\fi\fi");
+  // The write of a cut option in the document itself: expanded for its Errors, within the document's own limits.
+  DefPrimitive!("\\lx@errors@of@write{}", sub[(copy)] {
+    with_unexpandable_protect(|| do_expand_partially(copy))?;
+  });
   // `write_is_cut_at_its_end`'s write: the copy expanded as a `\protected@write` does (latex.ltx:9547-9556), marked where
-  // the `\par` TeX puts before an extra `}` ends it.
+  // the `\par` TeX puts before an extra `}` ends it. Only for a run undone: past its read budget it fails.
   DefPrimitive!("\\lx@simulated@write{}", sub[(copy)] {
     let budget = read_budget(WRITE_READS + 2 * copy.len());
     let written = with_unexpandable_protect(|| do_expand_partially(copy));
