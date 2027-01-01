@@ -3458,8 +3458,9 @@ LoadDefinitions!({
     for c in verbatim_chars {
       assign_catcode(c, Catcode::OTHER, Some(Scope::Local));
     }
-    // listings.sty:1960: the line's end is active and ends the listing, with an error; a space in a text TeX has read.
-    if !lst_body_is_collected() {
+    // listings.sty:1960: the line's end is active and ends the listing, with an error; a space in a text TeX has read, and
+    // in minted's code anywhere (`\FVExtraReadVArg`, fvextra.sty:520-547).
+    if !lst_get_boolean("lx@pygments") && !lst_body_is_collected() {
       assign_catcode('\r', Catcode::ACTIVE, Some(Scope::Local));
     }
     let (body, close_counted) = listings_read_raw_string(until.as_ref(), &saved_catcodes, true)?;
