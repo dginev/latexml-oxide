@@ -613,9 +613,9 @@ fn past_unprinted_tail(index: usize, span: (u16, u16)) -> (u16, u16) {
     let mut open: Vec<String> = Vec::new();
     let mut to = to;
     for (k, token) in tokens.iter().enumerate().take(to).skip(from) {
-      if *token == T_CS!("\\begin") {
+      if *token == T_CS!(ENV_BEGIN) {
         open.extend(env_name(k + 1).map(|(name, _)| name));
-      } else if *token == T_CS!("\\end")
+      } else if *token == T_CS!(ENV_END)
         && let Some((name, past)) = env_name(k + 1)
         && open.last() == Some(&name)
       {
@@ -635,7 +635,7 @@ fn past_unprinted_tail(index: usize, span: (u16, u16)) -> (u16, u16) {
         at += 1;
         continue;
       }
-      if *token == T_CS!("\\end")
+      if *token == T_CS!(ENV_END)
         && let Some((name, past)) = env_name(at + 1)
         && open.last() == Some(&name)
         && past <= limit

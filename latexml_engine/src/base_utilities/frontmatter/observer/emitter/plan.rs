@@ -781,12 +781,12 @@ fn cell_tokens(content: &[Token], from: usize, tokens: &Tokens) -> Option<Tokens
         depth -= 1;
       },
       Catcode::CS if is_cs(t, "\\shortstack") => stack_next = true,
-      Catcode::CS if is_cs(t, "\\begin") => {
+      Catcode::CS if is_cs(t, ENV_BEGIN) => {
         if let Some(name) = env_name(content, i) {
           open.push((name, None));
         }
       },
-      Catcode::CS if is_cs(t, "\\end") => {
+      Catcode::CS if is_cs(t, ENV_END) => {
         if let Some(name) = env_name(content, i)
           && let Some(at) = open.iter().rposition(|(n, d)| d.is_none() && *n == name)
         {
@@ -807,8 +807,8 @@ fn cell_tokens(content: &[Token], from: usize, tokens: &Tokens) -> Option<Tokens
     match t.get_catcode() {
       Catcode::BEGIN => depth += 1,
       Catcode::END => depth -= 1,
-      _ if is_cs(t, "\\begin") && env_name(run, i).is_some() => own += 1,
-      _ if is_cs(t, "\\end") && env_name(run, i).is_some() => own = own.saturating_sub(1),
+      _ if is_cs(t, ENV_BEGIN) && env_name(run, i).is_some() => own += 1,
+      _ if is_cs(t, ENV_END) && env_name(run, i).is_some() => own = own.saturating_sub(1),
       _ if own > 0 => {},
       _ if reads_as_alignment(t) => return None,
       _ if in_rows && is_cs(t, "\\\\") => {

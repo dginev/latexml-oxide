@@ -854,7 +854,7 @@ impl Field<'_> {
     let past_spaces = |i: usize| i + all.get(i..).map_or(0, leading_spaces);
     let (mut start, mut end) = (start.min(all.len()), end.min(all.len()));
     let first = past_spaces(start);
-    if first < end && all[first] == T_CS!("\\end") {
+    if first < end && all[first] == T_CS!(ENV_END) {
       start = past_spaces(skip_group(all, past_spaces(first + 1)));
     }
     start = self.past_open_environment(start.min(end), end);

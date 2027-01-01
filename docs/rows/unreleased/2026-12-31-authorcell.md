@@ -15,9 +15,10 @@ v0.8.2:
 
 ## Notes
 
-- AUTHORCELL: a `\multicolumn` cell of an author line is known by the `\omit` the reading executed at the line's start, so a
-  `\let` copy or a paper's macro counts; where TeX refuses it (after text, in a group, a macro with an optional argument, two
-  columns) the Error stays.
+- AUTHORCELL: a `\multicolumn` cell of an author line is known by the `\omit` the reading executed at the row's start, so a
+  `\let` copy or a paper's macro counts. Where TeX refuses it (after text, in a group, a macro with an optional argument, two
+  columns) the Error stays; after a font switch, a definition or a space of the author's own, which leave no print, it is
+  read without one, as in 0.8.0.
 
 ## Closes
 

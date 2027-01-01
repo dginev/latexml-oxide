@@ -81,6 +81,7 @@ pub(in crate::base_utilities) fn rehearsing() -> bool { REHEARSING.with(Cell::ge
 fn cell_ends() {
   if NOTE_TEXT.with(Cell::get) == 0 {
     crate::latex_constructs::rehearsal_cell_ends();
+    field_notes::field_row_ends();
   }
 }
 

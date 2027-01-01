@@ -33,7 +33,7 @@ pub struct FieldFrames {
   /// what each expandable primitive read, `start..end`: `\csname…\endcsname`, `\the` with its register, `\number` with its
   /// number, `\expandafter` with what it expanded
   pub chains:       Vec<(u16, u16)>,
-  /// where an `\omit` outside any alignment ran, each time: a cell of the author line itself (`emitter::cells`)
+  /// where an `\omit` outside any alignment began a row, each time: a cell of the author line itself (`emitter::cells`)
   pub omits:        Vec<u16>,
   /// the inks whose run prints something else digested again, a run of the field holding a conditional (`emitter::ink_check`)
   pub unlike:       Vec<(u16, u16)>,
