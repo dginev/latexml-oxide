@@ -306,7 +306,7 @@ LoadDefinitions!({
       // An `.aux` file's labels and style are read back as they are written: LaTeX reads the file at the next run's
       // `\begin{document}`, BibTeX between the runs (sect11.rs `read_back_aux_text`).
       if target.ends_with(".aux") {
-        crate::latex_constructs::read_back_aux_text(&target, &text)?;
+        crate::latex_constructs::read_back_aux_text(port, &text)?;
       }
     } else if diagnostics_ignored() {
       // A scope that drops its diagnostics whole (Perl `IGNORE_ERRORS`) — a trial digested again where it is used,

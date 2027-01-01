@@ -1,0 +1,27 @@
+% A class that redefines natbib's `\setcitestyle` sets `\ifNAT@numbers` and not our citation style: our marks stay
+% author-year, and the year's letter tells two works of the same authors and year apart.
+% shape of: 2611.24984 (jfp-epi.cls:375, :469; nimeart.cls:306)
+% oracle: pdflatex (twice), 0 `!`: "See (1); (2). Abe and Car (1). 2024." [1] … 2024. [2] … 2024.
+% status: RED on MAIN1813: "(Abe and Car, 2024)" twice, and with a `.bib` too once plainnat makes the list. Row SETCITEOWN: the
+% PDF's numbers.
+% row: page `See (Abe and Car, 2024a); (Abe and Car, 2024b). Abe and Car (2024a). 2024b.`
+% row: page `Abe and Car (2024a) Ann Abe and Bo Car. First. J, 2024a.`
+% row: page `Abe and Car (2024b) Ann Abe and Bo Car. Second. J, 2024b.`
+\documentclass{article}
+\usepackage{natbib}
+\makeatletter
+\renewcommand\setcitestyle[1]{\@for\@tempa:=#1\do{%
+  \def\@tempb{authoryear}\ifx\@tempa\@tempb\NAT@numbersfalse\fi
+  \def\@tempb{numbers}\ifx\@tempa\@tempb\NAT@numberstrue\NAT@superfalse\fi}\NAT@@setcites}
+\newcommand\bibstyle@own{\setcitestyle{numbers}}
+\renewcommand\citestyle[1]{\csname bibstyle@#1\endcsname\let\bibstyle\@gobble}
+\makeatother
+\citestyle{own}
+\begin{document}
+See \citep{a}; \citep{b}. \citet{a}. \citeyear{b}.
+\begin{thebibliography}{2}
+\providecommand{\natexlab}[1]{#1}
+\bibitem[Abe and Car(2024{\natexlab{a}})]{a} Ann Abe and Bo Car. First. J, 2024{\natexlab{a}}.
+\bibitem[Abe and Car(2024{\natexlab{b}})]{b} Ann Abe and Bo Car. Second. J, 2024{\natexlab{b}}.
+\end{thebibliography}
+\end{document}

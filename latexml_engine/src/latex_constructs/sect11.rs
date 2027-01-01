@@ -431,10 +431,9 @@ pub(crate) fn load() -> Result<()> {
         "unit" => crate::aux_record::unit()))
     }
   );
-  // `\bibliographystyle` only writes `\bibstyle{…}` to the .aux (latex.ltx:17779-17787), which the next run reads with
-  // the meaning `\bibstyle` has then (natbib's `\bibstyle@<name>` hooks). So a `\bibstyle` let to `\bibliographystyle`
-  // (1907.07592) writes the line once more and ends.
-  // `\lx@aux@bibstyle` is that line, also where a class's own copy of the command writes it (`read_back_aux_text`).
+  // `\bibliographystyle` only writes `\bibstyle{…}` to the .aux (latex.ltx:17779-17787), here `\lx@aux@bibstyle`, as a
+  // class's own copy does (`read_back_aux_text`). The next run reads it with the meaning `\bibstyle` has then (natbib's
+  // `\bibstyle@<name>`); a `\bibstyle` let to `\bibliographystyle` (1907.07592) writes it once more and ends.
   DefMacro!(
     "\\bibliographystyle Semiverbatim",
     "\\lx@aux@bibstyle{#1}"
@@ -3774,8 +3773,8 @@ pub fn record_newlabel(name: &str, value: &str, url: Option<&str>) {
 /// each as it is written, for the references after it: a document's own label macros write them — 2503.03625's
 /// `\customlabel{eq:TC-1}{TC-1}` (`\protected@write\@auxout{}{\string\newlabel{#1}{{#2}…}}`), 1004.2872's
 /// `\phantomequation` (`\immediate\write\@auxout`), theoremref's `\thlabel` — and Perl, which reads no `.aux`, leaves
-/// their references missing. `target` is the file written to.
-pub fn read_back_aux_text(target: &str, text: &str) -> Result<()> {
+/// their references missing. `port` is the stream written to.
+pub fn read_back_aux_text(port: i64, text: &str) -> Result<()> {
   let mut rest = text;
   while let Some(at) = rest.find("\\newlabel") {
     rest = &rest[at + "\\newlabel".len()..];
@@ -3791,23 +3790,24 @@ pub fn read_back_aux_text(target: &str, text: &str) -> Result<()> {
   // BibTeX's style, where a class has latex.ltx's `\bibliographystyle` of its own (nimeart.cls:664-670, imsart.sty:3021;
   // 2605.02059, 2605.14016, 2512.18347), in the main `.aux`: multibib and bibunits write theirs to other files.
   let mut read = Vec::new();
-  for style in bibtex_commands(text, "\\bibstyle") {
+  for style in bibtex_styles(text) {
     read.extend([T_CS!("\\lx@aux@bibstyle"), T_BEGIN!()]);
     read.extend(ExplodeText!(style));
     read.push(T_END!());
   }
-  if !read.is_empty() && target == s!("{}.aux", Expand!(T_CS!("\\jobname"))) {
+  let main_aux = || lookup_register_quiet("\\@mainaux").map(|aux| Number::from(&aux).value_of());
+  if !read.is_empty() && main_aux() == Some(port) {
     unread(Tokens::new(read));
   }
   Ok(())
 }
 
-/// The argument of each `command{…}` in `.aux` text as BibTeX finds its commands, by their letters: at the start of a line,
-/// the brace next (a `\relax\bibstyle{…}` or `\bibstyle {…}` names no style).
-fn bibtex_commands<'a>(text: &'a str, command: &'a str) -> impl Iterator<Item = &'a str> {
+/// The argument of each `\bibstyle{…}` in `.aux` text as BibTeX finds its commands, by their letters: at the start of a
+/// line, the brace next (a `\relax\bibstyle{…}` or `\bibstyle {…}` names no style).
+fn bibtex_styles(text: &str) -> impl Iterator<Item = &str> {
   text
     .lines()
-    .filter_map(move |line| line.strip_prefix(command))
+    .filter_map(|line| line.strip_prefix("\\bibstyle"))
     .filter(|rest| rest.starts_with('{'))
     .filter_map(|rest| brace_groups(rest).next())
 }
