@@ -1,0 +1,18 @@
+% mechanism: control of titlepage_in_every_container.tex: a title page that the document itself can open (in a TeX group,
+%   its lines and abstract in it) is the schema's leading `<titlepage>`, its `{center}` inside it
+% witness: synthetic (HOSTILE_AUTHORPARTS env_cabs, g_env)
+% status:  GREEN (control: also on MAIN1784 and 0.8.0)
+% oracle:  pdflatex 0 errors: "A Big Title", "Ann Able", "Abstract", "We abstract.", "Body text."
+% engines: rust MAIN1784, 0.8.0, TITLECENTER: the same XML
+% expect:  0 errors, 0 warnings; one `<titlepage>` holding title lines and abstract
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     has `Ann Able</p> <abstract inlist="toc" xml:id="abstract1"> <p xml:id="abstract1.1">We abstract.</p> </abstract> </titlepage> <para xml:id="p1"> <p xml:id="p1.1">Body text.</p> </para>`
+% row:     page `A Big Title Ann Able We abstract. Body text.`
+\documentclass{article}
+\begin{document}
+{\begin{titlepage}\begin{center}{\large A Big Title}\\ Ann Able\end{center}
+\begin{abstract}We abstract.\end{abstract}\end{titlepage}}
+Body text.
+\end{document}

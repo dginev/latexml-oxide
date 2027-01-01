@@ -40,33 +40,128 @@ pub fn demote_stranded_titlepage(document: &mut Document) -> Result<()> {
       && !is_frontmatter_group_element(k)
       && !node_is_content_free(k)
   });
-  if !stranded {
-    return Ok(());
-  }
   let titlepage = kids[pos].clone();
-  // Decide BEFORE mutating. A child `ltx:para` holds once normalized (a `center`'s
-  // `logical-block` or a `para` becomes a `block`, #244's demotion, when no float is
-  // inside — stanli's cover holds `\begin{figure}`s in its `center`), or one the body
-  // holds as is (`document.body.class`: the float, the undemotable `logical-block`).
-  // Anything else (front matter) and the titlepage is left as Perl leaves it.
-  let all_held = titlepage_children(&titlepage)
-    .iter()
-    .all(para_holds_demoted);
-  if !all_held
-    && !titlepage_children(&titlepage).iter().all(|c| {
-      para_holds_demoted(c)
-        || document::can_contain_qsym(
-          pin_static("ltx:sectional-block"),
-          document::get_node_qname(c),
-        )
-    })
+  if stranded && is_demotable(&titlepage) {
+    // A demoted cover no longer stands in for the document's `<ltx:title>`, which the HTML then displays: the class's
+    // own printing `\title` run on it would be a second copy (OXIDIZED_DESIGN #629).
+    drop_cover_title_ink(document, &titlepage)?;
+    demote_titlepage(document, titlepage)?;
+  }
+  Ok(())
+}
+
+/// `{titlepage}`'s element around its `body` (Perl's `<ltx:titlepage>#body`, latex_constructs.pool.ltxml:1174), with the
+/// frontmatter placed after it. Where the document can open none (in a `{center}`, a minipage, a quote) the page is the
+/// material set there, as in TeX, whose `\titlepage` only ends the page before (article.cls:423-432; cond-mat9409092,
+/// cond-mat9306019): [`demote_titlepage`] takes it apart in place, and the frontmatter waits for the document's own
+/// placement. One holding an abstract is lifted out to the document.
+pub fn construct_titlepage(document: &mut Document, body: &Digested) -> Result<()> {
+  if document.is_openable("ltx:titlepage") {
+    document.open_element("ltx:titlepage", None, None)?;
+    document.absorb(body, None)?;
+    // The one placement pass (#247): a `\clearpage` pagebreak built before the page settles behind the frontmatter.
+    place_frontmatter(document, false, FrontmatterAnchor::LeadingFrontmatter)?;
+    // Built after body content: a hand-typeset layout paragraph (#257), unwrapped around a float (hep-ph9605217, #1146).
+    return demote_stranded_titlepage(document);
+  }
+  let mut holder = if document.is_openable("ltx:para") {
+    document.find_insertion_point("ltx:para", None)?
+  } else {
+    document.maybe_close_element("ltx:p")?;
+    match document.get_element() {
+      Some(holder) if document::can_contain(&holder, "ltx:p") => holder,
+      // (running text: an `\mbox`, a cell)
+      _ => return document.absorb(body, None),
+    }
+  };
+  let page = document.open_element_at(&mut holder, "ltx:titlepage", None, None)?;
+  document.set_node(&page);
+  document.absorb(body, None)?;
+  document.maybe_close_element("ltx:titlepage")?;
+  // (looked up again: a `\maketitle` in it has unwound it, `\unwind@titlepage`)
+  let Some(page) = holder
+    .get_child_elements()
+    .into_iter()
+    .rfind(|n| document::get_node_qname(n) == pin_static("ltx:titlepage"))
+  else {
+    return Ok(());
+  };
+  if page.get_child_elements().is_empty() {
+    document.remove_node(page);
+    Ok(())
+  } else if is_demotable(&page) {
+    // (a class's print of the title stays until its notes can go to the placed title: `settle_cover_title_ink`)
+    demote_titlepage(document, page)
+  } else {
+    lift_titlepage_out(document, page)
+  }
+}
+
+/// Lift a title page that holds an abstract out of the box it was begun in, to right before the root child that holds
+/// it; what the box printed before the page goes with it, in order. It stays where a page cannot take that along (a
+/// heading, running text).
+fn lift_titlepage_out(document: &mut Document, mut page: Node) -> Result<()> {
+  let mut before: Vec<Node> = Vec::new();
+  let mut top = page.clone();
+  while let Some(parent) = top.get_parent()
+    && parent.get_type() == Some(NodeType::ElementNode)
+    && !document::can_contain(&parent, "ltx:titlepage")
   {
+    let mut prev = top.get_prev_sibling();
+    while let Some(node) = prev {
+      prev = node.get_prev_sibling();
+      if node.get_type() == Some(NodeType::ElementNode) {
+        if !is_titlepage_layout(&node) && !para_holds_demoted(&node) {
+          return Ok(());
+        }
+        before.push(node);
+      } else if !node.get_content().trim().is_empty() {
+        return Ok(());
+      }
+    }
+    top = parent;
+  }
+  page.unlink();
+  for mut node in before {
+    node.unlink();
+    if let Some(mut first) = page.get_first_child() {
+      first.add_prev_sibling(&mut node)?;
+    }
+  }
+  normalize_titlepage_layout_children(document, &page)?;
+  top.add_prev_sibling(&mut page)?;
+  Ok(())
+}
+
+/// Can [`demote_titlepage`] take this page apart: is each child one `ltx:para` holds once normalized (a `center`'s
+/// `logical-block` or a `para` becomes a `block`, #244's demotion, when no float is inside: stanli's cover holds
+/// `\begin{figure}`s in its `center`), or one the body holds as is (`document.body.class`: the float, the undemotable
+/// `logical-block`)? One holding anything else (front matter) is left as Perl leaves it.
+fn is_demotable(titlepage: &Node) -> bool {
+  titlepage_children(titlepage).iter().all(|c| {
+    para_holds_demoted(c)
+      || document::can_contain_qsym(
+        pin_static("ltx:sectional-block"),
+        document::get_node_qname(c),
+      )
+  })
+}
+
+/// Turn a title page that [`is_demotable`] into what its parent holds, in place ([`demote_stranded_titlepage`]).
+fn demote_titlepage(document: &mut Document, titlepage: Node) -> Result<()> {
+  // (a footnote's text holds `ltx:p`, no `ltx:para`)
+  if !titlepage
+    .get_parent()
+    .is_some_and(|parent| document::can_contain(&parent, "ltx:para"))
+  {
+    normalize_titlepage_layout_children(document, &titlepage)?;
+    document.unwrap_nodes(titlepage)?;
     return Ok(());
   }
-  // A demoted cover no longer stands in for the document's `<ltx:title>`, which the HTML then displays: the class's
-  // own printing `\title` run on it would be a second copy (OXIDIZED_DESIGN #629).
-  drop_cover_title_ink(document, &titlepage)?;
-  if all_held {
+  if titlepage_children(&titlepage)
+    .iter()
+    .all(para_holds_demoted)
+  {
     normalize_titlepage_layout_children(document, &titlepage)?;
     let mut para = document.rename_node(titlepage, "ltx:para", true)?;
     document.add_class(&mut para, "ltx_titlepage")?;

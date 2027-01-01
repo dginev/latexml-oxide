@@ -2150,7 +2150,19 @@ pub(crate) fn load() -> Result<()> {
   // exists (it takes the titlepage to carry the title; LaTeXML-structure-xhtml.xsl
   // `ltx:title`), which lost edmaths' title/author/date from the HTML. The fields
   // stay, in place. Guard `perfect_kernel_batch56::class_maketitle_titlepage_keeps_the_title_block`.
-  DefEnvironment!("{titlepage}", "?#fields(#body)(<ltx:titlepage>#body)",
+  DefEnvironment!("{titlepage}", sub[document, _args, props] {
+      if let Some(Stored::Digested(body)) = props.get("body") {
+        if props.contains_key("fields") {
+          // (no element of its own; the one placement pass runs where the page ends, as for a built one)
+          document.absorb(body, None)?;
+          place_frontmatter(document, false, FrontmatterAnchor::LeadingFrontmatter)?;
+          demote_stranded_titlepage(document)?;
+        } else {
+          construct_titlepage(document, body)?;
+        }
+      }
+      Ok(())
+    },
     properties => sub[_args] {
       let mut map = stored_map!();
       if lookup_bool("lx_depositing_frontmatter_fields") {
@@ -2203,15 +2215,6 @@ pub(crate) fn load() -> Result<()> {
         digest(TokenizeInternal!(r"\global\@twocolumntrue\lx@panel@page@twocolumn"))?;
       }
       digest(Tokens!(T_CS!("\\maybe@end@titlepage")))?
-    },
-    after_construct => sub[doc, _whatsit] {
-      // The one placement pass (#247): a `\clearpage` pagebreak built before this
-      // titlepage settles behind the frontmatter here, at construction time.
-      place_frontmatter(doc, false, FrontmatterAnchor::LeadingFrontmatter)?;
-      // Built after body content began → a hand-typeset layout paragraph, not
-      // the schema's leading titlepage (56fw, OXIDIZED_DESIGN #257); unwrapped
-      // around a float it holds (hep-ph9605217, #1146).
-      demote_stranded_titlepage(doc)?;
     },
     // NOT locked: report/book define `{titlepage}` with `\newenvironment`, so
     // a class may legitimately `\def\titlepage{…}` as a plain vertical macro
