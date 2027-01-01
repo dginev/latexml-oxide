@@ -1,0 +1,17 @@
+% mechanism: the delimiter of `\big` … `\Biggr` in braces is an argument (tex.web §392), taken as it stands; ours was expanded as in an
+%   `\edef`, and a `\substack` in it lost its second row in a tabular or align cell. Perl unwraps the braces unexpanded (TeX_Math.pool.ltxml:712-726).
+% witness: 1912.07640 (colortbl too: 50 errors)
+% oracle:  pdflatex (TeX Live 2025) 0 errors, a over b in every cell
+% engines: rust MAIN1770 and 0.8.0: 0 errors, 14 rows of 20
+% status:  RED (MAIN1770) -> GREEN (KERNGAPS)
+% row:     errors 0
+% row:     count 20 `<XMRow>`
+\documentclass{article}
+\usepackage{amsmath}
+\begin{document}
+\begin{tabular}{cc}$y\Biggr{|_{\substack{a\\ b}}}$&$y\big{|_{\substack{a\\ b}}}$\end{tabular}
+\begin{align}x&=y\Bigr{|_{\substack{a\\ b}}}\\u&=y\bigg{|_{\substack{a\\ b}}}\end{align}
+\begin{equation}y\Bigr{|_{\substack{a\\ b}}}\end{equation}
+\section{T $y\Bigg{|_{\substack{a\\ b}}}$}
+\begin{table}\caption{C $y\biggr{|_{\substack{a\\ b}}}$}x\end{table}
+\end{document}

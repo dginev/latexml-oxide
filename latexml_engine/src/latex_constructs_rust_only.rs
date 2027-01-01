@@ -52,6 +52,24 @@ struct ShortCommand {
   peeks:   bool,
 }
 
+/// A line end is an ordinary space to TeX (tex.web §348), in an environment's name too; our space token holds the
+/// character read, so `\end{Proof⏎of it}` named another environment (math0009087).
+pub(crate) fn spaces_as_read(name: Tokens) -> Tokens {
+  let space = |t: Token| {
+    if !t.is_active_or_cs() && is_space_or_implicit_space(&t) {
+      T_SPACE!()
+    } else {
+      t
+    }
+  };
+  Tokens::new(name.unlist().into_iter().map(space).collect())
+}
+
+/// The name an environment command is given: its argument expanded, as in `\csname`.
+pub(crate) fn environment_name(env: Tokens) -> Result<String> {
+  Ok(spaces_as_read(Expand!(env)).to_string())
+}
+
 /// The most arguments a macro takes.
 const MACRO_ARGUMENTS: usize = 9;
 /// How many names of one command are followed ([`lookup_aliased_definition`]).
@@ -2003,7 +2021,7 @@ LoadDefinitions!({
   // (`\figure`), which its own recovery reports; the first `\begin{X}` frame
   // below must be `name`'s.
   DefPrimitive!("\\lx@checkend{}", sub[(env)] {
-    let name = env.to_string();
+    let name = environment_name(env)?;
     let depth = get_frame_depth();
     let mut frame = 0;
     while frame < depth

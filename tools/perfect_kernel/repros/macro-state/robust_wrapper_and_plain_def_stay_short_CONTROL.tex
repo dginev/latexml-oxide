@@ -1,0 +1,32 @@
+% mechanism: `\DeclareRobustCommand`'s wrapper is a plain `\def` (latex.ltx:1412-1428) and so is a document's `\def`: an
+%   `\AddToHook{cmd/…/after}` patches the robust command's inner macro. Made by a pending `\long` prefix, the wrapper
+%   became long and this hook broke (20 errors in a trial).
+% witness: quant-ph0408081
+% oracle:  pdflatex (TeX Live 2025) 0 errors, "A:xy;H (bx y)"
+% engines: rust MAIN1770 0 errors
+% status:  GREEN (MAIN1770), a control
+% row:     errors 0
+% row:     has `>cro:-`
+% row:     has `>A:x</p>`
+% row:     has `>y;H</p>`
+% row:     has `>b(x</p>`
+% row:     has `>yz)</p>`
+\documentclass{article}
+\DeclareRobustCommand{\pr}[1]{A:#1;}
+\expandafter\long\expandafter\def\csname pr \endcsname#1{A:#1;}
+\AddToHook{cmd/pr/after}{H}
+\newenvironment{en}[1]{(#1}{)}
+\long\def\en#1{(#1}
+\AddToHook{cmd/en/before}{b}
+\makeatletter
+\begin{document}
+\ifx\pr\@undefined\else\expandafter\@gobbletwo\meaning\pr.\fi
+
+\pr{x
+
+y}
+
+\begin{en}{x
+
+y}z\end{en}
+\end{document}

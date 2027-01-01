@@ -1,0 +1,35 @@
+% mechanism: which macros are `\long`: an unstarred declarator's with arguments (latex.ltx:1281), the end code of an unstarred
+%   environment whatever its arguments (:1331), `\DeclareRobustCommand`'s inner macro and not its wrapper (:1412-1428),
+%   a text command's (:9826-9828); none of a starred form. Our declarators recorded none.
+% witness: quant-ph0408081; 1001.1670 (the starred form's side)
+% oracle:  pdflatex (TeX Live 2025) 0 errors, the rows below
+% engines: rust MAIN1770 and 0.8.0: no cell says "long"
+% status:  RED (MAIN1770) -> GREEN (KERNGAPS)
+% row:     errors 0
+% row:     has `new:(long )()(). renew:(long )()(). provide:(long )()(). robust:()(long )().`
+% row:     has `env:(long )()(). end:(long )()(long ). renv:(long )(). end:(long )().`
+% row:     has `inner:(long )(). argdef:()()()(long )(long )(long )().`
+\documentclass{article}
+\makeatletter
+\edef\M{\detokenize{macro:}}
+\expandafter\def\expandafter\N\expandafter#\expandafter1\M#2\N{(#1)}
+\def\L#1{\begingroup\escapechar\m@ne\expandafter\endgroup\expandafter\N\meaning#1\N}
+\begin{document}
+\newcommand\qa[1]{x}\newcommand*\qb[1]{x}\newcommand\qc{x}
+new:\L\qa\L\qb\L\qc.
+\renewcommand\qa[2]{x}\renewcommand*\qb[2]{x}\renewcommand\qc{y}
+renew:\L\qa\L\qb\L\qc.
+\providecommand\qd[1]{x}\providecommand*\qe[1]{x}\providecommand\qf{x}
+provide:\L\qd\L\qe\L\qf.
+\DeclareRobustCommand\qg[1]{x}\DeclareRobustCommand*\qh[1]{x}
+robust:\L\qg\expandafter\L\csname qg \endcsname\expandafter\L\csname qh \endcsname.
+\newenvironment{ea}[1]{x}{y}\newenvironment*{eb}[1]{x}{y}\newenvironment{ec}{x}{y}
+env:\L\ea\L\eb\L\ec. end:\L\endea\L\endeb\L\endec.
+\renewenvironment{ea}[1]{x}{z}\renewenvironment*{ec}[1]{x}{z}
+renv:\L\ea\L\ec. end:\L\endea\L\endec.
+\newcommand\qi[2][d]{x}\newcommand*\qj[2][d]{x}
+inner:\expandafter\L\csname\string\qi\endcsname\expandafter\L\csname\string\qj\endcsname.
+\newcommand*\qk{}\@argdef\ql[1]{x}\@reargdef\qm[1]{x}\@yargdef\qn\@ne{1}{x}
+\newcommand\qo{}\@argdef\qp[1]{x}\@reargdef\qq[1]{x}\@yargdef\qr\@ne{1}{x}\@argdef\qs[0]{x}
+argdef:\L\ql\L\qm\L\qn\L\qp\L\qq\L\qr\L\qs.
+\end{document}

@@ -9735,7 +9735,9 @@ declarators with arguments (`\newcommand*`, `\renewcommand*`, `\providecommand*`
 raw-loaded file or the document — which includes a `\def` a binding's expansion runs at document time. A `\let` copy
 keeps the check, and etoolbox's `\patchcmd` keeps the original's (it re-`\def`s the macro with its prefix,
 etoolbox.sty:1358-1371). LaTeXML's own `DefMacro!`s stay unchecked — about 23 of them bind `\long` latex.ltx macros
-without `\long`, as Perl's do — and so do the unstarred declarators and `\@argdef`'s `\l@ngrel@x` (not recorded). The
+without `\long`, as Perl's do. The unstarred declarators' macros are `\long` (KNOWN_PERL_ERRORS #1757), and so are
+`\@argdef`'s and its kin's under a `\long` `\l@ngrel@x`; under another these take a `\par` unchecked, as a class's
+binding does not leave the prefix the class leaves. The
 dump carries the flag (`T`), so a raw plain.tex/latex.ltx definition the dump keeps over a binding (`\textindent`,
 `\loop`, `\oalign`) checks with the dump and not under `LATEXML_NODUMP`, where the binding is in force. §336's
 `\outer` check is not implemented (§395's "Argument of \x has an extra }" is, OD #1219), and the error names a

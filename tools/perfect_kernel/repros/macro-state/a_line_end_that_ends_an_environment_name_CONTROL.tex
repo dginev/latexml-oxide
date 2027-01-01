@@ -1,0 +1,12 @@
+% mechanism: the space a line end gives is part of the name: `\begin{quote<line end>}` names no environment in LaTeX either.
+% oracle:  pdflatex (TeX Live 2025) "Environment quote  undefined"
+% engines: rust MAIN1770 1 error
+% status:  CONTROL
+% row:     errors 1
+% row:     has `{quote }`
+\documentclass{article}
+\begin{document}
+\begin{quote
+}a\end{quote
+}
+\end{document}

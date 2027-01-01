@@ -1,0 +1,20 @@
+% mechanism: as in braced_delimiter_keeps_the_rows_in_it.tex; under colortbl the expanded array's `\let`s swallowed its start:
+%   14 errors here, 44 and a stack overflow with a `\Bigl{[\substack…` beside it.
+% witness: 1912.07640 (50 errors, equation 84 of its appendix without its label)
+% oracle:  pdflatex (TeX Live 2025) 0 errors
+% engines: rust MAIN1770 14 errors, 0.8.0 21
+% status:  RED (MAIN1770) -> GREEN (KERNGAPS)
+% row:     errors 0
+% row:     count 15 `<XMRow>`
+\documentclass{article}
+\usepackage{amsmath,colortbl}
+\begin{document}
+\arrayrulecolor{red}
+\begin{tabular}{|c|c|}\hline
+\rowcolor{yellow} $y\Biggr{|_{\substack{a=b\\ c=d}}}$ & \begin{tabular}{|c|}\hline 1\\2\end{tabular}\\ \hline
+\arrayrulecolor{blue}\hline e & $\begin{array}{|c|}\hline p\\ q\end{array}$\\ \hline
+\end{tabular}
+\begin{align}x&=y\Biggr{|_{\substack{a=b\\ c=d}}},\\ u&=v\end{align}
+\section{T $y\Bigr{|_{\substack{a\\b}}}$}
+\begin{table}\caption{C $y\bigg{|_{\substack{a\\b}}}$}\begin{tabular}{c}\cellcolor{green}1\end{tabular}\end{table}
+\end{document}

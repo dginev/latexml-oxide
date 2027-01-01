@@ -1,0 +1,33 @@
+% expect: no error; each line reads as pdflatex sets it.
+% pdflatex: 0 errors. latex.ltx:1343-1349: `\providecommand` asks whether the command named by the first character of its
+%   argument exists (`\@car#1?\@nil`): `{onlinecite}` is `\o`, which does, so the definition is dropped whole.
+% Perl: as MAIN1770 (DefToken reads the `o` and leaves the rest in the text).
+% ours: MAIN1770 5 errors, 0.8.0 3: the `o` was defined, "nlinecite" stayed in the text and the body was set.
+% row:     errors 0
+% row:     has `>1[] a</p>`
+% row:     has `>2[] b</p>`
+% row:     has `>3[] c</p>`
+% row:     has `>4[braced] d</p>`
+% row:     has `>5[] e</p>`
+% row:     has `>6[old] f</p>`
+% row:     has `>7[new] g</p>`
+% row:     has `>8[new2] h</p>`
+\documentclass{article}
+\newcommand\zed{old}
+\begin{document}
+1[\providecommand{onlinecite}{\cite}] a
+
+2[\providecommand{onlinecite}[1]{ONE#1}] b
+
+3[\providecommand*{ onlinecite}[2][d]{TWO#1#2}] c
+
+4[\providecommand{{\zop}}{braced}\zop] d
+
+5[\providecommand{b@r}{ACC}] e
+
+6[\providecommand{\zed}{new}\zed] f
+
+7[\providecommand{ \zap}{new}\zap] g
+
+8[\providecommand{\zip[1]}{new#1}\zip2] h
+\end{document}

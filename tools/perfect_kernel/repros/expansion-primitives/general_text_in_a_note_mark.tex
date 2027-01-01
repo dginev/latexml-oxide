@@ -1,0 +1,22 @@
+% mechanism: TeX's general text, `{…}` after optional fillers (tex.web §403, §1354), was given back without its braces. A command
+%   is given back where LaTeXML digests its source again, as it does a note's mark: `\special` then read on for its `{`
+%   (3 errors, the PostScript printed), `\mark` likewise, the text three times.
+% witness: 2609.07467 (18 errors, about 420 words of PostScript in the page)
+% oracle:  pdflatex (TeX Live 2025) 0 errors: marks X, Y, Z and no PostScript
+% engines: rust MAIN1770 9 errors; 0.8.0 6 (not the `\special`)
+% status:  RED (MAIN1770) -> GREEN (KERNGAPS)
+% row:     errors 0
+% row:     lacks `gsave`
+% row:     lacks `abc`
+% row:     has `A<note mark="X"`
+% row:     has `B<note mark="Y"`
+% row:     has `C<note mark="Z"`
+\documentclass{article}
+\begin{document}
+\renewcommand{\thefootnote}{X\special{ps:: gsave}}
+A\footnotemark[1]
+\renewcommand{\thefootnote}{Y\mark{abc}}
+B\footnotemark[1]
+\renewcommand{\thefootnote}{Z\marks1{abc}}
+C\footnotemark[1]
+\end{document}
