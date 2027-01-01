@@ -113,8 +113,9 @@ pub struct Mouth {
   bib_data_literals:      bool,
   /// End no line with `\endlinechar`, whatever the register holds: see [`Self::without_endlinechar`].
   no_endlinechar:         bool,
-  /// An escape that ends a line here is a control space: see [`Self::without_endlinechar`].
-  control_space_at_end:   bool,
+  /// A string of ours, cut out of a line that goes on (a listings escape, expl3's `\tl_rescan:nn`): a `\` at its end is
+  /// `\ `, whose space the line reader took (1206.5648, 2009.03286), not the end of a line of TeX's.
+  cut_from_a_line:        bool,
   /// See [`MouthOptions::lazy_decode`].
   lazy_decode:            bool,
   /// See [`MouthOptions::file_level`].
@@ -187,7 +188,7 @@ impl Mouth {
       foodtype: self.foodtype,
       bib_data_literals: self.bib_data_literals,
       no_endlinechar: self.no_endlinechar,
-      control_space_at_end: self.control_space_at_end,
+      cut_from_a_line: self.cut_from_a_line,
       lazy_decode: self.lazy_decode,
       file_level: self.file_level,
       saved_at_cc: self.saved_at_cc,
@@ -243,7 +244,7 @@ impl Default for Mouth {
       foodtype:               FoodType::File,
       bib_data_literals:      false,
       no_endlinechar:         false,
-      control_space_at_end:   false,
+      cut_from_a_line:        false,
       lazy_decode:            false,
       file_level:             false,
       saved_at_cc:            None,
@@ -663,6 +664,7 @@ impl Mouth {
     let mut mouth = match options {
       None => Mouth {
         foodtype: FoodType::Literal,
+        cut_from_a_line: true,
         ..Mouth::default()
       },
       Some(opts) => {
@@ -695,6 +697,7 @@ impl Mouth {
   /// drops the rest of it. [`Self::new`] cuts at every LF and CR, as Perl's `splitLines` (Mouth.pm:127).
   pub fn pseudo_file(text: &str, newline: Option<char>) -> Result<Self> {
     let mut mouth = Mouth::new("", None)?;
+    mouth.cut_from_a_line = false;
     let cr_ends = lookup_catcode('\r') == Some(Catcode::EOL);
     // `\^^M` is a name, no line end
     let mut escaped = false;
@@ -757,12 +760,8 @@ impl Mouth {
   /// "\r", Mouth.pm:299: OXIDIZED_DESIGN_DIVERGENCES #1320): no line gets an `\endlinechar`, and the register is not
   /// touched. A `\endlinechar=-1` set around the mouth would have to be undone after it, and the undoing can land in
   /// a group the text opened and leave the rest of the document at -1 (listings' `\lx@lst@escape`, 2303.07142).
-  ///
-  /// The text is cut out of lines that go on: a `\` at the end of one is TeX's `\ ` (1206.5648; our line reader took the
-  /// space) or its `\^^M`, which LaTeX defines as `\ `.
   pub fn without_endlinechar(mut self) -> Self {
     self.no_endlinechar = true;
-    self.control_space_at_end = true;
     self
   }
 
@@ -1870,7 +1869,7 @@ impl Mouth {
         // We WILL skip spaces, but not till next token is read (in case catcode changes!!!!)
         self.skipping_spaces = true;
       }
-    } else if self.control_space_at_end {
+    } else if self.cut_from_a_line {
       cs.push(' ');
     }
     let token = T_CS!(&cs);

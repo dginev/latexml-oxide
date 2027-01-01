@@ -4,8 +4,9 @@ v0.8.2:
 
   - RESCANEXPL — `\tl_rescan:nn{}{a^^Jb}` loses its `^^J` (TeX keeps the character): LaTeXML's own `\__tl_set_rescan:nNN`
     (`latex_constructs_rust_only.rs`) opens `Mouth::new(&text, None)`, cut at every LF and CR. One line there,
-    `Mouth::pseudo_file(&text, mouth::newline_char())`; the raw expl3 code, through `\scantokens`, is right. 0.8.0 the
-    same, no paper seen; 1
+    `Mouth::pseudo_file(&text, mouth::newline_char())`, which then must keep a `\ ` at the text's end as now
+    (`tl_rescan_of_a_text_ending_in_a_control_space`); the raw expl3 code, through `\scantokens`, is right. A space at
+    the end is lost too (`\tl_rescan:nn{}{x }`). 0.8.0 the same, no paper seen; 1
   - SCANTOKENSCR — `\scantokens` while `\newlinechar` and `\endlinechar` both name a character (LaTeX's default) still cuts at
     every LF and CR, as Perl's: TeX drops what follows a character 13 of category 5 and typesets one of category 12. TeX's
     rule there needs `cprotect_sty.rs` to set `\newlinechar` to 13, as cprotect.sty's `\CPT@Write` does. No paper seen; 1
@@ -28,6 +29,7 @@ v0.8.2:
   2512.05878. Guards: the rows of `package-bindings/etoolbox_patches_a_body_with_a_line_feed`,
   `package-bindings/etoolbox_patch_while_patchable_ends_with_a_line_feed`,
   `expansion-primitives/scantokens_cuts_its_text_at_newlinechar`,
-  `package-bindings/listings_escape_ending_in_a_control_space` and two controls.
-- A `\ ` that ends a listings escape (`(*@x\ @*)`, `mathescape`, `texcl`, minted) keeps its space, lost since 0.8.0 at least
-  (1206.5648, 2009.03286, 2505.04528): `Mouth::without_endlinechar`.
+  `package-bindings/listings_escape_ending_in_a_control_space`,
+  `expansion-primitives/tl_rescan_of_a_text_ending_in_a_control_space` and two controls.
+- A `\ ` that ends a listings escape (`(*@x\ @*)`, `mathescape`, `texcl`, minted; 1206.5648, 2009.03286, 2505.04528) or an
+  expl3 `\tl_rescan:nn` (`\ch{H2O\ }`) keeps its space, lost since 0.8.0 at least: `Mouth`'s `cut_from_a_line`.
