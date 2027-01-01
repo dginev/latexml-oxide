@@ -1,0 +1,22 @@
+% mechanism: `\end` in the main vertical list ends the job, and `final_cleanup` drops the groups still open with one note
+%   (tex.web §1054, §1335). `\@@end` (sect13.rs `end_the_job`) only flushed the input: a list left open never ended, so
+%   every later section and the bibliography stood inside its item.
+% witness: cond-mat0606771 (by its class's own `\enddocument`); this shape synthetic
+% oracle:  pdflatex 0 `!`, B a section of its own; Perl 2 errors, B inside the item
+% engines: rust (0.8.0, MAIN1803) 0 errors, 0 warnings, B and the bibliography inside the item
+% expect:  0 errors, 1 warning (the open list), B and the bibliography children of the document
+% status:  GREEN (ENDOPENJOB)
+% row:     errors 0
+% row:     warnings 1
+% row:     has `</itemize> </para> </section> <section inlist="toc" xml:id="S2">`
+% row:     has `</section> <bibliography inlist="toc" xml:id="bib">`
+\documentclass{article}
+\begin{document}
+\section{A}
+\itemize \item one
+\section{B} Text b \cite{k}.
+\begin{thebibliography}{9}
+\bibitem{k} Ref.
+\end{thebibliography}
+\stop
+\end{document}

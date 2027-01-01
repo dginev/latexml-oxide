@@ -36,6 +36,16 @@ fn end_the_job() -> Result<()> {
       "}",
       "Missing } inserted (`\\end' in a horizontal box)"
     );
+  } else if !in_speculative_digestion() {
+    // §1335 drops the groups still open: the kernel's end of the document without its hooks, which `\stop` does not run
+    // (latex.ltx:15343). The abstract ends and is placed first. cond-mat0606771: a class's own `\enddocument`.
+    assign_value("lx@ending@job", true, Some(Scope::Global));
+    unread(Tokens!(
+      T_CS!("\\lx@end@open@frontmatter"),
+      T_CS!("\\lx@frontmatter@fallback"),
+      T_CS!("\\lx@finalize@document")
+    ));
+    return Ok(());
   }
   flush();
   Ok(())

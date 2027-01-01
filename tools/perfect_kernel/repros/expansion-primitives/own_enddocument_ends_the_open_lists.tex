@@ -1,0 +1,24 @@
+% mechanism: as `stop_ends_the_open_lists`, reached by a class that has its own `\document` and `\enddocument`, the
+%   latter ending in `\@@end` (tADP2e.cls:1092, :1222-1256): our end of the document was never run.
+% witness: cond-mat0606771 (101 Errors and a Fatal, one Error per later section and reference; 0 on 0.8.0)
+% oracle:  pdflatex 1 `!` (the class's `\endgroup`, run by the format itself since 2020; 0 before), B a section of its own
+% engines: rust (0.8.0) right; (MAIN1803) B and the bibliography inside the item
+% expect:  0 errors, 1 warning (the open list), B and the bibliography children of the document
+% status:  GREEN (ENDOPENJOB)
+% row:     errors 0
+% row:     warnings 1
+% row:     has `</itemize> </para> </section> <section inlist="toc" xml:id="S2">`
+% row:     has `</section> <bibliography inlist="toc" xml:id="bib">`
+\documentclass{article}
+\makeatletter
+\def\document{\endgroup\normalsize\everypar{}\@begindocumenthook\global\let\@nodocument\relax}
+\def\enddocument{\@enddocumenthook\clearpage\deadcycles\z@\@@end}
+\makeatother
+\begin{document}
+\section{A}
+\itemize \item one
+\section{B} Text b \cite{k}.
+\begin{thebibliography}{9}
+\bibitem{k} Ref.
+\end{thebibliography}
+\end{document}
