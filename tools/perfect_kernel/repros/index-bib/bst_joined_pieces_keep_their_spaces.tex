@@ -1,0 +1,27 @@
+% BibTeX joins the pieces of `a # " and " # b` with their spaces, a `@string`'s too, and trims the whole field; each
+% piece was trimmed (Perl Pre/BibTeX.pm:272-273), so two authors became the one "Donald E. KnuthandLeslie Lamport".
+% shape of: 2606.01928 (`booktitle = "Proc. 9th " # acm # " Conf. on " # lang`)
+% oracle: pdflatex + bibtex (twice), 0 `!`
+% [1] Donald E. Knuth and Leslie Lamport. Joined names. J. Three, 2001.
+% [2] Ann Two. Solo words. In Proc. Int. Conf. on Testing, 2002.
+% [3] Bo Three. Lead trail end. J. Four, 2003. Memo No. 5.
+% status: RED on MAIN1803 and 0.8.0 (Perl alike); KNOWN_PERL_ERRORS 1771.
+% list: a b c
+% cites: See [1], [2], [3]. End.
+% html: item 1 `Donald E. Knuth and Leslie Lamport`
+% html: item 2 `Proc. Int. Conf. on Testing`
+% html: item 3 `Lead trail end`
+\begin{filecontents*}[overwrite]{bst_joined_pieces_keep_their_spaces.bib}
+@string{knuth = "Donald E. Knuth"} @string{lam = "Leslie Lamport "}
+@string{int = "Int. "} @string{conf = int # "Conf. on "} @string{sp = " "}
+@article{a, author = knuth # " and " # lam, title = "Joined " # "Names", journal = "J. " # "Three", year = 2001}
+@inproceedings{b, author = {Ann} # sp # {Two}, title = { Solo Words }, booktitle = { Proc. } # conf # {Testing}, year = "20" # "02"}
+@article{c, author = {Bo Three}, title = " Lead
+  trail " # " " # { end }, journal = {J. } # {Four }, note = "Memo No.\ " # 5, year = 20 # 03}
+\end{filecontents*}
+\documentclass{article}
+\begin{document}
+See \cite{a}, \cite{b}, \cite{c}. End.
+\bibliographystyle{unsrt}
+\bibliography{bst_joined_pieces_keep_their_spaces}
+\end{document}
