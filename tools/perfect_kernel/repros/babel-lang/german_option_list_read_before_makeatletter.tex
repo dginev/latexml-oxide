@@ -1,0 +1,15 @@
+% witness: 1210.2863 (`\def\@thm…` in the preamble while `@` is no letter, then `[german,english]{babel}`)
+% oracle:  pdflatex 0 errors: "Text ä „b“ 5. Jänner 2020 naustrian. X."
+% `\def\@foo#1` outside `\makeatletter` defines `\@`; the binding's own read of `\@classoptionslist` expanded it.
+% status:  GREEN
+% row:     errors 0
+% row:     warnings 0
+% row:     has `Text ä „b“ 5. Jänner 2020 naustrian. X.`
+\documentclass[naustrian]{article}
+\def\@foo{X}
+\usepackage[T1]{fontenc}
+\usepackage{babel}
+\begin{document}
+\month=1 \day=5 \year=2020
+Text "a "`b"' \today\ \languagename. \@foo.
+\end{document}
