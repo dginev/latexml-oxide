@@ -1,0 +1,15 @@
+% oracle:  invalid input: pdflatex (TL 2025) 101 `!` at the \edef (amsmath's "\hat allowed only in math mode", expanded there)
+% expect:  0 errors, the accent in the formula that uses it, as 0.8.0; never an expansion without end
+% status:  GREEN (MAIN1792) -> GREEN (MATHACCENT); no-regression guard: a command in front of the accent that names it
+%          would expand again in the \edef
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<Math mode="inline" tex="\hat{x}" text="hat@(x)" xml:id="p1.m1">`
+% row:     has `<Math mode="inline" tex="\bar{\hat{x}}" text="bar@(hat@(x))" xml:id="p1.m2">`
+\documentclass{article}
+\usepackage{amsmath}
+\edef\z{\hat x}
+\begin{document}
+a=$\z$; b=$\bar{\z}$.
+\end{document}

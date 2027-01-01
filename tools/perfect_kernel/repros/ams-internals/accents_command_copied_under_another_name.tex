@@ -1,0 +1,27 @@
+% witness: 1310.4568, 1406.5666, 2002.04581, 2408.15843 (an old copy of accents.sty under the name accentset or accents)
+% oracle:  pdflatex (TL 2025) 0 `!`, the grave, hat and arrow over a, b, c. The copy gives \mathaccentV one argument, its name,
+%          and expands \grave in an \xdef: amsmath's \grave␣ is `\mathaccentV{grave}012` and nothing else
+%          (amsmath.sty:754-758), so \grave becomes `\protect\cc@accent{"\accentclass@012}`.
+% expect:  0 errors, three accents over their letters
+% status:  RED (MAIN1792: 14 errors "Argument of \grave has an extra }", no formula but the last) -> GREEN (MATHACCENT)
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<Math mode="inline" tex="{\mathaccent 28690{a}}" text="grave@(a)" xml:id="p1.m1">`
+% row:     has `<Math mode="inline" tex="{\mathaccent 28766{b}}" text="hat@(b)" xml:id="p1.m2">`
+% row:     has `<Math mode="inline" tex="{\mathaccent 29054{c}}" text="→@(c)" xml:id="p1.m3">`
+% row:     has `<Math mode="inline" tex="\bar{d}" text="bar@(d)" xml:id="p1.m4">`
+\documentclass{amsart}
+\makeatletter
+\def\cc@accent#1#2{{\mathaccent#1{#2}}}
+\begingroup
+\def\mathaccentV#1{\string"\noexpand\accentclass@}
+\let\protect\@empty
+\let\mathaccent\@empty
+\def\cc@set#1{\xdef#1{\noexpand\protect\noexpand\cc@accent{#1}}}
+\cc@set\grave\cc@set\hat\cc@set\vec
+\endgroup
+\makeatother
+\begin{document}
+a=$\grave{a}$; b=$\hat{b}$; c=$\vec c$; d=$\bar{d}$.
+\end{document}

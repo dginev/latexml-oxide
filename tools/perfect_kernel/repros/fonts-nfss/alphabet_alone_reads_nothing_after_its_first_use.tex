@@ -1,0 +1,40 @@
+% witness: math0010021, 0706.1901, math9802004 (`{\Bbb} C` in LaTeX 2.09 papers)
+% oracle:  amsfonts.sty:111-116, :138 `\@subst@obsolete`: the first use of \Bbb, \bold or \frak runs `\gdef\Bbb{\mathbb}`, for
+%          the document, wherever it stands (a title, a heading, a macro); latex209.def:269-270 empties \math@bgroup, so
+%          an alphabet is a switch and `{\Bbb}` reads nothing. pdflatex (TL 2025) 0 `!`. It sets the n and T of k and
+%          the n of m in msbm too: they keep the author's letters here, as `\Bbb R^n` in LaTeX 2e.
+% expect:  0 errors, each letter after the empty alphabet in its formula
+% status:  RED (MAIN1792: 34 errors "Argument of \Bbb has an extra }", the letters after it lost) -> GREEN (MATHACCENT)
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<Math mode="inline" tex="\mathfrak{g}" text="g" xml:id="m1">`
+% row:     has `<Math mode="inline" tex="{\mathbb{R}}" text="R" xml:id="p1.m1">`
+% row:     has `<Math mode="inline" tex="x{\mathbb{}}C" text="x * C" xml:id="p1.m2">`
+% row:     has `<Math mode="inline" tex="x{\mathfrak{}}C" text="x * C" xml:id="p1.m3">`
+% row:     has `<Math mode="inline" tex="\mathbf{K}" text="K" xml:id="S1.m1">`
+% row:     has `<Math mode="inline" tex="x{\mathbf{}}C" text="x * C" xml:id="S1.p1.m1">`
+% row:     has `<Math mode="inline" tex="y{\mathbf{}}z" text="y * z" xml:id="S1.p1.m2">`
+% row:     has `<Math mode="inline" tex="\frac{\mathbb{}}{2}" text="absent / 2" xml:id="S1.p1.m3">`
+% row:     has `<Math mode="inline" tex="x_{\mathbb{}}" text="x _ absent" xml:id="S1.p1.m4">`
+% row:     has `<Math mode="inline" tex="\hat{\mathbb{}}" text="hat@(absent)" xml:id="S1.p1.m5">`
+% row:     has `<Math mode="inline" tex="x\mathbb{}" text="x" xml:id="S1.p1.m6">`
+% row:     has `<Math mode="inline" tex="\begin{array}[]{cc}\mathbb{}&amp;b\\&#10;c&amp;\mathbf{}\\&#10;\end{array}" text="Array[[absent, b], [c, absent]]" xml:id="S1.p1.m7">`
+% row:     has `<Math mode="inline" tex="\mathbb{R}^{n}T" text="R ^ n * T" xml:id="S1.p1.m8">`
+% row:     has `<Math mode="inline" tex="{\mathbb{Z}}_{\mathbb{N}}" text="Z _ N" xml:id="S1.p1.m9">`
+% row:     has `<Math mode="inline" tex="\mathbb{KL}n" text="K * L * n" xml:id="S1.p1.m10">`
+% row:     has `<Math mode="inline" tex="u{\mathbb{}}v" text="u * v" xml:id="S1.F1.m1">`
+% row:     has `<Math mode="inline" tex="u{\mathbb{}}v" text="u * v" xml:id="S1.F1.m2">`
+\documentstyle[amssymb]{article}
+\newcommand{\R}{\Bbb{R}}
+\title{On $\frak{g}$}\author{A}
+\begin{document}
+\maketitle
+a=${\R}$; b=$x{\Bbb} C$; c=$x{\frak} C$;
+\section{In $\bold{K}$}
+d=$x{\bold} C$; e={$y{\bold }z$};
+f=$\frac{\Bbb}{2}$; g=$x_{\Bbb}$; h=$\hat{\Bbb}$; i=$x\Bbb$;
+j=$\begin{array}{cc}\Bbb&b\\c&\bold\\\end{array}$;
+k=$\Bbb R^n T$; l=${\Bbb Z}_{\Bbb N}$; m=$\Bbb{KL}n$;
+\begin{figure}F\caption{C $u{\Bbb}v$}\end{figure}
+\end{document}
