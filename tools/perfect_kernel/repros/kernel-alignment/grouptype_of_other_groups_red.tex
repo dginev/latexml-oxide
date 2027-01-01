@@ -1,0 +1,18 @@
+% mechanism: the other answers of `\currentgrouptype` (etex: 1 simple, 2 hbox, 4 vbox, 5 vtop, 7 no_align, 9 math, 14 semi_simple,
+%   15 math_shift, 16 math_left); ours answers 6 or 0 only. Answering 1 and 14 switches on latex.ltx:15951-15956
+%   `\aftergroup\propagate@doendpe`.
+% witness: none needs them; 10 census papers read 16
+% oracle:  pdflatex TL 2025 0 `!`: brace=1; semi=14; env=14; mbox=2; vtop=5; parbox=14; math=15; left=16; sup=9; cell=1; noalign=7;
+% engines: rust 0 everywhere, cell 6; perl 0 everywhere
+% expect:  TeX's numbers
+% status:  RED (row CURRENTGROUPTYPE, v0.8.2)
+\documentclass{article}
+\makeatletter
+\def\T#1{\expandafter\xdef\csname K@#1\endcsname{\the\currentgrouptype}}
+\begin{document}
+{\T{brace}a}\begingroup\T{semi}b\endgroup\begin{center}\T{env}c\end{center}\mbox{\T{mbox}d}\vtop{\T{vtop}\hbox{e}}%
+\parbox{1cm}{\T{parbox}f}$\T{math}g\left(\T{left}h\right)x^{\T{sup}i}$
+\begin{tabular}{l}j\T{cell}\\\noalign{\T{noalign}}k\end{tabular}
+
+\@for\k:=brace,semi,env,mbox,vtop,parbox,math,left,sup,cell,noalign\do{\k=\@nameuse{K@\k}; }
+\end{document}

@@ -1,0 +1,11 @@
+% mechanism: kernel-alignment; `\currentgrouptype` is 1 in the text of a plain LaTeX cell (the template's brace, tex.web §791),
+%   so a macro that acts on 6 draws its own rule there; ours says 6 until the cell has a group of its own
+% status:  RED (row CURRENTGROUPTYPE): 2 Errors "\noalign cannot be used here"; 0.8.0 and array.sty's cells are right
+\documentclass{article}
+\def\myrule{\ifnum\currentgrouptype=6 \noalign{\hrule}\else\rule{1cm}{1pt}\fi}
+\begin{document}
+\begin{tabular}{ll}
+c & d \myrule\\
+e \myrule & f\\
+\end{tabular}
+\end{document}

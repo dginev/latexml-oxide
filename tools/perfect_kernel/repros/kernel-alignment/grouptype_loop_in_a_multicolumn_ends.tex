@@ -1,0 +1,26 @@
+% mechanism: as grouptype_loop_in_a_longtable_head_ends, in a `\multicolumn` of a `tabular`
+% witness: 2208.14314 (shape of its heads)
+% oracle:  pdflatex TL 2025 0 `!`: "x" over "a b", then "After."
+% engines: rust MAIN080 1 E, MAIN1790 7 E and no "After."; perl 5 E (KNOWN_PERL_ERRORS 1764)
+% expect:  0 errors, two rows, "After." a paragraph of its own
+% status:  RED (MAIN1790) -> GREEN (CELLGROUPTYPE)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `colspan="2" thead="column">x</td> </tr>`
+% row:     count 2 `<tr`
+% row:     has `</tabular> </para> <para xml:id="p2"> <p>After.</p> </para>`
+\documentclass{article}
+\makeatletter
+\def\norow{\ifnum\currentgrouptype=6\relax\else\aftergroup\norow\fi}
+\makeatother
+\begin{document}
+\begin{tabular}{|l|l|}
+\hline
+\multicolumn{2}{c}{\norow x}\\
+\hline
+a & b\\
+\hline
+\end{tabular}
+
+After.
+\end{document}
