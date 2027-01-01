@@ -42,9 +42,9 @@ LoadDefinitions!({
   DefMacro!("\\Nameref", "\\nameref"); //\def\Nameref#1{‘\nameref{#1}’ on page~\pageref{#1}}
   DefMacro!("\\Sectionformat{}{}", "#1");
   DefMacro!("\\Ref", "\\ref"); // can be improved if "varioref.sty" is loaded?
-  // The original nameref docs say: "Overload an AMS LaTEX command, which uses \newlabel. Sigh!" Only where one exists
-  // (nameref.sty:152-153 `\@ifundefined{slabel}{}`; 1810.12343 defines its own later, 1006.4955 none; KNOWN_PERL_ERRORS #1749);
-  // subeqnarray's is already the one nameref writes (:154-176, `\thesubequation`).
+  // "Overload an AMS LaTEX command, which uses \newlabel. Sigh!", only where one exists (nameref.sty:152-153; KPE 1749):
+  // 1810.12343 defines its own symbol, 1006.4955 uses one it never defines, an Error in TeX too. subeqnarray's is
+  // already the one nameref writes (:154-176, `\thesubequation`).
   if is_defined("\\slabel") && !package_loaded("subeqnarray") {
     DefMacro!("\\slabel", "\\label");
   }

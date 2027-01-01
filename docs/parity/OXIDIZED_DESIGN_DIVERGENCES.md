@@ -16191,7 +16191,7 @@ prepare_latex_equation_counter`.
   :1621-1627), a tagged `{multline}` (:2631-2648) — and a `\label` of that display before it errs "Multiple \label's";
   `{equation}`, `{equation*}` and `\[` (`\mathdisplay`, :2799-2800) empty it (pdflatex `??`) — a class binding's own
   `{equation}` too (aa's, which aadmbook takes, mn2e's, revtex3's; witness 1408.4895), one inside the display
-  too (#1647) — as does nothing else (a
+  too (OD 1647) — as does nothing else (a
   `$$` display, `{multline*}`, the kernel's `{eqnarray}` pass it on). A trailing `\\` before `\end{align}` opens a
   numbered empty row (pdflatex prints its number on an empty line), which makes the label still waiting: it never
   reaches the next display (witnesses 2606.12409, 1810.05854). Under ntheorem's `[amsmath,thmmarks]` (siamart)
