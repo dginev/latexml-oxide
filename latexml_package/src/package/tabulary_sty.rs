@@ -31,8 +31,19 @@ LoadDefinitions!({
   // (the raw tabulary.sty itself does this; the Perl lock prevents us
   // from losing the binding when the raw sty is loaded alongside).
   DefMacro!("\\tabulary{}[]{}",
-    "\\lx@tabulary@columns\\@tabular@bindings{#3}[vattach=#2,column_width=#1]\\@@tabulary{#1}[#2]{#3}\\lx@begin@alignment",
+    "\\let\\verb\\TX@verb\\lx@tabulary@columns\\@tabular@bindings{#3}[vattach=#2,column_width=#1]\\@@tabulary{#1}[#2]{#3}\\lx@begin@alignment",
     locked => true);
+  // tabulary.sty:62 lets `\verb` to its own copy (:443-448) of tabularx's `\TX@verb`, which ends at its delimiter as it
+  // stands, over a line end too; tabularx's stays when it is loaded.
+  if !is_defined("\\TX@verb") {
+    DefMacro!("\\TX@verb", {
+      let verb = engine::latex_constructs::read_verb_invocation(true)?;
+      Ok(verb.map_or_else(Tokens::default, |verb| {
+        let (open, close) = (T_CS!("\\lx@hidden@bgroup"), T_CS!("\\verb@egroup"));
+        Tokens::new([vec![open], verb, vec![close]].concat())
+      }))
+    });
+  }
   DefMacro!("\\endtabulary",
     "\\lx@end@alignment\\@end@tabulary",
     locked => true);

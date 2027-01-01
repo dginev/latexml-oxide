@@ -179,13 +179,14 @@ fn lst_environment_is_open(name: &str) -> bool {
 }
 
 /// Does TeX read the body around this point as an argument, its line ends then spaces, where our binding reads it from
-/// the file (1902.06950)? By what the package sets there (amsmath.sty:1566, :1822, :2563; tabularx.sty:91), by name
-/// where our binding sets nothing (amsmath.sty:2391, mathtools.sty:618, tabulary.sty:63, xltabular.sty:29).
+/// the file (1902.06950)? By what is set there (amsmath.sty:1566, :1822, :2563; tabularx.sty:91 and its kin; our empheq,
+/// empheq.sty:101), by name where nothing is (amsmath.sty:2391, mathtools.sty:618).
 fn lst_body_is_collected() -> bool {
   let means = |cs: Token, meaning: Token| is_defined_token(&meaning) && x_equals(&cs, &meaning);
   means(T_CS!("\\tag"), T_CS!("\\tag@in@align"))
     || means(T_CS!("\\verb"), T_CS!("\\TX@verb"))
-    || ["split", "multlined", "tabulary", "xltabular"]
+    || lookup_bool(engine::latex_constructs::DISPLAY_EMPTIES_DF_LABEL)
+    || ["split", "multlined"]
       .into_iter()
       .any(lst_environment_is_open)
     || lst_is_in_mbox()

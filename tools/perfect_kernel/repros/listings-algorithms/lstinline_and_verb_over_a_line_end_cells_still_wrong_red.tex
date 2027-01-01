@@ -1,0 +1,16 @@
+% What is left where TeX reads a body first. `ba`: empheq's `overload`, whose `{equation}` with options is read from the file
+% (row EMPHEQOVERLOADEOL). `bb`: `\verb` in a `\parbox` of a tabularx is LaTeX's again, the box restores it (row VERBTXPARBOX).
+% `bc`: in a tabulary without tabularx a delimiter in braces ends the `\verb` (row VERBTABULARYBRACE).
+% shape of: synthetic
+% oracle:  pdflatex 0 errors: "a = ba na char", "bb_{wk}", "bc_{a|b}"
+% engines: rust MAIN1790, LSTREST: errors in each
+% expect:  0 errors; each code whole
+% status:  RED
+\documentclass{article}
+\usepackage{amsmath,listings,tabulary}
+\usepackage[overload]{empheq}
+\begin{document}
+\begin{equation}[left=x]a=\lstinline|ba na
+  char|\end{equation}
+\begin{tabulary}{8cm}{lL}\parbox{3cm}{\verb|bb_{wk}|}&\verb|bc_{a|b}|\end{tabulary}
+\end{document}
