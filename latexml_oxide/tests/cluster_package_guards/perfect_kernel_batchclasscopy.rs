@@ -221,3 +221,37 @@ fn a_class_is_the_one_its_header_names_unless_it_sets_its_own_title_page() {
     assert!(xml.contains("<personname>Ann Able</personname>"), "{xml}");
   }
 }
+
+/// acmart.cls:3376's document hook loops over `\@tempa`, where manyfoot (:797-801) leaves a `\thefootnote…`: read for the formats the
+/// copy states, and it states none, it costs a renamed acmart neither its page (2606.30338) nor a false Warning (2609.02106).
+#[test]
+fn a_renamed_acmart_keeps_its_page() {
+  if !check_requirements(&["acmart.cls", "manyfoot.sty"]) {
+    return;
+  }
+  let header = "%%\n%% This is file `acmart.cls',\n%% generated with the docstrip utility.\n";
+  let class = renamed("acmart", "acmcopy", header);
+  let tex = r"\documentclass[sigconf]{acmcopy}
+\begin{document}
+\title{A title}\author{Ann Able}\affiliation{\institution{Univ One}\country{Town}}
+\maketitle
+\section{One}
+Words.
+\end{document}
+";
+  let (log, xml) = convert_files_with(tex, &[("acmcopy.cls", &class)], Some("ar5iv.sty"));
+  assert_eq!(
+    (error_count(&log), log.contains("open groups")),
+    (0, false),
+    "{log}"
+  );
+  assert_eq!(
+    (
+      xml.matches("<creator ").count(),
+      xml.contains("<personname>Ann Able</personname>"),
+      xml.contains(">Words.</p>")
+    ),
+    (1, true, true),
+    "{xml}"
+  );
+}

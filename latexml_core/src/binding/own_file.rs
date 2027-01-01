@@ -4,14 +4,19 @@
 use std::sync::{LazyLock, RwLock};
 
 use regex::Regex;
-use rustc_hash::FxHashSet as HashSet;
+use rustc_hash::{FxHashMap as HashMap, FxHashSet as HashSet};
 
 use crate::{
   binding::{
     author_files::{FORMER_TEX_LIVE, LATEXML_OWN, STANDARD_CLASSES, stands_in_for_an_author_file},
     content::*,
   },
-  common::{arena, error::Result, object::Object, store::Stored},
+  common::{
+    arena::{self, SymStr},
+    error::Result,
+    object::Object,
+    store::Stored,
+  },
   definition::{Definition, ExpansionBody, origin::DefinitionOrigin},
   gullet::{self, ExpansionLevel},
   mouth::{self, Mouth},
@@ -544,6 +549,57 @@ pub fn gives_form(code: &str, original: &str, name: &str, body: &Tokens) -> bool
     .any(|form| states_itself(code, original, form))
 }
 
+/// The formats of citations and numbers whose setting the copy `code` may state on a line of its own ([`states_itself`]):
+/// `\bibpunct{…}…`, `\the<ctr>{…}`, `\the<ctr>}{…}`, each with all the groups after it (the copy has one of these more often too
+/// where it has a setting with fewer more often).
+fn formats_stated(code: &str, original: &str) -> HashSet<SymStr> {
+  static STARTS: LazyLock<Regex> =
+    LazyLock::new(|| Regex::new(r"(\\[A-Za-z@]+)\}?[\[{]").expect("a valid pattern"));
+  let mut formats: HashMap<&str, bool> = HashMap::default();
+  let mut compared = HashSet::default();
+  let mut stated = HashSet::default();
+  for start in STARTS.captures_iter(code) {
+    let (Some(whole), Some(name)) = (start.get(0), start.get(1)) else {
+      continue;
+    };
+    let is_format = *formats.entry(name.as_str()).or_insert_with(|| {
+      let name = T_CS!(name.as_str());
+      sets_citations(&name) || is_number_form(&name)
+    });
+    if is_format {
+      let setting = &code[whole.start()..groups_end(code, whole.end() - 1)];
+      if compared.insert(setting) && states_itself(code, original, setting) {
+        stated.insert(arena::pin(name.as_str()));
+      }
+    }
+  }
+  stated
+}
+
+/// Where the groups `[…]`, `{…}` that begin at `from` in the unspaced `code` end.
+fn groups_end(code: &str, from: usize) -> usize {
+  let (mut end, mut depth, mut bracket, mut escaped) = (from, 0_usize, false, false);
+  for (at, byte) in code.bytes().enumerate().skip(from) {
+    if escaped {
+      escaped = false;
+      continue;
+    }
+    match byte {
+      b'{' => depth += 1,
+      b'}' if depth > 0 => depth -= 1,
+      b'[' if depth == 0 && !bracket => bracket = true,
+      b']' if depth == 0 && bracket => bracket = false,
+      _ if depth == 0 && !bracket => break,
+      b'\\' => escaped = true,
+      _ => {},
+    }
+    if depth == 0 && !bracket {
+      end = at + 1;
+    }
+  }
+  end
+}
+
 /// The code of the paper's `file`, read after `binding`, and its original's ([`original_code`]).
 pub fn copy_and_original(file: &str, binding: &str) -> Option<(String, Option<String>)> {
   let path = raw_read_paths()
@@ -608,13 +664,13 @@ fn sets_citations(t: &Token) -> bool {
     || t.defined_as(&T_CS!("\\citestyle"))
 }
 
-/// Does running `code` reach a format of a citation or a number, in it or in a raw file's macro it names?
-fn reaches_a_format(code: &Tokens) -> bool {
+/// Does running `code` reach one of the formats `stated` ([`formats_stated`]), in it or in a raw file's macro it names?
+fn reaches_a_format(code: &Tokens, stated: &HashSet<SymStr>) -> bool {
   let mut seen = HashSet::default();
   let mut waiting = vec![code.clone()];
   while let Some(code) = waiting.pop() {
     for t in code.unlist_ref() {
-      if sets_citations(t) || is_number_form(t) {
+      if stated.contains(&t.get_cs_name()) {
         return true;
       }
       if seen.insert(meaning_key(t))
@@ -637,17 +693,32 @@ pub fn copy_hook_formats() -> Result<Tokens> {
     let Some(original) = original else {
       continue;
     };
-    let hooks = mouth::tokenize_internal(TeXString::assembled(begin_document_code(&code)));
-    if reaches_a_format(&hooks) {
-      formats.extend(formats_set_by(hooks, &unspaced(&code), &original)?);
+    let hooks = begin_document_code(&code);
+    if hooks.is_empty() {
+      continue;
+    }
+    let code = unspaced(&code);
+    let stated = formats_stated(&code, &original);
+    if stated.is_empty() {
+      continue;
+    }
+    let hooks = mouth::tokenize_internal(TeXString::assembled(hooks));
+    if reaches_a_format(&hooks, &stated) {
+      formats.extend(formats_set_by(hooks, &code, &original, &stated)?);
     }
   }
   Ok(Tokens::new(formats))
 }
 
 /// The formats `hooks`, code of the copy `code`, set on lines of its own: each command reads its arguments as TeX's does, the
-/// conditionals and the macros on the way to a format are expanded, and nothing else is run.
-fn formats_set_by(hooks: Tokens, code: &str, original: &str) -> Result<Vec<Token>> {
+/// conditionals and the macros on the way to one of the formats `stated` are expanded, and nothing else is run. Another format is no
+/// way: acmart's `\@for\@tempa` would expand what manyfoot left in `\@tempa`, a `\thefootnote…`, without end (2606.30338).
+fn formats_set_by(
+  hooks: Tokens,
+  code: &str,
+  original: &str,
+  stated: &HashSet<SymStr>,
+) -> Result<Vec<Token>> {
   // (a loop whose assignments are not made never ends)
   const MOST_STEPS: usize = 20_000;
   gullet::reading_from_mouth(Mouth::default(), || {
@@ -689,7 +760,7 @@ fn formats_set_by(hooks: Tokens, code: &str, original: &str) -> Result<Vec<Token
           read.push(T_END!());
         }
         let read = Tokens::new(read);
-        if reaches_a_format(&read) || reaches_a_format(&Tokens::new(vec![t])) {
+        if reaches_a_format(&read, stated) || reaches_a_format(&Tokens::new(vec![t]), stated) {
           gullet::unread(read);
           gullet::expand_once_partial(t)?;
         }
@@ -1105,7 +1176,45 @@ fn inputs(text: &str, file: &str) -> bool {
 
 #[cfg(test)]
 mod tests {
-  use super::{header_names, undated_code};
+  use super::*;
+
+  /// The formats a copy states more often than its original, the only ones its hook is read for.
+  #[test]
+  fn the_formats_a_copy_states_are_found() {
+    for name in ["\\c@section", "\\c@page"] {
+      def_register(T_CS!(name), None, Number::new(0), None).unwrap();
+    }
+    let original = r"\def\thesection{\Roman{section}}\renewcommand{\thepage}{\arabic{page}}\def\@x{\bibpunct{[}{]}{,}{n}{}{,}}";
+    let stated = |code: &str| {
+      let mut names: Vec<String> = formats_stated(&unspaced(code), original)
+        .into_iter()
+        .map(arena::to_string)
+        .collect();
+      names.sort();
+      names
+    };
+    for (own, names) in [
+      ("", vec![]),
+      (
+        r"\@ifxundefined\x{\bibpunct{\unskip}{}{,}{s}{}{,}}{}",
+        vec!["\\bibpunct"],
+      ),
+      (r"\bibpunct[; ]{[}{]}{,}{n}{}{,}", vec!["\\bibpunct"]),
+      (r"\setcitestyle{round}\citestyle{aa}", vec![
+        "\\citestyle",
+        "\\setcitestyle",
+      ]),
+      (r"\def\p@section {\S\{}\let\x\thepage", vec!["\\p@section"]),
+      (r"\renewcommand{\thepage}{\roman{page}}", vec!["\\thepage"]),
+      // (no number of a counter's, a form of the original's, a name that only stands there)
+      (r"\def\thenosuch{1}", vec![]),
+      (r"\ifx\thesection\thepage\bibpunct\fi", vec![]),
+    ] {
+      assert_eq!(stated(&format!("{original}{own}")), names, "{own}");
+    }
+    let edited = original.replace("Roman", "Alph").replace("{n}", "{s}");
+    assert_eq!(stated(&edited), ["\\bibpunct", "\\thesection"]);
+  }
 
   /// The files a header says it is (docstrip.tex:768, 774): its first comment lines, quoted where "file" is left out.
   #[test]
