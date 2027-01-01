@@ -174,10 +174,13 @@ LoadDefinitions!({
 
   // hyperref.sty:4067-4083: `\Hy@xspace@end` is an empty macro, or `\@gobble{end for xspace}` and an exception of
   // xspace's, loaded before hyperref or by `\begin{document}` (`\Hy@AtBeginDocument`'s hook; repro index-bib rows).
+  // It ends a `\ref`'s link too, so it is our `\lx@ref@end` (tags_refnums.rs): a number ending in `\xspace` takes no space.
   RawTeX!(
     r"\def\Hy@xspace@end{}\@ifundefined{xspaceaddexceptions}{\AtBeginDocument{\@ifundefined{xspaceaddexceptions}{}{%
-\def\Hy@xspace@end{\@gobble{end for xspace}}\xspaceaddexceptions{\Hy@xspace@end,\hyper@linkend,\hyper@anchorend}}}}{%
-\def\Hy@xspace@end{\@gobble{end for xspace}}\xspaceaddexceptions{\Hy@xspace@end,\hyper@linkend,\hyper@anchorend}}"
+\def\Hy@xspace@end{\@gobble{end for xspace}}\let\lx@ref@end\Hy@xspace@end
+\xspaceaddexceptions{\Hy@xspace@end,\hyper@linkend,\hyper@anchorend}}}}{%
+\def\Hy@xspace@end{\@gobble{end for xspace}}\let\lx@ref@end\Hy@xspace@end
+\xspaceaddexceptions{\Hy@xspace@end,\hyper@linkend,\hyper@anchorend}}"
   );
   // hyperref.sty:7439-7473 unless `\hyper@nopatch@bib` or `\NAT@parse`: `\@lbibitem` typesets labels (pasj00_cls.rs);
   // `\bibcite`, a body of its own so `\@gobbletwo` is not `\ifx`-equal, ends a `\cite`'s label `\Hy@xspace@end`

@@ -2027,7 +2027,7 @@ un-truncated document**, not punctuation parity. Suppressing the attribute when
 the hook is arg-taking would be a second, far more speculative change and is
 deliberately not part of this one.
 
-**`\lx@typerefnum@@` has the identical shape and is deliberately NOT changed.**
+**`\lx@typerefnum@@` has the identical shape and gets no such `{}`** (the number it may end in takes OD 1219's stand-ins).
 `typerefnum@<type>` is a LaTeXML-internal hook with no LaTeX kernel behind it,
 so no author writes an arg-taking version to eat a separator token that LaTeXML
 never emits. The pdflatex-compatibility argument does not reach it, and without
@@ -26564,13 +26564,19 @@ dropped; a `\par`-led delimiter stops at the second `}` (TeX loops); §395's `in
 `\lx@empty` (captions, headings) or `\lx@box@text@end` (boxes, lines: unexpandable, KPE 1633) stands for the token TeX sets
 after the argument (latex.ltx:16085-16087, :16253, :17259, :17310; plain.tex:576-578; caption3.sty:1706-1707): `\parbox`, `\makebox`/`\framebox`, `\raisebox`, `\leftline`, `\centerline`,
 captions, headings; `\unskip` follows it in headings and caption.sty's captions, whose `\@@par`/`\@finalstrut` (:16396)
-drop a last glue (§816). The list copy of a caption or a heading is only written (latex.ltx:17351-17362, :17403, a
+drop a last glue (§816). titlesec's titles take it after the format (all shapes but `hang`, `runin`), the before-code's
+title (all but `runin`) and the after-code (titlesec.sty:748-816), `\ttl@strut` after a label where titlesec sets it;
+the number forms take three after `\the<ctr>`, as `\ref`'s `\@empty\@empty\@empty\null` (latex.ltx:14910), the first an
+exception of `\xspace`'s under hyperref (its `\Hy@xspace@end`, our `\lx@ref@end`) and in cleveref's formats, but a
+`\bibitem`'s, which a `\cite` prints in a box (:17771).
+The list copy of a caption or a heading is only written (latex.ltx:17351-17362, :17403, a
 `\protected@write`; `complete_list_copy`): a last macro the write expands reads its `}` there (TeX's error, kept; the
 write is simulated to tell); one it leaves — robust, `\protected`, unexpandable, or looking for an option (:1249) —
 takes `\lx@empty` for each argument it lacks, then `\unskip` (2605.24621), and prints nothing if one is a key or a
 length; so does any where nothing is written (`\nofiles`, an emptied `\addcontentsline`, `[]`, `list=no`). Where TeX errs
 (run-in headings, :17268-17270, :17313; no-width boxes; a kernel `\caption\textbf{…}`, whose `\textbf` takes `\sbox`'s
-`\color@endgroup`; a `\listoftables` reading such a copy) the text is kept, no error (row BOX395). In a `.bib` field
+`\color@endgroup`; a `\listoftables` reading such a copy; a number ending in an unprotected macro, `\refstepcounter`'s
+`\protected@edef`, :14963) the text is kept, no error (row BOX395). In a `.bib` field
 the argument ends before the `}` with a Warning (OD 1335). **Perl**: KPE #1384. **Witness**: 1012.2852, astro-ph0107461, 2605.24621.
 
 ### 1220. A table of its own environment name nested in a collcell-collected cell keeps the cell (COLLCELLEND)

@@ -1,0 +1,26 @@
+% mechanism: `block` sets the label as `{#2}` (titlesec.sty:810): a label's last macro meets the `}`, TeX's error. The
+%   labels beside it keep the glue they end in, which a `\unskip` for the strut of `hang` would drop.
+% witness: none (control)
+% oracle:  pdflatex 2 `!` (`\periodafter`, once): "1. One", "1 Two" with a quad, "Three"
+% engines: rust MAIN1751 = 2 errors, the three titles
+% expect:  the 2 errors of the `block` label, the space and the quad of the `hang` ones
+% status:  CONTROL, GREEN (MAIN1751)
+% row:     errors 2
+% row:     warnings 0
+% row:     has `<title font="bold">1. One</title>`
+% row:     has `<title font="bold">1.1 Two</title>`
+% row:     has `<title font="bold">1.1.1 Three</title>`
+\documentclass{article}
+\usepackage{titlesec}
+\newcommand{\periodafter}[1]{#1.}
+\titleformat{\section}{\bfseries}{\thesection. }{0pt}{}
+\titleformat{\subsection}{\bfseries}{\thesubsection\quad}{0pt}{}
+\titleformat{\subsubsection}[block]{\bfseries}{\thesubsubsection\periodafter}{1em}{}
+\begin{document}
+\section{One}
+Text.
+\subsection{Two}
+Text.
+\subsubsection{Three}
+Text.
+\end{document}

@@ -1,0 +1,21 @@
+% mechanism: `\kern\z@` follows the before-code's title, `#4{#8}\kern\z@\ttl@strut\@@par` (titlesec.sty:777-778): a
+%   before-code of two arguments reads the title and the `\kern`, not the title's group end.
+% witness: 2203.14214 (its `\eatbracket`, there in `\p@subsection`)
+% oracle:  pdflatex 0 errors: "0.1. A review", "Star"
+% engines: rust MAIN1751: 4 errors, the headings "0.1." and "/", the titles lost; 0.8.0: 0 errors, right
+% expect:  0 errors; both titles
+% status:  RED (MAIN1751) -> GREEN (STANDIN)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<title font="bold">0.1. A review</title>`
+% row:     has `<title font="bold">Star</title>`
+\documentclass{article}
+\usepackage{titlesec}
+\def\eatbracket#1#2{#1\ifx)#2\else#2\fi}
+\titleformat{\subsection}{\bfseries}{\thesubsection.}{0.5em}{\eatbracket}
+\begin{document}
+\subsection{A review}
+Text.
+\subsection*{Star}
+Text.
+\end{document}

@@ -1,0 +1,20 @@
+% mechanism: `:` follows a float's printed number (`\@makecaption`), which the number's last macro takes; ours ended the
+%   tag's group, after an `\fi` where the name goes before the number (`\lx@refnum@compose@`).
+% oracle:  pdflatex 0 errors: "Figure 1X: Cap", "Table 1: Tab" with the acute on the colon, "See 1X, 1´."
+% engines: rust MAIN1751: 26 errors, "Figure 1X1XCap"; 0.8.0: 17 errors, the same text (the table: 0 errors)
+% expect:  0 errors; each number once
+% status:  RED (MAIN1751) -> GREEN (STANDIN)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<tags> <tag>Figure 1X</tag> <tag role="refnum">1X</tag> <tag role="typerefnum">Figure 1X</tag> </tags>`
+% row:     has `<toccaption><tag close=" ">1X</tag>Cap</toccaption> <caption><tag close=": ">Figure 1X</tag>Cap</caption>`
+% row:     has `<tags> <tag>Table 1´</tag> <tag role="refnum">1´</tag> <tag role="typerefnum">Table 1´</tag> </tags>`
+% row:     has `<toccaption><tag close=" ">1´</tag>Tab</toccaption> <caption><tag close=": ">Table 1´</tag>Tab</caption>`
+\documentclass{article}
+\renewcommand\thefigure{\arabic{figure}X\textbf}
+\renewcommand\thetable{\arabic{table}\'}
+\begin{document}
+\begin{figure}Q\caption{Cap}\label{s}\end{figure}
+\begin{table}\caption{Tab}\label{t}Q\end{table}
+See \ref{s}, \ref{t}.
+\end{document}

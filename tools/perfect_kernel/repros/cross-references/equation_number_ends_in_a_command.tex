@@ -1,0 +1,23 @@
+% mechanism: `)` follows the printed equation number and `\@empty\@empty\@empty\null` the referenced one (latex.ltx:14910),
+%   which the number's last macro takes; ours met the end of the refnum's group.
+% oracle:  pdflatex 0 errors: "(1) See 1 here.", "(2´)", "(3´) See 2´, 3´ there."
+% engines: rust MAIN1751: 16 errors, the refnums "2" and "3"; 0.8.0: 0 errors, right
+% expect:  0 errors; the numbers, the text after the display in its paragraph
+% status:  RED (MAIN1751) -> GREEN (STANDIN)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<tag role="refnum">1</tag> </tags> <Math mode="display" tex="a" text="a" xml:id="S0.E1.m1">`
+% row:     has `</equation> <p>See <ref labelref="LABEL:s"/> here.</p> </para>`
+% row:     has `<tag role="refnum">2´</tag>`
+% row:     has `<tag role="refnum">3´</tag>`
+% row:     has `</equationgroup> <p>See <ref labelref="LABEL:t"/>, <ref labelref="LABEL:u"/> there.</p>`
+\documentclass{article}
+\begin{document}
+\renewcommand{\theequation}{\arabic{equation}\textbf}
+\begin{equation}a\label{s}\end{equation}
+See \ref{s} here.
+
+\renewcommand{\theequation}{\arabic{equation}\'}
+\begin{eqnarray}b&=&c\label{t}\\d&=&e\label{u}\end{eqnarray}
+See \ref{t}, \ref{u} there.
+\end{document}

@@ -109,6 +109,12 @@ LoadDefinitions!({
     Ok(Vec::new())
   });
   RawTeX!(r"\AtBeginDocument{\lx@cref@building{1}}");
+  // What follows a number in a format (`(#2#1#3)`, a link's end) is an exception of `\xspace`'s, as hyperref registers its
+  // `\Hy@xspace@end` (hyperref.sty:4067-4083).
+  RawTeX!(
+    r"\def\lx@cref@number@end{\@gobble{end of a number}}\AtBeginDocument{\@ifundefined{xspaceaddexceptions}{}{%
+\xspaceaddexceptions{\lx@cref@number@end}}}"
+  );
   // The kernel's first aid for cleveref.sty v0.21.4 (latex2e-first-aid-for-external-files.ltx:193-270, the
   // `package/cleveref/after` code labelled `firstaid`) repairs the raw file's `\label` and `\cref` machinery, which this
   // binding replaces: not registered (DG 2026-11-14), so `\label` keeps no `label` hook code of it (QAB1b). Removed only
@@ -891,7 +897,17 @@ fn cref_label_type_tags(ty: &Tokens) -> Result<Vec<Digested>> {
 fn cref_number(ty: Tokens) -> Result<Tokens> {
   Ok(match lookup_tokens("cleveref_label_number") {
     Some(number) => number,
-    None => Invocation!(T_CS!("\\lx@p@the@@"), vec![ty]),
+    // (the text goes on after the number, `)` or the link's end)
+    None => {
+      let ctr = Expand!(Invocation!(T_CS!("\\lx@counterfor"), vec![ty]));
+      let mut number = Invocation!(T_CS!("\\lx@@p@the@@"), vec![ctr]).unlist();
+      number.extend([
+        T_CS!("\\lx@cref@number@end"),
+        T_CS!("\\lx@empty"),
+        T_CS!("\\lx@empty"),
+      ]);
+      Tokens::new(number)
+    },
   })
 }
 

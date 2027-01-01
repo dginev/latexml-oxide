@@ -589,9 +589,8 @@ fnum@#1\endcsname{}`, so an arg-taking `\fnum@<type>` eats a harmless empty
 group (reproducing pdflatex's result) while a 0-arg one just gains one.
 User-approved per the `surpass-perl` protocol, and extended to all three
 `fnum@` hooks — `\lx@fnum@@`, `\lx@fnum@toc@@` and the theorem-header
-formatter. `\lx@typerefnum@@` shares the shape but is deliberately excluded: no
-LaTeX kernel feeds it a separator token, so the pdflatex-compatibility argument
-does not reach it.
+formatter. `\lx@typerefnum@@` shares the shape but gets no such group: no LaTeX kernel
+feeds it a separator token (the number it may end in has OD 1219's stand-ins).
 
 **The blast-radius fear did not materialise, and that is the correction worth
 keeping.** This entry deferred the fix because "`\lx@fnum@@` formats every

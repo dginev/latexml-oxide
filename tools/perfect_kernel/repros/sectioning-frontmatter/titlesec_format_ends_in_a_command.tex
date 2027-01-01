@@ -1,0 +1,26 @@
+% mechanism: `block` runs the format, then `\ttl@glcmds` (titlesec.sty:805-806), which the format's last macro takes: not
+%   the before-code's `\fontsize`, nor the title. Every shape but `hang` and `runin` sets a token there.
+% witness: 2407.07008, 2412.15218 (`{\bfseries\MakeUppercase}…{\fontsize{14}{16}\selectfont}`)
+% oracle:  pdflatex 0 errors: "1 Introduction", "Appendix", "Silent", neither in capitals; "Plain text." medium
+% engines: rust MAIN1751: 2 errors, "1416Appendix", "1416Silent" and a bold paragraph after it; 0.8.0: "APPENDIX"
+% expect:  0 errors; the titles at 140%, no "1416"; the paragraph after `\textbf`'s heading plain
+% status:  RED (MAIN1751) -> GREEN (STANDIN)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<title font="bold">1 <text fontsize="140%">Introduction</text></title>`
+% row:     has `<title font="bold" fontsize="140%">Appendix</title>`
+% row:     has `<title font="bold" fontsize="140%">Silent</title>`
+% row:     has `<p>Plain text.</p>`
+% row:     lacks `1416`
+\documentclass{article}
+\usepackage{titlesec}
+\titleformat{\section}[block]{\bfseries\MakeUppercase}{\thesection}{1em}{\fontsize{14}{16}\selectfont}
+\titleformat{\subsection}[block]{\bfseries\textbf}{\thesubsection}{1em}{\fontsize{14}{16}\selectfont}
+\begin{document}
+\section{Introduction}
+Text.
+\section*{Appendix}
+Text.
+\subsection*{Silent}
+Plain text.
+\end{document}

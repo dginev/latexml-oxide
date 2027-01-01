@@ -1,0 +1,19 @@
+% mechanism: without hyperref LaTeX sets `\@empty` after a `\ref`'s number (latex.ltx:14910), no exception of `\xspace`'s:
+%   a number that ends in it prints a space ("Section I ,"); its twin `ref_number_ends_in_xspace_under_hyperref_CONTROL` none
+% oracle:  pdflatex 0 errors: "See Section I , Fig. S1 . (1 ), (1 ); end."
+% status:  RED (MAIN1751: "I", no space) -> GREEN (STANDIN)
+% row:     errors 0
+% row:     has `<tag role="refnum">I </tag>`
+% row:     has `<tag role="refnum">S1 </tag>`
+% row:     has `<tag role="refnum">1 </tag>`
+\documentclass{article}
+\usepackage{amsmath,xspace}
+\renewcommand\thesection{\Roman{section}\xspace}
+\renewcommand\thefigure{S\arabic{figure}\xspace}
+\renewcommand\theequation{\arabic{equation}\xspace}
+\begin{document}
+\section{Intro}\label{s}
+\begin{equation}a\label{e}\end{equation}
+\begin{figure}Q\caption{Cap}\label{g}\end{figure}
+See Section \ref{s}, Fig.~\ref{g}. (\ref{e}), \eqref{e}; end.
+\end{document}

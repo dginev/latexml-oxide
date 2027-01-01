@@ -1,0 +1,30 @@
+% mechanism: `\@@par` follows the after-code in `hang`, `display`, `block` and `frame` (titlesec.sty:780, :756, :816,
+%   :862), `\unskip` and `\sbox`'s `\color@endgroup` in `runin` (:792; latex.ltx:16143): its last macro takes them.
+% oracle:  pdflatex 0 errors: "(Z)" on a line under "1 One", "1.1 Two" and "Three"; "Four (Z+)" run in
+% engines: rust MAIN1751: 8 errors, the after-code's text lost; 0.8.0: 0 errors, right
+% expect:  0 errors; the after-code's text in each title (ours sets it in the title's line, as before)
+% status:  RED (MAIN1751) -> GREEN (STANDIN)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<title font="bold">1 One (Z)</title>`
+% row:     has `<title font="bold">1.1 Two (Z)</title>`
+% row:     has `<title font="bold">1.1.1<break/>Three (Z)</title>`
+% row:     has `<title class="ltx_runin" font="bold">Four (Z+)</title>`
+\documentclass{article}
+\usepackage{titlesec}
+\newcommand{\one}[1]{ (Z#1)}
+\newcommand{\plus}[2]{ (Z#1+#2)}
+\titleformat{\section}{\bfseries}{\thesection}{1em}{}[\one]
+\titleformat{\subsection}[block]{\bfseries}{\thesubsection}{1em}{}[\one]
+\titleformat{\subsubsection}[display]{\bfseries}{\thesubsubsection}{1em}{}[\one]
+\titleformat{\paragraph}[runin]{\bfseries}{}{0pt}{}[\plus]
+\begin{document}
+\section{One}
+Text.
+\subsection{Two}
+Text.
+\subsubsection{Three}
+Text.
+\paragraph{Four}
+Text.
+\end{document}

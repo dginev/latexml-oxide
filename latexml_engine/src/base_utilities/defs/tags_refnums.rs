@@ -227,11 +227,17 @@ pub(in crate::base_utilities) fn load() -> Result<()> {
       ctr_type
     })
   });
+  // The three `\lx@empty` of each number form stand for what LaTeX typesets after a number, `\@empty\@empty\@empty\null`
+  // in a `\ref` (latex.ltx:14910), `)` or `:` where it is printed: a number ending in a command that takes an argument
+  // reads them, not our form's `}` or `\fi` (2203.14214, 1811.09882; OD #1219).
   DefMacro!(
     "\\lx@the@@{}",
-    "\\expandafter\\lx@@the@@\\expandafter{\\lx@counterfor{#1}}"
+    "\\expandafter\\lx@@the@@\\expandafter{\\lx@counterfor{#1}}\\lx@empty\\lx@empty\\lx@empty"
   );
   DefMacro!("\\lx@@the@@{}", "\\csname the#1\\endcsname");
+  // The first of them in a `\ref`'s number: `\@empty`, or what a binding makes of it whose `\ref` ends otherwise (hyperref's
+  // link, its `\Hy@xspace@end`).
+  Let!("\\lx@ref@end", "\\lx@empty");
 
   DefMacro!(
     "\\lx@therefnum@@{}",
@@ -245,7 +251,21 @@ pub(in crate::base_utilities) fn load() -> Result<()> {
   // every heading: caspervector 23, sduthesis 36, tabular2 28, inkpaper-en;
   // Perl Base_Utility.pool.ltxml:1028 identical, KPE #149). Guard:
   // `perfect_kernel_batch54::ctex_argument_taking_p_macro_keeps_the_refnum`.
-  DefMacro!("\\lx@@therefnum@@{}", "{\\normalfont\\lx@@p@the@@{#1}}");
+  // A `\bibitem`'s number (LaTeXML's counter `@bibitem`) is printed by a `\cite`, `\hbox{K\c}` (latex.ltx:17771): its last
+  // macro meets the `}`, TeX's error; under hyperref the label brings the token after it (sect11.rs `bibcite_label_end`;
+  // 1611.08415). Guard rows `index-bib/{cite_label,hyperref_cite_label}_end*`.
+  AssignMapping!("number_printed_by_cite", "@bibitem" => true);
+  DefMacro!("\\lx@@therefnum@@{}", sub[(ctr)] {
+    let by_cite = with_mapping("number_printed_by_cite", &ctr.to_string(), |cited| cited.is_some());
+    let mut form = vec![T_BEGIN!(), T_CS!("\\normalfont"), T_CS!("\\lx@@p@the@@"), T_BEGIN!()];
+    form.extend(ctr.unlist());
+    form.push(T_END!());
+    if !by_cite {
+      form.extend([T_CS!("\\lx@ref@end"), T_CS!("\\lx@empty"), T_CS!("\\lx@empty")]);
+    }
+    form.push(T_END!());
+    Ok(Tokens::new(form))
+  });
   // `\p@<ctr>\the<ctr>` in latex.ltx:14976's exact shape, resolved through
   // `counter_for_type` like `\lx@the@@`. Shared by the refnum and typerefnum
   // formatters so an argument-taking `\p@<ctr>` (`\labelformat`, latex.ltx:14978)
@@ -254,9 +274,10 @@ pub(in crate::base_utilities) fn load() -> Result<()> {
   // `{sentence}` behind ("You can't use } after \the" on every contract.sty
   // sentence; Perl Base_Utility.pool.ltxml:1080-1084 identical, KPE #160).
   // Guard: `perfect_kernel_batch54::labelformat_is_a_kernel_macro`.
+  // (the stand-ins outside `\lx@@p@the@@`, whose `\edef` would expand them away)
   DefMacro!(
     "\\lx@p@the@@{}",
-    "\\expandafter\\lx@@p@the@@\\expandafter{\\lx@counterfor{#1}}"
+    "\\expandafter\\lx@@p@the@@\\expandafter{\\lx@counterfor{#1}}\\lx@empty\\lx@empty\\lx@empty"
   );
   // The form is what latex.ltx:14963-14964 `\refstepcounter` stores in `\@currentlabel` and a `\ref` prints:
   // `\protected@edef` of `\csname p@<ctr>\expandafter\endcsname\csname the<ctr>\endcsname`, so `\p@<ctr>` is
@@ -391,11 +412,8 @@ pub(in crate::base_utilities) fn load() -> Result<()> {
   // Customize by defining \\fnum@toc@<type> or \\fnum@tocfont@<type>
   // Default uses just \\the<counter>, else composes using \\lx@@fnum@@{type}
   // Same `{}` as `\lx@fnum@@` above, same reason — OXIDIZED_DESIGN #85.
-  // (`\lx@typerefnum@@` below has the identical *shape* but is deliberately NOT
-  // changed: `typerefnum@<type>` is a LaTeXML-internal hook with no LaTeX
-  // kernel behind it, so no author writes an arg-taking version to eat a
-  // separator token that LaTeXML never emits. The divergence is justified by
-  // pdflatex compatibility, and that argument does not reach this one.)
+  // (`\lx@typerefnum@@` below needs no `{}`: `typerefnum@<type>` is a LaTeXML-internal hook, no author writes an
+  // arg-taking version to eat a separator. The number it may end in does need the stand-ins of `\lx@the@@`.)
   DefMacro!(
     r"\lx@fnum@toc@@{}",
     r"{\normalfont\@ifundefined{fnum@tocfont@#1}{}{\csname fnum@tocfont@#1\endcsname}{\@ifundefined{fnum@toc@#1}{\lx@the@@{#1}}{\csname fnum@toc@#1\endcsname{}}}}"
@@ -408,7 +426,7 @@ pub(in crate::base_utilities) fn load() -> Result<()> {
   // \\the<counter>
   DefMacro!(
     "\\lx@typerefnum@@{}",
-    r"{\normalfont\@ifundefined{typerefnum@font@#1}{}{\csname typerefnum@font@#1\endcsname}{\@ifundefined{typerefnum@#1}{\lx@@typerefnum@@{#1}}{\csname typerefnum@#1\endcsname}}}"
+    r"{\normalfont\@ifundefined{typerefnum@font@#1}{}{\csname typerefnum@font@#1\endcsname}{\@ifundefined{typerefnum@#1}{\lx@@typerefnum@@{#1}}{\csname typerefnum@#1\endcsname\lx@empty\lx@empty\lx@empty}}}"
   );
 
   DefMacro!(
