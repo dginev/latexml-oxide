@@ -1,3 +1,5 @@
+use std::collections::VecDeque;
+
 use base64::Engine as _;
 use latexml_core::common::error::{emit_error, emit_warn};
 use rustc_hash::FxHashMap;
@@ -98,12 +100,16 @@ fn lst_rescan(tokens: Option<Tokens>) -> Option<Tokens> {
 /// a stale value must not re-resolve a later listing environment.
 /// Guards: `perfect_kernel_batch56::tcb_bang_leading_optional_reaches_options`,
 /// `perfect_kernel_batch59::tcb_listing_begin_line_edge_cases`.
-/// Returns what follows the arguments.
-fn tcb_begin_line_arguments<'a>(environment: &str, rest: Option<&'a str>) -> Option<&'a str> {
+/// Returns what follows the arguments; `ends`: does a line hold the listing's end?
+fn tcb_begin_line_arguments(
+  environment: &str,
+  rest: Option<String>,
+  ends: impl Fn(&str) -> bool,
+) -> Option<String> {
   let pending = lookup_value("tcb_pending_mode_opts");
   AssignValue!("tcb_pending_mode_opts" => Stored::None);
   let rest = rest?;
-  let (grabbed, rest) = tcolorbox_sty::tcb_grab_begin_line(environment, rest);
+  let (grabbed, rest) = tcolorbox_sty::tcb_grab_begin_line(environment, rest, ends);
   if grabbed && let Some(Stored::Tokens(pending)) = pending {
     let _ = tcolorbox_sty::tcb_resolve_listing_mode(pending);
   }
@@ -274,16 +280,28 @@ fn read_raw_lines_scanned(
     },
     _ => false,
   };
-  let mut first_line = if !line_end_only
+  // listings.sty:2211-2217: `\end{name}` alone ends the environment `{name}`; `\name` in another ends at `\endname`, and
+  // here also at the `\end` of that other environment or at `\end{name}`, where TeX reads on (OXIDIZED_DESIGN_DIVERGENCES
+  // #1643).
+  let own_end = s!("\\end{{{environment}}}");
+  let command_end = s!("\\end{environment}");
+  let mut end_patterns = vec![regex::escape(&own_end)];
+  if let Some(outer) = outer_env {
+    end_patterns.push(regex::escape(&command_end));
+    end_patterns.push(regex::escape(&s!("\\end{{{outer}}}")));
+  }
+  let end_re = Regex::new(&end_patterns.join("|")).unwrap();
+  let mut read_lines: VecDeque<String> = if !line_end_only
     && (!pushback_holds_nonspace() || on_begin_line())
     && matches!(scanner, BeginLineScanner::Verbatim { .. })
   {
     // (a blank rest is no line here; TeX prints one for `\begin{env} ⏎`)
     let rest = read_raw_line();
     ended = rest.is_none();
-    tcb_begin_line_arguments(environment, rest.as_deref())
+    tcb_begin_line_arguments(environment, rest, |line| end_re.is_match(line))
       .filter(|rest| !rest.trim().is_empty())
-      .map(str::to_string)
+      .map(|rest| rest.split('\n').map(str::to_string).collect())
+      .unwrap_or_default()
   } else if pushback_holds_nonspace() && !line_end_only {
     // A begin-line argument the environment's mapping could not consume
     // leaves non-space pushback while the mouth is STILL on the `\begin`
@@ -294,7 +312,7 @@ fn read_raw_lines_scanned(
     let line = read_raw_current_line_from_start();
     // Where fvextra recorded the `\begin` line's number (fvextra_sty.rs), a later line is the body's first, whatever
     // it holds (`\begin{pythoncode}%` then a line `\begin{pythoncode}`); otherwise the line's text decides.
-    match lookup_value(VERBATIM_BEGIN_LINE) {
+    let first_line = match lookup_value(VERBATIM_BEGIN_LINE) {
       Some(Stored::Int(begin_line)) => {
         line.filter(|_| i64::from(get_input_locator().from_line) > begin_line)
       },
@@ -304,7 +322,8 @@ fn read_raw_lines_scanned(
         !l.starts_with(&begin)
           && !outer_env.is_some_and(|outer| l.starts_with(&s!("\\begin{{{outer}}}")))
       }),
-    }
+    };
+    first_line.into_iter().collect()
   } else {
     // leftover of the \begin line — not content.
     let leftover = read_raw_line();
@@ -352,22 +371,11 @@ fn read_raw_lines_scanned(
         )),
       ),
     }
-    None
+    VecDeque::new()
   };
-  // listings.sty:2211-2217: `\end{name}` alone ends the environment `{name}`; `\name` in another ends at `\endname`, and
-  // here also at the `\end` of that other environment or at `\end{name}`, where TeX reads on (OXIDIZED_DESIGN_DIVERGENCES
-  // #1643).
-  let own_end = s!("\\end{{{environment}}}");
-  let command_end = s!("\\end{environment}");
-  let mut end_patterns = vec![regex::escape(&own_end)];
-  if let Some(outer) = outer_env {
-    end_patterns.push(regex::escape(&command_end));
-    end_patterns.push(regex::escape(&s!("\\end{{{outer}}}")));
-  }
-  let end_re = Regex::new(&end_patterns.join("|")).unwrap();
   let mut escapes = EscapeScan::new(escapes_open);
   let mut own_end_read = true;
-  while let Some(line) = first_line.take().or_else(read_raw_line) {
+  while let Some(line) = read_lines.pop_front().or_else(read_raw_line) {
     let end = end_re.find(&line).map(|m| {
       // An enclosing environment's `\end` is still to be read.
       let is_outer = outer_env.is_some()

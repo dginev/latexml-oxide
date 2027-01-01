@@ -1,6 +1,6 @@
 % An escape's text is TeX's: in the argument of `\verb`, `\url`, `\path` and `\href` the `%` and the `\` are text, so the escape's
 % close after them is found. Ours took the `%` for a comment that hides the close: two lines joined, the delimiters printed.
-% shape of: synthetic (row LSTESCAPEPCTVERB)
+% shape of: 2503.22188 (`|\termout\verb|  mean  hdi_3%||` under `escapechar=|`)
 % oracle:  pdflatex 0 errors: "aa x_y% ba", "ab 1% q bb", "ac http://x.y/a%20b bc", "ad p%q bd", "ae L be", "af \ bf", "ag 7% bg",
 %          "ah x% bh", "ca x% da", "ea x%y fa"
 % engines: rust MAIN1790: 3 errors, two lines joined and one lost (MAIN080 alike)

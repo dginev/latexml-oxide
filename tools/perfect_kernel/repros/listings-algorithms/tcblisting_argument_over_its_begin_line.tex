@@ -1,0 +1,75 @@
+% What xparse reads as an argument of a tcolorbox listing may close lines after the `\begin` line; code starts after the last
+% argument. A `%` in an argument comments to the line's end, `\%` does not. Ours read that line alone: the argument was lost
+% and its lines printed as code. A mandatory argument after a star or an option (`s O{} m`) was "*" or "[".
+% shape of: 2605.27124 (`!O{}`, `\begin{prologlisting}[listing options={%`, closed six lines later)
+% oracle:  pdflatex 0 errors: titles "T1", "T2 10%", "T3", "T4 more", "T5", "T6 two", "T7 starred", "a ] b", "T9/U9", each over its code
+% engines: rust MAIN1790, MAIN080: 0 or 1 errors, "continues past its \begin line", the arguments printed as code
+% expect:  0 errors, 0 warnings; nine boxes of one line, each with its title
+% status:  RED (MAIN1790) -> GREEN (LSTREST)
+% row:     errors 0
+% row:     warnings 0
+% row:     count 9 `<listingline`
+% row:     has `<caption>T1</caption>`
+% row:     has `<text class="ltx_lst_identifier">aa</text>`
+% row:     has `<caption>T2 10%</caption>`
+% row:     has `<text class="ltx_lst_identifier">ab</text>`
+% row:     has `<caption>T3</caption>`
+% row:     has `<text class="ltx_lst_identifier">ac</text>`
+% row:     has `<caption>T4 more</caption>`
+% row:     has `<text class="ltx_lst_identifier">ad</text>`
+% row:     has `<caption>T5</caption>`
+% row:     has `<text class="ltx_lst_identifier">ae</text>`
+% row:     has `<caption>T6 two</caption>`
+% row:     has `<text class="ltx_lst_identifier">af</text>`
+% row:     has `<caption>T7 starred</caption>`
+% row:     has `<text class="ltx_lst_identifier">ag</text>`
+% row:     has `<caption>a ] b</caption>`
+% row:     has `<text class="ltx_lst_identifier">ah</text>`
+% row:     has `<caption>T9/U9</caption>`
+% row:     has `<text class="ltx_lst_identifier">ai</text>`
+% row:     has `<p>End.</p>`
+\documentclass{article}
+\usepackage{listings,tcolorbox}
+\tcbuselibrary{listings}
+\DeclareTCBListing{xa}{ !O{} }{listing only,#1}
+\DeclareTCBListing{xb}{ O{} }{listing only,#1}
+\DeclareTCBListing{xm}{ m }{listing only,title={#1}}
+\newtcblisting{xc}[1][]{listing only,#1}
+\newtcblisting{xd}[2][]{listing only,title={#2},#1}
+\DeclareTCBListing{xe}{ s O{} m }{listing only,title={#3\IfBooleanT{#1}{ starred}},#2}
+\DeclareTCBListing{xk}{ m O{} m }{listing only,title={#1/#3},#2}
+\begin{document}
+\begin{xa}[title={%
+  T1}]
+aa n
+\end{xa}
+\begin{xa}[
+  title={T2 10\%},
+  colback=red!5, % a ] comment }
+  ] ab n \end{xa}
+\begin{xb}[listing options={%
+      numbers=none
+    },title=T3] % ac
+\end{xb}
+\begin{xm}{T4
+  more}
+ad n
+\end{xm}
+\begin{xc}[title={%
+  T5}] ae n
+\end{xc}
+\begin{xd}[colback=white,
+  colframe=blue]{T6
+  two}
+af n
+\end{xd}
+\begin{xe}*{T7}
+ag n
+\end{xe}
+\begin{xe}[title={a {]} b},
+  colback=red]{T8} ah n \end{xe}
+\begin{xk}{T9}[colback=red]{U9}
+ai n
+\end{xk}
+End.
+\end{document}

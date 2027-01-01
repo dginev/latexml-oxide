@@ -36,13 +36,7 @@ LoadDefinitions!({
   // tabulary.sty:62 lets `\verb` to its own copy (:443-448) of tabularx's `\TX@verb`, which ends at its delimiter as it
   // stands, over a line end too; tabularx's stays when it is loaded.
   if !is_defined("\\TX@verb") {
-    DefMacro!("\\TX@verb", {
-      let verb = engine::latex_constructs::read_verb_invocation(true)?;
-      Ok(verb.map_or_else(Tokens::default, |verb| {
-        let (open, close) = (T_CS!("\\lx@hidden@bgroup"), T_CS!("\\verb@egroup"));
-        Tokens::new([vec![open], verb, vec![close]].concat())
-      }))
-    });
+    DefMacro!("\\TX@verb", { tabularx_sty::braced_verb_group()? });
   }
   DefMacro!("\\endtabulary",
     "\\lx@end@alignment\\@end@tabulary",

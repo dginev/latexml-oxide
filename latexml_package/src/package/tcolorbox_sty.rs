@@ -247,11 +247,15 @@ fn tcb_store_pending_title() {
 /// `\begin` line (`rest`), which listings' raw reader alone sees: in the signature's order
 /// (`tcb_begin_specs:<env>`, recorded by `tcb_xparse_listing`), a star or a `t<c>` token sets its
 /// boolean stand-in, a bracket, parenthesis, angle or brace group defines its argument's stand-in
-/// (`\lxtcbopt<slot>`, `\lxtcbbangopt`) — xparse skipping spaces before each but a `!` one. Returns
-/// whether one was read — the options are then resolved again (`tcb_resolve_listing_mode`) — and what
-/// follows the last one.
+/// (`\lxtcbopt<slot>`, `\lxtcbbangopt`) — xparse skipping spaces before each but a `!` one. A group still open at the
+/// line's end takes the next lines too, as far as one that `ends` the listing (2605.27124). Returns whether an argument
+/// was read — the options are then resolved again (`tcb_resolve_listing_mode`) — and what follows the last one.
 /// jsonparse-doc's `{ s o }` `macrodef` read `[key:storein]` here for its `hypertarget=#2`.
-pub(crate) fn tcb_grab_begin_line<'a>(environment: &str, mut rest: &'a str) -> (bool, &'a str) {
+pub(crate) fn tcb_grab_begin_line(
+  environment: &str,
+  mut rest: String,
+  ends: impl Fn(&str) -> bool,
+) -> (bool, String) {
   let specs = lookup_string(&format!("tcb_begin_specs:{environment}"));
   if specs.is_empty() {
     return (false, rest);
@@ -265,61 +269,120 @@ pub(crate) fn tcb_grab_begin_line<'a>(environment: &str, mut rest: &'a str) -> (
       continue;
     };
     let slot: String = chars.collect();
+    // a mandatory argument may stand on a later line (`\begin{env}%`)
+    while kind == 'm' && matches!(rest.trim_start().chars().next(), None | Some('%')) {
+      let Some(next) = read_raw_line() else { break };
+      rest = next;
+    }
     // (the spaces before an argument go with it, those before text stay its own)
-    let at = if bang == '!' { rest } else { rest.trim_start() };
+    let at = if bang == '!' {
+      rest.as_str()
+    } else {
+      rest.trim_start()
+    };
     if !at.starts_with(open) {
       continue;
     }
-    rest = at;
+    rest = at.to_string();
     if matches!(kind, 's' | 't') {
-      rest = &rest[open.len_utf8()..];
+      rest.drain(..open.len_utf8());
       let _ = digest(mouth::tokenize_internal(TeXString::assembled(format!(
         "\\let{slot}\\BooleanTrue"
       ))));
       grabbed = true;
       continue;
     }
-    // the group's balanced close, as xparse reads it: nested delimiter pairs balance, a brace
-    // group hides a delimiter (`[{a]b}]`), and a control symbol (`\]`, `\{`) is no delimiter
-    let (mut depth, mut braces, mut escaped) = (0usize, 0usize, false);
-    let Some(close_at) = rest.char_indices().find_map(|(at, ch)| {
-      if escaped {
-        escaped = false;
-      } else if ch == '\\' {
-        escaped = true;
-      } else if open != '{' && ch == '{' {
-        braces += 1;
-      } else if open != '{' && ch == '}' {
-        braces = braces.saturating_sub(1);
-      } else if braces == 0 && ch == open {
-        depth += 1;
-      } else if braces == 0 && ch == close {
-        depth = depth.saturating_sub(1);
-        if depth == 0 {
-          return Some(at);
-        }
+    let mut group = OpenGroup {
+      open,
+      close,
+      depth: 0,
+      braces: 0,
+    };
+    let mut line_start = 0;
+    let close_at = loop {
+      let line = &rest[line_start..];
+      if let Some(at) = group.close_in(line) {
+        break Some(line_start + at);
       }
-      None
-    }) else {
-      // xparse reads on past the line end; the listing's lines are read already
+      if ends(line) {
+        break None;
+      }
+      let Some(next) = read_raw_line() else {
+        break None;
+      };
+      rest.push('\n');
+      line_start = rest.len();
+      rest.push_str(&next);
+    };
+    let Some(close_at) = close_at else {
       Warn!(
         "unexpected",
         "tcolorbox",
         &format!(
-          "The argument of {{{environment}}} continues past its \\begin line; it is read as listing text"
+          "An argument on the \\begin line of {{{environment}}} is never closed; the lines after it are read as listing text"
         )
       );
+      // (the line it opens on is no text, unless the listing ends there)
+      if let Some(line_end) = rest.find('\n') {
+        rest.drain(..=line_end);
+      }
       break;
     };
-    let inner = rest[open.len_utf8()..close_at].to_string();
+    // (the line of a delimiter is not blank: no `\par` from the blank part of it that stands in the argument)
+    let blank = |part: &str| part.trim().is_empty();
+    let mut inner = &rest[open.len_utf8()..close_at];
+    inner = (inner.split_once('\n')).map_or(
+      inner,
+      |(first, more)| if blank(first) { more } else { inner },
+    );
+    inner = (inner.rsplit_once('\n'))
+      .map_or(inner, |(more, last)| if blank(last) { more } else { inner });
+    let inner = inner.to_string();
     let _ = (|| -> Result<()> {
       DefMacro!(T_CS!(&slot), None, Tokenize!(TeXString::assembled(inner)));
       Ok(())
     })();
-    rest = &rest[close_at + close.len_utf8()..];
+    rest.drain(..close_at + close.len_utf8());
     grabbed = true;
   }
   (grabbed, rest)
+}
+
+/// A begin-line argument as xparse reads it, line by line: nested delimiter pairs balance, a brace group hides a
+/// delimiter (`[{a]b}]`), a control symbol (`\]`, `\{`, `\%`) is none, and a `%` comments to the line's end.
+struct OpenGroup {
+  open:   char,
+  close:  char,
+  depth:  usize,
+  braces: usize,
+}
+
+impl OpenGroup {
+  /// Where the group closes in its next `line`.
+  fn close_in(&mut self, line: &str) -> Option<usize> {
+    let mut escaped = false;
+    for (at, ch) in line.char_indices() {
+      if escaped {
+        escaped = false;
+      } else if ch == '\\' {
+        escaped = true;
+      } else if ch == '%' {
+        return None;
+      } else if self.open != '{' && ch == '{' {
+        self.braces += 1;
+      } else if self.open != '{' && ch == '}' {
+        self.braces = self.braces.saturating_sub(1);
+      } else if self.braces == 0 && ch == self.open {
+        self.depth += 1;
+      } else if self.braces == 0 && ch == self.close {
+        self.depth = self.depth.saturating_sub(1);
+        if self.depth == 0 {
+          return Some(at);
+        }
+      }
+    }
+    None
+  }
 }
 
 #[rustfmt::skip]
@@ -583,9 +646,16 @@ pub(crate) fn tcb_xparse_listing(
     .iter()
     .map(|(c, d, _, bang)| (*c, d.clone(), *bang))
     .collect();
+  // A mandatory argument after one that the begin-line reader takes is that reader's too, in order (`s O{} m`).
+  let first_on_line = specs.iter().enumerate().position(|(i, (c, d, bang))| {
+    !matches!(c, 'm' | 'r' | 'R')
+      && !(i == 0 && !bang && (matches!(c, 'O' | 'o') || (matches!(c, 'd' | 'D') && d == "[]")))
+  });
+  let on_line = |i: usize, c: char| c == 'm' && first_on_line.is_some_and(|first| i > first);
   let mandatory = specs
     .iter()
-    .filter(|(c, ..)| matches!(c, 'm' | 'r' | 'R'))
+    .enumerate()
+    .filter(|(i, (c, ..))| matches!(c, 'm' | 'r' | 'R') && !on_line(*i, *c))
     .count();
   // The `[n][]` arity can express one LEADING bracket optional; every other
   // specifier the arity cannot express — `s`, `t<c>`, `d`/`D` with non-`[]`
@@ -616,9 +686,6 @@ pub(crate) fn tcb_xparse_listing(
   let bang_leading = specs.first().is_some_and(|(c, d, bang)| {
     *bang && (matches!(c, 'O' | 'o') || (matches!(c, 'd' | 'D') && d == "[]"))
   });
-  // Known gap: a `!`-leading optional FOLLOWED by a mandatory (`{ !O{} m }`)
-  // is not expressible in the `[n][]` arity — the `[` is consumed as the
-  // mandatory argument (silent, wrong options); pure `!O{}` is correct.
   // An absorbed boolean (`s`, `t<c>`) is `\BooleanTrue`/`\BooleanFalse` to the
   // options, never empty: a per-slot stand-in is `\let` (`\BooleanFalse` in
   // the start code, `\BooleanTrue` when the raw reader reads the `*`), and
@@ -664,6 +731,7 @@ pub(crate) fn tcb_xparse_listing(
     }
     match c {
       's' | 't' => absent_values.push_str(&format!("\\let{}\\BooleanFalse", bool_slot(i))),
+      'm' if on_line(i, *c) => absent_values.push_str(&format!("\\def{}{{}}", opt_slot(i))),
       _ if i == 0 && bang_leading => absent_values.push_str(&absent(i, "\\lxtcbbangopt")),
       'G' | 'g' | 'O' | 'o' => absent_values.push_str(&absent(i, &opt_slot(i))),
       'D' | 'd' if matches!(d.as_str(), "[]" | "()" | "<>") => {
@@ -685,7 +753,7 @@ pub(crate) fn tcb_xparse_listing(
   let mut next = 0usize;
   let mut renumber: Vec<usize> = Vec::new();
   for (i, (c, d, default, _bang)) in specs_defaults.iter().enumerate() {
-    let mapped = (i == 0 && leading_optional) || matches!(c, 'm' | 'r' | 'R');
+    let mapped = (i == 0 && leading_optional) || (matches!(c, 'm' | 'r' | 'R') && !on_line(i, *c));
     if mapped {
       next += 1;
       renumber.push(next);
@@ -696,7 +764,7 @@ pub(crate) fn tcb_xparse_listing(
     } else if matches!(c, 's' | 't') {
       renumber.push(0);
       slots.push(Some(bool_slot(i)));
-    } else if matches!(c, 'O' | 'o' | 'D' | 'd' | 'G' | 'g')
+    } else if matches!(c, 'm' | 'O' | 'o' | 'D' | 'd' | 'G' | 'g')
       && (!c.eq_ignore_ascii_case(&'d') || matches!(d.as_str(), "[]" | "()" | "<>"))
     {
       renumber.push(0);
@@ -713,7 +781,9 @@ pub(crate) fn tcb_xparse_listing(
   let begin_specs: Vec<String> = specs_defaults
     .iter()
     .enumerate()
-    .filter(|(i, (c, ..))| !(*i == 0 && leading_optional) && !matches!(c, 'm' | 'r' | 'R'))
+    .filter(|(i, (c, ..))| {
+      !(*i == 0 && leading_optional) && (!matches!(c, 'm' | 'r' | 'R') || on_line(*i, *c))
+    })
     .filter_map(|(i, (c, d, _, bang))| {
       let slot = if i == 0 && bang_leading {
         "\\lxtcbbangopt".to_string()
@@ -727,7 +797,7 @@ pub(crate) fn tcb_xparse_listing(
         // (a `t\cs` token is no character the line can be matched against: left absent)
         't' if d.chars().count() == 1 => (d.chars().next()?, ' '),
         'O' | 'o' => ('[', ']'),
-        'G' | 'g' => ('{', '}'),
+        'm' | 'G' | 'g' => ('{', '}'),
         'D' | 'd' if matches!(d.as_str(), "[]" | "()" | "<>") => {
           (d.chars().next()?, d.chars().nth(1)?)
         },

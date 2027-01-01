@@ -78,8 +78,9 @@ enum Reader {
   Url,
 }
 
-/// Where the argument of the verbatim reader `\name` (by its meaning, so a `\let` copy too) lies in `rest`, the text after the
-/// name: from its opening delimiter to past its closing one.
+/// Where the argument of the verbatim reader `\name` (by its meaning, so a `\let` copy too) lies in `rest`, the text after
+/// the name, delimiters included. In it no `%` or `\` hides an escape's close, which is itself text there where the reader
+/// makes its character other or takes it as its delimiter (`\verb|x_y%|`; 2503.22188).
 fn verbatim_argument(name: &str, rest: &str) -> Option<std::ops::Range<usize>> {
   let cs = T_CS!(s!("\\{name}"));
   if !is_defined_token(&cs) {
@@ -159,9 +160,8 @@ fn after_control(body: &str, at: usize) -> (usize, Option<std::ops::Range<usize>
 const SPECIALS: [char; 11] = [' ', '\\', '{', '}', '$', '&', '#', '^', '_', '%', '~'];
 
 /// The first match of an escape's `close` in `body` that TeX executes: the close is active while TeX reads the escape
-/// (lstmisc.sty:310-330, :349-352), so a control sequence (`\$`, `\\`, `\|`) or a `%` comment hides it, and xcolor reads
-/// the `!` of a colour mix as itself ([`in_colour_mix`]). In the argument of a verbatim reader (`\verb|x_y%|`) neither hides it,
-/// and the close is text there when that reader makes its character other or takes it as its delimiter. Perl takes the first match (listings.sty.ltxml:1395; KPE 1501).
+/// (lstmisc.sty:310-352), so a control sequence (`\$`, `\\`, `\|`) or a `%` comment hides it, and the `!` of a colour mix is
+/// xcolor's ([`in_colour_mix`]). Perl takes the first match (listings.sty.ltxml:1395; KPE 1501).
 pub(super) fn escape_close(body: &str, close: &str) -> Option<(usize, usize)> {
   let mut from = 0;
   let mut mixed = None;
