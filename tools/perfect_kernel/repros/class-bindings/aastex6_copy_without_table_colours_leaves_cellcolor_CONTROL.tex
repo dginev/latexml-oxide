@@ -1,4 +1,5 @@
-% witness: the control: a copy whose table colours stand in a comment and in `\iffalse` (tex.web §494), and a paper's own
+% witness: the control: a copy whose table colours stand in a comment, in `\iffalse` (tex.web §494) and
+%          under a switch that is off, and a paper's own
 %          `\cellcolor`
 % oracle:  pdflatex 0 errors, "(x) Bb"
 % engines: rust MAIN1794 the same; 0.8.0 1 error, the paper's `\cellcolor` refused
@@ -13,6 +14,8 @@
 \LoadClass{article}
 \usepackage{xcolor} %\usepackage[table]{xcolor}
 \iffalse\usepackage[table]{xcolor}\ifnum0=0 \else\fi\usepackage{colortbl}\fi
+\newif\iftablecolours
+\iftablecolours\usepackage[table]{xcolor}\fi
 \end{filecontents*}
 \documentclass{aastex631}
 \newcommand{\cellcolor}[1]{(#1)}

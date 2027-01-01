@@ -3522,21 +3522,30 @@ fn without_iffalse(code: Cow<str>) -> String {
   kept
 }
 
-/// Is the place `at` of `code` outside every group and conditional? A `}` closes what was opened in its group.
+/// Is the place `at` of `code` ([`code_to_scan`]'s) outside every group and every conditional but an `\iffalse`'s own
+/// `\else`? A `}` closes what was opened in its group.
 fn is_always_read(code: &str, at: usize) -> bool {
+  #[derive(PartialEq)]
+  enum Open {
+    Group,
+    Conditional,
+    /// (the `\else` of an `\iffalse`, always read)
+    Read,
+  }
   let mut open = Vec::new();
   for (place, command) in commands_and_braces(code, 0).take_while(|(place, _)| *place < at) {
     match command {
-      "{" => open.push(true),
-      "}" => while open.pop() == Some(false) {},
-      "\\fi" if open.last() == Some(&false) => {
+      "{" => open.push(Open::Group),
+      "}" => while open.pop().is_some_and(|last| last != Open::Group) {},
+      "\\fi" if open.last().is_some_and(|last| *last != Open::Group) => {
         open.pop();
       },
-      _ if opens_conditional(code, place, command) => open.push(false),
+      "\\iffalse" if code[place..].starts_with("\\iffalse\\else") => open.push(Open::Read),
+      _ if opens_conditional(code, place, command) => open.push(Open::Conditional),
       _ => {},
     }
   }
-  open.is_empty()
+  open.iter().all(|open| *open == Open::Read)
 }
 
 /// A compiled binding's load of `file` that the real file it stands for makes too (elsarticle.cls:1243, acmart.cls:300,
@@ -5706,6 +5715,11 @@ mod code_to_scan_tests {
       (
         r"\iffalse\a\ifx b c\else\fi\else\X\fi",
         r"\iffalse\else\X\fi",
+        true,
+      ),
+      (
+        r"\ifa\iffalse\else\b\fi\X\fi",
+        r"\ifa\iffalse\else\b\fi\X\fi",
         false,
       ),
       (
@@ -6029,8 +6043,8 @@ fn require_dependencies_filtered(file: &str, ext_type: &str, keep: &dyn Fn(&str)
   // Perl L2767-2774: shared `%dups` map, $collect closure splits on
   // `\s*,\s*` and only enrolls a package once, AND only if its
   // `.sty.ltxml_loaded` flag is unset.
-  // (and, beyond Perl, the options of a package loaded already, by a binding or by an earlier line of the file where TeX
-  // surely reads this one too: a package that takes options at a repeat gets them, `repeat_handler`)
+  // (and, beyond Perl, the options of a package loaded already, by a binding or by an earlier line, where TeX surely reads
+  // the line: a package that takes options at a repeat gets them, `repeat_handler`)
   let mut packages: Vec<(String, Option<String>)> = Vec::new();
   let mut repeats: Vec<(String, String)> = Vec::new();
   let mut dups: rustc_hash::FxHashSet<String> = rustc_hash::FxHashSet::default();
@@ -6050,7 +6064,7 @@ fn require_dependencies_filtered(file: &str, ext_type: &str, keep: &dyn Fn(&str)
         packages.push((p.to_string(), raw_options.map(|s| s.to_string())));
         dups.insert(p.to_string());
       } else if let Some(options) = raw_options
-        && (dups.insert(p.to_string()) || is_always_read(&code, at))
+        && is_always_read(&code, at)
       {
         repeats.push((p.to_string(), options.to_string()));
       }
