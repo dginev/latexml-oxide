@@ -13962,7 +13962,8 @@ a renamed copy that `\ProvidesClass` the same name is still read on the provides
 0. *Identity* (`own_file.rs stood_in_file`, decided from the text before the binding loads). The paper's file is
    (a) *the file itself*, read after the binding, when it, or a shipped file it loads, declares (`\Provides(Expl)?…`, a
    declared macro read as its definition: cimart.cls:13-14, 2412.00032) the binding that answered or one that is built
-   on (1609.03892, 2308.11432, 2011.13564, 1202.3442, hep-ph0608235; 2608.05601's ptephy_v1.cls inputs the class), or
+   on (1609.03892, 2308.11432, 2011.13564, 1202.3442, hep-ph0608235; 2608.05601's ptephy_v1.cls inputs the class),
+   or its docstrip header names it (2605.23799), or
    when its names make it a copy by #1560's test (2107.02579) or are a quarter of those the binding itself defines
    (0902.2652); (b) *the paper's own*, read instead of the binding as TeX reads it, when it defines names and at most
    one is the binding's: read after it, hep-ph9609379's `\Bullet` calls the binding's `\diagram` (101 Errors, a Fatal)

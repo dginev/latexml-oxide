@@ -1,0 +1,161 @@
+% mechanism: `own_file.rs` `read_formats`: the forms a copy's document hook gives its counters, one hook shape a counter: what the
+%   reader, which makes no assignment and expands only what leads to a form the copy states, finds (OD 1560)
+% witness: none of its own; the shapes around 2606.30338's `\@for` and jasatex.cls:6232-6243's conditional (1207.5618)
+% oracle:  pdflatex 0 `!`, each cell as its row
+% engines: rust MAIN1810 the same cells and 1 error (`\@tempb`, which the reader does not define); 0.8.0 reads no hook
+% expect:  0 errors; the one warning is LaTeX's own (the file provides another name than asked for)
+% status:  GREEN (RED on MAIN1810: the error). Wrong still: ab, ae, af, ah, aj, ak, am, ao, aq, ar, as, at, ay, ba
+%   (hook_forms_still_missed_red)
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     warnings 1
+% row:     has `>aa=plain0;</p>`
+% row:     has `>ac=notloaded0;</p>`
+% row:     has `>ad=tocloop0;</p>`
+% row:     has `>ag=swtrue0;</p>`
+% row:     has `>ai=nested0;</p>`
+% row:     has `>al=globalgrp0;</p>`
+% row:     has `>an=dim0;</p>`
+% row:     has `>ap=ifx0;</p>`
+% row:     has `>au=long0;</p>`
+% row:     has `>av=second0;</p>`
+% row:     has `>aw=expl0;</p>`
+% row:     has `>ax=ifund0;</p>`
+% row:     has `>az=0;</p>`
+% row:     has `>bb=0;</p>`
+% row:     has `>bc=last0;</p>`
+\begin{filecontents*}[overwrite,noheader]{bahook.tex}
+\def\theba{input\arabic{ba}}\endinput
+\end{filecontents*}
+\begin{filecontents*}[overwrite,noheader]{indentmatrix.sty}
+%% This is file `indentfirst.sty',
+\NeedsTeXFormat{LaTeX2e}
+\ProvidesPackage{indentfirst}
+\let\@afterindentfalse\@afterindenttrue
+\@afterindenttrue
+\newcounter{aa}
+\newcounter{ab}
+\newif\ifab@sw\ab@swtrue
+\newcounter{ac}
+\newcounter{ad}
+\newcounter{ae}
+\def\ae@step{\advance\count@\@ne}
+\newcounter{af}
+\newcounter{ag}
+\newcounter{ah}
+\newif\ifah@x
+\newcounter{ai}
+\newcounter{aj}
+\def\aj@form{\alph{aj}form}
+\newcounter{ak}
+\newcounter{al}
+\newcounter{am}
+\newcounter{an}
+\newcounter{ao}
+\newcounter{ap}
+\newcounter{aq}
+\newcounter{ar}
+\newcounter{as}
+\newcounter{at}
+\newcounter{au}
+\newcounter{av}
+\newcounter{aw}
+\ExplSyntaxOn\cs_new:Npn\aw_hook:{\int_step_inline:nn{3}{\gdef\theaw{expl\arabic{aw}}}}\let\awhook\aw_hook:\ExplSyntaxOff
+\newcounter{ax}
+\newcounter{ay}
+\newcounter{az}
+\newcounter{ba}
+\newcounter{bb}
+\newcounter{bc}
+\AtBeginDocument{\def\theaa{plain\arabic{aa}}}
+\AtBeginDocument{\ifab@sw\renewcommand\theab{iftrue\arabic{ab}}\else\renewcommand\theab{WRONG\arabic{ab}}\fi}
+\AtBeginDocument{\@ifpackageloaded{nosuchpkg}{\def\theac{WRONG\arabic{ac}}}{\def\theac{notloaded\arabic{ac}}}}
+\AtBeginDocument{\@for\@tempa:=-1,0,1,2,3\do{\@ifundefined{r@tocindent\@tempa}{\@namedef{r@tocindent\@tempa}{0pt}}{}}\def\thead{tocloop\arabic{ad}}}
+\AtBeginDocument{\count@\z@\loop\ifnum\count@<3 \def\theae{macstep\arabic{ae}}\ae@step\repeat}
+\AtBeginDocument{\@tempcnta\z@\@whilenum\@tempcnta<3\do{\def\theaf{while\arabic{af}}\advance\@tempcnta\@ne}}
+\AtBeginDocument{\@tempswatrue\if@tempswa\def\theag{swtrue\arabic{ag}}\else\def\theag{WRONG\arabic{ag}}\fi}
+\AtBeginDocument{\ah@xtrue\ifah@x\def\theah{newiftrue\arabic{ah}}\else\def\theah{WRONG\arabic{ah}}\fi}
+\AtBeginDocument{\AtBeginDocument{\def\theai{nested\arabic{ai}}}}
+\AtBeginDocument{\let\theaj\aj@form}
+\AtBeginDocument{\begingroup\def\theak{WRONG\arabic{ak}}\endgroup}
+\AtBeginDocument{\begingroup\gdef\theal{globalgrp\arabic{al}}\endgroup}
+\AtBeginDocument{\def\@tempb{am}\expandafter\def\csname the\@tempb\endcsname{csname\arabic{am}}}
+\AtBeginDocument{\setlength\@tempdima{2pt}\ifdim\@tempdima>1pt \def\thean{dim\arabic{an}}\else\def\thean{WRONG\arabic{an}}\fi}
+\AtBeginDocument{\setcounter{ao}{5}\ifnum\value{ao}=5 \def\theao{ctr\arabic{ao}}\else\def\theao{WRONG\arabic{ao}}\fi}
+\AtBeginDocument{\def\@tempa{x}\def\@tempb{x}\ifx\@tempa\@tempb\def\theap{ifx\arabic{ap}}\else\def\theap{WRONG\arabic{ap}}\fi}
+\AtBeginDocument{\edef\theaq{edef\noexpand\arabic{aq}}}
+\AtBeginDocument{\setbox\z@\hbox{\def\thear{WRONG\arabic{ar}}}}
+\AtBeginDocument{\g@addto@macro\theas{+}}
+\AtBeginDocument{\protected@edef\theat{pedef\protect\arabic{at}}}
+\AtBeginDocument{\long\def\theau{long\arabic{au}}\global\def\@tempc{1}}
+\AtBeginDocument{\def\theav{first\arabic{av}}\def\theav{second\arabic{av}}}
+\AtBeginDocument{\awhook}
+\AtBeginDocument{\@ifundefined{bibfont}{\def\theax{ifund\arabic{ax}}}{\def\theax{WRONG\arabic{ax}}}}
+\AtBeginDocument{\def\do#1{\@namedef{the#1}{dolist\arabic{#1}}}\do{ay}}
+\AtBeginDocument{\providecommand\theaz{WRONG\arabic{az}}}
+\AtBeginDocument{\InputIfFileExists{bahook.tex}{}{\def\theba{WRONG\arabic{ba}}}}
+\AtBeginDocument{\@addtoreset{bb}{section}\def\p@bb{pre}}
+\AtBeginDocument{\renewcommand{\thebc}{last\arabic{bc}}}
+\end{filecontents*}
+\documentclass{article}
+\usepackage{indentmatrix}
+\begin{document}
+aa=\csname theaa\endcsname;
+
+ab=\csname theab\endcsname;
+
+ac=\csname theac\endcsname;
+
+ad=\csname thead\endcsname;
+
+ae=\csname theae\endcsname;
+
+af=\csname theaf\endcsname;
+
+ag=\csname theag\endcsname;
+
+ah=\csname theah\endcsname;
+
+ai=\csname theai\endcsname;
+
+aj=\csname theaj\endcsname;
+
+ak=\csname theak\endcsname;
+
+al=\csname theal\endcsname;
+
+am=\csname theam\endcsname;
+
+an=\csname thean\endcsname;
+
+ao=\csname theao\endcsname;
+
+ap=\csname theap\endcsname;
+
+aq=\csname theaq\endcsname;
+
+ar=\csname thear\endcsname;
+
+as=\csname theas\endcsname;
+
+at=\csname theat\endcsname;
+
+au=\csname theau\endcsname;
+
+av=\csname theav\endcsname;
+
+aw=\csname theaw\endcsname;
+
+ax=\csname theax\endcsname;
+
+ay=\csname theay\endcsname;
+
+az=\csname theaz\endcsname;
+
+ba=\csname theba\endcsname;
+
+bb=\csname thebb\endcsname;
+
+bc=\csname thebc\endcsname;
+
+\end{document}

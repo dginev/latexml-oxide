@@ -13,7 +13,7 @@ use crate::{
   },
   common::{
     arena::{self, SymStr},
-    error::Result,
+    error::{Result, SuppressLogOutputGuard, resource_fatal_latched, unlatch_runaway_fatal},
     object::Object,
     store::Stored,
   },
@@ -21,9 +21,10 @@ use crate::{
   gullet::{self, ExpansionLevel},
   mouth::{self, Mouth},
   state::*,
+  stomach::{StomachMark, check_timeout_reading, pop_frames_to},
   token::Token,
   tokens::{TeXString, Tokens},
-  util::pathname,
+  util::{logger::DiagnosticsHold, pathname},
 };
 
 /// The names one binding module defines and what it is built on, read from its source at build time
@@ -713,81 +714,133 @@ pub fn copy_hook_formats() -> Result<Tokens> {
 /// The formats `hooks`, code of the copy `code`, set on lines of its own: each command reads its arguments as TeX's does, the
 /// conditionals and the macros on the way to one of the formats `stated` are expanded, and nothing else is run. Another format is no
 /// way: acmart's `\@for\@tempa` would expand what manyfoot left in `\@tempa`, a `\thefootnote…`, without end (2606.30338).
+/// Read in a run of its own that is undone, as `stomach::digest_speculatively`'s is, it never costs the document its page.
 fn formats_set_by(
   hooks: Tokens,
   code: &str,
   original: &str,
   stated: &HashSet<SymStr>,
 ) -> Result<Vec<Token>> {
-  // (a loop whose assignments are not made never ends)
-  const MOST_STEPS: usize = 20_000;
-  gullet::reading_from_mouth(Mouth::default(), || {
+  // (assignments are not made, so a loop may not end)
+  const MOST_READS: usize = 100_000;
+  let Some(journal) = begin_assignment_journal() else {
+    return Ok(Vec::new());
+  };
+  let _speculative = gullet::speculative_digestion();
+  let hold = DiagnosticsHold::begin();
+  let resource_fatal_before = resource_fatal_latched();
+  let muted = SuppressLogOutputGuard::new(true);
+  let depth = get_frame_depth();
+  let mark = StomachMark::take();
+  let budget = gullet::read_budget(MOST_READS);
+  let mut formats = Vec::new();
+  let result = gullet::reading_from_mouth(Mouth::default(), || {
     gullet::unread(hooks);
-    let mut formats = Vec::new();
-    for _ in 0..MOST_STEPS {
-      let Some(t) = gullet::read_token()? else {
-        return Ok(formats);
-      };
-      if lookup_conditional(&t).is_some()
-        || t.defined_as(&T_CS!("\\expandafter"))
-        || t.defined_as(&T_CS!("\\csname"))
-      {
-        gullet::expand_once_partial(t)?;
-        continue;
-      }
-      let Some(defn) = lookup_definition(&t)? else {
-        continue;
-      };
-      let mut arguments: Vec<Option<Tokens>> = Vec::new();
-      let mut read = Vec::new();
-      if let Some(parameters) = defn.get_parameters() {
-        for argument in parameters.read_arguments(None)? {
-          arguments.push(argument.is_some().then(|| argument.revert()).transpose()?);
-        }
-        read = parameters.revert_arguments(arguments.clone())?;
-      }
-      if sets_citations(&t) {
-        let call = Tokens::new([vec![t], read].concat());
-        if states_itself(code, original, &unspaced(&call.to_string())) {
-          formats.extend(call.unlist());
-        }
-      } else if lookup_expandable(&t, None)?.is_some() {
-        // (and the groups after it, which `\@firstoftwo` in its body may read)
-        gullet::skip_spaces()?;
-        while gullet::if_next(T_BEGIN!())? {
-          read.push(T_BEGIN!());
-          read.extend(gullet::read_arg(ExpansionLevel::Off)?.unlist());
-          read.push(T_END!());
-        }
-        let read = Tokens::new(read);
-        if reaches_a_format(&read, stated) || reaches_a_format(&Tokens::new(vec![t]), stated) {
-          gullet::unread(read);
-          gullet::expand_once_partial(t)?;
-        }
-      } else if t.defined_as(&T_CS!("\\let")) {
-        gullet::skip_spaces()?;
-        if gullet::if_next(T_OTHER!("="))? {
-          gullet::read_token()?;
-        }
-        gullet::read_arg(ExpansionLevel::Off)?;
-      } else if !t.defined_as(&T_CS!("\\g@addto@macro"))
-        && let Some(Some(body)) = arguments.pop()
-        && let Some(name) = read.iter().find(|t| is_number_form(t))
-        && gives_form(code, original, &arena::to_string(name.get_cs_name()), &body)
-      {
-        formats.extend([T_CS!("\\def"), *name, T_BEGIN!()]);
-        formats.extend(body.unlist());
-        formats.push(T_END!());
-      }
-    }
-    while gullet::read_token()?.is_some() {}
+    read_formats(code, original, stated, &mut formats)?;
+    check_timeout_reading()
+  });
+  budget.end();
+  let unwound = pop_frames_to(depth);
+  mark.restore();
+  drop(muted);
+  let undone = journal.rollback();
+  let unfinished = match result {
+    Err(err) if resource_fatal_latched() && !resource_fatal_before && !unlatch_runaway_fatal() => {
+      hold.commit();
+      return Err(err);
+    },
+    result => result.is_err(),
+  };
+  if undone {
+    hold.discard();
+  } else {
+    hold.commit();
+  }
+  unwound?;
+  if unfinished {
     Info!(
       "ignore",
       "\\AtBeginDocument",
       "A class copy's document hook was not read to its end: the formats it sets later are not applied"
     );
-    Ok(formats)
-  })
+  }
+  Ok(
+    formats
+      .into_iter()
+      .flat_map(|(_, format)| format.unlist())
+      .collect(),
+  )
+}
+
+/// Read the input of [`formats_set_by`] to its end, each format found put on `formats` with what it sets: the last setting of one
+/// thing only, as a loop sets it at each turn.
+fn read_formats(
+  code: &str,
+  original: &str,
+  stated: &HashSet<SymStr>,
+  formats: &mut Vec<(Tokens, Tokens)>,
+) -> Result<()> {
+  let mut set = |what: Tokens, format: Tokens| {
+    formats.retain(|(other, _)| *other != what);
+    formats.push((what, format));
+  };
+  while let Some(t) = gullet::read_token()? {
+    if lookup_conditional(&t).is_some()
+      || t.defined_as(&T_CS!("\\expandafter"))
+      || t.defined_as(&T_CS!("\\csname"))
+    {
+      gullet::expand_once_partial(t)?;
+      continue;
+    }
+    let Some(defn) = lookup_definition(&t)? else {
+      continue;
+    };
+    let mut arguments: Vec<Option<Tokens>> = Vec::new();
+    let mut read = Vec::new();
+    if let Some(parameters) = defn.get_parameters() {
+      for argument in parameters.read_arguments(None)? {
+        arguments.push(argument.is_some().then(|| argument.revert()).transpose()?);
+      }
+      read = parameters.revert_arguments(arguments.clone())?;
+    }
+    if sets_citations(&t) {
+      let call = Tokens::new([vec![t], read].concat());
+      if states_itself(code, original, &unspaced(&call.to_string())) {
+        set(call.clone(), call);
+      }
+    } else if lookup_expandable(&t, None)?.is_some() {
+      // (and the groups after it, which `\@firstoftwo` in its body may read)
+      gullet::skip_spaces()?;
+      while gullet::if_next(T_BEGIN!())? {
+        read.push(T_BEGIN!());
+        read.extend(gullet::read_arg(ExpansionLevel::Off)?.unlist());
+        read.push(T_END!());
+      }
+      let read = Tokens::new(read);
+      if reaches_a_format(&read, stated) || reaches_a_format(&Tokens::new(vec![t]), stated) {
+        gullet::unread(read);
+        gullet::expand_once_partial(t)?;
+      }
+    } else if t.defined_as(&T_CS!("\\let")) {
+      gullet::skip_spaces()?;
+      if gullet::if_next(T_OTHER!("="))? {
+        gullet::read_token()?;
+      }
+      gullet::read_arg(ExpansionLevel::Off)?;
+    } else if !t.defined_as(&T_CS!("\\g@addto@macro"))
+      && let Some(Some(body)) = arguments.pop()
+      && let Some(name) = read.iter().find(|t| is_number_form(t))
+      && gives_form(code, original, &arena::to_string(name.get_cs_name()), &body)
+    {
+      let form = [
+        vec![T_CS!("\\def"), *name, T_BEGIN!()],
+        body.unlist(),
+        vec![T_END!()],
+      ];
+      set(Tokens::new(vec![*name]), Tokens::new(form.concat()));
+    }
+  }
+  Ok(())
 }
 
 /// The calls `\name{…}…` in `code` with nothing but braced arguments, each the name, the arguments and the whole call.
@@ -1177,12 +1230,13 @@ fn inputs(text: &str, file: &str) -> bool {
 #[cfg(test)]
 mod tests {
   use super::*;
+  use crate::{binding::def::dialect::def_register, common::number::Number};
 
   /// The formats a copy states more often than its original, the only ones its hook is read for.
   #[test]
   fn the_formats_a_copy_states_are_found() {
     for name in ["\\c@section", "\\c@page"] {
-      def_register(T_CS!(name), None, Number::new(0), None).unwrap();
+      def_register(T_CS!(name), None, Number(0), None).unwrap();
     }
     let original = r"\def\thesection{\Roman{section}}\renewcommand{\thepage}{\arabic{page}}\def\@x{\bibpunct{[}{]}{,}{n}{}{,}}";
     let stated = |code: &str| {

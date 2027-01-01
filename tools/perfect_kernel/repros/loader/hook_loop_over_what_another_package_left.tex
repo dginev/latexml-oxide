@@ -2,14 +2,14 @@
 %   `\@for\@tempa` (acmart.cls:3376) ends through a `\def` (latex.ltx:8748-8756) the reader does not make, and what manyfoot.sty:235
 %   left in `\@tempa` names a `\thefootnoteB` the copy does not state (OD 1560)
 % witness: 2606.30338, 2611.29097, 2605.16157 and nine more with a renamed acmart.cls: the whole page lost
-% oracle:  pdflatex 0 `!`, "See <1>."
-% engines: rust MAIN1810 5 errors, 1 fatal, no page; 0.8.0 0 errors, the citation [1]
+% oracle:  pdflatex 0 `!`, "See ¡1¿." (OT1's `<`, `>`)
+% engines: rust MAIN1810 5 errors, 1 fatal, no page; 0.8.0 0 errors, the citation by author and year
 % expect:  0 errors; the copy's own `\bibpunct` beside the loop holds
 % status:  GREEN (RED on MAIN1810)
 % preload: ar5iv.sty
 % row:     errors 0
 % row:     warnings 1
-% row:     has `See <cite class="ltx_citemacro_cite">&lt;<bibref`
+% row:     has `See <cite class="ltx_citemacro_cite">¡<bibref`
 \begin{filecontents*}[overwrite,noheader]{indentcopy.sty}
 %% This is file `indentfirst.sty',
 \NeedsTeXFormat{LaTeX2e}
