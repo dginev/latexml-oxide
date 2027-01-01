@@ -1,0 +1,20 @@
+% witness: 2309.01460 (14 errors: its `{proofname}` was run as the heading's word), 1912.04738 (`\begin{proof}[of Theorem 1]` without "Proof")
+% oracle:  pdflatex (jmlr2e.sty of 2022-10-17, :383-387 `\par\noindent{\bf Proof\ }`, no optional argument) 0 errors: "Proof One.",
+%          "Named Two.", "Proof [of Theorem 1] Three.", "Proof (sketch) Four."
+% engines: rust 0.8.0 0 errors, "of Theorem 1. Three."; MAIN1799 4 errors; perl has no jmlr2e binding
+% expect:  0 errors; three proofs titled "Proof", bold, no period; the option in the text
+% status:  RED (MAIN1799) -> GREEN (BINDGAPS6)
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     count 3 `<title class="ltx_runin" font="bold">Proof</title>`
+% row:     has `[of Theorem 1] Three.`
+% row:     has `(sketch) Four.`
+\documentclass{article}
+\usepackage{jmlr2e}
+\newenvironment{proofname}[1]{\par\noindent{\bf {#1} }}{\hfill\BlackBox}
+\begin{document}
+\begin{proof} One. \end{proof}
+\begin{proofname}{Named} Two. \end{proofname}
+\begin{proof}[of Theorem 1] Three. \end{proof}
+\begin{proof} (sketch) Four. \end{proof}
+\end{document}
