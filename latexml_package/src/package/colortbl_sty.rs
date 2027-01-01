@@ -171,6 +171,8 @@ LoadDefinitions!({
   // colortbl.sty:119-135: `\CT@start` saves the rule colours as a `\@tabarray` table (our `\@tabular@bindings`,
   // `\@array@bindings`) starts, `\CT@end` restores them after the alignment closes, its last row included; a longtable
   // or IEEEeqnarraybox keeps the change, as in pdflatex. The request is local to the table's group. OD #1025.
+  // What runs here is `\protected`, as a read by expansion (an `\edef`, a delimiter's argument) would leave a `\let` the
+  // next token. `\lx@end@alignment` still expands: the peek at a row's head (tex.web §785) must meet its `\crcr`.
   RawTeX!(
     r"\def\CT@start{\let\CT@arc@save\CT@arc@ \let\CT@drsc@save\CT@drsc@}
 \def\CT@end{\global\let\CT@arc@\CT@arc@save \global\let\CT@drsc@\CT@drsc@save}
@@ -178,12 +180,13 @@ LoadDefinitions!({
 \def\lx@CT@begin@save{\CT@start\lx@CT@array@hooks\let\lx@CT@restore\CT@end\let\lx@CT@begin\lx@CT@begin@plain}
 \let\lx@CT@begin\lx@CT@begin@plain \let\lx@CT@restore\@empty
 \def\lx@CT@tabarray{\let\lx@CT@begin\lx@CT@begin@save}
-\let\lx@CT@tabular@bindings\@tabular@bindings \def\@tabular@bindings{\lx@CT@tabarray\lx@CT@tabular@bindings}
-\let\lx@CT@array@bindings\@array@bindings \def\@array@bindings{\lx@CT@tabarray\lx@CT@array@bindings}
+\let\lx@CT@tabular@bindings\@tabular@bindings \protected\def\@tabular@bindings{\lx@CT@tabarray\lx@CT@tabular@bindings}
+\let\lx@CT@array@bindings\@array@bindings \protected\def\@array@bindings{\lx@CT@tabarray\lx@CT@array@bindings}
 \let\lx@CT@begin@alignment\lx@begin@alignment
-\def\lx@begin@alignment{\lx@CT@begin\lx@CT@row@start\lx@CT@begin@alignment}
+\protected\def\lx@begin@alignment{\lx@CT@begin\lx@CT@row@start\lx@CT@begin@alignment}
 \let\lx@CT@end@alignment\lx@end@alignment
-\def\lx@end@alignment{\lx@CT@end@alignment\lx@CT@row@end\lx@CT@restore}"
+\protected\def\lx@CT@close{\lx@CT@restore}
+\def\lx@end@alignment{\lx@CT@end@alignment\lx@CT@row@end\lx@CT@close}"
   );
   // `\CT@start`/`\CT@end` keep `\CT@row@color` too (colortbl.sty:122, :128): an outer row has its colour again after a
   // table in its cell; the preamble's `\cr` runs `\everycr` (tex.web §774). Every alignment does it here.
