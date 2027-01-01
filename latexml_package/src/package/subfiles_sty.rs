@@ -84,6 +84,7 @@ LoadDefinitions!({
     }
     if !in_main_preamble {
       begin_mode("internal_vertical")?;
+      engine::latex_constructs::mark_frame_no_box();
     }
   });
 

@@ -19,8 +19,8 @@ use crate::{
 fn end_the_job() -> Result<()> {
   leave_horizontal()?;
   let mode = lookup_mode();
-  // (the body's own list is `internal_vertical` too: the frame's `INNER_BOX` tells a box, tex.web §211)
-  if mode == pin!("internal_vertical") && lookup_bool_sym(pin!("INNER_BOX")) {
+  // (the body's own list is `internal_vertical` too)
+  if mode == pin!("internal_vertical") && in_a_box() {
     Error!(
       "unexpected",
       "\\end",
