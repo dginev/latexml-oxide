@@ -26569,7 +26569,7 @@ parser leaves it as built and does not count it as failed (`parser.rs` `is_cell_
 dropped; a `\par`-led delimiter stops at the second `}` (TeX loops); §395's `incr(align_state)` is not mirrored.
 `\lx@empty` (captions, headings) or `\lx@box@text@end` (boxes, lines: unexpandable, KPE 1633) stands for the token TeX sets
 after the argument (latex.ltx:16085-16087, :16253, :17259, :17310; plain.tex:576-578; caption3.sty:1706-1707): `\parbox`, `\makebox`/`\framebox`, `\raisebox`, `\leftline`, `\centerline`,
-captions, headings, an item's label (:16028, :16143; an `itemize`'s and `enumerate`'s is braced, :16061, :16072); `\unskip` follows it in headings and caption.sty's captions, whose `\@@par`/`\@finalstrut` (:16396)
+captions, headings, an item's label (:16028, :16143; an `itemize`'s and `enumerate`'s is braced, :16061, :16072), the bibliography's title (not AMS's); `\unskip` follows it in headings and caption.sty's captions, whose `\@@par`/`\@finalstrut` (:16396)
 drop a last glue (§816). titlesec's titles take it after the format (all shapes but `hang`, `runin`), the before-code's
 title (all but `runin`) and the after-code (titlesec.sty:748-816), `\ttl@strut` after a label where titlesec sets it;
 the number forms take three after `\the<ctr>`, as `\ref`'s `\@empty\@empty\@empty\null` (latex.ltx:14910), the first an

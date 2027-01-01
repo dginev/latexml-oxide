@@ -11568,6 +11568,7 @@ pub fn begin_bibliography_clean(whatsit: &mut Whatsit) -> Result<()> {
   // Expecting something like \section*{sometext}
   // Perl: beginBibliography_clean in latex_constructs.pool.ltxml
   let mut bibtitle: Option<Tokens> = None;
+  let mut run_in = false;
   if let Some(bs) = lookup_definition(&T_CS!("\\bibsection"))?
     && bs.is_expandable()
     && let Some(ExpansionBody::Tokens(expansion_toks)) = bs.get_expansion()
@@ -11586,6 +11587,7 @@ pub fn begin_bibliography_clean(whatsit: &mut Whatsit) -> Result<()> {
       let first_cs = tokens.remove(0).to_string();
       if let Some((_, unit)) = bibunitmap.iter().find(|(cs, _)| *cs == first_cs) {
         assign_mapping("BACKMATTER_ELEMENT", "ltx:bibliography", Some(pin(unit)));
+        run_in = unit.ends_with("paragraph");
         // Strip * if present
         if !tokens.is_empty() && tokens[0].text == pin!("*") {
           tokens.remove(0);
@@ -11660,23 +11662,42 @@ pub fn begin_bibliography_clean(whatsit: &mut Whatsit) -> Result<()> {
   // child IDs derive from `\the@lx@bibliography@ID`. Mirror Perl exactly.
   DefMacro!(T_CS!("\\the@lx@bibliography@ID"), None, T_OTHER!(&bibid), scope => Some(Scope::Global));
   whatsit.set_property("id", bibid);
+  // The heading goes on after its text, `#5\@@par` (latex.ltx:17310), so a last command reads on, as in
+  // `\@@numbered@section`; not run in (:17313, `#5}`), nor an AMS heading, whose toc copy errs (amsart.cls:1079-1081).
+  let goes_on = !run_in && lookup_definition(&T_CS!("\\@tocwrite"))?.is_none();
+  let digest_name = |name: Vec<Token>| {
+    let mut tokens = vec![T_BEGIN!()];
+    tokens.extend(name);
+    if goes_on {
+      tokens.extend([T_CS!("\\lx@empty"), T_CS!("\\unskip")]);
+    }
+    tokens.push(T_END!());
+    digest(Tokens::new(tokens))
+  };
   // A package's title for this bibliography (`\lx@bibliography@title`, sect11.rs: biblatex's `title=`) outranks
   // the sectioning default; it names the title, so it may itself be `\refname`.
-  let hook_title = match DigestIf!("\\lx@bibliography@title")? {
-    Some(title) if !title.is_empty()? => Some(title),
-    _ => None,
-  };
-  let title_opt = if hook_title.is_some() {
-    hook_title
+  let hook_title = digest_name(vec![T_CS!("\\lx@bibliography@title")])?;
+  let title_opt = if !hook_title.is_empty()? {
+    Some(hook_title)
   } else {
     heading_in_title::reading_a_title(|| {
       if let Some(bt) = bibtitle {
-        return Ok(Some(Digest!(bt)?));
+        let mut name = bt.unlist();
+        if name
+          .first()
+          .is_some_and(|t| t.get_catcode() == Catcode::BEGIN)
+        {
+          name.remove(0);
+          name.pop();
+        }
+        return digest_name(name).map(Some);
       }
-      match digest_in_group_if(T_CS!("\\refname"))? {
-        Some(v) => Ok(Some(v)),
-        None => digest_in_group_if(T_CS!("\\bibname")),
+      for name in [T_CS!("\\refname"), T_CS!("\\bibname")] {
+        if lookup_definition(&name)?.is_some() && !name_reads_arguments(&name) {
+          return digest_name(vec![name]).map(Some);
+        }
       }
+      Ok(None)
     })?
   };
   if let Some(title) = title_opt {

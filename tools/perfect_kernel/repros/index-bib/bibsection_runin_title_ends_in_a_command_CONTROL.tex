@@ -1,0 +1,14 @@
+% mechanism: a run-in heading's text ends at its brace, `\def\@svsechd{#4{\hskip #1\relax #5}}` (latex.ltx:17313): TeX's error
+% oracle:  pdflatex 2 `!` (Argument of \one has an extra }.): "Works"
+% expect:  2 errors
+% status:  CONTROL, GREEN (MAIN1784)
+% row:     errors 2
+% row:     warnings 0
+% row:     has `<title>Works</title>`
+\documentclass{article}
+\usepackage[numbers]{natbib}
+\newcommand\one[1]{(#1)}
+\renewcommand\bibsection{\paragraph*{Works\one}}
+\begin{document}
+\begin{thebibliography}{9}\bibitem{a} A.\end{thebibliography}
+\end{document}
