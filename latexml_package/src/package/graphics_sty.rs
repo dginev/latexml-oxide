@@ -378,10 +378,16 @@ LoadDefinitions!({
   // `\resizebox{2\width}{!}{x}` doubles the box.
   DefParameterType!(GraphixDimension, sub[_inner, _extra] {
     skip_spaces()?;
-    let next = read_x_token(Some(false), false, None)?;
-    if next.is_none() || next.as_ref().is_some_and(|t| t.text == pin!("!")) {
+    let other_decides = |t: &Option<Token>| t.as_ref().is_some_and(|t| t.text == pin!("!"));
+    let mut next = read_token()?;
+    if let Some(unread) = next.filter(|_| !other_decides(&next)) {
+      unread_one(unread);
+      next = read_x_token(Some(false), false, None)?;
+    }
+    if next.is_none() || other_decides(&next) {
       // ! or end-of-input: "let other dimensions determine size". (The `!` stays, for the reversion; no length.)
-      Ok(next.map(|t| Tokens!(t)).unwrap_or_default())
+      // Of any category, unexpanded (graphics.sty:537-541 compares `\string#2`): an active one is never typeset (2203.13209).
+      Ok(next.map(|_| Tokens!(T_OTHER!("!"))).unwrap_or_default())
     } else {
       // Unread and read a Dimension
       if let Some(tok) = next {

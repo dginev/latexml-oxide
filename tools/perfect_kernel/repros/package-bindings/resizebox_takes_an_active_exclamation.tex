@@ -1,0 +1,30 @@
+% witness: 2203.13209 (`\catcode`! = 13` before a table, `\resizebox{\textwidth}{!}{…}`)
+% oracle:  graphics.sty:537-541 compares `\string` of the length with `!`, whatever its category, and never sets it.
+%          pdflatex (TL 2025) 0 `!`: six boxes "abc", no other text
+% engines: rust MAIN080 11 Warnings, MAIN1778 11 and 1 Error ("The token T_ACTIVE[!] is not defined"), "BANG" after each box; perl clean
+% expect:  0 errors, 0 warnings; no text after a box
+% status:  RED (MAIN1778) -> GREEN (BINDGAPS5)
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     count 6 `abc</p> </inline-block></`
+% row:     lacks `BANG`
+% row:     has `B <inline-block depth="0.0pt" height="25.9pt" width="56.9pt" xscale="3.72471428129123"`
+% row:     has `C <inline-block depth="0.0pt" height="28.5pt" width="62.6pt" xscale="4.09719606865138"`
+% row:     has `D <inline-block depth="0.0pt" height="6.9pt" width="15.3pt" xscale="1"`
+\documentclass{article}\usepackage{graphicx}
+\begin{document}
+{\catcode`! = 13 \gdef!{BANG}
+A \resizebox{2cm}{!}{abc}
+
+B \resizebox*{2cm}{!}{abc}
+
+C \resizebox{!}{1cm}{abc}
+
+D \resizebox{!}{!}{abc}
+
+G \begin{tabular}{l}\resizebox{2cm}{!}{abc}\end{tabular}
+
+\let!\undefined
+H \resizebox{2cm}{!}{abc}}
+\end{document}
