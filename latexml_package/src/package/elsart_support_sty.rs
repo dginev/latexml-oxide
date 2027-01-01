@@ -263,8 +263,6 @@ LoadDefinitions!({
     "<ltx:section class='ltx_cv'><ltx:title>Curriculum Vitae</ltx:title>#body</ltx:section>");
 
   def_macro_noop("\\cv")?;
-  def_macro_noop("\\biboptions{}")?;
-  def_macro_noop("\\bibliographystyle{}")?;
   DefMacro!("\\harvarditem[]{}{}{}",
     "\\bibitem[#2(#3)]{#4}");
   DefMacro!("\\harvardand", "\\&");
@@ -275,7 +273,6 @@ LoadDefinitions!({
     "\\@add@frontmatter{ltx:note}[role=harvestremark]{#1}");
   DefMacro!("\\harvardyearleft", "(");
   DefMacro!("\\harvardyearright", ")");
-  def_macro_noop("\\citestyle{}")?;
 
   // Shorthands — Perl L124-128
   DefMacro!("\\AND", "\\&");
