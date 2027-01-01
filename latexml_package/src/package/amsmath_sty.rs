@@ -176,6 +176,9 @@ fn ams_rearrangeable_bindings(
       xml_attributes.insert(String::from("rowsep"), cur_jot.to_string());
     }
   }
+  // Whether the open row is one of the display's: `\eqnarray@row@before` gave it an id; a `\noalign`'s material has none.
+  let opened_row = Rc::new(std::cell::Cell::new(true));
+  let is_row = Rc::clone(&opened_row);
   // Digest-time group-id mint — same reasoning and ruling as the eqnarray
   // site (`latex_constructs.rs`, OXIDIZED_DESIGN #91): Perl mints at absorb
   // time and stamps every group with the LAST section's prefix.
@@ -220,7 +223,7 @@ fn ams_rearrangeable_bindings(
       engine::latex_constructs::carry_waiting_label(document, last_row_tagged)?;
       document.close_element("ltx:equationgroup")
     }),
-    open_row: Rc::new(|document, mut props| {
+    open_row: Rc::new(move |document, mut props| {
       // Read equation tags from state
       if let Some(Stored::HashStored(eq_props)) = remove_value("EQUATIONROW_PROPS")
         && let Some(id) = eq_props.get("id")
@@ -231,7 +234,7 @@ fn ams_rearrangeable_bindings(
       let tags_digested = props.remove("tags");
       let mut str_props: HashMap<String, String> =
         props.into_iter().map(|(k, v)| (k, v.to_string())).collect();
-      intertext::mark_between_rows(&mut str_props);
+      opened_row.set(str_props.contains_key("xml:id") || str_props.contains_key("id"));
       // (the row makes its display tag, even an empty `\tag*{}` whose `ltx:tags` is dropped: `make_waiting_label`)
       if tags_digested.is_some() {
         str_props.insert(
@@ -248,7 +251,15 @@ fn ams_rearrangeable_bindings(
     }),
     close_row: Rc::new(move |document| {
       engine::latex_constructs::make_waiting_label(document, !redirect_label)?;
-      document.close_element("ltx:equation")
+      let row = document.close_element("ltx:equation")?;
+      // (a row that a Fatal cut short has no id either, and stays a row)
+      if !is_row.get()
+        && !errors_ignored_after_fatal()
+        && let Some(mut row) = row.clone()
+      {
+        intertext::hoist_noalign(document, &mut row, !redirect_label)?;
+      }
+      Ok(row)
     }),
     open_column: Rc::new(|document, props| {
       document
@@ -3993,7 +4004,7 @@ pub fn rearrange_ams_gather(document: &mut Document, equationgroup: &mut Node) -
     if cells.is_empty() {
       continue;
     }
-    if intertext::hoist_text_row(document, &mut equation, true)? {
+    if intertext::hoist_intertext(document, &mut equation)? {
       continue;
     }
     if cells.len() == 1 && intertext::is_empty(&cells[0]) {
@@ -4039,7 +4050,7 @@ pub fn rearrange_ams_align(document: &mut Document, equationgroup: &mut Node) ->
     if cells.is_empty() {
       continue;
     }
-    if intertext::hoist_text_row(document, &mut equation, false)? {
+    if intertext::hoist_intertext(document, &mut equation)? {
       continue;
     }
     if cells.len() == 1 && intertext::is_empty(&cells[0]) {

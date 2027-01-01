@@ -852,7 +852,7 @@
       <xsl:attribute name="class">ltx_eqn_row ltx_align_baseline</xsl:attribute>
       <xsl:element name="{f:blockelement($context,'td')}" namespace="{$html_ns}">
         <xsl:attribute name="class">
-          <xsl:value-of select="concat('ltx_eqn_cell ltx_align_',f:if(@align,@align,'left'),f:eqn-colspan-class($context,3+$ncolumns))"/>
+          <xsl:value-of select="concat('ltx_eqn_cell ',f:class-pref('ltx_align_',f:if(@align,@align,'left')),f:eqn-colspan-class($context,3+$ncolumns))"/>
         </xsl:attribute>
         <xsl:attribute name="style">white-space:normal;</xsl:attribute>
         <xsl:if test="$context != 'inline'">

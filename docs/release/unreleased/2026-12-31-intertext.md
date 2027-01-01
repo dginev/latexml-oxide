@@ -1,3 +1,3 @@
-  - An `\intertext`, a `\shortintertext` and words in a `\noalign` keep all their paragraphs, lists and displays, also in `{split}` (issue 1670).
-  - Under AMS-LaTeX 1.x, `\slabel` in a row of `{gather}` prints that row's number again, not the one before.
-  - A macro that opens groups without end after `\dots` stops the conversion with the text before it, not without a page.
+  - **All of an `\intertext` is kept**, also in `{split}` (issue 1670): every paragraph, list and display.
+  - **`\slabel` under AMS-LaTeX 1.x** names its own row of `{gather}`.
+  - **A macro that opens groups without end after `\dots`** ends the conversion with the text before it kept.

@@ -10,16 +10,6 @@ use crate::prelude::*;
 
 const CLASS: &str = "ltx_intertext";
 
-/// On an `ltx:equation` made of a `\noalign`'s material: no row, so no number (`\eqnarray@row@before` did not run).
-const BETWEEN_ROWS_ATTRIBUTE: &str = "_between_rows";
-
-/// Marks a row's attributes when it is a `\noalign`'s.
-pub(super) fn mark_between_rows(attributes: &mut HashMap<String, String>) {
-  if !attributes.contains_key("xml:id") && !attributes.contains_key("id") {
-    attributes.insert(String::from(BETWEEN_ROWS_ATTRIBUTE), String::from("true"));
-  }
-}
-
 fn is_blank(node: &Node) -> bool {
   node.get_type() == Some(NodeType::TextNode) && node.get_content().trim().is_empty()
 }
@@ -114,17 +104,8 @@ pub(super) fn construct_intertext(document: &mut Document, text: &Digested) -> R
   Ok(())
 }
 
-/// Whether the row `equation` is text between rows, which then stands before it as paragraphs, the row gone: an
-/// `\intertext`, and a `\noalign` whose material the display does not show otherwise (`all`: any).
-pub(crate) fn hoist_text_row(
-  document: &mut Document,
-  equation: &mut Node,
-  all: bool,
-) -> Result<bool> {
-  let between_rows = equation.get_attribute(BETWEEN_ROWS_ATTRIBUTE).is_some();
-  if between_rows {
-    equation.remove_attribute(BETWEEN_ROWS_ATTRIBUTE)?;
-  }
+/// Puts an `\intertext`'s row `equation` before itself as paragraphs, the row gone; whether it was one.
+pub(crate) fn hoist_intertext(document: &mut Document, equation: &mut Node) -> Result<bool> {
   let cells = document.findnodes("ltx:_Capture_", Some(equation));
   let [cell] = cells.as_slice() else {
     return Ok(false);
@@ -137,17 +118,31 @@ pub(crate) fn hoist_text_row(
           .get_attribute("class")
           .is_some_and(|class| class.split_whitespace().any(|name| name == CLASS))
     });
-  let text = between_rows && !is_empty(cell) && (all || blocks.is_empty());
-  if !intertext && !text {
-    return Ok(false);
+  if intertext {
+    hoist(document, equation, cell)?;
   }
+  Ok(intertext)
+}
+
+/// The same for the closed row of a bare `\noalign`: words alone, and in a `{gather}` (`all`) whatever it holds.
+pub(super) fn hoist_noalign(document: &mut Document, equation: &mut Node, all: bool) -> Result<()> {
+  let cells = document.findnodes("ltx:_Capture_", Some(equation));
+  if let [cell] = cells.as_slice()
+    && !is_empty(cell)
+    && (all || cell.get_child_elements().is_empty())
+  {
+    hoist(document, equation, cell)?;
+  }
+  Ok(())
+}
+
+fn hoist(document: &mut Document, equation: &mut Node, cell: &Node) -> Result<()> {
   // (a note set between paragraphs floated out of the cell, and the words after it: they are of the row)
   document.unwrap_nodes(cell.clone())?;
-  let paragraphs = as_paragraphs(document, equation)?;
-  for mut paragraph in paragraphs {
+  for mut paragraph in as_paragraphs(document, equation)? {
     paragraph.unlink_node();
     equation.add_prev_sibling(&mut paragraph)?;
   }
   equation.unlink_node();
-  Ok(true)
+  Ok(())
 }

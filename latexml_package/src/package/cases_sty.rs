@@ -248,12 +248,12 @@ LoadDefinitions!({
 
 fn rearrange_numcases(document: &mut Document, equationgroup: &Node) -> Result<()> {
   use crate::{
-    engine::base_xmath::equationgroup_join_cols, package::amsmath_sty::intertext::hoist_text_row,
+    engine::base_xmath::equationgroup_join_cols, package::amsmath_sty::intertext::hoist_intertext,
   };
   let equations: Vec<Node> = document.findnodes("ltx:equation", Some(equationgroup));
   for mut equation in equations {
     let cells: Vec<Node> = document.findnodes("ltx:_Capture_", Some(&equation));
-    if cells.is_empty() || hoist_text_row(document, &mut equation, false)? {
+    if cells.is_empty() || hoist_intertext(document, &mut equation)? {
       continue;
     }
     if cells.len() == 1 && cells[0].get_child_elements().is_empty() {
