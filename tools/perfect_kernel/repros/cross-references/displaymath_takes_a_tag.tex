@@ -1,0 +1,32 @@
+% witness: 2003.05642, 1810.07972 (`\tag` in `{displaymath}`: the tag on no page, the reference the section's number)
+% oracle:  latex.ltx:15734 `\def\displaymath{\[}`, and amsmath.sty:2950 makes `\[` its `{equation*}`, which takes a
+%          `\tag`. pdflatex (TL 2025) 0 `!`: "(TAGA)", "(TAGB)", "TAGC", "(TAGD)", numbers 1 and 2;
+%          "See TAGA TAGB TAGD 1 2 1." (`\ref{s}`, a display without a tag, is the section's 1)
+% expect:  the tag and its reference as in `\[ \]`; a display without a tag as before; the numbers around it kept
+% status:  RED (MAIN080, MAIN1769: no tag, KNOWN_PERL_ERRORS 1754) -> GREEN (DISPLAYNOTES)
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<equation labels="LABEL:a" xml:id="S1.Ex1"> <tags> <tag>(TAGA)</tag> <tag role="refnum">TAGA</tag> </tags> <Math mode="display" tex="a=1"`
+% row:     has `<equation labels="LABEL:b" xml:id="S1.Ex2"> <tags> <tag>(TAGB)</tag> <tag role="refnum">TAGB</tag> </tags> <Math mode="display" tex="b=1"`
+% row:     has `<equation xml:id="S1.Ex3"> <tags> <tag>TAGC</tag> <tag role="refnum">TAGC</tag> </tags> <Math mode="display" tex="c=1"`
+% row:     has `<equationgroup labels="LABEL:d" xml:id="S1.Ex4"> <tags> <tag>(TAGD)</tag> <tag role="refnum">TAGD</tag> </tags>`
+% row:     has `<equation labels="LABEL:n" xml:id="S1.E1"> <tags> <tag>(1)</tag> <tag role="refnum">1</tag> </tags>`
+% row:     count 1 `<tag>(TAGE)</tag>`
+% row:     has `<equation labels="LABEL:s" xml:id="S1.Ex6"> <Math mode="display" tex="s=1"`
+% row:     has `<equation xml:id="S1.Ex7"> <Math mode="display" tex="t=1"`
+% row:     has `<equation labels="LABEL:m" xml:id="S1.E2"> <tags> <tag>(2)</tag> <tag role="refnum">2</tag> </tags>`
+\documentclass{article}
+\usepackage{amsmath}
+\begin{document}
+\section{One}
+\begin{displaymath} a = 1 \tag{TAGA}\label{a} \end{displaymath}
+\[ b = 1 \tag{TAGB}\label{b} \]
+\begin{displaymath} c = 1 \tag*{TAGC} \end{displaymath}
+\begin{displaymath}\begin{aligned} d &= 1\\ d &= 2 \end{aligned}\tag{TAGD}\label{d} \end{displaymath}
+\begin{equation} n = 1 \mbox{ in \parbox{4cm}{\begin{displaymath} i = 1 \tag{TAGE} \end{displaymath}}}\label{n} \end{equation}
+\begin{displaymath} s = 1 \label{s} \end{displaymath}
+\begin{displaymath} t = 1 \nonumber \end{displaymath}
+\begin{equation} m = 1 \label{m} \end{equation}
+See \ref{a} \ref{b} \ref{d} \ref{n} \ref{m} \ref{s}.
+\end{document}
