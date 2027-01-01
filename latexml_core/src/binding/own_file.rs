@@ -173,6 +173,14 @@ pub(super) fn stood_in_file(request: &str, binding: &str, ext: &str) -> Option<S
   if let Some(declared) = declared {
     return Some(StoodIn::Copy(s!("declares itself {declared}")));
   }
+  // (a header that names the file's own name is as good: 2605.23799's cimart.cls has its `\ProvidesClass` commented out)
+  let names_it = |text: &String| {
+    let mut named = header_names(text, ext).into_iter();
+    named.any(|name| name.eq_ignore_ascii_case(file_stem(&bound)))
+  };
+  if texts().any(names_it) {
+    return Some(StoodIn::Copy(s!("its header names itself {bound}")));
+  }
   let standard = standard_names();
   let mut theirs = compared_names(&bound, &standard);
   if theirs.is_empty() {
@@ -402,31 +410,10 @@ const REVTEX_SOURCES: &[(&str, &[&str])] = &[
   ("ltxfront", &["revtex4-1", "revtex4-2"]),
 ];
 
-/// The bound files of type `ext` the docstrip header of `text`, its first comment lines (1303.0681's follow a line of CTeX's), says
-/// it was made as ("This is file `revtex4.cls'") or, a class, of (`revtex4.dtx  (with options: `class-pre')`, [`REVTEX_SOURCES`]);
-/// a package made of another's source is its own (2410.17019's jovcite.sty).
+/// The bound files of type `ext` that [`header_names`] names, and the classes made of a source REVTeX shares ([`REVTEX_SOURCES`]).
 fn header_files(text: &str, ext: &str) -> Vec<String> {
-  static MADE: LazyLock<Regex> = LazyLock::new(|| {
-    Regex::new(
-      r"^%+\s*(?:This is file\s+[`'\x22]*([^\s`'\x22]+)\.(sty|cls)\b|(\S+)\.dtx\s+\(with options:)",
-    )
-    .expect("a valid pattern")
-  });
   let mut files: Vec<String> = Vec::new();
-  let header = text
-    .split(['\n', '\r'])
-    .map(str::trim)
-    .skip_while(|line| !line.starts_with('%'))
-    .take_while(|line| line.is_empty() || line.starts_with('%'));
-  for made in header.filter_map(|line| MADE.captures(line)) {
-    if made.get(2).is_some_and(|made_as| made_as.as_str() != ext) {
-      continue;
-    }
-    let made_of = made.get(3).filter(|_| ext == "cls");
-    let Some(source) = made.get(1).or(made_of) else {
-      continue;
-    };
-    let source = source.as_str();
+  for source in header_names(text, ext) {
     let versions = REVTEX_SOURCES
       .iter()
       .filter(|(shared, _)| shared.eq_ignore_ascii_case(source))
@@ -440,6 +427,30 @@ fn header_files(text: &str, ext: &str) -> Vec<String> {
     }
   }
   files
+}
+
+/// What the docstrip header of `text`, its first comment lines (1303.0681's follow a line of CTeX's), says it was made as ("This is
+/// file `revtex4.cls'", docstrip.tex:768; cimart.cls leaves "file" out) or, a class, of (`revtex4.dtx  (with options: `class-pre')`);
+/// a package made of another's source is its own (2410.17019's jovcite.sty).
+fn header_names<'a>(text: &'a str, ext: &str) -> Vec<&'a str> {
+  static MADE: LazyLock<Regex> = LazyLock::new(|| {
+    Regex::new(
+      r"^%+\s*(?:This is (?:file\s+[`'\x22]*|[`'\x22]+)([^\s`'\x22]+)\.(sty|cls|tex)\b|(\S+)\.dtx\s+\(with options:)",
+    )
+    .expect("a valid pattern")
+  });
+  text
+    .split(['\n', '\r'])
+    .map(str::trim)
+    .skip_while(|line| !line.starts_with('%'))
+    .take_while(|line| line.is_empty() || line.starts_with('%'))
+    .filter_map(|line| MADE.captures(line))
+    .filter_map(|made| match made.get(2) {
+      Some(made_as) => made.get(1).filter(|_| made_as.as_str() == ext),
+      None => made.get(3).filter(|_| ext == "cls"),
+    })
+    .map(|name| name.as_str())
+    .collect()
 }
 
 /// Is `name`.sty, which the paper ships and `\documentstyle{name}` asks for, a file of its own beside the binding of a
@@ -1087,7 +1098,45 @@ fn inputs(text: &str, file: &str) -> bool {
 
 #[cfg(test)]
 mod tests {
-  use super::undated_code;
+  use super::{header_names, undated_code};
+
+  /// The files a header says it is (docstrip.tex:768, 774): its first comment lines, quoted where "file" is left out.
+  #[test]
+  fn a_header_names_the_file_it_is() {
+    let long = format!("{}%% This is `cim.cls'\n", "%% A line\n".repeat(400));
+    for (header, ext, names) in [
+      ("%% This is `cim.cls'\n", "cls", vec!["cim"]),
+      ("% This is file `cim.cls', generated\n", "cls", vec!["cim"]),
+      ("%% This is file cim.cls\n", "cls", vec!["cim"]),
+      ("%%This is 'cim.sty'\n", "sty", vec!["cim"]),
+      ("%% This is file `cim.tex',\n", "tex", vec!["cim"]),
+      ("%% Old\r\n%% This is `cim.cls'\r\n\\x\r\n", "cls", vec![
+        "cim",
+      ]),
+      ("%% Old\r%% This is `cim.cls'\r\\x\r", "cls", vec!["cim"]),
+      (
+        "\\NeedsTeXFormat{LaTeX2e}\n\n%% This is `cim.cls'\n",
+        "cls",
+        vec!["cim"],
+      ),
+      (
+        "%% This is file `a.cls',\n%%\n%% This is file `b.cls',\n",
+        "cls",
+        vec!["a", "b"],
+      ),
+      ("%% cim.dtx  (with options: `class')\n", "cls", vec!["cim"]),
+      ("%% cim.dtx  (with options: `package')\n", "sty", vec![]),
+      (long.as_str(), "cls", vec!["cim"]),
+      ("%% This is file `cim.sty',\n", "cls", vec![]),
+      ("%% This is cim.cls\n", "cls", vec![]),
+      ("%% This is a modification of `cim.cls'\n", "cls", vec![]),
+      ("%% This is not `cim.cls'\n", "cls", vec![]),
+      ("%% based on `cim.cls'\n", "cls", vec![]),
+      ("%% My class\n\\x\n%% This is `cim.cls'\n", "cls", vec![]),
+    ] {
+      assert_eq!(header_names(header, ext), names, "{header}");
+    }
+  }
 
   /// A change after `\%`, or of the `%` that ends a line, is a change of the code; one in a comment or a date is none.
   #[test]
