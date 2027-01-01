@@ -1,0 +1,17 @@
+% witness: row CAPTIONPASSEDLATE (hostile probe m1_subfig_pass_caption); no paper
+% oracle:  pdflatex 0 errors, "Figure 1. Main" small and italic, the label bold: `[caption=false]{subfig}` loads caption3 alone, so this
+%          is the first load of caption.sty, which reads what was passed and its own options
+% engines: rust MAIN1794 and 0.8.0 "Figure 1: Main", only the label bold
+% expect:  0 errors, 0 warnings; the colours and words of the rows below
+% status:  RED (MAIN1794) -> GREEN (OPTIONSPASSED)
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<caption><tag close=". "><text font="bold italic" fontsize="90%" xml:id="S0.F1.2">Figure 1</text></tag><text font="italic" fontsize="90%" xml:id="S0.F1.3">Main</text></caption>`
+\documentclass{article}
+\usepackage[caption=false]{subfig}
+\PassOptionsToPackage{font={small,it},labelsep=period}{caption}
+\usepackage[labelfont=bf]{caption}
+\begin{document}
+\begin{figure}Cc\caption{Main}\end{figure}
+\end{document}

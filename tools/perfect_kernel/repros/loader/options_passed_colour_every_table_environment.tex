@@ -1,0 +1,46 @@
+% witness: every table environment and every place of a colour in one file; 2609.04491 (160 coloured cells of a table)
+% oracle:  pdflatex 0 errors, the colours of the rows below (the page drawn), pixel for pixel the page that
+%          `\usepackage[table]{xcolor}` gives
+% engines: rust MAIN1794 1 error (`\cellcolor` undefined) and a row's colour in its first cell alone; 0.8.0 0
+% expect:  0 errors, 0 warnings; the same XML as with `\usepackage[table]{xcolor}`
+% status:  RED (MAIN1794) -> GREEN (OPTIONSPASSED)
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<tr xml:id="p1.1.1"> <td align="left" backgroundcolor="#FF0000" xml:id="p1.1.1.1"><text backgroundcolor="#FF0000" xml:id="p1.1.1.1.1">Aa</text></td> <td align="left" backgroundcolor="#FFFF00" xml:id="p1.1.1.2"><text backgroundcolor="#FFFF00" xml:id="p1.1.1.2.1">Ab</text></td> </tr>`
+% row:     has `<tr backgroundcolor="#00FF00" xml:id="p1.1.2"> <td align="left" xml:id="p1.1.2.1"><text backgroundcolor="#00FF00" xml:id="p1.1.2.1.1">Ac</text></td> <td align="left" xml:id="p1.1.2.2"><text backgroundcolor="#00FF00" xml:id="p1.1.2.2.1">Ad</text></td> </tr>`
+% row:     has `<tr xml:id="p1.1.3"> <td align="left" xml:id="p1.1.3.1">Ae</td> <td backgroundcolor="#00FFFF" xml:id="p1.1.3.2"/> </tr>`
+% row:     has `<tr xml:id="p1.1.4"> <td align="center" backgroundcolor="#FFBFBF" colspan="2" xml:id="p1.1.4.1"><text backgroundcolor="#FFBFBF" xml:id="p1.1.4.1.1">Af</text></td> </tr>`
+% row:     has `<tr backgroundcolor="#FF0000" xml:id="p2.1.1"> <td align="left" xml:id="p2.1.1.1"><text backgroundcolor="#FF0000" xml:id="p2.1.1.1.1">Ba</text></td> <td align="left" xml:id="p2.1.1.2"><text backgroundcolor="#FF0000" xml:id="p2.1.1.2.1">Bb</text></td> </tr>`
+% row:     has `<tr xml:id="p2.1.2"> <td align="left" xml:id="p2.1.2.1">Bc</td> <td align="left" backgroundcolor="#00FF00" xml:id="p2.1.2.2"><text backgroundcolor="#00FF00" xml:id="p2.1.2.2.1">Bd</text></td> </tr>`
+% row:     has `<XMRow xml:id="p3.m1.1.1.1"> <XMCell align="center" backgroundcolor="#FF0000" xml:id="p3.m1.1.1.1.1"> <XMTok backgroundcolor="#FF0000" meaning="1" role="NUMBER">1</XMTok> </XMCell> <XMCell align="center" xml:id="p3.m1.1.1.1.2"> <XMTok meaning="2" role="NUMBER">2</XMTok> </XMCell> </XMRow>`
+% row:     has `<XMRow backgroundcolor="#00FF00" xml:id="p3.m1.1.1.2"> <XMCell align="center" xml:id="p3.m1.1.1.2.1"> <XMTok backgroundcolor="#00FF00" meaning="3" role="NUMBER">3</XMTok> </XMCell> <XMCell align="center" xml:id="p3.m1.1.1.2.2"> <XMTok backgroundcolor="#00FF00" meaning="4" role="NUMBER">4</XMTok> </XMCell> </XMRow>`
+% row:     has `<tr xml:id="p4.1.1"> <td align="left" backgroundcolor="#FF0000" thead="row" xml:id="p4.1.1.1"><text backgroundcolor="#FF0000" xml:id="p4.1.1.1.1">Da</text></td> <td align="left" xml:id="p4.1.1.2"><inline-block vattach="top" xml:id="p4.1.1.2.1"> <p xml:id="p4.1.1.2.1.1">Db</p> </inline-block></td> </tr>`
+% row:     has `<tr backgroundcolor="#00FF00" xml:id="p4.1.2"> <td align="left" thead="row" xml:id="p4.1.2.1"><text backgroundcolor="#00FF00" xml:id="p4.1.2.1.1">Dc</text></td> <td align="left" xml:id="p4.1.2.2"><inline-block backgroundcolor="#00FF00" vattach="top" xml:id="p4.1.2.2.1"> <p xml:id="p4.1.2.2.1.1">Dd</p> </inline-block></td> </tr>`
+% row:     has `<tr backgroundcolor="#FF0000" xml:id="S0.T1.2.1"> <td align="left" thead="column" xml:id="S0.T1.2.1.1"><text backgroundcolor="#FF0000" xml:id="S0.T1.2.1.1.1">Ea</text></td> <td align="left" thead="column" xml:id="S0.T1.2.1.2"><text backgroundcolor="#FF0000" xml:id="S0.T1.2.1.2.1">Eb</text></td> </tr>`
+% row:     has `<tr xml:id="S0.T1.2.2"> <td align="left" xml:id="S0.T1.2.2.1">Ec</td> <td align="left" backgroundcolor="#00FF00" xml:id="S0.T1.2.2.2"><text backgroundcolor="#00FF00" xml:id="S0.T1.2.2.2.1">Ed</text></td> </tr>`
+% row:     has `<tr backgroundcolor="#FF0000" xml:id="tab1.1.1"> <td align="left" xml:id="tab1.1.1.1"><text backgroundcolor="#FF0000" xml:id="tab1.1.1.1.1">Fa</text></td> <td align="left" xml:id="tab1.1.1.2"><text backgroundcolor="#FF0000" xml:id="tab1.1.1.2.1">Fb</text></td> </tr>`
+% row:     has `<tr backgroundcolor="#00FF00" xml:id="tab1.1.2"> <td align="left" xml:id="tab1.1.2.1"><text backgroundcolor="#00FF00" xml:id="tab1.1.2.1.1">Fc</text></td> <td align="left" xml:id="tab1.1.2.2"><text backgroundcolor="#00FF00" xml:id="tab1.1.2.2.1">Fd</text></td> </tr>`
+% row:     has `<tr xml:id="p5.1.1"> <td align="left" backgroundcolor="#FF0000" xml:id="p5.1.1.1"><tabular vattach="middle" xml:id="p5.1.1.1.1"> <tr xml:id="p5.1.1.1.1.1"> <td align="left" backgroundcolor="#00FF00" xml:id="p5.1.1.1.1.1.1"><text backgroundcolor="#00FF00" xml:id="p5.1.1.1.1.1.1.1">Ga</text></td> </tr>`
+% row:     has `<tr xml:id="p6.1.1"> <td align="left" backgroundcolor="#FF0000" xml:id="p6.1.1.1"><inline-block class="ltx_minipage" vattach="middle" width="56.9pt" xml:id="p6.1.1.1.1"> <p xml:id="p6.1.1.1.1.1"><text backgroundcolor="#FF0000" xml:id="p6.1.1.1.1.1.1">Ha</text></p> </inline-block></td> <td align="left" backgroundcolor="#808080" xml:id="p6.1.1.2"><text backgroundcolor="#808080" xml:id="p6.1.1.2.1">Hb</text></td> </tr>`
+\documentclass[onecolumn]{mnras}
+\usepackage{tabularx,longtable}
+\PassOptionsToPackage{table}{xcolor}
+\usepackage{xcolor}
+\begin{document}
+\begin{tabular}{l>{\columncolor{yellow}}l}\cellcolor{red}Aa & Ab\\ \rowcolor{green}Ac & Ad\\ Ae & \cellcolor{cyan}\\ \multicolumn{2}{c}{\cellcolor{pink}Af}\end{tabular}
+
+\begin{tabular*}{5cm}{ll}\rowcolor{red}Ba & Bb\\Bc & \cellcolor{green}Bd\end{tabular*}
+
+$\begin{array}{cc}\cellcolor{red}1 & 2\\ \rowcolor{green}3 & 4\end{array}$
+
+\begin{tabularx}{5cm}{lX}\cellcolor{red}Da & Db\\ \rowcolor{green}Dc & Dd\end{tabularx}
+
+\begin{longtable}{ll}\rowcolor{red}Ea & Eb\\ \endhead Ec & \cellcolor{green}Ed\end{longtable}
+
+\begin{table}[h]\rowcolors{1}{red}{green}\begin{tabular}{ll}Fa & Fb\\Fc & Fd\end{tabular}\end{table}
+
+\begin{tabular}{ll}\cellcolor{red}\begin{tabular}{l}\cellcolor{green}Ga\end{tabular} & Gb\end{tabular}
+
+\begin{tabular}{ll}\begin{minipage}{2cm}\cellcolor{red}Ha\end{minipage} & \cellcolor[gray]{0.5}Hb\end{tabular}
+\end{document}
