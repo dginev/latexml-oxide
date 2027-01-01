@@ -1,0 +1,73 @@
+% Every float environment of tufte-book with float.sty, algorithm and capt-of: with float.sty the class sets
+% `\@tufte@orig@float` again (tufte-common.def:1932) and gives algorithm a style of its own (:1984-1989); a paper's own
+% float still has the class's `\caption`, `\newfloat`'s, algorithm's and `\captionof` the package's.
+% oracle:  pdflatex 0 `!`: the captions, numbers and references in the rows
+% engines: rust MAIN1763 = Fatal PushbackLimit (the own floats); 0.8.0 = the caption with an offset is "["
+% status:  RED (MAIN1763) -> GREEN (BINDGAPS)
+% requires: tufte-book.cls
+% requires: float.sty
+% requires: algorithm.sty
+% requires: capt-of.sty
+% row:     errors 0
+% row:     warnings 1
+% row:     count 4 `<figure `
+% row:     count 3 `<table `
+% row:     count 6 `<float `
+% row:     has `labels="LABEL:fa" xml:id="Chx1.F1"`
+% row:     has `<caption><tag close=": ">Figure 1</tag>Cfa</caption>`
+% row:     has `<toccaption><tag close=" ">1</tag>Sfa</toccaption>`
+% row:     has `labels="LABEL:wa"`
+% row:     has `<caption><tag close=": ">Figure 2</tag>Cwa</caption>`
+% row:     has `labels="LABEL:ma" xml:id="Chx1.F3"`
+% row:     has `<caption><tag close=": ">Figure 3</tag>Cma</caption>`
+% row:     has `labels="LABEL:oa"`
+% row:     has `<caption><tag close=": ">Figure 4</tag>Coa</caption>`
+% row:     has `labels="LABEL:ca" xml:id="Chx1.F5"`
+% row:     has `<caption><tag close=": ">Figure 5</tag>Cca</caption>`
+% row:     has `<toccaption><tag close=" ">5</tag>Sca</toccaption>`
+% row:     has `labels="LABEL:ta"`
+% row:     has `<caption><tag close=": ">Table 1</tag>Cta</caption>`
+% row:     has `labels="LABEL:tm" xml:id="Chx1.T2"`
+% row:     has `<caption><tag close=": ">Table 2</tag>Ctm</caption>`
+% row:     has `labels="LABEL:ct" xml:id="Chx1.T3"`
+% row:     has `<caption><tag close=": ">Table 3</tag>Cct</caption>`
+% row:     has `labels="LABEL:ha"`
+% row:     has `<caption><tag close=" ">Scheme 1</tag>Cha</caption>`
+% row:     has `<toccaption><tag close=" ">1</tag>Sha</toccaption>`
+% row:     has `labels="LABEL:pa" xml:id="program1"`
+% row:     has `<caption><tag close=" "><text font="bold">Program 1</text></tag> Cpa</caption>`
+% row:     has `labels="LABEL:pb"`
+% row:     has `<caption><tag close=" "><text font="bold">Program 2</text></tag> Cpb</caption>`
+% row:     has `<toccaption><tag close=" ">2</tag>Spb</toccaption>`
+% row:     has `labels="LABEL:la" xml:id="algorithm1"`
+% row:     has `<caption><tag close=" "><text font="bold">Algorithm 1</text></tag> Cla</caption>`
+% row:     has `labels="LABEL:lb"`
+% row:     has `<caption><tag close=" "><text font="bold">Algorithm 2</text></tag> Clb</caption>`
+% row:     has `<toccaption><tag close=" ">2</tag>Slb</toccaption>`
+% row:     lacks `3pt`
+\documentclass{tufte-book}
+\usepackage{float,capt-of,algorithm}
+\newfloat{program}{htbp}{lop}\floatname{program}{Program}
+\makeatletter
+\newcounter{scheme}\def\fps@scheme{tbp}\def\ftype@scheme{8}\def\ext@scheme{los}\def\fnum@scheme{Scheme~\thescheme}
+\newenvironment{scheme}[1][htbp]{\begin{@tufte@float}[#1]{scheme}{}}{\end{@tufte@float}}
+\newenvironment{widefig}[1][htbp]{\begin{@tufte@float}[#1]{figure}{star}}{\end{@tufte@float}}
+\makeatother
+\begin{document}
+\chapter{Chap}
+\begin{figure}Bfa \label{fa}\caption[Sfa][3pt]{Cfa}\end{figure}
+\begin{figure*}[t]Bwa \caption{Cwa}\label{wa}\end{figure*}
+\begin{marginfigure}Bma \caption{Cma}\label{ma}\end{marginfigure}
+\begin{widefig}Boa \label{oa}\caption[][3pt]{Coa}\end{widefig}
+\begin{fullwidth}Bca \captionof{figure}[Sca]{Cca}\label{ca}\end{fullwidth}
+\begin{table}[h]Bta \caption{Cta}\label{ta}\end{table}
+\begin{margintable}Btm \caption{Ctm}\label{tm}\end{margintable}
+\begin{minipage}{4cm}Bct \captionof{table}{Cct}\label{ct}\end{minipage}
+\begin{scheme}Bha \caption[Sha]{Cha}\label{ha}\end{scheme}
+\begin{program}Bpa \caption{Cpa}\label{pa}\end{program}
+\begin{program*}[t]Bpb \caption[Spb]{Cpb}\label{pb}\end{program*}
+\begin{algorithm}Bla \caption{Cla}\label{la}\end{algorithm}
+\begin{algorithm}[t]Blb \caption[Slb]{Clb}\label{lb}\end{algorithm}
+Figures \ref{fa}, \ref{wa}, \ref{ma}, \ref{oa}, \ref{ca}; tables \ref{ta}, \ref{tm}, \ref{ct}; scheme \ref{ha};
+programs \ref{pa}, \ref{pb}; algorithms \ref{la}, \ref{lb}.
+\end{document}

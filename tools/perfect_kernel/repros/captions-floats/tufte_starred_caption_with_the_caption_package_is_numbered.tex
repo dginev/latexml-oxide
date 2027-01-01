@@ -1,0 +1,14 @@
+% tufte's own `\caption` (tufte-common.def:1247) knows no star, with the caption package loaded too: in a wide float it
+% stores "*" as the caption, which takes a number, and the braces after it are text of the float. Ours reads
+% `\caption*` as the caption package's, without a number, so the figures after it are one too low.
+% oracle:  pdflatex 0 `!`: "One. Alpha", "Figure 1: *", "Figure 2: Beta"; "See 2."
+% engines: rust MAIN1763, BINDGAPS = 0 Errors, caption "Alpha" without a number, "Figure 1: Beta"; 0.8.0 the same
+% expect:  0 errors; the figure labelled b is number 2
+% status:  RED (row TUFTESTARCAP)
+\documentclass{tufte-handout}
+\usepackage{caption}
+\begin{document}
+\begin{figure}One.\caption*{Alpha}\end{figure}
+\begin{figure}Two.\caption{Beta}\label{b}\end{figure}
+See \ref{b}.
+\end{document}

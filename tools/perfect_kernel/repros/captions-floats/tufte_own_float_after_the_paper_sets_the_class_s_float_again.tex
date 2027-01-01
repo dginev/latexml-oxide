@@ -1,0 +1,26 @@
+% A paper that sets tufte's names for LaTeX's float again (`\@tufte@orig@float`, tufte-common.def:1195, as the class does
+% itself at :1932) keeps the caption and the label of a float it builds on `{@tufte@float}`: the class's `\caption` stands
+% from :1247 on, whatever command opens the float.
+% oracle:  pdflatex 0 `!`: "Figure 1: One", "Figure 2: Two"; "See 1, 2."
+% engines: rust MAIN1763 = Fatal PushbackLimit; BINDGAPSr0 = no caption, no label, "Figure 1: Two", 0 Errors; 0.8.0 = as TeX
+% status:  RED (MAIN1763, BINDGAPSr0) -> GREEN (BINDGAPS)
+% requires: tufte-handout.cls
+% row:     errors 0
+% row:     warnings 1
+% row:     count 1 `<figure `
+% row:     count 1 `<float `
+% row:     has `labels="LABEL:a"`
+% row:     has `<caption><tag close=": ">Figure 1</tag>One</caption>`
+% row:     has `<toccaption><tag close=" ">1</tag>Sh</toccaption>`
+% row:     has `labels="LABEL:b" xml:id="S0.F2"`
+% row:     has `<caption><tag close=": ">Figure 2</tag>Two</caption>`
+\documentclass{tufte-handout}
+\makeatletter
+\AtBeginDocument{\let\@tufte@orig@float\@float\let\@tufte@orig@endfloat\end@float}
+\newenvironment{widefig}[1][htbp]{\begin{@tufte@float}[#1]{figure}{star}}{\end{@tufte@float}}
+\makeatother
+\begin{document}
+\begin{widefig}Fa\caption[Sh]{One}\label{a}\end{widefig}
+\begin{figure}Fb\caption{Two}\label{b}\end{figure}
+See \ref{a}, \ref{b}.
+\end{document}

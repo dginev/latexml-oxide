@@ -1,0 +1,84 @@
+% Every float environment of tufte-handout in one document, algorithm2e's beside them: the class's wide and margin floats
+% with each placement and offset argument, a paper's own on `{@tufte@float}` and `{@tufte@margin@float}`, no caption, and
+% the four forms of the class's `\caption`. The class stores the label of a wide float (tufte-common.def:1215, :1248), so
+% it may stand before the caption.
+% oracle:  pdflatex 0 `!`: the captions, numbers and references in the rows
+% engines: rust MAIN1763 = Fatal PushbackLimit (the own floats); 0.8.0 = a caption with an offset is "["
+% status:  RED (MAIN1763) -> GREEN (BINDGAPS)
+% requires: tufte-handout.cls
+% requires: algorithm2e.sty
+% row:     errors 0
+% row:     warnings 1
+% row:     count 10 `<figure `
+% row:     count 3 `<table `
+% row:     count 4 `<float `
+% row:     has `labels="LABEL:fa" xml:id="S0.F1"`
+% row:     has `<caption><tag close=": ">Figure 1</tag>Cfa</caption>`
+% row:     has `labels="LABEL:fb"`
+% row:     has `<caption><tag close=": ">Figure 2</tag>Cfb</caption>`
+% row:     has `<toccaption><tag close=" ">2</tag>Sfb</toccaption>`
+% row:     has `labels="LABEL:fc"`
+% row:     has `<caption><tag close=": ">Figure 3</tag>Cfc</caption>`
+% row:     has `<toccaption><tag close=" ">3</tag>Sfc</toccaption>`
+% row:     has `labels="LABEL:fd"`
+% row:     has `<caption><tag close=": ">Figure 4</tag>Cfd</caption>`
+% row:     has `labels="LABEL:wa" xml:id="S0.F5"`
+% row:     has `<caption><tag close=": ">Figure 5</tag>Cwa</caption>`
+% row:     has `labels="LABEL:wb"`
+% row:     has `<caption><tag close=": ">Figure 6</tag>Cwb</caption>`
+% row:     has `<toccaption><tag close=" ">6</tag>Swb</toccaption>`
+% row:     has `labels="LABEL:ma" xml:id="S0.F7"`
+% row:     has `<caption><tag close=": ">Figure 7</tag>Cma</caption>`
+% row:     has `labels="LABEL:mb" xml:id="S0.F8"`
+% row:     has `<caption><tag close=": ">Figure 8</tag>Cmb</caption>`
+% row:     has `<toccaption><tag close=" ">8</tag>Smb</toccaption>`
+% row:     has `labels="LABEL:oa"`
+% row:     has `<caption><tag close=": ">Figure 9</tag>Coa</caption>`
+% row:     has `<toccaption><tag close=" ">9</tag>Soa</toccaption>`
+% row:     has `labels="LABEL:sa" xml:id="S0.F10"`
+% row:     has `<caption><tag close=": ">Figure 10</tag>Csa</caption>`
+% row:     has `labels="LABEL:ta" xml:id="S0.T1"`
+% row:     has `<caption><tag close=": ">Table 1</tag>Cta</caption>`
+% row:     has `labels="LABEL:tw"`
+% row:     has `<caption><tag close=": ">Table 2</tag>Ctw</caption>`
+% row:     has `labels="LABEL:tm" xml:id="S0.T3"`
+% row:     has `<caption><tag close=": ">Table 3</tag>Ctm</caption>`
+% row:     has `<toccaption><tag close=" ">3</tag>Stm</toccaption>`
+% row:     has `labels="LABEL:ha"`
+% row:     has `<caption><tag close=" ">Scheme 1</tag>Cha</caption>`
+% row:     has `labels="LABEL:hb"`
+% row:     has `<caption><tag close=" ">Scheme 2</tag>Chb</caption>`
+% row:     has `<toccaption><tag close=" ">2</tag>Shb</toccaption>`
+% row:     has `labels="LABEL:xa" xml:id="algorithm1"`
+% row:     has `<caption><tag close=": "><text font="bold">Algorithm 1</text></tag>Cxa</caption>`
+% row:     lacks `3pt`
+\documentclass{tufte-handout}
+\usepackage{algorithm2e}
+\makeatletter
+\newcounter{scheme}\def\fps@scheme{tbp}\def\ftype@scheme{8}\def\ext@scheme{los}\def\fnum@scheme{Scheme~\thescheme}
+\newenvironment{scheme}[1][htbp]{\begin{@tufte@float}[#1]{scheme}{}}{\end{@tufte@float}}
+\newenvironment{widefig}[1][htbp]{\begin{@tufte@float}[#1]{figure}{star}}{\end{@tufte@float}}
+\newenvironment{sidefig}[1][-1.2ex]{\begin{@tufte@margin@float}[#1]{figure}}{\end{@tufte@margin@float}}
+\makeatother
+\begin{document}
+\begin{figure}Bfa \caption{Cfa}\label{fa}\end{figure}
+\begin{figure}[h]Bfb \label{fb}\caption[Sfb]{Cfb}\end{figure}
+\begin{figure}[!htb]\caption[Sfc][3pt]{Cfc}\label{fc}Bfc \end{figure}
+\begin{figure}[b]\setfloatalignment{t}\forceversofloat Bfd \caption[][3pt]{Cfd}\label{fd}\end{figure}
+\begin{figure}[p]Bnone \end{figure}
+\begin{figure*}Bwa \caption{Cwa}\label{wa}\end{figure*}
+\begin{figure*}[b]Bwb \label{wb}\caption[Swb][3pt]{Cwb}\end{figure*}
+\begin{marginfigure}Bma \caption{Cma}\label{ma}\end{marginfigure}
+\begin{marginfigure}[2ex]Bmb \caption[Smb]{Cmb}\label{mb}\end{marginfigure}
+\begin{widefig}[t]Boa \caption[Soa][3pt]{Coa}\label{oa}\end{widefig}
+\begin{sidefig}[1ex]Bsa \caption{Csa}\label{sa}\end{sidefig}
+\begin{table}Bta \caption{Cta}\label{ta}\end{table}
+\begin{table*}[t]Btw \label{tw}\caption[][3pt]{Ctw}\end{table*}
+\begin{margintable}[1cm]Btm \caption[Stm]{Ctm}\label{tm}\end{margintable}
+\begin{scheme}Bha \label{ha}\caption{Cha}\end{scheme}
+\begin{scheme}[b]Bhb \caption[Shb][3pt]{Chb}\label{hb}\end{scheme}
+\begin{algorithm}[t]Bxa \caption{Cxa}\label{xa}\end{algorithm}
+\begin{fullwidth}Bfull.\end{fullwidth}
+Figures \ref{fa}, \ref{fb}, \ref{fc}, \ref{fd}, \ref{wa}, \ref{wb}, \ref{ma}, \ref{mb}, \ref{oa}, \ref{sa};
+tables \ref{ta}, \ref{tw}, \ref{tm}; schemes \ref{ha}, \ref{hb}; algorithm \ref{xa}.
+\end{document}

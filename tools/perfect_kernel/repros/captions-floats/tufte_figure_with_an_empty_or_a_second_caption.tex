@@ -1,0 +1,15 @@
+% In a tufte `{figure}`, `{figure*}`, `{table}` or `{table*}` the class prints one caption, the last stored, and none where
+% it is empty (tufte-common.def:1207-1213, :1267), so an empty caption steps no counter and two captions step it once. Our
+% kernel begins these floats (its `{figure}` is locked) and sets each `\caption` as it is read: later numbers are too high.
+% oracle:  pdflatex 0 `!`: "Figure 1: Bb", "Table 1: Cc"; "See 1, 1."
+% engines: rust MAIN1763, BINDGAPS = 0 Errors, "Figure 1", "Figure 2: Aa", "Figure 3: Bb", "Table 1", "Table 2: Cc"; 0.8.0 the same
+% expect:  0 errors; the figure labelled b has the one caption "Figure 1: Bb", the table labelled c "Table 1: Cc"
+% status:  RED (row TUFTEEMPTYCAP)
+\documentclass{tufte-handout}
+\begin{document}
+\begin{figure}One.\caption{}\end{figure}
+\begin{figure}Two.\caption{Aa}\caption{Bb}\label{b}\end{figure}
+\begin{table*}Three.\caption{}\end{table*}
+\begin{table}Four.\caption{Cc}\label{c}\end{table}
+See \ref{b}, \ref{c}.
+\end{document}
