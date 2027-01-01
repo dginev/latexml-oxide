@@ -11885,6 +11885,11 @@ pdflatex: "Body e^s.". Perl (with `--preload=ar5iv.sty` and the ar5iv bindings):
 the document. Rust (62zg, biblatex_sty.rs): no global `\sort`. Witness 2609.39511 (97 errors). Guard
 `perfect_kernel_batch61::biblatex_leaves_sort_to_the_document`.
 
+The same binding's `\key` (biblatex.sty has none), `\keyword` (:1058-1060; biblatex.sty:9390 sets it in `\defbibfilter`'s
+group) and our `\except` (biblatex.sty:14485, in `\DefaultInheritance`'s) refused or overwrote a paper's own, and `\keyword`
+took its words to the title page: none is defined in the document now (2405.09412, 2605.30732, 2412.05265). Repros
+`index-bib/biblatex_group_names_{are_the_papers,defined_before_it,undefined_in_document}.tex`.
+
 ## 506. `{IEEEeqnarraybox*}` is undefined, and the box reads no options
 
 IEEEtran.cls.ltxml:313-317 defines `\IEEEeqnarrayboxm`/`\IEEEeqnarrayboxt` as `OptionalMatch:* {}` and no starred

@@ -1,0 +1,21 @@
+% A paper's (or a class's) \key, \keyword and \except made before biblatex is loaded stay as they were.
+% witness: 2405.09412 (\key before the package)
+% oracle:  pdflatex 0 errors: "We sum aK + b with the deadly triad, K, x exc y and more."
+% engines: rust MAIN1809 = 2 errors, "with the , , x nd more"
+% expect:  0 errors; the paragraph as written
+% status:  RED (MAIN1809) -> GREEN (BIBNAMES)
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<equation xml:id="S0.Ex1"> <Math mode="display" tex="a_{\text{K}}+b"`
+% row:     has `<p xml:id="p1.2">with the <text font="bold" xml:id="p1.2.1">deadly triad</text>, <text class="ltx_markedasmath" xml:id="p1.2.2">K</text>, <Math content-tex="x\except y" mode="inline" tex="x\operatorname{exc}y"`
+% row:     lacks `<classification`
+\documentclass{article}
+\usepackage{amsmath}
+\newcommand{\key}{\text{K}}
+\def\keyword#1{\textbf{#1}}
+\DeclareMathOperator{\except}{exc}
+\usepackage{biblatex}
+\begin{document}
+We sum \[ a_{\key} + b \] with the \keyword{deadly triad}, $\key$, $x \except y$ and more.
+\end{document}

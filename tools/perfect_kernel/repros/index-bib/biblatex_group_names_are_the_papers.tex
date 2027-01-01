@@ -1,0 +1,40 @@
+% biblatex.sty has no \key, and sets \keyword and \except only in the groups of \defbibfilter (:9390) and
+% \DefaultInheritance (:14485): a paper defines its own, by any definer, and both declarators still read theirs.
+% witness: 2405.09412, 2605.30732 (\key eats the `$` or brace after it), 2412.05265 (\keyword moved to the title page)
+% oracle:  pdflatex 0 errors: "We sum aK + b with the deadly triad, K, x exc y and more. …"
+% engines: rust MAIN1809 = 3 errors, 2 warnings, "keywords deadly triad" on the title page
+% expect:  0 errors; every paragraph as written
+% status:  RED (MAIN1809) -> GREEN (BIBNAMES)
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<equation xml:id="S0.Ex1"> <Math mode="display" tex="a_{\text{K}}+b"`
+% row:     has `<p xml:id="p1.2">with the <text font="bold" xml:id="p1.2.1">deadly triad</text>, <text class="ltx_markedasmath" xml:id="p1.2.2">K</text>, <Math content-tex="x\except y" mode="inline" tex="x\operatorname{exc}y"`
+% row:     has `<p xml:id="p2.1">renewed R, R(x), R.</p> </para> <para xml:id="p3"> <p xml:id="p3.1">def D, D(x), D.</p> </para> <para xml:id="p4"> <p xml:id="p4.1">provided P, P(x), N(y).</p> </para> <para xml:id="p5"> <p xml:id="p5.1">Keywords: alpha, beta!</p>`
+% row:     lacks `<classification`
+\documentclass{article}
+\usepackage{amsmath}
+\usepackage{biblatex}
+\newcommand{\key}{\text{K}}
+\newcommand{\keyword}[1]{\textbf{#1}}
+\DeclareMathOperator{\except}{exc}
+\defbibfilter{f}{type=book or keyword=x}
+\defbibfilter{g}{\( \type{book} \or \keyword{x} \) \and \not \category{c}}
+\DeclareDataInheritance{book}{inbook}{\inherit{title}{booktitle}\noinherit{note}}
+\DefaultInheritance[\except{*}{online}{all=false}]{all=true,override=false}
+\begin{document}
+We sum \[ a_{\key} + b \] with the \keyword{deadly triad}, $\key$, $x \except y$ and more.
+
+{\renewcommand{\key}{R}\renewcommand{\keyword}[1]{R(#1)}\renewcommand{\except}{R}renewed \key, \keyword{x}, \except. }
+
+{\def\key{D}\def\keyword#1{D(#1)}\def\except{D}def \key, \keyword{x}, \except. }
+
+{\let\key\undefined\let\keyword\undefined\let\except\undefined
+\providecommand{\key}{P}\providecommand{\keyword}[1]{P(#1)}\NewDocumentCommand{\except}{m}{N(#1)}provided
+\key, \keyword{x}, \except{y}. }
+
+{\let\keyword\undefined\newenvironment{keyword}{Keywords: }{!}\begin{keyword}alpha, beta\end{keyword} }
+
+\printbibliography[filter=f]
+\printbibliography[filter=g]
+\end{document}
