@@ -1,0 +1,33 @@
+% witness: 2512.08917 (an `annote` of its .bib, which no style sets), 2006.16998 (`\def令#1#2{…}`, then `令ˆ\hat`): an accent
+%          comes to stand in text by other faults of ours, and pdflatex sets both papers with 0 `!`
+% oracle:  invalid input: pdflatex + bibtex (TL 2025) 8 `!`, one for each accent written in text but the inner one of \bar:
+%          "Package amsmath Error: \hat allowed only in math mode" (amsmath.sty:829)
+% expect:  0 errors; the kernel accents' Warning "\hat should only appear in math mode", twice where a title or a caption is
+%          set twice; every accent on the page. The Error waits for the owner's ruling (row ACCENTINTEXT).
+% status:  GREEN (MAIN1792, MAIN1801), RED (MATHACCENTr0: 10 errors beside the 10 warnings) -> GREEN (MATHACCENTr1)
+%          (the `.bib` title, which the page's run reads: `perfect_kernel_batchequalhatams::an_accent_in_a_bib_title_warns`)
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     warnings 10
+% row:     count 1 `text="hat@([h])"`
+% row:     has `<Math mode="inline" text="hat@([t])" xml:id="S1.p1.m1">`
+% row:     has `<Math mode="inline" text="bar@(tilde@([u]))" xml:id="S1.p2.m1">`
+% row:     has `<Math mode="inline" text="check@([f])" xml:id="footnote1.m1">`
+% row:     has `<Math mode="inline" text="dot@([c])" xml:id="S1.p3.m1">`
+% row:     has `<Math mode="inline" text="ddot@([m])" xml:id="S1.p3.m2.m1">`
+% row:     count 2 `text="acute@([p])"`
+\documentclass{article}
+\usepackage{amsmath}
+\begin{document}
+\section{H \hat{h}}
+T \hat{t}
+
+U \bar{\tilde{u}}
+
+N\footnote{F \check{f}}
+\begin{tabular}{cc}\dot{c}&C\end{tabular}
+$m_{\mbox{M \ddot{m}}}$ \cite{k}
+\begin{figure}D\caption{P \acute{p}}\end{figure}
+\bibliographystyle{plain}
+\bibliography{accent_in_text_warns_as_the_kernels}
+\end{document}

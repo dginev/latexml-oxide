@@ -15,8 +15,8 @@ LoadDefinitions!({
   DefMath!("\\ddddot{}", "\u{02D9}\u{02D9}\u{02D9}\u{02D9}", operator_role => "OVERACCENT");
 
   // Perl: \lx@if@isaccent{thing}{true}{false}
-  // Checks if thing is a single token whose definition has exactly 1 parameter. amsmath's accents are robust
-  // (amsmath.sty:758 `\MakeRobust`): `\hat` is `\protect \hat␣`, its argument read by `\hat␣`.
+  // Checks if thing is a single token whose definition has exactly 1 parameter, or an amsmath accent: `\hat` is
+  // `\protect \hat␣` (amsmath.sty:758), its argument read by `\hat␣`'s `\mathaccentV` (1411.6913, 1905.08268, 2203.08591).
   DefMacro!("\\lx@if@isaccent{}{}{}", sub[(thing, true_branch, false_branch)] {
     let toks = thing.unlist();
     let mut definition = match toks.as_slice() {
@@ -26,7 +26,8 @@ LoadDefinitions!({
     if let Some(inner) = definition.as_deref().and_then(amsmath_sty::robust_wrapper_target) {
       definition = lookup_definition(&inner)?;
     }
-    let is_accent = definition.is_some_and(|defn| defn.get_num_args() == 1);
+    let is_accent = definition
+      .is_some_and(|defn| defn.get_num_args() == 1 || amsmath_sty::awaits_its_accentee(&*defn));
     if is_accent {
       Ok(true_branch)
     } else {
