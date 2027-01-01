@@ -4,7 +4,7 @@
 use std::{cell::RefCell, rc::Rc};
 
 use latexml_core::{
-  T_CS,
+  BoxOps, T_CS,
   common::{
     arena::SymStr,
     error::{REPORT, Result},
@@ -20,7 +20,7 @@ use latexml_core::{
   gullet::{mouth_depth, pushback_is_empty, pushback_len, with_pushback},
   keyvals::KeyVals,
   state::{self, MeaningAssigned, if_stack_depth, lookup_conditional, lookup_definition},
-  stomach::{field_position_encloses, field_token_encloses, token_stack_depth},
+  stomach::{field_position_encloses, field_token_encloses, token_stack_depth, with_box_list},
   token::{
     Catcode, FieldCover, FieldInvocation, TOKEN_EXPANDAFTER, Token, field_cover_pending,
     field_prov_field, field_prov_pos, set_field_notes_hook,
@@ -29,6 +29,7 @@ use latexml_core::{
 };
 
 use super::{
+  emitter::OMIT,
   events::BreakKind,
   group_steps::{FieldFrames, GroupNotes},
   rehearsal::footnote_counter,
@@ -112,6 +113,7 @@ impl FieldNotes {
       groups,
       conditionals: self.conditionals.clone(),
       chains: self.chains.clone(),
+      omits: self.omits.clone(),
       unlike: Vec::new(),
     }
   }
@@ -207,6 +209,9 @@ pub struct FieldNotes {
   /// what the expandable primitives read ([`FieldFrames::chains`]), and the last expansion of a field token, as far as it read
   chains:            Vec<(u16, u16)>,
   chain_read:        (u16, u16),
+  /// where an `\omit` no alignment read began a row of the author table ([`FieldFrames::omits`]), and the row's first box
+  omits:             Vec<u16>,
+  row_at:            usize,
   /// how many conditionals the last expansion left open
   conditionals_open: usize,
   /// `\c@footnote` as the last invocation left it (`None`: the format has none), and the positions `start..end` of the
@@ -910,6 +915,42 @@ fn read_lead(waiting: Option<u16>, expanded: Option<(u16, Token)>) -> Option<u16
   }
 }
 
+impl FieldNotes {
+  /// Whether the author table's row holds only spaces and `\hline`s so far, in no group: where TeX looks for an `\omit`
+  /// (tex.web §785).
+  fn at_a_row_start(&self) -> bool {
+    state::get_frame_depth() == self.depth
+      && with_box_list(|boxes| {
+        (boxes.iter().skip(self.row_at))
+          .all(|digested| digested.get_property_bool("isSpace") || holds_only_a_rule(digested))
+      })
+  }
+}
+
+/// Whether `digested` is an `\hline` no alignment took, in its `\noalign` group or not.
+fn holds_only_a_rule(digested: &Digested) -> bool {
+  match digested.data() {
+    DigestedData::List(list) => {
+      let boxes = &list.borrow().boxes;
+      let empty = |digested: &Digested| digested.to_string().is_empty();
+      boxes.iter().any(holds_only_a_rule)
+        && (boxes.iter()).all(|digested| holds_only_a_rule(digested) || empty(digested))
+    },
+    _ => digested.get_property_bool("isHorizontalRule"),
+  }
+}
+
+/// Note that the command being digested ends a row of the author table (`rehearsal::cell_ends`), its own box the last of it.
+pub(super) fn field_row_ends() {
+  let boxes = with_box_list(|boxes| boxes.len());
+  FIELD_NOTES.with(|notes| {
+    let notes = &mut *notes.borrow_mut();
+    if state::get_frame_depth() == notes.depth {
+      notes.row_at = boxes + 1;
+    }
+  });
+}
+
 /// What the hook hears ([`token::FieldNotesHook`]).
 fn field_notes_after(token: &Token, cover: FieldCover, invocation: FieldInvocation<'_>) {
   match invocation {
@@ -961,6 +1002,9 @@ fn field_invocation(token: &Token, cover: FieldCover, result: &[Digested]) {
     // (the expansions before it, read at a declaration or by a prefix; the prefixes waiting for it, then for the next)
     notes.read_expanded = notes.expanded.take();
     notes.lead_read = notes.lead.take();
+    if result.is_empty() && token.defined_as(&T_CS!(OMIT)) && notes.at_a_row_start() {
+      notes.omits.push(pos);
+    }
     if waiting {
       notes.lead = read_lead(notes.lead_read, notes.read_expanded).or(Some(pos));
     }

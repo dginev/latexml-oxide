@@ -1,0 +1,21 @@
+% A `\multicolumn` that begins no cell stays an Error: after text, in a group, outside the author block.
+% oracle:  pdflatex 6 errors, the first "Misplaced \omit"
+% engines: rust 0.8.0, MAIN1770 2 Errors
+% expect:  as on MAIN1770
+% status:  GREEN (MAIN1770) -> GREEN
+% preload: ar5iv.sty
+% row:     errors 2
+% row:     warnings 0
+% row:     count 4 `<creator `
+% row:     has `<personname>Ann Able</personname> <contact class="ltx_author_line" name="Affiliation: " role="affiliation">Dept X, Univ A </contact>`
+% row:     has `<personname>Bob Baker</personname> <contact class="ltx_author_line" name="Affiliation: " role="affiliation"><text fontsize="90%" xml:id="id1">Univ B</text></contact>`
+% row:     has `<personname>Cat Cole</personname> <contact class="ltx_author_line" name="Affiliation: " role="affiliation">Univ C</contact>`
+% row:     has `<personname>Dan Dole</personname> <contact class="ltx_author_line" name="Affiliation: " role="affiliation">Univ D</contact>`
+\documentclass{article}
+\title{T}
+\author{Ann Able \\ Dept X, \multicolumn{1}{c}{Univ A} \and Bob Baker \\ {\small\multicolumn{1}{c}{Univ B}}
+\and Cat Cole \\ \multicolumn{2}{c}{Univ C} \and Dan Dole \\ \multicolumn{1}{c}{Univ D}}
+\begin{document}
+\maketitle
+Body \multicolumn{1}{c}{stray}.
+\end{document}

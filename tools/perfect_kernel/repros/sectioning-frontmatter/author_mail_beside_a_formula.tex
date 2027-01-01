@@ -1,0 +1,13 @@
+% A formula after an e-mail address of the author line, with and without a `\multicolumn` cell.
+% oracle:  pdflatex 0 errors, "ann@a.org α", "bob@b.org β"
+% engines: rust 0.8.0, MAIN1770 each address right, each formula a note of its author, 1 Warning
+% expect:  the formula beside the address, no Warning
+% status:  RED (row AUTHORMAILMATH)
+% preload: ar5iv.sty
+\documentclass{article}
+\usepackage{array}
+\title{T}
+\author{Ann Able \\ ann@a.org $\alpha$ \and Bob Baker \\ \multicolumn{1}{c}{bob@b.org $\beta$}}
+\begin{document}
+\maketitle
+\end{document}

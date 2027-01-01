@@ -1,0 +1,26 @@
+% An affiliation that runs on from one `\multicolumn` cell of the author block into the next, and a list of names in one cell.
+% oracle:  pdflatex 0 errors, "Univ A, / Arles": the comma, the line break, each word's font
+% engines: rust MAIN1770 "Univ A Arles", comma, break and fonts lost; 0.8.0 2 Errors, the first font over both lines
+% expect:  each part of a cell set in its own cell again
+% status:  RED (MAIN1770) -> GREEN
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     count 5 `<creator `
+% row:     has `<personname>Ann <text font="italic" xml:id="id1">Able</text></personname> <contact class="ltx_author_line" name="Affiliation: " role="affiliation"><text font="italic" xml:id="id2">Univ A</text>,<break/><text font="bold" xml:id="id3">Arles</text></contact>`
+% row:     has `<personname>Bob Baker</personname> <contact class="ltx_author_line" name="Affiliation: " role="affiliation">Univ B,<break/><text font="italic" xml:id="id4">Basel</text></contact>`
+% row:     has `<personname>Cat Cole</personname> <contact class="ltx_author_line" name="Affiliation: " role="affiliation"><text font="italic" xml:id="id5">Univ C</text>,<break/>Cork</contact>`
+% row:     has `<personname>Dan Dole</personname> <contact class="ltx_author_line" name="Affiliation: " role="affiliation">Dept D,!<break/><text font="italic" xml:id="id6">Univ D</text>,<break/><text font="italic" xml:id="id7">Delft</text></contact>`
+% row:     has `<personname>Eve Earl</personname> <contact class="ltx_author_line" name="Affiliation: " role="affiliation"><text font="italic" xml:id="id8">Univ E</text></contact>`
+\documentclass{article}
+\usepackage{array}
+\title{T}
+\author{\multicolumn{1}{c}{Ann \textit{Able}$^{1}$, Bob Baker$^{2}$, Cat Cole$^{3}$, Dan Dole$^{4}$, Eve Earl$^{5}$} \\
+\multicolumn{1}{c}{$^{1}$\textit{Univ A},} \\ \multicolumn{1}{c}{\textbf{Arles}} \\
+\multicolumn{1}{c}{$^{2}$Univ B,} \\ \textit{Basel} \\
+$^{3}$\textit{Univ C}, \\ \multicolumn{1}{c}{Cork} \\
+\multicolumn{1}{c<{!}}{$^{4}$Dept D,} \\ \multicolumn{1}{c}{\textit{Univ D},} \\ \multicolumn{1}{>{\itshape}c}{Delft} \\
+\multicolumn{1}{c}{$^{5}$\textit{Univ E}}}
+\begin{document}
+\maketitle
+\end{document}

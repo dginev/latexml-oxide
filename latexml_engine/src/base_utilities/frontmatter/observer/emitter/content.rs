@@ -15,6 +15,7 @@ use super::{
     field_notes::expands_past_next,
     group_steps::FieldFrames,
   },
+  cells::CELL_ENDED,
   emit::leading_spaces,
   plan::reads_as_alignment,
   *,
@@ -353,7 +354,7 @@ pub(super) fn is_cs(t: &Token, name: &str) -> bool {
 
 impl Field<'_> {
   /// The opening braces in `tokens[from..to]` of the groups still open at `to` ([`Groups`]).
-  fn open_groups(&self, from: usize, to: usize) -> Vec<usize> {
+  pub(super) fn open_groups(&self, from: usize, to: usize) -> Vec<usize> {
     self.groups.open(self.tokens, from, to)
   }
 
@@ -470,10 +471,16 @@ impl Field<'_> {
     }
     end = end.min(content.len());
     let end = self.past_chains(start, self.past_held_undefined(end));
-    let (start, end) = self.balanced(start, end, floor)?;
+    let cells = self.cells();
+    let end = self.past_cell_arguments(&cells, start, end)?;
+    let (lead, start, end, closes) = match self.balanced(start, end, floor) {
+      Some((start, end)) => (Vec::new(), start, end, false),
+      None => self.parts_of_cells(&cells, start, end, floor)?,
+    };
     let end = past_closing_fis(content, start, end);
+    let opened = !lead.is_empty();
     // (the group the pieces sit in: its opening brace, and the switches before the first piece in it)
-    let mut tokens = Vec::new();
+    let mut tokens = lead;
     if let Some(switches) = self.group_switches(start, first) {
       tokens.extend_from_slice(&content[switches]);
     }
@@ -494,7 +501,7 @@ impl Field<'_> {
       );
       return None;
     }
-    if cuts.is_empty() && self.held.is_empty() && !apart {
+    if cuts.is_empty() && self.held.is_empty() && !apart && cells.is_empty() {
       tokens.extend_from_slice(&content[start..end]);
     } else {
       // (a script character its rehearsal read outside math, in no formula, an error held there, is the character that rehearsal printed:
@@ -506,6 +513,9 @@ impl Field<'_> {
       let read = |i: &usize| read_apart.as_ref().is_some_and(|read| read[i - start]);
       for i in (start..end).filter(|i| !cut(i) && !read(i)) {
         let t = content[i];
+        if let Some(cell) = cells.iter().find(|cell| cell.at == i) {
+          tokens.extend(cell.begun());
+        }
         if matches!(t.get_catcode(), Catcode::SUPER | Catcode::SUB)
           && self.formula_at(i).is_none()
           && self.held_at(i)
@@ -521,7 +531,17 @@ impl Field<'_> {
         } else {
           tokens.push(t);
         }
+        // (a cell the run starts inside is opened before it)
+        if cells
+          .iter()
+          .any(|cell| cell.end == Some(i + 1) && (start <= cell.at || opened))
+        {
+          tokens.push(T_CS!(CELL_ENDED));
+        }
       }
+    }
+    if closes {
+      tokens.extend([T_END!(), T_CS!(CELL_ENDED)]);
     }
     // (never a run holding an alignment's tab or alignment-only command outside an environment or a formula it holds whole, as
     // the digestion's frames say them (a macro pair's `\bx a&b\\ c&d\ex` is one): digested apart, it is a stray one, an Error
@@ -554,6 +574,7 @@ impl Field<'_> {
     if let Some(stray) = (start..end).find(|&i| {
       self.aligned
         && reads_as_alignment(&content[i])
+        && !cells.iter().any(|cell| cell.at == i)
         && !cuts.iter().any(|&(s, t)| (s..t).contains(&i))
         && !held
           .get_or_insert_with(|| self.held_whole(start, end))
@@ -833,7 +854,7 @@ impl Field<'_> {
     let past_spaces = |i: usize| i + all.get(i..).map_or(0, leading_spaces);
     let (mut start, mut end) = (start.min(all.len()), end.min(all.len()));
     let first = past_spaces(start);
-    if first < end && all[first] == T_CS!("\\end") {
+    if first < end && all[first] == T_CS!(ENV_END) {
       start = past_spaces(skip_group(all, past_spaces(first + 1)));
     }
     start = self.past_open_environment(start.min(end), end);

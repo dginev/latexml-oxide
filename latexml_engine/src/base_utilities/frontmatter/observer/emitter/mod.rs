@@ -22,6 +22,7 @@ use super::{
 mod address_cut;
 // (the emitter's vocabulary, moved unchanged from the old reader by the plan's row "Knowledge in, driver out, one pass"; re-exported by `observer/mod.rs`)
 pub(in crate::base_utilities) mod calls;
+mod cells;
 mod content;
 mod dom;
 mod emit;
@@ -31,6 +32,7 @@ mod plan;
 mod repart;
 
 // (the writer's cut of a block's entry, which the reading checks an in-block contact's entries by: `events::labelled_entries`)
+pub(super) use cells::{OMIT, load as load_cells};
 pub(super) use content::{Field, aligned};
 // (the reading the emitter wrote, which the ledger's JSON shows: `reading::fm_reading_json`)
 pub(super) use emit::emitted_reading;
@@ -41,6 +43,10 @@ pub(in crate::base_utilities) use emit::{
   emitted, names_show_label, setters_recovered, take_digested,
 };
 pub(super) use ink_check::check_inks;
+
+/// What opens and closes an environment in a run of tokens.
+const ENV_BEGIN: &str = "\\begin";
+const ENV_END: &str = "\\end";
 pub(super) use plan::{entry_forms, labelled_start, span_tokens};
 
 /// The content invariant's check on the placed output (`resolver::placed`; the safety net's bar (2)), the last step of

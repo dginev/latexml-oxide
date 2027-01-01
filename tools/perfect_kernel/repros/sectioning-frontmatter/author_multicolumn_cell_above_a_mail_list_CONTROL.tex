@@ -1,0 +1,19 @@
+% A mail list over two lines under a `\multicolumn` cell (2509.23203): the batch's first draft lost two of four addresses.
+% oracle:  pdflatex 0 errors, both names, the group, four addresses
+% engines: rust 0.8.0, MAIN1770 right (no `\omit` Error without the array package)
+% expect:  each address once
+% status:  GREEN (MAIN1770) -> GREEN
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     count 3 `<creator `
+% row:     has `<personname>Kai Yang</personname> <contact class="ltx_author_line" name="Affiliation: " role="affiliation">Group A, City</contact> <contact name="Email: " role="email"><text font="typewriter" xml:id="id1">kyang@a.org</text></contact>`
+% row:     has `<personname>Mu Xu</personname> <contact class="ltx_author_line" name="Affiliation: " role="affiliation">Group A, City</contact> <contact name="Email: " role="email"><text font="typewriter" xml:id="id2">muxu@a.org</text></contact>`
+% row:     has `<contact name="Email: " role="email"><text font="typewriter" xml:id="id3">arthur.ztl@a.org</text></contact> <contact name="Email: " role="email"><text font="typewriter" xml:id="id4">huanlu.wxl@a.org</text></contact>`
+\documentclass{article}
+\title{T}
+\author{Kai Yang \quad Mu Xu \\ \multicolumn{1}{c}{Group A, City} \\
+\texttt{\{kyang, arthur.ztl,} \\ \texttt{huanlu.wxl, muxu\}@a.org}}
+\begin{document}
+\maketitle
+\end{document}

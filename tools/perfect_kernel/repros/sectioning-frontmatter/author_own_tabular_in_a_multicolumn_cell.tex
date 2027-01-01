@@ -1,0 +1,13 @@
+% A tabular of the author's own inside a `\multicolumn` cell of the author line.
+% oracle:  pdflatex 0 errors, "Univ A" over "Paris France"
+% engines: rust 0.8.0, MAIN1770 the table in the author's name, 1 Error, 1 Warning
+% expect:  the table an affiliation of Ann Able, no Error
+% status:  RED (row AUTHORTABLEINCELL)
+% preload: ar5iv.sty
+\documentclass{article}
+\usepackage{array}
+\title{T}
+\author{Ann Able \\ \multicolumn{1}{c}{\begin{tabular}{cc}\multicolumn{2}{c}{Univ A}\\ Paris & France\end{tabular}}}
+\begin{document}
+\maketitle
+\end{document}

@@ -2,7 +2,7 @@
 //! digests its parts again after the names, so in a loop over a counter, `\ifnum\ac<3 \csname\the\ac name\endcsname …`, a run
 //! may print another name or none (2504.13757, 2010.11186).
 
-use std::collections::BTreeSet;
+use std::collections::BTreeMap;
 
 use latexml_core::token::AUTHOR_PROV_POS_MASK;
 
@@ -10,11 +10,12 @@ use super::{
   super::{
     events::{Event, EventKind},
     rehearsal::{footnotes_carried, for_the_check, set_footnotes_carried},
-    resolver::{Assoc, Resolved},
+    resolver::{Assoc, Resolved, entry_span_in},
   },
   content::Field,
   dom::norm,
   emit::{event_run_at, flush_place},
+  plan::contact_key,
   *,
 };
 use crate::base_utilities::frontmatter::classify::SEPARATOR_LINE_BREAKS;
@@ -28,6 +29,8 @@ struct Run {
   at:     (u16, u16),
   kind:   EventKind,
   text:   String,
+  /// the inks in it: a name's one each, several of one command (`\textit{\today}`, its comma parting them)
+  inks:   Vec<String>,
   tokens: Vec<Token>,
   /// whether a conditional read a token of it
   tested: bool,
@@ -43,17 +46,13 @@ fn unlike_inks(
   written: Option<(usize, &Resolved)>,
   mut digest: impl FnMut(&Tokens) -> Result<Option<Vec<Event>>>,
 ) -> Result<Vec<(u16, u16)>> {
-  let mut taken = BTreeSet::new();
-  let mut runs: Vec<Run> = events
-    .iter()
-    .filter_map(|e| run_of(field, events, e, &mut taken))
-    .collect();
+  let mut runs = runs_of(field, events);
   let mut unlike = Vec::new();
   if !runs.iter().any(|run| run.tested) {
     return Ok(unlike);
   }
   if let Some((index, resolved)) = written {
-    runs = in_flush_order(runs, index, resolved);
+    runs = in_flush_order(runs, events, index, resolved);
   }
   let at = |p: u16| usize::from(p).checked_sub(field.base);
   let lead: Vec<Token> = declared
@@ -86,14 +85,18 @@ fn unlike_inks(
 
 /// `runs` of the block at ledger `index` as the flush digests them: the names, then the items as [`flush_place`] has them. Left
 /// out is what the flush writes as its text: an address read in a text ([`super::emit`]'s `item_call`), an ink of neither.
-fn in_flush_order(runs: Vec<Run>, index: usize, resolved: &Resolved) -> Vec<Run> {
+fn in_flush_order(runs: Vec<Run>, events: &[Event], index: usize, resolved: &Resolved) -> Vec<Run> {
   let creators = resolved.creators.iter().filter(|c| c.source == index);
   let names: Vec<String> = creators.map(|c| norm(&c.name)).collect();
   let items: Vec<((u16, u16), &Assoc)> = (resolved.creators.iter())
     .flat_map(|c| c.affiliations.iter().chain(&c.contacts).chain(&c.notes))
     .chain(&resolved.block)
     .filter_map(|item| match item.source {
-      Some((source, Some(span))) if source == index => Some((span, item)),
+      // (its whole entry, as `item_call` writes it: the piece after a comma is its ink too)
+      Some((source, Some(span))) if source == index => {
+        let whole = entry_span_in(events, span, &contact_key(item).1);
+        Some((whole.unwrap_or(span), item))
+      },
       _ => None,
     })
     .collect();
@@ -107,8 +110,9 @@ fn in_flush_order(runs: Vec<Run>, index: usize, resolved: &Resolved) -> Vec<Run>
         .map(|&(_, item)| item)
         .collect();
       // (one no item holds is a part of a name, or what the reading writes as text)
-      let is_named =
-        |name: &String| *name == run.text || holding.is_empty() && name.contains(&run.text);
+      let is_named = |name: &String| {
+        (run.inks.iter()).any(|ink| name == ink || holding.is_empty() && name.contains(ink))
+      };
       if is_name && names.iter().any(is_named) {
         return Some((None, run));
       }
@@ -123,13 +127,31 @@ fn in_flush_order(runs: Vec<Run>, index: usize, resolved: &Resolved) -> Vec<Run>
   placed.into_iter().map(|(_, run)| run).collect()
 }
 
-/// The run `event`'s ink is written from, `None` for one with no ink, no run, or a run an event before it has (`taken`).
-fn run_of(
-  field: &Field,
-  events: &[Event],
-  event: &Event,
-  taken: &mut BTreeSet<(usize, usize)>,
-) -> Option<Run> {
+/// The runs the inks of `events` are written from, each once. The names one command prints (one position of their own:
+/// `\textit{\loc}`, "Paris, France") are one run printing them all, never a name cut out beside another (`\textbf{A, B}`).
+fn runs_of(field: &Field, events: &[Event]) -> Vec<Run> {
+  let mut runs: Vec<Run> = Vec::new();
+  let mut taken = BTreeMap::new();
+  for (at, run) in events.iter().filter_map(|e| run_of(field, events, e)) {
+    match taken.get(&at) {
+      None => {
+        taken.insert(at, runs.len());
+        runs.push(run);
+      },
+      Some(&first) => {
+        let first: &mut Run = &mut runs[first];
+        if run.kind == EventKind::Name && first.kind == run.kind && first.at == run.at {
+          first.text.push_str(&run.text);
+          first.inks.extend(run.inks);
+        }
+      },
+    }
+  }
+  runs
+}
+
+/// The run `event`'s ink is written from and where it stands in the field, `None` for one with no ink or no run.
+fn run_of(field: &Field, events: &[Event], event: &Event) -> Option<((usize, usize), Run)> {
   let at = |p: u16| usize::from(p).checked_sub(field.base);
   let text = norm(&event.text);
   if text.is_empty() {
@@ -150,13 +172,15 @@ fn run_of(
     },
     _ => return None,
   };
-  taken.insert((from, end)).then(|| Run {
+  let run = Run {
     at: own,
     kind: event.kind.clone(),
+    inks: vec![text.clone()],
     text,
     tokens,
     tested: field.holds_a_test(from, end),
-  })
+  };
+  Some(((from, end), run))
 }
 
 /// The ink of the events of `kind` that start in `at`, field positions.

@@ -1,0 +1,24 @@
+% A `\thanks` after a `\multicolumn` cell of the author block, and a column that prints after the text (`@{--}`).
+% oracle:  pdflatex 0 errors, "Univ A*", "Univ B†‡", "--Univ C--"
+% engines: rust MAIN1770 the three affiliations lost, 4 Errors; 0.8.0 loses the third
+% expect:  the affiliation with its font, its notes beside it
+% status:  RED (MAIN1770) -> GREEN
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     count 5 `<creator `
+% row:     has `<personname>Ann Able</personname> <contact class="ltx_author_line" name="Affiliation: " role="affiliation">Univ A</contact> <note class="ltx_note_frontmatter ltx_thanks_funding" mark="*" role="thanks" xml:id="id1">Grant</note>`
+% row:     has `<personname>Bob Baker</personname> <contact class="ltx_author_line" name="Affiliation: " role="affiliation"><text font="italic" xml:id="id2">Univ B</text></contact> <note class="ltx_note_frontmatter ltx_thanks_note" mark="†" role="thanks" xml:id="id3">Lead</note> <note class="ltx_note_frontmatter ltx_thanks_note" mark="‡" role="thanks" xml:id="id4">Staff</note>`
+% row:     has `<personname>Cat Cole</personname> <contact class="ltx_author_line" name="Affiliation: " role="affiliation">–<text font="italic" xml:id="id5">Univ C</text> –</contact>`
+% row:     has `<personname>Dan <text font="italic" xml:id="id6">Dole</text></personname> <contact class="ltx_author_line" name="Affiliation: " role="affiliation">Univ D</contact>`
+% row:     has `<personname>Eve <text font="italic" xml:id="id7">Earl</text></personname> <note class="ltx_note_frontmatter ltx_thanks_note" mark="§" role="thanks" xml:id="id8">Equal</note> <contact class="ltx_author_line" name="Affiliation: " role="affiliation">Univ D</contact>`
+\documentclass{article}
+\usepackage{array}
+\title{T}
+\author{Ann Able \\ \multicolumn{1}{c}{Univ A}\thanks{Grant}
+\and Bob Baker \\ \multicolumn{1}{c}{\textit{Univ B}\thanks{Lead}}\thanks{Staff}
+\and Cat Cole \\ \multicolumn{1}{@{--}l@{--}}{\textit{Univ C}}
+\and \multicolumn{1}{c}{Dan \textit{Dole}, Eve \textit{Earl}}\thanks{Equal} \\ Univ D}
+\begin{document}
+\maketitle
+\end{document}
