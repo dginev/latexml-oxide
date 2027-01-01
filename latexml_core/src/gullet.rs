@@ -1827,7 +1827,7 @@ enum CheckedRead {
 const CYCLE_GUARD_DUTY_PERIOD: u64 = 32_768; // power of two (masked below)
 const CYCLE_GUARD_DUTY_ON: u64 = 4_096;
 const _: () = assert!(
-  CYCLE_GUARD_DUTY_ON > (crate::cycle_guard::MAX_WINDOW * crate::cycle_guard::REPEAT + 256) as u64
+  CYCLE_GUARD_DUTY_ON > (crate::cycle_guard::need(crate::cycle_guard::MAX_WINDOW) + 256) as u64
 );
 
 /// Per-token combined step for all FOUR reader loops (`read_token`,

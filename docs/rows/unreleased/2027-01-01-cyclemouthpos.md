@@ -13,6 +13,12 @@ v0.8.2:
     called a loop. CYCLESTOMACHDRAIN's backlog probably covers it. Repro `expansion-primitives/cycle_guard_lines_in_an_argument`.
     No paper seen; 1
 
+## Notes
+
+- CYCLEPERSISTREST (c): repeated data read from a file is no longer a loop, whatever its length; expanded from a macro it is
+  (`perfect_kernel_batch108b`'s words come from an `\edef`, so its fixture still ends in the Fatal).
+- A file whose boxes repeat for ever more is bounded by the box cap, the memory fuse and the time limit only, as TeX by its memory.
+
 ## Closes
 
 - FINITEREPEAT — the guard's spans take in where every open Mouth stands (OD #1648): 2212.12207, 2412.12807 and 2110.10556
@@ -20,3 +26,8 @@ v0.8.2:
   `expansion-primitives/cycle_guard_{input_lines_in_every_list,mplpgf_lines,tikzdevice_lines,input_each_turn,scantokens_each_turn}`,
   `gullet::token_limit_tests::the_read_position_moves_with_a_mouth_and_not_with_a_loop`.
 - CYCLEINPUT — the same, `cycle_guard_input_lines_in_every_list`.
+- CYCLEMOUTHPOS — both guards: FINITEREPEAT and CYCLEINPUT above, CYCLEGUARDW2 below.
+- CYCLEGUARDW2, CYCLEREFILL2 — the gullet's guard judges a period by a pushback sample taken inside its repeated span, for a
+  window of 2 too (`cycle_guard::need`, compile-time asserts): 2105.14066 and 2111.01722 convert. Guards: the rows of
+  `expansion-primitives/cycle_guard_period_two_arguments`, `cycle_guard::tests::data_of_period_two_eaten_after_a_refill_is_data`.
+  CYCLELONGPERIOD stays open: a loop of 303 tokens a turn now runs to the time limit.
