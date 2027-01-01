@@ -4,7 +4,7 @@
 % oracle:  pdflatex (TeX Live 2025) 0 errors: 1 "7", 2 "Scheme 1: Cap", 3 "Box 1: T"
 % engines: rust MAIN1796, KNOWNCAUSEC = 2 errors, 5 warnings: "1 0", "2 {my scheme} A Cap", "3 Box 1: T"; the box's counter has no step
 % expect:  0 errors, 0 warnings, as pdflatex
-% status:  RED: 1 row COUNTERLINEEND (`\newcounter`, latex_bootstrap.rs), 2 and 3 row ENVNAMEDEFINERS
+% status:  RED: row COUNTERLINEEND (1 is `\newcounter`, latex_bootstrap.rs; 2 and 3 the packages' definers)
 \documentclass{article}
 \usepackage{newfloat,tcolorbox}
 \tcbuselibrary{theorems}
