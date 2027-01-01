@@ -1,0 +1,20 @@
+% witness: 1904.12098, 2003.12912, 2607.15619 (`[obeypunctuation=true]`: the address was printed above the title, "["
+%          stood in its place); 1807.09632, 2407.09621 (`\department[1]{…}` printed "[1]")
+% oracle:  pdflatex (TL 2025) 0 `!`: "Uni One, Aa Canada" in the author's own punctuation; "Dept X", "Inst Y" (acmart.cls:1669,
+%          :2622-2629; acmart.pdf, "Authors and affiliations")
+% status:  RED (MAIN1816) -> GREEN (MOREERR)
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<creator role="author"> <personname>Ann Able</personname> <contact name="Affiliation: " role="affiliation"><text class="ltx_affiliation_institution" xml:id="id1">Uni One</text>, <text class="ltx_affiliation_city" xml:id="id2">Aa</text> <text class="ltx_affiliation_country" xml:id="id3">Canada</text></contact> </creator>`
+% row:     has `<contact name="Affiliation: " role="affiliation"><text class="ltx_affiliation_department" xml:id="id4">Dept X</text>, <text class="ltx_affiliation_department" xml:id="id5">Inst Y</text>, <text class="ltx_affiliation_institution" xml:id="id6">Uni Two</text>, <text class="ltx_affiliation_city" xml:id="id7">Bb</text>, <text class="ltx_affiliation_country" xml:id="id8">Peru</text></contact>`
+\documentclass[sigconf,nonacm]{acmart}
+\begin{document}
+\title{T}
+\author{Ann Able}
+\affiliation[obeypunctuation=true]{\institution{Uni One}, \city{Aa} \country{Canada}}
+\author{Bob Baker}
+\affiliation{\department[0]{Dept X}\department[1]{Inst Y}\institution{Uni Two}\city{Bb}\country{Peru}}
+\maketitle
+Text.
+\end{document}

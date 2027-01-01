@@ -1,0 +1,28 @@
+% witness: 2006.08949 (`\state $W(X) \gets …$` in an algorithm: 69 errors), 2408.02993 (`\state update $\theta$`)
+% oracle:  pdflatex (TL 2025) 0 `!`: "Then, W(X) ← |Y| holds; go, update θ. In, Oslo and, Norway.", "Ohio begins.":
+%          acmart.cls:2597-2630 gives the names as plain macros, which put their argument back into the text
+% status:  RED (MAIN1816: 2 errors, the formula cut at its `$`; KNOWN_PERL_ERRORS #1776) -> GREEN (MOREERR)
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     has `text="W@(X) leftarrow absolute-value@(Y)"`
+% row:     has `</text>update <Math mode="inline" tex="\theta" text="theta"`
+% row:     has `. In<text class="ltx_leader" xml:id="p1.1.3">, </text>Oslo and<text class="ltx_leader" xml:id="p1.1.4">, </text>Norway.</p>`
+% row:     has `<p xml:id="p2.1">Ohio begins.</p>`
+% row:     has `<contact name="Affiliation: " role="affiliation"><text class="ltx_affiliation_position" xml:id="id1">Prof</text>, <text class="ltx_affiliation_department" xml:id="id2">Dept</text>, <text class="ltx_affiliation_institution" xml:id="id3">Uni</text>, <text class="ltx_affiliation_city" xml:id="id4">Aa</text>, <text class="ltx_affiliation_state" xml:id="id5">BC</text>, <text class="ltx_affiliation_country" xml:id="id6">Canada</text></contact>`
+% row:     has `<contact name="Alternate Affiliation: " role="altaffiliation"><text class="ltx_affiliation_institution" xml:id="id7">Lab</text>, <text class="ltx_affiliation_city" xml:id="id8">Bb</text>, <text class="ltx_affiliation_country" xml:id="id9">Peru</text></contact>`
+% row:     has `<contact name="Affiliation: " role="affiliation"><text class="ltx_affiliation_institution" xml:id="id10">Uni Two</text>, <text class="ltx_affiliation_city" xml:id="id11">Cc</text>, <text class="ltx_affiliation_country" xml:id="id12">Chile</text></contact>`
+\documentclass[sigconf,nonacm]{acmart}
+\begin{document}
+\title{T}
+\author{Ann Able}
+\affiliation{\position{Prof}\department{Dept}\institution{Uni}\city{Aa}\state{BC}\country{Canada}}
+\additionalaffiliation{\institution{Lab}\city{Bb}\country{Peru}}
+\author{Bob Baker}
+\newcommand\uni{\institution{Uni Two}\city{Cc}\country{Chile}}
+\affiliation{\uni}
+\maketitle
+Then \state $W(X) \gets |Y|$ holds; go \state update $\theta$. In \city{Oslo} and \country{Norway}.
+
+\state{Ohio} begins.
+\end{document}

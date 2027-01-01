@@ -286,7 +286,11 @@ yysep={,},notesep={, }}}
   });
   DefMacro!("\\lx@acmart@author[]{}",  "\\lx@add@creator[role=author]{#2}");
   DefMacro!("\\editor{}",                "\\lx@add@creator[role=editor]{#1}");
-  DefMacro!("\\affiliation{}",           "\\lx@add@contact[role=affiliation,annotate=new]{#1}");
+  // (acmart.cls:1669 `\affiliation[obeypunctuation=true]{…}`: the author's own punctuation between the parts)
+  DefMacro!("\\affiliation[]{}",
+    "\\if\\relax\\detokenize{#1}\\relax\\expandafter\\@firstoftwo\\else\\expandafter\\@secondoftwo\\fi\
+     {\\lx@add@contact[role=affiliation,annotate=new]{#2}}\
+     {\\lx@add@contact[role=affiliation,annotate=new]{\\lx@acm@address@options{#1}#2}}");
   DefMacro!("\\additionalaffiliation{}", "\\lx@add@contact[role=altaffiliation]{#1}");
   // (acmart.cls:2800 `\nolinkurl{##2}`: a babel shorthand in it is its character)
   DefMacro!("\\email [] Semiverbatim",   "\\lx@add@contact[role=email,name={email: }]{#2}");
@@ -305,18 +309,40 @@ yysep={,},notesep={, }}}
   // AFTER the comma, never before it. SHARED surpass over Perl (its
   // acmart.cls.ltxml:98-101 has neither) — OXIDIZED_DESIGN #158. Witness 2605.03143.
   DefMacro!("\\lx@acm@addresspart{}{}",
-    "\\if\\relax\\detokenize{#2}\\relax\\else\\lx@acm@addresspartsep\\def\\lx@acm@addresspartsep{, }\\lx@acm@addresspart@{#1}{#2}\\fi\\ignorespaces");
+    "\\if\\relax\\detokenize{#2}\\relax\\else\\if@ACM@affiliation@obeypunctuation\\else\\lx@acm@addresspartsep\\fi\\def\\lx@acm@addresspartsep{, }\\lx@acm@addresspart@{#1}{#2}\\fi\\if@ACM@affiliation@obeypunctuation\\else\\expandafter\\ignorespaces\\fi");
   DefConstructor!("\\lx@acm@addresspart@{}{}",
     "<ltx:text class='ltx_affiliation_#1' _noautoclose='1'>#2</ltx:text>",
     mode => "restricted_horizontal", enter_horizontal => true);
-  DefMacro!("\\position{}",      "\\lx@acm@addresspart{position}{#1}");
-  DefMacro!("\\institution{}",   "\\lx@acm@addresspart{institution}{#1}");
-  DefMacro!("\\department{}",    "\\lx@acm@addresspart{department}{#1}");
-  DefMacro!("\\streetaddress{}", "\\lx@acm@addresspart{streetaddress}{#1}");
-  DefMacro!("\\city{}",          "\\lx@acm@addresspart{city}{#1}");
-  DefMacro!("\\state{}",         "\\lx@acm@addresspart{state}{#1}");
-  DefMacro!("\\postcode{}",      "\\lx@acm@addresspart{postcode}{#1}");
-  DefMacro!("\\country{}",       "\\lx@acm@addresspart{country}{#1}");
+  // The parts are these where an author or an address is digested; elsewhere each name is the class's own macro, by
+  // format (below), which puts its argument back into the text: `\state $W(X) \gets …$` (2006.08949), `\state update
+  // $\theta$` (2408.02993).
+  DefMacro!("\\lx@acm@name{}", sub[(part)] {
+    let in_address = rehearsing_author_fields()
+      || matches!(lookup_string("lx_frontmatter_item").as_str(), "ltx:creator" | "ltx:contact");
+    Ok(Tokens!(T_CS!(s!("\\lx@acm@{}@{part}", if in_address { "address" } else { "class" }))))
+  });
+  // (each with its one argument: the frontmatter carries such a command round each line it cuts, 1905.10289)
+  DefMacro!("\\position{}",      "\\lx@acm@name{position}{#1}");
+  DefMacro!("\\institution{}",   "\\lx@acm@name{institution}{#1}");
+  DefMacro!("\\department",      "\\lx@acm@name{department}");
+  DefMacro!("\\streetaddress{}", "\\lx@acm@name{streetaddress}{#1}");
+  DefMacro!("\\city{}",          "\\lx@acm@name{city}{#1}");
+  DefMacro!("\\state{}",         "\\lx@acm@name{state}{#1}");
+  DefMacro!("\\postcode{}",      "\\lx@acm@name{postcode}{#1}");
+  DefMacro!("\\country{}",       "\\lx@acm@name{country}{#1}");
+  DefMacro!("\\lx@acm@address@position{}",      "\\lx@acm@addresspart{position}{#1}");
+  DefMacro!("\\lx@acm@address@institution{}",   "\\lx@acm@addresspart{institution}{#1}");
+  DefMacro!("\\lx@acm@address@department[]{}",  "\\lx@acm@addresspart{department}{#2}");
+  DefMacro!("\\lx@acm@address@streetaddress{}", "\\lx@acm@addresspart{streetaddress}{#1}");
+  DefMacro!("\\lx@acm@address@city{}",          "\\lx@acm@addresspart{city}{#1}");
+  DefMacro!("\\lx@acm@address@state{}",         "\\lx@acm@addresspart{state}{#1}");
+  DefMacro!("\\lx@acm@address@postcode{}",      "\\lx@acm@addresspart{postcode}{#1}");
+  DefMacro!("\\lx@acm@address@country{}",       "\\lx@acm@addresspart{country}{#1}");
+  DefPrimitive!("\\lx@acm@address@options{}", sub[(options)] {
+    if options.to_string().replace(' ', "").split(',').any(|o| matches!(o, "obeypunctuation" | "obeypunctuation=true")) {
+      Let!("\\if@ACM@affiliation@obeypunctuation", "\\iftrue");
+    }
+  });
 
   // acmart.cls:1708-1720: footnotes of the title and the subtitle, no label (FIDELITY_CHARTER §4, user ruling 2026-10-30; OXIDIZED_DESIGN_DIVERGENCES #921).
   // Each steps the footnote counter its `\maketitle` prints their marks by, the title's notes first, then the authors'
@@ -632,6 +658,7 @@ yysep={,},notesep={, }}}
   DefConditional!("\\if@ACM@instpresent");
   DefConditional!("\\if@ACM@citypresent");
   DefConditional!("\\if@ACM@countrypresent");
+  DefConditional!("\\if@ACM@affiliation@obeypunctuation");
 
   // acmart.cls L578: \def\@makefntext{\noindent\@makefnmark}.
   // Footnote helper used by acmart at L587/L600 in some path our
@@ -1070,6 +1097,31 @@ marginparsep=72pt,marginparwidth=170pt,columnsep=20pt,top=72pt,bottom=72pt,left=
 \or\@ACM@journaltrue\@ACM@journal@bibstrip@or@togtrue\or\@ACM@journalfalse\or\@ACM@journalfalse\or\@ACM@journalfalse
 \or\@ACM@journalfalse\or\@ACM@journalfalse\or\@ACM@journalfalse\@ACM@engagetrue\or\@ACM@journaltrue\fi
 \if@ACM@journal\@ACM@journal@bibstriptrue\@ACM@journal@bibstrip@or@togtrue\else\@ACM@journal@bibstripfalse\fi");
+  // acmart.cls:2596-2630: an address's names outside an address, by format.
+  RawTeX!(r"\newbox\@ACM@commabox
+\def\@ACM@addtoaddress#1{\ifvmode\else\if@ACM@affiliation@obeypunctuation\else
+  \setbox\@ACM@commabox=\hbox{, }\unskip\cleaders\copy\@ACM@commabox\hskip\wd\@ACM@commabox\fi\fi#1}
+\def\lx@acm@class@streetaddress#1{\ClassWarning{acmart}{ACM no longer collects
+  authors' postal addresses.  I am ignoring your street address}\unskip\ignorespaces}
+\def\lx@acm@class@postcode#1{\ClassWarning{acmart}{ACM no longer collects
+  authors' postal addresses.  I am ignoring your postal code}\unskip\ignorespaces}
+\if@ACM@journal
+  \def\lx@acm@class@position#1{\unskip\ignorespaces}
+  \def\lx@acm@class@institution#1{\global\@ACM@instpresenttrue\unskip~#1\ignorespaces}
+  \def\lx@acm@class@city#1{\global\@ACM@citypresenttrue\unskip\ignorespaces}
+  \def\lx@acm@class@state#1{\unskip\ignorespaces}
+  \newcommand\lx@acm@class@department[2][0]{\unskip\ignorespaces}
+  \def\lx@acm@class@country#1{\StrDel{#1}{ }[\@tempa]%
+    \ifx\@tempa\@empty\else\global\@ACM@countrypresenttrue\fi
+    \if@ACM@affiliation@obeypunctuation\else, \fi#1\ignorespaces}
+\else
+  \def\lx@acm@class@position#1{\if@ACM@affiliation@obeypunctuation#1\else#1\par\fi}
+  \def\lx@acm@class@institution#1{\global\@ACM@instpresenttrue\if@ACM@affiliation@obeypunctuation#1\else#1\par\fi}
+  \newcommand\lx@acm@class@department[2][0]{\if@ACM@affiliation@obeypunctuation#2\else#2\par\fi}
+  \def\lx@acm@class@city#1{\global\@ACM@citypresenttrue\@ACM@addtoaddress{#1}}
+  \let\lx@acm@class@state\@ACM@addtoaddress
+  \def\lx@acm@class@country#1{\global\@ACM@countrypresenttrue\@ACM@addtoaddress{#1}}
+\fi");
   // acmart.cls:393-438: the words of the keywords and the acknowledgements, by format and by language (2305.15790,
   // 2309.09944). The accents are typed as control words' arguments, the class file's UTF-8 letters.
   RawTeX!(r#"\if@ACM@journal\renewcommand\keywordsname{Additional Key Words and Phrases}\else

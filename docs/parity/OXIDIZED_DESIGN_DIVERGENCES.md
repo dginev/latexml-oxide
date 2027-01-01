@@ -4313,7 +4313,9 @@ Same-host Perl renders identically.
 **Rust behavior**: `\lx@acm@addresspart` (`acmart_cls.rs`) appends `\ignorespaces` (after its
 `\fi`) so the trailing source newline is gobbled — the comma binds directly to the preceding
 part — and uses a `, ` (comma + a REGULAR breakable space) separator, so a wrap breaks AFTER
-the comma, matching the pdflatex golden. Empty parts are still skipped.
+the comma, matching the pdflatex golden. Empty parts are still skipped. Under
+`\affiliation[obeypunctuation=true]` neither is done: the author's own punctuation stands
+(acmart.cls:1669; 1904.12098).
 
 **Why it's safe.** Scoped to acmart's address-part joiner; the only change is which side of the
 comma the breakable space sits on (and that inter-part source newlines no longer leak).
