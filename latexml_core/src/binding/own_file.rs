@@ -11,8 +11,13 @@ use crate::{
     author_files::{FORMER_TEX_LIVE, LATEXML_OWN, STANDARD_CLASSES, stands_in_for_an_author_file},
     content::*,
   },
-  definition::origin::DefinitionOrigin,
+  common::{arena, error::Result, object::Object, store::Stored},
+  definition::{Definition, ExpansionBody, origin::DefinitionOrigin},
+  gullet::{self, ExpansionLevel},
+  mouth::{self, Mouth},
   state::*,
+  token::Token,
+  tokens::{TeXString, Tokens},
   util::pathname,
 };
 
@@ -308,12 +313,124 @@ fn answering_binding(name: &str, ext: &str) -> Option<String> {
     })
 }
 
-/// What the file `name`.`ext` the paper ships, answered by a binding of a similar name ([`answering_binding`]), is.
+/// What the file `name`.`ext` the paper ships is: what the binding of a similar name ([`answering_binding`]) makes of it,
+/// and where that is no copy, a copy of a class its header names ([`header_route`]).
 pub(super) fn undeclared_route(name: &str, ext: &str) -> Option<DeclaredFile> {
-  matches!(ext, "sty" | "cls")
+  let by_name = matches!(ext, "sty" | "cls")
     .then(|| answering_binding(name, ext))
     .flatten()
-    .and_then(|binding| route(name, ext, &binding, ext))
+    .and_then(|binding| route(name, ext, &binding, ext));
+  if ext != "cls" || matches!(by_name, Some(DeclaredFile::Copy(..))) {
+    return by_name;
+  }
+  header_route(name).or(by_name)
+}
+
+/// The shipped class `name` as a copy of a bound class its header names, the one that has most of its lines (1009.5642's
+/// jasatex.cls, q-bio0509014's bioeng.cls, 1605.04053's articlestyle.cls); `None` where it is no copy of it, or sets a
+/// title page of its own ([`own_title_page`]), whose words that class's binding would not print.
+fn header_route(name: &str) -> Option<DeclaredFile> {
+  let text = source_text(&shipped_request(name, "cls")?)?;
+  let (class, original) = header_classes(&text)
+    .into_iter()
+    .map(|class| {
+      let original = tree_text(&s!("{class}.cls"));
+      (class, original)
+    })
+    // (the first of equals)
+    .rev()
+    .max_by_key(|(_, original)| {
+      original
+        .as_ref()
+        .map_or(0, |original| shared_lines(&text, original).0)
+    })?;
+  if own_title_page(&text, original.as_deref()) {
+    return None;
+  }
+  route(name, "cls", &class, "cls").filter(|route| matches!(route, DeclaredFile::Copy(..)))
+}
+
+/// Does the class `text` set another title page than `original`: has a line of its `\maketitle` or `\…@maketitle` that is not
+/// the original's (0905.0819's m-elsarticle.cls)? Where TeX Live has no original: does it save one of them to define it again?
+fn own_title_page(text: &str, original: Option<&str>) -> bool {
+  static SETS: LazyLock<Regex> = LazyLock::new(|| {
+    Regex::new(
+      r"\\(?:[egx]?def|(?:new|renew|provide)command\*?|(let))\s*\{?\s*\\(?:[A-Za-z@]*@)?maketitle(?:[^A-Za-z@]|$)",
+    )
+    .expect("a valid pattern")
+  });
+  static SAVES: LazyLock<Regex> = LazyLock::new(|| {
+    Regex::new(r"\\let\s*\\[A-Za-z@]+\s*=?\s*\\@?maketitle(?:[^A-Za-z@]|$)")
+      .expect("a valid pattern")
+  });
+  static CLEARS: LazyLock<Regex> = LazyLock::new(|| {
+    Regex::new(
+      r"\\let\s*\\(?:[A-Za-z@]*@)?maketitle\s*=?\s*\\(?:relax|@empty|undefined|@undefined)(?:[^A-Za-z@]|$)",
+    )
+    .expect("a valid pattern")
+  });
+  let Some(original) = original else {
+    return code_lines(text).any(|line| SAVES.is_match(line));
+  };
+  let original: HashSet<&str> = code_lines(original).collect();
+  // (the braces open in the definition being read, and whether its body is still to come)
+  let (mut open, mut awaited) = (0_i64, false);
+  code_lines(text).any(|line| {
+    let sets = SETS.captures(line).filter(|_| !CLEARS.is_match(line));
+    if open == 0 && !awaited && sets.is_none() {
+      return false;
+    }
+    awaited = (awaited || sets.is_some_and(|sets| sets.get(1).is_none())) && !line.contains('{');
+    // (`\\`, `\{` and `\}` open and close nothing)
+    let code = line
+      .replace(r"\\", "")
+      .replace(r"\{", "")
+      .replace(r"\}", "");
+    open += code.matches('{').count() as i64 - code.matches('}').count() as i64;
+    open = open.max(0);
+    !original.contains(line)
+  })
+}
+
+/// The sources REVTeX 4 shares among its versions, and the classes made of them: jasatex.cls lists them beside its own.
+const REVTEX_SOURCES: &[(&str, &[&str])] = &[
+  ("ltxutil", &["revtex4", "revtex4-1", "revtex4-2"]),
+  ("ltxgrid", &["revtex4", "revtex4-1", "revtex4-2"]),
+  ("ltxfront", &["revtex4-1", "revtex4-2"]),
+];
+
+/// The bound classes the docstrip header of the class `text`, its comment lines before any code, says it was made as
+/// ("This is file `revtex4.cls'") or of (`revtex4.dtx  (with options: `class-pre')`, [`REVTEX_SOURCES`]).
+fn header_classes(text: &str) -> Vec<String> {
+  static MADE: LazyLock<Regex> = LazyLock::new(|| {
+    Regex::new(
+      r"^%+\s*(?:This is file\s+[`'\x22]*([^\s`'\x22]+)\.cls\b|(\S+)\.dtx\s+\(with options:)",
+    )
+    .expect("a valid pattern")
+  });
+  let mut classes: Vec<String> = Vec::new();
+  let header = text
+    .split(['\n', '\r'])
+    .map(str::trim)
+    .take_while(|line| line.is_empty() || line.starts_with('%'));
+  for made in header.filter_map(|line| MADE.captures(line)) {
+    let Some(source) = made.get(1).or_else(|| made.get(2)) else {
+      continue;
+    };
+    let source = source.as_str();
+    let versions = REVTEX_SOURCES
+      .iter()
+      .filter(|(shared, _)| shared.eq_ignore_ascii_case(source))
+      .flat_map(|(_, classes)| classes.iter().copied());
+    for class in std::iter::once(source).chain(versions) {
+      if let Some(class) = registered_binding(class, "cls")
+        && !classes.contains(&class)
+      {
+        classes.push(class);
+      }
+    }
+  }
+  classes
 }
 
 /// Is `name`.sty, which the paper ships and `\documentstyle{name}` asks for, a file of its own beside the binding of a
@@ -329,10 +446,9 @@ pub fn style_is_its_own(name: &str) -> bool {
     .is_some_and(|route| matches!(route, DeclaredFile::Extension(_)))
 }
 
-/// The shipped `name`.`ext` as `binding`.`binding_ext` answers it: a copy, read after the binding and providing what that
-/// lacks (OXIDIZED_DESIGN_DIVERGENCES #731), or a file of its own, read raw ([`is_a_copy`]).
-fn route(name: &str, ext: &str, binding: &str, binding_ext: &str) -> Option<DeclaredFile> {
-  let path = find_file(
+/// The file `name`.`ext` the paper ships.
+fn shipped_request(name: &str, ext: &str) -> Option<String> {
+  find_file(
     name,
     Some(FindFileOptions {
       ext_type: Some(ext.to_string().into()),
@@ -341,7 +457,13 @@ fn route(name: &str, ext: &str, binding: &str, binding_ext: &str) -> Option<Decl
       ..FindFileOptions::default()
     }),
   )
-  .filter(|path| shipped_with_paper(path))?;
+  .filter(|path| shipped_with_paper(path))
+}
+
+/// The shipped `name`.`ext` as `binding`.`binding_ext` answers it: a copy, read after the binding and providing what that
+/// lacks (OXIDIZED_DESIGN_DIVERGENCES #731), or a file of its own, read raw ([`is_a_copy`]).
+fn route(name: &str, ext: &str, binding: &str, binding_ext: &str) -> Option<DeclaredFile> {
+  let path = shipped_request(name, ext)?;
   // (a file TeX Live has under this very name is that file: caption3.sty, revsymb4-2.sty)
   if tree_file(&s!("{}.{ext}", pathname::file_name(name))).is_some() {
     return None;
@@ -370,6 +492,220 @@ fn tree_file(file: &str) -> Option<String> {
 
 /// The text of TeX Live's file of the name `file`, not of one of the paper's (confined by `kpsewhich`), each byte a character.
 pub fn tree_text(file: &str) -> Option<String> { source_text(&tree_file(file)?) }
+
+/// The code of TeX Live's file `binding` of the type of the paper's `file`, without its white space.
+pub fn original_code(binding: &str, file: &str) -> Option<String> {
+  let (_, ext) = file.rsplit_once('.')?;
+  tree_text(&s!("{binding}.{ext}"))
+    .map(|text| unspaced(&source_code_lines(&text).collect::<String>()))
+}
+
+/// `code` without its white space, to be compared as [`original_code`].
+pub fn unspaced(code: &str) -> String { code.split_whitespace().collect() }
+
+/// Does the copy `code` state `line` on a line of its own, more often than its original does (both, and `line`, [`unspaced`])?
+/// revtex4.cls:6059 has an arabic `\thesection` too, for its option `secnumarabic`.
+pub fn states_itself(code: &str, original: &str, line: &str) -> bool {
+  code.matches(line).count() > original.matches(line).count()
+}
+
+/// Does the copy `code` define `name` as `body` on a line of its own ([`states_itself`])?
+pub fn gives_form(code: &str, original: &str, name: &str, body: &Tokens) -> bool {
+  let body = unspaced(&body.to_string());
+  [s!("{name}{{{body}}}"), s!("{name}}}{{{body}}}")]
+    .iter()
+    .any(|form| states_itself(code, original, form))
+}
+
+/// The code of the paper's `file`, read after `binding`, and its original's ([`original_code`]).
+pub fn copy_and_original(file: &str, binding: &str) -> Option<(String, Option<String>)> {
+  let path = raw_read_paths()
+    .into_iter()
+    .find(|path| path.rsplit(['/', '\\']).next() == Some(file))?;
+  let code = source_code_lines(&source_text(&path)?)
+    .collect::<Vec<_>>()
+    .join("\n");
+  // (a copy of the bound file's own name is an author's, which TeX Live lacks: aastex.cls, 1412.3469; asking for it would
+  // start the `kpsewhich` program, [`tree_file`])
+  let original = (!file_stem(file).eq_ignore_ascii_case(binding))
+    .then(|| original_code(binding, file))
+    .flatten();
+  Some((code, original))
+}
+
+/// [`copy_and_original`] of each of the paper's files read as a copy.
+pub fn copies_and_originals() -> Vec<(String, Option<String>)> {
+  let copies = copies_provided();
+  copies
+    .iter()
+    .filter_map(|(file, binding)| copy_and_original(file, binding))
+    .collect()
+}
+
+/// The code `code`, a file's, gives to the document's beginning in no definition or option of its own.
+pub fn begin_document_code(code: &str) -> String {
+  static HOOKS: LazyLock<Regex> = LazyLock::new(|| {
+    Regex::new(
+      r"\\AtBeginDocument\s*\{|\\AddToHook\s*\{begindocument(?:/before|/end)?\}\s*\{|\\@begindocumenthook\s*\{",
+    )
+    .expect("a valid pattern")
+  });
+  // (the braces open at each byte's end; `\{` opens none)
+  let braces = code
+    .replace(r"\\", "  ")
+    .replace(r"\{", "  ")
+    .replace(r"\}", "  ");
+  let mut depth = 0_i64;
+  let depths: Vec<i64> = braces
+    .bytes()
+    .map(|byte| {
+      depth += i64::from(byte == b'{') - i64::from(byte == b'}');
+      depth
+    })
+    .collect();
+  HOOKS
+    .find_iter(code)
+    .filter(|hook| depths[hook.start()] == 0)
+    .filter_map(|hook| {
+      let end = (hook.end()..code.len()).find(|&at| depths[at] == 0)?;
+      code.get(hook.end()..end)
+    })
+    .collect::<Vec<_>>()
+    .join("\n")
+}
+
+/// Does `t` set how a citation prints (natbib.sty:289-343)?
+fn sets_citations(t: &Token) -> bool {
+  t.defined_as(&T_CS!("\\bibpunct"))
+    || t.defined_as(&T_CS!("\\setcitestyle"))
+    || t.defined_as(&T_CS!("\\citestyle"))
+}
+
+/// Does running `code` reach a format of a citation or a number, in it or in a raw file's macro it names?
+fn reaches_a_format(code: &Tokens) -> bool {
+  let mut seen = HashSet::default();
+  let mut waiting = vec![code.clone()];
+  while let Some(code) = waiting.pop() {
+    for t in code.unlist_ref() {
+      if sets_citations(t) || is_number_form(t) {
+        return true;
+      }
+      if seen.insert(meaning_key(t))
+        && let Ok(Some(Stored::Expandable(defn))) = lookup_definition_stored(t)
+        && defn.get_origin() == DefinitionOrigin::File
+        && let Some(ExpansionBody::Tokens(body)) = defn.get_expansion()
+      {
+        waiting.push(body.clone());
+      }
+    }
+  }
+  false
+}
+
+/// The formats of citations and numbers that the paper's copies set in their document hooks, which are not run
+/// ([`copy_provides_defers`]), on lines of their own: jasatex.cls:6240's superscripts (1207.5618; OXIDIZED_DESIGN_DIVERGENCES #1560).
+pub fn copy_hook_formats() -> Result<Tokens> {
+  let mut formats = Vec::new();
+  for (code, original) in copies_and_originals() {
+    let Some(original) = original else {
+      continue;
+    };
+    let hooks = mouth::tokenize_internal(TeXString::assembled(begin_document_code(&code)));
+    if reaches_a_format(&hooks) {
+      formats.extend(formats_set_by(hooks, &unspaced(&code), &original)?);
+    }
+  }
+  Ok(Tokens::new(formats))
+}
+
+/// The formats `hooks`, code of the copy `code`, set on lines of its own: each command reads its arguments as TeX's does, the
+/// conditionals and the macros on the way to a format are expanded, and nothing else is run.
+fn formats_set_by(hooks: Tokens, code: &str, original: &str) -> Result<Vec<Token>> {
+  // (a loop whose assignments are not made never ends)
+  const MOST_STEPS: usize = 20_000;
+  gullet::reading_from_mouth(Mouth::default(), || {
+    gullet::unread(hooks);
+    let mut formats = Vec::new();
+    for _ in 0..MOST_STEPS {
+      let Some(t) = gullet::read_token()? else {
+        return Ok(formats);
+      };
+      if lookup_conditional(&t).is_some()
+        || t.defined_as(&T_CS!("\\expandafter"))
+        || t.defined_as(&T_CS!("\\csname"))
+      {
+        gullet::expand_once_partial(t)?;
+        continue;
+      }
+      let Some(defn) = lookup_definition(&t)? else {
+        continue;
+      };
+      let mut arguments: Vec<Option<Tokens>> = Vec::new();
+      let mut read = Vec::new();
+      if let Some(parameters) = defn.get_parameters() {
+        for argument in parameters.read_arguments(None)? {
+          arguments.push(argument.is_some().then(|| argument.revert()).transpose()?);
+        }
+        read = parameters.revert_arguments(arguments.clone())?;
+      }
+      if sets_citations(&t) {
+        let call = Tokens::new([vec![t], read].concat());
+        if states_itself(code, original, &unspaced(&call.to_string())) {
+          formats.extend(call.unlist());
+        }
+      } else if lookup_expandable(&t, None)?.is_some() {
+        // (and the groups after it, which `\@firstoftwo` in its body may read)
+        gullet::skip_spaces()?;
+        while gullet::if_next(T_BEGIN!())? {
+          read.push(T_BEGIN!());
+          read.extend(gullet::read_arg(ExpansionLevel::Off)?.unlist());
+          read.push(T_END!());
+        }
+        let read = Tokens::new(read);
+        if reaches_a_format(&read) || reaches_a_format(&Tokens::new(vec![t])) {
+          gullet::unread(read);
+          gullet::expand_once_partial(t)?;
+        }
+      } else if t.defined_as(&T_CS!("\\let")) {
+        gullet::skip_spaces()?;
+        if gullet::if_next(T_OTHER!("="))? {
+          gullet::read_token()?;
+        }
+        gullet::read_arg(ExpansionLevel::Off)?;
+      } else if !t.defined_as(&T_CS!("\\g@addto@macro"))
+        && let Some(Some(body)) = arguments.pop()
+        && let Some(name) = read.iter().find(|t| is_number_form(t))
+        && gives_form(code, original, &arena::to_string(name.get_cs_name()), &body)
+      {
+        formats.extend([T_CS!("\\def"), *name, T_BEGIN!()]);
+        formats.extend(body.unlist());
+        formats.push(T_END!());
+      }
+    }
+    while gullet::read_token()?.is_some() {}
+    Info!(
+      "ignore",
+      "\\AtBeginDocument",
+      "A class copy's document hook was not read to its end: the formats it sets later are not applied"
+    );
+    Ok(formats)
+  })
+}
+
+/// The calls `\name{…}…` in `code` with nothing but braced arguments, each the name, the arguments and the whole call.
+pub fn braced_calls(code: &str) -> impl Iterator<Item = (&str, Vec<&str>, &str)> {
+  static CALL: LazyLock<Regex> =
+    LazyLock::new(|| Regex::new(r"(\\[A-Za-z@]+)((?:\s*\{[^{}]*\})+)").expect("a valid pattern"));
+  CALL.captures_iter(code).filter_map(|call| {
+    let (name, args) = (call.get(1)?.as_str(), call.get(2)?.as_str());
+    let args = args.split('}').filter_map(|arg| arg.split_once('{'));
+    Some((
+      name,
+      args.map(|(_, arg)| arg).collect(),
+      call.get(0)?.as_str(),
+    ))
+  })
+}
 
 /// Is `text`, the file `name`, a copy of `binding`.`binding_ext`, and why? In this order: it loads the bound file
 /// ([`loads_its_base`]); half of its code lines are TeX Live's bound file's, where there is one; it is the bound file of a

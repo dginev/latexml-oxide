@@ -1,0 +1,27 @@
+% mechanism: `frontmatter_stores.rs` `without_class_operators`: only an undefined COMMAND of a store's value is a class's
+%   operator; a brace, which a package's macro may name too (babel's macros), is no command
+% witness: 1806.03914 (comjnl.cls's `\@keywords`; the group's `}` was dropped: 1 Error, all keywords italic)
+% oracle:  pdflatex 0 errors: "Keywords:" in italics, "one; two" upright
+% engines: rust MAIN1749 0 errors, right; CLASSCOPY before this fix 1 error
+% status:  GREEN (no-regression control)
+% row:     errors 0
+% row:     has `<note role="note"><text font="italic">Keywords:</text> one; two</note>`
+\begin{filecontents*}[overwrite,noheader]{netgroup.cls}
+\ProvidesClass{netgroup}[2006/01/01 a journal's class]
+\LoadClass{article}
+\let\@authors\@empty
+\def\author#1{\g@addto@macro\@authors{\@andorcomma#1}}
+\def\@andorcomma#1\@andorcomma#2{#1\ifx#2\relax\else, \expandafter\@andorcomma\expandafter#2\fi}
+\def\keywords#1{\gdef\@keywords{\noindent\strut{\itshape Keywords:\/} \ignorespaces#1\unskip}}
+\def\@keywords{}
+\def\maketitle{{\centering{\Huge\@title\par}{\large\@authors\@andorcomma\relax\par}{\small\@keywords\par}}\let\maketitle\relax}
+\end{filecontents*}
+\documentclass{netgroup}
+\usepackage[english]{babel}
+\begin{document}
+\title{A Title}
+\author{Ann Able}
+\keywords{one; two}
+\maketitle
+Text.
+\end{document}

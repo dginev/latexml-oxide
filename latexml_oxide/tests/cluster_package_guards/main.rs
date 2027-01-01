@@ -534,6 +534,8 @@ mod perfect_kernel_batchcl8;
 mod perfect_kernel_batchcl9;
 /// CLASSCITESTYLE: a class binding that loads natbib applies the class's own citation style (AAS unsorted, jfm, mn2e).
 mod perfect_kernel_batchclasscitestyle;
+/// Batch CLASSCOPY: a class of its own name that its header says is a bound one is read as that class (OD #1560).
+mod perfect_kernel_batchclasscopy;
 /// CLIHARD: the front end's early warnings reach the log; `-q` hides Info and Warnings, never Errors (OD #1158).
 mod perfect_kernel_batchclihard;
 /// CLISMALL: latexml.sty's `tokenlimit` holds past a file open, as `--token-limit` does.

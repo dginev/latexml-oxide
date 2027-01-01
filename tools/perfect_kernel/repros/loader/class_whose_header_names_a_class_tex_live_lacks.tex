@@ -1,0 +1,38 @@
+% mechanism: `own_file.rs` `header_route`: the header of `vciarx.cls` says it is `elsart.cls`, which TeX Live lacks, and its name is like no
+%   bound class's: a copy by its names (OD 1560), read after the elsart binding, its own command kept
+% witness: hep-ex0606065 (vciart.cls: 105 of its 140 names are the binding's; its 15 addresses were lost, no Error)
+% shape of: hep-ex0606065
+% oracle:  pdflatex 0 `!`, "A title / Ann Able / Univ One, Town / Kept."
+% engines: rust MAIN1749 0 errors, no address contact
+% expect:  0 errors: the address in its author, the class's own command
+% status:  GREEN (RED on MAIN1749)
+% row:     errors 0
+% row:     warnings 0
+% row:     count 1 `<creator `
+% row:     has `<contact name="Address: " role="address">Univ One, Town</contact>`
+% row:     has `<emph font="italic">Kept.</emph>`
+\begin{filecontents*}[overwrite,noheader]{vciarx.cls}
+%%
+%% This is file `elsart.cls',
+%% generated with the docstrip utility.
+%%
+\ProvidesClass{vciarx}[2006/01/01 a journal's elsart]
+\LoadClass{article}
+\newenvironment{frontmatter}{\begin{center}}{\end{center}}
+\def\title#1{{\Large#1\par}}
+\def\author{\@ifnextchar[{\author@optarg}{\author@optarg[]}}
+\def\author@optarg[#1]#2{#2\par}
+\def\address{\@ifnextchar[{\address@optarg}{\address@optarg[]}}
+\def\address@optarg[#1]#2{\textit{#2}\par}
+\def\collab#1{#1\par}
+\newcommand\journalnote[1]{\emph{#1}}
+\end{filecontents*}
+\documentclass{vciarx}
+\begin{document}
+\begin{frontmatter}
+\title{A title}
+\author{Ann Able}
+\address{Univ One, Town}
+\end{frontmatter}
+\journalnote{Kept.}
+\end{document}

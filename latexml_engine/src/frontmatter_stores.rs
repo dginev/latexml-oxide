@@ -69,9 +69,12 @@ mod authblk_copy;
 use std::collections::VecDeque;
 
 use latexml_core::{
-  binding::store_setters::{
-    DISPLACED_ONLY_SETTERS, STORE_SETTERS, defined_by_a_binding, defined_by_a_raw_file,
-    in_a_raw_class_read,
+  binding::{
+    own_file,
+    store_setters::{
+      DISPLACED_ONLY_SETTERS, STORE_SETTERS, defined_by_a_binding, defined_by_a_raw_file,
+      in_a_raw_class_read,
+    },
   },
   definition::origin::{DefinitionOrigin, with_origin},
   document::tag::TagContent,
@@ -788,7 +791,8 @@ pub fn copy_title_page_prints(store: &Token) -> Option<bool> {
             work.push((id, callee.clone()));
           }
         },
-        None if cs == T_CS!("\\maketitle") || cs == T_CS!("\\@maketitle") => return Some(true),
+        // (not `\maketitle`, which only its own code names: amsart.cls:624 `\do\maketitle`, 0907.1858)
+        None if cs == T_CS!("\\@maketitle") => return Some(true),
         _ => {},
       }
     }
@@ -6020,6 +6024,14 @@ pub fn reset_net_hooks_before() {
 /// contents they left as its raw default (`lx_net_toks_default_<name>`): a class default for the net
 /// (`net_value_changed`), as a class's `\AtBeginDocument{\setjournal{…}}` filling `\jtoks` is (review rev98c S2).
 pub fn note_document_hooks(before: bool) {
+  // (first of what the document's beginning runs, as a class's hook: its reader may err, so it is a call)
+  if before && !copies_provided().is_empty() {
+    push_value(
+      "@at@begin@document@rawparam",
+      Tokens!(T_CS!("\\lx@copy@hook@formats")),
+    )
+    .ok();
+  }
   if !lookup_bool("lx_net_raw_loaded") {
     return;
   }
@@ -6253,6 +6265,126 @@ pub fn hand_net_begin_code_stores() -> Result<()> {
   Ok(())
 }
 
+/// `value` without the commands undefined here that the class's code gives a meaning only while it prints the store
+/// (REVTeX's `\let\AU@opr\@author@present`: 1207.5618), each call's arguments a line of their own, none for a call that prints
+/// only the authors' names. A command no class binds is the author's mistake, and errs.
+fn without_class_operators(value: Tokens) -> Tokens {
+  let undefined: Vec<Token> = value
+    .unlist_ref()
+    .iter()
+    .filter(|t| t.is_active_or_cs() && !prints_a_character(t) && !has_meaning_key(meaning_key(t)))
+    .copied()
+    .collect();
+  if undefined.is_empty() {
+    return value;
+  }
+  let mut operators: Vec<Token> = Vec::new();
+  for (_, reader) in current_meanings_where(
+    |stored| matches!(stored, Stored::Expandable(d) if d.get_origin() == DefinitionOrigin::File),
+  ) {
+    if let Stored::Expandable(d) = reader
+      && let Some(ExpansionBody::Tokens(body)) = d.get_expansion()
+    {
+      let body = body.unlist_ref();
+      let written = body.iter().zip(data_positions(body));
+      operators.extend(
+        written
+          .filter(|(t, written)| *written && undefined.contains(t))
+          .map(|(t, _)| *t),
+      );
+    }
+  }
+  if operators.is_empty() {
+    return value;
+  }
+  let mut lines: Vec<Vec<Token>> = vec![Vec::new()];
+  let mut depth = 0;
+  for t in value.unlist_ref() {
+    if operators.contains(t) {
+      match (depth, lines.last_mut()) {
+        (1.., Some(line)) => line.push(T_SPACE!()),
+        _ => lines.push(Vec::new()),
+      }
+      continue;
+    }
+    let Some(words) = lines.last_mut() else {
+      continue;
+    };
+    // (its arguments apart)
+    if depth == 0 && t.group_step() == 1 && words.last().is_some_and(|last| last.group_step() == -1)
+    {
+      words.push(T_SPACE!());
+    }
+    depth += t.group_step();
+    words.push(*t);
+  }
+  let mut said: Vec<Token> = Vec::with_capacity(value.len());
+  let creators = creator_name_words();
+  for line in lines.into_iter().map(Tokens::new) {
+    // (the authors queued, or digested already)
+    let named = queued_author_name_prints(&line)
+      || creators
+        .chunks(1)
+        .any(|name| repeats_creator_names(&line, name));
+    if !named {
+      if !said.is_empty() {
+        said.push(T_CS!("\\\\"));
+      }
+      said.extend(line.unlist());
+    }
+  }
+  Tokens::new(said)
+}
+
+/// Of the front matter a class's copy queued as it was read, beside the kernel's fields (`hand_copy_frontmatter_defaults`), only what the
+/// class states itself and prints is the page's: not amsart.cls:690, :711's placeholders, in a copy of it (0907.1858, 1806.05309,
+/// 1608.04963, 0706.3729), but a journal's own `\copyrightinfo` (OXIDIZED_DESIGN_DIVERGENCES #1560).
+fn drop_class_placeholders() {
+  let Some(Stored::FrontmatterRaw(mut defaults)) = remove_value("frontmatter_copy_defaults") else {
+    return;
+  };
+  let mut copies = None;
+  defaults.retain(|(tag, attributes, command)| {
+    let role = attributes.get("role").map_or("", String::as_str);
+    if !(tag == "ltx:classification" || (tag == "ltx:date" && !matches!(role, "" | "creation"))) {
+      return true;
+    }
+    let words = own_file::unspaced(&command.to_string());
+    let copies = copies.get_or_insert_with(own_file::copies_and_originals);
+    let stated = copies.iter().any(|(code, original)| {
+      own_file::braced_calls(code).any(|(setter, arguments, call)| {
+        arguments.iter().any(|argument| !argument.trim().is_empty())
+          && arguments
+            .iter()
+            .all(|argument| words.contains(&own_file::unspaced(argument)))
+          && !original
+            .as_ref()
+            .is_some_and(|original| original.contains(&own_file::unspaced(call)))
+          && copy_own_body(&T_CS!(setter)).is_some_and(|body| {
+            let body = body.unlist_ref();
+            let mut stores = body.iter().zip(data_positions(body));
+            stores.any(|(t, written)| written && copy_title_page_prints(t) == Some(true))
+          })
+      })
+    });
+    if !stated {
+      Info!(
+        "frontmatter",
+        tag,
+        s!(
+          "The class's default {tag} is a placeholder, or not printed by its title page: not shown"
+        )
+      );
+    }
+    stated
+  });
+  assign_value(
+    "frontmatter_copy_defaults",
+    Stored::FrontmatterRaw(defaults),
+    Some(Scope::Global),
+  );
+}
+
 /// The net's notes ([`hand_net_stores`]) of the stores `handed`, digested.
 fn net_note_calls(handed: Vec<SymStr>) -> Result<Vec<Digested>> {
   let mut calls: Vec<Token> = Vec::new();
@@ -6260,7 +6392,10 @@ fn net_note_calls(handed: Vec<SymStr>) -> Result<Vec<Digested>> {
   for (key, class_text) in handed.into_iter().zip(class_text) {
     let name = with(key, ToString::to_string);
     let cs = T_CS!(&name);
-    let Some(value) = net_value(&cs) else {
+    let Some(value) = net_value(&cs)
+      .map(without_class_operators)
+      .filter(|value| !value.is_empty())
+    else {
       continue;
     };
     let bare = name.trim_start_matches('\\');
@@ -9492,8 +9627,10 @@ LoadDefinitions!({
     release_unprinted_store_entries();
     hand_untypeset_stores()
   });
+  DefMacro!("\\lx@copy@hook@formats", sub[_args] { own_file::copy_hook_formats() });
   DefPrimitive!("\\lx@store@defaults", sub[_args] {
     verify_title_page_labels()?;
+    drop_class_placeholders();
     hand_copy_frontmatter_defaults();
     // (the displaced setters' calls the title page prints, the authors' contacts before any store makes a creator of
     // its own: [`route_and_hand_displaced`])

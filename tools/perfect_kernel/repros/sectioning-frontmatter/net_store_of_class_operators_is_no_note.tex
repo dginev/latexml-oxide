@@ -1,0 +1,45 @@
+% mechanism: `frontmatter_stores.rs` `net_note_calls`: the class appends `\AU@opr` and each author's record to `\AU@grp` and binds the
+%   operator only while its title page prints; the net handed the list on, `\AU@opr` undefined: a third creator that repeats the names
+% witness: 1207.5618 (jasatex.cls:4141-4172, REVTeX's `\@author` record; its papers take the revtex4 binding now)
+% shape of: 1207.5618
+% oracle:  pdflatex 0 `!`, "Univ One, TownAnn Able, Univ Two, CityBob Baker,"
+% engines: rust MAIN1749 1 error (`\AU@opr`), 3 creators; MAIN080 the same
+% expect:  0 errors, the two authors once; the affiliations are lost, and warned of (row CLASSCOPYRECORD)
+% status:  GREEN (RED on MAIN1749)
+% row:     errors 0
+% row:     warnings 2
+% row:     count 2 `<creator `
+% row:     has `<personname>Ann Able</personname>`
+% row:     has `<personname>Bob Baker</personname>`
+\begin{filecontents*}[overwrite]{revcut.cls}
+\ProvidesClass{revcut}
+\LoadClass{article}
+\def\appe@#1#2{\toks@ii{#2}\edef#1{\the\toks@\the\toks@ii}}\newtoks\toks@ii
+\def\@author@cleared{{}{}} \let\@author\@author@cleared
+\let\AU@grp\@empty \let\@AAC@list\@empty \let\@affil\@empty
+\def\move@AU{\ifx\@author\@author@cleared\else
+  \toks@\expandafter{\AU@grp}\expandafter\appe@\expandafter\AU@grp\expandafter{\expandafter\AU@opr\@author}\fi
+  \let\@author\@author@cleared}
+\def\move@AUAF{\ifx\@affil\@empty\else
+  \toks@\expandafter{\@AAC@list}\expandafter\appe@\expandafter\@AAC@list\expandafter{\expandafter\AF@opr\expandafter{\@affil}}%
+  \toks@\expandafter{\@AAC@list}\expandafter\appe@\expandafter\@AAC@list\expandafter{\AU@grp}%
+  \let\AU@grp\@empty\let\@affil\@empty\fi}
+\renewcommand\author[1]{\move@AU\move@AUAF\def\@author{{#1}{}}}
+\newcommand\affiliation[1]{\move@AU\def\@affil{#1}}
+\def\@author@present#1#2{\textbf{#1}#2, }
+\def\titleblock@produce{\begingroup
+  {\Large\@title\par}%
+  \begingroup \let\AU@opr\@author@present \let\AF@opr\textit \@AAC@list \csname par\endcsname \endgroup
+  \endgroup}
+\renewcommand\maketitle{\move@AU\move@AUAF \titleblock@produce}
+\end{filecontents*}
+\documentclass{revcut}
+\begin{document}
+\title{A title}
+\author{Ann Able}
+\affiliation{Univ One, Town}
+\author{Bob Baker}
+\affiliation{Univ Two, City}
+\maketitle
+Body.
+\end{document}
