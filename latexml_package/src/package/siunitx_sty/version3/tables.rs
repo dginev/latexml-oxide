@@ -60,6 +60,8 @@ pub(super) const TABLES: &str = r#"\ExplSyntaxOn
         \group_end:
       }
   }
+\cs_set_protected:cpn { lx@si@unparsed@markers }
+  { \str_if_eq:eeF { \l__siunitx_table_align_mode_str } { none } { \lxs_activate_markers: } }
 \tl_new:N \l_lxs_mathcodes_tl
 \cs_new_protected:Npn \lxs_activate_markers:
   {

@@ -1,0 +1,19 @@
+% mechanism: with `parse-numbers = false` siunitx reads no `S` cell (`\siunitx_cell_begin:w`, `\__siunitx_table_direct_begin:w`); read by
+%   expansion, amsgen's `\@ifstar` (amsgen.sty:63), which works by assignment, yields itself for ever
+% witness: 2602.13723 (`\makecell` in tables/rq2.tex)
+% oracle:  pdflatex TL 2025, 0 errors: "n. n Text after."
+% engines: rust MAIN1770: Fatal:Timeout:PushbackLimit, no page; 0.8.0: 0 errors
+% requires: siunitx.sty+layer
+% status:  RED (MAIN1770) -> GREEN (SCELLDIRECT)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `tex="n" text="n"`
+% row:     has `Text after.`
+\documentclass{article}
+\usepackage{siunitx}
+\makeatletter\newcommand\mystar{\@ifstar{s}{n}}\makeatother
+\begin{document}
+\mystar.
+\begin{tabular}{S[parse-numbers=false]}\mystar\\\end{tabular}
+Text after.
+\end{document}

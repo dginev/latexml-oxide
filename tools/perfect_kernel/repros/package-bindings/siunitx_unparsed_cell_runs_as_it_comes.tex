@@ -1,0 +1,36 @@
+% mechanism: with `parse-numbers = false` siunitx reads no `S` cell: it opens `$` and the cell runs as it comes (siunitx.sty 3.4.14:5602-5608,
+%   :6063-6079); a `{…}` cell is text, and a macro that holds `&` or `\\` ends the cell or the row
+% witness: 2602.13723 (`\makecell` heads, tables/rq2.tex)
+% oracle:  pdflatex TL 2025, 0 errors: Time/x, Cost/y; n(1), s(2); 1.25, Word; empty, 0.98; 6.25 Mac; 7.5 Zed
+% engines: rust MAIN1770: Fatal PushbackLimit; MAIN1742: Fatal, 100 errors; 0.8.0: 27 errors; Perl: see KNOWN_PERL_ERRORS 1755
+% requires: siunitx.sty+layer
+% status:  RED (MAIN1770) -> GREEN (SCELLDIRECT)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `text="Array[[[Time]], [x]]"`
+% row:     has `text="Array[[C * o * s * t], [y]]"`
+% row:     has `tex="n(1)"`
+% row:     has `tex="s(2)"`
+% row:     has `tex="1.25" text="1.25"`
+% row:     has `>Word</text></td>`
+% row:     has `tex="6.25" text="6.25"`
+% row:     has `>Mac</td>`
+% row:     has `tex="7.5" text="7.5"`
+% row:     has `>Zed</td>`
+% row:     has `Text after.`
+\documentclass{article}
+\usepackage[table]{xcolor}
+\usepackage{makecell,siunitx}
+\makeatletter\newcommand\mystar{\@ifstar{\mys}{\myn}}\newcommand\mys[1]{s(#1)}\newcommand\myn[1]{n(#1)}\makeatother
+\newcommand\myrow{6.25&Mac\\}
+\begin{document}
+\mystar{0}.
+\begin{tabular}{l S[parse-numbers=false,table-format=2.2] >{\columncolor{yellow}}S[parse-numbers=false]}
+H & \makecell{\textbf{Time} \\ x} & \thead{Cost \\ y} \\
+A & \mystar{1} & \mystar*{2} \\
+B & 1.25 & {Word} \\
+C & & \textbf{0.98} \\
+\end{tabular}
+\begin{tabular}{S[parse-numbers=false] l}\myrow 7.5 & Zed \\\end{tabular}
+Text after.
+\end{document}

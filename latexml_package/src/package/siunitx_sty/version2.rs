@@ -1925,13 +1925,7 @@ fn six_format_list(bracketed: bool, items: Vec<Tokens>) -> Tokens {
 /// ran the `\\` inside the cell: the row ended before the cell's content, "Missing { inserted" in every row (2504.01955;
 /// pdflatex 0 errors; KNOWN_PERL_ERRORS #1155), and `\centering`'s `\\` opened every cell with a line break.
 pub(super) fn read_si_cell() -> Result<Tokens> {
-  let mut prefix = Vec::new();
-  // the marker is the template's own token, pushed back with the column's: looked at in place, as the alignment's
-  // count must not be touched before the cell is read
-  if peek_upcoming_tokens(0, 0, 1).next() == Some(T_CS!("\\lx@si@column@prefix")) {
-    read_token()?;
-    prefix = read_until_token(T_CS!("\\ignorespaces"))?.unlist();
-  }
+  let mut prefix = read_si_prefix()?;
   let (cell, stop) = with_unexpandable_protect(|| {
     with_let(&T_CS!("\\end"), &T_CS!("\\end "), || {
       read_x_until_any(&[T_CS!("\\lx@si@column@end"), T_CS!("\\relax")])
@@ -1945,6 +1939,64 @@ pub(super) fn read_si_cell() -> Result<Tokens> {
   }
   prefix.extend(cell.unlist());
   Ok(Tokens::new(prefix))
+}
+
+/// The column's `>{…}` tokens, where `add_si_column` marked that it has some, as given: unexpanded.
+fn read_si_prefix() -> Result<Vec<Token>> {
+  // the marker is the template's own token, pushed back with the column's: looked at in place, as the alignment's
+  // count must not be touched before the cell is read
+  if peek_upcoming_tokens(0, 0, 1).next() != Some(T_CS!("\\lx@si@column@prefix")) {
+    return Ok(Vec::new());
+  }
+  read_token()?;
+  Ok(read_until_token(T_CS!("\\ignorespaces"))?.unlist())
+}
+
+/// The state that `\lx@si@column@end` closes the cell's formula; every column's start clears it, for a table in a cell.
+const CELL_FORMULA: &str = "lx@si@cell@formula";
+
+pub(super) fn no_cell_formula() { assign_value(CELL_FORMULA, false, None); }
+
+/// A cell under `parse-numbers = false`. siunitx reads none: after the `>{…}` it opens a formula, in which the cell runs
+/// as it comes (`\makecell`'s assignments: 2602.13723), and a cell that begins with `{` is text (siunitx.sty
+/// `\__siunitx_table_direct_begin:w`). `\lx@si@unparsed@markers` is the version's own: its decimal markers there.
+pub(super) fn define_unparsed_cell() -> Result<()> {
+  DefMacro!("\\lx@si@unparsed@cell", sub[_args] {
+    let mut cell = read_si_prefix()?;
+    cell.push(T_CS!("\\lx@si@unparsed@begin"));
+    Ok(Tokens::new(cell))
+  });
+  // (read and put back: the read ends the template, where the alignment's count starts at 0, tex.web §324; in
+  // `peek_token`'s scope that start is lost)
+  DefMacro!("\\lx@si@unparsed@begin", sub[_args] {
+    no_cell_formula();
+    let next = read_non_space()?;
+    if let Some(token) = next {
+      unread_one(token);
+    }
+    Ok(if next.is_some_and(|token| token.defined_as(&T_BEGIN!())) {
+      Tokens!()
+    } else {
+      Tokens!(T_CS!("\\lx@si@unparsed@markers"), T_CS!("\\lx@si@unparsed@math"))
+    })
+  });
+  DefPrimitive!("\\lx@si@unparsed@math", {
+    if lookup_bool_sym(pin!("IN_MATH")) {
+      invoke_token(&T_CS!("\\lx@math@in@hbox"))
+    } else {
+      assign_value(CELL_FORMULA, true, None);
+      invoke_token(&T_CS!("\\lx@begin@inline@math"))
+    }
+  });
+  // (a primitive: `read_si_cell` stops at it)
+  DefPrimitive!("\\lx@si@column@end", {
+    if lookup_bool(CELL_FORMULA) {
+      invoke_token(&T_CS!("\\lx@end@inline@math"))
+    } else {
+      Ok(Vec::new())
+    }
+  });
+  Ok(())
 }
 
 /// Perl siunitx.sty.ltxml L1379-1399 `DefColumnType('S'|'s' Optional, …)`: add
