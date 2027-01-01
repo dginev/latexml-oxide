@@ -740,8 +740,9 @@ load (keys) names its handlers `\lx@repeat@<package>@<option>`, read first (`\ds
 being any later package's option: totalcount's `[figure,table]` ran xcolor's, `\iftotaltables`
 undefined, ndsu-thesis-2022; guard `perfect_kernel_batchm3::a_repeat_option_of_xcolor_is_xcolors_alone`);
 the first adopter is xcolor's `table` (`\lx@repeat@xcolor@table` -> `\RequirePackage{colortbl}`).
-A repeat without options runs nothing, save where the binding says the package's first full load is still due
-(`<file>_first_load_due`: caption after `[caption=false]{subfig}` or floatrow loaded caption3 alone).
+A repeat without options runs nothing (ours, as is one binding for both caption and caption3: LaTeX has neither), save where
+the binding says the package's first full load is still due (`<file>_first_load_due`: caption after
+`[caption=false]{subfig}` or floatrow loaded caption3 alone).
 
 **Why:** Real xcolor v3.02+ (TL2024) processes options as PERSISTENT l3
 key-values: `\usepackage{xcolor}` ... `\usepackage[table]{xcolor}` raises NO

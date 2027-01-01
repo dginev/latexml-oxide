@@ -1,6 +1,21 @@
 ## Rows
 
+v0.8.1:
+
+  - BICAPTIONSECOND — [bindings] `\usepackage{bicaption}` with `\bicaption{First words}{Second words}` keeps the first caption
+    only, no message (lost text, as before). `\bicaption` stands in 13 of 35,942 papers, one loads the package; 1
+
 v0.8.2:
+
+  - CAPTIONPASSEDLATE — [bindings] `\PassOptionsToPackage{font=it}{caption}` between `[caption=false]{subfig}` and
+    `\usepackage{caption}` has no effect; pdflatex sets italics. `apply_repeat_options` (`binding/content.rs`) takes
+    `\opt@caption.sty` for options already run, though this load is the first (`first_load_due`). As before; 1
+  - CAPTIONSTYLEOWN — [bindings] `\DeclareCaptionStyle{ms}{labelsep=endash}\captionsetup{style=ms}`: the style is not applied
+    (":" for "–"), as before. `\DeclareCaptionStyle` stands in 233 of 35,942 papers, most in shipped style files; 1
+  - EXECOPTIONSNIL — [engine] `\ExecuteOptions` while `\CurrentOption` is `\@nil` (after geometry loads): TeX errs there and
+    leaves it empty (latex.ltx:18615 stops at the first `\@nil`); ours gives `\@nil` back and errs at the next use, or not at
+    all. And a request for a package the real class had loaded (natbib under revtex4-2) empties the macro, TeX keeps it: the
+    comment in `apply_new_options_on_reload` says "is the load", it "may be". No paper seen; 1
 
   - EPTCSEMAILFONTSIZE — [bindings] eptcs: `\email{\fontsize{8}{9}\selectfont a@b.c}` in `\author` is an undefined `\@nil` Error at
     `\maketitle`; pdflatex none. `\small` there is right. Not `\CurrentOption`'s `\@nil`. Site: `eptcs_cls.rs:59`
