@@ -3789,15 +3789,9 @@ pub fn read_back_aux_text(target: &str, text: &str) -> Result<()> {
     }
   }
   // BibTeX's style, where a class has latex.ltx's `\bibliographystyle` of its own (nimeart.cls:664-670, imsart.sty:3021;
-  // 2605.02059, 2605.14016, 2512.18347): a `\bibstyle{` that begins a line of the main `.aux`. multibib and bibunits
-  // write theirs to other files.
-  let styles = text
-    .lines()
-    .filter_map(|line| line.strip_prefix("\\bibstyle"))
-    .filter(|rest| rest.starts_with('{'))
-    .filter_map(|rest| brace_groups(rest).next());
+  // 2605.02059, 2605.14016, 2512.18347), in the main `.aux`: multibib and bibunits write theirs to other files.
   let mut read = Vec::new();
-  for style in styles {
+  for style in bibtex_commands(text, "\\bibstyle") {
     read.extend([T_CS!("\\lx@aux@bibstyle"), T_BEGIN!()]);
     read.extend(ExplodeText!(style));
     read.push(T_END!());
@@ -3806,6 +3800,16 @@ pub fn read_back_aux_text(target: &str, text: &str) -> Result<()> {
     unread(Tokens::new(read));
   }
   Ok(())
+}
+
+/// The argument of each `command{…}` in `.aux` text as BibTeX finds its commands, by their letters: at the start of a line,
+/// the brace next (a `\relax\bibstyle{…}` or `\bibstyle {…}` names no style).
+fn bibtex_commands<'a>(text: &'a str, command: &'a str) -> impl Iterator<Item = &'a str> {
+  text
+    .lines()
+    .filter_map(move |line| line.strip_prefix(command))
+    .filter(|rest| rest.starts_with('{'))
+    .filter_map(|rest| brace_groups(rest).next())
 }
 
 /// The files of the `\bibdata{<files>}` that a document's own code wrote to its `.aux` file.
