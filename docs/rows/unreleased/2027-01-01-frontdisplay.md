@@ -21,9 +21,9 @@ v0.8.2:
   - FRONTDISPLAYSHORT — `\title[Images of B\[e\] stars]{…}` is 1 Error where TeX has none, the class never printing that short
     title; a running head is an `\hbox`, so no display is right either. 1011.3391; 1
   - ACMINSTDISPLAY — `$$x$$` in acmart's `\institution{…}` is plain text (pdflatex a display): the argument is digested in a
-    text mode of its own, which the field's mark does not reach. 0.8.0 alike, no paper seen; 1
+    text mode of its own, which the field's mark does not reach. 0.8.0 alike, papers not searched; 1
   - EMAILPREFIXSOURCE — REVTeX's `\email[one $$x=1$$ two]{…}` shows the formula's source in the contact's name, `\preprint` in
-    the metadata. No paper seen; 1
+    the metadata. Papers not searched; 1
 
 ## Notes
 
