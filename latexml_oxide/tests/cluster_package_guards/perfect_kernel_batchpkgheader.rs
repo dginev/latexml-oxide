@@ -168,10 +168,10 @@ Body.
   );
 }
 
-/// A renamed copy with no line of its own is not read over its binding, as its original under its own name is not. Read, calc gave 6
+/// A renamed copy with the code lines of its original is not read over its binding, as the original under its own name is not. Read, calc gave 6
 /// Errors ("reserves the command name `\widthof`"), amsmath 11 Warnings, mdframed 17 Errors and a stray paragraph, ngerman one.
 #[test]
-fn a_renamed_copy_without_a_line_of_its_own_is_its_original() {
+fn a_renamed_copy_with_the_lines_of_its_original_is_its_original() {
   // (mdframed's binding warns that it is a stub, under either name)
   for (package, shown, text, warnings) in [
     (
@@ -183,11 +183,13 @@ fn a_renamed_copy_without_a_line_of_its_own_is_its_original() {
     ("amsmath", "Text.", r#"<p xml:id="p1.1">Text.</p>"#, 0),
     ("mdframed", "Text.", r#"<p xml:id="p1.1">Text.</p>"#, 1),
     ("ngerman", "Text.", r#"<p xml:id="p1.1">Text.</p>"#, 0),
+    // (its date is a macro's, as the original's: `\FMithmInfo`)
+    ("theorem", "Text.", r#"<p xml:id="p1.1">Text.</p>"#, 0),
   ] {
     if !check_requirements(&[&format!("{package}.sty")]) {
       continue;
     }
-    // (Windows line ends, a comment and what follows `\endinput` are no lines of its own)
+    // (Windows line ends, a comment and what follows `\endinput` are no code of its own)
     let copy = renamed(package, "journalcopy", "% ours")
       .lines()
       .map(|line| format!("{line} \r\n"))
@@ -202,13 +204,159 @@ fn a_renamed_copy_without_a_line_of_its_own_is_its_original() {
       (0, warnings),
       "{package}: {log}"
     );
+    assert!(
+      log.contains(&format!("has the code lines of {package}.sty")),
+      "{package}: {log}"
+    );
     assert_eq!(piece(&xml, "<p ", "</p>"), text, "{package}");
   }
 }
 
-/// The copy's date is its own, read or not, and a line of its own has it read.
+/// The text of `tree_text(file)` with the line that is `line`, trimmed, moved before the line `before`, or removed (`None`).
+fn moved(text: &str, line: &str, before: Option<&str>) -> String {
+  let mut lines: Vec<&str> = text.lines().collect();
+  let at = |lines: &[&str], line: &str| {
+    lines
+      .iter()
+      .position(|other| other.trim() == line)
+      .unwrap_or_else(|| panic!("no line {line}"))
+  };
+  let from = at(&lines, line);
+  let taken = lines.remove(from);
+  if let Some(before) = before {
+    let to = at(&lines, before);
+    lines.insert(to, taken);
+  }
+  lines.join("\n")
+}
+
+/// The text of each line of the one listing of `xml`, its label first.
+fn listing_lines(xml: &str) -> Vec<String> {
+  let lines = xml.split("<listingline ").skip(1);
+  let markup = |line: &str| {
+    let line = line.split("</listingline>").next().unwrap_or_default();
+    let (_, line) = line.split_once('>').expect("its text");
+    let line = match line.split_once("<tag role=") {
+      Some((label, rest)) => format!("{label}{}", rest.split_once("</tags>").expect("its tags").1),
+      None => line.to_string(),
+    };
+    let text: String = line
+      .split('<')
+      .enumerate()
+      .map(|(at, part)| match at {
+        0 => part,
+        _ => part.split_once('>').map_or("", |(_, text)| text),
+      })
+      .collect();
+    text.split_whitespace().collect::<Vec<_>>().join(" ")
+  };
+  lines.map(markup).collect()
+}
+
+/// A renamed algorithmic whose lines its author moved or removed, or that stands beside the paper's own changed algorithmic.sty,
+/// prints its own text, as TeX does: read as TeX Live's, or as the other file, it printed "3: end if", line numbers, "falls".
 #[test]
-fn a_renamed_copy_with_a_line_of_its_own_is_read() {
+fn a_renamed_copy_with_lines_moved_or_removed_prints_its_own_text() {
+  if !check_requirements(&["algorithmic.sty"]) {
+    return;
+  }
+  let tex = r"\documentclass{article}
+\usepackage{ouralgorithmic}
+\begin{document}
+\begin{algorithmic}[1]\REQUIRE z\IF{x}\STATE y\ENDIF\end{algorithmic}
+\end{document}
+";
+  let copy = renamed("algorithmic", "ouralgorithmic", "");
+  let original = tree_text("algorithmic.sty").expect("TeX Live's package");
+  let falls = original.replace(
+    r"\newcommand{\algorithmicif}{\textbf{if}}",
+    r"\newcommand{\algorithmicif}{\textbf{falls}}",
+  );
+  assert!(falls != original);
+  let foreign = "\\ProvidesPackage{algorithmic}\n\\newcommand\\mine{own}\n".to_string();
+  // (the last definition of a line, without and with its "end if", changes places with the first)
+  let (silent, spoken) = (
+    r"\newcommand{\ENDIF}{\end{ALC@if}}",
+    r"\newcommand{\ENDIF}{\end{ALC@if}\ALC@it\algorithmicendif}",
+  );
+  let swapped = copy
+    .replace(spoken, "SPOKEN")
+    .replace(silent, spoken)
+    .replace("SPOKEN", silent);
+  let removed = moved(
+    &copy,
+    r"\ifthenelse{\equal{\arabic{ALC@rem}}{#1}}{\setcounter{ALC@rem}{0}}{}%",
+    None,
+  );
+  for (text, beside, lines) in [
+    (
+      &swapped,
+      None,
+      ["Require: z", "1: if x then", "2: y"].as_slice(),
+    ),
+    (&removed, None, &["Require: z", "if x then", "y", "end if"]),
+    (&copy, Some(&falls), &[
+      "Require: z",
+      "1: if x then",
+      "2: y",
+      "3: end if",
+    ]),
+    // (a file of the author's that has the name alone: 5 Errors, the listing lost)
+    (&copy, Some(&foreign), &[
+      "Require: z",
+      "1: if x then",
+      "2: y",
+      "3: end if",
+    ]),
+  ] {
+    let mut files = vec![("ouralgorithmic.sty", text.as_str())];
+    files.extend(beside.map(|text| ("algorithmic.sty", text.as_str())));
+    let (log, xml) = convert_files_with(tex, &files, Some("ar5iv.sty"));
+    assert_eq!((error_count(&log), warning_count(&log)), (0, 0), "{log}");
+    assert_eq!(listing_lines(&xml), lines, "{xml}");
+  }
+}
+
+/// A renamed amsthm with two lines moved sets the theorem upright and the definition italic, as TeX: the binding alone did the reverse.
+#[test]
+fn a_renamed_amsthm_with_lines_moved_sets_its_own_fonts() {
+  if !check_requirements(&["amsthm.sty"]) {
+    return;
+  }
+  let tex = r"\documentclass{article}
+\usepackage{ourthm}
+\newtheorem{thm}{Theorem}
+\theoremstyle{definition}\newtheorem{defn}[thm]{Definition}
+\begin{document}
+\begin{thm}Body words.\end{thm}\begin{defn}Def words.\end{defn}
+\end{document}
+";
+  // (`\itshape` stands in `\th@plain` alone, before `\th@definition` and `\th@remark`)
+  let copy = renamed("amsthm", "ourthm", "");
+  let (upright, italic) = ("\\normalfont % body font", "\\itshape % body font");
+  let (head, definition) = copy
+    .split_once("\\def\\th@definition{%")
+    .expect("the definition style");
+  let copy = format!(
+    "{}\\def\\th@definition{{%{}",
+    head.replace(italic, upright),
+    definition.replacen(upright, italic, 1)
+  );
+  let (log, xml) = convert_files_with(tex, &[("ourthm.sty", &copy)], Some("ar5iv.sty"));
+  assert_eq!((error_count(&log), warning_count(&log)), (0, 0), "{log}");
+  assert_eq!(
+    piece(&xml, "<p xml:id=\"Thmthm1.p1.1\"", "</p>"),
+    r#"<p xml:id="Thmthm1.p1.1">Body words.</p>"#
+  );
+  assert_eq!(
+    piece(&xml, "<p xml:id=\"Thmthm2.p1.1\"", "</p>"),
+    r#"<p xml:id="Thmthm2.p1.1"><text font="italic" xml:id="Thmthm2.p1.1.1">Def words.</text></p>"#
+  );
+}
+
+/// The copy's date is its own, read or not; a line of its own has it read, and so has a declaration only its run can tell.
+#[test]
+fn a_renamed_copy_keeps_its_date_and_its_own_line_is_read() {
   if !check_requirements(&["longtable.sty"]) {
     return;
   }
@@ -220,15 +368,26 @@ fn a_renamed_copy_with_a_line_of_its_own_is_read() {
 \@ifpackagelater{thesistable}{1997/01/02}{Later,}{Older,} \@ifpackagelater{thesistable}{1997/01/03}{later.}{older.} \extra
 \end{document}
 ";
-  for (own, says, extra) in [
+  let left = "thesistable.sty has the code lines of longtable.sty";
+  let read = "thesistable.sty is read after the longtable.sty binding";
+  for (own, date, says, extra) in [
+    ("", "1997/01/02 ours", left, "Nothing."),
+    (
+      "\\def\\fileversion{v4}",
+      "1997/01/02\\space\\fileversion",
+      left,
+      "Nothing.",
+    ),
     (
       "",
-      "thesistable.sty adds no line to longtable.sty",
+      "\\@ifundefined{ZZ}{1997/01/02}{\\ZZ} ours",
+      read,
       "Nothing.",
     ),
     (
       "\\newcommand\\extra{After it.}",
-      "thesistable.sty is read after the longtable.sty binding",
+      "1997/01/02 ours",
+      read,
       "After it.",
     ),
   ] {
@@ -237,10 +396,10 @@ fn a_renamed_copy_with_a_line_of_its_own_is_read() {
       .split_once("\\ProvidesPackage{thesistable}")
       .expect("its declaration");
     let (_, code) = code.split_once(']').expect("its date");
-    let copy = format!("{declared}\\ProvidesPackage{{thesistable}}[1997/01/02 ours]{code}");
+    let copy = format!("{declared}\\ProvidesPackage{{thesistable}}[{date}]{code}");
     let (log, xml) = convert_files_with(tex, &[("thesistable.sty", &copy)], Some("ar5iv.sty"));
     assert_eq!((error_count(&log), warning_count(&log)), (0, 0), "{log}");
-    assert!(log.contains(says), "{log}");
+    assert!(log.contains(says), "{date}: {log}");
     assert_eq!(
       piece(&xml, "<p ", "</p>"),
       format!(r#"<p xml:id="p1.1">Later, older. {extra}</p>"#)

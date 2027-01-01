@@ -3103,7 +3103,7 @@ fn read_stand_in_copy(
       "provide",
       &file,
       s!(
-        "The paper's {path} adds no line to {original}: the binding answers for it, it is not read"
+        "The paper's {path} has the code lines of {original}: the binding answers for it, it is not read"
       )
     );
     // (the records of its read: a later request, or a search for what it requires, finds it loaded)
@@ -3572,8 +3572,9 @@ fn routed_copy_request(file: &str, ext: Option<&str>) -> Option<String> {
     if loads_file(&text, binding) || !reads_as_the_file(&text, &file) {
       return None;
     }
-    // (a copy that adds nothing is no other file than the one the binding reads: `read_stand_in_copy`)
-    if super::own_file::adds_nothing(&text, &file) {
+    // (a copy that adds nothing is no other file than the one the binding reads, `read_stand_in_copy`, unless that is another
+    // of the paper's: a changed algorithmic.sty beside a verbatim copy of TeX Live's)
+    if papers_own_copy(&file).is_none() && super::own_file::adds_nothing(&text, &file) {
       return None;
     }
     Info!(
@@ -3628,27 +3629,33 @@ pub(super) fn loads_itself(text: &str, name: &str, ext: &str) -> bool {
   load.captures_iter(&code).any(|load| load.get(1).is_none())
 }
 
-/// Does a paper's copy (its source `text`) read as `file`, the file its binding reads raw (the paper's own, else TeX
-/// Live's)? Only the names each defines count ([`names_read_as`]), never what it loads: an author's file that loads
-/// tikz as tikz-cd.sty does but defines `\mytcd` is no copy. They share a quarter of the smaller set: a cut-down copy
-/// (smfcopy's first-load test, 1 of 2; tikzcd.sty 1201.4414, 1512.05388: 14 of 18; pdfplots.sty 2105.12769: 2 of 2;
-/// smfartVS.cls 1110.1467: 237 of 237) passes, a misdeclared author's file (0) does not. With no such file, the copy
-/// is the only one there is.
+/// Does a paper's copy (its source `text`) read as `file`, the file its binding reads raw: the paper's own of that name or TeX
+/// Live's ([`reads_as`]), as a copy may stand beside a file of the paper's that only has the name? With no such file, the copy is
+/// the only one there is.
 fn reads_as_the_file(text: &str, file: &str) -> bool {
-  let Some(original) = find_file(
+  let found = find_file(
     file,
     Some(FindFileOptions {
       forbid_ltxml: true,
       ..FindFileOptions::default()
     }),
   )
-  .and_then(|path| source_text(&path)) else {
-    return true;
-  };
-  let (copy, names) = (names_read_as(text), names_read_as(&original));
+  .and_then(|path| source_text(&path));
+  found.is_none_or(|found| {
+    reads_as(text, &found)
+      || super::own_file::tree_text(file).is_some_and(|original| reads_as(text, &original))
+  })
+}
+
+/// Does `text` read as `original`? Only the names each defines count ([`names_read_as`]), never what it loads: an author's file
+/// that loads tikz as tikz-cd.sty does but defines `\mytcd` is no copy. They share a quarter of the smaller set: a cut-down copy
+/// (smfcopy's first-load test, 1 of 2; tikzcd.sty 1201.4414, 1512.05388: 14 of 18; pdfplots.sty 2105.12769: 2 of 2;
+/// smfartVS.cls 1110.1467: 237 of 237) passes, a misdeclared author's file (0) does not.
+fn reads_as(text: &str, original: &str) -> bool {
+  let (copy, names) = (names_read_as(text), names_read_as(original));
   // (files that define their commands by another's declarators have no name to compare: 1410.4725's myalgpseudocode.sty)
   if copy.is_empty() && names.is_empty() {
-    return super::own_file::shares_its_lines(text, &original);
+    return super::own_file::shares_its_lines(text, original);
   }
   let shared = copy.intersection(&names).count();
   shared > 0 && shared * 4 >= copy.len().min(names.len())
@@ -7527,25 +7534,38 @@ fn mark_version(filename: &str) -> Result<()> {
 }
 
 /// Run the declaration of `text`, a package not read, as its read would: it records the version and warns where the name is
-/// another's (latex.ltx:18463-18486), the file's own macros in it read from `text` (listings.sty:19-23 `\filedate`).
+/// another's (latex.ltx:18463-18486).
 fn run_declaration_of(text: &str) -> Result<()> {
-  static MACRO: LazyLock<Regex> =
-    LazyLock::new(|| Regex::new(r"(\\[A-Za-z@]+) *").expect("a valid pattern"));
-  let Some((kind, name)) = file_declaration(text) else {
-    return Ok(());
-  };
-  let version = match provided_text(text, &s!("{name}.sty")) {
-    Some(declared) => expand_declared(&MACRO.replace_all(&declared, |cs: &regex::Captures| {
-      macro_in_text(text, &cs[1]).unwrap_or_else(|| cs[0].to_string())
-    })),
-    None => Some(String::new()),
-  };
-  if let Some(version) = version {
+  if let Some((kind, name)) = file_declaration(text)
+    && let Some(version) = version_in_text(text)
+  {
     digest(crate::mouth::tokenize_internal(TeXString::assembled(s!(
       "\\Provides{kind}{{{name}}}[{version}]"
     ))))?;
   }
   Ok(())
+}
+
+/// The text the file `text` declares itself with ([`provided_text`]), whatever its name.
+pub(super) fn declared_text(text: &str) -> Option<String> {
+  file_declaration(text).and_then(|(_, name)| provided_text(text, &s!("{name}.sty")))
+}
+
+/// The version the package `text` declares, the file's own macros in it read from `text` (listings.sty:19-23 `\filedate`), empty
+/// where it gives none; `None` where only its run can tell (a conditional).
+pub(super) fn version_in_text(text: &str) -> Option<String> {
+  static MACRO: LazyLock<Regex> =
+    LazyLock::new(|| Regex::new(r"(\\[A-Za-z@]+) *").expect("a valid pattern"));
+  let Some(declared) = declared_text(text).filter(|declared| !declared.is_empty()) else {
+    return Some(String::new());
+  };
+  // (`\space` as `\ `, which no letter of the macro's text after it can lengthen: beton.sty's `\space\fileversion`)
+  expand_declared(
+    &MACRO.replace_all(&declared, |cs: &regex::Captures| match &cs[1] {
+      "\\space" => "\\ ".to_string(),
+      name => macro_in_text(text, name).unwrap_or_else(|| cs[0].to_string()),
+    }),
+  )
 }
 
 /// The `[<date> <version> <info>]` a package or class declares with

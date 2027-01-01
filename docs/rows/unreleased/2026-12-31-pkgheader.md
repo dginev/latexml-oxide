@@ -2,26 +2,28 @@
 
 v0.8.2:
 
-  - PKGCOPYREAD — [bindings] a renamed package with a line of its own is read after its binding, and 13 of the 342 bound packages are not
-    made for that: mdframed 17 Errors (`\lx@graphics@if@epstopdf@driver` on the page), ntheorem 10, calc 6 ("reserves the command name
-    `\widthof`"), changes 5, datetime and xwatermark 3, etoc and textcase 2, amsrefs, listings and mathtools 1; german and ngerman print
-    `=‘” ”`. Read raw alone they gave 0 (ntheorem 1); pdflatex gives 0. caption gives 21 and rotfloat 2 either way. A copy with no line of
-    its own is not read (OD 1560). Fix to weigh: read only the copy's own definitions, which `own_file.rs` can tell. No paper seen; 2
+  - PKGCOPYREAD — [bindings] a renamed package with a line added, moved or removed, or a date only its run can tell, is read after its
+    binding, and 13 of the 342 bound packages are not made for that: mdframed 17 Errors (`\lx@graphics@if@epstopdf@driver` on the page),
+    ntheorem 10, calc 6 ("reserves the command name `\widthof`"), changes 5, datetime and xwatermark 3, etoc and textcase 2, amsrefs,
+    listings and mathtools 1; german and ngerman print `=‘” ”`. Read raw alone they gave 0 (ntheorem 1); pdflatex gives 0. caption gives
+    21 and rotfloat 2 either way. A copy with the same code lines in the same order is not read (OD 1560). Fix to weigh: read only the
+    copy's own definitions, which `own_file.rs` can tell. No paper seen; 2
   - PKGCOPYGAP — [bindings] commands a package defines and our binding lacks: acronym's `\Aclua` (1 Error), stix's `\checkmark` and `\yen`
     (2), newverbs' `\collectverb`; pdflatex sets them, 0.8.0's bindings lack them too. A verbatim renamed copy had them while it was
     read after the binding and now lacks them, as the package's own name does: for 55 of the 342 bound packages the reading had defined a
     command more (an upper bound: siunitx's `\decid` is none of TeX's either). Fix: the bindings gain the commands; for copies,
-    PKGCOPYREAD's reading of definitions alone fills them. None of the census's 6 papers with such a copy uses one; 2
+    PKGCOPYREAD's reading of definitions alone fills them. None of the 5 census papers with such a copy uses one; 2
   - PKGCOPYTEXT — [bindings] what a renamed package itself changes in a command or text the binding owns is not seen, without a sign:
     appendix.sty with `\appendixpagename` "Supplementary Material" prints "Appendix", where the raw reading and 0.8.0 had the PDF's text;
     amsmath's with `\def\tagform@#1{\maketag@@@{[#1]}}` prints "(1)" for "[1]"; a command it defines in its own `\AtBeginDocument` is
-    undefined (1 Error, also where the raw reading had none). The declaration route does the same (OD 731 rules 2 and 5). Fix: let a
-    `\…name` text or a form defined on a line of the copy's own stand, as 1768 lets `\the<ctr>` (`state.rs` `copy_number_forms_stand`).
-    No paper seen; 1
-  - PKGCOPYACCENT — [bindings] an amsmath copy with lines of its own, read after the binding, warns 11 times "Unable to redefine math
-    accent \hat": amsmath.sty:756-796 looks for `\mathaccent` in the accent's `\meaning`, which our accents lack; TeX is silent. An old
-    copy's raw reading gave the same 11 (0906.5255, 1306.1933), a copy of TeX Live's current file none. Fix: give the copy's read a
-    `\meaning` that holds it, or decline `\set@mathaccent`; 3
+    undefined (1 Error, also where the raw reading had none). A line it removed is not seen either: amsthm's without the `\itshape` of
+    `\th@plain` sets its theorems italic, TeX and the raw reading upright. The declaration route does the same (OD 731 rules 2 and 5).
+    Fix: let a `\…name` text or a form defined on a line of the copy's own stand, as 1768 lets `\the<ctr>` (`state.rs`
+    `copy_number_forms_stand`); a removal needs the two definitions compared. No paper seen; 1
+  - PKGCOPYACCENT — [bindings] an amsmath copy read after its binding (PKGCOPYREAD) warns 11 times "Unable to redefine math accent \hat":
+    amsmath.sty:756-796 looks for `\mathaccent` in the accent's `\meaning`, which our accents lack; TeX is silent. An old copy's raw
+    reading gave the same 11 (0906.5255, 1306.1933), a copy of TeX Live's current file none. Fix: give the copy's read a `\meaning` that
+    holds it, or decline `\set@mathaccent`; 3
   - PKGCOPYQUERY — [bindings] `\@ifpackageloaded{longtable}` is true after a renamed copy; LaTeX knows the copy's name alone
     (latex.ltx:18481-18486). Our own bindings ask the same question for the binding (`caption` for longtable, `elsart` for natbib),
     so the mark cannot just go. Fix: our bindings ask `load_recorded`, the mark stays the requested name's; also for copies known by
