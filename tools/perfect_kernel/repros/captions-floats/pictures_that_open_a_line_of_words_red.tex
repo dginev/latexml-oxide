@@ -1,0 +1,21 @@
+% mechanism: a small picture of a float with words beside it is a symbol in running text, no drawing of the float
+%          (FIGURE_MODEL.md rule 11, LaTeXML's own); two forms are still taken for drawings (class `ltx_picture`)
+% witness: none (form cells of FLOATWALK's matrix); row PICWORDLINE
+% oracle:  pdflatex 0 errors: each picture stands on the line of its words
+% engines: rust MAIN1753, FLOATWALK = b4 b5 b7 b8 c1 state a share of the line and are drawings; c4 is a drawing
+% expect:  none has the class `ltx_picture` in the page nor a `panelwidth` in the XML. b4 b5 b7 b8 c1 open the line and stand
+%          before the `ltx:p` of its words; c4's word is in a `\textbf`, which `is_float_drawing` (svg.rs) does not enter
+% status:  RED
+% preload: ar5iv.sty
+\documentclass{article}
+\newcommand\D[1]{\begin{picture}(20,12)\put(2,2){#1}\put(15,6){\circle*{3}}\end{picture}}
+\begin{document}
+\section{One}\label{s}
+\begin{figure}\D{b4} \D{b5} word\end{figure}
+\begin{figure}Word
+
+\D{b7} word\end{figure}
+\begin{figure}\D{b8} $x$\end{figure}
+\begin{figure}\D{c1} \ref{s}\end{figure}
+\begin{figure}\textbf{Word} \D{c4}\end{figure}
+\end{document}

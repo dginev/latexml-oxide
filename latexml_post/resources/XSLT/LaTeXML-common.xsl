@@ -677,12 +677,23 @@
        (0705.0608, 1705.10408 and 1807.01378's dotted {BMAT} lines; 2011.08062's Fig. 3). -->
   <xsl:variable name="ZERO_WIDTH_BOXES" select="boolean(//*[@width='0.0pt'])"/>
 
-  <xsl:template match="ltx:text[@width='0.0pt'] | ltx:inline-block[@width='0.0pt'][not(@vattach)]
+  <xsl:template match="ltx:inline-block[@width='0.0pt'][not(@vattach)]
                        | ltx:p[@width='0.0pt'][not(@vattach)]" mode="styling">
     <xsl:apply-templates select="." mode="base-styling"/>
     <xsl:call-template name="add_white_space">
       <xsl:with-param name="value" select="'nowrap'"/>
     </xsl:call-template>
+  </xsl:template>
+
+  <!-- (the test is in the template: in the pattern, libxslt counts the text's siblings again for each of a line of
+       thousands of pictures that hold text, math0701084) -->
+  <xsl:template match="ltx:text" mode="styling">
+    <xsl:apply-templates select="." mode="base-styling"/>
+    <xsl:if test="@width='0.0pt'">
+      <xsl:call-template name="add_white_space">
+        <xsl:with-param name="value" select="'nowrap'"/>
+      </xsl:call-template>
+    </xsl:if>
   </xsl:template>
 
   <xsl:template match="ltx:*[@width][@vattach] | ltx:td[@width]" mode="styling">
