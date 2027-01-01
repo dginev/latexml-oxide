@@ -3590,8 +3590,14 @@ pub(super) fn papers_copy_requested(file: &str) -> Option<String> {
   if crate::binding::author_files::is_a_paper_copy_read(file) {
     return papers_own_copy(file);
   }
+  // (by its exact name, as TeX opens a `.cls` or a `.sty`; without the type `find_file` tries `wlpeerj.cls.tex` first,
+  // a stray file of 2110.11418)
+  let ext = file.rsplit_once('.').map(|(_, ext)| ext);
   let options = FindFileOptions {
     forbid_ltxml: true,
+    ext_type: ext
+      .filter(|ext| !ext.contains(['/', '\\']))
+      .map(|ext| Cow::Owned(ext.to_string())),
     ..FindFileOptions::default()
   };
   find_file(file, Some(options)).filter(|path| shipped_with_paper(path))
