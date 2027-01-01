@@ -1,0 +1,27 @@
+% witness: 2102.08340 (`\let\description\LaTeXdescription`); cs0701047, 2312.13891, 1502.01199 (`{LaTeXitemize}`, `{LaTeXenumerate}`)
+% oracle:  pdflatex 0 `!`, the nine lists in order; IEEEtran.cls:2217-2229 saves or writes LaTeX's lists before :2235 changes them
+% engines: rust MAIN080 as TeX; MAIN1778 Fatal:Timeout:GroupLimit at the first list, an empty page (`{LaTeXdescription}` was `\begin{description}`)
+% expect:  each name gives one list, also under `\let`, by its command, nested and through `\renewenvironment`
+% status:  RED (MAIN1778) -> GREEN (SELFCALLENV); the third label is TeX's `1)` (row IEEELISTLABELS's defect), so no row holds it
+% preload: ar5iv.sty
+% requires: IEEEtran.cls
+% row:     page `Key. a=1; • b=1;`
+% row:     page `c=1; Keyd d=1; Keye e=1; Keyf f=1; Keyg g=1; Keyh h=1; Keyi i=1; Last.`
+% row:     count 7 `<description`
+% row:     count 1 `<itemize`
+% row:     count 1 `<enumerate`
+% row:     has `<text font="italic" xml:id="S0.I1.ix1.1">Key.</text>`
+\documentclass{IEEEtran}
+\begin{document}
+{\renewcommand\descriptionlabel[1]{\hspace\labelsep\textit{#1.}}\let\description\LaTeXdescription \let\enddescription\endLaTeXdescription
+\begin{description}\item[Key] a=1;\end{description}}
+{\let\itemize\LaTeXitemize \let\enditemize\endLaTeXitemize \begin{itemize}\item b=1;\end{itemize}}
+{\let\enumerate\LaTeXenumerate \let\endenumerate\endLaTeXenumerate \begin{enumerate}\item\label{c} c=\ref{c};\end{enumerate}}
+\begin{LaTeXdescription}\item[Keyd] d=1;\end{LaTeXdescription}
+\LaTeXdescription\item[Keye] e=1;\endLaTeXdescription
+{\renewenvironment{description}{\begin{LaTeXdescription}}{\end{LaTeXdescription}}
+\begin{description}\item[Keyf] f=1;\end{description}}
+\begin{description}\item[Keyg] g=1;\begin{LaTeXdescription}\item[Keyh] h=1;\end{LaTeXdescription}\end{description}
+{\let\description\IEEEdescription \let\enddescription\endIEEEdescription \begin{description}[\IEEEsetlabelwidth{Keyi}]\item[Keyi] i=1;\end{description}}
+Last.
+\end{document}
