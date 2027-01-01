@@ -20,17 +20,22 @@ v0.8.2:
     other (math0312174, 1912.13329, 1208.0320, math0301258); 2
   - AMSPPTOWNLOGO — [binding] text a document adds through its own `\inslogo@`, `\logo@` or `\enddocument@text` is not printed.
     `\catcode`\@=11 \def\inslogo@{\line{Journal 8}}` before `\topmatter`. Synthetic; 1
+  - EMPTYMETAHEADING — [xslt] a `classification` with neither scheme nor name makes an empty `<h6>`
+    (`LaTeXML-structure-xhtml.xsl:285`, no test there as `ltx:keywords` has at :253; math0312500); 1
   - AMSPPTCOPIES (extends the row) — `\ifsyntax@` is defined now (1403.3323: 2 Errors to 1, quant-ph9904025: 16 to 15);
     `\bigsize@`, `\dotsspace@` and the font families of a copied `\tenpoint` are left; 1
 
 ## Notes
 
-- A document's copy of an amsppt setter gives way to ours at `\topmatter` when its definition names amsppt's store
-  (`take_back_topmatter`); a setter that fills none stays the document's.
+- A document's copy of an amsppt setter gives way to ours at `\topmatter` when it fills amsppt's store and reads amsppt's
+  argument, `#1\end…` (`copies_amsppt`). Any other stays the document's, as `\subjclass`, `\date`, `\thanks` and `\keywords`
+  always do; what it stores is handed over in the document's words.
 
 ## Closes
 
 - AMSPPTREFSFONT: `\Refs` opens its own group and roman font; the 8pt size is not shown. Guard: the rows of
   amstex/amsppt_font_left_on_reaches_no_head_block_or_reference.
+- AMSPPTREFTEXTS (found in review, no row): `\eds` prints "eds." and `\page` "p.". Guard: the row of
+  amstex/amsppt_reference_texts_end_with_their_reference.
 - TAILLOSSM6M9, item M6 (the amsppt internals): a copy of the field commands over `\makerefbox` keeps the document. Guard: the
   rows of amstex/amsppt_own_fields_over_makerefbox.

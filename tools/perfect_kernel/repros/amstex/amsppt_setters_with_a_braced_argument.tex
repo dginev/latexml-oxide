@@ -1,0 +1,36 @@
+% witness: synthetic (the form of pcms-l.cls and of LamSTeX's paper.st, `\def\address#1{…}`)
+% oracle:  pdftex this file: 0 errors; the address, its current address, "Courriel: ann", "Mots: rings", the abstract, the body
+% engines: rust 0.8.0 and MAIN1814 1 E (`\abstractbox@`), the contacts absent; AMSPPTSTORESr0 reads to the file's end for `\endaddress`
+% expect:  0 errors; each text in its own element, the body untouched
+% status:  RED (AMSPPTSTORESr0) -> GREEN (AMSPPTSTORESr1)
+% row:     count 1 `<title>Title words</title>`
+% row:     count 1 `<creator `
+% row:     has `One Street, City`
+% row:     has `Now in Oslo`
+% row:     has `Courriel:`
+% row:     has `Mots: rings`
+% row:     has `The abstract words.`
+% row:     has `>First words.</p>`
+% row:     has `<title>1. Head</title>`
+% row:     lacks `role="thanks"`
+\input amstex
+\documentstyle{amsppt}
+\catcode`\@=11
+\def\address#1{\global\advance\addresscount@\@ne
+ \expandafter\gdef\csname address\number\addresscount@\endcsname{\vskip3pt\noindent #1\par}}
+\def\curraddr#1{\toks@\expandafter\expandafter\expandafter{\csname address\number\addresscount@\endcsname}%
+ \expandafter\xdef\csname address\number\addresscount@\endcsname{\the\toks@ Now in #1\par}}
+\def\email#1{\expandafter\gdef\csname email\number\addresscount@\endcsname{\noindent Courriel: #1\par}}
+\def\keywords{\afterassignment\relax\gdef\thekeywords@}
+\def\abstract#1{\setbox\abstractbox@\vbox{\eightpoint\noindent #1\endgraf}}
+\catcode`\@=12
+\topmatter\title Title words\endtitle
+\address{One Street, City}\curraddr{Oslo}\email{ann}\keywords{Mots: rings}
+\author Ann Smith\endauthor
+\abstract{The abstract words.}\endtopmatter
+\document
+First words.
+
+\head 1. Head\endhead
+Second words.
+\enddocument

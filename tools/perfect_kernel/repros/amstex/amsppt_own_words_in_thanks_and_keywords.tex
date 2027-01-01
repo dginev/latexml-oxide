@@ -1,0 +1,25 @@
+% witness: synthetic (math9903009, math9903027, math9903039 copy `\thanks` and `\keywords`, with amsppt's label)
+% oracle:  pdftex this file: 0 errors; "Supported in part by NSF grant 12345.", "Mots-clés: groupes, anneaux.", "Classification AMS: 20H15."
+% engines: rust 0.8.0 loses the texts; MAIN1814 adds "Keywords:" to them; AMSPPTSTORESr0 loses "Supported in part by" and "Mots-clés:", adds "Keywords:"
+% expect:  0 errors, the document's words once, no label of ours
+% status:  RED (AMSPPTSTORESr0) -> GREEN (AMSPPTSTORESr1)
+% row:     count 1 `Supported in part by NSF grant 12345.`
+% row:     count 1 `Mots-clés:`
+% row:     has `groupes, anneaux.`
+% row:     count 1 `Classification AMS:`
+% row:     lacks `name="Keywords: "`
+% row:     count 1 `</keywords>`
+% row:     count 1 `<pubnote `
+\input amstex
+\input amsppt.sty
+\catcode`\@=11
+\def\thanks#1\endthanks{\gdef\thethanks@{\eightpoint Supported in part by #1\unskip.}}
+\def\keywords#1\endkeywords{\gdef\thekeywords@{\eightpoint{\it Mots-cl\'es:\enspace}#1\unskip.}}
+\def\subjclass#1\endsubjclass{\gdef\thesubjclass@{\eightpoint{\it Classification AMS:\enspace}#1\unskip.}}
+\catcode`\@=12
+\topmatter\title Titre du papier\endtitle\author Ann Smith\endauthor
+\thanks NSF grant 12345\endthanks\keywords groupes, anneaux\endkeywords\subjclass 20H15\endsubjclass
+\endtopmatter
+\document
+Corps.
+\enddocument

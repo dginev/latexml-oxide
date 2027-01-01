@@ -99,11 +99,11 @@ LoadDefinitions!({
     }
   }
   // Specific front matter commands (Perl PR #2767; amsppt.sty:298-414, which amstex.tex leaves undefined)
-  // A document's own copy of a setter that fills amsppt's stores (:309-412, :506) gives way to ours: math9903009,
-  // math9903027, math9903039, math0603463, math9806037, math9903192. A primitive, as label.def puts `\topmatter`'s
-  // expansion in an `\edef` of its own (0907.1809).
+  // A document's own copy of amsppt's setters (:309-412, :506) gives way to ours: math9903009, math9903027,
+  // math9903039, math0603463, math9806037, math9903192. A primitive, as label.def puts `\topmatter`'s expansion in an
+  // `\edef` of its own (0907.1809).
   DefMacro!("\\topmatter", "\\lx@amsppt@topmatter");
-  DefPrimitive!("\\lx@amsppt@topmatter", { take_back_topmatter(); });
+  DefPrimitive!("\\lx@amsppt@topmatter", { take_back_topmatter()?; });
   DefMacro!("\\title Until:\\endtitle", "\\lx@add@title{#1}");
   Let!("\\endtitle", "\\relax");
   // amsppt.sty:322-326 `\author#1\endauthor` sets ONE centred box: a paper's authors are one name list there
@@ -240,8 +240,10 @@ LoadDefinitions!({
   });
   DefMacro!("\\affil Until:\\endaffil", "\\lx@amsppt@contact{\\lx@add@affiliation}{#1}");
   Let!("\\endaffil", "\\relax");
+  // (the numbered store stays empty: a document's own `\curraddr` reads it, :338-346)
   DefMacro!("\\address Until:\\endaddress",
-    "\\global\\advance\\addresscount@\\@ne\\lx@amsppt@contact{\\lx@add@address}{#1}");
+    "\\global\\advance\\addresscount@\\@ne\\expandafter\\gdef\\csname address\\number\\addresscount@\\endcsname{}\
+     \\lx@amsppt@contact{\\lx@add@address}{#1}");
   Let!("\\endaddress", "\\relax");
   DefMacro!("\\curraddr Until:\\endcurraddr", "\\lx@amsppt@contact{\\lx@add@currentaddress}{#1}");
   Let!("\\endcurraddr", "\\relax");
@@ -343,23 +345,27 @@ LoadDefinitions!({
   // :515-543 `\endtopmatter`: what a document stored itself (math0312500), then its text in a hook (:526-542;
   // math9201256, math9204222). Only such text sets the front matter here, and out of the preamble, where `\par` does
   // nothing (math0006230's e-mail is two lines); its font ends there, as `\document`'s `\tenpoint` has it (:549).
-  DefPrimitive!("\\lx@amsppt@in@document", { AssignValue!("inPreamble" => false); });
+  // (a LaTeX document's preamble ends at its own `\begin{document}`)
+  DefPrimitive!("\\lx@amsppt@in@document", sub[_args] {
+    if !is_package { AssignValue!("inPreamble" => false); }
+  });
   DefPrimitive!("\\lx@amsppt@hand@over", { unread(stored_topmatter()?); });
   RawTeX!(r"\newbox\lx@amsppt@titlebox \newbox\lx@amsppt@authorbox \newbox\lx@amsppt@affilbox
 \newbox\lx@amsppt@abstractbox
 \def\lx@amsppt@box#1#2#3{\ifvoid#1\else\global\setbox#2\box#1#3\fi}
 \def\lx@amsppt@deliver{\add@missing\endabstract
-  \lx@ppt@subjclass@infer\global\let\lx@ppt@subjclass@infer\relax \lx@amsppt@hand@over
+  \lx@ppt@subjclass@infer\global\let\lx@ppt@subjclass@infer\relax
   \lx@amsppt@box\titlebox@\lx@amsppt@titlebox{\lx@add@title{\unvbox\lx@amsppt@titlebox}}%
   \lx@amsppt@box\authorbox@\lx@amsppt@authorbox{\lx@add@author{\unvbox\lx@amsppt@authorbox}}%
-  \lx@amsppt@box\affilbox@\lx@amsppt@affilbox{\lx@add@affiliation{\unvbox\lx@amsppt@affilbox}}%
+  \lx@amsppt@box\affilbox@\lx@amsppt@affilbox{\lx@amsppt@contact{\lx@add@affiliation}{\unvbox\lx@amsppt@affilbox}}%
+  \lx@amsppt@hand@over
   \lx@amsppt@box\abstractbox@\lx@amsppt@abstractbox{\lx@add@abstract[name={}]{\unvbox\lx@amsppt@abstractbox}}}
 \def\lx@amsppt@hook#1{\ifx#1\relax\else\ifx#1\empty@\else \lx@amsppt@set@here#1\par\tenpoint\fi\fi}
-\def\lx@amsppt@set@here{\lx@amsppt@in@document\lx@frontmatterhere}
+\def\lx@amsppt@set@here{\lx@amsppt@in@document{\lx@amsppt@end@font\lx@frontmatterhere}}
+\def\lx@amsppt@end@font{\ifmmode\else\lx@amsppt@tenpoint\fi}
 \def\endtopmatter{\lx@amsppt@deliver \lx@amsppt@hook\pretitle \lx@amsppt@hook\preauthor
   \lx@amsppt@hook\preaffil \lx@amsppt@hook\predate \lx@amsppt@hook\preabstract \lx@amsppt@hook\prepaper}
-\let\lx@amsppt@endtopmatter\endtopmatter
-\def\lx@amsppt@with@own@endtopmatter{\lx@amsppt@deliver\lx@amsppt@set@here\lx@amsppt@own@endtopmatter}");
+\let\lx@amsppt@endtopmatter\endtopmatter");
   // amsppt.sty:78, :112-134 utilities macro files read (label.def: math0606311, 1007.3028, 0902.2281, math0102077,
   // 0712.2290, 0907.1809, 1306.2002, 1907.04792); undefined, its `\if\@undefined…\true@` tests loop, as in TeX. Perl
   // lacks them. `\revert@envir` tests the sentinel `\enddocument␣` above, as :120-124 do.
@@ -394,11 +400,9 @@ LoadDefinitions!({
   });
   Let!("\\botcaption", "\\topcaption");
 
-  // Section structure — Perl amsppt.sty.ltxml:94-140. A head opens its unit and leaves it open, as amsppt.sty's heads
-  // only set a title (:573-617): the next head at its level or above, or the document's end, closes it (autoClose). A
-  // block or list left open ends there with TeX's one error (`\add@missing`; the document's end, :1091-1097). Each head
-  // has a font of its own (`{\headfont@…}`, :580, :587, :603, :616): none the body left on reaches it (math0312117,
-  // math0502011).
+  // Section structure, Perl amsppt.sty.ltxml:94-140. A head (:573-617) leaves its unit open to the next one or the
+  // document's end, where an open block or list ends with TeX's one error (`\add@missing`, :1091-1097). It starts in a
+  // font of its own (`{\headfont@…}`, :580, :587, :603, :616), not in one the body left on (math0312117, math0502011).
   RawTeX!(r"\def\lx@amsppt@close@blocks{\add@missing\endroster \add@missing\enddefinition
   \add@missing\enddemo \add@missing\endexample \add@missing\endproclaim}");
   if !is_package {
@@ -406,15 +410,14 @@ LoadDefinitions!({
     RawTeX!(r"\def\lx@amsppt@close@all{\add@missing\endroster \add@missing\endproclaim \add@missing\enddefinition
   \add@missing\enddemo \add@missing\endremark \add@missing\endexample}");
     // (a closure: `\end{document}`, plain's `\end` here, runs no check: math0309287)
-    // A top matter still waiting is set in roman (:309-329), not in a font the body left on (math0312117); so at a
-    // `\bye` or `\end`. An open `\ref` ends first (:1091).
+    // A top matter still waiting is set in `\tenpoint` (:309-329), not in a font the body left on (math0312117); so at
+    // a `\bye` or `\end`. An open `\ref` ends first (:1091).
     DefMacro!("\\enddocument", sub[_args] {
-      Ok(Tokens!(T_CS!("\\add@missing"), T_CS!("\\endref"), T_CS!("\\lx@amsppt@close@all"), T_CS!("\\lx@amsppt@end@rm"),
+      Ok(Tokens!(T_CS!("\\add@missing"), T_CS!("\\endref"), T_CS!("\\lx@amsppt@close@all"), T_CS!("\\lx@amsppt@end@font"),
         T_CS!("\\lx@amsppt@enddocument")))
     });
     RawTeX!(r"\let\lx@amsppt@end@document\lx@end@document
-\def\lx@end@document{\lx@amsppt@end@rm\lx@amsppt@end@document}
-\def\lx@amsppt@end@rm{\ifmmode\else\lx@amsppt@rm\fi}");
+\def\lx@end@document{\lx@amsppt@end@font\lx@amsppt@end@document}");
   }
   NewCounter!("chapter", "document", idprefix => "C", nested => vec!["section"]);
   NewCounter!("section", "chapter", idprefix => "S", nested => vec!["subsection"]);
@@ -1084,6 +1087,7 @@ LoadDefinitions!({
     fill.pp(None, Some(Tokens!(T_CS!("\\space"), T_OTHER!("("))),
        "language", Some(Tokens!(T_OTHER!(")"))));
     fill.comma("mathreview");
+    fill.body.push(T_CS!("\\defaultreftexts"));
 
     Ok(Tokens::new(fill.body))
   });
@@ -1120,7 +1124,7 @@ LoadDefinitions!({
   DefMacro!("\\bysame",    "\\by  ---");
   Let!("\\manyby", "\\by");
   DefMacro!("\\ed",        "\\@end@bibfield\\@bibfield{editors}");
-  DefMacro!("\\eds",       "\\@end@bibfield\\@bibfield{editors}");
+  DefMacro!("\\eds",       "\\gdef\\edtext{eds.}\\@end@bibfield\\@bibfield{editors}");
   DefMacro!("\\paper",     "\\@end@bibfield\\@bibfield{paper}\\it");
   DefMacro!("\\paperinfo", "\\@end@bibfield\\@bibfield{paperinfo}");
   DefMacro!("\\inbook",    "\\@end@bibfield\\@bibfield{inbook}");
@@ -1130,13 +1134,10 @@ LoadDefinitions!({
   DefMacro!("\\finalinfo", "\\@end@bibfield\\@bibfield{finalinfo}");
   DefMacro!("\\jour",      "\\@end@bibfield\\@bibfield{journal}");
   DefMacro!("\\vol",       "\\@end@bibfield\\@bibfield{volume}\\bf");
-  DefMacro!("\\voltext",   "vol.");
   DefMacro!("\\issue",     "\\@end@bibfield\\@bibfield{issue}");
-  DefMacro!("\\issuetext", "no.");
   DefMacro!("\\yr",        "\\@end@bibfield\\@bibfield{year}");
-  DefMacro!("\\page",      "\\@end@bibfield\\@bibfield{pages}");
+  DefMacro!("\\page",      "\\gdef\\pagestext{p.}\\@end@bibfield\\@bibfield{pages}");
   DefMacro!("\\pages",     "\\@end@bibfield\\@bibfield{pages}");
-  DefMacro!("\\pagestext", "pp.");
   DefMacro!("\\lang",      "\\@end@bibfield\\@bibfield{language}");
   DefMacro!("\\publ",      "\\@end@bibfield\\@bibfield{publisher}");
   // (the field `\@fill@bibitem` prints, `publisheraddr`: Perl's `\publaddr` stored `publisheraddress`, which nothing
@@ -1149,14 +1150,14 @@ LoadDefinitions!({
   DefMacro!("\\CMP",       "\\@end@bibfield\\@bibfield{CMP}CMP ");
 
   // amsppt.sty:910-965: a document's own field command, `\def\paper{\makerefbox\paper\paperbox@\it}`, fills the field
-  // of its command, else of its box (`\inbook` and `\book` share one, as `\no` and `\key`; math0312500).
+  // of its command, else of its box (`\no` and `\key` share one, as `\book` and `\inbook`; math0312500).
   RawTeX!(r"\newbox\keybox@ \newbox\bybox@ \newbox\paperbox@ \newbox\paperinfobox@ \newbox\jourbox@ \newbox\issuebox@
 \newbox\yrbox@ \newbox\pagesbox@ \newbox\edbox@ \newbox\bookbox@ \newbox\bookinfobox@ \newbox\publbox@
 \newbox\publaddrbox@ \newbox\procinfobox@ \newbox\finalinfobox@ \newbox\miscnotebox@ \newbox\langbox@
 \newbox\volbox@ \newbox\MRbox@ \newif\ifbook@ \newif\ifprocpaper@");
   DefMacro!("\\makerefbox{}{}{}", sub[(command, register, start)] {
     let mut out = vec![T_CS!("\\@end@bibfield"), T_CS!("\\@bibfield")];
-    out.extend(braced_name(refbox_field(&command.to_string(), &register.to_string())));
+    out.extend(braced_name(refbox_field(&command.to_string(), &register.to_string(), &start)));
     out.extend(start.unlist());
     Ok(Tokens::new(out))
   });
@@ -1359,7 +1360,9 @@ LoadDefinitions!({
   def_macro_noop("\\refstyle{}")?;
   def_macro_identity("\\keyformat{}")?;
   def_macro_noop("\\refbreaks")?;
-  def_macro_noop("\\defaultreftexts")?;
+  // amsppt.sty:883-885, run where a reference ends (:1051): `\eds` and `\page` change the texts of theirs alone.
+  RawTeX!(r"\def\defaultreftexts{\gdef\edtext{ed.}\gdef\pagestext{pp.}\gdef\voltext{vol.}\gdef\issuetext{no.}}
+\defaultreftexts");
 
   // Perl L335: \cite for plain-AMSTeX documents.
   // amsppt is a plain-TeX style, so the latex cite machinery isn't
@@ -1416,10 +1419,6 @@ LoadDefinitions!({
   // document that uses it (the blocks' titles are their argument, KNOWN_PERL_ERRORS #1269).
   DefMacro!("\\examplename", "Example");
 
-  // Perl L468: \edtext expands to "ed." — the editor-marker inserted in
-  // bib entries after an `\editors{...}` field.
-  DefMacro!("\\edtext", "ed.");
-
   // Layout dimens — Perl L265-270. (`\rosteritemwd` is registered with
   // \roster above as part of the faithful Perl L246 port.)
   DefRegister!("\\pagenumwd"           => Dimension::new(0));
@@ -1469,25 +1468,24 @@ LoadDefinitions!({
   \expandafter{\the\csname \expandafter\eat@\string#1@\endcsname#2}}\fi");
   // amsppt.sty:63-66, :1271: the loaded mark, read by the reload guard at the top and by macro files (label.def:6).
   RawTeX!(r"\expandafter\xdef\csname amsppt.sty\endcsname{\fileversiontest}");
-  for (setter, _) in STORED_SETTERS.iter().chain([&("\\endabstract", "")]) {
+  for (setter, ..) in STORED_SETTERS.iter().chain([&("\\endabstract", "", "")]) {
     Let!(our_setter(setter), T_CS!(*setter));
   }
 });
 
-/// The top matter's setters, each with the store amsppt's own definition of it fills (amsppt.sty:309-419, :506-514).
-/// `\subjclass` and `\date` are not here: a copy of theirs holds the author's own words (math0404180, math0112286).
-const STORED_SETTERS: [(&str, &str); 11] = [
-  ("\\title", "\\titlebox@"),
-  ("\\author", "\\authorbox@"),
-  ("\\affil", "\\affilbox@"),
-  ("\\address", "\\addresscount@"),
-  ("\\curraddr", "\\addresscount@"),
-  ("\\email", "\\addresscount@"),
-  ("\\urladdr", "\\addresscount@"),
-  ("\\thanks", "\\thethanks@"),
-  ("\\keywords", "\\thekeywords@"),
-  ("\\translator", "\\thetranslator@"),
-  ("\\abstract", "\\abstractbox@"),
+/// The top matter's setters that are ours again when a document copies them, each with its terminator and the store it
+/// fills (amsppt.sty:309-419, :506-514). `\subjclass`, `\date`, `\thanks`, `\keywords` are not here: a copy of theirs
+/// holds the author's own words (math0404180, math0112286), which `stored_topmatter` hands over.
+const STORED_SETTERS: [(&str, &str, &str); 9] = [
+  ("\\title", "\\endtitle", "\\titlebox@"),
+  ("\\author", "\\endauthor", "\\authorbox@"),
+  ("\\affil", "\\endaffil", "\\affilbox@"),
+  ("\\address", "\\endaddress", "\\addresscount@"),
+  ("\\curraddr", "\\endcurraddr", "\\addresscount@"),
+  ("\\email", "\\endemail", "\\addresscount@"),
+  ("\\urladdr", "\\endurladdr", "\\addresscount@"),
+  ("\\translator", "\\endtranslator", "\\thetranslator@"),
+  ("\\abstract", "\\endabstract", "\\abstractbox@"),
 ];
 
 /// The name this binding keeps its own definition of a setter under.
@@ -1502,11 +1500,39 @@ fn macro_body(cs: &Token) -> Option<Vec<Token>> {
   }
 }
 
-/// `\topmatter`: a setter the document copied from amsppt (its text fills amsppt's store) is ours again, and its own
-/// `\endtopmatter` runs after our front matter, where the stores are empty and it prints what it adds (math9903009).
-fn take_back_topmatter() {
-  for (setter, store) in STORED_SETTERS {
-    if macro_body(&T_CS!(setter)).is_some_and(|body| body.contains(&T_CS!(store))) {
+/// Whether a document's `setter` is a copy of amsppt's: it fills amsppt's `store` and reads amsppt's argument,
+/// `#1<terminator>`, itself (`\author`, :322) or in a macro it makes (`\title`, :311); `\abstract` leaves a box open for
+/// `\endabstract` (:415). One that reads `{…}` or `[…]` is the document's.
+fn copies_amsppt(setter: &str, terminator: &str, store: &str) -> bool {
+  let (cs, terminator) = (T_CS!(setter), T_CS!(terminator));
+  let Some(body) = macro_body(&cs).filter(|body| body.contains(&T_CS!(store))) else {
+    return false;
+  };
+  let inked = |tokens: &[Token]| -> Vec<Token> {
+    let space = |t: &&Token| t.get_catcode() != Catcode::SPACE;
+    tokens.iter().filter(space).copied().collect()
+  };
+  let defn = lookup_definition(&cs).ok().flatten();
+  match defn.as_ref().and_then(|defn| defn.get_parameters()) {
+    Some(params) => {
+      matches!(params.get_parameters(), [only] if only.extra.len() == 1
+        && inked(only.extra[0].unlist_ref()) == [terminator])
+    },
+    None if setter == "\\abstract" => body.contains(&T_CS!("\\bgroup")),
+    None => inked(&body).windows(4).any(|read| {
+      read[0].get_catcode() == Catcode::CS
+        && read[1].get_catcode() == Catcode::PARAM
+        && read[2] == T_OTHER!("1")
+        && read[3] == terminator
+    }),
+  }
+}
+
+/// `\topmatter`: a setter the document copied from amsppt is ours again, and its own `\endtopmatter` runs after our
+/// front matter, where the stores are empty and it prints what it adds (math9903009).
+fn take_back_topmatter() -> Result<()> {
+  for (setter, terminator, store) in STORED_SETTERS {
+    if copies_amsppt(setter, terminator, store) {
       let_i(&T_CS!(setter), &our_setter(setter), None);
       if setter == "\\abstract" {
         let_i(&T_CS!("\\endabstract"), &our_setter("\\endabstract"), None);
@@ -1514,11 +1540,23 @@ fn take_back_topmatter() {
     }
   }
   let end = T_CS!("\\endtopmatter");
-  let with_own = T_CS!("\\lx@amsppt@with@own@endtopmatter");
-  if !x_equals(&end, &T_CS!("\\lx@amsppt@endtopmatter")) && !x_equals(&end, &with_own) {
-    let_i(&T_CS!("\\lx@amsppt@own@endtopmatter"), &end, None);
-    let_i(&end, &with_own, None);
+  let ours_first = [T_CS!("\\lx@amsppt@deliver"), T_CS!("\\lx@amsppt@set@here")];
+  let wrapped =
+    macro_body(&end).is_some_and(|body| body.len() == 3 && body.starts_with(&ours_first));
+  if !wrapped && !x_equals(&end, &T_CS!("\\lx@amsppt@endtopmatter")) {
+    // (a name for each: a later one may call the one before it)
+    let count = lookup_int("lx_amsppt_own_endtopmatters") + 1;
+    assign_value(
+      "lx_amsppt_own_endtopmatters",
+      Stored::Int(count),
+      Some(Scope::Global),
+    );
+    let own = T_CS!(s!("\\lx@amsppt@own@endtopmatter{count}"));
+    let_i(&own, &end, None);
+    let [deliver, set_here] = ours_first;
+    def_macro(end, None, Tokens!(deliver, set_here, own), None)?;
   }
+  Ok(())
 }
 
 /// The texts a document put in amsppt's stores itself, each in the call of its field; the stores are emptied.
@@ -1541,7 +1579,6 @@ fn stored_topmatter() -> Result<Tokens> {
     "\\lx@add@pubnote[role=thanks,name={}]",
   );
   hand_over(T_CS!("\\thedate@"), "\\lx@add@date");
-  hand_over(T_CS!("\\thetranslator@"), "\\lx@add@translator");
   let addresses = lookup_register("\\addresscount@", Vec::new())?.map_or(0, |n| n.value_of());
   for n in 1..=addresses {
     hand_over(
@@ -1557,12 +1594,15 @@ fn stored_topmatter() -> Result<Tokens> {
       "\\lx@amsppt@contact{\\lx@add@url}",
     );
   }
+  // (a creator: the contacts before it are the authors')
+  hand_over(T_CS!("\\thetranslator@"), "\\lx@add@translator");
   Ok(Tokens::new(calls))
 }
 
-/// The field of a reference that `\makerefbox<command><box>` fills (amsppt.sty:910-954). A box of the document's own is
+/// The field of a reference that `\makerefbox<command><box><start>` fills (amsppt.sty:910-954). `\bookbox@` is a book
+/// in place of a paper only for `\book` or a start that sets `\ifbook@` (:919-936, :1013). A box of the document's own is
 /// the reference's further text, as what stands before its first field is.
-fn refbox_field(command: &str, register: &str) -> &'static str {
+fn refbox_field(command: &str, register: &str, start: &Tokens) -> &'static str {
   match (command, register) {
     ("\\inbook", _) => "inbook",
     ("\\no", _) => "refnum",
@@ -1575,7 +1615,9 @@ fn refbox_field(command: &str, register: &str) -> &'static str {
     (_, "\\yrbox@") => "year",
     (_, "\\pagesbox@") => "pages",
     (_, "\\edbox@") => "editors",
-    (_, "\\bookbox@") => "book",
+    ("\\book", _) => "book",
+    (_, "\\bookbox@") if start.unlist_ref().contains(&T_CS!("\\book@true")) => "book",
+    (_, "\\bookbox@") => "inbook",
     (_, "\\bookinfobox@") => "bookinfo",
     (_, "\\publbox@") => "publisher",
     (_, "\\publaddrbox@") => "publisheraddr",
