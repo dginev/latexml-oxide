@@ -1,0 +1,90 @@
+% witness: 1909.13687 (after `{align}`), 0909.3056, 1611.06697, 1507.02405 (row starts)
+% oracle:  subeqnarray.sty:66-75 writes `\thesubequation` where `\slabel` stands. `{equation}` steps before its
+%          formula (latex.ltx:15737, amsmath.sty:2934), `{eqnarray}` and `{subeqnarray}` at the end of the row above
+%          (latex.ltx:15795, subeqnarray.sty `\@@subeqncr`), amsmath's rows at their own end (:1624, :1841). pdflatex
+%          (TL 2025) 0 `!`: q1 q2 q3 qs1 qs2 qs3 b1 b2 b3 dm1 dm2 dm3 dd1 dd2 dd3 2, en1 3, en2 4, en3 en4 5, es1 es2
+%          es3 6, es4 an1 5, an2 6, an3 7, an4 as1 as2 as3 as4 tn1 8, tn2 9, tn3 10, tn4 fn1 11, fn2 12, fn3 13, fn4
+%          gn1 14, gn2 15, gn3 16, gn4 gs1 gs2 gs3 gs4 17, mn4 ms1 ms4 18, ar1 ar2 ar3 19, sp1 sp2 sp3 20, ad1 ad2
+%          ad3 21, gd1 gd2 gd3 22, cs1 cs2 cs3 23, u0 24, un1 24a, un2 24b, un3 un4 ua1 24c, ua2 24d, ua3 24e, ua4
+%          ug1 24f, ug2 24g, ug3 24h, ug4 24i, uq1 uq2 uq3 24j, u9 24, sn1 25a, sn2 25b, sn3 25c.
+% expect:  every key names the equation with that number: at a row's start and end, and after the display
+% status:  RED (MAIN1756: 3 errors "Multiple \label's", 53 of 85 keys wrong) -> GREEN (AMSLABELRULE)
+% preload: ar5iv.sty
+% requires: subeqnarray.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<equation labels="LABEL:b1 LABEL:b2 LABEL:b3 LABEL:dd1 LABEL:dd2 LABEL:dd3 LABEL:dm1 LABEL:dm2 LABEL:dm3 LABEL:q1 LABEL:q2 LABEL:q3 LABEL:qs1 LABEL:qs2 LABEL:qs3" xml:id="S1.E2"> <tags> <tag>(2)</tag>`
+% row:     has `<equation labels="LABEL:en1" xml:id="S1.E3"> <tags> <tag>(3)</tag>`
+% row:     has `<equation labels="LABEL:en2" xml:id="S1.E4"> <tags> <tag>(4)</tag>`
+% row:     has `<equation labels="LABEL:an1 LABEL:en3 LABEL:en4 LABEL:es4" xml:id="S1.E5"> <tags> <tag>(5)</tag>`
+% row:     has `<equation labels="LABEL:es1" xml:id="S1.Ex5">`
+% row:     has `<equation labels="LABEL:es2" xml:id="S1.Ex6">`
+% row:     has `<equation labels="LABEL:es3" xml:id="S1.Ex7">`
+% row:     has `<equation labels="LABEL:an2" xml:id="S1.E6"> <tags> <tag>(6)</tag>`
+% row:     has `<equation labels="LABEL:an3" xml:id="S1.E7"> <tags> <tag>(7)</tag>`
+% row:     has `<equation labels="LABEL:an4 LABEL:as1 LABEL:as2 LABEL:as3 LABEL:as4 LABEL:tn1" xml:id="S1.E8"> <tags> <tag>(8)</tag>`
+% row:     has `<equation labels="LABEL:tn2" xml:id="S1.E9"> <tags> <tag>(9)</tag>`
+% row:     has `<equation labels="LABEL:tn3" xml:id="S1.E10"> <tags> <tag>(10)</tag>`
+% row:     has `<equation labels="LABEL:fn1 LABEL:tn4" xml:id="S1.E11"> <tags> <tag>(11)</tag>`
+% row:     has `<equation labels="LABEL:fn2" xml:id="S1.E12"> <tags> <tag>(12)</tag>`
+% row:     has `<equation labels="LABEL:fn3" xml:id="S1.E13"> <tags> <tag>(13)</tag>`
+% row:     has `<equation labels="LABEL:fn4 LABEL:gn1" xml:id="S1.E14"> <tags> <tag>(14)</tag>`
+% row:     has `<equation labels="LABEL:gn2" xml:id="S1.E15"> <tags> <tag>(15)</tag>`
+% row:     has `<equation labels="LABEL:gn3" xml:id="S1.E16"> <tags> <tag>(16)</tag>`
+% row:     has `<equation labels="LABEL:gn4 LABEL:gs1 LABEL:gs2 LABEL:gs3 LABEL:gs4" xml:id="S1.E17"> <tags> <tag>(17)</tag>`
+% row:     has `<equation labels="LABEL:mn4 LABEL:ms1 LABEL:ms4" xml:id="S1.E18"> <tags> <tag>(18)</tag>`
+% row:     has `<equation labels="LABEL:ar1 LABEL:ar2 LABEL:ar3" xml:id="S1.E19"> <tags> <tag>(19)</tag>`
+% row:     has `<equation labels="LABEL:sp1 LABEL:sp2 LABEL:sp3" xml:id="S1.E20"> <tags> <tag>(20)</tag>`
+% row:     has `<equationgroup labels="LABEL:ad1 LABEL:ad2 LABEL:ad3" xml:id="S1.E21"> <tags> <tag>(21)</tag>`
+% row:     has `<equation labels="LABEL:gd1 LABEL:gd2 LABEL:gd3" xml:id="S1.E22"> <tags> <tag>(22)</tag>`
+% row:     has `<equation labels="LABEL:cs1 LABEL:cs2 LABEL:cs3" xml:id="S1.E23"> <tags> <tag>(23)</tag>`
+% row:     has `<equationgroup labels="LABEL:u0 LABEL:u9" xml:id="S1.E24"> <tags> <tag>(24)</tag>`
+% row:     has `<equation labels="LABEL:un1" xml:id="S1.E24.1"> <tags> <tag>(24a)</tag>`
+% row:     has `<equation labels="LABEL:un2" xml:id="S1.E24.2"> <tags> <tag>(24b)</tag>`
+% row:     has `<equation labels="LABEL:ua1 LABEL:un3 LABEL:un4" xml:id="S1.E24.3"> <tags> <tag>(24c)</tag>`
+% row:     has `<equation labels="LABEL:ua2" xml:id="S1.E24.4"> <tags> <tag>(24d)</tag>`
+% row:     has `<equation labels="LABEL:ua3" xml:id="S1.E24.5"> <tags> <tag>(24e)</tag>`
+% row:     has `<equation labels="LABEL:ua4 LABEL:ug1" xml:id="S1.E24.6"> <tags> <tag>(24f)</tag>`
+% row:     has `<equation labels="LABEL:ug2" xml:id="S1.E24.7"> <tags> <tag>(24g)</tag>`
+% row:     has `<equation labels="LABEL:ug3" xml:id="S1.E24.8"> <tags> <tag>(24h)</tag>`
+% row:     has `<equation labels="LABEL:ug4" xml:id="S1.E24.9"> <tags> <tag>(24i)</tag>`
+% row:     has `<equation labels="LABEL:uq1 LABEL:uq2 LABEL:uq3" xml:id="S1.E24.10"> <tags> <tag>(24j)</tag>`
+% row:     has `<equation labels="LABEL:sn1" xml:id="S1.E25.1"> <tags> <tag>(25a)</tag>`
+% row:     has `<equation labels="LABEL:sn2" xml:id="S1.E25.2"> <tags> <tag>(25b)</tag>`
+% row:     has `<equation labels="LABEL:sn3" xml:id="S1.E25.3"> <tags> <tag>(25c)</tag>`
+\documentclass{article}
+\usepackage{amsmath,subeqnarray}
+\begin{document}
+\section{One}
+\begin{equation} o = 0 \end{equation}
+\begin{equation} \slabel{q1} x = 1 \slabel{q2} \end{equation}\slabel{q3}
+\begin{equation*} \slabel{qs1} x = 1 \slabel{qs2} \end{equation*}\slabel{qs3}
+\[ \slabel{b1} x = 1 \slabel{b2} \]\slabel{b3}
+\begin{displaymath} \slabel{dm1} x = 1 \slabel{dm2} \end{displaymath}\slabel{dm3}
+$$ \slabel{dd1} x = 1 \slabel{dd2} $$\slabel{dd3}
+\begin{eqnarray} \slabel{en1} x &=& 1 \\ y &=& 2 \slabel{en2} \\ \slabel{en3} z &=& 3 \end{eqnarray}\slabel{en4}
+\begin{eqnarray*} \slabel{es1} x &=& 1 \\ y &=& 2 \slabel{es2} \\ \slabel{es3} z &=& 3 \end{eqnarray*}\slabel{es4}
+\begin{align} \slabel{an1} x &= 1 \\ y &= 2 \slabel{an2} \\ \slabel{an3} z &= 3 \end{align}\slabel{an4}
+\begin{align*} \slabel{as1} x &= 1 \\ y &= 2 \slabel{as2} \\ \slabel{as3} z &= 3 \end{align*}\slabel{as4}
+\begin{alignat}{1} \slabel{tn1} x &= 1 \\ y &= 2 \slabel{tn2} \\ \slabel{tn3} z &= 3 \end{alignat}\slabel{tn4}
+\begin{flalign} \slabel{fn1} x &= 1 \\ y &= 2 \slabel{fn2} \\ \slabel{fn3} z &= 3 \end{flalign}\slabel{fn4}
+\begin{gather} \slabel{gn1} x = 1 \\ y = 2 \slabel{gn2} \\ \slabel{gn3} z = 3 \end{gather}\slabel{gn4}
+\begin{gather*} \slabel{gs1} x = 1 \\ y = 2 \slabel{gs2} \\ \slabel{gs3} z = 3 \end{gather*}\slabel{gs4}
+\begin{multline} x \\ = 1 \end{multline}\slabel{mn4}
+\begin{multline*} \slabel{ms1} x \\ = 1 \end{multline*}\slabel{ms4}
+\begin{equation}\begin{array}{rl} \slabel{ar1} x &= 1 \\ y &= 2 \slabel{ar2} \end{array} \slabel{ar3} \end{equation}
+\begin{equation}\begin{split} \slabel{sp1} x &= 1 \\ y &= 2 \slabel{sp2} \end{split} \slabel{sp3} \end{equation}
+\begin{equation}\begin{aligned} \slabel{ad1} x &= 1 \\ y &= 2 \slabel{ad2} \end{aligned} \slabel{ad3} \end{equation}
+\begin{equation}\begin{gathered} \slabel{gd1} x = 1 \\ y = 2 \slabel{gd2} \end{gathered} \slabel{gd3} \end{equation}
+\begin{equation}\begin{cases} \slabel{cs1} x & 1 \\ y & 2 \slabel{cs2} \end{cases} \slabel{cs3} \end{equation}
+\begin{subequations} \slabel{u0}
+\begin{eqnarray} \slabel{un1} x &=& 1 \\ y &=& 2 \slabel{un2} \\ \slabel{un3} z &=& 3 \end{eqnarray}\slabel{un4}
+\begin{align} \slabel{ua1} x &= 1 \\ y &= 2 \slabel{ua2} \\ \slabel{ua3} z &= 3 \end{align}\slabel{ua4}
+\begin{gather} \slabel{ug1} x = 1 \\ y = 2 \slabel{ug2} \\ \slabel{ug3} z = 3 \end{gather}\slabel{ug4}
+\begin{equation} \slabel{uq1} x = 1 \slabel{uq2} \end{equation}\slabel{uq3}
+\end{subequations}\slabel{u9}
+\begin{subeqnarray} \slabel{sn1} x &=& 1 \\ y &=& 2 \slabel{sn2} \\ \slabel{sn3} z &=& 3 \end{subeqnarray}
+
+See q1=\ref{q1}; q2=\ref{q2}; q3=\ref{q3}; qs1=\ref{qs1}; qs2=\ref{qs2}; qs3=\ref{qs3}; b1=\ref{b1}; b2=\ref{b2};
+b3=\ref{b3}; dm1=\ref{dm1}; dm2=\ref{dm2}; dm3=\ref{dm3}; dd1=\ref{dd1}; dd2=\ref{dd2}; dd3=\ref{dd3}; en1=\ref{en1}; en2=\ref{en2}; en3=\ref{en3}; en4=\ref{en4}; es1=\ref{es1}; es2=\ref{es2}; es3=\ref{es3}; es4=\ref{es4};  an1=\ref{an1}; an2=\ref{an2}; an3=\ref{an3}; an4=\ref{an4}; as1=\ref{as1}; as2=\ref{as2}; as3=\ref{as3}; as4=\ref{as4}; tn1=\ref{tn1}; tn2=\ref{tn2}; tn3=\ref{tn3}; tn4=\ref{tn4}; fn1=\ref{fn1}; fn2=\ref{fn2}; fn3=\ref{fn3}; fn4=\ref{fn4}; gn1=\ref{gn1}; gn2=\ref{gn2}; gn3=\ref{gn3}; gn4=\ref{gn4}; gs1=\ref{gs1}; gs2=\ref{gs2}; gs3=\ref{gs3}; gs4=\ref{gs4}; mn4=\ref{mn4}; ms1=\ref{ms1}; ms4=\ref{ms4}; ar1=\ref{ar1}; ar2=\ref{ar2}; ar3=\ref{ar3}; sp1=\ref{sp1}; sp2=\ref{sp2}; sp3=\ref{sp3}; ad1=\ref{ad1}; ad2=\ref{ad2}; ad3=\ref{ad3}; gd1=\ref{gd1}; gd2=\ref{gd2}; gd3=\ref{gd3}; cs1=\ref{cs1}; cs2=\ref{cs2}; cs3=\ref{cs3}; u0=\ref{u0}; un1=\ref{un1}; un2=\ref{un2}; un3=\ref{un3}; un4=\ref{un4}; ua1=\ref{ua1}; ua2=\ref{ua2}; ua3=\ref{ua3}; ua4=\ref{ua4}; ug1=\ref{ug1}; ug2=\ref{ug2}; ug3=\ref{ug3}; ug4=\ref{ug4}; uq1=\ref{uq1}; uq2=\ref{uq2}; uq3=\ref{uq3}; u9=\ref{u9}; sn1=\ref{sn1}; sn2=\ref{sn2}; sn3=\ref{sn3};
+\end{document}

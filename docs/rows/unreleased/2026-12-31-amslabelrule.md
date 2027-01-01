@@ -1,5 +1,12 @@
 ## Rows
 
+v0.8.1:
+
+  - DISPLAYMATHTAG — [math] `\tag` in `{displaymath}` under amsmath prints nothing (lost text, 0 Errors, 0.8.0 the same):
+    2003.05642's `(3)`, 1810.07972's three `\qedhere`; 2 of 35,942 papers. It is `\[` (latex.ltx `\def\displaymath{\[}`),
+    amsmath's `{equation*}`; ours has no `#tags` and no `before_equation` (sect07.rs `{displaymath}`). Repro
+    `cross-references/display_labels_still_wrong.tex` dm1; 1
+
 v0.8.2:
 
   - SILENTWRONGREF — [xref] amsmath labels that print a wrong number with no Error (equation before is 51, section 2;
@@ -14,6 +21,8 @@ v0.8.2:
     next display of the text: 1 Error, pdflatex 0. Witnesses 1610.02972, 2105.06720, 1711.03289, 2307.06278; 1
   - ASLCLSALIGN — [binding] asl.cls holds its own copy of amsmath, which runs raw: `{align}` labels print 55, 2 for 52,
     53, 0 Errors, 0.8.0 the same (11 papers ship it); 1
+  - SLABELMARKUP — [xref] `\renewcommand{\thesubequation}{\theequation\textit{\alph{subequation}}}`: `\slabel` in an
+    `{align}` finds no equation of that text and names the row below (2 / 3), as before. No paper seen; 1
   - BREQNROWNUMBER — [xref] a row of `{align}` or `{gather}` that holds a `{dmath*}` in a box loses its number and its
     label (`??` for 1; 2111.04697: 19 formulas, 19 Errors, 0.8.0 the section's letter). The box's `{equation*}` replaces the
     row's tags (`breqn_sty.rs` `define_dmath`, sect07.rs `{equation*}`). With it, breqn's display must not empty the
@@ -22,7 +31,8 @@ v0.8.2:
     number (53 / 52), one before `\tag` the number (52 / the tag), one in `{multline*}` nothing (empty / 2); 0.8.0 the
     same; 1
   - SUBEQNARRAYLABEL — [binding] `\label` in `{subeqnarray}` names the whole group (subeqnarray.sty's manual: `\label` beside
-    `\slabel`); ours names its row, 52a for 52; 0.8.0 the same. `\slabel` on a last `\nonumber` row: 52a for 52b; 1
+    `\slabel`); ours names its row, 52a for 52; 0.8.0 the same. `\slabel` on a last `\nonumber` row: 52a for 52b,
+    after the display the group for the next letter. Repro `cross-references/display_labels_still_wrong.tex`; 1
   - DFLABELDIGEST — [xref] the count of displays that empty the waiting label moves when a display is built, not when it is
     read: `\savebox{\bb}{\parbox{3cm}{\[ q \]}}` before an `{align}` and `\usebox{\bb}` in its row after a waiting label
     give `??`, `??` for 1, 2 (right before AMSLABELRULE). None in 12,439 papers scanned. Cure: count in

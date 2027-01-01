@@ -146,15 +146,16 @@ pub(crate) fn load() -> Result<()> {
   // in eqnarray/ams rearrangeable bindings prevents an infinite
   // \lx@eqnarray@save@label recursion under nested align/gather (2008.13358).
   let_i(&T_CS!("\\label"), &T_CS!("\\lx@label"), Some(Scope::Global));
-  // subeqnarray.sty:66-75 `\slabel` writes `\thesubequation` at once: in an amsmath display not by its `\label`
-  // (`\label@in@display`) but by the one that display replaced, and for the equation above, whose number it still is.
-  // Elsewhere the row it stands in is the one it names (our rows step as they begin, TeX's as the last ends; 0909.3056).
+  // subeqnarray.sty:66-75 `\slabel` writes `\thesubequation` where it stands, at once: so not by the `\label` of an
+  // amsmath display (`\label@in@display`), and for the equation that has this number. In a row of `{subeqnarray}` or
+  // `{eqnarray}` it is the row's own (ours step as they begin, TeX's as the one above ends; 0909.3056).
   DefMacro!("\\lx@subequation@label Semiverbatim", sub[(key)] {
-    if !x_equals(&T_CS!("\\label"), &T_CS!("\\lx@ams@display@label")) {
-      return Ok(Tokens!(T_CS!("\\label"), T_BEGIN!(), key, T_END!()));
+    let set_by = |label: &str| x_equals(&T_CS!("\\label"), &T_CS!(label));
+    if !set_by("\\lx@eqnarray@label") {
+      assign_value(NAMES_SUBEQUATION, clean_label(&key.to_string(), None).into_owned(), Some(Scope::Global));
     }
-    assign_value(NAMES_SUBEQUATION, clean_label(&key.to_string(), None).into_owned(), Some(Scope::Global));
-    Ok(Tokens!(T_CS!("\\lx@ams@display@outer@label"), T_BEGIN!(), key, T_END!()))
+    let label = if set_by("\\lx@ams@display@label") { "\\lx@ams@display@outer@label" } else { "\\label" };
+    Tokens!(T_CS!(label), T_BEGIN!(), key, T_END!())
   });
   // Locked against the class and package files (`:locked@files`, state.rs `is_name_locked`), as the kernel minipage
   // is (sect12.rs): a raw class's own `\label` is the kernel's write of `\newlabel` to the `.aux` (latex.ltx's

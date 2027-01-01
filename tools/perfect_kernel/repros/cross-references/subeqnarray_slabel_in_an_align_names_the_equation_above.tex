@@ -1,6 +1,6 @@
 % witness: shape of 1909.13687 (a, b)
-% oracle:  subeqnarray.sty:66-75 (and nameref.sty:154-176 over it) writes `\thesubequation` at once, and an `{align}` row steps its number only at its end; pdflatex (TL 2025) 0 `!`, "See 2a, 2b, 2, 2."
-% expect:  0 errors; a names 2a and b 2b, the rows above; c and d the group 2
+% oracle:  subeqnarray.sty:66-75 (and nameref.sty:154-176 over it) writes `\thesubequation` at once, and an `{align}` row steps its number only at its end; pdflatex (TL 2025) 0 `!`, "See 2a, 2b, 2, 2, 2c."
+% expect:  0 errors; a names 2a and b 2b, the rows above, e after the display its last row; c and d the group 2
 % status:  RED (MAIN1756: 1 error "Multiple \label's", a names 2b, b 2c, d 3) -> GREEN (AMSLABELRULE)
 % preload: ar5iv.sty
 % requires: subeqnarray.sty
@@ -9,14 +9,14 @@
 % row:     has `<equationgroup labels="LABEL:c LABEL:d" xml:id="S0.E2"> <tags> <tag>(2)</tag>`
 % row:     has `<equation labels="LABEL:a" xml:id="S0.E2.1"> <tags> <tag>(2a)</tag>`
 % row:     has `<equation labels="LABEL:b" xml:id="S0.E2.2"> <tags> <tag>(2b)</tag>`
-% row:     has `<equation xml:id="S0.E2.3"> <tags> <tag>(2c)</tag>`
+% row:     has `<equation labels="LABEL:e" xml:id="S0.E2.3"> <tags> <tag>(2c)</tag>`
 \documentclass{article}
 \usepackage{amsmath,subeqnarray,hyperref}
 \begin{document}
 \begin{equation} z = 0 \label{z} \end{equation}
 \begin{subequations}
-\begin{align} x &= 1 \\ \slabel{a} y &= 2 \\ \slabel{b} w &= 3 \end{align}
+\begin{align} x &= 1 \\ \slabel{a} y &= 2 \\ \slabel{b} w &= 3 \end{align}\slabel{e}
 \end{subequations}
 \begin{align} x &= 1 \slabel{c} \notag \\ y &= 2 \slabel{d} \end{align}
-See \ref{a}, \ref{b}, \ref{c}, \ref{d}.
+See \ref{a}, \ref{b}, \ref{c}, \ref{d}, \ref{e}.
 \end{document}
