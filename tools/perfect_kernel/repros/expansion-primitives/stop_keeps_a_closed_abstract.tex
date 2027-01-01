@@ -1,0 +1,16 @@
+% mechanism: with no `\maketitle` and no section the abstract is placed at the document's end
+%   (`\lx@frontmatter@fallback`, a hook of `\end{document}`), which `\stop` does not reach.
+% witness: synthetic
+% oracle:  pdflatex 0 `!`, the abstract and "Body."; Perl 0 errors, "Body." alone
+% engines: rust (0.8.0, MAIN1803) 0 errors, "Body." alone
+% expect:  0 errors, 0 warnings, the abstract and "Body."
+% status:  GREEN (ENDOPENJOB)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<abstract inlist="toc" name="Abstract" xml:id="abstract1"> <p>Abstract words here.</p> </abstract>`
+% row:     has `<p>Body.</p>`
+\documentclass{article}
+\begin{document}
+\begin{abstract}Abstract words here.\end{abstract}
+Body.
+\stop
