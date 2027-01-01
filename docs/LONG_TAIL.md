@@ -991,17 +991,6 @@ Rules:
   - LTMISSEDINFO — (AALONGEXT review, base the same) a longtable in a two-column mnras (default) or elsarticle `[5p]`
     document logs no longtable message where pdflatex errs, and AASTeX 6/6.31 `[twocolumn]` reads `\if@twocolumn` "two"
     where pdflatex reads "one" — missed true messages, no false ones; 1
-  - ROWCOLORLEAK — (issue 1131 review) a `\rowcolor` in a math `array` nested in a tabular cell leaks to the cells after
-    it: `\begin{tabular}{cc} j & $\begin{array}{cc} x & y\\ \rowcolor{blue} u & v\end{array}$ & k\end{tabular}` gives
-    "k" a blue text background, pdflatex none (colortbl.sty:119-128 `\CT@start`/`\CT@end` save and restore
-    `\CT@row@color` around each table; ours saves only the rule colours, and a math array runs no
-    `\@tabular@row@after`); base the same. Wider than a math array in a cell: in a plain text tabular,
-    `\begin{tabular}{p{2cm}l} cellA & cellB \\ \rowcolor{red}cellC & cellD \\ cellE & cellF \\ \end{tabular}`
-    gives the third row's cell contents (`cellE`'s `p{}` block, `cellF`) `backgroundcolor="#FF0000"`; pdflatex
-    colours row 2 only; 1
-  - ROWOVERCOL — (issue 1131, suspected) `\begin{tabular}{>{\columncolor{green}}cc} x & y\\ \rowcolor{blue} u & v`:
-    pdflatex paints "u" blue (the row colour over the column's); ours puts green on the `td` and blue on the `tr`, so
-    CSS shows green; 1
   - XMROWBG — (issue 1131) an `XMRow`'s `backgroundcolor` (`\rowcolor` in a math array) is kept in the XML but no
     `m:mtr` renders it (Perl's post neither); 1
   - ROWCOLORSARRAY — (issue 1131 round 2) `\rowcolors{1}{red}{blue}` around a math `array` holding a tabular: pdflatex
@@ -2331,8 +2320,9 @@ Rules:
     `\dimen@=4pt\pgfmathsqrt@{\dimen@\def\x{in}\small\flagtrue}` leaks the `\def`, the size and the flag (pdflatex scopes them). Misuse only, synthetic; 1
   - DIMENMISSUNIT — [kernel] `read_dimension` returns on "Missing number" without reading the unit (Perl Gullet.pm:971-972 alike): `\dimen0=pt`, or an
     empty pgf operand, gives 1 Warning where pdflatex gives 1 `!` and consumes the unit. Synthetic; 1
-  - XPATCHROBUST — [binding] `\xpatchcmd` on a `\DeclareRobustCommand` misses: `\DeclareRobustCommand\xr{ab}\xpatchcmd{\xr}{a}{A}{Y}{N}` gives N, pdflatex
-    Y and `Ab`. Pre-existing, synthetic; 1
+  - XPATCHROBUST — [macros] `\xpatchcmd`, `\xpretocmd` … on a `\DeclareRobustCommand` take the failure branch: pdflatex
+    patches the inner `\cs␣`. 0.8.0 alike. Minimal input: `\usepackage{xpatch}\DeclareRobustCommand\x[1]{B:#1}
+    \xpatchcmd\x{B}{C}{}{}\x{P}` prints "C:P". No paper seen; 1
   - NEWCMDLONG — [kernel] `\meaning` of a `\newcommand` macro lacks `\long` (`macro:#1->`, pdflatex `\long macro:#1->`). Pre-existing, synthetic; 1
   - PATCHNATIVEABS — [binding] `\patchcmd{\abstract}{12pt}{8pt}` takes the failure branch on the native `{abstract}` binding (no TeX body to patch); a paper's
     own `\GenericError` in the failure branch then errs (2105.06361 cvpr_2021.tex:153-154, its remaining 2 errors, = 0.8.0). Pre-existing; 1
@@ -3938,6 +3928,79 @@ Rules:
   - CLASSNAMEINBRANCH — [loader] over elsarticle a document's `\newcommand{\volume}` is dropped in silence where a package its
     class names literally has `\volume` only in a false branch (TeX "ADDR(Rome)", ours and 0.8.0 "Rome"); and a raw package's own
     `\newcommand{\volume}` is refused by our lock (TeX "PKG(Rome)", ours "ADDR(Rome)"). No paper seen; 1
+  - STACKORGNAME — [frontmatter] a `\shortstack` row in `\author` naming a company, a university or a town without an
+    institution word is an author, silently: `\shortstack{Ann Able \\ Google DeepMind}`, `\\ IBM Almaden`, `\\ IST
+    Austria`; `\\ Acme University \\ Berlin, Germany` gives two, "Berlin" and "Germany". 0.8.0 alike with spaces around
+    the `\\`; from #1510 until STACKGAP the first was one creator and an Error. The reader has the row end as a gap
+    (`observer/events/mod.rs`, `ends_a_line`), and a gap parts what looks like names. A fix is the reading's: a stack's
+    row after an affiliation row goes on with it, and a row `holds_mixed_case_acronym` refuses as a person is an
+    affiliation. "Supervisor", "Equal contribution", a street, a URL under a name are authors too. Repro
+    `sectioning-frontmatter/author_name_over_acronym_institution_is_not_flagged` (RED). No paper seen; 2
+  - ACMSTACKAUTHOR — [frontmatter] acmart's `\author{\shortstack{Ann Able \\ Bob Baker}}` stays one creator with
+    `Error:frontmatter:merged_creators`, and `\shortstack{Ann Able \\ Acme University}` one name holding both, silently
+    (0.8.0 alike): `acmart_cls.rs` ~:269 hands an argument to the author reader at a comma, a `\quad` or "and" only, not
+    at a stack's row end. No paper seen; 1
+  - STACKNAMEBREAK — [frontmatter] a name of three or more words broken over two rows of a stack is two authors,
+    silently: `\shortstack{Juan Carlos\\ Santos}`, `{Maria de la\\ Cruz Santos}`, `{Jan van\\ der Berg}` (one on 0.8.0
+    without spaces around the `\\`, and until STACKGAP). A row's gap would have to say that it is one, and not part
+    before a row of one lone word or after a particle. No paper seen; 2
+  - STACKMAILBRACE — [frontmatter] `\shortstack{Ann Able \quad Bob Baker\\ \{ann,\\ bob\}@x.org}`: both addresses are
+    lost and two false authors made (right on 0.8.0 and until STACKGAP). A gap inside open printed braces should not
+    part (`observer/events/lexer.rs` counts them, `gap_is_separator`), which would cure the same list typed with
+    `\quad`. No paper seen; 1
+  - ACRONYMGUARD — [tests] nothing guards `holds_mixed_case_acronym`, the exception of the merged-names check, since
+    its repro parts: acmart's `\author{\shortstack{Ann Able\\ IST Austria}}` (0 Errors) beside `{Ann Able\\ Bob Baker}`
+    (1); 1
+  - CLASSCOPYHOOKTEXT — [bindings] a renamed copy's document hooks are found by the text of its file, not by running it: one in a
+    branch the class does not take (`\ifsupcite\AtBeginDocument{\bibpunct{\unskip}{}{,}{s}{}{,}}\fi`) or after `\endinput` sets
+    superscripts the PDF lacks; one set by a macro the class calls, in an option's code or in a file the hook inputs is not
+    seen. Cure, with less code: note the hook's tokens where the run refuses them (`at_document_hook` in `sect02.rs`,
+    `\lx@copy@provides@AddToHook`, `\g@addto@macro` in `sect05.rs`) and delete `begin_document_code`. No renamed copy of 15,118
+    papers does this; 1
+  - CLASSCOPYOWNPAGE — [bindings] a renamed class that sets its own title page is read as itself, so a REVTeX one keeps the raw
+    reading's losses (m-elsarticle.cls, 0905.0819, loses its address), while a copy that declares the bound name loses the words its
+    title page adds ("Journal of X", 0.8.0 the same). Fix: the copy route prints what the copy's `\@maketitle` adds; 1
+  - AUTHORGROUPLOOP — [frontmatter] a group loop in `\author`, in a `\thanks` there, in amsart's `\address` or in revtex4-2's
+    `\affiliation` runs to the time limit, here and before the group limit (`\title`, `\keywords` and the abstract do not):
+    the observer's `GroupNotes::heard` (`observer/group_steps.rs`) compares every open frame at each token, each by a walk
+    over the frames (`value_in_frame`), 2,900 groups in 12 s. No paper seen; 1
+  - DOTSGROUPLOOP — [math] `$a\dots\x b$` with amsmath, `\def\x{\begingroup\x}`, still ends in `Fatal:oom:alloc_failed` with no
+    document: the loop of `\lx@math@dots` that reads the following box (`amsmath_sty.rs`) needs `check_timeout_reading()?` as
+    its first line, as `script_handler` and `\joinrel` have it. No paper seen; 1
+  - TITLEPAGERUNAWAY — [frontmatter] a class `\title` that loops over groups inside `{titlepage}` runs to the memory limit
+    (pdflatex stops at 255 groups): `TitleRunStart::ends` (`sect05.rs`) closes the open groups of a trial run only when the
+    run returned an error, so the replay loops above the limit. Cure: close them whenever the run met a limit
+    (`\renewcommand\title[1]{\gdef\@title{#1}\ifnum\c@page=99 \else\hbox{\loopy}\fi}`). No paper seen; 1
+  - JATSFORKNOTE — [post] `LaTeXML-jats.xsl` drops the notes of an equation with two or more `MathFork`s, and a note in a
+    cell of the display; 1
+  - DOLLARINDISPLAYMATH — `$$ … $$` in a `{displaymath}`'s text under amsmath: 1 Error, pdflatex none; as before the batch. Input: `\begin{displaymath} a=1 $$ M $$ b=2 \end{displaymath}`; 1
+  - LETROBUSTGROUP — [macros] `{\let\f\mathrm …}` whose copy leaves the group undefined: our `\let` of a robust command makes a
+    new wrapper `\protect\f␣` (OD-315, 0810.0695), and `\f␣` dies with the group, where TeX and Perl share the source's. A cure
+    must tell the commands LaTeX makes robust from those only our bindings do. Minimal input `c24b.tex` of
+    HOSTILE_KERNGAPS. No paper seen; 3
+  - MARKREVERT — [notes] a rule or a pdfTeX destination in a note's mark, which LaTeXML digests again from its source:
+    `\renewcommand\thefootnote{Y\vrule width 2pt height 3pt }` prints "=2.0pt,height=3.0pt" (`RuleSpecification`,
+    tex_box.rs, has no reversion; 0.8.0 alike), `W\pdfdest name{a} xyz\relax` and `\pdfstartlink goto name{a}` give 3
+    Errors each (pdftex.rs's specification types; 0 on 0.8.0). No paper seen; 1
+  - OPTARGMEANING — [macros] a command with an optional argument is one macro here and `\@protected@testopt\x\\x{d}` in
+    LaTeX (latex.ltx:1245-1257): `\robustify\x` loses the default (`\newcommand\x[2][d]{B:#1#2.}`: "B:PQ" for "B:dPQ."),
+    `\pretocmd`, `\apptocmd` decline where etoolbox adds (the addition is lost), `\patchcmd` patches where it declines,
+    and a `cmd/x/before` hook does not run (a Warning). 0.8.0 alike. No paper seen; 2
+  - FILECONTENTSNAME — [loader] `\begin{filecontents*}{k\_7.tex}` writes a file named `k\_7.tex` and `{k~6.tex}` one that
+    `\input{k~6}` does not find (sect11.rs `cache_filecontents`; LaTeX: `k_7.tex`, `k~6.tex`, latex.ltx:19727-19747).
+    0.8.0 alike. No paper seen; 1
+  - STARINEXPANSION — a command that tests for a star (`\@ifstar`, `\futurelet`) inside `\num`, `\unit`, a `\bibitem` label, or
+    `\MakeUppercase` under siunitx or after another use, loops and the page is lost; TeX stops as well (no PDF), 0.8.0 gave the
+    page: `package-bindings/star_command_read_by_expansion_keeps_the_page.tex`. No paper seen; 2
+  - SIINTEGERPART — a colour or a key set before the decimal marker of an unparsed `S` cell ends at the marker in the PDF
+    (`\color{red}4.5`: only the 4 is red), ours goes on to the cell's end:
+    `package-bindings/siunitx_unparsed_cell_integer_part_settings_outlive_the_marker.tex`. A group of its own inside the
+    formula would end them too, but not where the author's `$` closes the formula (`$2.14$`, valid). No paper seen. Beside
+    it: `\centering 15 \\` without a marker merges the next row (pdflatex: 101 errors, no PDF); 2
+  - SIANGPRODUCT — `number-angle-product` prints nothing in `\ang` (pdflatex `1.5q°` for `q`; ours and 0.8.0 `1.5°`):
+    `package-bindings/siunitx_ang_number_angle_product.tex`. No paper seen; 1
+  - JFMGREEK — [binding] `JFM-FLM_Au.cls`:2243-2252 sets `\Delta`, `\Omega` and the other capitals slanted (`\varDelta`); our `jfm`
+    binding leaves them upright (2505.15463); 1
 
 ## Notes (no weight; SYNC_STATUS rule 8)
 
@@ -5299,3 +5362,54 @@ Findings under the admission bar, one line each, folded from the pull requests' 
 - LOADFILES: first bad merge pull request 1553 (OD 1571).
 - The headings of `[english,frenchb]` are French, as on 0.8.0 and as `french_ldf.rs` says on purpose. TeX Live 2025 prints English ones: its `frenchb.ldf` (babel-french 3.7a, May 2025) no longer reads french.ldf. The papers' own PDFs are French: "Références" in 1107.1992, 1209.5664 and 1505.06324, "Résumé" in 0705.2938.
 - If TeX Live drops `frenchb.ldf` (it warns that it may), no file defines `\l@frenchb` and the Error of a class's `[frenchb]` is back, as pdflatex will then have one.
+- PATCHCMDCATCODE: the rescan is now `mouth::reread_at_letter`. More bodies of the row: active `|`, `:`; `^^M` active or other.
+- xpatch: `\xpatchcmd` on the document's own `\DeclareRobustCommand` macro takes the failure branch; TeX patches `\cs␣`.
+- `D{.}{,}{2}`: the cell 1.2 prints "1,2" and its number has `meaning="12"` (0.8.0 the same).
+- Text of the document still read by `tokenize_internal`: tabularray_sty.rs, graphicx_sty.rs, standalone_sty.rs, enumitem_sty.rs, pgfmath_code_tex.rs, options (content.rs), `.aux` text (sect11.rs).
+- The same through `raw_tex`: shipped lines in mn2e_cls.rs, icml_support_sty.rs. Wrong only for a literal `\@ifundefined` of a name only LaTeXML has.
+- COLORTBLROWS: with colortbl alone, `\rowcolor{red!50}` and now `\rowcolors{1}{red!50}{}` paint xcolor's mix without an Error, where LaTeX says "Undefined color `red!50'": `lookup_color_obj` (`color_sty.rs`) reads the `!` for every package.
+- XCOLORTABLE: `\rowcolors` now ends with `\ignorespaces` (colortbl.sty:260); what remains is that the command exists without the option `table`.
+- LOOPEQ: `\begin{X}` running the document's `\X` (OD 1589) is ours only for pairs: a display `{X}` whose `\endX` states TeX's own end and never reaches an end of ours keeps our `\begin{X}` (`own_environment::tex_ends_our_display`). `{displaymath}` without amsmath is `\[`, which `$$` ends, so its additions are kept.
+- titlesec's after-code starts a line of its own under the title in `hang`, `display`, `block` and `frame` (`\@@par\nobreak#5\@@par`); ours sets it in the title's line, against its last word (`[Z]`: "Intro wordsZ"), as 0.8.0.
+- LSTCOMMAND: in listings.sty `\end<name>` of a renewed listing environment is redefined in its group (:2218), so the end code of `\renewenvironment{lstlisting}{\orig}{\endorig WORDS}` never runs, in TeX or here.
+- STACKMARKROW: `\shortstack{A$^1$ \quad B$^2$ \\ C$^1$ \\ $^1$Univ X \quad $^2$Univ Y}` gives C both affiliations, and B in `A$^1$, B$^2$ \\ $^1$Univ X` shows `mark="2,1"`; 0.8.0 alike.
+- STACKCELL: `\begin{tabular}{cc}\shortstack{A \\ Univ X} & \shortstack{B \\ Univ Y}\end{tabular}` in `\author` is one creator "A B" with both affiliations, 1 Warning; 0.8.0 alike.
+- CLASSCOPY: 35,942 census papers ship 1,858 class files with no binding by name or declaration (581 more by one or the other); the headers of 41 name a class we bind, and 18 of them (4 jasatex.cls) are now read as that class. Counted against the raw reading over the 32 JASA papers and bioeng.cls's: as many "II.A" references (347); citations superscript (948 of 1,010; 58 are `\onlinecite`'s, on-line in the PDF too, and 4 endnotes, footnotes now); 88 affiliations and 42 e-mail addresses for 0 and 1; 0 Errors for 34. No placeholder copyright or code in 6 amsart copies. Header options (`classes.dtx (with options: `article')`) are no candidate: of 36 such files that share half their lines with article, report or book, 35 set a title page of their own.
+- No line test where TeX Live lacks the named class (elsart, jfm, siamltex, lipics): its names decide (OD 1560), and an edit inside its `\@maketitle` goes unseen (matrix: 4 cells lose the class's own line).
+- The words "Acknowledgments" and "List of Figures" that leave the jasatex pages are the heading of `<acknowledgements name=…>` and an empty list the class prints under `preprint`, which the PDF does not show.
+- AUTHORLOOP: a name past the fourth level of a macro that calls itself (`UNFOLD_LEVELS`) is written as its text, one Warning each; its markup is lost.
+- An IEEEtran `\thanks` whose text is a conditional stands on a creator without a name, not among the notes of the title (both builds, any spelling of the test). No paper seen.
+- PATCHCMDCATCODE: `\ifpatchable`, `\pretocmd` and `\apptocmd` now say yes, as TeX, for a `^^M` or `^^J` whose category is the same at the definition and at the patch but not the usual one; the native `\patchcmd` still refuses it (it reads under the style-file table: now `mouth::rescan_at_letter`). A loop "patch while patchable" over such a body (a `^^J` of category 11, say) no longer ends: Fatal at the time limit, no page, where both said no before and pdflatex ends. No paper known; the cure is one category table for both.
+- PATCHCMDOPTIONAL: holds for a body with a `^^J` too, which failed before by chance (11 of 2,387 matrix cells).
+- IFPATCHABLEPERCENT: a body with a character 13 of category 5 would run into the same Fatal; `Mouth::pseudo_file` ends the line there and keeps the rest, so the answer is no, as TeX's.
+- After AMSLABELRULE, ENVMATHSTUB keeps `{System}`, `{Equation}` and `{MultiLine}` (amsmath's `\equation`, so they empty the waiting label at both ends: `{System*}` `??` / 52), EMPHEQLEFTLABEL all of its row, CENTERINGSPLIT too (2104.08258, 2412.15658 unchanged).
+- AMSLABELCURRENT has the cases that need a real `\df@label`: a document emptying it between two displays (1 Error, TeX 0), a patched `\math@cr@@@align` (2512.14374, 2609.40113), and `\label@in@display` redefined (2312.16377, 2503.18999).
+- `\slabel` in `{multline}` prints 51 in TeX, 52 in ours; in a `\tag` row of `{align}` the next label is stepped (51 / 52). No paper seen.
+- LSTINLINEEOLCOLLECTED: a line end is a space for `\lstinline` where TeX has read the text as an argument (amsmath, tabularx, tabulary, tabu, xltabular; `\mbox`, whose argument ours digests from the file), and listings' Error where it reads the file (a paragraph, `\hbox`, `tabular`, `equation`, `aligned`). `listings_sty.rs` `lst_body_is_collected`. Left: LSTINLINECOLLECTEDLEFT, MINTINLINEEOL; a `%` in a listing in such a body is a comment to TeX (`\begin{align*}a &= \lstinline{b % c⏎d}\end{align*}`), code to ours; a file read by `\input` inside such a body prints its listing whole where TeX errs. No paper seen.
+- `{lstinline}`: the first character after `\begin{lstinline}` is the delimiter, as in TeX: code typed on lines of its own gives an Error, or loses characters without a message (`qa qb qc` prints "ab qc"). No use in the 2,252 listings papers of the census.
+- Keys listings pads (listings.sty:377-379, :386): `escapeinside` is the only one ours reads; `keywordcommentsemicolon`, `frameshape`, `basewidth` and `spread` are stored with no reader.
+- `\loop\begingroup\iftrue\repeat` ends in `Fatal:Timeout:GroupLimit` with the text before it, where the cycle guard's `Fatal:Timeout:Recursion` kept nothing (read whole; streamed, it kept the text too); `\def\y{\begingroup a\par\y}` likewise, for the box guard's `Fatal:Stomach:Recursion`, with its 10,000 paragraphs.
+- BRACEDEPTH200 (LONG_TAIL) stays: 250 nested `{` are still `Fatal:Stomach:Recursion` at `MAXSTACK`. So does OOMSELFCALL: its loop opens no groups.
+- `boxes-groups/group_loop_of_ieeetran_latexdescription` pins the Fatal of a loop that is ours: SELFCALLENV turns its rows into a clean list.
+- PROCESSOPTIONSXNAME: in a `\DeclareOptionX` key's code `\CurrentOption` is empty (0.8.0: `unknownkeyserror`); pdflatex has the key's name (xkeyval.sty:110-116). No paper seen.
+- KEYOPTIONKEPT: after `[labelsep=period]{caption}`, `{subcaption}`, `{todonotes}` the macro holds the option until the next load; pdflatex has it empty. `ProcessKeyOptions!` follows the kernel's rule.
+- CLASSOPTIONTWICE: `\ProcessOptions*` in a class runs each of its options twice (Perl too); latex.ltx:18573-18586 leaves the class list out when a class is read. No paper seen.
+- CVPRCAPTIONGUESS: `cvpr_sty.rs` asks for caption and subcaption whether or not the paper's cvpr.sty does, so after `[caption=false]{subfig}` captions are caption's "Fig. 1:" (0.8.0 the same). No paper seen.
+- BINDGAPS: tufte's `{@tufte@float}` stores the caption and prints it at the float's end, so a float a document builds on it keeps the class's `\@tufte@caption`. Our `\caption[short][offset]` (`\lx@tufte@set@caption`) is LaTeXML's own, for the floats our kernel begins (`{figure}`, `{table}`, margin, float.sty's and algorithm's): a float opened by `\@float` or `\@dblfloat`, and the floats in it, keep the `\caption` in force, which LaTeX's `\@float` does not touch (latex.ltx:17413-17421). The float's own frame says which began it (`opened_by_latex_float`); nothing global is set. Settled dead ends, each losing a caption in silence: to know the class's float by the name `\@tufte@orig@float`, which can be set again by a paper, or by the meaning of `\caption`, which a paper can replace or patch (the default offset).
+- PSAXESRAW: under a paper's own pst-plot.tex of 1997 to v1.04 the axes themselves are PostScript too, so no line is drawn: math0107056, math0201306, quant-ph0203105, math0402430, 0804.3199.
+- TeX Live's pst-plot97.tex errs in LaTeX with `axesstyle=frame` under today's pstricks; the papers' 1997 copies do not.
+- FLOATWALKFOLD: a `\scalebox` image that folds makes its paragraph be read again: 800 in one `\mbox` cost 7.0 G instructions (11.0 G before; 0.8.0: 1.6 G). No paper seen.
+- FLOATMBOXLINE: `\mbox{\I{.13}\\ Word}` in a float states 0.13 beside a word: our line ends at the `\\`, TeX's `\hbox` is one line (tex.web §649). Synthetic.
+- An image that opens a line of words stands before the `ltx:p` and states a share (`FIGURE_MODEL.md` §7, FRACTION-INLINE): 84 cells of FLOATWALK's matrix, as before.
+- XTABCAPTION: xtab is read raw, so its caption is a paragraph and the list of tables shows the section; no paper seen. Repro `captions-floats/xtab_caption_is_a_caption_red`; cure: supertabular's binding.
+- QEDEMPHEQ: in `{empheq}{align}` a `\qedhere` row keeps its number and every later equation is one too high (`amsthm_sty.rs` reads `\@currenvir`, "empheq" there). None of the 10 papers that have both nests them.
+- CREFCASE, a question for DG: `\cref` prints "Theorem 1" where cleveref prints "theorem 1" for a `\newtheorem` name (cleveref.sty:2986-3009); OD #131 states ours. 2101.03845.
+- EQNOLABEL, a question for DG: `$$…\eqno(7)\label{h}$$` and `\ref{h}`: ours "(7)", TeX the section's number (`\eqno` sets no label). hep-th0012173 and hep-th9804008 write such labels, and refer to none.
+- AUTHORCELL: a `\multicolumn` cell of an author line is known by the `\omit` the reading executed at the row's start, so a `\let` copy or a paper's macro counts. Where TeX refuses it (after text, in a group, a macro with an optional argument, two columns) the Error stays. Wherever nothing printed stands before it, in any class, it is read without one, as in 0.8.0: a font switch, a definition, a space, `\vspace`, a robust macro, a class whose author line is no table.
+- Notes of a display: LaTeXML floats a note out of the formula to its equation (OXIDIZED_DESIGN_DIVERGENCES 272), so a group can hold one beside its rows; the page prints it by the row before it, else by the group's first (`f:note-row`).
+- A first `key()` in a stylesheet builds every key of the sheet. Any note on a page already does (`LaTeXML-meta-xhtml.xsl:106`: +2.6 % instructions on a page of 3,000 displays, before the batch too), so `f:row-notes` spares only the pages without one. Without a key the cost is the same, and quadratic in the notes.
+- `\ifx` of a `\long` macro and its short twin says "equal" (TeX no, tex.web §507): `Expandable::equals` leaves the flag out, as Perl's Expandable.pm:116-120. No paper seen.
+- A `\newcommand` call without its `}` in an `\input` file now drops its text to the end of that file, as pdflatex does (tex.web §338-339); until KERNGAPS the text from the next blank line on was kept.
+- `\providecommand{\zed\zap}{two}` with `\zed` defined prints "two": LaTeX drops the whole argument (latex.ltx:1343-1349), we do so only for a first character without a backslash, as what is "defined" of a command here has a binding's guesses in it. 0.8.0 alike. No paper seen.
+- A parsed `S` cell (`parse-numbers = true`, the default) is still read by expansion, as siunitx does: an unbraced `\makecell`, `\thead` or star macro in it fails in pdflatex too.
+- A cleveref format of the document's is raised for a label only from the nearest numbered node up: an `equation*` in an item is the item's for LaTeX too. Looking at the label's own node alone would lose that Error (`cleveref_item_format_printed_errs_CONTROL`).

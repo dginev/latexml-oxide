@@ -219,7 +219,7 @@ mod xslt_generator_version {
   //! not the old parenthesized `(oxide)`).
   //!
   //! End-to-end only: the in-process `Converter` stops at Core XML; the XSLT chain runs
-  //! solely through the binary (`--dest *.html`), like the `07/08/09_xslt_*` tests.
+  //! solely through the binary (`--dest *.html`), like the other stylesheet tests of this binary.
 
   use std::{path::Path, process::Command};
 

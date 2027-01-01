@@ -259,7 +259,10 @@ fn a_stopped_archive_run_leaves_no_false_log() {
           .args(["paper.tex", &dest, "--timeout=60"])
           .current_dir(work.path()),
       );
-      let _ = wait_for(Duration::from_secs(10), || logs().len() > kept.len());
+      // (the log file is made a moment before the run can write a last line to it)
+      let _ = wait_for(Duration::from_secs(10), || {
+        std::fs::metadata(work.path().join(&mirror)).is_ok_and(|log| log.len() > 0)
+      });
       send(&child, Signal::TERM);
       ended(&mut child, Duration::from_secs(20)).expect("the signal ends the run");
       assert_eq!(logs(), [vec![mirror.clone()], kept.clone()].concat());

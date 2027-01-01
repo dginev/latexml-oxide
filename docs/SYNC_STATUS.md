@@ -84,18 +84,9 @@ Rust error fixes to [`archive/SYNC_SESSIONS_2026-12.md`](archive/SYNC_SESSIONS_2
   *A. In review or held: none has a row of its own here. The batches in flight are the open pull requests (`gh pr list`);
   the rows they close go with their fragments:*
 
-
   *B. Regressions and Fatals, in this order: a writer takes the next one whose files are free; a row names its brief, or
   says "brief to write":*
 
-  - GROUPDEPTHLIMIT — [digestion] no bound on open groups: a loop that only opens groups (`\begingroup`, `\begin{env}`) dies
-    of memory after 5-11 s at 5-6.6 GB, where TeX stops at 255 (tex.web §274). Fatal at 10,000 open groups (DG 2026-12-30,
-    queue 130; OD 1622) in `state.rs::push_frame`, raised through the stomach's stash; deepest valid file 250 frames. In
-    `stomach.rs`: never open beside PARSCAN, CYCLEMOUTHPOS or PICTUREPAR; `PLAN_GROUPDEPTHLIMIT`, `BRIEF_GROUPDEPTHLIMIT`; 3
-  - AUTHORLOOP — [frontmatter] a template that prints its authors in a loop (`\csname\the\ac name\endcsname \and
-    \advance\ac`) loses names: the block keeps the tokens and makes them again after the count moved (2504.13757: two
-    of four empty; 2010.11186; since #1481); and nine papers' `\multicolumn{1}{c}{affiliation}` is made outside its
-    table (`\omit` Error); `RC_WORSE_PREAMBLE` 3, 4a, `BRIEF_AUTHORLOOP`; 3
   - HEADNOARG — [expansion] a heading redefined without a title argument (`\renewcommand{\subsection}{…}`) takes `\label` or
     the next letter as its title (11 papers; with it LOCKEDSECTREDEF); `RC_WORSE_BUILD`, `RC_WORSE_TEXT` E, attack
     `HOSTILE_LETROBUST` §3; after GROUPDEPTHLIMIT; `BRIEF_HEADNOARG`; 3
@@ -108,13 +99,8 @@ Rust error fixes to [`archive/SYNC_SESSIONS_2026-12.md`](archive/SYNC_SESSIONS_2
   - FRONTDISPLAY — [frontmatter] a displayed formula, a list or a heading inside `\title`, `\abstract` or `\address`
     is an Error at `\maketitle` (34 papers, hep-ph0205172); `RC_WORSE_BUILD`,
     `BRIEF_FRONTDISPLAY`; 5
-  - AMSLABELRULE — [xref] "Multiple \label's" is said where amsmath accepts the label: a second label outside an ams
-    environment, or after a cell that ended (51 papers, 2310.06972); `RC_WORSE_BUILD`,
-    `BRIEF_AMSLABELRULE`; 3
   - CURROPTION — [loader] `\CurrentOption` is never emptied after a class or package has read its options (5 papers;
     CURRENTOPTIONKEPT); `RC_WORSE_PREAMBLE` 5, `BRIEF_CURROPTION`; 1
-  - RESCANBODY — [expansion] `\patchcmd` on a body with `\@ifundefined` or `^^J` fails: the rescan rewrites it (15
-    papers since #1553; the three that need a real body are MACROFACE); `RC_WORSE_PREAMBLE` 2, `BRIEF_RESCANBODY`; 1
   - BIBCUT — [xref] bibliography data TeX never prints raises Errors: two cut accents in one natbib label (10
     papers), an uncited label (2), an unused biblatex field (3), `\verb` in an address (8, amsrefs GAP entries);
     `RC_WORSE_TEXT` B, C, K, L, `BRIEF_BIBCUT`; 1
@@ -184,7 +170,7 @@ Rust error fixes to [`archive/SYNC_SESSIONS_2026-12.md`](archive/SYNC_SESSIONS_2
     clause excluding `DISPLAY_BOUND` frames; after EQNARRAYEMPTY, same file `tex_paragraph.rs`; also `stomach.rs`: never
     open beside GROUPDEPTHLIMIT, CYCLEMOUTHPOS or PARSCAN); 2
   - PSCUSTOMBODY — [binding] #1699: the body of `\pscustom` is dropped without a message (Rust-only); the `wmf:` special is
-    empty in the PDF too; one Warning per `\pscustom` (`PLAN_PICTUREPAR`); 2
+    empty in the PDF too; one Warning per `\pscustom` (`PLAN_PICTUREPAR`); plan `PLAN_SINGLES13`; 2
   - FLOATCENTER — [schema] a box built inside a capture (`{center}`, `\parbox`) inside a float is judged against the
     capture, so a minipage of sub-floats becomes `logical-block`: invalid `ltx:block` (3 Errors) or panels cut
     from their sub-captions silently; since #1556 (2008.11713). One filter in `block_insertion.rs::insert_block_as`;
@@ -196,7 +182,7 @@ Rust error fixes to [`archive/SYNC_SESSIONS_2026-12.md`](archive/SYNC_SESSIONS_2
     pst-bspline, pst-bezier, pndraw, pst-magneticfield, pst-solarsystem); Perl tries `<name>.tex` first for a type-less
     request (Package.pm:2096-2097). Suspected site: `content.rs` `input()`, the plain content branch, which hands
     `input_definitions` the bare name. Minimal: `\usepackage{pst-solides3d}\usepackage{pst-node}` against
-    `\usepackage{pst-node}` alone (the plan's `d13_solides_then_node`, `d13c_node_only_CONTROL`); 1
+    `\usepackage{pst-node}` alone (the plan's `d13_solides_then_node`, `d13c_node_only_CONTROL`); plan `PLAN_SINGLES13`; 1
   - AMSREFSCOMPOUND — [binding] amsrefs compound fields (`book={title={…}, editor={…}}`, `conference`, `translation`,
     `reprint`) stay one raw `bib-data`, none of their words printed (Perl alike): 65 of 268 amsrefs papers. A
     recursive key-list parse in `amsrefs_sty.rs`, print rows in `make_bibliography.rs`. v0.8.1 by DG 2026-12-30;
@@ -212,7 +198,7 @@ Rust error fixes to [`archive/SYNC_SESSIONS_2026-12.md`](archive/SYNC_SESSIONS_2
     `\preto{\cite}{\stepcounter{…}}`: the hook on the locked `\cite` is lost, and since #1608 the document's own
     `\bibliography` stands, whose guard reads 0 (2302.09992: 30 entries; Perl prints the list). `\preto`/`\appto`
     open no window on a call-owning locked binding (`etoolbox_sty/join.rs`); the full cure is PRETOWRAP (v0.8.2):
-    a narrow one here or a ruling to wait; `RC_LOSTBIB` A1; 3
+    a narrow one here or a ruling to wait; `RC_LOSTBIB` A1; plan `PLAN_SINGLES13`; 3
   - FATALSHRUNK — [diagnostics] papers Fatal in both full runs whose page is now empty: 10 of 18 convert on 31 Dec.
     Left: `\arab@insert` in arabxetex papers (2012.11204, 2206.04503: row BACKENDCODES), an old l3keys or xparse the
     paper ships (1303.3705, 1305.2825, 2010.13675: OLDEXPL3NAMES), a lone `$` (math0103239), 99 Errors and the time
@@ -228,10 +214,6 @@ Rust error fixes to [`archive/SYNC_SESSIONS_2026-12.md`](archive/SYNC_SESSIONS_2
   - LOOPEQ — [digestion] a document's `\endequation` ending in `$$`: inside our `{equation}` the `$$` runs
     `\end{equation}` again (`sect07.rs:361-378`, `own_environment.rs`): 6 papers Fatal since #1608. Check first
     whether SELFCALLENV's rule covers it; `RC_FULLRUN_LOOP` B; 3
-  - LOOPCITE — [binding] cite loops: kluwer's `\inlinecite` = `\citet` over borrowed natbib while the paper says
-    `\def\citet{\inlinecite}` (2 papers since #1562; 0711.4475; use natbib's private leaves; audit solarphysics,
-    kapproc, crckapb); biblatex saves the `\cite` in force, an icml binding's being `\citep{#1}` (6 papers since
-    #1614; 2503.13570; a private copy of the kernel `\cite`). `RC_FULLRUN_LOOP` C, D; `RC_FULLRUN_TIME` B; 1
   - AMSPPTREFSFONT — [binding] amsppt's `\Refs` opens a group and runs `\refsfont@` (amsppt.sty:856, 870); ours keeps
     a font leaked from the body, so every reference is garbled since #1582 (math0404177). Whether the 8pt size may
     show on every amsppt reference needs DG; `RC_LOSTBIB` B; 1
@@ -256,19 +238,15 @@ Rust error fixes to [`archive/SYNC_SESSIONS_2026-12.md`](archive/SYNC_SESSIONS_2
     and a locator on the Error (`color_sty.rs:371`); `RC_COLORBRACKET`, `BRIEF_COLORBRACKET`; 1
   - EQNNUMARGS — [math] imsart-family `\eqntext` redefines `\@eqnnum` with two arguments that eat latex.ltx's
     `\stepcounter{equation}` after it (latex.ltx:15795); ours has nothing after it: 10 Errors (1 paper).
-    `sect07.rs:807`; `RC_SINGLES2` L; 3
+    `sect07.rs:807`; `RC_SINGLES2` L; plan `PLAN_SINGLES13`; 3
   - MAKETITLETHEFOOTNOTE — [frontmatter] a refused class `\maketitle` loses its closing `\renewcommand\thefootnote`:
     symbol marks for notes 1-13, and `Counter too large` since #1555 (1609.04982; Taylor & Francis classes, 41
     census papers); also `mark="$\star$"` as TeX source in an attribute. `RC_SINGLES3` Q; 3
   - EMPHEQLEFTLABEL — [binding] a `\label` in empheq's `left=` is taken as row 1's: `Multiple \label's`, the label
     lost (2412.14002); `empheq_sty.rs`; `RC_SINGLES3` R; 1
-  - PICTEXFLOATWALK — [perf] the figure model's walk at a float's close (`annotate_float_line` → `sized_things` →
-    `holds_words`) does an attribute lookup per node over PiCTeX's thousands: 2 papers at the time limit, 34,456
-    words (1211.2024; since #1115); the time varies 15-180 s on one binary. Measure on the bench build first;
-    `RC_TIME2`; 3
   - IOPLPPT — [binding] no binding for the `ioplppt` class (`\eqnobysec`, `\submitted`, `\review`, `\Or`, `\ii`,
     `\fref`, `\sref`, `\eref`): 23 census papers (hep-ph9602260, 30,547 words); build on `iopart_cls.rs`;
-    `RC_SINGLES`; 3
+    `RC_SINGLES`; plan `PLAN_SINGLES13`; 3
   - HREFRENEW — [binding] a paper's own renewed `\href` is refused under the ar5iv preload (1910.03865; old, not a
     regression); repro `t/href2.tex` of `RC_LOSTTEXT`; 1
   - AUTONUMBRACKET — [binding] a paper's `\def\[#1\]{\begin{align}#1\end{align}}` followed by autonum: our binding
@@ -283,12 +261,13 @@ Rust error fixes to [`archive/SYNC_SESSIONS_2026-12.md`](archive/SYNC_SESSIONS_2
   - VALHTML — [post] #1668, #1669, #1666: no block element inside a `<span>` or `mtext`: Perl's `$context` protocol
     completed for the five templates that ignore it (1801.09686, 1303.6710, 2301.03290); stage 1 before the freeze; 3
   - INTERTEXTPARS — [post] #1670: `\intertext` holding two paragraphs keeps the first only; the hoist takes every child
-    node. Whether the text becomes blocks between two tables is DG's (the span-table model); 2
+    node. Whether the text becomes blocks between two tables is DG's (the span-table model); plan `PLAN_SINGLES13`; 2
   - MAINFILEPICK — [io] #1680: a macro or fragment file is converted in place of the paper (three causes: two shared with
-    Perl, one ours); needs a pick-diff over a population before it lands; 3
-  - EMPTYINPUTINFO — [diagnostics] #1681: an input with no content converts clean (DG 2026-12-30) and says so in one Info; 1
+    Perl, one ours); needs a pick-diff over a population before it lands; plan `PLAN_SINGLES13`; 3
+  - EMPTYINPUTINFO — [diagnostics] #1681: an input with no content converts clean (DG 2026-12-30) and says so in one Info;
+    plan `PLAN_SINGLES13`; 1
   - C1CHARS — [io] #1695: bytes 0x80-0x9F of an undeclared 8-bit input reach the page as C1 control characters (Rust-only
-    for raw bytes; Perl writes a space; `mouth.rs` `decode_char`); parent question UNDECL8BITENC; 2
+    for raw bytes; Perl writes a space; `mouth.rs` `decode_char`); parent question UNDECL8BITENC; plan `PLAN_SINGLES13`; 2
   - PROVIDERSCRATCH — [binding] a `\providecommand` loop that keeps its own scratch name goes Fatal (1807.06490,
     1612.06332); `RC_FATAL2ND`, brief SINGLES14; 1
   - AUOPR — [binding] jasatex.cls and `\AU@opr` (32 papers, physics0611022; TeX's first Error is "Extra \endgroup" in
@@ -357,8 +336,6 @@ Rust error fixes to [`archive/SYNC_SESSIONS_2026-12.md`](archive/SYNC_SESSIONS_2
   - FMNOTELABEL — [frontmatter] a `\label` inside an author's footnote drops the note (Paoluzzi and Zimmermann's
     shared note in the study's `a01`); 2 papers; the emitting branch of `frontmatter_api.rs:1551-1557` shows how the
     label is registered; `RC3_FMNOTEDROP` F1; 1
-  - LSTINPUTCAPTION — [listings] `\lstinputlisting[caption={…long…},label=…]{f}`: "Argument of \lstinputlisting has an
-    extra }", 7 Errors and 624 listing lines lost (2611.31924); not root-caused; with LSTESCAPE; `RC3_LISTFALL`; 1
   - SVGNEST — [post] a picture nested in a picture's text builds its page again (regression against 0.8.0);
     `LaTeXML-picture-xhtml.xsl`, `latexml_post/src/svg.rs`; `BRIEF_SVGNEST`; 2
   - TITLEFNMARKS — [frontmatter] after a class's own `\maketitle` the body's footnotes carry the marks `\maketitle`
@@ -400,6 +377,59 @@ Rust error fixes to [`archive/SYNC_SESSIONS_2026-12.md`](archive/SYNC_SESSIONS_2
   - CASELOCALEKEY — [expansion] `\MakeUppercase[locale=el]{άλφα}` (LaTeX's key, latex.ltx:22342-22366) ignores the key: since
     UNICHARPROTECT it prints `΄ΑΛΦΑ`, pdflatex and the build before `ΑΛΦΑ`; babel's Greek is right. `words=all` is ignored too. Fix:
     `sect13.rs`'s three `\lx@Make…case@robust` set `{__kernel}`'s keys and let `\BCPdata` answer them. No paper seen; 1
+  - DISPLAYMATHTAG — [math] `\tag` in `{displaymath}` under amsmath prints nothing (lost text, 0 Errors, 0.8.0 the same):
+    2003.05642's `(3)`, 1810.07972's three `\qedhere`; 2 of 35,942 papers. It is `\[` (latex.ltx `\def\displaymath{\[}`),
+    amsmath's `{equation*}`; ours has no `#tags` and no `before_equation` (sect07.rs `{displaymath}`). Repro
+    `cross-references/display_labels_still_wrong.tex` dm1; 1
+  - AMSTEX1GATHERSLABEL — [xref] `\slabel` in a `{gather}` row under AMS-LaTeX 1.x names the row above, no Error (1, 2 for 2,
+    3; right before AMSLABELRULE): amstex.sty 1.x steps the number before the row (:1391, :1400), and `{gather}` gets no
+    `\label` redirect, so `\lx@subequation@label`'s test misses it. Cure: where `amsmath_sty.rs` skips
+    `let_display_label()` for `at_once`, a local `Let \lx@subequation@label = \label`. None in 35,942 papers; 1
+  - MINTINLINEEOL — [bindings] `\mintinline{c}{int a_b;⏎ c_d}` over a line end in a paragraph or a `tabular` cell: 2 to 4 false
+    Errors and the code after the line end as prose; 0.8.0 had none, pdflatex none (fvextra.sty:520-547 never makes `^^M`
+    active, minted's rule is not listings'). `minted_lstinline` (`minted_sty.rs:736`) hands the code to `\lstinline`. None of
+    28 census papers with `\mintinline` has it; 1
+  - LSTINLINECOLLECTEDLEFT — [bindings] `\lstinline` over a line end is still a false Error in `\begin{empheq}{equation}`
+    (empheq.sty:101 `\collect@body`), in `tabularx` under ltablex (ltablex.sty:161), in `longtabu` (tabu.sty:2044) and in a
+    paper's environment around `\tabulary` or `\xltabular`: let `\verb` to `\TX@verb` in those bindings, as the packages do
+    (VERBTABULARYEOL closes with it). None in 150 papers; 1
+  - BICAPTIONSECOND — [bindings] `\usepackage{bicaption}` with `\bicaption{First words}{Second words}` keeps the first caption
+    only, no message (lost text, as before). `\bicaption` stands in 13 of 35,942 papers, one loads the package; 1
+  - AUTHORCELLNOALIGN — [frontmatter] a `\multicolumn` cell of an author line after `\noalign{\smallskip}`, `\tabularnewline`
+    or `\cr` is not known as a cell (tex.web §785 lets `\noalign` stand before `\omit`): a false `\omit` Error, and "Univ A"
+    lost where a note or another line follows. Input: `\author{Ann Able \tabularnewline \multicolumn{1}{c}{\textit{Univ A}}
+    \tabularnewline Paris}`. 0.8.0 right; no paper seen. Cure (`field_notes.rs` `at_a_row_start`, `rehearsal.rs`
+    `cell_ends`): a `\noalign` group prints nothing, both commands end a row, and every `\omit` is recorded with a flag "at a
+    row's start", which alone silences the Error. With it: `field_notes`'s pin in `perfect_kernel_batche0.rs` names `\omit`
+    too; 2
+  - ENVNAMEDEFINERS — [theorems] a theorem or float defined with a line end in its name (`\newtheorem{a⏎b}{AB}`, `\newfloat`)
+    is undefined at `\begin{a⏎b}`, whose name is read as TeX reads it (the line end a space) since KERNGAPS; before, both
+    kept the line end. `\declaretheorem`, `\newtcbtheorem`'s counter and `\AtBeginEnvironment` were wrong before too. Cure:
+    every definer reads its name through `environment_name` (`latex_constructs_rust_only.rs`). None in 19,468 papers; 1
+  - VERBCHAR — a verbatim in a paper that makes `\char` a word raises 2 Errors each (`after_digest_verbatim`,
+    `latex_constructs/mod.rs`, PR 830, typesets an active `'` and `` ` `` for every verbatim; `\do@noligs` uses `\char`);
+    TeX does so only for a quote that is printed. Cure: only when a body line holds one of the two, upquote's case
+    (PR 801) kept. 2102.10481; RED repro `string-mouth/verbatim_under_a_redefined_char`; 0.8.0 right; batch KNOWNCAUSEA; 1
+  - REVTEXVERB — `\verb` in an address of REVTeX's own `\url` or `\href` raises an Error each and leaves
+    `\@internal@text@verb` in the page and the link; REVTeX reads the address with `\` a character (revtex4-1.cls:1959-1968),
+    with hyperref loaded it errs as we do. 1004.0115, 1605.00413, 1803.07933, 1803.09977: 0 Errors on a trial build in
+    which `normalise_hyper_url` (`hyper_url.rs`) let `\verb` be `\relax` unless hyperref is loaded. The engine may not
+    name a package (`batche0::shared_code_names_no_package`), so the REVTeX binding must say it: a flag set after
+    `unmark_loaded("hyperref.sty")` (`revtex4_support_sty.rs`), cleared where `hyperref_sty.rs` loads. Inside an argument
+    (`\footnote`) pdflatex errs and the trial did not. RED repro `class-bindings/revtex_verb_in_an_address`. 0.8.0 right; batch BINDGAPS4; 1
+  - TITLECRPRINT — [diagnostics] a title whose `\\` is LaTeX's again gives a false Warning `frontmatter:unclaimed` where the
+    paper's `\\` prints a word: `\def\\{WORD }\title{TiA \\ TiB}`, page right, 1 Warning (base and 0.8.0 none). LaTeXML
+    checks a title page against a stand-in of LaTeX's (`sect05.rs`, `title_page_print_tokens`), which has no `center`, so
+    the paper's `\\` runs there. Cure: `\let\\\@normalcr` in its title and date, as article.cls:240-251. Batch
+    KNOWNCAUSEA. No paper seen; 1
+  - SIAMSIZEFILE — [binding] a SIAM class copy that reads `siam10.clo`, `siam11.clo` or `siam12.clo` finds no such file in TeX Live:
+    `\normalsize` is then undefined ("`\normalsize` undefined" of the full run). Fall back to `size1x.clo`. 1303.0681, 1308.5760,
+    1806.10750, 1910.08220; batch SINGLES14, item E; 1
+  - BOXEDEPSSPECIAL — [binding] the epsf/OzTeX driver special `\special{PSfile=f.eps llx=0 lly=0 urx=200 ury=100
+    rwi=900}` (boxedeps.tex:879-899 `\SetepsfEPSFSpecial`, also `\SetOzTeXEPSFSpecial`, `\SetDirectTeXEPSFSpecial`,
+    `\SetCMacTeXEPSFSpecial`) makes no graphic, only `Info:ignored:special`: a copy of boxedeps.tex or epsfig the binding does
+    not answer loses its figures in silence (0.8.0 kept an epsfig copy's). Fix: read `PSfile=` as `psfile=` already is, `rwi`/`rhi`
+    its size in tenths of bp; with PSPLOTFILESPECIAL; `RC_PSSPECIAL`; 1
 
 ---
 
