@@ -3459,59 +3459,83 @@ fn code_to_scan(text: &str) -> String {
   without_iffalse(COMMENT_ENV_RE.replace_all(&code, ""))
 }
 
-/// The commands and braces of `code` from `from` on, each with where it starts.
-fn commands_and_braces(code: &str, from: usize) -> impl Iterator<Item = (usize, &str)> {
-  static COMMAND: LazyLock<Regex> =
-    LazyLock::new(|| Regex::new(r"(?s)\\(?:[a-zA-Z@]+|.)|[{}]").unwrap());
-  COMMAND
-    .find_iter(&code[from..])
-    .map(move |found| (from + found.start(), found.as_str()))
+/// What opens and closes groups and conditionals in the text of a file that is not run.
+#[derive(Clone, Copy, PartialEq)]
+enum Structure {
+  Group,
+  GroupEnd,
+  Conditional,
+  /// (a literal `\iffalse`)
+  Skipped,
+  Else,
+  Fi,
 }
 
-/// Does `command` open a conditional at `at` of `code`: not the name another command makes or copies (`\newif\ifx`,
-/// `\let\ifx\iffalse`) nor a command with its branches in braces (`\ifthenelse{`)?
-fn opens_conditional(code: &str, at: usize, command: &str) -> bool {
+/// The [`Structure`] of `code` from `from` on, each piece with where it starts and ends. No conditional: the name another
+/// command makes or copies (`\newif\ifx`, `\let\ifx\iffalse`), and a command with its branches in braces (`\ifthenelse{`).
+fn structure_of(code: &str, from: usize) -> impl Iterator<Item = (usize, usize, Structure)> {
+  static PIECE: LazyLock<Regex> =
+    LazyLock::new(|| Regex::new(r"(?s)\\([a-zA-Z@]+|.)|[{}]").unwrap());
   static NAMED: LazyLock<Regex> = LazyLock::new(|| {
     Regex::new(r"\\(?:newif|[egx]?def|string|endcsname\s*=?|let(?:\s*\\[a-zA-Z@]+\s*=?)?)\s*$")
       .unwrap()
   });
-  if !command.starts_with("\\if") || code[at + command.len()..].trim_start().starts_with('{') {
-    return false;
-  }
-  let mut from = at.saturating_sub(60);
-  while !code.is_char_boundary(from) {
-    from -= 1;
-  }
-  !NAMED.is_match(&code[from..at])
+  PIECE.captures_iter(&code[from..]).filter_map(move |piece| {
+    let whole = piece.get(0)?;
+    let (at, end) = (from + whole.start(), from + whole.end());
+    let structure = match piece.get(1).map(|name| name.as_str()) {
+      None if whole.as_str() == "{" => Structure::Group,
+      None => Structure::GroupEnd,
+      Some("else") => Structure::Else,
+      Some("fi") => Structure::Fi,
+      Some(name) if name.starts_with("if") => {
+        let mut before = at.saturating_sub(60);
+        while !code.is_char_boundary(before) {
+          before -= 1;
+        }
+        let skipped = name == "iffalse";
+        if NAMED.is_match(&code[before..at])
+          || !skipped && code[end..].trim_start().starts_with('{')
+        {
+          return None;
+        }
+        if skipped {
+          Structure::Skipped
+        } else {
+          Structure::Conditional
+        }
+      },
+      Some(_) => return None,
+    };
+    Some((at, end, structure))
+  })
 }
 
 /// `code` without the branches of its literal `\iffalse`s, which TeX skips to their `\else` or `\fi` (tex.web §494, §500).
 /// A branch that is no whole one here (braces not balanced, no end) stays.
 fn without_iffalse(code: Cow<str>) -> String {
-  const IFFALSE: &str = "\\iffalse";
-  if !code.contains(IFFALSE) {
+  if !code.contains(r"\iffalse") {
     return code.into_owned();
   }
   let mut kept = String::with_capacity(code.len());
   let mut copied = 0;
-  for (at, _) in code.match_indices(IFFALSE) {
-    if at < copied || !opens_conditional(&code, at, IFFALSE) {
+  for (at, start, piece) in structure_of(&code, 0) {
+    if at < copied || piece != Structure::Skipped {
       continue;
     }
-    let start = at + IFFALSE.len();
     let (mut groups, mut conditionals) = (0i32, 0u32);
-    let end = commands_and_braces(&code, start).find(|&(at, command)| {
-      match command {
-        "{" => groups += 1,
-        "}" => groups -= 1,
-        "\\fi" | "\\else" if conditionals == 0 => return true,
-        "\\fi" => conditionals -= 1,
-        _ if opens_conditional(&code, at, command) => conditionals += 1,
-        _ => {},
+    let end = structure_of(&code, start).find(|(_, _, piece)| {
+      match piece {
+        Structure::Group => groups += 1,
+        Structure::GroupEnd => groups -= 1,
+        Structure::Fi | Structure::Else if conditionals == 0 => return true,
+        Structure::Fi => conditionals -= 1,
+        Structure::Else => {},
+        Structure::Conditional | Structure::Skipped => conditionals += 1,
       }
       groups < 0
     });
-    if let Some((end, _)) = end
+    if let Some((end, ..)) = end
       && groups == 0
     {
       kept.push_str(&code[copied..start]);
@@ -3525,27 +3549,23 @@ fn without_iffalse(code: Cow<str>) -> String {
 /// Is the place `at` of `code` ([`code_to_scan`]'s) outside every group and every conditional but an `\iffalse`'s own
 /// `\else`? A `}` closes what was opened in its group.
 fn is_always_read(code: &str, at: usize) -> bool {
-  #[derive(PartialEq)]
-  enum Open {
-    Group,
-    Conditional,
-    /// (the `\else` of an `\iffalse`, always read)
-    Read,
-  }
   let mut open = Vec::new();
-  for (place, command) in commands_and_braces(code, 0).take_while(|(place, _)| *place < at) {
-    match command {
-      "{" => open.push(Open::Group),
-      "}" => while open.pop().is_some_and(|last| last != Open::Group) {},
-      "\\fi" if open.last().is_some_and(|last| *last != Open::Group) => {
+  for (_, _, piece) in structure_of(code, 0).take_while(|(place, ..)| *place < at) {
+    match piece {
+      Structure::GroupEnd => while open.pop().is_some_and(|last| last != Structure::Group) {},
+      Structure::Fi if open.last().is_some_and(|last| *last != Structure::Group) => {
         open.pop();
       },
-      "\\iffalse" if code[place..].starts_with("\\iffalse\\else") => open.push(Open::Read),
-      _ if opens_conditional(code, place, command) => open.push(Open::Conditional),
-      _ => {},
+      Structure::Fi => {},
+      Structure::Else if open.last() == Some(&Structure::Skipped) => {
+        open.pop();
+        open.push(Structure::Else);
+      },
+      Structure::Else => {},
+      Structure::Group | Structure::Conditional | Structure::Skipped => open.push(piece),
     }
   }
-  open.iter().all(|open| *open == Open::Read)
+  open.iter().all(|piece| *piece == Structure::Else)
 }
 
 /// A compiled binding's load of `file` that the real file it stands for makes too (elsarticle.cls:1243, acmart.cls:300,
@@ -5729,6 +5749,7 @@ mod code_to_scan_tests {
       ),
       (r"\let\ifa=\iffalse \X", r"\let\ifa=\iffalse \X", true),
       (r"\iffalse{\fi\X}", r"\iffalse{\fi\X}", false),
+      (r"\iffalse {\a}\X\fi\X", r"\iffalse\fi\X", true),
       (r"{\iffalse}\X\fi", r"{\iffalse}\X\fi", true),
       (
         r"\newif\ifa\ifa\b\else\c\fi\X",
