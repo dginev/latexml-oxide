@@ -2,13 +2,13 @@
 % argument. A `%` in an argument comments to the line's end, `\%` does not. Ours read that line alone: the argument was lost
 % and its lines printed as code. A mandatory argument after a star or an option (`s O{} m`) was "*" or "[".
 % shape of: 2605.27124 (`!O{}`, `\begin{prologlisting}[listing options={%`, closed six lines later)
-% oracle:  pdflatex 0 errors: titles "T1", "T2 10%", "T3", "T4 more", "T5", "T6 two", "T7 starred", "a ] b", "T9/U9", each over its code
+% oracle:  pdflatex 0 errors: titles "T1", "T2 10%", "T3", "T4 more", "T5", "T6 two", "T7 starred", "a ] b", "T9/U9", "T10", each over its code
 % engines: rust MAIN1790, MAIN080: 0 or 1 errors, "continues past its \begin line", the arguments printed as code
-% expect:  0 errors, 0 warnings; nine boxes of one line, each with its title
+% expect:  0 errors, 0 warnings; ten boxes of one line, each with its title
 % status:  RED (MAIN1790) -> GREEN (LSTREST)
 % row:     errors 0
 % row:     warnings 0
-% row:     count 9 `<listingline`
+% row:     count 10 `<listingline`
 % row:     has `<caption>T1</caption>`
 % row:     has `<text class="ltx_lst_identifier">aa</text>`
 % row:     has `<caption>T2 10%</caption>`
@@ -27,6 +27,8 @@
 % row:     has `<text class="ltx_lst_identifier">ah</text>`
 % row:     has `<caption>T9/U9</caption>`
 % row:     has `<text class="ltx_lst_identifier">ai</text>`
+% row:     has `<caption>T10</caption>`
+% row:     has `<text class="ltx_lst_identifier">aj</text>`
 % row:     has `<p>End.</p>`
 \documentclass{article}
 \usepackage{listings,tcolorbox}
@@ -71,5 +73,10 @@ ag n
 \begin{xk}{T9}[colback=red]{U9}
 ai n
 \end{xk}
+\begin{xe}%
+  [colback=red]
+  {T10}
+aj n
+\end{xe}
 End.
 \end{document}

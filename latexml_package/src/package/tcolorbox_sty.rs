@@ -260,8 +260,9 @@ pub(crate) fn tcb_grab_begin_line(
   if specs.is_empty() {
     return (false, rest);
   }
+  let specs: Vec<&str> = specs.split('\u{1}').collect();
   let mut grabbed = false;
-  for spec in specs.split('\u{1}') {
+  for (i, spec) in specs.iter().enumerate() {
     let mut chars = spec.chars();
     let (Some(kind), Some(open), Some(close), Some(bang)) =
       (chars.next(), chars.next(), chars.next(), chars.next())
@@ -269,8 +270,9 @@ pub(crate) fn tcb_grab_begin_line(
       continue;
     };
     let slot: String = chars.collect();
-    // a mandatory argument may stand on a later line (`\begin{env}%`)
-    while kind == 'm' && matches!(rest.trim_start().chars().next(), None | Some('%')) {
+    // (up to the last mandatory argument, the arguments may go on on a later line: `\begin{env}%`)
+    let wanted = specs[i..].iter().any(|spec| spec.starts_with('m'));
+    while wanted && matches!(rest.trim_start().chars().next(), None | Some('%')) {
       let Some(next) = read_raw_line() else { break };
       rest = next;
     }
