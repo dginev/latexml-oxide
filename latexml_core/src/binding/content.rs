@@ -3629,9 +3629,9 @@ pub(super) fn loads_itself(text: &str, name: &str, ext: &str) -> bool {
   load.captures_iter(&code).any(|load| load.get(1).is_none())
 }
 
-/// Does a paper's copy (its source `text`) read as `file`, the file its binding reads raw: the paper's own of that name or TeX
-/// Live's ([`reads_as`]), as a copy may stand beside a file of the paper's that only has the name? With no such file, the copy is
-/// the only one there is.
+/// Does a paper's copy (its source `text`) read as `file`, the file its binding reads raw: the paper's own of that name by
+/// [`reads_as`], or TeX Live's by half its lines, as a copy may stand beside a file of the paper's that only has the name? With no
+/// such file, the copy is the only one there is.
 fn reads_as_the_file(text: &str, file: &str) -> bool {
   let found = find_file(
     file,
@@ -3643,14 +3643,14 @@ fn reads_as_the_file(text: &str, file: &str) -> bool {
   .and_then(|path| source_text(&path));
   found.is_none_or(|found| {
     reads_as(text, &found)
-      || super::own_file::tree_text(file).is_some_and(|original| reads_as(text, &original))
+      || super::own_file::tree_text(file)
+        .is_some_and(|original| super::own_file::shares_its_lines(text, &original))
   })
 }
 
-/// Does `text` read as `original`? Only the names each defines count ([`names_read_as`]), never what it loads: an author's file
-/// that loads tikz as tikz-cd.sty does but defines `\mytcd` is no copy. They share a quarter of the smaller set: a cut-down copy
-/// (smfcopy's first-load test, 1 of 2; tikzcd.sty 1201.4414, 1512.05388: 14 of 18; pdfplots.sty 2105.12769: 2 of 2;
-/// smfartVS.cls 1110.1467: 237 of 237) passes, a misdeclared author's file (0) does not.
+/// Does `text` define a quarter of `original`'s names, or the reverse ([`names_read_as`])? What it loads is no sign (`\mytcd` beside
+/// tikz is no tikz-cd). Cut-down copies pass: smfcopy's first-load test, 1 of 2; tikzcd.sty 1201.4414, 1512.05388, 14 of 18;
+/// pdfplots.sty 2105.12769, 2 of 2; smfartVS.cls 1110.1467, 237 of 237. A misdeclared author's file (0) does not.
 fn reads_as(text: &str, original: &str) -> bool {
   let (copy, names) = (names_read_as(text), names_read_as(original));
   // (files that define their commands by another's declarators have no name to compare: 1410.4725's myalgpseudocode.sty)

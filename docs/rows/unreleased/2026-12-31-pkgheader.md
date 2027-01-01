@@ -2,12 +2,18 @@
 
 v0.8.2:
 
-  - PKGCOPYREAD — [bindings] a renamed package with a line added, moved or removed, or a date only its run can tell, is read after its
-    binding, and 13 of the 342 bound packages are not made for that: mdframed 17 Errors (`\lx@graphics@if@epstopdf@driver` on the page),
-    ntheorem 10, calc 6 ("reserves the command name `\widthof`"), changes 5, datetime and xwatermark 3, etoc and textcase 2, amsrefs,
-    listings and mathtools 1; german and ngerman print `=‘” ”`. Read raw alone they gave 0 (ntheorem 1); pdflatex gives 0. caption gives
-    21 and rotfloat 2 either way. A copy with the same code lines in the same order is not read (OD 1560). Fix to weigh: read only the
-    copy's own definitions, which `own_file.rs` can tell. No paper seen; 2
+  - PKGCOPYREAD — [bindings] a renamed package with a line added, moved or removed, or a date only its run can tell, is read after
+    its binding, and 13 of the 342 bound packages are not made for that: mdframed 17 Errors (`\lx@graphics@if@epstopdf@driver` on
+    the page), ntheorem 10, calc 6 ("reserves the command name `\widthof`"), changes 5, datetime and xwatermark 3, etoc and textcase
+    2, amsrefs, listings and mathtools 1; german and ngerman print `=‘” ”`. Read raw alone they gave 0 (ntheorem 1); pdflatex gives
+    0. caption gives 21 and rotfloat 2 either way. A copy with the same code lines in the same order is not read (OD 1560), unless a
+    byte-order mark, tabs for blanks or an `\endinput` at the end of a code line hides it. One paper: math0604085's
+    amsrefs.altered.sty, with lines changed (4 Errors, 0.8.0 too). Fix to weigh: read only the copy's own definitions, which
+    `own_file.rs` can tell; 2
+  - PKGCOPYBESIDE — [bindings] where a renamed copy and the paper's own file of the original's name are both loaded, only one is
+    read, TeX reads both: copy first, a command of the other is undefined (1 Error); the paper's file first, the copy's environments
+    are (algorithmic: 5 Errors, the listing lost), as in 0.8.0. No paper seen: in the 8 that have both, the two are copies of one
+    file; 1
   - PKGCOPYGAP — [bindings] commands a package defines and our binding lacks: acronym's `\Aclua` (1 Error), stix's `\checkmark` and `\yen`
     (2), newverbs' `\collectverb`; pdflatex sets them, 0.8.0's bindings lack them too. A verbatim renamed copy had them while it was
     read after the binding and now lacks them, as the package's own name does: for 55 of the 342 bound packages the reading had defined a

@@ -317,6 +317,33 @@ fn a_renamed_copy_with_lines_moved_or_removed_prints_its_own_text() {
   }
 }
 
+/// An author's package that declares a bound name and redefines one of its texts is no copy by that: the paper's own file of the
+/// name is read too. Taken for a copy by its names, it stood for that file, and `\mine` was undefined.
+#[test]
+fn an_authors_package_of_a_bound_name_leaves_the_papers_file_of_that_name_its_place() {
+  if !check_requirements(&["algorithmic.sty"]) {
+    return;
+  }
+  let tex = r"\documentclass{article}
+\usepackage{my}
+\usepackage{algorithmic}
+\begin{document}
+\Need z\step x\fin \mine
+\end{document}
+";
+  let authors = r"\ProvidesPackage{algorithmic}
+\newcommand\algorithmicrequire{Mine}
+\newcommand\Need{\algorithmicrequire: }
+\newcommand\step{\par STEP }
+\newcommand\fin{FIN}
+";
+  let own = "\\ProvidesPackage{algorithmic}\n\\newcommand\\mine{own}\n";
+  let files = [("my.sty", authors), ("algorithmic.sty", own)];
+  let (log, xml) = convert_files_with(tex, &files, Some("ar5iv.sty"));
+  assert_eq!(error_count(&log), 0, "{log}");
+  assert!(xml.contains("Mine: z") && xml.contains("FINown"), "{xml}");
+}
+
 /// A renamed amsthm with two lines moved sets the theorem upright and the definition italic, as TeX: the binding alone did the reverse.
 #[test]
 fn a_renamed_amsthm_with_lines_moved_sets_its_own_fonts() {
