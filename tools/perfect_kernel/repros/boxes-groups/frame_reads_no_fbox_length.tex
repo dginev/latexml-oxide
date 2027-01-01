@@ -1,0 +1,34 @@
+% mechanism: latex.ltx:16166-16178 `\frame` reads `\@wholewidth` alone; `\fboxsep` and `\fboxrule`, here the paper's
+%            macros, are the `\fbox`'s: none round the frame, 9pt and 2pt round an `\fbox` in it or after it.
+% witness: 2211.05932 (`\renewcommand{\fboxsep}{0pt}`, 50 Errors)
+% oracle:  pdflatex (TL 2025) 0 `!`, every word once
+% engines: rust MAIN1786 22 Errors, 11 Warnings and the macros' text on the page; MAIN080 0, 9pt round each frame
+% status:  RED (MAIN1786) -> GREEN (BINDGAPS2)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `>A <text cssstyle="padding:0.0pt" framecolor="#000000" framed="rectangle">x</text> B</p>`
+% row:     has `>C <text cssstyle="padding:0.0pt" framecolor="#000000" framed="rectangle">n<text cssstyle="padding:9.0pt;border-width:2.0pt" framecolor="#000000" framed="rectangle">y</text></text> D</p>`
+% row:     has `>E <text cssstyle="padding:0.0pt" framecolor="#000000" framed="rectangle"><text cssstyle="padding:0.0pt" framecolor="#000000" framed="rectangle">i</text></text> F</p>`
+% row:     has `>G <text cssstyle="padding:0.0pt;border-width:3.0pt" framecolor="#000000" framed="rectangle">t</text> H</p>`
+% row:     has `<caption><tag close=": ">Figure 1</tag>I <text cssstyle="padding:0.0pt" framecolor="#000000" framed="rectangle">q</text></caption>`
+% row:     has `<title><tag close=" ">1</tag>J <text cssstyle="padding:0.0pt" framecolor="#000000" framed="rectangle">h</text></title>`
+% row:     has `<td align="left"><text cssstyle="padding:0.0pt" framecolor="#000000" framed="rectangle">c</text></td>`
+% row:     has `>K <text cssstyle="padding:0.0pt" framecolor="#000000" framed="rectangle">s</text> L</p>`
+\documentclass{article}
+\renewcommand{\fboxsep}{9pt}
+\renewcommand{\fboxrule}{2pt}
+\begin{document}
+A \frame{x} B
+
+C \frame{n\fbox{y}} D
+
+E \frame{\frame{i}} F
+
+G {\linethickness{3pt}\frame{t}} H
+
+\begin{figure}\caption{I \protect\frame{q}}\end{figure}
+\section{J \frame{h}}
+\begin{tabular}{l}\frame{c}\end{tabular}
+
+K \frame{\def\fboxsep{7pt}s} L
+\end{document}

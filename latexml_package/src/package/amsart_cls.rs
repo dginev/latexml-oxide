@@ -17,6 +17,8 @@ LoadDefinitions!({
   // LoadClass('ams_core', withoptions => 1);
   LoadClass!("ams_core", withoptions => true);
   RequireResource!("ltx-amsart.css");
+  // amsart.cls:1049, the font of a number in a heading, which a paper's own head calls (1303.2670, 2010.05285).
+  RawTeX!(r"\def\@secnumfont{\mdseries}");
 
   // amsart.cls.ltxml : journal article
   // amsproc.cls.ltxml : article in book proceedings

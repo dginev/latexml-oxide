@@ -1450,8 +1450,8 @@ fn input_definitions_impl(
     // ([`provided_binding`]; OXIDIZED_DESIGN_DIVERGENCES #731): ahead of every raw read, as a binding always wins over
     // a shipped copy (user rulings 2026-10-17, 2026-10-20), and of the versioned fallback, which reads no copy.
     // (a file that loads what it declares is an extension of that file, read raw as itself, never routed to a fallback)
-    // (the text alone decides only where a binding of a similar name would answer: a raw file's own request reads the
-    // file, below)
+    // (its name alone decides only where a binding of a similar name would answer: a raw file's own request reads the
+    // file, below, unless the file says what it is, `what_it_says_it_is`)
     let (provides, extension) = match (!options.noltxml && !interpretable)
       .then(|| {
         let by_declaration_only = interpreting && !options.notex;
@@ -1459,7 +1459,7 @@ fn input_definitions_impl(
           Some(route) => route
             .file
             .filter(|_| route.by_declaration || !by_declaration_only),
-          None if by_declaration_only => provided_binding(name, &as_type),
+          None if by_declaration_only => what_it_says_it_is(name, &as_type),
           None => {
             let own = || super::own_file::own_file_of_a_bound_name(name, &as_type);
             shipped_file_route(name, &as_type, own).file
@@ -3143,6 +3143,23 @@ fn read_stand_in_copy(
       None => return Ok(()),
     }
   }
+  let original = s!("{}.{ext}", file_stem(binding));
+  if routed
+    && let Some(text) = source_text(&path)
+    && super::own_file::adds_nothing(&text, &original)
+  {
+    Info!(
+      "provide",
+      &file,
+      s!(
+        "The paper's {path} has the code lines of {original}: the binding answers for it, it is not read"
+      )
+    );
+    // (the records of its read: a later request, or a search for what it requires, finds it loaded)
+    assign_value(&s!("{file}_raw_loaded"), true, Some(Scope::Global));
+    let _declared = RawReadGuard::enter(own_request.then_some(&file));
+    return run_declaration_of(&text);
+  }
   if routed && ext == "cls" && is_latex_base_class(binding) {
     return read_standard_class_derivative(&file, &path, in_expl3);
   }
@@ -3520,14 +3537,20 @@ pub fn registered_binding(name: &str, ext: &str) -> Option<String> {
   })
 }
 
-/// What the shipped file behind a request with no binding of its own is: by its declaration ([`provided_binding`]),
-/// else by its text ([`super::own_file`]); `own`: is it the paper's own, sharing only the name?
+/// What the shipped file behind a request says it is, in its declaration ([`provided_binding`]) or else its docstrip header
+/// ([`super::own_file::header_route`]): asked of a raw file's request too (1501.03461's puthesis.cls loads pulongtable.sty).
+fn what_it_says_it_is(name: &str, ext: &str) -> Option<DeclaredFile> {
+  provided_binding(name, ext).or_else(|| super::own_file::header_route(name, ext))
+}
+
+/// What the shipped file behind a request with no binding of its own is: what it says ([`what_it_says_it_is`]), else by the
+/// binding of a similar name ([`super::own_file`]); `own`: is it the paper's own, sharing only the name?
 fn shipped_file_route(name: &str, ext: &str, own: impl FnOnce() -> Option<String>) -> ShippedRoute {
-  let declared = provided_binding(name, ext);
+  let said = what_it_says_it_is(name, ext);
   ShippedRoute {
-    by_declaration: declared.is_some(),
-    file:           declared
-      .or_else(|| super::own_file::undeclared_route(name, ext))
+    by_declaration: said.is_some(),
+    file:           said
+      .or_else(|| super::own_file::route_by_name(name, ext))
       .or_else(|| own().map(DeclaredFile::Extension)),
   }
 }
@@ -3598,6 +3621,11 @@ fn routed_copy_request(file: &str, ext: Option<&str>) -> Option<String> {
     if loads_file(&text, binding) || !reads_as_the_file(&text, &file) {
       return None;
     }
+    // (a copy that adds nothing is no other file than the one the binding reads, `read_stand_in_copy`, unless that is another
+    // of the paper's: a changed algorithmic.sty beside a verbatim copy of TeX Live's)
+    if papers_own_copy(&file).is_none() && super::own_file::adds_nothing(&text, &file) {
+      return None;
+    }
     Info!(
       "provide",
       &request,
@@ -3650,27 +3678,34 @@ pub(super) fn loads_itself(text: &str, name: &str, ext: &str) -> bool {
   load.captures_iter(&code).any(|load| load.get(1).is_none())
 }
 
-/// Does a paper's copy (its source `text`) read as `file`, the file its binding reads raw (the paper's own, else TeX
-/// Live's)? Only the names each defines count ([`names_read_as`]), never what it loads: an author's file that loads
-/// tikz as tikz-cd.sty does but defines `\mytcd` is no copy. They share a quarter of the smaller set: a cut-down copy
-/// (smfcopy's first-load test, 1 of 2; tikzcd.sty 1201.4414, 1512.05388: 14 of 18; pdfplots.sty 2105.12769: 2 of 2;
-/// smfartVS.cls 1110.1467: 237 of 237) passes, a misdeclared author's file (0) does not. With no such file, the copy
-/// is the only one there is.
+/// Does a paper's copy (its source `text`) read as `file`, the file its binding reads raw: the paper's own of that name by
+/// [`reads_as`], or TeX Live's by that and half its lines, as a copy may stand beside a file of the paper's that only has the name?
+/// With no such file, the copy is the only one there is.
 fn reads_as_the_file(text: &str, file: &str) -> bool {
-  let Some(original) = find_file(
+  let found = find_file(
     file,
     Some(FindFileOptions {
       forbid_ltxml: true,
       ..FindFileOptions::default()
     }),
   )
-  .and_then(|path| source_text(&path)) else {
-    return true;
-  };
-  let (copy, names) = (names_read_as(text), names_read_as(&original));
+  .and_then(|path| source_text(&path));
+  found.is_none_or(|found| {
+    reads_as(text, &found)
+      || super::own_file::tree_text(file).is_some_and(|original| {
+        reads_as(text, &original) && super::own_file::shares_its_lines(text, &original)
+      })
+  })
+}
+
+/// Does `text` define a quarter of `original`'s names, or the reverse ([`names_read_as`])? What it loads is no sign (`\mytcd` beside
+/// tikz is no tikz-cd). Cut-down copies pass: smfcopy's first-load test, 1 of 2; tikzcd.sty 1201.4414, 1512.05388, 14 of 18;
+/// pdfplots.sty 2105.12769, 2 of 2; smfartVS.cls 1110.1467, 237 of 237. A misdeclared author's file (0) does not.
+fn reads_as(text: &str, original: &str) -> bool {
+  let (copy, names) = (names_read_as(text), names_read_as(original));
   // (files that define their commands by another's declarators have no name to compare: 1410.4725's myalgpseudocode.sty)
   if copy.is_empty() && names.is_empty() {
-    return super::own_file::shares_its_lines(text, &original);
+    return super::own_file::shares_its_lines(text, original);
   }
   let shared = copy.intersection(&names).count();
   shared > 0 && shared * 4 >= copy.len().min(names.len())
@@ -3924,20 +3959,6 @@ fn file_declarations(text: &str) -> Vec<(&'static str, String)> {
   static PROVIDES: LazyLock<Regex> = LazyLock::new(|| {
     Regex::new(r"\\Provides(?:Expl)?(Class|Package|File)\s*\{\s*([^}\s]+)\s*\}").unwrap()
   });
-  let expansion = |name: &str| {
-    let def = Regex::new(&s!(
-      r"\\[egx]?def\s*{}\s*\{{\s*([^{{}}\s]+)\s*\}}|\\(?:re)?newcommand\*?\s*\{{?\s*{}\s*\}}?\s*\{{\s*([^{{}}\s]+)\s*\}}",
-      regex::escape(name),
-      regex::escape(name)
-    ))
-    .ok()?;
-    source_code_lines(text).find_map(|code| {
-      def
-        .captures(code)
-        .and_then(|cap| cap.get(1).or_else(|| cap.get(2)))
-        .map(|value| value.as_str().to_string())
-    })
-  };
   let mut declarations = Vec::new();
   for code in read_code_lines(text) {
     for cap in PROVIDES.captures_iter(code) {
@@ -3948,7 +3969,7 @@ fn file_declarations(text: &str) -> Vec<(&'static str, String)> {
       };
       let name = &cap[2];
       let name = if name.starts_with('\\') {
-        expansion(name).unwrap_or_else(|| name.to_string())
+        macro_in_text(text, name).unwrap_or_else(|| name.to_string())
       } else {
         name.to_string()
       };
@@ -3956,6 +3977,22 @@ fn file_declarations(text: &str) -> Vec<(&'static str, String)> {
     }
   }
   declarations
+}
+
+/// The body of the first parameterless definition of the macro `name` in `text`, where it is one word.
+fn macro_in_text(text: &str, name: &str) -> Option<String> {
+  let def = Regex::new(&s!(
+    r"\\[egx]?def\s*{}\s*\{{\s*([^{{}}\s]+)\s*\}}|\\(?:re)?newcommand\*?\s*\{{?\s*{}\s*\}}?\s*\{{\s*([^{{}}\s]+)\s*\}}",
+    regex::escape(name),
+    regex::escape(name)
+  ))
+  .ok()?;
+  source_code_lines(text).find_map(|code| {
+    def
+      .captures(code)
+      .and_then(|cap| cap.get(1).or_else(|| cap.get(2)))
+      .map(|value| value.as_str().to_string())
+  })
 }
 
 /// The code lines of `text` ([`source_code_lines`]) TeX reads: up to its first top-level `\endinput`, a code line of it
@@ -7572,6 +7609,38 @@ fn mark_version(filename: &str) -> Result<()> {
       Ok(())
     },
   }
+}
+
+/// Run the declaration of `text`, a package not read, as its read would: it records the version and warns where the name is
+/// another's (latex.ltx:18463-18486).
+fn run_declaration_of(text: &str) -> Result<()> {
+  if let Some((kind, name)) = file_declaration(text)
+    && let Some(version) = version_in_text(text)
+  {
+    digest(crate::mouth::tokenize_internal(TeXString::assembled(s!(
+      "\\Provides{kind}{{{name}}}[{version}]"
+    ))))?;
+  }
+  Ok(())
+}
+
+/// The text the file `text` declares itself with ([`provided_text`]), whatever its name.
+pub(super) fn declared_text(text: &str) -> Option<String> {
+  file_declaration(text).and_then(|(_, name)| provided_text(text, &s!("{name}.sty")))
+}
+
+/// The version the package `text` declares, the file's own macros in it read from `text` (listings.sty:19-23 `\filedate`), empty
+/// where it gives none; `None` where only its run can tell (a conditional).
+pub(super) fn version_in_text(text: &str) -> Option<String> {
+  static MACRO: LazyLock<Regex> =
+    LazyLock::new(|| Regex::new(r"(\\[A-Za-z@]+) *").expect("a valid pattern"));
+  let Some(declared) = declared_text(text).filter(|declared| !declared.is_empty()) else {
+    return Some(String::new());
+  };
+  // (another macro keeps a space, so that no letter after it lengthens its name: beton.sty's `\space\fileversion`)
+  expand_declared(&MACRO.replace_all(&declared, |cs: &regex::Captures| {
+    macro_in_text(text, &cs[1]).unwrap_or_else(|| s!("{} ", &cs[1]))
+  }))
 }
 
 /// The `[<date> <version> <info>]` a package or class declares with

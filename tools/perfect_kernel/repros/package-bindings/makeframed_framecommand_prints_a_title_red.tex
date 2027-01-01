@@ -1,0 +1,12 @@
+% mechanism: package-bindings; text that a document's `\FrameCommand` sets (framed.sty:289-339) is on the page: sphinx prints the
+%   caption of a code listing there (sphinxlatexliterals.sty:205-215)
+% witness: 2208.14314
+% status:  RED (row SPHINXLISTCAPTION): "CapB" is missing, without a Warning, in 0.8.0 too; pdflatex prints "Table 1: CapB"
+\documentclass{article}
+\usepackage{framed,capt-of}
+\newbox\tb
+\begin{document}
+\setbox\tb\vbox{\captionof{table}{CapB}}
+\def\FrameCommand#1{\vbox{\unvcopy\tb \hbox{#1}}}
+\begin{MakeFramed}{\FrameRestore}body B\end{MakeFramed}
+\end{document}

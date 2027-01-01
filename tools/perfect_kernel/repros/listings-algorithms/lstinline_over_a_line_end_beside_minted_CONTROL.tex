@@ -1,0 +1,17 @@
+% With minted loaded `\lstinline` is still listings' own: a line end in a paragraph ends it with an Error (listings.sty:1960).
+% shape of: mintinline_over_a_line_end_is_a_space.tex
+% oracle:  pdflatex with minted2 in its place 1 error: "Package Listings Error: lstinline ended by EOL."
+% engines: rust MAIN1790: 1 error
+% expect:  1 error
+% status:  GREEN (MAIN1790) -> GREEN (LSTREST)
+% row:     errors 1
+% row:     warnings 0
+% row:     has `<text class="ltx_lst_identifier">ga</text><text class="ltx_lst_space"> </text><text class="ltx_lst_identifier">gb</text></text>`
+\documentclass{article}
+\usepackage{listings}\usepackage[draft]{minted}
+\begin{document}
+Pa \mintinline{c}{int a_b;} two.
+
+Pb \lstinline|ga gb
+gc| y.
+\end{document}

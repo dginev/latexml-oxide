@@ -2,9 +2,19 @@
 %          is its characters; ours ran it
 % witness: 1004.0115, 1605.00413, 1803.07933, 1803.09977
 % oracle:  pdflatex 0 errors, "A http://x.org/a_b?c=\verb+_+id" (C prints its backslashes; ours are the characters they stand for)
-% engines: rust MAIN1772 and KNOWNCAUSEB = 3 Errors "\verb illegal in argument", `\@internal@text@verb` in the page and its links; 0.8.0 0
+% engines: rust MAIN1772 to MAIN1786 = 3 Errors "\verb illegal in argument", `\@internal@text@verb` in the page and its links; 0.8.0 0
 % expect:  0 errors; `href="http://x.org/a_b?c=\verb+_+id"`, `href="\verb+http://x.org/c+"`, `href="\verb+(http://gap.org)+"`; C, D, E as today
-% status:  RED (row REVTEXVERB)
+% status:  GREEN BINDGAPS4 (hyper_url.rs `ADDRESS_HOLDS_VERB`, set by the REVTeX binding, cleared by hyperref's)
+% row:     errors 0
+% row:     warnings 0
+% row:     lacks `@internal@text@verb`
+% row:     has `href="http://x.org/a_b?c=\verb+_+id">http://x.org/a_b?c=\verb+_+id</ref>`
+% row:     has `href="\verb+http://x.org/c+">J. X</ref>`
+% row:     has `href="http://x.org/d_e#f%20g&amp;h"`
+% row:     has `href="http://x.org/~u">U</ref>`
+% row:     has `href="http://x.org/p%20q#r&amp;s^t"`
+% row:     has `<verbatim font="typewriter">a_b</verbatim> here.`
+% row:     has `href="\verb+(http://gap.org)+"><emph font="italic">t</emph></ref>`
 \documentclass[aps,prd]{revtex4-1}
 \begin{document}
 A \url{http://x.org/a_b?c=\verb+_+id};

@@ -71,7 +71,7 @@ LoadDefinitions!({
   });
   DefMacro!(
     "\\lx@tabu@tabular{}[]{}",
-    "\\let\\verb\\TX@verb\\let\\NC@rewrite@X\\lx@tabularx@X\\@tabular@bindings{#3}[vattach=#2,column_width=#1]\\@@tabularx{#1}[#2]{#3}\\lx@begin@alignment"
+    "\\let\\NC@rewrite@X\\lx@tabularx@X\\@tabular@bindings{#3}[vattach=#2,column_width=#1]\\@@tabularx{#1}[#2]{#3}\\lx@begin@alignment"
   );
   DefMacro!("\\endtabu", "\\endtabularx");
   // tabu.sty:1058-1083 `X[<coef>,<align>,<$>,<p|m|b>]`: the bracket carries a
@@ -195,13 +195,14 @@ LoadDefinitions!({
 });
 
 /// The lets of tabu.sty:705-708 (`\tabu@init`, from `\tabu@setup` :687, for every tabu and longtabu) and :907's private
-/// `|` (`\tabu@privatecolumns`, :1132), local to the environment.
+/// `|` (`\tabu@privatecolumns`, :1132), local to the environment. `\verb` (:2044) in a body read already is tabularx's.
 fn tabu_init() -> Result<()> {
   for (cs, to) in [
     ("\\centering", "\\tabu@centering"),
     ("\\raggedright", "\\tabu@raggedright"),
     ("\\raggedleft", "\\tabu@raggedleft"),
     ("\\NC@rewrite@|", "\\lx@tabu@vline"),
+    ("\\verb", "\\TX@verb"),
   ] {
     let_i(&T_CS!(cs), &T_CS!(to), None);
   }

@@ -71,6 +71,8 @@ LoadDefinitions!({
   RawTeX!(r"\normalparindent=18pt \parindent=\normalparindent");
   // amsbook.cls:1467 (amsproc.cls:1454): theorem heads in small capitals, amsart's are bold
   RawTeX!(r"\def\lx@ams@class@headfont{\scshape}");
+  // amsbook.cls:828, amsart's `\mdseries` (amsart.cls:1049)
+  RawTeX!(r"\let\@secnumfont\@empty");
   ams_support_sty::amsart_author_storage()?;
   ams_support_sty::amsart_uppercase_nonmath()?;
   ams_support_sty::ams_class_caption_format()?;

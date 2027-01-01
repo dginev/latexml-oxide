@@ -1,0 +1,27 @@
+% mechanism: as grouptype_loop_in_a_multicolumn_ends, the loop a cell's first token: TeX expands it before the cell's group
+%   opens, in the alignment's own (tex.web §785 `align_peek`, §774)
+% witness: 2208.14314, 2304.06226 (shape of)
+% oracle:  pdflatex TL 2025 0 `!`: "x y" over "a b", then "After."
+% engines: rust MAIN080 1 E, MAIN1790 7 E and no "After."; perl 5 E
+% expect:  0 errors, two rows of two cells, "After." a paragraph of its own
+% status:  RED (MAIN1790) -> GREEN (CELLGROUPTYPE)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `border="l r t">x</td> <td align="left" border="r t">y</td> </tr>`
+% row:     count 2 `<tr`
+% row:     has `</tabular> </para> <para xml:id="p2"> <p>After.</p> </para>`
+\documentclass{article}
+\makeatletter
+\def\norow{\ifnum\currentgrouptype=6\relax\else\aftergroup\norow\fi}
+\makeatother
+\begin{document}
+\begin{tabular}{|l|l|}
+\hline
+\norow x & y\\
+\hline
+a & b\\
+\hline
+\end{tabular}
+
+After.
+\end{document}

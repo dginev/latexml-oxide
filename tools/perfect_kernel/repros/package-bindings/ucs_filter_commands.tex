@@ -1,0 +1,22 @@
+% mechanism: ucs.sty:665-675 defines `\UnicodeCharFilter` and `\UCSProtection{None,IeC,Unichar}` and runs the second; a
+%            name the paper defined before is replaced. babel's vietnamese.ldf runs one of them under `[utf8x]{inputenc}`.
+% witness: 2104.02256, 2206.09600, 2611.18961
+% oracle:  pdflatex (TL 2025) 0 `!`: "1 Tiếng café", "Việt café none".
+% engines: rust MAIN1786 and MAIN080 2 Errors, `\UCSProtectionIeC` (in babel) and `\UCSProtectionUnichar` undefined
+% status:  RED (MAIN1786) -> GREEN (BINDGAPS2)
+% requires: vietnamese.ldf t5enc.def ucs.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<title><tag close=" ">1</tag>Tiếng café</title>`
+% row:     has `>Việt café none</p>`
+\documentclass{article}
+\newcommand\UCSProtectionNone{X}
+\usepackage{ucs}
+\usepackage[utf8x]{inputenc}
+\usepackage[T5]{fontenc}
+\usepackage[vietnamese]{babel}
+\UCSProtectionUnichar
+\begin{document}
+\section{Tiếng café}
+Việt \UCSProtectionNone café none
+\end{document}
