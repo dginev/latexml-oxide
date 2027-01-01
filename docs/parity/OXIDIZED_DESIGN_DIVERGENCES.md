@@ -29368,14 +29368,11 @@ listing: `^^M` active (listings.sty:2206, :2118), and in the escape of a listing
 other (`\lst@setcatcodes`, :404, :2206; not in an input file, :2071, nor in `\lstinline`). They hold until the text
 assigns the character another catcode, and the text's last line has no end; no catcode and not `\endlinechar` is
 assigned in the State. listings' active `^^M` is `\lst@MProcessListing` (:1791, :1839), which prints nothing, ours an
-empty macro: a line end inside an escape makes no space, and a command that reads to one finds it (fancyvrb.sty:367;
-2410.12375): pdflatex sets "code ab end" for `code (*\textbf{a}` / `\textbf{b}*) end` under `escapeinside={(*}{*)}`.
+empty macro (TeX's does not expand, so `\\`, a line end and `\hline` in an escape are 4 errors there, none here): a line
+end inside an escape makes no space, and a command that reads to one finds it (fancyvrb.sty:367; 2410.12375): pdflatex sets "code ab end" for `code (*\textbf{a}` / `\textbf{b}*) end` under `escapeinside={(*}{*)}`.
 Perl tokenizes the escape's string (`TokenizeBalanced`, listings.sty.ltxml:1399), whose mouth ends each line with
-`"\r"` when no `\endlinechar` is defined (Mouth.pm:299), so Perl 0.8.8 sets "code a b end". The divergence came in
-with batch 73b (d571f3a12a6, an escape read by its own mouth where the listing is digested, then under a local
-`\endlinechar=-1`); LSTESCAPELEAK keeps TeX's reading as a property of the mouth, so an escape that leaves a group
-open no longer leaves the rest of the document at -1 (2303.07142). LSTESCAPE gave that mouth its line ends, which it
-had left out.
+`"\r"` when no `\endlinechar` is defined (Mouth.pm:299), so Perl 0.8.8 sets "code a b end". It is a property of
+the mouth so that an escape that leaves a group open does not change the rest of the document (2303.07142).
 
 | Trigger (`\usepackage{listings}`, `escapeinside={(*}{*)}`) | pdflatex | Perl | ours |
 |---|---|---|---|

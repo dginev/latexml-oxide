@@ -1,12 +1,12 @@
 % Cells of `listings_escape_line_ends_in_every_listing.tex`'s matrix that stay wrong, each named by its row.
 % aa, ab: LSTESCAPEEDGESPACE. The mouth of an escape drops a space at the text's end and start, as at a line's (Perl alike).
 % ac:     LSTESCAPEINPUT. A file read inside an escape: TeX's lines end with listings' active `^^M`, ours with a space.
-% ad:     LSTESCAPECRFIVE. `\catcode13=5` inside an escape: it is 5 in our State already, so the mouth keeps its own.
+% ad, af: LSTESCAPECRFIVE. `\catcode13=5`, `\makeatother` inside an escape: 5 and 12 in our State already, so the mouth keeps its own.
 % ae:     LSTESCAPEENDMATH. `escapeend` ends a `mathescape` too (lstmisc.sty:325, :350).
 % ba, bb: LSTESCAPEVERBROWS. No `break` in the XML for a `\par`, nor between the lines of a fancyvrb environment (on a page
 %         those stand on rows of their own, each as wide as the line).
-% oracle:  pdflatex 0 `!`: "aa=p q;" "ab=p q;" "ac=rs;" "ad=p q;" "ae=p.;", ba on four rows, bb on two
-% engines: rust LSTESCAPE = "aa=pq;" "ab=pq;" "ac=r s;" "ad=pq;" "ae=p;", ba and bb with no `break`; MAIN1778 the same, a Fatal at ba;
+% oracle:  pdflatex 0 `!`: "aa=p q;" "ab=p q;" "ac=rs;" "ad=p q;" "af=FBF@bar;" "ae=p.;", ba on four rows, bb on two
+% engines: rust LSTESCAPE = "aa=pq;" "ab=pq;" "ac=r s;" "ad=pq;" "af=FBFB;" "ae=p;", ba and bb with no `break`; MAIN1778 the same but "af=FBF@bar;" and a Fatal at ba;
 %          MAIN080 = "ac=rs;", the others as MAIN1778
 % status:  RED, no guard
 \documentclass{article}
@@ -16,6 +16,7 @@ r
 s%
 \end{filecontents*}
 \lstset{columns=fullflexible,basicstyle=\ttfamily,escapeinside={(*@}{@*)}}
+\makeatletter\def\foo{F}\def\foo@bar{FB}\makeatother
 \begin{document}
 \begin{lstlisting}
 aa=(*@p @*)q;
@@ -23,6 +24,7 @@ ab=p(*@ q@*);
 ac=(*@\input{lstescapeinner}@*);
 ad=(*@{\catcode13=5 p
 q}@*);
+af=(*@\makeatletter\foo@bar\makeatother\foo@bar@*);
 \end{lstlisting}
 \begin{lstlisting}[mathescape,escapeend=.]
 ae=$\hbox{p}$;

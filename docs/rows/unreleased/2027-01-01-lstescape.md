@@ -5,7 +5,7 @@ v0.8.2:
   - LSTESCAPEVERBROWS — [listings] a `\par` inside an escape breaks no row: `p\par q` prints "pq", two rows in the PDF (0.8.0
     too; `\\` gives its `break`). The lines of a fancyvrb environment there are texts of one `listingline` with no `break`
     between them: on a page they stand on rows of their own, each as wide as the line (2410.12375), but a reader of the text
-    alone gets "p_1q_2r". Fix: a `break` in the row. Cells `ba`, `bb` of
+    alone gets "p_1q_2r"; `\obeylines` in an escape the same. Fix: a `break` in the row. Cells `ba`, `bb` of
     `listings-algorithms/listings_escape_cells_still_wrong_red.tex`; 1
   - LSTESCAPEEDGESPACE — [listings] a space at the start or the end of an escape is dropped (`p(*@ q@*)` prints "pq", pdflatex
     "p q"): a mouth over a string begins and ends at a line's edge, the escape inside a line (`Mouth::excerpt`); Perl alike. 15
@@ -17,8 +17,10 @@ v0.8.2:
 
 LONG_TAIL:
 
-  - LSTESCAPECRFIVE — [listings] `{\catcode13=5 p⏎q}` inside an escape joins the lines, where TeX sets "p q": the document's
-    catcode is 5 already, so the escape's mouth cannot tell the assignment from none. No paper seen. Cell `ad`; 1
+  - LSTESCAPECRFIVE — [listings] a catcode an escape assigns to `^^M`, `@` or `=` is not seen when the document has it already:
+    `{\catcode13=5 p⏎q}` joins the lines (TeX "p q"), and in an environment `\makeatletter\foo@bar\makeatother\foo@bar` reads
+    `\foo@bar` twice (TeX, and 0.8.0, `\foo` and "@bar" the second time). The mouth cannot tell the assignment from none.
+    No paper seen. Cells `ad`, `af`; 1
 
 ## Notes
 
