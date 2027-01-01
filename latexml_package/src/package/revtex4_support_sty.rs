@@ -1468,13 +1468,18 @@ fn left_out_contact(role: &str, label: Tokens, address: &Tokens) -> Result<Token
 /// holds addresses (`\myemail`) is written out. The rest stays as typed: expanded, `\{a, b\}@x` is no list to
 /// `line_is_email_list` (`\lx@text@lbrace`).
 fn label_words(label: Tokens) -> Result<DelimitedPieces> {
-  let mut words = split_tokens_delimited(label, vec![
-    T_SPACE!().into(),
-    T_ACTIVE!('~').into(),
-    T_OTHER!(":").into(),
-    T_OTHER!(",").into(),
-    T_OTHER!(";").into(),
-  ]);
+  // (`true`: what stands after the last word is kept, `Email address:`)
+  let mut words = split_tokens_segment(
+    label,
+    vec![
+      T_SPACE!().into(),
+      T_ACTIVE!('~').into(),
+      T_OTHER!(":").into(),
+      T_OTHER!(",").into(),
+      T_OTHER!(";").into(),
+    ],
+    true,
+  );
   for (_, word) in &mut words {
     if word.len() == 1 {
       let written = do_expand(word.clone())?;
