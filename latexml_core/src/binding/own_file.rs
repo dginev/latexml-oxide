@@ -358,6 +358,13 @@ pub(super) fn header_route(name: &str, ext: &str) -> Option<DeclaredFile> {
   if is_itself {
     return None;
   }
+  // (a file is what its `\Provides…` says, then its header where TeX Live's lines or the file's name bear it out, [`stood_in_file`],
+  // then its name, then the header alone: 2606.06896's autartmod.cls keeps elsart.cls's, of which autart.cls is made)
+  if original.is_none()
+    && let Some(named @ DeclaredFile::Copy(..)) = route_by_name(name, ext)
+  {
+    return Some(named);
+  }
   route(name, ext, &bound, ext).filter(|route| matches!(route, DeclaredFile::Copy(..)))
 }
 
