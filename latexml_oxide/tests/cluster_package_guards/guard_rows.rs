@@ -9,8 +9,9 @@ use std::{
   path::{Path, PathBuf},
 };
 
-use latexml::util::test::{
-  Requirements, convert_bytes_files_then, markup_text, records, warning_count,
+use latexml::{
+  post::{PostOptions, run_post_processing_logged},
+  util::test::{Requirements, convert_bytes_files_then, markup_text, records, warning_count},
 };
 
 /// The repro corpus, read at run time: CI's test shards run from a checkout of the tree.
@@ -25,7 +26,8 @@ const RAW_PRELOAD: &str = "[rawstyles,rawclasses]latexml.sty";
 /// One `% row:` line.
 #[derive(Debug)]
 enum Check {
-  /// `errors N`, `warnings N`, `fatals N`: the log's lines of that class (an unstated class expects 0).
+  /// `errors N`, `warnings N`, `fatals N`: the log's lines of that class (an unstated class expects 0), those of the
+  /// HTML page's post-processing among them where a `page` row asks for the page.
   Lines(&'static str, usize),
   /// `has \`F\``: the XML holds F.
   Has(String),
@@ -251,22 +253,28 @@ fn failures(text: &str, row: &Row, files: &[(&str, &[u8])]) -> Vec<String> {
     Some(p) => Some(p),
     None => Some(RAW_PRELOAD),
   };
-  let (log, xml, ()) = match catch_unwind(AssertUnwindSafe(|| {
+  let (mut log, xml, ()) = match catch_unwind(AssertUnwindSafe(|| {
     convert_bytes_files_then(text.as_bytes(), files, preload, |_, _| ())
   })) {
     Ok(run) => run,
     Err(_) => return vec!["the conversion panicked".to_string()],
   };
-  let page = if row.checks.iter().any(|c| matches!(c, Check::Page(_))) {
-    match catch_unwind(AssertUnwindSafe(|| {
-      super::svg_nested_picture::post_html(&xml)
-    })) {
-      Ok(html) => page_text(&html),
-      Err(_) => return vec!["the post-processing panicked or reported an error".to_string()],
-    }
-  } else {
-    String::new()
-  };
+  let mut failed = Vec::new();
+  let mut page = None;
+  if row.checks.iter().any(|c| matches!(c, Check::Page(_))) {
+    let post_log = match catch_unwind(AssertUnwindSafe(|| post_page(&xml))) {
+      Ok((post_log, html)) => {
+        page = Some(page_text(&html));
+        post_log
+      },
+      Err(_) => {
+        failed.push("the post-processing panicked".to_string());
+        latexml_core::util::logger::flush_log()
+      },
+    };
+    log.push('\n');
+    log.push_str(&post_log);
+  }
   let xml = strip_comments(&xml);
   // (a fragment naming a no-break space reads the XML with each one named)
   let named = collapsed(&xml.replace('\u{a0}', NO_BREAK_SPACE));
@@ -278,7 +286,6 @@ fn failures(text: &str, row: &Row, files: &[(&str, &[u8])]) -> Vec<String> {
       &xml
     }
   };
-  let mut failed = Vec::new();
   if xml.is_empty() {
     failed.push("no XML".to_string());
   }
@@ -309,9 +316,10 @@ fn failures(text: &str, row: &Row, files: &[(&str, &[u8])]) -> Vec<String> {
         let found = read(f).matches(f.as_str()).count();
         (found != *n).then(|| format!("count {n} `{f}`: found {found}"))
       },
-      Check::Page(f) => {
-        (!page.contains(f.as_str())).then(|| format!("page `{f}`: missing from {page}"))
-      },
+      Check::Page(f) => page
+        .as_ref()
+        .filter(|page| !page.contains(f.as_str()))
+        .map(|page| format!("page `{f}`: missing from {page}")),
     };
     if let Some(miss) = miss {
       fragment_failed = true;
@@ -336,8 +344,20 @@ fn failures(text: &str, row: &Row, files: &[(&str, &[u8])]) -> Vec<String> {
   failed
 }
 
-/// The text of an HTML page as pdftotext gives a PDF's: its body without tags, whitespace collapsed (no-break spaces
-/// among it), and without the invisible operators MathML writes (U+2060 to U+2064).
+/// The post-processing's log and its HTML page.
+fn post_page(xml: &str) -> (String, String) {
+  let post = run_post_processing_logged(xml, &PostOptions {
+    pmml: true,
+    stylesheet: Some("resources/XSLT/LaTeXML-html5.xsl"),
+    default_resources: false,
+    graphicimages: false,
+    ..PostOptions::default()
+  });
+  (post.log, post.html)
+}
+
+/// The text of an HTML page in the page's order: its body without tags, whitespace collapsed (no-break spaces among
+/// it), and without the invisible operators MathML writes (U+2060 to U+2064).
 fn page_text(html: &str) -> String {
   let body = html.find("<body").map_or(html, |at| &html[at..]);
   let text = markup_text(body).replace(|c: char| ('\u{2060}'..='\u{2064}').contains(&c), "");
@@ -350,6 +370,34 @@ fn page_text_is_what_a_reader_sees() {
   let html = "<html><head><title>T</title></head><body><p>A&nbsp;<a title=\"no\">2</a>;\n <math><mi>x</mi><mo>\u{2062}</mo>\
     <mi>y</mi></math></p>\n<p>B</p></body></html>";
   assert_eq!(page_text(html), "A 2; xy B");
+}
+
+/// A file with a `page` row counts the post-processing's diagnostics with the conversion's: only the post-processing
+/// warns of a `\ref` to no label and misses a `\bibliography` file. They hide no failure of the conversion or a row.
+#[test]
+fn a_page_row_counts_the_post_processings_diagnostics() {
+  let failed = |rows: &str, body: &str| -> Vec<String> {
+    let text = format!(
+      "% preload: none\n{rows}\n\\documentclass{{article}}\n\\begin{{document}}\n{body}\n\\end{{document}}\n"
+    );
+    let row = parse_row(&text).expect("a row").expect("well formed");
+    let printed = |f: &String| f.starts_with("diagnostics: ") || f.starts_with("XML: ");
+    let mut failed = failures(&text, &row, &[]);
+    failed.retain(|f| !printed(f));
+    failed
+  };
+  assert_eq!(failed("% row: has `A`", r"A \ref{nolabel}."), [""; 0]);
+  assert_eq!(
+    failed(
+      "% row: page `A`\n% row: has `Wqzz`",
+      r"A \ref{nolabel} \nosuchcommand \bibliography{nosuchfile}"
+    ),
+    [
+      "Error lines: expected 0, found 2",
+      "Warning lines: expected 0, found 1",
+      "has `Wqzz`: missing",
+    ]
+  );
 }
 
 /// How a fragment names a no-break space, which the collapsed XML otherwise shows as a space.

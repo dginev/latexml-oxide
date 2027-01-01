@@ -4374,8 +4374,11 @@ Floats and captions, sub-figures, the figure model (panel and column shares), `\
     with stated widths 2109.00445 S4.F12, 2212.08483 S2.F1, 2402.05535 S8.F8; 1
   - IMGOPENSPAR — [images] an image that opens a paragraph stands outside its `<p>` (LaTeXML issue 2792): the text
     goes to the next line and an icon can grow to 400 px; 2
-  - FLOATSTYLECAP — [floats] float.sty's style decides where the caption stands (plain: below the body, ruled: above,
-    also for `\captionof{algorithm}`); ours stays where the source has it (1911.05953 Tables 1, 2; 2301.12995); 1
+  - FLOATSTYLECAP — [floats] float.sty's style decides where the caption stands (`plain`, `boxed`: below the body, `plaintop`,
+    `ruled`: above; float.sty:92-102, :143-163; also for `\captionof{algorithm}`); ours, as Perl, stays where the source has it
+    (1911.05953 Tables 1, 2; 2301.12995). `boxed` loses its colon too, "Algorithm 1 A" for "Algorithm 1: A" (float.sty:140;
+    2306.09542). 1,700 papers mention `\newfloat`, 372 `\restylefloat` (mentions, not wrong pages). Repro
+    `captions-floats/float_style_decides_the_caption_side_red`; 1
   - GEOMCOPYNOEM — [figure model] sn-jnl (`\normalsize` 10bp) and quantumarticle (its size1x.clo) state their floats' lines and
     panels' shares but no `panelcolumn`: the bindings declare no body size, so its em is not known (2602.18130, 2302.00599); 2
   - ISSUE683 — issue #683 (xworld21): an external SVG sized in em/ex should use `NOMINAL_FONT_SIZE`. The `<?latexml

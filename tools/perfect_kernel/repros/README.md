@@ -76,9 +76,10 @@ outputs) stays a Rust guard.
 % row:     page `Figure 2: Two. See b=2;`           <- the HTML page's text holds it
 ```
 
-`page` reads the text of the HTML page, tags removed, as `pdftotext -raw` gives the PDF's: numbers, labels, captions,
-words and what each `\ref` prints, in their order. One row per family of a matrix file (`every_…`, `…_in_every_…`) pins
-them all, and no id or width.
+`page` reads the text of the HTML page, tags removed: numbers, labels, captions, words and what each `\ref` prints, in the
+page's order; what the post-processing warns of counts in `warnings` and `errors` then. Before you pin that order compare it
+with the PDF's: TeX moves floats, and `pdftotext` shows neither amsthm's □ (drawn with rules) nor our note popups as ours does.
+One row per family of a matrix file (`every_…`, `…_in_every_…`) pins them all, and no id or width.
 
 A row converts the repro in-process (`latexml::util::test::convert_bytes_files_then`: XML, comments off; the concern's `.rhai` bindings, and the `.cls`, `.sty`, `.eps` and `.png` files beside the repro that its code names, written beside it) under its `% preload:`
 (`none` for none; no line, the raw preload above). A fragment is the literal text between the line's first and last

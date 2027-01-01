@@ -1,0 +1,32 @@
+% witness: 1911.05953 (`\restylefloat{table}`: Tables 1 and 2, caption above for below), 2306.09542 (boxed, "Algorithm 1 A")
+% oracle:  float.sty keeps the caption in a box and sets it by the float's style, wherever the source has it
+%          (`\float@makebox`, float.sty:92-102): `plain` and `boxed` below the body, `plaintop` and `ruled` above
+%          (:143-163); `boxed` prints "Box 1:" (:140, :157), `ruled` no colon. pdflatex 0 `!`
+% status:  RED, row FLOATSTYLECAP (MAIN080 and MAIN1772): ours, as Perl, keeps the source's order, so every float here but
+%          `{bx}` 2 has its caption on the other side; both `{bx}` lose the colon, "Box 1 Wpdcap."
+% preload: ar5iv.sty
+% requires: float.sty
+\documentclass{article}
+\usepackage{float}
+\newfloat{program}{tbp}{lop}\floatname{program}{Program}
+\floatstyle{boxed}\newfloat{bx}{tbp}{lob}\floatname{bx}{Box}
+\floatstyle{plaintop}\newfloat{pt}{tbp}{lot}\floatname{pt}{Ptop}
+\floatstyle{ruled}\newfloat{ru}{tbp}{lor}\floatname{ru}{Ruled}
+\floatstyle{plain}\restylefloat{table}
+\floatstyle{plaintop}\restylefloat{figure}
+\begin{document}
+\section{One}
+\begin{program}\caption{\label{pa1}Wpacap.}Wpabody\end{program}
+\begin{program}\caption{Wpbcap.}\label{pb1}Wpbbody\end{program}
+\begin{program}\caption{Wpccap.}Wpcbody\label{pc1}\end{program}
+\begin{bx}\caption{Wpdcap.}\label{pd1}Wpdbody\end{bx}
+\begin{bx}Wpebody\caption{Wpecap.}\label{pe1}\end{bx}
+\begin{pt}Wpfbody\caption{Wpfcap.}\label{pf1}\end{pt}
+\begin{ru}Wpgbody\caption{Wpgcap.}\label{pg1}\end{ru}
+\begin{table}\caption{Wphcap.}\label{ph1}\begin{tabular}{c}Wphbody\end{tabular}\end{table}
+\begin{table}[H]\caption{Wpicap.}\label{pi1}\begin{tabular}{c}Wpibody\end{tabular}\end{table}
+\begin{figure}Wpjbody\caption{Wpjcap.}\label{pj1}\end{figure}
+\clearpage
+See pa1=\ref{pa1}; pb1=\ref{pb1}; pc1=\ref{pc1}; pd1=\ref{pd1}; pe1=\ref{pe1}; pf1=\ref{pf1}; pg1=\ref{pg1};
+ph1=\ref{ph1}; pi1=\ref{pi1}; pj1=\ref{pj1};
+\end{document}

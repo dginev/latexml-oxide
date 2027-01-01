@@ -22,6 +22,14 @@ v0.8.2:
     "." under `compsoc`; 1110.0084), elsarticle "Theorem 1." (elsarticle.cls:1193-1199), mnras (mnras.cls:986-990).
     `{description}` too: revtex4-1, revtex4-2 (revtex4-2.cls:6505), emulateapj and smfart write "Aa:", ours "Aa"; acmart
     writes "Aa" (acmart.cls:1086), ours "Aa:". Repro as IEEELISTLABELS; 1
+  - LEQNOSIDE — [kernel] a display's `\leqno` number stands on the right; TeX sets it on the left (tex.web section 1204). Perl the
+    same (`\leqno` is `\let` to `\eqno`, TeX_Math.pool.ltxml:1266). The reverse too: `\eqno(7)` under a `leqno` class option or
+    amsart stands on the left, in TeX on the right. 0803.1937 "(A)", "(C)". 1,323 papers mention `\leqno`; under amsart its side
+    is right (1505.00038). Fix: the number carries its own side. Repro
+    `cross-references/leqno_number_stands_on_the_left_red`; 1
+  - QEDEQNUMBER — [bindings] `\qedhere` in a numbered `{equation}` prints "∎ (9)", the mark in the formula; amsthm sets it under the
+    number at the margin (amsthm.sty:330-341): 2104.02465. Perl the same. Not to copy: with `\tag{x}` amsthm prints the equation's
+    number for the tag. Repro `package-bindings/theorem_end_mark_and_named_references_red`; 1
 
 ## Notes
 

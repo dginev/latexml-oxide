@@ -3,12 +3,13 @@
 % witness: none (form rows)
 % oracle:  `\caption` steps `\@captype` and sets `\@currentlabel` (latex.ltx:17391, :14969-14977), so a label after it
 %          names the float, one outside or without a caption the section; `[H]` is float.sty:75. pdflatex 0 `!`.
-% status:  GREEN, a control: MAIN080 prints the same page
+% status:  GREEN, a control: MAIN080 prints the same page. Wrong still, in no cell here: `{program}` with the caption
+%          before the body, which float.sty sets below it (float_style_decides_the_caption_side_red)
 % preload: ar5iv.sty
 % requires: float.sty rotating.sty
 % row:     errors 0
 % row:     warnings 0
-% row:     count 52 `<caption>`
+% row:     count 51 `<caption>`
 % row:     count 10 `short</toccaption>`
 % row:     count 22 `<tabular `
 % row:     page `1 One Figure 1: Wfgacap. Wfgabody Figure 2: Wfgbcap. Wfgbbody Figure 3: Wfgccap. Wfgcbody Wfgdbody Figure 4: Wfgdcap. Wfgebody Figure 5: Wfgecap. Wfgfbody Figure 6: Wfgfcap. Wfggbody`
@@ -20,8 +21,8 @@
 % row:     page `Table 12: Wthacap. Wthabody Table 13: Wthbcap. Wthbbody Table 14: Wthccap. Wthcbody Wthdbody Table 15: Wthdcap. Wthebody Table 16: Wthecap.`
 % row:     page `Figure 22: Wsfacap. Wsfabody Figure 23: Wsfbcap. Wsfbbody Figure 24: Wsfccap. Wsfcbody Wsfdbody Figure 25: Wsfdcap. Wsfebody Figure 26: Wsfecap.`
 % row:     page `Table 17: Wstacap. Wstabody Table 18: Wstbcap. Wstbbody Table 19: Wstccap. Wstcbody Wstdbody Table 20: Wstdcap. Wstebody Table 21: Wstecap.`
-% row:     page `Program 1: Wpracap. Wprabody Program 2: Wprbcap. Wprbbody Program 3: Wprccap. Wprcbody Wprdbody Program 4: Wprdcap. Wprebody Program 5: Wprecap.`
-% row:     page `See fg1=1; fg2=2; fg3=3; fg4=4; fg5=5; fg6=1; fg7=1; fs1=7; fs2=8; fs3=9; fs4=10; fs5=11; fp1=12; fp2=13; fp3=14; fp4=15; fp5=16; fh1=17; fh2=18; fh3=19; fh4=20; fh5=21; tb1=1; tb2=2; tb3=3; tb4=4; tb5=5; tb6=1; tb7=1; ts1=7; ts2=8; ts3=9; ts4=10; ts5=11; th1=12; th2=13; th3=14; th4=15; th5=16; sf1=22; sf2=23; sf3=24; sf4=25; sf5=26; st1=17; st2=18; st3=19; st4=20; st5=21; pr1=1; pr2=2; pr3=3; pr4=4; pr5=5;`
+% row:     page `Wprabody Program 1: Wpracap. Wprbbody Program 2: Wprbcap. Wprdbody Program 3: Wprdcap. Wprebody Program 4: Wprecap. See`
+% row:     page `See fg1=1; fg2=2; fg3=3; fg4=4; fg5=5; fg6=1; fg7=1; fs1=7; fs2=8; fs3=9; fs4=10; fs5=11; fp1=12; fp2=13; fp3=14; fp4=15; fp5=16; fh1=17; fh2=18; fh3=19; fh4=20; fh5=21; tb1=1; tb2=2; tb3=3; tb4=4; tb5=5; tb6=1; tb7=1; ts1=7; ts2=8; ts3=9; ts4=10; ts5=11; th1=12; th2=13; th3=14; th4=15; th5=16; sf1=22; sf2=23; sf3=24; sf4=25; sf5=26; st1=17; st2=18; st3=19; st4=20; st5=21; pr1=1; pr2=2; pr4=3; pr5=4;`
 \documentclass{article}
 \usepackage{float,rotating}
 \newfloat{program}{tbp}{lop}\floatname{program}{Program}
@@ -124,16 +125,14 @@
 
 \label{st5}\end{sidewaystable}
 \clearpage
-\begin{program}\caption{\label{pr1}Wpracap.}Wprabody\end{program}
-\begin{program}\caption{Wprbcap.}\label{pr2}Wprbbody\end{program}
-\begin{program}\caption{Wprccap.}Wprcbody\label{pr3}\end{program}
+\begin{program}Wprabody\caption{\label{pr1}Wpracap.}\end{program}
+\begin{program}Wprbbody\caption{Wprbcap.}\label{pr2}\end{program}
 \begin{program}Wprdbody\caption[Wprdshort]{Wprdcap.\label{pr4}}\end{program}
 \begin{program}Wprebody
 
 \caption{Wprecap.}
 
 \label{pr5}\end{program}
-\clearpage
 \clearpage
 See fg1=\ref{fg1}; fg2=\ref{fg2}; fg3=\ref{fg3}; fg4=\ref{fg4}; fg5=\ref{fg5}; fg6=\ref{fg6}; fg7=\ref{fg7};
 fs1=\ref{fs1}; fs2=\ref{fs2}; fs3=\ref{fs3}; fs4=\ref{fs4}; fs5=\ref{fs5}; fp1=\ref{fp1}; fp2=\ref{fp2};
@@ -142,5 +141,5 @@ fh5=\ref{fh5}; tb1=\ref{tb1}; tb2=\ref{tb2}; tb3=\ref{tb3}; tb4=\ref{tb4}; tb5=\
 tb7=\ref{tb7}; ts1=\ref{ts1}; ts2=\ref{ts2}; ts3=\ref{ts3}; ts4=\ref{ts4}; ts5=\ref{ts5}; th1=\ref{th1};
 th2=\ref{th2}; th3=\ref{th3}; th4=\ref{th4}; th5=\ref{th5}; sf1=\ref{sf1}; sf2=\ref{sf2}; sf3=\ref{sf3};
 sf4=\ref{sf4}; sf5=\ref{sf5}; st1=\ref{st1}; st2=\ref{st2}; st3=\ref{st3}; st4=\ref{st4}; st5=\ref{st5};
-pr1=\ref{pr1}; pr2=\ref{pr2}; pr3=\ref{pr3}; pr4=\ref{pr4}; pr5=\ref{pr5};
+pr1=\ref{pr1}; pr2=\ref{pr2}; pr4=\ref{pr4}; pr5=\ref{pr5};
 \end{document}
