@@ -9,7 +9,7 @@
 % status:  RED (70b held the fix back: with `\mv@chem` defined, chemist's `\mathversion{chem}` (:899-909) sets mathcodes
 %   for its version's OT1 `letters` (`\SetSymbolFont{letters}{chem}{OT1}{cmr}`, :958), which ours decodes as OML — in
 %   2404.06813, 1707.08434, 1807.01228, 1704.03424 commas became `;`, `(`/`)` `↼`/`↽`, a minus vanished; needs the
-%   symbol fonts of a math version modelled first; KNOWN_PERL_ERRORS #927)
+%   symbol fonts of a math version modelled first — again so in KNOWNCAUSEC, 2027-01; KNOWN_PERL_ERRORS #927)
 \documentclass{article}
 \makeatletter
 \@ifundefined{mv@chem}{\DeclareMathVersion{chem}}{}
