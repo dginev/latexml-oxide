@@ -12,6 +12,8 @@ use super::*;
 struct Reads {
   /// The files it opens, by their canonical path.
   files:   FxHashSet<PathBuf>,
+  /// Those of `files` that TeX certainly comes to ([`Flow`]).
+  certain: FxHashSet<PathBuf>,
   /// TeX has to ask the terminal, where nobody answers (tex.web §484): at a `\typein`, or at an `\input` whose file the
   /// source, the TeX tree and our bindings all lack (latex.ltx:9731-9737). Or it `\include`s several files and has none
   /// of them: another document's frame (1303.0639's header.tex, 19 chapters nowhere).
@@ -93,7 +95,11 @@ fn reads(path: &Path, dir: &Path, confined: bool) -> Reads {
           match tex_input(&bases, &name, dir, confined) {
             Some(input) => {
               chapters += usize::from(RE_INCLUDE.is_match(&line));
-              found.files.insert(canonical_key(&input));
+              let key = canonical_key(&input);
+              if certain {
+                found.certain.insert(key.clone());
+              }
+              found.files.insert(key);
               pending.push((input, from, depth + 1, certain));
             },
             None if !certain => {},
@@ -137,6 +143,23 @@ impl Reads {
         .openers
         .iter()
         .all(|opener| opener != reader && documents(opener))
+  }
+}
+
+/// The files a reader opens, as the vetoes ask ([`Scores::viable`]).
+pub(super) struct Opened(Reads);
+
+impl Opened {
+  pub(super) fn by(reader: &Path, dir: &Path, confined: bool) -> Self {
+    Self(reads(reader, dir, confined))
+  }
+
+  /// Does TeX, running the reader, come to `file`? Certainly; or perhaps, in a branch or a macro, where the reader is a
+  /// `document` of its own and no mere line that names a paper (`\def\run{\input paper }`).
+  pub(super) fn comes_to(&self, file: &Path, document: bool) -> bool {
+    let key = canonical_key(file);
+    let Self(reads) = self;
+    reads.certain.contains(&key) || document && reads.files.contains(&key)
   }
 }
 
@@ -239,7 +262,7 @@ fn strip_comment(line: &str) -> std::borrow::Cow<'_, str> {
 }
 
 /// The first comment of `text`: from a `%` no backslash escapes to the next `\r` or the end.
-fn comment_of(text: &str) -> Option<std::ops::Range<usize>> {
+pub(super) fn comment_of(text: &str) -> Option<std::ops::Range<usize>> {
   let bytes = text.as_bytes();
   let start = (0..bytes.len()).find(|&at| {
     bytes[at] == b'%'
@@ -395,10 +418,9 @@ pub(super) fn drop_parts(candidates: &mut Vec<PathBuf>, dir: &Path, confined: bo
   });
 }
 
-/// A candidate at which TeX has to ask the terminal loses to one it runs through: a file it reads is nowhere
-/// (2104.11299, 1007.0328, 1303.0639, 1603.00954, 2109.13634, 2111.04006, 2309.16886, 2404.00467) or a style's test file
-/// asks for one (REVTeX's reftest4-1.tex: 1801.01836, 2009.11234; AIP's aipguide.tex: 1310.6316). One that lacks only
-/// files that are other candidates, asked for in a wrong folder, is their reader, and they its parts ([`misplaced`]).
+/// A candidate at which TeX has to ask the terminal loses to one it runs through (2104.11299, 1007.0328, 1303.0639,
+/// 1603.00954, 2109.13634, 2111.04006, 2309.16886, 2404.00467; a style's test: 1801.01836, 2009.11234, 1310.6316). One
+/// that lacks only other candidates, asked for in a wrong folder, is their reader, and they its parts ([`misplaced`]).
 pub(super) fn drop_incomplete(candidates: &mut Vec<PathBuf>, dir: &Path, confined: bool) {
   if candidates.len() < 2 {
     return;
@@ -563,7 +585,7 @@ mod tests {
         }
       }
     }
-    assert!(archives >= 49, "the folders of main-file");
+    assert!(archives >= 70, "the folders of main-file");
     assert!(wrong.is_empty(), "not the main file: {wrong:#?}");
   }
 

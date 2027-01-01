@@ -1,0 +1,9 @@
+% witness: synthetic: arXiv's 00README.json; Perl obeys the .XXX alone, Pack.pm:68-97
+% layout:  an archive of this folder: paper.tex (plain TeX), draft.tex and older (LaTeX), 00README.json (ignore both)
+% oracle:  pdftex paper.tex 0 errors: "CHOSE-MAIN"
+% engines: rust MAIN1772 draft.tex
+% expect:  paper.tex picked: arXiv does not compile what its 00README ignores, whatever its name
+% status:  GREEN (RED on MAIN1772 and 3ddab936c: draft.tex)
+\def\x{y}
+CHOSE-MAIN
+\csname bye\endcsname

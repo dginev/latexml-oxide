@@ -8,16 +8,16 @@
 //!
 //! Detection order:
 //!  1. `00README.json` "sources" entry with `usage == "toplevel"` (modern arXiv format).
-//!  2. `00README.XXX` line tagged `toplevelfile` (legacy arXiv). Lines tagged `ignore` exclude the
-//!     named file from later heuristic scanning (Perl `Pack.pm::detect_source` `unlink`s them; we
-//!     filter the candidate list instead — safer if the directory isn't a sandbox).
-//!  3. Pack.pm-derived likelihood scoring across every `.tex` / `.txt` / `.ltx` (else, as Perl's
-//!     fallback, every long-extensioned or extension-less file; when these give no document, the documents among all
-//!     other files, of any name by a `\documentclass` in its first 64 KiB). Each file is read line by line up to the line
-//!     that decides, a format line not ending the search for its `\input`s. Files vetoed by `\input` / `\include` references are excluded; `\documentclass` / `\documentstyle`
-//!     and Mac-classic markers boost the score; bibtex / metafont / %auto-ignore / withdrawal sentinels
-//!     disqualify. Ties go by depth, a candidate another one reads in, `.bbl`, `\begin{document}`, a question
-//!     at the terminal (a missing `\input`, a `\typein`), supplements, pdf markers, common names, manuals, the alphabet (`main_tex/ties.rs`).
+//!  2. `00README.XXX` line tagged `toplevelfile` (legacy arXiv). The files either form tags `ignore` are no candidates
+//!     (Perl `Pack.pm::detect_source` `unlink`s those of the `.XXX`; we filter the list, safer outside a sandbox).
+//!  3. Pack.pm-derived likelihood scoring across every `.tex` / `.txt` / `.ltx`, else, as Perl's fallback, every
+//!     long-extensioned or extension-less file; where none of these shows a document ([`shows_document`]), the
+//!     documents among all other files, of any name by a `\documentclass` in its first 64 KiB. Each file is read line
+//!     by line up to the line that decides, a format line not ending the search for its `\input`s. Files another one
+//!     reads in are excluded; `\documentclass` / `\documentstyle` and Mac-classic markers boost the score; bibtex /
+//!     metafont / %auto-ignore / withdrawal sentinels disqualify. Ties go by depth, a candidate another one reads in,
+//!     `.bbl`, `\begin{document}`, a question at the terminal (a missing `\input`, a `\typein`), supplements, pdf
+//!     markers, common names, manuals, the alphabet (`main_tex/ties.rs`).
 //!
 //! Returns the absolute path of the chosen entry as a `PathBuf`. The
 //! `Err` arm carries a Perl-canonical `Fatal:invalid:not_tex_source`
@@ -67,33 +67,19 @@ fn choose_main(
   }
 
   // Phase I.1.2: Check 00README.XXX (legacy arXiv format).
-  // Two directive kinds supported (Perl Pack.pm L82-97):
-  //   `<name> toplevelfile` → shortcut, return directly.
-  //   `<name> ignore`       → exclude `<name>` from heuristic
-  //                            candidate scanning below.
-  // Perl additionally `unlink`s the ignored path; we instead carry
-  // the names through as a Phase-I.2 filter set — safer (no
-  // filesystem mutation in case the directory isn't a sandbox).
-  let mut ignored_names: rustc_hash::FxHashSet<PathBuf> = rustc_hash::FxHashSet::default();
+  // `<name> toplevelfile` returns directly, `<name> ignore` is no candidate below (Perl Pack.pm:82-97).
   if let Some(content) = readme_text(dir, "00README.XXX", confined) {
     for line in content.lines() {
       let parts: Vec<&str> = line.split_whitespace().collect();
-      if parts.len() < 2 {
-        continue;
-      }
-      match parts[1] {
-        "toplevelfile" => {
-          if let Some(main_path) = entry_in(dir, parts[0], report) {
-            return Ok(main_path);
-          }
-        },
-        "ignore" => {
-          ignored_names.insert(dir.join(parts[0]));
-        },
-        _ => {},
+      if parts.len() >= 2
+        && parts[1] == "toplevelfile"
+        && let Some(main_path) = entry_in(dir, parts[0], report)
+      {
+        return Ok(main_path);
       }
     }
   }
+  let ignored_names = readme_ignored(dir, confined);
 
   // Phase I.2: Heuristic detection (ported from arXiv::FileGuess via Pack.pm)
   let mut tex_files: Vec<PathBuf> = Vec::new();
@@ -109,41 +95,55 @@ fn choose_main(
     ));
   }
   let fallback = tex_files.is_empty();
+  let mut companions = Vec::new();
   if fallback {
     // Perl's fallback names: no extension or a long one (Pack/Dir.pm:47, Pack/Zip.pm:60-63; 0908.4110's bare
     // `birkhoffproofrev1`).
     collect_tex_files(dir, &mut tex_files, Names::Fallback, confined);
     tex_files.retain(|p| !is_pdf_magic(p) && !ignored_names.contains(p));
+    (companions, tex_files) = tex_files.into_iter().partition(|p| accompanies(p));
   }
+  let unnamed = |names, known: &[PathBuf], accompanying| {
+    let mut files = unnamed_files(names, known, &ignored_names, dir, confined);
+    files.retain(|p| accompanies(p) == accompanying);
+    files
+  };
   let mut scores = Scores::default();
   scores.score(&tex_files, dir, u64::MAX);
-  let (mut likelihood, mut candidates) = scores.viable();
+  let (mut likelihood, mut candidates) = scores.viable(dir, confined);
   if fallback && candidates.is_empty() {
     // arXiv guesses a file's type from its content whatever its name (Perl's passes, Pack.pm:25, Pack/Dir.pm:47, look at
     // names only): when Perl's named passes find no candidate, a LaTeX document under another name is one, as flatex's
     // `main.flt` beside its `main.bbl` (1606.05250, ar5iv issue 537); OXIDIZED_DESIGN_DIVERGENCES #1306. The type guess
     // reads the first `GUESS_CAP` bytes, of a file the mouth would read (a tar holding a `.tex` is none).
     // Guard `tests::a_latex_document_of_any_name_is_a_candidate`.
-    let documents = unnamed_files(Names::Any, &tex_files, &ignored_names, dir, confined);
+    let documents = unnamed(Names::Any, &tex_files, false);
     scores.score(&documents, dir, GUESS_CAP);
     tex_files.extend(documents);
-    (likelihood, candidates) = scores.viable();
+    (likelihood, candidates) = scores.viable(dir, confined);
   }
-  let is_document =
-    |file: &PathBuf| likelihood[file] >= ENDS_ITS_JOB || scores.formats_ended.contains(file);
-  if !fallback && !scores.had_auto_ignore && !candidates.iter().any(is_document) {
-    // No named file is a document: a `.tex` of macros hides the paper under another name (quant-ph0701082's main.latex,
-    // patt-sol9603002's RBCTc, cond-mat9609197's zhoupaper.rev, astro-ph9408078's plain-TeX one), so the passes above
-    // are made for the other files, and those that are documents join.
-    let mut unnamed = Scores::default();
-    let perls = unnamed_files(Names::Fallback, &tex_files, &ignored_names, dir, confined);
-    unnamed.score(&perls, dir, u64::MAX);
+  if !fallback && !scores.had_auto_ignore && scores.documents.is_empty() {
+    // No named file shows a document: a `.tex` of macros hides the paper under another name (quant-ph0701082's
+    // main.latex, patt-sol9603002's RBCTc, cond-mat9609197's zhoupaper.rev, astro-ph9408078's plain-TeX one), so the
+    // passes above are made for the other files, and those that are documents join.
+    let mut others = Scores::default();
+    let perls = unnamed(Names::Fallback, &tex_files, false);
+    others.score(&perls, dir, u64::MAX);
     tex_files.extend(perls);
-    let documents = unnamed_files(Names::Any, &tex_files, &ignored_names, dir, confined);
-    unnamed.score(&documents, dir, GUESS_CAP);
+    let documents = unnamed(Names::Any, &tex_files, false);
+    others.score(&documents, dir, GUESS_CAP);
     tex_files.extend(documents);
-    scores.join_documents(unnamed);
-    (likelihood, candidates) = scores.viable();
+    scores.join_documents(others);
+    (likelihood, candidates) = scores.viable(dir, confined);
+  }
+  if candidates.is_empty() && (fallback || !scores.had_auto_ignore) {
+    // Last, where nothing else is a candidate: a style, a backup or a README.
+    scores.score(&companions, dir, u64::MAX);
+    tex_files.extend(companions);
+    let documents = unnamed(Names::Any, &tex_files, true);
+    scores.score(&documents, dir, GUESS_CAP);
+    tex_files.extend(documents);
+    (likelihood, candidates) = scores.viable(dir, confined);
   }
   if tex_files.is_empty() {
     return Err(s("No .tex files found in directory"));
@@ -359,9 +359,7 @@ fn s(msg: &str) -> String { msg.to_string() }
 struct Scores {
   /// Score 0-3 of each file read.
   likelihood:      rustc_hash::FxHashMap<PathBuf, f32>,
-  /// (vetoed_path, vetoer_path) — the veto is honored at filtering time only when the vetoer's score >= the vetee's.
-  /// Prevents a 2-line wrapper file (e.g. `\input{main}`) from removing the documentclass-bearing main.tex. Witness
-  /// 2307.13586.
+  /// (vetoed_path, vetoer_path): which of these hold, [`Scores::viable`] says.
   vetoed:          Vec<(PathBuf, PathBuf)>,
   /// The files with a `\begin{document}` line: a driver whose veto holds whatever the scores, as Perl's every veto
   /// does (Pack.pm:180-182) — its `\input{preamble}` names the `\documentclass` file, which outscores it (1402.3465,
@@ -369,15 +367,32 @@ struct Scores {
   /// 2307.13586 has none. Guard `tests::driver_vetoes_the_preamble_it_inputs`.
   drivers:         rustc_hash::FxHashSet<PathBuf>,
   had_auto_ignore: bool,
-  /// The files a format line scored 1 that end their job (`\bye` at a line's start): documents, whatever the score.
-  formats_ended:   rustc_hash::FxHashSet<PathBuf>,
+  /// The files scoring above 0 that show a document: [`shows_document`], or a score that says so (`\input amstex`).
+  documents:       rustc_hash::FxHashSet<PathBuf>,
 }
 
 /// The score of a file with a `\documentclass` line.
 const CLASSED: f32 = 3.0;
-/// The score of a plain-TeX file that ends its job (`\end`, `\bye` at a line's start) or reads AmSTeX: with less, a file
-/// shows nothing of a document.
+/// The score of a plain-TeX file that ends its job (`\end`, `\bye` at a line's start) or reads AmSTeX: with less, a
+/// file of another name is no document.
 const ENDS_ITS_JOB: f32 = 2.0;
+
+/// Does `line` hold a sign of a document outside its comments: `\begin{document}`, a class line anywhere, AmSTeX's
+/// `\enddocument`, plain TeX's `\bye` or the primitive `\end`? LaTeX's `\end{…}` is none, nor an `\end` that macros
+/// take for a delimiter (`\ifx\end#1`: astro-ph9408078's jnl_ref.tex).
+fn shows_document(line: &str) -> bool {
+  RE_DOCUMENT_SIGN.find_iter(line).any(|sign| {
+    let before = line[..sign.start()].rsplit('\r').next();
+    before.is_some_and(|before| ties::comment_of(before).is_none())
+  })
+}
+
+/// Is the file, by its name, one that comes with a paper: a style or its source, a backup, a README? Its class line is
+/// an example's or an older paper's: it is asked only where nothing else is a candidate (2611.04420's vruler.sty).
+fn accompanies(path: &Path) -> bool {
+  let name = path.file_name().unwrap_or_default().to_string_lossy();
+  RE_ACCOMPANIES.is_match(&name)
+}
 
 impl Scores {
   /// The files of `other` that are documents join these, with what they read in.
@@ -391,9 +406,12 @@ impl Scores {
     self
       .vetoed
       .extend(other.vetoed.iter().filter(|(_, by)| document(by)).cloned());
-    self
-      .drivers
-      .extend(other.drivers.iter().filter(|file| document(file)).cloned());
+    for (mine, others) in [
+      (&mut self.drivers, &other.drivers),
+      (&mut self.documents, &other.documents),
+    ] {
+      mine.extend(others.iter().filter(|file| document(file)).cloned());
+    }
     let joined = other.likelihood.iter().filter(|(file, _)| document(file));
     self
       .likelihood
@@ -408,13 +426,15 @@ impl Scores {
       let mut maybe_tex_priority = false;
       let mut maybe_tex_priority2 = false;
       let mut score: Option<f32> = None;
+      let mut document = false;
       let opened = scan_lines(tex_file, limit, |lineno1, raw_line| {
+        document = document || shows_document(raw_line);
         // A format line has decided: Perl stops there (Pack.pm:122-154), but the file still reads in what it names
         // (math9606220's `%&plain` then `\input oldamstex`, hep-th9111038's `\input phyzzx` then `\input refer.tex`).
         if score.is_some() {
           let line = RE_STRIP_COMMENT.replacen(raw_line, 1, "");
-          if RE_END_BYE.is_match(&line) {
-            self.formats_ended.insert(tex_file.clone());
+          if RE_BEGIN_DOCUMENT.is_match(&line) {
+            self.drivers.insert(tex_file.clone());
           }
           if let Some(cap) = RE_INPUT_INCLUDE.captures(&line) {
             self
@@ -517,23 +537,46 @@ impl Scores {
       } else {
         0.0
       });
+      if score > 0.0 && (document || score >= ENDS_ITS_JOB) {
+        self.documents.insert(tex_file.clone());
+      }
       self.likelihood.insert(tex_file.clone(), score);
     }
   }
 
-  /// The scores once the vetoes hold (Pack.pm:180-182), and the files scoring above 0, best first. A file with no class
-  /// line is a part of any file that reads it in, whatever both score (1007.3522's tables.tex, whose `\ifx…\end` scores
-  /// above its paper), but for two that read each other; one that names itself stays.
-  fn viable(&self) -> (rustc_hash::FxHashMap<PathBuf, f32>, Vec<PathBuf>) {
+  /// The scores once the vetoes hold (Pack.pm:180-182), and the files scoring above 0, best first. A reader vetoes
+  /// what scores no higher (2307.13586), and a file with no class line wherever TeX comes to it (1007.3522's tables.tex).
+  /// In a ring no file is a part, but a driver's; a file scoring 0 reads none: so one is always left.
+  fn viable(
+    &self,
+    dir: &Path,
+    confined: bool,
+  ) -> (rustc_hash::FxHashMap<PathBuf, f32>, Vec<PathBuf>) {
+    let score = |file: &PathBuf| self.likelihood.get(file).copied().unwrap_or(0.0);
+    let readers = Readers::of(&self.vetoed);
+    let mut opened = rustc_hash::FxHashMap::default();
     let mut likelihood = self.likelihood.clone();
-    let pairs: rustc_hash::FxHashSet<&(PathBuf, PathBuf)> = self.vetoed.iter().collect();
-    for (vetee, vetoer) in self.vetoed.iter().filter(|(vetee, by)| vetee != by) {
-      let vetee_score = likelihood.get(vetee).copied().unwrap_or(0.0);
-      let vetoer_score = likelihood.get(vetoer).copied().unwrap_or(0.0);
-      if vetoer_score >= vetee_score
-        || self.drivers.contains(vetoer)
-        || vetee_score < CLASSED && !pairs.contains(&(vetoer.clone(), vetee.clone()))
-      {
+    for (vetee, vetoer) in &self.vetoed {
+      if vetee == vetoer || score(vetoer) <= 0.0 || score(vetee) <= 0.0 {
+        continue;
+      }
+      if score(vetoer) < ENDS_ITS_JOB && self.documents.contains(vetee) && is_run_note(vetoer) {
+        likelihood.remove(vetoer);
+        continue;
+      }
+      let driver = self.drivers.contains(vetoer);
+      if !(driver && !self.drivers.contains(vetee)) && readers.reads_back(vetee, vetoer) {
+        continue;
+      }
+      let no_higher = score(vetoer) >= score(vetee);
+      let holds = driver
+        || no_higher && (score(vetee) >= CLASSED || !self.documents.contains(vetee))
+        || score(vetee) < CLASSED
+          && opened
+            .entry(vetoer)
+            .or_insert_with(|| ties::Opened::by(vetoer, dir, confined))
+            .comes_to(vetee, self.documents.contains(vetoer));
+      if holds {
         likelihood.remove(vetee);
       }
     }
@@ -547,8 +590,62 @@ impl Scores {
   }
 }
 
-/// The files of `dir` beside `known` that a pass over `names` takes, those the mouth would read; of any name, those with a
-/// class line in their first [`GUESS_CAP`] bytes.
+/// Who reads what, by the `vetoed` pairs: a file's `\input`s, each as often as it stands there.
+struct Readers<'a> {
+  reads: rustc_hash::FxHashMap<&'a PathBuf, Vec<&'a PathBuf>>,
+  read:  rustc_hash::FxHashSet<&'a PathBuf>,
+}
+
+impl<'a> Readers<'a> {
+  fn of(vetoed: &'a [(PathBuf, PathBuf)]) -> Self {
+    let mut reads: rustc_hash::FxHashMap<_, Vec<_>> = rustc_hash::FxHashMap::default();
+    for (file, reader) in vetoed {
+      reads.entry(reader).or_default().push(file);
+    }
+    let read = vetoed.iter().map(|(file, _)| file).collect();
+    Self { reads, read }
+  }
+
+  /// Does `file` read `reader` in, itself or through the files it reads?
+  fn reads_back(&self, file: &PathBuf, reader: &PathBuf) -> bool {
+    if !self.reads.contains_key(file) || !self.read.contains(reader) {
+      return false;
+    }
+    let mut seen = rustc_hash::FxHashSet::default();
+    let mut pending = vec![file];
+    while let Some(file) = pending.pop() {
+      for &read in self.reads.get(file).into_iter().flatten() {
+        if read == reader {
+          return true;
+        }
+        if seen.insert(read) {
+          pending.push(read);
+        }
+      }
+    }
+    false
+  }
+}
+
+/// A `.txt` whose only TeX is one `\input` says how to run the file it names ("at the prompt type `\input paper`"): it
+/// is neither its reader nor a paper.
+fn is_run_note(path: &Path) -> bool {
+  let mut inputs = 0;
+  path
+    .extension()
+    .is_some_and(|extension| extension.eq_ignore_ascii_case("txt"))
+    && !any_line(path, u64::MAX, |_, line| {
+      let line = RE_STRIP_COMMENT.replacen(line, 1, "");
+      let named = RE_CONTROL_WORD.find_iter(&line);
+      let other = named.filter(|word| word.as_str() != r"\input").count() > 0;
+      inputs += line.matches(r"\input").count();
+      (other || inputs > 1).then_some(true)
+    })
+    && inputs == 1
+}
+
+/// The files of `dir` beside `known` that a pass over `names` takes: those the mouth would read, with a backslash in
+/// their first [`GUESS_CAP`] bytes (a folder of data files costs no scoring), of any name with a class line there.
 fn unnamed_files(
   names: Names,
   known: &[PathBuf],
@@ -563,10 +660,20 @@ fn unnamed_files(
     !known.contains(p)
       && !ignored.contains(p)
       && !is_pdf_magic(p)
+      && head_has_backslash(p)
       && !latexml_core::mouth::appears_binary(p)
       && (!matches!(names, Names::Any) || file_has_documentclass(p, GUESS_CAP))
   });
   files
+}
+
+/// Is there a backslash in the file's first [`GUESS_CAP`] bytes?
+fn head_has_backslash(path: &Path) -> bool {
+  use std::io::Read;
+  let mut head = Vec::new();
+  std::fs::File::open(path)
+    .and_then(|file| file.take(GUESS_CAP).read_to_end(&mut head))
+    .is_ok_and(|_| head.contains(&b'\\'))
 }
 
 /// The file an `\input{name}` in `tex_file` names, as Perl's veto resolves it (Pack.pm:141-147): `.tex` added to a
@@ -664,7 +771,7 @@ fn entry_in(dir: &Path, name: &str, report: bool) -> Option<PathBuf> {
 /// the caller). Empty when there is no explicit designation.
 fn explicit_top_levels(dir: &Path, confined: bool) -> Vec<PathBuf> {
   let mut out: Vec<PathBuf> = Vec::new();
-  for name in parse_readme_json_all(dir, confined) {
+  for name in parse_readme_json_all(dir, "toplevel", confined) {
     if let Some(p) = readme_entry(dir, &name)
       && !out.contains(&p)
     {
@@ -705,10 +812,13 @@ fn top_level_bbl_docs(dir: &Path, main: &Path, confined: bool) -> Vec<PathBuf> {
     .collect()
 }
 
-/// Files a `00README.XXX` marks `ignore` (Perl `Pack.pm` `unlink`s them; we
-/// exclude by set — see `find_main_tex`).
+/// Files a `00README` marks `ignore`, in its `.json` or its `.XXX` form: arXiv does not compile them. Perl `unlink`s
+/// those of the `.XXX` alone (Pack.pm:68-97); we exclude by set.
 fn readme_ignored(dir: &Path, confined: bool) -> rustc_hash::FxHashSet<PathBuf> {
-  let mut ignored = rustc_hash::FxHashSet::default();
+  let mut ignored: rustc_hash::FxHashSet<PathBuf> = parse_readme_json_all(dir, "ignore", confined)
+    .iter()
+    .map(|name| dir.join(name))
+    .collect();
   if let Some(content) = readme_text(dir, "00README.XXX", confined) {
     for line in content.lines() {
       let parts: Vec<&str> = line.split_whitespace().collect();
@@ -1088,10 +1198,10 @@ fn first_title(path: &Path) -> Option<String> {
     .map(|c| c[1].chars().take(120).collect())
 }
 
-/// Parse `00README.json` and return the filenames of **every** `usage ==
-/// "toplevel"` source, in document order. `parse_readme_json` returns only the
-/// first; this drives multi-top-level detection.
-fn parse_readme_json_all(dir: &Path, confined: bool) -> Vec<String> {
+/// Parse `00README.json` and return the filenames of **every** source of this
+/// `usage` (`toplevel`, `ignore`), in document order. `parse_readme_json` returns
+/// only the first toplevel; this drives multi-top-level detection.
+fn parse_readme_json_all(dir: &Path, usage: &str, confined: bool) -> Vec<String> {
   let mut out = Vec::new();
   let Some(content) = readme_text(dir, "00README.json", confined) else {
     return out;
@@ -1104,8 +1214,9 @@ fn parse_readme_json_all(dir: &Path, confined: bool) -> Vec<String> {
     return out;
   };
   let arr = &rest[arr_start + 1..arr_end];
+  let usage = format!("\"{usage}\"");
   for obj_str in arr.split('}') {
-    if !obj_str.contains("\"toplevel\"") {
+    if !obj_str.contains(&usage) {
       continue;
     }
     if let Some(fn_pos) = obj_str.find("\"filename\"") {
@@ -1273,7 +1384,9 @@ pub fn is_pdf_magic(path: &Path) -> bool {
 /// entry tagged `usage == "toplevel"`. Minimal hand-rolled JSON
 /// scanner — we don't pull a full JSON dep just for this.
 fn parse_readme_json(dir: &Path, confined: bool) -> Option<String> {
-  parse_readme_json_all(dir, confined).into_iter().next()
+  parse_readme_json_all(dir, "toplevel", confined)
+    .into_iter()
+    .next()
 }
 
 // ---------------------------------------------------------------------------
@@ -1286,8 +1399,20 @@ static RE_AUTOIGNORE: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"%auto-igno
 static RE_TEXINFO: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"\\input texinfo").unwrap());
 static RE_AUTOINCLUDE: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"%auto-include").unwrap());
 static RE_FORMAT_HINT: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"^\r?%&(\S+)").unwrap());
+// (a UTF-8 byte-order mark at the file's start is no text: utf8.def's `\DeclareUnicodeCharacter{FEFF}`; 2611.04420)
 static RE_DOCCLASS: LazyLock<Regex> =
-  LazyLock::new(|| Regex::new(r"(?:^|\r)\s*\\document(?:style|class)").unwrap());
+  LazyLock::new(|| Regex::new(r"(?:^\u{feff}?|\r)\s*\\document(?:style|class)").unwrap());
+static RE_DOCUMENT_SIGN: LazyLock<Regex> = LazyLock::new(|| {
+  Regex::new(concat!(
+    r"\\begin\s*\{document\}|\\(?:documentclass|documentstyle|enddocument|bye)(?:[^A-Za-z@]|$)",
+    r"|\\end(?:\s+[^{\s]|\s*$|[}%])",
+  ))
+  .unwrap()
+});
+static RE_ACCOMPANIES: LazyLock<Regex> = LazyLock::new(|| {
+  Regex::new(r"(?i)^read_?me|~$|\.(?:sty|cls|clo|dtx|ins|bak|old|orig|md)$").unwrap()
+});
+static RE_CONTROL_WORD: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"\\[A-Za-z@]+").unwrap());
 static RE_MAYBE_TEX: LazyLock<Regex> = LazyLock::new(|| {
   Regex::new(r"(?:^|\r)\s*\\(?:font|magnification|input|def|special|baselineskip|begin)").unwrap()
 });

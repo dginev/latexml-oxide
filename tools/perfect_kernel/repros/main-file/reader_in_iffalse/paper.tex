@@ -1,0 +1,9 @@
+% witness: synthetic (the first review of MAINPICK)
+% layout:  an archive of this folder: paper.tex (plain TeX), zother.tex (harvmac, its \input of the paper in \iffalse)
+% oracle:  pdftex paper.tex, "b" and a return typed at harvmac's question: "CHOSE-MAIN"
+% engines: rust MAIN1772 paper.tex
+% expect:  paper.tex picked: TeX, running zother.tex, does not come to it
+% status:  GREEN (RED on 3ddab936c: zother.tex; GREEN on MAIN1772)
+\input harvmac
+CHOSE-MAIN
+\bye

@@ -25472,6 +25472,9 @@ The scan also stops at a format line (`%&plain`, `\input harvmac`, :120-154), so
 a macro file that names `\end` is converted to an empty page (math9606220, hep-th9111038). Trigger:
 `main-file/reader_after_a_format_line`.
 
+Nor does Perl obey `"usage":"ignore"` in a 00README.json, only the `ignore` of a 00README.XXX (:68-97). Trigger:
+`main-file/ignored_in_the_json`.
+
 ## 1461. Perl finds no source in an archive whose only LaTeX document is flatex's `main.flt`
 
 `Util/Pack.pm` takes candidates by name only: `TEX_EXT` (:25), else no extension or one of four or more characters

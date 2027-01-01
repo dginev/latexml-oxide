@@ -28784,14 +28784,23 @@ batchmainpickfollow_a_main_decided_past_the_name_cap_logs_no_info}`, cortex_work
 `archive_tests::the_worker_picks_the_main_file_by_the_shared_chooser`.
 
 **Scores** (`main_tex.rs` `Scores`, issue 1680; guard as for the tie-breaks below).
-- *Parts of a plain-TeX paper*: a file with no class line is a part of any file that reads it in, whatever both score, as
-  in Perl (Pack.pm:180-182); the score still protects a `\documentclass` file from its wrapper (2307.13586), and of two
-  that read each other neither is a part (1007.3522). After a format line (`%&plain`, `\input harvmac`) the scan goes on
-  for the file's `\input`s, where Perl stops (Pack.pm:120-154; math9606220, hep-th9111038).
-- *Unnamed*: when no named file is a document (a class line, or plain TeX that ends its job with `\bye` or `\end` at a
-  line's start), the files of other names are read too, and those that are documents join: a macro file named `.tex` hid
-  the paper (quant-ph0701082's main.latex, cond-mat9609197's zhoupaper.rev, astro-ph9408078, 1705.09460's ms). Perl asks for other names
-  only where there is no `.tex` at all (Pack/Dir.pm:43-47). A `%auto-ignore` file keeps them unread.
+- *Parts of a plain-TeX paper*: a file with no class line is a part of any file that comes to its `\input`, whatever both
+  score (1007.3522); Perl vetoes every file read in (Pack.pm:180-182). The score still protects a `\documentclass` file
+  from its wrapper (2307.13586). A reader that never comes to the `\input` (`\iffalse`, a macro it does not end a job
+  with) has no part in a file that is a document; in a ring of readers no file is a part, where Perl vetoes them all; a
+  file scoring 0 has none; so the vetoes always leave a file. A `.txt` whose only TeX is one `\input` is a note on how to
+  run that paper. After a format line (`%&plain`, `\input harvmac`) the scan goes on for the file's `\input`s, where Perl
+  stops (Pack.pm:120-154; math9606220, hep-th9111038).
+- *Unnamed*: only when no named file shows a document are the files of other names read, and those that are documents
+  join: a macro file named `.tex` hid the paper (quant-ph0701082's main.latex, cond-mat9609197's zhoupaper.rev,
+  astro-ph9408078, 1705.09460's ms). A named file shows one, whatever it scores, by `\begin{document}`, a class line
+  anywhere on a line, `\enddocument`, `\bye` or `\end` outside its comments, also in a part (2503.12837's class line
+  stands in an input). Perl asks for other names only where there is no `.tex` at all (Pack/Dir.pm:43-47). A
+  `%auto-ignore` file keeps them unread. A style or its source, a backup and a README are asked last, where nothing else
+  is a candidate. A plain-TeX paper without a sign still loses to an unnamed LaTeX file (repro
+  `main-file/plain_paper_ended_in_an_unread_file`, RED, row MAINNOBYE).
+- *Read as arXiv does*: a byte-order mark hides no class line (2611.04420; utf8.def defines U+FEFF); what a
+  `00README.json` marks `ignore` is no candidate, as Perl has it for the `00README.XXX` alone (Pack.pm:68-97).
 
 **Further tie-breaks** (`main_tex/ties.rs`, OWNFILE), in this order; guard
 `main_tex::ties::tests::each_archive_picks_its_main_file` over the folders of `repros/main-file/`.
