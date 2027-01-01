@@ -50,11 +50,9 @@ pub fn demote_stranded_titlepage(document: &mut Document) -> Result<()> {
   Ok(())
 }
 
-/// `{titlepage}`'s element around its `body` (Perl's `<ltx:titlepage>#body`, latex_constructs.pool.ltxml:1174), with the
-/// frontmatter placed after it. Where the document can open none (in a `{center}`, a minipage, a quote) the page is the
-/// material set there, as in TeX, whose `\titlepage` only ends the page before (article.cls:423-432; cond-mat9409092,
-/// cond-mat9306019): [`demote_titlepage`] takes it apart in place, and the frontmatter waits for the document's own
-/// placement. One holding an abstract is lifted out to the document.
+/// `{titlepage}` around its `body` (Perl's `<ltx:titlepage>#body`, latex_constructs.pool.ltxml:1174). Begun where none can
+/// open (a `{center}`, a quote), it is the material set there, as in TeX, whose `\titlepage` opens no box
+/// (article.cls:423-432; cond-mat9409092, cond-mat9306019); the frontmatter waits for the document's own placement.
 pub fn construct_titlepage(document: &mut Document, body: &Digested) -> Result<()> {
   if document.is_openable("ltx:titlepage") {
     document.open_element("ltx:titlepage", None, None)?;
