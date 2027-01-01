@@ -4900,6 +4900,19 @@ LoadDefinitions!({
     set_escape(EVALUATE, installs.then_some((esc1.as_str(), close)));
     Tokens!()
   });
+  // lstmisc.sty:1823-1835: `fancyvrb=true` sets fancyvrb's lines by listings' own command, and `fancyvrb=false` gives the
+  // document's back. Listings' puts commands after the line (:1871-1877), so an accent that ends one finds no `}`
+  // (2201.04639, 2505.04744, 2505.21353), nor in fvextra's braces around the text (fvextra.sty:2260).
+  RawTeX!(r"\def\lstFV@FancyVerbFormatLine#1{\lx@add@cssclass{ltx_verbatim}\FV@ObeyTabs{#1\relax}}
+\def\lstFV@FancyVerbFormatText#1{\lstFV@FVFT{#1\relax}}
+\def\lstFV@fancyvrb{\lst@iffancyvrb
+  \ifx\FancyVerbFormatLine\lstFV@FancyVerbFormatLine\else
+    \let\lstFV@FVFL\FancyVerbFormatLine \let\FancyVerbFormatLine\lstFV@FancyVerbFormatLine
+    \let\lstFV@FVFT\FancyVerbFormatText \let\FancyVerbFormatText\lstFV@FancyVerbFormatText\fi
+\else\ifx\lstFV@FVFL\@undefined\else
+    \let\FancyVerbFormatLine\lstFV@FVFL \let\lstFV@FVFL\@undefined
+    \let\FancyVerbFormatText\lstFV@FVFT\fi\fi}
+\def\lst@@fancyvrb#1\end{\lstKV@SetIf{#1}\lst@iffancyvrb\ifdefined\FancyVerbFormatLine\lstFV@fancyvrb\fi}");
   DefMacro!("\\lst@@escapebegin Until:\\end", sub [args] {
     let val = args[0].clone().owned_tokens().unwrap_or(Tokens!());
     assign_value("LST_CLASSES@evaluate@begin", Stored::Tokens(val), None);
