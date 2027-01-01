@@ -1,4 +1,4 @@
-use crate::prelude::*;
+use crate::{engine::latex_constructs_rust_only::environment_name, prelude::*};
 
 mod join;
 
@@ -122,7 +122,7 @@ fn add_to_env_hook(
   env: Tokens,
   code: Tokens,
 ) -> Result<Tokens> {
-  let env_str = Expand!(env).to_string();
+  let env_str = environment_name(env)?;
   Ok(add_to_hook_tokens(
     &format!("env/{env_str}/{point}"),
     label,
@@ -2359,16 +2359,16 @@ LoadDefinitions!({
       protected => true, peeks_by_futurelet => true);
   } else {
     DefMacro!("\\AtBeginEnvironment{}{}", sub[(arg1,arg2)] {
-      push_value(&format!("@environment@{arg1}@atbegin"), arg2.unlist())?; },
+      push_value(&format!("@environment@{}@atbegin", environment_name(arg1)?), arg2.unlist())?; },
       protected => true, peeks_by_futurelet => true);
     DefMacro!("\\AtEndEnvironment{}{}", sub[(arg1,arg2)] {
-      push_value(&format!("@environment@{arg1}@atend"), arg2.unlist())?; },
+      push_value(&format!("@environment@{}@atend", environment_name(arg1)?), arg2.unlist())?; },
       protected => true, peeks_by_futurelet => true);
     DefMacro!("\\BeforeBeginEnvironment{}{}", sub[(arg1,arg2)] {
-      push_value(&format!("@environment@{arg1}@beforebegin"), arg2.unlist())?; },
+      push_value(&format!("@environment@{}@beforebegin", environment_name(arg1)?), arg2.unlist())?; },
       protected => true, peeks_by_futurelet => true);
     DefMacro!("\\AfterEndEnvironment{}{}", sub[(arg1,arg2)] {
-      push_value(&format!("@environment@{arg1}@afterend"), arg2.unlist())?; },
+      push_value(&format!("@environment@{}@afterend", environment_name(arg1)?), arg2.unlist())?; },
       protected => true, peeks_by_futurelet => true);
   }
 

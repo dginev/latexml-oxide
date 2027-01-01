@@ -16736,8 +16736,9 @@ chemist's `\mathversion{chem}` then runs its version branch (:899-909), whose ma
 `letters` family as OT1 cmr (`\SetSymbolFont{letters}{chem}{OT1}{cmr}{m}{n}`, :958; `\mathcode`\,="612C`, `(`="4128`);
 our math decoding reads family 1 as OML whatever the version, so in 2404.06813, 1707.08434, 1807.01228 and 1704.03424
 commas became `;`, parentheses `↼`/`↽` and a minus an empty operator. The fix waits for the symbol fonts of a math
-version (`\SetSymbolFont` per version, switched by `\mathversion`) to reach the decoding. RED repro
-fonts-nfss/declared_math_version_defines_its_mv_macro.
+version (`\SetSymbolFont` per version, switched by `\mathversion`) to reach the decoding of the kernel's four families
+(the later ones have them, `symbol_fonts.rs`); tried again in 2027-01, 1812.06118 lost its 7 Errors and gained the same
+arrows. RED repro fonts-nfss/declared_math_version_defines_its_mv_macro.
 
 ## 928. `\opt@<file>` keeps the spaces of the option list, which latex.ltx's `\zap@space` drops
 

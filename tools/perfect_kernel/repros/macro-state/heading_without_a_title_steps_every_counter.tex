@@ -3,10 +3,17 @@
 %          give it the title
 % witness: dg-ga9701008 (six counters: its first Proposition is 1.4)
 % oracle:  pdflatex (TL 2025) 0 `!`: haa 1.1, hab hac 1.3, hbb hbc 2.3, hcb hcc hcd 3.3, hdb hdc 4.3, heb hed 5.3, hee 11,
-%          hfb 6.3, hfc 6.5, hfe 12, hgb 7.3, hhb hhc 8.3, ja 9.1, jb 9.2, jc 9.3, jd 9.4; "[7] one", "[7]two", "[7] three"
-% engines: 0.8.0 = hac 1.1, hbc 2.1, "B eta"; rust MAIN1772 = the same and 18 Errors; 2b393f447 = hab 1.1, hcb 3.1, "[7]one"
+%          hfb 6.3, hfc 6.5, hfe 12, hgb 7.3, hhb hhc 8.3, ja 9.1, jb 9.2, jc 9.3, jd 9.4; "[7] one", "[7]two", "[7] three";
+%          iaa iab iac 10.1 to 10.3, so ib to ie in 11 to 14; ifa ifb ifc 15.1, 15.3, 15.5;
+%          iga igb igc 16.1 to 16.3, so ih in 17; iic 18.3 (iia, iib name the section, no `\refstepcounter`);
+%          ija ijb ijc 19.2, 19.4, 19.5: the step behind the `\fi` is made beside the one before it;
+%          ik il im 20 to 22 the same with `\else` or `\or` in the test; kha, khb 23.0.0.1, 23.0.0.2 (`secnumdepth` 3)
+% engines: 0.8.0 = hac 1.1, hbc 2.1, "B eta"; rust MAIN1772 = the same and 18 Errors; 2b393f447 = hab 1.1, hcb 3.1, "[7]one";
+%          MAIN1796 = iaa 10.2, iab 10.4, iac 10.5, so ib to id; iec 14.5, so ig to ii: both branches of a choice stepped;
+%          0.8.0 steps each once, and every reference to such a heading is empty
 % expect:  the numbers of TeX; the space after an option that is none stays
-% status:  RED (MAIN1772, 18 Errors; 2b393f447) -> GREEN (HEADNOARG r1)
+% status:  RED (MAIN1772, 18 Errors; 2b393f447) -> GREEN (HEADNOARG r1); ia to ie, ig to ii, im, kha RED (MAIN1796) -> GREEN (KNOWNCAUSEC);
+%          ij to il right on both, wrong in a first version of the rule
 % preload: ar5iv.sty
 % row:     errors 0
 % row:     warnings 0
@@ -54,11 +61,51 @@
 % row:     has `<subsection inlist="toc" labels="LABEL:jb" xml:id="S9.SS2"> <tags> <tag>9.2</tag>`
 % row:     has `<subsection inlist="toc" labels="LABEL:jc" xml:id="S9.SS3"> <tags> <tag>9.3</tag>`
 % row:     has `<subsection inlist="toc" labels="LABEL:jd" xml:id="S9.SS4"> <tags> <tag>9.4</tag>`
+% row:     has `<subsection inlist="toc" labels="LABEL:iaa" xml:id="S10.SS1"> <tags> <tag>10.1</tag>`
+% row:     has `<subsection inlist="toc" labels="LABEL:iab" xml:id="S10.SS2"> <tags> <tag>10.2</tag>`
+% row:     has `<subsection inlist="toc" labels="LABEL:iac" xml:id="S10.SS3"> <tags> <tag>10.3</tag>`
+% row:     has `<subsection inlist="toc" labels="LABEL:iba" xml:id="S11.SS1"> <tags> <tag>11.1</tag>`
+% row:     has `<subsection inlist="toc" labels="LABEL:ibb" xml:id="S11.SS2"> <tags> <tag>11.2</tag>`
+% row:     has `<subsection inlist="toc" labels="LABEL:ibc" xml:id="S11.SS3"> <tags> <tag>11.3</tag>`
+% row:     has `<subsection inlist="toc" labels="LABEL:ica" xml:id="S12.SS1"> <tags> <tag>12.1</tag>`
+% row:     has `<subsection inlist="toc" labels="LABEL:icb" xml:id="S12.SS2"> <tags> <tag>12.2</tag>`
+% row:     has `<subsection inlist="toc" labels="LABEL:icc" xml:id="S12.SS3"> <tags> <tag>12.3</tag>`
+% row:     has `<subsection inlist="toc" labels="LABEL:ida" xml:id="S13.SS1"> <tags> <tag>13.1</tag>`
+% row:     has `<subsection inlist="toc" labels="LABEL:idb" xml:id="S13.SS2"> <tags> <tag>13.2</tag>`
+% row:     has `<subsection inlist="toc" labels="LABEL:idc" xml:id="S13.SS3"> <tags> <tag>13.3</tag>`
+% row:     has `<subsection inlist="toc" labels="LABEL:iea" xml:id="S14.SS1.SSS1"> <tags> <tag>14.1.1</tag>`
+% row:     has `<subsection inlist="toc" labels="LABEL:ieb" xml:id="S14.SS2.SSS1"> <tags> <tag>14.2.1</tag>`
+% row:     has `<subsection inlist="toc" labels="LABEL:iec" xml:id="S14.SS3"> <tags> <tag>14.3</tag>`
+% row:     has `<subsection inlist="toc" labels="LABEL:ifa" xml:id="S15.SS1"> <tags> <tag>15.1</tag>`
+% row:     has `<subsection inlist="toc" labels="LABEL:ifb" xml:id="S15.SS3"> <tags> <tag>15.3</tag>`
+% row:     has `<subsection inlist="toc" labels="LABEL:ifc" xml:id="S15.SS5"> <tags> <tag>15.5</tag>`
+% row:     has `<subsection inlist="toc" labels="LABEL:iga" xml:id="S16.SS1"> <tags> <tag>16.1</tag>`
+% row:     has `<subsection inlist="toc" labels="LABEL:igb" xml:id="S16.SS2"> <tags> <tag>16.2</tag>`
+% row:     has `<subsection inlist="toc" labels="LABEL:igc" xml:id="S16.SS3"> <tags> <tag>16.3</tag>`
+% row:     has `<subsection inlist="toc" labels="LABEL:iha" xml:id="S17.SS1"> <tags> <tag>17.1</tag>`
+% row:     has `<subsection inlist="toc" labels="LABEL:ihb" xml:id="S17.SS2"> <tags> <tag>17.2</tag>`
+% row:     has `<subsection inlist="toc" labels="LABEL:ihc" xml:id="S17.SS3"> <tags> <tag>17.3</tag>`
+% row:     has `<subsection inlist="toc" labels="LABEL:iic" xml:id="S18.SS3"> <tags> <tag>18.3</tag>`
+% row:     has `<subsection inlist="toc" labels="LABEL:ija" xml:id="S19.SS2"> <tags> <tag>19.2</tag>`
+% row:     has `<subsection inlist="toc" labels="LABEL:ijb" xml:id="S19.SS4"> <tags> <tag>19.4</tag>`
+% row:     has `<subsection inlist="toc" labels="LABEL:ijc" xml:id="S19.SS5"> <tags> <tag>19.5</tag>`
+% row:     has `<subsection inlist="toc" labels="LABEL:ika" xml:id="S20.SS2"> <tags> <tag>20.2</tag>`
+% row:     has `<subsection inlist="toc" labels="LABEL:ikb" xml:id="S20.SS4"> <tags> <tag>20.4</tag>`
+% row:     has `<subsection inlist="toc" labels="LABEL:ikc" xml:id="S20.SS5"> <tags> <tag>20.5</tag>`
+% row:     has `<subsection inlist="toc" labels="LABEL:ila" xml:id="S21.SS2"> <tags> <tag>21.2</tag>`
+% row:     has `<subsection inlist="toc" labels="LABEL:ilb" xml:id="S21.SS4"> <tags> <tag>21.4</tag>`
+% row:     has `<subsection inlist="toc" labels="LABEL:ilc" xml:id="S21.SS5"> <tags> <tag>21.5</tag>`
+% row:     has `<subsection inlist="toc" labels="LABEL:ima" xml:id="S22.SS2"> <tags> <tag>22.2</tag>`
+% row:     has `<subsection inlist="toc" labels="LABEL:imb" xml:id="S22.SS4"> <tags> <tag>22.4</tag>`
+% row:     has `<subsection inlist="toc" labels="LABEL:imc" xml:id="S22.SS5"> <tags> <tag>22.5</tag>`
+% row:     has `<paragraph inlist="toc" labels="LABEL:kha" xml:id="S23.SS0.SSS0.P1"> <tags> <tag>23.0.0.1</tag>`
+% row:     has `<paragraph inlist="toc" labels="LABEL:khb" xml:id="S23.SS0.SSS0.P2"> <tags> <tag>23.0.0.2</tag>`
 % row:     count 3 `</tag>Macro</title>`
 % row:     has `<p xml:id="S9.SS5.p1.1">[7] one bracket.</p>`
 % row:     has `<p xml:id="S9.SS6.p1.1">[7]two bracket.</p>`
 % row:     has `[7] three bracket.`
 \documentclass{article}
+\usepackage{etoolbox,ifthen}
 \setcounter{secnumdepth}{5}
 \newtheorem{thm}{Theorem}[section]\newtheorem{lem}{Lemma}[section]
 \newcounter{pan}\newcounter{note}[subsection]
@@ -109,6 +156,34 @@
 }
 {\renewcommand\subsection{\par\noindent\textbf{Run} }%
 \subsection [7] three bracket.
+
+}
+% of the branches of a choice TeX runs one, whatever command chooses and whatever numbers the heading
+\newcommand\opted[2]{\section{#1}{\renewcommand\subsection[1][]{#2}%
+  \subsection\label{#1a} Alpha. #1a=\ref{#1a};
+
+  \subsection[Name]\label{#1b} Beta. #1b=\ref{#1b};
+
+  }\subsection{Plain}\label{#1c} #1c=\ref{#1c};}
+\opted{ia}{\par\ifx\relax#1\relax\refstepcounter{subsection}\textbf{N}\else\refstepcounter{subsection}\textbf{N #1}\fi\ }
+\opted{ib}{\par\ifthenelse{\equal{#1}{}}{\refstepcounter{subsection}\textbf{N}}{\refstepcounter{subsection}\textbf{N #1}}\ }
+\opted{ic}{\par\@ifundefined{nosuch}{\refstepcounter{subsection}\textbf{N}}{\refstepcounter{subsection}\textbf{M}}\ }
+\opted{id}{\par\ifcase1\refstepcounter{subsection}\or\refstepcounter{subsection}\else\refstepcounter{subsection}\fi\textbf{N} }
+\opted{ie}{\par\iftrue\stepcounter{subsection}\else\stepcounter{subsection}\fi\refstepcounter{subsubsection}\textbf{N} }
+\opted{if}{\par\refstepcounter{subsection}\iftrue\stepcounter{subsection}\fi\textbf{N} }
+\opted{ig}{\par\ifblank{#1}{\refstepcounter{subsection}\textbf{N}}{\refstepcounter{subsection}\textbf{N #1}}\ }
+\opted{ih}{\par\ifx\relax#1\relax\refstepcounter{subsection}\else\refstepcounter{figure}\refstepcounter{subsection}\fi\textbf{N} }
+\opted{ii}{\par\ifx\relax#1\relax\stepcounter{subsection}\else\addtocounter{subsection}{1}\fi\textbf{N} }
+\opted{ij}{\par\iftrue\refstepcounter{subsection}\fi\refstepcounter{subsection}\textbf{N} }
+\opted{ik}{\par\iftrue\itshape\else\bfseries\fi\stepcounter{subsection}\refstepcounter{subsection}\textbf{N} }
+\opted{il}{\par\ifcase1\itshape\or\bfseries\fi\stepcounter{subsection}\refstepcounter{subsection}\textbf{N} }
+\opted{im}{\par\iftrue\refstepcounter{subsection}\else\refstepcounter{subsection}\fi\refstepcounter{subsection}\textbf{N} }
+% below the numbered depth too
+\section{Below}
+{\setcounter{secnumdepth}{3}\renewcommand\paragraph{\par\iftrue\itshape\else\bfseries\fi\refstepcounter{paragraph}\textbf{N} }%
+\paragraph\label{kha} Alpha. kha=\ref{kha};
+
+\paragraph\label{khb} Beta. khb=\ref{khb};
 
 }
 \end{document}
