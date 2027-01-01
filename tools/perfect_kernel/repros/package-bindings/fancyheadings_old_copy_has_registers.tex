@@ -1,0 +1,26 @@
+% mechanism: the old fancyheadings.sty (1.98, :91-95) has `\newdimen\headrulewidth` and its siblings where fancyhdr, which today's
+%          fancyheadings.sty loads, has macros: a paper that ships the old file sets them with `\setlength`
+% witness: 2605.06836, 2602.16946, math9901055
+% oracle:  pdflatex 0 `!`: "W=0.0pt; F=1.0pt; P=2.0pt; Q=3.0pt; S=4.0pt. Body."
+% engines: rust MAIN080, MAIN1803 7 Errors, "0.4pt" and the lengths printed at the top of the page; Perl the same binding
+% status:  RED (MAIN1803) -> GREEN (SANDSINGLES)
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<p xml:id="p1.1">W=0.0pt; F=1.0pt; P=2.0pt; Q=3.0pt; S=4.0pt. Body.</p>`
+\begin{filecontents}[overwrite]{fancyheadings.sty}
+% fancyheadings.sty version 1.98
+\newdimen\headrulewidth
+\newdimen\footrulewidth
+\newdimen\plainheadrulewidth
+\newdimen\plainfootrulewidth
+\newdimen\footruleskip
+\headrulewidth 0.4pt
+\end{filecontents}
+\documentclass{article}
+\usepackage{fancyheadings}
+\setlength{\headrulewidth}{0pt}
+\setlength\footrulewidth{1pt} \addtolength{\plainheadrulewidth}{2pt} \plainfootrulewidth=3pt \footruleskip 4pt
+\begin{document}
+W=\the\headrulewidth; F=\the\footrulewidth; P=\the\plainheadrulewidth; Q=\the\plainfootrulewidth; S=\the\footruleskip. Body.
+\end{document}

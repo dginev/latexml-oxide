@@ -1,0 +1,21 @@
+% mechanism: `{frontmatter}` is ended by `\endfrontmatter` (latex.ltx `\end`), which a document extends; the elsart binding had the
+%          environment's end alone (elsarticle's has the command, elsarticle.cls:1303)
+% witness: 2606.06896 (its autartmod.cls is an elsart.cls copy, `\def\endfrontmatter` :1007)
+% oracle:  elsart.cls is not in TeX Live: under elsarticle pdflatex has 0 `!`, "Body MARKED TOO."
+% engines: rust MAIN080, MAIN1803 3 Errors, "Body \markb."; Perl has no `\endfrontmatter` either
+% status:  RED (MAIN1803) -> GREEN (SANDSINGLES)
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<title>A Title</title>`
+% row:     has `<p xml:id="p1.1">Body MARKED TOO.</p>`
+\documentclass{elsart}
+\makeatletter\g@addto@macro\endfrontmatter{\gdef\mark{MARKED}}\makeatother
+\edef\endfrontmatter{\unexpanded\expandafter{\endfrontmatter}\gdef\noexpand\markb{TOO}}
+\begin{document}
+\begin{frontmatter}
+\title{A Title}\author{Ann Author}\address{Some Town}
+\begin{abstract}Words of the abstract.\end{abstract}
+\end{frontmatter}
+Body \mark\ \markb.
+\end{document}

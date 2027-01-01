@@ -128,6 +128,9 @@ LoadDefinitions!({
 \def\lx@els@end@frontmatter{\lx@els@print@lists\lx@note@title@page}
 \def\endfrontmatter{\lx@els@end@frontmatter}");
   DefMacro!(T_CS!("\\end{frontmatter}"), None, "\\endfrontmatter");
+  // (a file's own pair stands, as in TeX: its body is `\maketitle`, which is here; the core locks elsart.cls's)
+  AssignValue!("\\frontmatter:locked@files" => false, Some(Scope::Global));
+  AssignValue!("\\endfrontmatter:locked@files" => false, Some(Scope::Global));
   // (there the names print, the first one's marks read, `els_names_printed`; with no print, the key lists are warned
   // of at the end)
   DefPrimitive!("\\lx@els@names@printed", { els_names_printed(); });
