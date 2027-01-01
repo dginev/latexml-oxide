@@ -15,6 +15,7 @@ use std::{
   f64::consts::PI,
 };
 
+use latexml_core::common::xml::is_descendant_or_self;
 use libxml::tree::{Node, NodeType};
 use rustc_hash::FxHashMap as HashMap;
 
@@ -972,15 +973,18 @@ impl Processor for SVG {
     // (`\scalebox{4.5}{\makebox{\parbox{2cm}{…}}}` in a picture; simplecd's
     // jewel-case labels, sim-os-menus' terminal text). So: convert, then
     // look for pictures again until none is left — each pass turns at least
-    // one raw picture into `svg:svg`, and nesting is finite.
+    // one raw picture into `svg:svg` and copies the others once, so fewer are
+    // left, however deep they nest (nucl-th0412041: 42 levels, 1907.00817: 57).
     let mut pending = nodes;
-    let mut passes = 0usize;
-    while !pending.is_empty() {
+    while !pending.is_empty()
+      && let Some(root) = doc.get_document_element()
+    {
       // (a pass frees the nodes it replaces, whose addresses the next pass's may have)
       self.lines.borrow_mut().clear();
       for node in &pending {
-        if node.get_parent().is_none() {
-          continue; // detached by an earlier replacement; its clone is live
+        // (in a picture this pass replaced, at any depth: its clone, in the document, is the next pass's)
+        if !is_descendant_or_self(node, &root) {
+          continue;
         }
         if let Some(svg) = self.process_svg(&doc, node) {
           let mut node_mut = node.clone();
@@ -998,11 +1002,18 @@ impl Processor for SVG {
           }
         }
       }
-      passes += 1;
-      if passes > 64 {
-        break; // a picture that never converts must not loop forever
+      let left = self.to_process(&doc);
+      if left.len() >= pending.len() {
+        Warn!(
+          "unexpected",
+          "ltx:picture",
+          "{} pictures could not be made SVG, the first of them {}",
+          left.len(),
+          get_xml_id(&left[0]).unwrap_or_default()
+        );
+        break;
       }
-      pending = self.to_process(&doc);
+      pending = left;
     }
     Ok(vec![doc])
   }
