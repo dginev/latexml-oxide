@@ -1,0 +1,19 @@
+% As `ieeetran_author_branch_taken_at_maketitle`, the names block in the branch `\maketitle` leaves out.
+% oracle:  pdflatex 0 errors, "Ann Able, Bob Brown, and Cid Clay"
+% engines: MAIN1803 and 0.8.0 "Anon Ymous, Nowhere Inst"
+% expect:  three creators
+% status:  RED (MAIN1803) -> GREEN
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     count 3 `<creator `
+% row:     has `<personname>Ann Able</personname>`
+% row:     has `<personname>Bob Brown</personname>`
+% row:     has `<personname>Cid Clay</personname>`
+\documentclass[conference]{IEEEtran}
+\newif\ifanon\anontrue
+\title{T}
+\author{\ifanon \IEEEauthorblockN{Anon Ymous}\IEEEauthorblockA{Nowhere Inst}\else Ann Able, Bob Brown, and Cid Clay\fi}
+\begin{document}
+\anonfalse\maketitle
+\end{document}

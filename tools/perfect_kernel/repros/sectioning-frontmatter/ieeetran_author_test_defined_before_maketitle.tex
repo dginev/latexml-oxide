@@ -1,0 +1,19 @@
+% What the test of a conditional in `\author` reads may be defined after `\author`: `\maketitle` runs it (IEEEtran.cls:4886). No
+% Error is raised where the class only stores its argument.
+% witness: synthetic
+% oracle:  pdflatex 0 errors, "Ann Able" over "Univ A"
+% engines: MAIN1814 and 0.8.0 2 Errors, the name in an affiliation
+% expect:  0 errors; the one creator with its affiliation
+% status:  RED (MAIN1814) -> GREEN
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     count 1 `<creator `
+% row:     has `<personname>Ann Able</personname> <contact class="ltx_author_line" name="Affiliation: " role="affiliation">Univ A</contact>`
+\documentclass[conference]{IEEEtran}
+\title{T}
+\author{\ifnum\late=1 \IEEEauthorblockN{Anon Ymous}\IEEEauthorblockA{Nowhere Inst}\else Ann Able\\Univ A\fi}
+\def\late{0}
+\begin{document}
+\maketitle
+\end{document}

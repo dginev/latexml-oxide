@@ -1,0 +1,19 @@
+% A `\\` in a note of a `p{}` column, without the array package.
+% oracle:  pdflatex 0 errors, four names over two affiliations
+% engines: MAIN1803 and 0.8.0 lose the second row and the affiliations; Perl 8 Errors
+% expect:  four creators, each with its affiliation
+% status:  RED (MAIN1803) -> GREEN
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     count 4 `<creator `
+% row:     has `<personname>Ann Able</personname> <contact class="ltx_author_line" name="Affiliation: " role="affiliation">Univ A</contact>`
+% row:     has `<personname>Bob Brown</personname> <contact class="ltx_author_line" name="Affiliation: " role="affiliation">Univ B</contact>`
+% row:     has `<personname>Cid Clay</personname> <note class="ltx_note_frontmatter ltx_thanks_note" mark="*" role="thanks" xml:id="id1">Mail. <break/>More.</note> <contact class="ltx_author_line" name="Affiliation: " role="affiliation">Univ A</contact>`
+% row:     has `<personname>Dan Dole</personname> <contact class="ltx_author_line" name="Affiliation: " role="affiliation">Univ B</contact>`
+\documentclass{article}
+\title{T}
+\author{\begin{tabular}{p{4cm}p{4cm}}Ann Able\textsuperscript{1} & Bob Brown\textsuperscript{2} \\ Cid Clay\textsuperscript{1,}\thanks{Mail. \\ More.} & Dan Dole\textsuperscript{2} \\ \end{tabular} \\ \textsuperscript{1}Univ A \quad \textsuperscript{2}Univ B}
+\begin{document}
+\maketitle
+\end{document}

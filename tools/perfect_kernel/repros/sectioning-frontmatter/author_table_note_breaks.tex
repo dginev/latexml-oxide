@@ -1,0 +1,32 @@
+% LaTeX sets a note's text outside the table its mark stands in (`\@parboxrestore`, latex.ltx:16288, :17658): a `\\` there is a
+% line break and `\tabularnewline` is `\relax` (:16589), never the end of a row.
+% witness: 2504.14368, 2605.26969, 2601.12493, 2505.04147, 2609.32661
+% oracle:  pdflatex 0 errors, seven names, each note with its line break
+% engines: MAIN1803 and 0.8.0 keep Ann Able alone, 2 Warnings
+% expect:  seven creators, each with its note and its affiliation
+% status:  RED (MAIN1803) -> GREEN
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     count 7 `<creator `
+% row:     has `<personname>Ann Able</personname> <note class="ltx_note_frontmatter ltx_thanks_note" mark="*" role="thanks" xml:id="id1">Note one <break/>of Ann.</note> <contact class="ltx_author_line" name="Affiliation: " role="affiliation">Univ A</contact>`
+% row:     has `<personname>Bob Baker</personname> <note class="ltx_note_frontmatter ltx_thanks_note" mark="†" role="thanks" xml:id="id2">Note two <break cssstyle="--ltx-break-space:2.0pt"/> of Bob.</note> <contact class="ltx_author_line" name="Affiliation: " role="affiliation">Univ B</contact>`
+% row:     has `<personname>Cat Cole</personname> <note class="ltx_note_frontmatter ltx_thanks_note" mark="‡" role="thanks" xml:id="id3">Note three of Cat.</note> <contact class="ltx_author_line" name="Affiliation: " role="affiliation">Univ C</contact>`
+% row:     has `<personname>Dan Dole</personname> <note class="ltx_note_frontmatter ltx_thanks_note" mark="§" role="thanks" xml:id="id4">Note four <break/>of Dan.</note> <contact class="ltx_author_line" name="Affiliation: " role="affiliation">Univ D</contact>`
+% row:     has `<personname>Eve Earl</personname> <note class="ltx_note_frontmatter ltx_thanks_note" mark="¶" role="thanks" xml:id="id5">Note five <break/>of Eve.</note> <contact class="ltx_author_line" name="Affiliation: " role="affiliation">Univ E</contact>`
+% row:     has `<personname>Fay Ford</personname> <note class="ltx_note_frontmatter ltx_thanks_note" mark="‖" role="thanks" xml:id="id6">Note six <break/>of Fay.</note> <contact class="ltx_author_line" name="Affiliation: " role="affiliation"><text font="bold" xml:id="id7">Univ F</text></contact>`
+% row:     has `<personname>Hal Hill</personname> <note class="ltx_note_frontmatter ltx_thanks_note" mark="**" role="thanks" xml:id="id8"><tabular vattach="middle" xml:id="id8.1"> <tbody> <tr xml:id="id8.1.1"> <td align="left" xml:id="id8.1.1.1">Note eight</td> </tr> <tr xml:id="id8.1.2"> <td align="left" xml:id="id8.1.2.1">of Hal.</td> </tr> </tbody> </tabular></note> <contact class="ltx_author_line" name="Affiliation: " role="affiliation">Univ H</contact>`
+\documentclass{article}
+\usepackage{array}
+\title{T}
+\author{\begin{tabular}{c}Ann Able\thanks{Note one \\ of Ann.} \\ Univ A\end{tabular}
+\and \begin{tabular}{p{4cm}}Bob Baker\footnote{Note two \\[2pt] of Bob.} \\ Univ B\end{tabular}
+\and \begin{tabular}{l}Cat Cole\thanks{Note three \tabularnewline of Cat.} \\ Univ C\end{tabular}
+\and \begin{tabular}{c}Dan Dole\footnotemark\footnotetext{Note four \\ of Dan.} \\ Univ D\end{tabular}
+\and \begin{tabular*}{4cm}{c}Eve Earl\thanks{Note five \\* of Eve.} \\ Univ E\end{tabular*}
+\and \textbf{\begin{tabular}{c}Fay Ford\thanks{Note six \\ of Fay.} \\ Univ F\end{tabular}}
+\and \begin{tabular}{c}Hal Hill\thanks{\begin{tabular}{l}Note eight \\ of Hal.\end{tabular}} \\ Univ H\end{tabular}}
+\begin{document}
+\maketitle
+\begin{tabular}{c}one\footnote{Body \\ note.} \\ two\end{tabular}
+\end{document}

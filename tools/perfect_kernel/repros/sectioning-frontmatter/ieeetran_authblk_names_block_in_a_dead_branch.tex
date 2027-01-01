@@ -1,0 +1,19 @@
+% authblk's `\author` in an IEEEtran document, a names block in the branch not taken.
+% oracle:  pdflatex 0 errors, both names over their affiliations
+% engines: MAIN1803 and 0.8.0 the names as affiliations of a nameless creator, no Warning
+% expect:  two creators, each with its affiliation
+% status:  RED (MAIN1803) -> GREEN
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     count 2 `<creator `
+% row:     has `<personname>Ann Able</personname> <contact class="ltx_author_line" name="Affiliation: " role="affiliation">Lunar Institute</contact>`
+% row:     has `<personname>Bob Brown</personname> <contact class="ltx_author_line" name="Affiliation: " role="affiliation">Gravel College</contact>`
+\documentclass[conference]{IEEEtran}
+\usepackage{authblk}
+\newif\ifanon
+\title{T}
+\author{\ifanon \IEEEauthorblockN{Anon Ymous}\IEEEauthorblockA{Nowhere Inst}\else Ann Able$^{1}$, Bob Brown$^{2}$\\ $^{1}$Lunar Institute, $^{2}$Gravel College\fi}
+\begin{document}
+\maketitle
+\end{document}
