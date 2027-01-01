@@ -552,7 +552,7 @@ mod tests {
         }
       }
     }
-    assert!(archives >= 41, "the folders of main-file");
+    assert!(archives >= 49, "the folders of main-file");
     assert!(wrong.is_empty(), "not the main file: {wrong:#?}");
   }
 

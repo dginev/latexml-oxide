@@ -28765,7 +28765,8 @@ scanning use of \@newenv` at `\input{body}`; ours converting it alone: Fatal `Do
 `template.tex`, the archive's one compilable document, is the source. A template's own `.bbl` says nothing of which
 file is the main: a main whose `\begin{document}` sits in its `\input` file, beside a full template, both with a
 `.bbl`, picks the template where Perl and pdflatex take the main (repro `main-file/bbl_tie_break_drops_an_input_main`,
-RED, row MAINBBLINPUT). Perl's named passes keep their precedence: only when they give no candidate scoring above 0
+RED, row MAINBBLINPUT). Perl's named passes keep their precedence while they give a document (below, *Unnamed*); and
+when they give no candidate scoring above 0
 (`TEX_EXT` gives none, and the fallback names give none or only files scoring 0) does every other file holding a
 `\documentclass` line in its first 64 KiB join (1606.05250, ar5iv issue 537), so `paper.latex` or an extension-less
 `paper` (0908.4110's shape) still beats a `b.flt`; a style file, a PDF and a file the mouth refuses as binary (its stand-in for
@@ -28781,6 +28782,16 @@ content_tests_read_a_bounded_stream}`,
 `perfect_kernel_batchmainpickfollow::{batchmainpickfollow_a_directory_input_logs_the_follower_cap,
 batchmainpickfollow_a_main_decided_past_the_name_cap_logs_no_info}`, cortex_worker's
 `archive_tests::the_worker_picks_the_main_file_by_the_shared_chooser`.
+
+**Scores** (`main_tex.rs` `Scores`, issue 1680; guard as for the tie-breaks below).
+- *Parts of a plain-TeX paper*: a file with no class line is a part of any file that reads it in, whatever both score, as
+  in Perl (Pack.pm:180-182); the score still protects a `\documentclass` file from its wrapper (2307.13586), and of two
+  that read each other neither is a part (1007.3522). After a format line (`%&plain`, `\input harvmac`) the scan goes on
+  for the file's `\input`s, where Perl stops (Pack.pm:120-154; math9606220, hep-th9111038).
+- *Unnamed*: when no named file is a document (a class line, or plain TeX that ends its job with `\bye` or `\end` at a
+  line's start), the files of other names are read too, and those that are documents join: a macro file named `.tex` hid
+  the paper (quant-ph0701082's main.latex, cond-mat9609197's zhoupaper.rev, astro-ph9408078). Perl asks for other names
+  only where there is no `.tex` at all (Pack/Dir.pm:43-47). A `%auto-ignore` file keeps them unread.
 
 **Further tie-breaks** (`main_tex/ties.rs`, OWNFILE), in this order; guard
 `main_tex::ties::tests::each_archive_picks_its_main_file` over the folders of `repros/main-file/`.

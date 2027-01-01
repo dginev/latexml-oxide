@@ -1,0 +1,9 @@
+% witness: synthetic: the limit of part_that_scores_higher
+% layout:  an archive of this folder: paper.tex, a_mac.tex (its macros, one of which reads paper.tex again)
+% oracle:  pdftex paper.tex 0 errors: "CHOSE-MAIN"
+% engines: rust 0.8.0 and MAIN1772 paper.tex; perl none (each vetoes the other)
+% expect:  paper.tex picked: of two that read each other neither is a part by that, the scores decide
+% status:  GREEN (control: GREEN on MAIN1772)
+\input a_mac
+CHOSE-MAIN
+\bye

@@ -12,9 +12,9 @@
 //!     named file from later heuristic scanning (Perl `Pack.pm::detect_source` `unlink`s them; we
 //!     filter the candidate list instead — safer if the directory isn't a sandbox).
 //!  3. Pack.pm-derived likelihood scoring across every `.tex` / `.txt` / `.ltx` (else, as Perl's
-//!     fallback, every long-extensioned or extension-less file; when these give no candidate, any file holding a
-//!     `\documentclass` in its first 64 KiB). Each file is read line by line up to the line that decides.
-//!     Files vetoed by `\input` / `\include` references are excluded; `\documentclass` / `\documentstyle`
+//!     fallback, every long-extensioned or extension-less file; when these give no document, the documents among all
+//!     other files, of any name by a `\documentclass` in its first 64 KiB). Each file is read line by line up to the line
+//!     that decides, a format line not ending the search for its `\input`s. Files vetoed by `\input` / `\include` references are excluded; `\documentclass` / `\documentstyle`
 //!     and Mac-classic markers boost the score; bibtex / metafont / %auto-ignore / withdrawal sentinels
 //!     disqualify. Ties go by depth, a candidate another one reads in, `.bbl`, `\begin{document}`, a question
 //!     at the terminal (a missing `\input`, a `\typein`), supplements, pdf markers, common names, manuals, the alphabet (`main_tex/ties.rs`).
@@ -124,17 +124,25 @@ fn choose_main(
     // `main.flt` beside its `main.bbl` (1606.05250, ar5iv issue 537); OXIDIZED_DESIGN_DIVERGENCES #1306. The type guess
     // reads the first `GUESS_CAP` bytes, of a file the mouth would read (a tar holding a `.tex` is none).
     // Guard `tests::a_latex_document_of_any_name_is_a_candidate`.
-    let mut documents = Vec::new();
-    collect_tex_files(dir, &mut documents, Names::Any, confined);
-    documents.retain(|p| {
-      !tex_files.contains(p)
-        && !ignored_names.contains(p)
-        && !is_pdf_magic(p)
-        && !latexml_core::mouth::appears_binary(p)
-        && file_has_documentclass(p, GUESS_CAP)
-    });
+    let documents = unnamed_files(Names::Any, &tex_files, &ignored_names, dir, confined);
     scores.score(&documents, dir, GUESS_CAP);
     tex_files.extend(documents);
+    (likelihood, candidates) = scores.viable();
+  }
+  let is_document =
+    |file: &PathBuf| likelihood[file] >= ENDS_ITS_JOB || scores.formats_ended.contains(file);
+  if !fallback && !scores.had_auto_ignore && !candidates.iter().any(is_document) {
+    // No named file is a document: a `.tex` of macros hides the paper under another name (quant-ph0701082's main.latex,
+    // patt-sol9603002's RBCTc, cond-mat9609197's zhoupaper.rev, astro-ph9408078's plain-TeX one), so the passes above
+    // are made for the other files, and those that are documents join.
+    let mut unnamed = Scores::default();
+    let perls = unnamed_files(Names::Fallback, &tex_files, &ignored_names, dir, confined);
+    unnamed.score(&perls, dir, u64::MAX);
+    tex_files.extend(perls);
+    let documents = unnamed_files(Names::Any, &tex_files, &ignored_names, dir, confined);
+    unnamed.score(&documents, dir, GUESS_CAP);
+    tex_files.extend(documents);
+    scores.join_documents(unnamed);
     (likelihood, candidates) = scores.viable();
   }
   if tex_files.is_empty() {
@@ -361,9 +369,37 @@ struct Scores {
   /// 2307.13586 has none. Guard `tests::driver_vetoes_the_preamble_it_inputs`.
   drivers:         rustc_hash::FxHashSet<PathBuf>,
   had_auto_ignore: bool,
+  /// The files a format line scored 1 that end their job (`\bye` at a line's start): documents, whatever the score.
+  formats_ended:   rustc_hash::FxHashSet<PathBuf>,
 }
 
+/// The score of a file with a `\documentclass` line.
+const CLASSED: f32 = 3.0;
+/// The score of a plain-TeX file that ends its job (`\end`, `\bye` at a line's start) or reads AmSTeX: with less, a file
+/// shows nothing of a document.
+const ENDS_ITS_JOB: f32 = 2.0;
+
 impl Scores {
+  /// The files of `other` that are documents join these, with what they read in.
+  fn join_documents(&mut self, other: Scores) {
+    let document = |file: &PathBuf| {
+      other
+        .likelihood
+        .get(file)
+        .is_some_and(|score| *score >= ENDS_ITS_JOB)
+    };
+    self
+      .vetoed
+      .extend(other.vetoed.iter().filter(|(_, by)| document(by)).cloned());
+    self
+      .drivers
+      .extend(other.drivers.iter().filter(|file| document(file)).cloned());
+    let joined = other.likelihood.iter().filter(|(file, _)| document(file));
+    self
+      .likelihood
+      .extend(joined.map(|(file, score)| (file.clone(), *score)));
+  }
+
   /// Score `files`, each read line by line up to its first decisive line (Perl's `while (<$FH>) … last`) and at most
   /// `limit` bytes.
   fn score(&mut self, files: &[PathBuf], dir: &Path, limit: u64) {
@@ -373,6 +409,24 @@ impl Scores {
       let mut maybe_tex_priority2 = false;
       let mut score: Option<f32> = None;
       let opened = scan_lines(tex_file, limit, |lineno1, raw_line| {
+        // A format line has decided: Perl stops there (Pack.pm:122-154), but the file still reads in what it names
+        // (math9606220's `%&plain` then `\input oldamstex`, hep-th9111038's `\input phyzzx` then `\input refer.tex`).
+        if score.is_some() {
+          let line = RE_STRIP_COMMENT.replacen(raw_line, 1, "");
+          if RE_END_BYE.is_match(&line) {
+            self.formats_ended.insert(tex_file.clone());
+          }
+          if let Some(cap) = RE_INPUT_INCLUDE.captures(&line) {
+            self
+              .vetoed
+              .push((input_path(tex_file, dir, &cap[1]), tex_file.clone()));
+          }
+          return if RE_UUENCODE.is_match(raw_line) {
+            ControlFlow::Break(())
+          } else {
+            ControlFlow::Continue(())
+          };
+        }
         let mut decide = |value: f32| {
           score = Some(value);
           ControlFlow::Break(())
@@ -392,8 +446,11 @@ impl Scores {
           && let Some(cap) = RE_FORMAT_HINT.captures(raw_line)
         {
           let fmt = &cap[1];
-          let latex = matches!(fmt, "latex209" | "biglatex" | "latex" | "LaTeX");
-          return decide(if latex { 3.0 } else { 1.0 });
+          if matches!(fmt, "latex209" | "biglatex" | "latex" | "LaTeX") {
+            return decide(CLASSED);
+          }
+          score = Some(1.0);
+          return ControlFlow::Continue(());
         }
         // Perl L128: strip ONE `%`-comment up to the next `\r`. `\r`-aware
         // so bare-`\r` line-ended files (read as one big "line" in Perl
@@ -402,7 +459,7 @@ impl Scores {
         let line: &str = &stripped;
 
         if RE_DOCCLASS.is_match(line) {
-          return decide(3.0);
+          return decide(CLASSED);
         }
         if RE_MAYBE_TEX.is_match(line) {
           maybe_tex = true;
@@ -414,7 +471,8 @@ impl Scores {
         if let Some(cap) = RE_INPUT_INCLUDE.captures(line) {
           maybe_tex = true;
           if RE_AMSTEX.is_match(&cap[1]) {
-            return decide(2.0);
+            score = Some(ENDS_ITS_JOB);
+            return ControlFlow::Continue(());
           }
           self
             .vetoed
@@ -427,14 +485,15 @@ impl Scores {
           maybe_tex_priority2 = true;
         }
         if RE_MAC_TEX.is_match(line) {
-          return decide(1.0);
+          score = Some(1.0);
+          return ControlFlow::Continue(());
         }
         if RE_METAFONT.is_match(line) || RE_BIBTEX.is_match(raw_line) {
           return decide(0.0);
         }
         if RE_UUENCODE.is_match(raw_line) {
           return decide(if maybe_tex_priority {
-            2.0
+            ENDS_ITS_JOB
           } else if maybe_tex {
             1.0
           } else {
@@ -450,7 +509,7 @@ impl Scores {
         continue;
       }
       let score = score.unwrap_or(if maybe_tex_priority {
-        2.0
+        ENDS_ITS_JOB
       } else if maybe_tex_priority2 {
         1.5
       } else if maybe_tex {
@@ -462,13 +521,19 @@ impl Scores {
     }
   }
 
-  /// The scores once the vetoes hold (Pack.pm:180-182), and the files scoring above 0, best first.
+  /// The scores once the vetoes hold (Pack.pm:180-182), and the files scoring above 0, best first. A file with no class
+  /// line is a part of any file that reads it in, whatever both score (1007.3522's tables.tex, whose `\ifx…\end` scores
+  /// above its paper), but for two that read each other; one that names itself stays.
   fn viable(&self) -> (rustc_hash::FxHashMap<PathBuf, f32>, Vec<PathBuf>) {
     let mut likelihood = self.likelihood.clone();
-    for (vetee, vetoer) in &self.vetoed {
+    let pairs: rustc_hash::FxHashSet<&(PathBuf, PathBuf)> = self.vetoed.iter().collect();
+    for (vetee, vetoer) in self.vetoed.iter().filter(|(vetee, by)| vetee != by) {
       let vetee_score = likelihood.get(vetee).copied().unwrap_or(0.0);
       let vetoer_score = likelihood.get(vetoer).copied().unwrap_or(0.0);
-      if vetoer_score >= vetee_score || self.drivers.contains(vetoer) {
+      if vetoer_score >= vetee_score
+        || self.drivers.contains(vetoer)
+        || vetee_score < CLASSED && !pairs.contains(&(vetoer.clone(), vetee.clone()))
+      {
         likelihood.remove(vetee);
       }
     }
@@ -480,6 +545,28 @@ impl Scores {
     candidates.sort_by(|a, b| likelihood[b].partial_cmp(&likelihood[a]).unwrap());
     (likelihood, candidates)
   }
+}
+
+/// The files of `dir` beside `known` that a pass over `names` takes, those the mouth would read; of any name, those with a
+/// class line in their first [`GUESS_CAP`] bytes.
+fn unnamed_files(
+  names: Names,
+  known: &[PathBuf],
+  ignored: &rustc_hash::FxHashSet<PathBuf>,
+  dir: &Path,
+  confined: bool,
+) -> Vec<PathBuf> {
+  let known: rustc_hash::FxHashSet<&PathBuf> = known.iter().collect();
+  let mut files = Vec::new();
+  collect_tex_files(dir, &mut files, names, confined);
+  files.retain(|p| {
+    !known.contains(p)
+      && !ignored.contains(p)
+      && !is_pdf_magic(p)
+      && !latexml_core::mouth::appears_binary(p)
+      && (!matches!(names, Names::Any) || file_has_documentclass(p, GUESS_CAP))
+  });
+  files
 }
 
 /// The file an `\input{name}` in `tex_file` names, as Perl's veto resolves it (Pack.pm:141-147): `.tex` added to a

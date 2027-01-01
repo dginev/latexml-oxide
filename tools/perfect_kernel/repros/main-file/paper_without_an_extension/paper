@@ -1,0 +1,13 @@
+% witness: math9906058, patt-sol9603002, cond-mat9807142 (their psfig.tex, psbox.tex, euromacr.tex was converted, an
+%         empty page; issue 1680)
+% layout:  an archive of this folder: paper (no extension), macros.tex (its macros)
+% oracle:  pdflatex paper 0 errors: "CHOSE-MAIN bar"
+% engines: rust 0.8.0 and MAIN1772 macros.tex; perl macros.tex (it asks for other names only where there is no .tex,
+%         Pack/Dir.pm:43-47)
+% expect:  paper picked: no named file is a document, so the others are read too, as arXiv tells a file by its content
+% status:  GREEN (RED on MAIN1772)
+\documentclass{article}
+\input macros
+\begin{document}
+CHOSE-MAIN \foo
+\end{document}

@@ -25468,6 +25468,10 @@ CHOSE-DOCUMENT
 The same tie-break converts a style's test file that TeX cannot finish without somebody at the terminal (REVTeX's
 reftest4-1.tex, 1801.01836). Trigger: `tools/perfect_kernel/repros/main-file/typein_driver`.
 
+The scan also stops at a format line (`%&plain`, `\input harvmac`, :120-154), so the `\input`s after it veto nothing and
+a macro file that names `\end` is converted to an empty page (math9606220, hep-th9111038). Trigger:
+`main-file/reader_after_a_format_line`.
+
 ## 1461. Perl finds no source in an archive whose only LaTeX document is flatex's `main.flt`
 
 `Util/Pack.pm` takes candidates by name only: `TEX_EXT` (:25), else no extension or one of four or more characters
@@ -25483,6 +25487,9 @@ CHOSE-FLT
 \end{document}
 ```
 beside an empty `main.bbl`.
+
+Nor does it look at other names beside a `.tex` of macros: the paper without an extension is not read and the macros
+are converted to an empty page (math9906058, patt-sol9603002). Trigger: `main-file/paper_without_an_extension`.
 
 ## 1462. Perl stops with a Fatal at a definition whose parameters are not numbered in order
 
