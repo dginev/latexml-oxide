@@ -1,0 +1,21 @@
+% witness: 1812.02144, 2208.08007, 2512.12866 (`\AtBeginDocument{\let\mathaccentV\AMS@mathaccentV}` after pdfx)
+% oracle:  pdflatex (TL 2025) 0 `!`, x̂, ẏ, z̃ under a bar: pdfx.sty:2616-2620 keeps amsmath's \mathaccentV as
+%          \AMS@mathaccentV. The hook's label is the class's, as of a package that shares the class's name (2512.12866).
+% expect:  0 errors, three accents
+% status:  RED (MAIN1792: 3 errors, `\mathaccentV` undefined) -> GREEN (MATHACCENT)
+% preload: ar5iv.sty
+% requires: pdfx.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<Math mode="inline" tex="\hat{x}" text="hat@(x)" xml:id="p1.m1">`
+% row:     has `<Math mode="inline" tex="\dot{y}" text="dot@(y)" xml:id="p1.m2">`
+% row:     has `<Math mode="inline" tex="\bar{z\tilde{}}" text="bar@(z * tilde@(absent))" xml:id="p1.m3">`
+\documentclass{article}
+\usepackage{amsmath}
+\usepackage[a-1b,mathxmp]{pdfx}
+\makeatletter
+\AddToHook{begindocument}[article]{\let\mathaccentV\AMS@mathaccentV}
+\makeatother
+\begin{document}
+a=$\hat{x}$; b=$\mathaccentV{dot}05F{y}$; c=$\bar{z\tilde}$.
+\end{document}

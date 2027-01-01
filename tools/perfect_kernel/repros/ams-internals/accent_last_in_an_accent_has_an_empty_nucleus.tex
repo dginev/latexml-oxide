@@ -1,0 +1,26 @@
+% witness: 1409.2586 (`\tilde{\nabla\tilde}`), 1812.05947 (`\vec{p_{ch,jet}\dot}`)
+% oracle:  pdflatex (TL 2025) 0 `!`, the inner accent over nothing beside the letter: in an accent's argument amsmath's
+%          \mathaccentV is \macc@nested@a, and \macc@a sets `#2\@empty` (amsmath.sty:870), so an accent that stands
+%          last takes the \@empty. 0.8.0 the same over an empty nucleus.
+% expect:  0 errors, every inner accent in place over an absent base
+% status:  RED (MAIN1792: 18 errors "Argument of \tilde has an extra }", the accent lost) -> GREEN (MATHACCENT)
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<Math mode="inline" tex="\tilde{\nabla\tilde{}}" text="tilde@(nabla@(tilde@(absent)))" xml:id="p1.m1">`
+% row:     has `<Math mode="inline" tex="\vec{p\dot{}}" text="vec@(p * dot@(absent))" xml:id="p1.m2">`
+% row:     has `<Math mode="inline" tex="\hat{a\tilde{}}" text="hat@(a * tilde@(absent))" xml:id="p1.m3">`
+% row:     has `<Math mode="inline" tex="\hat{a\tilde{}}+1" text="hat@(a * tilde@(absent)) + 1" xml:id="p1.m4">`
+% row:     has `<Math mode="inline" tex="\frac{\vec{p_{c}\dot{}}}{\bar{q}}" text="vec@(p _ c * dot@(absent)) / bar@(q)" xml:id="p1.m5">`
+% row:     has `<Math mode="inline" tex="\hat{x\hat{y}\acute{}}" text="hat@(x * hat@(y) * acute@(absent))" xml:id="p1.m6">`
+% row:     has `<Math mode="inline" tex="\bar{p\check{}}" text="bar@(p * check@(absent))" xml:id="p1.m7">`
+% row:     has `<Math mode="inline" tex="\begin{array}[]{cc}\vec{p\dot{}}&amp;a\\&#10;b&amp;\vec{q\ddot{}}\end{array}" text="Array[[vec@(p * dot@(absent)), a], [b, vec@(q * ddot@(absent))]]" xml:id="p1.m8">`
+\documentclass{article}
+\usepackage{amsmath}
+\def\til{\tilde}
+\begin{document}
+a=$\tilde{\nabla\tilde}$; b=$\vec{p\dot }$; c=$\Hat{a\Tilde}$; d=$\hat{a\til}+1$;
+e=$\frac{\vec{p_{c}\dot}}{\bar q}$; f=$\hat{x\hat{y}\acute}$;
+g=\text{the $\bar{p\check}$ here};
+h=$\begin{array}{cc}\vec{p\dot}&a\\b&\vec{q\ddot}\end{array}$.
+\end{document}
