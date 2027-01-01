@@ -58,3 +58,52 @@ fn accents_underaccent_takes_robust_ams_accent() {
     assert_element(&xml, "Math", &[&format!(r#"xml:id="p1.m{m}""#)], expected);
   }
 }
+
+/// An accent of amsmath in text inside a `.bib` title, which the post-processor's run reads: a Warning as in the document,
+/// no Error (OXIDIZED_DESIGN_DIVERGENCES #1310; 2512.08917), and the accent on the page. Binary-driven, for the `.bib`.
+#[test]
+fn an_accent_in_a_bib_title_warns() {
+  let dir = tempfile::tempdir().expect("create tempdir");
+  let name = "accent_in_text_warns_as_the_kernels";
+  for (ext, text) in [
+    (
+      "tex",
+      include_str!(
+        "../../../tools/perfect_kernel/repros/ams-internals/accent_in_text_warns_as_the_kernels.tex"
+      ),
+    ),
+    (
+      "bib",
+      include_str!(
+        "../../../tools/perfect_kernel/repros/ams-internals/accent_in_text_warns_as_the_kernels.bib"
+      ),
+    ),
+  ] {
+    std::fs::write(dir.path().join(format!("{name}.{ext}")), text).expect("write the repro");
+  }
+  let output = std::process::Command::new(env!("CARGO_BIN_EXE_latexml_oxide"))
+    .args([
+      "--preload=ar5iv.sty",
+      "--nocomments",
+      "--timeout=110",
+      "--dest=t.html",
+    ])
+    .arg(format!("{name}.tex"))
+    .current_dir(dir.path())
+    .output()
+    .expect("spawn latexml_oxide");
+  let log = String::from_utf8_lossy(&output.stderr);
+  // 10 in the document (the repro's row), 1 in the title
+  assert_eq!(
+    (error_count(&log), fatal_count(&log), warning_count(&log)),
+    (0, 0, 11),
+    "{log}"
+  );
+  let page = std::fs::read_to_string(dir.path().join("t.html")).expect("read the page");
+  assert!(
+    page.contains(
+      r#"<span class="ltx_text ltx_bib_title">B <math id="bib.bib1.m1" class="ltx_Math" display="inline" intent=":literal"><mover accent="true"><mtext>b</mtext><mo>˘</mo></mover></math></span>"#
+    ),
+    "{page}"
+  );
+}
