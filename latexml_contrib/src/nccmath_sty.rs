@@ -10,11 +10,8 @@ LoadDefinitions!({
 \newcommand*{\lx@nccmath@eqs}[1]{\@ifnextchar[{\lx@nccmath@eqs@{#1}}{\lx@nccmath@eqs@{#1}[]}}
 \long\def\lx@nccmath@eqs@#1[#2]#3{\begin{#1}#3\end{#1}\ignorespaces}"
   );
-  // Its eqnarray ends a row with amsmath's `\\` (`\Let@`, nccmath.sty:393-395; amsmath.sty:1174-1180), which looks for a
-  // `[` without skipping a space: `\\ [\Theta]` starts the next row (2508.19732).
-  RawTeX!(
-    r"\let\lx@nccmath@newline\lx@eqnarray@newline
-\def\lx@eqnarray@newline{\@ifstar\lx@nccmath@cr\lx@nccmath@cr}
-\def\lx@nccmath@cr{\new@ifnextchar[\lx@nccmath@newline{\lx@nccmath@newline[\z@]}}"
-  );
+  // Its eqnarray ends a row with amsmath's `\\` (`\Let@`, nccmath.sty:393-395; amsmath.sty:1174-1183): the kernel's here
+  // but for the space it skips, so `\\ [\Theta]` starts a row (2508.19732). Never by `\new@ifnextchar` here: its look at
+  // the `&` of `\\&` ends the cell before the row does (tex.web §342; 1710.07165, 2506.03860).
+  RawTeX!(r"\def\lx@eqnarray@newline{\lx@eqnarray@number@check\lx@alignment@newline@noskip}");
 });
