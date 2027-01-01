@@ -59,7 +59,8 @@ LoadDefinitions!({
   // `[framemethod=TikZ]{mdframed}`, then `{tikzpicture}`). The frame drawing itself stays ours, so the other
   // keys (mdframed.sty defines them in family `mdf`) are accepted and dropped, here and in `\mdfsetup` — but for the
   // frame title's (mdframed.sty:234-256 `frametitle`, `firstframetitle`, `frametitlefont` = `\normalfont\bfseries`,
-  // `frametitlealignment`), which `\lx@mdf@frametitle` sets as the frame's first paragraph.
+  // `frametitlealignment`), which `\lx@mdf@frametitle` sets as the frame's first paragraph, and the lengths
+  // (:80-107, :192-232), registers the document reads with `\mdflength` (:572; 2410.18870).
   RawTeX!(
     r"\def\mdf@LoadFile@IfExist#1{\IfFileExists{#1.sty}{\RequirePackage{#1}}{\PackageWarning{mdframed}{The file #1
  does not exist\MessageBreak but needed by mdframed}}}
@@ -77,6 +78,37 @@ LoadDefinitions!({
 \define@key{mdf}{firstframetitle}{\def\mdf@firstframetitle{#1}}
 \define@key{mdf}{frametitlefont}{\def\mdf@frametitlefont{#1}}
 \define@key{mdf}{frametitlealignment}{\def\mdf@frametitlealignment{#1}}
+\def\mdf@defaultunit{pt}\define@key{mdf}{defaultunit}{\def\mdf@defaultunit{#1}}
+\newlength{\mdf@templength}
+\def\mdf@iflength#1{\afterassignment\mdf@iflength@check\mdf@templength=#1\mdf@defaultunit\relax\relax
+  \expandafter\endgroup\next}
+\def\mdf@iflength@check#1{\begingroup
+  \ifx\relax#1\@empty\def\next{\@secondoftwo}\else\def\next{\@firstoftwo}\expandafter\mdf@iflength@cleanup\fi}
+\def\mdf@iflength@cleanup#1\relax{}
+\DeclareListParser*{\mdf@dolist}{,}
+\def\mdf@do@lengthoption#1{\mdf@lengthoption@doubledo#1\@nil}
+\def\mdf@lengthoption@doubledo#1==#2\@nil{\mdf@option@length{#1}{#2}\mdf@define@key@length{#1}}
+\newrobustcmd*{\mdf@option@length}[2]{\expandafter\newlength\csname mdf@#1@length\endcsname
+  \expandafter\setlength\csname mdf@#1@length\endcsname{#2}}
+\newrobustcmd*{\mdf@define@key@length}[1]{\define@key{mdf}{#1}{\def\@tempa{##1}%
+  \mdf@iflength{\@tempa}{\csxdef{mdfl@#1}{\the\mdf@templength}}{\csxdef{mdfl@#1}{\the\mdf@templength}}%
+  \setlength{\csname mdf@#1@length\endcsname}{\csname mdfl@#1\endcsname}}}
+\mdf@dolist{\mdf@do@lengthoption}{%
+  {skipabove==\topsep},{skipbelow==\topsep},{leftmargin==\z@},{rightmargin==\z@},{innerleftmargin==10pt},%
+  {innerrightmargin==10pt},{innertopmargin==0.4\baselineskip},{innerbottommargin==0.4\baselineskip},%
+  {splittopskip==10pt},{splitbottomskip==10pt},{outermargin==\z@},{innermargin==\z@},{linewidth==0.4pt},%
+  {innerlinewidth==\z@},{middlelinewidth==\mdf@linewidth@length},{outerlinewidth==\z@},{roundcorner==\z@},%
+  {footenotedistance==\medskipamount},{userdefinedwidth==\linewidth},{needspace==\z@},%
+  {frametitleaboveskip==5pt},{frametitlebelowskip==5pt},{frametitlerulewidth==.2pt},%
+  {frametitleleftmargin==10pt},{frametitlerightmargin==10pt},{shadowsize==8pt},{extratopheight==\z@},%
+  {subtitleabovelinewidth==.8pt},{subtitlebelowlinewidth==.6pt},{subtitleaboveskip==\baselineskip},%
+  {subtitlebelowskip==1.2\baselineskip},{subtitleinneraboveskip==.5\baselineskip},%
+  {subtitleinnerbelowskip==.5\baselineskip},{subsubtitleabovelinewidth==.8pt},%
+  {subsubtitlebelowlinewidth==.6pt},{subsubtitleaboveskip==\baselineskip},%
+  {subsubtitlebelowskip==1.2\baselineskip},{subsubtitleinneraboveskip==.5\baselineskip},%
+  {subsubtitleinnerbelowskip==.5\baselineskip},%
+}
+\newrobustcmd*{\mdflength}[1]{\csuse{mdf@#1@length}}
 \kv@set@family@handler{mdf}{}
 \DeclareDefaultOption{}
 \ProcessKeyvalOptions*\relax"
@@ -153,7 +185,6 @@ LoadDefinitions!({
   // mdframed.sty:386 `\mdfsetup` = `\kvsetkeys{mdf}`: a `framemethod` set there loads its package too.
   DefMacro!("\\mdfsetup{}", "\\kvsetkeys{mdf}{#1}");
   def_macro_noop("\\mdfdefinestyle{}{}")?;
-  DefRegister!("\\mdflength" => Dimension::new(0));
   // The frame is inserted through `insert_block` (Perl TeX_Box.pool.ltxml:449
   // `insertBlock`, the shape `framed.sty.ltxml:21-26` and our `framed_sty.rs`
   // use): the body is built inside `ltx:_CaptureBlock_` and the container is
@@ -195,6 +226,8 @@ LoadDefinitions!({
     },
     after_digest_begin => sub[whatsit] {
       let mut toks = vec![T_CS!("\\mdfsetup"), T_BEGIN!()];
+      toks.extend(Explode!("userdefinedwidth="));
+      toks.extend([T_CS!("\\linewidth"), T_OTHER!(",")]);
       if let Some(options) = whatsit.get_arg(1) {
         toks.extend(options.revert()?.unlist());
       }

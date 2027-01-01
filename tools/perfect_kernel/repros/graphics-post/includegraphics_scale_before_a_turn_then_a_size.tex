@@ -1,0 +1,24 @@
+% witness: none (the attack of 2026-12-31; 1 paper of 9,000 has the shape, with `angle=0`)
+% oracle:  pdflatex (0 `!`), the sizes of the rows
+% engines: rust MAIN1799 and MAIN080 = the sized image turned: A=43x85, B=85x171, C=91x91, D=57x114
+% expect:  a size after a turn is that of the turned image (graphicx.sty:139-145 `\Gscale@@box`), whatever a `scale` or a size
+%          before the turn made of it; the converter turns an image it has read a `scale` for only after it is sized
+% status:  RED (MAIN1799) -> GREEN (SIZEKEYS)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `A=85x171. B=43x85. C=85x85. D=28x57. E=85x171. F=151x301. G=43x85.`
+% row:     has `options="angle=90,width=85.35826pt,keepaspectratio=true"`
+\documentclass{article}
+\usepackage{graphicx}
+\newcommand\size[2]{\setbox0\hbox{#2}#1=\number\numexpr\wd0/65536\relax x\number\numexpr(\ht0+\dp0)/65536\relax.}
+\begin{document}
+\size{A}{\includegraphics[scale=.5,angle=90,width=3cm]{wide_600x300.png}}
+\size{B}{\includegraphics[scale=.5,angle=90,height=3cm]{wide_600x300.png}}
+\size{C}{\includegraphics[scale=.5,angle=45,width=3cm]{wide_600x300.png}}
+\size{D}{\includegraphics[width=3cm,scale=.5,angle=90,height=2cm]{wide_600x300.png}}
+\size{E}{\includegraphics[scale=.5,angle=90,scale=2,width=3cm]{wide_600x300.png}}
+\size{F}{\includegraphics[scale=.5,angle=90]{wide_600x300.png}}
+\size{G}{\includegraphics[scale=.5,width=3cm,angle=90]{wide_600x300.png}}
+
+\includegraphics[scale=.5,angle=90,width=3cm]{wide_600x300.png}
+\end{document}
