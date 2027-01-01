@@ -179,6 +179,10 @@ LoadDefinitions!({
       Let!("\\ifciteindex", "\\@undefined");
     }
   }
+  // apacite.sty:1199, :1236 `\def\thebibliography`, `\def\endthebibliography`, whatever the options: a definition made before
+  // the package (2104.10674's shape) ends there; the kernel's environment stands for apacite's.
+  Let!("\\thebibliography", "\\lx@kernel@thebibliography");
+  Let!("\\endthebibliography", "\\saved@endthebibliography");
   // (apacite.bst writes every entry a year, `\bibnodate` "n.d." without one, so natbib's own commands print it too)
   keep_date_place(DATE_PLACE_KEPT);
   // apacite-generated .bbl entries routinely contain `\url{...}` even when the user's main
