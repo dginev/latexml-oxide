@@ -2,9 +2,9 @@
 % an argument may follow it on the next line; after the last argument a `%` is code. A mandatory argument without braces is one token.
 % shape of: synthetic (the signature `!O{}` is that of 2605.27124)
 % oracle:  pdflatex 0 errors: titles "A", "B", "C", "E", "G", "H", "I!", "J", "K", "L", "5", "6", "M/7", "QQ", "8", "9"; "%" a code line in `zc`, `zf`, `zi`, `zj`,
-%          "% zz" in `zl`, "zz" in `zq`
+%          "zz" in `zq`; 23 code lines
 % engines: rust MAIN1790: no "%" line, the option after a `%` is code; LSTRESTr1: a "%" line in each, a token without braces is code
-% expect:  0 errors, 0 warnings; 24 lines; `zl` keeps the indentation of its first line, which TeX's peek drops
+% expect:  0 errors, 0 warnings; 24 lines: `zl` keeps its first line "  % zz", a comment to TeX's peek (row TCBLISTOPTNEXTLINE)
 % status:  RED (MAIN1790, LSTRESTr1) -> GREEN (LSTREST)
 % row:     errors 0
 % row:     warnings 0
