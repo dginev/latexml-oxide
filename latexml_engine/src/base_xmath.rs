@@ -2086,8 +2086,21 @@ pub fn equationgroup_join_rows(
     let new_val = current.parse::<u32>().unwrap_or(0) + cell_count as u32;
     equation.set_attribute(&ctrkey, &new_val.to_string())?;
   }
+  // A row's other children (a footnote mark, 1405.1442, which Perl drops, KNOWN_PERL_ERRORS 1753) stay in the equation:
+  // the first row's before the MathFork, as `{align}`'s, the later rows' after it (LaTeXML-block-xhtml.xsl tells the rows by it).
+  let move_others = |rows: &[Node], equation: &mut Node| {
+    for mut child in rows.iter().flat_map(Node::get_child_elements) {
+      let qname = document::get_node_qname(&child);
+      if qname != pin!("ltx:tags") && qname != pin!("ltx:_Capture_") {
+        child.unlink_node();
+        equation.add_child(&mut child).ok();
+      }
+    }
+  };
+  move_others(&equations[..1], &mut equation);
   // Create MathFork
   let (mut mainfork, mut branch_node) = open_math_fork(document, &mut equation)?;
+  let later_rows = equations[1..].to_vec();
   for eq in equations {
     let mut eq = eq;
     // D3b: unrecord eq's own xml:id before detaching so idstore doesn't
@@ -2122,6 +2135,7 @@ pub fn equationgroup_join_rows(
     document.close_element_at(&mut tr)?;
   }
   close_math_fork(document, &mut equation, &mut mainfork, &mut branch_node)?;
+  move_others(&later_rows, &mut equation);
   document.close_element_at(&mut equation)?;
   Ok(())
 }

@@ -1,6 +1,6 @@
 //! DISPLAYNOTES: a footnote beside the rows of a display is on the page, once, by the row it belongs to. LaTeXML floats a
 //! note out of the formula to the equation (OXIDIZED_DESIGN_DIVERGENCES 272); the page then printed only the rows.
-//! Witnesses 2605.29777, 2210.13935, 2502.11323, 2107.02579, 2105.04240.
+//! Witnesses 2605.29777, 2210.13935, 2502.11323, 2107.02579, 2105.04240, 1405.1442.
 use libxml::{parser::Parser, tree::Node};
 use rustc_hash::FxHashSet;
 
@@ -112,5 +112,26 @@ fn display_notes_beside_the_rows_reach_the_page() {
     "1 Foot @ -",
     "61  @ e=1 (5)",
     "71 Own. @ f=1 (6)"
+  ]);
+}
+
+/// The XML of joined rows (`equationgroup_join_rows`) and the page: each of the marks 11 to 20 in its row, 20 in the
+/// second of two rows joined into one equation. Red (MAIN1769): only 18 is on the page.
+#[test]
+fn display_notes_of_joined_rows_reach_the_page() {
+  let found = notes_of_page(include_str!(
+    "../../../tools/perfect_kernel/repros/cross-references/display_notes_lost.tex"
+  ));
+  assert_eq!(found, [
+    "11  @ a=b (1)",
+    "12  @ a=b",
+    "13  @ a=b (3)",
+    "14 Ia @ c=d (4)",
+    "15 At @ a=b (5)",
+    "16 Aa @ a=b (6)",
+    "17 Sa @ a=b (7a)",
+    "18  @ a=b (8)",
+    "19  @ a=b",
+    "20  @ =c"
   ]);
 }

@@ -4,9 +4,10 @@ v0.8.2:
 
   - ALIGNEDNOTEROW — [math] a note in a later row of an `{aligned}` that is alone in its display is printed by the first:
     `rearrange_lone_ams_aligned` (`amsmath_sty.rs`) leaves every note before the rows of the group it makes, so the row
-    is not in the XML. 2502.11323 (row 4 of 4); 1
+    is not in the XML. 2502.11323 (row 4 of 4). The like for a middle row of three or more joined `{eqnarray}` rows,
+    printed by the last. Repro `cross-references/display_note_of_a_later_row`; 1
   - EQNROWINK (corrects the row) — not `equationgroup_join_rows`: the cells are already empty when it runs. Also lost: a row
-    holding only `\footnotemark`, with its number. 1
+    holding only `\footnotemark`, with its number. Same repro; 1
   - SUBEQGROUPTAG (widens the row) — also with one `{equation}` under `\notag`, `\nonumber` or `\tag*{}` (28 cells of
     the display grid; 6 papers, mostly with `{equation*}`); Perl too; 1
   - EQNOLABEL — [xref] `$$ a=b \eqno(7)\label{h} $$`: `\ref{h}` prints "(7)", pdflatex the section's number, as `\eqno` sets

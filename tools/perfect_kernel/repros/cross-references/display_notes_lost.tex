@@ -1,0 +1,37 @@
+% witness: 1405.1442 (`\footnotemark` in the third row of an `{eqnarray}`), 2605.29777, 2210.13935 (in an `{aligned}`:
+%          the `\footnotetext` after the display goes with its mark), 2502.11323, 2107.02579
+% oracle:  latex.ltx:17673-17688 `\footnotemark` sets the raised mark where it stands; :15762 a cell of `{eqnarray}` is
+%          math as any other; a `\footnote` after `\end{aligned}` or after a display of `{subequations}` is a plain one.
+%          pdflatex (TL 2025) 0 `!`: the marks 11 to 20 in their places, and the texts Ia, At, Aa, Sa at the foot.
+% expect:  ten marks and four texts on the page, as in `{align}` (right before)
+% status:  RED (MAIN080, MAIN1769; no errors: the rows of `{eqnarray}` and `{IEEEeqnarray}` joined into an equation
+%          dropped their notes, KNOWN_PERL_ERRORS 1753; the page dropped those of `{aligned}` and `{subequations}`, as in
+%          display_notes_beside_the_rows.tex) -> GREEN (DISPLAYNOTES). Guard on the page:
+%          perfect_kernel_batchdisplaynotes::display_notes_of_joined_rows_reach_the_page
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<equation xml:id="S1.E1"> <tags> <tag>(1)</tag> <tag role="refnum">1</tag> </tags> <note mark="11" role="footnotemark" xml:id="footnotex1"><tags> <tag>11</tag> <tag role="refnum">11</tag> <tag role="typerefnum">footnote 11</tag> </tags></note> <MathFork>`
+% row:     has `<equation xml:id="S1.Ex1"> <note mark="12" role="footnotemark" xml:id="footnotex2"><tags> <tag>12</tag> <tag role="refnum">12</tag> <tag role="typerefnum">footnote 12</tag> </tags></note> <MathFork>`
+% row:     has `<equation xml:id="S1.E3"> <tags> <tag>(3)</tag> <tag role="refnum">3</tag> </tags> <note mark="13" role="footnotemark" xml:id="footnotex3"><tags> <tag>13</tag> <tag role="refnum">13</tag> <tag role="typerefnum">footnote 13</tag> </tags></note> <MathFork>`
+% row:     has `<equation xml:id="S1.E4"> <tags> <tag>(4)</tag> <tag role="refnum">4</tag> </tags> <note mark="14" role="footnote" xml:id="footnotex4"><tags> <tag>14</tag> <tag role="refnum">14</tag> <tag role="typerefnum">footnote 14</tag> </tags>Ia</note> <MathFork>`
+% row:     has `<equation xml:id="S1.E8"> <tags> <tag>(8)</tag> <tag role="refnum">8</tag> </tags> <note mark="18" role="footnotemark" xml:id="footnotex9"><tags> <tag>18</tag> <tag role="refnum">18</tag> <tag role="typerefnum">footnote 18</tag> </tags></note> <MathFork>`
+% row:     has `</MathFork> <note mark="20" role="footnotemark" xml:id="footnotex11"><tags> <tag>20</tag> <tag role="refnum">20</tag> <tag role="typerefnum">footnote 20</tag> </tags></note> `
+% row:     count 1 `<indexphrase key="entry">entry</indexphrase>`
+% row:     count 10 `<note mark=`
+\documentclass{article}
+\usepackage{amsmath,IEEEtrantools,makeidx}
+\makeindex
+\begin{document}
+\section{One}
+\begin{eqnarray} a &=& b \footnotemark[11] \\ c &=& d \end{eqnarray}
+\begin{eqnarray*} a &=& b \footnotemark[12] \end{eqnarray*}
+\begin{IEEEeqnarray}{rCl} a &=& b \footnotemark[13] \\ c &=& d \footnote[14]{Ia} \end{IEEEeqnarray}
+\begin{equation}\begin{aligned} a &= b \footnotemark[15] \\ c &= d \end{aligned}\end{equation}
+\footnotetext[15]{At}
+\begin{equation}\begin{aligned} a &= b \end{aligned}\footnote[16]{Aa}\end{equation}
+\begin{subequations}\begin{equation} a = b \end{equation}\footnote[17]{Sa}\end{subequations}
+\begin{align} a &= b \footnotemark[18] \end{align}
+\begin{eqnarray*} a &=& b \footnotemark[19] \index{entry} \\ &=& c \footnotemark[20] \end{eqnarray*}
+\printindex
+\end{document}
