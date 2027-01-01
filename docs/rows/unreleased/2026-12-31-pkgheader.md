@@ -11,9 +11,9 @@ v0.8.2:
     amsrefs.altered.sty, with lines changed (4 Errors, 0.8.0 too). Fix to weigh: read only the copy's own definitions, which
     `own_file.rs` can tell; 2
   - PKGCOPYBESIDE — [bindings] where a renamed copy and the paper's own file of the original's name are both loaded, only one is
-    read, TeX reads both: copy first, a command of the other is undefined (1 Error); the paper's file first, the copy's environments
-    are (algorithmic: 5 Errors, the listing lost), as in 0.8.0. No paper seen: in the 8 that have both, the two are copies of one
-    file; 1
+    read, TeX reads both: copy first, a command of the other is undefined (1 Error for 10 of 12 packages tried, 0 in 0.8.0); the
+    paper's file first, the copy's environments are (algorithmic: 5 Errors, the listing lost), as in 0.8.0 and for a copy with more lines
+    added than it kept. Fix: a later request for the paper's own file still reads that file. No paper among the 8,459 that ship a `.sty`; 1
   - PKGCOPYGAP — [bindings] commands a package defines and our binding lacks: acronym's `\Aclua` (1 Error), stix's `\checkmark` and `\yen`
     (2), newverbs' `\collectverb`; pdflatex sets them, 0.8.0's bindings lack them too. A verbatim renamed copy had them while it was
     read after the binding and now lacks them, as the package's own name does: for 55 of the 342 bound packages the reading had defined a
