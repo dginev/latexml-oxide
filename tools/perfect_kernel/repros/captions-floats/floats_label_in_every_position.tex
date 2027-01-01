@@ -1,0 +1,146 @@
+% Ten kinds of float by where the `\label` stands: in the caption, after it, after the body, after a blank line, and
+% (figure and table) after `\end` and without a caption.
+% witness: none (form rows)
+% oracle:  `\caption` steps `\@captype` and sets `\@currentlabel` (latex.ltx:17391, :14969-14977), so a label after it
+%          names the float, one outside or without a caption the section; `[H]` is float.sty:75. pdflatex 0 `!`.
+% status:  GREEN, a control: MAIN080 prints the same page
+% preload: ar5iv.sty
+% requires: float.sty rotating.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     count 52 `<caption>`
+% row:     count 10 `short</toccaption>`
+% row:     count 22 `<tabular `
+% row:     page `1 One Figure 1: Wfgacap. Wfgabody Figure 2: Wfgbcap. Wfgbbody Figure 3: Wfgccap. Wfgcbody Wfgdbody Figure 4: Wfgdcap. Wfgebody Figure 5: Wfgecap. Wfgfbody Figure 6: Wfgfcap. Wfggbody`
+% row:     page `Figure 7: Wfsacap. Wfsabody Figure 8: Wfsbcap. Wfsbbody Figure 9: Wfsccap. Wfscbody Wfsdbody Figure 10: Wfsdcap. Wfsebody Figure 11: Wfsecap.`
+% row:     page `Figure 12: Wfpacap. Wfpabody Figure 13: Wfpbcap. Wfpbbody Figure 14: Wfpccap. Wfpcbody Wfpdbody Figure 15: Wfpdcap. Wfpebody Figure 16: Wfpecap.`
+% row:     page `Figure 17: Wfhacap. Wfhabody Figure 18: Wfhbcap. Wfhbbody Figure 19: Wfhccap. Wfhcbody Wfhdbody Figure 20: Wfhdcap. Wfhebody Figure 21: Wfhecap.`
+% row:     page `Table 1: Wtbacap. Wtbabody Table 2: Wtbbcap. Wtbbbody Table 3: Wtbccap. Wtbcbody Wtbdbody Table 4: Wtbdcap. Wtbebody Table 5: Wtbecap. Wtbfbody Table 6: Wtbfcap. Wtbgbody`
+% row:     page `Table 7: Wtsacap. Wtsabody Table 8: Wtsbcap. Wtsbbody Table 9: Wtsccap. Wtscbody Wtsdbody Table 10: Wtsdcap. Wtsebody Table 11: Wtsecap.`
+% row:     page `Table 12: Wthacap. Wthabody Table 13: Wthbcap. Wthbbody Table 14: Wthccap. Wthcbody Wthdbody Table 15: Wthdcap. Wthebody Table 16: Wthecap.`
+% row:     page `Figure 22: Wsfacap. Wsfabody Figure 23: Wsfbcap. Wsfbbody Figure 24: Wsfccap. Wsfcbody Wsfdbody Figure 25: Wsfdcap. Wsfebody Figure 26: Wsfecap.`
+% row:     page `Table 17: Wstacap. Wstabody Table 18: Wstbcap. Wstbbody Table 19: Wstccap. Wstcbody Wstdbody Table 20: Wstdcap. Wstebody Table 21: Wstecap.`
+% row:     page `Program 1: Wpracap. Wprabody Program 2: Wprbcap. Wprbbody Program 3: Wprccap. Wprcbody Wprdbody Program 4: Wprdcap. Wprebody Program 5: Wprecap.`
+% row:     page `See fg1=1; fg2=2; fg3=3; fg4=4; fg5=5; fg6=1; fg7=1; fs1=7; fs2=8; fs3=9; fs4=10; fs5=11; fp1=12; fp2=13; fp3=14; fp4=15; fp5=16; fh1=17; fh2=18; fh3=19; fh4=20; fh5=21; tb1=1; tb2=2; tb3=3; tb4=4; tb5=5; tb6=1; tb7=1; ts1=7; ts2=8; ts3=9; ts4=10; ts5=11; th1=12; th2=13; th3=14; th4=15; th5=16; sf1=22; sf2=23; sf3=24; sf4=25; sf5=26; st1=17; st2=18; st3=19; st4=20; st5=21; pr1=1; pr2=2; pr3=3; pr4=4; pr5=5;`
+\documentclass{article}
+\usepackage{float,rotating}
+\newfloat{program}{tbp}{lop}\floatname{program}{Program}
+\begin{document}
+\section{One}
+\begin{figure}\caption{\label{fg1}Wfgacap.}Wfgabody\end{figure}
+\begin{figure}\caption{Wfgbcap.}\label{fg2}Wfgbbody\end{figure}
+\begin{figure}\caption{Wfgccap.}Wfgcbody\label{fg3}\end{figure}
+\begin{figure}Wfgdbody\caption[Wfgdshort]{Wfgdcap.\label{fg4}}\end{figure}
+\begin{figure}Wfgebody
+
+\caption{Wfgecap.}
+
+\label{fg5}\end{figure}
+\clearpage
+\begin{figure}Wfgfbody\caption{Wfgfcap.}\end{figure}\label{fg6}
+\begin{figure}Wfggbody\label{fg7}\end{figure}
+\clearpage
+\begin{figure*}\caption{\label{fs1}Wfsacap.}Wfsabody\end{figure*}
+\begin{figure*}\caption{Wfsbcap.}\label{fs2}Wfsbbody\end{figure*}
+\begin{figure*}\caption{Wfsccap.}Wfscbody\label{fs3}\end{figure*}
+\begin{figure*}Wfsdbody\caption[Wfsdshort]{Wfsdcap.\label{fs4}}\end{figure*}
+\begin{figure*}Wfsebody
+
+\caption{Wfsecap.}
+
+\label{fs5}\end{figure*}
+\clearpage
+\begin{figure}[htbp]\caption{\label{fp1}Wfpacap.}Wfpabody\end{figure}
+\begin{figure}[htbp]\caption{Wfpbcap.}\label{fp2}Wfpbbody\end{figure}
+\begin{figure}[htbp]\caption{Wfpccap.}Wfpcbody\label{fp3}\end{figure}
+\begin{figure}[htbp]Wfpdbody\caption[Wfpdshort]{Wfpdcap.\label{fp4}}\end{figure}
+\begin{figure}[htbp]Wfpebody
+
+\caption{Wfpecap.}
+
+\label{fp5}\end{figure}
+\clearpage
+\begin{figure}[H]\caption{\label{fh1}Wfhacap.}Wfhabody\end{figure}
+\begin{figure}[H]\caption{Wfhbcap.}\label{fh2}Wfhbbody\end{figure}
+\begin{figure}[H]\caption{Wfhccap.}Wfhcbody\label{fh3}\end{figure}
+\begin{figure}[H]Wfhdbody\caption[Wfhdshort]{Wfhdcap.\label{fh4}}\end{figure}
+\begin{figure}[H]Wfhebody
+
+\caption{Wfhecap.}
+
+\label{fh5}\end{figure}
+\clearpage
+\begin{table}\caption{\label{tb1}Wtbacap.}\begin{tabular}{c}Wtbabody\end{tabular}\end{table}
+\begin{table}\caption{Wtbbcap.}\label{tb2}\begin{tabular}{c}Wtbbbody\end{tabular}\end{table}
+\begin{table}\caption{Wtbccap.}\begin{tabular}{c}Wtbcbody\end{tabular}\label{tb3}\end{table}
+\begin{table}\begin{tabular}{c}Wtbdbody\end{tabular}\caption[Wtbdshort]{Wtbdcap.\label{tb4}}\end{table}
+\begin{table}\begin{tabular}{c}Wtbebody\end{tabular}
+
+\caption{Wtbecap.}
+
+\label{tb5}\end{table}
+\clearpage
+\begin{table}\begin{tabular}{c}Wtbfbody\end{tabular}\caption{Wtbfcap.}\end{table}\label{tb6}
+\begin{table}\begin{tabular}{c}Wtbgbody\end{tabular}\label{tb7}\end{table}
+\clearpage
+\begin{table*}\caption{\label{ts1}Wtsacap.}\begin{tabular}{c}Wtsabody\end{tabular}\end{table*}
+\begin{table*}\caption{Wtsbcap.}\label{ts2}\begin{tabular}{c}Wtsbbody\end{tabular}\end{table*}
+\begin{table*}\caption{Wtsccap.}\begin{tabular}{c}Wtscbody\end{tabular}\label{ts3}\end{table*}
+\begin{table*}\begin{tabular}{c}Wtsdbody\end{tabular}\caption[Wtsdshort]{Wtsdcap.\label{ts4}}\end{table*}
+\begin{table*}\begin{tabular}{c}Wtsebody\end{tabular}
+
+\caption{Wtsecap.}
+
+\label{ts5}\end{table*}
+\clearpage
+\begin{table}[H]\caption{\label{th1}Wthacap.}\begin{tabular}{c}Wthabody\end{tabular}\end{table}
+\begin{table}[H]\caption{Wthbcap.}\label{th2}\begin{tabular}{c}Wthbbody\end{tabular}\end{table}
+\begin{table}[H]\caption{Wthccap.}\begin{tabular}{c}Wthcbody\end{tabular}\label{th3}\end{table}
+\begin{table}[H]\begin{tabular}{c}Wthdbody\end{tabular}\caption[Wthdshort]{Wthdcap.\label{th4}}\end{table}
+\begin{table}[H]\begin{tabular}{c}Wthebody\end{tabular}
+
+\caption{Wthecap.}
+
+\label{th5}\end{table}
+\clearpage
+\begin{sidewaysfigure}\caption{\label{sf1}Wsfacap.}Wsfabody\end{sidewaysfigure}
+\begin{sidewaysfigure}\caption{Wsfbcap.}\label{sf2}Wsfbbody\end{sidewaysfigure}
+\begin{sidewaysfigure}\caption{Wsfccap.}Wsfcbody\label{sf3}\end{sidewaysfigure}
+\begin{sidewaysfigure}Wsfdbody\caption[Wsfdshort]{Wsfdcap.\label{sf4}}\end{sidewaysfigure}
+\begin{sidewaysfigure}Wsfebody
+
+\caption{Wsfecap.}
+
+\label{sf5}\end{sidewaysfigure}
+\clearpage
+\begin{sidewaystable}\caption{\label{st1}Wstacap.}\begin{tabular}{c}Wstabody\end{tabular}\end{sidewaystable}
+\begin{sidewaystable}\caption{Wstbcap.}\label{st2}\begin{tabular}{c}Wstbbody\end{tabular}\end{sidewaystable}
+\begin{sidewaystable}\caption{Wstccap.}\begin{tabular}{c}Wstcbody\end{tabular}\label{st3}\end{sidewaystable}
+\begin{sidewaystable}\begin{tabular}{c}Wstdbody\end{tabular}\caption[Wstdshort]{Wstdcap.\label{st4}}%
+\end{sidewaystable}
+\begin{sidewaystable}\begin{tabular}{c}Wstebody\end{tabular}
+
+\caption{Wstecap.}
+
+\label{st5}\end{sidewaystable}
+\clearpage
+\begin{program}\caption{\label{pr1}Wpracap.}Wprabody\end{program}
+\begin{program}\caption{Wprbcap.}\label{pr2}Wprbbody\end{program}
+\begin{program}\caption{Wprccap.}Wprcbody\label{pr3}\end{program}
+\begin{program}Wprdbody\caption[Wprdshort]{Wprdcap.\label{pr4}}\end{program}
+\begin{program}Wprebody
+
+\caption{Wprecap.}
+
+\label{pr5}\end{program}
+\clearpage
+\clearpage
+See fg1=\ref{fg1}; fg2=\ref{fg2}; fg3=\ref{fg3}; fg4=\ref{fg4}; fg5=\ref{fg5}; fg6=\ref{fg6}; fg7=\ref{fg7};
+fs1=\ref{fs1}; fs2=\ref{fs2}; fs3=\ref{fs3}; fs4=\ref{fs4}; fs5=\ref{fs5}; fp1=\ref{fp1}; fp2=\ref{fp2};
+fp3=\ref{fp3}; fp4=\ref{fp4}; fp5=\ref{fp5}; fh1=\ref{fh1}; fh2=\ref{fh2}; fh3=\ref{fh3}; fh4=\ref{fh4};
+fh5=\ref{fh5}; tb1=\ref{tb1}; tb2=\ref{tb2}; tb3=\ref{tb3}; tb4=\ref{tb4}; tb5=\ref{tb5}; tb6=\ref{tb6};
+tb7=\ref{tb7}; ts1=\ref{ts1}; ts2=\ref{ts2}; ts3=\ref{ts3}; ts4=\ref{ts4}; ts5=\ref{ts5}; th1=\ref{th1};
+th2=\ref{th2}; th3=\ref{th3}; th4=\ref{th4}; th5=\ref{th5}; sf1=\ref{sf1}; sf2=\ref{sf2}; sf3=\ref{sf3};
+sf4=\ref{sf4}; sf5=\ref{sf5}; st1=\ref{st1}; st2=\ref{st2}; st3=\ref{st3}; st4=\ref{st4}; st5=\ref{st5};
+pr1=\ref{pr1}; pr2=\ref{pr2}; pr3=\ref{pr3}; pr4=\ref{pr4}; pr5=\ref{pr5};
+\end{document}

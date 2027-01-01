@@ -1,0 +1,23 @@
+% witness: 2110.10756 ("4." for "(A4)"), 2305.04751 ("3)" for "(CG3)")
+% oracle:  `series=` and the end of a list save the list's keys (enumitem.sty:1130-1142), and `resume*`, `resume*=x` or the
+%          bare series name set them again (:985-990, :1003-1020). pdflatex 0 `!`: ab=S2 ac=S3 bb=(ii) bc=(vii) cc=T6
+% status:  RED, row ENUMRESUMEKEYS (MAIN080 and MAIN1770): ab=2 ac=1 (1 Warning, unknown key) bb=2 bc=7 cc=6; the binding
+%          reuses the number alone, as Perl's says of itself (enumitem.sty.ltxml:43). `resume=x` (da) is right
+% preload: ar5iv.sty
+% requires: enumitem.sty
+\documentclass{article}
+\usepackage{enumitem}
+\begin{document}
+\begin{enumerate}[series=a, label=S\arabic*] \item One \label{aa} \end{enumerate}
+\begin{enumerate}[resume*=a] \item Two \label{ab} \end{enumerate}
+\begin{enumerate}[a] \item Three \label{ac} \end{enumerate}
+\begin{enumerate}[label=(\roman*)] \item Four \label{ba} \end{enumerate}
+\begin{enumerate}[resume*] \item Five \label{bb} \end{enumerate}
+\begin{enumerate}[resume*, start=7] \item Six \label{bc} \end{enumerate}
+\begin{enumerate}[series=b, label=T\arabic*, start=4] \item Seven \label{ca} \item Eight \label{cb} \end{enumerate}
+\begin{enumerate}[resume*=b] \item Nine \label{cc} \end{enumerate}
+\begin{enumerate}[resume=b] \item Ten \label{da} \end{enumerate}
+
+See aa=\ref{aa}; ab=\ref{ab}; ac=\ref{ac}; ba=\ref{ba}; bb=\ref{bb}; bc=\ref{bc}; ca=\ref{ca}; cb=\ref{cb};
+cc=\ref{cc}; da=\ref{da};
+\end{document}

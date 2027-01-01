@@ -1,0 +1,67 @@
+% Sub-captions in every form subcaption.sty has, by where the `\label` stands, with the main number each belongs to.
+% witness: none (form rows)
+% oracle:  a sub-caption prints its letter and its reference puts the main number before it; the main number counts ahead
+%          until the main caption is set, and `\ContinuedFloat` goes on with number and letters. pdflatex 0 `!`.
+% status:  GREEN (MAIN1770); MAIN080 counts one figure more after a sub-figure in a sub-figure (10a for 9a) and letters
+%          `\subcaptionbox*` "(b) *"
+% preload: ar5iv.sty
+% requires: subcaption.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     count 36 `<caption>`
+% row:     page `1 One Waabody (a) Waacap. (b) Wabcap. Wabbody Figure 1: Wamain. Figure 2: Wbmain. Wbabody (a) Wbacap. (b) Wbbcap. Wbbbody`
+% row:     page `(a) Wcacap. Wcabody Wcbbody (b) Wcbcap. Table 1: Wcmain.`
+% row:     page `Wdabody (a) Wdacap. Wdbbody (b) Wdbcap. Figure 3: Wdmain.`
+% row:     page `Weabody (a) Webbody Webcap. Figure 4: Wemain.`
+% row:     page `Wfabody (a) Wfacap. Wfbbody (b) Wfbcap. Figure 5: Wfmain.`
+% row:     page `Wgabody (a) Wgacap. Wgbbody (b) Wgbcap. Figure 6: Wgmain. Whabody (c) Whacap. Figure 6: Whmain.`
+% row:     page `Wiabody (a) Wiacap. Wibbody (b) Wibcap. Figure 7: Wimain.`
+% row:     page `Wjabody (a) Wjacap. Wjbbody (b) Wjbcap. Figure 8: Wjmain.`
+% row:     page `Wkabody (a) Wkacap. Wkbbody (b) Wkbcap. Figure 9: Wkmain.`
+% row:     page `Wlabody (a) Wlacap. Figure 10: Wlmain. Wlbbody (a) Wlbcap. Figure 11: Wlother.`
+% row:     page `See sa1=1a; sa2=1b; sa9=1; sb9=2; sb1=2a; sb2=2b; sc1=1a; sc2=1b; sc9=1; sd1=3a; sd2=3b; sd9=3; se1=4a; se9=4; sf1=5a; sf2=5b; sf9=5; sg1=6a; sg2=6b; sg9=6; sh1=6c; si1=7a; si2=7b; si9=7; sj1=8a; sj2=8b; sj9=8; sk1=9a; sk2=9b; sk9=9; sl1=10a; sl8=10; sl2=11a; sl9=11;`
+\documentclass{article}
+\usepackage{caption,subcaption}
+\begin{document}
+\section{One}
+\begin{figure}\begin{subfigure}{4cm}Waabody\caption{Waacap.}\label{sa1}\end{subfigure}\begin{subfigure}{4cm}%
+\caption{\label{sa2}Wabcap.}Wabbody\end{subfigure}\caption{Wamain.}\label{sa9}\end{figure}
+\begin{figure*}\caption{Wbmain.}\label{sb9}
+\begin{subfigure}{4cm}Wbabody\caption[Wbashort]{Wbacap.\label{sb1}}\end{subfigure}\\
+\begin{subfigure}{4cm}\caption{Wbbcap.}Wbbbody\label{sb2}\end{subfigure}\end{figure*}
+\begin{table}\begin{subtable}{4cm}\caption{Wcacap.}\label{sc1}\begin{tabular}{c}Wcabody\end{tabular}%
+\end{subtable}%
+\begin{subtable}{4cm}\begin{tabular}{c}Wcbbody\end{tabular}\caption{Wcbcap.}\label{sc2}\end{subtable}%
+\caption{Wcmain.}\label{sc9}\end{table}
+\begin{figure}\subcaptionbox{Wdacap.\label{sd1}}{Wdabody}\quad\subcaptionbox{Wdbcap.%
+\label{sd2}}[4cm]{Wdbbody}\caption{Wdmain.}\label{sd9}\end{figure}
+\begin{figure}\subcaptionbox{\label{se1}}{Weabody}\subcaptionbox*{Webcap.}{Webbody}\caption{Wemain.}%
+\label{se9}\end{figure}
+\begin{figure}\begin{minipage}{4cm}Wfabody\subcaption{Wfacap.}\label{sf1}\end{minipage}
+\begin{minipage}{4cm}Wfbbody\subcaption{Wfbcap.}\label{sf2}\end{minipage}\caption{Wfmain.}\label{sf9}%
+\end{figure}
+\clearpage
+\begin{figure}\begin{center}\begin{subfigure}{4cm}Wgabody\caption{Wgacap.}\label{sg1}\end{subfigure}%
+\begin{subfigure}{4cm}Wgbbody\caption{Wgbcap.}\label{sg2}\end{subfigure}\end{center}\caption{Wgmain.}%
+\label{sg9}\end{figure}
+\begin{figure}\ContinuedFloat \begin{subfigure}{4cm}Whabody\caption{Whacap.}\label{sh1}\end{subfigure}%
+\caption{Whmain.}\end{figure}
+\begin{figure}\begin{tabular}{cc}\begin{subfigure}{4cm}Wiabody\caption{Wiacap.}\label{si1}\end{subfigure}&
+\begin{subfigure}{4cm}Wibbody\caption{Wibcap.}\label{si2}\end{subfigure}\end{tabular}\caption{Wimain.}%
+\label{si9}\end{figure}
+\begin{figure}\subfloat[Wjacap.\label{sj1}]{Wjabody}\subfloat[Wjshort][Wjbcap.\label{sj2}]{Wjbbody}%
+\caption{Wjmain.}\label{sj9}\end{figure}
+\begin{figure}\begin{subfigure}{4cm}\begin{subfigure}{4cm}Wkabody\caption{Wkacap.}\label{sk1}\end{subfigure}%
+\begin{subfigure}{4cm}Wkbbody\caption{Wkbcap.}\label{sk2}\end{subfigure}\end{subfigure}\caption{Wkmain.}%
+\label{sk9}\end{figure}
+\begin{figure}\begin{minipage}{5cm}\begin{subfigure}{4cm}Wlabody\caption{Wlacap.}\label{sl1}\end{subfigure}%
+\caption{Wlmain.}\label{sl8}\end{minipage}
+\begin{minipage}{5cm}\begin{subfigure}{4cm}Wlbbody\caption{Wlbcap.}\label{sl2}\end{subfigure}%
+\caption{Wlother.}\label{sl9}\end{minipage}\end{figure}
+\clearpage
+See sa1=\ref{sa1}; sa2=\ref{sa2}; sa9=\ref{sa9}; sb9=\ref{sb9}; sb1=\ref{sb1}; sb2=\ref{sb2}; sc1=\ref{sc1};
+sc2=\ref{sc2}; sc9=\ref{sc9}; sd1=\ref{sd1}; sd2=\ref{sd2}; sd9=\ref{sd9}; se1=\ref{se1}; se9=\ref{se9};
+sf1=\ref{sf1}; sf2=\ref{sf2}; sf9=\ref{sf9}; sg1=\ref{sg1}; sg2=\ref{sg2}; sg9=\ref{sg9}; sh1=\ref{sh1};
+si1=\ref{si1}; si2=\ref{si2}; si9=\ref{si9}; sj1=\ref{sj1}; sj2=\ref{sj2}; sj9=\ref{sj9}; sk1=\ref{sk1};
+sk2=\ref{sk2}; sk9=\ref{sk9}; sl1=\ref{sl1}; sl8=\ref{sl8}; sl2=\ref{sl2}; sl9=\ref{sl9};
+\end{document}

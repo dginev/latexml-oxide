@@ -9,7 +9,9 @@ use std::{
   path::{Path, PathBuf},
 };
 
-use latexml::util::test::{Requirements, convert_bytes_files_then, records, warning_count};
+use latexml::util::test::{
+  Requirements, convert_bytes_files_then, markup_text, records, warning_count,
+};
 
 /// The repro corpus, read at run time: CI's test shards run from a checkout of the tree.
 const REPROS: &str = concat!(
@@ -31,6 +33,8 @@ enum Check {
   Lacks(String),
   /// `count N \`F\``: the XML holds F exactly N times.
   Count(usize, String),
+  /// `page \`F\``: the text of the HTML page ([`page_text`]) holds F.
+  Page(String),
 }
 
 /// A repro's row: its `% preload:`, its `% requires:` files, its `% folder:` side folders and its checks.
@@ -42,7 +46,9 @@ struct Row {
 }
 
 /// The row verbs.
-const VERBS: &[&str] = &["errors", "warnings", "fatals", "has", "lacks", "count"];
+const VERBS: &[&str] = &[
+  "errors", "warnings", "fatals", "has", "lacks", "count", "page",
+];
 
 /// Whether `line` is a row line, well written or not: a `%` line, indented or not, whose first word, any case, starts
 /// with `row` and, past any run of punctuation, digits and whitespace, goes on with a row verb (`% row has`,
@@ -189,6 +195,7 @@ fn parse_row(text: &str) -> Option<Result<Row, String>> {
       },
       "has" => quoted(rest).map(Check::Has),
       "lacks" => quoted(rest).map(Check::Lacks),
+      "page" => quoted(rest).map(Check::Page),
       "count" => match rest.split_once(' ') {
         Some((n, f)) => match n.parse() {
           Ok(n) => quoted(f).map(|f| Check::Count(n, f)),
@@ -250,6 +257,16 @@ fn failures(text: &str, row: &Row, files: &[(&str, &[u8])]) -> Vec<String> {
     Ok(run) => run,
     Err(_) => return vec!["the conversion panicked".to_string()],
   };
+  let page = if row.checks.iter().any(|c| matches!(c, Check::Page(_))) {
+    match catch_unwind(AssertUnwindSafe(|| {
+      super::svg_nested_picture::post_html(&xml)
+    })) {
+      Ok(html) => page_text(&html),
+      Err(_) => return vec!["the post-processing panicked or reported an error".to_string()],
+    }
+  } else {
+    String::new()
+  };
   let xml = strip_comments(&xml);
   // (a fragment naming a no-break space reads the XML with each one named)
   let named = collapsed(&xml.replace('\u{a0}', NO_BREAK_SPACE));
@@ -292,6 +309,9 @@ fn failures(text: &str, row: &Row, files: &[(&str, &[u8])]) -> Vec<String> {
         let found = read(f).matches(f.as_str()).count();
         (found != *n).then(|| format!("count {n} `{f}`: found {found}"))
       },
+      Check::Page(f) => {
+        (!page.contains(f.as_str())).then(|| format!("page `{f}`: missing from {page}"))
+      },
     };
     if let Some(miss) = miss {
       fragment_failed = true;
@@ -314,6 +334,22 @@ fn failures(text: &str, row: &Row, files: &[(&str, &[u8])]) -> Vec<String> {
     }
   }
   failed
+}
+
+/// The text of an HTML page as pdftotext gives a PDF's: its body without tags, whitespace collapsed (no-break spaces
+/// among it), and without the invisible operators MathML writes (U+2060 to U+2064).
+fn page_text(html: &str) -> String {
+  let body = html.find("<body").map_or(html, |at| &html[at..]);
+  let text = markup_text(body).replace(|c: char| ('\u{2060}'..='\u{2064}').contains(&c), "");
+  collapsed(&text)
+}
+
+/// A `page` row reads a page as its reader does: no tag, no invisible operator, one space for a run or a no-break space.
+#[test]
+fn page_text_is_what_a_reader_sees() {
+  let html = "<html><head><title>T</title></head><body><p>A&nbsp;<a title=\"no\">2</a>;\n <math><mi>x</mi><mo>\u{2062}</mo>\
+    <mi>y</mi></math></p>\n<p>B</p></body></html>";
+  assert_eq!(page_text(html), "A 2; xy B");
 }
 
 /// How a fragment names a no-break space, which the collapsed XML otherwise shows as a space.
@@ -597,6 +633,8 @@ fn row_grammar_fails_what_it_cannot_check() {
     "% row:     has `a & b`",
     "% row:     has `&nbsp;`",
     "% row:     has `&#x;`",
+    "% row:     page `a  b`",
+    "% row page `x`",
   ] {
     let e = refused(rows);
     if e.starts_with("not refused") || !e.contains(&format!("{rows:?}")) {

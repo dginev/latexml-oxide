@@ -1,0 +1,20 @@
+% witness: 2508.03892 (caption "Table 2", five references "Table 1"), 2411.11637 (ltablex: 1 and 2)
+% oracle:  a longtable without a caption steps `table` and sets `\@currentlabel` inside its own group (longtable.sty:115),
+%          so the float's `\label` names the float's caption; ltablex's `{tabularx}` is a longtable (ltablex.sty:223).
+%          pdflatex 0 `!`: la1=1 lb1=4 lc1=5 ld1=1 le1=8
+% status:  RED, row LTINFLOATNUMBER (MAIN080 and MAIN1770): la1=2 lb1=3 ld1=6 le1=7 under the right captions; `merge_float`
+%          (latex_constructs/mod.rs) puts the inner table's `ltx:tags` beside the float's own
+% preload: ar5iv.sty
+\documentclass{article}
+\usepackage{longtable}
+\begin{document}
+\section{One}
+\begin{table}\caption{Wacap.}\label{la1}\begin{longtable}{cc}Wabody&y\end{longtable}\end{table}
+\begin{table}\begin{longtable}{cc}Wbbody&y\end{longtable}\caption{Wbcap.}\label{lb1}\end{table}
+\begin{table}\begin{longtable}{cc}\caption{Wccap.}\label{lc1}\\Wcbody&y\end{longtable}\end{table}
+\begin{figure}\caption{Wdcap.}\label{ld1}\begin{longtable}{cc}Wdbody&y\end{longtable}\end{figure}
+\begin{table}\begin{center}\begin{longtable}{cc}Webody&y\end{longtable}\end{center}\caption{Wecap.}\label{le1}%
+\end{table}
+\clearpage
+See la1=\ref{la1}; lb1=\ref{lb1}; lc1=\ref{lc1}; ld1=\ref{ld1}; le1=\ref{le1};
+\end{document}
