@@ -185,7 +185,7 @@ pub(super) fn stood_in_file(request: &str, binding: &str, ext: &str) -> Option<S
     named.any(|name| name.eq_ignore_ascii_case(file_stem(&bound)))
   };
   if texts().any(names_it) {
-    return Some(StoodIn::Copy(s!("its header names itself {bound}")));
+    return Some(StoodIn::Copy(s!("is {bound} by its header")));
   }
   let standard = standard_names();
   let mut theirs = compared_names(&bound, &standard);
@@ -366,12 +366,21 @@ pub(super) fn header_route(name: &str, ext: &str) -> Option<DeclaredFile> {
   }
   // (a file is what its `\Provides…` says, then its header where TeX Live's lines or the file's name bear it out, [`stood_in_file`],
   // then its name, then the header alone: 2606.06896's autartmod.cls keeps elsart.cls's, of which autart.cls is made)
+  let in_its_name = || contains_ignoring_case(file_stem(name), &bound);
   if original.is_none()
+    && !in_its_name()
     && let Some(named @ DeclaredFile::Copy(..)) = route_by_name(name, ext)
   {
     return Some(named);
   }
   route(name, ext, &bound, ext).filter(|route| matches!(route, DeclaredFile::Copy(..)))
+}
+
+/// Does `name` hold `part`, as aamn2e holds mn2e?
+fn contains_ignoring_case(name: &str, part: &str) -> bool {
+  name
+    .to_ascii_lowercase()
+    .contains(&part.to_ascii_lowercase())
 }
 
 /// Does the class `text` set another title page than `original`: has a line of its `\maketitle` or `\…@maketitle` that is not
@@ -712,10 +721,9 @@ pub fn copy_hook_formats() -> Result<Tokens> {
   Ok(Tokens::new(formats))
 }
 
-/// The formats `hooks`, code of the copy `code`, set on lines of its own: each command reads its arguments as TeX's does, the
-/// conditionals and the macros on the way to one of the formats `stated` are expanded, and nothing else is run. Another format is no
-/// way: acmart's `\@for\@tempa` would expand what manyfoot left in `\@tempa`, a `\thefootnote…`, without end (2606.30338).
-/// Read in a run of its own that is undone, as `stomach::digest_speculatively`'s is, it never costs the document its page.
+/// The formats `stated` that `hooks`, code of the copy `code`, sets, read in a run that is undone (as
+/// `stomach::digest_speculatively`'s): only conditionals and the macros on the way to one of them are expanded. Another format is
+/// no way: acmart's `\@for\@tempa` would expand manyfoot's `\@tempa`, a `\thefootnote…`, without end (2606.30338).
 fn formats_set_by(
   hooks: Tokens,
   code: &str,

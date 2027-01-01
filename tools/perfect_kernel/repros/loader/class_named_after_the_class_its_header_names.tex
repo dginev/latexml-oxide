@@ -1,0 +1,34 @@
+% mechanism: `own_file.rs` `header_route`: a file name that holds the class the header names bears the header out, also where TeX Live
+%   lacks that class: aamn2e.cls, "This is file `mn2e.cls'", is mn2e and not aa, which its name begins with (OD 1560)
+% oracle:  pdflatex 0 `!`, "Key words: galaxies: one – stars: two"
+% engines: rust MAIN1814 right; 0.8.0 read it as aa: `<keywords>` held the "g" alone
+% expect:  0 errors, the keywords whole
+% status:  GREEN (CLASSHEADERNAME)
+% row:     errors 0
+% row:     has `galaxies: one – stars: two</keywords>`
+% row:     lacks `<p>alaxies`
+\begin{filecontents*}[overwrite,noheader]{aamn2e.cls}
+%%
+%% This is file `mn2e.cls',
+%% generated with the docstrip utility.
+%%
+\NeedsTeXFormat{LaTeX2e}
+\ProvidesClass{aamn2e}[2001/02/06 v2.2 LaTeX2e MN document class]
+\LoadClass{article}
+\def\@version{2.2}
+\newif\ifSFB@referee
+\newif\ifSFB@landscape
+\def\keywords{\par\noindent\textbf{Key words: }}
+\let\endkeywords\par
+\def\loa{\par\small}
+\def\bsp{\par}
+\def\onethird{{\textstyle\frac{1}{3}}}
+\end{filecontents*}
+\documentclass{aamn2e}
+\title{A title}
+\author{Ann Able}
+\begin{document}
+\maketitle
+\begin{keywords}galaxies: one -- stars: two\end{keywords}
+Words.
+\end{document}
