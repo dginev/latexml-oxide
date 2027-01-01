@@ -1,0 +1,38 @@
+% witness: 2210.08074 ({cases} in eqnarray), 1903.05670 ({pmatrix})
+% oracle:  pdflatex (TL 2025) 0 `!`: mathenv.sty:419-422 `lTl`, the second column of {cases} and {smcases} text; :351-363
+%          the nine matrices, :373-391 their preambles (`[` repeats the columns after it, `T` is text); mdwtab.sty:430-440
+%          {smarray}. The readings are amsmath's for the same rows
+% status:  RED (MAIN1816: 43 errors; Perl alike, KNOWN_PERL_ERRORS #1777) -> GREEN (MOREERR)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `text="x = cases@(a _ 0, [if n is odd], b, [else]) * y"`
+% row:     has `text="f = cases@(s = a, [otherwise], g = b, [otherwise])"`
+% row:     has `text="z = cases@(a, [if m], b, [else])"`
+% row:     has `text="m = matrix@(Array[[a, b], [c, d]]) * y"`
+% row:     has `text="p = matrix@(Array[[a, b], [c, d]]) * y"`
+% row:     has `tex="q=\begin{pmatrix}[rl]a&amp;b\\&#10;c&amp;d\end{pmatrix}+\begin{matrix}[c[lr]a&amp;b&amp;c&amp;d\end{matrix}" text="q = matrix@(Array[[a, b], [c, d]]) + matrix@(Array[[a, b, c, d]])"`
+% row:     has `text="d = delimited-[]@(matrix@(Array[[a, b], [c, d]])) * y + matrix@(Array[[a, [if b]]])"`
+% row:     has `text="u = matrix@(Array[[a, b], [c, d]]) * v"`
+% row:     has `text="w = matrix@(Array[[a], [b]])"`
+% row:     has `text="k = absolute-value@(matrix@(Array[[a, b], [c, d]]))"`
+% row:     has `text="h = Array[[a, b], [c, d]]"`
+\documentclass{article}
+\usepackage{mathenv}
+\begin{document}
+\[ x=\begin{cases} a_0 & if $n$ is odd\\ b & else \end{cases} y \]
+\begin{eqnarray}
+f &=& \begin{cases} s=a,\\ g=b \end{cases}\label{r}
+\end{eqnarray}
+Middle (\ref{r}).
+\[ z=\begin{smcases} a & if $m$\\ b & else \end{smcases} \]
+\[ m=\begin{matrix} a & b\\ c & d \end{matrix} y \]
+\begin{eqnarray}
+p &=& \begin{pmatrix} a & b\\ c & d \end{pmatrix} y
+\end{eqnarray}
+\[ q=\begin{pmatrix}[rl] a & b\\ c & d \end{pmatrix}+\begin{matrix}[c[lr] a & b & c & d \end{matrix} \]
+\[ d=\begin{dmatrix}{[}{]} a & b\\ c & d \end{dmatrix} y+\begin{matrix}[cTl] a & if $b$ \end{matrix} \]
+In text $u=\begin{spmatrix} a & b\\ c & d \end{spmatrix} v$ and $w=\begin{smatrix*} a\\ b \end{smatrix*}$
+and $k=\begin{sdmatrix}{|}{|} a & b\\ c & d \end{sdmatrix}$ and
+$h=\begin{smarray}{cc} a & b\\ c & d \end{smarray}$.
+End.
+\end{document}
