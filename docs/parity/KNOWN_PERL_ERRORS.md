@@ -8154,7 +8154,7 @@ rows are spaced), the notes are units (`Formatter::Units`, biblatex's `\newunit`
 
 **Rust** (batch 56jt, `latexml_post::make_bibliography::get_fmt_spec`, shared by every `.bib`
 bibliography): an editor follows the author in the name block after ", "; a website's title and
-its parenthesized type follow the name after a space, as does `software`'s type after its key; the
+its parenthesized type follow the name after a space (`software` is formatted as misc since 1775); the
 elements a row's path matches are joined — `ltx:bib-note` (`note`, `howpublished`, `addendum`,
 `annote`) as units with ". " (`Formatter::Units`, BibTeX's `new.block`, biblatex's `\newunit`),
 any other row's (`organization` + `institution` in `ltx:bib-organization`) as a list with ", "
@@ -11886,7 +11886,7 @@ the document. Rust (62zg, biblatex_sty.rs): no global `\sort`. Witness 2609.3951
 `perfect_kernel_batch61::biblatex_leaves_sort_to_the_document`.
 
 The same binding's `\key` (biblatex.sty has none), `\keyword` (:1058-1060; biblatex.sty:9390 sets it in `\defbibfilter`'s
-group) and our `\except` (biblatex.sty:14485, in `\DefaultInheritance`'s) refused or overwrote a paper's own, and `\keyword`
+group) and our `\except` (biblatex.sty:14485, in `\DefaultInheritance`'s) refused or overwrote a paper's own, and our `\keyword`
 took its words to the title page: none is defined in the document now (2405.09412, 2605.30732, 2412.05265). Repros
 `index-bib/biblatex_group_names_{are_the_papers,defined_before_it,undefined_in_document}.tex`.
 
