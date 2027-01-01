@@ -7,7 +7,7 @@ use latexml_core::common::mathchar::{decode_math_char, math_char_font};
 
 use super::*;
 use crate::{
-  latex_constructs_rust_only::environment_name,
+  latex_constructs_rust_only::{defined_name, environment_name},
   symbol_fonts::{declare_mathcode, declare_symbol_font, set_symbol_font, symbol_font_family},
 };
 
@@ -79,11 +79,9 @@ pub(crate) fn load() -> Result<()> {
   Let!("\\@accii", "\\`");
   Let!("\\@acciii", "\\=");
 
-  // A starred declarator's macro is not `\long` (latex.ltx:1229-1233 `\@star@or@long`), so its arguments end at a
-  // `\par` (tex.web §392); an unstarred one's is, and the patchers that rebuild it from its `\meaning` keep that
-  // (`declared_options`). Witnesses 1001.1670, quant-ph0408081; guards `scanner_status::a_starred_*`.
-  // Each declarator is `\@star@or@long` over its unstarred half, as in latex.ltx:1237, :1286, :1310, :1316, :1342, :1385,
-  // so a class's own `\@star@or@long` (holindex.sty's `[\protected\long]` prefix: 1705.07313, 1808.08652) serves them all.
+  // latex.ltx:1229-1233: a starred declarator's macro is not `\long` (tex.web §392), an unstarred one's is, and keeps it
+  // when patched by its `\meaning` (1001.1670, quant-ph0408081; guards `scanner_status::a_starred_*`). A class's own
+  // `\@star@or@long` serves every declarator (holindex.sty's prefix `[\protected\long]`: 1705.07313, 1808.08652).
   sect13::load_peeks()?;
   Let!("\\l@ngrel@x", "\\relax");
   // (the star read here and not by `\@ifstar`: a document makes thousands of definitions, 1511.01113)
@@ -1885,6 +1883,7 @@ pub(crate) fn load() -> Result<()> {
     use definition::origin::{current_origin, DefinitionOrigin};
     let document_world = matches!(current_origin(), DefinitionOrigin::Document | DefinitionOrigin::File)
       && !lookup_bool(GUESSING_NEWTHEOREM);
+    let thmset = defined_name(thmset)?;
     let name = Expand!(thmset.clone()).to_string();
     let declared_key = s!("lx@newtheorem@document@{name}");
     // (asked for every name, so a grant is used up by a fresh one too: latex.ltx:17177-17192)
@@ -1903,7 +1902,8 @@ pub(crate) fn load() -> Result<()> {
     if document_world {
       assign_value(&declared_key, true, Some(Scope::Global));
     }
-    let otherthmset = otherthmset.filter(|t| !t.is_empty());
+    let otherthmset = otherthmset.filter(|t| !t.is_empty()).map(defined_name).transpose()?;
+    let reset = reset.map(defined_name).transpose()?;
     let typ = Some(typ).filter(|t| !t.is_empty());
     let starred = flag.as_ref().is_some_and(|f| !f.is_empty());
     let parent = reset.as_ref().filter(|t| !t.is_empty());

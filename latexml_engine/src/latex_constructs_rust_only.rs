@@ -54,20 +54,35 @@ struct ShortCommand {
 
 /// A line end is an ordinary space to TeX (tex.web §348), in an environment's name too; our space token holds the
 /// character read, so `\end{Proof⏎of it}` named another environment (math0009087).
-pub(crate) fn spaces_as_read(name: Tokens) -> Tokens {
-  let space = |t: Token| {
-    if !t.is_active_or_cs() && is_space_or_implicit_space(&t) {
-      T_SPACE!()
-    } else {
-      t
-    }
-  };
+pub fn spaces_as_read(name: Tokens) -> Tokens {
+  if !name.unlist_ref().iter().any(is_line_end) {
+    return name;
+  }
+  let space = |t: Token| if is_line_end(&t) { T_SPACE!() } else { t };
   Tokens::new(name.unlist().into_iter().map(space).collect())
 }
 
+/// Is `t` a space whose character is another (every space token is equal to any)?
+fn is_line_end(t: &Token) -> bool {
+  t.get_catcode() == Catcode::SPACE && t.with_str(|read| read != " ")
+}
+
 /// The name an environment command is given: its argument expanded, as in `\csname`.
-pub(crate) fn environment_name(env: Tokens) -> Result<String> {
+pub fn environment_name(env: Tokens) -> Result<String> {
   Ok(spaces_as_read(Expand!(env)).to_string())
+}
+
+/// The name a definer of environments is given, for `\begin` to find ([`environment_name`]); as written where no line end
+/// stands in it or in what it expands to (an active `é` is not expanded, 1509.06785).
+pub fn defined_name(name: Tokens) -> Result<Tokens> {
+  let name = spaces_as_read(name);
+  if name.unlist_ref().iter().any(Token::is_active_or_cs) {
+    let expanded = Expand!(name.clone());
+    if expanded.unlist_ref().iter().any(is_line_end) {
+      return Ok(spaces_as_read(expanded));
+    }
+  }
+  Ok(name)
 }
 
 /// The most arguments a macro takes.

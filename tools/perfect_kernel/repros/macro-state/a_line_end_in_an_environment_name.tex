@@ -1,24 +1,71 @@
 % mechanism: a line end is an ordinary space to TeX (tex.web §348), in the name of an environment too; our space token holds the
-%   character read, so `\end{Proof<line end>of it}` named another environment than `\begin{Proof of it}`, and a `\begin` so written none.
+%   character read, so `\end{Proof<line end>of it}` named another environment than `\begin{Proof of it}`, and a `\begin` so written none;
+%   a definer (`\newtheorem`, `\declaretheorem`, `\newfloat`, `\newenvironmentx`, `\AtBeginEnvironment`) reads its name as `\begin` does
 % witness: math0009087 (`\end{Proof<line end>of the Theorem}`)
-% oracle:  pdflatex (TeX Live 2025) 0 errors
-% engines: rust MAIN1770 8 errors; 0.8.0 takes the `\end`, not the `\begin`
-% status:  RED (MAIN1770) -> GREEN (KERNGAPS)
+% oracle:  pdflatex (TeX Live 2025) 0 errors; a 1, b 2, c 3, d 1, e 1.1, f 1, g 1, h 1, i 2, j 1; "6bB[xE]e", "7gyh"
+% engines: rust MAIN1770 8 errors; 0.8.0 takes the `\end`, not the `\begin`; MAIN1796 9 errors by the definers, "6[x]"
+% status:  RED (MAIN1770) -> GREEN (KERNGAPS); the definers RED (MAIN1796) -> GREEN (KNOWNCAUSEC)
 % row:     errors 0
 % row:     has `>1[Proof. A. ] B.<`
 % row:     has `>2[Proof. A. ] B.<`
 % row:     has `>3[Proof. A. ] B.<`
 % row:     has `>4[Proof. A. ] B.<`
 % row:     has `>5[Two. A. ] B.<`
+% row:     warnings 0
 % row:     has `class="ltx_theorem_thmone"`
+% row:     has `<theorem class="ltx_theorem_mythm" inlist="thm theorem:mythm" labels="LABEL:a" xml:id="Thmmythm1"> <tags> <tag>Claim 1</tag>`
+% row:     has `<theorem class="ltx_theorem_mythm" inlist="thm theorem:mythm" labels="LABEL:b" xml:id="Thmmythm2"> <tags> <tag>Claim 2</tag>`
+% row:     has `<theorem class="ltx_theorem_shared" inlist="thm theorem:shared" labels="LABEL:c" xml:id="Thmmythm3"> <tags> <tag>Shared 3</tag>`
+% row:     has `<theorem class="ltx_theorem_Lemmaofit" inlist="thm theorem:Lemmaofit" labels="LABEL:d" xml:id="ThmLemmaofit1"> <tags> <tag>Lemma 1</tag>`
+% row:     has `<theorem class="ltx_theorem_withinit" inlist="thm theorem:withinit" labels="LABEL:e" xml:id="S1.Thmwithinit1"> <tags> <tag>Within 1.1</tag>`
+% row:     has `<theorem class="ltx_theorem_decthm" inlist="thm theorem:decthm" labels="LABEL:f" xml:id="Thmdecthm1"> <tags> <tag>Declared 1</tag>`
+% row:     has `<theorem class="ltx_theorem_onetwo" inlist="thm theorem:onetwo" labels="LABEL:g" xml:id="Thmonetwo1"> <tags> <tag>First 1</tag>`
+% row:     has `<theorem class="ltx_theorem_threefour" inlist="thm theorem:threefour" labels="LABEL:h" xml:id="Thmthreefour1"> <tags> <tag>First 1</tag>`
+% row:     has `<theorem class="ltx_theorem_sibthm" inlist="thm theorem:sibthm" labels="LABEL:i" xml:id="Thmdecthm2"> <tags> <tag>Sibling 2</tag>`
+% row:     has `<float class="ltx_float_alg" inlist="loa" labels="LABEL:j" xml:id="alg1"> <tags> <tag>Algo 1</tag>`
+% row:     has `<p>6bB[xE]e 7gyh.</p>`
 \documentclass{article}
+\usepackage{float,thmtools,etoolbox,xargs}
 \newenvironment{Proof of it}{[Proof.}{]}
 \newenvironment{two
 words}{[Two.}{]}
 \newtheorem{thm one}{Theorem}
 \newcommand\name{Proof
 of it}
+\newtheorem{my
+thm}{Claim}
+\newtheorem{shared}[my
+thm]{Shared}
+\newcommand\lem{Lemma
+of it}
+\newtheorem{\lem}{Lemma}
+\newtheorem{within
+it}{Within}[section]
+\declaretheorem[name=Declared]{dec
+thm}
+\declaretheorem[name=First]{one two, three
+four}
+\declaretheorem[name=Sibling,sibling=dec
+thm]{sib
+thm}
+\newfloat{al
+g}{t}{loa}
+\floatname{al
+g}{Algo}
+\newenvironment{hook
+env}{[}{]}
+\AtBeginEnvironment{hook
+env}{B}
+\AtEndEnvironment{hook
+env}{E}
+\BeforeBeginEnvironment{hook
+env}{b}
+\AfterEndEnvironment{hook
+env}{e}
+\newenvironmentx{given
+env}[1]{g#1}{h}
 \begin{document}
+\section{S}
 1\begin{Proof of it} A. \end{Proof
 of it} B.
 
@@ -38,4 +85,18 @@ words} B.
 \begin{thm
 one} A. \end{thm
 one}
+\begin{my
+thm}\label{a} A. a=\ref{a}; \end{my thm}
+\begin{my thm}\label{b} A. b=\ref{b}; \end{my
+thm}
+\begin{shared}\label{c} A. c=\ref{c}; \end{shared}
+\begin{\lem}\label{d} A. d=\ref{d}; \end{\lem}
+\begin{within it}\label{e} A. e=\ref{e}; \end{within it}
+\begin{dec thm}\label{f} A. f=\ref{f}; \end{dec thm}
+\begin{one two}\label{g} A. g=\ref{g}; \end{one two}
+\begin{three four}\label{h} A. h=\ref{h}; \end{three four}
+\begin{sib thm}\label{i} A. i=\ref{i}; \end{sib thm}
+\begin{al g}A\caption{Cap}\label{j}\end{al g} j=\ref{j};
+
+6\begin{hook env}x\end{hook env} 7\begin{given env}{y}\end{given env}.
 \end{document}
