@@ -56,7 +56,7 @@ struct ShortCommand {
 /// character read, so `\end{Proof⏎of it}` named another environment (math0009087).
 pub(crate) fn spaces_as_read(name: Tokens) -> Tokens {
   let space = |t: Token| {
-    if t.get_catcode() == Catcode::SPACE {
+    if !t.is_active_or_cs() && is_space_or_implicit_space(&t) {
       T_SPACE!()
     } else {
       t

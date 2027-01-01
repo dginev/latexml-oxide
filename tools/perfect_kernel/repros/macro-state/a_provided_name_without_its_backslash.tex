@@ -7,6 +7,7 @@
 % row:     has `>1[] a</p>`
 % row:     has `>2[] b</p>`
 % row:     has `>3[] c</p>`
+% row:     has `>4[braced] d</p>`
 % row:     has `>5[] e</p>`
 % row:     has `>6[old] f</p>`
 % row:     has `>7[new] g</p>`
@@ -19,6 +20,8 @@
 2[\providecommand{onlinecite}[1]{ONE#1}] b
 
 3[\providecommand*{ onlinecite}[2][d]{TWO#1#2}] c
+
+4[\providecommand{{\zop}}{braced}\zop] d
 
 5[\providecommand{b@r}{ACC}] e
 

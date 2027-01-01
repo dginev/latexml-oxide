@@ -1844,7 +1844,7 @@ LoadDefinitions!({
       // A braced argument loses its braces and is not expanded, as in Perl: a `\substack` in it, expanded as in an
       // `\edef`, lost its rows in a cell (1912.07640).
       Some(tok) => {
-        let braced = tok.get_catcode() == Catcode::BEGIN;
+        let braced = tok.group_step() == 1;
         unread_one(tok);
         read_arg(if braced { ExpansionLevel::Off } else { ExpansionLevel::Partial })
       },

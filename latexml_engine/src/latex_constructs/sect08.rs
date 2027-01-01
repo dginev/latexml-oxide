@@ -244,14 +244,16 @@ pub(crate) fn load() -> Result<()> {
   DefParameterType!(ProvidedToken, sub[_inner, _extra] {
     let mut next = read_non_space()?;
     let mut outermost = true;
-    while next.is_some_and(|t| t.get_catcode() == Catcode::BEGIN) {
-      let mut tokens = read_balanced(ExpansionLevel::Off, false, false)?.unlist();
-      tokens.retain(|t| !matches!(t.get_catcode(), Catcode::SPACE | Catcode::COMMENT));
-      next = tokens.first().copied();
-      if !(outermost && next.is_some_and(|t| character_names_a_command(&t))) {
-        unread_vec(tokens.split_off(tokens.len().min(1)));
+    while next.is_some_and(|t| t.group_step() == 1) {
+      let group = read_balanced(ExpansionLevel::Off, false, false)?;
+      let first = group.unlist_ref().iter().find(|t| !is_space_or_implicit_space(t)).copied();
+      if first.is_none_or(|t| outermost && character_names_a_command(&t)) {
+        next = first;
+        break;
       }
       outermost = false;
+      unread(group);
+      next = read_non_space()?;
     }
     if next.is_none() {
       Error!("expected", "DefToken", "Expected a DefToken parameter, found nothing.");
@@ -2422,7 +2424,7 @@ fn define_command(
 
 /// Is `token` a plain character whose control sequence is defined (`o`: `\o`)?
 fn character_names_a_command(token: &Token) -> bool {
-  !token.is_active_or_cs() && is_defined_token(&token.with_str(|c| T_CS!(s!("\\{c}"))))
+  !token.is_active_or_cs() && token.group_step() == 0 && is_defined_token(&T_CS!(s!("\\{token}")))
 }
 
 /// The prefix a declarator gives its macro (latex.ltx:1229-1233, :1281, :1331): unstarred, one with arguments and an
