@@ -17,7 +17,8 @@ v0.8.1:
   - ELSENDFM — [binding] `{frontmatter}` of the Elsevier classes, what the files' lock under elsart does not reach; synthetic, no
     paper in the census: under autart a `.sty` whose `\endfrontmatter` runs the class's internals (1 Error on every build, none in
     pdflatex beside a paper's autart.cls; the pair there is OmniBus's); under elsart the same text in the document itself (3
-    Errors, 0 on main 1814), and a `.sty` that extends the command by `\edef` or a pair of its own, whose addition is refused;
+    Errors, 0 on main 1814), and a `.sty` that extends the command by `\edef` or a pair of its own, whose addition is refused; a
+    document that extends both halves runs neither (`\begin{frontmatter}` would have to run `\frontmatter`);
     under elsarticle `\renewenvironment{frontmatter}{\begin{center}}{\end{center}}`, whose end half alone runs (2 Errors on
     every build, none in pdflatex); 1
 
