@@ -1,0 +1,51 @@
+% mechanism: siunitx version 2 reads no `S` cell under `parse-numbers = false` either (siunitx-v2.sty:5647-5657, :6723-6860): a `{…}` cell is
+%   text, any other a formula, in which the first input decimal marker prints the output's, `\pm` is no unit, and the `>{…}` stands too
+% witness: 2602.13723 (version 3's column)
+% oracle:  pdflatex TL 2025, 0 errors: n(1) 1.5; Time/x Cost/y; Word Text; 1.2 ± 0.3, 1.2(3); 2.5; 3.762 s(2); 6,25 Mac; 7,5 Zed; Pn(4) Uk;
+%          PQ Ul; n(5); m 4.5
+% engines: rust MAIN1770: Fatal PushbackLimit; 0.8.0: 13 errors
+% status:  RED (MAIN1770) -> GREEN (SCELLDIRECT)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `tex="n(1)" text="n@(1)"`
+% row:     has `tex="1.5" text="1.5"`
+% row:     has `text="Array[[T * i * m * e], [x]]"`
+% row:     has `>Cost</td>`
+% row:     has `>Word</td>`
+% row:     has `>Text</td>`
+% row:     has `tex="1.2\pm 0.3" text="1.2 plus-or-minus 0.3"`
+% row:     has `tex="1.2(3)"`
+% row:     has `tex="2.5" text="2.5"`
+% row:     has `tex="3.762" text="3.762"`
+% row:     has `tex="s(2)" text="s@(2)"`
+% row:     has `tex="6,25" text="6.25"`
+% row:     has `>Mac</td>`
+% row:     has `tex="7,5" text="7.5"`
+% row:     has `tex="\mathsf{P}n(4)"`
+% row:     has `tex="\mathsf{P}{Q}" text="P * Q"`
+% row:     has `>Ul</td>`
+% row:     has `tex="n(5)" text="n@(5)"`
+% row:     has `tex="\mathrm{m}" text="meter"`
+% row:     has `tex="4.5" text="4.5"`
+% row:     has `Text after.`
+\documentclass{article}
+\usepackage{makecell,siunitx}[=v2]
+\makeatletter\newcommand\mystar{\@ifstar{\mys}{\myn}}\newcommand\mys[1]{s(#1)}\newcommand\myn[1]{n(#1)}\makeatother
+\newcommand\myrow{6.25&Mac\\}
+\begin{document}
+\mystar{0}.
+\begin{tabular}{l S[parse-numbers=false] S}
+A & \mystar{1} & 1.5 \\
+B & \makecell{Time \\ x} & {\makecell{Cost \\ y}} \\
+C & {Word} & {Text} \\
+D & 1.2 \pm 0.3 & 1.2 \pm 0.3 \\
+E & & 2.5 \\
+F & 3,762 & \multicolumn{1}{S[parse-numbers=false]}{\mystar*{2}} \\
+\end{tabular}
+{\sisetup{parse-numbers=false}
+\begin{tabular}{S[output-decimal-marker={,}] l}\myrow 7.5 & Zed \\\end{tabular}
+\begin{tabular}{>{\mathsf{P}}S l} \mystar{4} & Uk \\ {Q} & Ul \end{tabular}
+\tablenum{\mystar{5}}}
+\begin{tabular}{s S}\metre & 4.5 \\\end{tabular}
+Text after.
+\end{document}

@@ -1,0 +1,16 @@
+% mechanism: `\@ifstar` works by assignment (`\futurelet`), so a command that expands its argument calls it without end after an earlier
+%   use has set `\reserved@a`; TeX stops too ("input stack size"), where 0.8.0 gave the page with no error
+% witness: none (synthetic)
+% oracle:  pdflatex TL 2025: TeX capacity exceeded, no PDF; each of the three lines alone as well
+% engines: rust MAIN1770: Fatal PushbackLimit and no page, for each line alone; 0.8.0: the page, 1 Error (`\num`)
+% status:  RED (row STARINEXPANSION)
+\documentclass{article}
+\usepackage{amsmath,siunitx}
+\makeatletter\newcommand\mystar{\@ifstar{\mys}{\myn}}\newcommand\mys[1]{s(#1)}\newcommand\myn[1]{n(#1)}\makeatother
+\begin{document}
+First \mystar{0}.
+\num{\mystar{3}}
+\unit{\mystar{m}}
+\begin{thebibliography}{9}\bibitem[\mystar{3}]{a} Item.\end{thebibliography}
+Last.
+\end{document}

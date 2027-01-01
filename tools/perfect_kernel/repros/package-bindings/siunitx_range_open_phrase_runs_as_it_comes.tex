@@ -1,0 +1,15 @@
+% mechanism: siunitx sets the text of `range-open-phrase` as it comes (siunitx.sty 3.4.14:4670-4678); our layer expands it first
+%   (`\__siunitx_compound_print_boundary:n`, siunitx_sty/version3/compounds.rs), and a star macro there expands without end
+% witness: none (synthetic; a sibling of 2602.13723's table cells)
+% oracle:  pdflatex TL 2025, 0 errors: n(0). n(5) 1 to 2
+% engines: rust MAIN1770: Fatal PushbackLimit, no page; 0.8.0: 0 errors
+% status:  RED (row SIRANGEPHRASE)
+\documentclass{article}
+\usepackage{siunitx}
+\makeatletter\newcommand\mystar{\@ifstar{\mys}{\myn}}\newcommand\mys[1]{s(#1)}\newcommand\myn[1]{n(#1)}\makeatother
+\sisetup{range-open-phrase={\mystar{5} }}
+\begin{document}
+\mystar{0}. \numrange{1}{2}
+
+Last.
+\end{document}
