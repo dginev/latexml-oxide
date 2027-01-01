@@ -1,0 +1,34 @@
+% minted reads inline code by fvextra (`\FVExtraReadVArg`, fvextra.sty:520-547), which makes a line end a space wherever the code
+% stands. Ours read it as `\lstinline`, whose line end is an Error (listings.sty:1960).
+% shape of: synthetic (row MINTINLINEEOL)
+% oracle:  pdflatex with minted2 in its place (minted 3 without its program errs for itself): 0 errors: "int a_b; c_d", "ga gb gc", "ha hb hc", "la lb lc", "na nb nc"
+% engines: rust MAIN1790: 10 errors (MAIN080: 0, the words joined)
+% expect:  0 errors; each code whole, its line end a space
+% status:  RED (MAIN1790) -> GREEN (LSTREST)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<text class="ltx_lst_identifier" font="typewriter">a_b</text><text font="typewriter">;<text class="ltx_lst_space"> </text><text class="ltx_lst_identifier">c_d</text></text></text> two <emph font="italic">three</emph>.`
+% row:     has `gb</text><text class="ltx_lst_space" font="typewriter" fontsize="90%"> </text><text class="ltx_lst_identifier" font="typewriter" fontsize="90%">gc</text></text> y.`
+% row:     has `hb</text><text class="ltx_lst_space" font="typewriter"> </text><text class="ltx_lst_identifier" font="typewriter">hc</text></text> y.`
+% row:     has `lb</text><text class="ltx_lst_space" font="typewriter"> </text><text class="ltx_lst_identifier" font="typewriter">lc</text></text></td>`
+% row:     has `nb</text><text class="ltx_lst_space" font="typewriter"> </text><text class="ltx_lst_identifier" font="typewriter">nc</text></text> End.`
+\documentclass{article}
+\usepackage[draft]{minted}
+\newmintinline{python}{}
+\begin{document}
+Pa \mintinline{c}{int a_b;
+  c_d} two \emph{three}.
+
+Pb \mintinline[fontsize=\small]{c}|ga gb
+gc| y.
+
+Pc \pythoninline{ha hb
+ hc} y.
+
+\begin{tabular}{l}\mintinline{c}{la lb
+  lc}\end{tabular}
+
+\mintinline{c}{na
+  nb
+  nc} End.
+\end{document}

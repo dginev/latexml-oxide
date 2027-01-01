@@ -1,0 +1,18 @@
+% tabulary's `\verb` is a copy of tabularx's `\TX@verb` (tabulary.sty:443-448): it reads a delimited argument, so a delimiter in
+% braces does not end it (tex.web 399). Without tabularx loaded ours ended the code at the first delimiter.
+% shape of: 2609.37740 (`\verb|n_{a|b}|`, there in a tabularx)
+% oracle:  pdflatex 0 errors: "n_{a|b}", "b_{wk}", "c d"
+% engines: rust MAIN1790: 4 errors
+% expect:  0 errors; each code whole
+% status:  RED (MAIN1790) -> GREEN (LSTREST)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<verbatim font="typewriter">n_{a|b}</verbatim>`
+% row:     has `<verbatim font="typewriter">b_{wk}</verbatim>`
+% row:     has `<verbatim font="typewriter">c d</verbatim>`
+\documentclass{article}
+\usepackage{tabulary}
+\begin{document}
+\begin{tabulary}{8cm}{lL}\verb|n_{a|b}|&\verb|b_{wk}|\\a&\verb|c
+  d|\end{tabulary}
+\end{document}
