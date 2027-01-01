@@ -1,7 +1,7 @@
 % What xparse reads as an argument of a tcolorbox listing may close lines after the `\begin` line; code starts after the last
 % argument. A `%` in an argument comments to the line's end, `\%` does not. Ours read that line alone: the argument was lost
 % and its lines printed as code. A mandatory argument after a star or an option (`s O{} m`) was "*" or "[".
-% shape of: 2605.27124 (`!O{}`, `\begin{prologlisting}[listing options={%`, closed six lines later)
+% shape of: 2605.27124 (`!O{}`, `\begin{prologlisting}[listing options={%`, closed seven lines later)
 % oracle:  pdflatex 0 errors: titles "T1", "T2 10%", "T3", "T4 more", "T5", "T6 two", "T7 starred", "a ] b", "T9/U9", "T10", each over its code
 % engines: rust MAIN1790, MAIN080: 0 or 1 errors, "continues past its \begin line", the arguments printed as code
 % expect:  0 errors, 0 warnings; ten boxes of one line, each with its title

@@ -1,0 +1,104 @@
+% While xparse still looks for an argument of a tcolorbox listing it peeks at tokens (latex.ltx:4474-4490), so a `%` is a comment and
+% an argument may follow it on the next line; after the last argument a `%` is code. A mandatory argument without braces is one token.
+% shape of: synthetic (the signature `!O{}` is that of 2605.27124)
+% oracle:  pdflatex 0 errors: titles "A", "B", "C", "E", "G", "H", "I!", "J", "K", "L", "5", "6", "M/7", "QQ", "8", "9"; "%" a code line in `zc`, `zf`, `zi`, `zj`,
+%          "% zz" in `zl`, "zz" in `zq`
+% engines: rust MAIN1790: no "%" line, the option after a `%` is code; LSTRESTr1: a "%" line in each, a token without braces is code
+% expect:  0 errors, 0 warnings; 24 lines; `zl` keeps the indentation of its first line, which TeX's peek drops
+% status:  RED (MAIN1790, LSTRESTr1) -> GREEN (LSTREST)
+% row:     errors 0
+% row:     warnings 0
+% row:     count 24 `<listingline`
+% row:     has `<caption>A</caption>`
+% row:     has `<caption>B</caption>`
+% row:     has `<caption>C</caption>`
+% row:     has `<caption>E</caption>`
+% row:     has `<caption>G</caption>`
+% row:     has `<caption>H</caption>`
+% row:     has `<caption>I!</caption>`
+% row:     has `<caption>J</caption>`
+% row:     has `<caption>K</caption>`
+% row:     has `<caption>L</caption>`
+% row:     has `<caption>5</caption>`
+% row:     has `<caption>6</caption>`
+% row:     has `<caption>M/7</caption>`
+% row:     has `<caption>QQ</caption>`
+% row:     has `<caption>8</caption>`
+% row:     has `<caption>9</caption>`
+\documentclass{article}
+\usepackage{listings,tcolorbox}
+\tcbuselibrary{listings}
+\DeclareTCBListing{som}{ s O{} m}{listing only,title={#3},#2}
+\DeclareTCBListing{oom}{ O{} O{} m}{listing only,title={#3},#1,#2}
+\DeclareTCBListing{mom}{ m O{} m}{listing only,title={#1/#3},#2}
+\DeclareTCBListing{bo}{ !O{}}{listing only,#1}
+\DeclareTCBListing{mo}{ m O{}}{listing only,title={#1},#2}
+\DeclareTCBListing{ms}{ m s}{listing only,title={#1\IfBooleanT{#2}{!}}}
+\DeclareTCBListing{m}{ m}{listing only,title={#1}}
+\DeclareTCBListing{sm}{ s m}{listing only,title={#2}}
+\def\x{QQ}
+\begin{document}
+\begin{bo}%
+za
+\end{bo}
+\begin{bo}% note
+  [title=A]
+zb
+\end{bo}
+\begin{bo}[title=B]%
+zc
+\end{bo}
+\begin{mo}{C} % the code
+zd
+\end{mo}
+\begin{mo}{D}%
+  [title=E]
+ze
+\end{mo}
+\begin{mo}{F}%
+% two
+[title=G]%
+zf
+\end{mo}
+\begin{ms}{H}%
+zg
+\end{ms}
+\begin{ms}{I}%
+*
+zh
+\end{ms}
+\begin{m}{J}%
+zi
+\end{m}
+\begin{bo} %
+zj
+\end{bo}
+\begin{som}*%
+  {K}
+zk
+\end{som}
+\begin{mo}{L}
+  % zz
+zl
+\end{mo}
+\begin{som}5
+zm
+\end{som}
+\begin{sm}*6
+zn
+\end{sm}
+\begin{mom}{M}7
+zo
+\end{mom}
+\begin{som}\x
+zp
+\end{som}
+\begin{oom}8 zz
+zq
+\end{oom}
+\begin{som}*[colback=red,
+  colframe=blue]9
+zr
+\end{som}
+End.
+\end{document}

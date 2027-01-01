@@ -249,19 +249,23 @@ fn tcb_store_pending_title() {
 /// boolean stand-in, a bracket, parenthesis, angle or brace group defines its argument's stand-in
 /// (`\lxtcbopt<slot>`, `\lxtcbbangopt`) — xparse skipping spaces before each but a `!` one. A group still open at the
 /// line's end takes the next lines too, as far as one that `ends` the listing (2605.27124). Returns whether an argument
-/// was read — the options are then resolved again (`tcb_resolve_listing_mode`) — and what follows the last one.
+/// was read — the options are then resolved again (`tcb_resolve_listing_mode`) — and the code that follows the last one.
 /// jsonparse-doc's `{ s o }` `macrodef` read `[key:storein]` here for its `hypertarget=#2`.
 pub(crate) fn tcb_grab_begin_line(
   environment: &str,
   mut rest: String,
   ends: impl Fn(&str) -> bool,
-) -> (bool, String) {
+) -> (bool, Option<String>) {
   let specs = lookup_string(&format!("tcb_begin_specs:{environment}"));
+  // (a blank rest of the `\begin` line is no code line)
+  let code = |rest: String, own_line: bool| (own_line || !rest.trim().is_empty()).then_some(rest);
   if specs.is_empty() {
-    return (false, rest);
+    return (false, code(rest, false));
   }
   let specs: Vec<&str> = specs.split('\u{1}').collect();
   let mut grabbed = false;
+  // Is `rest` a line of its own, after the one an argument (or the `\begin`) stands on?
+  let mut own_line = false;
   for (i, spec) in specs.iter().enumerate() {
     let mut chars = spec.chars();
     let (Some(kind), Some(open), Some(close), Some(bang)) =
@@ -270,24 +274,56 @@ pub(crate) fn tcb_grab_begin_line(
       continue;
     };
     let slot: String = chars.collect();
-    // (up to the last mandatory argument, the arguments may go on on a later line: `\begin{env}%`)
+    // xparse looks for each argument with a peek (ltcmd, latex.ltx:4474-4490), to which a `%` is a comment and the next
+    // line's indentation nothing; where no argument follows, ours keeps that line's indentation. A line end is passed
+    // only on the way to a mandatory argument (row TCBLISTOPTNEXTLINE).
     let wanted = specs[i..].iter().any(|spec| spec.starts_with('m'));
-    while wanted && matches!(rest.trim_start().chars().next(), None | Some('%')) {
-      let Some(next) = read_raw_line() else { break };
+    let skips = |own_line: bool| bang != '!' || own_line;
+    loop {
+      let at = if skips(own_line) {
+        rest.trim_start()
+      } else {
+        &rest
+      };
+      if !(at.starts_with('%') || wanted && at.is_empty()) || ends(&rest) {
+        break;
+      }
+      let Some(next) = read_raw_line() else {
+        rest.clear();
+        own_line = false;
+        break;
+      };
       rest = next;
+      own_line = true;
     }
     // (the spaces before an argument go with it, those before text stay its own)
-    let at = if bang == '!' {
-      rest.as_str()
-    } else {
+    let at = if skips(own_line) {
       rest.trim_start()
+    } else {
+      &rest
     };
     if !at.starts_with(open) {
+      // A mandatory argument without braces is one token, which ours takes only off a line that is no code.
+      if kind == 'm'
+        && !own_line
+        && let Ok(mut mouth) = Mouth::new(at, None)
+        && let Some(token) = mouth.read_token()
+        && token.get_catcode() != Catcode::END
+      {
+        let after = mouth.read_raw_line(true).unwrap_or_default();
+        // (not the listing's own `\end`)
+        if !ends(&rest) || ends(&after) {
+          def_macro(T_CS!(&slot), None, Tokens!(token), None).ok();
+          rest = after;
+          grabbed = true;
+        }
+      }
       continue;
     }
     rest = at.to_string();
     if matches!(kind, 's' | 't') {
       rest.drain(..open.len_utf8());
+      own_line = false;
       let _ = digest(mouth::tokenize_internal(TeXString::assembled(format!(
         "\\let{slot}\\BooleanTrue"
       ))));
@@ -327,6 +363,7 @@ pub(crate) fn tcb_grab_begin_line(
       // (the line it opens on is no text, unless the listing ends there)
       if let Some(line_end) = rest.find('\n') {
         rest.drain(..=line_end);
+        own_line = true;
       }
       break;
     };
@@ -339,15 +376,15 @@ pub(crate) fn tcb_grab_begin_line(
     );
     inner = (inner.rsplit_once('\n'))
       .map_or(inner, |(more, last)| if blank(last) { more } else { inner });
-    let inner = inner.to_string();
-    let _ = (|| -> Result<()> {
-      DefMacro!(T_CS!(&slot), None, Tokenize!(TeXString::assembled(inner)));
-      Ok(())
-    })();
+    // (read with the document's catcodes, as the gullet would: babel's `"`, underscore's `_`)
+    if let Ok(mut mouth) = Mouth::new(inner, None) {
+      def_macro(T_CS!(&slot), None, mouth.read_tokens(), None).ok();
+    }
     rest.drain(..close_at + close.len_utf8());
+    own_line = false;
     grabbed = true;
   }
-  (grabbed, rest)
+  (grabbed, code(rest, own_line))
 }
 
 /// A begin-line argument as xparse reads it, line by line: nested delimiter pairs balance, a brace group hides a
@@ -623,7 +660,8 @@ LoadDefinitions!({
 /// `\lstnewenvironment{name}[n][]{start}{end}`.
 ///
 /// Only the MANDATORY specifiers (`m`/`r`/`R`) count as `\lstnewenvironment`
-/// mandatory arguments, plus one optional slot when the signature LEADS with
+/// mandatory arguments — but for an `m` after a begin-line specifier, which is
+/// read with it — plus one optional slot when the signature LEADS with
 /// an optional (`O`/`o`/`D`/`d`, after any `!`/`+` prefix). Counting every
 /// specifier as mandatory turned neoschool.cls:5168
 /// `\NewTCBListing{code}{ O{} m !O{} !O{..} !O{..} }` into
@@ -665,7 +703,7 @@ pub(crate) fn tcb_xparse_listing(
   // (which forbids skipping leading whitespace/newlines, unlike LaTeX's
   // `\@ifnextchar[` in `\lstnewenvironment`) — is read off the begin line by
   // listings' raw reader (`tcb_grab_begin_line`, xparse's peek-then-consume,
-  // ltcmd `\__cmd_grab_D:w`/`_G:w`/`_t:w`), which drops the rest of the line.
+  // ltcmd `\__cmd_grab_D:w`/`_G:w`/`_t:w`); what follows them is code.
   // Left unconsumed, `\begin{tdoclatex}<opts>` / `\begin{example}*` /
   // `\begin{doccode}{opts}` (tutodoc.cls:1024, simplebnf-doc.tex:58,
   // istgame-doc.tex:129) leaked into the captured body and re-entered the

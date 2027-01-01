@@ -100,7 +100,7 @@ fn lst_rescan(tokens: Option<Tokens>) -> Option<Tokens> {
 /// a stale value must not re-resolve a later listing environment.
 /// Guards: `perfect_kernel_batch56::tcb_bang_leading_optional_reaches_options`,
 /// `perfect_kernel_batch59::tcb_listing_begin_line_edge_cases`.
-/// Returns what follows the arguments; `ends`: does a line hold the listing's end?
+/// Returns the code that follows the arguments; `ends`: does a line hold the listing's end?
 fn tcb_begin_line_arguments(
   environment: &str,
   rest: Option<String>,
@@ -109,11 +109,11 @@ fn tcb_begin_line_arguments(
   let pending = lookup_value("tcb_pending_mode_opts");
   AssignValue!("tcb_pending_mode_opts" => Stored::None);
   let rest = rest?;
-  let (grabbed, rest) = tcolorbox_sty::tcb_grab_begin_line(environment, rest, ends);
+  let (grabbed, code) = tcolorbox_sty::tcb_grab_begin_line(environment, rest, ends);
   if grabbed && let Some(Stored::Tokens(pending)) = pending {
     let _ = tcolorbox_sty::tcb_resolve_listing_mode(pending);
   }
-  Some(rest)
+  code
 }
 
 /// The input line a verbatim environment's `\begin` was read on, recorded (locally, `Stored::Int`) by a binding that
@@ -299,8 +299,7 @@ fn read_raw_lines_scanned(
     let rest = read_raw_line();
     ended = rest.is_none();
     tcb_begin_line_arguments(environment, rest, |line| end_re.is_match(line))
-      .filter(|rest| !rest.trim().is_empty())
-      .map(|rest| rest.split('\n').map(str::to_string).collect())
+      .map(|code| code.split('\n').map(str::to_string).collect())
       .unwrap_or_default()
   } else if pushback_holds_nonspace() && !line_end_only {
     // A begin-line argument the environment's mapping could not consume
