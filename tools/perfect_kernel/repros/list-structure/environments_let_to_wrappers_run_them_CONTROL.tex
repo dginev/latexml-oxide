@@ -2,16 +2,18 @@
 % oracle:  pdflatex 0 `!`, every cell as in the row: `doc` where the wrapper's own code ran, the number where `{enumerate}` did
 %          (latex.ltx:15354 `\csname #1\endcsname`: `\begin{X}` runs `\X`)
 % engines: rust MAIN080 `plain` and bullets (it read no `\X`); MAIN1778 as TeX
-% expect:  a wrapper that reaches the saved command, another environment, or `\begin{X}` after it changed `\X` runs (cells fa-ff
-%          name `\begin{X}` and end: no self-call)
-% status:  GREEN, a control (SELFCALLENV: fd, fe fail when any `\begin{X}` in the wrapper keeps `{X}` ours)
+% expect:  the document's `\X` runs, whatever it names: the saved command, another environment, its own list, and `\begin{X}` stored,
+%          not reached, written or begun after `\X` changed (fa-ff, aa-aj)
+% status:  GREEN, a control (MAIN1778 and SELFCALLENV; fd, fe and aa-aj fail when a `\begin{X}` in a document's text keeps `{X}` ours)
 % preload: ar5iv.sty
 % row:     page `• la=doc; 1. lb=doc; lc=1; Key ld=doc; x le=doc; (1) lf=1; lg=plain; Theorem 1 lh=doc; li=1;`
 % row:     page `• ca=doc; 1. cb=doc; cc=1; x (2) y (3) cd=2; ce=3; • ra=doc; • rb=doc; x rc=doc; (4) rd=4;`
 % row:     page `• ta=doc; • tb=doc; 1. oa=1; 1. ob=1; oc=doc;`
-% row:     page `• fa=doc; • fb=doc; • fc=doc; 1. fd=1; fe=doc; • ff=doc; • eb=doc; 1. ea=1; Last.`
+% row:     page `• fa=doc; • fb=doc; • fc=doc; 1. fd=1; fe=doc; • ff=doc; • eb=doc; 1. ea=1;`
+% row:     page `+ aa=doc; + ab=doc; + ac=doc; + ad=doc; + ae=doc; MyDesc af=doc; R1 ag=1; R2 ah=2;`
+% row:     page `• ba=doc; 1. bb=doc; 1. bc=doc; 1. be=doc; • bh=doc; + aj=doc; Last.`
 \documentclass{article}
-\usepackage{amsmath}
+\usepackage{amsmath,etoolbox}
 \newtheorem{thm}{Theorem}
 \newcommand\way{plain}
 \newcommand\doc{\def\way{doc}}
@@ -75,5 +77,43 @@
 % the end part begins a list
 {\newenvironment{foo}{\begin{olditemize}\doc}{\end{olditemize}\begin{enumerate}\item\label{ea} ea=\ref{ea};\end{enumerate}}\let\itemize\foo \let\enditemize\endfoo
 \begin{itemize}\item eb=\way;\end{itemize}}
+% its own list, \begin{X} stored, in a branch not taken or written out
+\newcommand\isfoo[1]{\expandafter\let\csname#1\endcsname\foo \expandafter\let\csname end#1\endcsname\endfoo}
+\def\endfoo{\endlist}
+{\def\foo{\list{+}{}\doc\def\unused{\begin{itemize}}}\isfoo{itemize}
+\begin{itemize}\item aa=\way;\end{itemize}}
+{\def\foo{\list{+}{}\doc\AtEndEnvironment{zzz}{\begin{itemize}\item q\end{itemize}}}\isfoo{itemize}
+\begin{itemize}\item ab=\way;\end{itemize}}
+{\innerfalse\def\foo{\ifinner\begin{itemize}\else\list{+}{}\doc\fi}\isfoo{itemize}
+\begin{itemize}\item ac=\way;\end{itemize}}
+{\def\foo{\typeout{This is not \string\begin{itemize}.}\list{+}{}\doc}\isfoo{itemize}
+\begin{itemize}\item ad=\way;\end{itemize}}
+{\def\foo{\PackageInfo{mine}{\protect\begin{itemize} is changed}\list{+}{}\doc}\isfoo{itemize}
+\begin{itemize}\item ae=\way;\end{itemize}}
+{\def\foo{\par MyDesc \list{}{}\doc\def\unused{\begin{description}}}\isfoo{description}
+\begin{description}\item[] af=\way;\end{description}}
+\newcounter{req}
+{\newenvironment{reqlist}{\list{R\arabic{req}}{\usecounter{req}}}{\endlist}
+\newenvironment{numbered}{\typeout{Note: \string\begin{enumerate} gives requirements}\reqlist}{\endreqlist}
+\let\enumerate\numbered \let\endenumerate\endnumbered
+\begin{enumerate}\item\label{ag} ag=\ref{ag}; \item\label{ah} ah=\ref{ah};\end{enumerate}}
+% \X changed under another spelling, then \begin{X}
+{\let\texitemize\itemize \let\endtexitemize\enditemize
+\def\restore#1{\expandafter\let\csname #1\expandafter\endcsname\csname tex#1\endcsname\expandafter\let\csname end#1\expandafter\endcsname\csname endtex#1\endcsname}
+\def\foo{\endgroup\restore{itemize}\begin{itemize}\doc}\let\itemize\foo
+\begin{itemize}\item ba=\way;\end{itemize}}
+{\def\foo{\endgroup\csletcs{itemize}{enumerate}\csletcs{enditemize}{endenumerate}\begin{itemize}\doc}\let\itemize\foo
+\begin{itemize}\item bb=\way;\end{itemize}}
+{\def\foo{\endgroup\expandafter\let\csname itemize\expandafter\endcsname\csname enumerate\endcsname\expandafter\let\csname enditemize\expandafter\endcsname\csname endenumerate\endcsname\begin{itemize}\doc}\let\itemize\foo
+\begin{itemize}\item bc=\way;\end{itemize}}
+{\def\foo{\endgroup\cslet{itemize}{\enumerate}\cslet{enditemize}{\endenumerate}\begin{itemize}\doc}\let\itemize\foo
+\begin{itemize}\item be=\way;\end{itemize}}
+{\let\texitemize\itemize \let\endtexitemize\enditemize
+\def\restorelists{\csletcs{itemize}{texitemize}\csletcs{enditemize}{endtexitemize}}
+\def\foo{\endgroup\restorelists\begin{itemize}\doc}\let\itemize\foo
+\begin{itemize}\item bh=\way;\end{itemize}}
+% begun once under a flag, its own list the second time
+{\innertrue\def\foo{\ifinner\endgroup\innerfalse\begin{itemize}\else\list{+}{}\doc\fi}\isfoo{itemize}
+\begin{itemize}\item aj=\way;\end{itemize}}
 Last.
 \end{document}

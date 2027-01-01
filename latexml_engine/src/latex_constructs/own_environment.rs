@@ -120,19 +120,15 @@ pub(super) fn document_environment_runs(name: &str) -> bool {
     || runs_another_display(&start, name)
 }
 
-/// Does the environment command `cs`, whose `ours` are our names of it, mean another command by a `\let`, the
-/// document's or a file's (`\let\align\foo`; a class's `\let\subequations\CUPsub`, 2505.15463)? No lock refuses one
-/// (Perl too, Package.pm:383-390); a cleared `\X` (`\let\X\relax`) means nothing, and one that runs `itself`, the
-/// `\begin{X}`, is no copy, as in [`adds_to_native`] (2102.08340's list; TeX stops there, tex.web §274).
+/// Does the environment command `cs`, whose `ours` are our names of it, mean another command by a `\let`, the document's
+/// or a file's (`\let\align\foo`; 2505.15463), lock or no lock (Perl too, Package.pm:383-390)? A cleared `\X` means none;
+/// nor does a command of ours whose text begins `itself`, the `\begin{X}`, as the class's does not (2102.08340's list).
 fn copies_another(cs: &Token, ours: &[Token], itself: &Token) -> bool {
+  let own_text = |command: Token| move |defn: &Expandable| defn.cs == command && !from_file(defn);
   cs.with_cs_name(names_document_command)
     && !cs.defined_as(&T_CS!("\\relax"))
     && native::command_meant(cs).is_some_and(|(command, _)| {
-      // (the command's own text is read whoever wrote it; one that names `\X` too changes it first and ends,
-      // `\let\itemize\enumerate\begin{itemize}`)
-      let through = |defn: &Expandable| defn.cs == command || from_file(defn);
-      !ours.contains(&command)
-        && (!runs(cs, through, |t| t == itself) || runs(cs, through, |t| t == cs))
+      !ours.contains(&command) && !runs(cs, own_text(command), |t| t == itself)
     })
 }
 
