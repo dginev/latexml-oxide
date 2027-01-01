@@ -34,8 +34,9 @@ LoadDefinitions!({
   RawTeX!(r"\newcount\ulp@subcnt\newcount\ulp@cnt\newwrite\ulp@out\newread\ulp@in");
   RequirePackage!("hyperref");
   // pd1enc.def:82 `\DeclareTextCommand{\textCR}{PD1}{\015}` — a line break
-  // inside an annotation's text (example.tex:144).
-  DefMacro!("\\textCR", "\\newline");
+  // inside an annotation's text (example.tex:144): that character, active, which a PDF string keeps
+  // and at which the note breaks.
+  DefMacro!(T_CS!("\\textCR"), None, Tokens!(T_ACTIVE!('\r')));
   // Setup and declarations carry only PDF presentation keys.
   def_macro_noop("\\pdfcommentsetup{}")?;
   def_macro_noop("\\defineavatar{}{}")?;
@@ -52,8 +53,17 @@ LoadDefinitions!({
   // No `tex=` reversion, as the kernel's footnote note (sect03.rs): an
   // annotation is not part of the math it sits in, and the internal name
   // `\lx@pdfcomment@note{…}` must not leak into a `<Math tex=…>` attribute.
-  DefConstructor!("\\lx@pdfcomment@note{}{}", "^<ltx:note role='#1'>#2</ltx:note>",
-    mode => "text", reversion => "", sizer => sub[_whatsit] { Ok(out_of_line_size()) });
+  // The text is encoded as a PDF string (pdfcomment.sty:2801-2833 `\pc@encode@PDF`), never typeset, so nothing in it
+  // errs (1705.03368, 1706.08954). T1 prints an ASCII `_ < { |` as itself, OT1 does not. No group around it, whose braces a
+  // formula's `tex=` would keep.
+  DefMacro!(
+    "\\lx@pdfcomment@note{}{}",
+    "\\pdfstringdef\\lx@pdfcomment@text{#2}\\lx@pdfcomment@note@{#1}{\\lx@pdfcomment@text}"
+  );
+  DefConstructor!("\\lx@pdfcomment@note@{}{}", "^<ltx:note role='#1'>#2</ltx:note>",
+    mode => "text", font => { encoding => "T1" }, reversion => "",
+    before_digest => { Let!(T_ACTIVE!('\r'), T_CS!("\\newline")); },
+    sizer => sub[_whatsit] { Ok(out_of_line_size()) });
   // Single-body annotations: the text IS the note.
   DefMacro!("\\pdfcomment[]{}", "\\lx@pdfcomment@note{pdfcomment}{#2}");
   DefMacro!(
@@ -86,8 +96,7 @@ LoadDefinitions!({
   DefMacro!("\\pdftooltip[]{}{}", "#2\\lx@pdfcomment@note{tooltip}{#3}");
   // pdfcomment.sty:2255 `{pdfsidelinecomment}[opts]{comment}`: the body is
   // typeset with a side line, the comment annotates it.
-  DefEnvironment!(
-    "{pdfsidelinecomment}[]{}",
-    "<ltx:note role='pdfsidelinecomment'>#2</ltx:note>#body"
+  RawTeX!(
+    r"\newenvironment{pdfsidelinecomment}[2][]{\leavevmode\lx@pdfcomment@note{pdfsidelinecomment}{#2}}{}"
   );
 });
