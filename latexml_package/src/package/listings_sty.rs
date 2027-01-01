@@ -2854,7 +2854,7 @@ pub fn lst_scoped(result: Vec<Token>) -> Vec<Token> { lst_reclose(result, true) 
 fn lst_reclose(mut result: Vec<Token>, bracketed: bool) -> Vec<Token> {
   result.pop();
   if bracketed {
-    lst_bracket(result, T_CS!("\\endgroup"), true)
+    lst_bracket(result, T_CS!("\\endgroup"))
   } else {
     result.push(T_CS!("\\endgroup"));
     result
@@ -2892,16 +2892,12 @@ fn lst_style_hook(display: bool) -> Token {
   }
 }
 
-/// listings.sty:1743-1830: a listing runs `\lst@Init\relax` before its lines and `\lst@DeInit` after them, then
+/// listings.sty:1743-1830: a display listing runs `\lst@Init\relax` before its lines and `\lst@DeInit` after them, then
 /// its group's `closer`, so a hook a document adds to either runs where TeX runs it (LISTINLINE, LSTDISPLAYINIT;
 /// witness 2411.07667). The binding's own pair, a group, adds no markup. Its style hook (`lst_style_hook`) first.
-fn lst_bracket(lines: Vec<Token>, closer: Token, display: bool) -> Vec<Token> {
+fn lst_bracket(lines: Vec<Token>, closer: Token) -> Vec<Token> {
   let mut out = Vec::with_capacity(lines.len() + 5);
-  out.extend([
-    lst_style_hook(display),
-    T_CS!("\\lst@Init"),
-    T_CS!("\\relax"),
-  ]);
+  out.extend([lst_style_hook(true), T_CS!("\\lst@Init"), T_CS!("\\relax")]);
   out.extend(lines);
   out.extend([lst_deinit(), closer]);
   out
@@ -3362,7 +3358,8 @@ LoadDefinitions!({
     // BEGIN/END catcodes and the standard "closing brace" pairing works
     // for `\lstinline{a_word}`-style invocations. Perl reads `$init`
     // *before* the cattable swap (`listings.sty.ltxml:61` then `:289`).
-    let init = read_token()?;
+    // Past the spaces, as `\@ifnextchar\bgroup` (listings.sty:1947) reads it: `\begin{lstinline}` and a line end.
+    let init = read_non_space()?;
     let until = init.as_ref().map(|t| {
       if t.get_catcode() == Catcode::BEGIN {
         T_END!()
@@ -3438,36 +3435,8 @@ LoadDefinitions!({
 
   short_inline::define()?;
 
-  // \begin{lstinline} — environment form
-  {
-    let cs = T_CS!("\\begin{lstinline}");
-    let params = parse_parameters("OptionalKeyVals:LST", &cs, true)?;
-    let expansion: Option<ExpansionBody> = Some(ExpansionBody::Closure(Rc::new(
-      move |args: Vec<ArgWrap>| {
-        let kv = args.into_iter().next().unwrap_or_default();
-        bgroup();
-        assign_value("current_environment", Stored::String(pin("lstlisting")), None);
-        def_macro(T_CS!("\\@currenvir"), None, mouth::tokenize_internal(TeXString::assembled("lstlisting".into())), None)?;
-        let text = listings_read_raw_lines("lstinline");
-        let _ = &kv; // lstActivate placeholder
-        // Perl #2824: mark inline (local to the bgroup) so frame/bg are skipped.
-        assign_value("LISTINGS_INLINE", Stored::Bool(true), None);
-        let mut lines = Vec::new();
-        lines.extend(lst_process_inline(&text));
-        if let Some(Stored::Tokens(post)) = lookup_value("LISTINGS_POSTAMBLE") {
-          lines.extend(post.unlist());
-        }
-        // The `\lst@Init`/`\lst@DeInit` bracket, as `\lx@lstinline` (the lines are already read); the closer
-        // balances the bgroup, align-neutral.
-        let result = lst_bracket(lines, T_CS!("\\lx@hidden@egroup"), false);
-        lst_unread_end("lstinline");
-        Ok(Tokens::new(result))
-      }
-    )));
-    def_macro(cs, params, expansion, None)?;
-    DefMacro!(T_CS!("\\end{lstinline}"), None, Tokens!());
-    DefMacro!(T_CS!("\\endlstinline"), None, Tokens!());
-  }
+  // `\begin{lstinline}` is LaTeX's `\begin` running this command (latex.ltx `\begin`: `\csname#1\endcsname`); listings.sty
+  // has no such environment, and Perl's (listings.sty.ltxml:90-95) took raw lines (2612.17342; KNOWN_PERL_ERRORS #1748).
 
   // \lstlisting — block listing environment. listings.sty:2275 makes `lstlisting` a `\lstnewenvironment`, whose options
   // are read under `\lst@setcatcodes` (:2206). Perl defines `\begin{lstlisting}` alone (listings.sty.ltxml:115), so a

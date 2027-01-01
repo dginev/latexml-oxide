@@ -1,5 +1,20 @@
+## Rows
+
+v0.8.2:
+
+  - VERBTABULARYEOL — [bindings] `\verb|a⏎b|` in a `tabulary` or `xltabular` cell errs "\verb ended by end of line" and
+    loses the code after it; both packages let `\verb` to `\TX@verb` (tabulary.sty:62, xltabular.sty:29), as our
+    `tabularx` and `tabu` do; minimal input `\begin{tabulary}{8cm}{lL}a & \verb|b⏎c| \\\end{tabulary}`; no paper seen; 1
+
 ## Notes
 
   - LSTINLINEEOLCOLLECTED: a line end is a space for `\lstinline` where TeX has read the body as an argument (amsmath,
     tabularx, tabulary, tabu, xltabular), and listings' Error where it reads the file (a paragraph, `tabular`,
-    `equation`, `aligned`). `listings_sty.rs` `lst_body_is_collected`.
+    `equation`, `aligned`). `listings_sty.rs` `lst_body_is_collected`. Left: a `%` in a listing in such a body is a
+    comment to TeX (`\begin{align*}a &= \lstinline{b % c⏎d}\end{align*}`), code to ours; no paper seen.
+  - `{lstinline}` typed with its code on lines of its own and no delimiter is an Error, as in TeX (the code's first
+    character is the delimiter); no use of `\begin{lstinline}` in the 2,252 listings papers of the census.
+
+## Closes
+
+- LSTINLINEENV — `\begin{lstinline}` runs the command (2612.17342: the code of each `\pl` is back).

@@ -1,2 +1,2 @@
-  - **`\lstinline` over a line end in an `align` keeps its code**: no false Error (a regression) where amsmath, tabularx
-    and their like read the body first, and the line end is a space there and in any argument.
+  - **Inline listings keep their code**: `\begin{lstinline}` is `\lstinline` in a group, as in LaTeX, and no longer loses
+    what follows; `\lstinline` over a line end in an `align` or `tabularx` is whole (a regression), the line end a space.
