@@ -1413,6 +1413,12 @@ LoadDefinitions!({
     DefMacro!("\\refname", "References");
   }
   def_macro_noop("\\bibsection")?;
+  // natbib.sty:1063 `\renewenvironment{thebibliography}`: a definition made before natbib loads (2104.10674's, in the
+  // preamble of a class that has none) ends there; the kernel's environment stands for natbib's.
+  if current_origin() != DefinitionOrigin::Borrowed {
+    Let!("\\thebibliography", "\\lx@kernel@thebibliography");
+    Let!("\\endthebibliography", "\\saved@endthebibliography");
+  }
   // natbib.sty:1089 `\let\bibpreamble\@empty`, typeset by its `thebibliography` after the heading
   // (:1063-1066): the kernel bibliography's `\lx@bibliography@preamble` (sect11.rs) is it. Perl
   // defines it empty and never typesets it (natbib.sty.ltxml:454; KPE #325).
