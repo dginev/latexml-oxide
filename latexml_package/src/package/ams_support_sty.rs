@@ -1,4 +1,7 @@
-use latexml_core::common::font::defsize;
+use latexml_core::{
+  common::font::defsize,
+  definition::origin::{DefinitionOrigin, OriginGuard},
+};
 
 use crate::prelude::*;
 
@@ -366,6 +369,17 @@ LoadDefinitions!({
   // ", " (KNOWN_PERL_ERRORS #959). The one empty-year test, the amsart variant's too (`amsart_class_internals`).
   DefMacro!("\\lx@ams@add@copyright{}{}", "\\if\\relax\\detokenize{#1}\\relax\\else\\lx@add@copyright{#1, #2}\\fi");
   DefMacro!("\\copyrightinfo{}{}", "\\lx@ams@add@copyright{#1}{#2}");
+
+  // amsart.cls:723, :831 (amsbook.cls:554, :1382; amsproc.cls:674, :768) set the copyright and the date, which the
+  // frontmatter holds: nothing more where a paper's own page calls them (1912.09347, 2203.07959; math0505518, math0602226).
+  def_macro_noop("\\@setcopyright")?;
+  def_macro_noop("\\@setdate")?;
+  // amsart.cls:1059 (amsbook.cls:838, amsproc.cls:996): what follows a heading's number, made by the heading itself; a
+  // paper's own definition is the first, as in the class.
+  {
+    let _guess = OriginGuard::new(DefinitionOrigin::Fallback);
+    def_macro_noop("\\@secnumpunct")?;
+  }
 
   def_macro_noop("\\pagespan{}{}")?; // ?
   DefMacro!("\\PII{}",  "\\lx@add@classification[scheme=PII]{#1}");
