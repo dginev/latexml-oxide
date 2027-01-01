@@ -1,0 +1,26 @@
+% mechanism: a cell's `cmd=`, `preto=`, `appto=` reads the column's own template and the text and gives them back; given back as an
+%          expansion, `p`'s unmatched `{` counted twice (tex.web §324), and the row's `\\` ended nothing
+% witness: 2605.29749
+% oracle:  pdflatex 0 `!`, every row: "A [a1]", "B [a2]", "C [a3]"; "D <b1", …; "G c1>", …; "[J] [d1]", …; "M [e1", "e2]", "N [n]", "O [e4]"
+% engines: rust MAIN080, MAIN1803 21 Errors ("Missing } inserted"), every second row lost
+% status:  RED (MAIN1803) -> GREEN (SANDSINGLES)
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     count 16 `<tr `
+% row:     page `A [a1] B [a2] C [a3] D ¡b1 E ¡b2 F ¡b3 G c1¿ H c2¿ I c3¿ [J] [d1] [K] [d2] [L] [d3] M [e1 e2] N`
+% row:     page `O [e4]`
+\documentclass{article}
+\usepackage{array,tabularray}
+\newcommand{\q}[1]{[#1]}
+\begin{document}
+\begin{tblr}{colspec={cp{1cm}},column{2}={cmd=\q}} A & a1 \\ B & a2 \\ C & a3 \\ \end{tblr}
+
+\begin{tblr}{colspec={cm{1cm}},column{2}={preto={<}}} D & b1 \\ E & b2 \\ F & b3 \\ \end{tblr}
+
+\begin{tblr}{colspec={cb{1cm}},column{2}={appto={>}}} G & c1 \\ H & c2 \\ I & c3 \\ \end{tblr}
+
+\begin{tblr}{colspec={cp{1cm}},cells={cmd=\q}} J & d1 \\ K & d2 \\ L & d3 \\ \end{tblr}
+
+\begin{tblr}{colspec={cp{1cm}},column{2}={cmd=\q}} M & {e1\\e2} \\ N & \begin{tabular}{c}n\end{tabular} \\ O & e4 \end{tblr}
+\end{document}

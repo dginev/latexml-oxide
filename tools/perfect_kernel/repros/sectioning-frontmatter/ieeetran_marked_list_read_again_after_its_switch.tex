@@ -1,0 +1,20 @@
+% mechanism: a marked list of an IEEEtran `\author` is cut by the branch its conditional takes when it is read, and read again at
+%   `\maketitle` where that branch changed (IEEEtran.cls:4886 only stores the body): the switch of the first cut is no Error then
+% oracle:  pdflatex 0 `!`, "∗ Univ A / † X"
+% engines: rust MAIN1814 1 Error ("changed after the affiliations it chooses were read") and "Univ B"; 0.8.0 right
+% expect:  0 errors, Bob Brown's affiliation "X"
+% status:  GREEN (AUTHORSLOST)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `</sup>X</contact>`
+% row:     lacks `Univ B`
+\documentclass[conference]{IEEEtran}
+\newif\ifanon
+\title{T}
+\author{\IEEEauthorblockN{Ann Able\IEEEauthorrefmark{1}, Bob Brown\IEEEauthorrefmark{2}}%
+\IEEEauthorblockA{\IEEEauthorrefmark{1}Univ A \\ \IEEEauthorrefmark{2}\ifanon X\else Univ B\fi}}
+\begin{document}
+\anontrue
+\maketitle
+Body.
+\end{document}

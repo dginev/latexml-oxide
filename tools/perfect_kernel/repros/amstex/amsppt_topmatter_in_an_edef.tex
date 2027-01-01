@@ -1,0 +1,27 @@
+% witness: synthetic (label.def and papers write `\toks@\expandafter{\topmatter}\edef\topmatter{…}`; the top matter given twice)
+% oracle:  pdftex this file: 0 errors, both authors, two added lines
+% engines: rust MAIN1809 2 E
+% expect:  0 errors, both authors
+% status:  RED (MAIN1809) -> GREEN (AMSPPTSTORES)
+% row:     count 2 `<creator `
+% row:     has `<personname>Ann Smith</personname>`
+% row:     has `<personname>Bob Jones</personname>`
+% row:     count 2 `<p class="ltx_align_center">An added line</p>`
+\input amstex
+\input amsppt.sty
+\catcode`\@=11
+{\toks@\expandafter{\topmatter}\global\edef\topmatter{\noexpand\wlog{x}\the\toks@}}
+\def\author#1\endauthor{\global\setbox\authorbox@\vbox{\tenpoint\smc\raggedcenter@ #1\endgraf}}
+\expandafter\let\csname theirs\endcsname\endtopmatter
+\def\endtopmatter{\csname theirs\endcsname \centerline{An added line}}
+\catcode`\@=\active
+\topmatter
+\title One\endtitle
+\author Ann Smith\endauthor
+\endtopmatter
+\topmatter
+\author Bob Jones\endauthor
+\endtopmatter
+\document
+Body words.
+\enddocument

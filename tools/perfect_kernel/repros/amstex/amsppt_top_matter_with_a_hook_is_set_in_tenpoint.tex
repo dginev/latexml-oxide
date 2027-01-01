@@ -1,0 +1,17 @@
+% witness: synthetic (as amsppt_top_matter_is_set_in_tenpoint, where a hook sets the front matter at `\endtopmatter`)
+% oracle:  pdftex this file: 0 errors; title and author in the 10pt fonts, the hook's line in `\eightit`
+% engines: rust MAIN1814 the hook absent; AMSPPTSTORESr0 title and author italic at fontsize="80%"
+% expect:  0 errors, the front matter in the document's font, the hook in the one it met
+% status:  RED (AMSPPTSTORESr0) -> GREEN (AMSPPTSTORESr1)
+% row:     has `<title>Title words</title>`
+% row:     has `<personname>Ann Smith</personname>`
+% row:     has `<text font="italic" fontsize="80%">A journal</text>`
+% row:     has `>Body words.</p>`
+\input amstex
+\documentstyle{amsppt}
+\def\pretitle{\centerline{A journal}}
+\eightpoint\it
+\topmatter\title Title words\endtitle\author Ann Smith\endauthor\endtopmatter
+\document
+Body words.
+\enddocument

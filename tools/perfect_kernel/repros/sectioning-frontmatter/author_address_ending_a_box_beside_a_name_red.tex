@@ -1,0 +1,13 @@
+% mechanism: two boxes of a title page side by side: the line reader ends a line at `\\` only, so the last line of one box and the
+%   first of the next are one, and its address goes to that line's only name (`resolver/lines.rs`, `owner:only-author`)
+% witness: 2504.14368, 2608.07323, 2609.13477, 2507.16782, 2608.20172
+% oracle:  pdflatex 0 errors, "ann@a.edu" under "Ann Able", "bob@b.edu" under "Bob Baker"
+% engines: MAIN1814 and 0.8.0 both addresses with Bob Baker
+% expect:  each address with its own name
+% status:  RED (row EMAILBESIDENAME)
+\documentclass{article}
+\title{T}
+\author{\begin{tabular}[t]{c}Ann Able\thanks{One.}\\Univ A\\ann@a.edu\end{tabular}\hspace{1cm}\begin{tabular}[t]{c}Bob Baker\thanks{Two.}\\Univ B\\bob@b.edu\end{tabular}}
+\begin{document}
+\maketitle
+\end{document}

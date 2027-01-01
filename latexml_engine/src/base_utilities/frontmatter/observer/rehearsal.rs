@@ -88,6 +88,15 @@ fn cell_ends() {
 /// A note's text begins (`1`) or ends (`-1`) in the rehearsal ([`cell_ends`]).
 fn note_text(step: i32) { NOTE_TEXT.with(|depth| depth.set((depth.get() + step).max(0))); }
 
+/// A note's text begins: LaTeX sets it outside the table its mark stands in, where `\\` is a line break (`\@parboxrestore`,
+/// latex.ltx:16288, :17658) and `\tabularnewline` is `\relax` (:16589): never a row's end of an inner tabular, which lost every
+/// author after it (2504.14368, 2510.24601, 2505.13819, 2605.26969, 2601.12493, 2505.04147, 2609.32661).
+fn note_text_begins() {
+  note_text(1);
+  let_i(&T_CS!("\\\\"), &T_CS!(ROW_BREAK), None);
+  let_i(&T_CS!("\\tabularnewline"), &TOKEN_RELAX, None);
+}
+
 /// The footnote number a rehearsal's notes reached so far: `\c@footnote` at its start and the steps its notes made
 /// (`FOOTNOTE_STEPS`, the counter itself unstepped); `None` outside a rehearsal
 /// (`latex_constructs::title_note_number`).
@@ -254,11 +263,11 @@ pub(in crate::base_utilities) fn load() -> Result<()> {
   // words' spaces, which math mode skipped ("Thefirsttwoauthorscontributedequally").
   // (a `\\` in a note's text, `\sthanks{Corresponding Author. \newline …}` (2208.01916), ends no cell: the text is no part
   // of the `\@author` tabular, its mark printed after it, `cell_ends`)
-  DefConstructor!("\\lx@fm@obs@note []{}", "", bounded => true, mode => "text", before_digest => { note_text(1); }, after_digest => sub[_whatsit] { note_text(-1); }, properties => sub[args] { note_properties(args.first().and_then(|a| a.as_ref())) });
-  DefConstructor!("\\lx@fm@obs@fnnote []{}", "", bounded => true, mode => "text", before_digest => { note_text(1); }, after_digest => sub[_whatsit] { note_text(-1); }, properties => sub[args] { note_properties(args.first().and_then(|a| a.as_ref())) });
+  DefConstructor!("\\lx@fm@obs@note []{}", "", bounded => true, mode => "text", before_digest => { note_text_begins(); }, after_digest => sub[_whatsit] { note_text(-1); }, properties => sub[args] { note_properties(args.first().and_then(|a| a.as_ref())) });
+  DefConstructor!("\\lx@fm@obs@fnnote []{}", "", bounded => true, mode => "text", before_digest => { note_text_begins(); }, after_digest => sub[_whatsit] { note_text(-1); }, properties => sub[args] { note_properties(args.first().and_then(|a| a.as_ref())) });
   // `\footnotetext`: the text of a mark printed elsewhere, no step; its `number` the note's, `[<n>]` or the counter's
   // value (latex.ltx `\@xfootnotenext`, `\footnotetext` sets `\@thefnmark` from `\c@footnote` as it stands)
-  DefConstructor!("\\lx@fm@obs@notetext []{}", "", bounded => true, mode => "text", before_digest => { note_text(1); }, after_digest => sub[_whatsit] { note_text(-1); }, properties => sub[args] {
+  DefConstructor!("\\lx@fm@obs@notetext []{}", "", bounded => true, mode => "text", before_digest => { note_text_begins(); }, after_digest => sub[_whatsit] { note_text(-1); }, properties => sub[args] {
     Ok(match note_number(args.first().and_then(|a| a.as_ref())) {
       Some(value) => stored_map!("fnvalue" => Stored::String(pin(value.to_string()))),
       None => SymHashMap::default(),
@@ -287,7 +296,7 @@ pub(in crate::base_utilities) fn load() -> Result<()> {
       let value = FOOTNOTE_BASE
         .with(Cell::get)
         .saturating_add(FOOTNOTE_STEPS.with(Cell::get));
-      out.extend([T_CS!("\\begingroup"), T_CS!("\\c@footnote"), T_OTHER!("=")]);
+      out.extend([T_CS!("\\begingroup"), T_CS!(FOOTNOTE_COUNTER), T_OTHER!("=")]);
       out.extend(Explode!(value));
       out.push(T_CS!("\\relax"));
     }
@@ -450,7 +459,7 @@ pub fn printed_footnote_mark(value: i64) -> Result<String> {
   if footnote_counter().is_none() {
     return Ok(value.to_string());
   }
-  let mut print = vec![T_BEGIN!(), T_CS!("\\c@footnote")];
+  let mut print = vec![T_BEGIN!(), T_CS!(FOOTNOTE_COUNTER)];
   print.extend(Explode!(value));
   print.extend([T_CS!("\\relax"), T_CS!(THEFOOTNOTE), T_END!()]);
   let mut text = String::new();
@@ -613,11 +622,14 @@ thread_local! {
   static FOOTNOTE_BASE_DEFINED: Cell<bool> = const { Cell::new(false) };
 }
 
+/// The register of the footnote counter, which the title's notes step.
+const FOOTNOTE_COUNTER: &str = "\\c@footnote";
+
 /// `\\c@footnote`'s value, `None` where the format has no such register: what the bare marks print from, which the
 /// rehearsal reads at its start and the field notes after each invocation printing nothing (`field_notes::FieldNotes::
 /// counter_moves`).
 pub(super) fn footnote_counter() -> Option<i64> {
-  match lookup_definition(&T_CS!("\\c@footnote")) {
+  match lookup_definition(&T_CS!(FOOTNOTE_COUNTER)) {
     Ok(Some(defn)) if defn.is_register() => defn.value_of(Vec::new()).map(NumericOps::value_of),
     _ => None,
   }

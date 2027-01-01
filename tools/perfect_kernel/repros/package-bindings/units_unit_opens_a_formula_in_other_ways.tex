@@ -1,0 +1,14 @@
+% mechanism: a formula that `\unit`'s bare text argument leaves open may be opened with `\(` or with a `\let` copy of a shift
+% witness: synthetic; beside units_unit_leaves_a_formula_open.tex (1602.08884)
+% oracle:  units.sty:51 `{#2}`: no group. pdflatex 0 `!`: each time "6 keVee" and upright words after it
+% engines: MAIN080 0 Errors; MAIN1814 and the first head of SANDSINGLES 4, the words after a unit in math letters
+% status:  RED (MAIN1814) -> GREEN (SANDSINGLES round 1)
+% row: errors 0
+% row: warnings 0
+% row: has `<p>Peak at 6 keV<sub><text font="italic">ee</text></sub> is open. Next: 6 keV<sub><text font="italic">ee</text></sub> is let. Then: 6 keV<sub><text font="italic">ee</text></sub> is both.</p>`
+\documentclass{article}
+\usepackage[tight]{units}
+\let\D=$ \let\O=\( \let\C=\)
+\begin{document}
+Peak at \unit[6]{keV\(_{ee}}\) is open. Next: \unit[6]{keV\D_{ee}}\D{} is let. Then: \unit[6]{keV\O_{ee}}\C{} is both.
+\end{document}

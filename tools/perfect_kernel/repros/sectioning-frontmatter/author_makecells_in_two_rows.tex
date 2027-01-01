@@ -1,0 +1,20 @@
+% The fill a column prints past its cell stands at the cell's first command, before the text: an entry ended there held
+% `\makecell` without its argument.
+% witness: 2504.14368
+% oracle:  pdflatex 0 errors, every name and address printed
+% engines: MAIN1803 11 Errors ("Attempt to close boxing group"), Cid Clay and Dan Dole lost; 0.8.0 loses them without an Error
+% expect:  no Error, both names printed (as lines of the first author, which the reading makes of a later row)
+% status:  RED (MAIN1803) -> GREEN
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     warnings 3
+% row:     count 1 `<creator `
+% row:     has `role="affiliation">Cid Clay</contact>`
+% row:     has `role="affiliation">Dan Dole</contact>`
+\documentclass{article}
+\usepackage{makecell}
+\title{T}
+\author{\begin{tabular}{cc}\makecell{Ann Able$^*$ \\ Univ A \\ \texttt{\small ann@a.edu}} \\ \multicolumn{2}{c}{\makecell{Cid Clay \\ Univ C \\ \texttt{\small cid@c.edu}}} \\ \makecell[l]{\textbf{Dan Dole} \\ Univ D}\end{tabular}}
+\begin{document}
+\maketitle
+\end{document}

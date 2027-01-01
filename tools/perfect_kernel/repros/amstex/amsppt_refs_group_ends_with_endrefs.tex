@@ -1,0 +1,20 @@
+% witness: synthetic (amsppt.sty:862-875: `\Refs` is `\begingroup`, `\endRefs` `\endgroup`)
+% oracle:  pdftex this file: 0 errors, "After before."
+% engines: rust MAIN1809 0 E, "After inside."
+% expect:  a definition made among the references ends with them
+% status:  RED (MAIN1809) -> GREEN (AMSPPTSTORES)
+% row:     has `<p>After before. <text font="italic">Slanted</text></p>`
+% row:     has `<text font="italic">still</text>`
+% row:     count 2 `<bibliography `
+\input amstex
+\documentstyle{amsppt}
+\document
+\def\a{before}
+\Refs
+\def\a{inside}
+\ref\key 1\by \a\paper First\endref
+\endRefs
+After \a.
+{\it Slanted
+\Refs \ref\key 2\by Two\paper Second\endref \endRefs still}
+\enddocument

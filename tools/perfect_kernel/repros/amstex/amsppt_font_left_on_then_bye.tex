@@ -1,0 +1,19 @@
+% witness: synthetic (amsppt_font_left_on_reaches_no_top_matter ended by `\bye`)
+% oracle:  pdftex this file: 0 errors, title, author and address in roman
+% engines: rust MAIN1809 0 E, title and author lost
+% expect:  as `\enddocument`
+% status:  RED (MAIN1809) -> GREEN (AMSPPTSTORES)
+% row:     has `<title>Title words</title>`
+% row:     has `<personname>Ann Smith</personname> <contact name="Address: " role="address">First Street</contact>`
+\input amstex
+\documentstyle{amsppt}
+\font\fin=lasy8
+\topmatter
+\title Title words\endtitle
+\author Ann Smith\endauthor
+\address First Street\endaddress
+\endtopmatter
+\document
+Body. \hfill \fin 2
+
+\bye
