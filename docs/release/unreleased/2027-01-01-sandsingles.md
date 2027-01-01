@@ -1,3 +1,3 @@
-- Citations under `apacite`'s option `natbibapa` stand in the order of the reference list, a renamed copy of `apacite` is read whole, and `\textcolor{…}&`
-  at the head of a table cell no longer merges cells; `tblr` tables with a command on a last `p` column keep every row.
-- Smaller repairs: `\\` in an `amsppt` title without LaTeX, `\endfrontmatter` under `elsart`, and the lengths of an old `fancyheadings.sty` shipped with a paper.
+  - **Citations under `apacite`'s `natbibapa`** stand in the order of the reference list, also in a renamed copy of the package;
+    `tblr` keeps every row after a command on a last `p` column; `\\` breaks an `amsppt` title without LaTeX; `\endfrontmatter`
+    exists under `elsart`, and an old `fancyheadings.sty` beside a paper has its lengths.
