@@ -1,0 +1,20 @@
+% mechanism: `\begin{frontmatter}` is the binding's own and runs no `\frontmatter`: where the document replaces the environment its
+%          `\end{center}` must not run alone
+% witness: synthetic (2408.03242 does so under elsarticle, with empty halves)
+% oracle:  elsart.cls is not in TeX Live, so no pdflatex run of the tree; with the copy of 0708.3431 beside it pdflatex has 0 `!`
+%          and the same words
+% engines: MAIN080 and MAIN1814 0 Errors; the first head of SANDSINGLES 2 (the `\end{center}`)
+% status:  RED (35094bab1) -> GREEN (SANDSINGLES round 1)
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<title>A Title</title>`
+% row:     has `<p xml:id="p1.1">Body words.</p>`
+\documentclass{elsart}
+\renewenvironment{frontmatter}{\begin{center}}{\end{center}}
+\begin{document}
+\begin{frontmatter}
+\title{A Title}\author{Ann Author}
+\end{frontmatter}
+Body words.
+\end{document}

@@ -1,0 +1,17 @@
+% A class whose `\bibliographystyle` writes `\bibstyle{…}` with `\protected@write`: ours writes only a text that holds a
+% `\newlabel` (sect13.rs `\protected@write`), so the style is not read, as it is from a plain `\write`.
+% oracle: pdflatex + bibtex (twice), 0 `!`: "See [1], [2]. End."; [1] Dirk Dan. Fourth, 2004. [2] Anna Ann. First, 2001.
+% status: RED on MAIN1803, 0.8.0 and this batch (list ann dan, "D. Dan", one Warning); row AUXPROTSTYLE. No paper seen.
+\begin{filecontents*}[overwrite]{style_written_by_protected_write_red.bib}
+@misc{ann, author={Ann, Anna}, title={First}, year={2001}}
+@misc{dan, author={Dan, Dirk}, title={Fourth}, year={2004}}
+\end{filecontents*}
+\documentclass{article}
+\makeatletter
+\def\bibliographystyle#1{\protected@write\@auxout{}{\string\bibstyle{#1}}}
+\makeatother
+\begin{document}
+See \cite{dan}, \cite{ann}. End.
+\bibliographystyle{unsrt}
+\bibliography{style_written_by_protected_write_red}
+\end{document}

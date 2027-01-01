@@ -886,9 +886,14 @@ LoadDefinitions!({
   // 2511.18538, 2405.19536 (multibib's `\AtBeginDocument` fires `\NAT@set@cites`).
   // It also gives the document natbib's `\@citex[pre][post]{keys}`, which commands of its own call (repro
   // index-bib/natbib_citex_called_by_a_documents_own_command; copernicus.cls:1969 lets it to `\NAT@citex` itself).
+  // A class's own `\setcitestyle` (nimeart.cls:306, jfp-epi.cls:375) sets the flag, not `CITE_STYLE`: under the author-year
+  // marks we then print, the letter tells two works apart (2611.24984).
+  DefConditional!("\\iflx@NAT@numbered@marks", {
+    matches!(cite_style().as_str(), "numbers" | "super")
+  });
   RawTeX!(
-    r"\def\NAT@set@cites{\ifNAT@numbers\let\@citex\NAT@citexnum\def\natexlab##1{}\else
-\let\@citex\NAT@citex\def\natexlab##1{##1}\fi}"
+    r"\def\NAT@set@cites{\def\natexlab##1{##1}\ifNAT@numbers\let\@citex\NAT@citexnum
+\iflx@NAT@numbered@marks\def\natexlab##1{}\fi\else\let\@citex\NAT@citex\fi}"
   );
   def_macro_noop("\\NAT@@setcites")?;
   // natbib.sty:344-345: split a `key=value` option word (acmart-tagged calls it;

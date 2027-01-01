@@ -1,0 +1,31 @@
+% mechanism: expansion-primitives; ways a list of equal items waits in memory while the Mouth stands still: a token register
+%          (`\the`, `\everypar`), an argument in an argument, `\footnote`, `\prg_replicate:nn`, a recursion eating a list, one
+%          macro three times (each time longer than a hold, so the input fills again inside the run's list)
+% witness: synthetic; 2610.13704's stored path is `cycle_guard_stored_path_replayed`
+% oracle:  pdflatex 0 errors, the seven keys (tex.web 323, 357: a token list is read to its end)
+% engines: rust MAIN1810 = Fatal:Stomach:Recursion at the first cell, and for each cell alone. Also Fatal there and clean here, not
+%          repeated as cells: a macro's body, `\parbox`, `\sbox`, `\resizebox`, `\caption`, a pgf `\foreach` inside a path
+% expect:  0 errors, 0 warnings, 0 fatals; every key (OD #538)
+% status:  RED (MAIN1810) -> GREEN (PENDINGLOW)
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     has `register=ok; everypar=ok; nested=ok; footnote=ok; replicate=ok; eat=ok; chunks=ok; After.`
+\documentclass{article}
+\long\def\keep#1{#1}
+\newcount\n
+% \fill{N}{items}: \toks0 holds the items 2^N times
+\long\def\fill#1#2{\toks0{#2}\n=0 \loop\ifnum\n<#1
+  \toks0\expandafter\expandafter\expandafter{\expandafter\the\expandafter\toks\expandafter0\the\toks0}\advance\n1 \repeat}
+% \hand{before}{after}: the items as tokens between the two
+\long\def\hand#1#2{\edef\next{\unexpanded{#1}\the\toks0 \unexpanded{#2}}\next}
+\begin{document}
+{\fill{16}{\hbox{}\kern1pt}\setbox0\vbox{\the\toks0}}register=ok;
+{\fill{16}{\hbox{}\kern1pt}\setbox0\vbox{\everypar\toks0 \leavevmode}}everypar=ok;
+{\fill{16}{\hbox{}\kern1pt}\setbox0\vbox{\edef\next{\noexpand\keep{\noexpand\keep{\the\toks0}}}\next}}nested=ok;
+{\fill{14}{a\hbox{}b\hbox{}c\hbox{}d\hbox{}e\hbox{}f\hbox{}}\setbox0\vbox{\edef\next{\noexpand\footnote{\the\toks0}}\next}}footnote=ok;
+{\setbox0\vbox{\ExplSyntaxOn\prg_replicate:nn{60000}{\hbox{}\kern1pt}\ExplSyntaxOff}}replicate=ok;
+{\def\eat#1{\ifx#1\relax\else abcdefghijkl\expandafter\eat\fi}\fill{14}{a}\setbox0\vbox{\hand{\eat}{\relax}}}eat=ok;
+{\fill{14}{a\hbox{}b\hbox{}c\hbox{}d\hbox{}}\edef\store{\the\toks0}\setbox0\vbox{\store\store\store}}chunks=ok;
+After.
+\end{document}

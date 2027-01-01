@@ -1,0 +1,18 @@
+% mechanism: expansion-primitives; a font size defined without `\makeatletter`: `\@setfontsize` is `\@` and eleven letters,
+%          then the macro calls itself
+% witness: 2006.12135, 2505.10878, 2509.00968, 2604.23803
+% oracle:  pdflatex "! TeX capacity exceeded, sorry [input stack size=10000]"
+% engines: rust MAIN1810, PENDINGLOW = Fatal:Stomach:Recursion "a window of 12 box(es)", within a second; 0.8.0, whose windows
+%          ended at 10, = Fatal:Timeout:PushbackLimit
+% expect:  the same Fatal: an endless loop's pending input settles at a low, and then the hold runs out (OD #538)
+% status:  CONTROL (Fatal before and after)
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     fatals 1
+% row:     lacks `After.`
+\documentclass{article}
+\newcommand\notsotiny{\@setfontsize\notsotiny{5.5}{6.5}}
+\begin{document}
+a {\notsotiny b}
+After.
+\end{document}

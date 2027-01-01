@@ -49,10 +49,18 @@ LoadDefinitions!({
   declare_frontmatter_conventions(&FRONTMATTER_CONVENTIONS);
   // Frontmatter environment (Perl PR #2767)
   DefPrimitive!(T_CS!("\\begin{frontmatter}"), None, None);
-  DefPrimitive!(T_CS!("\\end{frontmatter}"), None, None);
+  // (run by name, as documents extend it: 2606.06896; Perl has the environment's end alone. Not while `\frontmatter` is
+  // the document's: `\begin{frontmatter}` runs none of it, and its `\end{center}` would stand alone)
+  Let!("\\endfrontmatter", "\\@empty");
+  DefMacro!(T_CS!("\\end{frontmatter}"), None, r"\ifx\frontmatter\@empty\expandafter\endfrontmatter\fi");
   // The environment's begin macro, which `\newenvironment{frontmatter}{}{\maketitle}` (elsarticle.cls:1303) defines
   // empty: a bare `\frontmatter` before `\maketitle` is a no-op (1111.1604, 2007.04268, 1309.1731), as OmniBus's.
   Let!("\\frontmatter", "\\@empty");
+  // Locked against the class and package files, as the kernel's `\endabstract` (sect05.rs): a journal style's copy runs
+  // elsart.cls's internals, which are not here (yjsco.sty:206: math0510615, 0708.3431, 1109.3656; adnd.sty:354: 0904.2362,
+  // 0905.2086, 0907.1629, 0909.0864).
+  AssignValue!("\\frontmatter:locked@files" => true, Some(Scope::Global));
+  AssignValue!("\\endfrontmatter:locked@files" => true, Some(Scope::Global));
 
   // The author block: elsart.cls's, elsarticle.cls's and ifacconf.cls's (`define_author_block`).
   define_author_block()?;

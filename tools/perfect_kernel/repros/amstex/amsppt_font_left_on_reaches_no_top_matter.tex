@@ -1,0 +1,19 @@
+% witness: math0312117, math0502011, math0312180 (a symbol font left on by the last paragraph)
+% oracle:  pdftex this file: 0 errors, title, author and address in roman
+% engines: rust MAIN1809 0 E, title, author and address mapped through the symbol font, so lost
+% expect:  all in roman (`\enddocument`, amsppt.sty:1091-1098)
+% status:  RED (MAIN1809) -> GREEN (AMSPPTSTORES)
+% row:     has `<title>Title words</title>`
+% row:     has `<personname>Ann Smith</personname> <contact name="Address: " role="address">First Street</contact>`
+\input amstex
+\documentstyle{amsppt}
+\font\fin=lasy8
+\topmatter
+\title Title words\endtitle
+\author Ann Smith\endauthor
+\address First Street\endaddress
+\endtopmatter
+\document
+Body. \hfill \fin 2
+
+\enddocument

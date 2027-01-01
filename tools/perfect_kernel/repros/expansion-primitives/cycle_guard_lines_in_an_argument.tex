@@ -1,11 +1,12 @@
 % witness: synthetic (CYCLEMOUTHPOS): equal lines inside a macro's argument, read whole before the first box
 % oracle:  pdflatex 0 errors, "After."
 % engines: rust 0.8.0, MAIN1790, CYCLEMOUTHPOS = Fatal:Stomach:Recursion "a window of 5 box(es)"
-% expect:  0 errors, 0 fatals; "After."
-% status:  RED (catalog only, row CYCLEARGBODY; no guard)
+% expect:  0 errors, 0 fatals; "After." (OD #538)
+% status:  RED (0.8.0, MAIN1810) -> GREEN (PENDINGLOW)
 % preload: ar5iv.sty
-% wanted:  errors 0
-% wanted:  has `After.`
+% row:     errors 0
+% row:     warnings 0
+% row:     has `Before. After.`
 \documentclass{article}
 \newwrite\w \newcount\n
 \def\id#1{#1}\def\gobble#1{}\def\gob{\expandafter\gobble\string}

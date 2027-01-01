@@ -1,0 +1,27 @@
+% mechanism: `\end{frontmatter}` runs `\endfrontmatter` by name; a journal's style writes it anew with elsart.cls's internals,
+%          which the binding does not have: locked against the files, as the kernel's `\endabstract`
+% witness: math0510615, 0708.3431, 1109.3656 (yjsco.sty:206), 0904.2362, 0905.2086, 0907.1629, 0909.0864 (adnd.sty:354)
+% oracle:  elsart.cls is not in TeX Live, so no pdflatex run of the tree; with the copy of 0708.3431 beside it pdflatex has 0 `!`,
+%          the title, the author, the address, the abstract, "Body words."
+% engines: MAIN080 and MAIN1814 0 Errors; the first head of SANDSINGLES 5, "\n@author = \c@author" in the page
+% status:  RED (35094bab1) -> GREEN (SANDSINGLES round 1)
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<title>A Title</title>`
+% row:     has `<p xml:id="abstract1.1">Words of the abstract.</p>`
+% row:     has `<p xml:id="p1.1">Body words.</p>`
+% row:     lacks `@author`
+\begin{filecontents}[overwrite]{myjnl.sty}
+\ProvidesPackage{myjnl}
+\def\endfrontmatter{\global\n@author=\c@author \history@fmt \unvbox\t@abstract \close@fm}
+\end{filecontents}
+\documentclass{elsart}
+\usepackage{myjnl}
+\begin{document}
+\begin{frontmatter}
+\title{A Title}\author{Ann Author}\address{Some Town}
+\begin{abstract}Words of the abstract.\end{abstract}
+\end{frontmatter}
+Body words.
+\end{document}

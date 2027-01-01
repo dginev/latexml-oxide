@@ -1,0 +1,22 @@
+% witness: synthetic (a two-line e-mail box with a plain `\endtopmatter`)
+% oracle:  pdftex this file: 0 errors, two lines
+% engines: rust MAIN1809 0 E, two paragraphs
+% expect:  the two lines stay apart (handed over too early they are glued: `\par` does nothing in the preamble)
+% status:  GREEN (MAIN1809, AMSPPTSTORES)
+% row:     has `<p>ann at one</p>`
+% row:     has `<p>ann at two</p>`
+\input amstex
+\documentstyle{amsppt}
+\topmatter
+\title Lines\endtitle
+\author Ann Smith\endauthor
+\address First Street\endaddress
+\email \vtop to 20pt{\hsize=280pt\noindent
+ann at one\newline
+ann at two\vss}
+\endemail
+\endtopmatter
+\document
+\head Head\endhead
+Body words.
+\enddocument

@@ -1,0 +1,21 @@
+% LaTeX sets a title note past the title's tables (`\@thanks`, latex.ltx:17216), where `\tabularnewline` is `\relax` (:16589), no
+% row's end: in the notes of an author table written whole too.
+% witness: synthetic
+% oracle:  pdflatex 0 errors, "Ann Able Bob Brown", the notes "Equal. Zeta." and "Also. Eta."
+% engines: MAIN1814 0 Errors without Bob Brown and his notes; 2 Errors once the block is written whole; 0.8.0 0 Errors
+% expect:  0 errors; both names, both notes
+% status:  RED (MAIN1814) -> GREEN
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     warnings 1
+% row:     count 1 `<creator `
+% row:     has `>Ann Able</td>`
+% row:     has `>Bob Brown</td>`
+% row:     has `role="thanks" xml:id="id2">Equal. Zeta.</note> <note class="ltx_note_frontmatter ltx_thanks_note" mark="†" role="thanks" xml:id="id3">Also. Eta.</note> </creator>`
+\documentclass{article}
+\usepackage{array}
+\title{T}
+\author{\begin{tabular}{cc}Ann Able & \begin{tabular}{c}Bob Brown\thanks{Equal. \tabularnewline Zeta.}\footnote{Also. \tabularnewline Eta.}\end{tabular}\end{tabular}}
+\begin{document}
+\maketitle
+\end{document}
