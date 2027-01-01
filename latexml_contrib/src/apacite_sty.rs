@@ -162,7 +162,16 @@ LoadDefinitions!({
   // apacite.sty:987-999 loads natbib under `natbibapa` alone; in the other modes its definitions are borrowed for the
   // citations: `\@ifpackageloaded{natbib}` is false and a document's `\newcommand{\citep}{\cite}` stands (2305.00100).
   if mode == "natbibapa" {
+    let natbib_before = load_recorded("natbib.sty");
     RequirePackage!("natbib");
+    if !natbib_before {
+      // TeX loads natbib at the package's end (:999-1006): till then the name is undefined, no conditional to the skip of
+      // a copy's `\newif\ifciteindex` (:931; 2606.15545's aom.sty).
+      RawTeX!(
+        r"\let\lx@apac@ifciteindex\ifciteindex \let\ifciteindex\@undefined
+\AtEndOfPackage{\let\ifciteindex\lx@apac@ifciteindex}"
+      );
+    }
   } else {
     let natbib_before = load_recorded("natbib.sty");
     require_package_borrowed("natbib")?;
