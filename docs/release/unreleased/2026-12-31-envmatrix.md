@@ -1,2 +1,2 @@
-- Tests only, no change of output: eight documents hold every float, caption box, list, theorem, proof and display with its
-  labels, and the converted page is compared with what pdfTeX prints, word by word and number by number.
+  - **Captions, lists, theorems and displays are checked against the PDF, family by family.** Tests only, no change of
+    output: eight documents hold them with their labels, and the page's text is compared with pdfTeX's.

@@ -15,8 +15,8 @@ v0.8.2:
     and references. Fix: `enumitem_sty.rs` saves the list's keys at its end and sets them before the next list's. Repro
     `list-structure/enumitem_resume_star_and_series_red`; 1
   - IEEELISTLABELS — [bindings] IEEEtran's item labels "1)", "a)", "i)", "A)" (IEEEtran.cls:1993-2002) print as article's
-    "1.", "(a)", "i.", "A.": 2003.07333, 2504.12877, 1710.03381; a source scan: 797 of 35,942 papers. Fix: the four
-    `\labelenum…` in `ieeetran_cls.rs`; many goldens move. Repro
+    "1.", "(a)", "i.", "A.": 2003.07333, 2504.12877, 1710.03381. 797 of 35,942 papers have an `{enumerate}` under
+    IEEEtran, 499 of them without a list package. Fix: the four `\labelenum…` in `ieeetran_cls.rs`; goldens move. Repro
     `class-bindings/ieeetran_list_labels_and_theorem_heads_red`; 1
   - CLASSTHMHEAD — [bindings] a class's own theorem head loses its punctuation: IEEEtran "Theorem 1:" (IEEEtran.cls:5585-5590,
     "." under `compsoc`; 1110.0084), elsarticle "Theorem 1." (elsarticle.cls:1193-1199), mnras (mnras.cls:986-990).

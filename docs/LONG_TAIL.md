@@ -3303,7 +3303,7 @@ Rules:
   - AMSSWAPDOT — [binding] amsart, amsbook and amsproc write a swapped head "1.1. Theorem" (amsart.cls:1542 `\@ifnotempty{#1}{.~}`); ours prints
     amsthm's "1.1 Theorem" (1409.2054, 1909.08324). The bindings need the class's `\swappedhead`, which is then printed as it is; 1
   - NTHPUNCT — [binding] ntheorem without its `amsthm` option prints a head with a note without a period, "Aa 1.1 (Nt)"; ours adds one.
-    Style `empty` prints the note alone (ntheorem.sty:631-632), ours "Eee (Note)." (1206.4564's dissertation.sty:177); 0
+    Style `empty` prints the note alone (ntheorem.sty:555-557), ours "Eee (Note)." (1206.4564's dissertation.sty:177); 0
   - SMFHEADNL — [binding] smfart's `\@thmheadnl` (smfart.cls:1157) ends a head with "—" ("1. Algo. —"); ours keeps "1. Algo."; 0
   - INLINETABLE — [post] a tabular in a heading or `\author`, an `\emph`, a link, a note, a `\textsuperscript`, an `\item[…]` or an
     `inparaenum` item stays spans, without spanning cells (2607.04939). Repro `alignment/table_in_inline_content_stays_inline`; 1
