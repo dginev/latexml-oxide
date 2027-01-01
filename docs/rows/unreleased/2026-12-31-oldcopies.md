@@ -7,6 +7,12 @@ v0.8.2:
   - EQNLASTEMPTY — [math] `\begin{eqnarray}a&=&b\\\end{eqnarray}`: latex.ltx numbers the empty last row (2); ours steps the
     counter and prints no (2), with or without nccmath, 0.8.0 alike; AMSEMPTYLASTROW is the same for `{align}`. Site:
     `rearrange_eqnarray`; 1
+  - NCCINTERTEXT — [math] nccmath's `{eqnarray}` takes `\intertext` (nccmath.sty:395; ours 2 to 4 Errors, the text inside the
+    formula), and its `\intertext[<skip>]{…}` in `{gather}` puts `3pt]{…}` into the formula; 0.8.0 alike. 2 of 147 nccmath
+    papers use `\intertext`, none in `{eqnarray}`; 1
+  - SPILLTEXTWRAP — [streaming] 2302.12135: a debug build wraps the title page's affiliations in `<text>`, the release builds
+    do not. The logs differ only in where the body first spills to disk (after 7,526 or 7,529 pieces), so the markup seems
+    to hang on the memory in use; cause not proven; 1
 
 ## Notes
 

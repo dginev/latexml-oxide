@@ -4,7 +4,7 @@
 % oracle:  pdflatex 0 `!`: a = b (1); [x]_a = c (2); [y] = d (3); *z = w (4); [2pt]e = f (5); g = h (6); and without numbers [p] = q, [r] = s
 % engines: rust 0.8.0 loses the brackets with a Warning
 % expect:  those rows; the one Warning is the raw package's (`\endmathdisplay@a` differs; `nccmath_eqnarray_CONTROL`)
-% status:  RED (MAIN1763: 1 Error, "[x]" lost and the row read as a length) -> GREEN (OLDCOPIES)
+% status:  RED (MAIN1763: 0 Errors, 10 Warnings, "[x]" lost and the row read as a length) -> GREEN (OLDCOPIES)
 % requires: nccmath.sty
 % row:     errors 0
 % row:     warnings 1
