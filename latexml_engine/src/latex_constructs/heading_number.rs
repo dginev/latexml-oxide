@@ -231,6 +231,7 @@ impl Titled {
     let mut left = Left::default();
     read.enter(&mut left, definition, 0)?;
     let (mut steps, mut opened, mut branched) = (Vec::new(), false, false);
+    let mut conditionals = 0usize;
     for _ in 0..TOKENS {
       let Some((t, depth)) = left.next_command() else {
         read.by_hand = numbered_by_hand(heading, steps).filter(|_| !opened);
@@ -256,7 +257,7 @@ impl Titled {
       } else if is("\\secdef") || is("\\@dblarg") {
         return None;
       } else if is("\\refstepcounter") || is("\\stepcounter") {
-        let mut step = Step::new(left.name()?, None, !branched);
+        let mut step = Step::new(left.name()?, None, !branched && conditionals == 0);
         step.labels = is("\\refstepcounter");
         steps.push(step);
       } else if is("\\addtocounter") {
@@ -264,14 +265,18 @@ impl Titled {
         if by.unlist_ref().contains(&unknown()) {
           return None;
         }
-        steps.push(Step::new(counter, Some(by), !branched));
+        steps.push(Step::new(counter, Some(by), !branched && conditionals == 0));
       } else if is("\\advance") {
         // (`\c@<name>`, the register of LaTeX's counter <name>, latex.ltx `\@definecounter`)
         let (register, _) = left.0.pop()?;
         if let Some(counter) =
           register.with_cs_name(|cs| cs.strip_prefix("\\c@").map(str::to_string))
         {
-          steps.push(Step::new(counter, Some(left.amount()?), !branched));
+          steps.push(Step::new(
+            counter,
+            Some(left.amount()?),
+            !branched && conditionals == 0,
+          ));
         }
       } else if is("\\csname") {
         let command = left.named_command()?;
@@ -280,9 +285,14 @@ impl Titled {
         // (the two tokens it compares, tex.web §507, do not run)
         left.0.pop()?;
         left.0.pop()?;
-        branched = true;
+        conditionals += 1;
+      } else if is("\\fi") {
+        conditionals = conditionals.saturating_sub(1);
+      } else if is("\\expandafter") {
+        // (a choice may go on behind the `\fi`)
+        branched |= conditionals > 0;
       } else if lookup_conditional(&t).is_some() {
-        branched = true;
+        conditionals += 1;
       } else if is("\\ifthenelse") {
         // (ifthen.sty: its test, then two branches)
         left.argument()?;
