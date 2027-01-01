@@ -11625,7 +11625,8 @@ pub fn begin_bibliography_clean(whatsit: &mut Whatsit) -> Result<()> {
                 _ => {},
               }
             }
-            tokens[..end].to_vec()
+            // (its inside: `digest_name` sets the group)
+            tokens[1..end - 1].to_vec()
           } else {
             tokens
           };
@@ -11682,15 +11683,7 @@ pub fn begin_bibliography_clean(whatsit: &mut Whatsit) -> Result<()> {
   } else {
     heading_in_title::reading_a_title(|| {
       if let Some(bt) = bibtitle {
-        let mut name = bt.unlist();
-        if name
-          .first()
-          .is_some_and(|t| t.get_catcode() == Catcode::BEGIN)
-        {
-          name.remove(0);
-          name.pop();
-        }
-        return digest_name(name).map(Some);
+        return digest_name(bt.unlist()).map(Some);
       }
       for name in [T_CS!("\\refname"), T_CS!("\\bibname")] {
         if lookup_definition(&name)?.is_some() && !name_reads_arguments(&name) {
