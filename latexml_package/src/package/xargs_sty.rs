@@ -133,7 +133,7 @@ fn define_xargs(
     digest(Tokens::new(call))?;
     return Ok(());
   }
-  let XargsPrefix { long, scope } = prefix;
+  let XargsPrefix { long, protected, scope } = prefix;
   let optional = |i: usize| defaults.is_some_and(|kv| kv.get_value(&i.to_string()).is_some());
   let params = convert_xargs_args(nargs, defaults)?;
   let internal = if (1..=nargs).any(optional) {
@@ -155,6 +155,7 @@ fn define_xargs(
   };
   let options = ExpandableOptions {
     long,
+    protected,
     tex_declared: !long,
     scope,
     ..ExpandableOptions::default()
@@ -260,20 +261,22 @@ fn xargs_count(nargs: Number, defaults: Option<&KeyVals>) -> Result<usize> {
   Ok(count)
 }
 
-/// The prefix a definition has (xargs.sty:88-99): `\long` unless starred, and what the key `addprefix` adds.
+/// The prefix a definition has (xargs.sty:86-99): `\long` unless starred, and what each `addprefix` adds.
 #[derive(Clone, Copy)]
 struct XargsPrefix {
-  long:  bool,
-  scope: Option<Scope>,
+  long:      bool,
+  protected: bool,
+  scope:     Option<Scope>,
 }
 
 fn xargs_prefix(star: Option<Tokens>, defaults: Option<&KeyVals>) -> XargsPrefix {
   let added = defaults
-    .and_then(|keys| keys.get_value("addprefix"))
-    .map(ToString::to_string)
+    .and_then(|keys| keys.get_values("addprefix"))
+    .map(|added| added.iter().map(ToString::to_string).collect::<String>())
     .unwrap_or_default();
   XargsPrefix {
-    long:  star.is_none() || added.contains("long"),
-    scope: added.contains("global").then_some(Scope::Global),
+    long:      star.is_none() || added.contains("long"),
+    protected: added.contains("protected"),
+    scope:     added.contains("global").then_some(Scope::Global),
   }
 }
