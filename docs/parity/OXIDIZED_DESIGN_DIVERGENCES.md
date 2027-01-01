@@ -10768,7 +10768,7 @@ printed "Written by ." (pdflatex "Written by Alice."). Guard `perfect_kernel_bat
 empty meaning the lock's drop gives it is free to every declarator (`state::refused_stand_in`; a stub's standing ends with any other
 assignment), and to `\@ifundefined` in the preamble. In the document the command may have been called: there the store of a
 `\def` answers the class's own reader as set. A `\let\T\S` in such a body gives an undefined `\T` the meaning `\S` has, unless the body
-set `\S` itself before. Perl leaves all of them undefined. Repros `macro-state/names_a_refused_body_sets{,_asked_in_the_body}`,
+set `\S` itself before; one it clears (`\relax`, `\@empty`) is empty, a store as a `\def`'s. Perl leaves all of them undefined. Repros `macro-state/names_a_refused_body_sets{,_asked_in_the_body}`,
 `macro-state/stores_of_a_refused_command_CONTROL`; 1106.2325.
 
 ### 483. → Bindings beyond Perl's tree: paspconf.sty, caption2.sty (`paspconf_sty.rs`)

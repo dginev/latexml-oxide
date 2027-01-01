@@ -2129,81 +2129,77 @@ fn set_heading_last_argument(
 /// until the body runs, so they yield as a stub ([`refused_stand_in`]). OXIDIZED_DESIGN_DIVERGENCES #482.
 fn stand_in_for_refused_targets(body: &[Token]) {
   use crate::definition::origin::{DefinitionOrigin, current_origin, with_origin};
+  // (with whether it copies a meaning)
+  const SETTERS: [(&str, bool); 5] = [
+    ("\\def", false),
+    ("\\gdef", false),
+    ("\\edef", false),
+    ("\\xdef", false),
+    ("\\let", true),
+  ];
   // (the format's own code defines its names itself, and its dump carries no mark)
   if current_origin() == DefinitionOrigin::Format {
     return;
   }
   let mut set: Vec<Token> = Vec::new();
   for (i, t) in body.iter().enumerate() {
-    if t.get_catcode() != Catcode::CS {
+    let setter = t.with_cs_name(|name| SETTERS.iter().find(|(setter, _)| *setter == name));
+    let (Some(&(_, lets)), Some(target)) = (setter, body.get(i + 1)) else {
+      continue;
+    };
+    if !target.is_active_or_cs() {
       continue;
     }
-    let lets = match t.with_cs_name(|n| match n {
-      "\\def" | "\\gdef" | "\\edef" | "\\xdef" => Some(false),
-      "\\let" => Some(true),
-      _ => None,
-    }) {
-      Some(lets) => lets,
-      None => continue,
-    };
-    let Some(target) = body
-      .get(i + 1)
-      .filter(|target| target.get_catcode() == Catcode::CS)
-    else {
-      continue;
-    };
     set.push(*target);
-    if has_meaning(target) {
+    let key = meaning_key(target);
+    let empty = Some(ExpansionBody::Tokens(Tokens::new(Vec::new())));
+    let Ok(empty) = Expandable::new(*target, None, empty, None) else {
       continue;
-    }
-    let meaning = if lets {
+    };
+    let empty = Stored::Expandable(Rc::new(empty));
+    let meaning = if has_meaning_key(key) {
+      None
+    } else if lets {
       // (not of a name the body itself sets first: what it holds now is not what `\T` would copy, and `\T` stays
-      // undefined; 2404.01190's `\gdef\@author{#1}\let\@metaauthor\@author`, which the replay runs)
-      let_source(&body[i + 2..])
-        .filter(|source| !set.contains(source) || refused_stand_in(source).is_some())
-        .and_then(|source| lookup_meaning(&source))
+      // undefined; 2404.01190's `\gdef\@author{#1}\let\@metaauthor\@author`, which the replay runs. A `\T` the body
+      // clears, `\let\@msc\relax`, is a store as a `\def`'s, ourlematema.cls:307-308, 2412.12514)
+      match let_source(&body[i + 2..]) {
+        Some(source) if source.defined_as(&crate::token::TOKEN_RELAX) => Some(empty),
+        Some(source) if !set.contains(&source) || refused_stand_in(&source).is_some() => {
+          lookup_meaning(&source).map(|meaning| if meaning == empty { empty } else { meaning })
+        },
+        _ => None,
+      }
     } else {
-      let empty = Some(ExpansionBody::Tokens(Tokens::new(Vec::new())));
-      Expandable::new(*target, None, empty, None)
-        .ok()
-        .map(|empty| Stored::Expandable(Rc::new(empty)))
+      Some(empty)
     };
     if let Some(meaning) = meaning {
-      let key = target.with_cs_name(|cs| s!("{cs}{REFUSED_STAND_IN}"));
-      assign_value(&key, Stored::Bool(lets), Some(Scope::Global));
+      let mark = target.with_cs_name(|cs| s!("{cs}{REFUSED_STAND_IN}"));
+      assign_value(&mark, Stored::Bool(lets), Some(Scope::Global));
       with_origin(DefinitionOrigin::Stub, || {
-        state_mut!().assign_internal(
-          TableName::Meaning,
-          target.get_cs_name(),
-          meaning,
-          Some(Scope::Global),
-        );
+        state_mut!().assign_internal(TableName::Meaning, key, meaning, Some(Scope::Global));
       });
     }
   }
 }
 
-/// The token a `\let\T` copies, in the text after `\T`: past spaces, one `=` and one space (tex.web §1221). `None` for a
-/// brace or a parameter of the refused definition.
+/// The token a `\let\T` copies, in the text after `\T`: past spaces and one `=` (tex.web §1221). `None` for a parameter of
+/// the refused definition.
 fn let_source(text: &[Token]) -> Option<Token> {
-  let is_space = |t: &&Token| t.get_catcode() == Catcode::SPACE;
-  let mut text = text.iter().skip_while(is_space).peekable();
-  if text.next_if(|t| **t == T_OTHER!("=")).is_some() {
-    text.next_if(is_space);
-  }
-  text.next().copied().filter(|source| {
-    matches!(
-      source.get_catcode(),
-      Catcode::CS | Catcode::ACTIVE | Catcode::LETTER | Catcode::OTHER
-    )
-  })
+  let mut text = text
+    .iter()
+    .take_while(|t| !matches!(t.get_catcode(), Catcode::ARG | Catcode::PARAM))
+    .filter(|t| t.get_catcode() != Catcode::SPACE)
+    .peekable();
+  text.next_if(|t| **t == T_OTHER!("="));
+  text.next().copied()
 }
 
 /// The mark, after its name, of a name given a stand-in because the lock refused the body that sets it.
 const REFUSED_STAND_IN: &str = ":refused@stand@in";
 
-/// Whether `token` still holds the stand-in [`stand_in_for_refused_targets`] gave it, and whether a `\let` would set it. To
-/// a declarator it is free, as in TeX before the body runs. (Its standing as a stub ends with any other assignment.)
+/// Whether `token` still holds only the stand-in a body the lock refused gave it, and whether a `\let` would set it. To a
+/// declarator it is free, as in TeX before the body runs. (Its standing as a stub ends with any other assignment.)
 pub fn refused_stand_in(token: &Token) -> Option<bool> {
   let key = token.with_cs_name(|cs| arena::get_suffixed(cs, REFUSED_STAND_IN))?;
   let Some(Stored::Bool(lets)) = state!().lookup_value_sym(key).cloned() else {
