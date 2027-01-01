@@ -20,10 +20,19 @@ LoadDefinitions!({
     Digest!("\\PassOptionsToClass{\\CurrentOption}{report}")?;
   });
   ProcessOptions!();
+  RawTeX!(r"\let\lx@extsizes@stretch\baselinestretch");
   LoadClass!("report");
   // extsizes' copy of report.cls's title block (`declare_fnsymbol_title_block`), when extreport is the document's class.
   engine::latex_constructs::declare_fnsymbol_title_block("extreport", Some(true))?;
   Let!("\\@ptsize", "\\lx@extsizes@ptsize");
+  // (not under another binding, it reads its size file at the stretch in force, and ends that after it: extreport.cls:145)
+  let own_class = lookup_string(engine::latex_constructs::DOCUMENT_CLASS_BINDING) == "extreport";
+  if own_class {
+    RawTeX!(r"\let\baselinestretch\lx@extsizes@stretch\normalsize");
+  }
   // Its page, its size file's for the class's size, not report's 10pt.
   engine::latex_constructs::declare_extsizes_page("extreport", "report")?;
+  if own_class {
+    RawTeX!(r"\def\baselinestretch{}");
+  }
 });

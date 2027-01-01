@@ -1,0 +1,16 @@
+% witness: synthetic ({extarticle}: its own line of its own binding)
+% oracle:  pdflatex 0 errors: P=24.0pt. B=12.0pt. S=[]. The preamble has the stretch, extarticle.cls:143 empties it, `\begin{document}`
+%          runs `\normalsize` without it
+% engines: rust MAIN1753 and 0.8.0 = P=24.0pt. B=24.0pt. S=[2]. (double line height through the document)
+% expect:  as pdflatex
+% status:  RED (MAIN1753) -> GREEN (BASELINERESET)
+% requires: extarticle.cls
+% row:     errors 0
+% row:     warnings 0
+% row:     has `P=24.0pt. B=12.0pt. S=[].`
+\renewcommand{\baselinestretch}{2}
+\documentclass{extarticle}
+\newlength\X\setlength\X{\baselineskip}
+\begin{document}
+P=\the\X. B=\the\baselineskip. S=[\baselinestretch].
+\end{document}

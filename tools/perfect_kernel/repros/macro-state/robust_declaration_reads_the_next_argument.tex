@@ -1,0 +1,16 @@
+% shape of: cond-mat0605013 (starred, in a group, words for the body, a group after it)
+% oracle:  pdflatex 0 errors: [two words] [old] [word] [word]: latex.ltx:1426 declares `\csname foo{two words} \endcsname`, whose
+%          body is the next argument, "gone"
+% engines: rust MAIN1753 and 0.8.0 = gone[twowords] [old] [word] [word]
+% expect:  as pdflatex; the usual forms, `{\baz}{word}` and `\qux{word}`, as before
+% status:  RED (MAIN1753) -> GREEN (BASELINERESET)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `[two words] [old] [word] [word]`
+% row:     lacks `gone`
+\documentclass{article}
+\newcommand\foo{old}
+\DeclareRobustCommand{\baz}{word}\DeclareRobustCommand*\qux{word}
+\begin{document}
+{\DeclareRobustCommand*{\foo{two words}}{gone}[\foo]} [\foo] [\baz] [\qux]
+\end{document}

@@ -1,0 +1,19 @@
+% witness: cond-mat0605013, 0707.2513, 0812.1125, physics0310057 (`\DeclareRobustCommand{\baselinestretch{2}}`, OSA's template)
+% oracle:  pdflatex 0 errors, the figure holds "Pic" and its caption: latex.ltx:1412 `\edef#1{...}` makes the name "2"
+% engines: rust MAIN1753 = 1 Error, the figure holds a second panel "2", `B 2s E`; 0.8.0 0 errors, `B 2s E`
+% expect:  as pdflatex
+% status:  RED (MAIN1753) -> GREEN (BASELINERESET)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `>Pic</`
+% row:     lacks `>2<`
+% row:     has `B <text fontsize="90%">s</text> E`
+% row:     count 1 `B=12.0pt.`
+\DeclareRobustCommand{\baselinestretch{2}}% overrides 1.5
+
+\documentclass{article}
+\begin{document}
+B=\the\baselineskip.
+\begin{figure}Pic\caption{C}\end{figure}
+B {\small s} E
+\end{document}

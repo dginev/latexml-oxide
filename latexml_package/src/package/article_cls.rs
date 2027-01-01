@@ -181,6 +181,11 @@ LoadDefinitions!( {
   // our size switch lets it in dialect.rs). `\ifx\@currsize\normalsize` then
   // holds from the start (ltugboat's `\SMC` cascade, latex-doc-ptr; Gemini L5).
   Digest!("\\normalsize")?;
+  // article.cls:116, after the size file: a stretch set before the class ends here (hep-th0512212), for a binding that
+  // stands on this one before the file (`read_standard_size_file`).
+  if lookup_string(engine::latex_constructs::DOCUMENT_CLASS_BINDING) == "article" {
+    RawTeX!(r"\def\baselinestretch{}");
+  }
 
 
   // article.cls `\let\@openbib@code\@empty` (article.cls:585) — the default
