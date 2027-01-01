@@ -2958,13 +2958,16 @@ On a collaboration paper that label is the whole entry. Witness arXiv 2607.21432
 (A&A, Simons Observatory): a **5104-character** citation label, and 9 of its 19
 entries over 120 characters. Reported by a reader as
 [arXiv/html_feedback#6797](https://github.com/arXiv/html_feedback/issues/6797).
-Applies whenever the bibliography is built from a `.bib` (we do not interpret
-`.bst`), which is the default `BIB_CONFIG` order `['bib','bbl']`.
+Applies whenever the bibliography is built from a `.bib`, which is the default
+`BIB_CONFIG` order `['bib','bbl']`.
 
-**Rust behaviour.** The label is the short form — `Abitbol et al. (2025)`,
+**Rust behaviour.** The label, where the list has no `.bst` that gives one, is the short form — `Abitbol et al. (2025)`,
 `Jones and Brown (2019)`, `Berg (2018)` — and the first block is **kept**, so the
 full author list still appears in the entry body. Nothing is lost; the label
 becomes usable. Max label on the witness: 5104 → **48** characters.
+The block's year is left out only where the label shown says it: where a `.bst` runs,
+its label takes the place of ours, and "(3)", "Twin [a]" or a `[super]` number say none
+(2512.00205, 2602.11060). Guards `lists_follow_their_style_*` (`bst_*_year*.tex`).
 
 **Why — pdflatex is the ground truth for the shape.** Running the witness's own
 `aa.bst` through BibTeX emits
