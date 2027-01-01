@@ -1,0 +1,35 @@
+% witness: 1907.00888, 1912.06053, 2002.09381, 2002.10370, 2010.04721, 2302.02384, 2604.14652, 2605.10553 (svmult.cls with
+%          `\newtheorem{proof}{Proof}` in the branch of its option for ntheorem)
+% shape:   an edited svmult.cls: `{proof}` by `\newtheorem` in a branch not taken, a theorem declared in both branches of an `\if`,
+%          one in a macro's body, and theorems on another's counter where the class has no `\spnewtheorem` of ours yet
+% oracle:  pdflatex 0 !: Theorem 1. Lemma 2. Remark 1 Proof. (its `\spnewtheorem` prints the stop)
+% engines: rust=0 E (MAIN1814), but `{lemma}` is a list item
+% expect:  0 errors; `{proof}` has no number
+% status:  RED (MAIN1814) -> GREEN (BINDGAPS4B)
+% row:     errors 0
+% row:     page `Theorem 1. a Lemma 2. b Remark 1 c Proof. d`
+% row:     has `inlist="thm theorem:lemma"`
+\begin{filecontents}{svmult.cls}
+\ProvidesClass{svmult}\LoadClass{article}
+\def\@thmcounterend{.}
+\def\spnewtheorem{\@ifstar\@unnumbered\@numbered}
+\def\@unnumbered#1#2#3#4{\newenvironment{#1}{\trivlist\item[\hskip\labelsep{#3#2.}]#4\ignorespaces}{\endtrivlist}}
+\def\@numbered#1{\@ifnextchar[{\@like{#1}}{\newcounter{#1}\@kind{#1}{#1}}}
+\def\@like#1[#2]{\@kind{#1}{#2}}
+\def\@kind#1#2#3#4#5{\newenvironment{#1}{\refstepcounter{#2}\trivlist\item[\hskip\labelsep
+  {#4#3\ \csname the#2\endcsname.}]#5\ignorespaces}{\endtrivlist}}
+\spnewtheorem{theorem}{Theorem}{\bfseries}{\itshape}
+\newif\if@other
+\if@other\else\spnewtheorem{lemma}[theorem]{Lemma}{\bfseries}{\itshape}\fi
+\if@other\spnewtheorem{lemma}{Lemma}{\bfseries}{\itshape}\fi
+\newcommand\newkind[1]{\spnewtheorem{#1}[theorem]{Kind}{\bfseries}{\itshape}\newtheorem{#1s}{Kinds}}
+\newtheorem{remark}{Remark}
+\if@other\newtheorem{proof}{Proof}\else\spnewtheorem*{proof}{Proof}{\itshape}{\rmfamily}\fi
+\end{filecontents}
+\documentclass{svmult}
+\begin{document}
+\begin{theorem}a\end{theorem}
+\begin{lemma}b\end{lemma}
+\begin{remark}c\end{remark}
+\begin{proof}d\end{proof}
+\end{document}
