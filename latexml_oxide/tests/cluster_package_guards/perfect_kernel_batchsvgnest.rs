@@ -34,7 +34,9 @@ fn places(page: &str) -> Vec<String> {
       let class = page[*from..]
         .split_once('>')
         .and_then(|(tag, _)| tag.split_once("class=\""))
-        .map_or("", |(_, class)| class.split([' ', '"']).next().unwrap_or(""));
+        .map_or("", |(_, class)| {
+          class.split([' ', '"']).next().unwrap_or("")
+        });
       let drawing = page[at..]
         .split_once("</svg>")
         .map_or("", |(drawn, _)| drawn);
@@ -120,4 +122,23 @@ fn a_picture_in_every_place() {
     "span.ltx_text y3",
     "span.ltx_text ",
   ]);
+}
+
+/// The ids of the clip paths run without a gap, a label's picture after the outer ones, and each clips the group that
+/// follows it.
+#[test]
+fn each_clip_has_an_id_of_its_own() {
+  let page = clean_page(include_str!(
+    "../../../tools/perfect_kernel/repros/graphics-post/clips_in_nested_pictures.tex"
+  ));
+  let numbers = |before: &str| -> Vec<String> {
+    page
+      .split(before)
+      .skip(1)
+      .map(|rest| rest.chars().take_while(char::is_ascii_digit).collect())
+      .collect()
+  };
+  let ids = numbers("<clipPath id=\"ltx_clip");
+  assert_eq!(ids, ["1", "4", "5", "2", "3"]);
+  assert_eq!(numbers("clip-path=\"url(#ltx_clip"), ids);
 }
