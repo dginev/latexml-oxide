@@ -3,9 +3,12 @@
 % witness: synthetic (review of CYCLEMOUTHPOS); none of 635 papers with pgf figures has one
 % oracle:  pdflatex 0 errors, "After."
 % engines: rust 0.8.0 = clean; MAIN1790, CYCLEMOUTHPOS = Fatal:Stomach:Recursion "a window of 29 box(es)"
-% status:  RED (catalog only, row CYCLEARGBODY; no guard)
-% wanted:  errors 0
-% wanted:  has `After.`
+% expect:  0 errors, 0 warnings; the clip of each of the 4,096 stanzas and of the picture; "After." (OD #538)
+% status:  RED (MAIN1790, MAIN1810) -> GREEN (PENDINGLOW)
+% row:     errors 0
+% row:     warnings 0
+% row:     count 4097 `<svg:clipPath `
+% row:     has `After.`
 \documentclass{article}
 \usepackage{tikz,graphicx}
 \newcount\n
