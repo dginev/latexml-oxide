@@ -17,8 +17,8 @@ use crate::{prelude::*, tex_tables::ALIGN_GROUP};
 mod last_node;
 
 /// tex.web's `cur_group`: `align_group` (6) in an alignment's own group (§774) and in its rows' and cells' (§791; §785
-/// reads a cell's first token before its group opens). Any other group answers 0, as Perl does for all
-/// (eTeX.pool.ltxml:77). 2208.14314, 2304.06226, 2512.16645.
+/// reads a cell's first token before its group opens); a plain LaTeX cell's text says 1 in TeX (row CURRENTGROUPTYPE).
+/// Any other group answers 0, as Perl does for all (eTeX.pool.ltxml:77). 2208.14314, 2304.06226, 2512.16645.
 fn current_group_type() -> i64 {
   // (a frame without `groupInitiator` is a bare `push_frame`, no TeX group)
   let group = (0..get_frame_depth()).find(|n| is_value_bound("groupInitiator", Some(*n)));
