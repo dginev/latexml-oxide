@@ -43,6 +43,8 @@ LoadDefinitions!({
   caption_sty::class_makecaption_label("", ". ", false)?;
   RawTeX!(r"\def\thetable{\@arabic\c@table}\def\figurename{FIGURE}");
   RequirePackage!("authblk");
+  // ieeeoj.cls:4908 (2608.19980's copy; 2309.03038's :4910) `\usepackage{wrapfig,array}`
+  RequirePackage!("array");
   // Mirror ieeeaerospace_cls: IEEE OJ/Aerospace templates define a no-arg
   // `\acknowledgments` opening an unnumbered "Acknowledgments" section.
   DefMacro!("\\acknowledgments", "\\section*{Acknowledgments}");

@@ -23,6 +23,8 @@ LoadDefinitions!({
   // The author list is flat, with `\\` as a line break inside it (2405.01673);
   // inst_support's `\author` reads it that way, as under OmniBus.
   RequirePackage!("inst_support");
+  // ieeetj.cls:4892 (2510.05542's copy) `\usepackage{wrapfig,array}`
+  RequirePackage!("array");
   // ieeetj.cls:4858 `\affil{text}` stores one numbered affiliation block.
   DefMacro!("\\affil{}", "\\lx@add@affiliation{#1}");
 

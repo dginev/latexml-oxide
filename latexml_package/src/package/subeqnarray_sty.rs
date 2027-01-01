@@ -17,7 +17,7 @@ LoadDefinitions!({
     "\\lx@equationgroup@subnumbering@begin\\@eqnarray@bindings\\@@eqnarray\
      \\@equationgroup@numbering{numbered=1,preset=1,deferretract=1,grouped=1,aligned=1}\
      \\lx@begin@alignment",
-    "\\cr\\lx@end@alignment\\end@eqnarray\\lx@equationgroup@subnumbering@end",
+    "\\cr\\lx@end@alignment\\lx@end@eqnarray\\lx@equationgroup@subnumbering@end",
     true)?;
 
   InputDefinitions!("subeqnarray", noltxml => true, extension => Some(Cow::Borrowed("sty")));

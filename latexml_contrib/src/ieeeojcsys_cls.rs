@@ -7,6 +7,8 @@ LoadDefinitions!({
   RawTeX!(crate::ieeeoj_cls::OPEN_JOURNAL_NUMBERS);
   RequirePackage!("hyperref");
   RequirePackage!("authblk");
+  // IEEEojcsys.cls:4886 (2206.03535's copy) `\usepackage{wrapfig,array}`
+  RequirePackage!("array");
   // IEEEojcsys.cls:3346-3348 `\usepackage{color,ifpdf,ifthen}\AtBeginDocument{\definecolor{ojcolor}{rgb}{0,0.40,0.80}}`
   // and the caption fonts :4669-4672, which papers name in their caption setup (`\captionsetup{labelfont={color=ojcolor}}`,
   // 2206.03535 — an Error per caption once caption's keys took effect, 68h; pdflatex 0).

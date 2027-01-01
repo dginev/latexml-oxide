@@ -1,0 +1,12 @@
+% oracle:  amsfonts.sty `\@subst@obsolete` counts each name's own use: not a macro that is never called, not \mathbb,
+%          not \bold for \Bbb. pdflatex 6 `!`, "Argument of \Bbb  has an extra }"
+% expect:  6 errors, as pdflatex
+% status:  GREEN (MAIN1792, MATHACCENT)
+% preload: ar5iv.sty
+% row:     errors 6
+% row:     warnings 0
+\documentstyle[amssymb]{article}
+\newcommand{\R}{\Bbb{R}}
+\begin{document}
+$\mathbb{R}$ $\bold{R}$ $x{\Bbb} C$
+\end{document}

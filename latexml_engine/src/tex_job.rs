@@ -433,7 +433,8 @@ LoadDefinitions!({
   // "undefined", not a `\normalsize`/`\@normalsize` loop. Then the 2.09 registers and macros a class reads
   // (:234-236 `\@cla`, `\@clb`, `\mscount`; :213 `\@lquote`; :229-233 `\SLiTeX`; :342 `\load`; :200 `\@inmathwarn`
   // a no-op, so a 2.09 document's `$\O$` does not warn, OXIDIZED_DESIGN_DIVERGENCES #1211; :336-338 the old
-  // font scaling words; :356-367 the old size commands `\vpt`…`\xxvpt`) and latexsym (:307). The LaTeX2e-command
+  // font scaling words; :356-367 the old size commands `\vpt`…`\xxvpt`), latexsym (:307), and a math alphabet that
+  // is a switch (:269-270 `\math@bgroup` empty; the options `oldlfont`, `margid`, :308-323). The LaTeX2e-command
   // traps come first, as in the file (:79-123): `\usepackage`, `\listfiles`, `\lrbox` and `\@xargdef` call
   // `\@latex@e@error` before their own meaning, a `\@gobble` until the class's end, where `\@documentclasshook`
   // makes it latex209.def's "LaTeX2e command … in LaTeX 2.09 document" error (:137) — so a `\usepackage` after
@@ -482,6 +483,8 @@ with \string\documentclass\space rather than \string\documentstyle}}%
 \def\xipt{\edef\f@size{\@xipt}\rm}\def\xiipt{\edef\f@size{\@xiipt}\rm}\def\xivpt{\edef\f@size{\@xivpt}\rm}
 \def\xviipt{\edef\f@size{\@xviipt}\rm}\def\xxpt{\edef\f@size{\@xxpt}\rm}\def\xxvpt{\edef\f@size{\@xxvpt}\rm}
 \let\@obsoletefile\lx@latex@ix@obsoletefile
+\def\ds@oldlfont{\let\math@bgroup\@empty\let\math@egroup\@empty}\ds@oldlfont\let\ds@nomargid\ds@oldlfont
+\def\ds@margid{\let\math@bgroup\bgroup\def\math@egroup####1{####1\egroup}}
 \RequirePackage{latexsym}"
   );
 

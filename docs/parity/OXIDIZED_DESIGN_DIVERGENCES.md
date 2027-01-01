@@ -10776,6 +10776,17 @@ put back, the kernel's two left out) and stays set, as TeX leaves it; the title-
 (`\lx@replay@records`). A document's `\renewcommand\author[1]{\gdef\myauth{#1}\gdef\@author{#1}}` read back in the body
 printed "Written by ." (pdflatex "Written by Alice."). Guard `perfect_kernel_batch77i::replayed_document_setter_keeps_its_store`.
 
+**KNOWNCAUSEA, the names a refused body sets.** In TeX they are undefined until the body runs. One that a `\def` there sets
+holds the empty meaning the lock's drop gives it: free to every declarator (`state::refused_stand_in`; a stub's standing ends
+with any other assignment) and to `\@ifundefined` in the preamble; to other tests, and in the document, where the command may have been
+called, it is set, as the class's own reader of it needs. One that a `\let\T\S` sets stays undefined to every test (a class's
+`\ifx\T\undefined\def\T{…}\fi` makes its default). Where the refused body is the begin code of an environment that is open, a use of
+it reads what `\S` means then, without an Error (`state::take_refused_let`). In a command the `\let` is for the command's own argument,
+in one run of it (`\let\support\@gobble`, then a note's), so there a use is an Error and the text stays; so for a name that refused
+bodies give two meanings (two branches, two commands: `state::record_refused_let`). Perl leaves all of them undefined. Repros `macro-state/names_a_refused_body_sets{,_asked_in_the_body}`,
+`macro-state/let_targets_of_a_refused_body_{used,asked_CONTROL}`, `macro-state/lets_of_a_refused_command`,
+`macro-state/stores_of_a_refused_command_CONTROL`; 1106.2325, 2307.09257, 2204.02726.
+
 ### 483. → Bindings beyond Perl's tree: paspconf.sty, caption2.sty (`paspconf_sty.rs`)
 
 ### 484. A `\bibitem` outside an open bibliography opens the kernel's bibliography, closed at its environment's end (Perl: the current `\thebibliography`, open to the end)
@@ -13871,7 +13882,8 @@ amsmath's accents (amsmath.sty:754-797, `\mathaccentV`'s fifth argument, `\matha
 `\mathsub{\protect\subsupstyle#1}`, the math-active `_`/`^`) take their accentee or script as an undelimited macro
 argument and brace it, so a macro after them is the item with its whole expansion (KNOWN_PERL_ERRORS #945; breqn's, SYNC
 71a (7)). The bindings pass that argument to LaTeXML's own accent or script through one helper (amsmath_sty.rs
-`undelimited_argument`: `\lx@ams@mathaccentV` for amsmath, `\lx@undelimited@argument` for the others), which reads a
+`undelimited_argument`: `\mathaccentV` for amsmath (#1310; `\lx@ams@mathaccentV` for AMS-TeX's format),
+`\lx@undelimited@argument` for the others), which reads a
 single command by its definition, never its name (user ruling 2026-10-17; `classify_undelimited_argument`, looking
 through a robust wrapper's parameterless `\protect <cs>` to `<cs>` — a robust command's `\protect \cs␣`, the binding's
 `\ensuremath` = `\protect\@ensuremath` (`\hat\ensuremath{x}`: pdflatex 5 errors) — and an alias's one-token body,
@@ -29034,7 +29046,7 @@ tags with `tex zref-clever.ins`, `background/SOURCES.md`), so CI skips `zref_cle
 `zref_clever_0_4_x_variants` and `zref_clever_redated_0_4_0_gets_e_variants` visibly; the 14 that read the tree's
 zref-clever skip visibly on a tree older than 0.4.0.
 
-### 1310. amsmath's macro accents carry amsmath's `\MakeRobust`: `\hat` is `\protect \hat␣` over the binding's one-argument `\hat␣` (EQUALHATAMS)
+### 1310. amsmath's macro accents are amsmath's own: `\hat` is `\protect \hat␣`, and `\hat␣` the parameterless `\mathaccentV{hat}05E` (EQUALHATAMS, MATHACCENT)
 
 **TeX**: amsmath.sty:777 undefines the kernel's `\hat␣`
 (`\@xp\let\csname\@xp\@gobble\string#7\space\endcsname\@undefined`), then :754-758 `\set@mathaccent` makes `\hat`
@@ -29047,28 +29059,35 @@ errs ("Argument of \mathaccentV has an extra }", 4 `!`).
 **Perl**: keeps the kernel's unexpandable `\hat` (DefMath, math_common.pool.ltxml:513) and binds `\Tilde` by `Let`
 (amsmath.sty.ltxml:1312): 0 errors on these inputs.
 
-**Rust**: amsmath_sty.rs `define_macro_accent` follows its `\def\hat#1{…}` (#721, KNOWN_PERL_ERRORS #945) with
-amsmath.sty:777 and :758 for amsmath's 11 accents: `\hat` is `\protect \hat␣`, and `\hat␣` is the binding's macro of one
-argument. The undefine is required: the dump's `\hat␣` (latex.ltx's `\DeclareMathAccent`) would make `\MakeRobust` a
-no-op. `\Tilde`… are bound by `Let!` after them, each its own wrapper `\protect \Tilde␣` (#315). amsfonts' `\widehat#1`
-and `\widetilde#1` stay non-robust, as amsfonts.sty:78-87 makes them, and so do the accents of the AMS-TeX format
-(amstex.rs loads this binding under plain TeX, where `\MakeRobust` is undefined; amstex.tex:1533-1543
-`\def\hat{\mathaccent"\accentclass@05E }`). An AMS-TeX document read with the LaTeX pool (`\documentstyle{amsppt}`)
-has `\MakeRobust` and gets the robust form; its output is unchanged but for `\meaning\hat` (pdftex
-`macro:->\mathaccent "\accentclass@ 05E `, before the binding's macro body). Two readers of an accent's definition
-look through the wrapper with one helper, `robust_wrapper_target`: #721's `classify_undelimited_argument` (nested
-accents and the call reading unchanged, the four ams-internals accent repros byte-identical) and accents.sty's
-`\lx@if@isaccent` (Perl's "one argument is an accent" test, accents.sty.ltxml:39-47), so `\underaccent{\hat}{x}` keeps
-its UNDERACCENT hat. The effects:
+**Rust**: amsmath_sty.rs `define_ams_macro_accent` makes `\hat` `\mathaccentV{hat}05E` and then runs amsmath.sty:777 and
+:758, for amsmath's 11 accents. `\mathaccentV` reads the accentee (:811). With an accent's own name and slot it is
+LaTeXML's accent over that argument (`\lx@ams@accent`, through #721's reader), from `\hat` or written out; with another
+slot it is amsmath's `\mathaccent` (a document's `\mathaccentV{bar}0xx`, 1503.00176); in text it is the accent with the
+kernel accent's Warning, where amsmath errs (:829; 2512.08917, 2006.16998: the accent stands in text by other faults of
+ours). A document's own `\def\mathaccentV` is what every accent then calls, with TeX's errors. So a copy of accents.sty
+that expands `\grave␣` in an `\xdef` gets what it gets from amsmath (1310.4568, 22 Errors → 0), and an accent that
+stands last in another accent's argument has an empty nucleus, as `\macc@nested` gives it (1409.2586
+`\tilde{\nabla\tilde}`). The undefine is required: the dump's `\hat␣` (latex.ltx's `\DeclareMathAccent`) would make
+`\MakeRobust` a no-op. `\Tilde`… are bound by `Let!` after them, each its own wrapper `\protect \Tilde␣` (#315).
+amsfonts' `\widehat#1` and `\widetilde#1` stay non-robust, as amsfonts.sty:78-87 makes them, and so do the accents of
+the AMS-TeX format (amstex.rs loads this binding under plain TeX, where `\MakeRobust` is undefined; amstex.tex:1533-1543
+`\def\hat{\mathaccent"\accentclass@05E }`). An AMS-TeX document read with the LaTeX pool (`\documentstyle{amsppt}`) has
+`\MakeRobust` and gets the robust form; its output is unchanged but for `\meaning\hat` (pdftex `macro:->\mathaccent
+"\accentclass@ 05E `, before the binding's macro body). Two readers of an accent's definition look through the wrapper
+with one helper, `robust_wrapper_target`: #721's `classify_undelimited_argument` (nested accents and the call reading
+unchanged, the four ams-internals accent repros byte-identical) and accents.sty's `\lx@if@isaccent` (Perl's "one
+argument is an accent" test, accents.sty.ltxml:39-47), so `\underaccent{\hat}{x}` keeps its UNDERACCENT hat. The
+effects:
 - `\equal{\hat}{}`, `\feat[\Tilde]` and `\protected@edef\x{\hat}` convert cleanly (2509.20986: 62 Errors → 0, XML
   byte-identical);
 - `\meaning\hat` is `macro:->\protect \hat  `, as in pdflatex;
-- `\edef\x{\hat}` gives 4 Errors, as pdflatex does, but names `\hat␣` where TeX names `\mathaccentV`;
+- `\edef\x{\hat}` gives 4 Errors, as pdflatex does, and names `\mathaccentV`, as TeX does;
 - `\underaccent{\vv}{x}` with `\DeclareRobustCommand\vv[1]` now takes the accent branch (`\vv{x}`); pdflatex errs on it
   (19 `!`).
 
 Guards: `perfect_kernel_batchequalhatams::{amsmath_accent_robust_survives_equal,
-accents_underaccent_takes_robust_ams_accent}`.
+accents_underaccent_takes_robust_ams_accent}`, and the rows of ams-internals' `accents_command_copied_under_another_name`,
+`mathaccentv_written_out_is_its_accent`, `mathaccentv_let_back_under_pdfx`, `accent_last_in_an_accent_has_an_empty_nucleus`.
 
 ### 1311. The locked `\@footnotetext` drops the displaced class's layout argument and prints the class's `\@thefnmark` (FOOTMARKDIMEN)
 

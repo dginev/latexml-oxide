@@ -13,7 +13,10 @@ use latexml_package::prelude::*;
 
 LoadDefinitions!({
   let Some(class) = latexml_package::shipped_class::requested_shipped_class("iucr")? else {
-    return latexml_package::shipped_class::omnibus_without_copy("iucr");
+    latexml_package::shipped_class::omnibus_without_copy("iucr")?;
+    // (iucr.cls:539, 1707.09045's)
+    RequirePackage!("tabularx");
+    return Ok(());
   };
   LoadClass!("OmniBus");
   InputDefinitions!(&class, noltxml => true, extension => Some(Cow::Borrowed("cls")));
