@@ -15,6 +15,8 @@
 % row:     count 1 `<bib-url href="https://a.org/b_c">Link</bib-url>`
 % row:     count 1 `<bib-url href="\ndohttps://a.org/no">Link</bib-url>`
 % row:     count 1 `<bib-url href="\textcolorbluesee https://a.org/words">Link</bib-url>`
+% row:     count 1 `<bib-url href="https://a.org/fb">Link</bib-url>`
+% row:     count 1 `id="10.1000/fb" scheme="doi"`
 % row:     count 1 `id="10.1000/tc" scheme="doi"`
 % row:     count 1 `id="10.1000/cb" scheme="doi"`
 % row:     count 1 `id="10.1000/pd" scheme="doi"`
@@ -55,5 +57,7 @@
 \bib{P}{webpage}{title={Protected itself}, url={\plp{https://a.org/w}}}
 \bib{Q}{webpage}{title={Two}, url={\ma https://a.org/w}}
 \bib{R}{webpage}{title={Printing}, url={\pg https://a.org/w}}
+\bib{S}{webpage}{title={Frame}, url={\fcolorbox{red}[rgb]{1,1,0}{https://a.org/fb}}}
+\bib{T}{article}{title={Frame}, doi={\fcolorbox[rgb]{1,0,0}{1,1,0}{10.1000/fb}}}
 \end{biblist}\end{bibdiv}
 \end{document}

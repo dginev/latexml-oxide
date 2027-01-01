@@ -281,6 +281,7 @@ fn prints_nothing(token: &Token) -> Result<bool> {
   } else if is("\\fontsize") {
     2
   } else if is("\\color")
+    || is("\\fcolorbox")
     || is("\\pagecolor")
     || is("\\fontfamily")
     || is("\\fontseries")
@@ -294,6 +295,11 @@ fn prints_nothing(token: &Token) -> Result<bool> {
     return Ok(layout(token));
   };
   read_optional(None)?;
+  if is("\\fcolorbox") {
+    // (the frame's colour, then the ground's with a model of its own: xcolor.sty:822)
+    read_arg(ExpansionLevel::Off)?;
+    read_optional(None)?;
+  }
   for _ in 0..operands {
     read_arg(ExpansionLevel::Off)?;
   }
