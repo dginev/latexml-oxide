@@ -1,0 +1,26 @@
+% witness: synthetic (the neighbour of amsthm_qedhere_row_of_align_takes_no_number.tex, 2208.06467)
+% oracle:  amsthm.sty:348-352 `\split@qed` redefines `\endsplit` in the group of its cell, so a `\qedhere` takes the
+%          number's place only from the last row. pdflatex (TL 2025) 0 `!`: "See 1, 2, 3." (it then sets no QED)
+% expect:  the numbers as in the PDF; the QED kept
+% status:  RED (MAIN1769: the first two without a number, `\ref{b}` with no target) -> GREEN (DISPLAYNOTES)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<equation labels="LABEL:a" xml:id="S0.E1"> <tags> <tag>(1)</tag> <tag role="refnum">1</tag> </tags> <Math mode="display" tex="\begin{split}a&amp;=b\qed\\&#10;&amp;=c\end{split}"`
+% row:     has `<equation labels="LABEL:b" xml:id="S0.E2"> <tags> <tag>(2)</tag> <tag role="refnum">2</tag> </tags>`
+% row:     has `<equation xml:id="S0.Ex1"> <Math mode="display" tex="\begin{split}a&amp;=b\\&#10;&amp;=c\qed\end{split}"`
+% row:     has `<equation labels="LABEL:d" xml:id="S0.E3">`
+\documentclass{article}
+\usepackage{amsmath,amsthm}
+\begin{document}
+\begin{proof}
+\begin{equation}\begin{split} a &= b \qedhere \\ &= c \end{split}\label{a}\end{equation}
+\end{proof}
+\begin{proof}
+\begin{align}\begin{split} a &= b \qedhere \\ &= c \end{split}\label{b}\end{align}
+\end{proof}
+\begin{proof}
+\begin{equation}\begin{split} a &= b \\ &= c \qedhere \end{split}\end{equation}
+\end{proof}
+\begin{equation}x\label{d}\end{equation}
+See \ref{a}, \ref{b}, \ref{d}.
+\end{document}

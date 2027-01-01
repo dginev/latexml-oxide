@@ -1,0 +1,30 @@
+% witness: synthetic (the display grid of ENVMATRIX_C; the neighbour of amsthm_qedhere_row_of_align_takes_no_number.tex,
+%          2208.06467)
+% oracle:  amsmath.sty:2804-2809 under `fleqn` sets the display in an `\hbox`, so `\ifinner` makes the `{split}` an
+%          `{aligned}` (:2385), and the equation prints its number beside the QED; a row of `{align}` or `{gather}` gives
+%          it up there too. pdflatex (TL 2025) 0 `!`: "See 2, 3, 4."
+% expect:  the numbers as in the PDF
+% status:  RED (MAIN1769: the `{split}` without a number, "See 1, 1, 1, 2."; 0.8.0 numbered both rows of QEDs) -> GREEN (DISPLAYNOTES)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<equation xml:id="S0.E1"> <tags> <tag>(1)</tag> <tag role="refnum">1</tag> </tags> <Math mode="display" tex="\begin{split}a&amp;=b\\&#10;&amp;=c\qed\end{split}"`
+% row:     has `<equation labels="LABEL:e" xml:id="S0.E2">`
+% row:     has `<equation labels="LABEL:f" xml:id="S0.E3"> <tags> <tag>(3)</tag> <tag role="refnum">3</tag> </tags>`
+% row:     has `<equation xml:id="S0.Ex1"> <MathFork>`
+% row:     has `<equation labels="LABEL:g" xml:id="S0.E4">`
+\documentclass[fleqn]{article}
+\usepackage{amsmath,amsthm}
+\begin{document}
+\begin{proof}
+\begin{equation}\begin{split} a &= b \\ &= c \qedhere \end{split}\end{equation}
+\end{proof}
+\begin{equation}x\label{e}\end{equation}
+\begin{proof}
+\begin{equation}\begin{split} a &= b \qedhere \\ &= c \end{split}\label{f}\end{equation}
+\end{proof}
+\begin{proof}
+\begin{align}\begin{split} a &= b \\ &= c \qedhere \end{split}\end{align}
+\end{proof}
+\begin{equation}x\label{g}\end{equation}
+See \ref{e}, \ref{f}, \ref{g}.
+\end{document}
