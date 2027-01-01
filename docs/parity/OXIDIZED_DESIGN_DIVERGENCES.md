@@ -24002,8 +24002,8 @@ is read, and every ending (:1959 `\lst@InlineM`, :1966 `\lst@InlineJ`, :1989 `\l
 **Rust behavior**: listings_sty.rs `\lx@lstinline` reads the options, opens the group and returns `\lst@Init\relax`
 before `\lx@lstinline@` reads the body, which ends `\lst@DeInit\lx@hidden@egroup`; the binding's own
 `\lst@Init`/`\lst@DeInit` pair (a group, #1240) adds no markup. Every inline entry point takes it: a `|`
-or `{…}` delimiter, `[options]`, `\lstMakeShortInline`, and the binding's `\begin{lstinline}` (Init after its lines
-are read). Display listings run it too (#1240).
+or `{…}` delimiter, `[options]`, `\lstMakeShortInline`, and `\begin{lstinline}`, which is LaTeX's `\begin` running
+`\lstinline`. Display listings run it too (#1240).
 **Why**: realboxes' `\Colorbox{…}\bgroup\appto\lst@DeInit{\egroup}` before `\lstinline` (2411.07667
 IndexNotation.tex:148-156) closes its collected box (collectbox.sty:66-75) in that `\egroup`; without it each
 listing nested a group deeper, `Fatal:Stomach:Recursion` at the 200-deep stack (2411.07667: 7 Errors, 2 Fatals,
@@ -26833,7 +26833,7 @@ loads, so a hook added later does not run there; tcolorbox's `listing file` (no 
 **Rust behavior**: listings_sty.rs `lst_scoped`, which closes every displayed listing a `\begingroup` token opened
 (`lstlisting`, `\lstinputlisting`, `\lx@lstenv@body`, showexpl's `LTXexample` code, which showexpl.sty:392 reads back
 with `\lstinputlisting`), emits `\lst@Init\relax` before the display and `\lst@DeInit` before its closer, after the
-listing's postamble and before an `\lstnewenvironment`'s end code (`lst_bracket`, shared with `\begin{lstinline}`).
+listing's postamble and before an `\lstnewenvironment`'s end code (`lst_bracket`).
 A diverted listing (the write-file returns of `lstlisting` and `\lx@lstenv@body`) emits `\lst@Init\relax` and its
 `\lst@DeInit`; while a target listings' own `\lst@Begin(Also)WriteFile` opened is open (not tcolorbox's tee,
 `\lxlstbeginwritefile`) that is `\lst@WFDeInit`, which `\lst@RequireAspects{writefile}` lets to the `\lst@DeInit` of

@@ -1,0 +1,23 @@
+% `escapeinside` takes two arguments, padded with empty ones (listings.sty:377 `\lstKV@TwoArg`), and installs an escape
+% only when it has a close (lstmisc.sty:343-347). Ours took its own end mark for the close of a lone `!`, and every `!` was lost.
+% witness: 2510.12702
+% oracle:  pdflatex 0 errors: both lines as written, "!=" with its "!"; "Tail."
+% engines: rust MAIN1766: 1 error (`_` outside math), "i = 0" for "i != 0", what follows the "!" run as LaTeX
+% expect:  0 errors; the `!` printed
+% status:  RED (MAIN1766) -> GREEN (LSTINLINE)
+% row:     errors 0
+% row:     warnings 0
+% row:     count 2 `<listingline`
+% row:     count 1 `!=`
+% row:     has `<p>Tail.</p>`
+\documentclass{article}
+\usepackage{listings}
+\lstset{escapeinside=!, basicstyle=\ttfamily}
+\begin{document}
+\begin{lstlisting}
+assert n % return_value == 0
+and all(x_y % i != 0 for i in z_w)
+\end{lstlisting}
+
+Tail.
+\end{document}

@@ -1,0 +1,20 @@
+% `\renewenvironment{lstinline}` redefines the command `\lstinline` and adds `\endlstinline` (latex.ltx `\renewenvironment`), so the
+% environment is the paper's. Ours kept its own `\begin{lstinline}`, the name LaTeXML's `\begin` prefers, over the paper's.
+% shape of: 2601.12813 (`{lstinline}` as an environment)
+% oracle:  pdflatex 0 errors: "Own PRE bold text POST done." with "bold text" bold; "Last."
+% engines: rust MAIN1766: 0 errors, PRE, POST and the bold lost, "bold text" a listing
+% expect:  0 errors; the paper's own environment
+% status:  RED (MAIN1766) -> GREEN (LSTINLINE)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `Own PRE <text font="bold">bold text</text> POST done.`
+% row:     has `<p>Last.</p>`
+% row:     lacks `ltx_lstlisting`
+\documentclass{article}
+\usepackage{listings}
+\renewenvironment{lstinline}{PRE \begin{bfseries}}{\end{bfseries} POST}
+\begin{document}
+Own \begin{lstinline}bold text\end{lstinline} done.
+
+Last.
+\end{document}

@@ -1,0 +1,36 @@
+% listings.sty has no environment `lstinline` (:1941-1953 makes a command): `\begin{lstinline}` is LaTeX's `\begin` running
+% `\lstinline` (latex.ltx:15346-15364) and `\end{lstinline}` ends the group. Our reader (Perl's, listings.sty.ltxml:90-95) took
+% lines up to `\end{lstinline}`: with an option the rest of the document was lost, without one the source was printed.
+% shape of: 2601.12813 (`\prettyll`)
+% oracle:  pdflatex 0 errors: "w : UInt<2>", "x_y", "a_b % c", "d_e", "int a_b;", "k_l", "h_i", "j_k", each in its place; "Last."
+% engines: rust MAIN1766: 2 errors, the code and what follows lost
+% expect:  0 errors; eight inline listings, the text around each kept
+% status:  RED (MAIN1766) -> GREEN (LSTINLINE)
+% row:     errors 0
+% row:     warnings 0
+% row:     count 8 `ltx_lstlisting"`
+% row:     has `UInt`
+% row:     has `x_y</text></text> too. Direct <text class="ltx_lstlisting"><text class="ltx_lst_identifier">a_b</text>`
+% row:     has ` and <text class="ltx_lst_identifier ltx_lstlisting">d_e</text>. Options <text class="ltx_lst_language_C ltx_lstlisting">`
+% row:     has `;</text> <text font="bold">bold</text>. Lines <text class="ltx_lst_identifier ltx_lstlisting">k_l</text> done.`
+% row:     has `<td align="left"><text class="ltx_lst_identifier ltx_lstlisting">h_i</text></td>`
+% row:     has `<td align="left"><text class="ltx_lst_identifier ltx_lstlisting">j_k</text></td>`
+% row:     has `<p>Last.</p>`
+% row:     lacks `|`
+\documentclass{article}
+\usepackage{listings}
+\newcommand{\pl}[1]{\begin{lstinline}[tabsize=2]! #1 !\end{lstinline}}
+\begin{document}
+The \pl{w : UInt<2>} wire, and \pl{x_y} too.
+Direct \begin{lstinline}|a_b % c|\end{lstinline} and \begin{lstinline}{d_e}\end{lstinline}.
+Options \begin{lstinline}[language=C]|int a_b;|\end{lstinline} \textbf{bold}.
+Lines
+\begin{lstinline}
+|k_l|
+\end{lstinline}
+done.
+
+\begin{tabular}{ll}\begin{lstinline}|h_i|\end{lstinline} & \begin{lstinline}{j_k}\end{lstinline}\end{tabular}
+
+Last.
+\end{document}

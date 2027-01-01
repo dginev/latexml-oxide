@@ -1,0 +1,36 @@
+% The other side of `lstinline_over_a_line_end_in_a_body_tex_collects`: a paragraph, an `\hbox`, a `tabular` cell, an `equation`
+% and an `aligned` in it read the file line by line in TeX too, so the line's end is listings' error (listings.sty:1960), also after
+% an `align*` and a `tabularx` have ended.
+% shape of: 2409.07642 (the reader that never met its delimiter)
+% oracle:  pdflatex 5 errors, "Package Listings Error: lstinline ended by EOL" five times; "Tail."
+% engines: rust MAIN1766: the same 5 errors
+% expect:  5 errors, each listing ends with its line
+% status:  GREEN (MAIN1766), GREEN (LSTINLINE)
+% row:     errors 5
+% row:     warnings 0
+% row:     has `<p>Tail.</p>`
+\documentclass{article}
+\usepackage{amsmath,listings,tabularx}
+\begin{document}
+\begin{align*} a &= b \end{align*}
+\begin{tabularx}{8cm}{lX} a & b \end{tabularx}
+
+A \lstinline|uv B.
+C \mbox{x} \hbox{\lstinline|uz B.
+C}
+
+\begin{tabular}{l}
+ \lstinline|uw B.
+ C \\
+\end{tabular}
+\begin{equation}
+ a = \lstinline|ux B.
+ c
+\end{equation}
+\begin{equation}\begin{aligned}
+ a &= \lstinline|uy B.
+ c
+\end{aligned}\end{equation}
+
+Tail.
+\end{document}
