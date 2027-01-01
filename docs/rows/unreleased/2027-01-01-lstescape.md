@@ -2,17 +2,17 @@
 
 v0.8.2:
 
-  - LSTESCAPEVERBROWS — [listings] the lines of a fancyvrb environment inside an escape are texts of one `listingline`, and what
-    follows `\end{Verbatim}` stands on it too: "p_1q_2r" for three rows in the PDF (2410.12375, 2501.08120). Cause: the row
-    holds no paragraph break, so fancyvrb's `\par` is dropped. Fix: a `break` in the row, or rows of their own. Cell `ba` of
-    `listings-algorithms/listings_escape_cells_still_wrong_red.tex`; 1
+  - LSTESCAPEVERBROWS — [listings] a `\par` or `\\` inside an escape breaks no row: `p\par q` and `p\\q` print "pq", two rows in
+    the PDF (0.8.0 too), and the lines of a fancyvrb environment there, with what follows `\end{Verbatim}`, stand on one
+    `listingline`: "p_1q_2r" for three rows (2410.12375, 2501.08120). Fix: a `break` in the row, or rows of their own. Cells
+    `ba`-`bc` of `listings-algorithms/listings_escape_cells_still_wrong_red.tex`; 1
   - LSTESCAPEEDGESPACE — [listings] a space at the start or the end of an escape is dropped (`p(*@ q@*)` prints "pq", pdflatex
     "p q"): a mouth over a string begins and ends at a line's edge, the escape inside a line (`Mouth::excerpt`); Perl alike. 15
     of 376 papers with an escape have one beside code (2309.11151). Cells `aa`, `ab` of the same file; 1
   - LSTESCAPEINPUT — [listings] `\input` inside an escape reads its lines with spaces between them ("r s", pdflatex "rs", and
     0.8.0): the file has a mouth of its own, without the escape's catcodes (OD 1320). No paper seen. Cell `ac`; 1
-  - LSTESCAPEENDMATH — [listings] `escapebegin` and `escapeend` are not run around a `mathescape` formula (lstmisc.sty:328,
-    :330): `escapeend=.` prints no point. No paper seen. Cell `ae`; 1
+  - LSTESCAPEENDMATH — [listings] `escapebegin` and `escapeend` are not run around a `mathescape` formula (lstmisc.sty:325,
+    :350): `escapeend=.` prints no point. No paper seen. Cell `ae`; 1
 
 LONG_TAIL:
 

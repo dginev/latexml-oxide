@@ -782,9 +782,12 @@ impl Mouth {
       // (the line break before the cut: `split_lines` drops the empty rest)
       mouth.buffer.push_back(String::new());
     }
-    let standing = |ch| lookup_catcode(ch).unwrap_or(Catcode::OTHER);
-    let held = catcodes.iter().map(|&(ch, cc)| (ch, standing(ch), cc));
-    mouth.own_catcodes = OwnCatcodes::Held(held.collect());
+    // (the mouth has none of its own yet, so `catcode_of` is the State's)
+    let held = catcodes
+      .iter()
+      .map(|&(ch, cc)| (ch, mouth.catcode_of(ch), cc))
+      .collect();
+    mouth.own_catcodes = OwnCatcodes::Held(held);
     Ok(mouth)
   }
 
