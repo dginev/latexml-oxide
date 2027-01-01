@@ -1,0 +1,24 @@
+% mechanism: latex.ltx:16028 `\@item` sets `\sbox\@tempboxa{\makelabel{#1}}`, whose box ends in `\color@endgroup` (:16143): a
+%   label's last command reads it where `\makelabel` adds no brace (`description`, `list`, `trivlist`)
+% witness: 2609.25531 (`\item[\Contrib]`, `\newcommand{\Contrib}[1]{$\star$#1}`)
+% oracle:  pdflatex 0 errors: "⋆ First. A() Second. ⋆ Third. B() Fourth. C() Fifth. • D() Sixth."
+% engines: rust MAIN1784: 12 errors, no star, "A", "B", "C", "D"; 0.8.0 as pdflatex
+% expect:  0 errors, every label whole
+% status:  RED (MAIN1784) -> GREEN (STANDIN2)
+% row:     errors 0
+% row:     warnings 0
+% row:     count 4 `<XMTok name="star" role="MULOP">⋆</XMTok>`
+% row:     has `<tag><text font="bold">A()</text></tag>`
+% row:     has `<tag>B()</tag>`
+% row:     has `<tag>C()</tag>`
+% row:     has `<tag>D()</tag>`
+\documentclass{article}
+\newcommand\mm[1]{$\star$#1}
+\newcommand\one[1]{(#1)}
+\begin{document}
+\begin{description}\item[\mm] First. \item[A\one] Second.\end{description}
+\begin{list}{-}{}\item[\mm] Third.\end{list}
+\begin{trivlist}\item[B\one] Fourth.\end{trivlist}
+\begin{list}{C\one}{}\item Fifth.\end{list}
+\begin{itemize}\item \begin{list}{}{}\item[D\one] Sixth.\end{list}\end{itemize}
+\end{document}

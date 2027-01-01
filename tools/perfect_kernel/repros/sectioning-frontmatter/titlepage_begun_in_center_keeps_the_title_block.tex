@@ -1,0 +1,22 @@
+% mechanism: a bare `\titlepage` begun in `{center}`, with `\title` and `\author` in it: the document can open no
+%   `<titlepage>` in the center's box, and as one it would hide the title block (the XSLT shows it for the title). In TeX
+%   `\titlepage` opens no box (article.cls:423-432), so the page is the center's material, a `para.ltx_titlepage`
+%   (field_ink.rs `construct_titlepage`); before the abstract it is the cover OXIDIZED_DESIGN_DIVERGENCES #262 wraps
+% witness: cond-mat9306019, cond-mat9409092, cond-mat9409107, cond-mat9409116, cond-mat9504114; synthetic
+% status:  RED -> GREEN (TITLECENTER)
+% oracle:  pdflatex 0 errors: "Preprint 93/1", "Abstract", "We abstract.", "Body text." (an unprinted `\title` is kept as
+%   the document's title)
+% engines: rust MAIN1784: 1 error, page "Abstract We abstract. Preprint 93/1 Body text.", no title, author or affiliation;
+%   0.8.0: 0 errors, 1 warning, all words, "Preprint 93/1" after the abstract
+% expect:  0 errors, 0 warnings; title, author, affiliation, cover line, abstract, in this order
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<titlepage class="ltx_titlepage_continued" xml:id="id1"> <block align="center" class="ltx_titlepage" xml:id="p1"> <p xml:id="p1.1">Preprint 93/1</p> </block> </titlepage> <abstract inlist="toc" name="Abstract" xml:id="abstract1">`
+% row:     page `A Big Title Ann Able Affiliation: Acme University Preprint 93/1 Abstract We abstract. Body text.`
+\documentclass[12pt]{article}
+\begin{document}
+\begin{center}\titlepage \title{A Big Title}\author{Ann Able\\ Acme University} Preprint 93/1\end{center}
+\begin{abstract}We abstract.\end{abstract}
+Body text.
+\end{document}

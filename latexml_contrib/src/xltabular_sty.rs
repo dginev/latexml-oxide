@@ -24,10 +24,10 @@ LoadDefinitions!({
   RequirePackage!("tabularx");
   RequirePackage!("longtable");
   // `X` is tabularx's own column here, as xltabular.sty:28 runs `\TX@newcol` before the preamble is read
-  // (KNOWN_PERL_ERRORS #463).
+  // (KNOWN_PERL_ERRORS #463). `\verb` is tabularx's (xltabular.sty:29).
   DefMacro!(
     "\\xltabular[]{}[]{}",
-    r"\let\NC@rewrite@X\lx@tabularx@X\lx@longtable@bindings{#4}\@@longtable[#1]{#4}\lx@begin@alignment"
+    r"\let\verb\TX@verb\let\NC@rewrite@X\lx@tabularx@X\lx@longtable@bindings{#4}\@@longtable[#1]{#4}\lx@begin@alignment"
   );
   DefMacro!("\\endxltabular", r"\lx@end@alignment\@end@tabular");
   // xltabular.sty:19-21 — `\newif\ifXLT@normalPB` plus the two user toggles

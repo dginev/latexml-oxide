@@ -1,0 +1,26 @@
+% mechanism: newtxmath.sty:104, :397-398 leave the encoding, family and weight of the operators font in `\tx@enc`,
+%            `\rmdefaultB` and `\bold@wt`; a document names them in an alphabet of its own. A name defined before is replaced.
+% witness: 2107.01883, 2604.01139, 2502.03647
+% oracle:  pdflatex (TL 2025) 0 `!`: "x" bold italic, "y" bold, "sin" upright and "ab" italic, both bold in the second formula
+% engines: rust MAIN1786 2 Errors, `\tx@enc` and `\rmdefaultB` undefined, MAIN080 0
+% status:  RED (MAIN1786) -> GREEN (BINDGAPS2)
+% requires: newtxmath.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<XMTok font="bold italic" role="UNKNOWN">x</XMTok>`
+% row:     has `<XMTok font="bold" role="UNKNOWN">y</XMTok>`
+% row:     has `<XMTok font="italic" role="UNKNOWN">ab</XMTok>`
+% row:     has `<XMTok font="bold italic" role="UNKNOWN">ab</XMTok>`
+\documentclass{article}
+\makeatletter
+\newcommand\bold@wt{m}
+\makeatother
+\usepackage{newtxmath}
+\makeatletter
+\DeclareMathAlphabet{\mathbfit}{\tx@enc}{\rmdefaultB}{b}{it}
+\DeclareMathAlphabet{\mathbf}{\tx@enc}{\rmdefaultB}{\bold@wt}{n}
+\SetMathAlphabet{\mathit}{bold}{\tx@enc}{\rmdefaultB}{\bold@wt}{it}
+\makeatother
+\begin{document}
+$\mathbfit{x}\mathbf{y}\sin\mathit{ab}$ {\boldmath$\sin\mathit{ab}$}
+\end{document}

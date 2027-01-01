@@ -1,0 +1,26 @@
+% `escapebegin` and `escapeend` run around each escape (lstmisc.sty:310-352), so they may open and close an environment (listings
+% manual, "Escaping to LaTeX"). Ours read a key's value up to an `\end`, and the one in `escapeend` ended it.
+% shape of: synthetic (row LSTESCAPEBEGINENV)
+% oracle:  pdflatex 0 errors: "x y" italic, "x z" bold, "x!" italic
+% engines: rust MAIN1790: 14 errors (MAIN080: 10)
+% expect:  0 errors; each escape in its font, the code around it in its own
+% status:  RED (MAIN1790) -> GREEN (LSTREST)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<text class="ltx_lst_identifier">aa</text><text class="ltx_lst_space"> </text><text font="italic">x y</text><text class="ltx_lst_space"> </text><text class="ltx_lst_identifier">ba</text></listingline>`
+% row:     has `<text class="ltx_lst_identifier">ab</text><text class="ltx_lst_space"> </text><text font="bold">x z</text><text class="ltx_lst_space"> </text><text class="ltx_lst_identifier">bb</text></listingline>`
+% row:     has `<text class="ltx_lst_identifier">ac</text><text class="ltx_lst_space"> </text><text font="italic">x!</text><text class="ltx_lst_space"> </text><text class="ltx_lst_identifier">bc</text></listingline>`
+\documentclass{article}
+\usepackage{listings}
+\begin{document}
+\begin{lstlisting}[escapechar=|,escapebegin=\begin{itshape},escapeend=\end{itshape}]
+aa |x y| ba
+\end{lstlisting}
+\lstset{escapeinside={(*}{*)},escapebegin={\begin{bfseries}},escapeend={\end{bfseries}}}
+\begin{lstlisting}
+ab (*x z*) bb
+\end{lstlisting}
+\begin{lstlisting}[escapechar=|,escapebegin=\itshape,escapeend=!]
+ac |x| bc
+\end{lstlisting}
+\end{document}

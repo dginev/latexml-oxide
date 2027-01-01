@@ -1,0 +1,17 @@
+% mechanism: latex.ltx:16061, :16072: an `{itemize}`'s and an `{enumerate}`'s `\makelabel` is `\hss\llap{##1}`, so a label's
+%   last command meets that `}`, TeX's error, also in a list that stands in a `list`
+% oracle:  pdflatex 6 `!`: "A First. B Second. C D Third."
+% expect:  2 errors for each of the three labels
+% status:  CONTROL, GREEN (MAIN1784)
+% row:     errors 6
+% row:     warnings 0
+% row:     has `<tag>A</tag>`
+% row:     has `<tag>B</tag>`
+% row:     has `<tag>D</tag>`
+\documentclass{article}
+\newcommand\one[1]{(#1)}
+\begin{document}
+\begin{itemize}\item[A\one] First.\end{itemize}
+\begin{enumerate}\item[B\one] Second.\end{enumerate}
+\begin{list}{}{}\item[C] \begin{itemize}\item[D\one] Third.\end{itemize}\end{list}
+\end{document}

@@ -6819,7 +6819,9 @@ after a page break or stranded after the body. **TeX.** article.cls:236-252 `\@m
   `titlepage_layout.rs`); `cover_order.rs:705 is_body_prose`.
 - *Title-page layout*: an abstract-only fallback wraps the layout as `<titlepage>` (formerly #246); a `{titlepage}` built
   after body content is a layout paragraph, or unwrapped around the floats it holds (`field_ink.rs:22
-  demote_stranded_titlepage`; formerly #257; #1146); a hand-typeset
+  demote_stranded_titlepage`; formerly #257; #1146), and so is one begun in a box (`{center}`, a minipage, a quote:
+  `construct_titlepage`), save one holding an abstract, which is lifted out as a
+  `<titlepage>` unless a heading or running text stands before it in the box; a hand-typeset
   title duplicating `\title{}` is dropped (`titlepage_layout.rs`; formerly #146); one promoted to `<title>` stays displayed,
   the author block after it a continued `<titlepage>`, and a second print of it after the abstract is kept.
 - *Field ink*: `field_ink.rs:824 lift_marked_field_ink`, `:940 settle_field_marks` (formerly #715).
@@ -20235,7 +20237,7 @@ nine for the cut).
 **TeX.** varwidth.sty `\endvarwidth` sets the box at its widest line's natural width, at most the given one. **Perl.**
 `\varwidth` = `\minipage` (KNOWN_PERL_ERRORS #1234). **Rust.** varwidth_sty.rs's `\varwidth` sets `minipage:natural_width`
 (`\lx@vwid@setup`) before `\minipage`, as the package runs `\@vwid@setup` from the minipage's `\@minipagerestore`; the minipage
-takes the flag at its begin (so a nested box does not) and, after its body, `minipage_takes_natural_width` sizes the body with
+takes the flag at its begin (so a nested box does not), begins the body with `\@vwid@setup` and, after the body, `minipage_takes_natural_width` sizes the body with
 `compute_boxes_size`'s `natural_width` option (the stacked lines' widest width instead of the paragraph width) and sets
 `width` to the lesser. Every reader takes that width: `\wd`, `\resizebox`, pgf/TikZ and tcolorbox, and the XML `width`,
 which the foreignObject of a TikZ node and the float panel grid read. A box narrower than given also carries `cssstyle`
@@ -26570,7 +26572,7 @@ parser leaves it as built and does not count it as failed (`parser.rs` `is_cell_
 dropped; a `\par`-led delimiter stops at the second `}` (TeX loops); §395's `incr(align_state)` is not mirrored.
 `\lx@empty` (captions, headings) or `\lx@box@text@end` (boxes, lines: unexpandable, KPE 1633) stands for the token TeX sets
 after the argument (latex.ltx:16085-16087, :16253, :17259, :17310; plain.tex:576-578; caption3.sty:1706-1707): `\parbox`, `\makebox`/`\framebox`, `\raisebox`, `\leftline`, `\centerline`,
-captions, headings; `\unskip` follows it in headings and caption.sty's captions, whose `\@@par`/`\@finalstrut` (:16396)
+captions, headings, an item's label (:16028, :16143; an `itemize`'s and `enumerate`'s is braced, :16061, :16072), the bibliography's title (not AMS's nor a run-in one); `\unskip` follows it in headings and caption.sty's captions, whose `\@@par`/`\@finalstrut` (:16396)
 drop a last glue (§816). titlesec's titles take it after the format (all shapes but `hang`, `runin`), the before-code's
 title (all but `runin`) and the after-code (titlesec.sty:748-816), `\ttl@strut` after a label where titlesec sets it;
 the number forms take three after `\the<ctr>`, as `\ref`'s `\@empty\@empty\@empty\null` (latex.ltx:14910), the first an
@@ -26582,7 +26584,7 @@ write is simulated to tell); one it leaves — robust, `\protected`, unexpandabl
 takes `\lx@empty` for each argument it lacks, then `\unskip` (2605.24621), and prints nothing if one is a key or a
 length; so does any where nothing is written (`\nofiles`, an emptied `\addcontentsline`, `[]`, `list=no`). Where TeX errs
 (run-in headings, :17268-17270, :17313; no-width boxes; a kernel `\caption\textbf{…}`, whose `\textbf` takes `\sbox`'s
-`\color@endgroup`; a `\listoftables` reading such a copy; a number ending in an unprotected macro, `\refstepcounter`'s
+`\color@endgroup`, as one last in an item's label does; a `\listoftables` reading such a copy; a number ending in an unprotected macro, `\refstepcounter`'s
 `\protected@edef`, :14963) the text is kept, no error (row BOX395). In a `.bib` field
 the argument ends before the `}` with a Warning (OD 1335). **Perl**: KPE #1384. **Witness**: 1012.2852, astro-ph0107461, 2605.24621.
 

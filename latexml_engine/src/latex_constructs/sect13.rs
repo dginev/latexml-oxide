@@ -1071,13 +1071,13 @@ pub(crate) fn load() -> Result<()> {
     call.push(T_END!());
     Ok(Tokens::new(call))
   }, robust => true);
-  // (the frame's lengths are not the text's: an `\fbox` in it keeps its own)
+  // (the box takes the frame's lengths from this mark: an `\fbox` in it keeps the text's)
   DefPrimitive!("\\lx@by@frame", {
     assign_value(sect12::FRAMED_BY_FRAME, true, None);
   });
   DefMacro!(
     "\\lx@frame@box{}",
-    r"\leavevmode\begingroup\lx@by@frame\edef\lx@frame@lengths{\fboxsep\the\fboxsep\fboxrule\the\fboxrule\relax}\fboxsep\z@\fboxrule\@wholewidth\@framebox{\lx@frame@lengths#1}\endgroup"
+    r"\leavevmode\begingroup\lx@by@frame\@framebox{#1}\endgroup"
   );
 
   // \pic@raisebox — simplified raisebox for picture mode. Its box is an `\hbox` (latex.ltx `\@argrsbox`), read in

@@ -1,0 +1,26 @@
+% mechanism: `\section*{\refname}` (article.cls:566) ends in `#5\@@par` (latex.ltx:17310), which the title's last command
+%   reads; a name that prints nothing (`\AtEndDocument` takes the `\@@par`) leaves the title empty
+% witness: 2105.00194, 2202.06431, 2208.05140 (`\renewcommand\refname\AtEndDocument{\vspace{-48pt}…}`)
+% oracle:  pdflatex 0 errors: "Works( )", "More", "Ours", no heading over the last list
+% engines: rust MAIN1784: 6 errors, "Works", "More"; 0.8.0: 0 errors, "Works()"
+% expect:  0 errors, the three titles, an empty one
+% status:  RED (MAIN1784) -> GREEN (STANDIN2)
+% row:     errors 0
+% row:     warnings 0
+% row:     count 1 `<title/>`
+% row:     has `<title>Works()</title>`
+% row:     has `<title>More</title>`
+% row:     has `<title>Ours</title>`
+\documentclass{article}
+\usepackage{xspace}
+\newcommand\one[1]{(#1)}
+\begin{document}
+\renewcommand\refname{Works\one}
+\begin{thebibliography}{9}\bibitem{a} A.\end{thebibliography}
+\renewcommand\refname{More\textbf}
+\begin{thebibliography}{9}\bibitem{b} B.\end{thebibliography}
+\renewcommand\refname{Ours\xspace}
+\begin{thebibliography}{9}\bibitem{c} C.\end{thebibliography}
+\renewcommand\refname\AtEndDocument{\vspace{-4pt}}
+\begin{thebibliography}{9}\bibitem{d} D.\end{thebibliography}
+\end{document}

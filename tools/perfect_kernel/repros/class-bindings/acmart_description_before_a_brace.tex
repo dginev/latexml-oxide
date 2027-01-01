@@ -1,0 +1,32 @@
+% mechanism: \Description[short]{long} (acmart.cls:895) gobbles two arguments; at the end of a \caption TeX takes the caption's \par as the
+%          second, so the description is the short one alone. Ours met the caption's `}`
+% witness: 2502.05661, 2505.05428
+% oracle:  pdflatex 0 errors, the captions "Ca" to "Cg" and no description
+% engines: rust MAIN1786 = 8 Errors, the description lost in the list of figures
+% status:  GREEN BINDGAPS4 (acmart_cls.rs). In `{\small\Description[x]}` and `\mbox{\Description[x]}` TeX errs and ours does not
+% row:     errors 0
+% row:     warnings 14
+% row:     has `<caption aria:describedby="acmlabel2-short acmlabel2"><tag close=". ">Fig. 1</tag>Ca <note class="ltx_nodisplay ltx_acm_description_short" xml:id="acmlabel2-short">S1</note><note class="ltx_nodisplay ltx_acm_description" xml:id="acmlabel2"/></caption>`
+% row:     has `<toccaption aria:describedby="acmlabel1-short acmlabel1"><tag close=" ">1</tag>Ca <note class="ltx_nodisplay ltx_acm_description_short" xml:id="acmlabel1-short">S1</note>`
+% row:     has `xml:id="acmlabel6-short">S3</note><note class="ltx_nodisplay ltx_acm_description" xml:id="acmlabel6">L3</note></caption>`
+% row:     has `xml:id="acmlabel8">L4</note></caption>`
+% row:     has `>Ce <note class="ltx_nodisplay ltx_acm_description" xml:id="acmlabel10"/></caption>`
+% row:     has `">S7</note><note class="ltx_nodisplay ltx_acm_description" xml:id="acmlabel11">L7</note></caption>`
+% row:     has `">S10</note>`
+% row:     has `">S14</note>`
+% row:     has `<ref labelref="LABEL:fig:x"/>`
+\documentclass{acmart}
+\begin{document}
+\title{T}\author{A}\affiliation{\institution{I}\country{C}}\maketitle
+\begin{figure}\rule{1cm}{1cm}\caption{Ca \Description[S1]}\end{figure}
+\begin{figure}\rule{1cm}{1cm}\caption{Cb \label{fig:x}
+\Description[]
+}
+\end{figure}
+\begin{figure}\rule{1cm}{1cm}\caption{Cc \Description[S3]{L3}}\end{figure}
+\begin{figure}\rule{1cm}{1cm}\caption{Cd \Description{L4}}\end{figure}
+\begin{figure}\rule{1cm}{1cm}\caption{Ce \Description}\end{figure}
+\begin{figure}\rule{1cm}{1cm}\caption{Cf}\Description[S7]{L7}\end{figure}
+\begin{table}\caption{Cg \Description[S10]}x\end{table}
+Text\footnote{Fn \Description[S14]} end. See \ref{fig:x}.
+\end{document}

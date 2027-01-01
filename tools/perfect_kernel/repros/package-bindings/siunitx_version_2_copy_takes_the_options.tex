@@ -1,0 +1,20 @@
+% mechanism: siunitx-v2.sty reads its options as the keys of siunitx (`\ProcessKeysOptions { siunitx }`), whatever name the
+%            file is asked for by: those of `\usepackage[...]{SIunitx}` and of `\PassOptionsToPackage` apply.
+% witness: 2012.10996 (its SIunitx.sty is version 2.8)
+% oracle:  pdflatex (TL 2025) 0 `!`: "1,5 m/s"
+% engines: rust MAIN1786 3 Errors, 2 "Unknown option" and `\???`, and "1.5 m s^-1"; MAIN080 0, the options lost
+% status:  RED (MAIN1786) -> GREEN (BINDGAPS2)
+% requires: siunitx.sty+layer siunitx-v2.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     has `text="1.5 * (meter / second)"`
+% row:     has `<XMTok meaning="1.5" role="NUMBER">1,5</XMTok>`
+\begin{filecontents*}[overwrite]{SIunitx.sty}
+\input{siunitx-v2.sty}
+\end{filecontents*}
+\documentclass{article}
+\PassOptionsToPackage{output-decimal-marker={,}}{SIunitx}
+\usepackage[per-mode=symbol]{SIunitx}
+\begin{document}
+\SI{1.5}{\metre\per\second}
+\end{document}
