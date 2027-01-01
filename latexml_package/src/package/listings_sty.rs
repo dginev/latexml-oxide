@@ -2051,6 +2051,9 @@ fn lst_process(mode: &str, text: &str) -> Tokens {
   let basicstyle = lst_get_tokens("basicstyle");
   if !basicstyle.is_empty() {
     ctx.lsttokens.extend(basicstyle.unlist());
+    if mode != "inline" {
+      ctx.lsttokens.push(T_CS!("\\lx@lst@end@text@line"));
+    }
   }
   ctx.lsttokens.extend([
     T_CS!("\\lst@@@set@language"),
@@ -4444,6 +4447,19 @@ LoadDefinitions!({
       Ok(props)
     });
   DefConstructor!("\\@lst@endline", "</ltx:listingline>");
+  // Text a `basicstyle` prints stands above the code, a paragraph of its own (`\lst@basicstyle` in `\lst@Init`,
+  // listings.sty:1384): a line that opens by itself, as text before an algorithm's first line (2510.19885, 1802.02538).
+  Tag!("ltx:listingline", auto_open => true, after_open => sub[document, line] {
+    if line.has_attribute("_autoopened") {
+      document.add_class(line, "ltx_listingline_paragraph")?;
+    }
+  });
+  DefConstructor!("\\lx@lst@end@text@line", sub[document] {
+      if algorithmicx_sty::open_line(document).is_some_and(|line| line.has_attribute("_autoopened")) {
+        document.maybe_close_element("ltx:listingline")?;
+      }
+    },
+    reversion => "");
   DefConstructor!("\\@lst@linenumber{}",
     "<ltx:tags><ltx:tag>#1</ltx:tag></ltx:tags>");
   DefConstructor!("\\@lst@visible@space", "\u{2423}",
