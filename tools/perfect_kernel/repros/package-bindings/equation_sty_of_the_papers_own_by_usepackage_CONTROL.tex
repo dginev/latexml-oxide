@@ -1,0 +1,26 @@
+% witness: none (no paper of the census ships an equation.sty); the other side of hep-ph9407210's option: a file of the
+%          paper's own by that name, asked for by `\usepackage{equation}`
+% oracle:  pdflatex (TL 2025) 0 `!`: "Mine.", "a=b (1)", "x = y", "z = w (2)", "q(own)"
+% status:  CONTROL (GREEN on MAIN1822, where no binding has the name) -> GREEN (MOREERR): the paper's file is read, its own
+%          `\yesnumber` too, which the binding defines; 2 errors with the registry line alone, without `author_files.rs`'s
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<p xml:id="p1.1">Mine.</p>`
+% row:     has `<equation xml:id="S0.E1">`
+% row:     has `text="a = b"`
+% row:     count 1 `<tag>(2)</tag>`
+% row:     has `text="q * [(own)]"`
+\begin{filecontents*}{equation.sty}
+\newcommand{\myeq}[1]{\begin{equation}#1\end{equation}}
+\newcommand{\mytext}{Mine.}
+\def\yesnumber{\mbox{(own)}}
+\def\bea{\begin{eqnarray}}
+\def\eea{\end{eqnarray}}
+\end{filecontents*}
+\documentclass{article}\usepackage{equation}
+\begin{document}
+\mytext \myeq{a=b}
+\bea x&=&y\nonumber\\ z&=&w \eea
+$q\yesnumber$
+\end{document}
