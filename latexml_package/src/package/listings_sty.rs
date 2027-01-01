@@ -4947,6 +4947,7 @@ LoadDefinitions!({
     \let\FancyVerbFormatLine\lstFV@FVFL \let\lstFV@FVFL\@undefined
     \let\FancyVerbFormatText\lstFV@FVFT\fi\fi}
 \def\lst@@fancyvrb#1\end{\lstKV@SetIf{#1}\lst@iffancyvrb\ifdefined\FancyVerbFormatLine\lstFV@fancyvrb\fi}");
+  DefMacro!("\\lx@lst@value@end", "\\end");
   DefMacro!("\\lst@@escapebegin Until:\\end", sub [args] {
     let val = args[0].clone().owned_tokens().unwrap_or(Tokens!());
     assign_value("LST_CLASSES@evaluate@begin", Stored::Tokens(val), None);
@@ -5249,7 +5250,16 @@ pub(crate) fn lst_activate(kv: Option<&KeyVals>) {
       // use_default). Digest: \lst@@KEY <value> \end
       let mut digest_tokens = vec![cs];
       if let Some(ref val_tks) = val_tokens {
-        digest_tokens.extend(val_tks.unlist_ref().iter().cloned());
+        // (an `\end` in the value, `escapeend=\end{itshape}`, does not end it)
+        let end = T_CS!("\\end");
+        let of_value = |t: &Token| {
+          if *t == end {
+            T_CS!("\\lx@lst@value@end")
+          } else {
+            *t
+          }
+        };
+        digest_tokens.extend(val_tks.unlist_ref().iter().map(of_value));
       }
       digest_tokens.push(T_CS!("\\end"));
       let _ = digest(Tokens::new(digest_tokens));
