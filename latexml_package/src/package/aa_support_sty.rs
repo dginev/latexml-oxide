@@ -5,8 +5,7 @@ use crate::{
   acknowledgements::headed_by,
   prelude::*,
   shipped_class::{
-    class_code_argument, class_code_contains, class_code_defines_after, shipped_class_loads_or,
-    shipped_class_text,
+    class_code, class_code_argument, class_code_defines_after, class_text_loads, shipped_class_text,
   },
 };
 
@@ -108,7 +107,8 @@ LoadDefinitions!({
   RequirePackage!("inst_support");
   // (v8 and later load it, none before; without a copy the version is not known. Older papers' `width=8cmi`, text to
   // TeX, is calc's Error: astro-ph0510269, astro-ph0302276, astro-ph0403545, astro-ph0603515, 1509.05448)
-  if shipped_class_loads_or("aa", "calc", true)? {
+  let copy = shipped_class_text("aa")?.map(|text| class_code(&text));
+  if copy.as_deref().is_none_or(|text| class_text_loads(text, "calc")) {
     RequirePackage!("calc");
   }
   RequirePackage!("etex");
@@ -119,7 +119,7 @@ LoadDefinitions!({
   RequirePackage!("fontenc", options => vec!["T1".to_string()]);
   // (aa.cls:189 loads it from v8 on: a copy does so itself, before it turns to two columns, which `\newgeometry` undoes,
   // 2001.03484)
-  if shipped_class_text("aa")?.is_none() {
+  if copy.is_none() {
     RequirePackage!("geometry");
   }
   RequirePackage!("setspace");
@@ -134,7 +134,7 @@ LoadDefinitions!({
   RequirePackage!("longtable");
   // Some v5.4 copies end with aalongtable.sty's text (astro-ph0512459's and 0908.3933's :1534-1556): its `\longtable`
   // checks no column, and the document stands in one column after it.
-  if shipped_class_text("aa")?.is_some_and(|text| class_code_defines_after(&text, 0, "longtable", false)) {
+  if copy.as_deref().is_some_and(|text| text.contains("\\longtable") && class_code_defines_after(text, 0, "longtable", false)) {
     RawTeX!(r"\def\longtable{\par\onecolumn\clearpage\begingroup\@ifnextchar[\LT@array{\LT@array[x]}}");
   }
   RequirePackage!("xspace");
@@ -227,7 +227,7 @@ LoadDefinitions!({
   // (aa_support.sty.ltxml:118-119), in aa.cls's text above.
   // (printed in the footnote, after the institutes under the names, whenever it is queued: its print zone the footer's,
   // `_zone=footer`, OXIDIZED_DESIGN_DIVERGENCES #954)
-  if shipped_class_text("aa")?.is_some_and(|text| !class_code_contains(&text, "\\mailname")) {
+  if copy.as_deref().is_some_and(|text| !text.contains("\\mailname")) {
     DefMacro!("\\mail {}", "\\lx@add@address[name={},_zone=footer]{#1}");
   } else {
     DefMacro!("\\mail {}", "\\lx@add@address[name={\\mailname\\ },_zone=footer]{#1}");
@@ -359,8 +359,8 @@ LoadDefinitions!({
   //======================================================================
 
   // Perl: DefMacro('\longtab{}', '') with comment "just let it do the table
-  // contents as usual." Usage: `\longtab{N}{table-body}` — the {N} number is
-  // consumed; the table-body block flows through as normal tokens. aa.cls:1430
+  // contents as usual." Usage: `\longtab{N}{table-body}` — Perl drops the {N},
+  // the body flows through as normal tokens; here N is the number. aa.cls:1430
   // `\Newassociation{longtab}{Longtab}{\jobname}` (answers.sty) makes `{longtab}`
   // an environment as well, which files the tables away and reads them back at
   // the document's end; there the one-argument `\longtab` took the `\begin` of
@@ -386,15 +386,16 @@ LoadDefinitions!({
   // Under TL ≥ 2020 pdflatex sets v8.x's deferred tables at `\end{thebibliography}` (a paper without one loses them)
   // and v9.4's at `\enddocument`, but drops v9.0-v9.1's: their `\enddocument` (2509.20613's :1318-1320) runs the legacy
   // `\@enddocumenthook`, which `\AtEndDocument` no longer fills. The binding keeps every table, content first.
-  let v9_copy = shipped_class_text("aa")?
-    .and_then(|text| class_code_argument(&text, "\\def\\fileversion"))
+  let v9_copy = copy
+    .as_deref()
+    .and_then(|text| class_code_argument(text, "\\def\\fileversion"))
     .and_then(|version| version.trim().split('.').next()?.parse::<u32>().ok())
     .is_some_and(|major| major >= 9);
   // (91 copies read: all of v6.1 and v7.0 have `\longtab#1#2`, none of v5.0 to v6.0 any of these commands)
-  let form = match shipped_class_text("aa")? {
-    Some(text) if class_code_contains(&text, "\\longtab#1#2") => "v7",
+  let form = match copy.as_deref() {
+    Some(text) if text.contains("\\longtab#1#2") => "v7",
     Some(_) if v9_copy => "v9",
-    Some(text) if class_code_contains(&text, "\\onltab") => "v8",
+    Some(text) if text.contains("\\onltab") => "v8",
     _ => "",
   };
   AssignValue!(FLOAT_NUMBER_FORM => form, Some(Scope::Global));

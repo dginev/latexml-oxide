@@ -26225,7 +26225,9 @@ row, `border="b l r t"`; mid-row `a & \input{rows_mid}\hline`, `\cline{1-2}`, bo
     `{longtab}` environment) reads `\longtab{N}{…}` as v9.1 does, the number as the deferred table's body (it
     reserves a number; the `{…}` after it is a group set in the document's columns, where pdflatex errs on its
     longtable); without a copy, or with an older one, the form decides.
-  The tables keep their numbers; `\onltab`/`\onlfig` switch nothing, as in the class. Under TL ≥ 2020 pdflatex sets
+  A table takes the number N its author gives before the body (`\longtab{N}{…}`, `\longtabL{N}{…}`, `\onltab{N}{…}`), and the
+  counter is N after it, as in v6.1 and v7.0 (:962-963; `aa_support_sty.rs` `is_float_number`); the others count on.
+  `\onltab`/`\onlfig` switch nothing, as in the class. Under TL ≥ 2020 pdflatex sets
   v8.x's deferred tables at `\end{thebibliography}` (a paper without one loses them) and v9.4's at `\enddocument`,
   but drops v9.0-v9.1's, whose `\enddocument` (2509.20613's :1318-1320) runs the legacy `\@enddocumenthook`, which
   `\AtEndDocument` no longer fills; the binding keeps every table, content first. Putting the columns back is exact
