@@ -3,7 +3,7 @@
 v0.8.2:
 
   - LTINFLOATNUMBER — [kernel] a longtable without a caption, or ltablex's `{tabularx}`, in a captioned float gives the float's
-    `\ref` its own hidden number (longtable.sty:115 steps in its group): 2508.03892 refers five times to "Table 1" for 2,
+    `\ref` its own hidden number (longtable.sty:115 steps in its group): 2508.03892 refers six times to "Table 1" for 2,
     2411.11637 to 2 for 1. `merge_float` (latex_constructs/mod.rs) moves the inner `ltx:tags` beside the float's. Fix: drop
     them where the float has its own. Repro `captions-floats/longtable_in_a_captioned_table_takes_its_number_red`; 1
   - LISTLINES — [post] the list of figures or tables has no line for a float's second caption, repeats the float's line for
