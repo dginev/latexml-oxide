@@ -25,7 +25,10 @@ LoadDefinitions!({
   require_package_borrowed("amsthm")?;
   // :383-387 `{\par\noindent{\bf Proof\ }}`: that word, whatever `\proofname` is, and no optional argument (2309.01460,
   // 1912.04738). `\@gobbletwo` takes the `\@addpunct{.}` of amsthm's head.
-  DefMacro!("\\proof", r"\@proof[{\normalfont\bfseries Proof}\@gobbletwo]");
+  DefMacro!(
+    "\\proof",
+    r"\@proof[{\normalfont\bfseries Proof}\@gobbletwo]"
+  );
   claim_borrowed_meanings(&["\\proof", "\\endproof", "\\begin{proof}", "\\end{proof}"]);
   // jmlr2e.sty L57-63 pulls in epsfig, amssymb, graphicx, hyperref.
   // Mirror that so user code that calls \hypersetup / \href / \blacklozenge

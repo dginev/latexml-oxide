@@ -35,7 +35,10 @@ LoadDefinitions!({
   RequirePackage!("amsmath");
   RequirePackage!("amsthm");
   // jmlrutils.sty:445-448 `{\par\noindent{\bfseries\upshape \proofname\ }}`, no optional argument (2609.34643)
-  DefMacro!("\\proof", r"\@proof[{\normalfont\bfseries\proofname}\@gobbletwo]");
+  DefMacro!(
+    "\\proof",
+    r"\@proof[{\normalfont\bfseries\proofname}\@gobbletwo]"
+  );
   RequirePackage!("amssymb");
   RequirePackage!("hyperref");
   RequirePackage!("natbib");
