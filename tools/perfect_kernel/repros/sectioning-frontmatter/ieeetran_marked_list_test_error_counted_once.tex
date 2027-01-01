@@ -1,0 +1,19 @@
+% A marked list is cut by the branch its conditional takes; where the test raises an Error, which the cut would take out with it,
+% the list stays whole.
+% witness: synthetic
+% oracle:  pdflatex "Undefined control sequence" at each of its three readings, "Univ A", "Univ B Town"
+% engines: MAIN1814 0 Errors; 0.8.0 1 Error
+% expect:  1 Error; each creator with its affiliation
+% status:  RED (MAIN1814) -> GREEN
+% preload: ar5iv.sty
+% row:     errors 1
+% row:     warnings 1
+% row:     count 2 `<creator `
+% row:     has `<personname>Ann Able</personname> <contact name="Affiliation: " role="affiliation"><sup xml:id="id1">*</sup>Univ A</contact>`
+% row:     has `<personname>Bob Brown</personname> <contact name="Affiliation: " role="affiliation"><sup xml:id="id2">†</sup>Univ B Town</contact>`
+\documentclass[conference]{IEEEtran}
+\title{T}
+\author{\IEEEauthorblockN{Ann Able\IEEEauthorrefmark{1}, Bob Brown\IEEEauthorrefmark{2}}\IEEEauthorblockA{\IEEEauthorrefmark{1}Univ A \\ \IEEEauthorrefmark{2}Univ B \ifnum 2=\badcs 1 Dead\else Town\fi}}
+\begin{document}
+\maketitle
+\end{document}

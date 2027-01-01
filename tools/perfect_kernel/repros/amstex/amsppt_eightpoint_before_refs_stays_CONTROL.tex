@@ -1,0 +1,19 @@
+% witness: synthetic (`\eightpoint` before `\Refs`; the font reset keeps the size)
+% oracle:  pdftex this file: 0 errors, references in 8pt
+% engines: rust MAIN1809 0 E
+% expect:  the entry readable, the size kept
+% status:  GREEN (MAIN1809, AMSPPTSTORES)
+% row:     has `<text class="ltx_bib_authors" fontsize="80%">A. Borel</text>`
+% row:     has `<text fontsize="80%">Small after.</text>`
+\input amstex
+\documentstyle{amsppt}
+\font\big=cmr10 at 15.4pt
+\document
+Body \big large
+\head Head\endhead
+\eightpoint
+\Refs
+\ref\key A\by A. Borel \paper Forms\endref
+\endRefs
+Small after.
+\enddocument

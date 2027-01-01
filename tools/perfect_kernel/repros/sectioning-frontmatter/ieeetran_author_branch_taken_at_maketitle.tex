@@ -1,0 +1,17 @@
+% The switch is set between `\author` and `\maketitle`: LaTeX takes the branch at `\maketitle`.
+% oracle:  pdflatex 0 errors, "Anon Ymous, Nowhere Inst"
+% engines: MAIN1803 the other branch's names too, as an affiliation; 0.8.0 those alone
+% expect:  the one creator of the branch
+% status:  RED (MAIN1803) -> GREEN
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     count 1 `<creator `
+% row:     has `<personname>Anon Ymous</personname> <contact name="Affiliation: " role="affiliation">Nowhere Inst</contact>`
+\documentclass[conference]{IEEEtran}
+\newif\ifanon
+\title{T}
+\author{\ifanon \IEEEauthorblockN{Anon Ymous}\IEEEauthorblockA{Nowhere Inst}\else Ann Able, Bob Brown, and Cid Clay\fi}
+\begin{document}
+\anontrue\maketitle
+\end{document}

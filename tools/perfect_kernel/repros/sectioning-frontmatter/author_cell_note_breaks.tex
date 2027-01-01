@@ -1,0 +1,22 @@
+% A `\\` in the note of a `\makecell`, of a `\shortstack` and of a plain author line.
+% witness: 2510.24601
+% oracle:  pdflatex 0 errors, three names, each note with its line break
+% engines: MAIN1803 and 0.8.0 one creator, the other two names in its affiliations, 3 Warnings
+% expect:  three creators, each with its note and its affiliation
+% status:  RED (MAIN1803) -> GREEN
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     warnings 1
+% row:     count 3 `<creator `
+% row:     has `<personname>Jan Jett</personname> <note class="ltx_note_frontmatter ltx_thanks_note" mark="*" role="thanks" xml:id="id1">Note ten <break/>of Jan.</note> <contact class="ltx_author_line" name="Affiliation: " role="affiliation">Univ J</contact>`
+% row:     has `<personname>Kim Kerr</personname> <note class="ltx_note_frontmatter ltx_thanks_note" mark="†" role="thanks" xml:id="id2">Note eleven <break/>of Kim.</note> <contact name="Affiliation: " role="affiliation">Univ K</contact>`
+% row:     has `<personname>Lee Lane</personname> <note class="ltx_note_frontmatter ltx_thanks_note" mark="‡" role="thanks" xml:id="id3">Note twelve <break/>of Lee.</note> <contact class="ltx_author_line" name="Affiliation: " role="affiliation">Univ L</contact>`
+\documentclass{article}
+\usepackage{makecell}
+\title{T}
+\author{\makecell{Jan Jett\thanks{Note ten \\ of Jan.} \\ Univ J}
+\and \shortstack{Kim Kerr\thanks{Note eleven \\ of Kim.} \\ Univ K}
+\and Lee Lane\thanks{Note twelve \\ of Lee.} \\ Univ L}
+\begin{document}
+\maketitle
+\end{document}

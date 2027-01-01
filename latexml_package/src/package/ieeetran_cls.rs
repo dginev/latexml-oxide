@@ -429,26 +429,32 @@ LoadDefinitions!({
   // OXIDIZED_DESIGN_DIVERGENCES #128, P2-8a)
   DefMacro!("\\author[]{}", sub[(_short, body)] {
     // (the author structure a document macro holds, read as it means before the route: `blocks_as_printed`)
-    let printed = with_block_names(blocks_as_printed(body.clone())?);
-    // (and read again at the flush, where pdflatex's `\maketitle` expands `\@author`: `\lx@IEEE@author@reread`)
-    let reread = printed.unlist_ref().iter().any(Token::is_executable);
+    // (an Error in a conditional's test is the second reading's, where pdflatex takes the test)
+    let (route, printed, _) = author_body_read(&body)?;
+    // (and read again at the flush, where pdflatex's `\maketitle` expands `\@author`: `\lx@IEEE@author@reread`; asked of the
+    // body as written, whose conditionals the reading may have taken out)
+    let reread = body.unlist_ref().iter().any(Token::is_executable);
     reread_author_body_at_flush(reread.then(|| Tokens!(T_CS!("\\lx@IEEE@author@reread"))));
     if reread {
       assign_value(AUTHOR_BODY, Stored::Tokens(body), Some(Scope::Global));
-      assign_value(AUTHOR_PRINTED, Stored::Tokens(printed.clone()), Some(Scope::Global));
+      assign_value(AUTHOR_PRINTED, Stored::Tokens(printed), Some(Scope::Global));
     }
-    class_author_route(printed)
+    class_author_route(route)
   }, locked => true);
-  // The last `\author` body, its route taken again only where its document macros now print it otherwise (a
-  // `\renewcommand` or `\AtBeginDocument` after `\author`; OXIDIZED_DESIGN_DIVERGENCES #995 P2-8a).
+  // The last `\author` body, its route taken again only where its document macros or its conditionals now print it otherwise
+  // (a `\renewcommand`, a switch set or an `\AtBeginDocument` after `\author`; OXIDIZED_DESIGN_DIVERGENCES #995 P2-8a).
   DefMacro!("\\lx@IEEE@author@reread", sub[()] {
     let (Some(Stored::Tokens(body)), Some(Stored::Tokens(printed))) =
       (lookup_value(AUTHOR_BODY), lookup_value(AUTHOR_PRINTED))
     else {
       return Ok(Tokens!());
     };
-    let now = with_block_names(blocks_as_printed(body)?);
-    if now == printed { Ok(Tokens!()) } else { class_author_route(now) }
+    let (route, now, tests) = author_body_read(&body)?;
+    if now == printed {
+      return Ok(tests);
+    }
+    forget_cut_switches();
+    Ok(Tokens::new([tests.unlist(), class_author_route(route)?.unlist()].concat()))
   });
   // authblk's `\author` (a document's `\usepackage{authblk}`; the IEEEtaes and IEEEoj stubs load it) replaces the one
   // above; its names' grades are read as this one's are (`\lx@IEEE@grade`; Perl drops them, IEEEtran.cls.ltxml:143:
@@ -471,7 +477,7 @@ LoadDefinitions!({
     // (no class `\author` read again at the flush: its route would take back the authors this one appends)
     reread_author_body_at_flush(None);
     let ours = class_membership()?;
-    let body = with_block_names(blocks_as_printed(body)?);
+    let (body, _, tests) = author_body_read(&body)?;
     if calls_names_block(&body) {
       let label_tokens = label.clone().unwrap_or_default();
       let mut blocks = author_block_body(printed_refmarks(body.clone()), ours)?.unlist();
@@ -491,7 +497,8 @@ LoadDefinitions!({
           })
           .collect();
       }
-      let mut call = vec![T_CS!("\\lx@IEEE@authblk@blocks"), T_BEGIN!()];
+      let mut call = tests.unlist();
+      call.extend([T_CS!("\\lx@IEEE@authblk@blocks"), T_BEGIN!()]);
       call.extend(blocks);
       call.extend([T_END!(), T_CS!("\\lx@AB@author@state"), T_BEGIN!()]);
       call.extend(label_tokens.unlist_ref().iter().copied());
@@ -505,7 +512,8 @@ LoadDefinitions!({
     let body = if ours { Tokens::new(without_stop_after_grade(body.unlist())?) } else { body };
     // (its optional label exactly as written, an empty one too: authblk's `\author[]{…}` is no unlabelled `\author`,
     // 2005.04149, 2105.12254)
-    let mut call = vec![T_CS!("\\lx@IEEE@AB@author")];
+    let mut call = tests.unlist();
+    call.push(T_CS!("\\lx@IEEE@AB@author"));
     if let Some(label) = label {
       call.push(T_OTHER!("["));
       call.extend(label.unlist());
@@ -1297,6 +1305,31 @@ LoadDefinitions!({
 /// `\lx@IEEE@author@reread`.
 const AUTHOR_BODY: &str = "lx_IEEE_author_body";
 const AUTHOR_PRINTED: &str = "lx_IEEE_author_printed";
+
+/// An `\author` body's route, the body as its conditionals leave it now (the class only stores it, IEEEtran.cls:4886), the route
+/// too where every names block stands in a branch not taken (`\ifanon \IEEEauthorblockN{…}\else Ann Able…\fi`, 2103.16808), and
+/// what raises the Errors of the tests such a route lacks, printing nothing.
+fn author_body_read(body: &Tokens) -> Result<(Tokens, Tokens, Tokens)> {
+  let printed = with_block_names(blocks_as_printed(body.clone())?);
+  let uncut = |printed: Tokens| (printed.clone(), printed, Tokens!());
+  if !calls_names_block(&printed) {
+    return Ok(uncut(printed));
+  }
+  let Some(taken) = list_branches_taken(&printed, 0)? else {
+    return Ok(uncut(printed));
+  };
+  let live = taken.list;
+  if !live.is_balanced() || calls_names_block(&live) {
+    return Ok((printed, live, Tokens!()));
+  }
+  let mut tests = Vec::new();
+  if taken.failed_test {
+    tests.extend([T_CS!("\\lx@IEEE@unprinted"), T_BEGIN!()]);
+    tests.extend(taken.dropped.unlist());
+    tests.push(T_END!());
+  }
+  Ok((live.clone(), live, Tokens::new(tests)))
+}
 
 /// The class `\author`'s route for a body read by meaning: the names blocks', or the plain names list's.
 fn class_author_route(body: Tokens) -> Result<Tokens> {

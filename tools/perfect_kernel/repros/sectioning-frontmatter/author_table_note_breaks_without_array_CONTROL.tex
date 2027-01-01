@@ -1,0 +1,19 @@
+% `author_table_note_breaks_then_an_affiliation` without the array package, whose column ends no group of its own.
+% oracle:  pdflatex 0 errors, four names over "University of Moon"
+% engines: 0.8.0 and MAIN1803 right
+% expect:  four creators, each with the one affiliation
+% status:  GREEN (control)
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     count 4 `<creator `
+% row:     has `<personname>Ann Able</personname> <note class="ltx_note_frontmatter ltx_thanks_note" mark="*" role="thanks" xml:id="id1">Equal. <break/>Project page.</note> <contact class="ltx_author_line" name="Affiliation: " role="affiliation">University of Moon</contact>`
+% row:     has `<personname>Bob Brown</personname> <contact class="ltx_author_line" name="Affiliation: " role="affiliation">University of Moon</contact>`
+% row:     has `<personname>Cid Clay</personname> <contact class="ltx_author_line" name="Affiliation: " role="affiliation">University of Moon</contact>`
+% row:     has `<personname>Dan Dole</personname> <contact class="ltx_author_line" name="Affiliation: " role="affiliation">University of Moon</contact>`
+\documentclass{article}
+\title{T}
+\author{\begin{tabular}{c}Ann Able\thanks{Equal. \\ Project page.} \qquad Bob Brown \\ Cid Clay \qquad Dan Dole\end{tabular} \\ University of Moon}
+\begin{document}
+\maketitle
+\end{document}

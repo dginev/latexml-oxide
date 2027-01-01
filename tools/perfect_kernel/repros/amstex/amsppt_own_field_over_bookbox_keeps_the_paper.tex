@@ -1,0 +1,24 @@
+% witness: synthetic (a field of another name over `\bookbox@`, as `\inbook` is, amsppt.sty:934-936)
+% oracle:  pdftex this file: 0 errors; "A. One, Title one, Proc one, vol. 5, Press, 1997", "B. Two, Title two …" ("Proc two" unprinted),
+%          "C. Three, Whole, vol. 7 …"
+% engines: rust MAIN1814 a Fatal; AMSPPTSTORESr0 loses both paper titles
+% expect:  0 errors; only a field that sets `\ifbook@` takes the paper's place
+% status:  RED (AMSPPTSTORESr0) -> GREEN (AMSPPTSTORESr1)
+% row:     has `<text class="ltx_bib_paper" font="italic">Title one</text>, <text class="ltx_bib_inbook">Proc one</text>, vol.`
+% row:     has `<text class="ltx_bib_paper" font="italic">Title two</text>, <text class="ltx_bib_inbook">Proc two</text>`
+% row:     has `<text class="ltx_bib_book" font="italic">Whole</text>, vol.`
+\input amstex
+\documentstyle{amsppt}
+\catcode`\@=11
+\def\inproc{\makerefbox\inproc\bookbox@{\aftergroup\procpaper@true \aftergroup\book@false}}
+\def\proceedings{\makerefbox\proceedings\bookbox@\empty@}
+\def\volume{\makerefbox\volume\bookbox@{\it\aftergroup\book@true \aftergroup\procpaper@false}}
+\catcode`\@=12
+\document
+Body.
+\Refs
+\ref\key A\by A. One\paper Title one\inproc Proc one\vol 5\publ Press\yr 1997\endref
+\ref\key B\by B. Two\paper Title two\proceedings Proc two\yr 1998\endref
+\ref\key C\by C. Three\volume Whole\vol 7\publ House\yr 1999\endref
+\endRefs
+\enddocument

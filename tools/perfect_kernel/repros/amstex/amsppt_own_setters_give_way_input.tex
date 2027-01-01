@@ -1,0 +1,79 @@
+% witness: math9903009, math9903027, math9903039, math0603463, math9903192 (the paper copies amsppt.sty:309-543, its `\title` … `\endtopmatter`)
+% oracle:  pdftex (amstex) this file: 0 errors; title, "Ann Smith and Bob Jones", "Received by the editors May 1, 1999.", the added line, the body
+% engines: rust MAIN1809 14 E (`\titlebox@`, `\raggedcenter@`, … undefined), no creator
+% expect:  0 errors; our setters run on the `\input amsppt.sty` path, and what the copied `\endtopmatter` adds is kept
+% status:  RED (MAIN1809) -> GREEN (AMSPPTSTORES)
+% row:     has `<title>Own Setters</title>`
+% row:     has `<personname>Ann Smith</personname> <contact name="Address: " role="address">First Street</contact> <contact name="Email: " role="email">ann</contact> </creator>`
+% row:     has `<personname>Bob Jones</personname> <contact name="Address: " role="address">Second Street</contact> <contact name="Email: " role="email">bob</contact> </creator>`
+% row:     count 2 `<creator `
+% row:     has `<date role="created">Received by the editors May 1, 1999.</date>`
+% row:     has `<text font="italic">Key words. </text>lattices.</keywords>`
+% row:     has `Supported by nobody</pubnote>`
+% row:     has `holds.`
+% row:     has `A second paragraph.</p> </abstract>`
+% row:     has `<p class="ltx_align_center">An added line</p> <p>Body words.</p>`
+\input amstex
+\input amsppt.sty
+\catcode`\@=11
+\def\title{\let\savedef@\title
+  \def\title##1\endtitle{\let\title\savedef@
+    \global\setbox\titlebox@\vtop{\tenpoint\bf\raggedcenter@\frills@\uppercasetext@{##1}\endgraf}}%
+  \nofrillscheck\title}
+\def\author#1\endauthor{\global\setbox\authorbox@\vbox{\tenpoint\smc\raggedcenter@ #1\endgraf}}
+\def\affil#1\endaffil{\global\setbox\affilbox@\vbox{\tenpoint\raggedcenter@#1\endgraf}}
+\def\address#1\endaddress{\global\advance\addresscount@\@ne
+  \expandafter\gdef\csname address\number\addresscount@\endcsname{\nobreak\vskip12\p@\indent\addressfont@\smc#1\par}}
+\def\email{\let\savedef@\email
+  \def\email##1\endemail{\let\email\savedef@
+    \toks@{\def\usualspace{{\it\enspace}}\endgraf\indent\tenpoint}\toks@@{{\tt##1}\par}%
+    \expandafter\xdef\csname email\number\addresscount@\endcsname
+      {\the\toks@\frills@{{\noexpand\it E-mail address\noexpand\/}:\noexpand\enspace}\the\toks@@}}%
+  \nofrillscheck\email}
+\def\date#1\enddate{\gdef\thedate@{\tenpoint Received by the editors #1\unskip.}}
+\def\thanks#1\endthanks{\gdef\thethanks@{\tenpoint#1}}
+\def\keywords{\let\savedef@\keywords
+  \def\keywords##1\endkeywords{\let\keywords\savedef@
+    \toks@{\def\usualspace{{\it\enspace}}\tenpoint}\toks@@{##1\unskip.}%
+    \edef\thekeywords@{\the\toks@\frills@{{\noexpand\it Key words.\noexpand\enspace}}\the\toks@@}}%
+  \nofrillscheck\keywords}
+\def\subjclass{\let\savedef@\subjclass
+  \def\subjclass##1\endsubjclass{\let\subjclass\savedef@
+    \toks@{\def\usualspace{{\rm\enspace}}\tenpoint}\toks@@{##1\unskip.}%
+    \edef\thesubjclass@{\the\toks@\frills@{{\noexpand\rm2000 {\noexpand\it Subject Classification}.\noexpand\enspace}}\the\toks@@}}%
+  \nofrillscheck\subjclass}
+\def\abstract{\let\savedef@\abstract
+  \def\abstract{\let\abstract\savedef@
+    \setbox\abstractbox@\vbox\bgroup\noindent$$\vbox\bgroup
+      \def\envir@end{\endabstract}\advance\hsize-2\indenti
+      \def\usualspace{\enspace}\tenpoint \noindent\frills@{{\smc Abstract.\enspace}}}%
+  \nofrillscheck\abstract}
+\outer\def\endtopmatter{\add@missing\endabstract
+  \ifx\thesubjclass@\empty\else \makefootnote@{}{\thesubjclass@}\fi
+  \ifx\thekeywords@\empty\else \makefootnote@{}{\thekeywords@}\fi
+  \ifx\thethanks@\empty\else \makefootnote@{}{\thethanks@}\fi
+  \inslogo@ \pretitle \box\titlebox@
+  \preauthor \ifvoid\authorbox@\else \unvbox\authorbox@\fi
+  \preaffil \ifvoid\affilbox@\else \unvbox\affilbox@\fi
+  \predate \ifx\thedate@\empty\else \line{\hfil\thedate@\hfil}\fi
+  \preabstract \ifvoid\abstractbox@\else \unvbox\abstractbox@\fi
+  \ifvoid\tocbox@\else\unvbox\tocbox@\fi \prepaper\centerline{An added line}}
+\catcode`\@=\active
+\topmatter
+\title Own Setters\endtitle
+\author Ann Smith and Bob Jones\endauthor
+\address First Street\endaddress
+\email ann\endemail
+\address Second Street\endaddress
+\email bob\endemail
+\date May 1, 1999\enddate
+\subjclass 11H56\endsubjclass
+\keywords lattices\endkeywords
+\thanks Supported by nobody\endthanks
+\abstract Where $$a=b$$ holds.
+
+A second paragraph.\endabstract
+\endtopmatter
+\document
+Body words.
+\enddocument

@@ -3010,14 +3010,21 @@ fn item_call(
         let within = |e: &&Event| {
           e.kind != EventKind::Layout && e.span.is_some_and(|s| s.0 >= span.0 && s.1 <= span.1)
         };
-        // (never the fill a column prints past its cell's text, which stands at the cell's command, before that text)
-        let fill = |e: &&Event| {
+        // (never the fill a column prints past its cell's text, which stands at the cell's command, before that text: a run
+        // ending at it held that command without its argument, `\makecell{Cid Clay \\ Univ C}`'s, 2504.14368)
+        let fill = |at: usize, e: &Event| {
           matches!(e.kind, EventKind::Sep(SepKind::Gap { .. }))
-            && e.span.is_some_and(|s| frames.omits.contains(&s.0))
+            && events[..at]
+              .iter()
+              .filter(within)
+              .any(|before| before.span.map(|s| s.1) > e.span.map(|s| s.1))
         };
         let (first, last) = (
           events.iter().find(within)?,
-          events.iter().rfind(|e| within(e) && !fill(e))?,
+          (0..events.len())
+            .rev()
+            .find(|&at| within(&&events[at]) && !fill(at, &events[at]))
+            .map(|at| &events[at])?,
         );
         let mark = events
           .iter()

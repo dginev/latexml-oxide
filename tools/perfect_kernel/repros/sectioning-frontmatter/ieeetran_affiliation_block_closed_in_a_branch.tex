@@ -1,0 +1,21 @@
+% The branch taken closes the affiliation block, so its `\if` is in the block's argument and its `\else…\fi` after it: such a
+% marked list is not cut by its branches, its conditional whole only in the body.
+% witness: 2606.17718
+% oracle:  pdflatex 0 errors, "E-mail: ann@a.edu" alone
+% engines: MAIN1803 2 Errors (`\else`, `\fi` not in a conditional), a nameless creator with "no@a.edu"; 0.8.0 right
+% expect:  0 errors, two creators, no "no@a.edu"
+% status:  RED (MAIN1803) -> GREEN
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     warnings 1
+% row:     count 2 `<creator `
+% row:     has `<personname>Ann Able</personname> <contact name="Affiliation: " role="affiliation"><sup xml:id="id1">*</sup>Univ A</contact> <contact name="E-mail: " role="email">ann@a.edu</contact>`
+% row:     has `<personname>Bob Brown</personname> <contact name="Affiliation: " role="affiliation"><sup xml:id="id2">†</sup>Univ B</contact>`
+% row:     lacks `no@a.edu`
+\documentclass[conference]{IEEEtran}
+\def\sw{1}
+\title{T}
+\author{\IEEEauthorblockN{Ann Able\IEEEauthorrefmark{1}, Bob Brown\IEEEauthorrefmark{2}}\IEEEauthorblockA{\IEEEauthorrefmark{1}Univ A \\ \IEEEauthorrefmark{2}Univ B \\ \if\sw1 E-mail: ann@a.edu} \vspace{-5mm} \else E-mail: no@a.edu \fi \thanks{Notes.}}
+\begin{document}
+\maketitle
+\end{document}

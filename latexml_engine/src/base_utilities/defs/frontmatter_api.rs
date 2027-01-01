@@ -126,9 +126,15 @@ pub(in crate::base_utilities) fn cut_list(
     );
     return Ok(Some(Tokens::new(Vec::new())));
   }
-  // (a conditional's branch taken before the cut, which would part `\ifshortver $^1$… \else $^1$… \fi` at its marks: 2501.12046)
+  // (a conditional's branch taken before the cut, which would part `\ifshortver $^1$… \else $^1$… \fi` at its marks: 2501.12046;
+  // not cut where a test raised an Error, which the cut would take out)
   let (list, first_start, switched) = match list_branches_taken(&list, first_start.unwrap_or(0))? {
-    Some((taken, dropped)) => (taken, first_start.map(|at| at - dropped), Some(list)),
+    Some(taken) if taken.failed_test => return Ok(None),
+    Some(taken) => (
+      taken.list,
+      first_start.map(|at| at - taken.before),
+      Some(list),
+    ),
     None => (list, first_start, None),
   };
   // (the parts after a wrapper that holds the entries, `\institution{$^1$A \quad $^2$B}\country{X}`: an address part
