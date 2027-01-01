@@ -410,7 +410,7 @@ LoadDefinitions!({
 \def\lx@aa@deferred@end{\par\lx@aa@deferred@flag\lx@panel@page@pop}");
   DefMacro!("\\longtab", sub[_args] {
     if Expand!(T_CS!("\\@currenvir")).to_string() == "longtab" {
-      return Ok(Tokens!(T_CS!("\\lx@aa@deferred@begin")));
+      return Ok(Tokens!(T_CS!("\\lx@aa@deferred@begin"), T_CS!("\\col@number"), T_CS!("\\@ne")));
     }
     let optional = read_optional(None)?;
     let first = read_arg(ExpansionLevel::Off)?;
@@ -419,7 +419,8 @@ LoadDefinitions!({
     }
     // The class runs the body at the document's end, so its declarations never reach the text after it: a group here
     // (1811.02197). The column restore stays outside it, as the environment's (`\lx@aa@deferred@end`).
-    let mut tokens = vec![T_CS!("\\lx@aa@deferred@begin"), T_CS!("\\begingroup")];
+    // There it stands outside a `multicols` around the command too: one column for longtable's check (2111.06519).
+    let mut tokens = vec![T_CS!("\\lx@aa@deferred@begin"), T_CS!("\\begingroup"), T_CS!("\\col@number"), T_CS!("\\@ne")];
     tokens.extend(first.unlist());
     tokens.extend([T_CS!("\\endgroup"), T_CS!("\\lx@aa@deferred@end")]);
     Ok(Tokens::new(tokens))
