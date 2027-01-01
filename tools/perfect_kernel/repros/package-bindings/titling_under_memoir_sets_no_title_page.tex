@@ -1,0 +1,23 @@
+% memoir has titling's commands itself (`\EmulatedPackage{titling}`, memoir.cls:12248) and no `\if@titlepage`; its marks are
+% `fnsymbol` (:2501). Our titling binding, which serves memoir's title too, asked for the missing conditional.
+% witness: 1701.06334, 2112.02967, 2210.05199, 2507.03464, 2602.23799
+% oracle:  pdflatex 0 `!`: "Tit", "Sub words", "Ann∗", "Hook words", "Dat", "Text Ann."; the note "∗ AN"
+% engines: rust MAIN1763 = 1 error (expected:conditional); 0.8.0 = 0 errors, the same page (the note without its ∗, row MEMTHANKSMARK)
+% status:  RED (MAIN1763) -> GREEN (BINDGAPS); its twin with a title page: perfect_kernel_batchfmmarks
+% requires: memoir.cls
+% requires: titling.sty
+% row:     errors 0
+% row:     warnings 1
+% row:     has `<title>Tit</title>`
+% row:     count 1 `<personname>Ann</personname>`
+% row:     count 1 `Sub words`
+% row:     count 1 `Hook words`
+% row:     has `Text Ann.`
+\documentclass{memoir}
+\usepackage{titling}
+\pretitle{\begin{center}\LARGE}\posttitle{\par Sub words\end{center}}
+\renewcommand{\maketitlehookc}{\par Hook words\par}
+\title{Tit}\author{Ann\thanks{AN}}\date{Dat}
+\begin{document}
+\maketitle Text \theauthor.
+\end{document}
