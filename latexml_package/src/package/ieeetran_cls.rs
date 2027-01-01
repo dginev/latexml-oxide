@@ -3,9 +3,9 @@
 use crate::{
   engine::{
     base_utilities::{
-      FIELD_IN_HBOX, document_notes, grade_words, leads_with_ordinal, leads_with_written_mark,
-      ordinal_name_line, prints_marks_alone, prints_nothing, reading_author_fields,
-      rehearsing_author_fields, split_top_level_lines,
+      document_notes, grade_words, leads_with_ordinal, leads_with_written_mark, ordinal_name_line,
+      prints_marks_alone, prints_nothing, reading_author_fields, rehearsing_author_fields,
+      split_top_level_lines,
     },
     latex_constructs::{
       FontUnit, hbox_qed_properties, set_theorem_within_display, symbol_box_size,
@@ -253,12 +253,6 @@ LoadDefinitions!({
     declare_panel_paper();
   }
 
-  // (IEEEtran.cls:4816-4830: the author block of these styles is an `\halign`, where `$$` is an empty formula, tex.web §1138;
-  // :4809 a technote's is a paragraph whatever the others say)
-  if !class_option("technote") && ["conference", "peerreviewca", "transmag"].into_iter().any(class_option) {
-    assign_value(&s!("{FIELD_IN_HBOX}ltx:contact"), true, Some(Scope::Global));
-  }
-
   // The text family IEEEtran.cls:494-496 sets, kept by the lock of `\rmdefault` & co. for `text_metrics_known`.
   RawTeX!(r"\def\lx@dropped@sfdefault{phv}\def\lx@dropped@rmdefault{ptm}\def\lx@dropped@ttdefault{pcr}");
 
@@ -367,7 +361,7 @@ LoadDefinitions!({
     let grade = grade.unlist();
     let start = grade.iter().position(|t| !spacing(t)).unwrap_or(grade.len());
     let end = grade.iter().rposition(|t| !spacing(t)).map_or(start, |at| at + 1);
-    let locked_out = class_option("conference")
+    let locked_out = T_CS!("\\ifCLASSOPTIONconference").defined_as(&T_CS!("\\iftrue"))
       && !T_CS!("\\iflx@IEEE@lockouts@overridden").defined_as(&T_CS!("\\iftrue"));
     if !reading_author_fields() {
       // (printed there, so counted: a biography heading's grade, one in the body; FIDELITY_CHARTER §4)
@@ -2097,7 +2091,7 @@ fn wrap_bare_author_block_text(body: Tokens, name_lines: bool) -> Tokens {
 /// their numbers.
 fn printed_refmarks(body: Tokens) -> Tokens {
   // (a class printing the number — `transmag`, IEEEoj's `\textsuperscript{#1}` — prints no symbol to read)
-  if class_option("transmag")
+  if T_CS!("\\ifCLASSOPTIONtransmag").defined_as(&T_CS!("\\iftrue"))
     || T_CS!("\\lx@author@refmark@symbol").defined_as(&T_CS!("\\lx@author@refmark@arabic"))
   {
     return body;
@@ -3152,10 +3146,4 @@ fn route_note(note: &[Token], names: &[AuthorUnit]) -> Option<(Vec<Token>, Vec<R
     }
   }
   Some((kept, contacts))
-}
-
-/// Is the class option's switch `\ifCLASSOPTION<name>` true?
-fn class_option(name: &str) -> bool {
-  let switch = T_CS!(s!("\\ifCLASSOPTION{name}"));
-  switch.defined_as(&T_CS!("\\iftrue"))
 }
