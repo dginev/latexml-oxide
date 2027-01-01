@@ -1,0 +1,11 @@
+% oracle:  latex209.def:314-316 leaves the option to newlfont.sty, which gives an alphabet its argument back. pdflatex
+%          7 `!`
+% expect:  6 errors
+% status:  GREEN (MAIN1792, MATHACCENT)
+% preload: ar5iv.sty
+% row:     errors 6
+% row:     warnings 0
+\documentstyle[newlfont,amssymb]{article}
+\begin{document}
+$\Bbb{K}$ $x{\Bbb} C$
+\end{document}

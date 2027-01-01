@@ -1,0 +1,29 @@
+% mechanism: a name that a body the lock refused sets by `\let` stays undefined to every test until it is used, as in TeX before the
+%   command runs (tex.web §1221, §366): `\ifx…\undefined`, `\ifdefined`, `\ifcsname`, `\@ifundefined`; so the default given by it is made.
+% oracle:  pdflatex 0 `!`: "Asked: uuuunn, …" (seven times), "Defaults: Department, Group, Head, Line." (u: undefined; n: neither
+%   `\@empty` nor `\relax`)
+% engines: rust MAIN1788 and 0.8.0 the same; a stand-in meaning for such a name loses the defaults without an Error
+% expect:  green today, stays green
+% status:  GREEN (MAIN1788), a control
+% row:     errors 0
+% row:     has `<p>Asked: uuuunn, uuuunn, uuuunn, uuuunn, uuuunn, uuuunn, uuuunn.</p>`
+% row:     has `<p>Defaults: Department, Group, Head, Line.</p>`
+\documentclass{article}
+\usepackage{let_targets_of_a_refused_body}
+\makeatletter
+\def\T#1#2{\ifx#1\undefined u\else d\fi\ifdefined#1d\else u\fi\ifcsname#2\endcsname d\else u\fi\@ifundefined{#2}{u}{d}%
+  \ifx#1\@empty e\else n\fi\ifx#1\relax r\else n\fi}
+\edef\asked{\T\dEmpty{dEmpty}, \T\dRelax{dRelax}, \T\dMac{dMac}, \T\dPrim{dPrim}, \T\uCh{uCh}, \T\uDim{uDim}, \T\ifuT{ifuT}}
+\ifx\dEmpty\undefined\def\dEmpty{Department}\fi
+\ifdefined\dRelax\else\def\dRelax{Group}\fi
+\ifcsname dMac\endcsname\else\def\dMac{Head}\fi
+\@ifundefined{dPrim}{\def\dPrim{Line}}{}
+\makeatother
+\title{Tt}
+\begin{document}
+Asked: \asked.
+
+Defaults: \dEmpty, \dRelax, \dMac, \dPrim.
+
+\maketitle
+\end{document}

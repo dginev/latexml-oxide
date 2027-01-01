@@ -1,0 +1,24 @@
+% witness: 2008.11212, 1309.7027, 2004.12163, 1811.07295, 1808.10390, 2109.01160 (a revtex bibnote's .bbl has
+%          `\protect\mathaccentV {hat}05E{D}`)
+% oracle:  pdflatex (TL 2025) 0 `!`, D̂ d⃗, x̂ under a bar, μ̃, z̄ under a hat, D̃ (the slot's accent), D̂: amsmath.sty:754-758, :811-831
+% expect:  0 errors; a-d the accents \hat{D}, \vec{d}, \hat{x}, \tilde{\mu}, \bar{z}, as from \hat; e, f (a name with another
+%          slot, a name of the author's) the slot's own \mathaccent
+% status:  RED (MAIN1792: `\mathaccent 28766{D}`, the arrow without its name) -> GREEN (MATHACCENT)
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<Math mode="inline" tex="\hat{D}+\vec{d}" text="hat@(D) + vec@(d)" xml:id="p1.m1">`
+% row:     has `<Math mode="inline" tex="\bar{\hat{x}}" text="bar@(hat@(x))" xml:id="p1.m2">`
+% row:     has `<Math mode="inline" tex="\tilde{\mu}" text="tilde@(mu)" xml:id="p1.m3">`
+% row:     has `<Math mode="inline" tex="\hat{\bar{z}}" text="hat@(bar@(z))" xml:id="p1.m4">`
+% row:     has `<Math mode="inline" tex="\mathaccent 28798{D}" text="tilde@(D)" xml:id="p1.m5">`
+% row:     has `<Math mode="inline" tex="\mathaccent 28766{D}" text="hat@(D)" xml:id="p1.m6">`
+\documentclass{article}
+\usepackage{amsmath,amssymb}
+\makeatletter
+\def\hx{\mathaccentV{hat}05E{x}}
+\makeatother
+\begin{document}
+a=$\mathaccentV{hat}05E{D}+\mathaccentV{vec}17E{d}$; b=$\bar\hx$; c=$\mathaccentV{tilde}07E\mu$;
+d=$\hat{\mathaccentV{bar}016{z}}$; e=$\mathaccentV{hat}07E{D}$; f=$\mathaccentV{mine}05E{D}$.
+\end{document}

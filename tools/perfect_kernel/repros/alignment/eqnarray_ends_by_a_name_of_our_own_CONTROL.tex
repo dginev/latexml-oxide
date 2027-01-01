@@ -1,0 +1,27 @@
+% mechanism: the twin of eqnarray_ends_by_a_name_of_our_own.tex, with no `\end@eqnarray` of the document's.
+% oracle:  pdflatex 0 `!`: the same numbers
+% engines: rust MAIN1788 as pdflatex
+% expect:  green today, stays green
+% status:  GREEN (MAIN1788), a control
+% requires: subeqnarray.sty IEEEtrantools.sty eqnarray.sty
+% row:     errors 0
+% row:     page `a1=1; a2=2; a3=3; a4=4; a5=5a; a6=5b; a7=6; a9=7a; b1=7b; b2=8; b3=9; b4=10; b5=11; b8=12;`
+\documentclass{article}
+\makeatletter
+\makeatother
+\usepackage{amsmath,subeqnarray,IEEEtrantools,eqnarray}
+\newcommand\be{\begin{eqnarray}}\newcommand\ee{\end{eqnarray}}
+\begin{document}
+\begin{eqnarray}a&=&b\label{a1}\\c&=&d\nonumber\\e&=&f\label{a2}\end{eqnarray} Aone.
+\begin{eqnarray*}a&=&b\\c&=&d\end{eqnarray*} Atwo.
+{\eqnarray a&=&b\label{a3}\endeqnarray} Athree.
+\be a&=&b\label{a4}\ee Afour.
+\begin{subequations}\begin{eqnarray}a&=&b\label{a5}\\c&=&d\label{a6}\end{eqnarray}\end{subequations} Afive.
+\begin{tabular}{p{5cm}}\begin{eqnarray}a&=&b\label{a7}\end{eqnarray}\\ \end{tabular} Asix.
+\begin{subeqnarray}\label{a8}a&=&b\slabel{a9}\\c&=&d\slabel{b1}\end{subeqnarray} Aseven.
+\begin{IEEEeqnarray}{rCl}a&=&b\label{b2}\\c&=&d\label{b3}\end{IEEEeqnarray} Aeight.
+\begin{equationarray}{rcl}a&=&b\label{b4}\\c&=&d\label{b5}\end{equationarray} Anine.
+
+\begin{equation}z\label{b8}\end{equation}
+a1=\ref{a1}; a2=\ref{a2}; a3=\ref{a3}; a4=\ref{a4}; a5=\ref{a5}; a6=\ref{a6}; a7=\ref{a7}; a9=\ref{a9}; b1=\ref{b1}; b2=\ref{b2}; b3=\ref{b3}; b4=\ref{b4}; b5=\ref{b5}; b8=\ref{b8};
+\end{document}
