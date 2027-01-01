@@ -9,7 +9,13 @@ v0.8.2:
     the end is lost too (`\tl_rescan:nn{}{x }`). 0.8.0 the same, no paper seen; 1
   - SCANTOKENSCR — `\scantokens` while `\newlinechar` and `\endlinechar` both name a character (LaTeX's default) still cuts at
     every LF and CR, as Perl's: TeX drops what follows a character 13 of category 5 and typesets one of category 12. TeX's
-    rule there needs `cprotect_sty.rs` to set `\newlinechar` to 13, as cprotect.sty's `\CPT@Write` does. No paper seen; 1
+    rule there needs `cprotect_sty.rs` to set `\newlinechar` to 13, as cprotect.sty's `\CPT@Write` does. So does a text that
+    switches `\endlinechar` off itself (`\newlinechar=10 \scantokens{\endlinechar=-1 x^^Jy\ ^^Jz}`): TeX ends the line at
+    `^^J` and reads `\csname\endcsname` for the `\ `. No paper seen; 1
+  - VERBRESTENDLINE — the rest of a line after `\end{verbatim}` ends with the `\endlinechar` in force, not the one the line was
+    read with (`mouth.rs`, `restore_line_rest`): `{\endlinechar=-1 \begin{verbatim}v\end{verbatim}w\ ` at a line's end is an
+    undefined `\csname\endcsname` where pdflatex sets a space (0.8.0 lost the space, no Error). Cure: keep the line's own end
+    when the raw reader takes it; also the other callers of `gullet::restore_raw_line_rest`. No paper seen; 1
 
 ## Notes
 
