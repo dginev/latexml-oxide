@@ -110,24 +110,29 @@ const REASONS: &[(&str, usize, &str)] = &[
     "compared, never called",
   ),
   (
+    "siunitx_sty/version3.rs ProcessKeyOptions",
+    5,
+    "read only over siunitx 3.3 (TeX Live 2024) or later (`missing_in_the_tree`)",
+  ),
+  (
     "siunitx_sty/version3/compounds.rs exp_args:NnnnV",
     1,
-    "read only over siunitx 3.3 (TeX Live 2024) or later (`is_in_the_tree`)",
+    "read only over siunitx 3.3 (TeX Live 2024) or later (`missing_in_the_tree`)",
   ),
   (
     "siunitx_sty/version3/quantities.rs seq_set_split:NVV",
     1,
-    "read only over siunitx 3.3 (TeX Live 2024) or later (`is_in_the_tree`)",
+    "read only over siunitx 3.3 (TeX Live 2024) or later (`missing_in_the_tree`)",
   ),
   (
     "siunitx_sty/version3/tables.rs keys_set:nx",
     1,
-    "read only over siunitx 3.3 (TeX Live 2024) or later (`is_in_the_tree`)",
+    "read only over siunitx 3.3 (TeX Live 2024) or later (`missing_in_the_tree`)",
   ),
   (
     "siunitx_sty/version3/units.rs prop_item:Ne",
     4,
-    "read only over siunitx 3.3 (TeX Live 2024) or later (`is_in_the_tree`)",
+    "read only over siunitx 3.3 (TeX Live 2024) or later (`missing_in_the_tree`)",
   ),
   ("verbatim_sty.rs @vobeytabs", 2, "tested"),
   (

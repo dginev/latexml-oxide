@@ -2,11 +2,12 @@
 % oracle:  pdflatex 15 `!` (Undefined control sequence `\lst`, Extra `\else`/`\fi`): `\lstinline[…]` is a
 %          `\newcommand` (:1941) whose options keep the document's catcodes, and a `\lstset` inside a macro body is
 %          tokenized with the body, before any `\lstset` runs
-% engines: rust base (MAIN1242base) = 5 errors; Perl 0.8.8 = 5 errors
-% expect:  the same errors as base: `\lst` undefined in both shapes (TeX cannot re-catcode a token list)
+% engines: rust base (MAIN1242base) = 5 errors, one of them false ("#PCDATA isn't allowed in <ltx:listing>", the text
+%          "@ifdisplaystyle" the style prints: 4 since LSTREST); Perl 0.8.8 = 5 errors
+% expect:  the errors TeX gives: `\lst` undefined in both shapes (TeX cannot re-catcode a token list)
 % status:  CONTROL (LSTSETCATCODES)
 % preload: ar5iv.sty
-% row:     errors 5
+% row:     errors 4
 % row:     warnings 0
 % row:     count 3 `<ERROR class="undefined"`
 \documentclass{article}

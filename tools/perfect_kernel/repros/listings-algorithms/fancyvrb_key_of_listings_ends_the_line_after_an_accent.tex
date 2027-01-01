@@ -1,0 +1,44 @@
+% `\lstset{fancyvrb=true}` sets fancyvrb's lines by listings' own command (lstmisc.sty:1823-1835), which puts commands after the
+% line (:1871-1877): an accent that ends a line finds no `}`. The key did nothing in ours. `fancyvrb=false` gives the document's
+% own `\FancyVerbFormatLine` back, and a group's end does too.
+% shape of: 2201.04639, 2505.04744, 2505.21353 (`commandchars=\\\{\}` in a template; "mosca\`" at a line's end)
+% oracle:  pdflatex 0 errors: "fa mosca`", "fb x end`", "fc mosca`", "fd mosca`", "ff plain", "<fh own>"
+% engines: rust MAIN1790: 6 errors (MAIN080: 0)
+% expect:  0 errors; the same words, the lines still `ltx_verbatim`
+% status:  RED (MAIN1790) -> GREEN (LSTREST)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<text class="ltx_verbatim" font="typewriter" width="345.0pt">fa mosca`</text>`
+% row:     has `fb <text font="bold">x</text> end`</text>`
+% row:     has `fc mosca`</text>`
+% row:     has `fd mosca`</text>`
+% row:     has `width="345.0pt">ff plain</text>`
+% row:     has `&lt;fh own&gt;</text>`
+% row:     has `fi plain</text>`
+\documentclass{article}
+\usepackage{fancyvrb,listings}
+\begin{document}
+{\lstset{fancyvrb=true}
+\begin{Verbatim}[commandchars=\\\{\}]
+fa mosca\`
+fb \textbf{x} end\`{}
+\end{Verbatim}
+\begin{BVerbatim}[commandchars=\\\{\}]
+fc mosca\`
+\end{BVerbatim}
+\begin{Verbatim}[commandchars=\\\{\},numbers=left,frame=single]
+fd mosca\`
+\end{Verbatim}
+\lstset{fancyvrb=false}
+\begin{Verbatim}[commandchars=\\\{\}]
+ff plain
+\end{Verbatim}
+\renewcommand\FancyVerbFormatLine[1]{<#1>}\lstset{fancyvrb}\lstset{fancyvrb=false}
+\begin{Verbatim}[commandchars=\\\{\}]
+fh own
+\end{Verbatim}
+\lstset{fancyvrb=true}}
+\begin{Verbatim}
+fi plain
+\end{Verbatim}
+\end{document}

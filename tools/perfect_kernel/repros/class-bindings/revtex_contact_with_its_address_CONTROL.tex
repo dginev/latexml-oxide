@@ -1,0 +1,29 @@
+% oracle:  pdflatex 0 errors: a macro is the address (revtex4-1.cls:2383-2387 reads one token), the optional text its label
+% engines: rust MAIN1786 and BINDGAPS4 alike
+% expect:  only the seven commands that open the next call are no address
+% status:  CONTROL of revtex_contact_without_an_address
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<personname>Nmj Xx</personname> <contact name="Email: " role="email">mj@b.c</contact> <contact name="Affiliation: " role="affiliation">Labj</contact>`
+% row:     has `<personname>Nmk Xx</personname> <contact name="Email: " role="email">mk@b.c</contact> <contact name="Affiliation: " role="affiliation">Labk</contact>`
+% row:     has `<personname>Nmm Xx</personname> <contact name="E: " role="email">mm@b.c</contact> <contact name="Affiliation: " role="affiliation">Labm</contact>`
+% row:     has `<personname>Nmo Xx</personname> <contact name="Eo: " role="email">mo@b.c</contact> <contact name="Affiliation: " role="affiliation">Labo</contact>`
+% row:     has `<personname>Nmu Xx</personname> <contact name="Page: " role="url">http://u.org/%7Eu</contact> <contact name="Affiliation: " role="affiliation">Labu</contact>`
+% row:     has `<personname>Nmt Xx</personname> <contact name="Also at " role="altaffiliation">Instt</contact> <contact name="Affiliation: " role="affiliation">Labt</contact>`
+% row:     has `<personname>Nmw Xx</personname> <contact name="Alternate Affiliation: " role="altaffiliation">Instw</contact> <contact name="Affiliation: " role="affiliation">Labw</contact>`
+% row:     has `<personname>Nme Xx</personname> <contact name="Affiliation: " role="affiliation">Labe</contact>`
+\documentclass[aps,prd,altaffilletter]{revtex4-1}
+\newcommand\myemail{mj@b.c}\newcommand\myemailk{mk@b.c}\newcommand\myemailm{mm@b.c}
+\begin{document}
+\title{Ttt}
+\author{Nmj Xx}\email{\myemail}\affiliation{Labj}
+\author{Nmk Xx}\email\myemailk\affiliation{Labk}
+\author{Nmm Xx}\email[E: ]\myemailm\affiliation{Labm}
+\author{Nmo Xx}\email[Eo: ]{mo@b.c}\affiliation{Labo}
+\author{Nmu Xx}\homepage[Page: ]{http://u.org/%7Eu}\affiliation{Labu}
+\author{Nmt Xx}\altaffiliation[Also at ]{Instt}\affiliation{Labt}
+\author{Nmw Xx}\altaffiliation{Instw}\affiliation{Labw}
+\author{Nme Xx}\email{}\affiliation{Labe}
+\maketitle
+Text
+\end{document}

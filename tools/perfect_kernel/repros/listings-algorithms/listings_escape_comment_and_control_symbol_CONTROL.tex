@@ -1,0 +1,20 @@
+% Outside such an argument a `%` in an escape starts a comment that hides the close, and `\%` is a character.
+% shape of: listings_escape_reads_verb_and_url_arguments_as_tex_does.tex
+% oracle:  pdflatex 0 errors: "aa w v ba", "ab 10% bb"
+% engines: rust MAIN1790, MAIN080: right
+% expect:  0 errors; two lines
+% status:  GREEN (MAIN1790) -> GREEN (LSTREST)
+% row:     errors 0
+% row:     warnings 0
+% row:     count 2 `<listingline`
+% row:     has `<text class="ltx_lst_space"> </text>w v<text class="ltx_lst_space"> </text>`
+% row:     has `<text class="ltx_lst_space"> </text>10%<text class="ltx_lst_space"> </text>`
+\documentclass{article}
+\usepackage{listings}
+\begin{document}
+\begin{lstlisting}[escapeinside={(*@}{@*)}]
+aa (*@w % \verb|c| @*) 
+v@*) ba
+ab (*@10\%@*) bb
+\end{lstlisting}
+\end{document}

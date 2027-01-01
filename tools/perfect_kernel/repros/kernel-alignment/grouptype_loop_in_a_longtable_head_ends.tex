@@ -1,0 +1,40 @@
+% mechanism: `\currentgrouptype` is 6 in an alignment's groups (tex.web §774, §791), so sphinx's "am I in the table cell yet?"
+%   loop (sphinxlatextables.sty:490-502) ends; here in the head and the foot of a longtable, before two more tables.
+% witness: 2208.14314 (101 errors and a Fatal, 5 of 44 tables), 2304.06226, 2512.16645
+% oracle:  pdflatex TL 2025 0 `!`: three captions
+% engines: rust MAIN080 1 E, MAIN1790 14 E; perl 6 E (KNOWN_PERL_ERRORS 1764)
+% expect:  0 errors, three captioned tables, the longtable's two rows
+% status:  RED (MAIN1790) -> GREEN (CELLGROUPTYPE)
+% row:     errors 0
+% row:     warnings 0
+% row:     count 3 `<caption>`
+% row:     has `</tag>First</caption>`
+% row:     has `</tag>Second</caption> <p>x</p> </table>`
+% row:     has `</tag>Third</caption> <p>y</p> </table>`
+% row:     count 2 `<tr`
+% row:     has `>c</td> <td align="left" border="b r t">d</td> </tr> </tabular> </table>`
+\documentclass{article}
+\usepackage{longtable}
+\makeatletter
+\def\norow{\ifnum\currentgrouptype=6\relax\else\aftergroup\norow\fi}
+\makeatother
+\begin{document}
+\begin{longtable}[c]{|l|l|}
+\caption{First}\\
+\hline
+\endfirsthead
+\multicolumn{2}{c}{\norow\makebox[0pt]{continued}}\\
+\hline
+\endhead
+\hline
+\multicolumn{2}{r}{\norow\makebox[0pt][r]{continues}}\\
+\endfoot
+\endlastfoot
+a & b\\
+\hline
+c & d\\
+\hline
+\end{longtable}
+\begin{table}\caption{Second}x\end{table}
+\begin{table}\caption{Third}y\end{table}
+\end{document}

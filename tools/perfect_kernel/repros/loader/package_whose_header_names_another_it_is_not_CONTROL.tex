@@ -1,0 +1,65 @@
+% mechanism: `own_file.rs` `header_route`: a package is the one its header names ("This is file `X.sty'") only where half its
+%   lines are TeX Live's; each of these is read as itself, as TeX reads it (OD 1560)
+% witness: 1603.04871 (cvpr_eso.sty says everyshi.sty, 2 of 34 lines), 2410.17019 (jovcite.sty, made of apacite's source)
+% shape of: 1603.04871, 2410.17019
+% oracle:  pdflatex 0 `!`, "(one a) [two a] three(a) four Knuth (1984) D. Knuth."
+% expect:  0 errors: each package's own command, and natbib's citation for the one that loads natbib
+% status:  GREEN (control, GREEN on MAIN1772)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `(one a) [two a] three(a) four`
+% row:     count 1 `<cite class="ltx_citemacro_citet">`
+\begin{filecontents*}[overwrite,noheader]{hdrwrong.sty}
+%%
+%% This is file `natbib.sty',
+%% generated with the docstrip utility.
+%%
+\ProvidesPackage{hdrwrong}[2001/01/01 a wrong header, few lines of natbib]
+\newcommand\bibpunct[1]{(one #1)}
+\end{filecontents*}
+\begin{filecontents*}[overwrite,noheader]{hdrsource.sty}
+%%
+%% hdrsource.sty, based on natbib.sty
+%%
+%% natbib.dtx  (with options: `package,all')
+%%
+\NeedsTeXFormat{LaTeX2e}[1995/06/01]
+\ProvidesPackage{hdrsource}[2001/01/01 made of natbib's source, a package of its own]
+\newif\ifNAT@numbers \NAT@numbersfalse
+\newif\ifNAT@super \NAT@superfalse
+\let\NAT@merge\z@
+\newcommand\setcitestyle[1]{[two #1]}
+\end{filecontents*}
+\begin{filecontents*}[overwrite,noheader]{hdrunbound.sty}
+%%
+%% This is file `harpoon.sty',
+%% generated with the docstrip utility.
+%%
+\ProvidesPackage{hdrunbound}[2001/01/01 a header of a package without a binding]
+\newcommand\three[1]{three(#1)}
+\end{filecontents*}
+\begin{filecontents*}[overwrite,noheader]{hdrextends.sty}
+%%
+%% This is file `natbib.sty',
+%% generated with the docstrip utility.
+%%
+\ProvidesPackage{hdrextends}[2001/01/01 loads natbib and adds to it]
+\RequirePackage{natbib}
+\newcommand\four{four}
+\end{filecontents*}
+\documentclass{article}
+\usepackage{hdrwrong}
+\let\one\bibpunct \let\bibpunct\relax
+\usepackage{hdrsource}
+\let\two\setcitestyle \let\setcitestyle\relax
+\makeatletter \let\ifNAT@numbers\relax \let\ifNAT@super\relax \makeatother
+\usepackage{hdrunbound}
+\usepackage{hdrextends}
+\begin{document}
+\one{a} \two{a} \three{a} \four
+
+\citet{k}
+\begin{thebibliography}{9}
+\bibitem[Knuth(1984)]{k} D. Knuth.
+\end{thebibliography}
+\end{document}

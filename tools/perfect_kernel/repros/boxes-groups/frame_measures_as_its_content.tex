@@ -1,0 +1,39 @@
+% mechanism: `\frame` skips back over its rules on all four sides (latex.ltx:16166-16178): the box is as wide and as high as its
+%            content, and has no depth (its `\vbox` ends with a skip, tex.web §671). The rule is drawn and not measured.
+% oracle:  pdflatex (TL 2025) 0 `!`: "fits"; A to I, K, L, M to O, R, S as in the rows; J 28.45094pt/56.90556pt/0.0pt,
+%          P 28.45276pt/18.5264pt/13.52638pt, Q 56.90549pt/56.90549pt/0.0pt (the rows hold our rounding)
+% engines: rust MAIN080 A, B, C right, E 10.34444pt high and 3.4pt deep; MAIN1786 "wide", A 11.35558pt/7.34444pt/0.4pt: the rule added
+%          on every side (since pull request 1584)
+% expect:  0 errors, 0 warnings; the sizes of `\fbox` and `\framebox` (M, N, O) with their rule and margin, as ever
+% status:  RED (MAIN1786) -> GREEN (BINDGAPS2)
+% requires: example-image-a.pdf
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     has `>fits</p>`
+% row:     has `A [10.55559pt/6.94444pt/0.0pt] B [10.55559pt/6.94444pt/0.0pt] C [10.55559pt/6.94444pt/0.0pt] D [28.45274pt/85.35826pt/0.0pt]<`
+% row:     has `E [17.35558pt/13.74443pt/0.0pt] F [17.35558pt/10.34444pt/3.4pt] G [56.9055pt/13.74443pt/0.0pt] H [15.8pt/15.10553pt/0.0pt]<`
+% row:     has `I [56.9055pt/6.94444pt/0.0pt] K [5.71527pt/4.30554pt/0.0pt] L [10.55559pt/6.94444pt/0.0pt] R [0.0pt/0.0pt/0.0pt] S [10.55559pt/8.94444pt/0.0pt]<`
+% row:     has `M [17.35558pt/10.34444pt/3.4pt] N [56.9055pt/10.34444pt/3.4pt] O [38.45274pt/33.45274pt/5.0pt]<`
+% row:     has `J [28.45274pt/56.9055pt/0.0pt] P [28.45274pt/18.52638pt/13.52638pt] Q [56.90549pt/56.90549pt/0.0pt]<`
+% row:     has `T <text cssstyle="padding:0.0pt;border-width:3.0pt" framecolor="#000000" framed="rectangle" xml:id="p7.1.1">cd</text>`
+\documentclass{article}
+\usepackage{graphicx}
+\newsavebox\bx
+\newcommand\size[1]{\sbox\bx{#1}\printsize}
+\newcommand\printsize{[\the\wd\bx/\the\ht\bx/\the\dp\bx]}
+\begin{document}
+\sbox\bx{\frame{\rule{3cm}{1cm}}}\ifdim\wd\bx>3cm wide\else fits\fi
+
+A \size{\frame{ab}} B \size{\frame{\frame{ab}}} C \size{{\linethickness{3pt}\frame{ab}}} D \size{\frame{\rule[-1cm]{1cm}{3cm}}}
+
+E \size{\frame{\fbox{ab}}} F \size{\fbox{\frame{ab}}} G \size{\frame{\framebox[2cm][l]{ab}}} H \size{\frame{\fboxsep=5pt\fbox{a}}}
+
+I \size{\frame{\parbox{2cm}{ab cd}}} K \size{\frame{$x$}} L $\global\setbox\bx\hbox{\frame{ab}}$\printsize{} R \size{\frame{}} S \size{\raisebox{2pt}{\frame{ab}}}
+
+M \size{\fbox{ab}} N \size{\framebox[2cm]{ab}} O {\fboxrule=2pt\size{\fbox{\rule{1cm}{1cm}}}}
+
+J \size{\frame{\includegraphics[width=1cm,height=2cm]{example-image-a}}} P \size{\begin{tabular}{@{}l@{}}\frame{\rule{1cm}{1cm}}\end{tabular}} Q \size{\scalebox{2}{\frame{\rule{1cm}{1cm}}}}
+
+T {\linethickness{3pt}\frame{cd}}
+\end{document}

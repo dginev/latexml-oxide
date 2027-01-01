@@ -1,0 +1,77 @@
+% mechanism: `\currentgrouptype` is 6 in an alignment's groups; a loop that leaves groups by `\aftergroup` until it reads 6 ends
+%   in every place of a table of the kernel. Each `\L{key}` is a loop (`key=ok` when it ended), `\T{key}` prints the type.
+% witness: 2208.14314, 2304.06226, 2512.16645
+% oracle:  pdflatex TL 2025 0 `!`: every loop "ok"; top 0, afterT 0, thal 6. TeX's other types: grouptype_of_other_groups_red
+% engines: rust MAIN080 56 E, MAIN1790 88 E, both without the table of keys
+% expect:  0 errors, every loop "ok", and the tables as without the loops (the `page` rows)
+% status:  RED (MAIN1790) -> GREEN (CELLGROUPTYPE)
+% row:     errors 0
+% row:     warnings 0
+% row:     page `first=ok; second=ok; hl=ok; last=ok; after=ok; brace=ok; mc=ok; mcb=ok; mbox=ok; fbox=ok; parbox=ok; bf=ok; math=ok; sup=ok; noal=ok; afternoal=ok; hbox=ok; nest=ok; nesthl=ok; nestbox=ok; afternest=ok; decl=ok; semi=ok; pfirst=ok; plast=ok; center=ok; item=ok; star=ok; lfh=ok; lhead=ok; lfoot=ok; llast=ok; lbody=ok; lend=ok; hal=ok; hallast=ok; halbr=ok; val=ok; arr=ok; arrlast=ok; pmat=ok; eqn=ok; eqnlast=ok; float=ok; incenter=ok; top=0;`
+% row:     page `afterT=0;`
+% row:     page `thal=6;`
+% row:     page `Plain: a b c d e f g h i j k l m n x2 o p q r s t u v Paragraph column: a b c d e f • g h Star: a b Table 1: Long H I a b c d J K a b c d Valign: a Array: xy, old xy. x = y (1) Table 2: Float a a`
+% row:     count 11 `<tabular`
+% row:     count 31 `<tr`
+% row:     count 53 `<td`
+\documentclass{article}
+\usepackage{longtable}
+\makeatletter
+\def\T#1{\expandafter\xdef\csname K@#1\endcsname{\the\currentgrouptype}}
+\def\L#1{\csname L@#1\endcsname}
+\def\D#1{\expandafter\DD\csname L@#1\endcsname{#1}}
+\def\DD#1#2{\def#1{\ifnum\currentgrouptype=6\relax\S{#2}\else\aftergroup#1\fi}}
+\def\S#1{\expandafter\gdef\csname K@#1\endcsname{ok}}
+\def\keys{first,second,hl,last,after,brace,mc,mcb,mbox,fbox,parbox,bf,math,sup,noal,afternoal,hbox,nest,nesthl,nestbox,afternest,decl,semi,pfirst,plast,center,item,star,lfh,lhead,lfoot,llast,lbody,lend,hal,hallast,halbr,val,arr,arrlast,pmat,eqn,eqnlast,float,incenter}
+\@for\k:=\keys\do{\expandafter\D\expandafter{\k}}
+\makeatother
+\begin{document}
+
+\T{top}
+Plain: \begin{tabular}{|l|l|}\hline
+\L{first} a\T{cell}&\L{second} b\\\hline
+\L{hl} c&d\L{last}\\
+e\L{after} f&{\L{brace}\T{tbrace} g}\\
+\multicolumn{2}{|c|}{\L{mc} h\T{tmc}}\\\hline
+\multicolumn{2}{c}{\L{mcb}\makebox[0pt]{i}}\\
+\mbox{\L{mbox}\T{tmbox} j}&\fbox{\L{fbox} k}\\
+\parbox{2cm}{\L{parbox}\T{tparbox} l}&\textbf{\L{bf} m}\\
+$\L{math}\T{tmath} n$&$x^{\L{sup} 2}$\\
+\noalign{\L{noal}\T{tnoal}}
+\L{afternoal} o&\hbox{\L{hbox} p}\\
+\begin{tabular}{l}\L{nest}\T{tnest} q\\\hline\L{nesthl} r\\\end{tabular}&\mbox{\begin{tabular}{l}\L{nestbox} s\end{tabular}\L{afternest} t}\\
+\bfseries\L{decl} u&\begingroup\L{semi} v\endgroup\\
+\end{tabular}
+
+\T{afterT} Paragraph column: \begin{tabular}{p{3cm}|l}
+\L{pfirst} a\T{tp}&b\\
+c\L{plast}&d\\
+\begin{center}\L{center}\T{tcenter} e\end{center}&f\\
+\begin{itemize}\item\L{item} g\end{itemize}&h\\
+\end{tabular}
+
+Star: \begin{tabular*}{5cm}{ll}\L{star} a&b\\\end{tabular*}
+
+\begin{longtable}{|l|l|}
+\caption{Long}\\\hline
+\L{lfh} H&I\\\hline\endfirsthead
+\multicolumn{2}{c}{\L{lhead} continued}\\\hline\endhead
+\hline\multicolumn{2}{r}{\L{lfoot} continues}\\\endfoot
+\L{llast} J&K\\\endlastfoot
+\L{lbody} a\T{tlong}&b\L{lend}\\\hline
+c&d\\
+\end{longtable}
+
+\halign{#&\quad#\cr\L{hal}a\T{thal}&b\L{hallast}\cr c&{\L{halbr} d}\cr}
+
+Valign: \valign{#\cr\L{val}\T{tval}\hbox{a}\cr}
+
+Array: $\begin{array}{l}\L{arr}\T{tarr} x\\\hline y\L{arrlast}\end{array}$, old $\matrix{\L{pmat} x&y\cr}$.
+\begin{eqnarray}\L{eqn}\T{teqn} x&=&y\L{eqnlast}\end{eqnarray}
+\begin{table}\caption{Float}\begin{tabular}{l}\L{float} a\end{tabular}\end{table}
+\begin{center}\begin{tabular}{l}\L{incenter} a\end{tabular}\end{center}
+\begin{tabular}{l}a\footnote{\T{tfoot} Note.}\\ b\end{tabular}
+Last.
+
+\makeatletter\@for\k:=\keys,top,cell,tbrace,tmc,tmbox,tparbox,tmath,tnoal,tnest,afterT,tp,tcenter,tlong,thal,tval,tarr,teqn,tfoot\do{\k=\@ifundefined{K@\k}{none}{\@nameuse{K@\k}}; }
+\end{document}

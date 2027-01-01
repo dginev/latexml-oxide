@@ -16,4 +16,6 @@ LoadDefinitions!({
   RawTeX!(r"\normalparindent=18pt \parindent=\normalparindent");
   // amsproc.cls:1454 (amsbook.cls:1467): theorem heads in small capitals, amsart's are bold
   RawTeX!(r"\def\lx@ams@class@headfont{\scshape}");
+  // amsproc.cls:986, amsart's `\mdseries` (amsart.cls:1049)
+  RawTeX!(r"\let\@secnumfont\@empty");
 });

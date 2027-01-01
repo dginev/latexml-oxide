@@ -13,7 +13,7 @@ use latexml_core::{
   document::{Document, can_contain_qsym, get_node_qname},
 };
 use latexml_engine::{
-  hyper_url::normalise_hyper_url,
+  hyper_url::{ADDRESS_HOLDS_VERB, normalise_hyper_url},
   latex_constructs::{
     BIBCITE_LABEL_END, BIBCITE_LABEL_END_BIBCITE, BIBITEM_LABEL_UNTYPESET, external_label_field,
     external_label_tex, external_ref_properties_with,
@@ -65,6 +65,8 @@ fn with_hyperref_catcodes<T>(load: impl FnOnce() -> Result<T>) -> Result<T> {
 }
 
 LoadDefinitions!({
+  // (hyperref.sty:4597-4660 expands an address, a `\verb` in it too)
+  assign_value(ADDRESS_HOLDS_VERB, false, Some(Scope::Global));
   // hyperref.sty:4066 reads its options with `\ProcessKeyvalOptions`, which marks them processed: `\@curroptions` stays as it was.
   key_options_processed()?;
   // hyperref.sty:2472-2475 `psdextra` loads psdextra.def (:767-776), whose `\psdmapshortnames` (psdextra.def:75) and

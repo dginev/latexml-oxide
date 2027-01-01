@@ -1,0 +1,21 @@
+% An argument of a tcolorbox listing that never closes takes no line of the document after the listing's `\end`.
+% shape of: tcblisting_argument_over_its_begin_line.tex
+% oracle:  pdflatex 3 errors: "File ended while scanning use of \environment xa", no page
+% engines: rust MAIN1790, MAIN080: 1 warning, the two lines after the `\begin` line as code
+% expect:  1 warning; the same two lines, and the text after the box
+% status:  GREEN (MAIN1790) -> GREEN (LSTREST)
+% row:     errors 0
+% row:     warnings 1
+% row:     count 2 `<listingline`
+% row:     has `<p>Mid.</p>`
+\documentclass{article}
+\usepackage{listings,tcolorbox}
+\tcbuselibrary{listings}
+\DeclareTCBListing{xa}{ !O{} }{listing only,#1}
+\begin{document}
+\begin{xa}[title={a
+  b
+c
+\end{xa}
+Mid.
+\end{document}
