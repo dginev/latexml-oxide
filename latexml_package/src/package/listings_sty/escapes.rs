@@ -55,9 +55,113 @@ pub(super) fn escapes() -> Vec<Escape> {
     .collect()
 }
 
+/// The commands that read their argument with catcodes of their own, `%` and `\` among them: latex.ltx:15485-15513; url.sty:84,
+/// :98-100 and hyperref.sty:4604-4610, :4709-4716, :4799-4802; listings.sty:1941-1990.
+const VERBATIM_READERS: [(&str, Reader); 7] = [
+  ("\\verb", Reader::Verb),
+  ("\\lstinline", Reader::Listing),
+  ("\\url", Reader::Url),
+  ("\\path", Reader::Url),
+  ("\\nolinkurl", Reader::Url),
+  ("\\href", Reader::Url),
+  ("\\Verb", Reader::Listing),
+];
+
+/// How a verbatim reader finds its argument.
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Reader {
+  /// After a `*`, up to the next such character on the line, any character.
+  Verb,
+  /// After its `[options]`, in braces or as [`Reader::Verb`].
+  Listing,
+  /// After its `[options]`, in braces, or between two `|`, `!` or `+`.
+  Url,
+}
+
+/// Where the argument of the verbatim reader `\name` (by its meaning, so a `\let` copy too) lies in `rest`, the text after the
+/// name: from its opening delimiter to past its closing one.
+fn verbatim_argument(name: &str, rest: &str) -> Option<std::ops::Range<usize>> {
+  let cs = T_CS!(s!("\\{name}"));
+  if !is_defined_token(&cs) {
+    return None;
+  }
+  let (_, reader) = (VERBATIM_READERS.into_iter())
+    .find(|(known, _)| is_defined(known) && x_equals(&cs, &T_CS!(*known)))?;
+  let blanks = |at: usize| at + rest[at..].len() - rest[at..].trim_start_matches(' ').len();
+  let mut open = blanks(0);
+  if reader == Reader::Verb {
+    if rest[open..].starts_with('*') {
+      open = blanks(open + 1);
+    }
+  } else if rest[open..].starts_with('[') {
+    open = blanks(open + rest[open..].find(']')? + 1);
+  }
+  let delimiter = rest[open..].chars().next()?;
+  let text = open + delimiter.len_utf8();
+  if delimiter == '{' && reader != Reader::Verb {
+    let mut depth = 1usize;
+    let close = rest[text..].find(|c| {
+      match c {
+        '{' => depth += 1,
+        '}' => depth -= 1,
+        _ => {},
+      }
+      depth == 0
+    })?;
+    return Some(open..text + close + 1);
+  }
+  if reader == Reader::Url && !matches!(delimiter, '|' | '!' | '+') {
+    return None;
+  }
+  let close = rest[text..].find([delimiter, '\n'])?;
+  rest[text + close..]
+    .starts_with(delimiter)
+    .then(|| open..text + close + delimiter.len_utf8())
+}
+
+/// `text`, an escape's, without the arguments its verbatim readers take ([`verbatim_argument`]), whose braces and `%` are text.
+pub(super) fn without_verbatim_arguments(text: &str) -> String {
+  let mut kept = String::with_capacity(text.len());
+  let mut at = 0;
+  while let Some(offset) = text[at..].find(['\\', '%']) {
+    let (next, argument) = after_control(text, at + offset);
+    kept.push_str(&text[at..next]);
+    at = argument.map_or(next, |argument| argument.end);
+  }
+  kept.push_str(&text[at..]);
+  kept
+}
+
+/// Past the comment or the control sequence that starts at `at` in `body`, and the argument it reads as a verbatim reader.
+fn after_control(body: &str, at: usize) -> (usize, Option<std::ops::Range<usize>>) {
+  let next = at + 1;
+  let rest = &body[next..];
+  if body.as_bytes()[at] == b'%' {
+    return (
+      rest.find('\n').map_or(body.len(), |len| next + len + 1),
+      None,
+    );
+  }
+  match rest.chars().next() {
+    Some(c) if c.is_ascii_alphabetic() => {
+      let end = rest
+        .find(|c: char| !c.is_ascii_alphabetic())
+        .map_or(body.len(), |len| next + len);
+      let argument = verbatim_argument(&body[next..end], &body[end..]);
+      (end, argument.map(|a| end + a.start..end + a.end))
+    },
+    Some(c) => (next + c.len_utf8(), None),
+    None => (next, None),
+  }
+}
+
+/// The characters a verbatim reader makes other (latex.ltx `\dospecials`).
+const SPECIALS: [char; 11] = [' ', '\\', '{', '}', '$', '&', '#', '^', '_', '%', '~'];
+
 /// The first match of an escape's `close` in `body` that TeX executes: the close is active while TeX reads the escape
 /// (lstmisc.sty:310-330, :349-352), so a control sequence (`\$`, `\\`, `\|`) or a `%` comment hides it, and xcolor reads
-/// the `!` of a colour mix as itself ([`in_colour_mix`]). Perl takes the first match (listings.sty.ltxml:1395; KPE 1501).
+/// the `!` of a colour mix as itself ([`in_colour_mix`]). In the argument of a verbatim reader (`\verb|x_y%|`) neither hides it,
+/// and the close is text there when that reader makes its character other or takes it as its delimiter. Perl takes the first match (listings.sty.ltxml:1395; KPE 1501).
 pub(super) fn escape_close(body: &str, close: &str) -> Option<(usize, usize)> {
   let mut from = 0;
   let mut mixed = None;
@@ -65,24 +169,24 @@ pub(super) fn escape_close(body: &str, close: &str) -> Option<(usize, usize)> {
     let closed = start + close.len();
     let mut at = from;
     while let Some(offset) = body[at..start].find(['\\', '%']) {
-      let next = at + offset + 1;
-      let rest = &body[next..];
-      let end = if body.as_bytes()[next - 1] == b'%' {
-        rest.find('\n').map_or(body.len(), |len| next + len + 1)
-      } else {
-        match rest.chars().next() {
-          Some(c) if c.is_ascii_alphabetic() => rest
-            .find(|c: char| !c.is_ascii_alphabetic())
-            .map_or(body.len(), |len| next + len),
-          Some(c) => next + c.len_utf8(),
-          None => next,
-        }
-      };
+      let (end, argument) = after_control(body, at + offset);
       if end > start {
         from = end;
         continue 'candidates;
       }
       at = end;
+      if let Some(argument) = argument {
+        if start < argument.end {
+          let delimiter =
+            start == argument.start || body[start..argument.end].chars().nth(1).is_none();
+          if delimiter || close.starts_with(SPECIALS) {
+            from = argument.end;
+            continue 'candidates;
+          }
+          break;
+        }
+        at = argument.end;
+      }
     }
     if close == "!" && in_colour_mix(body, start) {
       mixed = mixed.or(Some((start, closed)));
@@ -391,7 +495,8 @@ fn foreign_end(text: &str, begun: &mut Vec<String>) -> Option<usize> {
       return None; // (the rest of the line is a comment)
     }
     let Some(named) = NAMED.captures(&text[at..]) else {
-      at += 1 + text[at + 1..].chars().next().map_or(0, char::len_utf8);
+      let (next, argument) = after_control(text, at);
+      at = argument.map_or(next, |argument| argument.end);
       continue;
     };
     let name = &named[2];

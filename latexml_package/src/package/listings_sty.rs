@@ -14,7 +14,10 @@ mod named_ranges;
 mod short_inline;
 mod written;
 pub use begin_line::listing_options_follow;
-use escapes::{EVALUATE, Escape, EscapeScan, LINE_END, MATH, escape_close, escapes, set_escape};
+use escapes::{
+  EVALUATE, Escape, EscapeScan, LINE_END, MATH, escape_close, escapes, set_escape,
+  without_verbatim_arguments,
+};
 use line_numbers::Lines;
 pub use line_numbers::{lst_first_number, lst_line_number_tokens, lst_shows_lines};
 
@@ -523,7 +526,7 @@ fn read_balanced_group(tokens: &[Token], pos: &mut usize) -> Vec<Token> {
 fn tokenize_balanced(text: &str, held: &str) -> Vec<Token> {
   let mut level: i32 = 0;
   let mut opened: i32 = 0;
-  for t in mouth::tokenize(TeXString::assembled(text.to_string())).unlist() {
+  for t in mouth::tokenize(TeXString::assembled(without_verbatim_arguments(text))).unlist() {
     match t.get_catcode() {
       Catcode::BEGIN => level += 1,
       Catcode::END => level -= 1,
