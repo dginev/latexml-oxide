@@ -1,0 +1,40 @@
+% mechanism: \hbox expands to its `{` (tex.web §403), and \textsuperscript{a} opens with one (latex.ltx:17639-17650): the script is the
+%          box. Ours is a constructor, which the reader of the brace opens (text_box_args.rs `font_command_as_box`)
+% witness: 2403.12851, 2406.01188 (`\def\@makefnmark{\hbox\textsuperscript{\@thefnmark)}}` of their classes)
+% oracle:  pdflatex 0 errors, every letter printed once
+% engines: rust MAIN1786 and 0.8.0 = "Missing { inserted" at each; Perl 0 Errors and no script
+% status:  GREEN BINDGAPS4
+% row:     errors 0
+% row:     warnings 0
+% row:     has `</tag>H <sup>a</sup> t</title>`
+% row:     has `A<sup>b</sup> B<sub>c</sub> C<sup>d</sup> D<text width="20.0pt"><sup>e</sup></text> E<text yoffset="1.0pt"><sup>f</sup></text>`
+% row:     has `G<sup>h</sup> H<sup>ab</sup> I<sup>i</sup> Q<sup>q</sup> R<sub>r</sub> S<sup><sub>u</sub>v</sup>`
+% row:     has `</tags><sup>y</sup>`
+% row:     has `K<sup>k</sup> L<sup><text font="bold">l</text> m</sup>`
+% row:     has `<XMText><sup>n</sup></XMText>`
+% row:     has `O<sup/> P<sup>zz</sup>.`
+% row:     has `<p><sup>g</sup></p>`
+% row:     has `Cap <sup>p</sup> q</caption>`
+% row:     has `<td align="center">x<sup>o</sup></td>`
+% row:     has `<td align="center"><sup>s</sup>t</td>`
+% row:     has `<p>u<sup>v</sup></p>`
+% row:     has `<tag><sup>w</sup></tag>`
+\documentclass{article}
+\makeatletter
+\def\@makefnmark{\hbox\textsuperscript{\@thefnmark)}}
+\newcommand\ab{\hbox\textsuperscript{ab}}
+\let\copied\textsuperscript
+\let\kept\textsubscript \renewcommand\textsubscript[1]{\kept{#1}}
+\begin{document}
+\section{H \hbox\textsuperscript{a} t}
+A\hbox\textsuperscript{b} B\hbox\textsubscript{c} C\hbox\@textsuperscript{d} D\hbox to 2em\textsuperscript{e} E\raise1pt\hbox\textsuperscript{f}
+
+G\hbox \relax\textsuperscript h H\ab\ I\hbox\protect\textsuperscript{i} Q\hbox\copied{q} R\hbox\kept{r} S\hbox\textsuperscript{\hbox\textsubscript{u}v}
+
+J\footnote{\hbox\textsuperscript{y} z} K\setbox0\hbox\textsuperscript{k}\box0\ L\hbox\textsuperscript{\textbf{l} m} $x\hbox\textsuperscript{n}y$ O\hbox\textsuperscript{} P\hbox{\textsuperscript{zz}}.
+
+F\vbox\textsuperscript{g}
+
+\begin{table}\caption{Cap \hbox\textsuperscript{p} q}\begin{tabular}{c}x\hbox\textsuperscript{o}\\\hbox\textsuperscript{s}t\end{tabular}\end{table}
+\begin{itemize}\item u\hbox\textsuperscript{v}\item[\hbox\textsuperscript{w}] x\end{itemize}
+\end{document}
