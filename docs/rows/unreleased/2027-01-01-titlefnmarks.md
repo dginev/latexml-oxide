@@ -14,11 +14,9 @@ v0.8.2:
     its notes stay symbols, 4 Errors (2508.16877); 1
   - SPIEFNSYMBOL — [binding] spie.cls:205 (TeX Live) leaves `\fnsymbol` in force after `\maketitle`; `spie_cls.rs` prints 1, 2, 3.
     40 census papers, which would also get TeX's Error at a tenth note; 2
-  - FNMARKMATHSOURCE — [frontmatter] a `\thefootnote` in math is written as its TeX source, `mark="$\star$"`; also where a class's
-    `\maketitle` leaves one. Minimal input: `\renewcommand\thefootnote{$\star$}a\footnote{b}`; from MAKETITLETHEFOOTNOTE; 1
 
 ## Closes
 
 - VCLSABSTRACT — a refused begin code that collects the environment's body is not replayed (`collects_the_body`, `sect05.rs`).
 - MAKETITLETHEFOOTNOTE, TITLEFNMARKS — the footnote mark a class's refused `\maketitle` ends with stays in force
-  (`keep_the_footnote_mark`, `sect05.rs`; OD 1632); what is left is in the rows above.
+  (`keep_the_footnote_mark`, `sect05.rs`; OD 1632); left: the rows above, and a mark in math (row MFMATHMARK).

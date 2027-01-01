@@ -1704,7 +1704,7 @@ pub(crate) fn load() -> Result<()> {
 
   // the end of a replayed `\maketitle`, in its own group: the footnote mark it leaves in force
   DefPrimitive!("\\lx@replay@footnote@mark", {
-    REPLAYED_FOOTNOTE_MARK.set(lookup_meaning(&T_CS!("\\thefootnote")));
+    REPLAYED_FOOTNOTE_MARK.set(lookup_definition_stored(&T_CS!("\\thefootnote"))?);
   });
 
   // The class's `\@maketitle` where its replayed `\maketitle` runs it (`cited_title::TITLE_BLOCK`).
@@ -3393,6 +3393,7 @@ thread_local! {
   /// The class's own helper of the replayed field's store (`class_store_helper`), bound by `\lx@replay@inert`.
   static REPLAY_HELPER: RefCell<Option<(Token, Stored)>> = const { RefCell::new(None) };
   /// `\thefootnote` where a replayed `\maketitle` ended (`\lx@replay@footnote@mark`), for [`keep_the_footnote_mark`].
+  // tl: conversion(reset_conversion_caches)
   static REPLAYED_FOOTNOTE_MARK: RefCell<Option<Stored>> = const { RefCell::new(None) };
 }
 
@@ -5458,8 +5459,8 @@ fn delimiter_reads_ahead(tokens: &[Token]) -> bool {
   false
 }
 
-/// Whether `code` starts a macro that reads on to the next `\end`, the environment's body: one it, or a macro it runs,
-/// names outside braces, with no `\end` after it there (environ.sty:55-84 `\Collect@Body` lets the environment be
+/// Whether `code` runs a macro that reads on to the next `\end`, the environment's body: itself, or through a macro it
+/// calls, with no `\end` after the call there (environ.sty:55-84 `\Collect@Body` lets the environment be
 /// `\Collect@@Body#1\end#2`; amsmath.sty:1412-1434 `\collect@body` alike; vc.cls:138, 2405.19056).
 fn collects_the_body(code: &Tokens) -> bool {
   let end = T_CS!("\\end");
@@ -5467,17 +5468,53 @@ fn collects_the_body(code: &Tokens) -> bool {
   let mut codes = vec![code.clone()];
   while let Some(code) = codes.pop() {
     let tokens = code.unlist_ref();
-    let mut depth = 0usize;
-    for (i, t) in tokens.iter().enumerate() {
-      match t.get_catcode() {
-        Catcode::BEGIN => depth += 1,
-        Catcode::END => depth = depth.saturating_sub(1),
-        _ => {},
-      }
-      if depth > 0 || !t.get_catcode().is_active_or_cs() {
+    let mut i = 0;
+    while let Some(t) = tokens.get(i) {
+      let past = tokens_unit_end(tokens, i);
+      let group = past > i + 1;
+      i = past;
+      if group {
         continue;
       }
-      let Some(Stored::Expandable(definition)) = lookup_meaning(t) else {
+      let mut called = *t;
+      if t.defined_as(&T_CS!("\\let")) {
+        // it runs nothing: its source counts where the code calls the target after it, or names it by `\csname`
+        let (mut target, mut at) = tokens_read_argument(tokens, i);
+        if target
+          .first()
+          .is_some_and(|t| t.defined_as(&T_CS!("\\csname")))
+        {
+          target.clear();
+          while tokens
+            .get(at)
+            .is_some_and(|t| !t.defined_as(&T_CS!("\\endcsname")))
+          {
+            at += 1;
+          }
+          at += 1;
+        }
+        let (mut source, mut past) = tokens_read_argument(tokens, at.min(tokens.len()));
+        if source.first().is_some_and(|t| t.defined_as(&T_OTHER!("="))) {
+          (source, past) = tokens_read_argument(tokens, past);
+        }
+        i = past;
+        let Some(source) = source.first() else {
+          continue;
+        };
+        if !target.iter().all(|t| tokens[i..].contains(t)) {
+          continue;
+        }
+        called = *source;
+      } else if t.reads_next_unexpanded()
+        || t.defined_as(&T_CS!("\\newcommand"))
+        || t.defined_as(&T_CS!("\\renewcommand"))
+        || t.defined_as(&T_CS!("\\providecommand"))
+        || t.defined_as(&T_CS!("\\DeclareRobustCommand"))
+      {
+        i = tokens_read_argument(tokens, i).1;
+        continue;
+      }
+      let Ok(Some(Stored::Expandable(definition))) = lookup_definition_stored(&called) else {
         continue;
       };
       let to_end = definition.get_parameters().is_some_and(|parameters| {
@@ -5489,10 +5526,10 @@ fn collects_the_body(code: &Tokens) -> bool {
               .is_some_and(|delimiter| delimiter.unlist_ref().first() == Some(&end))
         })
       });
-      if to_end && !tokens[i + 1..].contains(&end) {
+      if to_end && !tokens[i..].contains(&end) {
         return true;
       }
-      if seen.insert(*t)
+      if seen.insert(called)
         && let Some(ExpansionBody::Tokens(body)) = definition.get_expansion()
       {
         codes.push(body.clone());
@@ -5796,8 +5833,7 @@ fn noting_the_footnote_mark(replay: Tokens) -> Tokens {
 /// `fields_empty`: the replay read the title fields as empty, so one with them set, undone, has the word.
 fn keep_the_footnote_mark(mark: Stored, fields_empty: bool) -> Result<()> {
   let thefootnote = T_CS!("\\thefootnote");
-  let before = lookup_meaning(&thefootnote);
-  if before.as_ref() == Some(&mark) {
+  if lookup_definition_stored(&thefootnote)?.as_ref() == Some(&mark) {
     return Ok(());
   }
   let mark = if fields_empty
@@ -5811,20 +5847,23 @@ fn keep_the_footnote_mark(mark: Stored, fields_empty: bool) -> Result<()> {
   } else {
     mark
   };
-  assign_meaning(&thefootnote, mark, Some(Scope::Local));
+  let in_force = |mark: Stored| {
+    let key = meaning_key(&thefootnote);
+    assign_internal(TableName::Meaning, key, mark, Some(Scope::Local));
+  };
+  // (what it prints for the first note)
+  push_stack_frame(false);
+  in_force(mark.clone());
   let first = mouth::tokenize_internal(r"\c@footnote\@ne\relax\thefootnote");
   let printed = digest_speculatively(first, |mark| {
     let mut text = String::new();
     ink_text(mark, &mut text);
     text
-  })?
-  .and_then(|run| run.read);
-  if printed.is_none_or(|text| text.trim().is_empty()) {
-    assign_meaning(
-      &thefootnote,
-      before.unwrap_or(Stored::None),
-      Some(Scope::Local),
-    );
+  });
+  pop_stack_frame(false)?;
+  let printed = printed?.and_then(|run| run.read);
+  if printed.is_some_and(|text| !text.trim().is_empty()) {
+    in_force(mark);
   }
   Ok(())
 }
